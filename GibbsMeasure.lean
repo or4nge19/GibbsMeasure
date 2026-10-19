@@ -434,3 +434,15 @@ public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Pullback
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Berezin
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.ExteriorAlgebra
 public import GibbsMeasure.Model.LatticeGauge.Basic
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix
+public import GibbsMeasure.Mathlib.Analysis.PositiveDefiniteKernel
+public import GibbsMeasure.Mathlib.LinearAlgebra.UnitaryGroup
+public import GibbsMeasure.Mathlib.MeasureTheory.Group.Prod
+public import GibbsMeasure.Mathlib.MeasureTheory.ReflectionPositivity.Gram
+public import GibbsMeasure.Mathlib.MeasureTheory.ReflectionPositivity.Pi
+public import GibbsMeasure.Specification.BlockView
+public import GibbsMeasure.Model.LatticeGauge.ReflectionPositivity
+public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
+public import GibbsMeasure.Model.LatticeGauge.Chessboard
+public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
+public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity

@@ -12,8 +12,11 @@ public import Mathlib.Data.ZMod.Basic
 
 The map `z ↦ -1 - z` is the involution of `ZMod n` that exchanges `{0, …, n/2 - 1}` and
 `{n/2, …, n - 1}`; in natural-number coordinates it is `j ↦ n - 1 - j`
-(`ZMod.neg_one_sub_natCast`).  These are the elementary facts needed whenever a cyclic group is
-used as a discrete torus with a reflection.
+(`ZMod.neg_one_sub_natCast`, `ZMod.val_neg_one_sub`).  These are the elementary facts needed
+whenever a cyclic group is used as a discrete torus with a reflection. On `ZMod (2 * N)` it
+exchanges the halves `{0, …, N - 1}` and `{N, …, 2N - 1}` of a torus cut by a plane through no
+site, and a unit step crosses between them only at the two cuts
+(`ZMod.two_mul_add_one_eq_zero_of_not_iff`).
 -/
 
 @[expose] public section
@@ -40,5 +43,28 @@ theorem neg_one_sub_natCast {j : ℕ} (hj : j < n) :
 /-- Every element of `ZMod n` is the cast of its own `val`. -/
 theorem natCast_val_self (z : ZMod n) : ((z.val : ℕ) : ZMod n) = z := by
   simp
+
+theorem val_neg_one_sub (z : ZMod n) : (-1 - z).val = n - 1 - z.val := by
+  have hz := z.val_lt
+  have h : (-1 - z : ZMod n) = ((n - 1 - z.val : ℕ) : ZMod n) := by
+    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), ZMod.natCast_self,
+      ZMod.natCast_zmod_val, Nat.cast_one, zero_sub]
+  rw [h, ZMod.val_natCast_of_lt (by omega)]
+
+/-- A step `z ↦ z + 1` of `ZMod (2 * N)` crosses between the halves `{0, …, N - 1}` and
+`{N, …, 2N - 1}` only at `z + 1 ∈ {0, N}`, where `2 * (z + 1) = 0`. -/
+theorem two_mul_add_one_eq_zero_of_not_iff {N : ℕ} [NeZero N] {z : ZMod (2 * N)}
+    (h : ¬(z.val < N ↔ (z + 1).val < N)) : 2 * (z + 1) = 0 := by
+  have hz := z.val_lt
+  have : Fact (1 < 2 * N) := ⟨by have := NeZero.pos N; omega⟩
+  have h₁ : (z + 1).val = (z.val + 1) % (2 * N) := by rw [ZMod.val_add, ZMod.val_one]
+  rcases Nat.lt_or_ge (z.val + 1) (2 * N) with hlt | hge
+  · rw [Nat.mod_eq_of_lt hlt] at h₁
+    have hN : (z + 1).val = N := by omega
+    have h₂ : ((2 * N : ℕ) : ZMod (2 * N)) = 0 := ZMod.natCast_self _
+    push_cast at h₂
+    rw [← ZMod.natCast_zmod_val (z + 1), hN, h₂]
+  · rw [show z.val + 1 = 2 * N by omega, Nat.mod_self] at h₁
+    rw [(ZMod.val_eq_zero _).1 h₁, mul_zero]
 
 end ZMod
