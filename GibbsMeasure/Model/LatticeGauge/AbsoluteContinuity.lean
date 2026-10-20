@@ -6,7 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.ContourBarycenter
-public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unitary
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
