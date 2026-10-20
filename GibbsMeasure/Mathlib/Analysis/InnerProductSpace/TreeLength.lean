@@ -253,8 +253,9 @@ theorem card_le_three_pow_mul_hausdorffMeasure_add_one {Γ : Set (EuclideanSpace
         obtain ⟨m, hm, rfl⟩ := Finset.mem_image.1 hw
         rw [Finset.mem_filter] at hn hm
         have := hsep n hn.1 m hm.1 (fun h => hzw (h ▸ rfl)) (hn.2.trans hm.2.symm)
-        linarith)
-    rwa [hcard, ENNReal.ofReal_one, mul_one] at this
+        rw [mul_one, edist_dist]
+        exact (ENNReal.ofReal_ofNat 2).ge.trans (ENNReal.ofReal_le_ofReal this))
+    rwa [hcard, mul_one] at this
   calc (F.card : ℝ≥0∞) = ∑ a : ι → ZMod 3, ((F.filter (c · = a)).card : ℝ≥0∞) := by
         rw [Finset.card_eq_sum_card_fiberwise (f := c) (t := Finset.univ)
           fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _)]
