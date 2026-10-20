@@ -74,7 +74,7 @@ coordinate `E (inl c)` of the field, on fields with the same coordinates `E (inr
 one, the coordinate `E (inl c)` lying in a set `O c` where `φ c` pushes `μ` to a measure
 absolutely continuous with respect to `ν`. Then `M` pulls back null sets of `ν^C` to null subsets
 of `S` for `μ^F`. -/
-theorem pi_inter_preimage_eq_zero_of_eq_comp {C F' F X Y : Type*} [Fintype C] [Fintype F']
+theorem pi_inter_preimage_eq_zero_of_eq_comp {C F' F X Y : Type*} [Fintype C] [Finite F']
     [Fintype F] [MeasurableSpace X] [MeasurableSpace Y] (E : C ⊕ F' ≃ F) (μ : Measure X)
     [IsFiniteMeasure μ] (ν : Measure Y) [SigmaFinite ν] {M : (F → X) → (C → Y)}
     {S : Set (F → X)} (hS : ∀ N, MeasurableSet N → MeasurableSet (S ∩ M ⁻¹' N))
@@ -85,6 +85,7 @@ theorem pi_inter_preimage_eq_zero_of_eq_comp {C F' F X Y : Type*} [Fintype C] [F
     {N : Set (C → Y)} (hN : Measure.pi (fun _ ↦ ν) N = 0) :
     Measure.pi (fun _ ↦ μ) (S ∩ M ⁻¹' N) = 0 := by
   classical
+  have := Fintype.ofFinite F'
   set N' := toMeasurable (Measure.pi fun _ : C ↦ ν) N
   have hN' : Measure.pi (fun _ : C ↦ ν) N' = 0 := by rw [measure_toMeasurable]; exact hN
   set Q := S ∩ M ⁻¹' N'
