@@ -290,6 +290,14 @@ section Pow
 variable [Fintype l] [Fintype m] [DecidableEq m] [SeminormedRing R] {w₀ : l → m → ℝ≥0}
   {w : m → m → ℝ≥0}
 
+omit [Fintype l] in
+/-- The identity has weighted row norm at most one when the diagonal weights are. -/
+theorem weightedRowNorm_one_le [NormOneClass R] (hw : ∀ i, w i i ≤ 1) :
+    weightedRowNorm w (1 : Matrix m m R) ≤ 1 := by
+  refine weightedRowNorm_le_iff.2 fun i ↦ ?_
+  rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [one_apply_ne' hj]) (by simp)]
+  simpa using hw i
+
 /-- `‖S Tᵏ‖_{w₀} ≤ ‖S‖_{w₀} ‖T‖_wᵏ` for a rectangular `S`, when `w₀ i k ≤ w₀ i j * w j k`. -/
 theorem weightedRowNorm_mul_pow_le (hw : ∀ i j k, w₀ i k ≤ w₀ i j * w j k) (S : Matrix l m R)
     (T : Matrix m m R) (k : ℕ) :
