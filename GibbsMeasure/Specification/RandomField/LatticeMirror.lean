@@ -15,9 +15,9 @@ public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Reflection
 On `ℤⁱ` with its unit steps, the mirrors of the hypercubic lattice are the reflections in the
 coordinate planes `x_μ = a/2` (site planes for `a` even, link planes for `a` odd), the diagonal
 planes `x_τ - x_σ = a` and the antidiagonal planes `x_τ + x_σ = a`, `τ ≠ σ`
-(`LatticeReflection.coordinate`, `.diagonal`, `.antidiagonal`). For `ι = Fin 3` these are the
-nine families: three coordinate families, three diagonal and three antidiagonal ones. Each acts
-on `k`-cochain fields by its oriented pullback, a signed relabelling of the cells
+(`LatticeReflection.coordinatePlane`, `.diagonalPlane`, `.antidiagonalPlane`). For `ι = Fin 3`
+these are the nine families: three coordinate families, three diagonal and three antidiagonal
+ones. Each acts on `k`-cochain fields by its oriented pullback, a signed relabelling of the cells
 (`LatticeReflection.fieldTransformation`), and the positive half of a mirror is the set of cells
 whose cube lies on the positive side (`halfSpaceCells`; `mem_halfSpaceCells_iff`: every vertex).
 
@@ -85,7 +85,7 @@ theorem isCubical (θ : LatticeReflection (X := ι → ℤ) (unitStep ι)) :
 
 /-- **Reflection in the coordinate plane `x_μ = a/2`**: a site plane for `a` even, a link plane
 for `a` odd. -/
-def coordinate (μ : ι) (a : ℤ) : LatticeReflection (X := ι → ℤ) (unitStep ι) where
+def coordinatePlane (μ : ι) (a : ℤ) : LatticeReflection (X := ι → ℤ) (unitStep ι) where
   toFun x := Function.update x μ (a - x μ)
   dirs := Equiv.refl ι
   sign i := if i = μ then -1 else 1
@@ -103,12 +103,13 @@ def coordinate (μ : ι) (a : ℤ) : LatticeReflection (X := ι → ℤ) (unitSt
   dirs_dirs _ := rfl
   sign_dirs _ := rfl
 
-theorem coordinate_apply (μ : ι) (a : ℤ) (x : ι → ℤ) :
-    (coordinate μ a).toFun x = Function.update x μ (a - x μ) :=
+theorem coordinatePlane_apply (μ : ι) (a : ℤ) (x : ι → ℤ) :
+    (coordinatePlane μ a).toFun x = Function.update x μ (a - x μ) :=
   rfl
 
 /-- **Reflection in the diagonal plane `x_τ - x_σ = a`**: `x_τ ↦ x_σ + a`, `x_σ ↦ x_τ - a`. -/
-def diagonal {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) : LatticeReflection (X := ι → ℤ) (unitStep ι) where
+def diagonalPlane {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) :
+    LatticeReflection (X := ι → ℤ) (unitStep ι) where
   toFun x j := if j = τ then x σ + a else if j = σ then x τ - a else x j
   dirs := Equiv.swap τ σ
   sign _ := 1
@@ -126,13 +127,13 @@ def diagonal {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) : LatticeReflection (X :
   dirs_dirs i := Equiv.swap_apply_self τ σ i
   sign_dirs _ := rfl
 
-theorem diagonal_apply {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) (x : ι → ℤ) (j : ι) :
-    (diagonal hτσ a).toFun x j = if j = τ then x σ + a else if j = σ then x τ - a else x j :=
+theorem diagonalPlane_apply {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) (x : ι → ℤ) (j : ι) :
+    (diagonalPlane hτσ a).toFun x j = if j = τ then x σ + a else if j = σ then x τ - a else x j :=
   rfl
 
 /-- **Reflection in the antidiagonal plane `x_τ + x_σ = a`**: `x_τ ↦ a - x_σ`,
 `x_σ ↦ a - x_τ`. -/
-def antidiagonal {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) :
+def antidiagonalPlane {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) :
     LatticeReflection (X := ι → ℤ) (unitStep ι) where
   toFun x j := if j = τ then a - x σ else if j = σ then a - x τ else x j
   dirs := Equiv.swap τ σ
@@ -153,8 +154,8 @@ def antidiagonal {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) :
     simp only [Equiv.swap_apply_def]
     split_ifs <;> simp_all
 
-theorem antidiagonal_apply {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) (x : ι → ℤ) (j : ι) :
-    (antidiagonal hτσ a).toFun x j =
+theorem antidiagonalPlane_apply {τ σ : ι} (hτσ : τ ≠ σ) (a : ℤ) (x : ι → ℤ) (j : ι) :
+    (antidiagonalPlane hτσ a).toFun x j =
       if j = τ then a - x σ else if j = σ then a - x τ else x j :=
   rfl
 
@@ -252,6 +253,14 @@ theorem isCubical_isometry (σ : ι ≃ ι) (s : ι → ℤˣ) (v : ι → ℤ) 
   rw [isometry_apply, isometry_apply, map_add, signedPerm_single]
   abel
 
+omit [LinearOrder ι] in
+/-- The translation by `v` as a cubical map along the identity directions and signs. -/
+theorem isometry_refl_one (v x : ι → ℤ) : isometry (Equiv.refl ι) 1 v x = x + v := by
+  rw [isometry_apply]
+  congr 1
+  funext i
+  simp [signedPerm_apply]
+
 /-- **A lattice isometry carries a half space of cells to the half space of the transformed
 normal**: if `w' i = w (σ i) * s i` and `a' = a - 2 w · v`, the image of a cell of
 `halfSpaceCells w' a'` is a cell of `halfSpaceCells w a`. -/
@@ -341,18 +350,18 @@ open RandomField in
 theorem exists_isConjugateMirror_diagonal {τ₀ σ₀ τ σ : ι} (h₀ : τ₀ ≠ σ₀) (hτσ : τ ≠ σ)
     (a : ℤ) (k : ℕ) :
     ∃ π : ι ≃ ι, IsConjugateMirror (fieldTransformation (isometry π 1 0) π 1 (unitStep ι) k)
-      (pullback (LatticeReflection.diagonal h₀ a).toFun (Equiv.swap τ₀ σ₀) 1 (unitStep ι) k,
+      (pullback (LatticeReflection.diagonalPlane h₀ a).toFun (Equiv.swap τ₀ σ₀) 1 (unitStep ι) k,
         halfSpaceCells (diagonalNormal τ₀ σ₀) (2 * a) k)
-      (pullback (LatticeReflection.diagonal hτσ a).toFun (Equiv.swap τ σ) 1 (unitStep ι) k,
+      (pullback (LatticeReflection.diagonalPlane hτσ a).toFun (Equiv.swap τ σ) 1 (unitStep ι) k,
         halfSpaceCells (diagonalNormal τ σ) (2 * a) k) := by
   obtain ⟨π, hπτ, hπσ⟩ := exists_perm_apply_eq hτσ h₀
   have hτ' : π.symm τ₀ = τ := by rw [Equiv.symm_apply_eq, hπτ]
   have hσ' : π.symm σ₀ = σ := by rw [Equiv.symm_apply_eq, hπσ]
-  refine ⟨π, isConjugateMirror_of_isometry (θ := LatticeReflection.diagonal h₀ a)
-    (θ' := LatticeReflection.diagonal hτσ a) (fun x ↦ ?_) (fun i ↦ ?_) (by simp) k⟩
+  refine ⟨π, isConjugateMirror_of_isometry (θ := LatticeReflection.diagonalPlane h₀ a)
+    (θ' := LatticeReflection.diagonalPlane hτσ a) (fun x ↦ ?_) (fun i ↦ ?_) (by simp) k⟩
   · funext j
     simp only [isometry_apply, add_zero, signedPerm_apply, Pi.one_apply, Units.val_one, one_mul,
-      LatticeReflection.diagonal_apply]
+      LatticeReflection.diagonalPlane_apply]
     by_cases hj : j = τ₀
     · subst hj; simp [hτ', hσ']
     · by_cases hj' : j = σ₀
@@ -371,20 +380,20 @@ theorem exists_isConjugateMirror_antidiagonal {τ₀ σ₀ τ σ : ι} (h₀ : �
     (a : ℤ) (k : ℕ) :
     ∃ (π : ι ≃ ι) (s : ι → ℤˣ),
       IsConjugateMirror (fieldTransformation (isometry π s 0) π s (unitStep ι) k)
-        (pullback (LatticeReflection.diagonal h₀ a).toFun (Equiv.swap τ₀ σ₀) 1 (unitStep ι) k,
+        (pullback (LatticeReflection.diagonalPlane h₀ a).toFun (Equiv.swap τ₀ σ₀) 1 (unitStep ι) k,
           halfSpaceCells (diagonalNormal τ₀ σ₀) (2 * a) k)
-        (pullback (LatticeReflection.antidiagonal hτσ a).toFun (Equiv.swap τ σ)
+        (pullback (LatticeReflection.antidiagonalPlane hτσ a).toFun (Equiv.swap τ σ)
           (fun i ↦ if i = τ ∨ i = σ then -1 else 1) (unitStep ι) k,
           halfSpaceCells (antidiagonalNormal τ σ) (2 * a) k) := by
   obtain ⟨π, hπτ, hπσ⟩ := exists_perm_apply_eq hτσ h₀
   have hτ' : π.symm τ₀ = τ := by rw [Equiv.symm_apply_eq, hπτ]
   have hσ' : π.symm σ₀ = σ := by rw [Equiv.symm_apply_eq, hπσ]
   refine ⟨π, fun i ↦ if i = σ then -1 else 1, isConjugateMirror_of_isometry
-    (θ := LatticeReflection.diagonal h₀ a) (θ' := LatticeReflection.antidiagonal hτσ a)
+    (θ := LatticeReflection.diagonalPlane h₀ a) (θ' := LatticeReflection.antidiagonalPlane hτσ a)
     (fun x ↦ ?_) (fun i ↦ ?_) (by simp) k⟩
   · funext j
-    simp only [isometry_apply, add_zero, signedPerm_apply, LatticeReflection.diagonal_apply,
-      LatticeReflection.antidiagonal_apply]
+    simp only [isometry_apply, add_zero, signedPerm_apply, LatticeReflection.diagonalPlane_apply,
+      LatticeReflection.antidiagonalPlane_apply]
     by_cases hj : j = τ₀
     · subst hj; simp [hτ', hσ', hτσ]; ring
     · by_cases hj' : j = σ₀
@@ -401,39 +410,82 @@ theorem exists_isConjugateMirror_antidiagonal {τ₀ σ₀ τ σ : ι} (h₀ : �
         have h2 : π i ≠ σ₀ := fun h ↦ hi' (by rw [← hπσ] at h; exact π.injective h)
         simp [hi, hi', h1, h2]
 
+open RandomField in
+/-- **Parallel coordinate mirrors are conjugate by translations**: `x_μ = (a - 2b)/2` from
+`x_μ = a/2` by the translation by `b e_μ`. -/
+theorem isConjugateMirror_coordinatePlane_translate (μ : ι) (a b : ℤ) (k : ℕ) :
+    IsConjugateMirror
+      (fieldTransformation (isometry (Equiv.refl ι) 1 (b • Pi.single μ 1)) (Equiv.refl ι) 1
+        (unitStep ι) k)
+      (pullback (LatticeReflection.coordinatePlane μ a).toFun
+        (LatticeReflection.coordinatePlane μ a).dirs (LatticeReflection.coordinatePlane μ a).sign
+        (unitStep ι) k, halfSpaceCells (Pi.single μ 1) a k)
+      (pullback (LatticeReflection.coordinatePlane μ (a - 2 * b)).toFun
+        (LatticeReflection.coordinatePlane μ (a - 2 * b)).dirs
+        (LatticeReflection.coordinatePlane μ (a - 2 * b)).sign (unitStep ι) k,
+        halfSpaceCells (Pi.single μ 1) (a - 2 * b) k) := by
+  refine isConjugateMirror_of_isometry (fun x ↦ ?_) (fun i ↦ by simp) ?_ k
+  · funext j
+    rw [isometry_refl_one, isometry_refl_one]
+    simp only [Pi.add_apply, LatticeReflection.coordinatePlane_apply, Function.update_apply,
+      Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+    split_ifs with h
+    · subst h; ring
+    · simp
+  · simp [Pi.single_apply]
+
+open RandomField in
+/-- **Parallel diagonal mirrors are conjugate by translations**: `x_τ - x_σ = c - b` from
+`x_τ - x_σ = c` by the translation by `b e_τ`. -/
+theorem isConjugateMirror_diagonalPlane_translate {τ σ : ι} (hτσ : τ ≠ σ) (c b : ℤ) (k : ℕ) :
+    IsConjugateMirror
+      (fieldTransformation (isometry (Equiv.refl ι) 1 (b • Pi.single τ 1)) (Equiv.refl ι) 1
+        (unitStep ι) k)
+      (pullback (LatticeReflection.diagonalPlane hτσ c).toFun (Equiv.swap τ σ) 1 (unitStep ι) k,
+        halfSpaceCells (diagonalNormal τ σ) (2 * c) k)
+      (pullback (LatticeReflection.diagonalPlane hτσ (c - b)).toFun (Equiv.swap τ σ) 1
+        (unitStep ι) k, halfSpaceCells (diagonalNormal τ σ) (2 * (c - b)) k) := by
+  refine isConjugateMirror_of_isometry (θ := LatticeReflection.diagonalPlane hτσ c)
+    (θ' := LatticeReflection.diagonalPlane hτσ (c - b)) (fun x ↦ ?_) (fun i ↦ by simp) ?_ k
+  · funext j
+    rw [isometry_refl_one, isometry_refl_one]
+    simp only [Pi.add_apply, LatticeReflection.diagonalPlane_apply, Pi.smul_apply,
+      Pi.single_apply, smul_eq_mul]
+    by_cases hj : j = τ
+    · subst hj; simp [hτσ.symm]; ring
+    · by_cases hj' : j = σ
+      · subst hj'; simp [hj]; ring
+      · simp [hj, hj']
+  · simp [diagonalNormal, Pi.single_apply, hτσ]
+    ring
+
 end Conjugate
 
 /-! ### Translations from parallel coordinate reflections -/
 
 section Translation
 
-omit [LinearOrder ι] in
-/-- The translation by `v` as a cubical map along the identity directions and signs. -/
-theorem isometry_refl_one (v x : ι → ℤ) : isometry (Equiv.refl ι) 1 v x = x + v := by
-  rw [isometry_apply]
-  congr 1
-  funext i
-  simp [signedPerm_apply]
-
 /-- **Two parallel coordinate reflections compose to a translation**:
 `θ_{a+2} ∘ θ_a = (x ↦ x + 2 e_μ)`. -/
 theorem coordinate_comp (μ : ι) (a : ℤ) (x : ι → ℤ) :
-    (LatticeReflection.coordinate μ (a + 2)).toFun ((LatticeReflection.coordinate μ a).toFun x) =
+    (LatticeReflection.coordinatePlane μ (a + 2)).toFun
+      ((LatticeReflection.coordinatePlane μ a).toFun x) =
       isometry (Equiv.refl ι) 1 ((2 : ℤ) • Pi.single μ 1) x := by
   rw [isometry_refl_one]
   funext j
-  simp only [LatticeReflection.coordinate_apply, Function.update_apply, Pi.add_apply,
+  simp only [LatticeReflection.coordinatePlane_apply, Function.update_apply, Pi.add_apply,
     Pi.smul_apply, Pi.single_apply, smul_eq_mul]
   split_ifs with h
   · subst h; ring
   · simp
 
 theorem coordinate_comp_sub (μ : ι) (a : ℤ) (x : ι → ℤ) :
-    (LatticeReflection.coordinate μ a).toFun ((LatticeReflection.coordinate μ (a + 2)).toFun x) =
+    (LatticeReflection.coordinatePlane μ a).toFun
+      ((LatticeReflection.coordinatePlane μ (a + 2)).toFun x) =
       isometry (Equiv.refl ι) 1 (-((2 : ℤ) • Pi.single μ 1)) x := by
   rw [isometry_refl_one]
   funext j
-  simp only [LatticeReflection.coordinate_apply, Function.update_apply, Pi.add_apply,
+  simp only [LatticeReflection.coordinatePlane_apply, Function.update_apply, Pi.add_apply,
     Pi.neg_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
   split_ifs with h
   · subst h; ring
@@ -446,8 +498,8 @@ def translateField (v : ι → ℤ) (k : ℕ) : Function.End (CubicalCell (ι �
 /-- The field map of the reflection in `x_μ = a/2` on `k`-cochains. -/
 noncomputable def coordinateField (μ : ι) (a : ℤ) (k : ℕ) :
     Function.End (CubicalCell (ι → ℤ) ι k → ℝ) :=
-  ⇑(pullback (R := ℝ) (LatticeReflection.coordinate μ a).toFun
-    (LatticeReflection.coordinate μ a).dirs (LatticeReflection.coordinate μ a).sign
+  ⇑(pullback (R := ℝ) (LatticeReflection.coordinatePlane μ a).toFun
+    (LatticeReflection.coordinatePlane μ a).dirs (LatticeReflection.coordinatePlane μ a).sign
     (unitStep ι) k)
 
 omit [LinearOrder ι] in
@@ -457,7 +509,7 @@ theorem continuous_translateField (v : ι → ℤ) (k : ℕ) :
 
 theorem continuous_coordinateField (μ : ι) (a : ℤ) (k : ℕ) :
     Continuous (coordinateField μ a k : (CubicalCell (ι → ℤ) ι k → ℝ) → _) :=
-  (LatticeReflection.coordinate μ a).continuous_pullback k
+  (LatticeReflection.coordinatePlane μ a).continuous_pullback k
 
 omit [LinearOrder ι] in
 theorem translateField_mul (v w : ι → ℤ) (k : ℕ) :
