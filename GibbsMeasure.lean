@@ -533,3 +533,4 @@ public import GibbsMeasure.Model.LatticeGauge.SmallField
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix.Unitary
 public import GibbsMeasure.Model.LatticeGauge.GaugeFixingWeight
 public import GibbsMeasure.Model.LatticeGauge.SpecialUnitary
+public import GibbsMeasure.Model.AbelianGauge.DiagonalReflection
