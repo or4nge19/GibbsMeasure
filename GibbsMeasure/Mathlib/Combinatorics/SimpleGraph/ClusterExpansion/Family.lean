@@ -22,6 +22,7 @@ with no local finiteness of `G`.
   and the local terms of `Λ` are those of the restricted graph on the whole of `↥Λ`;
 * `SimpleGraph.localClusterSum_comp`: grouping the clusters by `f ∘ supp`, for an injective `f`
   commuting with unions, gives the same local terms;
+* `SimpleGraph.localClusterSum_eq_zero_of_not_subset`: they vanish off `⋃_{x ∈ Λ} supp x`;
 * `SimpleGraph.KoteckyPreissCriterion.comap_val_of_size`: (G1) and (G2) on `Λ` give the criterion
   on the restricted graph;
 * `SimpleGraph.indepPartitionFunction_eq_exp_of_size`,
@@ -74,6 +75,19 @@ theorem biUnion_univ_comap_val (Λ : Finset α) :
     (univ : Finset Λ).biUnion (fun x => supp x) = Λ.biUnion supp := by
   ext b
   simp
+
+/-- The local terms vanish off the union of the supports of `Λ`. -/
+theorem localClusterSum_eq_zero_of_not_subset (w : α → ℂ) {Λ : Finset α} {Y : Finset B}
+    (hY : ¬ Y ⊆ Λ.biUnion supp) : G.localClusterSum supp w Λ Y = 0 := by
+  unfold localClusterSum
+  convert tsum_zero with n
+  unfold localClusterTerm
+  rw [sum_eq_zero, mul_zero]
+  intro X hX
+  rw [mem_filter, Fintype.mem_piFinset] at hX
+  refine absurd ?_ hY
+  rw [← hX.2]
+  exact biUnion_subset.2 fun i _ => subset_biUnion_of_mem supp (hX.1 i)
 
 /-- **Changing the grouping key.** If `f` is injective and commutes with finite unions, grouping
 the clusters by the union of the `f (supp x)` gives the same local terms as grouping them by the

@@ -34,7 +34,8 @@ with activities `‖w X‖ ≤ ε e^{-κ size X}`.
   `size (⋃ D) + c₃ ≤ ∑_{Y ∈ D} (size Y + c₃)` for the subfamilies `D ⊆ Λ` with connected union
   (CMP 116 (2.27)), `κ ≥ κ' + κ₀ + (Δ + 1) c` and `2 ε K₀ e^{(Δ + 1) c + κ' c₃} ≤ 1`, then
   `∑_{X ∋ v} ‖𝐄(X)‖ e^{κ' size X} ≤ 2 ε K₀ e^{(Δ + 1) c}` for every vertex `v`
-  (CMP 116 (2.39)–(2.41)).
+  (CMP 116 (2.39)–(2.40)), and `SimpleGraph.norm_localClusterSum_overlapGraph_le`:
+  `‖𝐄(X)‖ ≤ 2 ε K₀ e^{(Δ + 1) c} e^{-κ' size X}` (CMP 116 (2.41)).
 
 Proof: the stars carry the incompatibility; `#star X ≤ (Δ + 1) #X` gives (G1) with
 `c₁ = (Δ + 1) c`; the domain count gives (G2) with `2 K₀`, an edge being in the star of `X` iff
@@ -411,6 +412,44 @@ theorem sum_norm_localClusterSum_overlapGraph_mul_exp_le (hΔ₁ : 1 ≤ Δ)
         rfl
     _ ≤ _ := h
     _ = _ := by rw [mul_assoc _ (Real.exp _), ← Real.exp_add, add_neg_cancel_right]
+
+omit [DecidableRel G.Adj] in
+/-- **The bound on each local term** (CMP 116 (2.41)): under the hypotheses of
+`sum_norm_localClusterSum_overlapGraph_mul_exp_le`, every vertex set `X` has
+`‖𝐄(X)‖ ≤ 2 ε K₀ e^{(Δ + 1) c} e^{-κ' size X}`. -/
+theorem norm_localClusterSum_overlapGraph_le (hΔ₁ : 1 ≤ Δ) (hΔ : ∀ v, G.degree v ≤ Δ)
+    (hsize₀ : ∀ S, 0 ≤ size S) (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hvol : ∀ X ∈ Λ, (#X : ℝ) ≤ c * (size X + 1)) {c₃ : ℝ}
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    {ε κ κ' : ℝ} (hε : 0 ≤ ε) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hκ : κ' + c * (2 * Real.log Δ + 1) + (Δ + 1) * c ≤ κ)
+    (hA : ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+      Real.exp ((Δ + 1) * c + κ' * c₃) ≤ 1)
+    {w : Finset V → ℂ} (hw : ∀ X ∈ Λ, ‖w X‖ ≤ ε * Real.exp (-κ * size X)) (X : Finset V) :
+    ‖G.overlapGraph.localClusterSum id w Λ X‖ ≤
+      ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+        Real.exp ((Δ + 1) * c) * Real.exp (-κ' * size X) := by
+  have hB : 0 ≤ ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) /
+      ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) * Real.exp ((Δ + 1) * c) := by
+    have : 0 ≤ Real.exp 1 - 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+    positivity
+  by_cases hXc : (G.induce (X : Set V)).Connected
+  swap
+  · rw [localClusterSum_overlapGraph_eq_zero hΛ hXc, norm_zero]
+    positivity
+  by_cases hXΛ : X ⊆ Λ.biUnion id
+  swap
+  · rw [localClusterSum_eq_zero_of_not_subset _ _ _ hXΛ, norm_zero]
+    positivity
+  obtain ⟨⟨v, hv⟩⟩ := hXc.nonempty
+  have hsum := sum_norm_localClusterSum_overlapGraph_mul_exp_le hΔ₁ hΔ hsize₀ hΛ hvol hcomp hε hκ'
+    hc₃ hκ hA hw v
+  have hterm := single_le_sum (f := fun X => ‖G.overlapGraph.localClusterSum id w Λ X‖ *
+      Real.exp (κ' * size X)) (s := ((Λ.biUnion id).powerset.filter (v ∈ ·)))
+    (fun _ _ => by positivity) (mem_filter.2 ⟨mem_powerset.2 hXΛ, mem_coe.1 hv⟩)
+  rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+  exact hterm.trans hsum
 
 end ClusterExpansion
 
