@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.LatticeGauge.Wilson
+public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
 public import GibbsMeasure.Potential.GibbsTransformation
 public import GibbsMeasure.Specification.DobrushinDerivatives
 
@@ -48,16 +48,16 @@ noncomputable section
 
 namespace LatticeGauge
 
-variable {X ι G : Type*} [AddGroup X] [LinearOrder ι] [Fintype ι] [DecidableEq X] [Countable X]
-  [Group G] [MeasurableSpace G] (e : ι → X) (μ : Measure G) [IsProbabilityMeasure μ]
+variable {X ι G : Type*} [LinearOrder ι] [Fintype ι] [Group G] [MeasurableSpace G] (e : ι → X)
+  (μ : Measure G) [IsProbabilityMeasure μ]
 
 /-! ### Uniqueness, existence and invariance -/
 
 section Uniqueness
 
-variable {f : G → ℝ} [IsPotential (plaquettePotential e f)]
-  [IsAbsolutelySummable (plaquettePotential e f)] {D : ℝ} (hD : ∀ g h, |f g - f h| ≤ D) {β : ℝ}
-  (hβ : 3 * (Fintype.card ι - 1 : ℕ) * D * |β| < 1)
+variable [AddGroup X] [DecidableEq X] [Countable X] {f : G → ℝ}
+  [IsPotential (plaquettePotential e f)] [IsAbsolutelySummable (plaquettePotential e f)] {D : ℝ}
+  (hD : ∀ g h, |f g - f h| ≤ D) {β : ℝ} (hβ : 3 * (Fintype.card ι - 1 : ℕ) * D * |β| < 1)
 
 include hD hβ
 
@@ -96,8 +96,9 @@ end Uniqueness
 
 section Clustering
 
-variable {f : G → ℝ} [IsPotential (plaquettePotential e f)]
-  [IsAbsolutelySummable (plaquettePotential e f)] {D : ℝ} {β : ℝ}
+variable [AddGroup X] [DecidableEq X] [Countable X] {f : G → ℝ}
+  [IsPotential (plaquettePotential e f)] [IsAbsolutelySummable (plaquettePotential e f)] {D : ℝ}
+  {β : ℝ}
 
 /-- **Exponential clustering of the plaquette Gibbs measure at strong coupling** (Georgii,
 Proposition (8.34)). Let `c = 3 (|ι| − 1) D |β| < 1` for a plaquette energy oscillating by at most
@@ -213,9 +214,9 @@ end Clustering
 
 section Wilson
 
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [TopologicalSpace G]
-  [OpensMeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] (ρ : G →ₜ* unitaryGroup n 𝕜)
-  {β : ℝ}
+variable [AddGroup X] [DecidableEq X] [Countable X] {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+  [DecidableEq n] [TopologicalSpace G] [OpensMeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
+  (ρ : G →ₜ* unitaryGroup n 𝕜) {β : ℝ}
 
 /-- **The infinite-volume Wilson Gibbs measure at strong coupling exists and is unique**: in
 `d = |ι|` dimensions, for `6 n (d − 1) |β| < 1`, a standard Borel gauge group `G`, a continuous
@@ -266,5 +267,106 @@ theorem abs_covariance_le_of_mem_GP_wilsonPotential
   rwa [hc] at h
 
 end Wilson
+
+/-! ### Invariance under the lattice symmetries and the gauge transformations -/
+
+section Invariance
+
+variable [AddCommGroup X] [DecidableEq X] [Countable X] {f : G → ℝ}
+  [IsPotential (plaquettePotential e f)] [IsAbsolutelySummable (plaquettePotential e f)] {D : ℝ}
+  (hD : ∀ g h, |f g - f h| ≤ D) {β : ℝ} (hβ : 3 * (Fintype.card ι - 1 : ℕ) * D * |β| < 1)
+  {ν : ProbabilityMeasure (LatticeLink X ι → G)}
+  (hν : ν ∈ GP (gibbsSpecificationOfAbsolutelySummable (Φ := plaquettePotential e f) μ β))
+
+include hD hβ hν
+
+/-- **Translation invariance**: at strong coupling every lattice translation preserves the Gibbs
+measure of the plaquette potential, for every plaquette energy and every prior. -/
+theorem measurePreserving_translation_of_mem_GP_plaquettePotential [MeasurableInv G] (a : X) :
+    MeasurePreserving (cubicalTransformation (G := G) e (Equiv.addRight a) 1 1).toFun ν ν :=
+  measurePreserving_of_mem_GP_plaquettePotential e μ hD hβ
+    (measurePreserving_translation_spin e a μ) (map_translation_plaquettePotential e f a) hν
+
+/-- **Invariance under the lattice isometries**: at strong coupling every cubical bijection of
+the lattice (on `ℤⁱ`: every `x ↦ r x + a`, `r` a signed permutation of the axes) preserves the Gibbs
+measure, for a plaquette energy which is a class function invariant under inversion and a prior
+invariant under inversion. -/
+theorem measurePreserving_cubicalTransformation_of_mem_GP_plaquettePotential [MeasurableInv G]
+    [μ.IsInvInvariant] {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i))
+    (hconj : ∀ c g, f (c * g * c⁻¹) = f g) (hinv : ∀ g, f g⁻¹ = f g) :
+    MeasurePreserving (cubicalTransformation (G := G) e φ σ s).toFun ν ν :=
+  measurePreserving_of_mem_GP_plaquettePotential e μ hD hβ
+    (measurePreserving_cubicalTransformation_spin e φ σ s μ)
+    (map_cubicalTransformation_plaquettePotential hφ hconj hinv) hν
+
+/-- **Gauge invariance**: at strong coupling every gauge transformation preserves the Gibbs
+measure, for a plaquette energy which is a class function and a prior which is left and right
+invariant, such as the Haar probability of a compact group. -/
+theorem measurePreserving_gaugeTransformation_of_mem_GP_plaquettePotential [MeasurableMul G]
+    [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] (hconj : ∀ c g, f (c * g * c⁻¹) = f g)
+    (g : X → G) : MeasurePreserving (gaugeTransformation e g).toFun ν ν :=
+  measurePreserving_of_mem_GP_plaquettePotential e μ hD hβ
+    (measurePreserving_gaugeTransformation_spin e μ g)
+    (map_gaugeTransformation_plaquettePotential e hconj g) hν
+
+end Invariance
+
+section WilsonInvariance
+
+variable [AddCommGroup X] [DecidableEq X] [Countable X] {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+  [DecidableEq n] [TopologicalSpace G] [OpensMeasurableSpace G] [MeasurableMul₂ G]
+  [MeasurableInv G] (ρ : G →ₜ* unitaryGroup n 𝕜) {β : ℝ}
+  (hβ : 6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β| < 1)
+  {ν : ProbabilityMeasure (LatticeLink X ι → G)}
+  (hν : ν ∈ GP (gibbsSpecificationOfAbsolutelySummable (Φ := wilsonPotential e ρ) μ β))
+
+include hβ hν
+
+/-- **The infinite-volume Wilson measure at strong coupling is translation invariant**, for every
+prior. -/
+theorem measurePreserving_translation_of_mem_GP_wilsonPotential (a : X) :
+    MeasurePreserving (cubicalTransformation (G := G) e (Equiv.addRight a) 1 1).toFun ν ν :=
+  measurePreserving_translation_of_mem_GP_plaquettePotential e μ (abs_wilsonEnergy_sub_le ρ)
+    (by linarith) hν a
+
+/-- **The infinite-volume Wilson measure at strong coupling is invariant under the lattice
+isometries** (on `ℤⁱ`, the hypercubic group with the translations), for a prior invariant under
+inversion. -/
+theorem measurePreserving_cubicalTransformation_of_mem_GP_wilsonPotential [μ.IsInvInvariant]
+    {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) :
+    MeasurePreserving (cubicalTransformation (G := G) e φ σ s).toFun ν ν :=
+  measurePreserving_cubicalTransformation_of_mem_GP_plaquettePotential e μ
+    (abs_wilsonEnergy_sub_le ρ) (by linarith) hν hφ (wilsonEnergy_mul_mul_inv ρ)
+    (wilsonEnergy_inv ρ)
+
+/-- **The infinite-volume Wilson measure at strong coupling is gauge invariant**, for a prior
+which is left and right invariant (the Haar probability of a compact group:
+`MeasureTheory.Measure.IsHaarMeasure.isMulRightInvariant_of_compactSpace`). -/
+theorem measurePreserving_gaugeTransformation_of_mem_GP_wilsonPotential [μ.IsMulLeftInvariant]
+    [μ.IsMulRightInvariant] (g : X → G) : MeasurePreserving (gaugeTransformation e g).toFun ν ν :=
+  measurePreserving_gaugeTransformation_of_mem_GP_plaquettePotential e μ
+    (abs_wilsonEnergy_sub_le ρ) (by linarith) hν (wilsonEnergy_mul_mul_inv ρ) g
+
+end WilsonInvariance
+
+/-- **Hypercubic invariance on `ℤⁱ`**: at strong coupling the infinite-volume Wilson measure on the
+links of `ℤⁱ` is preserved by every lattice isometry `x ↦ r x + a`, `r` a signed permutation of
+the axes, for a prior invariant under inversion. -/
+theorem measurePreserving_signedPerm_of_mem_GP_wilsonPotential {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] [TopologicalSpace G] [OpensMeasurableSpace G] [MeasurableMul₂ G]
+    [MeasurableInv G] [μ.IsInvInvariant] (ρ : G →ₜ* unitaryGroup n 𝕜) {β : ℝ}
+    (hβ : 6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β| < 1)
+    {ν : ProbabilityMeasure (LatticeLink (ι → ℤ) ι → G)}
+    (hν : ν ∈ GP (gibbsSpecificationOfAbsolutelySummable
+      (Φ := wilsonPotential (fun i : ι ↦ Pi.single i (1 : ℤ)) ρ) μ β))
+    (σ : Equiv.Perm ι) (s : ι → ℤˣ) (a : ι → ℤ) :
+    MeasurePreserving (cubicalTransformation (G := G) (fun i : ι ↦ Pi.single i (1 : ℤ))
+      ((CubicalCochain.signedPerm σ s).toEquiv.trans (Equiv.addRight a)) σ s).toFun ν ν :=
+  measurePreserving_cubicalTransformation_of_mem_GP_wilsonPotential _ μ ρ hβ hν fun x i ↦ by
+    simp only [Equiv.trans_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
+      Equiv.coe_addRight, _root_.map_add, CubicalCochain.signedPerm_single]
+    abel
 
 end LatticeGauge
