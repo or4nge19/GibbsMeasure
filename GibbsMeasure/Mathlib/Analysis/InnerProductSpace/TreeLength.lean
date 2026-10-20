@@ -851,7 +851,7 @@ theorem sum_cover_prod_exp_neg_mul_treeLength_le_one [Nonempty ι]
   have hsq : ((2 : ℝ) * Fintype.card ι) ^ 2 = 4 * Fintype.card ι ^ 2 := by ring
   refine SimpleGraph.sum_cover_prod_exp_neg_mul_le_one (Δ := 2 * Fintype.card ι)
     (c := 3 ^ Fintype.card ι) (by have := Fintype.card_pos (α := ι); omega)
-    degree_addCayley_range_single_le h𝒞
+    (fun v => degree_addCayley_range_single_le v) h𝒞
     (fun Y => (treeLength (⋃ n ∈ Y, unitCube n) (unitCube '' Y)).toReal)
     (fun _ _ => ENNReal.toReal_nonneg)
     (fun Y hY => card_le_three_pow_mul_toReal_treeLength_add_one (h𝒞 Y hY)) hα₀ ?_ ?_ ?_ Y₀

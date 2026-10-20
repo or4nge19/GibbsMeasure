@@ -46,7 +46,7 @@ theorem abs_inv_lapMatrix_torus_add_smul_one_apply_le {μ α : ℝ} (hμ : 0 < �
   have h := abs_inv_lapMatrix_add_smul_one_apply_le
     (addCayley_connected (CubicalCochain.closure_range_single_zmod fun _ ↦ N))
     (Δ := 2 * Fintype.card ι)
-    (fun v ↦ by convert degree_addCayley_range_single_le v) hμ hα (by exact_mod_cast hq) x y
+    (fun v ↦ degree_addCayley_range_single_le v) hμ hα (by exact_mod_cast hq) x y
   simpa using h
 
 end SimpleGraph
