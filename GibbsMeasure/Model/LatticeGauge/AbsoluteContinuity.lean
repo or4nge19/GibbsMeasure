@@ -21,6 +21,14 @@ within `ε` of `1` (the small-field cutoff (1.2) carried by Bałaban's `ρ_k`) i
 continuous with respect to `μH^{coarse}`. Then `Tρ = μH^{coarse}.withDensity (exp A_{k+1})`
 (`eventually_torusBlockTransform_eq_withDensity`).
 
+It is the case `τ = id` of the theorem for **fields with values in a subgroup**
+(`eventually_blockTransform_absolutelyContinuous_of_isEmbedding`): for a topological embedding
+`τ : G →* unitary A` with Lie algebra `j : E → 𝔲`
+(`GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup`), a bi-invariant probability
+`μG` on `G` positive on open sets, and any coarse map `M` of `G`-fields lifting the double-contour
+average of the field in `unitary A` on small fields, `blockTransform μG D M ρ ≪ μG^{coarse}`.
+For `G = SU(n)` see `AbsoluteContinuitySpecialUnitary.lean`.
+
 **Face links.** For a choice `ν μ ≠ μ` of a transverse direction, the face link `faceLink L N ν c`
 of the coarse link `c` from the block `z` along `μ` leaves the last layer `topOffset L` of the
 block along `μ`, one step along `ν μ` off its axis. Face links of distinct coarse links are
@@ -48,11 +56,15 @@ freely to a transport independent of the loop of the column (`axialWord_faceOrde
 `pathHolonomy_cons_replicate_append_replicate`), so by the contour-family Stokes bound the
 transports before and after the face link along two loops of the column are within `2 (d L)² ε`
 (`norm_prefixTransport_sub_le`, `norm_suffixTransport_sub_le`), and the generator off the column
-is small (`norm_offColumnGenerator_le`). The one-link step
-`Unitary.exists_absolutelyContinuous_map_restrict_expAverage` then applies on every coarse link
-(`exists_expAverage_box_of_mem_smallPlaquetteSet`), and Fubini over the field off the face links
-(`MeasureTheory.Measure.pi_inter_preimage_eq_zero_of_eq_comp`) with
-`blockTransform_absolutelyContinuous_of_forall_null` concludes.
+is small (`norm_offColumnGenerator_le`). For `G`-fields the transports are the images of those in
+`G` (`map_pathHolonomy`), the loops are near `1`, so the generator off the column is in the image
+of `j`, and on the box of the face link the coarse link is the exponential average in `G`
+(`Unitary.subgroupExpAverage`, `Unitary.apply_subgroupExpAverage`). The one-link step
+`Unitary.exists_absolutelyContinuous_map_restrict_of_apply_eq_expAverage` then applies on every
+coarse link (`exists_subgroupExpAverage_box_of_mem_smallPlaquetteSet`), and Fubini over the field
+off the face links (`blockTransform_absolutelyContinuous_of_faceLink`, through
+`MeasureTheory.Measure.pi_inter_preimage_eq_zero_of_eq_comp` and
+`blockTransform_absolutelyContinuous_of_forall_null`) concludes.
 
 For the block average with averaged contour variables (0.12) see
 `AbsoluteContinuityBarycentric.lean`
@@ -927,6 +939,43 @@ theorem blockTransform_absolutelyContinuous_of_forall_null [NeZero L] [NeZero N]
   refine setLIntegral_measure_zero _ _ (le_antisymm ?_ zero_le)
   exact (Measure.le_iff'.1 Measure.restrict_le_self _).trans (hnull N hN hN0).le
 
+omit [Group G] [Group H] in
+/-- **Absolute continuity of the block transformation from the face links**: if `ρ` vanishes off a
+measurable set `S` of fields, and on `S`, fixing a field off the face links, the coarse field is
+coordinatewise a function `φ c` of the field on the face link of `c`, valued in a box `O c` on
+which `φ c` pushes `ν` to a measure absolutely continuous with respect to `νH`, then
+`Tρ ≪ νH^{coarse}` (Fubini over the field off the face links,
+`MeasureTheory.Measure.pi_inter_preimage_eq_zero_of_eq_comp`). -/
+theorem blockTransform_absolutelyContinuous_of_faceLink [NeZero L] [NeZero N] (hL : 3 ≤ L)
+    {ν' : ι → ι} (hν' : ∀ μ, ν' μ ≠ μ) (ν : Measure G) [IsFiniteMeasure ν] (νH : Measure H)
+    [SigmaFinite νH] {D : Set (LatticeLink (ι → ZMod (L * N)) ι → G)}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → H}
+    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    {ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞}
+    {S : Set (LatticeLink (ι → ZMod (L * N)) ι → G)} (hS : MeasurableSet S)
+    (hSM : ∀ N, MeasurableSet N → MeasurableSet (S ∩ M ⁻¹' N)) (hρ : ∀ U ∉ S, ρ U = 0)
+    (hbox : ∀ U ∈ S, ∃ (O : LatticeLink (ι → ZMod N) ι → Set G)
+      (φ : LatticeLink (ι → ZMod N) ι → G → H),
+      (∀ c, MeasurableSet (O c)) ∧ (∀ c, AEMeasurable (φ c) (ν.restrict (O c))) ∧
+      (∀ c, (ν.restrict (O c)).map (φ c) ≪ νH) ∧
+      ∀ V ∈ S, (∀ l, l ∉ Set.range (faceLink L N ν') → U l = V l) →
+        ∀ c, V (faceLink L N ν' c) ∈ O c ∧ M V c = φ c (V (faceLink L N ν' c))) :
+    blockTransform ν D M ρ ≪ Measure.pi fun _ ↦ νH := by
+  classical
+  refine blockTransform_absolutelyContinuous_of_forall_null ν νH hM hS hρ fun Nset hN hN0 ↦ ?_
+  -- the coordinates of a fine field: the face links and the others
+  have hinj := faceLink_injective (L := L) (N := N) hL hν'
+  let E : LatticeLink (ι → ZMod N) ι ⊕ {l // l ∉ Set.range (faceLink L N ν')} ≃
+      LatticeLink (ι → ZMod (L * N)) ι :=
+    (Equiv.sumCongr (Equiv.ofInjective _ hinj) (Equiv.refl _)).trans
+      (Equiv.sumCompl (· ∈ Set.range (faceLink L N ν')))
+  have hEl (c : LatticeLink (ι → ZMod N) ι) : E (.inl c) = faceLink L N ν' c := rfl
+  refine Measure.pi_inter_preimage_eq_zero_of_eq_comp E ν νH hSM (fun U hU ↦ ?_) hN0
+  obtain ⟨O, φ, hO, hφ, hac, hMφ⟩ := hbox U hU
+  refine ⟨O, φ, hO, hφ, hac, fun V hV hVU c ↦ ?_⟩
+  rw [hEl]
+  exact hMφ V hV (fun l hl ↦ (hVU ⟨l, hl⟩).symm) c
+
 end Criterion
 
 /-! ### The column of a face link -/
@@ -945,23 +994,23 @@ noncomputable def offColumnLoops (L : ℕ) (ν : ι → ι) (μ : ι) :
 
 variable (L N) in
 /-- The transport around the loop `t` of the coarse link from the block `z` along `μ`. -/
-noncomputable def loopTransport (z : ι → ZMod N) (μ : ι)
-    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
-    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : unitary A :=
+noncomputable def loopTransport {G : Type*} [Group G] (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → G)
+    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : G :=
   pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z) (blockLoopWord L μ t.2.1 t.2.2)
 
 variable (L N) in
 /-- The transport along the loop `t` before its face position. -/
-noncomputable def prefixTransport (z : ι → ZMod N) (μ : ι)
-    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
-    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : unitary A :=
+noncomputable def prefixTransport {G : Type*} [Group G] (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → G)
+    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : G :=
   pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z) (loopPrefix L μ t.1 t.2.1)
 
 variable (L N) in
 /-- The transport along the loop `t` after its face position. -/
-noncomputable def suffixTransport (z : ι → ZMod N) (μ : ι)
-    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
-    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : unitary A :=
+noncomputable def suffixTransport {G : Type*} [Group G] (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → G)
+    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : G :=
   pathHolonomy (Pi.single · 1) U
     (blockSite L N z (t.1 + Pi.single μ (facePosition L t.1 μ : ℤ)) + Pi.single μ 1)
     (loopSuffix L μ t.1 t.2.2)
@@ -1116,7 +1165,8 @@ omit [NeZero L] [NeZero N] in
 /-- On small plaquettes every loop is within `((d + 1) L)² ε` of `1`. -/
 theorem norm_loopTransport_sub_one_le (z : ι → ZMod N) (μ : ι)
     {t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (ht : t ∈ loopIndex L) :
-    ‖(loopTransport L N z μ U t : A) - 1‖ ≤ (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε := by
+    ‖((loopTransport L N z μ U t : unitary A) : A) - 1‖ ≤
+      (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε := by
   obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
   have hlen : ((t.2.1.length + L : ℕ) : ℝ) ≤ ((Fintype.card ι + 1) * L : ℕ) := by
     have := length_le_of_mem_contourFamily hn hΓ
@@ -1131,7 +1181,7 @@ within `2 (d L)² ε` of each other. -/
 theorem norm_prefixTransport_sub_le (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
     {k k' : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (hk : k ∈ columnLoops L ν μ)
     (hk' : k' ∈ columnLoops L ν μ) :
-    ‖(prefixTransport L N z μ U k : A) - prefixTransport L N z μ U k'‖ ≤
+    ‖((prefixTransport L N z μ U k : unitary A) : A) - prefixTransport L N z μ U k'‖ ≤
       2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * ε := by
   obtain ⟨hk, hcol⟩ := Finset.mem_filter.1 hk
   obtain ⟨hk', hcol'⟩ := Finset.mem_filter.1 hk'
@@ -1150,7 +1200,7 @@ within `2 (d L)² ε` of each other. -/
 theorem norm_suffixTransport_sub_le (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
     {k k' : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (hk : k ∈ columnLoops L ν μ)
     (hk' : k' ∈ columnLoops L ν μ) :
-    ‖(suffixTransport L N z μ U k : A) - suffixTransport L N z μ U k'‖ ≤
+    ‖((suffixTransport L N z μ U k : unitary A) : A) - suffixTransport L N z μ U k'‖ ≤
       2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * ε := by
   obtain ⟨hk, hcol⟩ := Finset.mem_filter.1 hk
   obtain ⟨hk', hcol'⟩ := Finset.mem_filter.1 hk'
@@ -1177,105 +1227,181 @@ end Column
 
 section Theorem
 
-variable [FiniteDimensional ℂ A] [MeasurableSpace A] [BorelSpace A] [Nontrivial ι]
+variable [FiniteDimensional ℂ A] [Nontrivial ι] {G : Type*} [Group G] [TopologicalSpace G]
+  (τ : G →* unitary A) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  (j : E →ₗᵢ[ℝ] selfAdjoint A) (p : selfAdjoint A →L[ℝ] E)
 
 omit [FiniteDimensional ℂ A] [Nontrivial ι] in
-/-- **On small fields the coarse field is coordinatewise in the face links**: for a field `U`
-with small plaquettes there are boxes `O c` and exponential averages `φ c`, pushing `μH` on the
-boxes to absolutely continuous measures, such that every field `V` with small plaquettes equal to
-`U` off the face links has its face link of `c` in `O c` and its coarse link `c` equal to `φ c` of
-it. The one-link step on each column is the hypothesis `hone`, with radius `δ μ`; the bounds on
-`ε` make the translates, the generator off the column and the loops smaller than it. -/
-theorem exists_expAverage_box_of_mem_smallPlaquetteSet {L N : ℕ} [NeZero L] [NeZero N]
-    (hL : 3 ≤ L) {ν : ι → ι} (hν : ∀ μ, ν μ ≠ μ) (μH : Measure (unitary A))
+/-- **On small fields the coarse field is coordinatewise in the face links**, for fields with
+values in a subgroup `τ : G →* unitary A` with Lie algebra `j : E → 𝔲` (`exp (i j E) ⊆ τ G`, the
+arguments of the elements of `G` within `r₁` of `1` in the image of `j`) and a coarse map `M` of
+`G`-fields lifting the double-contour average (0.4) of the field in `unitary A` on small fields
+(`hM`): for a field `U` with small plaquettes there are boxes `O c` and the exponential averages
+`φ c` in `G` (`Unitary.subgroupExpAverage`), pushing `μG` on the boxes to absolutely continuous
+measures, such that every field `V` with small plaquettes equal to `U` off the face links has its
+face link of `c` in `O c` and its coarse link `c` equal to `φ c` of it. The one-link step on each
+column is the hypothesis `hone`, with radius `δ μ ≤ r₁ / 3`; the bounds on `ε` make the
+translates, the generator off the column and the loops smaller than it. -/
+theorem exists_subgroupExpAverage_box_of_mem_smallPlaquetteSet [IsTopologicalGroup G] {L N : ℕ}
+    [NeZero L] [NeZero N] (hL : 3 ≤ L) {ν : ι → ι} (hν : ∀ μ, ν μ ≠ μ) (hτ : Topology.IsEmbedding τ)
+    (hexp : ∀ x : E, selfAdjoint.expUnitary (j x) ∈ Set.range τ) {r₁ : ℝ}
+    (hr₁ : ∀ g : G, ‖(τ g : A) - 1‖ < r₁ → j (p (Unitary.argSelfAdjoint (τ g))) =
+      Unitary.argSelfAdjoint (τ g))
+    [MeasurableSpace G] [OpensMeasurableSpace G] (μG : Measure G)
     {t₀ : ι → Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)}
     (ht₀ : ∀ μ, t₀ μ ∈ columnLoops L ν μ) {δ : ι → ℝ}
-    (hone : ∀ μ (a b : columnLoops L ν μ → unitary A) (K : selfAdjoint A) (P : unitary A),
-      (∀ k, ‖((a k * (a ⟨t₀ μ, ht₀ μ⟩)⁻¹ : unitary A) : A) - 1‖ < δ μ) →
-      (∀ k, ‖(((b ⟨t₀ μ, ht₀ μ⟩)⁻¹ * b k : unitary A) : A) - 1‖ < δ μ) → ‖K‖ < δ μ →
-        AEMeasurable (Unitary.expAverage A (fun k ↦ loopWeight L k.1) a b K P)
-          (μH.restrict {g | ‖((a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩ : unitary A) : A) - 1‖ <
-            δ μ}) ∧
-        (μH.restrict {g | ‖((a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩ : unitary A) : A) - 1‖ <
-            δ μ}).map (Unitary.expAverage A (fun k ↦ loopWeight L k.1) a b K P) ≪ μH)
-    {ε η : ℝ} (hε : 0 ≤ ε) (hloop : ∀ μ, (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε < δ μ)
+    (hone : ∀ μ (a b : columnLoops L ν μ → G) (K : E) (P : G) (ψ : G → G),
+      (∀ k, ‖(τ (a k * (a ⟨t₀ μ, ht₀ μ⟩)⁻¹) : A) - 1‖ < δ μ) →
+      (∀ k, ‖(τ ((b ⟨t₀ μ, ht₀ μ⟩)⁻¹ * b k) : A) - 1‖ < δ μ) → ‖K‖ < δ μ →
+      (∀ g, ‖(τ (a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩) : A) - 1‖ < δ μ →
+        τ (ψ g) = Unitary.expAverage A (fun k ↦ loopWeight L k.1) (τ ∘ a) (τ ∘ b) (j K) (τ P)
+          (τ g)) →
+        AEMeasurable ψ
+          (μG.restrict {g | ‖(τ (a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩) : A) - 1‖ < δ μ}) ∧
+        (μG.restrict {g | ‖(τ (a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩) : A) - 1‖ < δ μ}).map ψ ≪
+          μG)
+    (hδr₁ : ∀ μ, 3 * δ μ ≤ r₁) {ε η : ℝ} (hε : 0 ≤ ε)
+    (hloop : ∀ μ, (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε < δ μ)
     (hpair : ∀ μ, 2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * ε < δ μ) (hη0 : 0 ≤ η)
     (hη : ∀ u : unitary A, ‖(u : A) - 1‖ ≤ (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε →
       ‖Unitary.argSelfAdjoint u‖ ≤ η)
     (hηδ : ∀ μ, ((loopIndex (ι := ι) L).card : ℝ) * η < δ μ)
-    {U : LatticeLink (ι → ZMod (L * N)) ι → unitary A}
-    (hU : U ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε) :
-    ∃ (O : LatticeLink (ι → ZMod N) ι → Set (unitary A))
-      (φ : LatticeLink (ι → ZMod N) ι → unitary A → unitary A),
-      (∀ c, MeasurableSet (O c)) ∧ (∀ c, AEMeasurable (φ c) (μH.restrict (O c))) ∧
-      (∀ c, (μH.restrict (O c)).map (φ c) ≪ μH) ∧
-      ∀ V ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε,
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → G}
+    (hM : ∀ V, τ ∘ V ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε →
+      ∀ c, τ (M V c) = torusBlockAverageMap L N (τ ∘ V) c)
+    {U : LatticeLink (ι → ZMod (L * N)) ι → G}
+    (hU : τ ∘ U ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε) :
+    ∃ (O : LatticeLink (ι → ZMod N) ι → Set G) (φ : LatticeLink (ι → ZMod N) ι → G → G),
+      (∀ c, MeasurableSet (O c)) ∧ (∀ c, AEMeasurable (φ c) (μG.restrict (O c))) ∧
+      (∀ c, (μG.restrict (O c)).map (φ c) ≪ μG) ∧
+      ∀ V, τ ∘ V ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε →
         (∀ l, l ∉ Set.range (faceLink L N ν) → U l = V l) →
-          ∀ c, V (faceLink L N ν c) ∈ O c ∧
-            torusBlockAverageMap L N V c = φ c (V (faceLink L N ν c)) := by
-  -- the exponential average on each coarse link
-  let a (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) : unitary A :=
+          ∀ c, V (faceLink L N ν c) ∈ O c ∧ M V c = φ c (V (faceLink L N ν c)) := by
+  -- the exponential average in `G` on each coarse link
+  let a (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) : G :=
     prefixTransport L N c.site c.dir U k.1
-  let b (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) : unitary A :=
+  let b (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) : G :=
     suffixTransport L N c.site c.dir U k.1
-  let K (c : LatticeLink (ι → ZMod N) ι) : selfAdjoint A := offColumnGenerator L N ν c.site c.dir U
-  let P (c : LatticeLink (ι → ZMod N) ι) : unitary A :=
+  let K (c : LatticeLink (ι → ZMod N) ι) : E := p (offColumnGenerator L N ν c.site c.dir (τ ∘ U))
+  let P (c : LatticeLink (ι → ZMod N) ι) : G :=
     pathHolonomy (Pi.single · 1) U (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))
   let k₀ (c : LatticeLink (ι → ZMod N) ι) : columnLoops L ν c.dir := ⟨t₀ c.dir, ht₀ c.dir⟩
+  -- their images in `unitary A` are the parameters of the field in `unitary A`
+  have hτa (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) :
+      τ (a c k) = prefixTransport L N c.site c.dir (τ ∘ U) k.1 := map_pathHolonomy U τ _ _
+  have hτb (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) :
+      τ (b c k) = suffixTransport L N c.site c.dir (τ ∘ U) k.1 := map_pathHolonomy U τ _ _
+  have hτP (c : LatticeLink (ι → ZMod N) ι) : τ (P c) = pathHolonomy (Pi.single · 1) (τ ∘ U)
+      (torusBlockCenter L N c.site) (List.replicate L (c.dir, true)) := map_pathHolonomy U τ _ _
+  have hτloop (c : LatticeLink (ι → ZMod N) ι)
+      (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) :
+      τ (loopTransport L N c.site c.dir U t) = loopTransport L N c.site c.dir (τ ∘ U) t :=
+    map_pathHolonomy U τ _ _
+  -- the generator off the column is in the Lie algebra
+  have hjK (c : LatticeLink (ι → ZMod N) ι) :
+      j (K c) = offColumnGenerator L N ν c.site c.dir (τ ∘ U) := by
+    simp only [K, offColumnGenerator, map_sum, map_smul]
+    refine Finset.sum_congr rfl fun t ht ↦ congrArg _ ?_
+    rw [← hτloop]
+    refine hr₁ _ ?_
+    rw [hτloop]
+    have h0 : 0 ≤ (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε := mul_nonneg (by positivity) hε
+    exact (norm_loopTransport_sub_one_le hε hU c.site c.dir
+      (Finset.filter_subset _ _ ht)).trans_lt ((hloop c.dir).trans_le
+        (by linarith [hδr₁ c.dir, hloop c.dir]))
   -- the translates are close to `1` and the generator off the column is small
   have hα (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) :
-      ‖((a c k * (a c (k₀ c))⁻¹ : unitary A) : A) - 1‖ < δ c.dir := by
-    rw [← CStarRing.norm_coe_unitary_sub]
+      ‖(τ (a c k * (a c (k₀ c))⁻¹) : A) - 1‖ < δ c.dir := by
+    rw [map_mul, map_inv, hτa, hτa, ← CStarRing.norm_coe_unitary_sub]
     exact (norm_prefixTransport_sub_le hε hU c.site (hν c.dir) k.2 (k₀ c).2).trans_lt
       (hpair c.dir)
   have hβ (c : LatticeLink (ι → ZMod N) ι) (k : columnLoops L ν c.dir) :
-      ‖(((b c (k₀ c))⁻¹ * b c k : unitary A) : A) - 1‖ < δ c.dir := by
-    rw [CStarRing.norm_coe_unitary_inv_mul_sub_one]
+      ‖(τ ((b c (k₀ c))⁻¹ * b c k) : A) - 1‖ < δ c.dir := by
+    rw [map_mul, map_inv, hτb, hτb, CStarRing.norm_coe_unitary_inv_mul_sub_one]
     exact (norm_suffixTransport_sub_le hε hU c.site (hν c.dir) k.2 (k₀ c).2).trans_lt
       (hpair c.dir)
-  have hK (c : LatticeLink (ι → ZMod N) ι) : ‖K c‖ < δ c.dir :=
-    (norm_offColumnGenerator_le (by omega) c.site c.dir U hη0 fun t ht ↦
+  have hK (c : LatticeLink (ι → ZMod N) ι) : ‖K c‖ < δ c.dir := by
+    rw [← j.norm_map, hjK]
+    exact (norm_offColumnGenerator_le (by omega) c.site c.dir (τ ∘ U) hη0 fun t ht ↦
       hη _ (norm_loopTransport_sub_one_le hε hU c.site c.dir ht)).trans_lt (hηδ c.dir)
+  -- the exponential average in `G` lifts the exponential average on the box
+  let ψ (c : LatticeLink (ι → ZMod N) ι) : G → G := Unitary.subgroupExpAverage τ j p hexp
+    (fun k : columnLoops L ν c.dir ↦ loopWeight L k.1) (a c) (b c) (K c) (P c)
+  have hψ (c : LatticeLink (ι → ZMod N) ι) (g : G)
+      (hg : ‖(τ (a c (k₀ c) * g * b c (k₀ c)) : A) - 1‖ < δ c.dir) :
+      τ (ψ c g) = Unitary.expAverage A (fun k : columnLoops L ν c.dir ↦ loopWeight L k.1)
+        (τ ∘ a c) (τ ∘ b c) (j (K c)) (τ (P c)) (τ g) :=
+    Unitary.apply_subgroupExpAverage τ j p hexp _ _ _ _ _ fun k ↦ hr₁ _
+      ((Unitary.norm_coe_mul_mul_sub_one_lt τ (a c) (b c) (k₀ c) (hα c) (hβ c) hg k).trans_le
+        (hδr₁ c.dir))
   have hOo (c : LatticeLink (ι → ZMod N) ι) :
-      IsOpen {g | ‖((a c (k₀ c) * g * b c (k₀ c) : unitary A) : A) - 1‖ < δ c.dir} :=
-    isOpen_lt ((continuous_subtype_val.comp ((continuous_const.mul continuous_id).mul
-      continuous_const)).sub continuous_const).norm continuous_const
-  refine ⟨fun c ↦ {g | ‖((a c (k₀ c) * g * b c (k₀ c) : unitary A) : A) - 1‖ < δ c.dir},
-    fun c ↦ Unitary.expAverage A (fun k : columnLoops L ν c.dir ↦ loopWeight L k.1) (a c) (b c)
-      (K c) (P c), fun c ↦ (hOo c).measurableSet,
-    fun c ↦ (hone c.dir (a c) (b c) (K c) (P c) (hα c) (hβ c) (hK c)).1,
-    fun c ↦ (hone c.dir (a c) (b c) (K c) (P c) (hα c) (hβ c) (hK c)).2, fun V hV hUV c ↦ ?_⟩
-  refine ⟨?_, torusBlockAverageMap_eq_expAverage_of_eq hL hν hUV c⟩
-  change ‖((a c (k₀ c) * V (faceLink L N ν c) * b c (k₀ c) : unitary A) : A) - 1‖ < δ c.dir
-  have h := loopTransport_eq_of_eq hL hν hUV c (ht₀ c.dir)
-  rw [show a c (k₀ c) * V (faceLink L N ν c) * b c (k₀ c) =
-    loopTransport L N c.site c.dir V (t₀ c.dir) from h.symm]
-  exact (norm_loopTransport_sub_one_le hε hV c.site c.dir
-    (Finset.mem_filter.1 (ht₀ c.dir)).1).trans_lt (hloop c.dir)
+      IsOpen {g | ‖(τ (a c (k₀ c) * g * b c (k₀ c)) : A) - 1‖ < δ c.dir} :=
+    isOpen_lt ((continuous_subtype_val.comp (hτ.continuous.comp
+      ((continuous_const.mul continuous_id).mul continuous_const))).sub continuous_const).norm
+      continuous_const
+  have hac (c : LatticeLink (ι → ZMod N) ι) :=
+    hone c.dir (a c) (b c) (K c) (P c) (ψ c) (hα c) (hβ c) (hK c) (hψ c)
+  refine ⟨fun c ↦ {g | ‖(τ (a c (k₀ c) * g * b c (k₀ c)) : A) - 1‖ < δ c.dir}, ψ,
+    fun c ↦ (hOo c).measurableSet, fun c ↦ (hac c).1, fun c ↦ (hac c).2, fun V hV hUV c ↦ ?_⟩
+  have hUV' (l : LatticeLink (ι → ZMod (L * N)) ι) (hl : l ∉ Set.range (faceLink L N ν)) :
+      (τ ∘ U) l = (τ ∘ V) l :=
+    congrArg τ (hUV l hl)
+  have hbox : ‖(τ (a c (k₀ c) * V (faceLink L N ν c) * b c (k₀ c)) : A) - 1‖ < δ c.dir := by
+    have h := loopTransport_eq_of_eq hL hν hUV' c (ht₀ c.dir)
+    rw [map_mul, map_mul, hτa, hτb, show prefixTransport L N c.site c.dir (τ ∘ U) (t₀ c.dir) *
+      τ (V (faceLink L N ν c)) * suffixTransport L N c.site c.dir (τ ∘ U) (t₀ c.dir) =
+        loopTransport L N c.site c.dir (τ ∘ V) (t₀ c.dir) from h.symm]
+    exact (norm_loopTransport_sub_one_le hε hV c.site c.dir
+      (Finset.mem_filter.1 (ht₀ c.dir)).1).trans_lt (hloop c.dir)
+  refine ⟨hbox, hτ.injective ?_⟩
+  have hfa : (τ ∘ a c) = fun k ↦ prefixTransport L N c.site c.dir (τ ∘ U) k.1 :=
+    funext fun k ↦ hτa c k
+  have hfb : (τ ∘ b c) = fun k ↦ suffixTransport L N c.site c.dir (τ ∘ U) k.1 :=
+    funext fun k ↦ hτb c k
+  rw [hM V hV c, hψ c _ hbox, torusBlockAverageMap_eq_expAverage_of_eq hL hν hUV' c, hjK, hτP,
+    hfa, hfb]
+  rfl
 
 /-- **The renormalization transformation with the double-contour average (0.4) is absolutely
-continuous on small fields** (T. Bałaban, CMP 109 (1987), (0.4), (0.13), (1.2)): for blocks of
-side `L ≥ 3`, in dimension at least `2`, for a bi-invariant probability `μH` on the unitary group
-of a finite-dimensional C⋆-algebra, positive on open sets (its Haar probability), and for all
-small `ε`, the renormalization transformation `Tρ` of every density `ρ` vanishing off the fields
-with plaquette holonomies within `ε` of `1` is absolutely continuous with respect to the product
-`μH^{coarse}` of `μH` over the coarse links.
+continuous on small fields, for fields with values in a subgroup of the unitary group**
+(T. Bałaban, CMP 109 (1987), (0.4), (0.13), (1.2)): let `τ : G →* unitary A` be a topological
+embedding of a second countable topological group into the unitary group of a finite-dimensional
+C⋆-algebra, with Lie algebra `j : E → 𝔲`, `p ∘ j = id`, `exp (i j E) ⊆ τ G`, and the arguments of
+the elements of `G` near `1` in the image of `j`; let `μG` be a bi-invariant probability on `G`
+positive on open sets (its Haar probability), and `M` a coarse map of `G`-fields, almost
+everywhere measurable on `D`, lifting the double-contour average of the field in `unitary A` on
+small fields (`hM`). For blocks of side `L ≥ 3`, in dimension at least `2`, for all small `ε`,
+the renormalization transformation `blockTransform μG D M ρ` of every density `ρ` vanishing off
+the fields with plaquette holonomies within `ε` of `1` is absolutely continuous with respect to
+the product `μG^{coarse}`.
 
 Each coarse link `c` is assigned a face link `f(c)`, one step off its axis: the face links of
 distinct coarse links are distinct, and `f(c)` is traversed by the loops of `c` through its
 column only, once each, and by no other loop or coarse link. Fixing the field off the face links,
 the coarse field is therefore a coordinatewise function of the field on the face links; on small
-fields the coordinate at `c` is an exponential average `g ↦ exp (i (∑ₖ wₖ arg (aₖ g bₖ) + K)) P`
-whose translates are close (`norm_prefixTransport_sub_le`, `norm_suffixTransport_sub_le`), so it
-pulls back null sets (`Unitary.exists_measure_inter_preimage_expUnitary_sum_eq_zero`), and Fubini
-(`MeasureTheory.Measure.pi_inter_preimage_eq_zero_of_eq_comp`) concludes. -/
-theorem eventually_torusBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero L] [NeZero N]
-    (hL : 3 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH] [μH.IsMulLeftInvariant]
-    [μH.IsMulRightInvariant] [μH.IsOpenPosMeasure] :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞,
-      (∀ U ∉ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε, ρ U = 0) →
-        torusBlockTransform μH L N ρ ≪ Measure.pi fun _ ↦ μH := by
+fields the coordinate at `c` is the exponential average `g ↦ exp (i j (∑ₖ wₖ p (arg (aₖ g bₖ)) +
+K)) P` in `G` whose translates are close (`norm_prefixTransport_sub_le`,
+`norm_suffixTransport_sub_le`), so it pulls back null sets
+(`Unitary.exists_measure_inter_preimage_eq_zero_of_apply_eq_expAverage`), and Fubini
+(`blockTransform_absolutelyContinuous_of_faceLink`) concludes. -/
+theorem eventually_blockTransform_absolutelyContinuous_of_isEmbedding [IsTopologicalGroup G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {L N : ℕ} [NeZero L]
+    [NeZero N] (hL : 3 ≤ L) (hτ : Topology.IsEmbedding τ) (hp : ∀ x, p (j x) = x)
+    (hexp : ∀ x : E, selfAdjoint.expUnitary (j x) ∈ Set.range τ)
+    (harg : ∃ r > 0, ∀ g : G, ‖(τ g : A) - 1‖ < r →
+      j (p (Unitary.argSelfAdjoint (τ g))) = Unitary.argSelfAdjoint (τ g))
+    (μG : Measure G) [IsProbabilityMeasure μG] [μG.IsMulLeftInvariant] [μG.IsMulRightInvariant]
+    [μG.IsOpenPosMeasure] {D : Set (LatticeLink (ι → ZMod (L * N)) ι → G)}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → G}
+    (hMD : AEMeasurable M ((Measure.pi fun _ ↦ μG).restrict D))
+    (hM : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ V,
+      τ ∘ V ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε →
+        ∀ c, τ (M V c) = torusBlockAverageMap L N (τ ∘ V) c) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞,
+      (∀ U, τ ∘ U ∉ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε → ρ U = 0) →
+        blockTransform μG D M ρ ≪ Measure.pi fun _ ↦ μG := by
   classical
+  obtain ⟨r₁, hr₁, hr₁j⟩ := harg
   -- a direction off each direction, and the reference loop of each column
   choose ν hν using fun μ : ι ↦ exists_ne μ
   obtain ⟨t₀, ht₀⟩ : ∃ t₀ : ι → Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool),
@@ -1285,11 +1411,17 @@ theorem eventually_torusBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero 
       Finset.mem_filter.2 ⟨mem_loopIndex.2 ⟨faceOffset_mem_blockOffsets hL (hν μ),
         axialWord_faceOrder_mem_contourFamily (hν μ) _,
         axialWord_faceOrder_mem_contourFamily (hν μ) _⟩, fun _ _ ↦ rfl⟩⟩
-  -- the one-link step on each column
-  choose δ hδpos hδ2 hone using fun μ : ι ↦
-    Unitary.exists_absolutelyContinuous_map_restrict_expAverage μH
-      (κ := columnLoops L ν μ) (fun k ↦ loopWeight L k.1)
+  -- the one-link step on each column, with radius at most `r₁ / 3`
+  choose δ' hδ'pos hδ'2 hone' using fun μ : ι ↦
+    Unitary.exists_absolutelyContinuous_map_restrict_of_apply_eq_expAverage τ j p hτ hp hexp
+      ⟨r₁, hr₁, hr₁j⟩ μG (κ := columnLoops L ν μ) (fun k ↦ loopWeight L k.1)
       (fun k ↦ loopWeight_pos (by omega) k.1) ⟨t₀ μ, ht₀ μ⟩
+  set δ : ι → ℝ := fun μ ↦ min (δ' μ) (r₁ / 3) with hδ_def
+  have hδpos (μ : ι) : 0 < δ μ := lt_min (hδ'pos μ) (by positivity)
+  have hδr₁ (μ : ι) : 3 * δ μ ≤ r₁ := by
+    have := min_le_right (δ' μ) (r₁ / 3)
+    linarith
+  have hone (μ : ι) := hone' μ (δ μ) (min_le_left _ _)
   obtain ⟨μ₀⟩ := (inferInstance : Nonempty ι)
   set δ₀ := Finset.univ.inf' ⟨μ₀, Finset.mem_univ _⟩ δ with hδ₀_def
   have hδ₀pos : 0 < δ₀ := (Finset.lt_inf'_iff _).2 fun μ _ ↦ hδpos μ
@@ -1303,7 +1435,7 @@ theorem eventually_torusBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero 
   have hC₂ : 0 ≤ 2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 := by positivity
   have hε₀ : 0 < min 1 (min δ₀ δη) / ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 +
       2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 + 1) := by positivity
-  filter_upwards [Ioo_mem_nhdsGT hε₀] with ε hε ρ hρ
+  filter_upwards [hM, Ioo_mem_nhdsGT hε₀] with ε hMε hε ρ hρ
   obtain ⟨hε, hεlt⟩ := hε
   have hb : ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 +
       2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 + 1) * ε < min 1 (min δ₀ δη) := by
@@ -1314,35 +1446,50 @@ theorem eventually_torusBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero 
   have hC₁ε : (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε < min 1 (min δ₀ δη) := by nlinarith
   have hC₂ε : 2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * ε < δ₀ := by nlinarith
   set e : ι → ι → ZMod (L * N) := (Pi.single · 1)
-  set S := smallPlaquetteSet (A := A) e ε
-  have hSD : S ⊆ torusBlockAverageDomain L N :=
+  have hτc : Continuous fun V : LatticeLink (ι → ZMod (L * N)) ι → G ↦ τ ∘ V :=
+    continuous_pi fun l ↦ hτ.continuous.comp (continuous_apply l)
+  set S := (fun V : LatticeLink (ι → ZMod (L * N)) ι → G ↦ τ ∘ V) ⁻¹'
+    smallPlaquetteSet (A := A) e ε
+  have hSD : smallPlaquetteSet (A := A) e ε ⊆ torusBlockAverageDomain L N :=
     smallPlaquetteSet_subset_torusBlockAverageDomain hε (by linarith)
-  have hSo : IsOpen S := isOpen_smallPlaquetteSet _ _
-  refine blockTransform_absolutelyContinuous_of_forall_null μH μH
-    (aemeasurable_torusBlockAverageMap _) hSo.measurableSet hρ fun Nset hN hN0 ↦ ?_
-  -- the coordinates of a fine field: the face links and the others
-  have hinj := faceLink_injective (L := L) (N := N) hL hν
-  let E : LatticeLink (ι → ZMod N) ι ⊕ {l // l ∉ Set.range (faceLink L N ν)} ≃
-      LatticeLink (ι → ZMod (L * N)) ι :=
-    (Equiv.sumCongr (Equiv.ofInjective _ hinj) (Equiv.refl _)).trans
-      (Equiv.sumCompl (· ∈ Set.range (faceLink L N ν)))
-  have hEl (c : LatticeLink (ι → ZMod N) ι) : E (.inl c) = faceLink L N ν c := rfl
-  have hEr (f : {l // l ∉ Set.range (faceLink L N ν)}) : E (.inr f) = f.1 := rfl
-  refine Measure.pi_inter_preimage_eq_zero_of_eq_comp E μH μH (fun N' hN' ↦
-    (continuousOn_torusBlockAverageMap.mono hSD).measurableSet_inter_preimage
-      hSo.measurableSet hN') ?_ hN0
-  intro U hU
-  obtain ⟨O, φ, hO, hφ, hac, hMφ⟩ := exists_expAverage_box_of_mem_smallPlaquetteSet hL hν μH ht₀
-    hone hε.le (fun μ ↦ (by linarith [hδ₀le μ])) (fun μ ↦ hC₂ε.trans_le (hδ₀le μ))
+  have hSo : IsOpen S := (isOpen_smallPlaquetteSet _ _).preimage hτc
+  have hMc : ContinuousOn M S := continuousOn_pi.2 fun c ↦ hτ.isInducing.continuousOn_iff.2
+    ((continuousOn_pi.1 (continuousOn_torusBlockAverageMap.comp hτc.continuousOn
+      fun V hV ↦ hSD hV) c).congr fun V hV ↦ hMε V hV c)
+  refine blockTransform_absolutelyContinuous_of_faceLink hL hν μG μG hMD hSo.measurableSet
+    (fun N' hN' ↦ hMc.measurableSet_inter_preimage hSo.measurableSet hN') hρ fun U hU ↦ ?_
+  exact exists_subgroupExpAverage_box_of_mem_smallPlaquetteSet τ j p hL hν hτ hexp hr₁j μG ht₀
+    hone hδr₁ hε.le (fun μ ↦ (by linarith [hδ₀le μ])) (fun μ ↦ hC₂ε.trans_le (hδ₀le μ))
     (η := δ₀ / (c₀ + 1)) (by positivity) (fun u hu ↦ (hδη' u (hu.trans_lt (by linarith))).le)
     (fun μ ↦ by
       refine lt_of_lt_of_le ?_ (hδ₀le μ)
       change c₀ * (δ₀ / (c₀ + 1)) < δ₀
       rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-      nlinarith) hU
-  refine ⟨O, φ, hO, hφ, hac, fun V hV hVU c ↦ ?_⟩
-  rw [hEl]
-  exact hMφ V hV (fun l hl ↦ (hVU ⟨l, hl⟩).symm) c
+      nlinarith) hMε hU
+
+variable [MeasurableSpace A] [BorelSpace A]
+
+/-- **The renormalization transformation with the double-contour average (0.4) is absolutely
+continuous on small fields** (T. Bałaban, CMP 109 (1987), (0.4), (0.13), (1.2)): for blocks of
+side `L ≥ 3`, in dimension at least `2`, for a bi-invariant probability `μH` on the unitary group
+of a finite-dimensional C⋆-algebra, positive on open sets (its Haar probability), and for all
+small `ε`, the renormalization transformation `Tρ` of every density `ρ` vanishing off the fields
+with plaquette holonomies within `ε` of `1` is absolutely continuous with respect to the product
+`μH^{coarse}` of `μH` over the coarse links: the case `τ = id` of
+`eventually_blockTransform_absolutelyContinuous_of_isEmbedding`. -/
+theorem eventually_torusBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero L] [NeZero N]
+    (hL : 3 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH] [μH.IsMulLeftInvariant]
+    [μH.IsMulRightInvariant] [μH.IsOpenPosMeasure] :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞,
+      (∀ U ∉ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε, ρ U = 0) →
+        torusBlockTransform μH L N ρ ≪ Measure.pi fun _ ↦ μH := by
+  filter_upwards [eventually_blockTransform_absolutelyContinuous_of_isEmbedding (ι := ι) (L := L)
+    (N := N)
+    (MonoidHom.id (unitary A)) (LinearIsometry.id (R := ℝ) (E := selfAdjoint A))
+    (ContinuousLinearMap.id ℝ (selfAdjoint A)) hL Topology.IsEmbedding.id (fun _ ↦ rfl)
+    (fun _ ↦ ⟨_, rfl⟩) ⟨1, one_pos, fun _ _ ↦ rfl⟩ μH (aemeasurable_torusBlockAverageMap _)
+    (Eventually.of_forall fun _ _ _ _ ↦ rfl)] with ε h ρ hρ
+  exact h ρ hρ
 
 /-- **The effective action of (0.4) on small fields** (CMP 109 (0.13), (0.17)): for all small `ε`
 and every measurable density `ρ` of finite integral on the domain vanishing off the fields with

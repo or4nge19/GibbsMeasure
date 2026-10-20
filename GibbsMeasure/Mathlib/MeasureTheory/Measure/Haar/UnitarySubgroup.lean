@@ -28,11 +28,13 @@ a linear isometry `j : E →ₗᵢ[ℝ] selfAdjoint A` with a continuous linear 
   `OpenPartialHomeomorph.measure_source_inter_preimage_eq_zero_iff` applies.
 * `Unitary.exists_measure_inter_preimage_eq_zero_of_apply_eq_expAverage`: **exponential averages
   of translates pull back null sets** of a bi-invariant `μ` on `G` near the base: every map `ψ` of
-  `G` with `ι ∘ ψ = Unitary.expAverage A w (ι ∘ a) (ι ∘ b) (j K) (ι P) ∘ ι` on the box
+  `G` (such as the exponential average in `G`, `Unitary.subgroupExpAverage`, at the elements whose
+  translates have arguments in the image of `j`: `Unitary.apply_subgroupExpAverage`) with
+  `ι ∘ ψ = Unitary.expAverage A w (ι ∘ a) (ι ∘ b) (j K) (ι P) ∘ ι` on the box
   `{g | ‖ι (a k₀ g b k₀) - 1‖ < δ}`, for translates `a k (a k₀)⁻¹`, `(b k₀)⁻¹ b k` and `K` within
-  `δ`. In the chart of `G` at `a k₀ g b k₀` the generator depends analytically on the coordinates
-  and the translates, and at trivial translates it is `(∑ k, w k) X` near `0`, so it is a local
-  diffeomorphism between two exponential charts
+  `δ`, for every `δ` below a radius `δ₀`. In the chart of `G` at `a k₀ g b k₀` the generator
+  depends analytically on the coordinates and the translates, and at trivial translates it is
+  `(∑ k, w k) X` near `0`, so it is a local diffeomorphism between two exponential charts
   (`MeasureTheory.addHaar_inter_preimage_eq_zero_of_hasStrictFDerivAt`). With the continuity of `ψ`
   on the box (`ι` is an embedding):
   `Unitary.exists_absolutelyContinuous_map_restrict_of_apply_eq_expAverage`.
@@ -154,6 +156,37 @@ theorem apply_subgroupExpChart_of_mem_source {g : G}
 
 end Chart
 
+/-- **The exponential average of translates in a subgroup**
+`g ↦ exp (i j (∑ k, w k p (arg (a k g b k)) + K)) P`, the exponential lifted along `ι`. -/
+noncomputable def subgroupExpAverage (hexp : ∀ x : E, selfAdjoint.expUnitary (j x) ∈ Set.range ι)
+    {κ : Type*} [Fintype κ] (w : κ → ℝ) (a b : κ → G) (K : E) (P : G) (g : G) : G :=
+  expLift ι j hexp (∑ k, w k • p (argSelfAdjoint (ι (a k * g * b k))) + K) * P
+
+omit [TopologicalSpace G] in
+/-- **The exponential average in a subgroup lifts the exponential average** at the elements whose
+translates have arguments in the image of `j`. -/
+theorem apply_subgroupExpAverage (hexp : ∀ x : E, selfAdjoint.expUnitary (j x) ∈ Set.range ι)
+    {κ : Type*} [Fintype κ] (w : κ → ℝ) (a b : κ → G) (K : E) (P : G) {g : G}
+    (hg : ∀ k, j (p (argSelfAdjoint (ι (a k * g * b k)))) = argSelfAdjoint (ι (a k * g * b k))) :
+    ι (subgroupExpAverage ι j p hexp w a b K P g) =
+      expAverage A w (ι ∘ a) (ι ∘ b) (j K) (ι P) (ι g) := by
+  rw [subgroupExpAverage, map_mul, expLift_spec, expAverage, map_add, map_sum]
+  simp only [map_smul, hg]
+  simp only [Function.comp_apply, map_mul]
+
+omit [TopologicalSpace G] in
+/-- The translates `a k g b k` are within `3 δ` of `1` when `a k (a k₀)⁻¹`, `(b k₀)⁻¹ b k` and
+`a k₀ g b k₀` are within `δ`. -/
+theorem norm_coe_mul_mul_sub_one_lt {κ : Type*} (a b : κ → G) (k₀ : κ) {δ : ℝ}
+    (hα : ∀ k, ‖(ι (a k * (a k₀)⁻¹) : A) - 1‖ < δ) (hβ : ∀ k, ‖(ι ((b k₀)⁻¹ * b k) : A) - 1‖ < δ)
+    {g : G} (hg : ‖(ι (a k₀ * g * b k₀) : A) - 1‖ < δ) (k : κ) :
+    ‖(ι (a k * g * b k) : A) - 1‖ < 3 * δ := by
+  have hsplit : a k * g * b k = (a k * (a k₀)⁻¹) * (a k₀ * g * b k₀) * ((b k₀)⁻¹ * b k) := by
+    group
+  rw [hsplit, map_mul, map_mul]
+  refine (CStarRing.norm_coe_unitary_mul_mul_sub_one_le _ _ _).trans_lt ?_
+  linarith [hα k, hβ k]
+
 /-- **The left translations are differentiable in the exponential chart of a subgroup**, for all
 small `r`: the transition map `x ↦ p (arg (g exp (i j x)))` is `x ↦ p (ℜ (-i ℓ (g exp (i j x))))`
 for the analytic logarithm `ℓ` near `1`. -/
@@ -226,10 +259,11 @@ omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 /-- **Exponential averages of translates pull back null sets on a subgroup.** For an embedding
 `ι : G →* unitary A` with Lie algebra `j : E → 𝔲` (`p ∘ j = id`, `exp (i j E) ⊆ ι G`, and the
 arguments of the elements of `G` near `1` in the image of `j`) and positive weights `w` on a
-finite family there is `0 < δ ≤ 1 / 2` such that for all `a k`, `b k`, `P` in `G` and `K ∈ E`
-with the translates `a k (a k₀)⁻¹`, `(b k₀)⁻¹ b k` within `δ` of `1` and `‖K‖ < δ`, every map
-`ψ` of `G` lifting the exponential average `g ↦ exp (i (∑ k, w k arg (a k g b k) + j K)) P` along
-`ι` on `{g | ‖a k₀ g b k₀ - 1‖ < δ}` pulls back `μ`-null sets to `μ`-null sets there, for a
+finite family there is `0 < δ₀ ≤ 1 / 2` such that for all `δ ≤ δ₀`, all `a k`, `b k`, `P` in `G`
+and `K ∈ E` with the translates `a k (a k₀)⁻¹`, `(b k₀)⁻¹ b k` within `δ` of `1` and `‖K‖ < δ`,
+every map `ψ` of `G` lifting the exponential average
+`g ↦ exp (i (∑ k, w k arg (a k g b k) + j K)) P` (for instance `Unitary.subgroupExpAverage`)
+along `ι` on `{g | ‖a k₀ g b k₀ - 1‖ < δ}` pulls back `μ`-null sets to `μ`-null sets there, for a
 bi-invariant `μ` positive on open sets. In the exponential chart of `G` at `h = a k₀ g b k₀` the
 generator is `X ↦ ∑ k, w k p (arg (α k exp (i j X) β k))` with `α k`, `β k` near `1`; at
 `α = β = 1` it is `(∑ k, w k) X` near `0`, so its derivative is invertible near there, and the
@@ -241,7 +275,7 @@ theorem exists_measure_inter_preimage_eq_zero_of_apply_eq_expAverage [FiniteDime
       j (p (argSelfAdjoint (ι g))) = argSelfAdjoint (ι g))
     (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
     [μ.IsOpenPosMeasure] {κ : Type*} [Fintype κ] (w : κ → ℝ) (hw : ∀ k, 0 < w k) (k₀ : κ) :
-    ∃ δ > 0, δ ≤ 1 / 2 ∧ ∀ (a b : κ → G) (K : E) (P : G) (ψ : G → G),
+    ∃ δ₀ > 0, δ₀ ≤ 1 / 2 ∧ ∀ δ ≤ δ₀, ∀ (a b : κ → G) (K : E) (P : G) (ψ : G → G),
       (∀ k, ‖(ι (a k * (a k₀)⁻¹) : A) - 1‖ < δ) →
       (∀ k, ‖(ι ((b k₀)⁻¹ * b k) : A) - 1‖ < δ) → ‖K‖ < δ →
       (∀ g, ‖(ι (a k₀ * g * b k₀) : A) - 1‖ < δ →
@@ -354,14 +388,14 @@ theorem exists_measure_inter_preimage_eq_zero_of_apply_eq_expAverage [FiniteDime
   obtain ⟨δ₁, hδ₁, hδ₁'⟩ := exists_norm_argSelfAdjoint_lt (A := A) (lt_min hε hr₂)
   refine ⟨min (min ε δ₁) (min (min r r₁ / 3) (min (r₂ / 2) (1 / 2))), by positivity,
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)),
-    fun a b K P ψ hα hβ hK hψ N hN ↦ ?_⟩
-  set δ := min (min ε δ₁) (min (min r r₁ / 3) (min (r₂ / 2) (1 / 2)))
-  have hδε : δ ≤ ε := (min_le_left _ _).trans (min_le_left _ _)
-  have hδδ₁ : δ ≤ δ₁ := (min_le_left _ _).trans (min_le_right _ _)
-  have hδr : δ ≤ min r r₁ / 3 := (min_le_right _ _).trans (min_le_left _ _)
-  have hδr₂ : δ ≤ r₂ / 2 := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hδ2 : δ ≤ 2 :=
-    (min_le_right _ _).trans ((min_le_right _ _).trans ((min_le_right _ _).trans (by norm_num)))
+    fun δ hδ₀ a b K P ψ hα hβ hK hψ N hN ↦ ?_⟩
+  have hδε : δ ≤ ε := hδ₀.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hδδ₁ : δ ≤ δ₁ := hδ₀.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hδr : δ ≤ min r r₁ / 3 := hδ₀.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hδr₂ : δ ≤ r₂ / 2 :=
+    hδ₀.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
+  have hδ2 : δ ≤ 2 := hδ₀.trans
+    ((min_le_right _ _).trans ((min_le_right _ _).trans ((min_le_right _ _).trans (by norm_num))))
   -- the parameters of the generator
   let q : (κ → A) × (κ → A) :=
     (fun k ↦ (ι (a k * (a k₀)⁻¹) : A), fun k ↦ (ι ((b k₀)⁻¹ * b k) : A))
@@ -464,16 +498,17 @@ theorem exists_absolutelyContinuous_map_restrict_of_apply_eq_expAverage [FiniteD
       j (p (argSelfAdjoint (ι g))) = argSelfAdjoint (ι g))
     (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
     [μ.IsOpenPosMeasure] {κ : Type*} [Fintype κ] (w : κ → ℝ) (hw : ∀ k, 0 < w k) (k₀ : κ) :
-    ∃ δ > 0, δ ≤ 1 / 2 ∧ ∀ (a b : κ → G) (K : E) (P : G) (ψ : G → G),
+    ∃ δ₀ > 0, δ₀ ≤ 1 / 2 ∧ ∀ δ ≤ δ₀, ∀ (a b : κ → G) (K : E) (P : G) (ψ : G → G),
       (∀ k, ‖(ι (a k * (a k₀)⁻¹) : A) - 1‖ < δ) →
       (∀ k, ‖(ι ((b k₀)⁻¹ * b k) : A) - 1‖ < δ) → ‖K‖ < δ →
       (∀ g, ‖(ι (a k₀ * g * b k₀) : A) - 1‖ < δ →
         ι (ψ g) = expAverage A w (ι ∘ a) (ι ∘ b) (j K) (ι P) (ι g)) →
         AEMeasurable ψ (μ.restrict {g | ‖(ι (a k₀ * g * b k₀) : A) - 1‖ < δ}) ∧
         (μ.restrict {g | ‖(ι (a k₀ * g * b k₀) : A) - 1‖ < δ}).map ψ ≪ μ := by
-  obtain ⟨δ, hδ, hδ2, h⟩ :=
+  obtain ⟨δ₀, hδ₀, hδ₀2, h⟩ :=
     exists_measure_inter_preimage_eq_zero_of_apply_eq_expAverage ι j p hι hp hexp harg μ w hw k₀
-  refine ⟨δ, hδ, hδ2, fun a b K P ψ hα hβ hK hψ ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, hδ₀2, fun δ hδ a b K P ψ hα hβ hK hψ ↦ ?_⟩
+  have hδ2 : δ ≤ 1 / 2 := hδ.trans hδ₀2
   have hO : IsOpen {g : G | ‖(ι (a k₀ * g * b k₀) : A) - 1‖ < δ} :=
     isOpen_lt ((continuous_subtype_val.comp (hι.continuous.comp
       ((continuous_const.mul continuous_id).mul continuous_const))).sub continuous_const).norm
@@ -498,7 +533,7 @@ theorem exists_absolutelyContinuous_map_restrict_of_apply_eq_expAverage [FiniteD
   refine ⟨hm, Measure.AbsolutelyContinuous.mk fun N hN hN0 ↦ ?_⟩
   rw [Measure.map_apply_of_aemeasurable hm hN, Measure.restrict_apply' hO.measurableSet]
   rw [inter_comm]
-  exact h a b K P ψ hα hβ hK hψ N hN0
+  exact h δ hδ a b K P ψ hα hβ hK hψ N hN0
 
 section UnitaryGroup
 
@@ -523,7 +558,7 @@ theorem exists_measure_inter_preimage_expUnitary_sum_eq_zero [FiniteDimensional 
     (MonoidHom.id (unitary A)) (LinearIsometry.id (R := ℝ) (E := selfAdjoint A))
     (ContinuousLinearMap.id ℝ (selfAdjoint A)) Topology.IsEmbedding.id (fun _ ↦ rfl)
     (fun _ ↦ ⟨_, rfl⟩) ⟨1, one_pos, fun _ _ ↦ rfl⟩ μ w hw k₀
-  exact ⟨δ, hδ, fun a b K P hα hβ hK N hN ↦ h a b K P _ hα hβ hK (fun _ _ ↦ rfl) N hN⟩
+  exact ⟨δ, hδ, fun a b K P hα hβ hK N hN ↦ h δ le_rfl a b K P _ hα hβ hK (fun _ _ ↦ rfl) N hN⟩
 
 /-- **Exponential averages of translates push the measure on a box to an absolutely continuous
 one** (the unitary group itself): for positive weights there is `δ > 0` such that, when the
@@ -544,7 +579,7 @@ theorem exists_absolutelyContinuous_map_restrict_expAverage [FiniteDimensional �
     (MonoidHom.id (unitary A)) (LinearIsometry.id (R := ℝ) (E := selfAdjoint A))
     (ContinuousLinearMap.id ℝ (selfAdjoint A)) Topology.IsEmbedding.id (fun _ ↦ rfl)
     (fun _ ↦ ⟨_, rfl⟩) ⟨1, one_pos, fun _ _ ↦ rfl⟩ μ w hw k₀
-  exact ⟨δ, hδ, hδ2, fun a b K P hα hβ hK ↦ h a b K P _ hα hβ hK (fun _ _ ↦ rfl)⟩
+  exact ⟨δ, hδ, hδ2, fun a b K P hα hβ hK ↦ h δ le_rfl a b K P _ hα hβ hK (fun _ _ ↦ rfl)⟩
 
 end UnitaryGroup
 
