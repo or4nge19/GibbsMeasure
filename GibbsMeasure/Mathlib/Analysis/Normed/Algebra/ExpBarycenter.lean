@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-public import Mathlib.Analysis.CStarAlgebra.Basic
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
@@ -620,14 +620,6 @@ theorem eventually_unitaryExpBarycenter [Nonempty ι] :
   refine ⟨heq ▸ hb, fun V' hV' ↦ heq ▸ huniq _ _ _ hUu hV' hb,
     han' _ V₀ fun j ↦ hV₀' j _ (hε.2.le.trans (min_le_right _ _)), heq⟩
 
-omit [Fintype ι] in
-theorem norm_unitary_mul_mul_sub (u v a b : unitary A) :
-    ‖((u * a * v : unitary A) : A) - ((u * b * v : unitary A) : A)‖ = ‖(a : A) - b‖ := by
-  have h : ((u * a * v : unitary A) : A) - ((u * b * v : unitary A) : A) =
-      (u : A) * ((a : A) - b) * v := by
-    simp [mul_sub, sub_mul]
-  rw [h, mul_assoc, CStarRing.norm_coe_unitary_mul, CStarRing.norm_mul_coe_unitary]
-
 /-- **Two-sided covariance** of the unitary barycenter (0.6), with the default transformed. -/
 theorem eventually_unitaryExpBarycenter_mul_mul [Nonempty ι] :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : ι → unitary A) (d u v : unitary A),
@@ -637,13 +629,13 @@ theorem eventually_unitaryExpBarycenter_mul_mul [Nonempty ι] :
   filter_upwards [h] with ε hε U d u v
   by_cases hU : ∀ j k, ‖(U j : A) - U k‖ < ε
   · have hU' : ∀ j k, ‖((u * U j * v : unitary A) : A) - ((u * U k * v : unitary A) : A)‖ < ε :=
-      fun j k ↦ by rw [norm_unitary_mul_mul_sub]; exact hU j k
+      fun j k ↦ by rw [CStarRing.norm_coe_unitary_mul_mul_sub]; exact hU j k
     obtain ⟨hb, -⟩ := hε U d hU
     obtain ⟨-, huniq', -⟩ := hε _ (u * d * v) hU'
     refine Subtype.ext (huniq' _ ?_).symm
     simpa [mul_assoc] using hb.unitary_mul_mul (u := u) (v := v) u.prop
   · have hU' : ¬ ∀ j k, ‖((u * U j * v : unitary A) : A) - ((u * U k * v : unitary A) : A)‖ < ε :=
-      fun h' ↦ hU fun j k ↦ by rw [← norm_unitary_mul_mul_sub u v]; exact h' j k
+      fun h' ↦ hU fun j k ↦ by rw [← CStarRing.norm_coe_unitary_mul_mul_sub u v]; exact h' j k
     rw [unitaryExpBarycenter_of_not _ hU, unitaryExpBarycenter_of_not _ hU']
 
 /-- **Adjoints** (0.5): the unitary barycenter of the adjoints (inverses) is the adjoint. -/

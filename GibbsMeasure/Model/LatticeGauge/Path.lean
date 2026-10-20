@@ -199,6 +199,19 @@ theorem pathEnd_eq_add_sum (x : X) (w : List (ι × Bool)) :
   | cons s w ih =>
     obtain ⟨μ, _ | _⟩ := s <;> simp [ih, stepTarget, sub_eq_add_neg, add_assoc]
 
+/-- On a commutative lattice, rearranging the steps of a path does not move its end. -/
+theorem pathEnd_eq_of_perm {w w' : List (ι × Bool)} (h : w.Perm w') (x : X) :
+    pathEnd e x w = pathEnd e x w' := by
+  rw [pathEnd_eq_add_sum, pathEnd_eq_add_sum, (h.map _).sum_eq]
+
+/-- Following `w` and then `w'` backwards is the transport along `w` times the inverse transport
+along `w'`, when the two paths end at the same site. -/
+theorem pathHolonomy_append_invRev (U : LatticeLink X ι → G) {x : X} {w w' : List (ι × Bool)}
+    (h : pathEnd e x w = pathEnd e x w') :
+    pathHolonomy e U x (w ++ FreeGroup.invRev w') =
+      pathHolonomy e U x w * (pathHolonomy e U x w')⁻¹ := by
+  rw [pathHolonomy_append, h, pathHolonomy_invRev]
+
 /-- **The plaquette holonomy is the transport around the boundary of the square**, the word
 `[(μ, true), (ν, true), (μ, false), (ν, false)]` from `x`. -/
 theorem squareHolonomy_eq_pathHolonomy (U : LatticeLink X ι → G) (x : X) (μ ν : ι) :
