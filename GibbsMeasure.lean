@@ -590,3 +590,6 @@ public import GibbsMeasure.Mathlib.Order.LocallyFinite.Pi
 public import GibbsMeasure.Mathlib.Order.Partition.Finpartition
 public import GibbsMeasure.Mathlib.Order.Partition.Mobius
 public import GibbsMeasure.Mathlib.Probability.Moments.JointCumulant
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitary
+public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuitySpecialUnitary
