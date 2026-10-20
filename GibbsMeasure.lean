@@ -481,6 +481,7 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Ursell
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Penrose
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Coefficient
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Series
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Local
