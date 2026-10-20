@@ -24,9 +24,8 @@ parameter, with explicit domain and bounds.
 
 The Picard iterates `p ↦ T^n (0, p)` are analytic and converge uniformly on `P` at rate `θ ^ n r`,
 and uniform limits of bounded analytic functions are analytic
-(`analyticOnNhd_of_tendstoUniformlyOn`). Real-analytic parameters: restrict a complex-analytic
-`ξ*` along a continuous real-linear map with `AnalyticOnNhd.restrictScalars` and
-`AnalyticOnNhd.compContinuousLinearMap`.
+(`analyticOnNhd_of_tendstoUniformlyOn`). Real-analytic parameters: `analyticOnNhd_real_comp`
+restricts a complex-analytic `ξ*` along a continuous real-linear map (for instance `ℝ^ι ⊂ ℂ^ι`).
 
 Compared with the local theorem (`AnalyticAt.exists_implicitFunction`), the domain `P` of the
 fixed point and its bounds are explicit; this is the form of the critical configurations of a
@@ -38,8 +37,7 @@ Ported from scottnarmstrong/balaban-lean (Apache 2.0, Scott Armstrong),
 `Balaban/Analysis/Contraction.lean` at `7721834`; the fixed-point step there follows
 `banachFixedPointOnCompleteSubset` of `AVAnomalousRegularization-dev`
 (`AVRegularity/External/Standard.lean`, commit `98750e3b`). Renamed: namespace
-`Balaban.Analysis` dropped, `exists_analytic_fixedPoint` ↦ `exists_analyticOnNhd_fixedPoint`;
-`analyticOnNhd_real_comp` not ported (it is `h.restrictScalars.compContinuousLinearMap γ`).
+`Balaban.Analysis` dropped, `exists_analytic_fixedPoint` ↦ `exists_analyticOnNhd_fixedPoint`.
 -/
 
 @[expose] public section
@@ -158,3 +156,18 @@ theorem exists_analyticOnNhd_fixedPoint {T : E × G → E} {P : Set G} (hP : IsO
       nlinarith [norm_nonneg (T (0, p))]
 
 end Parameters
+
+section RealRestriction
+
+variable {E G H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedSpace ℝ E]
+  [IsScalarTower ℝ ℂ E] [NormedAddCommGroup G] [NormedSpace ℂ G] [NormedSpace ℝ G]
+  [IsScalarTower ℝ ℂ G] [NormedAddCommGroup H] [NormedSpace ℝ H]
+
+/-- Real-analytic restriction: if `ξs` is complex-analytic on `P` and `γ : H →L[ℝ] G` is a
+continuous real-linear map (for instance the inclusion of the real parameters `ℝ^ι ⊂ ℂ^ι`), then
+`ξs ∘ γ` is real-analytic on `γ ⁻¹' P`. -/
+theorem analyticOnNhd_real_comp {ξs : G → E} {P : Set G} (h : AnalyticOnNhd ℂ ξs P)
+    (γ : H →L[ℝ] G) : AnalyticOnNhd ℝ (ξs ∘ γ) (γ ⁻¹' P) :=
+  h.restrictScalars.compContinuousLinearMap
+
+end RealRestriction
