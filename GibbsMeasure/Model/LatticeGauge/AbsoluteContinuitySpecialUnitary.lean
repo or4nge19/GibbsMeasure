@@ -22,7 +22,7 @@ field is the double-contour average, and it is special unitary**
 With the exponential chart of `SU(n)` on the traceless self-adjoint matrices
 (`GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitary`), the theorem for fields in a
 subgroup of the unitary group (`eventually_blockTransform_absolutelyContinuous_of_isEmbedding`)
-applies: for blocks of side `L ≥ 3` in dimension at least `2`, a bi-invariant probability `ν` on
+applies: for blocks of side `L ≥ 2` in dimension at least `2`, a bi-invariant probability `ν` on
 `SU(n)` positive on open sets (its Haar probability), and all small `ε`, the transformation
 `torusSpecialUnitaryBlockTransform ν L N ρ` of every density vanishing off the small fields is
 absolutely continuous with respect to `ν^{coarse}`
@@ -76,12 +76,12 @@ variable [Nontrivial ι]
 
 /-- **The renormalization transformation of special unitary fields is absolutely continuous on
 small fields** (T. Bałaban, CMP 109 (1987), (0.4), (0.13), (1.2), `G = SU(n)`): for blocks of
-side `L ≥ 3`, in dimension at least `2`, for a bi-invariant probability `ν` on `SU(n)` positive
+side `L ≥ 2`, in dimension at least `2`, for a bi-invariant probability `ν` on `SU(n)` positive
 on open sets (its Haar probability), and for all small `ε`, the renormalization transformation of
 every density `ρ` vanishing off the fields with plaquette holonomies within `ε` of `1` is
 absolutely continuous with respect to the product `ν^{coarse}`. -/
 theorem eventually_torusSpecialUnitaryBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero L]
-    [NeZero N] (hL : 3 ≤ L) (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
+    [NeZero N] (hL : 2 ≤ L) (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
     [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant]
     [ν.IsOpenPosMeasure] :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ),
@@ -107,7 +107,7 @@ vanishing off the fields with plaquette holonomies within `ε` of `1`, the renor
 transformation has the density `exp A_{k+1}` with respect to `ν^{coarse}`,
 `A_{k+1} = log (d(Tρ)/dν^{coarse})`. -/
 theorem eventually_torusSpecialUnitaryBlockTransform_eq_withDensity {L N : ℕ} [NeZero L]
-    [NeZero N] (hL : 3 ≤ L) (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
+    [NeZero N] (hL : 2 ≤ L) (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
     [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant]
     [ν.IsOpenPosMeasure] :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ),
