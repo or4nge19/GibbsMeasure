@@ -213,33 +213,83 @@ theorem coboundary_pullback (u : CubicalCell X ι k → R) :
 
 end LatticeReflection
 
+/-! ### Incidence numbers -/
+
+section Incidence
+
+variable [LinearOrder ι] [Fintype ι] [DecidableEq X] {e : ι → X} {k : ℕ}
+
+/-- **The coboundary is the integer incidence matrix**: `d u σ = ∑_c [σ : c] u c`, with
+`[σ : c] = d (single c 1) σ ∈ ℤ`. -/
+theorem coboundary_apply_eq_sum [Fintype X] {R : Type*} [CommRing R]
+    (u : CubicalCell X ι k → R) (σ : CubicalCell X ι (k + 1)) :
+    coboundary e k u σ =
+      ∑ c, ((coboundary e k (Pi.single c 1 : CubicalCell X ι k → ℤ) σ : ℤ) : R) * u c := by
+  have hu : u = ∑ c, u c • (Pi.single c 1 : CubicalCell X ι k → R) := by
+    ext b
+    simp [Finset.sum_apply, Pi.single_apply]
+  conv_lhs => rw [hu]
+  rw [map_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+  congr 1
+  have h := congrFun (coboundary_map (e := e) (Int.castRingHom R) (Pi.single c 1 :
+    CubicalCell X ι k → ℤ)) σ
+  have h1 : (fun b ↦ (Int.castRingHom R) ((Pi.single c 1 : CubicalCell X ι k → ℤ) b)) =
+      (Pi.single c 1 : CubicalCell X ι k → R) := by
+    ext b
+    by_cases hb : b = c
+    · subst hb; simp
+    · simp [hb]
+  rw [h1] at h
+  simpa using h
+
+/-- **Faces from incidence numbers**: if `[σ : c] = 0` for every `c ∉ S`, then `d u σ` depends only
+on `u` on `S`, for cochains with values in any commutative ring. -/
+theorem dependsOn_coboundary_of_incidence [Finite X] {S : Set (CubicalCell X ι k)}
+    {σ : CubicalCell X ι (k + 1)}
+    (h : ∀ c ∉ S, coboundary e k (Pi.single c 1 : CubicalCell X ι k → ℤ) σ = 0)
+    (R : Type*) [CommRing R] :
+    DependsOn (fun u : CubicalCell X ι k → R ↦ coboundary e k u σ) S := by
+  have := Fintype.ofFinite X
+  intro u v huv
+  change coboundary e k u σ = coboundary e k v σ
+  rw [coboundary_apply_eq_sum u σ, coboundary_apply_eq_sum v σ]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  by_cases hc : c ∈ S
+  · rw [huv c hc]
+  · rw [h c hc]
+    simp
+
+end Incidence
+
 /-- **A reflection with a choice of upper half** ([M] Lemma 4.5): the cells `upper k` of the
 open upper half contain one cell of each pair `{c, θ c}` of moved cells, the faces of upper and
 boundary cells are upper or boundary, the faces of cut cells are not boundary, and a cell with a
-cut face is cut. -/
-structure SplitReflection [LinearOrder ι] [Fintype ι] (e : ι → X) extends LatticeReflection e where
+cut face is cut. Faces are read off the integer incidence numbers `[σ : c] = d (single c 1) σ`. -/
+structure SplitReflection [LinearOrder ι] [Fintype ι] [DecidableEq X] (e : ι → X)
+    extends LatticeReflection e where
   /-- The cells of the open upper half. -/
   upper (k : ℕ) : Set (CubicalCell X ι k)
   cellMap_not_mem_upper {k : ℕ} {c : CubicalCell X ι k} :
     c ∈ upper k → toLatticeReflection.cellMap c ∉ upper k
   mem_upper_or_cellMap_mem_upper {k : ℕ} {c : CubicalCell X ι k} :
     toLatticeReflection.cellMap c ≠ c → c ∈ upper k ∨ toLatticeReflection.cellMap c ∈ upper k
-  dependsOn_upper {k : ℕ} {σ : CubicalCell X ι (k + 1)} :
+  incidence_upper {k : ℕ} {σ : CubicalCell X ι (k + 1)} {c : CubicalCell X ι k} :
     σ ∈ upper (k + 1) ∪ toLatticeReflection.boundary (k + 1) →
-      DependsOn (fun u : CubicalCell X ι k → ℝ ↦ coboundary e k u σ)
-        (upper k ∪ toLatticeReflection.boundary k)
-  dependsOn_cut {k : ℕ} {σ : CubicalCell X ι (k + 1)} :
-    σ ∈ toLatticeReflection.cut (k + 1) →
-      DependsOn (fun u : CubicalCell X ι k → ℝ ↦ coboundary e k u σ)
-        (toLatticeReflection.boundary k)ᶜ
-  dependsOn_not_cut {k : ℕ} {σ : CubicalCell X ι (k + 1)} :
-    σ ∉ toLatticeReflection.cut (k + 1) →
-      DependsOn (fun u : CubicalCell X ι k → ℝ ↦ coboundary e k u σ)
-        (toLatticeReflection.cut k)ᶜ
+      c ∉ upper k ∪ toLatticeReflection.boundary k →
+        coboundary e k (Pi.single c 1 : CubicalCell X ι k → ℤ) σ = 0
+  incidence_cut {k : ℕ} {σ : CubicalCell X ι (k + 1)} {c : CubicalCell X ι k} :
+    σ ∈ toLatticeReflection.cut (k + 1) → c ∈ toLatticeReflection.boundary k →
+      coboundary e k (Pi.single c 1 : CubicalCell X ι k → ℤ) σ = 0
+  incidence_not_cut {k : ℕ} {σ : CubicalCell X ι (k + 1)} {c : CubicalCell X ι k} :
+    σ ∉ toLatticeReflection.cut (k + 1) → c ∈ toLatticeReflection.cut k →
+      coboundary e k (Pi.single c 1 : CubicalCell X ι k → ℤ) σ = 0
 
 namespace SplitReflection
 
-variable [LinearOrder ι] [Fintype ι] {e : ι → X} (M : SplitReflection e) {k : ℕ}
+variable [LinearOrder ι] [Fintype ι] [DecidableEq X] {e : ι → X} (M : SplitReflection e)
+  {k : ℕ}
 
 theorem upper_ne_cellMap {c : CubicalCell X ι k} (h : c ∈ M.upper k) :
     M.cellMap c ≠ c := fun h' ↦ M.cellMap_not_mem_upper h (h'.symm ▸ h)
@@ -250,12 +300,321 @@ theorem not_mem_boundary_of_mem_upper {c : CubicalCell X ι k} (h : c ∈ M.uppe
 theorem not_mem_cut_of_mem_upper {c : CubicalCell X ι k} (h : c ∈ M.upper k) :
     c ∉ M.cut k := fun h' ↦ M.upper_ne_cellMap h h'.1
 
+theorem not_mem_boundary_of_mem_cut {c : CubicalCell X ι k} (h : c ∈ M.cut k) :
+    c ∉ M.boundary k := fun h' ↦ M.not_mem_cut_of_mem_boundary h' h
+
 /-- **Every cell is upper, lower, boundary or cut.** -/
 theorem mem_upper_or_mem_lower_or (c : CubicalCell X ι k) :
     c ∈ M.upper k ∨ M.cellMap c ∈ M.upper k ∨ c ∈ M.boundary k ∨ c ∈ M.cut k := by
   by_cases h : M.cellMap c = c
   · exact Or.inr (Or.inr (M.mem_boundary_or_mem_cut h))
   · exact (M.mem_upper_or_cellMap_mem_upper h).elim Or.inl fun h' ↦ Or.inr (Or.inl h')
+
+/-! ### Assembling a cochain from its four parts -/
+
+/-- The upper cells as a type. -/
+abbrev Up (n : ℕ) := {c : CubicalCell X ι n // c ∈ M.upper n}
+
+/-- The boundary cells as a type. -/
+abbrev Bd (n : ℕ) := {c : CubicalCell X ι n // c ∈ M.boundary n}
+
+/-- The cut cells as a type. -/
+abbrev Ct (n : ℕ) := {c : CubicalCell X ι n // c ∈ M.cut n}
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- **A cochain from its boundary, upper, lower and cut parts**: `p` on the boundary cells, `x` on
+the upper cells, `y` read on the lower cells through the reflection (`θ* y`), `ξ` on the cut cells:
+`assemble p x y ξ = p + x + θ* y + ξ`, each part extended by zero. -/
+noncomputable def assemble (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) :
+    CubicalCell X ι n → R :=
+  Function.extend Subtype.val p 0 + Function.extend Subtype.val x 0 +
+    pullback M.toFun M.dirs M.sign e n (Function.extend Subtype.val y 0) +
+      Function.extend Subtype.val ξ 0
+
+omit [AddCommGroup X] [LinearOrder ι] [Fintype ι] [DecidableEq X] in
+theorem extend_val_apply_of_not_mem {S : Set (CubicalCell X ι n)} (f : S → R)
+    {c : CubicalCell X ι n} (hc : c ∉ S) : Function.extend Subtype.val f 0 c = 0 :=
+  Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ hc (ha ▸ a.2)
+
+omit [AddCommGroup X] [LinearOrder ι] [Fintype ι] [DecidableEq X] in
+@[simp]
+theorem extend_val_apply_val {S : Set (CubicalCell X ι n)} (f : S → R) (c : S) :
+    Function.extend Subtype.val f 0 (c : CubicalCell X ι n) = f c :=
+  Subtype.val_injective.extend_apply _ _ _
+
+omit [AddCommGroup X] [LinearOrder ι] [Fintype ι] [DecidableEq X] in
+@[simp]
+theorem extend_val_zero {S : Set (CubicalCell X ι n)} :
+    Function.extend Subtype.val (0 : S → R) 0 = 0 := by
+  ext c
+  by_cases hc : c ∈ S
+  · exact extend_val_apply_val (0 : S → R) ⟨c, hc⟩
+  · exact extend_val_apply_of_not_mem _ hc
+
+theorem cellMap_mem_boundary_iff {c : CubicalCell X ι n} :
+    M.cellMap c ∈ M.boundary n ↔ c ∈ M.boundary n := by
+  constructor
+  · intro h
+    have h1 : c = M.cellMap c := by
+      conv_lhs => rw [← M.cellMap_cellMap c]
+      exact h.1
+    exact ⟨h1.symm, by rw [← M.orientation_cellMap]; exact h.2⟩
+  · intro h
+    rwa [h.1]
+
+theorem cellMap_mem_cut_iff {c : CubicalCell X ι n} :
+    M.cellMap c ∈ M.cut n ↔ c ∈ M.cut n := by
+  constructor
+  · intro h
+    have h1 : c = M.cellMap c := by
+      conv_lhs => rw [← M.cellMap_cellMap c]
+      exact h.1
+    exact ⟨h1.symm, by rw [← M.orientation_cellMap]; exact h.2⟩
+  · intro h
+    rwa [h.1]
+
+theorem pullback_extend_boundary (p : M.Bd n → R) :
+    pullback M.toFun M.dirs M.sign e n (Function.extend Subtype.val p 0) =
+      Function.extend Subtype.val p 0 := by
+  ext c
+  rw [M.pullback_eq]
+  by_cases hc : c ∈ M.boundary n
+  · rw [hc.1, ← M.intCast_orientation, hc.2, Int.cast_one, one_mul]
+  · rw [extend_val_apply_of_not_mem _ hc,
+      extend_val_apply_of_not_mem _ (M.cellMap_mem_boundary_iff.not.2 hc), mul_zero]
+
+theorem pullback_extend_cut (ξ : M.Ct n → R) :
+    pullback M.toFun M.dirs M.sign e n (Function.extend Subtype.val ξ 0) =
+      -Function.extend Subtype.val ξ 0 := by
+  ext c
+  rw [M.pullback_eq, Pi.neg_apply]
+  by_cases hc : c ∈ M.cut n
+  · rw [hc.1, ← M.intCast_orientation, hc.2, Int.cast_neg, Int.cast_one, neg_one_mul]
+  · rw [extend_val_apply_of_not_mem _ hc,
+      extend_val_apply_of_not_mem _ (M.cellMap_mem_cut_iff.not.2 hc), mul_zero, neg_zero]
+
+omit [AddCommGroup X] [LinearOrder ι] [Fintype ι] [DecidableEq X] in
+theorem extend_neg {S : Set (CubicalCell X ι n)} (f : S → R) :
+    Function.extend Subtype.val (-f) 0 = -Function.extend Subtype.val f 0 := by
+  ext c
+  by_cases hc : c ∈ S
+  · rw [show c = ((⟨c, hc⟩ : S) : CubicalCell X ι n) from rfl, extend_val_apply_val,
+      Pi.neg_apply, Pi.neg_apply, extend_val_apply_val]
+  · rw [extend_val_apply_of_not_mem _ hc, Pi.neg_apply, extend_val_apply_of_not_mem _ hc,
+      neg_zero]
+
+/-- **Reflecting an assembled cochain exchanges the upper and lower parts and reverses the cut
+part**: `θ* (assemble p x y ξ) = assemble p y x (-ξ)`. -/
+theorem pullback_assemble (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) :
+    pullback M.toFun M.dirs M.sign e n (M.assemble p x y ξ) = M.assemble p y x (-ξ) := by
+  simp only [assemble, map_add, M.pullback_pullback, M.pullback_extend_boundary,
+    M.pullback_extend_cut, extend_neg]
+  abel
+
+theorem assemble_upper (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) (u : M.Up n) :
+    M.assemble p x y ξ u = x u := by
+  simp only [assemble, Pi.add_apply, M.pullback_eq, extend_val_apply_val]
+  rw [extend_val_apply_of_not_mem _ (M.not_mem_boundary_of_mem_upper u.2),
+    extend_val_apply_of_not_mem _ (M.cellMap_not_mem_upper u.2),
+    extend_val_apply_of_not_mem _ (M.not_mem_cut_of_mem_upper u.2)]
+  ring
+
+theorem assemble_lower (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) (u : M.Up n) :
+    M.assemble p x y ξ (M.cellMap u) =
+      orientation M.dirs M.sign ((u : CubicalCell X ι n).dirs : Finset ι) * y u := by
+  have h := congrFun (M.pullback_assemble p x y ξ) u
+  rw [M.assemble_upper, M.pullback_eq] at h
+  rw [← h, ← mul_assoc, orientation_mul_orientation, one_mul]
+
+theorem assemble_boundary (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) (b : M.Bd n) :
+    M.assemble p x y ξ b = p b := by
+  have hb := b.2
+  simp only [assemble, Pi.add_apply, M.pullback_eq, extend_val_apply_val]
+  rw [extend_val_apply_of_not_mem _ fun h ↦ M.not_mem_boundary_of_mem_upper h hb, hb.1,
+    extend_val_apply_of_not_mem _ fun h ↦ M.not_mem_boundary_of_mem_upper h hb,
+    extend_val_apply_of_not_mem _ (M.not_mem_cut_of_mem_boundary hb)]
+  ring
+
+theorem assemble_cut (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) (c : M.Ct n) :
+    M.assemble p x y ξ c = ξ c := by
+  have hc := c.2
+  simp only [assemble, Pi.add_apply, M.pullback_eq, extend_val_apply_val]
+  rw [extend_val_apply_of_not_mem _ fun h ↦ M.not_mem_cut_of_mem_boundary h hc, hc.1,
+    extend_val_apply_of_not_mem _ fun h ↦ M.not_mem_cut_of_mem_upper h hc,
+    extend_val_apply_of_not_mem _ fun h ↦ M.not_mem_cut_of_mem_upper h hc]
+  ring
+
+/-! ### Splitting cochains into their four parts -/
+
+theorem mem_cut_of_not {c : CubicalCell X ι n} (h₁ : c ∉ M.boundary n) (h₂ : c ∉ M.upper n)
+    (h₃ : M.cellMap c ∉ M.upper n) : c ∈ M.cut n := by
+  rcases M.mem_upper_or_mem_lower_or c with h | h | h | h
+  · exact absurd h h₂
+  · exact absurd h h₃
+  · exact absurd h h₁
+  · exact h
+
+/-- **The cells split into boundary, upper, lower and cut cells**: the lower cells are the images
+`θ u` of the upper cells `u`. -/
+noncomputable def cellSplit (n : ℕ) : M.Bd n ⊕ ((M.Up n ⊕ M.Up n) ⊕ M.Ct n) ≃ CubicalCell X ι n
+    where
+  toFun := Sum.elim Subtype.val (Sum.elim (Sum.elim Subtype.val fun u ↦ M.cellMap u)
+    Subtype.val)
+  invFun c := by
+    classical
+    exact if h : c ∈ M.boundary n then .inl ⟨c, h⟩
+      else if h' : c ∈ M.upper n then .inr (.inl (.inl ⟨c, h'⟩))
+      else if h'' : M.cellMap c ∈ M.upper n then .inr (.inl (.inr ⟨M.cellMap c, h''⟩))
+      else .inr (.inr ⟨c, M.mem_cut_of_not h h' h''⟩)
+  left_inv i := by
+    classical
+    rcases i with b | (u | u) | c
+    · simp [b.2]
+    · simp [M.not_mem_boundary_of_mem_upper u.2, u.2]
+    · have h1 : M.cellMap (u : CubicalCell X ι n) ∉ M.boundary n :=
+        M.cellMap_mem_boundary_iff.not.2 (M.not_mem_boundary_of_mem_upper u.2)
+      simp [h1, M.cellMap_not_mem_upper u.2, M.cellMap_cellMap, u.2]
+    · have h1 : (c : CubicalCell X ι n) ∉ M.upper n := fun h ↦ M.not_mem_cut_of_mem_upper h c.2
+      have h2 : M.cellMap (c : CubicalCell X ι n) ∉ M.upper n := by
+        rw [c.2.1]
+        exact h1
+      simp [M.not_mem_boundary_of_mem_cut c.2, h1, h2]
+  right_inv c := by
+    classical
+    by_cases h : c ∈ M.boundary n
+    · simp [h]
+    by_cases h' : c ∈ M.upper n
+    · simp [h, h']
+    by_cases h'' : M.cellMap c ∈ M.upper n
+    · simp [h, h', h'', M.cellMap_cellMap]
+    · simp [h, h', h'']
+
+@[simp]
+theorem cellSplit_inl (b : M.Bd n) : M.cellSplit n (.inl b) = b :=
+  rfl
+
+@[simp]
+theorem cellSplit_inr_inl_inl (u : M.Up n) : M.cellSplit n (.inr (.inl (.inl u))) = u :=
+  rfl
+
+@[simp]
+theorem cellSplit_inr_inl_inr (u : M.Up n) :
+    M.cellSplit n (.inr (.inl (.inr u))) = M.cellMap u :=
+  rfl
+
+@[simp]
+theorem cellSplit_inr_inr (c : M.Ct n) : M.cellSplit n (.inr (.inr c)) = c :=
+  rfl
+
+/-- **A cochain is assembled from its four parts**: `u` on the boundary, upper and cut cells and
+`θ* u` on the upper cells. -/
+theorem assemble_restrict (u : CubicalCell X ι n → R) :
+    M.assemble (fun b ↦ u b) (fun x ↦ u x)
+      (fun x ↦ pullback M.toFun M.dirs M.sign e n u x) (fun c ↦ u c) = u := by
+  ext c
+  rcases M.mem_upper_or_mem_lower_or c with h | h | h | h
+  · exact M.assemble_upper _ _ _ _ ⟨c, h⟩
+  · have h1 := M.assemble_lower (fun b ↦ u b) (fun x ↦ u x)
+      (fun x ↦ pullback M.toFun M.dirs M.sign e n u x) (fun c ↦ u c) ⟨M.cellMap c, h⟩
+    simp only [M.cellMap_cellMap] at h1
+    rw [h1, M.pullback_eq, ← mul_assoc, orientation_mul_orientation, one_mul, M.cellMap_cellMap]
+  · exact M.assemble_boundary _ _ _ _ ⟨c, h⟩
+  · exact M.assemble_cut _ _ _ _ ⟨c, h⟩
+
+/-- **The four parts of a cochain** as a linear equivalence: the values on the boundary, upper and
+cut cells and the values of `θ* u` on the upper cells; its inverse is `assemble`. -/
+noncomputable def splitLinearEquiv (n : ℕ) (R : Type*) [CommRing R] :
+    (CubicalCell X ι n → R) ≃ₗ[R]
+      (M.Bd n → R) × (((M.Up n → R) × (M.Up n → R)) × (M.Ct n → R)) where
+  toFun u := (fun b ↦ u b, ((fun x ↦ u x, fun x ↦ pullback M.toFun M.dirs M.sign e n u x),
+    fun c ↦ u c))
+  invFun q := M.assemble q.1 q.2.1.1 q.2.1.2 q.2.2
+  map_add' u v := by ext <;> simp
+  map_smul' a u := by ext <;> simp
+  left_inv u := M.assemble_restrict u
+  right_inv q := by
+    obtain ⟨p, ⟨x, y⟩, ξ⟩ := q
+    refine Prod.ext (funext fun b ↦ M.assemble_boundary _ _ _ _ b) (Prod.ext (Prod.ext
+      (funext fun u ↦ M.assemble_upper _ _ _ _ u) (funext fun u ↦ ?_))
+        (funext fun c ↦ M.assemble_cut _ _ _ _ c))
+    change pullback M.toFun M.dirs M.sign e n (M.assemble p x y ξ) u = y u
+    rw [M.pullback_assemble, M.assemble_upper]
+
+@[simp]
+theorem splitLinearEquiv_symm_apply (n : ℕ) (R : Type*) [CommRing R]
+    (q : (M.Bd n → R) × (((M.Up n → R) × (M.Up n → R)) × (M.Ct n → R))) :
+    (M.splitLinearEquiv n R).symm q = M.assemble q.1 q.2.1.1 q.2.1.2 q.2.2 :=
+  rfl
+
+/-! ### The coboundary of an assembled cochain on each kind of cell -/
+
+variable [Finite X]
+
+theorem dependsOn_coboundary_upper {σ : CubicalCell X ι (n + 1)}
+    (hσ : σ ∈ M.upper (n + 1) ∪ M.boundary (n + 1)) :
+    DependsOn (fun u : CubicalCell X ι n → R ↦ coboundary e n u σ) (M.upper n ∪ M.boundary n) :=
+  dependsOn_coboundary_of_incidence (fun _ hc ↦ M.incidence_upper hσ hc) R
+
+/-- **At an upper or boundary cell, `d` sees only the boundary and upper parts.** -/
+theorem coboundary_assemble_upper (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R)
+    {σ : CubicalCell X ι (n + 1)} (hσ : σ ∈ M.upper (n + 1) ∪ M.boundary (n + 1)) :
+    coboundary e n (M.assemble p x y ξ) σ = coboundary e n (M.assemble p x 0 0) σ := by
+  refine M.dependsOn_coboundary_upper hσ fun c hc ↦ ?_
+  rcases hc with hc | hc
+  · exact (M.assemble_upper p x y ξ ⟨c, hc⟩).trans (M.assemble_upper p x 0 0 ⟨c, hc⟩).symm
+  · exact (M.assemble_boundary p x y ξ ⟨c, hc⟩).trans (M.assemble_boundary p x 0 0 ⟨c, hc⟩).symm
+
+/-- **At a lower cell, `d` sees only the boundary and lower parts**, read through the
+reflection: `d (assemble p x y ξ) (θ σ) = ± d (assemble p y 0 0) σ`. -/
+theorem coboundary_assemble_lower (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R)
+    (σ : M.Up (n + 1)) :
+    coboundary e n (M.assemble p x y ξ) (M.cellMap σ) =
+      orientation M.dirs M.sign ((σ : CubicalCell X ι (n + 1)).dirs : Finset ι) *
+        coboundary e n (M.assemble p y 0 0) σ := by
+  have h := congrFun (M.coboundary_pullback (M.assemble p x y ξ)) σ
+  rw [M.pullback_assemble, M.pullback_eq,
+    M.coboundary_assemble_upper p y x (-ξ) (Or.inl σ.2)] at h
+  rw [h, ← mul_assoc, orientation_mul_orientation, one_mul]
+
+/-- **At a boundary cell, `d` sees only the boundary part.** -/
+theorem coboundary_assemble_boundary (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R)
+    (σ : M.Bd (n + 1)) :
+    coboundary e n (M.assemble p x y ξ) σ = coboundary e n (M.assemble p 0 0 0) σ := by
+  rw [M.coboundary_assemble_upper p x y ξ (Or.inr σ.2)]
+  have h := congrFun (M.coboundary_pullback (M.assemble p x 0 0)) σ
+  rw [M.pullback_assemble, M.pullback_eq, σ.2.1, ← M.intCast_orientation, σ.2.2, Int.cast_one,
+    one_mul, neg_zero, M.coboundary_assemble_upper p 0 x 0 (Or.inr σ.2)] at h
+  exact h.symm
+
+omit [Finite X] in
+theorem assemble_eq (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R) :
+    M.assemble p x y ξ = M.assemble p 0 0 0 + M.assemble 0 x 0 0 + M.assemble 0 0 y 0 +
+      M.assemble 0 0 0 ξ := by
+  simp only [assemble, extend_val_zero, map_zero, add_zero, zero_add]
+
+/-- **At a cut cell, `d` splits into the upper part, minus the lower part read through the
+reflection, plus the cut part** ([Q] (2.35), [M] Lemma 4.5):
+`d (assemble p x y ξ) σ = d x σ - d y σ + d ξ σ`. -/
+theorem coboundary_assemble_cut (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.Ct n → R)
+    (σ : M.Ct (n + 1)) :
+    coboundary e n (M.assemble p x y ξ) σ = coboundary e n (M.assemble 0 x 0 0) σ -
+      coboundary e n (M.assemble 0 y 0 0) σ + coboundary e n (M.assemble 0 0 0 ξ) σ := by
+  have hp : coboundary e n (M.assemble p 0 0 0) σ = 0 := by
+    have h := dependsOn_coboundary_of_incidence (e := e) (S := (M.boundary n)ᶜ)
+      (fun _ hc ↦ M.incidence_cut σ.2 (not_not.1 hc)) R (x := M.assemble p 0 0 0)
+      (y := 0) fun c hc ↦ by
+        simp only [assemble, extend_val_zero, map_zero, add_zero, Pi.zero_apply]
+        exact extend_val_apply_of_not_mem _ hc
+    simpa using h
+  have hy : coboundary e n (M.assemble 0 0 y 0) σ = -coboundary e n (M.assemble 0 y 0 0) σ := by
+    have h := congrFun (M.coboundary_pullback (M.assemble 0 0 y 0)) σ
+    rw [M.pullback_assemble, M.pullback_eq, σ.2.1, ← M.intCast_orientation, σ.2.2,
+      Int.cast_neg, Int.cast_one, neg_one_mul, neg_zero] at h
+    rw [h, neg_neg]
+  rw [M.assemble_eq p x y ξ, map_add, map_add, map_add, Pi.add_apply, Pi.add_apply,
+    Pi.add_apply, hp, hy]
+  ring
 
 end SplitReflection
 
