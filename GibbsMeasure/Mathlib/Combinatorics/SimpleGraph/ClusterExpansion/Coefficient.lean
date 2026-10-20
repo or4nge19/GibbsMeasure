@@ -6,7 +6,7 @@ Authors: Scott Armstrong, Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Ursell
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Penrose
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Fintype.Pi
@@ -28,7 +28,11 @@ the coefficient of `∏ w (X i) / n!` in the cluster series `L` of the partition
 * `SimpleGraph.neg_one_pow_mul_clusterCoeff_nonneg`, `SimpleGraph.abs_clusterCoeff`: the sign,
   `|φᵀ(X)| = (-1) ^ n φᵀ(X)` for `n + 1` polymers;
 * `SimpleGraph.clusterCoeff_comp_perm`: symmetry under permutations of the positions;
-* `SimpleGraph.clusterCoeff_eq_zero_of_not_connected`: only connected clusters contribute.
+* `SimpleGraph.clusterCoeff_eq_zero_of_not_connected`: only connected clusters contribute;
+* `SimpleGraph.abs_clusterCoeff_le_spanningTreeEdgeSubsetCount`: **Penrose's tree-graph
+  inequality**, `|φᵀ(X)|` is at most the number of spanning trees of `G.clusterGraph X`, and
+  `SimpleGraph.abs_clusterCoeff_le_card_filter_spanningTreeEdgeSubsetFinset`: at most the number
+  of trees on the positions whose every edge joins two incompatible polymers.
 
 The namespace `SimpleGraph.ClusterExpansion` holds the rooted recursion behind the
 Kotecký–Preiss bound: the sum over clusters with a distinguished first polymer `Y`,
@@ -120,7 +124,25 @@ theorem clusterCoeff_comp_perm {n : ℕ} (X : Fin n → α) (σ : Equiv.Perm (Fi
 theorem clusterCoeff_eq_zero_of_not_connected {n : ℕ} {X : Fin n → α}
     (hX : ¬ (G.clusterGraph X).Connected) : G.clusterCoeff X = 0 := by
   classical
-  exact ursellFunction_eq_zero_of_not_connected hX
+  exact ursellFunction_eq_zero_of_not_connected _ hX
+
+open Classical in
+/-- **Penrose's tree-graph inequality for clusters**: `|φᵀ(X)|` is at most the number of spanning
+trees of the incompatibility graph of the cluster. -/
+theorem abs_clusterCoeff_le_spanningTreeEdgeSubsetCount {n : ℕ} (X : Fin n → α) :
+    |G.clusterCoeff X| ≤ ((G.clusterGraph X).spanningTreeEdgeSubsetCount : ℤ) :=
+  (G.clusterGraph X).abs_ursellFunction_le_spanningTreeEdgeSubsetCount
+
+open Classical in
+/-- **Penrose's tree-graph inequality, summed over the trees on the positions**: `|φᵀ(X)|` is at
+most the number of spanning trees `T` of the complete graph on `Fin n` all of whose edges `{i, j}`
+join incompatible polymers `X i`, `X j` (for the coefficient `ρᵀ` of CMP 116 (2.12)). -/
+theorem abs_clusterCoeff_le_card_filter_spanningTreeEdgeSubsetFinset {n : ℕ} (X : Fin n → α) :
+    |G.clusterCoeff X| ≤ (((⊤ : SimpleGraph (Fin n)).spanningTreeEdgeSubsetFinset.filter
+      (· ⊆ (G.clusterGraph X).edgeFinset)).card : ℤ) := by
+  refine (G.abs_clusterCoeff_le_spanningTreeEdgeSubsetCount X).trans_eq ?_
+  rw [spanningTreeEdgeSubsetCount,
+    spanningTreeEdgeSubsetFinset_eq_filter_subset_of_le ⊤ _ le_top]
 
 /-! ### The rooted recursion -/
 
