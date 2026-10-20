@@ -446,3 +446,7 @@ public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
+public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
+public import GibbsMeasure.Mathlib.Topology.Algebra.Star.SpecialUnitary
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Pauli
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Pauli
