@@ -27,11 +27,14 @@ of length `L` from `x` (`card_walkSupports_le`).
 ## Provenance
 
 Ported from scottnarmstrong/Frohlich-Spencer (Apache 2.0, Scott Armstrong and Amélie Loher),
-`FroehlichSpencer/Infra/Combinatorics/Animals.lean` at `e01623b`, to Mathlib names in the
-namespace `SimpleGraph`; the `private` helpers are public API here, `exists_adj_mem_of_connected`
-is stated for a nontrivial set, and the walk encoding is stated for `#S - 1` instead of an
-auxiliary `n`. The instance for the Euclidean nearest-neighbour graph of the origin is not ported
-(the nearest-neighbour graph of this library is `MeasureTheory.GibbsMeasure.latticeGraph`).
+`FroehlichSpencer/Infra/Combinatorics/Animals.lean` at `e01623b`, into the namespace
+`SimpleGraph`. The origin's `private` helpers are public here: `walkSupports`,
+`card_walkSupports_le`, `mem_walkSupports` (now `Walk.mem_walkSupports`), `exists_detour` (now
+`Walk.exists_detour`), `exists_adj_mem_of_connected` (now `exists_adj_mem_of_connected_induce`,
+for a nontrivial set) and `exists_walk_of_connected` (now `exists_walk_support_toFinset_eq`,
+stated with `#S - 1`). The origin's Euclidean nearest-neighbour graph on `ℤ^ν` is not ported:
+the nearest-neighbour graph here is `MeasureTheory.GibbsMeasure.latticeGraph`, the Cayley graph
+of the unit steps (`latticeGraph_eq_addCayley`).
 -/
 
 @[expose] public section

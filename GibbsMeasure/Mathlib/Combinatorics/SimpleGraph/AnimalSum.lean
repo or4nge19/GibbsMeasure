@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Animal
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -22,7 +23,10 @@ uniformly in the graph and in the family summed over:
 
 * `SimpleGraph.sum_exp_neg_mul_le_of_card_le`: any finite family of connected sets containing `x`;
 * `SimpleGraph.summable_exp_neg_mul_of_card_le`, `SimpleGraph.tsum_exp_neg_mul_le_of_card_le`:
-  the family of all of them (infinite when `G` is infinite and connected).
+  the family of all of them (infinite when `G` is infinite and connected);
+* `SimpleGraph.tsum_exp_neg_mul_le_of_card_le_five_pow`: the case of the nearest-neighbour graph
+  of `Fin d → R` (`ℤᵈ` for `R = ℤ`, the discrete tori for `R = ZMod N`; degree `≤ 2d`) and
+  `c = 5^d`, with Bałaban's constants `κ(d) = 5^d (2 log 2d + 1)`, `K₀ = e^{κ(d)} / (4d² (e - 1))`.
 
 Proof: the sets with `#S = m + 1` are lattice animals, at most `Δ ^ (2m)` of them
 (`SimpleGraph.card_animals_le`), and each contributes at most
@@ -161,5 +165,34 @@ theorem tsum_exp_neg_mul_le_of_card_le [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 
         | exact S.2
         | exact hsize₀ S S.2.1 S.2.2
         | exact hsize S S.2.1 S.2.2
+
+/-! ### Bałaban's constants on `ℤᵈ` and on the discrete tori -/
+
+/-- **Bałaban's domain count on `ℤᵈ` and on every discrete torus** ([CA] (g1)). On the
+nearest-neighbour graph of `Fin d → R` (`x ~ x ± Pi.single i 1`, degree `≤ 2d`: the lattice for
+`R = ℤ`, see `MeasureTheory.GibbsMeasure.latticeGraph_eq_addCayley`, the torus for `R = ZMod N`),
+a size with the volume bound `#S ≤ 5^d (size S + 1)` gives, for `κ ≥ κ(d) = 5^d (2 log 2d + 1)`,
+`∑_{S ∋ x connected} exp (-κ size S) ≤ K₀ = exp κ(d) / (4 d² (e - 1))`. -/
+theorem tsum_exp_neg_mul_le_of_card_le_five_pow {R : Type*} [Ring R] {d : ℕ}
+    (hd : 1 ≤ d) (x : Fin d → R) (size : Finset (Fin d → R) → ℝ) {κ : ℝ}
+    (hsize₀ : ∀ S : Finset (Fin d → R), x ∈ S →
+      ((addCayley (Set.range fun i : Fin d => Pi.single i (1 : R))).induce
+        (S : Set (Fin d → R))).Connected → 0 ≤ size S)
+    (hsize : ∀ S : Finset (Fin d → R), x ∈ S →
+      ((addCayley (Set.range fun i : Fin d => Pi.single i (1 : R))).induce
+        (S : Set (Fin d → R))).Connected → (S.card : ℝ) ≤ 5 ^ d * (size S + 1))
+    (hκ : 5 ^ d * (2 * Real.log (2 * d) + 1) ≤ κ) :
+    ∑' S : {S : Finset (Fin d → R) // x ∈ S ∧
+        ((addCayley (Set.range fun i : Fin d => Pi.single i (1 : R))).induce
+          (S : Set (Fin d → R))).Connected}, Real.exp (-κ * size S) ≤
+      Real.exp (5 ^ d * (2 * Real.log (2 * d) + 1)) / (4 * d ^ 2 * (Real.exp 1 - 1)) := by
+  classical
+  have hcast : ((2 * d : ℕ) : ℝ) = 2 * d := by norm_cast
+  have h := tsum_exp_neg_mul_le_of_card_le (Δ := 2 * d) (κ := κ) (by omega)
+    (fun v => (degree_addCayley_range_single_le v).trans_eq (by rw [Fintype.card_fin])) x size
+    hsize₀ hsize (by rwa [hcast])
+  rw [hcast] at h
+  refine h.trans_eq ?_
+  ring
 
 end SimpleGraph
