@@ -848,4 +848,230 @@ end Expansion
 
 end ClusterExpansion
 
+/-! ### Restriction to a finite family -/
+
+section Restrict
+
+variable {β : Type*}
+
+theorem clusterGraph_comap_comp (f : β → α) (hf : Function.Injective f) {ι : Type*}
+    (X : ι → β) : (G.comap f).clusterGraph X = G.clusterGraph (f ∘ X) := by
+  ext i j
+  simp [clusterGraph_adj, hf.eq_iff]
+
+/-- The cluster coefficients only see the polymers of the cluster. -/
+theorem clusterCoeff_comap (f : β → α) (hf : Function.Injective f) {n : ℕ} (X : Fin n → β) :
+    (G.comap f).clusterCoeff X = G.clusterCoeff (f ∘ X) := by
+  rw [clusterCoeff, clusterCoeff, clusterGraph_comap_comp G f hf]
+
+theorem clusterCoeff_of_isEmpty (X : Fin 0 → α) : G.clusterCoeff X = 0 :=
+  clusterCoeff_eq_zero_of_not_connected G fun h => (h.nonempty.elim Fin.elim0)
+
+@[simp]
+theorem clusterTerm_zero (w : α → ℂ) (Λ : Finset α) : G.clusterTerm w Λ 0 = 0 := by
+  simp [clusterTerm, clusterCoeff_of_isEmpty]
+
+theorem sum_piFinset_eq_sum_subtype {M : Type*} [AddCommMonoid M] (Λ : Finset α) {n : ℕ}
+    (F : (Fin n → α) → M) :
+    ∑ X ∈ Fintype.piFinset (fun _ : Fin n => Λ), F X =
+      ∑ X' : Fin n → Λ, F (fun i => (X' i : α)) := by
+  symm
+  refine Finset.sum_bij (fun X' _ => fun i => (X' i : α)) ?_ ?_ ?_ ?_
+  · intro X' _
+    simp
+  · intro X₁ _ X₂ _ h
+    funext i
+    exact Subtype.ext (congrFun h i)
+  · intro X hX
+    rw [Fintype.mem_piFinset] at hX
+    exact ⟨fun i => ⟨X i, hX i⟩, Finset.mem_univ _, rfl⟩
+  · intro _ _
+    rfl
+
+theorem clusterTerm_succ_comap_val (w : α → ℂ) (Λ : Finset α) (n : ℕ) :
+    G.clusterTerm w Λ (n + 1) =
+      ClusterExpansion.term (G.comap ((↑) : Λ → α)) (fun x => w x) n := by
+  rw [clusterTerm, ClusterExpansion.term, sum_piFinset_eq_sum_subtype]
+  congr 1
+  refine Finset.sum_congr rfl fun X' _ => ?_
+  rw [← clusterCoeff_eq_ursellOn, clusterCoeff_comap G _ Subtype.val_injective]
+  rfl
+
+theorem clusterWeight_succ_comap_val [DecidableEq α] (κ : α → ℝ) (Λ s : Finset α) (n : ℕ) :
+    G.clusterWeight κ Λ s (n + 1) =
+      ClusterExpansion.touchingSum (G.comap ((↑) : Λ → α)) (fun x => κ x)
+        (fun x => (x : α) ∈ s) n := by
+  rw [clusterWeight, ClusterExpansion.touchingSum, Finset.sum_filter, sum_piFinset_eq_sum_subtype]
+  congr 1
+  refine Finset.sum_congr rfl fun X' _ => ?_
+  rw [ClusterExpansion.absUrsell_eq_abs, clusterCoeff_comap G _ Subtype.val_injective]
+  split_ifs <;> simp_all [Function.comp_def]
+
+theorem clusterWeight_zero [DecidableEq α] (κ : α → ℝ) (Λ s : Finset α) :
+    G.clusterWeight κ Λ s 0 = 0 := by
+  simp [clusterWeight]
+
+theorem indepPartitionFunction_comap_val [DecidableEq α] [DecidableRel G.Adj] {R : Type*}
+    [CommSemiring R] (w : α → R) (Λ : Finset α) :
+    (G.comap ((↑) : Λ → α)).indepPartitionFunction (fun x => w x) Finset.univ =
+      G.indepPartitionFunction w Λ := by
+  unfold indepPartitionFunction
+  refine Finset.sum_bij (fun S' _ => S'.map (Function.Embedding.subtype (· ∈ Λ))) ?_ ?_ ?_ ?_
+  · intro S' hS'
+    simp only [Finset.mem_filter, Finset.mem_powerset, isIndepSet_coe_iff] at hS' ⊢
+    refine ⟨fun x hx => ?_, fun v hv u hu => ?_⟩
+    · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
+      exact y.2
+    · obtain ⟨v', hv', rfl⟩ := Finset.mem_map.mp hv
+      obtain ⟨u', hu', rfl⟩ := Finset.mem_map.mp hu
+      exact hS'.2 v' hv' u' hu'
+  · intro S₁ _ S₂ _ h
+    exact Finset.map_injective _ h
+  · intro S hS
+    simp only [Finset.mem_filter, Finset.mem_powerset, isIndepSet_coe_iff] at hS
+    refine ⟨S.subtype (· ∈ Λ), ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and,
+        isIndepSet_coe_iff, comap_adj]
+      intro v hv u hu
+      exact hS.2 v (Finset.mem_subtype.mp hv) u (Finset.mem_subtype.mp hu)
+    · exact Finset.subtype_map_of_mem fun x hx => hS.1 hx
+  · intro S' _
+    rw [Finset.prod_map]
+    rfl
+
+namespace KoteckyPreissCriterion
+
+variable {G} [DecidableEq α] [G.LocallyFinite] {κ a : α → ℝ}
+
+/-- The Kotecký–Preiss criterion passes to the graph restricted to a finite family. -/
+theorem comap_val [DecidableRel G.Adj] (h : G.KoteckyPreissCriterion κ a) (Λ : Finset α) :
+    (G.comap ((↑) : Λ → α)).KoteckyPreissCriterion (fun x => κ x) (fun x => a x) where
+  budget_nonneg x := h.budget_nonneg x
+  neighborhood_budget v := by
+    refine le_trans ?_ (h.neighborhood_budget v)
+    have hsub : ((G.comap ((↑) : Λ → α)).closedNeighborFinset v).map
+        (Function.Embedding.subtype (· ∈ Λ)) ⊆ G.closedNeighborFinset (v : α) := by
+      intro x hx
+      obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
+      rw [mem_closedNeighborFinset] at hy ⊢
+      rcases hy with rfl | hy
+      · exact Or.inl rfl
+      · exact Or.inr hy
+    calc ∑ u ∈ (G.comap ((↑) : Λ → α)).closedNeighborFinset v, |κ u| * Real.exp (a u)
+        = ∑ u ∈ ((G.comap ((↑) : Λ → α)).closedNeighborFinset v).map
+            (Function.Embedding.subtype (· ∈ Λ)), |κ u| * Real.exp (a u) := by
+          rw [Finset.sum_map]; rfl
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub
+          fun _ _ _ => mul_nonneg (abs_nonneg _) (Real.exp_pos _).le
+
+/-! ### The rooted bound -/
+
+theorem summable_clusterWeight (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ v, 0 ≤ κ v)
+    (Λ s : Finset α) : Summable (G.clusterWeight κ Λ s) := by
+  classical
+  rw [← summable_nat_add_iff 1]
+  simp_rw [clusterWeight_succ_comap_val]
+  exact ClusterExpansion.summable_touchingSum _ _ (h.comap_val Λ) (fun x => hκ x) _
+
+/-- **The Kotecký–Preiss rooted bound.** The clusters of polymers of `Λ` that meet `s` have
+total absolute weight `∑ₙ (n!)⁻¹ ∑_{X ∈ Λⁿ, X meets s} |φᵀ(X)| ∏ κ (X i)` at most
+`∑_{v ∈ Λ ∩ s} κ v e^{a v}`. -/
+theorem tsum_clusterWeight_le (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ v, 0 ≤ κ v)
+    (Λ s : Finset α) :
+    ∑' n, G.clusterWeight κ Λ s n ≤ ∑ v ∈ Λ with v ∈ s, κ v * Real.exp (a v) := by
+  classical
+  rw [(h.summable_clusterWeight hκ Λ s).tsum_eq_zero_add, clusterWeight_zero, zero_add]
+  simp_rw [clusterWeight_succ_comap_val]
+  refine (ClusterExpansion.tsum_touchingSum_le _ _ (h.comap_val Λ) (fun x => hκ x) _).trans
+    (le_of_eq ?_)
+  rw [Finset.sum_filter, ← Finset.sum_coe_sort Λ]
+
+/-- **The Kotecký–Preiss bound at a polymer** (KP 1986): the clusters incompatible with `v`
+have total absolute weight at most `a v`. -/
+theorem tsum_clusterWeight_closedNeighborFinset_le (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ v, 0 ≤ κ v) (Λ : Finset α) (v : α) :
+    ∑' n, G.clusterWeight κ Λ (G.closedNeighborFinset v) n ≤ a v := by
+  refine (h.tsum_clusterWeight_le hκ Λ _).trans (le_trans ?_ (h.neighborhood_budget v))
+  calc ∑ u ∈ Λ with u ∈ G.closedNeighborFinset v, κ u * Real.exp (a u)
+      ≤ ∑ u ∈ G.closedNeighborFinset v, κ u * Real.exp (a u) := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg (fun u hu => (Finset.mem_filter.mp hu).2)
+          fun u _ _ => mul_nonneg (hκ u) (Real.exp_pos _).le
+    _ = ∑ u ∈ G.closedNeighborFinset v, |κ u| * Real.exp (a u) := by
+        simp_rw [abs_of_nonneg (hκ _)]
+
+/-! ### The cluster series and `Ξ = exp L` -/
+
+variable {w : α → ℂ}
+
+theorem summable_norm_clusterTerm (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
+    (Λ : Finset α) : Summable fun n => ‖G.clusterTerm w Λ n‖ := by
+  classical
+  rw [← summable_nat_add_iff 1]
+  simp_rw [clusterTerm_succ_comap_val]
+  exact ClusterExpansion.summable_norm_term _ (h.comap_val Λ)
+    (fun x => (norm_nonneg _).trans (hw x)) _ (fun x => hw x)
+
+theorem tsum_clusterTerm_eq_logSeries (h : G.KoteckyPreissCriterion κ a)
+    (hw : ∀ v, ‖w v‖ ≤ κ v) (Λ : Finset α) :
+    ∑' n, G.clusterTerm w Λ n =
+      ClusterExpansion.logSeries (G.comap ((↑) : Λ → α)) (fun x => w x) := by
+  classical
+  rw [(h.summable_norm_clusterTerm hw Λ).of_norm.tsum_eq_zero_add, clusterTerm_zero, zero_add,
+    ClusterExpansion.logSeries]
+  simp_rw [clusterTerm_succ_comap_val]
+
+/-- **The cluster expansion** (Kotecký–Preiss 1986, complex activities): under the criterion
+for a majorant `κ ≥ ‖w‖`, the cluster series converges absolutely and
+`Z_Λ = exp (∑ₙ G.clusterTerm w Λ n)`. -/
+theorem indepPartitionFunction_eq_exp [DecidableRel G.Adj] (h : G.KoteckyPreissCriterion κ a)
+    (hw : ∀ v, ‖w v‖ ≤ κ v) (Λ : Finset α) :
+    G.indepPartitionFunction w Λ = Complex.exp (∑' n, G.clusterTerm w Λ n) := by
+  rw [h.tsum_clusterTerm_eq_logSeries hw Λ, ← indepPartitionFunction_comap_val]
+  exact ClusterExpansion.indepPartitionFunction_univ_eq_exp _ (h.comap_val Λ)
+    (fun x => (norm_nonneg _).trans (hw x)) _ (fun x => hw x)
+
+theorem hasSum_clusterTerm (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
+    (Λ : Finset α) : HasSum (G.clusterTerm w Λ) (∑' n, G.clusterTerm w Λ n) :=
+  (h.summable_norm_clusterTerm hw Λ).of_norm.hasSum
+
+theorem tsum_norm_clusterTerm_le (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
+    (Λ : Finset α) : ∑' n, ‖G.clusterTerm w Λ n‖ ≤ ∑ v ∈ Λ, κ v * Real.exp (a v) := by
+  have hκ : ∀ v, 0 ≤ κ v := fun v => (norm_nonneg _).trans (hw v)
+  refine le_trans (Summable.tsum_le_tsum (fun n => ?_) (h.summable_norm_clusterTerm hw Λ)
+    (h.summable_clusterWeight hκ Λ Λ)) ?_
+  · rcases n with _ | n
+    · simp [clusterWeight_zero]
+    rw [clusterTerm_succ_comap_val, clusterWeight_succ_comap_val]
+    refine (ClusterExpansion.norm_term_le (G.comap ((↑) : Λ → α)) (fun x => κ x)
+      (fun x => w x) (fun x => hw x) n).trans (le_of_eq ?_)
+    unfold ClusterExpansion.touchingSum
+    congr 1
+    refine Finset.sum_congr rfl fun X _ => ?_
+    simp
+  · refine (h.tsum_clusterWeight_le hκ Λ Λ).trans (le_of_eq ?_)
+    rw [Finset.filter_true_of_mem fun _ hv => hv]
+
+/-- The cluster series is bounded by the total budget: `‖L‖ ≤ ∑_{v ∈ Λ} κ v e^{a v}`. -/
+theorem norm_tsum_clusterTerm_le (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
+    (Λ : Finset α) : ‖∑' n, G.clusterTerm w Λ n‖ ≤ ∑ v ∈ Λ, κ v * Real.exp (a v) :=
+  (norm_tsum_le_tsum_norm (h.summable_norm_clusterTerm hw Λ)).trans
+    (h.tsum_norm_clusterTerm_le hw Λ)
+
+/-- Two-sided bounds on the partition function: `e^{-B} ≤ ‖Z_Λ‖ ≤ e^{B}`,
+`B = ∑_{v ∈ Λ} κ v e^{a v}`. -/
+theorem norm_indepPartitionFunction_mem_Icc [DecidableRel G.Adj] (h : G.KoteckyPreissCriterion κ a)
+    (hw : ∀ v, ‖w v‖ ≤ κ v) (Λ : Finset α) :
+    Real.exp (-∑ v ∈ Λ, κ v * Real.exp (a v)) ≤ ‖G.indepPartitionFunction w Λ‖ ∧
+      ‖G.indepPartitionFunction w Λ‖ ≤ Real.exp (∑ v ∈ Λ, κ v * Real.exp (a v)) := by
+  have hL := h.norm_tsum_clusterTerm_le hw Λ
+  rw [h.indepPartitionFunction_eq_exp hw Λ, Complex.norm_exp]
+  have hre := Complex.abs_re_le_norm (∑' n, G.clusterTerm w Λ n)
+  constructor
+  · exact Real.exp_le_exp.mpr (by linarith [(abs_le.mp hre).1])
+  · exact Real.exp_le_exp.mpr (by linarith [(abs_le.mp hre).2])
+
+end KoteckyPreissCriterion
+
+end Restrict
+
 end SimpleGraph
