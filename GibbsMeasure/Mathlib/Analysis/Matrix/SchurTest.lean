@@ -103,6 +103,23 @@ theorem sum_norm_sq_mulVec_le_of_row_col_sum_le {A : Matrix m n 𝕜} {R C : ℝ
     _ = R * C * ∑ j, ‖v j‖ ^ 2 := by
         rw [← Finset.mul_sum, mul_assoc]
 
+/-- **The Schur test for the quadratic form.** Row sums bounded by `R` and column sums by `C` give
+`‖⟨v, A v⟩‖ ≤ √(R * C) * ∑ ‖v i‖ ^ 2`. -/
+theorem norm_star_dotProduct_mulVec_le_of_row_col_sum_le {A : Matrix n n 𝕜} {R C : ℝ}
+    (hR0 : 0 ≤ R) (hR : ∀ i, ∑ j, ‖A i j‖ ≤ R) (hC : ∀ j, ∑ i, ‖A i j‖ ≤ C) (v : n → 𝕜) :
+    ‖star v ⬝ᵥ (A *ᵥ v)‖ ≤ Real.sqrt (R * C) * ∑ i, ‖v i‖ ^ 2 := by
+  have hS : 0 ≤ ∑ i, ‖v i‖ ^ 2 := Finset.sum_nonneg fun i _ ↦ by positivity
+  calc ‖star v ⬝ᵥ (A *ᵥ v)‖ ≤ ∑ i, ‖v i‖ * ‖(A *ᵥ v) i‖ := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+        rw [Pi.star_apply, norm_mul, norm_star]
+    _ ≤ Real.sqrt (∑ i, ‖v i‖ ^ 2) * Real.sqrt (∑ i, ‖(A *ᵥ v) i‖ ^ 2) :=
+        Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+    _ ≤ Real.sqrt (∑ i, ‖v i‖ ^ 2) * Real.sqrt (R * C * ∑ i, ‖v i‖ ^ 2) := by
+        gcongr
+        exact sum_norm_sq_mulVec_le_of_row_col_sum_le hR0 hR hC v
+    _ = Real.sqrt (R * C) * ∑ i, ‖v i‖ ^ 2 := by
+        rw [Real.sqrt_mul' _ hS, mul_left_comm, Real.mul_self_sqrt hS]
+
 /-- **The Schur test.** Row sums bounded by `R` and column sums by `C` give the Euclidean bound
 `‖A v‖ ≤ √(R * C) * ‖v‖`. -/
 theorem norm_mulVec_le_sqrt_mul_of_row_col_sum_le {A : Matrix m n 𝕜} {R C : ℝ}
