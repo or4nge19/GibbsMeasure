@@ -15,12 +15,13 @@ public import Mathlib.MeasureTheory.Measure.Prod
 
 Let `G` carry a probability `ν` invariant under left and right multiplication (the Haar
 probability of a compact group), and let a gauge field on a finite graph be distributed by the
-product prior `ν^L`. A **rooted forest** in the graph is given by roots `R`, a parent `parent x`
-and an edge `link x` joining `x` to its parent (in either orientation) for every non-root `x`,
-with a rank strictly decreasing from a site to its parent. Its edges are `link '' Rᶜ`.
+product prior `ν^L`. A **rooted forest** in the graph is given by an edge `link x = some l`
+joining every non-root `x` to its parent `parent x` (in either orientation), with a rank strictly
+decreasing from a site to its parent; the roots are the sites with `link x = none`, and the
+forest edges are the `l` with `link x = some l` for some `x`.
 
 **Theorem** (`LatticeGauge.integral_eq_integral_treeGauge`). For every observable `F` invariant
-under the gauge transformations equal to `1` on `R`,
+under the gauge transformations equal to `1` at the roots,
 
   `∫ F(U) dν^L(U) = ∫ F(U with every forest edge set to 1) dν^L(U)`.
 
@@ -37,10 +38,10 @@ map `U ↦ u (U l₀) • U` sets `l₀` to `1`; its image of `ν^L` equals the 
 `u g • update U l₀ g = update (u g • U) l₀ 1`, and `u g` preserves `ν^L`. For `F` invariant under
 every `u g`, `F (U) = F (u (U l₀) • U)`, whence `∫ F = ∫ F ∘ update · l₀ 1`.
 
-**The forest.** Take a non-root `x` of least rank; its parent is a root, and the single-site
-transformations at `x` fix the edge `link x` without moving `R`. After it, `F ∘ update · (link x) 1`
-is invariant under the transformations equal to `1` on `R ∪ {x}`, and induction on the number of
-non-roots fixes the rest of the forest.
+**The forest.** Take a non-root `x` of least rank, with edge `l₀`; its parent is a root, and the
+single-site transformations at `x` fix `l₀` without moving the roots. After it,
+`F ∘ update · l₀ 1` is invariant under the transformations equal to `1` at the roots and at `x`,
+and induction on the number of non-roots, making `x` a root, fixes the rest of the forest.
 -/
 
 @[expose] public section
@@ -105,82 +106,101 @@ theorem integral_eq_integral_update_one {l₀ : L} {u : G → S → G}
     _ = ∫ U, F (update U l₀ 1) ∂P :=
         integral_map measurable_update_left.aemeasurable hF.aestronglyMeasurable
 
-omit [DecidableEq L] in
-open Classical in
 /-- **The tree gauge (Faddeev–Popov identity of the axial gauge, without a ghost field).** Let
-`R` be roots and `link x` an edge joining every non-root `x` to `parent x`, with
-`rank (parent x) < rank x`; the edges `link '' Rᶜ` form a forest. For every strongly measurable
-`F` invariant under the gauge transformations equal to `1` on `R`, integrating `F` against the
-product prior equals integrating it with every forest edge set to `1`. -/
-theorem integral_eq_integral_treeGauge [Finite S] (R : Set S) (parent : S → S) (link : S → L)
+every non-root site `x` carry an edge `link x = some l` joining it to `parent x`, with
+`rank (parent x) < rank x`, and let the roots be the sites with `link x = none`; the edges form a
+forest. For every strongly measurable `F` invariant under the gauge transformations equal to `1`
+at the roots, integrating `F` against the product prior equals integrating it with every forest
+edge set to `1`. -/
+theorem integral_eq_integral_treeGauge [Fintype S] (parent : S → S) (link : S → Option L)
     (rank : S → ℕ)
-    (hlink : ∀ x ∉ R, src (link x) = parent x ∧ tgt (link x) = x ∨
-      src (link x) = x ∧ tgt (link x) = parent x)
-    (hrank : ∀ x ∉ R, rank (parent x) < rank x) {F : (L → G) → E} (hF : StronglyMeasurable F)
-    (hFu : ∀ u : S → G, (∀ r ∈ R, u r = 1) → ∀ U, F (gaugeTransform src tgt u U) = F U) :
+    (hlink : ∀ x l, link x = some l →
+      (src l = parent x ∧ tgt l = x ∨ src l = x ∧ tgt l = parent x) ∧ rank (parent x) < rank x)
+    {F : (L → G) → E} (hF : StronglyMeasurable F)
+    (hFu : ∀ u : S → G, (∀ x, link x = none → u x = 1) → ∀ U,
+      F (gaugeTransform src tgt u U) = F U) :
     ∫ U, F U ∂(Measure.pi fun _ : L ↦ ν) =
-      ∫ U, F (fun l ↦ if l ∈ link '' Rᶜ then 1 else U l) ∂(Measure.pi fun _ : L ↦ ν) := by
-  obtain ⟨n, hn⟩ : ∃ n, (Rᶜ : Set S).ncard = n := ⟨_, rfl⟩
-  induction n generalizing R F with
+      ∫ U, F (fun l ↦ if ∃ x, link x = some l then 1 else U l) ∂(Measure.pi fun _ : L ↦ ν) := by
+  classical
+  obtain ⟨n, hn⟩ : ∃ n, (Finset.univ.filter fun x ↦ link x ≠ none).card = n := ⟨_, rfl⟩
+  induction n generalizing link F with
   | zero =>
-    rw [Set.ncard_eq_zero] at hn
-    simp [hn]
+    have h : ∀ x, link x = none := fun x ↦ by
+      by_contra hx
+      exact Finset.card_ne_zero_of_mem (Finset.mem_filter.2 ⟨Finset.mem_univ x, hx⟩) hn
+    simp [h]
   | succ n ih =>
-    obtain ⟨x, hx, hxmin⟩ := Set.exists_min_image (Rᶜ : Set S) rank (Set.toFinite _)
-      ((Set.ncard_pos).1 (hn ▸ n.succ_pos))
-    have hx : x ∉ R := hx
-    have hpx : parent x ∈ R := by
+    obtain ⟨x, hxC, hxmin⟩ := Finset.exists_min_image (Finset.univ.filter fun x ↦ link x ≠ none)
+      rank (Finset.card_pos.1 (hn ▸ n.succ_pos))
+    obtain ⟨l₀, hl₀⟩ := Option.ne_none_iff_exists'.1 (Finset.mem_filter.1 hxC).2
+    obtain ⟨hends, hrank⟩ := hlink x l₀ hl₀
+    have hpx : link (parent x) = none := by
       by_contra h
-      exact (hrank x hx).not_ge (hxmin _ h)
-    have hpx_ne : parent x ≠ x := fun h ↦ hx (h ▸ hpx)
-    -- the single-site gauge transformations at `x` that fix the edge `link x`
-    let c : G → G := fun g ↦ if tgt (link x) = x then g else g⁻¹
+      exact hrank.not_ge (hxmin _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩))
+    have hpx_ne : parent x ≠ x := fun h ↦ hrank.ne (congrArg rank h)
+    -- the single-site gauge transformations at `x` that fix the edge `l₀`
+    let c : G → G := fun g ↦ if tgt l₀ = x then g else g⁻¹
     have hc : Measurable c := by
-      by_cases h : tgt (link x) = x
+      by_cases h : tgt l₀ = x
       · simp only [c, h, ite_true]; exact measurable_id'
       · simp only [c, h, ite_false]; exact measurable_inv
     have hu (s : S) : Measurable fun g ↦ (Pi.mulSingle x (c g) : S → G) s := by
       by_cases hs : s = x
       · subst hs; simpa using hc
       · simp only [Pi.mulSingle_eq_of_ne hs]; exact measurable_const
-    have hu₀ (g : G) : (Pi.mulSingle x (c g) : S → G) (src (link x)) * g *
-        ((Pi.mulSingle x (c g) : S → G) (tgt (link x)))⁻¹ = 1 := by
-      rcases hlink x hx with ⟨hs, ht⟩ | ⟨hs, ht⟩
+    have hu₀ (g : G) : (Pi.mulSingle x (c g) : S → G) (src l₀) * g *
+        ((Pi.mulSingle x (c g) : S → G) (tgt l₀))⁻¹ = 1 := by
+      rcases hends with ⟨hs, ht⟩ | ⟨hs, ht⟩
       · simp [c, hs, ht, Pi.mulSingle_eq_of_ne hpx_ne]
       · simp [c, hs, ht, hpx_ne]
-    have hu₁ (g : G) : ∀ r ∈ R, (Pi.mulSingle x (c g) : S → G) r = 1 := fun r hr ↦
-      Pi.mulSingle_eq_of_ne (fun (h : r = x) ↦ hx (h ▸ hr)) _
+    have hu₁ (g : G) : ∀ y, link y = none → (Pi.mulSingle x (c g) : S → G) y = 1 := fun y hy ↦
+      Pi.mulSingle_eq_of_ne (fun (h : y = x) ↦ by simp [h, hl₀] at hy) _
     rw [integral_eq_integral_update_one src tgt ν hu hu₀ hF fun g ↦ hFu _ (hu₁ g)]
-    -- the rest of the forest, rooted at `R ∪ {x}`
-    have hn' : ((insert x R)ᶜ : Set S).ncard = n := by
-      have h : (Rᶜ : Set S) = insert x (insert x R)ᶜ := by
-        ext y; by_cases hy : y = x <;> simp [hy, hx]
-      rw [h, Set.ncard_insert_of_notMem (by simp)] at hn
-      omega
-    have hends : ∀ u : S → G, (∀ r ∈ insert x R, u r = 1) →
-        u (src (link x)) = 1 ∧ u (tgt (link x)) = 1 := fun u hu ↦ by
-      rcases hlink x hx with ⟨hs, ht⟩ | ⟨hs, ht⟩ <;>
-        simp [hs, ht, hu _ (Set.mem_insert _ _), hu _ (Set.mem_insert_of_mem _ hpx)]
-    rw [ih (insert x R) (fun y hy ↦ hlink y fun h ↦ hy (Set.mem_insert_of_mem _ h))
-      (fun y hy ↦ hrank y fun h ↦ hy (Set.mem_insert_of_mem _ h))
-      (F := fun U ↦ F (update U (link x) 1)) (hF.comp_measurable measurable_update_left)
-      (fun u hu U ↦ ?_) hn']
+    -- the rest of the forest: `x` becomes a root
+    set link' := update link x none
+    have hn' : (Finset.univ.filter fun y ↦ link' y ≠ none).card = n := by
+      have : (Finset.univ.filter fun y ↦ link' y ≠ none) =
+          (Finset.univ.filter fun y ↦ link y ≠ none).erase x := by
+        ext y; by_cases hy : y = x <;> simp [link', hy]
+      rw [this, Finset.card_erase_of_mem hxC, hn, Nat.add_sub_cancel]
+    have hlink' : ∀ y l, link' y = some l →
+        (src l = parent y ∧ tgt l = y ∨ src l = y ∧ tgt l = parent y) ∧ rank (parent y) < rank y :=
+      fun y l hy ↦ by
+        by_cases hyx : y = x
+        · simp [link', hyx] at hy
+        · exact hlink y l (by simpa [link', hyx] using hy)
+    rw [ih link' hlink' (F := fun U ↦ F (update U l₀ 1))
+      (hF.comp_measurable measurable_update_left) (fun u hu U ↦ ?_) hn']
     · congr 1
       ext U
       congr 1
       ext l
-      by_cases hl : l = link x
+      by_cases hl : l = l₀
       · subst hl
-        simp [Set.mem_image_of_mem link (show x ∈ Rᶜ from hx)]
+        rw [update_self]
+        exact (ite_eq_left ⟨x, hl₀⟩).symm
       · rw [update_of_ne hl]
-        congr 1
-        refine propext ⟨fun ⟨y, hy, hyl⟩ ↦ ⟨y, fun h ↦ hy (Set.mem_insert_of_mem _ h), hyl⟩,
-          fun ⟨y, hy, hyl⟩ ↦ ⟨y, ?_, hyl⟩⟩
-        rintro (rfl | h)
-        · exact hl hyl.symm
-        · exact hy h
-    · obtain ⟨hs, ht⟩ := hends u hu
-      rw [← hFu u (fun r hr ↦ hu r (Set.mem_insert_of_mem _ hr)) (update U (link x) 1),
-        gaugeTransform_update, hs, ht, one_mul, inv_one, mul_one]
+        have : (∃ y, link' y = some l) ↔ ∃ y, link y = some l := by
+          constructor
+          · rintro ⟨y, hy⟩
+            by_cases hyx : y = x
+            · simp [link', hyx] at hy
+            · exact ⟨y, by simpa [link', hyx] using hy⟩
+          · rintro ⟨y, hy⟩
+            by_cases hyx : y = x
+            · rw [hyx, hl₀] at hy
+              exact absurd (Option.some_injective _ hy).symm hl
+            · exact ⟨y, by simpa [link', hyx] using hy⟩
+        simp only [this]
+    · have hx₁ : u x = 1 := hu x (by simp [link'])
+      have hp₁ : u (parent x) = 1 := hu _ (by simp only [link', update_of_ne hpx_ne, hpx])
+      have hs : u (src l₀) = 1 ∧ u (tgt l₀) = 1 := by
+        rcases hends with ⟨hs, ht⟩ | ⟨hs, ht⟩ <;> simp [hs, ht, hx₁, hp₁]
+      have hFu' : F (gaugeTransform src tgt u (update U l₀ 1)) = F (update U l₀ 1) :=
+        hFu u (fun y hy ↦ hu y (by
+          by_cases hyx : y = x
+          · simp [link', hyx]
+          · simp only [link', update_of_ne hyx]; exact hy)) _
+      rw [← hFu', gaugeTransform_update, hs.1, hs.2, one_mul, inv_one, mul_one]
 
 end LatticeGauge
