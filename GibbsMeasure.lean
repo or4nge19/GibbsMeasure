@@ -553,3 +553,11 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Chart
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unitary
 public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuity
 public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuityBarycentric
+public import GibbsMeasure.Mathlib.Algebra.BigOperators.Ring.Finset
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix
+public import GibbsMeasure.Mathlib.Analysis.Matrix.SchurTest
+public import GibbsMeasure.Mathlib.Analysis.Matrix.WeightedNorm
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Ring
+public import GibbsMeasure.Mathlib.Topology.Algebra.Module.FiniteDimension
+public import GibbsMeasure.Model.LatticeGreenFunction
