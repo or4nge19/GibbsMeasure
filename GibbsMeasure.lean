@@ -520,3 +520,8 @@ public import GibbsMeasure.Model.AbelianGauge.TorusReflection
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter
 public import GibbsMeasure.Mathlib.Data.ZMod.ValMinAbs
 public import GibbsMeasure.Model.LatticeGauge.Renormalization
+public import GibbsMeasure.Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Triangularizable
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.SchurTriangulation
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Block
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.MatrixExponential
