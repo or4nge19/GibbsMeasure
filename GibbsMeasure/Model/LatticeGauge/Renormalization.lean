@@ -119,10 +119,10 @@ theorem isOpen_blockAverageDomain [AddGroup X] (e : ι → X) (L : ℕ) (y : X) 
   exact isOpen_biInter_finset fun n _ ↦ isOpen_biInter_finset fun Γ _ ↦
     isOpen_biInter_finset fun Γ' _ ↦ hS' _
 
-/-- **The block average is continuous on its domain.** -/
-theorem continuousOn_blockAverage [AddGroup X] (e : ι → X) (L : ℕ) (y : X) (μ : ι) :
-    ContinuousOn (fun U ↦ blockAverage (A := A) e L U y μ) (blockAverageDomain e L y μ) := by
-  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+/-- **The generator of the block average is continuous on its domain.** -/
+theorem continuousOn_blockAverageGenerator [AddGroup X] (e : ι → X) (L : ℕ) (y : X) (μ : ι) :
+    ContinuousOn (fun U ↦ blockAverageGenerator (A := A) e L U y μ)
+      (blockAverageDomain e L y μ) := by
   have hlog : ContinuousOn Complex.log slitPlane := fun z hz ↦
     (continuousAt_clog hz).continuousWithinAt
   have hloop {n : ι → ℤ} (hn : n ∈ blockOffsets L) {Γ Γ' : List (ι × Bool)}
@@ -134,13 +134,17 @@ theorem continuousOn_blockAverage [AddGroup X] (e : ι → X) (L : ℕ) (y : X) 
       (isOpen_slitPlane.mem_nhdsSet.2 (iUnion₂_subset fun U hU ↦ hU n hn Γ hΓ Γ' hΓ'))
       (continuous_subtype_val.comp (continuous_pathHolonomy y _)).continuousOn
       (fun U _ ↦ Unitary.coe_isStarNormal _) hlog
-  have hY : ContinuousOn (fun U ↦ blockAverageGenerator (A := A) e L U y μ)
-      (blockAverageDomain e L y μ) :=
-    continuousOn_finsetSum _ fun n hn ↦ (continuousOn_finsetSum _ fun Γ hΓ ↦
-      (continuousOn_finsetSum _ fun Γ' hΓ' ↦
-        ((hloop hn hΓ hΓ').const_smul I).neg.const_smul _).const_smul _).const_smul _
+  exact continuousOn_finsetSum _ fun n hn ↦ (continuousOn_finsetSum _ fun Γ hΓ ↦
+    (continuousOn_finsetSum _ fun Γ' hΓ' ↦
+      ((hloop hn hΓ hΓ').const_smul I).neg.const_smul _).const_smul _).const_smul _
+
+/-- **The block average is continuous on its domain.** -/
+theorem continuousOn_blockAverage [AddGroup X] (e : ι → X) (L : ℕ) (y : X) (μ : ι) :
+    ContinuousOn (fun U ↦ blockAverage (A := A) e L U y μ) (blockAverageDomain e L y μ) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
-  refine ((NormedSpace.exp_continuous.comp_continuousOn (hY.const_smul I)).mul
+  refine ((NormedSpace.exp_continuous.comp_continuousOn
+    ((continuousOn_blockAverageGenerator e L y μ).const_smul I)).mul
     (continuous_subtype_val.comp (continuous_pathHolonomy (e := e) y
       (List.replicate L (μ, true)))).continuousOn).congr fun U _ ↦ ?_
   simp [blockAverage, selfAdjoint.expUnitary_coe]

@@ -147,18 +147,10 @@ theorem blockAverage_gaugeTransform (L : ℕ) (u : X → unitary A)
     (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) :
     blockAverage e L (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
       u y * blockAverage e L U y μ * (u (y + L • e μ))⁻¹ := by
-  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
-  have hexp : selfAdjoint.expUnitary ⟨_, blockAverageGenerator_mem_selfAdjoint e L
-      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ⟩ =
-        u y * selfAdjoint.expUnitary ⟨_, blockAverageGenerator_mem_selfAdjoint e L U y μ⟩ *
-          (u y)⁻¹ := by
-    ext
-    simp only [selfAdjoint.expUnitary_coe, blockAverageGenerator_gaugeTransform,
-      Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star]
-    rw [show I • ((u y : A) * blockAverageGenerator e L U y μ * star (u y : A)) =
-        (u y : A) * (I • blockAverageGenerator e L U y μ) * star (u y : A) by
-      rw [mul_smul_comm, smul_mul_assoc]]
-    exact NormedSpace.exp_units_conj (Unitary.toUnits (u y)) _
+  have hexp := selfAdjoint.expUnitary_eq_mul_mul_inv (x := ⟨_, blockAverageGenerator_mem_selfAdjoint
+      e L U y μ⟩) (y := ⟨_, blockAverageGenerator_mem_selfAdjoint e L
+        (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ⟩) (u y)
+    (blockAverageGenerator_gaugeTransform L u U y μ)
   rw [blockAverage, blockAverage, hexp, pathHolonomy_gaugeTransform, pathEnd_replicate]
   group
 
