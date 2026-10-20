@@ -121,6 +121,22 @@ theorem toLp_max_mem_unitCube {n k : ι → ℤ} (h : ∀ i, |k i - n i| ≤ 1) 
     · first | exact le_max_left _ _ | exact le_max_right _ _
     · exact max_le (by linarith) (by linarith)
 
+/-- Translation by the lattice vector `t` maps the cube of `n` onto the cube of `n + t`. -/
+theorem image_add_unitCube (n t : ι → ℤ) :
+    (WithLp.toLp 2 (fun i => (t i : ℝ)) + ·) '' unitCube n = unitCube (n + t) := by
+  ext y
+  constructor
+  · rintro ⟨x, hx, rfl⟩ i
+    obtain ⟨h₁, h₂⟩ := hx i
+    simp only [PiLp.add_apply, Pi.add_apply, Int.cast_add]
+    constructor <;> linarith
+  · intro hy
+    refine ⟨y - WithLp.toLp 2 (fun i => (t i : ℝ)), fun i => ?_, add_sub_cancel _ _⟩
+    obtain ⟨h₁, h₂⟩ := hy i
+    simp only [Pi.add_apply, Int.cast_add] at h₁ h₂
+    simp only [PiLp.sub_apply]
+    constructor <;> linarith
+
 variable [Fintype ι]
 
 /-! ### Geometry of two cubes -/
@@ -386,6 +402,34 @@ theorem treeLength_coarse_le {L : ℕ} (hL : 0 < L) (X : Finset (ι → ℤ)) :
         exact treeLength_image_le f.toAffineMap (inv_ne_zero hL₀) hf
     _ = (L : ℝ≥0∞)⁻¹ * treeLength (⋃ k ∈ X, unitCube k) (unitCube '' X) := by
         rw [ENNReal.coe_inv hL₀, ENNReal.coe_natCast]
+
+/-! ### Translations -/
+
+/-- **Translation invariance of the linear size**: `d(X + t) = d(X)` for every `t ∈ ℤ^ι`. -/
+theorem treeLength_image_add (X : Finset (ι → ℤ)) (t : ι → ℤ) :
+    treeLength (⋃ n ∈ X.image (· + t), unitCube n) (unitCube '' ↑(X.image (· + t))) =
+      treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) := by
+  classical
+  have key : ∀ (X : Finset (ι → ℤ)) (t : ι → ℤ),
+      treeLength (⋃ n ∈ X.image (· + t), unitCube n) (unitCube '' ↑(X.image (· + t))) ≤
+        treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) := by
+    intro X t
+    set v : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun i => (t i : ℝ))
+    have hS : (⋃ n ∈ X.image (· + t), unitCube n) = (v + ·) '' ⋃ n ∈ X, unitCube n := by
+      rw [image_iUnion₂, Finset.set_biUnion_finset_image]
+      exact iUnion₂_congr fun n _ => (image_add_unitCube n t).symm
+    have h𝒬 : unitCube '' ↑(X.image (· + t)) = ((v + ·) '' ·) '' (unitCube '' X) := by
+      rw [Finset.coe_image, image_image, image_image]
+      exact image_congr fun n _ => (image_add_unitCube n t).symm
+    rw [hS, h𝒬]
+    have h := treeLength_image_le (AffineEquiv.constVAdd ℝ (EuclideanSpace ℝ ι) v).toAffineMap
+      one_ne_zero (AffineIsometryEquiv.constVAdd ℝ (EuclideanSpace ℝ ι) v).lipschitz
+      (S := ⋃ n ∈ X, unitCube n) (𝒬 := unitCube '' X)
+    simpa [vadd_eq_add] using h
+  refine le_antisymm (key X t) ?_
+  have h := key (X.image (· + t)) (-t)
+  rwa [Finset.image_image, show ((· + -t) ∘ (· + t) : (ι → ℤ) → ι → ℤ) = id from
+    funext fun n => by simp, Finset.image_id] at h
 
 /-! ### Scaling with the hull -/
 
