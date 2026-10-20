@@ -509,3 +509,7 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Fa
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Cauchy
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Metric
+public import GibbsMeasure.Model.LatticeGauge.Wilson
+public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
+public import GibbsMeasure.Model.LatticeGauge.WilsonUniqueness
