@@ -28,7 +28,10 @@ loops within `1` of the unit, hence spectrum in the slit plane:
 `smallPlaquetteSet e ε ⊆ blockAverageDomain e L y μ`
 (`smallPlaquetteSet_subset_blockAverageDomain`, and on the torus
 `smallPlaquetteSet_subset_torusBlockAverageDomain`). On these fields the block average and the
-renormalization transformation are continuous, by `continuousOn_blockAverage`.
+renormalization transformation are continuous, by `continuousOn_blockAverage`. Likewise the
+contours of one family carry transports within `(d L)² δ` of each other
+(`norm_pathHolonomy_sub_le_of_mem_contourFamily`): the family of an averaged contour variable
+has small diameter.
 -/
 
 @[expose] public section
@@ -231,6 +234,20 @@ theorem length_le_of_mem_contourFamily {L : ℕ} {n : ι → ℤ} (hn : n ∈ bl
     omega
   calc ∑ μ, (n μ).natAbs ≤ ∑ _μ : ι, L := Finset.sum_le_sum fun μ _ ↦ hb μ
     _ = Fintype.card ι * L := by simp
+
+/-- **The contours of one family carry close transports for small plaquettes**: two contours
+of a block of side `L` with the same offset have transports within `(d L)² δ`: the family of an
+averaged contour variable has diameter at most `(d L)² δ`, the hypothesis of
+`NormedSpace.eventually_unitaryExpBarycenter`. -/
+theorem norm_pathHolonomy_sub_le_of_mem_contourFamily
+    (hU : ∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ)
+    (hδ : 0 ≤ δ) {L : ℕ} {n : ι → ℤ} (hn : n ∈ blockOffsets L) {Γ Γ' : List (ι × Bool)}
+    (hΓ : Γ ∈ contourFamily n) (hΓ' : Γ' ∈ contourFamily n) (y : X) :
+    ‖((pathHolonomy e U y Γ : unitary A) : A) - pathHolonomy e U y Γ'‖ ≤
+      ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ := by
+  refine (norm_pathHolonomy_sub_le_of_perm hU hδ (perm_of_mem_contourFamily hΓ hΓ') y).trans ?_
+  gcongr
+  exact_mod_cast length_le_of_mem_contourFamily hn hΓ
 
 /-- **The loops of the double-contour average are close to `1` for small plaquettes**: the loop
 through `y + n` built on the contours `Γ`, `Γ'` is within `(|Γ| + L)² δ` of `1`. -/
