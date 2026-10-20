@@ -68,7 +68,8 @@ given by an analytic function `ψ` of the family, unique among the barycenters o
 The radius `r` of a barycenter is part of the data: "the `U j` are in a small neighbourhood of
 `U`" in (0.10). The statements hold for every sufficiently small `r` (`∀ᶠ r in 𝓝[>] 0`); the
 radii and the constant `C` come from the implicit function theorem and are not explicit.
-For `G = SU(N)`, (0.9) also needs `det (exp X) = exp (tr X)`, which is not proved here.
+For `G = SU(N)`, (0.9) is `Matrix.eventually_isExpBarycenter_mem_specialUnitaryGroup`, by
+`det (exp X) = exp (tr X)` (`Matrix.det_exp`).
 -/
 
 @[expose] public section
