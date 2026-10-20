@@ -287,22 +287,27 @@ end Mul
 
 section Pow
 
-variable [Fintype m] [DecidableEq m] [SeminormedRing R] {w : m → m → ℝ≥0}
+variable [Fintype l] [Fintype m] [DecidableEq m] [SeminormedRing R] {w₀ : l → m → ℝ≥0}
+  {w : m → m → ℝ≥0}
 
-theorem weightedRowNorm_mul_pow_le (hw : ∀ i j k, w i k ≤ w i j * w j k) (S T : Matrix m m R)
-    (k : ℕ) : weightedRowNorm w (S * T ^ k) ≤ weightedRowNorm w S * weightedRowNorm w T ^ k := by
+/-- `‖S Tᵏ‖_{w₀} ≤ ‖S‖_{w₀} ‖T‖_wᵏ` for a rectangular `S`, when `w₀ i k ≤ w₀ i j * w j k`. -/
+theorem weightedRowNorm_mul_pow_le (hw : ∀ i j k, w₀ i k ≤ w₀ i j * w j k) (S : Matrix l m R)
+    (T : Matrix m m R) (k : ℕ) :
+    weightedRowNorm w₀ (S * T ^ k) ≤ weightedRowNorm w₀ S * weightedRowNorm w T ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, ← mul_assoc, pow_succ, ← mul_assoc]
+    rw [pow_succ, ← Matrix.mul_assoc, pow_succ, ← mul_assoc]
     exact (weightedRowNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
 
-theorem weightedColNorm_mul_pow_le (hw : ∀ i j k, w i k ≤ w i j * w j k) (S T : Matrix m m R)
-    (k : ℕ) : weightedColNorm w (S * T ^ k) ≤ weightedColNorm w S * weightedColNorm w T ^ k := by
+/-- `‖S Tᵏ‖_{w₀} ≤ ‖S‖_{w₀} ‖T‖_wᵏ` in the column norms, for a rectangular `S`. -/
+theorem weightedColNorm_mul_pow_le (hw : ∀ i j k, w₀ i k ≤ w₀ i j * w j k) (S : Matrix l m R)
+    (T : Matrix m m R) (k : ℕ) :
+    weightedColNorm w₀ (S * T ^ k) ≤ weightedColNorm w₀ S * weightedColNorm w T ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, ← mul_assoc, pow_succ, ← mul_assoc]
+    rw [pow_succ, ← Matrix.mul_assoc, pow_succ, ← mul_assoc]
     exact (weightedColNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
 
 end Pow
