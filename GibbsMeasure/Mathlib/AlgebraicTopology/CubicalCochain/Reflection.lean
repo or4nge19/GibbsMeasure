@@ -551,6 +551,10 @@ theorem splitLinearEquiv_symm_apply (n : ℕ) (R : Type*) [CommRing R]
 
 variable [Finite X]
 
+noncomputable instance (n : ℕ) : Fintype (M.Bd n) := Fintype.ofFinite _
+noncomputable instance (n : ℕ) : Fintype (M.Up n) := Fintype.ofFinite _
+noncomputable instance (n : ℕ) : Fintype (M.Ct n) := Fintype.ofFinite _
+
 theorem dependsOn_coboundary_upper {σ : CubicalCell X ι (n + 1)}
     (hσ : σ ∈ M.upper (n + 1) ∪ M.boundary (n + 1)) :
     DependsOn (fun u : CubicalCell X ι n → R ↦ coboundary e n u σ) (M.upper n ∪ M.boundary n) :=
@@ -615,6 +619,22 @@ theorem coboundary_assemble_cut (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.
   rw [M.assemble_eq p x y ξ, map_add, map_add, map_add, Pi.add_apply, Pi.add_apply,
     Pi.add_apply, hp, hy]
   ring
+
+/-- **The cut part acts through the incidence numbers among cut cells**:
+`d (assemble 0 0 0 ξ) σ = ∑_{b cut} [σ : b] ξ b`. -/
+theorem coboundary_assemble_cut_part [Fintype X] (ξ : M.Ct n → R) (σ : CubicalCell X ι (n + 1)) :
+    coboundary e n (M.assemble 0 0 0 ξ) σ =
+      ∑ b : M.Ct n, ((coboundary e n (Pi.single (b : CubicalCell X ι n) 1 :
+        CubicalCell X ι n → ℤ) σ : ℤ) : R) * ξ b := by
+  classical
+  rw [coboundary_apply_eq_sum]
+  have h0 : ∀ c, M.assemble 0 0 0 ξ c = Function.extend Subtype.val ξ 0 c := fun c ↦ by
+    simp [assemble]
+  simp only [h0]
+  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter (· ∈ M.cut n))) fun c _ hc ↦ by
+    rw [extend_val_apply_of_not_mem _ (by simpa using hc), mul_zero]]
+  rw [Finset.sum_subtype (Finset.univ.filter (· ∈ M.cut n)) (p := (· ∈ M.cut n)) (by simp)]
+  exact Finset.sum_congr rfl fun b _ ↦ by rw [extend_val_apply_val]
 
 end SplitReflection
 
