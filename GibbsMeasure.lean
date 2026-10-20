@@ -537,3 +537,4 @@ public import GibbsMeasure.Model.AbelianGauge.DiagonalReflection
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.InfiniteVolume
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Pressure
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.InfiniteVolume
+public import GibbsMeasure.Model.AbelianGauge.AntidiagonalReflection
