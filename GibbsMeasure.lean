@@ -568,3 +568,6 @@ public import GibbsMeasure.Specification.RandomField.Character
 public import GibbsMeasure.Specification.RandomField.GaussianDomination
 public import GibbsMeasure.Specification.RandomField.ReflectionPositivity
 public import GibbsMeasure.Specification.RandomField.Separation
+public import GibbsMeasure.Mathlib.Analysis.Matrix.InvSqrt
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix.Weakening
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.InvSqrtResolvent
