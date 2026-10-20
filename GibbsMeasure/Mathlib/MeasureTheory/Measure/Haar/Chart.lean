@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import Mathlib.MeasureTheory.Group.Prod
+public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Haar measure in a chart
@@ -126,11 +127,8 @@ theorem measure_source_inter_preimage_eq_zero_iff
     have hs'm : MeasurableSet s' := measurableSet_toMeasurable _ _
     have hνs' : ν s' = 0 := by rw [measure_toMeasurable]; exact hs
     set A := e.source ∩ e ⁻¹' s'
-    have hA : MeasurableSet A := by
-      have hAe : A = Subtype.val '' (e.source.domRestrict e ⁻¹' s') := by
-        rw [Set.domRestrict_eq, preimage_comp, Subtype.image_preimage_coe]
-      rw [hAe]
-      exact e.open_source.measurableSet.subtype_image (e.continuousOn.domRestrict.measurable hs'm)
+    have hA : MeasurableSet A :=
+      e.continuousOn.measurableSet_inter_preimage e.open_source.measurableSet hs'm
     -- the chart picture of every translate of `A` is null
     have hzero (h : G) : ν' ((h * ·) ⁻¹' A) = 0 := by
       rw [hν'_apply (measurable_const_mul h hA)]
