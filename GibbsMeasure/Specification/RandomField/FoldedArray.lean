@@ -21,6 +21,7 @@ pullbacks of a left action on the lattice do) folds an observable `O` into the a
 
 * `fold_act`: the fold is invariant under the group, the hypothesis `hfold` of the normalized
   comparison (`integral_le_integral_tilted_add_log_div`).
+* `sum_comp_eq_of_perm`: the same invariance for a family `g` permuted by composition.
 * `abs_fold_le`: `|fold act O| ≤ |G| sup |O|`, the bound `M` of the folded source in
   `lintegral_tilted_le_of_chessboard`.
 * `fold_eq_add_act`: at a reflection `θ` pairing a half `P` of the group with its complement, the
@@ -52,6 +53,17 @@ theorem fold_act (hact : ∀ g h x, act g (act h x) = act (h * g) x) (h : G) (x 
     fold act O (act h x) = fold act O x := by
   simp only [fold, hact]
   exact Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun _ ↦ rfl
+
+omit [Group G] [Fintype G] in
+/-- **A family permuted by composition folds invariantly**: if composing with `g j` permutes the
+members of the family as seen by `O`, the fold `∑ₗ O ∘ g l` is invariant under every `g j`. This is
+the hypothesis `hfold` of `integral_le_integral_tilted_add_log_div`, for the wall elements carrying
+the base cell to the cells modulo the periods. -/
+theorem sum_comp_eq_of_perm {κ : Type*} [Fintype κ] {g : κ → Ω → Ω} (π : κ → κ ≃ κ)
+    (h : ∀ j l x, O (g l (g j x)) = O (g (π j l) x)) (j : κ) (x : Ω) :
+    ∑ l, O (g l (g j x)) = ∑ l, O (g l x) := by
+  simp only [h j]
+  exact Equiv.sum_comp (π j) fun l ↦ O (g l x)
 
 omit [Group G] in
 /-- The folded observable is bounded by the order of the group times the bound of `O`. -/

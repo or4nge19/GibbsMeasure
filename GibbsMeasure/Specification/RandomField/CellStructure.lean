@@ -30,7 +30,9 @@ layers or a reflection in a wall. On layer indices it acts by `layerImage`.
   and the translation are determined by the map.
 * `IsWallElement.mapsTo_innerCell`: a wall element carries the open cell `κ` into the open cell
   `layerImage ε λ κ`, with its margins.
-* `IsWallElement.comp`, `isWallElement_refl`: the wall elements are closed under composition.
+* `IsWallElement.comp`, `isWallElement_refl`: the wall elements are closed under composition;
+  `isWallElement_translate`: translations by even numbers of layers (torus periods) are wall
+  elements.
 * `IsWallElement.of_coarse`: **coarse walls are fine walls**: with origins aligned modulo the fine
   width, every wall element of the coarse structure of width `m W` is one of the fine structure.
 * `layerImage_injective`, `exists_layerImage_eq`: on the layer indices the wall group acts simply
@@ -410,6 +412,16 @@ theorem isWallElement_refl (n : α → ι → ℤ) (A : α → ℤ) (W : ℤ) :
   isFrameIsometry a i := by simp
   height a := by simp [dotInt]
   even a := ⟨0, rfl⟩
+
+omit [LinearOrder ι] in
+/-- **Translations by even numbers of layers are wall elements**: a translation whose frame heights
+are multiples of the doubled width `W` (in undoubled terms, of twice the width), such as a period
+of a torus carrying the cell structure. -/
+theorem isWallElement_translate {v : ι → ℤ} {j : α → ℤ} (hv : ∀ a, dotInt (n a) v = W * j a) :
+    IsWallElement n A W (Equiv.refl ι) 1 v 1 (fun a ↦ 2 * j a) where
+  isFrameIsometry a i := by simp
+  height a := by rw [hv a]; simp; ring
+  even a := ⟨j a, by ring⟩
 
 omit [LinearOrder ι] in
 /-- **The wall elements are closed under composition.** -/
