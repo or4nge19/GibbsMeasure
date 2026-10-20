@@ -643,7 +643,7 @@ theorem axialWord_faceOrder {μ : ι} (h : ν μ ≠ μ) {n : ι → ℤ}
     flatMap_replicate_eq_nil h0 (fun κ ↦ decide (0 ≤ n κ)), hν1]
   simp
 
-omit [Fintype ι] in
+omit [Fintype ι] [DecidableEq ι] in
 /-- **The ν-first contour followed by the rest of the straight path to the face cancels**: its
 transport is that of one step along `ν` and `topOffset L` steps along `μ`. -/
 theorem pathHolonomy_cons_replicate_append_replicate {G : Type*} [Group G]
