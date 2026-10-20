@@ -187,20 +187,6 @@ theorem exists_trace_argSelfAdjoint_eq_zero : ∃ r > 0, ∀ u : unitary (Matrix
 
 namespace specialUnitaryGroup
 
-/-- The inclusion `SU(n) →* U(n)`. -/
-noncomputable abbrev toUnitary : specialUnitaryGroup n ℂ →* unitary (Matrix n n ℂ) :=
-  Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
-
-@[simp]
-theorem coe_toUnitary (g : specialUnitaryGroup n ℂ) :
-    ((toUnitary g : unitary (Matrix n n ℂ)) : Matrix n n ℂ) = g :=
-  rfl
-
-/-- The inclusion `SU(n) →* U(n)` is a topological embedding. -/
-theorem isEmbedding_toUnitary :
-    Topology.IsEmbedding (toUnitary (n := n)) :=
-  Topology.IsEmbedding.inclusion specialUnitaryGroup_le_unitaryGroup
-
 /-- `exp (i X)` of a traceless self-adjoint `X` is in `SU(n)`. -/
 theorem expUnitary_mem_range_toUnitary (X : tracelessSelfAdjoint n) :
     selfAdjoint.expUnitary (tracelessToSelfAdjoint n X) ∈ Set.range (toUnitary (n := n)) := by

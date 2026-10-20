@@ -20,7 +20,8 @@ subspace topology; its inverse is `star`, which is continuous on matrices over a
 ring. So it is a topological group (`Matrix.specialUnitaryGroup.instIsTopologicalGroup`). For
 `α = ℂ` it is second countable, as a subspace of `Mₙ(ℂ)`, so the multiplication and inversion are
 measurable for its Borel σ-algebra (the trace of that of `Mₙ(ℂ)`, `Subtype.borelSpace`): the
-setting of a Haar measure on `SU(n)`.
+setting of a Haar measure on `SU(n)`. The inclusion `Matrix.specialUnitaryGroup.toUnitary` into
+`U(n)` is a topological embedding (`Matrix.specialUnitaryGroup.isEmbedding_toUnitary`).
 
 Staged for `Mathlib.Topology.Algebra.Star.Unitary`, next to the topological group structure of
 `unitary R`.
@@ -58,5 +59,20 @@ instance specialUnitaryGroup.instMeasurableMul₂ : MeasurableMul₂ (specialUni
 
 instance specialUnitaryGroup.instMeasurableInv : MeasurableInv (specialUnitaryGroup n ℂ) :=
   ContinuousInv.measurableInv
+
+/-- The inclusion `SU(n) →* U(n)`. -/
+noncomputable abbrev specialUnitaryGroup.toUnitary :
+    specialUnitaryGroup n ℂ →* unitary (Matrix n n ℂ) :=
+  Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
+
+@[simp]
+theorem specialUnitaryGroup.coe_toUnitary (g : specialUnitaryGroup n ℂ) :
+    ((specialUnitaryGroup.toUnitary g : unitary (Matrix n n ℂ)) : Matrix n n ℂ) = g :=
+  rfl
+
+/-- The inclusion `SU(n) →* U(n)` is a topological embedding. -/
+theorem specialUnitaryGroup.isEmbedding_toUnitary :
+    Topology.IsEmbedding (specialUnitaryGroup.toUnitary (n := n)) :=
+  Topology.IsEmbedding.inclusion specialUnitaryGroup_le_unitaryGroup
 
 end Matrix

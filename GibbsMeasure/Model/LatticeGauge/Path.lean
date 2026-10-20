@@ -193,6 +193,20 @@ theorem continuous_pathHolonomy [TopologicalSpace G] [IsTopologicalGroup G] (x :
   | nil => exact continuous_const
   | cons s w ih => exact (continuous_stepTransport x s).mul (ih _)
 
+omit [AddGroup X] in
+/-- A group homomorphism commutes with the transport along a step. -/
+theorem map_stepTransport [AddGroup X] {H F : Type*} [Group H] [FunLike F G H]
+    [MonoidHomClass F G H] (φ : F) (x : X) (s : ι × Bool) :
+    φ (stepTransport e U x s) = stepTransport e (φ ∘ U) x s := by
+  obtain ⟨μ, _ | _⟩ := s <;> simp [stepTransport]
+
+/-- **A group homomorphism commutes with parallel transport.** -/
+theorem map_pathHolonomy {H F : Type*} [Group H] [FunLike F G H] [MonoidHomClass F G H] (φ : F)
+    (x : X) (w : List (ι × Bool)) : φ (pathHolonomy e U x w) = pathHolonomy e (φ ∘ U) x w := by
+  induction w generalizing x with
+  | nil => simp
+  | cons s w ih => rw [pathHolonomy_cons, map_mul, ih, map_stepTransport, pathHolonomy_cons]
+
 /-! ### The links of a path -/
 
 variable (e) in
