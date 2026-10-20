@@ -469,3 +469,7 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Hopping
 public import GibbsMeasure.Model.ChamberDirac
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.AnimalSum
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Polynomial
+public import GibbsMeasure.Model.ChamberDirac.Determinant
+public import GibbsMeasure.Model.AbelianGauge.Symmetry
+public import GibbsMeasure.Model.AbelianGauge.ChamberLaw
