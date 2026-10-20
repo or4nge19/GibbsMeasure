@@ -30,7 +30,8 @@ with no local finiteness of `G`.
   `SimpleGraph.sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem`: under (G1)–(G3) on `Λ`
   and `‖w x‖ ≤ ε e^{-κ d (supp x)}`, `Z_Λ = exp L`, `L = ∑_Y P(Y)` and
   `∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`, `A = ε K₀ e^{c₁ + κ' c}` (CMP 116 (2.11)–(2.13),
-  (2.39)–(2.41)).
+  (2.39)–(2.40)); `SimpleGraph.norm_localClusterSum_le_of_size`: `‖P(Y)‖ ≤ ε K₀ e^{c₁} e^{-κ' d Y}`
+  (CMP 116 (2.41)).
 -/
 
 @[expose] public section
@@ -230,6 +231,36 @@ theorem sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem {Λ : Finset �
     hκ hA (w := fun x => w x) (fun x => hw x x.2) univ b
   simp_rw [localClusterSum_comap_val, biUnion_univ_comap_val] at h
   exact h
+
+omit [DecidableEq α] in
+/-- **The bound on each local term** (CMP 116 (2.41)): under the hypotheses of
+`sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem`, every nonempty `Y` has
+`‖P(Y)‖ ≤ ε K₀ e^{c₁} e^{-κ' d Y}`. -/
+theorem norm_localClusterSum_le_of_size {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
+    (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (∀ i, X i ∈ Λ) → (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n)
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) {Y : Finset B} (hY : Y.Nonempty) :
+    ‖G.localClusterSum supp w Λ Y‖ ≤ ε * K₀ * Real.exp c₁ * Real.exp (-(κ' * d Y)) := by
+  obtain ⟨b, hb⟩ := hY
+  have hK₀ : 0 ≤ K₀ := (sum_nonneg fun _ _ => (Real.exp_pos _).le).trans (hG2 b)
+  by_cases hYΛ : Y ⊆ Λ.biUnion supp
+  · have h := sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem hne hG hε hκ' hc hd hG1
+      hG2 hG3 hκ hA hw b
+    have hterm := single_le_sum (f := fun Y => ‖G.localClusterSum supp w Λ Y‖ *
+        Real.exp (κ' * d Y)) (s := (Λ.biUnion supp).powerset.filter (b ∈ ·))
+      (fun _ _ => by positivity) (mem_filter.2 ⟨mem_powerset.2 hYΛ, hb⟩)
+    rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+    calc _ ≤ _ := hterm.trans h
+      _ = ε * K₀ * Real.exp c₁ := by
+        rw [mul_assoc _ (Real.exp _), ← Real.exp_add, add_neg_cancel_right]
+  · rw [localClusterSum_eq_zero_of_not_subset _ _ _ hYΛ, norm_zero]
+    positivity
 
 end Size
 
