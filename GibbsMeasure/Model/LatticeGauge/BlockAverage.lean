@@ -26,7 +26,7 @@ transport along the straight path of the coarse link, and the loop
 along `Γ'` reversed to `y + L e μ` and back along the coarse link: it closes at `y`
 (`pathEnd_blockLoopWord`). The logarithm is the principal one, `cfc Complex.log`; for a unitary
 its value is skew-adjoint (`CStarAlgebra.cfc_log_mem_skewAdjoint`), so the exponent `(1/i) log` is
-self-adjoint (`blockAverageGenerator`) and the block average is unitary.
+self-adjoint (`blockAverageGenerator_mem_selfAdjoint`) and the block average is unitary.
 
 **Gauge covariance** (`blockAverage_gaugeTransform`). Under a gauge transformation `u` of the fine
 field, the block average is transformed by the frames at the two ends of the coarse link:
@@ -96,17 +96,18 @@ end Path
 variable [CStarAlgebra A]
 
 /-- The generator `∑ₙ L^{-d} ∑_Γ |𝐆(n)|⁻¹ ∑_{Γ'} |𝐆(n)|⁻¹ (1/i) log U(loop n Γ Γ')` of the block
-average, before exponentiation. -/
-noncomputable def blockAverageGeneratorVal [AddGroup X] (e : ι → X) (L : ℕ)
+average: the exponent before multiplication by `i`. It is self-adjoint
+(`blockAverageGenerator_mem_selfAdjoint`). -/
+noncomputable def blockAverageGenerator [AddGroup X] (e : ι → X) (L : ℕ)
     (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) : A :=
   ∑ n ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ •
     ∑ Γ ∈ contourFamily n, ((#(contourFamily n) : ℝ))⁻¹ •
       ∑ Γ' ∈ contourFamily n, ((#(contourFamily n) : ℝ))⁻¹ •
         -(I • cfc Complex.log ((pathHolonomy e U y (blockLoopWord L μ Γ Γ') : unitary A) : A))
 
-theorem blockAverageGeneratorVal_mem_selfAdjoint [AddGroup X] (e : ι → X) (L : ℕ)
+theorem blockAverageGenerator_mem_selfAdjoint [AddGroup X] (e : ι → X) (L : ℕ)
     (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) :
-    blockAverageGeneratorVal e L U y μ ∈ selfAdjoint A := by
+    blockAverageGenerator e L U y μ ∈ selfAdjoint A := by
   have hlog (a : unitary A) : -(I • cfc Complex.log (a : A)) ∈ selfAdjoint A := by
     have h := skewAdjoint.mem_iff.1 (CStarAlgebra.cfc_log_mem_skewAdjoint a.prop)
     rw [selfAdjoint.mem_iff, star_neg, star_smul, h, Complex.star_def, conj_I, smul_neg,
@@ -116,29 +117,24 @@ theorem blockAverageGeneratorVal_mem_selfAdjoint [AddGroup X] (e : ι → X) (L 
   exact sum_mem fun n _ ↦ hsmul _ (sum_mem fun Γ _ ↦ hsmul _
     (sum_mem fun Γ' _ ↦ hsmul _ (hlog _)))
 
-/-- The self-adjoint generator of the block average. -/
-noncomputable def blockAverageGenerator [AddGroup X] (e : ι → X) (L : ℕ)
-    (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) : selfAdjoint A :=
-  ⟨blockAverageGeneratorVal e L U y μ, blockAverageGeneratorVal_mem_selfAdjoint e L U y μ⟩
-
 /-- **The block average** of a unitary gauge field on the coarse link from the block centre `y`
 in the direction `μ`: `exp (i Y) · U(c)`, `Y` the self-adjoint generator (the average over the
 sites of the block and over pairs of contours of `(1/i) log` of the transport around the loop)
 and `U(c)` the transport along the straight path from `y` to `y + L e μ`. -/
 noncomputable def blockAverage [AddGroup X] (e : ι → X) (L : ℕ)
     (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) : unitary A :=
-  selfAdjoint.expUnitary (blockAverageGenerator e L U y μ) *
+  selfAdjoint.expUnitary ⟨_, blockAverageGenerator_mem_selfAdjoint e L U y μ⟩ *
     pathHolonomy e U y (List.replicate L (μ, true))
 
 section Covariance
 
 variable [AddCommGroup X] {e : ι → X}
 
-theorem blockAverageGeneratorVal_gaugeTransform (L : ℕ) (u : X → unitary A)
+theorem blockAverageGenerator_gaugeTransform (L : ℕ) (u : X → unitary A)
     (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) :
-    blockAverageGeneratorVal e L (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
-      (u y : A) * blockAverageGeneratorVal e L U y μ * star (u y : A) := by
-  simp only [blockAverageGeneratorVal, mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc]
+    blockAverageGenerator e L (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
+      (u y : A) * blockAverageGenerator e L U y μ * star (u y : A) := by
+  simp only [blockAverageGenerator, mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc]
   refine sum_congr rfl fun n _ ↦ congrArg _ (sum_congr rfl fun Γ hΓ ↦ congrArg _
     (sum_congr rfl fun Γ' hΓ' ↦ congrArg _ ?_))
   rw [pathHolonomy_gaugeTransform, pathEnd_blockLoopWord hΓ hΓ', ← Unitary.star_eq_inv,
@@ -152,15 +148,15 @@ theorem blockAverage_gaugeTransform (L : ℕ) (u : X → unitary A)
     blockAverage e L (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
       u y * blockAverage e L U y μ * (u (y + L • e μ))⁻¹ := by
   let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
-  have hexp : selfAdjoint.expUnitary
-      (blockAverageGenerator e L (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ)
-        = u y * selfAdjoint.expUnitary (blockAverageGenerator e L U y μ) * (u y)⁻¹ := by
+  have hexp : selfAdjoint.expUnitary ⟨_, blockAverageGenerator_mem_selfAdjoint e L
+      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ⟩ =
+        u y * selfAdjoint.expUnitary ⟨_, blockAverageGenerator_mem_selfAdjoint e L U y μ⟩ *
+          (u y)⁻¹ := by
     ext
-    simp only [selfAdjoint.expUnitary_coe, blockAverageGenerator,
-      blockAverageGeneratorVal_gaugeTransform, Submonoid.coe_mul, ← Unitary.star_eq_inv,
-      Unitary.coe_star]
-    rw [show I • ((u y : A) * blockAverageGeneratorVal e L U y μ * star (u y : A)) =
-        (u y : A) * (I • blockAverageGeneratorVal e L U y μ) * star (u y : A) by
+    simp only [selfAdjoint.expUnitary_coe, blockAverageGenerator_gaugeTransform,
+      Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star]
+    rw [show I • ((u y : A) * blockAverageGenerator e L U y μ * star (u y : A)) =
+        (u y : A) * (I • blockAverageGenerator e L U y μ) * star (u y : A) by
       rw [mul_smul_comm, smul_mul_assoc]]
     exact NormedSpace.exp_units_conj (Unitary.toUnits (u y)) _
   rw [blockAverage, blockAverage, hexp, pathHolonomy_gaugeTransform, pathEnd_replicate]
