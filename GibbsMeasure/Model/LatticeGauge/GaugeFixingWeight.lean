@@ -143,24 +143,31 @@ section Gauge
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {L N : ℕ} [NeZero L] [NeZero N]
 
-/-- The gauge-fixing function `χ(|g - 1| < ε₀) exp (-(1 - Re tr g) / α)` of CMP 109 (0.15). -/
-noncomputable def gaugeFixing (α ε₀ : ℝ) (g : Matrix.unitaryGroup n ℂ) : ℝ :=
-  {g : Matrix.unitaryGroup n ℂ | ‖(g : Matrix n n ℂ) - 1‖ < ε₀}.indicator
-    (fun g ↦ gaugeFixingWeight α (g : Matrix n n ℂ)) g
+/-- **The gauge-fixing function** `χ(|g - 1| < ε₀) exp (-(1 - Re tr g) / α)` of CMP 109 (0.15),
+on matrices; on `U(n)` and `SU(n)` it is composed with the inclusion. -/
+noncomputable def gaugeFixing (α ε₀ : ℝ) (g : Matrix n n ℂ) : ℝ :=
+  {g : Matrix n n ℂ | ‖g - 1‖ < ε₀}.indicator (gaugeFixingWeight α) g
 
 theorem measurable_gaugeFixing (α ε₀ : ℝ) : Measurable (gaugeFixing (n := n) α ε₀) :=
-  ((continuous_gaugeFixingWeight α).comp continuous_subtype_val).measurable.indicator
-    (isOpen_lt (continuous_subtype_val.sub continuous_const).norm continuous_const).measurableSet
+  (continuous_gaugeFixingWeight α).measurable.indicator
+    (isOpen_lt (continuous_id.sub continuous_const).norm continuous_const).measurableSet
 
-theorem gaugeFixing_nonneg (α ε₀ : ℝ) (g : Matrix.unitaryGroup n ℂ) : 0 ≤ gaugeFixing α ε₀ g :=
+theorem gaugeFixing_nonneg (α ε₀ : ℝ) (g : Matrix n n ℂ) : 0 ≤ gaugeFixing α ε₀ g :=
   Set.indicator_nonneg (fun _ _ ↦ (gaugeFixingWeight_pos α _).le) g
+
+theorem gaugeFixing_comp_eq_indicator {G : Type*} (φ : G → Matrix n n ℂ) (α ε₀ : ℝ) :
+    (fun g ↦ gaugeFixing α ε₀ (φ g)) =
+      {g : G | ‖φ g - 1‖ < ε₀}.indicator fun g ↦ gaugeFixingWeight α (φ g) := by
+  ext g
+  by_cases h : ‖φ g - 1‖ < ε₀ <;> simp [gaugeFixing, Set.indicator, h]
 
 /-- **The normalisation `z` of the gauge-fixing function is positive** (CMP 109 (0.15)) for a
 finite measure on `U(n)` positive on open sets, such as its Haar probability. -/
 theorem integral_gaugeFixing_pos (ν : Measure (Matrix.unitaryGroup n ℂ)) [IsFiniteMeasure ν]
     [ν.IsOpenPosMeasure] {α ε₀ : ℝ} (hα : 0 < α) (hε₀ : 0 < ε₀) :
-    0 < ∫ g, gaugeFixing α ε₀ g ∂ν :=
-  integral_indicator_norm_sub_one_lt_pos ν continuous_subtype_val (g₀ := 1) rfl
+    0 < ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν := by
+  rw [gaugeFixing_comp_eq_indicator]
+  exact integral_indicator_norm_sub_one_lt_pos ν continuous_subtype_val (g₀ := 1) rfl
     ((continuous_gaugeFixingWeight α).comp continuous_subtype_val)
     (fun _ ↦ gaugeFixingWeight_pos α _) (fun g ↦ gaugeFixingWeight_le_one hα g) hε₀
 
@@ -168,9 +175,9 @@ theorem integral_gaugeFixing_pos (ν : Measure (Matrix.unitaryGroup n ℂ)) [IsF
 on open sets, such as its Haar probability. -/
 theorem integral_gaugeFixing_specialUnitary_pos (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
     [IsFiniteMeasure ν] [ν.IsOpenPosMeasure] {α ε₀ : ℝ} (hα : 0 < α) (hε₀ : 0 < ε₀) :
-    0 < ∫ g, {g : Matrix.specialUnitaryGroup n ℂ | ‖(g : Matrix n n ℂ) - 1‖ < ε₀}.indicator
-      (fun g ↦ gaugeFixingWeight α (g : Matrix n n ℂ)) g ∂ν :=
-  integral_indicator_norm_sub_one_lt_pos ν
+    0 < ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν := by
+  rw [gaugeFixing_comp_eq_indicator]
+  exact integral_indicator_norm_sub_one_lt_pos ν
     (continuous_subtype_val (p := (· ∈ Matrix.specialUnitaryGroup n ℂ))) (g₀ := 1)
     (OneMemClass.coe_one _) ((continuous_gaugeFixingWeight α).comp continuous_subtype_val)
     (fun _ ↦ gaugeFixingWeight_pos α _)
@@ -192,16 +199,17 @@ theorem eventually_torusBlockTransform_prod_gaugeFixing_mul {α ε₀ : ℝ} (h�
           ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) →
       torusBlockTransform (A := Matrix n n ℂ) ν L N (fun U ↦ ENNReal.ofReal
           (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
-            gaugeFixing α ε₀ (contourBarycenter (A := Matrix n n ℂ) r ε
+            gaugeFixing α ε₀ ((contourBarycenter (A := Matrix n n ℂ) r ε
               (Pi.single · (1 : ZMod (L * N))) U
-              (torusBlockCenter L N (torusBlockIndex L N x)) (torusBlockOffset L N x)) /
-                ∫ g, gaugeFixing α ε₀ g ∂ν) * ρ U) =
+              (torusBlockCenter L N (torusBlockIndex L N x)) (torusBlockOffset L N x) :
+                Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) /
+                ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν) * ρ U) =
         torusBlockTransform (A := Matrix n n ℂ) ν L N ρ := by
   filter_upwards [eventually_torusBlockTransform_prod_contourBarycenter_mul (ι := ι)
     (L := L) (N := N) ν] with r hr
   filter_upwards [hr] with ε h ρ hρ hρu
-  exact h (measurable_gaugeFixing α ε₀) (gaugeFixing_nonneg α ε₀)
-    (integral_gaugeFixing_pos ν hα hε₀).ne' hρ hρu
+  exact h ((measurable_gaugeFixing α ε₀).comp measurable_subtype_coe)
+    (fun g ↦ gaugeFixing_nonneg α ε₀ _) (integral_gaugeFixing_pos ν hα hε₀).ne' hρ hρu
 
 /-- **Gauge fixing with the exponential weight and the averaged contour variables in the
 renormalization transformation (0.12)** (CMP 109 (0.12), (0.15)–(0.16)), for `U(n)`-valued
@@ -216,16 +224,17 @@ theorem eventually_torusBarycentricBlockTransform_prod_gaugeFixing_mul {α ε₀
           ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) →
       torusBarycentricBlockTransform (A := Matrix n n ℂ) r ε ν L N (fun U ↦ ENNReal.ofReal
           (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
-            gaugeFixing α ε₀ (contourBarycenter (A := Matrix n n ℂ) r ε
+            gaugeFixing α ε₀ ((contourBarycenter (A := Matrix n n ℂ) r ε
               (Pi.single · (1 : ZMod (L * N))) U
-              (torusBlockCenter L N (torusBlockIndex L N x)) (torusBlockOffset L N x)) /
-                ∫ g, gaugeFixing α ε₀ g ∂ν) * ρ U) =
+              (torusBlockCenter L N (torusBlockIndex L N x)) (torusBlockOffset L N x) :
+                Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) /
+                ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν) * ρ U) =
         torusBarycentricBlockTransform (A := Matrix n n ℂ) r ε ν L N ρ := by
   filter_upwards [eventually_torusBarycentricBlockTransform_prod_contourBarycenter_mul (ι := ι)
     (L := L) (N := N) ν] with r hr
   filter_upwards [hr] with ε h ρ hρ hρu
-  exact h (measurable_gaugeFixing α ε₀) (gaugeFixing_nonneg α ε₀)
-    (integral_gaugeFixing_pos ν hα hε₀).ne' hρ hρu
+  exact h ((measurable_gaugeFixing α ε₀).comp measurable_subtype_coe)
+    (fun g ↦ gaugeFixing_nonneg α ε₀ _) (integral_gaugeFixing_pos ν hα hε₀).ne' hρ hρu
 
 end Gauge
 

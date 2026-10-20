@@ -608,7 +608,7 @@ theorem eventually_map_gaugeTransform_torusBarycentricBlockTransform [SigmaFinit
     eventually_torusBarycentricBlockAverageMap_gaugeTransform (A := A) (ι := ι) L N]
     with r hm hd hM
   filter_upwards [hm, hd, hM] with ε hm hd hM ρ hρ hρu v
-  exact map_gaugeTransform_blockTransform ν hm.1 (hm.2 _) hd hM hρ hρu v
+  exact map_gaugeTransform_blockTransform ν (MonoidHom.id _) hm.1 (hm.2 _) hd hM hρ hρu v
 
 /-- **Gauge fixing with averaged contour variables inside the renormalization transformation with
 the block average (0.12)** (CMP 109 (0.12), (0.15)–(0.16)): for all small `r` and `ε`, a left-
@@ -638,7 +638,7 @@ theorem eventually_torusBarycentricBlockTransform_prod_contourBarycenter_mul
     eventually_torusBarycentricBlockAverageMap_gaugeTransform (A := A) (ι := ι) L N]
     with r hc hw hm hd hM
   filter_upwards [hc, hw, hm, hd, hM] with ε hc hw hm hd hM f hf hf₀ hz ρ hρ hρu
-  refine blockTransform_prod_mul_of_covariant ν hm.1 (hm.2 _) hd hM _
+  refine blockTransform_prod_mul_of_covariant ν (MonoidHom.id _) hm.1 (hm.2 _) hd hM _
     (fun x ↦ hw _ (torusBlockOffset_mem_blockOffsets x) _) (fun u hu x _ U ↦ ?_) hf hf₀ hz hρ hρu
   rw [hc _ (torusBlockOffset_mem_blockOffsets x), hu, one_mul, sum_zsmul_single_one,
     torusBlockCenter_torusBlockIndex_add_torusBlockOffset]
