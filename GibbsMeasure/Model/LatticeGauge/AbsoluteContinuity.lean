@@ -500,6 +500,22 @@ theorem mk_blockSite_facePosition_eq_faceLink (z : ι → ZMod N) {μ : ι} (hν
     ring
   · simp [hκ, hcol κ hκ]
 
+/-- **The straight path before the face position traverses no face link.** -/
+theorem faceLink_notMem_pathLinks_replicate_facePosition (hL : 3 ≤ L) (hν : ∀ μ, ν μ ≠ μ)
+    (c : LatticeLink (ι → ZMod N) ι) (z : ι → ZMod N) (μ : ι) {n : ι → ℤ}
+    (hn : n ∈ blockOffsets L) :
+    faceLink L N ν c ∉ pathLinks (Pi.single · 1) (blockSite L N z n)
+      (List.replicate (facePosition L n μ) (μ, true)) := by
+  intro h
+  rw [mem_pathLinks_replicate_true] at h
+  obtain ⟨i, hi, hi'⟩ := h
+  obtain ⟨hj, hj'⟩ := facePosition_lt (mem_blockOffsets.1 hn μ)
+  obtain ⟨h1, -, h3⟩ := eq_of_mk_eq_faceLink hL hν c z μ hn (hi.trans hj) hi'.symm
+  subst h1
+  have h4 := congrFun h3 c.dir
+  simp only [Pi.add_apply, Pi.single_eq_same, faceOffset_self (hν _)] at h4
+  omega
+
 /-- **The part of a loop before its face position traverses no face link.** -/
 theorem faceLink_notMem_pathLinks_loopPrefix (hL : 3 ≤ L) (hν : ∀ μ, ν μ ≠ μ)
     (c : LatticeLink (ι → ZMod N) ι) (z : ι → ZMod N) (μ : ι) {n : ι → ℤ}
@@ -507,12 +523,29 @@ theorem faceLink_notMem_pathLinks_loopPrefix (hL : 3 ≤ L) (hν : ∀ μ, ν μ
     faceLink L N ν c ∉
       pathLinks (Pi.single · 1) (torusBlockCenter L N z) (loopPrefix L μ n Γ) := by
   rw [loopPrefix, pathLinks_append, List.mem_append, not_or]
-  refine ⟨faceLink_notMem_pathLinks_of_mem_contourFamily hL hν c z hn hΓ, fun h ↦ ?_⟩
-  rw [pathEnd_of_mem_contourFamily hΓ, ← blockSite_zero, blockSite_add_sum, zero_add,
-    mem_pathLinks_replicate_true] at h
-  obtain ⟨i, hi, hi'⟩ := h
+  refine ⟨faceLink_notMem_pathLinks_of_mem_contourFamily hL hν c z hn hΓ, ?_⟩
+  rw [pathEnd_of_mem_contourFamily hΓ, ← blockSite_zero, blockSite_add_sum, zero_add]
+  exact faceLink_notMem_pathLinks_replicate_facePosition hL hν c z μ hn
+
+/-- **The straight path after the face position traverses no face link.** -/
+theorem faceLink_notMem_pathLinks_replicate_after (hL : 3 ≤ L) (hν : ∀ μ, ν μ ≠ μ)
+    (c : LatticeLink (ι → ZMod N) ι) (z : ι → ZMod N) (μ : ι) {n : ι → ℤ}
+    (hn : n ∈ blockOffsets L) :
+    faceLink L N ν c ∉ pathLinks (Pi.single · 1)
+      (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
+      (List.replicate (L - 1 - facePosition L n μ) (μ, true)) := by
+  set e : ι → ι → ZMod (L * N) := (Pi.single · 1)
   obtain ⟨hj, hj'⟩ := facePosition_lt (mem_blockOffsets.1 hn μ)
-  obtain ⟨h1, -, h3⟩ := eq_of_mk_eq_faceLink hL hν c z μ hn (hi.trans hj) hi'.symm
+  set j := facePosition L n μ
+  have hs₀ (i : ℕ) : blockSite L N z (n + Pi.single μ (j : ℤ)) + e μ + i • e μ =
+      blockSite L N z n + (j + 1 + i) • e μ := by
+    rw [← blockSite_add_nsmul, add_nsmul, add_nsmul, one_nsmul]
+    simp only [e, add_assoc]
+  intro h
+  rw [mem_pathLinks_replicate_true] at h
+  obtain ⟨i, hi, hi'⟩ := h
+  rw [hs₀] at hi'
+  obtain ⟨h1, -, h3⟩ := eq_of_mk_eq_faceLink hL hν c z μ hn (by omega) hi'.symm
   subst h1
   have h4 := congrFun h3 c.dir
   simp only [Pi.add_apply, Pi.single_eq_same, faceOffset_self (hν _)] at h4
@@ -539,28 +572,13 @@ theorem faceLink_notMem_pathLinks_loopSuffix (hL : 3 ≤ L) (hν : ∀ μ, ν μ
     faceLink L N ν c ∉ pathLinks (Pi.single · 1)
       (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
       (loopSuffix L μ n Γ') := by
-  set e : ι → ι → ZMod (L * N) := (Pi.single · 1)
-  obtain ⟨hj, hj'⟩ := facePosition_lt (mem_blockOffsets.1 hn μ)
-  set j := facePosition L n μ
-  have hs₀ (i : ℕ) : blockSite L N z (n + Pi.single μ (j : ℤ)) + e μ + i • e μ =
-      blockSite L N z n + (j + 1 + i) • e μ := by
-    rw [← blockSite_add_nsmul, add_nsmul, add_nsmul, one_nsmul]
-    simp only [e, add_assoc]
   have hs₁ := pathEnd_loopSuffix_replicate z μ hn hΓ'
   have hs₃ : torusBlockCenter L N (z + Pi.single μ 1) =
-      pathEnd e (torusBlockCenter L N z) (List.replicate L (μ, true)) := by
+      pathEnd (Pi.single · 1) (torusBlockCenter L N z) (List.replicate L (μ, true)) := by
     rw [pathEnd_replicate, torusBlockCenter_add_single]
   rw [loopSuffix, pathLinks_append, pathLinks_append, List.mem_append, List.mem_append, not_or,
     not_or]
-  refine ⟨⟨fun h ↦ ?_, fun h ↦ ?_⟩, fun h ↦ ?_⟩
-  · rw [mem_pathLinks_replicate_true] at h
-    obtain ⟨i, hi, hi'⟩ := h
-    rw [hs₀] at hi'
-    obtain ⟨h1, -, h3⟩ := eq_of_mk_eq_faceLink hL hν c z μ hn (by omega) hi'.symm
-    subst h1
-    have h4 := congrFun h3 c.dir
-    simp only [Pi.add_apply, Pi.single_eq_same, faceOffset_self (hν _)] at h4
-    omega
+  refine ⟨⟨faceLink_notMem_pathLinks_replicate_after hL hν c z μ hn, fun h ↦ ?_⟩, fun h ↦ ?_⟩
   · rw [hs₁, pathLinks_invRev, List.mem_reverse] at h
     exact faceLink_notMem_pathLinks_of_mem_contourFamily hL hν c _ hn hΓ' h
   · rw [pathEnd_append, hs₁, pathEnd_invRev, hs₃, pathLinks_invRev, List.mem_reverse] at h
@@ -733,6 +751,94 @@ namespace LatticeGauge
 
 variable {ι A : Type*} [Fintype ι] [LinearOrder ι] [CStarAlgebra A] {L N : ℕ} {ν : ι → ι}
 
+omit [LinearOrder ι] in
+/-- **The part before the face link of the loop through the contour along `ν` first** reduces to
+one step along `ν` and `topOffset L` steps along `μ`. -/
+theorem pathHolonomy_loopPrefix_faceOrder [DecidableEq ι] {G : Type*} [Group G]
+    (U : LatticeLink (ι → ZMod (L * N)) ι → G) (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
+    {n : ι → ℤ} (hn : n ∈ blockOffsets L) (hcol : ∀ κ, κ ≠ μ → n κ = faceOffset L (ν μ) μ κ) :
+    pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z)
+        (loopPrefix L μ n (axialWord (faceOrder (ν μ) μ) n)) =
+      pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z)
+        ((ν μ, true) :: List.replicate (topOffset L).toNat (μ, true)) := by
+  have hnμ := mem_blockOffsets.1 hn μ
+  rw [loopPrefix, axialWord_faceOrder hνμ hcol, List.cons_append]
+  exact pathHolonomy_cons_replicate_append_replicate _ U _ _ μ
+    (by simp only [topOffset]; omega) (by simp only [topOffset]; omega)
+
+omit [LinearOrder ι] in
+/-- **The part after the face link of the loop through the contour along `ν` first** reduces to
+`⌊L/2⌋` steps along `μ`, one step back along `ν` and the coarse link reversed. -/
+theorem pathHolonomy_loopSuffix_faceOrder [DecidableEq ι] {G : Type*} [Group G]
+    (U : LatticeLink (ι → ZMod (L * N)) ι → G) (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
+    {n : ι → ℤ} (hn : n ∈ blockOffsets L) (hcol : ∀ κ, κ ≠ μ → n κ = faceOffset L (ν μ) μ κ) :
+    pathHolonomy (Pi.single · 1) U
+        (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
+        (loopSuffix L μ n (axialWord (faceOrder (ν μ) μ) n)) =
+      pathHolonomy (Pi.single · 1) U
+        (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
+        (List.replicate (L / 2) (μ, true) ++
+          (ν μ, false) :: FreeGroup.invRev (List.replicate L (μ, true))) := by
+  set s := blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1
+  set R := List.replicate L (μ, true)
+  have hnμ := mem_blockOffsets.1 hn μ
+  have hinv : FreeGroup.invRev (axialWord (faceOrder (ν μ) μ) n) =
+      List.replicate (n μ).natAbs (μ, !decide (0 ≤ n μ)) ++ [(ν μ, false)] := by
+    rw [axialWord_faceOrder hνμ hcol, FreeGroup.invRev_cons, invRev_replicate]
+    rfl
+  rw [loopSuffix, hinv]
+  rcases le_or_gt 0 (n μ) with h0 | h0
+  · rw [decide_eq_true h0]
+    have hsplit : List.replicate (L - 1 - facePosition L n μ) (μ, true) =
+        List.replicate (L / 2) (μ, true) ++ List.replicate (n μ).natAbs (μ, true) := by
+      rw [← List.replicate_add]
+      congr 1
+      simp only [facePosition, topOffset]
+      omega
+    have hword : List.replicate (L - 1 - facePosition L n μ) (μ, true) ++
+        (List.replicate (n μ).natAbs (μ, !true) ++ [(ν μ, false)]) ++
+          FreeGroup.invRev (List.replicate L (μ, true)) =
+        List.replicate (L / 2) (μ, true) ++ (List.replicate (n μ).natAbs (μ, true) ++
+          List.replicate (n μ).natAbs (μ, !true) ++ (ν μ, false) :: FreeGroup.invRev R) := by
+      rw [hsplit]
+      simp only [List.append_assoc, List.singleton_append]
+      rfl
+    rw [hword, pathHolonomy_append U s,
+      pathHolonomy_append U s (List.replicate (L / 2) (μ, true)),
+      pathHolonomy_replicate_append_replicate_not]
+  · rw [decide_eq_false (not_le.2 h0), Bool.not_false]
+    have hsplit : List.replicate (L - 1 - facePosition L n μ) (μ, true) ++
+        List.replicate (n μ).natAbs (μ, true) = List.replicate (L / 2) (μ, true) := by
+      rw [← List.replicate_add]
+      congr 1
+      simp only [facePosition, topOffset]
+      omega
+    rw [← hsplit]
+    simp only [List.append_assoc, List.singleton_append]
+    rfl
+
+omit [LinearOrder ι] in
+/-- **The part after the face link factors** as the rest of the straight path, the contour of the
+next block reversed and the coarse link reversed. -/
+theorem pathHolonomy_loopSuffix_eq [DecidableEq ι] [NeZero L] [NeZero N] {G : Type*} [Group G]
+    (U : LatticeLink (ι → ZMod (L * N)) ι → G) (z : ι → ZMod N) (μ : ι) {n : ι → ℤ}
+    (hn : n ∈ blockOffsets L) {Γ' : List (ι × Bool)} (hΓ' : Γ' ∈ contourFamily n) :
+    pathHolonomy (Pi.single · 1) U
+        (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
+        (loopSuffix L μ n Γ') =
+      pathHolonomy (Pi.single · 1) U
+          (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
+          (List.replicate (L - 1 - facePosition L n μ) (μ, true)) *
+        (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (z + Pi.single μ 1)) Γ')⁻¹ *
+          (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z)
+            (List.replicate L (μ, true)))⁻¹ := by
+  have hy'' : torusBlockCenter L N (z + Pi.single μ 1) =
+      pathEnd (Pi.single · 1) (torusBlockCenter L N z) (List.replicate L (μ, true)) := by
+    rw [pathEnd_replicate, torusBlockCenter_add_single]
+  rw [loopSuffix, pathHolonomy_append, pathHolonomy_append,
+    pathEnd_loopSuffix_replicate z μ hn hΓ', pathHolonomy_invRev, pathEnd_append,
+    pathEnd_loopSuffix_replicate z μ hn hΓ', pathEnd_invRev, hy'', pathHolonomy_invRev]
+
 /-- **Before the face link, the loops of a column carry nearly the same transport**: on fields
 with plaquette holonomies within `δ` of `1`, the transport along the part of the loop before the
 face link is within `(d L)² δ` of the transport along one step along `ν` and `topOffset L` steps
@@ -752,15 +858,7 @@ theorem norm_pathHolonomy_loopPrefix_sub_le {δ : ℝ} (hδ : 0 ≤ δ)
   set y := torusBlockCenter L N z
   set Γ₀ := axialWord (faceOrder (ν μ) μ) n
   have hΓ₀ : Γ₀ ∈ contourFamily n := axialWord_faceOrder_mem_contourFamily hνμ n
-  have hnμ := mem_blockOffsets.1 hn μ
-  have href : pathHolonomy e U y (loopPrefix L μ n Γ₀) = pathHolonomy e U y
-      ((ν μ, true) :: List.replicate (topOffset L).toNat (μ, true)) := by
-    have hw : Γ₀ = (ν μ, true) :: List.replicate (n μ).natAbs (μ, decide (0 ≤ n μ)) :=
-      axialWord_faceOrder hνμ hcol
-    rw [loopPrefix, hw, List.cons_append]
-    exact pathHolonomy_cons_replicate_append_replicate e U y _ μ
-      (by simp only [topOffset]; omega) (by simp only [topOffset]; omega)
-  rw [← href, loopPrefix, loopPrefix, pathHolonomy_append, pathHolonomy_append,
+  rw [← pathHolonomy_loopPrefix_faceOrder U z hνμ hn hcol, loopPrefix, loopPrefix, pathHolonomy_append, pathHolonomy_append,
     pathEnd_of_mem_contourFamily hΓ, pathEnd_of_mem_contourFamily hΓ₀]
   have h := CStarRing.norm_coe_unitary_mul_mul_sub 1
     (pathHolonomy e U (y + ∑ κ, n κ • e κ) (List.replicate (facePosition L n μ) (μ, true)))
@@ -789,65 +887,12 @@ theorem norm_pathHolonomy_loopSuffix_sub_le [NeZero L] [NeZero N] {δ : ℝ} (h�
         (List.replicate (L / 2) (μ, true) ++
           (ν μ, false) :: FreeGroup.invRev (List.replicate L (μ, true)))‖ ≤
       ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ := by
-  set e : ι → ι → ZMod (L * N) := (Pi.single · 1)
-  set s := blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1
-  set R := List.replicate L (μ, true)
   set Γ₀ := axialWord (faceOrder (ν μ) μ) n
   have hΓ₀ : Γ₀ ∈ contourFamily n := axialWord_faceOrder_mem_contourFamily hνμ n
-  have hnμ := mem_blockOffsets.1 hn μ
-  have hw : Γ₀ = (ν μ, true) :: List.replicate (n μ).natAbs (μ, decide (0 ≤ n μ)) :=
-    axialWord_faceOrder hνμ hcol
-  have hinv : FreeGroup.invRev Γ₀ =
-      List.replicate (n μ).natAbs (μ, !decide (0 ≤ n μ)) ++ [(ν μ, false)] := by
-    rw [hw, FreeGroup.invRev_cons, invRev_replicate]
-    rfl
-  have href : pathHolonomy e U s (loopSuffix L μ n Γ₀) = pathHolonomy e U s
-      (List.replicate (L / 2) (μ, true) ++ (ν μ, false) :: FreeGroup.invRev R) := by
-    rw [loopSuffix, hinv]
-    rcases le_or_gt 0 (n μ) with h0 | h0
-    · rw [decide_eq_true h0]
-      have hsplit : List.replicate (L - 1 - facePosition L n μ) (μ, true) =
-          List.replicate (L / 2) (μ, true) ++ List.replicate (n μ).natAbs (μ, true) := by
-        rw [← List.replicate_add]
-        congr 1
-        simp only [facePosition, topOffset]
-        omega
-      have hword : List.replicate (L - 1 - facePosition L n μ) (μ, true) ++
-          (List.replicate (n μ).natAbs (μ, !true) ++ [(ν μ, false)]) ++
-            FreeGroup.invRev (List.replicate L (μ, true)) =
-          List.replicate (L / 2) (μ, true) ++ (List.replicate (n μ).natAbs (μ, true) ++
-            List.replicate (n μ).natAbs (μ, !true) ++ (ν μ, false) :: FreeGroup.invRev R) := by
-        rw [hsplit]
-        simp only [List.append_assoc, List.singleton_append]
-        rfl
-      rw [hword, pathHolonomy_append U s,
-        pathHolonomy_append U s (List.replicate (L / 2) (μ, true)),
-        pathHolonomy_replicate_append_replicate_not]
-    · rw [decide_eq_false (not_le.2 h0), Bool.not_false]
-      have hsplit : List.replicate (L - 1 - facePosition L n μ) (μ, true) ++
-          List.replicate (n μ).natAbs (μ, true) = List.replicate (L / 2) (μ, true) := by
-        rw [← List.replicate_add]
-        congr 1
-        simp only [facePosition, topOffset]
-        omega
-      rw [← hsplit]
-      simp only [List.append_assoc, List.singleton_append]
-      rfl
-  have hq (Γ'' : List (ι × Bool)) (h'' : Γ'' ∈ contourFamily n) :
-      pathHolonomy e U s (loopSuffix L μ n Γ'') =
-        pathHolonomy e U s (List.replicate (L - 1 - facePosition L n μ) (μ, true)) *
-          (pathHolonomy e U (torusBlockCenter L N (z + Pi.single μ 1)) Γ'')⁻¹ *
-            pathHolonomy e U (pathEnd e (torusBlockCenter L N (z + Pi.single μ 1)) Γ'' |>
-              fun p ↦ pathEnd e p (FreeGroup.invRev Γ'')) (FreeGroup.invRev R) := by
-    rw [loopSuffix, pathHolonomy_append, pathHolonomy_append,
-      pathEnd_loopSuffix_replicate z μ hn h'', pathHolonomy_invRev, pathEnd_append,
-      pathEnd_loopSuffix_replicate z μ hn h'']
-  have hend (Γ'' : List (ι × Bool)) :
-      pathEnd e (pathEnd e (torusBlockCenter L N (z + Pi.single μ 1)) Γ'') (FreeGroup.invRev Γ'') =
-        torusBlockCenter L N (z + Pi.single μ 1) := pathEnd_invRev _ _
-  rw [← href, hq Γ' hΓ', hq Γ₀ hΓ₀]
-  simp only [hend]
-  rw [CStarRing.norm_coe_unitary_mul_mul_sub, CStarRing.norm_coe_unitary_inv_sub_inv]
+  rw [← pathHolonomy_loopSuffix_faceOrder U z hνμ hn hcol,
+    pathHolonomy_loopSuffix_eq U z μ hn hΓ', pathHolonomy_loopSuffix_eq U z μ hn hΓ₀,
+    CStarRing.norm_coe_unitary_mul_mul_sub,
+    CStarRing.norm_coe_unitary_inv_sub_inv]
   exact norm_pathHolonomy_sub_le_of_mem_contourFamily hU hδ hn hΓ' hΓ₀ _
 
 /-! ### Absolute continuity of the renormalization transformation -/
