@@ -9,6 +9,7 @@ public import GibbsMeasure.Potential.Existence
 public import GibbsMeasure.Potential.NearestNeighbour
 public import GibbsMeasure.Potential.Transformation
 public import GibbsMeasure.Potential.GibbsTransformation
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Cayley
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -392,6 +393,44 @@ lemma card_neighborFinset_latticeGraph (d : ℕ) (v : Fin d → ℤ) :
       exact hstep j _ (hone b)
   rw [hset, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_prod,
     Fintype.card_fin, Fintype.card_bool, mul_comm]
+
+/-- **`ℤ^d` is the Cayley graph of the unit steps** `Pi.single j 1`: `x ~ x ± e_j`. Through it the
+lattice is the case `R = ℤ` of the nearest-neighbour graph of `Fin d → R`
+(`SimpleGraph.degree_addCayley_range_single`), whose case `R = ZMod N` is the discrete torus. -/
+theorem latticeGraph_eq_addCayley (d : ℕ) :
+    latticeGraph d = SimpleGraph.addCayley (Set.range fun j : Fin d => Pi.single j (1 : ℤ)) := by
+  classical
+  ext x y
+  rw [SimpleGraph.addCayley_adj_iff_neg_add_mem]
+  constructor
+  · intro hxy
+    obtain ⟨j, s, hs, rfl⟩ := latticeGraph_adj_decomp hxy
+    have hstep : -x + Function.update x j (x j + s) = Pi.single j s := by
+      ext k
+      rcases eq_or_ne k j with rfl | hk
+      · simp
+      · simp [Function.update_of_ne hk, Pi.single_eq_of_ne hk]
+    refine ⟨fun h => ?_, ?_⟩
+    · have := congrFun h j
+      rw [Function.update_self] at this
+      omega
+    · rw [hstep]
+      rcases hs with rfl | rfl
+      · exact Or.inl ⟨j, rfl⟩
+      · exact Or.inr ⟨j, by rw [Pi.single_neg, neg_neg]⟩
+  · rintro ⟨-, h⟩
+    obtain ⟨j, s, hs, hj⟩ : ∃ (j : Fin d) (s : ℤ), s.natAbs = 1 ∧ -x + y = Pi.single j s := by
+      rcases h with ⟨j, hj⟩ | ⟨j, hj⟩
+      · exact ⟨j, 1, rfl, hj.symm⟩
+      · exact ⟨j, -1, rfl, by rw [Pi.single_neg]; exact neg_eq_iff_eq_neg.1 hj.symm⟩
+    have hy : y = x + Pi.single j s := by rw [← hj, add_neg_cancel_left]
+    change ∑ i, (x i - y i).natAbs = 1
+    rw [Finset.sum_eq_single j]
+    · simp [hy, hs]
+    · intro i _ hi
+      simp [hy, Pi.single_eq_of_ne hi]
+    · intro h
+      exact absurd (Finset.mem_univ j) h
 
 /-- **Existence of Gibbs measures for the `ℤ^d` Ising model**, for every coupling, external
 field and inverse temperature. -/
