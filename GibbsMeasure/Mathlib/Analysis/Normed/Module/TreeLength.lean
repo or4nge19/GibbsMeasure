@@ -97,9 +97,11 @@ theorem treeLength_le_treeLength (hS : S ⊆ S') (h𝒬 : ∀ Q ∈ 𝒬, ∃ Q'
     obtain ⟨Q', hQ', hsub⟩ := h𝒬 Q hQ
     exact (hT𝒬 Q' hQ').mono (inter_subset_inter_left _ hsub)
 
+/-- A larger ambient set admits more networks. -/
 theorem treeLength_anti (hS : S ⊆ S') : treeLength S' 𝒬 ≤ treeLength S 𝒬 :=
   treeLength_le_treeLength hS fun Q hQ => ⟨Q, hQ, subset_rfl⟩
 
+/-- More sets to meet cost more length. -/
 theorem treeLength_mono (h𝒬 : 𝒬 ⊆ 𝒬') : treeLength S 𝒬 ≤ treeLength S 𝒬' :=
   treeLength_le_treeLength subset_rfl fun Q hQ => ⟨Q, h𝒬 hQ, subset_rfl⟩
 
