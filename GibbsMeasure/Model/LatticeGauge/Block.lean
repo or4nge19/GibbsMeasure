@@ -1,0 +1,360 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.LatticeGauge.Path
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.List.Permutation
+public import Mathlib.Algebra.BigOperators.Pi
+
+/-!
+# Blocks of a lattice and the axial contours inside them
+
+**Blocks.** The blocks of side `L` of `ℤ^ι` are the cubes `L z + {0, …, L - 1}^ι`, `z ∈ ℤ^ι`; the
+block containing `x` is `⌊x / L⌋` coordinatewise (`blockIndex`), the coarse-graining map
+`ℤ^ι → ℤ^ι`. The centre of the block `z` is `L z + ⌊L / 2⌋` (`blockCenter`), and the position of
+`x` relative to the centre of its block is `blockOffset L x = (x mod L) - ⌊L / 2⌋`. Every site is
+the centre of its block plus its offset (`blockCenter_blockIndex_add_blockOffset`); a centre lies
+in its own block (`blockIndex_blockCenter`) with offset `0` (`blockOffset_blockCenter`). For odd
+`L`, the blocking factor of a renormalization group, the centre is the site at the centre of the
+cube, and every offset coordinate has absolute value at most `(L - 1) / 2`
+(`abs_blockOffset_le`). On the torus `(ℤ/LN)^ι` the same formulas in the coordinates
+`0 ≤ x < LN` give the coarse-graining `(ℤ/LN)^ι → (ℤ/N)^ι` (`torusBlockIndex`), with the same
+properties (`torusBlockCenter_torusBlockIndex_add_torusBlockOffset`,
+`torusBlockIndex_torusBlockCenter`, `torusBlockOffset_torusBlockCenter`,
+`abs_torusBlockOffset_le`). With the fine lattice of spacing `δ` and the coordinates shifted by
+`(L - 1) / 2`, these are the blocks `B(y) = {y + δ ∑ nᵥ eᵥ : |nᵥ| ≤ (L - 1)/2}` around the sites
+`y` of the coarse lattice.
+
+**Axial contours.** For an ordering `o` of the directions and an offset `n : ι → ℤ`, the axial
+word runs, for each direction `μ` of `o` in turn, `|n μ|` steps along `e μ` if `n μ ≥ 0` and
+against it otherwise (`axialWord`); on a commutative lattice it ends at `y + ∑ n μ • e μ`
+(`pathEnd_axialWord_of_nodup`) and has length `∑ |n μ|` (`length_axialWord`). The axial words of
+all orderings form the contour family `contourFamily n` (`mem_contourFamily`): the lattice paths
+from `y` to `y + ∑ n μ e μ` made of one straight segment along each coordinate axis, taken in some
+order.
+
+**Axial gauge on blocks.** Every gauge field on `ℤ^ι` or on a torus is gauge equivalent, by a
+transformation equal to `1` at the block centres, to one whose transport along the axial contour
+from the centre of each block to each of its sites is `1` (`exists_blockAxialGauge`,
+`exists_torusBlockAxialGauge`): the frames are the cumulative transports along the contours
+(`exists_gaugeTransform_pathHolonomy_eq_one`). No condition on the topology of the torus enters,
+because a block contains no non-contractible loop.
+
+## References
+
+* T. Bałaban, *Renormalization group approach to lattice gauge field theories I*, Comm. Math.
+  Phys. 109 (1987), §0: the blocks (0.3) and the contour families `𝐆(y, x)`.
+-/
+
+@[expose] public section
+
+open Finset Function
+
+namespace LatticeGauge
+
+variable {ι G : Type*} [Group G]
+
+/-! ### Blocks of `ℤ^ι` -/
+
+section Int
+
+/-- The block of side `L` containing the site `x` of `ℤ^ι`: `⌊x / L⌋` coordinatewise. This is the
+coarse-graining map `ℤ^ι → ℤ^ι`. -/
+def blockIndex (L : ℕ) (x : ι → ℤ) : ι → ℤ :=
+  fun μ ↦ x μ / L
+
+/-- The centre `L z + ⌊L / 2⌋` of the block `z` of side `L`. -/
+def blockCenter (L : ℕ) (z : ι → ℤ) : ι → ℤ :=
+  fun μ ↦ L * z μ + (L / 2 : ℕ)
+
+/-- The position `(x mod L) - ⌊L / 2⌋` of the site `x` relative to the centre of its block. -/
+def blockOffset (L : ℕ) (x : ι → ℤ) : ι → ℤ :=
+  fun μ ↦ x μ % L - (L / 2 : ℕ)
+
+/-- Every site is the centre of its block plus its offset. -/
+theorem blockCenter_blockIndex_add_blockOffset (L : ℕ) (x : ι → ℤ) :
+    blockCenter L (blockIndex L x) + blockOffset L x = x := by
+  ext μ
+  simp only [blockCenter, blockIndex, blockOffset, Pi.add_apply]
+  have := Int.mul_ediv_add_emod (x μ) L
+  omega
+
+/-- The centre of a block lies in that block. -/
+theorem blockIndex_blockCenter {L : ℕ} (hL : 0 < L) (z : ι → ℤ) :
+    blockIndex L (blockCenter L z) = z := by
+  ext μ
+  simp only [blockCenter, blockIndex]
+  have hL' : (0 : ℤ) < L := by exact_mod_cast hL
+  rw [add_comm, mul_comm, Int.add_mul_ediv_right _ _ hL'.ne', Int.ediv_eq_zero_of_lt (by positivity)
+    (by have : L / 2 < L := Nat.div_lt_self hL one_lt_two; exact_mod_cast this), zero_add]
+
+/-- The centre of a block has offset `0`. -/
+theorem blockOffset_blockCenter {L : ℕ} (hL : 0 < L) (z : ι → ℤ) :
+    blockOffset L (blockCenter L z) = 0 := by
+  ext μ
+  simp only [blockCenter, blockOffset, Pi.zero_apply]
+  have hlt : ((L / 2 : ℕ) : ℤ) < L := by exact_mod_cast Nat.div_lt_self hL one_lt_two
+  rw [add_comm, Int.add_mul_emod_self_left, Int.emod_eq_of_lt (by positivity) hlt, sub_self]
+
+/-- The offsets of the sites of a block of odd side `L` range over `{-(L-1)/2, …, (L-1)/2}`. -/
+theorem abs_blockOffset_le {L : ℕ} (hL : Odd L) (x : ι → ℤ) (μ : ι) :
+    |blockOffset L x μ| ≤ (L / 2 : ℕ) := by
+  obtain ⟨k, rfl⟩ := hL
+  have hpos : (0 : ℤ) < ((2 * k + 1 : ℕ) : ℤ) := by positivity
+  have h₀ := Int.emod_nonneg (x μ) hpos.ne'
+  have h₁ := Int.emod_lt_of_pos (x μ) hpos
+  simp only [blockOffset, abs_le]
+  generalize x μ % ((2 * k + 1 : ℕ) : ℤ) = m at h₀ h₁ ⊢
+  have h2 : (2 * k + 1) / 2 = k := by omega
+  rw [h2]
+  push_cast at h₁ ⊢
+  constructor <;> omega
+
+end Int
+
+/-! ### Blocks of the torus `(ℤ/LN)^ι` -/
+
+section Torus
+
+variable {L N : ℕ}
+
+/-- The block of side `L` containing the site `x` of the torus `(ℤ/LN)^ι`, a site of `(ℤ/N)^ι`:
+`⌊x / L⌋` in the coordinates `0 ≤ x < LN`. This is the coarse-graining map of the torus. -/
+def torusBlockIndex (L N : ℕ) (x : ι → ZMod (L * N)) : ι → ZMod N :=
+  fun μ ↦ ((x μ).val / L : ℕ)
+
+/-- The centre `L z + ⌊L / 2⌋` of the block `z` of side `L` of the torus. -/
+def torusBlockCenter (L N : ℕ) (z : ι → ZMod N) : ι → ZMod (L * N) :=
+  fun μ ↦ ((L * (z μ).val + L / 2 : ℕ) : ZMod (L * N))
+
+/-- The position `(x mod L) - ⌊L / 2⌋` of the site `x` of the torus relative to the centre of its
+block, in the coordinates `0 ≤ x < LN`. -/
+def torusBlockOffset (L N : ℕ) (x : ι → ZMod (L * N)) : ι → ℤ :=
+  fun μ ↦ ((x μ).val % L : ℕ) - (L / 2 : ℕ)
+
+variable [NeZero L] [NeZero N]
+
+theorem val_torusBlockIndex (x : ι → ZMod (L * N)) (μ : ι) :
+    (torusBlockIndex L N x μ).val = (x μ).val / L := by
+  have hv := (x μ).val_lt
+  have hL := NeZero.pos L
+  exact ZMod.val_natCast_of_lt
+    ((Nat.div_lt_iff_lt_mul hL).2 (lt_of_lt_of_eq hv (mul_comm L N)))
+
+theorem val_torusBlockCenter (z : ι → ZMod N) (μ : ι) :
+    (torusBlockCenter L N z μ).val = L * (z μ).val + L / 2 := by
+  have hz := (z μ).val_lt
+  have hL := NeZero.pos L
+  refine ZMod.val_natCast_of_lt ?_
+  have h2 : L / 2 < L := Nat.div_lt_self hL one_lt_two
+  calc L * (z μ).val + L / 2 < L * (z μ).val + L := by omega
+    _ = L * ((z μ).val + 1) := by ring
+    _ ≤ L * N := Nat.mul_le_mul_left _ hz
+
+/-- Every site of the torus is the centre of its block plus its offset. -/
+theorem torusBlockCenter_torusBlockIndex_add_torusBlockOffset (x : ι → ZMod (L * N)) :
+    torusBlockCenter L N (torusBlockIndex L N x) +
+      (fun μ ↦ (torusBlockOffset L N x μ : ZMod (L * N))) = x := by
+  ext μ
+  simp only [Pi.add_apply, torusBlockCenter, val_torusBlockIndex, torusBlockOffset, Int.cast_sub,
+    Int.cast_natCast, Nat.cast_add]
+  rw [add_add_sub_cancel, ← Nat.cast_add, Nat.div_add_mod, ZMod.natCast_zmod_val]
+
+/-- The centre of a block of the torus lies in that block. -/
+theorem torusBlockIndex_torusBlockCenter (z : ι → ZMod N) :
+    torusBlockIndex L N (torusBlockCenter L N z) = z := by
+  ext μ
+  have hL := NeZero.pos L
+  simp only [torusBlockIndex, val_torusBlockCenter]
+  rw [add_comm, Nat.add_mul_div_left _ _ hL, Nat.div_eq_of_lt (Nat.div_lt_self hL one_lt_two),
+    zero_add, ZMod.natCast_zmod_val]
+
+/-- The centre of a block of the torus has offset `0`. -/
+theorem torusBlockOffset_torusBlockCenter (z : ι → ZMod N) :
+    torusBlockOffset L N (torusBlockCenter L N z) = 0 := by
+  ext μ
+  have hL := NeZero.pos L
+  simp only [torusBlockOffset, val_torusBlockCenter, Pi.zero_apply]
+  rw [add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (Nat.div_lt_self hL one_lt_two),
+    sub_self]
+
+/-- **The block chart of the torus.** The site at offset `m` from the centre of the block `z`,
+with `-⌊L/2⌋ ≤ m < L - ⌊L/2⌋`, lies in the block `z` at offset `m`. -/
+theorem torusBlockIndex_torusBlockOffset_torusBlockCenter_add (z : ι → ZMod N) {m : ι → ℤ}
+    (hm : ∀ ν, -((L / 2 : ℕ) : ℤ) ≤ m ν ∧ m ν < L - (L / 2 : ℕ)) :
+    torusBlockIndex L N (torusBlockCenter L N z + fun ν ↦ (m ν : ZMod (L * N))) = z ∧
+      torusBlockOffset L N (torusBlockCenter L N z + fun ν ↦ (m ν : ZMod (L * N))) = m := by
+  have hL := NeZero.pos L
+  have key (ν : ι) : ∃ k : ℕ, k < L ∧ (k : ℤ) = m ν + (L / 2 : ℕ) ∧
+      (torusBlockCenter L N z + fun ν ↦ (m ν : ZMod (L * N))) ν =
+        ((L * (z ν).val + k : ℕ) : ZMod (L * N)) := by
+    obtain ⟨h₀, h₁⟩ := hm ν
+    refine ⟨(m ν + (L / 2 : ℕ)).toNat, by omega, Int.toNat_of_nonneg (by omega), ?_⟩
+    have hk : (((m ν + (L / 2 : ℕ)).toNat : ℕ) : ZMod (L * N)) =
+        ((m ν + (L / 2 : ℕ) : ℤ) : ZMod (L * N)) := by
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+    simp only [Pi.add_apply, torusBlockCenter, Nat.cast_add, hk, Int.cast_add, Int.cast_natCast]
+    ring
+  have hval (ν : ι) {k : ℕ} (hk : k < L) :
+      (((L * (z ν).val + k : ℕ) : ZMod (L * N))).val = L * (z ν).val + k := by
+    refine ZMod.val_natCast_of_lt ?_
+    calc L * (z ν).val + k < L * (z ν).val + L := by omega
+      _ = L * ((z ν).val + 1) := by ring
+      _ ≤ L * N := Nat.mul_le_mul_left _ (z ν).val_lt
+  constructor
+  · ext ν
+    obtain ⟨k, hk, -, he⟩ := key ν
+    simp only [torusBlockIndex, he, hval ν hk, Nat.mul_add_div hL, Nat.div_eq_of_lt hk, add_zero,
+      ZMod.natCast_zmod_val]
+  · ext ν
+    obtain ⟨k, hk, hkm, he⟩ := key ν
+    simp only [torusBlockOffset, he, hval ν hk, Nat.mul_add_mod, Nat.mod_eq_of_lt hk]
+    omega
+
+omit [NeZero N] in
+/-- The offsets of the sites of a block of odd side `L` of the torus range over
+`{-(L-1)/2, …, (L-1)/2}`. -/
+theorem abs_torusBlockOffset_le (hL : Odd L) (x : ι → ZMod (L * N)) (μ : ι) :
+    |torusBlockOffset L N x μ| ≤ (L / 2 : ℕ) := by
+  obtain ⟨k, hk⟩ := hL
+  have h₁ := Nat.mod_lt (x μ).val (NeZero.pos L)
+  simp only [torusBlockOffset, abs_le]
+  generalize (x μ).val % L = m at h₁ ⊢
+  have h2 : L / 2 = k := by omega
+  rw [h2]
+  constructor <;> omega
+
+end Torus
+
+/-! ### Axial contours -/
+
+section Axial
+
+/-- The axial word with offset `n` in the order `o`: for each direction `μ` of `o` in turn,
+`|n μ|` steps along `e μ` if `n μ ≥ 0`, against it otherwise. -/
+def axialWord (o : List ι) (n : ι → ℤ) : List (ι × Bool) :=
+  o.flatMap fun μ ↦ List.replicate (n μ).natAbs (μ, decide (0 ≤ n μ))
+
+@[simp]
+theorem axialWord_zero (o : List ι) : axialWord o 0 = [] := by
+  simp [axialWord]
+
+theorem length_axialWord (o : List ι) (n : ι → ℤ) :
+    (axialWord o n).length = (o.map fun μ ↦ (n μ).natAbs).sum := by
+  simp [axialWord, List.length_flatMap]
+
+variable {X : Type*} [AddCommGroup X] {e : ι → X}
+
+theorem natAbs_smul_ite (k : ℤ) (a : X) :
+    k.natAbs • (if decide (0 ≤ k) then a else -a) = k • a := by
+  rcases le_or_gt 0 k with h | h
+  · simp only [h, decide_true, ite_true]
+    rw [← natCast_zsmul, Int.natAbs_of_nonneg h]
+  · simp only [not_le.2 h, decide_false, Bool.false_eq_true, ite_false]
+    rw [← natCast_zsmul, Int.ofNat_natAbs_of_nonpos h.le, neg_smul, smul_neg, neg_neg]
+
+/-- The axial word with offset `n` in the order `o` from `x` ends at `x + ∑_{μ ∈ o} n μ • e μ`. -/
+theorem pathEnd_axialWord (x : X) (o : List ι) (n : ι → ℤ) :
+    pathEnd e x (axialWord o n) = x + (o.map fun μ ↦ n μ • e μ).sum := by
+  induction o generalizing x with
+  | nil => simp [axialWord]
+  | cons μ o ih =>
+    have h := pathEnd_eq_add_sum (e := e) x (List.replicate (n μ).natAbs (μ, decide (0 ≤ n μ)))
+    simp only [List.map_replicate, List.sum_replicate, natAbs_smul_ite] at h
+    rw [axialWord, List.flatMap_cons, pathEnd_append, ← axialWord, h, ih, List.map_cons,
+      List.sum_cons, add_assoc]
+
+/-- For an ordering `o` of all directions, the axial word with offset `n` from `x` ends at
+`x + ∑ μ, n μ • e μ`. -/
+theorem pathEnd_axialWord_of_nodup [Fintype ι] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (x : X) (n : ι → ℤ) : pathEnd e x (axialWord o n) = x + ∑ μ, n μ • e μ := by
+  classical
+  have hp : o.Perm (Finset.univ : Finset ι).toList :=
+    (List.perm_ext_iff_of_nodup ho (Finset.nodup_toList _)).2 fun μ ↦ by simp [ho' μ]
+  rw [pathEnd_axialWord, (hp.map _).sum_eq, Finset.sum_map_toList]
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **The contour family** with offset `n`: the axial words of all orderings of the directions.
+From `y`, these are the lattice paths to `y + ∑ n μ e μ` made of one straight segment along each
+coordinate axis, taken in some order. -/
+noncomputable def contourFamily (n : ι → ℤ) : Finset (List (ι × Bool)) :=
+  ((Finset.univ : Finset ι).toList.permutations.toFinset).image (axialWord · n)
+
+theorem mem_contourFamily {n : ι → ℤ} {w : List (ι × Bool)} :
+    w ∈ contourFamily n ↔ ∃ o : List ι, o.Nodup ∧ (∀ μ, μ ∈ o) ∧ axialWord o n = w := by
+  simp only [contourFamily, Finset.mem_image, List.mem_toFinset, List.mem_permutations]
+  constructor
+  · rintro ⟨o, ho, rfl⟩
+    exact ⟨o, ho.nodup_iff.2 (Finset.nodup_toList _), fun μ ↦ ho.mem_iff.2 (by simp), rfl⟩
+  · rintro ⟨o, ho, ho', rfl⟩
+    exact ⟨o, (List.perm_ext_iff_of_nodup ho (Finset.nodup_toList _)).2 fun μ ↦ by simp [ho' μ],
+      rfl⟩
+
+theorem pathEnd_of_mem_contourFamily {n : ι → ℤ} {w : List (ι × Bool)}
+    (hw : w ∈ contourFamily n) (x : X) : pathEnd e x w = x + ∑ μ, n μ • e μ := by
+  obtain ⟨o, ho, ho', rfl⟩ := mem_contourFamily.1 hw
+  exact pathEnd_axialWord_of_nodup ho ho' x n
+
+end Axial
+
+/-! ### The axial gauge on blocks -/
+
+section AxialGauge
+
+variable [DecidableEq ι]
+
+theorem sum_zsmul_single_one [Fintype ι] {A : Type*} [AddCommGroupWithOne A] (n : ι → ℤ) :
+    ∑ μ, n μ • (Pi.single μ (1 : A) : ι → A) = fun ν ↦ (n ν : A) := by
+  ext ν
+  simp [Finset.sum_apply, Pi.single_apply]
+
+/-- **The axial gauge on the blocks of `ℤ^ι`.** For an ordering `o` of the directions, every
+gauge field is gauge equivalent, by a transformation equal to `1` at every block centre, to one
+whose transport along the axial contour from the centre of each block to each of its sites is
+`1`. -/
+theorem exists_blockAxialGauge [Finite ι] {L : ℕ} (hL : 0 < L) {o : List ι} (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) (U : LatticeLink (ι → ℤ) ι → G) :
+    ∃ u : (ι → ℤ) → G, (∀ z, u (blockCenter L z) = 1) ∧ ∀ x,
+      pathHolonomy (Pi.single · 1)
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U)
+        (blockCenter L (blockIndex L x)) (axialWord o (blockOffset L x)) = 1 := by
+  have := Fintype.ofFinite ι
+  obtain ⟨u, hu₁, hu⟩ := exists_gaugeTransform_pathHolonomy_eq_one (Pi.single · (1 : ℤ))
+    (fun x ↦ blockCenter L (blockIndex L x)) (fun x ↦ axialWord o (blockOffset L x))
+    (fun x ↦ by
+      rw [pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one]
+      simpa using blockCenter_blockIndex_add_blockOffset L x)
+    (fun x ↦ by rw [blockOffset_blockCenter hL, axialWord_zero]) U
+  refine ⟨u, fun z ↦ ?_, hu⟩
+  simpa [blockIndex_blockCenter hL] using hu₁ (blockCenter L z)
+
+/-- **The axial gauge on the blocks of the torus `(ℤ/LN)^ι`.** For an ordering `o` of the
+directions, every gauge field is gauge equivalent, by a transformation equal to `1` at every
+block centre, to one whose transport along the axial contour from the centre of each block to
+each of its sites is `1`. -/
+theorem exists_torusBlockAxialGauge [Finite ι] {L N : ℕ} [NeZero L] [NeZero N] {o : List ι}
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (U : LatticeLink (ι → ZMod (L * N)) ι → G) :
+    ∃ u : (ι → ZMod (L * N)) → G, (∀ z, u (torusBlockCenter L N z) = 1) ∧ ∀ x,
+      pathHolonomy (Pi.single · 1)
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U)
+        (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x)) =
+        1 := by
+  have := Fintype.ofFinite ι
+  obtain ⟨u, hu₁, hu⟩ := exists_gaugeTransform_pathHolonomy_eq_one (Pi.single · 1)
+    (fun x ↦ torusBlockCenter L N (torusBlockIndex L N x))
+    (fun x ↦ axialWord o (torusBlockOffset L N x))
+    (fun x ↦ by
+      rw [pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one]
+      exact torusBlockCenter_torusBlockIndex_add_torusBlockOffset x)
+    (fun x ↦ by rw [torusBlockOffset_torusBlockCenter, axialWord_zero]) U
+  refine ⟨u, fun z ↦ ?_, hu⟩
+  simpa [torusBlockIndex_torusBlockCenter] using hu₁ (torusBlockCenter L N z)
+
+end AxialGauge
+
+end LatticeGauge
