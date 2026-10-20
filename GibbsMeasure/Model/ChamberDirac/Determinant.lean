@@ -37,12 +37,11 @@ and its manuscript ([M] §3); [Q]'s coordinates `x₁, x₂, x₃` are Lean's `x
 ## The proof here
 
 * **Layers.** With `η = (2 (n - j) + 1)_j` (`layerVector`; `(5, 3, 1)` in three dimensions) every
-  wall reflection satisfies `sᵢ • η = η - 2 nᵢ - 4 (n + 1) tᵢ`
-  (`wallReflection_right_smul_layerVector`): `η / (4 (n + 1))` is a point of the fundamental
-  chamber at the same height above all walls. The layer height of a chamber site `(k, r)` along
+  wall reflection satisfies `sᵢ • η = η - 2 nᵢ - 4 (n + 1) tᵢ`, `tᵢ` its translation part
+  (`wallReflection_right_smul_layerVector`). The layer height of a chamber site `(k, r)` along
   `μ` is `(r • η) μ` (`±5, ±3, ±1` are [M]'s six layers), and a bond of type `i` changes it,
   together with `4 (n + 1)` times the photon step, by `-2 v`, `v = (r • nᵢ) μ ∈ {-1, 0, 1}` its
-  layer sign (`mul_wallReflection_right_smul_layerVector_apply`).
+  layer sign (`mul_wallReflection_right_smul_layerVector_apply`, `smul_wallNormal_apply_mem`).
 * **The up and down maps.** Each coordinate has exactly one wall normal with entry `1` and one
   with entry `-1` (`existsUnique_wallNormal_apply_eq`: the affine Dynkin diagram of the walls is a
   cycle), so each site has exactly one bond of each layer sign (`layerBond`), and the downward and
@@ -153,9 +152,10 @@ theorem wallReflection_right_smul_wallNormal_int (i : Fin (n + 2)) :
 /-! ### The layers along a direction -/
 
 variable (n) in
-/-- The **layer vector** `η = (2 (n - j) + 1)_j`. The point `η / (4 (n + 1))` of the fundamental
-chamber is at the same height `1 / (2 (n + 1))` above every wall: each wall reflection moves it by
-`-2 nᵢ / (4 (n + 1))` (`wallReflection_right_smul_layerVector`). -/
+/-- The **layer vector** `η = (2 (n - j) + 1)_j`, `(5, 3, 1)` in three dimensions: each wall
+reflection moves it by twice its normal, up to the photon step
+(`wallReflection_right_smul_layerVector`). The heights `(r • η) μ = ±η_j` of the chamber sites
+along `μ` are the layers of [M] Lemma 3.2 (`y_μ = ±v_{j+1}`). -/
 def layerVector : Fin (n + 1) → ℤ :=
   fun j ↦ 2 * ((n : ℤ) - j) + 1
 
@@ -213,8 +213,8 @@ theorem wallReflection_right_smul_layerVector (i : Fin (n + 2)) :
       ring
     · simp
 
-/-- **The layer sign of a bond**: `(r • nᵢ) μ = 1` iff `nᵢ` has the sign `r.left μ` at the
-coordinate `r.right⁻¹ μ` carried to `μ`. -/
+/-- **The layer sign of a bond** `(r • nᵢ) μ` is `s` iff `nᵢ` is `r.left μ · s` at the coordinate
+`r.right⁻¹ μ` that `r` carries to `μ`. -/
 theorem smul_wallNormal_apply_eq_iff (r : SignedPerm (Fin (n + 1))) (i : Fin (n + 2))
     (μ : Fin (n + 1)) (s : ℤˣ) :
     (r • wallNormal i) μ = s ↔ wallNormal i (r.right⁻¹ μ) = (r.left μ * s : ℤˣ) := by
