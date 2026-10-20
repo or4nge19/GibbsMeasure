@@ -67,12 +67,13 @@ theorem update_mem_univ_pi_ball {r : ι → ℝ} {z : ι → ℂ} (hz : z ∈ un
   · simpa using ht
   · simpa [hj] using hz j (mem_univ j)
 
-variable [Fintype ι]
+variable [Finite ι]
 
 theorem differentiableOn_comp_update {F : (ι → ℂ) → E} {r : ι → ℝ}
     (hF : DifferentiableOn ℂ F (univ.pi fun i => ball 0 (r i))) {z : ι → ℂ}
     (hz : z ∈ univ.pi fun i => ball 0 (r i)) (i : ι) :
     DifferentiableOn ℂ (fun t => F (update z i t)) (ball 0 (r i)) :=
+  have := Fintype.ofFinite ι
   hF.comp (fun t _ => (hasFDerivAt_update (𝕜 := ℂ) z t).differentiableAt.differentiableWithinAt)
     fun _ ht => update_mem_univ_pi_ball hz ht
 
@@ -139,7 +140,7 @@ theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
 /-- **Bałaban's Cauchy bound** (CMP 116 (1.23)–(1.24)): on the polydisc of radius `e^{κ₁}`,
 `κ₁ > 0`, the mixed difference over `s` at `0` of a holomorphic `F` bounded by `K` is at most
 `K e^{-(κ₁ - 1) #s}`. -/
-theorem norm_mixedFwdDiff_le_exp {F : (ι → ℂ) → E} {κ₁ K : ℝ} (hκ₁ : 0 < κ₁)
+theorem norm_mixedFwdDiff_le_exp [Fintype ι] {F : (ι → ℂ) → E} {κ₁ K : ℝ} (hκ₁ : 0 < κ₁)
     (hF : DifferentiableOn ℂ F (ball 0 (Real.exp κ₁)))
     (hK : ∀ z ∈ ball (0 : ι → ℂ) (Real.exp κ₁), ‖F z‖ ≤ K) (s : Finset ι) :
     ‖mixedFwdDiff (fun i => Pi.single i 1) s F 0‖ ≤ K * Real.exp (-(κ₁ - 1) * #s) := by
@@ -190,7 +191,7 @@ theorem norm_deriv_mixedFwdDiff_le {F : ℂ → (ι → ℂ) → E} {r : ι → 
 /-- Cauchy's estimate for mixed derivatives, on a slice: if `F` is analytic on the polydisc
 `P = ∏ᵢ {|zᵢ| < rᵢ}` and bounded by `K` on the points of `P` vanishing on `S`, then for distinct
 directions `v l ∉ S`, `‖∂_{v 1} ⋯ ∂_{v n} F (0)‖ ≤ K / ∏ₗ r (v l)`. -/
-theorem norm_iteratedFDeriv_apply_pi_single_le_of_slice [CompleteSpace E] {r : ι → ℝ}
+theorem norm_iteratedFDeriv_apply_pi_single_le_of_slice [Fintype ι] [CompleteSpace E] {r : ι → ℝ}
     (hr : ∀ i, 0 < r i) {n : ℕ} :
     ∀ {F : (ι → ℂ) → E} (_ : AnalyticOnNhd ℂ F (univ.pi fun i => ball 0 (r i))) {K : ℝ}
       (S : Finset ι) (_ : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), (∀ j ∈ S, z j = 0) →
@@ -243,7 +244,7 @@ theorem norm_iteratedFDeriv_apply_pi_single_le_of_slice [CompleteSpace E] {r : �
 `∏ᵢ {|zᵢ| < rᵢ}` and bounded by `K` there, then for distinct directions `v 1, …, v n`,
 `‖∂_{v 1} ⋯ ∂_{v n} F (0)‖ ≤ K / ∏ₗ r (v l)`, the derivative being
 `iteratedFDeriv ℂ n F 0` applied to the unit vectors `e_{v l}`. -/
-theorem norm_iteratedFDeriv_apply_pi_single_le [CompleteSpace E] {r : ι → ℝ}
+theorem norm_iteratedFDeriv_apply_pi_single_le [Fintype ι] [CompleteSpace E] {r : ι → ℝ}
     (hr : ∀ i, 0 < r i) {F : (ι → ℂ) → E}
     (hF : AnalyticOnNhd ℂ F (univ.pi fun i => ball 0 (r i))) {K : ℝ}
     (hK : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), ‖F z‖ ≤ K) {n : ℕ} {v : Fin n → ι}

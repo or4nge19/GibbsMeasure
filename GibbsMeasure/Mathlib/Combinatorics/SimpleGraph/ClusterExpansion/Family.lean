@@ -1,0 +1,222 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Local
+
+/-!
+# The cluster expansion of a finite family of polymers
+
+The Kotecký–Preiss criterion `SimpleGraph.KoteckyPreissCriterion` is a condition on a locally
+finite graph of incompatibilities. The polymer spaces of renormalization group analyses are not
+locally finite: on `ℤᵈ` infinitely many localization domains share a cube with a given one. Every
+statement about a finite family `Λ` of polymers only involves the graph restricted to `Λ`,
+`G.comap ((↑) : Λ → α)`, which is finite. This file transports the cluster expansion along this
+restriction, so that the hypotheses of the size corollaries are asked of the polymers of `Λ` only,
+with no local finiteness of `G`.
+
+* `SimpleGraph.clusterTerm_comap_val`, `SimpleGraph.localClusterSum_comap_val`: the cluster terms
+  and the local terms of `Λ` are those of the restricted graph on the whole of `↥Λ`;
+* `SimpleGraph.localClusterSum_comp`: grouping the clusters by `f ∘ supp`, for an injective `f`
+  commuting with unions, gives the same local terms;
+* `SimpleGraph.KoteckyPreissCriterion.comap_val_of_size`: (G1) and (G2) on `Λ` give the criterion
+  on the restricted graph;
+* `SimpleGraph.indepPartitionFunction_eq_exp_of_size`,
+  `SimpleGraph.tsum_clusterTerm_eq_sum_localClusterSum_of_size`,
+  `SimpleGraph.sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem`: under (G1)–(G3) on `Λ`
+  and `‖w x‖ ≤ ε e^{-κ d (supp x)}`, `Z_Λ = exp L`, `L = ∑_Y P(Y)` and
+  `∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`, `A = ε K₀ e^{c₁ + κ' c}` (CMP 116 (2.11)–(2.13),
+  (2.39)–(2.41)).
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Finset
+
+namespace SimpleGraph
+
+variable {α B : Type*} (G : SimpleGraph α)
+
+/-! ### Restriction to the family -/
+
+theorem clusterTerm_comap_val (w : α → ℂ) (Λ : Finset α) (n : ℕ) :
+    (G.comap ((↑) : Λ → α)).clusterTerm (fun x => w x) univ n = G.clusterTerm w Λ n := by
+  rw [clusterTerm, clusterTerm, sum_piFinset_eq_sum_subtype Λ, Fintype.piFinset_univ]
+  congr 1
+  refine sum_congr rfl fun X _ => ?_
+  rw [clusterCoeff_comap G _ Subtype.val_injective]
+  rfl
+
+variable [DecidableEq B] (supp : α → Finset B)
+
+theorem localClusterTerm_comap_val (w : α → ℂ) (Λ : Finset α) (Y : Finset B) (n : ℕ) :
+    (G.comap ((↑) : Λ → α)).localClusterTerm (fun x => supp x) (fun x => w x) univ Y n =
+      G.localClusterTerm supp w Λ Y n := by
+  rw [localClusterTerm, localClusterTerm, sum_filter, sum_filter, sum_piFinset_eq_sum_subtype Λ,
+    Fintype.piFinset_univ]
+  congr 1
+  refine sum_congr rfl fun X _ => ?_
+  rw [clusterCoeff_comap G _ Subtype.val_injective]
+  rfl
+
+/-- The local terms of a finite family `Λ` are those of the graph restricted to `Λ`. -/
+theorem localClusterSum_comap_val (w : α → ℂ) (Λ : Finset α) (Y : Finset B) :
+    (G.comap ((↑) : Λ → α)).localClusterSum (fun x => supp x) (fun x => w x) univ Y =
+      G.localClusterSum supp w Λ Y := by
+  simp only [localClusterSum, localClusterTerm_comap_val]
+
+theorem biUnion_univ_comap_val (Λ : Finset α) :
+    (univ : Finset Λ).biUnion (fun x => supp x) = Λ.biUnion supp := by
+  ext b
+  simp
+
+/-- **Changing the grouping key.** If `f` is injective and commutes with finite unions, grouping
+the clusters by the union of the `f (supp x)` gives the same local terms as grouping them by the
+union of the `supp x`. -/
+theorem localClusterSum_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Finset B'}
+    (hf : Function.Injective f) (hf_union : ∀ s t, f (s ∪ t) = f s ∪ f t) (hf_empty : f ∅ = ∅)
+    (w : α → ℂ) (Λ : Finset α) (Y : Finset B) :
+    G.localClusterSum (fun x => f (supp x)) w Λ (f Y) = G.localClusterSum supp w Λ Y := by
+  have key : ∀ {n : ℕ} (X : Fin n → α),
+      univ.biUnion (fun i => f (supp (X i))) = f (univ.biUnion fun i => supp (X i)) := by
+    intro n X
+    rw [← sup_eq_biUnion, ← sup_eq_biUnion]
+    exact (apply_sup_eq_sup_comp f hf_union hf_empty).symm
+  refine tsum_congr fun n => ?_
+  unfold localClusterTerm
+  congr 1
+  refine sum_congr (filter_congr fun X _ => ?_) fun _ _ => rfl
+  rw [key, hf.eq_iff]
+
+/-! ### Polymers with a size, on a finite family -/
+
+section Size
+
+variable [DecidableEq α] (d : Finset B → ℝ) {ε κ κ' κ₀ K₀ c c₁ : ℝ}
+
+omit [DecidableEq α] in
+/-- A sum over the members of a subfamily of `Λ` (as elements of `↥Λ`) of a nonnegative function is
+at most the sum over `Λ`. -/
+theorem sum_subtype_filter_le {Λ : Finset α} {f : α → ℝ} (hf : ∀ x, 0 ≤ f x) (b : B)
+    (s : Finset Λ) : ∑ x ∈ s with b ∈ supp x.1, f x.1 ≤ ∑ x ∈ Λ with b ∈ supp x, f x := by
+  classical
+  calc _ ≤ ∑ x : Λ, if b ∈ supp x.1 then f x.1 else 0 := by
+        rw [sum_filter]
+        exact sum_le_sum_of_subset_of_nonneg (subset_univ s) fun _ _ _ => by
+          split_ifs
+          · exact hf _
+          · exact le_rfl
+    _ = _ := by
+        rw [sum_filter]
+        exact sum_coe_sort Λ fun x => if b ∈ supp x then f x else 0
+
+/-- **The Kotecký–Preiss criterion on a finite family**: if the polymers of `Λ` have nonempty
+supports, overlapping when incompatible, and satisfy (G1) `#supp x ≤ c₁ (1 + d (supp x))` and
+(G2) `∑_{x ∈ Λ, b ∈ supp x} e^{-κ₀ d (supp x)} ≤ K₀`, then for `κ ≥ κ' + κ₀ + c₁` and
+`A = ε K₀ e^{c₁ + κ' c} ≤ 1` the graph restricted to `Λ` satisfies the criterion for the majorant
+`sizeMajorant` and the budget `A #supp x`. -/
+theorem KoteckyPreissCriterion.comap_val_of_size [DecidableRel G.Adj] {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hd : ∀ Y, 0 ≤ d Y) (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
+    (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) :
+    (G.comap ((↑) : Λ → α)).KoteckyPreissCriterion (fun x => sizeMajorant supp d ε κ κ' c x)
+      (fun x => ε * K₀ * Real.exp (c₁ + κ' * c) * (supp x).card) :=
+  KoteckyPreissCriterion.of_size (fun x : Λ => supp x) d (fun x => hne x x.2)
+    (fun x y h => hG x x.2 y y.2 h) hε hd (fun x => hG1 x x.2)
+    (fun b s => (sum_subtype_filter_le supp (fun _ => (Real.exp_pos _).le) b s).trans (hG2 b))
+    hκ hA
+
+variable {G supp d}
+
+omit [DecidableEq B] [DecidableEq α] in
+theorem norm_le_sizeMajorant {w : α → ℂ} (hd : ∀ Y, 0 ≤ d Y) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
+    (hc : 0 ≤ c) {x : α} (hw : ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
+    ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x :=
+  hw.trans (le_mul_of_one_le_right (by positivity)
+    (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc))))
+
+/-- **The cluster expansion of a finite family of polymers with a size** (CMP 116 (2.11)–(2.12)):
+under (G1), (G2) on `Λ`, `‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, `κ ≥ κ' + κ₀ + c₁` and
+`ε K₀ e^{c₁ + κ' c} ≤ 1`, the partition function is `Z_Λ = exp (∑ₙ clusterTerm n)`. -/
+theorem indepPartitionFunction_eq_exp_of_size [DecidableRel G.Adj] {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
+    (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
+    G.indepPartitionFunction w Λ = Complex.exp (∑' n, G.clusterTerm w Λ n) := by
+  have hKP := KoteckyPreissCriterion.comap_val_of_size G supp d hne hG hε hd hG1 hG2 hκ hA
+  rw [← indepPartitionFunction_comap_val,
+    hKP.indepPartitionFunction_eq_exp (fun x => norm_le_sizeMajorant hd hε hκ' hc (hw x x.2))]
+  simp_rw [clusterTerm_comap_val]
+
+omit [DecidableEq α] in
+/-- **The local decomposition for a finite family of polymers with a size** (CMP 116 (2.13)):
+under the hypotheses of `indepPartitionFunction_eq_exp_of_size`, the cluster series is the sum of
+the local terms `P(Y)` over the sets `Y` of blocks covered by `Λ`. -/
+theorem tsum_clusterTerm_eq_sum_localClusterSum_of_size {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
+    (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
+    ∑' n, G.clusterTerm w Λ n = ∑ Y ∈ (Λ.biUnion supp).powerset, G.localClusterSum supp w Λ Y := by
+  classical
+  have hKP := KoteckyPreissCriterion.comap_val_of_size G supp d hne hG hε hd hG1 hG2 hκ hA
+  have h := hKP.tsum_clusterTerm_eq_sum_localClusterSum (fun x : Λ => supp x)
+    (fun x => norm_le_sizeMajorant hd hε hκ' hc (hw x x.2)) univ
+  simp_rw [clusterTerm_comap_val, localClusterSum_comap_val, biUnion_univ_comap_val] at h
+  exact h
+
+omit [DecidableEq α] in
+/-- **The localized cluster expansion for a finite family of polymers with a size** (CMP 116
+(2.39)–(2.41), with the corrections of [CA] II (d2), (d3)): if the polymers of `Λ` have nonempty
+supports, overlapping when incompatible, and satisfy
+
+* (G1) `#supp x ≤ c₁ (1 + d (supp x))`,
+* (G2) `∑_{x ∈ Λ, b ∈ supp x} e^{-κ₀ d (supp x)} ≤ K₀` for every block `b`,
+* (G3) `d (⋃ᵢ supp (X i)) ≤ ∑ᵢ d (supp (X i)) + c n` for connected clusters of `n + 1` polymers
+  of `Λ`,
+
+and `‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, `κ ≥ κ' + κ₀ + c₁`, `A = ε K₀ e^{c₁ + κ' c} ≤ 1`, then
+`∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`. No local finiteness of `G` is needed. -/
+theorem sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
+    (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (∀ i, X i ∈ Λ) → (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n)
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤
+      ε * K₀ * Real.exp (c₁ + κ' * c) * Real.exp (-(κ' * c)) := by
+  classical
+  have hG2' : ∀ (b : B) (s : Finset Λ),
+      ∑ x ∈ s with b ∈ supp x.1, Real.exp (-κ₀ * d (supp x.1)) ≤ K₀ := fun b s =>
+    (sum_subtype_filter_le supp (fun _ => (Real.exp_pos _).le) b s).trans (hG2 b)
+  have h := sum_norm_localClusterSum_mul_exp_le_of_size (G := G.comap ((↑) : Λ → α))
+    (fun x : Λ => supp x) d (fun x => hne x x.2) (fun x y h => hG x x.2 y y.2 h) hε hκ' hc hd
+    (fun x => hG1 x x.2) hG2' (fun n X hX => by
+      rw [clusterGraph_comap_comp G _ Subtype.val_injective] at hX
+      exact hG3 n (fun i => X i) (fun i => (X i).2) hX)
+    hκ hA (w := fun x => w x) (fun x => hw x x.2) univ b
+  simp_rw [localClusterSum_comap_val, biUnion_univ_comap_val] at h
+  exact h
+
+end Size
+
+end SimpleGraph
