@@ -20,7 +20,7 @@ semidirect product `AffineSignedPerm ι = ℤ^ι ⋊ SignedPerm ι` (`ℤ^ι` wr
 for finite `ι` this is the symmetry group of the lattice `ℤ^ι ⊆ ℝ^ι` and the affine Weyl group of
 type `C̃` (coroot lattice `ℤ^ι`). It acts on `ι → R` for every ring `R` (`smul_apply`) by affine
 equivalences (`toAffineEquiv`), continuously for a topological ring, faithfully in characteristic
-zero (`ext_smul`); on `ℤ^ι` it acts by cubical maps (`smul_add_single`). The translation part is
+zero (`ext_smul`); on `ι → R` it acts by cubical maps (`smul_add_single`). The translation part is
 equivariant (`translationPart_mul_eq_smul`).
 
 The *mirrors* are the hyperplanes `mirror n m = {x | (2 / (n ⬝ᵥ n)) (n ⬝ᵥ x) = m}`, `m ∈ ℤ`,
@@ -160,10 +160,11 @@ theorem translationPart_mul_eq_smul (g h : AffineSignedPerm ι) :
   rw [translationPart_mul, smul_def]
   simp
 
-/-- **The lattice isometries are cubical maps**: `x ↦ g • x` sends the step `e i` of `ℤ^ι` to
-`s i • e (σ i)`, `σ = g.right.right`, `s i = g.right.left (σ i)` — the hypothesis of
-`CubicalCochain.coboundary_pullback`, so `d` commutes with the pullback by `g`. -/
-theorem smul_add_single [DecidableEq ι] (g : AffineSignedPerm ι) (x : ι → ℤ) (i : ι) :
+/-- **The lattice isometries are cubical maps**: `x ↦ g • x` sends the step `e i` of `ι → R` to
+`s i • e (σ i)`, `σ = g.right.right`, `s i = g.right.left (σ i)` — on `ℤ^ι` and on the tori
+`(ℤ/N)^ι` alike. This is the hypothesis of `CubicalCochain.coboundary_pullback`, so `d` commutes
+with the pullback by `g`, and of `LatticeGauge.cubicalTransformation`. -/
+theorem smul_add_single [DecidableEq ι] (g : AffineSignedPerm ι) (x : ι → R) (i : ι) :
     g • (x + Pi.single i 1) =
       g • x + ((g.right.left (g.right.right i) : ℤˣ) : ℤ) • Pi.single (g.right.right i) 1 := by
   rw [smul_def, smul_def, smul_add, SignedPerm.smul_single, add_assoc]
