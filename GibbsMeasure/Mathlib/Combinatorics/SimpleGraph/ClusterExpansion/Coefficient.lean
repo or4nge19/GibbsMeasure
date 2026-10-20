@@ -22,7 +22,8 @@ function of that graph,
 
 `G.clusterCoeff X = φᵀ(X) = ∑_{E ⊆ E(G.clusterGraph X), connected spanning} (-1) ^ #E`,
 
-the coefficient of `∏ w (X i) / n!` in `log` of the partition function (CMP 116 (2.12)).
+the coefficient of `∏ w (X i) / n!` in the cluster series `L` of the partition function,
+`Z = exp L` (CMP 116 (2.12); `SimpleGraph.KoteckyPreissCriterion.indepPartitionFunction_eq_exp`).
 
 * `SimpleGraph.neg_one_pow_mul_clusterCoeff_nonneg`, `SimpleGraph.abs_clusterCoeff`: the sign,
   `|φᵀ(X)| = (-1) ^ n φᵀ(X)` for `n + 1` polymers;

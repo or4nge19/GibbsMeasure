@@ -30,13 +30,17 @@ tuples with repetitions (CMP 116 (2.12)), and `φᵀ = SimpleGraph.clusterCoeff`
   `∑ₙ (n!)⁻¹ ∑_{X ∈ Λⁿ, X meets s} |φᵀ(X)| ∏ κ (X i)`, is summable and at most
   `∑_{v ∈ Λ ∩ s} κ v e^{a v}`; with `s = N[v]` it is at most `a v`
   (`tsum_clusterWeight_closedNeighborFinset_le`).
-* `SimpleGraph.KoteckyPreissCriterion.summable_norm_clusterTerm`: absolute convergence.
+* `SimpleGraph.KoteckyPreissCriterion.summable_norm_clusterTerm`, `hasSum_clusterTerm`: absolute
+  convergence of the cluster series.
 * `SimpleGraph.KoteckyPreissCriterion.indepPartitionFunction_eq_exp`: `Z = exp (∑ₙ clusterTerm n)`.
 * `SimpleGraph.KoteckyPreissCriterion.norm_tsum_clusterTerm_le`: `‖∑ₙ clusterTerm n‖ ≤
-  ∑_{v ∈ Λ} κ v e^{a v}`, and the two-sided bound on `‖Z‖`.
+  ∑_{v ∈ Λ} κ v e^{a v}`, and `norm_indepPartitionFunction_mem_Icc`: `e^{-B} ≤ ‖Z‖ ≤ e^{B}` for
+  that bound `B`.
 
 The statement is `Z = exp L`, not `log Z = L`: for complex activities `L` need not lie in the strip
-of the principal logarithm.
+of the principal logarithm. For real activities the terms are real and
+`SimpleGraph.KoteckyPreissCriterion.hasSum_log_indepPartitionFunction` gives `∑ₙ clusterTerm n =
+log Z_Λ`.
 
 ## Proof
 
@@ -62,7 +66,8 @@ is `SimpleGraph.KoteckyPreissCriterion` with a nonnegative majorant, its cluster
 `Λ` in an arbitrary type. Renamings: `aaw` ↦ `absUrsell`, `sp` ↦ `touchingSum`, `zq` ↦
 `rootedMajorant`, `zN` ↦ `normalizedRec`, `Kc` ↦ `compatActivity`, `clTerm` ↦ `term`, `ccSeq` ↦
 `logCoeff`, `pe_clusterBound` ↦ `tsum_clusterWeight_le`, `pe_xi_eq_exp` ↦
-`indepPartitionFunction_eq_exp`, `pe_logSeries_bound` ↦ `norm_tsum_clusterTerm_le`.
+`indepPartitionFunction_eq_exp`; the origin's bound by test objects `pe_logSeries_bound` is
+replaced by `norm_tsum_clusterTerm_le` (sum over the polymers of `Λ`).
 -/
 
 @[expose] public section
@@ -1069,6 +1074,41 @@ theorem norm_indepPartitionFunction_mem_Icc [DecidableRel G.Adj] (h : G.KoteckyP
   constructor
   · exact Real.exp_le_exp.mpr (by linarith [(abs_le.mp hre).1])
   · exact Real.exp_le_exp.mpr (by linarith [(abs_le.mp hre).2])
+
+omit [DecidableEq α] [G.LocallyFinite] in
+/-- For real activities the cluster terms are real. -/
+theorem _root_.SimpleGraph.clusterTerm_ofReal_im (w : α → ℝ) (Λ : Finset α) (n : ℕ) :
+    (G.clusterTerm (fun x => (w x : ℂ)) Λ n).im = 0 := by
+  have : G.clusterTerm (fun x => (w x : ℂ)) Λ n =
+      (((n.factorial : ℝ)⁻¹ * ∑ X ∈ Fintype.piFinset (fun _ : Fin n => Λ),
+        (G.clusterCoeff X : ℝ) * ∏ i, w (X i) : ℝ) : ℂ) := by
+    simp [clusterTerm]
+  rw [this, Complex.ofReal_im]
+
+/-- **The cluster expansion of `log Z` for real activities**: under the criterion for a majorant
+`κ ≥ |w|`, the cluster terms are real and their sum is `log Z_Λ`. -/
+theorem hasSum_log_indepPartitionFunction [DecidableRel G.Adj] (h : G.KoteckyPreissCriterion κ a)
+    {w : α → ℝ} (hw : ∀ v, |w v| ≤ κ v) (Λ : Finset α) :
+    HasSum (fun n => (G.clusterTerm (fun x => (w x : ℂ)) Λ n).re)
+      (Real.log (G.indepPartitionFunction w Λ)) := by
+  have hw' : ∀ v, ‖(w v : ℂ)‖ ≤ κ v := fun v => by
+    rw [Complex.norm_real, Real.norm_eq_abs]; exact hw v
+  set t : ℕ → ℝ := fun n => (G.clusterTerm (fun x => (w x : ℂ)) Λ n).re with ht
+  have hterm : ∀ n, G.clusterTerm (fun x => (w x : ℂ)) Λ n = (t n : ℂ) := fun n =>
+    Complex.ext (by simp [ht]) (by simp [ht, G.clusterTerm_ofReal_im])
+  have hts : Summable t :=
+    Summable.of_norm_bounded (h.summable_norm_clusterTerm hw' Λ) fun n => by
+      rw [Real.norm_eq_abs]; exact Complex.abs_re_le_norm _
+  have hZ := h.indepPartitionFunction_eq_exp hw' Λ
+  have hZc : G.indepPartitionFunction (fun x => (w x : ℂ)) Λ =
+      ((G.indepPartitionFunction w Λ : ℝ) : ℂ) := by
+    unfold indepPartitionFunction
+    push_cast
+    rfl
+  simp_rw [hterm] at hZ
+  rw [hZc, ← Complex.ofReal_tsum, ← Complex.ofReal_exp, Complex.ofReal_inj] at hZ
+  rw [hZ, Real.log_exp]
+  exact hts.hasSum
 
 end KoteckyPreissCriterion
 

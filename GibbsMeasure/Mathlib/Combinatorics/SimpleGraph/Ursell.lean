@@ -18,9 +18,9 @@ public import Mathlib.Data.Nat.Choose.Sum
 
 The **Ursell function** of a finite graph `G` is the signed count of its connected spanning
 subgraphs, `G.ursellFunction = ∑_{E ⊆ E(G), (V, E) connected} (-1) ^ #E`. Evaluated on the
-incompatibility graph of a tuple of polymers it is the coefficient `φᵀ` of the cluster expansion
-of the logarithm of a polymer partition function
-(`SimpleGraph.clusterCoeff`, `Mathlib/Combinatorics/SimpleGraph/ClusterExpansion/Series.lean`).
+incompatibility graph of a tuple of polymers it is the coefficient `φᵀ = SimpleGraph.clusterCoeff`
+of the cluster series `L` of a polymer partition function, `Z = exp L`
+(`Mathlib/Combinatorics/SimpleGraph/ClusterExpansion/Series.lean`).
 
 The working form is `G.ursellOn S`: the same signed count over the edge sets of `G` inside the
 finite vertex set `S` that connect `S` (`SimpleGraph.IsConnectedBy`). On a nonempty finite type
@@ -453,13 +453,21 @@ theorem isConnectedBy_restEdges (hv : v ∉ U) (hH : H ⊆ edgesWithin G (insert
 attachment points `W` of `v`, and a connected spanning edge set on `v` and the rest. -/
 structure IsSplit (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (U : Finset V) (u0 : V)
     (T : Finset V) (H1 : Finset (Sym2 V)) (W : Finset V) (Hr : Finset (Sym2 V)) : Prop where
+  /-- The component lies in `U`. -/
   TU : T ⊆ U
+  /-- The component contains `u₀`. -/
   u0T : u0 ∈ T
+  /-- `H1` consists of edges of `G` inside `T`. -/
   sub1 : H1 ⊆ edgesWithin G T
+  /-- `H1` connects `T`. -/
   conn1 : IsConnectedBy T H1
+  /-- The attachment points are neighbours of `v` in `T`. -/
   subW : W ⊆ T.filter (G.Adj v)
+  /-- `v` is attached to the component. -/
   neW : W.Nonempty
+  /-- `Hr` consists of edges of `G` inside `v` and the rest. -/
   subr : Hr ⊆ edgesWithin G (insert v (U \ T))
+  /-- `Hr` connects `v` and the rest. -/
   connr : IsConnectedBy (insert v (U \ T)) Hr
 
 section Backward

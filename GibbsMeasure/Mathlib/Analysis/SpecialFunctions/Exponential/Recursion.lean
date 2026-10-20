@@ -17,10 +17,10 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 /-!
 # The exponential of a power series, through its logarithmic-derivative recursion
 
-A sequence `z` with `z 0 = 1` is the coefficient sequence of `exp (-A)` for a power series
-`A = ∑ a n Xⁿ` without constant term iff `Z' = -A' Z`, i.e.
-`(n + 1) z (n + 1) = -∑_{m ≤ n} (m + 1) a (m + 1) z (n - m)`. This file evaluates that identity at
-`X = 1`, for coefficients with summable norms, and its inequality half:
+For power series `Z = ∑ z n Xⁿ` and `A = ∑ a n Xⁿ`, the recursion
+`(n + 1) z (n + 1) = -∑_{m ≤ n} (m + 1) a (m + 1) z (n - m)` is `Z' = -A' Z` coefficientwise, the
+logarithmic-derivative form of `Z = exp (-A)`. This file proves `∑ z = exp (-∑ a)` (`X = 1`) for
+coefficients with summable norms, `z 0 = 1` and `a 0 = 0`, and its inequality half:
 
 * `tsum_eq_exp_neg_tsum_of_recursion`: if `a 0 = 0`, `z 0 = 1`, the recursion holds and `‖a‖`, `‖z‖`
   are summable, then `∑ z = exp (-∑ a)` (in `ℂ`). Proof: `Z(x) exp (A(x))` has derivative `0` on
