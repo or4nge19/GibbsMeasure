@@ -19,7 +19,8 @@ public import Mathlib.Data.Int.Order.Units
 For a group `M` and generators `s`, Mathlib's Cayley graph `SimpleGraph.mulCayley s` joins `u` and
 `u * g`, `g ∈ s`. Left multiplications are graph automorphisms (`mulCayleyMulLeft`), so
 
-* `mulCayley_connected`: the Cayley graph is connected when `s` generates `M`;
+* `mulCayley_connected`: the Cayley graph is connected when `s` generates `M` (and
+  `addCayley_connected`);
 * `mulCayley_isBipartite`: it is bipartite when a character `χ : M →* ℤˣ` is `-1` on `s`, with
   parts `χ = 1` and `χ = -1`.
 
@@ -43,15 +44,18 @@ namespace SimpleGraph
 variable {M : Type*} [Group M] (s : Set M)
 
 /-- Left multiplication by `d` is an endomorphism of the Cayley graph. -/
+@[to_additive /-- Left addition of `d` is an endomorphism of the Cayley graph. -/]
 def mulCayleyMulLeft (d : M) : mulCayley s →g mulCayley s where
   toFun u := d * u
   map_rel' h := mulCayley_adj_mul_iff_right.2 h
 
+@[to_additive]
 theorem mulCayleyMulLeft_apply (d u : M) : mulCayleyMulLeft s d u = d * u :=
   rfl
 
 variable {s}
 
+@[to_additive]
 theorem mulCayley_reachable_one_of_mem_closure {g : M} (hg : g ∈ Subgroup.closure s) :
     (mulCayley s).Reachable 1 g := by
   induction hg using Subgroup.closure_induction with
@@ -70,6 +74,7 @@ theorem mulCayley_reachable_one_of_mem_closure {g : M} (hg : g ∈ Subgroup.clos
     exact this.symm
 
 /-- **A Cayley graph is connected when its generators generate the group.** -/
+@[to_additive /-- **A Cayley graph is connected when its generators generate the group.** -/]
 theorem mulCayley_connected (h : Subgroup.closure s = ⊤) : (mulCayley s).Connected :=
   have hr : ∀ g, (mulCayley s).Reachable 1 g := fun g ↦
     mulCayley_reachable_one_of_mem_closure (h ▸ Subgroup.mem_top g)
