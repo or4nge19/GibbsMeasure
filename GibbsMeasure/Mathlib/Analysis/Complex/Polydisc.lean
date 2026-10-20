@@ -31,9 +31,9 @@ Let `F` be holomorphic on the polydisc `P = ∏ᵢ {|zᵢ| < rᵢ}` of `ι → �
 
 The mixed differences are those of Bałaban's decoupling expansion
 (`sum_powerset_filter_mixedFwdDiff`): CMP 116 (1.23) writes `∏_{Δ ∈ σ} ∫₀¹ ds(Δ) ∂_{s(Δ)}` of the
-interpolated function through Cauchy integrals over `|σ(Δ)| = e^{κ₁}`; that iterated integral is
-the mixed difference, and its bound `K e^{-(κ₁ - 1) #σ}` is (1.24) with
-`#σ = M⁻⁴ |Y₀ \ □̃⁴|` cubes.
+interpolated function through Cauchy integrals over `|σ(Δ)| = e^{κ₁}`; by the fundamental theorem
+of calculus (not formalized here) that iterated integral is the mixed difference, and the bound
+`K e^{-(κ₁ - 1) #σ}` of `norm_mixedFwdDiff_le_exp` is (1.24) with `#σ = M⁻⁴ |Y₀ \ □̃⁴|` cubes.
 -/
 
 @[expose] public section

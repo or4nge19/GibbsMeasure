@@ -16,10 +16,11 @@ A localization domain at scale `j` (Bałaban, CMP 109 p. 257) is a finite union 
 (`EuclideanSpace.unitCube`), or of the discrete torus `(ℤ/N)ᵈ`, connected in the wall graph
 `addCayley (range fun i => Pi.single i 1)`, and its linear size is
 `d(X) = treeLength (⋃ X) {cubes of X}` (on the torus `torusTreeLength N X`). Two domains are
-incompatible when their intersection contains a cube or a wall (CMP 116 (2.11)), i.e. when they are
-adjacent in `SimpleGraph.overlapGraph` of the wall graph: their stars of cubes and walls overlap
-(`SimpleGraph.overlapGraph_adj_iff_not_disjoint_starFinset`, the walls being the edges of the
-wall graph).
+incompatible when their intersection contains a cube or a wall (CMP 116 (2.11)). A wall is
+transcribed as the edge of the wall graph joining the two cubes it separates; with this
+transcription, sharing a cube or a wall is adjacency in `SimpleGraph.overlapGraph` of the wall
+graph (`SimpleGraph.overlapGraph_adj_iff_not_disjoint_starFinset`: the stars, cubes together with
+their walls, overlap).
 
 For a finite family `Λ` of domains and activities `H : Finset (Fin d → ℤ) → ℂ` with
 `‖H Z‖ ≤ ε e^{-κ d(Z)}` on `Λ`, the local terms of CMP 116 (2.13),

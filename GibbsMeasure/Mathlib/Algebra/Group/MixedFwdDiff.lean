@@ -33,10 +33,11 @@ This is Bałaban's decoupling expansion (CMP 116 (1.9)–(1.10)). Interpolation 
 are attached to the cubes `Δ` of a family `σ₀`, and the function at `s = 1` is
 `∑_{σ ⊆ σ₀}` of its mixed differences over `σ` at `s = 0` (here `M = σ₀ → ℂ`, `h Δ` the unit
 vector of `Δ`, `y = 0`). Bałaban writes each term as `∏_{Δ ∈ σ} ∫₀¹ ds(Δ) ∂_{s(Δ)}` at
-`s(σᶜ) = 0`; for `C¹` functions the fundamental theorem of calculus in each variable identifies
-that iterated integral with the mixed difference, which needs no differentiability and is the form
-used here. When at `s(σᶜ) = 0` the function only depends on the parameters of the component
-`Y₀(σ)` of the root, the terms with `σ ⊄ Y₀(σ)` vanish, which is (1.10).
+`s(σᶜ) = 0`, an iterated integral of derivatives that the fundamental theorem of calculus in each
+variable turns into the mixed difference (this identification is not formalized here); the
+difference needs no differentiability and is the form used here. When at `s(σᶜ) = 0` the function
+only depends on the parameters of the component `Y₀(σ)` of the root, the terms with
+`σ ⊄ Y₀(σ)` vanish, which is (1.10).
 -/
 
 @[expose] public section

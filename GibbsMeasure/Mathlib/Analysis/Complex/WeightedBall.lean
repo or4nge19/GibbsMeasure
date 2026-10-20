@@ -34,11 +34,12 @@ polydisc of radii `ϱ / (n aᵢ)`. For `F` holomorphic on it:
   `‖∂_{z₁} ⋯ ∂_{zₙ} log F (0)‖ ≤ log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`;
   with `Complex.norm_log_one_add_le_neg_log`, `‖log (1 + z)‖ ≤ -log (1 - ‖z‖)`.
 
-With `aᵢ = ‖hᵢ‖♯ / ϱ` (resp. `‖fᵢ‖♯ / ϱ`) these are the analytic parts of [Y] Lemma 3.5 (mixed
-derivatives of a sum of local vacuum energies `e_j(X; ∑ ζₗ hₗ)`, each depending only on the
-`hₗ` touching `X⁺`) and of [Y] Lemma 3.6 (Schwarz and Cauchy for `Log 𝔥`), which bound joint
-cumulants. The geometric part of Lemma 3.5, the sum over `X` of `C_e e^{-(1 - δ) κ d_j(X)}`
-through [Y] Lemma 3.4, is not done here.
+With `aₗ = ‖hₗ‖♯` and radius `ϱ` (the domain `𝔻_ϱ(h)`), the sum bound is the analytic part of
+[Y] Lemma 3.5 (mixed derivatives of a sum of local vacuum energies `e_j(X; ∑ ζₗ hₗ)`, each
+depending only on the `hₗ` touching `X⁺`); with `aᵢ = ‖fᵢ‖♯ / ϱ` and radius `1/𝔯`, the logarithm
+bounds are [Y] Lemma 3.6 (Schwarz and Cauchy for `Log 𝔥`). Both bound joint cumulants. The
+geometric part of Lemma 3.5, the sum over `X` of `C_e e^{-(1 - δ) κ d_j(X)}` through [Y]
+Lemma 3.4, is not done here.
 -/
 
 @[expose] public section

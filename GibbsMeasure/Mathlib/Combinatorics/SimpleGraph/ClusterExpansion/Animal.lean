@@ -16,8 +16,8 @@ incompatible when they **touch**: they share a vertex or contain adjacent vertic
 (`SimpleGraph.overlapGraph`). Equivalently their stars overlap, the star of `X` being its vertices
 together with the edges incident to them (`SimpleGraph.starFinset`,
 `SimpleGraph.overlapGraph_adj_iff_not_disjoint_starFinset`). For the wall graph of the cubes of
-`ℤᵈ`, whose edges are the walls, this is Bałaban's incompatibility of localization domains:
-`Z ∩ Z'` contains a cube or a wall (CMP 116 (2.11)).
+`ℤᵈ`, transcribing a wall as the edge joining the two cubes it separates, this is Bałaban's
+incompatibility of localization domains: `Z ∩ Z'` contains a cube or a wall (CMP 116 (2.11)).
 
 Let `size ≥ 0` control the cardinality of the polymers, `#X ≤ c (size X + 1)`, put
 `κ₀ = c (2 log Δ + 1)` and `K₀ = e^{κ₀} / (Δ² (e - 1))` (the constants of the domain count
