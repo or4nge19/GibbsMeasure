@@ -481,6 +481,7 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Ursell
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Penrose
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Coefficient
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Series
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Local
@@ -529,3 +530,5 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Basic
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter.Matrix
 public import GibbsMeasure.Model.LatticeGauge.ContourBarycenter
 public import GibbsMeasure.Model.LatticeGauge.SmallField
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix.Unitary
+public import GibbsMeasure.Model.LatticeGauge.GaugeFixingWeight

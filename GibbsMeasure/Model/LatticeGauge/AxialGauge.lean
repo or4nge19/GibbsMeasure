@@ -78,6 +78,27 @@ theorem axialWord_append (o o' : List ι) (n : ι → ℤ) :
     axialWord (o ++ o') n = axialWord o n ++ axialWord o' n :=
   List.flatMap_append ..
 
+theorem invRev_replicate (k : ℕ) (a : ι × Bool) :
+    FreeGroup.invRev (List.replicate k a) = List.replicate k (a.1, !a.2) := by
+  simp [FreeGroup.invRev, List.map_replicate, List.reverse_replicate]
+
+/-- **Reversing an axial contour**: the reversed axial word with offset `n` in the order `o` is
+the axial word with offset `-n` in the reversed order. -/
+theorem invRev_axialWord (o : List ι) (n : ι → ℤ) :
+    FreeGroup.invRev (axialWord o n) = axialWord o.reverse (-n) := by
+  induction o with
+  | nil => simp [axialWord, FreeGroup.invRev]
+  | cons μ o ih =>
+    rw [axialWord, List.flatMap_cons, ← axialWord, FreeGroup.invRev_append, ih,
+      List.reverse_cons, axialWord_append, invRev_replicate]
+    congr 1
+    simp only [axialWord, List.flatMap_cons, List.flatMap_nil, List.append_nil, Pi.neg_apply,
+      Int.natAbs_neg]
+    rcases lt_trichotomy (n μ) 0 with h | h | h
+    · simp [h.not_ge, h.le]
+    · simp [h]
+    · simp [h.le, h.not_ge]
+
 variable [DecidableEq ι]
 
 /-- The displacement `±1` along `μ` of the step `s = (μ, b)`, as a vector of `ℤ^ι`. -/

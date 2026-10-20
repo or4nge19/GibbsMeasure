@@ -7,9 +7,14 @@ Authors: Scott Armstrong, Matteo Cipollina
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 public import Mathlib.Data.Finset.Sym
 public import Mathlib.Data.Nat.Choose.Sum
 
@@ -20,11 +25,34 @@ The **Ursell function** of a finite graph `G` is the signed count of its connect
 subgraphs, `G.ursellFunction = ∑_{E ⊆ E(G), (V, E) connected} (-1) ^ #E`. Evaluated on the
 incompatibility graph of a tuple of polymers it is the coefficient `φᵀ = SimpleGraph.clusterCoeff`
 of the cluster series `L` of a polymer partition function, `Z = exp L`
-(`Mathlib/Combinatorics/SimpleGraph/ClusterExpansion/Series.lean`).
+(`Mathlib/Combinatorics/SimpleGraph/ClusterExpansion/Series.lean`); Penrose's tree-graph
+inequality bounds it by the number of spanning trees of `G`
+(`Mathlib/Combinatorics/SimpleGraph/Penrose.lean`).
 
-The working form is `G.ursellOn S`: the same signed count over the edge sets of `G` inside the
-finite vertex set `S` that connect `S` (`SimpleGraph.IsConnectedBy`). On a nonempty finite type
-`G.ursellOn univ = G.ursellFunction` (`SimpleGraph.ursellOn_univ`); `G.ursellOn ∅ = 1`.
+## Connected spanning edge sets and spanning trees
+
+* `SimpleGraph.connectedSpanningEdgeSubsetFinset`: the edge sets `E' ⊆ E(G)` with
+  `fromEdgeSet E'` connected, and `ursellFunction_eq_sum_connectedSpanningEdgeSubsetFinset`;
+  `connectedSpanningSubgraphFinset`: their graphs.
+* `SimpleGraph.spanningTreeEdgeSubsetFinset` and `spanningTreeEdgeSubsetCount`: those whose graph
+  is a tree; the graph-level `spanningTreeSubgraphFinset`, `spanningTreeSubgraphCount`, identified
+  by `spanningTreeEdgeSubsetCount_eq_spanningTreeSubgraphCount`.
+  `mem_spanningTreeEdgeSubsetFinset_iff_mem_connectedSpanningEdgeSubsetFinset_and_card`: the
+  spanning trees are the connected spanning edge sets with `#V - 1` edges;
+  `spanningTreeEdgeSubsetCount_pos_iff`: there is one iff `G` is connected.
+* `SimpleGraph.spanningTreeEdgeSubsetFinset_eq_filter_subset_of_le`: for `H ≤ G` the spanning
+  trees of `H` are those of `G` inside `E(H)`.
+* `SimpleGraph.ursellFunction_eq_zero_of_not_connected` (only connected graphs contribute),
+  `ursellFunction_bot`, `ursellFunction_eq_pow_card_edgeFinset_of_isTree` (on a tree, `φ` is the
+  sign `(-1) ^ #E(G)`).
+
+## The working form on a vertex set
+
+`G.ursellOn S` is the same signed count over the edge sets of `G` inside the finite vertex set `S`
+that connect `S` (`SimpleGraph.IsConnectedBy`), for any vertex type. It is the Ursell function of
+the induced graph, `G.ursellOn S = (G.induce S).ursellFunction` for nonempty `S`
+(`SimpleGraph.ursellOn_eq_ursellFunction_induce`; on a nonempty finite type
+`SimpleGraph.ursellOn_univ`), and `G.ursellOn ∅ = 1`.
 
 * `SimpleGraph.ursellOn_insert`: the **vertex-removal recursion**: for `v ∉ U` and `u₀ ∈ U`,
   `φ(U ∪ {v}) = -∑_{u₀ ∈ T ⊆ U, T meets N(v)} φ(T) φ((U \ T) ∪ {v})`. A connected edge set on
@@ -36,9 +64,20 @@ finite vertex set `S` that connect `S` (`SimpleGraph.IsConnectedBy`). On a nonem
 * `SimpleGraph.ursellOn_comap` (relabelling along an embedding), `SimpleGraph.ursellOn_congr`
   (only the adjacency inside `S` matters), `SimpleGraph.ursellOn_singleton`,
   `SimpleGraph.ursellOn_empty`.
-* `SimpleGraph.ursellFunction_eq_zero_of_not_connected`: vanishing on a disconnected graph.
 
 ## Provenance
+
+The Ursell function and the API of connected spanning edge sets and spanning trees are ported from
+ManyBody `ManyBody/ToMathlib/Combinatorics/SimpleGraph/Ursell.lean` at `1a9977c0` (module patch
+`99c9a1fe`), with its definitions verbatim (`open Classical in` on the declarations that need it,
+in place of the origin's file-level `open scoped Classical`), keeping the declarations that
+Penrose's inequality, the subgraph tree count and the basic values use; the two theorems on
+spanning trees of a subgraph are ported from ManyBody
+`ManyBody/ToMathlib/Combinatorics/SimpleGraph/SpanningTreeCount.lean` at the same commits. The
+origin's partition-lattice evaluation of the Ursell function of a complete graph
+(`ursellFunction_completeGraph_eq_mu_bot_top`, over its `Data/Setoid/IncidenceAlgebra`), its second
+count `connectedSpanningSubgraphCount` of the connected spanning edge sets, and its variants of the
+tree/overfull decomposition are not ported.
 
 `ursellOn`, the recursion, the sign and the invariance are ported from
 scottnarmstrong/balaban-lean (Apache 2.0, Scott Armstrong), `Balaban/Polymer/Ursell.lean` and
@@ -46,10 +85,17 @@ scottnarmstrong/balaban-lean (Apache 2.0, Scott Armstrong), `Balaban/Polymer/Urs
 Mathlib's `Relation.ReflTransGen` of the edge relation (bridged to reachability in `fromEdgeSet`
 by `SimpleGraph.isConnectedBy_iff_reachable`), its `sym2Emb` is `Function.Embedding.sym2Map`, and
 the decomposition maps are renamed (`Tf` ↦ `component`, `H1f` ↦ `componentEdges`, `W1f` ↦
-`attachments`, `Hrf` ↦ `restEdges`, `Hb` ↦ `assemble`, `Tgt` ↦ `IsSplit`). The definition
-`ursellFunction` and the statement of `ursellFunction_eq_zero_of_not_connected` are those of
-AxiomaticX ManyBody, `ManyBody/ToMathlib/Combinatorics/SimpleGraph/Ursell.lean` at `99c9a1fe`
-(Penrose's tree-graph bound, in the same origin, is not needed here).
+`attachments`, `Hrf` ↦ `restEdges`, `Hb` ↦ `assemble`, `Tgt` ↦ `IsSplit`).
+
+## References
+
+* D. Brydges, *A short course on cluster expansions*, Les Houches 1984.
+* S. Friedli, Y. Velenik, *Statistical Mechanics of Lattice Systems*, Ch. 5.
+
+## Tags
+
+Ursell function, cluster expansion, connected subgraph, spanning tree, Mayer expansion,
+Kotecký–Preiss
 -/
 
 @[expose] public section
@@ -66,27 +112,572 @@ variable {V : Type*}
 
 section UrsellFunction
 
-variable [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+variable [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-open Classical in
-/-- The **Ursell function** of a finite graph `G`: the signed count of connected spanning
-subgraphs, `∑_{E' ⊆ E(G), (V, E') connected} (-1) ^ #E'`. On the incompatibility graph of a
-cluster of polymers it is the cluster coefficient `φᵀ` of the Mayer / Kotecký–Preiss expansion. -/
+/-- The **Ursell function** of a finite graph `G`: the signed count of connected spanning subgraphs,
+`ursellFunction G = ∑_{E' ⊆ E(G), (V, E') connected} (-1) ^ |E'|`.
+
+The combinatorial weight attached to a cluster in the Mayer / Kotecký–Preiss expansion of
+`log Ξ`, with `G` the incompatibility graph of the cluster's polymers. -/
 def ursellFunction : ℤ :=
   ∑ E' ∈ G.edgeFinset.powerset,
     if (fromEdgeSet (E' : Set (Sym2 V))).Connected then (-1) ^ E'.card else 0
 
-variable {G} in
-/-- **The Ursell function vanishes on a disconnected graph**: every spanning subgraph
-`fromEdgeSet ↑E' ≤ G` of a disconnected `G` is disconnected. -/
-theorem ursellFunction_eq_zero_of_not_connected (h : ¬ G.Connected) : G.ursellFunction = 0 := by
+/-- The finite set of edge subsets `E' ⊆ E(G)` whose associated spanning graph
+`fromEdgeSet ↑E'` is connected.  The natural finite domain for later Penrose/tree-count
+maps. -/
+def connectedSpanningEdgeSubsetFinset : Finset (Finset (Sym2 V)) :=
+  G.edgeFinset.powerset.filter fun E' : Finset (Sym2 V) ↦
+    (fromEdgeSet (E' : Set (Sym2 V))).Connected
+
+@[simp]
+theorem mem_connectedSpanningEdgeSubsetFinset {E' : Finset (Sym2 V)} :
+    E' ∈ G.connectedSpanningEdgeSubsetFinset ↔
+      E' ⊆ G.edgeFinset ∧ (fromEdgeSet (E' : Set (Sym2 V))).Connected := by
+  simp [connectedSpanningEdgeSubsetFinset]
+
+/-- A member of `connectedSpanningEdgeSubsetFinset` is an edge subset of `G`. -/
+theorem subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.connectedSpanningEdgeSubsetFinset) :
+    E' ⊆ G.edgeFinset :=
+  (G.mem_connectedSpanningEdgeSubsetFinset.mp hE').1
+
+/-- A member of `connectedSpanningEdgeSubsetFinset` gives a connected spanning graph. -/
+theorem connected_fromEdgeSet_of_mem_connectedSpanningEdgeSubsetFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.connectedSpanningEdgeSubsetFinset) :
+    (fromEdgeSet (E' : Set (Sym2 V))).Connected :=
+  (G.mem_connectedSpanningEdgeSubsetFinset.mp hE').2
+
+/-- The Ursell function as a signed sum over the finite domain
+`connectedSpanningEdgeSubsetFinset`, with the connectivity test already absorbed into the domain. -/
+theorem ursellFunction_eq_sum_connectedSpanningEdgeSubsetFinset :
+    G.ursellFunction =
+      ∑ E' ∈ G.connectedSpanningEdgeSubsetFinset, (-1 : ℤ) ^ E'.card := by
+  rw [ursellFunction, connectedSpanningEdgeSubsetFinset, ← Finset.sum_filter]
+
+omit [DecidableEq V] in
+/-- The graph built from an edge subset of `G.edgeFinset` is a subgraph of `G`. -/
+theorem fromEdgeSet_coe_le_of_mem_powerset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.edgeFinset.powerset) :
+    fromEdgeSet (↑E' : Set (Sym2 V)) ≤ G := by
+  rw [Finset.mem_powerset] at hE'
+  have hsub : (↑E' : Set (Sym2 V)) ⊆ G.edgeSet := by
+    rw [← coe_edgeFinset]
+    exact Finset.coe_subset.mpr hE'
+  have hmono := fromEdgeSet_mono hsub
+  rwa [fromEdgeSet_edgeSet] at hmono
+
+omit [DecidableEq V] in
+/-- If `E'` is an edge subset of `G`, then `fromEdgeSet ↑E'` has exactly edge set `E'`. -/
+theorem edgeSet_fromEdgeSet_coe_of_subset_edgeFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ⊆ G.edgeFinset) :
+    (fromEdgeSet (E' : Set (Sym2 V))).edgeSet = E' := by
+  ext e
+  rw [edgeSet_fromEdgeSet]
+  constructor
+  · intro he
+    exact he.1
+  · intro he
+    exact ⟨he, by simpa using G.not_isDiag_of_mem_edgeFinset (hE' he)⟩
+
+/-- If `E'` is an edge subset of `G`, then `fromEdgeSet ↑E'` has exactly edge finset `E'`. -/
+theorem edgeFinset_fromEdgeSet_coe_of_subset_edgeFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ⊆ G.edgeFinset) :
+    (fromEdgeSet (E' : Set (Sym2 V))).edgeFinset = E' := by
+  ext e
+  rw [mem_edgeFinset, G.edgeSet_fromEdgeSet_coe_of_subset_edgeFinset hE']
+  change e ∈ (E' : Set (Sym2 V)) ↔ e ∈ (E' : Set (Sym2 V))
+  rfl
+
+omit [DecidableEq V] in
+/-- On edge subsets of `G`, `fromEdgeSet` is injective. -/
+theorem fromEdgeSet_coe_injective_on_subset_edgeFinset {E₁ E₂ : Finset (Sym2 V)}
+    (hE₁ : E₁ ⊆ G.edgeFinset) (hE₂ : E₂ ⊆ G.edgeFinset)
+    (h : fromEdgeSet (E₁ : Set (Sym2 V)) = fromEdgeSet (E₂ : Set (Sym2 V))) :
+    E₁ = E₂ := by
+  have hset := congrArg SimpleGraph.edgeSet h
+  rw [G.edgeSet_fromEdgeSet_coe_of_subset_edgeFinset hE₁,
+    G.edgeSet_fromEdgeSet_coe_of_subset_edgeFinset hE₂] at hset
+  ext e
+  change e ∈ (E₁ : Set (Sym2 V)) ↔ e ∈ (E₂ : Set (Sym2 V))
+  rw [hset]
+
+/-- On connected spanning edge subsets of `G`, `fromEdgeSet` is injective. -/
+theorem fromEdgeSet_coe_injective_on_connectedSpanningEdgeSubsetFinset
+    {E₁ E₂ : Finset (Sym2 V)}
+    (hE₁ : E₁ ∈ G.connectedSpanningEdgeSubsetFinset)
+    (hE₂ : E₂ ∈ G.connectedSpanningEdgeSubsetFinset)
+    (h : fromEdgeSet (E₁ : Set (Sym2 V)) = fromEdgeSet (E₂ : Set (Sym2 V))) :
+    E₁ = E₂ :=
+  G.fromEdgeSet_coe_injective_on_subset_edgeFinset
+    (G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset hE₁)
+    (G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset hE₂) h
+
+open Classical in
+/-- The finite set of connected spanning subgraphs of `G`, obtained by applying `fromEdgeSet` to
+`connectedSpanningEdgeSubsetFinset`. -/
+noncomputable def connectedSpanningSubgraphFinset : Finset (SimpleGraph V) :=
+  G.connectedSpanningEdgeSubsetFinset.image fun E' : Finset (Sym2 V) ↦
+    fromEdgeSet (E' : Set (Sym2 V))
+
+/-- Membership in `connectedSpanningSubgraphFinset` is witnessed by a connected spanning edge
+subset whose `fromEdgeSet` is the graph. -/
+theorem mem_connectedSpanningSubgraphFinset {H : SimpleGraph V} :
+    H ∈ G.connectedSpanningSubgraphFinset ↔
+      ∃ E' ∈ G.connectedSpanningEdgeSubsetFinset,
+        fromEdgeSet (E' : Set (Sym2 V)) = H := by
+  simp [connectedSpanningSubgraphFinset]
+
+open Classical in
+/-- The finite set of spanning-tree subgraphs of `G`, using Mathlib's `SimpleGraph.IsTree`
+predicate.  This is noncomputable only because Mathlib currently does not provide a finite
+decidability instance for `IsTree`; the predicate itself is the ambient graph-theoretic one. -/
+noncomputable def spanningTreeSubgraphFinset : Finset (SimpleGraph V) :=
+  G.connectedSpanningSubgraphFinset.filter fun H ↦ H.IsTree
+
+/-- The number of spanning-tree subgraphs of `G`, counted in the graph-level finite domain. -/
+noncomputable def spanningTreeSubgraphCount : ℕ :=
+  #G.spanningTreeSubgraphFinset
+
+open Classical in
+/-- The finite set of edge subsets whose associated spanning graph is a tree.  This is the
+edge-subset version of `spanningTreeSubgraphFinset`, useful for future Penrose maps from connected
+edge subsets to spanning trees. -/
+noncomputable def spanningTreeEdgeSubsetFinset : Finset (Finset (Sym2 V)) :=
+  G.connectedSpanningEdgeSubsetFinset.filter fun E' : Finset (Sym2 V) ↦
+    (fromEdgeSet (E' : Set (Sym2 V))).IsTree
+
+/-- The number of spanning-tree edge subsets of `G`. -/
+noncomputable def spanningTreeEdgeSubsetCount : ℕ :=
+  #G.spanningTreeEdgeSubsetFinset
+
+/-- Membership in `spanningTreeSubgraphFinset`: a member is a connected spanning subgraph of `G`
+which is a Mathlib tree. -/
+theorem mem_spanningTreeSubgraphFinset {H : SimpleGraph V} :
+    H ∈ G.spanningTreeSubgraphFinset ↔
+      H ∈ G.connectedSpanningSubgraphFinset ∧ H.IsTree := by
+  simp [spanningTreeSubgraphFinset]
+
+/-- Membership in `spanningTreeEdgeSubsetFinset`: an edge subset belongs exactly when it is a
+connected spanning edge subset and its associated graph is a tree. -/
+theorem mem_spanningTreeEdgeSubsetFinset {E' : Finset (Sym2 V)} :
+    E' ∈ G.spanningTreeEdgeSubsetFinset ↔
+      E' ∈ G.connectedSpanningEdgeSubsetFinset ∧
+        (fromEdgeSet (E' : Set (Sym2 V))).IsTree := by
+  simp [spanningTreeEdgeSubsetFinset]
+
+/-- Intrinsic membership in `spanningTreeEdgeSubsetFinset`: an edge subset belongs exactly when it
+is an edge subset of `G` and its associated spanning graph is a Mathlib tree. -/
+theorem mem_spanningTreeEdgeSubsetFinset_iff_subset_edgeFinset_and_isTree
+    {E' : Finset (Sym2 V)} :
+    E' ∈ G.spanningTreeEdgeSubsetFinset ↔
+      E' ⊆ G.edgeFinset ∧ (fromEdgeSet (E' : Set (Sym2 V))).IsTree := by
+  rw [G.mem_spanningTreeEdgeSubsetFinset, G.mem_connectedSpanningEdgeSubsetFinset]
+  constructor
+  · intro hE'
+    exact ⟨hE'.1.1, hE'.2⟩
+  · intro hE'
+    exact ⟨⟨hE'.1, hE'.2.connected⟩, hE'.2⟩
+
+/-- A spanning-tree subgraph is a graph-level connected spanning subgraph. -/
+theorem mem_connectedSpanningSubgraphFinset_of_mem_spanningTreeSubgraphFinset
+    {H : SimpleGraph V} (hH : H ∈ G.spanningTreeSubgraphFinset) :
+    H ∈ G.connectedSpanningSubgraphFinset :=
+  (G.mem_spanningTreeSubgraphFinset.mp hH).1
+
+/-- A spanning-tree edge subset is a connected spanning edge subset. -/
+theorem mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset
+    {E' : Finset (Sym2 V)} (hE' : E' ∈ G.spanningTreeEdgeSubsetFinset) :
+    E' ∈ G.connectedSpanningEdgeSubsetFinset :=
+  (G.mem_spanningTreeEdgeSubsetFinset.mp hE').1
+
+/-- A member of `spanningTreeSubgraphFinset` is a tree. -/
+theorem isTree_of_mem_spanningTreeSubgraphFinset {H : SimpleGraph V}
+    (hH : H ∈ G.spanningTreeSubgraphFinset) :
+    H.IsTree :=
+  (G.mem_spanningTreeSubgraphFinset.mp hH).2
+
+/-- A member of `spanningTreeEdgeSubsetFinset` gives a tree after applying `fromEdgeSet`. -/
+theorem isTree_fromEdgeSet_of_mem_spanningTreeEdgeSubsetFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.spanningTreeEdgeSubsetFinset) :
+    (fromEdgeSet (E' : Set (Sym2 V))).IsTree :=
+  (G.mem_spanningTreeEdgeSubsetFinset.mp hE').2
+
+/-- A member of `spanningTreeSubgraphFinset` is connected. -/
+theorem connected_of_mem_spanningTreeSubgraphFinset {H : SimpleGraph V}
+    (hH : H ∈ G.spanningTreeSubgraphFinset) :
+    H.Connected :=
+  (G.isTree_of_mem_spanningTreeSubgraphFinset hH).connected
+
+/-- A member of `spanningTreeEdgeSubsetFinset` gives a connected graph after applying
+`fromEdgeSet`. -/
+theorem connected_fromEdgeSet_of_mem_spanningTreeEdgeSubsetFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.spanningTreeEdgeSubsetFinset) :
+    (fromEdgeSet (E' : Set (Sym2 V))).Connected :=
+  (G.isTree_fromEdgeSet_of_mem_spanningTreeEdgeSubsetFinset hE').connected
+
+/-- A member of `spanningTreeEdgeSubsetFinset` is an edge subset of `G`. -/
+theorem subset_edgeFinset_of_mem_spanningTreeEdgeSubsetFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.spanningTreeEdgeSubsetFinset) :
+    E' ⊆ G.edgeFinset :=
+  G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset
+    (G.mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset hE')
+
+open Classical in
+/-- The graph-level spanning-tree domain is the image of the spanning-tree edge-subset domain under
+`fromEdgeSet`. -/
+theorem spanningTreeSubgraphFinset_eq_image_spanningTreeEdgeSubsetFinset :
+    G.spanningTreeSubgraphFinset =
+      G.spanningTreeEdgeSubsetFinset.image fun E' : Finset (Sym2 V) ↦
+        fromEdgeSet (E' : Set (Sym2 V)) := by
+  ext H
+  constructor
+  · intro hH
+    rcases G.mem_connectedSpanningSubgraphFinset.mp
+      (G.mem_spanningTreeSubgraphFinset.mp hH).1 with ⟨E', hE', hfrom⟩
+    rw [Finset.mem_image]
+    refine ⟨E', ?_, hfrom⟩
+    rw [G.mem_spanningTreeEdgeSubsetFinset]
+    exact ⟨hE', by simpa [hfrom] using (G.mem_spanningTreeSubgraphFinset.mp hH).2⟩
+  · intro hH
+    rw [Finset.mem_image] at hH
+    rcases hH with ⟨E', hE', hfrom⟩
+    rw [G.mem_spanningTreeSubgraphFinset]
+    refine ⟨?_, ?_⟩
+    · rw [G.mem_connectedSpanningSubgraphFinset]
+      exact ⟨E', G.mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset hE',
+        hfrom⟩
+    · simpa [← hfrom] using G.isTree_fromEdgeSet_of_mem_spanningTreeEdgeSubsetFinset hE'
+
+/-- The edge-subset and graph-level spanning-tree counts agree. -/
+theorem spanningTreeEdgeSubsetCount_eq_spanningTreeSubgraphCount :
+    G.spanningTreeEdgeSubsetCount = G.spanningTreeSubgraphCount := by
   classical
-  refine Finset.sum_eq_zero fun E' hE' => ite_eq_right fun hconn => h (hconn.mono ?_)
-  intro a b hab
-  rw [fromEdgeSet_adj] at hab
-  exact mem_edgeFinset.mp ((Finset.mem_powerset.mp hE') hab.1)
+  rw [spanningTreeEdgeSubsetCount, spanningTreeSubgraphCount,
+    G.spanningTreeSubgraphFinset_eq_image_spanningTreeEdgeSubsetFinset]
+  exact (Finset.card_image_of_injOn fun E₁ hE₁ E₂ hE₂ h ↦
+    G.fromEdgeSet_coe_injective_on_connectedSpanningEdgeSubsetFinset
+      (G.mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset hE₁)
+      (G.mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset hE₂) h).symm
+
+/-- A member of `connectedSpanningSubgraphFinset` is a spanning subgraph of `G`. -/
+theorem le_of_mem_connectedSpanningSubgraphFinset {H : SimpleGraph V}
+    (hH : H ∈ G.connectedSpanningSubgraphFinset) : H ≤ G := by
+  rcases (G.mem_connectedSpanningSubgraphFinset.mp hH) with ⟨E', hE', rfl⟩
+  exact fromEdgeSet_coe_le_of_mem_powerset (G := G)
+    (Finset.mem_powerset.mpr (G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset hE'))
+
+/-- A member of `spanningTreeSubgraphFinset` is a spanning subgraph of `G`. -/
+theorem le_of_mem_spanningTreeSubgraphFinset {H : SimpleGraph V}
+    (hH : H ∈ G.spanningTreeSubgraphFinset) :
+    H ≤ G :=
+  G.le_of_mem_connectedSpanningSubgraphFinset
+    (G.mem_connectedSpanningSubgraphFinset_of_mem_spanningTreeSubgraphFinset hH)
+
+/-- The spanning-tree subgraph domain is nonempty exactly when the host graph is connected.
+The forward direction is monotonicity of connectedness; the reverse direction uses Mathlib's
+`Connected.exists_isTree_le`, so this is a genuine spanning-tree existence bridge rather than a
+new local assumption. -/
+theorem spanningTreeSubgraphFinset_nonempty_iff :
+    G.spanningTreeSubgraphFinset.Nonempty ↔ G.Connected := by
+  constructor
+  · rintro ⟨T, hT⟩
+    exact (G.connected_of_mem_spanningTreeSubgraphFinset hT).mono
+      (G.le_of_mem_spanningTreeSubgraphFinset hT)
+  · intro hconn
+    classical
+    rcases hconn.exists_isTree_le with ⟨T, hTG, hTtree⟩
+    refine ⟨T, ?_⟩
+    rw [G.mem_spanningTreeSubgraphFinset]
+    constructor
+    · rw [G.mem_connectedSpanningSubgraphFinset]
+      refine ⟨T.edgeFinset, ?_, ?_⟩
+      · rw [G.mem_connectedSpanningEdgeSubsetFinset]
+        exact ⟨edgeFinset_mono hTG,
+          by simpa [coe_edgeFinset, fromEdgeSet_edgeSet] using hTtree.connected⟩
+      · rw [coe_edgeFinset, fromEdgeSet_edgeSet]
+    · exact hTtree
+
+/-- The spanning-tree subgraph domain is empty exactly when the host graph is disconnected. -/
+theorem spanningTreeSubgraphFinset_eq_empty_iff :
+    G.spanningTreeSubgraphFinset = ∅ ↔ ¬ G.Connected := by
+  constructor
+  · intro hdomain hconn
+    have hnonempty := (G.spanningTreeSubgraphFinset_nonempty_iff).mpr hconn
+    rcases hnonempty with ⟨T, hT⟩
+    simp [hdomain] at hT
+  · intro hconn
+    rw [← Finset.not_nonempty_iff_eq_empty]
+    exact fun hnonempty ↦ hconn ((G.spanningTreeSubgraphFinset_nonempty_iff).mp hnonempty)
+
+/-- The spanning-tree subgraph domain has positive cardinality exactly when the host graph is
+connected. -/
+theorem card_spanningTreeSubgraphFinset_pos_iff :
+    0 < #G.spanningTreeSubgraphFinset ↔ G.Connected := by
+  rw [Finset.card_pos, G.spanningTreeSubgraphFinset_nonempty_iff]
+
+/-- The spanning-tree subgraph domain has cardinality zero exactly when the host graph is
+disconnected. -/
+theorem card_spanningTreeSubgraphFinset_eq_zero_iff :
+    #G.spanningTreeSubgraphFinset = 0 ↔ ¬ G.Connected := by
+  rw [Finset.card_eq_zero, G.spanningTreeSubgraphFinset_eq_empty_iff]
+
+/-- The spanning-tree subgraph count is positive exactly when the host graph is connected. -/
+theorem spanningTreeSubgraphCount_pos_iff :
+    0 < G.spanningTreeSubgraphCount ↔ G.Connected := by
+  rw [spanningTreeSubgraphCount, G.card_spanningTreeSubgraphFinset_pos_iff]
+
+/-- The spanning-tree subgraph count vanishes exactly when the host graph is disconnected. -/
+theorem spanningTreeSubgraphCount_eq_zero_iff :
+    G.spanningTreeSubgraphCount = 0 ↔ ¬ G.Connected := by
+  rw [spanningTreeSubgraphCount, G.card_spanningTreeSubgraphFinset_eq_zero_iff]
+
+/-- The spanning-tree edge-subset domain is nonempty exactly when the host graph is connected. -/
+theorem spanningTreeEdgeSubsetFinset_nonempty_iff :
+    G.spanningTreeEdgeSubsetFinset.Nonempty ↔ G.Connected := by
+  constructor
+  · rintro ⟨E', hE'⟩
+    exact (G.connected_fromEdgeSet_of_mem_spanningTreeEdgeSubsetFinset hE').mono
+      (fromEdgeSet_coe_le_of_mem_powerset (G := G) (Finset.mem_powerset.mpr
+        (G.subset_edgeFinset_of_mem_spanningTreeEdgeSubsetFinset hE')))
+  · intro hconn
+    classical
+    rcases hconn.exists_isTree_le with ⟨T, hTG, hTtree⟩
+    refine ⟨T.edgeFinset, ?_⟩
+    rw [G.mem_spanningTreeEdgeSubsetFinset_iff_subset_edgeFinset_and_isTree]
+    exact ⟨edgeFinset_mono hTG, by
+      simpa [coe_edgeFinset, fromEdgeSet_edgeSet] using hTtree⟩
+
+/-- The spanning-tree edge-subset domain is empty exactly when the host graph is disconnected. -/
+theorem spanningTreeEdgeSubsetFinset_eq_empty_iff :
+    G.spanningTreeEdgeSubsetFinset = ∅ ↔ ¬ G.Connected := by
+  constructor
+  · intro hdomain hconn
+    have hnonempty := (G.spanningTreeEdgeSubsetFinset_nonempty_iff).mpr hconn
+    rcases hnonempty with ⟨E', hE'⟩
+    simp [hdomain] at hE'
+  · intro hconn
+    rw [← Finset.not_nonempty_iff_eq_empty]
+    exact fun hnonempty ↦ hconn ((G.spanningTreeEdgeSubsetFinset_nonempty_iff).mp hnonempty)
+
+/-- The spanning-tree edge-subset domain has positive cardinality exactly when the host graph is
+connected. -/
+theorem card_spanningTreeEdgeSubsetFinset_pos_iff :
+    0 < #G.spanningTreeEdgeSubsetFinset ↔ G.Connected := by
+  rw [Finset.card_pos, G.spanningTreeEdgeSubsetFinset_nonempty_iff]
+
+/-- The spanning-tree edge-subset domain has cardinality zero exactly when the host graph is
+disconnected. -/
+theorem card_spanningTreeEdgeSubsetFinset_eq_zero_iff :
+    #G.spanningTreeEdgeSubsetFinset = 0 ↔ ¬ G.Connected := by
+  rw [Finset.card_eq_zero, G.spanningTreeEdgeSubsetFinset_eq_empty_iff]
+
+/-- The spanning-tree edge-subset count is positive exactly when the host graph is connected. -/
+theorem spanningTreeEdgeSubsetCount_pos_iff :
+    0 < G.spanningTreeEdgeSubsetCount ↔ G.Connected := by
+  rw [spanningTreeEdgeSubsetCount, G.card_spanningTreeEdgeSubsetFinset_pos_iff]
+
+/-- The spanning-tree edge-subset count vanishes exactly when the host graph is disconnected. -/
+theorem spanningTreeEdgeSubsetCount_eq_zero_iff :
+    G.spanningTreeEdgeSubsetCount = 0 ↔ ¬ G.Connected := by
+  rw [spanningTreeEdgeSubsetCount, G.card_spanningTreeEdgeSubsetFinset_eq_zero_iff]
+
+/-- The spanning graph associated to a member of `connectedSpanningEdgeSubsetFinset` has edge finset
+exactly that member. -/
+theorem edgeFinset_fromEdgeSet_coe_of_mem_connectedSpanningEdgeSubsetFinset
+    {E' : Finset (Sym2 V)} (hE' : E' ∈ G.connectedSpanningEdgeSubsetFinset) :
+    (fromEdgeSet (E' : Set (Sym2 V))).edgeFinset = E' :=
+  G.edgeFinset_fromEdgeSet_coe_of_subset_edgeFinset
+    (G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset hE')
+
+/-- A spanning-tree edge subset has the Mathlib tree edge-count normal form `#E' + 1 = #V`. -/
+theorem card_add_one_of_mem_spanningTreeEdgeSubsetFinset {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.spanningTreeEdgeSubsetFinset) :
+    #E' + 1 = Fintype.card V := by
+  have hcard :=
+    (G.isTree_fromEdgeSet_of_mem_spanningTreeEdgeSubsetFinset hE').card_edgeFinset
+  rw [G.edgeFinset_fromEdgeSet_coe_of_mem_connectedSpanningEdgeSubsetFinset
+    (G.mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset hE')] at hcard
+  exact hcard
+
+/-- The spanning graph associated to a member of `connectedSpanningEdgeSubsetFinset` has edge-set
+`Nat.card` equal to the cardinality of the selected edge subset. -/
+theorem nat_card_edgeSet_fromEdgeSet_coe_of_mem_connectedSpanningEdgeSubsetFinset
+    {E' : Finset (Sym2 V)} (hE' : E' ∈ G.connectedSpanningEdgeSubsetFinset) :
+    Nat.card (fromEdgeSet (E' : Set (Sym2 V))).edgeSet = #E' := by
+  have hsubset := G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset hE'
+  rw [edgeSet_fromEdgeSet]
+  have hdiff : ((E' : Set (Sym2 V)) \ Sym2.diagSet) = E' := by
+    ext e
+    constructor
+    · intro he
+      exact he.1
+    · intro he
+      exact ⟨he, by simpa using G.not_isDiag_of_mem_edgeFinset (hsubset he)⟩
+  rw [hdiff]
+  simp
+
+/-- Every connected spanning edge subset has at least `#V - 1` edges, stated as
+`#V ≤ #E' + 1`. -/
+theorem card_vert_le_card_add_one_of_mem_connectedSpanningEdgeSubsetFinset
+    {E' : Finset (Sym2 V)} (hE' : E' ∈ G.connectedSpanningEdgeSubsetFinset) :
+    Fintype.card V ≤ #E' + 1 := by
+  have hconn := G.connected_fromEdgeSet_of_mem_connectedSpanningEdgeSubsetFinset hE'
+  have hbound := hconn.card_vert_le_card_edgeSet_add_one
+  rw [Nat.card_eq_fintype_card,
+    G.nat_card_edgeSet_fromEdgeSet_coe_of_mem_connectedSpanningEdgeSubsetFinset hE'] at hbound
+  exact hbound
+
+/-- Minimal-edge characterization of spanning-tree edge subsets: a connected spanning edge subset is
+a tree exactly when it has `#V - 1` edges. -/
+theorem mem_spanningTreeEdgeSubsetFinset_iff_mem_connectedSpanningEdgeSubsetFinset_and_card
+    {E' : Finset (Sym2 V)} :
+    E' ∈ G.spanningTreeEdgeSubsetFinset ↔
+      E' ∈ G.connectedSpanningEdgeSubsetFinset ∧ #E' + 1 = Fintype.card V := by
+  constructor
+  · intro hE'
+    exact ⟨G.mem_connectedSpanningEdgeSubsetFinset_of_mem_spanningTreeEdgeSubsetFinset hE',
+      G.card_add_one_of_mem_spanningTreeEdgeSubsetFinset hE'⟩
+  · rintro ⟨hE', hcard⟩
+    rw [G.mem_spanningTreeEdgeSubsetFinset]
+    refine ⟨hE', ?_⟩
+    rw [isTree_iff_connected_and_card]
+    exact ⟨G.connected_fromEdgeSet_of_mem_connectedSpanningEdgeSubsetFinset hE', by
+      rw [G.nat_card_edgeSet_fromEdgeSet_coe_of_mem_connectedSpanningEdgeSubsetFinset hE',
+        Nat.card_eq_fintype_card]
+      exact hcard⟩
+
+/-- A connected spanning edge subset with the minimum possible number of edges is a spanning-tree
+edge subset. -/
+theorem mem_spanningTreeEdgeSubsetFinset_of_mem_connectedSpanningEdgeSubsetFinset_of_card
+    {E' : Finset (Sym2 V)}
+    (hE' : E' ∈ G.connectedSpanningEdgeSubsetFinset)
+    (hcard : #E' + 1 = Fintype.card V) :
+    E' ∈ G.spanningTreeEdgeSubsetFinset :=
+  (G.mem_spanningTreeEdgeSubsetFinset_iff_mem_connectedSpanningEdgeSubsetFinset_and_card).mpr
+    ⟨hE', hcard⟩
+
+/-- **The Ursell function vanishes on a disconnected graph.** Every spanning subgraph
+`fromEdgeSet ↑E'` of a disconnected `G` is itself disconnected (connectivity is monotone under
+`≤`, and `fromEdgeSet ↑E' ≤ G`), so each summand is `0`.  This is the structural fact that
+confines the cluster expansion to connected clusters. -/
+theorem ursellFunction_eq_zero_of_not_connected (h : ¬ G.Connected) :
+    G.ursellFunction = 0 := by
+  refine Finset.sum_eq_zero fun E' hE' => ?_
+  have hle := fromEdgeSet_coe_le_of_mem_powerset (G := G) hE'
+  exact ite_eq_right fun hconn => h (hconn.mono hle)
+
+/-- A finite graph with nonzero Ursell function is connected. -/
+theorem connected_of_ursellFunction_ne_zero (h : G.ursellFunction ≠ 0) :
+    G.Connected := by
+  by_contra hconn
+  exact h (G.ursellFunction_eq_zero_of_not_connected hconn)
+
+/-- The full edge set belongs to the connected-spanning edge-subset domain exactly when `G` is
+connected. -/
+theorem edgeFinset_mem_connectedSpanningEdgeSubsetFinset :
+    G.edgeFinset ∈ G.connectedSpanningEdgeSubsetFinset ↔ G.Connected := by
+  rw [mem_connectedSpanningEdgeSubsetFinset]
+  constructor
+  · intro h
+    simpa [coe_edgeFinset, fromEdgeSet_edgeSet] using h.2
+  · intro h
+    exact ⟨Subset.rfl, by simpa [coe_edgeFinset, fromEdgeSet_edgeSet] using h⟩
+
+/-- The Ursell function of the edgeless graph on a nontrivial vertex type is `0`, since the edgeless
+graph is disconnected (no two distinct vertices are reachable). -/
+theorem ursellFunction_bot [Nontrivial V] : (⊥ : SimpleGraph V).ursellFunction = 0 :=
+  ursellFunction_eq_zero_of_not_connected ⊥ not_connected_bot
+
+/-- The Ursell function of the edgeless graph on an empty vertex type is `0`: there is no
+connected spanning graph because connected graphs are nonempty. -/
+theorem ursellFunction_bot_of_isEmpty [IsEmpty V] :
+    (⊥ : SimpleGraph V).ursellFunction = 0 :=
+  ursellFunction_eq_zero_of_not_connected (⊥ : SimpleGraph V) (by
+    rw [connected_bot_iff]
+    rintro ⟨_, ⟨v⟩⟩
+    exact isEmptyElim v)
+
+/-- If the host graph is already a tree, then the only connected spanning edge subset is the full
+edge set. -/
+theorem connectedSpanningEdgeSubsetFinset_eq_singleton_edgeFinset_of_isTree
+    (hG : G.IsTree) :
+    G.connectedSpanningEdgeSubsetFinset = {G.edgeFinset} := by
+  ext E'
+  constructor
+  · intro hE'
+    rw [Finset.mem_singleton]
+    have hsub := G.subset_edgeFinset_of_mem_connectedSpanningEdgeSubsetFinset hE'
+    have hupper : #E' ≤ #G.edgeFinset := Finset.card_le_card hsub
+    have hlower : Fintype.card V ≤ #E' + 1 :=
+      G.card_vert_le_card_add_one_of_mem_connectedSpanningEdgeSubsetFinset hE'
+    have hGcard : #G.edgeFinset + 1 = Fintype.card V := hG.card_edgeFinset
+    have hlower' : #G.edgeFinset ≤ #E' := by
+      apply Nat.succ_le_succ_iff.mp
+      simpa [hGcard] using hlower
+    exact Finset.eq_of_subset_of_card_le hsub hlower'
+  · intro hE'
+    rw [Finset.mem_singleton] at hE'
+    rw [hE']
+    exact (G.edgeFinset_mem_connectedSpanningEdgeSubsetFinset).mpr hG.connected
+
+/-- If the host graph is already a tree, then its Ursell function is the single full-edge-set
+summand. -/
+theorem ursellFunction_eq_pow_card_edgeFinset_of_isTree (hG : G.IsTree) :
+    G.ursellFunction = (-1 : ℤ) ^ #G.edgeFinset := by
+  rw [G.ursellFunction_eq_sum_connectedSpanningEdgeSubsetFinset,
+    G.connectedSpanningEdgeSubsetFinset_eq_singleton_edgeFinset_of_isTree hG]
+  simp
+
+/-- The Ursell function of the edgeless graph on a singleton vertex type is `1`: the empty edge
+set is the unique connected spanning subgraph. -/
+theorem ursellFunction_bot_of_subsingleton [Subsingleton V] [Nonempty V] :
+    (⊥ : SimpleGraph V).ursellFunction = 1 := by
+  rw [ursellFunction_eq_pow_card_edgeFinset_of_isTree _
+    ⟨connected_bot_iff.mpr ⟨inferInstance, inferInstance⟩, isAcyclic_bot⟩]
+  rw [Finset.card_eq_zero.mpr (by ext e; simp), pow_zero]
+
 
 end UrsellFunction
+
+/-! ### Spanning trees of a subgraph -/
+
+section SubgraphSpanningTrees
+
+variable [Fintype V] [DecidableEq V]
+
+/-- **Spanning trees of a subgraph are the ambient spanning trees lying inside it.**
+
+For `H ≤ G`, `H.spanningTreeEdgeSubsetFinset = G.spanningTreeEdgeSubsetFinset.filter
+(· ⊆ H.edgeFinset)`: a spanning-tree edge subset of `G` is one for `H` exactly when all of its
+edges already lie in `H`, since the tree property of `fromEdgeSet E'` does not depend on the
+ambient graph. -/
+theorem spanningTreeEdgeSubsetFinset_eq_filter_subset_of_le
+    (G H : SimpleGraph V) [DecidableRel G.Adj] [DecidableRel H.Adj] (hHG : H ≤ G) :
+    H.spanningTreeEdgeSubsetFinset =
+      G.spanningTreeEdgeSubsetFinset.filter (· ⊆ H.edgeFinset) := by
+  ext E'
+  rw [Finset.mem_filter, mem_spanningTreeEdgeSubsetFinset_iff_subset_edgeFinset_and_isTree,
+    mem_spanningTreeEdgeSubsetFinset_iff_subset_edgeFinset_and_isTree]
+  constructor
+  · rintro ⟨hsub, htree⟩
+    exact ⟨⟨hsub.trans (edgeFinset_mono hHG), htree⟩, hsub⟩
+  · rintro ⟨⟨_, htree⟩, hsub⟩
+    exact ⟨hsub, htree⟩
+
+/-- **Subgraph spanning-tree count as an indicator sum over ambient spanning trees.**
+
+For `H ≤ G`, `H.spanningTreeEdgeSubsetCount = ∑_{T ∈ G.spanningTreeEdgeSubsetFinset}
+𝟙[T ⊆ H.edgeFinset]`. With `G = ⊤`, this turns a tree count of a varying subgraph into a
+fixed-domain sum over all spanning trees of the vertex set. -/
+theorem spanningTreeEdgeSubsetCount_eq_sum_ite_of_le
+    (G H : SimpleGraph V) [DecidableRel G.Adj] [DecidableRel H.Adj] (hHG : H ≤ G) :
+    H.spanningTreeEdgeSubsetCount =
+      ∑ E' ∈ G.spanningTreeEdgeSubsetFinset, if E' ⊆ H.edgeFinset then 1 else 0 := by
+  rw [spanningTreeEdgeSubsetCount,
+    spanningTreeEdgeSubsetFinset_eq_filter_subset_of_le G H hHG, Finset.card_filter]
+
+end SubgraphSpanningTrees
 
 /-! ### The working form: edge sets inside a vertex set -/
 
@@ -975,7 +1566,7 @@ theorem neg_one_pow_mul_ursellOn_nonneg (G : SimpleGraph V) :
       exact mul_nonneg (mul_nonneg h1 hT0) hR0
 
 /-- On a nonempty finite type the working form at `univ` is the Ursell function of the graph. -/
-theorem ursellOn_univ [Fintype V] [Nonempty V] (G : SimpleGraph V)
+theorem ursellOn_univ [Fintype V] [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : ursellOn G Finset.univ = G.ursellFunction := by
   classical
   have hE : edgesWithin G Finset.univ = G.edgeFinset := by
@@ -987,5 +1578,16 @@ theorem ursellOn_univ [Fintype V] [Nonempty V] (G : SimpleGraph V)
     rw [isConnectedBy_iff_reachable, connected_iff]
     simp [Preconnected, ‹Nonempty V›]
   exact if_congr this rfl rfl
+
+open Classical in
+/-- **The working form is the Ursell function of the induced graph**: on a nonempty finite vertex
+set, `G.ursellOn S = (G.induce S).ursellFunction`. -/
+theorem ursellOn_eq_ursellFunction_induce (G : SimpleGraph V) {S : Finset V} (hS : S.Nonempty) :
+    ursellOn G S = (G.induce (S : Set V)).ursellFunction := by
+  have : Nonempty (S : Set V) := hS.coe_sort
+  rw [← ursellOn_univ, induce, ursellOn_comap]
+  congr 1
+  ext x
+  simp
 
 end SimpleGraph
