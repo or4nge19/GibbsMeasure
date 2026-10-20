@@ -206,6 +206,53 @@ theorem ext_smul [Ring R] [CharZero R] {g g' : AffineSignedPerm ι}
   rw [smul_apply, smul_apply, hk] at h'
   simpa using h'
 
+/-! ### Signed permutations about the centre of the unit cube -/
+
+/-- **The signed permutations about the centre `½ (1, …, 1)` of the unit cube**,
+`x ↦ r (x + ½) − ½` (`centred_smul_add_half`): the symmetries of the half-integer lattice
+`ℤ^ι + ½` that fix the origin, as affine signed permutations of `ℤ^ι`, with translation part
+`(r.left i − 1) / 2 ∈ {0, −1}`. -/
+def centred : SignedPerm ι →* AffineSignedPerm ι where
+  toFun r := ⟨Multiplicative.ofAdd fun i ↦ if r.left i = 1 then 0 else -1, r⟩
+  map_one' := SemidirectProduct.ext (by ext; simp) rfl
+  map_mul' r r' := ext_smul (R := ℝ) fun y ↦ by
+    have key (r : SignedPerm ι) (y : ι → ℝ) :
+        (⟨Multiplicative.ofAdd fun i ↦ if r.left i = 1 then 0 else -1, r⟩ :
+          AffineSignedPerm ι) • y = r • (y + fun _ ↦ 2⁻¹) - fun _ ↦ 2⁻¹ := by
+      ext i
+      simp only [smul_apply, translationPart, toAdd_ofAdd, Pi.sub_apply, SignedPerm.smul_apply,
+        Pi.add_apply, Units.smul_def, zsmul_eq_mul, smul_add]
+      rcases Int.units_eq_one_or (r.left i) with h | h
+      · simp [h]
+      · simp [h, show (-1 : ℤˣ) ≠ 1 by decide]
+        ring
+    rw [mul_smul, key, key, key, sub_add_cancel, mul_smul]
+
+theorem centred_apply (r : SignedPerm ι) :
+    centred r = ⟨Multiplicative.ofAdd fun i ↦ if r.left i = 1 then 0 else -1, r⟩ :=
+  rfl
+
+@[simp]
+theorem centred_right (r : SignedPerm ι) : (centred r).right = r :=
+  rfl
+
+theorem centred_smul_apply [Ring R] (r : SignedPerm ι) (x : ι → R) (i : ι) :
+    (centred r • x) i = (if r.left i = 1 then 0 else -1) + r.left i • x (r.right⁻¹ i) := by
+  rw [smul_apply, SignedPerm.smul_apply]
+  simp only [centred_apply, translationPart, toAdd_ofAdd]
+  split_ifs <;> simp
+
+/-- **The centred signed permutations fix the centre of the cube**:
+`centred r • x + ½ = r • (x + ½)`. -/
+theorem centred_smul_add_half (r : SignedPerm ι) (y : ι → ℝ) :
+    centred r • y + (fun _ ↦ 2⁻¹) = r • (y + fun _ ↦ 2⁻¹) := by
+  ext i
+  rw [Pi.add_apply, centred_smul_apply, SignedPerm.smul_apply, Pi.add_apply]
+  rcases Int.units_eq_one_or (r.left i) with h | h
+  · simp [h]
+  · simp [h, show (-1 : ℤˣ) ≠ 1 by decide]
+    ring
+
 /-- A subgroup containing the signed permutations and one coordinate translation is
 everything. -/
 theorem eq_top_of_inr_mem_of_inl_single_mem [Finite ι] [DecidableEq ι]
