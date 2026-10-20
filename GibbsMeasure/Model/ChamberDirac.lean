@@ -101,11 +101,12 @@ The link field is a `U(1)` field `u : CubicalCell X (Fin d) 1 → Circle` on the
 * The boundary character `χ` of [Q]'s torus `(Γ, χ)`: after a choice of representatives it is a
   `±1` factor on the link field, so it is covered by the statements for every `u`; that
   identification of the matrices is not proved here.
-* The extreme Laurent coefficient (2.19)–(2.21) (`C_*^V`, independent of `M`), hence the lower
-  bound of (2.22) and `Z_𝕋[1] > 0`; the integrals of (2.22) themselves (the finite-volume law,
-  C8).
-* Covariance under the signed permutations (spin intertwiners `γ_n γ_5`, (2.12)) and charge
-  conjugation `C 𝒟_Aᵀ C⁻¹ = 𝒟_{-A}` ([Q] §2.4).
+* The extreme Laurent coefficient (2.19)–(2.21) (`C_*^V`, independent of `M`), hence the explicit
+  lower bound of (2.22). The non-vanishing it serves (`det 𝒟 ≢ 0`, so `Z_𝕋[1] > 0`) is proved by
+  the layer pencil in `Model/ChamberDirac/Determinant` (`exists_det_chamberDirac_ne_zero`), as is
+  charge conjugation (`det_chamberDirac_inv`); the integrals of (2.22) are
+  `Model/AbelianGauge/ChamberLaw`.
+* Covariance under the signed permutations (spin intertwiners `γ_n γ_5`, (2.12)).
 
 ## References
 

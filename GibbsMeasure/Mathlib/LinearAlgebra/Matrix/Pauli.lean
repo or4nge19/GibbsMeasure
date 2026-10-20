@@ -17,7 +17,8 @@ by `Fin 3`, form a Hermitian Clifford triple: they are Hermitian (`isHermitian_p
 `σ_μ σ_ν + σ_ν σ_μ = 2 δ_{μν}` (`pauli_mul_add_pauli_mul`). For any family with these Clifford
 relations, `(∑ a_μ γ_μ)² = (∑ a_μ²) 1` (`sum_smul_mul_sum_smul_of_anticomm`), so `γ_v` is an
 involution for a unit vector `v`; the doubled family `diag(σ_μ, -σ_μ)` again satisfies them
-(`fromBlocks_neg_anticomm`).
+(`fromBlocks_neg_anticomm`). The matrix `σ₂` carries the complex conjugate Pauli matrices to their
+negatives (`pauli_one_mul_map_star_mul_pauli_one`): it is the charge conjugation matrix.
 
 Searched (pin `d13f23b7`): `rg -i pauli Mathlib` finds only tactic documentation; Physlib has
 Pauli matrices, but it is not a dependency of this library.
@@ -78,5 +79,18 @@ theorem fromBlocks_neg_anticomm {ι n 𝕜 : Type*} [DecidableEq ι] [Fintype n]
   split_ifs
   · ext (i | i) (j | j) <;> simp [ofNat_apply]
   · simp
+
+/-- `σ₂² = 1`. -/
+theorem pauli_one_mul_pauli_one : pauli 1 * pauli 1 = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pauli, mul_apply, Fin.sum_univ_two]
+
+/-- **`σ₂` is the charge conjugation matrix**: it carries the complex conjugate Pauli matrices
+(`σ̄₁ = σ₁`, `σ̄₂ = -σ₂`, `σ̄₃ = σ₃`) to their negatives, `σ₂ σ̄_μ σ₂ = -σ_μ`. -/
+theorem pauli_one_mul_map_star_mul_pauli_one (μ : Fin 3) :
+    pauli 1 * (pauli μ).map star * pauli 1 = -pauli μ := by
+  fin_cases μ <;> ext i j <;>
+    simp only [mul_apply, Fin.sum_univ_two, map_apply, neg_apply] <;>
+    fin_cases i <;> fin_cases j <;> simp [pauli]
 
 end Matrix
