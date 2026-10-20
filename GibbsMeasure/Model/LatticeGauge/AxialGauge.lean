@@ -25,9 +25,10 @@ transformations equal to `1` at the block centres,
 
   `∫ F dν^L = ∫ F(U with every link of the axial trees set to 1) dν^L`,
 
-a case of the tree gauge (`integral_eq_integral_treeGauge`). After it the transport along every
-axial contour from a block centre is `1` (`pathHolonomy_torusAxial_eq_one`): this is the gauge
-`∏ δ(U(Γ_{y,x}))` on the blocks.
+a case of the tree gauge (`integral_eq_integral_treeGauge`). Every configuration with the axial
+tree links set to `1` satisfies the block axial gauge condition `U(Γ_{y,x}) = 1` for the axial
+contour `Γ_{y,x}` from the centre `y` of each block to each of its sites `x`
+(`pathHolonomy_torusAxial_eq_one`).
 
 **Block axial gauge with a gauge-fixing function** (`integral_prod_torusAxial_smul_eq_integral`).
 For `f ≥ 0` with `z = ∫ f dν ≠ 0`, inserting `∏_x f(U(Γ_{y,x})) / z` over the sites `x` that are
