@@ -34,8 +34,10 @@ graph is such a union, so `treeLength` is at most Bałaban's length, and every l
 * `le_treeLength_add_of_isConnected`: a lower bound in terms of the one-dimensional Hausdorff
   measure of connected sets passes to `treeLength`, since a network of length `ℓ` has
   `μH[1] ≤ ℓ` (`hausdorffMeasure_biUnion_segment_le`);
-* `treeLength_image_le`: a `K`-Lipschitz linear map multiplies tree lengths by at most `K`;
+* `treeLength_image_le`: a `K`-Lipschitz affine map multiplies tree lengths by at most `K`
+  (translations, `K = 1`; scalings);
 * composition (Bałaban, CMP 116 (2.27)): `treeLength_insert_le` (attach a set by one segment),
+  `treeLength_union_image_le` (attach `n` sets, each by one segment of length `≤ a`: `+ n a`),
   `treeLength_union_le` (join two networks by one segment of length `≤ a`), and
   `treeLength_biUnion_add_le` (`treeLength (⋃ Sᵢ) (⋃ 𝒬ᵢ) + a ≤ ∑ (treeLength Sᵢ 𝒬ᵢ + a)` along a
   connected graph of possible junctions of length `≤ a`).
@@ -156,6 +158,26 @@ theorem treeLength_insert_le {Q₀ Q : Set E} (hS : S ⊆ S') (hQ₀ : Q₀ ∈ 
           rw [Finset.sum_singleton, add_comm]
           gcongr
 
+/-- **Attaching finitely many sets by segments.** If for each `i ∈ s` there is `Q₀ ∈ 𝒬` such that
+from every point `y` of `Q₀ ∩ S` a segment `[y, z]` of length `≤ a` inside `S` reaches `Q i`, then
+`treeLength S (𝒬 ∪ Q '' s) ≤ treeLength S 𝒬 + #s * a`. -/
+theorem treeLength_union_image_le {ι : Type*} (s : Finset ι) (Q : ι → Set E)
+    (h : ∀ i ∈ s, ∃ Q₀ ∈ 𝒬, ∀ y ∈ Q₀ ∩ S, ∃ z ∈ Q i, segment ℝ y z ⊆ S ∧ edist y z ≤ a) :
+    treeLength S (𝒬 ∪ Q '' s) ≤ treeLength S 𝒬 + s.card * a := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    obtain ⟨Q₀, hQ₀, hseg⟩ := h i (Finset.mem_insert_self i s)
+    have ih' := ih fun j hj => h j (Finset.mem_insert_of_mem hj)
+    have e : 𝒬 ∪ Q '' ↑(insert i s) = insert (Q i) (𝒬 ∪ Q '' s) := by
+      rw [Finset.coe_insert, image_insert_eq, union_insert]
+    rw [e, Finset.card_insert_of_notMem hi, Nat.cast_add, Nat.cast_one, add_one_mul,
+      ← add_assoc]
+    calc treeLength S (insert (Q i) (𝒬 ∪ Q '' s)) ≤ treeLength S (𝒬 ∪ Q '' s) + a :=
+          treeLength_insert_le subset_rfl (mem_union_left _ hQ₀) hseg
+      _ ≤ treeLength S 𝒬 + s.card * a + a := by gcongr
+
 /-- **Joining two networks by one segment.** If every point of `Q₁ ∈ 𝒬₁` is joined to every point
 of `Q₂ ∈ 𝒬₂` by a segment of length `≤ a` inside `S₁ ∪ S₂`, then
 `treeLength (S₁ ∪ S₂) (𝒬₁ ∪ 𝒬₂) ≤ treeLength S₁ 𝒬₁ + treeLength S₂ 𝒬₂ + a`. -/
@@ -246,8 +268,9 @@ theorem treeLength_biUnion_add_le {ι : Type*} (G : SimpleGraph ι) {s : Finset 
     _ ≤ ∑ i ∈ s.erase k, (treeLength (S i) (𝒬 i) + a) + (treeLength (S k) (𝒬 k) + a) := by
         gcongr
 
-/-- A `K`-Lipschitz linear map, `K ≠ 0`, multiplies tree lengths by at most `K`. -/
-theorem treeLength_image_le (f : E →ₗ[ℝ] F) {K : ℝ≥0} (hK : K ≠ 0) (hf : LipschitzWith K f) :
+/-- A `K`-Lipschitz affine map, `K ≠ 0`, multiplies tree lengths by at most `K`: it maps
+segments onto segments and networks onto networks. -/
+theorem treeLength_image_le (f : E →ᵃ[ℝ] F) {K : ℝ≥0} (hK : K ≠ 0) (hf : LipschitzWith K f) :
     treeLength (f '' S) ((f '' ·) '' 𝒬) ≤ K * treeLength S 𝒬 := by
   classical
   simp only [treeLength, ENNReal.mul_iInf_of_ne (ENNReal.coe_ne_zero.2 hK) ENNReal.coe_ne_top]
@@ -256,7 +279,7 @@ theorem treeLength_image_le (f : E →ₗ[ℝ] F) {K : ℝ≥0} (hK : K ≠ 0) (
       f '' ⋃ e ∈ T, segment ℝ e.1 e.2 := by
     rw [Finset.set_biUnion_finset_image, image_iUnion₂]
     refine iUnion₂_congr fun e _ => ?_
-    exact (image_segment ℝ f.toAffineMap e.1 e.2).symm
+    exact (image_segment ℝ f e.1 e.2).symm
   have hc : IsConnected (⋃ e ∈ T.image (Prod.map f f), segment ℝ e.1 e.2) := by
     rw [hU]
     exact hT.1.image _ hf.continuous.continuousOn
