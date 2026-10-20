@@ -54,6 +54,7 @@ is one, so lower bounds on `d(X)` hold for Bałaban's tree-graph infimum). With 
 * **scaling with the hull** (CMP 116 (2.36), stated there without proof), for coarse sets `X'`
   between the blocks of `X` and the blocks of its hull `X̃` (the cubes touching `X`):
   `treeLength_coarse_hull_le`: `L d(X') ≤ d(X) + √d #X'` for every `L ≥ 1`;
+  `treeLength_coarse_hull_le_add_mul`: `L d(X') ≤ (1 + C/L) d(X) + C`, `C = 9ᵈ √d`, every `L ≥ 1`;
   `treeLength_coarse_hull_eq_zero`: `d(X') = 0` if `d(X) + 2 < L`;
   `treeLength_coarse_hull_le_two_mul`, `treeLength_coarse_hull_le_two_mul_of_hull`: Bałaban's
   `L d(X') ≤ 2 d(X)` for `L ≥ 3 √d 3ᵈ + 2`. For Bałaban's `L` (odd, `> 11`) the factor `2` is
@@ -629,6 +630,60 @@ theorem treeLength_coarse_hull_le_two_mul {L : ℕ}
     ← ENNReal.ofReal_mul (Nat.cast_nonneg L), ← ENNReal.ofReal_ofNat 2,
     ← ENNReal.ofReal_mul zero_le_two]
   exact ENNReal.ofReal_le_ofReal hreal
+
+/-- **Scaling with the hull, in the form `L d(X') ≤ (1 + C/L) d(X) + C`**, `C = 9ᵈ √d`, for every
+`L ≥ 1`, in the setting of `treeLength_coarse_hull_le`: each block of `X'` lies within one block, in
+every coordinate, of a block of `X`, so `#X' ≤ 3ᵈ #X_c` for the blocks `X_c` of `X`, and
+`#X_c ≤ 3ᵈ (L⁻¹ d(X) + 1)` by the volume bound and `treeLength_coarse_le`. -/
+theorem treeLength_coarse_hull_le_add_mul {L : ℕ} (hL : 0 < L) {X X' : Finset (ι → ℤ)}
+    (hXX' : ∀ n ∈ X, (fun i => n i / (L : ℤ)) ∈ X')
+    (hX' : ∀ m ∈ X', ∃ n ∈ X, ∃ k : ι → ℤ, (∀ i, |k i - n i| ≤ 1) ∧
+      (fun i => k i / (L : ℤ)) = m) :
+    (L : ℝ≥0∞) * treeLength (⋃ m ∈ X', unitCube m) (unitCube '' X') ≤
+      treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) +
+        9 ^ Fintype.card ι * ENNReal.ofReal √(Fintype.card ι) *
+          ((L : ℝ≥0∞)⁻¹ * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) + 1) := by
+  classical
+  have hL' : (L : ℤ) ≠ 0 := by exact_mod_cast hL.ne'
+  have hLpos : (0 : ℤ) < L := by exact_mod_cast hL
+  set Xc := X.image fun n i => n i / (L : ℤ)
+  have hsub : X' ⊆
+      Xc.biUnion fun m => Fintype.piFinset fun i => Finset.Icc (m i - 1) (m i + 1) := by
+    intro m hm
+    obtain ⟨n, hn, k, hk, rfl⟩ := hX' m hm
+    refine Finset.mem_biUnion.2 ⟨fun i => n i / L, Finset.mem_image_of_mem _ hn,
+      Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2 ⟨?_, ?_⟩⟩
+    · have := abs_le.1 (hk i)
+      calc n i / L - 1 = (n i + (-1) * L) / L := by rw [Int.add_mul_ediv_right _ _ hL']; ring
+        _ ≤ k i / L := Int.ediv_le_ediv hLpos (by nlinarith)
+    · have := abs_le.1 (hk i)
+      calc k i / L ≤ (n i + 1 * L) / L := Int.ediv_le_ediv hLpos (by nlinarith)
+        _ = n i / L + 1 := Int.add_mul_ediv_right _ _ hL'
+  have hcard : (X'.card : ℝ≥0∞) ≤ 3 ^ Fintype.card ι * Xc.card := by
+    have h := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+    have h3 : ∀ m ∈ Xc, (Fintype.piFinset fun i => Finset.Icc (m i - 1) (m i + 1)).card =
+        3 ^ Fintype.card ι := fun m _ => by
+      rw [Fintype.card_piFinset]
+      simp only [Int.card_Icc]
+      rw [Finset.prod_congr rfl fun i _ => (by omega : (m i + 1 + 1 - (m i - 1)).toNat = 3),
+        Finset.prod_const, Finset.card_univ]
+    rw [Finset.sum_congr rfl h3, Finset.sum_const, smul_eq_mul, mul_comm] at h
+    exact_mod_cast h
+  have hXc : (Xc.card : ℝ≥0∞) ≤ 3 ^ Fintype.card ι *
+      ((L : ℝ≥0∞)⁻¹ * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) + 1) :=
+    (card_le_three_pow_mul_treeLength_add_one _ Xc).trans
+      (by gcongr; exact treeLength_coarse_le hL X)
+  refine (treeLength_coarse_hull_le hL hXX' hX').trans (add_le_add le_rfl ?_)
+  calc (X'.card : ℝ≥0∞) * ENNReal.ofReal √(Fintype.card ι)
+      ≤ 3 ^ Fintype.card ι * (3 ^ Fintype.card ι *
+          ((L : ℝ≥0∞)⁻¹ * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) + 1)) *
+        ENNReal.ofReal √(Fintype.card ι) := by
+        gcongr
+        exact hcard.trans (by gcongr)
+    _ = _ := by
+        rw [show (9 : ℝ≥0∞) ^ Fintype.card ι = 3 ^ Fintype.card ι * 3 ^ Fintype.card ι by
+          rw [← mul_pow]; norm_num]
+        ring
 
 variable [DecidableEq ι]
 

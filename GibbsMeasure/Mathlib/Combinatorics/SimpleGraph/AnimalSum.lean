@@ -182,8 +182,9 @@ subfamilies `D ⊆ 𝒞` with union `U`, `∑_D ∏_{S ∈ D} α e^{-κ size S} 
 Proof: `α e^{-κ size S} ≤ (e^{-K₀})^{#S} e^{-κ size S / 2}` by the volume bound, and the weights
 `e^{-κ size S / 2}` of the sets through a point sum to at most `K₀`; apply
 `Finset.sum_cover_prod_pow_card_mul_le_one` with `ε = e^{-K₀}`. Bałaban's `α₆`, `δκ`, `d_k` are
-`α`, `κ`, `size`; "`κ` sufficiently large and `α₆` sufficiently small" is made explicit, and
-neither `U` nor the sets of `𝒞` need be inside a fixed domain. -/
+`α`, `κ`, `size`, his `Y₀` is `U` and his families are those of connected subdomains of `Y₀`;
+"`κ` sufficiently large and `α₆` sufficiently small" is made explicit, and `U` need not be
+connected. -/
 theorem sum_cover_prod_exp_neg_mul_le_one [DecidableEq V] [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 ≤ Δ)
     (hΔ : ∀ v, G.degree v ≤ Δ) {𝒞 : Finset (Finset V)}
     (h𝒞 : ∀ S ∈ 𝒞, (G.induce (S : Set V)).Connected) (size : Finset V → ℝ) {c α κ : ℝ}
