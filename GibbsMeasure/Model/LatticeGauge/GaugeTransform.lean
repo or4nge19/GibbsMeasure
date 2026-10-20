@@ -6,7 +6,9 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Basic
+public import GibbsMeasure.Prereqs.Transformation
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.Tactic.Group
 
 /-!
@@ -20,10 +22,16 @@ action of the group `S → G` (`gaugeTransform_one`, `gaugeTransform_mul`), and 
 edge, so it moves a field with one edge reset by `Function.update` to the transformed field with
 that edge reset to the transformed value (`gaugeTransform_update`).
 
-For a measure `ν` on `G` invariant under left and right multiplication (a Haar probability on a
-compact group, `MeasureTheory.Measure.IsHaarMeasure.isMulRightInvariant_of_compactSpace`), every
-gauge transformation preserves the product prior `ν^L` (`measurePreserving_gaugeTransform`): on
-each edge it is a left translation followed by a right translation.
+As a transformation of the configuration space in the sense of Georgii (5.1)
+(`MeasureTheory.GibbsMeasure.Transformation`), a gauge transformation fixes the edges and changes
+the spin on `l` by `g ↦ u (src l) * g * (u (tgt l))⁻¹` (`LatticeGauge.gaugeTransformation`, acting
+as `gaugeTransform`, `gaugeTransformation_toFun`); this is the form in which it enters Gibbs
+specifications and their symmetries. For a measure `ν` on `G` invariant under left and right
+multiplication (a Haar probability on a compact group,
+`MeasureTheory.Measure.IsHaarMeasure.isMulRightInvariant_of_compactSpace`), every gauge
+transformation preserves `ν` on each edge (`measurePreserving_gaugeTransformation_spin`), hence the
+product prior `ν^L` (`measurePreserving_gaugeTransform`): on each edge it is a left translation
+followed by a right translation.
 
 On a lattice `X` with unit steps `e : ι → X`, the link `⟨x, μ⟩` is the edge from `x` to
 `x + e μ` (`LatticeLink.target`), and the holonomy of the square at `x` is conjugated by the frame
@@ -90,6 +98,24 @@ theorem measurePreserving_gaugeTransform [Fintype L] (ν : Measure G) [SigmaFini
       (Measure.pi fun _ : L ↦ ν) :=
   measurePreserving_pi (fun _ : L ↦ ν) (fun _ : L ↦ ν) fun l ↦
     (measurePreserving_mul_right ν (u (tgt l))⁻¹).comp (measurePreserving_mul_left ν (u (src l)))
+
+/-- **A gauge transformation as a transformation of the configuration space** (Georgii (5.1)): the
+edges stay, and the spin on the edge `l` changes by `g ↦ u (src l) * g * (u (tgt l))⁻¹`. It acts on
+fields as `gaugeTransform` (`gaugeTransformation_toFun`). -/
+def gaugeTransformation (u : S → G) : MeasureTheory.GibbsMeasure.Transformation L G where
+  sites := Equiv.refl L
+  spin l := (MeasurableEquiv.mulLeft (u (src l))).trans (MeasurableEquiv.mulRight (u (tgt l))⁻¹)
+
+@[simp]
+theorem gaugeTransformation_toFun (u : S → G) :
+    (gaugeTransformation src tgt u).toFun = gaugeTransform src tgt u :=
+  rfl
+
+/-- A gauge transformation preserves a left and right invariant measure on every edge. -/
+theorem measurePreserving_gaugeTransformation_spin (ν : Measure G) [ν.IsMulLeftInvariant]
+    [ν.IsMulRightInvariant] (u : S → G) (l : L) :
+    MeasurePreserving ((gaugeTransformation src tgt u).spin l) ν ν :=
+  (measurePreserving_mul_right ν _).comp (measurePreserving_mul_left ν _)
 
 end Measure
 

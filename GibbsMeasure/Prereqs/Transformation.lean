@@ -340,6 +340,25 @@ end Transformation
 
 /-! ### Transformations with measure-preserving spins preserve the product field -/
 
+/-- `τ` reindexes the configuration along `τ_*` and then applies the spins `τ_i`. -/
+lemma Transformation.toFun_eq_comp_piCongrLeft (τ : Transformation S E) :
+    τ.toFun = (fun x (i : S) ↦ τ.spin i (x i)) ∘
+      ⇑(MeasurableEquiv.piCongrLeft (fun _ : S ↦ E) τ.sites) := by
+  funext ω i
+  obtain ⟨j, rfl⟩ := τ.sites.surjective i
+  change τ.spin _ (ω (τ.sites.symm (τ.sites j)))
+      = τ.spin _ ((MeasurableEquiv.piCongrLeft (fun _ : S ↦ E) τ.sites) ω (τ.sites j))
+  rw [MeasurableEquiv.piCongrLeft_apply_apply, Equiv.symm_apply_apply]
+
+/-- A transformation whose spins preserve `λ` preserves the product measure `λ^S` on finitely many
+sites. -/
+lemma Transformation.measurePreserving_pi [Fintype S] (τ : Transformation S E) {ν : Measure E}
+    [SigmaFinite ν] (hτ : ∀ i, MeasurePreserving (τ.spin i) ν ν) :
+    MeasurePreserving τ.toFun (Measure.pi fun _ : S ↦ ν) (Measure.pi fun _ : S ↦ ν) := by
+  rw [τ.toFun_eq_comp_piCongrLeft]
+  exact (MeasureTheory.measurePreserving_pi _ _ hτ).comp
+    (measurePreserving_piCongrLeft (fun _ : S ↦ ν) τ.sites)
+
 /-- A transformation whose spins preserve `λ` preserves the product field `λ^S`: Georgii's remark
 in Examples (5.20)(2)–(3) that the boundary fields may be taken to be
 `ν = (λ(E)⁻¹ λ)^S ∈ 𝓟_I(Ω, 𝓕)`. In particular the product field is invariant under every
@@ -349,13 +368,7 @@ lemma Transformation.measurePreserving_infinitePi (τ : Transformation S E) {ν 
     MeasurePreserving τ.toFun (Measure.infinitePi fun _ : S ↦ ν)
       (Measure.infinitePi fun _ : S ↦ ν) := by
   refine ⟨τ.measurable_toFun, ?_⟩
-  have hfun : τ.toFun = (fun x (i : S) ↦ τ.spin i (x i)) ∘
-      ⇑(MeasurableEquiv.piCongrLeft (fun _ : S ↦ E) τ.sites) := by
-    funext ω i
-    obtain ⟨j, rfl⟩ := τ.sites.surjective i
-    change τ.spin _ (ω (τ.sites.symm (τ.sites j)))
-        = τ.spin _ ((MeasurableEquiv.piCongrLeft (fun _ : S ↦ E) τ.sites) ω (τ.sites j))
-    rw [MeasurableEquiv.piCongrLeft_apply_apply, Equiv.symm_apply_apply]
+  have hfun := τ.toFun_eq_comp_piCongrLeft
   calc (Measure.infinitePi fun _ : S ↦ ν).map τ.toFun
       = ((Measure.infinitePi fun _ : S ↦ ν).map
           (MeasurableEquiv.piCongrLeft (fun _ : S ↦ E) τ.sites)).map
