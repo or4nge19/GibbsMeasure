@@ -465,14 +465,14 @@ theorem IsExpBarycenter.unitary_mul_mul (h : IsExpBarycenter r U V) {u v : A}
   let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   obtain ⟨X, hX, hUV, hs⟩ := h
   refine ⟨fun j ↦ u * X j * star u, fun j ↦ ?_, fun j ↦ ?_, ?_⟩
-  · show ‖u * X j * star u‖ < r
+  · change ‖u * X j * star u‖ < r
     rw [mul_assoc, CStarRing.norm_coe_unitary_mul ⟨u, hu⟩,
       CStarRing.norm_mul_coe_unitary _ ⟨star u, Unitary.star_mem hu⟩]
     exact hX j
   · have hsc : SemiconjBy u (X j) (u * X j * star u) := by
-      show u * X j = u * X j * star u * u
+      change u * X j = u * X j * star u * u
       rw [mul_assoc (u * X j), Unitary.star_mul_self_of_mem hu, mul_one]
-    show u * U j * v = exp (u * X j * star u) * (u * V * v)
+    change u * U j * v = exp (u * X j * star u) * (u * V * v)
     simp only [hUV j, ← mul_assoc]
     rw [hsc.exp_right]
   · simp only [← Finset.sum_mul, ← Finset.mul_sum, hs, mul_zero, zero_mul]
@@ -519,14 +519,14 @@ theorem eventually_isExpBarycenter_star [Nonempty ι] :
   have hVu := hunit U V hU hV
   obtain ⟨X, hX, hUV, hs⟩ := hV
   refine ⟨fun j ↦ star V * star (X j) * V, fun j ↦ ?_, fun j ↦ ?_, ?_⟩
-  · show ‖star V * star (X j) * V‖ < r
+  · change ‖star V * star (X j) * V‖ < r
     rw [mul_assoc, CStarRing.norm_coe_unitary_mul ⟨star V, Unitary.star_mem hVu⟩,
       CStarRing.norm_mul_coe_unitary _ ⟨V, hVu⟩, norm_star]
     exact hX j
   · have hsc : SemiconjBy (star V) (star (X j)) (star V * star (X j) * V) := by
-      show star V * star (X j) = star V * star (X j) * V * star V
+      change star V * star (X j) = star V * star (X j) * V * star V
       rw [mul_assoc (star V * star (X j)), Unitary.mul_star_self_of_mem hVu, mul_one]
-    show star (U j) = exp (star V * star (X j) * V) * star V
+    change star (U j) = exp (star V * star (X j) * V) * star V
     rw [hUV j, star_mul, star_exp, hsc.exp_right]
   · simp only [← Finset.sum_mul, ← Finset.mul_sum, ← star_sum, hs, star_zero, mul_zero,
       zero_mul]
