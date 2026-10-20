@@ -34,16 +34,30 @@ is one, so lower bounds on `d(X)` hold for Bałaban's tree-graph infimum). With 
   `M⁻⁴|Y| ≤ 3·2³ d_k(Y)`, false for a single cube (`d = 0`); [CA] proves `5ᵈ (d + 1)` by disjoint
   balls, [CA] III (S5)(a) `2·3ᵈ (d + 1)` by chopping an Euler tour;
 * **upper bound** `treeLength_add_one_le_card`: `d(X) + 1 ≤ #X` for wall-connected `X` (the second
-  half of (2.30)): attach the cubes one at a time by unit segments;
+  half of (2.30)): attach the cubes one at a time by unit segments
+  (`treeLength_insert_le_add_one`);
+* **spread** `ofReal_abs_sub_le_treeLength_add_one`: `|nᵢ - mᵢ| ≤ d(X) + 1` for `n, m ∈ X` ([CA] I
+  (g2): `X` lies in a box of side `d(X) + 2`);
 * **domain count** (CMP 109 (0.26), CMP 116 (1.26), [CA] (g1)), now unconditional:
   `summable_exp_neg_mul_treeLength`, `tsum_exp_neg_mul_treeLength_le`: on `ℤᵈ`,
   `∑_{X ∋ x wall-connected} exp(-κ d(X)) ≤ e^{κ(d)} / (4d²(e - 1))` for
   `κ ≥ κ(d) = 5ᵈ (2 log 2d + 1)`;
+* **family sum** (CMP 116 (2.29)) `sum_cover_prod_exp_neg_mul_treeLength_le_one`:
+  `∑_D ∏_{Y ∈ D} α e^{-κ d(Y)} ≤ 1` over the families `D` of wall-connected domains with union
+  `Y₀`, for `α ≤ e^{-3ᵈ K}`, `κ ≥ 2 max(κ₃, 3ᵈ K)`, `κ₃ = 3ᵈ (2 log 2d + 1)`,
+  `K = e^{κ₃} / (4d² (e - 1))`;
 * **composition** (CMP 116 (2.27)) `treeLength_biUnion_add_le_of_cubes`: for domains `Y ∈ D` with
   wall-connected union `Y₀`, `d(Y₀) + a ≤ ∑_{Y ∈ D} (d(Y) + a)` for every `a ≥ √(d + 3)`, the
   diameter of two cubes sharing a wall; Bałaban's `a = 5` is admissible for `d ≤ 22`;
 * **scaling** (CMP 116 (1.31), [CA] III lem-blind-counts (v)) `treeLength_coarse_le`: grouping the
-  cubes into blocks of `Lᵈ` (corner `n ↦ ⌊n / L⌋`), `d_coarse(X') ≤ L⁻¹ d(X)`.
+  cubes into blocks of `Lᵈ` (corner `n ↦ ⌊n / L⌋`), `d_coarse(X') ≤ L⁻¹ d(X)`;
+* **scaling with the hull** (CMP 116 (2.36), stated there without proof), for coarse sets `X'`
+  between the blocks of `X` and the blocks of its hull `X̃` (the cubes touching `X`):
+  `treeLength_coarse_hull_le`: `L d(X') ≤ d(X) + √d #X'` for every `L ≥ 1`;
+  `treeLength_coarse_hull_eq_zero`: `d(X') = 0` if `d(X) + 2 < L`;
+  `treeLength_coarse_hull_le_two_mul`, `treeLength_coarse_hull_le_two_mul_of_hull`: Bałaban's
+  `L d(X') ≤ 2 d(X)` for `L ≥ 3 √d 3ᵈ + 2`. For Bałaban's `L` (odd, `> 11`) the factor `2` is
+  neither proved nor refuted here.
 -/
 
 @[expose] public section
@@ -84,6 +98,28 @@ theorem image_inv_smul_unitCube_subset {L : ℕ} (hL : 0 < L) (n : ι → ℤ) :
   simp only [PiLp.smul_apply, smul_eq_mul]
   rw [inv_mul_eq_div, le_div_iff₀ hL', div_le_iff₀ hL']
   constructor <;> linarith
+
+/-- A unit cube is convex. -/
+theorem convex_unitCube (n : ι → ℤ) : Convex ℝ (unitCube n) := by
+  intro x hx y hy a b ha hb hab i
+  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  obtain ⟨hx₁, hx₂⟩ := hx i
+  obtain ⟨hy₁, hy₂⟩ := hy i
+  have e : a * n i + b * n i = n i := by rw [← add_mul, hab, one_mul]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left hx₁ ha, mul_le_mul_of_nonneg_left hy₁ hb,
+    mul_le_mul_of_nonneg_left hx₂ ha, mul_le_mul_of_nonneg_left hy₂ hb]
+
+/-- Two cubes whose corners differ by at most `1` in every coordinate (the cube of `k` touches the
+cube of `n`) share the point with coordinates `max nᵢ kᵢ`. -/
+theorem toLp_max_mem_unitCube {n k : ι → ℤ} (h : ∀ i, |k i - n i| ≤ 1) :
+    WithLp.toLp 2 (fun i => (max (n i) (k i) : ℝ)) ∈ unitCube n ∩ unitCube k := by
+  refine ⟨fun i => ?_, fun i => ?_⟩ <;>
+  · have := abs_le.1 (h i)
+    have h₁ : (k i : ℝ) ≤ n i + 1 := by exact_mod_cast (by omega : k i ≤ n i + 1)
+    have h₂ : (n i : ℝ) ≤ k i + 1 := by exact_mod_cast (by omega : n i ≤ k i + 1)
+    constructor
+    · first | exact le_max_left _ _ | exact le_max_right _ _
+    · exact max_le (by linarith) (by linarith)
 
 variable [Fintype ι]
 
@@ -211,6 +247,18 @@ theorem segment_subset_unitCube_union_and_edist_le {n m : ι → ℤ} (hnm : ∑
     rw [edist_dist]
     exact ENNReal.ofReal_le_ofReal (dist_le_sqrt_of_mem_unitCube hnm hx hy)⟩
 
+/-- Points of one unit cube are at distance at most `√d`. -/
+theorem dist_le_sqrt_card_of_mem_unitCube {n : ι → ℤ} {x y : EuclideanSpace ℝ ι}
+    (hx : x ∈ unitCube n) (hy : y ∈ unitCube n) : dist x y ≤ √(Fintype.card ι) := by
+  rw [EuclideanSpace.dist_eq]
+  refine Real.sqrt_le_sqrt ?_
+  calc ∑ i, dist (x i) (y i) ^ 2 ≤ ∑ _i : ι, (1 : ℝ) := Finset.sum_le_sum fun i _ => by
+        rw [Real.dist_eq, sq_abs]
+        obtain ⟨hx₁, hx₂⟩ := hx i
+        obtain ⟨hy₁, hy₂⟩ := hy i
+        nlinarith
+    _ = Fintype.card ι := by simp
+
 /-! ### The volume bound -/
 
 /-- **A connected set of length `ℓ` meets at most `3ᵈ (ℓ + 1)` unit cubes**, `ℓ = μH[1] Γ`: the
@@ -282,6 +330,29 @@ theorem card_le_three_pow_mul_treeLength_add_one (S : Set (EuclideanSpace ℝ ι
   exact card_le_three_pow_mul_hausdorffMeasure_add_one hΓ.isPreconnected F fun n hn =>
     hΓF _ (mem_image_of_mem _ (Finset.mem_coe.2 hn))
 
+/-- **Tree length bounds the spread of the corners**: for cubes `n, m ∈ F` and any ambient set,
+`|nᵢ - mᵢ| ≤ treeLength S {cubes of F} + 1` in every coordinate `i`. A connected set meeting both
+cubes has points `x, y` in them with `|nᵢ - mᵢ| ≤ |xᵢ - yᵢ| + 1 ≤ μH[1] Γ + 1`. -/
+theorem ofReal_abs_sub_le_treeLength_add_one (S : Set (EuclideanSpace ℝ ι))
+    {F : Finset (ι → ℤ)} {n m : ι → ℤ} (hn : n ∈ F) (hm : m ∈ F) (i : ι) :
+    ENNReal.ofReal |(n i : ℝ) - m i| ≤ treeLength S (unitCube '' F) + 1 := by
+  refine le_treeLength_add_of_isConnected fun Γ hΓ _ hΓF => ?_
+  obtain ⟨x, hxn, hxΓ⟩ := hΓF _ (mem_image_of_mem _ (Finset.mem_coe.2 hn))
+  obtain ⟨y, hym, hyΓ⟩ := hΓF _ (mem_image_of_mem _ (Finset.mem_coe.2 hm))
+  calc ENNReal.ofReal |(n i : ℝ) - m i| ≤ ENNReal.ofReal (dist x y + 1) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        have h := PiLp.dist_apply_le x y i
+        rw [Real.dist_eq] at h
+        obtain ⟨h₁, h₂⟩ := abs_le.1 (h.trans le_rfl)
+        obtain ⟨hx₁, hx₂⟩ := hxn i
+        obtain ⟨hy₁, hy₂⟩ := hym i
+        exact abs_le.2 ⟨by linarith, by linarith⟩
+    _ = edist x y + 1 := by
+        rw [ENNReal.ofReal_add dist_nonneg zero_le_one, ← edist_dist, ENNReal.ofReal_one]
+    _ ≤ μH[1] Γ + 1 := by
+        gcongr
+        exact hΓ.isPreconnected.edist_le_hausdorffMeasure hxΓ hyΓ
+
 /-! ### Scaling -/
 
 /-- **Scaling of the linear size** (CMP 116 (1.31), [CA] III lem-blind-counts (v)). Group the
@@ -312,9 +383,208 @@ theorem treeLength_coarse_le {L : ℕ} (hL : 0 < L) (X : Finset (ι → ℤ)) :
           exact ⟨f '' unitCube k, mem_image_of_mem _ (mem_image_of_mem _ hk),
             hf_apply ▸ image_inv_smul_unitCube_subset hL k⟩
     _ ≤ ((L : ℝ≥0)⁻¹ : ℝ≥0) * treeLength (⋃ k ∈ X, unitCube k) (unitCube '' X) := by
-        exact treeLength_image_le f (inv_ne_zero hL₀) hf
+        exact treeLength_image_le f.toAffineMap (inv_ne_zero hL₀) hf
     _ = (L : ℝ≥0∞)⁻¹ * treeLength (⋃ k ∈ X, unitCube k) (unitCube '' X) := by
         rw [ENNReal.coe_inv hL₀, ENNReal.coe_natCast]
+
+/-! ### Scaling with the hull -/
+
+/-- **Scaling with the hull, additive form** (CMP 116 (2.36) in the form `L d' ≤ d + C`). Group
+the cubes of `ℤ^ι` into blocks of `Lᵈ` as in `treeLength_coarse_le`. Let `X'` be a set of blocks
+containing the blocks of the cubes of `X` and contained in the blocks of the cubes touching `X`
+(differing by at most `1` in every coordinate from a cube of `X`), such as the blocks of
+Bałaban's hull `X̃`. Then `L d(X') ≤ d(X) + √d #X'`: a network of `X` scaled by `L⁻¹` lies in `X'`
+and meets the blocks of `X`; each other block of `X'` touches a scaled cube of `X` met by the
+network, and is reached inside it by a segment of length `≤ √d / L`. -/
+theorem treeLength_coarse_hull_le {L : ℕ} (hL : 0 < L) {X X' : Finset (ι → ℤ)}
+    (hXX' : ∀ n ∈ X, (fun i => n i / (L : ℤ)) ∈ X')
+    (hX' : ∀ m ∈ X', ∃ n ∈ X, ∃ k : ι → ℤ, (∀ i, |k i - n i| ≤ 1) ∧
+      (fun i => k i / (L : ℤ)) = m) :
+    (L : ℝ≥0∞) * treeLength (⋃ m ∈ X', unitCube m) (unitCube '' X') ≤
+      treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) +
+        X'.card * ENNReal.ofReal √(Fintype.card ι) := by
+  classical
+  have hL₀ : (L : ℝ≥0) ≠ 0 := by exact_mod_cast hL.ne'
+  set S' := ⋃ m ∈ X', unitCube m
+  let f : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι := (L : ℝ)⁻¹ • LinearMap.id
+  have hf_apply : ⇑f = ((L : ℝ)⁻¹ • ·) := rfl
+  have hf : LipschitzWith (L : ℝ≥0)⁻¹ f := by
+    have := lipschitzWith_smul (β := EuclideanSpace ℝ ι) ((L : ℝ)⁻¹)
+    rwa [nnnorm_inv, Real.nnnorm_natCast] at this
+  have hfX : ∀ n ∈ X, f '' unitCube n ⊆ S' := fun n hn =>
+    (hf_apply ▸ image_inv_smul_unitCube_subset hL n).trans
+      (Finset.subset_set_biUnion_of_mem (hXX' n hn))
+  set 𝒬₀ : Set (Set (EuclideanSpace ℝ ι)) := (f '' ·) '' (unitCube '' X)
+  -- the scaled network of `X`
+  have h₁ : treeLength S' 𝒬₀ ≤
+      (L : ℝ≥0∞)⁻¹ * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) := by
+    calc treeLength S' 𝒬₀ ≤ treeLength (f '' ⋃ n ∈ X, unitCube n) 𝒬₀ := by
+          refine treeLength_anti ?_
+          rw [image_iUnion₂]
+          exact iUnion₂_subset fun n hn => hfX n hn
+      _ ≤ ((L : ℝ≥0)⁻¹ : ℝ≥0) * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) :=
+          treeLength_image_le f.toAffineMap (inv_ne_zero hL₀) hf
+      _ = _ := by rw [ENNReal.coe_inv hL₀, ENNReal.coe_natCast]
+  -- one segment of length `≤ √d / L` per block of `X'`
+  have h₂ : treeLength S' (𝒬₀ ∪ unitCube '' X') ≤ treeLength S' 𝒬₀ +
+      X'.card * ((L : ℝ≥0∞)⁻¹ * ENNReal.ofReal √(Fintype.card ι)) := by
+    refine treeLength_union_image_le X' unitCube fun m hm => ?_
+    obtain ⟨n, hn, k, hk, rfl⟩ := hX' m hm
+    refine ⟨f '' unitCube n, mem_image_of_mem _ (mem_image_of_mem _ hn), ?_⟩
+    rintro _ ⟨⟨x, hx, rfl⟩, -⟩
+    obtain ⟨hwn, hwk⟩ := toLp_max_mem_unitCube hk
+    refine ⟨f _, image_inv_smul_unitCube_subset hL k (mem_image_of_mem _ hwk), ?_, ?_⟩
+    · rw [← LinearMap.coe_toAffineMap, ← image_segment]
+      exact (image_mono ((convex_unitCube n).segment_subset hx hwn)).trans (hfX n hn)
+    · rw [hf_apply, edist_smul₀, nnnorm_inv, Real.nnnorm_natCast, ENNReal.smul_def, smul_eq_mul,
+        ENNReal.coe_inv hL₀, ENNReal.coe_natCast, edist_dist]
+      gcongr
+      exact dist_le_sqrt_card_of_mem_unitCube hx hwn
+  have hLtop : (L : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top L
+  have hL0 : (L : ℝ≥0∞) ≠ 0 := by exact_mod_cast hL.ne'
+  calc (L : ℝ≥0∞) * treeLength S' (unitCube '' X')
+      ≤ L * treeLength S' (𝒬₀ ∪ unitCube '' X') := by
+        gcongr
+        exact treeLength_mono subset_union_right
+    _ ≤ L * ((L : ℝ≥0∞)⁻¹ * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) +
+          X'.card * ((L : ℝ≥0∞)⁻¹ * ENNReal.ofReal √(Fintype.card ι))) := by
+        gcongr
+        exact h₂.trans (by gcongr)
+    _ = (L * (L : ℝ≥0∞)⁻¹) * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) +
+          X'.card * ((L * (L : ℝ≥0∞)⁻¹) * ENNReal.ofReal √(Fintype.card ι)) := by ring
+    _ = _ := by rw [ENNReal.mul_inv_cancel hL0 hLtop, one_mul, one_mul]
+
+/-- **Small domains have coarse hulls of size `0`.** In the setting of `treeLength_coarse_hull_le`,
+if `d(X) + 2 < L` then `d(X') = 0`: every coordinate of the cubes of `X` ranges over at most
+`L - 1` consecutive integers (`ofReal_abs_sub_le_treeLength_add_one`), so the cubes touching `X`
+lie in two consecutive blocks per coordinate, and all blocks of `X'` share a corner. -/
+theorem treeLength_coarse_hull_eq_zero {L : ℕ} {X X' : Finset (ι → ℤ)}
+    (hXX' : ∀ n ∈ X, (fun i => n i / (L : ℤ)) ∈ X')
+    (hX' : ∀ m ∈ X', ∃ n ∈ X, ∃ k : ι → ℤ, (∀ i, |k i - n i| ≤ 1) ∧
+      (fun i => k i / (L : ℤ)) = m)
+    (hsmall : treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) + 2 < L) :
+    treeLength (⋃ m ∈ X', unitCube m) (unitCube '' X') = 0 := by
+  classical
+  have hL : (0 : ℤ) < L := by
+    have : (0 : ℝ≥0∞) < L := lt_of_le_of_lt (by positivity) hsmall
+    exact_mod_cast this
+  have hX : X.Nonempty := by
+    rw [Finset.nonempty_iff_ne_empty]
+    rintro rfl
+    simp at hsmall
+  -- the least corner in each coordinate
+  choose a ha haX using fun i => X.exists_min_image (fun n => n i) hX
+  -- every coordinate spreads over at most `L - 1` consecutive integers
+  have hspread : ∀ n ∈ X, ∀ i, n i - a i i ≤ L - 2 := by
+    intro n hn i
+    have h := ofReal_abs_sub_le_treeLength_add_one (⋃ n ∈ X, unitCube n) hn (ha i) i
+    have h' : ENNReal.ofReal |(n i : ℝ) - a i i| + 1 < ENNReal.ofReal L := by
+      rw [ENNReal.ofReal_natCast]
+      refine lt_of_le_of_lt ?_ hsmall
+      calc ENNReal.ofReal |(n i : ℝ) - a i i| + 1 ≤
+            treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) + 1 + 1 := by gcongr
+        _ = _ := by rw [add_assoc, one_add_one_eq_two]
+    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add (abs_nonneg _) zero_le_one,
+      ENNReal.ofReal_lt_ofReal_iff (by exact_mod_cast hL)] at h'
+    have h'' : ((n i - a i i : ℤ) : ℝ) < L - 1 := by
+      push_cast
+      linarith [le_abs_self ((n i : ℝ) - a i i)]
+    have : n i - a i i < (L : ℤ) - 1 := by exact_mod_cast h''
+    omega
+  -- the common corner of the blocks
+  set z : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun i => (((a i i - 1) / L + 1 : ℤ) : ℝ))
+  have hz : ∀ m ∈ X', z ∈ unitCube m := by
+    intro m hm i
+    obtain ⟨n, hn, k, hk, rfl⟩ := hX' m hm
+    have hk' := abs_le.1 (hk i)
+    have h₁ : (a i i - 1) / L ≤ k i / L :=
+      Int.ediv_le_ediv hL (by have := haX i n hn; omega)
+    have h₂ : k i / L ≤ (a i i - 1) / L + 1 := by
+      calc k i / L ≤ (a i i - 1 + 1 * L) / L :=
+            Int.ediv_le_ediv hL (by have := hspread n hn i; omega)
+        _ = (a i i - 1) / L + 1 := Int.add_mul_ediv_right _ _ hL.ne'
+    simp only [z]
+    constructor
+    · exact_mod_cast (by omega : k i / L ≤ (a i i - 1) / L + 1)
+    · exact_mod_cast (by omega : (a i i - 1) / L + 1 ≤ k i / L + 1)
+  obtain ⟨n₀, hn₀⟩ := hX
+  refine treeLength_eq_zero_of_mem (x := z) ?_ ?_
+  · exact Finset.subset_set_biUnion_of_mem (hXX' n₀ hn₀) (hz _ (hXX' n₀ hn₀))
+  · rintro _ ⟨m, hm, rfl⟩
+    exact hz m hm
+
+/-- **Scaling with the hull, factor `2`** (CMP 116 (2.36): `2 d_k(Z) ≥ L d_{k+1}(Z')`, stated
+there as "simple, but awkward" and not proved). In the setting of `treeLength_coarse_hull_le`,
+`L d(X') ≤ 2 d(X)` once `L ≥ 3 √d 3ᵈ + 2`. Either `d(X) + 2 < L` and `d(X') = 0`
+(`treeLength_coarse_hull_eq_zero`), or `d(X) ≥ L - 2` and the additive form with the volume bound
+`#X' ≤ 3ᵈ (d(X') + 1)` gives `(L - C) d(X') ≤ d(X) + C`, `C = √d 3ᵈ`, whence `L d(X') ≤ 2 d(X)`
+as soon as `L ≥ 3C + 2`. Whether the factor `2` holds for Bałaban's `L` (odd, `> 11`) is not
+decided here. -/
+theorem treeLength_coarse_hull_le_two_mul {L : ℕ}
+    (hL : 3 * (√(Fintype.card ι) * 3 ^ Fintype.card ι) + 2 ≤ (L : ℝ)) {X X' : Finset (ι → ℤ)}
+    (hXX' : ∀ n ∈ X, (fun i => n i / (L : ℤ)) ∈ X')
+    (hX' : ∀ m ∈ X', ∃ n ∈ X, ∃ k : ι → ℤ, (∀ i, |k i - n i| ≤ 1) ∧
+      (fun i => k i / (L : ℤ)) = m) :
+    (L : ℝ≥0∞) * treeLength (⋃ m ∈ X', unitCube m) (unitCube '' X') ≤
+      2 * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) := by
+  set ℓ := treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) with hℓ_def
+  set δ := treeLength (⋃ m ∈ X', unitCube m) (unitCube '' X') with hδ_def
+  set C : ℝ := √(Fintype.card ι) * 3 ^ Fintype.card ι with hC_def
+  have hC : 0 ≤ C := by positivity
+  have hLpos : 0 < L := by
+    have : (0 : ℝ) < L := by linarith
+    exact_mod_cast this
+  rcases eq_or_ne ℓ ⊤ with hℓ | hℓ
+  · rw [hℓ, ENNReal.mul_top two_ne_zero]
+    exact le_top
+  by_cases hsmall : ℓ + 2 < L
+  · rw [show δ = 0 from treeLength_coarse_hull_eq_zero hXX' hX' hsmall, mul_zero]
+    exact zero_le
+  have hadd : (L : ℝ≥0∞) * δ ≤ ℓ + X'.card * ENNReal.ofReal √(Fintype.card ι) :=
+    treeLength_coarse_hull_le hLpos hXX' hX'
+  have hvol : (X'.card : ℝ≥0∞) ≤ 3 ^ Fintype.card ι * (δ + 1) :=
+    card_le_three_pow_mul_treeLength_add_one (⋃ m ∈ X', unitCube m) X'
+  have hrhs : ℓ + X'.card * ENNReal.ofReal √(Fintype.card ι) ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨hℓ, ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top⟩
+  have hδ : δ ≠ ⊤ := by
+    intro h
+    rw [h, ENNReal.mul_top (by exact_mod_cast hLpos.ne')] at hadd
+    exact hrhs (top_le_iff.1 hadd)
+  -- real form of the two inequalities
+  have hadd' : (L : ℝ) * δ.toReal ≤ ℓ.toReal + X'.card * √(Fintype.card ι) := by
+    have := ENNReal.toReal_mono hrhs hadd
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_add hℓ
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top),
+      ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
+      at this
+  have hvol' : (X'.card : ℝ) ≤ 3 ^ Fintype.card ι * (δ.toReal + 1) := by
+    have := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.pow_ne_top (by norm_num))
+      (ENNReal.add_ne_top.2 ⟨hδ, ENNReal.one_ne_top⟩)) hvol
+    rwa [ENNReal.toReal_natCast, ENNReal.toReal_mul, ENNReal.toReal_pow,
+      ENNReal.toReal_add hδ ENNReal.one_ne_top, ENNReal.toReal_one] at this
+  have hlarge : (L : ℝ) ≤ ℓ.toReal + 2 := by
+    rw [not_lt] at hsmall
+    have := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hℓ, ENNReal.ofNat_ne_top⟩) hsmall
+    rwa [ENNReal.toReal_natCast, ENNReal.toReal_add hℓ ENNReal.ofNat_ne_top,
+      ENNReal.toReal_ofNat] at this
+  have hδ₀ : 0 ≤ δ.toReal := ENNReal.toReal_nonneg
+  have hmain : (L : ℝ) * δ.toReal ≤ ℓ.toReal + C * (δ.toReal + 1) := by
+    refine hadd'.trans ?_
+    have := mul_le_mul_of_nonneg_right hvol' (Real.sqrt_nonneg (Fintype.card ι))
+    rw [hC_def]
+    nlinarith
+  have hkey : 0 ≤ ((L : ℝ) - C) * (2 * ℓ.toReal - L * δ.toReal) := by
+    nlinarith [mul_le_mul_of_nonneg_left hmain (by positivity : (0 : ℝ) ≤ L),
+      mul_le_mul_of_nonneg_right (by linarith : (L : ℝ) - 2 ≤ ℓ.toReal)
+        (by linarith : (0 : ℝ) ≤ L - 2 * C),
+      mul_nonneg (by positivity : (0 : ℝ) ≤ L) (by linarith : (0 : ℝ) ≤ L - 3 * C - 2)]
+  have hreal : (L : ℝ) * δ.toReal ≤ 2 * ℓ.toReal := by
+    have := (mul_nonneg_iff_of_pos_left (by linarith : (0 : ℝ) < L - C)).1 hkey
+    linarith
+  rw [← ENNReal.ofReal_toReal hδ, ← ENNReal.ofReal_toReal hℓ, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg L), ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_mul zero_le_two]
+  exact ENNReal.ofReal_le_ofReal hreal
 
 variable [DecidableEq ι]
 
@@ -335,9 +605,47 @@ theorem sum_abs_sub_eq_one_of_adj {n m : ι → ℤ}
         rw [Finset.sum_eq_single l (fun j _ hj => by simp [hj]) (by simp), Pi.single_eq_same]
     _ = 1 := hs
 
+/-- **Attaching a wall-adjacent cube costs at most `1`.** If the cube of `i` shares a wall with
+the cube of some `j ∈ X`, then `d(insert i X) ≤ d(X) + 1`: from any point `y` of the network in
+the cube of `j`, the unit segment `[y, y + (i - j)]` reaches the cube of `i` inside both cubes. -/
+theorem treeLength_insert_le_add_one {X : Finset (ι → ℤ)} {i j : ι → ℤ} (hj : j ∈ X)
+    (hij : (addCayley (Set.range fun l : ι => Pi.single l (1 : ℤ))).Adj j i) :
+    treeLength (⋃ n ∈ insert i X, unitCube n) (unitCube '' ↑(insert i X)) ≤
+      treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) + 1 := by
+  have hji : ∑ k, |i k - j k| = 1 := sum_abs_sub_eq_one_of_adj hij
+  set v : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun k => ((i k - j k : ℤ) : ℝ)) with hv_def
+  have hv : ‖v‖ = 1 := by
+    rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one]
+    have hsq : ∀ k, ‖v.ofLp k‖ ^ 2 = ((|i k - j k| : ℤ) : ℝ) := fun k => by
+      have := (Finset.single_le_sum (fun l _ => abs_nonneg (i l - j l))
+        (Finset.mem_univ k)).trans hji.le
+      simp only [hv_def, PiLp.toLp_apply, Real.norm_eq_abs, sq_abs]
+      rcases (by have := abs_le.1 this; omega : i k - j k = 0 ∨ i k - j k = 1 ∨
+        i k - j k = -1) with h | h | h <;>
+        simp [h]
+    simp only [hsq]
+    exact_mod_cast hji
+  rw [Finset.coe_insert, image_insert_eq]
+  refine treeLength_insert_le (Q₀ := unitCube j) ?_
+    (mem_image_of_mem _ (Finset.mem_coe.2 hj)) ?_
+  · rw [Finset.set_biUnion_insert]
+    exact subset_union_right
+  · rintro y ⟨hy, -⟩
+    have hz : y + v ∈ unitCube i := fun k => by
+      have := hy k
+      simp only [hv_def, PiLp.add_apply]
+      push_cast
+      constructor <;> linarith [this.1, this.2]
+    refine ⟨y + v, hz, ?_, ?_⟩
+    · rw [Finset.set_biUnion_insert]
+      exact (segment_subset_unitCube_union hji.le hy hz).trans
+        (union_subset (subset_union_of_subset_right (Finset.subset_set_biUnion_of_mem hj) _)
+          subset_union_left)
+    · rw [edist_dist, dist_self_add_right, hv, ENNReal.ofReal_one]
+
 /-- **Upper bound** (the second half of CMP 116 (2.30)): a wall-connected set of `N` cubes has
 tree length at most `N - 1`. The cubes are attached one at a time, each by a unit segment from a
-point of the network in an adjacent cube. -/
+point of the network in an adjacent cube (`treeLength_insert_le_add_one`). -/
 theorem treeLength_add_one_le_card {X : Finset (ι → ℤ)}
     (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ℤ))).induce
       (X : Set (ι → ℤ))).Connected) :
@@ -358,40 +666,10 @@ theorem treeLength_add_one_le_card {X : Finset (ι → ℤ)}
     simp
   · intro Λ _ _ _ i _ hi hP
     obtain ⟨hiΛ, j, hj, hij⟩ := (mem_outerBoundary _).1 hi
-    have hji : ∑ k, |i k - j k| = 1 := sum_abs_sub_eq_one_of_adj hij.symm
-    set v : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun k => ((i k - j k : ℤ) : ℝ)) with hv_def
-    have hv : ‖v‖ = 1 := by
-      rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one]
-      have hsq : ∀ k, ‖v.ofLp k‖ ^ 2 = ((|i k - j k| : ℤ) : ℝ) := fun k => by
-        have := (Finset.single_le_sum (fun l _ => abs_nonneg (i l - j l))
-          (Finset.mem_univ k)).trans hji.le
-        simp only [hv_def, PiLp.toLp_apply, Real.norm_eq_abs, sq_abs]
-        rcases (by have := abs_le.1 this; omega : i k - j k = 0 ∨ i k - j k = 1 ∨
-          i k - j k = -1) with h | h | h <;>
-          simp [h]
-      simp only [hsq]
-      exact_mod_cast hji
-    have hstep : treeLength (⋃ n ∈ insert i Λ, unitCube n) (unitCube '' ↑(insert i Λ)) ≤
-        treeLength (⋃ n ∈ Λ, unitCube n) (unitCube '' Λ) + 1 := by
-      rw [Finset.coe_insert, image_insert_eq]
-      refine treeLength_insert_le (Q₀ := unitCube j) ?_ (mem_image_of_mem _ (Finset.mem_coe.2 hj))
-        ?_
-      · rw [Finset.set_biUnion_insert]
-        exact subset_union_right
-      · rintro y ⟨hy, -⟩
-        have hz : y + v ∈ unitCube i := fun k => by
-          have := hy k
-          simp only [hv_def, PiLp.add_apply]
-          push_cast
-          constructor <;> linarith [this.1, this.2]
-        refine ⟨y + v, hz, ?_, ?_⟩
-        · rw [Finset.set_biUnion_insert]
-          exact (segment_subset_unitCube_union hji.le hy hz).trans
-            (union_subset (subset_union_of_subset_right (Finset.subset_set_biUnion_of_mem hj) _)
-              subset_union_left)
-        · rw [edist_dist, dist_self_add_right, hv, ENNReal.ofReal_one]
     rw [Finset.card_insert_of_notMem hiΛ, Nat.cast_add, Nat.cast_one]
-    calc _ ≤ treeLength (⋃ n ∈ Λ, unitCube n) (unitCube '' Λ) + 1 + 1 := by gcongr
+    calc _ ≤ treeLength (⋃ n ∈ Λ, unitCube n) (unitCube '' Λ) + 1 + 1 := by
+          gcongr
+          exact treeLength_insert_le_add_one hj hij.symm
       _ ≤ _ := by gcongr
 
 /-- The volume bound in real numbers for a wall-connected `X`, whose tree length is finite:
@@ -449,6 +727,39 @@ theorem tsum_exp_neg_mul_treeLength_le {d : ℕ} (hd : 1 ≤ d) (x : Fin d → �
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (by norm_num) d)
     (add_nonneg ENNReal.toReal_nonneg zero_le_one)
 
+/-- **Bałaban's family sum for the linear size** (CMP 116 (2.29)) on `ℤᵈ`, `d = #ι ≥ 1`. Let `𝒞` be
+a finite family of wall-connected sets of cubes. If `0 ≤ α ≤ e^{-3ᵈ K}`, `κ ≥ 2 κ₃` and
+`κ ≥ 2·3ᵈ K`, with `κ₃ = 3ᵈ (2 log 2d + 1)` and `K = e^{κ₃} / (4d² (e - 1))`, then for every `Y₀`,
+summing over the subfamilies `D ⊆ 𝒞` with union `Y₀`,
+`∑_D ∏_{Y ∈ D} α e^{-κ d(Y)} ≤ 1`. Bałaban's sum is the case `𝒞` = the wall-connected subsets of
+`Y₀`, with `α₆`, `δκ` for `α`, `κ`. This is `SimpleGraph.sum_cover_prod_exp_neg_mul_le_one` for the
+wall graph (degree `2d`) and the volume bound `#Y ≤ 3ᵈ (d(Y) + 1)`. -/
+theorem sum_cover_prod_exp_neg_mul_treeLength_le_one [Nonempty ι]
+    {𝒞 : Finset (Finset (ι → ℤ))}
+    (h𝒞 : ∀ Y ∈ 𝒞, ((addCayley (Set.range fun i : ι => Pi.single i (1 : ℤ))).induce
+      (Y : Set (ι → ℤ))).Connected) {α κ : ℝ} (hα₀ : 0 ≤ α)
+    (hα : α ≤ Real.exp (-3 ^ Fintype.card ι *
+      (Real.exp (3 ^ Fintype.card ι * (2 * Real.log (2 * Fintype.card ι) + 1)) /
+        (4 * Fintype.card ι ^ 2 * (Real.exp 1 - 1)))))
+    (hκ₀ : 2 * (3 ^ Fintype.card ι * (2 * Real.log (2 * Fintype.card ι) + 1)) ≤ κ)
+    (hκ : 2 * 3 ^ Fintype.card ι *
+      (Real.exp (3 ^ Fintype.card ι * (2 * Real.log (2 * Fintype.card ι) + 1)) /
+        (4 * Fintype.card ι ^ 2 * (Real.exp 1 - 1))) ≤ κ)
+    (Y₀ : Finset (ι → ℤ)) :
+    ∑ D ∈ 𝒞.powerset with D.biUnion id = Y₀, ∏ Y ∈ D,
+      α * Real.exp (-κ * (treeLength (⋃ n ∈ Y, unitCube n) (unitCube '' Y)).toReal) ≤ 1 := by
+  have hcast : ((2 * Fintype.card ι : ℕ) : ℝ) = 2 * Fintype.card ι := by push_cast; ring
+  have hsq : ((2 : ℝ) * Fintype.card ι) ^ 2 = 4 * Fintype.card ι ^ 2 := by ring
+  refine SimpleGraph.sum_cover_prod_exp_neg_mul_le_one (Δ := 2 * Fintype.card ι)
+    (c := 3 ^ Fintype.card ι) (by have := Fintype.card_pos (α := ι); omega)
+    degree_addCayley_range_single_le h𝒞
+    (fun Y => (treeLength (⋃ n ∈ Y, unitCube n) (unitCube '' Y)).toReal)
+    (fun _ _ => ENNReal.toReal_nonneg)
+    (fun Y hY => card_le_three_pow_mul_toReal_treeLength_add_one (h𝒞 Y hY)) hα₀ ?_ ?_ ?_ Y₀
+  · rwa [hcast, hsq]
+  · rwa [hcast]
+  · rwa [hcast, hsq]
+
 /-! ### Composition -/
 
 /-- **Composition of linear sizes** (Bałaban, CMP 116 (2.27)). Let `Y ∈ D` be nonempty sets of
@@ -497,5 +808,31 @@ theorem treeLength_biUnion_add_le_of_cubes {D : Finset (Finset (ι → ℤ))}
     rfl
   rw [e₁, e₂]
   exact key
+
+/-! ### Bałaban's hull -/
+
+/-- **Bałaban's scaling inequality with the hull** (CMP 116 (2.36): `2 d_k(Z) ≥ L d_{k+1}(Z')`,
+`Z'` the least union of `L`-blocks containing the hull `Z̃` of `Z`, the union of the cubes of side
+`3` concentric with the cubes of `Z`), for `L ≥ 3 √d 3ᵈ + 2`. The blocks of the hull are
+`⌊k / L⌋` for `k` within `1` of a cube of `X` in every coordinate. Bałaban leaves (2.36) unproved
+("simple, but awkward … considering locally many possible cases"); the constant here is the one
+`treeLength_coarse_hull_le_two_mul` gives, and the additive form `treeLength_coarse_hull_le`
+holds for every `L ≥ 1`. -/
+theorem treeLength_coarse_hull_le_two_mul_of_hull {L : ℕ}
+    (hL : 3 * (√(Fintype.card ι) * 3 ^ Fintype.card ι) + 2 ≤ (L : ℝ)) (X : Finset (ι → ℤ)) :
+    (L : ℝ≥0∞) *
+      treeLength (⋃ m ∈ (X.biUnion fun n => Fintype.piFinset fun i => Finset.Icc (n i - 1)
+          (n i + 1)).image (fun k i => k i / (L : ℤ)), unitCube m)
+        (unitCube '' ↑((X.biUnion fun n => Fintype.piFinset fun i => Finset.Icc (n i - 1)
+          (n i + 1)).image (fun k i => k i / (L : ℤ)))) ≤
+      2 * treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) := by
+  refine treeLength_coarse_hull_le_two_mul hL (fun n hn => ?_) fun m hm => ?_
+  · refine Finset.mem_image.2 ⟨n, Finset.mem_biUnion.2 ⟨n, hn, ?_⟩, rfl⟩
+    exact Fintype.mem_piFinset.2 fun i => Finset.mem_Icc.2 ⟨by omega, by omega⟩
+  · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hm
+    obtain ⟨n, hn, hkn⟩ := Finset.mem_biUnion.1 hk
+    refine ⟨n, hn, k, fun i => ?_, rfl⟩
+    have := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 hkn i)
+    exact abs_le.2 ⟨by omega, by omega⟩
 
 end EuclideanSpace
