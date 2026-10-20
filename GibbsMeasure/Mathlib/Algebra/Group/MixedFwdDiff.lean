@@ -27,16 +27,20 @@ by the steps.
   along one step `h i`, `i ∈ s`, at the vertices of the cube;
 * `mixedFwdDiff_eq_zero_of_not_subset`: it vanishes if `f` only sees the steps in some `Y ⊉ s`;
 * `sum_powerset_filter_mixedFwdDiff`: Newton's formula keeps only the `t` with `t ⊆ Y t`, when at
-  the vertices of the cube of `t` the function only sees the steps in `Y t`.
+  the vertices of the cube of `t` the function only sees the steps in `Y t`;
+* `mixedFwdDiff_insert'`, `fwdDiff_mixedFwdDiff`, `mixedFwdDiff_congr`, `mixedFwdDiff_map`: a new
+  step may be taken first, a difference commutes with a mixed difference, only the values at the
+  vertices matter, and the steps may be reindexed along an embedding.
 
 This is Bałaban's decoupling expansion (CMP 116 (1.9)–(1.10)). Interpolation parameters `s(Δ)`
 are attached to the cubes `Δ` of a family `σ₀`, and the function at `s = 1` is
 `∑_{σ ⊆ σ₀}` of its mixed differences over `σ` at `s = 0` (here `M = σ₀ → ℂ`, `h Δ` the unit
 vector of `Δ`, `y = 0`). Bałaban writes each term as `∏_{Δ ∈ σ} ∫₀¹ ds(Δ) ∂_{s(Δ)}` at
 `s(σᶜ) = 0`, an iterated integral of derivatives that the fundamental theorem of calculus in each
-variable turns into the mixed difference (this identification is not formalized here); the
-difference needs no differentiability and is the form used here. When at `s(σᶜ) = 0` the function
-only depends on the parameters of the component `Y₀(σ)` of the root, the terms with
+variable turns into the mixed difference (`mixedFwdDiff_eq_setIntegral_iteratedFDeriv` and
+`sum_powerset_setIntegral_iteratedFDeriv`, `GibbsMeasure.Mathlib.Analysis.Calculus.MixedFwdDiff`);
+the difference needs no differentiability and is the form used here. When at `s(σᶜ) = 0` the
+function only depends on the parameters of the component `Y₀(σ)` of the root, the terms with
 `σ ⊄ Y₀(σ)` vanish, which is (1.10).
 -/
 
@@ -78,6 +82,33 @@ theorem mixedFwdDiff_insert {s : Finset ι} {i : ι} (hi : i ∉ s) :
 
 theorem mixedFwdDiff_singleton (i : ι) : mixedFwdDiff h {i} f = Δ_[h i] f := by
   rw [← insert_empty_eq, mixedFwdDiff_insert h f (notMem_empty i), mixedFwdDiff_empty]
+
+/-- A forward difference commutes with a mixed difference. -/
+theorem fwdDiff_mixedFwdDiff (v : M) (s : Finset ι) :
+    Δ_[v] (mixedFwdDiff h s f) = mixedFwdDiff h s (Δ_[v] f) := by
+  ext y
+  simp only [fwdDiff, mixedFwdDiff, ← sum_sub_distrib, ← smul_sub]
+  exact sum_congr rfl fun t _ => by rw [add_right_comm]
+
+/-- Adding a step, taken first: `Δ_{insert i s} f = Δ_s (Δ_[h i] f)`. -/
+theorem mixedFwdDiff_insert' {s : Finset ι} {i : ι} (hi : i ∉ s) :
+    mixedFwdDiff h (insert i s) f = mixedFwdDiff h s (Δ_[h i] f) := by
+  rw [mixedFwdDiff_insert h f hi, fwdDiff_mixedFwdDiff]
+
+/-- The mixed difference only sees `f` at the vertices `y + ∑_{i ∈ t} h i`, `t ⊆ s`. -/
+theorem mixedFwdDiff_congr {g : M → G} {s : Finset ι} {y : M}
+    (hfg : ∀ t ⊆ s, f (y + ∑ i ∈ t, h i) = g (y + ∑ i ∈ t, h i)) :
+    mixedFwdDiff h s f y = mixedFwdDiff h s g y :=
+  sum_congr rfl fun t ht => by rw [hfg t (mem_powerset.1 ht)]
+
+/-- Reindexing the steps along an embedding. -/
+theorem mixedFwdDiff_map {κ : Type*} [DecidableEq κ] (e : κ ↪ ι) (s : Finset κ) :
+    mixedFwdDiff h (s.map e) f = mixedFwdDiff (h ∘ e) s f := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [map_insert, mixedFwdDiff_insert h f fun h => hi (by simpa using h), ih,
+      mixedFwdDiff_insert _ f hi, Function.comp_apply]
 
 /-- **Newton's formula on the cube** `{0, 1}^s`: the value at the far vertex is the sum of the
 mixed differences over all `t ⊆ s` at the base vertex. -/
