@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.AbelianGauge.Measure
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Pullback
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Count
 
 /-!
 # Symmetries of the configuration measure of an abelian lattice gauge field
@@ -108,17 +109,6 @@ theorem isAddRightInvariant_volume (hr : 0 < r) :
     (volume : Measure (Configuration e r k)).IsAddRightInvariant :=
   ⟨fun c₀ ↦ (measurePreserving_add_right hr c₀).map_eq⟩
 
-omit [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype ι] in
-/-- A bijection of a countable discrete space preserves counting measure. -/
-theorem measurePreserving_count {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
-    {g : α → α} (hg : Measurable g) (hbij : Function.Bijective g) :
-    MeasurePreserving g Measure.count Measure.count := by
-  refine ⟨hg, Measure.ext fun s hs ↦ ?_⟩
-  rw [Measure.map_apply hg hs]
-  change Measure.count ((Equiv.ofBijective g hbij) ⁻¹' s) = _
-  rw [← (Equiv.ofBijective g hbij).image_symm_eq_preimage,
-    Measure.count_injective_image (Equiv.injective _)]
-
 /-! ### Charge conjugation -/
 
 /-- **Charge conjugation preserves the configuration measure**: `(A, z) ↦ (-A, -z)`, under which
@@ -128,7 +118,8 @@ theorem measurePreserving_neg (hr : 0 < r) :
   refine measurePreserving_of_mk_eq hr (AddEquiv.neg _) ?_ (fun q ↦ neg_mem_iff) 0
     fun q ↦ by simp
   exact (Measure.measurePreserving_neg _).prod
-    (measurePreserving_count (Measurable.of_discrete) neg_involutive.bijective)
+    (MeasurableEquiv.mk (Equiv.neg _) Measurable.of_discrete
+      Measurable.of_discrete).measurePreserving_count
 
 /-! ### Translations of the lattice -/
 
@@ -224,10 +215,9 @@ theorem measurePreserving_translateRep (a : X) :
     (volume_measurePreserving_piCongrLeft (fun _ : CubicalCell X ι k ↦ ℝ) T).congr
       (continuous_pi fun c ↦ continuous_apply _).measurable (ae_of_all _ fun A ↦ funext fun c ↦ by
         simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply, T])
-  have hz : Function.Bijective (translateCocycle e k a) :=
-    ⟨Function.LeftInverse.injective (translateCocycle_neg_translateCocycle a),
-      Function.RightInverse.surjective (translateCocycle_translateCocycle_neg a)⟩
-  exact hA.prod (measurePreserving_count Measurable.of_discrete hz)
+  exact hA.prod (MeasurableEquiv.mk ⟨translateCocycle e k a, translateCocycle e k (-a),
+    translateCocycle_neg_translateCocycle a, translateCocycle_translateCocycle_neg a⟩
+      Measurable.of_discrete Measurable.of_discrete).measurePreserving_count
 
 omit [Fintype X] in
 variable (e r k) in
