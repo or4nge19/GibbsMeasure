@@ -538,3 +538,7 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.In
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Pressure
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.InfiniteVolume
 public import GibbsMeasure.Model.AbelianGauge.AntidiagonalReflection
+public import GibbsMeasure.Mathlib.RingTheory.Nilpotent.Exp
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Semilinear
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Exponential
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BerezinConjugation
