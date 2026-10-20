@@ -513,3 +513,5 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Metric
 public import GibbsMeasure.Model.LatticeGauge.Wilson
 public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
 public import GibbsMeasure.Model.LatticeGauge.WilsonUniqueness
+
+public import GibbsMeasure.Model.AbelianGauge.ReflectionPositivity
