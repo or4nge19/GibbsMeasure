@@ -211,6 +211,39 @@ def gaugeReflAt {G : Type*} [Inv G] (N : ℕ) (k : Fin d)
   if l.dir = k then (U ⟨torusReflAt N k l.site - Pi.single k 1, k⟩)⁻¹
   else U ⟨torusReflAt N k l.site, l.dir⟩
 
+/-- The permutation of the links under the reflection across `x_k = -1/2`: `⟨x, μ⟩`, `μ ≠ k`, goes
+to `⟨R x, μ⟩`; `⟨x, k⟩`, which the plane reverses, goes to the link `⟨R x - e_k, k⟩` joining the
+reflected endpoints. -/
+@[expose]
+def linkReflAt (N : ℕ) (k : Fin d) :
+    LatticeLink (Fin d → ZMod (2 * N)) (Fin d) ≃ LatticeLink (Fin d → ZMod (2 * N)) (Fin d) :=
+  Function.Involutive.toPerm (fun l ↦ if l.dir = k then ⟨torusReflAt N k l.site - Pi.single k 1, k⟩
+      else ⟨torusReflAt N k l.site, l.dir⟩) <| by
+    rintro ⟨x, μ⟩
+    by_cases h : μ = k
+    · subst h
+      simp [torusReflAt_sub_single_self, torusReflAt_torusReflAt]
+    · simp [h, torusReflAt_torusReflAt]
+
+variable (G) in
+/-- **The link reflection of gauge fields as a transformation** of the link configurations
+(Georgii (5.1)): the links move by `linkReflAt` and those of direction `k` are inverted. It acts
+on configurations as `gaugeReflAt` (`gaugeReflectionAt_toFun`). -/
+@[expose]
+def gaugeReflectionAt [MeasurableSpace G] [MeasurableInv G] (N : ℕ) (k : Fin d) :
+    GibbsMeasure.Transformation (LatticeLink (Fin d → ZMod (2 * N)) (Fin d)) G where
+  sites := linkReflAt N k
+  spin l := if l.dir = k then MeasurableEquiv.inv G else MeasurableEquiv.refl G
+
+theorem gaugeReflectionAt_toFun [MeasurableSpace G] [MeasurableInv G] (k : Fin d)
+    (U : LatticeLink (Fin d → ZMod (2 * N)) (Fin d) → G) :
+    (gaugeReflectionAt G N k).toFun U = gaugeReflAt N k U := by
+  funext ⟨x, σ⟩
+  by_cases h : σ = k
+  · subst h
+    simp [GibbsMeasure.Transformation.toFun, gaugeReflectionAt, linkReflAt, gaugeReflAt]
+  · simp [GibbsMeasure.Transformation.toFun, gaugeReflectionAt, linkReflAt, gaugeReflAt, h]
+
 theorem squareHolonomy_gaugeReflAt_of_ne {k μ ν : Fin d} (hμ : μ ≠ k) (hν : ν ≠ k)
     (U : LatticeLink (Fin d → ZMod (2 * N)) (Fin d) → G) (x : Fin d → ZMod (2 * N)) :
     squareHolonomy (Pi.single · 1) (gaugeReflAt N k U) x μ ν =

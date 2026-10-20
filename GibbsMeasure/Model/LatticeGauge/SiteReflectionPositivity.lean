@@ -52,6 +52,38 @@ def gaugeHatReflAt {G : Type*} [Inv G] (N : ℕ) (k : Fin d)
   if l.dir = k then (U ⟨hatReflAt N k l.site - Pi.single k 1, k⟩)⁻¹
   else U ⟨hatReflAt N k l.site, l.dir⟩
 
+/-- The permutation of the links under the reflection through `x_k = 0`: `⟨x, μ⟩`, `μ ≠ k`, goes
+to `⟨R̂ x, μ⟩`; `⟨x, k⟩` goes to the reversed link `⟨R̂ x - e_k, k⟩`. -/
+@[expose]
+def linkHatReflAt (N : ℕ) (k : Fin d) :
+    LatticeLink (Fin d → ZMod (2 * N)) (Fin d) ≃ LatticeLink (Fin d → ZMod (2 * N)) (Fin d) :=
+  Function.Involutive.toPerm (fun l ↦ if l.dir = k then ⟨hatReflAt N k l.site - Pi.single k 1, k⟩
+      else ⟨hatReflAt N k l.site, l.dir⟩) <| by
+    rintro ⟨x, μ⟩
+    by_cases h : μ = k
+    · subst h
+      simp [hatReflAt_sub_single_self, hatReflAt_hatReflAt]
+    · simp [h, hatReflAt_hatReflAt]
+
+variable (G) in
+/-- **The site reflection of gauge fields as a transformation** of the link configurations
+(Georgii (5.1)): the links move by `linkHatReflAt` and those of direction `k` are inverted. It
+acts on configurations as `gaugeHatReflAt` (`gaugeHatReflectionAt_toFun`). -/
+@[expose]
+def gaugeHatReflectionAt [MeasurableSpace G] [MeasurableInv G] (N : ℕ) (k : Fin d) :
+    Transformation (LatticeLink (Fin d → ZMod (2 * N)) (Fin d)) G where
+  sites := linkHatReflAt N k
+  spin l := if l.dir = k then MeasurableEquiv.inv G else MeasurableEquiv.refl G
+
+theorem gaugeHatReflectionAt_toFun [MeasurableSpace G] [MeasurableInv G] (k : Fin d)
+    (U : LatticeLink (Fin d → ZMod (2 * N)) (Fin d) → G) :
+    (gaugeHatReflectionAt G N k).toFun U = gaugeHatReflAt N k U := by
+  funext ⟨x, σ⟩
+  by_cases h : σ = k
+  · subst h
+    simp [Transformation.toFun, gaugeHatReflectionAt, linkHatReflAt, gaugeHatReflAt]
+  · simp [Transformation.toFun, gaugeHatReflectionAt, linkHatReflAt, gaugeHatReflAt, h]
+
 /-- On gauge fields, the site reflection is the link reflection of the field translated by
 `e_k`. -/
 theorem gaugeHatReflAt_eq_gaugeReflAt (k : Fin d)
