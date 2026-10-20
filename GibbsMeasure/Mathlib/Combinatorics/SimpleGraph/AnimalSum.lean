@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Cayley
+public import GibbsMeasure.Mathlib.Combinatorics.SetFamily.CoverSum
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -26,7 +27,10 @@ uniformly in the graph and in the family summed over:
   the family of all of them (infinite when `G` is infinite and connected);
 * `SimpleGraph.tsum_exp_neg_mul_le_of_card_le_five_pow`: the case of the nearest-neighbour graph
   of `Fin d → R` (`ℤᵈ` for `R = ℤ`, the discrete tori for `R = ZMod N`; degree `≤ 2d`) and
-  `c = 5^d`, with Bałaban's constants `κ(d) = 5^d (2 log 2d + 1)`, `K₀ = e^{κ(d)} / (4d² (e - 1))`.
+  `c = 5^d`, with Bałaban's constants `κ(d) = 5^d (2 log 2d + 1)`, `K₀ = e^{κ(d)} / (4d² (e - 1))`;
+* `SimpleGraph.sum_cover_prod_exp_neg_mul_le_one`: Bałaban's family sum (CMP 116 (2.29)),
+  `∑_D ∏_{S ∈ D} α e^{-κ size S} ≤ 1` over the subfamilies `D` of a finite family of connected sets
+  with a given union, for `α ≤ e^{-c K₀}` and `κ ≥ 2 max(κ₀, c K₀)`.
 
 Proof: the sets with `#S = m + 1` are lattice animals, at most `Δ ^ (2m)` of them
 (`SimpleGraph.card_animals_le`), and each contributes at most
@@ -165,6 +169,61 @@ theorem tsum_exp_neg_mul_le_of_card_le [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 
         | exact S.2
         | exact hsize₀ S S.2.1 S.2.2
         | exact hsize S S.2.1 S.2.2
+
+/-! ### Bałaban's family sum -/
+
+/-- **Bałaban's family sum** (CMP 116 (2.29), stated there without proof) at graph generality. Let
+`𝒞` be a finite family of connected vertex sets with a size `≥ 0` controlling the cardinality,
+`#S ≤ c (size S + 1)`, in a graph of degree `≤ Δ`, and put `κ₀ = c (2 log Δ + 1)`,
+`K₀ = e^{κ₀} / (Δ² (e - 1))` (the domain count `sum_exp_neg_mul_le_of_card_le`). If
+`0 ≤ α ≤ e^{-c K₀}`, `κ ≥ 2κ₀` and `κ ≥ 2c K₀`, then for every finite set `U`, summing over the
+subfamilies `D ⊆ 𝒞` with union `U`, `∑_D ∏_{S ∈ D} α e^{-κ size S} ≤ 1`.
+
+Proof: `α e^{-κ size S} ≤ (e^{-K₀})^{#S} e^{-κ size S / 2}` by the volume bound, and the weights
+`e^{-κ size S / 2}` of the sets through a point sum to at most `K₀`; apply
+`Finset.sum_cover_prod_pow_card_mul_le_one` with `ε = e^{-K₀}`. Bałaban's `α₆`, `δκ`, `d_k` are
+`α`, `κ`, `size`; "`κ` sufficiently large and `α₆` sufficiently small" is made explicit, and
+neither `U` nor the sets of `𝒞` need be inside a fixed domain. -/
+theorem sum_cover_prod_exp_neg_mul_le_one [DecidableEq V] [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 ≤ Δ)
+    (hΔ : ∀ v, G.degree v ≤ Δ) {𝒞 : Finset (Finset V)}
+    (h𝒞 : ∀ S ∈ 𝒞, (G.induce (S : Set V)).Connected) (size : Finset V → ℝ) {c α κ : ℝ}
+    (hsize₀ : ∀ S ∈ 𝒞, 0 ≤ size S) (hsize : ∀ S ∈ 𝒞, (S.card : ℝ) ≤ c * (size S + 1))
+    (hα₀ : 0 ≤ α)
+    (hα : α ≤ Real.exp (-c *
+      (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))))
+    (hκ₀ : 2 * (c * (2 * Real.log Δ + 1)) ≤ κ)
+    (hκ : 2 * c * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1))) ≤ κ)
+    (U : Finset V) :
+    ∑ D ∈ 𝒞.powerset with D.biUnion id = U, ∏ S ∈ D, α * Real.exp (-κ * size S) ≤ 1 := by
+  set K₀ := Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)) with hK₀
+  have hK₀₀ : 0 ≤ K₀ := by
+    have : 0 ≤ Real.exp 1 - 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+    positivity
+  have hterm : ∀ S ∈ 𝒞, α * Real.exp (-κ * size S) ≤
+      Real.exp (-K₀) ^ S.card * Real.exp (-(κ / 2) * size S) := by
+    intro S hS
+    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    refine (mul_le_mul_of_nonneg_right hα (Real.exp_pos _).le).trans ?_
+    rw [← Real.exp_add, Real.exp_le_exp]
+    have h₁ : K₀ * S.card ≤ K₀ * (c * (size S + 1)) :=
+      mul_le_mul_of_nonneg_left (hsize S hS) hK₀₀
+    have h₂ : 2 * c * K₀ * size S ≤ κ * size S := mul_le_mul_of_nonneg_right hκ (hsize₀ S hS)
+    nlinarith
+  have hcount : ∀ v ∈ U, ∑ S ∈ 𝒞 with v ∈ S, Real.exp (-(κ / 2) * size S) ≤ K₀ := by
+    intro v _
+    refine sum_exp_neg_mul_le_of_card_le hΔ₁ hΔ v _ (fun S hS => ?_) size
+      (fun S hS => hsize₀ S (Finset.mem_filter.1 hS).1)
+      (fun S hS => hsize S (Finset.mem_filter.1 hS).1) (by linarith)
+    exact ⟨(Finset.mem_filter.1 hS).2, h𝒞 S (Finset.mem_filter.1 hS).1⟩
+  have hemp : ∅ ∉ 𝒞 := fun h => by
+    obtain ⟨⟨x, hx⟩⟩ := (h𝒞 ∅ h).nonempty
+    simp at hx
+  refine (Finset.sum_le_sum fun D hD => Finset.prod_le_prod₀
+    (fun S _ => mul_nonneg hα₀ (Real.exp_pos _).le)
+    fun S hS => hterm S (Finset.mem_powerset.1 (Finset.mem_filter.1 hD).1 hS)).trans ?_
+  refine Finset.sum_cover_prod_pow_card_mul_le_one hemp (fun S _ => (Real.exp_pos _).le) U
+    (Real.exp_pos _).le ?_ hcount
+  rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
 
 /-! ### Bałaban's constants on `ℤᵈ` and on the discrete tori -/
 
