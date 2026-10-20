@@ -800,4 +800,215 @@ theorem norm_pathHolonomy_loopSuffix_sub_le [NeZero L] [NeZero N] {δ : ℝ} (h�
   rw [CStarRing.norm_coe_unitary_mul_mul_sub, CStarRing.norm_coe_unitary_inv_sub_inv]
   exact norm_pathHolonomy_sub_le_of_mem_contourFamily hU hδ hn hΓ' hΓ₀ _
 
+/-! ### Absolute continuity of the renormalization transformation -/
+
+section Criterion
+
+variable {G H : Type*} [Group G] [MeasurableSpace G] [Group H] [MeasurableSpace H]
+
+omit [Group G] [Group H] in
+/-- **Absolute continuity of the block transformation from null preimages**: if `ρ` vanishes off
+a measurable set `S` on which `M` pulls back null sets of the coarse product of `νH` to null sets
+of the fine product of `ν`, then `Tρ` is absolutely continuous with respect to `νH^{coarse}`. -/
+theorem blockTransform_absolutelyContinuous_of_forall_null [NeZero L] [NeZero N] (ν : Measure G)
+    [SigmaFinite ν] (νH : Measure H)
+    {D : Set (LatticeLink (ι → ZMod (L * N)) ι → G)}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → H}
+    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    {ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞}
+    {S : Set (LatticeLink (ι → ZMod (L * N)) ι → G)} (hS : MeasurableSet S)
+    (hρ : ∀ U ∉ S, ρ U = 0)
+    (hnull : ∀ N : Set (LatticeLink (ι → ZMod N) ι → H), MeasurableSet N →
+      Measure.pi (fun _ ↦ νH) N = 0 → Measure.pi (fun _ ↦ ν) (S ∩ M ⁻¹' N) = 0) :
+    blockTransform ν D M ρ ≪ Measure.pi fun _ ↦ νH := by
+  refine Measure.AbsolutelyContinuous.mk fun N hN hN0 ↦ ?_
+  have hρS : ρ = S.indicator ρ := funext fun U ↦ by by_cases h : U ∈ S <;> simp [h, hρ]
+  rw [blockTransform, Measure.map_apply_of_aemeasurable
+    (hM.mono_ac (withDensity_absolutelyContinuous _ _)) hN, withDensity_apply', hρS,
+    lintegral_indicator hS, Measure.restrict_restrict hS]
+  refine setLIntegral_measure_zero _ _ (le_antisymm ?_ zero_le)
+  exact (Measure.le_iff'.1 Measure.restrict_le_self _).trans (hnull N hN hN0).le
+
+end Criterion
+
+/-! ### The column of a face link -/
+
+section Column
+
+/-- The loops of the double-contour average along `μ` through the column of the face link. -/
+noncomputable def columnLoops (L : ℕ) (ν : ι → ι) (μ : ι) :
+    Finset (Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) :=
+  (loopIndex L).filter fun t ↦ ∀ κ, κ ≠ μ → t.1 κ = faceOffset L (ν μ) μ κ
+
+/-- The loops of the double-contour average along `μ` off the column of the face link. -/
+noncomputable def offColumnLoops (L : ℕ) (ν : ι → ι) (μ : ι) :
+    Finset (Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) :=
+  (loopIndex L).filter fun t ↦ ¬ ∀ κ, κ ≠ μ → t.1 κ = faceOffset L (ν μ) μ κ
+
+variable (L N) in
+/-- The transport around the loop `t` of the coarse link from the block `z` along `μ`. -/
+noncomputable def loopTransport (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
+    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : unitary A :=
+  pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z) (blockLoopWord L μ t.2.1 t.2.2)
+
+variable (L N) in
+/-- The transport along the loop `t` before its face position. -/
+noncomputable def prefixTransport (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
+    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : unitary A :=
+  pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z) (loopPrefix L μ t.1 t.2.1)
+
+variable (L N) in
+/-- The transport along the loop `t` after its face position. -/
+noncomputable def suffixTransport (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
+    (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) : unitary A :=
+  pathHolonomy (Pi.single · 1) U
+    (blockSite L N z (t.1 + Pi.single μ (facePosition L t.1 μ : ℤ)) + Pi.single μ 1)
+    (loopSuffix L μ t.1 t.2.2)
+
+variable (L N) in
+/-- The part `∑ wₜ arg (U(loop t))` of the generator off the column of the face link. -/
+noncomputable def offColumnGenerator (ν : ι → ι) (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) : selfAdjoint A :=
+  ∑ t ∈ offColumnLoops L ν μ, loopWeight L t • Unitary.argSelfAdjoint (loopTransport L N z μ U t)
+
+theorem mem_loopIndex {t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} :
+    t ∈ loopIndex L ↔ t.1 ∈ blockOffsets L ∧ t.2.1 ∈ contourFamily t.1 ∧
+      t.2.2 ∈ contourFamily t.1 := by
+  simp [loopIndex, Finset.mem_sigma, Finset.mem_product]
+
+/-- **The double-contour average through the face link**: `exp (i (∑ₖ wₖ arg (aₖ U(f) bₖ) + K)) P`
+over the loops `k` of the column, `aₖ`, `bₖ` the transports before and after the face link `f`,
+`K` the part of the generator off the column and `P` the transport along the coarse link. -/
+theorem blockAverage_eq_column {μ : ι} (hνμ : ν μ ≠ μ)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) (z : ι → ZMod N) :
+    blockAverage (Pi.single · 1) L U (torusBlockCenter L N z) μ =
+      selfAdjoint.expUnitary (∑ k : columnLoops L ν μ, loopWeight L k.1 •
+        Unitary.argSelfAdjoint (prefixTransport L N z μ U k.1 * U (faceLink L N ν ⟨z, μ⟩) *
+          suffixTransport L N z μ U k.1) + offColumnGenerator L N ν z μ U) *
+        pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z) (List.replicate L (μ, true)) := by
+  rw [blockAverage_eq_expUnitary_sum]
+  congr 2
+  rw [← Finset.sum_filter_add_sum_filter_not (loopIndex L)
+    (fun t ↦ ∀ κ, κ ≠ μ → t.1 κ = faceOffset L (ν μ) μ κ)]
+  congr 1
+  rw [Finset.sum_coe_sort (columnLoops L ν μ) fun t ↦ loopWeight L t •
+    Unitary.argSelfAdjoint (prefixTransport L N z μ U t * U (faceLink L N ν ⟨z, μ⟩) *
+      suffixTransport L N z μ U t)]
+  refine Finset.sum_congr rfl fun t ht ↦ ?_
+  obtain ⟨ht, hcol⟩ := Finset.mem_filter.1 ht
+  obtain ⟨hn, hΓ, -⟩ := mem_loopIndex.1 ht
+  rw [pathHolonomy_blockLoopWord_eq_mul_mul U z μ hn hΓ,
+    mk_blockSite_facePosition_eq_faceLink z hνμ hn hcol]
+  rfl
+
+section Local
+
+variable [NeZero L] [NeZero N] (hL : 3 ≤ L) (hν : ∀ μ, ν μ ≠ μ)
+  {U V : LatticeLink (ι → ZMod (L * N)) ι → unitary A}
+  (hUV : ∀ l, l ∉ Set.range (faceLink L N ν) → U l = V l)
+include hL hν hUV
+
+theorem prefixTransport_eq_of_eq (z : ι → ZMod N) (μ : ι)
+    {t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (ht : t ∈ loopIndex L) :
+    prefixTransport L N z μ U t = prefixTransport L N z μ V t := by
+  obtain ⟨hn, hΓ, -⟩ := mem_loopIndex.1 ht
+  exact pathHolonomy_eq_of_forall_faceLink_notMem
+    (fun c ↦ faceLink_notMem_pathLinks_loopPrefix hL hν c z μ hn hΓ) hUV
+
+theorem suffixTransport_eq_of_eq (z : ι → ZMod N) (μ : ι)
+    {t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (ht : t ∈ loopIndex L) :
+    suffixTransport L N z μ U t = suffixTransport L N z μ V t := by
+  obtain ⟨hn, -, hΓ'⟩ := mem_loopIndex.1 ht
+  exact pathHolonomy_eq_of_forall_faceLink_notMem
+    (fun c ↦ faceLink_notMem_pathLinks_loopSuffix hL hν c z μ hn hΓ') hUV
+
+theorem offColumnGenerator_eq_of_eq (z : ι → ZMod N) (μ : ι) :
+    offColumnGenerator L N ν z μ U = offColumnGenerator L N ν z μ V := by
+  refine Finset.sum_congr rfl fun t ht ↦ ?_
+  obtain ⟨ht, hcol⟩ := Finset.mem_filter.1 ht
+  obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
+  congr 2
+  refine pathHolonomy_eq_of_forall_faceLink_notMem (fun c hc ↦ hcol ?_) hUV
+  obtain ⟨rfl, -, h⟩ := eq_of_faceLink_mem_pathLinks_blockLoopWord hL hν c z μ hn hΓ hΓ' hc
+  exact h
+
+theorem pathHolonomy_replicate_eq_of_eq (z : ι → ZMod N) (μ : ι) :
+    pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z) (List.replicate L (μ, true)) =
+      pathHolonomy (Pi.single · 1) V (torusBlockCenter L N z) (List.replicate L (μ, true)) :=
+  pathHolonomy_eq_of_forall_faceLink_notMem
+    (fun c ↦ faceLink_notMem_pathLinks_replicate hL hν c z μ) hUV
+
+end Local
+
+section SmallColumn
+
+variable [NeZero L] [NeZero N] {ε : ℝ} (hε : 0 ≤ ε)
+  {U : LatticeLink (ι → ZMod (L * N)) ι → unitary A}
+  (hU : U ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) ε)
+include hε hU
+
+omit [NeZero L] [NeZero N] in
+/-- On small plaquettes every loop is within `((d + 1) L)² ε` of `1`. -/
+theorem norm_loopTransport_sub_one_le (z : ι → ZMod N) (μ : ι)
+    {t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (ht : t ∈ loopIndex L) :
+    ‖(loopTransport L N z μ U t : A) - 1‖ ≤ (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ε := by
+  obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
+  have hlen : ((t.2.1.length + L : ℕ) : ℝ) ≤ ((Fintype.card ι + 1) * L : ℕ) := by
+    have := length_le_of_mem_contourFamily hn hΓ
+    exact_mod_cast (by nlinarith : t.2.1.length + L ≤ (Fintype.card ι + 1) * L)
+  refine (norm_pathHolonomy_blockLoopWord_sub_one_le (fun p ↦ (hU p).le) hε hΓ hΓ' _).trans ?_
+  gcongr
+  exact_mod_cast hlen
+
+omit [NeZero L] [NeZero N] in
+/-- On small plaquettes the transports before the face link along two loops of the column are
+within `2 (d L)² ε` of each other. -/
+theorem norm_prefixTransport_sub_le (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
+    {k k' : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (hk : k ∈ columnLoops L ν μ)
+    (hk' : k' ∈ columnLoops L ν μ) :
+    ‖(prefixTransport L N z μ U k : A) - prefixTransport L N z μ U k'‖ ≤
+      2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * ε := by
+  obtain ⟨hk, hcol⟩ := Finset.mem_filter.1 hk
+  obtain ⟨hk', hcol'⟩ := Finset.mem_filter.1 hk'
+  obtain ⟨hn, hΓ, -⟩ := mem_loopIndex.1 hk
+  obtain ⟨hn', hΓ₁, -⟩ := mem_loopIndex.1 hk'
+  have h₁ := norm_pathHolonomy_loopPrefix_sub_le (N := N) hε (fun p ↦ (hU p).le) z hνμ hn hcol hΓ
+  have h₂ := norm_pathHolonomy_loopPrefix_sub_le (N := N) hε (fun p ↦ (hU p).le) z hνμ hn' hcol'
+    hΓ₁
+  rw [norm_sub_rev] at h₂
+  calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ _ := add_le_add h₁ h₂
+    _ = _ := by ring
+
+/-- On small plaquettes the transports after the face link along two loops of the column are
+within `2 (d L)² ε` of each other. -/
+theorem norm_suffixTransport_sub_le (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
+    {k k' : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)} (hk : k ∈ columnLoops L ν μ)
+    (hk' : k' ∈ columnLoops L ν μ) :
+    ‖(suffixTransport L N z μ U k : A) - suffixTransport L N z μ U k'‖ ≤
+      2 * ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * ε := by
+  obtain ⟨hk, hcol⟩ := Finset.mem_filter.1 hk
+  obtain ⟨hk', hcol'⟩ := Finset.mem_filter.1 hk'
+  obtain ⟨hn, -, hΓ'⟩ := mem_loopIndex.1 hk
+  obtain ⟨hn', -, hΓ₁⟩ := mem_loopIndex.1 hk'
+  have hs : blockSite L N z (k.1 + Pi.single μ (facePosition L k.1 μ : ℤ)) =
+      blockSite L N z (k'.1 + Pi.single μ (facePosition L k'.1 μ : ℤ)) :=
+    (congrArg LatticeLink.site (mk_blockSite_facePosition_eq_faceLink (N := N) z hνμ hn hcol)).trans
+      (congrArg LatticeLink.site (mk_blockSite_facePosition_eq_faceLink z hνμ hn' hcol')).symm
+  have h₁ := norm_pathHolonomy_loopSuffix_sub_le hε (fun p ↦ (hU p).le) z hνμ hn hcol hΓ'
+  have h₂ := norm_pathHolonomy_loopSuffix_sub_le hε (fun p ↦ (hU p).le) z hνμ hn' hcol' hΓ₁
+  rw [norm_sub_rev, ← hs] at h₂
+  unfold suffixTransport
+  rw [← hs]
+  calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ _ := add_le_add h₁ h₂
+    _ = _ := by ring
+
+end SmallColumn
+
+end Column
+
 end LatticeGauge
