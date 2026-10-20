@@ -473,3 +473,8 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Polynomial
 public import GibbsMeasure.Model.ChamberDirac.Determinant
 public import GibbsMeasure.Model.AbelianGauge.Symmetry
 public import GibbsMeasure.Model.AbelianGauge.ChamberLaw
+public import GibbsMeasure.Mathlib.Topology.Connected.HausdorffMeasure
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Hausdorff
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ConnectedFinset
+public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
