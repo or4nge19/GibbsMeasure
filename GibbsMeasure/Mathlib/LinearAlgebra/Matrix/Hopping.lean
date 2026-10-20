@@ -28,6 +28,8 @@ one for each type (the chamber Dirac matrix, `Model/ChamberDirac`).
   transformations) rescales the blocks by the values at the two ends.
 * `l2_opNorm_hoppingMatrix_le`: along a bijection, the `L²` operator norm of a hopping matrix is
   at most the largest norm of its blocks.
+* `isUnit_det_hoppingMatrix`: along a bijection with invertible blocks, a hopping matrix is
+  invertible.
 * `hoppingMatrix_mul_hoppingMatrix`, `hoppingMatrix_id_one`, `hoppingMatrix_add`,
   `sum_hoppingMatrix`, `smul_hoppingMatrix`: the algebra of hopping matrices (hopping twice is
   hopping along the composite).
@@ -134,6 +136,18 @@ theorem diagonal_mul_hoppingMatrix_mul_diagonal [Fintype S] [DecidableEq S] [Fin
   · rw [smul_apply, smul_eq_mul, ← h]
     ring
   · rw [mul_zero, zero_mul]
+
+/-- **A hopping matrix along a bijection with invertible blocks is invertible**: hopping back
+along the inverse bijection with the inverse blocks is a right inverse. -/
+theorem isUnit_det_hoppingMatrix [Fintype S] [DecidableEq S] [Fintype s] [DecidableEq s]
+    [CommRing R] {N : S → S} (hN : Function.Bijective N) {B : S → Matrix s s R}
+    (hB : ∀ x, IsUnit (B x).det) : IsUnit (hoppingMatrix N B).det := by
+  let e := Equiv.ofBijective N hN
+  refine isUnit_det_of_right_inverse (B := hoppingMatrix e.symm fun y ↦ (B (e.symm y))⁻¹) ?_
+  have h1 : e.symm ∘ N = id := funext e.symm_apply_apply
+  have h2 : (fun x ↦ B x * (B (e.symm (N x)))⁻¹) = fun _ ↦ 1 := funext fun x ↦ by
+    rw [show e.symm (N x) = x from e.symm_apply_apply x, mul_nonsing_inv _ (hB x)]
+  rw [hoppingMatrix_mul_hoppingMatrix, h1, h2, hoppingMatrix_id_one]
 
 /-! ### The `L²` operator norm -/
 
