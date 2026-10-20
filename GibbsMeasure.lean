@@ -486,3 +486,5 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Lo
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Analytic
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Exponential.Recursion
 public import GibbsMeasure.Mathlib.Analysis.Analytic.UniformLimit
+public import GibbsMeasure.Mathlib.Combinatorics.SetFamily.CoverSum
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
