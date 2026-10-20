@@ -16,7 +16,8 @@ multiplying both on the left and on the right by unitaries
 (`CStarRing.norm_coe_unitary_mul_mul_sub`). It is the distance of `a b⁻¹` to `1`
 (`CStarRing.norm_coe_unitary_sub`), and the distance of a unitary to `1` is that of its inverse
 (`CStarRing.norm_coe_unitary_inv_sub_one`) and of its conjugates
-(`CStarRing.norm_coe_unitary_inv_mul_mul_sub_one`).
+(`CStarRing.norm_coe_unitary_inv_mul_mul_sub_one`); inversion is an isometry of the unitaries
+(`CStarRing.norm_coe_unitary_inv_sub_inv`).
 -/
 
 @[expose] public section
@@ -49,5 +50,11 @@ theorem norm_coe_unitary_inv_mul_mul_sub_one (g a : unitary E) :
     ‖((g⁻¹ * a * g : unitary E) : E) - 1‖ = ‖(a : E) - 1‖ := by
   have h := norm_coe_unitary_mul_mul_sub g⁻¹ g a 1
   rwa [mul_one, inv_mul_cancel, OneMemClass.coe_one] at h
+
+theorem norm_coe_unitary_inv_sub_inv (a b : unitary E) :
+    ‖((a⁻¹ : unitary E) : E) - ((b⁻¹ : unitary E) : E)‖ = ‖(a : E) - b‖ := by
+  have h := norm_coe_unitary_mul_mul_sub a⁻¹ b⁻¹ b a
+  rw [mul_inv_cancel_right, inv_mul_cancel, one_mul] at h
+  rw [h, norm_sub_rev]
 
 end CStarRing

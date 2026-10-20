@@ -112,8 +112,8 @@ theorem IsExpBarycenter.expBarycenter_eq (h : IsExpBarycenter r U V)
     (huniq : ∀ V', IsExpBarycenter r U V' → V' = V) : expBarycenter r U = V :=
   huniq _ (isExpBarycenter_expBarycenter ⟨V, h⟩)
 
-/-- **Permutation invariance** (0.7). -/
-theorem isExpBarycenter_comp_equiv (σ : ι ≃ ι) :
+/-- **Permutation invariance** (0.7), and invariance under reindexing the family. -/
+theorem isExpBarycenter_comp_equiv {κ : Type*} [Fintype κ] (σ : κ ≃ ι) :
     IsExpBarycenter r (U ∘ σ) V ↔ IsExpBarycenter r U V := by
   constructor
   · rintro ⟨X, hX, hU, hs⟩
@@ -123,8 +123,8 @@ theorem isExpBarycenter_comp_equiv (σ : ι ≃ ι) :
   · rintro ⟨X, hX, hU, hs⟩
     exact ⟨X ∘ σ, fun j ↦ hX _, fun j ↦ hU (σ j), by rw [← hs]; exact Equiv.sum_comp σ X⟩
 
-/-- **Permutation invariance of the barycenter** (0.7). -/
-theorem expBarycenter_comp_equiv (σ : ι ≃ ι) (r : ℝ) (U : ι → A) :
+/-- **Permutation invariance of the barycenter** (0.7), and invariance under reindexing. -/
+theorem expBarycenter_comp_equiv {κ : Type*} [Fintype κ] (σ : κ ≃ ι) (r : ℝ) (U : ι → A) :
     expBarycenter r (U ∘ σ) = expBarycenter r U := by
   have h : IsExpBarycenter r (U ∘ σ) = IsExpBarycenter r U :=
     funext fun _ ↦ propext (isExpBarycenter_comp_equiv σ)
@@ -583,6 +583,21 @@ theorem unitaryExpBarycenter_of_not {r ε : ℝ} {U : ι → unitary A} (d : uni
   · exact absurd h'.1 h
   · rfl
 
+/-- The unitary barycenter is invariant under reindexing the family. -/
+theorem unitaryExpBarycenter_comp_equiv {κ : Type*} [Fintype κ] (σ : κ ≃ ι) (r ε : ℝ)
+    (U : ι → unitary A) (d : unitary A) :
+    unitaryExpBarycenter r ε (U ∘ σ) d = unitaryExpBarycenter r ε U d := by
+  have hd : (∀ j k, ‖((U ∘ σ) j : A) - (U ∘ σ) k‖ < ε) ↔ ∀ j k, ‖(U j : A) - U k‖ < ε :=
+    ⟨fun h j k ↦ by simpa using h (σ.symm j) (σ.symm k), fun h j k ↦ h (σ j) (σ k)⟩
+  have hb : expBarycenter r (fun j ↦ ((U ∘ σ) j : A)) = expBarycenter r (fun j ↦ (U j : A)) :=
+    expBarycenter_comp_equiv σ r (fun j ↦ (U j : A))
+  unfold unitaryExpBarycenter
+  split_ifs with h₁ h₂ h₂
+  · exact Subtype.ext hb
+  · exact absurd (by rwa [hd, hb] at h₁) h₂
+  · exact absurd (by rwa [hd, hb]) h₁
+  · rfl
+
 /-- **The local theory for unitaries.** For all small `r` and `ε`, a family of unitaries of
 diameter `< ε` has the unique barycenter `unitaryExpBarycenter r ε U d` within `r`, and
 `expBarycenter r` is analytic at the family. -/
@@ -620,6 +635,16 @@ theorem eventually_unitaryExpBarycenter [Nonempty ι] :
     · exact absurd ⟨hU, hmem⟩ h'
   refine ⟨heq ▸ hb, fun V' hV' ↦ heq ▸ huniq _ _ _ hUu hV' hb,
     han' _ V₀ fun j ↦ hV₀' j _ (hε.2.le.trans (min_le_right _ _)), heq⟩
+
+/-- For all small `r` and `ε`, the unitary barycenter of a family of diameter `< ε` does not
+depend on the default. -/
+theorem eventually_unitaryExpBarycenter_default [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : ι → unitary A) (d d' : unitary A),
+      (∀ j k, ‖(U j : A) - U k‖ < ε) →
+        unitaryExpBarycenter r ε U d = unitaryExpBarycenter r ε U d' := by
+  filter_upwards [eventually_unitaryExpBarycenter (A := A) (ι := ι)] with r h
+  filter_upwards [h] with ε hε U d d' hU
+  exact Subtype.ext ((hε U d hU).2.2.2.trans (hε U d' hU).2.2.2.symm)
 
 /-- **Two-sided covariance** of the unitary barycenter (0.6), with the default transformed. -/
 theorem eventually_unitaryExpBarycenter_mul_mul [Nonempty ι] :

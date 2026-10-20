@@ -16,6 +16,11 @@ inversion. Mathlib has the proportionality of left-invariant measures on a compa
 for commutative groups (`IsHaarMeasure.isInvInvariant_of_regular`); here the scalar is read off at
 `univ`, where both measures are finite and nonzero.
 
+Likewise a right-invariant finite measure is a multiple of a Haar measure, hence absolutely
+continuous with respect to it (`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`,
+`MeasureTheory.Measure.absolutelyContinuous_of_isMulRightInvariant`): its image under inversion
+is left-invariant.
+
 The prior of a lattice gauge theory is a Haar probability on a compact group; these instances
 give it the invariance under `U ↦ g * U * h⁻¹` that gauge transformations of link variables use.
 
@@ -59,5 +64,36 @@ negation. -/]
 instance (priority := 100) IsHaarMeasure.isInvInvariant_of_compactSpace (μ : Measure G)
     [IsHaarMeasure μ] : IsInvInvariant μ :=
   ⟨isMulInvariant_eq_of_measure_univ_eq _ μ <| by rw [Measure.inv_apply, inv_univ]⟩
+
+/-- **A right-invariant finite measure on a compact group is a multiple of a Haar measure**: its
+image under inversion is left-invariant, hence a multiple of the inversion-invariant Haar
+measure. -/
+@[to_additive /-- A right-invariant finite measure on a compact additive group is a multiple of
+an additive Haar measure. -/]
+theorem exists_eq_smul_of_isMulRightInvariant (μ' μ : Measure G) [IsHaarMeasure μ]
+    [IsMulRightInvariant μ'] [IsFiniteMeasure μ'] : ∃ c : NNReal, μ' = c • μ := by
+  have hinv : Measurable (Inv.inv : G → G) := measurable_inv
+  have hleft : IsMulLeftInvariant (μ'.map Inv.inv) := ⟨fun g ↦ by
+    rw [map_map (measurable_const_mul g) hinv,
+      show (g * ·) ∘ (Inv.inv : G → G) = Inv.inv ∘ (· * g⁻¹) from funext fun x ↦ by simp,
+      ← map_map hinv (measurable_mul_const g⁻¹), map_mul_right_eq_self]⟩
+  set c := haarScalarFactor (μ'.map Inv.inv) μ
+  have h : μ'.map Inv.inv = c • μ := isMulInvariant_eq_smul_of_compactSpace (μ'.map Inv.inv) μ
+  refine ⟨c, ?_⟩
+  calc μ' = (μ'.map Inv.inv).map Inv.inv := by
+        rw [map_map hinv hinv, show (Inv.inv : G → G) ∘ Inv.inv = id from funext inv_inv, map_id]
+    _ = c • μ := by
+        rw [h, Measure.map_smul, map_inv_eq_self]
+        exact hinv.aemeasurable
+
+/-- A right-invariant finite measure on a compact group is absolutely continuous with respect to a
+Haar measure. -/
+@[to_additive /-- A right-invariant finite measure on a compact additive group is absolutely
+continuous with respect to an additive Haar measure. -/]
+theorem absolutelyContinuous_of_isMulRightInvariant (μ' μ : Measure G) [IsHaarMeasure μ]
+    [IsMulRightInvariant μ'] [IsFiniteMeasure μ'] : μ' ≪ μ := by
+  obtain ⟨c, hc⟩ := exists_eq_smul_of_isMulRightInvariant μ' μ
+  rw [hc]
+  exact AbsolutelyContinuous.smul_left (AbsolutelyContinuous.refl _) _
 
 end MeasureTheory.Measure
