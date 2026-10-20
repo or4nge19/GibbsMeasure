@@ -455,6 +455,8 @@ public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Basic
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Affine
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Alcove
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Parity
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Tensor
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.CrossProduct
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Cayley
 public import GibbsMeasure.Model.ChamberGraph
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Cohomology
@@ -593,3 +595,10 @@ public import GibbsMeasure.Mathlib.Probability.Moments.JointCumulant
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitary
 public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuitySpecialUnitary
+public import GibbsMeasure.Specification.RandomField.CochainSymmetry
+public import GibbsMeasure.Specification.RandomField.LatticeMirror
+public import GibbsMeasure.Specification.RandomField.PeriodicExtension
+public import GibbsMeasure.Specification.RandomField.TorusMirror
+public import GibbsMeasure.Specification.RandomField.FoldedArray
+public import GibbsMeasure.Specification.RandomField.CellStructure
+public import GibbsMeasure.Specification.RandomField.CompatibleCells
