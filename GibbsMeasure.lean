@@ -502,3 +502,10 @@ public import GibbsMeasure.Model.LatticeGauge.GaugeFixing
 public import GibbsMeasure.Model.LatticeGauge.Block
 public import GibbsMeasure.Model.LatticeGauge.AxialGauge
 public import GibbsMeasure.Model.LatticeGauge.BlockAverage
+public import GibbsMeasure.Mathlib.Algebra.Group.MixedFwdDiff
+public import GibbsMeasure.Mathlib.Analysis.Complex.Polydisc
+public import GibbsMeasure.Mathlib.Analysis.Complex.WeightedBall
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Cauchy
