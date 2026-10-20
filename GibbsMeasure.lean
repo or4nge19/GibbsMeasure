@@ -561,3 +561,10 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import GibbsMeasure.Mathlib.Topology.Algebra.Module.FiniteDimension
 public import GibbsMeasure.Model.LatticeGreenFunction
+public import GibbsMeasure.Specification.ApproximateReflection
+public import GibbsMeasure.Specification.ComparisonState
+public import GibbsMeasure.Specification.InfiniteVolumeReflectionPositivity
+public import GibbsMeasure.Specification.RandomField.Character
+public import GibbsMeasure.Specification.RandomField.GaussianDomination
+public import GibbsMeasure.Specification.RandomField.ReflectionPositivity
+public import GibbsMeasure.Specification.RandomField.Separation
