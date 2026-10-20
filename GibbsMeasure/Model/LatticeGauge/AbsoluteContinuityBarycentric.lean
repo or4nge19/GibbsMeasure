@@ -16,7 +16,9 @@ with averaged contour variables `𝐔`: for blocks of side `L ≥ 3`, dimension 
 bi-invariant probability `μH` positive on open sets on the unitary group of a finite-dimensional
 C⋆-algebra, for all small barycenter radii `r` and contour diameters `ε` and all small `δ`, the
 transformation `T^𝐔ρ` of every density `ρ` vanishing off the fields with plaquette holonomies
-within `δ` of `1` is absolutely continuous with respect to `μH^{coarse}`.
+within `δ` of `1` is absolutely continuous with respect to `μH^{coarse}`; then
+`T^𝐔ρ = μH^{coarse}.withDensity (exp A_{k+1})`
+(`eventually_torusBarycentricBlockTransform_eq_withDensity`).
 
 The proof follows the one for (0.4) (`eventually_torusBlockTransform_absolutelyContinuous`), with
 the same face links. The averaged contour variables depend only on the contours
@@ -660,6 +662,29 @@ theorem eventually_torusBarycentricBlockTransform_absolutelyContinuous {L N : �
   refine ⟨O, φ, hO, hφ, hac, fun V hV hVU c ↦ ?_⟩
   rw [hEl]
   exact hMφ V hV (fun l hl ↦ (hVU ⟨l, hl⟩).symm) c
+
+/-- **The effective action of (0.12) on small fields** (CMP 109 (0.13), (0.17)): for all small
+`r`, `ε` and `δ` and every measurable density `ρ` of finite integral on the domain vanishing off
+the fields with plaquette holonomies within `δ` of `1`, `T^𝐔ρ` has the density `exp A_{k+1}` with
+respect to `μH^{coarse}`. -/
+theorem eventually_torusBarycentricBlockTransform_eq_withDensity {L N : ℕ} [NeZero L] [NeZero N]
+    (hL : 3 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH] [μH.IsMulLeftInvariant]
+    [μH.IsMulRightInvariant] [μH.IsOpenPosMeasure] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
+      ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞, Measurable ρ →
+        ∫⁻ U in torusBarycentricBlockAverageDomain r ε L N, ρ U ∂(Measure.pi fun _ ↦ μH) ≠ ∞ →
+        (∀ U ∉ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) δ, ρ U = 0) →
+          torusBarycentricBlockTransform r ε μH L N ρ = (Measure.pi fun _ ↦ μH).withDensity
+            fun V ↦ EReal.exp (blockTransformAction μH μH
+              (torusBarycentricBlockAverageDomain r ε L N) (torusBarycentricBlockAverageMap r ε L N)
+                ρ V) := by
+  filter_upwards [eventually_torusBarycentricBlockTransform_absolutelyContinuous (ι := ι)
+    (N := N) hL μH, eventually_aemeasurable_torusBarycentricBlockAverageMap (A := A) (ι := ι)
+      (L := L) (N := N)] with r hr hm
+  filter_upwards [hr, hm] with ε hε hm'
+  filter_upwards [hε] with δ h ρ hρm hfin hρ
+  have := isFiniteMeasure_blockTransform (ν := μH) (hm'.2 _) hρm hfin
+  exact blockTransform_eq_withDensity_density μH μH (h ρ hρ)
 
 end TheoremBary
 
