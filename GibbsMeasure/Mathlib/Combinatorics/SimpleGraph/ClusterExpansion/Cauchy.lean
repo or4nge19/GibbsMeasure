@@ -43,16 +43,7 @@ open Finset Metric Set
 
 namespace SimpleGraph
 
-variable {α ι : Type*} {r : ι → ℝ}
-
-theorem zero_mem_univ_pi_ball (hr : ∀ i, 0 < r i) :
-    (0 : ι → ℂ) ∈ univ.pi fun i => ball (0 : ℂ) (r i) :=
-  fun i _ => mem_ball_self (hr i)
-
-theorem isOpen_univ_pi_ball [Finite ι] : IsOpen (univ.pi fun i => ball (0 : ℂ) (r i)) :=
-  isOpen_set_pi finite_univ fun _ _ => isOpen_ball
-
-variable [Fintype ι] [DecidableEq ι]
+variable {α ι : Type*} {r : ι → ℝ} [Fintype ι] [DecidableEq ι]
 
 namespace KoteckyPreissCriterion
 
@@ -71,9 +62,10 @@ theorem norm_mixedFwdDiff_tsum_clusterTerm_le (h : G.KoteckyPreissCriterion κ a
         (fun s => ∑' n, G.clusterTerm (fun x => w x s) Λ n) 0‖ ≤
       (∑ v ∈ Λ, κ v * Real.exp (a v)) * ∏ i ∈ σ, (2 / r i) :=
   norm_mixedFwdDiff_le
-    (h.analyticOnNhd_tsum_clusterTerm isOpen_univ_pi_ball han hw).differentiableOn
+    (h.analyticOnNhd_tsum_clusterTerm (isOpen_set_pi finite_univ fun _ _ => isOpen_ball) han
+      hw).differentiableOn
     (fun s hs => h.norm_tsum_clusterTerm_le (fun x => hw x s hs) Λ) σ hσ
-    (zero_mem_univ_pi_ball hr) fun _ _ => rfl
+    (fun i _ => mem_ball_self (hr i)) fun _ _ => rfl
 
 /-- **Cauchy bound for the mixed derivatives of the cluster series**: under the Kotecký–Preiss
 criterion for a majorant of activities analytic on the polydisc `∏ᵢ {|sᵢ| < rᵢ}`, for distinct
@@ -86,7 +78,7 @@ theorem norm_iteratedFDeriv_tsum_clusterTerm_le (h : G.KoteckyPreissCriterion κ
         (fun l => Pi.single (v l) 1)‖ ≤
       (∑ v ∈ Λ, κ v * Real.exp (a v)) / ∏ l, r (v l) :=
   norm_iteratedFDeriv_apply_pi_single_le hr
-    (h.analyticOnNhd_tsum_clusterTerm isOpen_univ_pi_ball han hw)
+    (h.analyticOnNhd_tsum_clusterTerm (isOpen_set_pi finite_univ fun _ _ => isOpen_ball) han hw)
     (fun s hs => h.norm_tsum_clusterTerm_le (fun x => hw x s hs) Λ) hv
 
 end KoteckyPreissCriterion
@@ -116,7 +108,8 @@ theorem analyticOnNhd_localClusterSum_of_size (hne : ∀ x ∈ Λ, (supp x).None
   classical
   have hKP := KoteckyPreissCriterion.comap_val_of_size G supp d hne hG hε hd hG1 hG2 hκ hA
     (κ' := κ') (c := c)
-  have h := hKP.analyticOnNhd_localClusterSum (fun x : Λ => supp x) isOpen_univ_pi_ball
+  have h := hKP.analyticOnNhd_localClusterSum (fun x : Λ => supp x)
+    (isOpen_set_pi finite_univ fun _ _ => isOpen_ball)
     (w := fun (x : Λ) s => w x s) (Λ := univ) (fun x _ => han x x.2)
     (fun x s hs => norm_le_sizeMajorant (w := fun y => w y s) (supp := supp) hd hε hκ' hc
       (hw x x.2 s hs)) Y
@@ -147,7 +140,7 @@ theorem norm_mixedFwdDiff_localClusterSum_le_of_size (hne : ∀ x ∈ Λ, (supp 
   norm_mixedFwdDiff_le (analyticOnNhd_localClusterSum_of_size hne hG hε hκ' hc hd hG1 hG2 hκ hA
       han hw Y).differentiableOn
     (fun s hs => norm_localClusterSum_le_of_size hne hG hε hκ' hc hd hG1 hG2 hG3 hκ hA
-      (fun x hx => hw x hx s hs) hY) σ hσ (zero_mem_univ_pi_ball hr) fun _ _ => rfl
+      (fun x hx => hw x hx s hs) hY) σ hσ (fun i _ => mem_ball_self (hr i)) fun _ _ => rfl
 
 /-- **Cauchy bound for the mixed derivatives of the local terms**: under the hypotheses of
 `norm_mixedFwdDiff_localClusterSum_le_of_size`, for distinct directions `v l`,

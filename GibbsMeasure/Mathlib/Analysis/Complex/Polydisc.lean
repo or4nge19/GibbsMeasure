@@ -42,40 +42,35 @@ open Metric Set Finset Function
 
 variable {ι E : Type*} [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- A unit step `t eᵢ` at a point vanishing in the coordinate `i` is an update. -/
-theorem update_eq_add_pi_single {y : ι → ℂ} {i : ι} (hy : y i = 0) (t : ℂ) :
-    update y i t = y + Pi.single i t := by
+namespace Function
+
+/-- At a point vanishing in the coordinate `i`, a step `t` along `i` is an update. -/
+theorem update_eq_add_single {M : Type*} [AddZeroClass M] {y : ι → M} {i : ι} (hy : y i = 0)
+    (t : M) : update y i t = y + Pi.single i t := by
   ext j
   rcases eq_or_ne j i with rfl | hj
   · simp [hy]
   · simp [hj]
 
-/-- Steps in coordinates other than `i` commute with updating the coordinate `i`. -/
-theorem update_add_sum_pi_single {y : ι → ℂ} {i : ι} {u : Finset ι} (hi : i ∉ u) (t : ℂ) :
-    update y i t + ∑ j ∈ u, Pi.single j (1 : ℂ) = update (y + ∑ j ∈ u, Pi.single j 1) i t := by
+/-- Adding a vector vanishing in the coordinate `i` commutes with updating that coordinate. -/
+theorem update_add_of_apply_eq_zero {M : Type*} [AddZeroClass M] (y : ι → M) {z : ι → M}
+    {i : ι} (hz : z i = 0) (t : M) : update y i t + z = update (y + z) i t := by
   ext k
   rcases eq_or_ne k i with rfl | hk
-  · simp [Finset.sum_apply, Pi.single_apply, hi]
+  · simp [hz]
   · simp [hk]
 
-/-- An update of a point of a polydisc by a value in the disc of that coordinate stays in it. -/
-theorem update_mem_univ_pi_ball {r : ι → ℝ} {z : ι → ℂ} (hz : z ∈ univ.pi fun i => ball 0 (r i))
-    {i : ι} {t : ℂ} (ht : t ∈ ball (0 : ℂ) (r i)) :
-    update z i t ∈ univ.pi fun i => ball 0 (r i) := by
-  intro j _
-  rcases eq_or_ne j i with rfl | hj
-  · simpa using ht
-  · simpa [hj] using hz j (mem_univ j)
+end Function
 
-variable [Finite ι]
-
-theorem differentiableOn_comp_update {F : (ι → ℂ) → E} {r : ι → ℝ}
-    (hF : DifferentiableOn ℂ F (univ.pi fun i => ball 0 (r i))) {z : ι → ℂ}
-    (hz : z ∈ univ.pi fun i => ball 0 (r i)) (i : ι) :
-    DifferentiableOn ℂ (fun t => F (update z i t)) (ball 0 (r i)) :=
+/-- A function differentiable on a product set is differentiable in each coordinate. -/
+theorem DifferentiableOn.comp_update [Finite ι] {s : ι → Set ℂ} {F : (ι → ℂ) → E}
+    (hF : DifferentiableOn ℂ F (univ.pi s)) {z : ι → ℂ} (hz : z ∈ univ.pi s) (i : ι) :
+    DifferentiableOn ℂ (fun t => F (update z i t)) (s i) :=
   have := Fintype.ofFinite ι
   hF.comp (fun t _ => (hasFDerivAt_update (𝕜 := ℂ) z t).differentiableAt.differentiableWithinAt)
-    fun _ ht => update_mem_univ_pi_ball hz ht
+    fun _ ht => (Set.update_mem_pi_iff_of_mem hz).2 fun _ => ht
+
+variable [Finite ι]
 
 /-- **Cauchy bound for mixed differences** on a polydisc: if `F` is holomorphic on
 `P = ∏ᵢ {|zᵢ| < rᵢ}` and bounded by `K` there, and `rᵢ > 1` for `i ∈ s`, then at every point `y`
@@ -100,10 +95,11 @@ theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
         ext t
         simp only [hg, mixedFwdDiff]
         refine sum_congr rfl fun u hu => ?_
-        rw [update_add_sum_pi_single fun h => hi (mem_powerset.1 hu h)]
+        have hiu : i ∉ u := fun h => hi (mem_powerset.1 hu h)
+        rw [update_add_of_apply_eq_zero _ (by simp [Finset.sum_apply, Pi.single_apply, hiu])]
       rw [this]
       refine DifferentiableOn.fun_sum fun u hu => DifferentiableOn.fun_const_smul ?_ _
-      refine differentiableOn_comp_update hF (fun j _ => ?_) i
+      refine hF.comp_update (fun j _ => ?_) i
       by_cases hj : j ∈ u
       · have hjs : j ∈ s := mem_powerset.1 hu hj
         have : (y + ∑ k ∈ u, Pi.single k (1 : ℂ)) j = 1 := by
@@ -115,7 +111,7 @@ theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
         rw [this]
         exact hy j (mem_univ j)
     have hgb : ∀ t ∈ ball (0 : ℂ) (r i), ‖g t‖ ≤ C := fun t ht =>
-      ih (fun j hj => hs j (mem_insert_of_mem hj)) (update_mem_univ_pi_ball hy ht)
+      ih (fun j hj => hs j (mem_insert_of_mem hj)) ((Set.update_mem_pi_iff_of_mem hy).2 fun _ => ht)
         fun j hj => by
           rw [update_of_ne (show j ≠ i from fun h => hi (h ▸ hj))]
           exact hys j (mem_insert_of_mem hj)
@@ -129,7 +125,7 @@ theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
       (show (1 : ℂ) ∈ ball 0 (r i) by simpa using hri)
     have e1 : g 1 = mixedFwdDiff (fun i => Pi.single i 1) s F (y + Pi.single i 1) := by
       change mixedFwdDiff _ s F (update y i 1) = _
-      rw [update_eq_add_pi_single hyi]
+      rw [update_eq_add_single hyi]
     have e0 : g 0 = mixedFwdDiff (fun i => Pi.single i 1) s F y := by
       change mixedFwdDiff _ s F (update y i 0) = _
       rw [update_eq_self_iff.2 hyi.symm]
