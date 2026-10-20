@@ -11,6 +11,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 public import Mathlib.Analysis.CStarAlgebra.Spectrum
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.CStarAlgebra.Exponential
 
 /-!
 # The continuous functional calculus under unitary conjugation; the logarithm of a unitary
@@ -24,6 +25,9 @@ automorphism preserves the spectrum and normality.
 The principal logarithm of a unitary, `cfc Complex.log u`, is skew-adjoint
 (`cfc_log_mem_skewAdjoint`): on the unit circle, which contains the spectrum,
 `log z = i arg z`, so `conj (log z) = -log z`.
+
+The unitary exponential `x ↦ exp (i x)` of the self-adjoint elements commutes with unitary
+conjugation (`selfAdjoint.expUnitary_eq_mul_mul_inv`).
 -/
 
 public section
@@ -59,3 +63,20 @@ theorem cfc_log_mem_skewAdjoint {u : A} (hu : u ∈ unitary A) :
   apply Complex.ext <;> simp [Complex.log_re, Complex.log_im, hz₁]
 
 end CStarAlgebra
+
+namespace selfAdjoint
+
+variable {A : Type*} [CStarAlgebra A]
+
+/-- **The unitary exponential commutes with unitary conjugation**: if `y = u x u⋆`, then
+`exp (i y) = u exp (i x) u⁻¹`. -/
+theorem expUnitary_eq_mul_mul_inv {x y : selfAdjoint A} (u : unitary A)
+    (h : (y : A) = u * x * star (u : A)) : expUnitary y = u * expUnitary x * u⁻¹ := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  ext
+  simp only [expUnitary_coe, Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star, h]
+  rw [show Complex.I • ((u : A) * x * star (u : A)) =
+      (u : A) * (Complex.I • (x : A)) * star (u : A) by rw [mul_smul_comm, smul_mul_assoc]]
+  exact NormedSpace.exp_units_conj (Unitary.toUnits u) _
+
+end selfAdjoint

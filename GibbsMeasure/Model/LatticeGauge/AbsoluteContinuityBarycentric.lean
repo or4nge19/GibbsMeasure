@@ -12,7 +12,7 @@ public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuity
 
 **Theorem** (`eventually_torusBarycentricBlockTransform_absolutelyContinuous`). With the block
 average (0.12) of T. Bałaban, CMP 109 (1987), whose loops are `𝐔(c₋, x) U([x, x']) 𝐔(x', c₊) U(-c)`
-with averaged contour variables `𝐔`: for blocks of side `L ≥ 3`, dimension at least `2`, and a
+with averaged contour variables `𝐔`: for blocks of side `L ≥ 2`, dimension at least `2`, and a
 bi-invariant probability `μH` positive on open sets on the unitary group of a finite-dimensional
 C⋆-algebra, for all small barycenter radii `r` and contour diameters `ε` and all small `δ`, the
 transformation `T^𝐔ρ` of every density `ρ` vanishing off the fields with plaquette holonomies
@@ -231,7 +231,7 @@ theorem contourBarycenter_eq_of_eq [DecidableEq ι] {X : Type*} [AddGroup X] (e 
 
 section Local
 
-variable [NeZero L] [NeZero N] (hL : 3 ≤ L) (hν : ∀ μ, ν μ ≠ μ)
+variable [NeZero L] [NeZero N] (hL : 2 ≤ L) (hν : ∀ μ, ν μ ≠ μ)
   {U V : LatticeLink (ι → ZMod (L * N)) ι → unitary A}
   (hUV : ∀ l, l ∉ Set.range (faceLink L N ν) → U l = V l)
 include hL hν hUV
@@ -345,7 +345,7 @@ omit [NeZero L] [NeZero N] in
 theorem norm_baryPrefix_sub_lt (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ) {n : ι → ℤ}
     (hn : n ∈ columnOffsets L ν μ) :
     ‖(baryPrefix r ε L N z μ U n : A) - pathHolonomy (Pi.single · 1) U (torusBlockCenter L N z)
-      ((ν μ, true) :: List.replicate (topOffset L).toNat (μ, true))‖ < η := by
+      ((ν μ, false) :: List.replicate (topOffset L).toNat (μ, true))‖ < η := by
   obtain ⟨hn, hcol⟩ := Finset.mem_filter.1 hn
   set Γ₀ := axialWord (faceOrder (ν μ) μ) n
   have hΓ₀ : Γ₀ ∈ contourFamily n := axialWord_faceOrder_mem_contourFamily hνμ n
@@ -367,7 +367,7 @@ theorem norm_barySuffix_sub_lt (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ 
     ‖(barySuffix r ε L N z μ U n : A) - pathHolonomy (Pi.single · 1) U
         (blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) + Pi.single μ 1)
         (List.replicate (L / 2) (μ, true) ++
-          (ν μ, false) :: FreeGroup.invRev (List.replicate L (μ, true)))‖ < η := by
+          (ν μ, true) :: FreeGroup.invRev (List.replicate L (μ, true)))‖ < η := by
   obtain ⟨hn, hcol⟩ := Finset.mem_filter.1 hn
   set Γ₀ := axialWord (faceOrder (ν μ) μ) n
   have hΓ₀ : Γ₀ ∈ contourFamily n := axialWord_faceOrder_mem_contourFamily hνμ n
@@ -477,7 +477,7 @@ theorem norm_baryOffColumnGenerator_le (hL : 0 < L) (z : ι → ZMod N) (μ : ι
     _ ≤ (blockOffsets (ι := ι) L).card * η := by
         gcongr
 
-theorem faceOffset_mem_columnOffsets (hL : 3 ≤ L) {μ : ι} (hνμ : ν μ ≠ μ) :
+theorem faceOffset_mem_columnOffsets (hL : 2 ≤ L) {μ : ι} (hνμ : ν μ ≠ μ) :
     faceOffset L (ν μ) μ ∈ columnOffsets L ν μ :=
   Finset.mem_filter.2 ⟨faceOffset_mem_blockOffsets hL hνμ, fun _ _ ↦ rfl⟩
 
@@ -489,11 +489,11 @@ variable [FiniteDimensional ℂ A] [MeasurableSpace A] [BorelSpace A] [Nontrivia
 
 omit [FiniteDimensional ℂ A] [Nontrivial ι] in
 /-- **On small fields the coarse field of (0.12) is coordinatewise in the face links**: the
-analogue of `exists_expAverage_box_of_mem_smallPlaquetteSet` for the block average with averaged
-contour variables, the averaged contour variables being within `η` of the contours
-(`hbary`). -/
+analogue of `exists_subgroupExpAverage_box_of_mem_smallPlaquetteSet` (at `τ = id`) for the block
+average with averaged contour variables, the averaged contour variables being within `η` of the
+contours (`hbary`). -/
 theorem exists_expAverage_box_of_mem_smallPlaquetteSet_bary {L N : ℕ} [NeZero L] [NeZero N]
-    (hL : 3 ≤ L) {ν : ι → ι} (hν : ∀ μ, ν μ ≠ μ) (μH : Measure (unitary A))
+    (hL : 2 ≤ L) {ν : ι → ι} (hν : ∀ μ, ν μ ≠ μ) (μH : Measure (unitary A))
     {t₀ : ι → ι → ℤ} (ht₀ : ∀ μ, t₀ μ ∈ columnOffsets L ν μ) {δ' : ι → ℝ}
     (hone : ∀ μ (a b : columnOffsets L ν μ → unitary A) (K : selfAdjoint A) (P : unitary A),
       (∀ k, ‖((a k * (a ⟨t₀ μ, ht₀ μ⟩)⁻¹ : unitary A) : A) - 1‖ < δ' μ) →
@@ -566,14 +566,14 @@ theorem exists_expAverage_box_of_mem_smallPlaquetteSet_bary {L N : ℕ} [NeZero 
     (Finset.mem_filter.1 (ht₀ c.dir)).1).trans_lt (hloop c.dir)
 
 /-- **The renormalization transformation with the block average (0.12) is absolutely continuous on
-small fields** (T. Bałaban, CMP 109 (1987), (0.12), (0.13), (1.2)): for blocks of side `L ≥ 3`,
+small fields** (T. Bałaban, CMP 109 (1987), (0.12), (0.13), (1.2)): for blocks of side `L ≥ 2`,
 in dimension at least `2`, a bi-invariant probability `μH` positive on open sets on the unitary
 group of a finite-dimensional C⋆-algebra, for all small barycenter radii `r` and contour
 diameters `ε`, and all small `δ`, the transformation `T^𝐔ρ` of every density `ρ` vanishing off
 the fields with plaquette holonomies within `δ` of `1` is absolutely continuous with respect to
 `μH^{coarse}`. -/
 theorem eventually_torusBarycentricBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero L]
-    [NeZero N] (hL : 3 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH]
+    [NeZero N] (hL : 2 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH]
     [μH.IsMulLeftInvariant] [μH.IsMulRightInvariant] [μH.IsOpenPosMeasure] :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
       ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞,
@@ -638,19 +638,10 @@ theorem eventually_torusBarycentricBlockTransform_absolutelyContinuous {L N : �
   set S := smallPlaquetteSet (A := A) e δ
   have hSD : S ⊆ torusBarycentricBlockAverageDomain r ε L N := hsub δ hδ0.le hδε hδ2
   have hSo : IsOpen S := isOpen_smallPlaquetteSet _ _
-  refine blockTransform_absolutelyContinuous_of_forall_null μH μH (hmeas.2 _) hSo.measurableSet
-    hρ fun Nset hN hN0 ↦ ?_
-  -- the coordinates of a fine field: the face links and the others
-  have hinj := faceLink_injective (L := L) (N := N) hL hν
-  let E : LatticeLink (ι → ZMod N) ι ⊕ {l // l ∉ Set.range (faceLink L N ν)} ≃
-      LatticeLink (ι → ZMod (L * N)) ι :=
-    (Equiv.sumCongr (Equiv.ofInjective _ hinj) (Equiv.refl _)).trans
-      (Equiv.sumCompl (· ∈ Set.range (faceLink L N ν)))
-  have hEl (c : LatticeLink (ι → ZMod N) ι) : E (.inl c) = faceLink L N ν c := rfl
-  refine Measure.pi_inter_preimage_eq_zero_of_eq_comp E μH μH (fun N' hN' ↦
-    (hcont.mono hSD).measurableSet_inter_preimage hSo.measurableSet hN') ?_ hN0
-  intro U hU
-  obtain ⟨O, φ, hO, hφ, hac, hMφ⟩ := exists_expAverage_box_of_mem_smallPlaquetteSet_bary hL hν
+  refine blockTransform_absolutelyContinuous_of_faceLink hL hν μH μH (hmeas.2 _) hSo.measurableSet
+    (fun N' hN' ↦ (hcont.mono hSD).measurableSet_inter_preimage hSo.measurableSet hN') hρ
+    fun U hU ↦ ?_
+  exact exists_expAverage_box_of_mem_smallPlaquetteSet_bary hL hν
     μH ht₀ hone hδ0.le hδε hbary (fun μ ↦ by linarith [hδ₀le μ])
     (fun μ ↦ by linarith [hδ₀le μ]) (η' := δ₀ / (c₀ + 1)) (by positivity)
     (fun u hu ↦ (hδη' u (hu.trans_lt (by linarith))).le)
@@ -659,16 +650,13 @@ theorem eventually_torusBarycentricBlockTransform_absolutelyContinuous {L N : �
       change c₀ * (δ₀ / (c₀ + 1)) < δ₀
       rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
       nlinarith) hU
-  refine ⟨O, φ, hO, hφ, hac, fun V hV hVU c ↦ ?_⟩
-  rw [hEl]
-  exact hMφ V hV (fun l hl ↦ (hVU ⟨l, hl⟩).symm) c
 
 /-- **The effective action of (0.12) on small fields** (CMP 109 (0.13), (0.17)): for all small
 `r`, `ε` and `δ` and every measurable density `ρ` of finite integral on the domain vanishing off
 the fields with plaquette holonomies within `δ` of `1`, `T^𝐔ρ` has the density `exp A_{k+1}` with
 respect to `μH^{coarse}`. -/
 theorem eventually_torusBarycentricBlockTransform_eq_withDensity {L N : ℕ} [NeZero L] [NeZero N]
-    (hL : 3 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH] [μH.IsMulLeftInvariant]
+    (hL : 2 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH] [μH.IsMulLeftInvariant]
     [μH.IsMulRightInvariant] [μH.IsOpenPosMeasure] :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
       ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞, Measurable ρ →
