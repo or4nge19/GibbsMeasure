@@ -488,3 +488,6 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Exponential.Recursi
 public import GibbsMeasure.Mathlib.Analysis.Analytic.UniformLimit
 public import GibbsMeasure.Mathlib.Combinatorics.SetFamily.CoverSum
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
+public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.Symmetric
+public import GibbsMeasure.Mathlib.Analysis.Calculus.ParametricIntegral
+public import GibbsMeasure.Mathlib.Analysis.Matrix.PauliTrace
