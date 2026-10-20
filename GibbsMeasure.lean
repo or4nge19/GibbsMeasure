@@ -525,3 +525,7 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Triangularizable
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.SchurTriangulation
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Block
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Basic
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter.Matrix
+public import GibbsMeasure.Model.LatticeGauge.ContourBarycenter
+public import GibbsMeasure.Model.LatticeGauge.SmallField
