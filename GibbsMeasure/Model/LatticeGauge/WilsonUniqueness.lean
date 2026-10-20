@@ -30,9 +30,11 @@ energy `n − re tr ρ` this is `c = 6 n (d − 1) |β| < 1`. Then `γ` satisfie
 * **Exponential clustering** (Georgii, Proposition (8.34), with the graph-distance decay of the
   Neumann series `ENNReal.matEntry_le_pow_dist`): for observables `F₁`, `F₂` measurable, depending
   only on the finite sets of links `A`, `B` and oscillating by at most `D₁`, `D₂`,
-  `|⟨F₁ F₂⟩ − ⟨F₁⟩⟨F₂⟩| ≤ D₁ D₂ / (4 (1 − c)) · ∑_{x ∈ A, y ∈ B} c ^ d(x, y)`, `d` the distance
-  in the plaquette graph of the links (`abs_covariance_le_of_mem_GP_plaquettePotential`,
-  `abs_covariance_le_of_mem_GP_wilsonPotential`).
+  `|⟨F₁ F₂⟩ − ⟨F₁⟩⟨F₂⟩| ≤ D₁ D₂ / (4 (1 − c)) · ∑_{x ∈ A, y ∈ B} c ^ k(x, y)` for every distance
+  `k` below the distance of the plaquette graph of the links
+  (`abs_covariance_le_of_mem_GP_plaquettePotential`): the graph distance itself
+  (`abs_covariance_le_of_mem_GP_wilsonPotential`) and, on `ℤⁱ`, the coordinate distance
+  `max_κ |x_κ − y_κ|` of the base sites (`abs_covariance_le_pow_sup_of_mem_GP_wilsonPotential`).
 
 This is clustering of the *lattice* theory at fixed strong coupling: the decay rate `−log c` is
 measured in lattice units and the bound says nothing about a continuum limit, in which `β` must
@@ -102,16 +104,21 @@ variable [AddGroup X] [DecidableEq X] [Countable X] {f : G → ℝ}
 
 /-- **Exponential clustering of the plaquette Gibbs measure at strong coupling** (Georgii,
 Proposition (8.34)). Let `c = 3 (|ι| − 1) D |β| < 1` for a plaquette energy oscillating by at most
-`D`. If `F₁`, `F₂` are measurable, depend only on the links in `A`, `B` and oscillate by at most
-`D₁`, `D₂`, then under the Gibbs measure
+`D`, and let `k` be any distance of links below the (extended) distance of the plaquette graph. If
+`F₁`, `F₂` are measurable, depend only on the links in `A`, `B` and oscillate by at most `D₁`,
+`D₂`, then under the Gibbs measure
 
-`|⟨F₁ F₂⟩ − ⟨F₁⟩⟨F₂⟩| ≤ D₁ D₂ / (4 (1 − c)) · ∑_{x ∈ A} ∑_{y ∈ B} c ^ d(x, y)`,
+`|⟨F₁ F₂⟩ − ⟨F₁⟩⟨F₂⟩| ≤ D₁ D₂ / (4 (1 − c)) · ∑_{x ∈ A} ∑_{y ∈ B} c ^ k(x, y)`.
 
-`d` the distance in the plaquette graph of the links. This is lattice clustering at fixed
+For `k` the plaquette-graph distance this is `abs_covariance_le_of_mem_GP_wilsonPotential`; for
+the coordinate distance of the base sites on `ℤⁱ`,
+`abs_covariance_le_pow_sup_of_mem_GP_wilsonPotential`. This is lattice clustering at fixed
 coupling, not a continuum mass gap. -/
 theorem abs_covariance_le_of_mem_GP_plaquettePotential (hD : ∀ g h, |f g - f h| ≤ D)
     (hβ : 3 * (Fintype.card ι - 1 : ℕ) * D * |β| < 1) {ν : ProbabilityMeasure (LatticeLink X ι → G)}
     (hν : ν ∈ GP (gibbsSpecificationOfAbsolutelySummable (Φ := plaquettePotential e f) μ β))
+    {k : LatticeLink X ι → LatticeLink X ι → ℕ}
+    (hk : ∀ x y, (k x y : ℕ∞) ≤ (plaquetteGraph e).edist x y)
     {F₁ F₂ : (LatticeLink X ι → G) → ℝ} {A B : Finset (LatticeLink X ι)} {D₁ D₂ : ℝ}
     (hF₁ : Measurable F₁) (hF₁A : DependsOn F₁ (A : Set (LatticeLink X ι)))
     (hD₁ : ∀ U V, |F₁ U - F₁ V| ≤ D₁) (hF₂ : Measurable F₂)
@@ -121,7 +128,7 @@ theorem abs_covariance_le_of_mem_GP_plaquettePotential (hD : ∀ g h, |f g - f h
           * ∫ U, F₂ U ∂(ν : Measure (LatticeLink X ι → G))|
       ≤ D₁ * D₂ / (4 * (1 - 3 * (Fintype.card ι - 1 : ℕ) * D * |β|)) *
           ∑ x ∈ A, ∑ y ∈ B,
-            (3 * (Fintype.card ι - 1 : ℕ) * D * |β|) ^ (plaquetteGraph e).dist x y := by
+            (3 * (Fintype.card ι - 1 : ℕ) * D * |β|) ^ k x y := by
   classical
   set c : ℝ := 3 * (Fintype.card ι - 1 : ℕ) * D * |β| with hc
   set γ := gibbsSpecificationOfAbsolutelySummable (Φ := plaquettePotential e f) μ β
@@ -148,11 +155,11 @@ theorem abs_covariance_le_of_mem_GP_plaquettePotential (hD : ∀ g h, |f g - f h
       (⟨F, hm⟩ : lp (fun _ : LatticeLink X ι → G ↦ ℝ) ⊤) ∈ quasilocalFunctions _ _ :=
     fun {_ Λ} hF hFΛ _ ↦ localFunctions_le_quasilocalFunctions
       (mem_localFunctions.2 ⟨Λ, mem_localFunctionsOn.2 (hF.cylinderEvents_of_dependsOn hFΛ)⟩)
-  have key := Dobrushin.ofReal_abs_covariance_le_tsum_pow_dist
+  have key := Dobrushin.ofReal_abs_covariance_le_tsum_pow_of_le_edist
     (μ := (ν : Measure (LatticeLink X ι → G)))
     (isQuasilocal_gibbsSpecificationOfAbsolutelySummable μ β)
     hdob hbind (fun _ _ ↦ le_rfl) (by simpa only [← hc] using hcβ) (plaquetteGraph e)
-    (fun _ _ hij hadj ↦ interdep_plaquettePotential_eq_zero_of_not_adj e μ β hij hadj)
+    (fun _ _ hij hadj ↦ interdep_plaquettePotential_eq_zero_of_not_adj e μ β hij hadj) hk
     (hql hF₁ hF₁A (hbdd hD₁)) (hql hF₂ hF₂B (hbdd hD₂))
   -- the single-link oscillations live on `A` and `B`
   have hosc : ∀ {F : (LatticeLink X ι → G) → ℝ} {D' : ℝ} {Λ : Finset (LatticeLink X ι)},
@@ -164,9 +171,9 @@ theorem abs_covariance_le_of_mem_GP_plaquettePotential (hD : ∀ g h, |f g - f h
         (Dobrushin.osc_le fun U V ↦ ENNReal.ofReal_le_ofReal (hD' U V))
     · exact (Dobrushin.oscAt_eq_zero_of_dependsOn hΛ (by simpa using hi)).le
   have hterm : ∀ i j, Dobrushin.oscAt F₁ i
-        * ENNReal.ofReal c ^ (plaquetteGraph e).dist i j * Dobrushin.oscAt F₂ j
+        * ENNReal.ofReal c ^ k i j * Dobrushin.oscAt F₂ j
       ≤ if i ∈ A then (if j ∈ B then
-          ENNReal.ofReal (D₁ * c ^ (plaquetteGraph e).dist i j * D₂) else 0) else 0 := by
+          ENNReal.ofReal (D₁ * c ^ k i j * D₂) else 0) else 0 := by
     intro i j
     have h1 := hosc hF₁A hD₁ i
     have h2 := hosc hF₂B hD₂ j
@@ -178,12 +185,12 @@ theorem abs_covariance_le_of_mem_GP_plaquettePotential (hD : ∀ g h, |f g - f h
     · rw [nonpos_iff_eq_zero.1 h1, zero_mul, zero_mul]
     · rw [nonpos_iff_eq_zero.1 h1, zero_mul, zero_mul]
   have hnum : ∑' i, ∑' j, Dobrushin.oscAt F₁ i
-        * ENNReal.ofReal c ^ (plaquetteGraph e).dist i j * Dobrushin.oscAt F₂ j
-      ≤ ENNReal.ofReal (∑ x ∈ A, ∑ y ∈ B, D₁ * c ^ (plaquetteGraph e).dist x y * D₂) := by
+        * ENNReal.ofReal c ^ k i j * Dobrushin.oscAt F₂ j
+      ≤ ENNReal.ofReal (∑ x ∈ A, ∑ y ∈ B, D₁ * c ^ k x y * D₂) := by
     calc _ ≤ ∑' i, ∑' j, (if i ∈ A then (if j ∈ B then
-              ENNReal.ofReal (D₁ * c ^ (plaquetteGraph e).dist i j * D₂) else 0) else 0) :=
+              ENNReal.ofReal (D₁ * c ^ k i j * D₂) else 0) else 0) :=
           ENNReal.tsum_le_tsum fun i ↦ ENNReal.tsum_le_tsum fun j ↦ hterm i j
-      _ = ∑ x ∈ A, ∑ y ∈ B, ENNReal.ofReal (D₁ * c ^ (plaquetteGraph e).dist x y * D₂) := by
+      _ = ∑ x ∈ A, ∑ y ∈ B, ENNReal.ofReal (D₁ * c ^ k x y * D₂) := by
           rw [tsum_eq_sum (s := A) fun i hi ↦ by simp [hi]]
           refine Finset.sum_congr rfl fun i hi ↦ ?_
           rw [tsum_eq_sum (s := B) fun j hj ↦ by simp [hi, hj]]
@@ -199,7 +206,7 @@ theorem abs_covariance_le_of_mem_GP_plaquettePotential (hD : ∀ g h, |f g - f h
   have hR : ENNReal.ofReal |∫ U, F₁ U * F₂ U ∂(ν : Measure (LatticeLink X ι → G))
         - (∫ U, F₁ U ∂(ν : Measure (LatticeLink X ι → G)))
           * ∫ U, F₂ U ∂(ν : Measure (LatticeLink X ι → G))|
-      ≤ ENNReal.ofReal ((∑ x ∈ A, ∑ y ∈ B, D₁ * c ^ (plaquetteGraph e).dist x y * D₂)
+      ≤ ENNReal.ofReal ((∑ x ∈ A, ∑ y ∈ B, D₁ * c ^ k x y * D₂)
           / (4 * (1 - c))) := by
     refine key.trans ?_
     rw [hden, ENNReal.ofReal_div_of_pos hpos]
@@ -263,10 +270,44 @@ theorem abs_covariance_le_of_mem_GP_wilsonPotential
   have hc : 3 * (Fintype.card ι - 1 : ℕ) * (2 * Fintype.card n) * |β|
       = 6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β| := by ring
   have h := abs_covariance_le_of_mem_GP_plaquettePotential e μ (abs_wilsonEnergy_sub_le ρ)
-    (by linarith) hν hF₁ hF₁A hD₁ hF₂ hF₂B hD₂
+    (by linarith) hν (fun _ _ ↦ SimpleGraph.natCast_dist_le_edist) hF₁ hF₁A hD₁ hF₂ hF₂B hD₂
   rwa [hc] at h
 
 end Wilson
+
+/-- **Exponential clustering in space of the infinite-volume Wilson measure on `ℤⁱ` at strong
+coupling.** With `c = 6 n (d − 1) |β| < 1`, `d = |ι|`, for observables `F₁`, `F₂` measurable,
+depending only on the links in `A`, `B` and oscillating by at most `D₁`, `D₂`,
+
+`|⟨F₁ F₂⟩ − ⟨F₁⟩⟨F₂⟩| ≤ D₁ D₂ / (4 (1 − c)) · ∑_{x ∈ A} ∑_{y ∈ B} c ^ ‖x − y‖_∞`,
+
+`‖x − y‖_∞ = max_κ |x_κ − y_κ|` the distance of the base sites of the links: the plaquette graph
+moves a base site by at most one in each coordinate (`sup_natAbs_site_sub_le_edist`). The rate
+`−log c` is in lattice units at fixed strong coupling: this is clustering of the lattice theory,
+not a continuum mass gap. -/
+theorem abs_covariance_le_pow_sup_of_mem_GP_wilsonPotential {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+    [DecidableEq n] [TopologicalSpace G] [OpensMeasurableSpace G] [MeasurableMul₂ G]
+    [MeasurableInv G] (ρ : G →ₜ* unitaryGroup n 𝕜) {β : ℝ}
+    (hβ : 6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β| < 1)
+    {ν : ProbabilityMeasure (LatticeLink (ι → ℤ) ι → G)}
+    (hν : ν ∈ GP (gibbsSpecificationOfAbsolutelySummable
+      (Φ := wilsonPotential (fun i : ι ↦ Pi.single i (1 : ℤ)) ρ) μ β))
+    {F₁ F₂ : (LatticeLink (ι → ℤ) ι → G) → ℝ} {A B : Finset (LatticeLink (ι → ℤ) ι)}
+    {D₁ D₂ : ℝ} (hF₁ : Measurable F₁) (hF₁A : DependsOn F₁ (A : Set (LatticeLink (ι → ℤ) ι)))
+    (hD₁ : ∀ U V, |F₁ U - F₁ V| ≤ D₁) (hF₂ : Measurable F₂)
+    (hF₂B : DependsOn F₂ (B : Set (LatticeLink (ι → ℤ) ι))) (hD₂ : ∀ U V, |F₂ U - F₂ V| ≤ D₂) :
+    |∫ U, F₁ U * F₂ U ∂(ν : Measure (LatticeLink (ι → ℤ) ι → G))
+        - (∫ U, F₁ U ∂(ν : Measure (LatticeLink (ι → ℤ) ι → G)))
+          * ∫ U, F₂ U ∂(ν : Measure (LatticeLink (ι → ℤ) ι → G))|
+      ≤ D₁ * D₂ / (4 * (1 - 6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β|)) *
+          ∑ x ∈ A, ∑ y ∈ B, (6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β|) ^
+            (Finset.univ.sup fun κ ↦ (x.site κ - y.site κ).natAbs) := by
+  have hc : 3 * (Fintype.card ι - 1 : ℕ) * (2 * Fintype.card n) * |β|
+      = 6 * Fintype.card n * (Fintype.card ι - 1 : ℕ) * |β| := by ring
+  have h := abs_covariance_le_of_mem_GP_plaquettePotential (fun i : ι ↦ Pi.single i (1 : ℤ)) μ
+    (abs_wilsonEnergy_sub_le ρ) (by linarith) hν sup_natAbs_site_sub_le_edist hF₁ hF₁A hD₁ hF₂
+    hF₂B hD₂
+  rwa [hc] at h
 
 /-! ### Invariance under the lattice symmetries and the gauge transformations -/
 

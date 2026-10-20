@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Basic
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Metric
 public import GibbsMeasure.Mathlib.LinearAlgebra.UnitaryGroup
 public import GibbsMeasure.Potential.OfLocal
 public import Mathlib.Combinatorics.SimpleGraph.Basic
@@ -172,6 +173,36 @@ theorem plaquetteGraph_adj {l l' : LatticeLink X ι} :
   rw [plaquetteGraph, SimpleGraph.fromRel_adj]
   exact and_congr_right fun _ ↦
     ⟨fun h ↦ h.elim id fun ⟨p, h₁, h₂⟩ ↦ ⟨p, h₂, h₁⟩, Or.inl⟩
+
+omit [AddGroup X] [DecidableEq X] in
+/-- On `ℤⁱ` two links on a common plaquette have base sites at most one apart in every
+coordinate. -/
+theorem natAbs_site_sub_le_one_of_adj [Fintype ι] {l l' : LatticeLink (ι → ℤ) ι}
+    (h : (plaquetteGraph fun i ↦ Pi.single i (1 : ℤ)).Adj l l') (κ : ι) :
+    (l.site κ - l'.site κ).natAbs ≤ 1 := by
+  obtain ⟨-, p, hl, hl'⟩ := (plaquetteGraph_adj _).1 h
+  have hb : ∀ m ∈ p.links fun i ↦ Pi.single i (1 : ℤ),
+      p.site κ ≤ m.site κ ∧ m.site κ ≤ p.site κ + 1 := by
+    intro m hm
+    rcases LatticePlaquette.mem_links.1 hm with rfl | rfl | rfl | rfl <;>
+      simp only [Pi.add_apply, Pi.single_apply] <;> (try split_ifs) <;> omega
+  have h₁ := hb l hl
+  have h₂ := hb l' hl'
+  omega
+
+omit [AddGroup X] [DecidableEq X] in
+/-- **The plaquette graph of `ℤⁱ` dominates the coordinate distance of the base sites**:
+`max_κ |x_κ − y_κ| ≤ d(l, l')` for links based at `x` and `y`, each step of the graph moving the
+base site by at most one in every coordinate. -/
+theorem sup_natAbs_site_sub_le_edist [Fintype ι] (l l' : LatticeLink (ι → ℤ) ι) :
+    ((Finset.univ.sup fun κ ↦ (l.site κ - l'.site κ).natAbs : ℕ) : ℕ∞) ≤
+      (plaquetteGraph fun i ↦ Pi.single i (1 : ℤ)).edist l l' := by
+  rcases (Finset.univ : Finset ι).eq_empty_or_nonempty with h0 | hne
+  · simp [h0]
+  · obtain ⟨κ, -, hκ⟩ := Finset.exists_mem_eq_sup _ hne fun κ ↦ (l.site κ - l'.site κ).natAbs
+    rw [hκ]
+    exact SimpleGraph.natAbs_sub_le_edist (F := fun m : LatticeLink (ι → ℤ) ι ↦ m.site κ)
+      (fun _ _ huv ↦ natAbs_site_sub_le_one_of_adj huv κ) l l'
 
 /-- **Georgii (2.3) for the plaquette potential**: the Hamiltonian in a finite set `Λ` of links is
 the action of the plaquettes whose boundary meets `Λ`. -/
