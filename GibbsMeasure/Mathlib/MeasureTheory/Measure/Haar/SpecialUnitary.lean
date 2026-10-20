@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import GibbsMeasure.Mathlib.Topology.Algebra.Star.SpecialUnitary
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
@@ -24,7 +25,10 @@ projection `Matrix.tracelessPart n : X ↦ X - (tr X / n) 1` back, a left invers
 
 * `exp (i X) ∈ SU(n)` for traceless self-adjoint `X`, by `det (exp A) = exp (tr A)`
   (`Matrix.exp_I_smul_mem_specialUnitaryGroup`, from LieDynamics
-  `LieDynamics/ToMathlib/Analysis/CStarAlgebra/Unitary/Connected.lean`).
+  `LieDynamics/ToMathlib/Analysis/CStarAlgebra/Unitary/Connected.lean`); for every self-adjoint
+  `X`, `Matrix.specialUnitaryGroup.expTracelessPart X = exp (i X₀)` is in `SU(n)`, continuous in
+  `X` and covariant under conjugation
+  (`Matrix.specialUnitaryGroup.expTracelessPart_of_coe_eq_mul_mul_star`).
 * Conversely, the argument of a special unitary matrix near `1` is traceless
   (`Matrix.exists_trace_argSelfAdjoint_eq_zero`): `exp (i tr (arg U)) = det U = 1`, and for small
   `arg U` the trace `i tr (arg U)` lies in the strip `|im| < π`, where `exp` is injective.
@@ -194,6 +198,46 @@ theorem expUnitary_mem_range_toUnitary (X : tracelessSelfAdjoint n) :
   ext
   rw [selfAdjoint.expUnitary_coe]
   rfl
+
+/-- **The exponential of the traceless part** `exp (i X₀)`, `X₀ = X - (tr X / n) 1`, of a
+self-adjoint matrix, in `SU(n)`. -/
+noncomputable def expTracelessPart (X : selfAdjoint (Matrix n n ℂ)) : specialUnitaryGroup n ℂ :=
+  ⟨NormedSpace.exp (I • (tracelessPart n X : Matrix n n ℂ)),
+    exp_I_smul_mem_specialUnitaryGroup (tracelessPart n X).2.1 (tracelessPart n X).2.2⟩
+
+theorem coe_expTracelessPart (X : selfAdjoint (Matrix n n ℂ)) :
+    (expTracelessPart X : Matrix n n ℂ) =
+      NormedSpace.exp (I • (tracelessPart n X : Matrix n n ℂ)) :=
+  rfl
+
+theorem toUnitary_expTracelessPart (X : selfAdjoint (Matrix n n ℂ)) :
+    toUnitary (expTracelessPart X) =
+      selfAdjoint.expUnitary (tracelessToSelfAdjoint n (tracelessPart n X)) := by
+  apply Subtype.ext
+  rw [selfAdjoint.expUnitary_coe]
+  rfl
+
+/-- For traceless `X`, `exp (i X₀) = exp (i X)`. -/
+theorem toUnitary_expTracelessPart_of_trace_eq_zero {X : selfAdjoint (Matrix n n ℂ)}
+    (h : (X : Matrix n n ℂ).trace = 0) :
+    toUnitary (expTracelessPart X) = selfAdjoint.expUnitary X := by
+  rw [toUnitary_expTracelessPart, tracelessToSelfAdjoint_tracelessPart_of_trace_eq_zero h]
+
+/-- **`exp (i X₀)` commutes with conjugation**: if `Y = v X v⋆`, `exp (i Y₀) = v exp (i X₀) v⁻¹`. -/
+theorem expTracelessPart_of_coe_eq_mul_mul_star {X Y : selfAdjoint (Matrix n n ℂ)}
+    (v : specialUnitaryGroup n ℂ) (h : (Y : Matrix n n ℂ) = v * X * star (v : Matrix n n ℂ)) :
+    expTracelessPart Y = v * expTracelessPart X * v⁻¹ := by
+  refine isEmbedding_toUnitary.injective ?_
+  rw [map_mul, map_mul, map_inv, toUnitary_expTracelessPart, toUnitary_expTracelessPart]
+  refine selfAdjoint.expUnitary_eq_mul_mul_inv _ ?_
+  rw [coe_tracelessToSelfAdjoint, coe_tracelessToSelfAdjoint]
+  exact coe_tracelessPart_of_coe_eq_mul_mul_star (toUnitary v) h
+
+theorem continuous_expTracelessPart : Continuous (expTracelessPart (n := n)) := by
+  let +nondep : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ _
+  rw [Topology.IsInducing.subtypeVal.continuous_iff]
+  exact NormedSpace.exp_continuous.comp
+    ((continuous_subtype_val.comp (tracelessPart n).continuous).const_smul I)
 
 /-- The argument of a special unitary matrix near `1` is in the Lie algebra of `SU(n)`. -/
 theorem exists_tracelessToSelfAdjoint_tracelessPart_argSelfAdjoint :

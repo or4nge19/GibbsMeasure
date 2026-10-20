@@ -299,6 +299,23 @@ theorem eventually_barycentricBlockLoop_gaugeTransform (e : ι → X) (L : ℕ) 
   rw [show y + ∑ ν, n ν • e ν + L • e μ = y + L • e μ + ∑ ν, n ν • e ν by abel]
   group
 
+/-- **Gauge covariance of the generator of (0.12)**: for all small `r` and `ε`, transforming the
+fine field by `u` conjugates the generator on the coarse link from `y` by the frame at `y`. -/
+theorem eventually_barycentricBlockAverageGenerator_gaugeTransform (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (u : X → unitary A)
+      (U : LatticeLink X ι → unitary A) (y : X) (μ : ι),
+        barycentricBlockAverageGenerator r ε e L
+            (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
+          (u y : A) * barycentricBlockAverageGenerator r ε e L U y μ * star (u y : A) := by
+  filter_upwards [eventually_barycentricBlockLoop_gaugeTransform (A := A) e L] with r hr
+  filter_upwards [hr] with ε hloop u U y μ
+  simp only [barycentricBlockAverageGenerator, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
+    smul_mul_assoc]
+  refine Finset.sum_congr rfl fun n hn ↦ congrArg _ ?_
+  rw [hloop u U y μ n hn, ← Unitary.star_eq_inv, Submonoid.coe_mul, Submonoid.coe_mul,
+    Unitary.coe_star, CStarAlgebra.cfc_unitary_conj, mul_neg, neg_mul, mul_smul_comm,
+    smul_mul_assoc]
+
 /-- **Gauge covariance of the block average (0.12)**: for all small `r` and `ε`, transforming the
 fine field by `u` transforms the block average on the coarse link from `y` to `y + L e μ` by the
 frames at its ends. -/
@@ -308,29 +325,13 @@ theorem eventually_barycentricBlockAverage_gaugeTransform (e : ι → X) (L : �
         barycentricBlockAverage r ε e L
             (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
           u y * barycentricBlockAverage r ε e L U y μ * (u (y + L • e μ))⁻¹ := by
-  filter_upwards [eventually_barycentricBlockLoop_gaugeTransform (A := A) e L] with r hr
-  filter_upwards [hr] with ε hloop u U y μ
-  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
-  have hgen : barycentricBlockAverageGenerator r ε e L
-      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
-        (u y : A) * barycentricBlockAverageGenerator r ε e L U y μ * star (u y : A) := by
-    simp only [barycentricBlockAverageGenerator, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
-      smul_mul_assoc]
-    refine Finset.sum_congr rfl fun n hn ↦ congrArg _ ?_
-    rw [hloop u U y μ n hn, ← Unitary.star_eq_inv, Submonoid.coe_mul, Submonoid.coe_mul,
-      Unitary.coe_star, CStarAlgebra.cfc_unitary_conj, mul_neg, neg_mul, mul_smul_comm,
-      smul_mul_assoc]
-  have hexp : selfAdjoint.expUnitary ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L
-      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ⟩ =
-        u y * selfAdjoint.expUnitary
-          ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L U y μ⟩ * (u y)⁻¹ := by
-    ext
-    simp only [selfAdjoint.expUnitary_coe, hgen, Submonoid.coe_mul, ← Unitary.star_eq_inv,
-      Unitary.coe_star]
-    rw [show Complex.I • ((u y : A) * barycentricBlockAverageGenerator r ε e L U y μ *
-        star (u y : A)) = (u y : A) * (Complex.I • barycentricBlockAverageGenerator r ε e L U y μ) *
-          star (u y : A) by rw [mul_smul_comm, smul_mul_assoc]]
-    exact NormedSpace.exp_units_conj (Unitary.toUnits (u y)) _
+  filter_upwards [eventually_barycentricBlockAverageGenerator_gaugeTransform (A := A) e L]
+    with r hr
+  filter_upwards [hr] with ε hgen u U y μ
+  have hexp := selfAdjoint.expUnitary_eq_mul_mul_inv
+    (x := ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L U y μ⟩)
+    (y := ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L
+      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ⟩) (u y) (hgen u U y μ)
   rw [barycentricBlockAverage, barycentricBlockAverage, hexp, pathHolonomy_gaugeTransform,
     pathEnd_replicate]
   group
@@ -457,14 +458,13 @@ theorem eventually_isOpen_barycentricBlockAverageDomain (e : ι → X) (L : ℕ)
   exact isOpen_biInter_finset fun n hn ↦ (hl y μ n hn).isOpen_inter_preimage
     ((isOpen_smallContourSet _ _ _ _).inter (isOpen_smallContourSet _ _ _ _)) hV
 
-/-- **The block average (0.12) is continuous on its domain**, for all small `r` and `ε`. -/
-theorem eventually_continuousOn_barycentricBlockAverage (e : ι → X) (L : ℕ) :
+/-- **The generator of (0.12) is continuous on its domain**, for all small `r` and `ε`. -/
+theorem eventually_continuousOn_barycentricBlockAverageGenerator (e : ι → X) (L : ℕ) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (y : X) (μ : ι),
-      ContinuousOn (fun U ↦ barycentricBlockAverage (A := A) r ε e L U y μ)
+      ContinuousOn (fun U ↦ barycentricBlockAverageGenerator (A := A) r ε e L U y μ)
         (barycentricBlockAverageDomain r ε e L y μ) := by
   filter_upwards [eventually_continuousOn_barycentricBlockLoop (A := A) e L] with r hr
   filter_upwards [hr] with ε hl y μ
-  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   set D := barycentricBlockAverageDomain (A := A) r ε e L y μ
   have hlog : ContinuousOn Complex.log Complex.slitPlane := fun z hz ↦
     (_root_.continuousAt_clog hz).continuousWithinAt
@@ -476,10 +476,18 @@ theorem eventually_continuousOn_barycentricBlockAverage (e : ι → X) (L : ℕ)
       (continuous_subtype_val.comp_continuousOn ((hl y μ n hn).mono fun U hU ↦
         ⟨(hU n hn).1, (hU n hn).2.1⟩))
       (fun U _ ↦ Unitary.coe_isStarNormal _) hlog
-  have hY : ContinuousOn (fun U ↦ barycentricBlockAverageGenerator (A := A) r ε e L U y μ) D :=
-    continuousOn_finsetSum _ fun n hn ↦ (((hloop hn).const_smul Complex.I).neg).const_smul _
+  exact continuousOn_finsetSum _ fun n hn ↦ (((hloop hn).const_smul Complex.I).neg).const_smul _
+
+/-- **The block average (0.12) is continuous on its domain**, for all small `r` and `ε`. -/
+theorem eventually_continuousOn_barycentricBlockAverage (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (y : X) (μ : ι),
+      ContinuousOn (fun U ↦ barycentricBlockAverage (A := A) r ε e L U y μ)
+        (barycentricBlockAverageDomain r ε e L y μ) := by
+  filter_upwards [eventually_continuousOn_barycentricBlockAverageGenerator (A := A) e L] with r hr
+  filter_upwards [hr] with ε hY y μ
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
-  refine ((NormedSpace.exp_continuous.comp_continuousOn (hY.const_smul Complex.I)).mul
+  refine ((NormedSpace.exp_continuous.comp_continuousOn ((hY y μ).const_smul Complex.I)).mul
     (continuous_subtype_val.comp (continuous_pathHolonomy (e := e) y
       (List.replicate L (μ, true)))).continuousOn).congr fun U _ ↦ ?_
   simp [barycentricBlockAverage, selfAdjoint.expUnitary_coe]
