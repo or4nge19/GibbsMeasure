@@ -1,0 +1,515 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Topology.UniformSpace.Matrix
+public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Ring
+
+/-!
+# Weighted Schur norms of matrices and the uniform weighted-kernel inverse
+
+For a weight `w : m → n → ℝ≥0` and a matrix `A` over a seminormed group, the **weighted row and
+column norms** are
+
+`‖A‖_{w,row} = sup_i ∑_j w i j ‖A i j‖`,  `‖A‖_{w,col} = sup_j ∑_i w i j ‖A i j‖`,
+
+and the **weighted Schur norm** is their maximum. With `w = 1` the row norm is Mathlib's `L∞`
+operator norm (`Matrix.weightedRowNorm_one`). With `w x y = exp (α d(x, y))`
+(`Matrix.expWeight`) they are the exponentially weighted kernel norms of lattice field theory;
+entries are bounded by `‖A x y‖ ≤ ‖A‖_w exp (-α d(x, y))`. Entries may lie in any normed ring:
+block kernels with values in `E →L[𝕜] E` or in matrices `Matrix s s 𝕜` are included.
+
+## Main results
+
+* `Matrix.weightedRowNorm_mul_le`, `Matrix.weightedColNorm_mul_le`,
+  `Matrix.weightedSchurNorm_mul_le`: for submultiplicative weights,
+  `w₁ i k ≤ w₂ i j * w₃ j k`, the norms are submultiplicative.
+* `Matrix.summable_of_summable_weightedRowNorm`, `Matrix.weightedRowNorm_tsum_le` (and `Col`):
+  with positive weights and complete entries, a series of matrices with summable weighted norms
+  converges, and its norm is at most the sum of the norms.
+* `Matrix.weightedRowNorm_mul_tsum_pow_le` (and `Col`): `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`.
+* **The uniform weighted-kernel inverse** (Yang–Mills Research Audit, Lemma 10.1):
+  `Matrix.isUnit_and_weightedSchurNorm_ringInverse_le`. If `A * S = 1 - T` with `‖S‖_w ≤ C` and
+  `‖T‖_w ≤ q < 1`, then `A` is invertible, `A⁻¹ = S ∑ₙ Tⁿ`, and `‖A⁻¹‖_w ≤ C / (1 - q)`; the
+  one-sided versions are `Matrix.isUnit_and_weightedRowNorm_ringInverse_le` (and `Col`). The
+  entries obey `‖A⁻¹ x y‖ ≤ C / (1 - q) · exp (-α d(x, y))` for the exponential weight of a
+  pseudometric (`Matrix.norm_ringInverse_apply_le_of_mul_eq_one_sub`). Nothing depends on the
+  number of indices: the bound is uniform in the volume. Entries lie in a complete normed ring
+  over which matrices are Dedekind-finite (`IsStablyFiniteRing`): fields, matrix rings, and
+  `E →L[𝕜] E` for finite-dimensional `E` (`ContinuousLinearMap.isStablyFiniteRing`).
+
+## Implementation notes
+
+The norms take values in `ℝ≥0`, so that `Finset.sup` needs no nonemptiness. They are not norm
+instances: there are many weights, and the ring `Matrix m m R` keeps its product topology, in which
+the series converge (`Matrix.summable_of_summable_weightedRowNorm`). The inverse is
+`Ring.inverse`, which is `Matrix.inv` over a commutative ring (`Matrix.nonsing_inv_eq_ringInverse`).
+
+Searched (pin `d13f23b7`): `Matrix.linfty_opNNNorm_def`, `Matrix.linfty_opNNNorm_mul`
+(`Mathlib/Analysis/Matrix/Normed.lean`, unweighted rows); `Units.oneSub`, `NormedRing.inverse`
+(Neumann series in the ring's own norm). No weighted kernel norm, no Schur or Holmgren norm.
+Mathlib PRs searched: "Schur test", "weighted norm kernel", "Neumann series matrix", "Holmgren",
+"Combes-Thomas" (none).
+
+## References
+
+* Yang–Mills Research Audit (2026-10-16), §10, Lemma 10.1.
+* J. Dimock, *The renormalization group according to Balaban I. Small fields*, arXiv:1108.1335,
+  §2.4, the random walk expansion (84)–(99).
+-/
+
+@[expose] public section
+
+open scoped NNReal
+
+namespace Matrix
+
+variable {ι l m n R R' : Type*}
+
+section Seminormed
+
+variable [Fintype m] [Fintype n] [SeminormedAddCommGroup R] [SeminormedAddCommGroup R']
+
+/-- The **weighted row norm** `sup_i ∑_j w i j ‖A i j‖`. -/
+def weightedRowNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
+  Finset.univ.sup fun i ↦ ∑ j, w i j * ‖A i j‖₊
+
+/-- The **weighted column norm** `sup_j ∑_i w i j ‖A i j‖`. -/
+def weightedColNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
+  Finset.univ.sup fun j ↦ ∑ i, w i j * ‖A i j‖₊
+
+/-- The **weighted Schur norm**, the larger of the weighted row and column norms. -/
+def weightedSchurNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
+  max (weightedRowNorm w A) (weightedColNorm w A)
+
+variable {w w' : m → n → ℝ≥0} {A B : Matrix m n R} {c : ℝ≥0}
+
+theorem weightedColNorm_eq_weightedRowNorm_transpose :
+    weightedColNorm w A = weightedRowNorm (fun j i ↦ w i j) Aᵀ :=
+  rfl
+
+theorem weightedRowNorm_le_iff : weightedRowNorm w A ≤ c ↔ ∀ i, ∑ j, w i j * ‖A i j‖₊ ≤ c := by
+  simp [weightedRowNorm, Finset.sup_le_iff]
+
+theorem weightedColNorm_le_iff : weightedColNorm w A ≤ c ↔ ∀ j, ∑ i, w i j * ‖A i j‖₊ ≤ c := by
+  simp [weightedColNorm, Finset.sup_le_iff]
+
+theorem weightedSchurNorm_le_iff :
+    weightedSchurNorm w A ≤ c ↔ weightedRowNorm w A ≤ c ∧ weightedColNorm w A ≤ c :=
+  max_le_iff
+
+theorem weightedRowNorm_le_weightedSchurNorm : weightedRowNorm w A ≤ weightedSchurNorm w A :=
+  le_max_left _ _
+
+theorem weightedColNorm_le_weightedSchurNorm : weightedColNorm w A ≤ weightedSchurNorm w A :=
+  le_max_right _ _
+
+theorem sum_le_weightedRowNorm (i : m) : ∑ j, w i j * ‖A i j‖₊ ≤ weightedRowNorm w A :=
+  Finset.le_sup (f := fun i ↦ ∑ j, w i j * ‖A i j‖₊) (Finset.mem_univ i)
+
+theorem sum_le_weightedColNorm (j : n) : ∑ i, w i j * ‖A i j‖₊ ≤ weightedColNorm w A :=
+  Finset.le_sup (f := fun j ↦ ∑ i, w i j * ‖A i j‖₊) (Finset.mem_univ j)
+
+theorem mul_nnnorm_le_weightedRowNorm (i : m) (j : n) : w i j * ‖A i j‖₊ ≤ weightedRowNorm w A :=
+  (Finset.single_le_sum (f := fun j ↦ w i j * ‖A i j‖₊) (fun _ _ ↦ zero_le)
+    (Finset.mem_univ j)).trans (sum_le_weightedRowNorm i)
+
+theorem mul_nnnorm_le_weightedColNorm (i : m) (j : n) : w i j * ‖A i j‖₊ ≤ weightedColNorm w A :=
+  (Finset.single_le_sum (f := fun i ↦ w i j * ‖A i j‖₊) (fun _ _ ↦ zero_le)
+    (Finset.mem_univ i)).trans (sum_le_weightedColNorm j)
+
+/-- **Entries decay like the inverse weight**: `‖A i j‖ ≤ ‖A‖_{w,row} / w i j`. -/
+theorem nnnorm_le_weightedRowNorm_div (i : m) (j : n) (h : w i j ≠ 0) :
+    ‖A i j‖₊ ≤ weightedRowNorm w A / w i j := by
+  rw [le_div_iff₀ (pos_iff_ne_zero.2 h), mul_comm]
+  exact mul_nnnorm_le_weightedRowNorm i j
+
+/-- **Entries decay like the inverse weight**: `‖A i j‖ ≤ ‖A‖_{w,col} / w i j`. -/
+theorem nnnorm_le_weightedColNorm_div (i : m) (j : n) (h : w i j ≠ 0) :
+    ‖A i j‖₊ ≤ weightedColNorm w A / w i j := by
+  rw [le_div_iff₀ (pos_iff_ne_zero.2 h), mul_comm]
+  exact mul_nnnorm_le_weightedColNorm i j
+
+/-- The weighted row norm is monotone in the weight and in the entrywise norms; the two matrices
+may have entries in different groups (e.g. `B = A.map (‖·‖)`). -/
+theorem weightedRowNorm_mono {B : Matrix m n R'} (hw : ∀ i j, w i j ≤ w' i j)
+    (h : ∀ i j, ‖A i j‖₊ ≤ ‖B i j‖₊) : weightedRowNorm w A ≤ weightedRowNorm w' B :=
+  weightedRowNorm_le_iff.2 fun i ↦ (Finset.sum_le_sum fun j _ ↦ mul_le_mul' (hw i j) (h i j)).trans
+    (sum_le_weightedRowNorm i)
+
+/-- The weighted column norm is monotone in the weight and in the entrywise norms. -/
+theorem weightedColNorm_mono {B : Matrix m n R'} (hw : ∀ i j, w i j ≤ w' i j)
+    (h : ∀ i j, ‖A i j‖₊ ≤ ‖B i j‖₊) : weightedColNorm w A ≤ weightedColNorm w' B :=
+  weightedColNorm_le_iff.2 fun j ↦ (Finset.sum_le_sum fun i _ ↦ mul_le_mul' (hw i j) (h i j)).trans
+    (sum_le_weightedColNorm j)
+
+@[simp]
+theorem weightedRowNorm_map_norm : weightedRowNorm w (A.map (‖·‖)) = weightedRowNorm w A := by
+  simp [weightedRowNorm]
+
+@[simp]
+theorem weightedColNorm_map_norm : weightedColNorm w (A.map (‖·‖)) = weightedColNorm w A := by
+  simp [weightedColNorm]
+
+@[simp]
+theorem weightedRowNorm_zero : weightedRowNorm w (0 : Matrix m n R) = 0 := by
+  simp [weightedRowNorm]
+
+@[simp]
+theorem weightedColNorm_zero : weightedColNorm w (0 : Matrix m n R) = 0 := by
+  simp [weightedColNorm]
+
+@[simp]
+theorem weightedRowNorm_neg : weightedRowNorm w (-A) = weightedRowNorm w A := by
+  simp [weightedRowNorm]
+
+@[simp]
+theorem weightedColNorm_neg : weightedColNorm w (-A) = weightedColNorm w A := by
+  simp [weightedColNorm]
+
+theorem weightedRowNorm_add_le :
+    weightedRowNorm w (A + B) ≤ weightedRowNorm w A + weightedRowNorm w B :=
+  weightedRowNorm_le_iff.2 fun i ↦ calc
+    ∑ j, w i j * ‖(A + B) i j‖₊ ≤ ∑ j, (w i j * ‖A i j‖₊ + w i j * ‖B i j‖₊) :=
+      Finset.sum_le_sum fun j _ ↦ by
+        rw [add_apply, ← mul_add]
+        exact mul_le_mul_right (nnnorm_add_le _ _) _
+    _ ≤ weightedRowNorm w A + weightedRowNorm w B := by
+      rw [Finset.sum_add_distrib]
+      exact add_le_add (sum_le_weightedRowNorm i) (sum_le_weightedRowNorm i)
+
+theorem weightedColNorm_add_le :
+    weightedColNorm w (A + B) ≤ weightedColNorm w A + weightedColNorm w B := by
+  simpa only [weightedColNorm_eq_weightedRowNorm_transpose, transpose_add] using
+    weightedRowNorm_add_le
+
+theorem weightedRowNorm_sub_le :
+    weightedRowNorm w (A - B) ≤ weightedRowNorm w A + weightedRowNorm w B := by
+  simpa [sub_eq_add_neg] using weightedRowNorm_add_le (A := A) (B := -B) (w := w)
+
+theorem weightedColNorm_sub_le :
+    weightedColNorm w (A - B) ≤ weightedColNorm w A + weightedColNorm w B := by
+  simpa [sub_eq_add_neg] using weightedColNorm_add_le (A := A) (B := -B) (w := w)
+
+theorem weightedRowNorm_sum_le (s : Finset ι) (f : ι → Matrix m n R) :
+    weightedRowNorm w (∑ k ∈ s, f k) ≤ ∑ k ∈ s, weightedRowNorm w (f k) :=
+  Finset.le_sum_of_subadditive _ (by simp) (fun _ _ ↦ weightedRowNorm_add_le) s f
+
+theorem weightedColNorm_sum_le (s : Finset ι) (f : ι → Matrix m n R) :
+    weightedColNorm w (∑ k ∈ s, f k) ≤ ∑ k ∈ s, weightedColNorm w (f k) :=
+  Finset.le_sum_of_subadditive _ (by simp) (fun _ _ ↦ weightedColNorm_add_le) s f
+
+end Seminormed
+
+section Linfty
+
+attribute [local instance] Matrix.linftyOpSeminormedAddCommGroup
+
+/-- With unit weights the weighted row norm is the `L∞` operator norm. -/
+theorem weightedRowNorm_one [Fintype m] [Fintype n] [SeminormedAddCommGroup R]
+    (A : Matrix m n R) : weightedRowNorm 1 A = ‖A‖₊ := by
+  simp [weightedRowNorm, linfty_opNNNorm_def]
+
+end Linfty
+
+section Mul
+
+variable [Fintype l] [Fintype m] [Fintype n] [NonUnitalSeminormedRing R]
+
+/-- **The weighted row norm is submultiplicative** for submultiplicative weights. -/
+theorem weightedRowNorm_mul_le {w₁ : l → n → ℝ≥0} {w₂ : l → m → ℝ≥0} {w₃ : m → n → ℝ≥0}
+    (hw : ∀ i j k, w₁ i k ≤ w₂ i j * w₃ j k) (A : Matrix l m R) (B : Matrix m n R) :
+    weightedRowNorm w₁ (A * B) ≤ weightedRowNorm w₂ A * weightedRowNorm w₃ B := by
+  refine weightedRowNorm_le_iff.2 fun i ↦ ?_
+  calc ∑ k, w₁ i k * ‖(A * B) i k‖₊
+      ≤ ∑ k, ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
+        refine Finset.sum_le_sum fun k _ ↦ ?_
+        rw [mul_apply]
+        calc w₁ i k * ‖∑ j, A i j * B j k‖₊ ≤ w₁ i k * ∑ j, ‖A i j‖₊ * ‖B j k‖₊ :=
+              mul_le_mul_right (nnnorm_sum_le_of_le _ fun j _ ↦ nnnorm_mul_le _ _) _
+          _ = ∑ j, w₁ i k * (‖A i j‖₊ * ‖B j k‖₊) := Finset.mul_sum _ _ _
+          _ ≤ ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
+              refine Finset.sum_le_sum fun j _ ↦ ?_
+              calc w₁ i k * (‖A i j‖₊ * ‖B j k‖₊)
+                  ≤ w₂ i j * w₃ j k * (‖A i j‖₊ * ‖B j k‖₊) := mul_le_mul_left (hw i j k) _
+                _ = _ := by ring
+    _ = ∑ j, w₂ i j * ‖A i j‖₊ * ∑ k, w₃ j k * ‖B j k‖₊ := by
+        rw [Finset.sum_comm]
+        simp_rw [Finset.mul_sum]
+    _ ≤ ∑ j, w₂ i j * ‖A i j‖₊ * weightedRowNorm w₃ B :=
+        Finset.sum_le_sum fun j _ ↦ mul_le_mul_right (sum_le_weightedRowNorm j) _
+    _ = (∑ j, w₂ i j * ‖A i j‖₊) * weightedRowNorm w₃ B := (Finset.sum_mul _ _ _).symm
+    _ ≤ weightedRowNorm w₂ A * weightedRowNorm w₃ B :=
+        mul_le_mul_left (sum_le_weightedRowNorm i) _
+
+/-- **The weighted column norm is submultiplicative** for submultiplicative weights. -/
+theorem weightedColNorm_mul_le {w₁ : l → n → ℝ≥0} {w₂ : l → m → ℝ≥0} {w₃ : m → n → ℝ≥0}
+    (hw : ∀ i j k, w₁ i k ≤ w₂ i j * w₃ j k) (A : Matrix l m R) (B : Matrix m n R) :
+    weightedColNorm w₁ (A * B) ≤ weightedColNorm w₂ A * weightedColNorm w₃ B := by
+  refine weightedColNorm_le_iff.2 fun k ↦ ?_
+  calc ∑ i, w₁ i k * ‖(A * B) i k‖₊
+      ≤ ∑ i, ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rw [mul_apply]
+        calc w₁ i k * ‖∑ j, A i j * B j k‖₊ ≤ w₁ i k * ∑ j, ‖A i j‖₊ * ‖B j k‖₊ :=
+              mul_le_mul_right (nnnorm_sum_le_of_le _ fun j _ ↦ nnnorm_mul_le _ _) _
+          _ = ∑ j, w₁ i k * (‖A i j‖₊ * ‖B j k‖₊) := Finset.mul_sum _ _ _
+          _ ≤ ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
+              refine Finset.sum_le_sum fun j _ ↦ ?_
+              calc w₁ i k * (‖A i j‖₊ * ‖B j k‖₊)
+                  ≤ w₂ i j * w₃ j k * (‖A i j‖₊ * ‖B j k‖₊) := mul_le_mul_left (hw i j k) _
+                _ = _ := by ring
+    _ = ∑ j, (∑ i, w₂ i j * ‖A i j‖₊) * (w₃ j k * ‖B j k‖₊) := by
+        rw [Finset.sum_comm]
+        simp_rw [Finset.sum_mul]
+    _ ≤ ∑ j, weightedColNorm w₂ A * (w₃ j k * ‖B j k‖₊) :=
+        Finset.sum_le_sum fun j _ ↦ mul_le_mul_left (sum_le_weightedColNorm j) _
+    _ = weightedColNorm w₂ A * ∑ j, w₃ j k * ‖B j k‖₊ := (Finset.mul_sum _ _ _).symm
+    _ ≤ weightedColNorm w₂ A * weightedColNorm w₃ B :=
+        mul_le_mul_right (sum_le_weightedColNorm k) _
+
+/-- **The weighted Schur norm is submultiplicative** for submultiplicative weights. -/
+theorem weightedSchurNorm_mul_le {w₁ : l → n → ℝ≥0} {w₂ : l → m → ℝ≥0} {w₃ : m → n → ℝ≥0}
+    (hw : ∀ i j k, w₁ i k ≤ w₂ i j * w₃ j k) (A : Matrix l m R) (B : Matrix m n R) :
+    weightedSchurNorm w₁ (A * B) ≤ weightedSchurNorm w₂ A * weightedSchurNorm w₃ B :=
+  max_le ((weightedRowNorm_mul_le hw A B).trans (mul_le_mul' (le_max_left _ _) (le_max_left _ _)))
+    ((weightedColNorm_mul_le hw A B).trans (mul_le_mul' (le_max_right _ _) (le_max_right _ _)))
+
+end Mul
+
+section Pow
+
+variable [Fintype m] [DecidableEq m] [SeminormedRing R] {w : m → m → ℝ≥0}
+
+theorem weightedRowNorm_mul_pow_le (hw : ∀ i j k, w i k ≤ w i j * w j k) (S T : Matrix m m R)
+    (k : ℕ) : weightedRowNorm w (S * T ^ k) ≤ weightedRowNorm w S * weightedRowNorm w T ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ← mul_assoc, pow_succ, ← mul_assoc]
+    exact (weightedRowNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
+
+theorem weightedColNorm_mul_pow_le (hw : ∀ i j k, w i k ≤ w i j * w j k) (S T : Matrix m m R)
+    (k : ℕ) : weightedColNorm w (S * T ^ k) ≤ weightedColNorm w S * weightedColNorm w T ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ← mul_assoc, pow_succ, ← mul_assoc]
+    exact (weightedColNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
+
+end Pow
+
+section Summable
+
+variable [Fintype m] [Fintype n] [NormedAddCommGroup R] [CompleteSpace R]
+  {w : m → n → ℝ≥0}
+
+/-- **Absolute convergence in a weighted row norm**: with positive weights and complete entries, a
+series of matrices with summable weighted row norms converges (in the product topology). -/
+theorem summable_of_summable_weightedRowNorm (hw : ∀ i j, w i j ≠ 0) {f : ι → Matrix m n R}
+    (hf : Summable fun k ↦ weightedRowNorm w (f k)) : Summable f :=
+  Pi.summable.2 fun i ↦ Pi.summable.2 fun j ↦
+    Summable.of_nnnorm_bounded (g := fun k ↦ weightedRowNorm w (f k) * (w i j)⁻¹)
+      (hf.mul_right _) fun k ↦ by
+        rw [← div_eq_mul_inv]
+        exact nnnorm_le_weightedRowNorm_div i j (hw i j)
+
+/-- **Absolute convergence in a weighted column norm.** -/
+theorem summable_of_summable_weightedColNorm (hw : ∀ i j, w i j ≠ 0) {f : ι → Matrix m n R}
+    (hf : Summable fun k ↦ weightedColNorm w (f k)) : Summable f :=
+  summable_matrix_transpose.1 <| summable_of_summable_weightedRowNorm (w := fun j i ↦ w i j)
+    (fun j i ↦ hw i j) hf
+
+/-- The weighted row norm of a series is at most the sum of the weighted row norms. -/
+theorem weightedRowNorm_tsum_le (hw : ∀ i j, w i j ≠ 0) {f : ι → Matrix m n R}
+    (hf : Summable fun k ↦ weightedRowNorm w (f k)) :
+    weightedRowNorm w (∑' k, f k) ≤ ∑' k, weightedRowNorm w (f k) := by
+  have hs := summable_of_summable_weightedRowNorm hw hf
+  have hent : ∀ i j, Summable fun k ↦ ‖f k i j‖₊ := fun i j ↦
+    NNReal.summable_of_le (fun k ↦ (div_eq_mul_inv (weightedRowNorm w (f k)) (w i j)) ▸
+      nnnorm_le_weightedRowNorm_div i j (hw i j)) (hf.mul_right (w i j)⁻¹)
+  refine weightedRowNorm_le_iff.2 fun i ↦ ?_
+  calc ∑ j, w i j * ‖(∑' k, f k) i j‖₊ ≤ ∑ j, w i j * ∑' k, ‖f k i j‖₊ := by
+        refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_right ?_ _
+        rw [((Pi.hasSum.1 (Pi.hasSum.1 hs.hasSum i) j).tsum_eq).symm]
+        exact nnnorm_tsum_le (hent i j)
+    _ = ∑' k, ∑ j, w i j * ‖f k i j‖₊ := by
+        rw [Summable.tsum_finsetSum fun j _ ↦ (hent i j).mul_left (w i j)]
+        simp_rw [NNReal.tsum_mul_left]
+    _ ≤ ∑' k, weightedRowNorm w (f k) :=
+        Summable.tsum_le_tsum (fun k ↦ sum_le_weightedRowNorm i)
+          (NNReal.summable_of_le (fun k ↦ sum_le_weightedRowNorm i) hf) hf
+
+/-- The weighted column norm of a series is at most the sum of the weighted column norms. -/
+theorem weightedColNorm_tsum_le (hw : ∀ i j, w i j ≠ 0) {f : ι → Matrix m n R}
+    (hf : Summable fun k ↦ weightedColNorm w (f k)) :
+    weightedColNorm w (∑' k, f k) ≤ ∑' k, weightedColNorm w (f k) := by
+  rw [weightedColNorm_eq_weightedRowNorm_transpose, transpose_tsum]
+  exact weightedRowNorm_tsum_le (w := fun j i ↦ w i j) (fun j i ↦ hw i j) hf
+
+end Summable
+
+section Neumann
+
+variable [Fintype m] [DecidableEq m] [NormedRing R] [CompleteSpace R] {w : m → m → ℝ≥0}
+  {A S T : Matrix m m R}
+
+theorem summable_mul_pow_of_weightedRowNorm_lt_one (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (S : Matrix m m R) (hT : weightedRowNorm w T < 1) :
+    Summable fun k ↦ S * T ^ k :=
+  summable_of_summable_weightedRowNorm hw0 <| NNReal.summable_of_le
+    (weightedRowNorm_mul_pow_le hw S T) ((NNReal.summable_geometric hT).mul_left _)
+
+theorem summable_mul_pow_of_weightedColNorm_lt_one (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (S : Matrix m m R) (hT : weightedColNorm w T < 1) :
+    Summable fun k ↦ S * T ^ k :=
+  summable_of_summable_weightedColNorm hw0 <| NNReal.summable_of_le
+    (weightedColNorm_mul_pow_le hw S T) ((NNReal.summable_geometric hT).mul_left _)
+
+theorem summable_pow_of_weightedRowNorm_lt_one (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (hT : weightedRowNorm w T < 1) :
+    Summable (T ^ ·) := by
+  simpa using summable_mul_pow_of_weightedRowNorm_lt_one hw0 hw 1 hT
+
+theorem summable_pow_of_weightedColNorm_lt_one (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (hT : weightedColNorm w T < 1) :
+    Summable (T ^ ·) := by
+  simpa using summable_mul_pow_of_weightedColNorm_lt_one hw0 hw 1 hT
+
+/-- **The Neumann series in a weighted row norm**: `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`. -/
+theorem weightedRowNorm_mul_tsum_pow_le (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (S : Matrix m m R) (hT : weightedRowNorm w T < 1) :
+    weightedRowNorm w (S * ∑' k, T ^ k) ≤ weightedRowNorm w S / (1 - weightedRowNorm w T) := by
+  have hg := (NNReal.summable_geometric hT).mul_left (weightedRowNorm w S)
+  rw [← (summable_pow_of_weightedRowNorm_lt_one hw0 hw hT).tsum_mul_left]
+  calc weightedRowNorm w (∑' k, S * T ^ k) ≤ ∑' k, weightedRowNorm w (S * T ^ k) :=
+        weightedRowNorm_tsum_le hw0 (NNReal.summable_of_le (weightedRowNorm_mul_pow_le hw S T) hg)
+    _ ≤ ∑' k, weightedRowNorm w S * weightedRowNorm w T ^ k :=
+        Summable.tsum_le_tsum (weightedRowNorm_mul_pow_le hw S T)
+          (NNReal.summable_of_le (weightedRowNorm_mul_pow_le hw S T) hg) hg
+    _ = weightedRowNorm w S / (1 - weightedRowNorm w T) := by
+        rw [NNReal.tsum_mul_left, NNReal.tsum_geometric hT, div_eq_mul_inv]
+
+/-- **The Neumann series in a weighted column norm**: `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`. -/
+theorem weightedColNorm_mul_tsum_pow_le (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (S : Matrix m m R) (hT : weightedColNorm w T < 1) :
+    weightedColNorm w (S * ∑' k, T ^ k) ≤ weightedColNorm w S / (1 - weightedColNorm w T) := by
+  have hg := (NNReal.summable_geometric hT).mul_left (weightedColNorm w S)
+  rw [← (summable_pow_of_weightedColNorm_lt_one hw0 hw hT).tsum_mul_left]
+  calc weightedColNorm w (∑' k, S * T ^ k) ≤ ∑' k, weightedColNorm w (S * T ^ k) :=
+        weightedColNorm_tsum_le hw0 (NNReal.summable_of_le (weightedColNorm_mul_pow_le hw S T) hg)
+    _ ≤ ∑' k, weightedColNorm w S * weightedColNorm w T ^ k :=
+        Summable.tsum_le_tsum (weightedColNorm_mul_pow_le hw S T)
+          (NNReal.summable_of_le (weightedColNorm_mul_pow_le hw S T) hg) hg
+    _ = weightedColNorm w S / (1 - weightedColNorm w T) := by
+        rw [NNReal.tsum_mul_left, NNReal.tsum_geometric hT, div_eq_mul_inv]
+
+theorem div_one_sub_le_div_one_sub {a b C q : ℝ≥0} (ha : a ≤ C) (hb : b ≤ q) (hq : q < 1) :
+    a / (1 - b) ≤ C / (1 - q) :=
+  div_le_div₀ zero_le ha (tsub_pos_of_lt hq) (tsub_le_tsub_left hb 1)
+
+variable [IsStablyFiniteRing R]
+
+/-- **The uniform weighted-kernel inverse, row form** (Research Audit Lemma 10.1). If
+`A * S = 1 - T` with `‖S‖_{w,row} ≤ C` and `‖T‖_{w,row} ≤ q < 1` for a positive submultiplicative
+weight, then `A` is a unit, `A⁻¹ = S ∑ₙ Tⁿ` and `‖A⁻¹‖_{w,row} ≤ C / (1 - q)`. -/
+theorem isUnit_and_weightedRowNorm_ringInverse_le (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (hAS : A * S = 1 - T) {C q : ℝ≥0}
+    (hS : weightedRowNorm w S ≤ C) (hT : weightedRowNorm w T ≤ q) (hq : q < 1) :
+    IsUnit A ∧ Ring.inverse A = S * ∑' k, T ^ k ∧
+      weightedRowNorm w (Ring.inverse A) ≤ C / (1 - q) := by
+  have hT1 := hT.trans_lt hq
+  have hs := summable_pow_of_weightedRowNorm_lt_one hw0 hw hT1
+  refine ⟨hs.isUnit_of_mul_eq_one_sub hAS, hs.ringInverse_eq_mul_tsum_pow hAS, ?_⟩
+  rw [hs.ringInverse_eq_mul_tsum_pow hAS]
+  exact (weightedRowNorm_mul_tsum_pow_le hw0 hw S hT1).trans (div_one_sub_le_div_one_sub hS hT hq)
+
+/-- **The uniform weighted-kernel inverse, column form** (Research Audit Lemma 10.1). -/
+theorem isUnit_and_weightedColNorm_ringInverse_le (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (hAS : A * S = 1 - T) {C q : ℝ≥0}
+    (hS : weightedColNorm w S ≤ C) (hT : weightedColNorm w T ≤ q) (hq : q < 1) :
+    IsUnit A ∧ Ring.inverse A = S * ∑' k, T ^ k ∧
+      weightedColNorm w (Ring.inverse A) ≤ C / (1 - q) := by
+  have hT1 := hT.trans_lt hq
+  have hs := summable_pow_of_weightedColNorm_lt_one hw0 hw hT1
+  refine ⟨hs.isUnit_of_mul_eq_one_sub hAS, hs.ringInverse_eq_mul_tsum_pow hAS, ?_⟩
+  rw [hs.ringInverse_eq_mul_tsum_pow hAS]
+  exact (weightedColNorm_mul_tsum_pow_le hw0 hw S hT1).trans (div_one_sub_le_div_one_sub hS hT hq)
+
+/-- **The uniform weighted-kernel inverse** (Yang–Mills Research Audit, Lemma 10.1). If
+`A * S = 1 - T` with `‖S‖_w ≤ C` and `‖T‖_w ≤ q < 1` in the weighted Schur norm of a positive
+submultiplicative weight, then `A` is a unit, `A⁻¹ = S ∑ₙ Tⁿ` and `‖A⁻¹‖_w ≤ C / (1 - q)`. The
+constants do not depend on the index type. -/
+theorem isUnit_and_weightedSchurNorm_ringInverse_le (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (hAS : A * S = 1 - T) {C q : ℝ≥0}
+    (hS : weightedSchurNorm w S ≤ C) (hT : weightedSchurNorm w T ≤ q) (hq : q < 1) :
+    IsUnit A ∧ Ring.inverse A = S * ∑' k, T ^ k ∧
+      weightedSchurNorm w (Ring.inverse A) ≤ C / (1 - q) := by
+  rw [weightedSchurNorm_le_iff] at hS hT
+  obtain ⟨hA, hinv, hrow⟩ := isUnit_and_weightedRowNorm_ringInverse_le hw0 hw hAS hS.1 hT.1 hq
+  exact ⟨hA, hinv, weightedSchurNorm_le_iff.2
+    ⟨hrow, (isUnit_and_weightedColNorm_ringInverse_le hw0 hw hAS hS.2 hT.2 hq).2.2⟩⟩
+
+end Neumann
+
+/-! ### Exponential weights -/
+
+section ExpWeight
+
+/-- The **exponential weight** `exp (α d(x, y))` of a distance function `d`. -/
+noncomputable def expWeight (α : ℝ) (d : m → n → ℝ) (x : m) (y : n) : ℝ≥0 :=
+  ⟨Real.exp (α * d x y), (Real.exp_pos _).le⟩
+
+@[simp, norm_cast]
+theorem coe_expWeight (α : ℝ) (d : m → n → ℝ) (x : m) (y : n) :
+    (expWeight α d x y : ℝ) = Real.exp (α * d x y) :=
+  rfl
+
+theorem expWeight_ne_zero (α : ℝ) (d : m → n → ℝ) (x : m) (y : n) : expWeight α d x y ≠ 0 :=
+  ne_of_gt (Real.exp_pos _)
+
+/-- The exponential weight of a nonnegative distance is at least one for `α ≥ 0`. -/
+theorem one_le_expWeight {α : ℝ} (hα : 0 ≤ α) {d : m → n → ℝ} {x : m} {y : n} (h : 0 ≤ d x y) :
+    1 ≤ expWeight α d x y := by
+  rw [← NNReal.coe_le_coe, NNReal.coe_one, coe_expWeight]
+  exact Real.one_le_exp (mul_nonneg hα h)
+
+/-- The exponential weight of a distance satisfying the triangle inequality is submultiplicative. -/
+theorem expWeight_le_mul {α : ℝ} (hα : 0 ≤ α) {d : m → m → ℝ}
+    (hd : ∀ x y z, d x z ≤ d x y + d y z) (x y z : m) :
+    expWeight α d x z ≤ expWeight α d x y * expWeight α d y z := by
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_expWeight, coe_expWeight, coe_expWeight,
+    ← Real.exp_add, Real.exp_le_exp, ← mul_add]
+  exact mul_le_mul_of_nonneg_left (hd x y z) hα
+
+/-- **Exponential decay of the inverse kernel** (Research Audit Lemma 10.1, entrywise). If
+`A * S = 1 - T` on a finite pseudometric space with `‖S‖_α ≤ C` and `‖T‖_α ≤ q < 1` in the
+row norm weighted by `exp (α d(x, y))`, `α ≥ 0`, then `‖A⁻¹ x y‖ ≤ C / (1 - q) · exp (-α d(x, y))`.
+-/
+theorem norm_ringInverse_apply_le_of_mul_eq_one_sub [Fintype m] [DecidableEq m]
+    [PseudoMetricSpace m] [NormedRing R] [CompleteSpace R] [IsStablyFiniteRing R]
+    {A S T : Matrix m m R} {α : ℝ} (hα : 0 ≤ α) (hAS : A * S = 1 - T) {C q : ℝ≥0}
+    (hS : weightedRowNorm (expWeight α dist) S ≤ C) (hT : weightedRowNorm (expWeight α dist) T ≤ q)
+    (hq : q < 1) (x y : m) :
+    ‖Ring.inverse A x y‖ ≤ C / (1 - q) * Real.exp (-(α * dist x y)) := by
+  have hw : ∀ x y z : m, expWeight α dist x z ≤ expWeight α dist x y * expWeight α dist y z :=
+    expWeight_le_mul hα dist_triangle
+  have h := (isUnit_and_weightedRowNorm_ringInverse_le (expWeight_ne_zero α dist) hw hAS hS hT
+    hq).2.2
+  have he := (nnnorm_le_weightedRowNorm_div x y (expWeight_ne_zero α dist x y)
+    (A := Ring.inverse A)).trans (div_le_div_of_nonneg_right h zero_le)
+  rw [← NNReal.coe_le_coe, NNReal.coe_div, NNReal.coe_div, coe_nnnorm, coe_expWeight,
+    NNReal.coe_sub hq.le, NNReal.coe_one] at he
+  rwa [Real.exp_neg, ← div_eq_mul_inv]
+
+end ExpWeight
+
+end Matrix
