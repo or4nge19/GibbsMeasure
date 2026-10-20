@@ -11,6 +11,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continu
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The block renormalization transformation of a lattice gauge field
@@ -47,6 +48,10 @@ the image under `M` of the measure with density `ρ` on `D`: the kernel `∏_c �
   leaves `Tρ` unchanged when `ρ` is invariant under the gauge transformations equal to `1` at the
   block centres; so is `M`, which they move by the identity of the coarse torus. Apply
   `lintegral_prod_mul_eq_lintegral`.
+* `blockTransform_absolutelyContinuous`: if `M` intertwines transformations of the fine fields
+  preserving `ν^L` and `D` with the right translations of the coarse field, then `Tρ` is
+  absolutely continuous with respect to the product Haar measure of the coarse torus. For the
+  block averages (0.4) and (0.12) these transformations are not constructed here.
 With the double-contour average (0.4) on its domain this is `torusBlockTransform`
 (`lintegral_torusBlockTransform`, `torusBlockTransform_apply_univ`,
 `map_gaugeTransform_torusBlockTransform`, `torusBlockTransform_prod_mul_of_covariant`, and with the
@@ -238,6 +243,42 @@ theorem blockTransform_apply_univ (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν
     (hρ : Measurable ρ) :
     blockTransform ν D M ρ univ = ∫⁻ U in D, ρ U ∂Measure.pi fun _ ↦ ν := by
   simpa using lintegral_blockTransform ν hM hρ (F := fun _ ↦ 1) measurable_const
+
+/-- **Absolute continuity of the renormalization transformation from intertwining.** Let `ν`
+be a Haar probability on a compact group of unitaries. Suppose that for every coarse field `g`
+there is a transformation `Φ g` of the fine fields preserving `ν^L` and the domain `D`, with
+`M (Φ g U) = M U * g` on `D`. Then the image of `ν^L` restricted to `D` under `M` is a
+right-invariant finite measure on the compact group of coarse fields, hence a multiple of its
+Haar measure `ν^{coarse}` (`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`), and
+`Tρ ≪ ν^{coarse}` for every density `ρ`. -/
+theorem blockTransform_absolutelyContinuous [CompactSpace (unitary A)] [IsProbabilityMeasure ν]
+    [ν.IsHaarMeasure] (hD : MeasurableSet D)
+    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (Φ : (LatticeLink (ι → ZMod N) ι → unitary A) →
+      (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → LatticeLink (ι → ZMod (L * N)) ι → unitary A)
+    (hΦ : ∀ g, MeasurePreserving (Φ g) (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν))
+    (hΦD : ∀ g, Φ g ⁻¹' D = D) (hMΦ : ∀ g, ∀ U ∈ D, M (Φ g U) = M U * g) :
+    blockTransform ν D M ρ ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν := by
+  set P := (Measure.pi fun _ ↦ ν).restrict D
+  have hPΦ (g : LatticeLink (ι → ZMod N) ι → unitary A) : MeasurePreserving (Φ g) P P := by
+    have h := (hΦ g).restrict_preimage hD
+    rwa [hΦD g] at h
+  have hright : (P.map M).IsMulRightInvariant := ⟨fun g ↦ by
+    rw [AEMeasurable.map_map_of_aemeasurable (measurable_mul_const g).aemeasurable hM]
+    have hae : (· * g) ∘ M =ᵐ[P] M ∘ Φ g := by
+      filter_upwards [ae_restrict_mem hD] with U hU
+      simp [hMΦ g U hU]
+    rw [Measure.map_congr hae, ← AEMeasurable.map_map_of_aemeasurable
+      (by rw [(hPΦ g).map_eq]; exact hM) (hPΦ g).measurable.aemeasurable, (hPΦ g).map_eq]⟩
+  have hac : P.map M ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν :=
+    Measure.absolutelyContinuous_of_isMulRightInvariant _ _
+  refine Measure.AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_
+  have hPB : P (M ⁻¹' B) = 0 := by
+    rw [← Measure.map_apply_of_aemeasurable hM hB]
+    exact hac hB0
+  rw [blockTransform, Measure.map_apply_of_aemeasurable
+    (hM.mono_ac (withDensity_absolutelyContinuous _ _)) hB]
+  exact withDensity_absolutelyContinuous P ρ hPB
 
 omit [SecondCountableTopology A] in
 /-- **Gauge invariance of the renormalization transformation.** Let `ν` be left- and
