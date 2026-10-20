@@ -116,10 +116,13 @@ theorem mulCayley_adj_iff_inv_mul_mem {u v : M} :
 variable [DecidableEq M] [Fintype s]
 
 /-- A Cayley graph with finitely many generators is locally finite: the neighbours of `u` are the
-`u * g`, `g ∈ (s ∪ s⁻¹) \ {1}`. -/
+`u * g`, `g ∈ (s ∪ s⁻¹) \ {1}`. The priority is low, so that on a finite group with decidable
+adjacency the neighbour sets keep Mathlib's instance `SimpleGraph.neighborSetFintype`; the lemmas
+below hold for every `Fintype` instance of the neighbour sets. -/
 @[to_additive /-- A Cayley graph with finitely many generators is locally finite: the neighbours
-of `u` are the `u + g`, `g ∈ (s ∪ -s) \ {0}`. -/]
-instance instLocallyFiniteMulCayley : (mulCayley s).LocallyFinite := fun u =>
+of `u` are the `u + g`, `g ∈ (s ∪ -s) \ {0}`. The priority is low, so that on a finite group with
+decidable adjacency the neighbour sets keep Mathlib's instance `SimpleGraph.neighborSetFintype`. -/]
+instance (priority := low) instLocallyFiniteMulCayley : (mulCayley s).LocallyFinite := fun u =>
   Fintype.ofFinset (((s.toFinset ∪ s.toFinset⁻¹).erase 1).image (u * ·)) fun v => by
     simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_union, Finset.mem_inv',
       Set.mem_toFinset, mem_neighborSet, mulCayley_adj_iff_inv_mul_mem, Set.mem_union,
@@ -131,7 +134,7 @@ instance instLocallyFiniteMulCayley : (mulCayley s).LocallyFinite := fun u =>
       exact ⟨u⁻¹ * v, ⟨by simpa [inv_mul_eq_one, eq_comm] using hv, h⟩, by simp⟩
 
 @[to_additive]
-theorem neighborFinset_mulCayley (u : M) :
+theorem neighborFinset_mulCayley (u : M) [Fintype ((mulCayley s).neighborSet u)] :
     (mulCayley s).neighborFinset u = ((s.toFinset ∪ s.toFinset⁻¹).erase 1).image (u * ·) := by
   ext v
   simp only [mem_neighborFinset, Finset.mem_image, Finset.mem_erase, Finset.mem_union,
@@ -145,21 +148,22 @@ theorem neighborFinset_mulCayley (u : M) :
 /-- **The degree of a Cayley graph** is the number of nontrivial elements of `s ∪ s⁻¹`. -/
 @[to_additive /-- **The degree of a Cayley graph** is the number of nonzero elements of
 `s ∪ -s`. -/]
-theorem degree_mulCayley (u : M) :
+theorem degree_mulCayley (u : M) [Fintype ((mulCayley s).neighborSet u)] :
     (mulCayley s).degree u = ((s.toFinset ∪ s.toFinset⁻¹).erase 1).card := by
   rw [← card_neighborFinset_eq_degree, neighborFinset_mulCayley,
     Finset.card_image_of_injective _ (mul_right_injective u)]
 
 @[to_additive]
-theorem degree_mulCayley_le (u : M) : (mulCayley s).degree u ≤ 2 * Fintype.card s := by
+theorem degree_mulCayley_le (u : M) [Fintype ((mulCayley s).neighborSet u)] :
+    (mulCayley s).degree u ≤ 2 * Fintype.card s := by
   rw [degree_mulCayley, ← Set.toFinset_card]
   calc _ ≤ (s.toFinset ∪ s.toFinset⁻¹).card := Finset.card_erase_le
     _ ≤ s.toFinset.card + s.toFinset⁻¹.card := Finset.card_union_le _ _
     _ = 2 * s.toFinset.card := by rw [Finset.card_inv, two_mul]
 
 @[to_additive]
-theorem degree_mulCayley_of_disjoint (h : Disjoint s s⁻¹) (u : M) :
-    (mulCayley s).degree u = 2 * Fintype.card s := by
+theorem degree_mulCayley_of_disjoint (h : Disjoint s s⁻¹) (u : M)
+    [Fintype ((mulCayley s).neighborSet u)] : (mulCayley s).degree u = 2 * Fintype.card s := by
   have hd : Disjoint s.toFinset s.toFinset⁻¹ := by
     rw [Finset.disjoint_left]
     intro g hg hg'
@@ -183,13 +187,15 @@ variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [Ring R] [DecidableEq R]
 
 /-- The Cayley graph of the unit steps of `ι → R` (`x ~ x ± Pi.single i 1`) has degree at most
 `2 #ι`. -/
-theorem degree_addCayley_range_single_le (x : ι → R) :
+theorem degree_addCayley_range_single_le (x : ι → R)
+    [Fintype ((addCayley (Set.range fun i : ι => Pi.single i (1 : R))).neighborSet x)] :
     (addCayley (Set.range fun i : ι => Pi.single i (1 : R))).degree x ≤ 2 * Fintype.card ι :=
   (degree_addCayley_le _ x).trans (Nat.mul_le_mul_left 2 (Fintype.card_range_le _))
 
 /-- **The nearest-neighbour graph of `ι → R` is `2 #ι`-regular** when `-1 ≠ 1` in `R`: the `2 #ι`
 steps `± Pi.single i 1` are distinct and nonzero. -/
-theorem degree_addCayley_range_single (h : (-1 : R) ≠ 1) (x : ι → R) :
+theorem degree_addCayley_range_single (h : (-1 : R) ≠ 1) (x : ι → R)
+    [Fintype ((addCayley (Set.range fun i : ι => Pi.single i (1 : R))).neighborSet x)] :
     (addCayley (Set.range fun i : ι => Pi.single i (1 : R))).degree x = 2 * Fintype.card ι := by
   have h1 : (1 : R) ≠ 0 := fun h1 => h (by rw [h1, neg_zero])
   rw [degree_addCayley_of_disjoint, Set.card_range_of_injective]

@@ -58,6 +58,13 @@ coordination).
   majorants are summable.
 * `Matrix.isUnit_and_hasSum_walkProd_of_weightedRowNorm` (and `Col`): **the random-walk
   expansion** of `A⁻¹`, with `‖A⁻¹‖_w ≤ C / (1 - q)`.
+* `Matrix.hasSum_mul_walkProd_and_weightedRowNorm_le` (and `Col`): **derivative and Hölder bounds**.
+  For any left factor `D` (a difference operator `∂`, a Hölder quotient `δ_α ∂`, a restriction),
+  `D A⁻¹ = ∑_ω D G_ω` and `‖D A⁻¹‖_{w'} ≤ ‖∑ |D P|‖_{w'} / (1 - q)`: only the first factor of a
+  walk meets `D` (`Matrix.sum_norm_mul_walkProd_apply_le`), so the local estimates on `D P`
+  replace those on `P` and `‖D‖` never enters.
+* `Matrix.summable_sigma_of_sum_norm_apply_le`, `Matrix.weightedRowNorm_le_of_hasSum_sigma`
+  (and `Col`): absolute convergence and norm bounds for any family with finite shells.
 
 ## References
 
@@ -252,6 +259,68 @@ theorem weightedColNorm_sum_map_norm_le_of_card_le {M : ι → Matrix m n R} {N 
 
 end Majorant
 
+section Shell
+
+variable [Fintype m] [Fintype n] [NormedAddCommGroup R] [CompleteSpace R] {γ : ℕ → Type*}
+  [∀ k, Fintype (γ k)] {w : m → n → ℝ≥0}
+
+omit [Fintype m] [Fintype n] in
+/-- **Absolute convergence by finite shells**: a family of matrices indexed by `Σ k, γ k`, `γ k`
+finite, is summable when the entrywise shell sums `∑ c, ‖f ⟨k, c⟩ i j‖` are dominated by `b k i j`
+summable in `k`. -/
+theorem summable_sigma_of_sum_norm_apply_le {f : (k : ℕ) × γ k → Matrix m n R}
+    (b : ℕ → m → n → ℝ) (hb : ∀ k i j, ∑ c, ‖f ⟨k, c⟩ i j‖ ≤ b k i j)
+    (hsb : ∀ i j, Summable fun k ↦ b k i j) : Summable f :=
+  Pi.summable.2 fun i ↦ Pi.summable.2 fun j ↦ Summable.of_norm <|
+    (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).2
+      ⟨fun _ ↦ Summable.of_finite, Summable.of_nonneg_of_le
+        (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _)
+        (fun k ↦ by rw [tsum_fintype]; exact hb k i j) (hsb i j)⟩
+
+/-- **A weighted row norm bound by finite shells**: if `f` sums to `a` and the majorant of the
+`k`-th shell has weighted row norm at most `C qᵏ` with `q < 1`, then `‖a‖_w ≤ C / (1 - q)`. -/
+theorem weightedRowNorm_le_of_hasSum_sigma (hw0 : ∀ i j, w i j ≠ 0)
+    {f : (k : ℕ) × γ k → Matrix m n R} {a : Matrix m n R} (hf : HasSum f a) {C q : ℝ≥0}
+    (hq : q < 1) (hshell : ∀ k, weightedRowNorm w (∑ c, (f ⟨k, c⟩).map (‖·‖)) ≤ C * q ^ k) :
+    weightedRowNorm w a ≤ C / (1 - q) := by
+  have : RegularSpace (Matrix m n R) := inferInstanceAs (RegularSpace (m → n → R))
+  have hg := hf.sigma fun k ↦ hasSum_fintype fun c ↦ f ⟨k, c⟩
+  have hgeom := (NNReal.summable_geometric hq).mul_left C
+  have hb : ∀ k, weightedRowNorm w (∑ c, f ⟨k, c⟩) ≤ C * q ^ k := fun k ↦
+    (weightedRowNorm_sum_le_sum_map_norm _).trans (hshell k)
+  have hsum := NNReal.summable_of_le hb hgeom
+  rw [← hg.tsum_eq]
+  calc weightedRowNorm w (∑' k, ∑ c, f ⟨k, c⟩) ≤ ∑' k, weightedRowNorm w (∑ c, f ⟨k, c⟩) :=
+        weightedRowNorm_tsum_le hw0 hsum
+    _ ≤ ∑' k, C * q ^ k := Summable.tsum_le_tsum hb hsum hgeom
+    _ = C / (1 - q) := by rw [NNReal.tsum_mul_left, NNReal.tsum_geometric hq, div_eq_mul_inv]
+
+/-- **A weighted column norm bound by finite shells.** -/
+theorem weightedColNorm_le_of_hasSum_sigma (hw0 : ∀ i j, w i j ≠ 0)
+    {f : (k : ℕ) × γ k → Matrix m n R} {a : Matrix m n R} (hf : HasSum f a) {C q : ℝ≥0}
+    (hq : q < 1) (hshell : ∀ k, weightedColNorm w (∑ c, (f ⟨k, c⟩).map (‖·‖)) ≤ C * q ^ k) :
+    weightedColNorm w a ≤ C / (1 - q) := by
+  have : RegularSpace (Matrix m n R) := inferInstanceAs (RegularSpace (m → n → R))
+  have hg := hf.sigma fun k ↦ hasSum_fintype fun c ↦ f ⟨k, c⟩
+  have hgeom := (NNReal.summable_geometric hq).mul_left C
+  have hb : ∀ k, weightedColNorm w (∑ c, f ⟨k, c⟩) ≤ C * q ^ k := fun k ↦
+    (weightedColNorm_sum_le_sum_map_norm _).trans (hshell k)
+  have hsum := NNReal.summable_of_le hb hgeom
+  rw [← hg.tsum_eq]
+  calc weightedColNorm w (∑' k, ∑ c, f ⟨k, c⟩) ≤ ∑' k, weightedColNorm w (∑ c, f ⟨k, c⟩) :=
+        weightedColNorm_tsum_le hw0 hsum
+    _ ≤ ∑' k, C * q ^ k := Summable.tsum_le_tsum hb hsum hgeom
+    _ = C / (1 - q) := by rw [NNReal.tsum_mul_left, NNReal.tsum_geometric hq, div_eq_mul_inv]
+
+end Shell
+
+/-- Left multiplication by a fixed matrix preserves sums. -/
+theorem hasSum_mul_left_of_hasSum {κ : Type*} [Fintype m] [NonUnitalSeminormedRing R]
+    (D : Matrix l m R) {f : κ → Matrix m n R} {a : Matrix m n R} (h : HasSum f a) :
+    HasSum (fun c ↦ D * f c) (D * a) :=
+  h.map ({ toFun := (D * ·), map_zero' := Matrix.mul_zero D, map_add' := Matrix.mul_add D } :
+    Matrix m n R →+ Matrix l n R) (continuous_const.matrix_mul continuous_id)
+
 section Walk
 
 variable [Fintype ι] [Fintype X] [DecidableEq X] [NormedRing R]
@@ -282,6 +351,42 @@ theorem sum_norm_walkProd_apply_le (P T : ι → Matrix X X R) (n : ℕ) (x y : 
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun z _ ↦
             mul_le_mul_of_nonneg_left (ih T z) (norm_nonneg _)
       _ = ((∑ i, (P i).map (‖·‖)) * (∑ i, (T i).map (‖·‖)) ^ (n + 1)) x y := by
+          rw [pow_succ', mul_apply, Finset.sum_comm]
+          refine Finset.sum_congr rfl fun z _ ↦ ?_
+          rw [sum_apply]
+          exact (Finset.sum_mul _ _ _).symm
+
+/-- **A left factor acts on the first cube only** (Dimock I (85), II (115), QED3 (9.40)): for any
+`D`, the walks of length `n` of `D * A⁻¹` are dominated entrywise by `(∑ |D P|) (∑ |T|)ⁿ`. The
+derivative `D = ∂` and the Hölder quotient `D = δ_α ∂` of the sources are such left factors; the
+local estimates enter only through `∑ |D P|`. -/
+theorem sum_norm_mul_walkProd_apply_le {Y : Type*} (D : Matrix Y X R) (P T : ι → Matrix X X R)
+    (n : ℕ) (y : Y) (x : X) :
+    ∑ ω : Fin (n + 1) → ι, ‖(D * walkProd P T ω) y x‖ ≤
+      ((∑ i, (D * P i).map (‖·‖)) * (∑ i, (T i).map (‖·‖)) ^ n) y x := by
+  cases n with
+  | zero =>
+    refine le_of_eq ?_
+    rw [pow_zero, Matrix.mul_one, sum_apply]
+    exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) ι) _ _ fun ω ↦ by simp
+  | succ n =>
+    rw [← Fintype.sum_equiv (Fin.consEquiv fun _ ↦ ι)
+      (fun p ↦ ‖(D * walkProd P T (Fin.cons p.1 p.2 : Fin (n + 2) → ι)) y x‖) _ fun _ ↦ rfl,
+      Fintype.sum_prod_type]
+    simp_rw [walkProd_cons, ← Matrix.mul_assoc]
+    calc ∑ i, ∑ ω : Fin (n + 1) → ι, ‖(D * P i * walkProd T T ω) y x‖
+        ≤ ∑ i, ∑ ω : Fin (n + 1) → ι, ∑ z, ‖(D * P i) y z‖ * ‖walkProd T T ω z x‖ :=
+          Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun ω _ ↦
+            norm_mul_apply_le_mul_map_norm _ _ _ _
+      _ = ∑ i, ∑ z, ‖(D * P i) y z‖ * ∑ ω : Fin (n + 1) → ι, ‖walkProd T T ω z x‖ := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          rw [Finset.sum_comm]
+          exact Finset.sum_congr rfl fun z _ ↦ (Finset.mul_sum _ _ _).symm
+      _ ≤ ∑ i, ∑ z, ‖(D * P i) y z‖ *
+            ((∑ i, (T i).map (‖·‖)) * (∑ i, (T i).map (‖·‖)) ^ n) z x :=
+          Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun z _ ↦
+            mul_le_mul_of_nonneg_left (sum_norm_walkProd_apply_le T T n z x) (norm_nonneg _)
+      _ = ((∑ i, (D * P i).map (‖·‖)) * (∑ i, (T i).map (‖·‖)) ^ (n + 1)) y x := by
           rw [pow_succ', mul_apply, Finset.sum_comm]
           refine Finset.sum_congr rfl fun z _ ↦ ?_
           rw [sum_apply]
@@ -329,6 +434,31 @@ theorem weightedColNorm_sum_map_norm_walkProd_le (hw : ∀ x y z, w x z ≤ w x 
     rw [nnnorm_sum_map_norm_apply, ← NNReal.coe_le_coe, NNReal.coe_sum]
     exact (sum_norm_walkProd_apply_le P T n x y).trans (Real.le_norm_self _)).trans
     (weightedColNorm_mul_pow_le hw _ _ n)
+
+/-- **The walks of length `n` of a left factor contribute at most `C' qⁿ`**: for weights with
+`w' y z ≤ w' y x * w x z`, `‖∑_{|ω| = n} |D G_ω|‖_{w'} ≤ ‖∑ |D P|‖_{w'} ‖∑ |T|‖_wⁿ`. -/
+theorem weightedRowNorm_sum_map_norm_mul_walkProd_le {Y : Type*} [Fintype Y] {w' : Y → X → ℝ≥0}
+    (hw' : ∀ y x z, w' y z ≤ w' y x * w x z) (D : Matrix Y X R) (P T : ι → Matrix X X R)
+    (n : ℕ) :
+    weightedRowNorm w' (∑ ω : Fin (n + 1) → ι, (D * walkProd P T ω).map (‖·‖)) ≤
+      weightedRowNorm w' (∑ i, (D * P i).map (‖·‖)) *
+        weightedRowNorm w (∑ i, (T i).map (‖·‖)) ^ n :=
+  (weightedRowNorm_mono (fun _ _ ↦ le_rfl) fun y x ↦ by
+    rw [nnnorm_sum_map_norm_apply, ← NNReal.coe_le_coe, NNReal.coe_sum]
+    exact (sum_norm_mul_walkProd_apply_le D P T n y x).trans (Real.le_norm_self _)).trans
+    (weightedRowNorm_mul_pow_le hw' _ _ n)
+
+/-- **The walks of length `n` of a left factor contribute at most `C' qⁿ`**, column form. -/
+theorem weightedColNorm_sum_map_norm_mul_walkProd_le {Y : Type*} [Fintype Y] {w' : Y → X → ℝ≥0}
+    (hw' : ∀ y x z, w' y z ≤ w' y x * w x z) (D : Matrix Y X R) (P T : ι → Matrix X X R)
+    (n : ℕ) :
+    weightedColNorm w' (∑ ω : Fin (n + 1) → ι, (D * walkProd P T ω).map (‖·‖)) ≤
+      weightedColNorm w' (∑ i, (D * P i).map (‖·‖)) *
+        weightedColNorm w (∑ i, (T i).map (‖·‖)) ^ n :=
+  (weightedColNorm_mono (fun _ _ ↦ le_rfl) fun y x ↦ by
+    rw [nnnorm_sum_map_norm_apply, ← NNReal.coe_le_coe, NNReal.coe_sum]
+    exact (sum_norm_mul_walkProd_apply_le D P T n y x).trans (Real.le_norm_self _)).trans
+    (weightedColNorm_mul_pow_le hw' _ _ n)
 
 variable [CompleteSpace R] [IsStablyFiniteRing R] {A : Matrix X X R} {P T : ι → Matrix X X R}
   {C q : ℝ≥0}
@@ -402,6 +532,40 @@ theorem isUnit_and_hasSum_walkProd_of_parametrix (hw0 : ∀ x y, w x y ≠ 0)
   isUnit_and_hasSum_walkProd_of_weightedRowNorm hw0 hw (mul_sum_eq_one_sub hpart hloc)
     (weightedRowNorm_sum_map_norm_le_of_card_le hNₚ hc)
     (weightedRowNorm_sum_map_norm_le_of_card_le hNₜ hε) hq
+
+/-- **The random-walk expansion of a left factor of the inverse**, row form (Dimock I (85), II
+(115): the bounds on `∂G` and `δ_α ∂G`). Under the hypotheses of
+`isUnit_and_hasSum_walkProd_of_weightedRowNorm`, for any `D` and any positive weight `w'` with
+`w' y z ≤ w' y x * w x z`, `D A⁻¹ = ∑_ω D G_ω` absolutely, and if `‖∑ |D P|‖_{w'} ≤ C'` then
+`‖D A⁻¹‖_{w'} ≤ C' / (1 - q)`. Only the first factor of each walk meets `D`. -/
+theorem hasSum_mul_walkProd_and_weightedRowNorm_le (hw0 : ∀ x y, w x y ≠ 0)
+    (hw : ∀ x y z, w x z ≤ w x y * w y z) (hAS : A * ∑ i, P i = 1 - ∑ i, T i)
+    (hP : weightedRowNorm w (∑ i, (P i).map (‖·‖)) ≤ C)
+    (hT : weightedRowNorm w (∑ i, (T i).map (‖·‖)) ≤ q) (hq : q < 1) {Y : Type*} [Fintype Y]
+    {w' : Y → X → ℝ≥0} (hw0' : ∀ y x, w' y x ≠ 0) (hw' : ∀ y x z, w' y z ≤ w' y x * w x z)
+    (D : Matrix Y X R) {C' : ℝ≥0} (hD : weightedRowNorm w' (∑ i, (D * P i).map (‖·‖)) ≤ C') :
+    HasSum (fun ω : (n : ℕ) × (Fin (n + 1) → ι) ↦ D * walkProd P T ω.2) (D * Ring.inverse A) ∧
+      weightedRowNorm w' (D * Ring.inverse A) ≤ C' / (1 - q) := by
+  have hD' := hasSum_mul_left_of_hasSum D
+    (isUnit_and_hasSum_walkProd_of_weightedRowNorm hw0 hw hAS hP hT hq).2.1
+  refine ⟨hD', weightedRowNorm_le_of_hasSum_sigma hw0' hD' hq fun k ↦ ?_⟩
+  exact (weightedRowNorm_sum_map_norm_mul_walkProd_le hw' D P T k).trans
+    (mul_le_mul' hD (pow_le_pow_left₀ zero_le hT k))
+
+/-- **The random-walk expansion of a left factor of the inverse**, column form. -/
+theorem hasSum_mul_walkProd_and_weightedColNorm_le (hw0 : ∀ x y, w x y ≠ 0)
+    (hw : ∀ x y z, w x z ≤ w x y * w y z) (hAS : A * ∑ i, P i = 1 - ∑ i, T i)
+    (hP : weightedColNorm w (∑ i, (P i).map (‖·‖)) ≤ C)
+    (hT : weightedColNorm w (∑ i, (T i).map (‖·‖)) ≤ q) (hq : q < 1) {Y : Type*} [Fintype Y]
+    {w' : Y → X → ℝ≥0} (hw0' : ∀ y x, w' y x ≠ 0) (hw' : ∀ y x z, w' y z ≤ w' y x * w x z)
+    (D : Matrix Y X R) {C' : ℝ≥0} (hD : weightedColNorm w' (∑ i, (D * P i).map (‖·‖)) ≤ C') :
+    HasSum (fun ω : (n : ℕ) × (Fin (n + 1) → ι) ↦ D * walkProd P T ω.2) (D * Ring.inverse A) ∧
+      weightedColNorm w' (D * Ring.inverse A) ≤ C' / (1 - q) := by
+  have hD' := hasSum_mul_left_of_hasSum D
+    (isUnit_and_hasSum_walkProd_of_weightedColNorm hw0 hw hAS hP hT hq).2.1
+  refine ⟨hD', weightedColNorm_le_of_hasSum_sigma hw0' hD' hq fun k ↦ ?_⟩
+  exact (weightedColNorm_sum_map_norm_mul_walkProd_le hw' D P T k).trans
+    (mul_le_mul' hD (pow_le_pow_left₀ zero_le hT k))
 
 end Walk
 

@@ -13,6 +13,11 @@ family, and hence `C^∞` (`contDiff_integral_exp_smul`). These are the Laplace 
 compactly supported finite measures, in particular the sourced partition functions and sourced
 moments of a finite lattice theory.
 
+For a scalar `G` the family is smooth for `E` in any universe (`contDiff_integral_exp_mul`), and its
+`k`-th derivative inserts the linear forms (`iteratedFDeriv_integral_exp_mul`):
+`D^k (w ↦ ∫ e^{φ(a) w} G(a)) w (m₁, …, m_k) = ∫ e^{φ(a) w} (∏ⱼ φ(a) mⱼ) G(a) dν(a)`; at `w = 0` and
+`G = 1` these are the mixed moments of the variables `φ(·) mⱼ`.
+
 Staged for Mathlib (`Mathlib.Analysis.Calculus.ParametricIntegral`). Searched at the pin
 `d13f23b7`: `hasFDerivAt_integral_of_dominated_of_fderiv_le` gives one derivative; smoothness of
 moment generating functions is known in one real variable only
@@ -131,3 +136,61 @@ theorem fderiv_integral_exp_smul_apply {V : Type*} [NormedAddCommGroup V] [Norme
     exact ((φ a).le_opNorm w).trans (mul_le_mul_of_nonneg_right (hφ a) (norm_nonneg _))
   rw [ContinuousLinearMap.integral_apply hint h]
   rfl
+
+/-! ### Scalar exponential families -/
+
+section Scalar
+
+variable {C : ℝ} {G : Ω → ℝ} {K : ℝ}
+
+/-- **A scalar exponential family with bounded exponents is smooth**, in every universe of `E`:
+its derivative is an exponential family valued in `E →L[ℝ] ℝ`. -/
+theorem contDiff_integral_exp_mul (hφm : AEStronglyMeasurable φ ν) (hφ : ∀ a, ‖φ a‖ ≤ C)
+    (hGm : AEStronglyMeasurable G ν) (hG : ∀ a, ‖G a‖ ≤ K) :
+    ContDiff ℝ ∞ fun w ↦ ∫ a, Real.exp (φ a w) * G a ∂ν := by
+  have hD (w : E) := hasFDerivAt_integral_exp_smul hφm hφ hGm hG w
+  refine contDiff_infty_iff_fderiv.2 ⟨fun w ↦ (hD w).differentiableAt, ?_⟩
+  rw [show fderiv ℝ (fun w ↦ ∫ a, Real.exp (φ a w) * G a ∂ν) =
+    fun w ↦ ∫ a, Real.exp (φ a w) • (φ a).smulRight (G a) ∂ν from funext fun w ↦ (hD w).fderiv]
+  refine contDiff_integral_exp_smul hφm hφ
+    ((ContinuousLinearMap.smulRightL ℝ E ℝ).aestronglyMeasurable_comp₂ hφm hGm)
+    (K := C * K) fun a ↦ ?_
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hφ a)
+  exact (ContinuousLinearMap.norm_smulRight_apply _ _).trans_le
+    (mul_le_mul (hφ a) (hG a) (norm_nonneg _) hC)
+
+/-- **The iterated derivatives of a scalar exponential family insert the linear forms**:
+`D^k (w ↦ ∫ e^{φ(a) w} G(a)) w m = ∫ e^{φ(a) w} (∏ⱼ φ(a) (m j)) G(a) dν(a)`. -/
+theorem iteratedFDeriv_integral_exp_mul (hφm : AEStronglyMeasurable φ ν) (hφ : ∀ a, ‖φ a‖ ≤ C)
+    (k : ℕ) : ∀ {G : Ω → ℝ}, AEStronglyMeasurable G ν → ∀ {K : ℝ}, (∀ a, ‖G a‖ ≤ K) →
+      ∀ (w : E) (m : Fin k → E),
+        iteratedFDeriv ℝ k (fun w ↦ ∫ a, Real.exp (φ a w) * G a ∂ν) w m =
+          ∫ a, Real.exp (φ a w) * ((∏ j, φ a (m j)) * G a) ∂ν := by
+  induction k with
+  | zero =>
+    intro G _ K _ w m
+    simp
+  | succ k ih =>
+    intro G hGm K hG w m
+    have hΓ : ContDiff ℝ ∞ (fderiv ℝ fun w ↦ ∫ a, Real.exp (φ a w) * G a ∂ν) :=
+      (contDiff_integral_exp_mul hφm hφ hGm hG).fderiv_right (m := ∞) le_rfl
+    rw [iteratedFDeriv_succ_apply_right,
+      ← iteratedFDeriv_clm_apply_const_apply hΓ (WithTop.coe_le_coe.2 le_top)]
+    have hfd : (fun y ↦ fderiv ℝ (fun w ↦ ∫ a, Real.exp (φ a w) * G a ∂ν) y (m (Fin.last k))) =
+        fun y ↦ ∫ a, Real.exp (φ a y) * (φ a (m (Fin.last k)) * G a) ∂ν :=
+      funext fun y ↦ fderiv_integral_exp_smul_apply hφm hφ hGm hG y _
+    have hG' : AEStronglyMeasurable (fun a ↦ φ a (m (Fin.last k)) * G a) ν :=
+      ((ContinuousLinearMap.apply ℝ ℝ (m (Fin.last k))).continuous.comp_aestronglyMeasurable
+        hφm).mul hGm
+    have hK' (a : Ω) : ‖φ a (m (Fin.last k)) * G a‖ ≤ C * ‖m (Fin.last k)‖ * K := by
+      have hC : 0 ≤ C := (norm_nonneg _).trans (hφ a)
+      rw [norm_mul]
+      exact mul_le_mul (((φ a).le_opNorm _).trans
+        (mul_le_mul_of_nonneg_right (hφ a) (norm_nonneg _))) (hG a) (norm_nonneg _)
+        (by positivity)
+    rw [hfd, ih hG' hK' w (Fin.init m)]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun a ↦ ?_)
+    simp only [Fin.prod_univ_castSucc, Fin.init]
+    ring
+
+end Scalar
