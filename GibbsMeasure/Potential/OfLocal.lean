@@ -30,6 +30,8 @@ a pair model with repeated bonds. Georgii's potential (2.2) collects the terms b
   stated.
 * `Potential.hamiltonian_ofLocal`, `Potential.hamiltonian_ofLocal_of_fintype`: Georgii (2.3) is
   the sum of the terms whose support meets `Λ`, `H_Λ = ∑_{b : supp b ∩ Λ ≠ ∅} φ_b`.
+* `Potential.map_ofLocal_eq`: **Georgii (5.3)** — a transformation permuting the terms, supports
+  and all, is a symmetry of `ofLocal supp φ`.
 * `Dobrushin.pairStrength_ofLocal_le`, `Dobrushin.interactionStrength_ofLocal_le`: the two
   quantities of **Georgii's criterion (8.8)** are sums over the terms, not over the volumes,
   `∑_{A ⊇ {i,j}} δ(Φ_A) ≤ ∑_{b : i, j ∈ supp b} δ(φ_b)` and
@@ -201,6 +203,25 @@ theorem hamiltonian_ofLocal_of_fintype [Fintype ι] [DecidableEq S] (Λ : Finset
     (ofLocal supp φ).hamiltonian Λ η = ∑ b with ¬ Disjoint (supp b) Λ, φ b η := by
   rw [hamiltonian_ofLocal (fun _ ↦ Set.toFinite _), ← Finset.coe_filter_univ,
     finsum_mem_coe_finset]
+
+/-- **Georgii (5.3), (5.7)(a) for `ofLocal`**: a transformation `τ` that permutes the local
+terms is a symmetry of their potential. The permutation is a bijection `π` of the terms carrying
+each support to its image under the site map, `supp (π b) = τ_* (supp b)`, and each term to its
+transport, `φ_{π b} ∘ τ = φ_b`; then `τ(Φ) = Φ`. -/
+theorem map_ofLocal_eq (τ : MeasureTheory.GibbsMeasure.Transformation S E) (π : ι ≃ ι)
+    (hsupp : ∀ b, supp (π b) = (supp b).map τ.sites.toEmbedding)
+    (hφ : ∀ b η, φ (π b) (τ.toFun η) = φ b η) :
+    Potential.map τ (ofLocal supp φ) = ofLocal supp φ := by
+  refine (Potential.map_eq_iff τ _).2 fun A η ↦ ?_
+  rw [ofLocal_apply, ofLocal_apply]
+  refine (finsum_mem_eq_of_bijOn π ⟨fun b hb ↦ ?_, π.injective.injOn, fun b hb ↦ ?_⟩
+    fun b _ ↦ (hφ b η).symm).symm
+  · rw [Set.mem_preimage, Set.mem_singleton_iff] at hb ⊢
+    rw [hsupp, hb]
+  · refine ⟨π.symm b, ?_, π.apply_symm_apply b⟩
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hb ⊢
+    rw [← π.apply_symm_apply b, hsupp] at hb
+    exact Finset.map_injective _ hb
 
 end Potential
 
