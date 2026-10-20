@@ -153,6 +153,22 @@ theorem pathHolonomy_gaugeTransform (u : X → G) (x : X) (w : List (ι × Bool)
     rw [pathHolonomy_cons, ih, stepTransport_gaugeTransform, pathHolonomy_cons, pathEnd_cons]
     group
 
+omit [AddGroup X] in
+theorem measurable_stepTransport [AddGroup X] [MeasurableSpace G] [MeasurableInv G] (x : X)
+    (s : ι × Bool) : Measurable fun U : LatticeLink X ι → G ↦ stepTransport e U x s := by
+  unfold stepTransport
+  split_ifs
+  · exact measurable_pi_apply _
+  · exact (measurable_pi_apply _).inv
+
+/-- The transport along a fixed path is a measurable function of the gauge field. -/
+theorem measurable_pathHolonomy [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
+    (x : X) (w : List (ι × Bool)) :
+    Measurable fun U : LatticeLink X ι → G ↦ pathHolonomy e U x w := by
+  induction w generalizing x with
+  | nil => exact measurable_const
+  | cons s w ih => exact (measurable_stepTransport x s).mul (ih _)
+
 end Path
 
 section Comm
