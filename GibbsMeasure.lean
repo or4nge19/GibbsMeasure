@@ -491,3 +491,14 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
 public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.Symmetric
 public import GibbsMeasure.Mathlib.Analysis.Calculus.ParametricIntegral
 public import GibbsMeasure.Mathlib.Analysis.Matrix.PauliTrace
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unique
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.Prod
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.Marginal
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
+public import GibbsMeasure.Model.LatticeGauge.GaugeTransform
+public import GibbsMeasure.Model.LatticeGauge.Path
+public import GibbsMeasure.Model.LatticeGauge.TreeGauge
+public import GibbsMeasure.Model.LatticeGauge.GaugeFixing
+public import GibbsMeasure.Model.LatticeGauge.Block
+public import GibbsMeasure.Model.LatticeGauge.AxialGauge
+public import GibbsMeasure.Model.LatticeGauge.BlockAverage
