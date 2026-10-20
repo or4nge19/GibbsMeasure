@@ -517,3 +517,6 @@ public import GibbsMeasure.Model.LatticeGauge.WilsonUniqueness
 
 public import GibbsMeasure.Model.AbelianGauge.ReflectionPositivity
 public import GibbsMeasure.Model.AbelianGauge.TorusReflection
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter
+public import GibbsMeasure.Mathlib.Data.ZMod.ValMinAbs
+public import GibbsMeasure.Model.LatticeGauge.Renormalization
