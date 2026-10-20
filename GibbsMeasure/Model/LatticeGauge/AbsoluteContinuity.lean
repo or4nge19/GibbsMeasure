@@ -858,8 +858,9 @@ theorem norm_pathHolonomy_loopPrefix_sub_le {δ : ℝ} (hδ : 0 ≤ δ)
   set y := torusBlockCenter L N z
   set Γ₀ := axialWord (faceOrder (ν μ) μ) n
   have hΓ₀ : Γ₀ ∈ contourFamily n := axialWord_faceOrder_mem_contourFamily hνμ n
-  rw [← pathHolonomy_loopPrefix_faceOrder U z hνμ hn hcol, loopPrefix, loopPrefix, pathHolonomy_append, pathHolonomy_append,
-    pathEnd_of_mem_contourFamily hΓ, pathEnd_of_mem_contourFamily hΓ₀]
+  rw [← pathHolonomy_loopPrefix_faceOrder U z hνμ hn hcol, loopPrefix, loopPrefix,
+    pathHolonomy_append, pathHolonomy_append, pathEnd_of_mem_contourFamily hΓ,
+    pathEnd_of_mem_contourFamily hΓ₀]
   have h := CStarRing.norm_coe_unitary_mul_mul_sub 1
     (pathHolonomy e U (y + ∑ κ, n κ • e κ) (List.replicate (facePosition L n μ) (μ, true)))
     (pathHolonomy e U y Γ) (pathHolonomy e U y Γ₀)
