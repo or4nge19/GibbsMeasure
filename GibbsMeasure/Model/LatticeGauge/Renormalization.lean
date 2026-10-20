@@ -43,12 +43,12 @@ the kernel `∏_c δ(Ū(c) V(c)⁻¹)` of (0.17) is the push-forward, never a de
   `Tρ` is invariant under every gauge transformation of the coarse torus, which is the restriction
   to the block centres of a gauge transformation of the fine torus
   (`torusBlockAverageMap_gaugeTransform`);
-* `torusBlockTransform_prod_mul`: (0.16), the Faddeev–Popov insertion of the normalised
-  gauge-fixing product of the axial contour variables leaves `Tρ` unchanged when `ρ` is invariant
-  under the gauge transformations equal to `1` at the block centres. So is the block-averaging
-  map, which they move by the identity of the coarse torus
-  (`torusBlockAverageMap_gaugeTransform`); then apply
-  `lintegral_prod_torusAxial_mul_eq_lintegral`.
+* `torusBlockTransform_prod_mul_of_covariant`: (0.16), the Faddeev–Popov insertion of the
+  normalised gauge-fixing product `∏_x f (W x U) / z` of contour variables moved by the frame at
+  `x` alone leaves `Tρ` unchanged when `ρ` is invariant under the gauge transformations equal to
+  `1` at the block centres. So is the block-averaging map, which they move by the identity of the
+  coarse torus (`torusBlockAverageMap_gaugeTransform`); then apply
+  `lintegral_prod_mul_eq_lintegral`. With the axial contours: `torusBlockTransform_prod_mul`.
 
 **Small fields** (CMP 109 (1.2)). `smallPlaquetteSet e ε` is the set of fields whose plaquette
 holonomies are within `ε` of `1` (`ε = ε₀ η²` in (1.2)); it is open and gauge invariant. The
@@ -285,30 +285,37 @@ theorem map_gaugeTransform_torusBlockTransform [SigmaFinite ν] [ν.IsMulLeftInv
     ← AEMeasurable.map_map_of_aemeasurable (by rw [hinv]; exact hM) hT.aemeasurable, hinv]
 
 /-- **Gauge fixing inside the renormalization transformation** (CMP 109 (0.15)–(0.16)). Let `ν`
-be a left- and right-invariant probability, `o` an ordering of the directions, `f ≥ 0` with
-`z = ∫ f dν ≠ 0`, and `ρ` invariant under the gauge transformations equal to `1` at the block
-centres. Multiplying `ρ` by `∏_x f (U(Γ_{y,x})) / z` over the sites `x` that are not centres,
-`Γ_{y,x}` the axial contour from the centre `y` of the block of `x`, does not change `Tρ`. -/
-theorem torusBlockTransform_prod_mul [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
-    [ν.IsMulRightInvariant] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {f : unitary A → ℝ}
-    (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g) (hz : ∫ g, f g ∂ν ≠ 0) (hρ : Measurable ρ)
+be a left- and right-invariant probability, `f ≥ 0` with `z = ∫ f dν ≠ 0`, and `ρ` invariant under
+the gauge transformations equal to `1` at the block centres. Let the contour variables `W x`, for
+the sites `x` that are not centres, be measurable and moved by the frame at `x` alone under these
+gauge transformations. Multiplying `ρ` by `∏_x f (W x U) / z` does not change `Tρ`. -/
+theorem torusBlockTransform_prod_mul_of_covariant [IsProbabilityMeasure ν]
+    [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant]
+    (W : (ι → ZMod (L * N)) → (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → unitary A)
+    (hWm : ∀ x, Measurable (W x))
+    (hW : ∀ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) →
+      ∀ x ∉ Finset.univ.image (torusBlockCenter L N), ∀ U,
+        W x (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+          W x U * (u x)⁻¹)
+    {f : unitary A → ℝ} (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g) (hz : ∫ g, f g ∂ν ≠ 0)
+    (hρ : Measurable ρ)
     (hρu : ∀ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) → ∀ U,
       ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) :
     torusBlockTransform ν L N (fun U ↦ ENNReal.ofReal
-        (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
-          f (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
-            (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν) * ρ U) =
+        (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ, f (W x U) / ∫ g, f g ∂ν) * ρ U) =
       torusBlockTransform ν L N ρ := by
   classical
+  set R := Finset.univ.image (torusBlockCenter (ι := ι) L N)
   set D := torusBlockAverageDomain (ι := ι) (A := A) L N
   set M := torusBlockAverageMap (ι := ι) (A := A) L N
   set g : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞ := fun U ↦ ENNReal.ofReal
-    (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
-      f (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
-        (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν)
+    (∏ x ∈ Rᶜ, f (W x U) / ∫ g, f g ∂ν)
+  have hR (u : (ι → ZMod (L * N)) → unitary A) (hu : ∀ r ∈ R, u r = 1) (z : ι → ZMod N) :
+      u (torusBlockCenter L N z) = 1 :=
+    hu _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
   have hD : MeasurableSet D := measurableSet_torusBlockAverageDomain
   have hgm : Measurable g := ENNReal.measurable_ofReal.comp
-    (Finset.measurable_prod _ fun x _ ↦ (hf.comp (measurable_pathHolonomy _ _)).div_const _)
+    (Finset.measurable_prod _ fun x _ ↦ (hf.comp (hWm x)).div_const _)
   ext B hB
   have hB1 : Measurable (B.indicator (1 : (LatticeLink (ι → ZMod N) ι → unitary A) → ℝ≥0∞)) :=
     measurable_one.indicator hB
@@ -324,15 +331,39 @@ theorem torusBlockTransform_prod_mul [IsProbabilityMeasure ν] [ν.IsMulLeftInva
         g U * D.indicator (fun U ↦ ρ U * B.indicator 1 (M U)) U := by
     by_cases hU : U ∈ D <;> simp [indicator, hU]
   simp only [hpt]
-  refine lintegral_prod_torusAxial_mul_eq_lintegral ν ho ho' hf hf₀ hz
+  refine lintegral_prod_mul_eq_lintegral LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν
+    R W hWm (fun u hu x hx U ↦ hW u (hR u hu) x hx U) hf hf₀ hz
     ((aemeasurable_indicator_iff hD).2 (hρ.aemeasurable.mul
       (hB1.comp_aemeasurable (aemeasurable_torusBlockAverageMap _)))) fun u hu U ↦ ?_
-  have hu1 : u ∘ torusBlockCenter L N = 1 := funext hu
+  have hu1 : u ∘ torusBlockCenter L N = 1 := funext (hR u hu)
   have hM : M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = M U := by
     change torusBlockAverageMap L N _ = _
     rw [torusBlockAverageMap_gaugeTransform, hu1, gaugeTransform_one]
-  simp only [indicator, D, gaugeTransform_mem_torusBlockAverageDomain_iff, hρu u hu, hM,
-    Pi.one_apply]
+  simp only [indicator, D, gaugeTransform_mem_torusBlockAverageDomain_iff,
+    hρu u (hR u hu), hM, Pi.one_apply]
+
+/-- **Gauge fixing inside the renormalization transformation with the axial contours**
+(CMP 109 (0.16) in the block axial gauge): `torusBlockTransform_prod_mul_of_covariant` with
+`W x = U(Γ_{y,x})`, `Γ_{y,x}` the axial contour in the order `o` from the centre `y` of the block
+of `x`. -/
+theorem torusBlockTransform_prod_mul [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
+    [ν.IsMulRightInvariant] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {f : unitary A → ℝ}
+    (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g) (hz : ∫ g, f g ∂ν ≠ 0) (hρ : Measurable ρ)
+    (hρu : ∀ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) → ∀ U,
+      ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) :
+    torusBlockTransform ν L N (fun U ↦ ENNReal.ofReal
+        (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
+          f (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
+            (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν) * ρ U) =
+      torusBlockTransform ν L N ρ :=
+  torusBlockTransform_prod_mul_of_covariant ν
+    (fun x U ↦ pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
+      (axialWord o (torusBlockOffset L N x)))
+    (fun x ↦ measurable_pathHolonomy _ _)
+    (fun u hu x _ U ↦ by
+      rw [pathHolonomy_gaugeTransform, hu, one_mul, pathEnd_axialWord_of_nodup ho ho',
+        sum_zsmul_single_one, torusBlockCenter_torusBlockIndex_add_torusBlockOffset])
+    hf hf₀ hz hρ hρu
 
 end Transform
 

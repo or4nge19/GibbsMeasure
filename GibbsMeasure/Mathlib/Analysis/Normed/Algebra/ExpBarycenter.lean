@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Topology.Algebra.Star.Unitary
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # The exponential barycenter of a finite family in a Banach algebra
@@ -55,6 +57,13 @@ given by an analytic function `ψ` of the family, unique among the barycenters o
   `NormedSpace.eventually_isExpBarycenter_mem_unitary` (0.9),
   `NormedSpace.eventually_isExpBarycenter_star` (0.5; the inverse of a unitary is its adjoint),
   and `NormedSpace.eventually_expBarycenter_unitary` (the three for `expBarycenter`).
+* `NormedSpace.unitaryExpBarycenter r ε U d`: the barycenter of a family of unitaries of diameter
+  `< ε`, as a unitary, and the default `d` for larger families. For all small `r` and `ε` it is the
+  unique barycenter and `expBarycenter r` is analytic there (`eventually_unitaryExpBarycenter`);
+  it is two-sided covariant (`eventually_unitaryExpBarycenter_mul_mul`), commutes with adjoints
+  (`eventually_unitaryExpBarycenter_star`), is continuous on the open set of families of diameter
+  `< ε` (`eventually_continuousOn_unitaryExpBarycenter`) and measurable with a measurable default
+  (`eventually_measurable_unitaryExpBarycenter`).
 
 The radius `r` of a barycenter is part of the data: "the `U j` are in a small neighbourhood of
 `U`" in (0.10). The statements hold for every sufficiently small `r` (`∀ᶠ r in 𝓝[>] 0`); the
@@ -553,6 +562,158 @@ theorem eventually_expBarycenter_unitary [Nonempty ι] :
   · have hU' (j : ι) : u * U j * v ∈ unitary A := mul_mem (mul_mem hu (hU j)) hv
     exact (hb.unitary_mul_mul hu).expBarycenter_eq fun V' hV' ↦
       huniq _ _ _ (hUu _ hU') hV' (hb.unitary_mul_mul hu)
+
+/-! ### The barycenter of unitaries of small diameter, as a unitary -/
+
+open scoped Classical in
+/-- **The barycenter of a family of unitaries of small diameter**, as a unitary: the exponential
+barycenter `expBarycenter r U` when any two members of the family are within `ε` of each other
+and it is unitary, and the default `d` otherwise. For all small `r` and `ε` the first case is
+every family of diameter `< ε` (`eventually_unitaryExpBarycenter`). -/
+noncomputable def unitaryExpBarycenter (r ε : ℝ) (U : ι → unitary A) (d : unitary A) :
+    unitary A :=
+  if h : (∀ j k, ‖(U j : A) - U k‖ < ε) ∧ expBarycenter r (fun j ↦ (U j : A)) ∈ unitary A then
+    ⟨_, h.2⟩ else d
+
+theorem unitaryExpBarycenter_of_not {r ε : ℝ} {U : ι → unitary A} (d : unitary A)
+    (h : ¬ ∀ j k, ‖(U j : A) - U k‖ < ε) : unitaryExpBarycenter r ε U d = d := by
+  unfold unitaryExpBarycenter
+  split_ifs with h'
+  · exact absurd h'.1 h
+  · rfl
+
+/-- **The local theory for unitaries.** For all small `r` and `ε`, a family of unitaries of
+diameter `< ε` has the unique barycenter `unitaryExpBarycenter r ε U d` within `r`, and
+`expBarycenter r` is analytic at the family. -/
+theorem eventually_unitaryExpBarycenter [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : ι → unitary A) (d : unitary A),
+      (∀ j k, ‖(U j : A) - U k‖ < ε) →
+        IsExpBarycenter r (fun j ↦ (U j : A)) (unitaryExpBarycenter r ε U d) ∧
+        (∀ V, IsExpBarycenter r (fun j ↦ (U j : A)) V → V = unitaryExpBarycenter r ε U d) ∧
+        AnalyticAt ℂ (expBarycenter r) (fun j ↦ (U j : A)) ∧
+        (unitaryExpBarycenter r ε U d : A) = expBarycenter r (fun j ↦ (U j : A)) := by
+  filter_upwards [eventually_isExpBarycenter_unique ℂ (A := A) (ι := ι),
+    eventually_isExpBarycenter_mem_unitary (A := A) (ι := ι),
+    eventually_analyticAt_expBarycenter (𝕂 := ℂ) (A := A) (ι := ι), self_mem_nhdsWithin]
+    with r huniq hunit han hr
+  obtain ⟨ε₂, hε₂, han'⟩ := han
+  obtain ⟨ε₁, hε₁, hex⟩ := exists_isExpBarycenter ℂ (A := A) (ι := ι) hr
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hε₁ hε₂)] with ε hε U d hU
+  obtain ⟨j₀⟩ := ‹Nonempty ι›
+  set V₀ : Aˣ := Unitary.toUnits (U j₀)
+  have hV₀ (j : ι) : ‖(U j : A) * ↑V₀⁻¹ - 1‖ < ε := by
+    have h : (U j : A) * ↑V₀⁻¹ - 1 = ((U j : A) - U j₀) * ((star (U j₀) : unitary A) : A) := by
+      simp [V₀, sub_mul, Unitary.mul_star_self_of_mem (U j₀).prop, ← Unitary.star_eq_inv]
+    rw [h, CStarRing.norm_mul_coe_unitary]
+    exact hU j j₀
+  have hV₀' (j : ι) (ε' : ℝ) (h : ε ≤ ε') : ‖(U j : A) * ↑V₀⁻¹ - 1‖ < ε' :=
+    (hV₀ j).trans_le h
+  obtain ⟨V, -, hV⟩ := hex _ V₀ fun j ↦ hV₀' j _ (hε.2.le.trans (min_le_left _ _))
+  have hUu (j : ι) : IsUnit (U j : A) := Unitary.isUnit_coe
+  have hb := isExpBarycenter_expBarycenter ⟨V, hV⟩
+  have hmem := hunit _ _ (fun j ↦ (U j).prop) hb
+  have heq : (unitaryExpBarycenter r ε U d : A) = expBarycenter r (fun j ↦ (U j : A)) := by
+    unfold unitaryExpBarycenter
+    split_ifs with h'
+    · rfl
+    · exact absurd ⟨hU, hmem⟩ h'
+  refine ⟨heq ▸ hb, fun V' hV' ↦ heq ▸ huniq _ _ _ hUu hV' hb,
+    han' _ V₀ fun j ↦ hV₀' j _ (hε.2.le.trans (min_le_right _ _)), heq⟩
+
+omit [Fintype ι] in
+theorem norm_unitary_mul_mul_sub (u v a b : unitary A) :
+    ‖((u * a * v : unitary A) : A) - ((u * b * v : unitary A) : A)‖ = ‖(a : A) - b‖ := by
+  have h : ((u * a * v : unitary A) : A) - ((u * b * v : unitary A) : A) =
+      (u : A) * ((a : A) - b) * v := by
+    simp [mul_sub, sub_mul]
+  rw [h, mul_assoc, CStarRing.norm_coe_unitary_mul, CStarRing.norm_mul_coe_unitary]
+
+/-- **Two-sided covariance** of the unitary barycenter (0.6), with the default transformed. -/
+theorem eventually_unitaryExpBarycenter_mul_mul [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : ι → unitary A) (d u v : unitary A),
+      unitaryExpBarycenter r ε (fun j ↦ u * U j * v) (u * d * v) =
+        u * unitaryExpBarycenter r ε U d * v := by
+  filter_upwards [eventually_unitaryExpBarycenter (A := A) (ι := ι)] with r h
+  filter_upwards [h] with ε hε U d u v
+  by_cases hU : ∀ j k, ‖(U j : A) - U k‖ < ε
+  · have hU' : ∀ j k, ‖((u * U j * v : unitary A) : A) - ((u * U k * v : unitary A) : A)‖ < ε :=
+      fun j k ↦ by rw [norm_unitary_mul_mul_sub]; exact hU j k
+    obtain ⟨hb, -⟩ := hε U d hU
+    obtain ⟨-, huniq', -⟩ := hε _ (u * d * v) hU'
+    refine Subtype.ext (huniq' _ ?_).symm
+    simpa [mul_assoc] using hb.unitary_mul_mul (u := u) (v := v) u.prop
+  · have hU' : ¬ ∀ j k, ‖((u * U j * v : unitary A) : A) - ((u * U k * v : unitary A) : A)‖ < ε :=
+      fun h' ↦ hU fun j k ↦ by rw [← norm_unitary_mul_mul_sub u v]; exact h' j k
+    rw [unitaryExpBarycenter_of_not _ hU, unitaryExpBarycenter_of_not _ hU']
+
+/-- **Adjoints** (0.5): the unitary barycenter of the adjoints (inverses) is the adjoint. -/
+theorem eventually_unitaryExpBarycenter_star [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : ι → unitary A) (d : unitary A),
+      unitaryExpBarycenter r ε (fun j ↦ star (U j)) (star d) =
+        star (unitaryExpBarycenter r ε U d) := by
+  filter_upwards [eventually_unitaryExpBarycenter (A := A) (ι := ι),
+    eventually_isExpBarycenter_star (A := A) (ι := ι)] with r h hstar
+  filter_upwards [h] with ε hε U d
+  have hnorm (j k : ι) : ‖((star (U j) : unitary A) : A) - ((star (U k) : unitary A) : A)‖ =
+      ‖(U j : A) - U k‖ := by
+    rw [Unitary.coe_star, Unitary.coe_star, ← star_sub, norm_star]
+  by_cases hU : ∀ j k, ‖(U j : A) - U k‖ < ε
+  · have hU' : ∀ j k, ‖((star (U j) : unitary A) : A) - ((star (U k) : unitary A) : A)‖ < ε :=
+      fun j k ↦ by rw [hnorm]; exact hU j k
+    obtain ⟨hb, -⟩ := hε U d hU
+    obtain ⟨-, huniq', -⟩ := hε _ (star d) hU'
+    refine Subtype.ext (huniq' _ ?_).symm
+    simpa using hstar _ _ (fun j ↦ (U j).prop) hb
+  · have hU' : ¬ ∀ j k, ‖((star (U j) : unitary A) : A) - ((star (U k) : unitary A) : A)‖ < ε :=
+      fun h' ↦ hU fun j k ↦ by rw [← hnorm]; exact h' j k
+    rw [unitaryExpBarycenter_of_not _ hU, unitaryExpBarycenter_of_not _ hU']
+
+/-- **Continuity**: for all small `r` and `ε`, the unitary barycenter is continuous on the open
+set of families of diameter `< ε`, whatever the default. -/
+theorem eventually_continuousOn_unitaryExpBarycenter [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ d : (ι → unitary A) → unitary A,
+      ContinuousOn (fun U ↦ unitaryExpBarycenter r ε U (d U))
+        {U | ∀ j k, ‖(U j : A) - U k‖ < ε} := by
+  filter_upwards [eventually_unitaryExpBarycenter (A := A) (ι := ι)] with r h
+  filter_upwards [h] with ε hε d
+  rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
+  have hc : Continuous fun U : ι → unitary A ↦ fun j ↦ (U j : A) :=
+    continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)
+  refine fun U hU ↦ ?_
+  refine ((hε U (d U) hU).2.2.1.continuousAt.comp hc.continuousAt).continuousWithinAt.congr
+    (fun U' hU' ↦ ?_) ?_
+  · exact (hε U' (d U') hU').2.2.2
+  · exact (hε U (d U) hU).2.2.2
+
+omit [Fintype ι] in
+theorem isOpen_setOf_norm_sub_lt [Finite ι] (ε : ℝ) :
+    IsOpen {U : ι → unitary A | ∀ j k, ‖(U j : A) - U k‖ < ε} := by
+  simp only [Set.ofPred_forall]
+  exact isOpen_iInter_of_finite fun j ↦ isOpen_iInter_of_finite fun k ↦ isOpen_lt
+    (((continuous_subtype_val.comp (continuous_apply j)).sub
+      (continuous_subtype_val.comp (continuous_apply k))).norm) continuous_const
+
+/-- **Measurability**: for all small `r` and `ε`, the unitary barycenter with a measurable default
+is a measurable function of the family. -/
+theorem eventually_measurable_unitaryExpBarycenter [Nonempty ι] [MeasurableSpace A]
+    [BorelSpace A] [SecondCountableTopology A] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ d : (ι → unitary A) → unitary A,
+      Measurable d → Measurable fun U ↦ unitaryExpBarycenter r ε U (d U) := by
+  filter_upwards [eventually_continuousOn_unitaryExpBarycenter (A := A) (ι := ι)] with r h
+  filter_upwards [h] with ε hε d hd
+  set S := {U : ι → unitary A | ∀ j k, ‖(U j : A) - U k‖ < ε}
+  have hS : IsOpen S := isOpen_setOf_norm_sub_lt ε
+  refine measurable_of_isOpen fun t ht ↦ ?_
+  have h : (fun U ↦ unitaryExpBarycenter r ε U (d U)) ⁻¹' t =
+      (S ∩ (fun U ↦ unitaryExpBarycenter r ε U (d U)) ⁻¹' t) ∪ (Sᶜ ∩ d ⁻¹' t) := by
+    ext U
+    by_cases hU : U ∈ S
+    · simp [hU]
+    · rw [Set.mem_preimage, unitaryExpBarycenter_of_not _ (show ¬ _ from hU)]
+      simp [hU]
+  rw [h]
+  exact ((hε d).isOpen_inter_preimage hS ht).measurableSet.union
+    (hS.measurableSet.compl.inter (hd ht.measurableSet))
 
 end CStar
 
