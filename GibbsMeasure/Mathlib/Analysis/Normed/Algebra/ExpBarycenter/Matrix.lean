@@ -23,7 +23,10 @@ for `G = SU(n)`).
 It is unitary (`NormedSpace.eventually_isExpBarycenter_mem_unitary`). If `U j = exp (X j) V` with
 `det (U j) = 1`, then `exp (tr (X j)) det V = 1` for every `j` (`Matrix.det_exp`). For small `X j`
 the traces lie in the strip `|im| < π`, where `exp` is injective, so they are all equal, and
-their sum `tr (∑ j, X j) = 0` forces them to vanish: `det V = 1`.
+their sum `tr (∑ j, X j) = 0` forces them to vanish: `det V = 1`. Hence for all small `r` and `ε`
+the unitary barycenter `NormedSpace.unitaryExpBarycenter` of special unitary matrices with a
+special unitary default is special unitary
+(`Matrix.eventually_unitaryExpBarycenter_mem_specialUnitaryGroup`).
 -/
 
 @[expose] public section
@@ -77,5 +80,22 @@ theorem eventually_isExpBarycenter_mem_specialUnitaryGroup [Nonempty ι] :
     exact (mul_eq_zero.1 h).resolve_left (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
   have h := hdet j₀
   rwa [hzero, Complex.exp_zero, one_mul] at h
+
+/-- **Special unitarity of the unitary barycenter** (0.9) for `SU(n)`: for all small `r` and `ε`,
+the unitary barycenter of a family of special unitary matrices with a special unitary default is
+special unitary. Within diameter `ε` it is a barycenter within `r`, special unitary by
+`Matrix.eventually_isExpBarycenter_mem_specialUnitaryGroup`; otherwise it is the default. -/
+theorem eventually_unitaryExpBarycenter_mem_specialUnitaryGroup [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : ι → unitary (Matrix n n ℂ))
+      (d : unitary (Matrix n n ℂ)), (∀ j, (U j : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ) →
+        (d : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ →
+          (unitaryExpBarycenter r ε U d : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ := by
+  filter_upwards [eventually_unitaryExpBarycenter (A := Matrix n n ℂ) (ι := ι),
+    eventually_isExpBarycenter_mem_specialUnitaryGroup (n := n) (ι := ι)] with r hr hsu
+  filter_upwards [hr] with ε hε U d hU hd
+  by_cases hdiam : ∀ j k, ‖(U j : Matrix n n ℂ) - U k‖ < ε
+  · exact hsu _ _ hU (hε U d hdiam).1
+  · rw [unitaryExpBarycenter_of_not d hdiam]
+    exact hd
 
 end Matrix
