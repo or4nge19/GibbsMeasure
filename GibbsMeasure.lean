@@ -454,6 +454,7 @@ public import GibbsMeasure.Mathlib.Analysis.Matrix.Pauli
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Basic
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Affine
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Alcove
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Parity
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Cayley
 public import GibbsMeasure.Model.ChamberGraph
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Cohomology
