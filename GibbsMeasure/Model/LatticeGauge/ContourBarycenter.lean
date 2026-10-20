@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Renormalization
+public import GibbsMeasure.Model.LatticeGauge.SmallField
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter
 
 /-!
@@ -24,7 +25,10 @@ For all small `r` and `ε`, uniformly over the offsets in a finite set:
 * `eventually_contourBarycenter_gaugeTransform`: gauge covariance,
   `𝐔(y, x)(u • U) = u(y) 𝐔(y, x)(U) u(x)⁻¹`, from the two-sided covariance (0.6) of the
   barycenter; the default is covariant too, so this holds for every field;
-* `eventually_measurable_contourBarycenter`: `𝐔(y, x)` is a measurable function of the field.
+* `eventually_measurable_contourBarycenter`: `𝐔(y, x)` is a measurable function of the field;
+* `eventually_contourBarycenter_neg`: `𝐔(x, y) = 𝐔(y, x)⁻¹` when the contours from `y` carry
+  transports within `ε` of each other (0.5): the contours with offset `-n` are the reversed ones
+  (`invRev_mem_contourFamily_iff`, from `invRev_axialWord`).
 
 **Gauge fixing with averaged contour variables** (CMP 109 (0.15)–(0.16)).
 `eventually_torusBlockTransform_prod_contourBarycenter_mul`: inserting the normalised product
@@ -41,7 +45,9 @@ small-field indicator `χ_k` (0.16)–(0.17); its normalisation `z` is positive
 `x` of the block of `y`, `x' = x + L e μ`. For all small `r` and `ε` it is gauge covariant like the
 double-contour average (0.4) (`eventually_barycentricBlockAverage_gaugeTransform`,
 `eventually_torusBarycentricBlockAverageMap_gaugeTransform`): each loop is conjugated by the frame
-at `y`, because the averaged contour variables are covariant.
+at `y`, because the averaged contour variables are covariant. In Bałaban's form
+`𝐔(c₋, x) U([x, x']) 𝐔(x', c₊) U(-c)` the loops are `eventually_barycentricBlockLoop_eq`, and on
+small plaquettes `eventually_barycentricBlockLoop_eq_of_mem_smallPlaquetteSet`.
 -/
 
 @[expose] public section
@@ -115,6 +121,54 @@ theorem eventually_measurable_contourBarycenter [AddGroup X] [MeasurableSpace A]
       fun Γ : contourFamily n ↦ pathHolonomy e U y Γ :=
     measurable_pi_iff.2 fun Γ ↦ measurable_pathHolonomy _ _
   exact (hε (fun V ↦ V ⟨_, axialWord_mem_contourFamily n⟩) (measurable_pi_apply _)).comp hfam
+
+/-- The reversed contours with offset `-n` are the reversals of the contours with offset `n`. -/
+theorem invRev_mem_contourFamily_iff {n : ι → ℤ} {Γ : List (ι × Bool)} :
+    FreeGroup.invRev Γ ∈ contourFamily (-n) ↔ Γ ∈ contourFamily n := by
+  constructor
+  · intro h
+    obtain ⟨o, ho, ho', hΓ⟩ := mem_contourFamily.1 h
+    refine mem_contourFamily.2 ⟨o.reverse, List.nodup_reverse.2 ho,
+      fun μ ↦ List.mem_reverse.2 (ho' μ), ?_⟩
+    rw [← FreeGroup.invRev_invRev (L₁ := Γ), ← hΓ, invRev_axialWord, neg_neg]
+  · intro h
+    obtain ⟨o, ho, ho', rfl⟩ := mem_contourFamily.1 h
+    exact mem_contourFamily.2 ⟨o.reverse, List.nodup_reverse.2 ho,
+      fun μ ↦ List.mem_reverse.2 (ho' μ), (invRev_axialWord o n).symm⟩
+
+/-- **The reversed averaged contour variable is the inverse** (0.5): for all small `r` and `ε`
+and the offsets of a finite set, if the transports along the contours from `y` with offset `n`
+are within `ε` of each other, then `𝐔(x, y) = 𝐔(y, x)⁻¹`, `x = y + ∑ n μ e μ`: the contours
+from `x` with offset `-n` are the reversed ones, and the barycenter commutes with inverses. -/
+theorem eventually_contourBarycenter_neg [AddCommGroup X] (e : ι → X) (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (U : LatticeLink X ι → unitary A)
+      (y : X), (∀ Γ ∈ contourFamily n, ∀ Γ' ∈ contourFamily n,
+        ‖((pathHolonomy e U y Γ : unitary A) : A) - pathHolonomy e U y Γ'‖ < ε) →
+      contourBarycenter r ε e U (y + ∑ μ, n μ • e μ) (-n) = (contourBarycenter r ε e U y n)⁻¹ := by
+  refine eventually_eventually_all_finset s fun n _ ↦ ?_
+  filter_upwards [eventually_unitaryExpBarycenter_star (A := A) (ι := contourFamily n),
+    eventually_unitaryExpBarycenter_default (A := A) (ι := contourFamily n)] with r hstar hdef
+  filter_upwards [hstar, hdef] with ε hstar hdef U y hdiam
+  let σ : contourFamily n ≃ contourFamily (-n) :=
+    { toFun := fun Γ ↦ ⟨FreeGroup.invRev Γ, invRev_mem_contourFamily_iff.2 Γ.2⟩
+      invFun := fun Γ ↦ ⟨FreeGroup.invRev Γ,
+        invRev_mem_contourFamily_iff.1 (by rw [FreeGroup.invRev_invRev]; exact Γ.2)⟩
+      left_inv := fun Γ ↦ Subtype.ext FreeGroup.invRev_invRev
+      right_inv := fun Γ ↦ Subtype.ext FreeGroup.invRev_invRev }
+  have hfam : (fun Γ : contourFamily (-n) ↦ pathHolonomy e U (y + ∑ μ, n μ • e μ) Γ) ∘ σ =
+      fun Γ : contourFamily n ↦ star (pathHolonomy e U y Γ) := by
+    ext1 Γ
+    simp only [Function.comp_apply, σ, Equiv.coe_fn_mk, Unitary.star_eq_inv]
+    rw [← pathEnd_of_mem_contourFamily Γ.2 y, pathHolonomy_invRev]
+  have hdiam' (j k : contourFamily n) :
+      ‖((star (pathHolonomy e U y j) : unitary A) : A) -
+        ((star (pathHolonomy e U y k) : unitary A) : A)‖ < ε := by
+    rw [Unitary.coe_star, Unitary.coe_star, ← star_sub, norm_star]
+    exact hdiam j j.2 k k.2
+  rw [contourBarycenter, ← unitaryExpBarycenter_comp_equiv σ, hfam,
+    hdef _ _ (star (pathHolonomy e U y (axialWord (Finset.univ : Finset ι).toList n))) hdiam',
+    hstar, Unitary.star_eq_inv]
+  rfl
 
 section Torus
 
@@ -197,6 +251,27 @@ noncomputable def barycentricBlockLoop (r ε : ℝ) (e : ι → X) (L : ℕ)
     pathHolonomy e U (y + ∑ ν, n ν • e ν) (List.replicate L (μ, true)) *
       (contourBarycenter r ε e U (y + L • e μ) n)⁻¹ *
         (pathHolonomy e U y (List.replicate L (μ, true)))⁻¹
+
+/-- **The loops of (0.12) in Bałaban's form** `𝐔(c₋, x) U([x, x']) 𝐔(x', c₊) U(-c)`: for all small
+`r` and `ε`, if the contours with offset `n` from `y' = y + L e μ` carry transports within `ε` of
+each other, then `𝐔(y', x')⁻¹` is the averaged contour variable `𝐔(x', y')` of the contours from
+`x'` to `y'`. -/
+theorem eventually_barycentricBlockLoop_eq (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (U : LatticeLink X ι → unitary A) (y : X)
+      (μ : ι), ∀ n ∈ blockOffsets L, (∀ Γ ∈ contourFamily n, ∀ Γ' ∈ contourFamily n,
+        ‖((pathHolonomy e U (y + L • e μ) Γ : unitary A) : A) -
+          pathHolonomy e U (y + L • e μ) Γ'‖ < ε) →
+      barycentricBlockLoop r ε e L U y μ n =
+        contourBarycenter r ε e U y n *
+          pathHolonomy e U (y + ∑ ν, n ν • e ν) (List.replicate L (μ, true)) *
+            contourBarycenter r ε e U (y + ∑ ν, n ν • e ν + L • e μ) (-n) *
+              (pathHolonomy e U y (List.replicate L (μ, true)))⁻¹ := by
+  filter_upwards [eventually_contourBarycenter_neg (A := A) e
+    (blockOffsets L : Finset (ι → ℤ))] with r hr
+  filter_upwards [hr] with ε hneg U y μ n hn hdiam
+  rw [barycentricBlockLoop,
+    show y + ∑ ν, n ν • e ν + L • e μ = y + L • e μ + ∑ ν, n ν • e ν by abel,
+    hneg n hn U _ hdiam]
 
 /-- The generator `∑ₙ L^{-d} (1/i) log` of the loops of the block average (0.12). -/
 noncomputable def barycentricBlockAverageGenerator (r ε : ℝ) (e : ι → X) (L : ℕ)
@@ -289,5 +364,32 @@ theorem eventually_torusBarycentricBlockAverageMap_gaugeTransform (L N : ℕ) [N
     comp_apply, torusBlockCenter_add_single]
 
 end Barycentric
+
+end LatticeGauge
+
+/-! ### Small plaquettes -/
+
+namespace LatticeGauge
+
+variable {X ι A : Type*} [Fintype ι] [LinearOrder ι] [CStarAlgebra A]
+
+/-- **(0.12) in Bałaban's form on small plaquettes**: for all small `r` and `ε`, if every
+plaquette holonomy is within `δ` of `1` and `(d L)² δ < ε`, every loop of (0.12) is
+`𝐔(c₋, x) U([x, x']) 𝐔(x', c₊) U(-c)`. -/
+theorem eventually_barycentricBlockLoop_eq_of_mem_smallPlaquetteSet [AddCommGroup X]
+    (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ δ : ℝ, 0 ≤ δ →
+      ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε → ∀ U ∈ smallPlaquetteSet (A := A) e δ,
+        ∀ (y : X) (μ : ι), ∀ n ∈ blockOffsets L,
+          barycentricBlockLoop r ε e L U y μ n =
+            contourBarycenter r ε e U y n *
+              pathHolonomy e U (y + ∑ ν, n ν • e ν) (List.replicate L (μ, true)) *
+                contourBarycenter r ε e U (y + ∑ ν, n ν • e ν + L • e μ) (-n) *
+                  (pathHolonomy e U y (List.replicate L (μ, true)))⁻¹ := by
+  filter_upwards [eventually_barycentricBlockLoop_eq (A := A) e L] with r hr
+  filter_upwards [hr] with ε h δ hδ hδε U hU y μ n hn
+  exact h U y μ n hn fun Γ hΓ Γ' hΓ' ↦
+    (norm_pathHolonomy_sub_le_of_mem_contourFamily (fun p ↦ (hU p).le) hδ hn hΓ hΓ' _).trans_lt
+      hδε
 
 end LatticeGauge
