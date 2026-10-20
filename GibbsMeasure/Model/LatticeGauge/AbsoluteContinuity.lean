@@ -54,7 +54,9 @@ is small (`norm_offColumnGenerator_le`). The one-link step
 (`MeasureTheory.Measure.pi_inter_preimage_eq_zero_of_eq_comp`) with
 `blockTransform_absolutelyContinuous_of_forall_null` concludes.
 
-The block average with averaged contour variables (0.12) is not treated here.
+For the block average with averaged contour variables (0.12) see
+`AbsoluteContinuityBarycentric.lean`
+(`eventually_torusBarycentricBlockTransform_absolutelyContinuous`).
 -/
 
 @[expose] public section

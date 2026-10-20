@@ -9,6 +9,31 @@ public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuity
 
 /-!
 # Absolute continuity of the renormalization transformation (0.12) on small fields
+
+**Theorem** (`eventually_torusBarycentricBlockTransform_absolutelyContinuous`). With the block
+average (0.12) of T. Bałaban, CMP 109 (1987), whose loops are `𝐔(c₋, x) U([x, x']) 𝐔(x', c₊) U(-c)`
+with averaged contour variables `𝐔`: for blocks of side `L ≥ 3`, dimension at least `2`, and a
+bi-invariant probability `μH` positive on open sets on the unitary group of a finite-dimensional
+C⋆-algebra, for all small barycenter radii `r` and contour diameters `ε` and all small `δ`, the
+transformation `T^𝐔ρ` of every density `ρ` vanishing off the fields with plaquette holonomies
+within `δ` of `1` is absolutely continuous with respect to `μH^{coarse}`.
+
+The proof follows the one for (0.4) (`eventually_torusBlockTransform_absolutelyContinuous`), with
+the same face links. The averaged contour variables depend only on the contours
+(`contourBarycenter_eq_of_eq`), which traverse no face link, and the straight path of a loop
+factors through its face link (`pathHolonomy_replicate_eq_mul_mul`), so a loop of the column is
+the part before the face link (`baryPrefix`), the field on it, and the part after it
+(`barySuffix`) (`baryLoop_eq_mul_mul`), and the coarse link is an exponential average of the face
+link (`barycentricBlockAverage_eq_expAverage`,
+`torusBarycentricBlockAverageMap_eq_expAverage_of_eq`). On small fields the averaged contour
+variables are close to the contours: a family of unitaries of small diameter is within any `η` of
+its barycenter for all small `r` and `ε` (`eventually_norm_sub_unitaryExpBarycenter_lt`,
+`eventually_norm_pathHolonomy_sub_contourBarycenter_lt`). Hence the parts before and after the
+face link of two loops of the column are within `2 η` (`norm_baryPrefix_sub_baryPrefix_lt`,
+`norm_barySuffix_sub_barySuffix_lt`), every loop is within `2 η + ((d + 1) L)² δ` of `1`
+(`norm_baryLoop_sub_one_le`), and the generator off the column is small
+(`norm_baryOffColumnGenerator_le`). The one-link step and Fubini conclude
+(`exists_expAverage_box_of_mem_smallPlaquetteSet_bary`).
 -/
 
 @[expose] public section
@@ -246,6 +271,37 @@ theorem baryOffColumnGenerator_eq_of_eq (z : ι → ZMod N) (μ : ι) :
   have := congrFun h κ
   simpa [Pi.single_apply, hκ] using this
 
+/-- **The block-averaging map (0.12) of a field equal to `U` off the face links**: on the
+coarse link `c`, the exponential average of the field on the face link of `c` with the parameters
+of `U`. -/
+theorem torusBarycentricBlockAverageMap_eq_expAverage_of_eq (c : LatticeLink (ι → ZMod N) ι) :
+    torusBarycentricBlockAverageMap r ε L N V c = Unitary.expAverage A
+      (fun _ : columnOffsets L ν c.dir ↦ ((L : ℝ) ^ Fintype.card ι)⁻¹)
+      (fun k ↦ baryPrefix r ε L N c.site c.dir U k.1)
+      (fun k ↦ barySuffix r ε L N c.site c.dir U k.1)
+      (baryOffColumnGenerator r ε L N ν c.site c.dir U) (pathHolonomy (Pi.single · 1) U
+        (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))) (V (faceLink L N ν c)) := by
+  change barycentricBlockAverage r ε (Pi.single · 1) L V (torusBlockCenter L N c.site) c.dir = _
+  have hpre : (fun k : columnOffsets L ν c.dir ↦ baryPrefix r ε L N c.site c.dir V k.1) =
+      fun k ↦ baryPrefix r ε L N c.site c.dir U k.1 := funext fun k ↦
+    (baryPrefix_eq_of_eq hL hν hUV c.site c.dir (Finset.mem_filter.1 k.2).1).symm
+  have hsuf : (fun k : columnOffsets L ν c.dir ↦ barySuffix r ε L N c.site c.dir V k.1) =
+      fun k ↦ barySuffix r ε L N c.site c.dir U k.1 := funext fun k ↦
+    (barySuffix_eq_of_eq hL hν hUV c.site c.dir (Finset.mem_filter.1 k.2).1).symm
+  rw [barycentricBlockAverage_eq_expAverage (hν c.dir) V c.site, hpre, hsuf,
+    baryOffColumnGenerator_eq_of_eq hL hν hUV c.site c.dir,
+    pathHolonomy_replicate_eq_of_eq hL hν hUV c.site c.dir]
+
+/-- **A loop (0.12) of the column of a field equal to `U` off the face links** factors through its
+face link with the transports of `U` before and after it. -/
+theorem baryLoop_eq_of_eq (c : LatticeLink (ι → ZMod N) ι) {n : ι → ℤ}
+    (hn : n ∈ columnOffsets L ν c.dir) :
+    baryLoop r ε L N c.site c.dir V n = baryPrefix r ε L N c.site c.dir U n *
+      V (faceLink L N ν c) * barySuffix r ε L N c.site c.dir U n := by
+  rw [baryLoop_eq_mul_mul (hν c.dir) V c.site hn,
+    baryPrefix_eq_of_eq hL hν hUV c.site c.dir (Finset.mem_filter.1 hn).1,
+    barySuffix_eq_of_eq hL hν hUV c.site c.dir (Finset.mem_filter.1 hn).1]
+
 end Local
 
 /-! ### Small fields in (0.12) -/
@@ -367,6 +423,244 @@ theorem norm_baryLoop_sub_one_le (z : ι → ZMod N) (μ : ι) {n : ι → ℤ}
     _ ≤ (η + η) + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ := add_le_add h1 hloop
     _ = _ := by ring
 
+omit [NeZero L] [NeZero N] in
+/-- Two loops (0.12) of the column carry transports before the face link within `2 η`. -/
+theorem norm_baryPrefix_sub_baryPrefix_lt (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
+    {n n' : ι → ℤ} (hn : n ∈ columnOffsets L ν μ) (hn' : n' ∈ columnOffsets L ν μ) :
+    ‖(baryPrefix r ε L N z μ U n : A) - baryPrefix r ε L N z μ U n'‖ < 2 * η := by
+  have h₁ := norm_baryPrefix_sub_lt hδ hU hδε hbary z hνμ hn
+  have h₂ := norm_baryPrefix_sub_lt hδ hU hδε hbary z hνμ hn'
+  rw [norm_sub_rev] at h₂
+  calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ < η + η := add_lt_add h₁ h₂
+    _ = 2 * η := by ring
+
+/-- Two loops (0.12) of the column carry transports after the face link within `2 η`. -/
+theorem norm_barySuffix_sub_barySuffix_lt (z : ι → ZMod N) {μ : ι} (hνμ : ν μ ≠ μ)
+    {n n' : ι → ℤ} (hn : n ∈ columnOffsets L ν μ) (hn' : n' ∈ columnOffsets L ν μ) :
+    ‖(barySuffix r ε L N z μ U n : A) - barySuffix r ε L N z μ U n'‖ < 2 * η := by
+  have hs : blockSite L N z (n + Pi.single μ (facePosition L n μ : ℤ)) =
+      blockSite L N z (n' + Pi.single μ (facePosition L n' μ : ℤ)) :=
+    (congrArg LatticeLink.site (mk_blockSite_facePosition_eq_faceLink (N := N) z hνμ
+      (Finset.mem_filter.1 hn).1 (Finset.mem_filter.1 hn).2)).trans
+      (congrArg LatticeLink.site (mk_blockSite_facePosition_eq_faceLink z hνμ
+        (Finset.mem_filter.1 hn').1 (Finset.mem_filter.1 hn').2)).symm
+  have h₁ := norm_barySuffix_sub_lt hδ hU hδε hbary z hνμ hn
+  have h₂ := norm_barySuffix_sub_lt hδ hU hδε hbary z hνμ hn'
+  rw [norm_sub_rev, ← hs] at h₂
+  calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ < η + η := add_lt_add h₁ h₂
+    _ = 2 * η := by ring
+
 end SmallBary
+
+/-- **The generator of (0.12) off the column is small** when the arguments of all its loops are. -/
+theorem norm_baryOffColumnGenerator_le (hL : 0 < L) (z : ι → ZMod N) (μ : ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) {η : ℝ} (hη0 : 0 ≤ η)
+    (hη : ∀ n ∈ blockOffsets L, ‖Unitary.argSelfAdjoint (baryLoop r ε L N z μ U n)‖ ≤ η) :
+    ‖baryOffColumnGenerator r ε L N ν z μ U‖ ≤ (blockOffsets (ι := ι) L).card * η := by
+  have hsub : offColumnOffsets L ν μ ⊆ blockOffsets (ι := ι) L := Finset.filter_subset _ _
+  have hw : ((L : ℝ) ^ Fintype.card ι)⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (one_le_pow₀ (by exact_mod_cast hL))
+  have hw0 : 0 ≤ ((L : ℝ) ^ Fintype.card ι)⁻¹ := by positivity
+  calc ‖baryOffColumnGenerator r ε L N ν z μ U‖
+      ≤ ∑ n ∈ offColumnOffsets L ν μ, ‖((L : ℝ) ^ Fintype.card ι)⁻¹ •
+          Unitary.argSelfAdjoint (baryLoop r ε L N z μ U n)‖ := norm_sum_le _ _
+    _ ≤ ∑ _n ∈ offColumnOffsets L ν μ, η := Finset.sum_le_sum fun n hn ↦ by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hw0]
+        calc ((L : ℝ) ^ Fintype.card ι)⁻¹ * ‖Unitary.argSelfAdjoint (baryLoop r ε L N z μ U n)‖
+            ≤ 1 * η := mul_le_mul hw (hη n (hsub hn)) (norm_nonneg _) zero_le_one
+          _ = η := one_mul η
+    _ = (offColumnOffsets L ν μ).card * η := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (blockOffsets (ι := ι) L).card * η := by
+        gcongr
+
+theorem faceOffset_mem_columnOffsets (hL : 3 ≤ L) {μ : ι} (hνμ : ν μ ≠ μ) :
+    faceOffset L (ν μ) μ ∈ columnOffsets L ν μ :=
+  Finset.mem_filter.2 ⟨faceOffset_mem_blockOffsets hL hνμ, fun _ _ ↦ rfl⟩
+
+/-! ### Absolute continuity of the renormalization transformation (0.12) on small fields -/
+
+section TheoremBary
+
+variable [FiniteDimensional ℂ A] [MeasurableSpace A] [BorelSpace A] [Nontrivial ι]
+
+omit [FiniteDimensional ℂ A] [Nontrivial ι] in
+/-- **On small fields the coarse field of (0.12) is coordinatewise in the face links**: the
+analogue of `exists_expAverage_box_of_mem_smallPlaquetteSet` for the block average with averaged
+contour variables, the averaged contour variables being within `η` of the contours
+(`hbary`). -/
+theorem exists_expAverage_box_of_mem_smallPlaquetteSet_bary {L N : ℕ} [NeZero L] [NeZero N]
+    (hL : 3 ≤ L) {ν : ι → ι} (hν : ∀ μ, ν μ ≠ μ) (μH : Measure (unitary A))
+    {t₀ : ι → ι → ℤ} (ht₀ : ∀ μ, t₀ μ ∈ columnOffsets L ν μ) {δ' : ι → ℝ}
+    (hone : ∀ μ (a b : columnOffsets L ν μ → unitary A) (K : selfAdjoint A) (P : unitary A),
+      (∀ k, ‖((a k * (a ⟨t₀ μ, ht₀ μ⟩)⁻¹ : unitary A) : A) - 1‖ < δ' μ) →
+      (∀ k, ‖(((b ⟨t₀ μ, ht₀ μ⟩)⁻¹ * b k : unitary A) : A) - 1‖ < δ' μ) → ‖K‖ < δ' μ →
+        AEMeasurable (Unitary.expAverage A (fun _ ↦ ((L : ℝ) ^ Fintype.card ι)⁻¹) a b K P)
+          (μH.restrict {g | ‖((a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩ : unitary A) : A) - 1‖ <
+            δ' μ}) ∧
+        (μH.restrict {g | ‖((a ⟨t₀ μ, ht₀ μ⟩ * g * b ⟨t₀ μ, ht₀ μ⟩ : unitary A) : A) - 1‖ <
+            δ' μ}).map
+          (Unitary.expAverage A (fun _ ↦ ((L : ℝ) ^ Fintype.card ι)⁻¹) a b K P) ≪ μH)
+    {δ η η' : ℝ} (hδ : 0 ≤ δ) (hδε : ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε)
+    (hbary : ∀ n ∈ blockOffsets L, ∀ (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
+      (y : ι → ZMod (L * N)), U ∈ smallContourSet ε (Pi.single · 1) y n →
+        ∀ Γ ∈ contourFamily n, ‖((pathHolonomy (Pi.single · 1) U y Γ : unitary A) : A) -
+          contourBarycenter r ε (Pi.single · 1) U y n‖ < η)
+    (hpair : ∀ μ, 2 * η < δ' μ)
+    (hloop : ∀ μ, 2 * η + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < δ' μ) (hη'0 : 0 ≤ η')
+    (harg : ∀ u : unitary A,
+      ‖(u : A) - 1‖ ≤ 2 * η + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ →
+        ‖Unitary.argSelfAdjoint u‖ ≤ η')
+    (hη'δ : ∀ μ, ((blockOffsets (ι := ι) L).card : ℝ) * η' < δ' μ)
+    {U : LatticeLink (ι → ZMod (L * N)) ι → unitary A}
+    (hU : U ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) δ) :
+    ∃ (O : LatticeLink (ι → ZMod N) ι → Set (unitary A))
+      (φ : LatticeLink (ι → ZMod N) ι → unitary A → unitary A),
+      (∀ c, MeasurableSet (O c)) ∧ (∀ c, AEMeasurable (φ c) (μH.restrict (O c))) ∧
+      (∀ c, (μH.restrict (O c)).map (φ c) ≪ μH) ∧
+      ∀ V ∈ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) δ,
+        (∀ l, l ∉ Set.range (faceLink L N ν) → U l = V l) →
+          ∀ c, V (faceLink L N ν c) ∈ O c ∧
+            torusBarycentricBlockAverageMap r ε L N V c = φ c (V (faceLink L N ν c)) := by
+  let a (c : LatticeLink (ι → ZMod N) ι) (k : columnOffsets L ν c.dir) : unitary A :=
+    baryPrefix r ε L N c.site c.dir U k.1
+  let b (c : LatticeLink (ι → ZMod N) ι) (k : columnOffsets L ν c.dir) : unitary A :=
+    barySuffix r ε L N c.site c.dir U k.1
+  let K (c : LatticeLink (ι → ZMod N) ι) : selfAdjoint A :=
+    baryOffColumnGenerator r ε L N ν c.site c.dir U
+  let P (c : LatticeLink (ι → ZMod N) ι) : unitary A :=
+    pathHolonomy (Pi.single · 1) U (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))
+  let k₀ (c : LatticeLink (ι → ZMod N) ι) : columnOffsets L ν c.dir := ⟨t₀ c.dir, ht₀ c.dir⟩
+  have hbU := fun n hn y ↦ hbary n hn U y
+  have hα (c : LatticeLink (ι → ZMod N) ι) (k : columnOffsets L ν c.dir) :
+      ‖((a c k * (a c (k₀ c))⁻¹ : unitary A) : A) - 1‖ < δ' c.dir := by
+    rw [← CStarRing.norm_coe_unitary_sub]
+    exact (norm_baryPrefix_sub_baryPrefix_lt hδ hU hδε hbU c.site (hν c.dir) k.2
+      (k₀ c).2).trans (hpair c.dir)
+  have hβ (c : LatticeLink (ι → ZMod N) ι) (k : columnOffsets L ν c.dir) :
+      ‖(((b c (k₀ c))⁻¹ * b c k : unitary A) : A) - 1‖ < δ' c.dir := by
+    rw [CStarRing.norm_coe_unitary_inv_mul_sub_one]
+    exact (norm_barySuffix_sub_barySuffix_lt hδ hU hδε hbU c.site (hν c.dir) k.2
+      (k₀ c).2).trans (hpair c.dir)
+  have hK (c : LatticeLink (ι → ZMod N) ι) : ‖K c‖ < δ' c.dir :=
+    (norm_baryOffColumnGenerator_le (by omega) c.site c.dir U hη'0 fun n hn ↦
+      harg _ (norm_baryLoop_sub_one_le hδ hU hδε hbU c.site c.dir hn)).trans_lt (hη'δ c.dir)
+  have hOo (c : LatticeLink (ι → ZMod N) ι) :
+      IsOpen {g | ‖((a c (k₀ c) * g * b c (k₀ c) : unitary A) : A) - 1‖ < δ' c.dir} :=
+    isOpen_lt ((continuous_subtype_val.comp ((continuous_const.mul continuous_id).mul
+      continuous_const)).sub continuous_const).norm continuous_const
+  refine ⟨fun c ↦ {g | ‖((a c (k₀ c) * g * b c (k₀ c) : unitary A) : A) - 1‖ < δ' c.dir},
+    fun c ↦ Unitary.expAverage A (fun _ : columnOffsets L ν c.dir ↦
+      ((L : ℝ) ^ Fintype.card ι)⁻¹) (a c) (b c) (K c) (P c), fun c ↦ (hOo c).measurableSet,
+    fun c ↦ (hone c.dir (a c) (b c) (K c) (P c) (hα c) (hβ c) (hK c)).1,
+    fun c ↦ (hone c.dir (a c) (b c) (K c) (P c) (hα c) (hβ c) (hK c)).2, fun V hV hUV c ↦ ?_⟩
+  refine ⟨?_, torusBarycentricBlockAverageMap_eq_expAverage_of_eq hL hν hUV c⟩
+  change ‖((a c (k₀ c) * V (faceLink L N ν c) * b c (k₀ c) : unitary A) : A) - 1‖ < δ' c.dir
+  have h := baryLoop_eq_of_eq (r := r) (ε := ε) hL hν hUV c (ht₀ c.dir)
+  rw [show a c (k₀ c) * V (faceLink L N ν c) * b c (k₀ c) =
+    baryLoop r ε L N c.site c.dir V (t₀ c.dir) from h.symm]
+  exact (norm_baryLoop_sub_one_le hδ hV hδε (fun n hn y ↦ hbary n hn V y) c.site c.dir
+    (Finset.mem_filter.1 (ht₀ c.dir)).1).trans_lt (hloop c.dir)
+
+/-- **The renormalization transformation with the block average (0.12) is absolutely continuous on
+small fields** (T. Bałaban, CMP 109 (1987), (0.12), (0.13), (1.2)): for blocks of side `L ≥ 3`,
+in dimension at least `2`, a bi-invariant probability `μH` positive on open sets on the unitary
+group of a finite-dimensional C⋆-algebra, for all small barycenter radii `r` and contour
+diameters `ε`, and all small `δ`, the transformation `T^𝐔ρ` of every density `ρ` vanishing off
+the fields with plaquette holonomies within `δ` of `1` is absolutely continuous with respect to
+`μH^{coarse}`. -/
+theorem eventually_torusBarycentricBlockTransform_absolutelyContinuous {L N : ℕ} [NeZero L]
+    [NeZero N] (hL : 3 ≤ L) (μH : Measure (unitary A)) [IsProbabilityMeasure μH]
+    [μH.IsMulLeftInvariant] [μH.IsMulRightInvariant] [μH.IsOpenPosMeasure] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
+      ∀ ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞,
+        (∀ U ∉ smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N))) δ, ρ U = 0) →
+          torusBarycentricBlockTransform r ε μH L N ρ ≪ Measure.pi fun _ ↦ μH := by
+  classical
+  -- a direction off each direction, and the reference offset of each column
+  choose ν hν using fun μ : ι ↦ exists_ne μ
+  obtain ⟨t₀, ht₀⟩ : ∃ t₀ : ι → ι → ℤ, ∀ μ, t₀ μ ∈ columnOffsets L ν μ :=
+    ⟨fun μ ↦ faceOffset L (ν μ) μ, fun μ ↦ faceOffset_mem_columnOffsets hL (hν μ)⟩
+  -- the one-link step on each column
+  choose δ' hδ'pos hδ'2 hone using fun μ : ι ↦
+    Unitary.exists_absolutelyContinuous_map_restrict_expAverage μH
+      (κ := columnOffsets L ν μ) (fun _ ↦ ((L : ℝ) ^ Fintype.card ι)⁻¹)
+      (fun _ ↦ by positivity) ⟨t₀ μ, ht₀ μ⟩
+  obtain ⟨μ₀⟩ := (inferInstance : Nonempty ι)
+  set δ₀ := Finset.univ.inf' ⟨μ₀, Finset.mem_univ _⟩ δ' with hδ₀_def
+  have hδ₀pos : 0 < δ₀ := (Finset.lt_inf'_iff _).2 fun μ _ ↦ hδ'pos μ
+  have hδ₀le (μ : ι) : δ₀ ≤ δ' μ := Finset.inf'_le _ (Finset.mem_univ μ)
+  -- the arguments of the loops near `1` are small
+  set c₀ : ℝ := ((blockOffsets (ι := ι) L).card : ℝ)
+  have hc₀ : 0 ≤ c₀ := Nat.cast_nonneg _
+  obtain ⟨δη, hδη, hδη'⟩ :=
+    Unitary.exists_norm_argSelfAdjoint_lt (A := A) (ε := δ₀ / (c₀ + 1)) (by positivity)
+  set η := min (δ₀ / 4) (δη / 4)
+  have hη : 0 < η := lt_min (by positivity) (by positivity)
+  have hηδ₀ : η ≤ δ₀ / 4 := min_le_left _ _
+  have hηδη : η ≤ δη / 4 := min_le_right _ _
+  -- small barycenter radii and contour diameters
+  filter_upwards [eventually_norm_pathHolonomy_sub_contourBarycenter_lt (A := A) (ι := ι)
+      (Pi.single · (1 : ZMod (L * N)) : ι → ι → ZMod (L * N)) hη (blockOffsets L),
+    eventually_aemeasurable_torusBarycentricBlockAverageMap (A := A) (ι := ι) (L := L) (N := N),
+    eventually_continuousOn_torusBarycentricBlockAverageMap (A := A) (ι := ι) (L := L) (N := N),
+    eventually_smallPlaquetteSet_subset_torusBarycentricBlockAverageDomain (A := A) (ι := ι) L N]
+    with r hbr hmr hcr hsr
+  filter_upwards [hbr, hmr, hcr, hsr, self_mem_nhdsWithin] with ε hbary hmeas hcont hsub hεpos
+  -- small plaquettes
+  have hC₀ : 0 ≤ ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 := by positivity
+  have hC₁ : 0 ≤ (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 := by positivity
+  have hε' : (0 : ℝ) < ε := hεpos
+  have hm : 0 < min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) :=
+    lt_min hε' (lt_min (by norm_num) (lt_min (by positivity) (by positivity)))
+  filter_upwards [Ioo_mem_nhdsGT (show 0 < min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) /
+    (((Fintype.card ι * L : ℕ) : ℝ) ^ 2 + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 + 1) by
+      positivity)] with δ hδ ρ hρ
+  obtain ⟨hδ0, hδlt⟩ := hδ
+  have hb : (((Fintype.card ι * L : ℕ) : ℝ) ^ 2 + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 + 1) *
+      δ < min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) := by
+    rwa [lt_div_iff₀ (by positivity), mul_comm] at hδlt
+  have hm₁ : min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) ≤ ε := min_le_left _ _
+  have hm₂ : min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) ≤ 1 / 2 :=
+    (min_le_right _ _).trans (min_le_left _ _)
+  have hm₃ : min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) ≤ δ₀ / 2 :=
+    (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hm₄ : min ε (min (1 / 2) (min (δ₀ / 2) (δη / 2))) ≤ δη / 2 :=
+    (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hδε : ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε := by nlinarith
+  have hδ2 : (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < 1 / 2 := by nlinarith
+  have hδδ₀ : (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < δ₀ / 2 := by nlinarith
+  have hδδη : (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < δη / 2 := by nlinarith
+  set e : ι → ι → ZMod (L * N) := (Pi.single · 1)
+  set S := smallPlaquetteSet (A := A) e δ
+  have hSD : S ⊆ torusBarycentricBlockAverageDomain r ε L N := hsub δ hδ0.le hδε hδ2
+  have hSo : IsOpen S := isOpen_smallPlaquetteSet _ _
+  refine blockTransform_absolutelyContinuous_of_forall_null μH μH (hmeas.2 _) hSo.measurableSet
+    hρ fun Nset hN hN0 ↦ ?_
+  -- the coordinates of a fine field: the face links and the others
+  have hinj := faceLink_injective (L := L) (N := N) hL hν
+  let E : LatticeLink (ι → ZMod N) ι ⊕ {l // l ∉ Set.range (faceLink L N ν)} ≃
+      LatticeLink (ι → ZMod (L * N)) ι :=
+    (Equiv.sumCongr (Equiv.ofInjective _ hinj) (Equiv.refl _)).trans
+      (Equiv.sumCompl (· ∈ Set.range (faceLink L N ν)))
+  have hEl (c : LatticeLink (ι → ZMod N) ι) : E (.inl c) = faceLink L N ν c := rfl
+  refine Measure.pi_inter_preimage_eq_zero_of_eq_comp E μH μH (fun N' hN' ↦
+    (hcont.mono hSD).measurableSet_inter_preimage hSo.measurableSet hN') ?_ hN0
+  intro U hU
+  obtain ⟨O, φ, hO, hφ, hac, hMφ⟩ := exists_expAverage_box_of_mem_smallPlaquetteSet_bary hL hν
+    μH ht₀ hone hδ0.le hδε hbary (fun μ ↦ by linarith [hδ₀le μ])
+    (fun μ ↦ by linarith [hδ₀le μ]) (η' := δ₀ / (c₀ + 1)) (by positivity)
+    (fun u hu ↦ (hδη' u (hu.trans_lt (by linarith))).le)
+    (fun μ ↦ by
+      refine lt_of_lt_of_le ?_ (hδ₀le μ)
+      change c₀ * (δ₀ / (c₀ + 1)) < δ₀
+      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith) hU
+  refine ⟨O, φ, hO, hφ, hac, fun V hV hVU c ↦ ?_⟩
+  rw [hEl]
+  exact hMφ V hV (fun l hl ↦ (hVU ⟨l, hl⟩).symm) c
+
+end TheoremBary
 
 end LatticeGauge
