@@ -467,3 +467,5 @@ public import GibbsMeasure.Mathlib.GroupTheory.SemidirectProduct
 public import GibbsMeasure.Mathlib.Algebra.BigOperators.Fin
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Hopping
 public import GibbsMeasure.Model.ChamberDirac
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Animal
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.AnimalSum
