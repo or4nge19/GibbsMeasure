@@ -65,6 +65,8 @@ The extreme coefficient (2.21) itself, and with it the explicit lower bound
 * `exists_det_chamberDirac_ne_zero` ([Q] Proposition 2.2, last assertion): for a Clifford family,
   `ρ² ≠ 1` and non-zero weights, `det 𝒟 ≠ 0` at a link field equal to some `t ∈ U(1)` along one
   direction and to `1` elsewhere, for every mass parameter, on every quotient of `ℤ^{n+1}`.
+* `continuous_chamberDirac`, `bondPhase_mul`, `bondPhase_inv`: the chamber Dirac matrix is
+  continuous in the link field, and the bond phases are multiplicative in it.
 * `det_chamberDirac_inv`, `det_chamberDirac_pauli_inv` ([Q] §2.4): `det 𝒟_{u⁻¹} = det 𝒟_u` for
   Hermitian spin matrices carried to their negatives by complex conjugation and a similarity
   `V γ̄_μ V⁻¹ = -γ_μ` (`V = σ₂` for the Pauli matrices,
@@ -464,20 +466,55 @@ theorem exists_det_chamberDirac_ne_zero {X : Type*} [AddCommGroup X] [DecidableE
   rw [Set.mem_ofPred_eq, map_eval_chamberLayerPencil_coe_circle, det_smul, det_mul, det_mul,
     hdet, mul_zero, zero_mul, mul_zero]
 
-/-! ### Charge conjugation -/
+/-! ### The chamber Dirac matrix as a function of the link field -/
 
-section ChargeConjugation
+section LinkField
 
-variable {X : Type*} [AddCommGroup X] [DecidableEq X] (p : (Fin (n + 1) → ℤ) →+ X)
-  {s : Type*} [DecidableEq s] (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
+variable {X : Type*} [AddCommGroup X] (p : (Fin (n + 1) → ℤ) →+ X)
 
-omit [DecidableEq X] in
+/-- The bond phases are multiplicative in the link field. -/
+theorem bondPhase_mul (u v : CubicalCell X (Fin (n + 1)) 1 → Circle)
+    (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    bondPhase p (u * v) x i = bondPhase p u x i * bondPhase p v x i := by
+  unfold bondPhase
+  split_ifs <;> simp [mul_comm]
+
 /-- The bond phases of the inverse link field are the inverse bond phases. -/
 theorem bondPhase_inv (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
     (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
     bondPhase p u⁻¹ x i = (bondPhase p u x i)⁻¹ := by
   unfold bondPhase
   split_ifs <;> simp
+
+theorem continuous_bondPhase (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    Continuous fun u : CubicalCell X (Fin (n + 1)) 1 → Circle ↦ (bondPhase p u x i : ℂ) := by
+  unfold bondPhase
+  split_ifs
+  · exact continuous_subtype_val.comp (continuous_apply _)
+  · exact continuous_subtype_val.comp (continuous_apply _).inv
+  · exact continuous_const
+
+/-- **The chamber Dirac matrix depends continuously on the link field.** -/
+theorem continuous_chamberDirac [DecidableEq X] {s : Type*} [DecidableEq s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ) :
+    Continuous fun u : CubicalCell X (Fin (n + 1)) 1 → Circle ↦ chamberDirac p γ w ρ M u := by
+  refine continuous_matrix fun a b ↦ ?_
+  simp only [chamberDirac_apply]
+  refine continuous_const.sub (continuous_finsetSum _ fun i _ ↦ ?_)
+  by_cases h : chamberNeighbor p a.1 i = b.1
+  · simp only [h, ite_true]
+    exact (continuous_bondPhase p a.1 i).mul continuous_const
+  · simp only [h, ite_false]
+    exact continuous_const
+
+end LinkField
+
+/-! ### Charge conjugation -/
+
+section ChargeConjugation
+
+variable {X : Type*} [AddCommGroup X] [DecidableEq X] (p : (Fin (n + 1) → ℤ) →+ X)
+  {s : Type*} [DecidableEq s] (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
 
 /-- **Complex conjugation of the chamber Dirac matrix** conjugates the spin matrices and inverts
 the link field: `𝒟̄_γ(u) = 𝒟_γ̄(u⁻¹)`. -/
