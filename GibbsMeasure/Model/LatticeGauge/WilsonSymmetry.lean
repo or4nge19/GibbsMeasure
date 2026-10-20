@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Wilson
 public import GibbsMeasure.Model.LatticeGauge.GaugeTransform
+public import GibbsMeasure.Model.LatticeGauge.ReflectionPositivity
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Pullback
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Affine
 public import GibbsMeasure.Potential.GibbsTransformation
@@ -61,6 +62,9 @@ specification (`isInvariant_gaugeTransformation_gibbsSpecification`), and it pre
 which is left and right invariant (`measurePreserving_gaugeTransformation_spin`). The lattice
 motions normalize the gauge group, `τ_φ ∘ u = (u ∘ φ⁻¹) ∘ τ_φ`
 (`cubicalTransformation_mul_gaugeTransformation`, `cubicalTransformation_toFun_gaugeTransform`).
+The reflection positivity of Osterwalder–Seiler on the cubic torus uses the same action: the link
+reflection across `x_k = -1/2` is the lattice isometry of the mirror reflection in `2 x_k = -1`
+(`gaugeReflectionAt_eq_latticeIsometry`).
 The Haar probability of a compact group is right invariant and invariant under inversion
 (`MeasureTheory.Measure.IsHaarMeasure.isMulRightInvariant_of_compactSpace`,
 `MeasureTheory.Measure.IsHaarMeasure.isInvInvariant_of_compactSpace`), so it is a prior for both
@@ -766,6 +770,64 @@ theorem latticeIsometry_apply (g : AffineSignedPerm ι) :
   rfl
 
 end Isometry
+
+/-! ### The link reflection of the cubic torus is a lattice isometry -/
+
+section Reflection
+
+variable [Group G] [MeasurableSpace G] [MeasurableInv G] {d N : ℕ}
+
+/-- The reflection `x_k ↦ -1 - x_k` of `(ℤ/2N)ᵈ` across `x_k = -1/2` is the mirror reflection of
+the affine signed permutations in the mirror `2 x_k = -1`. -/
+theorem torusReflAt_eq_mirrorReflection_smul (k : Fin d)
+    (hk : Pi.single k (1 : ℤ) ⬝ᵥ Pi.single k 1 ∣ 2) (x : Fin d → ZMod (2 * N)) :
+    MeasureTheory.GibbsMeasure.torusReflAt N k x =
+      AffineSignedPerm.mirrorReflection (Pi.single k 1) hk (-1) • x := by
+  rw [AffineSignedPerm.mirrorReflection_smul, AffineSignedPerm.dotProduct_single_one_self]
+  ext i
+  by_cases hi : i = k
+  · subst hi
+    simp [MeasureTheory.GibbsMeasure.torusReflAt_apply_self, dotProduct, Pi.single_apply]
+    ring
+  · simp [MeasureTheory.GibbsMeasure.torusReflAt_apply_of_ne hi, Pi.single_apply, hi]
+
+/-- **The Osterwalder–Seiler link reflection is a lattice isometry**: the reflection of the gauge
+fields of `(ℤ/2N)ᵈ` across the plane `x_k = -1/2` (`gaugeReflectionAt`, acting as `gaugeReflAt`),
+which moves the links by `linkReflAt` and reverses those of direction `k`, is the action
+`latticeIsometry` of the mirror reflection in `2 x_k = -1`. -/
+theorem gaugeReflectionAt_eq_latticeIsometry (k : Fin d)
+    (hk : Pi.single k (1 : ℤ) ⬝ᵥ Pi.single k 1 ∣ 2) :
+    gaugeReflectionAt G N k = latticeIsometry G (ZMod (2 * N))
+      (AffineSignedPerm.mirrorReflection (Pi.single k 1) hk (-1)) := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := by decide
+  have hr : (AffineSignedPerm.mirrorReflection (Pi.single k 1) hk (-1)).right =
+      SemidirectProduct.inl (Pi.mulSingle k (-1)) := SignedPerm.reflection_single k hk
+  have hφ (x : Fin d → ZMod (2 * N)) :
+      MulAction.toPerm (AffineSignedPerm.mirrorReflection (Pi.single k 1) hk (-1)) x =
+        MeasureTheory.GibbsMeasure.torusReflAt N k x :=
+    (torusReflAt_eq_mirrorReflection_smul k hk x).symm
+  rw [latticeIsometry_apply, hr]
+  refine Transformation.ext (Equiv.ext fun l ↦ ?_) (funext fun l ↦ ?_)
+  · obtain ⟨x, μ⟩ := l
+    change linkReflAt N k ⟨x, μ⟩ = linkMap _ _ _ _ ⟨x, μ⟩
+    rw [linkMap_apply, hφ]
+    by_cases hμ : μ = k
+    · subst hμ
+      simp [linkReflAt, edgeLink, h1, Function.Involutive.coe_toPerm]
+    · simp [linkReflAt, edgeLink, hμ, Function.Involutive.coe_toPerm]
+  · by_cases hμ : l.dir = k
+    · simp [gaugeReflectionAt, cubicalTransformation, hμ, h1]
+    · simp [gaugeReflectionAt, cubicalTransformation, hμ, Pi.mulSingle_apply]
+
+/-- The reflection of gauge fields across `x_k = -1/2` acts as the lattice isometry. -/
+theorem gaugeReflAt_eq_latticeIsometry_toFun (k : Fin d)
+    (hk : Pi.single k (1 : ℤ) ⬝ᵥ Pi.single k 1 ∣ 2)
+    (U : LatticeLink (Fin d → ZMod (2 * N)) (Fin d) → G) :
+    gaugeReflAt N k U = (latticeIsometry G (ZMod (2 * N))
+      (AffineSignedPerm.mirrorReflection (Pi.single k 1) hk (-1))).toFun U := by
+  rw [← gaugeReflectionAt_eq_latticeIsometry, gaugeReflectionAt_toFun]
+
+end Reflection
 
 /-! ### The plaquette specification -/
 
