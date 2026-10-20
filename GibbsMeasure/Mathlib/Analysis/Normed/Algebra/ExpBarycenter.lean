@@ -1,0 +1,559 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ImplicitContDiff
+public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Analysis.CStarAlgebra.Classes
+
+/-!
+# The exponential barycenter of a finite family in a Banach algebra
+
+Let `A` be a complete normed algebra over `𝕂 = ℝ` or `ℂ` (for a compact matrix group `G ⊆ U(N)`,
+`A` is the matrix algebra and its group of units is the complexification `G^c`). An element `V`
+is an **exponential barycenter** of a finite family `U : ι → A` within `r`
+(`NormedSpace.IsExpBarycenter r U V`) if
+
+  `U j = exp (X j) * V`, `‖X j‖ < r` for every `j`, and `∑ j, X j = 0`,
+
+that is, `∑ j, log (U j V⁻¹) = 0` for the logarithm inverse to `exp` near `1`, the `U j` being
+close to `V`. This is Federbush's group average, T. Bałaban, *Renormalization group approach to
+lattice gauge field theories I*, Comm. Math. Phys. 109 (1987), (0.10), where its properties
+(0.5)–(0.9) are quoted from Federbush's work [35 II] (not available here); the proofs below are
+ours. Conjugating by `V`, `U j = V exp (V⁻¹ X j V)` with `∑ j, V⁻¹ X j V = 0`: the bi-invariant
+mean of a Lie group.
+
+`NormedSpace.expBarycenter r U` is a barycenter within `r` when one exists (Hilbert's `ε`).
+
+## Main results
+
+The local theory comes from the implicit function theorem applied to
+`F (x, y) = ∑ j, log (x j * y⁻¹)` at `(1, 1)`, `log` the analytic local inverse of `exp`
+(`NormedSpace.exists_localLog`); the partial derivative of `F` in `y` is `-(card ι) • id`
+(`NormedSpace.exists_expBarycenterChart`). Every family close to the diagonal has a barycenter
+given by an analytic function `ψ` of the family, unique among the barycenters of small radius.
+
+* `NormedSpace.eventually_isExpBarycenter_unique`: for all small `r`, a family of units has at
+  most one barycenter within `r`.
+* `NormedSpace.exists_isExpBarycenter`: for every `r > 0` there is `ε > 0` such that every family
+  with `‖U j * V₀⁻¹ - 1‖ < ε` for a unit `V₀` has a barycenter within `r`.
+* `NormedSpace.eventually_analyticAt_expBarycenter`: the barycenter is an analytic function of
+  the family near the diagonal.
+* `NormedSpace.eventually_expBarycenter_exp`: (0.8), the first-order expansion
+  `expBarycenter r (exp ∘ X) = exp Y`, `‖Y - (card ι)⁻¹ • ∑ j, X j‖ ≤ C ‖X‖ ^ 2`. With
+  `X j = i A j`, `Y = i B` this is `(1/i) log M({exp i A j}) = n⁻¹ ∑ A j + O(‖A‖²)`.
+* `NormedSpace.isExpBarycenter_comp_equiv`, `NormedSpace.expBarycenter_comp_equiv`: (0.7),
+  invariance under permutations of the family.
+* `NormedSpace.IsExpBarycenter.mul_right`: covariance under right multiplication by any element.
+* In a C⋆-algebra, for families of unitaries (`U(N)`: the matrices with the `L²` operator norm):
+  `NormedSpace.IsExpBarycenter.unitary_mul_mul` (0.6, `M({u U j v}) = u M({U j}) v`),
+  `NormedSpace.eventually_isExpBarycenter_mem_unitary` (0.9),
+  `NormedSpace.eventually_isExpBarycenter_star` (0.5; the inverse of a unitary is its adjoint),
+  and `NormedSpace.eventually_expBarycenter_unitary` (the three for `expBarycenter`).
+
+The radius `r` of a barycenter is part of the data: "the `U j` are in a small neighbourhood of
+`U`" in (0.10). The statements hold for every sufficiently small `r` (`∀ᶠ r in 𝓝[>] 0`); the
+radii and the constant `C` come from the implicit function theorem and are not explicit.
+For `G = SU(N)`, (0.9) also needs `det (exp X) = exp (tr X)`, which is not proved here.
+-/
+
+@[expose] public section
+
+open Filter Topology Metric
+open scoped ContDiff
+
+namespace NormedSpace
+
+variable {𝕂 A ι : Type*}
+
+section Def
+
+variable [NormedRing A] [Fintype ι]
+
+/-- `V` is an **exponential barycenter** of the family `U` within `r`: `U j = exp (X j) * V` with
+`‖X j‖ < r` for every `j` and `∑ j, X j = 0`. -/
+def IsExpBarycenter (r : ℝ) (U : ι → A) (V : A) : Prop :=
+  ∃ X : ι → A, (∀ j, ‖X j‖ < r) ∧ (∀ j, U j = exp (X j) * V) ∧ ∑ j, X j = 0
+
+/-- **The exponential barycenter** of the family `U` within `r` (Federbush's group average): an
+exponential barycenter within `r` when one exists (Hilbert's `ε`; it is then unique for small
+`r`, `eventually_isExpBarycenter_unique`). -/
+noncomputable def expBarycenter (r : ℝ) (U : ι → A) : A :=
+  Classical.epsilon (IsExpBarycenter r U)
+
+variable {r r' : ℝ} {U : ι → A} {V : A}
+
+theorem IsExpBarycenter.mono (h : IsExpBarycenter r U V) (hr : r ≤ r') :
+    IsExpBarycenter r' U V := by
+  obtain ⟨X, hX, hU, hs⟩ := h
+  exact ⟨X, fun j ↦ (hX j).trans_le hr, hU, hs⟩
+
+theorem isExpBarycenter_expBarycenter (h : ∃ V, IsExpBarycenter r U V) :
+    IsExpBarycenter r U (expBarycenter r U) :=
+  Classical.epsilon_spec h
+
+/-- If the barycenters within `r` are unique, `expBarycenter r U` is the barycenter. -/
+theorem IsExpBarycenter.expBarycenter_eq (h : IsExpBarycenter r U V)
+    (huniq : ∀ V', IsExpBarycenter r U V' → V' = V) : expBarycenter r U = V :=
+  huniq _ (isExpBarycenter_expBarycenter ⟨V, h⟩)
+
+/-- **Permutation invariance** (0.7). -/
+theorem isExpBarycenter_comp_equiv (σ : ι ≃ ι) :
+    IsExpBarycenter r (U ∘ σ) V ↔ IsExpBarycenter r U V := by
+  constructor
+  · rintro ⟨X, hX, hU, hs⟩
+    refine ⟨X ∘ σ.symm, fun j ↦ hX _, fun j ↦ by simpa using hU (σ.symm j), ?_⟩
+    rw [← hs]
+    exact Equiv.sum_comp σ.symm X
+  · rintro ⟨X, hX, hU, hs⟩
+    exact ⟨X ∘ σ, fun j ↦ hX _, fun j ↦ hU (σ j), by rw [← hs]; exact Equiv.sum_comp σ X⟩
+
+/-- **Permutation invariance of the barycenter** (0.7). -/
+theorem expBarycenter_comp_equiv (σ : ι ≃ ι) (r : ℝ) (U : ι → A) :
+    expBarycenter r (U ∘ σ) = expBarycenter r U := by
+  have h : IsExpBarycenter r (U ∘ σ) = IsExpBarycenter r U :=
+    funext fun _ ↦ propext (isExpBarycenter_comp_equiv σ)
+  rw [expBarycenter, expBarycenter, h]
+
+/-- **Right covariance**: multiplying the family on the right by `g` multiplies a barycenter on
+the right by `g`. -/
+theorem IsExpBarycenter.mul_right (h : IsExpBarycenter r U V) (g : A) :
+    IsExpBarycenter r (fun j ↦ U j * g) (V * g) := by
+  obtain ⟨X, hX, hU, hs⟩ := h
+  exact ⟨X, hX, fun j ↦ by simp only [hU j, mul_assoc], hs⟩
+
+end Def
+
+section Banach
+
+variable [RCLike 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A]
+
+variable (𝕂 A) in
+/-- **A local logarithm**: `exp` has derivative `id` at `0`, so it has an analytic local inverse
+`log` near `1` with derivative `id` (inverse function theorem). -/
+theorem exists_localLog : ∃ log : A → A, AnalyticAt 𝕂 log 1 ∧ log 1 = 0 ∧
+    HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) 1 ∧ (∀ᶠ x in 𝓝 (0 : A), log (exp x) = x) ∧
+      ∀ᶠ a in 𝓝 (1 : A), exp (log a) = a := by
+  have hf : HasStrictFDerivAt (exp : A → A) ((ContinuousLinearEquiv.refl 𝕂 A : A →L[𝕂] A)) 0 :=
+    hasStrictFDerivAt_exp_zero
+  have h1 : exp (0 : A) = 1 := exp_zero
+  refine ⟨hf.localInverse exp _ 0, ?_, ?_, ?_, hf.eventually_left_inverse, ?_⟩
+  · rw [HasStrictFDerivAt.localInverse_def, ← h1]
+    exact (hf.toOpenPartialHomeomorph exp).analyticAt_symm'
+      hf.mem_toOpenPartialHomeomorph_source (exp_analytic 0) hf.hasFDerivAt.fderiv
+  · rw [← h1]
+    exact hf.localInverse_apply_image
+  · have h := hf.to_localInverse.hasFDerivAt
+    rw [h1] at h
+    exact h
+  · rw [← h1]
+    exact hf.eventually_right_inverse
+
+variable [Fintype ι]
+
+variable (𝕂 A ι) in
+/-- **The barycenter chart.** There is a function `ψ` of the family, analytic at the constant
+family `1` with `ψ 1 = 1` and derivative the average `x ↦ (card ι)⁻¹ • ∑ j, x j`, such that
+* for every `r > 0`, every family `x` close to `1` has the barycenter `ψ x` within `r`, a unit;
+* for some `r₀ > 0`, every barycenter within `r₀` of a family `exp ∘ X`, `‖X j‖ < r₀`, is
+  `ψ (exp ∘ X)`.
+It is the implicit function of `F (x, y) = ∑ j, log (x j * y⁻¹)` at `(1, 1)`. -/
+theorem exists_expBarycenterChart [Nonempty ι] :
+    ∃ ψ : (ι → A) → A, ψ 1 = 1 ∧ AnalyticAt 𝕂 ψ 1 ∧
+      HasFDerivAt ψ ((Fintype.card ι : 𝕂)⁻¹ • ∑ j, ContinuousLinearMap.proj (R := 𝕂)
+        (φ := fun _ : ι ↦ A) j) 1 ∧
+      (∀ r > 0, ∀ᶠ x in 𝓝 (1 : ι → A), IsUnit (ψ x) ∧ IsExpBarycenter r x (ψ x)) ∧
+      ∃ r₀ > 0, ∀ X X' : ι → A, (∀ j, ‖X j‖ < r₀) → (∀ j, ‖X' j‖ < r₀) → ∑ j, X' j = 0 →
+        ∀ V, (∀ j, exp (X j) = exp (X' j) * V) → V = ψ fun j ↦ exp (X j) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕂 A
+  obtain ⟨log, hlog_an, hlog1, hlog_d, hlog_exp, hexp_log⟩ := exists_localLog 𝕂 A
+  set n := Fintype.card ι with hn_def
+  have hn : (n : 𝕂) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  let f : (ι → A) × A → A := fun p ↦ ∑ j, log (p.1 j * Ring.inverse p.2)
+  let u : (ι → A) × A := (1, 1)
+  have hu1 (j : ι) : u.1 j * Ring.inverse u.2 = 1 := by simp [u]
+  -- the inner maps and their derivatives
+  let L : (ι → A) × A →L[𝕂] A := ∑ j, ((ContinuousLinearMap.proj j).comp
+    (ContinuousLinearMap.fst 𝕂 (ι → A) A) - ContinuousLinearMap.snd 𝕂 (ι → A) A)
+  have hg (j : ι) : HasFDerivAt (fun p : (ι → A) × A ↦ p.1 j * Ring.inverse p.2)
+      ((ContinuousLinearMap.proj j).comp (ContinuousLinearMap.fst 𝕂 (ι → A) A) -
+        ContinuousLinearMap.snd 𝕂 (ι → A) A) u := by
+    have h₁ : HasFDerivAt (fun p : (ι → A) × A ↦ p.1 j)
+        ((ContinuousLinearMap.proj j).comp (ContinuousLinearMap.fst 𝕂 (ι → A) A)) u :=
+      ((ContinuousLinearMap.proj j).comp (ContinuousLinearMap.fst 𝕂 (ι → A) A)).hasFDerivAt
+    have h₂ : HasFDerivAt (Ring.inverse ∘ ContinuousLinearMap.snd 𝕂 (ι → A) A)
+        ((-(ContinuousLinearMap.mulLeftRight 𝕂 A) ↑(1 : Aˣ)⁻¹ ↑(1 : Aˣ)⁻¹).comp
+          (ContinuousLinearMap.snd 𝕂 (ι → A) A)) u :=
+      HasFDerivAt.comp (g := Ring.inverse) u (hasFDerivAt_ringInverse (𝕜 := 𝕂) (1 : Aˣ))
+        (ContinuousLinearMap.snd 𝕂 (ι → A) A).hasFDerivAt
+    have hL : (ContinuousLinearMap.proj j).comp (ContinuousLinearMap.fst 𝕂 (ι → A) A) -
+        ContinuousLinearMap.snd 𝕂 (ι → A) A = u.1 j • ((-(ContinuousLinearMap.mulLeftRight 𝕂 A)
+          ↑(1 : Aˣ)⁻¹ ↑(1 : Aˣ)⁻¹).comp (ContinuousLinearMap.snd 𝕂 (ι → A) A)) +
+        ((ContinuousLinearMap.proj j).comp (ContinuousLinearMap.fst 𝕂 (ι → A) A)).smulRight
+          ((Ring.inverse ∘ ContinuousLinearMap.snd 𝕂 (ι → A) A) u) := by
+      ext p <;> simp [u, sub_eq_add_neg]
+    rw [hL]
+    exact h₁.mul' h₂
+  have hf_d : HasFDerivAt f L u := by
+    refine HasFDerivAt.fun_sum fun j _ ↦ ?_
+    have hl : HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) (u.1 j * Ring.inverse u.2) := by
+      rw [hu1]
+      exact hlog_d
+    have h := hl.comp u (hg j)
+    rwa [ContinuousLinearMap.id_comp] at h
+  have hf_an : AnalyticAt 𝕂 f u := by
+    refine Finset.analyticAt_fun_sum _ fun j _ ↦ ?_
+    have hl : AnalyticAt 𝕂 log (u.1 j * Ring.inverse u.2) := by
+      rw [hu1]
+      exact hlog_an
+    have hin : AnalyticAt 𝕂 (fun p : (ι → A) × A ↦ p.1 j * Ring.inverse p.2) u := by
+      have h₂ : AnalyticAt 𝕂 Ring.inverse u.2 := by
+        simpa [u] using analyticAt_inverse (𝕜 := 𝕂) (1 : Aˣ)
+      exact (((ContinuousLinearMap.proj j).comp
+        (ContinuousLinearMap.fst 𝕂 (ι → A) A)).analyticAt u).mul (h₂.comp analyticAt_snd)
+    exact AnalyticAt.comp (g := log) (f := fun p : (ι → A) × A ↦ p.1 j * Ring.inverse p.2) hl hin
+  have hfu : f u = 0 := by simp [f, hu1, hlog1]
+  have hLr : L ∘L ContinuousLinearMap.inr 𝕂 (ι → A) A = -(n : 𝕂) • ContinuousLinearMap.id 𝕂 A := by
+    ext K
+    simp [L, hn_def, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+  have hLl : L ∘L ContinuousLinearMap.inl 𝕂 (ι → A) A =
+      ∑ j, ContinuousLinearMap.proj (R := 𝕂) (φ := fun _ : ι ↦ A) j := by
+    ext H
+    simp [L]
+  have hinvL : (-(n : 𝕂) • ContinuousLinearMap.id 𝕂 A) ∘L (-(n : 𝕂)⁻¹ • ContinuousLinearMap.id 𝕂 A)
+      = ContinuousLinearMap.id 𝕂 A ∧ (-(n : 𝕂)⁻¹ • ContinuousLinearMap.id 𝕂 A) ∘L
+        (-(n : 𝕂) • ContinuousLinearMap.id 𝕂 A) = ContinuousLinearMap.id 𝕂 A := by
+    constructor <;> ext K <;> simp [smul_smul, hn]
+  have hinv : (fderiv 𝕂 f u ∘L ContinuousLinearMap.inr 𝕂 (ι → A) A).IsInvertible := by
+    rw [hf_d.fderiv, hLr]
+    exact .of_inverse hinvL.1 hinvL.2
+  have hcd : ContDiffAt 𝕂 ω f u := hf_an.contDiffAt
+  have hω : (ω : WithTop ℕ∞) ≠ 0 := by simp
+  set ψ := hcd.implicitFunction hω hinv with hψ_def
+  have hψ1 : ψ 1 = 1 := hcd.implicitFunction_apply_self hω hinv
+  have hψ_an : AnalyticAt 𝕂 ψ 1 := (hcd.contDiffAt_implicitFunction hω hinv).analyticAt
+  have hψ_eq : ∀ᶠ x in 𝓝 (1 : ι → A), f (x, ψ x) = 0 := by
+    simpa [hfu] using hcd.eventually_apply_implicitFunction hω hinv
+  have hψ_iff : ∀ᶠ v in 𝓝 u, f v = 0 ↔ ψ v.1 = v.2 := by
+    simpa [hfu] using hcd.eventually_apply_eq_iff_implicitFunction hω hinv
+  refine ⟨ψ, hψ1, hψ_an, ?_, ?_, ?_⟩
+  · -- the derivative of the implicit function
+    have h := (hcd.hasStrictFDerivAt_implicitFunction hω hinv).hasFDerivAt
+    rw [hf_d.fderiv, hLr, hLl, ContinuousLinearMap.inverse_eq hinvL.1 hinvL.2] at h
+    convert h using 1
+    ext H
+    simp
+  · -- existence
+    intro r hr
+    have hψc : ContinuousAt ψ 1 := hψ_an.continuousAt
+    have hunit : ∀ᶠ x in 𝓝 (1 : ι → A), IsUnit (ψ x) :=
+      hψc.eventually (Units.isOpen.mem_nhds (by rw [hψ1]; exact isUnit_one))
+    have hinvψ : Tendsto (fun x ↦ Ring.inverse (ψ x)) (𝓝 1) (𝓝 1) := by
+      have h := (NormedRing.inverse_continuousAt (1 : Aˣ)).tendsto.comp
+        (show Tendsto ψ (𝓝 1) (𝓝 ((1 : Aˣ) : A)) by simpa [hψ1] using hψc.tendsto)
+      rw [Units.val_one, Ring.inverse_one] at h
+      exact h
+    have hG (j : ι) : Tendsto (fun x : ι → A ↦ x j * Ring.inverse (ψ x)) (𝓝 1) (𝓝 1) := by
+      have h₁ : Tendsto (fun x : ι → A ↦ x j) (𝓝 1) (𝓝 1) :=
+        (continuous_apply j).tendsto' _ _ rfl
+      simpa using h₁.mul hinvψ
+    have hlog0 : Tendsto log (𝓝 1) (𝓝 0) := by
+      simpa [hlog1] using hlog_an.continuousAt.tendsto
+    have hsmall : ∀ᶠ a in 𝓝 (1 : A), ‖log a‖ < r ∧ exp (log a) = a :=
+      (hlog0.eventually (ball_mem_nhds 0 hr)).mono (fun a ha ↦ by simpa using ha) |>.and
+        hexp_log
+    filter_upwards [hunit, hψ_eq, eventually_all.2 fun j ↦ (hG j).eventually hsmall] with
+      x hxu hxf hxl
+    refine ⟨hxu, fun j ↦ log (x j * Ring.inverse (ψ x)), fun j ↦ (hxl j).1, fun j ↦ ?_, hxf⟩
+    rw [(hxl j).2, mul_assoc, Ring.inverse_mul_cancel _ hxu, mul_one]
+  · -- uniqueness
+    obtain ⟨δ, hδ, hδu⟩ := Metric.eventually_nhds_iff.1 hψ_iff
+    obtain ⟨r₁, hr₁, hle⟩ := Metric.eventually_nhds_iff.1 hlog_exp
+    have hc : Tendsto (fun p : A × A ↦ exp (-p.1) * exp p.2) (𝓝 0) (𝓝 1) := by
+      have : Continuous (fun p : A × A ↦ exp (-p.1) * exp p.2) := by fun_prop
+      simpa using this.tendsto 0
+    obtain ⟨r₂, hr₂, hc'⟩ := Metric.eventually_nhds_iff.1 (hc.eventually (ball_mem_nhds 1 hδ))
+    have he : Tendsto (fun x : A ↦ exp x) (𝓝 0) (𝓝 1) := by
+      simpa using (exp_continuous (𝔸 := A)).tendsto 0
+    obtain ⟨r₃, hr₃, he'⟩ := Metric.eventually_nhds_iff.1 (he.eventually (ball_mem_nhds 1 hδ))
+    refine ⟨min r₁ (min r₂ r₃), lt_min hr₁ (lt_min hr₂ hr₃), fun X X' hX hX' hs V hV ↦ ?_⟩
+    obtain ⟨j₀⟩ := ‹Nonempty ι›
+    have hXr (Y : ι → A) (hY : ∀ j, ‖Y j‖ < min r₁ (min r₂ r₃)) (j : ι) :
+        ‖Y j‖ < r₁ ∧ ‖Y j‖ < r₂ ∧ ‖Y j‖ < r₃ :=
+      ⟨(hY j).trans_le (min_le_left _ _),
+        (hY j).trans_le ((min_le_right _ _).trans (min_le_left _ _)),
+        (hY j).trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
+    have hinv_exp (Y : A) : exp (-Y) * exp Y = 1 := by
+      rw [← exp_add_of_commute (Commute.refl Y).neg_left, neg_add_cancel, exp_zero]
+    have hVeq : V = exp (-X' j₀) * exp (X j₀) := by
+      rw [hV j₀, ← mul_assoc, hinv_exp, one_mul]
+    have hVu : IsUnit V := hVeq ▸ (isUnit_exp _).mul (isUnit_exp _)
+    have hdist : dist ((fun j ↦ exp (X j)), V) u < δ := by
+      rw [Prod.dist_eq, max_lt_iff]
+      refine ⟨(dist_pi_lt_iff hδ).2 fun j ↦ ?_, ?_⟩
+      · have := he' (y := X j) (by simpa using (hXr X hX j).2.2)
+        simpa [u] using this
+      · have := hc' (y := (X' j₀, X j₀)) (by
+          rw [Prod.dist_eq, max_lt_iff]
+          simpa using ⟨(hXr X' hX' j₀).2.1, (hXr X hX j₀).2.1⟩)
+        simpa [u, hVeq] using this
+    have hfV : f ((fun j ↦ exp (X j)), V) = 0 := by
+      simp only [f]
+      rw [← hs]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [hV j, mul_assoc, Ring.mul_inverse_cancel _ hVu, mul_one]
+      exact hle (by simpa using (hXr X' hX' j).1)
+    exact ((hδu hdist).1 hfV).symm
+
+variable (𝕂) in
+include 𝕂 in
+/-- **Uniqueness of the barycenter.** For every sufficiently small `r`, a family of units has at
+most one exponential barycenter within `r`. -/
+theorem eventually_isExpBarycenter_unique [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ (U : ι → A) (V V' : A), (∀ j, IsUnit (U j)) →
+      IsExpBarycenter r U V → IsExpBarycenter r U V' → V = V' := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕂 A
+  obtain ⟨ψ, -, -, -, -, r₀, hr₀, huniq⟩ := exists_expBarycenterChart 𝕂 A ι
+  filter_upwards [Ioo_mem_nhdsGT hr₀] with r hr U V V' hU ⟨X, hX, hUV, hs⟩ ⟨X', hX', hUV', hs'⟩
+  obtain ⟨j₀⟩ := ‹Nonempty ι›
+  have hinv_exp (Y : A) : exp (-Y) * exp Y = 1 := by
+    rw [← exp_add_of_commute (Commute.refl Y).neg_left, neg_add_cancel, exp_zero]
+  have hVu : IsUnit V := by
+    have : V = exp (-X j₀) * U j₀ := by rw [hUV j₀, ← mul_assoc, hinv_exp, one_mul]
+    exact this ▸ (isUnit_exp _).mul (hU j₀)
+  obtain ⟨W, rfl⟩ := hVu
+  have hX₀ (j : ι) : ‖X j‖ < r₀ := (hX j).trans hr.2
+  have h₁ := huniq X X hX₀ hX₀ hs 1 fun j ↦ by rw [mul_one]
+  have h₂ := huniq X X' hX₀ (fun j ↦ (hX' j).trans hr.2) hs' (V' * ↑W⁻¹) fun j ↦ by
+    rw [← mul_assoc, ← hUV' j, hUV j, mul_assoc, Units.mul_inv, mul_one]
+  have h : V' * ↑W⁻¹ = 1 := h₂.trans h₁.symm
+  calc (W : A) = V' * ↑W⁻¹ * W := by rw [h, one_mul]
+    _ = V' := by rw [mul_assoc, Units.inv_mul, mul_one]
+
+variable (𝕂) in
+include 𝕂 in
+/-- **Existence of the barycenter.** For every `r > 0` there is `ε > 0` such that every family
+with `‖U j * V₀⁻¹ - 1‖ < ε` for a unit `V₀` has an exponential barycenter within `r`, a unit. -/
+theorem exists_isExpBarycenter [Nonempty ι] {r : ℝ} (hr : 0 < r) :
+    ∃ ε > 0, ∀ (U : ι → A) (V₀ : Aˣ), (∀ j, ‖U j * ↑V₀⁻¹ - 1‖ < ε) →
+      ∃ V, IsUnit V ∧ IsExpBarycenter r U V := by
+  obtain ⟨ψ, -, -, -, hex, -⟩ := exists_expBarycenterChart 𝕂 A ι
+  obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff.1 (hex r hr)
+  refine ⟨ε, hε, fun U V₀ hU ↦ ?_⟩
+  have hx : dist (fun j ↦ U j * ↑V₀⁻¹) 1 < ε :=
+    (dist_pi_lt_iff hε).2 fun j ↦ by simpa [dist_eq_norm] using hU j
+  obtain ⟨hu, hb⟩ := h hx
+  refine ⟨ψ (fun j ↦ U j * ↑V₀⁻¹) * V₀, hu.mul V₀.isUnit, ?_⟩
+  simpa [mul_assoc] using hb.mul_right (V₀ : A)
+
+/-- **Analyticity of the barycenter.** For every sufficiently small `r` there is `ε > 0` such
+that `expBarycenter r` is analytic at every family with `‖U j * V₀⁻¹ - 1‖ < ε` for a unit
+`V₀`. -/
+theorem eventually_analyticAt_expBarycenter [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∃ ε > 0, ∀ (U : ι → A) (V₀ : Aˣ), (∀ j, ‖U j * ↑V₀⁻¹ - 1‖ < ε) →
+      AnalyticAt 𝕂 (expBarycenter r) U := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕂 A
+  obtain ⟨ψ, -, hψ_an, -, hex, -⟩ := exists_expBarycenterChart 𝕂 A ι
+  filter_upwards [eventually_isExpBarycenter_unique 𝕂 (A := A) (ι := ι), self_mem_nhdsWithin]
+    with r huniq hr
+  obtain ⟨ε, hε, h⟩ :=
+    Metric.eventually_nhds_iff.1 ((hex r hr).and hψ_an.eventually_analyticAt)
+  refine ⟨ε, hε, fun U V₀ hU ↦ ?_⟩
+  let R : (ι → A) →L[𝕂] (ι → A) := ContinuousLinearMap.pi fun j ↦
+    (ContinuousLinearMap.mul 𝕂 A).flip ↑V₀⁻¹ ∘L ContinuousLinearMap.proj j
+  have hR (U' : ι → A) : R U' = fun j ↦ U' j * ↑V₀⁻¹ := rfl
+  have hx : R U ∈ ball (1 : ι → A) ε :=
+    (dist_pi_lt_iff hε).2 fun j ↦ by simpa [hR, dist_eq_norm] using hU j
+  have hnear : ∀ᶠ U' in 𝓝 U, R U' ∈ ball (1 : ι → A) ε :=
+    R.continuous.continuousAt.preimage_mem_nhds (isOpen_ball.mem_nhds hx)
+  have heq : (fun U' ↦ ψ (R U') * V₀) =ᶠ[𝓝 U] expBarycenter r := by
+    filter_upwards [hnear] with U' hU'
+    obtain ⟨⟨hu, hb⟩, -⟩ := h hU'
+    have hb' : IsExpBarycenter r U' (ψ (R U') * V₀) := by
+      simpa [hR, mul_assoc] using hb.mul_right (V₀ : A)
+    refine (hb'.expBarycenter_eq fun V' hV' ↦ ?_).symm
+    refine huniq U' V' _ (fun j ↦ ?_) hV' hb'
+    obtain ⟨X, -, hX, -⟩ := hb'
+    rw [hX j]
+    exact (isUnit_exp _).mul (hu.mul V₀.isUnit)
+  have han : AnalyticAt 𝕂 (fun U' ↦ ψ (R U') * V₀) U :=
+    ((h hx).2.comp (R.analyticAt U)).mul analyticAt_const
+  exact han.congr heq
+
+/-- **First-order expansion of the barycenter** (0.8). For every sufficiently small `r` there
+are `C` and `δ > 0` such that, for `‖X‖ < δ`, the barycenter of `exp ∘ X` is `exp Y` with
+`‖Y - (card ι)⁻¹ • ∑ j, X j‖ ≤ C * ‖X‖ ^ 2`. With `X j = i A j` and `Y = i B`: the logarithm of
+the average of `exp (i A j)` is `i` times the arithmetic mean of the `A j` up to `O(‖A‖²)`. -/
+theorem eventually_expBarycenter_exp [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∃ C δ : ℝ, 0 < δ ∧ ∀ X : ι → A, ‖X‖ < δ →
+      ∃ Y, expBarycenter r (fun j ↦ exp (X j)) = exp Y ∧
+        ‖Y - (Fintype.card ι : 𝕂)⁻¹ • ∑ j, X j‖ ≤ C * ‖X‖ ^ 2 := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕂 A
+  obtain ⟨ψ, hψ1, hψ_an, hψ_d, hex, -⟩ := exists_expBarycenterChart 𝕂 A ι
+  obtain ⟨log, hlog_an, hlog1, hlog_d, -, hexp_log⟩ := exists_localLog 𝕂 A
+  set mean : (ι → A) →L[𝕂] A := (Fintype.card ι : 𝕂)⁻¹ • ∑ j, ContinuousLinearMap.proj (R := 𝕂)
+    (φ := fun _ : ι ↦ A) j with hmean
+  let E : (ι → A) → (ι → A) := fun X j ↦ exp (X j)
+  have hE0 : E 0 = 1 := funext fun _ ↦ exp_zero
+  have hE_an : AnalyticAt 𝕂 E 0 := AnalyticAt.pi fun j ↦
+    AnalyticAt.comp (g := exp) (f := fun X : ι → A ↦ X j) (exp_analytic _)
+      ((ContinuousLinearMap.proj (R := 𝕂) (φ := fun _ : ι ↦ A) j).analyticAt 0)
+  have hE_d : HasFDerivAt E (ContinuousLinearMap.id 𝕂 (ι → A)) 0 := by
+    refine hasFDerivAt_pi''  fun j ↦ ?_
+    have h := (hasFDerivAt_exp_zero (𝕂 := 𝕂) (𝔸 := A)).comp (0 : ι → A)
+      (hasFDerivAt_apply (𝕜 := 𝕂) j (0 : ι → A))
+    rw [ContinuousLinearMap.comp_id]
+    exact h
+  have hψE_an : AnalyticAt 𝕂 (fun X ↦ ψ (E X)) 0 := by
+    have h : AnalyticAt 𝕂 ψ (E 0) := by rw [hE0]; exact hψ_an
+    exact AnalyticAt.comp (g := ψ) (f := E) h hE_an
+  have hψE0 : ψ (E 0) = 1 := by rw [hE0, hψ1]
+  let g : (ι → A) → A := fun X ↦ log (ψ (E X))
+  have hg_an : AnalyticAt 𝕂 g 0 := by
+    have h : AnalyticAt 𝕂 log (ψ (E 0)) := by rw [hψE0]; exact hlog_an
+    exact AnalyticAt.comp (g := log) (f := fun X ↦ ψ (E X)) h hψE_an
+  have hg0 : g 0 = 0 := by simp only [g, hψE0, hlog1]
+  have hg_d : HasFDerivAt g mean 0 := by
+    have h₁ : HasFDerivAt ψ mean (E 0) := by rw [hE0]; exact hψ_d
+    have h₂ : HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) (ψ (E 0)) := by
+      rw [hψE0]; exact hlog_d
+    have h := h₂.comp (0 : ι → A) (h₁.comp (0 : ι → A) hE_d)
+    rwa [ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id] at h
+  obtain ⟨p, hp⟩ := hg_an
+  have hp1 (y : ι → A) : p 1 (fun _ ↦ y) = mean y := by
+    rw [← hg_d.fderiv, hp.fderiv_eq, continuousMultilinearCurryFin1_apply]
+    congr 1
+  have hpart (y : ι → A) : p.partialSum 2 y = mean y := by
+    simp [FormalMultilinearSeries.partialSum, Finset.sum_range_succ, hp.coeff_zero, hg0, hp1]
+  obtain ⟨c, hc⟩ := (hp.isBigO_sub_partialSum_pow 2).bound
+  filter_upwards [eventually_isExpBarycenter_unique 𝕂 (A := A) (ι := ι), self_mem_nhdsWithin]
+    with r huniq hr
+  have hE_t : Tendsto E (𝓝 0) (𝓝 1) := by
+    simpa [hE0] using hE_an.continuousAt.tendsto
+  have hψE_t : Tendsto (fun X ↦ ψ (E X)) (𝓝 0) (𝓝 1) := by
+    simpa [hψE0] using hψE_an.continuousAt.tendsto
+  obtain ⟨δ, hδ, hall⟩ := Metric.eventually_nhds_iff.1
+    ((hE_t.eventually (hex r hr)).and ((hψE_t.eventually hexp_log).and hc))
+  refine ⟨c, δ, hδ, fun X hX ↦ ⟨g X, ?_, ?_⟩⟩
+  · obtain ⟨⟨hu, hb⟩, hexp, -⟩ := hall (y := X) (by simpa using hX)
+    rw [show exp (g X) = ψ (E X) from hexp]
+    refine hb.expBarycenter_eq fun V' hV' ↦ huniq _ _ _ (fun j ↦ ?_) hV' hb
+    obtain ⟨Y, -, hY, -⟩ := hb
+    rw [hY j]
+    exact (isUnit_exp _).mul hu
+  · obtain ⟨-, -, hb⟩ := hall (y := X) (by simpa using hX)
+    rw [zero_add, hpart, norm_pow, norm_norm] at hb
+    simpa [hmean] using hb
+
+end Banach
+
+/-! ### Families of unitaries in a C⋆-algebra -/
+
+section CStar
+
+variable [CStarAlgebra A] [Fintype ι] {r : ℝ} {U : ι → A} {V : A}
+
+/-- **Two-sided unitary covariance** (0.6): for unitaries `u`, `v`, a barycenter `V` of `U`
+gives the barycenter `u V v` of `u U v`. -/
+theorem IsExpBarycenter.unitary_mul_mul (h : IsExpBarycenter r U V) {u v : A}
+    (hu : u ∈ unitary A) : IsExpBarycenter r (fun j ↦ u * U j * v) (u * V * v) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  obtain ⟨X, hX, hUV, hs⟩ := h
+  refine ⟨fun j ↦ u * X j * star u, fun j ↦ ?_, fun j ↦ ?_, ?_⟩
+  · change ‖u * X j * star u‖ < r
+    rw [mul_assoc, CStarRing.norm_coe_unitary_mul ⟨u, hu⟩,
+      CStarRing.norm_mul_coe_unitary _ ⟨star u, Unitary.star_mem hu⟩]
+    exact hX j
+  · have hsc : SemiconjBy u (X j) (u * X j * star u) := by
+      change u * X j = u * X j * star u * u
+      rw [mul_assoc (u * X j), Unitary.star_mul_self_of_mem hu, mul_one]
+    change u * U j * v = exp (u * X j * star u) * (u * V * v)
+    simp only [hUV j, ← mul_assoc]
+    rw [hsc.exp_right]
+  · simp only [← Finset.sum_mul, ← Finset.mul_sum, hs, mul_zero, zero_mul]
+
+/-- **Unitarity of the barycenter** (0.9): for every sufficiently small `r`, a barycenter within
+`r` of a family of unitaries is unitary. It is the unique barycenter, and so is `(V⋆)⁻¹`. -/
+theorem eventually_isExpBarycenter_mem_unitary [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ (U : ι → A) (V : A), (∀ j, U j ∈ unitary A) →
+      IsExpBarycenter r U V → V ∈ unitary A := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  filter_upwards [eventually_isExpBarycenter_unique ℂ (A := A) (ι := ι)] with r huniq U V hU hV
+  have hUu (j : ι) : IsUnit (U j) := Unitary.isUnit_coe (U := ⟨U j, hU j⟩)
+  have hinv_exp (Y : A) : exp (-Y) * exp Y = 1 := by
+    rw [← exp_add_of_commute (Commute.refl Y).neg_left, neg_add_cancel, exp_zero]
+  obtain ⟨X, hX, hUV, hs⟩ := hV
+  obtain ⟨j₀⟩ := ‹Nonempty ι›
+  have hVu : IsUnit V := by
+    have : V = exp (-X j₀) * U j₀ := by rw [hUV j₀, ← mul_assoc, hinv_exp, one_mul]
+    exact this ▸ (isUnit_exp _).mul (hUu j₀)
+  obtain ⟨W, rfl⟩ := hVu
+  have h₂ : IsExpBarycenter r U (star (↑W⁻¹ : A)) := by
+    refine ⟨fun j ↦ -star (X j), fun j ↦ by rw [norm_neg, norm_star]; exact hX j,
+      fun j ↦ ?_, by rw [Finset.sum_neg_distrib, ← star_sum, hs, star_zero, neg_zero]⟩
+    have h₁ : star (U j) = star (W : A) * exp (star (X j)) := by
+      rw [hUV j, star_mul, star_exp]
+    symm
+    calc exp (-star (X j)) * star (↑W⁻¹ : A)
+        = exp (-star (X j)) * star (↑W⁻¹ : A) * (star (U j) * U j) := by
+          rw [Unitary.star_mul_self_of_mem (hU j), mul_one]
+      _ = exp (-star (X j)) * star ((W : A) * ↑W⁻¹) * exp (star (X j)) * U j := by
+          rw [h₁, star_mul]; simp only [mul_assoc]
+      _ = U j := by rw [Units.mul_inv, star_one, mul_one, hinv_exp, one_mul]
+  have hW := huniq U W _ hUu ⟨X, hX, hUV, hs⟩ h₂
+  have hWs : star (W : A) = ↑W⁻¹ := by rw [hW, star_star]
+  exact W.isUnit.mem_unitary_of_star_mul_self (by rw [hWs, Units.inv_mul])
+
+/-- **Adjoints** (0.5): for every sufficiently small `r`, if `V` is a barycenter within `r` of a
+family of unitaries `U`, then `V⋆` is a barycenter of `U⋆`; for unitaries `U⋆ = U⁻¹`. -/
+theorem eventually_isExpBarycenter_star [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ (U : ι → A) (V : A), (∀ j, U j ∈ unitary A) →
+      IsExpBarycenter r U V → IsExpBarycenter r (fun j ↦ star (U j)) (star V) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  filter_upwards [eventually_isExpBarycenter_mem_unitary (A := A) (ι := ι)] with r hunit U V hU hV
+  have hVu := hunit U V hU hV
+  obtain ⟨X, hX, hUV, hs⟩ := hV
+  refine ⟨fun j ↦ star V * star (X j) * V, fun j ↦ ?_, fun j ↦ ?_, ?_⟩
+  · change ‖star V * star (X j) * V‖ < r
+    rw [mul_assoc, CStarRing.norm_coe_unitary_mul ⟨star V, Unitary.star_mem hVu⟩,
+      CStarRing.norm_mul_coe_unitary _ ⟨V, hVu⟩, norm_star]
+    exact hX j
+  · have hsc : SemiconjBy (star V) (star (X j)) (star V * star (X j) * V) := by
+      change star V * star (X j) = star V * star (X j) * V * star V
+      rw [mul_assoc (star V * star (X j)), Unitary.mul_star_self_of_mem hVu, mul_one]
+    change star (U j) = exp (star V * star (X j) * V) * star V
+    rw [hUV j, star_mul, star_exp, hsc.exp_right]
+  · simp only [← Finset.sum_mul, ← Finset.mul_sum, ← star_sum, hs, star_zero, mul_zero,
+      zero_mul]
+
+/-- For every sufficiently small `r`, a family of unitaries with a barycenter within `r` has a
+unique one; then `expBarycenter r` is **unitary** (0.9), commutes with **adjoints** (0.5) and is
+**two-sided covariant** under unitaries (0.6). -/
+theorem eventually_expBarycenter_unitary [Nonempty ι] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ U : ι → A, (∀ j, U j ∈ unitary A) → (∃ V, IsExpBarycenter r U V) →
+      expBarycenter r U ∈ unitary A ∧
+        expBarycenter r (fun j ↦ star (U j)) = star (expBarycenter r U) ∧
+        ∀ u ∈ unitary A, ∀ v ∈ unitary A,
+          expBarycenter r (fun j ↦ u * U j * v) = u * expBarycenter r U * v := by
+  filter_upwards [eventually_isExpBarycenter_unique ℂ (A := A) (ι := ι),
+    eventually_isExpBarycenter_mem_unitary (A := A) (ι := ι),
+    eventually_isExpBarycenter_star (A := A) (ι := ι)] with r huniq hunit hstar U hU hex
+  have hb := isExpBarycenter_expBarycenter hex
+  have hUu (U : ι → A) (hU : ∀ j, U j ∈ unitary A) (j : ι) : IsUnit (U j) :=
+    Unitary.isUnit_coe (U := ⟨U j, hU j⟩)
+  refine ⟨hunit U _ hU hb, ?_, fun u hu v hv ↦ ?_⟩
+  · have hU' (j : ι) : star (U j) ∈ unitary A := Unitary.star_mem (hU j)
+    exact (hstar U _ hU hb).expBarycenter_eq fun V' hV' ↦
+      huniq _ _ _ (hUu _ hU') hV' (hstar U _ hU hb)
+  · have hU' (j : ι) : u * U j * v ∈ unitary A := mul_mem (mul_mem hu (hU j)) hv
+    exact (hb.unitary_mul_mul hu).expBarycenter_eq fun V' hV' ↦
+      huniq _ _ _ (hUu _ hU') hV' (hb.unitary_mul_mul hu)
+
+end CStar
+
+end NormedSpace

@@ -30,7 +30,8 @@ tree links set to `1` satisfies the block axial gauge condition `U(Γ_{y,x}) = 1
 contour `Γ_{y,x}` from the centre `y` of each block to each of its sites `x`
 (`pathHolonomy_torusAxial_eq_one`).
 
-**Block axial gauge with a gauge-fixing function** (`integral_prod_torusAxial_smul_eq_integral`).
+**Block axial gauge with a gauge-fixing function** (`integral_prod_torusAxial_smul_eq_integral`;
+`lintegral_prod_torusAxial_mul_eq_lintegral` for `F ≥ 0` with values in `ℝ≥0∞`).
 For `f ≥ 0` with `z = ∫ f dν ≠ 0`, inserting `∏_x f(U(Γ_{y,x})) / z` over the sites `x` that are
 not centres, `Γ_{y,x}` the axial contour from the centre `y` of the block of `x`, does not change
 the integral of `F`; a case of `integral_prod_smul_eq_integral`.
@@ -44,6 +45,7 @@ the integral of `F`; a case of `integral_prod_smul_eq_integral`.
 @[expose] public section
 
 open MeasureTheory Function
+open scoped ENNReal
 
 namespace LatticeGauge
 
@@ -318,6 +320,31 @@ theorem integral_prod_torusAxial_smul_eq_integral [CompleteSpace E] {o : List ι
           (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν) • F U ∂(Measure.pi fun _ ↦ ν) =
       ∫ U, F U ∂(Measure.pi fun _ ↦ ν) :=
   integral_prod_smul_eq_integral LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν
+    (Finset.univ.image (torusBlockCenter L N))
+    (fun x U ↦ pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
+      (axialWord o (torusBlockOffset L N x)))
+    (fun x ↦ measurable_pathHolonomy _ _)
+    (fun u hu x _ U ↦ by
+      rw [pathHolonomy_gaugeTransform, hu _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+        one_mul, pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one,
+        torusBlockCenter_torusBlockIndex_add_torusBlockOffset])
+    hf hf₀ hz hF (fun u hu ↦ hFu u fun z ↦ hu _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)))
+
+/-- **The block axial gauge with a gauge-fixing function** (`ℝ≥0∞` form) on the torus
+`(ℤ/LN)^ι`: for `F ≥ 0` invariant under the gauge transformations equal to `1` at the block
+centres, inserting `∏ f (U(Γ_{y,x})) / z` over the sites that are not centres does not change
+`∫⁻ F dν^L`. -/
+theorem lintegral_prod_torusAxial_mul_eq_lintegral {o : List ι} (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) {f : G → ℝ} (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g)
+    (hz : ∫ g, f g ∂ν ≠ 0) {F : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞}
+    (hF : AEMeasurable F (Measure.pi fun _ ↦ ν))
+    (hFu : ∀ u : (ι → ZMod (L * N)) → G, (∀ z, u (torusBlockCenter L N z) = 1) → ∀ U,
+      F (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = F U) :
+    ∫⁻ U, ENNReal.ofReal (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
+        f (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
+          (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν) * F U
+        ∂(Measure.pi fun _ ↦ ν) = ∫⁻ U, F U ∂(Measure.pi fun _ ↦ ν) :=
+  lintegral_prod_mul_eq_lintegral LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν
     (Finset.univ.image (torusBlockCenter L N))
     (fun x U ↦ pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
       (axialWord o (torusBlockOffset L N x)))

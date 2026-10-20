@@ -6,9 +6,11 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Path
-public import Mathlib.Data.ZMod.Basic
+public import GibbsMeasure.Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.Data.List.Permutation
 public import Mathlib.Algebra.BigOperators.Pi
+public import Mathlib.Analysis.Normed.Group.Int
+public import Mathlib.Analysis.Normed.Group.Constructions
 
 /-!
 # Blocks of a lattice and the axial contours inside them
@@ -28,6 +30,18 @@ properties (`torusBlockCenter_torusBlockIndex_add_torusBlockOffset`,
 `abs_torusBlockOffset_le`). With the fine lattice of spacing `δ` and the coordinates shifted by
 `(L - 1) / 2`, these are the blocks `B(y) = {y + δ ∑ nᵥ eᵥ : |nᵥ| ≤ (L - 1)/2}` around the sites
 `y` of the coarse lattice.
+
+**Distance compression.** Blocking divides distances by `L` up to `L - 1`: along each direction
+`L |⌊x/L⌋ - ⌊y/L⌋| ≤ |x - y| + L - 1` and `|x - y| ≤ L |⌊x/L⌋ - ⌊y/L⌋| + L - 1`
+(`mul_abs_blockIndex_sub_le`, `abs_sub_le_mul_abs_blockIndex_sub`, both from
+`x = L ⌊x/L⌋ + (x mod L)`). Summing over the directions gives the graph distance of `ℤ^ι`
+(`mul_sum_abs_blockIndex_sub_le`, `sum_abs_sub_le_mul_sum_abs_blockIndex_sub`), and its divided
+form `⌊d(x, y) / L⌋ ≤ d(⌊x/L⌋, ⌊y/L⌋) + d` (`sum_natAbs_sub_div_le`, `d` the dimension); the sup
+norm versions are `mul_norm_blockIndex_sub_le`, `norm_sub_le_mul_norm_blockIndex_sub`. On the torus
+the same two bounds hold in the periodic distance `|(a - b).valMinAbs|` of `ZMod (L * N)` and
+`ZMod N` (`mul_natAbs_valMinAbs_torusBlockIndex_sub_le`,
+`natAbs_valMinAbs_sub_le_mul_torusBlockIndex`): either the shorter arc between `x` and `y` does not
+wrap, or it does, and then the complementary arcs are compared.
 
 **Axial contours.** For an ordering `o` of the directions and an offset `n : ι → ℤ`, the axial
 word runs, for each direction `μ` of `o` in turn, `|n μ|` steps along `e μ` if `n μ ≥ 0` and
@@ -113,6 +127,104 @@ theorem abs_blockOffset_le {L : ℕ} (hL : Odd L) (x : ι → ℤ) (μ : ι) :
   rw [h2]
   push_cast at h₁ ⊢
   constructor <;> omega
+
+/-- **Distance compression by blocking**, along one direction: the blocks of side `L` of two sites
+are at most `(|x μ - y μ| + L - 1) / L` apart, `|⌊x/L⌋ - ⌊y/L⌋| ≤ |x - y| / L + (L - 1) / L`. -/
+theorem mul_abs_blockIndex_sub_le {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) (μ : ι) :
+    (L : ℤ) * |blockIndex L x μ - blockIndex L y μ| ≤ |x μ - y μ| + (L - 1) := by
+  have hL' : (0 : ℤ) < L := by exact_mod_cast hL
+  have h₁ := Int.mul_ediv_add_emod (x μ) L
+  have h₂ := Int.mul_ediv_add_emod (y μ) L
+  have h₃ := Int.emod_nonneg (x μ) hL'.ne'
+  have h₄ := Int.emod_lt_of_pos (x μ) hL'
+  have h₅ := Int.emod_nonneg (y μ) hL'.ne'
+  have h₆ := Int.emod_lt_of_pos (y μ) hL'
+  simp only [blockIndex]
+  rw [← abs_of_pos hL', ← abs_mul, abs_of_pos hL', mul_sub]
+  refine abs_le.2 ⟨?_, ?_⟩ <;>
+    linarith [le_abs_self (x μ - y μ), neg_abs_le (x μ - y μ)]
+
+/-- **Distance expansion bound**: sites whose blocks of side `L` are `k` apart along `μ` are at
+most `L k + L - 1` apart. -/
+theorem abs_sub_le_mul_abs_blockIndex_sub {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) (μ : ι) :
+    |x μ - y μ| ≤ (L : ℤ) * |blockIndex L x μ - blockIndex L y μ| + (L - 1) := by
+  have hL' : (0 : ℤ) < L := by exact_mod_cast hL
+  have h₁ := Int.mul_ediv_add_emod (x μ) L
+  have h₂ := Int.mul_ediv_add_emod (y μ) L
+  have h₃ := Int.emod_nonneg (x μ) hL'.ne'
+  have h₄ := Int.emod_lt_of_pos (x μ) hL'
+  have h₅ := Int.emod_nonneg (y μ) hL'.ne'
+  have h₆ := Int.emod_lt_of_pos (y μ) hL'
+  simp only [blockIndex]
+  rw [← abs_of_pos hL', ← abs_mul, abs_of_pos hL', mul_sub]
+  refine abs_le.2 ⟨?_, ?_⟩ <;>
+    linarith [le_abs_self ((L : ℤ) * (x μ / L) - L * (y μ / L)),
+      neg_abs_le ((L : ℤ) * (x μ / L) - L * (y μ / L))]
+
+section Fintype
+
+variable [Fintype ι]
+
+/-- **Distance compression by blocking in the graph distance** `∑ μ, |x μ - y μ|` of `ℤ^ι`. -/
+theorem mul_sum_abs_blockIndex_sub_le {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) :
+    (L : ℤ) * ∑ μ, |blockIndex L x μ - blockIndex L y μ| ≤
+      ∑ μ, |x μ - y μ| + Fintype.card ι * (L - 1) := by
+  rw [Finset.mul_sum, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const,
+    ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun μ _ ↦ mul_abs_blockIndex_sub_le hL x y μ
+
+/-- **Distance expansion bound in the graph distance** of `ℤ^ι`. -/
+theorem sum_abs_sub_le_mul_sum_abs_blockIndex_sub {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) :
+    ∑ μ, |x μ - y μ| ≤
+      (L : ℤ) * ∑ μ, |blockIndex L x μ - blockIndex L y μ| + Fintype.card ι * (L - 1) := by
+  rw [Finset.mul_sum, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const,
+    ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun μ _ ↦ abs_sub_le_mul_abs_blockIndex_sub hL x y μ
+
+/-- **Divided form of the graph-distance bound**: the graph distance of two sites divided by `L`
+is at most the graph distance of their blocks plus the dimension. -/
+theorem sum_natAbs_sub_div_le {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) :
+    (∑ μ, (x μ - y μ).natAbs) / L ≤
+      ∑ μ, (blockIndex L x μ - blockIndex L y μ).natAbs + Fintype.card ι := by
+  refine Nat.div_le_of_le_mul ?_
+  have h := sum_abs_sub_le_mul_sum_abs_blockIndex_sub hL x y
+  have hc : (0 : ℤ) ≤ Fintype.card ι := Nat.cast_nonneg _
+  zify
+  try simp only [Int.natCast_natAbs]
+  linarith
+
+/-- **Distance compression by blocking in the sup norm** of `ℤ^ι`. -/
+theorem mul_norm_blockIndex_sub_le {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) :
+    (L : ℝ) * ‖blockIndex L x - blockIndex L y‖ ≤ ‖x - y‖ + (L - 1) := by
+  have hL' : (0 : ℝ) < L := by exact_mod_cast hL
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  refine (le_div_iff₀' hL').1 ((pi_norm_le_iff_of_nonneg
+    (div_nonneg (by linarith [norm_nonneg (x - y)]) hL'.le)).2 fun μ ↦ ?_)
+  refine (le_div_iff₀' hL').2 ?_
+  have h : ((L : ℤ) * |blockIndex L x μ - blockIndex L y μ| : ℝ) ≤
+      ((|x μ - y μ| + (L - 1) : ℤ) : ℝ) := by
+    exact_mod_cast mul_abs_blockIndex_sub_le hL x y μ
+  have h' := norm_le_pi_norm (x - y) μ
+  simp only [Pi.sub_apply, Int.norm_eq_abs] at h' ⊢
+  push_cast at h h' ⊢
+  linarith
+
+/-- **Distance expansion bound in the sup norm** of `ℤ^ι`. -/
+theorem norm_sub_le_mul_norm_blockIndex_sub {L : ℕ} (hL : 0 < L) (x y : ι → ℤ) :
+    ‖x - y‖ ≤ (L : ℝ) * ‖blockIndex L x - blockIndex L y‖ + (L - 1) := by
+  have hL' : (0 : ℝ) < L := by exact_mod_cast hL
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  refine (pi_norm_le_iff_of_nonneg (by
+    nlinarith [norm_nonneg (blockIndex L x - blockIndex L y)])).2 fun μ ↦ ?_
+  have h : ((|x μ - y μ| : ℤ) : ℝ) ≤
+      (((L : ℤ) * |blockIndex L x μ - blockIndex L y μ| + (L - 1) : ℤ) : ℝ) := by
+    exact_mod_cast abs_sub_le_mul_abs_blockIndex_sub hL x y μ
+  have h' := norm_le_pi_norm (blockIndex L x - blockIndex L y) μ
+  simp only [Pi.sub_apply, Int.norm_eq_abs] at h' ⊢
+  push_cast at h h' ⊢
+  nlinarith
+
+end Fintype
 
 end Int
 
@@ -227,6 +339,50 @@ theorem abs_torusBlockOffset_le (hL : Odd L) (x : ι → ZMod (L * N)) (μ : ι)
   have h2 : L / 2 = k := by omega
   rw [h2]
   constructor <;> omega
+
+/-- **Distance compression by blocking on the torus**, along one direction, in the periodic
+distance `|(a - b).valMinAbs|` of `ZMod (L * N)` and of `ZMod N`:
+`L d_N(⌊x/L⌋, ⌊y/L⌋) ≤ d_{LN}(x, y) + L - 1`. -/
+theorem mul_natAbs_valMinAbs_torusBlockIndex_sub_le (x y : ι → ZMod (L * N)) (μ : ι) :
+    L * (torusBlockIndex L N x μ - torusBlockIndex L N y μ).valMinAbs.natAbs ≤
+      (x μ - y μ).valMinAbs.natAbs + (L - 1) := by
+  have hL := NeZero.pos L
+  have hL1 : 1 ≤ L := hL
+  have hb := mul_abs_blockIndex_sub_le hL (fun _ : ι ↦ ((x μ).val : ℤ)) (fun _ ↦ (y μ).val) μ
+  have hb' := abs_sub_le_mul_abs_blockIndex_sub hL (fun _ : ι ↦ ((x μ).val : ℤ))
+    (fun _ ↦ (y μ).val) μ
+  zify [hL1]
+  rw [ZMod.abs_valMinAbs_sub, ZMod.abs_valMinAbs_sub, val_torusBlockIndex,
+    val_torusBlockIndex]
+  simp only [blockIndex] at hb hb'
+  push_cast at hb hb' ⊢
+  have hL0 : (0 : ℤ) ≤ L := by positivity
+  have hE₁ := mul_le_mul_of_nonneg_left (min_le_left |((x μ).val : ℤ) / L - (y μ).val / L|
+    (N - |((x μ).val : ℤ) / L - (y μ).val / L|)) hL0
+  have hE₂ := mul_le_mul_of_nonneg_left (min_le_right |((x μ).val : ℤ) / L - (y μ).val / L|
+    (N - |((x μ).val : ℤ) / L - (y μ).val / L|)) hL0
+  rcases min_choice |((x μ).val : ℤ) - (y μ).val| (L * N - |((x μ).val : ℤ) - (y μ).val|) with
+    h | h <;> rw [h] <;> nlinarith
+
+/-- **Distance expansion bound on the torus**, in the periodic distance:
+`d_{LN}(x, y) ≤ L d_N(⌊x/L⌋, ⌊y/L⌋) + L - 1`. -/
+theorem natAbs_valMinAbs_sub_le_mul_torusBlockIndex (x y : ι → ZMod (L * N)) (μ : ι) :
+    (x μ - y μ).valMinAbs.natAbs ≤
+      L * (torusBlockIndex L N x μ - torusBlockIndex L N y μ).valMinAbs.natAbs + (L - 1) := by
+  have hL := NeZero.pos L
+  have hL1 : 1 ≤ L := hL
+  have hb := mul_abs_blockIndex_sub_le hL (fun _ : ι ↦ ((x μ).val : ℤ)) (fun _ ↦ (y μ).val) μ
+  have hb' := abs_sub_le_mul_abs_blockIndex_sub hL (fun _ : ι ↦ ((x μ).val : ℤ))
+    (fun _ ↦ (y μ).val) μ
+  zify [hL1]
+  rw [ZMod.abs_valMinAbs_sub, ZMod.abs_valMinAbs_sub, val_torusBlockIndex,
+    val_torusBlockIndex]
+  simp only [blockIndex] at hb hb'
+  push_cast at hb hb' ⊢
+  have hD₁ := min_le_left |((x μ).val : ℤ) - (y μ).val| (L * N - |((x μ).val : ℤ) - (y μ).val|)
+  have hD₂ := min_le_right |((x μ).val : ℤ) - (y μ).val| (L * N - |((x μ).val : ℤ) - (y μ).val|)
+  rcases min_choice |((x μ).val : ℤ) / L - (y μ).val / L|
+    (N - |((x μ).val : ℤ) / L - (y μ).val / L|) with h | h <;> rw [h] <;> nlinarith
 
 end Torus
 

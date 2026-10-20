@@ -1,0 +1,377 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.LatticeGauge.BlockAverage
+public import GibbsMeasure.Model.LatticeGauge.AxialGauge
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
+public import Mathlib.Topology.Algebra.Star.Unitary
+public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+
+/-!
+# The block renormalization transformation of a lattice gauge field
+
+The block average `blockAverage` takes the principal logarithm `cfc Complex.log` of the transports
+around the loops of the double-contour average. The principal logarithm is continuous on the slit
+plane `ℂ ∖ (-∞, 0]`, so the block average is continuous on the **domain**
+`blockAverageDomain e L y μ` of fields for which every such loop has spectrum in the slit plane
+(`continuousOn_blockAverage`); for a unitary loop this says that `-1` is not an eigenvalue, and it
+holds whenever the loop is within `1` of the unit (`spectrum_subset_slitPlane_of_norm_sub_one_lt`).
+The domain is open (`isOpen_blockAverageDomain`, by upper hemicontinuity of the spectrum) and
+gauge invariant (`gaugeTransform_mem_blockAverageDomain_iff`: the loops are conjugated by the
+frame at the block centre). On the torus `(ℤ/LN)^ι` the block-averaging map `torusBlockAverageMap`
+is continuous on the intersection `torusBlockAverageDomain L N` of the domains of the coarse
+links, hence almost everywhere measurable for every measure restricted to it
+(`aemeasurable_torusBlockAverageMap`).
+
+**The renormalization transformation** (`torusBlockTransform`, T. Bałaban, CMP 109 (1987),
+(0.13), (0.17)). For a density `ρ ≥ 0` of fine configurations with respect to the product Haar
+measure `ν^L`,
+
+  `T ρ = (ρ · 1_D · ν^L) ∘ M⁻¹`,
+
+the image under the block-averaging map `M` of the measure with density `ρ` on the domain `D`:
+the kernel `∏_c δ(Ū(c) V(c)⁻¹)` of (0.17) is the push-forward, never a density. It satisfies
+* `lintegral_torusBlockTransform`: `∫ F d(Tρ) = ∫_D ρ (F ∘ M) dν^L` for measurable `F ≥ 0`
+  ((0.13) with `t(V, U) = δ(M U, V)`);
+* `torusBlockTransform_apply_univ`: its total mass is `∫_D ρ dν^L`;
+* `map_gaugeTransform_torusBlockTransform`: for a bi-invariant `ν` and a gauge-invariant `ρ`,
+  `Tρ` is invariant under every gauge transformation of the coarse torus, which is the restriction
+  to the block centres of a gauge transformation of the fine torus
+  (`torusBlockAverageMap_gaugeTransform`);
+* `torusBlockTransform_prod_mul`: (0.16), the Faddeev–Popov insertion of the normalised
+  gauge-fixing product of the axial contour variables leaves `Tρ` unchanged when `ρ` is invariant
+  under the gauge transformations equal to `1` at the block centres. So is the block-averaging
+  map, which they move by the identity of the coarse torus
+  (`torusBlockAverageMap_gaugeTransform`); then apply
+  `lintegral_prod_torusAxial_mul_eq_lintegral`.
+
+**Small fields** (CMP 109 (1.2)). `smallPlaquetteSet e ε` is the set of fields whose plaquette
+holonomies are within `ε` of `1` (`ε = ε₀ η²` in (1.2)); it is open and gauge invariant. The
+current condition `|J| < ε₀` of (1.2) needs the operator `D_U` of CMP 99, not formalized here.
+-/
+
+@[expose] public section
+
+open MeasureTheory Function Complex Set
+open scoped ENNReal
+
+namespace LatticeGauge
+
+variable {X ι A : Type*} [Fintype ι] [DecidableEq ι] [CStarAlgebra A]
+
+/-- An element within `1` of the unit has spectrum in the slit plane `ℂ ∖ (-∞, 0]`. -/
+theorem spectrum_subset_slitPlane_of_norm_sub_one_lt {a : A} (ha : ‖a - 1‖ < 1) :
+    spectrum ℂ a ⊆ slitPlane := by
+  nontriviality A
+  intro z hz
+  have h₁ : z - 1 ∈ spectrum ℂ (a - algebraMap ℂ A 1) := by
+    rw [← spectrum.sub_singleton_eq]
+    exact Set.mem_sub.2 ⟨z, hz, 1, rfl, rfl⟩
+  rw [map_one] at h₁
+  have h₂ := (spectrum.norm_le_norm_of_mem h₁).trans_lt ha
+  have h₃ : |z.re - 1| < 1 := by
+    simpa using (abs_re_le_norm (z - 1)).trans_lt h₂
+  exact mem_slitPlane_iff.2 (Or.inl (by linarith [(abs_lt.1 h₃).1]))
+
+/-! ### The domain of the block average -/
+
+section Domain
+
+/-- **The domain of the block average** on the coarse link from `y` in the direction `μ`: every
+loop of the double-contour average has spectrum in the slit plane `ℂ ∖ (-∞, 0]`, on which the
+principal logarithm is continuous. -/
+def blockAverageDomain [AddGroup X] (e : ι → X) (L : ℕ) (y : X) (μ : ι) :
+    Set (LatticeLink X ι → unitary A) :=
+  {U | ∀ n ∈ blockOffsets L, ∀ Γ ∈ contourFamily n, ∀ Γ' ∈ contourFamily n,
+    spectrum ℂ ((pathHolonomy e U y (blockLoopWord L μ Γ Γ') : unitary A) : A) ⊆ slitPlane}
+
+theorem isOpen_blockAverageDomain [AddGroup X] (e : ι → X) (L : ℕ) (y : X) (μ : ι) :
+    IsOpen (blockAverageDomain (A := A) e L y μ) := by
+  have hS : IsOpen (spectrum ℂ ⁻¹' Iic slitPlane : Set A) :=
+    upperHemicontinuous_iff_isOpen_preimage_Iic.1 (upperHemicontinuous_spectrum ℂ A) _
+      isOpen_slitPlane
+  have hS' (w : List (ι × Bool)) : IsOpen {U : LatticeLink X ι → unitary A |
+      spectrum ℂ ((pathHolonomy e U y w : unitary A) : A) ⊆ slitPlane} :=
+    hS.preimage (continuous_subtype_val.comp (continuous_pathHolonomy y w))
+  simp only [blockAverageDomain, ofPred_forall]
+  exact isOpen_biInter_finset fun n _ ↦ isOpen_biInter_finset fun Γ _ ↦
+    isOpen_biInter_finset fun Γ' _ ↦ hS' _
+
+/-- **The block average is continuous on its domain.** -/
+theorem continuousOn_blockAverage [AddGroup X] (e : ι → X) (L : ℕ) (y : X) (μ : ι) :
+    ContinuousOn (fun U ↦ blockAverage (A := A) e L U y μ) (blockAverageDomain e L y μ) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  have hlog : ContinuousOn Complex.log slitPlane := fun z hz ↦
+    (continuousAt_clog hz).continuousWithinAt
+  have hloop {n : ι → ℤ} (hn : n ∈ blockOffsets L) {Γ Γ' : List (ι × Bool)}
+      (hΓ : Γ ∈ contourFamily n) (hΓ' : Γ' ∈ contourFamily n) :
+      ContinuousOn (fun U : LatticeLink X ι → unitary A ↦ cfc Complex.log
+        ((pathHolonomy e U y (blockLoopWord L μ Γ Γ') : unitary A) : A))
+        (blockAverageDomain e L y μ) :=
+    ContinuousOn.cfc_of_mem_nhdsSet Complex.log
+      (isOpen_slitPlane.mem_nhdsSet.2 (iUnion₂_subset fun U hU ↦ hU n hn Γ hΓ Γ' hΓ'))
+      (continuous_subtype_val.comp (continuous_pathHolonomy y _)).continuousOn
+      (fun U _ ↦ Unitary.coe_isStarNormal _) hlog
+  have hY : ContinuousOn (fun U ↦ blockAverageGenerator (A := A) e L U y μ)
+      (blockAverageDomain e L y μ) :=
+    continuousOn_finsetSum _ fun n hn ↦ (continuousOn_finsetSum _ fun Γ hΓ ↦
+      (continuousOn_finsetSum _ fun Γ' hΓ' ↦
+        ((hloop hn hΓ hΓ').const_smul I).neg.const_smul _).const_smul _).const_smul _
+  rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
+  refine ((NormedSpace.exp_continuous.comp_continuousOn (hY.const_smul I)).mul
+    (continuous_subtype_val.comp (continuous_pathHolonomy (e := e) y
+      (List.replicate L (μ, true)))).continuousOn).congr fun U _ ↦ ?_
+  simp [blockAverage, selfAdjoint.expUnitary_coe]
+
+/-- **The domain is gauge invariant**: the loops are conjugated by the frame at the centre. -/
+theorem gaugeTransform_mem_blockAverageDomain_iff [AddCommGroup X] {e : ι → X} {L : ℕ} {y : X}
+    {μ : ι} (u : X → unitary A) (U : LatticeLink X ι → unitary A) :
+    gaugeTransform LatticeLink.site (LatticeLink.target e) u U ∈ blockAverageDomain e L y μ ↔
+      U ∈ blockAverageDomain e L y μ := by
+  have h (n : ι → ℤ) (Γ Γ' : List (ι × Bool)) (hΓ : Γ ∈ contourFamily n)
+      (hΓ' : Γ' ∈ contourFamily n) :
+      spectrum ℂ ((pathHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y
+        (blockLoopWord L μ Γ Γ') : unitary A) : A) =
+      spectrum ℂ ((pathHolonomy e U y (blockLoopWord L μ Γ Γ') : unitary A) : A) := by
+    rw [pathHolonomy_gaugeTransform, pathEnd_blockLoopWord hΓ hΓ']
+    exact spectrum.units_conjugate (u := Unitary.toUnits (u y))
+  simp only [blockAverageDomain, mem_ofPred_eq]
+  constructor
+  · intro hU n hn Γ hΓ Γ' hΓ'
+    rw [← h n Γ Γ' hΓ hΓ']
+    exact hU n hn Γ hΓ Γ' hΓ'
+  · intro hU n hn Γ hΓ Γ' hΓ'
+    rw [h n Γ Γ' hΓ hΓ']
+    exact hU n hn Γ hΓ Γ' hΓ'
+
+end Domain
+
+/-! ### The block-averaging map of the torus -/
+
+section Torus
+
+variable {L N : ℕ}
+
+/-- **The domain of the block-averaging map of the torus**: the domains of the block averages of
+all coarse links. -/
+def torusBlockAverageDomain (L N : ℕ) : Set (LatticeLink (ι → ZMod (L * N)) ι → unitary A) :=
+  ⋂ c : LatticeLink (ι → ZMod N) ι,
+    blockAverageDomain (Pi.single · 1) L (torusBlockCenter L N c.site) c.dir
+
+theorem isOpen_torusBlockAverageDomain [NeZero N] :
+    IsOpen (torusBlockAverageDomain (ι := ι) (A := A) L N) :=
+  isOpen_iInter_of_finite fun _ ↦ isOpen_blockAverageDomain _ _ _ _
+
+/-- **The block-averaging map of the torus is continuous on its domain.** -/
+theorem continuousOn_torusBlockAverageMap :
+    ContinuousOn (torusBlockAverageMap (ι := ι) (A := A) L N) (torusBlockAverageDomain L N) :=
+  continuousOn_pi.2 fun c ↦ (continuousOn_blockAverage _ _ _ _).mono (iInter_subset _ c)
+
+theorem gaugeTransform_mem_torusBlockAverageDomain_iff (u : (ι → ZMod (L * N)) → unitary A)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) :
+    gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈
+      torusBlockAverageDomain L N ↔ U ∈ torusBlockAverageDomain L N := by
+  simp only [torusBlockAverageDomain, mem_iInter, gaugeTransform_mem_blockAverageDomain_iff]
+
+end Torus
+
+/-! ### The renormalization transformation -/
+
+section Transform
+
+variable [MeasurableSpace A] [BorelSpace A] [SecondCountableTopology A] {L N : ℕ}
+  [NeZero L] [NeZero N]
+
+theorem measurableSet_torusBlockAverageDomain :
+    MeasurableSet (torusBlockAverageDomain (ι := ι) (A := A) L N) :=
+  isOpen_torusBlockAverageDomain.measurableSet
+
+/-- The block-averaging map is almost everywhere measurable for every measure restricted to its
+domain. -/
+theorem aemeasurable_torusBlockAverageMap
+    (μ : Measure (LatticeLink (ι → ZMod (L * N)) ι → unitary A)) :
+    AEMeasurable (torusBlockAverageMap L N) (μ.restrict (torusBlockAverageDomain L N)) :=
+  continuousOn_torusBlockAverageMap.aemeasurable measurableSet_torusBlockAverageDomain
+
+/-- **The block renormalization transformation** of the torus (CMP 109 (0.13), (0.17)): the image
+under the block-averaging map of the measure with density `ρ` with respect to the product prior
+`ν^L` on the domain of the block average. -/
+noncomputable def torusBlockTransform (ν : Measure (unitary A)) (L N : ℕ) [NeZero L] [NeZero N]
+    (ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞) :
+    Measure (LatticeLink (ι → ZMod N) ι → unitary A) :=
+  (((Measure.pi fun _ ↦ ν).restrict (torusBlockAverageDomain L N)).withDensity ρ).map
+    (torusBlockAverageMap L N)
+
+variable (ν : Measure (unitary A))
+  {ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞}
+
+theorem aemeasurable_torusBlockAverageMap_withDensity :
+    AEMeasurable (torusBlockAverageMap L N)
+      (((Measure.pi fun _ ↦ ν).restrict (torusBlockAverageDomain L N)).withDensity ρ) :=
+  (aemeasurable_torusBlockAverageMap _).mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- **Expectations under the transformed measure** (0.13): `∫ F d(Tρ) = ∫_D ρ (F ∘ M) dν^L`. -/
+theorem lintegral_torusBlockTransform (hρ : Measurable ρ)
+    {F : (LatticeLink (ι → ZMod N) ι → unitary A) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ V, F V ∂torusBlockTransform ν L N ρ =
+      ∫⁻ U in torusBlockAverageDomain L N, ρ U * F (torusBlockAverageMap L N U)
+        ∂Measure.pi fun _ ↦ ν := by
+  rw [torusBlockTransform, lintegral_map' hF.aemeasurable
+      (aemeasurable_torusBlockAverageMap_withDensity ν)]
+  exact lintegral_withDensity_eq_lintegral_mul₀ hρ.aemeasurable
+    (hF.comp_aemeasurable (aemeasurable_torusBlockAverageMap (Measure.pi fun _ ↦ ν)))
+
+/-- **Total mass of the transformed measure**: `(Tρ)(everything) = ∫_D ρ dν^L`. -/
+theorem torusBlockTransform_apply_univ (hρ : Measurable ρ) :
+    torusBlockTransform ν L N ρ univ =
+      ∫⁻ U in torusBlockAverageDomain L N, ρ U ∂Measure.pi fun _ ↦ ν := by
+  simpa using lintegral_torusBlockTransform ν hρ (F := fun _ ↦ 1) measurable_const
+
+/-- **Gauge invariance of the renormalization transformation.** For a left- and right-invariant
+`ν` and a density `ρ` invariant under every gauge transformation of the fine torus, `Tρ` is
+invariant under every gauge transformation `v` of the coarse torus: `v` is the restriction to
+the block centres of the fine gauge transformation `v ∘ torusBlockIndex`. -/
+theorem map_gaugeTransform_torusBlockTransform [SigmaFinite ν] [ν.IsMulLeftInvariant]
+    [ν.IsMulRightInvariant]
+    (hρ : Measurable ρ)
+    (hρu : ∀ u U, ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      ρ U) (v : (ι → ZMod N) → unitary A) :
+    (torusBlockTransform ν L N ρ).map
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) v) =
+      torusBlockTransform ν L N ρ := by
+  classical
+  set D := torusBlockAverageDomain (ι := ι) (A := A) L N
+  set M := torusBlockAverageMap (ι := ι) (A := A) L N
+  set μ' := ((Measure.pi fun _ ↦ ν).restrict D).withDensity ρ
+  set u : (ι → ZMod (L * N)) → unitary A := v ∘ torusBlockIndex L N
+  set T := gaugeTransform (G := unitary A) LatticeLink.site
+    (LatticeLink.target (Pi.single · (1 : ZMod (L * N)))) u with hT_def
+  have hv : u ∘ torusBlockCenter L N = v := by
+    ext1 z
+    simp [u, torusBlockIndex_torusBlockCenter]
+  have hT : Measurable T := measurable_gaugeTransform _ _ u
+  -- the fine gauge transformation preserves `μ'`
+  have hD : MeasurableSet D := measurableSet_torusBlockAverageDomain
+  have hg : Measurable (D.indicator ρ) := hρ.indicator hD
+  have hgu (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) :
+      D.indicator ρ (T U) = D.indicator ρ U := by
+    rw [indicator_apply, indicator_apply, hT_def, gaugeTransform_mem_torusBlockAverageDomain_iff,
+      hρu]
+  have hpres := measurePreserving_gaugeTransform (L := LatticeLink (ι → ZMod (L * N)) ι)
+    LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν u
+  have hinv : μ'.map T = μ' := by
+    simp only [μ', ← withDensity_indicator hD]
+    ext s hs
+    rw [Measure.map_apply hT hs, withDensity_apply _ (hT hs), withDensity_apply _ hs]
+    calc ∫⁻ U in T ⁻¹' s, D.indicator ρ U ∂(Measure.pi fun _ ↦ ν)
+        = ∫⁻ U in T ⁻¹' s, D.indicator ρ (T U) ∂(Measure.pi fun _ ↦ ν) := by
+          simp only [hgu]
+      _ = ∫⁻ U in s, D.indicator ρ U ∂(Measure.pi fun _ ↦ ν) := by
+          rw [← setLIntegral_map hs hg hT, hpres.map_eq]
+  have hM : AEMeasurable M μ' := aemeasurable_torusBlockAverageMap_withDensity ν
+  have hcomm : gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) v ∘ M =
+      M ∘ T := by
+    ext1 U
+    change _ = torusBlockAverageMap L N _
+    rw [hT_def, torusBlockAverageMap_gaugeTransform, hv]
+    rfl
+  rw [torusBlockTransform, AEMeasurable.map_map_of_aemeasurable
+      (measurable_gaugeTransform _ _ v).aemeasurable hM, hcomm,
+    ← AEMeasurable.map_map_of_aemeasurable (by rw [hinv]; exact hM) hT.aemeasurable, hinv]
+
+/-- **Gauge fixing inside the renormalization transformation** (CMP 109 (0.15)–(0.16)). Let `ν`
+be a left- and right-invariant probability, `o` an ordering of the directions, `f ≥ 0` with
+`z = ∫ f dν ≠ 0`, and `ρ` invariant under the gauge transformations equal to `1` at the block
+centres. Multiplying `ρ` by `∏_x f (U(Γ_{y,x})) / z` over the sites `x` that are not centres,
+`Γ_{y,x}` the axial contour from the centre `y` of the block of `x`, does not change `Tρ`. -/
+theorem torusBlockTransform_prod_mul [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
+    [ν.IsMulRightInvariant] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {f : unitary A → ℝ}
+    (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g) (hz : ∫ g, f g ∂ν ≠ 0) (hρ : Measurable ρ)
+    (hρu : ∀ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) → ∀ U,
+      ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) :
+    torusBlockTransform ν L N (fun U ↦ ENNReal.ofReal
+        (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
+          f (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
+            (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν) * ρ U) =
+      torusBlockTransform ν L N ρ := by
+  classical
+  set D := torusBlockAverageDomain (ι := ι) (A := A) L N
+  set M := torusBlockAverageMap (ι := ι) (A := A) L N
+  set g : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞ := fun U ↦ ENNReal.ofReal
+    (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ,
+      f (pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
+        (axialWord o (torusBlockOffset L N x))) / ∫ g, f g ∂ν)
+  have hD : MeasurableSet D := measurableSet_torusBlockAverageDomain
+  have hgm : Measurable g := ENNReal.measurable_ofReal.comp
+    (Finset.measurable_prod _ fun x _ ↦ (hf.comp (measurable_pathHolonomy _ _)).div_const _)
+  ext B hB
+  have hB1 : Measurable (B.indicator (1 : (LatticeLink (ι → ZMod N) ι → unitary A) → ℝ≥0∞)) :=
+    measurable_one.indicator hB
+  have key {ρ' : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞} (hρ' : Measurable ρ') :
+      torusBlockTransform ν L N ρ' B =
+        ∫⁻ U, D.indicator (fun U ↦ ρ' U * B.indicator 1 (M U)) U ∂Measure.pi fun _ ↦ ν := by
+    rw [← lintegral_indicator_one hB, lintegral_torusBlockTransform ν hρ' hB1,
+      lintegral_indicator hD]
+  change torusBlockTransform ν L N (fun U ↦ g U * ρ U) B = _
+  rw [key (ρ' := fun U ↦ g U * ρ U) (hgm.mul hρ), key hρ]
+  have hpt (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) :
+      D.indicator (fun U ↦ g U * ρ U * B.indicator 1 (M U)) U =
+        g U * D.indicator (fun U ↦ ρ U * B.indicator 1 (M U)) U := by
+    by_cases hU : U ∈ D <;> simp [indicator, hU]
+  simp only [hpt]
+  refine lintegral_prod_torusAxial_mul_eq_lintegral ν ho ho' hf hf₀ hz
+    ((aemeasurable_indicator_iff hD).2 (hρ.aemeasurable.mul
+      (hB1.comp_aemeasurable (aemeasurable_torusBlockAverageMap _)))) fun u hu U ↦ ?_
+  have hu1 : u ∘ torusBlockCenter L N = 1 := funext hu
+  have hM : M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = M U := by
+    change torusBlockAverageMap L N _ = _
+    rw [torusBlockAverageMap_gaugeTransform, hu1, gaugeTransform_one]
+  simp only [indicator, D, gaugeTransform_mem_torusBlockAverageDomain_iff, hρu u hu, hM,
+    Pi.one_apply]
+
+end Transform
+
+/-! ### Small plaquette fields -/
+
+section SmallField
+
+/-- **The small plaquette fields** (CMP 109 (1.2), first condition): every plaquette holonomy is
+within `ε` of `1` (`ε = ε₀ η²`). -/
+def smallPlaquetteSet [Add X] [LT ι] (e : ι → X) (ε : ℝ) : Set (LatticeLink X ι → unitary A) :=
+  {U | ∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ < ε}
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem gaugeTransform_mem_smallPlaquetteSet_iff [AddCommGroup X] [LT ι] {e : ι → X} {ε : ℝ}
+    (u : X → unitary A) (U : LatticeLink X ι → unitary A) :
+    gaugeTransform LatticeLink.site (LatticeLink.target e) u U ∈ smallPlaquetteSet e ε ↔
+      U ∈ smallPlaquetteSet e ε := by
+  have h (p : LatticePlaquette X ι) :
+      ‖((plaquetteHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) p :
+        unitary A) : A) - 1‖ = ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ := by
+    rw [plaquetteHolonomy_gaugeTransform, ← Unitary.star_eq_inv, Submonoid.coe_mul,
+      Submonoid.coe_mul, Unitary.coe_star]
+    have h₁ : (u p.site : A) * ((plaquetteHolonomy e U p : unitary A) : A) *
+        star (u p.site : A) - 1 =
+          (u p.site : A) * (((plaquetteHolonomy e U p : unitary A) : A) - 1) *
+            star (u p.site : A) := by
+      rw [mul_sub, sub_mul, mul_one, Unitary.mul_star_self_of_mem (u p.site).prop]
+    rw [h₁, mul_assoc, CStarRing.norm_coe_unitary_mul, ← Unitary.coe_star,
+      CStarRing.norm_mul_coe_unitary]
+  simp only [smallPlaquetteSet, mem_ofPred_eq, h]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem isOpen_smallPlaquetteSet [AddCommGroup X] [LT ι] [Finite (LatticePlaquette X ι)]
+    (e : ι → X) (ε : ℝ) : IsOpen (smallPlaquetteSet (A := A) e ε) := by
+  simp only [smallPlaquetteSet, ofPred_forall, plaquetteHolonomy, squareHolonomy_eq_pathHolonomy]
+  exact isOpen_iInter_of_finite fun p ↦ isOpen_lt
+    ((continuous_subtype_val.comp (continuous_pathHolonomy _ _)).sub continuous_const).norm
+    continuous_const
+
+end SmallField
+
+end LatticeGauge
