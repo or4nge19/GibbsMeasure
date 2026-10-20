@@ -478,3 +478,11 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Hausdorff
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ConnectedFinset
 public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Ursell
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Coefficient
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Series
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Local
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Analytic
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Exponential.Recursion
+public import GibbsMeasure.Mathlib.Analysis.Analytic.UniformLimit
