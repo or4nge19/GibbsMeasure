@@ -46,7 +46,7 @@ theorem sum_I_smul_pauli_mul_self :
 
 /-- `star (iσ^b) = −iσ^b`. -/
 theorem star_I_smul_pauli (b : Fin 3) : star (I • pauli b) = -(I • pauli b) := by
-  rw [star_smul, star_def, conj_I, star_eq_conjTranspose, (pauli_isHermitian b).eq, neg_smul]
+  rw [star_smul, star_def, conj_I, star_eq_conjTranspose, (isHermitian_pauli b).eq, neg_smul]
 
 /-- **Unit quaternions along `iσ^b` are special unitary**: `c + s · iσ^b ∈ SU(2)` for real
 `c² + s² = 1`. -/
