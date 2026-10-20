@@ -529,3 +529,5 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Basic
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter.Matrix
 public import GibbsMeasure.Model.LatticeGauge.ContourBarycenter
 public import GibbsMeasure.Model.LatticeGauge.SmallField
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix.Unitary
+public import GibbsMeasure.Model.LatticeGauge.GaugeFixingWeight
