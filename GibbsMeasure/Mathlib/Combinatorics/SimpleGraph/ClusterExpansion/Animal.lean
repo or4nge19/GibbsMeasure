@@ -1,0 +1,456 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.AnimalSum
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family
+
+/-!
+# Polymer gases of connected vertex sets
+
+The polymers are the finite vertex sets of a graph `G` of degree at most `Δ`, two of them
+incompatible when they **touch**: they share a vertex or contain adjacent vertices
+(`SimpleGraph.overlapGraph`). Equivalently their stars overlap, the star of `X` being its vertices
+together with the edges incident to them (`SimpleGraph.starFinset`,
+`SimpleGraph.overlapGraph_adj_iff_not_disjoint_starFinset`). For the wall graph of the cubes of
+`ℤᵈ`, transcribing a wall as the edge joining the two cubes it separates, this is Bałaban's
+incompatibility of localization domains: `Z ∩ Z'` contains a cube or a wall (CMP 116 (2.11)).
+
+Let `size ≥ 0` control the cardinality of the polymers, `#X ≤ c (size X + 1)`, put
+`κ₀ = c (2 log Δ + 1)` and `K₀ = e^{κ₀} / (Δ² (e - 1))` (the constants of the domain count
+`SimpleGraph.sum_exp_neg_mul_le_of_card_le`), and let `Λ` be a finite family of connected sets
+with activities `‖w X‖ ≤ ε e^{-κ size X}`.
+
+* `SimpleGraph.indepPartitionFunction_overlapGraph_eq_exp`: if `κ ≥ κ₀ + (Δ + 1) c` and
+  `2 ε K₀ e^{(Δ + 1) c} ≤ 1`, then `Z_Λ = exp L`, `L = ∑ₙ clusterTerm n` (CMP 116 (2.11)–(2.12));
+* `SimpleGraph.tsum_clusterTerm_overlapGraph_eq_sum_localClusterSum`: `L = ∑_X 𝐄(X)` over the
+  vertex sets `X ⊆ ⋃ Λ`, where `𝐄(X) = G.overlapGraph.localClusterSum id w Λ X` collects the
+  clusters with union `X` (CMP 116 (2.13));
+* `SimpleGraph.localClusterSum_overlapGraph_eq_zero`: `𝐄(X) = 0` unless `X` is connected;
+* `SimpleGraph.sum_norm_localClusterSum_overlapGraph_mul_exp_le`: if moreover
+  `size (⋃ D) + c₃ ≤ ∑_{Y ∈ D} (size Y + c₃)` for the subfamilies `D ⊆ Λ` with connected union
+  (CMP 116 (2.27)), `κ ≥ κ' + κ₀ + (Δ + 1) c` and `2 ε K₀ e^{(Δ + 1) c + κ' c₃} ≤ 1`, then
+  `∑_{X ∋ v} ‖𝐄(X)‖ e^{κ' size X} ≤ 2 ε K₀ e^{(Δ + 1) c}` for every vertex `v`
+  (CMP 116 (2.39)–(2.40)), and `SimpleGraph.norm_localClusterSum_overlapGraph_le`:
+  `‖𝐄(X)‖ ≤ 2 ε K₀ e^{(Δ + 1) c} e^{-κ' size X}` (CMP 116 (2.41)).
+
+Proof: the stars carry the incompatibility; `#star X ≤ (Δ + 1) #X` gives (G1) with
+`c₁ = (Δ + 1) c`; the domain count gives (G2) with `2 K₀`, an edge being in the star of `X` iff
+one of its ends is in `X`; the union of a connected cluster of connected sets is connected
+(`SimpleGraph.connected_induce_biUnion_of_connected_clusterGraph`), which turns (2.27) into (G3).
+The size corollaries of `GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family`
+apply to the stars, and `SimpleGraph.localClusterSum_comp` groups the clusters by the union of
+their vertex sets.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Finset
+
+namespace SimpleGraph
+
+variable {V : Type*} (G : SimpleGraph V)
+
+/-- The **overlap graph** on the finite vertex sets of `G`: `Y ≠ Z` are adjacent when they share a
+vertex or contain adjacent vertices. -/
+def overlapGraph : SimpleGraph (Finset V) :=
+  fromRel fun Y Z => ∃ y ∈ Y, ∃ z ∈ Z, y = z ∨ G.Adj y z
+
+variable {G}
+
+theorem overlapGraph_adj {Y Z : Finset V} :
+    G.overlapGraph.Adj Y Z ↔ Y ≠ Z ∧ ∃ y ∈ Y, ∃ z ∈ Z, y = z ∨ G.Adj y z := by
+  rw [overlapGraph, fromRel_adj]
+  refine and_congr_right fun _ => ⟨fun h => h.elim id fun ⟨z, hz, y, hy, h⟩ =>
+    ⟨y, hy, z, hz, h.imp Eq.symm Adj.symm⟩, Or.inl⟩
+
+instance [DecidableEq V] [DecidableRel G.Adj] : DecidableRel G.overlapGraph.Adj := fun _ _ =>
+  decidable_of_iff' _ overlapGraph_adj
+
+/-- **The union of a connected cluster of connected sets is connected**: if the sets `X i` induce
+connected graphs and the incompatibility graph of the cluster `X` (for `G.overlapGraph`) is
+connected, then `⋃ᵢ X i` induces a connected graph. -/
+theorem connected_induce_biUnion_of_connected_clusterGraph [DecidableEq V] {ι : Type*}
+    [Fintype ι] {X : ι → Finset V} (hX : ∀ i, (G.induce (X i : Set V)).Connected)
+    (hc : (G.overlapGraph.clusterGraph X).Connected) :
+    (G.induce ((univ.biUnion X : Finset V) : Set V)).Connected := by
+  set U : Set V := ((univ.biUnion X : Finset V) : Set V) with hU
+  have hmem : ∀ {i u}, u ∈ X i → u ∈ U := fun {i u} hu => by
+    rw [hU, mem_coe, mem_biUnion]
+    exact ⟨i, mem_univ i, hu⟩
+  have hin : ∀ i {u v} (hu : u ∈ X i) (hv : v ∈ X i),
+      (G.induce U).Reachable ⟨u, hmem hu⟩ ⟨v, hmem hv⟩ := fun i u v hu hv =>
+    ((hX i).preconnected ⟨u, hu⟩ ⟨v, hv⟩).map (induceHomOfLE G fun _ hx => hmem hx).toHom
+  have htouch : ∀ {i j}, (G.overlapGraph.clusterGraph X).Adj i j →
+      ∃ a ∈ X i, ∃ b ∈ X j, a = b ∨ G.Adj a b := by
+    intro i j h
+    rcases ((clusterGraph_adj _ _ _ _).1 h).2 with h | h
+    · obtain ⟨⟨a, ha⟩⟩ := (hX i).nonempty
+      exact ⟨a, ha, a, h ▸ ha, Or.inl rfl⟩
+    · exact (overlapGraph_adj.1 h).2
+  have key : ∀ {i j} (_ : (G.overlapGraph.clusterGraph X).Walk i j) {u v} (hu : u ∈ X i)
+      (hv : v ∈ X j), (G.induce U).Reachable ⟨u, hmem hu⟩ ⟨v, hmem hv⟩ := by
+    intro i j p
+    induction p with
+    | nil => exact fun hu hv => hin _ hu hv
+    | cons h _ ih =>
+      intro u v hu hv
+      obtain ⟨a, ha, b, hb, hab⟩ := htouch h
+      refine (hin _ hu ha).trans (Reachable.trans ?_ (ih hb hv))
+      rcases hab with rfl | hab
+      · rfl
+      · exact Adj.reachable (induce_adj.2 hab)
+  obtain ⟨i⟩ := hc.nonempty
+  obtain ⟨⟨a, ha⟩⟩ := (hX i).nonempty
+  refine (connected_iff _).2 ⟨fun ⟨u, hu⟩ ⟨v, hv⟩ => ?_, ⟨⟨a, hmem ha⟩⟩⟩
+  obtain ⟨i, -, hui⟩ := mem_biUnion.1 (mem_coe.1 hu)
+  obtain ⟨j, -, hvj⟩ := mem_biUnion.1 (mem_coe.1 hv)
+  obtain ⟨p⟩ := hc.preconnected i j
+  exact key p hui hvj
+
+/-! ### Stars -/
+
+variable [DecidableEq V] [G.LocallyFinite]
+
+variable (G) in
+/-- The **star** of a finite vertex set `X`: its vertices (`Sum.inl`) and the edges of `G`
+incident to them (`Sum.inr`). For the wall graph of the cubes of `ℤᵈ`: the cubes of a localization
+domain and their walls. -/
+def starFinset (X : Finset V) : Finset (V ⊕ Sym2 V) :=
+  X.disjSum (X.biUnion fun v => G.incidenceFinset v)
+
+@[simp]
+theorem toLeft_starFinset (X : Finset V) : (G.starFinset X).toLeft = X :=
+  toLeft_disjSum
+
+theorem inl_mem_starFinset {v : V} {X : Finset V} : Sum.inl v ∈ G.starFinset X ↔ v ∈ X :=
+  inl_mem_disjSum
+
+theorem inr_mem_starFinset {e : Sym2 V} {X : Finset V} :
+    Sum.inr e ∈ G.starFinset X ↔ ∃ v ∈ X, e ∈ G.incidenceSet v := by
+  simp [starFinset]
+
+theorem starFinset_injective : Function.Injective G.starFinset := fun X Y h => by
+  rw [← toLeft_starFinset (G := G) X, h, toLeft_starFinset]
+
+theorem starFinset_union (X Y : Finset V) :
+    G.starFinset (X ∪ Y) = G.starFinset X ∪ G.starFinset Y := by
+  ext (v | e) <;> simp [inl_mem_starFinset, inr_mem_starFinset, or_and_right, exists_or]
+
+@[simp]
+theorem starFinset_empty : G.starFinset ∅ = ∅ := by
+  simp [starFinset]
+
+theorem starFinset_biUnion {ι : Type*} (s : Finset ι) (X : ι → Finset V) :
+    G.starFinset (s.biUnion X) = s.biUnion fun i => G.starFinset (X i) := by
+  rw [← sup_eq_biUnion, ← sup_eq_biUnion]
+  exact apply_sup_eq_sup_comp _ starFinset_union starFinset_empty
+
+theorem starFinset_mono {X Y : Finset V} (h : X ⊆ Y) : G.starFinset X ⊆ G.starFinset Y :=
+  disjSum_mono h (biUnion_subset_biUnion_of_subset_left _ h)
+
+/-- A vertex set of a graph of degree at most `Δ` has at most `(Δ + 1) #X` vertices and incident
+edges. -/
+theorem card_starFinset_le {Δ : ℕ} (hΔ : ∀ v, G.degree v ≤ Δ) (X : Finset V) :
+    #(G.starFinset X) ≤ (Δ + 1) * #X := by
+  rw [starFinset, card_disjSum]
+  have h1 := card_biUnion_le (s := X) (t := fun v => G.incidenceFinset v)
+  have h2 : ∑ v ∈ X, #(G.incidenceFinset v) ≤ ∑ _v ∈ X, Δ :=
+    sum_le_sum fun v _ => (card_incidenceFinset_eq_degree G v).trans_le (hΔ v)
+  rw [sum_const, smul_eq_mul] at h2
+  nlinarith
+
+theorem starFinset_nonempty {X : Finset V} (hX : (G.induce (X : Set V)).Connected) :
+    (G.starFinset X).Nonempty := by
+  obtain ⟨⟨v, hv⟩⟩ := hX.nonempty
+  exact ⟨Sum.inl v, inl_mem_starFinset.2 hv⟩
+
+/-- (G1) for the stars: a volume bound `#X ≤ c (s + 1)` gives `#star X ≤ (Δ + 1) c (1 + s)`. -/
+theorem card_starFinset_le_mul {Δ : ℕ} (hΔ : ∀ v, G.degree v ≤ Δ) {X : Finset V} {c s : ℝ}
+    (hvol : (#X : ℝ) ≤ c * (s + 1)) : (#(G.starFinset X) : ℝ) ≤ (Δ + 1) * c * (1 + s) := by
+  have h : (#(G.starFinset X) : ℝ) ≤ (Δ + 1) * #X := by exact_mod_cast card_starFinset_le hΔ X
+  have hΔ0 : (0 : ℝ) ≤ Δ + 1 := by positivity
+  nlinarith
+
+/-- **Touching sets are those with overlapping stars** (Bałaban's incompatibility, CMP 116
+(2.11): `Z ∩ Z'` contains a cube or a wall). -/
+theorem overlapGraph_adj_iff_not_disjoint_starFinset {Y Z : Finset V} :
+    G.overlapGraph.Adj Y Z ↔ Y ≠ Z ∧ ¬ Disjoint (G.starFinset Y) (G.starFinset Z) := by
+  rw [overlapGraph_adj]
+  refine and_congr_right fun _ => ⟨?_, fun h => ?_⟩
+  · rintro ⟨y, hy, z, hz, rfl | h⟩
+    · exact not_disjoint_iff.2 ⟨Sum.inl y, inl_mem_starFinset.2 hy, inl_mem_starFinset.2 hz⟩
+    · exact not_disjoint_iff.2 ⟨Sum.inr s(y, z),
+        inr_mem_starFinset.2 ⟨y, hy, (mk'_mem_incidenceSet_left_iff G).2 h⟩,
+        inr_mem_starFinset.2 ⟨z, hz, (mk'_mem_incidenceSet_right_iff G).2 h⟩⟩
+  · obtain ⟨b, hbY, hbZ⟩ := not_disjoint_iff.1 h
+    rcases b with v | e
+    · exact ⟨v, inl_mem_starFinset.1 hbY, v, inl_mem_starFinset.1 hbZ, Or.inl rfl⟩
+    · obtain ⟨y, hy, hey⟩ := inr_mem_starFinset.1 hbY
+      obtain ⟨z, hz, hez⟩ := inr_mem_starFinset.1 hbZ
+      induction e using Sym2.ind with
+      | h a b =>
+        rw [mk'_mem_incidenceSet_iff] at hey hez
+        obtain ⟨hab, rfl | rfl⟩ := hey <;> obtain ⟨-, rfl | rfl⟩ := hez
+        · exact ⟨_, hy, _, hz, Or.inl rfl⟩
+        · exact ⟨_, hy, _, hz, Or.inr hab⟩
+        · exact ⟨_, hy, _, hz, Or.inr hab.symm⟩
+        · exact ⟨_, hy, _, hz, Or.inl rfl⟩
+
+/-! ### The cluster expansion -/
+
+section ClusterExpansion
+
+variable {Δ : ℕ} (size : Finset V → ℝ) {Λ : Finset (Finset V)} {c : ℝ}
+
+/-- (G2) for the stars: the domain count `SimpleGraph.sum_exp_neg_mul_le_of_card_le` bounds the
+connected sets of `Λ` whose star contains a vertex by `K₀`, and those whose star contains an edge
+by `2 K₀`. -/
+theorem sum_exp_neg_mul_starFinset_le (hΔ₁ : 1 ≤ Δ) (hΔ : ∀ v, G.degree v ≤ Δ)
+    (hsize₀ : ∀ S, 0 ≤ size S) (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hvol : ∀ X ∈ Λ, (#X : ℝ) ≤ c * (size X + 1)) (b : V ⊕ Sym2 V) :
+    ∑ X ∈ Λ with b ∈ G.starFinset X, Real.exp (-(c * (2 * Real.log Δ + 1)) * size X) ≤
+      2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1))) := by
+  set K₀ := Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)) with hK₀
+  have hK₀0 : 0 ≤ K₀ := div_nonneg (Real.exp_pos _).le
+    (mul_nonneg (sq_nonneg _) (by linarith [Real.add_one_le_exp (1 : ℝ)]))
+  have hcount : ∀ v : V,
+      ∑ X ∈ Λ with v ∈ X, Real.exp (-(c * (2 * Real.log Δ + 1)) * size X) ≤ K₀ := fun v =>
+    sum_exp_neg_mul_le_of_card_le hΔ₁ hΔ v _
+      (fun S hS => ⟨(mem_filter.1 hS).2, hΛ S (mem_filter.1 hS).1⟩) size
+      (fun S _ => hsize₀ S) (fun S hS => hvol S (mem_filter.1 hS).1) le_rfl
+  rcases b with v | e
+  · simp_rw [inl_mem_starFinset]
+    linarith [hcount v]
+  · induction e using Sym2.ind with
+    | h a a' =>
+      have hsub : Λ.filter (fun X => Sum.inr s(a, a') ∈ G.starFinset X) ⊆
+          Λ.filter (a ∈ ·) ∪ Λ.filter (a' ∈ ·) := by
+        intro X hX
+        obtain ⟨hXΛ, hX⟩ := mem_filter.1 hX
+        obtain ⟨u, hu, hue⟩ := inr_mem_starFinset.1 hX
+        rw [mk'_mem_incidenceSet_iff] at hue
+        rcases hue.2 with rfl | rfl
+        · exact mem_union_left _ (mem_filter.2 ⟨hXΛ, hu⟩)
+        · exact mem_union_right _ (mem_filter.2 ⟨hXΛ, hu⟩)
+      have hpos : ∀ X : Finset V, 0 ≤ Real.exp (-(c * (2 * Real.log Δ + 1)) * size X) :=
+        fun _ => (Real.exp_pos _).le
+      calc _ ≤ ∑ X ∈ Λ.filter (a ∈ ·) ∪ Λ.filter (a' ∈ ·),
+            Real.exp (-(c * (2 * Real.log Δ + 1)) * size X) :=
+            sum_le_sum_of_subset_of_nonneg hsub fun X _ _ => hpos X
+        _ ≤ ∑ X ∈ Λ.filter (a ∈ ·), Real.exp (-(c * (2 * Real.log Δ + 1)) * size X) +
+            ∑ X ∈ Λ.filter (a' ∈ ·), Real.exp (-(c * (2 * Real.log Δ + 1)) * size X) := by
+            rw [← sum_union_inter]
+            exact le_add_of_nonneg_right (sum_nonneg fun X _ => hpos X)
+        _ ≤ K₀ + K₀ := add_le_add (hcount a) (hcount a')
+        _ = 2 * K₀ := by ring
+
+variable {size}
+
+omit [G.LocallyFinite] in
+/-- (G3) for the stars: Bałaban's composition inequality (CMP 116 (2.27)) for subfamilies of `Λ`
+with connected union gives the subadditivity of the size along connected clusters. -/
+theorem size_biUnion_le_of_connected_clusterGraph {c₃ : ℝ}
+    (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    (hsize₀ : ∀ S, 0 ≤ size S) (hc₃ : 0 ≤ c₃) {n : ℕ} {X : Fin (n + 1) → Finset V}
+    (hXΛ : ∀ i, X i ∈ Λ) (hX : (G.overlapGraph.clusterGraph X).Connected) :
+    size (univ.biUnion X) ≤ ∑ i, size (X i) + c₃ * n := by
+  have hD : (univ.image X).biUnion id = univ.biUnion X := by
+    ext v
+    simp
+  have hconn := connected_induce_biUnion_of_connected_clusterGraph (fun i => hΛ _ (hXΛ i)) hX
+  have h := hcomp (univ.image X) (fun Y hY => by
+    obtain ⟨i, -, rfl⟩ := mem_image.1 hY
+    exact hXΛ i) (by rwa [hD])
+  rw [hD] at h
+  have himg : ∑ Y ∈ univ.image X, (size Y + c₃) ≤ ∑ i, (size (X i) + c₃) :=
+    sum_image_le_of_nonneg fun Y _ => add_nonneg (hsize₀ Y) hc₃
+  have hsum : ∑ i, (size (X i) + c₃) = ∑ i, size (X i) + (n + 1) * c₃ := by
+    rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+    push_cast
+    ring
+  linarith
+
+variable [DecidableRel G.Adj]
+
+/-- **The cluster expansion of a polymer gas of connected sets** (CMP 116 (2.11)–(2.12)): with
+`κ₀ = c (2 log Δ + 1)`, `K₀ = e^{κ₀} / (Δ² (e - 1))`, if the connected sets `X ∈ Λ` satisfy
+`#X ≤ c (size X + 1)` and `‖w X‖ ≤ ε e^{-κ size X}`, `κ ≥ κ₀ + (Δ + 1) c` and
+`2 ε K₀ e^{(Δ + 1) c} ≤ 1`, then `Z_Λ = exp (∑ₙ clusterTerm n)` for the overlap graph. -/
+theorem indepPartitionFunction_overlapGraph_eq_exp (hΔ₁ : 1 ≤ Δ) (hΔ : ∀ v, G.degree v ≤ Δ)
+    (hsize₀ : ∀ S, 0 ≤ size S) (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hvol : ∀ X ∈ Λ, (#X : ℝ) ≤ c * (size X + 1)) {ε κ : ℝ} (hε : 0 ≤ ε)
+    (hκ : c * (2 * Real.log Δ + 1) + (Δ + 1) * c ≤ κ)
+    (hA : ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+      Real.exp ((Δ + 1) * c) ≤ 1)
+    {w : Finset V → ℂ} (hw : ∀ X ∈ Λ, ‖w X‖ ≤ ε * Real.exp (-κ * size X)) :
+    G.overlapGraph.indepPartitionFunction w Λ =
+      Complex.exp (∑' n, G.overlapGraph.clusterTerm w Λ n) := by
+  refine indepPartitionFunction_eq_exp_of_size (supp := G.starFinset)
+    (d := fun S => size S.toLeft) (κ' := 0) (c := 0) (c₁ := (Δ + 1) * c)
+    (κ₀ := c * (2 * Real.log Δ + 1)) (κ := κ) (ε := ε)
+    (K₀ := 2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1))))
+    (fun X hX => starFinset_nonempty (hΛ X hX))
+    (fun X _ Y _ h => (overlapGraph_adj_iff_not_disjoint_starFinset.1 h).2) hε le_rfl le_rfl
+    (fun _ => hsize₀ _) (fun X hX => by simpa using card_starFinset_le_mul hΔ (hvol X hX))
+    (fun b => by simpa using sum_exp_neg_mul_starFinset_le size hΔ₁ hΔ hsize₀ hΛ hvol b)
+    (by linarith) (by simpa using hA) (fun X hX => by simpa using hw X hX)
+
+omit [DecidableRel G.Adj] in
+/-- **The local decomposition of a polymer gas of connected sets** (CMP 116 (2.13)): under the
+hypotheses of `indepPartitionFunction_overlapGraph_eq_exp`, the cluster series is the sum, over
+the vertex sets `X ⊆ ⋃ Λ`, of `𝐄(X) = G.overlapGraph.localClusterSum id w Λ X`, the clusters of
+polymers of `Λ` whose union is `X`. -/
+theorem tsum_clusterTerm_overlapGraph_eq_sum_localClusterSum (hΔ₁ : 1 ≤ Δ)
+    (hΔ : ∀ v, G.degree v ≤ Δ) (hsize₀ : ∀ S, 0 ≤ size S)
+    (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hvol : ∀ X ∈ Λ, (#X : ℝ) ≤ c * (size X + 1)) {ε κ : ℝ} (hε : 0 ≤ ε)
+    (hκ : c * (2 * Real.log Δ + 1) + (Δ + 1) * c ≤ κ)
+    (hA : ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+      Real.exp ((Δ + 1) * c) ≤ 1)
+    {w : Finset V → ℂ} (hw : ∀ X ∈ Λ, ‖w X‖ ≤ ε * Real.exp (-κ * size X)) :
+    ∑' n, G.overlapGraph.clusterTerm w Λ n =
+      ∑ X ∈ (Λ.biUnion id).powerset, G.overlapGraph.localClusterSum id w Λ X := by
+  classical
+  have hKP := KoteckyPreissCriterion.comap_val_of_size G.overlapGraph G.starFinset
+    (fun S => size S.toLeft) (κ' := 0) (c := 0) (c₁ := (Δ + 1) * c)
+    (κ₀ := c * (2 * Real.log Δ + 1)) (κ := κ) (ε := ε)
+    (K₀ := 2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1))))
+    (fun X hX => starFinset_nonempty (hΛ X hX))
+    (fun X _ Y _ h => (overlapGraph_adj_iff_not_disjoint_starFinset.1 h).2) hε
+    (fun _ => hsize₀ _) (fun X hX => by simpa using card_starFinset_le_mul hΔ (hvol X hX))
+    (fun b => by simpa using sum_exp_neg_mul_starFinset_le size hΔ₁ hΔ hsize₀ hΛ hvol b)
+    (by linarith) (by simpa using hA)
+  have h := hKP.tsum_clusterTerm_eq_sum_localClusterSum (fun x : Λ => id (x : Finset V))
+    (fun x => norm_le_sizeMajorant (fun _ => hsize₀ _) hε le_rfl le_rfl
+      (by simpa using hw x x.2)) univ
+  rw [biUnion_univ_comap_val] at h
+  simp_rw [clusterTerm_comap_val, localClusterSum_comap_val] at h
+  exact h
+
+omit [G.LocallyFinite] [DecidableRel G.Adj] in
+/-- **The local terms live on connected sets**: if the polymers of `Λ` are connected, then
+`𝐄(X) = G.overlapGraph.localClusterSum id w Λ X` vanishes unless `X` is connected, since a
+connected cluster has a connected union. -/
+theorem localClusterSum_overlapGraph_eq_zero (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    {Y : Finset V} (hY : ¬ (G.induce (Y : Set V)).Connected) (w : Finset V → ℂ) :
+    G.overlapGraph.localClusterSum id w Λ Y = 0 := by
+  unfold localClusterSum
+  convert tsum_zero with n
+  unfold localClusterTerm
+  rw [sum_eq_zero, mul_zero]
+  intro X hX
+  rw [mem_filter, Fintype.mem_piFinset] at hX
+  rw [clusterCoeff_eq_zero_of_not_connected _ fun hc => hY ?_, Int.cast_zero, zero_mul]
+  rw [← hX.2]
+  exact connected_induce_biUnion_of_connected_clusterGraph (fun i => hΛ _ (hX.1 i)) hc
+
+omit [DecidableRel G.Adj] in
+/-- **The localized cluster expansion of a polymer gas of connected sets** (CMP 116
+(2.39)–(2.41), with the corrections of [CA] II (d2), (d3)). Let `G` have degree at most `Δ ≥ 1`,
+`κ₀ = c (2 log Δ + 1)`, `K₀ = e^{κ₀} / (Δ² (e - 1))`, and let the connected sets `X ∈ Λ` satisfy
+the volume bound `#X ≤ c (size X + 1)`, the composition inequality
+`size (⋃ D) + c₃ ≤ ∑_{Y ∈ D} (size Y + c₃)` for `D ⊆ Λ` with connected union (CMP 116 (2.27)),
+and `‖w X‖ ≤ ε e^{-κ size X}`. If `κ ≥ κ' + κ₀ + (Δ + 1) c` and
+`2 ε K₀ e^{(Δ + 1) c + κ' c₃} ≤ 1`, then for every vertex `v`
+`∑_{X ∋ v} ‖𝐄(X)‖ e^{κ' size X} ≤ 2 ε K₀ e^{(Δ + 1) c}`. -/
+theorem sum_norm_localClusterSum_overlapGraph_mul_exp_le (hΔ₁ : 1 ≤ Δ)
+    (hΔ : ∀ v, G.degree v ≤ Δ) (hsize₀ : ∀ S, 0 ≤ size S)
+    (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hvol : ∀ X ∈ Λ, (#X : ℝ) ≤ c * (size X + 1)) {c₃ : ℝ}
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    {ε κ κ' : ℝ} (hε : 0 ≤ ε) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hκ : κ' + c * (2 * Real.log Δ + 1) + (Δ + 1) * c ≤ κ)
+    (hA : ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+      Real.exp ((Δ + 1) * c + κ' * c₃) ≤ 1)
+    {w : Finset V → ℂ} (hw : ∀ X ∈ Λ, ‖w X‖ ≤ ε * Real.exp (-κ * size X)) (v : V) :
+    ∑ X ∈ (Λ.biUnion id).powerset with v ∈ X,
+        ‖G.overlapGraph.localClusterSum id w Λ X‖ * Real.exp (κ' * size X) ≤
+      ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+        Real.exp ((Δ + 1) * c) := by
+  classical
+  have h := sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem (G := G.overlapGraph)
+    (supp := G.starFinset) (d := fun S => size S.toLeft) (c := c₃) (c₁ := (Δ + 1) * c)
+    (κ₀ := c * (2 * Real.log Δ + 1)) (κ := κ) (κ' := κ') (ε := ε)
+    (K₀ := 2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1))))
+    (fun X hX => starFinset_nonempty (hΛ X hX))
+    (fun X _ Y _ h => (overlapGraph_adj_iff_not_disjoint_starFinset.1 h).2) hε hκ' hc₃
+    (fun _ => hsize₀ _) (fun X hX => by simpa using card_starFinset_le_mul hΔ (hvol X hX))
+    (fun b => by simpa using sum_exp_neg_mul_starFinset_le size hΔ₁ hΔ hsize₀ hΛ hvol b)
+    (fun n X hXΛ hX => by
+      rw [← starFinset_biUnion, toLeft_starFinset]
+      simpa using size_biUnion_le_of_connected_clusterGraph hΛ hcomp hsize₀ hc₃ hXΛ hX)
+    hκ hA (w := w) (fun X hX => by simpa using hw X hX) (Sum.inl v)
+  set g : Finset (V ⊕ Sym2 V) → ℝ := fun Y =>
+    ‖G.overlapGraph.localClusterSum G.starFinset w Λ Y‖ * Real.exp (κ' * size Y.toLeft) with hg
+  have hstar : ∀ X : Finset V, ‖G.overlapGraph.localClusterSum id w Λ X‖ *
+      Real.exp (κ' * size X) = g (G.starFinset X) := fun X => by
+    simp only [hg, toLeft_starFinset]
+    congr 2
+    exact (localClusterSum_comp G.overlapGraph id starFinset_injective starFinset_union
+      starFinset_empty w Λ X).symm
+  calc ∑ X ∈ (Λ.biUnion id).powerset with v ∈ X,
+        ‖G.overlapGraph.localClusterSum id w Λ X‖ * Real.exp (κ' * size X)
+      = ∑ Y ∈ ((Λ.biUnion id).powerset.filter (v ∈ ·)).image G.starFinset, g Y := by
+        rw [sum_image fun X _ Y _ h => starFinset_injective h]
+        exact sum_congr rfl fun X _ => hstar X
+    _ ≤ ∑ Y ∈ (Λ.biUnion G.starFinset).powerset with Sum.inl v ∈ Y, g Y := by
+        refine sum_le_sum_of_subset_of_nonneg (fun Y hY => ?_) fun _ _ _ => by positivity
+        obtain ⟨X, hX, rfl⟩ := mem_image.1 hY
+        obtain ⟨hXΛ, hvX⟩ := mem_filter.1 hX
+        refine mem_filter.2 ⟨mem_powerset.2 ((starFinset_mono (mem_powerset.1 hXΛ)).trans ?_),
+          inl_mem_starFinset.2 hvX⟩
+        rw [starFinset_biUnion]
+        rfl
+    _ ≤ _ := h
+    _ = _ := by rw [mul_assoc _ (Real.exp _), ← Real.exp_add, add_neg_cancel_right]
+
+omit [DecidableRel G.Adj] in
+/-- **The bound on each local term** (CMP 116 (2.41)): under the hypotheses of
+`sum_norm_localClusterSum_overlapGraph_mul_exp_le`, every vertex set `X` has
+`‖𝐄(X)‖ ≤ 2 ε K₀ e^{(Δ + 1) c} e^{-κ' size X}`. -/
+theorem norm_localClusterSum_overlapGraph_le (hΔ₁ : 1 ≤ Δ) (hΔ : ∀ v, G.degree v ≤ Δ)
+    (hsize₀ : ∀ S, 0 ≤ size S) (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected)
+    (hvol : ∀ X ∈ Λ, (#X : ℝ) ≤ c * (size X + 1)) {c₃ : ℝ}
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    {ε κ κ' : ℝ} (hε : 0 ≤ ε) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hκ : κ' + c * (2 * Real.log Δ + 1) + (Δ + 1) * c ≤ κ)
+    (hA : ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+      Real.exp ((Δ + 1) * c + κ' * c₃) ≤ 1)
+    {w : Finset V → ℂ} (hw : ∀ X ∈ Λ, ‖w X‖ ≤ ε * Real.exp (-κ * size X)) (X : Finset V) :
+    ‖G.overlapGraph.localClusterSum id w Λ X‖ ≤
+      ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+        Real.exp ((Δ + 1) * c) * Real.exp (-κ' * size X) := by
+  have hB : 0 ≤ ε * (2 * (Real.exp (c * (2 * Real.log Δ + 1)) /
+      ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) * Real.exp ((Δ + 1) * c) := by
+    have : 0 ≤ Real.exp 1 - 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+    positivity
+  by_cases hXc : (G.induce (X : Set V)).Connected
+  swap
+  · rw [localClusterSum_overlapGraph_eq_zero hΛ hXc, norm_zero]
+    positivity
+  by_cases hXΛ : X ⊆ Λ.biUnion id
+  swap
+  · rw [localClusterSum_eq_zero_of_not_subset _ _ _ hXΛ, norm_zero]
+    positivity
+  obtain ⟨⟨v, hv⟩⟩ := hXc.nonempty
+  have hsum := sum_norm_localClusterSum_overlapGraph_mul_exp_le hΔ₁ hΔ hsize₀ hΛ hvol hcomp hε hκ'
+    hc₃ hκ hA hw v
+  have hterm := single_le_sum (f := fun X => ‖G.overlapGraph.localClusterSum id w Λ X‖ *
+      Real.exp (κ' * size X)) (s := ((Λ.biUnion id).powerset.filter (v ∈ ·)))
+    (fun _ _ => by positivity) (mem_filter.2 ⟨mem_powerset.2 hXΛ, mem_coe.1 hv⟩)
+  rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+  exact hterm.trans hsum
+
+end ClusterExpansion
+
+end SimpleGraph
