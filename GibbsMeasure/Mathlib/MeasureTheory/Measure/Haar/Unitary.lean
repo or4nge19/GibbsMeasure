@@ -35,7 +35,9 @@ equivalently, `μ` on the source and the image of `ν` under `x ↦ exp (i x)` a
 absolutely continuous (`Unitary.eventually_absolutelyContinuous_expChart`). Near any other
 unitary the same holds by left translation
 (`OpenPartialHomeomorph.measure_preimage_mul_source_inter_eq_zero_iff`). A unitary within `2` of
-`1` is within `‖arg u‖` of `1` (`Unitary.norm_sub_one_le_norm_argSelfAdjoint`).
+`1` is within `‖arg u‖` of `1` (`Unitary.norm_sub_one_le_norm_argSelfAdjoint`); conversely
+`‖arg u‖ ≤ π / 2 ‖u - 1‖` for every unitary (`Unitary.norm_argSelfAdjoint_le_mul_norm_sub_one`),
+and `‖exp (i x) - 1‖ ≤ ‖x‖` for every self-adjoint `x` (`Unitary.norm_expUnitary_sub_one_le`).
 
 **Exponential averages of translates.** The exponential average of translates
 `Unitary.expAverage A w a b K P : g ↦ exp (i (∑ k, w k arg (a k g b k) + K)) P` is continuous
@@ -91,6 +93,51 @@ theorem norm_sub_one_le_norm_argSelfAdjoint {u : unitary A} (hu : ‖(u : A) - 1
     rw [← two_mul_one_sub_cos_norm_argSelfAdjoint hu]
     nlinarith [Real.one_sub_sq_div_two_le_cos (x := ‖argSelfAdjoint u‖)]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hsq
+
+/-- **The argument of a unitary is at most `π / 2` times its distance to `1`**:
+`‖u - 1‖² = 4 sin² (‖arg u‖ / 2)` and `sin t ≥ 2 t / π` on `[0, π / 2]`. -/
+theorem norm_argSelfAdjoint_le_mul_norm_sub_one (u : unitary A) :
+    ‖argSelfAdjoint u‖ ≤ π / 2 * ‖(u : A) - 1‖ := by
+  have hπ := norm_argSelfAdjoint_le_pi u
+  have hx0 : 0 ≤ ‖argSelfAdjoint u‖ := norm_nonneg _
+  rcases lt_or_ge ‖(u : A) - 1‖ 2 with hu | hu
+  · set x := ‖argSelfAdjoint u‖ with hx
+    have hsin : 2 / π * (x / 2) ≤ Real.sin (x / 2) :=
+      Real.mul_le_sin (by positivity) (by linarith)
+    have hcos : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
+      have h := Real.cos_two_mul' (x / 2)
+      rw [show 2 * (x / 2) = x by ring] at h
+      nlinarith [Real.sin_sq_add_cos_sq (x / 2)]
+    have hsq := two_mul_one_sub_cos_norm_argSelfAdjoint hu
+    rw [← hx, hcos] at hsq
+    have hs0 : 0 ≤ 2 / π * (x / 2) := by positivity
+    have hs2 : (2 / π * (x / 2)) ^ 2 ≤ Real.sin (x / 2) ^ 2 := pow_le_pow_left₀ hs0 hsin 2
+    have h4 : (2 * x / π) ^ 2 ≤ ‖(u : A) - 1‖ ^ 2 := by
+      have he : 2 * x / π = 2 * (2 / π * (x / 2)) := by field_simp
+      rw [he]
+      nlinarith
+    have h5 : 2 * x / π ≤ ‖(u : A) - 1‖ :=
+      (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 h4
+    rw [div_le_iff₀ Real.pi_pos] at h5
+    nlinarith [Real.pi_pos]
+  · calc ‖argSelfAdjoint u‖ ≤ π := hπ
+      _ = π / 2 * 2 := by ring
+      _ ≤ π / 2 * ‖(u : A) - 1‖ := by gcongr
+
+/-- **A unitary exponential is within `‖x‖` of `1`**: `‖exp (i x) - 1‖² = 2 (1 - cos ‖x‖) ≤ ‖x‖²`
+for `‖x‖ ≤ π`, and `‖exp (i x) - 1‖ ≤ 2 < π` otherwise. -/
+theorem norm_expUnitary_sub_one_le (x : selfAdjoint A) :
+    ‖(selfAdjoint.expUnitary x : A) - 1‖ ≤ ‖x‖ := by
+  nontriviality A
+  rcases le_or_gt ‖x‖ π with hx | hx
+  · have hsq : ‖(selfAdjoint.expUnitary x : A) - 1‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+      rw [selfAdjoint.norm_sq_expUnitary_sub_one hx]
+      nlinarith [Real.one_sub_sq_div_two_le_cos (x := ‖x‖)]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hsq
+  · calc ‖(selfAdjoint.expUnitary x : A) - 1‖ ≤ ‖(selfAdjoint.expUnitary x : A)‖ + ‖(1 : A)‖ :=
+          norm_sub_le _ _
+      _ = 2 := by rw [CStarRing.norm_coe_unitary, norm_one]; norm_num
+      _ ≤ ‖x‖ := by linarith [Real.two_le_pi]
 
 /-- The source of the exponential chart of radius `r` lies within `r` of `1`. -/
 theorem norm_sub_one_lt_of_mem_expChart_source {r : ℝ} {u : unitary A}
