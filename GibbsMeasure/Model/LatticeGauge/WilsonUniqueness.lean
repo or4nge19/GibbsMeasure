@@ -354,9 +354,10 @@ measure, for a plaquette energy which is a class function and a prior which is l
 invariant, such as the Haar probability of a compact group. -/
 theorem measurePreserving_gaugeTransformation_of_mem_GP_plaquettePotential [MeasurableMul G]
     [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] (hconj : ∀ c g, f (c * g * c⁻¹) = f g)
-    (g : X → G) : MeasurePreserving (gaugeTransformation e g).toFun ν ν :=
+    (g : X → G) :
+    MeasurePreserving (gaugeTransformation LatticeLink.site (LatticeLink.target e) g).toFun ν ν :=
   measurePreserving_of_mem_GP_plaquettePotential e μ hD hβ
-    (measurePreserving_gaugeTransformation_spin e μ g)
+    (measurePreserving_gaugeTransformation_spin LatticeLink.site (LatticeLink.target e) μ g)
     (map_gaugeTransformation_plaquettePotential e hconj g) hν
 
 end Invariance
@@ -394,7 +395,8 @@ theorem measurePreserving_cubicalTransformation_of_mem_GP_wilsonPotential [μ.Is
 which is left and right invariant (the Haar probability of a compact group:
 `MeasureTheory.Measure.IsHaarMeasure.isMulRightInvariant_of_compactSpace`). -/
 theorem measurePreserving_gaugeTransformation_of_mem_GP_wilsonPotential [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] (g : X → G) : MeasurePreserving (gaugeTransformation e g).toFun ν ν :=
+    [μ.IsMulRightInvariant] (g : X → G) :
+    MeasurePreserving (gaugeTransformation LatticeLink.site (LatticeLink.target e) g).toFun ν ν :=
   measurePreserving_gaugeTransformation_of_mem_GP_plaquettePotential e μ
     (abs_wilsonEnergy_sub_le ρ) (by linarith) hν (wilsonEnergy_mul_mul_inv ρ) g
 

@@ -6,7 +6,10 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Wilson
+public import GibbsMeasure.Model.LatticeGauge.GaugeTransform
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Pullback
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Affine
+public import GibbsMeasure.Potential.GibbsTransformation
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Group.MeasurableEquiv
 public import Mathlib.MeasureTheory.Group.Measure
@@ -22,28 +25,42 @@ transformations of the gauge fields in the sense of Georgii (5.1)
 
 **Lattice motions.** A bijection `φ` of the sites is *cubical* along a permutation `σ` of the
 directions and signs `s` if `φ (x + e i) = φ x + s i • e (σ i)` (the convention of
-`CubicalCochain.pullback`): the translations, and on `ℤⁱ` every lattice isometry
-`x ↦ r x + a`, `r = CubicalCochain.signedPerm σ s` a signed permutation (the hypercubic group).
-It carries the edge `x → x + e i` onto the edge `φ x → φ x + s i e (σ i)`, which is the link
-`linkMap e φ σ s ⟨x, i⟩` traversed forwards if `s i = 1` and backwards if `s i = -1`. On gauge
-fields it acts by `cubicalTransformation e φ σ s`: the links move by `linkMap` and the transports
-on the reversed links are inverted, so the transport along the image of an edge is the transport
-along the edge (`edgeTransport_cubicalTransformation`). The image of the square at `x` spanned by
-`i < j` is the square with lowest corner `loopCorner …` spanned by `σ i`, `σ j`
-(`plaquetteMap`); its holonomy is conjugate to the old one or to its inverse
-(`exists_loopHolonomy_eq`, `loopHolonomy_cubicalTransformation`). Hence for a plaquette energy
-which is a class function invariant under inversion — Wilson's `n − re tr ρ` is one — every
-cubical bijection is a symmetry of the potential
-(`map_cubicalTransformation_plaquettePotential`); the translations are symmetries for every energy
-(`map_translation_plaquettePotential`). The transformation preserves a prior `μ` on every link when
-`μ` is invariant under inversion, and with no hypothesis when `s = 1`.
+`CubicalCochain.pullback`): the translations, and on `ℤⁱ` and on the tori `(ℤ/N)ⁱ` every lattice
+isometry `x ↦ r x + a`, `r` a signed permutation (the hypercubic group). It carries the edge
+`x → x + t e i`, `t = ±1`, onto the edge `φ x → φ x + s i t e (σ i)` (`cubical_add_zsmul`), whose
+link is `linkMap e φ σ s` of the link of the edge, traversed forwards or backwards
+(`linkMap_edgeLink`). On gauge fields it acts by `cubicalTransformation e φ σ s`: the links move by
+`linkMap` and the transports on the reversed links are inverted, so the transport along the image
+of an edge in either orientation is the transport along the edge
+(`edgeTransport_cubicalTransformation_mul`), and so is the holonomy around the image of a square
+loop from any corner in either direction (`loopHolonomy_cubicalTransformation_mul`). Reversing the
+first edge of a loop conjugates the inverse holonomy by that edge (`loopHolonomy_add_zsmul_neg`).
+These transformations compose as the bijections do (`cubicalTransformation_mul`,
+`cubicalTransformation_one`), so the affine signed permutations act on gauge fields through the
+homomorphism `latticeIsometry`. The image of the square at `x` spanned by `i < j` is the square
+with lowest corner `loopCorner …` spanned by `σ i`, `σ j` (`plaquetteMap`); the plaquettes through a
+link move with the link (`plaquetteMap_plaquette`). The holonomy of the image plaquette is
+conjugate to the old one or to its inverse (`exists_loopHolonomy_eq`). Hence for a plaquette
+energy which is a class function invariant under inversion — Wilson's `n − re tr ρ` is one —
+every cubical bijection is a symmetry of the potential
+(`map_cubicalTransformation_plaquettePotential`), of the action on a finite lattice
+(`sum_apply_plaquetteHolonomy_cubicalTransformation`) and of the Gibbsian specification at every
+coupling (`isInvariant_cubicalTransformation_gibbsSpecification`); the translations are symmetries
+for every energy (`map_translation_plaquettePotential`). The transformation preserves a prior `μ`
+on every link when `μ` is invariant under inversion (`measurePreserving_cubicalTransformation_spin`,
+and the product prior on a finite lattice, `measurePreserving_cubicalTransformation_pi`), and
+with no hypothesis when `s = 1`.
 
-**Gauge transformations.** For `g : X → G`, `(τ_g U)⟨x, μ⟩ = g x U⟨x, μ⟩ g(x + e μ)⁻¹`
-(`gaugeTransformation`) conjugates every holonomy by `g` at its base point
-(`squareHolonomy_gaugeTransformation`), so it is a symmetry of the potential of every class
-function (`map_gaugeTransformation_plaquettePotential`), and it preserves a prior which is left and
-right invariant (`measurePreserving_gaugeTransformation_spin`). The Haar probability of a compact
-group is right invariant and invariant under inversion
+**Gauge transformations.** For `u : X → G` the gauge transformation of the lattice graph,
+`LatticeGauge.gaugeTransformation LatticeLink.site (LatticeLink.target e) u`, acting as
+`gaugeTransform` (`(u • U)⟨x, μ⟩ = u x U⟨x, μ⟩ u(x + e μ)⁻¹`), conjugates every plaquette holonomy
+by `u` at its base point (`plaquetteHolonomy_gaugeTransform`), so it is a symmetry of the
+potential of every class function (`map_gaugeTransformation_plaquettePotential`) and of its
+specification (`isInvariant_gaugeTransformation_gibbsSpecification`), and it preserves a prior
+which is left and right invariant (`measurePreserving_gaugeTransformation_spin`). The lattice
+motions normalize the gauge group, `τ_φ ∘ u = (u ∘ φ⁻¹) ∘ τ_φ`
+(`cubicalTransformation_mul_gaugeTransformation`, `cubicalTransformation_toFun_gaugeTransform`).
+The Haar probability of a compact group is right invariant and invariant under inversion
 (`MeasureTheory.Measure.IsHaarMeasure.isMulRightInvariant_of_compactSpace`,
 `MeasureTheory.Measure.IsHaarMeasure.isInvInvariant_of_compactSpace`), so it is a prior for both
 kinds of symmetry.
@@ -84,7 +101,26 @@ theorem ofNe_eq_of_gt {x x' : X} {α β α' β' : ι} (h : α ≠ β) (h' : β' 
   subst hx hα hβ
   simp [ofNe, h'.not_gt]
 
+/-- The plaquette spanned by two directions does not depend on their order. -/
+theorem ofNe_comm (x : X) {α β : ι} (h : α ≠ β) : ofNe x h.symm = ofNe x h := by
+  rcases lt_or_gt_of_ne h with h' | h'
+  · rw [ofNe_eq_of_gt _ h' rfl rfl rfl, ofNe_eq_of_lt _ h' rfl rfl rfl]
+  · rw [ofNe_eq_of_lt _ h' rfl rfl rfl, ofNe_eq_of_gt _ h' rfl rfl rfl]
+
+theorem ofNe_congr {x x' : X} {α β α' β' : ι} (h : α ≠ β) (h' : α' ≠ β') (hx : x = x')
+    (hα : α = α') (hβ : β = β') : ofNe x h = ofNe x' h' := by
+  subst hx hα hβ
+  rfl
+
 end LatticePlaquette
+
+/-- The plaquette through `l` spanned with `ν` on the side `b` is spanned at
+`cond b (l.site - e ν) l.site` by `l.dir` and `ν`. -/
+theorem LatticeLink.plaquette_eq_ofNe [AddGroup X] [LinearOrder ι] (e : ι → X)
+    (l : LatticeLink X ι) (ν : {ν // ν ≠ l.dir}) (b : Bool) :
+    l.plaquette e ν b = .ofNe (cond b (l.site - e ν) l.site) (Ne.symm ν.2) := by
+  unfold LatticeLink.plaquette LatticePlaquette.ofNe
+  split_ifs <;> rfl
 
 /-! ### Edges and square loops -/
 
@@ -176,6 +212,33 @@ theorem loopLinks_eq_links [LinearOrder ι] [DecidableEq X] (y : X) {α β : ι}
       Finset.mem_singleton, h1, ↓reduceIte, Units.val_neg, Units.val_one]
     try abel_nf
     all_goals tauto
+
+/-- The same edge seen from its other end: the edge from `y + t e α` to `y` is carried by the
+link of the edge from `y` to `y + t e α`. -/
+theorem edgeLink_add_zsmul_neg (y : X) (α : ι) (t : ℤˣ) :
+    edgeLink e (y + (t : ℤ) • e α) α (-t) = edgeLink e y α t := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  rcases Int.units_eq_one_or t with rfl | rfl <;> simp [edgeLink, h1, sub_eq_add_neg]
+
+/-- **The transport back along an edge is the inverse transport.** -/
+theorem edgeTransport_add_zsmul_neg [Group G] (V : LatticeLink X ι → G) (y : X) (α : ι)
+    (t : ℤˣ) : edgeTransport e V (y + (t : ℤ) • e α) α (-t) = (edgeTransport e V y α t)⁻¹ := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  rcases Int.units_eq_one_or t with rfl | rfl <;> simp [edgeTransport, h1, sub_eq_add_neg]
+
+/-- **Reversing the first edge of a square loop**: the holonomy from the far end `y + t e α` of
+the first edge, through that edge backwards first, is `A⁻¹ W⁻¹ A`, `W` the holonomy from `y` and
+`A` the transport along the first edge. -/
+theorem loopHolonomy_add_zsmul_neg [Group G] (V : LatticeLink X ι → G) (y : X) (α : ι)
+    (t : ℤˣ) (β : ι) (u : ℤˣ) :
+    loopHolonomy e V (y + (t : ℤ) • e α) α (-t) β u =
+      (edgeTransport e V y α t)⁻¹ * (loopHolonomy e V y α t β u)⁻¹ * edgeTransport e V y α t := by
+  have h₁ : y + (t : ℤ) • e α + ((-t : ℤˣ) : ℤ) • e α = y := by simp
+  have h₂ : edgeTransport e V (y + (t : ℤ) • e α + (u : ℤ) • e β) α (-t) =
+      (edgeTransport e V (y + (u : ℤ) • e β) α t)⁻¹ := by
+    rw [add_right_comm, edgeTransport_add_zsmul_neg]
+  simp only [loopHolonomy, h₁, h₂, edgeTransport_add_zsmul_neg]
+  group
 
 end Loops
 
@@ -371,6 +434,145 @@ theorem measurePreserving_cubicalTransformation_spin (φ : X ≃ X) (σ : Equiv.
 
 end Cubical
 
+/-! ### Edges in either orientation, composition, finite volume -/
+
+section Motion
+
+variable [AddCommGroup X] [Group G] [MeasurableSpace G] [MeasurableInv G] {e : ι → X}
+  {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+
+/-- A cubical bijection moves every edge `t e i`, `t = ±1`, to the edge `s i t e (σ i)`. -/
+theorem cubical_add_zsmul (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (x : X) (i : ι)
+    (t : ℤˣ) : φ (x + (t : ℤ) • e i) = φ x + ((s i * t : ℤˣ) : ℤ) • e (σ i) := by
+  rcases Int.units_eq_one_or t with rfl | rfl
+  · simpa using hφ x i
+  · have h := hφ (x + ((-1 : ℤˣ) : ℤ) • e i) i
+    simp only [Units.val_neg, Units.val_one, neg_smul, one_smul, neg_add_cancel_right] at h
+    simp only [mul_neg, mul_one, Units.val_neg, neg_smul, Units.val_one, one_smul]
+    rw [h]
+    abel
+
+theorem dir_linkMap (e : ι → X) (φ : X ≃ X) (σ : Equiv.Perm ι) (s : ι → ℤˣ)
+    (l : LatticeLink X ι) : (linkMap e φ σ s l).dir = σ l.dir := by
+  rw [linkMap_apply, edgeLink]
+  split_ifs <;> rfl
+
+theorem dir_linkMap_symm (e : ι → X) (φ : X ≃ X) (σ : Equiv.Perm ι) (s : ι → ℤˣ)
+    (l : LatticeLink X ι) : ((linkMap e φ σ s).symm l).dir = σ.symm l.dir := by
+  change (if s (σ.symm l.dir) = 1 then (⟨φ.symm l.site, σ.symm l.dir⟩ : LatticeLink X ι)
+    else ⟨φ.symm (l.site + e l.dir), σ.symm l.dir⟩).dir = _
+  split_ifs <;> rfl
+
+/-- **The action on gauge fields**: the transformed field on the image of a link is the field on
+the link, inverted when the image link is traversed backwards (`s` negative on its direction),
+`(τ U)(τ l) = U(l)^{±1}`. -/
+theorem cubicalTransformation_toFun_linkMap (e : ι → X) (φ : X ≃ X) (σ : Equiv.Perm ι)
+    (s : ι → ℤˣ) (U : LatticeLink X ι → G) (l : LatticeLink X ι) :
+    (cubicalTransformation (G := G) e φ σ s).toFun U (linkMap e φ σ s l) =
+      if s l.dir = 1 then U l else (U l)⁻¹ := by
+  simp only [Transformation.toFun, cubicalTransformation, dir_linkMap, Equiv.symm_apply_apply]
+  split_ifs <;> rfl
+
+/-- **A cubical bijection maps the link of an edge to the link of the image edge**, in either
+orientation: the edge `y → y + t e α` goes to `φ y → φ y + s α t e (σ α)`. -/
+theorem linkMap_edgeLink (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (y : X) (α : ι)
+    (t : ℤˣ) : linkMap e φ σ s (edgeLink e y α t) = edgeLink e (φ y) (σ α) (s α * t) := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  rcases Int.units_eq_one_or t with rfl | rfl
+  · simp [edgeLink, linkMap_apply]
+  · have hy : φ (y - e α) = φ y + ((s α * -1 : ℤˣ) : ℤ) • e (σ α) := by
+      rw [← cubical_add_zsmul hφ]
+      simp [sub_eq_add_neg]
+    rw [show edgeLink e y α (-1) = ⟨y - e α, α⟩ by simp [edgeLink, h1], linkMap_apply]
+    dsimp only
+    rw [hy, ← edgeLink_add_zsmul_neg e (φ y) (σ α) (s α * -1), mul_neg_one, neg_neg]
+
+/-- **The transport of the transformed field along the image of an edge in either orientation**
+is the transport of the field along the edge. -/
+theorem edgeTransport_cubicalTransformation_mul
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (U : LatticeLink X ι → G) (y : X)
+    (α : ι) (t : ℤˣ) :
+    edgeTransport e ((cubicalTransformation (G := G) e φ σ s).toFun U) (φ y) (σ α) (s α * t) =
+      edgeTransport e U y α t := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  rcases Int.units_eq_one_or t with rfl | rfl
+  · rw [mul_one]
+    exact edgeTransport_cubicalTransformation e φ σ s U y α
+  · have hy : φ y = φ (y - e α) + (s α : ℤ) • e (σ α) := by rw [← hφ, sub_add_cancel]
+    rw [hy, mul_neg_one, edgeTransport_add_zsmul_neg, edgeTransport_cubicalTransformation]
+    simp [edgeTransport, h1]
+
+/-- **The holonomy of the transformed field around the image of a square loop**, from any corner
+and in either direction, is the holonomy of the field around the loop. -/
+theorem loopHolonomy_cubicalTransformation_mul
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (U : LatticeLink X ι → G) (y : X)
+    (α : ι) (t : ℤˣ) (β : ι) (u : ℤˣ) :
+    loopHolonomy e ((cubicalTransformation (G := G) e φ σ s).toFun U) (φ y) (σ α) (s α * t) (σ β)
+      (s β * u) = loopHolonomy e U y α t β u := by
+  simp only [loopHolonomy, ← cubical_add_zsmul hφ, edgeTransport_cubicalTransformation_mul hφ]
+
+variable (e) in
+/-- The identity of the lattice acts trivially. -/
+theorem cubicalTransformation_one :
+    cubicalTransformation (G := G) e (Equiv.refl X) 1 1 = 1 :=
+  Transformation.ext (Equiv.ext fun l ↦ by
+      simp [cubicalTransformation, linkMap_apply, edgeLink, Transformation.id])
+    (funext fun l ↦ by simp [cubicalTransformation, Transformation.id])
+
+/-- **Cubical bijections compose**: transforming by `(φ', σ', s')` and then by `(φ, σ, s)` is
+transforming by the composite bijection, with directions `σ σ'` and signs `s (σ' i) s' i`. This
+makes the cubical bijections act on gauge fields as a group (`latticeIsometry`). -/
+theorem cubicalTransformation_mul (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i))
+    (φ' : X ≃ X) (σ' : Equiv.Perm ι) (s' : ι → ℤˣ) :
+    cubicalTransformation (G := G) e φ σ s * cubicalTransformation e φ' σ' s' =
+      cubicalTransformation e (φ'.trans φ) (σ * σ') fun i ↦ s (σ' i) * s' i := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  refine Transformation.ext (Equiv.ext fun l ↦ ?_) (funext fun l ↦ ?_)
+  · change linkMap e φ σ s (linkMap e φ' σ' s' l) =
+      linkMap e (φ'.trans φ) (σ * σ') (fun i ↦ s (σ' i) * s' i) l
+    rw [linkMap_apply e φ' σ' s', linkMap_edgeLink hφ, linkMap_apply]
+    rfl
+  · refine MeasurableEquiv.ext (funext fun g ↦ ?_)
+    change ((cubicalTransformation (G := G) e φ' σ' s').spin ((linkMap e φ σ s).symm l)).trans
+      ((cubicalTransformation (G := G) e φ σ s).spin l) g = _
+    simp only [cubicalTransformation, dir_linkMap_symm, Equiv.Perm.mul_def, Equiv.symm_trans_apply,
+      Equiv.apply_symm_apply]
+    rcases Int.units_eq_one_or (s (σ.symm l.dir)) with h | h <;>
+      rcases Int.units_eq_one_or (s' (σ'.symm (σ.symm l.dir))) with h' | h' <;>
+      simp [h, h', h1]
+
+variable [LinearOrder ι]
+
+theorem plaquetteMap_ofNe (e : ι → X) (φ : X ≃ X) (σ : Equiv.Perm ι) (s : ι → ℤˣ) (x : X)
+    {α β : ι} (h : α ≠ β) :
+    plaquetteMap e φ σ s (.ofNe x h) =
+      .ofNe (loopCorner e (φ x) (σ α) (s α) (σ β) (s β)) (σ.injective.ne h) := by
+  rcases lt_or_gt_of_ne h with h' | h'
+  · rw [LatticePlaquette.ofNe_eq_of_lt _ h' rfl rfl rfl, plaquetteMap_apply]
+  · rw [LatticePlaquette.ofNe_eq_of_gt _ h' rfl rfl rfl, plaquetteMap_apply, loopCorner_swap,
+      ← LatticePlaquette.ofNe_comm]
+
+/-- **The plaquettes through a link move with the link**: the plaquette through `l` spanned with
+`ν` on the side `b` goes to the plaquette through `linkMap l` spanned with `σ ν`, on the side `b`
+if `s ν = 1` and on the other side if `s ν = -1` — whatever the orientation of the image link. -/
+theorem plaquetteMap_plaquette (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i))
+    (l : LatticeLink X ι) (ν : {ν // ν ≠ l.dir}) (b : Bool) :
+    plaquetteMap e φ σ s (l.plaquette e ν b) =
+      (linkMap e φ σ s l).plaquette e ⟨σ ν, by rw [dir_linkMap]; exact σ.injective.ne ν.2⟩
+        (if s ν = 1 then b else !b) := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  have hν : φ (l.site - e ν) = φ l.site - (s ν : ℤ) • e (σ ν) := by
+    rw [eq_sub_iff_add_eq, ← hφ, sub_add_cancel]
+  rw [LatticeLink.plaquette_eq_ofNe, LatticeLink.plaquette_eq_ofNe, plaquetteMap_ofNe]
+  refine LatticePlaquette.ofNe_congr _ _ ?_ (dir_linkMap e φ σ s l).symm rfl
+  dsimp only
+  rw [linkMap_apply]
+  rcases Int.units_eq_one_or (s l.dir) with hl | hl <;>
+    rcases Int.units_eq_one_or (s ν) with hs | hs <;> cases b <;>
+    simp [loopCorner, edgeLink, hν, hl, hs, h1] <;> abel
+
+end Motion
+
 /-! ### Translations and the signed permutations of `ℤⁱ` -/
 
 section Translation
@@ -426,38 +628,160 @@ section Gauge
 
 variable [AddCommGroup X] (e : ι → X) [Group G] [MeasurableSpace G] [MeasurableMul G]
 
-/-- **The gauge transformation** by `g : X → G`: `(τ_g U)⟨x, μ⟩ = g x U⟨x, μ⟩ g(x + e μ)⁻¹`. -/
-def gaugeTransformation (g : X → G) : Transformation (LatticeLink X ι) G where
-  sites := Equiv.refl _
-  spin l := (MeasurableEquiv.mulLeft (g l.site)).trans
-    (MeasurableEquiv.mulRight (g (l.site + e l.dir))⁻¹)
-
-theorem gaugeTransformation_toFun (g : X → G) (U : LatticeLink X ι → G) (l : LatticeLink X ι) :
-    (gaugeTransformation e g).toFun U l = g l.site * U l * (g (l.site + e l.dir))⁻¹ :=
-  rfl
-
-/-- **A gauge transformation conjugates the holonomy by its value at the base point.** -/
-theorem squareHolonomy_gaugeTransformation (g : X → G) (U : LatticeLink X ι → G) (x : X)
-    (μ ν : ι) :
-    squareHolonomy e ((gaugeTransformation e g).toFun U) x μ ν =
-      g x * squareHolonomy e U x μ ν * (g x)⁻¹ := by
-  simp only [squareHolonomy, gaugeTransformation_toFun]
-  rw [add_right_comm x (e ν) (e μ)]
-  group
-
-/-- **Gauge transformations are symmetries of the plaquette potential of a class function.** -/
+/-- **Gauge transformations are symmetries of the plaquette potential of a class function**:
+`gaugeTransformation LatticeLink.site (LatticeLink.target e) u` conjugates every plaquette holonomy
+by `u` at its base site (`plaquetteHolonomy_gaugeTransform`). -/
 theorem map_gaugeTransformation_plaquettePotential [LinearOrder ι] [DecidableEq X] {f : G → ℝ}
-    (hconj : ∀ c g, f (c * g * c⁻¹) = f g) (g : X → G) :
-    Potential.map (gaugeTransformation e g) (plaquettePotential e f) = plaquettePotential e f :=
+    (hconj : ∀ c g, f (c * g * c⁻¹) = f g) (u : X → G) :
+    Potential.map (gaugeTransformation LatticeLink.site (LatticeLink.target e) u)
+      (plaquettePotential e f) = plaquettePotential e f :=
   map_ofLocal_eq _ (Equiv.refl _) (fun p ↦ by simp [gaugeTransformation]) fun p U ↦ by
-    simp only [Equiv.refl_apply, plaquetteHolonomy, squareHolonomy_gaugeTransformation, hconj]
+    simp only [Equiv.refl_apply, gaugeTransformation_toFun, plaquetteHolonomy_gaugeTransform,
+      hconj]
 
-/-- A gauge transformation preserves a left and right invariant prior on every link. -/
-theorem measurePreserving_gaugeTransformation_spin (μ : Measure G) [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] (g : X → G) (l : LatticeLink X ι) :
-    MeasurePreserving ((gaugeTransformation e g).spin l) μ μ :=
-  (measurePreserving_mul_right μ _).comp (measurePreserving_mul_left μ _)
+variable [MeasurableInv G] {e} {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+
+/-- **The lattice motions normalize the gauge group**: transforming by the gauge transformation
+`u` and then by a cubical bijection `φ` is transforming by `φ` and then by the gauge
+transformation `u ∘ φ⁻¹`, the frames carried along by `φ`. -/
+theorem cubicalTransformation_mul_gaugeTransformation
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (u : X → G) :
+    cubicalTransformation (G := G) e φ σ s *
+        gaugeTransformation LatticeLink.site (LatticeLink.target e) u =
+      gaugeTransformation LatticeLink.site (LatticeLink.target e) (u ∘ φ.symm) *
+        cubicalTransformation e φ σ s := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  refine Transformation.ext (Equiv.ext fun l ↦ rfl)
+    (funext fun l ↦ MeasurableEquiv.ext (funext fun g ↦ ?_))
+  obtain ⟨⟨y, i⟩, rfl⟩ := (linkMap e φ σ s).surjective l
+  have hy : φ.symm (φ y + (s i : ℤ) • e (σ i)) = y + e i := by
+    rw [← hφ, Equiv.symm_apply_apply]
+  change (cubicalTransformation (G := G) e φ σ s).spin (linkMap e φ σ s ⟨y, i⟩)
+      ((gaugeTransformation LatticeLink.site (LatticeLink.target e) u).spin
+        ((linkMap e φ σ s).symm (linkMap e φ σ s ⟨y, i⟩)) g) =
+    (gaugeTransformation LatticeLink.site (LatticeLink.target e) (u ∘ φ.symm)).spin
+      (linkMap e φ σ s ⟨y, i⟩) ((cubicalTransformation (G := G) e φ σ s).spin
+        (linkMap e φ σ s ⟨y, i⟩) g)
+  rw [Equiv.symm_apply_apply]
+  simp only [cubicalTransformation, gaugeTransformation, MeasurableEquiv.trans_apply,
+    MeasurableEquiv.coe_mulLeft, MeasurableEquiv.coe_mulRight, LatticeLink.target,
+    Function.comp_apply, linkMap_apply, edgeLink]
+  rcases Int.units_eq_one_or (s i) with h | h
+  · simp only [h, Units.val_one, one_smul] at hy
+    simp [h, hy]
+  · simp only [h, Units.val_neg, Units.val_one, neg_smul, one_smul, ← sub_eq_add_neg] at hy
+    simp [h, h1, hy, mul_assoc]
+
+/-- The lattice motions normalize the gauge group, on gauge fields. -/
+theorem cubicalTransformation_toFun_gaugeTransform
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (u : X → G)
+    (U : LatticeLink X ι → G) :
+    (cubicalTransformation (G := G) e φ σ s).toFun
+        (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target e) (u ∘ φ.symm)
+        ((cubicalTransformation (G := G) e φ σ s).toFun U) := by
+  have h := congrArg (fun τ : Transformation (LatticeLink X ι) G ↦ τ.toFun U)
+    (cubicalTransformation_mul_gaugeTransformation hφ u)
+  simpa only [Transformation.mul_def, Transformation.comp_toFun, gaugeTransformation_toFun]
+    using h
 
 end Gauge
+
+/-! ### Finite volume -/
+
+section FiniteVolume
+
+variable [AddCommGroup X] [LinearOrder ι] [Group G] [MeasurableSpace G] [MeasurableInv G]
+
+/-- **The action is invariant**: on a finite lattice, a cubical bijection preserves
+`∑ₚ f (U_p)` for a plaquette energy which is a class function invariant under inversion, the
+plaquettes being permuted (`plaquetteMap`). -/
+theorem sum_apply_plaquetteHolonomy_cubicalTransformation [Fintype (LatticePlaquette X ι)]
+    {e : ι → X} {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) {f : G → ℝ}
+    (hconj : ∀ c g, f (c * g * c⁻¹) = f g) (hinv : ∀ g, f g⁻¹ = f g) (U : LatticeLink X ι → G) :
+    ∑ p, f (plaquetteHolonomy e ((cubicalTransformation (G := G) e φ σ s).toFun U) p) =
+      ∑ p, f (plaquetteHolonomy e U p) := by
+  rw [← (plaquetteMap e φ σ s).sum_comp]
+  exact Finset.sum_congr rfl fun p _ ↦ apply_plaquetteHolonomy_plaquetteMap hφ hconj hinv U p
+
+omit [LinearOrder ι] in
+/-- On a finite lattice, a cubical bijection preserves the product prior `μ^{links}` of a measure
+invariant under inversion (a Haar probability of a compact group). -/
+theorem measurePreserving_cubicalTransformation_pi [Fintype (LatticeLink X ι)] (e : ι → X)
+    (φ : X ≃ X) (σ : Equiv.Perm ι) (s : ι → ℤˣ) (μ : Measure G) [SigmaFinite μ]
+    [μ.IsInvInvariant] :
+    MeasurePreserving (cubicalTransformation (G := G) e φ σ s).toFun
+      (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) :=
+  Transformation.measurePreserving_pi _ (measurePreserving_cubicalTransformation_spin e φ σ s μ)
+
+end FiniteVolume
+
+/-! ### The lattice isometries of `ℤⁱ` and of the tori as a group -/
+
+section Isometry
+
+variable {R : Type*} [Ring R] [DecidableEq ι] [Group G] [MeasurableSpace G] [MeasurableInv G]
+
+variable (R G) in
+/-- **The lattice isometries act on gauge fields.** The affine signed permutation
+`g : x ↦ k + r x` of `ι → R` (`R = ℤ`, or `R = ZMod N` for the torus `(ℤ/N)ⁱ`) is a cubical
+bijection with directions `σ = g.right.right` and signs `s i = g.right.left (σ i)`
+(`AffineSignedPerm.smul_add_single`); its transformation of the gauge fields is
+`cubicalTransformation`, and `g ↦ ·` is a group homomorphism into the transformations, by
+`cubicalTransformation_mul`. -/
+def latticeIsometry : AffineSignedPerm ι →* Transformation (LatticeLink (ι → R) ι) G where
+  toFun g := cubicalTransformation (fun i ↦ Pi.single i 1) (MulAction.toPerm g) g.right.right
+    fun i ↦ g.right.left (g.right.right i)
+  map_one' := by
+    rw [show MulAction.toPerm (1 : AffineSignedPerm ι) = Equiv.refl (ι → R) from
+      Equiv.ext fun x ↦ one_smul (AffineSignedPerm ι) x]
+    exact cubicalTransformation_one _
+  map_mul' g h := by
+    rw [cubicalTransformation_mul fun x i ↦ AffineSignedPerm.smul_add_single g x i]
+    congr 1
+    · exact Equiv.ext fun x ↦ mul_smul g h x
+    · funext i
+      simp [SignedPerm.mul_left_apply]
+
+theorem latticeIsometry_apply (g : AffineSignedPerm ι) :
+    latticeIsometry (R := R) (G := G) g = cubicalTransformation (fun i ↦ Pi.single i 1)
+      (MulAction.toPerm g) g.right.right fun i ↦ g.right.left (g.right.right i) :=
+  rfl
+
+end Isometry
+
+/-! ### The plaquette specification -/
+
+section Specification
+
+variable [AddCommGroup X] [LinearOrder ι] [DecidableEq X] [Countable X] [Countable ι] [Group G]
+  [MeasurableSpace G] (e : ι → X) (μ : Measure G) [IsProbabilityMeasure μ] {f : G → ℝ}
+  [IsPotential (plaquettePotential e f)] [IsAbsolutelySummable (plaquettePotential e f)] (β : ℝ)
+
+/-- **The plaquette specification is invariant under the lattice motions** (Georgii (5.9)(b)), at
+every coupling, on `ℤⁱ` and on every torus: a cubical bijection, for a plaquette energy which is a
+class function invariant under inversion (Wilson's) and a prior invariant under inversion. -/
+theorem isInvariant_cubicalTransformation_gibbsSpecification [MeasurableInv G] [μ.IsInvInvariant]
+    {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (hconj : ∀ c g, f (c * g * c⁻¹) = f g)
+    (hinv : ∀ g, f g⁻¹ = f g) :
+    Specification.IsInvariant (cubicalTransformation (G := G) e φ σ s)
+      (gibbsSpecificationOfAbsolutelySummable (Φ := plaquettePotential e f) μ β) :=
+  isInvariant_gibbsSpecification _ _ μ β (measurePreserving_cubicalTransformation_spin e φ σ s μ)
+    (map_cubicalTransformation_plaquettePotential hφ hconj hinv)
+
+/-- **The plaquette specification is gauge invariant** (Georgii (5.9)(b)), at every coupling, for
+a plaquette energy which is a class function and a left and right invariant prior. -/
+theorem isInvariant_gaugeTransformation_gibbsSpecification [MeasurableMul G]
+    [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] (hconj : ∀ c g, f (c * g * c⁻¹) = f g)
+    (u : X → G) :
+    Specification.IsInvariant (gaugeTransformation LatticeLink.site (LatticeLink.target e) u)
+      (gibbsSpecificationOfAbsolutelySummable (Φ := plaquettePotential e f) μ β) :=
+  isInvariant_gibbsSpecification _ _ μ β
+    (measurePreserving_gaugeTransformation_spin LatticeLink.site (LatticeLink.target e) μ u)
+    (map_gaugeTransformation_plaquettePotential e hconj u)
+
+end Specification
 
 end LatticeGauge
