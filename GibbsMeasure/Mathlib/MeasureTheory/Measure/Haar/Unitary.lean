@@ -36,14 +36,19 @@ absolutely continuous (`Unitary.eventually_absolutelyContinuous_expChart`). Near
 unitary the same holds by left translation
 (`OpenPartialHomeomorph.measure_preimage_mul_source_inter_eq_zero_iff`).
 
-**Exponential averages pull back null sets**
-(`Unitary.exists_measure_inter_preimage_expUnitary_sum_eq_zero`). For positive weights `w` there
-is `δ > 0` such that `g ↦ exp (i (∑ k, w k arg (a k g b k) + K)) P` pulls back null sets of a
-bi-invariant `μ` to null sets on `{g | ‖a k₀ g b k₀ - 1‖ < δ}`, whenever the `a k (a k₀)⁻¹` and
-`(b k₀)⁻¹ b k` are within `δ` of `1` and `‖K‖ < δ`. In exponential coordinates at `a k₀ g b k₀`
-the generator depends analytically on the coordinates and on the translates; at trivial
-translates it is `(∑ k, w k) X` near `0`, so its derivative stays invertible nearby, and the map
-is a local diffeomorphism between two exponential charts
+**Exponential averages pull back null sets.** The exponential average of translates
+`Unitary.expAverage A w a b K P : g ↦ exp (i (∑ k, w k arg (a k g b k) + K)) P` is continuous
+where the translates are within `2` of `1` (`Unitary.continuousOn_expUnitary_sum`), which holds
+near the base when the translates `a k (a k₀)⁻¹` and `(b k₀)⁻¹ b k` are close to `1`
+(`Unitary.mapsTo_mul_mul_ball`). For positive weights `w` there is `δ > 0` such that the
+exponential average pulls back null sets of a bi-invariant `μ` to null sets on
+`{g | ‖a k₀ g b k₀ - 1‖ < δ}`, whenever the `a k (a k₀)⁻¹` and `(b k₀)⁻¹ b k` are within `δ` of
+`1` and `‖K‖ < δ` (`Unitary.exists_measure_inter_preimage_expUnitary_sum_eq_zero`); it is then
+almost everywhere measurable on the box and pushes `μ` there to a measure absolutely continuous
+with respect to `μ` (`Unitary.exists_absolutelyContinuous_map_restrict_expAverage`). In
+exponential coordinates at `a k₀ g b k₀` the generator depends analytically on the coordinates
+and on the translates; at trivial translates it is `(∑ k, w k) X` near `0`, so its derivative
+stays invertible nearby, and the map is a local diffeomorphism between two exponential charts
 (`MeasureTheory.addHaar_inter_preimage_eq_zero_of_hasStrictFDerivAt`). This is the one-link step
 of the absolute continuity of the block renormalization transformations: a block average depends
 on a link occurring once in each of several of its loops through such a map.
@@ -204,6 +209,45 @@ theorem eventually_absolutelyContinuous_expChart :
   exact ⟨OpenPartialHomeomorph.map_symm_restrict_absolutelyContinuous μ ν hr,
     OpenPartialHomeomorph.restrict_absolutelyContinuous_map_symm μ ν hr⟩
 
+variable (A) in
+/-- **The exponential average of translates** `g ↦ exp (i (∑ k, w k arg (a k g b k) + K)) P`. -/
+noncomputable def expAverage {κ : Type*} [Fintype κ] (w : κ → ℝ) (a b : κ → unitary A)
+    (K : selfAdjoint A) (P : unitary A) (g : unitary A) : unitary A :=
+  selfAdjoint.expUnitary (∑ k, w k • argSelfAdjoint (a k * g * b k) + K) * P
+
+omit [FiniteDimensional ℂ A] [MeasurableSpace A] [BorelSpace A] in
+/-- Near the base, the translates `a k g b k` stay within `2` of `1`: if `a k (a k₀)⁻¹` and
+`(b k₀)⁻¹ b k` are within `δ ≤ 1/2` of `1` and `a k₀ g b k₀` is within `δ` of `1`, then
+`‖a k g b k - 1‖ < 3 δ < 2`. -/
+theorem mapsTo_mul_mul_ball {κ : Type*} (a b : κ → unitary A) (k₀ : κ) {δ : ℝ} (hδ : δ ≤ 1 / 2)
+    (hα : ∀ k, ‖((a k * (a k₀)⁻¹ : unitary A) : A) - 1‖ < δ)
+    (hβ : ∀ k, ‖(((b k₀)⁻¹ * b k : unitary A) : A) - 1‖ < δ) (k : κ) :
+    MapsTo (fun g ↦ a k * g * b k) {g | ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ}
+      (ball 1 2) := by
+  intro g hg
+  have hg' : ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ := hg
+  have hsplit : a k * g * b k = (a k * (a k₀)⁻¹) * (a k₀ * g * b k₀) * ((b k₀)⁻¹ * b k) := by
+    group
+  rw [mem_ball, Subtype.dist_eq, dist_eq_norm, OneMemClass.coe_one]
+  change ‖((a k * g * b k : unitary A) : A) - 1‖ < 2
+  rw [hsplit]
+  refine (CStarRing.norm_coe_unitary_mul_mul_sub_one_le _ _ _).trans_lt ?_
+  linarith [hα k, hβ k]
+
+omit [FiniteDimensional ℂ A] [MeasurableSpace A] [BorelSpace A] in
+/-- **Exponential averages of translates are continuous** where every translate is within `2` of
+`1`. -/
+theorem continuousOn_expUnitary_sum {κ : Type*} [Fintype κ] (w : κ → ℝ) (a b : κ → unitary A)
+    (K : selfAdjoint A) (P : unitary A) {O : Set (unitary A)}
+    (hO : ∀ k, MapsTo (fun g ↦ a k * g * b k) O (ball 1 2)) :
+    ContinuousOn (expAverage A w a b K P) O := by
+  have h1 (k : κ) : ContinuousOn (fun g ↦ argSelfAdjoint (a k * g * b k)) O :=
+    continuousOn_argSelfAdjoint.comp
+      ((continuous_const.mul continuous_id).mul continuous_const).continuousOn (hO k)
+  exact (selfAdjoint.continuous_expUnitary.comp_continuousOn
+    ((continuousOn_finsetSum _ fun k _ ↦ (h1 k).const_smul (w k)).add continuousOn_const)).mul
+      continuousOn_const
+
 /-- **Exponential averages of translates pull back null sets.** For positive weights `w` on a
 finite family there is `δ > 0` such that for all unitaries `a k`, `b k`, `P` and every
 self-adjoint `K` with the translates `a k (a k₀)⁻¹`, `(b k₀)⁻¹ b k` within `δ` of `1` and
@@ -220,8 +264,7 @@ theorem exists_measure_inter_preimage_expUnitary_sum_eq_zero (μ : Measure (unit
       (∀ k, ‖(((b k₀)⁻¹ * b k : unitary A) : A) - 1‖ < δ) → ‖K‖ < δ →
       ∀ N : Set (unitary A), μ N = 0 →
         μ ({g | ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ} ∩
-          (fun g ↦ selfAdjoint.expUnitary (∑ k, w k • argSelfAdjoint (a k * g * b k) + K) * P) ⁻¹'
-            N) = 0 := by
+          expAverage A w a b K P ⁻¹' N) = 0 := by
   classical
   have : CompleteSpace (selfAdjoint A) := FiniteDimensional.complete ℝ _
   let ν : Measure (selfAdjoint A) := Measure.addHaar
@@ -398,5 +441,40 @@ theorem exists_measure_inter_preimage_expUnitary_sum_eq_zero (μ : Measure (unit
   · change selfAdjoint.expUnitary (Φ (argSelfAdjoint h)) * P ∈ N
     simp only [Φ, ← hkey]
     exact hgN
+
+/-- **Exponential averages of translates push the measure on a box to an absolutely continuous
+one**: for positive weights there is `δ > 0` such that, when the translates `a k (a k₀)⁻¹`,
+`(b k₀)⁻¹ b k` are within `δ` of `1` and `‖K‖ < δ`, the exponential average is almost everywhere
+measurable on the box `{g | ‖a k₀ g b k₀ - 1‖ < δ}` and pushes `μ` on it to a measure absolutely
+continuous with respect to `μ`. -/
+theorem exists_absolutelyContinuous_map_restrict_expAverage (μ : Measure (unitary A))
+    [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] [μ.IsOpenPosMeasure]
+    {κ : Type*} [Fintype κ] (w : κ → ℝ) (hw : ∀ k, 0 < w k) (k₀ : κ) :
+    ∃ δ > 0, δ ≤ 1 / 2 ∧ ∀ (a b : κ → unitary A) (K : selfAdjoint A) (P : unitary A),
+      (∀ k, ‖((a k * (a k₀)⁻¹ : unitary A) : A) - 1‖ < δ) →
+      (∀ k, ‖(((b k₀)⁻¹ * b k : unitary A) : A) - 1‖ < δ) → ‖K‖ < δ →
+        AEMeasurable (expAverage A w a b K P)
+          (μ.restrict {g | ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ}) ∧
+        (μ.restrict {g | ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ}).map
+          (expAverage A w a b K P) ≪ μ := by
+  obtain ⟨δ', hδ', h⟩ := exists_measure_inter_preimage_expUnitary_sum_eq_zero μ w hw k₀
+  refine ⟨min δ' (1 / 2), lt_min hδ' (by norm_num), min_le_right _ _,
+    fun a b K P hα hβ hK ↦ ?_⟩
+  set δ := min δ' (1 / 2)
+  have hO : IsOpen {g : unitary A | ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ} :=
+    isOpen_lt ((continuous_subtype_val.comp ((continuous_const.mul continuous_id).mul
+      continuous_const)).sub continuous_const).norm continuous_const
+  have hm : AEMeasurable (expAverage A w a b K P)
+      (μ.restrict {g | ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ}) :=
+    (continuousOn_expUnitary_sum w a b K P
+      (mapsTo_mul_mul_ball a b k₀ (min_le_right _ _) hα hβ)).aemeasurable hO.measurableSet
+  refine ⟨hm, Measure.AbsolutelyContinuous.mk fun N hN hN0 ↦ ?_⟩
+  rw [Measure.map_apply_of_aemeasurable hm hN, Measure.restrict_apply' hO.measurableSet]
+  refine measure_mono_null ?_ (h a b K P
+    (fun k ↦ (hα k).trans_le (min_le_left _ _)) (fun k ↦ (hβ k).trans_le (min_le_left _ _))
+    (hK.trans_le (min_le_left _ _)) N hN0)
+  intro g hg
+  exact ⟨(show ‖((a k₀ * g * b k₀ : unitary A) : A) - 1‖ < δ from hg.2).trans_le
+    (min_le_left _ _), hg.1⟩
 
 end Unitary
