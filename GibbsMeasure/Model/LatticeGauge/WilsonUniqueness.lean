@@ -25,11 +25,19 @@ energy `n − re tr ρ` this is `c = 6 n (d − 1) |β| < 1`. Then `γ` satisfie
   compactness of `G` and no invariance of `μ`.
 * **Invariance** (Georgii (5.10), (5.11)): every transformation of the gauge fields that is a
   symmetry of the potential and preserves `μ` link by link preserves the Gibbs measure
-  (`measurePreserving_of_mem_GP_plaquettePotential`). The lattice translations, the hypercubic
-  symmetries and the gauge transformations are such symmetries (`LatticeGauge.WilsonSymmetry`).
-* **Exponential clustering** (Georgii, Proposition (8.34), with the graph-distance decay of the
-  Neumann series `ENNReal.matEntry_le_pow_dist`): for observables `F₁`, `F₂` measurable, depending
-  only on the finite sets of links `A`, `B` and oscillating by at most `D₁`, `D₂`,
+  (`measurePreserving_of_mem_GP_plaquettePotential`). By `LatticeGauge.WilsonSymmetry` the Wilson
+  Gibbs measure is therefore invariant under the lattice translations for every prior
+  (`measurePreserving_translation_of_mem_GP_wilsonPotential`), under every cubical bijection of
+  the lattice — on `ℤⁱ` the hypercubic group with the translations,
+  `measurePreserving_signedPerm_of_mem_GP_wilsonPotential` — for a prior invariant under inversion
+  (`measurePreserving_cubicalTransformation_of_mem_GP_wilsonPotential`), and under the gauge
+  transformations for a left and right invariant prior
+  (`measurePreserving_gaugeTransformation_of_mem_GP_wilsonPotential`); the Haar probability of a
+  compact group is both.
+* **Exponential clustering** (Georgii, Proposition (8.34), with the decay of the Neumann series
+  in the plaquette-graph distance, `Dobrushin.ofReal_abs_covariance_le_tsum_pow_of_le_edist`):
+  for observables `F₁`, `F₂` measurable, depending only on the finite sets of links `A`, `B` and
+  oscillating by at most `D₁`, `D₂`,
   `|⟨F₁ F₂⟩ − ⟨F₁⟩⟨F₂⟩| ≤ D₁ D₂ / (4 (1 − c)) · ∑_{x ∈ A, y ∈ B} c ^ k(x, y)` for every distance
   `k` below the distance of the plaquette graph of the links
   (`abs_covariance_le_of_mem_GP_plaquettePotential`): the graph distance itself
@@ -37,8 +45,8 @@ energy `n − re tr ρ` this is `c = 6 n (d − 1) |β| < 1`. Then `γ` satisfie
   `max_κ |x_κ − y_κ|` of the base sites (`abs_covariance_le_pow_sup_of_mem_GP_wilsonPotential`).
 
 This is clustering of the *lattice* theory at fixed strong coupling: the decay rate `−log c` is
-measured in lattice units and the bound says nothing about a continuum limit, in which `β` must
-leave the strong-coupling region. It is not a mass gap of a continuum Yang–Mills theory.
+measured in lattice units, and the bound says nothing about a continuum limit. It is not a mass
+gap of a continuum Yang–Mills theory.
 -/
 
 @[expose] public section

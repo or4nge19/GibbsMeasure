@@ -25,8 +25,8 @@ the links `LatticeLink X ι`, the spin space is the gauge group `G`. A *plaquett
 `p` is `f (U_p)`, the energy of its holonomy, read on the four boundary links of `p`
 (`LatticePlaquette.links`); it is Georgii's potential `Potential.ofLocal`. Wilson's action is the
 energy `n − re tr ρ(g)` of a continuous unitary representation `ρ : G →ₜ* U(n)`
-(`wilsonEnergy`, `wilsonPotential`); other plaquette energies (heat kernel, Villain, Manton) are
-other bounded continuous `f`.
+(`wilsonEnergy`, `wilsonPotential`). The results are stated for a general energy `f`, bounded
+and measurable (instances for `f : G →ᵇ ℝ`), and specialize to Wilson's.
 
 The infinite-volume objects need no finiteness of `X`: each link lies on at most `2 (|ι| − 1)`
 plaquettes (`LatticeLink.plaquette`, `tsum_indicator_mem_links_le`), so a bounded measurable
@@ -43,7 +43,8 @@ A plaquette meets at most `3` links besides a given one, so Georgii's interactio
 at a link is at most `3 · 2 (|ι| − 1) · D` for an energy oscillating by at most `D`
 (`interactionStrength_plaquettePotential_le`), and two links on no common plaquette do not
 interact (`interdep_plaquettePotential_eq_zero`): the interdependence matrix lives on the edges of
-the plaquette graph (`plaquetteGraph`). Georgii's Proposition (8.8) then gives
+the plaquette graph (`plaquetteGraph`), which on `ℤⁱ` moves the base site of a link by at most one
+in every coordinate (`sup_natAbs_site_sub_le_edist`). Georgii's Proposition (8.8) then gives
 **Dobrushin's condition** whenever `3 (|ι| − 1) D |β| < 1`
 (`isDobrushin_plaquettePotential`), with row sums of the interdependence matrix at most
 `3 (|ι| − 1) D |β|` (`tsum_interdep_plaquettePotential_le`). For Wilson's energy `D = 2n`

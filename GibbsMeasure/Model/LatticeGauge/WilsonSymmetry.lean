@@ -119,8 +119,6 @@ def loopLinks [DecidableEq X] [DecidableEq ι] (y : X) (α : ι) (t : ℤˣ) (β
 def loopCorner (y : X) (α : ι) (t : ℤˣ) (β : ι) (u : ℤˣ) : X :=
   y - (if t = 1 then 0 else e α) - if u = 1 then 0 else e β
 
-theorem neg_one_ne_one_units : (-1 : ℤˣ) ≠ 1 := by decide
-
 theorem loopHolonomy_one_one [Group G] (V : LatticeLink X ι → G) (y : X) (α β : ι) :
     loopHolonomy e V y α 1 β 1 = squareHolonomy e V y α β := by
   simp [loopHolonomy, edgeTransport, squareHolonomy]
@@ -148,20 +146,21 @@ corner `loopCorner y α t β u` spanned by `α` then `β`. -/
 theorem exists_loopHolonomy_eq [Group G] (V : LatticeLink X ι → G) (y : X) (α : ι) (t : ℤˣ)
     (β : ι) (u : ℤˣ) : ∃ c : G, loopHolonomy e V y α t β u =
       c * squareHolonomy e V (loopCorner e y α t β u) α β ^ ((t * u : ℤˣ) : ℤ) * c⁻¹ := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
   rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl
   · exact ⟨1, by simp [loopHolonomy, edgeTransport, loopCorner, squareHolonomy]⟩
   · refine ⟨(V ⟨y - e β, β⟩)⁻¹, ?_⟩
-    simp only [loopHolonomy, edgeTransport, loopCorner, squareHolonomy, neg_one_ne_one_units,
+    simp only [loopHolonomy, edgeTransport, loopCorner, squareHolonomy, h1,
       ↓reduceIte, mul_neg, mul_one, Units.val_neg, Units.val_one, zpow_neg, zpow_one]
     abel_nf
     group
   · refine ⟨(V ⟨y - e α, α⟩)⁻¹, ?_⟩
-    simp only [loopHolonomy, edgeTransport, loopCorner, squareHolonomy, neg_one_ne_one_units,
+    simp only [loopHolonomy, edgeTransport, loopCorner, squareHolonomy, h1,
       ↓reduceIte, neg_mul, one_mul, Units.val_neg, Units.val_one, zpow_neg, zpow_one]
     abel_nf
     group
   · refine ⟨(V ⟨y - e α, α⟩)⁻¹ * (V ⟨y - e α - e β, β⟩)⁻¹, ?_⟩
-    simp only [loopHolonomy, edgeTransport, loopCorner, squareHolonomy, neg_one_ne_one_units,
+    simp only [loopHolonomy, edgeTransport, loopCorner, squareHolonomy, h1,
       ↓reduceIte, neg_mul_neg, mul_one, Units.val_neg, Units.val_one, zpow_one]
     abel_nf
     group
@@ -170,10 +169,11 @@ theorem exists_loopHolonomy_eq [Group G] (V : LatticeLink X ι → G) (y : X) (�
 theorem loopLinks_eq_links [LinearOrder ι] [DecidableEq X] (y : X) {α β : ι} (t u : ℤˣ)
     (h : α < β) :
     loopLinks e y α t β u = (⟨loopCorner e y α t β u, α, β, h⟩ : LatticePlaquette X ι).links e := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
   rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>
   · ext l
     simp only [loopLinks, edgeLink, loopCorner, LatticePlaquette.links, Finset.mem_insert,
-      Finset.mem_singleton, neg_one_ne_one_units, ↓reduceIte, Units.val_neg, Units.val_one]
+      Finset.mem_singleton, h1, ↓reduceIte, Units.val_neg, Units.val_one]
     try abel_nf
     all_goals tauto
 
