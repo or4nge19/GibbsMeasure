@@ -28,6 +28,14 @@ continuous function of the field (`measurable_pathHolonomy`, `continuous_pathHol
 plaquette holonomy is the transport around the boundary word `[(μ, true), (ν, true), (μ, false),
 (ν, false)]` (`squareHolonomy_eq_pathHolonomy`).
 
+**Locality.** The links traversed by a path are `pathLinks e x w` (the step `(μ, true)` from `y`
+traverses `⟨y, μ⟩`, the step `(μ, false)` traverses `⟨y - e μ, μ⟩`), and the transport depends
+on the field only there (`pathHolonomy_congr`). The reversed path traverses them in the reverse
+order (`pathLinks_invRev`), and a straight path of `k` steps along `μ` traverses
+`⟨x + i e μ, μ⟩`, `i < k` (`mem_pathLinks_replicate_true`; `mem_pathLinks_replicate_false`
+backwards). A step followed by its reverse cancels (`pathHolonomy_append_cons_cons_not`,
+`pathHolonomy_replicate_append_replicate_not`).
+
 **Gauge fixing along contours.** Let every site `x` carry a contour variable `W x U ∈ G` that is
 gauge covariant from a root `root x`, `W x (u • U) = u (root x) * W x U * (u x)⁻¹`, and trivial at
 the roots. Then the frames `u x := W x U` form a gauge transformation, equal to `1` at every root,
@@ -184,6 +192,122 @@ theorem continuous_pathHolonomy [TopologicalSpace G] [IsTopologicalGroup G] (x :
   induction w generalizing x with
   | nil => exact continuous_const
   | cons s w ih => exact (continuous_stepTransport x s).mul (ih _)
+
+/-! ### The links of a path -/
+
+variable (e) in
+/-- The link traversed by the step `s` from `x`: `⟨x, μ⟩` forward, `⟨x - e μ, μ⟩` backward. -/
+def stepLink (x : X) (s : ι × Bool) : LatticeLink X ι :=
+  if s.2 then ⟨x, s.1⟩ else ⟨x - e s.1, s.1⟩
+
+variable (e) in
+/-- The links traversed by the path from `x` with word `w`, in order. -/
+def pathLinks : X → List (ι × Bool) → List (LatticeLink X ι)
+  | _, [] => []
+  | x, s :: w => stepLink e x s :: pathLinks (stepTarget e x s) w
+
+@[simp]
+theorem pathLinks_nil (x : X) : pathLinks e x [] = [] :=
+  rfl
+
+@[simp]
+theorem pathLinks_cons (x : X) (s : ι × Bool) (w : List (ι × Bool)) :
+    pathLinks e x (s :: w) = stepLink e x s :: pathLinks e (stepTarget e x s) w :=
+  rfl
+
+theorem pathLinks_append (x : X) (w₁ w₂ : List (ι × Bool)) :
+    pathLinks e x (w₁ ++ w₂) = pathLinks e x w₁ ++ pathLinks e (pathEnd e x w₁) w₂ := by
+  induction w₁ generalizing x with
+  | nil => simp
+  | cons s w ih => simp [ih]
+
+theorem stepTransport_congr {U V : LatticeLink X ι → G} {x : X} {s : ι × Bool}
+    (h : U (stepLink e x s) = V (stepLink e x s)) :
+    stepTransport e U x s = stepTransport e V x s := by
+  obtain ⟨μ, _ | _⟩ := s <;> simp_all [stepTransport, stepLink]
+
+/-- **Locality of parallel transport**: the transport along a path depends only on the field on
+the links it traverses. -/
+theorem pathHolonomy_congr {U V : LatticeLink X ι → G} {x : X} {w : List (ι × Bool)}
+    (h : ∀ l ∈ pathLinks e x w, U l = V l) : pathHolonomy e U x w = pathHolonomy e V x w := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons s w ih =>
+    simp only [pathLinks_cons, List.mem_cons, forall_eq_or_imp] at h
+    rw [pathHolonomy_cons, pathHolonomy_cons, stepTransport_congr h.1, ih h.2]
+
+theorem stepLink_stepTarget_not (x : X) (s : ι × Bool) :
+    stepLink e (stepTarget e x s) (s.1, !s.2) = stepLink e x s := by
+  obtain ⟨μ, _ | _⟩ := s <;> simp [stepLink, stepTarget]
+
+/-- The reversed path traverses the links of the path in the reverse order. -/
+theorem pathLinks_invRev (x : X) (w : List (ι × Bool)) :
+    pathLinks e (pathEnd e x w) (FreeGroup.invRev w) = (pathLinks e x w).reverse := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons s w ih =>
+    rw [FreeGroup.invRev_cons, pathEnd_cons, pathLinks_append, ih, pathEnd_invRev, pathLinks_cons,
+      List.reverse_cons]
+    obtain ⟨μ, b⟩ := s
+    simp [FreeGroup.invRev, ← stepLink_stepTarget_not x (μ, b)]
+
+/-- The straight path of `k` steps along `μ` from `x` traverses the links `⟨x + i e μ, μ⟩`,
+`i < k`. -/
+theorem mem_pathLinks_replicate_true {x : X} {μ : ι} {k : ℕ} {l : LatticeLink X ι} :
+    l ∈ pathLinks e x (List.replicate k (μ, true)) ↔ ∃ i < k, l = ⟨x + i • e μ, μ⟩ := by
+  induction k generalizing x with
+  | zero => simp
+  | succ k ih =>
+    rw [List.replicate_succ, pathLinks_cons, List.mem_cons, ih]
+    simp only [stepLink, stepTarget, ite_true]
+    constructor
+    · rintro (rfl | ⟨i, hi, rfl⟩)
+      · exact ⟨0, k.succ_pos, by simp⟩
+      · exact ⟨i + 1, by omega, by rw [succ_nsmul', add_assoc]⟩
+    · rintro ⟨i, hi, rfl⟩
+      rcases i with _ | i
+      · simp
+      · exact Or.inr ⟨i, by omega, by rw [succ_nsmul', add_assoc]⟩
+
+/-- The straight path of `k` steps against `μ` from `x` traverses the links
+`⟨x - (i + 1) e μ, μ⟩`, `i < k`. -/
+theorem mem_pathLinks_replicate_false {x : X} {μ : ι} {k : ℕ} {l : LatticeLink X ι} :
+    l ∈ pathLinks e x (List.replicate k (μ, false)) ↔ ∃ i < k, l = ⟨x - (i + 1) • e μ, μ⟩ := by
+  induction k generalizing x with
+  | zero => simp
+  | succ k ih =>
+    rw [List.replicate_succ, pathLinks_cons, List.mem_cons, ih]
+    simp only [stepLink, stepTarget, Bool.false_eq_true, ite_false]
+    constructor
+    · rintro (rfl | ⟨i, hi, rfl⟩)
+      · exact ⟨0, k.succ_pos, by simp⟩
+      · exact ⟨i + 1, by omega, by rw [succ_nsmul _ (i + 1), sub_add_eq_sub_sub_swap]⟩
+    · rintro ⟨i, hi, rfl⟩
+      rcases i with _ | i
+      · simp
+      · exact Or.inr ⟨i, by omega, by rw [succ_nsmul _ (i + 1), sub_add_eq_sub_sub_swap]⟩
+
+/-! ### Free cancellation -/
+
+/-- **A step followed by its reverse cancels** in the transport. -/
+theorem pathHolonomy_append_cons_cons_not (x : X) (w w' : List (ι × Bool)) (s : ι × Bool) :
+    pathHolonomy e U x (w ++ s :: (s.1, !s.2) :: w') = pathHolonomy e U x (w ++ w') := by
+  rw [pathHolonomy_append, pathHolonomy_append, pathHolonomy_cons, pathHolonomy_cons,
+    stepTransport_stepTarget_not, stepTarget_stepTarget_not, mul_inv_cancel_left]
+
+/-- `k` steps along `μ` followed by `k` steps back cancel in the transport. -/
+theorem pathHolonomy_replicate_append_replicate_not (x : X) (μ : ι) (b : Bool) (k : ℕ)
+    (w : List (ι × Bool)) :
+    pathHolonomy e U x (List.replicate k (μ, b) ++ List.replicate k (μ, !b) ++ w) =
+      pathHolonomy e U x w := by
+  induction k generalizing w with
+  | zero => simp
+  | succ k ih =>
+    rw [List.replicate_succ', List.replicate_succ, List.append_assoc, List.append_assoc,
+      List.singleton_append, List.cons_append]
+    have h := pathHolonomy_append_cons_cons_not (e := e) U x (List.replicate k (μ, b))
+      (List.replicate k (μ, !b) ++ w) (μ, b)
+    rw [h, ← List.append_assoc, ih]
 
 end Path
 
