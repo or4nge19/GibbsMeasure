@@ -39,7 +39,8 @@ With `aₗ = ‖hₗ‖♯` and radius `ϱ` (the domain `𝔻_ϱ(h)`), the sum b
 depending only on the `hₗ` touching `X⁺`); with `aᵢ = ‖fᵢ‖♯ / ϱ` and radius `1/𝔯`, the logarithm
 bounds are [Y] Lemma 3.6 (Schwarz and Cauchy for `Log 𝔥`). Both bound joint cumulants. The
 geometric part of Lemma 3.5, the sum over `X` of `C_e e^{-(1 - δ) κ d_j(X)}` through [Y]
-Lemma 3.4, is not done here.
+Lemma 3.4, is `EuclideanSpace.norm_iteratedFDeriv_sum_sum_le_tsum_cubeCount(_torus)`
+(`GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative`).
 -/
 
 @[expose] public section
