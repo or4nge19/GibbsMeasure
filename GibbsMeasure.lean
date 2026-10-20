@@ -534,3 +534,6 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix.Unitary
 public import GibbsMeasure.Model.LatticeGauge.GaugeFixingWeight
 public import GibbsMeasure.Model.LatticeGauge.SpecialUnitary
 public import GibbsMeasure.Model.AbelianGauge.DiagonalReflection
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.InfiniteVolume
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Pressure
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.InfiniteVolume
