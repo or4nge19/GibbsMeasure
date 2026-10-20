@@ -34,6 +34,14 @@ the gauge transformations equal to `1` at the centres. The gauge-fixing function
 `exp (-(1 - Re tr g) / α) χ(|g - 1| < ε₀)`, carries the restriction `|𝐔(y, x) - 1| < ε₀` of the
 small-field indicator `χ_k` (0.16)–(0.17); its normalisation `z` is positive
 (`integral_indicator_norm_sub_one_lt_pos`).
+
+**The block average with averaged contour variables** (CMP 109 (0.12),
+`barycentricBlockAverage`): on the coarse link `c` from `y` to `y' = y + L e μ`,
+`exp (i ∑ₓ L^{-d} (1/i) log 𝐔(y, x) U([x, x']) 𝐔(y', x')⁻¹ U(c)⁻¹) U(c)`, the sum over the sites
+`x` of the block of `y`, `x' = x + L e μ`. For all small `r` and `ε` it is gauge covariant like the
+double-contour average (0.4) (`eventually_barycentricBlockAverage_gaugeTransform`,
+`eventually_torusBarycentricBlockAverageMap_gaugeTransform`): each loop is conjugated by the frame
+at `y`, because the averaged contour variables are covariant.
 -/
 
 @[expose] public section
@@ -172,5 +180,114 @@ theorem integral_indicator_norm_sub_one_lt_pos [MeasurableSpace A] [BorelSpace A
       Set.inter_univ]
   rw [hsupp]
   exact hO.measure_pos ν ⟨1, hO₁⟩
+
+/-! ### The block average with averaged contour variables (0.12) -/
+
+section Barycentric
+
+variable [AddCommGroup X]
+
+/-- The loop of the block average (0.12) through the site `x = y + ∑ n μ e μ` of the block of `y`,
+for the coarse link from `y` to `y' = y + L e μ`: `𝐔(y, x) U([x, x']) 𝐔(y', x')⁻¹ U(c)⁻¹`, with
+`x' = x + L e μ` and `c` the straight path from `y` to `y'`. (For all small `r` and `ε`,
+`𝐔(y', x')⁻¹` is the barycenter `𝐔(x', y')` of the reversed contours, by (0.5).) -/
+noncomputable def barycentricBlockLoop (r ε : ℝ) (e : ι → X) (L : ℕ)
+    (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) (n : ι → ℤ) : unitary A :=
+  contourBarycenter r ε e U y n *
+    pathHolonomy e U (y + ∑ ν, n ν • e ν) (List.replicate L (μ, true)) *
+      (contourBarycenter r ε e U (y + L • e μ) n)⁻¹ *
+        (pathHolonomy e U y (List.replicate L (μ, true)))⁻¹
+
+/-- The generator `∑ₙ L^{-d} (1/i) log` of the loops of the block average (0.12). -/
+noncomputable def barycentricBlockAverageGenerator (r ε : ℝ) (e : ι → X) (L : ℕ)
+    (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) : A :=
+  ∑ n ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ •
+    -(Complex.I • cfc Complex.log ((barycentricBlockLoop r ε e L U y μ n : unitary A) : A))
+
+theorem barycentricBlockAverageGenerator_mem_selfAdjoint (r ε : ℝ) (e : ι → X) (L : ℕ)
+    (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) :
+    barycentricBlockAverageGenerator r ε e L U y μ ∈ selfAdjoint A := by
+  have hlog (a : unitary A) : -(Complex.I • cfc Complex.log (a : A)) ∈ selfAdjoint A := by
+    have h := skewAdjoint.mem_iff.1 (CStarAlgebra.cfc_log_mem_skewAdjoint a.prop)
+    rw [selfAdjoint.mem_iff, star_neg, star_smul, h, Complex.star_def, Complex.conj_I, smul_neg,
+      neg_smul, neg_neg]
+  exact sum_mem fun n _ ↦ (IsSelfAdjoint.all _).smul (hlog _)
+
+/-- **The block average with averaged contour variables** (CMP 109 (0.12)) on the coarse link from
+`y` in the direction `μ`: `exp (i Y) U(c)`, `Y` the average over the sites of the block of
+`(1/i) log` of the loops `𝐔(c₋, x) U([x, x']) 𝐔(x', c₊) U(c)⁻¹`. -/
+noncomputable def barycentricBlockAverage (r ε : ℝ) (e : ι → X) (L : ℕ)
+    (U : LatticeLink X ι → unitary A) (y : X) (μ : ι) : unitary A :=
+  selfAdjoint.expUnitary
+      ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L U y μ⟩ *
+    pathHolonomy e U y (List.replicate L (μ, true))
+
+/-- **Gauge covariance of the block average (0.12)**: for all small `r` and `ε`, transforming the
+fine field by `u` transforms the block average on the coarse link from `y` to `y + L e μ` by the
+frames at its ends. -/
+theorem eventually_barycentricBlockAverage_gaugeTransform (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (u : X → unitary A)
+      (U : LatticeLink X ι → unitary A) (y : X) (μ : ι),
+        barycentricBlockAverage r ε e L
+            (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
+          u y * barycentricBlockAverage r ε e L U y μ * (u (y + L • e μ))⁻¹ := by
+  filter_upwards [eventually_contourBarycenter_gaugeTransform (A := A) e
+    (blockOffsets L : Finset (ι → ℤ))] with r hr
+  filter_upwards [hr] with ε hc u U y μ
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  have hloop (n : ι → ℤ) (hn : n ∈ blockOffsets L) :
+      barycentricBlockLoop r ε e L (gaugeTransform LatticeLink.site (LatticeLink.target e) u U)
+        y μ n = u y * barycentricBlockLoop r ε e L U y μ n * (u y)⁻¹ := by
+    simp only [barycentricBlockLoop, hc n hn, pathHolonomy_gaugeTransform, pathEnd_replicate]
+    rw [show y + ∑ ν, n ν • e ν + L • e μ = y + L • e μ + ∑ ν, n ν • e ν by abel]
+    group
+  have hgen : barycentricBlockAverageGenerator r ε e L
+      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ =
+        (u y : A) * barycentricBlockAverageGenerator r ε e L U y μ * star (u y : A) := by
+    simp only [barycentricBlockAverageGenerator, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
+      smul_mul_assoc]
+    refine Finset.sum_congr rfl fun n hn ↦ congrArg _ ?_
+    rw [hloop n hn, ← Unitary.star_eq_inv, Submonoid.coe_mul, Submonoid.coe_mul, Unitary.coe_star,
+      CStarAlgebra.cfc_unitary_conj, mul_neg, neg_mul, mul_smul_comm, smul_mul_assoc]
+  have hexp : selfAdjoint.expUnitary ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L
+      (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y μ⟩ =
+        u y * selfAdjoint.expUnitary
+          ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε e L U y μ⟩ * (u y)⁻¹ := by
+    ext
+    simp only [selfAdjoint.expUnitary_coe, hgen, Submonoid.coe_mul, ← Unitary.star_eq_inv,
+      Unitary.coe_star]
+    rw [show Complex.I • ((u y : A) * barycentricBlockAverageGenerator r ε e L U y μ *
+        star (u y : A)) = (u y : A) * (Complex.I • barycentricBlockAverageGenerator r ε e L U y μ) *
+          star (u y : A) by rw [mul_smul_comm, smul_mul_assoc]]
+    exact NormedSpace.exp_units_conj (Unitary.toUnits (u y)) _
+  rw [barycentricBlockAverage, barycentricBlockAverage, hexp, pathHolonomy_gaugeTransform,
+    pathEnd_replicate]
+  group
+
+/-- **The block-averaging map (0.12) of the torus** `(ℤ/LN)^ι → (ℤ/N)^ι`: the block average with
+averaged contour variables on every coarse link, read from the centre of its initial block. -/
+noncomputable def torusBarycentricBlockAverageMap (r ε : ℝ) (L N : ℕ)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) : LatticeLink (ι → ZMod N) ι → unitary A :=
+  fun c ↦ barycentricBlockAverage r ε (Pi.single · 1) L U (torusBlockCenter L N c.site) c.dir
+
+/-- **Gauge covariance of the block-averaging map (0.12)**: for all small `r` and `ε`, transforming
+the fine field by `u` transforms the coarse field by the restriction of `u` to the block
+centres. -/
+theorem eventually_torusBarycentricBlockAverageMap_gaugeTransform (L N : ℕ) [NeZero L]
+    [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (u : (ι → ZMod (L * N)) → unitary A)
+      (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A),
+        torusBarycentricBlockAverageMap r ε L N
+            (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+          gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+            (u ∘ torusBlockCenter L N) (torusBarycentricBlockAverageMap r ε L N U) := by
+  filter_upwards [eventually_barycentricBlockAverage_gaugeTransform (A := A) (ι := ι)
+    (Pi.single · (1 : ZMod (L * N))) L] with r hr
+  filter_upwards [hr] with ε hε u U
+  ext1 c
+  simp only [torusBarycentricBlockAverageMap, hε, gaugeTransform_apply, LatticeLink.target,
+    comp_apply, torusBlockCenter_add_single]
+
+end Barycentric
 
 end LatticeGauge
