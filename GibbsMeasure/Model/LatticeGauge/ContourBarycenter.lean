@@ -36,8 +36,7 @@ For all small `r` and `ε`, uniformly over the offsets in a finite set:
 of `x`, does not change the renormalization transformation `Tρ` of a density `ρ` invariant under
 the gauge transformations equal to `1` at the centres. The gauge-fixing function `f` of (0.15),
 `exp (-(1 - Re tr g) / α) χ(|g - 1| < ε₀)`, carries the restriction `|𝐔(y, x) - 1| < ε₀` of the
-small-field indicator `χ_k` (0.16)–(0.17); its normalisation `z` is positive
-(`integral_indicator_norm_sub_one_lt_pos`).
+small-field indicator `χ_k` (0.16)–(0.17) (`GaugeFixingWeight.lean`).
 
 **The block average with averaged contour variables** (CMP 109 (0.12),
 `barycentricBlockAverage`): on the coarse link `c` from `y` to `y' = y + L e μ`,
@@ -223,30 +222,6 @@ theorem eventually_torusBlockTransform_prod_contourBarycenter_mul (ν : Measure 
     torusBlockCenter_torusBlockIndex_add_torusBlockOffset]
 
 end Torus
-
-/-- **Positive normalisation of the gauge-fixing function** (CMP 109 (0.15)): for a finite
-measure `ν` positive on open sets and a continuous weight `0 < w ≤ C` (for instance
-`exp (-(1 - Re tr g) / α)`), the weight restricted to `‖g - 1‖ < ε₀` has positive integral. -/
-theorem integral_indicator_norm_sub_one_lt_pos [MeasurableSpace A] [BorelSpace A]
-    (ν : Measure (unitary A)) [IsFiniteMeasure ν] [ν.IsOpenPosMeasure] {w : unitary A → ℝ}
-    (hw : Continuous w) (hw₀ : ∀ g, 0 < w g) {C : ℝ} (hwC : ∀ g, w g ≤ C) {ε₀ : ℝ}
-    (hε₀ : 0 < ε₀) :
-    0 < ∫ g, {g : unitary A | ‖(g : A) - 1‖ < ε₀}.indicator w g ∂ν := by
-  set O := {g : unitary A | ‖(g : A) - 1‖ < ε₀}
-  have hO : IsOpen O := isOpen_lt (continuous_subtype_val.sub continuous_const).norm
-    continuous_const
-  have hO₁ : (1 : unitary A) ∈ O := by simp [O, hε₀]
-  have hint : Integrable (O.indicator w) ν :=
-    (Integrable.of_bound hw.aestronglyMeasurable C
-      (Eventually.of_forall fun g ↦ by
-        rw [Real.norm_of_nonneg (hw₀ g).le]; exact hwC g)).indicator hO.measurableSet
-  rw [integral_pos_iff_support_of_nonneg (fun g ↦ Set.indicator_nonneg (fun g _ ↦ (hw₀ g).le) g)
-    hint]
-  have hsupp : Function.support (O.indicator w) = O := by
-    rw [Set.support_indicator, Function.support_eq_univ fun g ↦ (hw₀ g).ne',
-      Set.inter_univ]
-  rw [hsupp]
-  exact hO.measure_pos ν ⟨1, hO₁⟩
 
 /-! ### The block average with averaged contour variables (0.12) -/
 
