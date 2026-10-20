@@ -39,10 +39,11 @@ These transformations compose as the bijections do (`cubicalTransformation_mul`,
 `cubicalTransformation_one`), so the affine signed permutations act on gauge fields through the
 homomorphism `latticeIsometry`. The image of the square at `x` spanned by `i < j` is the square
 with lowest corner `loopCorner …` spanned by `σ i`, `σ j` (`plaquetteMap`); the plaquettes through a
-link move with the link (`plaquetteMap_plaquette`). The holonomy of the image plaquette is
-conjugate to the old one or to its inverse (`exists_loopHolonomy_eq`). Hence for a plaquette
-energy which is a class function invariant under inversion — Wilson's `n − re tr ρ` is one —
-every cubical bijection is a symmetry of the potential
+link move with the link (`plaquetteMap_plaquette`), and translating a plaquette by `t e ρ`
+translates its image by `s ρ t e (σ ρ)` (`plaquetteMap_translate`). The holonomy of the image
+plaquette is conjugate to the old one or to its inverse (`exists_loopHolonomy_eq`). Hence for a
+plaquette energy which is a class function invariant under inversion — Wilson's `n − re tr ρ` is
+one — every cubical bijection is a symmetry of the potential
 (`map_cubicalTransformation_plaquettePotential`), of the action on a finite lattice
 (`sum_apply_plaquetteHolonomy_cubicalTransformation`) and of the Gibbsian specification at every
 coupling (`isInvariant_cubicalTransformation_gibbsSpecification`); the translations are symmetries
@@ -551,6 +552,21 @@ theorem plaquetteMap_ofNe (e : ι → X) (φ : X ≃ X) (σ : Equiv.Perm ι) (s 
   · rw [LatticePlaquette.ofNe_eq_of_lt _ h' rfl rfl rfl, plaquetteMap_apply]
   · rw [LatticePlaquette.ofNe_eq_of_gt _ h' rfl rfl rfl, plaquetteMap_apply, loopCorner_swap,
       ← LatticePlaquette.ofNe_comm]
+
+/-- **The plaquette map intertwines the translations**: translating a plaquette by `t e ρ`
+translates its image by `s ρ t e (σ ρ)`. -/
+theorem plaquetteMap_translate (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i))
+    (p : LatticePlaquette X ι) (ρ : ι) (t : ℤˣ) :
+    plaquetteMap e φ σ s (LatticePlaquette.translate ((t : ℤ) • e ρ) p) =
+      LatticePlaquette.translate (((s ρ * t : ℤˣ) : ℤ) • e (σ ρ)) (plaquetteMap e φ σ s p) := by
+  have hc (y : X) : loopCorner e (y + ((s ρ * t : ℤˣ) : ℤ) • e (σ ρ)) (σ p.dir1) (s p.dir1)
+      (σ p.dir2) (s p.dir2) =
+      loopCorner e y (σ p.dir1) (s p.dir1) (σ p.dir2) (s p.dir2) + ((s ρ * t : ℤˣ) : ℤ) • e (σ ρ) :=
+    by simp only [loopCorner]; abel
+  simp only [plaquetteMap_apply, LatticePlaquette.translate_apply, cubical_add_zsmul hφ, hc]
+  rcases lt_or_gt_of_ne (σ.injective.ne p.dir1_lt_dir2.ne) with h | h
+  · simp only [LatticePlaquette.ofNe_eq_of_lt _ h rfl rfl rfl]
+  · simp only [LatticePlaquette.ofNe_eq_of_gt _ h rfl rfl rfl]
 
 /-- **The plaquettes through a link move with the link**: the plaquette through `l` spanned with
 `ν` on the side `b` goes to the plaquette through `linkMap l` spanned with `σ ν`, on the side `b`
