@@ -408,6 +408,7 @@ public import GibbsMeasure.Specification.LargeDeviationsCorollaries
 public import GibbsMeasure.Specification.LocalGroundStates
 public import GibbsMeasure.Specification.PatternPercolation
 public import GibbsMeasure.Specification.ReflectionPositivity
+public import GibbsMeasure.Specification.ReflectionPositivity.TraceHolder
 public import GibbsMeasure.Specification.PeriodicGibbs
 public import GibbsMeasure.Specification.PeriodicGibbsLimits
 public import GibbsMeasure.Specification.PeriodicGibbsSymmetry
@@ -509,3 +510,9 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Fa
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Cauchy
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Metric
+public import GibbsMeasure.Model.LatticeGauge.Wilson
+public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
+public import GibbsMeasure.Model.LatticeGauge.WilsonUniqueness
+
+public import GibbsMeasure.Model.AbelianGauge.ReflectionPositivity

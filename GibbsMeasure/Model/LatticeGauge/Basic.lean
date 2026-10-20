@@ -204,4 +204,68 @@ theorem plaquetteHolonomy_ofAdd [AddCommGroup X] [LinearOrder ι] [Fintype ι] {
   simp only [plaquetteHolonomy, squareHolonomy, LatticeLink.equivCubicalCell_apply,
     ← ofAdd_neg, ← ofAdd_add, sub_eq_add_neg]
 
+/-! ### The boundary links of a plaquette and the plaquettes through a link -/
+
+namespace LatticePlaquette
+
+variable [DecidableEq X] [DecidableEq ι]
+
+/-- The boundary links of the plaquette `⟨x, μ, ν⟩`: `⟨x, μ⟩`, `⟨x + e μ, ν⟩`, `⟨x + e ν, μ⟩` and
+`⟨x, ν⟩`, the links whose transports enter its holonomy. -/
+def links [Add X] [LT ι] (e : ι → X) (p : LatticePlaquette X ι) : Finset (LatticeLink X ι) :=
+  {⟨p.site, p.dir1⟩, ⟨p.site + e p.dir1, p.dir2⟩, ⟨p.site + e p.dir2, p.dir1⟩, ⟨p.site, p.dir2⟩}
+
+theorem mem_links [Add X] [LT ι] {e : ι → X} {p : LatticePlaquette X ι} {l : LatticeLink X ι} :
+    l ∈ p.links e ↔ l = ⟨p.site, p.dir1⟩ ∨ l = ⟨p.site + e p.dir1, p.dir2⟩ ∨
+      l = ⟨p.site + e p.dir2, p.dir1⟩ ∨ l = ⟨p.site, p.dir2⟩ := by
+  simp [links]
+
+theorem card_links_le [Add X] [LT ι] (e : ι → X) (p : LatticePlaquette X ι) :
+    (p.links e).card ≤ 4 :=
+  Finset.card_le_four
+
+theorem links_nonempty [Add X] [LT ι] (e : ι → X) (p : LatticePlaquette X ι) :
+    (p.links e).Nonempty :=
+  Finset.insert_nonempty _ _
+
+end LatticePlaquette
+
+namespace LatticeLink
+
+variable [AddGroup X] [LinearOrder ι]
+
+/-- The plaquettes with the link `l` on their boundary, indexed by the other direction `ν` of the
+square and its side: the square spanned by `l.dir` and `ν` at `l.site` (`b = false`) or at
+`l.site - e ν` (`b = true`). -/
+def plaquette (e : ι → X) (l : LatticeLink X ι) (ν : {ν // ν ≠ l.dir}) (b : Bool) :
+    LatticePlaquette X ι :=
+  if h : l.dir < ν then ⟨cond b (l.site - e ν) l.site, l.dir, ν, h⟩
+  else ⟨cond b (l.site - e ν) l.site, ν, l.dir, lt_of_le_of_ne (not_lt.1 h) ν.2⟩
+
+/-- Every plaquette through `l` is one of the `2 (|ι| - 1)` squares `l.plaquette e ν b`. -/
+theorem exists_eq_plaquette [DecidableEq X] [DecidableEq ι] {e : ι → X} {l : LatticeLink X ι}
+    {p : LatticePlaquette X ι} (h : l ∈ p.links e) : ∃ ν b, p = l.plaquette e ν b := by
+  obtain ⟨x, μ, ν, hμν⟩ := p
+  rcases LatticePlaquette.mem_links.1 h with rfl | rfl | rfl | rfl
+  · exact ⟨⟨ν, hμν.ne'⟩, false, by simp [plaquette, hμν]⟩
+  · exact ⟨⟨μ, hμν.ne⟩, true, by simp [plaquette, hμν.not_gt]⟩
+  · exact ⟨⟨ν, hμν.ne'⟩, true, by simp [plaquette, hμν]⟩
+  · exact ⟨⟨μ, hμν.ne⟩, false, by simp [plaquette, hμν.not_gt]⟩
+
+/-- The plaquettes through `l` lie among the squares `l.plaquette e ν b`. -/
+theorem setOf_mem_links_subset_range [DecidableEq X] [DecidableEq ι] (e : ι → X)
+    (l : LatticeLink X ι) :
+    {p : LatticePlaquette X ι | l ∈ p.links e} ⊆
+      Set.range fun q : {ν // ν ≠ l.dir} × Bool ↦ l.plaquette e q.1 q.2 :=
+  fun _ hp ↦ by
+    obtain ⟨ν, b, rfl⟩ := exists_eq_plaquette hp
+    exact ⟨(ν, b), rfl⟩
+
+/-- A link lies on finitely many plaquettes. -/
+theorem finite_setOf_mem_links [DecidableEq X] [DecidableEq ι] [Finite ι] (e : ι → X)
+    (l : LatticeLink X ι) : {p : LatticePlaquette X ι | l ∈ p.links e}.Finite :=
+  (Set.finite_range _).subset (setOf_mem_links_subset_range e l)
+
+end LatticeLink
+
 end LatticeGauge
