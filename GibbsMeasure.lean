@@ -408,6 +408,7 @@ public import GibbsMeasure.Specification.LargeDeviationsCorollaries
 public import GibbsMeasure.Specification.LocalGroundStates
 public import GibbsMeasure.Specification.PatternPercolation
 public import GibbsMeasure.Specification.ReflectionPositivity
+public import GibbsMeasure.Specification.ReflectionPositivity.TraceHolder
 public import GibbsMeasure.Specification.PeriodicGibbs
 public import GibbsMeasure.Specification.PeriodicGibbsLimits
 public import GibbsMeasure.Specification.PeriodicGibbsSymmetry
