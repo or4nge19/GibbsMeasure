@@ -533,3 +533,15 @@ public import GibbsMeasure.Model.LatticeGauge.SmallField
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix.Unitary
 public import GibbsMeasure.Model.LatticeGauge.GaugeFixingWeight
 public import GibbsMeasure.Model.LatticeGauge.SpecialUnitary
+public import GibbsMeasure.Model.AbelianGauge.DiagonalReflection
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.InfiniteVolume
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Pressure
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.InfiniteVolume
+public import GibbsMeasure.Model.AbelianGauge.AntidiagonalReflection
+public import GibbsMeasure.Mathlib.RingTheory.Nilpotent.Exp
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Semilinear
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Exponential
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BerezinConjugation
+public import GibbsMeasure.Mathlib.Analysis.Calculus.MixedFwdDiff
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Separation
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative

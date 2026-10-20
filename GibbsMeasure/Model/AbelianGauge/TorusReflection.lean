@@ -8,14 +8,19 @@ module
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Face
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Reflection
 public import GibbsMeasure.Mathlib.Data.ZMod.Basic
-public import GibbsMeasure.Specification.ReflectionPositivity
+public import GibbsMeasure.Specification.PeriodicGibbs
 
 /-!
-# Coordinate link reflections of cubical tori
+# Coordinate reflections of cubical tori
 
-The existing site reflection `torusReflAt` acts on cubical cells of every degree.
+The link reflection `torusReflAt` acts on cubical cells of every degree.
 The positive half consists of the cells whose vertices have reflected coordinate less
 than `N`. The two cuts are between layers `-1, 0` and `N - 1, N`.
+
+The site reflection `hatReflAt` fixes the planes at coordinates `0` and `N`.
+Its upper cells have relative interior in the intervening open slab. Its boundary
+cells lie in the planes, and it has no cut cells. Both reflections are constructed
+as `SplitReflection`s in every dimension and degree, including the two-layer torus.
 -/
 
 @[expose] public section
@@ -203,6 +208,163 @@ def torusLink (N : ℕ) [NeZero N] (μ : Fin d) :
     by_contra h
     obtain ⟨j, b, rfl⟩ := exists_face_of_coboundary_single_ne_zero h
     exact hσ (mem_torusLink_cut_of_face_mem μ j b hc)
+
+end SplitReflection
+
+namespace LatticeReflection
+
+/-- The coordinate site reflection of the even torus, on all degrees of cubical cells. -/
+def torusSite (N : ℕ) (μ : Fin d) :
+    LatticeReflection (X := Fin d → ZMod (2 * N)) (Pi.single · 1) :=
+  { torusLink N μ with
+    toFun := hatReflAt N μ
+    map_add_step x i := by
+      have h := congrArg (· + Pi.single μ 1) ((torusLink N μ).map_add_step x i)
+      simpa only [torusLink, hatReflAt_eq_torusReflAt_add_single, add_right_comm] using h
+    toFun_toFun := hatReflAt_hatReflAt μ }
+
+omit [NeZero N] in
+theorem torusSite_cellMap (μ : Fin d)
+    (c : CubicalCell (Fin d → ZMod (2 * N)) (Fin d) k) :
+    (torusSite N μ).cellMap c =
+      ⟨if μ ∈ (c.dirs : Finset (Fin d)) then torusReflAt N μ c.site
+        else hatReflAt N μ c.site, c.dirs⟩ := by
+  apply CubicalCell.ext
+  · simp only [cellMap, torusSite, torusLink, Equiv.refl_apply]
+    split_ifs with h <;> simp [Finset.sum_filter, h, hatReflAt_sub_single]
+  · apply Subtype.ext
+    simp [cellMap, torusSite, torusLink, Set.powersetCard.map]
+
+omit [NeZero N] in
+theorem torusSite_orientation (μ : Fin d) (I : Finset (Fin d)) :
+    orientation (R := ℤ) (torusSite N μ).dirs (torusSite N μ).sign I =
+      if μ ∈ I then -1 else 1 :=
+  torusLink_orientation (N := N) μ I
+
+theorem torusSite_cellMap_eq_self_iff (μ : Fin d)
+    (c : CubicalCell (Fin d → ZMod (2 * N)) (Fin d) k) :
+    (torusSite N μ).cellMap c = c ↔
+      μ ∉ (c.dirs : Finset (Fin d)) ∧ (c.site μ = 0 ∨ c.site μ = N) := by
+  constructor
+  · intro h
+    have hs := congrArg CubicalCell.site h
+    by_cases hμ : μ ∈ (c.dirs : Finset (Fin d))
+    · simp only [torusSite_cellMap, hμ, ite_true] at hs
+      exact (torusReflAt_ne_self μ c.site hs).elim
+    · refine ⟨hμ, ?_⟩
+      simpa only [torusSite_cellMap, hμ, ite_false, hatReflAt_eq_self_iff] using hs
+  · rintro ⟨hμ, hx⟩
+    rw [torusSite_cellMap, ite_eq_right hμ, hatReflAt_eq_self_iff.mpr hx]
+
+theorem mem_torusSite_boundary_iff (μ : Fin d)
+    (c : CubicalCell (Fin d → ZMod (2 * N)) (Fin d) k) :
+    c ∈ (torusSite N μ).boundary k ↔
+      μ ∉ (c.dirs : Finset (Fin d)) ∧ (c.site μ = 0 ∨ c.site μ = N) := by
+  constructor
+  · exact fun h ↦ (torusSite_cellMap_eq_self_iff μ c).mp h.1
+  · intro h
+    exact ⟨(torusSite_cellMap_eq_self_iff μ c).mpr h,
+      by rw [torusSite_orientation, ite_eq_right h.1]⟩
+
+@[simp]
+theorem torusSite_cut (μ : Fin d) : (torusSite N μ).cut k = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro c h
+  have hμ := ((torusSite_cellMap_eq_self_iff μ c).mp h.1).1
+  have ho := h.2
+  rw [torusSite_orientation, ite_eq_right hμ] at ho
+  norm_num at ho
+
+end LatticeReflection
+
+/-- Cells with relative interior in the open slab between the two fixed site planes.
+Cells spanning the reflected direction can start on the plane at zero. -/
+def torusSiteUpperCells (N : ℕ) (μ : Fin d) (k : ℕ) :
+    Set (CubicalCell (Fin d → ZMod (2 * N)) (Fin d) k) :=
+  {c | (c.site μ).val < N ∧ (μ ∉ (c.dirs : Finset (Fin d)) → 0 < (c.site μ).val)}
+
+/-- The upper cells together with the boundary cells form the closed slab.
+For `N = 1`, the strict inequality on spanning cells distinguishes the two links. -/
+theorem mem_torusSite_upper_union_boundary_iff (μ : Fin d)
+    (c : CubicalCell (Fin d → ZMod (2 * N)) (Fin d) k) :
+    c ∈ torusSiteUpperCells N μ k ∪ (LatticeReflection.torusSite N μ).boundary k ↔
+      (c.site μ).val ≤ N ∧
+        (μ ∈ (c.dirs : Finset (Fin d)) → (c.site μ).val < N) := by
+  have hN : N < 2 * N := by have := NeZero.pos N; omega
+  simp only [Set.mem_union, torusSiteUpperCells, Set.mem_ofPred_eq,
+    LatticeReflection.mem_torusSite_boundary_iff, ← ZMod.val_eq_zero,
+    ZMod.eq_natCast_iff_val_eq hN]
+  by_cases hμ : μ ∈ (c.dirs : Finset (Fin d)) <;>
+    simp only [hμ, not_true_eq_false, not_false_eq_true, true_implies, false_implies,
+      true_and, false_and, and_true, or_false] <;> omega
+
+/-- Reflection exchanges the two open site slabs. -/
+theorem torusSite_cellMap_mem_upper_iff (μ : Fin d)
+    (c : CubicalCell (Fin d → ZMod (2 * N)) (Fin d) k) :
+    (LatticeReflection.torusSite N μ).cellMap c ∈ torusSiteUpperCells N μ k ↔
+      if μ ∈ (c.dirs : Finset (Fin d)) then N ≤ (c.site μ).val
+      else N < (c.site μ).val := by
+  have hz := (c.site μ).val_lt
+  have hN := NeZero.pos N
+  by_cases hμ : μ ∈ (c.dirs : Finset (Fin d))
+  · simp only [LatticeReflection.torusSite_cellMap, hμ, ite_true, torusSiteUpperCells,
+      Set.mem_ofPred_eq, torusReflAt_apply_self, not_true_eq_false, false_implies,
+      and_true, ZMod.val_neg_one_sub]
+    omega
+  · simp only [LatticeReflection.torusSite_cellMap, hμ, ite_false, torusSiteUpperCells,
+      Set.mem_ofPred_eq, hatReflAt_apply_self, not_false_eq_true, true_implies,
+      ZMod.val_neg_eq_ite]
+    split_ifs <;> omega
+
+/-- Every face of a cell in the closed site slab is in the same closed slab. -/
+theorem face_mem_torusSite_upper_union_boundary (μ : Fin d)
+    {c : CubicalCell (Fin d → ZMod (2 * N)) (Fin d) (k + 1)}
+    (hc : c ∈ torusSiteUpperCells N μ (k + 1) ∪
+      (LatticeReflection.torusSite N μ).boundary (k + 1))
+    (j : (c.dirs : Finset (Fin d))) (b : Bool) :
+    c.face (Pi.single · 1) j b ∈ torusSiteUpperCells N μ k ∪
+      (LatticeReflection.torusSite N μ).boundary k := by
+  rw [mem_torusSite_upper_union_boundary_iff] at hc ⊢
+  by_cases hj : (j : Fin d) = μ
+  · have hμ : μ ∈ (c.dirs : Finset (Fin d)) := hj ▸ j.2
+    have hlt := hc.2 hμ
+    have hN := NeZero.pos N
+    have hadd : (c.site μ + 1).val ≤ N := by
+      rw [ZMod.val_add_one_eq_ite, ite_eq_right (by omega)]
+      omega
+    cases b <;> simp [CubicalCell.face, hj, hc.1, hadd]
+  · have hμj := Ne.symm hj
+    cases b <;>
+      simp only [CubicalCell.face_site, CubicalCell.face_dirs, Bool.false_eq_true,
+        ite_false, ite_true, Pi.add_apply, Pi.single_eq_of_ne hμj, add_zero, Finset.mem_erase]
+    all_goals exact ⟨hc.1, fun h ↦ hc.2 h.2⟩
+
+namespace SplitReflection
+
+/-- The coordinate site reflection is split in every dimension and degree. -/
+def torusSite (N : ℕ) [NeZero N] (μ : Fin d) :
+    SplitReflection (X := Fin d → ZMod (2 * N)) (Pi.single · 1) where
+  toLatticeReflection := LatticeReflection.torusSite N μ
+  upper := torusSiteUpperCells N μ
+  cellMap_not_mem_upper {k} {c} h h' := by
+    have hl := (torusSite_cellMap_mem_upper_iff μ c).mp h'
+    have hu := h.1
+    split_ifs at hl <;> omega
+  mem_upper_or_cellMap_mem_upper {k} {c} hc := by
+    rw [torusSite_cellMap_mem_upper_iff]
+    have hN : N < 2 * N := by have := NeZero.pos N; omega
+    rw [Ne, LatticeReflection.torusSite_cellMap_eq_self_iff,
+      ← ZMod.val_eq_zero, ZMod.eq_natCast_iff_val_eq hN] at hc
+    by_cases hμ : μ ∈ (c.dirs : Finset (Fin d)) <;>
+      simp only [torusSiteUpperCells, Set.mem_ofPred_eq, hμ, not_true_eq_false,
+        not_false_eq_true, true_implies, false_implies, true_and, false_and, and_true,
+        ite_true, ite_false] at hc ⊢ <;> omega
+  incidence_upper hσ hc := by
+    by_contra h
+    obtain ⟨j, b, rfl⟩ := exists_face_of_coboundary_single_ne_zero h
+    exact hc (face_mem_torusSite_upper_union_boundary μ hσ j b)
+  incidence_cut hσ _ := by simp at hσ
+  incidence_not_cut _ hc := by simp at hc
 
 end SplitReflection
 
