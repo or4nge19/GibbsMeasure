@@ -595,3 +595,10 @@ public import GibbsMeasure.Mathlib.Probability.Moments.JointCumulant
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitary
 public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuitySpecialUnitary
+public import GibbsMeasure.Specification.RandomField.CochainSymmetry
+public import GibbsMeasure.Specification.RandomField.LatticeMirror
+public import GibbsMeasure.Specification.RandomField.PeriodicExtension
+public import GibbsMeasure.Specification.RandomField.TorusMirror
+public import GibbsMeasure.Specification.RandomField.FoldedArray
+public import GibbsMeasure.Specification.RandomField.CellStructure
+public import GibbsMeasure.Specification.RandomField.CompatibleCells
