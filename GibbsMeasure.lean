@@ -516,3 +516,4 @@ public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
 public import GibbsMeasure.Model.LatticeGauge.WilsonUniqueness
 
 public import GibbsMeasure.Model.AbelianGauge.ReflectionPositivity
+public import GibbsMeasure.Model.AbelianGauge.TorusReflection
