@@ -546,3 +546,10 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BerezinConjugat
 public import GibbsMeasure.Mathlib.Analysis.Calculus.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Separation
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.Jacobian
+public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Chart
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unitary
+public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuity
+public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuityBarycentric
