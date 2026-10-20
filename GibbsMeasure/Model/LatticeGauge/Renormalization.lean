@@ -12,6 +12,8 @@ public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unique
+public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 
 /-!
 # The block renormalization transformation of a lattice gauge field
@@ -30,8 +32,9 @@ links, hence almost everywhere measurable for every measure restricted to it
 (`aemeasurable_torusBlockAverageMap`).
 
 **The renormalization transformation** (`blockTransform ν D M ρ`, T. Bałaban, CMP 109 (1987),
-(0.13), (0.17)). For a block-averaging map `M` from fine to coarse configurations, a domain `D`
-and a density `ρ ≥ 0` of fine configurations with respect to the product Haar measure `ν^L`,
+(0.13), (0.17)). For a block-averaging map `M` from fine configurations with values in a group `G`
+to coarse configurations with values in a group `H`, a domain `D` and a density `ρ ≥ 0` of fine
+configurations with respect to the product prior `ν^L`,
 
   `T ρ = (ρ · 1_D · ν^L) ∘ M⁻¹`,
 
@@ -41,8 +44,8 @@ the image under `M` of the measure with density `ρ` on `D`: the kernel `∏_c �
   ((0.13) with `t(V, U) = δ(M U, V)`);
 * `blockTransform_apply_univ`: its total mass is `∫_D ρ dν^L`;
 * `map_gaugeTransform_blockTransform`: for a bi-invariant `ν`, `D` and `ρ` gauge invariant and
-  `M` moving a gauge transformation of the fine torus to its restriction to the block centres,
-  `Tρ` is invariant under every gauge transformation of the coarse torus;
+  `M` moving a gauge transformation `u` of the fine torus to `π ∘ u` at the block centres, for a
+  homomorphism `π : G →* H`, `Tρ` is invariant under every coarse gauge transformation `π ∘ v`;
 * `blockTransform_prod_mul_of_covariant`: (0.16), the Faddeev–Popov insertion of the normalised
   gauge-fixing product `∏_x f (W x U) / z` of contour variables moved by the frame at `x` alone
   leaves `Tρ` unchanged when `ρ` is invariant under the gauge transformations equal to `1` at the
@@ -51,7 +54,12 @@ the image under `M` of the measure with density `ρ` on `D`: the kernel `∏_c �
 * `blockTransform_absolutelyContinuous`: if `M` intertwines transformations of the fine fields
   preserving `ν^L` and `D` with the right translations of the coarse field, then `Tρ` is
   absolutely continuous with respect to the product Haar measure of the coarse torus. For the
-  block averages (0.4) and (0.12) these transformations are not constructed here.
+  block averages (0.4) and (0.12) these transformations are not constructed here;
+* `blockTransformDensity`, `blockTransformAction`: the density `d(Tρ)/dνH^{coarse}` and the
+  effective action `A_{k+1} = log (d(Tρ)/dνH^{coarse})` with values in `EReal`, with
+  `Tρ = νH^{coarse}.withDensity (exp A_{k+1})` when `Tρ ≪ νH^{coarse}`
+  (`blockTransform_eq_withDensity_density`) and coarse gauge invariance almost everywhere
+  (`blockTransformDensity_gaugeTransform_ae`).
 With the double-contour average (0.4) on its domain this is `torusBlockTransform`
 (`lintegral_torusBlockTransform`, `torusBlockTransform_apply_univ`,
 `map_gaugeTransform_torusBlockTransform`, `torusBlockTransform_prod_mul_of_covariant`, and with the
@@ -189,6 +197,296 @@ end Torus
 
 /-! ### The renormalization transformation -/
 
+/-! ### The block renormalization transformation -/
+
+section BlockTransform
+
+variable {G H : Type*} [Group G] [MeasurableSpace G] [Group H] [MeasurableSpace H] {L N : ℕ}
+  [NeZero L] [NeZero N]
+
+/-- **The block renormalization transformation** with a block-averaging map `M` on a domain `D`
+(CMP 109 (0.13), (0.17)): the image under `M` of the measure with density `ρ` with respect to the
+product prior `ν^L` restricted to `D`. Fine fields take values in a group `G`, coarse fields in a
+group `H`: `G = H = U(n)` for unitary fields, and `G = SU(n)`, `H = U(n)` for special unitary
+fields averaged with the principal logarithm. The kernel `∏_c δ(M(U)(c) V(c)⁻¹)` of (0.17) is this
+push-forward, never a density. -/
+noncomputable def blockTransform (ν : Measure G)
+    (D : Set (LatticeLink (ι → ZMod (L * N)) ι → G))
+    (M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → H)
+    (ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞) :
+    Measure (LatticeLink (ι → ZMod N) ι → H) :=
+  (((Measure.pi fun _ ↦ ν).restrict D).withDensity ρ).map M
+
+variable (ν : Measure G) {D : Set (LatticeLink (ι → ZMod (L * N)) ι → G)}
+  {M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → H}
+  {ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞}
+
+omit [Group G] [Group H] in
+/-- **Expectations under the transformed measure** (0.13): `∫ F d(Tρ) = ∫_D ρ (F ∘ M) dν^L`. -/
+theorem lintegral_blockTransform (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (hρ : Measurable ρ) {F : (LatticeLink (ι → ZMod N) ι → H) → ℝ≥0∞}
+    (hF : Measurable F) :
+    ∫⁻ V, F V ∂blockTransform ν D M ρ = ∫⁻ U in D, ρ U * F (M U) ∂Measure.pi fun _ ↦ ν := by
+  rw [blockTransform, lintegral_map' hF.aemeasurable
+    (hM.mono_ac (withDensity_absolutelyContinuous _ _))]
+  exact lintegral_withDensity_eq_lintegral_mul₀ hρ.aemeasurable (hF.comp_aemeasurable hM)
+
+omit [Group G] [Group H] in
+/-- **Total mass of the transformed measure**: `(Tρ)(everything) = ∫_D ρ dν^L`. -/
+theorem blockTransform_apply_univ (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (hρ : Measurable ρ) :
+    blockTransform ν D M ρ univ = ∫⁻ U in D, ρ U ∂Measure.pi fun _ ↦ ν := by
+  simpa using lintegral_blockTransform ν hM hρ (F := fun _ ↦ 1) measurable_const
+
+omit [Group G] [Group H] in
+/-- The transformed measure is finite when `ρ` has finite integral over `D`. -/
+theorem isFiniteMeasure_blockTransform (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (hρ : Measurable ρ) (hfin : ∫⁻ U in D, ρ U ∂(Measure.pi fun _ ↦ ν) ≠ ∞) :
+    IsFiniteMeasure (blockTransform ν D M ρ) :=
+  ⟨by rw [blockTransform_apply_univ ν hM hρ]; exact hfin.lt_top⟩
+
+omit [Group G] in
+/-- **Absolute continuity of the renormalization transformation from intertwining.** Let `ν` be a
+finite measure on `G` and `νH` a Haar probability on a compact group `H`. Suppose that for every
+coarse field `g` there is a transformation `Φ g` of the fine fields preserving `ν^L` and the
+domain `D`, with `M (Φ g U) = M U * g` on `D`. Then the image of `ν^L` restricted to `D` under `M`
+is a right-invariant finite measure on the compact group of coarse fields, hence a multiple of its
+Haar measure `νH^{coarse}` (`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`), and
+`Tρ ≪ νH^{coarse}` for every density `ρ`. -/
+theorem blockTransform_absolutelyContinuous [TopologicalSpace H] [IsTopologicalGroup H]
+    [CompactSpace H] [BorelSpace H] [SecondCountableTopology H] [IsFiniteMeasure ν]
+    (νH : Measure H) [IsProbabilityMeasure νH] [νH.IsHaarMeasure] (hD : MeasurableSet D)
+    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (Φ : (LatticeLink (ι → ZMod N) ι → H) →
+      (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod (L * N)) ι → G)
+    (hΦ : ∀ g, MeasurePreserving (Φ g) (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν))
+    (hΦD : ∀ g, Φ g ⁻¹' D = D) (hMΦ : ∀ g, ∀ U ∈ D, M (Φ g U) = M U * g) :
+    blockTransform ν D M ρ ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ νH := by
+  set P := (Measure.pi fun _ ↦ ν).restrict D
+  have hPΦ (g : LatticeLink (ι → ZMod N) ι → H) : MeasurePreserving (Φ g) P P := by
+    have h := (hΦ g).restrict_preimage hD
+    rwa [hΦD g] at h
+  have hright : (P.map M).IsMulRightInvariant := ⟨fun g ↦ by
+    rw [AEMeasurable.map_map_of_aemeasurable (measurable_mul_const g).aemeasurable hM]
+    have hae : (· * g) ∘ M =ᵐ[P] M ∘ Φ g := by
+      filter_upwards [ae_restrict_mem hD] with U hU
+      simp [hMΦ g U hU]
+    rw [Measure.map_congr hae, ← AEMeasurable.map_map_of_aemeasurable
+      (by rw [(hPΦ g).map_eq]; exact hM) (hPΦ g).measurable.aemeasurable, (hPΦ g).map_eq]⟩
+  have hac : P.map M ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ νH :=
+    Measure.absolutelyContinuous_of_isMulRightInvariant _ _
+  refine Measure.AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_
+  have hPB : P (M ⁻¹' B) = 0 := by
+    rw [← Measure.map_apply_of_aemeasurable hM hB]
+    exact hac hB0
+  rw [blockTransform, Measure.map_apply_of_aemeasurable
+    (hM.mono_ac (withDensity_absolutelyContinuous _ _)) hB]
+  exact withDensity_absolutelyContinuous P ρ hPB
+
+/-- **Gauge invariance of the renormalization transformation.** Let `ν` be left- and
+right-invariant, `D` and the density `ρ` invariant under every gauge transformation of the fine
+torus, and `M` move a gauge transformation `u` of the fine torus to the coarse gauge
+transformation `π ∘ u` restricted to the block centres, for a homomorphism `π : G →* H`. Then
+`Tρ` is invariant under every coarse gauge transformation `π ∘ v`: `v` is the restriction to the
+centres of the fine gauge transformation `v ∘ torusBlockIndex`. -/
+theorem map_gaugeTransform_blockTransform [MeasurableMul G] [MeasurableMul H] [SigmaFinite ν]
+    [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (π : G →* H) (hD : MeasurableSet D)
+    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (hDu : ∀ u U, gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈ D ↔
+      U ∈ D)
+    (hMu : ∀ u U, M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (π ∘ u ∘ torusBlockCenter L N) (M U))
+    (hρ : Measurable ρ)
+    (hρu : ∀ u U, ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      ρ U) (v : (ι → ZMod N) → G) :
+    (blockTransform ν D M ρ).map
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (π ∘ v)) =
+      blockTransform ν D M ρ := by
+  classical
+  set μ' := ((Measure.pi fun _ ↦ ν).restrict D).withDensity ρ
+  set u : (ι → ZMod (L * N)) → G := v ∘ torusBlockIndex L N
+  set T := gaugeTransform (G := G) LatticeLink.site
+    (LatticeLink.target (Pi.single · (1 : ZMod (L * N)))) u with hT_def
+  have hv : π ∘ u ∘ torusBlockCenter L N = π ∘ v := by
+    ext1 z
+    simp [u, torusBlockIndex_torusBlockCenter]
+  have hT : Measurable T := measurable_gaugeTransform _ _ u
+  -- the fine gauge transformation preserves `μ'`
+  have hg : Measurable (D.indicator ρ) := hρ.indicator hD
+  have hgu (U : LatticeLink (ι → ZMod (L * N)) ι → G) :
+      D.indicator ρ (T U) = D.indicator ρ U := by
+    rw [indicator_apply, indicator_apply, hT_def, hDu, hρu]
+  have hpres := measurePreserving_gaugeTransform (L := LatticeLink (ι → ZMod (L * N)) ι)
+    LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν u
+  have hinv : μ'.map T = μ' := by
+    simp only [μ', ← withDensity_indicator hD]
+    ext s hs
+    rw [Measure.map_apply hT hs, withDensity_apply _ (hT hs), withDensity_apply _ hs]
+    calc ∫⁻ U in T ⁻¹' s, D.indicator ρ U ∂(Measure.pi fun _ ↦ ν)
+        = ∫⁻ U in T ⁻¹' s, D.indicator ρ (T U) ∂(Measure.pi fun _ ↦ ν) := by
+          simp only [hgu]
+      _ = ∫⁻ U in s, D.indicator ρ U ∂(Measure.pi fun _ ↦ ν) := by
+          rw [← setLIntegral_map hs hg hT, hpres.map_eq]
+  have hM' : AEMeasurable M μ' := hM.mono_ac (withDensity_absolutelyContinuous _ _)
+  have hcomm : gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (π ∘ v) ∘ M =
+      M ∘ T := by
+    ext1 U
+    rw [comp_apply, comp_apply, hT_def, hMu, hv]
+  rw [blockTransform, AEMeasurable.map_map_of_aemeasurable
+      (measurable_gaugeTransform _ _ (π ∘ v)).aemeasurable hM', hcomm,
+    ← AEMeasurable.map_map_of_aemeasurable (by rw [hinv]; exact hM') hT.aemeasurable, hinv]
+
+/-- **Gauge fixing inside the renormalization transformation** (CMP 109 (0.15)–(0.16)). Let `ν`
+be a left- and right-invariant probability, `f ≥ 0` with `z = ∫ f dν ≠ 0`, `D` and `M` as in
+`map_gaugeTransform_blockTransform`, and `ρ` invariant under the gauge transformations equal to
+`1` at the block centres. Let the contour variables `W x`, for the sites `x` that are not
+centres, be measurable and moved by the frame at `x` alone under these gauge transformations.
+Multiplying `ρ` by `∏_x f (W x U) / z` does not change `Tρ`. -/
+theorem blockTransform_prod_mul_of_covariant [MeasurableMul₂ G] [MeasurableInv G]
+    [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (π : G →* H)
+    (hD : MeasurableSet D) (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (hDu : ∀ u U, gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈ D ↔
+      U ∈ D)
+    (hMu : ∀ u U, M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (π ∘ u ∘ torusBlockCenter L N) (M U))
+    (W : (ι → ZMod (L * N)) → (LatticeLink (ι → ZMod (L * N)) ι → G) → G)
+    (hWm : ∀ x, Measurable (W x))
+    (hW : ∀ u : (ι → ZMod (L * N)) → G, (∀ z, u (torusBlockCenter L N z) = 1) →
+      ∀ x ∉ Finset.univ.image (torusBlockCenter L N), ∀ U,
+        W x (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+          W x U * (u x)⁻¹)
+    {f : G → ℝ} (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g) (hz : ∫ g, f g ∂ν ≠ 0)
+    (hρ : Measurable ρ)
+    (hρu : ∀ u : (ι → ZMod (L * N)) → G, (∀ z, u (torusBlockCenter L N z) = 1) → ∀ U,
+      ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) :
+    blockTransform ν D M (fun U ↦ ENNReal.ofReal
+        (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ, f (W x U) / ∫ g, f g ∂ν) * ρ U) =
+      blockTransform ν D M ρ := by
+  classical
+  set R := Finset.univ.image (torusBlockCenter (ι := ι) L N)
+  set g : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞ := fun U ↦ ENNReal.ofReal
+    (∏ x ∈ Rᶜ, f (W x U) / ∫ g, f g ∂ν)
+  have hR (u : (ι → ZMod (L * N)) → G) (hu : ∀ r ∈ R, u r = 1) (z : ι → ZMod N) :
+      u (torusBlockCenter L N z) = 1 :=
+    hu _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
+  have hgm : Measurable g := ENNReal.measurable_ofReal.comp
+    (Finset.measurable_prod _ fun x _ ↦ (hf.comp (hWm x)).div_const _)
+  ext B hB
+  have hB1 : Measurable (B.indicator (1 : (LatticeLink (ι → ZMod N) ι → H) → ℝ≥0∞)) :=
+    measurable_one.indicator hB
+  have key {ρ' : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞} (hρ' : Measurable ρ') :
+      blockTransform ν D M ρ' B =
+        ∫⁻ U, D.indicator (fun U ↦ ρ' U * B.indicator 1 (M U)) U ∂Measure.pi fun _ ↦ ν := by
+    rw [← lintegral_indicator_one hB, lintegral_blockTransform ν hM hρ' hB1,
+      lintegral_indicator hD]
+  change blockTransform ν D M (fun U ↦ g U * ρ U) B = _
+  rw [key (ρ' := fun U ↦ g U * ρ U) (hgm.mul hρ), key hρ]
+  have hpt (U : LatticeLink (ι → ZMod (L * N)) ι → G) :
+      D.indicator (fun U ↦ g U * ρ U * B.indicator 1 (M U)) U =
+        g U * D.indicator (fun U ↦ ρ U * B.indicator 1 (M U)) U := by
+    by_cases hU : U ∈ D <;> simp [indicator, hU]
+  simp only [hpt]
+  refine lintegral_prod_mul_eq_lintegral LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν
+    R W hWm (fun u hu x hx U ↦ hW u (hR u hu) x hx U) hf hf₀ hz
+    ((aemeasurable_indicator_iff hD).2 (hρ.aemeasurable.mul
+      (hB1.comp_aemeasurable hM))) fun u hu U ↦ ?_
+  have hu1 : π ∘ u ∘ torusBlockCenter L N = 1 := funext fun z ↦ by simp [hR u hu z]
+  have hMU : M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      M U := by
+    rw [hMu, hu1, gaugeTransform_one]
+  simp only [indicator, hDu, hρu u (hR u hu), hMU, Pi.one_apply]
+
+/-! #### The density and the effective action -/
+
+/-- **The density of the renormalization transformation** with respect to the product prior
+`νH^{coarse}` of the coarse torus: the Radon–Nikodym derivative `d(Tρ)/dνH^{coarse}`. It is the
+density of `Tρ` when `Tρ ≪ νH^{coarse}` (`blockTransform_eq_withDensity_density`), and of its
+absolutely continuous part in general. -/
+noncomputable def blockTransformDensity (νH : Measure H) (ν : Measure G)
+    (D : Set (LatticeLink (ι → ZMod (L * N)) ι → G))
+    (M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → H)
+    (ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞) :
+    (LatticeLink (ι → ZMod N) ι → H) → ℝ≥0∞ :=
+  (blockTransform ν D M ρ).rnDeriv (Measure.pi fun _ ↦ νH)
+
+/-- **The effective action** `A_{k+1} = log (d(Tρ)/dνH^{coarse})` (CMP 109 (0.17), where
+`exp A_{k+1}` is the integral of the fine Boltzmann factor over the fibre of `V`), with values in
+`EReal`: `⊥` where the density vanishes, `⊤` where it is infinite, so that `exp A_{k+1}` is the
+density (`exp_blockTransformAction`). The normalisation `N_k` of (0.17), the value at `V = 1`,
+needs a version of the density defined at every point and is not included. -/
+noncomputable def blockTransformAction (νH : Measure H) (ν : Measure G)
+    (D : Set (LatticeLink (ι → ZMod (L * N)) ι → G))
+    (M : (LatticeLink (ι → ZMod (L * N)) ι → G) → LatticeLink (ι → ZMod N) ι → H)
+    (ρ : (LatticeLink (ι → ZMod (L * N)) ι → G) → ℝ≥0∞) (V : LatticeLink (ι → ZMod N) ι → H) :
+    EReal :=
+  ENNReal.log (blockTransformDensity νH ν D M ρ V)
+
+omit [Group G] [Group H] in
+theorem exp_blockTransformAction (νH : Measure H) (V : LatticeLink (ι → ZMod N) ι → H) :
+    EReal.exp (blockTransformAction νH ν D M ρ V) = blockTransformDensity νH ν D M ρ V :=
+  ENNReal.exp_log _
+
+omit [Group G] [Group H] in
+/-- **The transformed measure has the density `exp A_{k+1}`** when it is absolutely continuous
+with respect to `νH^{coarse}`. -/
+theorem blockTransform_eq_withDensity_density (νH : Measure H) [SigmaFinite νH]
+    [SigmaFinite (blockTransform ν D M ρ)]
+    (hac : blockTransform ν D M ρ ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ νH) :
+    blockTransform ν D M ρ = (Measure.pi fun _ ↦ νH).withDensity
+      fun V ↦ EReal.exp (blockTransformAction νH ν D M ρ V) := by
+  simp only [exp_blockTransformAction]
+  exact (Measure.withDensity_rnDeriv_eq _ _ hac).symm
+
+/-- **Coarse gauge invariance of the density and of the effective action**: under the hypotheses
+of `map_gaugeTransform_blockTransform`, a bi-invariant `νH` and `∫_D ρ dν^L < ∞`, the density of
+`Tρ` is invariant under every coarse gauge transformation `π ∘ v`, `νH^{coarse}`-almost
+everywhere; so is `A_{k+1}`. -/
+theorem blockTransformDensity_gaugeTransform_ae [MeasurableMul G] [MeasurableMul₂ H]
+    [MeasurableInv H] [SigmaFinite ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant]
+    (νH : Measure H) [SigmaFinite νH] [νH.IsMulLeftInvariant] [νH.IsMulRightInvariant]
+    (π : G →* H) (hD : MeasurableSet D)
+    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
+    (hDu : ∀ u U, gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈ D ↔
+      U ∈ D)
+    (hMu : ∀ u U, M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (π ∘ u ∘ torusBlockCenter L N) (M U))
+    (hρ : Measurable ρ)
+    (hρu : ∀ u U, ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      ρ U) (hfin : ∫⁻ U in D, ρ U ∂(Measure.pi fun _ ↦ ν) ≠ ∞) (v : (ι → ZMod N) → G) :
+    (fun V ↦ blockTransformDensity νH ν D M ρ
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (π ∘ v) V)) =ᵐ[
+      Measure.pi fun _ ↦ νH] blockTransformDensity νH ν D M ρ ∧
+    (fun V ↦ blockTransformAction νH ν D M ρ
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (π ∘ v) V)) =ᵐ[
+      Measure.pi fun _ ↦ νH] blockTransformAction νH ν D M ρ := by
+  set w : (ι → ZMod N) → H := π ∘ v
+  set F := gaugeTransform (G := H) LatticeLink.site
+    (LatticeLink.target (Pi.single · (1 : ZMod N))) w with hF_def
+  have hF : MeasurableEmbedding F :=
+    (MeasurableEquiv.mk ⟨F,
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) w⁻¹,
+      fun U ↦ gaugeTransform_inv_gaugeTransform _ _ w U,
+      fun U ↦ by rw [hF_def, ← gaugeTransform_mul, mul_inv_cancel, gaugeTransform_one]⟩
+      (measurable_gaugeTransform _ _ w) (measurable_gaugeTransform _ _ w⁻¹)).measurableEmbedding
+  have : IsFiniteMeasure (blockTransform ν D M ρ) :=
+    isFiniteMeasure_blockTransform ν hM hρ hfin
+  have hT : (blockTransform ν D M ρ).map F = blockTransform ν D M ρ :=
+    map_gaugeTransform_blockTransform ν π hD hM hDu hMu hρ hρu v
+  have hP : (Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ νH).map F =
+      Measure.pi fun _ ↦ νH :=
+    (measurePreserving_gaugeTransform (L := LatticeLink (ι → ZMod N) ι) LatticeLink.site
+      (LatticeLink.target (Pi.single · 1)) νH w).map_eq
+  have h := hF.rnDeriv_map (blockTransform ν D M ρ) (Measure.pi fun _ ↦ νH)
+  rw [hT, hP] at h
+  refine ⟨h, ?_⟩
+  filter_upwards [h] with V hV
+  exact congrArg ENNReal.log hV
+
+end BlockTransform
+
 section Transform
 
 variable [MeasurableSpace A] [BorelSpace A] [SecondCountableTopology A] {L N : ℕ}
@@ -205,195 +503,15 @@ theorem aemeasurable_torusBlockAverageMap
     AEMeasurable (torusBlockAverageMap L N) (μ.restrict (torusBlockAverageDomain L N)) :=
   continuousOn_torusBlockAverageMap.aemeasurable measurableSet_torusBlockAverageDomain
 
-/-- **The block renormalization transformation** with a block-averaging map `M` on a domain `D`
-(CMP 109 (0.13), (0.17)): the image under `M` of the measure with density `ρ` with respect to the
-product prior `ν^L` restricted to `D`. The kernel `∏_c δ(M(U)(c) V(c)⁻¹)` of (0.17) is this
-push-forward, never a density. -/
-noncomputable def blockTransform (ν : Measure (unitary A))
-    (D : Set (LatticeLink (ι → ZMod (L * N)) ι → unitary A))
-    (M : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → LatticeLink (ι → ZMod N) ι → unitary A)
-    (ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞) :
-    Measure (LatticeLink (ι → ZMod N) ι → unitary A) :=
-  (((Measure.pi fun _ ↦ ν).restrict D).withDensity ρ).map M
-
 /-- **The block renormalization transformation** of the torus with the double-contour block
-average (0.4) on its domain. -/
+average (0.4) on its domain (`blockTransform`). -/
 noncomputable def torusBlockTransform (ν : Measure (unitary A)) (L N : ℕ) [NeZero L] [NeZero N]
     (ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞) :
     Measure (LatticeLink (ι → ZMod N) ι → unitary A) :=
   blockTransform ν (torusBlockAverageDomain L N) (torusBlockAverageMap L N) ρ
 
-variable (ν : Measure (unitary A)) {D : Set (LatticeLink (ι → ZMod (L * N)) ι → unitary A)}
-  {M : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → LatticeLink (ι → ZMod N) ι → unitary A}
+variable (ν : Measure (unitary A))
   {ρ : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞}
-
-omit [BorelSpace A] [SecondCountableTopology A] in
-/-- **Expectations under the transformed measure** (0.13): `∫ F d(Tρ) = ∫_D ρ (F ∘ M) dν^L`. -/
-theorem lintegral_blockTransform (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
-    (hρ : Measurable ρ) {F : (LatticeLink (ι → ZMod N) ι → unitary A) → ℝ≥0∞}
-    (hF : Measurable F) :
-    ∫⁻ V, F V ∂blockTransform ν D M ρ = ∫⁻ U in D, ρ U * F (M U) ∂Measure.pi fun _ ↦ ν := by
-  rw [blockTransform, lintegral_map' hF.aemeasurable
-    (hM.mono_ac (withDensity_absolutelyContinuous _ _))]
-  exact lintegral_withDensity_eq_lintegral_mul₀ hρ.aemeasurable (hF.comp_aemeasurable hM)
-
-omit [BorelSpace A] [SecondCountableTopology A] in
-/-- **Total mass of the transformed measure**: `(Tρ)(everything) = ∫_D ρ dν^L`. -/
-theorem blockTransform_apply_univ (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
-    (hρ : Measurable ρ) :
-    blockTransform ν D M ρ univ = ∫⁻ U in D, ρ U ∂Measure.pi fun _ ↦ ν := by
-  simpa using lintegral_blockTransform ν hM hρ (F := fun _ ↦ 1) measurable_const
-
-/-- **Absolute continuity of the renormalization transformation from intertwining.** Let `ν`
-be a Haar probability on a compact group of unitaries. Suppose that for every coarse field `g`
-there is a transformation `Φ g` of the fine fields preserving `ν^L` and the domain `D`, with
-`M (Φ g U) = M U * g` on `D`. Then the image of `ν^L` restricted to `D` under `M` is a
-right-invariant finite measure on the compact group of coarse fields, hence a multiple of its
-Haar measure `ν^{coarse}` (`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`), and
-`Tρ ≪ ν^{coarse}` for every density `ρ`. -/
-theorem blockTransform_absolutelyContinuous [CompactSpace (unitary A)] [IsProbabilityMeasure ν]
-    [ν.IsHaarMeasure] (hD : MeasurableSet D)
-    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
-    (Φ : (LatticeLink (ι → ZMod N) ι → unitary A) →
-      (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → LatticeLink (ι → ZMod (L * N)) ι → unitary A)
-    (hΦ : ∀ g, MeasurePreserving (Φ g) (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν))
-    (hΦD : ∀ g, Φ g ⁻¹' D = D) (hMΦ : ∀ g, ∀ U ∈ D, M (Φ g U) = M U * g) :
-    blockTransform ν D M ρ ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν := by
-  set P := (Measure.pi fun _ ↦ ν).restrict D
-  have hPΦ (g : LatticeLink (ι → ZMod N) ι → unitary A) : MeasurePreserving (Φ g) P P := by
-    have h := (hΦ g).restrict_preimage hD
-    rwa [hΦD g] at h
-  have hright : (P.map M).IsMulRightInvariant := ⟨fun g ↦ by
-    rw [AEMeasurable.map_map_of_aemeasurable (measurable_mul_const g).aemeasurable hM]
-    have hae : (· * g) ∘ M =ᵐ[P] M ∘ Φ g := by
-      filter_upwards [ae_restrict_mem hD] with U hU
-      simp [hMΦ g U hU]
-    rw [Measure.map_congr hae, ← AEMeasurable.map_map_of_aemeasurable
-      (by rw [(hPΦ g).map_eq]; exact hM) (hPΦ g).measurable.aemeasurable, (hPΦ g).map_eq]⟩
-  have hac : P.map M ≪ Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν :=
-    Measure.absolutelyContinuous_of_isMulRightInvariant _ _
-  refine Measure.AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_
-  have hPB : P (M ⁻¹' B) = 0 := by
-    rw [← Measure.map_apply_of_aemeasurable hM hB]
-    exact hac hB0
-  rw [blockTransform, Measure.map_apply_of_aemeasurable
-    (hM.mono_ac (withDensity_absolutelyContinuous _ _)) hB]
-  exact withDensity_absolutelyContinuous P ρ hPB
-
-omit [SecondCountableTopology A] in
-/-- **Gauge invariance of the renormalization transformation.** Let `ν` be left- and
-right-invariant, `D` and the density `ρ` invariant under every gauge transformation of the fine
-torus, and `M` move a gauge transformation `u` of the fine torus to its restriction to the block
-centres. Then `Tρ` is invariant under every gauge transformation `v` of the coarse torus: `v` is
-the restriction to the centres of the fine gauge transformation `v ∘ torusBlockIndex`. -/
-theorem map_gaugeTransform_blockTransform [SigmaFinite ν] [ν.IsMulLeftInvariant]
-    [ν.IsMulRightInvariant] (hD : MeasurableSet D)
-    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
-    (hDu : ∀ u U, gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈ D ↔
-      U ∈ D)
-    (hMu : ∀ u U, M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
-      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-        (u ∘ torusBlockCenter L N) (M U))
-    (hρ : Measurable ρ)
-    (hρu : ∀ u U, ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
-      ρ U) (v : (ι → ZMod N) → unitary A) :
-    (blockTransform ν D M ρ).map
-        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) v) =
-      blockTransform ν D M ρ := by
-  classical
-  set μ' := ((Measure.pi fun _ ↦ ν).restrict D).withDensity ρ
-  set u : (ι → ZMod (L * N)) → unitary A := v ∘ torusBlockIndex L N
-  set T := gaugeTransform (G := unitary A) LatticeLink.site
-    (LatticeLink.target (Pi.single · (1 : ZMod (L * N)))) u with hT_def
-  have hv : u ∘ torusBlockCenter L N = v := by
-    ext1 z
-    simp [u, torusBlockIndex_torusBlockCenter]
-  have hT : Measurable T := measurable_gaugeTransform _ _ u
-  -- the fine gauge transformation preserves `μ'`
-  have hg : Measurable (D.indicator ρ) := hρ.indicator hD
-  have hgu (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) :
-      D.indicator ρ (T U) = D.indicator ρ U := by
-    rw [indicator_apply, indicator_apply, hT_def, hDu, hρu]
-  have hpres := measurePreserving_gaugeTransform (L := LatticeLink (ι → ZMod (L * N)) ι)
-    LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν u
-  have hinv : μ'.map T = μ' := by
-    simp only [μ', ← withDensity_indicator hD]
-    ext s hs
-    rw [Measure.map_apply hT hs, withDensity_apply _ (hT hs), withDensity_apply _ hs]
-    calc ∫⁻ U in T ⁻¹' s, D.indicator ρ U ∂(Measure.pi fun _ ↦ ν)
-        = ∫⁻ U in T ⁻¹' s, D.indicator ρ (T U) ∂(Measure.pi fun _ ↦ ν) := by
-          simp only [hgu]
-      _ = ∫⁻ U in s, D.indicator ρ U ∂(Measure.pi fun _ ↦ ν) := by
-          rw [← setLIntegral_map hs hg hT, hpres.map_eq]
-  have hM' : AEMeasurable M μ' := hM.mono_ac (withDensity_absolutelyContinuous _ _)
-  have hcomm : gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) v ∘ M =
-      M ∘ T := by
-    ext1 U
-    rw [comp_apply, comp_apply, hT_def, hMu, hv]
-  rw [blockTransform, AEMeasurable.map_map_of_aemeasurable
-      (measurable_gaugeTransform _ _ v).aemeasurable hM', hcomm,
-    ← AEMeasurable.map_map_of_aemeasurable (by rw [hinv]; exact hM') hT.aemeasurable, hinv]
-
-/-- **Gauge fixing inside the renormalization transformation** (CMP 109 (0.15)–(0.16)). Let `ν`
-be a left- and right-invariant probability, `f ≥ 0` with `z = ∫ f dν ≠ 0`, `D` and `M` as in
-`map_gaugeTransform_blockTransform`, and `ρ` invariant under the gauge transformations equal to
-`1` at the block centres. Let the contour variables `W x`, for the sites `x` that are not
-centres, be measurable and moved by the frame at `x` alone under these gauge transformations.
-Multiplying `ρ` by `∏_x f (W x U) / z` does not change `Tρ`. -/
-theorem blockTransform_prod_mul_of_covariant [IsProbabilityMeasure ν]
-    [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (hD : MeasurableSet D)
-    (hM : AEMeasurable M ((Measure.pi fun _ ↦ ν).restrict D))
-    (hDu : ∀ u U, gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈ D ↔
-      U ∈ D)
-    (hMu : ∀ u U, M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
-      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-        (u ∘ torusBlockCenter L N) (M U))
-    (W : (ι → ZMod (L * N)) → (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → unitary A)
-    (hWm : ∀ x, Measurable (W x))
-    (hW : ∀ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) →
-      ∀ x ∉ Finset.univ.image (torusBlockCenter L N), ∀ U,
-        W x (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
-          W x U * (u x)⁻¹)
-    {f : unitary A → ℝ} (hf : Measurable f) (hf₀ : ∀ g, 0 ≤ f g) (hz : ∫ g, f g ∂ν ≠ 0)
-    (hρ : Measurable ρ)
-    (hρu : ∀ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) → ∀ U,
-      ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = ρ U) :
-    blockTransform ν D M (fun U ↦ ENNReal.ofReal
-        (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ, f (W x U) / ∫ g, f g ∂ν) * ρ U) =
-      blockTransform ν D M ρ := by
-  classical
-  set R := Finset.univ.image (torusBlockCenter (ι := ι) L N)
-  set g : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞ := fun U ↦ ENNReal.ofReal
-    (∏ x ∈ Rᶜ, f (W x U) / ∫ g, f g ∂ν)
-  have hR (u : (ι → ZMod (L * N)) → unitary A) (hu : ∀ r ∈ R, u r = 1) (z : ι → ZMod N) :
-      u (torusBlockCenter L N z) = 1 :=
-    hu _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))
-  have hgm : Measurable g := ENNReal.measurable_ofReal.comp
-    (Finset.measurable_prod _ fun x _ ↦ (hf.comp (hWm x)).div_const _)
-  ext B hB
-  have hB1 : Measurable (B.indicator (1 : (LatticeLink (ι → ZMod N) ι → unitary A) → ℝ≥0∞)) :=
-    measurable_one.indicator hB
-  have key {ρ' : (LatticeLink (ι → ZMod (L * N)) ι → unitary A) → ℝ≥0∞} (hρ' : Measurable ρ') :
-      blockTransform ν D M ρ' B =
-        ∫⁻ U, D.indicator (fun U ↦ ρ' U * B.indicator 1 (M U)) U ∂Measure.pi fun _ ↦ ν := by
-    rw [← lintegral_indicator_one hB, lintegral_blockTransform ν hM hρ' hB1,
-      lintegral_indicator hD]
-  change blockTransform ν D M (fun U ↦ g U * ρ U) B = _
-  rw [key (ρ' := fun U ↦ g U * ρ U) (hgm.mul hρ), key hρ]
-  have hpt (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) :
-      D.indicator (fun U ↦ g U * ρ U * B.indicator 1 (M U)) U =
-        g U * D.indicator (fun U ↦ ρ U * B.indicator 1 (M U)) U := by
-    by_cases hU : U ∈ D <;> simp [indicator, hU]
-  simp only [hpt]
-  refine lintegral_prod_mul_eq_lintegral LatticeLink.site (LatticeLink.target (Pi.single · 1)) ν
-    R W hWm (fun u hu x hx U ↦ hW u (hR u hu) x hx U) hf hf₀ hz
-    ((aemeasurable_indicator_iff hD).2 (hρ.aemeasurable.mul
-      (hB1.comp_aemeasurable hM))) fun u hu U ↦ ?_
-  have hu1 : u ∘ torusBlockCenter L N = 1 := funext (hR u hu)
-  have hMU : M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
-      M U := by
-    rw [hMu, hu1, gaugeTransform_one]
-  simp only [indicator, hDu, hρu u (hR u hu), hMU, Pi.one_apply]
 
 /-! The double-contour block average (0.4). -/
 
@@ -422,7 +540,7 @@ theorem map_gaugeTransform_torusBlockTransform [SigmaFinite ν] [ν.IsMulLeftInv
     (torusBlockTransform ν L N ρ).map
         (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) v) =
       torusBlockTransform ν L N ρ :=
-  map_gaugeTransform_blockTransform ν measurableSet_torusBlockAverageDomain
+  map_gaugeTransform_blockTransform ν (MonoidHom.id _) measurableSet_torusBlockAverageDomain
     (aemeasurable_torusBlockAverageMap _) gaugeTransform_mem_torusBlockAverageDomain_iff
     torusBlockAverageMap_gaugeTransform hρ hρu v
 
@@ -443,7 +561,7 @@ theorem torusBlockTransform_prod_mul_of_covariant [IsProbabilityMeasure ν]
     torusBlockTransform ν L N (fun U ↦ ENNReal.ofReal
         (∏ x ∈ (Finset.univ.image (torusBlockCenter L N))ᶜ, f (W x U) / ∫ g, f g ∂ν) * ρ U) =
       torusBlockTransform ν L N ρ :=
-  blockTransform_prod_mul_of_covariant ν measurableSet_torusBlockAverageDomain
+  blockTransform_prod_mul_of_covariant ν (MonoidHom.id _) measurableSet_torusBlockAverageDomain
     (aemeasurable_torusBlockAverageMap _) gaugeTransform_mem_torusBlockAverageDomain_iff
     torusBlockAverageMap_gaugeTransform W hWm hW hf hf₀ hz hρ hρu
 
