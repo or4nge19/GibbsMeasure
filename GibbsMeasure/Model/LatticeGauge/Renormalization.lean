@@ -54,7 +54,9 @@ the image under `M` of the measure with density `ρ` on `D`: the kernel `∏_c �
 * `blockTransform_absolutelyContinuous`: if `M` intertwines transformations of the fine fields
   preserving `ν^L` and `D` with the right translations of the coarse field, then `Tρ` is
   absolutely continuous with respect to the product Haar measure of the coarse torus. For the
-  block averages (0.4) and (0.12) these transformations are not constructed here;
+  block averages (0.4) and (0.12) no such transformations exist on single coarse links; absolute
+  continuity for densities carrying the small-field cutoff is proved through the face links
+  (`AbsoluteContinuity.lean`, `AbsoluteContinuityBarycentric.lean`);
 * `blockTransformDensity`, `blockTransformAction`: the density `d(Tρ)/dνH^{coarse}` and the
   effective action `A_{k+1} = log (d(Tρ)/dνH^{coarse})` with values in `EReal`, with
   `Tρ = νH^{coarse}.withDensity (exp A_{k+1})` when `Tρ ≪ νH^{coarse}`
