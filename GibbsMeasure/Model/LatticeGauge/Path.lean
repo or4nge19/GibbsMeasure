@@ -22,9 +22,10 @@ ends at `pathEnd e x w`, which is `x` plus the signed sum of the steps on a comm
 The parallel transport of a gauge field `U : LatticeLink X ι → G` along it is the ordered product
 of `U` along the links traversed forward and `U⁻¹` along those traversed backward
 (`pathHolonomy`). It is multiplicative under concatenation (`pathHolonomy_append`), inverted on
-the reversed path `FreeGroup.invRev w` (`pathHolonomy_invRev`), and conjugated by the frames at
-the two ends under a gauge transformation (`pathHolonomy_gaugeTransform`). The plaquette
-holonomy is the transport around the boundary word `[(μ, true), (ν, true), (μ, false),
+the reversed path `FreeGroup.invRev w` (`pathHolonomy_invRev`), conjugated by the frames at the
+two ends under a gauge transformation (`pathHolonomy_gaugeTransform`), and a measurable and a
+continuous function of the field (`measurable_pathHolonomy`, `continuous_pathHolonomy`). The
+plaquette holonomy is the transport around the boundary word `[(μ, true), (ν, true), (μ, false),
 (ν, false)]` (`squareHolonomy_eq_pathHolonomy`).
 
 **Gauge fixing along contours.** Let every site `x` carry a contour variable `W x U ∈ G` that is
@@ -168,6 +169,21 @@ theorem measurable_pathHolonomy [MeasurableSpace G] [MeasurableMul₂ G] [Measur
   induction w generalizing x with
   | nil => exact measurable_const
   | cons s w ih => exact (measurable_stepTransport x s).mul (ih _)
+
+omit [AddGroup X] in
+theorem continuous_stepTransport [AddGroup X] [TopologicalSpace G] [ContinuousInv G] (x : X)
+    (s : ι × Bool) : Continuous fun U : LatticeLink X ι → G ↦ stepTransport e U x s := by
+  unfold stepTransport
+  split_ifs
+  · exact continuous_apply _
+  · exact (continuous_apply _).inv
+
+/-- The transport along a fixed path is a continuous function of the gauge field. -/
+theorem continuous_pathHolonomy [TopologicalSpace G] [IsTopologicalGroup G] (x : X)
+    (w : List (ι × Bool)) : Continuous fun U : LatticeLink X ι → G ↦ pathHolonomy e U x w := by
+  induction w generalizing x with
+  | nil => exact continuous_const
+  | cons s w ih => exact (continuous_stepTransport x s).mul (ih _)
 
 end Path
 
