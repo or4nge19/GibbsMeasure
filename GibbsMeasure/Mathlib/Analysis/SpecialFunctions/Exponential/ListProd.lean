@@ -10,95 +10,124 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 
 /-!
-# Products of exponentials along a line: first and second derivatives at `0`
+# The second derivative of a product of exponentials
 
-For a list `a₁, …, aₖ` of elements of a complete normed algebra over `𝕂 = ℝ` or `ℂ`, the function
-`t ↦ exp (t a₁) ⋯ exp (t aₖ)` (`NormedSpace.expListProd`) is `1` at `t = 0`, its derivative
-(`NormedSpace.expListProdDeriv`, `NormedSpace.hasDerivAt_expListProd`) is `a₁ + ⋯ + aₖ` at `0`,
-and its second derivative at `0` is `∑ᵢ aᵢ² + 2 ∑_{i < j} aᵢ aⱼ`
-(`NormedSpace.expListProdSecond`, `NormedSpace.hasDerivAt_expListProdDeriv_zero`). Under a
-tracial additive map `τ` (`τ (x y) = τ (y x)`) the second derivative is `τ ((a₁ + ⋯ + aₖ)²)`
-(`NormedSpace.map_expListProdSecond`): the ordering of the factors is invisible to the trace at
-second order.
+For `x₁, …, xₘ` in a complete normed `ℝ`-algebra `𝔸`, let `f(t) = exp (t x₁) ⋯ exp (t xₘ)`
+(`List.expProd`). Then `f(0) = 1`, `f'(0) = ∑ xᵢ` and `f''(0) = ∑ xᵢ² + 2 ∑_{i<j} xᵢ xⱼ`
+(`List.expProdDeriv₂`, defined by the recursion `x :: X ↦ x² + 2 x (∑ X) + f''_X(0)`). Under a
+*trace*, an `ℝ`-linear `τ` with `τ (a b) = τ (b a)`, the commutators drop out:
+`τ (f''(0)) = τ ((∑ xᵢ)²)`.
+
+## Main statements
+
+* `List.hasDerivAt_expProd`: `f` has derivative `List.expProdDeriv X t` at every `t`;
+  `List.expProdDeriv_zero`: `f'(0) = ∑ xᵢ`.
+* `List.hasDerivAt_expProdDeriv_zero`: `f'` has derivative `List.expProdDeriv₂ X` at `0`;
+  `List.deriv_deriv_expProd_zero`: `f''(0) = List.expProdDeriv₂ X`.
+* `List.trace_expProdDeriv₂`: `τ (f''(0)) = τ ((∑ xᵢ)²)` for a trace `τ`.
+
+This is the second-order part of the Baker–Campbell–Hausdorff expansion of a product of
+exponentials, used for the Hessian of a lattice gauge action at the trivial field. Searched:
+Mathlib at the pin (`exp_add_of_commute`, `hasDerivAt_exp_smul_const`; no second derivative of a
+product of exponentials, no BCH), open Mathlib PRs ("Baker-Campbell-Hausdorff", "product of
+exponentials derivative").
 -/
 
 @[expose] public section
 
-namespace NormedSpace
+open NormedSpace
 
-variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
+namespace List
 
-/-- The product `exp (t a₁) ⋯ exp (t aₖ)` along the line `t`. -/
-noncomputable def expListProd (as : List 𝔸) (t : 𝕂) : 𝔸 :=
-  (as.map fun a ↦ exp (t • a)).prod
+variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸]
 
-/-- The derivative of `t ↦ exp (t a₁) ⋯ exp (t aₖ)`. -/
-noncomputable def expListProdDeriv : List 𝔸 → 𝕂 → 𝔸
+/-- The product `exp (t x₁) ⋯ exp (t xₘ)`. -/
+noncomputable def expProd (X : List 𝔸) (t : ℝ) : 𝔸 :=
+  (X.map fun x ↦ exp (t • x)).prod
+
+@[simp]
+theorem expProd_nil (t : ℝ) : expProd ([] : List 𝔸) t = 1 :=
+  rfl
+
+theorem expProd_cons (x : 𝔸) (X : List 𝔸) (t : ℝ) :
+    expProd (x :: X) t = exp (t • x) * expProd X t :=
+  rfl
+
+@[simp]
+theorem expProd_zero (X : List 𝔸) : expProd X 0 = 1 := by
+  induction X with
+  | nil => rfl
+  | cons x X ih => rw [expProd_cons, ih, zero_smul, exp_zero, mul_one]
+
+/-- The derivative of `expProd X`. -/
+noncomputable def expProdDeriv : List 𝔸 → ℝ → 𝔸
   | [], _ => 0
-  | a :: as, t => a * exp (t • a) * expListProd as t + exp (t • a) * expListProdDeriv as t
+  | x :: X, t => x * exp (t • x) * expProd X t + exp (t • x) * expProdDeriv X t
 
-/-- The second derivative at `0` of `t ↦ exp (t a₁) ⋯ exp (t aₖ)`:
-`∑ᵢ aᵢ² + 2 ∑_{i < j} aᵢ aⱼ`. -/
-def expListProdSecond : List 𝔸 → 𝔸
+/-- The second derivative of `expProd X` at `0`: `∑ xᵢ² + 2 ∑_{i<j} xᵢ xⱼ`. -/
+def expProdDeriv₂ : List 𝔸 → 𝔸
   | [] => 0
-  | a :: as => a * a + 2 • (a * as.sum) + expListProdSecond as
+  | x :: X => x * x + (x * X.sum + x * X.sum) + expProdDeriv₂ X
 
-@[simp]
-theorem expListProd_nil (t : 𝕂) : expListProd ([] : List 𝔸) t = 1 :=
-  rfl
-
-@[simp]
-theorem expListProd_cons (a : 𝔸) (as : List 𝔸) (t : 𝕂) :
-    expListProd (a :: as) t = exp (t • a) * expListProd as t :=
-  rfl
-
-@[simp]
-theorem expListProd_zero (as : List 𝔸) : expListProd as (0 : 𝕂) = 1 := by
-  induction as with
-  | nil => rfl
-  | cons a as ih => simp [ih]
-
-@[simp]
-theorem expListProdDeriv_zero (as : List 𝔸) : expListProdDeriv as (0 : 𝕂) = as.sum := by
-  induction as with
-  | nil => rfl
-  | cons a as ih => simp [expListProdDeriv, ih]
+section Deriv
 
 variable [CompleteSpace 𝔸]
 
-/-- **The derivative of a product of exponentials along a line.** -/
-theorem hasDerivAt_expListProd (as : List 𝔸) (t : 𝕂) :
-    HasDerivAt (expListProd as) (expListProdDeriv as t) t := by
-  induction as generalizing t with
-  | nil => exact hasDerivAt_const t 1
-  | cons a as ih =>
-    exact HasDerivAt.mul (hasDerivAt_exp_smul_const' (𝕂 := 𝕂) a t) (ih t)
-
-/-- **The second derivative at `0` of a product of exponentials along a line.** -/
-theorem hasDerivAt_expListProdDeriv_zero (as : List 𝔸) :
-    HasDerivAt (expListProdDeriv (𝕂 := 𝕂) as) (expListProdSecond as) 0 := by
-  induction as with
-  | nil => exact hasDerivAt_const (0 : 𝕂) (0 : 𝔸)
-  | cons a as ih =>
-    have h₁ := HasDerivAt.mul (HasDerivAt.const_mul a (hasDerivAt_exp_smul_const' (𝕂 := 𝕂) a 0))
-      (hasDerivAt_expListProd (𝕂 := 𝕂) as 0)
-    have h₂ := HasDerivAt.mul (hasDerivAt_exp_smul_const' (𝕂 := 𝕂) a 0) ih
-    refine HasDerivAt.congr_deriv (HasDerivAt.add h₁ h₂) ?_
-    simp only [zero_smul, exp_zero, mul_one, expListProd_zero, expListProdDeriv_zero,
-      expListProdSecond, two_smul, one_mul]
-    abel
+theorem hasDerivAt_expProd (X : List 𝔸) (t : ℝ) :
+    HasDerivAt (expProd X) (expProdDeriv X t) t := by
+  induction X with
+  | nil => exact hasDerivAt_const t (1 : 𝔸)
+  | cons x X ih =>
+    have he : HasDerivAt (fun u : ℝ ↦ exp (u • x)) (x * exp (t • x)) t :=
+      hasDerivAt_exp_smul_const' x t
+    have h := he.fun_mul ih
+    have hfun : expProd (x :: X) = fun u ↦ exp (u • x) * expProd X u :=
+      funext fun u ↦ expProd_cons x X u
+    rw [hfun]
+    simpa only [expProdDeriv] using h
 
 omit [CompleteSpace 𝔸] in
-/-- **Under a trace the second derivative is the square of the sum**: for an additive map `τ`
-with `τ (x y) = τ (y x)`, `τ (∑ᵢ aᵢ² + 2 ∑_{i < j} aᵢ aⱼ) = τ ((∑ᵢ aᵢ)²)`. -/
-theorem map_expListProdSecond {M : Type*} [AddCommMonoid M] (τ : 𝔸 →+ M)
-    (hτ : ∀ x y, τ (x * y) = τ (y * x)) (as : List 𝔸) :
-    τ (expListProdSecond as) = τ (as.sum * as.sum) := by
-  induction as with
-  | nil => simp [expListProdSecond]
-  | cons a as ih =>
-    simp only [expListProdSecond, List.sum_cons, map_add, ih, add_mul, mul_add,
-      two_smul, hτ as.sum a]
+@[simp]
+theorem expProdDeriv_zero (X : List 𝔸) : expProdDeriv X 0 = X.sum := by
+  induction X with
+  | nil => rfl
+  | cons x X ih =>
+    rw [expProdDeriv, ih, zero_smul, exp_zero, expProd_zero, mul_one, mul_one, one_mul,
+      sum_cons]
+
+theorem hasDerivAt_expProdDeriv_zero (X : List 𝔸) :
+    HasDerivAt (expProdDeriv X) (expProdDeriv₂ X) 0 := by
+  induction X with
+  | nil => exact hasDerivAt_const (0 : ℝ) (0 : 𝔸)
+  | cons x X ih =>
+    have he : HasDerivAt (fun u : ℝ ↦ exp (u • x)) (x * exp ((0 : ℝ) • x)) 0 :=
+      hasDerivAt_exp_smul_const' x 0
+    have h₁ := (he.const_mul x).fun_mul (hasDerivAt_expProd X 0)
+    have h₂ := he.fun_mul ih
+    have h := h₁.add h₂
+    refine h.congr_deriv ?_
+    simp only [zero_smul, exp_zero, mul_one, expProd_zero, expProdDeriv_zero, one_mul,
+      expProdDeriv₂]
     abel
 
-end NormedSpace
+theorem deriv_expProd (X : List 𝔸) : deriv (expProd X) = expProdDeriv X :=
+  funext fun t ↦ (hasDerivAt_expProd X t).deriv
+
+/-- **The second derivative of a product of exponentials at `0`.** -/
+theorem deriv_deriv_expProd_zero (X : List 𝔸) :
+    deriv (deriv (expProd X)) 0 = expProdDeriv₂ X := by
+  rw [deriv_expProd, (hasDerivAt_expProdDeriv_zero X).deriv]
+
+end Deriv
+
+/-- **Under a trace the commutators drop out**: `τ (f''(0)) = τ ((∑ xᵢ)²)`. -/
+theorem trace_expProdDeriv₂ (τ : 𝔸 →ₗ[ℝ] ℝ) (hτ : ∀ a b, τ (a * b) = τ (b * a)) (X : List 𝔸) :
+    τ (expProdDeriv₂ X) = τ (X.sum * X.sum) := by
+  induction X with
+  | nil => simp [expProdDeriv₂]
+  | cons x X ih =>
+    rw [expProdDeriv₂, map_add, map_add, map_add, ih, sum_cons, add_mul, mul_add, mul_add,
+      map_add, map_add, map_add, hτ X.sum x]
+    ring
+
+end List

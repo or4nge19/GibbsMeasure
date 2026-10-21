@@ -9,6 +9,8 @@ public import GibbsMeasure.Mathlib.Analysis.Analytic.Implicit
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 
 /-!
 # Constrained critical points depending analytically on the constraint
@@ -28,6 +30,12 @@ critical point continues to an analytic function `b ↦ (z b, λ b)` of the leve
 and near `(g z₀, z₀, 0)` it is the only constrained critical point with its multiplier. Over `ℂ`
 this is a holomorphic family of complex critical points. It is the analytic implicit function
 theorem (`AnalyticAt.exists_analyticAt_fderiv_eq_zero`) for the Lagrangian.
+
+**Derivatives along lines.** The first and second derivatives in a direction `h` are those of
+`t ↦ F (x + t h)` (`fderiv_apply_eq_of_hasDerivAt_line`,
+`fderiv_fderiv_apply_eq_of_hasDerivAt_line`), and for complex derivatives also those along the
+real line `t ∈ ℝ` (`fderiv_apply_eq_of_hasDerivAt_real_line`,
+`fderiv_fderiv_apply_eq_of_hasDerivAt_real_line`).
 -/
 
 @[expose] public section
@@ -228,6 +236,52 @@ theorem fderiv_fderiv_apply_eq_of_hasDerivAt_line [CompleteSpace G] {F : E → G
   exact (ha.congr_of_eventuallyEq heq.symm).unique hgh |>.symm
 
 end Line
+
+/-! ### Complex derivatives along real lines -/
+
+section RealLine
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup G]
+  [NormedSpace ℂ G]
+
+/-- **A complex derivative in a direction is the derivative along the real line**: if `F` is
+complex differentiable at `x` and `t ↦ F (x + t h)`, `t` real, has derivative `v` at `0`, then
+`F′(x) h = v`. -/
+theorem fderiv_apply_eq_of_hasDerivAt_real_line {F : E → G} {x h : E} {v : G}
+    (hF : DifferentiableAt ℂ F x) (hv : HasDerivAt (fun t : ℝ ↦ F (x + t • h)) v 0) :
+    fderiv ℂ F x h = v := by
+  have hl : HasDerivAt (fun t : ℝ ↦ x + t • h) h 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const h).const_add x
+  exact ((hF.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt_of_eq (0 : ℝ) hl
+    (by simp)).unique hv
+
+/-- **A complex second derivative in a direction is the second derivative along the real
+line**: if `F` is analytic at `x`, `t ↦ F (x + t h)`, `t` real, has derivative `φ′ t` near `0`
+and `φ′` has derivative `a` at `0`, then `F″(x) h h = a`. -/
+theorem fderiv_fderiv_apply_eq_of_hasDerivAt_real_line [CompleteSpace G] {F : E → G} {x h : E}
+    {φ' : ℝ → G} {a : G} (hF : AnalyticAt ℂ F x)
+    (hφ : ∀ᶠ t in 𝓝 0, HasDerivAt (fun t : ℝ ↦ F (x + t • h)) (φ' t) t)
+    (ha : HasDerivAt φ' a 0) : fderiv ℂ (fderiv ℂ F) x h h = a := by
+  have hl (t : ℝ) : HasDerivAt (fun t : ℝ ↦ x + t • h) h t := by
+    simpa using ((hasDerivAt_id t).smul_const h).const_add x
+  have hcont : ContinuousAt (fun t : ℝ ↦ x + t • h) 0 := (hl 0).continuousAt
+  have hdiff : ∀ᶠ t in 𝓝 (0 : ℝ), DifferentiableAt ℂ F (x + t • h) := by
+    have h₀ : ∀ᶠ y in 𝓝 (x + (0 : ℝ) • h), DifferentiableAt ℂ F y := by
+      simpa using hF.eventually_analyticAt.mono fun y hy ↦ hy.differentiableAt
+    exact hcont.eventually h₀
+  have heq : φ' =ᶠ[𝓝 0] fun t ↦ fderiv ℂ F (x + t • h) h := by
+    filter_upwards [hφ, hdiff] with t ht htd
+    have h₂ := (htd.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t (hl t)
+    exact ht.unique h₂
+  have hg : HasDerivAt (fun t : ℝ ↦ fderiv ℂ F (x + t • h)) (fderiv ℂ (fderiv ℂ F) x h) 0 :=
+    (hF.fderiv.differentiableAt.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt_of_eq (0 : ℝ)
+      (hl 0) (by simp)
+  have hgh : HasDerivAt (fun t : ℝ ↦ fderiv ℂ F (x + t • h) h)
+      (fderiv ℂ (fderiv ℂ F) x h h) 0 :=
+    ((ContinuousLinearMap.apply ℂ G h).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 hg
+  exact (ha.congr_of_eventuallyEq heq.symm).unique hgh |>.symm
+
+end RealLine
 
 variable [CompleteSpace E] [CompleteSpace F] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
 

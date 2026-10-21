@@ -32,7 +32,12 @@ polydisc of radii `ϱ / (n aᵢ)`. For `F` holomorphic on it:
   `‖F z - 1‖ ≤ (Q + 1) 𝔯 ∑ᵢ aᵢ ‖zᵢ‖` there, `log F` is analytic on
   `{∑ᵢ aᵢ ‖zᵢ‖ < 1/(𝔯 (Q + 1))}`, and
   `‖∂_{z₁} ⋯ ∂_{zₙ} log F (0)‖ ≤ log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`;
-  with `Complex.norm_log_one_add_le_neg_log`, `‖log (1 + z)‖ ≤ -log (1 - ‖z‖)`.
+  with `Complex.norm_log_one_add_le_neg_log`, `‖log (1 + z)‖ ≤ -log (1 - ‖z‖)`;
+* `iteratedFDeriv_log_eq_add_of_counterterm`, `norm_iteratedFDeriv_log_sub_le_of_counterterm`,
+  `norm_iteratedFDeriv_log_sub_log_le_of_counterterm`: a holomorphic counterterm `𝓔` with
+  `𝓔 0 = 0` splits off `log Z` near `0` (`log Z = log Z(0) + 𝓔 + log (e^{-𝓔} Z / Z(0))`), so a
+  bound `‖e^{-𝓔} Z / Z(0)‖ ≤ Q` bounds the mixed derivatives of `log Z - 𝓔`, and the counterterm
+  cancels between two generating functions that share it.
 
 With `aₗ = ‖hₗ‖♯` and radius `ϱ` (the domain `𝔻_ϱ(h)`), the sum bound is the analytic part of
 [Y] Lemma 3.5 (mixed derivatives of a sum of local vacuum energies `e_j(X; ∑ ζₗ hₗ)`, each
@@ -311,5 +316,98 @@ theorem norm_iteratedFDeriv_log_le {n : ℕ} {a : Fin n → ℝ} (ha : ∀ i, 0 
   refine hlog.trans_eq ?_
   rw [hϱ, one_div, div_inv_eq_mul]
   ring
+
+/-- **A holomorphic counterterm splits off the logarithm**: let `Z` and `𝓔` be analytic at `0`
+with `Z 0 = r > 0` and `𝓔 0 = 0`, and put `h = e^{-𝓔} Z / Z 0`. Near `0`,
+`log Z = log r + 𝓔 + log h`, so for `n ≠ 0` the `n`-th derivatives at `0` satisfy
+`Dⁿ (log Z) = Dⁿ 𝓔 + Dⁿ (log h)`. -/
+theorem iteratedFDeriv_log_eq_add_of_counterterm {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] {Z 𝓔 : F → ℂ} (hZ : AnalyticAt ℂ Z 0) (h𝓔 : AnalyticAt ℂ 𝓔 0) {r : ℝ}
+    (hr : 0 < r) (hZ0 : Z 0 = r) (h𝓔0 : 𝓔 0 = 0) {n : ℕ} (hn : n ≠ 0) :
+    iteratedFDeriv ℂ n (fun z => Complex.log (Z z)) 0 =
+      iteratedFDeriv ℂ n 𝓔 0 +
+        iteratedFDeriv ℂ n (fun z => Complex.log (Complex.exp (-𝓔 z) * Z z / Z 0)) 0 := by
+  set h : F → ℂ := fun z => Complex.exp (-𝓔 z) * Z z / Z 0 with hh
+  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
+  have hhan : AnalyticAt ℂ h 0 :=
+    ((h𝓔.neg.cexp).mul hZ).div analyticAt_const (by rw [hZ0]; exact hr')
+  have hh0 : h 0 = 1 := by simp [hh, h𝓔0, hZ0, hr']
+  have hlogh : AnalyticAt ℂ (fun z => Complex.log (h z)) 0 :=
+    hhan.clog (by rw [hh0]; exact Complex.one_mem_slitPlane)
+  set w : F → ℂ := fun z => (Real.log r : ℂ) + 𝓔 z + Complex.log (h z) with hw
+  have hwc : ContinuousAt w 0 :=
+    (continuousAt_const.add h𝓔.continuousAt).add hlogh.continuousAt
+  have hw0 : w 0 = Real.log r := by simp [hw, h𝓔0, hh0]
+  have him : ∀ᶠ z in nhds (0 : F), -Real.pi < (w z).im ∧ (w z).im ≤ Real.pi := by
+    have hc : ContinuousAt (fun z => (w z).im) 0 := Complex.continuous_im.continuousAt.comp hwc
+    have h0 : (w 0).im = 0 := by rw [hw0, Complex.ofReal_im]
+    have h1 : ∀ᶠ z in nhds (0 : F), (w z).im ∈ Set.Ioo (-Real.pi) Real.pi :=
+      hc.eventually (Ioo_mem_nhds (by simp only [h0]; linarith [Real.pi_pos])
+        (by simp only [h0]; exact Real.pi_pos))
+    filter_upwards [h1] with z hz using ⟨hz.1, hz.2.le⟩
+  have hne : ∀ᶠ z in nhds (0 : F), h z ≠ 0 :=
+    hhan.continuousAt.eventually_ne (by rw [hh0]; exact one_ne_zero)
+  have hev : (fun z => Complex.log (Z z)) =ᶠ[nhds 0] w := by
+    filter_upwards [him, hne] with z hz hz'
+    have hexp : Complex.exp (w z) = Z z := by
+      change Complex.exp ((Real.log r : ℂ) + 𝓔 z + Complex.log (h z)) = Z z
+      rw [Complex.exp_add, Complex.exp_add, Complex.exp_log hz', ← Complex.ofReal_exp,
+        Real.exp_log hr]
+      change (r : ℂ) * Complex.exp (𝓔 z) * (Complex.exp (-𝓔 z) * Z z / Z 0) = Z z
+      rw [hZ0, Complex.exp_neg]
+      field_simp [Complex.exp_ne_zero]
+    rw [← hexp, Complex.log_exp hz.1 hz.2]
+  rw [(hev.iteratedFDeriv ℂ n).eq_of_nhds]
+  have hc𝓔 : ContDiffAt ℂ n 𝓔 0 := h𝓔.contDiffAt
+  have hclog : ContDiffAt ℂ n (fun z => Complex.log (h z)) 0 := hlogh.contDiffAt
+  rw [hw, fun_iteratedFDeriv_add_apply (contDiffAt_const.add hc𝓔) hclog,
+    fun_iteratedFDeriv_add_apply contDiffAt_const hc𝓔, iteratedFDeriv_const_of_ne hn,
+    Pi.zero_apply, zero_add]
+
+/-- **Mixed derivatives of `log Z` with a counterterm** ([Y] Theorem 3.10, Step 5; Theorem 6.13,
+Step 5): let `aᵢ > 0`, `𝔯 > 0`, `n ≠ 0`, let `Z`, `𝓔` be analytic on
+`B = {z | ∑ᵢ aᵢ ‖zᵢ‖ < 1/𝔯}` with `Z 0 = r > 0` and `𝓔 0 = 0`, and let `‖e^{-𝓔} Z / Z 0‖ ≤ Q` on
+`B`. Then `‖∂_{z₁} ⋯ ∂_{zₙ} log Z (0) - ∂_{z₁} ⋯ ∂_{zₙ} 𝓔 (0)‖ ≤ log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`:
+the counterterm carries the part of `log Z` that is not controlled by a bound on its modulus. -/
+theorem norm_iteratedFDeriv_log_sub_le_of_counterterm {n : ℕ} (hn : n ≠ 0) {a : Fin n → ℝ}
+    (ha : ∀ i, 0 < a i) {𝔯 Q : ℝ} (h𝔯 : 0 < 𝔯) {Z 𝓔 : (Fin n → ℂ) → ℂ}
+    (hZ : AnalyticOnNhd ℂ Z {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
+    (h𝓔 : AnalyticOnNhd ℂ 𝓔 {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯}) {r : ℝ} (hr : 0 < r)
+    (hZ0 : Z 0 = r) (h𝓔0 : 𝓔 0 = 0)
+    (hQ : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 → ‖Complex.exp (-𝓔 z) * Z z / Z 0‖ ≤ Q) :
+    ‖iteratedFDeriv ℂ n (fun z => Complex.log (Z z)) 0 (fun l => Pi.single l 1) -
+        iteratedFDeriv ℂ n 𝓔 0 (fun l => Pi.single l 1)‖ ≤
+      Real.log 2 * (2 * (Q + 1) * 𝔯 * n) ^ n * ∏ i, a i := by
+  have h0B : (0 : Fin n → ℂ) ∈ {z : Fin n → ℂ | ∑ i, a i * ‖z i‖ < 1 / 𝔯} := by
+    simpa using h𝔯
+  rw [iteratedFDeriv_log_eq_add_of_counterterm (hZ 0 h0B) (h𝓔 0 h0B) hr hZ0 h𝓔0 hn,
+    add_apply, add_sub_cancel_left]
+  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
+  refine norm_iteratedFDeriv_log_le ha h𝔯 (fun z hz => ?_) (by simp [h𝓔0, hZ0, hr']) hQ
+  exact (((h𝓔 z hz).neg.cexp).mul (hZ z hz)).div analyticAt_const (by rw [hZ0]; exact hr')
+
+/-- **Two generating functions with one counterterm** ([Y] Theorem 6.13, Step 5): if `Z₁`, `Z₂`
+both satisfy the hypotheses of `norm_iteratedFDeriv_log_sub_le_of_counterterm` with the same
+counterterm `𝓔` and the same `Q`, their mixed logarithmic derivatives at `0` differ by at most
+`2 log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`; the counterterm cancels. -/
+theorem norm_iteratedFDeriv_log_sub_log_le_of_counterterm {n : ℕ} (hn : n ≠ 0)
+    {a : Fin n → ℝ} (ha : ∀ i, 0 < a i) {𝔯 Q : ℝ} (h𝔯 : 0 < 𝔯) {Z₁ Z₂ 𝓔 : (Fin n → ℂ) → ℂ}
+    (hZ₁ : AnalyticOnNhd ℂ Z₁ {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
+    (hZ₂ : AnalyticOnNhd ℂ Z₂ {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
+    (h𝓔 : AnalyticOnNhd ℂ 𝓔 {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯}) {r₁ r₂ : ℝ} (hr₁ : 0 < r₁)
+    (hr₂ : 0 < r₂) (hZ₁0 : Z₁ 0 = r₁) (hZ₂0 : Z₂ 0 = r₂) (h𝓔0 : 𝓔 0 = 0)
+    (hQ₁ : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 → ‖Complex.exp (-𝓔 z) * Z₁ z / Z₁ 0‖ ≤ Q)
+    (hQ₂ : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 → ‖Complex.exp (-𝓔 z) * Z₂ z / Z₂ 0‖ ≤ Q) :
+    ‖iteratedFDeriv ℂ n (fun z => Complex.log (Z₁ z)) 0 (fun l => Pi.single l 1) -
+        iteratedFDeriv ℂ n (fun z => Complex.log (Z₂ z)) 0 (fun l => Pi.single l 1)‖ ≤
+      2 * (Real.log 2 * (2 * (Q + 1) * 𝔯 * n) ^ n * ∏ i, a i) := by
+  have h₁ := norm_iteratedFDeriv_log_sub_le_of_counterterm hn ha h𝔯 hZ₁ h𝓔 hr₁ hZ₁0 h𝓔0 hQ₁
+  have h₂ := norm_iteratedFDeriv_log_sub_le_of_counterterm hn ha h𝔯 hZ₂ h𝓔 hr₂ hZ₂0 h𝓔0 hQ₂
+  calc _ = ‖(iteratedFDeriv ℂ n (fun z => Complex.log (Z₁ z)) 0 (fun l => Pi.single l 1) -
+          iteratedFDeriv ℂ n 𝓔 0 (fun l => Pi.single l 1)) -
+        (iteratedFDeriv ℂ n (fun z => Complex.log (Z₂ z)) 0 (fun l => Pi.single l 1) -
+          iteratedFDeriv ℂ n 𝓔 0 (fun l => Pi.single l 1))‖ := by congr 1; abel
+    _ ≤ _ := norm_sub_le _ _
+    _ ≤ _ := by linarith
 
 end Log
