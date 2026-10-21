@@ -49,8 +49,10 @@ From *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensio
   the chamber Dirac matrix is taken in `τ * linkField c` (`τ = 1` for periodic fermions). For a
   mirror of a split torus the background `τ₀ · seam` of a chamber mirror carries the adapted
   character `χ(g₀) = -1`: a gauge transformation moves the seam onto the bonds crossing the upper
-  mirror (`AffineSignedPerm.ChamberMirror`, `Model/ChamberDirac/Mirror`). The identification of an
-  arbitrary character with a background is not stated.
+  mirror (`AffineSignedPerm.ChamberMirror`, `Model/ChamberDirac/Mirror`). On the rectangular
+  cubic tori and on `D(a, b, c)` the backgrounds of the boundary characters are the seam
+  backgrounds `cubicBackground`, `diagTorusBackground`, whose holonomies around the period loops
+  are the character values (`prod_cubicBackground_line`, `Model/AbelianGauge/DiagonalCharacter`).
 * `photonFermionWeight p σ w ρ M τ c = e^{-‖F‖²/2} |det 𝒟̄|²`, `𝒟̄` the chamber Dirac matrix with
   spin matrices `σ` (the Pauli matrices in three dimensions): nonnegative with no hypothesis, and
   `e^{-‖F‖²/2} det 𝒟` for `γ_μ = diag(σ_μ, -σ_μ)` (`ofReal_photonFermionWeight`).
@@ -71,6 +73,10 @@ From *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensio
   in the background), `map_neg_chamberLaw`, `measurePreserving_neg_chamberLaw`,
   `measurePreserving_neg_chamberLaw_pauli` (charge conjugation `F ↦ -F`).
 
+Lattice isometry covariance (`μ_{g𝕋} = ((g⁻¹)^*)_* μ_𝕋`, between two tori, for every lattice
+isometry, with the spin intertwiners of [Q] (2.12)) is `map_pullbackConfig_chamberLaw`
+(`Model/AbelianGauge/ChamberLawIsometry`).
+
 Reflection positivity of the law at the mirrors of split tori ([Q] Theorem 2.5, [M] Theorem
 4.10, scalar observables) is `AffineSignedPerm.ChamberMirror.integral_conj_mul_chamberLaw_nonneg`
 and, for the field strength, `isReflectionPositiveOn_map_fieldStrength_chamberLaw`
@@ -88,12 +94,6 @@ symmetries of the laws of the cubic tori in `Model/AbelianGauge/CubicSymmetry`.
 
 * The explicit lower bound `r_q^{3V} e^{-6 r_q² V} C_*^V ≤ Z_𝕋[1]` of (2.22): it needs the extreme
   Laurent coefficient (2.21) and `|P̂(λ)| ≤ ∫ P` on the phase torus; `Z > 0` itself is proved.
-* Covariance under a general lattice isometry `g ∈ W` (a configuration map for an arbitrary
-  affine signed permutation preserving the periods). Covariance under its generators is proved:
-  the lattice reflections whose linear part is the reflection in an integer normal
-  (`map_reflect_chamberLaw`, `Model/AbelianGauge/ChamberLawReflection`, with the spin reflection
-  `J = γ_n` of [Q] (2.12) in its two-component form `𝒟_{θ* u} = J (𝒟_u ∘ θ)ᴴ J`) and the
-  translations (`map_translate_chamberLaw`).
 * The curvature law `μ_𝕋` on `Ω ⊆ C²(ℤ³)` (the periodic extension `F̃`) and the Grassmann
   functional `Z_𝕋[G]` for non-scalar `G` (after the Berezin integral) are not formalized here.
 
