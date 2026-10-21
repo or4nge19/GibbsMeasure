@@ -714,3 +714,12 @@ public import GibbsMeasure.Model.AbelianGauge.DiagonalMirror
 public import GibbsMeasure.Model.AbelianGauge.CubicBackground
 public import GibbsMeasure.Model.AbelianGauge.CubicCharacter
 public import GibbsMeasure.Model.AbelianGauge.CubicSymmetry
+public import GibbsMeasure.Mathlib.Algebra.Ring.GeomSum
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineAverage
+public import GibbsMeasure.Specification.RandomField.AnySide
+public import GibbsMeasure.Specification.RandomField.ReflectionPositivityL2
+public import GibbsMeasure.Model.AbelianGauge.UniformCeiling
+public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
+public import GibbsMeasure.Model.AbelianGauge.CrossingProjectors
+public import GibbsMeasure.Model.ChamberGraphLayers
+public import GibbsMeasure.Mathlib.Analysis.Fourier.WeylKernel

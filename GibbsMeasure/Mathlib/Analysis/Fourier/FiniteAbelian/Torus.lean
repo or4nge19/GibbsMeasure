@@ -28,7 +28,12 @@ of the coordinates.
   `∑_x |∑_{j ∈ J} c_j e_{P j}(x)|² = M ^ d ∑_{j ∈ J} |c_j|²` for distinct momenta `P j`; and
   `ZMod.sum_norm_sq_fourierCoeff` (Parseval for the coefficients):
   `∑_p |∑_x \bar e_p(x) f(x)|² = M ^ d ∑_x |f(x)|²`.
-* `ZMod.torusChar_add_single`: a unit step along `μ` multiplies `e_p` by `e^{2πi p_μ / M}`, and
+* `ZMod.sum_fourierCoeff_mul_torusChar` (Fourier inversion):
+  `∑_p (∑_y \bar e_p(y) f(y)) e_p(x) = M ^ d f(x)`.
+* `ZMod.torusChar_add_single`: a unit step along `μ` multiplies `e_p` by `e^{2πi p_μ / M}`
+  (`t` steps: `ZMod.torusChar_add_nsmul_single`; on the coefficients of a translate:
+  `ZMod.sum_star_torusChar_mul_add_single`; the sums over `t < n` steps are geometric sums,
+  `ZMod.sum_fin_zmod_eq_sum_range_pow`), and
   `ZMod.norm_zmod_intCast_one_sub_one_le`: `|e^{2πi k / M} - 1| ≤ 2π |k| / M` for every integer
   `k`; `ZMod.norm_zmod_one_sub_one_le` for the representative `|k| ≤ M / 2`
   (`ZMod.valMinAbs`). Hence the lattice differences are diagonal in the characters, the
@@ -185,6 +190,59 @@ theorem torusChar_add_single (p x : ι → ZMod M) (μ : ι) :
     torusChar M p (x + Pi.single μ 1) =
       torusChar M p x * ((AddChar.zmod M (p μ) 1 : Circle) : ℂ) := by
   rw [torusChar_add_right, torusChar, torusChar, prod_zmod_pi_single]
+
+/-- `t` unit steps along `μ` multiply `e_p` by `e^{2πi t p_μ / M}`. -/
+theorem torusChar_add_nsmul_single (p x : ι → ZMod M) (μ : ι) (t : ℕ) :
+    torusChar M p (x + t • Pi.single μ 1) =
+      torusChar M p x * ((AddChar.zmod M (p μ) 1 : Circle) : ℂ) ^ t := by
+  induction t with
+  | zero => simp
+  | succ t ih => rw [succ_nsmul, ← add_assoc, torusChar_add_single, ih, pow_succ, mul_assoc]
+
+/-- **The Fourier coefficients of a translate**: translating by a unit step along `μ` multiplies
+the coefficient at `p` by `e^{2πi p_μ / M}`. -/
+theorem sum_star_torusChar_mul_add_single (p : ι → ZMod M) (f : (ι → ZMod M) → ℂ) (μ : ι) :
+    ∑ x, star (torusChar M p x) * f (x + Pi.single μ 1) =
+      ((AddChar.zmod M (p μ) 1 : Circle) : ℂ) * ∑ x, star (torusChar M p x) * f x := by
+  set ζ : ℂ := ((AddChar.zmod M (p μ) 1 : Circle) : ℂ)
+  have hζ : star ζ * ζ = 1 := by
+    rw [RCLike.star_def, mul_comm, RCLike.mul_conj]
+    simp [ζ]
+  have h : ∀ x, star (torusChar M p x) = ζ * star (torusChar M p (x + Pi.single μ 1)) :=
+    fun x ↦ by
+      rw [torusChar_add_single, star_mul']
+      linear_combination (-star (torusChar M p x)) * hζ
+  calc ∑ x, star (torusChar M p x) * f (x + Pi.single μ 1)
+      = ∑ x, ζ * (star (torusChar M p (x + Pi.single μ 1)) * f (x + Pi.single μ 1)) :=
+        sum_congr rfl fun x _ ↦ by rw [h x, mul_assoc]
+    _ = ζ * ∑ x, star (torusChar M p x) * f x := by
+        rw [← mul_sum]
+        exact congrArg _ (Equiv.sum_comp (Equiv.addRight (Pi.single μ 1))
+          (fun x ↦ star (torusChar M p x) * f x))
+
+/-- **Fourier inversion**: `∑_p (∑_y \bar e_p(y) f(y)) e_p(x) = M ^ d f(x)`. -/
+theorem sum_fourierCoeff_mul_torusChar (f : (ι → ZMod M) → ℂ) (x : ι → ZMod M) :
+    ∑ p, (∑ y, star (torusChar M p y) * f y) * torusChar M p x = M ^ Fintype.card ι * f x := by
+  simp only [sum_mul]
+  rw [sum_comm]
+  have h : ∀ y, ∑ p, star (torusChar M p y) * f y * torusChar M p x =
+      f y * ∑ p, star (torusChar M y p) * torusChar M x p := fun y ↦ by
+    rw [mul_sum]
+    refine sum_congr rfl fun p _ ↦ ?_
+    rw [torusChar_comm p y, torusChar_comm p x]
+    ring
+  simp only [h, sum_star_torusChar_mul_torusChar, mul_ite, mul_zero, sum_ite_eq', mem_univ,
+    ↓reduceIte]
+  ring
+
+/-- A sum of a character of `ZMod M` over `t < n` is a geometric sum:
+`∑_{t < n} e^{2πi a t / M} = ∑_{t < n} (e^{2πi a / M}) ^ t`. -/
+theorem sum_fin_zmod_eq_sum_range_pow (a : ZMod M) (n : ℕ) :
+    ∑ t : Fin n, ((AddChar.zmod M a ((t : ℕ) : ZMod M) : Circle) : ℂ) =
+      ∑ t ∈ range n, ((AddChar.zmod M a 1 : Circle) : ℂ) ^ t := by
+  rw [Fin.sum_univ_eq_sum_range (fun t ↦ ((AddChar.zmod M a ((t : ℕ) : ZMod M) : Circle) : ℂ)) n]
+  refine sum_congr rfl fun t _ ↦ ?_
+  rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_one]
 
 /-- `|e^{2πi k / M} - 1| ≤ 2π |k| / M` for every integer `k`. -/
 theorem norm_zmod_intCast_one_sub_one_le (k : ℤ) :
