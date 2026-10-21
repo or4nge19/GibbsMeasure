@@ -465,6 +465,7 @@ public import GibbsMeasure.Model.LatticeGauge.TorusTrace
 public import GibbsMeasure.Model.LatticeGauge.MirrorSource
 public import GibbsMeasure.Model.LatticeGauge.VolumeTransfer
 public import GibbsMeasure.Model.LatticeGauge.VolumeTransferFace
+public import GibbsMeasure.Model.LatticeGauge.VolumeTransferPlacement
 public import GibbsMeasure.Model.LatticeGauge.TorusPressure
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
