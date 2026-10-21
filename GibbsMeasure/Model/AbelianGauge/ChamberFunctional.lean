@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.ChamberLawIsometry
 public import GibbsMeasure.Mathlib.MeasureTheory.Integral.GrassmannIntegral
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Substitution
 public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
+public import GibbsMeasure.Model.BondHoppingInverse
 
 /-!
 # The Grassmann functional of the chamber law
@@ -48,11 +49,19 @@ as the Grassmann functional `MeasureTheory.grassmannIntegral` of the Maxwell mea
   integral), `chamberFunctional_pullbackConfig` (`Z_{φ* τ}[G] = Z_τ[ℓ (G ∘ φ*)]`),
   `chamberFunctional_algebraMap_pullbackConfig` (scalar integrands); for the Pauli doubling a
   linear intertwiner exists for every signed permutation (`exists_spinIntertwiner_fromBlocks`).
+* **Field replacement** ([LP1, §8.2]): `chamberFunctional_sum_psiBar_mul`,
+  `chamberFunctional_sum_psi_mul` (eq:diag-equations-of-motion, for every bosonic factor `Φ`);
+  `chamberFunctional_mapRingHom_eq` (Gaussian identities over a coefficient ring specialize);
+  `exists_chamberFunctional_layer_eq`, `exists_chamberFunctional_layer_eq_of_forall`,
+  `exists_chamberFunctional_layer_eq_of_chamberNeighbor` (eq:diag-thin-layer-identity: the
+  fields of a layer are removed exactly, for every `Φ`, when each layer site has a simple matching
+  bond whose far end sees only `T'` besides it); `submatrix_chamberDirac_eq_zero`,
+  `isUnit_det_submatrix_chamberDirac_chamberNeighbor` (the blocks of `𝒟`).
 
 ## References
 
 * [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
-  host), §2.3 (eq:reg-functional) and §3.1.
+  host), §2.3 (eq:reg-functional), §3.1 and §8.2.
 -/
 
 @[expose] public section
@@ -447,5 +456,242 @@ theorem exists_spinIntertwiner_fromBlocks
             simp
 
 end Pauli
+
+/-! ### Field replacement under the functional -/
+
+section Replacement
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+  (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+  (ρ M : ℝ) (τ : CubicalCell X (Fin (n + 1)) 1 → Circle) (r : ℝ)
+
+/-- **The equation of motion of `ψ` under the functional** ([LP1,
+eq:diag-equations-of-motion]): for every bosonic factor `Φ`,
+`Z[Φ (ψ̄ 𝒟_A)_a G] = -Z[Φ ∂_{ψ_a} G]`. -/
+theorem chamberFunctional_sum_psiBar_mul (a : (X × SignedPerm (Fin (n + 1))) × s)
+    (Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)
+    (G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
+    chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+        ((∑ i, chamberDirac p γ w ρ M (τ * linkField c) i a •
+          ι ℂ (Pi.basisFun ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) (toLex (i, 1)))) *
+            G c)) =
+      -chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+        CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 0))) (G c)) := by
+  rw [chamberFunctional_eq_integral, chamberFunctional_eq_integral, ← integral_neg]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun c ↦ ?_)
+  simp only [mul_smul_comm, map_smul, berezin_exp_gaussianForm_sum_psiBar_mul, smul_neg,
+    mul_neg]
+
+/-- **The equation of motion of `ψ̄` under the functional** ([LP1,
+eq:diag-equations-of-motion]): `Z[Φ (𝒟_A ψ)_a G] = Z[Φ ∂_{ψ̄_a} G]`. -/
+theorem chamberFunctional_sum_psi_mul (a : (X × SignedPerm (Fin (n + 1))) × s)
+    (Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)
+    (G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
+    chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+        ((∑ j, chamberDirac p γ w ρ M (τ * linkField c) a j •
+          ι ℂ (Pi.basisFun ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) (toLex (j, 0)))) *
+            G c)) =
+      chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+        CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 1))) (G c)) := by
+  rw [chamberFunctional_eq_integral, chamberFunctional_eq_integral]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun c ↦ ?_)
+  simp only [mul_smul_comm, map_smul, berezin_exp_gaussianForm_sum_psi_mul]
+
+/-- **Gaussian identities over a coefficient ring specialize under the functional**: if the
+chamber Dirac matrix at `c` is the image of a matrix `D` over a commutative `ℚ`-algebra `R` under
+`ev c : R →+* ℂ`, and `y, y'` have the same Gaussian integral for `D`, then the functional agrees
+on the specialized integrands, for every bosonic factor `Φ`. -/
+theorem chamberFunctional_mapRingHom_eq {R : Type*} [CommRing R] [Algebra ℚ R]
+    (ev : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → R →+* ℂ)
+    (D : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) R)
+    (hD : ∀ c, D.map (ev c) = chamberDirac p γ w ρ M (τ * linkField c))
+    {y y' : ExteriorAlgebra R (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → R)}
+    (h : berezin (Pi.basisFun R _) (IsNilpotent.exp (gaussianForm D) * y) =
+      berezin (Pi.basisFun R _) (IsNilpotent.exp (gaussianForm D) * y'))
+    (Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ) :
+    chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • mapRingHom (ev c) y) =
+      chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • mapRingHom (ev c) y') := by
+  rw [chamberFunctional_eq_integral, chamberFunctional_eq_integral]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun c ↦ ?_)
+  simp only [mul_smul_comm, map_smul, ← hD c, berezin_exp_gaussianForm_map_mul_mapRingHom, h]
+
+/-- **[LP1, eq:diag-thin-layer-identity] on the chamber functional**, over a coefficient ring:
+let `D` over `R` specialize to the chamber Dirac matrices, `L` a layer of chamber sites disjoint
+from `T'`, with matching sites `m x` whose blocks `D(x, m x)`, `D(m x, x)` are invertible over `R`
+and whose fields see no site outside `T' ∪ {x}`. Then every product of fields over `L ∪ T'` has an
+`R`-combination `y` of products of fields over `T'` with `Z[Φ P] = Z[Φ y]` for every bosonic
+factor `Φ`. -/
+theorem exists_chamberFunctional_layer_eq {R : Type*} [CommRing R] [Algebra ℚ R]
+    (ev : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → R →+* ℂ)
+    (D : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) R)
+    (hD : ∀ c, D.map (ev c) = chamberDirac p γ w ρ M (τ * linkField c))
+    (L T' : Finset (X × SignedPerm (Fin (n + 1))))
+    (m : X × SignedPerm (Fin (n + 1)) → X × SignedPerm (Fin (n + 1))) (hLT : Disjoint L T')
+    (hDz : ∀ x ∈ L, ∀ i : (X × SignedPerm (Fin (n + 1))) × s, i.1 ≠ x → i.1 ∉ T' → ∀ β,
+      D i (m x, β) = 0 ∧ D (m x, β) i = 0)
+    (hW : ∀ x ∈ L, IsUnit (D.submatrix (Prod.mk x) (Prod.mk (m x))).det)
+    (hW' : ∀ x ∈ L, IsUnit (D.submatrix (Prod.mk (m x)) (Prod.mk x)).det)
+    (l : List (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2))
+    (hl : ∀ q ∈ l, (ofLex q).1.1 ∈ L ∪ T') :
+    ∃ y ∈ Algebra.adjoin R ((fun q ↦ ι R (Pi.basisFun R _ q)) '' {q | (ofLex q).1.1 ∈ T'}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (ev c) ((l.map fun q ↦ ι R (Pi.basisFun R _ q)).prod)) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • mapRingHom (ev c) y) := by
+  obtain ⟨y, hy, h⟩ := exists_mem_adjoin_berezin_exp_gaussianForm_mul_eq Prod.fst
+    (fun x ↦ ⟨Prod.mk x, Prod.mk_right_injective x⟩) (fun i ↦ ⟨i.2, rfl⟩) D L T' m hLT hDz hW hW'
+    l hl
+  exact ⟨y, hy, fun Φ ↦ chamberFunctional_mapRingHom_eq p γ w ρ M τ r ev D hD h Φ⟩
+
+/-- **[LP1, eq:diag-thin-layer-identity] on the chamber functional**, pointwise data: over the
+ring of functions of the configuration, if at every configuration the blocks of the chamber Dirac
+matrix from and to the matching sites `m x` vanish off `T' ∪ {x}` and the matching blocks are
+invertible, every product `P` of fields over `L ∪ T'` has a combination `y` of products of fields
+over `T'`, with coefficients functions of the configuration, such that `Z[Φ P] = Z[Φ y]` for every
+bosonic factor `Φ`. -/
+theorem exists_chamberFunctional_layer_eq_of_forall (L T' : Finset (X × SignedPerm (Fin (n + 1))))
+    (m : X × SignedPerm (Fin (n + 1)) → X × SignedPerm (Fin (n + 1))) (hLT : Disjoint L T')
+    (hDz : ∀ x ∈ L, ∀ z, z ≠ x → z ∉ T' → ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+      (chamberDirac p γ w ρ M (τ * linkField c)).submatrix (Prod.mk z) (Prod.mk (m x)) = 0 ∧
+        (chamberDirac p γ w ρ M (τ * linkField c)).submatrix (Prod.mk (m x)) (Prod.mk z) = 0)
+    (hW : ∀ x ∈ L, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+      IsUnit ((chamberDirac p γ w ρ M (τ * linkField c)).submatrix (Prod.mk x)
+        (Prod.mk (m x))).det)
+    (hW' : ∀ x ∈ L, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+      IsUnit ((chamberDirac p γ w ρ M (τ * linkField c)).submatrix (Prod.mk (m x))
+        (Prod.mk x)).det)
+    (l : List (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2))
+    (hl : ∀ q ∈ l, (ofLex q).1.1 ∈ L ∪ T') :
+    ∃ y ∈ Algebra.adjoin (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)
+        ((fun q ↦ ι _ (Pi.basisFun _ _ q)) '' {q | (ofLex q).1.1 ∈ T'}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            (l.map fun q ↦ ι ℂ (Pi.basisFun ℂ _ q)).prod) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (Pi.evalRingHom (fun _ ↦ ℂ) c) y) := by
+  set D : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s)
+      (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ) :=
+    Matrix.of fun i j c ↦ chamberDirac p γ w ρ M (τ * linkField c) i j
+  have hD : ∀ c, D.map (Pi.evalRingHom (fun _ ↦ ℂ) c) =
+      chamberDirac p γ w ρ M (τ * linkField c) := fun c ↦ by
+    ext i j
+    rfl
+  have hdet (x y : X × SignedPerm (Fin (n + 1)))
+      (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+      (D.submatrix (Prod.mk x) (Prod.mk y)).det c =
+        ((chamberDirac p γ w ρ M (τ * linkField c)).submatrix (Prod.mk x) (Prod.mk y)).det := by
+    exact RingHom.map_det (Pi.evalRingHom (fun _ ↦ ℂ) c) (D.submatrix (Prod.mk x) (Prod.mk y))
+  obtain ⟨y, hy, h⟩ := exists_chamberFunctional_layer_eq p γ w ρ M τ r
+    (fun c ↦ Pi.evalRingHom (fun _ ↦ ℂ) c) D hD L T' m hLT
+    (fun x hx i hi hT β ↦ ⟨funext fun c ↦ congrFun (congrFun (hDz x hx i.1 hi hT c).1 i.2) β,
+      funext fun c ↦ congrFun (congrFun (hDz x hx i.1 hi hT c).2 β) i.2⟩)
+    (fun x hx ↦ Pi.isUnit_iff.2 fun c ↦ by rw [hdet]; exact hW x hx c)
+    (fun x hx ↦ Pi.isUnit_iff.2 fun c ↦ by rw [hdet]; exact hW' x hx c) l hl
+  refine ⟨y, hy, fun Φ ↦ (Eq.trans ?_ (h Φ))⟩
+  congr 1
+  funext c
+  congr 1
+  rw [map_list_prod, List.map_map]
+  congr 1
+  exact List.map_congr_left fun q _ ↦ (mapRingHom_ι_basisFun _ q).symm
+
+end Replacement
+
+/-! ### The blocks of the chamber Dirac matrix -/
+
+section Blocks
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] {s : Type*} [DecidableEq s]
+  [Fintype s] {p : (Fin (n + 1) → ℤ) →+ X} {γ : Fin (n + 1) → Matrix s s ℂ}
+  {w : Fin (n + 2) → ℝ} {ρ : ℝ} (M : ℝ) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+
+omit [Fintype s] in
+/-- **The blocks between non-neighbours vanish.** -/
+theorem submatrix_chamberDirac_eq_zero {z z' : X × SignedPerm (Fin (n + 1))} (h : z ≠ z')
+    (hn : ∀ i, chamberNeighbor p z i ≠ z') :
+    (chamberDirac p γ w ρ M u).submatrix (Prod.mk z) (Prod.mk z') = 0 := by
+  rw [submatrix_chamberDirac]
+  simp [h, hn]
+
+/-- **The block of a simple bond is invertible** ([LP1, §8.2]): if the bond of type `i` at `x`
+is not a loop and is the only bond from `x` to its end, the block `𝒟(x, x')` is
+`-u(x, x') w(x, x')`, invertible for `w_i ≠ 0` and `ρ² ≠ 1`. -/
+theorem isUnit_det_submatrix_chamberDirac_chamberNeighbor
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    {x : X × SignedPerm (Fin (n + 1))} {i : Fin (n + 2)} (hx : chamberNeighbor p x i ≠ x)
+    (huniq : ∀ i', chamberNeighbor p x i' = chamberNeighbor p x i → i' = i) (hw : w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) :
+    IsUnit ((chamberDirac p γ w ρ M u).submatrix (Prod.mk x)
+      (Prod.mk (chamberNeighbor p x i))).det := by
+  have hsum : (∑ i', if chamberNeighbor p x i' = chamberNeighbor p x i then
+      ((bondPhase p u x i' : Circle) : ℂ) • bondHopping γ w ρ x.2 i' else 0) =
+      ((bondPhase p u x i : Circle) : ℂ) • bondHopping γ w ρ x.2 i := by
+    rw [Finset.sum_eq_single i (fun i' _ hi' ↦ by rw [ite_eq_right fun h ↦ hi' (huniq i' h)])
+      (fun h ↦ absurd (Finset.mem_univ i) h), ite_eq_left rfl]
+  rw [submatrix_chamberDirac, ite_eq_right (Ne.symm hx), hsum, zero_sub, det_neg, det_smul]
+  exact (isUnit_neg_one.pow _).mul (((Ne.isUnit (Circle.coe_ne_zero _)).pow _).mul
+    ((isUnit_iff_isUnit_det _).1 (isUnit_bondHopping hγ x.2 i hw hρ)))
+
+end Blocks
+
+/-! ### Layers of the chamber graph -/
+
+section Layer
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+  (p : (Fin (n + 1) → ℤ) →+ X) {γ : Fin (n + 1) → Matrix s s ℂ} {w : Fin (n + 2) → ℝ} {ρ : ℝ}
+  (M : ℝ) (τ : CubicalCell X (Fin (n + 1)) 1 → Circle) (r : ℝ)
+
+/-- **[LP1, eq:diag-thin-layer-identity] for a layer of the chamber graph** ([LP1, §8.2]): let
+`L` be a set of chamber sites disjoint from `T'`, each `x ∈ L` matched to its neighbour
+`x' = x^{(t x)}` along a simple non-loop bond, with `x' ∈ T'` and every other neighbour of `x'`
+in `T'`. For a Clifford family, nonzero weights and `ρ² ≠ 1`, every product `P` of fields over
+`L ∪ T'` has a combination `y` of products of fields over `T'`, with coefficients functions of
+the configuration, such that `Z[Φ P] = Z[Φ y]` for every bosonic factor `Φ`. -/
+theorem exists_chamberFunctional_layer_eq_of_chamberNeighbor
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (L T' : Finset (X × SignedPerm (Fin (n + 1)))) (hLT : Disjoint L T')
+    (t : X × SignedPerm (Fin (n + 1)) → Fin (n + 2))
+    (hloop : ∀ x ∈ L, chamberNeighbor p x (t x) ≠ x)
+    (huniq : ∀ x ∈ L, ∀ i, chamberNeighbor p x i = chamberNeighbor p x (t x) → i = t x)
+    (huniq' : ∀ x ∈ L, ∀ i, chamberNeighbor p (chamberNeighbor p x (t x)) i = x → i = t x)
+    (hT : ∀ x ∈ L, chamberNeighbor p x (t x) ∈ T' ∧ ∀ i,
+      chamberNeighbor p (chamberNeighbor p x (t x)) i = x ∨
+        chamberNeighbor p (chamberNeighbor p x (t x)) i ∈ T')
+    (l : List (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2))
+    (hl : ∀ q ∈ l, (ofLex q).1.1 ∈ L ∪ T') :
+    ∃ y ∈ Algebra.adjoin (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)
+        ((fun q ↦ ι _ (Pi.basisFun _ _ q)) '' {q | (ofLex q).1.1 ∈ T'}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            (l.map fun q ↦ ι ℂ (Pi.basisFun ℂ _ q)).prod) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (Pi.evalRingHom (fun _ ↦ ℂ) c) y) := by
+  refine exists_chamberFunctional_layer_eq_of_forall p γ w ρ M τ r L T'
+    (fun x ↦ chamberNeighbor p x (t x)) hLT (fun x hx z hzx hz c ↦ ⟨?_, ?_⟩)
+    (fun x hx c ↦ isUnit_det_submatrix_chamberDirac_chamberNeighbor M _ hγ (hloop x hx)
+      (huniq x hx) (hw _) hρ)
+    (fun x hx c ↦ ?_) l hl
+  · refine submatrix_chamberDirac_eq_zero M _ (fun h ↦ hz (h ▸ (hT x hx).1)) fun i h ↦ ?_
+    have h' : chamberNeighbor p (chamberNeighbor p x (t x)) i = z := by
+      rw [← h, chamberNeighbor_chamberNeighbor]
+    rcases (hT x hx).2 i with h'' | h''
+    · exact hzx (h'.symm.trans h'')
+    · exact hz (h' ▸ h'')
+  · refine submatrix_chamberDirac_eq_zero M _ (fun h ↦ hz (h ▸ (hT x hx).1)) fun i h ↦ ?_
+    rcases (hT x hx).2 i with h'' | h''
+    · exact hzx (h.symm.trans h'')
+    · exact hz (h ▸ h'')
+  · have hxx := chamberNeighbor_chamberNeighbor p x (t x)
+    have h := isUnit_det_submatrix_chamberDirac_chamberNeighbor (p := p) M (τ * linkField c) hγ
+      (x := chamberNeighbor p x (t x)) (i := t x) (by rw [hxx]; exact (hloop x hx).symm)
+      (fun i hi ↦ huniq' x hx i (hi.trans hxx)) (hw _) hρ
+    rwa [hxx] at h
+
+end Layer
 
 end AbelianGauge
