@@ -613,3 +613,5 @@ public import GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomas
 public import GibbsMeasure.Mathlib.Analysis.Normed.Group.ForwardDiff
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.WeightedMetric
 public import GibbsMeasure.Model.LatticeGauge.Multiscale
+public import GibbsMeasure.Model.LatticeGauge.CoarsePlaquette
+public import GibbsMeasure.Model.LatticeGauge.LinearisedAverage
