@@ -30,6 +30,8 @@ same constant. The `ℓ∞` bound is Mathlib's `Matrix.linfty_opNorm_mulVec` wit
   `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the Schur test on `EuclideanSpace` and for
   the `L²` operator norm.
 * `Matrix.l2_opNorm_le_weightedSchurNorm`: `‖A‖_{ℓ²→ℓ²} ≤ ‖A‖_w` for weights `w ≥ 1`.
+* `Matrix.norm_star_dotProduct_mulVec_le_of_row_col_sum_le`: the Schur test for the quadratic
+  form, `‖⟨v, A v⟩‖ ≤ √(R * C) * ∑ ‖v i‖ ^ 2`.
 
 Port of ManyBody `ManyBody/ToMathlib/Analysis/Matrix/SchurTest.lean` (`89879fb2`, Matteo
 Cipollina) to the module system, generalized from square to rectangular matrices; the operator-norm

@@ -35,7 +35,14 @@ block kernels with values in `E →L[𝕜] E` or in matrices `Matrix s s 𝕜` a
 * `Matrix.summable_of_summable_weightedRowNorm`, `Matrix.weightedRowNorm_tsum_le` (and `Col`):
   with positive weights and complete entries, a series of matrices with summable weighted norms
   converges, and its norm is at most the sum of the norms.
-* `Matrix.weightedRowNorm_mul_tsum_pow_le` (and `Col`): `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`.
+* `Matrix.weightedRowNorm_mul_tsum_pow_le` (and `Col`): `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`;
+  `Matrix.weightedRowNorm_pow_le` (and `Col`): `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` when `w ≤ 1` on the diagonal.
+* `Matrix.weightedRowNorm_submatrix_le` (and `Col`, `Schur`): submatrices along injective maps,
+  for the pulled-back weight.
+* `Matrix.weightedRowNorm_expWeight_le_of_norm_apply_le` (and `Col`): entrywise decay
+  `‖A x y‖ ≤ c exp (-a d(x, y))` with tails `∑_y exp (-(a - b) d(x, y)) ≤ κ` bounds the norm
+  weighted by `exp (b d)` by `c κ`; `Matrix.weightedRowNorm_expWeight_le_of_apply_eq_zero` (and
+  `Col`): a matrix of range `r` has weighted norm at most `exp (b r)` times the unweighted one.
 * **The uniform weighted-kernel inverse** (Yang–Mills Research Audit, Lemma 10.1):
   `Matrix.isUnit_and_weightedSchurNorm_ringInverse_le`. If `A * S = 1 - T` with `‖S‖_w ≤ C` and
   `‖T‖_w ≤ q < 1`, then `A` is invertible, `A⁻¹ = S ∑ₙ Tⁿ`, and `‖A⁻¹‖_w ≤ C / (1 - q)`; the
