@@ -50,14 +50,15 @@ incompatible when they touch (`H.overlapGraph`), with the **Mayer activities**
   `SimpleGraph.tsum_clusterTerm_overlapGraph_eq_sum_localClusterSum` and
   `SimpleGraph.sum_norm_localClusterSum_overlapGraph_mul_exp_le`.
 
-* `SimpleGraph.map_prod_one_add_eq_indepPartitionFunction`, `SimpleGraph.norm_map_mayerActivity_le`,
-  `SimpleGraph.map_prod_one_add_eq_exp_overlapGraph`: **the integrated Mayer expansion with
-  algebra-valued weights**: for weights in a commutative semiring `𝔹`, local for a monotone family
-  of subsemirings, and an additive `ℐ : 𝔹 →+ 𝔸` that factorizes over independent families of local
-  elements (a product measure, a Gaussian Berezin integral over disjoint generators), `ℐ (∏ (1 + f))`
-  is the partition function of the integrated activities, these obey the activity bound under a
-  product bound, and for `𝔸` a commutative complex Banach algebra the polymer expansion of the
-  connected-set gas follows: `ℐ (∏ (1 + f)) = exp ∑_X 𝐄(X)` with the weighted local bound.
+* `SimpleGraph.map_prod_one_add_eq_indepPartitionFunction`,
+  `SimpleGraph.norm_map_mayerActivity_le`, `SimpleGraph.map_prod_one_add_eq_exp_overlapGraph`:
+  **the integrated Mayer expansion with algebra-valued weights**: for weights in a commutative
+  semiring `𝔹`, local for a monotone family of subsemirings, and an additive `ℐ : 𝔹 →+ 𝔸` that
+  factorizes over independent families of local elements (a product measure, a Gaussian Berezin
+  integral over disjoint generators), `ℐ (∏ (1 + f))` is the partition function of the integrated
+  activities, these obey the activity bound under a product bound, and for `𝔸` a commutative
+  complex Banach algebra the polymer expansion of the connected-set gas follows:
+  `ℐ (∏ (1 + f)) = exp ∑_X 𝐄(X)` with the weighted local bound.
 
 The connected components are those of the contact graph induced on `D`; the bridge to chains of
 contacts is `SimpleGraph.connected_induce_iff_reflTransGen`. The factorization over the
