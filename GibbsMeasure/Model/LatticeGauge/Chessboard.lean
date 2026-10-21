@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Specification.BlockView
+public import GibbsMeasure.Specification.ReflectionPositivity.Complex
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Cylinders
 
 /-!
@@ -33,8 +34,23 @@ the half-link stars of the cells, `|μ(∏_c f_c)|^{(2N)^d} ≤ ∏_{c'} μ(∏_
 `abs_integral_prod_blockView_halfLinkStar_mul_exp_pow_le`). A link with both ends in a cell
 (`cellLinks`) is glued from the stars of the cell (`inv_mul_eq_cellGlue_blockView`), so this is
 the chessboard estimate for real observables `F_c` of the links of the cells
-(`abs_integral_prod_mul_exp_pow_le_of_cellLinks`). The observables are real and no complex
-conjugation accompanies an odd copy.
+(`abs_integral_prod_mul_exp_pow_le_of_cellLinks`).
+
+For a unitary representation over `ℂ` the Wilson measure of the stars is reflection positive in
+the complex (Hermitian) sense, `0 ≤ μ(conj (F ∘ r̃_k) F)` for complex bounded `F`
+(`isReflectionPositiveOn_wilsonStarMeasure`), and the chessboard estimate holds for complex
+observables, the copies at the cells of odd parity being conjugated
+(`norm_integral_prod_mul_exp_pow_le_of_cellLinks_complex`, with the chessboard values real and
+nonnegative, `integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg`). For one observable
+`F` of a cell `c₀` (all others `1`) this is `‖⟨F⟩‖^{|𝒞|} ≤ ⟨∏_c F^{[c]}⟩`
+(`norm_integral_mul_exp_pow_le_of_cellLinks_complex`), the copy `F^{[c]}` reading the half-link
+stars of `c` through the block reflections `τ^c` as stars of `c₀`: [Y] Proposition 6.2(i), the
+chessboard estimate for complex cell observables, Lemma 3.9 with one cell occupied, with the
+copies carried from the origin cell (by periodicity of the measure the same chessboard value as
+the copies based at `c₀`; that identification and the reading of `F^{[c]}` as
+`(F(U ∘ ω))^{⟨sg ω⟩}` on links are not made here). Normalised by
+`Z₀ = ∫ w > 0`, `‖Z‖ / Z₀ ≤ ∏_c P_c^{1/|𝒞|}` (`norm_div_le_prod_rpow_of_cellLinks_complex`), the
+chessboard hypothesis of `norm_iteratedFDeriv_log_le_of_chessboard`.
 -/
 
 public section
@@ -462,5 +478,331 @@ theorem abs_integral_prod_mul_exp_pow_le_of_cellLinks {ℓ : ℕ} [NeZero ℓ] [
         ∏ c, F c (cellGlue c (GibbsMeasure.blockView (halfLinkStar V) c)) :=
     Finset.prod_congr rfl fun c _ ↦ hFc c fun l hl ↦ inv_mul_eq_cellGlue_blockView c V hl
   simpa only [hprod] using h
+
+/-! ### Complex observables -/
+
+section Complex
+
+/-- Integrals of complex observables against the Wilson measure of the stars are Wilson-weighted
+half-link integrals. -/
+theorem integral_wilsonStarMeasure_complex [MeasurableSpace G] [MeasurableMul₂ G]
+    [MeasurableInv G] {ν : Measure G} (ρ : G →* unitaryGroup n 𝕜)
+    (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n 𝕜) i j) (β : ℝ)
+    {g : ((Fin d → ZMod (2 * N)) → Fin d ⊕ Fin d → G) → ℂ} (hg : Measurable g) :
+    ∫ ω, g ω ∂wilsonStarMeasure d N ν ρ β = ∫ V, g (halfLinkStar V) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin d → ZMod (2 * N)) (Fin d),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n 𝕜))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν := by
+  have hw := measurable_exp_re_trace_halfLink (d := d) (N := N) ρ hρ β
+  rw [wilsonStarMeasure, integral_map measurable_halfLinkStar.aemeasurable hg.aestronglyMeasurable,
+    integral_withDensity_eq_integral_toReal_smul hw.ennreal_ofReal
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun V ↦ ?_)
+  simp only [ENNReal.toReal_ofReal (Real.exp_nonneg _), Complex.real_smul]
+  ring
+
+/-- **The Wilson measure of the stars is reflection positive for complex observables**
+(Osterwalder–Seiler) for the reflections across `x_k = -1/2`: `0 ≤ μ(conj (F ∘ r̃_k) F)` in `ℂ` for
+every bounded complex `F` of the stars in `x_k < N`, for a unitary representation over `ℂ`. -/
+theorem isReflectionPositiveOn_wilsonStarMeasure [MeasurableSpace G] [MeasurableMul₂ G]
+    [MeasurableInv G] {ν : Measure G} [IsFiniteMeasure ν] (ρ : G →* unitaryGroup n ℂ)
+    (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j) {β : ℝ} (hβ : 0 ≤ β)
+    (k : Fin d) :
+    RandomField.IsReflectionPositiveOn (wilsonStarMeasure d N ν ρ β)
+      (GibbsMeasure.genReflectionAt N starReflAt k).toFun (GibbsMeasure.torusPosAt N k) := by
+  intro F hF hFb
+  obtain ⟨C, hC⟩ := hFb
+  have hFm : Measurable F := hF.mono cylinderEvents_le_pi le_rfl
+  have hdep := hF.dependsOn_of_cylinderEvents
+  rw [integral_wilsonStarMeasure_complex ρ hρ β
+    (g := fun ω ↦ conj (F ((GibbsMeasure.genReflectionAt N starReflAt k).toFun ω)) * F ω)
+    ((Complex.continuous_conj.measurable.comp
+      (hFm.comp (GibbsMeasure.Transformation.measurable_toFun _))).mul hFm)]
+  simp only [← halfLinkStar_comp_halfLinkReflAt]
+  exact integral_conj_halfLinkReflAt_mul_mul_exp_re_trace_nonneg (ν := ν) k ρ hρ hβ
+    (F := fun V ↦ F (halfLinkStar V)) (hFm.comp measurable_halfLinkStar)
+    (fun V V' hV ↦ hdep fun x hx ↦ funext fun s ↦ by
+      rcases s with μ | μ
+      · exact hV (.inl ⟨x, μ⟩) hx
+      · refine hV (.inr ⟨x - Pi.single μ 1, μ⟩) ?_
+        change ((x - Pi.single μ 1 + Pi.single μ 1 : Fin d → ZMod (2 * N)) k).val < N
+        rwa [sub_add_cancel])
+    (C := C) fun V ↦ hC _
+
+variable [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] {ν : Measure G}
+  [IsFiniteMeasure ν]
+
+/-- **The chessboard estimate for the Wilson weight, complex observables, in half-link
+variables, on cells**: on `(ℤ/2Nℓ)^d`, `d ≥ 1`, for bounded measurable complex functions `f_c`
+of the half-link stars of the cell `c`,
+`‖∫ (∏_c f_c) w‖^{(2N)^d} ≤ ∏_{c'} ∫ (∏_c f_{c'}^{[c]}) w`, the copies `f_{c'}^{[c]}` carried to the
+cell `c` by the block reflections and conjugated at the cells of odd parity. -/
+theorem norm_integral_prod_blockView_halfLinkStar_mul_exp_pow_le_complex {ℓ : ℕ} [NeZero ℓ]
+    (ρ : G →* unitaryGroup n ℂ) (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j)
+    {β : ℝ} (hβ : 0 ≤ β)
+    {f : (Fin (d + 1) → ZMod (2 * N)) → ((Fin (d + 1) → Fin ℓ) → Fin (d + 1) ⊕ Fin (d + 1) → G)
+      → ℂ} (hf : ∀ c, Measurable (f c)) {C : ℝ} (hC : ∀ c s, ‖f c s‖ ≤ C) :
+    ‖∫ V, (∏ c, f c (GibbsMeasure.blockView (halfLinkStar V) c)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν‖ ^ ((2 * N) ^ (d + 1)) ≤
+      ∏ c', (∫ V, (∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt) (f c') c
+          (GibbsMeasure.blockView (halfLinkStar V) c)) *
+        (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+          ∂Measure.pi fun _ ↦ ν).re := by
+  have h := GibbsMeasure.norm_integral_prod_blockView_pow_le_complex
+    (μ := wilsonStarMeasure (d + 1) (N * ℓ) ν ρ β) (τ := starReflAt)
+    (fun k s ↦ starReflAt_starReflAt k s) (measurePreserving_shift_wilsonStarMeasure ρ hρ β)
+    (measurePreserving_genReflectionAt_wilsonStarMeasure ρ hρ β)
+    (isReflectionPositiveOn_wilsonStarMeasure ρ hρ hβ) hf hC
+  rwa [integral_wilsonStarMeasure_complex ρ hρ β
+      (g := fun ω ↦ ∏ c, f c (GibbsMeasure.blockView ω c))
+      (Finset.measurable_prod _ fun c _ ↦ (hf c).comp
+        ((measurable_pi_apply c).comp GibbsMeasure.measurable_blockView)),
+    Finset.prod_congr rfl fun c' _ ↦ congrArg Complex.re (integral_wilsonStarMeasure_complex ρ hρ β
+      (g := fun ω ↦ ∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt) (f c') c
+        (GibbsMeasure.blockView ω c))
+      (Finset.measurable_prod _ fun c _ ↦ (GibbsMeasure.measurable_chessCopy _ (hf c') c).comp
+        ((measurable_pi_apply c).comp GibbsMeasure.measurable_blockView)))] at h
+
+/-- The chessboard values of the Wilson weight are nonnegative reals. -/
+theorem integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg {ℓ : ℕ} [NeZero ℓ]
+    (ρ : G →* unitaryGroup n ℂ) (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j)
+    {β : ℝ} (hβ : 0 ≤ β)
+    {f : ((Fin (d + 1) → Fin ℓ) → Fin (d + 1) ⊕ Fin (d + 1) → G) → ℂ} (hf : Measurable f) {C : ℝ}
+    (hC : ∀ s, ‖f s‖ ≤ C) :
+    0 ≤ ∫ V, (∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt) f c
+          (GibbsMeasure.blockView (halfLinkStar V) c)) *
+        (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+          ∂Measure.pi fun _ ↦ ν := by
+  have h := GibbsMeasure.integral_prod_chessCopy_blockView_nonneg
+    (μ := wilsonStarMeasure (d + 1) (N * ℓ) ν ρ β) (τ := starReflAt)
+    (fun k s ↦ starReflAt_starReflAt k s) (isReflectionPositiveOn_wilsonStarMeasure ρ hρ hβ) hf hC
+  rwa [integral_wilsonStarMeasure_complex ρ hρ β
+    (g := fun ω ↦ ∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt) f c
+      (GibbsMeasure.blockView ω c))
+    (Finset.measurable_prod _ fun c _ ↦ (GibbsMeasure.measurable_chessCopy _ hf c).comp
+      ((measurable_pi_apply c).comp GibbsMeasure.measurable_blockView))] at h
+
+/-- **The chessboard estimate for the Wilson weight, for complex observables of the links of the
+cells**: on `(ℤ/2Nℓ)^d`, `d ≥ 1`, with independent half-links of a finite law `ν`,
+`U l = (V (.inl l))⁻¹ * V (.inr l)` and `w = exp (β ∑ₚ re tr ρ (U_p))`, `β ≥ 0`, `ρ` unitary over
+`ℂ`, for bounded measurable complex functions `F_c` of the links of the cell `c`,
+`‖∫ (∏_c F_c(U)) w‖^{(2N)^d} ≤ ∏_{c'} ∫ (∏_c F_{c'}^{[c]}) w`: the copy of `F_{c'}` at `c` reads
+the half-link stars of `c`, carried by the block reflections, as stars of `c'`, and is
+conjugated when `c` has odd parity. -/
+theorem norm_integral_prod_mul_exp_pow_le_of_cellLinks_complex {ℓ : ℕ} [NeZero ℓ]
+    (ρ : G →* unitaryGroup n ℂ) (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j)
+    {β : ℝ} (hβ : 0 ≤ β)
+    {F : (Fin (d + 1) → ZMod (2 * N)) →
+      (LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G) → ℂ}
+    (hF : ∀ c, Measurable (F c)) (hFc : ∀ c, DependsOn (F c) (cellLinks ℓ c)) {C : ℝ}
+    (hC : ∀ c U, ‖F c U‖ ≤ C) :
+    ‖∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+        LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+      (∏ c, F c fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν‖ ^ ((2 * N) ^ (d + 1)) ≤
+      ∏ c', (∫ V, (∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt)
+          (fun e ↦ F c' (cellGlue c' e)) c (GibbsMeasure.blockView (halfLinkStar V) c)) *
+        (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+          ∂Measure.pi fun _ ↦ ν).re := by
+  have h := norm_integral_prod_blockView_halfLinkStar_mul_exp_pow_le_complex (ν := ν) (ℓ := ℓ)
+    ρ hρ hβ (f := fun c e ↦ F c (cellGlue c e)) (fun c ↦ (hF c).comp (measurable_cellGlue c))
+    fun c e ↦ hC c _
+  have hprod (V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+      LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G) :
+      ∏ c, F c (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) =
+        ∏ c, F c (cellGlue c (GibbsMeasure.blockView (halfLinkStar V) c)) :=
+    Finset.prod_congr rfl fun c _ ↦ hFc c fun l hl ↦ inv_mul_eq_cellGlue_blockView c V hl
+  simpa only [hprod] using h
+
+/-- **[Y] Proposition 6.2(i): the chessboard estimate for one complex cell observable.** For a
+bounded measurable complex function `F` of the links of one cell `c₀` of `(ℤ/2Nℓ)^d`, `d ≥ 1`,
+`‖∫ F(U) w‖^{|𝒞|} ≤ ∫ (∏_c F^{[c]}) w · Z^{|𝒞| - 1}`, `Z = ∫ w`, `|𝒞| = (2N)^d`: with the Wilson
+expectation `⟨·⟩ = Z⁻¹ ∫ · w`, `‖⟨F⟩‖ ≤ ⟨∏_c F^{[c]}⟩^{1/|𝒞|}`, the chessboard value being real
+and nonnegative (`integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg`). The copy
+`F^{[c]}` reads the half-link stars of `c`, carried by the block reflections `τ^c` from the origin
+cell and conjugated at odd parity, as stars of `c₀` (`GibbsMeasure.chessCopy`). -/
+theorem norm_integral_mul_exp_pow_le_of_cellLinks_complex {ℓ : ℕ} [NeZero ℓ]
+    (ρ : G →* unitaryGroup n ℂ) (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j)
+    {β : ℝ} (hβ : 0 ≤ β) (c₀ : Fin (d + 1) → ZMod (2 * N))
+    {F : (LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G) → ℂ}
+    (hF : Measurable F) (hFc : DependsOn F (cellLinks ℓ c₀)) {C : ℝ} (hC : ∀ U, ‖F U‖ ≤ C) :
+    ‖∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+        LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+      F (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν‖ ^ ((2 * N) ^ (d + 1)) ≤
+      (∫ V, (∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt)
+          (fun e ↦ F (cellGlue c₀ e)) c (GibbsMeasure.blockView (halfLinkStar V) c)) *
+        (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+          ∂Measure.pi fun _ ↦ ν).re *
+      (∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+          LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+        Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) ∂Measure.pi fun _ ↦ ν) ^
+        ((2 * N) ^ (d + 1) - 1) := by
+  classical
+  set Fc : (Fin (d + 1) → ZMod (2 * N)) →
+      (LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G) → ℂ :=
+    fun c ↦ if c = c₀ then F else fun _ ↦ 1 with hFc_def
+  have hFcm : ∀ c, Measurable (Fc c) := fun c ↦ by
+    by_cases h : c = c₀
+    · simpa [hFc_def, h] using hF
+    · simp only [hFc_def, h, ite_false]; exact measurable_const
+  have hFcd : ∀ c, DependsOn (Fc c) (cellLinks ℓ c) := fun c ↦ by
+    by_cases h : c = c₀
+    · subst h; simpa [hFc_def] using hFc
+    · simp only [hFc_def, h, ite_false]; exact fun _ _ _ ↦ rfl
+  have hFcC : ∀ c U, ‖Fc c U‖ ≤ max C 1 := fun c U ↦ by
+    by_cases h : c = c₀
+    · simp only [hFc_def, h, ite_true]; exact (hC U).trans (le_max_left _ _)
+    · simp only [hFc_def, h, ite_false, norm_one]; exact le_max_right _ _
+  have h := norm_integral_prod_mul_exp_pow_le_of_cellLinks_complex (ν := ν) (ℓ := ℓ) ρ hρ hβ
+    hFcm hFcd hFcC
+  have hL : ∀ U, ∏ c, Fc c U = F U := fun U ↦ by
+    rw [Finset.prod_eq_single c₀ (fun c _ hc ↦ by simp [hFc_def, hc]) (by simp)]
+    simp [hFc_def]
+  simp only [hL] at h
+  refine h.trans (le_of_eq ?_)
+  rw [Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ c₀)]
+  have hone : ∀ c' ∈ Finset.univ \ {c₀}, (∫ V, (∏ c, GibbsMeasure.chessCopy
+      (GibbsMeasure.blockReflAt ℓ starReflAt) (fun e ↦ Fc c' (cellGlue c' e)) c
+        (GibbsMeasure.blockView (halfLinkStar V) c)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν).re =
+      ∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+          LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+        Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) ∂Measure.pi fun _ ↦ ν := by
+    intro c' hc'
+    have hne : c' ≠ c₀ := by simpa using hc'
+    have h1 : ∀ (c : Fin (d + 1) → ZMod (2 * N)) (e : (Fin (d + 1) → Fin ℓ) →
+        Fin (d + 1) ⊕ Fin (d + 1) → G),
+        GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt)
+          (fun e ↦ Fc c' (cellGlue c' e)) c e = 1 := fun c e ↦ by
+      simp [GibbsMeasure.chessCopy, hFc_def, hne]
+    simp only [h1, Finset.prod_const_one, one_mul, integral_complex_ofReal, Complex.ofReal_re]
+  have hc₀ : Fc c₀ = F := by simp [hFc_def]
+  have hcard : (Finset.univ \ {c₀} : Finset (Fin (d + 1) → ZMod (2 * N))).card =
+      (2 * N) ^ (d + 1) - 1 := by
+    rw [Finset.card_sdiff_of_subset (by simp), Finset.card_univ, Fintype.card_pi,
+      Finset.card_singleton]
+    simp [ZMod.card]
+  rw [Finset.prod_congr rfl hone, Finset.prod_const, hcard, hc₀]
+
+/-- The Wilson weight of the half-links is integrable for a finite law `ν`. -/
+theorem integrable_exp_re_trace_halfLink {ℓ : ℕ} [NeZero ℓ] (ρ : G →* unitaryGroup n ℂ)
+    (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j) (β : ℝ) :
+    Integrable (fun V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+        LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G ↦
+      Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ)))) (Measure.pi fun _ ↦ ν) := by
+  refine Integrable.of_bound (measurable_exp_re_trace_halfLink ρ hρ β).aestronglyMeasurable
+    (Real.exp (|β| * ∑ _p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+      (Fintype.card n : ℝ))) (Filter.Eventually.of_forall fun V ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _), Real.exp_le_exp]
+  refine (le_abs_self _).trans ?_
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun p _ ↦ UnitaryGroup.abs_re_trace_le_card _)) (abs_nonneg β)
+
+/-- **The chessboard estimate for complex cell observables, normalised** ([Y] Lemma 3.9 with
+Lemma 3.12 (i)): for a probability law `ν`, with `Z = ∫ (∏_c F_c(U)) w`, `Z₀ = ∫ w > 0` and the
+chessboard values `P_{c'} = Re ∫ (∏_c F_{c'}^{[c]}) w / Z₀ ≥ 0`,
+`‖Z‖ / Z₀ ≤ ∏_{c'} P_{c'}^{1/|𝒞|}`, `|𝒞| = (2N)^d`. A cell with `F_{c'} = 1` contributes
+`P_{c'} = 1`. This is the hypothesis `hch` of `norm_iteratedFDeriv_log_le_of_chessboard`. -/
+theorem norm_div_le_prod_rpow_of_cellLinks_complex [IsProbabilityMeasure ν] {ℓ : ℕ} [NeZero ℓ]
+    (ρ : G →* unitaryGroup n ℂ) (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j)
+    {β : ℝ} (hβ : 0 ≤ β)
+    {F : (Fin (d + 1) → ZMod (2 * N)) →
+      (LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G) → ℂ}
+    (hF : ∀ c, Measurable (F c)) (hFc : ∀ c, DependsOn (F c) (cellLinks ℓ c)) {C : ℝ}
+    (hC : ∀ c U, ‖F c U‖ ≤ C) :
+    ‖∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+        LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+      (∏ c, F c fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν‖ /
+      (∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+          LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+        Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) ∂Measure.pi fun _ ↦ ν) ≤
+      ∏ c', ((∫ V, (∏ c, GibbsMeasure.chessCopy (GibbsMeasure.blockReflAt ℓ starReflAt)
+          (fun e ↦ F c' (cellGlue c' e)) c (GibbsMeasure.blockView (halfLinkStar V) c)) *
+        (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+          RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+            (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+          ∂Measure.pi fun _ ↦ ν).re /
+        (∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+            LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+          Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+            RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+              (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) ∂Measure.pi fun _ ↦ ν)) ^
+        (1 / ((2 * N) ^ (d + 1) : ℕ) : ℝ) := by
+  set Z₀ := ∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+      LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+    Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+      RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+        (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) ∂Measure.pi fun _ ↦ ν with hZ₀
+  have hZ₀pos : 0 < Z₀ := integral_exp_pos (integrable_exp_re_trace_halfLink ρ hρ β)
+  set M : ℕ := (2 * N) ^ (d + 1) with hM
+  have hMpos : 0 < M := pow_pos (by have := NeZero.ne N; omega) _
+  have h := norm_integral_prod_mul_exp_pow_le_of_cellLinks_complex (ν := ν) (ℓ := ℓ) ρ hρ hβ hF
+    hFc hC
+  set x := ‖∫ V : LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) ⊕
+        LatticeLink (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)) → G,
+      (∏ c, F c fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν‖ with hx
+  set y : (Fin (d + 1) → ZMod (2 * N)) → ℝ := fun c' ↦ (∫ V, (∏ c, GibbsMeasure.chessCopy
+      (GibbsMeasure.blockReflAt ℓ starReflAt) (fun e ↦ F c' (cellGlue c' e)) c
+        (GibbsMeasure.blockView (halfLinkStar V) c)) *
+      (Real.exp (β * ∑ p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * ℓ))) (Fin (d + 1)),
+        RCLike.re (trace (ρ (plaquetteHolonomy (Pi.single · 1)
+          (fun l ↦ (V (.inl l))⁻¹ * V (.inr l)) p) : Matrix n n ℂ))) : ℂ)
+        ∂Measure.pi fun _ ↦ ν).re with hy
+  have hy0 : ∀ c', 0 ≤ y c' / Z₀ := fun c' ↦ div_nonneg
+    (Complex.nonneg_iff.1 (integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg
+      (ν := ν) ρ hρ hβ ((hF c').comp (measurable_cellGlue c')) fun e ↦ hC c' _)).1 hZ₀pos.le
+  have hx0 : 0 ≤ x / Z₀ := div_nonneg (norm_nonneg _) hZ₀pos.le
+  have hcard : (Finset.univ : Finset (Fin (d + 1) → ZMod (2 * N))).card = M := by
+    rw [Finset.card_univ, Fintype.card_pi, Finset.prod_const, Finset.card_univ, ZMod.card,
+      Fintype.card_fin]
+  have hpow : (x / Z₀) ^ M ≤ ∏ c', y c' / Z₀ := by
+    rw [div_pow, Finset.prod_div_distrib, Finset.prod_const, hcard]
+    exact div_le_div_of_nonneg_right h (pow_nonneg hZ₀pos.le _)
+  rw [Real.finsetProd_rpow _ _ fun c' _ ↦ hy0 c']
+  calc x / Z₀ = ((x / Z₀) ^ M) ^ (1 / (M : ℝ)) := by
+        rw [one_div, Real.pow_rpow_inv_natCast hx0 hMpos.ne']
+    _ ≤ (∏ c', y c' / Z₀) ^ (1 / (M : ℝ)) :=
+        Real.rpow_le_rpow (pow_nonneg hx0 _) hpow (by positivity)
+
+end Complex
 
 end LatticeGauge
