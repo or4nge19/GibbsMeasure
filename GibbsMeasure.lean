@@ -829,3 +829,9 @@ public import GibbsMeasure.Mathlib.Dynamics.Ergodic.DistinctProducts
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Charpoly.MulEqZero
 public import GibbsMeasure.Mathlib.RingTheory.MvPolynomial.TruncatedJet
 public import GibbsMeasure.Mathlib.Topology.MetricSpace.Contracting.BackwardForward
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticConvolution
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticHeatTrace
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticExpFamily
+public import GibbsMeasure.Model.LatticeGauge.OneLoopOperator
+public import GibbsMeasure.Model.LatticeGauge.SecondMoment
+public import GibbsMeasure.Model.LatticeGauge.CouplingIncrement
