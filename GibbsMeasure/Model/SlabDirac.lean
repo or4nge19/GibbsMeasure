@@ -928,6 +928,118 @@ theorem submatrix_slabTwist_mul_chamberDirac [Fintype T]
         (fun h ↦ hii (e.injective h))]
       simp
 
+/-! ### The block of a lower half-slab as a function of its spatial links -/
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [Fintype Y] in
+/-- The spatial cell `{t} × (y, y + e'ⱼ)` is the link of `T × Y` in the direction `j + 1`. -/
+theorem spatialCell_linkEquiv (t : T) (y : Y) (j : Fin n) :
+    spatialCell t (linkEquiv (y, j)) = linkEquiv ((t, y), j.succ) :=
+  CubicalCell.ext rfl (Subtype.ext (by simp [spatialCell]))
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [Fintype Y] in
+/-- The temporal cell `[t, t + τ] × {y}` is the link of `T × Y` in the direction `0`. -/
+theorem temporalCell_vertexEquiv (t : T) (y : Y) :
+    temporalCell t (vertexEquiv y : CubicalCell Y (Fin n) 0) = linkEquiv ((t, y), 0) :=
+  CubicalCell.ext rfl (Subtype.ext (by simp [temporalCell, vertexEquiv]))
+
+/-- **The time-independent extension** of a spatial link field of `Y` to `T × Y`, trivial on
+the time links. -/
+noncomputable def extendSpatial (v : CubicalCell Y (Fin n) 1 → Circle)
+    (b : CubicalCell (T × Y) (Fin (n + 1)) 1) : Circle :=
+  Fin.cases 1 (fun j ↦ v (linkEquiv ((linkEquiv.symm b).1.2, j))) (linkEquiv.symm b).2
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [Fintype Y] in
+@[simp]
+theorem extendSpatial_linkEquiv_succ (v : CubicalCell Y (Fin n) 1 → Circle) (x : T × Y)
+    (j : Fin n) : extendSpatial v (linkEquiv (x, j.succ)) = v (linkEquiv (x.2, j)) := by
+  rw [extendSpatial, Equiv.symm_apply_apply]
+  rfl
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [Fintype Y] in
+@[simp]
+theorem extendSpatial_linkEquiv_zero (v : CubicalCell Y (Fin n) 1 → Circle) (x : T × Y) :
+    extendSpatial v (linkEquiv (x, 0)) = 1 := by
+  rw [extendSpatial, Equiv.symm_apply_apply]
+  rfl
+
+omit [DecidableEq T] [DecidableEq Y] [Fintype Y] in
+/-- **The bond phases inside a lower half-slab** only see the spatial links of its site plane. -/
+theorem bondPhase_lowerChamber_congr {u u' : CubicalCell (T × Y) (Fin (n + 1)) 1 → Circle}
+    (t : T) (h : ∀ (y : Y) (j : Fin n),
+      u (linkEquiv ((t, y), j.succ)) = u' (linkEquiv ((t, y), j.succ)))
+    (c c' : SlabLabel n Y) (i : Fin (n + 2))
+    (hn : chamberNeighbor (timeHom τ e') (lowerChamber t c) i = lowerChamber t c') :
+    bondPhase (timeHom τ e') u (lowerChamber t c) i =
+      bondPhase (timeHom τ e') u' (lowerChamber t c) i := by
+  by_cases hi : i = Fin.last (n + 1)
+  · subst hi
+    have hμ : c.2.1.right 0 ≠ 0 := fun h0 ↦ by
+      have hc : c.2.1.right⁻¹ 0 = 0 := by rw [Equiv.Perm.inv_eq_iff_eq, h0]
+      rw [chamberNeighbor_lowerChamber_last τ e' t hc] at hn
+      exact lowerChamber_ne_upperChamber τ _ _ _ _ hn.symm
+    obtain ⟨j, hj⟩ := Fin.exists_succ_eq.2 hμ
+    have hsub : (t, c.1) - timeHom τ e' (Pi.single (c.2.1.right 0) 1) = (t, c.1 - e' j) := by
+      rw [← hj, timeHom_single]
+      simp [timeSteps]
+    have hh (y : Y) : u (linkEquiv ((t, y), c.2.1.right 0)) =
+        u' (linkEquiv ((t, y), c.2.1.right 0)) := by
+      rw [← hj]
+      exact h y j
+    rw [bondPhase_last, bondPhase_last]
+    simp only [lowerChamber]
+    simp only [hsub, hh]
+  · simp [bondPhase, hi]
+
+/-- **Locality of the lower blocks**: the block of the lower half-slab of the slab `t` only
+depends on the spatial links of the site plane `t`. -/
+theorem lowerBlock_congr {u u' : CubicalCell (T × Y) (Fin (n + 1)) 1 → Circle} (t : T)
+    (h : ∀ (y : Y) (j : Fin n),
+      u (linkEquiv ((t, y), j.succ)) = u' (linkEquiv ((t, y), j.succ))) :
+    lowerBlock τ e' γ w ρ M u t = lowerBlock τ e' γ w ρ M u' t := by
+  ext a a'
+  have hD (u : CubicalCell (T × Y) (Fin (n + 1)) 1 → Circle) :
+      lowerBlock τ e' γ w ρ M u t a a' = (chamberDirac (timeHom τ e') γ w ρ M u).submatrix
+        (Prod.mk (lowerChamber t (slabLabel a).1)) (Prod.mk (lowerChamber t (slabLabel a').1))
+          (slabLabel a).2 (slabLabel a').2 := rfl
+  have hblock (c c' : SlabLabel n Y) :
+      (chamberDirac (timeHom τ e') γ w ρ M u).submatrix (Prod.mk (lowerChamber t c))
+        (Prod.mk (lowerChamber t c')) =
+      (chamberDirac (timeHom τ e') γ w ρ M u').submatrix (Prod.mk (lowerChamber t c))
+        (Prod.mk (lowerChamber t c')) := by
+    rw [submatrix_chamberDirac, submatrix_chamberDirac]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases hn : chamberNeighbor (timeHom τ e') (lowerChamber t c) i = lowerChamber t c'
+    · rw [ite_eq_left hn, ite_eq_left hn, bondPhase_lowerChamber_congr τ e' t h _ _ i hn]
+    · rw [ite_eq_right hn, ite_eq_right hn]
+  rw [hD, hD, hblock]
+
+/-- **Translation of the lower blocks** to the time `0`. -/
+theorem lowerBlock_translate (t : T) :
+    lowerBlock τ e' γ w ρ M u t =
+      lowerBlock τ e' γ w ρ M (fun b ↦ u ⟨b.site + (t, 0), b.dirs⟩) 0 := by
+  rw [lowerBlock, lowerBlock, chamberDirac_translate, submatrix_submatrix]
+  congr 1
+  · funext a
+    simp [lowerChamber]
+  · funext a
+    simp [lowerChamber]
+
+/-- **The block of a lower half-slab** with the spatial link field `v` on its site plane. -/
+noncomputable def spatialBlock (v : CubicalCell Y (Fin n) 1 → Circle) :
+    Matrix (SlabIndex s n Y) (SlabIndex s n Y) ℂ :=
+  lowerBlock τ e' γ w ρ M (extendSpatial v) (0 : T)
+
+theorem lowerBlock_eq_spatialBlock (t : T) :
+    lowerBlock τ e' γ w ρ M u t =
+      spatialBlock τ e' γ w ρ M (fun b ↦ u (spatialCell t b)) := by
+  rw [lowerBlock_translate, spatialBlock]
+  refine lowerBlock_congr τ e' γ w ρ M 0 fun y j ↦ ?_
+  rw [extendSpatial_linkEquiv_succ, spatialCell_linkEquiv]
+  congr 1
+  refine CubicalCell.ext ?_ rfl
+  simp
+
 omit [AddCommGroup T] [AddCommGroup Y] in
 theorem det_slabTwist_mul_mul_slabTwist [Fintype T] (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
     (D : Matrix (((T × Y) × SignedPerm (Fin (n + 1))) × s)
