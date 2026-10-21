@@ -26,13 +26,13 @@ Two numbers are read off `K`:
   (`secondMoment`).
 * `incrementCoeff_eq`: the coupling-increment coefficient is the second moment
   `∑_{b ∥ μ, b' ∥ ν} K(b,b') (x_{b'} - x_b)_μ (x_{b'} - x_b)_ν`.
-* `cfCoeff_eq_half_incrementCoeff_mul`: **if the zeroth moments `∑_{b' ∥ ν} K(b,b')` and
+* `cfCoeff_eq_quarter_incrementCoeff_mul`: **if the zeroth moments `∑_{b' ∥ ν} K(b,b')` and
   `∑_{b ∥ μ} K(b,b')` vanish (the Hessian of a gauge-invariant functional annihilates the
   gradients of the linear functions) and the array `m` is isotropic,
-  `m_{μκ,νλ} = β (δ_{μν} δ_{κλ} - δ_{μλ} δ_{κν})`, then for `μ ≠ ν`
-  `cf = ½ (∑_u Π_{μν}(u) u_μ u_ν) ∑_{κ<λ} f_{κλ}²`**: the coefficient along the constant
-  curvature field, in the normalisation `½ β ∑_{κ<λ} |F_{κλ}|²`, is the coupling-increment
-  coefficient.
+  `m_{μκ,νλ} = β (δ_{μν} δ_{κλ} - δ_{μλ} δ_{κν})`, then for `μ ≠ ν` the coupling-increment
+  coefficient is `β` and `cf = ¼ (∑_u Π_{μν}(u) u_μ u_ν) ∑_{κ,λ} f_{κλ}²`** (for antisymmetric
+  `f` this is `½ β ∑_{κ<λ} f_{κλ}²`): the coefficient along the constant curvature field, in the
+  normalisation `½ β ∑_{κ<λ} |F_{κλ}|²`, is the coupling-increment coefficient.
 -/
 
 @[expose] public section
