@@ -20,6 +20,9 @@ depending on `d` and `L` only:
   `|Z l| ≤ sliceSupConstant L d · curlMass Z l (sliceRadius L d + d L)` (`abs_le_of_slice`),
 
 and so `‖Z‖_∞ ≤ sliceSupConstant L d · d² V · ‖curl Z‖_∞` (`abs_le_of_slice_of_abs_curl_le`).
+With the contraction of the plaquette averages, the coarse form `Δ_k = (curl H_k)ᵀ curl H_k` is
+coercive on the slice: `L ^ (d k) ‖Z‖² ≤ sliceCurlConstant L d · L ^ (4 k) ⟨Z, Δ_k Z⟩`
+(`pow_mul_sum_sq_le_of_slice`), uniformly in `k` and the torus size.
 
 The proof reduces to the fixed-order axial gauge of `LatticeGauge.Abelian.AxialCoercive`. With
 `τ Z = 0` the fixed-order axial potential `φ` is a mean of differences of path sums along permuted
@@ -574,5 +577,45 @@ theorem abs_le_of_slice_of_abs_curl_le {Z : LatticeLink (ι → ZMod (L * N)) ι
     _ ≤ _ := by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hcm hK
 
 end Coercive
+
+/-! ### The coarse form on the slice -/
+
+section CoarseForm
+
+omit [LinearOrder ι] [NeZero L] [NeZero N] in
+theorem sliceCurlConstant_nonneg (d : ℕ) : 0 ≤ sliceCurlConstant L d := by
+  have h1 := axialCurlConstant_nonneg (L := L) d
+  have h2 := torusBallVolume_nonneg d (sliceRadius L d)
+  have h3 : 0 ≤ sliceBlockConstant L d := by unfold sliceBlockConstant; positivity
+  unfold sliceCurlConstant
+  positivity
+
+/-- **The coarse form is coercive on the slice, uniformly in the torus size** (lattice units):
+a unit field `Z` with zero straight-line average and `τ Z = 0` has
+`L ^ (d k) ‖Z‖² ≤ C · L ^ (4 k) ⟨Z, Δ_k Z⟩`, `⟨Z, Δ_k Z⟩ = ‖curl H_k Z‖²`,
+`C = sliceCurlConstant L d`. -/
+theorem pow_mul_sum_sq_le_of_slice (k : ℕ) {Z : LatticeLink (ι → ZMod (L * N)) ι → ℝ}
+    (hQ : torusLineAverage L N Z = 0) (hτ : torusAxialAverage L N Z = 0) :
+    (L : ℝ) ^ (Fintype.card ι * k) * ∑ l, Z l ^ 2 ≤ sliceCurlConstant L (Fintype.card ι) *
+      ((L : ℝ) ^ (4 * k) *
+        ∑ p, curl (Pi.single · 1) (lineLandauMinimizer L (L * N) k Z) p ^ 2) := by
+  have h1 := sum_sq_le_of_slice hQ hτ
+  have hcurl : curl (Pi.single · 1) Z = iterPlaquetteAverage L (L * N) k
+      (curl (Pi.single · 1) (lineLandauMinimizer L (L * N) k Z)) := by
+    rw [← curl_iterLineAverage, iterLineAverage_lineLandauMinimizer]
+  have h2 := pow_mul_sum_sq_iterPlaquetteAverage_le (L := L) (N := L * N) k
+    (curl (Pi.single · 1) (lineLandauMinimizer L (L * N) k Z))
+  rw [← hcurl] at h2
+  have hC := sliceCurlConstant_nonneg (L := L) (Fintype.card ι)
+  have hLd : (0 : ℝ) ≤ (L : ℝ) ^ (Fintype.card ι * k) := by positivity
+  calc (L : ℝ) ^ (Fintype.card ι * k) * ∑ l, Z l ^ 2
+      ≤ (L : ℝ) ^ (Fintype.card ι * k) *
+          (sliceCurlConstant L (Fintype.card ι) * ∑ p, curl (Pi.single · 1) Z p ^ 2) :=
+        mul_le_mul_of_nonneg_left h1 hLd
+    _ = sliceCurlConstant L (Fintype.card ι) *
+          ((L : ℝ) ^ (Fintype.card ι * k) * ∑ p, curl (Pi.single · 1) Z p ^ 2) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left h2 hC
+
+end CoarseForm
 
 end LatticeGauge.Abelian

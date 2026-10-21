@@ -46,7 +46,11 @@ averages an averaged complex (`isAveragedComplex_iterLineAverage`), so the Landa
 * `lineLandauMinimizer_dirConst`, `curl_lineLandauMinimizer_eq_zero`: `H_k` preserves constant
   and closed fields.
 * `pow_mul_sum_sq_curl_lineLandauMinimizer_le`:
-  `L ^ (4 k) ‖curl H_k B‖² ≤ (π / 2) ^ (2 d + 4) L ^ (d k) ‖curl B‖²`, uniformly in `k`.
+  `L ^ (4 k) ‖curl H_k B‖² ≤ (π / 2) ^ (2 d + 4) L ^ (d k) ‖curl B‖²`, uniformly in `k`; hence
+  the coarse form `Δ_k = (curl H_k)ᵀ curl H_k` is bounded, `L ^ (4 k) ⟨B, Δ_k B⟩ ≤
+  16 d (π / 2) ^ (2 d + 4) L ^ (d k) ‖B‖²` (`pow_mul_sum_sq_curl_lineLandauMinimizer_le_sum_sq`).
+* `pow_mul_sum_sq_torusPlaquetteAverage_le`, `pow_mul_sum_sq_iterPlaquetteAverage_le`: the
+  plaquette averages contract, `L ^ (d k) ‖Q_k^{(2)} F‖² ≤ L ^ (4 k) ‖F‖²`.
 -/
 
 @[expose] public section
@@ -697,5 +701,153 @@ theorem curl_lineLandauMinimizer_eq_zero (k : ℕ) {B : LatticeLink (ι → ZMod
     ((sum_eq_zero_iff_of_nonneg fun p _ ↦ sq_nonneg _).1 hS p (mem_univ p))
 
 end Minimizer
+
+/-! ### Contraction of the plaquette averages and the bound on the coarse form -/
+
+section CoarseForm
+
+variable {L N : ℕ} [NeZero L] [NeZero N]
+
+/-- **The plaquette average contracts, in lattice units**:
+`L ^ d ‖Q^{(2)} F‖² ≤ L ^ 4 ‖F‖²`. -/
+theorem pow_mul_sum_sq_torusPlaquetteAverage_le
+    (F : LatticePlaquette (ι → ZMod (L * N)) ι → ℝ) :
+    (L : ℝ) ^ Fintype.card ι * ∑ p, torusPlaquetteAverage L N F p ^ 2 ≤
+      (L : ℝ) ^ 4 * ∑ p, F p ^ 2 := by
+  set d := Fintype.card ι
+  have hL : (0 : ℝ) < L := by exact_mod_cast NeZero.pos L
+  set c : ℝ := ((L : ℝ) ^ d)⁻¹
+  have hcL : c * (L : ℝ) ^ d = 1 := inv_mul_cancel₀ (by positivity)
+  set x : LatticePlaquette (ι → ZMod N) ι → (ι → ℤ) → ℕ → ℕ →
+      LatticePlaquette (ι → ZMod (L * N)) ι := fun p n s t ↦
+    ⟨torusBlockCenter L N p.site + ∑ κ, n κ • Pi.single κ 1 + s • Pi.single p.dir1 1 +
+      t • Pi.single p.dir2 1, p.dir1, p.dir2, p.dir1_lt_dir2⟩
+  set T : LatticePlaquette (ι → ZMod N) ι → ℝ :=
+    fun p ↦ ∑ n ∈ blockOffsets L, ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t) ^ 2
+  -- pointwise
+  have hpt : ∀ p, (L : ℝ) ^ d * torusPlaquetteAverage L N F p ^ 2 ≤ (L : ℝ) ^ 2 * T p := by
+    intro p
+    have hQ : torusPlaquetteAverage L N F p =
+        c * ∑ n ∈ blockOffsets L, ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t) := by
+      rw [mul_sum]
+      rfl
+    have hS : ∀ n, (∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t)) ^ 2 ≤
+        (L : ℝ) ^ 2 * ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t) ^ 2 := by
+      intro n
+      calc (∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t)) ^ 2
+          ≤ #(range L) * ∑ s ∈ range L, (∑ t ∈ range L, F (x p n s t)) ^ 2 :=
+            sq_sum_le_card_mul_sum_sq
+        _ ≤ #(range L) * ∑ s ∈ range L, (#(range L) * ∑ t ∈ range L, F (x p n s t) ^ 2) := by
+            gcongr with s
+            exact sq_sum_le_card_mul_sum_sq
+        _ = (L : ℝ) ^ 2 * ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t) ^ 2 := by
+            rw [card_range, ← mul_sum]
+            ring
+    have hB : (∑ n ∈ blockOffsets L, ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t)) ^ 2 ≤
+        (L : ℝ) ^ d * ∑ n ∈ blockOffsets L, (L : ℝ) ^ 2 *
+          ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t) ^ 2 := by
+      calc _ ≤ #(blockOffsets L : Finset (ι → ℤ)) *
+            ∑ n ∈ blockOffsets L, (∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t)) ^ 2 :=
+            sq_sum_le_card_mul_sum_sq
+        _ ≤ _ := by
+            rw [card_blockOffsets]
+            push_cast
+            gcongr with n
+            exact hS n
+    rw [hQ, mul_pow]
+    calc (L : ℝ) ^ d * (c ^ 2 * (∑ n ∈ blockOffsets L, ∑ s ∈ range L, ∑ t ∈ range L,
+          F (x p n s t)) ^ 2)
+        ≤ (L : ℝ) ^ d * (c ^ 2 * ((L : ℝ) ^ d * ∑ n ∈ blockOffsets L, (L : ℝ) ^ 2 *
+          ∑ s ∈ range L, ∑ t ∈ range L, F (x p n s t) ^ 2)) := by gcongr
+      _ = (c * (L : ℝ) ^ d) ^ 2 * ((L : ℝ) ^ 2 * T p) := by
+          simp only [T, ← Finset.mul_sum]
+          ring
+      _ = (L : ℝ) ^ 2 * T p := by rw [hcL, one_pow, one_mul]
+  -- summation
+  have hT : ∑ p, T p = (L : ℝ) ^ 2 * ∑ p, F p ^ 2 := by
+    rw [sum_latticePlaquette_eq, sum_latticePlaquette_eq, mul_sum]
+    refine sum_congr rfl fun q _ ↦ ?_
+    set f : (ι → ZMod N) → (ι → ℤ) → ℕ → ℕ → ℝ := fun z n s t ↦
+      F ⟨torusBlockCenter L N z + ∑ κ, n κ • Pi.single κ 1 + s • Pi.single q.1.1 1 +
+        t • Pi.single q.1.2 1, q.1.1, q.1.2, q.2⟩ ^ 2
+    have hshift : ∀ s t : ℕ, ∑ z, ∑ n ∈ blockOffsets L, f z n s t =
+        ∑ y, F ⟨y, q.1.1, q.1.2, q.2⟩ ^ 2 := fun s t ↦ by
+      have e := sum_eq_sum_sum_torusBlockSite (L := L) (N := N)
+        (fun y ↦ F ⟨y + s • Pi.single q.1.1 1 + t • Pi.single q.1.2 1, q.1.1, q.1.2, q.2⟩ ^ 2)
+      have e2 : ∀ z, ∑ n ∈ blockOffsets L, f z n s t = ∑ i, F ⟨torusBlockSite L N z i +
+          s • Pi.single q.1.1 1 + t • Pi.single q.1.2 1, q.1.1, q.1.2, q.2⟩ ^ 2 := fun z ↦
+        sum_blockOffsets_torusBlockCenter_add (L := L) z
+          (fun y ↦ F ⟨y + s • Pi.single q.1.1 1 + t • Pi.single q.1.2 1, q.1.1, q.1.2, q.2⟩ ^ 2)
+      rw [sum_congr rfl fun z _ ↦ e2 z, ← e]
+      exact Fintype.sum_equiv (Equiv.addRight (s • Pi.single q.1.1 1 + t • Pi.single q.1.2 1))
+        _ _ fun y ↦ by simp [add_assoc]
+    calc ∑ z, T ⟨z, q.1.1, q.1.2, q.2⟩ = ∑ z, ∑ n ∈ blockOffsets L, ∑ s ∈ range L,
+          ∑ t ∈ range L, f z n s t := rfl
+      _ = ∑ z, ∑ s ∈ range L, ∑ t ∈ range L, ∑ n ∈ blockOffsets L, f z n s t :=
+          sum_congr rfl fun z _ ↦ by
+            rw [sum_comm]
+            exact sum_congr rfl fun s _ ↦ sum_comm
+      _ = ∑ s ∈ range L, ∑ t ∈ range L, ∑ z, ∑ n ∈ blockOffsets L, f z n s t := by
+          rw [sum_comm]
+          exact sum_congr rfl fun s _ ↦ sum_comm
+      _ = ∑ _s ∈ range L, ∑ _t ∈ range L, ∑ y, F ⟨y, q.1.1, q.1.2, q.2⟩ ^ 2 :=
+          sum_congr rfl fun s _ ↦ sum_congr rfl fun t _ ↦ hshift s t
+      _ = (L : ℝ) ^ 2 * ∑ y, F ⟨y, q.1.1, q.1.2, q.2⟩ ^ 2 := by
+          rw [sum_const, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
+          ring
+  calc (L : ℝ) ^ d * ∑ p, torusPlaquetteAverage L N F p ^ 2
+      = ∑ p, (L : ℝ) ^ d * torusPlaquetteAverage L N F p ^ 2 := by rw [mul_sum]
+    _ ≤ ∑ p, (L : ℝ) ^ 2 * T p := sum_le_sum fun p _ ↦ hpt p
+    _ = (L : ℝ) ^ 4 * ∑ p, F p ^ 2 := by rw [← mul_sum, hT]; ring
+
+/-- **`k` plaquette averages contract, in lattice units**:
+`L ^ (d k) ‖Q_k^{(2)} F‖² ≤ L ^ (4 k) ‖F‖²`. -/
+theorem pow_mul_sum_sq_iterPlaquetteAverage_le (k : ℕ)
+    (F : LatticePlaquette (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (L : ℝ) ^ (Fintype.card ι * k) * ∑ p, iterPlaquetteAverage L N k F p ^ 2 ≤
+      (L : ℝ) ^ (4 * k) * ∑ p, F p ^ 2 := by
+  induction k with
+  | zero =>
+    simp only [mul_zero, pow_zero, one_mul]
+    exact le_rfl
+  | succ k ih =>
+    have h1 := ih (torusPlaquetteAverage L (torusSize L N k) F)
+    have h2 := pow_mul_sum_sq_torusPlaquetteAverage_le (L := L) (N := torusSize L N k) F
+    have hL : (0 : ℝ) ≤ (L : ℝ) ^ (4 * k) := by positivity
+    have hd : (0 : ℝ) ≤ (L : ℝ) ^ Fintype.card ι := by positivity
+    change (L : ℝ) ^ (Fintype.card ι * (k + 1)) *
+        ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (torusSize L N k) F) p ^ 2 ≤ _
+    calc (L : ℝ) ^ (Fintype.card ι * (k + 1)) *
+          ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (torusSize L N k) F) p ^ 2
+        = (L : ℝ) ^ Fintype.card ι * ((L : ℝ) ^ (Fintype.card ι * k) *
+          ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (torusSize L N k) F) p ^ 2) := by
+          ring
+      _ ≤ (L : ℝ) ^ Fintype.card ι * ((L : ℝ) ^ (4 * k) *
+          ∑ p, torusPlaquetteAverage L (torusSize L N k) F p ^ 2) :=
+          mul_le_mul_of_nonneg_left h1 hd
+      _ = (L : ℝ) ^ (4 * k) * ((L : ℝ) ^ Fintype.card ι *
+          ∑ p, torusPlaquetteAverage L (torusSize L N k) F p ^ 2) := by ring
+      _ ≤ (L : ℝ) ^ (4 * k) * ((L : ℝ) ^ 4 * ∑ p, F p ^ 2) := mul_le_mul_of_nonneg_left h2 hL
+      _ = (L : ℝ) ^ (4 * (k + 1)) * ∑ p, F p ^ 2 := by ring
+
+/-- **The coarse form is bounded, uniformly in `k`** (in lattice units):
+`L ^ (4 k) ⟨B, Δ_k B⟩ = L ^ (4 k) ‖curl H_k B‖² ≤ 16 d (π / 2) ^ (2 d + 4) L ^ (d k) ‖B‖²`. -/
+theorem pow_mul_sum_sq_curl_lineLandauMinimizer_le_sum_sq (k : ℕ)
+    (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    (L : ℝ) ^ (4 * k) * ∑ p, curl (Pi.single · 1) (lineLandauMinimizer L N k B) p ^ 2 ≤
+      16 * Fintype.card ι * (Real.pi / 2) ^ (2 * Fintype.card ι + 4) *
+        (L : ℝ) ^ (Fintype.card ι * k) * ∑ c, B c ^ 2 := by
+  have h := pow_mul_sum_sq_curl_lineLandauMinimizer_le (L := L) k B
+  have hc := sum_sq_curl_le B
+  have hpos : (0 : ℝ) ≤ (Real.pi / 2) ^ (2 * Fintype.card ι + 4) * (L : ℝ) ^ (Fintype.card ι * k) :=
+    by positivity
+  calc (L : ℝ) ^ (4 * k) * ∑ p, curl (Pi.single · 1) (lineLandauMinimizer L N k B) p ^ 2
+      ≤ (Real.pi / 2) ^ (2 * Fintype.card ι + 4) * (L : ℝ) ^ (Fintype.card ι * k) *
+          ∑ p, curl (Pi.single · 1) B p ^ 2 := h
+    _ ≤ (Real.pi / 2) ^ (2 * Fintype.card ι + 4) * (L : ℝ) ^ (Fintype.card ι * k) *
+          (16 * Fintype.card ι * ∑ c, B c ^ 2) := mul_le_mul_of_nonneg_left hc hpos
+    _ = _ := by ring
+
+end CoarseForm
 
 end LatticeGauge.Abelian
