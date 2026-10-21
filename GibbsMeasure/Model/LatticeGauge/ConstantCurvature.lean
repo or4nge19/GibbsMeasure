@@ -216,4 +216,119 @@ theorem neg_reTrace_plaquette_curvatureField (τ : n → ℝ) (f : ι → ι →
 
 end Sectors
 
+/-! ### The sectors as magnetic monomials -/
+
+section Monomials
+
+/-- The row vector `α e_μᵀ`. -/
+def rowVec (μ : ι) (α : ℂ) : Matrix Unit ι ℂ :=
+  fun _ ν ↦ if ν = μ then α else 0
+
+theorem rowVec_mulVec (μ : ι) (α : ℂ) (v : ι → ℂ) (u : Unit) :
+    (rowVec μ α *ᵥ v) u = α * v μ := by
+  simp [rowVec, Matrix.mulVec, dotProduct]
+
+/-- **The magnetic phase of charge `q`**: `θ(x, y) = (q/2) f(x, y)`. -/
+noncomputable def chargePhase (q : ℝ) (f : ι → ι → ℝ) : (ι → ℤ) →+ (ι → ℤ) →+ ℝ :=
+  MagneticKernel.intPhase fun a b ↦ q / 2 * f a b
+
+theorem chargePhase_self {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (q : ℝ) (x : ι → ℤ) :
+    chargePhase q f x x = 0 :=
+  MagneticKernel.intPhase_self _ (fun a b ↦ by rw [hf]; ring) x
+
+theorem chargePhase_add_unitVec {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (q : ℝ)
+    (x : ι → ℤ) (μ : ι) : chargePhase q f x (x + unitVec μ) = q * symGauge f ⟨x, μ⟩ := by
+  rw [map_add, chargePhase_self hf, zero_add, chargePhase, symGauge]
+  simp only [MagneticKernel.intPhase_apply, Finset.sum_div, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
+
+/-- The shifts `0, -e_μ, -e_ν, 0` of the four links of a plaquette. -/
+def plaquetteShift (μ ν : ι) : Fin 4 → ι → ℤ :=
+  ![0, -unitVec μ, -unitVec ν, 0]
+
+/-- The rows `e_μ, e_ν, -e^{iqf_{μν}} e_μ, -e^{iqf_{μν}} e_ν` of the four links of a plaquette. -/
+noncomputable def plaquetteRow (q : ℝ) (f : ι → ι → ℝ) (μ ν : ι) : Fin 4 → Matrix Unit ι ℂ :=
+  ![rowVec μ 1, rowVec ν 1, rowVec μ (-exp (I * ((q * f μ ν : ℝ) : ℂ))),
+    rowVec ν (-exp (I * ((q * f μ ν : ℝ) : ℂ)))]
+
+/-- The field of the sector `(j, k)`: `c(x)_μ = Y(x, μ)_{jk}`. -/
+def sectorField (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)) (j k : n) :
+    (ι → ℤ) → ι → ℂ :=
+  fun x μ ↦ (Y ⟨x, μ⟩ : Matrix n n ℂ) j k
+
+/-- **The sector amplitudes are magnetic monomials** of the sector field, for the phase of charge
+`τ_j - τ_k`. -/
+omit [Fintype n] [DecidableEq n] in
+theorem plaquetteAmplitude_eq_mono [LinearOrder ι] (τ : n → ℝ) {f : ι → ι → ℝ}
+    (hf : ∀ a b, f b a = -f a b) (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ))
+    (x : ι → ℤ) {μ ν : ι} (hμν : μ < ν) (j k : n) (a : Fin 4) :
+    plaquetteAmplitude τ f Y ⟨x, μ, ν, hμν⟩ j k a =
+      MagneticKernel.mono (chargePhase (τ j - τ k) f) (plaquetteShift μ ν a)
+        (plaquetteRow (τ j - τ k) f μ ν a) (sectorField Y j k) x () := by
+  fin_cases a <;> simp only [plaquetteAmplitude, plaquetteShift, plaquetteRow, MagneticKernel.mono,
+    Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, Fin.mk_one, Matrix.cons_val_one,
+    Fin.reduceFinMk, Matrix.cons_val, Pi.smul_apply, smul_eq_mul, rowVec_mulVec, sub_zero,
+    sub_neg_eq_add, sectorField, MagneticKernel.phase, chargePhase_self hf,
+    chargePhase_add_unitVec hf]
+  · simp
+  · rw [one_mul, mul_comm I]
+  · rw [neg_mul, ← mul_assoc, mul_neg, ← Complex.exp_add, neg_mul]
+    congr 3
+    push_cast
+    ring
+  · rw [Complex.ofReal_zero, zero_mul, Complex.exp_zero, one_mul, neg_mul]
+
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
+theorem finite_support_sectorField {Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)}
+    (hY : (Function.support Y).Finite) (j k : n) :
+    (Function.support (sectorField Y j k)).Finite := by
+  refine (hY.image LatticeLink.site).subset fun x hx ↦ ?_
+  by_contra h
+  apply hx
+  funext μ
+  have : Y ⟨x, μ⟩ = 0 := by
+    by_contra hne
+    exact h ⟨⟨x, μ⟩, hne, rfl⟩
+  simp [sectorField, this]
+
+variable (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ)
+
+omit [DecidableEq ι] in
+/-- **The sum over sites of a sector form of monomials** is the real part of a pairing:
+`∑_x sectorForm ρ (w(x)) = Re (ρ ∑_{a,b} c_{ab} ⟪c, mono (v_a - v_b) (e^{iθ(-v_b,v_a)} A_bᴴ A_a) c⟫)`
+for the amplitudes `w_a = mono v_a A_a c` of a finitely supported field. -/
+theorem tsum_sectorForm_mono (hθ : ∀ x, θ x x = 0) {c : (ι → ℤ) → ι → ℂ}
+    (hc : (Function.support c).Finite) (ρ : ℂ) (v : Fin 4 → ι → ℤ)
+    (A : Fin 4 → Matrix Unit ι ℂ) :
+    ∑' x, sectorForm ρ (fun a ↦ MagneticKernel.mono θ (v a) (A a) c x ()) =
+      (ρ * ∑ a, ∑ b, (pairCoeff a b : ℂ) * MagneticKernel.pairing c
+        (MagneticKernel.mono θ (v a - v b)
+          (MagneticKernel.phase θ (-v b) (v a) • ((A b)ᴴ * A a)) c)).re := by
+  set w : Fin 4 → (ι → ℤ) → ℂ := fun a x ↦ MagneticKernel.mono θ (v a) (A a) c x ()
+  have hw (a b : Fin 4) : Summable fun x ↦ w a x * conj (w b x) := by
+    refine summable_of_hasFiniteSupport ((MagneticKernel.finite_support_mono (θ := θ) hc (v a)
+      (A a)).subset fun x hx h ↦ hx ?_)
+    simp [w, h]
+  have hpair (a b : Fin 4) : ∑' x, w a x * conj (w b x) = MagneticKernel.pairing c
+      (MagneticKernel.mono θ (v a - v b)
+        (MagneticKernel.phase θ (-v b) (v a) • ((A b)ᴴ * A a)) c) := by
+    rw [← MagneticKernel.pairing_mono_mono hθ]
+    unfold MagneticKernel.pairing
+    refine tsum_congr fun x ↦ ?_
+    simp only [w, dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.star_apply,
+      RCLike.star_def]
+    ring
+  have hsum : Summable fun x ↦ ρ * ∑ a, ∑ b, (pairCoeff a b : ℂ) * (w a x * conj (w b x)) :=
+    (summable_sum fun a _ ↦ summable_sum fun b _ ↦ (hw a b).mul_left _).mul_left _
+  simp only [sectorForm]
+  rw [← Complex.re_tsum hsum, tsum_mul_left, Summable.tsum_finsetSum fun a _ ↦
+    summable_sum fun b _ ↦ (hw a b).mul_left _]
+  congr 2
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [Summable.tsum_finsetSum fun b _ ↦ (hw a b).mul_left _]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [tsum_mul_left, hpair]
+
+end Monomials
+
 end LatticeGauge

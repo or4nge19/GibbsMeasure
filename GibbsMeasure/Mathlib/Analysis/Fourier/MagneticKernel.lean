@@ -156,6 +156,71 @@ theorem mono_zero (hθ : ∀ x, θ x x = 0) (A : Matrix m m' ℂ) (c : G → m' 
     mono θ 0 A c x = A *ᵥ c x := by
   simp [mono, phase, hθ]
 
+
+/-! ### Finitely supported fields -/
+
+section Support
+
+omit [Fintype m] in
+/-- A monomial maps finitely supported fields to finitely supported fields. -/
+theorem finite_support_mono {c : G → m' → ℂ} (hc : (Function.support c).Finite) (v : G)
+    (A : Matrix m m' ℂ) : (Function.support (mono θ v A c)).Finite := by
+  refine (hc.image (· + v)).subset fun x hx ↦ ?_
+  refine ⟨x - v, ?_, by simp⟩
+  intro h
+  apply hx
+  simp only [mono, h, Matrix.mulVec_zero, smul_zero]
+
+omit [AddCommGroup G] in
+/-- The terms of a pairing of finitely supported fields are summable. -/
+theorem summable_dotProduct {c d : G → m → ℂ} (hc : (Function.support c).Finite) :
+    Summable fun x ↦ star (c x) ⬝ᵥ d x := by
+  refine summable_of_hasFiniteSupport (hc.subset fun x hx ↦ ?_)
+  intro h
+  apply hx
+  simp [h]
+
+omit [AddCommGroup G] in
+/-- The pairing is additive in the second argument. -/
+theorem pairing_add {c d d' : G → m → ℂ} (hc : (Function.support c).Finite) :
+    pairing c (d + d') = pairing c d + pairing c d' := by
+  unfold pairing
+  rw [← (summable_dotProduct hc).tsum_add (summable_dotProduct hc)]
+  exact tsum_congr fun x ↦ by simp [dotProduct_add]
+
+omit [AddCommGroup G] in
+theorem pairing_smul {c d : G → m → ℂ} (z : ℂ) :
+    pairing c (z • d) = z * pairing c d := by
+  unfold pairing
+  rw [← tsum_mul_left]
+  exact tsum_congr fun x ↦ by simp [dotProduct_smul]
+
+omit [AddCommGroup G] in
+theorem pairing_sum {c : G → m → ℂ} (hc : (Function.support c).Finite) {β : Type*}
+    (s : Finset β) (d : β → G → m → ℂ) :
+    pairing c (∑ i ∈ s, d i) = ∑ i ∈ s, pairing c (d i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp [pairing]
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, pairing_add hc, ih]
+
+omit [Fintype m] in
+/-- `mono` is additive in the matrix. -/
+theorem mono_add (v : G) (A B : Matrix m m' ℂ) (c : G → m' → ℂ) :
+    mono θ v (A + B) c = mono θ v A c + mono θ v B c := by
+  funext x
+  simp [mono, Matrix.add_mulVec, smul_add]
+
+omit [Fintype m] in
+theorem mono_smul (v : G) (z : ℂ) (A : Matrix m m' ℂ) (c : G → m' → ℂ) :
+    mono θ v (z • A) c = z • mono θ v A c := by
+  funext x
+  simp only [mono, Matrix.smul_mulVec, Pi.smul_apply, smul_comm z]
+
+end Support
+
 /-! ### Symbols on `ℤ^ι` -/
 
 section Symbol
