@@ -748,3 +748,14 @@ public import GibbsMeasure.Model.AbelianGauge.CubicIsometry
 public import GibbsMeasure.Specification.PolynomialReduction
 public import GibbsMeasure.Model.AbelianGauge.CrossingExpansion
 public import GibbsMeasure.Model.AbelianGauge.CrossingInsertion
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.TorusHodge
+public import GibbsMeasure.Mathlib.Analysis.Fourier.PoissonSummation.EuclideanSpace
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.MinMax
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.SchattenNorm
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.SingularValues
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Spectrum.Cofactor
+public import GibbsMeasure.Mathlib.Analysis.MeanInequalities.Majorization
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.CoxeterLength
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Charpoly.Cofactor
+public import GibbsMeasure.Model.ChamberGraph.Diameter
