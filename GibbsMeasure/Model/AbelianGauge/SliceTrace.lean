@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.SliceOperator
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.TraceListProd
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.PiProdCount
 
 /-!
 # The external-field trace of a slice-transfer weight
@@ -137,5 +138,161 @@ theorem toReal_fibreDensity_shiftedGaussian (hr : r ≠ 0) (β : CubicalCell X �
   rfl
 
 end Gaussian
+
+/-! ### Slice-transfer weights and the slice operators of a time direction -/
+
+section Weight
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ} {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J]
+  [DecidableEq J] {m : ℕ}
+
+variable (τ e' r) in
+/-- **The slice-transfer weight** of the slice configurations `s` and temporal phases `θ`:
+`tr_J ∏ᵢ (N(s_{e i + τ})ᴴ D(θ_{e i}) N(s_{e i}))`, `D(θ) = diag_l (phaseCharacter (ζ l) θ)`, the
+times `e 0, e 1, …` decreasing by `τ` ([LP] `eq:slab-slice-determinant`). -/
+noncomputable def sliceTransferWeight (e : Fin (m + 2) ≃ T) (ζ : I → CubicalCell Y (Fin n) 0 → ℤ)
+    (N : Configuration e' r 1 → Matrix I J ℂ) (s : T → Configuration e' r 1)
+    (θ : T → CubicalCell Y (Fin n) 0 → AddCircle r) : ℂ :=
+  Matrix.trace (List.ofFn fun i : Fin (m + 2) ↦ (N (s (e i + τ))).conjTranspose *
+    Matrix.diagonal (fun l ↦ phaseCharacter r (ζ l) (θ (e i))) * N (s (e i))).prod
+
+omit [Fintype T] in
+/-- **The slice-transfer weight as a sum over closed paths of modes**
+(`Matrix.trace_list_ofFn_prod`):
+`W = ∑_{j, l} ∏ᵢ conj N(s_{e i + τ})_{lᵢ jᵢ} χ_{ζ_{lᵢ}}(θ_{e i}) N(s_{e i})_{lᵢ j_{i+1}}`. -/
+theorem sliceTransferWeight_eq_sum (e : Fin (m + 2) ≃ T) (ζ : I → CubicalCell Y (Fin n) 0 → ℤ)
+    (N : Configuration e' r 1 → Matrix I J ℂ) (s : T → Configuration e' r 1)
+    (θ : T → CubicalCell Y (Fin n) 0 → AddCircle r) :
+    sliceTransferWeight τ e' r e ζ N s θ = ∑ j : Fin (m + 2) → J, ∑ l : Fin (m + 2) → I,
+      ∏ i, conj (N (s (e i + τ)) (l i) (j i)) * phaseCharacter r (ζ (l i)) (θ (e i)) *
+        N (s (e i)) (l i) (j (finRotate (m + 2) i)) := by
+  rw [sliceTransferWeight, Matrix.trace_list_ofFn_prod]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [Matrix.mul_apply, Matrix.diagonal_apply, Matrix.conjTranspose_apply,
+    RCLike.star_def, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  exact Fintype.prod_sum (fun i (l : I) ↦ conj (N (s (e i + τ)) l (j i)) *
+    phaseCharacter r (ζ l) (θ (e i)) * N (s (e i)) l (j (finRotate (m + 2) i)))
+
+end Weight
+
+/-! ### The Maxwell weight in time slices -/
+
+section Maxwell
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ}
+
+/-- **The shifted Maxwell weight in time slices**: `e^{-‖F + β‖²/2}` is the product of the
+magnetic weights `e^{-‖F(s_t) + β^mag_t‖²/2}` of the slices and of the electric weights
+`e^{-‖F^el_t + β^el_t‖²/2}`. -/
+theorem exp_neg_sum_sq_fieldStrength_add_eq_prod (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    (c : Configuration (timeSteps τ e') r 1) :
+    Real.exp (-(∑ σ, (fieldStrength (timeSteps τ e') r 1 c σ + β σ) ^ 2) / 2) =
+      (∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (configurationSlice τ e' r 1 t c) σ +
+        spatialSlice t β σ) ^ 2) / 2)) *
+      ∏ t, Real.exp (-(∑ b, (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c) b +
+        temporalSlice t β b) ^ 2) / 2) := by
+  rw [← Finset.prod_mul_distrib]
+  simp_rw [← Real.exp_add]
+  rw [← Real.exp_sum, sum_plaquette_eq (fun σ ↦ (fieldStrength (timeSteps τ e') r 1 c σ + β σ) ^ 2),
+    ← Finset.sum_neg_distrib, Finset.sum_div]
+  congr 1
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  rw [fieldStrength_configurationSlice]
+  simp only [spatialSlice, temporalSlice]
+  ring
+
+theorem measurable_exp_neg_sum_sq_fieldStrength_slice (b : CubicalCell Y (Fin n) 2 → ℝ) :
+    Measurable fun s : Configuration e' r 1 ↦
+      Real.exp (-(∑ σ, (fieldStrength e' r 1 s σ + b σ) ^ 2) / 2) :=
+  measurable_exp.comp ((Finset.measurable_sum _ fun σ _ ↦
+    (((measurable_pi_apply σ).comp measurable_fieldStrength).add_const _).pow_const 2).neg.div_const
+      2)
+
+omit [Fintype T] [Fintype Y] in
+/-- The electric argument `s_{t + τ} - s_t + [β, 0] - [d a, 0]` is measurable in the path. -/
+theorem measurable_slicePath_electric [Finite Y] (hr : 0 < r) (t : T) (x : Configuration e' r 1) :
+    Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      p.1 (t + τ) - p.1 t + x - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)) := by
+  have := Fintype.ofFinite Y
+  have hsub := measurable_sub_configuration (e := e') (k := 1) hr.ne'
+  have h1 : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      p.1 (t + τ) - p.1 t :=
+    hsub.comp (f := fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (p.1 (t + τ), p.1 t)) (by fun_prop)
+  have h2 : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)) :=
+    (measurable_realShift (e := e') (r := r) (k := 1)).comp
+      ((coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable.comp
+        (Measurable.of_eval fun v ↦ (measurable_pi_apply (t, v)).comp measurable_snd))
+  have h3 := hsub.comp (((measurePreserving_add_right hr x).measurable.comp h1).prodMk h2)
+  exact h3
+
+/-- **The Maxwell weight of a path is integrable**: the magnetic weights of the slices times the
+electric heat kernels between them, `∏ₜ e^{-‖F(s_t) + β^mag_t‖²/2} g₁^♯(s_{t+τ} - s_t + [β^el_t, 0]
+- [d a_t, 0])`, is integrable over the paths, with all magnetic flux sectors: by the path integral
+its integral is at most `∫ e^{-‖F + β‖²/2} < ∞`. -/
+theorem integrable_slicePath_maxwell (hr : 0 < r) (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ) :
+    Integrable (fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2) / 2)) *
+        ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t + realShift e' r 1 (temporalSlice t β) -
+          realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))))
+      ((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+        (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) := by
+  have hm : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2) / 2)) *
+        ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t + realShift e' r 1 (temporalSlice t β) -
+          realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))) :=
+    (Finset.measurable_prod _ fun t _ ↦ (measurable_exp_neg_sum_sq_fieldStrength_slice _).comp
+      ((measurable_pi_apply t).comp measurable_fst)).mul (Finset.measurable_prod _ fun t _ ↦
+        (measurable_heatFibre _).comp (measurable_slicePath_electric hr t _))
+  have h0 : ∀ p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ),
+      0 ≤ (∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2) / 2)) *
+        ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t + realShift e' r 1 (temporalSlice t β) -
+          realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))) := fun p ↦
+    mul_nonneg (Finset.prod_nonneg fun t _ ↦ (Real.exp_pos _).le)
+      (Finset.prod_nonneg fun t _ ↦ heatFibre_nonneg _ _)
+  refine ⟨hm.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal (ae_of_all _ h0)).2 ?_⟩
+  -- the path integral of the Maxwell weight
+  set h : T → (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞ := fun t E ↦
+    ENNReal.ofReal (Real.exp (-(∑ b, (E b + temporalSlice t β b) ^ 2) / 2)) with hh
+  have hhm : ∀ t, Measurable (h t) := fun t ↦ ENNReal.measurable_ofReal.comp
+    (measurable_exp.comp ((Finset.measurable_sum _ fun b _ ↦
+      ((measurable_pi_apply b).add_const _).pow_const 2).neg.div_const 2))
+  set Ψ : (T → Configuration e' r 1) → (T → CubicalCell Y (Fin n) 0 → AddCircle r) → ℝ≥0∞ :=
+    fun s _ ↦ ∏ t, ENNReal.ofReal
+      (Real.exp (-(∑ σ, (fieldStrength e' r 1 (s t) σ + spatialSlice t β σ) ^ 2) / 2)) with hΨ
+  have hΨm : Measurable (Function.uncurry Ψ) :=
+    Finset.measurable_prod _ fun t _ ↦ ENNReal.measurable_ofReal.comp
+      ((measurable_exp_neg_sum_sq_fieldStrength_slice _).comp
+        ((measurable_pi_apply t).comp measurable_fst))
+  have hpath := lintegral_eq_lintegral_slicePath (τ := τ) hr hΨm hhm
+  have hlhs : ∫⁻ c : Configuration (timeSteps τ e') r 1,
+      Ψ (fun t ↦ configurationSlice τ e' r 1 t c) (fun t ↦ temporalPhase τ e' r t c) *
+        ∏ t, h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c)) < ∞ := by
+    refine lt_of_le_of_lt (le_of_eq ?_)
+      (lintegral_exp_neg_sum_sq_fieldStrength_add_lt_top (e := timeSteps τ e') (k := 1) hr β)
+    refine lintegral_congr fun c ↦ ?_
+    rw [exp_neg_sum_sq_fieldStrength_add_eq_prod β c, ENNReal.ofReal_mul
+      (Finset.prod_nonneg fun t _ ↦ (Real.exp_pos _).le), ENNReal.ofReal_prod_of_nonneg
+        fun t _ ↦ (Real.exp_pos _).le, ENNReal.ofReal_prod_of_nonneg fun t _ ↦ (Real.exp_pos _).le]
+  rw [hpath, ← lintegral_prod _ (measurable_slicePath_integrand hr hΨm hhm).aemeasurable] at hlhs
+  refine lt_of_le_of_lt (lintegral_mono fun p ↦ ?_) hlhs
+  rw [ENNReal.ofReal_mul (Finset.prod_nonneg fun t _ ↦ (Real.exp_pos _).le),
+    ENNReal.ofReal_prod_of_nonneg fun t _ ↦ (Real.exp_pos _).le,
+    ENNReal.ofReal_prod_of_nonneg fun t _ ↦ heatFibre_nonneg _ _]
+  refine mul_le_mul_right (Finset.prod_le_prod fun t _ ↦ ?_) _
+  rw [hh, fibreDensity_shiftedGaussian hr.ne', heatFibre, ENNReal.ofReal_toReal
+    (fibreDensity_heat_ne_top hr one_ne_zero _)]
+  refine le_trans (le_of_eq ?_) (le_mul_of_one_le_left zero_le ?_)
+  · congr 1
+    abel
+  · rw [← ENNReal.ofReal_one]
+    refine ENNReal.ofReal_le_ofReal (one_le_pow₀ ?_)
+    rw [Real.one_le_sqrt]
+    nlinarith [Real.two_le_pi]
+
+end Maxwell
 
 end AbelianGauge
