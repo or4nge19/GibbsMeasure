@@ -783,6 +783,177 @@ theorem exists_l1_pow_comp_le (Θ : ι → ι → ℝ) (J : KJet ι n) {r : ℕ}
   · exact i2
 
 
+omit [DecidableEq ι] in
+theorem one_eval (s : ℝ) : (KJet.one : KJet ι n).eval s = Finsupp.single 0 1 := by
+  simp [KJet.eval, KJet.one, KJet.comp, Fin.sum_univ_three]
+
+omit [DecidableEq ι] in
+/-- **The cubic remainder of the twisted powers**: if `h(s)` has the kernel jet `J` with a cubic
+remainder in `ℓ¹`, the twisted powers `h(s)^{⋆_{sθ} N}` have the kernel jets `J^N` with cubic
+remainders `≤ D L^N |s|³`. -/
+theorem exists_l1_twistPow_sub_eval_le (Θ : ι → ι → ℝ) (h : ℝ → (ι → ℤ) →₀ Matrix n n ℂ)
+    (J : KJet ι n) {r : ℕ} (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r)
+    (hsupp : ∀ s, |s| ≤ 1 → ∀ v ∈ (h s).support, rad v ≤ r) {M B : ℝ}
+    (hM : ∀ s, |s| ≤ 1 → l1 (h s) ≤ M) (hB : ∀ s, |s| ≤ 1 → l1 (h s - J.eval s) ≤ B * |s| ^ 3) :
+    ∃ D L : ℝ, 0 ≤ D ∧ 1 ≤ L ∧ ∀ N s, |s| ≤ 1 →
+      l1 (twistPow (s • intPhase Θ) (h s) N - (KJet.pow (intPhase Θ) J N).eval s) ≤
+        D * L ^ N * |s| ^ 3 := by
+  classical
+  obtain ⟨D', L', hD', hL', hpow⟩ := exists_l1_pow_comp_le Θ J hJ
+  obtain ⟨c, hc_def⟩ : ∃ c, c = l1 (Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)) := ⟨_, rfl⟩
+  obtain ⟨K, hK_def⟩ : ∃ K, K = ∑ i, l1 (J.comp i) := ⟨_, rfl⟩
+  obtain ⟨T, hT_def⟩ : ∃ T, T = (∑ a, ∑ b, |Θ a b|) * r * r := ⟨_, rfl⟩
+  have hc : 0 ≤ c := hc_def ▸ l1_nonneg _
+  have hK : 0 ≤ K := hK_def ▸ Finset.sum_nonneg fun i _ ↦ l1_nonneg _
+  have hT : 0 ≤ T := by rw [hT_def]; positivity
+  have hM0 : 0 ≤ M := (l1_nonneg _).trans (hM 0 (by simp))
+  have hB0 : 0 ≤ B := by
+    have := (l1_nonneg _).trans (hB 1 (by simp))
+    simpa using this
+  obtain ⟨lam, hlam_def⟩ : ∃ x, x = (M + 1) * ((1 + T) ^ 3 * L') * (K + 1) := ⟨_, rfl⟩
+  have hT3 : 1 ≤ (1 + T) ^ 3 := one_le_pow₀ (by linarith)
+  have hTL : 1 ≤ (1 + T) ^ 3 * L' := one_le_mul_of_one_le_of_one_le hT3 hL'
+  have hlam1 : 1 ≤ lam := by
+    rw [hlam_def]
+    exact one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le (by linarith) hTL)
+      (by linarith)
+  have hlam0 : 0 ≤ lam := by linarith
+  have hMlam : M ≤ lam := by
+    rw [hlam_def]
+    nlinarith [mul_le_mul_of_nonneg_left hTL (by linarith : (0 : ℝ) ≤ M + 1)]
+  have hTLlam : (1 + T) ^ 3 * L' ≤ lam := by
+    rw [hlam_def]
+    have h1 : (1 + T) ^ 3 * L' ≤ (M + 1) * ((1 + T) ^ 3 * L') :=
+      le_mul_of_one_le_left (by positivity) (by linarith)
+    exact h1.trans (le_mul_of_one_le_right (by positivity) (by linarith))
+  have hKlam : K ≤ lam := by
+    rw [hlam_def]
+    have h1 : 1 ≤ (M + 1) * ((1 + T) ^ 3 * L') :=
+      one_le_mul_of_one_le_of_one_le (by linarith) hTL
+    nlinarith
+  obtain ⟨E, hE_def⟩ : ∃ E, E = B * c + 12 * K * D' := ⟨_, rfl⟩
+  have hE : 0 ≤ E := by rw [hE_def]; positivity
+  refine ⟨E, 2 * lam, hE, by linarith, fun N ↦ ?_⟩
+  induction N with
+  | zero =>
+    intro s hs
+    simp only [twistPow, KJet.pow, one_eval, sub_self]
+    simp [l1]
+    positivity
+  | succ N ih =>
+    intro s hs
+    have hrT := rad_twistPow_le (s • intPhase Θ) (h s) (hsupp s hs) N
+    have hrP := rad_pow_comp_le (intPhase Θ) J hJ N
+    set S : Finset (ι → ℤ) :=
+      (h s).support ∪ Finset.univ.biUnion fun i ↦ (J.comp i).support
+    set U : Finset (ι → ℤ) := (twistPow (s • intPhase Θ) (h s) N).support ∪
+      Finset.univ.biUnion fun j ↦ ((KJet.pow (intPhase Θ) J N).comp j).support
+    have hS : ∀ v ∈ S, rad v ≤ r := by
+      intro v hv
+      rcases Finset.mem_union.1 hv with hv | hv
+      · exact hsupp s hs v hv
+      · obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.1 hv
+        exact hJ i v hi
+    have hU : ∀ w ∈ U, rad w ≤ N * r := by
+      intro w hw
+      rcases Finset.mem_union.1 hw with hw | hw
+      · exact hrT w hw
+      · obtain ⟨j, _, hj⟩ := Finset.mem_biUnion.1 hw
+        exact hrP j w hj
+    have hSJ : ∀ i, (J.comp i).support ⊆ S := fun i ↦
+      (Finset.subset_biUnion_of_mem (fun i ↦ (J.comp i).support) (Finset.mem_univ i)).trans
+        Finset.subset_union_right
+    have hUP : ∀ j, ((KJet.pow (intPhase Θ) J N).comp j).support ⊆ U := fun j ↦
+      (Finset.subset_biUnion_of_mem (fun j ↦ ((KJet.pow (intPhase Θ) J N).comp j).support)
+        (Finset.mem_univ j)).trans Finset.subset_union_right
+    have hΘ : ∀ v ∈ S, ∀ w ∈ U, |intPhase Θ v w| ≤ T * N := by
+      intro v hv w hw
+      have := norm_le_of_rad Θ (hS v hv) (hU w hw)
+      rw [hT_def]
+      push_cast at this
+      linarith
+    have step := l1_wconv_sub_eval_le Θ J (KJet.pow (intPhase Θ) J N) (h s)
+      (twistPow (s • intPhase Θ) (h s) N) s hs S U Finset.subset_union_left hSJ
+      Finset.subset_union_left hUP (T * N) hΘ
+    have hlhs : twistPow (s • intPhase Θ) (h s) (N + 1) -
+        (KJet.pow (intPhase Θ) J (N + 1)).eval s =
+        wconv (phase (s • intPhase Θ)) (h s) (twistPow (s • intPhase Θ) (h s) N) -
+          (KJet.mul (intPhase Θ) J (KJet.pow (intPhase Θ) J N)).eval s := rfl
+    rw [hlhs]
+    refine step.trans ?_
+    -- the bounds of the three terms
+    obtain ⟨R, hR_def⟩ : ∃ R, R = l1 (twistPow (s • intPhase Θ) (h s) N -
+        (KJet.pow (intPhase Θ) J N).eval s) := ⟨_, rfl⟩
+    have hR := hR_def ▸ ih s hs
+    have hs3 : 0 ≤ |s| ^ 3 := by positivity
+    have hTw : l1 (twistPow (s • intPhase Θ) (h s) N) ≤ c * lam ^ N := by
+      refine (l1_twistPow_le _ _ N).trans ?_
+      rw [← hc_def]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (l1_nonneg _)
+        ((hM s hs).trans hMlam) N) hc
+    have hPsum : ∑ j, l1 ((KJet.pow (intPhase Θ) J N).comp j) ≤ 3 * (D' * L' ^ N) := by
+      rw [Fin.sum_univ_three]
+      linarith [hpow N 0, hpow N 1, hpow N 2]
+    have hBern : 1 + T * N ≤ (1 + T) ^ N := by
+      have := one_add_le_pow_of_two_add_nonneg (a := T) (by linarith) N
+      linarith [show (N : ℝ) * T = T * N by ring]
+    have hBern3 : (1 + T * N) ^ 3 ≤ ((1 + T) ^ 3) ^ N := by
+      calc (1 + T * N) ^ 3 ≤ ((1 + T) ^ N) ^ 3 := pow_le_pow_left₀ (by positivity) hBern 3
+        _ = ((1 + T) ^ 3) ^ N := by rw [← pow_mul, ← pow_mul, mul_comm]
+    have hTLN : ((1 + T) ^ 3) ^ N * L' ^ N ≤ lam ^ N := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (by positivity) hTLlam N
+    have t1 : l1 (h s - J.eval s) * l1 (twistPow (s • intPhase Θ) (h s) N) ≤
+        B * c * lam ^ N * |s| ^ 3 := by
+      have := mul_le_mul (hB s hs) hTw (l1_nonneg _) (by positivity)
+      linarith [this, show B * |s| ^ 3 * (c * lam ^ N) = B * c * lam ^ N * |s| ^ 3 by ring]
+    have t2 : (∑ i, l1 (J.comp i)) * l1 (twistPow (s • intPhase Θ) (h s) N -
+        (KJet.pow (intPhase Θ) J N).eval s) ≤ K * (E * (2 * lam) ^ N * |s| ^ 3) := by
+      rw [← hK_def, ← hR_def]
+      exact mul_le_mul_of_nonneg_left hR hK
+    have t3 : 4 * (1 + T * N) ^ 3 * |s| ^ 3 * ((∑ i, l1 (J.comp i)) *
+        ∑ j, l1 ((KJet.pow (intPhase Θ) J N).comp j)) ≤
+        12 * K * D' * lam ^ N * |s| ^ 3 := by
+      rw [← hK_def]
+      have a1 : K * ∑ j, l1 ((KJet.pow (intPhase Θ) J N).comp j) ≤ K * (3 * (D' * L' ^ N)) :=
+        mul_le_mul_of_nonneg_left hPsum hK
+      have a2 : (1 + T * N) ^ 3 * (K * (3 * (D' * L' ^ N))) ≤
+          ((1 + T) ^ 3) ^ N * (K * (3 * (D' * L' ^ N))) :=
+        mul_le_mul_of_nonneg_right hBern3 (by positivity)
+      have a3 : ((1 + T) ^ 3) ^ N * (K * (3 * (D' * L' ^ N))) ≤ lam ^ N * (3 * K * D') := by
+        have := mul_le_mul_of_nonneg_right hTLN (by positivity : (0 : ℝ) ≤ 3 * K * D')
+        linarith [this, show ((1 + T) ^ 3) ^ N * (K * (3 * (D' * L' ^ N))) =
+          ((1 + T) ^ 3) ^ N * L' ^ N * (3 * K * D') by ring]
+      have a0 : (1 + T * N) ^ 3 * (K * ∑ j, l1 ((KJet.pow (intPhase Θ) J N).comp j)) ≤
+          (1 + T * N) ^ 3 * (K * (3 * (D' * L' ^ N))) :=
+        mul_le_mul_of_nonneg_left a1 (by positivity)
+      have := mul_le_mul_of_nonneg_left (a0.trans (a2.trans a3)) (by positivity :
+        (0 : ℝ) ≤ 4 * |s| ^ 3)
+      linarith [this, show 4 * |s| ^ 3 * ((1 + T * N) ^ 3 *
+        (K * ∑ j, l1 ((KJet.pow (intPhase Θ) J N).comp j))) =
+        4 * (1 + T * N) ^ 3 * |s| ^ 3 * (K * ∑ j, l1 ((KJet.pow (intPhase Θ) J N).comp j)) by
+          ring, show 4 * |s| ^ 3 * (lam ^ N * (3 * K * D')) =
+            12 * K * D' * lam ^ N * |s| ^ 3 by ring]
+    have hfin : B * c * lam ^ N * |s| ^ 3 + K * (E * (2 * lam) ^ N * |s| ^ 3) +
+        12 * K * D' * lam ^ N * |s| ^ 3 ≤ E * (2 * lam) ^ (N + 1) * |s| ^ 3 := by
+      have hE' : B * c + 12 * K * D' = E := hE_def.symm
+      have h2N : lam ^ N ≤ (2 * lam) ^ N := pow_le_pow_left₀ hlam0 (by linarith) N
+      have key : lam ^ N + K * (2 * lam) ^ N ≤ (2 * lam) ^ (N + 1) := by
+        have hKl : K * (2 * lam) ^ N ≤ lam * (2 * lam) ^ N :=
+          mul_le_mul_of_nonneg_right hKlam (by positivity)
+        have h1 : lam ^ N ≤ lam * (2 * lam) ^ N :=
+          h2N.trans (le_mul_of_one_le_left (by positivity) hlam1)
+        rw [pow_succ]
+        linarith [hKl, h1, show (2 * lam) ^ N * (2 * lam) = 2 * (lam * (2 * lam) ^ N) by ring]
+      have := mul_le_mul_of_nonneg_left key (mul_nonneg hE hs3)
+      have e1 : B * c * lam ^ N * |s| ^ 3 + 12 * K * D' * lam ^ N * |s| ^ 3 =
+          E * |s| ^ 3 * lam ^ N := by rw [← hE']; ring
+      linarith [this, e1, show E * |s| ^ 3 * (lam ^ N + K * (2 * lam) ^ N) =
+        E * |s| ^ 3 * lam ^ N + K * (E * (2 * lam) ^ N * |s| ^ 3) by ring,
+        show E * |s| ^ 3 * (2 * lam) ^ (N + 1) = E * (2 * lam) ^ (N + 1) * |s| ^ 3 by ring]
+    linarith [t1, t2, t3, hfin]
+
+
 end Powers
 
 end MagneticKernel
