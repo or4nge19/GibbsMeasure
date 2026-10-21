@@ -74,6 +74,12 @@ theorem exists_norm_sub_lt {T : E →L[𝕜] F} {n : ℕ} {c : ℝ} (h : T.appro
   obtain ⟨R, hR⟩ := exists_lt_of_ciInf_lt h
   exact ⟨R, R.2, hR⟩
 
+/-- `aₙ(T) = 0` once `n ≥ rank T`. -/
+theorem approximationNumber_eq_zero_of_rank_le {n : ℕ} (hT : (T : E →ₗ[𝕜] F).rank ≤ n) :
+    T.approximationNumber n = 0 :=
+  le_antisymm ((approximationNumber_le_norm_sub hT).trans_eq (by simp))
+    (approximationNumber_nonneg T n)
+
 theorem approximationNumber_le_norm (T : E →L[𝕜] F) (n : ℕ) : T.approximationNumber n ≤ ‖T‖ := by
   simpa using approximationNumber_le_norm_sub (T := T) (rank_zero_le n)
 
