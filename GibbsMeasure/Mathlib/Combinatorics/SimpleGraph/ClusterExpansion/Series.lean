@@ -11,10 +11,11 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Coefficient
 
 /-!
-# The cluster expansion of a polymer gas with complex activities (Kotecký–Preiss)
+# The cluster expansion of a polymer gas (Kotecký–Preiss), with activities in a Banach algebra
 
-For a graph `G` of incompatibilities on polymers `α`, complex activities `w : α → ℂ` and a finite
-family `Λ`, the partition function `G.indepPartitionFunction w Λ` (Mathlib PR #42888) is the
+For a graph `G` of incompatibilities on polymers `α`, activities `w : α → 𝔸` in a commutative
+complex Banach algebra (`ℂ`, or the even Grassmann elements with a submultiplicative coefficient
+norm) and a finite family `Λ`, the partition function `G.indepPartitionFunction w Λ` (Mathlib PR #42888) is the
 exponential of the **cluster series**
 
 `∑ₙ G.clusterTerm w Λ n`, `G.clusterTerm w Λ n = (n!)⁻¹ ∑_{X ∈ Λⁿ} φᵀ(X) ∏ᵢ w (X i)`,
@@ -32,7 +33,8 @@ tuples with repetitions (CMP 116 (2.12)), and `φᵀ = SimpleGraph.clusterCoeff`
   (`tsum_clusterWeight_closedNeighborFinset_le`).
 * `SimpleGraph.KoteckyPreissCriterion.summable_norm_clusterTerm`, `hasSum_clusterTerm`: absolute
   convergence of the cluster series.
-* `SimpleGraph.KoteckyPreissCriterion.indepPartitionFunction_eq_exp`: `Z = exp (∑ₙ clusterTerm n)`.
+* `SimpleGraph.KoteckyPreissCriterion.indepPartitionFunction_eq_normedSpaceExp`:
+  `Z = exp (∑ₙ clusterTerm n)` in `𝔸`; `indepPartitionFunction_eq_exp` is the case `𝔸 = ℂ`.
 * `SimpleGraph.KoteckyPreissCriterion.norm_tsum_clusterTerm_le`: `‖∑ₙ clusterTerm n‖ ≤
   ∑_{v ∈ Λ} κ v e^{a v}`, and `norm_indepPartitionFunction_mem_Icc`: `e^{-B} ≤ ‖Z‖ ≤ e^{B}` for
   that bound `B`.
@@ -51,7 +53,8 @@ The rooted sums `z_N(Y) = ∑_{X'} φᵀ(Y, X') ∏ K (X' i) / N!` obey a convol
 induction on the order. Then `Ψ(s) = Z(s w)` and `Φ(s) = exp L(s w)` have the same derivative
 `∑_Y w Y Z(s w restricted to the polymers compatible with Y)` on `(-1, 1)`, by induction on the
 number of nonzero activities and the exponential identity for the recursion
-(`tsum_eq_exp_neg_tsum_of_recursion`), and agree at `0`.
+(`tsum_eq_exp_neg_tsum_of_recursion_algebra`), and agree at `0`. Only the submultiplicativity of
+the norm, `‖1‖ = 1` and the derivative of the exponential of a commutative Banach algebra enter.
 
 The core is proved on a finite type with the whole type as volume; a finite family `Λ` is the
 finite type `↥Λ` with the restricted graph.
@@ -80,11 +83,18 @@ namespace SimpleGraph
 
 variable {α : Type*} (G : SimpleGraph α)
 
-/-- The **cluster term** of order `n` of the polymer gas on `Λ` with activities `w`:
-`(n!)⁻¹ ∑_{X ∈ Λⁿ} φᵀ(X) ∏ᵢ w (X i)`, tuples with repetitions. -/
-def clusterTerm (w : α → ℂ) (Λ : Finset α) (n : ℕ) : ℂ :=
-  (n.factorial : ℂ)⁻¹ *
-    ∑ X ∈ Fintype.piFinset (fun _ : Fin n => Λ), (G.clusterCoeff X : ℂ) * ∏ i, w (X i)
+/-- The **cluster term** of order `n` of the polymer gas on `Λ` with activities `w` in a
+commutative complex algebra `𝔸`: `(n!)⁻¹ ∑_{X ∈ Λⁿ} φᵀ(X) ∏ᵢ w (X i)`, tuples with repetitions.
+For `𝔸 = ℂ` the scalar action is multiplication (`clusterTerm_eq_mul`). -/
+def clusterTerm {𝔸 : Type*} [CommRing 𝔸] [Algebra ℂ 𝔸] (w : α → 𝔸) (Λ : Finset α) (n : ℕ) : 𝔸 :=
+  (n.factorial : ℂ)⁻¹ •
+    ∑ X ∈ Fintype.piFinset (fun _ : Fin n => Λ), (G.clusterCoeff X : 𝔸) * ∏ i, w (X i)
+
+/-- For complex activities the cluster term is `(n!)⁻¹ ∑ φᵀ(X) ∏ w (X i)` with multiplication. -/
+theorem clusterTerm_eq_mul (w : α → ℂ) (Λ : Finset α) (n : ℕ) :
+    G.clusterTerm w Λ n = (n.factorial : ℂ)⁻¹ *
+      ∑ X ∈ Fintype.piFinset (fun _ : Fin n => Λ), (G.clusterCoeff X : ℂ) * ∏ i, w (X i) :=
+  rfl
 
 /-- The absolute weight `(n!)⁻¹ ∑ |φᵀ(X)| ∏ κ (X i)` of the clusters `X ∈ Λⁿ` that meet `s`. -/
 def clusterWeight [DecidableEq α] (κ : α → ℝ) (Λ s : Finset α) (n : ℕ) : ℝ :=
@@ -409,17 +419,27 @@ end Positive
 
 section Expansion
 
-variable [Fintype α]
+variable [Fintype α] {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-- The cluster term of order `n + 1` on the whole finite type. -/
-def term (K : α → ℂ) (n : ℕ) : ℂ :=
-  (((n + 1).factorial : ℕ) : ℂ)⁻¹ *
-    ∑ X : Fin (n + 1) → α, ((G.clusterGraph X).ursellOn Finset.univ : ℂ) * ∏ i, K (X i)
+def term (K : α → 𝔸) (n : ℕ) : 𝔸 :=
+  (((n + 1).factorial : ℕ) : ℂ)⁻¹ •
+    ∑ X : Fin (n + 1) → α, ((G.clusterGraph X).ursellOn Finset.univ : 𝔸) * ∏ i, K (X i)
 
 /-- The cluster sum on the whole finite type. -/
-def logSeries (K : α → ℂ) : ℂ := ∑' n, term G K n
+def logSeries (K : α → 𝔸) : 𝔸 := ∑' n, term G K n
 
-variable (κ : α → ℝ)
+/-- The rooted sums normalized by `N!`. -/
+def rootedTerm (Y : α) (K : α → 𝔸) (N : ℕ) : 𝔸 :=
+  ((N.factorial : ℕ) : ℂ)⁻¹ • rootedSum G Y K N
+
+/-- The coefficients of `s ↦ logSeries (s K)` as a power series in `s`. -/
+def logCoeff (K : α → 𝔸) (m : ℕ) : 𝔸 := if m = 0 then 0 else term G K (m - 1)
+
+theorem logCoeff_succ (K : α → 𝔸) (n : ℕ) : logCoeff G K (n + 1) = term G K n := by
+  simp [logCoeff]
+
+variable [NormOneClass 𝔸] (κ : α → ℝ)
 
 omit [Fintype α] in
 theorem norm_ursellOn_eq {n : ℕ} (X : Fin (n + 1) → α) :
@@ -430,57 +450,76 @@ theorem norm_ursellOn_eq {n : ℕ} (X : Fin (n + 1) → α) :
   rw [Complex.norm_intCast, ← abs_of_nonneg h0, this, abs_mul, abs_pow, abs_neg, abs_one,
     one_pow, one_mul]
 
-theorem norm_term_le (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) (n : ℕ) :
+omit [Fintype α] in
+theorem norm_intCast_ursellOn_eq {n : ℕ} (X : Fin (n + 1) → α) :
+    ‖((G.clusterGraph X).ursellOn Finset.univ : 𝔸)‖ = absUrsell G X := by
+  rw [show ((G.clusterGraph X).ursellOn Finset.univ : 𝔸) =
+      ((G.clusterGraph X).ursellOn Finset.univ : ℂ) • (1 : 𝔸) by
+    rw [← Algebra.algebraMap_eq_smul_one, map_intCast], norm_smul, norm_one, mul_one,
+    norm_ursellOn_eq]
+
+omit [Fintype α] in
+theorem norm_intCast_ursellOn_mul_prod_le {n : ℕ} (X : Fin (n + 1) → α) (K : α → 𝔸)
+    (hK : ∀ x, ‖K x‖ ≤ κ x) :
+    ‖((G.clusterGraph X).ursellOn Finset.univ : 𝔸) * ∏ i, K (X i)‖ ≤
+      absUrsell G X * ∏ i, κ (X i) := by
+  refine (norm_mul_le _ _).trans ?_
+  rw [norm_intCast_ursellOn_eq]
+  exact mul_le_mul_of_nonneg_left ((Finset.norm_prod_le _ _).trans
+    (Finset.prod_le_prod₀ (fun i _ => norm_nonneg _) (fun i _ => hK _))) (absUrsell_nonneg G X)
+
+theorem norm_term_le (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) (n : ℕ) :
     ‖term G K n‖ ≤ touchingSum G κ (fun _ => True) n := by
   unfold term touchingSum
-  rw [norm_mul, norm_inv, Complex.norm_natCast]
+  rw [norm_smul, norm_inv, Complex.norm_natCast]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun X _ => ?_))
-  rw [norm_mul, norm_ursellOn_eq, norm_prod]
   have hex : (∃ i : Fin (n + 1), True) := ⟨0, trivial⟩
   simp only [hex, ite_true, one_mul]
-  exact mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun i _ => norm_nonneg _)
-    (fun i _ => hK _)) (absUrsell_nonneg G X)
+  exact norm_intCast_ursellOn_mul_prod_le G κ X K hK
 
-theorem term_smul (K : α → ℂ) (c : ℂ) (n : ℕ) :
-    term G (fun x => c * K x) n = c ^ (n + 1) * term G K n := by
-  unfold term
-  have : ∀ X : Fin (n + 1) → α, ∏ i, (c * K (X i)) = c ^ (n + 1) * ∏ i, K (X i) := by
-    intro X; rw [Finset.prod_mul_distrib]; simp
-  simp_rw [this]
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun X _ => ?_)
-  ring
+omit [NormOneClass 𝔸] in
+theorem prod_smul_eq {ι : Type*} [Fintype ι] (c : ℂ) (f : ι → 𝔸) :
+    ∏ i, c • f i = c ^ Fintype.card ι • ∏ i, f i := by
+  simp only [Algebra.smul_def, Finset.prod_mul_distrib, Finset.prod_const, map_pow,
+    Finset.card_univ]
 
-theorem term_eq_root (K : α → ℂ) (n : ℕ) :
-    ((n : ℂ) + 1) * term G K n = ∑ Y, K Y * normalizedRec (blockSum G Y K) n := by
+omit [NormOneClass 𝔸] in
+theorem term_smul (K : α → 𝔸) (c : ℂ) (n : ℕ) :
+    term G (fun x => c • K x) n = c ^ (n + 1) • term G K n := by
   unfold term
+  simp only [prod_smul_eq, Fintype.card_fin, mul_smul_comm, ← Finset.smul_sum]
+  rw [smul_comm]
+
+omit [NormOneClass 𝔸] in
+theorem term_eq_root (K : α → 𝔸) (n : ℕ) :
+    ((n : ℂ) + 1) • term G K n = ∑ Y, K Y * rootedTerm G Y K n := by
+  unfold term rootedTerm
   rw [sum_cons_pi]
   have hf : ((n.factorial : ℕ) : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
   have hn : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast n.succ_ne_zero
-  rw [Finset.mul_sum, Finset.mul_sum]
+  have hc : ((n : ℂ) + 1) * (((n + 1).factorial : ℕ) : ℂ)⁻¹ = ((n.factorial : ℕ) : ℂ)⁻¹ := by
+    rw [Nat.factorial_succ]
+    push_cast
+    field_simp
+  rw [smul_smul, hc, Finset.smul_sum]
   refine Finset.sum_congr rfl (fun Y _ => ?_)
-  rw [normalizedRec, ← rootedSum_eq, rootedSum]
-  have : ∑ X' : Fin n → α, ((G.clusterGraph (Fin.cons Y X' : Fin (n + 1) → α)).ursellOn
-      Finset.univ : ℂ) * ∏ i, K ((Fin.cons Y X' : Fin (n + 1) → α) i) =
-      K Y * ∑ X' : Fin n → α, ((G.clusterGraph (Fin.cons Y X' : Fin (n + 1) → α)).ursellOn
-        Finset.univ : ℂ) * ∏ i, K (X' i) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun X' _ => ?_)
-    rw [Fin.prod_univ_succ]
-    simp only [Fin.cons_zero, Fin.cons_succ]
-    ring
-  rw [this, Nat.factorial_succ]
-  push_cast
-  field_simp
+  rw [mul_smul_comm, rootedSum]
+  congr 1
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl (fun X' _ => ?_)
+  rw [Fin.prod_univ_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ]
+  ring
 
 variable [DecidableEq α] [DecidableRel G.Adj]
 
 /-- The activities restricted to the polymers compatible with `Y`. -/
-def compatActivity (Y : α) (K : α → ℂ) : α → ℂ := fun x => if Y = x ∨ G.Adj Y x then 0 else K x
+def compatActivity (Y : α) (K : α → 𝔸) : α → 𝔸 :=
+  fun x => if Y = x ∨ G.Adj Y x then 0 else K x
 
-omit [Fintype α] in
-theorem prod_compatActivity {n : ℕ} (Y : α) (K : α → ℂ) (X : Fin n → α) :
+omit [Fintype α] [NormOneClass 𝔸] [NormedAlgebra ℂ 𝔸] in
+theorem prod_compatActivity {n : ℕ} (Y : α) (K : α → 𝔸) (X : Fin n → α) :
     ∏ i, compatActivity G Y K (X i) =
       if (∃ i, Y = X i ∨ G.Adj Y (X i)) then 0 else ∏ i, K (X i) := by
   by_cases h : ∃ i, Y = X i ∨ G.Adj Y (X i)
@@ -492,11 +531,12 @@ theorem prod_compatActivity {n : ℕ} (Y : α) (K : α → ℂ) (X : Fin n → �
     have : ¬ (Y = X i ∨ G.Adj Y (X i)) := fun hh => h ⟨i, hh⟩
     simp [compatActivity, this]
 
-theorem term_sub_compatActivity (Y : α) (K : α → ℂ) (n : ℕ) :
+omit [NormOneClass 𝔸] in
+theorem term_sub_compatActivity (Y : α) (K : α → 𝔸) (n : ℕ) :
     term G K n - term G (compatActivity G Y K) n =
-      blockSum G Y K (n + 1) / (((n + 1).factorial : ℕ) : ℂ) := by
+      (((n + 1).factorial : ℕ) : ℂ)⁻¹ • blockSum G Y K (n + 1) := by
   unfold term blockSum
-  rw [← mul_sub, div_eq_inv_mul, ← Finset.sum_sub_distrib]
+  rw [← smul_sub, ← Finset.sum_sub_distrib]
   congr 1
   refine Finset.sum_congr rfl (fun X _ => ?_)
   rw [prod_compatActivity]
@@ -505,66 +545,91 @@ theorem term_sub_compatActivity (Y : α) (K : α → ℂ) (n : ℕ) :
   · simp [h]
 
 omit [DecidableEq α] [DecidableRel G.Adj] in
-theorem norm_rootedSum_le (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) (N : ℕ) :
+theorem norm_rootedSum_le (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) (N : ℕ) :
     ‖rootedSum G Y K N‖ ≤ rootedSum G Y (fun x => -κ x) N := by
   rw [rootedSum_neg]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun X' _ => ?_))
-  rw [norm_mul, norm_ursellOn_eq, norm_prod]
-  exact mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun i _ => norm_nonneg _)
-    (fun i _ => hK _)) (absUrsell_nonneg G _)
+  refine (norm_mul_le _ _).trans ?_
+  rw [norm_intCast_ursellOn_eq]
+  exact mul_le_mul_of_nonneg_left ((Finset.norm_prod_le _ _).trans
+    (Finset.prod_le_prod₀ (fun i _ => norm_nonneg _) (fun i _ => hK _))) (absUrsell_nonneg G _)
 
 omit [DecidableEq α] [DecidableRel G.Adj] in
-theorem norm_normalizedRec_le (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) (N : ℕ) :
-    ‖normalizedRec (blockSum G Y K) N‖ ≤ rootedMajorant G κ Y N := by
-  rw [normalizedRec, ← rootedSum_eq, rootedMajorant, normalizedRec, ← rootedSum_eq, norm_div,
-    Complex.norm_natCast, div_eq_inv_mul, div_eq_inv_mul]
-  refine mul_le_mul_of_nonneg_left (norm_rootedSum_le G κ K hK Y N) (by positivity)
+theorem norm_rootedTerm_le (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) (N : ℕ) :
+    ‖rootedTerm G Y K N‖ ≤ rootedMajorant G κ Y N := by
+  rw [rootedTerm, rootedMajorant, normalizedRec, ← rootedSum_eq, norm_smul, norm_inv,
+    Complex.norm_natCast, div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left (norm_rootedSum_le G κ K hK Y N) (by positivity)
 
-theorem norm_blockSum_le (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) (n : ℕ) :
-    ‖blockSum G Y K (n + 1) / (((n + 1).factorial : ℕ) : ℂ)‖ ≤
+theorem norm_blockSum_le (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) (n : ℕ) :
+    ‖(((n + 1).factorial : ℕ) : ℂ)⁻¹ • blockSum G Y K (n + 1)‖ ≤
       touchingSum G κ (fun x => Y = x ∨ G.Adj Y x) n := by
-  rw [norm_div, Complex.norm_natCast, div_eq_inv_mul, touchingSum]
+  rw [norm_smul, norm_inv, Complex.norm_natCast, touchingSum]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   unfold blockSum
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun X _ => ?_))
-  rw [norm_mul, norm_mul, norm_ursellOn_eq, norm_prod]
   by_cases h : ∃ i, Y = X i ∨ G.Adj Y (X i)
-  · simp only [h, ite_true, norm_one, one_mul]
-    exact mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun i _ => norm_nonneg _)
-      (fun i _ => hK _)) (absUrsell_nonneg G X)
+  · simp only [h, ite_true, one_mul]
+    exact norm_intCast_ursellOn_mul_prod_le G κ X K hK
   · simp [h]
+
+omit [NormOneClass 𝔸] [DecidableEq α] [DecidableRel G.Adj] in
+/-- The rooted sums obey the normalized block recursion. -/
+theorem rootedTerm_succ (Y : α) (K : α → 𝔸) (n : ℕ) :
+    (n + 1) • rootedTerm G Y K (n + 1) = -∑ m ∈ range (n + 1), (m + 1) •
+      ((((m + 1).factorial : ℕ) : ℂ)⁻¹ • blockSum G Y K (m + 1) * rootedTerm G Y K (n - m)) := by
+  unfold rootedTerm
+  simp only [rootedSum_eq, blockRec_succ]
+  rw [smul_neg, smul_neg, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, Finset.smul_sum,
+    ← Finset.sum_neg_distrib, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl (fun m hm => ?_)
+  have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
+  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_mul_smul_comm, smul_smul]
+  congr 1
+  rw [show ((n.choose m : ℕ) : 𝔸) * blockSum G Y K (m + 1) * blockRec (blockSum G Y K) (n - m) =
+      ((n.choose m : ℕ) : ℂ) • (blockSum G Y K (m + 1) * blockRec (blockSum G Y K) (n - m)) by
+    rw [mul_assoc, Nat.cast_smul_eq_nsmul, nsmul_eq_mul], smul_smul]
+  congr 1
+  have h1 : ((n.factorial : ℕ) : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  have h2 : ((m.factorial : ℕ) : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
+  have h3 : (((n - m).factorial : ℕ) : ℂ) ≠ 0 := by exact_mod_cast (n - m).factorial_ne_zero
+  have h4 : ((m : ℂ) + 1) ≠ 0 := by exact_mod_cast m.succ_ne_zero
+  have h5 : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast n.succ_ne_zero
+  rw [Nat.cast_choose ℂ hmn, Nat.factorial_succ, Nat.factorial_succ]
+  push_cast
+  field_simp
 
 variable {κ} {a : α → ℝ}
 
 theorem summable_norm_term (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x)
-    (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) : Summable (fun n => ‖term G K n‖) :=
+    (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) : Summable (fun n => ‖term G K n‖) :=
   Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (norm_term_le G κ K hK)
     (summable_touchingSum G κ h hκ (fun _ => True))
 
-theorem tsum_normalizedRec_eq (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x)
-    (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) :
-    ∑' n, normalizedRec (blockSum G Y K) n =
-      Complex.exp (logSeries G (compatActivity G Y K) - logSeries G K) := by
+theorem tsum_rootedTerm_eq [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ x, 0 ≤ κ x) (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) (Y : α) :
+    ∑' n, rootedTerm G Y K n =
+      NormedSpace.exp (logSeries G (compatActivity G Y K) - logSeries G K) := by
   have hKc : ∀ x, ‖compatActivity G Y K x‖ ≤ κ x := fun x => by
     unfold compatActivity; split_ifs
     · simpa using (le_trans (norm_nonneg _) (hK x))
     · exact hK x
-  have hsz : Summable (fun n => ‖normalizedRec (blockSum G Y K) n‖) :=
-    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (norm_normalizedRec_le G κ K hK Y)
+  have hsz : Summable (fun n => ‖rootedTerm G Y K n‖) :=
+    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (norm_rootedTerm_le G κ K hK Y)
       (summable_rootedMajorant G κ h hκ Y)
-  set aa : ℕ → ℂ := fun n => if n = 0 then 0 else
-    blockSum G Y K n / ((n.factorial : ℕ) : ℂ) with haa
-  have haa1 : ∀ n, aa (n + 1) = blockSum G Y K (n + 1) / (((n + 1).factorial : ℕ) : ℂ) := by
+  set aa : ℕ → 𝔸 := fun n => if n = 0 then 0 else
+    ((n.factorial : ℕ) : ℂ)⁻¹ • blockSum G Y K n with haa
+  have haa1 : ∀ n, aa (n + 1) = (((n + 1).factorial : ℕ) : ℂ)⁻¹ • blockSum G Y K (n + 1) := by
     intro n; simp [haa]
   have hsa : Summable (fun n => ‖aa n‖) := by
     rw [← summable_nat_add_iff 1]
     refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_)
       (summable_touchingSum G κ h hκ (fun x => Y = x ∨ G.Adj Y x))
     rw [haa1]; exact norm_blockSum_le G κ K hK Y n
-  have hmain := tsum_eq_exp_neg_tsum_of_recursion aa (fun n => normalizedRec (blockSum G Y K) n)
-    (by simp [haa]) (normalizedRec_zero _)
+  have hmain := tsum_eq_exp_neg_tsum_of_recursion_algebra aa (fun n => rootedTerm G Y K n)
+    (by simp [haa]) (by simp [rootedTerm, rootedSum_eq, blockRec_zero])
     (fun n => by
-      rw [normalizedRec_succ]
+      rw [rootedTerm_succ]
       simp only [haa1])
     hsa hsz
   rw [hmain]
@@ -581,31 +646,33 @@ theorem tsum_normalizedRec_eq (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 
   rw [e1, e2, ← tsum_neg]
   exact tsum_congr (fun n => (neg_sub _ _))
 
-theorem indepPartitionFunction_smul (K : α → ℂ) (s : ℂ) :
-    G.indepPartitionFunction (fun x => s * K x) Finset.univ =
+omit [NormOneClass 𝔸] in
+theorem indepPartitionFunction_smul (K : α → 𝔸) (s : ℂ) :
+    G.indepPartitionFunction (fun x => s • K x) Finset.univ =
       ∑ Γ ∈ (Finset.univ : Finset α).powerset.filter (fun S : Finset α => G.IsIndepSet (S : Set α)),
-        s ^ Γ.card * ∏ X ∈ Γ, K X := by
+        s ^ Γ.card • ∏ X ∈ Γ, K X := by
   unfold indepPartitionFunction
   refine Finset.sum_congr rfl (fun Γ _ => ?_)
-  rw [Finset.prod_mul_distrib, Finset.prod_const]
+  simp only [Algebra.smul_def, Finset.prod_mul_distrib, Finset.prod_const, map_pow]
 
-theorem indepPartitionFunction_deriv_identity (K : α → ℂ) (s : ℂ) :
+omit [NormOneClass 𝔸] in
+theorem indepPartitionFunction_deriv_identity (K : α → 𝔸) (s : ℂ) :
     ∑ Γ ∈ (Finset.univ : Finset α).powerset.filter (fun S : Finset α => G.IsIndepSet (S : Set α)),
-        (Γ.card : ℂ) * s ^ (Γ.card - 1) * ∏ X ∈ Γ, K X =
-      ∑ Y, K Y * G.indepPartitionFunction (fun x => s * compatActivity G Y K x) Finset.univ := by
+        ((Γ.card : ℂ) * s ^ (Γ.card - 1)) • ∏ X ∈ Γ, K X =
+      ∑ Y, K Y * G.indepPartitionFunction (fun x => s • compatActivity G Y K x) Finset.univ := by
   set C := (Finset.univ : Finset α).powerset.filter
     (fun S : Finset α => G.IsIndepSet (S : Set α)) with hC
-  have hL : ∀ Γ ∈ C, (Γ.card : ℂ) * s ^ (Γ.card - 1) * ∏ X ∈ Γ, K X =
-      ∑ Y ∈ Γ, s ^ (Γ.card - 1) * ∏ X ∈ Γ, K X := by
+  have hL : ∀ Γ ∈ C, ((Γ.card : ℂ) * s ^ (Γ.card - 1)) • ∏ X ∈ Γ, K X =
+      ∑ Y ∈ Γ, s ^ (Γ.card - 1) • ∏ X ∈ Γ, K X := by
     intro Γ _
-    rw [Finset.sum_const, nsmul_eq_mul]; ring
+    rw [Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
   rw [Finset.sum_congr rfl hL]
   rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun Y => C.filter (fun Γ => Y ∈ Γ))
     (fun Γ Y => by simp [and_comm])]
   refine Finset.sum_congr rfl (fun Y _ => ?_)
-  have hA : G.indepPartitionFunction (fun x => s * compatActivity G Y K x) Finset.univ =
+  have hA : G.indepPartitionFunction (fun x => s • compatActivity G Y K x) Finset.univ =
       ∑ Γ' ∈ C.filter (fun Γ' => ∀ X ∈ Γ', ¬ (Y = X ∨ G.Adj Y X)),
-        s ^ Γ'.card * ∏ X ∈ Γ', K X := by
+        s ^ Γ'.card • ∏ X ∈ Γ', K X := by
     rw [indepPartitionFunction_smul]
     conv_rhs => rw [Finset.sum_filter]
     refine Finset.sum_congr rfl (fun Γ' _ => ?_)
@@ -617,7 +684,7 @@ theorem indepPartitionFunction_deriv_identity (K : α → ℂ) (s : ℂ) :
       obtain ⟨X, hX, hl⟩ : ∃ X ∈ Γ', Y = X ∨ G.Adj Y X := by
         by_contra hcon
         exact h (fun X hX hl => hcon ⟨X, hX, hl⟩)
-      rw [Finset.prod_eq_zero hX (by simp [compatActivity, hl]), mul_zero]
+      rw [Finset.prod_eq_zero hX (by simp [compatActivity, hl]), smul_zero]
   rw [hA, Finset.mul_sum]
   have hYnot : ∀ Γ' ∈ C.filter (fun Γ' => ∀ X ∈ Γ', ¬ (Y = X ∨ G.Adj Y X)), Y ∉ Γ' :=
     fun Γ' hΓ' hY => (Finset.mem_filter.mp hΓ').2 Y hY (Or.inl rfl)
@@ -653,173 +720,175 @@ theorem indepPartitionFunction_deriv_identity (K : α → ℂ) (s : ℂ) :
     exact Finset.erase_insert (hYnot Γ' hΓ')
   · intro Γ hΓ
     simp only [Finset.mem_filter] at hΓ
-    rw [Finset.card_erase_of_mem hΓ.2, ← Finset.mul_prod_erase Γ K hΓ.2]
-    ring
+    rw [Finset.card_erase_of_mem hΓ.2, ← Finset.mul_prod_erase Γ K hΓ.2, mul_smul_comm]
 
-omit [Fintype α] in
-theorem compatActivity_smul (Y : α) (K : α → ℂ) (c : ℂ) :
-    compatActivity G Y (fun x => c * K x) = fun x => c * compatActivity G Y K x := by
+omit [Fintype α] [NormOneClass 𝔸] in
+theorem compatActivity_smul (Y : α) (K : α → 𝔸) (c : ℂ) :
+    compatActivity G Y (fun x => c • K x) = fun x => c • compatActivity G Y K x := by
   funext x; unfold compatActivity; split_ifs <;> simp
 
-omit [DecidableEq α] [DecidableRel G.Adj] in
-theorem normalizedRec_smul (Y : α) (K : α → ℂ) (c : ℂ) (n : ℕ) :
-    normalizedRec (blockSum G Y (fun x => c * K x)) n =
-      c ^ n * normalizedRec (blockSum G Y K) n := by
-  have hp : ∀ X' : Fin n → α, ∏ i, (c * K (X' i)) = c ^ n * ∏ i, K (X' i) := by
-    intro X'; rw [Finset.prod_mul_distrib]; simp
-  have : rootedSum G Y (fun x => c * K x) n = c ^ n * rootedSum G Y K n := by
-    unfold rootedSum
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl (fun X' _ => by rw [hp]; ring)
-  rw [normalizedRec, normalizedRec, ← rootedSum_eq, ← rootedSum_eq, this, mul_div_assoc]
+omit [DecidableEq α] [DecidableRel G.Adj] [NormOneClass 𝔸] in
+theorem rootedTerm_smul (Y : α) (K : α → 𝔸) (c : ℂ) (n : ℕ) :
+    rootedTerm G Y (fun x => c • K x) n = c ^ n • rootedTerm G Y K n := by
+  unfold rootedTerm rootedSum
+  simp only [prod_smul_eq, Fintype.card_fin, mul_smul_comm, ← Finset.smul_sum]
+  rw [smul_comm]
 
-/-- The coefficients of `s ↦ logSeries (s K)` as a power series in `s`. -/
-def logCoeff (K : α → ℂ) (m : ℕ) : ℂ := if m = 0 then 0 else term G K (m - 1)
-
-omit [DecidableEq α] [DecidableRel G.Adj] in
-theorem logCoeff_succ (K : α → ℂ) (n : ℕ) : logCoeff G K (n + 1) = term G K n := by
-  simp [logCoeff]
-
-theorem summable_logCoeff (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x) (K : α → ℂ)
+theorem summable_logCoeff (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x) (K : α → 𝔸)
     (hK : ∀ x, ‖K x‖ ≤ κ x) : Summable (fun m => ‖logCoeff G K m‖) := by
   rw [← summable_nat_add_iff 1]
   simpa [logCoeff_succ] using summable_norm_term G h hκ K hK
 
-theorem logSeries_smul_eq (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x) (K : α → ℂ)
-    (hK : ∀ x, ‖K x‖ ≤ κ x) {y : ℝ} (hy : |y| ≤ 1) :
-    logSeries G (fun x => (y : ℂ) * K x) = ∑' m, logCoeff G K m * (y : ℂ) ^ m := by
-  have hsy : Summable (fun m => logCoeff G K m * (y : ℂ) ^ m) := by
+theorem logSeries_smul_eq [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ x, 0 ≤ κ x) (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) {y : ℝ} (hy : |y| ≤ 1) :
+    logSeries G (fun x => (y : ℂ) • K x) = ∑' m, y ^ m • logCoeff G K m := by
+  have hsy : Summable (fun m => y ^ m • logCoeff G K m) := by
     refine Summable.of_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun m => ?_)
       (summable_logCoeff G h hκ K hK))
-    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
-    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (abs_nonneg _) hy)
+    rw [norm_smul, norm_pow, Real.norm_eq_abs]
+    exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (abs_nonneg _) hy)
   rw [hsy.tsum_eq_zero_add]
   simp only [logCoeff, logSeries, term_smul]
-  simp only [Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel, pow_zero, mul_one, ite_true,
+  simp only [Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel, pow_zero, ite_true, smul_zero,
     zero_add]
-  exact tsum_congr (fun n => mul_comm _ _)
+  exact tsum_congr (fun n => by rw [← Complex.ofReal_pow, Complex.coe_smul])
 
-theorem continuousOn_logSeries (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x)
-    (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) :
-    ContinuousOn (fun y : ℝ => logSeries G (fun x => (y : ℂ) * K x)) (Set.Icc 0 1) := by
-  refine (continuousOn_tsum_mul_ofReal_pow (logCoeff G K)
+theorem continuousOn_logSeries [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ x, 0 ≤ κ x) (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) :
+    ContinuousOn (fun y : ℝ => logSeries G (fun x => (y : ℂ) • K x)) (Set.Icc 0 1) := by
+  refine (continuousOn_tsum_pow_smul (logCoeff G K)
     (summable_logCoeff G h hκ K hK)).congr (fun y hy => ?_)
   exact logSeries_smul_eq G h hκ K hK (abs_le.mpr ⟨by linarith [hy.1], hy.2⟩)
 
-theorem hasDerivAt_logSeries (h : G.KoteckyPreissCriterion κ a) (hκ : ∀ x, 0 ≤ κ x)
-    (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) {s : ℝ} (hs : |s| < 1) :
-    HasDerivAt (fun y : ℝ => logSeries G (fun x => (y : ℂ) * K x))
-      (∑ Y, K Y * ∑' n, normalizedRec (blockSum G Y (fun x => (s : ℂ) * K x)) n) s := by
+theorem hasDerivAt_logSeries [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ x, 0 ≤ κ x) (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) {s : ℝ} (hs : |s| < 1) :
+    HasDerivAt (fun y : ℝ => logSeries G (fun x => (y : ℂ) • K x))
+      (∑ Y, K Y * ∑' n, rootedTerm G Y (fun x => (s : ℂ) • K x) n) s := by
   have hsum := summable_logCoeff G h hκ K hK
-  have hD := hasDerivAt_tsum_mul_ofReal_pow (logCoeff G K) hsum hs
-  have hev : (fun y : ℝ => logSeries G (fun x => (y : ℂ) * K x)) =ᶠ[nhds s]
-      (fun y : ℝ => ∑' m, logCoeff G K m * (y : ℂ) ^ m) := by
+  have hD := hasDerivAt_tsum_pow_smul (logCoeff G K) hsum hs
+  have hev : (fun y : ℝ => logSeries G (fun x => (y : ℂ) • K x)) =ᶠ[nhds s]
+      (fun y : ℝ => ∑' m, y ^ m • logCoeff G K m) := by
     have : {y : ℝ | |y| < 1} ∈ nhds s := (isOpen_lt continuous_abs continuous_const).mem_nhds hs
     filter_upwards [this] with y hy using logSeries_smul_eq G h hκ K hK hy.le
   refine (hD.congr_of_eventuallyEq hev).congr_deriv ?_
-  rw [tsum_natCast_mul_mul_ofReal_pow_sub_one (logCoeff G K) hsum hs]
-  have hk : ∀ Y, Summable (fun n => K Y * normalizedRec (blockSum G Y
-      (fun x => (s : ℂ) * K x)) n) := by
-    intro Y
-    have hKs : ∀ x, ‖(s : ℂ) * K x‖ ≤ κ x := fun x => by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-      calc |s| * ‖K x‖ ≤ 1 * ‖K x‖ := mul_le_mul_of_nonneg_right hs.le (norm_nonneg _)
-        _ ≤ κ x := by rw [one_mul]; exact hK x
-    refine Summable.mul_left _ (Summable.of_norm (Summable.of_nonneg_of_le
-      (fun _ => norm_nonneg _) (norm_normalizedRec_le G κ _ hKs Y)
-      (summable_rootedMajorant G κ h hκ Y)))
-  have : ∀ n : ℕ, ((n : ℂ) + 1) * logCoeff G K (n + 1) * (s : ℂ) ^ n =
-      ∑ Y, K Y * normalizedRec (blockSum G Y (fun x => (s : ℂ) * K x)) n := by
+  rw [tsum_natCast_mul_pow_sub_one_smul (logCoeff G K) hsum hs]
+  have hKs : ∀ x, ‖(s : ℂ) • K x‖ ≤ κ x := fun x => by
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
+    calc |s| * ‖K x‖ ≤ 1 * ‖K x‖ := mul_le_mul_of_nonneg_right hs.le (norm_nonneg _)
+      _ ≤ κ x := by rw [one_mul]; exact hK x
+  have hr : ∀ Y, Summable (fun n => rootedTerm G Y (fun x => (s : ℂ) • K x) n) := fun Y =>
+    Summable.of_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
+      (norm_rootedTerm_le G κ _ hKs Y) (summable_rootedMajorant G κ h hκ Y))
+  have hk : ∀ Y, Summable (fun n => K Y * rootedTerm G Y (fun x => (s : ℂ) • K x) n) :=
+    fun Y => (hr Y).mul_left _
+  have : ∀ n : ℕ, (((n : ℝ) + 1) * s ^ n) • logCoeff G K (n + 1) =
+      ∑ Y, K Y * rootedTerm G Y (fun x => (s : ℂ) • K x) n := by
     intro n
-    rw [logCoeff_succ, term_eq_root, Finset.sum_mul]
+    rw [logCoeff_succ, mul_comm, ← smul_smul, ← Complex.coe_smul, ← Complex.coe_smul]
+    push_cast
+    rw [term_eq_root, Finset.smul_sum]
     refine Finset.sum_congr rfl (fun Y _ => ?_)
-    rw [normalizedRec_smul]; ring
+    rw [rootedTerm_smul, mul_smul_comm]
   simp_rw [this]
   rw [Summable.tsum_finsetSum (fun Y _ => hk Y)]
-  refine Finset.sum_congr rfl (fun Y _ => ?_)
-  rw [tsum_mul_left]
+  exact Finset.sum_congr rfl (fun Y _ => (hr Y).tsum_mul_left _)
 
-theorem indepPartitionFunction_eq_exp_aux (h : G.KoteckyPreissCriterion κ a)
-    (hκ : ∀ x, 0 ≤ κ x) : ∀ (N : ℕ) (K : α → ℂ), (∀ x, ‖K x‖ ≤ κ x) →
+open Classical in
+theorem indepPartitionFunction_eq_exp_aux [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ x, 0 ≤ κ x) : ∀ (N : ℕ) (K : α → 𝔸), (∀ x, ‖K x‖ ≤ κ x) →
       (Finset.univ.filter (fun x => K x ≠ 0)).card = N →
-        G.indepPartitionFunction K Finset.univ = Complex.exp (logSeries G K) := by
+        G.indepPartitionFunction K Finset.univ = NormedSpace.exp (logSeries G K) := by
+  let _ : NormedAlgebra ℚ 𝔸 := NormedAlgebra.restrictScalars ℚ ℂ 𝔸
   intro N
   induction N using Nat.strong_induction_on with
   | _ N ih =>
   intro K hK hN
   set C := (Finset.univ : Finset α).powerset.filter
     (fun S : Finset α => G.IsIndepSet (S : Set α)) with hC
-  set Ψ : ℝ → ℂ := fun s => G.indepPartitionFunction (fun x => (s : ℂ) * K x) Finset.univ
+  set Ψ : ℝ → 𝔸 := fun s => G.indepPartitionFunction (fun x => (s : ℂ) • K x) Finset.univ
     with hΨ
-  set Φ : ℝ → ℂ := fun s => Complex.exp (logSeries G (fun x => (s : ℂ) * K x)) with hΦ
-  have hKs : ∀ s : ℝ, |s| ≤ 1 → ∀ x, ‖(s : ℂ) * K x‖ ≤ κ x := fun s hs x => by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  set Φ : ℝ → 𝔸 := fun s => NormedSpace.exp (logSeries G (fun x => (s : ℂ) • K x)) with hΦ
+  have hKs : ∀ s : ℝ, |s| ≤ 1 → ∀ x, ‖(s : ℂ) • K x‖ ≤ κ x := fun s hs x => by
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
     calc |s| * ‖K x‖ ≤ 1 * ‖K x‖ := mul_le_mul_of_nonneg_right hs (norm_nonneg _)
       _ ≤ κ x := by rw [one_mul]; exact hK x
   have hdΨ : ∀ s : ℝ, HasDerivAt Ψ
-      (∑ Y, K Y * G.indepPartitionFunction (fun x => (s : ℂ) * compatActivity G Y K x)
+      (∑ Y, K Y * G.indepPartitionFunction (fun x => (s : ℂ) • compatActivity G Y K x)
         Finset.univ) s := by
     intro s
-    have hform : Ψ = fun s : ℝ => ∑ Γ ∈ C, (s : ℂ) ^ Γ.card * ∏ X ∈ Γ, K X :=
-      funext (fun s => indepPartitionFunction_smul G K (s : ℂ))
+    have hform : Ψ = fun s : ℝ => ∑ Γ ∈ C, s ^ Γ.card • ∏ X ∈ Γ, K X :=
+      funext (fun s => by
+        rw [hΨ]; simp only
+        rw [indepPartitionFunction_smul G K (s : ℂ)]
+        exact Finset.sum_congr rfl fun Γ _ => by rw [← Complex.ofReal_pow, Complex.coe_smul])
     rw [hform]
     have := HasDerivAt.fun_sum (u := C) (x := s)
-      (A := fun (Γ : Finset α) (y : ℝ) => (y : ℂ) ^ Γ.card * ∏ X ∈ Γ, K X)
-      (A' := fun (Γ : Finset α) => (Γ.card : ℂ) * (s : ℂ) ^ (Γ.card - 1) * ∏ X ∈ Γ, K X)
-      (fun Γ _ => ((hasDerivAt_pow Γ.card (s : ℂ)).comp_ofReal).mul_const (∏ X ∈ Γ, K X))
+      (A := fun (Γ : Finset α) (y : ℝ) => y ^ Γ.card • ∏ X ∈ Γ, K X)
+      (A' := fun (Γ : Finset α) => ((Γ.card : ℝ) * s ^ (Γ.card - 1)) • ∏ X ∈ Γ, K X)
+      (fun Γ _ => (hasDerivAt_pow Γ.card s).smul_const (∏ X ∈ Γ, K X))
     rw [← indepPartitionFunction_deriv_identity G K (s : ℂ)]
-    exact this
+    convert this using 1
+    refine Finset.sum_congr rfl fun Γ _ => ?_
+    rw [← Complex.coe_smul]
+    push_cast
+    rfl
   have hdΦ : ∀ s : ℝ, |s| < 1 → HasDerivAt Φ
-      (∑ Y, K Y * G.indepPartitionFunction (fun x => (s : ℂ) * compatActivity G Y K x)
+      (∑ Y, K Y * G.indepPartitionFunction (fun x => (s : ℂ) • compatActivity G Y K x)
         Finset.univ) s := by
     intro s hs
     have hL := hasDerivAt_logSeries G h hκ K hK hs
-    have := hL.cexp
-    convert this using 1
-    rw [Finset.mul_sum]
+    have hE := (hasFDerivAt_exp (𝕂 := ℝ)
+      (x := logSeries G (fun x => (s : ℂ) • K x))).comp_hasDerivAt s hL
+    convert hE using 1
+    · rfl
+    rw [_root_.smul_apply, one_apply_eq_self, smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl (fun Y _ => ?_)
     by_cases hKY : K Y = 0
     · simp [hKY]
-    · rw [tsum_normalizedRec_eq G h hκ (fun x => (s : ℂ) * K x) (hKs s hs.le) Y,
+    · rw [tsum_rootedTerm_eq G h hκ (fun x => (s : ℂ) • K x) (hKs s hs.le) Y,
         compatActivity_smul]
-      have hKc' : ∀ x, ‖(s : ℂ) * compatActivity G Y K x‖ ≤ κ x := fun x => by
+      have hKc' : ∀ x, ‖(s : ℂ) • compatActivity G Y K x‖ ≤ κ x := fun x => by
         have := hKs s hs.le x
         unfold compatActivity
         split_ifs
         · simpa using (le_trans (norm_nonneg _) (hK x))
         · exact this
       have hY : Y ∈ Finset.univ.filter (fun x => K x ≠ 0) := by simp [hKY]
-      have hsub : Finset.univ.filter (fun x => (s : ℂ) * compatActivity G Y K x ≠ 0) ⊆
+      have hsub : Finset.univ.filter (fun x => (s : ℂ) • compatActivity G Y K x ≠ 0) ⊆
           (Finset.univ.filter (fun x => K x ≠ 0)).erase Y := by
         intro x hx
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, mul_eq_zero,
-          not_or] at hx
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq] at hx
         simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨?_, ?_⟩
         · rintro rfl
-          exact hx.2 (by simp [compatActivity])
+          exact hx (by simp [compatActivity])
         · intro hx0
-          exact hx.2 (by simp [compatActivity, hx0])
+          exact hx (by simp [compatActivity, hx0])
       have hlt : (Finset.univ.filter
-          (fun x => (s : ℂ) * compatActivity G Y K x ≠ 0)).card < N := by
+          (fun x => (s : ℂ) • compatActivity G Y K x ≠ 0)).card < N := by
         refine (Finset.card_le_card hsub).trans_lt ?_
         rw [Finset.card_erase_of_mem hY, hN]
         have : 0 < N := hN ▸ Finset.card_pos.mpr ⟨Y, hY⟩
         omega
-      rw [ih _ hlt _ hKc' rfl, Complex.exp_sub]
-      have := Complex.exp_ne_zero (logSeries G (fun x => (s : ℂ) * K x))
-      field_simp
+      rw [ih _ hlt _ hKc' rfl, sub_eq_add_neg,
+        NormedSpace.exp_add_of_commute (Commute.all _ _)]
+      have hinv : NormedSpace.exp (-logSeries G (fun x => (s : ℂ) • K x)) *
+          NormedSpace.exp (logSeries G (fun x => (s : ℂ) • K x)) = 1 := by
+        rw [← NormedSpace.exp_add_of_commute (Commute.all _ _), neg_add_cancel,
+          NormedSpace.exp_zero]
+      rw [mul_comm (NormedSpace.exp _) (K Y * _), mul_assoc, mul_assoc, hinv, mul_one]
   have hΨ0 : Ψ 0 = 1 := by
     simp only [hΨ, indepPartitionFunction_smul, Complex.ofReal_zero]
     rw [Finset.sum_eq_single ∅]
     · simp
     · intro Γ _ hΓ
-      rw [zero_pow (Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hΓ)), zero_mul]
+      rw [zero_pow (Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hΓ)), zero_smul]
     · intro hmem
       exact absurd (by simp) hmem
   have hΦ0 : Φ 0 = 1 := by
-    simp only [hΦ, logSeries, term_smul, Complex.ofReal_zero]
-    simp
+    have : ∀ n, term G (fun x : α => ((0 : ℝ) : ℂ) • K x) n = 0 := fun n => by
+      rw [term_smul]; simp
+    simp only [hΦ, logSeries, this, tsum_zero, NormedSpace.exp_zero]
   have hD : ∀ s ∈ Set.Ioo (-1 : ℝ) 1, Ψ s = Φ s := by
     intro s hs
     have hconst := IsOpen.is_const_of_deriv_eq_zero (f := fun y => Ψ y - Φ y) isOpen_Ioo
@@ -838,15 +907,15 @@ theorem indepPartitionFunction_eq_exp_aux (h : G.KoteckyPreissCriterion κ a)
       Set.Ico_subset_Icc_self ?_
     · exact hD y (Set.mem_Ioo.mpr ⟨by linarith [hy.1], hy.2⟩)
     · exact (continuous_iff_continuousAt.mpr (fun y => (hdΨ y).continuousAt)).continuousOn
-    · exact Complex.continuous_exp.comp_continuousOn (continuousOn_logSeries G h hκ K hK)
+    · exact NormedSpace.exp_continuous.comp_continuousOn (continuousOn_logSeries G h hκ K hK)
     · rw [closure_Ico (by norm_num)]
   have := hEq (Set.mem_Icc.mpr ⟨zero_le_one, le_rfl⟩)
   simpa [hΨ, hΦ] using this
 
-/-- `Ξ = exp L` on a finite type. -/
-theorem indepPartitionFunction_univ_eq_exp (h : G.KoteckyPreissCriterion κ a)
-    (hκ : ∀ x, 0 ≤ κ x) (K : α → ℂ) (hK : ∀ x, ‖K x‖ ≤ κ x) :
-    G.indepPartitionFunction K Finset.univ = Complex.exp (logSeries G K) :=
+/-- `Ξ = exp L` on a finite type, in a commutative complex Banach algebra. -/
+theorem indepPartitionFunction_univ_eq_exp [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a)
+    (hκ : ∀ x, 0 ≤ κ x) (K : α → 𝔸) (hK : ∀ x, ‖K x‖ ≤ κ x) :
+    G.indepPartitionFunction K Finset.univ = NormedSpace.exp (logSeries G K) :=
   indepPartitionFunction_eq_exp_aux G h hκ _ K hK rfl
 
 end Expansion
@@ -873,7 +942,8 @@ theorem clusterCoeff_of_isEmpty (X : Fin 0 → α) : G.clusterCoeff X = 0 :=
   clusterCoeff_eq_zero_of_not_connected G fun h => (h.nonempty.elim Fin.elim0)
 
 @[simp]
-theorem clusterTerm_zero (w : α → ℂ) (Λ : Finset α) : G.clusterTerm w Λ 0 = 0 := by
+theorem clusterTerm_zero {𝔸 : Type*} [CommRing 𝔸] [Algebra ℂ 𝔸] (w : α → 𝔸) (Λ : Finset α) :
+    G.clusterTerm w Λ 0 = 0 := by
   simp [clusterTerm, clusterCoeff_of_isEmpty]
 
 theorem sum_piFinset_eq_sum_subtype {M : Type*} [AddCommMonoid M] (Λ : Finset α) {n : ℕ}
@@ -893,7 +963,8 @@ theorem sum_piFinset_eq_sum_subtype {M : Type*} [AddCommMonoid M] (Λ : Finset �
   · intro _ _
     rfl
 
-theorem clusterTerm_succ_comap_val (w : α → ℂ) (Λ : Finset α) (n : ℕ) :
+theorem clusterTerm_succ_comap_val {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸]
+    (w : α → 𝔸) (Λ : Finset α) (n : ℕ) :
     G.clusterTerm w Λ (n + 1) =
       ClusterExpansion.term (G.comap ((↑) : Λ → α)) (fun x => w x) n := by
   rw [clusterTerm, ClusterExpansion.term, sum_piFinset_eq_sum_subtype]
@@ -1006,8 +1077,12 @@ theorem tsum_clusterWeight_closedNeighborFinset_le (h : G.KoteckyPreissCriterion
 
 /-! ### The cluster series and `Ξ = exp L` -/
 
-variable {w : α → ℂ}
+section Algebra
 
+variable {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CompleteSpace 𝔸]
+  {w : α → 𝔸}
+
+omit [CompleteSpace 𝔸] in
 theorem summable_norm_clusterTerm (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
     (Λ : Finset α) : Summable fun n => ‖G.clusterTerm w Λ n‖ := by
   classical
@@ -1025,12 +1100,13 @@ theorem tsum_clusterTerm_eq_logSeries (h : G.KoteckyPreissCriterion κ a)
     ClusterExpansion.logSeries]
   simp_rw [clusterTerm_succ_comap_val]
 
-/-- **The cluster expansion** (Kotecký–Preiss 1986, complex activities): under the criterion
-for a majorant `κ ≥ ‖w‖`, the cluster series converges absolutely and
-`Z_Λ = exp (∑ₙ G.clusterTerm w Λ n)`. -/
-theorem indepPartitionFunction_eq_exp [DecidableRel G.Adj] (h : G.KoteckyPreissCriterion κ a)
-    (hw : ∀ v, ‖w v‖ ≤ κ v) (Λ : Finset α) :
-    G.indepPartitionFunction w Λ = Complex.exp (∑' n, G.clusterTerm w Λ n) := by
+/-- **The cluster expansion in a commutative Banach algebra** (Kotecký–Preiss 1986): for
+activities `w` in a commutative complex Banach algebra `𝔸` (e.g. the even Grassmann elements
+with a submultiplicative coefficient norm), under the criterion for a majorant `κ ≥ ‖w‖`, the
+cluster series converges absolutely and `Z_Λ = exp (∑ₙ G.clusterTerm w Λ n)`. -/
+theorem indepPartitionFunction_eq_normedSpaceExp [DecidableRel G.Adj]
+    (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v) (Λ : Finset α) :
+    G.indepPartitionFunction w Λ = NormedSpace.exp (∑' n, G.clusterTerm w Λ n) := by
   rw [h.tsum_clusterTerm_eq_logSeries hw Λ, ← indepPartitionFunction_comap_val]
   exact ClusterExpansion.indepPartitionFunction_univ_eq_exp _ (h.comap_val Λ)
     (fun x => (norm_nonneg _).trans (hw x)) _ (fun x => hw x)
@@ -1039,6 +1115,7 @@ theorem hasSum_clusterTerm (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w
     (Λ : Finset α) : HasSum (G.clusterTerm w Λ) (∑' n, G.clusterTerm w Λ n) :=
   (h.summable_norm_clusterTerm hw Λ).of_norm.hasSum
 
+omit [CompleteSpace 𝔸] in
 theorem tsum_norm_clusterTerm_le (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
     (Λ : Finset α) : ∑' n, ‖G.clusterTerm w Λ n‖ ≤ ∑ v ∈ Λ, κ v * Real.exp (a v) := by
   have hκ : ∀ v, 0 ≤ κ v := fun v => (norm_nonneg _).trans (hw v)
@@ -1056,11 +1133,25 @@ theorem tsum_norm_clusterTerm_le (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v
   · refine (h.tsum_clusterWeight_le hκ Λ Λ).trans (le_of_eq ?_)
     rw [Finset.filter_true_of_mem fun _ hv => hv]
 
+omit [CompleteSpace 𝔸] in
 /-- The cluster series is bounded by the total budget: `‖L‖ ≤ ∑_{v ∈ Λ} κ v e^{a v}`. -/
 theorem norm_tsum_clusterTerm_le (h : G.KoteckyPreissCriterion κ a) (hw : ∀ v, ‖w v‖ ≤ κ v)
     (Λ : Finset α) : ‖∑' n, G.clusterTerm w Λ n‖ ≤ ∑ v ∈ Λ, κ v * Real.exp (a v) :=
   (norm_tsum_le_tsum_norm (h.summable_norm_clusterTerm hw Λ)).trans
     (h.tsum_norm_clusterTerm_le hw Λ)
+
+end Algebra
+
+variable {w : α → ℂ}
+
+/-- **The cluster expansion** (Kotecký–Preiss 1986, complex activities): under the criterion
+for a majorant `κ ≥ ‖w‖`, the cluster series converges absolutely and
+`Z_Λ = exp (∑ₙ G.clusterTerm w Λ n)`. -/
+theorem indepPartitionFunction_eq_exp [DecidableRel G.Adj] (h : G.KoteckyPreissCriterion κ a)
+    (hw : ∀ v, ‖w v‖ ≤ κ v) (Λ : Finset α) :
+    G.indepPartitionFunction w Λ = Complex.exp (∑' n, G.clusterTerm w Λ n) := by
+  rw [Complex.exp_eq_exp_ℂ]
+  exact h.indepPartitionFunction_eq_normedSpaceExp hw Λ
 
 /-- Two-sided bounds on the partition function: `e^{-B} ≤ ‖Z_Λ‖ ≤ e^{B}`,
 `B = ∑_{v ∈ Λ} κ v e^{a v}`. -/
@@ -1082,7 +1173,7 @@ theorem _root_.SimpleGraph.clusterTerm_ofReal_im (w : α → ℝ) (Λ : Finset �
   have : G.clusterTerm (fun x => (w x : ℂ)) Λ n =
       (((n.factorial : ℝ)⁻¹ * ∑ X ∈ Fintype.piFinset (fun _ : Fin n => Λ),
         (G.clusterCoeff X : ℝ) * ∏ i, w (X i) : ℝ) : ℂ) := by
-    simp [clusterTerm]
+    simp [clusterTerm_eq_mul]
   rw [this, Complex.ofReal_im]
 
 /-- **The cluster expansion of `log Z` for real activities**: under the criterion for a majorant
