@@ -46,9 +46,13 @@ a right inverse of a matrix with `c ‖v‖² ≤ Re ⟨v, B v⟩` has entries a
   `Matrix.norm_star_dotProduct_inv_mulVec_le_of_exp_conj`, conjugating by `ε d(·, supp f)`.
 * Hermitian `A`, second order: `Matrix.norm_inv_add_smul_one_apply_le_of_isHermitian` and
   `Matrix.norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_isHermitian`, the same bounds with
-  error `s ≥ sup_x ∑_y (cosh (ε d(x, y)) - 1) ‖A x y‖` in place of `ε K / (δ - ε)`. The Hermitian
-  part of the conjugate has entries `cosh (a x - a y) A x y`
-  (`Matrix.mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian`). For a
+  error `s ≥ sup_x ∑_y (cosh (ε d(x, y)) - 1) ‖A x y‖` in place of `ε K / (δ - ε)`, for
+  `γ ‖v‖² ≤ Re ⟨v, A v⟩`. The Hermitian part of the conjugate has entries
+  `cosh (a x - a y) A x y`
+  (`Matrix.mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian`). For a Gram matrix
+  `Dᴴ D` whose rows have supports of diameter `r` the error is at most `(cosh (ε r) - 1) α β`,
+  `α`, `β` the row and column `ℓ¹` norms of `D`
+  (`Matrix.sum_cosh_sub_one_mul_norm_conjTranspose_mul_self_apply_le`). For a
   nearest-neighbour Laplacian with hopping `h` the error is `2 d h (cosh ε - 1)`, so the rate
   `ε ∼ h^{-1/2}` is admissible, whereas the first-order error `ε K / (δ - ε)` forces `ε ∼ h⁻¹`.
 * Restriction: `Matrix.norm_inv_submatrix_add_smul_one_apply_le`, the same bound for
@@ -495,31 +499,82 @@ theorem mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian {A : M
   rw [hre, sub_mul]
   linarith [hA v]
 
+omit [DecidableEq ι] in
+/-- **The second-order error of a Gram matrix.** If the support of every row of `D` has
+diameter at most `r`, the rows of `D` have `ℓ¹` norms at most `α` and its columns at most `β`,
+then `∑_y (cosh (ε d(x, y)) - 1) ‖(Dᴴ D) x y‖ ≤ (cosh (ε r) - 1) α β`. -/
+theorem sum_cosh_sub_one_mul_norm_conjTranspose_mul_self_apply_le {κ : Type*} [Fintype κ]
+    {D : Matrix κ ι 𝕜} {ε r α β : ℝ} (hε : 0 ≤ ε)
+    (hr : ∀ b x y, D b x ≠ 0 → D b y ≠ 0 → dist x y ≤ r) (hα : ∀ b, ∑ y, ‖D b y‖ ≤ α)
+    (hα0 : 0 ≤ α) (hβ : ∀ x, ∑ b, ‖D b x‖ ≤ β) (x : ι) :
+    ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖(Dᴴ * D) x y‖ ≤
+      (Real.cosh (ε * r) - 1) * α * β := by
+  have hw : ∀ y, 0 ≤ Real.cosh (ε * dist x y) - 1 := fun y ↦ by
+    linarith [Real.one_le_cosh (ε * dist x y)]
+  have hcr : ∀ b y, D b x ≠ 0 → (Real.cosh (ε * dist x y) - 1) * ‖D b y‖ ≤
+      (Real.cosh (ε * r) - 1) * ‖D b y‖ := fun b y hbx ↦ by
+    by_cases hby : D b y = 0
+    · simp [hby]
+    · refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      have hd := hr b x y hbx hby
+      have h0 : 0 ≤ ε * dist x y := mul_nonneg hε dist_nonneg
+      have : Real.cosh (ε * dist x y) ≤ Real.cosh (ε * r) :=
+        Real.cosh_le_cosh.2 (by
+          rw [abs_of_nonneg h0, abs_of_nonneg (h0.trans (mul_le_mul_of_nonneg_left hd hε))]
+          exact mul_le_mul_of_nonneg_left hd hε)
+      linarith
+  have hc0 : 0 ≤ Real.cosh (ε * r) - 1 := by linarith [Real.one_le_cosh (ε * r)]
+  calc ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖(Dᴴ * D) x y‖
+      ≤ ∑ y, (Real.cosh (ε * dist x y) - 1) * ∑ b, ‖D b x‖ * ‖D b y‖ := by
+        refine sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left ?_ (hw y)
+        rw [mul_apply]
+        refine (norm_sum_le _ _).trans (le_of_eq ?_)
+        refine sum_congr rfl fun b _ ↦ ?_
+        rw [conjTranspose_apply, norm_mul, norm_star]
+    _ = ∑ b, ‖D b x‖ * ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖D b y‖ := by
+        simp only [mul_sum]
+        rw [sum_comm]
+        refine sum_congr rfl fun b _ ↦ sum_congr rfl fun y _ ↦ by ring
+    _ ≤ ∑ b, ‖D b x‖ * ((Real.cosh (ε * r) - 1) * α) := by
+        refine sum_le_sum fun b _ ↦ ?_
+        by_cases hbx : D b x = 0
+        · simp [hbx]
+        · refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+          calc ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖D b y‖
+              ≤ ∑ y, (Real.cosh (ε * r) - 1) * ‖D b y‖ := sum_le_sum fun y _ ↦ hcr b y hbx
+            _ = (Real.cosh (ε * r) - 1) * ∑ y, ‖D b y‖ := (mul_sum _ _ _).symm
+            _ ≤ (Real.cosh (ε * r) - 1) * α := mul_le_mul_of_nonneg_left (hα b) hc0
+    _ = (Real.cosh (ε * r) - 1) * α * ∑ b, ‖D b x‖ := by
+        rw [← sum_mul, mul_comm]
+    _ ≤ (Real.cosh (ε * r) - 1) * α * β := mul_le_mul_of_nonneg_left (hβ x) (by positivity)
+
 /-- **The Combes–Thomas estimate for Hermitian matrices**, with a second-order error. If `A` is
-Hermitian with Hermitian part at least `γ`, `ε ≥ 0`,
+Hermitian with `γ ‖v‖² ≤ Re ⟨v, A v⟩`, `ε ≥ 0`,
 `∑_y (cosh (ε d(x, y)) - 1) ‖A x y‖ ≤ s` for every `x` and `s < γ + Re t`, then
 `‖(A + t)⁻¹ x y‖ ≤ (γ + Re t - s)⁻¹ exp (-ε d(x, y))`. For a nearest-neighbour Laplacian of
 hopping `h` the error is `s = 2d h (cosh ε - 1)`, so `ε ∼ h^{-1/2}` keeps it bounded. -/
 theorem norm_inv_add_smul_one_apply_le_of_isHermitian {A : Matrix ι ι 𝕜} (hH : A.IsHermitian)
-    {γ ε s : ℝ} (hA : (A + Aᴴ - ((2 * γ : ℝ) : 𝕜) • 1).PosSemidef) (hε : 0 ≤ ε)
+    {γ ε s : ℝ} (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v))) (hε : 0 ≤ ε)
     (hs : ∀ x, ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖A x y‖ ≤ s) {t : 𝕜}
     (ht : s < γ + re t) (x y : ι) :
     ‖(A + t • 1)⁻¹ x y‖ ≤ (γ + re t - s)⁻¹ * Real.exp (-(ε * dist x y)) := by
   have hs0 : 0 ≤ s := (sum_nonneg fun y _ ↦ mul_nonneg (by
     linarith [Real.one_le_cosh (ε * dist x y)]) (norm_nonneg _)).trans (hs x)
-  refine norm_inv_apply_le_of_exp_conj (isUnit_add_smul_one_of_posSemidef hA (by linarith))
+  refine norm_inv_apply_le_of_exp_conj
+    (isUnit_add_smul_one_of_mul_re_dotProduct_le hA (by linarith))
     (c := γ + re t - s) (by linarith) y (fun v ↦ ?_) x
   refine le_of_eq_of_le (by ring) (add_re_mul_re_dotProduct_le_of_exp_conj (c := γ - s)
     (fun v ↦ ?_) t v)
-  exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian hH
-    (mul_re_dotProduct_le_re_dotProduct_mulVec hA) hs (abs_mul_dist_sub_mul_dist_le hε · · y) v
+  exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian hH hA hs
+    (abs_mul_dist_sub_mul_dist_le hε · · y) v
 
 /-- **Localized `L²` decay for Hermitian matrices** (Combes–Thomas in `L²`, second order). Under
 the hypotheses of `Matrix.norm_inv_add_smul_one_apply_le_of_isHermitian`, if `D ≤ d(z, z')`
 whenever `g z ≠ 0` and `f z' ≠ 0`, then `‖⟨g, (A + t)⁻¹ f⟩‖ ≤ (γ + Re t - s)⁻¹ e^{-ε D} ‖g‖ ‖f‖`.
 The bound involves neither the number of indices nor the size of the entries of `A`. -/
 theorem norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_isHermitian {A : Matrix ι ι 𝕜}
-    (hH : A.IsHermitian) {γ ε s D : ℝ} (hA : (A + Aᴴ - ((2 * γ : ℝ) : 𝕜) • 1).PosSemidef)
+    (hH : A.IsHermitian) {γ ε s D : ℝ}
+    (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v)))
     (hε : 0 ≤ ε) (hs : ∀ x, ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖A x y‖ ≤ s) {t : 𝕜}
     (ht : s < γ + re t) {f g : ι → 𝕜} (hD : ∀ z z', g z ≠ 0 → f z' ≠ 0 → D ≤ dist z z') :
     ‖star g ⬝ᵥ ((A + t • 1)⁻¹ *ᵥ f)‖ ≤ (γ + re t - s)⁻¹ * Real.exp (-(ε * D)) *
@@ -531,13 +586,12 @@ theorem norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_isHermitian {A : Matr
     linarith [Real.one_le_cosh (ε * dist z₀ y)]) (norm_nonneg _)).trans (hs z₀)
   set S : Set ι := {z | f z ≠ 0}
   refine (norm_star_dotProduct_inv_mulVec_le_of_exp_conj
-    (isUnit_add_smul_one_of_posSemidef hA (by linarith)) (c := γ + re t - s) (by linarith)
-    (a := fun z ↦ ε * Metric.infDist z S) (fun v ↦ ?_) (fun z hz ↦ ?_)
+    (isUnit_add_smul_one_of_mul_re_dotProduct_le hA (by linarith)) (c := γ + re t - s)
+    (by linarith) (a := fun z ↦ ε * Metric.infDist z S) (fun v ↦ ?_) (fun z hz ↦ ?_)
     (fun z hz ↦ ?_)).trans_eq (by ring)
   · refine le_of_eq_of_le (by ring) (add_re_mul_re_dotProduct_le_of_exp_conj (c := γ - s)
       (fun v ↦ ?_) t v)
-    exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian hH
-      (mul_re_dotProduct_le_re_dotProduct_mulVec hA) hs
+    exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian hH hA hs
       (abs_mul_infDist_sub_mul_infDist_le hε S) v
   · simp only [Metric.infDist_zero_of_mem (show z ∈ S from hz), mul_zero]
   · exact mul_le_mul_of_nonneg_left

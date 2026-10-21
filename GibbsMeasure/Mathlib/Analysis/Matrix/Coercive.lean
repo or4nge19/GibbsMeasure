@@ -134,14 +134,20 @@ theorem norm_inv_apply_le_inv {A : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 < c)
   norm_apply_le_inv_of_mul_eq_one hc hA
     (mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 (isUnit_of_mul_re_dotProduct_le hc hA))) x y
 
+/-- A matrix with `γ ‖v‖² ≤ Re ⟨v, A v⟩` is invertible after adding `t` with `0 < γ + Re t`. -/
+theorem isUnit_add_smul_one_of_mul_re_dotProduct_le {A : Matrix ι ι 𝕜} {γ : ℝ}
+    (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v))) {t : 𝕜} (ht : 0 < γ + re t) :
+    IsUnit (A + t • 1) :=
+  isUnit_of_mul_re_dotProduct_le ht fun v ↦ by
+    rw [re_dotProduct_add_smul_one_mulVec, add_mul]
+    linarith [hA v]
+
 /-- A matrix whose Hermitian part is at least `γ` is invertible after adding `t` with
 `0 < γ + Re t`. -/
 theorem isUnit_add_smul_one_of_posSemidef {A : Matrix ι ι 𝕜} {γ : ℝ}
     (hA : (A + Aᴴ - ((2 * γ : ℝ) : 𝕜) • 1).PosSemidef) {t : 𝕜} (ht : 0 < γ + re t) :
     IsUnit (A + t • 1) :=
-  isUnit_of_mul_re_dotProduct_le ht fun v ↦ by
-    rw [re_dotProduct_add_smul_one_mulVec, add_mul]
-    linarith [mul_re_dotProduct_le_re_dotProduct_mulVec hA v]
+  isUnit_add_smul_one_of_mul_re_dotProduct_le (mul_re_dotProduct_le_re_dotProduct_mulVec hA) ht
 
 omit [Fintype ι] in
 /-- The lower bound of the Hermitian part passes to submatrices along injective maps. -/
