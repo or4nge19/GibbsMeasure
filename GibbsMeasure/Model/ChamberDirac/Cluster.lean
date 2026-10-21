@@ -41,7 +41,10 @@ dimension, for every `U(1)` link field `u` and real weights.
   `chamberEnergy_eq_sum_clusterEnergy_add` splits it into the internal energies of the clusters
   and the energy of the bonds of type `n + 1`.
 * `bondLink`: the photon link under a bond of type `n + 1`; `sum_bondLink`: each link carries
-  `2^(n+1) n!` sites (FBM1's two octets `𝒪_{±v}`, `8 + 8` in three dimensions).
+  `2^(n+1) n!` sites (FBM1's two octets `𝒪_{±v}`, `8 + 8` in three dimensions);
+  `sum_apply_right_zero_left`: each `(μ, σ)` is `g e₀ = σ e_μ` for `2^n n!` linear parts.
+* `clusterLiftMatrix`, `clusterMeanMatrix`: `J` and `J*` as matrices, `J* J = 1`;
+  `star_clusterLift_dotProduct`: `⟨J ζ, y⟩ = |O| ⟨ζ, J* y⟩`.
 * `photonDiff p u ξ (k, μ) α = u(k, k + e_μ) ξ(k + e_μ, α) - ξ(k, α)` (FBM1 `∇_{A,μ} ξ`).
 
 ## Main results: FBM1 Proposition 2.1 (`prop:cluster-energy`)
@@ -61,6 +64,9 @@ dimension, for every `U(1)` link field `u` and real weights.
 * `mul_sum_norm_sq_le_re_dotProduct_clusterRemainder`,
   `sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_sq` (FBM1 (heavy-inverse)): on `ran Q`,
   `‖Q (𝒟 + t) h‖ ≥ (m + g_h + t) ‖h‖`, `g_h = ρ λ_int / 2`, for `m + g_h + t ≥ 0`.
+* `clusterEnergy_le`, `chamberEnergy_le` (FBM1 Prop 2.4, proof): the converse bounds
+  `⟨v, 𝓛_int v⟩ ≤ 2 ∑_{i ≤ n} wᵢ ‖v‖²` and
+  `(f, 𝓛 f) ≤ (2 ∑_{i ≤ n} wᵢ + 3 w_{n+1}) ‖Q f‖² + (3 w_{n+1}/2) 2^(n+1) n! ‖∇_A J* f‖²`.
 
 ## Units
 
@@ -266,24 +272,33 @@ theorem internalGap_pos (hw : ∀ i : Fin (n + 1), 0 < w i.castSucc) : 0 < inter
     exact zero_ne_one hn
   · exact h0
 
-/-- `λ_int ≤ 2 ∑_{i ≤ n} wᵢ`: each reflection has norm one. -/
+/-- **The internal energy is at most `2 ∑_{i ≤ n} wᵢ ‖v‖²`**: each reflection has norm one. -/
+theorem clusterEnergy_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castSucc)
+    (v : SignedPerm (Fin (n + 1)) → ℂ) :
+    clusterEnergy w v ≤ 2 * (∑ i : Fin (n + 1), w i.castSucc) * ∑ g, ‖v g‖ ^ 2 := by
+  rw [clusterEnergy, mul_comm 2, mul_assoc, sum_mul]
+  refine sum_le_sum fun i _ ↦ ?_
+  have hsum : ∑ g, ‖v g - v (g * (wallReflection i.castSucc).right)‖ ^ 2 ≤
+      4 * ∑ g, ‖v g‖ ^ 2 := by
+    calc _ ≤ ∑ g, (2 * ‖v g‖ ^ 2 + 2 * ‖v (g * (wallReflection i.castSucc).right)‖ ^ 2) :=
+          sum_le_sum fun g _ ↦ norm_sub_sq_le_two_mul_add _ _
+      _ = 4 * ∑ g, ‖v g‖ ^ 2 := by
+        rw [sum_add_distrib, ← mul_sum, ← mul_sum,
+          Fintype.sum_equiv (Equiv.mulRight (wallReflection i.castSucc).right)
+            (fun g ↦ ‖v (g * (wallReflection i.castSucc).right)‖ ^ 2)
+            (fun g ↦ ‖v g‖ ^ 2) fun _ ↦ rfl]
+        ring
+  have := hw i
+  nlinarith
+
+/-- `λ_int ≤ 2 ∑_{i ≤ n} wᵢ`. -/
 theorem internalGap_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castSucc) :
     internalGap w ≤ 2 * ∑ i : Fin (n + 1), w i.castSucc := by
   obtain ⟨v₀, hv₀⟩ := exists_sum_norm_sq_eq_one_sum_eq_zero (n := n)
   refine (ciInf_le (bddBelow_range_clusterEnergy hw) ⟨v₀, hv₀⟩).trans ?_
-  change clusterEnergy w v₀ ≤ _
-  rw [clusterEnergy, mul_sum]
-  refine sum_le_sum fun i _ ↦ ?_
-  have hsum : ∑ g, ‖v₀ g - v₀ (g * (wallReflection i.castSucc).right)‖ ^ 2 ≤ 4 := by
-    calc _ ≤ ∑ g, (2 * ‖v₀ g‖ ^ 2 + 2 * ‖v₀ (g * (wallReflection i.castSucc).right)‖ ^ 2) :=
-          sum_le_sum fun g _ ↦ norm_sub_sq_le_two_mul_add _ _
-      _ = 4 := by
-        rw [sum_add_distrib, ← mul_sum, ← mul_sum,
-          Fintype.sum_equiv (Equiv.mulRight (wallReflection i.castSucc).right)
-            (fun g ↦ ‖v₀ (g * (wallReflection i.castSucc).right)‖ ^ 2)
-            (fun g ↦ ‖v₀ g‖ ^ 2) fun _ ↦ rfl, hv₀.1]
-        norm_num
-  nlinarith [hw i]
+  have := clusterEnergy_le hw v₀
+  rw [hv₀.1, mul_one] at this
+  exact this
 
 /-! ### The cluster maps on chamber vectors -/
 
@@ -324,6 +339,11 @@ theorem clusterMean_add (f f' : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
   funext a
   simp [clusterMean, sum_add_distrib, mul_add]
 
+theorem clusterMean_sub (f f' : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    clusterMean (f - f') = clusterMean f - clusterMean f' := by
+  funext a
+  simp [clusterMean, sum_sub_distrib, mul_sub]
+
 theorem clusterMean_smul (c : ℂ) (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
     clusterMean (c • f) = c • clusterMean f := by
   funext a
@@ -342,6 +362,13 @@ theorem clusterRemainder_add (f f' : (X × SignedPerm (Fin (n + 1))) × s → �
     clusterRemainder (f + f') = clusterRemainder f + clusterRemainder f' := by
   rw [clusterRemainder, clusterRemainder, clusterRemainder, clusterMean_add, clusterLift_add]
   abel
+
+theorem clusterRemainder_sub (f f' : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    clusterRemainder (f - f') = clusterRemainder f - clusterRemainder f' := by
+  rw [clusterRemainder, clusterRemainder, clusterRemainder, clusterMean_sub]
+  funext a
+  simp only [Pi.sub_apply, clusterLift]
+  ring
 
 theorem clusterRemainder_smul (c : ℂ) (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
     clusterRemainder (c • f) = c • clusterRemainder f := by
@@ -861,6 +888,77 @@ theorem mul_sum_norm_photonDiff_sq_le_chamberEnergy (hw : ∀ i, 0 ≤ w i)
   simp only [mem_univ, and_self, filter_true] at h
   rw [chamberEnergy_eq_sum_clusterEnergy_add]
   exact h
+
+/-- **The upper bound of the chamber energy by the cluster decomposition** (FBM1 Prop 2.4,
+proof): `(f, 𝓛 f) ≤ (2 ∑_{i ≤ n} wᵢ + 3 w_{n+1}) ‖Q f‖² + (3 w_{n+1}/2) 2^(n+1) n! ‖∇_A J* f‖²` in
+counting measure; FBM1's `(30 + 24√2) ‖h‖² + 6 t(p) |v|²` per fibre in the chamber measure. -/
+theorem chamberEnergy_le (hw : ∀ i, 0 ≤ w i) (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    chamberEnergy p u w f ≤
+      (2 * ∑ i : Fin (n + 1), w i.castSucc + 3 * w (Fin.last (n + 1))) *
+          ∑ a, ‖clusterRemainder f a‖ ^ 2 +
+        3 * w (Fin.last (n + 1)) / 2 * ((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) *
+          ∑ l, ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2 := by
+  set Q := ∑ a, ‖clusterRemainder f a‖ ^ 2 with hQ
+  set G := ∑ l, ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2
+  have hint : ∑ k, ∑ α, clusterEnergy w (fun g ↦ f ((k, g), α)) ≤
+      2 * (∑ i : Fin (n + 1), w i.castSucc) * Q := by
+    have h : ∀ k α, clusterEnergy w (fun g ↦ f ((k, g), α)) =
+        clusterEnergy w (fun g ↦ clusterRemainder f ((k, g), α)) := fun k α ↦
+      (clusterEnergy_sub_const (clusterMean f (k, α)) _).symm
+    simp only [h]
+    calc _ ≤ ∑ k, ∑ α, 2 * (∑ i : Fin (n + 1), w i.castSucc) *
+          ∑ g, ‖clusterRemainder f ((k, g), α)‖ ^ 2 :=
+          sum_le_sum fun k _ ↦ sum_le_sum fun α _ ↦ clusterEnergy_le (fun i ↦ hw _) _
+      _ = _ := by
+        simp only [← mul_sum]
+        congr 1
+        rw [hQ, Fintype.sum_prod_type, Fintype.sum_prod_type]
+        exact sum_congr rfl fun k _ ↦ sum_comm
+  have hpt : ∀ (x : X × SignedPerm (Fin (n + 1))) (α : s),
+      ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) (x, α)‖ ^ 2 ≤
+        3 * (‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 +
+          ‖clusterRemainder f (x, α)‖ ^ 2 +
+          ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2) := by
+    intro x α
+    set U : ℂ := ((bondPhase p u x (Fin.last (n + 1)) : Circle) : ℂ)
+    have hU : ‖U‖ = 1 := Circle.norm_coe _
+    have hid : ((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) (x, α) =
+        -(U * clusterMean f ((chamberNeighbor p x (Fin.last (n + 1))).1, α) -
+          clusterMean f (x.1, α)) + clusterRemainder f (x, α) +
+          -(U * clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)) := by
+      rw [sub_mulVec, one_mulVec, Pi.sub_apply, bondTransport_mulVec_apply,
+        clusterRemainder_apply, clusterRemainder_apply]
+      ring
+    rw [hid, norm_photonDiff_bondLink]
+    refine (norm_add_add_sq_le _ _ _).trans ?_
+    rw [norm_neg, norm_neg, norm_mul, hU, one_mul]
+  have hext : ∑ a, ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) a‖ ^ 2 ≤
+      3 * (((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) * G + 2 * Q) := by
+    have hQ' : ∑ x : X × SignedPerm (Fin (n + 1)), ∑ α,
+        ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2 = Q := by
+      refine (Fintype.sum_equiv (chamberNeighbor_involutive p (Fin.last (n + 1))).toPerm _
+        (fun x ↦ ∑ α, ‖clusterRemainder f (x, α)‖ ^ 2) fun x ↦ rfl).trans ?_
+      rw [hQ]
+      exact (Fintype.sum_prod_type (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦
+        ‖clusterRemainder f a‖ ^ 2)).symm
+    have hG : ∑ x : X × SignedPerm (Fin (n + 1)), ∑ α,
+        ‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 =
+          ((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) * G := by
+      rw [sum_bondLink p (fun l ↦ ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2),
+        nsmul_eq_mul]
+    rw [Fintype.sum_prod_type]
+    calc _ ≤ ∑ x : X × SignedPerm (Fin (n + 1)), ∑ α,
+          3 * (‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 +
+            ‖clusterRemainder f (x, α)‖ ^ 2 +
+            ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2) :=
+          sum_le_sum fun x _ ↦ sum_le_sum fun α _ ↦ hpt x α
+      _ = 3 * (((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) * G + 2 * Q) := by
+        simp only [← mul_sum, sum_add_distrib, hG, hQ']
+        rw [← Fintype.sum_prod_type (f := fun a ↦ ‖clusterRemainder f a‖ ^ 2)]
+        ring
+  rw [chamberEnergy_eq_sum_clusterEnergy_add]
+  have hwl := hw (Fin.last (n + 1))
+  nlinarith [mul_le_mul_of_nonneg_left hext (by positivity : 0 ≤ w (Fin.last (n + 1)) / 2)]
 
 end PhotonDifference
 
