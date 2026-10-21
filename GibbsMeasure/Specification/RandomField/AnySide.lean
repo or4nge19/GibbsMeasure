@@ -52,7 +52,9 @@ numbers of copies.
 * `tendsto_anySideDefect` ([LP1, thm:comparison-any-side], first part): `Δ'ᵢ → 0` when
   `f_Dᵢ → f_∞`, `mᵢ / nᵢ → 1` and `mᵢ → ∞`.
 * `IsIteratedLimit.integral_le_of_anySide` ([LP1, thm:comparison-any-side], second part): the
-  comparison passes to comparison states, `ν(O) ≤ ν₀(O)`.
+  comparison passes to comparison states, `ν(O) ≤ ν₀(O)`;
+  `exists_tendsto_le_add_div_of_anySide`: the same error is the `comparison` field of
+  `RandomField.IsComparisonFamily`, `εᵢ = |Q| Δ'ᵢ`.
 
 ## Consumed, not proved here
 
@@ -460,6 +462,19 @@ theorem IsIteratedLimit.integral_le_of_anySide {Ω : Type*} [MeasurableSpace Ω]
     ∫ x, O x ∂ν ≤ ∫ x, O x ∂ν₀ :=
   hL.integral_le hν O
     (by simpa using (tendsto_anySideDefect (fBar := fBar) (h := h) hfD hmn hm).const_mul Q) hcomp
+
+/-- **The comparison field of a comparison family for arbitrary sides** ([LP1,
+thm:comparison-any-side]): eq:sides-expectation-comparison with the error `|Q| Δ'(nᵢ, mᵢ, h)`
+is the `comparison` field of `RandomField.IsComparisonFamily`, with `εᵢ = |Q| Δ'ᵢ → 0`. -/
+theorem exists_tendsto_le_add_div_of_anySide {a : ℕ → ℝ} {b : ℕ → ℕ → ℝ} {t fD : ℕ → ℝ}
+    {Q fInf fBar h : ℝ} {n m : ℕ → ℝ} (hfD : Tendsto fD atTop (𝓝 fInf))
+    (hmn : Tendsto (fun i ↦ m i / n i) atTop (𝓝 1)) (hm : Tendsto m atTop atTop)
+    (hcomp : ∀ k, ∀ᶠ i in atTop,
+      a i ≤ b i k + Q * anySideDefect (fD i) fInf fBar (n i) (m i) h / t k) :
+    ∃ ε t : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧ ∀ k, ∀ᶠ i in atTop, a i ≤ b i k + ε i / t k :=
+  ⟨fun i ↦ Q * anySideDefect (fD i) fInf fBar (n i) (m i) h, t,
+    by simpa using (tendsto_anySideDefect (fBar := fBar) (h := h) hfD hmn hm).const_mul Q,
+    hcomp⟩
 
 end RandomField
 
