@@ -31,7 +31,8 @@ it is comparable to `|κ|² = ∑ κ_μ²`: `(4/π²) |κ|² ≤ ε(κ) ≤ |κ|
 This is [CA] Lemma 10.6 (Gaussian asymptotics of lattice heat integrals), in every dimension, the
 analytic step of the lattice one-loop computation. The proof substitutes `κ = u / s`, splits the
 integrand into the Gaussian moment and three remainders, and bounds them by the Gaussian majorants
-`|u|ⁿ e^{-c |u|²}` (`integrable_sqrt_sum_sq_pow_mul_exp`) and `abs_exp_neg_sub_exp_neg_le`.
+`|u|ⁿ e^{-c |u|²}` (`integrable_sqrt_sum_sq_pow_mul_exp`) and
+`Real.abs_exp_neg_sub_exp_neg_le_of_le`.
 
 Searched: Mathlib at the pin (no lattice heat kernel, no Laplace-type asymptotics on a torus;
 `Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation` is the theta identity), open Mathlib
@@ -126,8 +127,8 @@ theorem sum_sq_sub_latticeLaplaceSymbol_le (κ : ι → ℝ) :
 
 /-! ### Gaussian majorants on `ℝ^ι` -/
 
-/-- `|e^{-a} - e^{-b}| ≤ (b - a) e^{-a}` for `0 ≤ a ≤ b`. -/
-theorem abs_exp_neg_sub_exp_neg_le {a b : ℝ} (hab : a ≤ b) :
+/-- `|e^{-a} - e^{-b}| ≤ (b - a) e^{-a}` for `a ≤ b`. -/
+theorem Real.abs_exp_neg_sub_exp_neg_le_of_le {a b : ℝ} (hab : a ≤ b) :
     |exp (-a) - exp (-b)| ≤ (b - a) * exp (-a) := by
   have h₁ : exp (-b) ≤ exp (-a) := exp_le_exp.2 (by linarith)
   rw [abs_of_nonneg (by linarith)]
@@ -137,7 +138,7 @@ theorem abs_exp_neg_sub_exp_neg_le {a b : ℝ} (hab : a ≤ b) :
   nlinarith [exp_pos (-a)]
 
 /-- The square of the sup norm is at most the sum of squares. -/
-theorem norm_sq_le_sum_sq (u : ι → ℝ) : ‖u‖ ^ 2 ≤ ∑ μ, u μ ^ 2 := by
+theorem pi_norm_sq_le_sum_sq (u : ι → ℝ) : ‖u‖ ^ 2 ≤ ∑ μ, u μ ^ 2 := by
   have hnn : 0 ≤ ∑ μ, u μ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have : ‖u‖ ≤ √(∑ μ, u μ ^ 2) := by
     refine (pi_norm_le_iff_of_nonneg (sqrt_nonneg _)).2 fun μ ↦ ?_
@@ -177,7 +178,7 @@ theorem integrable_sqrt_sum_sq_pow_mul_exp (n : ℕ) {c : ℝ} (hc : 0 < c) :
         _ = (c / 2) ^ n * S ^ n * (2 / c) ^ n := by ring
         _ ≤ exp (c / 2 * S) * n.factorial * (2 / c) ^ n := by gcongr
         _ = n.factorial * (2 / c) ^ n * exp (c / 2 * S) := by ring
-    have hnorm := norm_sq_le_sum_sq u
+    have hnorm := pi_norm_sq_le_sum_sq u
     have he₁ : exp (-(c * S)) ≤ exp (-(c / 2 * S)) := exp_le_exp.2 (by nlinarith)
     have he₂ : exp (-(c / 2 * S)) ≤ exp (-(c / 2 * ‖u‖ ^ 2)) := exp_le_exp.2 (by nlinarith)
     have hsplit : exp (-(c * S)) = exp (-(c / 2 * S)) * exp (-(c / 2 * S)) := by
@@ -314,7 +315,7 @@ theorem exists_abs_integral_brillouinZone_sub_le {P Pm : (ι → ℝ) → ℝ} {
       have hexp : |exp (-a) - exp (-∑ μ, u μ ^ 2)| ≤
           (∑ μ, u μ ^ 2) ^ 2 / 12 * (s ^ 2)⁻¹ * exp (-(4 / π ^ 2 * ∑ μ, u μ ^ 2)) := by
         calc |exp (-a) - exp (-∑ μ, u μ ^ 2)| ≤ (∑ μ, u μ ^ 2 - a) * exp (-a) :=
-              abs_exp_neg_sub_exp_neg_le ha_le
+              Real.abs_exp_neg_sub_exp_neg_le_of_le ha_le
           _ ≤ (∑ μ, u μ ^ 2) ^ 2 / 12 * (s ^ 2)⁻¹ * exp (-(4 / π ^ 2 * ∑ μ, u μ ^ 2)) := by
               gcongr
       have hS4 : (∑ μ, u μ ^ 2) ^ 2 = r u ^ 4 := by rw [← hr_sq]; ring
