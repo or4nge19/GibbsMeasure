@@ -111,11 +111,6 @@ section OneStepComplex
 
 variable {L N : ℕ} [NeZero L] [NeZero N]
 
-theorem curlMatrix_mul_toMatrix'_gradient {M : ℕ} [NeZero M] :
-    curlMatrix ι M * LinearMap.toMatrix' (gradient (X := ι → ZMod M) (Pi.single · 1)) = 0 := by
-  rw [curlMatrix, ← LinearMap.toMatrix'_comp]
-  exact (congrArg LinearMap.toMatrix' (LinearMap.ext fun χ ↦ curl_gradient χ)).trans (map_zero _)
-
 /-- The scalar block average is onto: `χ ↦ χ ∘ ⌊· / L⌋` is a right inverse. -/
 theorem torusSiteAverage_surjective : Surjective (torusSiteAverage (ι := ι) L N) :=
   fun χ ↦ ⟨χ ∘ torusBlockIndex L N, torusSiteAverage_comp_torusBlockIndex χ⟩

@@ -51,6 +51,12 @@ averages an averaged complex (`isAveragedComplex_iterLineAverage`), so the Landa
   16 d (π / 2) ^ (2 d + 4) L ^ (d k) ‖B‖²` (`pow_mul_sum_sq_curl_lineLandauMinimizer_le_sum_sq`).
 * `pow_mul_sum_sq_torusPlaquetteAverage_le`, `pow_mul_sum_sq_iterPlaquetteAverage_le`: the
   plaquette averages contract, `L ^ (d k) ‖Q_k^{(2)} F‖² ≤ L ^ (4 k) ‖F‖²`.
+* **One Landau object** (`exists_lineLandauMinimizer_one_eq_add`): for one block step the
+  straight-line minimiser `H_1 B` is the Landau minimiser of the double-contour block average
+  (the averaged complex `isAveragedComplex_blockAverageMatrix`, equal to CMP 95's
+  `G Q* (Q G Q*)⁻¹` by `constrainedMinimizer_landauForm_eq_landauMinimizer`) plus a gradient, via
+  `torusBlockAverage = torusLineAverage - ∇ contourPotential`; the two effective forms agree
+  (`sum_sq_curl_lineLandauMinimizer_one_eq`).
 -/
 
 @[expose] public section
@@ -849,5 +855,78 @@ theorem pow_mul_sum_sq_curl_lineLandauMinimizer_le_sum_sq (k : ℕ)
     _ = _ := by ring
 
 end CoarseForm
+
+/-! ### One Landau object: the straight-line and the block-average minimisers -/
+
+section Bridge
+
+variable {L N : ℕ} [NeZero L] [NeZero N]
+
+/-- **The straight-line and the double-contour Landau minimisers agree up to a gauge**: one block
+step, `torusBlockAverage = torusLineAverage - ∇ contourPotential` makes the two constrained
+problems have the same minimum, and `H_1 B = H_B B + ∇ λ` with `H_B` the Landau minimiser of the
+block average (CMP 95, `isAveragedComplex_blockAverageMatrix`). -/
+theorem exists_lineLandauMinimizer_one_eq_add (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    ∃ χ : (ι → ZMod (L * N)) → ℝ,
+      (lineLandauMinimizer L N 1 B : LatticeLink (ι → ZMod (L * N)) ι → ℝ) =
+        landauMinimizer (curlMatrix ι (L * N)) (gradientMatrix ι L N)
+          (blockAverageMatrix ι L N) (centreRestriction ι L N) *ᵥ B +
+            gradient (Pi.single · 1) χ := by
+  have h := isAveragedComplex_blockAverageMatrix (ι := ι) (L := L) (N := N)
+  set x : LatticeLink (ι → ZMod (L * N)) ι → ℝ := lineLandauMinimizer L N 1 B
+  set y := landauMinimizer (curlMatrix ι (L * N)) (gradientMatrix ι L N)
+    (blockAverageMatrix ι L N) (centreRestriction ι L N) *ᵥ B
+  have hx : torusLineAverage L N x = B := iterLineAverage_lineLandauMinimizer (L := L) 1 B
+  have hy : torusBlockAverage L N y = B := by
+    rw [← blockAverageMatrix_mulVec]
+    exact h.mulVec_landauMinimizer_mulVec B
+  -- the double-contour minimum is at most the straight-line one
+  set ψ' := contourPotential L N x ∘ torusBlockIndex L N
+  have hψ'c : ψ' ∘ torusBlockCenter L N = contourPotential L N x :=
+    funext fun z ↦ by simp [ψ', torusBlockIndex_torusBlockCenter]
+  have hle₁ : ∑ p, curl (Pi.single · 1) y p ^ 2 ≤ ∑ p, curl (Pi.single · 1) x p ^ 2 := by
+    have hQ : blockAverageMatrix ι L N *ᵥ (x + gradient (Pi.single · 1) ψ') = B := by
+      rw [blockAverageMatrix_mulVec, map_add, torusBlockAverage_gradient, hψ'c,
+        torusBlockAverage_eq_torusLineAverage_sub_gradient, hx, sub_add_cancel]
+    have := (h.isLeast B).2 ⟨_, hQ, rfl⟩
+    simp only [curlMatrix_mulVec, map_add, curl_gradient, add_zero] at this
+    simpa only [dotProduct, sq] using this
+  -- the straight-line competitor `y - ∇ψ`
+  set ψ := contourPotential L N y ∘ torusBlockIndex L N
+  have hyψ : torusLineAverage L N (y - gradient (Pi.single · 1) ψ) = B := by
+    rw [map_sub, torusLineAverage_gradient, torusSiteAverage_comp_torusBlockIndex]
+    have := torusBlockAverage_eq_torusLineAverage_sub_gradient (L := L) (N := N) y
+    rw [hy] at this
+    rw [this]
+  have hmin : ∀ A', iterLineAverage L N 1 A' = B →
+      ∑ p, curl (Pi.single · 1) (y - gradient (Pi.single · 1) ψ) p ^ 2 ≤
+        ∑ p, curl (Pi.single · 1) A' p ^ 2 := fun A' hA' ↦ by
+    rw [map_sub, curl_gradient, sub_zero]
+    exact hle₁.trans ((isLeast_lineLandauMinimizer (L := L) 1 B).2 ⟨A', hA', rfl⟩)
+  obtain ⟨χ, -, hχ⟩ := (minimizers_eq_lineLandauMinimizer (L := L) 1 B
+    (y - gradient (Pi.single · 1) ψ)).1 ⟨hyψ, hmin⟩
+  set χ' : (ι → ZMod (L * N)) → ℝ := χ
+  refine ⟨-(ψ + χ'), ?_⟩
+  have e : x = y - gradient (Pi.single · 1) ψ - gradient (Pi.single · 1) χ' := by
+    have hχ' : y - gradient (Pi.single · 1) ψ = x + gradient (Pi.single · 1) χ' := hχ
+    rw [hχ']; abel
+  rw [e, map_neg, map_add]
+  abel
+
+/-- The two Landau minimisers of one block step have the same curvature energy: the effective
+forms of the straight-line and the double-contour averages agree. -/
+theorem sum_sq_curl_lineLandauMinimizer_one_eq (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    ∑ p, curl (Pi.single · 1) (lineLandauMinimizer L N 1 B) p ^ 2 =
+      ∑ p, curl (Pi.single · 1) (landauMinimizer (curlMatrix ι (L * N)) (gradientMatrix ι L N)
+        (blockAverageMatrix ι L N) (centreRestriction ι L N) *ᵥ B) p ^ 2 := by
+  obtain ⟨χ, hχ⟩ := exists_lineLandauMinimizer_one_eq_add (L := L) B
+  have h2 : curl (X := ι → ZMod (L * N)) (Pi.single · 1)
+      (lineLandauMinimizer L N 1 B : LatticeLink (ι → ZMod (L * N)) ι → ℝ) =
+        curl (Pi.single · 1) (landauMinimizer (curlMatrix ι (L * N)) (gradientMatrix ι L N)
+          (blockAverageMatrix ι L N) (centreRestriction ι L N) *ᵥ B) := by
+    rw [hχ, map_add, curl_gradient, add_zero]
+  exact congrArg (fun F : LatticePlaquette (ι → ZMod (L * N)) ι → ℝ ↦ ∑ p, F p ^ 2) h2
+
+end Bridge
 
 end LatticeGauge.Abelian
