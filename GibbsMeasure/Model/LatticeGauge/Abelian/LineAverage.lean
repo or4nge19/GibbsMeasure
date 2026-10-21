@@ -71,8 +71,12 @@ uniformly in `k`, `L` and `N`:
   and a uniform lower bound in (1.100).
 * `pow_mul_dotProduct_le_mul_dotProduct_axial`: the same in axial gauge, for
   `S = T (Dᵀ D + Tᵀ T)⁻¹ Tᵀ`, `D = curl ∘ E`, `T = Q ∘ E`, whose inverse minus `1` is the effective
-  form: `L ^ 4 ‖B‖² ≤ (L ^ 4 + 16 d (π / 2) ^ (2 d + 4) L ^ d) ⟨B, S B⟩`. Both are the inversion
-  `Matrix.mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec` of the upper bound of (1.67).
+  form: `L ^ 4 ‖B‖² ≤ (L ^ 4 + 16 d (π / 2) ^ (2 d + 4) L ^ d) ⟨B, S B⟩`.
+* `pow_mul_dotProduct_le_mul_dotProduct_inv_iterBlockForm` (the `k`-step version): with
+  `𝒜_k = Kᵀ K`, `K = iterBlockForm k (curl)`,
+  `L ^ (4 k) ‖B‖² ≤ (a L ^ (4 k) + 16 d (π / 2) ^ (2 d + 4) L ^ (d k)) ⟨B, (𝒜_k + a)⁻¹ B⟩`.
+  All three are the inversion `Matrix.mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec` of the
+  upper bound of (1.67).
 
 ## References
 
@@ -1220,6 +1224,58 @@ theorem pow_mul_dotProduct_le_mul_dotProduct_axial (ho : o.Nodup) (ho' : ∀ μ,
   have h := mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec hS.inv.isHermitian
     hS.inv.posSemidef.dotProduct_mulVec_nonneg hS.inv.isUnit hP hΛ (fun v ↦ by simpa using hK v) B
   rw [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det S).1 hS.isUnit)] at h
+  simpa using h
+
+/-- **The `k`-step block-averaged propagator is bounded below**: with `𝒜_k = Kᵀ K`,
+`K = iterBlockForm k (curl)` (the effective form after `k` steps, `isLeast_iterBlockForm`) and
+`a > 0`, `L ^ (4 k) ‖B‖² ≤ (a L ^ (4 k) + 16 d (π / 2) ^ (2 d + 4) L ^ (d k)) ⟨B, (𝒜_k + a)⁻¹ B⟩`.
+For `k = 1` and the Landau gauge, `(𝒜_1 + a)⁻¹ = Q G Q*` (`inv_sub_smul_eq_effectiveForm`); in
+`d = 4` the bound is `(𝒜_k + a)⁻¹ ≥ (a + 64 (π / 2) ^ 12)⁻¹`, uniformly in `k`, `L` and `N`. -/
+theorem pow_mul_dotProduct_le_mul_dotProduct_inv_iterBlockForm (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) (k : ℕ) {a : ℝ} (ha : 0 < a) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    (L : ℝ) ^ (4 * k) * (B ⬝ᵥ B) ≤
+      (a * (L : ℝ) ^ (4 * k) + 16 * Fintype.card ι * (Real.pi / 2) ^ (2 * Fintype.card ι + 4) *
+          (L : ℝ) ^ (Fintype.card ι * k)) *
+        (B ⬝ᵥ (((iterBlockForm L N o k (curlMatrix ι (torusSize L N k)))ᵀ *
+          iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) + a • 1)⁻¹ *ᵥ B)) := by
+  set K := iterBlockForm L N o k (curlMatrix ι (torusSize L N k))
+  set Mk := Kᵀ * K + a • (1 : Matrix (LatticeLink (ι → ZMod N) ι) (LatticeLink (ι → ZMod N) ι) ℝ)
+  set C : ℝ := (Real.pi / 2) ^ (2 * Fintype.card ι + 4)
+  set Λ : ℝ := a * (L : ℝ) ^ (4 * k) + 16 * Fintype.card ι * C * (L : ℝ) ^ (Fintype.card ι * k)
+  have hLpos : (0 : ℝ) < L := by exact_mod_cast NeZero.pos L
+  have hP : (0 : ℝ) < (L : ℝ) ^ (4 * k) := by positivity
+  have hΛ : 0 < Λ := by positivity
+  have hform : ∀ v, v ⬝ᵥ (Mk *ᵥ v) = (K *ᵥ v) ⬝ᵥ (K *ᵥ v) + a * (v ⬝ᵥ v) := fun v ↦ by
+    rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose,
+      smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+  have hK0 : ∀ v, 0 ≤ (K *ᵥ v) ⬝ᵥ (K *ᵥ v) := fun v ↦ by
+    simpa using dotProduct_star_self_nonneg (K *ᵥ v)
+  have hv0 : ∀ v : LatticeLink (ι → ZMod N) ι → ℝ, 0 ≤ v ⬝ᵥ v := fun v ↦ by
+    simpa using dotProduct_star_self_nonneg v
+  have hH : Mk.IsHermitian := by
+    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_add, transpose_mul,
+      transpose_transpose, transpose_smul, transpose_one]
+  have hpos : ∀ v, 0 ≤ RCLike.re (star v ⬝ᵥ (Mk *ᵥ v)) := fun v ↦ by
+    simp only [star_trivial, RCLike.re_to_real, hform]
+    have := hK0 v
+    have := hv0 v
+    positivity
+  have hU : IsUnit Mk := isUnit_of_mul_re_dotProduct_le ha fun v ↦ by
+    simp only [star_trivial, RCLike.re_to_real, hform]
+    linarith [hK0 v]
+  have hle : ∀ v, (L : ℝ) ^ (4 * k) * RCLike.re (star v ⬝ᵥ (Mk *ᵥ v)) ≤
+      Λ * RCLike.re (star v ⬝ᵥ v) := fun v ↦ by
+    simp only [star_trivial, RCLike.re_to_real, hform]
+    have hup := pow_mul_iterBlockForm_le_pow_mul_dotProduct_curlMatrix (L := L) ho ho' k v
+    have h16 := sum_sq_curl_le v
+    have hvv : ∑ l, v l ^ 2 = v ⬝ᵥ v := sum_congr rfl fun l _ ↦ sq _
+    rw [hvv, ← dotProduct_curlMatrix_mulVec_self] at h16
+    have hC : 0 ≤ C := by positivity
+    have hLd : (0 : ℝ) ≤ (L : ℝ) ^ (Fintype.card ι * k) := by positivity
+    have h2 := mul_le_mul_of_nonneg_left h16 (mul_nonneg hC hLd)
+    simp only [Λ]
+    nlinarith
+  have h := mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec hH hpos hU hP hΛ hle B
   simpa using h
 
 end LatticeGauge.Abelian
