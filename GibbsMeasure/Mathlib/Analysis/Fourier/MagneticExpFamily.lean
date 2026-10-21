@@ -234,15 +234,16 @@ theorem exists_eq_of_mem_support_sum_single {K : Type} [Fintype K] (v : K → ι
     (X : K → Matrix n n ℂ) {u : ι → ℤ}
     (hu : u ∈ (∑ k, Finsupp.single (v k) (X k)).support) : ∃ k, v k = u := by
   classical
-  obtain ⟨k, _, hk⟩ := Finset.mem_biUnion.1 (Finsupp.support_finset_sum hu)
+  obtain ⟨k, _, hk⟩ := Finset.mem_biUnion.1 (Finsupp.support_finsetSum hu)
   exact ⟨k, (Finset.mem_singleton.1 (Finsupp.support_single_subset hk)).symm⟩
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem symb_sum_single {K : Type} [Fintype K] (v : K → ι → ℤ) (X : K → Matrix n n ℂ)
     (κ : ι → ℝ) : symb (∑ k, Finsupp.single (v k) (X k)) κ = ∑ k, monoSymbol (v k) (X k) κ := by
   rw [symb_finset_sum]
   exact Finset.sum_congr rfl fun k _ ↦ symb_single _ _ _
 
+omit [DecidableEq ι] in
 /-- **The jet of an exponential family**: kernel jet, radius, `ℓ¹` bounds, cubic remainder, and
 the `s`-derivatives of the symbols at `0`. -/
 theorem IsExpFamily.exists_jet {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} (hf : IsExpFamily f) :
@@ -344,9 +345,11 @@ theorem IsExpFamily.exists_jet {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} 
     simp only [E, Complex.ofReal_mul, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one]
     ring
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem hasDerivAt_matrix_apply {F : ℝ → Matrix n n ℂ} {F' : Matrix n n ℂ} {s : ℝ}
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
+theorem hasDerivAt_matrix_apply [Finite n] {F : ℝ → Matrix n n ℂ} {F' : Matrix n n ℂ} {s : ℝ}
     (h : HasDerivAt F F' s) (ρ σ : n) : HasDerivAt (fun t ↦ F t ρ σ) (F' ρ σ) s := by
+  classical
+  have := Fintype.ofFinite n
   let L : Matrix n n ℂ →L[ℝ] ℂ := LinearMap.toContinuousLinearMap
     ((Matrix.entryLinearMap ℂ ℂ ρ σ).restrictScalars ℝ)
   exact L.hasFDerivAt.comp_hasDerivAt s h

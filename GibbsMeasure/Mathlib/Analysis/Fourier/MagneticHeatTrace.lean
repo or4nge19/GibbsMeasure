@@ -11,15 +11,31 @@ public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticDeterminant
 /-!
 # The heat trace per cell of a magnetic operator to second order
 
-For a family `h(s)` of finitely supported reduced kernels with kernel jet
-`h₀ + s h₁ + s² h₂` at `s = 0` (in `ℓ¹`, with a cubic remainder), the twisted powers
-`h(s)^{⋆_{sθ} N}` have the kernel jets `KJet.pow θ (h₀, h₁, h₂) N`, with cubic remainders bounded
-by `C(N) |s|³`, `C(N)` of polynomial times exponential growth.
+The **heat trace per cell** of the operator `op θ k` of a finitely supported reduced kernel is
+`heatTrace θ k σ = ∑_N (-σ)^N/N! τ(k^{⋆N})`, `τ` the trace per cell (`cellTrace`): by
+`op_twistPow` and `sum_op_apply_single_self` it is the trace of the diagonal block at any site of
+`∑_N (-σ)^N/N! (op θ k)^N`.
 
-* `norm_exp_mul_sub_jet_le`: the pointwise remainder of the jet of `e^{isθ} A(s) B(s)`.
-* `l1_wconv_sub_jetEval_le`: the remainder of the jet of a twisted convolution.
+For a family `h(s)` with a kernel jet `J` at `s = 0` (cubic remainder in `ℓ¹`, supports in a
+ball) and the phase `s θ`, `θ = intPhase Θ`:
+
+* `exists_l1_twistPow_sub_eval_le`: the twisted powers `h(s)^{⋆N}` have the kernel jets
+  `KJet.pow θ J N` with remainders `≤ D L^N |s|³` (`l1_wconv_sub_eval_le`: one step;
+  `exists_l1_pow_comp_le`: the jets of the powers grow at most exponentially).
+* `exists_norm_heatTrace_sub_le`: **the heat trace per cell is
+  `∑_{j ≤ 2} s^j heatCoeff Θ J σ j + O(|s|³)`**.
+* `heatCoeff_eq_integral`: if the symbol of `J.k₀` is `ε · 1`, the heat coefficients are the
+  Brillouin-zone averages of the traced functional calculus of `λ ↦ e^{-σλ}`
+  (`MagneticSymbol.funCalc`).
+* `logDetCoeff_eq_properTime_heatCoeff`: **for `ε` the lattice Laplacian,
+  `logDetCoeff Θ (symb J.k₁) (symb J.k₂) m = -∫_0^∞ σ⁻¹ e^{-mσ} Re heatCoeff Θ J σ 2 dσ`**: the
+  coefficient of the symbol calculus is the proper-time transform of the coefficient of `s²` of
+  the heat trace per cell of the operator (`logDetCoeff_eq_properTime`).
+
+The interchange of the `s`-expansion with the proper-time integral for the operator
+`log det (H_s + m)` per cell (which needs the spectral bound of `H_s` from below, uniformly in
+`σ`) is not formalised here; the statement above is the proper-time form.
 -/
-
 @[expose] public section
 
 open Complex Finset
@@ -94,7 +110,7 @@ theorem norm_exp_sub_jetCoeff_le (i j : ℕ) (hij : i + j ≤ 2) (t : ℝ) :
     simpa only [add_assoc] using this
   · simp only [show 3 - 1 = 2 from rfl, Finset.sum_range_succ, Finset.sum_range_zero]
     simp only [pow_zero, Nat.factorial, Nat.cast_one, div_one, zero_add, pow_one,
-      Nat.succ_eq_add_one, mul_one, Nat.cast_ofNat]
+      Nat.succ_eq_add_one, mul_one]
     have := norm_exp_I_mul_sub_one_sub_le t
     rw [sub_sub] at this
     linarith [pow_nonneg (abs_nonneg t) 2]
@@ -181,20 +197,24 @@ variable {G : Type*} [AddCommGroup G] {n : Type*} [Fintype n] [DecidableEq n]
 noncomputable def l1 (k : G →₀ Matrix n n ℂ) : ℝ :=
   ∑ v ∈ k.support, ‖k v‖
 
+omit [AddCommGroup G] in
 theorem l1_eq_sum_of_subset {k : G →₀ Matrix n n ℂ} {S : Finset G} (h : k.support ⊆ S) :
     l1 k = ∑ v ∈ S, ‖k v‖ := by
   refine Finset.sum_subset h fun v _ hv ↦ ?_
   rw [Finsupp.notMem_support_iff.1 hv, norm_zero]
 
+omit [AddCommGroup G] in
 theorem l1_nonneg (k : G →₀ Matrix n n ℂ) : 0 ≤ l1 k :=
   Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
 
+omit [AddCommGroup G] in
 theorem norm_apply_le_l1 (k : G →₀ Matrix n n ℂ) (v : G) : ‖k v‖ ≤ l1 k := by
   by_cases hv : v ∈ k.support
   · exact Finset.single_le_sum (f := fun v ↦ ‖k v‖) (fun _ _ ↦ norm_nonneg _) hv
   · rw [Finsupp.notMem_support_iff.1 hv, norm_zero]
     exact l1_nonneg k
 
+omit [DecidableEq n] in
 theorem wconv_apply_of_subset [DecidableEq G] (g : G → G → ℂ) {k l : G →₀ Matrix n n ℂ}
     {S T : Finset G} (hS : k.support ⊆ S) (hT : l.support ⊆ T) (u : G) :
     wconv g k l u = ∑ v ∈ S, ∑ w ∈ T, if v + w = u then g v w • (k v * l w) else 0 := by
@@ -234,7 +254,8 @@ theorem l1_le_of_apply_eq [DecidableEq G] (K : G →₀ Matrix n n ℂ) (S T : F
     _ = ∑ v ∈ S, ∑ w ∈ T, ‖X v w‖ := by
         refine Finset.sum_congr rfl fun v hv ↦ Finset.sum_congr rfl fun w hw ↦ ?_
         rw [Finset.sum_ite_eq]
-        rw [if_pos (Finset.mem_image.2 ⟨(v, w), Finset.mem_product.2 ⟨hv, hw⟩, rfl⟩)]
+        exact ite_eq_left_iff.2 fun h ↦
+          absurd (Finset.mem_image.2 ⟨(v, w), Finset.mem_product.2 ⟨hv, hw⟩, rfl⟩) h
 
 end L1
 
@@ -256,11 +277,12 @@ def comp (P : KJet ι n) : Fin 3 → (ι → ℤ) →₀ Matrix n n ℂ :=
 noncomputable def eval (P : KJet ι n) (s : ℝ) : (ι → ℤ) →₀ Matrix n n ℂ :=
   ∑ i : Fin 3, (s : ℂ) ^ (i : ℕ) • P.comp i
 
-omit [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] in
 theorem eval_apply (P : KJet ι n) (s : ℝ) (v : ι → ℤ) :
     P.eval s v = jetPoly s fun i ↦ P.comp i v := by
   simp only [eval, jetPoly, Finsupp.finsetSum_apply, Finsupp.smul_apply]
 
+omit [DecidableEq ι] in
 /-- **The jet of a product of kernel jets, pointwise**: `(A ⋆ B)(s)(u)` is the sum over
 `v + w = u` of the jet of `e^{isθ(v,w)} A(s)(v) B(s)(w)`. -/
 theorem mul_eval_apply (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (A B : KJet ι n) (s : ℝ)
@@ -291,17 +313,16 @@ theorem mul_eval_apply (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (A B : KJe
       Fin.val_zero, Fin.val_one, Fin.val_two, Finset.sum_range_succ, Finset.sum_range_zero,
       Pi.one_apply, Nat.factorial, Nat.cast_one, mul_pow, Complex.I_sq]
     norm_num
-    push_cast
     module
   · rfl
 
 end KJet
 
-omit [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem support_eval_subset (P : KJet ι n) (s : ℝ) {S : Finset (ι → ℤ)}
     (hS : ∀ i, (P.comp i).support ⊆ S) : (P.eval s).support ⊆ S := by
   classical
-  refine (Finsupp.support_finset_sum).trans ?_
+  refine (Finsupp.support_finsetSum).trans ?_
   refine Finset.biUnion_subset.2 fun i _ ↦ (Finsupp.support_smul).trans (hS i)
 
 omit [DecidableEq ι] in
@@ -430,6 +451,7 @@ theorem abs_intPhase_le (Θ : ι → ι → ℝ) (v w : ι → ℤ) :
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+omit [Fintype n] [DecidableEq n] in
 theorem rad_le_of_mem_support_add {k l : (ι → ℤ) →₀ Matrix n n ℂ} {R : ℕ}
     (hk : ∀ u ∈ k.support, rad u ≤ R) (hl : ∀ u ∈ l.support, rad u ≤ R) :
     ∀ u ∈ (k + l).support, rad u ≤ R := by
@@ -439,6 +461,7 @@ theorem rad_le_of_mem_support_add {k l : (ι → ℤ) →₀ Matrix n n ℂ} {R 
   · exact hk u h
   · exact hl u h
 
+omit [DecidableEq n] in
 theorem rad_le_of_mem_support_wconv (g : (ι → ℤ) → (ι → ℤ) → ℂ)
     {k l : (ι → ℤ) →₀ Matrix n n ℂ} {R₁ R₂ : ℕ} (hk : ∀ v ∈ k.support, rad v ≤ R₁)
     (hl : ∀ w ∈ l.support, rad w ≤ R₂) : ∀ u ∈ (wconv g k l).support, rad u ≤ R₁ + R₂ := by
@@ -517,7 +540,7 @@ theorem rad_twistPow_le (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (k : (ι 
     rw [Nat.succ_mul]
     omega
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq n] in
 /-- The radius of a product of kernel jets. -/
 theorem rad_mul_comp (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (A B : KJet ι n) {R₁ R₂ : ℕ}
     (hA : ∀ i, ∀ v ∈ (A.comp i).support, rad v ≤ R₁)
@@ -784,7 +807,7 @@ theorem exists_l1_pow_comp_le (Θ : ι → ι → ℝ) (J : KJet ι n) {r : ℕ}
   · exact i2
 
 
-omit [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] [Fintype n] in
 theorem one_eval (s : ℝ) : (KJet.one : KJet ι n).eval s = Finsupp.single 0 1 := by
   simp [KJet.eval, KJet.one, KJet.comp, Fin.sum_univ_three]
 
@@ -974,7 +997,7 @@ theorem norm_apply_le_l2_opNorm (A : Matrix n n ℂ) (i j : n) : ‖A i j‖ ≤
   refine le_trans ?_ (le_trans (PiLp.norm_apply_le _ i) h1)
   have h2 := congrFun (Matrix.ofLp_toEuclideanCLM (𝕜 := ℂ) A x) i
   rw [h2]
-  simp [x, Matrix.mulVec, dotProduct, Pi.single_apply]
+  simp [x, Matrix.mulVec, dotProduct]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- `|tr k(0)| ≤ n ‖k‖₁`. -/
@@ -988,12 +1011,12 @@ theorem norm_cellTrace_le (k : (ι → ℤ) →₀ Matrix n n ℂ) :
     _ ≤ Fintype.card n * l1 k :=
         mul_le_mul_of_nonneg_left (norm_apply_le_l1 k 0) (Nat.cast_nonneg _)
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem cellTrace_sub (k l : (ι → ℤ) →₀ Matrix n n ℂ) :
     cellTrace (k - l) = cellTrace k - cellTrace l := by
   simp [cellTrace, Matrix.trace_sub]
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem cellTrace_eval (P : KJet ι n) (s : ℝ) :
     cellTrace (P.eval s) = ∑ i : Fin 3, (s : ℂ) ^ (i : ℕ) * cellTrace (P.comp i) := by
   simp [cellTrace, KJet.eval, Finsupp.finsetSum_apply, Matrix.trace_sum, Matrix.trace_smul]
@@ -1121,10 +1144,10 @@ theorem norm_trace_le (A : Matrix n n ℂ) : ‖A.trace‖ ≤ Fintype.card n * 
         Finset.sum_le_sum fun i _ ↦ norm_apply_le_l2_opNorm A i i
     _ = Fintype.card n * ‖A‖ := by simp
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem continuous_symb (k : (ι → ℤ) →₀ Matrix n n ℂ) : Continuous (symb k) := by
   unfold symb symbOn
-  exact continuous_finset_sum _ fun v _ ↦ continuous_monoSymbol v (k v)
+  exact continuous_finsetSum _ fun v _ ↦ continuous_monoSymbol v (k v)
 
 open Nat in
 /-- **The heat coefficients of a kernel jet are Brillouin-zone averages of the traced
@@ -1166,7 +1189,7 @@ theorem heatCoeff_eq_integral (Θ : ι → ι → ℝ) (hΘ : ∀ a b, Θ b a = 
       simp [c, hF]
     · refine (htr h2).congr_fun fun N ↦ ?_
       simp [c, hF]
-  haveI : IsFiniteMeasure (volume.restrict (brillouinZone ι)) :=
+  have : IsFiniteMeasure (volume.restrict (brillouinZone ι)) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact isCompact_brillouinZone.measure_lt_top⟩
   have hint := hasSum_integral_of_dominated_convergence (μ := volume.restrict (brillouinZone ι))
     (F := fun N κ ↦ c N * (symb ((KJet.pow (intPhase Θ) J N).comp j) κ).trace)
@@ -1209,6 +1232,7 @@ theorem re_trace_funCalc_expNeg_c₂ (θ : ι → ι → ℝ) (H₁ H₂ : (ι �
     sub_zero, Complex.natCast_re, Complex.natCast_im, mul_zero]
   ring
 
+omit [DecidableEq ι] in
 theorem integrableOn_heat (P : (ι → ℝ) → ℝ) (hP : Continuous P) (k : ℕ) {m : ℝ} (hm : 0 < m) :
     IntegrableOn (fun σ ↦ σ ^ k * Real.exp (-(m * σ)) *
       ∫ κ in brillouinZone ι, Real.exp (-(σ * latticeLaplaceSymbol κ)) * P κ) (Ioi 0) := by
@@ -1222,6 +1246,7 @@ theorem integrableOn_heat (P : (ι → ℝ) → ℝ) (hP : Continuous P) (k : �
     ring, Real.exp_add]
   ring
 
+omit [DecidableEq ι] in
 theorem integrableOn_div_pow (P : (ι → ℝ) → ℝ) (hP : Continuous P) (j : ℕ) {m : ℝ}
     (hm : 0 < m) : IntegrableOn (fun κ ↦ P κ / (latticeLaplaceSymbol κ + m) ^ j)
       (brillouinZone ι) := by
@@ -1230,6 +1255,7 @@ theorem integrableOn_div_pow (P : (ι → ℝ) → ℝ) (hP : Continuous P) (j :
     fun κ ↦ ?_).continuousOn
   exact pow_ne_zero _ (add_pos_of_nonneg_of_pos (latticeLaplaceSymbol_nonneg κ) hm).ne'
 
+omit [DecidableEq ι] in
 theorem integrableOn_exp_mul (P : (ι → ℝ) → ℝ) (hP : Continuous P) (σ : ℝ) :
     IntegrableOn (fun κ ↦ Real.exp (-(σ * latticeLaplaceSymbol κ)) * P κ)
       (brillouinZone ι) :=
