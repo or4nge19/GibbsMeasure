@@ -406,4 +406,54 @@ namespace EuclideanSpace
 
 variable {ι : Type*} [Fintype ι]
 
+/-- `‖x + ξ‖^{-b} = O(‖x‖^{-b})` at infinity, for `b ≥ 0`. -/
+theorem isBigO_norm_add_rpow_neg (ξ : EuclideanSpace ℝ ι) {b : ℝ} (hb : 0 ≤ b) :
+    (fun x : EuclideanSpace ℝ ι ↦ ‖x + ξ‖ ^ (-b)) =O[cocompact _] fun x ↦ ‖x‖ ^ (-b) := by
+  refine Asymptotics.IsBigO.of_bound (2 ^ b) ?_
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop (2 * ‖ξ‖ + 1)] with x hx
+  have hx0 : 0 < ‖x‖ := by have := norm_nonneg ξ; linarith
+  have hxξ : ‖x‖ / 2 ≤ ‖x + ξ‖ := by
+    have := norm_sub_norm_le x (-ξ)
+    rw [sub_neg_eq_add, norm_neg] at this
+    linarith
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  calc ‖x + ξ‖ ^ (-b) ≤ (‖x‖ / 2) ^ (-b) :=
+        Real.rpow_le_rpow_of_nonpos (by positivity) hxξ (by linarith)
+    _ = 2 ^ b * ‖x‖ ^ (-b) := by
+        rw [Real.div_rpow (norm_nonneg _) zero_le_two, Real.rpow_neg zero_le_two,
+          div_eq_mul_inv, inv_inv, mul_comm]
+
+/-- The Fourier transform of a modulated function: `𝓕 (𝐞 (-⟪·, ξ⟫) f) w = 𝓕 f (w + ξ)`. -/
+theorem fourier_fourierChar_neg_inner_mul (f : EuclideanSpace ℝ ι → ℂ)
+    (ξ w : EuclideanSpace ℝ ι) :
+    𝓕 (fun x ↦ (𝐞 (-⟪x, ξ⟫_ℝ) : ℂ) * f x) w = 𝓕 f (w + ξ) := by
+  simp only [Real.fourier_eq, Circle.smul_def, smul_eq_mul, ← mul_assoc]
+  congr 1 with v
+  rw [inner_add_right, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_comm (𝐞 _ : ℂ)]
+
+/-- **Poisson summation, sampling form**: the lattice Fourier series of the samples of `f` is the
+periodization of `𝓕 f`, `∑' n, f n̂ 𝐞 (-⟪n̂, ξ⟫) = ∑' m, 𝓕 f (m̂ + ξ)`, when `f` and `𝓕 f` decay
+as `‖x‖^{-b}`, `b > d`. -/
+theorem tsum_fourierChar_mul_eq_tsum_fourier_add {f : EuclideanSpace ℝ ι → ℂ}
+    (hc : Continuous f) {b : ℝ} (hb : (Fintype.card ι : ℝ) < b)
+    (hf : f =O[cocompact _] fun x ↦ ‖x‖ ^ (-b)) (hFf : 𝓕 f =O[cocompact _] fun x ↦ ‖x‖ ^ (-b))
+    (ξ : EuclideanSpace ℝ ι) :
+    ∑' n : ι → ℤ, (𝐞 (-⟪WithLp.toLp 2 (Int.cast ∘ n : ι → ℝ), ξ⟫_ℝ) : ℂ) *
+        f (WithLp.toLp 2 (Int.cast ∘ n : ι → ℝ)) =
+      ∑' m : ι → ℤ, 𝓕 f (WithLp.toLp 2 (Int.cast ∘ m : ι → ℝ) + ξ) := by
+  have hb0 : 0 ≤ b := (Nat.cast_nonneg _).trans hb.le
+  set g : EuclideanSpace ℝ ι → ℂ := fun x ↦ (𝐞 (-⟪x, ξ⟫_ℝ) : ℂ) * f x
+  have hg : g =O[cocompact _] fun x ↦ ‖x‖ ^ (-b) :=
+    (Asymptotics.isBigO_of_le _ fun x ↦ by simp [g]).trans hf
+  have hFg : 𝓕 g =O[cocompact _] fun x ↦ ‖x‖ ^ (-b) := by
+    have : 𝓕 g = fun w ↦ 𝓕 f (w + ξ) := funext (fourier_fourierChar_neg_inner_mul f ξ)
+    rw [this]
+    have ht : Tendsto (fun w ↦ w + ξ) (cocompact (EuclideanSpace ℝ ι)) (cocompact _) :=
+      (Homeomorph.addRight ξ).map_cocompact.le
+    exact (hFf.comp_tendsto ht).trans (isBigO_norm_add_rpow_neg ξ hb0)
+  have := tsum_eq_tsum_fourier_of_rpow_decay (by fun_prop) hb hg hFg 0
+  simp only [zero_add, inner_zero_left, AddChar.map_zero_eq_one, Circle.coe_one, mul_one] at this
+  rw [this]
+  exact tsum_congr fun m ↦ fourier_fourierChar_neg_inner_mul f ξ _
+
 end EuclideanSpace
