@@ -771,3 +771,5 @@ public import GibbsMeasure.Model.LatticeGauge.SectorSymbol
 public import GibbsMeasure.Model.LatticeGauge.BackgroundGauge
 public import GibbsMeasure.Model.LatticeGauge.FeynmanOperator
 public import GibbsMeasure.Model.LatticeGauge.OneLoopDeterminant
+public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialCoercive
+public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialDecay
