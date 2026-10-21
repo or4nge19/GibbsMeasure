@@ -539,6 +539,7 @@ theorem isLeast_block (hu : IsAveragedComplex Du Gu P P') (hQG : Q * G = Gu * Q'
   · rintro _ ⟨A, ⟨hA, -⟩, rfl⟩
     exact h.dotProduct_le_landauMinimizer_of_isMin hy hA
 
+omit [DecidableEq κc] in
 /-- **The block split**: if `A` minimises `‖D H A‖²` on `{P A = b}` among the fields of a slice
 containing a competitor of value `‖D y‖²`, then `H A = y + G ω` with `P' Q' ω = 0`. -/
 theorem exists_landauMinimizer_eq_add (hu : IsAveragedComplex Du Gu P P')
@@ -549,6 +550,7 @@ theorem exists_landauMinimizer_eq_add (hu : IsAveragedComplex Du Gu P P')
     (hAy : (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ≤
       (D *ᵥ y) ⬝ᵥ (D *ᵥ y)) :
     ∃ ω, P' *ᵥ (Q' *ᵥ ω) = 0 ∧ landauMinimizer D G Q Q' *ᵥ A = y + G *ᵥ ω := by
+  classical
   have h₂ := h.comp hu hQG hDQ hQ'
   set H := landauMinimizer D G Q Q'
   have hHA : P *ᵥ (Q *ᵥ (H *ᵥ A)) = b := by rw [h.mulVec_landauMinimizer_mulVec, hA]
@@ -561,6 +563,7 @@ theorem exists_landauMinimizer_eq_add (hu : IsAveragedComplex Du Gu P P')
   · rw [e₁, e₂, mulVec_sub]
     abel
 
+omit [DecidableEq κc] in
 /-- **The block minimiser is unique** if a potential in `ker P'` with gauge-trivial gradient
 vanishes. -/
 theorem eq_of_isMin_block (hu : IsAveragedComplex Du Gu P P') (hQG : Q * G = Gu * Q')
@@ -573,6 +576,7 @@ theorem eq_of_isMin_block (hu : IsAveragedComplex Du Gu P P') (hQG : Q * G = Gu 
       (D *ᵥ y) ⬝ᵥ (D *ᵥ y))
     (hA₁y : (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A₁)) ⬝ᵥ
       (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A₁)) ≤ (D *ᵥ y) ⬝ᵥ (D *ᵥ y)) : A = A₁ := by
+  classical
   obtain ⟨ω, hω, e⟩ := h.exists_landauMinimizer_eq_add hu hQG hDQ hQ' hyb hy hA.1 hAy
   obtain ⟨ω₁, hω₁, e₁⟩ := h.exists_landauMinimizer_eq_add hu hQG hDQ hQ' hyb hy hA₁.1 hA₁y
   have hdiff : A - A₁ = Gu *ᵥ (Q' *ᵥ (ω - ω₁)) := by
