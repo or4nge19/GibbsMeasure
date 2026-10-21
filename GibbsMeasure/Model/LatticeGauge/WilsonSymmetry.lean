@@ -862,4 +862,68 @@ theorem isInvariant_gaugeTransformation_gibbsSpecification [MeasurableMul G]
 
 end Specification
 
+/-! ### The corners of a plaquette -/
+
+section Corners
+
+variable [AddCommGroup X] [LinearOrder ι] [DecidableEq X] (e : ι → X)
+
+/-- The corners of a plaquette: the end points of its links. -/
+def LatticePlaquette.corners (p : LatticePlaquette X ι) : Set X :=
+  {x | ∃ l ∈ p.links e, x = l.site ∨ x = l.site + e l.dir}
+
+variable {e}
+
+omit [LinearOrder ι] [DecidableEq X] in
+/-- The end points of the image of a link under a cubical bijection are the images of its end
+points. -/
+theorem eq_or_eq_linkMap_iff {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (l : LatticeLink X ι) (y : X) :
+    (y = (linkMap e φ σ s l).site ∨ y = (linkMap e φ σ s l).site + e (linkMap e φ σ s l).dir) ↔
+      (y = φ l.site ∨ y = φ (l.site + e l.dir)) := by
+  have h1 : (-1 : ℤˣ) ≠ 1 := Int.units_ne_iff_eq_neg.2 rfl
+  rw [linkMap_apply, hφ]
+  rcases Int.units_eq_one_or (s l.dir) with h | h
+  · simp [edgeLink, h]
+  · simp only [edgeLink, h, h1, ↓reduceIte, Units.val_neg, Units.val_one, neg_smul, one_smul,
+      sub_add_cancel, ← sub_eq_add_neg]
+    tauto
+
+/-- **The corners of the image of a plaquette** under a cubical bijection are the images of its
+corners. -/
+theorem corners_plaquetteMap {φ : X ≃ X} {σ : Equiv.Perm ι} {s : ι → ℤˣ}
+    (hφ : ∀ x i, φ (x + e i) = φ x + (s i : ℤ) • e (σ i)) (p : LatticePlaquette X ι) :
+    (plaquetteMap e φ σ s p).corners e = φ '' p.corners e := by
+  ext y
+  simp only [LatticePlaquette.corners, links_plaquetteMap hφ, Finset.mem_map,
+    Equiv.coe_toEmbedding, Set.mem_ofPred_eq, Set.mem_image]
+  constructor
+  · rintro ⟨_, ⟨l, hl, rfl⟩, hy⟩
+    rcases (eq_or_eq_linkMap_iff hφ l y).1 hy with hy | hy
+    · exact ⟨l.site, ⟨l, hl, .inl rfl⟩, hy.symm⟩
+    · exact ⟨l.site + e l.dir, ⟨l, hl, .inr rfl⟩, hy.symm⟩
+  · rintro ⟨x, ⟨l, hl, hx⟩, rfl⟩
+    refine ⟨_, ⟨l, hl, rfl⟩, (eq_or_eq_linkMap_iff hφ l _).2 ?_⟩
+    rcases hx with rfl | rfl
+    · exact .inl rfl
+    · exact .inr rfl
+
+/-- **The corners of a plaquette** at `y` spanned by `α < β`:
+`y, y + e_α, y + e_β, y + e_α + e_β`. -/
+theorem corners_eq (p : LatticePlaquette X ι) :
+    p.corners e = {p.site, p.site + e p.dir1, p.site + e p.dir2, p.site + e p.dir1 + e p.dir2} := by
+  ext z
+  simp only [LatticePlaquette.corners, LatticePlaquette.mem_links, Set.mem_ofPred_eq,
+    Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨l, hl, hz⟩
+    rcases hl with rfl | rfl | rfl | rfl <;> rcases hz with rfl | rfl <;> simp [add_right_comm]
+  · rintro (rfl | rfl | rfl | rfl)
+    · exact ⟨⟨p.site, p.dir1⟩, .inl rfl, .inl rfl⟩
+    · exact ⟨⟨p.site, p.dir1⟩, .inl rfl, .inr rfl⟩
+    · exact ⟨⟨p.site, p.dir2⟩, .inr (.inr (.inr rfl)), .inr rfl⟩
+    · exact ⟨⟨p.site + e p.dir1, p.dir2⟩, .inr (.inl rfl), .inr rfl⟩
+
+end Corners
+
 end LatticeGauge

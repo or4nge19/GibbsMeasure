@@ -38,6 +38,7 @@ public import GibbsMeasure.Mathlib.Combinatorics.Sperner
 public import GibbsMeasure.Mathlib.Topology.KKM
 public import GibbsMeasure.Mathlib.Data.Countable.Basic
 public import GibbsMeasure.Mathlib.Data.ZMod.Basic
+public import GibbsMeasure.Mathlib.Data.Nat.ModMargin
 public import GibbsMeasure.Mathlib.Data.ZMod.Neg
 public import GibbsMeasure.Mathlib.Data.Set.CardTranslate
 public import GibbsMeasure.Mathlib.Analysis.Subadditive.Cubes
@@ -110,6 +111,7 @@ public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Existence
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.WeakLimit
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Translate
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.ExpKernel
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.RealCoord
 public import GibbsMeasure.Mathlib.Probability.Distributions.Poisson.Convergence
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.CondExp
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Limit
@@ -450,7 +452,10 @@ public import GibbsMeasure.Model.LatticeGauge.Chessboard
 public import GibbsMeasure.Model.LatticeGauge.CellCopy
 public import GibbsMeasure.Model.LatticeGauge.CellAverage
 public import GibbsMeasure.Model.LatticeGauge.CellPlacement
+public import GibbsMeasure.Model.LatticeGauge.CellGeometry
 public import GibbsMeasure.Model.LatticeGauge.FaceTransfer
+public import GibbsMeasure.Model.LatticeGauge.LayerTransfer
+public import GibbsMeasure.Model.LatticeGauge.LayerMirror
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
@@ -489,6 +494,8 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Hausdorff
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ConnectedFinset
 public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Grid
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.GridReflection
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Ursell
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Penrose
@@ -557,6 +564,7 @@ public import GibbsMeasure.Mathlib.Analysis.Calculus.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Separation
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.FaceSum
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.GridCells
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.Jacobian
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi
