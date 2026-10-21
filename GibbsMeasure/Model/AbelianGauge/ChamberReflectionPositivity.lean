@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.AbelianGauge.ChamberLaw
+public import GibbsMeasure.Model.AbelianGauge.ChamberLawReflection
 public import GibbsMeasure.Model.AbelianGauge.ReflectionPositivity
 public import GibbsMeasure.Model.ChamberDirac.Mirror
 public import GibbsMeasure.Specification.RandomField.ReflectionPositivity
@@ -33,7 +33,6 @@ charged photon measure with the observable `G P_{t t'}`, whose integral is nonne
 
 ## Main results
 
-* `linkField_reflect`: the link field of the reflected configuration is the reflected link field.
 * `AffineSignedPerm.ChamberMirror.weight_smul_conj_mul_eq_sum`: the reflected integrand of the
   law is a finite sum of charged photon integrands.
 * `AffineSignedPerm.ChamberMirror.integral_conj_mul_chamberLaw_nonneg`: reflection positivity of
@@ -44,9 +43,9 @@ charged photon measure with the observable `G P_{t t'}`, whose integral is nonne
   for the field-strength law, in the vocabulary `RandomField.IsReflectionPositiveOn`.
 
 The Gram representation of the reflected Grassmann functional `Z_𝕋[Θ G' G]` for non-scalar
-insertions `G ∈ 𝒢⁺` ([M] Theorem 4.10 in full) is not stated: the functional itself is not
-defined for non-scalar insertions (`Model/AbelianGauge/ChamberLaw`, owed). Invariance of the law
-under the reflection is not stated here.
+insertions `G ∈ 𝒢⁺` ([M] Theorem 4.10 in full) is not stated. Invariance of the law under the
+reflection is `MirrorHeight.measurePreserving_reflect_chamberLaw`
+(`Model/AbelianGauge/ChamberMirrorInvariance`).
 
 ## References
 
@@ -58,20 +57,6 @@ under the reflection is not stated here.
 
 open MeasureTheory CubicalCochain CubicalCell Matrix AffineSignedPerm Set Real
 open scoped ENNReal ComplexConjugate ComplexOrder
-
-namespace AbelianGauge
-
-variable {n : ℕ} {X : Type*} [AddCommGroup X] {p : (Fin (n + 1) → ℤ) →+ X} {r : ℝ}
-
-/-- **The link field of the reflected configuration** is the reflected link field. -/
-theorem linkField_reflect (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1))
-    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
-    linkField (reflect θ r 1 c) = reflectLinkField θ (linkField c) := by
-  funext b
-  rw [linkField, phase_reflect, AddCircle.toCircle_zsmul]
-  rfl
-
-end AbelianGauge
 
 namespace AffineSignedPerm.ChamberMirror
 
