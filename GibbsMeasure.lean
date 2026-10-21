@@ -723,3 +723,10 @@ public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
 public import GibbsMeasure.Model.AbelianGauge.CrossingProjectors
 public import GibbsMeasure.Model.ChamberGraphLayers
 public import GibbsMeasure.Mathlib.Analysis.Fourier.WeylKernel
+public import GibbsMeasure.Mathlib.Probability.Independence.DependsOn
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Mayer
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Mayer.Regroup
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Mayer.Marks
+public import GibbsMeasure.Mathlib.Analysis.Analytic.IntegralCExp
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Mayer.Analytic
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Hole
