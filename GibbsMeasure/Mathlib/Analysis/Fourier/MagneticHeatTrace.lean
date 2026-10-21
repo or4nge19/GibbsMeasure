@@ -956,4 +956,145 @@ theorem exists_l1_twistPow_sub_eval_le (Θ : ι → ι → ℝ) (h : ℝ → (ι
 
 end Powers
 
+/-! ### The heat trace per cell -/
+
+section HeatTrace
+
+open scoped Matrix.Norms.L2Operator
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem norm_apply_le_l2_opNorm (A : Matrix n n ℂ) (i j : n) : ‖A i j‖ ≤ ‖A‖ := by
+  set x : EuclideanSpace ℂ n := EuclideanSpace.single j 1
+  have h1 : ‖Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A x‖ ≤ ‖A‖ := by
+    have := (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A).le_opNorm x
+    rwa [PiLp.norm_single, norm_one, mul_one, Matrix.l2_opNorm_toEuclideanCLM] at this
+  refine le_trans ?_ (le_trans (PiLp.norm_apply_le _ i) h1)
+  have h2 := congrFun (Matrix.ofLp_toEuclideanCLM (𝕜 := ℂ) A x) i
+  rw [h2]
+  simp [x, Matrix.mulVec, dotProduct, Pi.single_apply]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- `|tr k(0)| ≤ n ‖k‖₁`. -/
+theorem norm_cellTrace_le (k : (ι → ℤ) →₀ Matrix n n ℂ) :
+    ‖cellTrace k‖ ≤ Fintype.card n * l1 k := by
+  rw [cellTrace, Matrix.trace]
+  refine (norm_sum_le _ _).trans ?_
+  calc ∑ i, ‖Matrix.diag (k 0) i‖ ≤ ∑ _i : n, ‖k 0‖ :=
+        Finset.sum_le_sum fun i _ ↦ norm_apply_le_l2_opNorm (k 0) i i
+    _ = Fintype.card n * ‖k 0‖ := by simp
+    _ ≤ Fintype.card n * l1 k :=
+        mul_le_mul_of_nonneg_left (norm_apply_le_l1 k 0) (Nat.cast_nonneg _)
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem cellTrace_sub (k l : (ι → ℤ) →₀ Matrix n n ℂ) :
+    cellTrace (k - l) = cellTrace k - cellTrace l := by
+  simp [cellTrace, Matrix.trace_sub]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem cellTrace_eval (P : KJet ι n) (s : ℝ) :
+    cellTrace (P.eval s) = ∑ i : Fin 3, (s : ℂ) ^ (i : ℕ) * cellTrace (P.comp i) := by
+  simp [cellTrace, KJet.eval, Finsupp.finsetSum_apply, Matrix.trace_sum, Matrix.trace_smul]
+
+open Nat in
+/-- **The heat trace per cell** `τ(e^{-σ H}) = ∑_N (-σ)^N/N! τ(H^N)` of the operator `H` of a
+reduced kernel (`op_twistPow`, `sum_op_apply_single_self`). -/
+noncomputable def heatTrace (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (k : (ι → ℤ) →₀ Matrix n n ℂ)
+    (σ : ℝ) : ℂ :=
+  ∑' N, (((-σ) ^ N / N ! : ℝ) : ℂ) * cellTrace (twistPow θ k N)
+
+open Nat in
+/-- **The heat coefficients of a kernel jet**: `∑_N (-σ)^N/N! τ((J^N)_j)`, `j = 0, 1, 2`. -/
+noncomputable def heatCoeff (Θ : ι → ι → ℝ) (J : KJet ι n) (σ : ℝ) (j : Fin 3) : ℂ :=
+  ∑' N, (((-σ) ^ N / N ! : ℝ) : ℂ) * cellTrace ((KJet.pow (intPhase Θ) J N).comp j)
+
+open Nat in
+theorem summable_exp_mul (σ L : ℝ) :
+    Summable fun N : ℕ ↦ ‖(((-σ) ^ N / N ! : ℝ) : ℂ)‖ * L ^ N := by
+  have := Real.summable_pow_div_factorial (|σ| * L)
+  refine this.congr fun N ↦ ?_
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_div, abs_pow, abs_neg, mul_pow]
+  simp only [Nat.abs_cast]
+  ring
+
+omit [DecidableEq ι] in
+open Nat in
+/-- **The heat trace per cell to second order, with a cubic remainder**: for a family `h(s)`
+with kernel jet `J` (cubic remainder in `ℓ¹`, supports in a ball), the heat trace per cell of
+the operator of phase `s θ` is `a₀ + a₁ s + a₂ s² + O(|s|³)`, `a_j = heatCoeff Θ J σ j`. -/
+theorem exists_norm_heatTrace_sub_le (Θ : ι → ι → ℝ) (h : ℝ → (ι → ℤ) →₀ Matrix n n ℂ)
+    (J : KJet ι n) {r : ℕ} (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r)
+    (hsupp : ∀ s, |s| ≤ 1 → ∀ v ∈ (h s).support, rad v ≤ r) {M B : ℝ}
+    (hM : ∀ s, |s| ≤ 1 → l1 (h s) ≤ M) (hB : ∀ s, |s| ≤ 1 → l1 (h s - J.eval s) ≤ B * |s| ^ 3)
+    (σ : ℝ) :
+    ∃ C, ∀ s, |s| ≤ 1 → ‖heatTrace (s • intPhase Θ) (h s) σ -
+      ∑ j : Fin 3, (s : ℂ) ^ (j : ℕ) * heatCoeff Θ J σ j‖ ≤ C * |s| ^ 3 := by
+  classical
+  obtain ⟨D, L, hD, hL, hrem⟩ := exists_l1_twistPow_sub_eval_le Θ h J hJ hsupp hM hB
+  obtain ⟨D', L', hD', hL', hpow⟩ := exists_l1_pow_comp_le Θ J hJ
+  set c : ℕ → ℂ := fun N ↦ (((-σ) ^ N / N ! : ℝ) : ℂ)
+  set nn : ℝ := (Fintype.card n : ℝ)
+  have hnn : 0 ≤ nn := Nat.cast_nonneg _
+  refine ⟨nn * D * ∑' N, ‖c N‖ * L ^ N, fun s hs ↦ ?_⟩
+  have hM0 : 0 ≤ M := (l1_nonneg _).trans (hM 0 (by simp))
+  -- summability of the three series
+  have hsT : Summable fun N ↦ c N * cellTrace (twistPow (s • intPhase Θ) (h s) N) := by
+    refine Summable.of_norm_bounded
+      (g := fun N ↦ nn * l1 (Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)) *
+        (‖c N‖ * M ^ N)) ((summable_exp_mul σ M).mul_left _) fun N ↦ ?_
+    rw [norm_mul]
+    have h1 := norm_cellTrace_le (twistPow (s • intPhase Θ) (h s) N)
+    have h2 := (l1_twistPow_le (s • intPhase Θ) (h s) N).trans (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (l1_nonneg _) (hM s hs) N) (l1_nonneg _))
+    calc ‖c N‖ * ‖cellTrace (twistPow (s • intPhase Θ) (h s) N)‖
+        ≤ ‖c N‖ * (nn * (l1 (Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)) * M ^ N)) :=
+          mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2 hnn))
+            (norm_nonneg _)
+      _ = _ := by ring
+  have hsJ (j : Fin 3) : Summable fun N ↦ c N * cellTrace ((KJet.pow (intPhase Θ) J N).comp j) := by
+    refine Summable.of_norm_bounded (g := fun N ↦ nn * D' * (‖c N‖ * L' ^ N))
+      ((summable_exp_mul σ L').mul_left _) fun N ↦ ?_
+    rw [norm_mul]
+    calc ‖c N‖ * ‖cellTrace ((KJet.pow (intPhase Θ) J N).comp j)‖
+        ≤ ‖c N‖ * (nn * (D' * L' ^ N)) :=
+          mul_le_mul_of_nonneg_left ((norm_cellTrace_le _).trans
+            (mul_le_mul_of_nonneg_left (hpow N j) hnn)) (norm_nonneg _)
+      _ = _ := by ring
+  -- the difference as one series
+  have hdiff : heatTrace (s • intPhase Θ) (h s) σ -
+      ∑ j : Fin 3, (s : ℂ) ^ (j : ℕ) * heatCoeff Θ J σ j =
+      ∑' N, c N * cellTrace (twistPow (s • intPhase Θ) (h s) N -
+        (KJet.pow (intPhase Θ) J N).eval s) := by
+    simp only [heatTrace, heatCoeff]
+    simp_rw [← tsum_mul_left]
+    rw [← Summable.tsum_finsetSum fun j _ ↦ ((hsJ j).mul_left _), ← hsT.tsum_sub
+      (summable_sum fun j _ ↦ (hsJ j).mul_left _)]
+    refine tsum_congr fun N ↦ ?_
+    rw [cellTrace_sub, cellTrace_eval, mul_sub, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    ring
+  rw [hdiff]
+  have hsum : Summable fun N ↦ ‖c N‖ * (nn * (D * L ^ N * |s| ^ 3)) := by
+    have := ((summable_exp_mul σ L).mul_left (nn * D * |s| ^ 3))
+    refine this.congr fun N ↦ ?_
+    ring
+  refine (norm_tsum_le_tsum_norm (hsum.of_nonneg_of_le (fun N ↦ norm_nonneg _) fun N ↦ ?_)).trans ?_
+  · rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left ((norm_cellTrace_le _).trans
+      (mul_le_mul_of_nonneg_left (hrem N s hs) hnn)) (norm_nonneg _)
+  · refine (Summable.tsum_le_tsum (fun N ↦ ?_) ?_ hsum).trans (le_of_eq ?_)
+    · rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left ((norm_cellTrace_le _).trans
+        (mul_le_mul_of_nonneg_left (hrem N s hs) hnn)) (norm_nonneg _)
+    · exact hsum.of_nonneg_of_le (fun N ↦ norm_nonneg _) fun N ↦ by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left ((norm_cellTrace_le _).trans
+          (mul_le_mul_of_nonneg_left (hrem N s hs) hnn)) (norm_nonneg _)
+    · rw [← tsum_mul_left, ← tsum_mul_right]
+      exact tsum_congr fun N ↦ by ring
+
+end HeatTrace
+
 end MagneticKernel
