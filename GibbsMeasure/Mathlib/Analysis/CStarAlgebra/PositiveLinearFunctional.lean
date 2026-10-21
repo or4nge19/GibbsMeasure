@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Tactic.Module
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Positive functionals are Hermitian
@@ -20,6 +21,10 @@ a trace `τ` on any `⋆`-algebra. Searched: Mathlib at the pin,
 `Algebra/Order/Module/PositiveLinearMap`, `Analysis/CStarAlgebra/PositiveLinearMap`,
 `Analysis/CStarAlgebra/PositiveLinearFunctional` (positive maps for a `StarOrderedRing` order;
 no `map_star` from `0 ≤ τ (a a⋆)`).
+
+In finite dimension a faithful positive functional dominates the square of the norm:
+`c ‖a‖² ≤ Re τ (a a⋆)` for some `c > 0` (`exists_pos_mul_norm_sq_le_re_map_mul_star`; the
+minimum of `Re τ (a a⋆)` on the compact unit sphere).
 -/
 
 @[expose] public section
@@ -56,3 +61,51 @@ theorem map_star_of_forall_mul_star_nonneg (τ : F) (hpos : ∀ a : A, 0 ≤ τ 
     linarith
   · simp only [conj_im]
     linarith
+
+section Norm
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [StarRing A] [ContinuousStar A]
+  [StarModule ℂ A] [FiniteDimensional ℂ A]
+
+/-- **A faithful positive functional dominates the square of the norm** in finite dimension:
+`c ‖a‖² ≤ Re τ (a a⋆)` for some `c > 0`. -/
+theorem exists_pos_mul_norm_sq_le_re_map_mul_star (τ : A →L[ℂ] ℂ)
+    (hpos : ∀ a : A, 0 ≤ τ (a * star a)) (hfaith : ∀ a : A, τ (a * star a) = 0 → a = 0) :
+    ∃ c > 0, ∀ a : A, c * ‖a‖ ^ 2 ≤ (τ (a * star a)).re := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact ⟨1, one_pos, fun a ↦ by simp [Subsingleton.elim a 0]⟩
+  have : ProperSpace A := FiniteDimensional.proper ℂ A
+  have hK : IsCompact (Metric.sphere (0 : A) 1) := isCompact_sphere 0 1
+  have hne : (Metric.sphere (0 : A) 1).Nonempty := NormedSpace.sphere_nonempty.2 zero_le_one
+  have hc : Continuous fun a : A ↦ (τ (a * star a)).re :=
+    Complex.continuous_re.comp (τ.continuous.comp (continuous_id.mul continuous_star))
+  obtain ⟨a₀, ha₀, hmin⟩ := hK.exists_isMinOn hne hc.continuousOn
+  have ha₀' : ‖a₀‖ = 1 := by simpa using ha₀
+  have h0 := Complex.nonneg_iff.1 (hpos a₀)
+  refine ⟨(τ (a₀ * star a₀)).re, lt_of_le_of_ne h0.1 fun h ↦ ?_, fun a ↦ ?_⟩
+  · have hz : τ (a₀ * star a₀) = 0 := Complex.ext h.symm h0.2.symm
+    have := hfaith a₀ hz
+    rw [this, norm_zero] at ha₀'
+    exact zero_ne_one ha₀'
+  · rcases eq_or_ne a 0 with rfl | ha
+    · simp
+    have hn : 0 < ‖a‖ := norm_pos_iff.2 ha
+    set r : ℂ := ((‖a‖⁻¹ : ℝ) : ℂ)
+    have hmem : r • a ∈ Metric.sphere (0 : A) 1 := by
+      rw [mem_sphere_zero_iff_norm, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos (inv_pos.2 hn), inv_mul_cancel₀ hn.ne']
+    have hm := hmin hmem
+    have hstar : star (r • a) = r • star a := by
+      rw [star_smul, Complex.star_def, Complex.conj_ofReal]
+    have he : τ ((r • a) * star (r • a)) = ((‖a‖⁻¹ ^ 2 : ℝ) : ℂ) * τ (a * star a) := by
+      rw [hstar, smul_mul_smul_comm, map_smul, smul_eq_mul]
+      simp only [r]
+      push_cast
+      ring
+    simp only [Set.mem_ofPred_eq, he, Complex.re_ofReal_mul] at hm
+    have hsq : 0 < ‖a‖ ^ 2 := by positivity
+    calc (τ (a₀ * star a₀)).re * ‖a‖ ^ 2 ≤ ‖a‖⁻¹ ^ 2 * (τ (a * star a)).re * ‖a‖ ^ 2 :=
+          mul_le_mul_of_nonneg_right hm hsq.le
+      _ = (τ (a * star a)).re := by field_simp
+
+end Norm
