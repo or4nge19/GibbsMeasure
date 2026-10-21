@@ -57,7 +57,7 @@ as the Grassmann functional `MeasureTheory.grassmannIntegral` of the Maxwell mea
   `exists_chamberFunctional_layer_eq_of_chamberNeighbor` (eq:diag-thin-layer-identity: the
   fields of a layer are removed exactly, for every `Φ`, when each layer site has a simple matching
   bond whose far end sees only `T'` besides it), `exists_chamberFunctional_siteLayer_eq` (the
-  thin layers `siteLayer` over a torus, matched upwards); `submatrix_chamberDirac_eq_zero`,
+  thin layers `siteLayer` over a torus, matched upwards or downwards: `R^±_𝕃`); `submatrix_chamberDirac_eq_zero`,
   `isUnit_det_submatrix_chamberDirac_chamberNeighbor` (the blocks of `𝒟`).
 
 ## References
@@ -762,6 +762,81 @@ theorem exists_chamberFunctional_siteLayer_eq
       by_cases hi : siteLayer H μ (chamberNeighbor p (chamberNeighbor p x (t x)) i) = ℓ
       · left
         rw [hdown x i (hi.trans ((hL x).1 hx).symm), chamberNeighbor_chamberNeighbor]
+      · exact Or.inr ((hT _).2 hi)⟩)
+    l (fun q _ ↦ by
+      by_cases hq : siteLayer H μ (ofLex q).1.1 = ℓ
+      · exact Finset.mem_union_left _ ((hL _).2 hq)
+      · exact Finset.mem_union_right _ ((hT _).2 hq))
+  refine ⟨y, ?_, h⟩
+  convert hy using 4
+  ext q
+  simp [hT]
+
+/-- **[LP1, eq:diag-thin-layer-identity] for a thin layer over a torus**, the downward recursion
+`R^-_𝕃`: as `exists_chamberFunctional_siteLayer_eq`, each site of the layer matched along its
+downward bond. -/
+theorem exists_chamberFunctional_siteLayer_eq_down
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N)) (ℓ : ZMod N)
+    (l : List (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2)) :
+    ∃ y ∈ Algebra.adjoin (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)
+        ((fun q ↦ ι _ (Pi.basisFun _ _ q)) '' {q | siteLayer H μ (ofLex q).1.1 ≠ ℓ}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            (l.map fun q ↦ ι ℂ (Pi.basisFun ℂ _ q)).prod) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (Pi.evalRingHom (fun _ ↦ ℂ) c) y) := by
+  have hNz (k : ℕ) (hk0 : 0 < k) (hk : k < N) : ((k : ℤ) : ZMod N) ≠ 0 := fun h ↦ by
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h
+    have := Int.le_of_dvd (by omega) h
+    omega
+  have h10 : (1 : ZMod N) ≠ 0 := by simpa using hNz 1 one_pos (by omega)
+  have h1n : (1 : ZMod N) ≠ -1 := fun h ↦ hNz 2 two_pos (by omega) (by
+    push_cast
+    rw [show (2 : ZMod N) = 1 + 1 by norm_num]
+    nth_rewrite 2 [h]
+    exact add_neg_cancel 1)
+  set L := Finset.univ.filter fun x : X × SignedPerm (Fin (n + 1)) ↦ siteLayer H μ x = ℓ
+  set T' := Finset.univ.filter fun x : X × SignedPerm (Fin (n + 1)) ↦ ¬siteLayer H μ x = ℓ
+  set t : X × SignedPerm (Fin (n + 1)) → Fin (n + 2) :=
+    fun x ↦ downwardType (thinLayer μ (SemidirectProduct.inr x.2))
+  have hstep := siteLayer_chamberNeighbor (p := p) hH
+  have hdn (x : X × SignedPerm (Fin (n + 1))) :
+      siteLayer H μ (chamberNeighbor p x (t x)) = siteLayer H μ x + -1 := by
+    rw [hstep, ite_eq_right (upwardType_ne_downwardType _).symm, ite_eq_left rfl]
+  have hthin (x : X × SignedPerm (Fin (n + 1))) :
+      thinLayer μ (SemidirectProduct.inr (chamberNeighbor p x (t x)).2) =
+        thinLayer μ (SemidirectProduct.inr x.2) - 1 :=
+    thinLayer_mul_wallReflection_downwardType μ (SemidirectProduct.inr x.2)
+  have hback (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2))
+      (h : siteLayer H μ (chamberNeighbor p (chamberNeighbor p x (t x)) i) = siteLayer H μ x) :
+      i = t x := by
+    rw [hstep, hdn, hthin, upwardType_sub_one] at h
+    split_ifs at h with h1 h2
+    · exact h1
+    · exact absurd (by linear_combination -h) h1n
+    · exact absurd (by linear_combination -h) h10
+  have hne (x : X × SignedPerm (Fin (n + 1))) :
+      siteLayer H μ (chamberNeighbor p x (t x)) ≠ siteLayer H μ x := fun h ↦
+    h10 (by linear_combination (h.symm.trans (hdn x)))
+  have hL (x : X × SignedPerm (Fin (n + 1))) : x ∈ L ↔ siteLayer H μ x = ℓ := by simp [L]
+  have hT (x : X × SignedPerm (Fin (n + 1))) : x ∈ T' ↔ siteLayer H μ x ≠ ℓ := by simp [T']
+  obtain ⟨y, hy, h⟩ := exists_chamberFunctional_layer_eq_of_chamberNeighbor p M τ r hγ hw hρ L T'
+    (Finset.disjoint_filter_filter_not _ _ _) t
+    (fun x _ h ↦ hne x (congrArg _ h))
+    (fun x _ i hi ↦ by
+      have h' := congrArg (siteLayer H μ) hi
+      rw [hstep, hdn] at h'
+      split_ifs at h' with h1 h2
+      · exact absurd (by linear_combination h') h1n
+      · exact h2
+      · exact absurd (by linear_combination h') h10)
+    (fun x _ i hi ↦ hback x i (congrArg _ hi))
+    (fun x hx ↦ ⟨(hT _).2 fun h ↦ hne x (h.trans ((hL x).1 hx).symm), fun i ↦ by
+      by_cases hi : siteLayer H μ (chamberNeighbor p (chamberNeighbor p x (t x)) i) = ℓ
+      · left
+        rw [hback x i (hi.trans ((hL x).1 hx).symm), chamberNeighbor_chamberNeighbor]
       · exact Or.inr ((hT _).2 hi)⟩)
     l (fun q _ ↦ by
       by_cases hq : siteLayer H μ (ofLex q).1.1 = ℓ
