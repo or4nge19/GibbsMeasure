@@ -449,6 +449,7 @@ public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
 public import GibbsMeasure.Model.LatticeGauge.CellCopy
 public import GibbsMeasure.Model.LatticeGauge.CellAverage
+public import GibbsMeasure.Model.LatticeGauge.CellPlacement
 public import GibbsMeasure.Model.LatticeGauge.FaceTransfer
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
