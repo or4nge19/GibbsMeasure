@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Specification.RandomField.GaussianDomination
 public import GibbsMeasure.Specification.ReflectionPositivity.TraceHolder
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Basic
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Gaussian domination of cochain laws from transfer operators
@@ -247,6 +248,111 @@ theorem pow_le_prod_timeSlice_of_trace_eq {ι' : Type*} [DecidableEq ι'] {A : �
   refine (pow_le_prod_of_trace_eq hZ b c hC (a' := fun j ↦ timeSlice μ (e j) β)
     (fun j ↦ U (electricSlice μ (e j) β)) (fun j ↦ X (timeSlice μ (e j) β)) (fun j ↦ hX _)
     (htr β) fun j ↦ ?_).trans_eq (Fintype.prod_equiv e _ _ fun _ ↦ rfl)
+  rw [htr]
+  simp only [electricSlice_timeSlice, timeSlice_timeSlice, hU, OneMemClass.coe_one, one_mul,
+    List.ofFn_const, List.prod_replicate]
+
+/-- The trace of a power of `X X⋆` in a Hilbert basis is the nonnegative real number
+`‖tr ((X X⋆)^n)‖`. -/
+theorem tsum_inner_pow_self_comp_adjoint_eq (c : HilbertBasis κ ℂ F) (X : E →L[ℂ] F) (n : ℕ) :
+    ∑' k, ⟪c k, ((X ∘L ContinuousLinearMap.adjoint X) ^ n) (c k)⟫_ℂ =
+      ((‖∑' k, ⟪c k, ((X ∘L ContinuousLinearMap.adjoint X) ^ n) (c k)⟫_ℂ‖ : ℝ) : ℂ) := by
+  have hT : 0 ≤ X ∘L ContinuousLinearMap.adjoint X :=
+    ContinuousLinearMap.nonneg_iff_isPositive.2
+      (ContinuousLinearMap.isPositive_self_comp_adjoint X)
+  set S := CFC.sqrt (X ∘L ContinuousLinearMap.adjoint X)
+  have h : ∑' k, ⟪c k, ((X ∘L ContinuousLinearMap.adjoint X) ^ n) (c k)⟫_ℂ =
+      ((∑' k, ‖(S ^ n) (c k)‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_tsum]
+    exact tsum_congr fun k ↦ ContinuousLinearMap.inner_pow_apply_eq hT n (c k)
+  rw [h, Complex.norm_real, Real.norm_of_nonneg (tsum_nonneg fun _ ↦ by positivity)]
+
+/-- **Slice Hölder from a parameter-integrated transfer-operator trace** ([TP] Proposition 2.1,
+"Hölder in `ξ`"; [LP] (86) is the case of a one-point parameter space). If
+`Z(a) = C ∫ tr(∏ⱼ Uⱼ(ξ) Xⱼ(ξ) Xⱼ(ξ)⋆) dν(ξ)` and each `Z(aⱼ) = C ∫ tr((Xⱼ(ξ) Xⱼ(ξ)⋆)^n) dν(ξ)`,
+with `Z ≥ 0`, unitaries `Uⱼ(ξ)`, Hilbert–Schmidt `Xⱼ(ξ)` and integrable traces of powers, then
+`Z(a)^n ≤ ∏ⱼ Z(aⱼ)`: Schatten's inequality at each `ξ`
+(`ContinuousLinearMap.norm_tsum_inner_prod_ofFn_unitary_mul_pow_le`), then Hölder's inequality in
+`ξ` (`ENNReal.lintegral_pow_le_prod_lintegral`). -/
+theorem pow_le_prod_of_integral_trace_eq {α : Type*} {Z : α → ℝ} (hZ : ∀ a, 0 ≤ Z a)
+    (b : HilbertBasis ι ℂ E) (c : HilbertBasis κ ℂ F) {C : ℝ} (hC : 0 ≤ C) {n : ℕ} {a : α}
+    {a' : Fin n → α} {Ξ : Type*} [MeasurableSpace Ξ] {ν : Measure Ξ}
+    (U : Fin n → Ξ → unitary (F →L[ℂ] F)) (X : Fin n → Ξ → E →L[ℂ] F)
+    (hX : ∀ j ξ, ∑' i, ‖X j ξ (b i)‖ₑ ^ 2 ≠ ∞)
+    (hint : ∀ j, Integrable (fun ξ ↦ ∑' k, ⟪c k, ((X j ξ ∘L
+      ContinuousLinearMap.adjoint (X j ξ)) ^ n) (c k)⟫_ℂ) ν)
+    (htr : (Z a : ℂ) = C * ∫ ξ, ∑' k, ⟪c k, (List.ofFn fun j ↦
+      (U j ξ : F →L[ℂ] F) * (X j ξ ∘L ContinuousLinearMap.adjoint (X j ξ))).prod (c k)⟫_ℂ ∂ν)
+    (htr' : ∀ j, (Z (a' j) : ℂ) = C * ∫ ξ, ∑' k,
+      ⟪c k, ((X j ξ ∘L ContinuousLinearMap.adjoint (X j ξ)) ^ n) (c k)⟫_ℂ ∂ν) :
+    Z a ^ n ≤ ∏ j, Z (a' j) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  set τ : Ξ → ℂ := fun ξ ↦ ∑' k, ⟪c k, (List.ofFn fun j ↦
+    (U j ξ : F →L[ℂ] F) * (X j ξ ∘L ContinuousLinearMap.adjoint (X j ξ))).prod (c k)⟫_ℂ
+  set σ : Fin n → Ξ → ℂ := fun j ξ ↦ ∑' k,
+    ⟪c k, ((X j ξ ∘L ContinuousLinearMap.adjoint (X j ξ)) ^ n) (c k)⟫_ℂ
+  have hnorm : ∀ {x : ℝ} {z : ℂ}, 0 ≤ x → (x : ℂ) = C * z → x = C * ‖z‖ := fun {x z} hx h ↦ by
+    have := congrArg norm h
+    rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hx, norm_mul, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_nonneg hC] at this
+  -- Schatten at each parameter
+  have hpt : ∀ ξ, ‖τ ξ‖ₑ ^ n ≤ ∏ j, ‖σ j ξ‖ₑ := fun ξ ↦ by
+    have h := ContinuousLinearMap.norm_tsum_inner_prod_ofFn_unitary_mul_pow_le b c n
+      (fun j ↦ U j ξ) (fun j ↦ X j ξ) fun j ↦ hX j ξ
+    simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+      ← ENNReal.ofReal_prod_of_nonneg fun j _ ↦ norm_nonneg (σ j ξ)]
+    exact ENNReal.ofReal_le_ofReal h
+  -- Hölder in the parameter
+  have hhol := ENNReal.lintegral_pow_le_prod_lintegral hn (μ := ν) (f := fun ξ ↦ ‖τ ξ‖ₑ)
+    (g := fun j ξ ↦ ‖σ j ξ‖ₑ) (fun j ↦ (hint j).aestronglyMeasurable.enorm) (ae_of_all _ hpt)
+  -- the factors are integrals of nonnegative traces
+  have hfac : ∀ j, ENNReal.ofReal (Z (a' j)) = ENNReal.ofReal C * ∫⁻ ξ, ‖σ j ξ‖ₑ ∂ν := fun j ↦ by
+    have hσ : ∫ ξ, σ j ξ ∂ν = ((∫ ξ, ‖σ j ξ‖ ∂ν : ℝ) : ℂ) := by
+      rw [← integral_complex_ofReal]
+      exact integral_congr_ae (ae_of_all _ fun ξ ↦
+        tsum_inner_pow_self_comp_adjoint_eq c (X j ξ) n)
+    rw [hnorm (hZ _) (htr' j), hσ, Complex.norm_real,
+      Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _),
+      ENNReal.ofReal_mul hC, ofReal_integral_norm_eq_lintegral_enorm (hint j)]
+  have hZa : ENNReal.ofReal (Z a) ≤ ENNReal.ofReal C * ∫⁻ ξ, ‖τ ξ‖ₑ ∂ν := by
+    rw [hnorm (hZ a) htr, ENNReal.ofReal_mul hC, ofReal_norm]
+    exact mul_le_mul_right (enorm_integral_le_lintegral_enorm _) _
+  have key : ENNReal.ofReal (Z a ^ n) ≤ ENNReal.ofReal (∏ j, Z (a' j)) := by
+    rw [ENNReal.ofReal_pow (hZ a), ENNReal.ofReal_prod_of_nonneg fun j _ ↦ hZ (a' j)]
+    simp only [hfac]
+    calc ENNReal.ofReal (Z a) ^ n ≤ (ENNReal.ofReal C * ∫⁻ ξ, ‖τ ξ‖ₑ ∂ν) ^ n :=
+          pow_le_pow_left' hZa n
+      _ = ENNReal.ofReal C ^ n * (∫⁻ ξ, ‖τ ξ‖ₑ ∂ν) ^ n := mul_pow _ _ _
+      _ ≤ ENNReal.ofReal C ^ n * ∏ j, ∫⁻ ξ, ‖σ j ξ‖ₑ ∂ν := mul_le_mul_right hhol _
+      _ = ∏ j, ENNReal.ofReal C * ∫⁻ ξ, ‖σ j ξ‖ₑ ∂ν := by
+          rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  exact (ENNReal.ofReal_le_ofReal_iff (Finset.prod_nonneg fun j _ ↦ hZ (a' j))).1 key
+
+/-- **Slice Hölder in one time direction from a parameter-integrated trace** ([TP] Proposition
+2.1, first step; [LP] (90) for a one-point parameter space). Order the times of the direction `μ`
+by `e : Fin n ≃ A μ`. Suppose that for every cochain `β`,
+`Z(β) = C ∫ tr(∏ⱼ U_ξ(electric part of β at e j) X_ξ(β at e j) X_ξ(β at e j)⋆) dν(ξ)`, with
+unitaries `U_ξ`, `U_ξ(0) = 1`, Hilbert–Schmidt maps `X_ξ` of the magnetic slices, and integrable
+traces of powers. Then `Z(β)^n ≤ ∏ₜ Z(timeSlice μ t β)`. -/
+theorem pow_le_prod_timeSlice_of_integral_trace_eq {ι' : Type*} [DecidableEq ι'] {A : ι' → Type*}
+    [∀ i, DecidableEq (A i)] {k : ℕ} (μ : ι') [Fintype (A μ)] {n : ℕ} (e : Fin n ≃ A μ)
+    {Z : (CubicalCell (∀ i, A i) ι' k → ℝ) → ℝ} (hZ : ∀ β, 0 ≤ Z β) (b : HilbertBasis ι ℂ E)
+    (c : HilbertBasis κ ℂ F) {C : ℝ} (hC : 0 ≤ C) {Ξ : Type*} [MeasurableSpace Ξ]
+    {ν : Measure Ξ} (U : Ξ → (CubicalCell (∀ i, A i) ι' k → ℝ) → unitary (F →L[ℂ] F))
+    (hU : ∀ ξ, U ξ 0 = 1) (X : Ξ → (CubicalCell (∀ i, A i) ι' k → ℝ) → E →L[ℂ] F)
+    (hX : ∀ ξ β, ∑' i, ‖X ξ β (b i)‖ₑ ^ 2 ≠ ∞)
+    (hint : ∀ β, Integrable (fun ξ ↦ ∑' k, ⟪c k, ((X ξ β ∘L
+      ContinuousLinearMap.adjoint (X ξ β)) ^ n) (c k)⟫_ℂ) ν)
+    (htr : ∀ β, (Z β : ℂ) = C * ∫ ξ, ∑' k, ⟪c k, (List.ofFn fun j ↦
+      (U ξ (electricSlice μ (e j) β) : F →L[ℂ] F) * (X ξ (timeSlice μ (e j) β) ∘L
+        ContinuousLinearMap.adjoint (X ξ (timeSlice μ (e j) β)))).prod (c k)⟫_ℂ ∂ν)
+    (β : CubicalCell (∀ i, A i) ι' k → ℝ) :
+    Z β ^ n ≤ ∏ t, Z (timeSlice μ t β) := by
+  refine (pow_le_prod_of_integral_trace_eq hZ b c hC (a' := fun j ↦ timeSlice μ (e j) β)
+    (fun j ξ ↦ U ξ (electricSlice μ (e j) β)) (fun j ξ ↦ X ξ (timeSlice μ (e j) β))
+    (fun j ξ ↦ hX ξ _) (fun j ↦ hint _) (htr β) fun j ↦ ?_).trans_eq
+    (Fintype.prod_equiv e _ _ fun _ ↦ rfl)
   rw [htr]
   simp only [electricSlice_timeSlice, timeSlice_timeSlice, hU, OneMemClass.coe_one, one_mul,
     List.ofFn_const, List.prod_replicate]
