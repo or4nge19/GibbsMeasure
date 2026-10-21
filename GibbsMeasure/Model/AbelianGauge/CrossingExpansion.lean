@@ -22,7 +22,11 @@ crossing modes of [LP1, eq:reg-crossing-modes] are, for each bond `j` and eigenv
 `e_k` the `k`-th column of `V`, with reflected modes `Θ ζ = -ε_k ψ̄(x) e_k` and
 `Θ ζ = -ε_k e_k⋆ ψ(x)`. This file owns [LP1, prop:reg-crossing-expansion]:
 
-  `-S^×_Π(J) = ∑ᵢ ωᵢ uᵢ Θ(ζᵢ) ζᵢ`.
+  `-S^×_Π(J) = ∑ᵢ ωᵢ uᵢ Θ(ζᵢ) ζᵢ`,
+
+and its form in the mode space `I ⊕ₗ I → ℂ` consumed by `ExteriorAlgebra.insKernel`: the standard
+basis, the antilinear exchange `modeSwap` of the two blocks (`f (b (inr i)) = b (inl i)`), and the
+embedding `modeEmb` (`inl i ↦ Θ ζᵢ`, `inr i ↦ ζᵢ`) into the field generators.
 
 ## Main definitions
 
@@ -31,10 +35,16 @@ crossing modes of [LP1, eq:reg-crossing-modes] are, for each bond `j` and eigenv
   `w(x, x') = (w/2)(ρ - γ)` and `w(x', x) = (w/2)(ρ + γ)` ([LP1, eq:reg-crossing-projectors]).
 * `ExteriorAlgebra.upMode`, `ExteriorAlgebra.loMode`, `ExteriorAlgebra.modeWeight`,
   `ExteriorAlgebra.modeCharge`: the modes, their reflections, weights and charges.
+* `ExteriorAlgebra.modeSwap`, `ExteriorAlgebra.modeEmb`: the antilinear exchange of the mode
+  space and its embedding into the field generators.
 
 ## Main results
 
 * `ExteriorAlgebra.crossingAction_eq_sum` ([LP1, eq:reg-crossing-positive]).
+* `ExteriorAlgebra.reflection_upMode`, `reflection_loMode`: the Grassmann reflection of
+  [LP1, eq:reg-grassmann-reflection] maps each mode to its reflected mode and back.
+* `ExteriorAlgebra.map_modeEmb_crossingSum`, `modeSwap_basisFun_inr`, `modeEmb_modeSwap`: the
+  crossing sum of the mode space embeds as the expansion, and `modeSwap` is `Θ_Π` there.
 
 ## References
 
@@ -183,5 +193,154 @@ theorem crossingAction_eq_sum (hV : V * Vᴴ = 1)
       ring
 
 end Modes
+
+/-! ### The reflection of the modes -/
+
+section Reflection
+
+variable {J : Type*} {V γ : Matrix s s ℂ} {ε : s → ℤˣ}
+  (Θ : N →ₛₗ[starRingEnd ℂ] N)
+
+/-- `γ e_k = ε_k e_k` in components. -/
+theorem sum_mul_eq_of_mul_eq (hγV : γ * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) (β k : s) :
+    ∑ α, V α k * γ β α = ((ε k : ℤ) : ℂ) * V β k := by
+  have h := congrFun (congrFun hγV β) k
+  rw [Matrix.mul_apply, Matrix.mul_diagonal] at h
+  rw [mul_comm _ (V β k), ← h]
+  exact Finset.sum_congr rfl fun α _ ↦ mul_comm _ _
+
+/-- `e_k⋆ γ = ε_k e_k⋆` in components, for Hermitian `γ`. -/
+theorem sum_star_mul_eq_of_mul_eq (hγ : γᴴ = γ)
+    (hγV : γ * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) (β k : s) :
+    ∑ α, star (V α k) * γ α β = ((ε k : ℤ) : ℂ) * star (V β k) := by
+  have h := congrArg star (sum_mul_eq_of_mul_eq hγV β k)
+  rw [star_sum, star_mul, star_intCast] at h
+  rw [mul_comm _ (star (V β k)), ← h]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  have hc : star (γ β α) = γ α β := by
+    have := congrFun (congrFun hγ α) β
+    rwa [conjTranspose_apply] at this
+  rw [star_mul, hc, mul_comm]
+
+/-- The components of `-ε_k ψ̄(x) e_k` from `-ψ̄(x) γ e_k`. -/
+theorem sum_smul_neg_sum_eq (hγV : γ * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ)))
+    (x : s → N) (k : s) :
+    ∑ α, V α k • -∑ β, γ β α • x β = (-((ε k : ℤ) : ℂ)) • ∑ β, V β k • x β := by
+  calc ∑ α, V α k • -∑ β, γ β α • x β = -∑ β, (∑ α, V α k * γ β α) • x β := by
+        simp only [smul_neg, Finset.sum_neg_distrib, Finset.smul_sum, smul_smul,
+          Finset.sum_smul]
+        rw [Finset.sum_comm]
+    _ = -∑ β, (((ε k : ℤ) : ℂ) * V β k) • x β := by simp only [sum_mul_eq_of_mul_eq hγV]
+    _ = _ := by simp only [Finset.smul_sum, smul_smul, neg_smul, Finset.sum_neg_distrib, neg_mul]
+
+/-- The components of `-ε_k e_k⋆ ψ(x)` from `-e_k⋆ γ ψ(x)`. -/
+theorem sum_star_smul_neg_sum_eq (hγ : γᴴ = γ)
+    (hγV : γ * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) (x : s → N) (k : s) :
+    ∑ α, star (V α k) • -∑ β, γ α β • x β = (-((ε k : ℤ) : ℂ)) • ∑ β, star (V β k) • x β := by
+  calc ∑ α, star (V α k) • -∑ β, γ α β • x β = -∑ β, (∑ α, star (V α k) * γ α β) • x β := by
+        simp only [smul_neg, Finset.sum_neg_distrib, Finset.smul_sum, smul_smul,
+          Finset.sum_smul]
+        rw [Finset.sum_comm]
+    _ = -∑ β, (((ε k : ℤ) : ℂ) * star (V β k)) • x β := by
+        simp only [sum_star_mul_eq_of_mul_eq hγ hγV]
+    _ = _ := by simp only [Finset.smul_sum, smul_smul, neg_smul, Finset.sum_neg_distrib, neg_mul]
+
+/-- **The reflection of the modes** ([LP1, eq:reg-grassmann-reflection]): if
+`Θ ψ(x') = -ψ̄(x) γ` and `Θ ψ̄(x') = -γ ψ(x)` on the upper ends, then `Θ ζᵢ` is the reflected
+mode. -/
+theorem reflection_upMode (hγ : γᴴ = γ) (hγV : γ * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ)))
+    {ψl ψbl ψu ψbu : J → s → N} (h₁ : ∀ j α, Θ (ψu j α) = -∑ β, γ β α • ψbl j β)
+    (h₂ : ∀ j α, Θ (ψbu j α) = -∑ β, γ α β • ψl j β) (i : J × Fin 2 × s) :
+    Θ (upMode V ψu ψbu i) = loMode V ε ψl ψbl i := by
+  obtain ⟨j, g, k⟩ := i
+  simp only [upMode, loMode]
+  split_ifs
+  · simp only [map_sum, map_smulₛₗ, h₁, starRingEnd_apply, star_star]
+    exact sum_smul_neg_sum_eq hγV _ k
+  · simp only [map_sum, map_smulₛₗ, h₂, starRingEnd_apply]
+    exact sum_star_smul_neg_sum_eq hγ hγV _ k
+
+/-- **The reflection of the reflected modes**: with `Θ ψ(x) = -ψ̄(x') γ` and `Θ ψ̄(x) = -γ ψ(x')`
+on the lower ends, `Θ (Θ ζᵢ) = ζᵢ`. -/
+theorem reflection_loMode (hγ : γᴴ = γ) (hγV : γ * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ)))
+    {ψl ψbl ψu ψbu : J → s → N} (h₃ : ∀ j α, Θ (ψl j α) = -∑ β, γ β α • ψbu j β)
+    (h₄ : ∀ j α, Θ (ψbl j α) = -∑ β, γ α β • ψu j β) (i : J × Fin 2 × s) :
+    Θ (loMode V ε ψl ψbl i) = upMode V ψu ψbu i := by
+  obtain ⟨j, g, k⟩ := i
+  have hε := units_cast_mul_self (ε k)
+  have hstar : star (-((ε k : ℤ) : ℂ)) = -((ε k : ℤ) : ℂ) := by rw [star_neg, star_intCast]
+  simp only [upMode, loMode]
+  split_ifs
+  · simp only [map_smulₛₗ, map_sum, h₄, starRingEnd_apply, hstar]
+    rw [sum_star_smul_neg_sum_eq hγ hγV _ k, smul_smul, neg_mul_neg, hε, one_smul]
+  · simp only [map_smulₛₗ, map_sum, h₃, starRingEnd_apply, star_star, hstar]
+    rw [sum_smul_neg_sum_eq hγV _ k, smul_smul, neg_mul_neg, hε, one_smul]
+
+end Reflection
+
+/-! ### The mode space -/
+
+section ModeSpace
+
+variable {I : Type*} [Fintype I] [LinearOrder I]
+
+/-- **The antilinear exchange of the two blocks** of the mode space `I ⊕ₗ I → ℂ`, the Grassmann
+reflection in the mode basis. -/
+noncomputable def modeSwap : (I ⊕ₗ I → ℂ) →ₛₗ[starRingEnd ℂ] (I ⊕ₗ I → ℂ) where
+  toFun v m := star (v (toLex (Sum.swap (ofLex m))))
+  map_add' _ _ := by ext; simp only [Pi.add_apply, star_add]
+  map_smul' _ _ := by
+    ext; simp only [Pi.smul_apply, smul_eq_mul, star_mul', starRingEnd_apply]
+
+omit [Fintype I] [LinearOrder I] in
+theorem modeSwap_apply (v : I ⊕ₗ I → ℂ) (m : I ⊕ₗ I) :
+    modeSwap v m = star (v (toLex (Sum.swap (ofLex m)))) :=
+  rfl
+
+omit [Fintype I] [LinearOrder I] in
+theorem modeSwap_modeSwap (v : I ⊕ₗ I → ℂ) : modeSwap (modeSwap v) = v := by
+  ext m
+  simp [modeSwap_apply]
+
+/-- `modeSwap` exchanges the two blocks of the standard basis. -/
+theorem modeSwap_basisFun_inr (i : I) :
+    modeSwap (Pi.basisFun ℂ (I ⊕ₗ I) (toLex (Sum.inr i))) =
+      Pi.basisFun ℂ (I ⊕ₗ I) (toLex (Sum.inl i)) := by
+  ext m
+  obtain ⟨m, rfl⟩ := toLex.surjective m
+  rcases m with m | m <;> simp [modeSwap_apply, Pi.single_apply, eq_comm]
+
+/-- **The embedding of the mode space** into the field generators: `inl i ↦ Θ ζᵢ`,
+`inr i ↦ ζᵢ`. -/
+noncomputable def modeEmb (lo up : I → N) : (I ⊕ₗ I → ℂ) →ₗ[ℂ] N :=
+  Fintype.linearCombination ℂ fun m : I ⊕ₗ I ↦ Sum.elim lo up (ofLex m)
+
+theorem modeEmb_basisFun (lo up : I → N) (m : I ⊕ₗ I) :
+    modeEmb lo up (Pi.basisFun ℂ (I ⊕ₗ I) m) = Sum.elim lo up (ofLex m) := by
+  classical
+  rw [modeEmb, Pi.basisFun_apply, Fintype.linearCombination_apply_single, one_smul]
+
+/-- **The crossing sum of the mode space is the crossing expansion**:
+`map modeEmb (∑ᵢ cᵢ Θ(ζᵢ) ζᵢ) = ∑ᵢ cᵢ ι(Θ ζᵢ) ι(ζᵢ)`. -/
+theorem map_modeEmb_crossingSum (lo up : I → N) (c : I → ℂ) :
+    map (modeEmb lo up) (crossingSum (Pi.basisFun ℂ (I ⊕ₗ I)) c) =
+      ∑ i, c i • (ι ℂ (lo i) * ι ℂ (up i)) := by
+  simp only [crossingSum, quadratic, map_sum, map_smul, map_mul, map_apply_ι, modeEmb_basisFun,
+    ofLex_toLex, Sum.elim_inl, Sum.elim_inr]
+
+omit [LinearOrder I] in
+/-- **`modeSwap` is the Grassmann reflection** in the mode space: if `Θ` exchanges the modes and
+their reflections, then `modeEmb ∘ modeSwap = Θ ∘ modeEmb`. -/
+theorem modeEmb_modeSwap (Θ : N →ₛₗ[starRingEnd ℂ] N) {lo up : I → N}
+    (hlo : ∀ i, Θ (lo i) = up i) (hup : ∀ i, Θ (up i) = lo i) (v : I ⊕ₗ I → ℂ) :
+    modeEmb lo up (modeSwap v) = Θ (modeEmb lo up v) := by
+  simp only [modeEmb, Fintype.linearCombination_apply, map_sum, map_smulₛₗ, modeSwap_apply,
+    starRingEnd_apply]
+  set e : I ⊕ₗ I ≃ I ⊕ₗ I := toLex.symm.trans ((Equiv.sumComm I I).trans toLex)
+  refine Fintype.sum_equiv e _ _ fun m ↦ ?_
+  obtain ⟨m, rfl⟩ := toLex.surjective m
+  rcases m with m | m <;> simp [e, hlo, hup]
+
+end ModeSpace
 
 end ExteriorAlgebra
