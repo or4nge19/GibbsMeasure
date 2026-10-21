@@ -672,3 +672,13 @@ public import GibbsMeasure.Model.AbelianGauge.ChamberReflectionPositivity
 public import GibbsMeasure.Model.AbelianGauge.ChamberMirrorTorus
 public import GibbsMeasure.Model.AbelianGauge.ChamberMirrorDiagonal
 public import GibbsMeasure.Model.AbelianGauge.ChamberMirrorReflectionPositivity
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.MultiplicationOperator
+public import GibbsMeasure.Mathlib.Analysis.Fourier.LpSpace
+public import GibbsMeasure.Mathlib.Analysis.Fourier.WeylAlgebra
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MultiplierKernel
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.FourierKernel
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.InsertionKernel
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.CharacterExpansion
+public import GibbsMeasure.Mathlib.Analysis.Complex.ContourShift
+public import GibbsMeasure.Model.AbelianGauge.LinkUnfolding
+public import GibbsMeasure.Model.BondHoppingInverse
