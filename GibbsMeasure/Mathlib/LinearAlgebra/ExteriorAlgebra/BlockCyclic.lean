@@ -28,6 +28,15 @@ the half-slab matrices `𝔑[Aⱼ]` of the blocks (`halfSlabMatrix`) on the Fock
 modes, the diagonal crossing weights `c_{j,I} = ∏_{m ∈ I} c j m`, and the closing parity
 `P = diag((-1)^{|I|})` at the last cut.
 
+Grouping the cuts in pairs (`pairedMatrix`: an upper half-slab `(i, 0)` and a lower half-slab
+`(i, 1)` for each slab `i`), the trace is `tr ∏ᵢ (𝔑[uᵢ] cuᵢ 𝔑[lᵢ] clᵢ)` (`det_pairedMatrix`). If
+each upper half-slab carries the adjoint of the lower block of the preceding slab, the half-slab
+matrices of the two halves are adjoint (`halfSlabMatrix_conjTranspose`); with nonnegative crossing
+weights `ω, ω'`, phases `φ` and one reversed slab (the antiperiodic seam, which cancels the closing
+parity because the half-slab matrices conserve parity, `commute_fockParity_halfSlabMatrix`), the
+determinant is the transfer trace `tr ∏ᵢ (𝔑̂_{i-1}⋆ φᵢ 𝔑̂ᵢ)` of the weighted half-slab matrices
+`𝔑̂ = ω^{1/2} 𝔑 ω'^{1/2}` (`det_pairedMatrix_conjTranspose`).
+
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
@@ -125,6 +134,42 @@ theorem gaussianForm_blockMatrix_add_crossMatrix (A : Fin (N + 1) → Matrix κ 
   rw [gaussianForm_add, gaussianForm_blockMatrix, gaussianForm_sum]
   simp only [gaussianForm_crossMatrix]
 
+theorem blockMatrix_apply (A : Fin (N + 1) → Matrix κ κ R) (j j' : Fin (N + 1)) (a b : κ) :
+    blockMatrix A (toLex (j, a)) (toLex (j', b)) = if j = j' then A j a b else 0 := by
+  simp only [blockMatrix, Matrix.sum_apply, Matrix.smul_apply, single_apply, toLex_inj,
+    Prod.mk.injEq, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  refine (Finset.sum_eq_single j (fun x _ hx ↦ Finset.sum_eq_zero fun y _ ↦
+    Finset.sum_eq_zero fun z _ ↦ ite_eq_right (by rintro ⟨⟨rfl, -⟩, -⟩; exact hx rfl))
+      (by simp)).trans ?_
+  refine (Finset.sum_eq_single a (fun y _ hy ↦ Finset.sum_eq_zero fun z _ ↦ ite_eq_right
+    (by rintro ⟨⟨-, rfl⟩, -⟩; exact hy rfl)) (by simp)).trans ?_
+  refine (Finset.sum_eq_single b (fun z _ hz ↦ ite_eq_right
+    (by rintro ⟨-, -, rfl⟩; exact hz rfl)) (by simp)).trans ?_
+  simp
+
+theorem sum_crossMatrix_apply (c : Fin (N + 1) → κ ×ₗ Fin 2 → R) (j j' : Fin (N + 1))
+    (a b : κ) :
+    (∑ i, crossMatrix i (c i)) (toLex (j, a)) (toLex (j', b)) =
+      (if j' = finRotate (N + 1) j ∧ a = b then -c j (toLex (a, 0)) else 0) +
+        (if j = finRotate (N + 1) j' ∧ a = b then c j' (toLex (a, 1)) else 0) := by
+  simp only [crossMatrix, Matrix.sum_apply, Matrix.add_apply, Matrix.smul_apply, single_apply,
+    toLex_inj, Prod.mk.injEq, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_add_distrib]
+  congr 1
+  · refine (Finset.sum_eq_single j (fun x _ hx ↦ Finset.sum_eq_zero fun y _ ↦ ite_eq_right
+      (by rintro ⟨⟨rfl, -⟩, -⟩; exact hx rfl)) (by simp)).trans ?_
+    refine (Finset.sum_eq_single a (fun y _ hy ↦ ite_eq_right
+      (by rintro ⟨⟨-, rfl⟩, -⟩; exact hy rfl)) (by simp)).trans ?_
+    by_cases h : j' = finRotate (N + 1) j ∧ a = b
+    · rw [ite_eq_left ⟨⟨rfl, rfl⟩, h.1.symm, h.2⟩, ite_eq_left h]
+    · rw [ite_eq_right (fun h' ↦ h ⟨h'.2.1.symm, h'.2.2⟩), ite_eq_right h]
+  · refine (Finset.sum_eq_single j' (fun x _ hx ↦ Finset.sum_eq_zero fun y _ ↦ ite_eq_right
+      (by rintro ⟨-, rfl, -⟩; exact hx rfl)) (by simp)).trans ?_
+    refine (Finset.sum_eq_single b (fun y _ hy ↦ ite_eq_right
+      (by rintro ⟨-, -, rfl⟩; exact hy rfl)) (by simp)).trans ?_
+    by_cases h : j = finRotate (N + 1) j' ∧ a = b
+    · rw [ite_eq_left ⟨⟨h.1.symm, h.2.symm⟩, rfl, rfl⟩, ite_eq_left h, h.2]
+    · rw [ite_eq_right (fun h' ↦ h ⟨h'.1.1.symm, h'.1.2.symm⟩), ite_eq_right h]
+
 variable [Algebra ℚ R]
 
 /-- **The transfer-matrix form of a block-cyclic determinant** ([LP]
@@ -152,6 +197,46 @@ noncomputable def fockWeight (c : κ ×ₗ Fin 2 → R) :
     Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R :=
   diagonal fun I ↦ ∏ m ∈ I, c m
 
+omit [Algebra ℚ R] in
+theorem fockWeight_mul (c d : κ ×ₗ Fin 2 → R) :
+    fockWeight c * fockWeight d = fockWeight (c * d) := by
+  simp [fockWeight, diagonal_mul_diagonal, Finset.prod_mul_distrib]
+
+omit [Fintype κ] [Algebra ℚ R] in
+theorem fockWeight_one : fockWeight (fun _ ↦ (1 : R) : κ ×ₗ Fin 2 → R) = 1 := by
+  simp [fockWeight]
+
+omit [Fintype κ] [Algebra ℚ R] in
+theorem fockWeight_neg_one : fockWeight (fun _ ↦ (-1 : R) : κ ×ₗ Fin 2 → R) = fockParity := by
+  simp [fockWeight, fockParity]
+
+omit [Algebra ℚ R] in
+theorem fockParity_mul_self : (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) _ R) * fockParity = 1 := by
+  rw [← fockWeight_neg_one, fockWeight_mul, ← fockWeight_one]
+  congr 1
+  funext m
+  simp
+
+omit [Algebra ℚ R] in
+theorem commute_fockParity_fockWeight (c : κ ×ₗ Fin 2 → R) :
+    Commute (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) _ R) (fockWeight c) := by
+  rw [← fockWeight_neg_one]
+  exact (fockWeight_mul _ _).trans ((congrArg fockWeight (mul_comm _ _)).trans
+    (fockWeight_mul _ _).symm)
+
+/-- **The parity of the crossing modes is conserved** by the half-slab matrices. -/
+theorem commute_fockParity_halfSlabMatrix (A : Matrix κ κ R) :
+    Commute (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) _ R) (halfSlabMatrix A) := by
+  ext I I'
+  simp only [fockParity, diagonal_mul, mul_diagonal]
+  by_cases h : Odd (I.card + I'.card)
+  · rw [halfSlabMatrix_eq_zero_of_odd A h, mul_zero, zero_mul]
+  · rw [Nat.not_odd_iff_even, Nat.even_add] at h
+    rcases Nat.even_or_odd I.card with h1 | h1
+    · rw [h1.neg_one_pow, (h.1 h1).neg_one_pow, one_mul, mul_one]
+    · rw [h1.neg_one_pow, (Nat.not_even_iff_odd.1 fun h2 ↦ (Nat.not_even_iff_odd.2 h1)
+        (h.2 h2)).neg_one_pow, neg_one_mul, mul_neg_one]
+
 /-- **The trace formula of a block-cyclic determinant** ([LP] `eq:slab-slice-determinant` before
 pairing the half-slabs): `det = tr ∏ⱼ (𝔑[Aⱼ] c_j P_j)`, the half-slab matrices of the blocks, the
 diagonal crossing weights, and the closing parity `P` at the last cut. -/
@@ -175,5 +260,314 @@ theorem det_blockMatrix_add_crossMatrix (A : Fin (N + 2) → Matrix κ κ R)
   rw [Finset.prod_ite_eq' Finset.univ (Fin.last (N + 1))]
   simp only [Finset.mem_univ, ite_true]
   ring
+
+/-! ### Pairs of half-slabs -/
+
+section Paired
+
+variable {k : ℕ}
+
+/-- The cut of the half-slab `b` of the slab `i`: the cycle of `2 (k + 2)` cuts as `k + 2` pairs. -/
+def pairIndex (k : ℕ) : Fin (k + 2) × Fin 2 ≃ Fin (2 * k + 2 + 2) :=
+  finProdFinEquiv.trans (finCongr (by ring))
+
+theorem val_pairIndex (i : Fin (k + 2)) (b : Fin 2) :
+    (pairIndex k (i, b) : ℕ) = b + 2 * i := by
+  simp [pairIndex, finProdFinEquiv_apply_val]
+
+theorem finRotate_pairIndex_zero (i : Fin (k + 2)) :
+    finRotate (2 * k + 2 + 2) (pairIndex k (i, 0)) = pairIndex k (i, 1) := by
+  have h : pairIndex k (i, 0) ≠ Fin.last (2 * k + 2 + 1) := by
+    rw [Ne, Fin.ext_iff, val_pairIndex, Fin.val_last]
+    omega
+  ext
+  rw [coe_finRotate_of_ne_last h, val_pairIndex, val_pairIndex]
+  simp
+  omega
+
+theorem finRotate_pairIndex_one (i : Fin (k + 2)) :
+    finRotate (2 * k + 2 + 2) (pairIndex k (i, 1)) = pairIndex k (finRotate (k + 2) i, 0) := by
+  ext
+  rw [coe_finRotate, val_pairIndex, val_pairIndex, coe_finRotate]
+  simp only [Fin.ext_iff, val_pairIndex, Fin.val_last, Fin.val_one, Fin.val_zero]
+  split_ifs <;> omega
+
+theorem pairIndex_last : pairIndex k (Fin.last (k + 1), 1) = Fin.last (2 * k + 2 + 1) := by
+  ext
+  rw [val_pairIndex, Fin.val_last, Fin.val_last]
+  simp
+  omega
+
+/-- **Pairing an ordered product over the cuts.** -/
+theorem list_ofFn_prod_pairIndex {M : Type*} [Monoid M] (f : Fin (2 * k + 2 + 2) → M) :
+    (List.ofFn f).prod =
+      (List.ofFn fun i ↦ f (pairIndex k (i, 0)) * f (pairIndex k (i, 1))).prod := by
+  have h : (k + 2) * 2 = 2 * k + 2 + 2 := by ring
+  rw [List.ofFn_congr h.symm, List.ofFn_mul, List.prod_flatten, List.map_ofFn]
+  congr 1
+  refine congrArg List.ofFn (funext fun i ↦ ?_)
+  simp only [Function.comp_apply, List.ofFn_succ, List.ofFn_zero, List.prod_cons,
+    List.prod_nil, mul_one]
+  congr 2 <;> ext <;> simp [val_pairIndex] <;> ring
+
+/-- The blocks (or crossings) of the half-slabs `(i, 0)` (`u i`) and `(i, 1)` (`l i`). -/
+def pairBlocks {X : Type*} (u l : Fin (k + 2) → X) (j : Fin (2 * k + 2 + 2)) : X :=
+  ![u, l] ((pairIndex k).symm j).2 ((pairIndex k).symm j).1
+
+@[simp]
+theorem pairBlocks_zero {X : Type*} (u l : Fin (k + 2) → X) (i : Fin (k + 2)) :
+    pairBlocks u l (pairIndex k (i, 0)) = u i := by
+  simp [pairBlocks]
+
+@[simp]
+theorem pairBlocks_one {X : Type*} (u l : Fin (k + 2) → X) (i : Fin (k + 2)) :
+    pairBlocks u l (pairIndex k (i, 1)) = l i := by
+  simp [pairBlocks]
+
+/-- The index equivalence of the half-slab pairs. -/
+def pairEquiv (k : ℕ) (κ : Type*) :
+    (Fin (2 * k + 2 + 2) ×ₗ κ) ≃ (Fin (k + 2) × Fin 2) × κ :=
+  ofLex.trans ((pairIndex k).symm.prodCongr (Equiv.refl κ))
+
+/-- **The block-cyclic matrix of `k + 2` slabs**, each an upper half-slab `(i, 0)` (block `u i`)
+followed by a lower half-slab `(i, 1)` (block `l i`), with the crossings `cu i` between the two
+halves of the slab `i` and `cl i` from the lower half of the slab `i` to the upper half of the
+slab `i + 1`. -/
+noncomputable def pairedMatrix (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) :
+    Matrix ((Fin (k + 2) × Fin 2) × κ) ((Fin (k + 2) × Fin 2) × κ) R :=
+  (blockMatrix (pairBlocks u l) + ∑ j, crossMatrix j (pairBlocks cu cl j)).submatrix
+    (pairEquiv k κ).symm (pairEquiv k κ).symm
+
+omit [Algebra ℚ R] in
+theorem pairedMatrix_apply (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) (i i' : Fin (k + 2)) (b b' : Fin 2) (a a' : κ) :
+    pairedMatrix u l cu cl ((i, b), a) ((i', b'), a') =
+      (if pairIndex k (i, b) = pairIndex k (i', b') then pairBlocks u l (pairIndex k (i, b)) a a'
+        else 0) +
+      ((if pairIndex k (i', b') = finRotate _ (pairIndex k (i, b)) ∧ a = a' then
+        -pairBlocks cu cl (pairIndex k (i, b)) (toLex (a, 0)) else 0) +
+      (if pairIndex k (i, b) = finRotate _ (pairIndex k (i', b')) ∧ a = a' then
+        pairBlocks cu cl (pairIndex k (i', b')) (toLex (a, 1)) else 0)) := by
+  simp only [pairedMatrix, submatrix_apply, Matrix.add_apply]
+  exact congrArg₂ (· + ·) (blockMatrix_apply _ _ _ _ _) (sum_crossMatrix_apply _ _ _ _ _)
+
+omit [Algebra ℚ R] in
+theorem pairedMatrix_apply_zero_zero (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) (i i' : Fin (k + 2)) (a a' : κ) :
+    pairedMatrix u l cu cl ((i, 0), a) ((i', 0), a') = if i = i' then u i a a' else 0 := by
+  rw [pairedMatrix_apply, finRotate_pairIndex_zero, finRotate_pairIndex_zero]
+  simp only [(pairIndex k).injective.eq_iff, Prod.mk.injEq, pairBlocks_zero, and_true]
+  simp
+
+omit [Algebra ℚ R] in
+theorem pairedMatrix_apply_one_one (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) (i i' : Fin (k + 2)) (a a' : κ) :
+    pairedMatrix u l cu cl ((i, 1), a) ((i', 1), a') = if i = i' then l i a a' else 0 := by
+  rw [pairedMatrix_apply, finRotate_pairIndex_one, finRotate_pairIndex_one]
+  simp only [(pairIndex k).injective.eq_iff, Prod.mk.injEq, pairBlocks_one, and_true]
+  simp
+
+omit [Algebra ℚ R] in
+theorem pairedMatrix_apply_zero_one (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) (i i' : Fin (k + 2)) (a a' : κ) :
+    pairedMatrix u l cu cl ((i, 0), a) ((i', 1), a') =
+      (if i' = i ∧ a = a' then -cu i (toLex (a, 0)) else 0) +
+        (if i = finRotate _ i' ∧ a = a' then cl i' (toLex (a, 1)) else 0) := by
+  rw [pairedMatrix_apply, finRotate_pairIndex_zero, finRotate_pairIndex_one]
+  simp only [(pairIndex k).injective.eq_iff, Prod.mk.injEq, pairBlocks_zero, pairBlocks_one]
+  simp
+
+omit [Algebra ℚ R] in
+theorem pairedMatrix_apply_one_zero (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) (i i' : Fin (k + 2)) (a a' : κ) :
+    pairedMatrix u l cu cl ((i, 1), a) ((i', 0), a') =
+      (if i' = finRotate _ i ∧ a = a' then -cl i (toLex (a, 0)) else 0) +
+        (if i = i' ∧ a = a' then cu i (toLex (a, 1)) else 0) := by
+  rw [pairedMatrix_apply, finRotate_pairIndex_one, finRotate_pairIndex_zero]
+  simp only [(pairIndex k).injective.eq_iff, Prod.mk.injEq, pairBlocks_zero, pairBlocks_one]
+  by_cases h : i = i'
+  · subst h
+    simp
+  · simp [h]
+
+/-- **The trace formula for pairs of half-slabs**: the determinant of the block-cyclic matrix of
+`k + 2` slabs is `tr ∏ᵢ (𝔑[uᵢ] cuᵢ 𝔑[lᵢ] clᵢ)`, with the closing parity after the last slab. -/
+theorem det_pairedMatrix (u l : Fin (k + 2) → Matrix κ κ R) (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) :
+    det (pairedMatrix u l cu cl) = trace (List.ofFn fun i ↦
+      halfSlabMatrix (u i) * fockWeight (cu i) * (halfSlabMatrix (l i) * fockWeight (cl i) *
+        (if i = Fin.last (k + 1) then fockParity else 1))).prod := by
+  rw [pairedMatrix, det_submatrix_equiv_self, det_blockMatrix_add_crossMatrix,
+    list_ofFn_prod_pairIndex]
+  congr 3
+  funext i
+  have h0 : pairIndex k (i, 0) ≠ Fin.last (2 * k + 2 + 1) := by
+    rw [← pairIndex_last, Ne, (pairIndex k).injective.eq_iff, Prod.mk.injEq]
+    simp
+  have h1 : pairIndex k (i, 1) = Fin.last (2 * k + 2 + 1) ↔ i = Fin.last (k + 1) := by
+    rw [← pairIndex_last, (pairIndex k).injective.eq_iff, Prod.mk.injEq]
+    simp
+  simp only [pairBlocks_zero, pairBlocks_one, ite_eq_right h0, mul_one, h1]
+
+end Paired
+
+end ExteriorAlgebra
+
+namespace List
+
+/-- Powers of an element commuting with all factors move out of an ordered product. -/
+theorem prod_ofFn_pow_mul {M : Type*} [Monoid M] {P : M} :
+    ∀ {n : ℕ} (e : Fin n → ℕ) (F : Fin n → M), (∀ i, Commute P (F i)) →
+      (ofFn fun i ↦ P ^ e i * F i).prod = P ^ (∑ i, e i) * (ofFn F).prod
+  | 0, e, F, _ => by simp
+  | n + 1, e, F, h => by
+    rw [ofFn_succ, prod_cons, prod_ofFn_pow_mul (fun i ↦ e i.succ) (fun i ↦ F i.succ)
+      fun i ↦ h i.succ, ofFn_succ, prod_cons, Fin.sum_univ_succ, pow_add]
+    simp only [mul_assoc]
+    rw [← mul_assoc (F 0), ← ((h 0).pow_left _).eq, mul_assoc]
+
+end List
+
+namespace Matrix
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+theorem list_ofFn_prod_mul_mul_mul (S : Matrix ι ι R) :
+    ∀ {n : ℕ} (X : Fin n → Matrix ι ι R),
+      (List.ofFn fun i ↦ S * X i * S).prod * S = S * (List.ofFn fun i ↦ X i * (S * S)).prod
+  | 0, X => by simp
+  | n + 1, X => by
+    rw [List.ofFn_succ, List.prod_cons, mul_assoc, list_ofFn_prod_mul_mul_mul S fun i ↦ X i.succ,
+      List.ofFn_succ, List.prod_cons]
+    simp only [Matrix.mul_assoc]
+
+/-- **Cyclicity of the trace moves the outer factors of a cyclic word**:
+`tr ∏ᵢ (S Xᵢ S) = tr ∏ᵢ (Xᵢ S²)`. -/
+theorem trace_list_ofFn_prod_mul_mul {n : ℕ} (S : Matrix ι ι R) (X : Fin (n + 1) → Matrix ι ι R) :
+    trace (List.ofFn fun i ↦ S * X i * S).prod = trace (List.ofFn fun i ↦ X i * (S * S)).prod := by
+  set Rest := (List.ofFn fun i : Fin n ↦ S * X i.succ * S).prod
+  rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ, List.prod_cons]
+  calc trace (S * X 0 * S * Rest) = trace (S * (X 0 * (S * Rest))) := by
+        simp only [Matrix.mul_assoc]
+    _ = trace (X 0 * (S * Rest) * S) := trace_mul_comm _ _
+    _ = trace (X 0 * (S * (Rest * S))) := by simp only [Matrix.mul_assoc]
+    _ = _ := by
+        rw [list_ofFn_prod_mul_mul_mul S fun i ↦ X i.succ]
+        simp only [Matrix.mul_assoc]
+
+omit [DecidableEq ι] in
+theorem conjTranspose_mul_mul_mul_mul_mul_eq [StarRing R] {S S' A B Φ W : Matrix ι ι R}
+    (hS : Sᴴ = S) (hS' : S'ᴴ = S') (hSΦ : Commute S Φ) (hW : S * S = W) :
+    (S * A * S')ᴴ * Φ * (S * B * S') = S' * (Aᴴ * (W * Φ) * B) * S' := by
+  rw [conjTranspose_mul, conjTranspose_mul, hS, hS', ← hW]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc Φ S, ← hSΦ.eq, Matrix.mul_assoc]
+
+end Matrix
+
+namespace ExteriorAlgebra
+
+variable {κ : Type*} [Fintype κ] [LinearOrder κ] {k : ℕ}
+
+/-- **The weighted half-slab matrix** `𝔑̂ = ω^{1/2} 𝔑 ω'^{1/2}` ([LP] §5.1, `\widehat N`), the
+crossing weights `ω` of the cut above the block and `ω'` of the cut below it. -/
+noncomputable def weightedHalfSlabMatrix (ω ω' : κ ×ₗ Fin 2 → ℝ) (B : Matrix κ κ ℂ) :
+    Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ :=
+  fockWeight (fun m ↦ (√(ω m) : ℂ)) * halfSlabMatrix B * fockWeight (fun m ↦ (√(ω' m) : ℂ))
+
+omit [Fintype κ] in
+theorem conjTranspose_fockParity :
+    (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ)ᴴ = fockParity := by
+  simp [fockParity, diagonal_conjTranspose]
+
+omit [Fintype κ] in
+theorem conjTranspose_fockWeight_ofReal (ω : κ ×ₗ Fin 2 → ℝ) :
+    (fockWeight (fun m ↦ (ω m : ℂ)))ᴴ = fockWeight (fun m ↦ (ω m : ℂ)) := by
+  simp [fockWeight, diagonal_conjTranspose, star_prod]
+
+theorem fockWeight_sqrt_mul_self {ω : κ ×ₗ Fin 2 → ℝ} (hω : ∀ m, 0 ≤ ω m) :
+    fockWeight (fun m ↦ (√(ω m) : ℂ)) * fockWeight (fun m ↦ (√(ω m) : ℂ)) =
+      fockWeight (fun m ↦ (ω m : ℂ)) := by
+  rw [fockWeight_mul]
+  congr 1
+  funext m
+  simp only [Pi.mul_apply, ← Complex.ofReal_mul, Real.mul_self_sqrt (hω m)]
+
+/-- **The determinant of a reflection-symmetric block-cyclic matrix is a transfer trace** ([LP]
+`eq:slab-slice-determinant`): if the upper half-slab of the slab `i` carries the adjoint of the
+block of the lower half-slab of the slab `i - 1`, the crossings inside a slab have the weights
+`ω ≥ 0` and the phases `φ i` (reversed at one slab `i₀`, the seam of the antiperiodic closing),
+and the crossings between slabs have the weights `ω' ≥ 0`, then
+
+`det = tr ∏ᵢ (𝔑̂_{i-1}⋆ φ_i 𝔑̂_i)`,
+
+`𝔑̂ = ω^{1/2} 𝔑 ω'^{1/2}` the weighted half-slab matrices (`weightedHalfSlabMatrix`). The seam
+cancels the closing parity, since the half-slab matrices conserve parity. -/
+theorem det_pairedMatrix_conjTranspose (B : Fin (k + 2) → Matrix κ κ ℂ)
+    {ω ω' : κ ×ₗ Fin 2 → ℝ} (hω : ∀ m, 0 ≤ ω m) (hω' : ∀ m, 0 ≤ ω' m)
+    (φ : Fin (k + 2) → κ ×ₗ Fin 2 → ℂ) (i₀ : Fin (k + 2)) :
+    det (pairedMatrix (fun i ↦ (B ((finRotate (k + 2)).symm i))ᴴ) B
+        (fun i m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) (fun _ m ↦ ω' m)) =
+      trace (List.ofFn fun i ↦ (weightedHalfSlabMatrix ω ω' (B ((finRotate (k + 2)).symm i)))ᴴ *
+        fockWeight (φ i) * weightedHalfSlabMatrix ω ω' (B i)).prod := by
+  set P : Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ := fockParity
+  set W := fockWeight (fun m ↦ (ω m : ℂ))
+  set W' := fockWeight (fun m ↦ (ω' m : ℂ))
+  set S := fockWeight (fun m ↦ (√(ω m) : ℂ))
+  set S' := fockWeight (fun m ↦ (√(ω' m) : ℂ))
+  set H := fun i ↦ halfSlabMatrix (B i)
+  set r := (finRotate (k + 2)).symm
+  have hPH (i) : Commute P (H i)ᴴ := by
+    have h := congrArg conjTranspose (commute_fockParity_halfSlabMatrix (B i)).eq
+    simp only [conjTranspose_mul, conjTranspose_fockParity] at h
+    exact h.symm
+  have hPW (c : κ ×ₗ Fin 2 → ℂ) : Commute P (fockWeight c) := commute_fockParity_fockWeight c
+  have hWW (c d : κ ×ₗ Fin 2 → ℂ) : Commute (fockWeight c) (fockWeight d) := by
+    change fockWeight c * fockWeight d = fockWeight d * fockWeight c
+    rw [fockWeight_mul, fockWeight_mul, mul_comm]
+  set Y := fun i ↦ (H (r i))ᴴ * (W * fockWeight (φ i)) * H i
+  have hPY (i) : Commute P (Y i * W') :=
+    ((((hPH _).mul_right ((hPW _).mul_right (hPW _))).mul_right
+      (commute_fockParity_halfSlabMatrix (B i))).mul_right (hPW _))
+  have hpow (b : Prop) [Decidable b] :
+      (if b then P else 1) = P ^ (if b then 1 else 0) := by
+    split_ifs <;> simp
+  have hcu (i) : fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) =
+      P ^ (if i = i₀ then 1 else 0) * (W * fockWeight (φ i)) := by
+    have hs : P ^ (if i = i₀ then 1 else 0) =
+        fockWeight (fun _ ↦ if i = i₀ then (-1 : ℂ) else 1) := by
+      split_ifs
+      · rw [pow_one, fockWeight_neg_one]
+      · rw [pow_zero, fockWeight_one]
+    rw [hs, fockWeight_mul, fockWeight_mul]
+    congr 1
+    funext m
+    simp only [Pi.mul_apply]
+    ring
+  have hfac (i) : (H (r i))ᴴ * fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) *
+      (H i * W' * if i = Fin.last (k + 1) then P else 1) =
+      P ^ ((if i = i₀ then 1 else 0) + (if i = Fin.last (k + 1) then 1 else 0)) *
+        (Y i * W') := by
+    rw [hcu, hpow, pow_add, ← Matrix.mul_assoc (H (r i))ᴴ, ← ((hPH _).pow_left _).eq]
+    simp only [Matrix.mul_assoc]
+    congr 1
+    rw [((hPY i).pow_left _).eq]
+    simp only [Y, Matrix.mul_assoc]
+  rw [det_pairedMatrix]
+  simp only [halfSlabMatrix_conjTranspose]
+  change trace (List.ofFn fun i ↦ (H (r i))ᴴ *
+    fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) *
+      (H i * W' * if i = Fin.last (k + 1) then P else 1)).prod = _
+  simp only [hfac]
+  have h2 : ∑ i : Fin (k + 2), ((if i = i₀ then 1 else 0) +
+      (if i = Fin.last (k + 1) then 1 else 0)) = 2 := by
+    simp [Finset.sum_add_distrib]
+  rw [List.prod_ofFn_pow_mul _ _ hPY, h2, pow_two, fockParity_mul_self, Matrix.one_mul]
+  have hN (i) : (weightedHalfSlabMatrix ω ω' (B (r i)))ᴴ * fockWeight (φ i) *
+      weightedHalfSlabMatrix ω ω' (B i) = S' * Y i * S' :=
+    conjTranspose_mul_mul_mul_mul_mul_eq (conjTranspose_fockWeight_ofReal _)
+      (conjTranspose_fockWeight_ofReal _) (hWW _ _) (fockWeight_sqrt_mul_self hω)
+  simp only [hN]
+  rw [trace_list_ofFn_prod_mul_mul, fockWeight_sqrt_mul_self hω']
 
 end ExteriorAlgebra
