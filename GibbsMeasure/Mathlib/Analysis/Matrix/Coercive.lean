@@ -365,4 +365,18 @@ theorem mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec {B : Matrix ι ι 𝕜
   have hf := re_star_dotProduct_nonneg f
   nlinarith [mul_le_mul_of_nonneg_left hvar hΛ.le]
 
+/-- A real matrix with `γ ‖v‖² ≤ ⟨v, A v⟩` has `A + Aᴴ - 2 γ` positive semidefinite. -/
+theorem posSemidef_add_conjTranspose_sub_of_mul_dotProduct_le {A : Matrix ι ι ℝ} {γ : ℝ}
+    (hA : ∀ v, γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (A *ᵥ v)) :
+    (A + Aᴴ - ((2 * γ : ℝ) : ℝ) • 1).PosSemidef := by
+  refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun v ↦ ?_
+  · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, conjTranspose_eq_transpose_of_trivial,
+      transpose_sub, transpose_add, transpose_transpose, transpose_smul, transpose_one, add_comm]
+  · have h2 : v ⬝ᵥ (Aᵀ *ᵥ v) = v ⬝ᵥ (A *ᵥ v) := by
+      rw [dotProduct_mulVec, vecMul_transpose, dotProduct_comm]
+    rw [star_trivial, sub_mulVec, add_mulVec, smul_mulVec, one_mulVec, dotProduct_sub,
+      dotProduct_add, dotProduct_smul, conjTranspose_eq_transpose_of_trivial, h2, smul_eq_mul]
+    have := hA v
+    linarith
+
 end Matrix
