@@ -446,6 +446,7 @@ public import GibbsMeasure.Specification.BlockView
 public import GibbsMeasure.Model.LatticeGauge.ReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
+public import GibbsMeasure.Model.LatticeGauge.CellCopy
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
