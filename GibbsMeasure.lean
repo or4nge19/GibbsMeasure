@@ -602,3 +602,10 @@ public import GibbsMeasure.Specification.RandomField.TorusMirror
 public import GibbsMeasure.Specification.RandomField.FoldedArray
 public import GibbsMeasure.Specification.RandomField.CellStructure
 public import GibbsMeasure.Specification.RandomField.CompatibleCells
+public import GibbsMeasure.Mathlib.Analysis.Analytic.Contraction
+public import GibbsMeasure.Mathlib.Analysis.Analytic.Implicit
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Positive
+public import GibbsMeasure.Specification.RandomField.WallGroup
+public import GibbsMeasure.Specification.RandomField.FrameTorus
+public import GibbsMeasure.Specification.RandomField.Placement
+public import GibbsMeasure.Specification.RandomField.CompatibleTori
