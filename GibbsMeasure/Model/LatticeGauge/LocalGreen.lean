@@ -78,14 +78,25 @@ blocks and inside a domain that is a union of blocks.
   with the error bound `sum_cosh_sub_one_mul_norm_covariantBlockOperator_apply_le` and
   `sq_mul_cosh_div_sub_one_le`.
 
+* `norm_star_dotProduct_covariantDiffMatrix_inv_covariantBlockOperator_mulVec_le`,
+  `norm_star_dotProduct_inv_covariantBlockOperator_mulVec_conjTranspose_mulVec_le`,
+  `norm_star_dotProduct_covariantDiffMatrix_inv_covariantBlockOperator_mulVec_conjTranspose_le`:
+  **localized `L²` decay of `∇ G`, `G ∇ᴴ` and `∇ G ∇ᴴ`**, with the rate `ε₀` per unit of physical
+  length and constants `(16 / γ + 32 η² / γ²)^{1/2}` and `√8 (1 + 2 η² / γ)`,
+  `η² = d (ε₀ e^{ε₀})²`, once `s₀ ≤ γ / 4`; nothing depends on `L`, `N` or the field. Proof: the
+  weighted energy estimate `Matrix.norm_star_dotProduct_mulVec_inv_mulVec_le_of_exp_conj` with the
+  weight `e^{(ε₀ / L) dist(·, supp f)}`, whose commutator with `∇` is at most `η`
+  (`re_star_dotProduct_covariantDiffMatrix_exp_conj_sub_le`).
+
 Not proved here: the pointwise and Hölder bounds of the Green function and of its covariant
-difference, and the `L²` decay of `∇ G`, `G ∇ᴴ`, `∇ G ∇ᴴ`.
+difference uniform in the lattice spacing (CMP 89 (1.9)–(1.12), Lemmas 2.2 and 2.4).
 
 ## References
 
 * T. Bałaban, *Regularity and decay of lattice Green's functions*, Comm. Math. Phys. 89 (1983),
   (1.8), (2.27)–(2.28): the lower bound `-Δ^{η,N}_{A,Ω} + a P_k(A) ≥ γ₀`, for regular fields `A`;
-  Lemma 2.1 (2.15): the `L²` bounds; Corollary 2.3 (2.30), first bound: the `L²` decay.
+  Lemma 2.1 (2.15): the `L²` bounds; Corollary 2.3 (2.30): the `L²` decay of `G`, `∇ G`, `G ∇*`
+  and `∇ G ∇*`.
   Here the regular fields are the small fields of plaquette deviation `ε₀ η ^ 2`, the class of
   T. Bałaban, Comm. Math. Phys. 109 (1987), (1.2), and the constant is explicit.
 -/
@@ -1260,6 +1271,318 @@ theorem norm_star_dotProduct_inv_covariantBlockOperator_mulVec_le
   congr 3
   simp only [ε]
   ring
+
+
+/-! #### Decay of the differentiated Green functions -/
+
+omit [Fintype ι] [DecidableEq ι] [NeZero L] [NeZero N] [LinearOrder ι] in
+theorem euclideanField_diagonal_mulVec {X : Type*} [Fintype X] [DecidableEq X] (c : X → ℝ)
+    (v : X × n → ℂ) (x : X) :
+    euclideanField (diagonal (fun p : X × n ↦ (c p.1 : ℂ)) *ᵥ v) x =
+      (c x : ℂ) • euclideanField v x := by
+  ext i
+  simp [euclideanField, mulVec_diagonal]
+
+omit [LinearOrder ι] in
+/-- **The commutator of the covariant difference with an exponential weight.** -/
+theorem covariantDiffMatrix_exp_conj_sub_mulVec (S : (ι → ZMod (L * N)) → ι → Prop)
+    [∀ x μ, Decidable (S x μ)]
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n))
+    (r : (ι → ZMod (L * N)) → ℝ) (v : (ι → ZMod (L * N)) × n → ℂ) (x : ι → ZMod (L * N))
+    (μ : ι) (i : n) :
+    ((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦ (Real.exp (r b.1.1) : ℂ)) *
+        ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+          diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (-r p.1) : ℂ)) -
+        (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v) ((x, μ), i) =
+      if S x μ then (L : ℂ) * ((Real.exp (r x - r (x + Pi.single μ 1)) - 1 : ℝ) : ℂ) *
+        ((U ⟨x, μ⟩ : EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n)
+          (euclideanField v (x + Pi.single μ 1))) i else 0 := by
+  rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, Pi.sub_apply, mulVec_diagonal,
+    smul_mulVec, smul_mulVec, Pi.smul_apply, Pi.smul_apply,
+    covariantDiffMatrix_mulVec, covariantDiffMatrix_mulVec]
+  rw [euclideanField_diagonal_mulVec (fun y ↦ Real.exp (-r y)),
+    euclideanField_diagonal_mulVec (fun y ↦ Real.exp (-r y))]
+  split_ifs with h
+  · simp only [map_smul, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, Complex.real_smul]
+    have e1 : (Real.exp (r x) : ℂ) * Real.exp (-r (x + Pi.single μ 1)) =
+        ((Real.exp (r x - r (x + Pi.single μ 1)) : ℝ) : ℂ) := by
+      rw [← Complex.ofReal_mul, ← Real.exp_add, sub_eq_add_neg]
+    have e2 : (Real.exp (r x) : ℂ) * Real.exp (-r x) = 1 := by
+      rw [← Complex.ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
+        Complex.ofReal_one]
+    rw [Complex.ofReal_sub, Complex.ofReal_one]
+    linear_combination (↑L * ((U ⟨x, μ⟩ : EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n)
+      (euclideanField v (x + Pi.single μ 1))) i) * e1 - (↑L * (euclideanField v x) i) * e2
+  · simp
+
+omit [LinearOrder ι] in
+/-- **The commutator of the covariant difference with a slowly varying exponential weight is
+small**: if `|r x - r (x + e μ)| ≤ ε`, then `‖(e^{r} ∇ e^{-r} - ∇) v‖² ≤ d (L (e^ε - 1))² ‖v‖²`,
+`∇ = L D`. -/
+theorem re_star_dotProduct_covariantDiffMatrix_exp_conj_sub_le
+    (S : (ι → ZMod (L * N)) → ι → Prop) [∀ x μ, Decidable (S x μ)]
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n))
+    (r : (ι → ZMod (L * N)) → ℝ) {ε : ℝ} (hr : ∀ x μ, |r x - r (x + Pi.single μ 1)| ≤ ε)
+    (v : (ι → ZMod (L * N)) × n → ℂ) :
+    RCLike.re (star ((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦ (Real.exp (r b.1.1) : ℂ)) *
+        ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+          diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (-r p.1) : ℂ)) -
+        (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v) ⬝ᵥ
+      ((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦ (Real.exp (r b.1.1) : ℂ)) *
+        ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+          diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (-r p.1) : ℂ)) -
+        (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v)) ≤
+      Fintype.card ι * ((L : ℝ) * (Real.exp ε - 1)) ^ 2 * RCLike.re (star v ⬝ᵥ v) := by
+  set K : ℝ := ((L : ℝ) * (Real.exp ε - 1)) ^ 2
+  have hterm : ∀ x μ, ∑ i, ‖((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦
+      (Real.exp (r b.1.1) : ℂ)) * ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+        diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (-r p.1) : ℂ)) -
+      (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v) ((x, μ), i)‖ ^ 2 ≤
+        K * ‖euclideanField v (x + Pi.single μ 1)‖ ^ 2 := fun x μ ↦ by
+    simp only [covariantDiffMatrix_exp_conj_sub_mulVec]
+    split_ifs with h
+    · have hc : |Real.exp (r x - r (x + Pi.single μ 1)) - 1| ≤ Real.exp ε - 1 :=
+        (Real.abs_exp_sub_one_le_exp_abs_sub_one _).trans (by gcongr; exact hr x μ)
+      simp only [norm_mul, Complex.norm_natCast, Complex.norm_real, Real.norm_eq_abs, mul_pow]
+      rw [← mul_sum, ← EuclideanSpace.norm_sq_eq, Unitary.norm_map]
+      have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+      have h0 : 0 ≤ |Real.exp (r x - r (x + Pi.single μ 1)) - 1| := abs_nonneg _
+      calc (L : ℝ) ^ 2 * |Real.exp (r x - r (x + Pi.single μ 1)) - 1| ^ 2 *
+            ‖euclideanField v (x + Pi.single μ 1)‖ ^ 2
+          ≤ (L : ℝ) ^ 2 * (Real.exp ε - 1) ^ 2 * ‖euclideanField v (x + Pi.single μ 1)‖ ^ 2 := by
+            gcongr
+        _ = K * ‖euclideanField v (x + Pi.single μ 1)‖ ^ 2 := by ring
+    · simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sum_const_zero]
+      positivity
+  rw [re_star_dotProduct_self, re_star_dotProduct_self_eq_sum_norm_euclideanField_sq,
+    Fintype.sum_prod_type, Fintype.sum_prod_type]
+  calc ∑ x, ∑ μ, ∑ i, ‖((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦
+        (Real.exp (r b.1.1) : ℂ)) * ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+          diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (-r p.1) : ℂ)) -
+        (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v) ((x, μ), i)‖ ^ 2
+      ≤ ∑ x, ∑ μ, K * ‖euclideanField v (x + Pi.single μ 1)‖ ^ 2 :=
+        sum_le_sum fun x _ ↦ sum_le_sum fun μ _ ↦ hterm x μ
+    _ = ∑ μ : ι, K * ∑ x, ‖euclideanField v x‖ ^ 2 := by
+        rw [sum_comm]
+        refine sum_congr rfl fun μ _ ↦ ?_
+        rw [← mul_sum]
+        congr 1
+        exact Equiv.sum_comp (Equiv.addRight (Pi.single μ 1)) (fun x ↦ ‖euclideanField v x‖ ^ 2)
+    _ = Fintype.card ι * K * ∑ x, ‖euclideanField v x‖ ^ 2 := by
+        rw [sum_const, card_univ, nsmul_eq_mul, mul_assoc]
+
+omit [LinearOrder ι] in
+/-- The second-order Combes–Thomas error of the covariant block operator at the rate `ε₀ / L`:
+at most `s₀ = d (n + 1)² (ε₀² / 2) e^{ε₀² / 2} + a (cosh (d ε₀) - 1) n²`, uniformly in `L`. -/
+theorem sum_cosh_div_sub_one_mul_norm_covariantBlockOperator_apply_le
+    (S : (ι → ZMod (L * N)) → ι → Prop) [∀ x μ, Decidable (S x μ)] (o : List ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n))
+    {a ε₀ : ℝ} (ha : 0 ≤ a) (hε₀ : 0 ≤ ε₀) (p : (ι → ZMod (L * N)) × n) :
+    ∑ q, (Real.cosh (ε₀ / L * torusDist p.1 q.1) - 1) * ‖covariantBlockOperator S o U a p q‖ ≤
+      Fintype.card ι * (Fintype.card n + 1) ^ 2 * (ε₀ ^ 2 / 2 * Real.exp (ε₀ ^ 2 / 2)) +
+        a * (Real.cosh (Fintype.card ι * ε₀) - 1) * Fintype.card n ^ 2 := by
+  have hL : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.one_le
+  have hL0 : (0 : ℝ) < L := by linarith
+  refine (sum_cosh_sub_one_mul_norm_covariantBlockOperator_apply_le S o U ha
+    (div_nonneg hε₀ hL0.le) p).trans ?_
+  have h1 := sq_mul_cosh_div_sub_one_le (ε := ε₀) hL
+  have h2 : ε₀ / L * (Fintype.card ι * L) = Fintype.card ι * ε₀ := by field_simp
+  rw [h2]
+  have hc : (0 : ℝ) ≤ Fintype.card ι * (Fintype.card n + 1) ^ 2 := by positivity
+  nlinarith
+
+omit [LinearOrder ι] in
+/-- `L (e^{ε₀ / L} - 1) ≤ ε₀ e^{ε₀}`. -/
+theorem mul_exp_div_sub_one_le {L ε₀ : ℝ} (hL : 1 ≤ L) (hε₀ : 0 ≤ ε₀) :
+    L * (Real.exp (ε₀ / L) - 1) ≤ ε₀ * Real.exp ε₀ := by
+  have hL0 : 0 < L := by linarith
+  have h1 : Real.exp (ε₀ / L) - 1 ≤ ε₀ / L * Real.exp (ε₀ / L) := by
+    have h2 : Real.exp (-(ε₀ / L)) * Real.exp (ε₀ / L) = 1 := by rw [← Real.exp_add]; simp
+    nlinarith [Real.add_one_le_exp (-(ε₀ / L)), Real.exp_pos (ε₀ / L)]
+  have h3 : Real.exp (ε₀ / L) ≤ Real.exp ε₀ := Real.exp_le_exp.2 (div_le_self hε₀ hL)
+  calc L * (Real.exp (ε₀ / L) - 1) ≤ L * (ε₀ / L * Real.exp (ε₀ / L)) :=
+        mul_le_mul_of_nonneg_left h1 hL0.le
+    _ = ε₀ * Real.exp (ε₀ / L) := by field_simp
+    _ ≤ ε₀ * Real.exp ε₀ := mul_le_mul_of_nonneg_left h3 hε₀
+
+omit [LinearOrder ι] in
+/-- **Localized `L²` decay of the covariant derivative of the Green function, uniform in the
+lattice spacing.** -/
+theorem norm_star_dotProduct_covariantDiffMatrix_inv_covariantBlockOperator_mulVec_le
+    (S : (ι → ZMod (L * N)) → ι → Prop) [∀ x μ, Decidable (S x μ)] (o : List ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n))
+    {a γ ε₀ D : ℝ} (ha : 0 ≤ a) (hγ : 0 < γ)
+    (hB : ∀ v, γ * RCLike.re (star v ⬝ᵥ v) ≤
+      RCLike.re (star v ⬝ᵥ (covariantBlockOperator S o U a *ᵥ v)))
+    (hε₀ : 0 ≤ ε₀)
+    (hs : Fintype.card ι * (Fintype.card n + 1) ^ 2 * (ε₀ ^ 2 / 2 * Real.exp (ε₀ ^ 2 / 2)) +
+      a * (Real.cosh (Fintype.card ι * ε₀) - 1) * Fintype.card n ^ 2 ≤ γ / 4)
+    {f : (ι → ZMod (L * N)) × n → ℂ} {g : ((ι → ZMod (L * N)) × ι) × n → ℂ}
+    (hD : ∀ b p, g b ≠ 0 → f p ≠ 0 → D ≤ torusDist b.1.1 p.1) :
+    ‖star g ⬝ᵥ (((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ
+        ((covariantBlockOperator S o U a)⁻¹ *ᵥ f))‖ ≤
+      Real.sqrt (16 / γ + 32 * (Fintype.card ι * (ε₀ * Real.exp ε₀) ^ 2) / γ ^ 2) *
+        Real.exp (-(ε₀ * (D / L))) *
+        (Real.sqrt (RCLike.re (star g ⬝ᵥ g)) * Real.sqrt (RCLike.re (star f ⬝ᵥ f))) := by
+  let _ : PseudoMetricSpace (ι → ZMod (L * N)) := torusPseudoMetricSpace (L * N)
+  let _ : PseudoMetricSpace ((ι → ZMod (L * N)) × n) := torusColourPseudoMetricSpace (L * N) n
+  have : NeZero (L * N) := ⟨Nat.mul_ne_zero (NeZero.ne L) (NeZero.ne N)⟩
+  have hL : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.one_le
+  have hL0 : (0 : ℝ) < L := by linarith
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  obtain ⟨p₀, hp₀⟩ := Function.ne_iff.1 hf0
+  set ε := ε₀ / L with hεdef
+  have hε : 0 ≤ ε := div_nonneg hε₀ hL0.le
+  set F : Set (ι → ZMod (L * N)) := {y | ∃ i, f (y, i) ≠ 0}
+  set r : (ι → ZMod (L * N)) → ℝ := fun x ↦ ε * Metric.infDist x F
+  have hlip : ∀ x y, |r x - r y| ≤ ε * torusDist x y := fun x y ↦
+    abs_mul_infDist_sub_mul_infDist_le hε F x y
+  have hr : ∀ x μ, |r x - r (x + Pi.single μ 1)| ≤ ε := fun x μ ↦ (hlip x _).trans (by
+    have := torusDist_add_single_le x μ
+    nlinarith)
+  set η := Real.sqrt (Fintype.card ι) * (ε₀ * Real.exp ε₀)
+  have hη2 : η ^ 2 = Fintype.card ι * (ε₀ * Real.exp ε₀) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+  have hK : ((L : ℝ) * (Real.exp ε - 1)) ^ 2 ≤ (ε₀ * Real.exp ε₀) ^ 2 := by
+    have h1 := mul_exp_div_sub_one_le hL hε₀
+    have h0 : 0 ≤ (L : ℝ) * (Real.exp ε - 1) :=
+      mul_nonneg hL0.le (by linarith [Real.add_one_le_exp ε])
+    exact pow_le_pow_left₀ h0 h1 2
+  have hcomm : ∀ v, _ ≤ η ^ 2 * RCLike.re (star v ⬝ᵥ v) := fun v ↦
+    (re_star_dotProduct_covariantDiffMatrix_exp_conj_sub_le S U r hr v).trans (by
+      rw [hη2]
+      have hv := re_star_dotProduct_nonneg v
+      gcongr)
+  have hconj := fun v ↦ re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian
+    (isHermitian_covariantBlockOperator S o U a)
+    (fun p ↦ sum_cosh_div_sub_one_mul_norm_covariantBlockOperator_apply_le S o U ha hε₀ p)
+    (a := fun p ↦ r p.1) (fun p q ↦ hlip p.1 q.1) v
+  have hf : ∀ p, f p ≠ 0 → r p.1 = 0 := fun p hp ↦ by
+    have : p.1 ∈ F := show ∃ i, f (p.1, i) ≠ 0 from ⟨p.2, hp⟩
+    simp only [r, Metric.infDist_zero_of_mem this, mul_zero]
+  have hg : ∀ b, g b ≠ 0 → ε₀ * (D / L) ≤ r b.1.1 := fun b hb ↦ by
+    have hF : D ≤ Metric.infDist b.1.1 F :=
+      (Metric.le_infDist ⟨p₀.1, show ∃ i, f (p₀.1, i) ≠ 0 from ⟨p₀.2, hp₀⟩⟩).2
+        fun y hy ↦ by obtain ⟨i, hi⟩ := hy; exact hD b (y, i) hb hi
+    calc ε₀ * (D / L) = ε * D := by rw [hεdef]; ring
+      _ ≤ r b.1.1 := mul_le_mul_of_nonneg_left hF hε
+  have h := norm_star_dotProduct_mulVec_inv_mulVec_le_of_exp_conj hγ hs hB
+    (re_star_dotProduct_smul_covariantDiffMatrix_mulVec_le S o U ha) hconj hcomm hf hg
+  rwa [hη2] at h
+
+omit [LinearOrder ι] in
+/-- **Localized `L²` decay of `G ∇ᴴ`**, uniform in the lattice spacing: the adjoint of the
+previous bound. -/
+theorem norm_star_dotProduct_inv_covariantBlockOperator_mulVec_conjTranspose_mulVec_le
+    (S : (ι → ZMod (L * N)) → ι → Prop) [∀ x μ, Decidable (S x μ)] (o : List ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n))
+    {a γ ε₀ D : ℝ} (ha : 0 ≤ a) (hγ : 0 < γ)
+    (hB : ∀ v, γ * RCLike.re (star v ⬝ᵥ v) ≤
+      RCLike.re (star v ⬝ᵥ (covariantBlockOperator S o U a *ᵥ v)))
+    (hε₀ : 0 ≤ ε₀)
+    (hs : Fintype.card ι * (Fintype.card n + 1) ^ 2 * (ε₀ ^ 2 / 2 * Real.exp (ε₀ ^ 2 / 2)) +
+      a * (Real.cosh (Fintype.card ι * ε₀) - 1) * Fintype.card n ^ 2 ≤ γ / 4)
+    {g : (ι → ZMod (L * N)) × n → ℂ} {h : ((ι → ZMod (L * N)) × ι) × n → ℂ}
+    (hD : ∀ p b, g p ≠ 0 → h b ≠ 0 → D ≤ torusDist b.1.1 p.1) :
+    ‖star g ⬝ᵥ ((covariantBlockOperator S o U a)⁻¹ *ᵥ
+        (((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U)ᴴ *ᵥ h))‖ ≤
+      Real.sqrt (16 / γ + 32 * (Fintype.card ι * (ε₀ * Real.exp ε₀) ^ 2) / γ ^ 2) *
+        Real.exp (-(ε₀ * (D / L))) *
+        (Real.sqrt (RCLike.re (star g ⬝ᵥ g)) * Real.sqrt (RCLike.re (star h ⬝ᵥ h))) := by
+  rw [star_dotProduct_inv_mulVec_conjTranspose_mulVec (isHermitian_covariantBlockOperator S o U a),
+    norm_star]
+  refine (norm_star_dotProduct_covariantDiffMatrix_inv_covariantBlockOperator_mulVec_le S o U ha
+    hγ hB hε₀ hs fun b p hb hp ↦ hD p b hp hb).trans_eq ?_
+  ring
+
+omit [LinearOrder ι] in
+/-- **Localized `L²` decay of `∇ G ∇ᴴ`**, uniform in the lattice spacing. -/
+theorem norm_star_dotProduct_covariantDiffMatrix_inv_covariantBlockOperator_mulVec_conjTranspose_le
+    (S : (ι → ZMod (L * N)) → ι → Prop) [∀ x μ, Decidable (S x μ)] (o : List ι)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n))
+    {a γ ε₀ D : ℝ} (ha : 0 ≤ a) (hγ : 0 < γ)
+    (hB : ∀ v, γ * RCLike.re (star v ⬝ᵥ v) ≤
+      RCLike.re (star v ⬝ᵥ (covariantBlockOperator S o U a *ᵥ v)))
+    (hε₀ : 0 ≤ ε₀)
+    (hs : Fintype.card ι * (Fintype.card n + 1) ^ 2 * (ε₀ ^ 2 / 2 * Real.exp (ε₀ ^ 2 / 2)) +
+      a * (Real.cosh (Fintype.card ι * ε₀) - 1) * Fintype.card n ^ 2 ≤ γ / 4)
+    {g h : ((ι → ZMod (L * N)) × ι) × n → ℂ}
+    (hD : ∀ b b', g b ≠ 0 → h b' ≠ 0 → D ≤ torusDist b.1.1 b'.1.1) :
+    ‖star g ⬝ᵥ (((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ
+        ((covariantBlockOperator S o U a)⁻¹ *ᵥ
+          (((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U)ᴴ *ᵥ h)))‖ ≤
+      Real.sqrt 8 * (1 + 2 * (Fintype.card ι * (ε₀ * Real.exp ε₀) ^ 2) / γ) *
+        Real.exp (-(ε₀ * (D / L))) *
+        (Real.sqrt (RCLike.re (star g ⬝ᵥ g)) * Real.sqrt (RCLike.re (star h ⬝ᵥ h))) := by
+  let _ : PseudoMetricSpace (ι → ZMod (L * N)) := torusPseudoMetricSpace (L * N)
+  let _ : PseudoMetricSpace ((ι → ZMod (L * N)) × n) := torusColourPseudoMetricSpace (L * N) n
+  have : NeZero (L * N) := ⟨Nat.mul_ne_zero (NeZero.ne L) (NeZero.ne N)⟩
+  have hL : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.one_le
+  have hL0 : (0 : ℝ) < L := by linarith
+  rcases eq_or_ne h 0 with rfl | hh0
+  · simp
+  obtain ⟨b₀, hb₀⟩ := Function.ne_iff.1 hh0
+  set ε := ε₀ / L with hεdef
+  have hε : 0 ≤ ε := div_nonneg hε₀ hL0.le
+  set F : Set (ι → ZMod (L * N)) := {y | ∃ μ i, h ((y, μ), i) ≠ 0}
+  set r : (ι → ZMod (L * N)) → ℝ := fun x ↦ ε * Metric.infDist x F
+  have hlip : ∀ x y, |r x - r y| ≤ ε * torusDist x y := fun x y ↦
+    abs_mul_infDist_sub_mul_infDist_le hε F x y
+  have hr : ∀ x μ, |r x - r (x + Pi.single μ 1)| ≤ ε := fun x μ ↦ (hlip x _).trans (by
+    have := torusDist_add_single_le x μ
+    nlinarith)
+  have hr' : ∀ x μ, |-r x - -r (x + Pi.single μ 1)| ≤ ε := fun x μ ↦ by
+    rw [show -r x - -r (x + Pi.single μ 1) = -(r x - r (x + Pi.single μ 1)) by ring, abs_neg]
+    exact hr x μ
+  set η := Real.sqrt (Fintype.card ι) * (ε₀ * Real.exp ε₀)
+  have hη2 : η ^ 2 = Fintype.card ι * (ε₀ * Real.exp ε₀) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+  have hK : ((L : ℝ) * (Real.exp ε - 1)) ^ 2 ≤ (ε₀ * Real.exp ε₀) ^ 2 := by
+    have h1 := mul_exp_div_sub_one_le hL hε₀
+    have h0 : 0 ≤ (L : ℝ) * (Real.exp ε - 1) :=
+      mul_nonneg hL0.le (by linarith [Real.add_one_le_exp ε])
+    exact pow_le_pow_left₀ h0 h1 2
+  have hcomm : ∀ v, _ ≤ η ^ 2 * RCLike.re (star v ⬝ᵥ v) := fun v ↦
+    (re_star_dotProduct_covariantDiffMatrix_exp_conj_sub_le S U r hr v).trans (by
+      rw [hη2]
+      have hv := re_star_dotProduct_nonneg v
+      gcongr)
+  have hcomm' : ∀ v : (ι → ZMod (L * N)) × n → ℂ,
+      RCLike.re (star ((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦
+          (Real.exp (-r b.1.1) : ℂ)) * ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+            diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (r p.1) : ℂ)) -
+          (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v) ⬝ᵥ
+        ((diagonal (fun b : ((ι → ZMod (L * N)) × ι) × n ↦ (Real.exp (-r b.1.1) : ℂ)) *
+          ((L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *
+            diagonal (fun p : (ι → ZMod (L * N)) × n ↦ (Real.exp (r p.1) : ℂ)) -
+          (L : ℝ) • covariantDiffMatrix (Pi.single · 1) S U) *ᵥ v)) ≤
+        η ^ 2 * RCLike.re (star v ⬝ᵥ v) := fun v ↦ by
+    have h1 := re_star_dotProduct_covariantDiffMatrix_exp_conj_sub_le S U (fun x ↦ -r x) hr' v
+    simp only [neg_neg] at h1
+    refine h1.trans ?_
+    rw [hη2]
+    have hv := re_star_dotProduct_nonneg v
+    gcongr
+  have hconj := fun v ↦ re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian
+    (isHermitian_covariantBlockOperator S o U a)
+    (fun p ↦ sum_cosh_div_sub_one_mul_norm_covariantBlockOperator_apply_le S o U ha hε₀ p)
+    (a := fun p ↦ r p.1) (fun p q ↦ hlip p.1 q.1) v
+  have hh : ∀ b, h b ≠ 0 → r b.1.1 = 0 := fun b hb ↦ by
+    have : b.1.1 ∈ F := show ∃ μ i, h ((b.1.1, μ), i) ≠ 0 from ⟨b.1.2, b.2, hb⟩
+    simp only [r, Metric.infDist_zero_of_mem this, mul_zero]
+  have hg : ∀ b, g b ≠ 0 → ε₀ * (D / L) ≤ r b.1.1 := fun b hb ↦ by
+    have hF : D ≤ Metric.infDist b.1.1 F :=
+      (Metric.le_infDist ⟨b₀.1.1, show ∃ μ i, h ((b₀.1.1, μ), i) ≠ 0 from
+        ⟨b₀.1.2, b₀.2, hb₀⟩⟩).2 fun y hy ↦ by
+          obtain ⟨μ, i, hi⟩ := hy
+          exact hD b ((y, μ), i) hb hi
+    calc ε₀ * (D / L) = ε * D := by rw [hεdef]; ring
+      _ ≤ r b.1.1 := mul_le_mul_of_nonneg_left hF hε
+  have h₀ := norm_star_dotProduct_mulVec_inv_mulVec_conjTranspose_mulVec_le_of_exp_conj hγ hs hB
+    (re_star_dotProduct_smul_covariantDiffMatrix_mulVec_le S o U ha) hconj hcomm hcomm' hh hg
+  rwa [hη2] at h₀
+
 
 end Green
 
