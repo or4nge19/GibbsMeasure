@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.ChamberDirac.Cluster
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The free chamber symbol and its Schur complement
@@ -26,6 +27,22 @@ bounds on the real momenta.
 * `sum_norm_clusterRemainder_chamberSymbol_mulVec_clusterLift_sq_le`,
   `sum_norm_clusterMean_chamberSymbol_mulVec_clusterRemainder_sq_le` (symbol-cross):
   `‖D_hl‖, ‖D_lh‖ ≤ c_lh (2 t(q))^{1/2}` in the chamber measure.
+* `l2_opNorm_chamberSchurSymbol_sub_le` (schur-expansion): `B_m = m + iκγ · sin q + E_m`,
+  `‖E_m‖ ≤ (κρ + 2 c_lh²/(m + g_h)) t(q) ≤ K_ρ t(q)`.
+* `re_dotProduct_chamberSchurSymbol_mulVec_ge` (schur-realpart):
+  `Re ⟨v, B_m v⟩ ≥ (m + ρ c_* t(q)) |v|²`, via `u = J v - H_m D_hl v`
+  (`clusterMean_eq_and_chamberSymbol_mulVec_eq`).
+* `exists_pos_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq` (schur-ellipticity):
+  `|B_m(q) v| ≥ c_e (|q|² + m²)^{1/2} |v|` on `[-π, π]^(n+1)`, `m ≥ 0`.
+
+Here `κ = w_{n+1}/(2(n+1))` (`= 1` for FBM1's weights), `c_lh² = ((|w_{n+1}|/2)(1+|ρ|))²/(n+1)`,
+`g_h = ρ λ_int / 2` and `c_* = min(w_{n+1}, λ_int)/(6(n+1))` (`Model/ChamberDirac/Cluster`).
+
+## Not proved here
+
+The holomorphy of `H_m`, `B_m` in a strip `|Im q_μ| ≤ θ₀`, the derivative bounds
+(schur-inverse-derivatives) and the strip `κ_strip` (FBM1 L555–626): the momentum link field takes
+values in `U(1)`, so complex momenta are outside this file.
 
 ## References
 
@@ -542,5 +559,270 @@ theorem re_dotProduct_chamberSchurSymbol_mulVec_ge (hγ : ∀ μ, (γ μ).IsHerm
     rw [hre, hu]
     nlinarith [mul_le_mul_of_nonneg_left hE' hρ]
   exact le_of_mul_le_mul_left key hN
+
+/-! ### Ellipticity -/
+
+section Ellipticity
+
+omit [DecidableEq s] in
+theorem spinLift_mul (A B : Matrix s s ℂ) : spinLift (A * B) = spinLift A * spinLift B := by
+  ext a b
+  simp [spinLift, mul_apply, Fintype.sum_prod_type]
+
+omit [Fintype s] in
+theorem spinLift_one : spinLift (1 : Matrix s s ℂ) = 1 := by
+  ext a b
+  simp only [spinLift, of_apply, one_apply, Prod.ext_iff]
+  simp
+
+omit [DecidableEq s] [Fintype s] in
+theorem spinLift_sum_smul {ι : Type*} [Fintype ι] (c : ι → ℂ) (A : ι → Matrix s s ℂ) :
+    spinLift (∑ μ, c μ • A μ) = ∑ μ, c μ • spinLift (A μ) := by
+  ext a b
+  simp [spinLift, Matrix.sum_apply]
+
+omit [DecidableEq s] [Fintype s] in
+theorem conjTranspose_spinLift (A : Matrix s s ℂ) : (spinLift A)ᴴ = spinLift Aᴴ := by
+  ext a b
+  simp [spinLift]
+
+/-- **The Dirac part of the Schur symbol**: for a Hermitian Clifford family,
+`|(m + i κ γ · sin q) v|² = (m² + κ² |sin q|²) |v|²`. -/
+theorem sum_norm_diracPart_mulVec_sq (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (m κ : ℝ)
+    (q : Fin (n + 1) → ℝ) (v : Unit × s → ℂ) :
+    ∑ b, ‖(((m : ℂ) • 1 + (κ : ℂ) • (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) •
+        spinLift (γ μ))) *ᵥ v) b‖ ^ 2 =
+      (m ^ 2 + κ ^ 2 * ∑ μ, Real.sin (q μ) ^ 2) * ∑ b, ‖v b‖ ^ 2 := by
+  set S := ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)
+  have hS : S = spinLift (∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • γ μ) := (spinLift_sum_smul _ _).symm
+  have hSH : Sᴴ = S := by
+    rw [hS, conjTranspose_spinLift, conjTranspose_sum]
+    simp only [conjTranspose_smul, (hγ _).eq, Complex.star_def, Complex.conj_ofReal]
+  have hSS : S * S = ((∑ μ, Real.sin (q μ) ^ 2 : ℝ) : ℂ) • 1 := by
+    rw [hS, ← spinLift_mul, sum_smul_mul_sum_smul_of_anticomm hγγ, ← spinLift_one]
+    ext a b
+    simp [spinLift, sq]
+  set D := (m : ℂ) • (1 : Matrix (Unit × s) (Unit × s) ℂ) + (κ : ℂ) • (Complex.I • S)
+  have hDD : Dᴴ * D = ((m ^ 2 + κ ^ 2 * ∑ μ, Real.sin (q μ) ^ 2 : ℝ) : ℂ) • 1 := by
+    simp only [D, conjTranspose_add, conjTranspose_smul, conjTranspose_one, hSH,
+      Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
+    simp only [add_mul, mul_add, Matrix.one_mul, Matrix.mul_one,
+      smul_mul_assoc, mul_smul_comm, hSS, smul_smul]
+    match_scalars
+    · ring_nf
+      rw [Complex.I_sq]
+      ring
+    · ring
+  have hv : star v ⬝ᵥ v = ((∑ b, ‖v b‖ ^ 2 : ℝ) : ℂ) := by
+    rw [star_dotProduct_self_eq]
+    rfl
+  rw [← re_star_dotProduct_self, ← star_dotProduct_conjTranspose_mulVec D v, mulVec_mulVec,
+    hDD, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul, hv, ← Complex.ofReal_mul]
+  exact Complex.ofReal_re _
+
+/-- `|sin q|² ≥ t(q)` once `t(q) ≤ 1`. -/
+theorem wilsonT_le_sum_sin_sq {q : Fin (n + 1) → ℝ} (ht : wilsonT q ≤ 1) :
+    wilsonT q ≤ ∑ μ, Real.sin (q μ) ^ 2 := by
+  refine sum_le_sum fun μ _ ↦ ?_
+  have h1 : 1 - Real.cos (q μ) ≤ wilsonT q :=
+    single_le_sum (f := fun μ ↦ 1 - Real.cos (q μ))
+      (fun ν _ ↦ by linarith [Real.cos_le_one (q ν)]) (mem_univ μ)
+  have hc : 0 ≤ Real.cos (q μ) := by linarith
+  nlinarith [Real.sin_sq_add_cos_sq (q μ), Real.cos_le_one (q μ)]
+
+/-- On the cube `[-π, π]^(n+1)`, `t(q) ≥ (2/π²) |q|²`. -/
+theorem two_div_pi_sq_mul_sum_sq_le_wilsonT {q : Fin (n + 1) → ℝ} (hq : ∀ μ, |q μ| ≤ Real.pi) :
+    2 / Real.pi ^ 2 * ∑ μ, q μ ^ 2 ≤ wilsonT q := by
+  rw [mul_sum]
+  exact sum_le_sum fun μ _ ↦ by linarith [Real.cos_le_one_sub_mul_cos_sq (hq μ)]
+
+open scoped Matrix.Norms.L2Operator in
+/-- **The Dirac regime of ellipticity**: if `‖B - (m + i κ γ · sin q)‖ ≤ K t(q)` with
+`t(q) ≤ 1` and `K² t(q) ≤ κ²/4`, then `|B v|² ≥ (1/4) (m² + κ² t(q)) |v|²`. -/
+theorem quarter_mul_le_sum_norm_mulVec_sq_of_l2_opNorm_sub_le (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    {B : Matrix (Unit × s) (Unit × s) ℂ} {m κ K : ℝ} (q : Fin (n + 1) → ℝ) (hκ : 0 ≤ κ)
+    (hK : 0 ≤ K)
+    (hB : ‖B - ((m : ℂ) • 1 + (κ : ℂ) •
+      (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)))‖ ≤ K * wilsonT q)
+    (ht1 : wilsonT q ≤ 1) (htK : K ^ 2 * wilsonT q ≤ κ ^ 2 / 4) (v : Unit × s → ℂ) :
+    1 / 4 * (m ^ 2 + κ ^ 2 * wilsonT q) * ∑ b, ‖v b‖ ^ 2 ≤ ∑ b, ‖(B *ᵥ v) b‖ ^ 2 := by
+  set D := (m : ℂ) • (1 : Matrix (Unit × s) (Unit × s) ℂ) + (κ : ℂ) •
+    (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ))
+  set t := wilsonT q
+  have ht : 0 ≤ t := wilsonT_nonneg q
+  set V := ∑ b, ‖v b‖ ^ 2
+  set X2 := ∑ b, ‖(B *ᵥ v) b‖ ^ 2
+  have hV0 : 0 ≤ V := sum_nonneg fun _ _ ↦ by positivity
+  have hX0 : 0 ≤ X2 := sum_nonneg fun _ _ ↦ by positivity
+  have hσ : t ≤ ∑ μ, Real.sin (q μ) ^ 2 := wilsonT_le_sum_sin_sq ht1
+  have hD : ∑ b, ‖(D *ᵥ v) b‖ ^ 2 = (m ^ 2 + κ ^ 2 * ∑ μ, Real.sin (q μ) ^ 2) * V :=
+    sum_norm_diracPart_mulVec_sq hγ hγγ m κ q v
+  have hEv := sum_norm_mulVec_sq_le (B - D) v
+  set Y := √(∑ b, ‖(D *ᵥ v) b‖ ^ 2)
+  set Z := √(∑ b, ‖((B - D) *ᵥ v) b‖ ^ 2)
+  set X := √X2
+  set a := √V
+  have hXYZ : Y ≤ X + Z := by
+    have h := sqrt_re_star_dotProduct_add_le (B *ᵥ v) (-((B - D) *ᵥ v))
+    simp only [re_star_dotProduct_self, Pi.neg_apply, norm_neg] at h
+    have hsum : B *ᵥ v + -((B - D) *ᵥ v) = D *ᵥ v := by
+      rw [sub_mulVec]
+      abel
+    rwa [hsum] at h
+  have hZ : Z ≤ K * t * a := by
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ K * t * a)]
+    refine Real.sqrt_le_sqrt (hEv.trans ?_)
+    rw [mul_pow, Real.sq_sqrt hV0]
+    gcongr
+  set r := √(m ^ 2 + κ ^ 2 * t)
+  have hY : r * a ≤ Y := by
+    change √(m ^ 2 + κ ^ 2 * t) * √V ≤ √(∑ b, ‖(D *ᵥ v) b‖ ^ 2)
+    rw [← Real.sqrt_mul (by positivity), hD]
+    exact Real.sqrt_le_sqrt (by gcongr)
+  have hst : K * t ≤ r / 2 := by
+    have h1 : K * √t ≤ κ / 2 := by
+      rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow,
+        Real.sq_sqrt ht]
+      linarith
+    have h2 : κ * √t ≤ r := by
+      rw [← pow_le_pow_iff_left₀ (by positivity) (Real.sqrt_nonneg _) two_ne_zero, mul_pow,
+        Real.sq_sqrt ht, Real.sq_sqrt (by positivity)]
+      nlinarith [sq_nonneg m]
+    calc K * t = K * √t * √t := by rw [mul_assoc, Real.mul_self_sqrt ht]
+      _ ≤ κ / 2 * √t := by gcongr
+      _ ≤ r / 2 := by linarith
+  have hX : r / 2 * a ≤ X := by
+    have := mul_le_mul_of_nonneg_right hst (Real.sqrt_nonneg V)
+    linarith
+  have hX2 : (r / 2 * a) ^ 2 ≤ X2 := by
+    rw [← Real.sq_sqrt hX0]
+    exact pow_le_pow_left₀ (by positivity) hX 2
+  rw [mul_pow, div_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hV0] at hX2
+  linarith
+
+/-- `min(1, 2κ²/π²) (|q|² + m²) ≤ m² + κ² t(q)` on the cube. -/
+theorem min_mul_le_sq_add_mul_wilsonT {q : Fin (n + 1) → ℝ} (hq : ∀ μ, |q μ| ≤ Real.pi)
+    (m κ : ℝ) :
+    min 1 (2 * κ ^ 2 / Real.pi ^ 2) * (∑ μ, q μ ^ 2 + m ^ 2) ≤ m ^ 2 + κ ^ 2 * wilsonT q := by
+  have hq' := two_div_pi_sq_mul_sum_sq_le_wilsonT hq
+  have h1 := min_le_left 1 (2 * κ ^ 2 / Real.pi ^ 2)
+  have h2 := min_le_right 1 (2 * κ ^ 2 / Real.pi ^ 2)
+  have hq0 : 0 ≤ ∑ μ, q μ ^ 2 := sum_nonneg fun _ _ ↦ sq_nonneg _
+  have e1 : 2 * κ ^ 2 / Real.pi ^ 2 * ∑ μ, q μ ^ 2 ≤ κ ^ 2 * wilsonT q := by
+    calc 2 * κ ^ 2 / Real.pi ^ 2 * ∑ μ, q μ ^ 2 =
+          κ ^ 2 * (2 / Real.pi ^ 2 * ∑ μ, q μ ^ 2) := by ring
+      _ ≤ κ ^ 2 * wilsonT q := mul_le_mul_of_nonneg_left hq' (sq_nonneg κ)
+  calc min 1 (2 * κ ^ 2 / Real.pi ^ 2) * (∑ μ, q μ ^ 2 + m ^ 2) =
+        min 1 (2 * κ ^ 2 / Real.pi ^ 2) * ∑ μ, q μ ^ 2 +
+          min 1 (2 * κ ^ 2 / Real.pi ^ 2) * m ^ 2 := by ring
+    _ ≤ 2 * κ ^ 2 / Real.pi ^ 2 * ∑ μ, q μ ^ 2 + 1 * m ^ 2 :=
+        add_le_add (mul_le_mul_of_nonneg_right h2 hq0) (mul_le_mul_of_nonneg_right h1 (sq_nonneg m))
+    _ ≤ m ^ 2 + κ ^ 2 * wilsonT q := by linarith
+
+/-- `c² (|q|² + m²) ≤ L²` once `c ≤ 1`, `c π √(n+1) ≤ L - m`, `m ≥ 0`, on the cube. -/
+theorem sq_mul_sum_sq_add_sq_le {q : Fin (n + 1) → ℝ} (hq : ∀ μ, |q μ| ≤ Real.pi) {m c L : ℝ}
+    (hm : 0 ≤ m) (hc0 : 0 ≤ c) (hc1 : c ≤ 1) (hcL : c * (Real.pi * √((n : ℝ) + 1)) ≤ L - m) :
+    c ^ 2 * (∑ μ, q μ ^ 2 + m ^ 2) ≤ L ^ 2 := by
+  set P := Real.pi * √((n : ℝ) + 1)
+  have hP : 0 ≤ P := by positivity
+  have hq2 : ∑ μ, q μ ^ 2 ≤ P ^ 2 := by
+    calc ∑ μ, q μ ^ 2 ≤ ∑ _μ : Fin (n + 1), Real.pi ^ 2 :=
+          sum_le_sum fun μ _ ↦ by
+            rw [← sq_abs]
+            exact pow_le_pow_left₀ (abs_nonneg _) (hq μ) 2
+      _ = P ^ 2 := by
+        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_pow,
+          Real.sq_sqrt (by positivity)]
+        push_cast
+        ring
+  have hcm : c * (m + P) ≤ L := by nlinarith
+  have h1 : ∑ μ, q μ ^ 2 + m ^ 2 ≤ (m + P) ^ 2 := by nlinarith
+  calc c ^ 2 * (∑ μ, q μ ^ 2 + m ^ 2) ≤ c ^ 2 * (m + P) ^ 2 := by gcongr
+    _ = (c * (m + P)) ^ 2 := by ring
+    _ ≤ L ^ 2 := pow_le_pow_left₀ (by positivity) hcm 2
+
+open scoped Matrix.Norms.L2Operator in
+/-- **FBM1 (schur-ellipticity)** on the cube `[-π, π]^(n+1)`: there is `C = c_e² > 0`, depending
+only on `n`, the weights and `ρ`, with `|B_m(q) v|² ≥ C (|q|² + m²) |v|²` for every `m ≥ 0`. The
+proof is FBM1's: with `κ = w_{n+1}/(2(n+1))`, `K = κ ρ + 2 c_lh² / g_h` and
+`t₀ = min(1, κ²/(4K²))`, the Dirac part `m + iκγ · sin q` dominates for `t(q) ≤ t₀`
+(`quarter_mul_le_sum_norm_mulVec_sq_of_l2_opNorm_sub_le`), and the real part
+(`re_dotProduct_chamberSchurSymbol_mulVec_ge`) for `t(q) ≥ t₀`; the constant is
+`C = min((1/4) min(1, 2κ²/π²), c²)`, `c = min(1, ρ c_* t₀ / (π √(n+1)))`. -/
+theorem exists_pos_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ C > 0, ∀ m : ℝ, 0 ≤ m → ∀ q : Fin (n + 1) → ℝ, (∀ μ, |q μ| ≤ Real.pi) →
+      ∀ v : Unit × s → ℂ, C * (∑ μ, q μ ^ 2 + m ^ 2) * ∑ b, ‖v b‖ ^ 2 ≤
+        ∑ b, ‖(chamberSchurSymbol γ w ρ m q *ᵥ v) b‖ ^ 2 := by
+  have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
+  set κ := w (Fin.last (n + 1)) / (2 * (n + 1))
+  set c2 := (|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)
+  set g := ρ * internalGap w / 2
+  set K := κ * ρ + 2 * c2 / g
+  set cs := min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))
+  set t0 := min 1 (κ ^ 2 / (4 * K ^ 2))
+  set c := min 1 (ρ * cs * t0 / (Real.pi * √((n : ℝ) + 1)))
+  have hκ : 0 < κ := by have := hw0 (Fin.last (n + 1)); positivity
+  have hg : 0 < g := by positivity
+  have hK : 0 < K := by positivity
+  have hcs : 0 < cs := div_pos (lt_min (hw0 _) hlam) (by positivity)
+  have ht0 : 0 < t0 := lt_min one_pos (by positivity)
+  have hc : 0 < c := lt_min one_pos (by positivity)
+  set C1 := 1 / 4 * min 1 (2 * κ ^ 2 / Real.pi ^ 2)
+  refine ⟨min C1 (c ^ 2), lt_min (by positivity) (by positivity), ?_⟩
+  intro m hm q hq v
+  have hmg : 0 < m + ρ * internalGap w / 2 := by positivity
+  set t := wilsonT q
+  have hV0 : 0 ≤ ∑ b, ‖v b‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
+  rcases le_or_gt t t0 with hsmall | hlarge
+  · have hE : ‖chamberSchurSymbol γ w ρ m q - ((m : ℂ) • 1 + (κ : ℂ) •
+        (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)))‖ ≤
+        (κ * ρ + 2 * c2 / (m + g)) * t :=
+      l2_opNorm_chamberSchurSymbol_sub_le hγ hγγ hw hρ.le (fun i ↦ (hw0 i).le) hmg q
+    have hEK : κ * ρ + 2 * c2 / (m + g) ≤ K := by
+      have : 2 * c2 / (m + g) ≤ 2 * c2 / g :=
+        div_le_div_of_nonneg_left (by positivity) hg (by linarith)
+      linarith
+    have htK : K ^ 2 * t ≤ κ ^ 2 / 4 := by
+      have := hsmall.trans (min_le_right _ _)
+      rw [le_div_iff₀ (by positivity)] at this
+      linarith
+    have h1 := quarter_mul_le_sum_norm_mulVec_sq_of_l2_opNorm_sub_le hγ hγγ q hκ.le hK.le
+      (hE.trans (mul_le_mul_of_nonneg_right hEK (wilsonT_nonneg q)))
+      (hsmall.trans (min_le_left _ _)) htK v
+    have h2 := min_mul_le_sq_add_mul_wilsonT hq m κ
+    calc min C1 (c ^ 2) * (∑ μ, q μ ^ 2 + m ^ 2) * ∑ b, ‖v b‖ ^ 2 ≤
+          C1 * (∑ μ, q μ ^ 2 + m ^ 2) * ∑ b, ‖v b‖ ^ 2 := by
+          gcongr
+          exact min_le_left _ _
+      _ ≤ 1 / 4 * (m ^ 2 + κ ^ 2 * t) * ∑ b, ‖v b‖ ^ 2 := by
+          rw [mul_assoc (1 / 4 : ℝ)]
+          gcongr
+      _ ≤ _ := h1
+  · have hre := re_dotProduct_chamberSchurSymbol_mulVec_ge hγ hρ.le (fun i ↦ (hw0 i).le) hm hmg q
+      v
+    have hL : (m + ρ * cs * t0) * ∑ b, ‖v b‖ ^ 2 ≤
+        RCLike.re (star v ⬝ᵥ (chamberSchurSymbol γ w ρ m q *ᵥ v)) := by
+      refine le_trans ?_ hre
+      gcongr
+    have h1 := sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq (by positivity) v hL
+    have h2 := sq_mul_sum_sq_add_sq_le hq hm hc.le (min_le_left _ _)
+      (L := m + ρ * cs * t0) (by
+        have := min_le_right 1 (ρ * cs * t0 / (Real.pi * √((n : ℝ) + 1)))
+        calc c * (Real.pi * √((n : ℝ) + 1)) ≤
+              ρ * cs * t0 / (Real.pi * √((n : ℝ) + 1)) * (Real.pi * √((n : ℝ) + 1)) := by
+              gcongr
+          _ = m + ρ * cs * t0 - m := by field_simp; ring)
+    calc min C1 (c ^ 2) * (∑ μ, q μ ^ 2 + m ^ 2) * ∑ b, ‖v b‖ ^ 2 ≤
+          c ^ 2 * (∑ μ, q μ ^ 2 + m ^ 2) * ∑ b, ‖v b‖ ^ 2 := by
+          gcongr
+          exact min_le_right _ _
+      _ ≤ (m + ρ * cs * t0) ^ 2 * ∑ b, ‖v b‖ ^ 2 := by gcongr
+      _ ≤ _ := h1
+
+end Ellipticity
 
 end AffineSignedPerm

@@ -14,7 +14,8 @@ public import Mathlib.Analysis.Matrix.Spectrum
 For the `L²` operator norm on `Matrix n n 𝕜` (scope `Matrix.Norms.L2Operator`):
 
 * `l2_opNorm_one_le`: `‖1‖ ≤ 1`; `sum_norm_mulVec_sq_le`: `‖A v‖² ≤ ‖A‖² ‖v‖²` as sums, and
-  conversely `l2_opNorm_le_of_sum_norm_mulVec_sq_le`.
+  conversely `l2_opNorm_le_of_sum_norm_mulVec_sq_le`; `sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq`:
+  `L ‖v‖² ≤ Re ⟨v, A v⟩` gives `L² ‖v‖² ≤ ‖A v‖²`.
 * `abs_eigenvalues_le_l2_opNorm`: the eigenvalues of a Hermitian matrix are bounded by its norm.
 * `norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ card n` (`|det A|² = det (Aᴴ A)` is the product of
   the eigenvalues of `Aᴴ A`, each at most `‖Aᴴ A‖ = ‖A‖²`).
@@ -53,6 +54,32 @@ theorem l2_opNorm_le_of_sum_norm_mulVec_sq_le {A : Matrix n n 𝕜} {C : ℝ} (h
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   rw [EuclideanSpace.norm_sq_eq, mul_pow, EuclideanSpace.norm_sq_eq, ofLp_toEuclideanCLM]
   exact h v.ofLp
+
+omit [DecidableEq n] in
+/-- **A coercive real part bounds below**: if `L ‖v‖² ≤ Re ⟨v, A v⟩` with `L ≥ 0`, then
+`L² ‖v‖² ≤ ‖A v‖²` (Cauchy–Schwarz). -/
+theorem sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq {A : Matrix n n 𝕜} {L : ℝ} (hL : 0 ≤ L)
+    (v : n → 𝕜) (h : L * ∑ i, ‖v i‖ ^ 2 ≤ RCLike.re (star v ⬝ᵥ (A *ᵥ v))) :
+    L ^ 2 * ∑ i, ‖v i‖ ^ 2 ≤ ∑ i, ‖(A *ᵥ v) i‖ ^ 2 := by
+  set x : EuclideanSpace 𝕜 n := WithLp.toLp 2 v
+  set y : EuclideanSpace 𝕜 n := WithLp.toLp 2 (A *ᵥ v)
+  have hx : ∑ i, ‖v i‖ ^ 2 = ‖x‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]
+  have hy : ∑ i, ‖(A *ᵥ v) i‖ ^ 2 = ‖y‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]
+  have hCS : RCLike.re (star v ⬝ᵥ (A *ᵥ v)) ≤ ‖x‖ * ‖y‖ := by
+    have : star v ⬝ᵥ (A *ᵥ v) = inner 𝕜 x y := by
+      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    rw [this]
+    exact (RCLike.re_le_norm _).trans (norm_inner_le_norm x y)
+  rw [hx, hy]
+  rw [hx] at h
+  rcases (norm_nonneg x).eq_or_lt with h0 | hpos
+  · rw [← h0]
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero]
+    positivity
+  · have h1 : L * ‖x‖ * ‖x‖ ≤ ‖y‖ * ‖x‖ := by nlinarith
+    have h2 : L * ‖x‖ ≤ ‖y‖ := le_of_mul_le_mul_right h1 hpos
+    have h3 := pow_le_pow_left₀ (by positivity) h2 2
+    rwa [mul_pow] at h3
 
 theorem l2_opNorm_one_le : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := by
   rw [← diagonal_one, l2_opNorm_diagonal]
