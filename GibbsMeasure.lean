@@ -745,3 +745,6 @@ public import GibbsMeasure.Model.AbelianGauge.ChamberLawIsometry
 public import GibbsMeasure.Model.AbelianGauge.CubicPeriods
 public import GibbsMeasure.Model.AbelianGauge.DiagonalCharacter
 public import GibbsMeasure.Model.AbelianGauge.CubicIsometry
+public import GibbsMeasure.Specification.PolynomialReduction
+public import GibbsMeasure.Model.AbelianGauge.CrossingExpansion
+public import GibbsMeasure.Model.AbelianGauge.CrossingInsertion
