@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 
 For the `L²` operator norm on `Matrix n n 𝕜` (scope `Matrix.Norms.L2Operator`):
 
-* `l2_opNorm_one_le`: `‖1‖ ≤ 1`.
+* `l2_opNorm_one_le`: `‖1‖ ≤ 1`; `sum_norm_mulVec_sq_le`: `‖A v‖² ≤ ‖A‖² ‖v‖²` as sums.
 * `abs_eigenvalues_le_l2_opNorm`: the eigenvalues of a Hermitian matrix are bounded by its norm.
 * `norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ card n` (`|det A|² = det (Aᴴ A)` is the product of
   the eigenvalues of `Aᴴ A`, each at most `‖Aᴴ A‖ = ‖A‖²`).
@@ -36,6 +36,13 @@ open scoped Matrix.Norms.L2Operator
 namespace Matrix
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+
+/-- `‖A v‖² ≤ ‖A‖² ‖v‖²` for the `L²` operator norm, with the squared norms as sums. -/
+theorem sum_norm_mulVec_sq_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (v : n → 𝕜) :
+    ∑ i, ‖(A *ᵥ v) i‖ ^ 2 ≤ ‖A‖ ^ 2 * ∑ j, ‖v j‖ ^ 2 := by
+  have h := pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_mulVec A (WithLp.toLp 2 v)) 2
+  rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
+  simpa using h
 
 theorem l2_opNorm_one_le : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := by
   rw [← diagonal_one, l2_opNorm_diagonal]
