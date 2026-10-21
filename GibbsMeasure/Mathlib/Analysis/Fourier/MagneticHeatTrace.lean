@@ -1097,4 +1097,93 @@ theorem exists_norm_heatTrace_sub_le (Θ : ι → ι → ℝ) (h : ℝ → (ι �
 
 end HeatTrace
 
+/-! ### The heat coefficients are Brillouin-zone averages of the functional calculus -/
+
+section Symbol
+
+open scoped Matrix.Norms.L2Operator
+open MeasureTheory
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [DecidableEq ι] in
+theorem norm_symb_le (k : (ι → ℤ) →₀ Matrix n n ℂ) (κ : ι → ℝ) : ‖symb k κ‖ ≤ l1 k := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun v _ ↦ ?_)
+  refine (norm_smul_le _ _).trans (le_of_eq ?_)
+  rw [neg_mul, ← neg_mul, ← Complex.ofReal_neg, norm_exp_ofReal_mul_I, one_mul]
+
+omit [DecidableEq ι] in
+theorem norm_trace_le (A : Matrix n n ℂ) : ‖A.trace‖ ≤ Fintype.card n * ‖A‖ := by
+  rw [Matrix.trace]
+  refine (norm_sum_le _ _).trans ?_
+  calc ∑ i, ‖Matrix.diag A i‖ ≤ ∑ _i : n, ‖A‖ :=
+        Finset.sum_le_sum fun i _ ↦ norm_apply_le_l2_opNorm A i i
+    _ = Fintype.card n * ‖A‖ := by simp
+
+omit [DecidableEq ι] in
+theorem continuous_symb (k : (ι → ℤ) →₀ Matrix n n ℂ) : Continuous (symb k) := by
+  unfold symb symbOn
+  exact continuous_finset_sum _ fun v _ ↦ continuous_monoSymbol v (k v)
+
+open Nat in
+/-- **The heat coefficients of a kernel jet are Brillouin-zone averages of the traced
+functional calculus of `λ ↦ e^{-σλ}`**, if the symbol of the kernel of order zero is scalar. -/
+theorem heatCoeff_eq_integral (Θ : ι → ι → ℝ) (hΘ : ∀ a b, Θ b a = -Θ a b)
+    (ε : (ι → ℝ) → ℝ) (hε : ∀ κ a, LineDifferentiableAt ℝ ε κ (Pi.single a 1))
+    (hε' : ∀ κ a c, LineDifferentiableAt ℝ (MagneticSymbol.pderiv a ε) κ (Pi.single c 1))
+    (J : KJet ι n) (h₀ : ∀ κ, symb J.k₀ κ = (ε κ : ℂ) • 1) {r : ℕ}
+    (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) (σ : ℝ) (j : Fin 3) :
+    heatCoeff Θ J σ j = ((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹ *
+      ∫ κ in brillouinZone ι, (![(MagneticSymbol.funCalc Θ ε (symb J.k₁) (symb J.k₂)
+        (MagneticSymbol.Jet3.expNeg σ)).c₀, (MagneticSymbol.funCalc Θ ε (symb J.k₁) (symb J.k₂)
+          (MagneticSymbol.Jet3.expNeg σ)).c₁, (MagneticSymbol.funCalc Θ ε (symb J.k₁)
+            (symb J.k₂) (MagneticSymbol.Jet3.expNeg σ)).c₂] j κ).trace := by
+  obtain ⟨D', L', hD', hL', hpow⟩ := exists_l1_pow_comp_le Θ J hJ
+  set c : ℕ → ℂ := fun N ↦ (((-σ) ^ N / N ! : ℝ) : ℂ)
+  set F := MagneticSymbol.funCalc Θ ε (symb J.k₁) (symb J.k₂) with hF
+  -- the symbol of the kernels of the powers
+  have hsymb (N : ℕ) (κ : ι → ℝ) : symb ((KJet.pow (intPhase Θ) J N).comp j) κ =
+      ![(F (MagneticSymbol.Jet3.powJ N)).c₀, (F (MagneticSymbol.Jet3.powJ N)).c₁,
+        (F (MagneticSymbol.Jet3.powJ N)).c₂] j κ := by
+    have := KJet.symb_pow Θ hΘ ε hε hε' J h₀ N
+    fin_cases j
+    · exact congrFun (congrArg MagneticSymbol.Jet.c₀ this) κ
+    · exact congrFun (congrArg MagneticSymbol.Jet.c₁ this) κ
+    · exact congrFun (congrArg MagneticSymbol.Jet.c₂ this) κ
+  -- pointwise sums
+  have hlim (κ : ι → ℝ) : HasSum (fun N ↦ c N * (symb ((KJet.pow (intPhase Θ) J N).comp j) κ).trace)
+      (![(F (MagneticSymbol.Jet3.expNeg σ)).c₀, (F (MagneticSymbol.Jet3.expNeg σ)).c₁,
+        (F (MagneticSymbol.Jet3.expNeg σ)).c₂] j κ).trace := by
+    obtain ⟨h0, h1, h2⟩ := MagneticSymbol.hasSum_funCalc_powJ Θ ε (symb J.k₁) (symb J.k₂) σ κ
+    have htr := fun {f : ℕ → Matrix n n ℂ} {a : Matrix n n ℂ} (hf : HasSum f a) ↦
+      hf.mapL (Matrix.traceLinearMap n ℂ ℂ).toContinuousLinearMap
+    simp_rw [hsymb]
+    fin_cases j
+    · refine (htr h0).congr_fun fun N ↦ ?_
+      simp [c, hF]
+    · refine (htr h1).congr_fun fun N ↦ ?_
+      simp [c, hF]
+    · refine (htr h2).congr_fun fun N ↦ ?_
+      simp [c, hF]
+  haveI : IsFiniteMeasure (volume.restrict (brillouinZone ι)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact isCompact_brillouinZone.measure_lt_top⟩
+  have hint := hasSum_integral_of_dominated_convergence (μ := volume.restrict (brillouinZone ι))
+    (F := fun N κ ↦ c N * (symb ((KJet.pow (intPhase Θ) J N).comp j) κ).trace)
+    (bound := fun N _ ↦ ‖c N‖ * (Fintype.card n * (D' * L' ^ N)))
+    (fun N ↦ ((continuous_const.mul (continuous_symb _).matrix_trace)).aestronglyMeasurable)
+    (fun N ↦ Filter.Eventually.of_forall fun κ ↦ by
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left ((norm_trace_le _).trans (mul_le_mul_of_nonneg_left
+        ((norm_symb_le _ κ).trans (hpow N j)) (Nat.cast_nonneg _))) (norm_nonneg _))
+    (Filter.Eventually.of_forall fun κ ↦ ((summable_exp_mul σ L').mul_left
+      (Fintype.card n * D')).congr fun N ↦ by ring)
+    (integrable_const _)
+    (Filter.Eventually.of_forall hlim)
+  rw [← hint.tsum_eq, heatCoeff, ← tsum_mul_left]
+  refine tsum_congr fun N ↦ ?_
+  rw [integral_const_mul, ← integral_brillouinZone_symb]
+  ring
+
+end Symbol
+
 end MagneticKernel
