@@ -31,6 +31,7 @@ range covariant operator is a finite sum of the **magnetic monomials**
 * `pairing_mono_mono`: **the adjoint** of `mono v A` is `mono (-v) Aᴴ`:
   `⟪mono v A c, mono w B c⟫ = ⟪c, mono (w - v) (e^{iθ(-v, w)} Aᴴ B) c⟫` for the pairing
   `⟪c, d⟫ = ∑' x, c(x)ᴴ d(x)`.
+* `pairing_sum_mono`: the pairing of two sums of monomials is a sum of monomials.
 * `mono_zero`: the diagonal of `mono v A` is `A` at `v = 0`, independent of the site (the trace
   per cell is `tr A₀`).
 
@@ -218,6 +219,29 @@ theorem mono_smul (v : G) (z : ℂ) (A : Matrix m m' ℂ) (c : G → m' → ℂ)
     mono θ v (z • A) c = z • mono θ v A c := by
   funext x
   simp only [mono, Matrix.smul_mulVec, Pi.smul_apply, smul_comm z]
+
+omit [AddCommGroup G] in
+/-- The pairing is additive in the first argument. -/
+theorem pairing_sum_left {β : Type*} (s : Finset β) {d : β → G → m → ℂ}
+    (hd : ∀ i ∈ s, (Function.support (d i)).Finite) (c : G → m → ℂ) :
+    pairing (∑ i ∈ s, d i) c = ∑ i ∈ s, pairing (d i) c := by
+  unfold pairing
+  rw [← Summable.tsum_finsetSum fun i hi ↦ summable_dotProduct (hd i hi)]
+  refine tsum_congr fun x ↦ ?_
+  rw [Finset.sum_apply, star_sum, sum_dotProduct]
+
+/-- **The pairing of two sums of monomials** of a finitely supported field:
+`⟪∑_a mono v_a A_a c, ∑_b mono v_b A_b c⟫ = ∑_{a,b} ⟪c, mono (v_b - v_a)
+(e^{iθ(-v_a, v_b)} A_aᴴ A_b) c⟫`, for alternating `θ`. -/
+theorem pairing_sum_mono (hθ : ∀ x, θ x x = 0) {β : Type*} (s : Finset β) (v : β → G)
+    (A : β → Matrix m m' ℂ) {c : G → m' → ℂ} (hc : (Function.support c).Finite) :
+    pairing (∑ a ∈ s, mono θ (v a) (A a) c) (∑ b ∈ s, mono θ (v b) (A b) c) =
+      ∑ a ∈ s, ∑ b ∈ s,
+        pairing c (mono θ (v b - v a) (phase θ (-v a) (v b) • ((A a)ᴴ * A b)) c) := by
+  rw [pairing_sum_left s fun a _ ↦ finite_support_mono hc (v a) (A a)]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [pairing_sum (finite_support_mono hc (v a) (A a))]
+  exact Finset.sum_congr rfl fun b _ ↦ pairing_mono_mono hθ _ _ _ _ _ _
 
 end Support
 
