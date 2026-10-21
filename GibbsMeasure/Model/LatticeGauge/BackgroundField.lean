@@ -90,10 +90,13 @@ neighbourhoods are those of the implicit function theorem on the finite lattice:
 the volume, and no constant of (7)–(10) (`a₁`, `B₃`, `M(ε₁)`) is produced; `Z b = O(b)` has a
 volume-dependent constant; the volume-uniform version needs the decay of the inverse of the
 bordered Hessian in sup norms. (3) Uniqueness is local in the axial chart, not among all regular
-configurations. (4) The minimum property (the critical point is the minimiser of the real action
-on `{M(U) = V}`) is not proved. (5) The covariance (181) is proved for constant gauge
-transformations only; the neighbourhood depends on `g`. (6) The gauge group is `U(n)` (`SU(n)`
-needs the traceless constraint values).
+configurations. (4) The minimum property is not proved in this file; it is
+`IsBackgroundFieldChart.eventually_isMinOn` (`BackgroundField/Minimum.lean`). (5) The covariance
+(181) is proved here for constant gauge transformations, with a neighbourhood depending on `g`;
+for site-dependent `v` near `1` it is `IsBackgroundFieldChart.eventually_axialGaugeChart`
+(`BackgroundField/Covariance.lean`). (6) The gauge group is `U(n)`; `SU(n)`, with traceless
+constraint values, is `exists_backgroundField_specialUnitary`
+(`BackgroundField/SpecialUnitary.lean`).
 -/
 
 @[expose] public section
