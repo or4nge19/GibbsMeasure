@@ -45,11 +45,11 @@ open Finset
 
 namespace SimpleGraph
 
-variable {α B : Type*} (G : SimpleGraph α)
+variable {α B : Type*} (G : SimpleGraph α) {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-! ### Restriction to the family -/
 
-theorem clusterTerm_comap_val (w : α → ℂ) (Λ : Finset α) (n : ℕ) :
+theorem clusterTerm_comap_val (w : α → 𝔸) (Λ : Finset α) (n : ℕ) :
     (G.comap ((↑) : Λ → α)).clusterTerm (fun x => w x) univ n = G.clusterTerm w Λ n := by
   rw [clusterTerm, clusterTerm, sum_piFinset_eq_sum_subtype Λ, Fintype.piFinset_univ]
   congr 1
@@ -59,7 +59,7 @@ theorem clusterTerm_comap_val (w : α → ℂ) (Λ : Finset α) (n : ℕ) :
 
 variable [DecidableEq B] (supp : α → Finset B)
 
-theorem localClusterTerm_comap_val (w : α → ℂ) (Λ : Finset α) (Y : Finset B) (n : ℕ) :
+theorem localClusterTerm_comap_val (w : α → 𝔸) (Λ : Finset α) (Y : Finset B) (n : ℕ) :
     (G.comap ((↑) : Λ → α)).localClusterTerm (fun x => supp x) (fun x => w x) univ Y n =
       G.localClusterTerm supp w Λ Y n := by
   rw [localClusterTerm, localClusterTerm, sum_filter, sum_filter, sum_piFinset_eq_sum_subtype Λ,
@@ -70,7 +70,7 @@ theorem localClusterTerm_comap_val (w : α → ℂ) (Λ : Finset α) (Y : Finset
   rfl
 
 /-- The local terms of a finite family `Λ` are those of the graph restricted to `Λ`. -/
-theorem localClusterSum_comap_val (w : α → ℂ) (Λ : Finset α) (Y : Finset B) :
+theorem localClusterSum_comap_val (w : α → 𝔸) (Λ : Finset α) (Y : Finset B) :
     (G.comap ((↑) : Λ → α)).localClusterSum (fun x => supp x) (fun x => w x) univ Y =
       G.localClusterSum supp w Λ Y := by
   simp only [localClusterSum, localClusterTerm_comap_val]
@@ -81,11 +81,11 @@ theorem biUnion_univ_comap_val (Λ : Finset α) :
   simp
 
 /-- The local terms vanish off the union of the supports of `Λ`. -/
-theorem localClusterSum_eq_zero_of_not_subset (w : α → ℂ) {Λ : Finset α} {Y : Finset B}
+theorem localClusterSum_eq_zero_of_not_subset (w : α → 𝔸) {Λ : Finset α} {Y : Finset B}
     (hY : ¬ Y ⊆ Λ.biUnion supp) : G.localClusterSum supp w Λ Y = 0 := by
   unfold localClusterSum
   convert tsum_zero with n
-  rw [localClusterTerm_eq_mul, sum_eq_zero, mul_zero]
+  rw [localClusterTerm, sum_eq_zero, smul_zero]
   intro X hX
   rw [mem_filter, Fintype.mem_piFinset] at hX
   refine absurd ?_ hY
@@ -97,7 +97,7 @@ the clusters by the union of the `f (supp x)` gives the same local terms as grou
 union of the `supp x`. -/
 theorem localClusterSum_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Finset B'}
     (hf : Function.Injective f) (hf_union : ∀ s t, f (s ∪ t) = f s ∪ f t) (hf_empty : f ∅ = ∅)
-    (w : α → ℂ) (Λ : Finset α) (Y : Finset B) :
+    (w : α → 𝔸) (Λ : Finset α) (Y : Finset B) :
     G.localClusterSum (fun x => f (supp x)) w Λ (f Y) = G.localClusterSum supp w Λ Y := by
   have key : ∀ {n : ℕ} (X : Fin n → α),
       univ.biUnion (fun i => f (supp (X i))) = f (univ.biUnion fun i => supp (X i)) := by
@@ -112,12 +112,12 @@ theorem localClusterSum_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Fin
 
 /-- The local term of the empty block set vanishes when the polymers of `Λ` have nonempty
 supports. -/
-theorem localClusterSum_empty_eq_zero (w : α → ℂ) {Λ : Finset α}
+theorem localClusterSum_empty_eq_zero (w : α → 𝔸) {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty) : G.localClusterSum supp w Λ ∅ = 0 := by
   unfold localClusterSum
   convert tsum_zero with n
-  rw [localClusterTerm_eq_mul]
-  refine mul_eq_zero_of_right _ (sum_eq_zero fun X hX => ?_)
+  rw [localClusterTerm]
+  refine smul_eq_zero_of_right _ (sum_eq_zero fun X hX => ?_)
   rcases n with _ | n
   · rw [clusterCoeff_of_isEmpty, Int.cast_zero, zero_mul]
   · rw [mem_filter, Fintype.mem_piFinset] at hX
@@ -127,7 +127,7 @@ theorem localClusterSum_empty_eq_zero (w : α → ℂ) {Λ : Finset α}
 /-- **The cluster sum from the local bound.** If the polymers of `Λ` have nonempty supports,
 `g ≥ 0`, and the local terms through every block `b` covered by `Λ` satisfy
 `∑_{Y ∋ b} ‖P(Y)‖ e^{g Y} ≤ A`, then `‖∑_Y P(Y)‖ ≤ #(⋃_{x ∈ Λ} supp x) A`. -/
-theorem norm_sum_localClusterSum_le_card_mul (w : α → ℂ) {Λ : Finset α}
+theorem norm_sum_localClusterSum_le_card_mul (w : α → 𝔸) {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty) (g : Finset B → ℝ) (hg : ∀ Y, 0 ≤ g Y) {A : ℝ}
     (hb : ∀ b ∈ Λ.biUnion supp, ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
       ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) ≤ A) :
@@ -199,12 +199,31 @@ theorem KoteckyPreissCriterion.comap_val_of_size [DecidableRel G.Adj] {Λ : Fins
 
 variable {G supp d}
 
-omit [DecidableEq B] [DecidableEq α] in
-theorem norm_le_sizeMajorant {w : α → ℂ} (hd : ∀ Y, 0 ≤ d Y) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
+omit [DecidableEq B] [DecidableEq α] [NormedAlgebra ℂ 𝔸] in
+theorem norm_le_sizeMajorant {w : α → 𝔸} (hd : ∀ Y, 0 ≤ d Y) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
     (hc : 0 ≤ c) {x : α} (hw : ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
     ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x :=
   hw.trans (le_mul_of_one_le_right (by positivity)
     (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc))))
+
+/-- **The cluster expansion of a finite family of polymers with a size** (CMP 116 (2.11)–(2.12)),
+with activities in a commutative complex Banach algebra: under (G1), (G2) on `Λ`,
+`‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, `κ ≥ κ' + κ₀ + c₁` and `ε K₀ e^{c₁ + κ' c} ≤ 1`, the
+partition function is `Z_Λ = exp (∑ₙ clusterTerm n)`. -/
+theorem indepPartitionFunction_eq_normedSpaceExp_of_size [NormOneClass 𝔸] [CompleteSpace 𝔸]
+    [DecidableRel G.Adj] {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
+    (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → 𝔸}
+    (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
+    G.indepPartitionFunction w Λ = NormedSpace.exp (∑' n, G.clusterTerm w Λ n) := by
+  have hKP := KoteckyPreissCriterion.comap_val_of_size G supp d hne hG hε hd hG1 hG2 hκ hA
+  rw [← indepPartitionFunction_comap_val, hKP.indepPartitionFunction_eq_normedSpaceExp
+    (fun x => norm_le_sizeMajorant hd hε hκ' hc (hw x x.2))]
+  simp_rw [clusterTerm_comap_val]
 
 /-- **The cluster expansion of a finite family of polymers with a size** (CMP 116 (2.11)–(2.12)):
 under (G1), (G2) on `Λ`, `‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, `κ ≥ κ' + κ₀ + c₁` and
@@ -218,22 +237,21 @@ theorem indepPartitionFunction_eq_exp_of_size [DecidableRel G.Adj] {Λ : Finset 
     (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
     (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
     G.indepPartitionFunction w Λ = Complex.exp (∑' n, G.clusterTerm w Λ n) := by
-  have hKP := KoteckyPreissCriterion.comap_val_of_size G supp d hne hG hε hd hG1 hG2 hκ hA
-  rw [← indepPartitionFunction_comap_val,
-    hKP.indepPartitionFunction_eq_exp (fun x => norm_le_sizeMajorant hd hε hκ' hc (hw x x.2))]
-  simp_rw [clusterTerm_comap_val]
+  rw [Complex.exp_eq_exp_ℂ]
+  exact indepPartitionFunction_eq_normedSpaceExp_of_size hne hG hε hκ' hc hd hG1 hG2 hκ hA hw
 
 omit [DecidableEq α] in
 /-- **The local decomposition for a finite family of polymers with a size** (CMP 116 (2.13)):
 under the hypotheses of `indepPartitionFunction_eq_exp_of_size`, the cluster series is the sum of
 the local terms `P(Y)` over the sets `Y` of blocks covered by `Λ`. -/
-theorem tsum_clusterTerm_eq_sum_localClusterSum_of_size {Λ : Finset α}
+theorem tsum_clusterTerm_eq_sum_localClusterSum_of_size [NormOneClass 𝔸] [CompleteSpace 𝔸]
+    {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty)
     (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
     (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
     (hG1 : ∀ x ∈ Λ, ((supp x).card : ℝ) ≤ c₁ * (1 + d (supp x)))
     (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
-    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → 𝔸}
     (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) :
     ∑' n, G.clusterTerm w Λ n = ∑ Y ∈ (Λ.biUnion supp).powerset, G.localClusterSum supp w Λ Y := by
   classical
@@ -255,7 +273,8 @@ supports, overlapping when incompatible, and satisfy
 
 and `‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, `κ ≥ κ' + κ₀ + c₁`, `A = ε K₀ e^{c₁ + κ' c} ≤ 1`, then
 `∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`. No local finiteness of `G` is needed. -/
-theorem sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem {Λ : Finset α}
+theorem sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem [NormOneClass 𝔸]
+    {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty)
     (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
     (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
@@ -263,7 +282,7 @@ theorem sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem {Λ : Finset �
     (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
     (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (∀ i, X i ∈ Λ) → (G.clusterGraph X).Connected →
       d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n)
-    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → 𝔸}
     (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (b : B) :
     ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
         ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤
@@ -285,7 +304,7 @@ omit [DecidableEq α] in
 /-- **The bound on each local term** (CMP 116 (2.41)): under the hypotheses of
 `sum_norm_localClusterSum_mul_exp_le_of_size_of_forall_mem`, every nonempty `Y` has
 `‖P(Y)‖ ≤ ε K₀ e^{c₁} e^{-κ' d Y}`. -/
-theorem norm_localClusterSum_le_of_size {Λ : Finset α}
+theorem norm_localClusterSum_le_of_size [NormOneClass 𝔸] {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty)
     (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
     (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
@@ -293,7 +312,7 @@ theorem norm_localClusterSum_le_of_size {Λ : Finset α}
     (hG2 : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x, Real.exp (-κ₀ * d (supp x)) ≤ K₀)
     (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (∀ i, X i ∈ Λ) → (G.clusterGraph X).Connected →
       d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n)
-    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → ℂ}
+    (hκ : κ' + κ₀ + c₁ ≤ κ) (hA : ε * K₀ * Real.exp (c₁ + κ' * c) ≤ 1) {w : α → 𝔸}
     (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) {Y : Finset B} (hY : Y.Nonempty) :
     ‖G.localClusterSum supp w Λ Y‖ ≤ ε * K₀ * Real.exp c₁ * Real.exp (-(κ' * d Y)) := by
   obtain ⟨b, hb⟩ := hY
