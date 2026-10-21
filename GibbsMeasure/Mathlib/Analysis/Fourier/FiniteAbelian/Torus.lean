@@ -33,7 +33,7 @@ of the coordinates.
 * `ZMod.torusChar_add_single`: a unit step along `μ` multiplies `e_p` by `e^{2πi p_μ / M}`
   (`t` steps: `ZMod.torusChar_add_nsmul_single`; on the coefficients of a translate:
   `ZMod.sum_star_torusChar_mul_add_single`; the sums over `t < n` steps are geometric sums,
-  `ZMod.sum_fin_zmod_eq_sum_range_pow`), and
+  `ZMod.sum_fin_zmod_eq_sum_range_pow`; by any `y`: `ZMod.sum_star_torusChar_mul_add`), and
   `ZMod.norm_zmod_intCast_one_sub_one_le`: `|e^{2πi k / M} - 1| ≤ 2π |k| / M` for every integer
   `k`; `ZMod.norm_zmod_one_sub_one_le` for the representative `|k| ≤ M / 2`
   (`ZMod.valMinAbs`). Hence the lattice differences are diagonal in the characters, the
@@ -219,6 +219,27 @@ theorem sum_star_torusChar_mul_add_single (p : ι → ZMod M) (f : (ι → ZMod 
         rw [← mul_sum]
         exact congrArg _ (Equiv.sum_comp (Equiv.addRight (Pi.single μ 1))
           (fun x ↦ star (torusChar M p x) * f x))
+
+/-- **The Fourier coefficients of a translate**: translating by `y` multiplies the coefficient at
+`p` by `e_p(y)`. -/
+theorem sum_star_torusChar_mul_add (p : ι → ZMod M) (f : (ι → ZMod M) → ℂ) (y : ι → ZMod M) :
+    ∑ x, star (torusChar M p x) * f (x + y) =
+      torusChar M p y * ∑ x, star (torusChar M p x) * f x := by
+  have hy : torusChar M p y * star (torusChar M p y) = 1 := by
+    rw [RCLike.star_def, RCLike.mul_conj, norm_torusChar]
+    simp
+  have h : ∀ z, star (torusChar M p (z - y)) = torusChar M p y * star (torusChar M p z) := by
+    intro z
+    have h1 := torusChar_add_right p (z - y) y
+    rw [sub_add_cancel] at h1
+    rw [h1, star_mul', mul_comm (star _), ← mul_assoc, hy, one_mul]
+  calc ∑ x, star (torusChar M p x) * f (x + y)
+      = ∑ z, star (torusChar M p (z - y)) * f z := by
+        rw [← Equiv.sum_comp (Equiv.addRight y) (fun z ↦ star (torusChar M p (z - y)) * f z)]
+        simp only [Equiv.coe_addRight, add_sub_cancel_right]
+    _ = torusChar M p y * ∑ x, star (torusChar M p x) * f x := by
+        rw [mul_sum]
+        exact sum_congr rfl fun z _ ↦ by rw [h, mul_assoc]
 
 /-- **Fourier inversion**: `∑_p (∑_y \bar e_p(y) f(y)) e_p(x) = M ^ d f(x)`. -/
 theorem sum_fourierCoeff_mul_torusChar (f : (ι → ZMod M) → ℂ) (x : ι → ZMod M) :

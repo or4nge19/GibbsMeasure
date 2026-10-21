@@ -20,6 +20,7 @@ one for each type (the chamber Dirac matrix, `Model/ChamberDirac`).
 
 ## Main results
 
+* `hoppingMatrix_mulVec_apply`: `(hop N B ψ)(x) = B x (ψ (N x))`.
 * `conjTranspose_hoppingMatrix`: for an involution `N`, the adjoint hops back along the same
   bonds with the adjoint blocks of the far ends, `(hop N B)ᴴ = hop N (fun x ↦ (B (N x))ᴴ)`.
 * `reindex_hoppingMatrix_fromBlocks`: block-diagonal blocks give a block-diagonal hopping matrix
@@ -59,6 +60,12 @@ def hoppingMatrix (N : S → S) (B : S → Matrix s s R) : Matrix (S × s) (S ×
 theorem hoppingMatrix_apply (N : S → S) (B : S → Matrix s s R) (a b : S × s) :
     hoppingMatrix N B a b = if N a.1 = b.1 then B a.1 a.2 b.2 else 0 :=
   rfl
+
+/-- A hopping matrix acts by `(H ψ)(x) = B x (ψ (N x))`. -/
+theorem hoppingMatrix_mulVec_apply [Fintype S] [Fintype s] {R : Type*}
+    [NonUnitalNonAssocSemiring R] (N : S → S) (B : S → Matrix s s R) (v : S × s → R) (x : S)
+    (α : s) : (hoppingMatrix N B *ᵥ v) (x, α) = (B x *ᵥ fun β ↦ v (N x, β)) α := by
+  simp [mulVec, dotProduct, hoppingMatrix_apply, Fintype.sum_prod_type]
 
 /-- **Block-diagonal blocks give a block-diagonal hopping matrix** in the splitting
 `S × (s ⊕ t) ≃ S × s ⊕ S × t`. -/
