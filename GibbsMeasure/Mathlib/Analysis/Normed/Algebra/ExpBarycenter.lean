@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.Algebra.Star.Unitary
+public import Mathlib.Analysis.CStarAlgebra.Unitary.Connected
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
@@ -36,9 +37,10 @@ mean of a Lie group.
 
 The local theory comes from the implicit function theorem applied to
 `F (x, y) = ∑ j, log (x j * y⁻¹)` at `(1, 1)`, `log` the analytic local inverse of `exp`
-(`NormedSpace.exists_localLog`); the partial derivative of `F` in `y` is `-(card ι) • id`
-(`NormedSpace.exists_expBarycenterChart`). Every family close to the diagonal has a barycenter
-given by an analytic function `ψ` of the family, unique among the barycenters of small radius.
+(`NormedSpace.localLog`, `NormedSpace.localLog_spec`, `NormedSpace.exists_localLog`); the
+partial derivative of `F` in `y` is `-(card ι) • id` (`NormedSpace.exists_expBarycenterChart`).
+Every family close to the diagonal has a barycenter given by an analytic function `ψ` of the
+family, unique among the barycenters of small radius.
 
 * `NormedSpace.eventually_isExpBarycenter_unique`: for all small `r`, a family of units has at
   most one barycenter within `r`.
@@ -64,6 +66,11 @@ given by an analytic function `ψ` of the family, unique among the barycenters o
   (`eventually_unitaryExpBarycenter_star`), is continuous on the open set of families of diameter
   `< ε` (`eventually_continuousOn_unitaryExpBarycenter`) and measurable with a measurable default
   (`eventually_measurable_unitaryExpBarycenter`).
+* The local logarithm near `1`: `log a⁻¹ = -log a` (`NormedSpace.eventually_localLog_inv`),
+  `log a⋆ = (log a)⋆` (`NormedSpace.eventually_localLog_star`),
+  `log (g a g⁻¹) = g (log a) g⁻¹` for a unit `g` (`NormedSpace.eventually_localLog_units_conj`),
+  and on unitaries `log u = i arg u` (`NormedSpace.eventually_localLog_coe_unitary`, with
+  Mathlib's `Unitary.argSelfAdjoint`).
 
 The radius `r` of a barycenter is part of the data: "the `U j` are in a small neighbourhood of
 `U`" in (0.10). The statements hold for every sufficiently small `r` (`∀ᶠ r in 𝓝[>] 0`); the
@@ -144,25 +151,99 @@ section Banach
 variable [RCLike 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A]
 
 variable (𝕂 A) in
-/-- **A local logarithm**: `exp` has derivative `id` at `0`, so it has an analytic local inverse
-`log` near `1` with derivative `id` (inverse function theorem). -/
-theorem exists_localLog : ∃ log : A → A, AnalyticAt 𝕂 log 1 ∧ log 1 = 0 ∧
-    HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) 1 ∧ (∀ᶠ x in 𝓝 (0 : A), log (exp x) = x) ∧
-      ∀ᶠ a in 𝓝 (1 : A), exp (log a) = a := by
-  have hf : HasStrictFDerivAt (exp : A → A) ((ContinuousLinearEquiv.refl 𝕂 A : A →L[𝕂] A)) 0 :=
-    hasStrictFDerivAt_exp_zero
+theorem hasStrictFDerivAt_exp_zero_refl :
+    HasStrictFDerivAt (exp : A → A) ((ContinuousLinearEquiv.refl 𝕂 A : A →L[𝕂] A)) 0 :=
+  hasStrictFDerivAt_exp_zero
+
+variable (𝕂 A) in
+/-- **The local logarithm**: the analytic local inverse of `exp` near `1` given by the inverse
+function theorem at `0`, where `exp` has derivative `id`. -/
+noncomputable def localLog : A → A :=
+  (hasStrictFDerivAt_exp_zero_refl 𝕂 A).localInverse exp _ 0
+
+variable (𝕂 A) in
+/-- **The local logarithm** is analytic at `1`, vanishes there with derivative `id`, and is
+inverse to `exp` near `0` and near `1`. -/
+theorem localLog_spec : AnalyticAt 𝕂 (localLog 𝕂 A) 1 ∧ localLog 𝕂 A 1 = 0 ∧
+    HasFDerivAt (localLog 𝕂 A) (ContinuousLinearMap.id 𝕂 A) 1 ∧
+      (∀ᶠ x in 𝓝 (0 : A), localLog 𝕂 A (exp x) = x) ∧
+        ∀ᶠ a in 𝓝 (1 : A), exp (localLog 𝕂 A a) = a := by
+  have hf := hasStrictFDerivAt_exp_zero_refl 𝕂 A
   have h1 : exp (0 : A) = 1 := exp_zero
-  refine ⟨hf.localInverse exp _ 0, ?_, ?_, ?_, hf.eventually_left_inverse, ?_⟩
-  · rw [HasStrictFDerivAt.localInverse_def, ← h1]
+  refine ⟨?_, ?_, ?_, hf.eventually_left_inverse, ?_⟩
+  · rw [localLog, HasStrictFDerivAt.localInverse_def, ← h1]
     exact (hf.toOpenPartialHomeomorph exp).analyticAt_symm'
       hf.mem_toOpenPartialHomeomorph_source (exp_analytic 0) hf.hasFDerivAt.fderiv
-  · rw [← h1]
+  · rw [localLog, ← h1]
     exact hf.localInverse_apply_image
   · have h := hf.to_localInverse.hasFDerivAt
     rw [h1] at h
     exact h
   · rw [← h1]
     exact hf.eventually_right_inverse
+
+variable (𝕂 A) in
+/-- **The local logarithm of an inverse**: near `1`, `log u⁻¹ = -log u`. -/
+theorem eventually_localLog_inv : ∀ᶠ a in 𝓝 (1 : A), ∀ u : Aˣ, (u : A) = a →
+    localLog 𝕂 A ((u⁻¹ : Aˣ) : A) = -localLog 𝕂 A a := by
+  obtain ⟨han, h0, -, hleft, hright⟩ := localLog_spec 𝕂 A
+  have hneg : ∀ᶠ a in 𝓝 (1 : A), localLog 𝕂 A (exp (-localLog 𝕂 A a)) = -localLog 𝕂 A a := by
+    have h : Tendsto (fun a ↦ -localLog 𝕂 A a) (𝓝 1) (𝓝 0) := by
+      have := han.continuousAt.tendsto.neg
+      rwa [h0, neg_zero] at this
+    exact h.eventually hleft
+  filter_upwards [hneg, hright] with a ha hr u hu
+  have h1 : (u : A) * exp (-localLog 𝕂 A a) = 1 := by
+    rw [hu]
+    calc a * exp (-localLog 𝕂 A a) = exp (localLog 𝕂 A a) * exp (-localLog 𝕂 A a) := by
+          rw [hr]
+      _ = exp (localLog 𝕂 A a + -localLog 𝕂 A a) :=
+          (exp_add_of_commute_of_mem_ball (𝕂 := 𝕂) (Commute.neg_right (Commute.refl _))
+            ((expSeries_radius_eq_top 𝕂 A).symm ▸ edist_lt_top _ _)
+            ((expSeries_radius_eq_top 𝕂 A).symm ▸ edist_lt_top _ _)).symm
+      _ = 1 := by rw [add_neg_cancel, exp_zero]
+  rw [Units.inv_eq_of_mul_eq_one_right h1, ha]
+
+variable (𝕂 A) in
+/-- **The local logarithm commutes with the adjoint** near `1`. -/
+theorem eventually_localLog_star [StarRing A] [ContinuousStar A] :
+    ∀ᶠ a in 𝓝 (1 : A), localLog 𝕂 A (star a) = star (localLog 𝕂 A a) := by
+  obtain ⟨han, h0, -, hleft, hright⟩ := localLog_spec 𝕂 A
+  have hst : ∀ᶠ a in 𝓝 (1 : A),
+      localLog 𝕂 A (exp (star (localLog 𝕂 A a))) = star (localLog 𝕂 A a) := by
+    have h : Tendsto (fun a ↦ star (localLog 𝕂 A a)) (𝓝 1) (𝓝 0) := by
+      have := (continuous_star.continuousAt.comp han.continuousAt).tendsto
+      rwa [Function.comp_apply, h0, star_zero] at this
+    exact h.eventually hleft
+  filter_upwards [hst, hright] with a ha hr
+  conv_lhs => rw [← hr, star_exp]
+  exact ha
+
+variable (𝕂 A) in
+/-- **The local logarithm commutes with conjugation by a unit** near `1`:
+`log (g a g⁻¹) = g (log a) g⁻¹`. -/
+theorem eventually_localLog_units_conj (g : Aˣ) :
+    ∀ᶠ a in 𝓝 (1 : A), localLog 𝕂 A (g * a * ↑g⁻¹) = g * localLog 𝕂 A a * ↑g⁻¹ := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕂 A
+  obtain ⟨han, h0, -, hleft, hright⟩ := localLog_spec 𝕂 A
+  have hc : ∀ᶠ a in 𝓝 (1 : A),
+      localLog 𝕂 A (exp ((g : A) * localLog 𝕂 A a * ↑g⁻¹)) = g * localLog 𝕂 A a * ↑g⁻¹ := by
+    have h : Tendsto (fun a ↦ (g : A) * localLog 𝕂 A a * ↑g⁻¹) (𝓝 1) (𝓝 0) := by
+      have h' : Tendsto (fun a ↦ (g : A) * localLog 𝕂 A a * ↑g⁻¹) (𝓝 1)
+          (𝓝 ((g : A) * localLog 𝕂 A 1 * ↑g⁻¹)) :=
+        (tendsto_const_nhds.mul han.continuousAt.tendsto).mul tendsto_const_nhds
+      rwa [h0, mul_zero, zero_mul] at h'
+    exact h.eventually hleft
+  filter_upwards [hc, hright] with a ha hr
+  rwa [exp_units_conj, hr] at ha
+
+variable (𝕂 A) in
+/-- **A local logarithm**: `exp` has derivative `id` at `0`, so it has an analytic local inverse
+`log` near `1` with derivative `id` (inverse function theorem). -/
+theorem exists_localLog : ∃ log : A → A, AnalyticAt 𝕂 log 1 ∧ log 1 = 0 ∧
+    HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) 1 ∧ (∀ᶠ x in 𝓝 (0 : A), log (exp x) = x) ∧
+      ∀ᶠ a in 𝓝 (1 : A), exp (log a) = a :=
+  ⟨localLog 𝕂 A, localLog_spec 𝕂 A⟩
 
 variable [Fintype ι]
 
@@ -467,6 +548,35 @@ end Banach
 section CStar
 
 variable [CStarAlgebra A] [Fintype ι] {r : ℝ} {U : ι → A} {V : A}
+
+variable (A) in
+/-- **The local logarithm of a unitary near `1` is `i` times its argument**:
+`log u = i arg u` (`Unitary.argSelfAdjoint`, the principal argument by the continuous functional
+calculus). -/
+theorem eventually_localLog_coe_unitary :
+    ∀ᶠ a in 𝓝 (1 : A), ∀ u : unitary A, (u : A) = a →
+      localLog ℂ A a = Complex.I • (Unitary.argSelfAdjoint u : A) := by
+  obtain ⟨-, -, -, hleft, -⟩ := localLog_spec ℂ A
+  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 hleft
+  have hcont : Tendsto (fun a : A ↦ Real.arccos (1 - ‖a - 1‖ ^ 2 / 2)) (𝓝 1) (𝓝 0) := by
+    have h : Continuous fun a : A ↦ Real.arccos (1 - ‖a - 1‖ ^ 2 / 2) := by fun_prop
+    simpa using h.tendsto 1
+  have h2 : ∀ᶠ a in 𝓝 (1 : A), ‖a - 1‖ < 2 := by
+    have h : Tendsto (fun a : A ↦ ‖a - 1‖) (𝓝 1) (𝓝 0) := by
+      simpa using ((continuous_id.sub (continuous_const (y := (1 : A)))).norm.tendsto (1 : A))
+    exact h.eventually (gt_mem_nhds two_pos)
+  filter_upwards [hcont.eventually (gt_mem_nhds hρ), h2] with a ha ha2 u hu
+  subst hu
+  have hnorm : dist (Complex.I • (Unitary.argSelfAdjoint u : A)) 0 < ρ := by
+    rw [dist_zero_right, norm_smul, Complex.norm_I, one_mul]
+    change ‖Unitary.argSelfAdjoint u‖ < ρ
+    rw [Unitary.norm_argSelfAdjoint ha2]
+    exact ha
+  have hexp : exp (Complex.I • (Unitary.argSelfAdjoint u : A)) = u := by
+    have h := congrArg Subtype.val (_root_.expUnitary_argSelfAdjoint ha2)
+    simpa [selfAdjoint.expUnitary_coe] using h
+  conv_lhs => rw [← hexp]
+  exact hball hnorm
 
 /-- **Two-sided unitary covariance** (0.6): for unitaries `u`, `v`, a barycenter `V` of `U`
 gives the barycenter `u V v` of `u U v`. -/
