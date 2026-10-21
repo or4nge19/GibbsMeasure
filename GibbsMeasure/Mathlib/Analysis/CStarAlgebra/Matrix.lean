@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Matrix.Spectrum
 
 For the `L²` operator norm on `Matrix n n 𝕜` (scope `Matrix.Norms.L2Operator`):
 
-* `l2_opNorm_one_le`: `‖1‖ ≤ 1`; `sum_norm_mulVec_sq_le`: `‖A v‖² ≤ ‖A‖² ‖v‖²` as sums.
+* `l2_opNorm_one_le`: `‖1‖ ≤ 1`; `sum_norm_mulVec_sq_le`: `‖A v‖² ≤ ‖A‖² ‖v‖²` as sums, and
+  conversely `l2_opNorm_le_of_sum_norm_mulVec_sq_le`.
 * `abs_eigenvalues_le_l2_opNorm`: the eigenvalues of a Hermitian matrix are bounded by its norm.
 * `norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ card n` (`|det A|² = det (Aᴴ A)` is the product of
   the eigenvalues of `Aᴴ A`, each at most `‖Aᴴ A‖ = ‖A‖²`).
@@ -43,6 +44,15 @@ theorem sum_norm_mulVec_sq_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (v :
   have h := pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_mulVec A (WithLp.toLp 2 v)) 2
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
   simpa using h
+
+/-- An `L²` bound `‖A v‖² ≤ C² ‖v‖²` for every `v`, `C ≥ 0`, bounds the operator norm: `‖A‖ ≤ C`. -/
+theorem l2_opNorm_le_of_sum_norm_mulVec_sq_le {A : Matrix n n 𝕜} {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ v : n → 𝕜, ∑ i, ‖(A *ᵥ v) i‖ ^ 2 ≤ C ^ 2 * ∑ j, ‖v j‖ ^ 2) : ‖A‖ ≤ C := by
+  rw [← l2_opNorm_toEuclideanCLM]
+  refine ContinuousLinearMap.opNorm_le_bound _ hC fun v ↦ ?_
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
+  rw [EuclideanSpace.norm_sq_eq, mul_pow, EuclideanSpace.norm_sq_eq, ofLp_toEuclideanCLM]
+  exact h v.ofLp
 
 theorem l2_opNorm_one_le : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := by
   rw [← diagonal_one, l2_opNorm_diagonal]

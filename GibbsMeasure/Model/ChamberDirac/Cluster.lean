@@ -398,6 +398,24 @@ theorem star_clusterLift_dotProduct_clusterRemainder (ξ : X × s → ℂ)
   refine sum_eq_zero fun α _ ↦ ?_
   rw [← mul_sum, sum_clusterRemainder_eq_zero, mul_zero]
 
+/-- `⟨J ζ, y⟩ = |O| ⟨ζ, J* y⟩` in counting measure. -/
+theorem star_clusterLift_dotProduct (ζ : X × s → ℂ) (y : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    star (clusterLift (n := n) ζ) ⬝ᵥ y =
+      (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ) * (star ζ ⬝ᵥ clusterMean y) := by
+  simp only [dotProduct, Pi.star_apply, clusterLift, clusterMean, Fintype.sum_prod_type, mul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun α _ ↦ sum_congr rfl fun g _ ↦ ?_
+  have := card_signedPerm_ne_zero (n := n)
+  field_simp
+
+/-- `⟨u, J z⟩ = |O| ⟨J* u, z⟩` in counting measure. -/
+theorem star_dotProduct_clusterLift (u : (X × SignedPerm (Fin (n + 1))) × s → ℂ) (z : X × s → ℂ) :
+    star u ⬝ᵥ clusterLift z =
+      (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ) * (star (clusterMean u) ⬝ᵥ z) := by
+  rw [star_dotProduct, star_clusterLift_dotProduct, star_mul', star_dotProduct, star_star,
+    star_natCast]
+
 /-- **The cluster decomposition is orthogonal**: `‖f‖² = |O| ‖J* f‖² + ‖Q f‖²` in counting
 measure (with the chamber measure `|O|⁻¹ ∑`, `‖f‖² = ‖ξ‖² + ‖h‖²`). -/
 theorem sum_norm_sq_eq_card_mul_add (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
@@ -553,6 +571,29 @@ theorem sum_apply_right_zero {M : Type*} [AddCommMonoid M] (F : Fin (n + 1) → 
     Fintype.sum_prod_type]
   dsimp only
   simp only [sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, ← smul_sum, smul_smul]
+
+/-- **Counting the linear parts by their first column with its sign**: each pair `(μ, σ)` is
+`(g.right 0, g.left (g.right 0))` (i.e. `g e₀ = σ e_μ`) for `2^n n!` signed permutations `g`. -/
+theorem sum_apply_right_zero_left {M : Type*} [AddCommMonoid M] (F : Fin (n + 1) → ℤˣ → M) :
+    ∑ g : SignedPerm (Fin (n + 1)), F (g.right 0) (g.left (g.right 0)) =
+      (2 ^ n * n.factorial) • ∑ μ, ∑ σ, F μ σ := by
+  have ht : ∀ μ : Fin (n + 1), ∑ t : Fin (n + 1) → ℤˣ, F μ (t μ) = 2 ^ n • ∑ σ, F μ σ := by
+    intro μ
+    rw [← Fintype.sum_equiv (Equiv.funSplitAt μ ℤˣ).symm (fun q ↦ F μ q.1) _
+      (fun q ↦ by simp [Equiv.funSplitAt, Equiv.piSplitAt]), Fintype.sum_prod_type]
+    simp only [sum_const, card_univ, Fintype.card_fun, Fintype.card_units_int]
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fin,
+      Nat.add_sub_cancel, ← smul_sum]
+  rw [← Fintype.sum_equiv SemidirectProduct.equivProd.symm
+    (fun q : (Fin (n + 1) → ℤˣ) × Equiv.Perm (Fin (n + 1)) ↦ F (q.2 0) (q.1 (q.2 0))) _
+    (fun _ ↦ rfl), Fintype.sum_prod_type, sum_comm]
+  simp only [ht]
+  rw [← Fintype.sum_equiv Equiv.Perm.decomposeFin.symm
+      (fun q ↦ 2 ^ n • ∑ σ, F q.1 σ) _
+      (fun q ↦ by rw [← Prod.mk.eta (p := q), Equiv.Perm.decomposeFin_symm_apply_zero]),
+    Fintype.sum_prod_type]
+  simp only [sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, ← smul_sum, smul_smul,
+    mul_comm (2 ^ n)]
 
 theorem card_signedPerm_eq : Fintype.card (SignedPerm (Fin (n + 1))) =
     (n + 1) * (2 ^ (n + 1) * n.factorial) := by
@@ -1034,5 +1075,54 @@ theorem sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_sq (hγ : ∀ μ, (γ μ
   rwa [mul_pow, hsH, hsY] at this
 
 end Blocks
+
+/-! ### The cluster maps as matrices -/
+
+section ClusterMatrices
+
+variable {X s : Type*} [Fintype X] [DecidableEq X] [Fintype s] [DecidableEq s]
+
+/-- The matrix of the cluster injection `J`. -/
+def clusterLiftMatrix : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (X × s) ℂ :=
+  of fun a b ↦ if (a.1.1, a.2) = b then 1 else 0
+
+/-- The matrix of the cluster mean `J*`. -/
+noncomputable def clusterMeanMatrix : Matrix (X × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ • (clusterLiftMatrix (n := n))ᵀ
+
+theorem clusterLiftMatrix_mulVec (ξ : X × s → ℂ) :
+    clusterLiftMatrix (n := n) *ᵥ ξ = clusterLift ξ := by
+  funext a
+  simp [clusterLiftMatrix, mulVec, dotProduct, clusterLift]
+
+theorem clusterMeanMatrix_mulVec (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    clusterMeanMatrix *ᵥ f = clusterMean f := by
+  funext b
+  simp only [clusterMeanMatrix, smul_mulVec, Pi.smul_apply, smul_eq_mul, clusterMean]
+  congr 1
+  simp only [mulVec, dotProduct, transpose_apply, clusterLiftMatrix, of_apply, ite_mul, one_mul,
+    zero_mul, Fintype.sum_prod_type]
+  rw [sum_eq_single b.1 fun k _ hk ↦ sum_eq_zero fun g _ ↦ sum_eq_zero fun α _ ↦ by
+    simp [Prod.ext_iff, hk]]
+  · refine sum_congr rfl fun g _ ↦ ?_
+    rw [sum_eq_single b.2 fun α _ hα ↦ by simp [Prod.ext_iff, hα]]
+    · simp
+    · simp
+  · simp
+
+theorem clusterMeanMatrix_mul_clusterLiftMatrix :
+    clusterMeanMatrix (X := X) (s := s) (n := n) * clusterLiftMatrix (n := n) =
+      (1 : Matrix (X × s) (X × s) ℂ) := by
+  refine Matrix.toLin'.injective (LinearMap.ext fun ξ ↦ ?_)
+  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← mulVec_mulVec, clusterLiftMatrix_mulVec,
+    clusterMeanMatrix_mulVec, clusterMean_clusterLift, one_mulVec]
+
+theorem one_sub_clusterLiftMatrix_mul_mulVec (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    (1 - clusterLiftMatrix * clusterMeanMatrix) *ᵥ f = clusterRemainder f := by
+  rw [sub_mulVec, one_mulVec, ← mulVec_mulVec, clusterMeanMatrix_mulVec,
+    clusterLiftMatrix_mulVec]
+  rfl
+
+end ClusterMatrices
 
 end AffineSignedPerm
