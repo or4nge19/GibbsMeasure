@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.GaugeFixingWeight
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitary
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter.Matrix
 
 /-!
 # The renormalization transformation of special unitary gauge fields
@@ -16,8 +17,8 @@ CMP 109 (1987), of its image in `U(n)` (`toUnitaryField U`) on the coarse link `
 `exp (i Y) U(c)`, `Y` the self-adjoint generator (`torusSpecialUnitaryBlockGenerator`) and `U(c)`
 the transport along the straight path. The **block-averaging map for special unitary fields**
 `torusSpecialUnitaryBlockAverageMap L N` is `exp (i Y₀) U(c)`, `Y₀ = Y - (tr Y / n) 1` the
-traceless part of the generator (`Matrix.tracelessPart`); it is `SU(n)`-valued on every field
-(`Matrix.exp_I_smul_mem_specialUnitaryGroup`), and it is the double-contour average whenever
+traceless part of the generator (`Matrix.specialUnitaryGroup.expTracelessPart`); it is
+`SU(n)`-valued on every field, and it is the double-contour average whenever
 `tr Y = 0` (`toUnitary_torusSpecialUnitaryBlockAverageMap_of_trace_eq_zero`). On small fields the
 loops are special unitary near `1`, so their arguments and `Y` are traceless
 (`Matrix.exists_trace_argSelfAdjoint_eq_zero`; `AbsoluteContinuitySpecialUnitary.lean`). The
@@ -35,11 +36,24 @@ probability `ν` on `SU(n)`: a measure on `SU(n)`-valued coarse fields. It satis
 * (0.15)–(0.16) with the axial contour variables and the gauge-fixing function
   `χ(|g - 1| < ε₀) exp (-(1 - Re tr g) / α)`, whose normalisation over `SU(n)` is positive:
   `torusSpecialUnitaryBlockTransform_prod_gaugeFixing_mul`.
+
+**The block average with averaged contour variables (0.12).** For all small `r` and `ε` the
+averaged contour variables of a special unitary field are special unitary
+(`eventually_contourBarycenter_mem_range_toUnitary`, from (0.9) for `SU(n)`,
+`Matrix.eventually_unitaryExpBarycenter_mem_specialUnitaryGroup`), and so are the loops of (0.12)
+(`eventually_barycentricBlockLoop_mem_range_toUnitary`). The block-averaging map
+`torusSpecialUnitaryBarycentricBlockAverageMap r ε L N` is `exp (i Y₀) U(c)` with `Y` the
+generator of (0.12) of the field in `U(n)`; it is the block average (0.12) when `tr Y = 0`
+(`toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap_of_trace_eq_zero`), gauge covariant
+and continuous on its domain for all small `r` and `ε`. The transformation
+`torusSpecialUnitaryBarycentricBlockTransform` satisfies (0.13)
+(`eventually_lintegral_torusSpecialUnitaryBarycentricBlockTransform`) and coarse gauge invariance
+(`eventually_map_gaugeTransform_torusSpecialUnitaryBarycentricBlockTransform`).
 -/
 
 @[expose] public section
 
-open MeasureTheory Function Complex
+open MeasureTheory Function Complex Filter Topology
 open scoped ENNReal Matrix.Norms.L2Operator
 
 namespace LatticeGauge
@@ -113,18 +127,13 @@ theorem coe_torusSpecialUnitaryBlockGenerator
 
 /-- **The block-averaging map for special unitary fields** (0.4) in `SU(n)`: on the coarse link
 `c`, `exp (i Y₀) U(c)`, `Y₀` the traceless part of the generator of the double-contour average
-of the field in `U(n)` and `U(c)` the transport along the straight path of `c`. -/
+of the field in `U(n)` (`Matrix.specialUnitaryGroup.expTracelessPart`) and `U(c)` the transport
+along the straight path of `c`. -/
 noncomputable def torusSpecialUnitaryBlockAverageMap (L N : ℕ)
     (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :
     LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ := fun c ↦
-  ⟨NormedSpace.exp (I • (Matrix.tracelessPart n (torusSpecialUnitaryBlockGenerator L N U c) :
-      Matrix n n ℂ)) *
-    ((pathHolonomy (Pi.single · 1) U (torusBlockCenter L N c.site)
-      (List.replicate L (c.dir, true)) : Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ),
-    mul_mem (Matrix.exp_I_smul_mem_specialUnitaryGroup
-      (Matrix.tracelessPart n (torusSpecialUnitaryBlockGenerator L N U c)).2.1
-      (Matrix.tracelessPart n (torusSpecialUnitaryBlockGenerator L N U c)).2.2)
-      (pathHolonomy (Pi.single · 1) U _ _).2⟩
+  Matrix.specialUnitaryGroup.expTracelessPart (torusSpecialUnitaryBlockGenerator L N U c) *
+    pathHolonomy (Pi.single · 1) U (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))
 
 /-- In `U(n)`, the special unitary block average is `exp (i Y₀) U(c)`. -/
 theorem toUnitary_torusSpecialUnitaryBlockAverageMap
@@ -135,10 +144,8 @@ theorem toUnitary_torusSpecialUnitaryBlockAverageMap
         (Matrix.tracelessPart n (torusSpecialUnitaryBlockGenerator L N U c))) *
         pathHolonomy (Pi.single · 1) (toUnitaryField U) (torusBlockCenter L N c.site)
           (List.replicate L (c.dir, true)) := by
-  rw [pathHolonomy_toUnitaryField]
-  apply Subtype.ext
-  rw [Submonoid.coe_mul, selfAdjoint.expUnitary_coe]
-  rfl
+  rw [torusSpecialUnitaryBlockAverageMap, map_mul,
+    Matrix.specialUnitaryGroup.toUnitary_expTracelessPart, pathHolonomy_toUnitaryField]
 
 /-- **The special unitary block average is the double-contour average** when the generator is
 traceless. -/
@@ -149,13 +156,14 @@ theorem toUnitary_torusSpecialUnitaryBlockAverageMap_of_trace_eq_zero
       Matrix n n ℂ).trace = 0) :
     Matrix.specialUnitaryGroup.toUnitary (torusSpecialUnitaryBlockAverageMap L N U c) =
       torusBlockAverageMap (A := Matrix n n ℂ) L N (toUnitaryField U) c := by
-  rw [toUnitary_torusSpecialUnitaryBlockAverageMap,
-    Matrix.tracelessToSelfAdjoint_tracelessPart_of_trace_eq_zero h]
+  rw [torusSpecialUnitaryBlockAverageMap, map_mul,
+    Matrix.specialUnitaryGroup.toUnitary_expTracelessPart_of_trace_eq_zero h,
+    ← pathHolonomy_toUnitaryField]
   rfl
 
 /-- **Gauge covariance of the block-averaging map for special unitary fields**, on every field:
-the generator is conjugated by the frame at the block centre, and so are its traceless part and
-its exponential. -/
+the generator is conjugated by the frame at the block centre, and so is the exponential of its
+traceless part (`Matrix.specialUnitaryGroup.expTracelessPart_of_coe_eq_mul_mul_star`). -/
 theorem torusSpecialUnitaryBlockAverageMap_gaugeTransform [NeZero L] [NeZero N]
     (u : (ι → ZMod (L * N)) → Matrix.specialUnitaryGroup n ℂ)
     (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :
@@ -164,30 +172,19 @@ theorem torusSpecialUnitaryBlockAverageMap_gaugeTransform [NeZero L] [NeZero N]
       gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
         (u ∘ torusBlockCenter L N) (torusSpecialUnitaryBlockAverageMap L N U) := by
   ext1 c
-  refine Matrix.specialUnitaryGroup.isEmbedding_toUnitary.injective ?_
   have hY : ((torusSpecialUnitaryBlockGenerator L N
       (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) c :
         selfAdjoint (Matrix n n ℂ)) : Matrix n n ℂ) =
-      (Matrix.specialUnitaryGroup.toUnitary (u (torusBlockCenter L N c.site)) : Matrix n n ℂ) *
+      (u (torusBlockCenter L N c.site) : Matrix n n ℂ) *
         (torusSpecialUnitaryBlockGenerator L N U c : Matrix n n ℂ) *
-        star (Matrix.specialUnitaryGroup.toUnitary (u (torusBlockCenter L N c.site)) :
-          Matrix n n ℂ) := by
+        star (u (torusBlockCenter L N c.site) : Matrix n n ℂ) := by
     rw [coe_torusSpecialUnitaryBlockGenerator, coe_torusSpecialUnitaryBlockGenerator,
       toUnitaryField_gaugeTransform, blockAverageGenerator_gaugeTransform]
     rfl
-  have hexp : selfAdjoint.expUnitary (Matrix.tracelessToSelfAdjoint n (Matrix.tracelessPart n
-      (torusSpecialUnitaryBlockGenerator L N
-        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) c))) =
-      Matrix.specialUnitaryGroup.toUnitary (u (torusBlockCenter L N c.site)) *
-        selfAdjoint.expUnitary (Matrix.tracelessToSelfAdjoint n
-          (Matrix.tracelessPart n (torusSpecialUnitaryBlockGenerator L N U c))) *
-        (Matrix.specialUnitaryGroup.toUnitary (u (torusBlockCenter L N c.site)))⁻¹ := by
-    refine selfAdjoint.expUnitary_eq_mul_mul_inv _ ?_
-    rw [Matrix.coe_tracelessToSelfAdjoint, Matrix.coe_tracelessToSelfAdjoint]
-    exact Matrix.coe_tracelessPart_of_coe_eq_mul_mul_star _ hY
-  rw [toUnitary_torusSpecialUnitaryBlockAverageMap, hexp, toUnitaryField_gaugeTransform,
-    pathHolonomy_gaugeTransform, pathEnd_replicate, gaugeTransform_apply, map_mul, map_mul,
-    map_inv, toUnitary_torusSpecialUnitaryBlockAverageMap]
+  rw [torusSpecialUnitaryBlockAverageMap,
+    Matrix.specialUnitaryGroup.expTracelessPart_of_coe_eq_mul_mul_star _ hY,
+    pathHolonomy_gaugeTransform, pathEnd_replicate, gaugeTransform_apply,
+    torusSpecialUnitaryBlockAverageMap]
   simp only [comp_apply, LatticeLink.target, torusBlockCenter_add_single]
   group
 
@@ -201,12 +198,8 @@ theorem continuousOn_torusSpecialUnitaryBlockAverageMap [NeZero L] [NeZero N] :
     rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
     exact (continuousOn_blockAverageGenerator _ _ _ _).comp continuous_toUnitaryField.continuousOn
       fun U hU ↦ Set.mem_iInter.1 hU c
-  have hP := (continuous_subtype_val.comp (Matrix.tracelessPart n).continuous).comp_continuousOn hY
-  let +nondep : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ _
-  rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
-  exact ((NormedSpace.exp_continuous.comp_continuousOn (hP.const_smul I)).mul
-    (continuous_subtype_val.comp (continuous_pathHolonomy (torusBlockCenter L N c.site)
-      (List.replicate L (c.dir, true)))).continuousOn).congr fun U _ ↦ rfl
+  exact (Matrix.specialUnitaryGroup.continuous_expTracelessPart.comp_continuousOn hY).mul
+    (continuous_pathHolonomy _ _).continuousOn
 
 /-- The block-averaging map for special unitary fields is almost everywhere measurable for every
 measure restricted to its domain. -/
@@ -226,6 +219,8 @@ noncomputable def torusSpecialUnitaryBlockTransform (ν : Measure (Matrix.specia
     Measure (LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) :=
   blockTransform ν (torusSpecialUnitaryBlockAverageDomain L N)
     (torusSpecialUnitaryBlockAverageMap L N) ρ
+
+section Transform
 
 variable [NeZero L] [NeZero N] (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
   {ρ : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) → ℝ≥0∞}
@@ -289,5 +284,237 @@ theorem torusSpecialUnitaryBlockTransform_prod_gaugeFixing_mul [IsProbabilityMea
     hρ hρu
   rw [pathHolonomy_gaugeTransform, hu, one_mul, pathEnd_axialWord_of_nodup ho ho',
     sum_zsmul_single_one, torusBlockCenter_torusBlockIndex_add_torusBlockOffset]
+
+end Transform
+
+/-! ### The block average with averaged contour variables (0.12) for special unitary fields -/
+
+section Barycentric
+
+/-- **The averaged contour variables of a special unitary field are special unitary** (0.9 for
+`SU(n)`): for all small `r` and `ε` and the offsets of a finite set. -/
+theorem eventually_contourBarycenter_mem_range_toUnitary (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ q ∈ s,
+      ∀ (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ)
+        (y : ι → ZMod (L * N)), contourBarycenter r ε (Pi.single · 1) (toUnitaryField U) y q ∈
+          Set.range (Matrix.specialUnitaryGroup.toUnitary (n := n)) := by
+  refine eventually_eventually_all_finset s fun q _ ↦ ?_
+  filter_upwards [Matrix.eventually_unitaryExpBarycenter_mem_specialUnitaryGroup (n := n)
+    (ι := contourFamily q)] with r hr
+  filter_upwards [hr] with ε hε U y
+  have hhol (w : List (ι × Bool)) : ((pathHolonomy (Pi.single · 1) (toUnitaryField U) y w :
+      unitary (Matrix n n ℂ)) : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
+    rw [pathHolonomy_toUnitaryField]
+    exact (pathHolonomy _ U _ _).2
+  unfold contourBarycenter
+  exact ⟨⟨_, hε _ _ (fun Γ ↦ hhol Γ) (hhol _)⟩, rfl⟩
+
+/-- **The loops of (0.12) of a special unitary field are special unitary**, for all small `r` and
+`ε`. -/
+theorem eventually_barycentricBlockLoop_mem_range_toUnitary :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ)
+        (y : ι → ZMod (L * N)) (μ : ι), ∀ q ∈ blockOffsets L,
+        barycentricBlockLoop r ε (Pi.single · 1) L (toUnitaryField U) y μ q ∈
+          Set.range (Matrix.specialUnitaryGroup.toUnitary (n := n)) := by
+  filter_upwards [eventually_contourBarycenter_mem_range_toUnitary (ι := ι) (n := n) (L := L)
+    (N := N) (blockOffsets L)] with r hr
+  filter_upwards [hr] with ε h U y μ q hq
+  obtain ⟨g₁, hg₁⟩ := h q hq U y
+  obtain ⟨g₂, hg₂⟩ := h q hq U (y + L • Pi.single μ 1)
+  refine ⟨g₁ * pathHolonomy (Pi.single · 1) U (y + ∑ ν, q ν • Pi.single ν 1)
+    (List.replicate L (μ, true)) * g₂⁻¹ *
+      (pathHolonomy (Pi.single · 1) U y (List.replicate L (μ, true)))⁻¹, ?_⟩
+  rw [barycentricBlockLoop, map_mul, map_mul, map_mul, map_inv, map_inv, hg₁, hg₂,
+    pathHolonomy_toUnitaryField, pathHolonomy_toUnitaryField]
+
+/-- **The generator of (0.12) of a special unitary field** on the coarse link `c`: the
+self-adjoint generator of the block average (0.12) of the field in `U(n)`. -/
+noncomputable def torusSpecialUnitaryBarycentricBlockGenerator (r ε : ℝ) (L N : ℕ)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ)
+    (c : LatticeLink (ι → ZMod N) ι) : selfAdjoint (Matrix n n ℂ) :=
+  ⟨_, barycentricBlockAverageGenerator_mem_selfAdjoint r ε (Pi.single · 1) L (toUnitaryField U)
+    (torusBlockCenter L N c.site) c.dir⟩
+
+theorem coe_torusSpecialUnitaryBarycentricBlockGenerator (r ε : ℝ)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ)
+    (c : LatticeLink (ι → ZMod N) ι) :
+    (torusSpecialUnitaryBarycentricBlockGenerator r ε L N U c : Matrix n n ℂ) =
+      barycentricBlockAverageGenerator r ε (Pi.single · 1) L (toUnitaryField U)
+        (torusBlockCenter L N c.site) c.dir :=
+  rfl
+
+/-- **The block-averaging map (0.12) for special unitary fields** in `SU(n)`: on the coarse link
+`c`, `exp (i Y₀) U(c)`, `Y₀` the traceless part of the generator of the block average (0.12) of
+the field in `U(n)` and `U(c)` the transport along the straight path of `c`. -/
+noncomputable def torusSpecialUnitaryBarycentricBlockAverageMap (r ε : ℝ) (L N : ℕ)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :
+    LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ := fun c ↦
+  Matrix.specialUnitaryGroup.expTracelessPart
+      (torusSpecialUnitaryBarycentricBlockGenerator r ε L N U c) *
+    pathHolonomy (Pi.single · 1) U (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))
+
+/-- **The special unitary block average (0.12) is the block average (0.12)** when the generator
+is traceless. -/
+theorem toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap_of_trace_eq_zero (r ε : ℝ)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ)
+    (c : LatticeLink (ι → ZMod N) ι)
+    (h : ((torusSpecialUnitaryBarycentricBlockGenerator r ε L N U c :
+      selfAdjoint (Matrix n n ℂ)) : Matrix n n ℂ).trace = 0) :
+    Matrix.specialUnitaryGroup.toUnitary
+        (torusSpecialUnitaryBarycentricBlockAverageMap r ε L N U c) =
+      torusBarycentricBlockAverageMap (A := Matrix n n ℂ) r ε L N (toUnitaryField U) c := by
+  rw [torusSpecialUnitaryBarycentricBlockAverageMap, map_mul,
+    Matrix.specialUnitaryGroup.toUnitary_expTracelessPart_of_trace_eq_zero h,
+    ← pathHolonomy_toUnitaryField]
+  rfl
+
+/-- **Gauge covariance of the block-averaging map (0.12) for special unitary fields**, for all
+small `r` and `ε`. -/
+theorem eventually_torusSpecialUnitaryBarycentricBlockAverageMap_gaugeTransform [NeZero L]
+    [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (u : (ι → ZMod (L * N)) → Matrix.specialUnitaryGroup n ℂ)
+        (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ),
+        torusSpecialUnitaryBarycentricBlockAverageMap r ε L N
+            (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+          gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+            (u ∘ torusBlockCenter L N)
+            (torusSpecialUnitaryBarycentricBlockAverageMap r ε L N U) := by
+  filter_upwards [eventually_barycentricBlockAverageGenerator_gaugeTransform
+    (A := Matrix n n ℂ) (ι := ι) (Pi.single · (1 : ZMod (L * N))) L] with r hr
+  filter_upwards [hr] with ε hgen u U
+  ext1 c
+  have hY : ((torusSpecialUnitaryBarycentricBlockGenerator r ε L N
+      (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) c :
+        selfAdjoint (Matrix n n ℂ)) : Matrix n n ℂ) =
+      (u (torusBlockCenter L N c.site) : Matrix n n ℂ) *
+        (torusSpecialUnitaryBarycentricBlockGenerator r ε L N U c : Matrix n n ℂ) *
+        star (u (torusBlockCenter L N c.site) : Matrix n n ℂ) := by
+    rw [coe_torusSpecialUnitaryBarycentricBlockGenerator,
+      coe_torusSpecialUnitaryBarycentricBlockGenerator, toUnitaryField_gaugeTransform, hgen]
+    rfl
+  rw [torusSpecialUnitaryBarycentricBlockAverageMap,
+    Matrix.specialUnitaryGroup.expTracelessPart_of_coe_eq_mul_mul_star _ hY,
+    pathHolonomy_gaugeTransform, pathEnd_replicate, gaugeTransform_apply,
+    torusSpecialUnitaryBarycentricBlockAverageMap]
+  simp only [comp_apply, LatticeLink.target, torusBlockCenter_add_single]
+  group
+
+/-- **The domain of the block-averaging map (0.12) for special unitary fields**: the fields whose
+image in `U(n)` lies in the domain of the block average (0.12). -/
+def torusSpecialUnitaryBarycentricBlockAverageDomain (r ε : ℝ) (L N : ℕ) :
+    Set (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :=
+  toUnitaryField ⁻¹' torusBarycentricBlockAverageDomain (A := Matrix n n ℂ) r ε L N
+
+theorem eventually_isOpen_torusSpecialUnitaryBarycentricBlockAverageDomain [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      IsOpen (torusSpecialUnitaryBarycentricBlockAverageDomain (ι := ι) (n := n) r ε L N) := by
+  filter_upwards [eventually_isOpen_torusBarycentricBlockAverageDomain (A := Matrix n n ℂ)
+    (ι := ι) (L := L) (N := N)] with r hr
+  filter_upwards [hr] with ε h
+  exact h.preimage continuous_toUnitaryField
+
+theorem eventually_gaugeTransform_mem_torusSpecialUnitaryBarycentricBlockAverageDomain_iff
+    [NeZero L] [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (u : (ι → ZMod (L * N)) → Matrix.specialUnitaryGroup n ℂ)
+        (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ),
+        gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈
+            torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N ↔
+          U ∈ torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N := by
+  filter_upwards [eventually_gaugeTransform_mem_torusBarycentricBlockAverageDomain_iff
+    (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)] with r hr
+  filter_upwards [hr] with ε h u U
+  simp only [torusSpecialUnitaryBarycentricBlockAverageDomain, Set.mem_preimage,
+    toUnitaryField_gaugeTransform, h]
+
+/-- **The block-averaging map (0.12) for special unitary fields is continuous on its domain**,
+for all small `r` and `ε`. -/
+theorem eventually_continuousOn_torusSpecialUnitaryBarycentricBlockAverageMap [NeZero L]
+    [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ContinuousOn (torusSpecialUnitaryBarycentricBlockAverageMap (ι := ι) (n := n) r ε L N)
+        (torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N) := by
+  filter_upwards [eventually_continuousOn_barycentricBlockAverageGenerator (A := Matrix n n ℂ)
+    (ι := ι) (Pi.single · (1 : ZMod (L * N))) L] with r hr
+  filter_upwards [hr] with ε h
+  refine continuousOn_pi.2 fun c ↦ ?_
+  have hY : ContinuousOn
+      (fun U ↦ torusSpecialUnitaryBarycentricBlockGenerator (ι := ι) (n := n) r ε L N U c)
+      (torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N) := by
+    rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
+    exact (h _ _).comp continuous_toUnitaryField.continuousOn fun U hU ↦ Set.mem_iInter.1 hU c
+  exact (Matrix.specialUnitaryGroup.continuous_expTracelessPart.comp_continuousOn hY).mul
+    (continuous_pathHolonomy _ _).continuousOn
+
+/-- For all small `r` and `ε`, the domain of the block-averaging map (0.12) for special unitary
+fields is measurable and the map is almost everywhere measurable on it. -/
+theorem eventually_aemeasurable_torusSpecialUnitaryBarycentricBlockAverageMap [NeZero L]
+    [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      MeasurableSet (torusSpecialUnitaryBarycentricBlockAverageDomain (ι := ι) (n := n) r ε L N) ∧
+        ∀ μ : Measure (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ),
+          AEMeasurable (torusSpecialUnitaryBarycentricBlockAverageMap r ε L N)
+            (μ.restrict (torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N)) := by
+  filter_upwards [eventually_isOpen_torusSpecialUnitaryBarycentricBlockAverageDomain (ι := ι)
+    (n := n) (L := L) (N := N),
+    eventually_continuousOn_torusSpecialUnitaryBarycentricBlockAverageMap
+      (ι := ι) (n := n) (L := L) (N := N)] with r ho hc
+  filter_upwards [ho, hc] with ε ho hc
+  exact ⟨ho.measurableSet, fun μ ↦ hc.aemeasurable ho.measurableSet⟩
+
+variable (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
+
+/-- **The renormalization transformation (0.12) of special unitary fields**: the push-forward
+`blockTransform` under the special unitary block average (0.12), a measure on the `SU(n)`-valued
+coarse fields. -/
+noncomputable def torusSpecialUnitaryBarycentricBlockTransform (r ε : ℝ)
+    (ν : Measure (Matrix.specialUnitaryGroup n ℂ)) (L N : ℕ) [NeZero L] [NeZero N]
+    (ρ : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) → ℝ≥0∞) :
+    Measure (LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) :=
+  blockTransform ν (torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N)
+    (torusSpecialUnitaryBarycentricBlockAverageMap r ε L N) ρ
+
+/-- **Expectations under the transformed measure** (0.13) for (0.12) and special unitary fields,
+for all small `r` and `ε`. -/
+theorem eventually_lintegral_torusSpecialUnitaryBarycentricBlockTransform [NeZero L] [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ {ρ : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) → ℝ≥0∞},
+        Measurable ρ →
+      ∀ {F : (LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) → ℝ≥0∞}, Measurable F →
+        ∫⁻ V, F V ∂torusSpecialUnitaryBarycentricBlockTransform r ε ν L N ρ =
+          ∫⁻ U in torusSpecialUnitaryBarycentricBlockAverageDomain r ε L N,
+            ρ U * F (torusSpecialUnitaryBarycentricBlockAverageMap r ε L N U)
+              ∂Measure.pi fun _ ↦ ν := by
+  filter_upwards [eventually_aemeasurable_torusSpecialUnitaryBarycentricBlockAverageMap
+    (ι := ι) (n := n) (L := L) (N := N)] with r hr
+  filter_upwards [hr] with ε h ρ hρ F hF
+  exact lintegral_blockTransform ν (h.2 _) hρ hF
+
+/-- **Gauge invariance of the renormalization transformation (0.12) of special unitary fields**:
+for all small `r` and `ε`, a left- and right-invariant `ν` and a gauge-invariant `ρ`, the
+transformed measure is invariant under every `SU(n)`-valued gauge transformation of the coarse
+torus. -/
+theorem eventually_map_gaugeTransform_torusSpecialUnitaryBarycentricBlockTransform [NeZero L]
+    [NeZero N] [SigmaFinite ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ {ρ : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) → ℝ≥0∞},
+        Measurable ρ →
+      (∀ u U, ρ (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+        ρ U) → ∀ v : (ι → ZMod N) → Matrix.specialUnitaryGroup n ℂ,
+        (torusSpecialUnitaryBarycentricBlockTransform r ε ν L N ρ).map
+            (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) v) =
+          torusSpecialUnitaryBarycentricBlockTransform r ε ν L N ρ := by
+  filter_upwards [eventually_aemeasurable_torusSpecialUnitaryBarycentricBlockAverageMap
+    (ι := ι) (n := n) (L := L) (N := N),
+    eventually_gaugeTransform_mem_torusSpecialUnitaryBarycentricBlockAverageDomain_iff
+      (ι := ι) (n := n) (L := L) (N := N),
+    eventually_torusSpecialUnitaryBarycentricBlockAverageMap_gaugeTransform (ι := ι) (n := n)
+      (L := L) (N := N)] with r hm hd hM
+  filter_upwards [hm, hd, hM] with ε hm hd hM ρ hρ hρu v
+  exact map_gaugeTransform_blockTransform ν (MonoidHom.id _) hm.1 (hm.2 _) hd hM hρ hρu v
+
+end Barycentric
 
 end LatticeGauge
