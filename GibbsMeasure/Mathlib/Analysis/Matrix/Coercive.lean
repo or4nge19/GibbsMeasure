@@ -168,6 +168,33 @@ theorem posSemidef_submatrix_add_conjTranspose_sub [DecidableEq ι'] {A : Matrix
 /-! ### Cauchy–Schwarz and `L²` bounds of the inverse -/
 
 omit [DecidableEq ι] in
+theorem re_star_dotProduct_nonneg (v : ι → 𝕜) : 0 ≤ re (star v ⬝ᵥ v) :=
+  re_star_dotProduct_self v ▸ sum_nonneg fun i _ ↦ by positivity
+
+omit [DecidableEq ι] in
+/-- `‖p + q‖² ≤ 2 ‖p‖² + 2 ‖q‖²`. -/
+theorem re_star_dotProduct_add_le (p q : ι → 𝕜) :
+    re (star (p + q) ⬝ᵥ (p + q)) ≤ 2 * re (star p ⬝ᵥ p) + 2 * re (star q ⬝ᵥ q) := by
+  rw [re_star_dotProduct_self, re_star_dotProduct_self, re_star_dotProduct_self, mul_sum,
+    mul_sum, ← sum_add_distrib]
+  refine sum_le_sum fun i _ ↦ ?_
+  have h := norm_add_le (p i) (q i)
+  simp only [Pi.add_apply]
+  nlinarith [norm_nonneg (p i + q i), norm_nonneg (p i), norm_nonneg (q i),
+    sq_nonneg (‖p i‖ - ‖q i‖)]
+
+omit [DecidableEq ι] in
+/-- The triangle inequality: `‖p + q‖ ≤ ‖p‖ + ‖q‖`. -/
+theorem sqrt_re_star_dotProduct_add_le (p q : ι → 𝕜) :
+    Real.sqrt (re (star (p + q) ⬝ᵥ (p + q))) ≤
+      Real.sqrt (re (star p ⬝ᵥ p)) + Real.sqrt (re (star q ⬝ᵥ q)) := by
+  have key : ∀ v : ι → 𝕜,
+      Real.sqrt (re (star v ⬝ᵥ v)) = ‖(WithLp.toLp 2 v : EuclideanSpace 𝕜 ι)‖ := fun v ↦ by
+    rw [EuclideanSpace.norm_eq, re_star_dotProduct_self]
+  rw [key, key, key, WithLp.toLp_add]
+  exact norm_add_le _ _
+
+omit [DecidableEq ι] in
 /-- **Cauchy–Schwarz** for the dot product: `‖⟨u, v⟩‖ ≤ ‖u‖ ‖v‖`. -/
 theorem norm_star_dotProduct_le (u v : ι → 𝕜) :
     ‖star u ⬝ᵥ v‖ ≤ Real.sqrt (re (star u ⬝ᵥ u)) * Real.sqrt (re (star v ⬝ᵥ v)) := by
