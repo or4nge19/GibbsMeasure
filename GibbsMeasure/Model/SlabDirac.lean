@@ -661,4 +661,342 @@ theorem submatrix_chamberDirac_upperChamber_upperChamber_self [Fintype s]
   simp only [Matrix.mul_assoc]
   rw [hJJ, Matrix.mul_one, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
 
+/-! ### The half-slabs of `k + 2` slabs -/
+
+theorem finRotate_ne_self {k : ℕ} (i : Fin (k + 2)) : finRotate (k + 2) i ≠ i := by
+  intro h
+  have := congrArg Fin.val h
+  rw [coe_finRotate] at this
+  split_ifs at this with hi
+  · rw [hi, Fin.val_last] at this
+    omega
+  · omega
+
+variable {k : ℕ} (e : Fin (k + 2) ≃ T)
+
+/-- **The chamber sites of the half-slabs of `k + 2` slabs**: `(i, 0)` is the upper and `(i, 1)`
+the lower half-slab of the slab `e i`. -/
+def slabChamber (ib : Fin (k + 2) × Fin 2) (c : SlabLabel n Y) :
+    (T × Y) × SignedPerm (Fin (n + 1)) :=
+  if ib.2 = 0 then upperChamber τ (e ib.1) c else lowerChamber (e ib.1) c
+
+omit [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] in
+@[simp]
+theorem slabChamber_zero (i : Fin (k + 2)) (c : SlabLabel n Y) :
+    slabChamber τ e (i, 0) c = upperChamber τ (e i) c :=
+  ite_eq_left rfl
+
+omit [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] in
+@[simp]
+theorem slabChamber_one (i : Fin (k + 2)) (c : SlabLabel n Y) :
+    slabChamber τ e (i, 1) c = lowerChamber (e i) c :=
+  ite_eq_right Fin.zero_lt_one.ne'
+
+omit [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] in
+theorem slabChamber_bijective :
+    Bijective fun p : (Fin (k + 2) × Fin 2) × SlabLabel n Y ↦ slabChamber τ e p.1 p.2 := by
+  constructor
+  · rintro ⟨⟨i, b⟩, c⟩ ⟨⟨i', b'⟩, c'⟩ h
+    simp only at h
+    fin_cases b <;> fin_cases b' <;> simp only [Fin.zero_eta, Fin.mk_one, slabChamber_zero,
+      slabChamber_one] at h
+    · have := upperChamber_injective τ (a₁ := (e i, c)) (a₂ := (e i', c')) h
+      simp only [Prod.mk.injEq, e.injective.eq_iff] at this
+      rw [this.1, this.2]
+    · exact absurd h.symm (lowerChamber_ne_upperChamber τ _ _ _ _)
+    · exact absurd h (lowerChamber_ne_upperChamber τ _ _ _ _)
+    · have := lowerChamber_injective (a₁ := (e i, c)) (a₂ := (e i', c')) h
+      simp only [Prod.mk.injEq, e.injective.eq_iff] at this
+      rw [this.1, this.2]
+  · rintro ⟨⟨t, y⟩, r⟩
+    rcases Int.units_eq_one_or (r.left 0) with h | h
+    · exact ⟨((e.symm t, 1), (y, ⟨r, h⟩)), by simp [lowerChamber]⟩
+    · have h' : (timeFlip * r).left 0 = 1 := by rw [left_timeFlip_mul_zero, h, neg_neg]
+      refine ⟨((e.symm (t - τ), 0), (y, ⟨timeFlip * r, h'⟩)), ?_⟩
+      simp [upperChamber, ← mul_assoc, timeFlip_mul_self]
+
+variable (s) in
+/-- The index set of the chamber fermions of a half-slab: the labels and the spins, ordered by an
+enumeration. -/
+abbrev SlabIndex (n : ℕ) (Y : Type*) [Fintype Y] [Fintype s] :=
+  Fin (Fintype.card (SlabLabel n Y × s))
+
+variable [Fintype Y] [Fintype s]
+
+/-- The label and the spin of an index of a half-slab. -/
+noncomputable def slabLabel : SlabIndex s n Y ≃ SlabLabel n Y × s :=
+  (Fintype.equivFin _).symm
+
+/-- **The chamber fermions of `k + 2` slabs** indexed by the half-slab and its index. -/
+noncomputable def slabEquiv :
+    (Fin (k + 2) × Fin 2) × SlabIndex s n Y ≃ ((T × Y) × SignedPerm (Fin (n + 1))) × s :=
+  ((Equiv.refl _).prodCongr slabLabel).trans ((Equiv.prodAssoc _ _ _).symm.trans
+    ((Equiv.ofBijective _ (slabChamber_bijective τ e)).prodCongr (Equiv.refl s)))
+
+omit [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [DecidableEq s] in
+theorem slabEquiv_apply (ib : Fin (k + 2) × Fin 2) (a : SlabIndex s n Y) :
+    slabEquiv τ e (ib, a) = (slabChamber τ e ib (slabLabel a).1, (slabLabel a).2) :=
+  rfl
+
+/-- **The twist of the upper half-slabs** by `γ₀ = diag(ev)`. -/
+noncomputable def slabTwist (ev : s → ℝ) :
+    Matrix (((T × Y) × SignedPerm (Fin (n + 1))) × s) (((T × Y) × SignedPerm (Fin (n + 1))) × s)
+      ℂ :=
+  diagonal fun x ↦ if x.1.2.left 0 = 1 then 1 else (ev x.2 : ℂ)
+
+/-- **The block of the lower half-slab of the slab `t`.** -/
+noncomputable def lowerBlock (t : T) : Matrix (SlabIndex s n Y) (SlabIndex s n Y) ℂ :=
+  (chamberDirac (timeHom τ e') γ w ρ M u).submatrix
+    (fun a ↦ (lowerChamber t (slabLabel a).1, (slabLabel a).2))
+    (fun a ↦ (lowerChamber t (slabLabel a).1, (slabLabel a).2))
+
+/-- **The weights of the link-plane crossing modes** `(w_{n+1}/2) (1 ± ev ρ)`, at the sites
+whose largest coordinate is the time. -/
+noncomputable def linkWeight (w : Fin (n + 2) → ℝ) (ρ : ℝ) (ev : s → ℝ)
+    (m : SlabIndex s n Y ×ₗ Fin 2) : ℝ :=
+  if (slabLabel (ofLex m).1).1.2.1.right⁻¹ 0 = 0 then
+    w (Fin.last (n + 1)) / 2 * (1 + (if (ofLex m).2 = 0 then 1 else -1) *
+      ev (slabLabel (ofLex m).1).2 * ρ)
+  else 0
+
+/-- **The weights of the site-plane crossing modes** `(w₀/2) (1 ± ev ρ)`, at the sites whose
+smallest coordinate is the time. -/
+noncomputable def siteWeight (w : Fin (n + 2) → ℝ) (ρ : ℝ) (ev : s → ℝ)
+    (m : SlabIndex s n Y ×ₗ Fin 2) : ℝ :=
+  if (slabLabel (ofLex m).1).1.2.1.right⁻¹ 0 = Fin.last n then
+    w 0 / 2 * (1 + (if (ofLex m).2 = 0 then 1 else -1) * ev (slabLabel (ofLex m).1).2 * ρ)
+  else 0
+
+/-- **The phases of the link-plane crossing modes** at the time `t`: the time link under the
+mode, with charge `-1` for `ε = 0` and `+1` for `ε = 1`. -/
+noncomputable def linkPhase (t : T) (m : SlabIndex s n Y ×ₗ Fin 2) : ℂ :=
+  if (ofLex m).2 = 0 then
+    (((u (linkEquiv ((t, (slabLabel (ofLex m).1).1.1), 0)))⁻¹ : Circle) : ℂ)
+  else ((u (linkEquiv ((t, (slabLabel (ofLex m).1).1.1), 0)) : Circle) : ℂ)
+
+omit [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [DecidableEq s] in
+theorem linkWeight_toLex (w : Fin (n + 2) → ℝ) (ρ : ℝ) (ev : s → ℝ) (a : SlabIndex s n Y)
+    (ε : Fin 2) : linkWeight w ρ ev (toLex (a, ε)) =
+      if (slabLabel a).1.2.1.right⁻¹ 0 = 0 then
+        w (Fin.last (n + 1)) / 2 * (1 + (if ε = 0 then 1 else -1) * ev (slabLabel a).2 * ρ)
+      else 0 :=
+  rfl
+
+omit [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [DecidableEq s] in
+theorem siteWeight_toLex (w : Fin (n + 2) → ℝ) (ρ : ℝ) (ev : s → ℝ) (a : SlabIndex s n Y)
+    (ε : Fin 2) : siteWeight w ρ ev (toLex (a, ε)) =
+      if (slabLabel a).1.2.1.right⁻¹ 0 = Fin.last n then
+        w 0 / 2 * (1 + (if ε = 0 then 1 else -1) * ev (slabLabel a).2 * ρ)
+      else 0 :=
+  rfl
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [DecidableEq s] in
+theorem linkPhase_toLex_zero (t : T) (a : SlabIndex s n Y) :
+    linkPhase u t (toLex (a, 0)) =
+      (((u (linkEquiv ((t, (slabLabel a).1.1), 0)))⁻¹ : Circle) : ℂ) :=
+  rfl
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [DecidableEq s] in
+theorem linkPhase_toLex_one (t : T) (a : SlabIndex s n Y) :
+    linkPhase u t (toLex (a, 1)) = ((u (linkEquiv ((t, (slabLabel a).1.1), 0)) : Circle) : ℂ) :=
+  rfl
+
+/-- **The chamber Dirac matrix is block-cyclic over the half-slabs** ([LP] §5.1, the proof of
+`eq:slab-slice-determinant`): for `γ₀ = diag(ev)`, `ev = ±1`, and times `e i` decreasing by `τ`,
+the chamber Dirac matrix on the photon lattice `T × Y`, twisted by `γ₀` on the upper half-slabs
+and indexed by the half-slabs, is the block-cyclic matrix of the slabs `e i`: the lower half-slab
+of the slab `t` carries the block `lowerBlock t`, the upper half-slab its reflection, the
+adjoint of the block of the lower half-slab of the slab `t + τ`; the link-plane crossings inside
+a slab have the weights `linkWeight` and the phases of the time links, and the site-plane
+crossings between slabs the weights `siteWeight`. -/
+theorem submatrix_slabTwist_mul_chamberDirac [Fintype T]
+    (he : ∀ i, e (finRotate (k + 2) i) + τ = e i) (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ : ℂ)) (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1) :
+    Matrix.submatrix (slabTwist (T := T) (Y := Y) (n := n) ev *
+        chamberDirac (timeHom τ e') γ w ρ M u * slabTwist ev) (slabEquiv τ e) (slabEquiv τ e) =
+      ExteriorAlgebra.pairedMatrix
+        (fun i ↦ (lowerBlock τ e' γ w ρ M u (e ((finRotate (k + 2)).symm i)))ᴴ)
+        (fun i ↦ lowerBlock τ e' γ w ρ M u (e i))
+        (fun i m ↦ (linkWeight w ρ ev m : ℂ) * linkPhase u (e i) m)
+        (fun _ m ↦ (siteWeight w ρ ev m : ℂ)) := by
+  have hev2 (σ : s) : (ev σ : ℂ) * ev σ = 1 := by rcases hev σ with h | h <;> simp [h]
+  have hτ (i : Fin (k + 2)) : e i + τ = e ((finRotate (k + 2)).symm i) := by
+    have := he ((finRotate (k + 2)).symm i)
+    rwa [Equiv.apply_symm_apply] at this
+  have hτ0 (i : Fin (k + 2)) : e i + τ ≠ e i := fun h ↦ by
+    rw [hτ, e.injective.eq_iff, Equiv.symm_apply_eq] at h
+    exact finRotate_ne_self i h.symm
+  have hD (x y : (T × Y) × SignedPerm (Fin (n + 1))) (σ σ' : s) :
+      chamberDirac (timeHom τ e') γ w ρ M u (x, σ) (y, σ') =
+        (chamberDirac (timeHom τ e') γ w ρ M u).submatrix (Prod.mk x) (Prod.mk y) σ σ' := rfl
+  have hA (a a' : SlabIndex s n Y) : a = a' ↔ (slabLabel a).1 = (slabLabel a').1 ∧
+      (slabLabel a).2 = (slabLabel a').2 := by
+    rw [← Prod.ext_iff, slabLabel.injective.eq_iff]
+  ext ⟨⟨i, b⟩, a⟩ ⟨⟨i', b'⟩, a'⟩
+  simp only [submatrix_apply, slabTwist, diagonal_mul, mul_diagonal, slabEquiv_apply]
+  have hc1 (i i' : Fin (k + 2)) : e i' = e i ↔ i' = i := e.injective.eq_iff
+  have hc2 (i i' : Fin (k + 2)) : e i' = e i + τ ↔ i = finRotate (k + 2) i' := by
+    rw [hτ, e.injective.eq_iff, Equiv.eq_symm_apply, eq_comm]
+  have hc3 (i i' : Fin (k + 2)) : e i' + τ = e i ↔ i' = finRotate (k + 2) i := by
+    rw [hτ, e.injective.eq_iff, Equiv.symm_apply_eq]
+  have hu : (-1 : ℤˣ) ≠ 1 := by decide
+  have h10 : ((1 : Fin 2) = 0) ↔ False := by decide
+  fin_cases b <;> fin_cases b'
+  · -- upper, upper
+    simp only [Fin.zero_eta, slabChamber_zero, left_upperChamber, ite_eq_right hu,
+      ExteriorAlgebra.pairedMatrix_apply_zero_zero]
+    by_cases hii : i = i'
+    · subst hii
+      rw [ite_eq_left rfl, hD, submatrix_chamberDirac_upperChamber_upperChamber_self τ e' γ w ρ M u
+        hγ hγγ, hγ0, hτ]
+      simp only [diagonal_mul, mul_diagonal, conjTranspose_apply, lowerBlock, submatrix_apply]
+      linear_combination (star ((chamberDirac (timeHom τ e') γ w ρ M u)
+        (lowerChamber (e ((finRotate (k + 2)).symm i)) (slabLabel a').1, (slabLabel a').2)
+        (lowerChamber (e ((finRotate (k + 2)).symm i)) (slabLabel a).1, (slabLabel a).2))) *
+          ((ev (slabLabel a').2 : ℂ) * ev (slabLabel a').2 * hev2 (slabLabel a).2 +
+            hev2 (slabLabel a').2)
+    · rw [ite_eq_right hii, hD, submatrix_chamberDirac_upperChamber_upperChamber τ e' γ w ρ M u
+        (fun h ↦ hii (e.injective h))]
+      simp
+  · -- upper, lower
+    simp only [Fin.zero_eta, Fin.mk_one, slabChamber_zero, slabChamber_one, left_upperChamber,
+      left_lowerChamber, ite_eq_right hu, ite_true, mul_one,
+      ExteriorAlgebra.pairedMatrix_apply_zero_one]
+    rw [hD, submatrix_chamberDirac_upperChamber_lowerChamber τ e' γ w ρ M u hγ0]
+    simp only [hc1, hc2, Matrix.neg_apply, Matrix.add_apply, Matrix.ite_apply,
+      Matrix.zero_apply, Matrix.smul_apply, smul_eq_mul, linkWeight_toLex, siteWeight_toLex,
+      linkPhase_toLex_zero]
+    by_cases ha : a = a'
+    · obtain rfl := ha
+      simp only [and_true, true_and, diagonal_apply_eq]
+      by_cases h1 : i' = i
+      · obtain rfl := h1
+        have h2 : ¬ i' = finRotate (k + 2) i' := (finRotate_ne_self i').symm
+        simp only [h2, true_and, false_and, ↓reduceIte, add_zero, zero_add]
+        split_ifs <;> rcases hev (slabLabel a).2 with hσ | hσ <;> simp only [hσ] <;> push_cast <;>
+          ring
+      · by_cases h2 : i = finRotate (k + 2) i'
+        · obtain rfl := h2
+          have h3 : ¬ i' = finRotate (k + 2) i' := (finRotate_ne_self i').symm
+          simp only [h3, h10, true_and, false_and, ↓reduceIte, add_zero, zero_add]
+          split_ifs <;> rcases hev (slabLabel a).2 with hσ | hσ <;> simp only [hσ] <;>
+            push_cast <;> ring
+        · simp only [h1, h2, false_and, ↓reduceIte, add_zero, neg_zero, mul_zero]
+    · simp only [ha, and_false, ↓reduceIte, add_zero]
+      by_cases hcc : (slabLabel a').1 = (slabLabel a).1
+      · have hσ : (slabLabel a).2 ≠ (slabLabel a').2 := fun h ↦ ha ((hA a a').2 ⟨hcc.symm, h⟩)
+        simp only [diagonal_apply_ne _ hσ, mul_zero, ite_self, add_zero, neg_zero]
+      · simp only [hcc, false_and, and_false, ↓reduceIte, add_zero, neg_zero, mul_zero]
+  · -- lower, upper
+    simp only [Fin.zero_eta, Fin.mk_one, slabChamber_zero, slabChamber_one, left_upperChamber,
+      left_lowerChamber, ite_eq_right hu, ite_true, one_mul,
+      ExteriorAlgebra.pairedMatrix_apply_one_zero]
+    rw [hD, submatrix_chamberDirac_lowerChamber_upperChamber τ e' γ w ρ M u hγ0]
+    simp only [hc1, hc3, Matrix.neg_apply, Matrix.add_apply, Matrix.ite_apply,
+      Matrix.zero_apply, Matrix.smul_apply, smul_eq_mul, linkWeight_toLex, siteWeight_toLex,
+      linkPhase_toLex_one]
+    by_cases ha : a = a'
+    · obtain rfl := ha
+      simp only [and_true, true_and, diagonal_apply_eq]
+      by_cases h1 : i' = i
+      · obtain rfl := h1
+        have h2 : ¬ i' = finRotate (k + 2) i' := (finRotate_ne_self i').symm
+        simp only [h2, h10, true_and, false_and, ↓reduceIte, zero_add]
+        split_ifs <;> rcases hev (slabLabel a).2 with hσ | hσ <;> simp only [hσ] <;>
+          push_cast <;> ring
+      · have h1' : ¬ i = i' := fun h ↦ h1 h.symm
+        by_cases h2 : i' = finRotate (k + 2) i
+        · obtain rfl := h2
+          simp only [h1, h1', true_and, false_and, ↓reduceIte, add_zero]
+          split_ifs <;> rcases hev (slabLabel a).2 with hσ | hσ <;> simp only [hσ] <;>
+            push_cast <;> ring
+        · simp only [h1, h1', h2, false_and, ↓reduceIte, add_zero, neg_zero, zero_mul]
+    · simp only [ha, and_false, ↓reduceIte, add_zero]
+      by_cases hcc : (slabLabel a').1 = (slabLabel a).1
+      · have hσ : (slabLabel a).2 ≠ (slabLabel a').2 := fun h ↦ ha ((hA a a').2 ⟨hcc.symm, h⟩)
+        simp only [diagonal_apply_ne _ hσ, mul_zero, ite_self, add_zero, neg_zero, zero_mul]
+      · simp only [hcc, false_and, and_false, ↓reduceIte, add_zero, neg_zero, zero_mul]
+  · -- lower, lower
+    simp only [Fin.mk_one, slabChamber_one, left_lowerChamber, ite_true, one_mul, mul_one,
+      ExteriorAlgebra.pairedMatrix_apply_one_one]
+    by_cases hii : i = i'
+    · subst hii
+      rw [ite_eq_left rfl]
+      rfl
+    · rw [ite_eq_right hii, hD, submatrix_chamberDirac_lowerChamber_lowerChamber τ e' γ w ρ M u
+        (fun h ↦ hii (e.injective h))]
+      simp
+
+omit [AddCommGroup T] [AddCommGroup Y] in
+theorem det_slabTwist_mul_mul_slabTwist [Fintype T] (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    (D : Matrix (((T × Y) × SignedPerm (Fin (n + 1))) × s)
+      (((T × Y) × SignedPerm (Fin (n + 1))) × s) ℂ) :
+    det (slabTwist ev * D * slabTwist ev) = det D := by
+  rw [det_mul, det_mul, mul_comm (det (slabTwist ev)), mul_assoc, ← det_mul, slabTwist,
+    diagonal_mul_diagonal, det_diagonal]
+  rw [Finset.prod_eq_one fun x _ ↦ ?_, mul_one]
+  split_ifs
+  · exact one_mul 1
+  · rcases hev x.2 with h | h <;> simp [h]
+
+omit [AddCommGroup Y] [DecidableEq s] [DecidableEq Y] in
+theorem linkWeight_nonneg {w : Fin (n + 2) → ℝ} (hw : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ}
+    (hρ : |ρ| ≤ 1) {ev : s → ℝ} (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    (m : SlabIndex s n Y ×ₗ Fin 2) : 0 ≤ linkWeight w ρ ev m := by
+  rw [linkWeight]
+  have := abs_le.1 hρ
+  split_ifs
+  · refine mul_nonneg (by linarith) ?_
+    rcases hev (slabLabel (ofLex m).1).2 with h | h <;> rw [h] <;> linarith
+  · refine mul_nonneg (by linarith) ?_
+    rcases hev (slabLabel (ofLex m).1).2 with h | h <;> rw [h] <;> linarith
+  · exact le_rfl
+
+omit [AddCommGroup Y] [DecidableEq s] [DecidableEq Y] in
+theorem siteWeight_nonneg {w : Fin (n + 2) → ℝ} (hw : 0 ≤ w 0) {ρ : ℝ}
+    (hρ : |ρ| ≤ 1) {ev : s → ℝ} (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    (m : SlabIndex s n Y ×ₗ Fin 2) : 0 ≤ siteWeight w ρ ev m := by
+  rw [siteWeight]
+  have := abs_le.1 hρ
+  split_ifs
+  · refine mul_nonneg (by linarith) ?_
+    rcases hev (slabLabel (ofLex m).1).2 with h | h <;> rw [h] <;> linarith
+  · refine mul_nonneg (by linarith) ?_
+    rcases hev (slabLabel (ofLex m).1).2 with h | h <;> rw [h] <;> linarith
+  · exact le_rfl
+
+/-- **The chamber determinant as a transfer trace** ([LP] `eq:slab-slice-determinant`): for
+`γ₀ = diag(ev)`, `ev = ±1`, nonnegative crossing weights `w₀, w_{n+1}`, `|ρ| ≤ 1`, and times
+`e i` decreasing by `τ`, if the time links carry the phases `φ` up to the antiperiodic seam at
+the slab `i₀`, then
+
+`det 𝒟 = tr ∏ᵢ (𝔑̂(t_{i-1})⋆ φᵢ 𝔑̂(tᵢ))`, `tᵢ = e i`,
+
+`𝔑̂(t)` the weighted half-slab matrix (`ExteriorAlgebra.weightedHalfSlabMatrix`) of the block of
+the lower half-slab of the slab `t`, with the link-plane weights `linkWeight` above it and the
+site-plane weights `siteWeight` below it. -/
+theorem det_chamberDirac_eq_trace [Fintype T] (he : ∀ i, e (finRotate (k + 2) i) + τ = e i)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ : ℂ)) (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| ≤ 1)
+    (φ : Fin (k + 2) → SlabIndex s n Y ×ₗ Fin 2 → ℂ) (i₀ : Fin (k + 2))
+    (hφ : ∀ i m, linkPhase u (e i) m = (if i = i₀ then -1 else 1) * φ i m) :
+    det (chamberDirac (timeHom τ e') γ w ρ M u) =
+      trace (List.ofFn fun i ↦ (ExteriorAlgebra.weightedHalfSlabMatrix (linkWeight w ρ ev)
+        (siteWeight w ρ ev) (lowerBlock τ e' γ w ρ M u (e ((finRotate (k + 2)).symm i))))ᴴ *
+          ExteriorAlgebra.fockWeight (φ i) * ExteriorAlgebra.weightedHalfSlabMatrix
+            (linkWeight w ρ ev) (siteWeight w ρ ev) (lowerBlock τ e' γ w ρ M u (e i))).prod := by
+  rw [← det_slabTwist_mul_mul_slabTwist hev, ← det_submatrix_equiv_self (slabEquiv τ e),
+    submatrix_slabTwist_mul_chamberDirac τ e' γ w ρ M u e he hγ hγγ hγ0 hev]
+  have h := ExteriorAlgebra.det_pairedMatrix_conjTranspose
+    (fun i ↦ lowerBlock τ e' γ w ρ M u (e i)) (linkWeight_nonneg hwl hρ hev)
+    (siteWeight_nonneg hw0 hρ hev) φ i₀
+  refine Eq.trans ?_ h
+  congr 2
+  funext i m
+  rw [hφ]
+  ring
+
 end AffineSignedPerm
