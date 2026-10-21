@@ -56,8 +56,9 @@ as the Grassmann functional `MeasureTheory.grassmannIntegral` of the Maxwell mea
   `exists_chamberFunctional_layer_eq`, `exists_chamberFunctional_layer_eq_of_forall`,
   `exists_chamberFunctional_layer_eq_of_chamberNeighbor` (eq:diag-thin-layer-identity: the
   fields of a layer are removed exactly, for every `Φ`, when each layer site has a simple matching
-  bond whose far end sees only `T'` besides it), `exists_chamberFunctional_siteLayer_eq` (the
-  thin layers `siteLayer` over a torus, matched upwards or downwards: `R^±_𝕃`); `submatrix_chamberDirac_eq_zero`,
+  bond whose far end sees only `T'` besides it), `exists_chamberFunctional_siteLayer_eq`,
+  `exists_chamberFunctional_siteLayer_eq_down` (the thin layers `siteLayer` over a torus, matched
+  upwards or downwards: `R^±_𝕃`); `submatrix_chamberDirac_eq_zero`,
   `isUnit_det_submatrix_chamberDirac_chamberNeighbor` (the blocks of `𝒟`).
 
 ## References
