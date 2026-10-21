@@ -695,3 +695,9 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Moments
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ProperTime
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KillingForm
 public import GibbsMeasure.Model.LatticeGauge.OneLoop
+public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Convolution
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.MeanInequalities
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.Trace
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.TimeSlice
+public import GibbsMeasure.Model.AbelianGauge.FibreDensity
+public import GibbsMeasure.Model.AbelianGauge.SliceTransfer
