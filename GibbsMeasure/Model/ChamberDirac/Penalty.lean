@@ -27,7 +27,14 @@ elementary bounds (FBM1 L838–852):
   `Re v₂ ≥ b c / (b + c)`;
 * `penaltySum_sub_penaltyLight`, `norm_penaltySum_sub_penaltyLight_le`: `|β_y| ≤ c`;
 * `blockPenaltyCoeff`: `b_k = (1 - L⁻¹) / (1 - L^{-k})`, with `b_- ≤ b_k ≤ 1` and
-  `b_k b_L / (b_k + b_L) ≥ b_- / L` (`div_le_mul_div_add_blockPenaltyCoeff`), `b_- = 1 - L⁻¹`.
+  `b_k b_L / (b_k + b_L) ≥ b_- / L` (`div_le_mul_div_add_blockPenaltyCoeff`), `b_- = 1 - L⁻¹`;
+* `penaltyPiece`, `penaltyPiece_spec`, `penalty_estimates` (penalty-estimates): for any spin
+  involution `S` and commuting block means `P₁ ≥ P_L`, the four pieces `E_σ (P₁ - P_L)`,
+  `E_σ P_L` are orthogonal projections, and a penalty with coefficients in the disk
+  `|z|² ≤ b Re z` satisfies `‖Pen f‖² ≤ b Re ⟨f, Pen f⟩`, `Re ⟨f, Pen f⟩ ≥ κ ‖P_L f‖²`.
+
+The block means `Π₁`, `Π_L` of the chamber fields (unit blocks and `L`-blocks, with the gauge
+phases at nonzero connection) are not constructed here.
 
 ## References
 
