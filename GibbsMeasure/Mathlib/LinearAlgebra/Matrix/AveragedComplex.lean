@@ -47,6 +47,17 @@ For an averaged complex:
   (`Matrix.exists_transpose_mulVec_eq_iff`), if `Q'` also has independent rows this is
   `Q x = b`, `Dᵀ D x ∈ ran Qᵀ`, `Gᵀ G Gᵀ x ∈ ran Q'ᵀ`
   (`IsAveragedComplex.eq_landauMinimizer_iff_euler`).
+
+Composition and the block step, for a second averaged complex `(Du, Gu, P, P')` on the coarse
+side with `Q G = Gu Q'`, `Q` closed-preserving and `Q'` onto:
+
+* `IsAveragedComplex.comp`: `(D, G, P Q, P' Q')` is an averaged complex;
+* `IsAveragedComplex.isLeast_block`: on a gauge slice `{P A = b, τ A = 0}` reachable by gauges in
+  `ker P'`, the least value of `‖D H A‖²` is the least value `‖D y‖²` of `‖D x‖²` on
+  `{P Q x = b}`;
+* `IsAveragedComplex.exists_landauMinimizer_eq_add`: a slice minimiser `A` has
+  `H A = y + G ω` with `P' Q' ω = 0`; `IsAveragedComplex.eq_of_isMin_block`: it is unique when
+  the gauge sees every nonzero potential of `ker P'`.
 -/
 
 @[expose] public section
@@ -433,6 +444,148 @@ theorem eq_landauMinimizer_iff_euler [Fintype ζ] (hQ' : Injective Q'.vecMul) (b
   exact h.eq_landauMinimizer_iff_forall b x
 
 end IsAveragedComplex
+
+/-! ### Composition and the block step -/
+
+section Block
+
+variable [Fintype ζ] {πu κc ζc ρ : Type*} [Fintype κc]
+  {Du : Matrix πu κ ℝ} {Gu : Matrix κ ζ ℝ} {P : Matrix κc κ ℝ} {P' : Matrix ζc ζ ℝ}
+  {τ : Matrix ρ κ ℝ}
+
+namespace IsAveragedComplex
+
+variable (h : IsAveragedComplex D G Q Q')
+include h
+
+omit [Fintype π] [DecidableEq β] [DecidableEq κ] in
+/-- **Composition of averaged complexes**: if `Q` maps closed fields to closed fields, intertwines
+the gradients (`Q G = Gu Q'`), and `Q'` is onto, then the composite averages `P Q`, `P' Q'` with an
+averaged complex `(Du, Gu, P, P')` again form an averaged complex. -/
+theorem comp (hu : IsAveragedComplex Du Gu P P') (hQG : Q * G = Gu * Q')
+    (hDQ : ∀ x, D *ᵥ x = 0 → Du *ᵥ (Q *ᵥ x) = 0) (hQ' : Surjective Q'.mulVec) :
+    IsAveragedComplex D G (P * Q) (P' * Q') where
+  mul_eq_zero := h.mul_eq_zero
+  mulVec_mulVec_eq_zero χ hχ := by
+    rw [← mulVec_mulVec] at hχ
+    rw [← mulVec_mulVec, mulVec_mulVec _ Q G, hQG, ← mulVec_mulVec]
+    exact hu.mulVec_mulVec_eq_zero _ hχ
+  exists_eq x hD hPQ := by
+    rw [← mulVec_mulVec] at hPQ
+    obtain ⟨l, hl, hGl⟩ := hu.exists_eq _ (hDQ x hD) hPQ
+    obtain ⟨ξ, rfl⟩ := hQ' l
+    have hD' : D *ᵥ (x - G *ᵥ ξ) = 0 := by
+      rw [mulVec_sub, mulVec_mulVec _ D G, h.mul_eq_zero, zero_mulVec, hD, sub_zero]
+    have hQ0 : Q *ᵥ (x - G *ᵥ ξ) = 0 := by
+      rw [mulVec_sub, mulVec_mulVec _ Q G, hQG, ← mulVec_mulVec, hGl, sub_self]
+    obtain ⟨χ, hχ, hGχ⟩ := h.exists_eq _ hD' hQ0
+    refine ⟨ξ + χ, ?_, ?_⟩
+    · rw [← mulVec_mulVec, mulVec_add, hχ, add_zero, hl]
+    · rw [mulVec_add, hGχ, add_sub_cancel]
+  eq_zero χ hG hPQ := by
+    rw [← mulVec_mulVec] at hPQ
+    have hGu : Gu *ᵥ (Q' *ᵥ χ) = 0 := by rw [mulVec_mulVec, ← hQG, ← mulVec_mulVec, hG,
+      mulVec_zero]
+    exact h.eq_zero χ hG (hu.eq_zero _ hGu hPQ)
+  injective_vecMul := fun v w hvw ↦ hu.injective_vecMul (h.injective_vecMul (by
+    simpa only [vecMul_vecMul] using hvw))
+
+variable [DecidableEq κc]
+
+omit [DecidableEq κc] in
+/-- The minimiser has no curl on the gradients: `D H (Gu μ) = 0`. -/
+theorem mulVec_landauMinimizer_mulVec_eq_zero (hQG : Q * G = Gu * Q')
+    (hQ' : Surjective Q'.mulVec) (μ : ζ → ℝ) :
+    D *ᵥ (landauMinimizer D G Q Q' *ᵥ (Gu *ᵥ μ)) = 0 := by
+  obtain ⟨ξ, rfl⟩ := hQ' μ
+  have h₁ := (h.isLeast (Gu *ᵥ (Q' *ᵥ ξ))).2 ⟨G *ᵥ ξ,
+    show Q *ᵥ (G *ᵥ ξ) = Gu *ᵥ (Q' *ᵥ ξ) by rw [mulVec_mulVec, hQG, ← mulVec_mulVec], rfl⟩
+  dsimp only at h₁
+  rw [mulVec_mulVec _ D G, h.mul_eq_zero, zero_mulVec, dotProduct_zero] at h₁
+  refine dotProduct_self_eq_zero.1 (le_antisymm h₁ ?_)
+  simpa using dotProduct_star_self_nonneg (D *ᵥ (landauMinimizer D G Q Q' *ᵥ (Gu *ᵥ (Q' *ᵥ ξ))))
+
+omit [Fintype ζ] [Fintype κc] [DecidableEq κc] in
+/-- `H A` competes in the composite problem: `‖D y‖² ≤ ‖D H A‖²` for a minimiser `y` of
+`‖D x‖²` on `{P Q x = b}` and `P A = b`. -/
+theorem dotProduct_le_landauMinimizer_of_isMin {b : κc → ℝ} {y : β → ℝ}
+    (hy : ∀ x, P *ᵥ (Q *ᵥ x) = b → (D *ᵥ y) ⬝ᵥ (D *ᵥ y) ≤ (D *ᵥ x) ⬝ᵥ (D *ᵥ x))
+    {A : κ → ℝ} (hA : P *ᵥ A = b) :
+    (D *ᵥ y) ⬝ᵥ (D *ᵥ y) ≤
+      (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) :=
+  hy _ (by rw [h.mulVec_landauMinimizer_mulVec, hA])
+
+omit [DecidableEq κc] in
+/-- **The block minimum**: on the gauge slice `{P A = b, τ A = 0}` the least value of
+`‖D H A‖²` is `‖D y‖²`, for any minimiser `y` of `‖D x‖²` on `{P Q x = b}`, provided every field
+can be gauge-fixed by a potential in `ker P'`. -/
+theorem isLeast_block (hu : IsAveragedComplex Du Gu P P') (hQG : Q * G = Gu * Q')
+    (hQ' : Surjective Q'.mulVec) (hτ : ∀ A, ∃ μ, P' *ᵥ μ = 0 ∧ τ *ᵥ (A - Gu *ᵥ μ) = 0)
+    {b : κc → ℝ} {y : β → ℝ} (hyb : P *ᵥ (Q *ᵥ y) = b)
+    (hy : ∀ x, P *ᵥ (Q *ᵥ x) = b → (D *ᵥ y) ⬝ᵥ (D *ᵥ y) ≤ (D *ᵥ x) ⬝ᵥ (D *ᵥ x)) :
+    IsLeast ((fun A ↦ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ⬝ᵥ
+        (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A))) '' {A | P *ᵥ A = b ∧ τ *ᵥ A = 0})
+      ((D *ᵥ y) ⬝ᵥ (D *ᵥ y)) := by
+  set H := landauMinimizer D G Q Q'
+  refine ⟨?_, ?_⟩
+  · obtain ⟨μ, hμ, hτμ⟩ := hτ (Q *ᵥ y)
+    refine ⟨Q *ᵥ y - Gu *ᵥ μ, ⟨?_, hτμ⟩, le_antisymm ?_ ?_⟩
+    · rw [mulVec_sub, hyb, hu.mulVec_mulVec_eq_zero μ hμ, sub_zero]
+    · dsimp only
+      rw [mulVec_sub, mulVec_sub, h.mulVec_landauMinimizer_mulVec_eq_zero hQG hQ', sub_zero]
+      exact (h.isLeast (Q *ᵥ y)).2 ⟨y, rfl, rfl⟩
+    · exact h.dotProduct_le_landauMinimizer_of_isMin hy
+        (by rw [mulVec_sub, hyb, hu.mulVec_mulVec_eq_zero μ hμ, sub_zero])
+  · rintro _ ⟨A, ⟨hA, -⟩, rfl⟩
+    exact h.dotProduct_le_landauMinimizer_of_isMin hy hA
+
+/-- **The block split**: if `A` minimises `‖D H A‖²` on `{P A = b}` among the fields of a slice
+containing a competitor of value `‖D y‖²`, then `H A = y + G ω` with `P' Q' ω = 0`. -/
+theorem exists_landauMinimizer_eq_add (hu : IsAveragedComplex Du Gu P P')
+    (hQG : Q * G = Gu * Q') (hDQ : ∀ x, D *ᵥ x = 0 → Du *ᵥ (Q *ᵥ x) = 0)
+    (hQ' : Surjective Q'.mulVec) {b : κc → ℝ} {y : β → ℝ} (hyb : P *ᵥ (Q *ᵥ y) = b)
+    (hy : ∀ x, P *ᵥ (Q *ᵥ x) = b → (D *ᵥ y) ⬝ᵥ (D *ᵥ y) ≤ (D *ᵥ x) ⬝ᵥ (D *ᵥ x))
+    {A : κ → ℝ} (hA : P *ᵥ A = b)
+    (hAy : (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ≤
+      (D *ᵥ y) ⬝ᵥ (D *ᵥ y)) :
+    ∃ ω, P' *ᵥ (Q' *ᵥ ω) = 0 ∧ landauMinimizer D G Q Q' *ᵥ A = y + G *ᵥ ω := by
+  have h₂ := h.comp hu hQG hDQ hQ'
+  set H := landauMinimizer D G Q Q'
+  have hHA : P *ᵥ (Q *ᵥ (H *ᵥ A)) = b := by rw [h.mulVec_landauMinimizer_mulVec, hA]
+  obtain ⟨χ₁, hχ₁, e₁⟩ := (h₂.minimizers_eq b (H *ᵥ A)).1
+    ⟨by rw [← mulVec_mulVec, hHA], fun z hz ↦ hAy.trans (hy z (by rwa [mulVec_mulVec]))⟩
+  obtain ⟨χ₂, hχ₂, e₂⟩ := (h₂.minimizers_eq b y).1
+    ⟨by rw [← mulVec_mulVec, hyb], fun z hz ↦ hy z (by rwa [mulVec_mulVec])⟩
+  refine ⟨χ₁ - χ₂, ?_, ?_⟩
+  · rw [mulVec_mulVec, mulVec_sub, hχ₁, hχ₂, sub_zero]
+  · rw [e₁, e₂, mulVec_sub]
+    abel
+
+/-- **The block minimiser is unique** if a potential in `ker P'` with gauge-trivial gradient
+vanishes. -/
+theorem eq_of_isMin_block (hu : IsAveragedComplex Du Gu P P') (hQG : Q * G = Gu * Q')
+    (hDQ : ∀ x, D *ᵥ x = 0 → Du *ᵥ (Q *ᵥ x) = 0) (hQ' : Surjective Q'.mulVec)
+    (hτ₀ : ∀ l, τ *ᵥ (Gu *ᵥ l) = 0 → P' *ᵥ l = 0 → l = 0) {b : κc → ℝ} {y : β → ℝ}
+    (hyb : P *ᵥ (Q *ᵥ y) = b)
+    (hy : ∀ x, P *ᵥ (Q *ᵥ x) = b → (D *ᵥ y) ⬝ᵥ (D *ᵥ y) ≤ (D *ᵥ x) ⬝ᵥ (D *ᵥ x))
+    {A A₁ : κ → ℝ} (hA : P *ᵥ A = b ∧ τ *ᵥ A = 0) (hA₁ : P *ᵥ A₁ = b ∧ τ *ᵥ A₁ = 0)
+    (hAy : (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A)) ≤
+      (D *ᵥ y) ⬝ᵥ (D *ᵥ y))
+    (hA₁y : (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A₁)) ⬝ᵥ
+      (D *ᵥ (landauMinimizer D G Q Q' *ᵥ A₁)) ≤ (D *ᵥ y) ⬝ᵥ (D *ᵥ y)) : A = A₁ := by
+  obtain ⟨ω, hω, e⟩ := h.exists_landauMinimizer_eq_add hu hQG hDQ hQ' hyb hy hA.1 hAy
+  obtain ⟨ω₁, hω₁, e₁⟩ := h.exists_landauMinimizer_eq_add hu hQG hDQ hQ' hyb hy hA₁.1 hA₁y
+  have hdiff : A - A₁ = Gu *ᵥ (Q' *ᵥ (ω - ω₁)) := by
+    rw [← h.mulVec_landauMinimizer_mulVec A, ← h.mulVec_landauMinimizer_mulVec A₁, e, e₁,
+      ← mulVec_sub, add_sub_add_left_eq_sub, ← mulVec_sub, mulVec_mulVec, hQG, ← mulVec_mulVec]
+  have hl := hτ₀ _ (by rw [← hdiff, mulVec_sub, hA.2, hA₁.2, sub_zero])
+    (by rw [mulVec_sub, mulVec_sub, hω, hω₁, sub_zero])
+  rw [hl, mulVec_zero] at hdiff
+  exact sub_eq_zero.1 hdiff
+
+end IsAveragedComplex
+
+end Block
 
 end LandauGauge
 
