@@ -534,6 +534,7 @@ public import GibbsMeasure.Mathlib.Algebra.Group.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.Complex.Polydisc
 public import GibbsMeasure.Mathlib.Analysis.Complex.WeightedBall
 public import GibbsMeasure.Mathlib.Analysis.Complex.Counterterm
+public import GibbsMeasure.Mathlib.Data.Nat.PowUpdate
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube

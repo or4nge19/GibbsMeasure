@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.MirrorSource
 public import GibbsMeasure.Mathlib.Analysis.Analytic.IntegralCExp
+public import GibbsMeasure.Mathlib.Analysis.Complex.Counterterm
 
 /-!
 # Volume transfer on the Wilson torus
