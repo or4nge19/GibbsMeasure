@@ -544,4 +544,121 @@ theorem submatrix_chamberDirac_upperChamber_upperChamber {t t' : T} (htt : t ≠
     Finset.sum_eq_zero fun i _ ↦ ite_eq_right (chamberNeighbor_upperChamber_ne τ e' htt c c' i),
     sub_zero]
 
+/-! ### The reflection in a site plane -/
+
+/-- **The reflection of the photon lattice in the site plane `t₁`**: `(t, y) ↦ (2 t₁ - t, y)`. -/
+def siteReflection (t₁ : T) : LatticeReflection fun μ ↦ timeHom τ e' (Pi.single μ 1) where
+  toFun x := (t₁ + t₁ - x.1, x.2)
+  dirs := Equiv.refl _
+  sign := Pi.mulSingle (0 : Fin (n + 1)) (-1 : ℤˣ)
+  map_add_step x μ := by
+    simp only [timeHom_single, Equiv.refl_apply]
+    induction μ using Fin.cases with
+    | zero =>
+      refine Prod.ext ?_ (by simp [timeSteps])
+      simp [timeSteps]
+      abel
+    | succ j => simp [timeSteps, Fin.succ_ne_zero]
+  toFun_toFun x := by simp
+  dirs_dirs _ := rfl
+  sign_dirs _ := rfl
+
+omit [DecidableEq T] [DecidableEq Y] in
+theorem signedPerm_siteReflection (t₁ : T) :
+    (siteReflection τ e' t₁).signedPerm = timeFlip := by
+  rfl
+
+omit [DecidableEq T] [DecidableEq Y] in
+theorem chamberReflect_siteReflection_lowerChamber (t : T) (c : SlabLabel n Y) :
+    chamberReflect (siteReflection τ e' (t + τ)) (lowerChamber (t + τ) c) = upperChamber τ t c := by
+  refine Prod.ext ?_ (by rw [chamberReflect_snd, signedPerm_siteReflection]; rfl)
+  simp [chamberReflect, siteReflection, lowerChamber, upperChamber]
+
+omit [DecidableEq T] [DecidableEq Y] in
+/-- The site reflection fixes the spatial links of its site plane. -/
+theorem reflectLinkField_siteReflection_linkEquiv (t₁ : T) (y : Y) {μ : Fin (n + 1)}
+    (hμ : μ ≠ 0) :
+    reflectLinkField (siteReflection τ e' t₁) u (linkEquiv ((t₁, y), μ)) =
+      u (linkEquiv ((t₁, y), μ)) := by
+  rw [reflectLinkField_linkEquiv]
+  have hs : (siteReflection τ e' t₁).sign μ = 1 := by
+    simp [siteReflection, hμ]
+  rw [hs]
+  simp [siteReflection]
+
+omit [DecidableEq T] [DecidableEq Y] in
+/-- **The bond phases inside a lower half-slab** only see the spatial links of its site plane, so
+they are fixed by the reflection in that plane. -/
+theorem bondPhase_reflectLinkField_lowerChamber (t₁ : T) (c c' : SlabLabel n Y)
+    (i : Fin (n + 2))
+    (h : chamberNeighbor (timeHom τ e') (lowerChamber t₁ c) i = lowerChamber t₁ c') :
+    bondPhase (timeHom τ e') (reflectLinkField (siteReflection τ e' t₁) u) (lowerChamber t₁ c) i =
+      bondPhase (timeHom τ e') u (lowerChamber t₁ c) i := by
+  by_cases hi : i = Fin.last (n + 1)
+  · subst hi
+    have hμ : c.2.1.right 0 ≠ 0 := fun h0 ↦ by
+      have hc : c.2.1.right⁻¹ 0 = 0 := by rw [Equiv.Perm.inv_eq_iff_eq, h0]
+      rw [chamberNeighbor_lowerChamber_last τ e' t₁ hc] at h
+      exact lowerChamber_ne_upperChamber τ _ _ _ _ h.symm
+    have hsub : (t₁, c.1) - timeHom τ e' (Pi.single (c.2.1.right 0) 1) =
+        (t₁, c.1 - (timeHom τ e' (Pi.single (c.2.1.right 0) 1)).2) := by
+      refine Prod.ext ?_ rfl
+      simp [timeHom_apply, Pi.single_apply, Ne.symm hμ]
+    rw [bondPhase_last, bondPhase_last]
+    simp only [lowerChamber]
+    rw [hsub, reflectLinkField_siteReflection_linkEquiv τ e' u t₁ _ hμ,
+      reflectLinkField_siteReflection_linkEquiv τ e' u t₁ _ hμ]
+  · simp [bondPhase, hi]
+
+/-- **The blocks of a lower half-slab** only see the spatial links of its site plane, so they are
+unchanged by the reflection in that plane. -/
+theorem submatrix_chamberDirac_reflectLinkField_lowerChamber (t₁ : T) (c c' : SlabLabel n Y) :
+    (chamberDirac (timeHom τ e') γ w ρ M (reflectLinkField (siteReflection τ e' t₁) u)).submatrix
+        (Prod.mk (lowerChamber t₁ c)) (Prod.mk (lowerChamber t₁ c')) =
+      (chamberDirac (timeHom τ e') γ w ρ M u).submatrix (Prod.mk (lowerChamber t₁ c))
+        (Prod.mk (lowerChamber t₁ c')) := by
+  rw [submatrix_chamberDirac, submatrix_chamberDirac]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases h : chamberNeighbor (timeHom τ e') (lowerChamber t₁ c) i = lowerChamber t₁ c'
+  · rw [ite_eq_left h, ite_eq_left h, bondPhase_reflectLinkField_lowerChamber τ e' u t₁ c c' i h]
+  · rw [ite_eq_right h, ite_eq_right h]
+
+theorem timeFlip_smul (v : Fin (n + 1) → ℝ) :
+    (timeFlip : SignedPerm (Fin (n + 1))) • v =
+      v - (2 * ((Pi.single 0 1 : Fin (n + 1) → ℝ) ⬝ᵥ v)) • Pi.single 0 1 := by
+  funext μ
+  rw [SignedPerm.smul_apply]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp [timeFlip]
+    ring
+  · simp [timeFlip, hμ]
+
+/-- **The upper half-slab is the reflected lower half-slab** ([LP] `eq:slab-matrix-adjoint`): the
+blocks of the upper half-slab of the slab `t` are `γ₀ 𝒟(y', x')ᴴ γ₀` with the blocks of the lower
+half-slab of the slab `t + τ`, by the reflection in the site plane `t + τ` (which fixes the spatial
+links of that plane). -/
+theorem submatrix_chamberDirac_upperChamber_upperChamber_self [Fintype s]
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (t : T)
+    (c c' : SlabLabel n Y) :
+    (chamberDirac (timeHom τ e') γ w ρ M u).submatrix (Prod.mk (upperChamber τ t c))
+        (Prod.mk (upperChamber τ t c')) =
+      γ 0 * ((chamberDirac (timeHom τ e') γ w ρ M u).submatrix
+        (Prod.mk (lowerChamber (t + τ) c')) (Prod.mk (lowerChamber (t + τ) c)))ᴴ * γ 0 := by
+  have ha : (Pi.single 0 1 : Fin (n + 1) → ℝ) ⬝ᵥ Pi.single 0 1 = 1 := by simp
+  have hJ : spinMatrix γ (Pi.single 0 1) = γ 0 := by
+    rw [spinMatrix_single_zero, Complex.ofReal_one, one_smul]
+  have h1 := submatrix_chamberDirac_reflectLinkField hγ hγγ ha timeFlip_smul
+    (siteReflection τ e' (t + τ)) (signedPerm_siteReflection τ e' _) w ρ M u
+    (lowerChamber (t + τ) c') (lowerChamber (t + τ) c)
+  rw [chamberReflect_siteReflection_lowerChamber, chamberReflect_siteReflection_lowerChamber,
+    submatrix_chamberDirac_reflectLinkField_lowerChamber, hJ] at h1
+  have hJJ : γ 0 * γ 0 = 1 := by
+    rw [← hJ]
+    exact spinMatrix_mul_self_of_dotProduct hγγ ha
+  rw [h1, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, (hγ 0).eq]
+  simp only [Matrix.mul_assoc]
+  rw [hJJ, Matrix.mul_one, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
+
 end AffineSignedPerm
