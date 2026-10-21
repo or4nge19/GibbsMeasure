@@ -21,9 +21,9 @@ meets every `Q ∈ 𝒬`; it is `⊤` if there is no such network. A point `x` i
 This is Bałaban's linear size of a localization domain (CMP 109, p. 257): for a union `X` of
 cubes of side `M`, "a length of a shortest graph" among the "tree graphs contained in `X` and
 intersecting all the cubes in `X`", divided by `M`; the graphs live in continuous space. Bałaban
-minimizes over tree graphs, `treeLength` over all connected finite unions of segments. A tree
-graph is such a union, so `treeLength` is at most Bałaban's length, and every lower bound on
-`treeLength` (such as the volume bound) holds for his.
+minimizes over tree graphs, `treeLength` over all connected finite unions of segments; the two
+infima are equal for finitely many sets to meet (`treeGraphLength_eq_treeLength`, in
+`TreeLength/TreeGraph.lean`: a shortest connected network may be taken to be a tree).
 
 ## Main statements
 
