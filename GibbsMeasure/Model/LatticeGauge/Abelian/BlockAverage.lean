@@ -114,6 +114,10 @@ theorem pathSum_smul (c : ℝ) (A : LatticeLink X ι → ℝ) (x : X) (w : List 
     simp only [pathSum_cons, ih, Pi.smul_apply, smul_eq_mul]
     split_ifs <;> ring
 
+@[simp]
+theorem pathSum_zero (x : X) (w : List (ι × Bool)) : pathSum e 0 x w = 0 := by
+  simpa using pathSum_smul (e := e) 0 0 x w
+
 variable (e) in
 /-- The path sum as a linear functional of the field. -/
 def pathSumₗ (x : X) (w : List (ι × Bool)) : (LatticeLink X ι → ℝ) →ₗ[ℝ] ℝ where
@@ -664,6 +668,23 @@ theorem exists_axialGauge [Finite ι] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ
       ∀ x l, torusAxialLink o x = some l → (A - gradient (Pi.single · 1) φ) l = 0 :=
   ⟨axialPotential o A, axialPotential_torusBlockCenter o A, fun _ _ hl ↦ by
     rw [Pi.sub_apply, gradient_axialPotential_of_torusAxialLink ho ho' A hl, sub_self]⟩
+
+omit [Fintype ι] in
+/-- **A potential with zero gradient vanishing at the block centres is zero**: it is constant
+along the axial contours. -/
+theorem eq_zero_of_gradient_eq_zero [Finite ι] {χ : (ι → ZMod (L * N)) → ℝ}
+    (hχ : gradient (Pi.single · 1) χ = 0) (hc : ∀ z, χ (torusBlockCenter L N z) = 0) :
+    χ = 0 := by
+  have := Fintype.ofFinite ι
+  funext x
+  set o := (Finset.univ : Finset ι).toList
+  have ho : o.Nodup := Finset.nodup_toList _
+  have ho' : ∀ μ, μ ∈ o := fun μ ↦ Finset.mem_toList.2 (Finset.mem_univ μ)
+  have h := pathSum_gradient (e := (Pi.single · 1)) χ
+    (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x))
+  rw [hχ, pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one,
+    torusBlockCenter_torusBlockIndex_add_torusBlockOffset, hc, sub_zero, pathSum_zero] at h
+  exact h.symm
 
 end AxialGauge
 
