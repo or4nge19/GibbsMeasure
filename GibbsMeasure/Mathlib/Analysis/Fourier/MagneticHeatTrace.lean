@@ -1332,6 +1332,74 @@ theorem logDetCoeff_eq_properTime (θ : ι → ι → ℝ) (H₁ H₂ : (ι → 
   rw [integral_lin4 k1 k2 k3 k4]
   simp only [A, one_mul]
 
+theorem continuous_curvS_latticeLaplaceSymbol (θ : ι → ι → ℝ) :
+    Continuous (curvS θ (latticeLaplaceSymbol (ι := ι))) := by
+  have : curvS θ (latticeLaplaceSymbol (ι := ι)) = fun κ ↦ 8 * ∑ a, ∑ b, ∑ d, θ a b * θ a d *
+      (Real.cos (κ a) * Real.sin (κ b) * Real.sin (κ d)) :=
+    funext (curvS_latticeLaplaceSymbol θ)
+  rw [this]
+  fun_prop
+
+theorem continuous_curvR_latticeLaplaceSymbol (θ : ι → ι → ℝ) :
+    Continuous (curvR θ (latticeLaplaceSymbol (ι := ι))) := by
+  have : curvR θ (latticeLaplaceSymbol (ι := ι)) = fun κ ↦ 4 * ∑ a, ∑ b, θ a b * θ a b *
+      (Real.cos (κ a) * Real.cos (κ b)) :=
+    funext (curvR_latticeLaplaceSymbol θ)
+  rw [this]
+  fun_prop
+
+/-- **The logarithmic determinant coefficient of a kernel jet is the proper-time transform of
+the heat coefficient of degree two of the heat trace per cell**: for a kernel jet `J` whose
+kernel of order zero has the symbol `ε · 1` of the lattice Laplacian,
+`logDetCoeff Θ (symb J.k₁) (symb J.k₂) m = -∫_0^∞ σ⁻¹ e^{-mσ} Re a₂(σ) dσ`, `a₂ = heatCoeff Θ J ·
+2` the coefficient of `s²` of the heat trace per cell (`exists_norm_heatTrace_sub_le`). -/
+theorem logDetCoeff_eq_properTime_heatCoeff (Θ : ι → ι → ℝ) (hΘ : ∀ a b, Θ b a = -Θ a b)
+    (J : KJet ι n) (h₀ : ∀ κ, symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1) {r : ℕ}
+    (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) {m : ℝ} (hm : 0 < m) :
+    logDetCoeff Θ (symb J.k₁) (symb J.k₂) m =
+      -∫ σ in Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) * (heatCoeff Θ J σ 2).re := by
+  have hε : ∀ κ (a : ι), LineDifferentiableAt ℝ latticeLaplaceSymbol κ (Pi.single a 1) :=
+    fun κ a ↦ (hasLineDerivAt_latticeLaplaceSymbol κ a).lineDifferentiableAt
+  have hε' : ∀ κ (a c : ι), LineDifferentiableAt ℝ (pderiv a latticeLaplaceSymbol) κ
+      (Pi.single c 1) :=
+    fun κ a c ↦ (hasLineDerivAt_pderiv_latticeLaplaceSymbol κ a c).lineDifferentiableAt
+  have h₂ : Continuous fun κ ↦ (Matrix.trace (symb J.k₂ κ)).re :=
+    Complex.continuous_re.comp (continuous_symb _).matrix_trace
+  have h₁ : Continuous fun κ ↦ (Matrix.trace (symb J.k₁ κ * symb J.k₁ κ)).re :=
+    Complex.continuous_re.comp ((continuous_symb _).mul (continuous_symb _)).matrix_trace
+  rw [logDetCoeff_eq_properTime Θ _ _ hm h₂ h₁ (continuous_curvS_latticeLaplaceSymbol Θ)
+    (continuous_curvR_latticeLaplaceSymbol Θ)]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun σ _ ↦ ?_
+  congr 1
+  rw [heatCoeff_eq_integral Θ hΘ latticeLaplaceSymbol hε hε' J h₀ hJ σ 2]
+  simp only [Fin.isValue, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+  have hcont : Continuous fun κ ↦ ((funCalc Θ latticeLaplaceSymbol (symb J.k₁) (symb J.k₂)
+      (Jet3.expNeg σ)).c₂ κ).trace := by
+    have : (fun κ ↦ ((funCalc Θ latticeLaplaceSymbol (symb J.k₁) (symb J.k₂)
+        (Jet3.expNeg σ)).c₂ κ).trace) = fun κ ↦ ((((Jet3.expNeg σ).f₁ (latticeLaplaceSymbol κ) :
+          ℂ) • symb J.k₂ κ + ((Jet3.expNeg σ).f₂ (latticeLaplaceSymbol κ) : ℂ) •
+            ((1 / 2 : ℂ) • (symb J.k₁ κ * symb J.k₁ κ) -
+              ((curvR Θ latticeLaplaceSymbol κ / 4 : ℝ) : ℂ) • 1) +
+          ((Jet3.expNeg σ).f₃ (latticeLaplaceSymbol κ) : ℂ) •
+            (-(((curvS Θ latticeLaplaceSymbol κ / 6 : ℝ) : ℂ) • 1))).trace) :=
+      funext fun κ ↦ by rw [funCalc_c₂_eq]
+    rw [this]
+    have hS := continuous_curvS_latticeLaplaceSymbol Θ
+    have hR := continuous_curvR_latticeLaplaceSymbol Θ
+    have hl := continuous_latticeLaplaceSymbol (ι := ι)
+    have hs1 := continuous_symb J.k₁
+    have hs2 := continuous_symb J.k₂
+    simp only [Jet3.expNeg]
+    fun_prop
+  have hint : MeasureTheory.Integrable (fun κ ↦ ((funCalc Θ latticeLaplaceSymbol (symb J.k₁)
+      (symb J.k₂) (Jet3.expNeg σ)).c₂ κ).trace) (volume.restrict (brillouinZone ι)) :=
+    hcont.continuousOn.integrableOn_compact isCompact_brillouinZone
+  rw [show ((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹ =
+      (((2 * Real.pi) ^ Fintype.card ι)⁻¹ : ℝ) by push_cast; ring, Complex.re_ofReal_mul]
+  congr 1
+  exact integral_re hint
+
 end ProperTime
 
 end MagneticKernel
