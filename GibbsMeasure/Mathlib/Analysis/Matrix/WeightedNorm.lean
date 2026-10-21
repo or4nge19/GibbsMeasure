@@ -35,7 +35,14 @@ block kernels with values in `E →L[𝕜] E` or in matrices `Matrix s s 𝕜` a
 * `Matrix.summable_of_summable_weightedRowNorm`, `Matrix.weightedRowNorm_tsum_le` (and `Col`):
   with positive weights and complete entries, a series of matrices with summable weighted norms
   converges, and its norm is at most the sum of the norms.
-* `Matrix.weightedRowNorm_mul_tsum_pow_le` (and `Col`): `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`.
+* `Matrix.weightedRowNorm_mul_tsum_pow_le` (and `Col`): `‖S ∑ₙ Tⁿ‖_w ≤ ‖S‖_w / (1 - ‖T‖_w)`;
+  `Matrix.weightedRowNorm_pow_le` (and `Col`): `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` when `w ≤ 1` on the diagonal.
+* `Matrix.weightedRowNorm_submatrix_le` (and `Col`, `Schur`): submatrices along injective maps,
+  for the pulled-back weight.
+* `Matrix.weightedRowNorm_expWeight_le_of_norm_apply_le` (and `Col`): entrywise decay
+  `‖A x y‖ ≤ c exp (-a d(x, y))` with tails `∑_y exp (-(a - b) d(x, y)) ≤ κ` bounds the norm
+  weighted by `exp (b d)` by `c κ`; `Matrix.weightedRowNorm_expWeight_le_of_apply_eq_zero` (and
+  `Col`): a matrix of range `r` has weighted norm at most `exp (b r)` times the unweighted one.
 * **The uniform weighted-kernel inverse** (Yang–Mills Research Audit, Lemma 10.1):
   `Matrix.isUnit_and_weightedSchurNorm_ringInverse_le`. If `A * S = 1 - T` with `‖S‖_w ≤ C` and
   `‖T‖_w ≤ q < 1`, then `A` is invertible, `A⁻¹ = S ∑ₙ Tⁿ`, and `‖A⁻¹‖_w ≤ C / (1 - q)`; the
@@ -318,7 +325,64 @@ theorem weightedColNorm_mul_pow_le (hw : ∀ i j k, w₀ i k ≤ w₀ i j * w j 
     rw [pow_succ, ← Matrix.mul_assoc, pow_succ, ← mul_assoc]
     exact (weightedColNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
 
+omit [Fintype l] in
+/-- `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` for a submultiplicative weight at most one on the diagonal. -/
+theorem weightedRowNorm_pow_le [NormOneClass R] (hw1 : ∀ i, w i i ≤ 1)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (T : Matrix m m R) (k : ℕ) :
+    weightedRowNorm w (T ^ k) ≤ weightedRowNorm w T ^ k := by
+  have h := weightedRowNorm_mul_pow_le hw (1 : Matrix m m R) T k
+  rw [Matrix.one_mul] at h
+  exact h.trans (mul_le_of_le_one_left zero_le (weightedRowNorm_one_le hw1))
+
+omit [Fintype l] in
+/-- `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` in the column norm, for a submultiplicative weight at most one on the
+diagonal. -/
+theorem weightedColNorm_pow_le [NormOneClass R] (hw1 : ∀ i, w i i ≤ 1)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) (T : Matrix m m R) (k : ℕ) :
+    weightedColNorm w (T ^ k) ≤ weightedColNorm w T ^ k := by
+  have h := weightedColNorm_mul_pow_le hw (1 : Matrix m m R) T k
+  rw [Matrix.one_mul] at h
+  refine h.trans (mul_le_of_le_one_left zero_le ?_)
+  rw [weightedColNorm_eq_weightedRowNorm_transpose, transpose_one]
+  exact weightedRowNorm_one_le hw1
+
 end Pow
+
+section Submatrix
+
+variable {m' n' : Type*} [Fintype m] [Fintype n] [Fintype m'] [Fintype n']
+  [SeminormedAddCommGroup R] {w : m → n → ℝ≥0}
+
+/-- A submatrix along an injective column map has at most the weighted row norm of the matrix,
+for the pulled-back weight. -/
+theorem weightedRowNorm_submatrix_le (A : Matrix m n R) (e : m' → m) {f : n' → n}
+    (hf : Function.Injective f) :
+    weightedRowNorm (fun a b ↦ w (e a) (f b)) (A.submatrix e f) ≤ weightedRowNorm w A :=
+  weightedRowNorm_le_iff.2 fun a ↦ calc
+    ∑ b, w (e a) (f b) * ‖A.submatrix e f a b‖₊
+        = ∑ j ∈ Finset.univ.map ⟨f, hf⟩, w (e a) j * ‖A (e a) j‖₊ := by
+          rw [Finset.sum_map]
+          rfl
+    _ ≤ ∑ j, w (e a) j * ‖A (e a) j‖₊ := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
+    _ ≤ weightedRowNorm w A := sum_le_weightedRowNorm (e a)
+
+/-- A submatrix along an injective row map has at most the weighted column norm of the matrix,
+for the pulled-back weight. -/
+theorem weightedColNorm_submatrix_le (A : Matrix m n R) {e : m' → m}
+    (he : Function.Injective e) (f : n' → n) :
+    weightedColNorm (fun a b ↦ w (e a) (f b)) (A.submatrix e f) ≤ weightedColNorm w A := by
+  rw [weightedColNorm_eq_weightedRowNorm_transpose, weightedColNorm_eq_weightedRowNorm_transpose,
+    transpose_submatrix]
+  exact weightedRowNorm_submatrix_le (w := fun j i ↦ w i j) Aᵀ f he
+
+/-- A submatrix along injective maps has at most the weighted Schur norm of the matrix, for the
+pulled-back weight. -/
+theorem weightedSchurNorm_submatrix_le (A : Matrix m n R) {e : m' → m} {f : n' → n}
+    (he : Function.Injective e) (hf : Function.Injective f) :
+    weightedSchurNorm (fun a b ↦ w (e a) (f b)) (A.submatrix e f) ≤ weightedSchurNorm w A :=
+  max_le_max (weightedRowNorm_submatrix_le A e hf) (weightedColNorm_submatrix_le A he f)
+
+end Submatrix
 
 section Summable
 
@@ -522,6 +586,79 @@ theorem norm_ringInverse_apply_le_of_mul_eq_one_sub [Fintype m] [DecidableEq m]
   rw [← NNReal.coe_le_coe, NNReal.coe_div, NNReal.coe_div, coe_nnnorm, coe_expWeight,
     NNReal.coe_sub hq.le, NNReal.coe_one] at he
   rwa [Real.exp_neg, ← div_eq_mul_inv]
+
+/-- **Entrywise decay with summable tails bounds the weighted row norm.** If
+`‖A x y‖ ≤ c exp (-a d(x, y))` and `∑_y exp (-(a - b) d(x, y)) ≤ κ` for every `x`, then the row
+norm weighted by `exp (b d(x, y))` is at most `c κ`. -/
+theorem weightedRowNorm_expWeight_le_of_norm_apply_le [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup R]
+    {A : Matrix m n R} {d : m → n → ℝ} {a b : ℝ} {c κ : ℝ≥0}
+    (hA : ∀ x y, ‖A x y‖ ≤ c * Real.exp (-(a * d x y)))
+    (hκ : ∀ x, ∑ y, Real.exp (-((a - b) * d x y)) ≤ κ) :
+    weightedRowNorm (expWeight b d) A ≤ c * κ := by
+  refine weightedRowNorm_le_iff.2 fun x ↦ ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_sum, NNReal.coe_mul]
+  calc ∑ y, ((expWeight b d x y * ‖A x y‖₊ : ℝ≥0) : ℝ)
+      ≤ ∑ y, (c : ℝ) * Real.exp (-((a - b) * d x y)) := by
+        refine Finset.sum_le_sum fun y _ ↦ ?_
+        rw [NNReal.coe_mul, coe_expWeight, coe_nnnorm]
+        calc Real.exp (b * d x y) * ‖A x y‖
+            ≤ Real.exp (b * d x y) * (c * Real.exp (-(a * d x y))) :=
+              mul_le_mul_of_nonneg_left (hA x y) (Real.exp_pos _).le
+          _ = c * Real.exp (-((a - b) * d x y)) := by
+              rw [mul_left_comm, ← Real.exp_add]
+              congr 2
+              ring
+    _ = c * ∑ y, Real.exp (-((a - b) * d x y)) := (Finset.mul_sum _ _ _).symm
+    _ ≤ c * κ := mul_le_mul_of_nonneg_left (hκ x) c.2
+
+/-- **Entrywise decay with summable tails bounds the weighted column norm.** If
+`‖A x y‖ ≤ c exp (-a d(x, y))` and `∑_x exp (-(a - b) d(x, y)) ≤ κ` for every `y`, then the
+column norm weighted by `exp (b d(x, y))` is at most `c κ`. -/
+theorem weightedColNorm_expWeight_le_of_norm_apply_le [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup R]
+    {A : Matrix m n R} {d : m → n → ℝ} {a b : ℝ} {c κ : ℝ≥0}
+    (hA : ∀ x y, ‖A x y‖ ≤ c * Real.exp (-(a * d x y)))
+    (hκ : ∀ y, ∑ x, Real.exp (-((a - b) * d x y)) ≤ κ) :
+    weightedColNorm (expWeight b d) A ≤ c * κ := by
+  rw [weightedColNorm_eq_weightedRowNorm_transpose]
+  exact weightedRowNorm_expWeight_le_of_norm_apply_le (A := Aᵀ) (d := fun y x ↦ d x y)
+    (fun y x ↦ hA x y) hκ
+
+/-- **A finite-range matrix has all exponential weighted row norms**: if `A x y = 0` whenever
+`r < d x y`, the row norm weighted by `exp (b d(x, y))`, `b ≥ 0`, is at most `exp (b r)` times the
+unweighted row norm. -/
+theorem weightedRowNorm_expWeight_le_of_apply_eq_zero [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup R]
+    {A : Matrix m n R} {d : m → n → ℝ} {b r : ℝ} (hb : 0 ≤ b)
+    (hA : ∀ x y, r < d x y → A x y = 0) :
+    weightedRowNorm (expWeight b d) A ≤
+      (Real.exp (b * r)).toNNReal * weightedRowNorm 1 A := by
+  refine weightedRowNorm_le_iff.2 fun x ↦ ?_
+  calc ∑ y, expWeight b d x y * ‖A x y‖₊
+      ≤ ∑ y, (Real.exp (b * r)).toNNReal * ((1 : m → n → ℝ≥0) x y *
+          ‖A x y‖₊) := by
+        refine Finset.sum_le_sum fun y _ ↦ ?_
+        by_cases h : r < d x y
+        · simp [hA x y h]
+        · rw [Pi.one_apply, Pi.one_apply, one_mul]
+          refine mul_le_mul_left ?_ _
+          rw [← NNReal.coe_le_coe, coe_expWeight, Real.coe_toNNReal _ (Real.exp_pos _).le]
+          exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (not_lt.1 h) hb)
+    _ = _ * ∑ y, (1 : m → n → ℝ≥0) x y * ‖A x y‖₊ := (Finset.mul_sum _ _ _).symm
+    _ ≤ _ := mul_le_mul_right (sum_le_weightedRowNorm x) _
+
+/-- **A finite-range matrix has all exponential weighted column norms**: if `A x y = 0` whenever
+`r < d x y`, the column norm weighted by `exp (b d(x, y))`, `b ≥ 0`, is at most `exp (b r)` times
+the unweighted column norm. -/
+theorem weightedColNorm_expWeight_le_of_apply_eq_zero [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup R]
+    {A : Matrix m n R} {d : m → n → ℝ} {b r : ℝ} (hb : 0 ≤ b)
+    (hA : ∀ x y, r < d x y → A x y = 0) :
+    weightedColNorm (expWeight b d) A ≤ (Real.exp (b * r)).toNNReal * weightedColNorm 1 A := by
+  rw [weightedColNorm_eq_weightedRowNorm_transpose, weightedColNorm_eq_weightedRowNorm_transpose]
+  exact weightedRowNorm_expWeight_le_of_apply_eq_zero (A := Aᵀ) (d := fun y x ↦ d x y) hb
+    fun y x h ↦ hA x y h
 
 end ExpWeight
 

@@ -79,4 +79,16 @@ theorem norm_coe_unitary_mul_mul_sub_one_le (u v w : unitary E) :
   refine (norm_add₃_le).trans_eq ?_
   rw [norm_mul_coe_unitary, norm_mul_coe_unitary]
 
+/-- `‖x y - x' y'‖ ≤ ‖x - x'‖ + ‖y - y'‖` for unitaries. -/
+theorem norm_coe_unitary_mul_sub_mul_le (x x' y y' : unitary E) :
+    ‖((x * y : unitary E) : E) - ((x' * y' : unitary E) : E)‖ ≤
+      ‖(x : E) - x'‖ + ‖(y : E) - y'‖ := by
+  have h : ((x * y : unitary E) : E) - ((x' * y' : unitary E) : E) =
+      ((x : E) - x') * (y : E) + (x' : E) * ((y : E) - y') := by
+    simp only [Submonoid.coe_mul]
+    noncomm_ring
+  rw [h]
+  refine (norm_add_le _ _).trans_eq ?_
+  rw [norm_mul_coe_unitary, norm_coe_unitary_mul]
+
 end CStarRing
