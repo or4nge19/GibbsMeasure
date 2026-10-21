@@ -7,7 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti
 public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.StripDecay
-public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.PiProd
+public import GibbsMeasure.Mathlib.Analysis.PSeries.LatticeExp
 
 /-!
 # Aliasing: sampling a function on the torus on the grid `(ℤ/N)^ι`
