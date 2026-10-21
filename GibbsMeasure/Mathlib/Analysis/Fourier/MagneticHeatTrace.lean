@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticConvolution
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticDeterminant
 
 /-!
 # The heat trace per cell of a magnetic operator to second order
@@ -1185,5 +1186,152 @@ theorem heatCoeff_eq_integral (Θ : ι → ι → ℝ) (hΘ : ∀ a b, Θ b a = 
   ring
 
 end Symbol
+
+/-! ### Proper time: the logarithmic determinant from the heat coefficients -/
+
+section ProperTime
+
+open MeasureTheory Set Filter MagneticSymbol
+open scoped Matrix.Norms.L2Operator
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [DecidableEq n]
+
+theorem re_trace_funCalc_expNeg_c₂ (θ : ι → ι → ℝ) (H₁ H₂ : (ι → ℝ) → Matrix n n ℂ) (σ : ℝ)
+    (κ : ι → ℝ) :
+    (Matrix.trace ((funCalc θ latticeLaplaceSymbol H₁ H₂ (Jet3.expNeg σ)).c₂ κ)).re =
+      Real.exp (-(σ * latticeLaplaceSymbol κ)) * (-σ * (Matrix.trace (H₂ κ)).re +
+        σ ^ 2 / 2 * (Matrix.trace (H₁ κ * H₁ κ)).re + Fintype.card n *
+          (σ ^ 3 / 6 * curvS θ latticeLaplaceSymbol κ -
+            σ ^ 2 / 4 * curvR θ latticeLaplaceSymbol κ)) := by
+  simp only [funCalc, curvatureTerm, Jet3.expNeg, Matrix.trace_sub, Matrix.trace_add,
+    Matrix.trace_smul, Matrix.trace_one, Complex.sub_re, Complex.add_re, smul_eq_mul,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
+    sub_zero, Complex.natCast_re, Complex.natCast_im, mul_zero]
+  ring
+
+theorem integrableOn_heat (P : (ι → ℝ) → ℝ) (hP : Continuous P) (k : ℕ) {m : ℝ} (hm : 0 < m) :
+    IntegrableOn (fun σ ↦ σ ^ k * Real.exp (-(m * σ)) *
+      ∫ κ in brillouinZone ι, Real.exp (-(σ * latticeLaplaceSymbol κ)) * P κ) (Ioi 0) := by
+  have h := (integrable_brillouinZone_prod hP k hm).integral_prod_right
+  refine h.congr (Eventually.of_forall fun σ ↦ ?_)
+  simp only [Function.uncurry_apply_pair]
+  rw [← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun κ ↦ ?_)
+  simp only
+  rw [show -((latticeLaplaceSymbol κ + m) * σ) = -(m * σ) + -(σ * latticeLaplaceSymbol κ) by
+    ring, Real.exp_add]
+  ring
+
+theorem integrableOn_div_pow (P : (ι → ℝ) → ℝ) (hP : Continuous P) (j : ℕ) {m : ℝ}
+    (hm : 0 < m) : IntegrableOn (fun κ ↦ P κ / (latticeLaplaceSymbol κ + m) ^ j)
+      (brillouinZone ι) := by
+  refine ContinuousOn.integrableOn_compact isCompact_brillouinZone ?_
+  refine (hP.div (continuous_latticeLaplaceSymbol.add continuous_const |>.pow j)
+    fun κ ↦ ?_).continuousOn
+  exact pow_ne_zero _ (add_pos_of_nonneg_of_pos (latticeLaplaceSymbol_nonneg κ) hm).ne'
+
+theorem integrableOn_exp_mul (P : (ι → ℝ) → ℝ) (hP : Continuous P) (σ : ℝ) :
+    IntegrableOn (fun κ ↦ Real.exp (-(σ * latticeLaplaceSymbol κ)) * P κ)
+      (brillouinZone ι) :=
+  ContinuousOn.integrableOn_compact isCompact_brillouinZone
+    ((Real.continuous_exp.comp (continuous_const.mul
+      continuous_latticeLaplaceSymbol).neg).mul hP).continuousOn
+
+theorem integral_lin4 {α : Type*} [MeasurableSpace α] {μ : Measure α} {f₁ f₂ f₃ f₄ : α → ℝ}
+    (h₁ : Integrable f₁ μ) (h₂ : Integrable f₂ μ) (h₃ : Integrable f₃ μ) (h₄ : Integrable f₄ μ)
+    (c₁ c₂ c₃ c₄ : ℝ) :
+    ∫ a, (c₁ * f₁ a + c₂ * f₂ a + c₃ * f₃ a + c₄ * f₄ a) ∂μ =
+      c₁ * ∫ a, f₁ a ∂μ + c₂ * ∫ a, f₂ a ∂μ + c₃ * ∫ a, f₃ a ∂μ + c₄ * ∫ a, f₄ a ∂μ := by
+  have hA : Integrable (fun a ↦ c₁ * f₁ a + c₂ * f₂ a + c₃ * f₃ a) μ :=
+    ((h₁.const_mul c₁).add (h₂.const_mul c₂)).add (h₃.const_mul c₃)
+  have hB : Integrable (fun a ↦ c₁ * f₁ a + c₂ * f₂ a) μ :=
+    (h₁.const_mul c₁).add (h₂.const_mul c₂)
+  rw [integral_add hA (h₄.const_mul c₄), integral_add hB (h₃.const_mul c₃),
+    integral_add (h₁.const_mul c₁) (h₂.const_mul c₂), integral_const_mul, integral_const_mul,
+    integral_const_mul, integral_const_mul]
+
+/-- **The proper-time representation of the logarithmic determinant coefficient**: `logDetCoeff`
+is `-∫_0^∞ σ⁻¹ e^{-mσ} a₂(σ) dσ`, `a₂(σ)` the Brillouin-zone average of the traced coefficient
+of degree two of `e^{-σλ}(H)_⋆`. -/
+theorem logDetCoeff_eq_properTime (θ : ι → ι → ℝ) (H₁ H₂ : (ι → ℝ) → Matrix n n ℂ) {m : ℝ}
+    (hm : 0 < m) (h₂ : Continuous fun κ ↦ (Matrix.trace (H₂ κ)).re)
+    (h₁ : Continuous fun κ ↦ (Matrix.trace (H₁ κ * H₁ κ)).re)
+    (hS : Continuous (curvS θ latticeLaplaceSymbol))
+    (hR : Continuous (curvR θ latticeLaplaceSymbol)) :
+    logDetCoeff θ H₁ H₂ m = -∫ σ in Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) *
+      (((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι,
+        (Matrix.trace ((funCalc θ latticeLaplaceSymbol H₁ H₂ (Jet3.expNeg σ)).c₂ κ)).re) := by
+  set P₁ := fun κ ↦ (Matrix.trace (H₂ κ)).re
+  set P₂ := fun κ ↦ (Matrix.trace (H₁ κ * H₁ κ)).re
+  set P₃ := curvS θ latticeLaplaceSymbol
+  set P₄ := curvR θ latticeLaplaceSymbol
+  set nn : ℝ := (Fintype.card n : ℝ)
+  set A : ((ι → ℝ) → ℝ) → ℝ → ℝ := fun P σ ↦
+    ∫ κ in brillouinZone ι, Real.exp (-(σ * latticeLaplaceSymbol κ)) * P κ
+  have e1 := integral_brillouinZone_div_pow_eq h₂ (le_refl 1) hm
+  have e2 := integral_brillouinZone_div_pow_eq h₁ (by norm_num : 1 ≤ 2) hm
+  have e3 := integral_brillouinZone_div_pow_eq hS (by norm_num : 1 ≤ 3) hm
+  have e4 := integral_brillouinZone_div_pow_eq hR (by norm_num : 1 ≤ 2) hm
+  simp only [Nat.sub_self, pow_zero, one_mul, Nat.factorial_zero, Nat.cast_one, inv_one,
+    show 2 - 1 = 1 from rfl, show 3 - 1 = 2 from rfl, Nat.factorial_one, pow_one,
+    Nat.factorial_two, Nat.cast_ofNat] at e1 e2 e3 e4
+  -- the left side
+  have hL : logDetCoeff θ H₁ H₂ m = ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
+      ((∫ σ in Ioi (0 : ℝ), Real.exp (-(m * σ)) * A P₁ σ) +
+        (-(1 / 2)) * (∫ σ in Ioi (0 : ℝ), σ * Real.exp (-(m * σ)) * A P₂ σ) +
+          (-(nn / 6)) * (∫ σ in Ioi (0 : ℝ), σ ^ 2 * Real.exp (-(m * σ)) * A P₃ σ) +
+            (nn / 4) * (∫ σ in Ioi (0 : ℝ), σ * Real.exp (-(m * σ)) * A P₄ σ)) := by
+    rw [logDetCoeff]
+    simp_rw [re_trace_funCalc_log_c₂]
+    congr 1
+    have i1 := integrableOn_div_pow P₁ h₂ 1 hm
+    have i2 := integrableOn_div_pow P₂ h₁ 2 hm
+    have i3 := integrableOn_div_pow P₃ hS 3 hm
+    have i4 := integrableOn_div_pow P₄ hR 2 hm
+    simp only [pow_one] at i1
+    rw [integral_congr_ae (g := fun κ ↦ 1 * (P₁ κ / (latticeLaplaceSymbol κ + m)) +
+        (-(1 / 2)) * (P₂ κ / (latticeLaplaceSymbol κ + m) ^ 2) +
+          (-(nn / 3)) * (P₃ κ / (latticeLaplaceSymbol κ + m) ^ 3) +
+            (nn / 4) * (P₄ κ / (latticeLaplaceSymbol κ + m) ^ 2))
+      (Eventually.of_forall fun κ ↦ by simp only [P₁, P₂, P₃, P₄]; field_simp; ring),
+      integral_lin4 i1 i2 i3 i4, e1, e2, e3, e4]
+    simp only [A]
+    ring
+  rw [hL]
+  -- the right side
+  have hpt : ∀ σ ∈ Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) *
+      (((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι,
+        (Matrix.trace ((funCalc θ latticeLaplaceSymbol H₁ H₂ (Jet3.expNeg σ)).c₂ κ)).re) =
+      -(((2 * Real.pi) ^ Fintype.card ι)⁻¹ * (1 * (Real.exp (-(m * σ)) * A P₁ σ) +
+        (-(1 / 2)) * (σ * Real.exp (-(m * σ)) * A P₂ σ) +
+          (-(nn / 6)) * (σ ^ 2 * Real.exp (-(m * σ)) * A P₃ σ) +
+            (nn / 4) * (σ * Real.exp (-(m * σ)) * A P₄ σ))) := by
+    intro σ hσ
+    have hσ0 : σ ≠ 0 := (mem_Ioi.1 hσ).ne'
+    simp_rw [re_trace_funCalc_expNeg_c₂]
+    have j1 := integrableOn_exp_mul P₁ h₂ σ
+    have j2 := integrableOn_exp_mul P₂ h₁ σ
+    have j3 := integrableOn_exp_mul P₃ hS σ
+    have j4 := integrableOn_exp_mul P₄ hR σ
+    rw [integral_congr_ae (g := fun κ ↦ (-σ) * (Real.exp (-(σ * latticeLaplaceSymbol κ)) * P₁ κ) +
+        (σ ^ 2 / 2) * (Real.exp (-(σ * latticeLaplaceSymbol κ)) * P₂ κ) +
+          (nn * σ ^ 3 / 6) * (Real.exp (-(σ * latticeLaplaceSymbol κ)) * P₃ κ) +
+            (-(nn * σ ^ 2 / 4)) * (Real.exp (-(σ * latticeLaplaceSymbol κ)) * P₄ κ))
+      (Eventually.of_forall fun κ ↦ by simp only [P₁, P₂, P₃, P₄]; ring),
+      integral_lin4 j1 j2 j3 j4]
+    simp only [A]
+    field_simp
+    ring
+  rw [setIntegral_congr_fun measurableSet_Ioi hpt, integral_neg, neg_neg, integral_const_mul]
+  congr 1
+  have k1 := integrableOn_heat P₁ h₂ 0 hm
+  have k2 := integrableOn_heat P₂ h₁ 1 hm
+  have k3 := integrableOn_heat P₃ hS 2 hm
+  have k4 := integrableOn_heat P₄ hR 1 hm
+  simp only [pow_zero, one_mul, pow_one] at k1 k2 k4
+  rw [integral_lin4 k1 k2 k3 k4]
+  simp only [A, one_mul]
+
+end ProperTime
 
 end MagneticKernel
