@@ -48,10 +48,18 @@ The abstract reduction is `RandomField.le_of_sliceVanishes`: a nonnegative funct
 `Z(a)^{|T_μ|} ≤ ∏ₜ Z(slice μ t a)` for the directions of a list along which the iterated slices of
 `a` vanish satisfies `Z(a) ≤ Z(0)`.
 
+* **A Bloch parameter** (`pow_le_prod_timeSlice_of_integral_trace_eq`): if the trace is integrated
+  over a parameter `ξ`, as in the zero-flux sector of [TP] Proposition 2.1, Schatten's inequality
+  at each `ξ` is followed by Hölder's inequality in `ξ`.
+
 ## References
 
-* [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host: Lemma 9.1,
-  Theorem 9.2, Proposition 7.28, Proposition 7.29.
+* [LP] *Reflection positivity for chamber QED on the infinite lattice* (paper host, `LPM1`, the
+  current source): Proposition 5.1, (86), (90).
+* [TP] *Terminal measure and pressure* (paper host, `TPM1`): Proposition 2.1 and (6), Gaussian
+  domination in the zero-flux sector.
+* [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host (the earlier
+  source): Theorem 9.2 = [LP] Proposition 5.1, (7.42) = [LP] (86), (9.4) = [LP] (90).
 * [Q] *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensions*, (3.41),
   Theorem 3.5.
 -/

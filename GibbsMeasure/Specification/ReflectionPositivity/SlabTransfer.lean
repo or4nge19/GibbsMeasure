@@ -37,6 +37,10 @@ pressure of a model whose partition functions are traces of powers.
 * `pressureError` ([M] Theorem 8.10): a chain `Z₁ ≤ Z₂ ≤ Z₃ ≤ Z₄` between the cubic torus and the
   elongated coordinate torus of the same volume has `0 ≤ Δ ≤ f(n/2, n/2, n/2) - f_∞`, and every
   logarithmic ratio in the chain is at most `n³ Δ`.
+* `log_trace_pow_div_le`, `le_of_forall_update_le`, `tendsto_iInf_of_forall_update_le`
+  ([LP] Proposition 4.4, first part): with the pressure trace `Z = Tr (Y⋆ Y)^{n₁}` (75) in each
+  side, the pressure `f = log Z / (n₁ n₂ n₃)` does not increase in any side, hence on the box
+  `n ≥ a`, and converges to its infimum as all sides tend to infinity.
 
 ## Owed for the lattice instances
 
@@ -47,8 +51,15 @@ Proposition 8.6 and the proof of Theorem 8.7. They are not formalized here.
 
 ## References
 
-* [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host: Lemma 8.1,
-  Proposition 8.3, Theorem 8.7, Lemma 8.8, Proposition 8.9, Theorem 8.10.
+* [LP] *Reflection positivity for chamber QED on the infinite lattice* (paper host, `LPM1`, the
+  current source): (64) Schatten's inequality, Proposition 4.2 (66) the fold identity and the
+  Hölder inequality with a closing twist, Proposition 4.3 (69)–(72) the chessboard estimates
+  through the straightenings (72), Proposition 4.4 (73)–(75) the partition chain, the pressure
+  error and the pressure trace.
+* [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host (the earlier
+  source): Lemma 8.1 = [LP] (64), Proposition 8.3 = [LP] Proposition 4.2, Theorem 8.7 =
+  [LP] Proposition 4.3, Lemma 8.8 and Proposition 8.9 = [LP] Proposition 4.4 (monotonicity and
+  convexity in the sides), Theorem 8.10 = [LP] Proposition 4.4 (chain and error).
 * [Q] *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensions*,
   Proposition 3.2, Theorem 3.3, Proposition 3.4.
 -/
@@ -175,7 +186,81 @@ theorem mul_log_trace_pow_le_add (hT : 0 ≤ T) {p m q : ℕ} (hp : 1 ≤ p) (hp
   rw [Nat.cast_sub (by omega : p ≤ q), Nat.cast_sub hmq, Nat.cast_sub hpm] at hl
   exact hl
 
+/-- **The pressure is non-increasing in a side** ([LP] Proposition 4.4, from the pressure trace
+(75)): for a positive `T` with positive finite traces of powers,
+`(log Tr T^q) / q ≤ (log Tr T^p) / p` for `1 ≤ p ≤ q` (Schatten norms decrease in the exponent). -/
+theorem log_trace_pow_div_le (hT : 0 ≤ T) {p q : ℕ} (hp : 1 ≤ p) (hpq : p ≤ q)
+    (hfin : ∀ k, 1 ≤ k → (∑' i, ‖⟪b i, (T ^ k) (b i)⟫_ℂ‖ₑ) ≠ ∞)
+    (hpos : ∀ k, 1 ≤ k → (∑' i, ‖⟪b i, (T ^ k) (b i)⟫_ℂ‖ₑ) ≠ 0) :
+    Real.log (∑' i, ‖⟪b i, (T ^ q) (b i)⟫_ℂ‖ₑ).toReal / q ≤
+      Real.log (∑' i, ‖⟪b i, (T ^ p) (b i)⟫_ℂ‖ₑ).toReal / p := by
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast (hp.trans hpq)
+  rw [div_le_div_iff₀ hq0 hp0, mul_comm _ (p : ℝ), mul_comm _ (q : ℝ)]
+  exact mul_log_trace_pow_le b hT hp hpq hfin hpos
+
 end Pressure
+
+/-! ### Side monotonicity and the infinite-volume pressure -/
+
+section SideMonotone
+
+variable {ι : Type*} [Finite ι] [DecidableEq ι]
+
+/-- **Monotonicity in each side gives monotonicity on the box**: if `f` does not increase when a
+single side `μ` of `n ≥ a` is increased, then `f n' ≤ f n` for `a ≤ n ≤ n'`. -/
+theorem le_of_forall_update_le {f : (ι → ℕ) → ℝ} {a : ι → ℕ}
+    (h : ∀ n, a ≤ n → ∀ μ m, n μ ≤ m → f (Function.update n μ m) ≤ f n) :
+    ∀ n n', a ≤ n → n ≤ n' → f n' ≤ f n := by
+  have := Fintype.ofFinite ι
+  suffices H : ∀ D : ℕ, ∀ n n', a ≤ n → n ≤ n' → ∑ μ, (n' μ - n μ) = D → f n' ≤ f n from
+    fun n n' han hnn' ↦ H _ n n' han hnn' rfl
+  intro D
+  induction D using Nat.strong_induction_on with
+  | _ D ih =>
+    intro n n' han hnn' hD
+    by_cases hEq : n = n'
+    · rw [hEq]
+    obtain ⟨μ, hμ⟩ : ∃ μ, n μ < n' μ := by
+      by_contra hne
+      simp only [not_exists, not_lt] at hne
+      exact hEq (funext fun μ ↦ le_antisymm (hnn' μ) (hne μ))
+    set n'' := Function.update n' μ (n μ) with hn''
+    have hnn'' : n ≤ n'' := fun ν ↦ by
+      by_cases hν : ν = μ
+      · subst hν; simp [hn'']
+      · simp [hn'', Function.update_of_ne hν, hnn' ν]
+    have hn''n' : n'' ≤ n' := fun ν ↦ by
+      by_cases hν : ν = μ
+      · subst hν; simp [hn'', hμ.le]
+      · simp [hn'', Function.update_of_ne hν]
+    have h1 : f n' ≤ f n'' := by
+      have := h n'' (han.trans hnn'') μ (n' μ) (by simp [hn'', hμ.le])
+      rwa [hn'', Function.update_idem, Function.update_eq_self] at this
+    have hD' : ∑ ν, (n'' ν - n ν) < D := by
+      rw [← hD]
+      refine Finset.sum_lt_sum (fun ν _ ↦ Nat.sub_le_sub_right (hn''n' ν) _)
+        ⟨μ, Finset.mem_univ _, ?_⟩
+      simp only [hn'', Function.update_self, Nat.sub_self]
+      omega
+    exact h1.trans (ih _ hD' n n'' han hnn'' rfl)
+
+/-- **The infinite-volume pressure** ([LP] Proposition 4.4): a function of the sides that does
+not increase in any side on the box `n ≥ a` and is bounded below there converges, as all sides
+tend to infinity, to its infimum over the box. -/
+theorem tendsto_iInf_of_forall_update_le {f : (ι → ℕ) → ℝ} {a : ι → ℕ}
+    (h : ∀ n, a ≤ n → ∀ μ m, n μ ≤ m → f (Function.update n μ m) ≤ f n) {B : ℝ}
+    (hB : ∀ n, a ≤ n → B ≤ f n) :
+    Tendsto f atTop (𝓝 (⨅ n : ι → ℕ, f (n ⊔ a))) := by
+  have hanti : Antitone fun n : ι → ℕ ↦ f (n ⊔ a) := fun n n' hnn' ↦
+    le_of_forall_update_le h _ _ le_sup_right (sup_le_sup_right hnn' a)
+  have hbdd : BddBelow (Set.range fun n : ι → ℕ ↦ f (n ⊔ a)) :=
+    ⟨B, by rintro _ ⟨n, rfl⟩; exact hB _ le_sup_right⟩
+  refine (tendsto_atTop_ciInf hanti hbdd).congr' ?_
+  filter_upwards [eventually_ge_atTop a] with n hn
+  rw [sup_eq_left.2 hn]
+
+end SideMonotone
 
 /-- **[M] Theorem 8.10, [Q] Proposition 3.4, the pressure error.** Let `f` be the pressure of the
 coordinate tori, non-increasing in each side on the box `n ≥ a` and bounded below there by `fInf`.

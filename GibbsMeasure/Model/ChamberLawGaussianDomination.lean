@@ -37,17 +37,28 @@ of that statement on `chamberLaw`, and states coordinate Gaussian domination ([M
 ## Owed
 
 The slice Hölder inequality is `RandomField.pow_le_prod_timeSlice_of_trace_eq` once the
-coordinate external-field identity [M] (7.42) / [Q] (3.41) is proved for `chamberLaw`:
-`Z(β) = (2π)^V tr(∏ⱼ e^{i⟨βⱼ^el, E⟩} Xⱼ Xⱼ⋆)` with the Hilbert–Schmidt slice maps
-`Xⱼ = K^{1/2} 𝔐_{(βⱼ^mag)}` on the direct sum over all magnetic fluxes ([M] Lemma 9.1, §§7.6–7.11),
-in each coordinate time direction ([M] Proposition 7.29). That identity needs the transfer
-operators of [M] §7 (Berezin slab matrices, the unfolding of the integer fluxes, Gaussian
-kernels on the slice quotient), which are not formalized.
+coordinate external-field trace identity [LP] (86) is proved for `chamberLaw` on
+`C(n₁, n₂, n₃)`: `Z(β) = (2π)^{n₁n₂n₃} Tr ∏ⱼ (X_{j+1}⋆ Uⱼ Xⱼ)`, `Uⱼ = e^{i⟨βⱼ^el, E⟩}`,
+`Xⱼ = K^{1/2} M_{βⱼ^mag}`, in each coordinate time direction (the second direction by the
+coordinate covariance of the law, as in the proof of [LP] Proposition 5.1). The slice operators
+of [LP] (80)–(83) are in `AbelianGauge.SliceTransfer`, on the configurations of the slice with all
+magnetic flux sectors: `X_b` is Hilbert–Schmidt for every real magnetic perturbation
+(`AbelianGauge.memLp_halfKernel_mul_magnetic`), and the electric kernels form the heat semigroup
+(`AbelianGauge.lintegral_fibreDensity_heat_mul`). Still owed for (86): the time-slice
+decomposition of the configuration measure into slice configurations, temporal links and
+electric fibres ([LP] §5.1; `AbelianGauge.lintegral_mul_fibreDensity` is its one-slab form); the
+slice determinant [LP] (78) with the bound (79); and the cyclic kernel integral of the word
+(`MeasureTheory.HasL2Kernel.comp`,
+`MeasureTheory.tsum_inner_comp_apply_eq_integral_of_hasL2Kernel`).
 
 ## References
 
-* [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host: (9.1),
-  Lemma 9.1, Theorem 9.2, Propositions 7.28, 7.29.
+* [LP] *Reflection positivity for chamber QED on the infinite lattice* (paper host, `LPM1`, the
+  current source): Proposition 5.1 (87)–(90), (85)–(86), (80)–(83).
+* [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host (the earlier
+  source): (9.1) = [LP] (85), Lemma 9.1 = [LP] (83), Theorem 9.2 = [LP] Proposition 5.1,
+  Proposition 7.28 = [LP] (86), Proposition 7.29 = the coordinate covariance in the proof of
+  [LP] Proposition 5.1.
 * [Q] *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensions*, (2.6), (3.40),
   (3.41), Theorem 3.5.
 -/
