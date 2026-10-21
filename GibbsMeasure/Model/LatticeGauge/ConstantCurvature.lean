@@ -14,7 +14,8 @@ public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticKernel
 On `ℤ^ι` let `f` be a real antisymmetric matrix (a constant curvature) and `t₀ = diag τ` a
 diagonal generator. The **constant curvature background** in the symmetric gauge is
 `U_f(x, μ) = exp (i a(x, μ) t₀)`, `a(x, μ) = ½ f(x, e_μ)` (`symGauge`, `curvatureField`): every
-plaquette in the plane `(μ, ν)` has holonomy `exp (i f_{μν} t₀)` (`plaquetteHolonomy_curvatureField`).
+plaquette in the plane `(μ, ν)` has holonomy `exp (i f_{μν} t₀)`
+(`plaquetteHolonomy_curvatureField`).
 
 * `backgroundGenerators_squareWord`: the background generators of a plaquette, any background.
 * `neg_reTrace_plaquette_curvatureField`: **the Hessian of a plaquette at `U_f` splits into charged
@@ -138,6 +139,7 @@ theorem isSelfAdjoint_unitaryConj {A : Type*} [CStarAlgebra A] (u : unitary A) {
   rw [unitaryConj_apply]
   exact ha.conjugate _
 
+omit [Fintype n] [DecidableEq n] in
 theorem conjTranspose_eq_of_isSelfAdjoint {M : Matrix n n ℂ} (h : IsSelfAdjoint M) : Mᴴ = M := by
   rw [← star_eq_conjTranspose]
   exact h.star_eq
@@ -167,7 +169,7 @@ theorem neg_reTrace_plaquette_curvatureField (τ : n → ℝ) (f : ι → ι →
     refine conjTranspose_eq_of_isSelfAdjoint ?_
     have hY (l : LatticeLink (ι → ℤ) ι) : IsSelfAdjoint (Y l : Matrix n n ℂ) := (Y l).2
     fin_cases a <;> simp only [hX, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero,
-      Fin.mk_one, Matrix.cons_val_one, Fin.reduceFinMk, Matrix.cons_val, Matrix.head_cons]
+      Fin.mk_one, Matrix.cons_val_one, Fin.reduceFinMk, Matrix.cons_val]
     · exact hY _
     · exact isSelfAdjoint_unitaryConj _ (hY _)
     · exact (isSelfAdjoint_unitaryConj _ (isSelfAdjoint_unitaryConj _
@@ -232,6 +234,7 @@ theorem rowVec_mulVec (μ : ι) (α : ℂ) (v : ι → ℂ) (u : Unit) :
 noncomputable def chargePhase (q : ℝ) (f : ι → ι → ℝ) : (ι → ℤ) →+ (ι → ℤ) →+ ℝ :=
   MagneticKernel.intPhase fun a b ↦ q / 2 * f a b
 
+omit [DecidableEq ι] in
 theorem chargePhase_self {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (q : ℝ) (x : ι → ℤ) :
     chargePhase q f x x = 0 :=
   MagneticKernel.intPhase_self _ (fun a b ↦ by rw [hf]; ring) x
@@ -256,9 +259,9 @@ def sectorField (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ
     (ι → ℤ) → ι → ℂ :=
   fun x μ ↦ (Y ⟨x, μ⟩ : Matrix n n ℂ) j k
 
+omit [Fintype n] [DecidableEq n] in
 /-- **The sector amplitudes are magnetic monomials** of the sector field, for the phase of charge
 `τ_j - τ_k`. -/
-omit [Fintype n] [DecidableEq n] in
 theorem plaquetteAmplitude_eq_mono [LinearOrder ι] (τ : n → ℝ) {f : ι → ι → ℝ}
     (hf : ∀ a b, f b a = -f a b) (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ))
     (x : ι → ℤ) {μ ν : ι} (hμν : μ < ν) (j k : n) (a : Fin 4) :
@@ -272,9 +275,14 @@ theorem plaquetteAmplitude_eq_mono [LinearOrder ι] (τ : n → ℝ) {f : ι →
     chargePhase_add_unitVec hf]
   · simp
   · rw [one_mul, mul_comm I]
-  · rw [neg_mul, ← mul_assoc, mul_neg, ← Complex.exp_add, neg_mul]
-    congr 3
-    push_cast
+  · have hexp : exp (I * (((τ j - τ k) * (symGauge f ⟨x, ν⟩ + f μ ν) : ℝ) : ℂ)) =
+        exp ((((τ j - τ k) * symGauge f ⟨x, ν⟩ : ℝ) : ℂ) * I) *
+          exp (I * (((τ j - τ k) * f μ ν : ℝ) : ℂ)) := by
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    rw [hexp]
     ring
   · rw [Complex.ofReal_zero, zero_mul, Complex.exp_zero, one_mul, neg_mul]
 
@@ -295,8 +303,9 @@ variable (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ)
 
 omit [DecidableEq ι] in
 /-- **The sum over sites of a sector form of monomials** is the real part of a pairing:
-`∑_x sectorForm ρ (w(x)) = Re (ρ ∑_{a,b} c_{ab} ⟪c, mono (v_a - v_b) (e^{iθ(-v_b,v_a)} A_bᴴ A_a) c⟫)`
-for the amplitudes `w_a = mono v_a A_a c` of a finitely supported field. -/
+`∑_x sectorForm ρ (w(x)) = Re (ρ ∑_{a,b} c_{ab} ⟪c, M_{ab} c⟫)`,
+`M_{ab} = mono (v_a - v_b) (e^{iθ(-v_b,v_a)} A_bᴴ A_a)`, for the amplitudes
+`w_a = mono v_a A_a c` of a finitely supported field. -/
 theorem tsum_sectorForm_mono (hθ : ∀ x, θ x x = 0) {c : (ι → ℤ) → ι → ℂ}
     (hc : (Function.support c).Finite) (ρ : ℂ) (v : Fin 4 → ι → ℤ)
     (A : Fin 4 → Matrix Unit ι ℂ) :
