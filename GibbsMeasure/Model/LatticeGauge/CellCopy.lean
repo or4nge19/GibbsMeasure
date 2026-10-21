@@ -419,24 +419,28 @@ theorem conj_exp_plaquetteSource (e : ι → X) (f : G → ℝ) (w : LatticePlaq
 
 end Source
 
+/-- The copy `u^{⟨sg ω⟩}` in the cell `c` of a weight `w` of the cell `c₀`: `u = w ∘ ω⁻¹` on the
+plaquettes (`ω = cellMap ℓ c₀ c`, `ω⁻¹ = cellMap ℓ c c₀`), conjugated if `ω` is odd. -/
+noncomputable def cellWeightCopy (ℓ : ℕ) (c₀ c : Fin d → ZMod (2 * N))
+    (w : LatticePlaquette (Fin d → ZMod (2 * (N * ℓ))) (Fin d) → ℂ)
+    (p : LatticePlaquette (Fin d → ZMod (2 * (N * ℓ))) (Fin d)) : ℂ :=
+  if Even (∑ k, (c k - c₀ k).val) then
+    w (plaquetteMap (Pi.single · 1) (cellMap ℓ c c₀) (Equiv.refl _) (cellSign c c₀) p)
+  else conj (w (plaquetteMap (Pi.single · 1) (cellMap ℓ c c₀) (Equiv.refl _) (cellSign c c₀) p))
+
 /-- **The copy of the Wilson exponential** ([Y] Lemma 3.12 (ii)): the copy of `e^{A(w)}` in the
-cell `c` is `e^{A(u^{⟨sg ω⟩})}` with `u = w ∘ ω⁻¹` on the plaquettes (`ω = cellMap ℓ c₀ c`,
-`ω⁻¹ = cellMap ℓ c c₀`), for a plaquette energy that is a class function invariant under
-inversion. -/
+cell `c` is `e^{A(u^{⟨sg ω⟩})}` with `u = w ∘ ω⁻¹` on the plaquettes (`cellWeightCopy`), for a
+plaquette energy that is a class function invariant under inversion. -/
 theorem cellCopy_exp_plaquetteSource (c₀ c : Fin d → ZMod (2 * N)) {f : G → ℝ}
     (hconj : ∀ c g, f (c * g * c⁻¹) = f g) (hinv : ∀ g, f g⁻¹ = f g)
     (w : LatticePlaquette (Fin d → ZMod (2 * (N * ℓ))) (Fin d) → ℂ)
     (U : LatticeLink (Fin d → ZMod (2 * (N * ℓ))) (Fin d) → G) :
     cellCopy ℓ c₀ c (fun U ↦ Complex.exp (plaquetteSource (Pi.single · 1) f w U)) U =
-      Complex.exp (plaquetteSource (Pi.single · 1) f (fun p ↦
-        if Even (∑ k, (c k - c₀ k).val) then
-          w (plaquetteMap (Pi.single · 1) (cellMap ℓ c c₀) (Equiv.refl _) (cellSign c c₀) p)
-        else conj (w (plaquetteMap (Pi.single · 1) (cellMap ℓ c c₀) (Equiv.refl _)
-          (cellSign c c₀) p))) U) := by
+      Complex.exp (plaquetteSource (Pi.single · 1) f (cellWeightCopy ℓ c₀ c w) U) := by
   have hφ : ∀ x i, cellMap ℓ c c₀ (x + Pi.single i 1) =
       cellMap ℓ c c₀ x + ((cellSign c c₀ i : ℤˣ) : ℤ) • Pi.single ((Equiv.refl (Fin d)) i) 1 :=
     fun x i ↦ cellMap_add_single c c₀ x i
-  unfold cellCopy
+  unfold cellCopy cellWeightCopy
   dsimp only
   rw [cellTransport, plaquetteSource_cubicalTransformation hφ hconj hinv]
   split_ifs
@@ -449,9 +453,7 @@ theorem cellCopy_exp_plaquetteSource (c₀ c : Fin d → ZMod (2 * N)) {f : G �
 noncomputable def periodisedWeight (ℓ : ℕ) (c₀ : Fin d → ZMod (2 * N))
     (w : LatticePlaquette (Fin d → ZMod (2 * (N * ℓ))) (Fin d) → ℂ)
     (p : LatticePlaquette (Fin d → ZMod (2 * (N * ℓ))) (Fin d)) : ℂ :=
-  ∑ c : Fin d → ZMod (2 * N), if Even (∑ k, (c k - c₀ k).val) then
-    w (plaquetteMap (Pi.single · 1) (cellMap ℓ c c₀) (Equiv.refl _) (cellSign c c₀) p)
-  else conj (w (plaquetteMap (Pi.single · 1) (cellMap ℓ c c₀) (Equiv.refl _) (cellSign c c₀) p))
+  ∑ c : Fin d → ZMod (2 * N), cellWeightCopy ℓ c₀ c w p
 
 omit [MeasurableSpace G] [MeasurableInv G] in
 theorem plaquetteSource_sum {ι' : Type*} (s : Finset ι') (f : G → ℝ)

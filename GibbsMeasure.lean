@@ -447,6 +447,7 @@ public import GibbsMeasure.Model.LatticeGauge.ReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
 public import GibbsMeasure.Model.LatticeGauge.CellCopy
+public import GibbsMeasure.Model.LatticeGauge.CellAverage
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
@@ -552,6 +553,7 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BerezinConjugat
 public import GibbsMeasure.Mathlib.Analysis.Calculus.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Separation
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.FaceSum
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.Jacobian
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi
