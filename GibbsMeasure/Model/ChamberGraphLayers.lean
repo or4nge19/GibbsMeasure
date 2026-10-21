@@ -16,15 +16,15 @@ coordinate `k_μ ± v_m`, with `m = modulusIndex μ g` and sign `layerSign μ g`
 offset, `-v₀ < ⋯ < -v_n < v_n < ⋯ < v₀`, the sites over the photon slice `k_μ = j` fall into
 `2n + 2` thin layers (`6` in three dimensions, `𝒳_{j,1}, …, 𝒳_{j,6}` of [LP1, §8.1]); this file
 numbers them `thinLayer μ g ∈ {0, …, 2n + 1}` and the sites globally by
-`layerIndex μ g = (2n + 2) k_μ + thinLayer μ g`.
+`chamberLayerIndex μ g = (2n + 2) k_μ + thinLayer μ g`.
 
 ## Main results
 
 * `smul_apply_eq_thinLayerOffset`, `strictMono_thinLayerOffset`: the `μ`-th coordinate of the
   site is `k_μ + s_a`, `a` its thin layer, and the offsets `s_a` increase strictly with `a`.
-* `layerIndex_mul_wallReflection` ([M] Lemma 12.1, [LP1, §8.2]): along the bond of type `i` the
-  layer index rises by one if `i = upwardType a`, falls by one if `i = downwardType a`, and is
-  unchanged otherwise (`a` the thin layer). So every site has one neighbour in the next thin
+* `chamberLayerIndex_mul_wallReflection` ([M] Lemma 12.1, [LP1, §8.2]): along the bond of type
+  `i` the layer index rises by one if `i = upwardType a`, falls by one if `i = downwardType a`,
+  and is unchanged otherwise (`a` the thin layer). So every site has one neighbour in the next thin
   layer, one in the preceding one, and `n` in its own (`card_sameLayerTypes`); the bond from the
   last thin layer to the first one of the next slice is of type `n + 1` and moves the photon site
   by `e_μ`.
@@ -161,7 +161,7 @@ def thinLayer (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : Fin (2 *
 
 /-- The **layer index** `(2n + 2) k_μ + thinLayer μ g` of the site `g` in direction `μ`, `k` its
 photon site: the thin layers of all photon slices in increasing order. -/
-def layerIndex (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : ℤ :=
+def chamberLayerIndex (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : ℤ :=
   (2 * n + 2) * translationPart g μ + (thinLayer μ g : ℕ)
 
 theorem val_thinLayer (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) :
@@ -351,15 +351,15 @@ theorem translationPart_mul_wallReflection_last_apply (μ : Fin (n + 1))
 index rises by one if `i` is the upward type of the thin layer, falls by one if it is the
 downward type, and is unchanged otherwise. In particular the bond of type `n + 1` from the last
 thin layer moves the photon site by `e_μ` to the first thin layer of the next slice. -/
-theorem layerIndex_mul_wallReflection (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
-    (i : Fin (n + 2)) : layerIndex μ (g * wallReflection i) =
-      if i = upwardType (thinLayer μ g) then layerIndex μ g + 1
-      else if i = downwardType (thinLayer μ g) then layerIndex μ g - 1
-      else layerIndex μ g := by
+theorem chamberLayerIndex_mul_wallReflection (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : chamberLayerIndex μ (g * wallReflection i) =
+      if i = upwardType (thinLayer μ g) then chamberLayerIndex μ g + 1
+      else if i = downwardType (thinLayer μ g) then chamberLayerIndex μ g - 1
+      else chamberLayerIndex μ g := by
   have ha := (thinLayer μ g).isLt
   have hu := val_upwardType (thinLayer μ g)
   have hd := val_downwardType (thinLayer μ g)
-  simp only [layerIndex, Fin.ext_iff]
+  simp only [chamberLayerIndex, Fin.ext_iff]
   induction i using wall_induction with
   | zero =>
     have hA' := val_thinLayer_mul_wallReflection_zero μ g
