@@ -21,6 +21,12 @@ solution `ξ v` in the closed ball of radius `2 C_K ε`; `ξ` is analytic on the
 All constants are explicit in `C_K`, `C_N` and `r₀`: when these do not depend on a parameter
 (the volume of a lattice), neither do the radius, the uniqueness ball and the bounds. The proof
 is the contraction `x ↦ K⁻¹ (v - N x)` (`exists_analyticOnNhd_fixedPoint`).
+
+**Stability in other norms** (`norm_sub_le_of_eq_inv_sub`): for solutions
+`x_i = K⁻¹ (v_i - N x_i)` and additive maps `Φ`, `Ψ` (weights) with `‖Φ K⁻¹ z‖ ≤ C ‖Ψ z‖` and
+`‖Ψ (N x₁ - N x₂)‖ ≤ s ‖Φ (x₁ - x₂)‖`, `C s ≤ 1 / 2`, one has
+`‖Φ (x₁ - x₂)‖ ≤ 2 C ‖Ψ (v₁ - v₂)‖`: with exponential weights this is the decay of the solution
+map.
 -/
 
 @[expose] public section
@@ -147,3 +153,27 @@ theorem exists_analyticOnNhd_solution_add (K : X →L[ℂ] Y) (Kinv : Y →L[ℂ
     _ ≤ CK * (CN * ‖ξ v‖ * ‖ξ v‖) := by gcongr
     _ ≤ CK * (CN * (2 * CK * ‖v‖) * (2 * CK * ‖v‖)) := by gcongr
     _ = 4 * CK ^ 3 * CN * ‖v‖ ^ 2 := by ring
+
+/-- **Stability of the solutions in weighted norms**: if `x₁ = K⁻¹ (v₁ - N x₁)`,
+`x₂ = K⁻¹ (v₂ - N x₂)`, `‖Φ (K⁻¹ z)‖ ≤ C ‖Ψ z‖` and `‖Ψ (N x₁ - N x₂)‖ ≤ s ‖Φ (x₁ - x₂)‖` with
+`C s ≤ 1 / 2`, then `‖Φ (x₁ - x₂)‖ ≤ 2 C ‖Ψ (v₁ - v₂)‖`. -/
+theorem norm_sub_le_of_eq_inv_sub {X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y]
+    [SeminormedAddCommGroup X'] [SeminormedAddCommGroup Y'] {Kinv : Y →+ X} {N : X → Y}
+    {Φ : X →+ X'} {Ψ : Y →+ Y'} {x₁ x₂ : X} {v₁ v₂ : Y} (h₁ : x₁ = Kinv (v₁ - N x₁))
+    (h₂ : x₂ = Kinv (v₂ - N x₂)) {C s : ℝ} (hC : 0 ≤ C) (hK : ∀ z, ‖Φ (Kinv z)‖ ≤ C * ‖Ψ z‖)
+    (hN : ‖Ψ (N x₁ - N x₂)‖ ≤ s * ‖Φ (x₁ - x₂)‖) (hs : C * s ≤ 1 / 2) :
+    ‖Φ (x₁ - x₂)‖ ≤ 2 * C * ‖Ψ (v₁ - v₂)‖ := by
+  have hd : x₁ - x₂ = Kinv ((v₁ - v₂) - (N x₁ - N x₂)) := by
+    calc x₁ - x₂ = Kinv (v₁ - N x₁) - Kinv (v₂ - N x₂) := by rw [← h₁, ← h₂]
+      _ = _ := by
+        rw [← map_sub]
+        congr 1
+        abel
+  have h₃ : ‖Φ (x₁ - x₂)‖ ≤ C * ‖Ψ (v₁ - v₂) - Ψ (N x₁ - N x₂)‖ := by
+    calc ‖Φ (x₁ - x₂)‖ = ‖Φ (Kinv ((v₁ - v₂) - (N x₁ - N x₂)))‖ := by rw [hd]
+      _ ≤ C * ‖Ψ ((v₁ - v₂) - (N x₁ - N x₂))‖ := hK _
+      _ = _ := by rw [map_sub]
+  have h₄ := mul_le_mul_of_nonneg_left (norm_sub_le (Ψ (v₁ - v₂)) (Ψ (N x₁ - N x₂))) hC
+  have h₅ := mul_le_mul_of_nonneg_left hN hC
+  have hm := norm_nonneg (Φ (x₁ - x₂))
+  nlinarith [mul_le_mul_of_nonneg_right hs hm]

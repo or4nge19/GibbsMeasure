@@ -52,8 +52,10 @@ In field form `‖E Y(b) - h_b‖ ≤ C ‖b‖²`, `h_b = abelianBackground b =
 (`IsBackgroundFieldChart.eventually_eq_of_isBackgroundFieldEq`): `ξ` continues the background
 field analytically to a ball independent of the volume.
 
-**Not in this file.** Kernel decay of `ξ′(b)` for `b ≠ 0` (at `b = 0` it is (T2),
-`exists_norm_fderiv_backgroundField_le`); the `k`-step problem on nested domains; `SU(n)`.
+**Not in this file.** Kernel decay of `ξ′(b)` at every `b` of the ball is
+`exists_uniform_backgroundField_decay` (`BackgroundField/UniformDecay.lean`; at `b = 0` it is
+(T2), `exists_norm_fderiv_backgroundField_le`). The `k`-step problem on nested domains and
+`SU(n)` are not treated.
 -/
 
 @[expose] public section
@@ -815,24 +817,27 @@ variable {ι A : Type*} [CStarAlgebra A] [FiniteDimensional ℂ A] [Fintype ι] 
 
 variable (A o) in
 /-- **The remainder is analytic and quadratically Lipschitz on a ball independent of the
-volume**: there are `r₀ > 0` and `C ≥ 0` depending on `d`, `L`, `A` and `τ` only such that on
-every torus the nonlinear part of the background-field equations is analytic on the ball of
-radius `r₀` and `‖N x - N x'‖ ≤ C max (‖x‖, ‖x'‖) ‖x - x'‖` on the ball of radius `r₀ / 2`. -/
+volume**: there are `R > 0` and `C ≥ 0` depending on `d`, `L`, `A` and `τ` only such that on
+every torus every constraint component is analytic on the ball of radius `R`, the nonlinear
+part of the background-field equations is analytic on the ball of radius `R / 4`, and
+`‖N x - N x'‖ ≤ C max (‖x‖, ‖x'‖) ‖x - x'‖` on the ball of radius `R / 8`. -/
 theorem exists_backgroundRemainder_lipschitz (L : ℕ) [NeZero L] (τ : A →L[ℂ] ℂ) :
-    ∃ r₀ CN : ℝ, 0 < r₀ ∧ 0 ≤ CN ∧ ∀ (N : ℕ) [NeZero N],
-      AnalyticOnNhd ℂ (backgroundRemainder A L N o τ) (ball 0 r₀) ∧
+    ∃ R CN : ℝ, 0 < R ∧ 0 ≤ CN ∧ ∀ (N : ℕ) [NeZero N],
+      (∀ c, AnalyticOnNhd ℂ
+        (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦ coarseLogC L N Z c) (ball 0 R)) ∧
+      AnalyticOnNhd ℂ (backgroundRemainder A L N o τ) (ball 0 (R / 4)) ∧
       ∀ x ∈ closedBall (0 : (Abelian.AxialLink L N o → A) × (LatticeLink (ι → ZMod N) ι → A))
-          (r₀ / 2), ∀ x' ∈ closedBall (0 : (Abelian.AxialLink L N o → A) ×
-            (LatticeLink (ι → ZMod N) ι → A)) (r₀ / 2),
+          (R / 4 / 2), ∀ x' ∈ closedBall (0 : (Abelian.AxialLink L N o → A) ×
+            (LatticeLink (ι → ZMod N) ι → A)) (R / 4 / 2),
         ‖backgroundRemainder A L N o τ x - backgroundRemainder A L N o τ x'‖ ≤
           CN * max ‖x‖ ‖x'‖ * ‖x - x'‖ := by
   obtain ⟨R, hR, hC⟩ := exists_ball_coarseLogC (ι := ι) (A := A) L
   set d := Fintype.card ι
   set MW : ℝ := (d * d * (d + 1) : ℝ) * (‖τ‖ * (1 + Real.exp (4 * R)))
   set Cnt : ℝ := d * (Real.exp (2 * d * L + 2 * L) * (2 / (1 - Real.exp (-1))) ^ d)
-  refine ⟨R / 4, max (8 / R ^ 2) (‖traceRiesz τ‖ * (8 * (2 * MW / R) / (R / 2) ^ 2 +
-    Cnt * ‖τ‖ * (16 / R ^ 2))), by positivity, le_max_of_le_left (by positivity),
-    fun N _ ↦ ⟨?_, fun x hx x' hx' ↦ ?_⟩⟩
+  refine ⟨R, max (8 / R ^ 2) (‖traceRiesz τ‖ * (8 * (2 * MW / R) / (R / 2) ^ 2 +
+    Cnt * ‖τ‖ * (16 / R ^ 2))), hR, le_max_of_le_left (by positivity),
+    fun N _ ↦ ⟨fun c ↦ (hC N c).1, ?_, fun x hx x' hx' ↦ ?_⟩⟩
   · exact (analyticOnNhd_backgroundRemainder fun c ↦ (hC N c).1).mono
       (ball_subset_ball (by linarith))
   · rw [mem_closedBall_zero_iff] at hx hx'
@@ -868,15 +873,15 @@ theorem exists_uniform_backgroundField (L : ℕ) [NeZero L] (ho : o.Nodup) (ho' 
               (LatticeLink (ι → ZMod N) ι → A)) r,
             IsBackgroundFieldEq A L N o τ b x → x = ξ b := by
   obtain ⟨CK, hCK, hK⟩ := exists_norm_borderedInv_le A (o := o) L ho ho'
-  obtain ⟨r₀, CN, hr₀, hCN, hN⟩ := exists_backgroundRemainder_lipschitz A o L τ
-  set ε := min (r₀ / (4 * CK)) (1 / (4 * CK ^ 2 * (CN + 1))) with hε
+  obtain ⟨R, CN, hR, hCN, hN⟩ := exists_backgroundRemainder_lipschitz A o L τ
+  set ε := min (R / 4 / (4 * CK)) (1 / (4 * CK ^ 2 * (CN + 1))) with hε
   have hε0 : 0 < ε := lt_min (by positivity) (by positivity)
   refine ⟨ε, 2 * CK * ε, max (2 * CK) (4 * CK ^ 3 * CN), hε0, by positivity,
     le_max_of_le_left (by positivity), fun N _ ↦ ?_⟩
-  obtain ⟨hNan, hNlip⟩ := hN N
+  obtain ⟨-, hNan, hNlip⟩ := hN N
   obtain ⟨ξ, hξan, hξ⟩ := exists_analyticOnNhd_solution_add (borderedOp A L N o)
     (borderedInv A L N o) (borderedOp_borderedInv ho ho') (borderedInv_borderedOp ho ho') hCK hCN
-    hr₀ (hK N) backgroundRemainder_zero hNan hNlip
+    (by positivity : 0 < R / 4) (hK N) backgroundRemainder_zero hNan hNlip
   have hnorm (b : LatticeLink (ι → ZMod N) ι → A) :
       ‖((b, 0) : (LatticeLink (ι → ZMod N) ι → A) × (Abelian.AxialLink L N o → A))‖ = ‖b‖ := by
     rw [Prod.norm_def, norm_zero, max_eq_left (norm_nonneg _)]
