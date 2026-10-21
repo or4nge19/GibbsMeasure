@@ -109,6 +109,7 @@ public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Density
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Existence
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.WeakLimit
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Translate
+public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.ExpKernel
 public import GibbsMeasure.Mathlib.Probability.Distributions.Poisson.Convergence
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.CondExp
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Limit
@@ -446,6 +447,10 @@ public import GibbsMeasure.Specification.BlockView
 public import GibbsMeasure.Model.LatticeGauge.ReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
+public import GibbsMeasure.Model.LatticeGauge.CellCopy
+public import GibbsMeasure.Model.LatticeGauge.CellAverage
+public import GibbsMeasure.Model.LatticeGauge.CellPlacement
+public import GibbsMeasure.Model.LatticeGauge.FaceTransfer
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
@@ -551,6 +556,7 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BerezinConjugat
 public import GibbsMeasure.Mathlib.Analysis.Calculus.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Separation
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.FaceSum
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.Jacobian
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi
@@ -645,8 +651,10 @@ public import GibbsMeasure.Model.LatticeGauge.InductiveClass
 public import GibbsMeasure.Mathlib.Analysis.MeanInequalities.Tsum
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.HilbertSchmidt
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Block
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Gram
 public import GibbsMeasure.Mathlib.Analysis.Convex.SeparatelyConvex
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.Gram
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.SlabMatrix
 public import GibbsMeasure.Specification.ReflectionPositivity.SlabTransfer
 public import GibbsMeasure.Specification.GaussianDominationCochain
