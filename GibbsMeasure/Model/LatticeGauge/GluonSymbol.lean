@@ -20,8 +20,9 @@ gauge-fixing form has the reduced symbol `gluonSymbol q c f` (`φ_{ρσ} = q f_{
 
 * diagonal: `∑_{σ ≠ ρ} 2 cos(c f_{ρσ}) (cos(φ_{ρσ}/2) - cos(κ_σ + φ_{ρσ}/2)) + 2 - 2 cos κ_ρ`
   (`diagPlaneTerm`, the plaquettes through `ρ`, and the gauge fixing);
-* off-diagonal: `cos(c f_{ρσ}) (e^{-iφ/2} e^{iκ_ρ} - e^{iφ/2} + e^{-iφ/2} e^{-iκ_σ} - e^{i(κ_ρ-κ_σ)})`
-  `+ 1 - e^{-iκ_σ} - e^{iκ_ρ} + e^{i(κ_ρ-κ_σ)} e^{-iφ/2}` (`offPlaneTerm`, `offGaugeTerm`).
+* off-diagonal: `cos(c f_{ρσ}) (e^{-iφ/2} e^{iκ_ρ} - e^{iφ/2} + e^{-iφ/2} e^{-iκ_σ}`
+  `- e^{i(κ_ρ-κ_σ)}) + 1 - e^{-iκ_σ} - e^{iκ_ρ} + e^{i(κ_ρ-κ_σ)} e^{-iφ/2}`
+  (`offPlaneTerm`, `offGaugeTerm`).
 
 Along `f ↦ s f`:
 
@@ -291,9 +292,10 @@ theorem gluonSymbolDeriv_zero (f : ι → ι → ℝ) (κ : ι → ℝ) :
     refine Finset.sum_congr rfl fun σ' _ ↦ by ring
   · simp only [gluonSymbolDeriv, gluonH1, h, ↓reduceIte, offTermDeriv, zero_mul, Real.sin_zero,
       Real.cos_zero, mul_zero, Complex.ofReal_zero, neg_zero, Complex.exp_zero, zero_add,
-      Complex.ofReal_one, one_mul, mul_one, Complex.ofReal_neg]
+      Complex.ofReal_one, one_mul, mul_one]
     ring
 
+omit [DecidableEq ι] in
 /-- `ε(κ) = ∑_μ (2 - 2 cos κ_μ)`. -/
 theorem latticeLaplaceSymbol_eq_sum_cos (κ : ι → ℝ) :
     latticeLaplaceSymbol κ = ∑ μ, (2 - 2 * Real.cos (κ μ)) := by
@@ -310,13 +312,13 @@ theorem gluonSymbol_zero (κ : ι → ℝ) :
   by_cases h : ρ = σ
   · subst h
     simp only [gluonSymbol, ↓reduceIte, Pi.zero_apply, diagPlaneTerm, mul_zero, zero_div,
-      Real.cos_zero, zero_add, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
+      Real.cos_zero, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
     rw [latticeLaplaceSymbol_eq_sum_cos, ← Finset.add_sum_erase _ _ (Finset.mem_univ ρ)]
     push_cast
     rw [add_comm]
     congr 1
     refine Finset.sum_congr rfl fun σ' _ ↦ ?_
-    ring
+    ring_nf
   · simp only [gluonSymbol, h, ↓reduceIte, Pi.zero_apply, offPlaneTerm, offGaugeTerm, mul_zero,
       zero_div, Real.cos_zero, Complex.ofReal_zero, neg_zero, zero_mul, Complex.exp_zero, one_mul,
       Complex.ofReal_one, mul_one, Matrix.smul_apply, Matrix.one_apply_ne h, smul_zero]
@@ -404,6 +406,7 @@ theorem gluonH1_eq_sum (f : ι → ι → ℝ) (κ : ι → ℝ) :
     push_cast
     ring
 
+omit [Fintype ι] in
 theorem gluonH2Coeff_self_apply (i : ι × ι) (κ : ι → ℝ) (ρ σ : ι) :
     gluonH2Coeff q c i i κ ρ σ = if ρ = σ then
       (if i.1 = ρ ∧ i.2 ≠ ρ then ((-((c ^ 2 + q ^ 2 / 4) * (1 - Real.cos (κ i.2))) : ℝ) : ℂ)
@@ -451,6 +454,7 @@ theorem contDiff_gluonH1Coeff_apply (i : ι × ι) (ρ σ : ι) :
   unfold gluonH1Coeff
   split_ifs <;> fun_prop
 
+omit [Fintype ι] in
 theorem continuous_gluonH2Coeff_apply (i j : ι × ι) (ρ σ : ι) :
     Continuous fun κ : ι → ℝ ↦ gluonH2Coeff q c i j κ ρ σ := by
   by_cases hij : i = j
@@ -473,7 +477,7 @@ theorem contDiff_re_trace_gluonH1Coeff (i j : ι × ι) :
 theorem continuous_re_trace_gluonH2Coeff (i j : ι × ι) :
     Continuous fun κ : ι → ℝ ↦ (Matrix.trace (gluonH2Coeff q c i j κ)).re := by
   simp only [Matrix.trace, Matrix.diag, Complex.re_sum]
-  exact continuous_finset_sum _ fun ρ _ ↦
+  exact continuous_finsetSum _ fun ρ _ ↦
     Complex.continuous_re.comp (continuous_gluonH2Coeff_apply q c i j ρ ρ)
 
 end Coefficients
