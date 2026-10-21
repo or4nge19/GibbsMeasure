@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.MinMax
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 
 /-!
@@ -14,9 +15,10 @@ For a linear map `T : E →ₗ[𝕜] F` between finite-dimensional inner product
 `LinearMap.singularValues` are the square roots of the eigenvalues of `T† T`, in decreasing order.
 Write `vᵢ` for the eigenvector basis of `T† T`. Then
 
-  `‖T x‖² = ∑ᵢ sᵢ(T)² |⟪vᵢ, x⟫|²`   (`LinearMap.norm_apply_sq_eq_sum`),
+  `‖T x‖² = re ⟪x, T† T x⟫ = ∑ᵢ sᵢ(T)² |⟪vᵢ, x⟫|²`   (`LinearMap.norm_apply_sq_eq_sum`),
 
-and the **Courant–Fischer min-max principle** follows (`LinearMap.singularValues_le_of_forall_mem`,
+so the Courant–Fischer principle for `T† T` (`LinearMap.IsSymmetric.eigenvalues_le_of_forall_mem`)
+gives the min-max principle for singular values (`LinearMap.singularValues_le_of_forall_mem`,
 `LinearMap.exists_forall_mem_norm_apply_le`, `LinearMap.le_singularValues_of_forall_mem`):
 `s_j(T)` is the least `c ≥ 0` with `‖T x‖ ≤ c ‖x‖` on some subspace of codimension `≤ j`. In the
 approximation-number form, `s_j(T)` is the distance from `T` to the maps of rank `≤ j`
@@ -46,38 +48,6 @@ approximation-number form, `s_j(T)` is the distance from `T` to the maps of rank
 open Module Submodule Finset
 open scoped InnerProductSpace
 
-/-- The vectors orthogonal to `v i` for `i ∈ S` have codimension at most `#S`. -/
-theorem Submodule.finrank_le_card_add_finrank_orthogonal_span_image {𝕜 E ι : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] (v : ι → E)
-    (S : Finset ι) : finrank 𝕜 E ≤ #S + finrank 𝕜 (span 𝕜 (v '' S))ᗮ := by
-  classical
-  have h := (span 𝕜 (v '' S)).finrank_add_finrank_orthogonal
-  have hS : finrank 𝕜 (span 𝕜 (v '' S)) ≤ #S := by
-    have := finrank_span_finset_le_card (R := 𝕜) (S.image v)
-    rw [Finset.coe_image] at this
-    exact this.trans card_image_le
-  omega
-
-/-- A subspace of codimension at most `j` meets every subspace of dimension `> j`. -/
-theorem Submodule.exists_mem_inf_ne_zero_of_lt_finrank {K E : Type*} [DivisionRing K]
-    [AddCommGroup E] [Module K E] [FiniteDimensional K E] {V W : Submodule K E} {j : ℕ}
-    (hV : j < finrank K V) (hW : finrank K E ≤ j + finrank K W) :
-    ∃ x ∈ V, x ∈ W ∧ x ≠ 0 := by
-  by_contra! h
-  have := finrank_add_finrank_le_of_disjoint (disjoint_def.2 h)
-  omega
-
-/-- The codimension of a preimage is at most the codimension. -/
-theorem Submodule.finrank_le_add_finrank_comap {K E F : Type*} [DivisionRing K] [AddCommGroup E]
-    [Module K E] [FiniteDimensional K E] [AddCommGroup F] [Module K F] [FiniteDimensional K F]
-    (B : E →ₗ[K] F) {W : Submodule K F} {j : ℕ} (hW : finrank K F ≤ j + finrank K W) :
-    finrank K E ≤ j + finrank K (W.comap B) := by
-  have h1 := (W.mkQ ∘ₗ B).finrank_range_add_finrank_ker
-  rw [LinearMap.ker_comp, ker_mkQ] at h1
-  have h2 := (LinearMap.range (W.mkQ ∘ₗ B)).finrank_le
-  have h3 := W.finrank_quotient_add_finrank
-  omega
-
 namespace LinearMap
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -91,20 +61,17 @@ section SVD
 
 variable (T : E →ₗ[𝕜] F)
 
+/-- `‖T x‖² = re ⟪x, T† T x⟫`. -/
+theorem norm_apply_sq_eq_re_inner (x : E) :
+    ‖T x‖ ^ 2 = RCLike.re ⟪x, (adjoint T ∘ₗ T) x⟫_𝕜 := by
+  rw [comp_apply, adjoint_inner_right, inner_self_eq_norm_sq]
+
 /-- `‖T x‖² = ∑ᵢ sᵢ(T)² |⟪vᵢ, x⟫|²`, where `vᵢ` is the eigenvector basis of `T† T`. -/
 theorem norm_apply_sq_eq_sum (x : E) :
     ‖T x‖ ^ 2 = ∑ i : Fin (finrank 𝕜 E), T.singularValues i ^ 2 *
       ‖⟪T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl i, x⟫_𝕜‖ ^ 2 := by
-  set hT := T.isSymmetric_adjoint_comp_self
-  set b := hT.eigenvectorBasis rfl
-  have h1 : (‖T x‖ ^ 2 : ℝ) = RCLike.re ⟪x, (adjoint T ∘ₗ T) x⟫_𝕜 := by
-    rw [comp_apply, adjoint_inner_right, inner_self_eq_norm_sq]
-  rw [h1, ← b.sum_inner_mul_inner, map_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  have h2 : ⟪b i, (adjoint T ∘ₗ T) x⟫_𝕜 = (hT.eigenvalues rfl i : 𝕜) * ⟪b i, x⟫_𝕜 := by
-    rw [← b.repr_apply_apply, hT.eigenvectorBasis_apply_self_apply, b.repr_apply_apply]
-  rw [h2, T.sq_singularValues_fin rfl i, ← inner_conj_symm, mul_left_comm, RCLike.conj_mul]
-  norm_cast
+  rw [norm_apply_sq_eq_re_inner, T.isSymmetric_adjoint_comp_self.re_inner_apply_eq_sum rfl]
+  exact sum_congr rfl fun i _ ↦ by rw [T.sq_singularValues_fin rfl i]
 
 /-- The images `T vᵢ` of the right singular vectors are orthogonal, with `‖T vᵢ‖ = sᵢ(T)`. -/
 theorem inner_apply_eigenvectorBasis (i j : Fin (finrank 𝕜 E)) :
@@ -119,21 +86,6 @@ theorem inner_apply_eigenvectorBasis (i j : Fin (finrank 𝕜 E)) :
   · simp [hij]
   · simp [hij]
 
-/-- If `x` is orthogonal to `vᵢ` for `i > j`, then `s_j(T) ‖x‖ ≤ ‖T x‖`. -/
-theorem singularValues_mul_norm_le_norm_apply {j : ℕ} {x : E}
-    (hx : ∀ i : Fin (finrank 𝕜 E), j < i →
-      ⟪T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl i, x⟫_𝕜 = 0) :
-    T.singularValues j * ‖x‖ ≤ ‖T x‖ := by
-  refine (pow_le_pow_iff_left₀ (mul_nonneg (T.singularValues_nonneg j) (norm_nonneg x))
-    (norm_nonneg _) two_ne_zero).1 ?_
-  rw [T.norm_apply_sq_eq_sum, mul_pow,
-    ← (T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl).sum_sq_norm_inner_right x, mul_sum]
-  refine sum_le_sum fun i _ ↦ ?_
-  by_cases hi : j < i
-  · simp [hx i hi]
-  · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (T.singularValues_nonneg j)
-      (T.singularValues_antitone (not_lt.1 hi)) 2) (by positivity)
-
 /-- If `x` is orthogonal to `vᵢ` for `i < j`, then `‖T x‖ ≤ s_j(T) ‖x‖`. -/
 theorem norm_apply_le_singularValues_mul_norm {j : ℕ} {x : E}
     (hx : ∀ i : Fin (finrank 𝕜 E), (i : ℕ) < j →
@@ -141,13 +93,13 @@ theorem norm_apply_le_singularValues_mul_norm {j : ℕ} {x : E}
     ‖T x‖ ≤ T.singularValues j * ‖x‖ := by
   refine (pow_le_pow_iff_left₀ (norm_nonneg _)
     (mul_nonneg (T.singularValues_nonneg j) (norm_nonneg x)) two_ne_zero).1 ?_
-  rw [T.norm_apply_sq_eq_sum, mul_pow,
-    ← (T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl).sum_sq_norm_inner_right x, mul_sum]
-  refine sum_le_sum fun i _ ↦ ?_
-  by_cases hi : (i : ℕ) < j
-  · simp [hx i hi]
-  · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (T.singularValues_nonneg i)
-      (T.singularValues_antitone (not_lt.1 hi)) 2) (by positivity)
+  by_cases! hj : finrank 𝕜 E ≤ j
+  · have h0 : ‖x‖ ^ 2 = 0 := by
+      rw [← (T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl).sum_sq_norm_inner_right x]
+      exact sum_eq_zero fun i _ ↦ by simp [hx i (i.2.trans_le hj)]
+    simp [norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h0)]
+  rw [mul_pow, T.sq_singularValues_of_lt rfl hj, norm_apply_sq_eq_re_inner]
+  exact T.isSymmetric_adjoint_comp_self.re_inner_le_eigenvalues_mul_norm_sq rfl ⟨j, hj⟩ hx
 
 end SVD
 
@@ -158,50 +110,33 @@ section MinMax
 variable (T : E →ₗ[𝕜] F)
 
 /-- **Courant–Fischer, upper bound**: if `‖T x‖ ≤ c ‖x‖` on a subspace of codimension at most `j`,
-then `s_j(T) ≤ c`. -/
+then `s_j(T) ≤ c`. This is `LinearMap.IsSymmetric.eigenvalues_le_of_forall_mem` for `T† T`. -/
 theorem singularValues_le_of_forall_mem {W : Submodule 𝕜 E} {j : ℕ} {c : ℝ} (hc : 0 ≤ c)
     (hW : finrank 𝕜 E ≤ j + finrank 𝕜 W) (h : ∀ x ∈ W, ‖T x‖ ≤ c * ‖x‖) :
     T.singularValues j ≤ c := by
-  classical
   by_cases! hj : finrank 𝕜 E ≤ j
   · rw [T.singularValues_of_finrank_le hj]
     exact hc
-  set b := T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl
-  set S : Finset (Fin (finrank 𝕜 E)) := {i | j < (i : ℕ)}
-  have hS : #S + (j + 1) ≤ finrank 𝕜 E := by
-    have : #S ≤ #(Finset.range (finrank 𝕜 E) \ Finset.range (j + 1)) := by
-      refine card_le_card_of_injOn (fun i ↦ (i : ℕ)) (fun i hi ↦ ?_) (fun _ _ _ _ ↦ Fin.ext)
-      simp only [S, mem_univ, true_and, coe_filter] at hi
-      simp [i.2, Nat.succ_le_of_lt hi]
-    rw [card_sdiff_of_subset (Finset.range_subset_range.2 (by omega)), Finset.card_range,
-      Finset.card_range] at this
-    omega
-  have hV : j < finrank 𝕜 (span 𝕜 (b '' S))ᗮ := by
-    have := finrank_le_card_add_finrank_orthogonal_span_image (𝕜 := 𝕜) (⇑b) S
-    omega
-  obtain ⟨x, hxV, hxW, hx0⟩ := exists_mem_inf_ne_zero_of_lt_finrank hV hW
-  have hx : ∀ i : Fin (finrank 𝕜 E), j < i → ⟪b i, x⟫_𝕜 = 0 := fun i hi ↦
-    inner_right_of_mem_orthogonal (subset_span (Set.mem_image_of_mem _ (by simpa [S] using hi))) hxV
-  have := (T.singularValues_mul_norm_le_norm_apply hx).trans (h x hxW)
-  exact le_of_mul_le_mul_right this (norm_pos_iff.2 hx0)
+  refine le_of_sq_le_sq ?_ hc
+  rw [T.sq_singularValues_of_lt rfl hj]
+  refine T.isSymmetric_adjoint_comp_self.eigenvalues_le_of_forall_mem rfl ⟨j, hj⟩ hW
+    fun x hx ↦ ?_
+  rw [← norm_apply_sq_eq_re_inner, ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (h x hx) 2
 
 /-- **Courant–Fischer, attained**: `‖T x‖ ≤ s_j(T) ‖x‖` on the subspace of codimension at most `j`
 orthogonal to the first `j` right singular vectors. -/
 theorem exists_forall_mem_norm_apply_le (j : ℕ) :
     ∃ W : Submodule 𝕜 E, finrank 𝕜 E ≤ j + finrank 𝕜 W ∧
       ∀ x ∈ W, ‖T x‖ ≤ T.singularValues j * ‖x‖ := by
-  classical
-  set b := T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl
-  set S : Finset (Fin (finrank 𝕜 E)) := {i | (i : ℕ) < j}
-  refine ⟨(span 𝕜 (b '' S))ᗮ, ?_, fun x hx ↦ T.norm_apply_le_singularValues_mul_norm fun i hi ↦
-    inner_right_of_mem_orthogonal (subset_span (Set.mem_image_of_mem _ (by simpa [S] using hi))) hx⟩
-  have hS : #S ≤ j := by
-    have : #S ≤ #(Finset.range j) :=
-      card_le_card_of_injOn (fun i ↦ (i : ℕ)) (fun i hi ↦ by simpa [S] using hi)
-        (fun _ _ _ _ ↦ Fin.ext)
-    simpa using this
-  have := finrank_le_card_add_finrank_orthogonal_span_image (𝕜 := 𝕜) (⇑b) S
-  omega
+  by_cases! hj : finrank 𝕜 E ≤ j
+  · exact ⟨⊥, by simpa using hj, fun x hx ↦ by simp [(mem_bot 𝕜).1 hx]⟩
+  obtain ⟨W, hW, hTW⟩ :=
+    T.isSymmetric_adjoint_comp_self.exists_forall_mem_re_inner_le rfl ⟨j, hj⟩
+  refine ⟨W, hW, fun x hx ↦ (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (mul_nonneg (T.singularValues_nonneg j) (norm_nonneg x)) two_ne_zero).1 ?_⟩
+  rw [mul_pow, T.sq_singularValues_of_lt rfl hj, norm_apply_sq_eq_re_inner]
+  exact hTW x hx
 
 /-- **Courant–Fischer, lower bound**: if `c ‖x‖ ≤ ‖T x‖` on a subspace of dimension `> j`, then
 `c ≤ s_j(T)`. -/
