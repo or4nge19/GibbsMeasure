@@ -30,9 +30,13 @@ these steps, on general linear functionals:
   an `O(t)` reduction of `P` and of `Θ P` transfers the approximate reflection identity of the
   ordered limit from `Y_P` to `P`.
 
-The chain itself (the fermion recursions, the contour shift and the a priori bound on the
-chamber law) is not constructed here: its exact identities need the Grassmann functional of the
-chamber law on non-scalar integrands and the contour identity [LP1, eq:diag-contour-identity].
+* `RandomField.exists_reductionStep_of_eq`, `RandomField.exists_reductionStep_of_le`: the two
+  kinds of steps (exact, and outer error with an a priori bound) satisfy the step bound.
+
+The exact thin-layer identities on the chamber functional are
+`AbelianGauge.exists_chamberFunctional_layer_eq_of_chamberNeighbor`. The outer-plane identities
+need the contour identity [LP1, eq:diag-contour-identity], and the a priori bound the coordinate
+bound and amplification; neither is constructed here.
 
 ## References
 
@@ -84,6 +88,35 @@ theorem norm_sub_le_mul_of_reductionChain (act : G → V →ₗ[ℂ] V) (ℓ : �
     rw [Fin.sum_univ_castSucc_sub_succ (fun m ↦ ℓ i t (act g (P m)))]
   rw [htel, Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦ hstep' m)
+
+/-- **Exact steps satisfy the step bound** with `A = 0`: the thin-layer recursions
+([LP1, eq:diag-thin-layer-identity]) leave the tilted functionals unchanged. -/
+theorem exists_reductionStep_of_eq {ℓ : ℕ → ℝ → V →ₗ[ℂ] ℂ} {u v : V}
+    (h : ∃ i₀ : ℕ, ∀ i ≥ i₀, ∀ t ∈ Icc (0 : ℝ) 1, ℓ i t u = ℓ i t v) :
+    ∃ C A : ℝ, 0 ≤ A ∧ ∃ i₀ : ℕ, ∀ i ≥ i₀, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖ℓ i t u - ℓ i t v‖ ≤ (Real.exp (C * t) - 1) * A := by
+  obtain ⟨i₀, h⟩ := h
+  exact ⟨0, 0, le_rfl, i₀, fun i hi t ht ↦ by rw [h i hi t ht, sub_self, norm_zero, mul_zero]⟩
+
+/-- **Outer-plane steps satisfy the step bound**: an error `(e^{Ct} - 1) ∑ₐ Bₐ(i, t)` with
+`0 ≤ C` ([LP1, eq:diag-outer-error], `Bₐ = sup_β |μ_i^t(φ_β P_a)|`) and `Bₐ(i, t) ≤ Kₐ` for large
+`i` and `0 ≤ t ≤ 1` (the a priori bound [LP1, eq:diag-polynomial-apriori]) gives the step bound
+with `A = max (∑ₐ Kₐ) 0`. -/
+theorem exists_reductionStep_of_le {ℓ : ℕ → ℝ → V →ₗ[ℂ] ℂ} {u v : V} {ι : Type*}
+    (s : Finset ι) {C : ℝ} (hC : 0 ≤ C) (B : ι → ℕ → ℝ → ℝ) (K : ι → ℝ)
+    (h : ∃ i₀ : ℕ, ∀ i ≥ i₀, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖ℓ i t u - ℓ i t v‖ ≤ (Real.exp (C * t) - 1) * ∑ a ∈ s, B a i t)
+    (hB : ∃ i₀ : ℕ, ∀ i ≥ i₀, ∀ t ∈ Icc (0 : ℝ) 1, ∀ a ∈ s, B a i t ≤ K a) :
+    ∃ C A : ℝ, 0 ≤ A ∧ ∃ i₀ : ℕ, ∀ i ≥ i₀, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖ℓ i t u - ℓ i t v‖ ≤ (Real.exp (C * t) - 1) * A := by
+  obtain ⟨i₁, h⟩ := h
+  obtain ⟨i₂, hB⟩ := hB
+  refine ⟨C, max (∑ a ∈ s, K a) 0, le_max_right _ _, max i₁ i₂, fun i hi t ht ↦ ?_⟩
+  have he : 0 ≤ Real.exp (C * t) - 1 :=
+    sub_nonneg.2 (Real.one_le_exp (mul_nonneg hC ht.1))
+  refine (h i (le_of_max_le_left hi) t ht).trans (mul_le_mul_of_nonneg_left ?_ he)
+  exact (Finset.sum_le_sum fun a ha ↦ hB i (le_of_max_le_right hi) t ht a ha).trans
+    (le_max_left _ _)
 
 end Chain
 
