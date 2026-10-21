@@ -205,12 +205,15 @@ end MeasureTheory
 
 /-- As in `Mathlib/Analysis/Fourier/AddCircleMulti.lean`, the measure on `ℝ / ℤ` is the Haar
 probability measure, so that `volume` on `UnitAddTorus d` is the one used by `mFourierCoeff`. -/
-local instance : MeasureSpace UnitAddCircle := ⟨AddCircle.haarAddCircle⟩
+local instance measureSpaceUnitAddCircleSingularDecay : MeasureSpace UnitAddCircle :=
+  ⟨AddCircle.haarAddCircle⟩
 
-local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
+local instance isAddHaarMeasureUnitAddCircleSingularDecay :
+    Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
 
-local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
+local instance isProbabilityMeasureUnitAddCircleSingularDecay :
+    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
 namespace UnitAddTorus
