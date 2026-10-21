@@ -46,6 +46,18 @@ The proof is the variational principle `2 Re ⟨χ, f⟩ - Re ⟨χ, B χ⟩ ≤
 are orthogonal and diagonalize the lattice differences, and Parseval on the coarse torus gives
 `‖ψ‖`.
 
+## Conventions
+
+`Q'` here is the block mean, whose adjoint for the fine norm `L ^ (-d) ∑` is the lift
+`blockLift`, as in CMP 95 (1.20). The abelian block average of
+`GibbsMeasure.Model.LatticeGauge.Abelian.BlockAverage` (the double-contour average of the
+carrier) intertwines the gradients with the restriction to the block centres instead
+(`LatticeGauge.Abelian.torusBlockAverage_gradient`); the bounds here are statements about `B⁻¹`
+on the fields constant on the blocks, for every `B` with the stated form bounds, and do not
+involve the gauge-field average. The corresponding vector bound `Q (Δ_v + a Q*Q)⁻¹ Q* ≥ c` for the
+double-contour `Q`, which with `LatticeGauge.Abelian.landau_bounds` would give `Q G Q* ≥ c`, is not
+proved here.
+
 ## References
 
 * T. Bałaban, *Propagators and renormalization transformations for lattice gauge theories. I*,
