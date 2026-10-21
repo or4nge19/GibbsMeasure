@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.Matrix.OrthogonalProjections
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
@@ -189,5 +190,123 @@ theorem div_le_mul_div_add_blockPenaltyCoeff {L : ℝ} (hL : 1 < L) {k : ℕ} (h
   rw [div_le_div_iff₀ hL0 (by positivity)]
   have hLL : L * L⁻¹ = 1 := mul_inv_cancel₀ hL0.ne'
   nlinarith [mul_le_mul_of_nonneg_right hb hi.le]
+
+/-! ### The penalty operator on the spin eigenspaces -/
+
+section Operator
+
+open Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S P₁ P_L : Matrix ι ι ℂ}
+
+/-- The four pieces of the penalty: `E_σ (P₁ - P_L)` (`c = false`) and `E_σ P_L` (`c = true`),
+`E_σ = (1 + σ S)/2`. -/
+noncomputable def penaltyPiece (S P₁ P_L : Matrix ι ι ℂ) (a : Bool × Bool) : Matrix ι ι ℂ :=
+  ((1 / 2 : ℂ) • (1 + (if a.1 then (1 : ℂ) else -1) • S)) * (if a.2 then P_L else P₁ - P_L)
+
+omit [DecidableEq ι] in
+theorem mul_mul_mul_mul_of_commute {E E' X X' : Matrix ι ι ℂ} (h : X * E' = E' * X) :
+    (E * X) * (E' * X') = (E * E') * (X * X') := by
+  calc (E * X) * (E' * X') = E * ((X * E') * X') := by simp only [Matrix.mul_assoc]
+    _ = E * ((E' * X) * X') := by rw [h]
+    _ = (E * E') * (X * X') := by simp only [Matrix.mul_assoc]
+
+/-- The pieces are mutually orthogonal Hermitian idempotents. -/
+theorem penaltyPiece_spec (hS : S.IsHermitian) (hSS : S * S = 1) (h₁ : P₁.IsHermitian)
+    (h₁₁ : P₁ * P₁ = P₁) (hL : P_L.IsHermitian) (hLL : P_L * P_L = P_L)
+    (hL₁ : P_L * P₁ = P_L) (hS₁ : S * P₁ = P₁ * S) (hSL : S * P_L = P_L * S) :
+    (∀ a, (penaltyPiece S P₁ P_L a).IsHermitian) ∧
+      ∀ a b, penaltyPiece S P₁ P_L a * penaltyPiece S P₁ P_L b =
+        if a = b then penaltyPiece S P₁ P_L a else 0 := by
+  have h₁L : P₁ * P_L = P_L := by
+    have := congrArg conjTranspose hL₁
+    rwa [conjTranspose_mul, h₁.eq, hL.eq] at this
+  set E : Bool → Matrix ι ι ℂ := fun σ ↦ (1 / 2 : ℂ) • (1 + (if σ then (1 : ℂ) else -1) • S)
+  set Y : Bool → Matrix ι ι ℂ := fun c ↦ if c then P_L else P₁ - P_L
+  have hpiece : ∀ a, penaltyPiece S P₁ P_L a = E a.1 * Y a.2 := fun a ↦ rfl
+  have hsign : ∀ σ : Bool, (if σ then (1 : ℂ) else -1) * (if σ then (1 : ℂ) else -1) = 1 := by
+    intro σ; cases σ <;> simp
+  have hEH : ∀ σ, (E σ).IsHermitian := fun σ ↦ by
+    simp only [E, IsHermitian, conjTranspose_smul, conjTranspose_add, conjTranspose_one,
+      hS.eq]
+    cases σ <;> simp
+  have hEE : ∀ σ σ', E σ * E σ' = if σ = σ' then E σ else 0 := by
+    intro σ σ'
+    cases σ <;> cases σ' <;>
+      simp only [E, add_mul, mul_add, Matrix.one_mul, Matrix.mul_one,
+        smul_mul_assoc, mul_smul_comm, hSS, ite_true] <;>
+      (try simp only [Bool.false_eq_true, ↓reduceIte, Bool.true_eq_false]) <;> module
+  have hYH : ∀ c, (Y c).IsHermitian := fun c ↦ by
+    cases c
+    · exact h₁.sub hL
+    · exact hL
+  have hYY : ∀ c c', Y c * Y c' = if c = c' then Y c else 0 := by
+    intro c c'
+    cases c <;> cases c' <;> simp [Y, Matrix.sub_mul, Matrix.mul_sub, h₁₁, h₁L, hL₁, hLL]
+  have hYE : ∀ c σ, Y c * E σ = E σ * Y c := by
+    intro c σ
+    have h1 : P₁ * S = S * P₁ := hS₁.symm
+    have h2 : P_L * S = S * P_L := hSL.symm
+    cases c
+    · simp only [Y, E, Bool.false_eq_true, ↓reduceIte, mul_smul_comm,
+        smul_mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
+        Matrix.sub_mul, Matrix.mul_sub, h1, h2]
+      module
+    · simp only [Y, E, ↓reduceIte, mul_smul_comm, smul_mul_assoc, Matrix.mul_add,
+        Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, h2]
+  refine ⟨fun a ↦ ?_, fun a b ↦ ?_⟩
+  · rw [hpiece, IsHermitian, conjTranspose_mul, (hYH _).eq, (hEH _).eq, hYE]
+  · rw [hpiece, hpiece, mul_mul_mul_mul_of_commute (hYE _ _), hEE, hYY]
+    obtain ⟨σ, c⟩ := a
+    obtain ⟨σ', c'⟩ := b
+    by_cases hσ : σ = σ' <;> by_cases hc : c = c' <;> simp [hσ, hc, Prod.ext_iff]
+
+/-- **The penalty estimates** (FBM1 (penalty-estimates)): for the penalty
+`Pen = ∑_{σ = ±} (aσ E_σ (P₁ - P_L) + cσ E_σ P_L)` (`E_σ = (1 + σ S)/2` the eigenprojections of
+the spin involution `S = γ₅`, `P₁ ≥ P_L` the commuting fine and coarse block means), with
+coefficients in the disk `|z|² ≤ b Re z`: `‖Pen f‖² ≤ b Re ⟨f, Pen f⟩`; and if `Re aσ ≥ 0`,
+`Re cσ ≥ κ`, then `Re ⟨f, Pen f⟩ ≥ κ ‖P_L f‖²`. With `aσ = v₁(σ y)`, `cσ = v₂(σ y)`
+(`sq_norm_penaltyLight`, `sq_norm_penaltySum_le`, `div_add_le_re_penaltySum`) this is FBM1's
+`‖Pen f‖² ≤ b Re (f, Pen f)` and `Re (f, Pen f) ≥ (b₋ / L) ‖P_E f‖²`. -/
+theorem penalty_estimates (hS : S.IsHermitian) (hSS : S * S = 1) (h₁ : P₁.IsHermitian)
+    (h₁₁ : P₁ * P₁ = P₁) (hL : P_L.IsHermitian) (hLL : P_L * P_L = P_L)
+    (hL₁ : P_L * P₁ = P_L) (hS₁ : S * P₁ = P₁ * S) (hSL : S * P_L = P_L * S)
+    (coeff : Bool × Bool → ℂ) {b κ : ℝ} (hdisk : ∀ a, ‖coeff a‖ ^ 2 ≤ b * (coeff a).re)
+    (hfine : ∀ σ, 0 ≤ (coeff (σ, false)).re) (hcoarse : ∀ σ, κ ≤ (coeff (σ, true)).re)
+    (f : ι → ℂ) :
+    ∑ i, ‖((∑ a, coeff a • penaltyPiece S P₁ P_L a) *ᵥ f) i‖ ^ 2 ≤
+        b * (star f ⬝ᵥ ((∑ a, coeff a • penaltyPiece S P₁ P_L a) *ᵥ f)).re ∧
+      κ * ∑ i, ‖(P_L *ᵥ f) i‖ ^ 2 ≤
+        (star f ⬝ᵥ ((∑ a, coeff a • penaltyPiece S P₁ P_L a) *ᵥ f)).re := by
+  obtain ⟨hQ, hQQ⟩ := penaltyPiece_spec hS hSS h₁ h₁₁ hL hLL hL₁ hS₁ hSL
+  have hQQ' : ∀ a, penaltyPiece S P₁ P_L a * penaltyPiece S P₁ P_L a =
+      penaltyPiece S P₁ P_L a := fun a ↦ by simpa using hQQ a a
+  refine ⟨sum_norm_sum_smul_mulVec_sq_le hQ hQQ hdisk f, ?_⟩
+  -- the coarse pieces add up to `P_L`
+  have hsplit : ∑ i, ‖(P_L *ᵥ f) i‖ ^ 2 =
+      ∑ i, ‖(penaltyPiece S P₁ P_L (true, true) *ᵥ f) i‖ ^ 2 +
+        ∑ i, ‖(penaltyPiece S P₁ P_L (false, true) *ᵥ f) i‖ ^ 2 := by
+    have hsum : penaltyPiece S P₁ P_L (true, true) + penaltyPiece S P₁ P_L (false, true) = P_L
+        := by
+      simp only [penaltyPiece, Bool.false_eq_true, ↓reduceIte, ← Matrix.add_mul]
+      rw [show (1 / 2 : ℂ) • (1 + (1 : ℂ) • S) + (1 / 2 : ℂ) • (1 + (-1 : ℂ) • S) = 1 by
+        module, Matrix.one_mul]
+    have h := sum_norm_sum_smul_mulVec_sq (Q := fun c : Bool ↦ penaltyPiece S P₁ P_L (c, true))
+      (fun c ↦ hQ _) (fun c c' ↦ by simpa [Prod.ext_iff] using hQQ (c, true) (c', true))
+      (fun _ ↦ 1) f
+    simp only [one_smul, norm_one, one_pow, one_mul, Fintype.sum_bool] at h
+    conv_lhs => rw [← hsum]
+    exact h
+  rw [star_dotProduct_sum_smul_mulVec hQ hQQ', Complex.re_sum, hsplit,
+    Fintype.sum_prod_type, Fintype.sum_bool, Fintype.sum_bool, Fintype.sum_bool]
+  simp only [← RCLike.re_to_complex, RCLike.re_mul_ofReal]
+  simp only [RCLike.re_to_complex]
+  have hn : ∀ a, 0 ≤ ∑ i, ‖(penaltyPiece S P₁ P_L a *ᵥ f) i‖ ^ 2 :=
+    fun a ↦ Finset.sum_nonneg fun _ _ ↦ by positivity
+  nlinarith [mul_le_mul_of_nonneg_right (hcoarse true) (hn (true, true)),
+    mul_le_mul_of_nonneg_right (hcoarse false) (hn (false, true)),
+    mul_nonneg (hfine true) (hn (true, false)), mul_nonneg (hfine false) (hn (false, false))]
+
+end Operator
 
 end AffineSignedPerm
