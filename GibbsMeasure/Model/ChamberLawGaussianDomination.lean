@@ -30,6 +30,9 @@ of that statement on `chamberLaw`, and states coordinate Gaussian domination ([M
   Hölder inequality `Z(β)^{mμ} ≤ ∏ₜ Z(timeSlice μ t β)` holds in the distinct directions of a
   list `l` with `2 + |l| > d`, the field-strength law of `chamberLaw` is Gaussian dominated with
   constant `1/2`.
+* `isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq`: the same conclusion from the
+  coordinate external-field trace identity in the directions of `l` ([M] (7.42), Proposition
+  7.29), with arbitrary Hilbert spaces, unitaries and Hilbert–Schmidt slice maps.
 
 ## Owed
 
@@ -52,7 +55,7 @@ kernels on the slice quotient), which are not formalized.
 @[expose] public section
 
 open MeasureTheory CubicalCochain CubicalCell Set Real Matrix AffineSignedPerm
-open scoped ENNReal
+open scoped ENNReal InnerProductSpace
 
 namespace AbelianGauge
 
@@ -210,6 +213,43 @@ theorem isGaussianDominated_map_fieldStrength_chamberLaw (hr : 0 < r)
     (measurable_normSq_det_chamberDirac_linkField p σ w ρ M τ)
     (fun β ↦ (shiftedPartition_photonFermion_lt_top p σ w ρ M τ hr β).ne) hpos hl
     (by simpa using hk) fun μ hμ β ↦ by simpa using hslice μ hμ β
+
+/-- **Coordinate Gaussian domination from the external-field trace identity** ([M] Theorem 9.2
+from Propositions 7.28, 7.29). Suppose that in each direction `μ` of `l`, with times ordered by
+`e μ`, the shifted partition function is a transfer-operator trace
+`Z(β) = C_μ tr(∏ⱼ U_μ(electric part at time j) X_μ(β at j) X_μ(β at j)⋆)`, with unitaries `U_μ`
+(`U_μ(0) = 1`) and Hilbert–Schmidt maps `X_μ` of the magnetic slices between arbitrary Hilbert
+spaces (for [M]: the direct sums over all magnetic fluxes). Then the field-strength law of
+`chamberLaw` is Gaussian dominated with constant `1/2`. -/
+theorem isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq (hr : 0 < r)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {l : List (Fin (n + 1))} (hl : l.Nodup) (hk : n + 1 < 2 + l.length)
+    {E F : Fin (n + 1) → Type*} [∀ μ, NormedAddCommGroup (E μ)] [∀ μ, InnerProductSpace ℂ (E μ)]
+    [∀ μ, CompleteSpace (E μ)] [∀ μ, NormedAddCommGroup (F μ)] [∀ μ, InnerProductSpace ℂ (F μ)]
+    [∀ μ, CompleteSpace (F μ)] {ιE ιF : Fin (n + 1) → Type*}
+    (e : ∀ μ, Fin (m μ) ≃ ZMod (m μ)) (b : ∀ μ, HilbertBasis (ιE μ) ℂ (E μ))
+    (c : ∀ μ, HilbertBasis (ιF μ) ℂ (F μ))
+    (C : Fin (n + 1) → ℝ) (hC : ∀ μ, 0 ≤ C μ)
+    (U : ∀ μ, (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ) → unitary (F μ →L[ℂ] F μ))
+    (hU : ∀ μ, U μ 0 = 1)
+    (X : ∀ μ, (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ) → E μ →L[ℂ] F μ)
+    (hX : ∀ μ β, ∑' i, ‖X μ β (b μ i)‖ₑ ^ 2 ≠ ∞)
+    (htr : ∀ μ ∈ l, ∀ β, ((RandomField.shiftedPartition volume
+      (fieldStrength (fun μ ↦ p (Pi.single μ 1)) r 1) (chamberWeight p σ w ρ M τ (r := r))
+        β).toReal : ℂ) = C μ * ∑' k, ⟪c μ k, (List.ofFn fun j ↦
+          (U μ (RandomField.electricSlice μ (e μ j) β) : F μ →L[ℂ] F μ) *
+            (X μ (RandomField.timeSlice μ (e μ j) β) ∘L
+              ContinuousLinearMap.adjoint
+                (X μ (RandomField.timeSlice μ (e μ j) β)))).prod (c μ k)⟫_ℂ) :
+    RandomField.IsGaussianDominated (1 / 2)
+      ((chamberLaw p σ w ρ M τ r).map (fieldStrength (fun μ ↦ p (Pi.single μ 1)) r 1)) :=
+  isGaussianDominated_map_fieldStrength_chamberLaw p σ w ρ M τ hr hσσ hw hρ hl hk
+    fun μ hμ β ↦ RandomField.pow_le_prod_timeSlice_of_trace_eq (A := fun i ↦ ZMod (m i))
+      (k := 2) μ (e μ)
+      (Z := fun β ↦ (RandomField.shiftedPartition volume
+        (fieldStrength (fun μ ↦ p (Pi.single μ 1)) r 1) (chamberWeight p σ w ρ M τ (r := r))
+          β).toReal)
+      (fun _ ↦ ENNReal.toReal_nonneg) (b μ) (c μ) (hC μ) (U μ) (hU μ) (X μ) (hX μ) (htr μ hμ) β
 
 end ProductTorus
 
