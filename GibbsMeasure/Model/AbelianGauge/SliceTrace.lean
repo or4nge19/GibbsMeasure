@@ -417,6 +417,144 @@ theorem integral_exp_mul_sliceTransferWeight_eq_integral (hr : 0 < r) (e : Fin (
   push_cast
   ring
 
+/-- **The trace integrand as a sum over closed paths of modes**:
+`Θ(s, a) = ∑_{j, l} ∏ᵢ conj w_{e i + τ}(s_{e i + τ})_{lᵢ jᵢ} χ_{ζ_{lᵢ}}(a_{e i})
+g₁^♯(s_{e i + τ} - s_{e i} + [β^el_{e i}, 0] - [d a_{e i}, 0]) w_{e i}(s_{e i})_{lᵢ j_{i+1}}`, with
+the magnetic weights `w_t = e^{-‖F + β^mag_t‖²/4} N`. -/
+theorem sliceTraceIntegrand_eq_sum (e : Fin (m + 2) ≃ T) (ζ : I → CubicalCell Y (Fin n) 0 → ℤ)
+    (N : Configuration e' r 1 → Matrix I J ℂ) (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    (p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ)) :
+    sliceTraceIntegrand τ e' r e ζ N β p = ∑ j : Fin (m + 2) → J, ∑ l : Fin (m + 2) → I,
+      ∏ i, ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 (e i + τ)) σ +
+          spatialSlice (e i + τ) β σ) ^ 2) / 4) : ℂ) * conj (N (p.1 (e i + τ)) (l i) (j i))) *
+        (gaugeCharacter r (ζ (l i)) (fun v ↦ p.2 (e i, v)) *
+          heatFibre e' r 1 1 (p.1 (e i + τ) - p.1 (e i) + realShift e' r 1 (temporalSlice (e i) β) -
+            realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (e i, v)))) *
+        ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 (e i)) σ + spatialSlice (e i) β σ) ^ 2) /
+          4) : ℂ) * N (p.1 (e i)) (l i) (j (finRotate (m + 2) i))) := by
+  set x : T → ℝ := fun t ↦ ∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2 with hx
+  set g : T → ℝ := fun t ↦ heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t +
+    realShift e' r 1 (temporalSlice t β) - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))
+    with hg
+  have hmag : ∏ t, Real.exp (-x t / 2) =
+      ∏ i : Fin (m + 2), (Real.exp (-x (e i + τ) / 4) * Real.exp (-x (e i) / 4)) := by
+    rw [Finset.prod_mul_distrib, Fintype.prod_equiv (e.trans (Equiv.addRight τ))
+      (fun i ↦ Real.exp (-x (e i + τ) / 4)) (fun t ↦ Real.exp (-x t / 4)) fun i ↦ rfl,
+      Fintype.prod_equiv e (fun i ↦ Real.exp (-x (e i) / 4)) (fun t ↦ Real.exp (-x t / 4))
+        fun i ↦ rfl, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun t _ ↦ ?_
+    rw [← Real.exp_add]
+    ring_nf
+  have hheat : ∏ t, g t = ∏ i : Fin (m + 2), g (e i) :=
+    (Fintype.prod_equiv e (fun i ↦ g (e i)) g fun i ↦ rfl).symm
+  unfold sliceTraceIntegrand
+  rw [sliceTransferWeight_eq_sum]
+  simp only [phaseCharacter_coe]
+  change ((∏ t, Real.exp (-x t / 2) : ℝ) : ℂ) * _ * ((∏ t, g t : ℝ) : ℂ) = _
+  rw [hmag, hheat, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  simp only [Complex.ofReal_prod, Complex.ofReal_mul]
+  rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  simp only [hx, hg]
+  ring
+
+/-- **The trace integrand is integrable** over the paths: it is bounded by a multiple of the Maxwell
+weight of the path (`integrable_slicePath_maxwell`, `norm_sliceTransferWeight_le`). -/
+theorem integrable_sliceTraceIntegrand (hr : 0 < r) (e : Fin (m + 2) ≃ T)
+    (ζ : I → CubicalCell Y (Fin n) 0 → ℤ) {N : Configuration e' r 1 → Matrix I J ℂ}
+    (hN : ∀ i j, Measurable fun c ↦ N c i j) {C : ℝ} (hNC : ∀ c i j, ‖N c i j‖ ≤ C)
+    (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ) :
+    Integrable (sliceTraceIntegrand τ e' r e ζ N β)
+      ((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+        (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) := by
+  have hmag : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      ∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2) / 2) :=
+    Finset.measurable_prod _ fun t _ ↦ (measurable_exp_neg_sum_sq_fieldStrength_slice _).comp
+      ((measurable_pi_apply t).comp measurable_fst)
+  have hheat : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t + realShift e' r 1 (temporalSlice t β) -
+        realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))) :=
+    Finset.measurable_prod _ fun t _ ↦ (measurable_heatFibre _).comp
+      (measurable_slicePath_electric hr t _)
+  have hπ : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)) :=
+    measurable_fst.prodMk (Measurable.of_eval fun t ↦ Measurable.of_eval fun v ↦
+      AddCircle.measurable_mk'.comp ((measurable_pi_apply (t, v)).comp measurable_snd))
+  have hW0 := measurable_sliceTransferWeight (τ := τ) (r := r) e ζ hN
+  have hW : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      sliceTransferWeight τ e' r e ζ N p.1 (fun t v ↦ (p.2 (t, v) : AddCircle r)) := by
+    have := hW0.comp hπ
+    exact this
+  have hΘ : Measurable (sliceTraceIntegrand τ e' r e ζ N β) := by
+    have := ((Complex.measurable_ofReal.comp hmag).mul hW).mul
+      (Complex.measurable_ofReal.comp hheat)
+    exact this
+  set K := ((Fintype.card J * Fintype.card I * C ^ 2) ^ (m + 2) : ℝ)
+  refine Integrable.mono' ((integrable_slicePath_maxwell (τ := τ) hr β).const_mul K)
+    hΘ.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+  have h1 := norm_sliceTransferWeight_le (τ := τ) e ζ hNC p.1 fun t v ↦ (p.2 (t, v) : AddCircle r)
+  have h2 : 0 ≤ ∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ +
+      spatialSlice t β σ) ^ 2) / 2) := Finset.prod_nonneg fun t _ ↦ (Real.exp_pos _).le
+  have h3 : 0 ≤ ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t +
+      realShift e' r 1 (temporalSlice t β) -
+        realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))) :=
+    Finset.prod_nonneg fun t _ ↦ heatFibre_nonneg _ _
+  have hn : ‖sliceTraceIntegrand τ e' r e ζ N β p‖ =
+      (∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2) / 2)) *
+        ‖sliceTransferWeight τ e' r e ζ N p.1 (fun t v ↦ (p.2 (t, v) : AddCircle r))‖ *
+          ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t + realShift e' r 1 (temporalSlice t β) -
+            realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))) := by
+    rw [sliceTraceIntegrand, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
+      Real.norm_of_nonneg h2, Real.norm_of_nonneg h3]
+  rw [hn]
+  calc _ ≤ (∏ t, Real.exp (-(∑ σ, (fieldStrength e' r 1 (p.1 t) σ + spatialSlice t β σ) ^ 2) /
+        2)) * K * ∏ t, heatFibre e' r 1 1 (p.1 (t + τ) - p.1 t +
+          realShift e' r 1 (temporalSlice t β) -
+            realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 h2) h3
+    _ = _ := by ring
+
+omit [AddCommGroup T] [AddCommGroup Y] in
+/-- **Integrating a product over the temporal gauge parameters** of the times `e i`. -/
+theorem integral_prod_temporal (e : Fin (m + 2) ≃ T)
+    (F : Fin (m + 2) → (CubicalCell Y (Fin n) 0 → ℝ) → ℂ) :
+    ∫ a, ∏ i, F i (fun v ↦ a (e i, v))
+        ∂(Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) =
+      ∏ i, ∫ α, F i α ∂(Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) := by
+  have hmp := measurePreserving_curry_pi T (CubicalCell Y (Fin n) 0) (boxMeasure₁ r)
+  rw [← integral_fintype_prod_eq_prod (𝕜 := ℂ) F, integral_pi_comp_equiv e
+    (fun y ↦ ∏ i, F i (y i)), ← hmp.integral_comp']
+  rfl
+
+/-- **The gauge parameter integral of one link plane** is the electric kernel:
+`∫_{[0, r)^{Y⁰}} χ_ζ(α) g₁^♯(x - [d α, 0]) dα = r^{|Y⁰|} gaugeAverage ζ g₁^♯ x`. -/
+theorem integral_gaugeCharacter_mul_heatFibre (ζ : CubicalCell Y (Fin n) 0 → ℤ) (hr : 0 < r)
+    (x : Configuration e' r 1) :
+    ∫ α, gaugeCharacter r ζ α * heatFibre e' r 1 1 (x - realShift e' r 1 (coboundary e' 0 α))
+        ∂(Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) =
+      ((r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) : ℂ) * electricKernel e' r 0 ζ x := by
+  have hpos : (0 : ℝ) < r ^ Fintype.card (CubicalCell Y (Fin n) 0) := pow_pos hr _
+  rw [electricKernel, gaugeAverage, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ hpos.ne',
+    Complex.ofReal_one, one_mul, volume_pi, Measure.restrict_pi_pi]
+
+variable [MeasurableSpace I] [MeasurableSingletonClass I] [MeasurableSpace J]
+  [MeasurableSingletonClass J]
+
+variable (τ e' r) in
+/-- **The slice transfer operator** `Q_t = X_{t + τ}⋆ U_t X_t` on `L²(G × J)` of a time `t`:
+`X_t = X_{β^mag_t}` (`sliceX`) and `U_t` the translation by the electric slice `[β^el_t, 0]`
+(`sliceTranslation`) ([LP] `eq:slab-external-trace`). -/
+noncomputable def sliceQOp (hr : 0 < r) (ζ : I → CubicalCell Y (Fin n) 0 → ℤ)
+    (N : Configuration e' r 1 → Matrix I J ℂ) (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    (t : T) : Lp ℂ 2 (sliceMeasure e' r (0 + 1) J) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r (0 + 1) J) :=
+  ContinuousLinearMap.adjoint (sliceX e' r 0 ζ (spatialSlice (t + τ) β) N) ∘L
+    ((sliceTranslation I hr (realShift e' r (0 + 1) (temporalSlice t β)) :
+      Lp ℂ 2 (sliceMeasure e' r (0 + 1) I) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r (0 + 1) I)) ∘L
+      sliceX e' r 0 ζ (spatialSlice t β) N)
+
 end Trace
 
 end AbelianGauge
