@@ -54,9 +54,9 @@ are orthogonal and diagonalize the lattice differences, and Parseval on the coar
 carrier) intertwines the gradients with the restriction to the block centres instead
 (`LatticeGauge.Abelian.torusBlockAverage_gradient`); the bounds here are statements about `B⁻¹`
 on the fields constant on the blocks, for every `B` with the stated form bounds, and do not
-involve the gauge-field average. The corresponding vector bound `Q (Δ_v + a Q*Q)⁻¹ Q* ≥ c` for the
-double-contour `Q`, which with `LatticeGauge.Abelian.landau_bounds` would give `Q G Q* ≥ c`, is not
-proved here.
+involve the gauge-field average. The vector bound `Q G Q* ≥ c` for the double-contour `Q` in Landau
+gauge is `LatticeGauge.Abelian.pow_mul_dotProduct_le_mul_dotProduct_landau`, proved from the upper
+bound of the effective Maxwell form.
 
 ## References
 
