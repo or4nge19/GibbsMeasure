@@ -203,10 +203,12 @@ theorem integral_cexp_neg_quadratic (hA : A.PosDef) (z : ι → ℂ) :
     field_simp
     ring
 
+omit [DecidableEq ι] in
 /-- A positive definite `A` dominates a positive multiple of the identity:
 `μ ‖x‖² ≤ xᵀ A x`. -/
 theorem exists_pos_mul_norm_sq_le (hA : A.PosDef) :
     ∃ μ > 0, ∀ x : EuclideanSpace ℝ ι, μ * ‖x‖ ^ 2 ≤ x.ofLp ⬝ᵥ (A *ᵥ x.ofLp) := by
+  classical
   have hH := hA.isHermitian
   have hl : ∀ k, 0 < hH.eigenvalues k := hA.eigenvalues_pos
   set μ := (1 + ∑ k, (hH.eigenvalues k)⁻¹)⁻¹
@@ -229,11 +231,13 @@ theorem exists_pos_mul_norm_sq_le (hA : A.PosDef) :
     EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
   exact Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (hμl k) (sq_nonneg _)
 
+omit [DecidableEq ι] in
 /-- `exp (-π xᵀ A x + 2π zᵀ x)` decays faster than every power of `‖x‖`. -/
 theorem isBigO_cexp_neg_quadratic (hA : A.PosDef) (z : ι → ℂ) (s : ℝ) :
     (fun x : EuclideanSpace ℝ ι ↦ cexp (-(π : ℂ) *
         (∑ i, ∑ j, (x i : ℂ) * (A i j : ℂ) * (x j : ℂ)) + 2 * π * ∑ i, z i * (x i : ℂ)))
       =O[cocompact _] fun x ↦ ‖x‖ ^ s := by
+  classical
   obtain ⟨μ, hμ, hQ⟩ := exists_pos_mul_norm_sq_le hA
   set C := ∑ i, ‖z i‖
   have hbound : ∀ x : EuclideanSpace ℝ ι, ‖cexp (-(π : ℂ) *
@@ -314,11 +318,13 @@ theorem fourier_cexp_neg_quadratic_eq (hA : A.PosDef) (w : ι → ℂ) :
   rw [hlin]
   ring
 
+omit [DecidableEq ι] in
 /-- `𝓕 G_{A,w}` decays faster than every power. -/
 theorem isBigO_fourier_cexp_neg_quadratic (hA : A.PosDef) (w : ι → ℂ) (s : ℝ) :
     𝓕 (fun x : EuclideanSpace ℝ ι ↦ cexp (-(π : ℂ) *
         (∑ i, ∑ j, (x i : ℂ) * (A i j : ℂ) * (x j : ℂ)) + 2 * π * ∑ i, w i * (x i : ℂ)))
       =O[cocompact _] fun x ↦ ‖x‖ ^ s := by
+  classical
   rw [fourier_cexp_neg_quadratic_eq hA]
   exact (isBigO_cexp_neg_quadratic hA.inv _ s).const_mul_left _
 
