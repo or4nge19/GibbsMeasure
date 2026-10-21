@@ -1229,8 +1229,9 @@ theorem pow_mul_dotProduct_le_mul_dotProduct_axial (ho : o.Nodup) (ho' : ∀ μ,
 /-- **The `k`-step block-averaged propagator is bounded below**: with `𝒜_k = Kᵀ K`,
 `K = iterBlockForm k (curl)` (the effective form after `k` steps, `isLeast_iterBlockForm`) and
 `a > 0`, `L ^ (4 k) ‖B‖² ≤ (a L ^ (4 k) + 16 d (π / 2) ^ (2 d + 4) L ^ (d k)) ⟨B, (𝒜_k + a)⁻¹ B⟩`.
-For `k = 1` and the Landau gauge, `(𝒜_1 + a)⁻¹ = Q G Q*` (`inv_sub_smul_eq_effectiveForm`); in
-`d = 4` the bound is `(𝒜_k + a)⁻¹ ≥ (a + 64 (π / 2) ^ 12)⁻¹`, uniformly in `k`, `L` and `N`. -/
+For `k = 1`, `inv_sub_smul_eq_effectiveForm` identifies `(Q G Q*)⁻¹ - a` in Landau gauge with the
+axial effective form, whose quadratic form is `‖K B‖²`. In `d = 4` the bound reads
+`(𝒜_k + a)⁻¹ ≥ (a + 64 (π / 2) ^ 12)⁻¹`, uniformly in `k`, `L` and `N`. -/
 theorem pow_mul_dotProduct_le_mul_dotProduct_inv_iterBlockForm (ho : o.Nodup)
     (ho' : ∀ μ, μ ∈ o) (k : ℕ) {a : ℝ} (ha : 0 < a) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
     (L : ℝ) ^ (4 * k) * (B ⬝ᵥ B) ≤

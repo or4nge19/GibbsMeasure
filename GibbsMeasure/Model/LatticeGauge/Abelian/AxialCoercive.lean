@@ -34,8 +34,11 @@ of a block differs from the straight path between the centres by a closed word, 
 average differs from the straight path by the average of the closed double-contour loops. All these
 words have length at most `R = 2 d L + 2 L + 2` and start within `d L` of the link, so
 `|A l - faceField (Q A) l| ≤ 2 R² curlMass A l.site (R + 2 + d L)`: the quantitative form of
-`LatticeGauge.Abelian.eq_faceField_of_curl_eq_zero`. Summing, with the volume bound of the balls of
-the torus (`LatticeGauge.card_filter_torusDist_le`), gives the coercivity.
+`LatticeGauge.Abelian.eq_faceField_of_curl_eq_zero`; the double-contour loops have length at most
+`2 d L + 2 L` (`length_blockLoopWord_le`), and the block average is the straight path up to them
+(`abs_torusBlockAverage_sub_pathSum_le`). Summing, with the volume bounds of the balls of the
+torus (`LatticeGauge.card_filter_torusDist_le`, `card_filter_torusDist_plaquette_le`), gives the
+coercivity.
 
 ## References
 
@@ -335,6 +338,95 @@ theorem natAbs_le_of_mem_box {m : ι → ℤ}
   have := hm ν
   omega
 
+omit [LinearOrder ι] in
+/-- Sums over the links are sums over the sites and the directions. -/
+theorem sum_latticeLink_eq {X R : Type*} [Fintype X] [AddCommMonoid R]
+    (f : LatticeLink X ι → R) : ∑ l, f l = ∑ μ, ∑ x, f ⟨x, μ⟩ := by
+  rw [← LatticeLink.equivProd.symm.sum_comp, Fintype.sum_prod_type, sum_comm]
+  rfl
+
+/-- The number of plaquettes with base within `r` of a site. -/
+theorem card_filter_torusDist_plaquette_le (x : ι → ZMod (L * N)) (r : ℝ) :
+    (#(univ.filter fun p : LatticePlaquette (ι → ZMod (L * N)) ι ↦ torusDist p.site x ≤ r) : ℝ) ≤
+      (Fintype.card ι : ℝ) ^ 2 * (Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι) := by
+  have hpairs : (Fintype.card {q : ι × ι // q.1 < q.2} : ℝ) ≤ (Fintype.card ι : ℝ) ^ 2 := by
+    have := Fintype.card_subtype_le (fun q : ι × ι ↦ q.1 < q.2)
+    rw [Fintype.card_prod] at this
+    rw [sq]
+    exact_mod_cast this
+  have hball : (#(univ.filter fun y : ι → ZMod (L * N) ↦ torusDist y x ≤ r) : ℝ) ≤
+      Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι := by
+    simpa only [torusDist_comm] using card_filter_torusDist_le x r
+  calc (#(univ.filter fun p : LatticePlaquette (ι → ZMod (L * N)) ι ↦ torusDist p.site x ≤ r) : ℝ)
+      = ∑ p : LatticePlaquette (ι → ZMod (L * N)) ι,
+          if torusDist p.site x ≤ r then (1 : ℝ) else 0 := by rw [sum_boole]
+    _ = ∑ _q : {q : ι × ι // q.1 < q.2},
+          (#(univ.filter fun y : ι → ZMod (L * N) ↦ torusDist y x ≤ r) : ℝ) := by
+        rw [sum_latticePlaquette_eq]
+        refine sum_congr rfl fun q _ ↦ ?_
+        rw [sum_boole]
+    _ ≤ ∑ _q : {q : ι × ι // q.1 < q.2},
+          Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι := sum_le_sum fun _ _ ↦ hball
+    _ = Fintype.card {q : ι × ι // q.1 < q.2} *
+          (Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι) := by
+        rw [sum_const, card_univ, nsmul_eq_mul]
+    _ ≤ _ := by
+        have : (0 : ℝ) < 1 - Real.exp (-1) := by
+          have := Real.exp_lt_one_iff.2 (show (-1 : ℝ) < 0 by norm_num)
+          linarith
+        gcongr
+
+omit [NeZero L] [NeZero N] in
+/-- The loops of the double-contour average have length at most `2 d L + 2 L`. -/
+theorem length_blockLoopWord_le {m : ι → ℤ} (hm : m ∈ blockOffsets L) {Γ Γ' : List (ι × Bool)}
+    (hΓ : Γ ∈ contourFamily m) (hΓ' : Γ' ∈ contourFamily m) (μ : ι) :
+    (blockLoopWord L μ Γ Γ').length ≤ 2 * Fintype.card ι * L + 2 * L := by
+  obtain ⟨o₁, ho₁, -, rfl⟩ := mem_contourFamily.1 hΓ
+  obtain ⟨o₂, ho₂, -, rfl⟩ := mem_contourFamily.1 hΓ'
+  have h1 := length_axialWord_le ho₁ (natAbs_le_of_mem_box (L := L) (mem_blockOffsets.1 hm))
+  have h2 := length_axialWord_le ho₂ (natAbs_le_of_mem_box (L := L) (mem_blockOffsets.1 hm))
+  simp only [blockLoopWord, List.length_append, FreeGroup.invRev_length, List.length_replicate]
+  linarith
+
+omit [NeZero N] in
+/-- **The block average is the straight path up to the loops**: if every double-contour loop at
+the centre has path sum at most `K`, the block average differs from the straight path by at most
+`K`. -/
+theorem abs_torusBlockAverage_sub_pathSum_le (A : LatticeLink (ι → ZMod (L * N)) ι → ℝ)
+    (c : LatticeLink (ι → ZMod N) ι) {K : ℝ}
+    (hK : ∀ m ∈ blockOffsets L, ∀ Γ ∈ contourFamily m, ∀ Γ' ∈ contourFamily m,
+      |pathSum (Pi.single · 1) A (torusBlockCenter L N c.site) (blockLoopWord L c.dir Γ Γ')| ≤
+        K) :
+    |torusBlockAverage L N A c -
+      pathSum (Pi.single · 1) A (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))|
+        ≤ K := by
+  rw [torusBlockAverage_apply, blockAverage, add_sub_cancel_right]
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ m ∈ blockOffsets L, |((L : ℝ) ^ Fintype.card ι)⁻¹ *
+        ∑ Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
+          ∑ Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
+            pathSum (Pi.single · 1) A (torusBlockCenter L N c.site) (blockLoopWord L c.dir Γ Γ')|
+      ≤ ∑ m ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ *
+        ∑ _Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
+          ∑ _Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ * K := by
+        refine sum_le_sum fun m hm ↦ ?_
+        rw [abs_mul, abs_of_nonneg (by positivity)]
+        gcongr
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Γ hΓ ↦ ?_)
+        rw [abs_mul, abs_of_nonneg (by positivity)]
+        gcongr
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Γ' hΓ' ↦ ?_)
+        rw [abs_mul, abs_of_nonneg (by positivity)]
+        gcongr
+        exact hK m hm Γ hΓ Γ' hΓ'
+    _ = K := by
+        have hw := sum_blockAverage_weights (ι := ι) (NeZero.pos L)
+        calc _ = (∑ m ∈ (blockOffsets L : Finset (ι → ℤ)), ((L : ℝ) ^ Fintype.card ι)⁻¹ *
+              ∑ _Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
+                ∑ _Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ * (1 : ℝ)) * K := by
+              simp only [sum_mul, mul_assoc, one_mul]
+          _ = K := by rw [hw, one_mul]
+
 /-- **The quantitative face field.** For a field `A` vanishing on the axial trees, on every link
 `l` the difference between `A l` and the face field of its block average is at most
 `2 R² curlMass A l.site (R + 2 + d L)`, `R = 2 d L + 2 L + 2`: the closed words comparing them
@@ -458,57 +550,21 @@ theorem abs_sub_faceField_le (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
       linarith
     have hA : |A ⟨y, μ⟩ - S| ≤ R ^ 2 * Φ := hW ▸ hcl W hWℤ hWl
     have hloop : ∀ m ∈ blockOffsets L, ∀ Γ ∈ contourFamily m, ∀ Γ' ∈ contourFamily m,
-        |pathSum (Pi.single · 1) A c (blockLoopWord L μ Γ Γ')| ≤ R ^ 2 * Φ := by
-      intro m hm Γ hΓ Γ' hΓ'
-      refine hcl _ (pathEnd_blockLoopWord hΓ hΓ' 0) ?_
-      obtain ⟨o₁, ho₁, -, rfl⟩ := mem_contourFamily.1 hΓ
-      obtain ⟨o₂, ho₂, -, rfl⟩ := mem_contourFamily.1 hΓ'
-      simp only [blockLoopWord, List.length_append, FreeGroup.invRev_length,
-        List.length_replicate]
-      push_cast
-      have := hlen o₁ ho₁ m (mem_blockOffsets.1 hm)
-      have := hlen o₂ ho₂ m (mem_blockOffsets.1 hm)
-      linarith
-    have hK : 0 ≤ R ^ 2 * Φ := by positivity
-    have hsum : |∑ m ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ *
-        ∑ Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-          ∑ Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-            pathSum (Pi.single · 1) A c (blockLoopWord L μ Γ Γ')| ≤ R ^ 2 * Φ := by
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      calc ∑ m ∈ blockOffsets L, |((L : ℝ) ^ Fintype.card ι)⁻¹ *
-            ∑ Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-              ∑ Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-                pathSum (Pi.single · 1) A c (blockLoopWord L μ Γ Γ')|
-          ≤ ∑ m ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ *
-            ∑ _Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-              ∑ _Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ * (R ^ 2 * Φ) := by
-            refine sum_le_sum fun m hm ↦ ?_
-            rw [abs_mul, abs_of_nonneg (by positivity)]
-            gcongr
-            refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Γ hΓ ↦ ?_)
-            rw [abs_mul, abs_of_nonneg (by positivity)]
-            gcongr
-            refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Γ' hΓ' ↦ ?_)
-            rw [abs_mul, abs_of_nonneg (by positivity)]
-            gcongr
-            exact hloop m hm Γ hΓ Γ' hΓ'
-        _ = R ^ 2 * Φ := by
-            have hw := sum_blockAverage_weights (ι := ι) (NeZero.pos L)
-            calc _ = (∑ m ∈ (blockOffsets L : Finset (ι → ℤ)), ((L : ℝ) ^ Fintype.card ι)⁻¹ *
-                  ∑ _Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-                    ∑ _Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ * (1 : ℝ)) *
-                  (R ^ 2 * Φ) := by
-                  simp only [sum_mul, mul_assoc, one_mul]
-              _ = R ^ 2 * Φ := by rw [hw, one_mul]
-    have hQ : torusBlockAverage L N A ⟨torusBlockIndex L N y, μ⟩ =
-        (∑ m ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ *
-          ∑ Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-            ∑ Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-              pathSum (Pi.single · 1) A c (blockLoopWord L μ Γ Γ')) + S := rfl
-    rw [hQ]
-    calc |A ⟨y, μ⟩ - (_ + S)| = |(A ⟨y, μ⟩ - S) - _| := by ring_nf
-      _ ≤ |A ⟨y, μ⟩ - S| + |_| := abs_sub _ _
-      _ ≤ R ^ 2 * Φ + R ^ 2 * Φ := add_le_add hA hsum
+        |pathSum (Pi.single · 1) A c (blockLoopWord L μ Γ Γ')| ≤ R ^ 2 * Φ :=
+      fun m hm Γ hΓ Γ' hΓ' ↦ hcl _ (pathEnd_blockLoopWord hΓ hΓ' 0) (by
+        have h1 : ((blockLoopWord L μ Γ Γ').length : ℝ) ≤ 2 * d * L + 2 * L := by
+          have := length_blockLoopWord_le hm hΓ hΓ' μ
+          simp only [d]
+          exact_mod_cast this
+        linarith)
+    have hQ : |torusBlockAverage L N A ⟨torusBlockIndex L N y, μ⟩ - S| ≤ R ^ 2 * Φ :=
+      abs_torusBlockAverage_sub_pathSum_le A ⟨torusBlockIndex L N y, μ⟩ hloop
+    calc |A ⟨y, μ⟩ - torusBlockAverage L N A ⟨torusBlockIndex L N y, μ⟩|
+        = |(A ⟨y, μ⟩ - S) - (torusBlockAverage L N A ⟨torusBlockIndex L N y, μ⟩ - S)| := by
+          ring_nf
+      _ ≤ |A ⟨y, μ⟩ - S| + |torusBlockAverage L N A ⟨torusBlockIndex L N y, μ⟩ - S| :=
+          abs_sub _ _
+      _ ≤ R ^ 2 * Φ + R ^ 2 * Φ := add_le_add hA hQ
       _ = 2 * R ^ 2 * Φ := by ring
   · -- a link inside the block: compare with the axial contour to its end
     rw [ite_eq_right hF]
@@ -599,26 +655,8 @@ theorem sum_sq_le_of_axial (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
     positivity
   set P : (ι → ZMod (L * N)) → Finset (LatticePlaquette (ι → ZMod (L * N)) ι) :=
     fun x ↦ univ.filter fun p ↦ torusDist p.site x ≤ r
-  -- the number of plaquettes near a site
-  have hP : ∀ x, (#(P x) : ℝ) ≤ (d : ℝ) ^ 2 * V := fun x ↦ by
-    have hpairs : (Fintype.card {q : ι × ι // q.1 < q.2} : ℝ) ≤ (d : ℝ) ^ 2 := by
-      have := Fintype.card_subtype_le (fun q : ι × ι ↦ q.1 < q.2)
-      rw [Fintype.card_prod] at this
-      rw [sq]
-      exact_mod_cast this
-    have hball : (#(univ.filter fun y : ι → ZMod (L * N) ↦ torusDist y x ≤ r) : ℝ) ≤ V := by
-      simpa only [torusDist_comm] using card_filter_torusDist_le x r
-    calc (#(P x) : ℝ) = ∑ p : LatticePlaquette (ι → ZMod (L * N)) ι,
-          if torusDist p.site x ≤ r then (1 : ℝ) else 0 := by
-          rw [sum_boole]
-      _ = ∑ _q : {q : ι × ι // q.1 < q.2},
-          (#(univ.filter fun y : ι → ZMod (L * N) ↦ torusDist y x ≤ r) : ℝ) := by
-          rw [sum_latticePlaquette_eq]
-          refine sum_congr rfl fun q _ ↦ ?_
-          rw [sum_boole]
-      _ ≤ ∑ _q : {q : ι × ι // q.1 < q.2}, V := sum_le_sum fun _ _ ↦ hball
-      _ = Fintype.card {q : ι × ι // q.1 < q.2} * V := by rw [sum_const, card_univ, nsmul_eq_mul]
-      _ ≤ (d : ℝ) ^ 2 * V := by gcongr
+  have hP : ∀ x, (#(P x) : ℝ) ≤ (d : ℝ) ^ 2 * V := fun x ↦
+    card_filter_torusDist_plaquette_le x r
   -- the number of links near a site
   have hlinks : ∀ x : ι → ZMod (L * N),
       (#(univ.filter fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ torusDist x l.site ≤ r) : ℝ) ≤

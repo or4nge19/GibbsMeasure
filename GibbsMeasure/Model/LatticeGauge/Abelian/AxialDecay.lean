@@ -21,10 +21,10 @@ kernel decaying exponentially in the distance, with constants depending on `d` a
   of `D = curl ∘ E` at most `4` within distance `1`, and the axial-gauge form `Dᵀ D + Tᵀ T`
   (`axialForm`) has bounded entries and finite range (`abs_axialForm_apply_le`,
   `axialForm_apply_eq_zero`), uniformly in the torus size.
-* Counting: the balls of the torus, the plaquettes and the block centres near a site, and the
-  exponential sums over the axial links and the coarse links, are bounded uniformly in the torus
-  size (`card_filter_torusDist_plaquette_le`, `card_filter_torusDist_center_le`,
-  `sum_exp_neg_mul_torusDist_axialLink_le`, `sum_exp_neg_mul_torusDist_center_le`).
+* Counting: the block centres near a site, and the exponential sums over the axial links and the
+  coarse links, are bounded uniformly in the torus size (`card_filter_torusDist_center_le`,
+  `sum_exp_neg_mul_torusDist_axialLink_le`, `sum_exp_neg_mul_torusDist_center_le`; the plaquettes
+  near a site: `card_filter_torusDist_plaquette_le`).
 * Combes–Thomas: with the coercivity of `LatticeGauge.Abelian.AxialCoercive`, the inverse of the
   axial-gauge form decays exponentially (`exists_abs_inv_axialForm_apply_le`); so does the
   block-averaged propagator `S = T (Dᵀ D + Tᵀ T)⁻¹ Tᵀ` (`exists_abs_axialPropagator_apply_le`,
@@ -138,57 +138,6 @@ theorem curlMatrix_mul_axialExtendMatrix_apply (p : LatticePlaquette (ι → ZMo
     (curlMatrix ι (L * N)) (Pi.single a 1)) p
   rwa [mulVec_single_one, axialExtend_single, curlMatrix_mulVec] at this
 
-omit [NeZero L] [NeZero N] in
-/-- The loops of the double-contour average have length at most `2 d L + 2 L`. -/
-theorem length_blockLoopWord_le {m : ι → ℤ} (hm : m ∈ blockOffsets L) {Γ Γ' : List (ι × Bool)}
-    (hΓ : Γ ∈ contourFamily m) (hΓ' : Γ' ∈ contourFamily m) (μ : ι) :
-    (blockLoopWord L μ Γ Γ').length ≤ 2 * Fintype.card ι * L + 2 * L := by
-  obtain ⟨o₁, ho₁, -, rfl⟩ := mem_contourFamily.1 hΓ
-  obtain ⟨o₂, ho₂, -, rfl⟩ := mem_contourFamily.1 hΓ'
-  have h1 := length_axialWord_le ho₁ (natAbs_le_of_mem_box (L := L) (mem_blockOffsets.1 hm))
-  have h2 := length_axialWord_le ho₂ (natAbs_le_of_mem_box (L := L) (mem_blockOffsets.1 hm))
-  simp only [blockLoopWord, List.length_append, FreeGroup.invRev_length, List.length_replicate]
-  linarith
-
-omit [NeZero N] in
-/-- **The block average is the straight path up to the loops**: if every double-contour loop at
-the centre has path sum at most `K`, the block average differs from the straight path by at most
-`K`. -/
-theorem abs_torusBlockAverage_sub_pathSum_le (A : LatticeLink (ι → ZMod (L * N)) ι → ℝ)
-    (c : LatticeLink (ι → ZMod N) ι) {K : ℝ}
-    (hK : ∀ m ∈ blockOffsets L, ∀ Γ ∈ contourFamily m, ∀ Γ' ∈ contourFamily m,
-      |pathSum (Pi.single · 1) A (torusBlockCenter L N c.site) (blockLoopWord L c.dir Γ Γ')| ≤
-        K) :
-    |torusBlockAverage L N A c -
-      pathSum (Pi.single · 1) A (torusBlockCenter L N c.site) (List.replicate L (c.dir, true))|
-        ≤ K := by
-  rw [torusBlockAverage_apply, blockAverage, add_sub_cancel_right]
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  calc ∑ m ∈ blockOffsets L, |((L : ℝ) ^ Fintype.card ι)⁻¹ *
-        ∑ Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-          ∑ Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-            pathSum (Pi.single · 1) A (torusBlockCenter L N c.site) (blockLoopWord L c.dir Γ Γ')|
-      ≤ ∑ m ∈ blockOffsets L, ((L : ℝ) ^ Fintype.card ι)⁻¹ *
-        ∑ _Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-          ∑ _Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ * K := by
-        refine sum_le_sum fun m hm ↦ ?_
-        rw [abs_mul, abs_of_nonneg (by positivity)]
-        gcongr
-        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Γ hΓ ↦ ?_)
-        rw [abs_mul, abs_of_nonneg (by positivity)]
-        gcongr
-        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Γ' hΓ' ↦ ?_)
-        rw [abs_mul, abs_of_nonneg (by positivity)]
-        gcongr
-        exact hK m hm Γ hΓ Γ' hΓ'
-    _ = K := by
-        have hw := sum_blockAverage_weights (ι := ι) (NeZero.pos L)
-        calc _ = (∑ m ∈ (blockOffsets L : Finset (ι → ℤ)), ((L : ℝ) ^ Fintype.card ι)⁻¹ *
-              ∑ _Γ ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ *
-                ∑ _Γ' ∈ contourFamily m, ((#(contourFamily m) : ℝ))⁻¹ * (1 : ℝ)) * K := by
-              simp only [sum_mul, mul_assoc, one_mul]
-          _ = K := by rw [hw, one_mul]
-
 /-- **The entries of the axial block average are bounded**, by `2 d L + 3 L`. -/
 theorem abs_axialBlockAverage_apply_le (c : LatticeLink (ι → ZMod N) ι) (a : AxialLink L N o) :
     |axialBlockAverage L N o c a| ≤ 2 * Fintype.card ι * L + 3 * L := by
@@ -283,13 +232,6 @@ theorem sum_torusBlockCenter_le (f : (ι → ZMod (L * N)) → ℝ) (hf : ∀ y,
   rw [← sum_image fun z _ z' _ h ↦ torusBlockCenter_injective h]
   exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun y _ _ ↦ hf y
 
-omit [LinearOrder ι] in
-/-- Sums over the links are sums over the sites and the directions. -/
-theorem sum_latticeLink_eq {X R : Type*} [Fintype X] [AddCommMonoid R]
-    (f : LatticeLink X ι → R) : ∑ l, f l = ∑ μ, ∑ x, f ⟨x, μ⟩ := by
-  rw [← LatticeLink.equivProd.symm.sum_comp, Fintype.sum_prod_type, sum_comm]
-  rfl
-
 /-- **Exponential sums over the axial links**, uniformly in the torus size. -/
 theorem sum_exp_neg_mul_torusDist_axialLink_le (x : ι → ZMod (L * N)) {δ : ℝ} (hδ : 0 < δ) :
     ∑ a : AxialLink L N o, Real.exp (-(δ * torusDist x a.1.site)) ≤
@@ -314,37 +256,6 @@ theorem sum_exp_neg_mul_torusDist_center_le (x : ι → ZMod (L * N)) {δ : ℝ}
         sum_le_sum fun _ _ ↦ (sum_torusBlockCenter_le (L := L) _ fun _ ↦ (Real.exp_pos _).le).trans
           (sum_exp_neg_mul_torusDist_le x hδ)
     _ = _ := by rw [sum_const, card_univ, nsmul_eq_mul]
-
-/-- The number of plaquettes with base within `r` of a site. -/
-theorem card_filter_torusDist_plaquette_le (x : ι → ZMod (L * N)) (r : ℝ) :
-    (#(univ.filter fun p : LatticePlaquette (ι → ZMod (L * N)) ι ↦ torusDist p.site x ≤ r) : ℝ) ≤
-      (Fintype.card ι : ℝ) ^ 2 * (Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι) := by
-  have hpairs : (Fintype.card {q : ι × ι // q.1 < q.2} : ℝ) ≤ (Fintype.card ι : ℝ) ^ 2 := by
-    have := Fintype.card_subtype_le (fun q : ι × ι ↦ q.1 < q.2)
-    rw [Fintype.card_prod] at this
-    rw [sq]
-    exact_mod_cast this
-  have hball : (#(univ.filter fun y : ι → ZMod (L * N) ↦ torusDist y x ≤ r) : ℝ) ≤
-      Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι := by
-    simpa only [torusDist_comm] using card_filter_torusDist_le x r
-  calc (#(univ.filter fun p : LatticePlaquette (ι → ZMod (L * N)) ι ↦ torusDist p.site x ≤ r) : ℝ)
-      = ∑ p : LatticePlaquette (ι → ZMod (L * N)) ι,
-          if torusDist p.site x ≤ r then (1 : ℝ) else 0 := by rw [sum_boole]
-    _ = ∑ _q : {q : ι × ι // q.1 < q.2},
-          (#(univ.filter fun y : ι → ZMod (L * N) ↦ torusDist y x ≤ r) : ℝ) := by
-        rw [sum_latticePlaquette_eq]
-        refine sum_congr rfl fun q _ ↦ ?_
-        rw [sum_boole]
-    _ ≤ ∑ _q : {q : ι × ι // q.1 < q.2},
-          Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι := sum_le_sum fun _ _ ↦ hball
-    _ = Fintype.card {q : ι × ι // q.1 < q.2} *
-          (Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι) := by
-        rw [sum_const, card_univ, nsmul_eq_mul]
-    _ ≤ _ := by
-        have : (0 : ℝ) < 1 - Real.exp (-1) := by
-          have := Real.exp_lt_one_iff.2 (show (-1 : ℝ) < 0 by norm_num)
-          linarith
-        gcongr
 
 /-- The number of coarse links whose block centre is within `r` of a site. -/
 theorem card_filter_torusDist_center_le (x : ι → ZMod (L * N)) (r : ℝ) :
