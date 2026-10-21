@@ -682,3 +682,8 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.CharacterExpansion
 public import GibbsMeasure.Mathlib.Analysis.Complex.ContourShift
 public import GibbsMeasure.Model.AbelianGauge.LinkUnfolding
 public import GibbsMeasure.Model.BondHoppingInverse
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.LatticeHeat
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Moments
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ProperTime
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KillingForm
+public import GibbsMeasure.Model.LatticeGauge.OneLoop
