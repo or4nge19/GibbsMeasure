@@ -60,15 +60,26 @@ variable {n : ℕ}
 
 /-! ### The free symbol -/
 
-/-- The **momentum link field** on the one-site quotient `ℤ^(n+1) → Unit`: the phase `e^{i q_μ}`
-on the link of direction `μ`. -/
-noncomputable def momentumLink (q : Fin (n + 1) → ℝ) : CubicalCell Unit (Fin (n + 1)) 1 → Circle :=
-  fun b ↦ Circle.exp (q (linkEquiv.symm b).2)
+/-- The **constant link field** `e^{i φ_μ}` on the links of direction `μ` of any quotient of the
+lattice (a flat `U(1)` connection; on a torus it carries the twist of the boundary character). -/
+noncomputable def constantLink {X : Type*} (φ : Fin (n + 1) → ℝ) :
+    CubicalCell X (Fin (n + 1)) 1 → Circle :=
+  fun b ↦ Circle.exp (φ (linkEquiv.symm b).2)
 
 @[simp]
+theorem constantLink_linkEquiv {X : Type*} (φ : Fin (n + 1) → ℝ) (l : X × Fin (n + 1)) :
+    constantLink φ (linkEquiv l) = Circle.exp (φ l.2) := by
+  simp [constantLink]
+
+/-- The **momentum link field** on the one-site quotient `ℤ^(n+1) → Unit`: the phase `e^{i q_μ}`
+on the link of direction `μ`. -/
+noncomputable abbrev momentumLink (q : Fin (n + 1) → ℝ) :
+    CubicalCell Unit (Fin (n + 1)) 1 → Circle :=
+  constantLink q
+
 theorem momentumLink_linkEquiv (q : Fin (n + 1) → ℝ) (l : Unit × Fin (n + 1)) :
-    momentumLink q (linkEquiv l) = Circle.exp (q l.2) := by
-  simp [momentumLink]
+    momentumLink q (linkEquiv l) = Circle.exp (q l.2) :=
+  constantLink_linkEquiv q l
 
 /-- `t(q) = ∑_μ (1 - cos q_μ)`. -/
 noncomputable def wilsonT (q : Fin (n + 1) → ℝ) : ℝ :=
@@ -77,17 +88,24 @@ noncomputable def wilsonT (q : Fin (n + 1) → ℝ) : ℝ :=
 theorem wilsonT_nonneg (q : Fin (n + 1) → ℝ) : 0 ≤ wilsonT q :=
   sum_nonneg fun μ _ ↦ by linarith [Real.cos_le_one (q μ)]
 
+/-- The bond phase of a constant link field: `U(x, x^{(n+1)}) = e^{i σ φ_μ}` for `g e₀ = σ e_μ`. -/
+theorem coe_bondPhase_constantLink {X : Type*} [AddCommGroup X] (p : (Fin (n + 1) → ℤ) →+ X)
+    (φ : Fin (n + 1) → ℝ) (x : X × SignedPerm (Fin (n + 1))) :
+    (bondPhase p (constantLink φ) x (Fin.last (n + 1)) : ℂ) =
+      Complex.exp ((((x.2.left (x.2.right 0) : ℤ) : ℝ) * φ (x.2.right 0) : ℝ) * Complex.I) := by
+  rw [bondPhase, ite_eq_left (rfl : Fin.last (n + 1) = Fin.last (n + 1))]
+  rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h
+  · rw [ite_eq_left h, constantLink_linkEquiv, Circle.coe_exp, h]
+    simp
+  · rw [ite_eq_right (by rw [h]; decide), constantLink_linkEquiv, Circle.coe_inv, Circle.coe_exp,
+      h, ← Complex.exp_neg]
+    simp [neg_mul]
+
 /-- The bond phase of the momentum link field: `U(g, g r) = e^{i σ q_μ}` for `g e₀ = σ e_μ`. -/
 theorem coe_bondPhase_momentumLink (q : Fin (n + 1) → ℝ) (x : Unit × SignedPerm (Fin (n + 1))) :
     (bondPhase (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) x (Fin.last (n + 1)) : ℂ) =
-      Complex.exp ((((x.2.left (x.2.right 0) : ℤ) : ℝ) * q (x.2.right 0) : ℝ) * Complex.I) := by
-  rw [bondPhase, ite_eq_left (rfl : Fin.last (n + 1) = Fin.last (n + 1))]
-  rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h
-  · rw [ite_eq_left h, momentumLink_linkEquiv, Circle.coe_exp, h]
-    simp
-  · rw [ite_eq_right (by rw [h]; decide), momentumLink_linkEquiv, Circle.coe_inv, Circle.coe_exp,
-      h, ← Complex.exp_neg]
-    simp [neg_mul]
+      Complex.exp ((((x.2.left (x.2.right 0) : ℤ) : ℝ) * q (x.2.right 0) : ℝ) * Complex.I) :=
+  coe_bondPhase_constantLink 0 q x
 
 /-- The direction of a bond of type `n + 1`: `g e₀ = σ e_μ`. -/
 theorem bondDirection_last (r : SignedPerm (Fin (n + 1))) :

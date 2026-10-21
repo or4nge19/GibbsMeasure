@@ -32,9 +32,9 @@ with `c_b > 0` depending only on the dimension, the weights and `ρ`.
 
 ## Not proved here
 
-The passage from the fibres to the torus (the Fourier decomposition of the chamber operator at
-zero field), and the photon Poincaré inequality `c_E = ℓ_E²/8` on cubes that the chamber Poincaré
-inequality `sum_norm_sub_mean_sq_le_chamberEnergyOn` takes as its input.
+The photon Poincaré inequality `c_E = ℓ_E²/8` on cubes that the chamber Poincaré inequality
+`sum_norm_sub_mean_sq_le_chamberEnergyOn` takes as its input. The passage from the fibres to the
+torus is `Model/ChamberDirac/Bloch`.
 
 ## References
 
