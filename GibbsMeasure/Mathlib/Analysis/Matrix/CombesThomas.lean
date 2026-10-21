@@ -5,8 +5,9 @@ Authors: Scott Armstrong
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Coercive
 public import GibbsMeasure.Mathlib.Analysis.Matrix.SchurTest
-public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -27,7 +28,7 @@ matrix `D` with `‖D x z‖ ≤ ε / (δ - ε) · exp (δ d(x, z)) ‖A x z‖`
 quadratic form (`Matrix.norm_star_dotProduct_mulVec_le_of_row_col_sum_le`) the conjugate keeps the
 lower bound `γ - ε K / (δ - ε)` (`Matrix.mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec`), and
 a right inverse of a matrix with `c ‖v‖² ≤ Re ⟨v, B v⟩` has entries at most `c⁻¹`
-(`Matrix.norm_apply_le_inv_of_mul_eq_one`).
+(`Matrix.norm_apply_le_inv_of_mul_eq_one`, in `Mathlib/Analysis/Matrix/Coercive.lean`).
 
 ## Main results
 
@@ -38,6 +39,22 @@ a right inverse of a matrix with `c ‖v‖² ≤ Re ⟨v, B v⟩` has entries a
 * `Matrix.norm_inv_add_smul_one_apply_le_of_norm_apply_le`: the form with entrywise decay
   `‖A x y‖ ≤ c exp (-δ d(x, y))`, tails `∑_y exp (-(δ / 4) d(x, y)) ≤ κ`, the constant
   `2 (γ + t)⁻¹` and any rate `ε ≤ δ / 2` with `4 ε c κ / δ ≤ γ / 2`.
+* `L²` localization:
+  `Matrix.norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_weightedSchurNorm_le`. If
+  `D ≤ d(z, z')` on the supports of `g` and `f`, then
+  `‖⟨g, (A + t)⁻¹ f⟩‖ ≤ (γ + Re t - ε K / (δ - ε))⁻¹ e^{-ε D} ‖g‖ ‖f‖`; the general form is
+  `Matrix.norm_star_dotProduct_inv_mulVec_le_of_exp_conj`, conjugating by `ε d(·, supp f)`.
+* Hermitian `A`, second order: `Matrix.norm_inv_add_smul_one_apply_le_of_isHermitian` and
+  `Matrix.norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_isHermitian`, the same bounds with
+  error `s ≥ sup_x ∑_y (cosh (ε d(x, y)) - 1) ‖A x y‖` in place of `ε K / (δ - ε)`, for
+  `γ ‖v‖² ≤ Re ⟨v, A v⟩`. The Hermitian part of the conjugate has entries
+  `cosh (a x - a y) A x y`
+  (`Matrix.mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian`). For a Gram matrix
+  `Dᴴ D` whose rows have supports of diameter `r` the error is at most `(cosh (ε r) - 1) α β`,
+  `α`, `β` the row and column `ℓ¹` norms of `D`
+  (`Matrix.sum_cosh_sub_one_mul_norm_conjTranspose_mul_self_apply_le`). For a
+  nearest-neighbour Laplacian with hopping `h` the error is `2 d h (cosh ε - 1)`, so the rate
+  `ε ∼ h^{-1/2}` is admissible, whereas the first-order error `ε K / (δ - ε)` forces `ε ∼ h⁻¹`.
 * Restriction: `Matrix.norm_inv_submatrix_add_smul_one_apply_le`, the same bound for
   `(A.submatrix e e + t)⁻¹`, `e` injective, with the same constants.
 * Domain difference: `Matrix.norm_inv_submatrix_apply_sub_inv_apply_le`. For `s : Finset ι` and
@@ -61,8 +78,9 @@ independent of the number of indices.
 ## Provenance
 
 Ported from balaban-lean `Balaban/Green/CombesThomas.lean` at `7721834`, together with
-`Coercive.lean`, `Restriction.lean`, `GeometricResolvent.lean`, `Summation.lean`,
+`Restriction.lean`, `GeometricResolvent.lean`, `Summation.lean`,
 `DomainDifference.lean` and `Perturbation.lean` of the same directory (Scott Armstrong, Apache 2.0;
+`Coercive.lean` is ported to `Mathlib/Analysis/Matrix/Coercive.lean`;
 the route follows Armstrong–Loher, `scottnarmstrong/Frohlich-Spencer` `b47bc3d`). Changes in the
 port: scalars in any `RCLike` field instead of `ℂ`; the lower bound is the `PosSemidef` statement
 of Mathlib; the decay hypothesis is a weighted Schur norm (`Matrix.weightedSchurNorm`) and the
@@ -117,110 +135,92 @@ namespace Matrix
 
 variable {ι ι' 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
-/-! ### Matrices with a positive Hermitian part -/
+/-! ### Conjugation by a diagonal exponential -/
 
-omit [DecidableEq ι] in
-/-- `⟨v, v⟩ = ∑ ‖v i‖ ^ 2`. -/
-theorem star_dotProduct_self_eq (v : ι → 𝕜) : star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
-  simp [dotProduct, RCLike.star_def, RCLike.conj_mul]
+theorem diagonal_exp_mul_diagonal_exp_neg (a : ι → ℝ) :
+    diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) * diagonal (fun z ↦ (Real.exp (-a z) : 𝕜)) = 1 := by
+  rw [diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  funext z
+  rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
 
-omit [DecidableEq ι] in
-theorem re_star_dotProduct_self (v : ι → 𝕜) : re (star v ⬝ᵥ v) = ∑ i, ‖v i‖ ^ 2 := by
-  rw [star_dotProduct_self_eq, ofReal_re]
+theorem diagonal_exp_neg_mul_diagonal_exp (a : ι → ℝ) :
+    diagonal (fun z ↦ (Real.exp (-a z) : 𝕜)) * diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) = 1 := by
+  simpa using diagonal_exp_mul_diagonal_exp_neg (𝕜 := 𝕜) (fun z ↦ -a z)
 
-/-- A matrix whose Hermitian part is at least `γ` has `γ ‖v‖² ≤ Re ⟨v, A v⟩`. -/
-theorem mul_re_dotProduct_le_re_dotProduct_mulVec {A : Matrix ι ι 𝕜} {γ : ℝ}
-    (hA : (A + Aᴴ - ((2 * γ : ℝ) : 𝕜) • 1).PosSemidef) (v : ι → 𝕜) :
-    γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v)) := by
-  have h := hA.re_dotProduct_nonneg v
-  have hstar : star v ⬝ᵥ (Aᴴ *ᵥ v) = star (star v ⬝ᵥ (A *ᵥ v)) := by
-    rw [dotProduct_mulVec, ← star_mulVec, star_dotProduct]
-  rw [sub_mulVec, add_mulVec, dotProduct_sub, dotProduct_add, hstar, smul_mulVec, one_mulVec,
-    dotProduct_smul, smul_eq_mul, map_sub, map_add, RCLike.star_def, conj_re, re_ofReal_mul] at h
-  linarith
+/-- A shift by `t` commutes with conjugation by `exp a` and adds `Re t` to a lower bound. -/
+theorem add_re_mul_re_dotProduct_le_of_exp_conj {A : Matrix ι ι 𝕜} {c : ℝ} {a : ι → ℝ}
+    (hconj : ∀ v, c * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ ((diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) *
+      A * diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))) *ᵥ v))) (t : 𝕜) (v : ι → 𝕜) :
+    (c + re t) * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ ((diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) *
+      (A + t • 1) * diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))) *ᵥ v)) := by
+  rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+    diagonal_exp_mul_diagonal_exp_neg, re_dotProduct_add_smul_one_mulVec, add_mul]
+  linarith [hconj v]
 
-/-- Adding `t` shifts the quadratic form by `Re t ‖v‖²`. -/
-theorem re_dotProduct_add_smul_one_mulVec (A : Matrix ι ι 𝕜) (t : 𝕜) (v : ι → 𝕜) :
-    re (star v ⬝ᵥ ((A + t • 1) *ᵥ v)) = re (star v ⬝ᵥ (A *ᵥ v)) + re t * re (star v ⬝ᵥ v) := by
-  rw [add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul, map_add,
-    star_dotProduct_self_eq, re_mul_ofReal, ofReal_re]
+/-- The conjugate `exp a · B · exp (-a)` of an invertible matrix has the right inverse
+`exp a · B⁻¹ · exp (-a)`. -/
+theorem exp_conj_mul_exp_conj_inv {B : Matrix ι ι 𝕜} (hB : IsUnit B) (a : ι → ℝ) :
+    (diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) * B * diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))) *
+      (diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) * B⁻¹ *
+        diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))) = 1 := by
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (diagonal _) (diagonal _), diagonal_exp_neg_mul_diagonal_exp,
+    Matrix.one_mul, ← Matrix.mul_assoc B, mul_nonsing_inv B ((isUnit_iff_isUnit_det B).1 hB),
+    Matrix.one_mul, diagonal_exp_mul_diagonal_exp_neg]
 
-/-- A matrix with `γ ‖v‖² ≤ Re ⟨v, A v⟩`, `γ > 0`, is invertible. -/
-theorem isUnit_of_mul_re_dotProduct_le {A : Matrix ι ι 𝕜} {γ : ℝ} (hγ : 0 < γ)
-    (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v))) : IsUnit A := by
-  rw [← mulVec_injective_iff_isUnit]
-  intro v w hvw
-  have h := hA (v - w)
-  rw [mulVec_sub, hvw, sub_self, dotProduct_zero, map_zero, re_star_dotProduct_self] at h
-  have h0 : 0 ≤ ∑ i, ‖(v - w) i‖ ^ 2 := sum_nonneg fun i _ ↦ by positivity
-  have hS : ∑ i, ‖(v - w) i‖ ^ 2 = 0 := by nlinarith
-  funext i
-  have := (sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 hS i (mem_univ i)
-  simpa [sub_eq_zero] using this
-
-/-- **Entries of a right inverse.** If `c ‖v‖² ≤ Re ⟨v, A v⟩` with `c > 0` and `A * B = 1`, then
-`‖B x y‖ ≤ c⁻¹`. -/
-theorem norm_apply_le_inv_of_mul_eq_one {A B : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 < c)
-    (hA : ∀ v, c * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v))) (hAB : A * B = 1) (x y : ι) :
-    ‖B x y‖ ≤ c⁻¹ := by
-  set u : ι → 𝕜 := fun i ↦ B i y with hu
-  have hAu : A *ᵥ u = Pi.single y 1 := by
-    funext i
-    have := congrFun (congrFun hAB i) y
-    rw [mul_apply, one_apply] at this
-    simp only [mulVec, dotProduct, hu, Pi.single_apply]
-    exact this
-  have h := hA u
-  rw [hAu, re_star_dotProduct_self, dotProduct_single, mul_one, Pi.star_apply, RCLike.star_def,
-    conj_re] at h
-  set S := ∑ i, ‖u i‖ ^ 2
-  have hx : ‖u x‖ ^ 2 ≤ S :=
-    single_le_sum (f := fun i ↦ ‖u i‖ ^ 2) (fun _ _ ↦ by positivity) (mem_univ x)
-  have hy : ‖u y‖ ^ 2 ≤ S :=
-    single_le_sum (f := fun i ↦ ‖u i‖ ^ 2) (fun _ _ ↦ by positivity) (mem_univ y)
-  have hre : re (u y) ≤ ‖u y‖ := re_le_norm _
-  have hy1 : c * ‖u y‖ ≤ 1 := by
-    rcases (norm_nonneg (u y)).eq_or_lt with h0 | h0
-    · rw [← h0, mul_zero]
-      exact zero_le_one
-    · nlinarith
-  have hS : S ≤ c⁻¹ ^ 2 := by
-    have hcy : ‖u y‖ ≤ c⁻¹ := calc
-      ‖u y‖ = c⁻¹ * (c * ‖u y‖) := by field_simp
-      _ ≤ c⁻¹ * 1 := by gcongr
-      _ = c⁻¹ := mul_one _
-    have : c * S ≤ c⁻¹ := by linarith
-    calc S = c⁻¹ * (c * S) := by field_simp
-      _ ≤ c⁻¹ * c⁻¹ := by gcongr
-      _ = c⁻¹ ^ 2 := (sq _).symm
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (inv_pos.2 hc).le two_ne_zero).1 (hx.trans hS)
-
-/-- **Entries of the inverse.** If `c ‖v‖² ≤ Re ⟨v, A v⟩` with `c > 0`, then `‖A⁻¹ x y‖ ≤ c⁻¹`. -/
-theorem norm_inv_apply_le_inv {A : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 < c)
-    (hA : ∀ v, c * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v))) (x y : ι) : ‖A⁻¹ x y‖ ≤ c⁻¹ :=
-  norm_apply_le_inv_of_mul_eq_one hc hA
-    (mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 (isUnit_of_mul_re_dotProduct_le hc hA))) x y
-
-/-- A matrix whose Hermitian part is at least `γ` is invertible after adding `t` with
-`0 < γ + Re t`. -/
-theorem isUnit_add_smul_one_of_posSemidef {A : Matrix ι ι 𝕜} {γ : ℝ}
-    (hA : (A + Aᴴ - ((2 * γ : ℝ) : 𝕜) • 1).PosSemidef) {t : 𝕜} (ht : 0 < γ + re t) :
-    IsUnit (A + t • 1) :=
-  isUnit_of_mul_re_dotProduct_le ht fun v ↦ by
-    rw [re_dotProduct_add_smul_one_mulVec, add_mul]
-    linarith [mul_re_dotProduct_le_re_dotProduct_mulVec hA v]
-
-omit [Fintype ι] in
-/-- The lower bound of the Hermitian part passes to submatrices along injective maps. -/
-theorem posSemidef_submatrix_add_conjTranspose_sub [DecidableEq ι'] {A : Matrix ι ι 𝕜} {c : 𝕜}
-    (hA : (A + Aᴴ - c • 1).PosSemidef) {e : ι' → ι} (he : Function.Injective e) :
-    (A.submatrix e e + (A.submatrix e e)ᴴ - c • 1).PosSemidef := by
-  have heq : (A + Aᴴ - c • 1).submatrix e e = A.submatrix e e + (A.submatrix e e)ᴴ - c • 1 := by
-    ext a b
-    simp only [submatrix_apply, sub_apply, add_apply, conjTranspose_apply, smul_apply, one_apply,
-      he.eq_iff]
-  rw [← heq]
-  exact hA.submatrix e
+/-- **Localized `L²` bound from a conjugated lower bound.** Let `B` be invertible, let `a` vanish
+on the support of `f` and be at least `D` on the support of `g`, and let `exp a · B · exp (-a)`
+satisfy `c ‖v‖² ≤ Re ⟨v, · v⟩`, `c > 0`. Then `‖⟨g, B⁻¹ f⟩‖ ≤ c⁻¹ e^{-D} ‖g‖ ‖f‖`. -/
+theorem norm_star_dotProduct_inv_mulVec_le_of_exp_conj {B : Matrix ι ι 𝕜} (hB : IsUnit B) {c : ℝ}
+    (hc : 0 < c) {a : ι → ℝ} (hconj : ∀ v, c * re (star v ⬝ᵥ v) ≤
+      re (star v ⬝ᵥ ((diagonal (fun z ↦ (Real.exp (a z) : 𝕜)) * B *
+        diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))) *ᵥ v))) {D : ℝ} {f g : ι → 𝕜}
+    (hf : ∀ z, f z ≠ 0 → a z = 0) (hg : ∀ z, g z ≠ 0 → D ≤ a z) :
+    ‖star g ⬝ᵥ (B⁻¹ *ᵥ f)‖ ≤
+      c⁻¹ * Real.exp (-D) * (Real.sqrt (re (star g ⬝ᵥ g)) * Real.sqrt (re (star f ⬝ᵥ f))) := by
+  set W := diagonal (fun z ↦ (Real.exp (a z) : 𝕜))
+  set W' := diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))
+  set M := W * B * W'
+  have hMinv : M⁻¹ = W * B⁻¹ * W' := inv_eq_right_inv (exp_conj_mul_exp_conj_inv hB a)
+  have hWW' : W' * W = 1 := diagonal_exp_neg_mul_diagonal_exp a
+  have hBinv : B⁻¹ = W' * M⁻¹ * W := by
+    rw [hMinv]
+    simp only [Matrix.mul_assoc, hWW', Matrix.mul_one]
+    rw [← Matrix.mul_assoc, hWW', Matrix.one_mul]
+  have hWf : W *ᵥ f = f := by
+    funext z
+    rw [mulVec_diagonal]
+    by_cases hz : f z = 0
+    · rw [hz, mul_zero]
+    · rw [hf z hz, Real.exp_zero, ofReal_one, one_mul]
+  have hpair : star g ⬝ᵥ (B⁻¹ *ᵥ f) = star (W' *ᵥ g) ⬝ᵥ (M⁻¹ *ᵥ f) := by
+    rw [hBinv, ← mulVec_mulVec, ← mulVec_mulVec, hWf]
+    simp only [W', dotProduct, mulVec_diagonal, Pi.star_apply, star_mul', RCLike.star_def,
+      conj_ofReal]
+    exact sum_congr rfl fun z _ ↦ by ring
+  have hg0 := re_star_dotProduct_self g ▸ sum_nonneg fun i _ ↦ by positivity
+  have hf0 := re_star_dotProduct_self f ▸ sum_nonneg fun i _ ↦ by positivity
+  have hW'g : re (star (W' *ᵥ g) ⬝ᵥ (W' *ᵥ g)) ≤ Real.exp (-D) ^ 2 * re (star g ⬝ᵥ g) := by
+    rw [re_star_dotProduct_self, re_star_dotProduct_self, mul_sum]
+    refine sum_le_sum fun z _ ↦ ?_
+    rw [mulVec_diagonal, norm_mul, norm_ofReal, abs_of_pos (Real.exp_pos _), mul_pow]
+    by_cases hz : g z = 0
+    · simp [hz]
+    · refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (Real.exp_pos _).le ?_ 2)
+        (by positivity)
+      exact Real.exp_le_exp.2 (neg_le_neg (hg z hz))
+  have hMf := re_star_dotProduct_inv_mulVec_le hc hconj f
+  rw [hpair]
+  refine (norm_star_dotProduct_le _ _).trans ?_
+  calc Real.sqrt (re (star (W' *ᵥ g) ⬝ᵥ (W' *ᵥ g))) * Real.sqrt (re (star (M⁻¹ *ᵥ f) ⬝ᵥ (M⁻¹ *ᵥ f)))
+      ≤ Real.sqrt (Real.exp (-D) ^ 2 * re (star g ⬝ᵥ g)) *
+          Real.sqrt (c⁻¹ ^ 2 * re (star f ⬝ᵥ f)) := by
+        gcongr
+    _ = c⁻¹ * Real.exp (-D) * (Real.sqrt (re (star g ⬝ᵥ g)) * Real.sqrt (re (star f ⬝ᵥ f))) := by
+        rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
+          Real.sqrt_sq (Real.exp_pos _).le, Real.sqrt_sq (inv_pos.2 hc).le]
+        ring
 
 /-! ### Conjugation by a Lipschitz exponential -/
 
@@ -289,6 +289,40 @@ theorem mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec {A : Matrix ι ι �
   rw [sub_mul]
   linarith
 
+/-- **Entries of the inverse from a conjugated lower bound.** If `B` is invertible and its
+conjugate by `exp (ε d(·, y))` satisfies `c ‖v‖² ≤ Re ⟨v, · v⟩`, `c > 0`, then
+`‖B⁻¹ x y‖ ≤ c⁻¹ exp (-ε d(x, y))`. -/
+theorem norm_inv_apply_le_of_exp_conj {B : Matrix ι ι 𝕜} (hB : IsUnit B) {c ε : ℝ} (hc : 0 < c)
+    (y : ι) (hconj : ∀ v, c * re (star v ⬝ᵥ v) ≤
+      re (star v ⬝ᵥ ((diagonal (fun z ↦ (Real.exp (ε * dist z y) : 𝕜)) * B *
+        diagonal (fun z ↦ (Real.exp (-(ε * dist z y)) : 𝕜))) *ᵥ v))) (x : ι) :
+    ‖B⁻¹ x y‖ ≤ c⁻¹ * Real.exp (-(ε * dist x y)) := by
+  have hent := norm_apply_le_inv_of_mul_eq_one hc hconj
+    (exp_conj_mul_exp_conj_inv hB fun z ↦ ε * dist z y) x y
+  rw [mul_diagonal, diagonal_mul] at hent
+  simp only [dist_self, mul_zero, neg_zero, Real.exp_zero, ofReal_one, mul_one, norm_mul,
+    norm_ofReal, abs_of_pos (Real.exp_pos _)] at hent
+  calc ‖B⁻¹ x y‖ = Real.exp (-(ε * dist x y)) * (Real.exp (ε * dist x y) * ‖B⁻¹ x y‖) := by
+        rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+    _ ≤ Real.exp (-(ε * dist x y)) * c⁻¹ := mul_le_mul_of_nonneg_left hent (Real.exp_pos _).le
+    _ = c⁻¹ * Real.exp (-(ε * dist x y)) := mul_comm _ _
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A function `ε d(·, y)` is `ε`-Lipschitz. -/
+theorem abs_mul_dist_sub_mul_dist_le {ε : ℝ} (hε : 0 ≤ ε) (x x' y : ι) :
+    |ε * dist x y - ε * dist x' y| ≤ ε * dist x x' := by
+  rw [← mul_sub, abs_mul, abs_of_nonneg hε]
+  exact mul_le_mul_of_nonneg_left (abs_dist_sub_le x x' y) hε
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A function `ε d(·, S)` is `ε`-Lipschitz. -/
+theorem abs_mul_infDist_sub_mul_infDist_le {ε : ℝ} (hε : 0 ≤ ε) (S : Set ι) (x x' : ι) :
+    |ε * Metric.infDist x S - ε * Metric.infDist x' S| ≤ ε * dist x x' := by
+  have h := (Metric.lipschitz_infDist_pt S).dist_le_mul x x'
+  rw [NNReal.coe_one, one_mul, Real.dist_eq] at h
+  rw [← mul_sub, abs_mul, abs_of_nonneg hε]
+  exact mul_le_mul_of_nonneg_left h hε
+
 /-- **The Combes–Thomas estimate.** If the Hermitian part of `A` is at least `γ`, the weighted
 Schur norm of `A` for the weight `exp (δ d)` is at most `K`, `0 ≤ ε < δ` and
 `ε K / (δ - ε) < γ + Re t`, then
@@ -298,50 +332,14 @@ theorem norm_inv_add_smul_one_apply_le_of_weightedSchurNorm_le {A : Matrix ι ι
     (hK : weightedSchurNorm (expWeight δ dist) A ≤ K) (hε : 0 ≤ ε) (hεδ : ε < δ) {t : 𝕜}
     (ht : ε * K / (δ - ε) < γ + re t) (x y : ι) :
     ‖(A + t • 1)⁻¹ x y‖ ≤ (γ + re t - ε * K / (δ - ε))⁻¹ * Real.exp (-(ε * dist x y)) := by
-  have hA' := mul_re_dotProduct_le_re_dotProduct_mulVec hA
   have hR0 : 0 ≤ ε * K / (δ - ε) := div_nonneg (by positivity) (by linarith)
-  set a : ι → ℝ := fun z ↦ ε * dist z y with ha_def
-  have ha : ∀ z z', |a z - a z'| ≤ ε * dist z z' := fun z z' ↦ by
-    simp only [ha_def, ← mul_sub, abs_mul, abs_of_nonneg hε]
-    exact mul_le_mul_of_nonneg_left (abs_dist_sub_le z z' y) hε
-  set W := diagonal (fun z ↦ (Real.exp (a z) : 𝕜))
-  set W' := diagonal (fun z ↦ (Real.exp (-a z) : 𝕜))
-  have hWW' : W * W' = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext z
-    rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
-  have hW'W : W' * W = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext z
-    rw [← ofReal_mul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, ofReal_one]
-  set B := A + t • (1 : Matrix ι ι 𝕜)
-  have hB : IsUnit B := isUnit_add_smul_one_of_posSemidef hA (by linarith)
-  have hBG : B * B⁻¹ = 1 := mul_nonsing_inv B ((isUnit_iff_isUnit_det B).1 hB)
-  set c := γ + re t - ε * K / (δ - ε)
-  have hc : 0 < c := by simp only [c]; linarith
-  have hconj : ∀ v, c * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ ((W * B * W') *ᵥ v)) := fun v ↦ by
-    have hsplit : W * B * W' = W * A * W' + t • 1 := by
-      simp only [B, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_one,
-        Matrix.smul_mul, hWW']
-    rw [hsplit, re_dotProduct_add_smul_one_mulVec]
-    have h := mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec hA' hK hε hεδ ha v
-    simp only [c]
-    linarith [show (γ + re t - ε * K / (δ - ε)) * re (star v ⬝ᵥ v) =
-      (γ - ε * K / (δ - ε)) * re (star v ⬝ᵥ v) + re t * re (star v ⬝ᵥ v) by ring]
-  have hprod : (W * B * W') * (W * B⁻¹ * W') = 1 := by
-    rw [show W * B * W' * (W * B⁻¹ * W') = W * B * (W' * W) * B⁻¹ * W' by
-      simp only [Matrix.mul_assoc], hW'W, Matrix.mul_one, Matrix.mul_assoc W B, hBG,
-      Matrix.mul_one, hWW']
-  have hent := norm_apply_le_inv_of_mul_eq_one hc hconj hprod x y
-  rw [mul_diagonal, diagonal_mul] at hent
-  simp only [ha_def, dist_self, mul_zero, neg_zero, Real.exp_zero, ofReal_one, mul_one,
-    norm_mul, norm_ofReal, abs_of_pos (Real.exp_pos _)] at hent
-  calc ‖B⁻¹ x y‖ = Real.exp (-(ε * dist x y)) * (Real.exp (ε * dist x y) * ‖B⁻¹ x y‖) := by
-        rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
-    _ ≤ Real.exp (-(ε * dist x y)) * c⁻¹ := mul_le_mul_of_nonneg_left hent (Real.exp_pos _).le
-    _ = c⁻¹ * Real.exp (-(ε * dist x y)) := mul_comm _ _
+  refine norm_inv_apply_le_of_exp_conj (isUnit_add_smul_one_of_posSemidef hA (by linarith))
+    (c := γ + re t - ε * K / (δ - ε)) (by linarith) y (fun v ↦ ?_) x
+  refine le_of_eq_of_le (by ring) (add_re_mul_re_dotProduct_le_of_exp_conj
+    (c := γ - ε * K / (δ - ε)) (fun v ↦ ?_) t v)
+  exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec
+    (mul_re_dotProduct_le_re_dotProduct_mulVec hA) hK hε hεδ
+    (abs_mul_dist_sub_mul_dist_le hε · · y) v
 
 /-- **The Combes–Thomas estimate** for `A⁻¹`: if the Hermitian part of `A` is at least `γ`, the
 weighted Schur norm of `A` for `exp (δ d)` is at most `K`, `0 ≤ ε < δ` and `ε K / (δ - ε) < γ`, then
@@ -411,6 +409,193 @@ theorem norm_inv_add_smul_one_apply_le_of_norm_apply_le {A : Matrix ι ι 𝕜} 
   refine h.trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
   rw [show 2 * (γ + t)⁻¹ = ((γ + t) / 2)⁻¹ by field_simp]
   exact inv_anti₀ (by linarith) (by linarith)
+
+/-- **Localized `L²` decay of the inverse** (Combes–Thomas in `L²`). Under the hypotheses of
+`Matrix.norm_inv_add_smul_one_apply_le_of_weightedSchurNorm_le`, if `D ≤ d(z, z')` whenever
+`g z ≠ 0` and `f z' ≠ 0`, then
+`‖⟨g, (A + t)⁻¹ f⟩‖ ≤ (γ + Re t - ε K / (δ - ε))⁻¹ e^{-ε D} ‖g‖ ‖f‖`. -/
+theorem norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_weightedSchurNorm_le
+    {A : Matrix ι ι 𝕜} {γ δ ε D : ℝ} {K : ℝ≥0}
+    (hA : (A + Aᴴ - ((2 * γ : ℝ) : 𝕜) • 1).PosSemidef)
+    (hK : weightedSchurNorm (expWeight δ dist) A ≤ K) (hε : 0 ≤ ε) (hεδ : ε < δ) {t : 𝕜}
+    (ht : ε * K / (δ - ε) < γ + re t) {f g : ι → 𝕜}
+    (hD : ∀ z z', g z ≠ 0 → f z' ≠ 0 → D ≤ dist z z') :
+    ‖star g ⬝ᵥ ((A + t • 1)⁻¹ *ᵥ f)‖ ≤ (γ + re t - ε * K / (δ - ε))⁻¹ * Real.exp (-(ε * D)) *
+      (Real.sqrt (re (star g ⬝ᵥ g)) * Real.sqrt (re (star f ⬝ᵥ f))) := by
+  have hR0 : 0 ≤ ε * K / (δ - ε) := div_nonneg (by positivity) (by linarith)
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  obtain ⟨z₀, hz₀⟩ := Function.ne_iff.1 hf0
+  set S : Set ι := {z | f z ≠ 0}
+  refine (norm_star_dotProduct_inv_mulVec_le_of_exp_conj
+    (isUnit_add_smul_one_of_posSemidef hA (by linarith)) (c := γ + re t - ε * K / (δ - ε))
+    (by linarith) (a := fun z ↦ ε * Metric.infDist z S) (fun v ↦ ?_) (fun z hz ↦ ?_)
+    (fun z hz ↦ ?_)).trans_eq (by ring)
+  · refine le_of_eq_of_le (by ring) (add_re_mul_re_dotProduct_le_of_exp_conj
+      (c := γ - ε * K / (δ - ε)) (fun v ↦ ?_) t v)
+    exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec
+      (mul_re_dotProduct_le_re_dotProduct_mulVec hA) hK hε hεδ
+      (abs_mul_infDist_sub_mul_infDist_le hε S) v
+  · simp only [Metric.infDist_zero_of_mem (show z ∈ S from hz), mul_zero]
+  · exact mul_le_mul_of_nonneg_left
+      ((Metric.le_infDist ⟨z₀, hz₀⟩).2 fun z' hz' ↦ hD z z' hz hz') hε
+
+/-! ### Hermitian matrices: a second-order conjugation error -/
+
+/-- **Conjugating a Hermitian matrix by a Lipschitz exponential costs at second order.** If `A` is
+Hermitian with `γ ‖v‖² ≤ Re ⟨v, A v⟩`, `|a x - a y| ≤ ε d(x, y)` and
+`∑_y (cosh (ε d(x, y)) - 1) ‖A x y‖ ≤ s` for every `x`, then `exp a · A · exp (-a)` has the lower
+bound `γ - s`: its Hermitian part is `cosh (a x - a y) A x y`. -/
+theorem mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian {A : Matrix ι ι 𝕜}
+    (hH : A.IsHermitian) {γ ε s : ℝ} (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v)))
+    (hs : ∀ x, ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖A x y‖ ≤ s) {a : ι → ℝ}
+    (ha : ∀ x y, |a x - a y| ≤ ε * dist x y) (v : ι → 𝕜) :
+    (γ - s) * re (star v ⬝ᵥ v) ≤
+      re (star v ⬝ᵥ ((diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A *
+        diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))) *ᵥ v)) := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨x₀⟩⟩
+  · simp [dotProduct]
+  have hs0 : 0 ≤ s := (sum_nonneg fun y _ ↦ mul_nonneg (by
+    linarith [Real.one_le_cosh (ε * dist x₀ y)]) (norm_nonneg _)).trans (hs x₀)
+  set M := diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A * diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))
+  set D : Matrix ι ι 𝕜 := of fun x y ↦ ((Real.cosh (a x - a y) - 1 : ℝ) : 𝕜) * A x y
+  have hMH : M + Mᴴ = (2 : 𝕜) • (A + D) := by
+    ext x y
+    have key : Real.exp (a x) * Real.exp (-a y) + Real.exp (a y) * Real.exp (-a x) =
+        2 * (1 + (Real.cosh (a x - a y) - 1)) := by
+      rw [Real.cosh_eq, neg_sub, ← Real.exp_add, ← Real.exp_add, ← sub_eq_add_neg,
+        ← sub_eq_add_neg]
+      ring
+    have hk := congrArg (fun r : ℝ ↦ (r : 𝕜) * A x y) key
+    simp only [M, D, add_apply, conjTranspose_apply, mul_diagonal, diagonal_mul, smul_apply,
+      of_apply, smul_eq_mul, star_mul', RCLike.star_def, conj_ofReal]
+    rw [← RCLike.star_def, hH.apply x y]
+    push_cast at hk ⊢
+    linear_combination hk
+  have hre : re (star v ⬝ᵥ (M *ᵥ v)) = re (star v ⬝ᵥ (A *ᵥ v)) + re (star v ⬝ᵥ (D *ᵥ v)) := by
+    have hstar : star v ⬝ᵥ (Mᴴ *ᵥ v) = star (star v ⬝ᵥ (M *ᵥ v)) := by
+      rw [dotProduct_mulVec, ← star_mulVec, star_dotProduct]
+    have h2 : 2 * re (star v ⬝ᵥ (M *ᵥ v)) = re (star v ⬝ᵥ ((M + Mᴴ) *ᵥ v)) := by
+      rw [add_mulVec, dotProduct_add, map_add, hstar, RCLike.star_def, conj_re]
+      ring
+    rw [hMH, smul_mulVec, dotProduct_smul, smul_eq_mul, add_mulVec, dotProduct_add,
+      show (2 : 𝕜) = ((2 : ℝ) : 𝕜) by norm_cast, re_ofReal_mul, map_add] at h2
+    linarith
+  have hDle : ∀ x y, ‖D x y‖ ≤ (Real.cosh (ε * dist x y) - 1) * ‖A x y‖ := fun x y ↦ by
+    simp only [D, of_apply, norm_mul, norm_ofReal]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    rw [abs_of_nonneg (by linarith [Real.one_le_cosh (a x - a y)])]
+    have : Real.cosh (a x - a y) ≤ Real.cosh (ε * dist x y) :=
+      Real.cosh_le_cosh.2 ((ha x y).trans (le_abs_self _))
+    linarith
+  have hrow : ∀ x, ∑ y, ‖D x y‖ ≤ s := fun x ↦ (sum_le_sum fun y _ ↦ hDle x y).trans (hs x)
+  have hcol : ∀ y, ∑ x, ‖D x y‖ ≤ s := fun y ↦ by
+    refine (sum_le_sum fun x _ ↦ hDle x y).trans (le_of_eq_of_le ?_ (hs y))
+    refine sum_congr rfl fun x _ ↦ ?_
+    rw [dist_comm, ← hH.apply y x, norm_star]
+  have hS := norm_star_dotProduct_mulVec_le_of_row_col_sum_le hs0 hrow hcol v
+  rw [Real.sqrt_mul_self hs0, ← re_star_dotProduct_self] at hS
+  have h2 := neg_le_of_abs_le ((abs_re_le_norm (star v ⬝ᵥ (D *ᵥ v))).trans hS)
+  rw [hre, sub_mul]
+  linarith [hA v]
+
+omit [DecidableEq ι] in
+/-- **The second-order error of a Gram matrix.** If the support of every row of `D` has
+diameter at most `r`, the rows of `D` have `ℓ¹` norms at most `α` and its columns at most `β`,
+then `∑_y (cosh (ε d(x, y)) - 1) ‖(Dᴴ D) x y‖ ≤ (cosh (ε r) - 1) α β`. -/
+theorem sum_cosh_sub_one_mul_norm_conjTranspose_mul_self_apply_le {κ : Type*} [Fintype κ]
+    {D : Matrix κ ι 𝕜} {ε r α β : ℝ} (hε : 0 ≤ ε)
+    (hr : ∀ b x y, D b x ≠ 0 → D b y ≠ 0 → dist x y ≤ r) (hα : ∀ b, ∑ y, ‖D b y‖ ≤ α)
+    (hα0 : 0 ≤ α) (hβ : ∀ x, ∑ b, ‖D b x‖ ≤ β) (x : ι) :
+    ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖(Dᴴ * D) x y‖ ≤
+      (Real.cosh (ε * r) - 1) * α * β := by
+  have hw : ∀ y, 0 ≤ Real.cosh (ε * dist x y) - 1 := fun y ↦ by
+    linarith [Real.one_le_cosh (ε * dist x y)]
+  have hcr : ∀ b y, D b x ≠ 0 → (Real.cosh (ε * dist x y) - 1) * ‖D b y‖ ≤
+      (Real.cosh (ε * r) - 1) * ‖D b y‖ := fun b y hbx ↦ by
+    by_cases hby : D b y = 0
+    · simp [hby]
+    · refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      have hd := hr b x y hbx hby
+      have h0 : 0 ≤ ε * dist x y := mul_nonneg hε dist_nonneg
+      have : Real.cosh (ε * dist x y) ≤ Real.cosh (ε * r) :=
+        Real.cosh_le_cosh.2 (by
+          rw [abs_of_nonneg h0, abs_of_nonneg (h0.trans (mul_le_mul_of_nonneg_left hd hε))]
+          exact mul_le_mul_of_nonneg_left hd hε)
+      linarith
+  have hc0 : 0 ≤ Real.cosh (ε * r) - 1 := by linarith [Real.one_le_cosh (ε * r)]
+  calc ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖(Dᴴ * D) x y‖
+      ≤ ∑ y, (Real.cosh (ε * dist x y) - 1) * ∑ b, ‖D b x‖ * ‖D b y‖ := by
+        refine sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left ?_ (hw y)
+        rw [mul_apply]
+        refine (norm_sum_le _ _).trans (le_of_eq ?_)
+        refine sum_congr rfl fun b _ ↦ ?_
+        rw [conjTranspose_apply, norm_mul, norm_star]
+    _ = ∑ b, ‖D b x‖ * ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖D b y‖ := by
+        simp only [mul_sum]
+        rw [sum_comm]
+        refine sum_congr rfl fun b _ ↦ sum_congr rfl fun y _ ↦ by ring
+    _ ≤ ∑ b, ‖D b x‖ * ((Real.cosh (ε * r) - 1) * α) := by
+        refine sum_le_sum fun b _ ↦ ?_
+        by_cases hbx : D b x = 0
+        · simp [hbx]
+        · refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+          calc ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖D b y‖
+              ≤ ∑ y, (Real.cosh (ε * r) - 1) * ‖D b y‖ := sum_le_sum fun y _ ↦ hcr b y hbx
+            _ = (Real.cosh (ε * r) - 1) * ∑ y, ‖D b y‖ := (mul_sum _ _ _).symm
+            _ ≤ (Real.cosh (ε * r) - 1) * α := mul_le_mul_of_nonneg_left (hα b) hc0
+    _ = (Real.cosh (ε * r) - 1) * α * ∑ b, ‖D b x‖ := by
+        rw [← sum_mul, mul_comm]
+    _ ≤ (Real.cosh (ε * r) - 1) * α * β := mul_le_mul_of_nonneg_left (hβ x) (by positivity)
+
+/-- **The Combes–Thomas estimate for Hermitian matrices**, with a second-order error. If `A` is
+Hermitian with `γ ‖v‖² ≤ Re ⟨v, A v⟩`, `ε ≥ 0`,
+`∑_y (cosh (ε d(x, y)) - 1) ‖A x y‖ ≤ s` for every `x` and `s < γ + Re t`, then
+`‖(A + t)⁻¹ x y‖ ≤ (γ + Re t - s)⁻¹ exp (-ε d(x, y))`. For a nearest-neighbour Laplacian of
+hopping `h` the error is `s = 2d h (cosh ε - 1)`, so `ε ∼ h^{-1/2}` keeps it bounded. -/
+theorem norm_inv_add_smul_one_apply_le_of_isHermitian {A : Matrix ι ι 𝕜} (hH : A.IsHermitian)
+    {γ ε s : ℝ} (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v))) (hε : 0 ≤ ε)
+    (hs : ∀ x, ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖A x y‖ ≤ s) {t : 𝕜}
+    (ht : s < γ + re t) (x y : ι) :
+    ‖(A + t • 1)⁻¹ x y‖ ≤ (γ + re t - s)⁻¹ * Real.exp (-(ε * dist x y)) := by
+  have hs0 : 0 ≤ s := (sum_nonneg fun y _ ↦ mul_nonneg (by
+    linarith [Real.one_le_cosh (ε * dist x y)]) (norm_nonneg _)).trans (hs x)
+  refine norm_inv_apply_le_of_exp_conj
+    (isUnit_add_smul_one_of_mul_re_dotProduct_le hA (by linarith))
+    (c := γ + re t - s) (by linarith) y (fun v ↦ ?_) x
+  refine le_of_eq_of_le (by ring) (add_re_mul_re_dotProduct_le_of_exp_conj (c := γ - s)
+    (fun v ↦ ?_) t v)
+  exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian hH hA hs
+    (abs_mul_dist_sub_mul_dist_le hε · · y) v
+
+/-- **Localized `L²` decay for Hermitian matrices** (Combes–Thomas in `L²`, second order). Under
+the hypotheses of `Matrix.norm_inv_add_smul_one_apply_le_of_isHermitian`, if `D ≤ d(z, z')`
+whenever `g z ≠ 0` and `f z' ≠ 0`, then `‖⟨g, (A + t)⁻¹ f⟩‖ ≤ (γ + Re t - s)⁻¹ e^{-ε D} ‖g‖ ‖f‖`.
+The bound involves neither the number of indices nor the size of the entries of `A`. -/
+theorem norm_star_dotProduct_inv_add_smul_one_mulVec_le_of_isHermitian {A : Matrix ι ι 𝕜}
+    (hH : A.IsHermitian) {γ ε s D : ℝ}
+    (hA : ∀ v, γ * re (star v ⬝ᵥ v) ≤ re (star v ⬝ᵥ (A *ᵥ v)))
+    (hε : 0 ≤ ε) (hs : ∀ x, ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖A x y‖ ≤ s) {t : 𝕜}
+    (ht : s < γ + re t) {f g : ι → 𝕜} (hD : ∀ z z', g z ≠ 0 → f z' ≠ 0 → D ≤ dist z z') :
+    ‖star g ⬝ᵥ ((A + t • 1)⁻¹ *ᵥ f)‖ ≤ (γ + re t - s)⁻¹ * Real.exp (-(ε * D)) *
+      (Real.sqrt (re (star g ⬝ᵥ g)) * Real.sqrt (re (star f ⬝ᵥ f))) := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  obtain ⟨z₀, hz₀⟩ := Function.ne_iff.1 hf0
+  have hs0 : 0 ≤ s := (sum_nonneg fun y _ ↦ mul_nonneg (by
+    linarith [Real.one_le_cosh (ε * dist z₀ y)]) (norm_nonneg _)).trans (hs z₀)
+  set S : Set ι := {z | f z ≠ 0}
+  refine (norm_star_dotProduct_inv_mulVec_le_of_exp_conj
+    (isUnit_add_smul_one_of_mul_re_dotProduct_le hA (by linarith)) (c := γ + re t - s)
+    (by linarith) (a := fun z ↦ ε * Metric.infDist z S) (fun v ↦ ?_) (fun z hz ↦ ?_)
+    (fun z hz ↦ ?_)).trans_eq (by ring)
+  · refine le_of_eq_of_le (by ring) (add_re_mul_re_dotProduct_le_of_exp_conj (c := γ - s)
+      (fun v ↦ ?_) t v)
+    exact mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_isHermitian hH hA hs
+      (abs_mul_infDist_sub_mul_infDist_le hε S) v
+  · simp only [Metric.infDist_zero_of_mem (show z ∈ S from hz), mul_zero]
+  · exact mul_le_mul_of_nonneg_left
+      ((Metric.le_infDist ⟨z₀, hz₀⟩).2 fun z' hz' ↦ hD z z' hz hz') hε
 
 /-! ### Restriction to a subset -/
 
