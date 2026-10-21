@@ -38,11 +38,9 @@ bounds on the real momenta.
 Here `κ = w_{n+1}/(2(n+1))` (`= 1` for FBM1's weights), `c_lh² = ((|w_{n+1}|/2)(1+|ρ|))²/(n+1)`,
 `g_h = ρ λ_int / 2` and `c_* = min(w_{n+1}, λ_int)/(6(n+1))` (`Model/ChamberDirac/Cluster`).
 
-## Not proved here
-
 The holomorphy of `H_m`, `B_m` in a strip `|Im q_μ| ≤ θ₀`, the derivative bounds
-(schur-inverse-derivatives) and the strip `κ_strip` (FBM1 L555–626): the momentum link field takes
-values in `U(1)`, so complex momenta are outside this file.
+(schur-inverse-derivatives) and the strip `κ_strip` (FBM1 L555–626) are in
+`Model/ChamberDirac/ComplexSymbol`, for the extension of the symbol to complex momenta.
 
 ## References
 

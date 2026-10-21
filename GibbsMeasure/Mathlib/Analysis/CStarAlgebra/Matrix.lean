@@ -83,6 +83,35 @@ theorem sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq {A : Matrix n n 𝕜} {L : ℝ}
     have h3 := pow_le_pow_left₀ (by positivity) h2 2
     rwa [mul_pow] at h3
 
+omit [DecidableEq n] in
+/-- **The reverse triangle inequality in `ℓ²`, squared sums**: if `c ‖h‖ ≤ ‖u‖` and
+`‖u - v‖ ≤ δ ‖h‖` with `0 ≤ δ ≤ c`, then `(c - δ) ‖h‖ ≤ ‖v‖`. -/
+theorem sq_sub_mul_sum_norm_sq_le {κ : Type*} [Fintype κ] {u v : n → 𝕜} {h : κ → 𝕜}
+    {c δ : ℝ} (hδ : 0 ≤ δ) (hcδ : δ ≤ c) (hu : c ^ 2 * ∑ j, ‖h j‖ ^ 2 ≤ ∑ i, ‖u i‖ ^ 2)
+    (huv : ∑ i, ‖u i - v i‖ ^ 2 ≤ δ ^ 2 * ∑ j, ‖h j‖ ^ 2) :
+    (c - δ) ^ 2 * ∑ j, ‖h j‖ ^ 2 ≤ ∑ i, ‖v i‖ ^ 2 := by
+  set H : EuclideanSpace 𝕜 κ := WithLp.toLp 2 h
+  set U : EuclideanSpace 𝕜 n := WithLp.toLp 2 u
+  set V : EuclideanSpace 𝕜 n := WithLp.toLp 2 v
+  have hH : ∑ j, ‖h j‖ ^ 2 = ‖H‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]
+  have hU : ∑ i, ‖u i‖ ^ 2 = ‖U‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]
+  have hV : ∑ i, ‖v i‖ ^ 2 = ‖V‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]
+  have hUV : ∑ i, ‖u i - v i‖ ^ 2 = ‖U - V‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    rfl
+  rw [hH, hU, ← mul_pow] at hu
+  rw [hUV, hH, ← mul_pow] at huv
+  rw [hH, hV, ← mul_pow]
+  have h1 : c * ‖H‖ ≤ ‖U‖ :=
+    (pow_le_pow_iff_left₀ (by nlinarith [norm_nonneg H]) (norm_nonneg _) two_ne_zero).1 hu
+  have h2 : ‖U - V‖ ≤ δ * ‖H‖ :=
+    (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 huv
+  have h3 : ‖U‖ ≤ ‖V‖ + ‖U - V‖ := by
+    have := norm_add_le V (U - V)
+    rwa [add_sub_cancel] at this
+  have h4 : 0 ≤ (c - δ) * ‖H‖ := mul_nonneg (by linarith) (norm_nonneg _)
+  exact pow_le_pow_left₀ h4 (by nlinarith) 2
+
 theorem l2_opNorm_one_le : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := by
   rw [← diagonal_one, l2_opNorm_diagonal]
   exact (pi_norm_le_iff_of_nonneg zero_le_one).2 fun _ ↦ by simp
