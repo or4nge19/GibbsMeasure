@@ -110,6 +110,13 @@ theorem bondWeight_conj (ρ : G →* unitaryGroup n ℂ) (β : ℝ) (c g : G) :
   rw [map_mul, map_mul, UnitaryGroup.mul_val, UnitaryGroup.mul_val, trace_mul_cycle, h1,
     Matrix.one_mul]
 
+/-- The trace is real under inversion: `e^{β Re tr ρ(g⁻¹)} = e^{β Re tr ρ(g)}`. -/
+theorem bondWeight_inv (ρ : G →* unitaryGroup n ℂ) (β : ℝ) (g : G) :
+    bondWeight ρ β g⁻¹ = bondWeight ρ β g := by
+  unfold bondWeight
+  rw [map_inv, UnitaryGroup.inv_val, star_eq_conjTranspose, trace_conjTranspose, RCLike.star_def,
+    RCLike.conj_re]
+
 variable (ρ : G →* unitaryGroup n ℂ)
 
 /-- **The Gaussian feature of a bond**: `F(g, ξ) = e^{√β ⟨ρ(g), ξ⟩ - β |ρ(g)|²/2}`, `⟨·, ·⟩` the

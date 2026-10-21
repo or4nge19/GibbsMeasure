@@ -452,6 +452,8 @@ public import GibbsMeasure.Model.LatticeGauge.CellAverage
 public import GibbsMeasure.Model.LatticeGauge.CellPlacement
 public import GibbsMeasure.Model.LatticeGauge.CellGeometry
 public import GibbsMeasure.Model.LatticeGauge.FaceTransfer
+public import GibbsMeasure.Model.LatticeGauge.LayerTransfer
+public import GibbsMeasure.Model.LatticeGauge.LayerMirror
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
