@@ -36,8 +36,8 @@ sides, the **inserted kernel** ([LP1, eq:diag-kernel-insertion]; [M] (7.38), Def
   `k(A' + d a, A + d a) u(a) = u(a) k(A', A)` ([LP1, eq:diag-kernel-conditions]), with unimodular
   phases `φ(-a) = φ(a)⋆`, the
   reflection of `G[k]` at the reflected potentials `(A, A', -a)` is `G[k*]` at `(A', A, a)`, where
-  `k*(A', A) = k(A, A')ᴴ`. The kernel of `X*` is `k_X*` because the heat sandwich of `X*` is the
-  adjoint of that of `X`.
+  `k*(A', A) = k(A, A')ᴴ`. For the convolution kernel of a Fourier multiplier, the kernel of the
+  adjoint multiplier is `k*` (`MeasureTheory.Lp.fourierInv_star_apply`).
 
 The kernels `k_X` of the elements `X` of the Weyl algebra are given by
 [LP1, eq:diag-regularized-kernel] (`Matrix.gaussianKernel`); `Matrix.gaussianKernel_half_one` is the

@@ -18,8 +18,8 @@ to one. Hence the hopping block `w(x, x^{(i)}) = (w_i / 2)(ρ - γ_d)` (`bondHop
 
 (`bondHopping_mul_add`), and it is invertible when `w_i ≠ 0` and `ρ² ≠ 1`
 (`isUnit_bondHopping`); in particular for positive weights and `0 < ρ < 1`, the fixed parameters
-of [LP1, §8.2], where the matching hopping matrix has eigenvalues `(w_i / 2)(ρ ∓ 1)` and is
-inverted in the field replacements [LP1, eq:diag-field-replacement] ([M] Prop 12.2).
+of [LP1, §8.2], where the matching hopping matrix is inverted in the field replacements
+[LP1, eq:diag-field-replacement] ([M] Prop 12.2).
 
 ## References
 
