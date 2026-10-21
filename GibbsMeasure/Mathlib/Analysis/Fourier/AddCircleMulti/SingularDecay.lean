@@ -46,6 +46,8 @@ scaling of `∫ ‖x‖^p`.
 * `UnitAddTorus.integrable_iff_integrableOn_preimage`,
   `UnitAddTorus.norm_mFourierCoeff_le_lintegral`: integrability and the `L¹` bound of the
   coefficients, read on a fundamental cube.
+* `UnitAddTorus.integrable_of_norm_le_rpow`: an integrable power singularity is integrable on the
+  torus.
 * `UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`: the decay estimate.
 -/
 
@@ -295,6 +297,48 @@ theorem norm_mFourierCoeff_le_lintegral [NormedSpace ℂ E] (f : UnitAddTorus d 
 
 /-! ### Fourier decay -/
 
+/-- **A function with an integrable power singularity is integrable on the torus**: if `g` lifts
+to `T`, continuous on the punctured ball of radius `r > 1/2` (sup norm) with
+`‖T p‖ ≤ A ‖p‖^{-q}`, `q < d`, there, then `g` is integrable. -/
+theorem integrable_of_norm_le_rpow (ι : Type*) [Fintype ι] [Nonempty ι] {q r A : ℝ}
+    (hq : q < Fintype.card ι) (hr : 1 / 2 < r) {g : UnitAddTorus ι → E} {T : (ι → ℝ) → E}
+    (hgT : ∀ p : ι → ℝ, g (fun i ↦ (p i : UnitAddCircle)) = T p)
+    (hT : ContinuousOn T {p | p ≠ 0 ∧ ‖p‖ < r})
+    (hT0 : ∀ p : ι → ℝ, p ≠ 0 → ‖p‖ < r → ‖T p‖ ≤ A * ‖p‖ ^ (-q)) : Integrable g := by
+  have hfin : (finrank ℝ (ι → ℝ) : ℝ) = Fintype.card ι := by
+    rw [Module.finrank_fintype_fun_eq_card]
+  have hint1 : IntegrableOn (fun x : ι → ℝ ↦ ‖x‖ ^ (-q)) (ball 0 1) :=
+    integrableOn_ball_of_norm_le_rpow
+      (by rw [Module.finrank_fintype_fun_eq_card]; exact Fintype.card_pos) (by rwa [hfin])
+      (ae_of_all _ fun x ↦ by rw [one_mul, Real.norm_of_nonneg (by positivity)])
+      (measurable_norm.pow_const _).aestronglyMeasurable
+  set a : ι → ℝ := fun _ ↦ -1 / 2
+  set Q : Set (ι → ℝ) := {x | ∀ i, x i ∈ Ioc (a i) (a i + 1)}
+  have hQm : MeasurableSet Q := MeasurableSet.univ_pi' fun i ↦ measurableSet_Ioc
+  have hQ : ∀ p ∈ Q, ‖p‖ ≤ 1 / 2 := fun p hp ↦
+    (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i ↦ by
+      have := hp i
+      simp only [a, mem_Ioc] at this
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [this.1, this.2]
+  have hQball : Q ⊆ ball 0 1 := fun p hp ↦
+    mem_ball_zero_iff.2 ((hQ p hp).trans_lt (by norm_num))
+  have hTQ : ∀ᵐ p ∂(volume.restrict Q), ‖T p‖ ≤ A * ‖p‖ ^ (-q) := by
+    rw [ae_restrict_iff' hQm]
+    have h0 : ∀ᵐ p ∂(volume : Measure (ι → ℝ)), p ≠ 0 := by
+      rw [ae_iff]
+      simp only [ne_eq, not_not, Set.ofPred_eq_eq_singleton]
+      exact measure_singleton _
+    filter_upwards [h0] with p hp hpQ
+    exact hT0 p hp ((hQ p hpQ).trans_lt hr)
+  rw [integrable_iff_integrableOn_preimage g a]
+  simp only [hgT]
+  refine Integrable.mono' ((hint1.mono_set hQball).const_mul A) ?_ hTQ
+  have hsub : Q \ {0} ⊆ {p | p ≠ 0 ∧ ‖p‖ < r} := fun p hp ↦ ⟨hp.2, (hQ p hp.1).trans_lt hr⟩
+  have := (hT.mono hsub).aestronglyMeasurable (μ := volume)
+    (hQm.diff (measurableSet_singleton 0))
+  rwa [Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton 0))] at this
+
 /-- **Fourier decay of a periodic function with a power singularity.** Let `d = |ι| ≥ 1`,
 `q < d < q + k` and `1/2 < r ≤ 1`. There is `C ≥ 0` such that, whenever `g` on the torus lifts to
 `T` on `ℝ^ι`, `T` is `C^k` on the punctured ball `{p | p ≠ 0 ∧ ‖p‖ < r}` (sup norm), and
@@ -399,14 +443,7 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
           rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hL1 1 one_pos]
       _ = ENNReal.ofReal (A * K1) := by rw [Real.one_rpow, one_mul, ← ENNReal.ofReal_mul hA]
   -- `g` is integrable on the torus
-  have hgint : Integrable g := by
-    rw [integrable_iff_integrableOn_preimage g a]
-    simp only [hgT]
-    refine Integrable.mono' (((hint1 1).mono_set hQball).const_mul A) ?_ hTQ
-    have hsub : Q \ {0} ⊆ U := fun p hp ↦ ⟨hp.2, (hQ p hp.1).trans_lt hr⟩
-    have := (hT.continuousOn.mono hsub).aestronglyMeasurable (μ := volume)
-      (hQm.diff (measurableSet_singleton 0))
-    rwa [Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton 0))] at this
+  have hgint : Integrable g := integrable_of_norm_le_rpow ι hq hr hgT hT.continuousOn hT0
   set R : ℝ := ‖n‖
   have hR0 : 0 ≤ R := norm_nonneg _
   have hdq : 0 ≤ d - q := by linarith
