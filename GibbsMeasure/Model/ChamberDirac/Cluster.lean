@@ -762,6 +762,16 @@ theorem norm_photonDiff_bondLink_sq_le (f : (X × SignedPerm (Fin (n + 1))) × s
 
 variable {w : Fin (n + 2) → ℝ}
 
+/-- The **chamber energy over a set `E` of photon sites**: the internal energies of the clusters
+over `E` and the energy of the bonds of type `n + 1` with both ends over `E`
+(`(f, 𝓛 f)_E` of FBM1 Prop 2.1). -/
+noncomputable def chamberEnergyOn (w : Fin (n + 2) → ℝ) (E : Finset X)
+    (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) : ℝ :=
+  ∑ k ∈ E, ∑ α, clusterEnergy w (fun g ↦ f ((k, g), α)) +
+    w (Fin.last (n + 1)) / 2 * ∑ a with a.1.1 ∈ E ∧
+      (chamberNeighbor p a.1 (Fin.last (n + 1))).1 ∈ E,
+        ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) a‖ ^ 2
+
 /-- **FBM1 Proposition 2.1, second bound, on a set `E` of photon sites**: with
 `c_* = min(w_{n+1}, λ_int) / (6 (n + 1))` (`18 = 6 · 3` in three dimensions) and the chamber
 measure `|O|⁻¹ ∑`,
@@ -888,6 +898,18 @@ theorem mul_sum_norm_photonDiff_sq_le_chamberEnergy (hw : ∀ i, 0 ≤ w i)
   simp only [mem_univ, and_self, filter_true] at h
   rw [chamberEnergy_eq_sum_clusterEnergy_add]
   exact h
+
+theorem internalGap_mul_sum_norm_clusterRemainder_le_chamberEnergyOn (hw : ∀ i, 0 ≤ w i)
+    (E : Finset X) (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    internalGap w * ∑ k ∈ E, ∑ g, ∑ α, ‖clusterRemainder f ((k, g), α)‖ ^ 2 ≤
+      chamberEnergyOn p u w E f := by
+  have h1 := internalGap_mul_sum_norm_clusterRemainder_le (fun i ↦ hw i.castSucc) E f
+  have h2 : 0 ≤ w (Fin.last (n + 1)) / 2 * ∑ a with a.1.1 ∈ E ∧
+      (chamberNeighbor p a.1 (Fin.last (n + 1))).1 ∈ E,
+        ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) a‖ ^ 2 :=
+    mul_nonneg (by linarith [hw (Fin.last (n + 1))]) (sum_nonneg fun _ _ ↦ by positivity)
+  rw [chamberEnergyOn]
+  linarith
 
 /-- **The upper bound of the chamber energy by the cluster decomposition** (FBM1 Prop 2.4,
 proof): `(f, 𝓛 f) ≤ (2 ∑_{i ≤ n} wᵢ + 3 w_{n+1}) ‖Q f‖² + (3 w_{n+1}/2) 2^(n+1) n! ‖∇_A J* f‖²` in

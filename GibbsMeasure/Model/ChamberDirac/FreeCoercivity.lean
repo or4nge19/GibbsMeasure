@@ -27,11 +27,14 @@ with `c_b > 0` depending only on the dimension, the weights and `ρ`.
 * `clusterRemainder_eq_and_chamberSchurSymbol_mulVec_eq`: the fibre equations of FBM1's proof,
   `h = H_m (f - D J v)` and `B_m v = J* f - J* D H_m f` for `u = J v + h`, `f = 𝒟_m(q) u`.
 * `exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq`: the fibre coercivity.
+* `sum_norm_sub_mean_sq_le_chamberEnergyOn` (chamber-poincare): on a set `E` of photon sites,
+  `‖f - P_E f‖²_E ≤ (c_E / c_* + 1/λ_int) (f, 𝓛_A f)_E` from a photon Poincaré constant `c_E`.
 
 ## Not proved here
 
 The passage from the fibres to the torus (the Fourier decomposition of the chamber operator at
-zero field) and the cube Poincaré inequality (chamber-poincare) of FBM1 Proposition 2.4.
+zero field), and the photon Poincaré inequality `c_E = ℓ_E²/8` on cubes that the chamber Poincaré
+inequality `sum_norm_sub_mean_sq_le_chamberEnergyOn` takes as its input.
 
 ## References
 
@@ -360,5 +363,91 @@ theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq
           ch * ((2 + 4 * c2 * β2 / cl2) * F / g ^ 2) := by gcongr
       _ = _ := by ring
   linarith
+
+/-! ### The chamber Poincaré inequality on a set of photon sites -/
+
+section Poincare
+
+/-- **The variance decomposition**: `∑ᵢ |c + qᵢ|² = N |c|² + ∑ᵢ |qᵢ|²` when `∑ᵢ qᵢ = 0`. -/
+theorem sum_norm_add_sq_of_sum_eq_zero {ι : Type*} [Fintype ι] (c : ℂ) (q : ι → ℂ)
+    (hq : ∑ i, q i = 0) :
+    ∑ i, ‖c + q i‖ ^ 2 = Fintype.card ι * ‖c‖ ^ 2 + ∑ i, ‖q i‖ ^ 2 := by
+  have h : ∀ i, ‖c + q i‖ ^ 2 = ‖c‖ ^ 2 + ‖q i‖ ^ 2 + 2 * (c * (starRingEnd ℂ) (q i)).re :=
+    fun i ↦ by simp only [Complex.sq_norm, Complex.normSq_add]
+  have hre : ∑ i, (c * (starRingEnd ℂ) (q i)).re = 0 := by
+    rw [← Complex.re_sum, ← mul_sum, ← map_sum, hq, map_zero, mul_zero, Complex.zero_re]
+  simp only [h, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum, hre, mul_zero,
+    add_zero]
+
+variable {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+  (p : (Fin (n + 1) → ℤ) →+ X) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+
+omit [DecidableEq s] [AddCommGroup X] [DecidableEq X] [Fintype X] in
+/-- **The cluster decomposition over a set `E` of photon sites, about a constant spinor `m`**:
+`‖f - J m‖²_E = |O| ‖J* f - m‖²_E + ‖Q f‖²_E`. -/
+theorem sum_norm_sub_sq_eq_card_mul_add (E : Finset X)
+    (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) (m : s → ℂ) :
+    ∑ k ∈ E, ∑ g, ∑ α, ‖f ((k, g), α) - m α‖ ^ 2 =
+      Fintype.card (SignedPerm (Fin (n + 1))) *
+          ∑ k ∈ E, ∑ α, ‖clusterMean f (k, α) - m α‖ ^ 2 +
+        ∑ k ∈ E, ∑ g, ∑ α, ‖clusterRemainder f ((k, g), α)‖ ^ 2 := by
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [sum_comm, mul_sum, sum_comm (s := univ (α := SignedPerm (Fin (n + 1)))),
+    ← sum_add_distrib]
+  refine sum_congr rfl fun α _ ↦ ?_
+  have h : ∀ g, f ((k, g), α) - m α =
+      (clusterMean f (k, α) - m α) + clusterRemainder f ((k, g), α) := fun g ↦ by
+    rw [clusterRemainder_apply]
+    ring
+  simp only [h]
+  exact sum_norm_add_sq_of_sum_eq_zero _ _ (sum_clusterRemainder_eq_zero f k α)
+
+/-- **FBM1 (chamber-poincare), reduced to the photon Poincaré inequality**: if
+`‖ξ - ⟨ξ⟩_E‖²_E ≤ c_E ‖∇_A ξ‖²_E` for the photon spinors over `E` (`⟨ξ⟩_E` the mean over `E`,
+the differences along the links in `E`), then for chamber fields
+`‖f - P_E f‖²_E ≤ (c_E / c_* + 1/λ_int) (f, 𝓛_A f)_E`, `P_E f` the mean over `E × O`. For a cube of
+side `ℓ_E = n` with `c_E = n²/8` this is FBM1's `C_P ℓ_E²`, `C_P = 1/(8 c_*) + 1/λ_int`
+(using `1 ≤ n²`). -/
+theorem sum_norm_sub_mean_sq_le_chamberEnergyOn (hw0 : ∀ i, 0 < w i) (E : Finset X)
+    {cE : ℝ} (hcE : 0 ≤ cE)
+    (hE : ∀ ξ : X × s → ℂ, ∑ k ∈ E, ∑ α, ‖ξ (k, α) - (E.card : ℂ)⁻¹ * ∑ k' ∈ E, ξ (k', α)‖ ^ 2 ≤
+      cE * ∑ l with l.1 ∈ E ∧ l.1 + p (Pi.single l.2 1) ∈ E, ∑ α, ‖photonDiff p u ξ l α‖ ^ 2)
+    (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    ∑ k ∈ E, ∑ g, ∑ α,
+        ‖f ((k, g), α) - (E.card : ℂ)⁻¹ * ∑ k' ∈ E, clusterMean f (k', α)‖ ^ 2 ≤
+      (cE / (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))) +
+        (internalGap w)⁻¹) * chamberEnergyOn p u w E f := by
+  have hw : ∀ i, 0 ≤ w i := fun i ↦ (hw0 i).le
+  have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
+  set cs := min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))
+  have hcs : 0 < cs := div_pos (lt_min (hw0 _) hlam) (by positivity)
+  set N : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)
+  have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
+  set En := chamberEnergyOn p u w E f
+  set G := ∑ l with l.1 ∈ E ∧ l.1 + p (Pi.single l.2 1) ∈ E,
+    ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2
+  set B := ∑ k ∈ E, ∑ g, ∑ α, ‖clusterRemainder f ((k, g), α)‖ ^ 2
+  rw [sum_norm_sub_sq_eq_card_mul_add E f]
+  have hA := hE (clusterMean f)
+  have hG : cs * G ≤ N⁻¹ * En := mul_sum_norm_photonDiff_sq_le p u (fun i ↦ hw _) (hw _) E f
+  have hB : internalGap w * B ≤ En :=
+    internalGap_mul_sum_norm_clusterRemainder_le_chamberEnergyOn p u hw E f
+  have hNG : N * G ≤ En / cs := by
+    rw [le_div_iff₀ hcs]
+    have := mul_le_mul_of_nonneg_left hG hN.le
+    rw [mul_inv_cancel_left₀ hN.ne'] at this
+    linarith
+  have hB' : B ≤ (internalGap w)⁻¹ * En := by
+    rw [le_inv_mul_iff₀ hlam]
+    exact hB
+  calc N * ∑ k ∈ E, ∑ α, ‖clusterMean f (k, α) - (E.card : ℂ)⁻¹ *
+        ∑ k' ∈ E, clusterMean f (k', α)‖ ^ 2 + B ≤ N * (cE * G) + B := by
+        gcongr
+    _ = cE * (N * G) + B := by ring
+    _ ≤ cE * (En / cs) + (internalGap w)⁻¹ * En := by gcongr
+    _ = _ := by ring
+
+end Poincare
 
 end AffineSignedPerm
