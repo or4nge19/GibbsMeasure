@@ -14,8 +14,8 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
 For a Hermitian matrix `A` whose rows sum to zero, with eigenvalues `λⱼ` and a zero eigenvalue
 `λ_k = 0`, every principal minor of size `n - 1` equals `n⁻¹ ∏_{j ≠ k} λⱼ`
-(`Matrix.IsHermitian.card_mul_det_submatrix_compl_eq_prod`): when `0` is a simple eigenvalue, this is
-the reduced determinant `det′ A / n`. For a graph Laplacian it reads
+(`Matrix.IsHermitian.card_mul_det_submatrix_compl_eq_prod`): when `0` is a simple eigenvalue,
+this is the reduced determinant `det′ A / n`. For a graph Laplacian it reads
 `n · det L_{V∖v} = ∏_{j ≠ k} λⱼ(L)` (`SimpleGraph.card_mul_det_lapMatrix_submatrix_compl_eq_prod`);
 for the scalar Laplacian `S = dᵀd` of a torus it is the Gram determinant of the exact cochains
 `d1_c`, `c ≠ 0`: `det ⟨d1_c, d1_{c'}⟩ = det′Δ₀ / V`.
