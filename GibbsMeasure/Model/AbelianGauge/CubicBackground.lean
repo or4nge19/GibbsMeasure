@@ -10,24 +10,25 @@ public import GibbsMeasure.Model.AbelianGauge.ChamberLawReflection
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Torus
 
 /-!
-# The boundary characters of the cubic torus as backgrounds
+# The boundary characters of the rectangular torus as backgrounds
 
-A fermion boundary character of the cubic torus `(ℤ/L)ⁿ⁺¹`, `L ≥ 1`, is
-`χ(L e_ν) = (-1)^{c ν}`. It is realized by the background link field
+A fermion boundary character of the rectangular torus `∏ᵢ ℤ/Lᵢ` of sides `L : Fin (n + 1) → ℕ`,
+`Lᵢ ≥ 1` (the coordinate tori `C(n₁, n₂, n₃)` of LPM1; the cubic torus of side `L₀` is
+`L = fun _ ↦ L₀`), is `χ(L_ν e_ν) = (-1)^{c {ν}}`. It is realized by the background link field
 `cubicBackground L c = (-1)^{seam c}`: `-1` on the links crossing the seam `x_ν = -1 → 0` of each
 direction `ν` with odd `c {ν}` (the seam cochain of `CubicalCochain.Torus`); its holonomy around
 the coordinate cycle in direction `ν` is `(-1)^{c {ν}}` (`prod_cubicBackground_line`). The
-antiperiodic torus `C(L)` of [M], [Q] is `c = 1`.
+antiperiodic tori of [M], [Q] are `c = 1`.
 
-On the even torus `L = 2N`, at the coordinate link and site mirrors `x_μ = -1/2` and `x_μ = 0`, a
-character with `c {μ}` odd is admissible: its background is the background of the character with
-`c {μ}` lowered by one, which is reflection invariant and trivial on the cut links, times the seam
-of the mirror, up to a gauge transformation (`cubicBackground_eq_mul_torusLink_seam`,
-`cubicBackground_eq_mul_torusSite_seam`). Hence the law `chamberLaw` with background
-`cubicBackground (2 * N) c` is reflection positive at these mirrors
-(`isReflectionPositiveOn_chamberLaw_cubicBackground_torusLink`, `…_torusSite`). If `c {μ}` is
-even, no decomposition of this form exists: the holonomy around the cycle normal to the mirror
-is `1` for the background, `-1` for the seam times any admissible background
+On the even cubic torus `(ℤ/2N)ⁿ⁺¹` (sides `fun _ ↦ 2 * N`), at the coordinate link and site
+mirrors `x_μ = -1/2` and `x_μ = 0`, a character with `c {μ}` odd is admissible: its background is
+the background of the character with `c {μ}` lowered by one, which is reflection invariant and
+trivial on the cut links, times the seam of the mirror, up to a gauge transformation
+(`cubicBackground_eq_mul_torusLink_seam`, `cubicBackground_eq_mul_torusSite_seam`). Hence the law
+`chamberLaw` with background `cubicBackground (fun _ ↦ 2 * N) c` is reflection positive at these
+mirrors (`isReflectionPositiveOn_chamberLaw_cubicBackground_torusLink`, `…_torusSite`). If
+`c {μ}` is even, no decomposition of this form exists: the holonomy around the cycle normal to the
+mirror is `1` for the background, `-1` for the seam times any admissible background
 (`not_exists_admissible_torusLink`, `not_exists_admissible_torusSite`).
 
 ## References
@@ -176,28 +177,29 @@ variable {n : ℕ}
 
 section Background
 
-variable (L : ℕ)
+variable (L : Fin (n + 1) → ℕ)
 
-/-- **The background of a boundary character of the cubic torus**: `(-1)^{seam c}`, i.e. `-1` on
-the links crossing the seam `x_ν = -1 → 0` of each direction `ν` with odd `c {ν}`. -/
+/-- **The background of a boundary character of the rectangular torus** of sides `L`:
+`(-1)^{seam c}`, i.e. `-1` on the links crossing the seam `x_ν = -1 → 0` of each direction `ν`
+with odd `c {ν}`. -/
 noncomputable def cubicBackground (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ) :
-    CubicalCell (Fin (n + 1) → ZMod L) (Fin (n + 1)) 1 → Circle :=
-  fun b ↦ (-1 : Circle) ^ seam (n := fun _ : Fin (n + 1) ↦ L) c b
+    CubicalCell (∀ i, ZMod (L i)) (Fin (n + 1)) 1 → Circle :=
+  fun b ↦ (-1 : Circle) ^ seam (n := L) c b
 
 /-- **The holonomy of the background** around the coordinate cycle of the `1`-subset `I` through
-`x` is `(-1)^{c I}`: the background realizes the character `χ(L e_ν) = (-1)^{c {ν}}`. -/
-theorem prod_cubicBackground_line [NeZero L] (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
-    (x : Fin (n + 1) → ZMod L) (I : Set.powersetCard (Fin (n + 1)) 1) :
-    ∏ y ∈ Finset.univ.filter (fun y : Fin (n + 1) → ZMod L ↦
+`x` is `(-1)^{c I}`: the background realizes the character `χ(L_ν e_ν) = (-1)^{c {ν}}`. -/
+theorem prod_cubicBackground_line [∀ i, NeZero (L i)] (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
+    (x : ∀ i, ZMod (L i)) (I : Set.powersetCard (Fin (n + 1)) 1) :
+    ∏ y ∈ Finset.univ.filter (fun y : ∀ i, ZMod (L i) ↦
         ∀ i ∉ (I : Finset (Fin (n + 1))), y i = x i), cubicBackground L c ⟨y, I⟩ =
       (-1 : Circle) ^ c I := by
-  have hpow : ∀ (s : Finset (Fin (n + 1) → ZMod L)) (f : (Fin (n + 1) → ZMod L) → ℤ),
+  have hpow : ∀ (s : Finset (∀ i, ZMod (L i))) (f : (∀ i, ZMod (L i)) → ℤ),
       ∏ y ∈ s, (-1 : Circle) ^ f y = (-1 : Circle) ^ ∑ y ∈ s, f y := by
     intro s f
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, zpow_add, ih]
-  have h := congrFun (periods_seam (n := fun _ : Fin (n + 1) ↦ L) x c) I
+  have h := congrFun (periods_seam (n := L) x c) I
   rw [periods_apply] at h
   rw [← h, ← hpow]
   exact Finset.prod_congr (by congr) fun _ _ ↦ rfl
@@ -205,7 +207,7 @@ theorem prod_cubicBackground_line [NeZero L] (c : Set.powersetCard (Fin (n + 1))
 /-- The background on the link `x → x + e ν`: `(-1)^{c {ν}}` on the seam `x_ν = -1`, `1`
 elsewhere. -/
 theorem cubicBackground_linkEquiv (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
-    (x : Fin (n + 1) → ZMod L) (ν : Fin (n + 1)) :
+    (x : ∀ i, ZMod (L i)) (ν : Fin (n + 1)) :
     cubicBackground L c (linkEquiv (x, ν)) =
       if x ν = -1 then (-1 : Circle) ^ c (Set.powersetCard.ofSingleton ν) else 1 := by
   rw [cubicBackground, seam_apply]
@@ -218,7 +220,7 @@ theorem cubicBackground_linkEquiv (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
 /-- The background is trivial on the links of a direction `ν` with even `c {ν}`. -/
 theorem cubicBackground_linkEquiv_of_even {c : Set.powersetCard (Fin (n + 1)) 1 → ℤ}
     {ν : Fin (n + 1)} (hc : Even (c (Set.powersetCard.ofSingleton ν)))
-    (x : Fin (n + 1) → ZMod L) :
+    (x : ∀ i, ZMod (L i)) :
     cubicBackground L c (linkEquiv (x, ν)) = 1 := by
   rw [cubicBackground_linkEquiv, hc.neg_one_zpow, ite_self]
 
@@ -319,8 +321,8 @@ is the reflection-invariant background of the character with `c {μ}` lowered by
 seam of the mirror, up to a gauge transformation. -/
 theorem cubicBackground_eq_mul_torusLink_seam (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
     (μ : Fin (n + 1)) (hc : Odd (c (Set.powersetCard.ofSingleton μ))) :
-    cubicBackground (2 * N) c =
-      cubicBackground (2 * N) (c - Pi.single (Set.powersetCard.ofSingleton μ) 1) *
+    cubicBackground (fun _ ↦ 2 * N) c =
+      cubicBackground (fun _ ↦ 2 * N) (c - Pi.single (Set.powersetCard.ofSingleton μ) 1) *
         (MirrorHeight.torusLink N μ).seam *
           gaugeLinkField (cubicTorusProjHom (n + 1) N) (torusLinkGauge N μ) := by
   funext b
@@ -348,7 +350,7 @@ theorem cubicBackground_eq_mul_torusLink_seam (c : Set.powersetCard (Fin (n + 1)
 theorem reflectLinkField_cubicBackground_torusLink (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
     (μ : Fin (n + 1)) (hc : Even (c (Set.powersetCard.ofSingleton μ))) :
     reflectLinkField (MirrorHeight.torusLink N μ).photon.toLatticeReflection
-      (cubicBackground (2 * N) c) = cubicBackground (2 * N) c := by
+      (cubicBackground (fun _ ↦ 2 * N) c) = cubicBackground (fun _ ↦ 2 * N) c := by
   funext b
   obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective b
   rw [reflectLinkField_linkEquiv, MirrorHeight.torusLink_photon_toFun,
@@ -363,7 +365,7 @@ theorem cubicBackground_eq_one_of_mem_cut_torusLink (c : Set.powersetCard (Fin (
     (μ : Fin (n + 1)) (hc : Even (c (Set.powersetCard.ofSingleton μ)))
     {b : CubicalCell (Fin (n + 1) → ZMod (2 * N)) (Fin (n + 1)) 1}
     (hb : b ∈ (MirrorHeight.torusLink N μ).photon.toLatticeReflection.cut 1) :
-    cubicBackground (2 * N) c b = 1 := by
+    cubicBackground (fun _ ↦ 2 * N) c b = 1 := by
   rw [MirrorHeight.torusLink_photon_cut, LatticeReflection.mem_torusLink_cut_iff] at hb
   obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective b
   obtain rfl : μ = ν := Finset.mem_singleton.1 hb.1
@@ -379,8 +381,8 @@ noncomputable def torusSiteGauge (μ : Fin (n + 1)) (x : Fin (n + 1) → ZMod (2
 /-- **A character odd in the normal direction is admissible at the site mirror.** -/
 theorem cubicBackground_eq_mul_torusSite_seam (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
     (μ : Fin (n + 1)) (hc : Odd (c (Set.powersetCard.ofSingleton μ))) :
-    cubicBackground (2 * N) c =
-      cubicBackground (2 * N) (c - Pi.single (Set.powersetCard.ofSingleton μ) 1) *
+    cubicBackground (fun _ ↦ 2 * N) c =
+      cubicBackground (fun _ ↦ 2 * N) (c - Pi.single (Set.powersetCard.ofSingleton μ) 1) *
         (MirrorHeight.torusSite N μ).seam *
           gaugeLinkField (cubicTorusProjHom (n + 1) N) (torusSiteGauge N μ) := by
   funext b
@@ -408,7 +410,7 @@ theorem cubicBackground_eq_mul_torusSite_seam (c : Set.powersetCard (Fin (n + 1)
 theorem reflectLinkField_cubicBackground_torusSite (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ)
     (μ : Fin (n + 1)) (hc : Even (c (Set.powersetCard.ofSingleton μ))) :
     reflectLinkField (MirrorHeight.torusSite N μ).photon.toLatticeReflection
-      (cubicBackground (2 * N) c) = cubicBackground (2 * N) c := by
+      (cubicBackground (fun _ ↦ 2 * N) c) = cubicBackground (fun _ ↦ 2 * N) c := by
   funext b
   obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective b
   rw [reflectLinkField_linkEquiv, MirrorHeight.torusSite_photon_toFun,
@@ -438,7 +440,7 @@ theorem isReflectionPositiveOn_chamberLaw_cubicBackground_torusLink
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, 0 ≤ w i)
     (hρ : |ρ| ≤ 1) (M : ℝ) (hr : 0 < r) :
     RandomField.IsReflectionPositiveOn
-      ((chamberLaw (cubicTorusProjHom (n + 1) N) σ w ρ M (cubicBackground (2 * N) c) r).map
+      ((chamberLaw (cubicTorusProjHom (n + 1) N) σ w ρ M (cubicBackground (fun _ ↦ 2 * N) c) r).map
         (fieldStrength _ r 1))
       (pullback (R := ℝ) (torusReflAt N μ) (LatticeReflection.torusLink N μ).dirs
         (LatticeReflection.torusLink N μ).sign (Pi.single · 1) 2)
@@ -460,7 +462,7 @@ theorem isReflectionPositiveOn_chamberLaw_cubicBackground_torusSite
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, 0 ≤ w i)
     (hρ : |ρ| ≤ 1) (M : ℝ) (hr : 0 < r) :
     RandomField.IsReflectionPositiveOn
-      ((chamberLaw (cubicTorusProjHom (n + 1) N) σ w ρ M (cubicBackground (2 * N) c) r).map
+      ((chamberLaw (cubicTorusProjHom (n + 1) N) σ w ρ M (cubicBackground (fun _ ↦ 2 * N) c) r).map
         (fieldStrength _ r 1))
       (pullback (R := ℝ) (hatReflAt N μ) (LatticeReflection.torusLink N μ).dirs
         (LatticeReflection.torusLink N μ).sign (Pi.single · 1) 2)
@@ -485,7 +487,7 @@ theorem not_exists_admissible_torusLink (c : Set.powersetCard (Fin (n + 1)) 1 �
       (g : (Fin (n + 1) → ZMod (2 * N)) → Circle),
       reflectLinkField (MirrorHeight.torusLink N μ).photon.toLatticeReflection τ₀ = τ₀ ∧
       (∀ b ∈ (MirrorHeight.torusLink N μ).photon.toLatticeReflection.cut 1, τ₀ b = 1) ∧
-      cubicBackground (2 * N) c =
+      cubicBackground (fun _ ↦ 2 * N) c =
         τ₀ * (MirrorHeight.torusLink N μ).seam *
           gaugeLinkField (cubicTorusProjHom (n + 1) N) g := by
   rintro ⟨τ₀, g, hτ₀, hcut, h⟩
@@ -502,7 +504,7 @@ theorem not_exists_admissible_torusSite (c : Set.powersetCard (Fin (n + 1)) 1 �
     ¬ ∃ (τ₀ : CubicalCell (Fin (n + 1) → ZMod (2 * N)) (Fin (n + 1)) 1 → Circle)
       (g : (Fin (n + 1) → ZMod (2 * N)) → Circle),
       reflectLinkField (MirrorHeight.torusSite N μ).photon.toLatticeReflection τ₀ = τ₀ ∧
-      cubicBackground (2 * N) c =
+      cubicBackground (fun _ ↦ 2 * N) c =
         τ₀ * (MirrorHeight.torusSite N μ).seam *
           gaugeLinkField (cubicTorusProjHom (n + 1) N) g := by
   rintro ⟨τ₀, g, hτ₀, h⟩
