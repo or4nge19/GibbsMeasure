@@ -15,8 +15,8 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Co
 
 For a graph `G` of incompatibilities on polymers `α`, activities `w : α → 𝔸` in a commutative
 complex Banach algebra (`ℂ`, or the even Grassmann elements with a submultiplicative coefficient
-norm) and a finite family `Λ`, the partition function `G.indepPartitionFunction w Λ` (Mathlib PR #42888) is the
-exponential of the **cluster series**
+norm) and a finite family `Λ`, the partition function `G.indepPartitionFunction w Λ` (Mathlib
+PR #42888) is the exponential of the **cluster series**
 
 `∑ₙ G.clusterTerm w Λ n`, `G.clusterTerm w Λ n = (n!)⁻¹ ∑_{X ∈ Λⁿ} φᵀ(X) ∏ᵢ w (X i)`,
 
