@@ -659,3 +659,8 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.Gaussian
 public import GibbsMeasure.Model.LatticeGauge.Abelian.Landau
 public import GibbsMeasure.Model.LatticeGauge.FlatHessian
 public import GibbsMeasure.Model.LatticeGauge.FlatPath
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Coercive
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.BoxPoincare
+public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.Torus
+public import GibbsMeasure.Model.LatticeGauge.LocalGreen
+public import GibbsMeasure.Model.LatticeGauge.Abelian.Fourier
