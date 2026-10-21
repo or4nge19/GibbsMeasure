@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.SliceKernel
 public import GibbsMeasure.Model.AbelianGauge.SlicePath
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Separable
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.Trace
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 /-!
 # The slice transfer operators
@@ -72,6 +73,35 @@ theorem integral_sliceMeasure [Fintype I] {E : Type*} [NormedAddCommGroup E] [No
   rw [integral_prod_symm f hf, integral_fintype (μ := Measure.count)
     (f := fun i ↦ ∫ c, f (c, i)) hf.integral_prod_right]
   simp [measureReal_def]
+
+omit [Fintype X] in
+/-- **The configurations form a countably generated measurable space**: the σ-algebra is the
+pullback of that of the box representatives, `mk ∘ boxRep = id`. -/
+theorem countablyGenerated_configuration [Finite X] (hr : r ≠ 0) :
+    MeasurableSpace.CountablyGenerated (Configuration e r k) := by
+  have h : (inferInstance : MeasurableSpace (Configuration e r k)) =
+      MeasurableSpace.comap (boxRep e r k) inferInstance := by
+    refine le_antisymm (fun s hs ↦ ⟨QuotientAddGroup.mk ⁻¹' s, measurable_mk hs, ?_⟩)
+      (measurable_boxRep hr).comap_le
+    ext c
+    simp [mk_boxRep]
+  have hc := MeasurableSpace.CountablyGenerated.comap (boxRep e r k)
+  rw [← h] at hc
+  exact hc
+
+/-- **The slice Hilbert space has a countable Hilbert basis**: the configuration space is
+countably generated and the slice measure `s`-finite, so `L²(G × I)` is separable. -/
+theorem exists_countable_hilbertBasis_slice [Finite I] (hr : 0 < r) :
+    ∃ (w : Set (Lp ℂ 2 (sliceMeasure e r k I))) (_ : Countable w),
+      Nonempty (HilbertBasis w ℂ (Lp ℂ 2 (sliceMeasure e r k I))) := by
+  have := countablyGenerated_configuration (e := e) (k := k) hr.ne'
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
+  have : MeasurableSpace.CountablyGenerated (Configuration e r k × I) := inferInstance
+  have : SFinite (sliceMeasure e r k I) := inferInstance
+  have : MeasureTheory.IsSeparable (sliceMeasure e r k I) := inferInstance
+  have : SecondCountableTopology (Lp ℂ 2 (sliceMeasure e r k I)) :=
+    MeasureTheory.Lp.SecondCountableTopology
+  exact exists_countable_hilbertBasis ℂ _
 
 /-- A function on the slice space is integrable if each of its mode components is. -/
 theorem integrable_sliceMeasure [Finite I] {E : Type*} [NormedAddCommGroup E] (hr : 0 < r)
