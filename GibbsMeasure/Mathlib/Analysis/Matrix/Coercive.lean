@@ -345,4 +345,24 @@ theorem two_mul_re_dotProduct_sub_le_re_dotProduct_inv_mulVec {B : Matrix ι ι 
   simp only [map_sub, RCLike.star_def, conj_re] at h0
   linarith
 
+/-- **Inverting a bound of the quadratic form**: if `B` is Hermitian, invertible, with nonnegative
+quadratic form, and `P Re ⟨v, B v⟩ ≤ Λ ‖v‖²` for every `v` (`0 < P`, `0 < Λ`), then
+`P ‖f‖² ≤ Λ Re ⟨f, B⁻¹ f⟩`: `B ≤ Λ / P` gives `B⁻¹ ≥ P / Λ`. -/
+theorem mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec {B : Matrix ι ι 𝕜}
+    (hH : B.IsHermitian) (hpos : ∀ v, 0 ≤ re (star v ⬝ᵥ (B *ᵥ v))) (hB : IsUnit B) {P Λ : ℝ}
+    (hP : 0 < P) (hΛ : 0 < Λ) (hle : ∀ v, P * re (star v ⬝ᵥ (B *ᵥ v)) ≤ Λ * re (star v ⬝ᵥ v))
+    (f : ι → 𝕜) :
+    P * re (star f ⬝ᵥ f) ≤ Λ * re (star f ⬝ᵥ (B⁻¹ *ᵥ f)) := by
+  set t : ℝ := P / Λ
+  have ht : t * Λ = P := div_mul_cancel₀ _ hΛ.ne'
+  have ht0 : 0 ≤ t := by positivity
+  have hvar := two_mul_re_dotProduct_sub_le_re_dotProduct_inv_mulVec hH hpos hB
+    ((t : 𝕜) • f) f
+  simp only [star_smul, RCLike.star_def, conj_ofReal, smul_dotProduct, mulVec_smul,
+    dotProduct_smul, smul_eq_mul, re_ofReal_mul] at hvar
+  have hB' := mul_le_mul_of_nonneg_left (hle f) ht0
+  rw [← ht] at hB' ⊢
+  have hf := re_star_dotProduct_nonneg f
+  nlinarith [mul_le_mul_of_nonneg_left hvar hΛ.le]
+
 end Matrix

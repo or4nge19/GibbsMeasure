@@ -69,6 +69,10 @@ uniformly in `k`, `L` and `N`:
   `‖curl B‖² ≤ 16 d ‖B‖²` (`sum_sq_curl_le`). In `d = 4`, `Q G Q* ≥ (a + 64 (π / 2) ^ 12)⁻¹`
   uniformly in `L` and `N`: the vector analogue of the bound on `Q' G' Q'*` of CMP 95 §E (p. 26),
   and a uniform lower bound in (1.100).
+* `pow_mul_dotProduct_le_mul_dotProduct_axial`: the same in axial gauge, for
+  `S = T (Dᵀ D + Tᵀ T)⁻¹ Tᵀ`, `D = curl ∘ E`, `T = Q ∘ E`, whose inverse minus `1` is the effective
+  form: `L ^ 4 ‖B‖² ≤ (L ^ 4 + 16 d (π / 2) ^ (2 d + 4) L ^ d) ⟨B, S B⟩`. Both are the inversion
+  `Matrix.mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec` of the upper bound of (1.67).
 
 ## References
 
@@ -1168,24 +1172,54 @@ theorem pow_mul_dotProduct_le_mul_dotProduct_landau {a : ℝ} (ha : 0 < a)
       have h2 := mul_le_mul_of_nonneg_left h16 (mul_nonneg hC hLd)
       simp only [Λ]
       nlinarith
-  -- the variational principle for `S⁻¹` with the trial vector `(L ^ 4 / Λ) B`
-  set t : ℝ := (L : ℝ) ^ 4 / Λ
-  have ht : t * Λ = (L : ℝ) ^ 4 := div_mul_cancel₀ _ hΛ.ne'
-  have ht0 : 0 ≤ t := by positivity
-  have hvar := two_mul_re_dotProduct_sub_le_re_dotProduct_inv_mulVec hS.inv.isHermitian
-    hS.inv.posSemidef.dotProduct_mulVec_nonneg hS.inv.isUnit (t • B) B
-  rw [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det S).1 hS.isUnit)] at hvar
-  simp only [star_trivial, RCLike.re_to_real, smul_dotProduct, mulVec_smul, dotProduct_smul,
-    smul_eq_mul] at hvar
-  have hKB := mul_le_mul_of_nonneg_left (hK B) ht0
-  calc (L : ℝ) ^ 4 * (B ⬝ᵥ B) = 2 * ((L : ℝ) ^ 4 * (B ⬝ᵥ B)) - (L : ℝ) ^ 4 * (B ⬝ᵥ B) := by
-        ring
-    _ ≤ 2 * ((L : ℝ) ^ 4 * (B ⬝ᵥ B)) - t * ((L : ℝ) ^ 4 * (B ⬝ᵥ (S⁻¹ *ᵥ B))) := by
-        rw [← ht] at hKB ⊢
-        nlinarith
-    _ = Λ * (2 * (t * (B ⬝ᵥ B)) - t * (t * (B ⬝ᵥ (S⁻¹ *ᵥ B)))) := by
-        rw [← ht]
-        ring
-    _ ≤ Λ * (B ⬝ᵥ (S *ᵥ B)) := mul_le_mul_of_nonneg_left hvar hΛ.le
+  have h := mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec hS.inv.isHermitian
+    hS.inv.posSemidef.dotProduct_mulVec_nonneg hS.inv.isUnit hP hΛ (fun v ↦ by simpa using hK v) B
+  rw [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det S).1 hS.isUnit)] at h
+  simpa using h
+
+/-- **The block-averaged propagator in axial gauge is bounded below**: with `D = curl ∘ E`,
+`T = Q ∘ E` (`E` the extension by zero from the links off the axial trees) and
+`S = T (Dᵀ D + Tᵀ T)⁻¹ Tᵀ`, `L ^ 4 ‖B‖² ≤ (L ^ 4 + 16 d (π / 2) ^ (2 d + 4) L ^ d) ⟨B, S B⟩`.
+`S⁻¹ - 1` is the effective form (`effectiveForm`), bounded above by the upper bound of CMP 95
+(1.67). In `d = 4`, `S ≥ (1 + 64 (π / 2) ^ 12)⁻¹`, uniformly in `L` and `N`. -/
+theorem pow_mul_dotProduct_le_mul_dotProduct_axial (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    (L : ℝ) ^ 4 * (B ⬝ᵥ B) ≤
+      ((L : ℝ) ^ 4 + 16 * Fintype.card ι * (Real.pi / 2) ^ (2 * Fintype.card ι + 4) *
+          L ^ Fintype.card ι) *
+        (B ⬝ᵥ ((axialBlockAverage L N o *
+          ((curlMatrix ι (L * N) * axialExtendMatrix L N o)ᵀ *
+              (curlMatrix ι (L * N) * axialExtendMatrix L N o) +
+            (axialBlockAverage L N o)ᵀ * axialBlockAverage L N o)⁻¹ *
+          (axialBlockAverage L N o)ᵀ) *ᵥ B)) := by
+  set D := curlMatrix ι (L * N) * axialExtendMatrix L N o
+  set T := axialBlockAverage L N o
+  have hD := curl_eq_zero_of_curlMatrix_mulVec_eq_zero (ι := ι) (M := L * N)
+  have hM : (Dᵀ * D + Tᵀ * T).PosDef :=
+    posDef_transpose_mul_add_transpose_mul (axial_nondegenerate ho ho' hD)
+  set S := T * (Dᵀ * D + Tᵀ * T)⁻¹ * Tᵀ
+  have hS : S.PosDef := hM.inv.mul_mul_transpose_same injective_vecMul_axialBlockAverage
+  set C : ℝ := (Real.pi / 2) ^ (2 * Fintype.card ι + 4)
+  set Λ : ℝ := L ^ 4 + 16 * Fintype.card ι * C * L ^ Fintype.card ι
+  have hLpos : (0 : ℝ) < L := by exact_mod_cast NeZero.pos L
+  have hP : (0 : ℝ) < (L : ℝ) ^ 4 := by positivity
+  have hΛ : 0 < Λ := by positivity
+  have hK : ∀ v : LatticeLink (ι → ZMod N) ι → ℝ, (L : ℝ) ^ 4 * (v ⬝ᵥ (S⁻¹ *ᵥ v)) ≤ Λ * (v ⬝ᵥ v) :=
+    fun v ↦ by
+      have he := dotProduct_mulVec_effectiveForm_eq (L := L) (N := N) ho ho' hD v
+      rw [effectiveForm, sub_mulVec, one_mulVec, dotProduct_sub] at he
+      have hup := pow_mul_blockForm_le_mul_dotProduct_curlMatrix (L := L) ho ho' v
+      have h16 := sum_sq_curl_le v
+      have hvv : ∑ l, v l ^ 2 = v ⬝ᵥ v := sum_congr rfl fun l _ ↦ sq _
+      rw [hvv, ← dotProduct_curlMatrix_mulVec_self] at h16
+      have hC : 0 ≤ C := by positivity
+      have hLd : (0 : ℝ) ≤ (L : ℝ) ^ Fintype.card ι := by positivity
+      have h2 := mul_le_mul_of_nonneg_left h16 (mul_nonneg hC hLd)
+      simp only [Λ]
+      nlinarith
+  have h := mul_re_dotProduct_le_mul_re_dotProduct_inv_mulVec hS.inv.isHermitian
+    hS.inv.posSemidef.dotProduct_mulVec_nonneg hS.inv.isUnit hP hΛ (fun v ↦ by simpa using hK v) B
+  rw [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det S).1 hS.isUnit)] at h
+  simpa using h
 
 end LatticeGauge.Abelian
