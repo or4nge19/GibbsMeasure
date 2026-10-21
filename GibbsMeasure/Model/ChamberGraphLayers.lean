@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberGraph
+public import GibbsMeasure.Model.ChamberDirac
 
 /-!
 # The thin layers of the chamber graph
@@ -46,6 +47,9 @@ numbers them `thinLayer μ g ∈ {0, …, 2n + 1}` and the sites globally by
 * `thinLayer_mul_wallReflection_upwardType`, `chamberLayerIndex_mul_wallReflection_eq_sub_one_iff`
   ([LP1, §8.2], the recursion `R^±_𝕃`): the matching neighbour `x'` of `x` lies in the next thin
   layer and has exactly one neighbour in the layer of `x`, namely `x`.
+* `siteLayer`, `siteLayer_chamberNeighbor`: the layer index of the chamber sites over a torus `X`,
+  modulo `N`, from a height `H : X →+ ZMod N` with `H (p v) = (2n + 2) v_μ`, and its change along
+  the bonds.
 
 ## References
 
@@ -588,5 +592,45 @@ theorem chamberLayerIndex_mul_wallReflection_eq_sub_one_iff (μ : Fin (n + 1))
 theorem mul_wallReflection_mul_wallReflection_self (g : AffineSignedPerm (Fin (n + 1)))
     (i : Fin (n + 2)) : g * wallReflection i * wallReflection i = g := by
   rw [mul_assoc, wallReflection_mul_self, mul_one]
+
+/-! ### Layers of the chamber sites over a torus -/
+
+section Torus
+
+variable {X : Type*} [AddCommGroup X] {N : ℕ}
+
+/-- **The layer of a chamber site `(k, r)` over `X`** in direction `μ`, modulo `N`: `H k` plus its
+thin layer, for a height `H : X →+ ZMod N` with `H (p v) = (2n + 2) v_μ`
+(`siteLayer_chamberNeighbor`); the image of `chamberLayerIndex`. -/
+def siteLayer (H : X →+ ZMod N) (μ : Fin (n + 1)) (x : X × SignedPerm (Fin (n + 1))) : ZMod N :=
+  H x.1 + ((thinLayer μ (inr x.2) : ℕ) : ZMod N)
+
+/-- **The layer along a bond** ([LP1, §8.2]): it rises by one along the upward type of the thin
+layer, falls by one along the downward type, and is unchanged along the others. -/
+theorem siteLayer_chamberNeighbor {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    siteLayer H μ (chamberNeighbor p x i) = siteLayer H μ x +
+      if i = upwardType (thinLayer μ (inr x.2)) then 1
+      else if i = downwardType (thinLayer μ (inr x.2)) then -1 else 0 := by
+  have h := chamberLayerIndex_mul_wallReflection μ (inr x.2) i
+  have hg : chamberLayerIndex μ (inr x.2 * wallReflection i) =
+      (2 * n + 2) * (x.2 • translationPart (wallReflection i : AffineSignedPerm (Fin (n + 1)))) μ +
+        (thinLayer μ (inr (x.2 * (wallReflection i : AffineSignedPerm (Fin (n + 1))).right)) :
+          ℕ) := by
+    rw [chamberLayerIndex, translationPart_mul, translationPart_inr, zero_add]
+    rfl
+  have h0 : chamberLayerIndex μ (inr x.2) = (thinLayer μ (inr x.2) : ℕ) := by
+    rw [chamberLayerIndex, translationPart_inr]
+    simp
+  rw [hg, h0] at h
+  have hc := congrArg (fun z : ℤ ↦ (z : ZMod N)) h
+  simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast] at hc
+  simp only [siteLayer, chamberNeighbor, chamberAct, map_add, hH]
+  push_cast at hc ⊢
+  rw [add_assoc, hc]
+  split_ifs <;> ring
+
+end Torus
 
 end AffineSignedPerm
