@@ -714,3 +714,5 @@ public import GibbsMeasure.Model.AbelianGauge.DiagonalMirror
 public import GibbsMeasure.Model.AbelianGauge.CubicBackground
 public import GibbsMeasure.Model.AbelianGauge.CubicCharacter
 public import GibbsMeasure.Model.AbelianGauge.CubicSymmetry
+public import GibbsMeasure.Mathlib.Algebra.Ring.GeomSum
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineAverage
