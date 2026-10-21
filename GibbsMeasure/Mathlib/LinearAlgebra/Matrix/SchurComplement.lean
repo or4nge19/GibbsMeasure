@@ -57,31 +57,34 @@ variable (hJ : J' * J = 1)
 include hJ
 
 omit [DecidableEq ι] in
-theorem mul_mul_self_eq : J * J' * (J * J') = J * J' := by
+theorem mul_mul_self_eq_of_mul_eq_one : J * J' * (J * J') = J * J' := by
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc J', hJ, Matrix.one_mul]
 
-theorem mul_one_sub_mul : J' * (1 - J * J') = 0 := by
+theorem mul_one_sub_mul_eq_zero_of_mul_eq_one : J' * (1 - J * J') = 0 := by
   rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hJ, Matrix.one_mul, sub_self]
 
-theorem one_sub_mul_mul : (1 - J * J') * J = 0 := by
+theorem one_sub_mul_mul_eq_zero_of_mul_eq_one : (1 - J * J') * J = 0 := by
   rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc, hJ, Matrix.mul_one, sub_self]
 
-theorem one_sub_mul_mul_one_sub : (1 - J * J') * (1 - J * J') = 1 - J * J' := by
-  rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, mul_mul_self_eq hJ]
+theorem one_sub_mul_mul_one_sub_of_mul_eq_one : (1 - J * J') * (1 - J * J') = 1 - J * J' := by
+  rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one,
+    mul_mul_self_eq_of_mul_eq_one hJ]
   abel
 
-theorem mul_mul_one_sub : J * J' * (1 - J * J') = 0 := by
-  rw [Matrix.mul_assoc, mul_one_sub_mul hJ, Matrix.mul_zero]
+theorem mul_mul_one_sub_eq_zero_of_mul_eq_one : J * J' * (1 - J * J') = 0 := by
+  rw [Matrix.mul_assoc, mul_one_sub_mul_eq_zero_of_mul_eq_one hJ, Matrix.mul_zero]
 
-theorem one_sub_mul_mul_mul : (1 - J * J') * (J * J') = 0 := by
-  rw [← Matrix.mul_assoc, one_sub_mul_mul hJ, Matrix.zero_mul]
+theorem one_sub_mul_mul_mul_eq_zero_of_mul_eq_one : (1 - J * J') * (J * J') = 0 := by
+  rw [← Matrix.mul_assoc, one_sub_mul_mul_eq_zero_of_mul_eq_one hJ, Matrix.zero_mul]
 
 theorem mul_splitHeavyInverse : J' * splitHeavyInverse J J' A = 0 := by
-  rw [splitHeavyInverse, ← Matrix.mul_assoc, ← Matrix.mul_assoc, mul_one_sub_mul hJ,
+  rw [splitHeavyInverse, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+    mul_one_sub_mul_eq_zero_of_mul_eq_one hJ,
     Matrix.zero_mul, Matrix.zero_mul]
 
 theorem splitHeavyInverse_mul : splitHeavyInverse J J' A * J = 0 := by
-  rw [splitHeavyInverse, Matrix.mul_assoc, one_sub_mul_mul hJ, Matrix.mul_zero]
+  rw [splitHeavyInverse, Matrix.mul_assoc, one_sub_mul_mul_eq_zero_of_mul_eq_one hJ,
+    Matrix.mul_zero]
 
 /-- `J' (J - H A J) = 1`: the vector `u = (J - H A J) v` has light part `v`. -/
 theorem mul_sub_splitHeavyInverse_mul :
@@ -93,21 +96,23 @@ variable {A} (hA : IsUnit ((1 - J * J') * A * (1 - J * J') + J * J').det)
 include hA
 
 /-- `P M = P` and `M P = P` for `M = (Q A Q + P)⁻¹`. -/
-theorem mul_mul_inv_eq :
+theorem mul_mul_inv_splitBlock_eq :
     J * J' * ((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ = J * J' := by
   have h : J * J' * ((1 - J * J') * A * (1 - J * J') + J * J') = J * J' := by
-    rw [Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc, mul_mul_one_sub hJ,
-      Matrix.zero_mul, Matrix.zero_mul, zero_add, mul_mul_self_eq hJ]
+    rw [Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      mul_mul_one_sub_eq_zero_of_mul_eq_one hJ,
+      Matrix.zero_mul, Matrix.zero_mul, zero_add, mul_mul_self_eq_of_mul_eq_one hJ]
   calc J * J' * ((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ =
         J * J' * ((1 - J * J') * A * (1 - J * J') + J * J') *
           ((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ := by rw [h]
     _ = J * J' := by rw [Matrix.mul_assoc, mul_nonsing_inv _ hA, Matrix.mul_one]
 
-theorem inv_mul_mul_eq :
+theorem inv_splitBlock_mul_mul_eq :
     ((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ * (J * J') = J * J' := by
   have h : ((1 - J * J') * A * (1 - J * J') + J * J') * (J * J') = J * J' := by
-    rw [Matrix.add_mul, Matrix.mul_assoc ((1 - J * J') * A), one_sub_mul_mul_mul hJ,
-      Matrix.mul_zero, zero_add, mul_mul_self_eq hJ]
+    rw [Matrix.add_mul, Matrix.mul_assoc ((1 - J * J') * A),
+      one_sub_mul_mul_mul_eq_zero_of_mul_eq_one hJ,
+      Matrix.mul_zero, zero_add, mul_mul_self_eq_of_mul_eq_one hJ]
   calc ((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ * (J * J') =
         ((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ *
           (((1 - J * J') * A * (1 - J * J') + J * J') * (J * J')) := by rw [h]
@@ -120,8 +125,9 @@ theorem one_sub_mul_mul_splitHeavyInverse :
       1 - J * J' := by
     set S := (1 - J * J') * A * (1 - J * J') + J * J' with hS
     have hP : (1 - J * J') * A * (1 - J * J') = S - J * J' := by rw [hS]; abel
-    rw [hP, Matrix.sub_mul, mul_nonsing_inv _ hA, mul_mul_inv_eq hJ hA]
-  rw [splitHeavyInverse, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h1, one_sub_mul_mul_one_sub hJ]
+    rw [hP, Matrix.sub_mul, mul_nonsing_inv _ hA, mul_mul_inv_splitBlock_eq hJ hA]
+  rw [splitHeavyInverse, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h1,
+    one_sub_mul_mul_one_sub_of_mul_eq_one hJ]
 
 /-- **`H` inverts `Q A Q` on the right of `ran Q`**: `H A Q = Q`. -/
 theorem splitHeavyInverse_mul_mul_one_sub :
@@ -130,12 +136,12 @@ theorem splitHeavyInverse_mul_mul_one_sub :
       1 - J * J' := by
     set S := (1 - J * J') * A * (1 - J * J') + J * J' with hS
     have hP : (1 - J * J') * A * (1 - J * J') = S - J * J' := by rw [hS]; abel
-    rw [hP, Matrix.mul_sub, nonsing_inv_mul _ hA, inv_mul_mul_eq hJ hA]
+    rw [hP, Matrix.mul_sub, nonsing_inv_mul _ hA, inv_splitBlock_mul_mul_eq hJ hA]
   calc splitHeavyInverse J J' A * A * (1 - J * J') =
         (1 - J * J') * (((1 - J * J') * A * (1 - J * J') + J * J')⁻¹ *
           ((1 - J * J') * A * (1 - J * J'))) := by
         simp only [splitHeavyInverse, Matrix.mul_assoc]
-    _ = 1 - J * J' := by rw [h1, one_sub_mul_mul_one_sub hJ]
+    _ = 1 - J * J' := by rw [h1, one_sub_mul_mul_one_sub_of_mul_eq_one hJ]
 
 /-- **The Schur complement is `A` on the solutions of `Q A u = 0`**:
 `A (J - H A J) = J B`, `B = splitSchur J J' A`. -/

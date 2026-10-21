@@ -40,8 +40,8 @@ dimension, for every `U(1)` link field `u` and real weights.
   `Re ⟨f, 𝒟 f⟩ = m ‖f‖² + (ρ/2) (f, 𝓛_A f)`, `m = M - (ρ/2) ∑ᵢ wᵢ`;
   `chamberEnergy_eq_sum_clusterEnergy_add` splits it into the internal energies of the clusters
   and the energy of the bonds of type `n + 1`.
-* `bondLink`: the photon link under a bond of type `n + 1`; `sum_bondLink`: each link carries
-  `2^(n+1) n!` sites (FBM1's two octets `𝒪_{±v}`, `8 + 8` in three dimensions);
+* `bondLinkCoord`: the photon link under a bond of type `n + 1`; `sum_bondLinkCoord`: each link
+  carries `2^(n+1) n!` sites (FBM1's two octets `𝒪_{±v}`, `8 + 8` in three dimensions);
   `sum_apply_right_zero_left`: each `(μ, σ)` is `g e₀ = σ e_μ` for `2^n n!` linear parts.
 * `clusterLiftMatrix`, `clusterMeanMatrix`: `J` and `J*` as matrices, `J* J = 1`;
   `star_clusterLift_dotProduct`: `⟨J ζ, y⟩ = |O| ⟨ζ, J* y⟩`.
@@ -54,7 +54,8 @@ dimension, for every `U(1)` link field `u` and real weights.
 * `mul_sum_norm_photonDiff_sq_le` (on `E`: energy of the bonds with both ends over `E`, photon
   differences along the links in `E`) and `mul_sum_norm_photonDiff_sq_le_chamberEnergy`:
   `c_* ‖∇_A J* f‖² ≤ |O|⁻¹ (f, 𝓛_A f)` with `c_* = min(w_{n+1}, λ_int) / (6 (n + 1))`, FBM1's
-  `min(w₃, λ_int)/18`; the proof is FBM1's bond decomposition (`norm_photonDiff_bondLink_sq_le`).
+  `min(w₃, λ_int)/18`; the proof is FBM1's bond decomposition
+  (`norm_photonDiff_bondLinkCoord_sq_le`).
 * `sum_norm_clusterRemainder_chamberDirac_mulVec_clusterLift_sq_le` and
   `norm_clusterLift_dotProduct_chamberDirac_mulVec_clusterRemainder_sq_le` (FBM1
   (offdiagonal-bound)), for a Hermitian Clifford family and balanced weights:
@@ -631,11 +632,12 @@ theorem card_signedPerm_eq : Fintype.card (SignedPerm (Fin (n + 1))) =
 
 variable {X : Type*} [AddCommGroup X] (p : (Fin (n + 1) → ℤ) →+ X)
 
-/-- The **photon link under the bond of type `n + 1`** at a chamber site `x = (k, g)`: with
-`μ = g.right 0`, the link `(k, μ)` from `k` to `k + e_μ` if `g e₀ = e_μ`, and the link
-`(k - e_μ, μ)` if `g e₀ = -e_μ` (`chamberNeighbor_last_fst`). Its `2^(n+1) n!` sites over each
-link form the two octets of FBM1 §2.1 (`sum_bondLink`). -/
-def bondLink (x : X × SignedPerm (Fin (n + 1))) : X × Fin (n + 1) :=
+/-- The **coordinates of the photon link under the bond of type `n + 1`** at a chamber site
+`x = (k, g)`: with `μ = g.right 0`, the link `(k, μ)` from `k` to `k + e_μ` if `g e₀ = e_μ`, and the
+link `(k - e_μ, μ)` if `g e₀ = -e_μ` (`chamberNeighbor_last_fst`); the cell itself is
+`linkEquiv (bondLinkCoord p x) = bondLink p x` (`Model/ChamberDirac/Mirror`). Its `2^(n+1) n!`
+sites over each link form the two octets of FBM1 §2.1 (`sum_bondLinkCoord`). -/
+def bondLinkCoord (x : X × SignedPerm (Fin (n + 1))) : X × Fin (n + 1) :=
   if x.2.left (x.2.right 0) = 1 then (x.1, x.2.right 0)
   else (x.1 - p (Pi.single (x.2.right 0) 1), x.2.right 0)
 
@@ -651,42 +653,43 @@ theorem chamberNeighbor_last_fst_of_ne_one {x : X × SignedPerm (Fin (n + 1))}
     Units.val_one, neg_one_smul, sub_eq_add_neg]
 
 /-- The two ends of a bond of type `n + 1` lie over the two ends of its photon link. -/
-theorem bondLink_chamberNeighbor_last (x : X × SignedPerm (Fin (n + 1))) :
-    bondLink p (chamberNeighbor p x (Fin.last (n + 1))) = bondLink p x := by
+theorem bondLinkCoord_chamberNeighbor_last (x : X × SignedPerm (Fin (n + 1))) :
+    bondLinkCoord p (chamberNeighbor p x (Fin.last (n + 1))) = bondLinkCoord p x := by
   have hr := right_mul_wallReflection_last_right x.2
   have hl := left_mul_wallReflection_last_right x.2
   rw [← chamberNeighbor_snd p x] at hr hl
   have hn : (-1 : ℤˣ) ≠ 1 := by decide
   by_cases h : x.2.left (x.2.right 0) = 1
-  · simp only [bondLink, hr, hl, h, hn, ite_false, ite_true,
+  · simp only [bondLinkCoord, hr, hl, h, hn, ite_false, ite_true,
       chamberNeighbor_last_fst_of_eq_one p h, add_sub_cancel_right]
   · have h1 : x.2.left (x.2.right 0) = -1 := (Int.units_eq_one_or _).resolve_left h
-    simp only [bondLink, hr, hl, h1, neg_neg, hn, ite_false, ite_true,
+    simp only [bondLinkCoord, hr, hl, h1, neg_neg, hn, ite_false, ite_true,
       chamberNeighbor_last_fst_of_ne_one p h]
 
 /-- **A site lies over `E` together with its bond of type `n + 1`** iff the photon link under the
 bond lies in `E`. -/
-theorem mem_and_mem_iff_bondLink (E : Set X) (x : X × SignedPerm (Fin (n + 1))) :
+theorem mem_and_mem_iff_bondLinkCoord (E : Set X) (x : X × SignedPerm (Fin (n + 1))) :
     (x.1 ∈ E ∧ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ E) ↔
-      ((bondLink p x).1 ∈ E ∧ (bondLink p x).1 + p (Pi.single (bondLink p x).2 1) ∈ E) := by
+      ((bondLinkCoord p x).1 ∈ E ∧
+        (bondLinkCoord p x).1 + p (Pi.single (bondLinkCoord p x).2 1) ∈ E) := by
   by_cases h : x.2.left (x.2.right 0) = 1
-  · simp only [bondLink, h, ite_true, chamberNeighbor_last_fst_of_eq_one p h]
-  · simp only [bondLink, h, ite_false, chamberNeighbor_last_fst_of_ne_one p h, sub_add_cancel]
+  · simp only [bondLinkCoord, h, ite_true, chamberNeighbor_last_fst_of_eq_one p h]
+  · simp only [bondLinkCoord, h, ite_false, chamberNeighbor_last_fst_of_ne_one p h, sub_add_cancel]
     exact and_comm
 
 /-- **The octet count**: the sites over each photon link, `2^(n+1) n!` in all (`2^n n!` at each
-end): `∑_x F (bondLink x) = 2^(n+1) n! ∑_l F l`. -/
-theorem sum_bondLink [Fintype X] {M : Type*} [AddCommMonoid M] (F : X × Fin (n + 1) → M) :
-    ∑ x : X × SignedPerm (Fin (n + 1)), F (bondLink p x) =
+end): `∑_x F (bondLinkCoord x) = 2^(n+1) n! ∑_l F l`. -/
+theorem sum_bondLinkCoord [Fintype X] {M : Type*} [AddCommMonoid M] (F : X × Fin (n + 1) → M) :
+    ∑ x : X × SignedPerm (Fin (n + 1)), F (bondLinkCoord p x) =
       (2 ^ (n + 1) * n.factorial) • ∑ l, F l := by
-  have hsplit : ∀ k : X, ∑ g : SignedPerm (Fin (n + 1)), F (bondLink p (k, g)) =
+  have hsplit : ∀ k : X, ∑ g : SignedPerm (Fin (n + 1)), F (bondLinkCoord p (k, g)) =
       ∑ g : SignedPerm (Fin (n + 1)) with g.left (g.right 0) = 1, F (k, g.right 0) +
         ∑ g : SignedPerm (Fin (n + 1)) with ¬g.left (g.right 0) = 1,
           F (k - p (Pi.single (g.right 0) 1), g.right 0) := by
     intro k
     rw [← sum_ite]
     refine sum_congr rfl fun g _ ↦ ?_
-    simp only [bondLink]
+    simp only [bondLinkCoord]
     exact apply_ite F _ _ _
   have hshift : ∑ k : X, ∑ g ∈ univ.filter fun g : SignedPerm (Fin (n + 1)) ↦
       ¬g.left (g.right 0) = 1, F (k - p (Pi.single (g.right 0) 1), g.right 0) =
@@ -718,14 +721,14 @@ noncomputable def photonDiff (ξ : X × s → ℂ) (l : X × Fin (n + 1)) (α : 
 
 /-- The photon difference along the link under a bond of type `n + 1` is the difference of the
 cluster means across the bond, up to a phase. -/
-theorem norm_photonDiff_bondLink (ξ : X × s → ℂ) (x : X × SignedPerm (Fin (n + 1))) (α : s) :
-    ‖photonDiff p u ξ (bondLink p x) α‖ =
+theorem norm_photonDiff_bondLinkCoord (ξ : X × s → ℂ) (x : X × SignedPerm (Fin (n + 1))) (α : s) :
+    ‖photonDiff p u ξ (bondLinkCoord p x) α‖ =
       ‖(bondPhase p u x (Fin.last (n + 1)) : ℂ) *
         ξ ((chamberNeighbor p x (Fin.last (n + 1))).1, α) - ξ (x.1, α)‖ := by
   by_cases h : x.2.left (x.2.right 0) = 1
-  · simp only [photonDiff, bondLink, h, ite_true, bondPhase,
+  · simp only [photonDiff, bondLinkCoord, h, ite_true, bondPhase,
       chamberNeighbor_last_fst_of_eq_one p h]
-  · simp only [photonDiff, bondLink, h, ite_false, bondPhase, ite_true,
+  · simp only [photonDiff, bondLinkCoord, h, ite_false, bondPhase, ite_true,
       chamberNeighbor_last_fst_of_ne_one p h, sub_add_cancel]
     set c := u (linkEquiv (x.1 - p (Pi.single (x.2.right 0) 1), x.2.right 0))
     have hc : ‖(c : ℂ)‖ = 1 := Circle.norm_coe c
@@ -741,9 +744,9 @@ variable [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s]
 /-- **The bond decomposition of a photon difference** (FBM1 Prop 2.1, proof): across a bond of
 type `n + 1` from `x` to `x'`, the difference of the cluster means is the bond difference plus the
 two cluster remainders, so its square is at most three times the sum of their squares. -/
-theorem norm_photonDiff_bondLink_sq_le (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ)
+theorem norm_photonDiff_bondLinkCoord_sq_le (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ)
     (x : X × SignedPerm (Fin (n + 1))) (α : s) :
-    ‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 ≤
+    ‖photonDiff p u (clusterMean f) (bondLinkCoord p x) α‖ ^ 2 ≤
       3 * (‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) (x, α)‖ ^ 2 +
         ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2 +
         ‖clusterRemainder f (x, α)‖ ^ 2) := by
@@ -756,7 +759,7 @@ theorem norm_photonDiff_bondLink_sq_le (f : (X × SignedPerm (Fin (n + 1))) × s
     rw [sub_mulVec, one_mulVec, Pi.sub_apply, bondTransport_mulVec_apply, clusterRemainder_apply,
       clusterRemainder_apply]
     ring
-  rw [norm_photonDiff_bondLink, hid]
+  rw [norm_photonDiff_bondLinkCoord, hid]
   refine (norm_add_add_sq_le _ _ _).trans ?_
   rw [norm_neg, norm_neg, norm_mul, hU, one_mul]
 
@@ -790,7 +793,7 @@ theorem mul_sum_norm_photonDiff_sq_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castS
               ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) a‖ ^ 2) := by
   set c := min (w (Fin.last (n + 1))) (internalGap w)
   set L : X × Fin (n + 1) → Prop := fun l ↦ l.1 ∈ E ∧ l.1 + p (Pi.single l.2 1) ∈ E
-  set S : X × SignedPerm (Fin (n + 1)) → Prop := fun x ↦ L (bondLink p x)
+  set S : X × SignedPerm (Fin (n + 1)) → Prop := fun x ↦ L (bondLinkCoord p x)
   set B := ∑ x, if S x then ∑ α, ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) (x, α)‖ ^ 2
     else 0 with hBdef
   set Q := ∑ x, if S x then ∑ α, ‖clusterRemainder f (x, α)‖ ^ 2 else 0 with hQdef
@@ -799,18 +802,18 @@ theorem mul_sum_norm_photonDiff_sq_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castS
   have hc0 : 0 ≤ c := le_min hw' (internalGap_nonneg hw)
   -- the octet count
   have hG : ((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) * G =
-      ∑ x, if S x then ∑ α, ‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 else 0 := by
-    rw [sum_bondLink p (fun l ↦ if L l then ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2
+      ∑ x, if S x then ∑ α, ‖photonDiff p u (clusterMean f) (bondLinkCoord p x) α‖ ^ 2 else 0 := by
+    rw [sum_bondLinkCoord p (fun l ↦ if L l then ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2
       else 0), nsmul_eq_mul, sum_ite, sum_const_zero, add_zero]
   -- the bond decomposition, summed over the sites over `E`
   have hQ' : (∑ x, if S x then
       ∑ α, ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2 else 0) = Q := by
     refine Fintype.sum_equiv (chamberNeighbor_involutive p (Fin.last (n + 1))).toPerm _ _
       fun x ↦ ?_
-    simp only [Function.Involutive.coe_toPerm, S, bondLink_chamberNeighbor_last]
+    simp only [Function.Involutive.coe_toPerm, S, bondLinkCoord_chamberNeighbor_last]
   have hdec : ((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) * G ≤ 3 * (B + 2 * Q) := by
     have hsum : (∑ x, if S x then
-        ∑ α, ‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 else 0) ≤
+        ∑ α, ‖photonDiff p u (clusterMean f) (bondLinkCoord p x) α‖ ^ 2 else 0) ≤
         ∑ x, 3 * ((if S x then ∑ α,
           ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) (x, α)‖ ^ 2 else 0) +
           (if S x then ∑ α,
@@ -819,7 +822,7 @@ theorem mul_sum_norm_photonDiff_sq_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castS
       refine sum_le_sum fun x _ ↦ ?_
       split_ifs
       · rw [← sum_add_distrib, ← sum_add_distrib, mul_sum]
-        exact sum_le_sum fun α _ ↦ norm_photonDiff_bondLink_sq_le p u f x α
+        exact sum_le_sum fun α _ ↦ norm_photonDiff_bondLinkCoord_sq_le p u f x α
       · simp
     rw [hG]
     refine hsum.trans (le_of_eq ?_)
@@ -832,7 +835,7 @@ theorem mul_sum_norm_photonDiff_sq_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castS
         (if S (k, g) then ∑ α, ‖clusterRemainder f ((k, g), α)‖ ^ 2 else 0) = 0 := by
       refine sum_eq_zero fun k hk ↦ sum_eq_zero fun g _ ↦ ?_
       have hS : ¬S (k, g) := fun hS ↦
-        (mem_filter.1 hk).2 ((mem_and_mem_iff_bondLink p E (k, g)).2 hS).1
+        (mem_filter.1 hk).2 ((mem_and_mem_iff_bondLinkCoord p E (k, g)).2 hS).1
       rw [ite_eq_right_iff.2 fun h ↦ absurd h hS]
     rw [h2, add_zero, filter_mem_eq_inter, univ_inter]
     refine sum_le_sum fun k _ ↦ sum_le_sum fun g _ ↦ ?_
@@ -858,7 +861,7 @@ theorem mul_sum_norm_photonDiff_sq_le (hw : ∀ i : Fin (n + 1), 0 ≤ w i.castS
     rw [hBdef, sum_filter]
     conv_rhs => rw [Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun (x : X × SignedPerm (Fin (n + 1))) _ ↦ ?_
-    have hx := mem_and_mem_iff_bondLink p (E : Set X) x
+    have hx := mem_and_mem_iff_bondLinkCoord p (E : Set X) x
     simp only [Finset.mem_coe] at hx
     by_cases hS : S x
     · rw [ite_eq_left hS]
@@ -938,7 +941,7 @@ theorem chamberEnergy_le (hw : ∀ i, 0 ≤ w i) (f : (X × SignedPerm (Fin (n +
         exact sum_congr rfl fun k _ ↦ sum_comm
   have hpt : ∀ (x : X × SignedPerm (Fin (n + 1))) (α : s),
       ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) (x, α)‖ ^ 2 ≤
-        3 * (‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 +
+        3 * (‖photonDiff p u (clusterMean f) (bondLinkCoord p x) α‖ ^ 2 +
           ‖clusterRemainder f (x, α)‖ ^ 2 +
           ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2) := by
     intro x α
@@ -951,7 +954,7 @@ theorem chamberEnergy_le (hw : ∀ i, 0 ≤ w i) (f : (X × SignedPerm (Fin (n +
       rw [sub_mulVec, one_mulVec, Pi.sub_apply, bondTransport_mulVec_apply,
         clusterRemainder_apply, clusterRemainder_apply]
       ring
-    rw [hid, norm_photonDiff_bondLink]
+    rw [hid, norm_photonDiff_bondLinkCoord]
     refine (norm_add_add_sq_le _ _ _).trans ?_
     rw [norm_neg, norm_neg, norm_mul, hU, one_mul]
   have hext : ∑ a, ‖((1 - bondTransport p u (Fin.last (n + 1))) *ᵥ f) a‖ ^ 2 ≤
@@ -964,13 +967,13 @@ theorem chamberEnergy_le (hw : ∀ i, 0 ≤ w i) (f : (X × SignedPerm (Fin (n +
       exact (Fintype.sum_prod_type (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦
         ‖clusterRemainder f a‖ ^ 2)).symm
     have hG : ∑ x : X × SignedPerm (Fin (n + 1)), ∑ α,
-        ‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 =
+        ‖photonDiff p u (clusterMean f) (bondLinkCoord p x) α‖ ^ 2 =
           ((2 ^ (n + 1) * n.factorial : ℕ) : ℝ) * G := by
-      rw [sum_bondLink p (fun l ↦ ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2),
+      rw [sum_bondLinkCoord p (fun l ↦ ∑ α, ‖photonDiff p u (clusterMean f) l α‖ ^ 2),
         nsmul_eq_mul]
     rw [Fintype.sum_prod_type]
     calc _ ≤ ∑ x : X × SignedPerm (Fin (n + 1)), ∑ α,
-          3 * (‖photonDiff p u (clusterMean f) (bondLink p x) α‖ ^ 2 +
+          3 * (‖photonDiff p u (clusterMean f) (bondLinkCoord p x) α‖ ^ 2 +
             ‖clusterRemainder f (x, α)‖ ^ 2 +
             ‖clusterRemainder f (chamberNeighbor p x (Fin.last (n + 1)), α)‖ ^ 2) :=
           sum_le_sum fun x _ ↦ sum_le_sum fun α _ ↦ hpt x α
@@ -1046,7 +1049,7 @@ theorem sum_norm_clusterLiftHop_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
   set C := |w (Fin.last (n + 1))| / 2 * (|ρ| + 1)
   have hC : 0 ≤ C := by positivity
   have hx : ∀ x : X × SignedPerm (Fin (n + 1)), ∑ α, ‖clusterLiftHop p u γ w ρ ξ (x, α)‖ ^ 2 ≤
-      C ^ 2 * ∑ α, ‖photonDiff p u ξ (bondLink p x) α‖ ^ 2 := by
+      C ^ 2 * ∑ α, ‖photonDiff p u ξ (bondLinkCoord p x) α‖ ^ 2 := by
     intro x
     simp only [clusterLiftHop_apply]
     refine (sum_norm_mulVec_sq_le _ _).trans ?_
@@ -1054,12 +1057,12 @@ theorem sum_norm_clusterLiftHop_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
     refine mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hW 2) (le_of_eq ?_)
       (sum_nonneg fun _ _ ↦ by positivity) (sq_nonneg _)
     refine sum_congr rfl fun α _ ↦ ?_
-    rw [norm_photonDiff_bondLink, norm_sub_rev, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    rw [norm_photonDiff_bondLinkCoord, norm_sub_rev, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   rw [Fintype.sum_prod_type]
   calc _ ≤ ∑ x : X × SignedPerm (Fin (n + 1)),
-        C ^ 2 * ∑ α, ‖photonDiff p u ξ (bondLink p x) α‖ ^ 2 := sum_le_sum fun x _ ↦ hx x
+        C ^ 2 * ∑ α, ‖photonDiff p u ξ (bondLinkCoord p x) α‖ ^ 2 := sum_le_sum fun x _ ↦ hx x
     _ = _ := by
-      rw [← mul_sum, sum_bondLink p (fun l ↦ ∑ α, ‖photonDiff p u ξ l α‖ ^ 2), nsmul_eq_mul,
+      rw [← mul_sum, sum_bondLinkCoord p (fun l ↦ ∑ α, ‖photonDiff p u ξ l α‖ ^ 2), nsmul_eq_mul,
         mul_assoc]
 
 /-- **FBM1 (offdiagonal-bound), first half**: `‖Q 𝒟 J ξ‖ ≤ c_lh ‖∇_A ξ‖` in the chamber measure
