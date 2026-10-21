@@ -11,6 +11,8 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Exponential.ListPro
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import GibbsMeasure.Model.LatticeGauge.Abelian.BlockAverage
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+public import GibbsMeasure.Model.LatticeGauge.FlatHessian
 
 /-!
 # The background field: the constrained critical point of the Wilson action
@@ -58,21 +60,45 @@ inverse of `Q` on the axial fields (`faceFieldC`, `linearAverageC_faceFieldC`, f
 as hypotheses). The constrained critical point continues analytically from the flat field: for
 coarse data `b` near `0` there is a unique constrained critical point `Z b` of the holomorphic
 Wilson action on `{-i log M(exp (i Z)) = b}` near `0`, with multiplier, analytic in `b`
-(`AnalyticAt.exists_constrainedCritical`).
+(`AnalyticAt.exists_constrainedCritical`); in the group variables the constraint is
+`M(exp (i Z)) = exp (i b)` (`eventually_exp_coarseLogC`), and `Z b = O(b)` in the sup norm.
+
+**Real data.** The adjoint `Z ↦ Z⋆` (`fieldStar`, `axialStar`) is the real structure
+`u ↦ (u⁻¹)⋆` of `G^c` on the exponential fields (`coe_pathHolonomy_expField_star`); the action is
+real on it (`wilsonActionC_star`, for `τ (a⋆) = conj (τ a)`, which holds for a positive
+functional, `map_star_of_forall_mul_star_nonneg`) and the constraint is equivariant
+(`eventually_coarseLogC_star`). Derivatives transform accordingly
+(`fderiv_apply_map_of_eventually_eq_real`), so by uniqueness Hermitian data (`V` unitary) give a
+Hermitian background field with real multiplier (`eventually_axialStar_backgroundField`,
+`conjDual`). On Hermitian fields the complex objects are the carrier's: `exp (i Z)` is a unitary
+field (`unitaryField`), the holomorphic action is the plaquette action of `Re τ`
+(`wilsonActionC_eq_plaquetteAction`), the analytic average is the double-contour average (0.4)
+with the principal logarithm (`eventually_blockAverageC_eq_blockAverage`, from
+`NormedSpace.eventually_localLog_coe_unitary`), and the constraint is the argument of the
+carrier's block-averaging map (`eventually_coarseLogC_eq_arg`): `-i log M(exp (i Z)) = b` is
+`torusBlockAverageMap (exp (i Z)) = exp (i b)` (`eventually_torusBlockAverageMap_unitaryField`).
+
+**Covariance.** A constant gauge transformation `g ∈ G^c` acts by `Z ↦ g Z g⁻¹` (`fieldConj`,
+`axialConj`; it preserves the axial gauge): the exponential field is gauge transformed
+(`expField_fieldConj`), the action is invariant (`wilsonActionC_fieldConj`), the constraint is
+covariant (`eventually_coarseLogC_fieldConj`, from `NormedSpace.eventually_localLog_units_conj`),
+and by uniqueness `Z (g b g⁻¹) = g (Z b) g⁻¹` (`eventually_axialConj_backgroundField`).
 
 **Differences from the quoted statement** ([CA] Thm. 4.233, Def. 4.264). (1) One averaging step
 on the torus, not the `k`-fold average `M^k` on the nested domains `Ω_j` of CMP 99a. (2) The
 neighbourhoods are those of the implicit function theorem on the finite lattice: they depend on
-the volume, and no constant of (7)–(10) (`a₁`, `B₃`, `M(ε₁)`) is produced; the volume-uniform
-version needs the decay of the inverse of the bordered Hessian in sup norms. (3) Uniqueness is
-local in the axial chart, not among all regular configurations. (4) Real data (the solution is
-Hermitian), the minimum property, the regularity bounds (9)–(10) and the covariance (181) are not
-treated here. (5) The gauge group is `U(n)` (`SU(n)` needs the traceless constraint values).
+the volume, and no constant of (7)–(10) (`a₁`, `B₃`, `M(ε₁)`) is produced; `Z b = O(b)` has a
+volume-dependent constant; the volume-uniform version needs the decay of the inverse of the
+bordered Hessian in sup norms. (3) Uniqueness is local in the axial chart, not among all regular
+configurations. (4) The minimum property (the critical point is the minimiser of the real action
+on `{M(U) = V}`) is not proved. (5) The covariance (181) is proved for constant gauge
+transformations only; the neighbourhood depends on `g`. (6) The gauge group is `U(n)` (`SU(n)`
+needs the traceless constraint values).
 -/
 
 @[expose] public section
 
-open Complex Filter Topology NormedSpace
+open Complex Filter Topology NormedSpace ComplexConjugate Asymptotics
 
 namespace LatticeGauge
 
@@ -195,8 +221,9 @@ variable [LinearOrder ι]
 
 /-- **The holomorphic Wilson action** of the complexified configuration `exp (i Z)` for a trace
 `τ` (`τ = Tr` on `A = M_n(ℂ)`): `∑_p (τ 1 - (τ U(∂p) + τ U(∂p)⁻¹) / 2)`, which is
-`∑_p (τ 1 - Re τ U(∂p))` for unitary `U` and a trace with `τ (a⋆) = conj (τ a)` (T. Bałaban,
-CMP 109 (1987), (0.2), with the trace not normalised). -/
+`∑_p (τ 1 - Re τ U(∂p))` for unitary `U` and a trace with `τ (a⋆) = conj (τ a)`
+(`wilsonActionC_eq_plaquetteAction`; T. Bałaban, CMP 109 (1987), (0.2), with the trace not
+normalised). -/
 noncomputable def wilsonActionC (τ : A →L[ℂ] ℂ) (Z : LatticeLink X ι → A) : ℂ :=
   ∑ p : LatticePlaquette X ι, (τ 1 - (τ ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) +
     τ (((plaquetteHolonomy e (expField Z) p)⁻¹ : Aˣ) : A)) / 2)
@@ -312,7 +339,8 @@ variable [Fintype ι] [DecidableEq ι] {L N : ℕ}
 variable (L N) in
 /-- **The constraint**: `-i log` of the analytic double-contour average (0.4) on every coarse
 link of the torus `(ℤ/N)^ι`, read from the centre of its initial block. For a Hermitian field `Z`
-near `0` it is the argument of the coarse link of the unitary field `exp (i Z)`. -/
+near `0` it is the argument of the coarse link of the unitary field `exp (i Z)` under the
+carrier's block-averaging map (`eventually_coarseLogC_eq_arg`). -/
 noncomputable def coarseLogC (Z : LatticeLink (ι → ZMod (L * N)) ι → A) :
     LatticeLink (ι → ZMod N) ι → A :=
   fun c ↦ -(I • localLog ℂ (A)
@@ -328,6 +356,21 @@ theorem analyticAt_coarseLogC_zero [NeZero L] [NeZero N] :
     AnalyticAt ℂ (coarseLogC (A := A) (ι := ι) L N) 0 :=
   analyticAt_pi_iff.2 fun _ ↦
     (analyticAt_localLog_blockAverageC_zero _ L _ _).fun_const_smul.fun_neg
+
+/-- **The constraint in the group variables**: near the flat field
+`exp (i (-i log M(exp (i Z)))) = M(exp (i Z))`, so `coarseLogC Z = b` says
+`M(exp (i Z)) = exp (i b)` on every coarse link. -/
+theorem eventually_exp_coarseLogC [NeZero L] [NeZero N] :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A), ∀ c,
+      NormedSpace.exp (I • coarseLogC L N Z c) =
+        blockAverageC (Pi.single · 1) L Z (torusBlockCenter L N c.site) c.dir := by
+  refine Filter.eventually_all.2 fun c ↦ ?_
+  have hM : Tendsto (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+      blockAverageC (Pi.single · 1) L Z (torusBlockCenter L N c.site) c.dir) (𝓝 0) (𝓝 1) := by
+    simpa using (analyticAt_blockAverageC_zero (A := A) (Pi.single · 1) L
+      (torusBlockCenter L N c.site) c.dir).continuousAt.tendsto
+  filter_upwards [hM.eventually (localLog_spec ℂ A).2.2.2.2] with Z hZ
+  rw [coarseLogC, smul_neg, smul_smul, I_mul_I, neg_one_smul, neg_neg, hZ]
 
 end Constraint
 
@@ -887,6 +930,727 @@ theorem eq_zero_of_curlC_eq_zero [NeZero L] [NeZero N] {o : List ι}
 
 end LinearKernel
 
+/-! ### The real structure: adjoint fields -/
+
+section Adjoint
+
+variable [AddCommGroup X] (e : ι → X)
+
+/-- **The transports of the adjoint field**: `U_{Z⋆}(w) = (U_Z(w)⁻¹)⋆`, the real structure
+`u ↦ (u⁻¹)⋆` of `G^c` whose fixed points are the unitaries. -/
+theorem coe_pathHolonomy_expField_star (Z : LatticeLink X ι → A) (x : X)
+    (w : List (ι × Bool)) :
+    ((pathHolonomy e (expField fun l ↦ star (Z l)) x w : Aˣ) : A) =
+      star (((pathHolonomy e (expField Z) x w)⁻¹ : Aˣ) : A) := by
+  induction w generalizing x with
+  | nil => simp
+  | cons s w ih =>
+    rw [pathHolonomy_cons, pathHolonomy_cons, Units.val_mul, ih, mul_inv_rev, Units.val_mul,
+      star_mul]
+    congr 1
+    obtain ⟨μ, _ | _⟩ := s
+    · simp only [stepTransport, Bool.false_eq_true, ↓reduceIte, coe_expField_inv, inv_inv,
+        coe_expField, star_exp, star_smul, Complex.star_def, conj_I, neg_smul]
+    · simp only [stepTransport, ↓reduceIte, coe_expField, coe_expField_inv, star_exp, star_neg,
+        star_smul, Complex.star_def, conj_I, neg_smul, neg_neg]
+
+/-- The holonomy of a plaquette of the adjoint field. -/
+theorem coe_plaquetteHolonomy_expField_star [LinearOrder ι] (Z : LatticeLink X ι → A)
+    (p : LatticePlaquette X ι) :
+    ((plaquetteHolonomy e (expField fun l ↦ star (Z l)) p : Aˣ) : A) =
+      star (((plaquetteHolonomy e (expField Z) p)⁻¹ : Aˣ) : A) := by
+  rw [plaquetteHolonomy_eq_pathHolonomy, plaquetteHolonomy_eq_pathHolonomy,
+    coe_pathHolonomy_expField_star]
+
+theorem coe_plaquetteHolonomy_expField_star_inv [LinearOrder ι] (Z : LatticeLink X ι → A)
+    (p : LatticePlaquette X ι) :
+    (((plaquetteHolonomy e (expField fun l ↦ star (Z l)) p)⁻¹ : Aˣ) : A) =
+      star ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) := by
+  refine Units.inv_eq_of_mul_eq_one_right ?_
+  rw [coe_plaquetteHolonomy_expField_star, ← star_mul, Units.mul_inv, star_one]
+
+/-- **The holomorphic Wilson action is real** on the real structure: `f (Z⋆) = conj (f Z)`, for a
+trace with `τ (a⋆) = conj (τ a)`. -/
+theorem wilsonActionC_star [Fintype X] [Fintype ι] [LinearOrder ι] (τ : A →L[ℂ] ℂ)
+    (hτstar : ∀ a, τ (star a) = conj (τ a)) (Z : LatticeLink X ι → A) :
+    wilsonActionC e τ (fun l ↦ star (Z l)) = conj (wilsonActionC e τ Z) := by
+  have h1 : τ 1 = conj (τ 1) := by rw [← hτstar, star_one]
+  simp only [wilsonActionC, coe_plaquetteHolonomy_expField_star,
+    coe_plaquetteHolonomy_expField_star_inv, hτstar, map_sum, map_sub, map_div₀, map_add,
+    map_ofNat]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [← h1, add_comm]
+
+section AdjointLog
+
+variable [Finite X]
+
+theorem tendsto_pathHolonomy_expField_zero [Finite ι] (x : X) (w : List (ι × Bool)) :
+    Tendsto (fun Z : LatticeLink X ι → A ↦ ((pathHolonomy e (expField Z) x w : Aˣ) : A))
+      (𝓝 0) (𝓝 1) := by
+  have := Fintype.ofFinite X
+  have := Fintype.ofFinite ι
+  have := (analyticAt_pathHolonomy_expField e x w (0 : LatticeLink X ι → A)).continuousAt.tendsto
+  simpa using this
+
+theorem tendsto_pathHolonomy_expField_inv_zero [Finite ι] (x : X) (w : List (ι × Bool)) :
+    Tendsto (fun Z : LatticeLink X ι → A ↦ (((pathHolonomy e (expField Z) x w)⁻¹ : Aˣ) : A))
+      (𝓝 0) (𝓝 1) := by
+  simp only [← pathHolonomy_invRev]
+  exact tendsto_pathHolonomy_expField_zero e _ _
+
+/-- **The logarithm of a transport of the adjoint field** near the flat field:
+`log U_{Z⋆}(w) = -(log U_Z(w))⋆`. -/
+theorem eventually_localLog_pathHolonomy_expField_star [Finite ι] (x : X)
+    (w : List (ι × Bool)) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A),
+      localLog ℂ A ((pathHolonomy e (expField fun l ↦ star (Z l)) x w : Aˣ) : A) =
+        -star (localLog ℂ A ((pathHolonomy e (expField Z) x w : Aˣ) : A)) := by
+  filter_upwards [(tendsto_pathHolonomy_expField_zero e x w).eventually
+      (eventually_localLog_inv ℂ A),
+    (tendsto_pathHolonomy_expField_inv_zero e x w).eventually (eventually_localLog_star ℂ A)]
+    with Z h₁ h₂
+  rw [coe_pathHolonomy_expField_star, h₂, h₁ _ rfl, star_neg]
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- The analytic generator of the adjoint field: `Y(Z⋆) = -Y(Z)⋆` near the flat field. -/
+theorem eventually_averageLogC_star (L : ℕ) (y : X) (μ : ι) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A),
+      averageLogC e L (fun l ↦ star (Z l)) y μ = -star (averageLogC e L Z y μ) := by
+  filter_upwards [(loopIndex (ι := ι) L).eventually_all.2 fun t _ ↦
+    eventually_localLog_pathHolonomy_expField_star e y (blockLoopWord L μ t.2.1 t.2.2)] with Z h
+  simp only [averageLogC, star_sum, star_smul, Complex.star_def, Complex.conj_ofReal,
+    ← Finset.sum_neg_distrib, ← smul_neg]
+  exact Finset.sum_congr rfl fun t ht ↦ by rw [h t ht]
+
+/-- **The analytic average of the adjoint field** is the real structure of the average:
+`M(Z⋆) = (M(Z)⁻¹)⋆` near the flat field. -/
+theorem eventually_blockAverageC_star (L : ℕ) (y : X) (μ : ι) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A),
+      blockAverageC e L (fun l ↦ star (Z l)) y μ =
+        star (((expUnit (averageLogC e L Z y μ) *
+          pathHolonomy e (expField Z) y (List.replicate L (μ, true)))⁻¹ : Aˣ) : A) := by
+  filter_upwards [eventually_averageLogC_star e L y μ] with Z h
+  rw [blockAverageC, h, coe_pathHolonomy_expField_star, mul_inv_rev, Units.val_mul, star_mul,
+    coe_expUnit_inv, star_exp, star_neg]
+
+variable {L N : ℕ}
+
+omit [Finite X] in
+/-- **The constraint of the adjoint field** near the flat field: `-i log M(Z⋆) = (-i log M(Z))⋆`.
+-/
+theorem eventually_coarseLogC_star [NeZero L] [NeZero N] :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      coarseLogC L N (fun l ↦ star (Z l)) = fun c ↦ star (coarseLogC L N Z c) := by
+  have hc (c : LatticeLink (ι → ZMod N) ι) : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      coarseLogC L N (fun l ↦ star (Z l)) c = star (coarseLogC L N Z c) := by
+    set y := torusBlockCenter L N c.site
+    set μ := c.dir
+    have hM : Tendsto (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        blockAverageC (Pi.single · 1) L Z y μ) (𝓝 0) (𝓝 1) := by
+      have := (analyticAt_blockAverageC_zero (A := A) (Pi.single · 1) L y μ).continuousAt.tendsto
+      simpa using this
+    have hY : Tendsto (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        NormedSpace.exp (-averageLogC (Pi.single · 1) L Z y μ)) (𝓝 0) (𝓝 1) := by
+      have h := (analyticAt_averageLogC_zero (A := A) (Pi.single · 1) L y μ).continuousAt.tendsto
+      have h' := (continuous_exp_cstar (A := A)).continuousAt.tendsto.comp h.neg
+      simpa [Function.comp_def] using h'
+    have hMinv : Tendsto (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        (((expUnit (averageLogC (Pi.single · 1) L Z y μ) *
+          pathHolonomy (Pi.single · 1) (expField Z) y (List.replicate L (μ, true)))⁻¹ : Aˣ) : A))
+        (𝓝 0) (𝓝 1) := by
+      simp only [mul_inv_rev, Units.val_mul, coe_expUnit_inv]
+      simpa using (tendsto_pathHolonomy_expField_inv_zero (Pi.single · 1) y
+        (List.replicate L (μ, true))).mul hY
+    filter_upwards [eventually_blockAverageC_star (A := A) (Pi.single · 1) L y μ,
+      hM.eventually (eventually_localLog_inv ℂ A),
+      hMinv.eventually (eventually_localLog_star ℂ A)] with Z h₀ h₁ h₂
+    simp only [coarseLogC]
+    rw [h₀, h₂, h₁ _ (by simp [blockAverageC])]
+    simp only [star_neg, star_smul, Complex.star_def, conj_I, smul_neg, neg_smul, neg_neg, y, μ]
+  filter_upwards [Filter.eventually_all.2 hc] with Z hZ
+  funext c
+  exact hZ c
+
+end AdjointLog
+
+end Adjoint
+
+/-! ### Real data give Hermitian background fields -/
+
+section RealData
+
+variable {Y : Type*}
+
+/-- The adjoint of a field, a real continuous linear map. -/
+noncomputable def fieldStar : (Y → A) →L[ℝ] (Y → A) where
+  toFun Z := fun l ↦ star (Z l)
+  map_add' Z W := by funext l; simp [star_add]
+  map_smul' r Z := by
+    funext l
+    simp only [Pi.smul_apply, RingHom.id_apply]
+    rw [← Complex.coe_smul, star_smul, Complex.star_def, Complex.conj_ofReal, Complex.coe_smul]
+  cont := continuous_pi fun l ↦ continuous_star.comp (continuous_apply l)
+
+@[simp]
+theorem fieldStar_apply (Z : Y → A) (l : Y) : fieldStar Z l = star (Z l) :=
+  rfl
+
+theorem fieldStar_fieldStar (Z : Y → A) : fieldStar (fieldStar Z) = Z := by
+  funext l
+  simp
+
+theorem fieldStar_smul (c : ℂ) (Z : Y → A) : fieldStar (c • Z) = conj c • fieldStar Z := by
+  funext l
+  simp [star_smul]
+
+/-- The conjugate `v ↦ conj (m v⋆)` of a complex linear functional `m` on the fields. -/
+noncomputable def conjDual [Fintype Y] (m : StrongDual ℂ (Y → A)) : StrongDual ℂ (Y → A) where
+  toFun v := conj (m (fieldStar v))
+  map_add' v w := by simp [map_add]
+  map_smul' c v := by simp [fieldStar_smul, map_smul]
+  cont := Complex.continuous_conj.comp (m.continuous.comp fieldStar.continuous)
+
+@[simp]
+theorem conjDual_apply [Fintype Y] (m : StrongDual ℂ (Y → A)) (v : Y → A) :
+    conjDual m v = conj (m (fieldStar v)) :=
+  rfl
+
+theorem norm_fieldStar [Fintype Y] (v : Y → A) : ‖fieldStar v‖ = ‖v‖ := by
+  simp only [Pi.norm_def, fieldStar_apply, nnnorm_star]
+
+theorem conjDual_sub [Fintype Y] (m m' : StrongDual ℂ (Y → A)) :
+    conjDual (m - m') = conjDual m - conjDual m' := by
+  ext v
+  simp
+
+theorem norm_conjDual_le [Fintype Y] (m : StrongDual ℂ (Y → A)) : ‖conjDual m‖ ≤ ‖m‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    rw [conjDual_apply, Complex.norm_conj, ← norm_fieldStar v]
+    exact m.le_opNorm _
+
+theorem continuous_conjDual [Fintype Y] : Continuous (conjDual (A := A) (Y := Y)) :=
+  continuous_iff_continuousAt.2 fun m₀ ↦ by
+    rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun m ↦ ?_)
+      (tendsto_iff_norm_sub_tendsto_zero.1 tendsto_id)
+    rw [← conjDual_sub]
+    exact norm_conjDual_le _
+
+variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N] {o : List ι}
+
+variable (o) in
+/-- The adjoint on the axial fields, a real continuous linear map. -/
+noncomputable def axialStar : axialFields A L N o →L[ℝ] axialFields A L N o where
+  toFun Z := ⟨fieldStar (Z : LatticeLink (ι → ZMod (L * N)) ι → A), star_mem_axialFields o Z.2⟩
+  map_add' _ _ := Subtype.ext (map_add fieldStar _ _)
+  map_smul' r _ := Subtype.ext (map_smul fieldStar r _)
+  cont := continuous_induced_rng.2 (fieldStar.continuous.comp continuous_subtype_val)
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+@[simp]
+theorem coe_axialStar (Z : axialFields A L N o) :
+    ((axialStar o Z : axialFields A L N o) : LatticeLink (ι → ZMod (L * N)) ι → A) =
+      fieldStar (Z : LatticeLink (ι → ZMod (L * N)) ι → A) :=
+  rfl
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+theorem axialStar_axialStar (Z : axialFields A L N o) : axialStar o (axialStar o Z) = Z :=
+  Subtype.ext (fieldStar_fieldStar _)
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+@[simp]
+theorem axialStar_zero : axialStar o (0 : axialFields A L N o) = 0 :=
+  map_zero _
+
+@[simp]
+theorem conjDual_zero [Fintype Y] : conjDual (0 : StrongDual ℂ (Y → A)) = 0 := by
+  ext v
+  simp
+
+/-- The holomorphic Wilson action on the axial fields is real on the adjoint. -/
+theorem axialWilson_axialStar (τ : A →L[ℂ] ℂ) (hτstar : ∀ a, τ (star a) = conj (τ a))
+    (Z : axialFields A L N o) :
+    axialWilson A L N o τ (axialStar o Z) = conj (axialWilson A L N o τ Z) :=
+  wilsonActionC_star _ τ hτstar _
+
+/-- The constraint of the adjoint axial field near the flat field. -/
+theorem eventually_axialConstraint_axialStar :
+    ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
+      axialConstraint A L N o (axialStar o Z) = fieldStar (axialConstraint A L N o Z) := by
+  have h := (axialFields A L N o).subtypeL.continuous.tendsto 0
+  rw [map_zero] at h
+  filter_upwards [h.eventually eventually_coarseLogC_star] with Z hZ
+  exact hZ
+
+section Hermitian
+
+variable (τ : A →L[ℂ] ℂ)
+
+/-- **The background field of real data is Hermitian.** Let `ψ = (Z, λ)`, continuous at `0` with
+`ψ 0 = (0, 0)`, parametrise the constrained critical points near `(0, 0, 0)` (the clauses of
+`exists_backgroundField`), for a trace with `τ (a⋆) = conj (τ a)`. Then for Hermitian coarse
+data `b` near `0` (`V = exp (i b)` unitary) the background field `Z b` is Hermitian
+(`exp (i Z b)` is unitary) and the multiplier is real (`conjDual (λ b) = λ b`): the adjoint maps
+the constrained critical points with data `b` to those with data `b⋆`, and near the flat field
+the constrained critical point is unique. -/
+theorem eventually_axialStar_backgroundField (hτstar : ∀ a, τ (star a) = conj (τ a))
+    {ψ : (LatticeLink (ι → ZMod N) ι → A) →
+      axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)}
+    (h0 : ψ 0 = (0, 0)) (hc : ContinuousAt ψ 0)
+    (heq : ∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
+      fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
+        (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1)
+    (huniq : ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
+        (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
+      (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
+        p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2) :
+    ∀ᶠ b in 𝓝 0, fieldStar b = b →
+      axialStar o (ψ b).1 = (ψ b).1 ∧ conjDual (ψ b).2 = (ψ b).2 := by
+  set S : (LatticeLink (ι → ZMod N) ι → A) → (LatticeLink (ι → ZMod N) ι → A) ×
+      (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)) :=
+    fun b ↦ (b, (axialStar o (ψ b).1, conjDual (ψ b).2)) with hS
+  have hSt : Tendsto S (𝓝 0) (𝓝 (0, (0, 0))) := by
+    have h₁ : Tendsto (fun b ↦ (ψ b).1) (𝓝 0) (𝓝 0) := by
+      have := (continuous_fst.continuousAt (x := ψ 0)).comp hc
+      simpa [ContinuousAt, Function.comp_def, h0] using this
+    have h₂ : Tendsto (fun b ↦ (ψ b).2) (𝓝 0) (𝓝 0) := by
+      have := (continuous_snd.continuousAt (x := ψ 0)).comp hc
+      simpa [ContinuousAt, Function.comp_def, h0] using this
+    have h₃ := ((axialStar o).continuous.tendsto 0).comp h₁
+    have h₄ := (continuous_conjDual.tendsto 0).comp h₂
+    rw [axialStar_zero] at h₃
+    rw [conjDual_zero] at h₄
+    exact tendsto_id.prodMk_nhds (h₃.prodMk_nhds h₄)
+  have hZ0 : Tendsto (fun b ↦ (ψ b).1) (𝓝 0) (𝓝 0) := by
+    have := (continuous_fst.continuousAt (x := ψ 0)).comp hc
+    simpa [ContinuousAt, Function.comp_def, h0] using this
+  have hg : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o), ∀ᶠ W in 𝓝 Z,
+      axialConstraint A L N o (axialStar o W) = fieldStar (axialConstraint A L N o W) :=
+    eventually_axialConstraint_axialStar.eventually_nhds
+  have hga : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
+      AnalyticAt ℂ (axialConstraint A L N o) Z :=
+    (analyticAt_axialConstraint_zero o).eventually_analyticAt
+  have hga' : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
+      AnalyticAt ℂ (axialConstraint A L N o) (axialStar o Z) := by
+    have h := (axialStar (A := A) (L := L) (N := N) o).continuous.tendsto 0
+    rw [axialStar_zero] at h
+    exact h.eventually hga
+  filter_upwards [hSt.eventually huniq, heq, hZ0.eventually (hg.and (hga.and hga'))]
+    with b hu hb hgb
+  intro hbs
+  obtain ⟨hgZ, hgA, hgA'⟩ := hgb
+  set Z := (ψ b).1 with hZ
+  set m := (ψ b).2 with hm
+  have hgZ' := hgZ.self_of_nhds
+  have hsol : ψ b = (axialStar o Z, conjDual m) := by
+    refine hu.1 ⟨?_, ?_⟩
+    · change axialConstraint A L N o (axialStar o Z) = b
+      rw [hgZ', hb.1, hbs]
+    · change fderiv ℂ (axialWilson A L N o τ) (axialStar o Z) =
+        conjDual m ∘L fderiv ℂ (axialConstraint A L N o) (axialStar o Z)
+      ext1 Y'
+      obtain ⟨Y, rfl⟩ : ∃ Y, axialStar o Y = Y' := ⟨axialStar o Y', axialStar_axialStar Y'⟩
+      have hf : fderiv ℂ (axialWilson A L N o τ) (axialStar o Z) (axialStar o Y) =
+          conj (fderiv ℂ (axialWilson A L N o τ) Z Y) := by
+        have h := fderiv_apply_map_of_eventually_eq_real (axialStar o)
+          (Complex.conjCLE : ℂ →L[ℝ] ℂ)
+          (analyticAt_axialWilson (L := L) (N := N) o τ Z).differentiableAt
+          (analyticAt_axialWilson (L := L) (N := N) o τ _).differentiableAt
+          (Eventually.of_forall fun W ↦ by
+            simp only [ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply]
+            exact axialWilson_axialStar τ hτstar W) Y
+        simpa using h
+      have hgd : fderiv ℂ (axialConstraint A L N o) (axialStar o Z) (axialStar o Y) =
+          fieldStar (fderiv ℂ (axialConstraint A L N o) Z Y) :=
+        fderiv_apply_map_of_eventually_eq_real (axialStar o) fieldStar hgA.differentiableAt
+          hgA'.differentiableAt (hgZ.mono fun W hW ↦ by exact hW) Y
+      rw [ContinuousLinearMap.comp_apply, hf, hgd, conjDual_apply, fieldStar_fieldStar,
+        hb.2]
+      rfl
+  rw [Prod.ext_iff] at hsol
+  exact ⟨hsol.1.symm, hsol.2.symm⟩
+
+end Hermitian
+
+end RealData
+
+/-! ### Covariance under constant gauge transformations -/
+
+section Covariance
+
+variable {Y : Type*}
+
+/-- Conjugation of a field by a unit `g` (a constant gauge transformation of `G^c`):
+`Z ↦ g Z g⁻¹`, a complex continuous linear map. -/
+noncomputable def fieldConj (g : Aˣ) : (Y → A) →L[ℂ] (Y → A) where
+  toFun Z := fun l ↦ (g : A) * Z l * ↑g⁻¹
+  map_add' _ _ := by funext l; simp [mul_add, add_mul]
+  map_smul' _ _ := by funext l; simp
+  cont := continuous_pi fun l ↦ (continuous_const.mul (continuous_apply l)).mul continuous_const
+
+@[simp]
+theorem fieldConj_apply (g : Aˣ) (Z : Y → A) (l : Y) : fieldConj g Z l = g * Z l * ↑g⁻¹ :=
+  rfl
+
+theorem fieldConj_inv_fieldConj (g : Aˣ) (Z : Y → A) : fieldConj g⁻¹ (fieldConj g Z) = Z := by
+  funext l
+  simp [mul_assoc]
+
+theorem fieldConj_fieldConj_inv (g : Aˣ) (Z : Y → A) : fieldConj g (fieldConj g⁻¹ Z) = Z := by
+  simpa using fieldConj_inv_fieldConj g⁻¹ Z
+
+/-- **The exponential field of a conjugated field** is the constant gauge transform:
+`exp (i g Z g⁻¹) = g exp (i Z) g⁻¹`. -/
+theorem expField_fieldConj [AddCommGroup X] (e : ι → X) (g : Aˣ) (Z : LatticeLink X ι → A) :
+    expField (fieldConj g Z) =
+      gaugeTransform LatticeLink.site (LatticeLink.target e) (fun _ ↦ g) (expField Z) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  funext l
+  ext
+  rw [coe_expField, gaugeTransform_apply, Units.val_mul, Units.val_mul, coe_expField,
+    fieldConj_apply, ← exp_units_conj, mul_smul_comm, smul_mul_assoc]
+
+theorem coe_pathHolonomy_expField_fieldConj [AddCommGroup X] (e : ι → X) (g : Aˣ)
+    (Z : LatticeLink X ι → A) (x : X) (w : List (ι × Bool)) :
+    ((pathHolonomy e (expField (fieldConj g Z)) x w : Aˣ) : A) =
+      g * ((pathHolonomy e (expField Z) x w : Aˣ) : A) * ↑g⁻¹ := by
+  rw [expField_fieldConj e, pathHolonomy_gaugeTransform]
+  simp
+
+/-- **The holomorphic Wilson action is invariant under constant gauge transformations.** -/
+theorem wilsonActionC_fieldConj [AddCommGroup X] [Fintype X] [Fintype ι] [LinearOrder ι]
+    (e : ι → X) (τ : A →L[ℂ] ℂ) (hτ : ∀ a b, τ (a * b) = τ (b * a)) (g : Aˣ)
+    (Z : LatticeLink X ι → A) : wilsonActionC e τ (fieldConj g Z) = wilsonActionC e τ Z := by
+  have hc (h : A) : τ (g * (h * ↑g⁻¹)) = τ h := by
+    rw [hτ, mul_assoc, Units.inv_mul, mul_one]
+  simp only [wilsonActionC, expField_fieldConj e, plaquetteHolonomy_gaugeTransform, mul_inv_rev,
+    inv_inv, Units.val_mul, mul_assoc, hc]
+
+section Log
+
+variable [AddCommGroup X] [Finite X] (e : ι → X)
+
+theorem eventually_localLog_pathHolonomy_expField_fieldConj [Finite ι] (g : Aˣ) (x : X)
+    (w : List (ι × Bool)) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A),
+      localLog ℂ A ((pathHolonomy e (expField (fieldConj g Z)) x w : Aˣ) : A) =
+        g * localLog ℂ A ((pathHolonomy e (expField Z) x w : Aˣ) : A) * ↑g⁻¹ := by
+  filter_upwards [(tendsto_pathHolonomy_expField_zero e x w).eventually
+    (eventually_localLog_units_conj ℂ A g)] with Z h
+  rw [coe_pathHolonomy_expField_fieldConj, h]
+
+variable [Fintype ι] [DecidableEq ι]
+
+theorem eventually_averageLogC_fieldConj (L : ℕ) (g : Aˣ) (y : X) (μ : ι) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A),
+      averageLogC e L (fieldConj g Z) y μ = g * averageLogC e L Z y μ * ↑g⁻¹ := by
+  filter_upwards [(loopIndex (ι := ι) L).eventually_all.2 fun t _ ↦
+    eventually_localLog_pathHolonomy_expField_fieldConj e g y (blockLoopWord L μ t.2.1 t.2.2)]
+    with Z h
+  simp only [averageLogC, Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc]
+  exact Finset.sum_congr rfl fun t ht ↦ by rw [h t ht]
+
+/-- **Covariance of the analytic average** under constant gauge transformations:
+`M(g U g⁻¹) = g M(U) g⁻¹` near the flat field. -/
+theorem eventually_blockAverageC_fieldConj (L : ℕ) (g : Aˣ) (y : X) (μ : ι) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A),
+      blockAverageC e L (fieldConj g Z) y μ = g * blockAverageC e L Z y μ * ↑g⁻¹ := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  filter_upwards [eventually_averageLogC_fieldConj e L g y μ] with Z h
+  rw [blockAverageC, blockAverageC, h, exp_units_conj, coe_pathHolonomy_expField_fieldConj]
+  simp only [mul_assoc, Units.inv_mul_cancel_left]
+
+variable {L N : ℕ}
+
+omit [Finite X] in
+/-- **Covariance of the constraint** under constant gauge transformations near the flat field:
+`-i log M(g U g⁻¹) = g (-i log M(U)) g⁻¹`. -/
+theorem eventually_coarseLogC_fieldConj [NeZero L] [NeZero N] (g : Aˣ) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      coarseLogC L N (fieldConj g Z) = fieldConj g (coarseLogC L N Z) := by
+  have hc (c : LatticeLink (ι → ZMod N) ι) : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      coarseLogC L N (fieldConj g Z) c = fieldConj g (coarseLogC L N Z) c := by
+    have hM : Tendsto (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        blockAverageC (Pi.single · 1) L Z (torusBlockCenter L N c.site) c.dir) (𝓝 0) (𝓝 1) := by
+      simpa using (analyticAt_blockAverageC_zero (A := A) (Pi.single · 1) L
+        (torusBlockCenter L N c.site) c.dir).continuousAt.tendsto
+    filter_upwards [eventually_blockAverageC_fieldConj (Pi.single · 1) L g
+      (torusBlockCenter L N c.site) c.dir, hM.eventually (eventually_localLog_units_conj ℂ A g)]
+      with Z h₀ h₁
+    simp only [coarseLogC, fieldConj_apply]
+    rw [h₀, h₁]
+    simp only [mul_neg, neg_mul, mul_smul_comm, smul_mul_assoc]
+  filter_upwards [Filter.eventually_all.2 hc] with Z hZ
+  funext c
+  exact hZ c
+
+end Log
+
+variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N] {o : List ι}
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+theorem fieldConj_mem_axialFields (g : Aˣ) {Z : LatticeLink (ι → ZMod (L * N)) ι → A}
+    (hZ : Z ∈ axialFields A L N o) : fieldConj g Z ∈ axialFields A L N o :=
+  fun l hl ↦ by simp [hZ l hl]
+
+variable (o) in
+/-- A constant gauge transformation on the axial fields (it preserves the axial gauge). -/
+noncomputable def axialConj (g : Aˣ) : axialFields A L N o →L[ℂ] axialFields A L N o :=
+  (fieldConj g ∘L (axialFields A L N o).subtypeL).codRestrict (axialFields A L N o)
+    fun Z ↦ fieldConj_mem_axialFields g Z.2
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+@[simp]
+theorem coe_axialConj (g : Aˣ) (Z : axialFields A L N o) :
+    ((axialConj o g Z : axialFields A L N o) : LatticeLink (ι → ZMod (L * N)) ι → A) =
+      fieldConj g (Z : LatticeLink (ι → ZMod (L * N)) ι → A) :=
+  rfl
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+theorem axialConj_inv_axialConj (g : Aˣ) (Z : axialFields A L N o) :
+    axialConj o g⁻¹ (axialConj o g Z) = Z :=
+  Subtype.ext (fieldConj_inv_fieldConj g _)
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+theorem axialConj_axialConj_inv (g : Aˣ) (Z : axialFields A L N o) :
+    axialConj o g (axialConj o g⁻¹ Z) = Z :=
+  Subtype.ext (fieldConj_fieldConj_inv g _)
+
+theorem eventually_axialConstraint_axialConj (g : Aˣ) :
+    ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
+      axialConstraint A L N o (axialConj o g Z) = fieldConj g (axialConstraint A L N o Z) := by
+  have h := (axialFields A L N o).subtypeL.continuous.tendsto 0
+  rw [map_zero] at h
+  filter_upwards [h.eventually (eventually_coarseLogC_fieldConj g)] with Z hZ
+  exact hZ
+
+variable (τ : A →L[ℂ] ℂ)
+
+theorem axialWilson_axialConj (hτ : ∀ a b, τ (a * b) = τ (b * a)) (g : Aˣ)
+    (Z : axialFields A L N o) :
+    axialWilson A L N o τ (axialConj o g Z) = axialWilson A L N o τ Z := by
+  rw [axialWilson, axialWilson, coe_axialConj]
+  exact wilsonActionC_fieldConj _ τ hτ g _
+
+/-- **Covariance of the background field under constant gauge transformations** (CMP 102,
+(181), for a constant `v = g`). Let `ψ = (Z, λ)`, continuous at `0` with `ψ 0 = (0, 0)`,
+parametrise the constrained critical points near `(0, 0, 0)` (the clauses of
+`exists_backgroundField`), for a trace `τ`. Then for every unit `g` and coarse data `b` near `0`,
+`Z (g b g⁻¹) = g Z(b) g⁻¹` and `λ (g b g⁻¹) = λ(b) ∘ (g⁻¹ · g)`: conjugation maps the
+constrained critical points with data `b` to those with data `g b g⁻¹`, and near the flat field
+the constrained critical point is unique. -/
+theorem eventually_axialConj_backgroundField (hτ : ∀ a b, τ (a * b) = τ (b * a))
+    {ψ : (LatticeLink (ι → ZMod N) ι → A) →
+      axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)}
+    (h0 : ψ 0 = (0, 0)) (hc : ContinuousAt ψ 0)
+    (heq : ∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
+      fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
+        (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1)
+    (huniq : ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
+        (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
+      (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
+        p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2) (g : Aˣ) :
+    ∀ᶠ b in 𝓝 0, ψ (fieldConj g b) = (axialConj o g (ψ b).1, (ψ b).2 ∘L fieldConj g⁻¹) := by
+  set S : (LatticeLink (ι → ZMod N) ι → A) → (LatticeLink (ι → ZMod N) ι → A) ×
+      (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)) :=
+    fun b ↦ (fieldConj g b, (axialConj o g (ψ b).1, (ψ b).2 ∘L fieldConj g⁻¹)) with hS
+  have h₁ : Tendsto (fun b ↦ (ψ b).1) (𝓝 0) (𝓝 0) := by
+    have := (continuous_fst.continuousAt (x := ψ 0)).comp hc
+    simpa [ContinuousAt, Function.comp_def, h0] using this
+  have h₂ : Tendsto (fun b ↦ (ψ b).2) (𝓝 0) (𝓝 0) := by
+    have := (continuous_snd.continuousAt (x := ψ 0)).comp hc
+    simpa [ContinuousAt, Function.comp_def, h0] using this
+  have hSt : Tendsto S (𝓝 0) (𝓝 (0, (0, 0))) := by
+    have h₀ := (fieldConj (A := A) (Y := LatticeLink (ι → ZMod N) ι) g).continuous.tendsto 0
+    have h₃ := ((axialConj o g).continuous.tendsto 0).comp h₁
+    have h₄ : Tendsto (fun b ↦ (ψ b).2 ∘L fieldConj (Y := LatticeLink (ι → ZMod N) ι) g⁻¹)
+        (𝓝 0) (𝓝 0) := by
+      have hc : Continuous fun m : StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A) ↦
+          m ∘L fieldConj g⁻¹ :=
+        continuous_id.clm_comp continuous_const
+      simpa [Function.comp_def] using (hc.tendsto 0).comp h₂
+    simp only [map_zero] at h₀ h₃
+    exact h₀.prodMk_nhds (h₃.prodMk_nhds h₄)
+  have hg : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o), ∀ᶠ W in 𝓝 Z,
+      axialConstraint A L N o (axialConj o g W) = fieldConj g (axialConstraint A L N o W) :=
+    (eventually_axialConstraint_axialConj g).eventually_nhds
+  have hga : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
+      AnalyticAt ℂ (axialConstraint A L N o) Z :=
+    (analyticAt_axialConstraint_zero o).eventually_analyticAt
+  have hga' : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
+      AnalyticAt ℂ (axialConstraint A L N o) (axialConj o g Z) := by
+    have h := (axialConj (A := A) (L := L) (N := N) o g).continuous.tendsto 0
+    rw [map_zero] at h
+    exact h.eventually hga
+  filter_upwards [hSt.eventually huniq, heq, h₁.eventually (hg.and (hga.and hga'))]
+    with b hu hb hgb
+  obtain ⟨hgZ, hgA, hgA'⟩ := hgb
+  refine hu.1 ⟨?_, ?_⟩
+  · change axialConstraint A L N o (axialConj o g (ψ b).1) = fieldConj g b
+    rw [hgZ.self_of_nhds, hb.1]
+  · change fderiv ℂ (axialWilson A L N o τ) (axialConj o g (ψ b).1) =
+      ((ψ b).2 ∘L fieldConj g⁻¹) ∘L fderiv ℂ (axialConstraint A L N o) (axialConj o g (ψ b).1)
+    ext1 Y'
+    obtain ⟨Y, rfl⟩ : ∃ Y, axialConj o g Y = Y' :=
+      ⟨axialConj o g⁻¹ Y', axialConj_axialConj_inv g Y'⟩
+    have hf := fderiv_apply_map_of_eventually_eq (axialConj o g) (ContinuousLinearMap.id ℂ ℂ)
+      (analyticAt_axialWilson (L := L) (N := N) o τ (ψ b).1).differentiableAt
+      (analyticAt_axialWilson (L := L) (N := N) o τ _).differentiableAt
+      (Eventually.of_forall fun W ↦ by
+        rw [ContinuousLinearMap.id_apply]
+        exact axialWilson_axialConj τ hτ g W) Y
+    have hgd : fderiv ℂ (axialConstraint A L N o) (axialConj o g (ψ b).1) (axialConj o g Y) =
+        fieldConj g (fderiv ℂ (axialConstraint A L N o) (ψ b).1 Y) :=
+      fderiv_apply_map_of_eventually_eq (axialConj o g)
+        (fieldConj (Y := LatticeLink (ι → ZMod N) ι) g) hgA.differentiableAt
+        hgA'.differentiableAt (hgZ.mono fun W hW ↦ by exact hW) Y
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hf, hgd,
+      fieldConj_inv_fieldConj, hb.2]
+    rfl
+
+end Covariance
+
+/-! ### Hermitian fields: the unitary configurations -/
+
+section UnitaryField
+
+variable {Y : Type*}
+
+/-- The unitary field `exp (i Z)` of a Hermitian field `Z`. -/
+noncomputable def unitaryField (Z : Y → A) (hZ : fieldStar Z = Z) : Y → unitary A :=
+  fun l ↦ selfAdjoint.expUnitary ⟨Z l, congrFun hZ l⟩
+
+@[simp]
+theorem coe_unitaryField (Z : Y → A) (hZ : fieldStar Z = Z) (l : Y) :
+    (unitaryField Z hZ l : A) = exp (I • Z l) :=
+  rfl
+
+theorem toUnits_comp_unitaryField (Z : LatticeLink X ι → A) (hZ : fieldStar Z = Z) :
+    Unitary.toUnits ∘ unitaryField Z hZ = expField Z := by
+  funext l
+  ext
+  simp [expField]
+
+/-- The transports of the unitary field are those of the exponential field. -/
+theorem coe_pathHolonomy_unitaryField [AddCommGroup X] (e : ι → X) (Z : LatticeLink X ι → A)
+    (hZ : fieldStar Z = Z) (x : X) (w : List (ι × Bool)) :
+    ((pathHolonomy e (unitaryField Z hZ) x w : unitary A) : A) =
+      ((pathHolonomy e (expField Z) x w : Aˣ) : A) := by
+  rw [← toUnits_comp_unitaryField Z hZ, ← map_pathHolonomy, Unitary.val_toUnits_apply]
+
+/-- **The holomorphic Wilson action of a Hermitian field is the Wilson action of its unitary
+field**: `∑_p (τ 1 - Re τ U(∂p))`, the plaquette action of the real part of `τ`
+(`plaquetteAction`), for a trace with `τ (a⋆) = conj (τ a)`. -/
+theorem wilsonActionC_eq_plaquetteAction [AddCommGroup X] [Fintype X] [Fintype ι]
+    [LinearOrder ι] (e : ι → X) (τ : A →L[ℂ] ℂ) (hτstar : ∀ a, τ (star a) = conj (τ a))
+    (Z : LatticeLink X ι → A) (hZ : fieldStar Z = Z) :
+    wilsonActionC e τ Z = (plaquetteAction e (Complex.reCLM ∘L τ.restrictScalars ℝ)
+      Finset.univ (unitaryField Z hZ) : ℂ) := by
+  have h1 : (τ 1).im = 0 := by
+    have h := congrArg Complex.im (hτstar 1)
+    rw [star_one, Complex.conj_im] at h
+    linarith
+  rw [wilsonActionC, plaquetteAction, Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  have hu : ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) =
+      ((plaquetteHolonomy e (unitaryField Z hZ) p : unitary A) : A) := by
+    rw [plaquetteHolonomy_eq_pathHolonomy, plaquetteHolonomy_eq_pathHolonomy,
+      coe_pathHolonomy_unitaryField]
+  set u := plaquetteHolonomy e (unitaryField Z hZ) p
+  have hui : (((plaquetteHolonomy e (expField Z) p)⁻¹ : Aˣ) : A) = star (u : A) := by
+    refine Units.inv_eq_of_mul_eq_one_right ?_
+    rw [hu]
+    exact Unitary.mul_star_self_of_mem u.2
+  rw [hu, hui, hτstar]
+  apply Complex.ext
+  · simp [ContinuousLinearMap.coe_restrictScalars', map_sub]
+  · simp [h1]
+
+section Average
+
+variable [AddCommGroup X] [Finite X] (e : ι → X)
+
+theorem eventually_localLog_pathHolonomy_expField_eq_arg [Finite ι] (x : X)
+    (w : List (ι × Bool)) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A), ∀ hZ : fieldStar Z = Z,
+      localLog ℂ A ((pathHolonomy e (expField Z) x w : Aˣ) : A) =
+        I • (Unitary.argSelfAdjoint (pathHolonomy e (unitaryField Z hZ) x w) : A) := by
+  filter_upwards [(tendsto_pathHolonomy_expField_zero e x w).eventually
+    (eventually_localLog_coe_unitary A)] with Z h hZ
+  exact h _ (coe_pathHolonomy_unitaryField e Z hZ x w)
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **On Hermitian fields the analytic average is the double-contour average (0.4)** of the
+unitary field (`blockAverage`, with the principal logarithm `cfc log`) near the flat field: the
+analytic continuation of (0.4) to `G^c`. -/
+theorem eventually_blockAverageC_eq_blockAverage (L : ℕ) (y : X) (μ : ι) :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink X ι → A), ∀ hZ : fieldStar Z = Z,
+      blockAverageC e L Z y μ = (blockAverage e L (unitaryField Z hZ) y μ : A) := by
+  filter_upwards [(loopIndex (ι := ι) L).eventually_all.2 fun t _ ↦
+    eventually_localLog_pathHolonomy_expField_eq_arg e y (blockLoopWord L μ t.2.1 t.2.2)]
+    with Z h hZ
+  rw [blockAverage_eq_expUnitary_sum, Submonoid.coe_mul, selfAdjoint.expUnitary_coe,
+    coe_pathHolonomy_unitaryField, blockAverageC, averageLogC]
+  congr 2
+  rw [AddSubmonoidClass.coe_finsetSum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun t ht ↦ ?_
+  rw [h t ht hZ, selfAdjoint.val_smul, smul_comm, Complex.coe_smul]
+
+end Average
+
+variable [Fintype ι] [DecidableEq ι] {L N : ℕ}
+
+/-- **The constraint on Hermitian fields is the argument of the coarse field** of the carrier's
+block-averaging map (`torusBlockAverageMap`) near the flat field: `-i log M(U) = arg M(U)`. -/
+theorem eventually_coarseLogC_eq_arg [NeZero L] [NeZero N] :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A), ∀ hZ : fieldStar Z = Z, ∀ c,
+      coarseLogC L N Z c =
+        (Unitary.argSelfAdjoint (torusBlockAverageMap L N (unitaryField Z hZ) c) : A) ∧
+      ‖(torusBlockAverageMap L N (unitaryField Z hZ) c : A) - 1‖ < 2 := by
+  have hc (c : LatticeLink (ι → ZMod N) ι) :
+      ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A), ∀ hZ : fieldStar Z = Z,
+        coarseLogC L N Z c =
+          (Unitary.argSelfAdjoint (torusBlockAverageMap L N (unitaryField Z hZ) c) : A) ∧
+        ‖(torusBlockAverageMap L N (unitaryField Z hZ) c : A) - 1‖ < 2 := by
+    have hM : Tendsto (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        blockAverageC (Pi.single · 1) L Z (torusBlockCenter L N c.site) c.dir) (𝓝 0) (𝓝 1) := by
+      simpa using (analyticAt_blockAverageC_zero (A := A) (Pi.single · 1) L
+        (torusBlockCenter L N c.site) c.dir).continuousAt.tendsto
+    have h2 : ∀ᶠ a in 𝓝 (1 : A), ‖a - 1‖ < 2 := by
+      have h : Tendsto (fun a : A ↦ ‖a - 1‖) (𝓝 1) (𝓝 0) := by
+        simpa using ((continuous_id.sub (continuous_const (y := (1 : A)))).norm.tendsto (1 : A))
+      exact h.eventually (gt_mem_nhds two_pos)
+    filter_upwards [eventually_blockAverageC_eq_blockAverage (Pi.single · 1) L
+      (torusBlockCenter L N c.site) c.dir, hM.eventually (eventually_localLog_coe_unitary A),
+      hM.eventually h2] with Z h₀ h₁ h₂ hZ
+    refine ⟨?_, ?_⟩
+    · rw [coarseLogC, h₁ _ (h₀ hZ).symm, smul_smul, I_mul_I, neg_one_smul, neg_neg]
+      rfl
+    · rw [torusBlockAverageMap, ← h₀ hZ]
+      exact h₂
+  filter_upwards [Filter.eventually_all.2 hc] with Z hZ hZ' c
+  exact hZ c hZ'
+
+/-- **The constraint in the carrier's variables**: near the flat field, a Hermitian field `Z`
+with `-i log M(exp (i Z)) = b` has block average `M(exp (i Z)) = exp (i b)` under the carrier's
+block-averaging map (`torusBlockAverageMap`). -/
+theorem eventually_torusBlockAverageMap_unitaryField [NeZero L] [NeZero N] :
+    ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A), ∀ hZ : fieldStar Z = Z,
+      ∀ b (hb : fieldStar b = b), coarseLogC L N Z = b →
+        torusBlockAverageMap L N (unitaryField Z hZ) = unitaryField b hb := by
+  filter_upwards [eventually_coarseLogC_eq_arg (A := A) (L := L) (N := N)] with Z h hZ b hb hZb
+  funext c
+  obtain ⟨h₁, h₂⟩ := h hZ c
+  rw [hZb] at h₁
+  rw [← expUnitary_argSelfAdjoint h₂]
+  congr 1
+  exact Subtype.ext h₁.symm
+
+end UnitaryField
+
 /-! ### The background field -/
 
 section Background
@@ -900,12 +1664,20 @@ variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N]
 Proposition 9, near the flat field, one averaging step on the torus `(ℤ/LN)^ι`, constants not
 quantified). For a faithful positive trace `τ` on a finite-dimensional C⋆-algebra `A`
 (`A = M_n(ℂ)`, `τ = Tr`: the gauge group `U(n)`) and the axial gauge of an ordering `o` of the
-directions, there is `ψ = (Z, λ)`, analytic at `0` with `ψ 0 = (0, 0)`, such that for coarse
-data `b` near `0` (complex: `V = exp (i b)` in `G^c` near `1`) the axial field `Z b` satisfies
-the constraint `-i log M(exp (i Z b)) = b` and is a critical point of the holomorphic Wilson
-action on the constraint set, with Lagrange multiplier `λ b`; near `(0, 0, 0)` these are the only
-constrained critical points. The linear input is the abelian block average
-(`linearAverageC_faceFieldC`, `eq_zero_of_curlC_eq_zero`). -/
+directions, there is `ψ = (Z, λ)`, analytic at `0` with `ψ 0 = (0, 0)`, such that
+* for coarse data `b` near `0` (complex: `V = exp (i b)` in `G^c` near `1`) the axial field
+  `Z b` satisfies the constraint `-i log M(exp (i Z b)) = b` (`M(exp (i Z b)) = exp (i b)`,
+  `eventually_exp_coarseLogC`) and is a critical point of the holomorphic Wilson action on the
+  constraint set, with Lagrange multiplier `λ b`;
+* near `(0, 0, 0)` these are the only constrained critical points;
+* `Z b = O(b)` in the sup norm of the fields (a volume-dependent constant);
+* for Hermitian data (`V = exp (i b)` unitary) the background field is Hermitian, the multiplier
+  is real, and the unitary field `U = exp (i Z b)` (`unitaryField`) has block average
+  `M(U) = V` under the carrier's block-averaging map (0.4) (`torusBlockAverageMap`);
+* covariance under constant gauge transformations `g` of `G^c`:
+  `Z (g b g⁻¹) = g (Z b) g⁻¹`, `λ (g b g⁻¹) = λ b ∘ (g⁻¹ · g)`.
+The linear input is the abelian block average (`linearAverageC_faceFieldC`,
+`eq_zero_of_curlC_eq_zero`). -/
 theorem exists_backgroundField [FiniteDimensional ℂ A] (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hpos : ∀ a : A, 0 ≤ τ (a * star a))
     (hfaith : ∀ a : A, τ (a * star a) = 0 → a = 0) :
@@ -915,13 +1687,39 @@ theorem exists_backgroundField [FiniteDimensional ℂ A] (ho : o.Nodup) (ho' : �
       (∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
         fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
           (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1) ∧
-      ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
+      (∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
           (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
         (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
-          p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2 :=
-  exists_backgroundField_of_linear o τ hτ hpos hfaith
+          p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2) ∧
+      (fun b ↦ (ψ b).1) =O[𝓝 0] (fun b ↦ b) ∧
+      (∀ᶠ b in 𝓝 0, ∀ hb : fieldStar b = b,
+        ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ b).1,
+          conjDual (ψ b).2 = (ψ b).2 ∧
+            torusBlockAverageMap L N (unitaryField _ hZ) = unitaryField b hb) ∧
+      ∀ g : Aˣ, ∀ᶠ b in 𝓝 0,
+        ψ (fieldConj g b) = (axialConj o g (ψ b).1, (ψ b).2 ∘L fieldConj g⁻¹) := by
+  obtain ⟨ψ, h0, ha, heq, huniq⟩ := exists_backgroundField_of_linear o τ hτ hpos hfaith
     (fun B ↦ ⟨faceFieldC L N B, faceFieldC_mem_axialFields o B, linearAverageC_faceFieldC B⟩)
     (fun _ hh hc hQ ↦ eq_zero_of_curlC_eq_zero ho ho' hh hc hQ)
+  refine ⟨ψ, h0, ha, heq, huniq, ?_, ?_,
+    eventually_axialConj_backgroundField τ hτ h0 ha.continuousAt heq huniq⟩
+  · have h := ha.differentiableAt.hasFDerivAt.isBigO_sub
+    simp only [h0, Prod.mk_zero_zero, sub_zero] at h
+    exact Asymptotics.isBigO_fst_prod'.trans h
+  · have hZ0 : Tendsto (fun b ↦ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) (𝓝 0)
+        (𝓝 0) := by
+      have hcont : Continuous fun p : axialFields A L N o ×
+          StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A) ↦
+            ((p.1 : axialFields A L N o) : LatticeLink (ι → ZMod (L * N)) ι → A) :=
+        continuous_subtype_val.comp continuous_fst
+      simpa [h0, Function.comp_def] using (hcont.tendsto (ψ 0)).comp ha.continuousAt.tendsto
+    filter_upwards [eventually_axialStar_backgroundField τ
+        (map_star_of_forall_mul_star_nonneg τ hpos) h0 ha.continuousAt heq huniq, heq,
+      hZ0.eventually eventually_torusBlockAverageMap_unitaryField] with b hherm hb hM hbs
+    obtain ⟨h₁, h₂⟩ := hherm hbs
+    have hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ b).1 :=
+      congrArg Subtype.val h₁
+    exact ⟨hZ, h₂, hM hZ b hbs hb.1⟩
 
 end Background
 
@@ -969,12 +1767,19 @@ theorem exists_backgroundField_matrix (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
       (∀ᶠ b in 𝓝 0, axialConstraint (Matrix n n ℂ) L N o (ψ b).1 = b ∧
         fderiv ℂ (axialWilson (Matrix n n ℂ) L N o (traceCLM n)) (ψ b).1 =
           (ψ b).2 ∘L fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o) (ψ b).1) ∧
-      ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) ×
+      (∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) ×
           (axialFields (Matrix n n ℂ) L N o ×
             StrongDual ℂ (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ))),
         (axialConstraint (Matrix n n ℂ) L N o p.2.1 = p.1 ∧
           fderiv ℂ (axialWilson (Matrix n n ℂ) L N o (traceCLM n)) p.2.1 =
-            p.2.2 ∘L fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o) p.2.1) ↔ ψ p.1 = p.2 :=
+            p.2.2 ∘L fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o) p.2.1) ↔ ψ p.1 = p.2) ∧
+      (fun b ↦ (ψ b).1) =O[𝓝 0] (fun b ↦ b) ∧
+      (∀ᶠ b in 𝓝 0, ∀ hb : fieldStar b = b,
+        ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,
+          conjDual (ψ b).2 = (ψ b).2 ∧
+            torusBlockAverageMap L N (unitaryField _ hZ) = unitaryField b hb) ∧
+      ∀ g : (Matrix n n ℂ)ˣ, ∀ᶠ b in 𝓝 0,
+        ψ (fieldConj g b) = (axialConj o g (ψ b).1, (ψ b).2 ∘L fieldConj g⁻¹) :=
   exists_backgroundField (traceCLM n) ho ho' traceCLM_mul_comm traceCLM_mul_star_nonneg
     eq_zero_of_traceCLM_mul_star
 

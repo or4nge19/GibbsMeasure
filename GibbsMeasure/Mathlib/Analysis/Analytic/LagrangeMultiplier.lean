@@ -35,7 +35,10 @@ theorem (`AnalyticAt.exists_analyticAt_fderiv_eq_zero`) for the Lagrangian.
 `t ↦ F (x + t h)` (`fderiv_apply_eq_of_hasDerivAt_line`,
 `fderiv_fderiv_apply_eq_of_hasDerivAt_line`), and for complex derivatives also those along the
 real line `t ∈ ℝ` (`fderiv_apply_eq_of_hasDerivAt_real_line`,
-`fderiv_fderiv_apply_eq_of_hasDerivAt_real_line`).
+`fderiv_fderiv_apply_eq_of_hasDerivAt_real_line`). **Symmetries**: if `F ∘ σ = ρ ∘ F` near `Z`
+then `F′(σ Z) ∘ σ = ρ ∘ F′(Z)`, for linear `σ`, `ρ` (`fderiv_apply_map_of_eventually_eq`) and,
+for complex derivatives, real-linear ones such as complex conjugations
+(`fderiv_apply_map_of_eventually_eq_real`).
 -/
 
 @[expose] public section
@@ -235,6 +238,20 @@ theorem fderiv_fderiv_apply_eq_of_hasDerivAt_line [CompleteSpace G] {F : E → G
   simp only [map_zero, add_zero] at hgh
   exact (ha.congr_of_eventuallyEq heq.symm).unique hgh |>.symm
 
+/-- **Derivatives of a function with a linear symmetry**: if `F (σ W) = ρ (F W)` near `Z` for
+continuous linear maps `σ`, `ρ` and `F` is differentiable at `Z` and `σ Z`, then
+`F′(σ Z) (σ Y) = ρ (F′(Z) Y)`. -/
+theorem fderiv_apply_map_of_eventually_eq {F : E → G} {Z : E} (σ : E →L[𝕜] E) (ρ : G →L[𝕜] G)
+    (hF : DifferentiableAt 𝕜 F Z) (hF' : DifferentiableAt 𝕜 F (σ Z))
+    (hsym : ∀ᶠ W in 𝓝 Z, F (σ W) = ρ (F W)) (Y : E) :
+    fderiv 𝕜 F (σ Z) (σ Y) = ρ (fderiv 𝕜 F Z Y) := by
+  have h₁ : HasFDerivAt (fun W ↦ F (σ W)) (fderiv 𝕜 F (σ Z) ∘L σ) Z :=
+    hF'.hasFDerivAt.comp Z σ.hasFDerivAt
+  have h₂ : HasFDerivAt (fun W ↦ ρ (F W)) (ρ ∘L fderiv 𝕜 F Z) Z :=
+    ρ.hasFDerivAt.comp Z hF.hasFDerivAt
+  have h := (h₁.congr_of_eventuallyEq (hsym.mono fun W hW ↦ hW.symm)).unique h₂
+  simpa using congrArg (fun T ↦ T Y) h
+
 end Line
 
 /-! ### Complex derivatives along real lines -/
@@ -280,6 +297,24 @@ theorem fderiv_fderiv_apply_eq_of_hasDerivAt_real_line [CompleteSpace G] {F : E 
       (fderiv ℂ (fderiv ℂ F) x h h) 0 :=
     ((ContinuousLinearMap.apply ℂ G h).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 hg
   exact (ha.congr_of_eventuallyEq heq.symm).unique hgh |>.symm
+
+/-- **Derivatives of a function with a real symmetry**: if `F (σ W) = ρ (F W)` near `Z` for real
+continuous linear maps `σ`, `ρ` (e.g. complex conjugations) and `F` is complex differentiable at
+`Z` and `σ Z`, then `F′(σ Z) (σ Y) = ρ (F′(Z) Y)`. The real structures are arbitrary compatible
+ones (`IsScalarTower ℝ ℂ`), so that `σ`, `ρ` need not be stated over `NormedSpace.complexToReal`.
+-/
+theorem fderiv_apply_map_of_eventually_eq_real [NormedSpace ℝ E] [IsScalarTower ℝ ℂ E]
+    [NormedSpace ℝ G] [IsScalarTower ℝ ℂ G] {F : E → G} {Z : E} (σ : E →L[ℝ] E) (ρ : G →L[ℝ] G)
+    (hF : DifferentiableAt ℂ F Z) (hF' : DifferentiableAt ℂ F (σ Z))
+    (hsym : ∀ᶠ W in 𝓝 Z, F (σ W) = ρ (F W)) (Y : E) :
+    fderiv ℂ F (σ Z) (σ Y) = ρ (fderiv ℂ F Z Y) := by
+  have h₁ : HasFDerivAt (fun W ↦ F (σ W))
+      ((fderiv ℂ F (σ Z)).restrictScalars ℝ ∘L σ) Z :=
+    (hF'.hasFDerivAt.restrictScalars ℝ).comp Z σ.hasFDerivAt
+  have h₂ : HasFDerivAt (fun W ↦ ρ (F W)) (ρ ∘L (fderiv ℂ F Z).restrictScalars ℝ) Z :=
+    ρ.hasFDerivAt.comp Z (hF.hasFDerivAt.restrictScalars ℝ)
+  have h := (h₁.congr_of_eventuallyEq (hsym.mono fun W hW ↦ hW.symm)).unique h₂
+  simpa using congrArg (fun T ↦ T Y) h
 
 end RealLine
 
