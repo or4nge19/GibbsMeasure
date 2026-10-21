@@ -40,8 +40,12 @@ numbers them `thinLayer μ g ∈ {0, …, 2n + 1}` and the sites globally by
   over a link in direction `μ` lie in the last thin layer (a time link from `j` to `j + 1`), over
   a link in another direction in an interior one.
 
-The count "two lower ends over a spatial link in each interior layer" of [M] Lemma 12.1 is not
-stated; the total count `8` is `card_lowerEnd_three`.
+* `card_lowerEnd_thinLayer_three`, `thinLayer_eq_last_of_smul_single_eq` ([M] Lemma 12.1, the
+  bonds over a link): of the eight lower ends over a spatial link two lie in each interior thin
+  layer; over a time link all lie in the last one.
+* `thinLayer_mul_wallReflection_upwardType`, `chamberLayerIndex_mul_wallReflection_eq_sub_one_iff`
+  ([LP1, §8.2], the recursion `R^±_𝕃`): the matching neighbour `x'` of `x` lies in the next thin
+  layer and has exactly one neighbour in the layer of `x`, namely `x`.
 
 ## References
 
@@ -465,5 +469,124 @@ theorem thinLayer_of_smul_single_eq {g : AffineSignedPerm (Fin (n + 1))} {ν : F
     rcases hs with rfl | rfl <;> split_ifs <;>
     (try simp only [not_true_eq_false] at *) <;>
     omega
+
+/-- The thin layer depends only on the linear part. -/
+theorem thinLayer_mk (μ : Fin (n + 1)) (k : Multiplicative (Fin (n + 1) → ℤ))
+    (r : SignedPerm (Fin (n + 1))) :
+    thinLayer μ (⟨k, r⟩ : AffineSignedPerm (Fin (n + 1))) =
+      thinLayer μ (inr r : AffineSignedPerm (Fin (n + 1))) :=
+  rfl
+
+/-- **[M] Lemma 12.1, the eight bonds over a spatial link**: in three dimensions, over a link in
+direction `ν ≠ μ` exactly two of the eight lower ends lie in each interior thin layer
+(`1 ≤ a ≤ 4`; the first coordinates `-v₂, -v₃, v₃, v₂` twice each). -/
+theorem card_lowerEnd_thinLayer_three (k : Fin 3 → ℤ) {μ ν : Fin 3} (hμν : μ ≠ ν) {a : Fin 6}
+    (ha₁ : 1 ≤ (a : ℕ)) (ha₄ : (a : ℕ) ≤ 4) :
+    Nat.card {g : AffineSignedPerm (Fin 3) // translationPart g = k ∧
+      g.right • (Pi.single 0 1 : Fin 3 → ℤ) = Pi.single ν 1 ∧ thinLayer (n := 2) μ g = a} = 2 := by
+  have hcount : ∀ μ ν : Fin 3, ∀ a : Fin 6, μ ≠ ν → 1 ≤ (a : ℕ) → (a : ℕ) ≤ 4 →
+      Fintype.card {r : SignedPerm (Fin 3) // r • (Pi.single 0 1 : Fin 3 → ℤ) = Pi.single ν 1 ∧
+        thinLayer (n := 2) μ (inr r : AffineSignedPerm (Fin 3)) = a} = 2 := by
+    decide
+  have e : {g : AffineSignedPerm (Fin 3) // translationPart g = k ∧
+      g.right • (Pi.single 0 1 : Fin 3 → ℤ) = Pi.single ν 1 ∧ thinLayer (n := 2) μ g = a} ≃
+      {r : SignedPerm (Fin 3) // r • (Pi.single 0 1 : Fin 3 → ℤ) = Pi.single ν 1 ∧
+        thinLayer (n := 2) μ (inr r : AffineSignedPerm (Fin 3)) = a} := {
+    toFun g := ⟨g.1.right, g.2.2.1, g.2.2.2⟩
+    invFun r := ⟨⟨Multiplicative.ofAdd k, r.1⟩, rfl, r.2.1, r.2.2⟩
+    left_inv g := by
+      obtain ⟨⟨k', r⟩, hk, -⟩ := g
+      subst hk
+      rfl
+    right_inv r := rfl }
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card]
+  exact hcount μ ν a hμν ha₁ ha₄
+
+/-- **The time links**: over a link in direction `μ` all eight lower ends lie in the last thin
+layer `2n + 1` (first coordinate `v₀`). -/
+theorem thinLayer_eq_last_of_smul_single_eq {g : AffineSignedPerm (Fin (n + 1))} {μ : Fin (n + 1)}
+    (h : g.right • (Pi.single 0 1 : Fin (n + 1) → ℤ) = Pi.single μ 1) :
+    (thinLayer μ g : ℕ) = 2 * n + 1 :=
+  ((thinLayer_of_smul_single_eq h μ).1).2 rfl
+
+/-! ### The thin-layer recursion -/
+
+/-- The thin layer is the layer index modulo `2n + 2`. -/
+theorem thinLayer_eq_emod (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) :
+    ((thinLayer μ g : ℕ) : ℤ) = chamberLayerIndex μ g % (2 * n + 2) := by
+  have h := (thinLayer μ g).isLt
+  rw [chamberLayerIndex, Int.mul_add_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
+
+theorem val_thinLayer_add_one (a : Fin (2 * n + 2)) :
+    ((a + 1 : Fin (2 * n + 2)) : ℕ) = if (a : ℕ) = 2 * n + 1 then 0 else (a : ℕ) + 1 := by
+  have h := Fin.val_add_one (n := 2 * n + 1) a
+  rw [h]
+  congr 1
+  simp [Fin.ext_iff]
+
+/-- **The matching neighbour lies in the next thin layer**: `x' = x s_{up}` has thin layer
+`thinLayer x + 1` (modulo `2n + 2`). -/
+theorem thinLayer_mul_wallReflection_upwardType (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) :
+    thinLayer μ (g * wallReflection (upwardType (thinLayer μ g))) = thinLayer μ g + 1 := by
+  have h := chamberLayerIndex_mul_wallReflection μ g (upwardType (thinLayer μ g))
+  rw [ite_eq_left rfl] at h
+  have hA' := thinLayer_eq_emod μ (g * wallReflection (upwardType (thinLayer μ g)))
+  rw [h] at hA'
+  apply Fin.ext
+  rw [val_thinLayer_add_one]
+  have ha := (thinLayer μ g).isLt
+  have ha' := (thinLayer μ (g * wallReflection (upwardType (thinLayer μ g)))).isLt
+  have hL : chamberLayerIndex μ g = (2 * n + 2) * translationPart g μ + (thinLayer μ g : ℕ) := rfl
+  rw [hL, add_assoc, Int.mul_add_emod_self_left] at hA'
+  split_ifs with hlast
+  · rw [hlast] at hA'
+    have : ((2 * n + 1 : ℕ) : ℤ) + 1 = 2 * n + 2 := by push_cast; ring
+    rw [this, Int.emod_self] at hA'
+    omega
+  · rw [Int.emod_eq_of_lt (by omega) (by omega)] at hA'
+    omega
+
+theorem downwardType_add_one (a : Fin (2 * n + 2)) : downwardType (a + 1) = upwardType a := by
+  apply Fin.ext
+  have := a.isLt
+  have h1 := val_thinLayer_add_one a
+  rw [val_downwardType, val_upwardType]
+  generalize ((a + 1 : Fin (2 * n + 2)) : ℕ) = b at *
+  generalize (a : ℕ) = c at *
+  subst h1
+  by_cases hc : c = 2 * n + 1
+  · simp only [hc, ↓reduceIte]
+    split_ifs <;> omega
+  · simp only [hc, ↓reduceIte]
+    split_ifs <;> first | omega | contradiction
+
+/-- **[LP1, §8.2], the recursion step**: the matching neighbour `x' = x s_{up}` of `x` has exactly
+one neighbour in the thin layer of `x`, namely `x` itself; its other neighbours lie in its own
+thin layer or the next one. -/
+theorem chamberLayerIndex_mul_wallReflection_eq_sub_one_iff (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    chamberLayerIndex μ (g * wallReflection (upwardType (thinLayer μ g)) * wallReflection i) =
+        chamberLayerIndex μ (g * wallReflection (upwardType (thinLayer μ g))) - 1 ↔
+      i = upwardType (thinLayer μ g) := by
+  set x' := g * wallReflection (upwardType (thinLayer μ g))
+  have hup := thinLayer_mul_wallReflection_upwardType μ g
+  have hdown : downwardType (thinLayer μ x') = upwardType (thinLayer μ g) := by
+    rw [hup, downwardType_add_one]
+  rw [chamberLayerIndex_mul_wallReflection, hdown]
+  have hne := upwardType_ne_downwardType (thinLayer μ x')
+  rw [hdown] at hne
+  constructor
+  · intro h
+    split_ifs at h with h1 h2
+    · omega
+    · exact h2
+    · omega
+  · rintro rfl
+    rw [ite_eq_right (Ne.symm hne), ite_eq_left rfl]
+
+theorem mul_wallReflection_mul_wallReflection_self (g : AffineSignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : g * wallReflection i * wallReflection i = g := by
+  rw [mul_assoc, wallReflection_mul_self, mul_one]
 
 end AffineSignedPerm
