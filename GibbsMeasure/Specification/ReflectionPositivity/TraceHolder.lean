@@ -7,7 +7,7 @@ module
 
 public import GibbsMeasure.Specification.ReflectionPositivity
 public import Mathlib.Analysis.Matrix.PosDef
-public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.HilbertSchmidt
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Block
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Positive
 
 /-!
@@ -587,93 +587,362 @@ theorem norm_tsum_inner_unitary_mul_prod_ofFn_pow_le (b : HilbertBasis ι 𝕜 E
 end RCLike
 
 
-section Complex
+section TwoSpaces
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] {ι κ : Type*}
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+  {ι κ : Type*}
 
-/-- The positive square root of `X X⋆` has `‖√(X X⋆) y‖ = ‖X⋆ y‖`. -/
-theorem norm_cfcSqrt_comp_adjoint_apply (X : E →L[ℂ] F) (y : F) :
-    ‖CFC.sqrt (X ∘L adjoint X) y‖ = ‖adjoint X y‖ := by
-  set S := CFC.sqrt (X ∘L adjoint X) with hSdef
-  have h0 : 0 ≤ X ∘L adjoint X := nonneg_iff_isPositive.2 (isPositive_self_comp_adjoint X)
-  have hS : S * S = X ∘L adjoint X := CFC.sqrt_mul_sqrt_self _ h0
-  have hSa : adjoint S = S := by
-    rw [← star_eq_adjoint]
-    exact (CFC.sqrt_nonneg _).isSelfAdjoint.star_eq
-  have h : ⟪S y, S y⟫_ℂ = ⟪adjoint X y, adjoint X y⟫_ℂ := by
-    rw [← adjoint_inner_left S, hSa, ← mul_apply_eq_comp, hS, comp_apply,
-      ← adjoint_inner_left (adjoint X), adjoint_adjoint]
-  rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
-  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast h)
+/-- **The trace Hölder inequality for an alternating chain through two spaces** ([M] Lemma 8.1
+for spaces `E, F, E, F, …`, all `2N` exponents equal to `2N`): for Hilbert–Schmidt `Aⱼ : E → F`
+and `Bⱼ : F → E`,
+`|tr_F (A₀ B₀ A₁ B₁ ⋯ A_{N-1} B_{N-1})|^{2N} ≤ ∏ⱼ tr_E ((Aⱼ⋆ Aⱼ)^N) tr_F ((Bⱼ⋆ Bⱼ)^N)`.
+As in [M], the maps act on the orthogonal direct sum `E ⊕ F` as off-diagonal blocks
+(`ContinuousLinearMap.blockOffDiag`), which have the same Schatten norms, and the chain closes to
+a diagonal block whose trace in `HilbertBasis.prod` is the trace on `F`. -/
+theorem norm_tsum_inner_prod_ofFn_comp_pow_le (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F)
+    (N : ℕ) (A : Fin N → E →L[𝕜] F) (B : Fin N → F →L[𝕜] E)
+    (hA : ∀ j, ∑' i, ‖A j (b i)‖ₑ ^ 2 ≠ ∞) (hB : ∀ j, ∑' k, ‖B j (c k)‖ₑ ^ 2 ≠ ∞) :
+    ‖∑' k, ⟪c k, (List.ofFn fun j ↦ A j ∘L B j).prod (c k)⟫_𝕜‖ ^ (2 * N) ≤
+      ∏ j, ‖∑' i, ⟪b i, ((adjoint (A j) ∘L A j) ^ N) (b i)⟫_𝕜‖ *
+        ‖∑' k, ⟪c k, ((adjoint (B j) ∘L B j) ^ N) (c k)⟫_𝕜‖ := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  set d := b.prod c with hd
+  set a : ℕ → WithLp 2 (E × F) →L[𝕜] WithLp 2 (E × F) :=
+    fun j ↦ if h : j < N then blockOffDiag (A ⟨j, h⟩) 0 else 0 with ha
+  set e : ℕ → WithLp 2 (E × F) →L[𝕜] WithLp 2 (E × F) :=
+    fun j ↦ if h : j < N then blockOffDiag 0 (B ⟨j, h⟩) else 0 with he
+  set Y : Fin (2 * N) → WithLp 2 (E × F) →L[𝕜] WithLp 2 (E × F) :=
+    fun i ↦ if Even (i : ℕ) then a (i / 2) else e (i / 2) with hY
+  have hlt : ∀ i : Fin (2 * N), (i : ℕ) / 2 < N := fun i ↦ by omega
+  have hzero : (List.ofFn fun _ : Fin N ↦ (0 : E →L[𝕜] E)).prod = 0 := by
+    obtain ⟨N', rfl⟩ := Nat.exists_eq_add_of_lt hN
+    simp [List.ofFn_succ]
+  have hprod : (List.ofFn Y).prod = blockDiag 0 (List.ofFn fun j ↦ A j ∘L B j).prod := by
+    rw [hY, List.prod_ofFn_ite_even a e N]
+    have h : (List.ofFn fun j : Fin N ↦ a j * e j) =
+        List.ofFn fun j ↦ blockDiag (0 : E →L[𝕜] E) (A j ∘L B j) :=
+      List.ofFn_inj.2 (funext fun j ↦ by
+        simp only [ha, he, j.2, dite_true, Fin.eta, blockOffDiag_mul_blockOffDiag, comp_zero])
+    rw [h, list_prod_ofFn_blockDiag, hzero]
+  have hYhs : ∀ i, ∑' p, ‖Y i (d p)‖ₑ ^ 2 ≠ ∞ := fun i ↦ by
+    simp only [hY, ha, he, hlt i, dite_true]
+    split_ifs
+    · rw [tsum_enorm_blockOffDiag_apply_sq]
+      simpa using hA _
+    · rw [tsum_enorm_blockOffDiag_apply_sq]
+      simpa using hB _
+  have key := norm_tsum_inner_prod_ofFn_pow_le d N Y hYhs
+  rw [hprod, tsum_inner_blockDiag_zero_left] at key
+  refine key.trans (le_of_eq ?_)
+  set f : Fin (2 * N) → ℝ := fun i ↦ if Even (i : ℕ) then
+      ‖∑' i', ⟪b i', ((adjoint (A ⟨i / 2, hlt i⟩) ∘L A ⟨i / 2, hlt i⟩) ^ N) (b i')⟫_𝕜‖ else
+      ‖∑' k, ⟪c k, ((adjoint (B ⟨i / 2, hlt i⟩) ∘L B ⟨i / 2, hlt i⟩) ^ N) (c k)⟫_𝕜‖ with hf
+  have hterm : ∀ i, ‖∑' p, ⟪d p, ((adjoint (Y i) * Y i) ^ N) (d p)⟫_𝕜‖ = f i := fun i ↦ by
+    simp only [hY, ha, he, hf, hlt i, dite_true]
+    split_ifs
+    · rw [adjoint_blockOffDiag, map_zero, blockOffDiag_mul_blockOffDiag, comp_zero,
+        blockDiag_pow, zero_pow hN.ne', tsum_inner_blockDiag_zero_right]
+    · rw [adjoint_blockOffDiag, map_zero, blockOffDiag_mul_blockOffDiag, comp_zero,
+        blockDiag_pow, zero_pow hN.ne', tsum_inner_blockDiag_zero_left]
+  simp only [hterm]
+  set g : Fin N × Fin 2 ≃ Fin (2 * N) := finProdFinEquiv.trans (finCongr (mul_comm N 2))
+    with hg
+  rw [← Fintype.prod_equiv g (fun p ↦ f (g p)) _ fun _ ↦ rfl, Fintype.prod_prod_type]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [Fin.prod_univ_two]
+  have hg0 : ((g (j, 0) : Fin (2 * N)) : ℕ) = 2 * j := by simp [hg]
+  have hg1 : ((g (j, 1) : Fin (2 * N)) : ℕ) = 2 * j + 1 := by simp [hg]; ring
+  have e0 : 2 * (j : ℕ) / 2 = j := by omega
+  have e1 : (2 * (j : ℕ) + 1) / 2 = j := by omega
+  simp only [hf, hg0, hg1, even_two_mul, Nat.even_add_one, not_true, ite_true, ite_false, e0, e1,
+    Fin.eta]
 
-/-- **The trace Hölder inequality for a transfer chain through two spaces with unitary
-insertions** ([M] (9.4) / [Q] (3.45), infinite dimension): for Hilbert–Schmidt
-`Xⱼ : E → F` and unitaries `Uⱼ` on `F`,
-`|tr_F (U₀ X₀ X₀⋆ ⋯ U_{n-1} X_{n-1} X_{n-1}⋆)|^n ≤ ∏ⱼ tr_F ((Xⱼ Xⱼ⋆)^n)`. The `2n` letters
-`Uⱼ Sⱼ`, `Sⱼ` with `Sⱼ = (Xⱼ Xⱼ⋆)^{1/2}` are Hilbert–Schmidt on `F`, with `(Uⱼ Sⱼ)⋆ (Uⱼ Sⱼ) =
-Sⱼ⋆ Sⱼ = Xⱼ Xⱼ⋆`, so this is `norm_tsum_inner_prod_ofFn_pow_le` with all exponents `2n`; no
-parity of `n` is needed. -/
-theorem norm_tsum_inner_prod_ofFn_unitary_mul_pow_le (b : HilbertBasis ι ℂ E)
-    (c : HilbertBasis κ ℂ F) (n : ℕ) (U : Fin n → unitary (F →L[ℂ] F)) (X : Fin n → E →L[ℂ] F)
+/-- **[M] (9.4) / [Q] (3.45) in infinite dimension**: for Hilbert–Schmidt `Xⱼ : E → F` and
+unitaries `Uⱼ` on `F`, `|tr_F (U₀ X₀ X₀⋆ ⋯ U_{n-1} X_{n-1} X_{n-1}⋆)|^n ≤ ∏ⱼ tr_F ((Xⱼ Xⱼ⋆)^n)`,
+for every `n`. This is `norm_tsum_inner_prod_ofFn_comp_pow_le` for the chain `Uⱼ Xⱼ`, `Xⱼ⋆`:
+`(Uⱼ Xⱼ)⋆ (Uⱼ Xⱼ) = Xⱼ⋆ Xⱼ`, and `tr_E ((X⋆ X)^n) = tr_F ((X X⋆)^n)` by cyclicity. -/
+theorem norm_tsum_inner_prod_ofFn_unitary_mul_pow_le (b : HilbertBasis ι 𝕜 E)
+    (c : HilbertBasis κ 𝕜 F) (n : ℕ) (U : Fin n → unitary (F →L[𝕜] F)) (X : Fin n → E →L[𝕜] F)
     (hX : ∀ j, ∑' i, ‖X j (b i)‖ₑ ^ 2 ≠ ∞) :
-    ‖∑' k, ⟪c k, (List.ofFn fun j ↦ (U j : F →L[ℂ] F) * (X j ∘L adjoint (X j))).prod (c k)⟫_ℂ‖ ^
-        n ≤ ∏ j, ‖∑' k, ⟪c k, ((X j ∘L adjoint (X j)) ^ n) (c k)⟫_ℂ‖ := by
+    ‖∑' k, ⟪c k, (List.ofFn fun j ↦ (U j : F →L[𝕜] F) * (X j ∘L adjoint (X j))).prod (c k)⟫_𝕜‖ ^
+        n ≤ ∏ j, ‖∑' k, ⟪c k, ((X j ∘L adjoint (X j)) ^ n) (c k)⟫_𝕜‖ := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  set S : Fin n → F →L[ℂ] F := fun j ↦ CFC.sqrt (X j ∘L adjoint (X j)) with hSdef
-  have hS2 : ∀ j, S j * S j = X j ∘L adjoint (X j) := fun j ↦
-    CFC.sqrt_mul_sqrt_self _ (nonneg_iff_isPositive.2 (isPositive_self_comp_adjoint (X j)))
-  have hSa : ∀ j, adjoint (S j) = S j := fun j ↦ by
-    rw [← star_eq_adjoint]
-    exact (CFC.sqrt_nonneg _).isSelfAdjoint.star_eq
-  have hShs : ∀ j, ∑' k, ‖S j (c k)‖ₑ ^ 2 ≠ ∞ := fun j ↦ by
-    have : ∑' k, ‖S j (c k)‖ₑ ^ 2 = ∑' k, ‖adjoint (X j) (c k)‖ₑ ^ 2 :=
-      tsum_congr fun k ↦ by rw [← ofReal_norm, ← ofReal_norm, norm_cfcSqrt_comp_adjoint_apply]
-    rw [this, ← tsum_enorm_apply_sq_eq_adjoint (X j) b c]
+  have hXa : ∀ j, ∑' k, ‖adjoint (X j) (c k)‖ₑ ^ 2 ≠ ∞ := fun j ↦ by
+    rw [← tsum_enorm_apply_sq_eq_adjoint (X j) b c]
     exact hX j
-  set u : ℕ → F →L[ℂ] F :=
-    fun j ↦ if h : j < n then (U ⟨j, h⟩ : F →L[ℂ] F) * S ⟨j, h⟩ else 0 with hu
-  set s : ℕ → F →L[ℂ] F := fun j ↦ if h : j < n then S ⟨j, h⟩ else 0 with hs
-  set Y : Fin (2 * n) → F →L[ℂ] F := fun i ↦ if Even (i : ℕ) then u (i / 2) else s (i / 2)
-    with hY
-  have hlt : ∀ i : Fin (2 * n), (i : ℕ) / 2 < n := fun i ↦ by omega
-  have hYhs : ∀ i, ∑' k, ‖Y i (c k)‖ₑ ^ 2 ≠ ∞ := fun i ↦ by
-    simp only [hY, hu, hs, hlt i, dite_true]
-    split_ifs
-    · exact tsum_enorm_mul_apply_sq_ne_top' _ c (hShs _)
-    · exact hShs _
-  have hYY : ∀ i : Fin (2 * n), adjoint (Y i) * Y i =
-      X ⟨i / 2, hlt i⟩ ∘L adjoint (X ⟨i / 2, hlt i⟩) := fun i ↦ by
-    simp only [hY, hu, hs, hlt i, dite_true]
-    split_ifs
-    · rw [← star_eq_adjoint, star_mul, mul_assoc, ← mul_assoc (star (U _ : F →L[ℂ] F)),
-        Unitary.coe_star_mul_self, one_mul, star_eq_adjoint, hSa, hS2]
-    · rw [hSa, hS2]
-  have hprod : (List.ofFn Y).prod =
-      (List.ofFn fun j ↦ (U j : F →L[ℂ] F) * (X j ∘L adjoint (X j))).prod := by
-    rw [hY, List.prod_ofFn_ite_even u s n]
-    congr 1
-    refine List.ofFn_inj.2 (funext fun j ↦ ?_)
-    simp only [hu, hs, j.2, dite_true, Fin.eta, mul_assoc, hS2]
-  have key := norm_tsum_inner_prod_ofFn_pow_le c n Y hYhs
-  rw [hprod] at key
-  set f : Fin n → ℝ := fun j ↦ ‖∑' k, ⟪c k, ((X j ∘L adjoint (X j)) ^ n) (c k)⟫_ℂ‖ with hf
-  have hrhs : ∏ i, ‖∑' k, ⟪c k, ((adjoint (Y i) * Y i) ^ n) (c k)⟫_ℂ‖ = (∏ j, f j) ^ 2 := by
-    simp only [hYY]
-    set e : Fin n × Fin 2 ≃ Fin (2 * n) := finProdFinEquiv.trans (finCongr (mul_comm n 2))
-      with he
-    rw [← Fintype.prod_equiv e (fun p ↦ f p.1) _ fun p ↦ ?_, Fintype.prod_prod_type,
-      ← Finset.prod_pow]
-    · exact Finset.prod_congr rfl fun j _ ↦ by rw [Fin.prod_univ_two, sq]
-    · have hp : ((e p : Fin (2 * n)) : ℕ) / 2 = p.1 := by
-        simp only [he, Equiv.trans_apply, finCongr_apply, Fin.val_cast, finProdFinEquiv_apply_val]
-        omega
-      have hp' : (⟨((e p : Fin (2 * n)) : ℕ) / 2, hlt (e p)⟩ : Fin n) = p.1 := Fin.ext hp
-      simp only [hf, hp']
-  rw [hrhs, mul_comm 2 n, pow_mul] at key
+  have hUX : ∀ j, ∑' i, ‖((U j : F →L[𝕜] F) ∘L X j) (b i)‖ₑ ^ 2 ≠ ∞ := fun j ↦
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) (hX j))
+      (tsum_enorm_comp_apply_sq_le _ (X j) b)
+  have key := norm_tsum_inner_prod_ofFn_comp_pow_le b c n (fun j ↦ (U j : F →L[𝕜] F) ∘L X j)
+    (fun j ↦ adjoint (X j)) hUX hXa
+  have hAA : ∀ j, adjoint ((U j : F →L[𝕜] F) ∘L X j) ∘L ((U j : F →L[𝕜] F) ∘L X j) =
+      adjoint (X j) ∘L X j := fun j ↦ by
+    rw [adjoint_comp, comp_assoc, ← comp_assoc _ _ (X j), ← star_eq_adjoint, ← mul_def,
+      Unitary.coe_star_mul_self, one_def, id_comp]
+  have hpow : ∀ (Z : E →L[𝕜] F) (m : ℕ), (adjoint Z ∘L Z) ^ (m + 1) =
+      adjoint Z ∘L (((Z ∘L adjoint Z) ^ m) ∘L Z) := fun Z m ↦ by
+    induction m with
+    | zero => simp [one_def]
+    | succ m ih =>
+      rw [pow_succ, ih, pow_succ, mul_def, mul_def]
+      rfl
+  have hcyc : ∀ j, ∑' i, ⟪b i, ((adjoint (X j) ∘L X j) ^ n) (b i)⟫_𝕜 =
+      ∑' k, ⟪c k, ((X j ∘L adjoint (X j)) ^ n) (c k)⟫_𝕜 := fun j ↦ by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
+    rw [zero_add, hpow, tsum_inner_comp_apply_comm b c (hXa j)
+      (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) (hX j))
+        (tsum_enorm_comp_apply_sq_le _ (X j) b)), pow_succ, mul_def]
+    rfl
+  simp only [hAA, adjoint_adjoint, hcyc, ← sq, Finset.prod_pow] at key
+  have hlhs : (List.ofFn fun j ↦ ((U j : F →L[𝕜] F) ∘L X j) ∘L adjoint (X j)) =
+      List.ofFn fun j ↦ (U j : F →L[𝕜] F) * (X j ∘L adjoint (X j)) := rfl
+  rw [hlhs, mul_comm 2 n, pow_mul] at key
   exact le_of_pow_le_pow_left₀ two_ne_zero (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _) key
 
-end Complex
+end TwoSpaces
+
+
+section Monotone
+
+variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+  [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G] {ι κ : Type*}
+
+/-- The positive square root is self-adjoint. -/
+theorem adjoint_cfcSqrt (A : E →L[ℂ] E) : adjoint (CFC.sqrt A) = CFC.sqrt A := by
+  rw [← star_eq_adjoint]
+  exact (CFC.sqrt_nonneg A).isSelfAdjoint.star_eq
+
+/-- `‖√A x‖² = re ⟪x, A x⟫` for `A ≥ 0`. -/
+theorem norm_cfcSqrt_apply_sq {A : E →L[ℂ] E} (hA : 0 ≤ A) (x : E) :
+    ‖CFC.sqrt A x‖ ^ 2 = RCLike.re ⟪x, A x⟫_ℂ := by
+  have h : ⟪x, A x⟫_ℂ = ⟪CFC.sqrt A x, CFC.sqrt A x⟫_ℂ := by
+    conv_lhs => rw [← CFC.sqrt_mul_sqrt_self A hA]
+    rw [mul_apply_eq_comp, ← adjoint_inner_left, adjoint_cfcSqrt]
+  rw [h, inner_self_eq_norm_sq_to_K]
+  norm_cast
+
+/-- The diagonal of `A⋆ A` in `ℝ≥0∞`, real form: `‖tr (A⋆ A)‖ = ∑ ‖A eᵢ‖²` for Hilbert–Schmidt
+`A`, as real numbers. -/
+theorem norm_tsum_inner_adjoint_mul_apply {A : E →L[ℂ] E} (b : HilbertBasis ι ℂ E)
+    (hA : ∑' i, ‖A (b i)‖ₑ ^ 2 ≠ ∞) :
+    ENNReal.ofReal ‖∑' i, ⟪b i, (adjoint A * A) (b i)⟫_ℂ‖ = ∑' i, ‖A (b i)‖ₑ ^ 2 := by
+  rw [ofReal_norm, mul_def]
+  exact enorm_tsum_inner_adjoint_comp_apply b hA
+
+/-- **Monotonicity of the traces of powers**: for `0 ≤ X ≤ Y` with `Y` of trace class,
+`tr (X^n) ≤ tr (Y^n)`. For `n ≥ 2`, with `X = S²`, `Y = R²` and `Q = S^{n-1}`, one has
+`tr (X^n) = ∑ ‖S Q eᵢ‖² ≤ ∑ ‖R Q eᵢ‖² = tr (Q Y Q) = tr (R R S^{2n-2})`, and the trace Hölder
+inequality bounds the last trace by `tr (Y^n)^{1/n} tr (X^n)^{(n-1)/n}`. -/
+theorem norm_tsum_inner_pow_le_of_le {X Y : E →L[ℂ] E} (b : HilbertBasis ι ℂ E) (hX : 0 ≤ X)
+    (hXY : X ≤ Y) (hY : ∑' i, ‖CFC.sqrt Y (b i)‖ₑ ^ 2 ≠ ∞) (n : ℕ) :
+    ‖∑' i, ⟪b i, (X ^ n) (b i)⟫_ℂ‖ ≤ ‖∑' i, ⟪b i, (Y ^ n) (b i)⟫_ℂ‖ := by
+  rcases n with _ | m
+  · simp
+  have hY0 : 0 ≤ Y := hX.trans hXY
+  set S := CFC.sqrt X with hSdef
+  set R := CFC.sqrt Y with hRdef
+  have hSS : S * S = X := CFC.sqrt_mul_sqrt_self X hX
+  have hRR : R * R = Y := CFC.sqrt_mul_sqrt_self Y hY0
+  have hSa : adjoint S = S := adjoint_cfcSqrt X
+  have hRa : adjoint R = R := adjoint_cfcSqrt Y
+  have hle : ∀ x, ‖S x‖ₑ ^ 2 ≤ ‖R x‖ₑ ^ 2 := fun x ↦ by
+    have h := (le_def.1 hXY).re_inner_nonneg_right x
+    rw [sub_apply, inner_sub_right, map_sub, sub_nonneg] at h
+    simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [hSdef, hRdef, norm_cfcSqrt_apply_sq hX, norm_cfcSqrt_apply_sq hY0]
+    exact h
+  have hS : ∑' i, ‖S (b i)‖ₑ ^ 2 ≠ ∞ :=
+    ne_top_of_le_ne_top hY (ENNReal.tsum_le_tsum fun i ↦ hle _)
+  have hstar : ∀ (A : E →L[ℂ] E) (k : ℕ), adjoint A = A → adjoint (A ^ k) = A ^ k :=
+    fun A k hA ↦ by rw [← star_eq_adjoint, star_pow, star_eq_adjoint, hA]
+  have hsq : ∀ (A : E →L[ℂ] E) (k : ℕ), (A * A) ^ k = A ^ k * A ^ k := fun A k ↦
+    (Commute.refl A).mul_pow k
+  have hpowHS : ∀ (A : E →L[ℂ] E) (k : ℕ), ∑' i, ‖A (b i)‖ₑ ^ 2 ≠ ∞ →
+      ∑' i, ‖(A ^ (k + 1)) (b i)‖ₑ ^ 2 ≠ ∞ := fun A k hA ↦ by
+    rw [pow_succ]
+    exact tsum_enorm_mul_apply_sq_ne_top' _ b hA
+  -- the traces of the powers are sums of squares
+  have hXk : ∀ k, X ^ k = adjoint (S ^ k) * S ^ k := fun k ↦ by
+    rw [hstar S _ hSa, ← hsq, hSS]
+  have hYk : ∀ k, Y ^ k = adjoint (R ^ k) * R ^ k := fun k ↦ by
+    rw [hstar R _ hRa, ← hsq, hRR]
+  have htrX : ∀ k, ENNReal.ofReal ‖∑' i, ⟪b i, (X ^ (k + 1)) (b i)⟫_ℂ‖ =
+      ∑' i, ‖(S ^ (k + 1)) (b i)‖ₑ ^ 2 := fun k ↦ by
+    rw [hXk]
+    exact norm_tsum_inner_adjoint_mul_apply b (hpowHS S k hS)
+  have hRHS : ∑' i, ‖R (b i)‖ₑ ^ 2 ≠ ∞ := hY
+  rcases m with _ | m
+  · -- `n = 1`
+    have h1 := htrX 0
+    have h2 : ENNReal.ofReal ‖∑' i, ⟪b i, (Y ^ (0 + 1)) (b i)⟫_ℂ‖ =
+        ∑' i, ‖(R ^ (0 + 1)) (b i)‖ₑ ^ 2 := by
+      rw [hYk]
+      exact norm_tsum_inner_adjoint_mul_apply b (hpowHS R 0 hRHS)
+    have h3 : ∑' i, ‖(S ^ (0 + 1)) (b i)‖ₑ ^ 2 ≤ ∑' i, ‖(R ^ (0 + 1)) (b i)‖ₑ ^ 2 := by
+      simpa using ENNReal.tsum_le_tsum fun i ↦ hle (b i)
+    rw [← h1, ← h2] at h3
+    exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 h3
+  -- `n = m + 2`, with `Q = S^{m+1}`
+  set Q := S ^ (m + 1) with hQdef
+  have hQa : adjoint Q = Q := hstar S _ hSa
+  have hQ : ∑' i, ‖Q (b i)‖ₑ ^ 2 ≠ ∞ := hpowHS S m hS
+  have hRQ : ∑' i, ‖(R * Q) (b i)‖ₑ ^ 2 ≠ ∞ := tsum_enorm_mul_apply_sq_ne_top' R b hQ
+  -- `tr (X^n) ≤ tr (Q Y Q)` as sums of squares
+  have hstep : ENNReal.ofReal ‖∑' i, ⟪b i, (X ^ (m + 1 + 1)) (b i)⟫_ℂ‖ ≤
+      ENNReal.ofReal ‖∑' i, ⟪b i, (Q * Y * Q) (b i)⟫_ℂ‖ := by
+    rw [htrX, show Q * Y * Q = adjoint (R * Q) * (R * Q) by
+      rw [← star_eq_adjoint, star_mul, star_eq_adjoint, star_eq_adjoint, hRa, hQa, ← hRR]
+      simp only [mul_assoc], norm_tsum_inner_adjoint_mul_apply b hRQ]
+    refine ENNReal.tsum_le_tsum fun i ↦ ?_
+    rw [show S ^ (m + 1 + 1) = S * Q from pow_succ' S (m + 1), mul_apply_eq_comp,
+      mul_apply_eq_comp]
+    exact hle _
+  -- cyclicity: `tr (Q Y Q) = tr (Y Q Q)`
+  have hcyc : ∑' i, ⟪b i, (Q * Y * Q) (b i)⟫_ℂ = ∑' i, ⟪b i, (Y * (Q * Q)) (b i)⟫_ℂ := by
+    rw [mul_assoc, mul_def, tsum_inner_comp_apply_comm b b hQ
+      (tsum_enorm_mul_apply_sq_ne_top' Y b hQ), ← mul_def, mul_assoc]
+  -- the trace Hölder inequality for the word `R, R, S, …, S`
+  set L : Fin (2 * (m + 1 + 1)) → E →L[ℂ] E := fun k ↦ if (k : ℕ) < 2 then R else S with hL
+  have hLHS : ∀ k, ∑' i, ‖L k (b i)‖ₑ ^ 2 ≠ ∞ := fun k ↦ by
+    simp only [hL]
+    split_ifs
+    · exact hRHS
+    · exact hS
+  have key := norm_tsum_inner_prod_ofFn_pow_le b (m + 1 + 1) L hLHS
+  have hword : ∀ (k : ℕ) (L' : Fin (k + 2) → E →L[ℂ] E),
+      (∀ i : Fin (k + 2), L' i = if (i : ℕ) < 2 then R else S) →
+        (List.ofFn L').prod = R * R * S ^ k := by
+    intro k L' hL'
+    rw [List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, hL' 0, hL' (Fin.succ 0)]
+    have hrest : (List.ofFn fun i : Fin k ↦ L' i.succ.succ) = List.replicate k S := by
+      rw [← List.ofFn_const]
+      exact List.ofFn_inj.2 (funext fun i ↦ by simp [hL'])
+    simp [hrest, mul_assoc]
+  have hprod : (List.ofFn L).prod = Y * (Q * Q) := by
+    rw [hword (2 * (m + 1)) L fun i ↦ rfl, hRR, hQdef, ← pow_add,
+      show m + 1 + (m + 1) = 2 * (m + 1) by ring]
+  have hfac : ∀ k, ‖∑' i, ⟪b i, ((adjoint (L k) * L k) ^ (m + 1 + 1)) (b i)⟫_ℂ‖ =
+      if (k : ℕ) < 2 then ‖∑' i, ⟪b i, (Y ^ (m + 1 + 1)) (b i)⟫_ℂ‖ else
+        ‖∑' i, ⟪b i, (X ^ (m + 1 + 1)) (b i)⟫_ℂ‖ := fun k ↦ by
+    simp only [hL]
+    split_ifs
+    · rw [hRa, hRR]
+    · rw [hSa, hSS]
+  simp only [hfac, hprod] at key
+  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const] at key
+  have hcard : (Finset.univ.filter fun k : Fin (2 * (m + 1 + 1)) ↦ (k : ℕ) < 2).card = 2 := by
+    rw [show (Finset.univ.filter fun k : Fin (2 * (m + 1 + 1)) ↦ (k : ℕ) < 2) =
+      Finset.univ.map (Fin.castLEEmb (by omega : 2 ≤ 2 * (m + 1 + 1))) by
+        ext k
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
+          Fin.castLEEmb_apply]
+        constructor
+        · intro hk
+          exact ⟨⟨k, hk⟩, Fin.ext rfl⟩
+        · rintro ⟨j, -, rfl⟩
+          exact j.2]
+    simp
+  have hcard' : (Finset.univ.filter fun k : Fin (2 * (m + 1 + 1)) ↦ ¬ (k : ℕ) < 2).card =
+      2 * (m + 1) := by
+    rw [Finset.filter_not, Finset.card_sdiff_of_subset (Finset.filter_subset _ _), hcard,
+      Finset.card_univ, Fintype.card_fin]
+    omega
+  rw [hcard, hcard'] at key
+  -- arithmetic
+  set x := ‖∑' i, ⟪b i, (X ^ (m + 1 + 1)) (b i)⟫_ℂ‖ with hx
+  set y := ‖∑' i, ⟪b i, (Y ^ (m + 1 + 1)) (b i)⟫_ℂ‖ with hy
+  have hxt : x ≤ ‖∑' i, ⟪b i, (Y * (Q * Q)) (b i)⟫_ℂ‖ := by
+    rw [← hcyc]
+    exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 hstep
+  have hx0 : 0 ≤ x := norm_nonneg _
+  have hy0 : 0 ≤ y := norm_nonneg _
+  have h2 : x ^ (2 * (m + 1 + 1)) ≤ y ^ 2 * x ^ (2 * (m + 1)) :=
+    (pow_le_pow_left₀ hx0 hxt _).trans key
+  rcases hx0.eq_or_lt with h | h
+  · rw [← h]
+    exact hy0
+  have h3 : x ^ 2 ≤ y ^ 2 := by
+    have hpos : 0 < x ^ (2 * (m + 1)) := pow_pos h _
+    rw [show 2 * (m + 1 + 1) = 2 + 2 * (m + 1) by ring, pow_add] at h2
+    exact le_of_mul_le_mul_right h2 hpos
+  exact (pow_le_pow_iff_left₀ hx0 hy0 two_ne_zero).1 h3
+
+/-- **The Schatten norms are ideal norms**: `‖B T‖_{S_{2n}} ≤ ‖B‖ ‖T‖_{S_{2n}}`, in the root-free
+form `tr (((B T)⋆ (B T))^n) ≤ ‖B‖^{2n} tr ((T⋆ T)^n)`, for Hilbert–Schmidt `T : E → F` and
+bounded `B : F → G`. -/
+theorem norm_tsum_inner_adjoint_comp_comp_pow_le {T : E →L[ℂ] F} (B : F →L[ℂ] G)
+    (b : HilbertBasis ι ℂ E) (hT : ∑' i, ‖T (b i)‖ₑ ^ 2 ≠ ∞) (n : ℕ) :
+    ‖∑' i, ⟪b i, ((adjoint (B ∘L T) ∘L (B ∘L T)) ^ n) (b i)⟫_ℂ‖ ≤
+      ‖B‖ ^ (2 * n) * ‖∑' i, ⟪b i, ((adjoint T ∘L T) ^ n) (b i)⟫_ℂ‖ := by
+  set c : ℂ := ((‖B‖ ^ 2 : ℝ) : ℂ) with hc
+  set X := adjoint (B ∘L T) ∘L (B ∘L T) with hXdef
+  set Y := c • (adjoint T ∘L T) with hYdef
+  have hX : 0 ≤ X := nonneg_iff_isPositive.2 (isPositive_adjoint_comp_self _)
+  have hYpos : 0 ≤ Y := by
+    rw [hYdef, nonneg_iff_isPositive]
+    exact (isPositive_adjoint_comp_self T).smul_of_nonneg
+      (by rw [hc]; exact Complex.zero_le_real.2 (by positivity))
+  have hXY : X ≤ Y := by
+    rw [le_def, isPositive_def']
+    refine ⟨(nonneg_iff_isPositive.1 hYpos).isSelfAdjoint.sub
+      (nonneg_iff_isPositive.1 hX).isSelfAdjoint, fun x ↦ ?_⟩
+    change 0 ≤ RCLike.re ⟪(Y - X) x, x⟫_ℂ
+    have e : RCLike.re ⟪(Y - X) x, x⟫_ℂ = ‖B‖ ^ 2 * ‖T x‖ ^ 2 - ‖B (T x)‖ ^ 2 := by
+      rw [sub_apply, inner_sub_left, map_sub, hYdef, hXdef, smul_apply, inner_smul_left,
+        comp_apply, adjoint_inner_left, comp_apply, adjoint_inner_left, hc, Complex.conj_ofReal,
+        RCLike.re_to_complex, Complex.re_ofReal_mul, ← RCLike.re_to_complex,
+        inner_self_eq_norm_sq, inner_self_eq_norm_sq]
+      rfl
+    rw [e, sub_nonneg, ← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (B.le_opNorm _) 2
+  have hY : ∑' i, ‖CFC.sqrt Y (b i)‖ₑ ^ 2 ≠ ∞ := by
+    have h : ∀ x, ‖CFC.sqrt Y x‖ₑ ^ 2 = ENNReal.ofReal (‖B‖ ^ 2) * ‖T x‖ₑ ^ 2 := fun x ↦ by
+      simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+      rw [← ENNReal.ofReal_mul (by positivity), norm_cfcSqrt_apply_sq hYpos]
+      congr 1
+      rw [hYdef, smul_apply, inner_smul_right, comp_apply, adjoint_inner_right, hc,
+        RCLike.re_to_complex, Complex.re_ofReal_mul, ← RCLike.re_to_complex, inner_self_eq_norm_sq]
+    simp only [h, ENNReal.tsum_mul_left]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hT
+  refine (norm_tsum_inner_pow_le_of_le b hX hXY hY n).trans (le_of_eq ?_)
+  simp only [hYdef, smul_pow, smul_apply, inner_smul_right]
+  rw [tsum_mul_left, norm_mul, norm_pow, hc, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (by positivity), ← pow_mul]
+
+/-- **The trace Hölder inequality with bounded insertions** ([M] Proposition 11.5, the operator
+estimate): for Hilbert–Schmidt `Xⱼ : E → F`, `Yⱼ : F → E` and bounded `Bⱼ` on `F`, `Cⱼ` on `E`,
+`|tr_F (∏ⱼ Bⱼ Xⱼ Cⱼ Yⱼ)|^{2N} ≤ ∏ⱼ (‖Bⱼ‖ ‖Cⱼ‖)^{2N} tr_E ((Xⱼ⋆ Xⱼ)^N) tr_F ((Yⱼ⋆ Yⱼ)^N)`:
+Schatten's inequality with `2N` equal exponents (`norm_tsum_inner_prod_ofFn_comp_pow_le`) and
+the ideal property of the Schatten norms (`norm_tsum_inner_adjoint_comp_comp_pow_le`). -/
+theorem norm_tsum_inner_prod_ofFn_comp_comp_pow_le (b : HilbertBasis ι ℂ E)
+    (c : HilbertBasis κ ℂ F) (N : ℕ) (X : Fin N → E →L[ℂ] F) (Y : Fin N → F →L[ℂ] E)
+    (B : Fin N → F →L[ℂ] F) (C : Fin N → E →L[ℂ] E) (hX : ∀ j, ∑' i, ‖X j (b i)‖ₑ ^ 2 ≠ ∞)
+    (hY : ∀ j, ∑' k, ‖Y j (c k)‖ₑ ^ 2 ≠ ∞) :
+    ‖∑' k, ⟪c k, (List.ofFn fun j ↦ (B j ∘L X j) ∘L (C j ∘L Y j)).prod (c k)⟫_ℂ‖ ^ (2 * N) ≤
+      ∏ j, (‖B j‖ * ‖C j‖) ^ (2 * N) *
+        (‖∑' i, ⟪b i, ((adjoint (X j) ∘L X j) ^ N) (b i)⟫_ℂ‖ *
+          ‖∑' k, ⟪c k, ((adjoint (Y j) ∘L Y j) ^ N) (c k)⟫_ℂ‖) := by
+  have hBX : ∀ j, ∑' i, ‖(B j ∘L X j) (b i)‖ₑ ^ 2 ≠ ∞ := fun j ↦
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) (hX j)) (tsum_enorm_comp_apply_sq_le _ _ b)
+  have hCY : ∀ j, ∑' k, ‖(C j ∘L Y j) (c k)‖ₑ ^ 2 ≠ ∞ := fun j ↦
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) (hY j)) (tsum_enorm_comp_apply_sq_le _ _ c)
+  refine (norm_tsum_inner_prod_ofFn_comp_pow_le b c N (fun j ↦ B j ∘L X j)
+    (fun j ↦ C j ∘L Y j) hBX hCY).trans
+    (Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun j _ ↦ ?_)
+  calc ‖∑' i, ⟪b i, ((adjoint (B j ∘L X j) ∘L (B j ∘L X j)) ^ N) (b i)⟫_ℂ‖ *
+        ‖∑' k, ⟪c k, ((adjoint (C j ∘L Y j) ∘L (C j ∘L Y j)) ^ N) (c k)⟫_ℂ‖
+      ≤ (‖B j‖ ^ (2 * N) * ‖∑' i, ⟪b i, ((adjoint (X j) ∘L X j) ^ N) (b i)⟫_ℂ‖) *
+        (‖C j‖ ^ (2 * N) * ‖∑' k, ⟪c k, ((adjoint (Y j) ∘L Y j) ^ N) (c k)⟫_ℂ‖) :=
+        mul_le_mul (norm_tsum_inner_adjoint_comp_comp_pow_le _ b (hX j) N)
+          (norm_tsum_inner_adjoint_comp_comp_pow_le _ c (hY j) N) (norm_nonneg _)
+          (by positivity)
+    _ = _ := by ring
+
+end Monotone
 
 end ContinuousLinearMap
