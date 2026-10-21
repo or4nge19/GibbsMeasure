@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.ConstrainedMinimizer
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Density
+public import GibbsMeasure.Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Kernel.CondDistrib
@@ -35,6 +36,8 @@ For the Gaussian measure `N(μ, S) = ProbabilityTheory.multivariateGaussian μ S
   `ProbabilityTheory.integral_multivariateGaussian_eq_integral_condKernel`: integrating first
   over the fibre `{x | Q x = y}` and then over `y`.
 * `ProbabilityTheory.multivariateGaussian_map_add_const`: translation moves the mean.
+* `ProbabilityTheory.IsGaussian.eq_multivariateGaussian`: every Gaussian measure on
+  `EuclideanSpace ℝ ι` is `multivariateGaussian` with its mean and covariance matrix.
 
 ## Proof of the disintegration
 
@@ -307,5 +310,28 @@ theorem multivariateGaussianPi_map_mulVec {A : Matrix ι ι ℝ} (hA : A.PosDef)
     ← multivariateGaussian_map_toEuclideanLin hA.inv.posSemidef Q,
     Measure.map_map (by fun_prop) (LinearMap.continuous_of_finiteDimensional _).measurable]
   rfl
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- **Every Gaussian measure on `EuclideanSpace ℝ ι` is a `multivariateGaussian`**, with its mean
+and its covariance matrix `(cov[x i, x j])ᵢⱼ`. -/
+theorem IsGaussian.eq_multivariateGaussian (ν : Measure (EuclideanSpace ℝ ι)) [IsGaussian ν] :
+    ν = multivariateGaussian (∫ x, x ∂ν)
+      (Matrix.of fun i j ↦ cov[fun x : EuclideanSpace ℝ ι ↦ x i, fun x ↦ x j; ν]) := by
+  have hcoord : ∀ i, MemLp (fun x : EuclideanSpace ℝ ι ↦ x i) 2 ν := fun i ↦
+    IsGaussian.memLp_dual ν (EuclideanSpace.proj i) 2 (by simp)
+  have hC : (Matrix.of fun i j ↦
+      cov[fun x : EuclideanSpace ℝ ι ↦ x i, fun x ↦ x j; ν]).PosSemidef :=
+    Matrix.posSemidef_covariance hcoord
+  refine IsGaussian.ext ?_ ?_
+  · simp [integral_id_multivariateGaussian]
+  · rw [← ContinuousLinearMap.toBilinForm_inj]
+    refine LinearMap.BilinForm.ext_basis (EuclideanSpace.basisFun ι ℝ).toBasis fun i j ↦ ?_
+    rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
+      covarianceBilin_multivariateGaussian hC, covarianceBilin_apply_eq_cov IsGaussian.memLp_two_id]
+    have hb : ∀ k : ι, (fun u : EuclideanSpace ℝ ι ↦
+        inner ℝ ((EuclideanSpace.basisFun ι ℝ).toBasis k) u) = fun u ↦ u k := by
+      intro k; ext u; simp [PiLp.inner_apply]
+    rw [hb, hb]
+    simp
 
 end ProbabilityTheory
