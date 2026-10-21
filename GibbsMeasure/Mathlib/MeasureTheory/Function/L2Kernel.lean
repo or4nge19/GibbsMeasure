@@ -38,10 +38,19 @@ pairing with the last one; and every factor is Hilbert–Schmidt
 The kernel is a function on the product; it is not required to be measurable for the definition,
 and the statements carry exactly the integrability they use.
 
+## Searches
+
+Mathlib `d13f23b7` has no integral operators on `L²` and no Hilbert–Schmidt operators. The quarry
+`mrdouglasny/pphi2` (`Pphi2/GeneralResults/HilbertSchmidt.lean`, `hs_basis_norm_summable`) proves
+the summability of the Hilbert–Schmidt sum for real scalars by the same slice-and-Bessel argument
+(Reed–Simon I, Theorem VI.22); the statements here are complex, in `ℝ≥0∞`, between different
+spaces, and add the trace and composition formulas.
+
 ## References
 
 * [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host: Lemma 7.11
-  (an `L²` kernel defines a Hilbert–Schmidt operator), Theorem 7.17, Lemma 7.24 (e).
+  (an `L²` kernel defines a Hilbert–Schmidt operator), Theorem 7.17, Lemma 7.24 (e), Lemma 7.26.
+* M. Reed, B. Simon, *Methods of Modern Mathematical Physics I*, Theorem VI.22.
 -/
 
 @[expose] public section
