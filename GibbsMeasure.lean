@@ -701,3 +701,6 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.Trace
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.TimeSlice
 public import GibbsMeasure.Model.AbelianGauge.FibreDensity
 public import GibbsMeasure.Model.AbelianGauge.SliceTransfer
+public import GibbsMeasure.Mathlib.Analysis.Analytic.LagrangeMultiplier
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField
