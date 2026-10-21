@@ -638,3 +638,12 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.GaussianSymbol
 public import GibbsMeasure.Specification.RandomField.Amplification
 public import GibbsMeasure.Model.LatticeGauge.RegularClass
 public import GibbsMeasure.Model.LatticeGauge.InductiveClass
+public import GibbsMeasure.Mathlib.Analysis.MeanInequalities.Tsum
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.HilbertSchmidt
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Block
+public import GibbsMeasure.Mathlib.Analysis.Convex.SeparatelyConvex
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.SlabMatrix
+public import GibbsMeasure.Specification.ReflectionPositivity.SlabTransfer
+public import GibbsMeasure.Specification.GaussianDominationCochain
+public import GibbsMeasure.Model.ChamberLawGaussianDomination
