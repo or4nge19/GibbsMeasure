@@ -41,8 +41,10 @@ perturbations `μ i k` (volume `i`, strength `k`) that the manuscript's Proposit
 * `invariant`, `reflectionPositive`: invariance and positivity at the wall `(θ, P)` ([M]
   Proposition 10.2: `IsReflectionPositive.tilted`, `MeasurePreserving.tilted` from the adapted
   torus);
-* `comparison`: `∫ O ∘ v dμC i ≤ ∫ O ∘ v dμ i k + ε i / t k`, `ε i → 0` ([M] Proposition 10.1:
-  `integral_le_integral_tilted_add_log_div` with the chessboard comparison and the pressure);
+* `comparison`: `∫ O ∘ v dμC i ≤ ∫ O ∘ v dμ i k + ε i / t k`, `ε i → 0` ([LP1,
+  prop:fold-any-side], for cubic sides of any parity: `integral_le_integral_tilted_add_log_div`
+  with `R` and `N` copies and `εᵢ = |Q| Δ'ᵢ`, `RandomField.exists_tendsto_le_add_div_of_anySide`;
+  [M] Proposition 10.1 is the case of divisible sides);
 * `approx`: approximate invariance on characters under the generators `Θs` of the translation `v`
   ([M] Theorems 11.8 and 12.8: `eventually_eventually_reflectionDefect_le`,
   `reflectionDefect_integral`).
@@ -52,6 +54,8 @@ perturbations `μ i k` (volume `i`, strength `k`) that the manuscript's Proposit
 * [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host: Definition 5.2,
   Lemma 5.3, Propositions 10.1, 10.2, 10.7, Lemmas 10.4–10.6, Theorems 11.8, 12.8, 13.1, Lemma
   14.1, Theorem 14.2.
+* [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
+  host), Theorem A and §10 (comparison for arbitrary cubic sides).
 -/
 
 @[expose] public section
