@@ -651,3 +651,11 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.SlabMatrix
 public import GibbsMeasure.Specification.ReflectionPositivity.SlabTransfer
 public import GibbsMeasure.Specification.GaussianDominationCochain
 public import GibbsMeasure.Model.ChamberLawGaussianDomination
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Exponential.ListProd
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Fiber
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.HermitianCoordinates
+public import GibbsMeasure.Model.LatticeGauge.Abelian.BlockAverage
+public import GibbsMeasure.Model.LatticeGauge.Abelian.Gaussian
+public import GibbsMeasure.Model.LatticeGauge.Abelian.Landau
+public import GibbsMeasure.Model.LatticeGauge.FlatHessian
+public import GibbsMeasure.Model.LatticeGauge.FlatPath
