@@ -609,3 +609,7 @@ public import GibbsMeasure.Specification.RandomField.WallGroup
 public import GibbsMeasure.Specification.RandomField.FrameTorus
 public import GibbsMeasure.Specification.RandomField.Placement
 public import GibbsMeasure.Specification.RandomField.CompatibleTori
+public import GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomas
+public import GibbsMeasure.Mathlib.Analysis.Normed.Group.ForwardDiff
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.WeightedMetric
+public import GibbsMeasure.Model.LatticeGauge.Multiscale
