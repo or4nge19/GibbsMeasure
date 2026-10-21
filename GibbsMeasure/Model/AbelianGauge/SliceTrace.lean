@@ -47,7 +47,7 @@ with `X_t = X_{β^mag_t}` (`sliceX`), `U_t` the translation by the electric slic
 @[expose] public section
 
 open MeasureTheory CubicalCochain Set Real
-open scoped ENNReal NNReal ComplexConjugate
+open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
 
 namespace AbelianGauge
 
@@ -540,8 +540,114 @@ theorem integral_gaugeCharacter_mul_heatFibre (ζ : CubicalCell Y (Fin n) 0 → 
   rw [electricKernel, gaugeAverage, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ hpos.ne',
     Complex.ofReal_one, one_mul, volume_pi, Measure.restrict_pi_pi]
 
+omit [AddCommGroup T] in
+/-- A product over the link planes of bounded gauge-parameter integrands is integrable. -/
+theorem integrable_prod_temporal_term (hr : 0 < r) (e : Fin (m + 2) ≃ T)
+    (A B : Fin (m + 2) → ℂ) (ζ' : Fin (m + 2) → CubicalCell Y (Fin n) 0 → ℤ)
+    (x : Fin (m + 2) → Configuration e' r 1) :
+    Integrable (fun a : T × CubicalCell Y (Fin n) 0 → ℝ ↦ ∏ i, A i *
+      (gaugeCharacter r (ζ' i) (fun v ↦ a (e i, v)) *
+        heatFibre e' r 1 1 (x i - realShift e' r 1 (coboundary e' 0 fun v ↦ a (e i, v)))) * B i)
+      (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) := by
+  set M := ((√(2 * π * (1 : ℝ≥0)))⁻¹ * (2 + √(2 * π * (1 : ℝ≥0)) / r)) ^
+    Fintype.card (CubicalCell Y (Fin n) 1)
+  have hsub := measurable_sub_configuration (e := e') (k := 1) hr.ne'
+  have hmi : ∀ i, Measurable fun a : T × CubicalCell Y (Fin n) 0 → ℝ ↦
+      gaugeCharacter r (ζ' i) (fun v ↦ a (e i, v)) *
+        heatFibre e' r 1 1 (x i - realShift e' r 1 (coboundary e' 0 fun v ↦ a (e i, v))) := by
+    intro i
+    have h1 : Measurable fun a : T × CubicalCell Y (Fin n) 0 → ℝ ↦ fun v ↦ a (e i, v) :=
+      Measurable.of_eval fun v ↦ measurable_pi_apply (e i, v)
+    have h2 := (measurable_sub_realShift_coboundary (e := e') (k := 0) hr.ne').comp
+      (f := fun a : T × CubicalCell Y (Fin n) 0 → ℝ ↦ (x i, fun v ↦ a (e i, v)))
+      (measurable_const.prodMk h1)
+    exact ((measurable_gaugeCharacter (ζ' i)).comp h1).mul
+      (Complex.measurable_ofReal.comp ((measurable_heatFibre _).comp h2))
+  refine ⟨(Finset.measurable_prod _ fun i _ ↦ (measurable_const.mul (hmi i)).mul
+    measurable_const).aestronglyMeasurable, HasFiniteIntegral.of_bounded
+      (C := ∏ i, ‖A i‖ * M * ‖B i‖) (ae_of_all _ fun a ↦ ?_)⟩
+  rw [norm_prod]
+  refine Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ ?_
+  rw [norm_mul, norm_mul, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (heatFibre_nonneg _ _)]
+  simp only [gaugeCharacter, Complex.norm_exp_ofReal_mul_I, one_mul]
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (heatFibre_le hr one_ne_zero _) (norm_nonneg _)) (norm_nonneg _)
+
+omit [AddCommGroup T] [Fintype T] in
+/-- One link plane of the trace integrand: the gauge parameter integral is the electric kernel. -/
+theorem integral_temporal_term (hr : 0 < r) (A B : ℂ) (ζ' : CubicalCell Y (Fin n) 0 → ℤ)
+    (x : Configuration e' r 1) :
+    ∫ α, A * (gaugeCharacter r ζ' α * heatFibre e' r 1 1 (x - realShift e' r 1
+        (coboundary e' 0 α))) * B ∂(Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) =
+      A * (((r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) : ℂ) * electricKernel e' r 0 ζ' x) *
+        B := by
+  rw [integral_mul_const, integral_const_mul, integral_gaugeCharacter_mul_heatFibre ζ' hr x]
+
 variable [MeasurableSpace I] [MeasurableSingletonClass I] [MeasurableSpace J]
   [MeasurableSingletonClass J]
+
+omit [MeasurableSpace I] [MeasurableSingletonClass I] [MeasurableSpace J]
+  [MeasurableSingletonClass J] in
+/-- **The cyclic product of the slice kernels, summed over the site-plane modes**, is the gauge
+parameter integral of the trace integrand. -/
+theorem sum_prod_sliceQKernel_eq (hr : 0 < r) (e : Fin (m + 2) ≃ T)
+    (ζ : I → CubicalCell Y (Fin n) 0 → ℤ) (N : Configuration e' r 1 → Matrix I J ℂ)
+    (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ) (s : T → Configuration e' r 1) :
+    ∑ j : Fin (m + 2) → J, ∏ i, sliceQKernel e' r 0 ζ (spatialSlice (e i + τ) β)
+        (spatialSlice (e i) β) N N (realShift e' r (0 + 1) (temporalSlice (e i) β))
+        ((s (e i + τ), j i), (s (e i), j (finRotate (m + 2) i))) =
+      ((((r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ (m + 2))⁻¹ : ℝ) : ℂ) *
+        ∫ a, sliceTraceIntegrand τ e' r e ζ N β (s, a)
+          ∂(Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) := by
+  simp only [sliceTraceIntegrand_eq_sum]
+  have hterm : ∀ (j : Fin (m + 2) → J) (l : Fin (m + 2) → I),
+      ∫ a, ∏ i, ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (s (e i + τ)) σ +
+          spatialSlice (e i + τ) β σ) ^ 2) / 4) : ℂ) * conj (N (s (e i + τ)) (l i) (j i))) *
+        (gaugeCharacter r (ζ (l i)) (fun v ↦ a (e i, v)) *
+          heatFibre e' r 1 1 (s (e i + τ) - s (e i) + realShift e' r 1 (temporalSlice (e i) β) -
+            realShift e' r 1 (coboundary e' 0 fun v ↦ a (e i, v)))) *
+        ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (s (e i)) σ + spatialSlice (e i) β σ) ^ 2) /
+          4) : ℂ) * N (s (e i)) (l i) (j (finRotate (m + 2) i)))
+          ∂(Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) =
+        ∏ i, ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (s (e i + τ)) σ +
+          spatialSlice (e i + τ) β σ) ^ 2) / 4) : ℂ) * conj (N (s (e i + τ)) (l i) (j i))) *
+        (((r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) : ℂ) * electricKernel e' r 0 (ζ (l i))
+          (s (e i + τ) - s (e i) + realShift e' r 1 (temporalSlice (e i) β))) *
+        ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (s (e i)) σ + spatialSlice (e i) β σ) ^ 2) /
+          4) : ℂ) * N (s (e i)) (l i) (j (finRotate (m + 2) i))) := fun j l ↦ by
+    rw [integral_prod_temporal e (fun i α ↦ ((Real.exp (-(∑ σ, (fieldStrength e' r 1
+      (s (e i + τ)) σ + spatialSlice (e i + τ) β σ) ^ 2) / 4) : ℂ) *
+        conj (N (s (e i + τ)) (l i) (j i))) * (gaugeCharacter r (ζ (l i)) α *
+          heatFibre e' r 1 1 (s (e i + τ) - s (e i) + realShift e' r 1 (temporalSlice (e i) β) -
+            realShift e' r 1 (coboundary e' 0 α))) *
+        ((Real.exp (-(∑ σ, (fieldStrength e' r 1 (s (e i)) σ + spatialSlice (e i) β σ) ^ 2) /
+          4) : ℂ) * N (s (e i)) (l i) (j (finRotate (m + 2) i))))]
+    exact Finset.prod_congr rfl fun i _ ↦ integral_temporal_term hr _ _ _ _
+  rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun l _ ↦
+    integrable_prod_temporal_term hr e _ _ (fun i ↦ ζ (l i)) _, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_finsetSum _ fun l _ ↦ integrable_prod_temporal_term hr e _ _ (fun i ↦ ζ (l i)) _,
+    Finset.mul_sum]
+  simp only [hterm]
+  have hR : (((r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ (m + 2))⁻¹ : ℝ) *
+      (r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) ^ (m + 2) = 1 :=
+    inv_mul_cancel₀ (pow_ne_zero _ (pow_ne_zero _ hr.ne'))
+  have hfac : ∀ (U V W : Fin (m + 2) → ℂ),
+      ((((r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ (m + 2))⁻¹ : ℝ) : ℂ) *
+        ∏ i, U i * (((r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) : ℂ) * V i) * W i =
+      ∏ i, U i * V i * W i := fun U V W ↦ by
+    have h1 : ∀ i, U i * (((r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) : ℂ) * V i) * W i =
+        ((r ^ Fintype.card (CubicalCell Y (Fin n) 0) : ℝ) : ℂ) * (U i * V i * W i) :=
+      fun i ↦ by ring
+    rw [Finset.prod_congr rfl fun i _ ↦ h1 i, Finset.prod_mul_distrib, Finset.prod_const,
+      Finset.card_univ, Fintype.card_fin, ← mul_assoc, ← Complex.ofReal_pow,
+      ← Complex.ofReal_mul, hR, Complex.ofReal_one, one_mul]
+  simp only [hfac]
+  simp only [sliceQKernel]
+  rw [Fintype.prod_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_
+  simp only [magneticWeight, map_mul, Complex.conj_ofReal]
 
 variable (τ e' r) in
 /-- **The slice transfer operator** `Q_t = X_{t + τ}⋆ U_t X_t` on `L²(G × J)` of a time `t`:
@@ -554,6 +660,42 @@ noncomputable def sliceQOp (hr : 0 < r) (ζ : I → CubicalCell Y (Fin n) 0 → 
     ((sliceTranslation I hr (realShift e' r (0 + 1) (temporalSlice t β)) :
       Lp ℂ 2 (sliceMeasure e' r (0 + 1) I) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r (0 + 1) I)) ∘L
       sliceX e' r 0 ζ (spatialSlice t β) N)
+
+/-- **The trace of the slice transfer operators is the path integral of the trace integrand**:
+`tr (∏ᵢ Q_{e i}) = r^{-N |Y⁰|} ∫ sliceTraceIntegrand`, in every countable Hilbert basis of
+`L²(G × J)`: the cyclic trace formula
+(`MeasureTheory.tsum_inner_list_prod_apply_eq_integral_cyclicKernel`) with the kernels of `X⋆ U X`
+(`hasL2Kernel_sliceQ`), and the electric kernels unfolded into their gauge parameter integrals
+(`integral_gaugeCharacter_mul_heatFibre`). -/
+theorem tsum_inner_sliceQOp_eq (hr : 0 < r) (e : Fin (m + 2) ≃ T)
+    (he : ∀ i, e (finRotate (m + 2) i) + τ = e i) (ζ : I → CubicalCell Y (Fin n) 0 → ℤ)
+    {N : Configuration e' r 1 → Matrix I J ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    {C : ℝ} (hNC : ∀ c i j, ‖N c i j‖ ≤ C) (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    {κ : Type*} [Countable κ] (b : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure e' r (0 + 1) J))) :
+    ∑' k, ⟪b k, (List.ofFn fun i ↦ sliceQOp τ e' r hr ζ N β (e i)).prod (b k)⟫_ℂ =
+      ((((r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ (m + 2))⁻¹ : ℝ) : ℂ) *
+        ∫ p, sliceTraceIntegrand τ e' r e ζ N β p
+          ∂((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+            (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) := by
+  have hσ := sigmaFinite_sliceMeasure (e := e') (k := 0 + 1) (I := J) hr
+  have hσ' := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  set q : Fin (m + 2) → (Configuration e' r (0 + 1) × J) × (Configuration e' r (0 + 1) × J) → ℂ :=
+    fun i ↦ sliceQKernel e' r 0 ζ (spatialSlice (e i + τ) β) (spatialSlice (e i) β) N N
+      (realShift e' r (0 + 1) (temporalSlice (e i) β)) with hq
+  have hqk : ∀ i, HasL2Kernel (sliceQOp τ e' r hr ζ N β (e i)) (q i) ∧
+      MemLp (q i) 2 ((sliceMeasure e' r (0 + 1) J).prod (sliceMeasure e' r (0 + 1) J)) :=
+    fun i ↦ hasL2Kernel_sliceQ hr ζ _ _ hN hN hNC hNC _
+  have hqm : ∀ i, StronglyMeasurable (q i) := fun i ↦
+    (measurable_sliceQKernel hr ζ _ _ hN hN _).stronglyMeasurable
+  rw [tsum_inner_list_prod_apply_eq_integral_cyclicKernel
+      (fun i ↦ sliceQOp τ e' r hr ζ N β (e i)) q (fun i ↦ (hqk i).1) (fun i ↦ (hqk i).2) hqm b,
+    integral_pi_prod_count (integrable_cyclicKernel (fun i ↦ (hqk i).2) hqm),
+    integral_pi_comp_equiv (e.trans (Equiv.addRight τ)),
+    integral_prod _ (integrable_sliceTraceIntegrand hr e ζ hN hNC β), ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
+  dsimp only
+  simp only [cyclicKernel, Equiv.trans_apply, Equiv.coe_addRight, he, hq]
+  exact sum_prod_sliceQKernel_eq hr e ζ N β s
 
 end Trace
 
