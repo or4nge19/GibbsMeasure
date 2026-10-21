@@ -16,13 +16,15 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 /-!
 # Fourier decay of periodic functions with a power singularity
 
-Let `d = |ι| ≥ 1` and `q < d < q + k`. If a function `g` on the torus `UnitAddTorus ι = (ℝ/ℤ)^ι`
-lifts to `T` on `ℝ^ι` which is `C^k` on the punctured sup-norm unit ball, with
-`‖T p‖ ≤ A ‖p‖^{-q}` and `‖D^k T p‖ ≤ A ‖p‖^{-(q+k)}` there, then
+Let `d = |ι| ≥ 1`, `q < d < q + k` and `1/2 < r ≤ 1`. If a function `g` on the torus
+`UnitAddTorus ι = (ℝ/ℤ)^ι` lifts to `T` on `ℝ^ι` which is `C^k` on the punctured sup-norm ball
+of radius `r`, with `‖T p‖ ≤ A ‖p‖^{-q}` and `‖D^k T p‖ ≤ A ‖p‖^{-(q+k)}` there, then
 `‖ĝ(n)‖ ≤ C A (1 + ‖n‖)^{-(d-q)}` with `C` independent of `g`, `T`, `A`, `n`
-(`UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`).
+(`UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`). The radius must be `< 1` for a
+genuinely singular `g`: the lift `T` is periodic, so it is singular at every point of `ℤ^ι`, and
+the punctured unit ball has the points `±e_i` on its boundary.
 
-The proof uses finite differences, not a smooth cutoff. For `‖n‖ ≤ k` the bound
+The proof uses finite differences, not a smooth cutoff. For `‖n‖ ≤ k / (2r - 1)` the bound
 `‖ĝ(n)‖ ≤ ‖g‖_{L¹}` suffices. Otherwise let `R = ‖n‖ = |n_μ|` and `c = e_μ / (2 n_μ)`, so that
 `e_n(c) = -1` and `‖ĝ(n)‖ = 2^{-k} ‖(Δ_c^k g)^(n)‖`. On the fundamental cube, `Δ_c^k T` is
 expanded into `k + 1` shifts of `T` on the ball of radius `ρ = k / R`, and is bounded by
@@ -293,21 +295,24 @@ theorem norm_mFourierCoeff_le_lintegral [NormedSpace ℂ E] (f : UnitAddTorus d 
 
 /-! ### Fourier decay -/
 
-/-- **Fourier decay of a periodic function with a power singularity.** Let `d = |ι| ≥ 1` and
-`q < d < q + k`. There is `C ≥ 0` such that, whenever `g` on the torus lifts to `T` on `ℝ^ι`,
-`T` is `C^k` on the punctured unit ball `{p | p ≠ 0 ∧ ‖p‖ < 1}` (sup norm), and
+/-- **Fourier decay of a periodic function with a power singularity.** Let `d = |ι| ≥ 1`,
+`q < d < q + k` and `1/2 < r ≤ 1`. There is `C ≥ 0` such that, whenever `g` on the torus lifts to
+`T` on `ℝ^ι`, `T` is `C^k` on the punctured ball `{p | p ≠ 0 ∧ ‖p‖ < r}` (sup norm), and
 `‖T p‖ ≤ A ‖p‖^{-q}`, `‖D^k T p‖ ≤ A ‖p‖^{-(q+k)}` there, the Fourier coefficients satisfy
-`‖ĝ(n)‖ ≤ C A (1 + ‖n‖)^{-(d-q)}`. The constant does not depend on `g`, `T`, `A`, `n`.
+`‖ĝ(n)‖ ≤ C A (1 + ‖n‖)^{-(d-q)}`. The constant does not depend on `g`, `T`, `A`, `n`. For `g`
+singular at `0` take `r < 1`: the periodic lift is singular at the boundary points `±e_i` of the
+unit ball.
 
 `Nonempty ι` is needed: for empty `ι` the torus is a point and the hypotheses on `T` are
 vacuous. -/
 theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*) [Fintype ι]
-    [Nonempty ι] (k : ℕ) {q : ℝ} (hq : q < Fintype.card ι) (hqk : (Fintype.card ι : ℝ) < q + k) :
+    [Nonempty ι] (k : ℕ) {q : ℝ} (hq : q < Fintype.card ι) (hqk : (Fintype.card ι : ℝ) < q + k)
+    {r : ℝ} (hr : 1 / 2 < r) (hr1 : r ≤ 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (g : UnitAddTorus ι → E) (T : (ι → ℝ) → E) (A : ℝ),
       (∀ p : ι → ℝ, g (fun i ↦ (p i : UnitAddCircle)) = T p) →
-      ContDiffOn ℝ k T {p | p ≠ 0 ∧ ‖p‖ < 1} →
-      (∀ p : ι → ℝ, p ≠ 0 → ‖p‖ < 1 → ‖T p‖ ≤ A * ‖p‖ ^ (-q)) →
-      (∀ p : ι → ℝ, p ≠ 0 → ‖p‖ < 1 → ‖iteratedFDeriv ℝ k T p‖ ≤ A * ‖p‖ ^ (-(q + k))) →
+      ContDiffOn ℝ k T {p | p ≠ 0 ∧ ‖p‖ < r} →
+      (∀ p : ι → ℝ, p ≠ 0 → ‖p‖ < r → ‖T p‖ ≤ A * ‖p‖ ^ (-q)) →
+      (∀ p : ι → ℝ, p ≠ 0 → ‖p‖ < r → ‖iteratedFDeriv ℝ k T p‖ ≤ A * ‖p‖ ^ (-(q + k))) →
       ∀ n : ι → ℤ, ‖mFourierCoeff g n‖ ≤ C * A * (1 + ‖n‖) ^ (-((Fintype.card ι : ℝ) - q)) := by
   classical
   set d : ℝ := (Fintype.card ι : ℝ)
@@ -340,13 +345,14 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
       Measure.setIntegral_compl_ball_norm_rpow _ _ hr, hfin, ← sub_eq_add_neg]
   -- the constants
   clear_value K1 K2
-  obtain ⟨C1, hC1⟩ : ∃ C1 : ℝ, C1 = K1 * (1 + k) ^ (d - q) := ⟨_, rfl⟩
+  obtain ⟨C1, hC1⟩ : ∃ C1 : ℝ, C1 = K1 * (1 + k / (2 * r - 1)) ^ (d - q) := ⟨_, rfl⟩
   obtain ⟨C2, hC2⟩ : ∃ C2 : ℝ, C2 = 2 ^ (d - q) *
       ((3 * k / 2) ^ (d - q) * K1 + 2 ^ q * (2 ^ k)⁻¹ * k ^ (d - (q + k)) * K2) := ⟨_, rfl⟩
+  have h2r : 0 < 2 * r - 1 := by linarith
   have hC10 : 0 ≤ C1 := by rw [hC1]; positivity
   have hC20 : 0 ≤ C2 := by rw [hC2]; positivity
   refine ⟨C1 + C2, by positivity, fun g T A hgT hT hT0 hTk n ↦ ?_⟩
-  set U : Set (ι → ℝ) := {p | p ≠ 0 ∧ ‖p‖ < 1}
+  set U : Set (ι → ℝ) := {p | p ≠ 0 ∧ ‖p‖ < r}
   have hU : IsOpen U := isOpen_ne.inter (isOpen_lt continuous_norm continuous_const)
   have hA : 0 ≤ A := by
     obtain ⟨i⟩ := ‹Nonempty ι›
@@ -356,7 +362,7 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
       intro h
       rw [h, norm_zero] at hp
       norm_num at hp
-    have h := (norm_nonneg _).trans (hT0 _ hp0 (by rw [hp]; norm_num))
+    have h := (norm_nonneg _).trans (hT0 _ hp0 (by rw [hp]; exact hr))
     rw [hp] at h
     exact nonneg_of_mul_nonneg_left h (by positivity)
   -- the fundamental cube
@@ -382,7 +388,7 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
     rw [ae_restrict_iff' hQm]
     filter_upwards [hae 0] with p hp hpQ
     rw [add_zero] at hp
-    exact hT0 p hp ((hQ p hpQ).trans_lt (by norm_num))
+    exact hT0 p hp ((hQ p hpQ).trans_lt hr)
   have hTriv : ∫⁻ p in Q, ENNReal.ofReal ‖T p‖ ≤ ENNReal.ofReal (A * K1) :=
     calc ∫⁻ p in Q, ENNReal.ofReal ‖T p‖ ≤ ∫⁻ p in Q, ENNReal.ofReal (A * ‖p‖ ^ (-q)) :=
           lintegral_mono_ae (hTQ.mono fun p hp ↦ ENNReal.ofReal_le_ofReal hp)
@@ -397,14 +403,14 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
     rw [integrable_iff_integrableOn_preimage g a]
     simp only [hgT]
     refine Integrable.mono' (((hint1 1).mono_set hQball).const_mul A) ?_ hTQ
-    have hsub : Q \ {0} ⊆ U := fun p hp ↦ ⟨hp.2, (hQ p hp.1).trans_lt (by norm_num)⟩
+    have hsub : Q \ {0} ⊆ U := fun p hp ↦ ⟨hp.2, (hQ p hp.1).trans_lt hr⟩
     have := (hT.continuousOn.mono hsub).aestronglyMeasurable (μ := volume)
       (hQm.diff (measurableSet_singleton 0))
     rwa [Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton 0))] at this
   set R : ℝ := ‖n‖
   have hR0 : 0 ≤ R := norm_nonneg _
   have hdq : 0 ≤ d - q := by linarith
-  by_cases hRk : R ≤ k
+  by_cases hRk : R ≤ k / (2 * r - 1)
   · -- small frequencies: the trivial bound `‖ĝ(n)‖ ≤ ‖g‖₁`
     have h1 : ‖mFourierCoeff g n‖ ≤ A * K1 := by
       refine (norm_mFourierCoeff_le_lintegral g n a).trans
@@ -414,7 +420,7 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
     calc ‖mFourierCoeff g n‖ ≤ A * K1 := h1
       _ = A * K1 * (1 + R) ^ (d - q) * (1 + R) ^ (-(d - q)) := by
           rw [mul_assoc (A * K1), ← Real.rpow_add hpos, add_neg_cancel, Real.rpow_zero, mul_one]
-      _ ≤ A * K1 * (1 + k) ^ (d - q) * (1 + R) ^ (-(d - q)) := by
+      _ ≤ A * K1 * (1 + k / (2 * r - 1)) ^ (d - q) * (1 + R) ^ (-(d - q)) := by
           gcongr
       _ = C1 * A * (1 + R) ^ (-(d - q)) := by rw [hC1]; ring
       _ ≤ (C1 + C2) * A * (1 + R) ^ (-(d - q)) := by
@@ -422,7 +428,7 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
           linarith
   · -- large frequencies: a `k`-th difference along the largest coordinate of `n`
     rw [not_le] at hRk
-    have hRpos : 0 < R := by linarith
+    have hRpos : 0 < R := (div_nonneg (Nat.cast_nonneg k) h2r.le).trans_lt hRk
     obtain ⟨i₀, hi₀⟩ : ∃ i₀, R = |(n i₀ : ℝ)| := by
       obtain ⟨i₀, -, hi₀⟩ :=
         Finset.exists_max_image Finset.univ (fun i ↦ ‖n i‖) Finset.univ_nonempty
@@ -464,7 +470,12 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
     -- geometry of the shifts
     set ρ : ℝ := k / R with hρ_def
     have hρ : 0 < ρ := by positivity
-    have hρ1 : ρ < 1 := by rwa [div_lt_one hRpos]
+    have hρr : ρ < 2 * r - 1 := by
+      rw [hρ_def, div_lt_iff₀ hRpos]
+      rw [div_lt_iff₀ h2r] at hRk
+      linarith
+    have hρ1 : ρ < 1 := by linarith
+    have hkR : (k : ℝ) < R := by rwa [hρ_def, div_lt_one hRpos] at hρ1
     have hkc : (k : ℝ) * ‖c‖ = ρ / 2 := by
       rw [hc, hρ_def]
       field_simp
@@ -550,7 +561,7 @@ theorem exists_norm_mFourierCoeff_le_of_singular [NormedSpace ℂ E] (ι : Type*
         intro p hp
         have hpρ : ρ ≤ ‖p‖ := by simpa using hp.2
         have hp0 : 0 < ‖p‖ := hρ.trans_le hpρ
-        have hseg : ∀ t ∈ Icc (0 : ℝ) k, ‖p‖ / 2 ≤ ‖p + t • c‖ ∧ ‖p + t • c‖ < 1 := by
+        have hseg : ∀ t ∈ Icc (0 : ℝ) k, ‖p‖ / 2 ≤ ‖p + t • c‖ ∧ ‖p + t • c‖ < r := by
           intro t ht
           have htc : ‖t • c‖ ≤ ρ / 2 := by
             rw [norm_smul, Real.norm_of_nonneg ht.1, ← hkc]
