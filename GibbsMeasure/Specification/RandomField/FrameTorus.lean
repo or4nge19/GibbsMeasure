@@ -763,7 +763,7 @@ theorem integral_le_integral_tilted_add_log_div_foldMap (k : ℕ)
       ∫ x, O x ∂((μ.map (periodicExtension QuotientAddGroup.mk k)).tilted
         fun x ↦ t * ∑ j : torusWallGroup n A W p, O (foldMap k j x)) +
         Real.log ρ / (t * (Fintype.card (torusWallGroup n A W p) : ℝ)) := by
-  exact integral_le_integral_tilted_add_log_div hO hC hτ
+  exact integral_le_integral_tilted_add_log_div_of_card_eq hO hC hτ
     (fun j ↦ measurePreserving_foldMap k j (hμ j)) (sum_foldMap_foldMap k O) ht hρ hchess
 
 end Fold

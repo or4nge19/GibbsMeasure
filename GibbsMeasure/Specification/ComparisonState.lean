@@ -22,12 +22,15 @@ and Lemma 14.1), for general laws; the finite-volume inputs are hypotheses on th
 
 ## Main results
 
-* `integral_le_integral_tilted_add_log_div` ([M] Proposition 10.1, normalized comparison): if a
-  law `μC` is invariant under translations `τ j`, a law `μD` under wall reflections `g j`, the
-  folded source `∑ⱼ O ∘ g j` is wall invariant, and the chessboard inequality
-  `∫ e^{t ∑ O ∘ τ j} dμC ≤ ρ ∫ e^{t ∑ O ∘ g j} dμD` holds, then
-  `∫ O dμC ≤ ∫ O dμ^t + log ρ / (t A)` for the perturbed law `μ^t = μD.tilted (t ∑ O ∘ g j)`
-  and `A` the number of copies. Two Jensen inequalities, one on each side.
+* `integral_le_integral_tilted_add_log_div` ([LP1, prop:fold-any-side], normalized comparison for
+  arbitrary sides): if a law `μC` is invariant under translations `τ j` (`A` copies), a law `μD`
+  under wall reflections `g l` (`B` copies), the folded source `∑ₗ O ∘ g l` is wall invariant,
+  and the chessboard inequality `∫ e^{t ∑ O ∘ τ j} dμC ≤ ρ (∫ e^{t ∑ O ∘ g l} dμD)^{A/B}` holds,
+  then `∫ O dμC ≤ ∫ O dμ^t + log ρ / (t A)` for the perturbed law `μ^t = μD.tilted (t ∑ O ∘ g l)`.
+  Two Jensen inequalities, one on each side. The case `A = B`
+  (`integral_le_integral_tilted_add_log_div_of_card_eq`) is [LP1, prop:slab-finite-fold] ([M]
+  Proposition 10.1), where the original side is divisible; `RandomField.AnySide` supplies `ρ` and
+  the error `|Q| Δ'(n, m, h) / t` for arbitrary sides.
 * `lintegral_tilted_le_of_chessboard` ([M] Lemmas 10.4–10.6, the reduction): a chessboard bound
   on the perturbed law and a cross-frame bound on the unperturbed one give the domination of local
   exponentials, `∫⁻ G dμ^t ≤ e^{c + (2M + log ρ)/m}`.
@@ -109,31 +112,51 @@ theorem log_integral_exp_le_integral_tilted {μ : Measure Ω} [IsProbabilityMeas
   rw [hval, Real.log_inv, integral_neg] at hJ
   linarith
 
-/-- **[M] Proposition 10.1 (normalized comparison), abstract form.** `μC` is invariant under the
-translations `τ j` carrying `O` to its unfolded copies, `μD` under the wall-group elements `g j`
-carrying `O` to its folded copies, the folded source `∑ₗ O ∘ g l` is invariant under every `g j`,
-and the chessboard comparison bounds the unfolded exponential by `ρ` times the folded one. Then
-`∫ O dμC ≤ ∫ O dμ^t + log ρ / (t A)` for the perturbed law `μ^t` and `A` copies. -/
+/-- **Copies by measure-preserving maps have the same integral**:
+`∫ ∑ⱼ O ∘ h j dμ = card ζ · ∫ O dμ`. -/
+theorem integral_sum_comp_eq {ζ : Type*} [Fintype ζ] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {O : Ω → ℝ} (hO : Measurable O) {c : ℝ} (hc : ∀ x, |O x| ≤ c) {h : ζ → Ω → Ω}
+    (hh : ∀ j, MeasurePreserving (h j) μ μ) :
+    ∫ x, ∑ j, O (h j x) ∂μ = (Fintype.card ζ : ℝ) * ∫ x, O x ∂μ := by
+  have hOint : Integrable O μ := integrable_of_measurable_of_abs_le hO hc
+  rw [integral_finsetSum (f := fun j x ↦ O (h j x)) _ fun j _ ↦
+    (hh j).integrable_comp_of_integrable hOint]
+  have : ∀ j, ∫ x, O (h j x) ∂μ = ∫ x, O x ∂μ := fun j ↦ by
+    rw [← integral_map (hh j).measurable.aemeasurable hO.aestronglyMeasurable, (hh j).map_eq]
+  simp [this]
+
+/-- **The normalized comparison with unequal numbers of copies** ([LP1, prop:fold-any-side], the
+Jensen–chessboard–convexity step; [LP1, prop:slab-finite-fold] and [M] Proposition 10.1 are the
+case of equal numbers of copies). `μC` is invariant under the translations `τ j`, `j : ι`, carrying
+`O` to `A = card ι` unfolded copies; `μD` is invariant under the wall elements `g l`, `l : κ`,
+carrying `O` to `B = card κ` folded copies, whose sum is invariant under every `g l`. If the
+chessboard comparison bounds the unfolded exponential by `ρ` times the `A/B`-th power of the folded
+one, then `∫ O dμC ≤ ∫ O dμ^t + log ρ / (t A)` for the perturbed law `μ^t`. -/
 theorem integral_le_integral_tilted_add_log_div {μC μD : Measure Ω} [IsProbabilityMeasure μC]
-    [IsProbabilityMeasure μD] {ι : Type*} [Fintype ι] [Nonempty ι] {O : Ω → ℝ}
-    (hO : Measurable O) {c : ℝ} (hc : ∀ x, |O x| ≤ c) {τ g : ι → Ω → Ω}
-    (hτ : ∀ j, MeasurePreserving (τ j) μC μC) (hg : ∀ j, MeasurePreserving (g j) μD μD)
+    [IsProbabilityMeasure μD] {ι κ : Type*} [Fintype ι] [Nonempty ι] [Fintype κ] [Nonempty κ]
+    {O : Ω → ℝ} (hO : Measurable O) {c : ℝ} (hc : ∀ x, |O x| ≤ c) {τ : ι → Ω → Ω}
+    {g : κ → Ω → Ω} (hτ : ∀ j, MeasurePreserving (τ j) μC μC)
+    (hg : ∀ l, MeasurePreserving (g l) μD μD)
     (hfold : ∀ j x, ∑ l, O (g l (g j x)) = ∑ l, O (g l x)) {t : ℝ} (ht : 0 < t) {ρ : ℝ}
     (hρ : 0 < ρ)
-    (hchess : ∫ x, Real.exp (t * ∑ j, O (τ j x)) ∂μC ≤ ρ * ∫ x, Real.exp (t * ∑ j, O (g j x)) ∂μD) :
+    (hchess : ∫ x, Real.exp (t * ∑ j, O (τ j x)) ∂μC ≤
+      ρ * (∫ x, Real.exp (t * ∑ l, O (g l x)) ∂μD) ^
+        ((Fintype.card ι : ℝ) / (Fintype.card κ : ℝ))) :
     ∫ x, O x ∂μC ≤
-      ∫ x, O x ∂(μD.tilted fun x ↦ t * ∑ j, O (g j x)) +
+      ∫ x, O x ∂(μD.tilted fun x ↦ t * ∑ l, O (g l x)) +
         Real.log ρ / (t * (Fintype.card ι : ℝ)) := by
   set A : ℝ := (Fintype.card ι : ℝ)
+  set B : ℝ := (Fintype.card κ : ℝ)
   have hA : 0 < A := Nat.cast_pos.2 Fintype.card_pos
-  set f : Ω → ℝ := fun x ↦ t * ∑ j, O (g j x)
+  have hB : 0 < B := Nat.cast_pos.2 Fintype.card_pos
+  set f : Ω → ℝ := fun x ↦ t * ∑ l, O (g l x)
   have hfm : Measurable f :=
-    (Finset.measurable_sum _ fun j _ ↦ hO.comp (hg j).measurable).const_mul t
-  have hfb : ∀ x, |f x| ≤ t * (A * c) := fun x ↦ by
+    (Finset.measurable_sum _ fun l _ ↦ hO.comp (hg l).measurable).const_mul t
+  have hfb : ∀ x, |f x| ≤ t * (B * c) := fun x ↦ by
     simp only [f, abs_mul, abs_of_pos ht]
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) ht.le
-    calc ∑ j, |O (g j x)| ≤ ∑ _j : ι, c := Finset.sum_le_sum fun j _ ↦ hc _
-      _ = A * c := by simp [A]
+    calc ∑ l, |O (g l x)| ≤ ∑ _l : κ, c := Finset.sum_le_sum fun l _ ↦ hc _
+      _ = B * c := by simp [B]
   set fC : Ω → ℝ := fun x ↦ t * ∑ j, O (τ j x)
   have hfCm : Measurable fC :=
     (Finset.measurable_sum _ fun j _ ↦ hO.comp (hτ j).measurable).const_mul t
@@ -142,48 +165,61 @@ theorem integral_le_integral_tilted_add_log_div {μC μD : Measure Ω} [IsProbab
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) ht.le
     calc ∑ j, |O (τ j x)| ≤ ∑ _j : ι, c := Finset.sum_le_sum fun j _ ↦ hc _
       _ = A * c := by simp [A]
-  have hOint (μ : Measure Ω) [IsFiniteMeasure μ] : Integrable O μ :=
-    integrable_of_measurable_of_abs_le hO hc
-  -- the copies have the same integral
-  have hcopies {μ : Measure Ω} [IsFiniteMeasure μ] {h : ι → Ω → Ω}
-      (hh : ∀ j, MeasurePreserving (h j) μ μ) :
-      ∫ x, ∑ j, O (h j x) ∂μ = A * ∫ x, O x ∂μ := by
-    rw [integral_finsetSum (f := fun j x ↦ O (h j x)) _ fun j _ ↦
-      (hh j).integrable_comp_of_integrable (hOint μ)]
-    have : ∀ j, ∫ x, O (h j x) ∂μ = ∫ x, O x ∂μ := fun j ↦ by
-      rw [← integral_map (hh j).measurable.aemeasurable hO.aestronglyMeasurable, (hh j).map_eq]
-    simp [this, A]
   -- the perturbed law is wall invariant
   have hexpf : Integrable (fun x ↦ Real.exp (f x)) μD :=
     integrable_of_measurable_of_abs_le (Real.measurable_exp.comp hfm) fun x ↦ by
       rw [abs_of_pos (Real.exp_pos _)]
       exact Real.exp_le_exp.2 (le_of_abs_le (hfb x))
   have := isProbabilityMeasure_tilted hexpf
-  have hgt : ∀ j, MeasurePreserving (g j) (μD.tilted f) (μD.tilted f) := fun j ↦
-    (hg j).tilted hfm fun x ↦ by simp only [f, hfold]
+  have hgt : ∀ l, MeasurePreserving (g l) (μD.tilted f) (μD.tilted f) := fun l ↦
+    (hg l).tilted hfm fun x ↦ by simp only [f, hfold]
   have hJC := integral_le_log_integral_exp (μ := μC) hfCm hfCb
   have hJD := log_integral_exp_le_integral_tilted (μ := μD) hfm hfb
   have hfC : ∫ x, fC x ∂μC = t * (A * ∫ x, O x ∂μC) := by
     simp only [fC]
-    rw [integral_const_mul, hcopies hτ]
-  have hfD : ∫ x, f x ∂(μD.tilted f) = t * (A * ∫ x, O x ∂(μD.tilted f)) := by
+    rw [integral_const_mul, integral_sum_comp_eq hO hc hτ]
+  have hfD : ∫ x, f x ∂(μD.tilted f) = t * (B * ∫ x, O x ∂(μD.tilted f)) := by
     simp only [f]
-    rw [integral_const_mul, hcopies hgt]
+    rw [integral_const_mul, integral_sum_comp_eq hO hc hgt]
   have hexpC : Integrable (fun x ↦ Real.exp (fC x)) μC :=
     integrable_of_measurable_of_abs_le (Real.measurable_exp.comp hfCm) fun x ↦ by
       rw [abs_of_pos (Real.exp_pos _)]
       exact Real.exp_le_exp.2 (le_of_abs_le (hfCb x))
+  have hZD := integral_exp_pos hexpf
   have hlog : Real.log (∫ x, Real.exp (fC x) ∂μC) ≤
-      Real.log ρ + Real.log (∫ x, Real.exp (f x) ∂μD) := by
-    rw [← Real.log_mul hρ.ne' (integral_exp_pos hexpf).ne']
+      Real.log ρ + A / B * Real.log (∫ x, Real.exp (f x) ∂μD) := by
+    rw [← Real.log_rpow hZD, ← Real.log_mul hρ.ne' (Real.rpow_pos_of_pos hZD _).ne']
     exact Real.log_le_log (integral_exp_pos hexpC) hchess
+  have hAB : A / B * (t * (B * ∫ x, O x ∂(μD.tilted f))) =
+      t * A * ∫ x, O x ∂(μD.tilted f) := by
+    field_simp
   have hmain : t * A * ∫ x, O x ∂μC ≤ t * A * ∫ x, O x ∂(μD.tilted f) + Real.log ρ := by
-    nlinarith [hJC, hJD, hlog, hfC, hfD]
+    have h1 : A / B * Real.log (∫ x, Real.exp (f x) ∂μD) ≤
+        A / B * (t * (B * ∫ x, O x ∂(μD.tilted f))) :=
+      mul_le_mul_of_nonneg_left (hfD ▸ hJD) (div_nonneg hA.le hB.le)
+    nlinarith [hJC, hlog, hfC, h1, hAB]
   have htA : 0 < t * A := mul_pos ht hA
   have : ∫ x, O x ∂μC - ∫ x, O x ∂(μD.tilted f) ≤ Real.log ρ / (t * A) := by
     rw [le_div_iff₀ htA]
     nlinarith [hmain]
   linarith
+
+/-- **Equal numbers of copies** ([LP1, prop:slab-finite-fold]; [M] Proposition 10.1): the
+comparison of `integral_le_integral_tilted_add_log_div` when the chessboard comparison is between
+the same number of unfolded and folded copies. -/
+theorem integral_le_integral_tilted_add_log_div_of_card_eq {μC μD : Measure Ω}
+    [IsProbabilityMeasure μC] [IsProbabilityMeasure μD] {ι : Type*} [Fintype ι] [Nonempty ι]
+    {O : Ω → ℝ} (hO : Measurable O) {c : ℝ} (hc : ∀ x, |O x| ≤ c) {τ g : ι → Ω → Ω}
+    (hτ : ∀ j, MeasurePreserving (τ j) μC μC) (hg : ∀ j, MeasurePreserving (g j) μD μD)
+    (hfold : ∀ j x, ∑ l, O (g l (g j x)) = ∑ l, O (g l x)) {t : ℝ} (ht : 0 < t) {ρ : ℝ}
+    (hρ : 0 < ρ)
+    (hchess : ∫ x, Real.exp (t * ∑ j, O (τ j x)) ∂μC ≤ ρ * ∫ x, Real.exp (t * ∑ j, O (g j x)) ∂μD) :
+    ∫ x, O x ∂μC ≤
+      ∫ x, O x ∂(μD.tilted fun x ↦ t * ∑ j, O (g j x)) +
+        Real.log ρ / (t * (Fintype.card ι : ℝ)) := by
+  refine integral_le_integral_tilted_add_log_div hO hc hτ hg hfold ht hρ ?_
+  have hA : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  rwa [div_self hA, Real.rpow_one]
 
 /-- A tilt by a function bounded by `M` multiplies lower integrals by at most `e^{2M}`. -/
 theorem lintegral_tilted_le {μ : Measure Ω} [IsProbabilityMeasure μ] {f : Ω → ℝ}

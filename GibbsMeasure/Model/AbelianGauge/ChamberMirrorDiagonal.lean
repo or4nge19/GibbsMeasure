@@ -15,8 +15,11 @@ The diagonal and antidiagonal mirrors of the split torus `ℤⁿ⁺¹ ⧸ diagSp
 height data of chamber mirrors (`AffineSignedPerm.MirrorHeight`) over the quotient map, in every
 dimension and for every `m ≥ 1`:
 
-* `MirrorHeight.diagonal hτσ m k`: the mirror `x_τ - x_σ = k` (`SplitReflection.diagonalSplit`),
-  with normal `e_τ - e_σ`, half period `m` and height `x_τ - x_σ - k mod 2m` (`diagCoord`);
+* `MirrorHeight.diagonalOf hτσ m hmem hdvd k`: the mirror `x_τ - x_σ = k` of any lattice `Γ`
+  split along `e_τ - e_σ` with half period `m` (`m (e_τ - e_σ) ∈ Γ`, `2m ∣ γ_τ - γ_σ` on `Γ`;
+  `SplitReflection.diagonal`), with normal `e_τ - e_σ`, half period `m` and height
+  `x_τ - x_σ - k mod 2m` (`diagCoord`); `MirrorHeight.diagonal hτσ m k` is the case
+  `Γ = diagSplitLattice τ σ m` (`SplitReflection.diagonalSplit`);
 * `MirrorHeight.antidiagonal hτσ m k`: the mirror `x_τ + x_σ = k`
   (`SplitReflection.antidiagonalSplit`), with normal `e_τ + e_σ`, half period `m` and height
   `x_τ + x_σ - k mod 2m` (`antidiagCoord`).
@@ -229,12 +232,16 @@ variable {n : ℕ} {τ σ : Fin (n + 1)}
 
 /-! ### The diagonal mirror -/
 
+variable {Γ : AddSubgroup (Fin (n + 1) → ℤ)}
+
 open Classical in
-/-- **The diagonal mirror `x_τ - x_σ = k` of the split torus** as height data: normal `e_τ - e_σ`,
-half period `m` and height `x_τ - x_σ - k mod 2m`. -/
-noncomputable def diagonal (hτσ : τ ≠ σ) (m : ℕ) [NeZero m] (k : ℤ) :
-    MirrorHeight (QuotientAddGroup.mk' (diagSplitLattice τ σ m)) where
-  photon := SplitReflection.diagonalSplit hτσ m k
+/-- **The diagonal mirror `x_τ - x_σ = k` of a lattice split along `e_τ - e_σ`** as height data:
+normal `e_τ - e_σ`, half period `m` and height `x_τ - x_σ - k mod 2m`. -/
+noncomputable def diagonalOf (hτσ : τ ≠ σ) (m : ℕ) [NeZero m]
+    (hmem : (m : ℤ) • (Pi.single τ 1 - Pi.single σ 1 : Fin (n + 1) → ℤ) ∈ Γ)
+    (hdvd : ∀ γ ∈ Γ, (2 * m : ℤ) ∣ γ τ - γ σ) (k : ℤ) :
+    MirrorHeight (QuotientAddGroup.mk' Γ) where
+  photon := SplitReflection.diagonal hτσ hmem hdvd k
   normal := Pi.single τ 1 + Pi.single σ (-1)
   normal_dvd := by rw [dotProduct_single_one_add_single_neg_one_self hτσ]
   signedPerm_eq := by
@@ -242,7 +249,7 @@ noncomputable def diagonal (hτσ : τ ≠ σ) (m : ℕ) [NeZero m] (k : ℤ) :
     rfl
   period := m
   period_pos := NeZero.pos m
-  height := diagCoord τ σ k (dvd_sub_of_mem_diagSplitLattice m)
+  height := diagCoord τ σ k hdvd
   height_add x v := by
     rw [dotProduct_single_one_add_single_neg_one_self hτσ, Int.ediv_self two_ne_zero, one_mul,
       add_dotProduct, single_dotProduct, single_dotProduct, QuotientAddGroup.mk'_apply,
@@ -251,19 +258,19 @@ noncomputable def diagonal (hτσ : τ ≠ σ) (m : ℕ) [NeZero m] (k : ℤ) :
     ring
   toFun_eq x := by
     rw [QuotientAddGroup.mk'_apply, Pi.single_neg, ← sub_eq_add_neg]
-    exact diagRefl_eq_sub hτσ (smul_single_sub_single_mem_diagSplitLattice hτσ m) x
+    exact diagRefl_eq_sub hτσ hmem x
   period_smul := by
     rw [QuotientAddGroup.mk'_apply, ← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff,
       Pi.single_neg, ← sub_eq_add_neg]
-    exact smul_single_sub_single_mem_diagSplitLattice hτσ m
+    exact hmem
   two_div_le := by
     rw [dotProduct_single_one_add_single_neg_one_self hτσ, Int.ediv_self two_ne_zero]
     exact_mod_cast NeZero.one_le
   link_mem_upper x ν h0 h1 h2 := by
     rw [dotProduct_single_one_add_single_neg_one_self hτσ, Int.ediv_self two_ne_zero, one_mul]
       at h1 h2
-    refine (mem_diagonal_upper_union_boundary_iff hτσ
-      (smul_single_sub_single_mem_diagSplitLattice hτσ m) _).2 ⟨?_, fun hν ↦ ?_, fun hν ↦ ?_⟩
+    refine (mem_diagonal_upper_union_boundary_iff hτσ hmem _).2
+      ⟨?_, fun hν ↦ ?_, fun hν ↦ ?_⟩
     · change (diagCoord τ σ k _ x).val ≤ m
       omega
     · have hν' : ν = σ := by simpa [eq_comm] using hν
@@ -279,7 +286,7 @@ noncomputable def diagonal (hτσ : τ ≠ σ) (m : ℕ) [NeZero m] (k : ℤ) :
   link_mem_cut x ν h := by
     rw [dotProduct_single_one_add_single_neg_one_self hτσ, Int.ediv_self two_ne_zero, one_mul]
       at h
-    have := (diagCoord τ σ k (dvd_sub_of_mem_diagSplitLattice m) x).val_lt
+    have := (diagCoord τ σ k hdvd x).val_lt
     have hs : (Pi.single τ 1 + Pi.single σ (-1) : Fin (n + 1) → ℤ) ν = 1 ∨
         (Pi.single τ 1 + Pi.single σ (-1) : Fin (n + 1) → ℤ) ν = -1 ∨
           (Pi.single τ 1 + Pi.single σ (-1) : Fin (n + 1) → ℤ) ν = 0 := by
@@ -289,6 +296,15 @@ noncomputable def diagonal (hτσ : τ ≠ σ) (m : ℕ) [NeZero m] (k : ℤ) :
       · simp [hντ]
       · simp [hντ, hνσ]
     rcases hs with hs | hs | hs <;> rw [hs] at h <;> omega
+
+open Classical in
+/-- **The diagonal mirror `x_τ - x_σ = k` of the split torus** as height data: normal `e_τ - e_σ`,
+half period `m` and height `x_τ - x_σ - k mod 2m`; the case `Γ = diagSplitLattice τ σ m` of
+`diagonalOf`. -/
+noncomputable def diagonal (hτσ : τ ≠ σ) (m : ℕ) [NeZero m] (k : ℤ) :
+    MirrorHeight (QuotientAddGroup.mk' (diagSplitLattice τ σ m)) :=
+  diagonalOf hτσ m (smul_single_sub_single_mem_diagSplitLattice hτσ m)
+    (dvd_sub_of_mem_diagSplitLattice m) k
 
 /-! ### The antidiagonal mirror -/
 
