@@ -702,6 +702,48 @@ theorem norm_tsum_inner_prod_ofFn_unitary_mul_pow_le (b : HilbertBasis ι 𝕜 E
   rw [hlhs, mul_comm 2 n, pow_mul] at key
   exact le_of_pow_le_pow_left₀ two_ne_zero (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _) key
 
+/-- **[M] Proposition 8.3, the operator inequality**: for Hilbert–Schmidt `Aⱼ : E → F`,
+`Bⱼ : F → E` and a unitary closing factor `W` on `E`,
+`|tr_E (W B₀ A₀ B₁ A₁ ⋯)|^{2N} ≤ ∏ⱼ tr_E ((Aⱼ⋆ Aⱼ)^N) tr_F ((Bⱼ⋆ Bⱼ)^N)`: the unitary is absorbed
+into `B₀`, which does not change `B₀⋆ B₀` ([M] Lemma 8.1 with all exponents `2N`, different
+spaces, unitary closing map). -/
+theorem norm_tsum_inner_unitary_mul_prod_ofFn_comp_pow_le (b : HilbertBasis ι 𝕜 E)
+    (c : HilbertBasis κ 𝕜 F) (W : unitary (E →L[𝕜] E)) (N : ℕ) (A : Fin N → E →L[𝕜] F)
+    (B : Fin N → F →L[𝕜] E) (hA : ∀ j, ∑' i, ‖A j (b i)‖ₑ ^ 2 ≠ ∞)
+    (hB : ∀ j, ∑' k, ‖B j (c k)‖ₑ ^ 2 ≠ ∞) :
+    ‖∑' i, ⟪b i, ((W : E →L[𝕜] E) * (List.ofFn fun j ↦ B j ∘L A j).prod) (b i)⟫_𝕜‖ ^ (2 * N) ≤
+      ∏ j, ‖∑' i, ⟪b i, ((adjoint (A j) ∘L A j) ^ N) (b i)⟫_𝕜‖ *
+        ‖∑' k, ⟪c k, ((adjoint (B j) ∘L B j) ^ N) (c k)⟫_𝕜‖ := by
+  rcases N with _ | M
+  · simp
+  set B' : Fin (M + 1) → F →L[𝕜] E := Function.update B 0 ((W : E →L[𝕜] E) ∘L B 0) with hB'
+  have hprod : (W : E →L[𝕜] E) * (List.ofFn fun j ↦ B j ∘L A j).prod =
+      (List.ofFn fun j ↦ B' j ∘L A j).prod := by
+    rw [List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, ← mul_assoc]
+    have h0 : (W : E →L[𝕜] E) * (B 0 ∘L A 0) = B' 0 ∘L A 0 := by
+      simp only [hB', Function.update_self, mul_def]
+      rfl
+    have hrest : (List.ofFn fun i : Fin M ↦ B i.succ ∘L A i.succ) =
+        List.ofFn fun i ↦ B' i.succ ∘L A i.succ :=
+      List.ofFn_inj.2 (funext fun i ↦ by simp [hB'])
+    rw [h0, hrest]
+  have hB'B : ∀ j, adjoint (B' j) ∘L B' j = adjoint (B j) ∘L B j := fun j ↦ by
+    rcases eq_or_ne j 0 with rfl | hj
+    · rw [hB', Function.update_self, adjoint_comp, comp_assoc, ← comp_assoc _ _ (B 0),
+        ← star_eq_adjoint, ← mul_def, Unitary.coe_star_mul_self, one_def, id_comp]
+    · rw [hB', Function.update_of_ne hj]
+  have hB'hs : ∀ j, ∑' k, ‖B' j (c k)‖ₑ ^ 2 ≠ ∞ := fun j ↦ by
+    rcases eq_or_ne j 0 with rfl | hj
+    · rw [hB', Function.update_self]
+      exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) (hB 0))
+        (tsum_enorm_comp_apply_sq_le _ (B 0) c)
+    · rw [hB', Function.update_of_ne hj]
+      exact hB j
+  rw [hprod]
+  refine (norm_tsum_inner_prod_ofFn_comp_pow_le c b (M + 1) B' A hB'hs hA).trans (le_of_eq ?_)
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [hB'B, mul_comm]
+
 end TwoSpaces
 
 
