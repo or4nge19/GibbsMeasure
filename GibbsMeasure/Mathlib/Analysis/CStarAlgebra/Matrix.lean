@@ -46,13 +46,15 @@ theorem sum_norm_mulVec_sq_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (v :
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
   simpa using h
 
-/-- An `L²` bound `‖A v‖² ≤ C² ‖v‖²` for every `v`, `C ≥ 0`, bounds the operator norm: `‖A‖ ≤ C`. -/
-theorem l2_opNorm_le_of_sum_norm_mulVec_sq_le {A : Matrix n n 𝕜} {C : ℝ} (hC : 0 ≤ C)
-    (h : ∀ v : n → 𝕜, ∑ i, ‖(A *ᵥ v) i‖ ^ 2 ≤ C ^ 2 * ∑ j, ‖v j‖ ^ 2) : ‖A‖ ≤ C := by
-  rw [← l2_opNorm_toEuclideanCLM]
+/-- An `L²` bound `‖A v‖² ≤ C² ‖v‖²` for every `v`, `C ≥ 0`, bounds the operator norm: `‖A‖ ≤ C`
+(also for rectangular `A`). -/
+theorem l2_opNorm_le_of_sum_norm_mulVec_sq_le {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ v : n → 𝕜, ∑ i, ‖(A *ᵥ v) i‖ ^ 2 ≤ C ^ 2 * ∑ j, ‖v j‖ ^ 2) :
+    ‖A‖ ≤ C := by
+  rw [l2_opNorm_def]
   refine ContinuousLinearMap.opNorm_le_bound _ hC fun v ↦ ?_
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-  rw [EuclideanSpace.norm_sq_eq, mul_pow, EuclideanSpace.norm_sq_eq, ofLp_toEuclideanCLM]
+  rw [EuclideanSpace.norm_sq_eq, mul_pow, EuclideanSpace.norm_sq_eq]
   exact h v.ofLp
 
 omit [DecidableEq n] in
