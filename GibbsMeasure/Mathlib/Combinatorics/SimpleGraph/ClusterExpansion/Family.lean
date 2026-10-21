@@ -85,8 +85,7 @@ theorem localClusterSum_eq_zero_of_not_subset (w : α → ℂ) {Λ : Finset α} 
     (hY : ¬ Y ⊆ Λ.biUnion supp) : G.localClusterSum supp w Λ Y = 0 := by
   unfold localClusterSum
   convert tsum_zero with n
-  unfold localClusterTerm
-  rw [sum_eq_zero, mul_zero]
+  rw [localClusterTerm_eq_mul, sum_eq_zero, mul_zero]
   intro X hX
   rw [mem_filter, Fintype.mem_piFinset] at hX
   refine absurd ?_ hY
@@ -117,7 +116,7 @@ theorem localClusterSum_empty_eq_zero (w : α → ℂ) {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty) : G.localClusterSum supp w Λ ∅ = 0 := by
   unfold localClusterSum
   convert tsum_zero with n
-  unfold localClusterTerm
+  rw [localClusterTerm_eq_mul]
   refine mul_eq_zero_of_right _ (sum_eq_zero fun X hX => ?_)
   rcases n with _ | n
   · rw [clusterCoeff_of_isEmpty, Int.cast_zero, zero_mul]

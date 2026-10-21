@@ -344,7 +344,7 @@ theorem localClusterSum_overlapGraph_eq_zero (hΛ : ∀ X ∈ Λ, (G.induce (X :
     G.overlapGraph.localClusterSum id w Λ Y = 0 := by
   unfold localClusterSum
   convert tsum_zero with n
-  unfold localClusterTerm
+  rw [localClusterTerm_eq_mul]
   rw [sum_eq_zero, mul_zero]
   intro X hX
   rw [mem_filter, Fintype.mem_piFinset] at hX
