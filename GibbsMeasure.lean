@@ -38,6 +38,7 @@ public import GibbsMeasure.Mathlib.Combinatorics.Sperner
 public import GibbsMeasure.Mathlib.Topology.KKM
 public import GibbsMeasure.Mathlib.Data.Countable.Basic
 public import GibbsMeasure.Mathlib.Data.ZMod.Basic
+public import GibbsMeasure.Mathlib.Data.Nat.ModMargin
 public import GibbsMeasure.Mathlib.Data.ZMod.Neg
 public import GibbsMeasure.Mathlib.Data.Set.CardTranslate
 public import GibbsMeasure.Mathlib.Analysis.Subadditive.Cubes
@@ -110,6 +111,7 @@ public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Existence
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.WeakLimit
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Translate
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.ExpKernel
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.RealCoord
 public import GibbsMeasure.Mathlib.Probability.Distributions.Poisson.Convergence
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.CondExp
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Limit

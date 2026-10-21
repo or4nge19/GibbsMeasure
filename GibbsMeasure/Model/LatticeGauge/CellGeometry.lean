@@ -18,7 +18,6 @@ plaquette is the closed square `ε (y + ½ + s e_α + t e_β)`, `s, t ∈ [0, 1]
 (`LatticeGauge.plaquetteSquare`); the cells of side `ℓ` are the open boxes of side `εℓ`
 (`EuclideanSpace.gridOpenCell (ε ℓ)`), whose closures carry the sites `cellCore ℓ 0 c`.
 
-* `LatticeGauge.corners_eq`: the corners of a plaquette are `y, y + e_α, y + e_β, y + e_α + e_β`.
 * `LatticeGauge.not_corners_subset_cellCore_of_mem`: **a plaquette whose square meets the open cell
   `c` lies at no depth in another cell**: its corners are not all sites of a cell `c' ≠ c`.
 * `LatticeGauge.re_sum_cellConj_eq_re_sum_periodisedWeight_of_subset`: the cell average
@@ -39,23 +38,6 @@ open scoped ComplexConjugate
 namespace LatticeGauge
 
 variable {d N ℓ : ℕ}
-
-/-- **The corners of a plaquette** at `y` spanned by `α < β`:
-`y, y + e_α, y + e_β, y + e_α + e_β`. -/
-theorem corners_eq {X ι : Type*} [AddCommGroup X] [LinearOrder ι] [DecidableEq X] (e : ι → X)
-    (p : LatticePlaquette X ι) :
-    p.corners e = {p.site, p.site + e p.dir1, p.site + e p.dir2, p.site + e p.dir1 + e p.dir2} := by
-  ext z
-  simp only [LatticePlaquette.corners, LatticePlaquette.mem_links, mem_ofPred_eq, mem_insert_iff,
-    mem_singleton_iff]
-  constructor
-  · rintro ⟨l, hl, hz⟩
-    rcases hl with rfl | rfl | rfl | rfl <;> rcases hz with rfl | rfl <;> simp [add_right_comm]
-  · rintro (rfl | rfl | rfl | rfl)
-    · exact ⟨⟨p.site, p.dir1⟩, .inl rfl, .inl rfl⟩
-    · exact ⟨⟨p.site, p.dir1⟩, .inl rfl, .inr rfl⟩
-    · exact ⟨⟨p.site, p.dir2⟩, .inr (.inr (.inr rfl)), .inr rfl⟩
-    · exact ⟨⟨p.site + e p.dir1, p.dir2⟩, .inr (.inl rfl), .inr rfl⟩
 
 /-- **The square of a plaquette** in the continuum torus of spacing `ε` and period `2Nℓε`, in all
 periodic lifts: `ε (y + ½ + s e_α + t e_β)`, `s, t ∈ [0, 1]`. -/

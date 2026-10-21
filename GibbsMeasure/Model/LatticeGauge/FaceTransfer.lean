@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.RCLike
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.RealCoord
+public import GibbsMeasure.Mathlib.MeasureTheory.Group.Prod
 
 /-!
 # The face transfer operator of the Wilson action
@@ -60,25 +62,6 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Real
 open scoped ComplexConjugate ENNReal InnerProductSpace
 
-namespace Matrix
-
-variable {n : Type*} [Fintype n]
-
-/-- The real coordinates of a complex square matrix: the real and imaginary parts of the
-entries. -/
-def realCoord (M : Matrix n n ℂ) : (n × n) ⊕ (n × n) → ℝ :=
-  Sum.elim (fun ij ↦ (M ij.1 ij.2).re) fun ij ↦ (M ij.1 ij.2).im
-
-/-- `⟨M, M'⟩_ℝ = Re tr (M M'ᴴ)`. -/
-theorem sum_realCoord_mul_realCoord (M M' : Matrix n n ℂ) :
-    ∑ j, realCoord M j * realCoord M' j = (trace (M * M'ᴴ)).re := by
-  simp only [realCoord, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, trace, diag_apply,
-    mul_apply, conjTranspose_apply, Complex.re_sum, Fintype.sum_prod_type,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [Complex.mul_re]
-
-end Matrix
 
 namespace LatticeGauge
 
@@ -272,18 +255,6 @@ theorem measurable_faceFeature_integrand
   have h := (measurable_bondFeature ρ hρ β).comp hmap
   exact h
 
-/-- **The Haar measure of the gauge transformations is invariant under `W' ↦ W W'⁻¹`.** -/
-theorem integral_pi_mul_inv (ν : Measure G) [SigmaFinite ν] [ν.IsMulLeftInvariant]
-    [ν.IsInvInvariant] (W : V → G) {f : (V → G) → ℝ} (hf : Measurable f) :
-    ∫ W', f (fun x ↦ W x * (W' x)⁻¹) ∂Measure.pi (fun _ ↦ ν) =
-      ∫ X, f X ∂Measure.pi fun _ ↦ ν := by
-  have hmp : MeasurePreserving (fun (W' : V → G) (x : V) ↦ W x * (W' x)⁻¹)
-      (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
-    measurePreserving_pi _ _ fun x ↦
-      (measurePreserving_mul_left ν (W x)).comp (Measure.measurePreserving_inv ν)
-  conv_rhs => rw [← hmp.map_eq]
-  rw [integral_map hmp.measurable.aemeasurable hf.aestronglyMeasurable]
-
 variable (ν : Measure G) [IsProbabilityMeasure ν]
 
 theorem stronglyMeasurable_faceFeature
@@ -383,7 +354,7 @@ theorem integral_faceFeature_mul (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Ma
         refine integral_congr_ae (ae_of_all _ fun W ↦ ?_)
         change ∫ W', faceWeight ρ β s t U U' (fun x ↦ W x * (W' x)⁻¹) ∂μV =
           ∫ X, faceWeight ρ β s t U U' X ∂μV
-        exact integral_pi_mul_inv ν W hX
+        exact MeasureTheory.integral_pi_mul_inv ν W hX
     _ = faceKernel ρ ν β s t (U, U') := by
         rw [integral_const, probReal_univ, one_smul]
 
