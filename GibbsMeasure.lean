@@ -631,3 +631,8 @@ public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.LinearCons
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.LogConcave
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Sidak
 public import GibbsMeasure.Mathlib.Topology.Order.Basic
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Insertion
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.IntegrationByParts
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.GrassmannIntegral
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.GaussianSymbol
+public import GibbsMeasure.Specification.RandomField.Amplification
