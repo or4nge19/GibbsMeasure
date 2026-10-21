@@ -11,6 +11,7 @@ public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Tactic.LinearCombination
 
 /-!
 # Limits per volume of separately convex functions on boxes
@@ -32,7 +33,10 @@ with a negative coefficient by the ratio bound in the remaining sides.
 ## References
 
 * [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host: Lemma 8.8,
-  Proposition 8.9.
+  Proposition 8.9 (= [LP] Proposition 4.4, first part, for the current source `LPM1`).
+* [VT] *Volume transfer and component cumulants for lattice QED in three dimensions* (paper host,
+  `VTM1`): Proposition 3.1, (29)–(30) (`div_prod_le_div_prod`,
+  `sub_le_mul_of_isSeparatelyConvexOn`).
 -/
 
 @[expose] public section
@@ -227,3 +231,62 @@ theorem tendsto_div_prod_add_atTop {u : (Fin d → ℕ) → ℝ} {a : Fin d → 
       (fun i ↦ Nat.add_le_add_left (hkk' i) _)
   · rintro _ ⟨k, rfl⟩
     exact hC _ (fun i ↦ Nat.le_add_right _ _)
+
+/-- **The lower bound of a cubic quantity from two reference sizes** ([VT] Proposition 3.1,
+(30)): for `u` on three sides, separately convex and with non-increasing ratios `u(s)/s` on the
+box `n ≥ 1`, and integers `2 ≤ j ≤ r`,
+`(j - 1)³ r³ u(1, 1, 1) - (r - 1)³ (j³ u(1, 1, 1) - u(j, j, j)) ≤ (j - 1)³ u(r, r, r)`.
+Convexity in each side at `1 ≤ j ≤ r` extrapolates from `j` to `r` with the coefficient
+`a = (r - 1)/(j - 1)`; the three subtracted terms are bounded by the ratio bound, which needs no
+sign of `u`, and `a j - (a - 1) = r`. -/
+theorem sub_le_mul_of_isSeparatelyConvexOn {u : (Fin 3 → ℕ) → ℝ}
+    (hc : IsSeparatelyConvexOn u 1) (hr : HasAntitoneRatioOn u 1) {j r : ℕ} (hj : 2 ≤ j)
+    (hjr : j ≤ r) :
+    ((j : ℝ) - 1) ^ 3 * r ^ 3 * u ![1, 1, 1] -
+        ((r : ℝ) - 1) ^ 3 * (j ^ 3 * u ![1, 1, 1] - u ![j, j, j]) ≤
+      ((j : ℝ) - 1) ^ 3 * u ![r, r, r] := by
+  have h1 : ∀ a b c : ℕ, 1 ≤ a → 1 ≤ b → 1 ≤ c → (1 : Fin 3 → ℕ) ≤ ![a, b, c] :=
+    fun a b c ha hb hc i ↦ by fin_cases i <;> simpa
+  have hr1 : 1 ≤ r := by omega
+  have hj1 : 1 ≤ j := by omega
+  -- convexity in the three sides
+  have c1 := hc ![r, r, r] (h1 _ _ _ hr1 hr1 hr1) 0 1 j r le_rfl hj1 hjr
+  have c2 := hc ![j, r, r] (h1 _ _ _ hj1 hr1 hr1) 1 1 j r le_rfl hj1 hjr
+  have c3 := hc ![j, j, r] (h1 _ _ _ hj1 hj1 hr1) 2 1 j r le_rfl hj1 hjr
+  -- the ratio bounds
+  have q1 := hr ![1, r, r] (h1 _ _ _ le_rfl hr1 hr1) 1 1 r le_rfl hr1
+  have q2 := hr ![1, 1, r] (h1 _ _ _ le_rfl le_rfl hr1) 2 1 r le_rfl hr1
+  have q3 := hr ![j, 1, r] (h1 _ _ _ hj1 le_rfl hr1) 2 1 r le_rfl hr1
+  have q4 := hr ![j, 1, 1] (h1 _ _ _ hj1 le_rfl le_rfl) 0 1 j le_rfl hj1
+  have q5 := hr ![j, j, 1] (h1 _ _ _ hj1 hj1 le_rfl) 1 1 j le_rfl hj1
+  have upd : ∀ (a b c : ℕ) (i : Fin 3) (x : ℕ), Function.update ![a, b, c] i x =
+      ![if i = 0 then x else a, if i = 1 then x else b, if i = 2 then x else c] := by
+    intro a b c i x
+    ext l
+    fin_cases i <;> fin_cases l <;> rfl
+  simp only [upd, Fin.isValue, ↓reduceIte, Fin.reduceEq, Nat.cast_one] at c1 c2 c3
+  simp only [upd, Fin.isValue, ↓reduceIte, Fin.reduceEq, Nat.cast_one, one_mul] at q1 q2 q3
+  simp only [upd, Fin.isValue, ↓reduceIte, Fin.reduceEq, Nat.cast_one, one_mul] at q4 q5
+  have hjR : (2 : ℝ) ≤ j := by exact_mod_cast hj
+  have hjrR : (j : ℝ) ≤ r := by exact_mod_cast hjr
+  have hJ : 0 ≤ (j : ℝ) - 1 := by linarith
+  have hR : 0 ≤ (r : ℝ) - 1 := by linarith
+  have hrj : 0 ≤ (r : ℝ) - j := by linarith
+  have hr0 : (0 : ℝ) ≤ r := Nat.cast_nonneg r
+  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+  have e1 := mul_le_mul_of_nonneg_left c1 (sq_nonneg ((j : ℝ) - 1))
+  have e2 := mul_le_mul_of_nonneg_left c2 (mul_nonneg hJ hR)
+  have e3 := mul_le_mul_of_nonneg_left c3 (sq_nonneg ((r : ℝ) - 1))
+  have f1 : ((j : ℝ) - 1) ^ 2 * ((r : ℝ) - j) * u ![1, r, r] ≤
+      ((j : ℝ) - 1) ^ 2 * ((r : ℝ) - j) * (r * (r * u ![1, 1, 1])) :=
+    mul_le_mul_of_nonneg_left (q1.trans (mul_le_mul_of_nonneg_left q2 hr0))
+      (mul_nonneg (sq_nonneg _) hrj)
+  have f2 : ((j : ℝ) - 1) * ((r : ℝ) - 1) * ((r : ℝ) - j) * u ![j, 1, r] ≤
+      ((j : ℝ) - 1) * ((r : ℝ) - 1) * ((r : ℝ) - j) * (r * (j * u ![1, 1, 1])) :=
+    mul_le_mul_of_nonneg_left (q3.trans (mul_le_mul_of_nonneg_left q4 hr0))
+      (mul_nonneg (mul_nonneg hJ hR) hrj)
+  have f3 : ((r : ℝ) - 1) ^ 2 * ((r : ℝ) - j) * u ![j, j, 1] ≤
+      ((r : ℝ) - 1) ^ 2 * ((r : ℝ) - j) * (j * (j * u ![1, 1, 1])) :=
+    mul_le_mul_of_nonneg_left (q5.trans (mul_le_mul_of_nonneg_left q4 hj0))
+      (mul_nonneg (sq_nonneg _) hrj)
+  linear_combination e1 + e2 + e3 + f1 + f2 + f3

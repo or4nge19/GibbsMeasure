@@ -75,17 +75,27 @@ Reflection positivity of the law at the mirrors of split tori ([Q] Theorem 2.5, 
 4.10, scalar observables) is `AffineSignedPerm.ChamberMirror.integral_conj_mul_chamberLaw_nonneg`
 and, for the field strength, `isReflectionPositiveOn_map_fieldStrength_chamberLaw`
 (`Model/AbelianGauge/ChamberReflectionPositivity`); at the coordinate, diagonal and antidiagonal
-mirrors of the tori, `Model/AbelianGauge/ChamberMirrorReflectionPositivity`.
+mirrors of the tori, `Model/AbelianGauge/ChamberMirrorReflectionPositivity`,
+`Model/AbelianGauge/CubicMirror` (cubic tori of every side) and
+`Model/AbelianGauge/DiagonalMirror` (split lattices, `D(a, b, c)`). Gauge and reflection
+covariance of the law is `Model/AbelianGauge/ChamberLawReflection`; reflection invariance at the
+mirrors `Model/AbelianGauge/ChamberMirrorInvariance`; the backgrounds of the boundary characters
+of the cubic tori and of `D(a, b, c)` are in `Model/AbelianGauge/CubicBackground`,
+`Model/AbelianGauge/CubicCharacter` and `Model/AbelianGauge/DiagonalMirror`, and the lattice
+symmetries of the laws of the cubic tori in `Model/AbelianGauge/CubicSymmetry`.
 
 ## Owed
 
 * The explicit lower bound `r_q^{3V} e^{-6 r_q² V} C_*^V ≤ Z_𝕋[1]` of (2.22): it needs the extreme
   Laurent coefficient (2.21) and `|P̂(λ)| ≤ ∫ P` on the phase torus; `Z > 0` itself is proved.
-* Covariance under the signed permutations (the lattice isometries with linear part in `O_cub`):
-  the configuration side is `measurePreserving_of_mk_eq` with the cochain pullback, the fermion
-  side the spin intertwiners `γ_n γ_5` of [Q] (2.12), owed in `Model/ChamberDirac`.
+* Covariance under a general lattice isometry `g ∈ W` (a configuration map for an arbitrary
+  affine signed permutation preserving the periods). Covariance under its generators is proved:
+  the lattice reflections whose linear part is the reflection in an integer normal
+  (`map_reflect_chamberLaw`, `Model/AbelianGauge/ChamberLawReflection`, with the spin reflection
+  `J = γ_n` of [Q] (2.12) in its two-component form `𝒟_{θ* u} = J (𝒟_u ∘ θ)ᴴ J`) and the
+  translations (`map_translate_chamberLaw`).
 * The curvature law `μ_𝕋` on `Ω ⊆ C²(ℤ³)` (the periodic extension `F̃`) and the Grassmann
-  functional `Z_𝕋[G]` for non-scalar `G` (after the Berezin integral).
+  functional `Z_𝕋[G]` for non-scalar `G` (after the Berezin integral) are not formalized here.
 
 ## Not a Gibbs specification
 
