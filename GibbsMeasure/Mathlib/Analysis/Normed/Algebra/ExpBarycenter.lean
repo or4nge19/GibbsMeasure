@@ -36,9 +36,10 @@ mean of a Lie group.
 
 The local theory comes from the implicit function theorem applied to
 `F (x, y) = ∑ j, log (x j * y⁻¹)` at `(1, 1)`, `log` the analytic local inverse of `exp`
-(`NormedSpace.exists_localLog`); the partial derivative of `F` in `y` is `-(card ι) • id`
-(`NormedSpace.exists_expBarycenterChart`). Every family close to the diagonal has a barycenter
-given by an analytic function `ψ` of the family, unique among the barycenters of small radius.
+(`NormedSpace.localLog`, `NormedSpace.localLog_spec`, `NormedSpace.exists_localLog`); the
+partial derivative of `F` in `y` is `-(card ι) • id` (`NormedSpace.exists_expBarycenterChart`).
+Every family close to the diagonal has a barycenter given by an analytic function `ψ` of the
+family, unique among the barycenters of small radius.
 
 * `NormedSpace.eventually_isExpBarycenter_unique`: for all small `r`, a family of units has at
   most one barycenter within `r`.
@@ -144,25 +145,44 @@ section Banach
 variable [RCLike 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A]
 
 variable (𝕂 A) in
-/-- **A local logarithm**: `exp` has derivative `id` at `0`, so it has an analytic local inverse
-`log` near `1` with derivative `id` (inverse function theorem). -/
-theorem exists_localLog : ∃ log : A → A, AnalyticAt 𝕂 log 1 ∧ log 1 = 0 ∧
-    HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) 1 ∧ (∀ᶠ x in 𝓝 (0 : A), log (exp x) = x) ∧
-      ∀ᶠ a in 𝓝 (1 : A), exp (log a) = a := by
-  have hf : HasStrictFDerivAt (exp : A → A) ((ContinuousLinearEquiv.refl 𝕂 A : A →L[𝕂] A)) 0 :=
-    hasStrictFDerivAt_exp_zero
+theorem hasStrictFDerivAt_exp_zero_refl :
+    HasStrictFDerivAt (exp : A → A) ((ContinuousLinearEquiv.refl 𝕂 A : A →L[𝕂] A)) 0 :=
+  hasStrictFDerivAt_exp_zero
+
+variable (𝕂 A) in
+/-- **The local logarithm**: the analytic local inverse of `exp` near `1` given by the inverse
+function theorem at `0`, where `exp` has derivative `id`. -/
+noncomputable def localLog : A → A :=
+  (hasStrictFDerivAt_exp_zero_refl 𝕂 A).localInverse exp _ 0
+
+variable (𝕂 A) in
+/-- **The local logarithm** is analytic at `1`, vanishes there with derivative `id`, and is
+inverse to `exp` near `0` and near `1`. -/
+theorem localLog_spec : AnalyticAt 𝕂 (localLog 𝕂 A) 1 ∧ localLog 𝕂 A 1 = 0 ∧
+    HasFDerivAt (localLog 𝕂 A) (ContinuousLinearMap.id 𝕂 A) 1 ∧
+      (∀ᶠ x in 𝓝 (0 : A), localLog 𝕂 A (exp x) = x) ∧
+        ∀ᶠ a in 𝓝 (1 : A), exp (localLog 𝕂 A a) = a := by
+  have hf := hasStrictFDerivAt_exp_zero_refl 𝕂 A
   have h1 : exp (0 : A) = 1 := exp_zero
-  refine ⟨hf.localInverse exp _ 0, ?_, ?_, ?_, hf.eventually_left_inverse, ?_⟩
-  · rw [HasStrictFDerivAt.localInverse_def, ← h1]
+  refine ⟨?_, ?_, ?_, hf.eventually_left_inverse, ?_⟩
+  · rw [localLog, HasStrictFDerivAt.localInverse_def, ← h1]
     exact (hf.toOpenPartialHomeomorph exp).analyticAt_symm'
       hf.mem_toOpenPartialHomeomorph_source (exp_analytic 0) hf.hasFDerivAt.fderiv
-  · rw [← h1]
+  · rw [localLog, ← h1]
     exact hf.localInverse_apply_image
   · have h := hf.to_localInverse.hasFDerivAt
     rw [h1] at h
     exact h
   · rw [← h1]
     exact hf.eventually_right_inverse
+
+variable (𝕂 A) in
+/-- **A local logarithm**: `exp` has derivative `id` at `0`, so it has an analytic local inverse
+`log` near `1` with derivative `id` (inverse function theorem). -/
+theorem exists_localLog : ∃ log : A → A, AnalyticAt 𝕂 log 1 ∧ log 1 = 0 ∧
+    HasFDerivAt log (ContinuousLinearMap.id 𝕂 A) 1 ∧ (∀ᶠ x in 𝓝 (0 : A), log (exp x) = x) ∧
+      ∀ᶠ a in 𝓝 (1 : A), exp (log a) = a :=
+  ⟨localLog 𝕂 A, localLog_spec 𝕂 A⟩
 
 variable [Fintype ι]
 
