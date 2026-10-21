@@ -12,6 +12,21 @@ public import Mathlib.MeasureTheory.OuterMeasure.OfAddContent
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
+/-!
+# The Kolmogorov extension theorem
+
+A projective family of finite measures on a product of Polish spaces has a projective limit
+(`MeasureTheory.GibbsMeasure.projectiveLimit`, `isProjectiveLimit_projectiveLimit`); on standard
+Borel spaces it exists uniquely (`MeasureTheory.existsUnique_isProjectiveLimit_of_standardBorel`,
+`MeasureTheory.standardBorelProjectiveLimit`).
+
+The sections `InnerRegular` and `Polish` are a port of
+`KolmogorovExtension4/KolmogorovExtension.lean` (R. Degenne, P. Pfaffelhuber;
+`mrdouglasny/kolmogorov_extension4` at `7170433`), the same object, in the namespace
+`MeasureTheory.GibbsMeasure` so that both copies can be imported together. The standard Borel
+sections are added here.
+-/
+
 @[expose] public section
 
 open Set
@@ -22,6 +37,8 @@ namespace MeasureTheory
 
 variable {ι : Type*} {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ J : Finset ι, Measure (Π j : J, α j)}
+
+namespace GibbsMeasure
 
 section InnerRegular
 
@@ -158,6 +175,8 @@ instance isProbabilityMeasure_projectiveLimit [hι : Nonempty ι]
 
 end Polish
 
+end GibbsMeasure
+
 section StandardBorel
 
 /-- **Kolmogorov extension theorem, standard Borel version.** A projective family of finite
@@ -170,8 +189,9 @@ theorem existsUnique_isProjectiveLimit_of_standardBorel {α : ι → Type*}
   let : ∀ i, TopologicalSpace (α i) := fun i ↦ (upgradeStandardBorel (α i)).toTopologicalSpace
   have h1 : ∀ i, BorelSpace (α i) := fun i ↦ (upgradeStandardBorel (α i)).toBorelSpace
   have h2 : ∀ i, PolishSpace (α i) := fun i ↦ (upgradeStandardBorel (α i)).toPolishSpace
-  exact ⟨projectiveLimit P hP, isProjectiveLimit_projectiveLimit hP,
-    fun ν hν ↦ hν.unique (isProjectiveLimit_projectiveLimit hP)⟩
+  exact ⟨GibbsMeasure.projectiveLimit P hP,
+    GibbsMeasure.isProjectiveLimit_projectiveLimit hP,
+    fun ν hν ↦ hν.unique (GibbsMeasure.isProjectiveLimit_projectiveLimit hP)⟩
 
 /-- Existence form of `existsUnique_isProjectiveLimit_of_standardBorel`. -/
 theorem exists_isProjectiveLimit_of_standardBorel {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
@@ -186,7 +206,7 @@ of a projective family `P` of finite measures on standard Borel spaces. It is ch
 coordinates `J` is `P J`, and it is the only such measure
 (`eq_standardBorelProjectiveLimit`).
 
-Unlike `projectiveLimit` this needs no topology on the `α i`: the Polish structure supplied by
+Unlike `GibbsMeasure.projectiveLimit` this needs no topology on the `α i`: the Polish structure supplied by
 `StandardBorelSpace` is chosen internally, so the measure does not depend on a choice the caller
 has to make. -/
 noncomputable def standardBorelProjectiveLimit {α : ι → Type*} [∀ i, MeasurableSpace (α i)]

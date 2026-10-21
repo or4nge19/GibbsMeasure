@@ -9,9 +9,24 @@ public import Mathlib.MeasureTheory.Constructions.ClosedCompactCylinders
 public import Mathlib.Topology.Compactness.CompactSystem
 public import Mathlib.Topology.IsClosedRestrict
 
+/-!
+# Closed compact cylinders form a compact system
+
+The closed compact cylinders of a product of topological spaces form a compact system
+(`MeasureTheory.GibbsMeasure.isCompactSystem_closedCompactCylinders`), the topological input of
+the Kolmogorov extension theorem.
+
+This is a port of `KolmogorovExtension4/CompactSystem.lean` (R. Degenne, P. Pfaffelhuber;
+`mrdouglasny/kolmogorov_extension4` at `7170433`), the same object. Its declarations live in the
+namespace `MeasureTheory.GibbsMeasure` so that both copies can be imported together; the selected
+finite subfamily is stated with `Set.dissipate` (`IsCompactSystem.dissipate_support_eq_empty`).
+-/
+
 @[expose] public section
 
 open Set MeasureTheory
+
+namespace MeasureTheory.GibbsMeasure
 
 section definition
 
@@ -27,7 +42,7 @@ def IsCompactSystem.support (hp : IsCompactSystem p) (hC : ∀ i, p (C i)) (hC_e
 selected by `IsCompactSystem.support` is already empty. -/
 lemma IsCompactSystem.dissipate_support_eq_empty (hp : IsCompactSystem p) (hC : ∀ i, p (C i))
     (hC_empty : ⋂ i, C i = ∅) :
-    Set.dissipate C (hp.support hC hC_empty) = ∅ :=
+    Set.dissipate C (IsCompactSystem.support hp hC hC_empty) = ∅ :=
   (hp C hC hC_empty).choose_spec
 
 end definition
@@ -287,3 +302,5 @@ theorem isCompactSystem_closedCompactCylinders : IsCompactSystem (closedCompactC
   rwa [(surjective_proj_allProj hs).nonempty_preimage]
 
 end ClosedCompactCylinders
+
+end MeasureTheory.GibbsMeasure

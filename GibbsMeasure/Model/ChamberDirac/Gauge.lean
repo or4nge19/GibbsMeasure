@@ -117,11 +117,11 @@ theorem reflectLinkField_reflectLinkField (θ : LatticeReflection fun μ ↦ p (
     θ.orientation_cellMap, orientation_mul_orientation, zpow_one]
 
 open scoped Kronecker in
-/-- The entries of `(1 ⊗ J) A (1 ⊗ J)` are those of `J A_{xy} J` on the blocks. -/
+/-- The entries of `(1 ⊗ J) A (1 ⊗ J')` are those of `J A_{xy} J'` on the blocks. -/
 theorem one_kronecker_mul_mul_one_kronecker_apply {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] (J : Matrix κ κ ℂ) (A : Matrix (ι × κ) (ι × κ) ℂ) (a b : ι × κ) :
-    ((1 : Matrix ι ι ℂ) ⊗ₖ J * A * ((1 : Matrix ι ι ℂ) ⊗ₖ J)) a b =
-      (J * A.submatrix (Prod.mk a.1) (Prod.mk b.1) * J) a.2 b.2 := by
+    [Fintype κ] (J J' : Matrix κ κ ℂ) (A : Matrix (ι × κ) (ι × κ) ℂ) (a b : ι × κ) :
+    ((1 : Matrix ι ι ℂ) ⊗ₖ J * A * ((1 : Matrix ι ι ℂ) ⊗ₖ J')) a b =
+      (J * A.submatrix (Prod.mk a.1) (Prod.mk b.1) * J') a.2 b.2 := by
   simp only [mul_apply, kroneckerMap_apply, one_apply, Fintype.sum_prod_type, submatrix_apply,
     Finset.sum_mul, ite_mul, one_mul, zero_mul, mul_ite, mul_zero]
   rw [Finset.sum_eq_single b.1 (fun x _ hx ↦ by simp [hx]) (by simp)]
