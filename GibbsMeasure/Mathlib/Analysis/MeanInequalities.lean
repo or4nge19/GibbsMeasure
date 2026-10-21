@@ -1,71 +1,70 @@
 /-
-Copyright (c) 2026 Axiomatic AI. All rights reserved.
+Copyright (c) 2026 Weiyi Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Matteo Cipollina
+Authors: Weiyi Wang
 -/
 module
 
 public import Mathlib.Analysis.MeanInequalities
 
 /-!
-# Hölder and Cauchy–Schwarz for `ℝ≥0∞`-valued series
+# Weighted AM-GM inequality for `ENNReal`
 
-Mathlib has Hölder's inequality for finite `ℝ≥0∞` sums (`ENNReal.inner_le_Lp_mul_Lq`) and for
-summable `ℝ≥0` series (`NNReal.inner_le_Lp_mul_Lq_tsum`). In `ℝ≥0∞` every series converges, so
-the finite inequality passes to `tsum` with no summability hypothesis: a `tsum` is the supremum
-of its finite partial sums.
-
-## Main statements
-
-* `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for `ℝ≥0∞`-valued series.
-* `ENNReal.tsum_mul_sq_le`: its Cauchy–Schwarz case `(∑ f g)² ≤ (∑ f²)(∑ g²)`.
-* `ENNReal.tsum_mul_le_of_tsum_sq_le`: `∑ f g ≤ a b c` from `∑ f² ≤ a² c` and `∑ g² ≤ b² c`.
+`∏ zᵢ ^ wᵢ ≤ ∑ wᵢ zᵢ` for `NNReal` weights summing to `1` and `ENNReal` values, with the two-,
+three- and four-term specializations.
 
 ## Provenance
 
-Ported verbatim from DeSitterObservers `ToMathlib/Analysis/MeanInequalities.lean` (`a049523`),
-the same staged Mathlib object; both copies go when it is upstreamed.
+Staged verbatim from Mathlib PR #44816 (Weiyi Wang, Apache 2.0; merged 2026-10-13, after the pin
+`d13f23b7`), where these theorems are added to `Mathlib/Analysis/MeanInequalities.lean` in the
+section `GeomMeanLEArithMean`. Delete this file at a pin that contains them.
 -/
 
-public section
+@[expose] public section
 
-open scoped ENNReal
+open Finset NNReal
+
+universe u
+
+variable {ι : Type u} (s : Finset ι)
 
 namespace ENNReal
 
-variable {ι : Type*}
+/-- **AM-GM inequality**: The geometric mean is less than or equal to the arithmetic mean, weighted
+version for `NNReal`-valued weights and `ENNReal`-valued elements. -/
+theorem geom_mean_le_arith_mean_weighted (w : ι → ℝ≥0) (z : ι → ℝ≥0∞) (hw : ∑ i ∈ s, w i = 1) :
+    ∏ i ∈ s, z i ^ (w i : ℝ) ≤ ∑ i ∈ s, w i * z i := by
+  by_cases! h : ∃ i ∈ s, w i ≠ 0 ∧ z i = ∞
+  · obtain ⟨i, his, hwi, hzi⟩ := h
+    rw [sum_eq_top.mpr ⟨i, his, by simp [hwi, hzi]⟩]
+    exact le_top
+  rw [← prod_filter_of_ne (p := (w · ≠ 0)) (by aesop)]
+  rw [← sum_filter_of_ne (p := (w · ≠ 0)) (by aesop)] at ⊢ hw
+  convert coe_le_coe.mpr (NNReal.geom_mean_le_arith_mean_weighted _ w (fun i ↦ (z i).toNNReal) hw)
+  · rw [ofNNReal_finsetProd]
+    congr! with i hi
+    simp [coe_rpow_of_nonneg, h i (Finset.mem_filter.mp hi).1 (Finset.mem_filter.mp hi).2]
+  · rw [ofNNReal_finsetSum]
+    congr! with i hi
+    simp [h i (Finset.mem_filter.mp hi).1 (Finset.mem_filter.mp hi).2]
 
-/-- **Hölder's inequality for `ℝ≥0∞`-valued series**, with no summability hypothesis. -/
-theorem inner_le_Lp_mul_Lq_tsum (f g : ι → ℝ≥0∞) {p q : ℝ} (hpq : p.HolderConjugate q) :
-    ∑' i, f i * g i ≤ (∑' i, f i ^ p) ^ (1 / p) * (∑' i, g i ^ q) ^ (1 / q) := by
-  rw [ENNReal.tsum_eq_iSup_sum]
-  refine iSup_le fun s => (ENNReal.inner_le_Lp_mul_Lq s f g hpq).trans ?_
-  gcongr
-  · exact one_div_nonneg.mpr hpq.nonneg
-  · exact ENNReal.sum_le_tsum s
-  · exact one_div_nonneg.mpr hpq.symm.nonneg
-  · exact ENNReal.sum_le_tsum s
+/-- **AM-GM inequality**: The geometric mean is less than or equal to the arithmetic mean, weighted
+version for two `ENNReal` numbers. -/
+theorem geom_mean_le_arith_mean2_weighted (w₁ w₂ : ℝ≥0) (p₁ p₂ : ℝ≥0∞) :
+    w₁ + w₂ = 1 → p₁ ^ (w₁ : ℝ) * p₂ ^ (w₂ : ℝ) ≤ w₁ * p₁ + w₂ * p₂ := by
+  simpa using geom_mean_le_arith_mean_weighted univ ![w₁, w₂] ![p₁, p₂]
 
-/-- **Cauchy–Schwarz for `ℝ≥0∞`-valued series**: `(∑ f g)² ≤ (∑ f²)(∑ g²)`. -/
-theorem tsum_mul_sq_le (f g : ι → ℝ≥0∞) :
-    (∑' i, f i * g i) ^ 2 ≤ (∑' i, f i ^ 2) * ∑' i, g i ^ 2 := by
-  have h := inner_le_Lp_mul_Lq_tsum f g Real.HolderConjugate.two_two
-  simp only [ENNReal.rpow_two] at h
-  calc (∑' i, f i * g i) ^ 2
-      ≤ ((∑' i, f i ^ 2) ^ (1 / 2 : ℝ) * (∑' i, g i ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
-    _ = (∑' i, f i ^ 2) * ∑' i, g i ^ 2 := by
-      rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast (_ ^ _), ← ENNReal.rpow_mul,
-        ← ENNReal.rpow_mul]
-      norm_num
+theorem geom_mean_le_arith_mean3_weighted (w₁ w₂ w₃ : ℝ≥0) (p₁ p₂ p₃ : ℝ≥0∞) :
+    w₁ + w₂ + w₃ = 1 →
+      p₁ ^ (w₁ : ℝ) * p₂ ^ (w₂ : ℝ) * p₃ ^ (w₃ : ℝ) ≤ w₁ * p₁ + w₂ * p₂ + w₃ * p₃ := by
+  simpa [Fin.prod_univ_succ, Fin.sum_univ_succ, add_assoc, mul_assoc]
+    using geom_mean_le_arith_mean_weighted univ ![w₁, w₂, w₃] ![p₁, p₂, p₃]
 
-/-- **`∑ f g ≤ a b c` from `∑ f² ≤ a² c` and `∑ g² ≤ b² c`**: Cauchy–Schwarz with the weights
-split evenly. -/
-theorem tsum_mul_le_of_tsum_sq_le {f g : ι → ℝ≥0∞} {a b c : ℝ≥0∞}
-    (hf : ∑' i, f i ^ 2 ≤ a ^ 2 * c) (hg : ∑' i, g i ^ 2 ≤ b ^ 2 * c) :
-    ∑' i, f i * g i ≤ a * b * c := by
-  refine le_of_not_gt fun h => (ENNReal.pow_lt_pow_left two_ne_zero h).not_ge ?_
-  calc (∑' i, f i * g i) ^ 2 ≤ (∑' i, f i ^ 2) * ∑' i, g i ^ 2 := tsum_mul_sq_le f g
-    _ ≤ a ^ 2 * c * (b ^ 2 * c) := by gcongr
-    _ = (a * b * c) ^ 2 := by ring
+theorem geom_mean_le_arith_mean4_weighted (w₁ w₂ w₃ w₄ : ℝ≥0) (p₁ p₂ p₃ p₄ : ℝ≥0∞) :
+    w₁ + w₂ + w₃ + w₄ = 1 →
+      p₁ ^ (w₁ : ℝ) * p₂ ^ (w₂ : ℝ) * p₃ ^ (w₃ : ℝ) * p₄ ^ (w₄ : ℝ) ≤
+        w₁ * p₁ + w₂ * p₂ + w₃ * p₃ + w₄ * p₄ := by
+  simpa [Fin.prod_univ_succ, Fin.sum_univ_succ, add_assoc, mul_assoc]
+    using geom_mean_le_arith_mean_weighted univ ![w₁, w₂, w₃, w₄] ![p₁, p₂, p₃, p₄]
 
 end ENNReal

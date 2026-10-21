@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.Analysis.MeanInequalities
+public import GibbsMeasure.Mathlib.Analysis.MeanInequalities.Tsum
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
