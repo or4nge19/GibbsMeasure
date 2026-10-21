@@ -1,0 +1,469 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.ChamberGraph
+
+/-!
+# The thin layers of the chamber graph
+
+Fix a direction `μ` and a base point `v` of the fundamental chamber
+`C₀ = {1/2 > v₀ > v₁ > ⋯ > v_n > 0}`. The fermion site `g • v` of `g = ⟨k, r⟩` has `μ`-th
+coordinate `k_μ ± v_m`, with `m = modulusIndex μ g` and sign `layerSign μ g`. Ordered by this
+offset, `-v₀ < ⋯ < -v_n < v_n < ⋯ < v₀`, the sites over the photon slice `k_μ = j` fall into
+`2n + 2` thin layers (`6` in three dimensions, `𝒳_{j,1}, …, 𝒳_{j,6}` of [LP1, §8.1]); this file
+numbers them `thinLayer μ g ∈ {0, …, 2n + 1}` and the sites globally by
+`layerIndex μ g = (2n + 2) k_μ + thinLayer μ g`.
+
+## Main results
+
+* `smul_apply_eq_thinLayerOffset`, `strictMono_thinLayerOffset`: the `μ`-th coordinate of the
+  site is `k_μ + s_a`, `a` its thin layer, and the offsets `s_a` increase strictly with `a`.
+* `layerIndex_mul_wallReflection` ([M] Lemma 12.1, [LP1, §8.2]): along the bond of type `i` the
+  layer index rises by one if `i = upwardType a`, falls by one if `i = downwardType a`, and is
+  unchanged otherwise (`a` the thin layer). So every site has one neighbour in the next thin
+  layer, one in the preceding one, and `n` in its own (`card_sameLayerTypes`); the bond from the
+  last thin layer to the first one of the next slice is of type `n + 1` and moves the photon site
+  by `e_μ`.
+* `upwardType_three`, `sameLayerTypes_three` ([M] Lemma 12.1 in three dimensions): the
+  successive upward bond types are `2, 1, 0, 1, 2, 3`; the same-layer types are `0, 1` in layers
+  one and six, `0, 3` in layers two and five, `2, 3` in layers three and four.
+* `val_thinLayer_mul_wallReflection_zero`, `_mid`, `_last` (the proof of [M] Lemma 12.1): type
+  `0` reverses the coordinate of modulus `v_n`, types `1, …, n` interchange adjacent moduli, and
+  type `n + 1` reverses the coordinate of modulus `v₀` and moves the photon site.
+* `translationPart_mul_wallReflection_last_apply`, `thinLayer_of_smul_single_eq` (the phases):
+  only type `n + 1` moves the photon site (`translationPart_mul_wallReflection`); from an interior
+  thin layer it keeps the `μ`-th coordinate (a link of the slice), and the lower ends of the bonds
+  over a link in direction `μ` lie in the last thin layer (a time link from `j` to `j + 1`), over
+  a link in another direction in an interior one.
+
+The count "two lower ends over a spatial link in each interior layer" of [M] Lemma 12.1 is not
+stated; the total count `8` is `card_lowerEnd_three`.
+
+## References
+
+* [M] the QED₃ manuscript, Lemma 12.1 (`.axiomatic/reference_docs/qed3_manuscript`).
+* [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
+  host), §8.1 (the six thin layers) and the opening of §8.2.
+-/
+
+@[expose] public section
+
+open Equiv Finset Function SemidirectProduct
+
+namespace AffineSignedPerm
+
+variable {n : ℕ}
+
+/-! ### The coordinate of a site in one direction -/
+
+/-- The **modulus index** of the site `g` in direction `μ`: the `μ`-th coordinate of
+`g.right • v` is `± v (modulusIndex μ g)`. -/
+def modulusIndex (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : Fin (n + 1) :=
+  g.right.right⁻¹ μ
+
+/-- The **layer sign** of the site `g` in direction `μ`: the sign of that coordinate. -/
+def layerSign (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : ℤˣ :=
+  g.right.left μ
+
+theorem smul_apply_eq_layerSign (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
+    (v : Fin (n + 1) → ℝ) :
+    (g • v) μ = translationPart g μ + ((layerSign μ g : ℤ) : ℝ) * v (modulusIndex μ g) := by
+  rw [smul_apply, SignedPerm.smul_apply, Units.smul_def, zsmul_eq_mul]
+  rfl
+
+theorem modulusIndex_mul (μ : Fin (n + 1)) (g h : AffineSignedPerm (Fin (n + 1))) :
+    modulusIndex μ (g * h) = h.right.right⁻¹ (modulusIndex μ g) :=
+  rfl
+
+theorem layerSign_mul (μ : Fin (n + 1)) (g h : AffineSignedPerm (Fin (n + 1))) :
+    layerSign μ (g * h) = layerSign μ g * h.right.left (modulusIndex μ g) :=
+  rfl
+
+/-- **The modulus index along a bond**: the bonds of types `1, …, n` interchange adjacent moduli
+(type `i` the moduli `n - i` and `n + 1 - i`); types `0` and `n + 1` keep it. -/
+theorem val_modulusIndex_mul_wallReflection (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : (modulusIndex μ (g * wallReflection i) : ℕ) =
+      if 1 ≤ (i : ℕ) ∧ (i : ℕ) ≤ n ∧ (modulusIndex μ g : ℕ) + i = n then n + 1 - i
+      else if 1 ≤ (i : ℕ) ∧ (i : ℕ) ≤ n ∧ (modulusIndex μ g : ℕ) + i = n + 1 then n - i
+      else modulusIndex μ g := by
+  rw [modulusIndex_mul]
+  induction i using wall_induction with
+  | zero => simp
+  | mid c =>
+    have hc := c.isLt
+    have h1 : (c.rev.succ : ℕ) = n - c := by rw [Fin.val_succ, Fin.val_rev]; omega
+    have h2 : (c.rev.castSucc : ℕ) = n - 1 - c := by rw [Fin.val_castSucc, Fin.val_rev]; omega
+    have h3 : (c.castSucc.succ : ℕ) = c + 1 := by rw [Fin.val_succ, Fin.val_castSucc]
+    simp only [wallReflection_succ_castSucc, right_inr, swap_inv, swap_apply_def, h3]
+    split_ifs with ha hb <;> simp only [Fin.ext_iff, h1, h2] at * <;> omega
+  | last =>
+    have : ¬ (n + 1 ≤ n) := by omega
+    simp [this]
+
+/-- **The layer sign along a bond**: type `0` reverses the coordinate of the smallest modulus
+`v_n`, type `n + 1` that of the largest `v₀`; the other types keep the sign. -/
+theorem layerSign_mul_wallReflection (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : ((layerSign μ (g * wallReflection i) : ℤˣ) : ℤ) =
+      if ((i : ℕ) = 0 ∧ (modulusIndex μ g : ℕ) = n) ∨
+          ((i : ℕ) = n + 1 ∧ (modulusIndex μ g : ℕ) = 0) then -(layerSign μ g : ℤ)
+      else layerSign μ g := by
+  rw [layerSign_mul]
+  induction i using wall_induction with
+  | zero =>
+    by_cases hk : (modulusIndex μ g : ℕ) = n
+    · have hk' : modulusIndex μ g = Fin.last n := Fin.ext hk
+      simp [hk']
+    · have hk' : modulusIndex μ g ≠ Fin.last n := fun h ↦ hk (by rw [h]; rfl)
+      simp [hk, hk']
+  | mid c =>
+    have : (c.castSucc.succ : ℕ) ≠ 0 := by simp
+    have : (c.castSucc.succ : ℕ) ≠ n + 1 := by simp; omega
+    have : (c : ℕ) ≠ n := c.isLt.ne
+    simp [*]
+  | last =>
+    by_cases hk : (modulusIndex μ g : ℕ) = 0
+    · have hk' : modulusIndex μ g = 0 := Fin.ext hk
+      simp [hk']
+    · have hk' : modulusIndex μ g ≠ 0 := fun h ↦ hk (by rw [h]; rfl)
+      simp [hk, hk']
+
+/-- **The photon site along a bond**, in direction `μ`: only type `n + 1` moves it, by the layer
+sign when the modulus of the `μ`-th coordinate is the largest, `v₀`, and not at all in
+direction `μ` otherwise. -/
+theorem translationPart_mul_wallReflection_apply (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    translationPart (g * wallReflection i) μ = translationPart g μ +
+      if (i : ℕ) = n + 1 ∧ (modulusIndex μ g : ℕ) = 0 then (layerSign μ g : ℤ) else 0 := by
+  rw [translationPart_mul_wallReflection]
+  by_cases hi : i = Fin.last (n + 1)
+  · subst hi
+    simp only [↓reduceIte, Pi.add_apply, SignedPerm.smul_apply, Pi.single_apply, Fin.val_last,
+      true_and, modulusIndex, layerSign]
+    by_cases h : g.right.right⁻¹ μ = 0
+    · have h' : ((g.right.right⁻¹ μ : Fin (n + 1)) : ℕ) = 0 := by rw [h]; rfl
+      rw [ite_eq_left h, ite_eq_left h', Units.smul_def, smul_eq_mul, mul_one]
+    · have h' : ((g.right.right⁻¹ μ : Fin (n + 1)) : ℕ) ≠ 0 := fun h' ↦ h (Fin.ext h')
+      rw [ite_eq_right h, ite_eq_right h', smul_zero]
+  · have : (i : ℕ) ≠ n + 1 := fun h ↦ hi (Fin.ext (by simpa using h))
+    simp [hi, this]
+
+/-! ### Thin layers -/
+
+/-- The **thin layer** of the site `g` in direction `μ`: `m` for the offset `-v_m`, and
+`2n + 1 - m` for `+v_m` (`m = modulusIndex μ g`). -/
+def thinLayer (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : Fin (2 * n + 2) :=
+  if (layerSign μ g : ℤ) = 1 then ⟨2 * n + 1 - modulusIndex μ g, by omega⟩
+  else ⟨modulusIndex μ g, by have := (modulusIndex μ g).isLt; omega⟩
+
+/-- The **layer index** `(2n + 2) k_μ + thinLayer μ g` of the site `g` in direction `μ`, `k` its
+photon site: the thin layers of all photon slices in increasing order. -/
+def layerIndex (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) : ℤ :=
+  (2 * n + 2) * translationPart g μ + (thinLayer μ g : ℕ)
+
+theorem val_thinLayer (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) :
+    (thinLayer μ g : ℕ) =
+      if (layerSign μ g : ℤ) = 1 then 2 * n + 1 - modulusIndex μ g else modulusIndex μ g := by
+  unfold thinLayer
+  split_ifs <;> rfl
+
+/-- The offset `s_a` of the thin layer `a`: `-v_a` for `a ≤ n`, `v_{2n+1-a}` otherwise. -/
+noncomputable def thinLayerOffset (v : Fin (n + 1) → ℝ) (a : Fin (2 * n + 2)) : ℝ :=
+  if h : (a : ℕ) ≤ n then -v ⟨a, by omega⟩ else v ⟨2 * n + 1 - a, by omega⟩
+
+/-- **The `μ`-th coordinate of a site** is `k_μ + s_a`, `a` its thin layer. -/
+theorem smul_apply_eq_thinLayerOffset (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
+    (v : Fin (n + 1) → ℝ) :
+    (g • v) μ = translationPart g μ + thinLayerOffset v (thinLayer μ g) := by
+  rw [smul_apply_eq_layerSign]
+  have hm := (modulusIndex μ g).isLt
+  rcases Int.units_eq_one_or (layerSign μ g) with h | h
+  · have hl : ¬ ((thinLayer μ g : ℕ) ≤ n) := by rw [val_thinLayer]; simp [h]; omega
+    simp only [thinLayerOffset, hl, ↓reduceDIte, h, Units.val_one, Int.cast_one, one_mul]
+    congr 2
+    have hv := val_thinLayer μ g
+    simp only [h, Units.val_one, ↓reduceIte] at hv
+    simp only [Fin.ext_iff]
+    omega
+  · have hl : (thinLayer μ g : ℕ) ≤ n := by rw [val_thinLayer]; simp [h]; omega
+    simp only [thinLayerOffset, hl, ↓reduceDIte, h, Units.val_neg, Units.val_one, Int.cast_neg,
+      Int.cast_one, neg_one_mul]
+    congr 3
+    have hv := val_thinLayer μ g
+    simp only [h, Units.val_neg, Units.val_one, Int.reduceNeg] at hv
+    rw [ite_eq_right (by decide)] at hv
+    simp only [Fin.ext_iff]
+    omega
+
+/-- **The thin layers are ordered by the `μ`-th coordinate**: for `v` in the fundamental chamber
+the offsets `-v₀ < ⋯ < -v_n < v_n < ⋯ < v₀` increase strictly with the thin layer. -/
+theorem strictMono_thinLayerOffset {v : Fin (n + 1) → ℝ}
+    (hv : v ∈ AffineSignedPerm.fundamentalChamber (Fin (n + 1))) :
+    StrictMono (thinLayerOffset v) := by
+  obtain ⟨hanti, hb⟩ := hv
+  intro a b hab
+  have hab' : (a : ℕ) < b := hab
+  unfold thinLayerOffset
+  split_ifs with ha hb'
+  · exact neg_lt_neg (hanti (Fin.mk_lt_mk.2 hab'))
+  · linarith [(hb ⟨a, by omega⟩).1, (hb ⟨2 * n + 1 - b, by omega⟩).1]
+  · omega
+  · exact hanti (Fin.mk_lt_mk.2 (by omega))
+
+/-! ### The bond types between thin layers -/
+
+/-- The **upward bond type** of the thin layer `a`: the type of the bond to the next thin layer,
+`n - a` for `a < n`, `0` for `a = n`, `a - n` for `n < a ≤ 2n`, and `n + 1` for `a = 2n + 1`. -/
+def upwardType (a : Fin (2 * n + 2)) : Fin (n + 2) :=
+  if (a : ℕ) < n then ⟨n - a, by omega⟩
+  else if (a : ℕ) = n then 0
+  else if (a : ℕ) ≤ 2 * n then ⟨a - n, by omega⟩
+  else Fin.last (n + 1)
+
+/-- The **downward bond type** of the thin layer `a`: the upward type of the preceding layer,
+`n + 1` for `a = 0`, `n + 1 - a` for `0 < a ≤ n`, `0` for `a = n + 1`, and `a - n - 1`
+otherwise. -/
+def downwardType (a : Fin (2 * n + 2)) : Fin (n + 2) :=
+  if (a : ℕ) = 0 then Fin.last (n + 1)
+  else if (a : ℕ) ≤ n then ⟨n + 1 - a, by omega⟩
+  else if (a : ℕ) = n + 1 then 0
+  else ⟨a - n - 1, by omega⟩
+
+theorem val_upwardType (a : Fin (2 * n + 2)) : (upwardType a : ℕ) =
+    if (a : ℕ) < n then n - a else if (a : ℕ) = n then 0
+    else if (a : ℕ) ≤ 2 * n then a - n else n + 1 := by
+  unfold upwardType
+  split_ifs <;> rfl
+
+theorem val_downwardType (a : Fin (2 * n + 2)) : (downwardType a : ℕ) =
+    if (a : ℕ) = 0 then n + 1 else if (a : ℕ) ≤ n then n + 1 - a
+    else if (a : ℕ) = n + 1 then 0 else a - n - 1 := by
+  unfold downwardType
+  split_ifs <;> rfl
+
+theorem layerSign_eq_one_or (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1))) :
+    (layerSign μ g : ℤ) = 1 ∨ (layerSign μ g : ℤ) = -1 := by
+  rcases Int.units_eq_one_or (layerSign μ g) with h | h <;> simp [h]
+
+/-- **The bond of type `0`** interchanges the thin layers `n` and `n + 1`. -/
+theorem val_thinLayer_mul_wallReflection_zero (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) : (thinLayer μ (g * wallReflection 0) : ℕ) =
+      if (thinLayer μ g : ℕ) = n then n + 1 else if (thinLayer μ g : ℕ) = n + 1 then n
+      else thinLayer μ g := by
+  have hm := (modulusIndex μ g).isLt
+  have hK := val_modulusIndex_mul_wallReflection μ g 0
+  have hS := layerSign_mul_wallReflection μ g 0
+  have hA := val_thinLayer μ g
+  have hA' := val_thinLayer μ (g * wallReflection 0)
+  have hs := layerSign_eq_one_or μ g
+  simp only [Fin.val_zero] at hK hS
+  generalize (modulusIndex μ g : ℕ) = K at *
+  generalize (modulusIndex μ (g * wallReflection 0) : ℕ) = K' at *
+  generalize (layerSign μ g : ℤ) = S at *
+  generalize (layerSign μ (g * wallReflection 0) : ℤ) = S' at *
+  generalize (thinLayer μ g : ℕ) = A at *
+  generalize (thinLayer μ (g * wallReflection 0) : ℕ) = A' at *
+  subst hA hA' hK hS
+  rcases hs with rfl | rfl <;> split_ifs <;>
+    (try simp only [true_and, false_and, or_false, not_true_eq_false] at *) <;>
+    omega
+
+/-- **The bond of type `c + 1`** (`c < n`) interchanges the thin layers `n - c - 1, n - c` and
+`n + c + 1, n + c + 2`. -/
+theorem val_thinLayer_mul_wallReflection_mid (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) (c : Fin n) :
+    (thinLayer μ (g * wallReflection c.castSucc.succ) : ℕ) =
+      if (thinLayer μ g : ℕ) + c + 1 = n ∨ (thinLayer μ g : ℕ) = n + c + 1 then
+        (thinLayer μ g : ℕ) + 1
+      else if (thinLayer μ g : ℕ) + c = n ∨ (thinLayer μ g : ℕ) = n + c + 2 then
+        (thinLayer μ g : ℕ) - 1
+      else thinLayer μ g := by
+  have hm := (modulusIndex μ g).isLt
+  have hc := c.isLt
+  have hK := val_modulusIndex_mul_wallReflection μ g c.castSucc.succ
+  have hS := layerSign_mul_wallReflection μ g c.castSucc.succ
+  have hA := val_thinLayer μ g
+  have hA' := val_thinLayer μ (g * wallReflection c.castSucc.succ)
+  have hs := layerSign_eq_one_or μ g
+  have h3 : (c.castSucc.succ : ℕ) = c + 1 := by rw [Fin.val_succ, Fin.val_castSucc]
+  rw [h3] at hK hS
+  generalize (modulusIndex μ g : ℕ) = K at *
+  generalize (modulusIndex μ (g * wallReflection c.castSucc.succ) : ℕ) = K' at *
+  generalize (layerSign μ g : ℤ) = S at *
+  generalize (layerSign μ (g * wallReflection c.castSucc.succ) : ℤ) = S' at *
+  generalize (thinLayer μ g : ℕ) = A at *
+  generalize (thinLayer μ (g * wallReflection c.castSucc.succ) : ℕ) = A' at *
+  generalize (c : ℕ) = C at *
+  subst hA hA' hK hS
+  rcases hs with rfl | rfl <;> split_ifs <;>
+    (try simp only [false_and, false_or, not_true_eq_false] at *) <;>
+    omega
+
+/-- **The bond of type `n + 1`** interchanges the thin layers `0` and `2n + 1`. -/
+theorem val_thinLayer_mul_wallReflection_last (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) :
+    (thinLayer μ (g * wallReflection (Fin.last (n + 1))) : ℕ) =
+      if (thinLayer μ g : ℕ) = 0 then 2 * n + 1 else if (thinLayer μ g : ℕ) = 2 * n + 1 then 0
+      else thinLayer μ g := by
+  have hm := (modulusIndex μ g).isLt
+  have hK := val_modulusIndex_mul_wallReflection μ g (Fin.last (n + 1))
+  have hS := layerSign_mul_wallReflection μ g (Fin.last (n + 1))
+  have hA := val_thinLayer μ g
+  have hA' := val_thinLayer μ (g * wallReflection (Fin.last (n + 1)))
+  have hs := layerSign_eq_one_or μ g
+  simp only [Fin.val_last] at hK hS
+  generalize (modulusIndex μ g : ℕ) = K at *
+  generalize (modulusIndex μ (g * wallReflection (Fin.last (n + 1))) : ℕ) = K' at *
+  generalize (layerSign μ g : ℤ) = S at *
+  generalize (layerSign μ (g * wallReflection (Fin.last (n + 1))) : ℤ) = S' at *
+  generalize (thinLayer μ g : ℕ) = A at *
+  generalize (thinLayer μ (g * wallReflection (Fin.last (n + 1))) : ℕ) = A' at *
+  subst hA hA' hK hS
+  rcases hs with rfl | rfl <;> split_ifs <;>
+    (try simp only [true_and, false_and, false_or, not_true_eq_false] at *) <;>
+    omega
+
+/-- **The photon site along the bond of type `n + 1`**: it moves by `+e_μ` from the last thin
+layer, by `-e_μ` from the first one, and keeps its `μ`-th coordinate from an interior thin layer
+(a link of the slice). -/
+theorem translationPart_mul_wallReflection_last_apply (μ : Fin (n + 1))
+    (g : AffineSignedPerm (Fin (n + 1))) :
+    translationPart (g * wallReflection (Fin.last (n + 1))) μ = translationPart g μ +
+      if (thinLayer μ g : ℕ) = 2 * n + 1 then 1 else if (thinLayer μ g : ℕ) = 0 then -1 else 0 := by
+  have hm := (modulusIndex μ g).isLt
+  have hA := val_thinLayer μ g
+  have hs := layerSign_eq_one_or μ g
+  rw [translationPart_mul_wallReflection_apply]
+  simp only [Fin.val_last, true_and]
+  congr 1
+  generalize (modulusIndex μ g : ℕ) = K at *
+  generalize (layerSign μ g : ℤ) = S at *
+  generalize (thinLayer μ g : ℕ) = A at *
+  subst hA
+  rcases hs with rfl | rfl <;> split_ifs <;>
+    (try simp only [not_true_eq_false] at *) <;>
+    omega
+
+/-- **[M] Lemma 12.1, the bonds between thin layers**: along the bond of type `i` the layer
+index rises by one if `i` is the upward type of the thin layer, falls by one if it is the
+downward type, and is unchanged otherwise. In particular the bond of type `n + 1` from the last
+thin layer moves the photon site by `e_μ` to the first thin layer of the next slice. -/
+theorem layerIndex_mul_wallReflection (μ : Fin (n + 1)) (g : AffineSignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : layerIndex μ (g * wallReflection i) =
+      if i = upwardType (thinLayer μ g) then layerIndex μ g + 1
+      else if i = downwardType (thinLayer μ g) then layerIndex μ g - 1
+      else layerIndex μ g := by
+  have ha := (thinLayer μ g).isLt
+  have hu := val_upwardType (thinLayer μ g)
+  have hd := val_downwardType (thinLayer μ g)
+  simp only [layerIndex, Fin.ext_iff]
+  induction i using wall_induction with
+  | zero =>
+    have hA' := val_thinLayer_mul_wallReflection_zero μ g
+    have ht : translationPart (g * wallReflection 0) μ = translationPart g μ := by
+      rw [translationPart_mul_wallReflection_apply, ite_eq_right (by simp), add_zero]
+    rw [ht, Fin.val_zero]
+    generalize (2 * (n : ℤ) + 2) * translationPart g μ = P
+    generalize (thinLayer μ (g * wallReflection 0) : ℕ) = A' at *
+    generalize (upwardType (thinLayer μ g) : ℕ) = U at *
+    generalize (downwardType (thinLayer μ g) : ℕ) = D at *
+    generalize (thinLayer μ g : ℕ) = A at *
+    subst hA' hu hd
+    split_ifs <;> push_cast <;>
+      (try simp only [not_true_eq_false] at *) <;>
+      omega
+  | mid c =>
+    have hc := c.isLt
+    have hA' := val_thinLayer_mul_wallReflection_mid μ g c
+    have h3 : (c.castSucc.succ : ℕ) = c + 1 := by rw [Fin.val_succ, Fin.val_castSucc]
+    have ht : translationPart (g * wallReflection c.castSucc.succ) μ = translationPart g μ := by
+      rw [translationPart_mul_wallReflection_apply, ite_eq_right (by rw [h3]; omega), add_zero]
+    rw [ht, h3]
+    generalize (2 * (n : ℤ) + 2) * translationPart g μ = P
+    generalize (thinLayer μ (g * wallReflection c.castSucc.succ) : ℕ) = A' at *
+    generalize (upwardType (thinLayer μ g) : ℕ) = U at *
+    generalize (downwardType (thinLayer μ g) : ℕ) = D at *
+    generalize (thinLayer μ g : ℕ) = A at *
+    generalize (c : ℕ) = C at *
+    subst hA' hu hd
+    split_ifs <;> push_cast <;> first | omega | simp_all
+  | last =>
+    have hA' := val_thinLayer_mul_wallReflection_last μ g
+    rw [translationPart_mul_wallReflection_last_apply, mul_add, Fin.val_last]
+    generalize (2 * (n : ℤ) + 2) * translationPart g μ = P
+    generalize (thinLayer μ (g * wallReflection (Fin.last (n + 1))) : ℕ) = A' at *
+    generalize (upwardType (thinLayer μ g) : ℕ) = U at *
+    generalize (downwardType (thinLayer μ g) : ℕ) = D at *
+    generalize (thinLayer μ g : ℕ) = A at *
+    subst hA' hu hd
+    split_ifs <;> push_cast <;>
+      (try simp only [not_true_eq_false] at *) <;>
+      omega
+
+theorem upwardType_ne_downwardType (a : Fin (2 * n + 2)) : upwardType a ≠ downwardType a := by
+  rw [Ne, Fin.ext_iff, val_upwardType, val_downwardType]
+  have := a.isLt
+  split_ifs <;> first | omega | simp
+
+/-- **Exactly `n` bonds stay in the thin layer** (two in three dimensions). -/
+theorem card_sameLayerTypes (a : Fin (2 * n + 2)) :
+    #{i | i ≠ upwardType a ∧ i ≠ downwardType a} = n := by
+  have h : ({i | i ≠ upwardType a ∧ i ≠ downwardType a} : Finset (Fin (n + 2))) =
+      (univ.erase (upwardType a)).erase (downwardType a) := by
+    ext i
+    simp [and_comm]
+  rw [h, card_erase_of_mem (by simpa using (upwardType_ne_downwardType a).symm),
+    card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+  omega
+
+/-- **[M] Lemma 12.1 in three dimensions, the upward types**: `2, 1, 0, 1, 2, 3` from the thin
+layers one to six. -/
+theorem upwardType_three : (upwardType (n := 2) : Fin 6 → Fin 4) = ![2, 1, 0, 1, 2, 3] := by
+  funext a
+  fin_cases a <;> rfl
+
+/-- **[M] Lemma 12.1 in three dimensions, the same-layer types**: `0, 1` in layers one and six,
+`0, 3` in layers two and five, `2, 3` in layers three and four. -/
+theorem sameLayerTypes_three : (fun a : Fin 6 ↦ ({i | i ≠ upwardType (n := 2) a ∧
+    i ≠ downwardType (n := 2) a} : Finset (Fin 4))) =
+      ![{0, 1}, {0, 3}, {2, 3}, {2, 3}, {0, 3}, {0, 1}] := by
+  funext a
+  fin_cases a <;> decide
+
+/-! ### Photon phases along the bonds -/
+
+/-- **The lower ends of the bonds over a link**: if the bond of type `n + 1` at `g` runs along
+`e_ν` (`g.right • e₀ = e_ν`), then `g` lies in the last thin layer in direction `ν` (a time
+link from `j` to `j + 1`) and in an interior thin layer in every other direction `μ` (a link of
+the slice). -/
+theorem thinLayer_of_smul_single_eq {g : AffineSignedPerm (Fin (n + 1))} {ν : Fin (n + 1)}
+    (h : g.right • (Pi.single 0 1 : Fin (n + 1) → ℤ) = Pi.single ν 1) (μ : Fin (n + 1)) :
+    ((thinLayer μ g : ℕ) = 2 * n + 1 ↔ μ = ν) ∧ (thinLayer μ g : ℕ) ≠ 0 := by
+  rw [SignedPerm.smul_single_one_eq_single_one_iff] at h
+  obtain ⟨hσ, hε⟩ := h
+  have hm := (modulusIndex μ g).isLt
+  have hk : modulusIndex μ g = 0 ↔ μ = ν := by
+    rw [modulusIndex, Perm.inv_eq_iff_eq, ← hσ]
+  have hA := val_thinLayer μ g
+  by_cases hμ : μ = ν
+  · subst hμ
+    have h0 : (modulusIndex μ g : ℕ) = 0 := by rw [hk.2 rfl]; rfl
+    have h1 : (layerSign μ g : ℤ) = 1 := by simp [layerSign, hε]
+    rw [h0, h1] at hA
+    simp only [↓reduceIte] at hA
+    omega
+  · have h0 : (modulusIndex μ g : ℕ) ≠ 0 := fun h0 ↦ hμ (hk.1 (Fin.ext h0))
+    have hs := layerSign_eq_one_or μ g
+    simp only [hμ, iff_false]
+    generalize (modulusIndex μ g : ℕ) = K at *
+    generalize (layerSign μ g : ℤ) = S at *
+    generalize (thinLayer μ g : ℕ) = A at *
+    subst hA
+    rcases hs with rfl | rfl <;> split_ifs <;>
+    (try simp only [not_true_eq_false] at *) <;>
+    omega
+
+end AffineSignedPerm
