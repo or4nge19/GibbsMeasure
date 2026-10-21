@@ -512,6 +512,7 @@ public import GibbsMeasure.Model.LatticeGauge.BlockAverage
 public import GibbsMeasure.Mathlib.Algebra.Group.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.Complex.Polydisc
 public import GibbsMeasure.Mathlib.Analysis.Complex.WeightedBall
+public import GibbsMeasure.Mathlib.Analysis.Complex.Counterterm
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube
@@ -604,6 +605,7 @@ public import GibbsMeasure.Specification.RandomField.TorusMirror
 public import GibbsMeasure.Specification.RandomField.FoldedArray
 public import GibbsMeasure.Specification.RandomField.CellStructure
 public import GibbsMeasure.Specification.RandomField.CompatibleCells
+public import GibbsMeasure.Mathlib.Analysis.Analytic.Conj
 public import GibbsMeasure.Mathlib.Analysis.Analytic.Contraction
 public import GibbsMeasure.Mathlib.Analysis.Analytic.Implicit
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Positive
