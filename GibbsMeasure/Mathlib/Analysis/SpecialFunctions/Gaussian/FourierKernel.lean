@@ -9,6 +9,7 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Multivaria
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Multivariate
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The kernel of a Gaussian Fourier multiplier
@@ -29,7 +30,9 @@ exponent is bilinear. Its modulus is
 (`Matrix.PosDef.dotProduct_div_le_dotProduct_inv_mulVec`).
 
 In [M] §11.3, `B = Q + 2sI` and `L = λ - 2sδ` for the normal-form term
-`e^{i⟪δ, A⟫} Υ e^{-⟪E, QE⟫ + ⟪λ, E⟫}` sandwiched between heat factors `e^{-s|E|²}`.
+`e^{i⟪δ, A⟫} Υ e^{-⟪E, QE⟫ + ⟪λ, E⟫}` sandwiched between heat factors `e^{-s|E|²}`. For `X = 1`
+and `s = 1/4`, `B = I/2`, `L = 0`, and the kernel is `∏ᵢ g₁(xᵢ)`, `g₁` the standard Gaussian density
+(`gaussianKernel_half_one`): the heat kernel inserted in `G₁ = 1`.
 
 The proof is `Matrix.integral_cexp_neg_half_dotProduct_mulVec_add_dotProduct` with the complex
 matrix `2B` and the linear term `L + i x`, and the real Gaussian integral
@@ -38,7 +41,7 @@ matrix `2B` and the linear term `L + i x`, and the real Gaussian integral
 
 @[expose] public section
 
-open MeasureTheory Complex Matrix
+open MeasureTheory Complex Matrix ProbabilityTheory
 open scoped Real
 
 namespace Matrix
@@ -243,5 +246,49 @@ theorem norm_gaussianKernel_le (hB : B.PosDef) (L : ι → ℂ) :
     ring
   rw [h4]
   linarith
+
+/-- **The heat kernel** ([M] Prop 11.6): for `B = ½ I` and `L = 0` the kernel is the product of
+standard Gaussian densities, `∏ᵢ g₁(xᵢ)`; it is the kernel of `e^{-|E|²/2}`, the heat sandwich of
+`X = 1` with `s = 1/4`. -/
+theorem gaussianKernel_half_one (x : ι → ℝ) :
+    gaussianKernel ((1 / 2 : ℝ) • (1 : Matrix ι ι ℝ)) 0 x =
+      ((∏ i, gaussianPDFReal 0 1 (x i) : ℝ) : ℂ) := by
+  set m := Fintype.card ι
+  have hdet : ((1 / 2 : ℝ) • (1 : Matrix ι ι ℝ)).det = (1 / 2) ^ m := by
+    rw [det_smul, det_one, mul_one]
+  have hinv : ((1 / 2 : ℝ) • (1 : Matrix ι ι ℝ))⁻¹ = (2 : ℝ) • 1 := by
+    refine inv_eq_left_inv ?_
+    rw [smul_mul_smul_comm, mul_one]
+    norm_num
+  have hform : (0 + I • (ofReal ∘ x)) ⬝ᵥ ((2 : ℝ) • (1 : Matrix ι ι ℝ)).map ofReal *ᵥ
+      (0 + I • (ofReal ∘ x)) = -(2 * ∑ i, ((x i : ℂ)) ^ 2) := by
+    have hm : ((2 : ℝ) • (1 : Matrix ι ι ℝ)).map ofReal = (2 : ℂ) • (1 : Matrix ι ι ℂ) := by
+      ext i j
+      by_cases h : i = j <;> simp [h]
+    have hs : ∑ i, (x i : ℂ) * (x i : ℂ) = ∑ i, (x i : ℂ) ^ 2 := by simp [sq]
+    rw [hm, zero_add, smul_mulVec, one_mulVec, dotProduct_smul, smul_dotProduct,
+      dotProduct_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+    simp only [dotProduct, Function.comp_apply]
+    rw [hs]
+    calc 2 * (I * (I * ∑ i, (x i : ℂ) ^ 2)) = 2 * I ^ 2 * ∑ i, (x i : ℂ) ^ 2 := by ring
+      _ = -(2 * ∑ i, (x i : ℂ) ^ 2) := by rw [I_sq]; ring
+  have hpow : Real.sqrt ((1 / 2 : ℝ) ^ m) = Real.sqrt (1 / 2) ^ m := by
+    rw [show (1 / 2 : ℝ) ^ m = (Real.sqrt (1 / 2) ^ m) ^ 2 by
+      rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (by norm_num)],
+      Real.sqrt_sq (by positivity)]
+  have hconst : (Real.sqrt (4 * π))⁻¹ ^ m * (Real.sqrt ((1 / 2 : ℝ) ^ m))⁻¹ =
+      (Real.sqrt (2 * π))⁻¹ ^ m := by
+    rw [hpow, ← inv_pow, ← mul_pow, ← mul_inv, ← Real.sqrt_mul (by positivity)]
+    congr 3
+    ring
+  rw [gaussianKernel, hdet, hinv, hform, hconst]
+  simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+  push_cast
+  rw [← Complex.exp_sum]
+  congr 2
+  rw [mul_neg, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ring
 
 end Matrix
