@@ -759,3 +759,15 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSum
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.CoxeterLength
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Charpoly.Cofactor
 public import GibbsMeasure.Model.ChamberGraph.Diameter
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticSymbol
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticKernel
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticDeterminant
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.LatticeResolvent
+public import GibbsMeasure.Model.LatticeGauge.BackgroundHessian
+public import GibbsMeasure.Model.LatticeGauge.SectorHessian
+public import GibbsMeasure.Model.LatticeGauge.ConstantCurvature
+public import GibbsMeasure.Model.LatticeGauge.GluonSymbol
+public import GibbsMeasure.Model.LatticeGauge.SectorSymbol
+public import GibbsMeasure.Model.LatticeGauge.BackgroundGauge
+public import GibbsMeasure.Model.LatticeGauge.FeynmanOperator
+public import GibbsMeasure.Model.LatticeGauge.OneLoopDeterminant
