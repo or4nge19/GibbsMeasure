@@ -6,7 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.AbelianGauge.CrossingExpansion
-public import GibbsMeasure.Model.ChamberDirac.Reflection
+public import GibbsMeasure.Model.ChamberDirac.ReflectionPositivity
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ReflectionPositivity
 
 /-!
@@ -46,6 +46,12 @@ file owns that transport, its three properties, and the chamber instance of the 
 * `AffineSignedPerm.chamberInsKernel_heat`, `reflection_chamberInsKernel`,
   `map_modeEmb_crossingSum_chamber`: `G₁ = 1`, the reflection identity, and the crossing factor
   `-S^×_Π(J)` of `G[k]` on the chamber crossing modes.
+* **At a split mirror** (`ChamberSplit`): `ChamberSplit.chamberReflect_crossing` (the site
+  reflection `chamberReflect` exchanges the ends of the bonds leaving the upper sites, the
+  hypothesis `hθ` of `reflection_chamberInsKernel`), `ChamberSplit.bondDirection_crossing_eq`
+  (one crossing sign `σ` gives one direction `d = -σ m̂`), `ChamberSplit.spinMatrix_crossing`
+  (`γ_d = -σ γ_{m̂}`), `grassmannReflection_neg` (the sign of `J` is a sign on the generators),
+  and `ChamberSplit.reflection_chamberInsKernel`.
 
 ## References
 
@@ -307,6 +313,22 @@ theorem grassmannReflection_fieldPsiBar
   rw [fieldPsiBar, grassmannReflection_single, reflImage]
   simp
 
+omit [Fintype X] in
+theorem reflImage_neg (θ : X × SignedPerm (Fin (n + 1)) → X × SignedPerm (Fin (n + 1)))
+    (J : Matrix s s ℂ) (q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) :
+    reflImage θ (-J) q = -reflImage θ J q := by
+  unfold reflImage
+  split_ifs <;> simp [Matrix.neg_apply, neg_smul, Finset.sum_neg_distrib]
+
+/-- **The sign of the spin matrix is a sign on the generators**: `Θ_{θ, -J} = -Θ_{θ, J}`, so the
+two reflections agree on even elements. -/
+theorem grassmannReflection_neg
+    (θ : X × SignedPerm (Fin (n + 1)) → X × SignedPerm (Fin (n + 1))) (J : Matrix s s ℂ)
+    (v : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ) :
+    grassmannReflection θ (-J) v = -grassmannReflection θ J v := by
+  change ∑ q, star (v q) • reflImage θ (-J) q = -∑ q, star (v q) • reflImage θ J q
+  simp only [reflImage_neg, smul_neg, Finset.sum_neg_distrib]
+
 end Reflection
 
 /-! ### `G[k]` on the chamber crossing modes -/
@@ -401,5 +423,63 @@ theorem map_modeEmb_crossingSum_chamber (γ : Fin (n + 1) → Matrix s s ℂ) {d
   rw [hu j]
 
 end Insertion
+
+/-! ### The crossing bonds of a chamber split -/
+
+section Split
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] {p : (Fin (n + 1) → ℤ) →+ X}
+  (T : ChamberSplit p) {J : Type*} {x : J → X × SignedPerm (Fin (n + 1))} {b : J → Fin (n + 2)}
+
+/-- **The site reflection of a split exchanges the ends of its crossing bonds**: the hypothesis
+`hθ` of `reflection_chamberInsKernel` holds for `θ = chamberReflect T.refl` on every family of
+bonds leaving the upper sites. -/
+theorem ChamberSplit.chamberReflect_crossing (hx : ∀ j, x j ∈ T.upper)
+    (hb : ∀ j, chamberNeighbor p (x j) (b j) ∉ T.upper) (j : J) :
+    chamberReflect T.refl (x j) = chamberNeighbor p (x j) (b j) ∧
+      chamberReflect T.refl (chamberNeighbor p (x j) (b j)) = x j := by
+  rw [T.chamberNeighbor_eq_chamberReflect (hx j) (hb j), chamberReflect_chamberReflect]
+  exact ⟨rfl, rfl⟩
+
+/-- **The crossing bonds at one mirror have one direction**: if the crossing signs of a family of
+bonds leaving the upper sites are all `σ`, the bonds point along `d = -σ m̂`. -/
+theorem ChamberSplit.bondDirection_crossing_eq (hx : ∀ j, x j ∈ T.upper)
+    (hb : ∀ j, chamberNeighbor p (x j) (b j) ∉ T.upper) {σ : ℤˣ}
+    (hσ : ∀ j, T.crossSign (x j) (b j) = σ) (j : J) :
+    bondDirection (x j).2 (b j) = -(((σ : ℤˣ) : ℤ) : ℝ) • unitNormal T.normal := by
+  rw [T.bondDirection_eq_neg_crossSign_smul (hx j) (hb j), hσ j]
+
+/-- The spin matrix of the crossing direction `d = -σ m̂` is `-σ` times the spin reflection
+`γ_{m̂}` of the split. -/
+theorem ChamberSplit.spinMatrix_crossing {s : Type*} (γ : Fin (n + 1) → Matrix s s ℂ) (σ : ℤˣ) :
+    spinMatrix γ (-(((σ : ℤˣ) : ℤ) : ℝ) • unitNormal T.normal) =
+      ((-(((σ : ℤˣ) : ℤ) : ℝ) : ℝ) : ℂ) • T.spinRefl γ := by
+  rw [spinMatrix_smul, ChamberSplit.spinRefl]
+
+variable [DecidableEq X] [Fintype X] {s : Type*} [Fintype s] [DecidableEq s] [Fintype J]
+  [LinearOrder (J × Fin 2 × s)] {S P : Type*} [Fintype S] [AddCommGroup P]
+
+/-- **The reflection of `G[k]` at a split mirror** ([LP1, eq:diag-insertion-reflection]): for a
+family of bonds leaving the upper sites of `T` across one mirror (crossing signs `σ`), the
+Grassmann reflection with `θ = chamberReflect T.refl` and the spin matrix `γ_d` of the crossing
+direction `d = -σ m̂` (`= -σ T.spinRefl γ`), and `γ_d V = V diag(ε)`, Hermitian `γ`,
+`Θ_Π G[k](A, A', -a) = G[k*](A', A, a)`. -/
+theorem ChamberSplit.reflection_chamberInsKernel (hx : ∀ j, x j ∈ T.upper)
+    (hb : ∀ j, chamberNeighbor p (x j) (b j) ∉ T.upper) (σ : ℤˣ)
+    {γ : Fin (n + 1) → Matrix s s ℂ} (hγ : ∀ μ, (γ μ).IsHermitian) {V : Matrix s s ℂ}
+    {ε : s → ℤˣ} (hJV : spinMatrix γ (-(((σ : ℤˣ) : ℤ) : ℝ) • unitNormal T.normal) * V =
+      V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) (w : Fin (n + 2) → ℝ) (ρ q : ℝ)
+    (t : P →+ (J → ℝ)) (d : P →+ (S → ℝ))
+    {k : (S → ℝ) → (S → ℝ) → Matrix (Finset (J × Fin 2 × s)) (Finset (J × Fin 2 × s)) ℂ}
+    (hk : ∀ A' A a, k (A' + d a) (A + d a) * subsetDiag (modePhase q t a) =
+      subsetDiag (modePhase q t a) * k A' A) (A' A : S → ℝ) (a : P) :
+    reflection (grassmannReflection (chamberReflect T.refl)
+        (spinMatrix γ (-(((σ : ℤˣ) : ℤ) : ℝ) • unitNormal T.normal)))
+      (chamberInsKernel p x b V ε w ρ q t d k A A' (-a)) =
+      chamberInsKernel p x b V ε w ρ q t d (fun A' A ↦ (k A A')ᴴ) A' A a :=
+  AffineSignedPerm.reflection_chamberInsKernel p x b _ (T.chamberReflect_crossing hx hb)
+    (spinMatrix_isHermitian hγ _) hJV w ρ q t d hk A' A a
+
+end Split
 
 end AffineSignedPerm
