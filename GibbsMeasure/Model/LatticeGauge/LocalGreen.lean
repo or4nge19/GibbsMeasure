@@ -771,6 +771,82 @@ theorem torusDist_torusBlockSite_le (z : ι → ZMod N) (i j : ι → Fin L) :
         exact_mod_cast h2.trans h3
     _ = Fintype.card ι * L := by simp
 
+omit [Fintype ι] [DecidableEq ι] [NeZero L] [NeZero N] in
+/-- `∑_{t ∈ ℤ/M} e^{-δ |t|} ≤ 2 / (1 - e^{-δ})`, `|t|` the periodic absolute value. -/
+theorem sum_exp_neg_mul_natAbs_valMinAbs_le [NeZero M] {δ : ℝ} (hδ : 0 < δ) :
+    ∑ t : ZMod M, Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ))) ≤ 2 / (1 - Real.exp (-δ)) := by
+  set r := Real.exp (-δ)
+  have hr0 : 0 ≤ r := (Real.exp_pos _).le
+  have hr1 : r < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  have hterm : ∀ k : ℕ, Real.exp (-(δ * k)) = r ^ k := fun k ↦ by
+    rw [← Real.exp_nat_mul]
+    ring_nf
+  simp only [hterm]
+  rw [Finset.sum_comp (fun j ↦ r ^ j) (fun t : ZMod M ↦ t.valMinAbs.natAbs)]
+  have hfib : ∀ j : ℕ, #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) ≤ 2 := by
+    intro j
+    calc #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) ≤
+          #({(j : ℤ), -(j : ℤ)} : Finset ℤ) := by
+          refine card_le_card_of_injOn (fun t ↦ t.valMinAbs) (fun t ht ↦ ?_)
+            ZMod.injective_valMinAbs.injOn
+          simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht
+          simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
+          rcases Int.natAbs_eq t.valMinAbs with h | h <;> [left; right] <;> rw [h, ht]
+      _ ≤ 2 := card_le_two
+  calc ∑ j ∈ univ.image (fun t : ZMod M ↦ t.valMinAbs.natAbs),
+        #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) • r ^ j
+      ≤ ∑ j ∈ univ.image (fun t : ZMod M ↦ t.valMinAbs.natAbs), 2 * r ^ j :=
+        sum_le_sum fun j _ ↦ by
+          rw [nsmul_eq_mul]
+          gcongr
+          exact_mod_cast hfib j
+    _ ≤ 2 * ∑' j : ℕ, r ^ j := by
+        rw [← mul_sum]
+        gcongr
+        exact Summable.sum_le_tsum _ (fun j _ ↦ by positivity)
+          (summable_geometric_of_lt_one hr0 hr1)
+    _ = 2 / (1 - r) := by rw [tsum_geometric_of_lt_one hr0 hr1]; ring
+
+omit [NeZero L] [NeZero N] in
+/-- **Exponential sums over the torus are bounded uniformly in its size**:
+`∑_y e^{-δ d(x, y)} ≤ (2 / (1 - e^{-δ}))^d`. -/
+theorem sum_exp_neg_mul_torusDist_le [NeZero M] (x : ι → ZMod M) {δ : ℝ} (hδ : 0 < δ) :
+    ∑ y, Real.exp (-(δ * torusDist x y)) ≤ (2 / (1 - Real.exp (-δ))) ^ Fintype.card ι := by
+  classical
+  have h1 : ∀ y : ι → ZMod M, Real.exp (-(δ * torusDist x y)) =
+      ∏ ν, Real.exp (-(δ * ((x ν - y ν).valMinAbs.natAbs : ℝ))) := fun y ↦ by
+    rw [← Real.exp_sum, torusDist, mul_sum, ← sum_neg_distrib]
+  simp only [h1]
+  rw [← Fintype.prod_sum (fun ν t ↦ Real.exp (-(δ * ((x ν - t).valMinAbs.natAbs : ℝ)))),
+    ← card_univ, ← prod_const]
+  refine prod_le_prod₀ (fun ν _ ↦ sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) fun ν _ ↦ ?_
+  calc ∑ t, Real.exp (-(δ * ((x ν - t).valMinAbs.natAbs : ℝ))) =
+        ∑ t : ZMod M, Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ))) :=
+        Equiv.sum_comp (Equiv.subLeft (x ν)) fun t ↦ Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ)))
+    _ ≤ 2 / (1 - Real.exp (-δ)) := sum_exp_neg_mul_natAbs_valMinAbs_le hδ
+
+omit [NeZero L] [NeZero N] in
+/-- **The balls of the torus have volume bounded uniformly in its size**. -/
+theorem card_filter_torusDist_le [NeZero M] (x : ι → ZMod M) (r : ℝ) :
+    (#(univ.filter fun y ↦ torusDist x y ≤ r) : ℝ) ≤
+      Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι := by
+  classical
+  calc (#(univ.filter fun y ↦ torusDist x y ≤ r) : ℝ)
+      = ∑ y ∈ univ.filter fun y ↦ torusDist x y ≤ r, (1 : ℝ) := by simp
+    _ ≤ ∑ y ∈ univ.filter fun y ↦ torusDist x y ≤ r,
+          Real.exp r * Real.exp (-(1 * torusDist x y)) :=
+        sum_le_sum fun y hy ↦ by
+          rw [← Real.exp_add]
+          simp only [mem_filter, mem_univ, true_and] at hy
+          exact Real.one_le_exp (by linarith)
+    _ ≤ ∑ y, Real.exp r * Real.exp (-(1 * torusDist x y)) :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ by positivity
+    _ ≤ Real.exp r * (2 / (1 - Real.exp (-1))) ^ Fintype.card ι := by
+        rw [← mul_sum]
+        exact mul_le_mul_of_nonneg_left (sum_exp_neg_mul_torusDist_le x one_pos)
+          (Real.exp_pos _).le
+
+
 end TorusDist
 
 /-! ### Matrices of the covariant block operator and its Green function -/

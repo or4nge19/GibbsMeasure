@@ -1242,4 +1242,72 @@ theorem norm_inv_submatrix_add_add_smul_one_apply_sub_le [Fintype ι'] [Decidabl
     ((weightedRowNorm_submatrix_le (w := expWeight ε fun z w ↦ dist z w + D z + D w) B e he).trans
       hB) hε hεδ ht ht' hκe a a'
 
+/-! ### Kernels with exponential decay -/
+
+/-- **Composition of exponentially decaying kernels.** If `‖F i j‖ ≤ a e^{-α d(p i, q j)}` and
+`‖G j k‖ ≤ b e^{-β d(q j, r k)}`, then `‖(F G) i k‖ ≤ a b κ e^{-(m / 2) d(p i, r k)}`,
+`m = min α β`, `κ` a bound of the sums `∑_j e^{-(m / 2) d(p i, q j)}`. -/
+theorem norm_mul_apply_le_of_exp {I J K X : Type*} [Fintype J] [PseudoMetricSpace X]
+    (p : I → X) (q : J → X) (r : K → X) {F : Matrix I J 𝕜} {G : Matrix J K 𝕜}
+    {a b α β κ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hα : 0 ≤ α) (hβ : 0 ≤ β)
+    (hF : ∀ i j, ‖F i j‖ ≤ a * Real.exp (-(α * dist (p i) (q j))))
+    (hG : ∀ j k, ‖G j k‖ ≤ b * Real.exp (-(β * dist (q j) (r k))))
+    (hκ : ∀ i, ∑ j, Real.exp (-(min α β / 2 * dist (p i) (q j))) ≤ κ) (i : I) (k : K) :
+    ‖(F * G) i k‖ ≤ a * b * κ * Real.exp (-(min α β / 2 * dist (p i) (r k))) := by
+  set m := min α β
+  have hm : 0 ≤ m := le_min hα hβ
+  rw [mul_apply]
+  refine (norm_sum_le _ _).trans ?_
+  have hterm : ∀ j, ‖F i j * G j k‖ ≤ a * b * Real.exp (-(m / 2 * dist (p i) (r k))) *
+      Real.exp (-(m / 2 * dist (p i) (q j))) := fun j ↦ by
+    rw [norm_mul]
+    have h1 := hF i j
+    have h2 := hG j k
+    have htri := dist_triangle (p i) (q j) (r k)
+    have hd1 := dist_nonneg (x := p i) (y := q j)
+    have hd2 := dist_nonneg (x := q j) (y := r k)
+    have hexp : Real.exp (-(α * dist (p i) (q j))) * Real.exp (-(β * dist (q j) (r k))) ≤
+        Real.exp (-(m / 2 * dist (p i) (r k))) * Real.exp (-(m / 2 * dist (p i) (q j))) := by
+      rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+      have e1 : m * dist (p i) (q j) ≤ α * dist (p i) (q j) :=
+        mul_le_mul_of_nonneg_right (min_le_left _ _) hd1
+      have e2 : m * dist (q j) (r k) ≤ β * dist (q j) (r k) :=
+        mul_le_mul_of_nonneg_right (min_le_right _ _) hd2
+      have e3 : m * dist (p i) (r k) ≤ m * (dist (p i) (q j) + dist (q j) (r k)) :=
+        mul_le_mul_of_nonneg_left htri hm
+      nlinarith
+    calc ‖F i j‖ * ‖G j k‖ ≤ (a * Real.exp (-(α * dist (p i) (q j)))) *
+          (b * Real.exp (-(β * dist (q j) (r k)))) :=
+          mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
+      _ = a * b * (Real.exp (-(α * dist (p i) (q j))) * Real.exp (-(β * dist (q j) (r k)))) := by
+          ring
+      _ ≤ a * b * (Real.exp (-(m / 2 * dist (p i) (r k))) *
+          Real.exp (-(m / 2 * dist (p i) (q j)))) := by gcongr
+      _ = _ := by ring
+  calc ∑ j, ‖F i j * G j k‖ ≤ ∑ j, a * b * Real.exp (-(m / 2 * dist (p i) (r k))) *
+        Real.exp (-(m / 2 * dist (p i) (q j))) := sum_le_sum fun j _ ↦ hterm j
+    _ = a * b * Real.exp (-(m / 2 * dist (p i) (r k))) *
+        ∑ j, Real.exp (-(m / 2 * dist (p i) (q j))) := by rw [mul_sum]
+    _ ≤ a * b * Real.exp (-(m / 2 * dist (p i) (r k))) * κ := by
+        gcongr
+        exact hκ i
+    _ = _ := by ring
+
+/-- **A kernel of finite range decays at every rate**: if `‖F i j‖ ≤ a`, and `F i j = 0` beyond
+`d(p i, q j) > ρ`, then `‖F i j‖ ≤ a e^{δ ρ} e^{-δ d(p i, q j)}` for every `δ ≥ 0`. -/
+theorem norm_apply_le_exp_of_finiteRange {I J X : Type*} [PseudoMetricSpace X] (p : I → X)
+    (q : J → X) {F : Matrix I J 𝕜} {a ρ δ : ℝ} (ha : 0 ≤ a) (hδ : 0 ≤ δ)
+    (hF : ∀ i j, ‖F i j‖ ≤ a) (hρ : ∀ i j, F i j ≠ 0 → dist (p i) (q j) ≤ ρ) (i : I) (j : J) :
+    ‖F i j‖ ≤ a * Real.exp (δ * ρ) * Real.exp (-(δ * dist (p i) (q j))) := by
+  by_cases h : F i j = 0
+  · rw [h, norm_zero]
+    positivity
+  · rw [mul_assoc, ← Real.exp_add]
+    have : 0 ≤ δ * ρ + -(δ * dist (p i) (q j)) := by
+      have := mul_le_mul_of_nonneg_left (hρ i j h) hδ
+      linarith
+    calc ‖F i j‖ ≤ a := hF i j
+      _ ≤ a * Real.exp (δ * ρ + -(δ * dist (p i) (q j))) :=
+          le_mul_of_one_le_right ha (Real.one_le_exp this)
+
 end Matrix
