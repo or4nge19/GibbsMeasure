@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.ChamberDirac
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ReflectionPositivity
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Exponential
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacement
 
 /-!
 # The imaginary shift of the potential in the chamber fermion action
@@ -161,14 +162,6 @@ variable {κ : Type*} [Fintype κ] [LinearOrder κ]
 theorem gaussianForm_mem_center (D : Matrix κ κ ℂ) :
     gaussianForm D ∈ Subalgebra.center ℂ (ExteriorAlgebra ℂ (κ ×ₗ Fin 2 → ℂ)) :=
   neg_mem (sum_mem fun _ _ ↦ sum_mem fun _ _ ↦ Subalgebra.smul_mem _ (ι_mul_ι_mem_center _ _) _)
-
-theorem isNilpotent_gaussianForm (D : Matrix κ κ ℂ) : IsNilpotent (gaussianForm D) := by
-  have h : gaussianForm D = -∑ ij ∈ (univ : Finset (κ × κ)), D ij.1 ij.2 •
-      (ι ℂ (Pi.single (toLex (ij.1, 1)) 1 : κ ×ₗ Fin 2 → ℂ) *
-        ι ℂ (Pi.single (toLex (ij.2, 0)) 1 : κ ×ₗ Fin 2 → ℂ)) := by
-    rw [gaussianForm, ← Finset.univ_product_univ, Finset.sum_product]
-  rw [h]
-  exact (isNilpotent_sum_smul_ι_mul_ι _ _ _ _).neg
 
 theorem gaussianForm_sub (D Q : Matrix κ κ ℂ) :
     gaussianForm (D - Q) = gaussianForm D - gaussianForm Q := by
