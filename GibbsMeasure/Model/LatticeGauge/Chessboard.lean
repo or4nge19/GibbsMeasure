@@ -41,10 +41,14 @@ the complex (Hermitian) sense, `0 ≤ μ(conj (F ∘ r̃_k) F)` for complex boun
 (`isReflectionPositiveOn_wilsonStarMeasure`), and the chessboard estimate holds for complex
 observables, the copies at the cells of odd parity being conjugated
 (`norm_integral_prod_mul_exp_pow_le_of_cellLinks_complex`, with the chessboard values real and
-nonnegative, `integral_prod_chessCopy_mul_exp_nonneg_of_cellLinks`). For one observable `F` of a
-cell `c₀` (all others `1`) this is `‖⟨F⟩‖^{|𝒞|} ≤ ⟨∏_c F^{[c]}⟩`
-(`norm_integral_mul_exp_pow_le_of_cellLinks_complex`): [Y] Proposition 6.2(i), the chessboard
-estimate for complex cell observables, Lemma 3.9 with one cell occupied. Normalised by
+nonnegative, `integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg`). For one observable
+`F` of a cell `c₀` (all others `1`) this is `‖⟨F⟩‖^{|𝒞|} ≤ ⟨∏_c F^{[c]}⟩`
+(`norm_integral_mul_exp_pow_le_of_cellLinks_complex`), the copy `F^{[c]}` reading the half-link
+stars of `c` through the block reflections `τ^c` as stars of `c₀`: [Y] Proposition 6.2(i), the
+chessboard estimate for complex cell observables, Lemma 3.9 with one cell occupied, with the
+copies carried from the origin cell (by periodicity of the measure the same chessboard value as
+the copies based at `c₀`; that identification and the reading of `F^{[c]}` as
+`(F(U ∘ ω))^{⟨sg ω⟩}` on links are not made here). Normalised by
 `Z₀ = ∫ w > 0`, `‖Z‖ / Z₀ ≤ ∏_c P_c^{1/|𝒞|}` (`norm_div_le_prod_rpow_of_cellLinks_complex`), the
 chessboard hypothesis of `norm_iteratedFDeriv_log_le_of_chessboard`.
 -/
@@ -627,7 +631,9 @@ theorem norm_integral_prod_mul_exp_pow_le_of_cellLinks_complex {ℓ : ℕ} [NeZe
 bounded measurable complex function `F` of the links of one cell `c₀` of `(ℤ/2Nℓ)^d`, `d ≥ 1`,
 `‖∫ F(U) w‖^{|𝒞|} ≤ ∫ (∏_c F^{[c]}) w · Z^{|𝒞| - 1}`, `Z = ∫ w`, `|𝒞| = (2N)^d`: with the Wilson
 expectation `⟨·⟩ = Z⁻¹ ∫ · w`, `‖⟨F⟩‖ ≤ ⟨∏_c F^{[c]}⟩^{1/|𝒞|}`, the chessboard value being real
-and nonnegative (`integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg`). -/
+and nonnegative (`integral_prod_chessCopy_blockView_halfLinkStar_mul_exp_nonneg`). The copy
+`F^{[c]}` reads the half-link stars of `c`, carried by the block reflections `τ^c` from the origin
+cell and conjugated at odd parity, as stars of `c₀` (`GibbsMeasure.chessCopy`). -/
 theorem norm_integral_mul_exp_pow_le_of_cellLinks_complex {ℓ : ℕ} [NeZero ℓ]
     (ρ : G →* unitaryGroup n ℂ) (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n n ℂ) i j)
     {β : ℝ} (hβ : 0 ≤ β) (c₀ : Fin (d + 1) → ZMod (2 * N))
