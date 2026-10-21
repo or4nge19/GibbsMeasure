@@ -390,4 +390,399 @@ theorem l1_wconv_sub_eval_le (Θ : ι → ι → ℝ) (A B : KJet ι n)
 
 end JetEval
 
+/-! ### Support radii -/
+
+section Radius
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The `ℓ¹` length `∑_μ |v_μ|` of a lattice vector. -/
+def rad (v : ι → ℤ) : ℕ :=
+  ∑ μ, (v μ).natAbs
+
+theorem rad_add_le (v w : ι → ℤ) : rad (v + w) ≤ rad v + rad w := by
+  simp only [rad, Pi.add_apply, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun μ _ ↦ Int.natAbs_add_le _ _
+
+theorem abs_apply_le_rad (v : ι → ℤ) (μ : ι) : |(v μ : ℝ)| ≤ rad v := by
+  have h : (v μ).natAbs ≤ rad v :=
+    Finset.single_le_sum (f := fun μ ↦ (v μ).natAbs) (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ μ)
+  have h' : ((v μ).natAbs : ℝ) ≤ rad v := by exact_mod_cast h
+  rwa [Nat.cast_natAbs, Int.cast_abs] at h'
+
+/-- `|θ(v, w)| ≤ ‖Θ‖₁ |v|₁ |w|₁`. -/
+theorem abs_intPhase_le (Θ : ι → ι → ℝ) (v w : ι → ℤ) :
+    |intPhase Θ v w| ≤ (∑ a, ∑ b, |Θ a b|) * rad v * rad w := by
+  rw [intPhase_apply]
+  simp only [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun b _ ↦ ?_)
+  rw [abs_mul, abs_mul]
+  have h₁ := abs_apply_le_rad v a
+  have h₂ := abs_apply_le_rad w b
+  have h₃ := abs_nonneg (Θ a b)
+  have h₄ := abs_nonneg (v a : ℝ)
+  have h₅ := abs_nonneg (w b : ℝ)
+  calc |Θ a b| * |(v a : ℝ)| * |(w b : ℝ)| ≤ |Θ a b| * rad v * |(w b : ℝ)| := by gcongr
+    _ ≤ |Θ a b| * rad v * rad w := by gcongr
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+theorem rad_le_of_mem_support_add {k l : (ι → ℤ) →₀ Matrix n n ℂ} {R : ℕ}
+    (hk : ∀ u ∈ k.support, rad u ≤ R) (hl : ∀ u ∈ l.support, rad u ≤ R) :
+    ∀ u ∈ (k + l).support, rad u ≤ R := by
+  classical
+  intro u hu
+  rcases Finset.mem_union.1 (Finsupp.support_add hu) with h | h
+  · exact hk u h
+  · exact hl u h
+
+theorem rad_le_of_mem_support_wconv (g : (ι → ℤ) → (ι → ℤ) → ℂ)
+    {k l : (ι → ℤ) →₀ Matrix n n ℂ} {R₁ R₂ : ℕ} (hk : ∀ v ∈ k.support, rad v ≤ R₁)
+    (hl : ∀ w ∈ l.support, rad w ≤ R₂) : ∀ u ∈ (wconv g k l).support, rad u ≤ R₁ + R₂ := by
+  classical
+  intro u hu
+  rw [Finsupp.mem_support_iff, wconv_apply] at hu
+  obtain ⟨v, hv, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
+  obtain ⟨w, hw, hne'⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+  have h : v + w = u := by
+    by_contra h
+    simp [h] at hne'
+  rw [← h]
+  exact (rad_add_le v w).trans (add_le_add (hk v hv) (hl w hw))
+
+end Radius
+
+/-! ### `ℓ¹` bounds of powers -/
+
+section Powers
+
+open scoped Matrix.Norms.L2Operator
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem l1_wconv_le (g : (ι → ℤ) → (ι → ℤ) → ℂ) (k l : (ι → ℤ) →₀ Matrix n n ℂ) (G : ℝ)
+    (hG : ∀ v ∈ k.support, ∀ w ∈ l.support, ‖g v w‖ ≤ G) :
+    l1 (wconv g k l) ≤ G * (l1 k * l1 l) := by
+  classical
+  refine (l1_le_of_apply_eq _ k.support l.support (fun v w ↦ g v w • (k v * l w))
+    (wconv_apply g k l)).trans ?_
+  rw [l1, l1, Finset.sum_mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun v hv ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun w hw ↦ ?_
+  have hG0 : 0 ≤ G := (norm_nonneg _).trans (hG v hv w hw)
+  exact (norm_smul_le _ _).trans
+    (mul_le_mul (hG v hv w hw) (norm_mul_le _ _) (norm_nonneg _) hG0)
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem l1_add_le (k l : (ι → ℤ) →₀ Matrix n n ℂ) : l1 (k + l) ≤ l1 k + l1 l := by
+  classical
+  rw [l1_eq_sum_of_subset (Finsupp.support_add (g₁ := k) (g₂ := l)),
+    l1_eq_sum_of_subset (Finset.subset_union_left (s₂ := l.support)),
+    l1_eq_sum_of_subset (Finset.subset_union_right (s₁ := k.support)), ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun u _ ↦ norm_add_le _ _
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The `ℓ¹` norm of a twisted power** is at most `l1(δ₀) l1(k)^N`. -/
+theorem l1_twistPow_le (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (k : (ι → ℤ) →₀ Matrix n n ℂ) (N : ℕ) :
+    l1 (twistPow θ k N) ≤ l1 (Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)) * l1 k ^ N := by
+  induction N with
+  | zero =>
+    rw [pow_zero, mul_one]
+    rfl
+  | succ N ih =>
+    rw [twistPow]
+    refine (l1_wconv_le _ _ _ 1 fun v _ w _ ↦ (norm_phase θ v w).le).trans ?_
+    rw [one_mul, pow_succ]
+    nlinarith [l1_nonneg k, l1_nonneg (twistPow θ k N)]
+
+omit [DecidableEq ι] in
+theorem rad_twistPow_le (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (k : (ι → ℤ) →₀ Matrix n n ℂ) {r : ℕ}
+    (hk : ∀ v ∈ k.support, rad v ≤ r) (N : ℕ) :
+    ∀ u ∈ (twistPow θ k N).support, rad u ≤ N * r := by
+  induction N with
+  | zero =>
+    intro u hu
+    have : u = 0 := by
+      by_contra h
+      simp [twistPow, Ne.symm h] at hu
+    simp [this, rad]
+  | succ N ih =>
+    intro u hu
+    have := rad_le_of_mem_support_wconv _ hk ih u hu
+    rw [Nat.succ_mul]
+    omega
+
+omit [DecidableEq ι] in
+/-- The radius of a product of kernel jets. -/
+theorem rad_mul_comp (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (A B : KJet ι n) {R₁ R₂ : ℕ}
+    (hA : ∀ i, ∀ v ∈ (A.comp i).support, rad v ≤ R₁)
+    (hB : ∀ j, ∀ w ∈ (B.comp j).support, rad w ≤ R₂) :
+    ∀ i, ∀ u ∈ ((KJet.mul θ A B).comp i).support, rad u ≤ R₁ + R₂ := by
+  have a0 := hA 0
+  have a1 := hA 1
+  have a2 := hA 2
+  have b0 := hB 0
+  have b1 := hB 1
+  have b2 := hB 2
+  simp only [KJet.comp, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at a0 a1 a2 b0 b1 b2
+  have w := fun g {k l : (ι → ℤ) →₀ Matrix n n ℂ} (hk : ∀ v ∈ k.support, rad v ≤ R₁)
+    (hl : ∀ w ∈ l.support, rad w ≤ R₂) ↦ rad_le_of_mem_support_wconv g hk hl
+  intro i
+  fin_cases i <;> simp only [KJet.comp, KJet.mul, Fin.isValue, Fin.zero_eta, Fin.mk_one,
+    Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.tail_cons, Matrix.head_cons]
+  · exact w _ a0 b0
+  · exact rad_le_of_mem_support_add (rad_le_of_mem_support_add (w _ a0 b1) (w _ a1 b0))
+      (w _ a0 b0)
+  · exact rad_le_of_mem_support_add (rad_le_of_mem_support_add (rad_le_of_mem_support_add
+      (rad_le_of_mem_support_add (rad_le_of_mem_support_add (w _ a0 b2) (w _ a1 b1))
+        (w _ a2 b0)) (w _ a0 b1)) (w _ a1 b0)) (w _ a0 b0)
+
+omit [DecidableEq ι] in
+theorem rad_pow_comp_le (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (J : KJet ι n) {r : ℕ}
+    (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) (N : ℕ) :
+    ∀ i, ∀ u ∈ ((KJet.pow θ J N).comp i).support, rad u ≤ N * r := by
+  induction N with
+  | zero =>
+    intro i u hu
+    fin_cases i
+    · have : u = 0 := by
+        by_contra h
+        simp [KJet.pow, KJet.one, KJet.comp, Ne.symm h] at hu
+      simp [this, rad]
+    · simp [KJet.pow, KJet.one, KJet.comp] at hu
+    · simp [KJet.pow, KJet.one, KJet.comp] at hu
+  | succ N ih =>
+    intro i u hu
+    have := rad_mul_comp θ J (KJet.pow θ J N) hJ ih i u hu
+    rw [Nat.succ_mul]
+    omega
+
+omit [DecidableEq ι] in
+theorem norm_le_of_rad (Θ : ι → ι → ℝ) {r R : ℕ} {v w : ι → ℤ} (hv : rad v ≤ r)
+    (hw : rad w ≤ R) : |intPhase Θ v w| ≤ (∑ a, ∑ b, |Θ a b|) * r * R := by
+  refine (abs_intPhase_le Θ v w).trans ?_
+  have h0 : 0 ≤ ∑ a, ∑ b, |Θ a b| := by positivity
+  have h1 : (rad v : ℝ) ≤ r := by exact_mod_cast hv
+  have h2 : (rad w : ℝ) ≤ R := by exact_mod_cast hw
+  gcongr
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem l1_add₆_le (x₁ x₂ x₃ x₄ x₅ x₆ : (ι → ℤ) →₀ Matrix n n ℂ) :
+    l1 (x₁ + x₂ + x₃ + x₄ + x₅ + x₆) ≤
+      l1 x₁ + l1 x₂ + l1 x₃ + l1 x₄ + l1 x₅ + l1 x₆ := by
+  refine (l1_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (l1_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (l1_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (l1_add_le _ _).trans (add_le_add ?_ le_rfl)
+  exact l1_add_le _ _
+
+omit [DecidableEq ι] in
+/-- **The kernels of the powers of a kernel jet grow at most exponentially**. -/
+theorem exists_l1_pow_comp_le (Θ : ι → ι → ℝ) (J : KJet ι n) {r : ℕ}
+    (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) :
+    ∃ D L : ℝ, 0 ≤ D ∧ 1 ≤ L ∧ ∀ N i, l1 ((KJet.pow (intPhase Θ) J N).comp i) ≤ D * L ^ N := by
+  classical
+  obtain ⟨c, hc_def⟩ : ∃ c, c = l1 (Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)) := ⟨_, rfl⟩
+  obtain ⟨a0, ha0⟩ : ∃ x, x = l1 J.k₀ := ⟨_, rfl⟩
+  obtain ⟨a1, ha1⟩ : ∃ x, x = l1 J.k₁ := ⟨_, rfl⟩
+  obtain ⟨a2, ha2⟩ : ∃ x, x = l1 J.k₂ := ⟨_, rfl⟩
+  obtain ⟨T, hT_def⟩ : ∃ T, T = (∑ a, ∑ b, |Θ a b|) * r * r := ⟨_, rfl⟩
+  have hc : 0 ≤ c := hc_def ▸ l1_nonneg _
+  have ha0' : 0 ≤ a0 := ha0 ▸ l1_nonneg _
+  have ha1' : 0 ≤ a1 := ha1 ▸ l1_nonneg _
+  have ha2' : 0 ≤ a2 := ha2 ▸ l1_nonneg _
+  have hT : 0 ≤ T := by rw [hT_def]; positivity
+  obtain ⟨K, hK_def⟩ : ∃ K, K = a0 + a1 + a2 := ⟨_, rfl⟩
+  obtain ⟨Λ, hΛ_def⟩ : ∃ Λ, Λ = 4 * (1 + T) * (K + 1) := ⟨_, rfl⟩
+  have hK : 0 ≤ K := by rw [hK_def]; positivity
+  have hK0 : a0 ≤ K := by rw [hK_def]; linarith
+  have hK1 : a1 ≤ K := by rw [hK_def]; linarith
+  have hK2 : a2 ≤ K := by rw [hK_def]; linarith
+  have hΛ0 : 0 ≤ Λ := by rw [hΛ_def]; positivity
+  have hΛ1 : 1 ≤ Λ := by rw [hΛ_def]; nlinarith
+  have hKΛ : K ≤ Λ := by rw [hΛ_def]; nlinarith
+  have hTKΛ : (1 + T) * K ≤ Λ := by rw [hΛ_def]; nlinarith
+  have h1TΛ : 1 + T ≤ Λ := by rw [hΛ_def]; nlinarith
+  have hT2KΛ : (1 + T) ^ 2 * K ≤ Λ ^ 2 := by rw [hΛ_def]; nlinarith
+  have h6K : 6 * K ≤ Λ ^ 2 := by rw [hΛ_def]; nlinarith
+  have h3K : 3 * K ≤ Λ := by rw [hΛ_def]; nlinarith
+  have hθ (N : ℕ) (i j : Fin 3) (v : ι → ℤ) (hv : v ∈ (J.comp i).support) (w : ι → ℤ)
+      (hw : w ∈ ((KJet.pow (intPhase Θ) J N).comp j).support) :
+      |intPhase Θ v w| ≤ T * N := by
+    have := norm_le_of_rad Θ (hJ i v hv) (rad_pow_comp_le _ J hJ N j w hw)
+    rw [hT_def]
+    push_cast at this
+    linarith
+  have hBern (N : ℕ) : T * N ≤ (1 + T) ^ N := by
+    have := one_add_le_pow_of_two_add_nonneg (a := T) (by linarith) N
+    nlinarith
+  have hw1 (k l : (ι → ℤ) →₀ Matrix n n ℂ) : l1 (wconv 1 k l) ≤ l1 k * l1 l := by
+    have := l1_wconv_le 1 k l 1 fun _ _ _ _ ↦ by simp
+    linarith
+  have hwθ (N : ℕ) (i j : Fin 3) : l1 (wconv (fun v w ↦ I * (intPhase Θ v w : ℂ)) (J.comp i)
+      ((KJet.pow (intPhase Θ) J N).comp j)) ≤
+        T * N * (l1 (J.comp i) * l1 ((KJet.pow (intPhase Θ) J N).comp j)) :=
+    l1_wconv_le _ _ _ _ fun v hv w hw ↦ by
+      rw [norm_mul, norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
+      exact hθ N i j v hv w hw
+  have hwθ2 (N : ℕ) : l1 (wconv (fun v w ↦ -(intPhase Θ v w : ℂ) ^ 2 / 2) (J.comp 0)
+      ((KJet.pow (intPhase Θ) J N).comp 0)) ≤
+        (T * N) ^ 2 * (l1 (J.comp 0) * l1 ((KJet.pow (intPhase Θ) J N).comp 0)) :=
+    l1_wconv_le _ _ _ _ fun v hv w hw ↦ by
+      rw [norm_div, norm_neg, norm_pow, Complex.norm_real, Real.norm_eq_abs, Complex.norm_two]
+      have h := hθ N 0 0 v hv w hw
+      have h' : |intPhase Θ v w| ^ 2 ≤ (T * N) ^ 2 :=
+        pow_le_pow_left₀ (abs_nonneg _) h 2
+      have : (0 : ℝ) ≤ |intPhase Θ v w| ^ 2 := by positivity
+      linarith
+  have hclaim (N : ℕ) : l1 ((KJet.pow (intPhase Θ) J N).comp 0) ≤ c * K ^ N ∧
+      l1 ((KJet.pow (intPhase Θ) J N).comp 1) ≤ c * Λ ^ N ∧
+      l1 ((KJet.pow (intPhase Θ) J N).comp 2) ≤ c * (Λ ^ 2) ^ N := by
+    induction N with
+    | zero =>
+      refine ⟨?_, ?_, ?_⟩
+      · simp [KJet.pow, KJet.one, KJet.comp, hc_def]
+      · simp [KJet.pow, KJet.one, KJet.comp, l1, hc]
+      · simp [KJet.pow, KJet.one, KJet.comp, l1, hc]
+    | succ N ih =>
+      obtain ⟨i0, i1, i2⟩ := ih
+      obtain ⟨p0, hp0_def⟩ : ∃ x, x = l1 ((KJet.pow (intPhase Θ) J N).comp 0) := ⟨_, rfl⟩
+      obtain ⟨p1, hp1_def⟩ : ∃ x, x = l1 ((KJet.pow (intPhase Θ) J N).comp 1) := ⟨_, rfl⟩
+      obtain ⟨p2, hp2_def⟩ : ∃ x, x = l1 ((KJet.pow (intPhase Θ) J N).comp 2) := ⟨_, rfl⟩
+      rw [← hp0_def] at i0
+      rw [← hp1_def] at i1
+      rw [← hp2_def] at i2
+      have hp0 : 0 ≤ p0 := hp0_def ▸ l1_nonneg _
+      have hp1 : 0 ≤ p1 := hp1_def ▸ l1_nonneg _
+      have hp2 : 0 ≤ p2 := hp2_def ▸ l1_nonneg _
+      have hKN0 : 0 ≤ K ^ N := pow_nonneg hK N
+      have hΛN0 : 0 ≤ Λ ^ N := pow_nonneg hΛ0 N
+      have hKN : K ^ N ≤ Λ ^ N := pow_le_pow_left₀ hK hKΛ N
+      have hTK : (1 + T) ^ N * K ^ N ≤ Λ ^ N := by
+        rw [← mul_pow]
+        exact pow_le_pow_left₀ (by positivity) hTKΛ N
+      have hTK2 : (1 + T) ^ N * (1 + T) ^ N * K ^ N ≤ (Λ ^ 2) ^ N := by
+        rw [← mul_pow, ← mul_pow, ← sq]
+        exact pow_le_pow_left₀ (by positivity) hT2KΛ N
+      have hΛΛ : Λ ≤ Λ ^ 2 := by
+        rw [sq]
+        exact le_mul_of_one_le_left hΛ0 hΛ1
+      have hΛN : Λ ^ N ≤ (Λ ^ 2) ^ N := pow_le_pow_left₀ hΛ0 hΛΛ N
+      have h1T : (1 + T) ^ N * Λ ^ N ≤ (Λ ^ 2) ^ N := by
+        rw [← mul_pow, sq]
+        exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right h1TΛ hΛ0) N
+      have hBN := hBern N
+      have hTN0 : 0 ≤ T * N := by positivity
+      have h1TN : 0 ≤ (1 + T) ^ N := by positivity
+      have hJ0 : l1 (J.comp 0) = a0 := ha0.symm
+      have hJ1 : l1 (J.comp 1) = a1 := ha1.symm
+      have hJ2 : l1 (J.comp 2) = a2 := ha2.symm
+      have hP0 : l1 ((KJet.pow (intPhase Θ) J N).comp 0) = p0 := hp0_def.symm
+      have hP1 : l1 ((KJet.pow (intPhase Θ) J N).comp 1) = p1 := hp1_def.symm
+      have hP2 : l1 ((KJet.pow (intPhase Θ) J N).comp 2) = p2 := hp2_def.symm
+      have hc0 : (KJet.pow (intPhase Θ) J (N + 1)).comp 0 =
+          wconv 1 (J.comp 0) ((KJet.pow (intPhase Θ) J N).comp 0) := rfl
+      have hc1 : (KJet.pow (intPhase Θ) J (N + 1)).comp 1 =
+          wconv 1 (J.comp 0) ((KJet.pow (intPhase Θ) J N).comp 1) +
+            wconv 1 (J.comp 1) ((KJet.pow (intPhase Θ) J N).comp 0) +
+            wconv (fun v w ↦ I * (intPhase Θ v w : ℂ)) (J.comp 0)
+              ((KJet.pow (intPhase Θ) J N).comp 0) := rfl
+      have hc2 : (KJet.pow (intPhase Θ) J (N + 1)).comp 2 =
+          wconv 1 (J.comp 0) ((KJet.pow (intPhase Θ) J N).comp 2) +
+            wconv 1 (J.comp 1) ((KJet.pow (intPhase Θ) J N).comp 1) +
+            wconv 1 (J.comp 2) ((KJet.pow (intPhase Θ) J N).comp 0) +
+            wconv (fun v w ↦ I * (intPhase Θ v w : ℂ)) (J.comp 0)
+              ((KJet.pow (intPhase Θ) J N).comp 1) +
+            wconv (fun v w ↦ I * (intPhase Θ v w : ℂ)) (J.comp 1)
+              ((KJet.pow (intPhase Θ) J N).comp 0) +
+            wconv (fun v w ↦ -(intPhase Θ v w : ℂ) ^ 2 / 2) (J.comp 0)
+              ((KJet.pow (intPhase Θ) J N).comp 0) := rfl
+      refine ⟨?_, ?_, ?_⟩
+      · rw [hc0]
+        refine (hw1 _ _).trans ?_
+        rw [hJ0, hP0, pow_succ]
+        have := mul_le_mul hK0 i0 hp0 hK
+        linarith [this, show K * (c * K ^ N) = c * (K ^ N * K) by ring]
+      · rw [hc1]
+        refine (l1_add_le _ _).trans ?_
+        refine (add_le_add (l1_add_le _ _) (hwθ N 0 0)).trans ?_
+        refine (add_le_add (add_le_add (hw1 _ _) (hw1 _ _)) le_rfl).trans ?_
+        rw [hJ0, hJ1, hP0, hP1, pow_succ]
+        have e1 : a0 * p1 ≤ K * (c * Λ ^ N) := mul_le_mul hK0 i1 hp1 hK
+        have e2 : a1 * p0 ≤ K * (c * Λ ^ N) :=
+          mul_le_mul hK1 (i0.trans (mul_le_mul_of_nonneg_left hKN hc)) hp0 hK
+        have e3 : T * N * (a0 * p0) ≤ (1 + T) ^ N * (K * (c * K ^ N)) :=
+          mul_le_mul hBN (mul_le_mul hK0 i0 hp0 hK) (by positivity) h1TN
+        have e3' : (1 + T) ^ N * (K * (c * K ^ N)) ≤ K * (c * Λ ^ N) := by
+          have := mul_le_mul_of_nonneg_left hTK (mul_nonneg hK hc)
+          linarith [this, show (1 + T) ^ N * (K * (c * K ^ N)) =
+            K * c * ((1 + T) ^ N * K ^ N) by ring, show K * (c * Λ ^ N) = K * c * Λ ^ N by ring]
+        have e4 : 3 * K * (c * Λ ^ N) ≤ Λ * (c * Λ ^ N) :=
+          mul_le_mul_of_nonneg_right h3K (by positivity)
+        linarith [e1, e2, e3, e3', e4, show Λ * (c * Λ ^ N) = c * (Λ ^ N * Λ) by ring]
+      · rw [hc2]
+        refine (l1_add₆_le _ _ _ _ _ _).trans ?_
+        refine (add_le_add (add_le_add (add_le_add (add_le_add (add_le_add (hw1 _ _)
+          (hw1 _ _)) (hw1 _ _)) (hwθ N 0 1)) (hwθ N 1 0)) (hwθ2 N)).trans ?_
+        rw [hJ0, hJ1, hJ2, hP0, hP1, hP2,
+          show (Λ ^ 2) ^ (N + 1) = (Λ ^ 2) ^ N * Λ ^ 2 from pow_succ _ _]
+        obtain ⟨X, hX_def⟩ : ∃ X, X = c * (Λ ^ 2) ^ N := ⟨_, rfl⟩
+        have hX : 0 ≤ X := by rw [hX_def]; positivity
+        have f1 : a0 * p2 ≤ K * X := hX_def ▸ mul_le_mul hK0 i2 hp2 hK
+        have f2 : a1 * p1 ≤ K * X :=
+          hX_def ▸ mul_le_mul hK1 (i1.trans (mul_le_mul_of_nonneg_left hΛN hc)) hp1 hK
+        have f3 : a2 * p0 ≤ K * X :=
+          hX_def ▸ mul_le_mul hK2 (i0.trans (mul_le_mul_of_nonneg_left (hKN.trans hΛN) hc))
+            hp0 hK
+        have f4 : T * N * (a0 * p1) ≤ K * X := by
+          have g : T * N * (a0 * p1) ≤ (1 + T) ^ N * (K * (c * Λ ^ N)) :=
+            mul_le_mul hBN (mul_le_mul hK0 i1 hp1 hK) (by positivity) h1TN
+          have g' := mul_le_mul_of_nonneg_left h1T (mul_nonneg hK hc)
+          rw [hX_def]
+          linarith [g, g', show (1 + T) ^ N * (K * (c * Λ ^ N)) =
+            K * c * ((1 + T) ^ N * Λ ^ N) by ring,
+            show K * (c * (Λ ^ 2) ^ N) = K * c * (Λ ^ 2) ^ N by ring]
+        have f5 : T * N * (a1 * p0) ≤ K * X := by
+          have g : T * N * (a1 * p0) ≤ (1 + T) ^ N * (K * (c * K ^ N)) :=
+            mul_le_mul hBN (mul_le_mul hK1 i0 hp0 hK) (by positivity) h1TN
+          have g' := mul_le_mul_of_nonneg_left (hTK.trans hΛN) (mul_nonneg hK hc)
+          rw [hX_def]
+          linarith [g, g', show (1 + T) ^ N * (K * (c * K ^ N)) =
+            K * c * ((1 + T) ^ N * K ^ N) by ring,
+            show K * (c * (Λ ^ 2) ^ N) = K * c * (Λ ^ 2) ^ N by ring]
+        have f6 : (T * N) ^ 2 * (a0 * p0) ≤ K * X := by
+          have hsq : (T * N) ^ 2 ≤ (1 + T) ^ N * (1 + T) ^ N := by
+            rw [sq]
+            exact mul_le_mul hBN hBN hTN0 h1TN
+          have g : (T * N) ^ 2 * (a0 * p0) ≤ (1 + T) ^ N * (1 + T) ^ N * (K * (c * K ^ N)) :=
+            mul_le_mul hsq (mul_le_mul hK0 i0 hp0 hK) (by positivity) (by positivity)
+          have g' := mul_le_mul_of_nonneg_left hTK2 (mul_nonneg hK hc)
+          rw [hX_def]
+          linarith [g, g', show (1 + T) ^ N * (1 + T) ^ N * (K * (c * K ^ N)) =
+            K * c * ((1 + T) ^ N * (1 + T) ^ N * K ^ N) by ring,
+            show K * (c * (Λ ^ 2) ^ N) = K * c * (Λ ^ 2) ^ N by ring]
+        have f7 : 6 * K * X ≤ Λ ^ 2 * X := mul_le_mul_of_nonneg_right h6K hX
+        have f8 : Λ ^ 2 * X = c * ((Λ ^ 2) ^ N * Λ ^ 2) := by rw [hX_def]; ring
+        linarith [f1, f2, f3, f4, f5, f6, f7, f8]
+  have hΛΛ : Λ ≤ Λ ^ 2 := by
+    rw [sq]
+    exact le_mul_of_one_le_left hΛ0 hΛ1
+  refine ⟨c, Λ ^ 2, hc, one_le_pow₀ hΛ1, fun N i ↦ ?_⟩
+  obtain ⟨i0, i1, i2⟩ := hclaim N
+  have hKN : K ^ N ≤ (Λ ^ 2) ^ N := pow_le_pow_left₀ hK (hKΛ.trans hΛΛ) N
+  have hΛN : Λ ^ N ≤ (Λ ^ 2) ^ N := pow_le_pow_left₀ hΛ0 hΛΛ N
+  fin_cases i
+  · exact i0.trans (mul_le_mul_of_nonneg_left hKN hc)
+  · exact i1.trans (mul_le_mul_of_nonneg_left hΛN hc)
+  · exact i2
+
+
+end Powers
+
 end MagneticKernel
