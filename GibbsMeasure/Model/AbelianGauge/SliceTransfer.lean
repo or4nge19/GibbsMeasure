@@ -318,6 +318,51 @@ theorem lintegral_fibreDensity_heat (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) :
   · exact ae_of_all _ fun x ↦ Finset.prod_nonneg fun b _ ↦
       ProbabilityTheory.gaussianPDFReal_nonneg _ _ _
 
+/-- **The heat semigroup on the configurations** ([LP] (81), `K^{1/2} K^{1/2} = K` at the level
+of the electric kernels): `∫ g_s^♯(c - c'') g_t^♯(c'' - c') dc'' = g_{s+t}^♯(c - c')`. -/
+theorem lintegral_fibreDensity_heat_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠ 0) (ht : t ≠ 0)
+    (c c' : Configuration e r k) :
+    ∫⁻ c'', fibreDensity e r k
+        (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 s (x b))) (c - c'') *
+      fibreDensity e r k
+        (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b))) (c'' - c') =
+    fibreDensity e r k
+      (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 (s + t) (x b)))
+      (c - c') := by
+  set Gs := fun x : CubicalCell X ι k → ℝ ↦
+    ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 s (x b))
+  set Gt := fun x : CubicalCell X ι k → ℝ ↦
+    ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b))
+  have hGs : Measurable Gs := measurable_ofReal_prod_gaussianPDFReal s
+  have hGt : Measurable Gt := measurable_ofReal_prod_gaussianPDFReal t
+  have hsub := measurable_sub_configuration (e := e) (k := k) hr.ne'
+  -- translate the variable by `c'`
+  have h1 : ∫⁻ c'', fibreDensity e r k Gs (c - c'') * fibreDensity e r k Gt (c'' - c') =
+      ∫⁻ c'', fibreDensity e r k Gs (c - c' - c'') * fibreDensity e r k Gt c'' := by
+    have hF : Measurable fun c'' ↦ fibreDensity e r k Gs (c - c'') *
+        fibreDensity e r k Gt (c'' - c') :=
+      ((measurable_fibreDensity hGs).comp (hsub.comp (measurable_const.prodMk measurable_id))).mul
+        ((measurable_fibreDensity hGt).comp (hsub.comp (measurable_id.prodMk measurable_const)))
+    rw [← (measurePreserving_add_right hr c').lintegral_comp hF]
+    refine lintegral_congr fun c'' ↦ ?_
+    simp only [add_sub_cancel_right]
+    congr 2
+    abel
+  -- unfold along the real translations
+  have h2 : ∫⁻ c'', fibreDensity e r k Gs (c - c' - c'') * fibreDensity e r k Gt c'' =
+      ∫⁻ x, fibreDensity e r k (fun y ↦ Gs (y - x) * Gt x) (c - c') := by
+    have hφ : Measurable fun c'' ↦ fibreDensity e r k Gs (c - c' - c'') :=
+      (measurable_fibreDensity hGs).comp (hsub.comp (measurable_const.prodMk measurable_id))
+    rw [lintegral_mul_fibreDensity hr hφ hGt]
+    refine lintegral_congr fun x ↦ ?_
+    rw [fibreDensity_sub_realShift hr.ne', mul_comm, ← fibreDensity_const_mul hr.ne']
+    simp only [mul_comm]
+  rw [h1, h2, lintegral_fibreDensity_comm hr.ne' ?_]
+  · congr 1
+    funext y
+    exact ProbabilityTheory.lintegral_ofReal_prod_gaussianPDFReal_mul hs ht y
+  · exact (hGs.comp (measurable_snd.sub measurable_fst)).mul (hGt.comp measurable_fst)
+
 /-! ### [LP] (83): the slice operators are Hilbert–Schmidt -/
 
 /-- **[LP] (83)**: the kernel of `X_b = K^{1/2} M_b` is square integrable, for every real

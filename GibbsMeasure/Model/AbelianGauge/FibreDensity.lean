@@ -304,6 +304,49 @@ theorem lintegral_fibreDensity (hr : 0 < r) {h : (CubicalCell X ι k → ℝ) �
     (hh : Measurable h) : ∫⁻ c, fibreDensity e r k h c = ∫⁻ x, h x := by
   simpa using lintegral_mul_fibreDensity hr (φ := fun _ ↦ 1) measurable_const hh
 
+/-- **Translating the argument by a real translation translates the function**:
+`h^♯(d - [x, 0]) = (h(· - x))^♯(d)`. -/
+theorem fibreDensity_sub_realShift (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℝ≥0∞)
+    (d : Configuration e r k) (x : CubicalCell X ι k → ℝ) :
+    fibreDensity e r k h (d - realShift e r k x) = fibreDensity e r k (fun y ↦ h (y - x)) d := by
+  induction d using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [realShift_apply, ← QuotientAddGroup.mk_sub, Prod.mk_sub_mk, sub_zero, fibreDensity_mk hr,
+      fibreDensity_mk hr]
+    refine tsum_congr fun n ↦ ?_
+    congr 2
+    funext b
+    simp only [Pi.sub_apply]
+    ring
+
+/-- The fibre density is linear: `(a h)^♯ = a h^♯`. -/
+theorem fibreDensity_const_mul (hr : r ≠ 0) (a : ℝ≥0∞) (h : (CubicalCell X ι k → ℝ) → ℝ≥0∞)
+    (d : Configuration e r k) :
+    fibreDensity e r k (fun y ↦ a * h y) d = a * fibreDensity e r k h d := by
+  induction d using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [fibreDensity_mk hr, fibreDensity_mk hr, ← ENNReal.tsum_mul_left]
+    refine tsum_congr fun n ↦ ?_
+    split_ifs <;> simp
+
+/-- **Tonelli for the fibre density**: `∫ (H x)^♯ dμ(x) = (∫ H x dμ(x))^♯`. -/
+theorem lintegral_fibreDensity_comm (hr : r ≠ 0) {Y : Type*} [MeasurableSpace Y] {μ : Measure Y}
+    {H : Y → (CubicalCell X ι k → ℝ) → ℝ≥0∞} (hH : Measurable (Function.uncurry H))
+    (d : Configuration e r k) :
+    ∫⁻ x, fibreDensity e r k (H x) d ∂μ = fibreDensity e r k (fun y ↦ ∫⁻ x, H x y ∂μ) d := by
+  induction d using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    simp only [fibreDensity_mk hr]
+    rw [lintegral_tsum fun n ↦ ?_]
+    · refine tsum_congr fun n ↦ ?_
+      split_ifs <;> simp
+    · split_ifs
+      · exact (hH.comp (measurable_id.prodMk measurable_const)).aemeasurable
+      · exact aemeasurable_const
+
 /-- **The bound by the full lattice periodization**: `h^♯[A, z] ≤ ∑_n h(A + r n)`. -/
 theorem fibreDensity_le_tsum (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℝ≥0∞)
     (A : CubicalCell X ι k → ℝ) (z : cocycles ℤ e (k + 1)) :

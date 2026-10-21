@@ -149,4 +149,30 @@ theorem integral_prod_gaussianPDFReal_mul_prod_gaussianPDFReal {v₁ v₂ : ℝ�
     (fun l y ↦ gaussianPDFReal 0 v₁ (x l - y) * gaussianPDFReal 0 v₂ (y - z l))]
   simp only [integral_gaussianPDFReal_mul_gaussianPDFReal h₁ h₂]
 
+/-- **The convolution semigroup on `L → ℝ`, in `ℝ≥0∞`**:
+`∫ g_s^{⊗L}(y - x) g_t^{⊗L}(x) dx = g_{s+t}^{⊗L}(y)`. -/
+theorem lintegral_ofReal_prod_gaussianPDFReal_mul {v₁ v₂ : ℝ≥0} (h₁ : v₁ ≠ 0) (h₂ : v₂ ≠ 0)
+    (y : L → ℝ) :
+    ∫⁻ x : L → ℝ, ENNReal.ofReal (∏ l, gaussianPDFReal 0 v₁ (y l - x l)) *
+        ENNReal.ofReal (∏ l, gaussianPDFReal 0 v₂ (x l)) =
+      ENNReal.ofReal (∏ l, gaussianPDFReal 0 (v₁ + v₂) (y l)) := by
+  have hnn : ∀ (v : ℝ≥0) (x : L → ℝ), 0 ≤ ∏ l, gaussianPDFReal 0 v (x l) :=
+    fun v x ↦ Finset.prod_nonneg fun l _ ↦ gaussianPDFReal_nonneg 0 v _
+  have hint : Integrable (fun x : L → ℝ ↦
+      (∏ l, gaussianPDFReal 0 v₁ (y l - x l)) * ∏ l, gaussianPDFReal 0 v₂ (x l)) := by
+    refine (Integrable.fintype_prod (f := fun _ ↦ gaussianPDFReal 0 v₂)
+      fun _ ↦ integrable_gaussianPDFReal 0 v₂).bdd_mul (c := (√(2 * π * v₁))⁻¹ ^ Fintype.card L)
+      ?_ (ae_of_all _ fun x ↦ ?_)
+    · exact (Finset.measurable_prod _ fun l _ ↦ (measurable_gaussianPDFReal 0 v₁).comp
+        (measurable_const.sub (measurable_pi_apply l))).aestronglyMeasurable
+    · rw [Real.norm_of_nonneg (hnn v₁ _)]
+      exact prod_gaussianPDFReal_le v₁ (fun l ↦ y l - x l)
+  simp only [← ENNReal.ofReal_mul (hnn v₁ _)]
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun x ↦
+    mul_nonneg (hnn v₁ _) (hnn v₂ _))]
+  congr 1
+  have h := integral_prod_gaussianPDFReal_mul_prod_gaussianPDFReal h₁ h₂ y 0
+  simp only [Pi.zero_apply, sub_zero] at h
+  exact h
+
 end ProbabilityTheory
