@@ -30,11 +30,11 @@ with `c_b > 0` depending only on the dimension, the weights and `ρ`.
 * `sum_norm_sub_mean_sq_le_chamberEnergyOn` (chamber-poincare): on a set `E` of photon sites,
   `‖f - P_E f‖²_E ≤ (c_E / c_* + 1/λ_int) (f, 𝓛_A f)_E` from a photon Poincaré constant `c_E`.
 
-## Not proved here
+## Related files
 
-The photon Poincaré inequality `c_E = ℓ_E²/8` on cubes that the chamber Poincaré inequality
-`sum_norm_sub_mean_sq_le_chamberEnergyOn` takes as its input. The passage from the fibres to the
-torus is `Model/ChamberDirac/Bloch`.
+The photon Poincaré constant `c_E = ℓ_E²/8` on cubes, the input of
+`sum_norm_sub_mean_sq_le_chamberEnergyOn`, is `Model/ChamberDirac/CubePoincare`; the passage from
+the fibres to the torus is `Model/ChamberDirac/Bloch`.
 
 ## References
 
