@@ -16,7 +16,9 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 
 On a constant curvature background `U_f = exp (i a t₀)` (`ConstantCurvature.lean`), in the sector
 of charge `q = τ_j - τ_k` and centre `c = (τ_j + τ_k)/2`, the Wilson Hessian plus the Feynman
-gauge-fixing form has the reduced symbol `gluonSymbol q c f` (`φ_{ρσ} = q f_{ρσ}`):
+gauge-fixing form has the reduced symbol `gluonSymbol q c f` (`φ_{ρσ} = q f_{ρσ}`): it is the
+Hermitian part of the symbol of the sector operator of the Feynman-gauge form
+(`feynmanForm_curvatureField`, `hermPart_feynmanKernelSymbol` in `FeynmanOperator.lean`).
 
 * diagonal: `∑_{σ ≠ ρ} 2 cos(c f_{ρσ}) (cos(φ_{ρσ}/2) - cos(κ_σ + φ_{ρσ}/2)) + 2 - 2 cos κ_ρ`
   (`diagPlaneTerm`, the plaquettes through `ρ`, and the gauge fixing);

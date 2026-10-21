@@ -44,11 +44,12 @@ three derivatives (`Jet3`: `φ₀, …, φ₃`), put
   `φ(H)_⋆ ⋆ ψ(H)_⋆ = (φψ)(H)_⋆`, the product `φψ` with its derivatives by the Leibniz rule
   (`Jet3.mul`), for antisymmetric `θ`. The proof is a direct computation: the terms of first
   order in `θ` cancel by antisymmetry, those of second order regroup by the Leibniz rule.
-* `funCalc_id`: `λ(H)_⋆ = H`; `funCalc_const`: constants go to constants.
+* `funCalc_addConst_zero`: `λ(H)_⋆ = H`; `funCalc_addConst`: `(λ + m)(H)_⋆ = H + m`;
+  `funCalc_const`: constants go to constants.
 * `star_funCalc_resolvent`: **the resolvent** `(λ + m)⁻¹(H)_⋆` is the `⋆`-inverse of `H + m`.
 * `hasDerivAt_funCalc`: `φ(H)_⋆` is differentiable in a parameter of `φ`. Hence
-  `hasDerivAt_funCalc_log_c₂`: the coefficient of `θ²` of `log(λ + m)(H)_⋆` has `m`-derivative
-  that of the resolvent, and `hasDerivAt_funCalc_expNeg`: the heat semigroup
+  `hasDerivAt_funCalc_log`: the coefficients of `log(λ + m)(H)_⋆` have `m`-derivatives those
+  of the resolvent, and `hasDerivAt_funCalc_expNeg`: the heat semigroup
   `U(σ) = e^{-σλ}(H)_⋆` solves `∂_σ U = -H ⋆ U`.
 
 The functional calculus on second-order jets is the second-order magnetic calculus of the

@@ -15,7 +15,9 @@ The *reference functional* of the lattice one-loop law is
 `-½ log det (D²_W + η²) + log det (Δ₀ + η²)`: `D²_W` the Wilson Hessian in background Feynman
 gauge, `Δ₀` the Faddeev–Popov operator. On a constant curvature background `f t₀` (`t₀ = diag τ`)
 both split into the sectors `(j, k)` of charge `q = τ_j - τ_k` (`SectorHessian.lean`,
-`ConstantCurvature.lean`), with reduced symbols `ε + H⁽¹⁾ + H⁽²⁾` (`GluonSymbol.lean`) and `ε`.
+`ConstantCurvature.lean`), with reduced symbols `ε + H⁽¹⁾ + H⁽²⁾` (`GluonSymbol.lean`;
+`feynmanForm_curvatureField`, `hermPart_feynmanKernelSymbol`) and `ε`
+(`ghostForm_curvatureField`, `ghostKernelSymbol_chargePhase`).
 The coefficient of `f²` of the trace per cell of the logarithm is `MagneticSymbol.logDetCoeff`.
 
 * `sectorReference q c f η`: the coefficient of `f²` of the reference functional per cell in the
