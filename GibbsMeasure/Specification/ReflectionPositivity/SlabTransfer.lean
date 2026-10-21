@@ -37,30 +37,36 @@ pressure of a model whose partition functions are traces of powers.
 * `pressureError` ([M] Theorem 8.10): a chain `Z₁ ≤ Z₂ ≤ Z₃ ≤ Z₄` between the cubic torus and the
   elongated coordinate torus of the same volume has `0 ≤ Δ ≤ f(n/2, n/2, n/2) - f_∞`, and every
   logarithmic ratio in the chain is at most `n³ Δ`.
-* [LP] Proposition 4.4, first part: with the pressure trace `Z = Tr (Y⋆ Y)^{n₁}` (75) in each
-  side, `u = log Z` has `p u(q) ≤ q u(p)` (`mul_log_trace_pow_le`, `HasAntitoneRatioOn`) and is
-  convex in each side (`mul_log_trace_pow_le_add`, `IsSeparatelyConvexOn`); the pressure
-  `u / (n₁ n₂ n₃)` is then non-increasing in each side (`div_prod_le_div_prod`) and converges to
-  its finite infimum as all sides tend to infinity (`tendsto_div_prod_add_atTop`).
+* [LP] Proposition 4.4, first part: with the pressure trace `Z = Tr (Y⋆ Y)^{n₁}`
+  (`eq:slab-pressure-trace`) in each side, `u = log Z` has `p u(q) ≤ q u(p)`
+  (`mul_log_trace_pow_le`, `HasAntitoneRatioOn`) and is convex in each side
+  (`mul_log_trace_pow_le_add`, `IsSeparatelyConvexOn`); the pressure `u / (n₁ n₂ n₃)` is then
+  non-increasing in each side (`div_prod_le_div_prod`) and converges to its finite infimum as
+  all sides tend to infinity (`tendsto_div_prod_add_atTop`).
 
 ## Owed for the lattice instances
 
-The closing trace (7.21), the slab rules (7.18)–(7.20) and the Hilbert–Schmidt property of the
-slab operators are [M] Theorem 7.17, on the mirror Hilbert spaces `L²(𝒴_c, μ_c)` of §7.5; the
-straightening geometry (closing vectors, cell representatives, box embeddings) is [M] Lemma 8.2,
-Proposition 8.6 and the proof of Theorem 8.7. They are not formalized here.
+The closing trace `eq:slab-trace`, the slab rules `eq:slab-operator-rules` and the
+Hilbert–Schmidt property of the slab operators are [LP] Proposition 4.1 `thm:slab-operators`
+(= [M] Theorem 7.17), on the mirror Hilbert spaces `𝓗(c) = L²(Y_c, μ_c)`; the straightening
+geometry (closing vectors `eq:slab-straight-vector`, cell representatives, box embeddings) is in
+the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2, Proposition 8.6, Theorem 8.7). The fold
+identity must be instantiated as in [LP]'s proof of Proposition 4.2, with the trace started at
+the lower boundary `c_{j-1}` of each slab (the earlier proof translated the starting slab, which
+fails when `h' n / |n|² ∉ ℤ³`). They are not formalized here.
 
 ## References
 
 * [LP] *Reflection positivity for chamber QED on the infinite lattice* (paper host, `LPM1`, the
-  current source): (64) Schatten's inequality, Proposition 4.2 (66) the fold identity and the
-  Hölder inequality with a closing twist, Proposition 4.3 (69)–(72) the chessboard estimates
-  through the straightenings (72), Proposition 4.4 (73)–(75) the partition chain, the pressure
-  error and the pressure trace.
+  current source): `eq:slab-schatten-holder` Schatten's inequality, Proposition 4.2
+  `prop:slab-fold-holder` the fold identity and the Hölder inequality with a closing twist,
+  Proposition 4.3 `thm:slab-chessboard` the chessboard estimates through the straightenings
+  `eq:slab-three-untwistings`, Proposition 4.4 `prop:slab-pressure` the partition chain, the
+  pressure error and the pressure trace.
 * [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host (the earlier
-  source): Lemma 8.1 = [LP] (64), Proposition 8.3 = [LP] Proposition 4.2, Theorem 8.7 =
-  [LP] Proposition 4.3, Lemma 8.8 and Proposition 8.9 = [LP] Proposition 4.4 (monotonicity and
-  convexity in the sides), Theorem 8.10 = [LP] Proposition 4.4 (chain and error).
+  source): Lemma 8.1 = [LP] `eq:slab-schatten-holder`, Proposition 8.3 = [LP] Proposition 4.2,
+  Theorem 8.7 = [LP] Proposition 4.3, Lemma 8.8 and Proposition 8.9 = [LP] Proposition 4.4
+  (monotonicity and convexity in the sides), Theorem 8.10 = [LP] Proposition 4.4 (chain and error).
 * [Q] *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensions*,
   Proposition 3.2, Theorem 3.3, Proposition 3.4.
 -/
@@ -188,7 +194,6 @@ theorem mul_log_trace_pow_le_add (hT : 0 ≤ T) {p m q : ℕ} (hp : 1 ≤ p) (hp
   exact hl
 
 end Pressure
-
 
 /-- **[M] Theorem 8.10, [Q] Proposition 3.4, the pressure error.** Let `f` be the pressure of the
 coordinate tori, non-increasing in each side on the box `n ≥ a` and bounded below there by `fInf`.

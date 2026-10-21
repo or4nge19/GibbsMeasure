@@ -34,8 +34,8 @@ every flux sector at once:
 * `heatFibre`: the fibre density `g_t^♯` of the product heat kernel `∏_b g_t(x_b)`
   (`ProbabilityTheory.gaussianPDFReal 0 t`), with `∫ g_t^♯ = 1` and `g_t^♯ ≤ C^{#cells}`,
   `C = sup_y ∑_j g_t(y + r j)` (`heatFibre_le`, `lintegral_heatFibre`).
-* `memLp_halfKernel_mul_magnetic`: **[LP] (83)**: for the gauge-averaged half heat kernel
-  `κ = r^{#k-cells / 2} gaugeAverage ζ g_{1/2}^♯` — the kernel of
+* `memLp_halfKernel_mul_magnetic`: **[LP] `eq:slab-shifted-hs`**: for the gauge-averaged half
+  heat kernel `κ = r^{#k-cells / 2} gaugeAverage ζ g_{1/2}^♯` — the kernel of
   `K^{1/2} = r^{v/2} e^{-|E|²/4} P_G` — and the magnetic multiplier
   `w(c) = e^{-‖F(c) + b‖²/4} N(c)` with a bounded measurable matrix `N`, the kernel
   `κ_{ζ_i}(c - c') w(c')_{ij}` of `X_b = K^{1/2} M_b` is square integrable, for every real
@@ -44,16 +44,19 @@ every flux sector at once:
 ## The flux sectors
 
 [LP] writes the slice Hilbert space as `⊕_{k ∈ ℤ} L²(ℝ^{Σ¹}/Γ_s)` after fixing the magnetic flux
-representative `k 𝟙_{σ₀}`; its Hilbert–Schmidt estimate (83) then needs the flux Gaussian (84).
+representative `k 𝟙_{σ₀}`; its Hilbert–Schmidt estimate `eq:slab-shifted-hs` then needs the flux
+Gaussian `eq:slab-flux-gaussian`.
 On `G` all magnetic integer fluxes are kept as part of the configuration (the gauge-fixed space
 is the image of `G` under a choice of flux representatives), and the magnetic Gaussian is summed
 over all fluxes cell by cell, which is [Q] (2.6) with a shift
-(`AbelianGauge.lintegral_exp_neg_sum_sq_fieldStrength_add_lt_top`); (84) is not needed.
+(`AbelianGauge.lintegral_exp_neg_sum_sq_fieldStrength_add_lt_top`); `eq:slab-flux-gaussian` is
+not needed.
 
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
-  `LPM1`), §5.1: (80)–(83).
+  `LPM1`), §5.1: `eq:slab-electric-operators`, `eq:slab-electric-square-root`,
+  `eq:slab-magnetic-multiplier`, `eq:slab-shifted-hs`.
 -/
 
 @[expose] public section
@@ -182,7 +185,7 @@ variable (e r k) in
 character of an integer charge `ζ` of the gauge parameters in degree `k`:
 `r^{-#k-cells} ∫_{a ∈ [0, r)^{k-cells}} e^{2πi⟨ζ, a⟩/r} f(c - [d a, 0]) da`. For a function of
 the slice configurations and the charge of a fermion mode this is the kernel of the gauge
-projection `P_G` composed with the convolution by `f` ([LP] (80)). -/
+projection `P_G` composed with the convolution by `f` ([LP] `eq:slab-electric-operators`). -/
 noncomputable def gaugeAverage (ζ : CubicalCell X ι k → ℤ) (f : Configuration e r (k + 1) → ℂ)
     (c : Configuration e r (k + 1)) : ℂ :=
   ((r ^ Fintype.card (CubicalCell X ι k))⁻¹ : ℝ) *
@@ -318,8 +321,9 @@ theorem lintegral_fibreDensity_heat (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) :
   · exact ae_of_all _ fun x ↦ Finset.prod_nonneg fun b _ ↦
       ProbabilityTheory.gaussianPDFReal_nonneg _ _ _
 
-/-- **The heat semigroup on the configurations** ([LP] (81), `K^{1/2} K^{1/2} = K` at the level
-of the electric kernels): `∫ g_s^♯(c - c'') g_t^♯(c'' - c') dc'' = g_{s+t}^♯(c - c')`. -/
+/-- **The heat semigroup on the configurations** ([LP] `eq:slab-electric-square-root`,
+`K^{1/2} K^{1/2} = K` at the level of the electric kernels):
+`∫ g_s^♯(c - c'') g_t^♯(c'' - c') dc'' = g_{s+t}^♯(c - c')`. -/
 theorem lintegral_fibreDensity_heat_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠ 0) (ht : t ≠ 0)
     (c c' : Configuration e r k) :
     ∫⁻ c'', fibreDensity e r k
@@ -363,13 +367,14 @@ theorem lintegral_fibreDensity_heat_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠
     exact ProbabilityTheory.lintegral_ofReal_prod_gaussianPDFReal_mul hs ht y
   · exact (hGs.comp (measurable_snd.sub measurable_fst)).mul (hGt.comp measurable_fst)
 
-/-! ### [LP] (83): the slice operators are Hilbert–Schmidt -/
+/-! ### [LP] `eq:slab-shifted-hs`: the slice operators are Hilbert–Schmidt -/
 
-/-- **[LP] (83)**: the kernel of `X_b = K^{1/2} M_b` is square integrable, for every real
-magnetic perturbation `b` and all magnetic flux sectors. The kernel is
+/-- **[LP] `eq:slab-shifted-hs`**: the kernel of `X_b = K^{1/2} M_b` is square integrable, for
+every real magnetic perturbation `b` and all magnetic flux sectors. The kernel is
 `κ_{ζ_i}(c - c') e^{-‖F(c') + b‖²/4} N(c')_{ij}` with the gauge-averaged half heat kernel
 `κ_ζ = gaugeAverage ζ g_{1/2}^♯` (the kernel of `r^{-v/2} K^{1/2}`), the charges `ζ_i` of the
-fermion modes `i`, and a bounded measurable matrix `N` of the half-slab amplitudes ([LP] (79)). -/
+fermion modes `i`, and a bounded measurable matrix `N` of the half-slab amplitudes
+([LP] `eq:slab-half-matrix-bound`). -/
 theorem memLp_halfKernel_mul_magnetic [Finite I] [Finite J] (hr : 0 < r)
     (ζ : I → CubicalCell X ι k → ℤ) (b : CubicalCell X ι (k + 1 + 1) → ℝ)
     {N : Configuration e r (k + 1) → I → J → ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)

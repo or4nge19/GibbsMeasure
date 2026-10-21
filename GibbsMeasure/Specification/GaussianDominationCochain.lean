@@ -55,11 +55,14 @@ The abstract reduction is `RandomField.le_of_sliceVanishes`: a nonnegative funct
 ## References
 
 * [LP] *Reflection positivity for chamber QED on the infinite lattice* (paper host, `LPM1`, the
-  current source): Proposition 5.1, (86), (90).
-* [TP] *Terminal measure and pressure* (paper host, `TPM1`): Proposition 2.1 and (6), Gaussian
+  current source): Proposition 5.1 `thm:slab-gaussian`, `eq:slab-external-trace`,
+  `eq:slab-magnetic-reduction`.
+* [TP] *Terminal measure and pressure* (paper host, `TPM1`): Proposition 2.1
+  `prop:interacting-zero-flux-domination` and `eq:interacting-zero-flux-Bloch`, Gaussian
   domination in the zero-flux sector.
 * [M] the lattice field-strength Osterwalder–Schrader manuscript of the paper host (the earlier
-  source): Theorem 9.2 = [LP] Proposition 5.1, (7.42) = [LP] (86), (9.4) = [LP] (90).
+  source): Theorem 9.2 = [LP] Proposition 5.1, (7.42) = [LP] `eq:slab-external-trace`,
+  (9.4) = [LP] `eq:slab-magnetic-reduction`.
 * [Q] *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensions*, (3.41),
   Theorem 3.5.
 -/
@@ -276,7 +279,8 @@ theorem tsum_inner_pow_self_comp_adjoint_eq (c : HilbertBasis κ ℂ F) (X : E �
   rw [h, Complex.norm_real, Real.norm_of_nonneg (tsum_nonneg fun _ ↦ by positivity)]
 
 /-- **Slice Hölder from a parameter-integrated transfer-operator trace** ([TP] Proposition 2.1,
-"Hölder in `ξ`"; [LP] (86) is the case of a one-point parameter space). If
+"Hölder in `ξ`"; [LP] `eq:slab-external-trace` is the case of a one-point parameter space).
+If
 `Z(a) = C ∫ tr(∏ⱼ Uⱼ(ξ) Xⱼ(ξ) Xⱼ(ξ)⋆) dν(ξ)` and each `Z(aⱼ) = C ∫ tr((Xⱼ(ξ) Xⱼ(ξ)⋆)^n) dν(ξ)`,
 with `Z ≥ 0`, unitaries `Uⱼ(ξ)`, Hilbert–Schmidt `Xⱼ(ξ)` and integrable traces of powers, then
 `Z(a)^n ≤ ∏ⱼ Z(aⱼ)`: Schatten's inequality at each `ξ`
@@ -338,8 +342,8 @@ theorem pow_le_prod_of_integral_trace_eq {α : Type*} {Z : α → ℝ} (hZ : ∀
   exact (ENNReal.ofReal_le_ofReal_iff (Finset.prod_nonneg fun j _ ↦ hZ (a' j))).1 key
 
 /-- **Slice Hölder in one time direction from a parameter-integrated trace** ([TP] Proposition
-2.1, first step; [LP] (90) for a one-point parameter space). Order the times of the direction `μ`
-by `e : Fin n ≃ A μ`. Suppose that for every cochain `β`,
+2.1, first step; [LP] `eq:slab-magnetic-reduction` for a one-point parameter space). Order the
+times of the direction `μ` by `e : Fin n ≃ A μ`. Suppose that for every cochain `β`,
 `Z(β) = C ∫ tr(∏ⱼ U_ξ(electric part of β at e j) X_ξ(β at e j) X_ξ(β at e j)⋆) dν(ξ)`, with
 unitaries `U_ξ`, `U_ξ(0) = 1`, Hilbert–Schmidt maps `X_ξ` of the magnetic slices, and integrable
 traces of powers. Then `Z(β)^n ≤ ∏ₜ Z(timeSlice μ t β)`. -/

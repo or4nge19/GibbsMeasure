@@ -46,8 +46,8 @@ the slice are then convolutions on the group of slice configurations.
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
-  `LPM1`), §5.1: the periodized Gaussian `g̃_{1/2}` on the slice quotient and its majorant `ĝ`,
-  (83).
+  `LPM1`), §5.1: the periodized Gaussian `g̃_{1/2}` on the slice quotient and its majorant `ĝ`
+  in the proof of `eq:slab-shifted-hs`.
 -/
 
 @[expose] public section
