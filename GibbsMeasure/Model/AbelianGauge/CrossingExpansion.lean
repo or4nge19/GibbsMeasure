@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.AbelianGauge.CrossingProjectors
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.InsertionKernel
+public import Mathlib.Analysis.Matrix.Spectrum
 
 /-!
 # The crossing expansion of the chamber fermion action at a mirror
@@ -41,6 +42,8 @@ embedding `modeEmb` (`inl i ↦ Θ ζᵢ`, `inr i ↦ ζᵢ`) into the field gen
 ## Main results
 
 * `ExteriorAlgebra.crossingAction_eq_sum` ([LP1, eq:reg-crossing-positive]).
+* `ExteriorAlgebra.exists_unitary_mul_eq_mul_diagonal_sign`,
+  `eq_mul_diagonal_mul_conjTranspose`: every Hermitian involution `γ` has such spectral data.
 * `ExteriorAlgebra.reflection_upMode`, `reflection_loMode`: the Grassmann reflection of
   [LP1, eq:reg-grassmann-reflection] maps each mode to its reflected mode and back.
 * `ExteriorAlgebra.map_modeEmb_crossingSum`, `modeSwap_basisFun_inr`, `modeEmb_modeSwap`: the
@@ -342,5 +345,67 @@ theorem modeEmb_modeSwap (Θ : N →ₛₗ[starRingEnd ℂ] N) {lo up : I → N}
   rcases m with m | m <;> simp [e, hlo, hup]
 
 end ModeSpace
+
+/-! ### Spectral data of a Hermitian involution -/
+
+section Spectral
+
+/-- **Spectral data of a Hermitian involution**: `J = Jᴴ` with `J² = 1` has a unitary `V` and signs
+`ε` with `J V = V diag(ε)` (the eigenbases `e^±` of [LP1, eq:reg-crossing-modes]). -/
+theorem exists_unitary_mul_eq_mul_diagonal_sign {J : Matrix s s ℂ} (hJ : J.IsHermitian)
+    (hJJ : J * J = 1) : ∃ (V : Matrix s s ℂ) (ε : s → ℤˣ), V * Vᴴ = 1 ∧
+      J * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ)) := by
+  classical
+  set V : Matrix s s ℂ := (hJ.eigenvectorUnitary : Matrix s s ℂ)
+  have hsq : ∀ k, hJ.eigenvalues k = 1 ∨ hJ.eigenvalues k = -1 := by
+    intro k
+    set e : s → ℂ := ⇑(hJ.eigenvectorBasis k)
+    have he := hJ.mulVec_eigenvectorBasis k
+    have h2 : J *ᵥ (J *ᵥ e) = e := by rw [mulVec_mulVec, hJJ, one_mulVec]
+    rw [he, mulVec_smul, he, smul_smul] at h2
+    have hne : e ≠ 0 := by
+      intro h0
+      have := (hJ.eigenvectorBasis.orthonormal).ne_zero k
+      apply this
+      ext i
+      exact congrFun h0 i
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
+    have h3 := congrFun h2 i
+    simp only [Pi.smul_apply] at h3
+    have h4 : ((hJ.eigenvalues k : ℂ) * (hJ.eigenvalues k : ℂ) - 1) * e i = 0 := by
+      rw [sub_mul, one_mul]
+      exact sub_eq_zero.2 (by simpa [RCLike.ofReal] using h3)
+    have h5 := (mul_eq_zero.1 h4).resolve_right hi
+    have h6 : hJ.eigenvalues k * hJ.eigenvalues k = 1 := by
+      have := congrArg Complex.re (sub_eq_zero.1 h5)
+      simpa using this
+    have : (hJ.eigenvalues k - 1) * (hJ.eigenvalues k + 1) = 0 := by nlinarith
+    rcases mul_eq_zero.1 this with h | h
+    · left; linarith
+    · right; linarith
+  refine ⟨V, fun k ↦ if hJ.eigenvalues k = 1 then 1 else -1, ?_, ?_⟩
+  · have := Unitary.coe_mul_star_self hJ.eigenvectorUnitary
+    rwa [Unitary.coe_star, Matrix.star_eq_conjTranspose] at this
+  · ext i k
+    have he := congrFun (hJ.mulVec_eigenvectorBasis k) i
+    simp only [Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ)] at he
+    have hcol : (fun j ↦ V j k) = ⇑(hJ.eigenvectorBasis k) :=
+      funext fun j ↦ hJ.eigenvectorUnitary_apply j k
+    have h1 : (J * V) i k = (J *ᵥ ⇑(hJ.eigenvectorBasis k)) i := by
+      rw [← hcol]
+      rfl
+    rw [h1, he, Matrix.mul_diagonal, show V i k = _ from hJ.eigenvectorUnitary_apply i k,
+      smul_eq_mul, mul_comm]
+    rcases hsq k with h | h
+    · simp [h]
+    · simp [h, show (-1 : ℝ) ≠ 1 by norm_num]
+
+/-- With `J V = V diag(ε)` and `V Vᴴ = 1`, `J = V diag(ε) Vᴴ`. -/
+theorem eq_mul_diagonal_mul_conjTranspose {J V : Matrix s s ℂ} {ε : s → ℤˣ} (hV : V * Vᴴ = 1)
+    (hJV : J * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) :
+    J = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ)) * Vᴴ := by
+  rw [← hJV, Matrix.mul_assoc, hV, Matrix.mul_one]
+
+end Spectral
 
 end ExteriorAlgebra
