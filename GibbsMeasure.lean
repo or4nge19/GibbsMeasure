@@ -571,6 +571,7 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Separat
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.MixedDerivative
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.FaceSum
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.GridCells
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube.Walls
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.Jacobian
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi
