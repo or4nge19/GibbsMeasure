@@ -234,23 +234,23 @@ theorem layerKernel_eq_faceKernel {n' : Type*} [Fintype n'] [DecidableEq n'] (ν
 open Fin.NatCast in
 /-- **[Y] (6.4) with the mirror structure** ([Y] Lemma 6.4 (3)): on the layered lattice of
 `n + 2 = N · 2 (r + 1)` layers, let the plaquette weights be periodic with period `2 (r + 1)`
-(`hper`), the Wilson bond weight on the time-like plaquettes across the two faces `r → r + 1` and
-`2r + 1 → 2r + 2` of a period (`hface`, [Y]'s (M2)), and mirror-symmetric across the face between
+(`hper`), the same weights on the time-like plaquettes across the two faces `r → r + 1` and
+`2r + 1 → 2r + 2` of a period (`hface`; [Y]'s (M2) makes both source-free), and mirror-symmetric
+across the face between
 the two slabs of a period (`hsp`, `htm`, [Y]'s (M1)), with class functions invariant under
 inversion on the time-like plaquettes (`hcl`, `hinv`). Then for operators `K_t` with the transfer
 kernels and `M_t` with the layer weights, the partition function is
 `Tr (Y K⁰ Y† K⁰)^N`, with the slab operator `Y = M₀ K₀ ⋯ K_{r-1} M_r` and `K⁰ = K_r`. -/
 theorem integral_prod_plaquette_eq_tsum_inner_pow (ν : Measure G) [IsProbabilityMeasure ν]
-    [ν.IsInvInvariant] {n' : Type*} [Fintype n'] [DecidableEq n']
-    (ρ : G →* Matrix.unitaryGroup n' ℂ) (β : ℝ) {r N : ℕ} (hn : n + 2 = N * (2 * (r + 1)))
+    [ν.IsInvInvariant] {r N : ℕ} (hn : n + 2 = N * (2 * (r + 1)))
     {f : LatticePlaquette (Fin (n + 2) × S) (Fin (k + 1)) → G → ℂ} (hf : ∀ P, Measurable (f P))
     {C : ℝ} (hC : ∀ P g, ‖f P g‖ ≤ C)
     (hper : ∀ t : ℕ, (∀ q, f (spatialPlaquette ((t + 2 * (r + 1) : ℕ) : Fin (n + 2)) q) =
         f (spatialPlaquette (t : Fin (n + 2)) q)) ∧
       ∀ b, f (timePlaquette ((t + 2 * (r + 1) : ℕ) : Fin (n + 2)) b) =
         f (timePlaquette (t : Fin (n + 2)) b))
-    (hface : ∀ t ∈ ({r, r + 1 + r} : Set ℕ), ∀ b g,
-      f (timePlaquette (t : Fin (n + 2)) b) g = (bondWeight ρ β g : ℂ))
+    (hface : ∀ b, f (timePlaquette ((r + 1 + r : ℕ) : Fin (n + 2)) b) =
+      f (timePlaquette ((r : ℕ) : Fin (n + 2)) b))
     (hsp : ∀ s ≤ r, ∀ q g, f (spatialPlaquette ((r + 1 + s : ℕ) : Fin (n + 2)) q) g =
       conj (f (spatialPlaquette ((r - s : ℕ) : Fin (n + 2)) q) g))
     (htm : ∀ s < r, ∀ b g, f (timePlaquette ((r + 1 + s : ℕ) : Fin (n + 2)) b) g =
@@ -298,11 +298,8 @@ theorem integral_prod_plaquette_eq_tsum_inner_pow (ν : Measure G) [IsProbabilit
     simp only [hM', hK']
     rw [eM, eK]
   -- the face operators
-  have hface' : ∀ t ∈ ({r, r + 1 + r} : Set ℕ), K' t = K (r : Fin (n + 2)) := by
-    intro t ht
-    refine hKeq _ _ (funext fun q ↦ ?_)
-    rw [layerKernel_eq_faceKernel es ν ρ β (hface t ht) q,
-      layerKernel_eq_faceKernel es ν ρ β (hface r (by simp)) q]
+  have hface' : K' (r + 1 + r) = K (r : Fin (n + 2)) :=
+    hKeq _ _ (funext fun q ↦ by simp only [layerKernel, layerTimeWeight, hface])
   -- the mirror relation of the two slabs of a period
   have hmir : (List.ofFn fun s : Fin r ↦ M' (r + 1 + s) * K' (r + 1 + s)).prod * M' (r + 1 + r) =
       ContinuousLinearMap.adjoint ((List.ofFn fun s : Fin r ↦ M' (0 + s) * K' (0 + s)).prod *
@@ -326,7 +323,7 @@ theorem integral_prod_plaquette_eq_tsum_inner_pow (ν : Measure G) [IsProbabilit
   funext j
   congr 2
   have hword := prod_ofFn_eq_pow_of_slabs M' K' (K (r : Fin (n + 2))) r N hperML
-    (hface' r (by simp)) (hface' (r + 1 + r) (by simp)) hmir
+    rfl hface' hmir
   rw [← hword, List.ofFn_congr hn]
   congr 1
   congr 1

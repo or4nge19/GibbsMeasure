@@ -456,6 +456,9 @@ public import GibbsMeasure.Model.LatticeGauge.CellGeometry
 public import GibbsMeasure.Model.LatticeGauge.FaceTransfer
 public import GibbsMeasure.Model.LatticeGauge.LayerTransfer
 public import GibbsMeasure.Model.LatticeGauge.LayerMirror
+public import GibbsMeasure.Model.LatticeGauge.LatticeIsometry
+public import GibbsMeasure.Model.LatticeGauge.TorusTransfer
+public import GibbsMeasure.Model.LatticeGauge.TorusMirror
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
@@ -689,6 +692,7 @@ public import GibbsMeasure.Model.AbelianGauge.ChamberMirrorTorus
 public import GibbsMeasure.Model.AbelianGauge.ChamberMirrorDiagonal
 public import GibbsMeasure.Model.AbelianGauge.ChamberMirrorReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.MultiplicationOperator
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.ScalarMultiplication
 public import GibbsMeasure.Mathlib.Analysis.Fourier.LpSpace
 public import GibbsMeasure.Mathlib.Analysis.Fourier.WeylAlgebra
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MultiplierKernel
