@@ -25,8 +25,9 @@ dimension and for every `N ≥ 1`:
 
 * `CubicalCochain.SplitReflection.congrSteps`: a split reflection along equal steps. The steps
   `p e_μ` of the projection are only propositionally the unit steps `e_μ` of the torus.
-* `CubicalCochain.cubicTorusProjHom`: the projection `ℤᵈ → (ℤ/2N)ᵈ` (`cubicTorusProj`) as an
-  additive map.
+* `CubicalCochain.cubicProjHom`: the projection `ℤᵈ → ∏ᵢ ℤ/Nᵢ` onto the rectangular torus of
+  sides `N` as an additive map. `CubicalCochain.cubicTorusProjHom d N` is its case of the equal
+  sides `2N`, the projection `cubicTorusProj` onto `(ℤ/2N)ᵈ`.
 -/
 
 @[expose] public section
@@ -119,33 +120,56 @@ theorem signedPerm_torusSite (N : ℕ) (μ : Fin d)
 
 end LatticeReflection
 
-/-! ### The projection onto the cubic torus -/
+/-! ### The projection onto the rectangular torus -/
 
 variable {d : ℕ}
 
-/-- The projection `ℤᵈ → (ℤ/2N)ᵈ` onto the cubic torus (`cubicTorusProj`) as an additive map. -/
-def cubicTorusProjHom (d N : ℕ) : (Fin d → ℤ) →+ (Fin d → ZMod (2 * N)) where
-  toFun := cubicTorusProj N
+/-- **The projection `ℤᵈ → ∏ᵢ ℤ/Nᵢ`** onto the rectangular torus of sides `N`, as an additive
+map: every coordinate is reduced mod its side. -/
+def cubicProjHom (N : Fin d → ℕ) : (Fin d → ℤ) →+ ∀ i, ZMod (N i) where
+  toFun v i := (v i : ZMod (N i))
   map_zero' := by
     funext i
-    simp [cubicTorusProj]
-  map_add' x y := by
+    simp
+  map_add' v w := by
     funext i
-    simp [cubicTorusProj]
+    simp
+
+/-- The projection reduces every coordinate mod its side. -/
+@[simp]
+theorem cubicProjHom_apply (N : Fin d → ℕ) (v : Fin d → ℤ) (i : Fin d) :
+    cubicProjHom N v i = (v i : ZMod (N i)) :=
+  rfl
+
+/-- The projection maps the unit steps of `ℤᵈ` to the unit steps of the torus. -/
+theorem cubicProjHom_single (N : Fin d → ℕ) (μ : Fin d) :
+    cubicProjHom N (Pi.single μ 1) = Pi.single μ 1 := by
+  funext i
+  rcases eq_or_ne i μ with rfl | hi
+  · simp
+  · simp [Pi.single_eq_of_ne hi]
+
+theorem cubicProjHom_steps (N : Fin d → ℕ) :
+    (Pi.single · 1 : Fin d → ∀ i, ZMod (N i)) = fun μ ↦ cubicProjHom N (Pi.single μ 1) :=
+  funext fun μ ↦ (cubicProjHom_single N μ).symm
+
+/-- The projection `ℤᵈ → (ℤ/2N)ᵈ` onto the cubic torus (`cubicTorusProj`) as an additive map: the
+projection onto the rectangular torus of sides `2N`. -/
+abbrev cubicTorusProjHom (d N : ℕ) : (Fin d → ℤ) →+ (Fin d → ZMod (2 * N)) :=
+  cubicProjHom fun _ : Fin d ↦ 2 * N
 
 theorem coe_cubicTorusProjHom (N : ℕ) : ⇑(cubicTorusProjHom d N) = cubicTorusProj N :=
   rfl
 
 /-- The projection maps the unit steps of `ℤᵈ` to the unit steps of the torus. -/
 theorem cubicTorusProjHom_single (N : ℕ) (μ : Fin d) :
-    cubicTorusProjHom d N (Pi.single μ 1) = Pi.single μ 1 := by
-  have h := cubicTorusProj_add_single N 0 μ
-  rwa [zero_add, ← coe_cubicTorusProjHom, map_zero, zero_add] at h
+    cubicTorusProjHom d N (Pi.single μ 1) = Pi.single μ 1 :=
+  cubicProjHom_single _ μ
 
 theorem cubicTorusProjHom_steps (d N : ℕ) :
     (Pi.single · 1 : Fin d → Fin d → ZMod (2 * N)) =
       fun μ ↦ cubicTorusProjHom d N (Pi.single μ 1) :=
-  funext fun μ ↦ (cubicTorusProjHom_single N μ).symm
+  cubicProjHom_steps _
 
 end CubicalCochain
 
