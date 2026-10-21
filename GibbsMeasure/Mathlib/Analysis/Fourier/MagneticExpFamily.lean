@@ -193,6 +193,16 @@ theorem adjoint {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} (hf : IsExpFami
     Complex.conj_I, Complex.conj_ofReal,
     show -I * ((α k * s : ℝ) : ℂ) = I * ((-α k * s : ℝ) : ℂ) by push_cast; ring]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
+theorem const_smul (z : ℂ) {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} (hf : IsExpFamily f) :
+    IsExpFamily fun s ↦ z • f s := by
+  obtain ⟨K, _, α, v, M, e⟩ := hf
+  refine ⟨K, inferInstance, α, v, fun k ↦ z • M k, fun s ↦ ?_⟩
+  dsimp only
+  rw [e, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Finsupp.smul_single, smul_comm]
+
 end IsExpFamily
 
 end Family
@@ -334,27 +344,35 @@ theorem IsExpFamily.exists_jet {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} 
     simp only [E, Complex.ofReal_mul, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one]
     ring
 
+omit [Fintype ι] [DecidableEq ι] in
+theorem hasDerivAt_matrix_apply {F : ℝ → Matrix n n ℂ} {F' : Matrix n n ℂ} {s : ℝ}
+    (h : HasDerivAt F F' s) (ρ σ : n) : HasDerivAt (fun t ↦ F t ρ σ) (F' ρ σ) s := by
+  let L : Matrix n n ℂ →L[ℝ] ℂ := LinearMap.toContinuousLinearMap
+    ((Matrix.entryLinearMap ℂ ℂ ρ σ).restrictScalars ℝ)
+  exact L.hasFDerivAt.comp_hasDerivAt s h
+
 /-- **The heat trace per cell of an exponential family to second order, and its proper-time
 transform**: there is a kernel jet `J` whose symbols are the value and the `s`-derivatives at `0`
-of the symbols of the family, such that the heat trace per cell of the operator of phase `s θ`
-is `∑_j s^j heatCoeff Θ J σ j + O(|s|³)`, and, if the symbol at `0` is the lattice Laplacian,
+of the symbols of the family (entrywise: `D` is the `s`-derivative of the symbols), such that the
+heat trace per cell of the operator of phase `s θ` is `∑_j s^j heatCoeff Θ J σ j + O(|s|³)`, and,
+if the symbol at `0` is the lattice Laplacian,
 `logDetCoeff Θ (symb J.k₁) (symb J.k₂) m = -∫_0^∞ σ⁻¹ e^{-mσ} Re heatCoeff Θ J σ 2 dσ`. -/
 theorem IsExpFamily.exists_heatTrace (Θ : ι → ι → ℝ) (hΘ : ∀ a b, Θ b a = -Θ a b)
     {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} (hf : IsExpFamily f) :
-    ∃ J : KJet ι n, (∀ κ, symb J.k₀ κ = symb (f 0) κ) ∧
-      (∀ κ, HasDerivAt (fun t ↦ symb (f t) κ) (symb J.k₁ κ) 0) ∧
-      (∀ D : ℝ → (ι → ℝ) → Matrix n n ℂ, (∀ s κ, HasDerivAt (fun t ↦ symb (f t) κ) (D s κ) s) →
-        ∀ κ, HasDerivAt (fun t ↦ D t κ) ((2 : ℂ) • symb J.k₂ κ) 0) ∧
+    ∃ (J : KJet ι n) (D : ℝ → (ι → ℝ) → Matrix n n ℂ), (∀ κ, symb J.k₀ κ = symb (f 0) κ) ∧
+      (∀ s κ ρ σ, HasDerivAt (fun t ↦ symb (f t) κ ρ σ) (D s κ ρ σ) s) ∧
+      (∀ κ, D 0 κ = symb J.k₁ κ) ∧
+      (∀ κ ρ σ, HasDerivAt (fun t ↦ D t κ ρ σ) (2 * symb J.k₂ κ ρ σ) 0) ∧
       (∀ σ, ∃ C, ∀ s, |s| ≤ 1 → ‖heatTrace (s • intPhase Θ) (f s) σ -
         ∑ j : Fin 3, (s : ℂ) ^ (j : ℕ) * heatCoeff Θ J σ j‖ ≤ C * |s| ^ 3) ∧
       ((∀ κ, symb (f 0) κ = (latticeLaplaceSymbol κ : ℂ) • 1) → ∀ m : ℝ, 0 < m →
         MagneticSymbol.logDetCoeff Θ (symb J.k₁) (symb J.k₂) m =
           -∫ σ in Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) * (heatCoeff Θ J σ 2).re) := by
   obtain ⟨J, r, M, B, D₀, hJ, hsupp, hM, hB, h0, hD₀, hD₀0, hD₀2⟩ := hf.exists_jet
-  refine ⟨J, h0, fun κ ↦ hD₀0 κ ▸ hD₀ 0 κ, fun D hD κ ↦ ?_, fun σ ↦ ?_, fun hε m hm ↦ ?_⟩
-  · have : (fun t ↦ D t κ) = fun t ↦ D₀ t κ := funext fun t ↦ (hD t κ).unique (hD₀ t κ)
-    rw [this]
-    exact hD₀2 κ
+  refine ⟨J, D₀, h0, fun s κ ρ σ ↦ hasDerivAt_matrix_apply (hD₀ s κ) ρ σ, hD₀0,
+    fun κ ρ σ ↦ ?_, fun σ ↦ ?_, fun hε m hm ↦ ?_⟩
+  · have := hasDerivAt_matrix_apply (hD₀2 κ) ρ σ
+    simpa [Matrix.smul_apply] using this
   · exact exists_norm_heatTrace_sub_le Θ f J hJ (fun s _ ↦ hsupp s) (fun s _ ↦ hM s) hB σ
   · exact logDetCoeff_eq_properTime_heatCoeff Θ hΘ J (fun κ ↦ (h0 κ).trans (hε κ)) hJ hm
 
