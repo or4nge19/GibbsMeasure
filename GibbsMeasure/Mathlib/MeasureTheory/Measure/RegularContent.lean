@@ -8,11 +8,23 @@ module
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.CompactSystemCylinders
 public import Mathlib.MeasureTheory.Measure.AddContent
 
+/-!
+# Regular contents are σ-additive
+
+An additive content on a set ring that is inner regular with respect to a compact system is
+continuous at `∅` (`MeasureTheory.GibbsMeasure.tendsto_zero_of_regular_addContent`), hence
+σ-additive (`MeasureTheory.GibbsMeasure.addContent_iUnion_eq_sum_of_regular`).
+
+This is a port of `KolmogorovExtension4/RegularContent.lean` (R. Degenne, P. Pfaffelhuber;
+`mrdouglasny/kolmogorov_extension4` at `7170433`), the same object, in the namespace
+`MeasureTheory.GibbsMeasure` so that both copies can be imported together.
+-/
+
 @[expose] public section
 
 open scoped ENNReal
 
-namespace MeasureTheory
+namespace MeasureTheory.GibbsMeasure
 
 variable {α : Type*} {C R : Set (Set α)} {s : ℕ → Set α}
 
@@ -33,9 +45,9 @@ lemma tendsto_zero_of_regular_addContent (hR : IsSetRing R) (m : AddContent ℝ�
   choose t ht_mem_C ht_subset ht using h_reg'
   rw [Filter.eventually_atTop]
   have ht_empty : ⋂ n, t n = ∅ := Set.subset_eq_empty (Set.iInter_mono ht_subset) hs_Inter
-  let S := hC.support ht_mem_C ht_empty
+  let S := IsCompactSystem.support hC ht_mem_C ht_empty
   have hS : ⋂ i ≤ S, t i = ∅ := by
-    rw [← Set.dissipate_def]; exact hC.dissipate_support_eq_empty ht_mem_C ht_empty
+    rw [← Set.dissipate_def]; exact IsCompactSystem.dissipate_support_eq_empty hC ht_mem_C ht_empty
   have hS_nonempty : Finset.Nonempty (Finset.Iic S) := by simp
   let N := Finset.max' (Finset.Iic S) hS_nonempty
   have ht_empty' : ∀ n, N ≤ n → ⋂ i ≤ n, t i = ∅ := by
@@ -81,4 +93,4 @@ lemma addContent_iUnion_eq_sum_of_regular (hR : IsSetRing R) (m : AddContent ℝ
   intro s hs hs_anti hs_iInter
   exact tendsto_zero_of_regular_addContent hR m hs hs_anti hs_iInter hC hCR h_reg
 
-end MeasureTheory
+end MeasureTheory.GibbsMeasure

@@ -24,7 +24,7 @@ The construction is the classical one: the finite-dimensional marginals are the 
 multivariate Gaussian measures `ProbabilityTheory.multivariateGaussian 0 (covMatrix C I)`
 (transported from `EuclideanSpace ℝ I` to `I → ℝ`), they form a projective family by
 `ProbabilityTheory.measurePreserving_restrict₂_multivariateGaussian`, and they are glued by the
-Kolmogorov extension theorem `MeasureTheory.projectiveLimit`.
+Kolmogorov extension theorem `MeasureTheory.GibbsMeasure.projectiveLimit`.
 
 Degeneracy is allowed: `multivariateGaussian` is defined through the characteristic function
 `exp (-x ⬝ᵥ S *ᵥ x / 2)` (concretely, as the pushforward of a standard Gaussian along
@@ -200,7 +200,7 @@ that `Matrix.PosSemidef` includes hermiticity, so `C` is in particular symmetric
 submatrices are allowed. -/
 noncomputable def gaussianField (C : ι → ι → ℝ)
     (hC : ∀ I : Finset ι, (covMatrix C I).PosSemidef) : Measure (ι → ℝ) :=
-  MeasureTheory.projectiveLimit (α := fun _ : ι ↦ ℝ) (gaussianProjectiveFamily C)
+  MeasureTheory.GibbsMeasure.projectiveLimit (α := fun _ : ι ↦ ℝ) (gaussianProjectiveFamily C)
     (isProjectiveMeasureFamily_gaussianProjectiveFamily hC)
 
 variable (hC : ∀ I : Finset ι, (covMatrix C I).PosSemidef)
@@ -209,7 +209,7 @@ variable (hC : ∀ I : Finset ι, (covMatrix C I).PosSemidef)
 Gaussians `gaussianProjectiveFamily C I`. -/
 lemma isProjectiveLimit_gaussianField :
     IsProjectiveLimit (gaussianField C hC) (gaussianProjectiveFamily C) :=
-  MeasureTheory.isProjectiveLimit_projectiveLimit _
+  MeasureTheory.GibbsMeasure.isProjectiveLimit_projectiveLimit _
 
 instance isProbabilityMeasure_gaussianField : IsProbabilityMeasure (gaussianField C hC) :=
   (isProjectiveLimit_gaussianField hC).isProbabilityMeasure
