@@ -22,7 +22,10 @@ with no local finiteness of `G`.
   and the local terms of `Λ` are those of the restricted graph on the whole of `↥Λ`;
 * `SimpleGraph.localClusterSum_comp`: grouping the clusters by `f ∘ supp`, for an injective `f`
   commuting with unions, gives the same local terms;
-* `SimpleGraph.localClusterSum_eq_zero_of_not_subset`: they vanish off `⋃_{x ∈ Λ} supp x`;
+* `SimpleGraph.localClusterSum_eq_zero_of_not_subset`: they vanish off `⋃_{x ∈ Λ} supp x`, and
+  `SimpleGraph.localClusterSum_empty_eq_zero` at `∅` for nonempty supports;
+* `SimpleGraph.norm_sum_localClusterSum_le_card_mul`: the per-block bound
+  `∑_{Y ∋ b} ‖P(Y)‖ e^{g Y} ≤ A` (`g ≥ 0`) gives `‖∑_Y P(Y)‖ ≤ #(⋃_{x ∈ Λ} supp x) A`;
 * `SimpleGraph.KoteckyPreissCriterion.comap_val_of_size`: (G1) and (G2) on `Λ` give the criterion
   on the restricted graph;
 * `SimpleGraph.indepPartitionFunction_eq_exp_of_size`,
@@ -107,6 +110,53 @@ theorem localClusterSum_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Fin
   congr 1
   refine sum_congr (filter_congr fun X _ => ?_) fun _ _ => rfl
   rw [key, hf.eq_iff]
+
+/-- The local term of the empty block set vanishes when the polymers of `Λ` have nonempty
+supports. -/
+theorem localClusterSum_empty_eq_zero (w : α → ℂ) {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty) : G.localClusterSum supp w Λ ∅ = 0 := by
+  unfold localClusterSum
+  convert tsum_zero with n
+  unfold localClusterTerm
+  refine mul_eq_zero_of_right _ (sum_eq_zero fun X hX => ?_)
+  rcases n with _ | n
+  · rw [clusterCoeff_of_isEmpty, Int.cast_zero, zero_mul]
+  · rw [mem_filter, Fintype.mem_piFinset] at hX
+    obtain ⟨b, hb⟩ := hne _ (hX.1 0)
+    exact absurd (hX.2 ▸ mem_biUnion.2 ⟨0, mem_univ _, hb⟩) (notMem_empty b)
+
+/-- **The cluster sum from the local bound.** If the polymers of `Λ` have nonempty supports,
+`g ≥ 0`, and the local terms through every block `b` covered by `Λ` satisfy
+`∑_{Y ∋ b} ‖P(Y)‖ e^{g Y} ≤ A`, then `‖∑_Y P(Y)‖ ≤ #(⋃_{x ∈ Λ} supp x) A`. -/
+theorem norm_sum_localClusterSum_le_card_mul (w : α → ℂ) {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty) (g : Finset B → ℝ) (hg : ∀ Y, 0 ≤ g Y) {A : ℝ}
+    (hb : ∀ b ∈ Λ.biUnion supp, ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+      ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) ≤ A) :
+    ‖∑ Y ∈ (Λ.biUnion supp).powerset, G.localClusterSum supp w Λ Y‖ ≤
+      #(Λ.biUnion supp) * A := by
+  set U := Λ.biUnion supp
+  have hterm : ∀ Y ∈ U.powerset, ‖G.localClusterSum supp w Λ Y‖ ≤
+      ∑ b ∈ U, if b ∈ Y then ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) else 0 := by
+    intro Y hY
+    have hnn : ∀ b, 0 ≤ if b ∈ Y then ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) else 0 :=
+      fun b => by split_ifs <;> positivity
+    rcases Y.eq_empty_or_nonempty with rfl | ⟨b, hb⟩
+    · rw [localClusterSum_empty_eq_zero G supp w hne, norm_zero]
+      exact sum_nonneg fun b _ => hnn b
+    · refine le_trans ?_ (single_le_sum (fun b _ => hnn b) (mem_powerset.1 hY hb))
+      simp only [hb, ↓reduceIte]
+      exact le_mul_of_one_le_right (norm_nonneg _) (Real.one_le_exp (hg Y))
+  calc ‖∑ Y ∈ U.powerset, G.localClusterSum supp w Λ Y‖
+      ≤ ∑ Y ∈ U.powerset, ‖G.localClusterSum supp w Λ Y‖ := norm_sum_le _ _
+    _ ≤ ∑ Y ∈ U.powerset, ∑ b ∈ U,
+          if b ∈ Y then ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) else 0 :=
+        sum_le_sum hterm
+    _ = ∑ b ∈ U, ∑ Y ∈ U.powerset with b ∈ Y,
+          ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) := by
+        rw [sum_comm]
+        exact sum_congr rfl fun b _ => (sum_filter _ _).symm
+    _ ≤ ∑ _b ∈ U, A := sum_le_sum hb
+    _ = #U * A := by rw [sum_const, nsmul_eq_mul]
 
 /-! ### Polymers with a size, on a finite family -/
 
