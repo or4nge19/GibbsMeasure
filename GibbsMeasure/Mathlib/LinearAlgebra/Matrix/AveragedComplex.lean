@@ -42,7 +42,10 @@ For an averaged complex:
 * `‖D H b‖²` is the least value of `‖D x‖²` on `{Q x = b}` (`IsAveragedComplex.isLeast`), and
   the minimisers are exactly `H b + G χ`, `χ ∈ ker Q'` (`IsAveragedComplex.minimizers_eq`);
 * `H b` is the unique minimiser in the Landau gauge (`IsAveragedComplex.eq_landauMinimizer_iff`),
-  and the unique solution of the Euler system `Q x = b`, `Dᵀ D x ∈ ran Qᵀ`, Landau gauge
+  and the unique solution of the Euler system `Q x = b`, `D x ⊥ D (ker Q)`, Landau gauge
+  (`IsAveragedComplex.eq_landauMinimizer_iff_forall`); with `ran Aᵀ = (ker A)ᗮ`
+  (`Matrix.exists_transpose_mulVec_eq_iff`), if `Q'` also has independent rows this is
+  `Q x = b`, `Dᵀ D x ∈ ran Qᵀ`, `Gᵀ G Gᵀ x ∈ ran Q'ᵀ`
   (`IsAveragedComplex.eq_landauMinimizer_iff_euler`).
 -/
 
@@ -84,6 +87,29 @@ theorem injective_kerBasis_mulVec : Injective (kerBasis Q').mulVec := fun c c' h
   exact (Module.finBasis ℝ _).equivFun.symm.injective (Subtype.val_injective h)
 
 end KerBasis
+
+/-- **`ran Qᵀ = (ker Q)ᗮ`** for a real matrix `Q` with independent rows. -/
+theorem exists_transpose_mulVec_eq_iff {m n : Type*} [Fintype m] [Fintype n] {Q : Matrix m n ℝ}
+    (hQ : Injective Q.vecMul) {v : n → ℝ} :
+    (∃ c, Qᵀ *ᵥ c = v) ↔ ∀ y, Q *ᵥ y = 0 → v ⬝ᵥ y = 0 := by
+  classical
+  constructor
+  · rintro ⟨c, rfl⟩ y hy
+    rw [dotProduct_comm, dotProduct_mulVec, vecMul_transpose, hy, zero_dotProduct]
+  · intro hv
+    have hS : (Q * Qᵀ).PosDef := by
+      simpa [conjTranspose_eq_transpose_of_trivial] using PosDef.mul_conjTranspose_self Q hQ
+    set c := (Q * Qᵀ)⁻¹ *ᵥ (Q *ᵥ v)
+    set w := v - Qᵀ *ᵥ c
+    have hw : Q *ᵥ w = 0 := by
+      rw [mulVec_sub, mulVec_mulVec, mulVec_mulVec, mul_nonsing_inv _ hS.det_pos.ne'.isUnit,
+        one_mulVec, sub_self]
+    have hcw : (Qᵀ *ᵥ c) ⬝ᵥ w = 0 := by
+      rw [dotProduct_comm, dotProduct_mulVec, vecMul_transpose, hw, zero_dotProduct]
+    have hww : w ⬝ᵥ w = 0 := by
+      rw [show w ⬝ᵥ w = v ⬝ᵥ w - (Qᵀ *ᵥ c) ⬝ᵥ w from sub_dotProduct _ _ _, hv w hw, hcw,
+        sub_zero]
+    exact ⟨c, (sub_eq_zero.1 (dotProduct_self_eq_zero.1 hww)).symm⟩
 
 section LandauGauge
 
@@ -197,17 +223,22 @@ end IsAveragedComplex
 
 variable [Fintype π]
 
-/-- **Pythagoras at a stationary point**: if `Dᵀ D x ∈ ran Qᵀ` and `Q y = 0`, then
-`‖D (x + y)‖² = ‖D x‖² + ‖D y‖²`. -/
-theorem dotProduct_mulVec_add_of_transpose_mulVec_eq {x y : β → ℝ} {c : κ → ℝ}
-    (hx : Dᵀ *ᵥ (D *ᵥ x) = Qᵀ *ᵥ c) (hy : Q *ᵥ y = 0) :
+omit [Fintype κ] in
+/-- **Pythagoras at a stationary point**: if `D x ⊥ D y` for all `y ∈ ker Q` and `Q y = 0`,
+then `‖D (x + y)‖² = ‖D x‖² + ‖D y‖²`. -/
+theorem dotProduct_mulVec_add_of_forall {x y : β → ℝ}
+    (hx : ∀ y, Q *ᵥ y = 0 → (D *ᵥ x) ⬝ᵥ (D *ᵥ y) = 0) (hy : Q *ᵥ y = 0) :
     (D *ᵥ (x + y)) ⬝ᵥ (D *ᵥ (x + y)) = (D *ᵥ x) ⬝ᵥ (D *ᵥ x) + (D *ᵥ y) ⬝ᵥ (D *ᵥ y) := by
-  have hxy : (D *ᵥ x) ⬝ᵥ (D *ᵥ y) = 0 := by
-    rw [dotProduct_comm, ← vecMul_transpose, ← dotProduct_mulVec, hx, dotProduct_mulVec,
-      vecMul_transpose, hy, zero_dotProduct]
   rw [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add, dotProduct_comm (D *ᵥ y),
-    hxy]
+    hx y hy]
   ring
+
+/-- `Dᵀ D x ∈ ran Qᵀ` gives `D x ⊥ D y` for `y ∈ ker Q`. -/
+theorem dotProduct_mulVec_eq_zero_of_transpose_mulVec_eq {x : β → ℝ} {c : κ → ℝ}
+    (hx : Dᵀ *ᵥ (D *ᵥ x) = Qᵀ *ᵥ c) {y : β → ℝ} (hy : Q *ᵥ y = 0) :
+    (D *ᵥ x) ⬝ᵥ (D *ᵥ y) = 0 := by
+  rw [dotProduct_comm, ← vecMul_transpose, ← dotProduct_mulVec, hx, dotProduct_mulVec,
+    vecMul_transpose, hy, zero_dotProduct]
 
 namespace IsAveragedComplex
 
@@ -287,7 +318,8 @@ theorem dotProduct_mulVec_landauMinimizer_add (b : κ → ℝ) {y : β → ℝ} 
       (D *ᵥ (landauMinimizer D G Q Q' *ᵥ b)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ b)) +
         (D *ᵥ y) ⬝ᵥ (D *ᵥ y) := by
   obtain ⟨c, hc⟩ := h.exists_transpose_mulVec_eq b
-  exact dotProduct_mulVec_add_of_transpose_mulVec_eq hc hy
+  exact dotProduct_mulVec_add_of_forall
+    (fun _ hy ↦ dotProduct_mulVec_eq_zero_of_transpose_mulVec_eq hc hy) hy
 
 /-- **The minimiser minimises**: `‖D H b‖²` is the least value of `‖D x‖²` on `{Q x = b}`. -/
 theorem isLeast (b : κ → ℝ) :
@@ -357,25 +389,48 @@ theorem eq_landauMinimizer_iff (b : κ → ℝ) (x : β → ℝ) :
         h.landauGaugeMatrix_mul_landauMinimizer, zero_mulVec, sub_zero]
     exact sub_eq_zero.1 (h.eq_zero_of_mulVec_eq_zero hD hF hy)
 
-/-- **The Euler system**: `x = H b` iff `Q x = b`, `Dᵀ D x ∈ ran Qᵀ` and `x` is in the Landau
-gauge. -/
-theorem eq_landauMinimizer_iff_euler (b : κ → ℝ) (x : β → ℝ) :
+/-- **The Euler system, weak form**: `x = H b` iff `Q x = b`, `D x ⊥ D (ker Q)` and `x` is in
+the Landau gauge. -/
+theorem eq_landauMinimizer_iff_forall (b : κ → ℝ) (x : β → ℝ) :
     x = landauMinimizer D G Q Q' *ᵥ b ↔
-      Q *ᵥ x = b ∧ (∃ c, Dᵀ *ᵥ (D *ᵥ x) = Qᵀ *ᵥ c) ∧
+      Q *ᵥ x = b ∧ (∀ y, Q *ᵥ y = 0 → (D *ᵥ x) ⬝ᵥ (D *ᵥ y) = 0) ∧
         ∀ χ, Q' *ᵥ χ = 0 → (Gᵀ *ᵥ x) ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ χ)) = 0 := by
   constructor
   · rintro rfl
-    exact ⟨h.mulVec_landauMinimizer_mulVec b, h.exists_transpose_mulVec_eq b,
+    obtain ⟨c, hc⟩ := h.exists_transpose_mulVec_eq b
+    exact ⟨h.mulVec_landauMinimizer_mulVec b,
+      fun _ hy ↦ dotProduct_mulVec_eq_zero_of_transpose_mulVec_eq hc hy,
       fun χ hχ ↦ h.landau b hχ⟩
-  · rintro ⟨hx, ⟨c, hc⟩, hL⟩
+  · rintro ⟨hx, hc, hL⟩
     refine (h.eq_landauMinimizer_iff b x).2 ⟨hx, hL, fun z hz _ ↦ ?_⟩
     have hy : Q *ᵥ (z - x) = 0 := by rw [mulVec_sub, hx, hz, sub_self]
-    have hp := dotProduct_mulVec_add_of_transpose_mulVec_eq hc hy
+    have hp := dotProduct_mulVec_add_of_forall hc hy
     rw [add_sub_cancel] at hp
     rw [hp]
     have : 0 ≤ (D *ᵥ (z - x)) ⬝ᵥ (D *ᵥ (z - x)) := by
       simpa using dotProduct_star_self_nonneg (D *ᵥ (z - x))
     linarith
+
+/-- **The Euler system**: if `Q'` has independent rows, `x = H b` iff `Q x = b`,
+`Dᵀ D x ∈ ran Qᵀ` and `Δ Gᵀ x ∈ ran Q'ᵀ`, `Δ = Gᵀ G`. -/
+theorem eq_landauMinimizer_iff_euler [Fintype ζ] (hQ' : Injective Q'.vecMul) (b : κ → ℝ)
+    (x : β → ℝ) :
+    x = landauMinimizer D G Q Q' *ᵥ b ↔
+      Q *ᵥ x = b ∧ (∃ c, Dᵀ *ᵥ (D *ᵥ x) = Qᵀ *ᵥ c) ∧
+        ∃ μ, Gᵀ *ᵥ (G *ᵥ (Gᵀ *ᵥ x)) = Q'ᵀ *ᵥ μ := by
+  have e (χ : σ → ℝ) : (Gᵀ *ᵥ x) ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ χ)) = (Gᵀ *ᵥ (G *ᵥ (Gᵀ *ᵥ x))) ⬝ᵥ χ := by
+    rw [dotProduct_mulVec, vecMul_transpose, dotProduct_mulVec, ← mulVec_transpose]
+  have hD : (∃ c, Dᵀ *ᵥ (D *ᵥ x) = Qᵀ *ᵥ c) ↔
+      ∀ y, Q *ᵥ y = 0 → (D *ᵥ x) ⬝ᵥ (D *ᵥ y) = 0 := by
+    rw [exists_congr fun _ ↦ eq_comm, exists_transpose_mulVec_eq_iff h.injective_vecMul]
+    refine forall₂_congr fun y _ ↦ ?_
+    rw [dotProduct_mulVec, ← mulVec_transpose]
+  have hG : (∃ μ, Gᵀ *ᵥ (G *ᵥ (Gᵀ *ᵥ x)) = Q'ᵀ *ᵥ μ) ↔
+      ∀ χ, Q' *ᵥ χ = 0 → (Gᵀ *ᵥ x) ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ χ)) = 0 := by
+    rw [exists_congr fun _ ↦ eq_comm, exists_transpose_mulVec_eq_iff hQ']
+    simp only [e]
+  rw [hD, hG]
+  exact h.eq_landauMinimizer_iff_forall b x
 
 end IsAveragedComplex
 
