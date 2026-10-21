@@ -16,11 +16,11 @@ The crossing modes at a plane are the generators `b (inl i)` (lower) and `b (inr
 a Grassmann algebra, exchanged by the antilinear substitution `f` whose reflection is `Θ`
 (`ExteriorAlgebra.Insertion`). Given crossing coefficients `ω i ≥ 0`, gauge phases `φ a i` of the
 crossing modes for a gauge parameter `a`, and the gradient `d a` of `a` on a finite set `S` of
-links, the crossing sum is `∑ᵢ ωᵢ φᵢ(a) Θ(ζᵢ) ζᵢ` (`crossingSum`; it is `-S^×_c` in [M] Def 6.14),
+links, the crossing sum is `∑ᵢ ωᵢ φᵢ(a) Θ(ζᵢ) ζᵢ` (`crossingSum`; it is `-S^×_c` in [LP1, §7.2]),
 and the diagonal matrices `ω^{1/2}`, `u(a)` act on the subsets of modes (`subsetDiag`).
 
 For a matrix kernel `k(A', A)` on the subsets of modes, `A', A ∈ ℝ^S` the potentials on the two
-sides, the **inserted kernel** ([M] (7.38), Def 6.14) is
+sides, the **inserted kernel** ([LP1, eq:diag-kernel-insertion]; [M] (7.38), Def 6.14) is
 
   `G[k](A', A, a) = (∏_{b ∈ S} g₁(A'_b - A_b - (d a)_b))⁻¹ ·`
     `Ins[ω^{1/2} k(A', A + d a) u(a) ω^{1/2}] · e^{S^×(a)}`
@@ -29,17 +29,24 @@ sides, the **inserted kernel** ([M] (7.38), Def 6.14) is
 
 ## Main results
 
-* `insKernel_heat` ([M] Prop 11.6, `G₁ = 1`): for the heat kernel `k(A', A) = ∏ g₁(A'_b - A_b)`,
+* `insKernel_heat` ([LP1, §7.2], `G₁ = 1`): for the heat kernel `k(A', A) = ∏ g₁(A'_b - A_b)`,
   `G[k] = 1`. The crossing expansion `Ins[ω^{1/2} u(a) ω^{1/2}] = e^{-S^×(a)}` (`ins_subsetDiag`)
   cancels `e^{S^×(a)}` and the Gaussian factors cancel their inverses.
-* `reflection_insKernel` ([M] Prop 11.6, `Θ_c G_X = G_{X*}`): for a gauge covariant kernel,
-  `k(A' + d a, A + d a) u(a) = u(a) k(A', A)`, with unimodular phases `φ(-a) = φ(a)⋆`, the
+* `reflection_insKernel` ([LP1, eq:diag-insertion-reflection]): for a gauge covariant kernel
+  `k(A' + d a, A + d a) u(a) = u(a) k(A', A)` ([LP1, eq:diag-kernel-conditions]), with unimodular
+  phases `φ(-a) = φ(a)⋆`, the
   reflection of `G[k]` at the reflected potentials `(A, A', -a)` is `G[k*]` at `(A', A, a)`, where
   `k*(A', A) = k(A, A')ᴴ`. The kernel of `X*` is `k_X*` because the heat sandwich of `X*` is the
   adjoint of that of `X`.
 
-The kernels `k_X` of the elements `X` of the Weyl algebra are given by [M] (11.1)
-(`Matrix.gaussianKernel`); `Matrix.gaussianKernel_half_one` is the heat kernel of `X = 1`.
+The kernels `k_X` of the elements `X` of the Weyl algebra are given by
+[LP1, eq:diag-regularized-kernel] (`Matrix.gaussianKernel`); `Matrix.gaussianKernel_half_one` is the
+heat kernel of `X = 1`.
+
+## References
+
+* [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
+  host), §7.2; [M] the earlier QED₃ manuscript (Def 6.14, (7.38), Prop 11.6).
 -/
 
 @[expose] public section
@@ -85,7 +92,8 @@ theorem ins_subsetDiag (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.in
   ins_diagonal hf c
 
 variable (b f) in
-/-- **The inserted kernel** `G[k](A', A, a)` at a crossing plane ([M] (7.38), Def 6.14). -/
+/-- **The inserted kernel** `G[k](A', A, a)` at a crossing plane
+([LP1, eq:diag-kernel-insertion]). -/
 noncomputable def insKernel {S P : Type*} [Fintype S] [AddCommGroup P] (ω : I → ℝ)
     (φ : P → I → 𝕜) (d : P →+ (S → ℝ)) (k : (S → ℝ) → (S → ℝ) → Matrix (Finset I) (Finset I) 𝕜)
     (A' A : S → ℝ) (a : P) : ExteriorAlgebra 𝕜 M :=
@@ -103,7 +111,7 @@ theorem gaussianPDFReal_zero_one_neg (x : ℝ) :
 
 variable {S P : Type*} [Fintype S] [AddCommGroup P]
 
-/-- **`G₁ = 1`** ([M] Prop 11.6): the heat kernel `k(A', A) = ∏ g₁(A'_b - A_b)` inserts to `1`. -/
+/-- **`G₁ = 1`** ([LP1, §7.2]): the heat kernel `k(A', A) = ∏ g₁(A'_b - A_b)` inserts to `1`. -/
 theorem insKernel_heat (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.inl i)))
     {ω : I → ℝ} (hω : ∀ i, 0 ≤ ω i) (φ : P → I → 𝕜) (d : P →+ (S → ℝ))
     (A' A : S → ℝ) (a : P) :
@@ -128,7 +136,8 @@ theorem insKernel_heat (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.in
   rw [IsNilpotent.exp_mul_exp_neg_self (a := crossingSum b _) hnil, smul_smul,
     ← RCLike.ofReal_mul, inv_mul_cancel₀ hc0, RCLike.ofReal_one, one_smul]
 
-/-- **`Θ_c G_X = G_{X*}`** ([M] Prop 11.6): for a gauge covariant kernel and unimodular phases,
+/-- **`Θ_c G_X = G_{X*}`** ([LP1, eq:diag-insertion-reflection]): for a gauge covariant kernel and
+unimodular phases,
 the reflection of the inserted kernel at the reflected potentials is the inserted adjoint
 kernel. -/
 theorem reflection_insKernel (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.inl i)))

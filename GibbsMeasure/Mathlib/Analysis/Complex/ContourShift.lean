@@ -25,8 +25,9 @@ On `ι → ℂ`, `ι` finite, the same holds coordinatewise for an entire `F` wi
 and `δᵢ`. The coordinates are shifted one at a time (`Complex.integral_add_single_mul_I_eq`),
 with Fubini along the shifted coordinate.
 
-This is the contour identity of [M] Prop 12.5 for one flux representative, with the Maxwell
-majorant `G`; the sum over the flux representatives is taken afterwards.
+This is the contour justification of [LP1, eq:diag-contour-identity] for one flux representative,
+with the strip majorant [LP1, eq:diag-contour-strip] ([M] Prop 12.5); the sum over the flux
+representatives is taken afterwards (`AbelianGauge.integral_eq_integral_shift`).
 -/
 
 @[expose] public section

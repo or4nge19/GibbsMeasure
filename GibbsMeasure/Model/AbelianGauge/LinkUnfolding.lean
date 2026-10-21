@@ -12,7 +12,7 @@ public import GibbsMeasure.Mathlib.Analysis.Complex.ContourShift
 # Unfolding the links of a finite set, and the imaginary contour shift
 
 Let `S` be a finite set of `k`-cells on which the integer shifts act freely on the fluxes: an
-integer `k`-cochain `u` supported in `S` with `d u = 0` vanishes (`IsFreeOn`). In [M] Prop 12.5,
+integer `k`-cochain `u` supported in `S` with `d u = 0` vanishes (`IsFreeOn`). In [LP1, §8.3],
 `S` is a set of links in one coordinate site plane and each `b ∈ S` has a distinguished plaquette
 `σ(b)` leaving the plane with `(d u)_{σ(b)} = -u_b` (`isFreeOn_of_coboundary_apply`).
 
@@ -20,7 +20,7 @@ Choose one representative of each orbit of the fluxes under `z ↦ z - d u`, `u`
 (`fluxRep S`). Then the cochains `A` with `A(b) ∈ [0, r)` off `S` and arbitrary on `S`, with a
 representative flux, form a fundamental domain of the integer shifts
 (`isAddFundamentalDomain_unfold`), and the configuration integral unfolds the links of `S` to
-`ℝ^S` ([M] Prop 12.5, the unfolding identity):
+`ℝ^S` ([LP1, §8.3], the unfolding in the proof of eq:diag-contour-identity):
 
   `∫ Φ = ∑_{z₀} ∫_{[0, r)^{cells ∖ S}} dA' ∫_{ℝ^S} dξ Φ((A', ξ), z₀)`
 
@@ -29,11 +29,18 @@ configuration functions with the same `ℝ^S`-integrals at every `(A', z)` have 
 (`integral_eq_of_forall_integral_glue_eq`), and with the contour shift
 `Complex.integral_add_I_smul_eq`:
 
-* `integral_eq_integral_shift` ([M] Prop 12.5, bosonic part): if `Φ(A, z) = H(A, z)` and
+* `integral_eq_integral_shift` ([LP1, eq:diag-contour-identity], bosonic part; [M] Prop 12.5): if
+  `Φ(A, z) = H(A, z)` and
   `Ψ(A, z) = H(A - iδ, z)` for a function `H` entire in the complex potential, with an integrable
   majorant in the `S`-coordinates on the strip between `ℝ^S` and `ℝ^S - iδ` for each `(A', z)`,
-  then `∫ Φ = ∫ Ψ`. In [M] `H` is the Berezin coefficient times the Maxwell weight and the entire
-  factor, and the majorant is the Gaussian of the distinguished plaquettes.
+  then `∫ Φ = ∫ Ψ`. In [LP1] `H` is the Berezin coefficient times the Maxwell weight and the entire
+  factor, and the majorant is the Gaussian of the distinguished plaquettes
+  ([LP1, eq:diag-contour-strip]).
+
+## References
+
+* [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
+  host), §8.3; [M] the earlier QED₃ manuscript (Prop 12.5).
 -/
 
 @[expose] public section
@@ -54,7 +61,7 @@ def IsFreeOn (S : Finset (CubicalCell X ι k)) : Prop :=
   ∀ u : CubicalCell X ι k → ℤ, (∀ b ∉ S, u b = 0) → coboundary e k u = 0 → u = 0
 
 omit [Fintype X] in
-/-- **Distinguished cells give freeness** ([M] Prop 12.5): if each `b ∈ S` has a
+/-- **Distinguished cells give freeness** ([LP1, §8.3]): if each `b ∈ S` has a
 `(k + 1)`-cell `σ b` with `(d u)(σ b) = s b * u b` for every `u` supported in `S`, `s b ≠ 0`,
 the shifts supported in `S` act freely. -/
 theorem isFreeOn_of_coboundary_apply {S : Finset (CubicalCell X ι k)}
@@ -150,7 +157,7 @@ theorem int_eq_of_add_mul_mem_Ico (hr : 0 < r) {a : ℝ} {m n : ℤ} (hm : a + r
   have h8 : -1 < m - n := by exact_mod_cast h6
   omega
 
-/-- **The unfolded fundamental domain** ([M] Prop 12.5): potentials in `[0, r)` off `S` and
+/-- **The unfolded fundamental domain** ([LP1, §8.3]): potentials in `[0, r)` off `S` and
 arbitrary on `S`, with a representative flux, form a fundamental domain of the integer shifts. -/
 theorem isAddFundamentalDomain_unfold (hr : 0 < r) {S : Finset (CubicalCell X ι k)}
     (hS : IsFreeOn e S) :
@@ -223,7 +230,7 @@ theorem integrable_unfold (hr : 0 < r) {S : Finset (CubicalCell X ι k)} (hS : I
   exact (integrable_map_measure hΦ.aestronglyMeasurable measurable_mk.aemeasurable).1 hΦ
 
 omit [CompleteSpace E] in
-/-- **Unfolding the links of `S`** ([M] Prop 12.5): the configuration integral is the sum over
+/-- **Unfolding the links of `S`** ([LP1, §8.3]): the configuration integral is the sum over
 the representative fluxes of the integral over the potentials in `[0, r)` off `S`. -/
 theorem integral_eq_integral_fluxRep (hr : 0 < r) {S : Finset (CubicalCell X ι k)}
     (hS : IsFreeOn e S) {Φ : Configuration e r k → E} (hΦ : Integrable Φ) :
@@ -284,7 +291,7 @@ theorem integral_unfoldBox_eq (S : Finset (CubicalCell X ι k))
 
 open scoped Classical in
 omit [CompleteSpace E] in
-/-- **Comparison by unfolding** ([M] Prop 12.5): two integrable configuration functions whose
+/-- **Comparison by unfolding** ([LP1, §8.3]): two integrable configuration functions whose
 integrals over `ℝ^S` agree at every potential off `S` and every flux have the same integral. -/
 theorem integral_eq_of_forall_integral_glue_eq (hr : 0 < r) {S : Finset (CubicalCell X ι k)}
     (hS : IsFreeOn e S) {Φ Ψ : Configuration e r k → E} (hΦ : Integrable Φ)
@@ -308,7 +315,8 @@ section Shift
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 open scoped Classical in
-/-- **The imaginary contour shift on the links of `S`** ([M] Prop 12.5, bosonic part). Let
+/-- **The imaginary contour shift on the links of `S`** ([LP1, eq:diag-contour-identity],
+bosonic part). Let
 `H (A, z)` be entire in the complex potential `A`, with, for every potential `a` off `S` and
 every flux `z`, an integrable majorant `G` in the `S`-coordinates on the strip between `ℝ^S` and
 `ℝ^S - iδ`. If `Φ (A, z) = H (A, z)` and `Ψ (A, z) = H (A - iδ, z)` for real `A`, `δ` supported

@@ -20,8 +20,9 @@ inverse Fourier transform of the Gaussian symbol `exp(-ξᵀ B ξ + Lᵀ ξ)` is
   `(2π)^{-m} ∫ exp(i ξᵀ x) exp(-ξᵀ B ξ + Lᵀ ξ) dξ`
     `= (4π)^{-m/2} det(B)^{-1/2} exp(¼ (L + i x)ᵀ B⁻¹ (L + i x))`,
 
-[M] (11.1) (`integral_gaussianSymbol`, with `gaussianKernel` the right side). The pairing in the
-exponent is bilinear. Its modulus is
+[LP1, eq:diag-regularized-kernel] ([M] (11.1); `integral_gaussianSymbol`, with `gaussianKernel` the
+right side, and `gaussianKernel_half_smul` for the parametrization `Q_s = 2B` of [LP1]). The
+pairing in the exponent is bilinear. Its modulus is
 
   `(4π)^{-m/2} det(B)^{-1/2} exp(¼ (Re L)ᵀ B⁻¹ (Re L)) exp(-¼ (x + Im L)ᵀ B⁻¹ (x + Im L))`
 
@@ -29,7 +30,7 @@ exponent is bilinear. Its modulus is
 `‖k(x)‖ ≤ C exp(-xᵀx / (8K))` (`norm_gaussianKernel_le`), from `tᵀ B⁻¹ t ≥ tᵀt / K`
 (`Matrix.PosDef.dotProduct_div_le_dotProduct_inv_mulVec`).
 
-In [M] §11.3, `B = Q + 2sI` and `L = λ - 2sδ` for the normal-form term
+In [LP1, §7.2], `2B = Q_s = 4sI + 2Q` and `L = λ - 2sδ` for the normal-form term
 `e^{i⟪δ, A⟫} Υ e^{-⟪E, QE⟫ + ⟪λ, E⟫}` sandwiched between heat factors `e^{-s|E|²}`. For `X = 1`
 and `s = 1/4`, `B = I/2`, `L = 0`, and the kernel is `∏ᵢ g₁(xᵢ)`, `g₁` the standard Gaussian density
 (`gaussianKernel_half_one`): the heat kernel inserted in `G₁ = 1`.
@@ -97,7 +98,7 @@ theorem PosDef.dotProduct_div_le_dotProduct_inv_mulVec {B : Matrix ι ι ℝ} (h
 variable {B : Matrix ι ι ℝ}
 
 /-- The kernel `(4π)^{-m/2} det(B)^{-1/2} exp(¼ (L + i x)ᵀ B⁻¹ (L + i x))` of the Gaussian
-Fourier multiplier `exp(-ξᵀ B ξ + Lᵀ ξ)`, [M] (11.1). -/
+Fourier multiplier `exp(-ξᵀ B ξ + Lᵀ ξ)`, [LP1, eq:diag-regularized-kernel]. -/
 noncomputable def gaussianKernel (B : Matrix ι ι ℝ) (L : ι → ℂ) (x : ι → ℝ) : ℂ :=
   ((Real.sqrt (4 * π))⁻¹ ^ Fintype.card ι * (Real.sqrt B.det)⁻¹ : ℝ) *
     cexp (1 / 4 * ((L + I • (ofReal ∘ x)) ⬝ᵥ B⁻¹.map ofReal *ᵥ (L + I • (ofReal ∘ x))))
@@ -138,7 +139,7 @@ theorem inv_two_pi_pow_mul_sqrt (hB : B.PosDef) :
   field_simp
   nlinarith [Real.mul_self_sqrt hπ.le, hs]
 
-/-- **[M] (11.1)**: the inverse Fourier transform of a Gaussian symbol,
+/-- **[LP1, eq:diag-regularized-kernel]**: the inverse Fourier transform of a Gaussian symbol,
 `(2π)^{-m} ∫ exp(i ξᵀ x) exp(-ξᵀ B ξ + Lᵀ ξ) dξ = gaussianKernel B L x`. -/
 theorem integral_gaussianSymbol (hB : B.PosDef) (L : ι → ℂ) (x : ι → ℝ) :
     ((2 * π)⁻¹ ^ Fintype.card ι : ℝ) • ∫ ξ : ι → ℝ,
@@ -247,9 +248,9 @@ theorem norm_gaussianKernel_le (hB : B.PosDef) (L : ι → ℂ) :
   rw [h4]
   linarith
 
-/-- **The heat kernel** ([M] Prop 11.6): for `B = ½ I` and `L = 0` the kernel is the product of
-standard Gaussian densities, `∏ᵢ g₁(xᵢ)`; it is the kernel of `e^{-|E|²/2}`, the heat sandwich of
-`X = 1` with `s = 1/4`. -/
+/-- **The heat kernel** ([LP1, §7.2], `G₁ = 1`): for `B = ½ I` and `L = 0` the kernel is the
+product of standard Gaussian densities, `∏ᵢ g₁(xᵢ)`; it is the kernel of `e^{-|E|²/2}`, the heat
+sandwich of `X = 1` with `s = 1/4`. -/
 theorem gaussianKernel_half_one (x : ι → ℝ) :
     gaussianKernel ((1 / 2 : ℝ) • (1 : Matrix ι ι ℝ)) 0 x =
       ((∏ i, gaussianPDFReal 0 1 (x i) : ℝ) : ℂ) := by
@@ -289,6 +290,39 @@ theorem gaussianKernel_half_one (x : ι → ℝ) :
   congr 2
   rw [mul_neg, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ring
+
+/-- **The kernel in the parametrization of [LP1] (eq:diag-regularized-kernel)**: with
+`Q_s = 2B` (`Q_s = 4sI + 2Q` for the heat sandwich with parameter `s`),
+`k(x) = (2π)^{-m/2} det(Q_s)^{-1/2} exp(½ (L + i x)ᵀ Q_s⁻¹ (L + i x))`. -/
+theorem gaussianKernel_half_smul {Qs : Matrix ι ι ℝ} (hQs : Qs.PosDef) (L : ι → ℂ)
+    (x : ι → ℝ) :
+    gaussianKernel ((1 / 2 : ℝ) • Qs) L x =
+      (((Real.sqrt (2 * π))⁻¹ ^ Fintype.card ι * (Real.sqrt Qs.det)⁻¹ : ℝ) : ℂ) *
+        cexp (1 / 2 * ((L + I • (ofReal ∘ x)) ⬝ᵥ Qs⁻¹.map ofReal *ᵥ (L + I • (ofReal ∘ x)))) := by
+  set m := Fintype.card ι
+  have hd := hQs.det_pos
+  have hdet : ((1 / 2 : ℝ) • Qs).det = (1 / 2) ^ m * Qs.det := det_smul _ _
+  have hinv : ((1 / 2 : ℝ) • Qs)⁻¹ = (2 : ℝ) • Qs⁻¹ := by
+    refine inv_eq_left_inv ?_
+    rw [smul_mul_smul_comm, nonsing_inv_mul Qs hd.ne'.isUnit]
+    norm_num
+  have hpow : Real.sqrt ((1 / 2 : ℝ) ^ m) = Real.sqrt (1 / 2) ^ m := by
+    rw [show (1 / 2 : ℝ) ^ m = (Real.sqrt (1 / 2) ^ m) ^ 2 by
+      rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (by norm_num)],
+      Real.sqrt_sq (by positivity)]
+  have hconst : (Real.sqrt (4 * π))⁻¹ ^ m * (Real.sqrt ((1 / 2) ^ m * Qs.det))⁻¹ =
+      (Real.sqrt (2 * π))⁻¹ ^ m * (Real.sqrt Qs.det)⁻¹ := by
+    rw [Real.sqrt_mul (x := (1 / 2 : ℝ) ^ m) (by positivity) Qs.det, hpow, mul_inv,
+      ← mul_assoc, ← inv_pow, ← mul_pow, ← mul_inv,
+      ← Real.sqrt_mul (x := 4 * π) (by positivity) (1 / 2)]
+    congr 4
+    ring
+  have hmap : ((2 : ℝ) • Qs⁻¹).map ofReal = (2 : ℂ) • Qs⁻¹.map ofReal := by
+    ext i j
+    simp
+  rw [gaussianKernel, hdet, hinv, hconst, hmap, smul_mulVec, dotProduct_smul, smul_eq_mul]
+  congr 2
   ring
 
 end Matrix
