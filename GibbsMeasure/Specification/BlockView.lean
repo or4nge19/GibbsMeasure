@@ -89,6 +89,25 @@ lemma val_blockSite_lt {ι : ZMod (2 * N)} (hι : ι.val < N) (r : Fin ℓ) :
     _ ≤ ℓ * N := Nat.mul_le_mul_left _ hι
     _ = N * ℓ := mul_comm _ _
 
+/-- A site is the block site of its cell at its position `y mod ℓ`. -/
+theorem blockSite_cellOf [NeZero ℓ] (y : ZMod (2 * (N * ℓ))) :
+    blockSite N ℓ (((y.val / ℓ : ℕ) : ZMod (2 * N)))
+      ⟨y.val % ℓ, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne ℓ))⟩ = y := by
+  have hℓ : 0 < ℓ := Nat.pos_of_ne_zero (NeZero.ne ℓ)
+  have hlt : y.val / ℓ < 2 * N := by
+    rw [Nat.div_lt_iff_lt_mul hℓ]
+    have := ZMod.val_lt y
+    linarith [show 2 * (N * ℓ) = 2 * N * ℓ by ring]
+  simp only [blockSite, ZMod.val_natCast, Nat.mod_eq_of_lt hlt]
+  rw [Nat.div_add_mod, ZMod.natCast_zmod_val]
+
+/-- `(x + a) mod ℓ` on `ℤ/2Nℓ` is `(x + a) mod ℓ` on `ℕ`. -/
+theorem val_add_natCast_mod [NeZero ℓ] (x : ZMod (2 * (N * ℓ))) (a : ℕ) :
+    (x + (a : ZMod (2 * (N * ℓ)))).val % ℓ = (x.val + a) % ℓ := by
+  have hdvd : ℓ ∣ 2 * (N * ℓ) := ⟨2 * N, by ring⟩
+  rw [ZMod.val_add, ZMod.val_natCast, Nat.mod_mod_of_dvd _ hdvd, Nat.add_mod,
+    Nat.mod_mod_of_dvd _ hdvd, ← Nat.add_mod]
+
 /-- The reflection `x ↦ -1 - x` of `ℤ/2Nℓ` maps the block `ι` onto the block `-1 - ι`, reversing
 the positions. -/
 lemma neg_one_sub_blockSite (ι : ZMod (2 * N)) (r : Fin ℓ) :
