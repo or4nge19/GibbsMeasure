@@ -32,13 +32,17 @@ submatrices along injective maps (`posSemidef_submatrix_add_conjTranspose_sub`) 
   `‖D A⁻¹ Dᴴ w‖² ≤ ‖w‖²` (`re_star_dotProduct_mulVec_inv_mulVec_conjTranspose_mulVec_le`): the
   `L²` bounds of a Green's function and of its first differences on either side, with constants
   depending on `c` only.
+* `two_mul_re_dotProduct_sub_le_re_dotProduct_inv_mulVec` (the variational principle): for `B`
+  Hermitian, invertible and with nonnegative quadratic form,
+  `2 Re ⟨χ, f⟩ - Re ⟨χ, B χ⟩ ≤ Re ⟨f, B⁻¹ f⟩` for every test vector `χ`.
 
 ## Provenance
 
 Ported from balaban-lean `Balaban/Green/Coercive.lean` at `7721834` (Scott Armstrong, Apache 2.0):
 `reQuad`, `isUnit_of_isCoercive`, `norm_entry_le_of_mul_eq_one`, here in `RCLike` scalars with the
 quadratic form written `re (star v ⬝ᵥ (A *ᵥ v))` and the lower bound in Mathlib's `PosSemidef`
-form. Original additions: Cauchy–Schwarz for the dot product, the `L²` bound of the inverse and
+form. Original additions: Cauchy–Schwarz for the dot product, the variational principle, the
+`L²` bound of the inverse and
 the energy estimates.
 -/
 
@@ -291,5 +295,27 @@ theorem re_star_dotProduct_inv_mulVec_conjTranspose_mulVec_le [Fintype κ] {A : 
       _ = re (star w ⬝ᵥ w) := Real.mul_self_sqrt hw0
   rw [← le_div_iff₀' hc, div_eq_inv_mul] at h
   exact h
+
+/-- **The variational principle for the inverse**: if `B` is Hermitian, invertible, with
+nonnegative quadratic form, then `2 Re ⟨χ, f⟩ - Re ⟨χ, B χ⟩ ≤ Re ⟨f, B⁻¹ f⟩` for every `χ`
+(`0 ≤ Re ⟨χ - B⁻¹ f, B (χ - B⁻¹ f)⟩`). -/
+theorem two_mul_re_dotProduct_sub_le_re_dotProduct_inv_mulVec {B : Matrix ι ι 𝕜}
+    (hH : B.IsHermitian) (hpos : ∀ v, 0 ≤ re (star v ⬝ᵥ (B *ᵥ v))) (hB : IsUnit B)
+    (χ f : ι → 𝕜) :
+    2 * re (star χ ⬝ᵥ f) - re (star χ ⬝ᵥ (B *ᵥ χ)) ≤ re (star f ⬝ᵥ (B⁻¹ *ᵥ f)) := by
+  set g := B⁻¹ *ᵥ f
+  have hBg : B *ᵥ g = f := by
+    rw [mulVec_mulVec, mul_nonsing_inv B ((isUnit_iff_isUnit_det B).1 hB), one_mulVec]
+  clear_value g
+  have h0 := hpos (χ - g)
+  have hgB : star g ⬝ᵥ (B *ᵥ χ) = star (star χ ⬝ᵥ f) := by
+    have h1 : star g ᵥ* B = star f := by
+      rw [← hBg, star_mulVec, hH.eq]
+    rw [dotProduct_mulVec, h1, star_dotProduct]
+  have hgf : re (star g ⬝ᵥ f) = re (star f ⬝ᵥ g) := by
+    rw [star_dotProduct, RCLike.star_def, conj_re]
+  rw [mulVec_sub, star_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hBg, hgB] at h0
+  simp only [map_sub, RCLike.star_def, conj_re] at h0
+  linarith
 
 end Matrix
