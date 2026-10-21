@@ -636,3 +636,5 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.IntegrationByPa
 public import GibbsMeasure.Mathlib.MeasureTheory.Integral.GrassmannIntegral
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.GaussianSymbol
 public import GibbsMeasure.Specification.RandomField.Amplification
+public import GibbsMeasure.Model.LatticeGauge.RegularClass
+public import GibbsMeasure.Model.LatticeGauge.InductiveClass
