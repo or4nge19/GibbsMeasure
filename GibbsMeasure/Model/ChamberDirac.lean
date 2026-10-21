@@ -100,7 +100,10 @@ The link field is a `U(1)` field `u : CubicalCell X (Fin d) 1 → Circle` on the
 
 * The boundary character `χ` of [Q]'s torus `(Γ, χ)`: after a choice of representatives it is a
   `±1` factor on the link field, so it is covered by the statements for every `u`; that
-  identification of the matrices is not proved here.
+  identification of the matrices is not proved here. For the mirrors of split tori, the adapted
+  character `χ(g₀) = -1` is realized by the background and gauge of a chamber mirror
+  (`Model/ChamberDirac/Mirror`), and the reflection covariance of the chamber Dirac matrix
+  (`γ_n` of (2.12)) is `Model/ChamberDirac/Reflection`.
 * The extreme Laurent coefficient (2.19)–(2.21) (`C_*^V`, independent of `M`), hence the explicit
   lower bound of (2.22). The non-vanishing it serves (`det 𝒟 ≢ 0`, so `Z_𝕋[1] > 0`) is proved by
   the layer pencil in `Model/ChamberDirac/Determinant` (`exists_det_chamberDirac_ne_zero`), as is

@@ -46,8 +46,11 @@ From *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensio
   `chamberDirac`. It is a function of the configuration, so the integer shifts act trivially by
   construction (`linkField_mk_add_integerShift`).
 * The boundary character `χ` of [Q]'s `𝕋 = (Γ, χ)` enters as a fixed background link field `τ`:
-  the chamber Dirac matrix is taken in `τ * linkField c` (`τ = 1` for periodic fermions; the
-  identification of `χ` with a `±1` twist is owed in `Model/ChamberDirac`).
+  the chamber Dirac matrix is taken in `τ * linkField c` (`τ = 1` for periodic fermions). For a
+  mirror of a split torus the background `τ₀ · seam` of a chamber mirror carries the adapted
+  character `χ(g₀) = -1`: a gauge transformation moves the seam onto the bonds crossing the upper
+  mirror (`AffineSignedPerm.ChamberMirror`, `Model/ChamberDirac/Mirror`). The identification of an
+  arbitrary character with a background is not stated.
 * `photonFermionWeight p σ w ρ M τ c = e^{-‖F‖²/2} |det 𝒟̄|²`, `𝒟̄` the chamber Dirac matrix with
   spin matrices `σ` (the Pauli matrices in three dimensions): nonnegative with no hypothesis, and
   `e^{-‖F‖²/2} det 𝒟` for `γ_μ = diag(σ_μ, -σ_μ)` (`ofReal_photonFermionWeight`).
@@ -67,6 +70,12 @@ From *The Field-Strength Osterwalder–Schrader Axioms for QED in Three Dimensio
   `map_translate_chamberLaw`, `measurePreserving_translate_chamberLaw` (translations, covariant
   in the background), `map_neg_chamberLaw`, `measurePreserving_neg_chamberLaw`,
   `measurePreserving_neg_chamberLaw_pauli` (charge conjugation `F ↦ -F`).
+
+Reflection positivity of the law at the mirrors of split tori ([Q] Theorem 2.5, [M] Theorem
+4.10, scalar observables) is `AffineSignedPerm.ChamberMirror.integral_conj_mul_chamberLaw_nonneg`
+and, for the field strength, `isReflectionPositiveOn_map_fieldStrength_chamberLaw`
+(`Model/AbelianGauge/ChamberReflectionPositivity`); at the coordinate, diagonal and antidiagonal
+mirrors of the tori, `Model/AbelianGauge/ChamberMirrorReflectionPositivity`.
 
 ## Owed
 
