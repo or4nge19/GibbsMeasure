@@ -50,6 +50,7 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ClosedSubalgebra
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.ExpSkewAdjoint
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.OrthogonalExtend
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.PlaneRotations
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Multivariate
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Tanh
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.LogCoshRatio
@@ -138,6 +139,7 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Order.Holley
 public import GibbsMeasure.Mathlib.MeasureTheory.MeasurableSpace.TrivialOn
 public import GibbsMeasure.Mathlib.MeasureTheory.MeasurableSpace.DoobDynkin
 public import GibbsMeasure.Mathlib.MeasureTheory.MeasurableSpace.Inf
+public import GibbsMeasure.Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.AEMeasurable
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.GiryMonad
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.RegularContent
@@ -459,6 +461,7 @@ public import GibbsMeasure.Model.LatticeGauge.LayerMirror
 public import GibbsMeasure.Model.LatticeGauge.LatticeIsometry
 public import GibbsMeasure.Model.LatticeGauge.TorusTransfer
 public import GibbsMeasure.Model.LatticeGauge.TorusMirror
+public import GibbsMeasure.Model.LatticeGauge.TorusTrace
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts

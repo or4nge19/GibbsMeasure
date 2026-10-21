@@ -14,8 +14,7 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.ScalarMultipli
 
 The rectangular torus `∏_ν ℤ/𝔫_ν` (`LatticeGauge.RectTorus 𝔫`, unit steps `rectUnit 𝔫`; the
 carrier's cubic torus `Fin (d + 1) → ZMod M` is `RectTorus fun _ ↦ M`) is, for each direction `μ`,
-the
-layered lattice with time `μ`: `timeSplit 𝔫 μ m h₀ hm` is the lattice isometry
+the layered lattice with time `μ`: `timeSplit 𝔫 μ m h₀ hm` is the lattice isometry
 `x ↦ (x_μ, (x_{μ.succAbove j})_j)` onto `Fin (n + 2) × ∏_j ℤ/m_j` (`𝔫 μ = n + 2`,
 `𝔫 (μ.succAbove j) = m j`), all of whose signs are `+1`, carrying the direction `μ` to time and
 `μ.succAbove j` to the spatial direction `j`.
@@ -28,6 +27,8 @@ layered lattice with time `μ`: `timeSplit 𝔫 μ m h₀ hm` is the lattice iso
   `M_t` (`MeasureTheory.Lp.mulOfMemLpTop`) by the layer weights.
 * `integral_prod_plaquette_rectTorus_eq_tsum_inner` (**[Y] (6.4) on the Wilson torus**): the
   partition function of the torus is `Tr (M₀ K₀ ⋯ M_{n+1} K_{n+1})` in the direction `μ`.
+* `layerWeightOp_congr`, `layerTransferOp_congr`: the operators of a layer depend only on the
+  weights of its plaquettes, whatever the time extent.
 
 ## References
 
@@ -177,6 +178,31 @@ theorem integral_prod_plaquette_eq_tsum_inner_layerOp {ι : Type*} [Countable ι
         layerWeightOp es ν hf hC t ∘L layerTransferOp es ν hf hC t).prod (b j)⟫_ℂ :=
   integral_prod_plaquette_eq_tsum_inner es ν hf hC _ _ (hasL2Kernel_layerTransferOp es ν hf hC)
     (coeFn_layerWeightOp es ν hf hC) b
+
+omit [IsProbabilityMeasure ν] in
+/-- The layer operator depends only on the weights of the spatial plaquettes of the layer, on
+layered lattices of any two time extents. -/
+theorem layerWeightOp_congr {n' : ℕ}
+    {f' : LatticePlaquette (Fin (n' + 2) × S) (Fin (k + 1)) → G → ℂ}
+    (hf' : ∀ P, Measurable (f' P)) {C' : ℝ} (hC' : ∀ P g, ‖f' P g‖ ≤ C') {t : Fin (n + 2)}
+    {t' : Fin (n' + 2)} (h : ∀ q, f (spatialPlaquette t q) = f' (spatialPlaquette t' q)) :
+    layerWeightOp es ν hf hC t = layerWeightOp es ν hf' hC' t' := by
+  unfold layerWeightOp
+  congr 1
+  funext u
+  simp only [layerWeight, h]
+
+/-- The transfer operator depends only on the weights of the time-like plaquettes between the two
+layers, on layered lattices of any two time extents. -/
+theorem layerTransferOp_congr {n' : ℕ}
+    {f' : LatticePlaquette (Fin (n' + 2) × S) (Fin (k + 1)) → G → ℂ}
+    (hf' : ∀ P, Measurable (f' P)) {C' : ℝ} (hC' : ∀ P g, ‖f' P g‖ ≤ C') {t : Fin (n + 2)}
+    {t' : Fin (n' + 2)} (h : ∀ b, f (timePlaquette t b) = f' (timePlaquette t' b)) :
+    layerTransferOp es ν hf hC t = layerTransferOp es ν hf' hC' t' := by
+  unfold layerTransferOp
+  congr 1
+  funext q
+  simp only [layerKernel, layerTimeWeight, h]
 
 end Operators
 
