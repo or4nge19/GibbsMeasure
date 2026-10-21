@@ -36,6 +36,13 @@ one at a time: the pair sum over the points that differ only in the directions o
 `insert μ s` splits into a step along `μ` and a step in the directions of `s`, with the weights
 `(k + 1, (k + 1) / k)`, `k = #s` (`sum_sum_norm_piecewise_sub_sq_le`); the second step is
 reindexed by the involution exchanging the `μ`-coordinates of the two points.
+
+## Provenance
+
+The method (pair sums, Cauchy–Schwarz along lines, the weights `(k + 1, (k + 1) / k)`) is that of
+balaban-lean `Balaban/Green/BlockPoincare.lean` at `7721834` (Scott Armstrong, Apache 2.0), there
+for real fields on the blocks of a torus; this file is an independent formalization on the box
+`ι → Fin n`, for seminormed groups and real inner product spaces.
 -/
 
 @[expose] public section
