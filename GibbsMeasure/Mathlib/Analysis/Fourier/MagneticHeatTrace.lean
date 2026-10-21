@@ -839,7 +839,7 @@ theorem exists_l1_twistPow_sub_eval_le (Θ : ι → ι → ℝ) (h : ℝ → (ι
   | zero =>
     intro s hs
     simp only [twistPow, KJet.pow, one_eval, sub_self]
-    simp [l1]
+    simp only [l1, Finsupp.support_zero, Finset.sum_empty, pow_zero, mul_one]
     positivity
   | succ N ih =>
     intro s hs
