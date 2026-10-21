@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ProperTime
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KillingForm
 
 /-!
 # The lattice one-loop law: the constant, the window and the drift
@@ -13,7 +14,9 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ProperTime
 The one-loop constant of the coupling flow is `c₀ = (11 C_𝔤 / 24π²) log L`
 (`oneLoopConstant`), `C_𝔤` the Casimir constant for the normalised trace; for `SU(N)`,
 `C_𝔤 = 2N²` and `c₀ = (11N²/12π²) log L` (`oneLoopConstant_two_mul_sq`), `c₀ > 0` for `L > 1`
-(`oneLoopConstant_pos`).
+(`oneLoopConstant_pos`). The value `2N²` is the trace of `(ad t₀)²` on the `N × N` matrices for a
+traceless `t₀` with `tr t₀² = 1`, `tr 1 = 1` (`Matrix.trace_commutator_comp_commutator_self`): the
+sum `∑_q q² dim 𝔤_q` over the charges of `ad t₀` through which `C_𝔤` enters the heat coefficient.
 
 * `abs_sum_Ico_sub_le`: **the window** ([CA] Lemma 4.2 (b), (4.2:eq-one-loop-3)): if
   `|∑_{l ≤ k} β_l - k c₀| ≤ c₂` for every `k`, then `|∑_{i < l ≤ n} β_l - (n - i) c₀| ≤ 2 c₂`.
