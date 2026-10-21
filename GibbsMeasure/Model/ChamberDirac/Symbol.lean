@@ -380,4 +380,167 @@ theorem sum_norm_clusterMean_chamberSymbol_mulVec_clusterRemainder_sq_le
       ring
     exact le_of_mul_le_mul_left h' hpos
 
+/-! ### The Schur symbol -/
+
+/-- **The light block as a matrix**: `J* 𝒟_m(q) J = m + κ (ρ t(q) + i ∑_μ sin q_μ γ_μ)`. -/
+theorem clusterMeanMatrix_mul_chamberSymbol_mul_clusterLiftMatrix
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (q : Fin (n + 1) → ℝ) :
+    clusterMeanMatrix * chamberSymbol γ w ρ m q * clusterLiftMatrix =
+      (m : ℂ) • (1 : Matrix (Unit × s) (Unit × s) ℂ) +
+        ((w (Fin.last (n + 1)) / (2 * (n + 1)) : ℝ) : ℂ) •
+          (((ρ * wilsonT q : ℝ) : ℂ) • 1 +
+            Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)) := by
+  refine Matrix.toLin'.injective (LinearMap.ext fun ξ ↦ ?_)
+  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← mulVec_mulVec, ← mulVec_mulVec,
+    clusterLiftMatrix_mulVec, clusterMeanMatrix_mulVec,
+    clusterMean_chamberSymbol_mulVec_clusterLift hw]
+  simp only [add_mulVec, smul_mulVec, one_mulVec, sum_mulVec]
+
+/-- **The vector of the Schur complement** (FBM1 Prop 2.2, proof): `u = J v - H_m D_hl v` has
+`J* u = v` and `𝒟_m(q) u = J (B_m v)`. -/
+theorem clusterMean_eq_and_chamberSymbol_mulVec_eq (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw0 : ∀ i, 0 ≤ w i) (hm : 0 < m + ρ * internalGap w / 2) (q : Fin (n + 1) → ℝ)
+    (v : Unit × s → ℂ) :
+    clusterMean ((clusterLiftMatrix - chamberHeavySymbol γ w ρ m q * chamberSymbol γ w ρ m q *
+        clusterLiftMatrix) *ᵥ v) = v ∧
+      chamberSymbol γ w ρ m q *ᵥ ((clusterLiftMatrix - chamberHeavySymbol γ w ρ m q *
+        chamberSymbol γ w ρ m q * clusterLiftMatrix) *ᵥ v) =
+        clusterLift (chamberSchurSymbol γ w ρ m q *ᵥ v) := by
+  have hJ := clusterMeanMatrix_mul_clusterLiftMatrix_unit (s := s) (n := n)
+  have hA := isUnit_det_chamberSymbol_heavy hγ hρ hw0 hm q
+  refine ⟨?_, ?_⟩
+  · rw [← clusterMeanMatrix_mulVec, mulVec_mulVec, chamberHeavySymbol,
+      mul_sub_splitHeavyInverse_mul _ hJ, one_mulVec]
+  · rw [mulVec_mulVec, chamberHeavySymbol, mul_mul_sub_splitHeavyInverse_mul hJ hA,
+      ← mulVec_mulVec, clusterLiftMatrix_mulVec]
+    rfl
+
+/-- `‖J* 𝒟 H 𝒟 J‖ ≤ 2 c_lh² t(q) / (m + g_h)`, the heavy correction to the light block. -/
+theorem sum_norm_clusterMean_heavy_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i)
+    (hm : 0 < m + ρ * internalGap w / 2) (q : Fin (n + 1) → ℝ) (v : Unit × s → ℂ) :
+    ∑ b, ‖((clusterMeanMatrix (X := Unit) (s := s) (n := n) * chamberSymbol γ w ρ m q *
+        chamberHeavySymbol γ w ρ m q * chamberSymbol γ w ρ m q * clusterLiftMatrix) *ᵥ v) b‖ ^ 2 ≤
+      (2 * ((|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)) * wilsonT q /
+        (m + ρ * internalGap w / 2)) ^ 2 * ∑ b, ‖v b‖ ^ 2 := by
+  set c := (|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)
+  set g := m + ρ * internalGap w / 2
+  set N : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)
+  have hJ := clusterMeanMatrix_mul_clusterLiftMatrix_unit (s := s) (n := n)
+  have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
+  have hc : 0 ≤ c := by positivity
+  have ht := wilsonT_nonneg q
+  set y := chamberSymbol γ w ρ m q *ᵥ clusterLift v
+  set h := chamberHeavySymbol γ w ρ m q *ᵥ y
+  have hmean : clusterMean h = 0 := by
+    rw [← clusterMeanMatrix_mulVec, mulVec_mulVec, chamberHeavySymbol,
+      mul_splitHeavyInverse _ hJ, zero_mulVec]
+  have hvec : (clusterMeanMatrix (X := Unit) (s := s) (n := n) * chamberSymbol γ w ρ m q *
+      chamberHeavySymbol γ w ρ m q * chamberSymbol γ w ρ m q * clusterLiftMatrix) *ᵥ v =
+      clusterMean (chamberSymbol γ w ρ m q *ᵥ clusterRemainder h) := by
+    rw [clusterRemainder_of_clusterMean_eq_zero hmean, ← clusterMeanMatrix_mulVec]
+    simp only [← mulVec_mulVec, clusterLiftMatrix_mulVec]
+    rfl
+  rw [hvec]
+  have h1 := sum_norm_clusterMean_chamberSymbol_mulVec_clusterRemainder_sq_le (ρ := ρ) (m := m)
+    hγ hγγ hw q h
+  have h2 := sq_mul_sum_norm_chamberHeavySymbol_mulVec_sq_le hγ hρ hw0 hm q y
+  have h3 := sum_norm_clusterRemainder_chamberSymbol_mulVec_clusterLift_sq_le (ρ := ρ) (m := m)
+    hγ hγγ hw q v
+  set H := ∑ a, ‖h a‖ ^ 2
+  set Y := ∑ a, ‖clusterRemainder y a‖ ^ 2
+  set V := ∑ b, ‖v b‖ ^ 2
+  have hH : H ≤ Y / g ^ 2 := by
+    rw [le_div_iff₀ (pow_pos hm 2), mul_comm]
+    exact h2
+  have hY : N⁻¹ * Y ≤ c * (2 * wilsonT q * V) := h3
+  calc _ ≤ c * (2 * wilsonT q) * (N⁻¹ * H) := h1
+    _ ≤ c * (2 * wilsonT q) * (N⁻¹ * (Y / g ^ 2)) := by gcongr
+    _ = c * (2 * wilsonT q) * (N⁻¹ * Y) / g ^ 2 := by ring
+    _ ≤ c * (2 * wilsonT q) * (c * (2 * wilsonT q * V)) / g ^ 2 := by gcongr
+    _ = (2 * c * wilsonT q / g) ^ 2 * V := by field_simp
+
+open scoped Matrix.Norms.L2Operator in
+/-- **FBM1 (schur-expansion)**: `B_m(q) = m + i κ γ · sin q + E_m(q)` with
+`‖E_m(q)‖ ≤ (κ ρ + 2 c_lh² / (m + g_h)) t(q) ≤ K_ρ t(q)`, `K_ρ = κ ρ + 2 c_lh² / g_h`;
+for the standard weights in three dimensions `κ = 1` and `K_ρ = ρ + 2 c_lh² / g_h`. -/
+theorem l2_opNorm_chamberSchurSymbol_sub_le (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i)
+    (hm : 0 < m + ρ * internalGap w / 2) (q : Fin (n + 1) → ℝ) :
+    ‖chamberSchurSymbol γ w ρ m q - ((m : ℂ) • 1 +
+        ((w (Fin.last (n + 1)) / (2 * (n + 1)) : ℝ) : ℂ) •
+          (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)))‖ ≤
+      (w (Fin.last (n + 1)) / (2 * (n + 1)) * ρ +
+        2 * ((|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)) /
+          (m + ρ * internalGap w / 2)) * wilsonT q := by
+  set κ := w (Fin.last (n + 1)) / (2 * (n + 1))
+  have hκ : 0 ≤ κ := by have := hw0 (Fin.last (n + 1)); positivity
+  have ht := wilsonT_nonneg q
+  have hsplit : chamberSchurSymbol γ w ρ m q - ((m : ℂ) • 1 +
+      (κ : ℂ) • (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ))) =
+      ((κ * (ρ * wilsonT q) : ℝ) : ℂ) • (1 : Matrix (Unit × s) (Unit × s) ℂ) -
+        clusterMeanMatrix (X := Unit) (s := s) (n := n) * chamberSymbol γ w ρ m q *
+          chamberHeavySymbol γ w ρ m q * chamberSymbol γ w ρ m q * clusterLiftMatrix := by
+    rw [chamberSchurSymbol, splitSchur,
+      clusterMeanMatrix_mul_chamberSymbol_mul_clusterLiftMatrix hw]
+    simp only [chamberHeavySymbol, Complex.ofReal_mul, smul_add, mul_smul]
+    abel
+  rw [hsplit]
+  refine (norm_sub_le _ _).trans ?_
+  have hE := l2_opNorm_le_of_sum_norm_mulVec_sq_le (by positivity)
+    (sum_norm_clusterMean_heavy_sq_le hγ hγγ hw hρ hw0 hm q)
+  have h1 : ‖((κ * (ρ * wilsonT q) : ℝ) : ℂ) • (1 : Matrix (Unit × s) (Unit × s) ℂ)‖ ≤
+      κ * ρ * wilsonT q := by
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    calc κ * (ρ * wilsonT q) * ‖(1 : Matrix (Unit × s) (Unit × s) ℂ)‖ ≤
+          κ * (ρ * wilsonT q) * 1 := by gcongr; exact l2_opNorm_one_le
+      _ = κ * ρ * wilsonT q := by ring
+  calc _ ≤ κ * ρ * wilsonT q +
+        2 * ((|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)) * wilsonT q /
+          (m + ρ * internalGap w / 2) := add_le_add h1 hE
+    _ = _ := by ring
+
+/-- **FBM1 (schur-realpart)**: `Re ⟨v, B_m(q) v⟩ ≥ (m + ρ c_* t(q)) |v|²` for `m ≥ 0`,
+`c_* = min(w_{n+1}, λ_int) / (6 (n + 1))`. -/
+theorem re_dotProduct_chamberSchurSymbol_mulVec_ge (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw0 : ∀ i, 0 ≤ w i) (hm0 : 0 ≤ m) (hm : 0 < m + ρ * internalGap w / 2)
+    (q : Fin (n + 1) → ℝ) (v : Unit × s → ℂ) :
+    (m + ρ * (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))) * wilsonT q) *
+        ∑ b, ‖v b‖ ^ 2 ≤ (star v ⬝ᵥ (chamberSchurSymbol γ w ρ m q *ᵥ v)).re := by
+  obtain ⟨hJu, hAu⟩ := clusterMean_eq_and_chamberSymbol_mulVec_eq hγ hρ hw0 hm q v
+  set u := (clusterLiftMatrix - chamberHeavySymbol γ w ρ m q * chamberSymbol γ w ρ m q *
+    clusterLiftMatrix) *ᵥ v
+  set N : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)
+  set cs := min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))
+  have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
+  have hre := re_star_dotProduct_chamberDirac_mulVec (0 : (Fin (n + 1) → ℤ) →+ Unit)
+    (momentumLink q) hγ w ρ (m + ρ / 2 * ∑ i, w i) u
+  rw [add_sub_cancel_right] at hre
+  have hdot : star u ⬝ᵥ (chamberDirac (0 : (Fin (n + 1) → ℤ) →+ Unit) γ w ρ
+      (m + ρ / 2 * ∑ i, w i) (momentumLink q) *ᵥ u) =
+      (N : ℂ) * (star v ⬝ᵥ (chamberSchurSymbol γ w ρ m q *ᵥ v)) := by
+    have := hAu
+    rw [chamberSymbol] at this
+    rw [this, star_dotProduct_clusterLift, hJu, Complex.ofReal_natCast]
+  rw [hdot, Complex.re_ofReal_mul] at hre
+  have hu := sum_norm_sq_eq_card_mul_add u
+  rw [hJu] at hu
+  have hR0 : 0 ≤ ∑ a, ‖clusterRemainder u a‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
+  have hE := mul_sum_norm_photonDiff_sq_le_chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit)
+    (momentumLink q) hw0 u
+  rw [hJu, sum_norm_photonDiff_momentumLink_sq] at hE
+  set V := ∑ b, ‖v b‖ ^ 2
+  set E := chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) w u
+  have hE' : N * (cs * (2 * wilsonT q * V)) ≤ E := by
+    have := mul_le_mul_of_nonneg_left hE hN.le
+    calc N * (cs * (2 * wilsonT q * V)) ≤ N * (N⁻¹ * E) := this
+      _ = E := mul_inv_cancel_left₀ hN.ne' E
+  have key : N * ((m + ρ * cs * wilsonT q) * V) ≤
+      N * (star v ⬝ᵥ (chamberSchurSymbol γ w ρ m q *ᵥ v)).re := by
+    rw [hre, hu]
+    nlinarith [mul_le_mul_of_nonneg_left hE' hρ]
+  exact le_of_mul_le_mul_left key hN
+
 end AffineSignedPerm
