@@ -25,6 +25,26 @@ kernel decaying exponentially in the distance, with constants depending on `d` a
   exponential sums over the axial links and the coarse links, are bounded uniformly in the torus
   size (`card_filter_torusDist_plaquette_le`, `card_filter_torusDist_center_le`,
   `sum_exp_neg_mul_torusDist_axialLink_le`, `sum_exp_neg_mul_torusDist_center_le`).
+* Combes–Thomas: with the coercivity of `LatticeGauge.Abelian.AxialCoercive`, the inverse of the
+  axial-gauge form decays exponentially (`exists_abs_inv_axialForm_apply_le`); so does the
+  block-averaged propagator `S = T (Dᵀ D + Tᵀ T)⁻¹ Tᵀ` (`exists_abs_axialPropagator_apply_le`,
+  composition of kernels), and its inverse (`exists_abs_inv_axialPropagator_apply_le`), bounded
+  below by `pow_mul_dotProduct_le_mul_dotProduct_axial`. Hence the minimiser operator
+  `H = (Dᵀ D + Tᵀ T)⁻¹ Tᵀ S⁻¹` (`axialMinimizer`) decays (`exists_abs_axialMinimizer_apply_le`).
+
+## Main results
+
+The positions are the sites of the fine links and the centres of the blocks of the coarse links,
+at the torus distance `torusDist` of the fine torus; all constants depend on `d` and `L` only.
+
+* `exists_abs_axialBackground_le` (**(T1a)**): `|h_B l| ≤ C ∑_y e^{-δ₀ d(l, y)} |B y|` for
+  `h_B = axialExtend (axialMinimizer (curl) B)`.
+* `exists_abs_axialBackground_le_mul` (**(T1b)**): `|B y| ≤ b` for all `y` gives `|h_B l| ≤ C b`.
+
+## References
+
+* T. Bałaban, *Propagators and renormalization transformations for lattice gauge theories. I*,
+  Comm. Math. Phys. 95 (1984), §A–D (axial gauge, block average, minimiser).
 -/
 
 @[expose] public section
@@ -444,5 +464,297 @@ theorem axialForm_apply_eq_zero {a b : AxialLink L N o}
     linarith
 
 end Kernel
+
+/-! ### Exponential decay -/
+
+/-- The pseudometric of the axial links: the torus distance of their sites. -/
+@[instance_reducible]
+noncomputable def axialLinkPseudoMetricSpace (L N : ℕ) [NeZero L] [NeZero N] (o : List ι) :
+    PseudoMetricSpace (AxialLink L N o) :=
+  @PseudoMetricSpace.induced _ _ (fun a ↦ a.1.site) (torusPseudoMetricSpace (L * N))
+
+/-- **The inverse of the axial-gauge form decays exponentially, uniformly in the torus size.** -/
+theorem exists_abs_inv_axialForm_apply_le (o : List ι) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (L : ℕ) [NeZero L] : ∃ C ε : ℝ, 0 ≤ C ∧ 0 < ε ∧ ∀ (N : ℕ) [NeZero N] (a b : AxialLink L N o),
+      |(axialForm L N o)⁻¹ a b| ≤ C * Real.exp (-(ε * torusDist a.1.site b.1.site)) := by
+  set d := Fintype.card ι
+  have hL : (0 : ℝ) < L := by exact_mod_cast NeZero.pos L
+  set γ : ℝ := (axialCurlConstant L d + 2 * (L : ℝ) ^ d)⁻¹
+  have hγ : 0 < γ := by
+    have := axialCurlConstant_nonneg (L := L) d
+    have : (0 : ℝ) < (L : ℝ) ^ d := by positivity
+    positivity
+  have he1 : (0 : ℝ) < 1 - Real.exp (-1) := by
+    have := Real.exp_lt_one_iff.2 (show (-1 : ℝ) < 0 by norm_num)
+    linarith
+  have he4 : (0 : ℝ) < 1 - Real.exp (-(1 / 4)) := by
+    have := Real.exp_lt_one_iff.2 (show (-(1 / 4) : ℝ) < 0 by norm_num)
+    linarith
+  set mM : ℝ := 16 * ((d : ℝ) ^ 2 * (Real.exp 1 * (2 / (1 - Real.exp (-1))) ^ d)) +
+    (2 * d * L + 3 * L : ℝ) ^ 2 * (d * (Real.exp (2 * d * L + 2 * L) *
+      (2 / (1 - Real.exp (-1))) ^ d))
+  have hmM : 0 ≤ mM := by positivity
+  set ρM : ℝ := 2 * (2 * d * L + 2 * L : ℝ) + 2
+  set cM : ℝ := mM * Real.exp (1 * ρM)
+  have hcM : 0 ≤ cM := by positivity
+  set κM : ℝ := d * (2 / (1 - Real.exp (-(1 / 4)))) ^ d
+  have hκM : 0 ≤ κM := by positivity
+  set ε : ℝ := min (1 / 2) (γ / (8 * (cM * κM + 1)))
+  have hε : 0 < ε := lt_min (by norm_num) (by positivity)
+  refine ⟨2 * γ⁻¹, ε, by positivity, hε, fun N _ a b ↦ ?_⟩
+  let _ := axialLinkPseudoMetricSpace (ι := ι) L N o
+  let _ : PseudoMetricSpace (ι → ZMod (L * N)) := torusPseudoMetricSpace (L * N)
+  have hcoer : ∀ v, γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (axialForm L N o *ᵥ v) :=
+    mul_dotProduct_le_dotProduct_axialForm_mulVec ho ho'
+  have hA := posSemidef_add_conjTranspose_sub_of_mul_dotProduct_le hcoer
+  have hAc : ∀ x y : AxialLink L N o, ‖axialForm L N o x y‖ ≤
+      cM * Real.exp (-(1 * dist x y)) := fun x y ↦
+    norm_apply_le_exp_of_finiteRange (fun a : AxialLink L N o ↦ a.1.site)
+      (fun a : AxialLink L N o ↦ a.1.site) hmM zero_le_one
+      (fun i j ↦ by rw [Real.norm_eq_abs]; exact abs_axialForm_apply_le i j)
+      (fun i j hij ↦ by
+        by_contra hfar
+        exact hij (axialForm_apply_eq_zero (lt_of_not_ge hfar))) x y
+  have hκ : ∀ x : AxialLink L N o, ∑ y, Real.exp (-(1 / 4 * dist x y)) ≤ κM := fun x ↦
+    sum_exp_neg_mul_torusDist_axialLink_le x.1.site (by norm_num)
+  have hεγ : 4 * ε * cM * κM / 1 ≤ γ / 2 := by
+    have h1 : ε ≤ γ / (8 * (cM * κM + 1)) := min_le_right _ _
+    have h2 : 0 ≤ cM * κM := by positivity
+    rw [div_one]
+    calc 4 * ε * cM * κM = 4 * (cM * κM) * ε := by ring
+      _ ≤ 4 * (cM * κM) * (γ / (8 * (cM * κM + 1))) := by gcongr
+      _ ≤ γ / 2 := by
+          rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith
+  have h := norm_inv_add_smul_one_apply_le_of_norm_apply_le (𝕜 := ℝ) hA hγ hcM one_pos hAc hκ
+    hε.le (min_le_left _ _) hεγ le_rfl a b
+  simp only [RCLike.ofReal_zero, zero_smul, add_zero, Real.norm_eq_abs] at h
+  exact h
+
+/-- The pseudometric of the coarse links: the torus distance of the centres of their blocks. -/
+@[instance_reducible]
+noncomputable def coarseLinkPseudoMetricSpace (L N : ℕ) [NeZero L] [NeZero N] :
+    PseudoMetricSpace (LatticeLink (ι → ZMod N) ι) :=
+  @PseudoMetricSpace.induced _ _ (fun c ↦ torusBlockCenter L N c.site)
+    (torusPseudoMetricSpace (L * N))
+
+theorem abs_axialBlockAverage_apply_le_exp {L N : ℕ} [NeZero L] [NeZero N] {o : List ι}
+    {ε : ℝ} (hε : 0 ≤ ε) (c : LatticeLink (ι → ZMod N) ι) (a : AxialLink L N o) :
+    |axialBlockAverage L N o c a| ≤ (2 * Fintype.card ι * L + 3 * L) *
+      Real.exp (ε * (2 * Fintype.card ι * L + 2 * L)) *
+        Real.exp (-(ε * torusDist (torusBlockCenter L N c.site) a.1.site)) := by
+  let _ : PseudoMetricSpace (ι → ZMod (L * N)) := torusPseudoMetricSpace (L * N)
+  have h := norm_apply_le_exp_of_finiteRange (𝕜 := ℝ)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (fun a : AxialLink L N o ↦ a.1.site) (F := axialBlockAverage L N o)
+    (a := 2 * Fintype.card ι * L + 3 * L) (ρ := 2 * Fintype.card ι * L + 2 * L) (δ := ε)
+    (by positivity) hε
+    (fun i j ↦ by rw [Real.norm_eq_abs]; exact abs_axialBlockAverage_apply_le i j)
+    (fun i j hij ↦ by
+      have := torusDist_le_of_axialBlockAverage_apply_ne_zero hij
+      rw [torusDist_comm] at this
+      exact this) c a
+  rwa [Real.norm_eq_abs] at h
+
+/-- **The block-averaged propagator in axial gauge decays exponentially**, uniformly in the torus
+size: `S = T (Dᵀ D + Tᵀ T)⁻¹ Tᵀ`. -/
+theorem exists_abs_axialPropagator_apply_le (o : List ι) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (L : ℕ) [NeZero L] : ∃ C ε : ℝ, 0 ≤ C ∧ 0 < ε ∧ ∀ (N : ℕ) [NeZero N]
+      (c c' : LatticeLink (ι → ZMod N) ι),
+      |(axialBlockAverage L N o * (axialForm L N o)⁻¹ * (axialBlockAverage L N o)ᵀ) c c'| ≤
+        C * Real.exp (-(ε * torusDist (torusBlockCenter L N c.site)
+          (torusBlockCenter L N c'.site))) := by
+  obtain ⟨CM, ε, hCM, hε, hM⟩ := exists_abs_inv_axialForm_apply_le o ho ho' L
+  set d := Fintype.card ι
+  set aT : ℝ := (2 * d * L + 3 * L) * Real.exp (ε * (2 * d * L + 2 * L))
+  have haT : 0 ≤ aT := by positivity
+  set κ₁ : ℝ := d * (2 / (1 - Real.exp (-(min ε ε / 2)))) ^ d
+  set κ₂ : ℝ := d * (2 / (1 - Real.exp (-(min (min ε ε / 2) ε / 2)))) ^ d
+  have hκ₁ : 0 ≤ κ₁ := by
+    have : (0 : ℝ) < 1 - Real.exp (-(min ε ε / 2)) := by
+      have := Real.exp_lt_one_iff.2 (show -(min ε ε / 2) < 0 by simp [hε])
+      linarith
+    positivity
+  have hκ₂ : 0 ≤ κ₂ := by
+    have : (0 : ℝ) < 1 - Real.exp (-(min (min ε ε / 2) ε / 2)) := by
+      have := Real.exp_lt_one_iff.2 (show -(min (min ε ε / 2) ε / 2) < 0 by simp [hε])
+      linarith
+    positivity
+  have hε2 : 0 ≤ min ε ε / 2 := div_nonneg (le_min hε.le hε.le) zero_le_two
+  refine ⟨aT * CM * κ₁ * aT * κ₂, min (min ε ε / 2) ε / 2, by positivity,
+    by simp [hε], fun N _ c c' ↦ ?_⟩
+  let _ : PseudoMetricSpace (ι → ZMod (L * N)) := torusPseudoMetricSpace (L * N)
+  have h1 := norm_mul_apply_le_of_exp (𝕜 := ℝ)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (fun a : AxialLink L N o ↦ a.1.site) (fun a : AxialLink L N o ↦ a.1.site)
+    (F := axialBlockAverage L N o) (G := (axialForm L N o)⁻¹) (κ := κ₁) haT hCM hε.le hε.le
+    (fun i j ↦ by rw [Real.norm_eq_abs]; exact abs_axialBlockAverage_apply_le_exp hε.le i j)
+    (fun j k ↦ by rw [Real.norm_eq_abs]; exact hM N j k)
+    (fun i ↦ sum_exp_neg_mul_torusDist_axialLink_le _ (by simp [hε]))
+  have h2 := norm_mul_apply_le_of_exp (𝕜 := ℝ)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (fun a : AxialLink L N o ↦ a.1.site)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (F := axialBlockAverage L N o * (axialForm L N o)⁻¹) (G := (axialBlockAverage L N o)ᵀ)
+    (a := aT * CM * κ₁) (κ := κ₂) (by positivity) haT hε2 hε.le h1
+    (fun j k ↦ by
+      rw [transpose_apply, Real.norm_eq_abs, dist_comm]
+      exact abs_axialBlockAverage_apply_le_exp hε.le k j)
+    (fun i ↦ sum_exp_neg_mul_torusDist_axialLink_le _ (by simp [hε])) c c'
+  rw [Real.norm_eq_abs] at h2
+  exact h2
+
+/-- **The inverse of the block-averaged propagator in axial gauge decays exponentially**,
+uniformly in the torus size. -/
+theorem exists_abs_inv_axialPropagator_apply_le (o : List ι) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (L : ℕ) [NeZero L] : ∃ C ε : ℝ, 0 ≤ C ∧ 0 < ε ∧ ∀ (N : ℕ) [NeZero N]
+      (c c' : LatticeLink (ι → ZMod N) ι),
+      |(axialBlockAverage L N o * (axialForm L N o)⁻¹ * (axialBlockAverage L N o)ᵀ)⁻¹ c c'| ≤
+        C * Real.exp (-(ε * torusDist (torusBlockCenter L N c.site)
+          (torusBlockCenter L N c'.site))) := by
+  obtain ⟨cS, δ, hcS, hδ, hS⟩ := exists_abs_axialPropagator_apply_le o ho ho' L
+  set d := Fintype.card ι
+  have hL : (0 : ℝ) < L := by exact_mod_cast NeZero.pos L
+  set Λ : ℝ := (L : ℝ) ^ 4 + 16 * d * (Real.pi / 2) ^ (2 * d + 4) * L ^ d
+  have hΛ : 0 < Λ := by positivity
+  set γS : ℝ := (L : ℝ) ^ 4 / Λ
+  have hγS : 0 < γS := by positivity
+  set κS : ℝ := d * (2 / (1 - Real.exp (-(δ / 4)))) ^ d
+  have hκS : 0 ≤ κS := by
+    have : (0 : ℝ) < 1 - Real.exp (-(δ / 4)) := by
+      have := Real.exp_lt_one_iff.2 (show -(δ / 4) < 0 by linarith)
+      linarith
+    positivity
+  set ε : ℝ := min (δ / 2) (γS * δ / (8 * (cS * κS + 1)))
+  have hε : 0 < ε := lt_min (by linarith) (by positivity)
+  refine ⟨2 * γS⁻¹, ε, by positivity, hε, fun N _ c c' ↦ ?_⟩
+  let _ := coarseLinkPseudoMetricSpace (ι := ι) L N
+  set S := axialBlockAverage L N o * (axialForm L N o)⁻¹ * (axialBlockAverage L N o)ᵀ
+  have hcoer : ∀ B, γS * (B ⬝ᵥ B) ≤ B ⬝ᵥ (S *ᵥ B) := fun B ↦ by
+    have h := pow_mul_dotProduct_le_mul_dotProduct_axial (L := L) (N := N) ho ho' B
+    rw [show γS * (B ⬝ᵥ B) = ((L : ℝ) ^ 4 * (B ⬝ᵥ B)) / Λ by simp only [γS]; ring,
+      div_le_iff₀ hΛ]
+    calc (L : ℝ) ^ 4 * (B ⬝ᵥ B) ≤ Λ * (B ⬝ᵥ (S *ᵥ B)) := h
+      _ = (B ⬝ᵥ (S *ᵥ B)) * Λ := mul_comm _ _
+  have hA := posSemidef_add_conjTranspose_sub_of_mul_dotProduct_le hcoer
+  have hAc : ∀ x y : LatticeLink (ι → ZMod N) ι, ‖S x y‖ ≤ cS * Real.exp (-(δ * dist x y)) :=
+    fun x y ↦ by rw [Real.norm_eq_abs]; exact hS N x y
+  have hκ : ∀ x : LatticeLink (ι → ZMod N) ι, ∑ y, Real.exp (-(δ / 4 * dist x y)) ≤ κS :=
+    fun x ↦ sum_exp_neg_mul_torusDist_center_le (L := L) _ (by linarith)
+  have hεγ : 4 * ε * cS * κS / δ ≤ γS / 2 := by
+    have h1 : ε ≤ γS * δ / (8 * (cS * κS + 1)) := min_le_right _ _
+    have h2 : 0 ≤ cS * κS := by positivity
+    rw [div_le_iff₀ hδ]
+    calc 4 * ε * cS * κS = 4 * (cS * κS) * ε := by ring
+      _ ≤ 4 * (cS * κS) * (γS * δ / (8 * (cS * κS + 1))) := by gcongr
+      _ ≤ γS / 2 * δ := by
+          rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+          nlinarith [mul_pos hγS hδ]
+  have h := norm_inv_add_smul_one_apply_le_of_norm_apply_le (𝕜 := ℝ) hA hγS hcS hδ hAc hκ
+    hε.le (min_le_left _ _) hεγ le_rfl c c'
+  simp only [RCLike.ofReal_zero, zero_smul, add_zero, Real.norm_eq_abs] at h
+  exact h
+
+/-- **The minimiser operator in axial gauge decays exponentially**, uniformly in the torus size:
+`H = (Dᵀ D + Tᵀ T)⁻¹ Tᵀ S⁻¹` (`axialMinimizer`). -/
+theorem exists_abs_axialMinimizer_apply_le (o : List ι) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (L : ℕ) [NeZero L] : ∃ C δ₀ : ℝ, 0 ≤ C ∧ 0 < δ₀ ∧ ∀ (N : ℕ) [NeZero N] (a : AxialLink L N o)
+      (c : LatticeLink (ι → ZMod N) ι),
+      |axialMinimizer L N o (curlMatrix ι (L * N)) a c| ≤
+        C * Real.exp (-(δ₀ * torusDist a.1.site (torusBlockCenter L N c.site))) := by
+  obtain ⟨CM, ε, hCM, hε, hM⟩ := exists_abs_inv_axialForm_apply_le o ho ho' L
+  obtain ⟨CS, εS, hCS, hεS, hS⟩ := exists_abs_inv_axialPropagator_apply_le o ho ho' L
+  set d := Fintype.card ι
+  set aT : ℝ := (2 * d * L + 3 * L) * Real.exp (ε * (2 * d * L + 2 * L))
+  have haT : 0 ≤ aT := by positivity
+  set α : ℝ := min ε ε / 2
+  have hα : 0 < α := by simp [α, hε]
+  set κ₃ : ℝ := d * (2 / (1 - Real.exp (-α))) ^ d
+  set κ₄ : ℝ := d * (2 / (1 - Real.exp (-(min α εS / 2)))) ^ d
+  have hpos : ∀ t : ℝ, 0 < t → (0 : ℝ) ≤ d * (2 / (1 - Real.exp (-t))) ^ d := fun t ht ↦ by
+    have : (0 : ℝ) < 1 - Real.exp (-t) := by
+      have := Real.exp_lt_one_iff.2 (show -t < 0 by linarith)
+      linarith
+    positivity
+  have hκ₃ : 0 ≤ κ₃ := hpos α hα
+  have hκ₄ : 0 ≤ κ₄ := hpos _ (by simp [hα, hεS])
+  refine ⟨CM * aT * κ₃ * CS * κ₄, min α εS / 2, by positivity, by simp [hα, hεS],
+    fun N _ a c ↦ ?_⟩
+  let _ : PseudoMetricSpace (ι → ZMod (L * N)) := torusPseudoMetricSpace (L * N)
+  have h3 := norm_mul_apply_le_of_exp (𝕜 := ℝ)
+    (fun a : AxialLink L N o ↦ a.1.site) (fun a : AxialLink L N o ↦ a.1.site)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (F := (axialForm L N o)⁻¹) (G := (axialBlockAverage L N o)ᵀ) (κ := κ₃) hCM haT hε.le hε.le
+    (fun j k ↦ by rw [Real.norm_eq_abs]; exact hM N j k)
+    (fun j k ↦ by
+      rw [transpose_apply, Real.norm_eq_abs, dist_comm]
+      exact abs_axialBlockAverage_apply_le_exp hε.le k j)
+    (fun i ↦ sum_exp_neg_mul_torusDist_axialLink_le _ hα)
+  have h4 := norm_mul_apply_le_of_exp (𝕜 := ℝ)
+    (fun a : AxialLink L N o ↦ a.1.site)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (fun c : LatticeLink (ι → ZMod N) ι ↦ torusBlockCenter L N c.site)
+    (F := (axialForm L N o)⁻¹ * (axialBlockAverage L N o)ᵀ)
+    (G := (axialBlockAverage L N o * (axialForm L N o)⁻¹ * (axialBlockAverage L N o)ᵀ)⁻¹)
+    (a := CM * aT * κ₃) (κ := κ₄) (by positivity) hCS hα.le hεS.le h3
+    (fun j k ↦ by rw [Real.norm_eq_abs]; exact hS N j k)
+    (fun i ↦ sum_exp_neg_mul_torusDist_center_le (L := L) _ (by simp [hα, hεS])) a c
+  rw [Real.norm_eq_abs] at h4
+  exact h4
+
+/-- **(T1a) The abelian background field in axial gauge has an exponentially decaying kernel**,
+uniformly in the torus size: the minimiser `h_B` of `‖curl A‖²` over the fields in axial gauge
+with block average `B` satisfies `|h_B l| ≤ C ∑_y e^{-δ₀ d(l, y)} |B y|`, `d(l, y)` the torus
+distance from the site of `l` to the centre of the block of `y`; `C` and `δ₀` depend on `d` and
+`L` only. -/
+theorem exists_abs_axialBackground_le (o : List ι) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (L : ℕ) [NeZero L] : ∃ C δ₀ : ℝ, 0 ≤ C ∧ 0 < δ₀ ∧ ∀ (N : ℕ) [NeZero N]
+      (B : LatticeLink (ι → ZMod N) ι → ℝ) (l : LatticeLink (ι → ZMod (L * N)) ι),
+      |axialExtend L N o (axialMinimizer L N o (curlMatrix ι (L * N)) *ᵥ B) l| ≤
+        C * ∑ y, Real.exp (-(δ₀ * torusDist l.site (torusBlockCenter L N y.site))) * |B y| := by
+  obtain ⟨C, δ₀, hC, hδ₀, hH⟩ := exists_abs_axialMinimizer_apply_le o ho ho' L
+  refine ⟨C, δ₀, hC, hδ₀, fun N _ B l ↦ ?_⟩
+  have hsum : 0 ≤ ∑ y, Real.exp (-(δ₀ * torusDist l.site (torusBlockCenter L N y.site))) * |B y| :=
+    sum_nonneg fun _ _ ↦ by positivity
+  by_cases hl : l ∈ treeLinks L N o
+  · simp only [axialExtend, LinearMap.coe_mk, AddHom.coe_mk, hl, ↓reduceDIte, abs_zero]
+    positivity
+  · simp only [axialExtend, LinearMap.coe_mk, AddHom.coe_mk, hl, ↓reduceDIte, mulVec, dotProduct]
+    refine (abs_sum_le_sum_abs _ _).trans ?_
+    rw [mul_sum]
+    refine sum_le_sum fun y _ ↦ ?_
+    rw [abs_mul, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hH N ⟨l, hl⟩ y) (abs_nonneg _)
+
+/-- **(T1b) The abelian background field in axial gauge is bounded in sup norm**, uniformly in the
+torus size: `|B y| ≤ b` for all coarse links gives `|h_B l| ≤ C b`, `C` depending on `d` and `L`
+only. -/
+theorem exists_abs_axialBackground_le_mul (o : List ι) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (L : ℕ) [NeZero L] : ∃ C : ℝ, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N]
+      (B : LatticeLink (ι → ZMod N) ι → ℝ) (b : ℝ), (∀ y, |B y| ≤ b) →
+        ∀ l : LatticeLink (ι → ZMod (L * N)) ι,
+          |axialExtend L N o (axialMinimizer L N o (curlMatrix ι (L * N)) *ᵥ B) l| ≤ C * b := by
+  obtain ⟨C, δ₀, hC, hδ₀, hH⟩ := exists_abs_axialBackground_le o ho ho' L
+  set κ : ℝ := Fintype.card ι * (2 / (1 - Real.exp (-δ₀))) ^ Fintype.card ι
+  have hκ : 0 ≤ κ := by
+    have : (0 : ℝ) < 1 - Real.exp (-δ₀) := by
+      have := Real.exp_lt_one_iff.2 (show -δ₀ < 0 by linarith)
+      linarith
+    positivity
+  refine ⟨C * κ, by positivity, fun N _ B b hB l ↦ ?_⟩
+  refine (hH N B l).trans ?_
+  have hb : 0 ≤ b := (abs_nonneg _).trans (hB ⟨0, l.dir⟩)
+  have hs := sum_exp_neg_mul_torusDist_center_le (L := L) (N := N) l.site hδ₀
+  calc C * ∑ y : LatticeLink (ι → ZMod N) ι,
+        Real.exp (-(δ₀ * torusDist l.site (torusBlockCenter L N y.site))) * |B y|
+      ≤ C * ∑ y : LatticeLink (ι → ZMod N) ι,
+        Real.exp (-(δ₀ * torusDist l.site (torusBlockCenter L N y.site))) * b := by
+        gcongr with y
+        exact hB y
+    _ = C * b * ∑ y : LatticeLink (ι → ZMod N) ι,
+        Real.exp (-(δ₀ * torusDist l.site (torusBlockCenter L N y.site))) := by
+        rw [← sum_mul]; ring
+    _ ≤ C * b * κ := by gcongr
+    _ = C * κ * b := by ring
 
 end LatticeGauge.Abelian
