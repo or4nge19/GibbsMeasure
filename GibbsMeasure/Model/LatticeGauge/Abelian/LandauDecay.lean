@@ -30,7 +30,17 @@ operators and two inverses that do decay.
 * **Decay of `C⁻¹`** (`exists_abs_inv_landauGram_apply_le`): `C` is exponentially local
   (`isExpLocal_landauGram`), so Combes–Thomas applies.
 
-`S⁻¹` decays by `exists_abs_inv_axialForm_apply_le`.
+`S⁻¹` decays by `exists_abs_inv_axialForm_apply_le`. All other factors are exponentially local
+(`IsExpLocal`, closed under products with the exponential sums of the torus, sums and
+transposes), so
+
+* **CMP 95 (1.110) for one block step** (`exists_abs_inv_landauForm_one_apply_le`):
+  `|𝒜₁⁻¹ (l, l')| ≤ C e^{-δ d(l, l')}` with `C, δ` depending on `d` and `L` only; local operators
+  on either side keep the decay (`exists_abs_mul_inv_landauForm_one_apply_le`,
+  `inv_landauForm_one_mul_transpose_apply`), which covers `∇ G`, `Δ G` and `G ∇*`.
+
+The `k`-step propagator `G_k` of CMP 95 (the bounds uniform in `k`, the Hölder bounds (1.111)–
+(1.113)) and the coupling `a ≠ 1` are not treated here.
 -/
 
 @[expose] public section
@@ -737,5 +747,142 @@ theorem exists_abs_inv_landauGram_apply_le (L : ℕ) [NeZero L] :
   exact h
 
 end GramDecay
+
+/-! ### Decay of the Landau-gauge propagator -/
+
+section PropagatorDecay
+
+/-- **CMP 95 Proposition 1.2 for one block step: the Landau-gauge propagator decays
+exponentially, uniformly in the torus size**: `|𝒜₁⁻¹ (l, l')| ≤ C e^{-δ d(l, l')}` with `C, δ`
+depending on `d` and `L` only. -/
+theorem exists_abs_inv_landauForm_one_apply_le (L : ℕ) [NeZero L] :
+    ∃ C δ : ℝ, 0 ≤ C ∧ 0 < δ ∧ ∀ (N : ℕ) [NeZero N] (l l' : LatticeLink (ι → ZMod (L * N)) ι),
+      |(landauForm ι L N 1)⁻¹ l l'| ≤ C * Real.exp (-(δ * torusDist l.site l'.site)) := by
+  set o := (univ : Finset ι).toList
+  have ho : o.Nodup := nodup_toList _
+  have ho' : ∀ μ, μ ∈ o := fun μ ↦ mem_toList.2 (mem_univ μ)
+  obtain ⟨CS, εS, hCS, hεS, hS⟩ := exists_abs_inv_axialForm_apply_le o ho ho' L
+  obtain ⟨CC, εC, hCC, hεC, hC⟩ := exists_abs_inv_landauGram_apply_le (ι := ι) L
+  set d := Fintype.card ι
+  have hE : ∀ δ : ℝ, 0 < δ → 0 ≤ torusExpSum d δ := fun δ hδ ↦ torusExpSum_nonneg d hδ
+  set ag := landauGradientConstant ι
+  have hag : 0 ≤ ag := landauGradientConstant_nonneg
+  set aK := landauBasisConstant ι
+  have haK : 0 ≤ aK := landauBasisConstant_nonneg
+  set aGE : ℝ := Real.exp 1 * 1 * (d * torusExpSum d (1 / 2))
+  have haGE : 0 ≤ aGE := by have := hE (1 / 2) (by norm_num); positivity
+  set aB : ℝ := aK * aGE * torusExpSum d (1 / 8)
+  have haB : 0 ≤ aB := by have := hE (1 / 8) (by norm_num); positivity
+  set r1 : ℝ := min (1 / 2) εC / 2
+  have hr1 : 0 < r1 := by positivity
+  set a1 : ℝ := ag * CC * torusExpSum d r1
+  have ha1 : 0 ≤ a1 := by have := hE r1 hr1; positivity
+  set r2 : ℝ := min r1 (1 / 8) / 2
+  have hr2 : 0 < r2 := by positivity
+  set a2 : ℝ := a1 * aB * torusExpSum d r2
+  have ha2 : 0 ≤ a2 := by have := hE r2 hr2; positivity
+  set aW : ℝ := 1 + a2
+  have haW : 0 ≤ aW := by positivity
+  set rW : ℝ := min 1 r2
+  have hrW : 0 < rW := lt_min one_pos hr2
+  set r3 : ℝ := min rW εS / 2
+  have hr3 : 0 < r3 := by positivity
+  set a3 : ℝ := aW * CS * (d * torusExpSum d r3)
+  have ha3 : 0 ≤ a3 := by have := hE r3 hr3; positivity
+  set r4 : ℝ := min r3 rW / 2
+  have hr4 : 0 < r4 := by positivity
+  set a4 : ℝ := a3 * aW * (d * torusExpSum d r4)
+  have ha4 : 0 ≤ a4 := by have := hE r4 hr4; positivity
+  set r5 : ℝ := min r1 (1 / 2) / 2
+  have hr5 : 0 < r5 := by positivity
+  set a5 : ℝ := a1 * ag * torusExpSum d r5
+  have ha5 : 0 ≤ a5 := by have := hE r5 hr5; positivity
+  refine ⟨a4 + a5, min r4 r5, by positivity, lt_min hr4 hr5, fun N _ l l' ↦ ?_⟩
+  -- the factors
+  have hGr := isExpLocal_gradientMatrix (ι := ι) (L := L) (N := N)
+  have hEx := isExpLocal_axialExtendMatrix (ι := ι) (L := L) (N := N) (o := o)
+  have hg := isExpLocal_landauGradient (ι := ι) (L := L) (N := N)
+  have hK := isExpLocal_landauBasis (ι := ι) (L := L) (N := N)
+  have hSi : IsExpLocal (fun a : AxialLink L N o ↦ a.1.site) (fun a : AxialLink L N o ↦ a.1.site)
+      (axialForm L N o)⁻¹ CS εS := fun a b ↦ hS N a b
+  have hCi : IsExpLocal (fun w : NonCentre ι L N ↦ w.1) (fun w : NonCentre ι L N ↦ w.1)
+      (landauGram ι L N)⁻¹ CC εC := fun w w' ↦ hC N w w'
+  -- `∂* E`
+  have hGE := IsExpLocal.mul hGr.transpose hEx (Real.exp_pos 1).le zero_le_one zero_le_one
+    zero_le_one (κ := d * torusExpSum d (1 / 2)) fun x ↦ by
+      have := sum_exp_neg_mul_torusDist_link_le x (show (0 : ℝ) < 1 / 2 by norm_num)
+      simp only [torusExpSum, id]
+      convert this using 3
+      norm_num
+  rw [show min (1 : ℝ) 1 / 2 = 1 / 2 by norm_num] at hGE
+  -- `B = Kᵀ (∂* E)`
+  have hB := IsExpLocal.mul hK.transpose hGE haK haGE (by norm_num) (by norm_num)
+    (κ := torusExpSum d (1 / 8)) fun w ↦ by
+      have := sum_exp_neg_mul_torusDist_le w.1 (show (0 : ℝ) < 1 / 8 by norm_num)
+      simp only [torusExpSum, id]
+      convert this using 3
+      norm_num
+  rw [show min (1 / 4 : ℝ) (1 / 2) / 2 = 1 / 8 by norm_num, ← Matrix.mul_assoc] at hB
+  -- `∇ C⁻¹`
+  have h1 := IsExpLocal.mul hg hCi hag hCC (by norm_num) hεC.le (κ := torusExpSum d r1)
+    fun l ↦ sum_exp_neg_mul_torusDist_nonCentre_le l.site hr1
+  -- `∇ C⁻¹ B`
+  have h2 := IsExpLocal.mul h1 hB ha1 haB hr1.le (by norm_num) (κ := torusExpSum d r2)
+    fun l ↦ sum_exp_neg_mul_torusDist_nonCentre_le l.site hr2
+  -- `W`
+  have hW : IsExpLocal (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site)
+      (fun a : AxialLink L N o ↦ a.1.site) (axialToLandau ι L N o) aW rW := by
+    have := IsExpLocal.sub hEx h2 zero_le_one ha2
+    rw [axialToLandau, landauCoupling]
+    exact this
+  -- `W S⁻¹`
+  have h3 := IsExpLocal.mul hW hSi haW hCS hrW.le hεS.le (κ := d * torusExpSum d r3)
+    fun l ↦ sum_exp_neg_mul_torusDist_axialLink_le l.site hr3
+  -- `W S⁻¹ Wᵀ`
+  have h4 := IsExpLocal.mul h3 hW.transpose ha3 haW hr3.le hrW.le (κ := d * torusExpSum d r4)
+    fun l ↦ sum_exp_neg_mul_torusDist_axialLink_le l.site hr4
+  -- `∇ C⁻¹ ∇ᵀ`
+  have h5 := IsExpLocal.mul h1 hg.transpose ha1 hag hr1.le (by norm_num) (κ := torusExpSum d r5)
+    fun l ↦ sum_exp_neg_mul_torusDist_nonCentre_le l.site hr5
+  have h := IsExpLocal.add h4 h5 ha4 ha5
+  rw [inv_landauForm_one_eq ho ho']
+  exact h l l'
+
+
+/-- **Local operators applied to the Landau-gauge propagator** (CMP 95 (1.110) for `∇ G`, `Δ G`):
+for every kernel `T` with entries at most `t` vanishing beyond distance `ρ` of `p i`,
+`|(T 𝒜₁⁻¹)(i, l')| ≤ C e^{-δ d(p i, l')}`, uniformly in the torus size. -/
+theorem exists_abs_mul_inv_landauForm_one_apply_le (L : ℕ) [NeZero L] {t ρ : ℝ} (ht : 0 ≤ t) :
+    ∃ C δ : ℝ, 0 ≤ C ∧ 0 < δ ∧ ∀ (N : ℕ) [NeZero N] {I : Type*}
+      (p : I → ι → ZMod (L * N)) (T : Matrix I (LatticeLink (ι → ZMod (L * N)) ι) ℝ),
+      (∀ i l, |T i l| ≤ t) → (∀ i l, T i l ≠ 0 → torusDist (p i) l.site ≤ ρ) →
+      ∀ i l', |(T * (landauForm ι L N 1)⁻¹) i l'| ≤
+        C * Real.exp (-(δ * torusDist (p i) l'.site)) := by
+  obtain ⟨CG, δG, hCG, hδG, hG⟩ := exists_abs_inv_landauForm_one_apply_le (ι := ι) L
+  set d := Fintype.card ι
+  set r : ℝ := min 1 δG / 2
+  have hr : 0 < r := by positivity
+  have hE := torusExpSum_nonneg d hr
+  refine ⟨t * Real.exp (1 * ρ) * CG * (d * torusExpSum d r), r, by positivity, hr,
+    fun N _ I p T hT hTρ i l' ↦ ?_⟩
+  have hT' : IsExpLocal p (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site) T
+      (t * Real.exp (1 * ρ)) 1 :=
+    abs_apply_le_exp_of_finiteRange p _ ht zero_le_one hT hTρ
+  have hGi : IsExpLocal (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site)
+      (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site) (landauForm ι L N 1)⁻¹ CG δG :=
+    fun l l' ↦ hG N l l'
+  exact IsExpLocal.mul hT' hGi (by positivity) hCG zero_le_one hδG.le
+    (κ := d * torusExpSum d r) (fun i ↦ sum_exp_neg_mul_torusDist_link_le (p i) hr) i l'
+
+/-- The Landau-gauge propagator is symmetric, so local operators on the right decay as well
+(CMP 95 (1.110) for `G ∇*`): `(𝒜₁⁻¹ Tᵀ)(l, i) = (T 𝒜₁⁻¹)(i, l)`. -/
+theorem inv_landauForm_one_mul_transpose_apply {L N : ℕ} [NeZero L] [NeZero N] {I : Type*}
+    (T : Matrix I (LatticeLink (ι → ZMod (L * N)) ι) ℝ) (l : LatticeLink (ι → ZMod (L * N)) ι)
+    (i : I) : ((landauForm ι L N 1)⁻¹ * Tᵀ) l i = (T * (landauForm ι L N 1)⁻¹) i l := by
+  have hs : ((landauForm ι L N 1)⁻¹)ᵀ = (landauForm ι L N 1)⁻¹ :=
+    PosDef.isSymm_inv (posDef_landauForm one_pos)
+  rw [← transpose_apply (T * (landauForm ι L N 1)⁻¹), transpose_mul, hs]
+
+end PropagatorDecay
 
 end LatticeGauge.Abelian
