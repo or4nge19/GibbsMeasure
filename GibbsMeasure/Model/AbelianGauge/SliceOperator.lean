@@ -203,4 +203,294 @@ theorem HasL2Kernel.sliceTranslation_comp [Finite I] {Z : Type*} [MeasurableSpac
 
 end Space
 
+/-! ### Bounds on the half kernel -/
+
+theorem exists_norm_halfKernel_le (hr : 0 < r) :
+    ∃ M : ℝ, ∀ (ζ : CubicalCell X ι k → ℤ) (c : Configuration e r (k + 1)),
+      ‖halfKernel e r k ζ c‖ ≤ M := by
+  have ht : (1 / 2 : ℝ≥0) ≠ 0 := by norm_num
+  set M := ((√(2 * π * (1 / 2 : ℝ≥0)))⁻¹ * (2 + √(2 * π * (1 / 2 : ℝ≥0)) / r)) ^
+    Fintype.card (CubicalCell X ι (k + 1))
+  refine ⟨M, fun ζ c ↦ ?_⟩
+  have h := enorm_gaugeAverage_le (e := e) hr ζ
+    (f := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) (K := ENNReal.ofReal M)
+    (fun c ↦ by
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (heatFibre_nonneg _ c)]
+      exact ENNReal.ofReal_le_ofReal (heatFibre_le hr ht c)) c
+  rw [← ofReal_norm] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
+
+theorem integrable_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ) :
+    Integrable (halfKernel e r k ζ) := by
+  have ht : (1 / 2 : ℝ≥0) ≠ 0 := by norm_num
+  have hgm : Measurable fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ) :=
+    Complex.measurable_ofReal.comp (measurable_heatFibre _)
+  refine ⟨(measurable_halfKernel hr ζ).aestronglyMeasurable,
+    ((lintegral_enorm_gaugeAverage_le hr ζ hgm).trans_lt ?_)⟩
+  exact (integrable_heatFibre (e := e) (k := k + 1) hr ht).2
+
+/-! ### The slice operators -/
+
+section Operators
+
+variable {I J : Type*} [MeasurableSpace I] [MeasurableSpace J]
+
+variable (e r k) in
+/-- **The magnetic weight** `w(c) = e^{-‖F(c) + b‖²/4} N(c)` of a slice configuration, with the
+matrix `N` of half-slab amplitudes ([LP] `eq:slab-magnetic-multiplier`). -/
+noncomputable def magneticWeight (b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    (N : Configuration e r (k + 1) → Matrix I J ℂ) (c : Configuration e r (k + 1)) (i : I)
+    (j : J) : ℂ :=
+  (Real.exp (-(∑ σ, (fieldStrength e r (k + 1) c σ + b σ) ^ 2) / 4) : ℂ) * N c i j
+
+omit [MeasurableSpace I] [MeasurableSpace J] in
+theorem measurable_magneticWeight (b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    {N : Configuration e r (k + 1) → Matrix I J ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    (i : I) (j : J) : Measurable fun c ↦ magneticWeight e r k b N c i j :=
+  (Complex.measurable_ofReal.comp (measurable_exp.comp ((Finset.measurable_sum _
+    fun σ _ ↦ (((measurable_pi_apply σ).comp measurable_fieldStrength).add_const _).pow_const
+      2).neg.div_const 4))).mul (hN i j)
+
+omit [MeasurableSpace I] [MeasurableSpace J] in
+theorem norm_magneticWeight_le (b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    {N : Configuration e r (k + 1) → Matrix I J ℂ} {C : ℝ} (hNC : ∀ c i j, ‖N c i j‖ ≤ C)
+    (c : Configuration e r (k + 1)) (i : I) (j : J) : ‖magneticWeight e r k b N c i j‖ ≤ C := by
+  rw [magneticWeight, norm_mul, Complex.norm_real, Real.norm_of_nonneg (exp_pos _).le]
+  refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans (hNC c i j)
+  rw [exp_le_one_iff, neg_div]
+  exact neg_nonpos.2 (by positivity)
+
+variable (e r k) in
+/-- **The kernel of `X_b = K^{1/2} M_b`**: `((c, i), (c', j)) ↦ κ_{ζ_i}(c - c') w(c')_{ij}`. -/
+noncomputable def halfKernelMul (ζ : I → CubicalCell X ι k → ℤ)
+    (b : CubicalCell X ι (k + 1 + 1) → ℝ) (N : Configuration e r (k + 1) → Matrix I J ℂ)
+    (p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J)) : ℂ :=
+  halfKernel e r k (ζ p.1.2) (p.1.1 - p.2.1) * magneticWeight e r k b N p.2.1 p.1.2 p.2.2
+
+theorem measurable_halfKernelMul [Countable I] [MeasurableSingletonClass I] [Countable J]
+    [MeasurableSingletonClass J] (hr : 0 < r) (ζ : I → CubicalCell X ι k → ℤ)
+    (b : CubicalCell X ι (k + 1 + 1) → ℝ) {N : Configuration e r (k + 1) → Matrix I J ℂ}
+    (hN : ∀ i j, Measurable fun c ↦ N c i j) : Measurable (halfKernelMul e r k ζ b N) := by
+  have hsub := measurable_sub_configuration (e := e) (k := k + 1) hr.ne'
+  have hκ : Measurable fun q : Configuration e r (k + 1) × I ↦ halfKernel e r k (ζ q.2) q.1 :=
+    measurable_from_prod_countable_left fun i ↦ measurable_halfKernel hr (ζ i)
+  have hw : Measurable fun q : Configuration e r (k + 1) × I × J ↦
+      magneticWeight e r k b N q.1 q.2.1 q.2.2 :=
+    measurable_from_prod_countable_left fun ij ↦ measurable_magneticWeight b hN ij.1 ij.2
+  have h1 : Measurable fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      p.1.1 - p.2.1 :=
+    hsub.comp (f := fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      (p.1.1, p.2.1)) (by fun_prop)
+  have h2 : Measurable fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      halfKernel e r k (ζ p.1.2) (p.1.1 - p.2.1) :=
+    hκ.comp (f := fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      (p.1.1 - p.2.1, p.1.2)) (h1.prodMk (by fun_prop))
+  have h3 : Measurable fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      magneticWeight e r k b N p.2.1 p.1.2 p.2.2 :=
+    hw.comp (f := fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      (p.2.1, p.1.2, p.2.2)) (by fun_prop)
+  exact h2.mul h3
+
+theorem memLp_halfKernelMul [Finite I] [MeasurableSingletonClass I] [Finite J]
+    [MeasurableSingletonClass J] (hr : 0 < r) (ζ : I → CubicalCell X ι k → ℤ)
+    (b : CubicalCell X ι (k + 1 + 1) → ℝ) {N : Configuration e r (k + 1) → Matrix I J ℂ}
+    (hN : ∀ i j, Measurable fun c ↦ N c i j) {C : ℝ} (hNC : ∀ c i j, ‖N c i j‖ ≤ C) :
+    MemLp (halfKernelMul e r k ζ b N) 2
+      ((sliceMeasure e r (k + 1) I).prod (sliceMeasure e r (k + 1) J)) :=
+  memLp_halfKernel_mul_magnetic (C := ENNReal.ofReal C) hr ζ b hN ENNReal.ofReal_ne_top
+    fun c i j ↦ by
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (hNC c i j)
+
+open scoped Classical in
+variable (e r k) in
+/-- **The slice operator** `X_b = K^{1/2} M_b : L²(G × J) → L²(G × I)` with the kernel
+`halfKernelMul` ([LP] `eq:slab-magnetic-multiplier`; `0` if the kernel is not square
+integrable, which does not happen for bounded measurable `N`, `memLp_halfKernelMul`). -/
+noncomputable def sliceX [Finite I] [MeasurableSingletonClass I] [Finite J]
+    [MeasurableSingletonClass J] (ζ : I → CubicalCell X ι k → ℤ)
+    (b : CubicalCell X ι (k + 1 + 1) → ℝ) (N : Configuration e r (k + 1) → Matrix I J ℂ) :
+    Lp ℂ 2 (sliceMeasure e r (k + 1) J) →L[ℂ] Lp ℂ 2 (sliceMeasure e r (k + 1) I) :=
+  if h : MemLp (halfKernelMul e r k ζ b N) 2
+      ((sliceMeasure e r (k + 1) I).prod (sliceMeasure e r (k + 1) J)) then
+    integralOperator _ h
+  else 0
+
+theorem sliceX_eq [Finite I] [MeasurableSingletonClass I] [Finite J] [MeasurableSingletonClass J]
+    {ζ : I → CubicalCell X ι k → ℤ} {b : CubicalCell X ι (k + 1 + 1) → ℝ}
+    {N : Configuration e r (k + 1) → Matrix I J ℂ} (h : MemLp (halfKernelMul e r k ζ b N) 2
+      ((sliceMeasure e r (k + 1) I).prod (sliceMeasure e r (k + 1) J))) :
+    sliceX e r k ζ b N = integralOperator _ h := by
+  classical
+  unfold sliceX
+  rw [dite_eq_left h]
+
+theorem HasL2Kernel.congr_op {Y' X' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
+    {μ' : Measure X'} {ν' : Measure Y'} {T T' : Lp ℂ 2 μ' →L[ℂ] Lp ℂ 2 ν'} {K : Y' × X' → ℂ}
+    (h : T = T') (hT : HasL2Kernel T K) : HasL2Kernel T' K :=
+  h ▸ hT
+
+theorem HasL2Kernel.congr_kernel {Y' X' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
+    {μ' : Measure X'} {ν' : Measure Y'} {T : Lp ℂ 2 μ' →L[ℂ] Lp ℂ 2 ν'} {K K' : Y' × X' → ℂ}
+    (h : K = K') (hT : HasL2Kernel T K) : HasL2Kernel T K' :=
+  h ▸ hT
+
+theorem hasL2Kernel_sliceX [Finite I] [MeasurableSingletonClass I] [Finite J]
+    [MeasurableSingletonClass J] {ζ : I → CubicalCell X ι k → ℤ}
+    {b : CubicalCell X ι (k + 1 + 1) → ℝ} {N : Configuration e r (k + 1) → Matrix I J ℂ}
+    (h : MemLp (halfKernelMul e r k ζ b N) 2
+      ((sliceMeasure e r (k + 1) I).prod (sliceMeasure e r (k + 1) J))) :
+    HasL2Kernel (sliceX e r k ζ b N) (halfKernelMul e r k ζ b N) :=
+  (sliceX_eq h).symm ▸ hasL2Kernel_integralOperator _ h
+
+/-- **The half kernels compose to the electric kernel** at any two points:
+`∫ κ_ζ(a - c) κ_ζ(c - d) dc = gaugeAverage ζ g₁^♯ (a - d)`. -/
+theorem integral_halfKernel_sub_mul_halfKernel_sub (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    (a d : Configuration e r (k + 1)) :
+    ∫ c, halfKernel e r k ζ (a - c) * halfKernel e r k ζ (c - d) =
+      electricKernel e r k ζ (a - d) := by
+  have hsub := measurable_sub_configuration (e := e) (k := k + 1) hr.ne'
+  have hφ : AEStronglyMeasurable (fun c ↦ halfKernel e r k ζ (a - c) * halfKernel e r k ζ (c - d))
+      volume :=
+    (((measurable_halfKernel hr ζ).comp (hsub.comp (f := fun c ↦ (a, c)) (by fun_prop))).mul
+      ((measurable_halfKernel hr ζ).comp (hsub.comp (f := fun c ↦ (c, d))
+        (by fun_prop)))).aestronglyMeasurable
+  rw [← integral_add_right_configuration hr hφ d, ← integral_halfKernel_mul_halfKernel hr ζ]
+  refine integral_congr_ae (ae_of_all _ fun c ↦ ?_)
+  simp only [add_sub_cancel_right]
+  congr 2
+  abel
+
+variable (e r k) in
+/-- **The kernel of `X_{b'}⋆ U_s X_b`**: `((c', j'), (c, j)) ↦
+∑ᵢ conj (w'(c')_{ij'}) gaugeAverage ζᵢ g₁^♯ (c' - c + s) w(c)_{ij}`. -/
+noncomputable def sliceQKernel [Fintype I] (ζ : I → CubicalCell X ι k → ℤ)
+    (b' b : CubicalCell X ι (k + 1 + 1) → ℝ) (N' N : Configuration e r (k + 1) → Matrix I J ℂ)
+    (s : Configuration e r (k + 1))
+    (p : (Configuration e r (k + 1) × J) × (Configuration e r (k + 1) × J)) : ℂ :=
+  ∑ i, conj (magneticWeight e r k b' N' p.1.1 i p.1.2) *
+    electricKernel e r k (ζ i) (p.1.1 - p.2.1 + s) * magneticWeight e r k b N p.2.1 i p.2.2
+
+omit [MeasurableSpace I] in
+theorem measurable_sliceQKernel [Fintype I] [Countable J] [MeasurableSingletonClass J]
+    (hr : 0 < r) (ζ : I → CubicalCell X ι k → ℤ) (b' b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    {N' N : Configuration e r (k + 1) → Matrix I J ℂ} (hN' : ∀ i j, Measurable fun c ↦ N' c i j)
+    (hN : ∀ i j, Measurable fun c ↦ N c i j) (s : Configuration e r (k + 1)) :
+    Measurable (sliceQKernel e r k ζ b' b N' N s) := by
+  have hsub := measurable_sub_configuration (e := e) (k := k + 1) hr.ne'
+  refine Finset.measurable_sum _ fun i _ ↦ ?_
+  have hw' : Measurable fun q : Configuration e r (k + 1) × J ↦
+      magneticWeight e r k b' N' q.1 i q.2 :=
+    measurable_from_prod_countable_left fun j ↦ measurable_magneticWeight b' hN' i j
+  have hw : Measurable fun q : Configuration e r (k + 1) × J ↦
+      magneticWeight e r k b N q.1 i q.2 :=
+    measurable_from_prod_countable_left fun j ↦ measurable_magneticWeight b hN i j
+  have hE : Measurable fun p : (Configuration e r (k + 1) × J) × (Configuration e r (k + 1) × J) ↦
+      electricKernel e r k (ζ i) (p.1.1 - p.2.1 + s) :=
+    (measurable_electricKernel hr (ζ i)).comp ((measurePreserving_add_right hr s).measurable.comp
+      (hsub.comp (f := fun p : (Configuration e r (k + 1) × J) × (Configuration e r (k + 1) × J) ↦
+        (p.1.1, p.2.1)) (by fun_prop)))
+  exact ((Complex.continuous_conj.measurable.comp (hw'.comp measurable_fst)).mul hE).mul
+    (hw.comp measurable_snd)
+
+/-- **The composed kernel of `X_{b'}⋆ U_s X_b`** is `sliceQKernel`: the two half kernels compose to
+the electric kernel (`integral_halfKernel_sub_mul_halfKernel_sub`, with `conj κ(x) = κ(-x)`). -/
+theorem integral_conj_halfKernelMul_mul [Fintype I] [MeasurableSingletonClass I]
+    [Countable J] [MeasurableSingletonClass J] (hr : 0 < r) (ζ : I → CubicalCell X ι k → ℤ)
+    (b' b : CubicalCell X ι (k + 1 + 1) → ℝ) {N' N : Configuration e r (k + 1) → Matrix I J ℂ}
+    (hN' : ∀ i j, Measurable fun c ↦ N' c i j) (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    {C : ℝ} (hNC' : ∀ c i j, ‖N' c i j‖ ≤ C) (s : Configuration e r (k + 1))
+    (p : (Configuration e r (k + 1) × J) × (Configuration e r (k + 1) × J)) :
+    ∫ z, conj (halfKernelMul e r k ζ b' N' (z, p.1)) *
+        halfKernelMul e r k ζ b N ((z.1 + s, z.2), p.2) ∂(sliceMeasure e r (k + 1) I) =
+      sliceQKernel e r k ζ b' b N' N s p := by
+  obtain ⟨M, hM⟩ := exists_norm_halfKernel_le (e := e) (k := k) hr
+  have hsub := measurable_sub_configuration (e := e) (k := k + 1) hr.ne'
+  have hm := measurable_halfKernelMul hr ζ b hN
+  have hm' := measurable_halfKernelMul hr ζ b' hN'
+  have hint : ∀ i, Integrable fun c ↦ conj (halfKernelMul e r k ζ b' N' ((c, i), p.1)) *
+      halfKernelMul e r k ζ b N ((c + s, i), p.2) := fun i ↦ by
+    refine Integrable.bdd_mul (c := M * C) ?_ ?_ (ae_of_all _ fun c ↦ ?_)
+    · simp only [halfKernelMul]
+      refine Integrable.mul_const ?_ _
+      have h := (measurePreserving_add_right hr (s - p.2.1)).integrable_comp_of_integrable
+        (integrable_halfKernel (e := e) hr (ζ i))
+      refine h.congr (ae_of_all _ fun c ↦ ?_)
+      simp only [Function.comp_apply]
+      congr 1
+      abel
+    · exact (Complex.continuous_conj.measurable.comp (hm'.comp (f := fun c ↦ ((c, i), p.1))
+        (by fun_prop))).aestronglyMeasurable
+    · simp only [halfKernelMul, RCLike.norm_conj, norm_mul]
+      exact mul_le_mul (hM _ _) (norm_magneticWeight_le b' hNC' _ _ _) (norm_nonneg _)
+        ((norm_nonneg _).trans (hM (ζ i) 0))
+  rw [integral_sliceMeasure hr (integrable_sliceMeasure hr ?_ hint)]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have h1 : ∀ c, conj (halfKernelMul e r k ζ b' N' ((c, i), p.1)) *
+        halfKernelMul e r k ζ b N ((c + s, i), p.2) =
+          (conj (magneticWeight e r k b' N' p.1.1 i p.1.2) *
+            magneticWeight e r k b N p.2.1 i p.2.2) *
+            (halfKernel e r k (ζ i) (p.1.1 - c) * halfKernel e r k (ζ i) (c - (p.2.1 - s))) :=
+      fun c ↦ by
+        simp only [halfKernelMul, map_mul, conj_halfKernel hr, neg_sub]
+        rw [show c + s - p.2.1 = c - (p.2.1 - s) by abel]
+        ring
+    simp only [h1, integral_const_mul, integral_halfKernel_sub_mul_halfKernel_sub hr]
+    rw [show p.1.1 - (p.2.1 - s) = p.1.1 - p.2.1 + s by abel]
+    ring
+  · exact ((Complex.continuous_conj.measurable.comp (hm'.comp
+      (f := fun z : Configuration e r (k + 1) × I ↦ (z, p.1)) (by fun_prop))).mul
+      (hm.comp (f := fun z : Configuration e r (k + 1) × I ↦ ((z.1 + s, z.2), p.2))
+        (((measurePreserving_add_right hr s).measurable.comp measurable_fst).prodMk
+          measurable_snd |>.prodMk measurable_const))).aestronglyMeasurable
+
+/-- **The kernel of `Q = X_{b'}⋆ U_s X_b`** ([LP] `eq:slab-external-trace`):
+`((c', j'), (c, j)) ↦ ∑ᵢ conj (w'(c')_{ij'}) gaugeAverage ζᵢ g₁^♯ (c' - c + s) w(c)_{ij}`. -/
+theorem hasL2Kernel_sliceQ [Fintype I] [MeasurableSingletonClass I] [Finite J]
+    [MeasurableSingletonClass J] (hr : 0 < r) (ζ : I → CubicalCell X ι k → ℤ)
+    (b' b : CubicalCell X ι (k + 1 + 1) → ℝ) {N' N : Configuration e r (k + 1) → Matrix I J ℂ}
+    (hN' : ∀ i j, Measurable fun c ↦ N' c i j) (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    {C : ℝ} (hNC' : ∀ c i j, ‖N' c i j‖ ≤ C) (hNC : ∀ c i j, ‖N c i j‖ ≤ C)
+    (s : Configuration e r (k + 1)) :
+    HasL2Kernel (ContinuousLinearMap.adjoint (sliceX e r k ζ b' N') ∘L
+      ((sliceTranslation I hr s : Lp ℂ 2 (sliceMeasure e r (k + 1) I) →L[ℂ]
+        Lp ℂ 2 (sliceMeasure e r (k + 1) I)) ∘L sliceX e r k ζ b N))
+      (sliceQKernel e r k ζ b' b N' N s) ∧
+    MemLp (sliceQKernel e r k ζ b' b N' N s) 2
+      ((sliceMeasure e r (k + 1) J).prod (sliceMeasure e r (k + 1) J)) := by
+  have := sigmaFinite_volume_configuration (e := e) (k := k + 1) hr
+  have h' := memLp_halfKernelMul hr ζ b' hN' hNC'
+  have h := memLp_halfKernelMul hr ζ b hN hNC
+  have hk₁ : MemLp (fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+      halfKernelMul e r k ζ b N ((p.1.1 + s, p.1.2), p.2)) 2
+      ((sliceMeasure e r (k + 1) I).prod (sliceMeasure e r (k + 1) J)) :=
+    h.comp_measurePreserving ((measurePreserving_sliceShift hr s).prod (MeasurePreserving.id _))
+  have hk₂ := memLp_adjointKernel h'
+  have heq : (fun p : (Configuration e r (k + 1) × J) × (Configuration e r (k + 1) × J) ↦
+      ∫ y, conj (halfKernelMul e r k ζ b' N' (y, p.1)) *
+        halfKernelMul e r k ζ b N ((y.1 + s, y.2), p.2) ∂(sliceMeasure e r (k + 1) I)) =
+      sliceQKernel e r k ζ b' b N' N s :=
+    funext fun p ↦ integral_conj_halfKernelMul_mul hr ζ b' b hN' hN hNC' s p
+  have hm₁ : StronglyMeasurable fun p : (Configuration e r (k + 1) × I) ×
+      (Configuration e r (k + 1) × J) ↦ halfKernelMul e r k ζ b N ((p.1.1 + s, p.1.2), p.2) :=
+    ((measurable_halfKernelMul hr ζ b hN).comp (f := fun p : (Configuration e r (k + 1) × I) ×
+      (Configuration e r (k + 1) × J) ↦ ((p.1.1 + s, p.1.2), p.2))
+      ((((measurePreserving_add_right hr s).measurable.comp (measurable_fst.comp
+        measurable_fst)).prodMk (measurable_snd.comp measurable_fst)).prodMk
+          measurable_snd)).stronglyMeasurable
+  have hm₂ : StronglyMeasurable fun p : (Configuration e r (k + 1) × J) ×
+      (Configuration e r (k + 1) × I) ↦ conj (halfKernelMul e r k ζ b' N' (p.2, p.1)) :=
+    (Complex.continuous_conj.measurable.comp ((measurable_halfKernelMul hr ζ b' hN').comp
+      measurable_swap)).stronglyMeasurable
+  refine ⟨?_, heq ▸ memLp_integral_mul_kernel hk₁ hk₂ hm₁ hm₂⟩
+  have hS := hasL2Kernel_integralOperator _ hk₂
+  have hXa : HasL2Kernel (ContinuousLinearMap.adjoint (sliceX e r k ζ b' N'))
+      fun p ↦ conj (halfKernelMul e r k ζ b' N' (p.2, p.1)) :=
+    HasL2Kernel.congr_op ((hasL2Kernel_sliceX h').eq_adjoint hS h') hS
+  have hc := MeasureTheory.HasL2Kernel.comp
+    (HasL2Kernel.sliceTranslation_comp hr s (hasL2Kernel_sliceX h)) hXa hk₁ hk₂
+  exact HasL2Kernel.congr_kernel heq hc
+
+end Operators
+
 end AbelianGauge
