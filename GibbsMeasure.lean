@@ -835,3 +835,11 @@ public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticExpFamily
 public import GibbsMeasure.Model.LatticeGauge.OneLoopOperator
 public import GibbsMeasure.Model.LatticeGauge.SecondMoment
 public import GibbsMeasure.Model.LatticeGauge.CouplingIncrement
+public import GibbsMeasure.Mathlib.Analysis.Analytic.Remainder
+public import GibbsMeasure.Mathlib.Analysis.Analytic.QuantitativeImplicit
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Local
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Bordered
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Uniform
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Weighted
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.UniformDecay
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Tower
