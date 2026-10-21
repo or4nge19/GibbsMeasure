@@ -457,6 +457,7 @@ public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Alcove
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Parity
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Tensor
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.CrossProduct
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.SkewAdjoint
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Cayley
 public import GibbsMeasure.Model.ChamberGraph
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Cohomology
