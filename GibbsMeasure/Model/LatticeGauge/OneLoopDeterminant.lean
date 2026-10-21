@@ -37,9 +37,15 @@ the ghost `q²/12 ‖f‖²`; `-½ (-5/3) + 1/12 = 11/12`. Summed over the secto
 `∑ q² = C_𝔤` this is `11 C_𝔤/(48π²) Σ_f log (1/η)` per cell. For `t₀` traceless with
 `tr t₀² = N` (unnormalised trace) `C_𝔤 = 2N²` (`Matrix.trace_commutator_comp_commutator_self`).
 
-The identification of this coefficient with the coefficient of Definition 4.2 of [CA] (the
-second-moment lemma of [CA] §10.6) and of the operator log-determinant on `ℓ²(ℤ⁴)` with the
-truncated functional calculus are not formalised here.
+The two log-determinant coefficients are the proper-time transforms of the coefficients of `s²`
+of the heat traces per cell of the sector operators on `ℓ²(ℤ⁴)`
+(`sectorReference_eq_properTime` in `OneLoopOperator.lean`). The coefficient along a constant
+curvature field of a finitely supported Hessian kernel with vanishing zeroth and isotropic second
+moments is its coupling-increment coefficient (`cfCoeff_eq_quarter_incrementCoeff_mul` in
+`SecondMoment.lean`); the coupling increment of a decaying localised family is
+`couplingIncrement` (`CouplingIncrement.lean`). Not formalised: the Hessian kernel at `U = 1` of
+the reference functional along non-constant fields, its decay, its zeroth and second moments, and
+hence the identification of this coefficient with that coupling increment.
 -/
 
 @[expose] public section
