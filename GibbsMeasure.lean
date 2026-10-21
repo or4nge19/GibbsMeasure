@@ -791,3 +791,5 @@ public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Linear
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Covariance
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitary
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Decay
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacement
+public import GibbsMeasure.Model.AbelianGauge.ChamberFunctional
