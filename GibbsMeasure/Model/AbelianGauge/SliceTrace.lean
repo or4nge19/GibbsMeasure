@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.SliceOperator
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.TraceListProd
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import GibbsMeasure.Mathlib.MeasureTheory.Integral.PiProdCount
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Regroup
 
 /-!
 # The external-field trace of a slice-transfer weight
@@ -33,9 +34,19 @@ with `X_t = X_{β^mag_t}` (`sliceX`), `U_t` the translation by the electric slic
 ## Main results
 
 * `phaseCharacter`, `phaseCharacter_coe`: the characters of the temporal phases.
-* `sliceTransferWeight`.
+* `sliceTransferWeight`, `sliceTransferWeight_eq_sum` (the trace as a sum over closed paths of
+  modes), `norm_sliceTransferWeight_le`.
 * `fibreDensity_shiftedGaussian`: the electric Gaussian `e^{-‖E + β‖²/2}` has the fibre density
   `(2π)^{|Y¹|/2} g₁^♯(· + [β, 0])`.
+* `integral_exp_mul_sliceTransferWeight_eq_integral`: the partition function is the path
+  integral of `sliceTraceIntegrand` (`SlicePath.integral_eq_integral_slicePath`), and
+  `integrable_slicePath_maxwell`, `integrable_sliceTraceIntegrand`: the path integrand is
+  integrable, with all magnetic flux sectors.
+* `tsum_inner_sliceQOp_eq`: the trace of `∏ᵢ X_{e i + τ}⋆ U_{e i} X_{e i}` on `L²(G × J)` is the
+  same path integral (cyclic trace formula, `hasL2Kernel_sliceQ`).
+* `integral_exp_mul_sliceTransferWeight_eq_trace`: **[LP] `eq:slab-external-trace`**, in the
+  link-plane form `tr_{L²(G × I)} ∏ᵢ U_{e i} X_{e i} X_{e i}⋆` of the proof of
+  [LP] `thm:slab-gaussian` (`ContinuousLinearMap.tsum_inner_list_prod_adjoint_comp_rotate`).
 
 ## References
 
@@ -696,6 +707,58 @@ theorem tsum_inner_sliceQOp_eq (hr : 0 < r) (e : Fin (m + 2) ≃ T)
   dsimp only
   simp only [cyclicKernel, Equiv.trans_apply, Equiv.coe_addRight, he, hq]
   exact sum_prod_sliceQKernel_eq hr e ζ N β s
+
+/-- **[LP] `eq:slab-external-trace` for a slice-transfer weight**: with all magnetic flux
+sectors, in every Hilbert basis of the link-plane space `L²(G × I)`,
+
+`∫ e^{-‖F + β‖²/2} W = ((2π)^{|Y¹|/2} r^{|Y⁰|})^N tr (∏ᵢ U_{e i} X_{e i} X_{e i}⋆)`,
+
+the times `e 0, e 1, …` decreasing by `τ`, `X_t = X_{β^mag_t}` (`sliceX`) Hilbert–Schmidt and
+`U_t` the translation by the electric slice `[β^el_t, 0]` (`sliceTranslation`), unitary. -/
+theorem integral_exp_mul_sliceTransferWeight_eq_trace (hr : 0 < r) (e : Fin (m + 2) ≃ T)
+    (he : ∀ i, e (finRotate (m + 2) i) + τ = e i) (ζ : I → CubicalCell Y (Fin n) 0 → ℤ)
+    {N : Configuration e' r 1 → Matrix I J ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    {C : ℝ} (hNC : ∀ c i j, ‖N c i j‖ ≤ C) (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    {κ : Type*} (c : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure e' r (0 + 1) I))) :
+    ∫ c : Configuration (timeSteps τ e') r 1,
+      (Real.exp (-(∑ σ, (fieldStrength (timeSteps τ e') r 1 c σ + β σ) ^ 2) / 2) : ℂ) *
+        sliceTransferWeight τ e' r e ζ N (fun t ↦ configurationSlice τ e' r 1 t c)
+          (fun t ↦ temporalPhase τ e' r t c) =
+      (((√(2 * π) ^ Fintype.card (CubicalCell Y (Fin n) 1) *
+          r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ (m + 2) : ℝ) : ℂ) *
+        ∑' k, ⟪c k, (List.ofFn fun i ↦
+          (sliceTranslation I hr (realShift e' r (0 + 1) (temporalSlice (e i) β)) :
+            Lp ℂ 2 (sliceMeasure e' r (0 + 1) I) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r (0 + 1) I)) *
+          (sliceX e' r 0 ζ (spatialSlice (e i) β) N ∘L
+            ContinuousLinearMap.adjoint (sliceX e' r 0 ζ (spatialSlice (e i) β) N))).prod
+          (c k)⟫_ℂ := by
+  have hex := exists_countable_hilbertBasis_slice (e := e') (k := 0 + 1) (I := J) hr
+  obtain ⟨w, hw, hb⟩ := hex
+  obtain ⟨b⟩ := hb
+  have hT : Fintype.card T = m + 2 := (Fintype.card_congr e).symm.trans (Fintype.card_fin _)
+  have hσ := sigmaFinite_sliceMeasure (e := e') (k := 0 + 1) (I := J) hr
+  have hσ' := sigmaFinite_sliceMeasure (e := e') (k := 0 + 1) (I := I) hr
+  have hX : ∀ i, ∑' j, ‖sliceX e' r 0 ζ (spatialSlice (e i) β) N (b j)‖ₑ ^ 2 ≠ ∞ := fun i ↦
+    tsum_enorm_apply_sq_ne_top_of_hasL2Kernel
+      (hasL2Kernel_sliceX (memLp_halfKernelMul hr ζ _ hN hNC))
+      (memLp_halfKernelMul hr ζ _ hN hNC) b
+  have hreg := ContinuousLinearMap.tsum_inner_list_prod_adjoint_comp_rotate b c
+    (fun i ↦ (sliceTranslation I hr (realShift e' r (0 + 1) (temporalSlice (e i) β)) :
+      Lp ℂ 2 (sliceMeasure e' r (0 + 1) I) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r (0 + 1) I)))
+    (fun i ↦ sliceX e' r 0 ζ (spatialSlice (e i) β) N) hX
+  have hrot : ∀ i, e ((finRotate (m + 2)).symm i) = e i + τ := fun i ↦ by
+    have := he ((finRotate (m + 2)).symm i)
+    rw [Equiv.apply_symm_apply] at this
+    exact this.symm
+  simp only [hrot] at hreg
+  have htr := tsum_inner_sliceQOp_eq hr e he ζ hN hNC β b
+  simp only [sliceQOp] at htr
+  rw [← hreg, htr, integral_exp_mul_sliceTransferWeight_eq_integral hr e ζ hN β, hT,
+    ← mul_assoc]
+  congr 1
+  have hpos : (0 : ℝ) < r ^ Fintype.card (CubicalCell Y (Fin n) 0) := pow_pos hr _
+  push_cast
+  rw [mul_pow, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ (by exact_mod_cast hpos.ne')), mul_one]
 
 end Trace
 
