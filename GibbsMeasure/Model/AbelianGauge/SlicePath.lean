@@ -32,7 +32,9 @@ construction: the electric factors become translation kernels on `G` between con
 * `sigmaFinite_volume_configuration`: the configuration measure is `σ`-finite for `r > 0` (one
   box for each closed integer flux).
 * `lintegral_pi_eq_tsum`: `∫_{G^T} F = ∑_{z : T → Z} ∫_{[0, r)^{T × k-cells}} F([A_t, z_t])`.
-* `lintegral_eq_lintegral_slicePath`.
+* `lintegral_eq_lintegral_slicePath`, and for complex observables
+  `integral_eq_integral_slicePath`, from the identity of measures
+  `map_withDensity_eq_map_withDensity_slicePath`.
 
 ## References
 
@@ -298,6 +300,110 @@ theorem lintegral_eq_lintegral_slicePath [Fintype T] [Fintype Y] (hr : 0 < r)
       rw [Finset.prod_eq_zero (Finset.mem_univ t) (ite_eq_right_iff.2 fun h ↦ absurd h ht),
         mul_zero]
     simp only [h0, lintegral_zero]
+
+omit [AddCommGroup T] [AddCommGroup Y] in
+theorem indicator_preimage_eq_mul {α β : Type*} (f : α → β) (A : Set β) (w : α → ℝ≥0∞) (x : α) :
+    (f ⁻¹' A).indicator w x = A.indicator 1 (f x) * w x := by
+  by_cases h : f x ∈ A
+  · rw [indicator_of_mem (by exact h), indicator_of_mem h, Pi.one_apply, one_mul]
+  · rw [indicator_of_notMem (by exact h), indicator_of_notMem h, zero_mul]
+
+/-- **The path integral as an identity of measures**: the image of
+`∏ₜ hₜ(F^el_t) · vol` under `c ↦ (slices, temporal phases)` is the image of
+`∏ₜ hₜ^♯(s_{t + τ} - s_t - [d a_t, 0]) · (vol^T ⊗ [0, r)^{T × Y⁰})` under `(s, a) ↦ (s, [a])`. -/
+theorem map_withDensity_eq_map_withDensity_slicePath [Fintype T] [Fintype Y] (hr : 0 < r)
+    {h : T → (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞} (hh : ∀ t, Measurable (h t)) :
+    ((volume : Measure (Configuration (timeSteps τ e') r 1)).withDensity fun c ↦
+        ∏ t, h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c))).map
+      (fun c ↦ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c)) =
+    (((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+        (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)).withDensity
+        fun p ↦ ∏ t, fibreDensity e' r 1 (h t)
+          (p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))).map
+      (fun p ↦ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r))) := by
+  have hPL : Measurable fun c : Configuration (timeSteps τ e') r 1 ↦
+      ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c) :=
+    (Measurable.of_eval fun t ↦ measurable_configurationSlice t).prodMk
+      (Measurable.of_eval fun t ↦ measurable_temporalPhase t)
+  have hPR : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)) :=
+    measurable_fst.prodMk (Measurable.of_eval fun t ↦ Measurable.of_eval fun v ↦
+      AddCircle.measurable_mk'.comp ((measurable_pi_apply (t, v)).comp measurable_snd))
+  have hwL : Measurable fun c : Configuration (timeSteps τ e') r 1 ↦
+      ∏ t, h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c)) :=
+    Finset.measurable_prod _ fun t _ ↦ (hh t).comp (measurable_temporalSlice_fieldStrength t)
+  have hwR := measurable_slicePath_integrand (τ := τ) (e' := e')
+    (Ψ := fun _ _ ↦ (1 : ℝ≥0∞)) hr measurable_const hh
+  simp only [one_mul] at hwR
+  ext A hA
+  rw [Measure.map_apply hPL hA, Measure.map_apply hPR hA, withDensity_apply _ (hPL hA),
+    withDensity_apply _ (hPR hA), ← lintegral_indicator (hPL hA),
+    ← lintegral_indicator (hPR hA)]
+  simp only [indicator_preimage_eq_mul]
+  have hΨ : Measurable (Function.uncurry fun s θ ↦ A.indicator
+      (1 : (T → Configuration e' r 1) × (T → CubicalCell Y (Fin n) 0 → AddCircle r) → ℝ≥0∞)
+        (s, θ)) := (measurable_one.indicator hA)
+  rw [lintegral_eq_lintegral_slicePath hr hΨ hh, lintegral_prod _
+    ((measurable_slicePath_integrand (τ := τ) hr hΨ hh)).aemeasurable]
+
+/-- **The configuration integral as a path integral, for complex observables** ([LP] §5.1):
+for measurable `Ψ` and `hₜ`, with finite `hₜ` and `hₜ^♯`,
+`∫ Ψ(s, [a]) ∏ₜ hₜ(F^el_t) = ∫_{(s, a)} Ψ(s, [a]) ∏ₜ hₜ^♯(s_{t + τ} - s_t - [d a_t, 0])`. -/
+theorem integral_eq_integral_slicePath [Fintype T] [Fintype Y] (hr : 0 < r)
+    {Ψ : (T → Configuration e' r 1) × (T → CubicalCell Y (Fin n) 0 → AddCircle r) → ℂ}
+    (hΨ : Measurable Ψ) {h : T → (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞}
+    (hh : ∀ t, Measurable (h t)) (hfin : ∀ t E, h t E ≠ ∞)
+    (hfd : ∀ t c, fibreDensity e' r 1 (h t) c ≠ ∞) :
+    ∫ c : Configuration (timeSteps τ e') r 1,
+        Ψ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c) *
+          ∏ t, (h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c))).toReal =
+      ∫ p, Ψ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)) * ∏ t, (fibreDensity e' r 1 (h t)
+          (p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))).toReal
+        ∂((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+          (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) := by
+  have hPL : Measurable fun c : Configuration (timeSteps τ e') r 1 ↦
+      ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c) :=
+    (Measurable.of_eval fun t ↦ measurable_configurationSlice t).prodMk
+      (Measurable.of_eval fun t ↦ measurable_temporalPhase t)
+  have hPR : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)) :=
+    measurable_fst.prodMk (Measurable.of_eval fun t ↦ Measurable.of_eval fun v ↦
+      AddCircle.measurable_mk'.comp ((measurable_pi_apply (t, v)).comp measurable_snd))
+  have hwL : Measurable fun c : Configuration (timeSteps τ e') r 1 ↦
+      ∏ t, h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c)) :=
+    Finset.measurable_prod _ fun t _ ↦ (hh t).comp (measurable_temporalSlice_fieldStrength t)
+  have hwR := measurable_slicePath_integrand (τ := τ) (e' := e')
+    (Ψ := fun _ _ ↦ (1 : ℝ≥0∞)) hr measurable_const hh
+  simp only [one_mul] at hwR
+  have hmeq := map_withDensity_eq_map_withDensity_slicePath (τ := τ) (e' := e') hr hh
+  have hL : ∫ x, Ψ x ∂(((volume : Measure (Configuration (timeSteps τ e') r 1)).withDensity fun c ↦
+        ∏ t, h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c))).map
+      (fun c ↦ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c))) =
+      ∫ c : Configuration (timeSteps τ e') r 1,
+        Ψ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c) *
+          ∏ t, (h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c))).toReal := by
+    rw [integral_map hPL.aemeasurable hΨ.aestronglyMeasurable,
+      integral_withDensity_eq_integral_toReal_smul hwL (ae_of_all _ fun c ↦
+        (ENNReal.prod_ne_top fun t _ ↦ hfin t _).lt_top)]
+    refine integral_congr_ae (ae_of_all _ fun c ↦ ?_)
+    dsimp only
+    rw [ENNReal.toReal_prod, Complex.real_smul, mul_comm]
+  have hR : ∫ x, Ψ x ∂((((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+        (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)).withDensity
+        fun p ↦ ∏ t, fibreDensity e' r 1 (h t)
+          (p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))).map
+      (fun p ↦ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)))) =
+      ∫ p, Ψ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)) * ∏ t, (fibreDensity e' r 1 (h t)
+          (p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))).toReal
+        ∂((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+          (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) := by
+    rw [integral_map hPR.aemeasurable hΨ.aestronglyMeasurable,
+      integral_withDensity_eq_integral_toReal_smul hwR (ae_of_all _ fun p ↦
+        (ENNReal.prod_ne_top fun t _ ↦ hfd t _).lt_top)]
+    refine integral_congr_ae (ae_of_all _ fun p ↦ ?_)
+    dsimp only
+    rw [ENNReal.toReal_prod, Complex.real_smul, mul_comm]
+  rw [← hL, ← hR, hmeq]
 
 end Path
 
