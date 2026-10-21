@@ -37,10 +37,11 @@ This mirrors the construction of `LinearMap.trace`.
 ## Provenance
 
 Staged verbatim from mathlib4 PR #44994 by T. J. Heeringa (Apache 2.0), head `20e254d`, where it is
-`Mathlib/Analysis/InnerProductSpace/Schatten.lean`; delete when the PR lands.
+`Mathlib/Analysis/InnerProductSpace/Schatten.lean`; delete when the PR lands. The only change is
+`@[expose]` on the section, so that `trace` and `traceOfBasis` unfold in other modules.
 -/
 
-public noncomputable section
+@[expose] public noncomputable section
 
 namespace ContinuousLinearMap
 
