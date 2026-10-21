@@ -773,3 +773,13 @@ public import GibbsMeasure.Model.LatticeGauge.FeynmanOperator
 public import GibbsMeasure.Model.LatticeGauge.OneLoopDeterminant
 public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialCoercive
 public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialDecay
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Unitary.Compact
+public import GibbsMeasure.Mathlib.Topology.Algebra.Star.SelfAdjoint
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter.LocalLog
+public import GibbsMeasure.Model.LatticeGauge.AxialEstimate
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Map
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Minimum
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Linear
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Covariance
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitary
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Decay
