@@ -138,6 +138,23 @@ theorem integrable_mul_mul_prod [SFinite ν] {f : X → ℂ} {g : Y → ℂ} {K 
   simp only [Pi.mul_apply]
   ring
 
+/-- **Square integrability slice by slice**: if `∫ ‖K(y, x)‖² dν(y) ≤ f(x)` for every `x`, then
+`∫ ‖K‖² ≤ ∫ f` on `ν ⊗ μ`. -/
+theorem lintegral_enorm_sq_prod_le [SFinite μ] [SFinite ν] {K : Y × X → ℂ}
+    (hK : AEStronglyMeasurable K (ν.prod μ)) {f : X → ℝ≥0∞}
+    (h : ∀ x, ∫⁻ y, ‖K (y, x)‖ₑ ^ 2 ∂ν ≤ f x) :
+    ∫⁻ p, ‖K p‖ₑ ^ 2 ∂(ν.prod μ) ≤ ∫⁻ x, f x ∂μ := by
+  rw [lintegral_prod_symm _ (hK.enorm.pow_const 2)]
+  exact lintegral_mono h
+
+/-- **A kernel with square-integrable slices of integrable norms is an `L²` kernel**: if
+`∫ ‖K(y, x)‖² dν(y) ≤ f(x)` with `∫ f dμ < ∞`, then `K ∈ L²(ν ⊗ μ)`. -/
+theorem memLp_two_prod_of_lintegral_le [SFinite μ] [SFinite ν] {K : Y × X → ℂ}
+    (hK : AEStronglyMeasurable K (ν.prod μ)) {f : X → ℝ≥0∞}
+    (h : ∀ x, ∫⁻ y, ‖K (y, x)‖ₑ ^ 2 ∂ν ≤ f x) (hf : ∫⁻ x, f x ∂μ ≠ ∞) :
+    MemLp K 2 (ν.prod μ) :=
+  memLp_two_of_lintegral_ne_top hK (ne_top_of_le_ne_top hf (lintegral_enorm_sq_prod_le hK h))
+
 /-- For `ν`-almost every `y`, the slice `x ↦ K(x, y)` of an `L²` kernel is in `L²(μ)`. -/
 theorem ae_memLp_slice_swap [SFinite μ] [SFinite ν] {K : X × Y → ℂ} (hK : MemLp K 2 (μ.prod ν)) :
     ∀ᵐ y ∂ν, MemLp (fun x ↦ K (x, y)) 2 μ :=

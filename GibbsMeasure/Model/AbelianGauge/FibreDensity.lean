@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.Symmetry
 public import GibbsMeasure.Mathlib.Data.ENNReal.TsumPi
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
+public import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Real translations of the configurations and the densities of their images
@@ -58,6 +59,107 @@ namespace AbelianGauge
 
 variable {X ι : Type*} [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype ι] {e : ι → X}
   {r : ℝ} {k : ℕ}
+
+/-! ### The representative in the box and the measurable group operations -/
+
+variable (r) in
+/-- The integer shift of a real cochain into the box `[0, r)^{k-cells}`: `-⌊A(b) / r⌋`. -/
+noncomputable def boxShift (A : CubicalCell X ι k → ℝ) : CubicalCell X ι k → ℤ :=
+  fun b ↦ -⌊A b / r⌋
+
+omit [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype ι] in
+theorem measurable_boxShift : Measurable (boxShift (X := X) (ι := ι) (k := k) r) :=
+  measurable_pi_iff.2 fun b ↦ (Measurable.floor (R := ℝ)
+    (f := fun A : CubicalCell X ι k → ℝ ↦ A b / r)
+    ((measurable_pi_apply (X := fun _ : CubicalCell X ι k ↦ ℝ) b).div_const r)).neg
+
+omit [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype ι] in
+theorem boxShift_add_mul (hr : r ≠ 0) (A : CubicalCell X ι k → ℝ) (m : CubicalCell X ι k → ℤ) :
+    boxShift r (fun b ↦ A b + r * m b) = boxShift r A - m := by
+  funext b
+  simp only [boxShift, Pi.sub_apply]
+  rw [show (A b + r * m b) / r = A b / r + (m b : ℤ) by field_simp, Int.floor_add_intCast]
+  ring
+
+variable (e r k) in
+/-- **The representative in the box** `[0, r)^{k-cells}` of a configuration. -/
+noncomputable def boxRep (c : Configuration e r k) :
+    (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1) :=
+  c.out + integerShift e r k (boxShift r c.out.1)
+
+omit [Fintype X] in
+theorem boxRep_mk (hr : r ≠ 0) (p : (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1)) :
+    boxRep e r k (p : Configuration e r k) = p + integerShift e r k (boxShift r p.1) := by
+  have h : ((Quotient.out (p : Configuration e r k) :
+      (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1)) : Configuration e r k) = p :=
+    Quotient.out_eq _
+  obtain ⟨m, hm⟩ : ∃ m, Quotient.out (p : Configuration e r k) = p + integerShift e r k m := by
+    rw [QuotientAddGroup.eq] at h
+    obtain ⟨m, hm⟩ := AddMonoidHom.mem_range.1 (neg_mem h)
+    refine ⟨m, ?_⟩
+    rw [hm, neg_add_rev, neg_neg]
+    abel
+  rw [boxRep, hm]
+  have h1 : (p + integerShift e r k m).1 = fun b ↦ p.1 b + r * m b := by
+    funext b
+    simp
+  rw [h1, boxShift_add_mul hr, map_sub]
+  abel
+
+omit [Fintype X] in
+@[simp]
+theorem mk_boxRep (c : Configuration e r k) : (boxRep e r k c : Configuration e r k) = c := by
+  have h0 : ((integerShift e r k (boxShift r c.out.1) :
+      (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1)) : Configuration e r k) = 0 :=
+    (QuotientAddGroup.eq_zero_iff _).2 ⟨_, rfl⟩
+  rw [boxRep, QuotientAddGroup.mk_add, h0, add_zero]
+  exact Quotient.out_eq c
+
+omit [Fintype X] in
+/-- Addition of representatives is measurable. -/
+theorem measurable_add_rep [Finite X] {β : Type*} [MeasurableSpace β]
+    {f g : β → (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1)} (hf : Measurable f)
+    (hg : Measurable g) : Measurable fun x ↦ f x + g x :=
+  ((measurable_fst.comp hf).add (measurable_fst.comp hg)).prodMk
+    ((measurable_of_countable fun q : cocycles ℤ e (k + 1) × cocycles ℤ e (k + 1) ↦
+      q.1 + q.2).comp ((measurable_snd.comp hf).prodMk (measurable_snd.comp hg)))
+
+omit [Fintype X] in
+/-- Subtraction of representatives is measurable. -/
+theorem measurable_sub_rep [Finite X] {β : Type*} [MeasurableSpace β]
+    {f g : β → (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1)} (hf : Measurable f)
+    (hg : Measurable g) : Measurable fun x ↦ f x - g x :=
+  ((measurable_fst.comp hf).sub (measurable_fst.comp hg)).prodMk
+    ((measurable_of_countable fun q : cocycles ℤ e (k + 1) × cocycles ℤ e (k + 1) ↦
+      q.1 - q.2).comp ((measurable_snd.comp hf).prodMk (measurable_snd.comp hg)))
+
+omit [Fintype X] in
+theorem measurable_boxRep [Finite X] (hr : r ≠ 0) : Measurable (boxRep e r k) := by
+  have hm : Measurable fun p : (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1) ↦
+      p + integerShift e r k (boxShift r p.1) := by
+    refine measurable_add_rep measurable_id (Measurable.prodMk ?_ ?_)
+    · exact measurable_pi_iff.2 fun b ↦ measurable_const.mul (measurable_from_top.comp
+        ((measurable_pi_apply b).comp (measurable_boxShift.comp measurable_fst)))
+    · exact (measurable_of_countable (fun n : CubicalCell X ι k → ℤ ↦
+        -(⟨coboundary e k n, mem_cocycles_iff.2 (coboundary_coboundary n)⟩ :
+          cocycles ℤ e (k + 1)))).comp (measurable_boxShift.comp measurable_fst)
+  refine measurable_from_quotient.2 ?_
+  convert hm using 1
+  funext p
+  exact boxRep_mk hr p
+
+omit [Fintype X] in
+/-- **Subtraction of configurations is measurable.** -/
+theorem measurable_sub_configuration [Finite X] (hr : r ≠ 0) :
+    Measurable fun p : Configuration e r k × Configuration e r k ↦ p.1 - p.2 := by
+  have h : (fun p : Configuration e r k × Configuration e r k ↦ p.1 - p.2) =
+      fun p ↦ ((boxRep e r k p.1 - boxRep e r k p.2 :
+        (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1)) : Configuration e r k) := by
+    funext p
+    rw [QuotientAddGroup.mk_sub, mk_boxRep, mk_boxRep]
+  rw [h]
+  exact measurable_mk.comp (measurable_sub_rep ((measurable_boxRep hr).comp measurable_fst)
+    ((measurable_boxRep hr).comp measurable_snd))
 
 /-! ### Real translations -/
 

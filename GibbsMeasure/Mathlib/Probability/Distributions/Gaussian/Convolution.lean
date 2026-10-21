@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Integral.Pi
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
 /-!
 # Convolution of centred Gaussian densities
@@ -99,6 +100,27 @@ theorem integral_gaussianPDFReal_mul_gaussianPDFReal {v₁ v₂ : ℝ≥0} (h₁
           rw [h1, eq_div_iff hst'.ne', h2]
         rw [h3]
         field_simp
+
+/-- **The lattice sums of a Gaussian density are bounded**: for `v ≠ 0` and `r > 0`,
+`∑_{j ∈ ℤ} g_v(y + r j) ≤ (2πv)^{-1/2} (2 + √(2πv) / r)` for every `y`. -/
+theorem tsum_ofReal_gaussianPDFReal_add_mul_le {v : ℝ≥0} (hv : v ≠ 0) {r : ℝ} (hr : 0 < r)
+    (y : ℝ) :
+    ∑' j : ℤ, ENNReal.ofReal (gaussianPDFReal 0 v (y + r * j)) ≤
+      ENNReal.ofReal ((√(2 * π * v))⁻¹ * (2 + √(2 * π * v) / r)) := by
+  have hv' : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  have h := ENNReal.tsum_ofReal_exp_neg_mul_add_mul_intCast_sq_le
+    (ε := 1 / (2 * v)) (by positivity) hr y
+  have hπ : π / (1 / (2 * (v : ℝ))) = 2 * π * v := by field_simp
+  rw [hπ] at h
+  have e : ∀ j : ℤ, ENNReal.ofReal (gaussianPDFReal 0 v (y + r * j)) =
+      ENNReal.ofReal (√(2 * π * v))⁻¹ * ENNReal.ofReal (exp (-(1 / (2 * v)) * (y + r * j) ^ 2)) :=
+    fun j ↦ by
+      rw [← ENNReal.ofReal_mul (by positivity), gaussianPDFReal, sub_zero]
+      congr 3
+      ring
+  simp only [e, ENNReal.tsum_mul_left]
+  rw [ENNReal.ofReal_mul (by positivity)]
+  exact mul_le_mul_right h _
 
 /-! ### Products over a finite set of links -/
 
