@@ -691,6 +691,163 @@ theorem tsum_norm_localClusterTerm_overlapGraph_add_le_of_entropy (hsize₀ : �
     _ = (2 : ℝ)⁻¹ ^ (N + 1) * ∑' k, t₂ (k + (N + 1)) := tsum_mul_left
     _ ≤ _ := mul_le_mul_of_nonneg_left (htail.trans hM) (by positivity)
 
+omit [G.LocallyFinite] [DecidableRel G.Adj] [NormOneClass 𝔸] in
+/-- The absolute local terms of every order live on connected sets. -/
+theorem localClusterTermAbs_overlapGraph_eq_zero
+    (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected) {Y : Finset V}
+    (hY : ¬ (G.induce (Y : Set V)).Connected) (κ : Finset V → ℝ) (n : ℕ) :
+    G.overlapGraph.localClusterTermAbs id κ Λ Y n = 0 := by
+  rw [localClusterTermAbs, sum_eq_zero, mul_zero]
+  intro X hX
+  rw [mem_filter, Fintype.mem_piFinset] at hX
+  rw [clusterCoeff_eq_zero_of_not_connected _ fun hc => hY ?_, Int.cast_zero, abs_zero, zero_mul]
+  rw [← hX.2]
+  exact connected_induce_biUnion_of_connected_clusterGraph (fun i => hΛ _ (hX.1 i)) hc
+
+omit [DecidableRel G.Adj] [NormOneClass 𝔸] in
+/-- **The absolute local terms of a gas of connected sets, from the entropy estimate of the
+stars**: under the hypotheses of `sum_tsum_norm_localClusterTerm_overlapGraph_mul_exp_le_of_entropy`
+other than the activities, the absolute local series of the majorant `ε e^{-κ size X}` satisfy
+`∑_{X ∋ v} (∑ₙ 𝐄ₙ^{abs}(X)) e^{κ' size X} ≤ A e^{-κ' c₃}` for every vertex `v`. -/
+theorem sum_tsum_localClusterTermAbs_overlapGraph_mul_exp_le_of_entropy
+    (hsize₀ : ∀ S, 0 ≤ size S) (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected) {c₃ : ℝ}
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    {ε κ κ' A : ℝ} (hε : 0 ≤ ε) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hent : ∀ b : V ⊕ Sym2 V, ∑ X ∈ Λ with b ∈ G.starFinset X,
+      sizeMajorant id size ε κ κ' c₃ X * Real.exp (A * #(G.starFinset X)) ≤ A) (v : V) :
+    ∑ X ∈ (Λ.biUnion id).powerset with v ∈ X,
+        (∑' n, G.overlapGraph.localClusterTermAbs id (fun Y => ε * Real.exp (-κ * size Y)) Λ X n) *
+          Real.exp (κ' * size X) ≤
+      A * Real.exp (-(κ' * c₃)) := by
+  classical
+  have h := sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy_of_forall_mem
+    (G := G.overlapGraph) (supp := G.starFinset) (d := fun S => size S.toLeft) (c := c₃) (κ := κ)
+    (κ' := κ') (ε := ε) (fun X hX => starFinset_nonempty (hΛ X hX))
+    (fun X _ Y _ h => (overlapGraph_adj_iff_not_disjoint_starFinset.1 h).2) hε hκ' hc₃
+    (fun _ => hsize₀ _)
+    (fun n X hXΛ hX => by
+      rw [← starFinset_biUnion, toLeft_starFinset]
+      simpa using size_biUnion_le_of_connected_clusterGraph hΛ hcomp hsize₀ hc₃ hXΛ hX)
+    (fun b => by simpa only [sizeMajorant_starFinset] using hent b) (Sum.inl v)
+  simp only [toLeft_starFinset] at h
+  set g : Finset (V ⊕ Sym2 V) → ℝ := fun Y =>
+    (∑' n, G.overlapGraph.localClusterTermAbs G.starFinset
+      (fun Y => ε * Real.exp (-κ * size Y)) Λ Y n) * Real.exp (κ' * size Y.toLeft) with hg
+  have hstar : ∀ X : Finset V,
+      (∑' n, G.overlapGraph.localClusterTermAbs id (fun Y => ε * Real.exp (-κ * size Y)) Λ X n) *
+        Real.exp (κ' * size X) = g (G.starFinset X) := fun X => by
+    simp only [hg, toLeft_starFinset]
+    congr 1
+    exact tsum_congr fun n => (localClusterTermAbs_comp G.overlapGraph id
+      starFinset_injective starFinset_union starFinset_empty _ Λ X n).symm
+  calc ∑ X ∈ (Λ.biUnion id).powerset with v ∈ X,
+        (∑' n, G.overlapGraph.localClusterTermAbs id (fun Y => ε * Real.exp (-κ * size Y)) Λ X n) *
+          Real.exp (κ' * size X)
+      = ∑ Y ∈ ((Λ.biUnion id).powerset.filter (v ∈ ·)).image G.starFinset, g Y := by
+        rw [sum_image fun X _ Y _ h => starFinset_injective h]
+        exact sum_congr rfl fun X _ => hstar X
+    _ ≤ ∑ Y ∈ (Λ.biUnion G.starFinset).powerset with Sum.inl v ∈ Y, g Y := by
+        refine sum_le_sum_of_subset_of_nonneg (fun Y hY => ?_) fun Y _ _ => mul_nonneg
+          (tsum_nonneg fun n => localClusterTermAbs_nonneg _ (fun x _ => by positivity) _ _)
+          (Real.exp_pos _).le
+        obtain ⟨X, hX, rfl⟩ := mem_image.1 hY
+        obtain ⟨hXΛ, hvX⟩ := mem_filter.1 hX
+        refine mem_filter.2 ⟨mem_powerset.2 ((starFinset_mono (mem_powerset.1 hXΛ)).trans ?_),
+          inl_mem_starFinset.2 hvX⟩
+        rw [starFinset_biUnion]
+        rfl
+    _ ≤ _ := h
+
+omit [DecidableRel G.Adj] [NormOneClass 𝔸] in
+/-- **The bound on each absolute local series**: under the hypotheses of
+`sum_tsum_localClusterTermAbs_overlapGraph_mul_exp_le_of_entropy`, every nonempty vertex set `X`
+has `∑ₙ 𝐄ₙ^{abs}(X) ≤ A e^{-κ' c₃} e^{-κ' size X}`. -/
+theorem tsum_localClusterTermAbs_overlapGraph_le_of_entropy (hsize₀ : ∀ S, 0 ≤ size S)
+    (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected) {c₃ : ℝ}
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    {ε κ κ' A : ℝ} (hε : 0 ≤ ε) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hent : ∀ b : V ⊕ Sym2 V, ∑ X ∈ Λ with b ∈ G.starFinset X,
+      sizeMajorant id size ε κ κ' c₃ X * Real.exp (A * #(G.starFinset X)) ≤ A) {X : Finset V}
+    (hX : X.Nonempty) :
+    ∑' n, G.overlapGraph.localClusterTermAbs id (fun Y => ε * Real.exp (-κ * size Y)) Λ X n ≤
+      A * Real.exp (-(κ' * c₃)) * Real.exp (-κ' * size X) := by
+  obtain ⟨v, hv⟩ := hX
+  have hA0 : 0 ≤ A := (sum_nonneg fun Y _ => mul_nonneg
+    (sizeMajorant_nonneg id size hε Y) (Real.exp_pos _).le).trans (hent (Sum.inl v))
+  by_cases hXc : (G.induce (X : Set V)).Connected
+  swap
+  · simp_rw [localClusterTermAbs_overlapGraph_eq_zero hΛ hXc, tsum_zero]
+    positivity
+  by_cases hXΛ : X ⊆ Λ.biUnion id
+  swap
+  · simp_rw [localClusterTermAbs_eq_zero_of_not_subset _ _ _ hXΛ, tsum_zero]
+    positivity
+  have hsum := sum_tsum_localClusterTermAbs_overlapGraph_mul_exp_le_of_entropy hsize₀ hΛ hcomp hε
+    hκ' hc₃ hent v
+  have hterm := single_le_sum (f := fun X =>
+      (∑' n, G.overlapGraph.localClusterTermAbs id (fun Y => ε * Real.exp (-κ * size Y)) Λ X n) *
+        Real.exp (κ' * size X)) (s := ((Λ.biUnion id).powerset.filter (v ∈ ·)))
+    (fun _ _ => mul_nonneg (tsum_nonneg fun n => localClusterTermAbs_nonneg _
+      (fun x _ => by positivity) _ _) (Real.exp_pos _).le)
+    (mem_filter.2 ⟨mem_powerset.2 hXΛ, hv⟩)
+  rw [neg_mul, Real.exp_neg (κ' * size X), ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+  exact hterm.trans hsum
+
+omit [DecidableRel G.Adj] in
+/-- **The local series is Lipschitz in the activities**: if the entropy estimate of the stars
+holds for the doubled activities (`sizeMajorant` with `2 ε`), the activities `w, w'` satisfy
+`‖w X‖, ‖w' X‖ ≤ ε e^{-κ size X}` and `‖w X - w' X‖ ≤ η ε e^{-κ size X}` on `Λ`, then for every
+nonempty `X`, `∑ₙ ‖𝐄ₙ(w)(X) - 𝐄ₙ(w')(X)‖ ≤ η A e^{-κ' c₃} e^{-κ' size X}`. -/
+theorem tsum_norm_localClusterTerm_overlapGraph_sub_le_of_entropy (hsize₀ : ∀ S, 0 ≤ size S)
+    (hΛ : ∀ X ∈ Λ, (G.induce (X : Set V)).Connected) {c₃ : ℝ}
+    (hcomp : ∀ D ⊆ Λ, (G.induce ((D.biUnion id : Finset V) : Set V)).Connected →
+      size (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (size Y + c₃))
+    {ε κ κ' A : ℝ} (hε : 0 ≤ ε) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hent : ∀ b : V ⊕ Sym2 V, ∑ X ∈ Λ with b ∈ G.starFinset X,
+      sizeMajorant id size (2 * ε) κ κ' c₃ X * Real.exp (A * #(G.starFinset X)) ≤ A)
+    {w w' : Finset V → 𝔸} (hw : ∀ X ∈ Λ, ‖w X‖ ≤ ε * Real.exp (-κ * size X))
+    (hw' : ∀ X ∈ Λ, ‖w' X‖ ≤ ε * Real.exp (-κ * size X)) {η : ℝ} (hη : 0 ≤ η)
+    (hww : ∀ X ∈ Λ, ‖w X - w' X‖ ≤ η * (ε * Real.exp (-κ * size X))) {X : Finset V}
+    (hX : X.Nonempty) :
+    ∑' n, ‖G.overlapGraph.localClusterTerm id w Λ X n -
+        G.overlapGraph.localClusterTerm id w' Λ X n‖ ≤
+      η * (A * Real.exp (-(κ' * c₃)) * Real.exp (-κ' * size X)) := by
+  have hε₂ : 0 ≤ 2 * ε := by positivity
+  have e₂ : ∀ n, G.overlapGraph.localClusterTermAbs id (fun Y => 2 * ε * Real.exp (-κ * size Y))
+      Λ X n = 2 ^ n * G.overlapGraph.localClusterTermAbs id
+        (fun Y => ε * Real.exp (-κ * size Y)) Λ X n := fun n => by
+    rw [← localClusterTermAbs_const_mul]
+    simp_rw [mul_assoc]
+  have hs : Summable fun n => G.overlapGraph.localClusterTermAbs id
+      (fun Y => 2 * ε * Real.exp (-κ * size Y)) Λ X n :=
+    summable_localClusterTermAbs_of_entropy (G := G.overlapGraph) (supp := G.starFinset)
+      (d := fun S => size S.toLeft) (fun X hX => starFinset_nonempty (hΛ X hX))
+      (fun X _ Y _ h => (overlapGraph_adj_iff_not_disjoint_starFinset.1 h).2) hε₂ hκ' hc₃
+      (fun _ => hsize₀ _) (fun b => by simpa only [sizeMajorant_starFinset] using hent b) id X
+      |>.congr fun n => by simp only [toLeft_starFinset]
+  have hterm : ∀ n, ‖G.overlapGraph.localClusterTerm id w Λ X n -
+      G.overlapGraph.localClusterTerm id w' Λ X n‖ ≤
+      η * G.overlapGraph.localClusterTermAbs id (fun Y => 2 * ε * Real.exp (-κ * size Y)) Λ X n :=
+    fun n => by
+      refine (norm_localClusterTerm_sub_le_abs id hη hw hw' hww X n).trans ?_
+      rw [e₂ n]
+      have hn : (n : ℝ) ≤ 2 ^ n := by exact_mod_cast n.lt_two_pow_self.le
+      have h0 := localClusterTermAbs_nonneg (G := G.overlapGraph) id
+        (κ := fun Y => ε * Real.exp (-κ * size Y)) (Λ := Λ) (fun x _ => by positivity) X n
+      nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hn) hη) h0]
+  calc ∑' n, ‖G.overlapGraph.localClusterTerm id w Λ X n -
+        G.overlapGraph.localClusterTerm id w' Λ X n‖
+      ≤ ∑' n, η * G.overlapGraph.localClusterTermAbs id
+          (fun Y => 2 * ε * Real.exp (-κ * size Y)) Λ X n :=
+        Summable.tsum_le_tsum hterm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hterm
+          (hs.mul_left η)) (hs.mul_left η)
+    _ = η * ∑' n, G.overlapGraph.localClusterTermAbs id
+          (fun Y => 2 * ε * Real.exp (-κ * size Y)) Λ X n := tsum_mul_left
+    _ ≤ _ := mul_le_mul_of_nonneg_left (tsum_localClusterTermAbs_overlapGraph_le_of_entropy hsize₀
+        hΛ hcomp hε₂ hκ' hc₃ hent hX) hη
+
 omit [DecidableRel G.Adj] in
 /-- **The bound on each local term** (CMP 116 (2.41)): under the hypotheses of
 `sum_norm_localClusterSum_overlapGraph_mul_exp_le`, every vertex set `X` has
