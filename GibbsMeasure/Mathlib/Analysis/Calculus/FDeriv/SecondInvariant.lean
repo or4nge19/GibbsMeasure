@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 
 /-!
 # Second derivatives of invariant functions
@@ -17,7 +18,9 @@ For `f` complex analytic near `0` and a continuous linear map `T` with `f (T x) 
 near `0`, the second derivative at `0` is `T`-invariant:
 `f″(0) (T u) (T v) = f″(0) u v` (`fderiv_fderiv_apply_map_eq_of_eventually`). It is also
 symmetric (`fderiv_fderiv_apply_comm_of_analyticAt`, from Mathlib's
-`ContDiffAt.isSymmSndFDerivAt_of_omega`).
+`ContDiffAt.isSymmSndFDerivAt_of_omega`). The same holds for the first derivative
+(`fderiv_apply_map_eq_of_eventually`). The second derivative of a composite is
+`(f ∘ g)″(0) (u, v) = f″(g 0) (g′ u, g′ v) + f′(g 0) (g″(0) (u, v))` (`fderiv_fderiv_comp_apply`).
 
 This is how a symmetry of a functional passes to its quadratic part at a critical point. In
 T. Bałaban, CMP 109 (1987), (1.20)–(1.21) it gives the vacuum polarisation tensor of a gauge
@@ -66,3 +69,39 @@ theorem fderiv_fderiv_apply_map_eq_of_eventually' [CompleteSpace F] {f : E → F
   obtain ⟨r, hr, hfr⟩ := hf.exists_ball_analyticOnNhd
   exact fderiv_fderiv_apply_map_eq_of_eventually Metric.isOpen_ball (Metric.mem_ball_self hr) hfr
     T hT u v
+
+/-- **The second derivative of a composite**:
+`(f ∘ g)″(0) (u, v) = f″(g 0) (g′(0) u, g′(0) v) + f′(g 0) (g″(0) (u, v))`, for `f` analytic at
+`g 0` and `g` analytic at `0`. -/
+theorem fderiv_fderiv_comp_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace F] [CompleteSpace G] {f : F → G} {g : E → F} (hf : AnalyticAt ℂ f (g 0))
+    (hg : AnalyticAt ℂ g 0) (u v : E) :
+    fderiv ℂ (fderiv ℂ (f ∘ g)) 0 u v =
+      fderiv ℂ (fderiv ℂ f) (g 0) (fderiv ℂ g 0 u) (fderiv ℂ g 0 v) +
+        fderiv ℂ f (g 0) (fderiv ℂ (fderiv ℂ g) 0 u v) := by
+  have hfg : ∀ᶠ y in 𝓝 (0 : E), AnalyticAt ℂ f (g y) :=
+    hg.continuousAt.tendsto.eventually hf.eventually_analyticAt
+  have heq : fderiv ℂ (f ∘ g) =ᶠ[𝓝 0] fun y ↦ (fderiv ℂ f (g y)).comp (fderiv ℂ g y) := by
+    filter_upwards [hfg, hg.eventually_analyticAt] with y h₁ h₂
+    exact fderiv_comp y h₁.differentiableAt h₂.differentiableAt
+  have hc : HasFDerivAt (fun y ↦ fderiv ℂ f (g y))
+      ((fderiv ℂ (fderiv ℂ f) (g 0)).comp (fderiv ℂ g 0)) 0 :=
+    hf.fderiv.differentiableAt.hasFDerivAt.comp 0 hg.differentiableAt.hasFDerivAt
+  have hd : HasFDerivAt (fun y ↦ fderiv ℂ g y) (fderiv ℂ (fderiv ℂ g) 0) 0 :=
+    hg.fderiv.differentiableAt.hasFDerivAt
+  rw [heq.fderiv_eq, (hc.clm_comp hd).fderiv]
+  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply]
+  rw [add_comm]
+
+/-- **The first derivative of an invariant function is invariant**: if `f ∘ T = f` near `0` for a
+continuous linear map `T`, then `f′(0) (T u) = f′(0) u`. -/
+theorem fderiv_apply_map_eq_of_eventually {f : E → F} (hf : DifferentiableAt ℂ f 0)
+    (T : E →L[ℂ] E) (hT : ∀ᶠ x in 𝓝 (0 : E), f (T x) = f x) (u : E) :
+    fderiv ℂ f 0 (T u) = fderiv ℂ f 0 u := by
+  have hT' : (f ∘ T) =ᶠ[𝓝 0] f := hT
+  have h1 : fderiv ℂ (f ∘ T) 0 = fderiv ℂ f 0 := hT'.fderiv_eq
+  have hf' : DifferentiableAt ℂ f (T 0) := by rw [map_zero]; exact hf
+  have h2 := fderiv_comp (0 : E) hf' T.differentiableAt
+  rw [h1, T.fderiv, map_zero] at h2
+  exact (congrArg (fun φ : E →L[ℂ] F ↦ φ u) h2).symm

@@ -39,6 +39,19 @@ logarithmic field (`chartPolarization`).
   polarisation therefore has the factor `δ^{ab}`
   (`IsBackgroundFieldChart.exists_polarization_eq_mul_trace`).
 
+**The linearised background field** (`IsBackgroundFieldChart.polarization_eq_add`):
+`Π(c, a; c′, b) = E″(0) (h_{δ_c a}, h_{δ_{c′} b}) + E′(0) (Z″(0) (δ_c a, δ_{c′} b))`, with
+`h = Z′(0)` the linearised background field. For Hermitian data `h` is the abelian minimiser
+(`IsBackgroundFieldChart.fderiv_eq_of_linear`, `isMinOn_fderiv`). This is the second derivative
+"in the directions `𝔥 δ_x`" of the carrier's `LocalHessian` (`CouplingIncrement.lean`).
+
+**The linear term** (CMP 109 (4.14)). An invariant functional has
+`F′(0) Z = ∑_c κ(c) tr Z(c)` (`exists_fderiv_eq_sum_trace`, from
+`Matrix.exists_eq_mul_trace_of_conj_invariant`), so `F′(0)` vanishes on the traceless fields
+(`fderiv_eq_zero_of_trace_eq_zero`). This is where semisimplicity enters. For `E` that is
+invariant and critical, `Π = E″(0) (h, h)`. The term `E′(0) (Z″(0) (u, v))` vanishes once
+`Z″(0)` is traceless on traceless data; that is not proved here for the `U(n)` chart.
+
 **Owed.**
 * Euclidean covariance of `Π` through the background field. This needs the covariance of the
   chart under lattice translations and rotations; the axial gauge is not rotation covariant, so
@@ -150,6 +163,50 @@ theorem exists_polarization_eq_mul_trace {F : (Y → Matrix n n ℂ) → ℂ} (h
   obtain ⟨π, hπ⟩ := Matrix.exists_eq_smul_trace_mul hinv
   exact ⟨π, fun a b hb ↦ by rw [← polarizationForm_apply, hπ a b hb]⟩
 
+omit [DecidableEq Y] in
+/-- **The linear term of an invariant functional is a trace** (CMP 109 (4.14), the semisimple
+part): for `F` differentiable at `0` and invariant near `0` under the conjugation by every unitary,
+`F′(0) Z = ∑_c κ(c) tr Z(c)`. In particular `F′(0)` vanishes on the traceless fields, the
+directions of `𝔰𝔲(n)`. -/
+theorem exists_fderiv_eq_sum_trace {F : (Y → Matrix n n ℂ) → ℂ} (hF : DifferentiableAt ℂ F 0)
+    (hg : ∀ u : unitary (Matrix n n ℂ),
+      ∀ᶠ b in 𝓝 (0 : Y → Matrix n n ℂ), F (fieldConj (Unitary.toUnits u) b) = F b) :
+    ∃ κ : Y → ℂ, ∀ Z : Y → Matrix n n ℂ, fderiv ℂ F 0 Z = ∑ c, κ c * (Z c).trace := by
+  classical
+  have hlink (c : Y) : ∃ κ : ℂ, ∀ X : Matrix n n ℂ,
+      fderiv ℂ F 0 (Pi.single c X) = κ * X.trace := by
+    refine Matrix.exists_eq_mul_trace_of_conj_invariant
+      ((fderiv ℂ F 0).toLinearMap.comp (LinearMap.single ℂ (fun _ ↦ Matrix n n ℂ) c))
+      fun u hu X ↦ ?_
+    have h := fderiv_apply_map_eq_of_eventually hF (fieldConj (Unitary.toUnits ⟨u, hu⟩))
+      (hg ⟨u, hu⟩) (Pi.single c X)
+    have hT : fieldConj (Unitary.toUnits ⟨u, hu⟩) (Pi.single c X : Y → Matrix n n ℂ) =
+        Pi.single c (u * X * star u) := by
+      funext z
+      rw [fieldConj_apply]
+      by_cases hz : z = c
+      · subst hz; simp [Unitary.val_toUnits_apply]
+      · simp [Pi.single_eq_of_ne hz]
+    rw [hT] at h
+    simpa using h
+  choose κ hκ using hlink
+  refine ⟨κ, fun Z ↦ ?_⟩
+  conv_lhs => rw [← Finset.univ_sum_single Z]
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun c _ ↦ hκ c (Z c)
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- **`F′(0)` vanishes on the traceless fields** (CMP 109 (4.14) for `SU(n)`). -/
+theorem fderiv_eq_zero_of_trace_eq_zero [Finite Y] {F : (Y → Matrix n n ℂ) → ℂ}
+    (hF : DifferentiableAt ℂ F 0)
+    (hg : ∀ u : unitary (Matrix n n ℂ),
+      ∀ᶠ b in 𝓝 (0 : Y → Matrix n n ℂ), F (fieldConj (Unitary.toUnits u) b) = F b)
+    {Z : Y → Matrix n n ℂ} (hZ : ∀ c, (Z c).trace = 0) : fderiv ℂ F 0 Z = 0 := by
+  have := Fintype.ofFinite Y
+  obtain ⟨κ, hκ⟩ := exists_fderiv_eq_sum_trace hF hg
+  rw [hκ]
+  exact Finset.sum_eq_zero fun c _ ↦ by rw [hZ c, mul_zero]
+
 end Colour
 
 /-! ### Through the background field -/
@@ -194,6 +251,32 @@ theorem polarization_fieldConj (hψ : IsBackgroundFieldChart A L N o τ ψ)
   filter_upwards [hψ.eventually_axialConj hτ g, hZ.eventually hEg] with b h₁ h₂
   rw [h₁, coe_axialConj]
   exact h₂
+
+/-- **The polarisation tensor through the background field** (CMP 109 (1.20)): with
+`h_u = Z′(0) u` the linearised background field (`IsBackgroundFieldChart.fderiv_eq_of_linear`:
+the abelian minimiser for Hermitian data),
+`Π(c, a; c′, b) = E″(0) (h_{δ_c a}, h_{δ_{c′} b}) + E′(0) (Z″(0) (δ_c a, δ_{c′} b))`. -/
+theorem polarization_eq_add (hψ : IsBackgroundFieldChart A L N o τ ψ)
+    {E : (LatticeLink (ι → ZMod (L * N)) ι → A) → ℂ} (hE : AnalyticAt ℂ E 0)
+    (c c' : LatticeLink (ι → ZMod N) ι) (a b : A) :
+    polarization (fun b ↦ E ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) c a c' b =
+      fderiv ℂ (fderiv ℂ E) 0
+          ((fderiv ℂ ψ 0 (Pi.single c a)).1 : LatticeLink (ι → ZMod (L * N)) ι → A)
+          ((fderiv ℂ ψ 0 (Pi.single c' b)).1 : LatticeLink (ι → ZMod (L * N)) ι → A) +
+        fderiv ℂ E 0 (fderiv ℂ (fderiv ℂ (fun b ↦
+          ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A))) 0 (Pi.single c a)
+            (Pi.single c' b)) := by
+  set Φ : axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A) →L[ℂ]
+      (LatticeLink (ι → ZMod (L * N)) ι → A) :=
+    (axialFields A L N o).subtypeL.comp (ContinuousLinearMap.fst ℂ _ _)
+  have hg : AnalyticAt ℂ (Φ ∘ ψ) 0 := (Φ.analyticAt _).comp hψ.2.1
+  have h0 : (Φ ∘ ψ) 0 = 0 := by simp only [Function.comp_apply]; rw [hψ.1]; rfl
+  have hE' : AnalyticAt ℂ E ((Φ ∘ ψ) 0) := by rw [h0]; exact hE
+  have h := fderiv_fderiv_comp_apply hE' hg (Pi.single c a) (Pi.single c' b)
+  have hd : fderiv ℂ (Φ ∘ ψ) 0 = Φ.comp (fderiv ℂ ψ 0) :=
+    (Φ.hasFDerivAt.comp 0 hψ.2.1.differentiableAt.hasFDerivAt).fderiv
+  rw [hd, h0] at h
+  exact h
 
 end IsBackgroundFieldChart
 

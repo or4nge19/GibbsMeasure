@@ -23,7 +23,9 @@ unitary group, `B (u X u⋆) (u Y u⋆) = B X Y` (`Matrix.IsUnitaryConjInvariant
 (`Matrix.exists_eq_smul_trace_mul`). This is the step from global gauge invariance to the factor
 `δ^{ab}` in T. Bałaban, CMP 109 (1987), (1.21). The colour space there is the Lie algebra of
 `SU(n)`; conjugation by `SU(n)` and by `U(n)` coincide up to a scalar phase
-(`Matrix.isUnitaryConjInvariant_of_specialUnitary`).
+(`Matrix.isUnitaryConjInvariant_of_specialUnitary`). Invariant linear forms are multiples of the
+trace (`Matrix.exists_eq_mul_trace_of_conj_invariant`): the step from global gauge invariance to
+`δE/δB(1) = 0` on traceless fields in CMP 109 (4.14).
 
 The proof uses three kinds of unitary:
 * **diagonal phases** `diag (e^{i θ})`. They multiply `B (E_ij, E_kl)` by
@@ -467,5 +469,33 @@ theorem isUnitaryConjInvariant_of_specialUnitary
     rw [star_smul, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul,
       hcc, one_smul]
   rw [← hB _ hw X Y, hconj, hconj]
+
+
+/-- **Unitarily invariant linear forms on matrices are multiples of the trace**:
+`ℓ (u X u⋆) = ℓ X` for every unitary `u` gives `ℓ = c tr`. -/
+theorem exists_eq_mul_trace_of_conj_invariant (ℓ : Matrix n n ℂ →ₗ[ℂ] ℂ)
+    (hℓ : ∀ u ∈ unitaryGroup n ℂ, ∀ X, ℓ (u * X * star u) = ℓ X) :
+    ∃ c : ℂ, ∀ X, ℓ X = c * X.trace := by
+  set B : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ →ₗ[ℂ] ℂ :=
+    LinearMap.mk₂ ℂ (fun X Y ↦ ℓ (X * Y)) (fun X X' Y ↦ by rw [Matrix.add_mul, map_add])
+      (fun c X Y ↦ by rw [smul_mul_assoc, map_smul, smul_eq_mul])
+      (fun X Y Y' ↦ by rw [Matrix.mul_add, map_add])
+      (fun c X Y ↦ by rw [mul_smul_comm, map_smul, smul_eq_mul])
+  have hB : IsUnitaryConjInvariant B := fun u hu X Y ↦ by
+    change ℓ (u * X * star u * (u * Y * star u)) = ℓ (X * Y)
+    have hu' : star u * u = 1 := mem_unitaryGroup_iff'.1 hu
+    rw [show u * X * star u * (u * Y * star u) = u * (X * Y) * star u by
+      calc u * X * star u * (u * Y * star u) = u * X * (star u * u) * Y * star u := by
+            simp only [Matrix.mul_assoc]
+        _ = u * (X * Y) * star u := by rw [hu', Matrix.mul_one, Matrix.mul_assoc u X Y],
+      hℓ u hu]
+  obtain ⟨b, d, h⟩ := exists_eq_traceForm hB
+  refine ⟨b + d * (Fintype.card n : ℂ), fun X ↦ ?_⟩
+  have := congrArg (fun F ↦ F X 1) h
+  simp only [traceForm_apply, Matrix.mul_one, trace_one] at this
+  change ℓ (X * 1) = _ at this
+  rw [Matrix.mul_one] at this
+  rw [this]
+  ring
 
 end Matrix
