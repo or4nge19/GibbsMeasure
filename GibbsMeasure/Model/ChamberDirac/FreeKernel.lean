@@ -25,7 +25,20 @@ part `G_m^h = G_m - G_m^l` (`freeHeavyKernel`), and their decay (FBM1 Propositio
 
 ## Main results
 
-* `torusChamberSymbol_coe`: the symbol on the momentum torus is `𝒟_m(2πx)`.
+* `torusChamberSymbol_coe`, `torusSchurSymbol_coe`: the symbols on the momentum torus are
+  `𝒟_m(2πx)`, `B_m(2πx)`.
+* `l2_opNorm_one_sub_mul_chamberSymbol_mul_le`, `l2_opNorm_mul_chamberSymbol_mul_one_sub_le`:
+  the cross blocks `Q𝒟P`, `P𝒟Q` are `O(|q|)`; `norm_complexHeavySymbol_mul_mul_le`: so are
+  `R = H𝒟P` and `R' = P𝒟H`.
+* `complexHeavyRemainder_eq`: on the invertible domain, the heavy remainder
+  `𝒟⁻¹ - J B⁻¹ J* = -L R' - R L + R L R' + H`.
+* `exists_norm_iteratedFDeriv_complexHeavyRemainder_le`,
+  `exists_norm_iteratedFDeriv_bond_inverse_le`: the heavy remainder and `(e^{iσz_μ} - 1) B⁻¹` have
+  order `0` at real momenta, `‖Dᵏ‖ ≤ C (|q|² + m²)^{-k/2}`.
+* `exists_norm_mFourierCoeff_le_of_order`: a holomorphic symbol of order `α` at real momenta
+  gives Fourier coefficients `O((1 + |c|)^{-(n+1+α)})` on the torus, uniformly in `m`.
+
+The decay of the kernels themselves is in `Model/ChamberDirac/FreeKernelDecay`.
 -/
 
 @[expose] public section
