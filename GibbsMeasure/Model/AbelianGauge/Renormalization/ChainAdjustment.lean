@@ -5,8 +5,8 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffRestrict
-public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffDifferentiable
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Activity
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -40,9 +40,17 @@ projected images of `ψ(v, β)` and `ψ̄(v, β)` are `σ_v ψ_av(β)` and `σ_v
 `ψ̄ψ` part (`pairPart`) is `ψ̄_avᵀ (∫∫ K) ψ_av` (`map_pairPart`), and it vanishes for the remainder
 (`map_pairPart_remainder`): the normalization [RN1, eq:rg-adjusted-kernel-normalization].
 
+On families (`adjustFamily`, the adjustment on the small polymers with generator images
+`img X ζ` depending on the polymer and the connection) the evaluations are unchanged
+(`map_adjustFamily`), and the adjustment maps the activity space `K_k^{x,ℂ}` to itself with
+`‖𝓔^{nat}‖ ≤ 10 ‖𝓔‖` (`adjustFamily_mem_activitySpace`): analyticity from generator images
+differentiable in the connection (`isAnalyticOn_adjustFamily`), locality from images supported on
+the legs of the polymer (`isLocal_adjustFamily`), and the norm from the inflation bound
+(`activityNorm_adjustFamily_le`).
+
 Not formalized here: the shortest face chains of a polymer and their length bound
-[RN1, eq:rg-chain-length], the transports `u_B` of a connection, the covariance identities of `Θ`,
-and analyticity of the adjustment in the connection.
+[RN1, eq:rg-chain-length], the transports `u_B` of a connection (hence the verification of the
+hypotheses on `img` for the chain means), and the covariance identities of `Θ`.
 
 ## References
 
@@ -349,5 +357,128 @@ theorem map_chainHom_pairPart_remainder (hψi : Function.Injective ψ)
     (fun v hv β ↦ by rw [AlgHom.comp_apply, map_chainHom_gen, hψb v hv β, map_smul])
 
 end Normalization
+
+/-! ### The adjusted family on the activity space -/
+
+section Family
+
+variable {G C D A : Type*} [Fintype G] [LinearOrder G] [DecidableEq C] [NormedAddCommGroup D]
+  [NormedSpace ℂ D] (p : Finset G → Prop) [DecidablePred p]
+
+/-- **The adjusted family** ([RN1, eq:rg-adjustment-definition]): on the small polymers
+`X ∈ 𝒮`, `𝓔^{nat}(X; ζ) = 𝓔(X; ζ) - 𝓔^{[p]}(X; ζ) + Θ_{X, ζ} 𝓔^{[p]}(X; ζ)` with the chain
+homomorphism of the generator images `img X ζ`; unchanged on large polymers. -/
+noncomputable def adjustFamily (𝒮 : Finset (Finset C)) (img : Finset C → D → G → G → ℂ)
+    (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) : Finset C → D → ExteriorAlgebra ℂ (G → ℂ) :=
+  fun X ζ ↦ if X ∈ 𝒮 then adjust (img X ζ) p (E X ζ) else E X ζ
+
+omit [DecidableEq C] [NormedAddCommGroup D] [NormedSpace ℂ D] in
+theorem gen_image_eq_image_basisFun (L : Set G) :
+    gen '' L = (fun g ↦ ι ℂ (Pi.basisFun ℂ G g)) '' L := by
+  refine Set.image_congr fun g _ ↦ ?_
+  rw [Pi.basisFun_apply]
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+/-- **The adjusted family has the same evaluations** when each evaluation fixes the generator
+images of its polymer and connection. -/
+theorem map_adjustFamily [Ring A] [Algebra ℂ A] {𝒮 : Finset (Finset C)}
+    {img : Finset C → D → G → G → ℂ} (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ))
+    (X : Finset C) (ζ : D) (ev : ExteriorAlgebra ℂ (G → ℂ) →ₐ[ℂ] A)
+    (h : X ∈ 𝒮 → ∀ g, ev (ι ℂ (img X ζ g)) = ev (gen g)) :
+    ev (adjustFamily p 𝒮 img E X ζ) = ev (E X ζ) := by
+  by_cases hX : X ∈ 𝒮
+  · simp only [adjustFamily, hX, ↓reduceIte]
+    exact map_adjust p ev (h hX) _
+  · simp only [adjustFamily, hX, ↓reduceIte]
+
+/-- **The adjustment preserves analyticity**: the generator images are differentiable in the
+connection ([RN1, §3.2]: the transports are entire). -/
+theorem isAnalyticOn_adjustFamily {U : Set D} {𝒮 : Finset (Finset C)}
+    {img : Finset C → D → G → G → ℂ} {E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)}
+    (hE : IsAnalyticOn U E)
+    (himg : ∀ X ∈ 𝒮, ∀ g g', DifferentiableOn ℂ (fun ζ ↦ img X ζ g g') U) :
+    IsAnalyticOn U (adjustFamily p 𝒮 img E) := by
+  intro X S
+  by_cases hX : X ∈ 𝒮
+  · have hEX : (fun ζ ↦ E X ζ) ∈ coeffDifferentiableOn (Pi.basisFun ℂ G) U := fun S ↦ hE X S
+    have hF := coeffRestrict_mem_coeffDifferentiableOn p hEX
+    have hΘ : (fun ζ ↦ map ((Pi.basisFun ℂ G).constr ℂ (img X ζ))
+        (coeffRestrict (Pi.basisFun ℂ G) p (E X ζ))) ∈ coeffDifferentiableOn (Pi.basisFun ℂ G) U :=
+      map_mem_coeffDifferentiableOn (fun i j ↦ (himg X hX i j).congr fun ζ _ ↦ by
+        rw [Module.Basis.constr_basis, Pi.basisFun_repr]) hF
+    have hmem := add_mem (sub_mem hEX hF) hΘ
+    refine (hmem S).congr fun ζ _ ↦ ?_
+    simp only [adjustFamily, hX, ↓reduceIte, adjust, chainHom, Pi.add_apply, Pi.sub_apply]
+  · exact (hE X S).congr fun ζ _ ↦ by simp only [adjustFamily, hX, ↓reduceIte]
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+/-- **The adjustment preserves locality** when the generator images of a leg of `X` only involve
+legs of `X` ([RN1, §3.2]: the new legs lie over `X` or at its admissible chain pairs). -/
+theorem isLocal_adjustFamily {legs : Finset C → Set G} {𝒮 : Finset (Finset C)}
+    {img : Finset C → D → G → G → ℂ} {E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)}
+    (hE : IsLocal legs E)
+    (himg : ∀ X ∈ 𝒮, ∀ ζ, ∀ g ∈ legs X, ∀ g', img X ζ g g' ≠ 0 → g' ∈ legs X) :
+    IsLocal legs (adjustFamily p 𝒮 img E) := by
+  intro X ζ
+  rw [gen_image_eq_image_basisFun]
+  have hx : E X ζ ∈ Algebra.adjoin ℂ ((fun g ↦ ι ℂ (Pi.basisFun ℂ G g)) '' legs X) := by
+    rw [← gen_image_eq_image_basisFun]
+    exact hE X ζ
+  by_cases hX : X ∈ 𝒮
+  · simp only [adjustFamily, hX, ↓reduceIte, adjust, chainHom]
+    have hF := coeffRestrict_mem_adjoin (Pi.basisFun ℂ G) p hx
+    refine add_mem (sub_mem hx hF) (map_mem_adjoin (Pi.basisFun ℂ G) (fun i hi ↦ ?_) hF)
+    rw [Module.Basis.constr_basis]
+    exact ι_mem_adjoin _ fun j hj ↦ himg X hX ζ i hi j (by rwa [Pi.basisFun_repr] at hj)
+  · simp only [adjustFamily, hX, ↓reduceIte]
+    exact hx
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+/-- **`‖𝓔^{nat}‖ ≤ 10 ‖𝓔‖`** for the activity norm ([RN1, eq:rg-adjustment-norm]) when on the
+connection domain the chain homomorphisms inflate every generator by at most `e (1 + 1/30)`. -/
+theorem activityNorm_adjustFamily_le {w : G → ℝ} (hw : 0 ≤ w) {κ : ℝ} {d : Finset C → ℝ}
+    {dom : Set D} {𝒮 : Finset (Finset C)} {img : Finset C → D → G → G → ℂ}
+    (himg : ∀ X ∈ 𝒮, ∀ ζ ∈ dom, ∀ g, weightedCoeffNorm (Pi.basisFun ℂ G) w (ι ℂ (img X ζ g)) ≤
+      Real.exp 1 * (1 + 1 / 30) * w g)
+    (hp : ∀ s, p s → s.card ≤ 2) (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) :
+    activityNorm w κ d dom (adjustFamily p 𝒮 img E) ≤ 10 * activityNorm w κ d dom E := by
+  refine iSup₂_le fun X ζ ↦ iSup_le fun hζ ↦ ?_
+  have hle : weightedCoeffNorm (Pi.basisFun ℂ G) w (adjustFamily p 𝒮 img E X ζ) ≤
+      10 * weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ) := by
+    by_cases hX : X ∈ 𝒮
+    · simp only [adjustFamily, hX, ↓reduceIte]
+      exact weightedCoeffNorm_adjust_le_ten (img X ζ) p hw (himg X hX ζ hζ) hp _
+    · simp only [adjustFamily, hX, ↓reduceIte]
+      exact le_mul_of_one_le_left (weightedCoeffNorm_nonneg hw _) (by norm_num)
+  calc ENNReal.ofReal (Real.exp (κ * d X) *
+        weightedCoeffNorm (Pi.basisFun ℂ G) w (adjustFamily p 𝒮 img E X ζ))
+      ≤ ENNReal.ofReal (10 * (Real.exp (κ * d X) *
+          weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ))) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [mul_left_comm]
+        exact mul_le_mul_of_nonneg_left hle (Real.exp_pos _).le
+    _ = 10 * ENNReal.ofReal (Real.exp (κ * d X) *
+          weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ)) := by
+        rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+    _ ≤ 10 * activityNorm w κ d dom E := mul_le_mul_right (le_activityNorm E X hζ) 10
+
+/-- **The adjustment maps the activity space `K_k^{x,ℂ}` to itself** ([RN1, §3.2]), with
+`‖𝓔^{nat}‖ ≤ 10 ‖𝓔‖`: generator images differentiable in the connection, supported on the legs
+of the polymer, and inflating the generators by at most `e (1 + 1/30)` on the domain. -/
+theorem adjustFamily_mem_activitySpace {w : G → NNReal} {κ : ℝ} {d : Finset C → ℝ}
+    {U dom : Set D} {legs : Finset C → Set G} {𝒮 : Finset (Finset C)}
+    {img : Finset C → D → G → G → ℂ} {E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)}
+    (hE : E ∈ activitySpace w κ d U dom legs)
+    (han : ∀ X ∈ 𝒮, ∀ g g', DifferentiableOn ℂ (fun ζ ↦ img X ζ g g') U)
+    (hloc : ∀ X ∈ 𝒮, ∀ ζ, ∀ g ∈ legs X, ∀ g', img X ζ g g' ≠ 0 → g' ∈ legs X)
+    (hnorm : ∀ X ∈ 𝒮, ∀ ζ ∈ dom, ∀ g, weightedCoeffNorm (Pi.basisFun ℂ G) (fun g ↦ (w g : ℝ))
+      (ι ℂ (img X ζ g)) ≤ Real.exp 1 * (1 + 1 / 30) * w g)
+    (hp : ∀ s, p s → s.card ≤ 2) :
+    adjustFamily p 𝒮 img E ∈ activitySpace w κ d U dom legs :=
+  ⟨⟨isAnalyticOn_adjustFamily p hE.1.1 han, isLocal_adjustFamily p hE.1.2 hloc⟩,
+    (activityNorm_adjustFamily_le p (fun g ↦ NNReal.coe_nonneg (w g)) hnorm hp E).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hE.2)⟩
+
+end Family
 
 end AbelianGauge.Extraction
