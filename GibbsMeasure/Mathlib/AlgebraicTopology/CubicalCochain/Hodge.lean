@@ -224,6 +224,23 @@ theorem sum_codiff_mul [Fintype X] (w : CubicalCell X ι (k + 1) → R)
   rw [sum_congr rfl fun c _ ↦ mul_comm (codiff e k w c) (v c), ← sum_coboundary_mul]
   exact sum_congr rfl fun _ _ ↦ mul_comm _ _
 
+theorem totalCodiff_map {S : Type*} [CommRing S] (f : R →+* S) (e : ι → X)
+    (V : X → Finset ι → R) :
+    totalCodiff e (fun x I ↦ f (V x I)) = fun x I ↦ f (totalCodiff e V x I) := by
+  ext x I
+  simp [totalCodiff_apply, map_sum]
+
+/-- `d*` commutes with a ring homomorphism of the coefficients: an integer cochain and its real
+image have the same adjoint coboundary. -/
+theorem codiff_map {S : Type*} [CommRing S] (f : R →+* S) (v : CubicalCell X ι (k + 1) → R) :
+    codiff e k (fun c ↦ f (v c)) = fun c ↦ f (codiff e k v c) := by
+  have h : extend (k + 1) (fun c ↦ f (v c)) = fun x I ↦ f (extend (k + 1) v x I) := by
+    ext x I
+    by_cases h : #I = k + 1 <;> simp [extend_apply, h]
+  ext c
+  rw [codiff, LinearMap.comp_apply, LinearMap.comp_apply, h, totalCodiff_map]
+  rfl
+
 /-- The bilinear form of the Hodge Laplacian on `k + 1`-cochains is
 `⟨d u, d v⟩ + ⟨d* u, d* v⟩`. -/
 theorem sum_hodgeLaplacian_mul_succ [Fintype X] (u v : CubicalCell X ι (k + 1) → R) :
