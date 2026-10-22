@@ -1,0 +1,245 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.ChamberDirac.Cluster
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+
+/-!
+# Block means with gauge phases
+
+The averaging penalties of FBM1 §§1, 3.1 use the means of the chamber fields over the unit blocks
+and the `L`-blocks of photon sites, together with the cluster mean, with the gauge phases at
+nonzero connection: `Π₁ = J Q_kᵀ(-A) Q_k(A) J*`, `Π_L = J Q_kᵀ(-A) Qᵀ(-A) Q(A) Q_k(A) J*`. Both
+are of the form
+
+  `(Π f)(v, α) = φ(v)⁻¹ |E|⁻¹ ∑_{v' ∈ E} φ(v') f(v', α)`,  `E = β⁻¹(β v)`,
+
+for a partition `β : V → B` of the sites `V` (for chamber fields, the chamber sites over the
+blocks of photon sites, which includes the cluster mean) and phases `φ : V → U(1)` (`blockMean`):
+`φ(z, c)` for `Π₁`, `U(z', z) φ(z, c)` for `Π_L`. The means act spin by spin.
+
+## Main results
+
+* `blockMean_eq_mul`: `Π = Φᴴ Π⁰ Φ`, `Φ` the diagonal of the phases, `Π⁰` the mean without
+  phases.
+* `isHermitian_blockMean`, `blockMean_mul_self`: `Π` is an orthogonal projection.
+* `blockMean_comp_mul_blockMean`: for a coarser partition `π ∘ β` and phases `(ψ ∘ β) φ` that
+  differ from `φ` by a phase constant on the fine blocks, `Π_L Π₁ = Π_L`.
+* `kronecker_one_mul_blockMean`: the means commute with every spin matrix `1 ⊗ Γ`, in particular
+  with `γ₅`.
+* `blockMean_one_mulVec`: without phases, `(Π⁰ f)(v, α) = |E|⁻¹ ∑_{v' ∈ E} f(v', α)`.
+
+## References
+
+* FBM1: *Chamber fermion locality and local integration*, §1 (`Π₁`, `Π_L`) and §3.1.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Finset Matrix
+open scoped Kronecker
+
+namespace AffineSignedPerm
+
+variable {V B B' s : Type*} [Fintype V] [DecidableEq B] [DecidableEq B']
+
+/-- **The block mean with phases** of a partition `β : V → B` of the sites, spin by spin:
+`(Π f)(v, α) = φ(v)⁻¹ |E|⁻¹ ∑_{v' ∈ E} φ(v') f(v', α)`, `E = β⁻¹(β v)`. -/
+def blockMean [DecidableEq s] (β : V → B) (φ : V → Circle) : Matrix (V × s) (V × s) ℂ :=
+  of fun a b ↦ if β a.1 = β b.1 ∧ a.2 = b.2 then
+    (starRingEnd ℂ (φ a.1) * φ b.1) * ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ else 0
+
+variable (β : V → B) (φ : V → Circle)
+
+theorem card_filter_pos (v : V) : 0 < #{v' | β v' = β v} :=
+  Finset.card_pos.2 ⟨v, by simp⟩
+
+theorem filter_fst_eq_map (e : B) (α : s) [DecidableEq s] [Fintype s] :
+    ({c : V × s | β c.1 = e ∧ c.2 = α} : Finset (V × s)) =
+      ({v | β v = e} : Finset V).map ⟨fun v ↦ (v, α), fun _ _ h ↦ (Prod.ext_iff.1 h).1⟩ := by
+  ext c
+  simp only [mem_filter, mem_univ, true_and, mem_map]
+  constructor
+  · rintro ⟨h, h'⟩
+    exact ⟨c.1, h, Prod.ext rfl h'.symm⟩
+  · rintro ⟨v, hv, rfl⟩
+    exact ⟨hv, rfl⟩
+
+theorem card_filter_fst (e : B) (α : s) [DecidableEq s] [Fintype s] :
+    #{c : V × s | β c.1 = e ∧ c.2 = α} = #{v | β v = e} := by
+  rw [filter_fst_eq_map, card_map]
+
+variable [DecidableEq s]
+
+theorem blockMean_apply (a b : V × s) :
+    blockMean (s := s) β φ a b = if β a.1 = β b.1 ∧ a.2 = b.2 then
+      (starRingEnd ℂ (φ a.1) * φ b.1) * ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ else 0 :=
+  rfl
+
+@[simp]
+theorem blockMean_one_apply (a b : V × s) :
+    blockMean (s := s) β 1 a b =
+      if β a.1 = β b.1 ∧ a.2 = b.2 then ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ else 0 := by
+  simp [blockMean_apply]
+
+theorem isHermitian_blockMean_one : (blockMean (s := s) β 1).IsHermitian := by
+  ext a b
+  simp only [conjTranspose_apply, blockMean_one_apply]
+  by_cases h : β a.1 = β b.1 ∧ a.2 = b.2
+  · rw [ite_eq_left ⟨h.1.symm, h.2.symm⟩, ite_eq_left h, h.1, star_inv₀, star_natCast]
+  · rw [ite_eq_right fun h' ↦ h ⟨h'.1.symm, h'.2.symm⟩, ite_eq_right h, star_zero]
+
+variable [Fintype s] [DecidableEq V]
+
+/-- **The mean is the mean without phases conjugated by the phases**: `Π = Φᴴ Π⁰ Φ`. -/
+theorem blockMean_eq_mul :
+    blockMean (s := s) β φ = (diagonal fun a : V × s ↦ (φ a.1 : ℂ))ᴴ * blockMean β 1 *
+      diagonal fun a : V × s ↦ (φ a.1 : ℂ) := by
+  ext a b
+  rw [diagonal_conjTranspose, mul_diagonal, diagonal_mul, blockMean_apply, blockMean_one_apply]
+  split_ifs <;> simp [mul_comm, mul_left_comm]
+
+omit [DecidableEq V] in
+/-- `(Π⁰ Y)(a, b) = |E|⁻¹ ∑_{c : β c = β a, c spin = a spin} Y(c, b)`. -/
+theorem blockMean_one_mul_apply (Y : Matrix (V × s) (V × s) ℂ) (a b : V × s) :
+    (blockMean (s := s) β 1 * Y) a b =
+      ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ *
+        ∑ c ∈ {c : V × s | β c.1 = β a.1 ∧ c.2 = a.2}, Y c b := by
+  simp only [mul_apply, blockMean_one_apply, ite_mul, zero_mul]
+  rw [← Finset.sum_filter, Finset.mul_sum]
+  exact Finset.sum_congr (by ext c; simp [eq_comm]) fun c _ ↦ rfl
+
+omit [DecidableEq V] in
+/-- **The mean without phases is idempotent.** -/
+theorem blockMean_one_mul_self : blockMean (s := s) β 1 * blockMean β 1 = blockMean β 1 := by
+  ext a b
+  rw [blockMean_one_mul_apply]
+  have h : ∀ c ∈ ({c : V × s | β c.1 = β a.1 ∧ c.2 = a.2} : Finset (V × s)),
+      blockMean (s := s) β 1 c b = blockMean β 1 a b := fun c hc ↦ by
+    simp only [mem_filter, mem_univ, true_and] at hc
+    simp only [blockMean_one_apply, hc.1, hc.2]
+  rw [Finset.sum_congr rfl h, Finset.sum_const, card_filter_fst, nsmul_eq_mul, ← mul_assoc,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 (card_filter_pos β a.1).ne'), one_mul]
+
+/-- The diagonal of the phases is unitary. -/
+theorem diagonal_mul_conjTranspose_diagonal :
+    (diagonal fun a : V × s ↦ (φ a.1 : ℂ)) * (diagonal fun a : V × s ↦ (φ a.1 : ℂ))ᴴ = 1 := by
+  rw [diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  funext a
+  rw [Pi.star_apply, Complex.star_def, Complex.mul_conj, Circle.normSq_coe, Complex.ofReal_one]
+
+omit [Fintype s] [DecidableEq V] in
+/-- **The block mean is Hermitian.** -/
+theorem isHermitian_blockMean : (blockMean (s := s) β φ).IsHermitian := by
+  ext a b
+  simp only [conjTranspose_apply, blockMean_apply]
+  by_cases h : β a.1 = β b.1 ∧ a.2 = b.2
+  · rw [ite_eq_left ⟨h.1.symm, h.2.symm⟩, ite_eq_left h, h.1, star_mul', star_mul',
+      star_inv₀, star_natCast]
+    simp only [Complex.star_def, Complex.conj_conj]
+    ring
+  · rw [ite_eq_right fun h' ↦ h ⟨h'.1.symm, h'.2.symm⟩, ite_eq_right h, star_zero]
+
+omit [DecidableEq V] in
+/-- **The block mean is idempotent.** -/
+theorem blockMean_mul_self : blockMean (s := s) β φ * blockMean β φ = blockMean β φ := by
+  classical
+  rw [blockMean_eq_mul]
+  set Φ := diagonal fun a : V × s ↦ (φ a.1 : ℂ)
+  calc Φᴴ * blockMean β 1 * Φ * (Φᴴ * blockMean β 1 * Φ) =
+        Φᴴ * blockMean β 1 * (Φ * Φᴴ) * blockMean β 1 * Φ := by simp only [Matrix.mul_assoc]
+    _ = Φᴴ * blockMean β 1 * Φ := by
+        rw [diagonal_mul_conjTranspose_diagonal, Matrix.mul_one, Matrix.mul_assoc (Φᴴ),
+          blockMean_one_mul_self]
+
+omit [DecidableEq V] in
+/-- The fine mean without phases fixes the coarse one: `Π⁰₁ Π⁰_L = Π⁰_L`. -/
+theorem blockMean_one_mul_blockMean_one_comp (π : B → B') :
+    blockMean (s := s) β 1 * blockMean (π ∘ β) 1 = blockMean (π ∘ β) 1 := by
+  ext a b
+  rw [blockMean_one_mul_apply]
+  have h : ∀ c ∈ ({c : V × s | β c.1 = β a.1 ∧ c.2 = a.2} : Finset (V × s)),
+      blockMean (s := s) (π ∘ β) 1 c b = blockMean (π ∘ β) 1 a b := fun c hc ↦ by
+    simp only [mem_filter, mem_univ, true_and] at hc
+    simp only [blockMean_one_apply, Function.comp_apply, hc.1, hc.2]
+  rw [Finset.sum_congr rfl h, Finset.sum_const, card_filter_fst, nsmul_eq_mul, ← mul_assoc,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 (card_filter_pos β a.1).ne'), one_mul]
+
+omit [DecidableEq V] in
+/-- The coarse mean without phases absorbs the fine one: `Π⁰_L Π⁰₁ = Π⁰_L`. -/
+theorem blockMean_one_comp_mul_blockMean_one (π : B → B') :
+    blockMean (s := s) (π ∘ β) 1 * blockMean β 1 = blockMean (π ∘ β) 1 := by
+  have h := congrArg conjTranspose (blockMean_one_mul_blockMean_one_comp (s := s) β π)
+  rwa [conjTranspose_mul, (isHermitian_blockMean_one (s := s) β).eq,
+    (isHermitian_blockMean_one (s := s) (π ∘ β)).eq] at h
+
+omit [DecidableEq V] in
+/-- **The coarse mean absorbs the fine one** (FBM1: `Π_L Π₁ = Π_L`): for the coarser partition
+`π ∘ β` with phases `(ψ ∘ β) φ`, a phase constant on the fine blocks times the fine phases. -/
+theorem blockMean_comp_mul_blockMean (π : B → B') (ψ : B → Circle) :
+    blockMean (s := s) (π ∘ β) (fun v ↦ ψ (β v) * φ v) * blockMean β φ =
+      blockMean (π ∘ β) (fun v ↦ ψ (β v) * φ v) := by
+  classical
+  rw [blockMean_eq_mul (π ∘ β), blockMean_eq_mul β φ]
+  set Φ := diagonal fun a : V × s ↦ (φ a.1 : ℂ)
+  set Ψ := diagonal fun a : V × s ↦ (ψ (β a.1) : ℂ)
+  have hΦL : (diagonal fun a : V × s ↦ ((ψ (β a.1) * φ a.1 : Circle) : ℂ)) = Ψ * Φ := by
+    rw [diagonal_mul_diagonal]
+    simp only [Circle.coe_mul]
+  have hΨ : Ψ * blockMean (s := s) β 1 = blockMean β 1 * Ψ := by
+    ext a b
+    rw [diagonal_mul, mul_diagonal, blockMean_apply]
+    split_ifs with h
+    · rw [h.1]
+      ring
+    · simp
+  rw [hΦL]
+  calc (Ψ * Φ)ᴴ * blockMean (π ∘ β) 1 * (Ψ * Φ) * (Φᴴ * blockMean β 1 * Φ) =
+        (Ψ * Φ)ᴴ * blockMean (π ∘ β) 1 * Ψ * (Φ * Φᴴ) * blockMean β 1 * Φ := by
+        simp only [Matrix.mul_assoc]
+    _ = (Ψ * Φ)ᴴ * blockMean (π ∘ β) 1 * (blockMean β 1 * Ψ) * Φ := by
+        rw [diagonal_mul_conjTranspose_diagonal, Matrix.mul_one, ← hΨ]
+        simp only [Matrix.mul_assoc]
+    _ = (Ψ * Φ)ᴴ * blockMean (π ∘ β) 1 * (Ψ * Φ) := by
+        rw [← Matrix.mul_assoc _ (blockMean β 1), Matrix.mul_assoc _ (blockMean (π ∘ β) 1),
+          blockMean_one_comp_mul_blockMean_one]
+        simp only [Matrix.mul_assoc]
+
+omit [Fintype s] [DecidableEq V] in
+/-- The block mean acts on the sites only: `Π = Π_V ⊗ 1`. -/
+theorem blockMean_eq_kronecker :
+    blockMean (s := s) β φ = (of fun v v' : V ↦ if β v = β v' then
+      (starRingEnd ℂ (φ v) * φ v') * ((#{x | β x = β v} : ℕ) : ℂ)⁻¹ else 0) ⊗ₖ 1 := by
+  ext a b
+  rw [blockMean_apply, kroneckerMap_apply, of_apply, one_apply]
+  by_cases h1 : β a.1 = β b.1 <;> by_cases h2 : a.2 = b.2 <;> simp [h1, h2]
+
+/-- **The block means commute with the spin matrices** `1 ⊗ Γ`. -/
+theorem kronecker_one_mul_blockMean (Γ : Matrix s s ℂ) :
+    ((1 : Matrix V V ℂ) ⊗ₖ Γ) * blockMean β φ = blockMean β φ * ((1 : Matrix V V ℂ) ⊗ₖ Γ) := by
+  rw [blockMean_eq_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul,
+    Matrix.mul_one, Matrix.mul_one, Matrix.one_mul]
+
+omit [DecidableEq V] in
+/-- Without phases the block mean averages over the block: `(Π⁰ f)(v, α) = |E|⁻¹ ∑_{v' ∈ E}
+f(v', α)`. -/
+theorem blockMean_one_mulVec (f : V × s → ℂ) (a : V × s) :
+    (blockMean (s := s) β 1 *ᵥ f) a =
+      ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ * ∑ v ∈ {v | β v = β a.1}, f (v, a.2) := by
+  simp only [mulVec, dotProduct, blockMean_one_apply, ite_mul, zero_mul]
+  rw [← Finset.sum_filter, ← Finset.mul_sum]
+  congr 1
+  rw [Finset.filter_congr (p := fun c : V × s ↦ β a.1 = β c.1 ∧ a.2 = c.2)
+    (q := fun c : V × s ↦ β c.1 = β a.1 ∧ c.2 = a.2)
+    fun c _ ↦ ⟨fun h ↦ ⟨h.1.symm, h.2.symm⟩, fun h ↦ ⟨h.1.symm, h.2.symm⟩⟩,
+    filter_fst_eq_map, sum_map]
+  rfl
+
+end AffineSignedPerm
