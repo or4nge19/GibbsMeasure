@@ -42,6 +42,10 @@ background link field `τ` (the boundary character), the **free determinant rati
   `iteratedDeriv_four_chamberFreeRatio` ([PR1] (response-coefficient-relations)):
   `c_{2j+1} = 0`, `c₂ = a_ch`, `c₄ = b_ch + 3 c₂²` (`Function.Even.iteratedDeriv_two_clog_comp`,
   `Function.Even.iteratedDeriv_four_clog_comp`).
+* `chamberResponse_trace_expansion` ([PR1] §5.1): with `G = 𝒟[τ]⁻¹`, the probe vertices
+  `Dⱼ = ∂ᵗʲ 𝒟[τ e^{itB}]|₀` (`probeVertex`) and `Yⱼ = G Dⱼ`, `a_ch = Tr Y₂ - Tr Y₁²` and
+  `b_ch = Tr Y₄ - 4 Tr Y₁Y₃ - 3 Tr Y₂² + 12 Tr Y₁²Y₂ - 6 Tr Y₁⁴` (Jacobi's formula and the resolvent
+  derivatives `HasDerivAt.map_ringInverse_mul_third` of `Mathlib/Analysis/Matrix/LogDetDeriv`).
 * `fromBlocks_pauli_one_mul_map_star_mul`, `isHermitian_fromBlocks_pauli`: the three-dimensional
   instance `γ_μ = diag(σ_μ, -σ_μ)`, `C = σ₂ ⊕ σ₂` ([LP1] §3.1).
 
@@ -220,6 +224,161 @@ theorem iteratedDeriv_four_chamberFreeRatio {γ : Fin (n + 1) → Matrix s s ℂ
       ((differentiable_chamberFreeRatio p γ w ρ M τ B).analyticAt 0)
       (chamberFreeRatio_zero p w ρ M τ B hγ hρ hw hm)]
   ring
+
+/-! ### The trace expansion -/
+
+omit [Fintype X] [Fintype s] in
+/-- At `t = 0` the probe link field is the background: `𝒟[τ e^{i0B}] = 𝒟[τ]`. -/
+theorem chamberDiracC_probeLink_zero :
+    chamberDiracC p γ w ρ M (probeLink τ B 0) = chamberDirac p γ w ρ M τ := by
+  have h := probeLink_ofReal τ B 0
+  rw [ofReal_zero] at h
+  rw [h, chamberDiracC_coe]
+  congr 1
+  funext b
+  simp
+
+omit [Fintype X] [Fintype s] in
+/-- **`t ↦ 𝒟[τ e^{itB}]` is entire.** -/
+theorem differentiable_chamberDiracC_probeLink [Finite X] [Finite s] :
+    Differentiable ℂ fun t ↦ chamberDiracC p γ w ρ M (probeLink τ B t) := fun z ↦ by
+  have := Fintype.ofFinite X
+  have := Fintype.ofFinite s
+  exact differentiableAt_pi.2 fun i ↦ differentiableAt_pi.2 fun j ↦
+    differentiable_chamberDiracC_probeLink_apply p γ w ρ M τ B i j z
+
+/-- **The probe vertices** `D_j = ∂_t^j 𝒟[τ e^{itB}]|_{t=0}` ([PR1] §5.1). -/
+noncomputable def probeVertex (j : ℕ) :
+    Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  deriv^[j] (fun t ↦ chamberDiracC p γ w ρ M (probeLink τ B t)) 0
+
+section TraceExpansion
+
+open scoped Matrix.Norms.Operator Ring
+open Filter Topology
+
+/-- **The trace expansion of the response coefficients** ([PR1] §5.1, QEO1 T03): with
+`G = 𝒟[τ]⁻¹` and `Yⱼ = G Dⱼ`, `a_ch = Tr Y₂ - Tr Y₁²` and
+`b_ch = Tr Y₄ - 4 Tr Y₁Y₃ - 3 Tr Y₂² + 12 Tr Y₁²Y₂ - 6 Tr Y₁⁴`. -/
+theorem chamberResponse_trace_expansion {γ : Fin (n + 1) → Matrix s s ℂ}
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i)
+    (hm : 0 < M - ρ / 2 * ∑ i, w i) :
+    secondChamberResponse p γ w ρ M τ B =
+        trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2) -
+          trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+            (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1) ∧
+    quarticChamberResponse p γ w ρ M τ B =
+        trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 4) -
+          4 * trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+            (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 3) -
+          3 * trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2 *
+            (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2) +
+          12 * trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+            (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+            (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2) -
+          6 * trace (((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1) ^ 4) := by
+  set T := fun t ↦ chamberDiracC p γ w ρ M (probeLink τ B t) with hTdef
+  have hTd : Differentiable ℂ T := differentiable_chamberDiracC_probeLink p γ w ρ M τ B
+  set T₁ := deriv T
+  set T₂ := deriv T₁
+  set T₃ := deriv T₂
+  have hT₁d : Differentiable ℂ T₁ := hTd.deriv
+  have hT₂d : Differentiable ℂ T₂ := hT₁d.deriv
+  have hT₃d : Differentiable ℂ T₃ := hT₂d.deriv
+  have hT : ∀ t, HasDerivAt T (T₁ t) t := fun t ↦ (hTd t).hasDerivAt
+  have hT₁ : ∀ t, HasDerivAt T₁ (T₂ t) t := fun t ↦ (hT₁d t).hasDerivAt
+  have hT₂ : ∀ t, HasDerivAt T₂ (T₃ t) t := fun t ↦ (hT₂d t).hasDerivAt
+  have hT₃ : HasDerivAt T₃ (deriv T₃ 0) 0 := (hT₃d 0).hasDerivAt
+  set c := det (chamberDirac p γ w ρ M τ)
+  have hc : c ≠ 0 := det_chamberDirac_ne_zero p w ρ M hγ hρ hw hm τ
+  set L := fun t ↦ log (chamberFreeRatio p γ w ρ M τ B t)
+  have hN : ∀ t, chamberFreeRatio p γ w ρ M τ B t = det (T t) / c := fun t ↦ rfl
+  have h0 : chamberFreeRatio p γ w ρ M τ B 0 ∈ slitPlane := by
+    rw [chamberFreeRatio_zero p w ρ M τ B hγ hρ hw hm]
+    exact one_mem_slitPlane
+  have hslit : ∀ᶠ t in 𝓝 (0 : ℂ), chamberFreeRatio p γ w ρ M τ B t ∈ slitPlane :=
+    (differentiable_chamberFreeRatio p γ w ρ M τ B).continuous.continuousAt.eventually_mem
+      (isOpen_slitPlane.mem_nhds h0)
+  have hunit : ∀ t, chamberFreeRatio p γ w ρ M τ B t ∈ slitPlane → IsUnit (T t) := fun t ht ↦ by
+    rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+    intro hz
+    have := slitPlane_ne_zero ht
+    rw [hN, hz, zero_div] at this
+    exact this rfl
+  set τc : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ →L[ℂ]
+    ℂ := (traceLinearMap ((X × SignedPerm (Fin (n + 1))) × s) ℂ ℂ).toContinuousLinearMap
+  have hτ : ∀ a b, τc (a * b) = τc (b * a) := fun a b ↦ trace_mul_comm a b
+  have hτc : ∀ a, τc a = trace a := fun a ↦ rfl
+  have hL : ∀ t, chamberFreeRatio p γ w ρ M τ B t ∈ slitPlane →
+      HasDerivAt L (τc ((T t)⁻¹ʳ * T₁ t)) t := by
+    intro t ht
+    have hu := hunit t ht
+    have hdet : det (T t) ≠ 0 := ((isUnit_iff_isUnit_det _).1 hu).ne_zero
+    have hd := ((hT t).matrix_det_of_isUnit ((isUnit_iff_isUnit_det _).1 hu)).div_const c
+    have hl := hd.clog (f := fun t ↦ det (T t) / c) ht
+    convert hl using 1
+    · rfl
+    rw [hτc, ← nonsing_inv_eq_ringInverse]
+    field_simp
+  have hg₁ : ∀ t, chamberFreeRatio p γ w ρ M τ B t ∈ slitPlane →
+      HasDerivAt (fun t ↦ τc ((T t)⁻¹ʳ * T₁ t))
+        (τc ((T t)⁻¹ʳ * T₂ t - (T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t)) t := fun t ht ↦
+    τc.hasFDerivAt.comp_hasDerivAt t ((hT t).ringInverse_mul (hT₁ t) (hunit t ht))
+  have hg₂ : ∀ t, chamberFreeRatio p γ w ρ M τ B t ∈ slitPlane →
+      HasDerivAt (fun t ↦ τc ((T t)⁻¹ʳ * T₂ t - (T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t))
+        (τc ((T t)⁻¹ʳ * T₃ t) - 3 • τc ((T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₂ t) +
+          2 • τc ((T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t)) t := fun t ht ↦
+    (hT t).map_ringInverse_mul_sub τc hτ (hT₁ t) (hT₂ t) (hunit t ht)
+  have hg₃ := HasDerivAt.map_ringInverse_mul_third τc hτ (hT 0) (hT₁ 0) (hT₂ 0) hT₃
+    (hunit 0 h0)
+  have e₁ : deriv L =ᶠ[𝓝 0] fun t ↦ τc ((T t)⁻¹ʳ * T₁ t) :=
+    hslit.mono fun t ht ↦ (hL t ht).deriv
+  have e₂ : deriv (deriv L) =ᶠ[𝓝 0]
+      fun t ↦ τc ((T t)⁻¹ʳ * T₂ t - (T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t) :=
+    e₁.deriv.trans (hslit.mono fun t ht ↦ (hg₁ t ht).deriv)
+  have e₃ : deriv (deriv (deriv L)) =ᶠ[𝓝 0]
+      fun t ↦ τc ((T t)⁻¹ʳ * T₃ t) - 3 • τc ((T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₂ t) +
+        2 • τc ((T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t * (T t)⁻¹ʳ * T₁ t) :=
+    e₂.deriv.trans (hslit.mono fun t ht ↦ (hg₂ t ht).deriv)
+  have hT0 : T 0 = chamberDirac p γ w ρ M τ := chamberDiracC_probeLink_zero p γ w ρ M τ B
+  have hD : ∀ j, probeVertex p γ w ρ M τ B j = deriv^[j] T 0 := fun j ↦ rfl
+  simp only [hD, Function.iterate_succ_apply', Function.iterate_zero_apply]
+  rw [nonsing_inv_eq_ringInverse, ← hT0]
+  constructor
+  · rw [secondChamberResponse, iteratedDeriv_eq_iterate, Function.iterate_succ_apply',
+      Function.iterate_one, e₂.eq_of_nhds, hτc, trace_sub]
+  · rw [quarticChamberResponse, iteratedDeriv_eq_iterate, Function.iterate_succ_apply',
+      Function.iterate_succ_apply', Function.iterate_succ_apply', Function.iterate_one,
+      e₃.deriv_eq]
+    refine hg₃.deriv.trans ?_
+    simp only [nsmul_eq_mul, Nat.cast_ofNat]
+    rfl
+
+theorem secondChamberResponse_eq_trace {γ : Fin (n + 1) → Matrix s s ℂ}
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i)
+    (hm : 0 < M - ρ / 2 * ∑ i, w i) :
+    secondChamberResponse p γ w ρ M τ B =
+      trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2) -
+        trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+          (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1) :=
+  (chamberResponse_trace_expansion p w ρ M τ B hγ hρ hw hm).1
+
+theorem quarticChamberResponse_eq_trace {γ : Fin (n + 1) → Matrix s s ℂ}
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i)
+    (hm : 0 < M - ρ / 2 * ∑ i, w i) :
+    quarticChamberResponse p γ w ρ M τ B =
+      trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 4) -
+        4 * trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+          (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 3) -
+        3 * trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2 *
+          (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2) +
+        12 * trace ((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+          (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1 *
+          (chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 2) -
+        6 * trace (((chamberDirac p γ w ρ M τ)⁻¹ * probeVertex p γ w ρ M τ B 1) ^ 4) :=
+  (chamberResponse_trace_expansion p w ρ M τ B hγ hρ hw hm).2
+
+end TraceExpansion
 
 /-! ### The doubled spin: positivity and real coefficients -/
 
