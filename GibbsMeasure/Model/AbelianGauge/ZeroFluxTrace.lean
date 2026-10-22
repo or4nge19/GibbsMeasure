@@ -123,12 +123,6 @@ section Bloch
 variable {μ : Fin (n + 1)}
 
 omit [∀ i, NeZero (m i)] in
-variable (m) in
-/-- **The steps of the chamber law on the rectangular torus are the unit steps.** -/
-theorem cubicProjHom_steps :
-    (fun ν ↦ cubicProjHom m (Pi.single ν 1)) = fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i)) :=
-  funext fun ν ↦ cubicProjHom_single m ν
-
 omit [∀ i, NeZero (m i)] in
 theorem measurePreserving_configurationCongr {X ι : Type*} [AddCommGroup X] [Fintype X]
     [LinearOrder ι] [Fintype ι] {e₁ e₂ : ι → X} (h : e₁ = e₂) (k : ℕ) :
@@ -139,11 +133,11 @@ theorem measurePreserving_configurationCongr {X ι : Type*} [AddCommGroup X] [Fi
 variable (m r) in
 /-- **The indicator of the zero-flux sector** (`fluxSector … = 0`) on the configurations of the
 chamber law of the rectangular torus, whose steps `cubicProjHom m (Pi.single ν 1)` are the unit
-steps (`cubicProjHom_steps`, `configurationCongr`). -/
+steps (`CubicalCochain.cubicProjHom_steps`, `configurationCongr`). -/
 noncomputable def zeroFluxIndicator
     (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) : ℝ :=
   {c' : Configuration (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i))) r 1 |
-    fluxSector m r 1 c' = 0}.indicator 1 (configurationCongr r 1 (cubicProjHom_steps m) c)
+    fluxSector m r 1 c' = 0}.indicator 1 (configurationCongr r 1 (cubicProjHom_steps m).symm c)
 
 /-- **The zero-flux sector by the field strength**: the periods of the field strength vanish. -/
 theorem zeroFluxIndicator_eq_ite (hr : r ≠ 0)
@@ -153,7 +147,7 @@ theorem zeroFluxIndicator_eq_ite (hr : r ≠ 0)
       else 0 := by
   rw [zeroFluxIndicator, Set.indicator_apply]
   have h := fluxSector_eq_zero_iff_periods_fieldStrength hr
-    (configurationCongr r 1 (cubicProjHom_steps m) c)
+    (configurationCongr r 1 (cubicProjHom_steps m).symm c)
   rw [fieldStrength_configurationCongr] at h
   simp only [Set.mem_ofPred_eq, h, Pi.one_apply]
 
@@ -446,7 +440,7 @@ theorem measurable_slicePullback (μ : Fin (n + 1)) :
 theorem measurable_zeroFluxIndicator :
     Measurable (zeroFluxIndicator m r) :=
   (measurable_one.indicator measurableSet_fluxSector_eq_zero).comp
-    (measurePreserving_configurationCongr (cubicProjHom_steps m) 1).measurable
+    (measurePreserving_configurationCongr (cubicProjHom_steps m).symm 1).measurable
 
 instance isProbabilityMeasure_restrict_Ioc_zero_one :
     IsProbabilityMeasure ((volume : Measure ℝ).restrict (Ioc 0 1)) :=

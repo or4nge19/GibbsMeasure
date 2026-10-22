@@ -460,7 +460,7 @@ theorem ae_mem_exactCurvatures_zeroFluxLaw (σ : Fin (n + 1) → Matrix s s ℂ)
     refine Submodule.mem_map.2 ⟨_, LinearMap.mem_range_self _ A, ?_⟩
     change WithLp.toLp 2 (coboundary (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i))) 1 A) =
       WithLp.toLp 2 (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1 x)
-    rw [← fieldStrength_configurationCongr (cubicProjHom_steps m), hA, fieldStrength_mk]
+    rw [← fieldStrength_configurationCongr (cubicProjHom_steps m).symm, hA, fieldStrength_mk]
     congr 1
     funext σ
     simp
@@ -469,7 +469,7 @@ variable (m r) in
 /-- **The zero-flux sector** of the configurations of the chamber law: `fluxSector = 0` after the
 identification of the steps (`zeroFluxIndicator` is its indicator). -/
 def zeroFluxSet : Set (Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :=
-  configurationCongr r 1 (cubicProjHom_steps m) ⁻¹' {c' | fluxSector m r 1 c' = 0}
+  configurationCongr r 1 (cubicProjHom_steps m).symm ⁻¹' {c' | fluxSector m r 1 c' = 0}
 
 theorem zeroFluxIndicator_eq_indicator :
     zeroFluxIndicator m r = (zeroFluxSet m r).indicator 1 := by
@@ -483,7 +483,7 @@ theorem zeroFluxIndicator_eq_indicator :
 
 theorem measurableSet_zeroFluxSet : MeasurableSet (zeroFluxSet m r) :=
   measurableSet_fluxSector_eq_zero.preimage
-    (measurePreserving_configurationCongr (cubicProjHom_steps m) 1).measurable
+    (measurePreserving_configurationCongr (cubicProjHom_steps m).symm 1).measurable
 
 /-- **The zero-flux law is the chamber law conditioned on the zero-flux sector**:
 `μ̄ = μ[· | k = 0]`. -/

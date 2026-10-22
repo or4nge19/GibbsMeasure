@@ -41,6 +41,16 @@ variables (Fubini over the slab interior, the parametrised electric fibre sums).
   `∫ tr (G₀(D₀) G₁(D₁) ⋯ G_{R-1}(D_{R-1})) = Tr (𝔖[G₀] 𝔖[G₁] ⋯ 𝔖[G_{R-1}])`,
   `D_j` the data of the slab `j` of the configuration, the slabs going down the time.
 
+## Scope
+
+The fermions enter through `G`: for the chamber law, `G_j` is the slab fermion matrix of the
+slab (`ExteriorAlgebra.slabFermionMatrix`) times its Maxwell weight. The regrouping of the
+chamber Berezin integral with Grassmann insertions into these matrices is owed: it is
+`ExteriorAlgebra.berezin_exp_blockMatrix_add_crossMatrix_mul` for block-cyclic matrices, and the
+chamber Dirac matrix is block-cyclic after the relabeling `slabEquiv` and the twist `slabTwist`
+(`submatrix_slabTwist_mul_chamberDirac`); the Berezin integral is not yet transported along
+them (only the determinant is, `det_chamberDirac_eq_trace`).
+
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,

@@ -63,11 +63,6 @@ theorem sliceDirs_zero : sliceDirs μ 0 = μ := by
 theorem sliceDirs_succ (j : Fin n) : sliceDirs μ j.succ = μ.succAbove j := by
   simp [sliceDirs]
 
-theorem cubicProjHom_single (ν : Fin (n + 1)) :
-    cubicProjHom m (Pi.single ν 1) = Pi.single (M := fun i ↦ ZMod (m i)) ν 1 := by
-  funext i
-  rcases eq_or_ne i ν with rfl | h <;> simp [cubicProjHom, *]
-
 theorem insertNth_add_single_same (t : ZMod (m μ)) (y : SliceSpace m μ) :
     Fin.insertNth (α := fun i ↦ ZMod (m i)) μ (t + 1) y =
       Fin.insertNth (α := fun i ↦ ZMod (m i)) μ t y + Pi.single (M := fun i ↦ ZMod (m i)) μ 1 := by

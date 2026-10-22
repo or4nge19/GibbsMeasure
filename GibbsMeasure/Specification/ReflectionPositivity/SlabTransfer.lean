@@ -46,14 +46,20 @@ pressure of a model whose partition functions are traces of powers.
 
 ## Owed for the lattice instances
 
-The closing trace `eq:slab-trace`, the slab rules `eq:slab-operator-rules` and the
-Hilbert–Schmidt property of the slab operators are [LP] Proposition 4.1 `thm:slab-operators`
-(= [M] Theorem 7.17), on the mirror Hilbert spaces `𝓗(c) = L²(Y_c, μ_c)`; the straightening
-geometry (closing vectors `eq:slab-straight-vector`, cell representatives, box embeddings) is in
-the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2, Proposition 8.6, Theorem 8.7). The fold
-identity must be instantiated as in [LP]'s proof of Proposition 4.2, with the trace started at
-the lower boundary `c_{j-1}` of each slab (the earlier proof translated the starting slab, which
-fails when `h' n / |n|² ∉ ℤ³`). They are not formalized here.
+In the coordinate time-slice framework of `AbelianGauge` (slabs of a coordinate time direction,
+mirror space `L²(G × J)` of the slice configurations and the modes) the closing trace
+`eq:slab-trace` is `AbelianGauge.integral_trace_eq_tsum_inner_slabOp`, the Hilbert–Schmidt
+property is `AbelianGauge.hasL2Kernel_slabOp`, the reflection rule of `eq:slab-operator-rules` is
+`AbelianGauge.slabOp_reflectIntegrand`, and `eq:slab-fold-holder` is
+`AbelianGauge.integral_trace_fold_eq` and `AbelianGauge.norm_integral_trace_pow_le_prod_fold`
+(the fold started at the lower boundary of each slab, as in [LP]'s proof of Proposition 4.2).
+Still owed for [LP] Proposition 4.1 `thm:slab-operators` (= [M] Theorem 7.17): the mirror spaces
+`𝓗(c) = L²(Y_c, μ_c)` of the diagonal mirror families (cut cells, the photon gluing
+`eq:slab-photon-gluing`), the translation rule with the signed relabelings `V_v`, and the
+regrouping of the chamber Berezin integral with Grassmann insertions into slab fermion
+matrices; the straightening geometry (closing vectors `eq:slab-straight-vector`, cell
+representatives, box embeddings) of the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2,
+Proposition 8.6, Theorem 8.7).
 
 ## References
 

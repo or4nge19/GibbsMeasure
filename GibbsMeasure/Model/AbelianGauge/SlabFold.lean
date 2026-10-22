@@ -24,7 +24,12 @@ to the closed slabs between `x'` and `x`, with the reflected data
 
 Hence the slab operator of the reflected integrand `Θ G = (G ∘ reflect)ᴴ` is the adjoint of the
 slab operator of `G` ([LP] `eq:slab-operator-rules`, the reflection rule, coordinate case:
-`slabOp_reflectIntegrand`).
+`slabOp_reflectIntegrand`), and the fold of `G` over `2M + 2` slabs, carrying `Θ G` and `G` on
+alternate slabs (`foldIntegrand`), has the partition function
+`Tr (𝔖[G]⋆ 𝔖[G])^{M+1} = ‖𝔖[G]‖_{2M+2}^{2M+2}` ([LP] `eq:slab-fold-holder`, first identity:
+`integral_trace_fold_eq`). With the trace Hölder inequality this gives the slab Hölder
+inequality `|Z[G₀ ⋯ G_{2M+1}]|^{2M+2} ≤ ∏ᵢ |Z[fold Gᵢ]|` ([LP] `eq:slab-fold-holder`, second
+identity: `norm_integral_trace_pow_le_prod_fold`).
 
 ## References
 
@@ -422,5 +427,149 @@ theorem slabOp_reflectIntegrand [Finite J] (hr : 0 < r) {G : SlabData e' r L →
   exact HasL2Kernel.eq_adjoint (hasL2Kernel_slabOp hr hG h2) hS (memLp_slabKernel hr hG h2)
 
 end Rule
+
+/-! ### Products in pairs -/
+
+/-- **An ordered product of `2M + 2` factors in consecutive pairs.** -/
+theorem list_prod_ofFn_pairs {α : Type*} [Monoid α] :
+    ∀ (M : ℕ) (f : Fin (2 * M + 2) → α), (List.ofFn f).prod =
+      (List.ofFn fun j : Fin (M + 1) ↦ f ⟨2 * j, by omega⟩ * f ⟨2 * j + 1, by omega⟩).prod
+  | 0, f => by simp [List.ofFn_succ]
+  | M + 1, f => by
+    have ih := list_prod_ofFn_pairs M fun i ↦ f i.succ.succ
+    rw [List.ofFn_succ, List.ofFn_succ, List.ofFn_succ (n := M + 1), List.prod_cons,
+      List.prod_cons, List.prod_cons, ← mul_assoc]
+    exact congrArg (f 0 * f 1 * ·) ih
+
+/-- **An alternating product** `a b a b ⋯ a b` of `2M + 2` factors is `(a b)^(M + 1)`. -/
+theorem list_prod_ofFn_alternate {α : Type*} [Monoid α] (a b : α) (M : ℕ) :
+    (List.ofFn fun j : Fin (2 * M + 2) ↦ if (j : ℕ) % 2 = 0 then a else b).prod =
+      (a * b) ^ (M + 1) := by
+  rw [list_prod_ofFn_pairs]
+  have h : ∀ j : Fin (M + 1), (if (2 * (j : ℕ)) % 2 = 0 then a else b) *
+      (if (2 * (j : ℕ) + 1) % 2 = 0 then a else b) = a * b := fun j ↦ by
+    rw [ite_eq_left (by omega : (2 * (j : ℕ)) % 2 = 0),
+      ite_eq_right (by omega : ¬(2 * (j : ℕ) + 1) % 2 = 0)]
+  simp only [h, List.ofFn_const, List.prod_replicate]
+
+/-! ### The fold identity and the slab Hölder inequality -/
+
+section Fold
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ} {L M : ℕ} {J : Type*} [Fintype J] [DecidableEq J]
+  [MeasurableSpace J] [MeasurableSingletonClass J]
+
+/-- **The fold of a slab integrand** over `2M + 2` slabs: the reflected integrand `Θ G` on the
+even slabs and `G` on the odd slabs ([LP] `prop:slab-fold-holder`). -/
+def foldIntegrand (G : SlabData e' r L → Matrix J J ℂ) (j : Fin (2 * M + 2)) :
+    SlabData e' r L → Matrix J J ℂ :=
+  if (j : ℕ) % 2 = 0 then reflectIntegrand G else G
+
+omit [Fintype Y] [Fintype J] [DecidableEq J] [MeasurableSpace J] [MeasurableSingletonClass J] in
+theorem measurable_foldIntegrand {G : SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ i j, Measurable fun D ↦ G D i j) (j : Fin (2 * M + 2)) (i i' : J) :
+    Measurable fun D ↦ foldIntegrand G j D i i' := by
+  unfold foldIntegrand
+  split_ifs
+  · exact measurable_reflectIntegrand hG i i'
+  · exact hG i i'
+
+omit [Fintype J] [DecidableEq J] in
+theorem lintegral_slabAbsKernel_foldIntegrand_sq [Finite J] (hr : 0 < r)
+    (G : SlabData e' r L → Matrix J J ℂ) (j : Fin (2 * M + 2)) :
+    ∫⁻ p, slabAbsKernel (foldIntegrand G j) p ^ 2
+        ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) =
+      ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) := by
+  unfold foldIntegrand
+  split_ifs
+  · exact lintegral_slabAbsKernel_reflectIntegrand_sq hr G
+  · rfl
+
+/-- **The fold identity** ([LP] `eq:slab-fold-holder`, first identity, coordinate case): the
+partition function of the fold of `G` over `2M + 2` slabs is `Tr (𝔖[G]⋆ 𝔖[G])^{M+1}`, i.e.
+`‖𝔖[G]‖_{2M+2}^{2M+2}`. -/
+theorem integral_trace_fold_eq (hr : 0 < r) {e : Fin (2 * M + 2) × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate (2 * M + 2) j, Fin.last L) + τ = e (j, 0))
+    {G : SlabData e' r L → Matrix J J ℂ} (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ∞)
+    {κ : Type*} [Countable κ] (b : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure e' r 1 J))) :
+    ∫ c, Matrix.trace (List.ofFn fun j ↦
+        foldIntegrand G j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod =
+      ∑' k, ⟪b k, ((ContinuousLinearMap.adjoint (slabOp G) ∘L slabOp G) ^ (M + 1)) (b k)⟫_ℂ := by
+  have h2' : ∀ j : Fin (2 * M + 2), ∫⁻ p, slabAbsKernel (foldIntegrand G j) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞ := fun j ↦ by
+    rw [lintegral_slabAbsKernel_foldIntegrand_sq hr]
+    exact h2
+  have htr := integral_trace_eq_tsum_inner_slabOp (m := 2 * M) (G := foldIntegrand G) hr he₁ he₂
+    (measurable_foldIntegrand hG) h2' b
+  refine htr.trans ?_
+  have hops : (fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)) = fun j : Fin (2 * M + 2) ↦
+      if (j : ℕ) % 2 = 0 then ContinuousLinearMap.adjoint (slabOp G) else slabOp G := by
+    funext j
+    unfold foldIntegrand
+    split_ifs
+    · exact slabOp_reflectIntegrand hr hG h2
+    · rfl
+  have hprod : (List.ofFn fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)).prod =
+      (ContinuousLinearMap.adjoint (slabOp G) ∘L slabOp G) ^ (M + 1) := by
+    refine (congrArg (fun f : Fin (2 * M + 2) → _ ↦ (List.ofFn f).prod) hops).trans ?_
+    exact (list_prod_ofFn_alternate _ _ M).trans
+      (congrArg (· ^ (M + 1)) (ContinuousLinearMap.mul_def _ _))
+  exact congrArg (fun X ↦ ∑' k, ⟪b k, X (b k)⟫_ℂ) hprod
+
+/-- **The slab Hölder inequality** ([LP] `eq:slab-fold-holder`, second identity, coordinate case):
+for slab integrands `G₀, …, G_{2M+1}` with square-integrable absolute kernels,
+`|Z[G₀ ⋯ G_{2M+1}]|^{2M+2} ≤ ∏ᵢ |Z[fold Gᵢ]|`: the slab trace formula
+(`integral_trace_eq_tsum_inner_slabOp`), the trace Hölder inequality
+(`ContinuousLinearMap.norm_tsum_inner_unitary_mul_prod_ofFn_comp_pow_le`) and the fold
+identity (`integral_trace_fold_eq`). -/
+theorem norm_integral_trace_pow_le_prod_fold (hr : 0 < r)
+    {e : Fin (2 * M + 2) × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate (2 * M + 2) j, Fin.last L) + τ = e (j, 0))
+    {G : Fin (2 * M + 2) → SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ j i i', Measurable fun D ↦ G j D i i')
+    (h2 : ∀ j, ∫⁻ p, slabAbsKernel (G j) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞) :
+    ‖∫ c, Matrix.trace (List.ofFn fun j ↦
+        G j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod‖ ^ (2 * (M + 1)) ≤
+      ∏ i, ‖∫ c, Matrix.trace (List.ofFn fun j ↦
+        foldIntegrand (G i) j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod‖ := by
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  obtain ⟨v, hv, hb⟩ := exists_countable_hilbertBasis_slice (e := e') (k := 1) (I := J) hr
+  obtain ⟨b⟩ := hb
+  have htr := integral_trace_eq_tsum_inner_slabOp (m := 2 * M) (G := G) hr he₁ he₂ hG h2 b
+  have hfold := fun i ↦ integral_trace_fold_eq hr he₁ he₂ (hG i) (h2 i) b
+  obtain ⟨F, hF⟩ : ∃ F : Fin (2 * M + 2) → ℝ, F = fun i ↦ ‖∑' k, ⟪b k,
+      ((ContinuousLinearMap.adjoint (slabOp (G i)) ∘L slabOp (G i)) ^ (M + 1)) (b k)⟫_ℂ‖ :=
+    ⟨_, rfl⟩
+  have hR : (∏ i, ‖∫ c, Matrix.trace (List.ofFn fun j ↦
+      foldIntegrand (G i) j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod‖) = ∏ i, F i :=
+    Finset.prod_congr rfl fun i _ ↦ (congrArg norm (hfold i)).trans (congrFun hF i).symm
+  have hHS : ∀ i, ∑' k, ‖slabOp (G i) (b k)‖ₑ ^ 2 ≠ ∞ := fun i ↦
+    tsum_enorm_apply_sq_ne_top_of_hasL2Kernel (hasL2Kernel_slabOp hr (hG i) (h2 i))
+      (memLp_slabKernel hr (hG i) (h2 i)) b
+  have key := ContinuousLinearMap.norm_tsum_inner_unitary_mul_prod_ofFn_comp_pow_le b b 1
+    (M + 1) (fun j ↦ slabOp (G ⟨2 * j + 1, by omega⟩)) (fun j ↦ slabOp (G ⟨2 * j, by omega⟩))
+    (fun j ↦ hHS _) (fun j ↦ hHS _)
+  have hprod : (List.ofFn fun j ↦ slabOp (G j)).prod =
+      ((1 : unitary (Lp ℂ 2 (sliceMeasure e' r 1 J) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r 1 J))) :
+        Lp ℂ 2 (sliceMeasure e' r 1 J) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r 1 J)) *
+        (List.ofFn fun j : Fin (M + 1) ↦ slabOp (G ⟨2 * j, by omega⟩) ∘L
+          slabOp (G ⟨2 * j + 1, by omega⟩)).prod := by
+    rw [OneMemClass.coe_one, one_mul]
+    exact (list_prod_ofFn_pairs M fun j ↦ slabOp (G j)).trans (congrArg List.prod
+      (congrArg List.ofFn (funext fun j ↦ ContinuousLinearMap.mul_def _ _)))
+  have hpairs : ∏ i, F i = ∏ j : Fin (M + 1), F ⟨2 * j + 1, by omega⟩ * F ⟨2 * j, by omega⟩ := by
+    rw [← List.prod_ofFn, ← List.prod_ofFn, list_prod_ofFn_pairs M F]
+    exact congrArg List.prod (congrArg List.ofFn (funext fun j ↦ mul_comm _ _))
+  rw [hR, hpairs, congrArg norm htr, congrArg (fun X ↦ ‖∑' k, ⟪b k, X (b k)⟫_ℂ‖) hprod]
+  refine key.trans (le_of_eq (Finset.prod_congr rfl fun j _ ↦ ?_))
+  rw [hF]
+
+end Fold
 
 end AbelianGauge
