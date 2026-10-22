@@ -6,7 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.TorusMirror
-public import GibbsMeasure.Mathlib.Analysis.Complex.Counterterm
+public import GibbsMeasure.Mathlib.Data.Nat.PowUpdate
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import GibbsMeasure.Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
