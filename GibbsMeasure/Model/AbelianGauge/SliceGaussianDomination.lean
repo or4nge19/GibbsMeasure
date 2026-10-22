@@ -366,4 +366,86 @@ theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
 
 end Trace
 
+/-! ### Gaussian domination -/
+
+section GaussianDomination
+
+variable {n : ℕ} {m : Fin (n + 1) → ℕ} [∀ i, NeZero (m i)] {s : Type*} [Fintype s]
+  [DecidableEq s]
+
+omit [DecidableEq s] in
+theorem sliceTranslation_slicePullback_zero (μ : Fin (n + 1)) {I : Type*} [Finite I]
+    [MeasurableSpace I] [MeasurableSingletonClass I] {r : ℝ} (hr : 0 < r) :
+    sliceTranslation I hr (realShift (sliceSteps m μ) r (0 + 1)
+      (∑ t, temporalSlice t (slicePullback m μ 0))) = 1 := by
+  have h0 : slicePullback m μ 0 = 0 := map_zero _
+  have h2 : realShift (sliceSteps m μ) r (0 + 1)
+      (∑ t, temporalSlice (k := 0 + 1) t (slicePullback m μ 0)) = 0 := by
+    rw [h0]
+    have h1 (t : ZMod (m μ)) : temporalSlice (k := 0 + 1) t
+        (0 : CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) (0 + 1 + 1) → ℝ) = 0 :=
+      rfl
+    simp only [h1, Finset.sum_const_zero, map_zero]
+  exact (congrArg (sliceTranslation I hr) h2).trans (sliceTranslation_zero hr)
+
+/-- **Coordinate Gaussian domination of the photon–chamber-fermion law** ([LP] Proposition
+`thm:slab-gaussian`, [M] Theorem 9.2, with every flux sector): on the rectangular torus
+`∏ᵢ ℤ/mᵢ` with the antiperiodic background, for a Hermitian Clifford family `σ`, nonzero weights
+with `w₀, w_{n+1} ≥ 0`, `|ρ| < 1`, and distinct directions `l` with `2 + |l| > d` and
+`m_μ ≥ 2` for `μ ∈ l`, the field-strength law of `chamberLaw` is Gaussian dominated with constant
+`1/2`: `∫ e^{⟨β, F⟩} ≤ e^{‖β‖²/2}`. The trace hypothesis of
+`isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq` is
+`toReal_shiftedPartition_eq_trace`. -/
+theorem isGaussianDominated_map_fieldStrength_chamberLaw_cubicBackground
+    {σ : Fin (n + 1) → Matrix s s ℂ} (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
+    (hw : ∀ i, w i ≠ 0) (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ}
+    (hρ : |ρ| < 1) (M : ℝ) {r : ℝ} (hr : 0 < r) {l : List (Fin (n + 1))} (hl : l.Nodup)
+    (hk : n + 1 < 2 + l.length) (hm : ∀ μ ∈ l, 2 ≤ m μ) :
+    RandomField.IsGaussianDominated (1 / 2)
+      ((chamberLaw (cubicProjHom m) σ w ρ M (cubicBackground m 1) r).map
+        (fieldStrength (fun μ ↦ cubicProjHom m (Pi.single μ 1)) r 1)) := by
+  obtain ⟨V, ev, hV, hev⟩ := exists_unitary_conj_diagonal
+    (γ := fun ν ↦ fromBlocks (σ ν) 0 0 (-σ ν))
+    (fun ν ↦ (hσ ν).fromBlocks (by simp) (hσ ν).neg) (fromBlocks_neg_anticomm hσσ)
+  let _ (μ : Fin (n + 1)) :
+      MeasurableSpace (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) := ⊤
+  have (μ : Fin (n + 1)) :
+      MeasurableSingletonClass (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) :=
+    ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
+  have hρ2 : ρ ^ 2 ≠ 1 := by
+    intro h
+    have := abs_lt.1 hρ
+    nlinarith
+  have hb (μ : Fin (n + 1)) := exists_hilbertBasis ℂ (Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r
+    (0 + 1) (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))))
+  have hNC (μ : Fin (n + 1)) := exists_norm_slabMatrix_le (1 : ZMod (m μ)) (sliceSteps m μ)
+    (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+      (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ) (r := r)
+  refine isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq (cubicProjHom m) σ w ρ M
+    (cubicBackground m 1) hr hσσ hw hρ2 hl hk (fun μ ↦ decreasingEquiv (m μ))
+    (fun μ ↦ (hb μ).choose_spec.choose) (fun μ ↦ (hb μ).choose_spec.choose)
+    (fun μ ↦ (√(2 * Real.pi) ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 1) *
+      r ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 0)) ^ m μ)
+    (fun μ ↦ by positivity)
+    (fun μ β ↦ sliceTranslation (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) hr
+      (realShift (sliceSteps m μ) r (0 + 1) (∑ t, temporalSlice t (slicePullback m μ β))))
+    (fun μ ↦ sliceTranslation_slicePullback_zero μ hr)
+    (fun μ β ↦ sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s))
+      (spatialSlice 0 (slicePullback m μ β)) (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+        (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+          (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ)))
+    (fun μ β ↦ ?_) (fun μ hμ β ↦ ?_)
+  · have := sigmaFinite_sliceMeasure (e := sliceSteps m μ) (k := 0 + 1)
+      (I := Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) hr
+    have hN := measurable_slabMatrix_apply (1 : ZMod (m μ)) (sliceSteps m μ)
+      (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+        (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ) (r := r)
+    have hk := memLp_halfKernelMul hr (slabCharge (s ⊕ s))
+      (spatialSlice 0 (slicePullback m μ β)) hN (hNC μ).choose_spec
+    exact tsum_enorm_apply_sq_ne_top_of_hasL2Kernel (hasL2Kernel_sliceX hk) hk _
+  · exact toReal_shiftedPartition_eq_trace hσ hσσ hw0 hwl hρ.le M hr μ (hm μ hμ) V hV hev _ β
+
+end GaussianDomination
+
 end AbelianGauge
