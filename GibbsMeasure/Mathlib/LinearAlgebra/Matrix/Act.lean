@@ -18,7 +18,8 @@ A matrix `X : Matrix m n R` over a semiring acts on vectors with values in an `R
 `matrixAct X v = fun i ↦ ∑ⱼ X(i, j) • v(j)` (for `A = R` this is `X *ᵥ v`,
 `matrixAct_eq_mulVec`): the rectangular form of the action of `Matrix.Module.matrixModule`, which
 Mathlib has only for square matrices. It is multiplicative (`matrixAct_mul`, `one_matrixAct`),
-additive in both arguments, commutes with scalars commuting with the entries (`matrixAct_smul`),
+additive in both arguments, commutes with scalars commuting with the entries (`matrixAct_smul`)
+and with linear maps applied pointwise (`map_matrixAct`),
 and is a continuous linear map `matrixActCLM 𝕜 X` for such scalars `𝕜`. In sup norms, a matrix
 with rows `∑ⱼ |X(i, j)| ≤ C` acts with norm at most `C` (`norm_matrixAct_le`,
 `norm_matrixActCLM_le`).
@@ -112,6 +113,13 @@ theorem matrixAct_sub (X : Matrix m n R) (v w : n → A) :
   rw [sub_eq_add_neg, matrixAct_add, matrixAct_neg, sub_eq_add_neg]
 
 end Ring
+
+/-- A linear map applied pointwise commutes with a matrix acting coordinatewise. -/
+theorem map_matrixAct {R B : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
+    [AddCommMonoid B] [Module R B] (f : A →ₗ[R] B) (X : Matrix m n R) (v : n → A) :
+    (fun i ↦ f (matrixAct X v i)) = matrixAct X (fun j ↦ f (v j)) := by
+  funext i
+  simp [matrixAct_apply, map_sum, map_smul]
 
 section Continuous
 
