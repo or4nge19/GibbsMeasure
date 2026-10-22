@@ -49,21 +49,21 @@ namespace ExteriorAlgebra
 variable {R : Type*} [CommRing R] {κ : Type*} [LinearOrder κ]
 
 /-- The upper generator `e (a, ε)` of the crossing mode `(a, ε)`. -/
-def upMode (m : κ ×ₗ Fin 2) : κ ×ₗ Fin 2 → R := Pi.single m 1
+def upGenerator (m : κ ×ₗ Fin 2) : κ ×ₗ Fin 2 → R := Pi.single m 1
 
 /-- The lower generator `e (a, 1 - ε)` of the crossing mode `(a, ε)`. -/
-def loMode (m : κ ×ₗ Fin 2) : κ ×ₗ Fin 2 → R :=
+def loGenerator (m : κ ×ₗ Fin 2) : κ ×ₗ Fin 2 → R :=
   Pi.single (toLex ((ofLex m).1, Fin.rev (ofLex m).2)) 1
 
 variable [Fintype κ]
 
 /-- The monomial `β_I = ∏_{m ∈ I} ι(β m)` of the upper generators, in increasing order. -/
 noncomputable def upMonomial (I : Finset (κ ×ₗ Fin 2)) : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) :=
-  (I.sort.map fun m ↦ ι R (upMode m)).prod
+  (I.sort.map fun m ↦ ι R (upGenerator m)).prod
 
 /-- The monomial `∏_{m ∈ I} ι(α m)` of the lower generators, in increasing order. -/
 noncomputable def loMonomial (I : Finset (κ ×ₗ Fin 2)) : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) :=
-  (I.sort.map fun m ↦ ι R (loMode m)).prod
+  (I.sort.map fun m ↦ ι R (loGenerator m)).prod
 
 variable [Algebra ℚ R]
 
@@ -104,7 +104,7 @@ theorem involute_upMonomial (I : Finset (κ ×ₗ Fin 2)) :
     CliffordAlgebra.involute (upMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) =
       (-1 : R) ^ I.card • upMonomial I := by
   have := CliffordAlgebra.involute_prod_map_ι (Q := (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)))
-    (I.sort.map (upMode (R := R)))
+    (I.sort.map (upGenerator (R := R)))
   rw [List.map_map, List.length_map, Finset.length_sort] at this
   exact this
 
@@ -113,7 +113,7 @@ theorem involute_loMonomial (I : Finset (κ ×ₗ Fin 2)) :
     CliffordAlgebra.involute (loMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) =
       (-1 : R) ^ I.card • loMonomial I := by
   have := CliffordAlgebra.involute_prod_map_ι (Q := (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)))
-    (I.sort.map (loMode (R := R)))
+    (I.sort.map (loGenerator (R := R)))
   rw [List.map_map, List.length_map, Finset.length_sort] at this
   exact this
 
@@ -153,13 +153,21 @@ section Continuity
 
 variable [TopologicalSpace R] [IsTopologicalRing R]
 
-omit [LinearOrder κ] in
-/-- **The Gaussian Berezin integrals are polynomial in the matrix**: `A ↦ ∫ exp(-ψ̄ A ψ) x` is
-continuous for every `x`. -/
-theorem continuous_berezin_exp_gaussianForm_mul [LinearOrder κ]
-    (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
-    Continuous fun A : Matrix κ κ R ↦
-      berezin (Pi.basisFun R (κ ×ₗ Fin 2)) (IsNilpotent.exp (gaussianForm A) * x) := by
+/-- **The half-slab matrix is polynomial in the block**, hence continuous ([LP]
+`eq:slab-half-matrix-bound`: every entry is a polynomial in the link phases). -/
+theorem continuous_halfSlabMatrix (I I' : Finset (κ ×ₗ Fin 2)) :
+    Continuous fun A : Matrix κ κ R ↦ halfSlabMatrix A I I' := by
+  have h (A : Matrix κ κ R) : halfSlabMatrix A I I' = berezin (Pi.basisFun R (κ ×ₗ Fin 2))
+      (IsNilpotent.exp (gaussianForm A) *
+        (upMonomial I * CliffordAlgebra.reverse (loMonomial I'))) := by
+    have hc := mem_center_of_mem_exteriorPower_two (gaussianForm_mem_exteriorPower A)
+    have hcomm : Commute (IsNilpotent.exp (gaussianForm A))
+        (upMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :=
+      IsNilpotent.commute_exp_left ((Subalgebra.mem_center_iff.1 hc _).symm)
+    rw [halfSlabMatrix, of_apply, ← hcomm.eq, mul_assoc]
+  simp only [h]
+  set x := upMonomial I *
+    CliffordAlgebra.reverse (loMonomial I' : ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
   set b := Pi.basisFun R (κ ×ₗ Fin 2)
   set N := Fintype.card (κ ×ₗ Fin 2) + 1
   have hpow (A : Matrix κ κ R) : gaussianForm A ^ N = 0 :=
@@ -189,21 +197,6 @@ theorem continuous_berezin_exp_gaussianForm_mul [LinearOrder κ]
   simp only [hexp]
   exact continuous_finsetSum _ fun j _ ↦ continuous_const.mul (key j _)
 
-/-- **The half-slab matrix is polynomial in the block**, hence continuous ([LP]
-`eq:slab-half-matrix-bound`: every entry is a polynomial in the link phases). -/
-theorem continuous_halfSlabMatrix (I I' : Finset (κ ×ₗ Fin 2)) :
-    Continuous fun A : Matrix κ κ R ↦ halfSlabMatrix A I I' := by
-  have h (A : Matrix κ κ R) : halfSlabMatrix A I I' = berezin (Pi.basisFun R (κ ×ₗ Fin 2))
-      (IsNilpotent.exp (gaussianForm A) *
-        (upMonomial I * CliffordAlgebra.reverse (loMonomial I'))) := by
-    have hc := mem_center_of_mem_exteriorPower_two (gaussianForm_mem_exteriorPower A)
-    have hcomm : Commute (IsNilpotent.exp (gaussianForm A))
-        (upMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :=
-      IsNilpotent.commute_exp_left ((Subalgebra.mem_center_iff.1 hc _).symm)
-    rw [halfSlabMatrix, of_apply, ← hcomm.eq, mul_assoc]
-  simp only [h]
-  exact continuous_berezin_exp_gaussianForm_mul _
-
 end Continuity
 
 section Star
@@ -211,28 +204,30 @@ section Star
 variable [StarRing R]
 
 omit [Fintype κ] [Algebra ℚ R] in
-theorem pairConj_loMode (m : κ ×ₗ Fin 2) : pairConj (loMode m : κ ×ₗ Fin 2 → R) = upMode m := by
+theorem pairConj_loGenerator (m : κ ×ₗ Fin 2) :
+    pairConj (loGenerator m : κ ×ₗ Fin 2 → R) = upGenerator m := by
   obtain ⟨⟨a, ε⟩, rfl⟩ := toLex.surjective m
-  simp [loMode, upMode, pairConj_single]
+  simp [loGenerator, upGenerator, pairConj_single]
 
 omit [Fintype κ] [Algebra ℚ R] in
-theorem pairConj_upMode (m : κ ×ₗ Fin 2) : pairConj (upMode m : κ ×ₗ Fin 2 → R) = loMode m := by
+theorem pairConj_upGenerator (m : κ ×ₗ Fin 2) :
+    pairConj (upGenerator m : κ ×ₗ Fin 2 → R) = loGenerator m := by
   obtain ⟨⟨a, ε⟩, rfl⟩ := toLex.surjective m
-  simp [loMode, upMode, pairConj_single]
+  simp [loGenerator, upGenerator, pairConj_single]
 
 omit [Fintype κ] [Algebra ℚ R] in
 theorem mapSemilinear_loMonomial (I : Finset (κ ×ₗ Fin 2)) :
     mapSemilinear pairConj (loMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) =
       upMonomial I := by
   simp only [loMonomial, upMonomial, map_list_prod, List.map_map, Function.comp_def,
-    mapSemilinear_ι, pairConj_loMode]
+    mapSemilinear_ι, pairConj_loGenerator]
 
 omit [Fintype κ] [Algebra ℚ R] in
 theorem mapSemilinear_upMonomial (I : Finset (κ ×ₗ Fin 2)) :
     mapSemilinear pairConj (upMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) =
       loMonomial I := by
   simp only [loMonomial, upMonomial, map_list_prod, List.map_map, Function.comp_def,
-    mapSemilinear_ι, pairConj_upMode]
+    mapSemilinear_ι, pairConj_upGenerator]
 
 /-- **[LP] `eq:slab-matrix-adjoint`**: the half-slab matrix of the conjugate-transposed block is
 the conjugate transpose, `𝔑[Aᴴ] = 𝔑[A]ᴴ`. -/

@@ -111,8 +111,8 @@ theorem gaussianForm_blockMatrix (A : Fin (N + 1) → Matrix κ κ R) :
     map_blockEmb_gaussianForm, smul_neg, Finset.sum_neg_distrib]
 
 theorem gaussianForm_crossMatrix (j : Fin (N + 1)) (c : κ ×ₗ Fin 2 → R) :
-    gaussianForm (crossMatrix j c) = ∑ m, c m • (ι R (blockEmb j (loMode m)) *
-      ι R (blockEmb (finRotate (N + 1) j) (upMode m))) := by
+    gaussianForm (crossMatrix j c) = ∑ m, c m • (ι R (blockEmb j (loGenerator m)) *
+      ι R (blockEmb (finRotate (N + 1) j) (upGenerator m))) := by
   rw [crossMatrix, gaussianForm_sum, ← (toLex : κ × Fin 2 ≃ κ ×ₗ Fin 2).sum_comp,
     Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -120,7 +120,7 @@ theorem gaussianForm_crossMatrix (j : Fin (N + 1)) (c : κ ×ₗ Fin 2 → R) :
     gaussianForm_single, Fin.sum_univ_two]
   have h0 : Fin.rev (0 : Fin 2) = 1 := rfl
   have h1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  simp only [loMode, upMode, ofLex_toLex, blockEmb_single, h0, h1]
+  simp only [loGenerator, upGenerator, ofLex_toLex, blockEmb_single, h0, h1]
   have h := ι_add_mul_swap (R := R)
     (Pi.single (toLex (toLex (j, a), (0 : Fin 2))) 1 : (Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R)
     (Pi.single (toLex (toLex (finRotate (N + 1) j, a), (1 : Fin 2))) 1)
@@ -130,7 +130,8 @@ theorem gaussianForm_blockMatrix_add_crossMatrix (A : Fin (N + 1) → Matrix κ 
     (c : Fin (N + 1) → κ ×ₗ Fin 2 → R) :
     gaussianForm (blockMatrix A + ∑ j, crossMatrix j (c j)) =
       ∑ j, map (blockEmb j) (gaussianForm (A j)) + ∑ j, ∑ m, c j m •
-        (ι R (blockEmb j (loMode m)) * ι R (blockEmb (finRotate (N + 1) j) (upMode m))) := by
+        (ι R (blockEmb j (loGenerator m)) *
+          ι R (blockEmb (finRotate (N + 1) j) (upGenerator m))) := by
   rw [gaussianForm_add, gaussianForm_blockMatrix, gaussianForm_sum]
   simp only [gaussianForm_crossMatrix]
 
@@ -184,7 +185,7 @@ theorem det_blockMatrix_add_crossMatrix_eq_sum (A : Fin (N + 1) → Matrix κ κ
           ∏ j, halfSlabMatrix (A j) (I ((finRotate (N + 1)).symm j)) (I j) := by
   rw [← berezin_exp_gaussianForm, gaussianForm_blockMatrix_add_crossMatrix,
     berezin_exp_cycle (fun j ↦ gaussianForm (A j)) (fun j ↦ gaussianForm_mem_exteriorPower _) c
-      (fun _ ↦ loMode) (fun _ ↦ upMode)]
+      (fun _ ↦ loGenerator) (fun _ ↦ upGenerator)]
   rfl
 
 /-- The closing parity `P = diag((-1)^{|I|})` of the Fock space of the crossing modes. -/

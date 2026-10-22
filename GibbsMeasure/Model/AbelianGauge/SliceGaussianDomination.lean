@@ -15,9 +15,9 @@ public import GibbsMeasure.Model.AbelianGauge.CubicBackground
 On the rectangular torus `X = ∏ᵢ ℤ/mᵢ` with the antiperiodic background (`cubicBackground m 1`),
 each coordinate direction `μ` is a time direction: `X ≅ ℤ/m_μ × ∏_{j} ℤ/m_{μ.succAbove j}`
 (`sliceIsometry`), and the pulled-back background is a slab background with the seam at the time
-`-1` (`pullbackLinkField_cubicBackground`). The external-field trace of the chamber fermions
-(`integral_exp_mul_det_chamberDirac_eq_trace`) then gives [LP] `eq:slab-external-trace` on `X`
-(`toReal_shiftedPartition_eq_trace`), the hypothesis `htr` of
+`-1` (`pullbackLinkField_sliceIsometry_cubicBackground`). The external-field trace of the chamber
+fermions (`integral_exp_mul_det_chamberDirac_eq_trace`) then gives [LP] `eq:slab-external-trace`
+on `X` (`toReal_shiftedPartition_eq_trace`), the hypothesis `htr` of
 `isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq`, and hence the coordinate Gaussian
 domination of the photon–chamber-fermion law with all flux sectors
 (`isGaussianDominated_map_fieldStrength_chamberLaw_cubicBackground`, [LP] Proposition
@@ -140,7 +140,7 @@ theorem cubicBackground_one_linkEquiv (x : ∀ i, ZMod (m i)) (ν : Fin (n + 1))
 
 /-- **The antiperiodic background is a slab background** in every time direction, with the seam
 at the time `-1`. -/
-theorem pullbackLinkField_cubicBackground :
+theorem pullbackLinkField_sliceIsometry_cubicBackground :
     pullbackLinkField (sliceIsometry m μ) (cubicBackground m 1) =
       slabBackground (sliceBackground m μ) (-1) := by
   funext b
@@ -345,7 +345,7 @@ theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
     isHermitian_conj (fun ν ↦ (hσ ν).fromBlocks (by simp) (hσ ν).neg) V
   have hγγ' := clifford_conj (fromBlocks_neg_anticomm hσσ) V
   have h1 := shiftedPartition_pullback (sliceIsometry m μ) hσ hσσ w ρ M (cubicBackground m 1) hr β
-  rw [pullbackLinkField_cubicBackground] at h1
+  rw [pullbackLinkField_sliceIsometry_cubicBackground] at h1
   refine Eq.trans (congrArg (fun z : ENNReal ↦ ((z.toReal : ℝ) : ℂ)) h1.symm) ?_
   refine Eq.trans (ofReal_toReal_shiftedPartition volume measurable_fieldStrength
     (measurable_normSq_det_chamberDirac_linkField (timeHom (1 : ZMod (m μ)) (sliceSteps m μ)) σ w
