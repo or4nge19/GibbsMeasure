@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.ChamberDirac.ComplexSymbol
 public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.Coeff
 public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.SingularDecay
+public import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 
 /-!
 # The free chamber Green kernel
@@ -693,5 +694,167 @@ theorem exists_norm_iteratedFDeriv_bond_inverse_le (hγ : ∀ μ, (γ μ).IsHerm
   have hc : 0 ≤ max 1 (max Kmax 0 * T₀ ^ N) * max C1 0 := by positivity
   gcongr
   exact one_le_two
+
+/-! ### From complex symbol bounds to Fourier decay -/
+
+omit [DecidableEq s] [Fintype s] in
+/-- `t^β ≤ a^β` for `0 < a ≤ t` and `β ≤ 0`. -/
+theorem zpow_le_zpow_of_nonpos {a t : ℝ} (ha : 0 < a) (hat : a ≤ t) {β : ℤ} (hβ : β ≤ 0) :
+    t ^ β ≤ a ^ β := by
+  obtain ⟨j, rfl⟩ : ∃ j : ℕ, β = -(j : ℤ) := ⟨(-β).toNat, by omega⟩
+  rw [_root_.zpow_neg, _root_.zpow_neg, zpow_natCast, zpow_natCast]
+  exact inv_anti₀ (by positivity) (pow_le_pow_left₀ ha.le hat j)
+
+omit [DecidableEq s] [Fintype s] in
+/-- `2π ‖y‖ ≤ (|2πy|² + m²)^{1/2}` in the sup norm. -/
+theorem two_pi_mul_norm_le_sqrt (y : Fin (n + 1) → ℝ) (m : ℝ) :
+    2 * Real.pi * ‖y‖ ≤ √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) := by
+  have hπ := Real.pi_pos
+  rw [← le_div_iff₀' (by positivity)]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun μ ↦ ?_
+  rw [le_div_iff₀' (by positivity), Real.norm_eq_abs]
+  calc 2 * Real.pi * |y μ| = √((2 * Real.pi * y μ) ^ 2) := by
+        rw [Real.sqrt_sq_eq_abs, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
+    _ ≤ √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) := Real.sqrt_le_sqrt (by
+        have := Finset.single_le_sum (f := fun μ ↦ (2 * Real.pi * y μ) ^ 2)
+          (fun μ _ ↦ sq_nonneg _) (Finset.mem_univ μ)
+        nlinarith [sq_nonneg m])
+
+/-- The real momentum line `y ↦ (0, 2πy)` in `ℂ × ℂ^(n+1)`. -/
+noncomputable def realMomentumCLM : (Fin (n + 1) → ℝ) →L[ℝ] ℂ × (Fin (n + 1) → ℂ) :=
+  (ContinuousLinearMap.inr ℝ ℂ (Fin (n + 1) → ℂ)).comp
+    ((2 * Real.pi) • ContinuousLinearMap.pi fun μ ↦
+      Complex.ofRealCLM.comp (ContinuousLinearMap.proj μ))
+
+theorem realMomentumCLM_apply (y : Fin (n + 1) → ℝ) :
+    realMomentumCLM y = (0, fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) := by
+  refine Prod.ext rfl ?_
+  funext μ
+  simp [realMomentumCLM, Complex.real_smul]
+
+theorem norm_realMomentumCLM_le : ‖realMomentumCLM (n := n)‖ ≤ 2 * Real.pi := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
+  rw [realMomentumCLM_apply, Prod.norm_mk, norm_zero]
+  refine max_le (by positivity) ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun μ ↦ ?_)
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_mul,
+    abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
+  gcongr
+  exact norm_le_pi_norm y μ
+
+omit [DecidableEq s] [Fintype s] in
+/-- **Real derivatives along the momentum line**: for `F` holomorphic on an open `S`,
+`‖Dᵏ_y F(m, 2πy)‖ ≤ ‖Dᵏ F(m, 2πy)‖ (2π)ᵏ`. -/
+theorem norm_iteratedFDeriv_real_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    {F : ℂ × (Fin (n + 1) → ℂ) → G} {S : Set (ℂ × (Fin (n + 1) → ℂ))} (hS : IsOpen S)
+    (hF : ContDiffOn ℂ ⊤ F S) (m : ℝ) {y : Fin (n + 1) → ℝ}
+    (hy : ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) ∈ S) (k : ℕ) :
+    ‖iteratedFDeriv ℝ k (fun y : Fin (n + 1) → ℝ ↦
+        F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))) y‖ ≤
+      ‖iteratedFDeriv ℂ k F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))‖ *
+        (2 * Real.pi) ^ k := by
+  have hfun : (fun y : Fin (n + 1) → ℝ ↦ F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))) =
+      fun y ↦ F (((m : ℂ), 0) + realMomentumCLM y) := by
+    funext y
+    rw [realMomentumCLM_apply, Prod.mk_add_mk, add_zero, zero_add]
+  have hpt : ((m : ℂ), (0 : Fin (n + 1) → ℂ)) + realMomentumCLM y =
+      ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) := by
+    rw [realMomentumCLM_apply, Prod.mk_add_mk, add_zero, zero_add]
+  rw [hfun]
+  have hFR : ContDiffOn ℝ ⊤ F S := hF.restrict_scalars ℝ
+  refine (norm_iteratedFDeriv_comp_add_continuousLinearMap_le hS hFR _ realMomentumCLM
+    (hpt ▸ hy) (by exact_mod_cast le_top)).trans ?_
+  rw [hpt]
+  have hca : ContDiffAt ℂ k F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) :=
+    (hF.contDiffAt (hS.mem_nhds hy)).of_le (by exact_mod_cast le_top)
+  rw [← ContDiffAt.restrictScalars_iteratedFDeriv (𝕜 := ℝ) hca, Function.comp_apply,
+    ContinuousMultilinearMap.norm_restrictScalars]
+  gcongr
+  exact norm_realMomentumCLM_le
+
+omit [DecidableEq s] [Fintype s] in
+/-- **Fourier decay from bounds of a holomorphic symbol at real momenta**: let `F` be holomorphic
+on an open `S` containing the points `(m, 2πy)`, `0 ≤ m ≤ 1`, `0 < ‖y‖ < 3/4`, with
+`‖F‖ ≤ C t^α` and `‖Dᵏ F‖ ≤ C t^{α-k}` there, `t = (|2πy|² + m²)^{1/2}`, `α ≤ 0`,
+`-α < n + 1 < -α + k`. Then every torus function `g` lifting to `y ↦ F(m, 2πy)` is integrable and
+`‖ĝ(c)‖ ≤ C' (1 + ‖c‖)^{-(n + 1 + α)}`, uniformly in `m`
+(`UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`). -/
+theorem exists_norm_mFourierCoeff_le_of_order {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] {F : ℂ × (Fin (n + 1) → ℂ) → G} {S : Set (ℂ × (Fin (n + 1) → ℂ))}
+    (hS : IsOpen S) (hF : ContDiffOn ℂ ⊤ F S) (k : ℕ) {α : ℤ} (hα : α ≤ 0)
+    (hq : ((-α : ℤ) : ℝ) < n + 1) (hqk : (n + 1 : ℝ) < ((-α : ℤ) : ℝ) + k) {C : ℝ}
+    (hb : ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ y : Fin (n + 1) → ℝ, y ≠ 0 → ‖y‖ < 3 / 4 →
+      ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) ∈ S ∧
+      ‖F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))‖ ≤
+        C * √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) ^ α ∧
+      ‖iteratedFDeriv ℂ k F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))‖ ≤
+        C * √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) ^ (α - k)) :
+    ∃ C', ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ g : UnitAddTorus (Fin (n + 1)) → G,
+      (∀ y : Fin (n + 1) → ℝ,
+        g (fun μ ↦ (y μ : UnitAddCircle)) = F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))) →
+      Integrable g ∧ ∀ c, ‖UnitAddTorus.mFourierCoeff g c‖ ≤
+        C' * (1 + ‖c‖) ^ (-((n + 1 : ℝ) + α)) := by
+  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
+  obtain ⟨C0, hC0, hdec⟩ := UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular (E := G)
+    (Fin (n + 1)) k (q := ((-α : ℤ) : ℝ)) (by rwa [hcard]) (by rwa [hcard])
+    (r := 3 / 4) (by norm_num) (by norm_num)
+  have hπ := Real.pi_pos
+  set A := max C 0 * (2 * Real.pi) ^ α
+  refine ⟨C0 * A, fun m hm0 hm1 g hg ↦ ?_⟩
+  set T := fun y : Fin (n + 1) → ℝ ↦ F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))
+  set U : Set (Fin (n + 1) → ℝ) := {y | y ≠ 0 ∧ ‖y‖ < 3 / 4}
+  have hmaps : Set.MapsTo (fun y : Fin (n + 1) → ℝ ↦
+      ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))) U S := fun y hy ↦
+    (hb m hm0 hm1 y hy.1 hy.2).1
+  have hTc : ContDiffOn ℝ k T U := by
+    have h1 : ContDiff ℝ ⊤ fun y : Fin (n + 1) → ℝ ↦
+        ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) := by
+      refine contDiff_const.prodMk (contDiff_pi.2 fun μ ↦ ?_)
+      exact Complex.ofRealCLM.contDiff.comp (contDiff_const.mul (contDiff_apply ℝ ℝ μ))
+    exact ((hF.restrict_scalars ℝ).comp h1.contDiffOn hmaps).of_le (by exact_mod_cast le_top)
+  have hcast : ∀ (x : ℝ) (j : ℤ), 0 < x → x ^ ((j : ℤ) : ℝ) = x ^ j := fun x j _ ↦
+    Real.rpow_intCast x j
+  have hT0 : ∀ y : Fin (n + 1) → ℝ, y ≠ 0 → ‖y‖ < 3 / 4 →
+      ‖T y‖ ≤ A * ‖y‖ ^ (-((-α : ℤ) : ℝ)) := by
+    intro y hy0 hy
+    have hy0' : 0 < ‖y‖ := norm_pos_iff.2 hy0
+    obtain ⟨-, h0, -⟩ := hb m hm0 hm1 y hy0 hy
+    have ht := two_pi_mul_norm_le_sqrt y m
+    rw [show (-((-α : ℤ) : ℝ)) = ((α : ℤ) : ℝ) by push_cast; ring, hcast _ _ hy0']
+    calc ‖T y‖ ≤ C * √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) ^ α := h0
+      _ ≤ max C 0 * √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) ^ α := by gcongr; exact le_max_left _ _
+      _ ≤ max C 0 * (2 * Real.pi * ‖y‖) ^ α := by
+          gcongr
+          exact zpow_le_zpow_of_nonpos (by positivity) ht hα
+      _ = A * ‖y‖ ^ α := by rw [mul_zpow]; ring
+  have hTk : ∀ y : Fin (n + 1) → ℝ, y ≠ 0 → ‖y‖ < 3 / 4 →
+      ‖iteratedFDeriv ℝ k T y‖ ≤ A * ‖y‖ ^ (-(((-α : ℤ) : ℝ) + k)) := by
+    intro y hy0 hy
+    have hy0' : 0 < ‖y‖ := norm_pos_iff.2 hy0
+    obtain ⟨hS0, -, hk⟩ := hb m hm0 hm1 y hy0 hy
+    have ht := two_pi_mul_norm_le_sqrt y m
+    rw [show (-(((-α : ℤ) : ℝ) + k)) = ((α - k : ℤ) : ℝ) by push_cast; ring, hcast _ _ hy0']
+    calc ‖iteratedFDeriv ℝ k T y‖
+        ≤ ‖iteratedFDeriv ℂ k F ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ))‖ *
+            (2 * Real.pi) ^ k := norm_iteratedFDeriv_real_le hS hF m hS0 k
+      _ ≤ max C 0 * √(∑ μ, (2 * Real.pi * y μ) ^ 2 + m ^ 2) ^ (α - k) * (2 * Real.pi) ^ k := by
+          gcongr
+          exact hk.trans (by gcongr; exact le_max_left _ _)
+      _ ≤ max C 0 * (2 * Real.pi * ‖y‖) ^ (α - k) * (2 * Real.pi) ^ k := by
+          gcongr
+          exact zpow_le_zpow_of_nonpos (by positivity) ht (by omega)
+      _ = A * ‖y‖ ^ (α - k) := by
+          have e : (2 * Real.pi * ‖y‖) ^ (α - k) * (2 * Real.pi) ^ k =
+              (2 * Real.pi) ^ α * ‖y‖ ^ (α - k) := by
+            rw [mul_zpow, mul_right_comm, ← zpow_natCast (2 * Real.pi) k,
+              ← zpow_add₀ (by positivity), sub_add_cancel]
+          rw [mul_assoc, e]
+          ring
+  refine ⟨UnitAddTorus.integrable_of_norm_le_rpow (Fin (n + 1)) (by rwa [hcard])
+    (by norm_num : (1 : ℝ) / 2 < 3 / 4) hg hTc.continuousOn hT0, fun c ↦ ?_⟩
+  refine (hdec g T A hg hTc hT0 hTk c).trans (le_of_eq ?_)
+  rw [hcard]
+  congr 2
+  push_cast
+  ring
 
 end AffineSignedPerm
