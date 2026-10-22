@@ -138,6 +138,23 @@ theorem integrable_mul_mul_prod [SFinite ν] {f : X → ℂ} {g : Y → ℂ} {K 
   simp only [Pi.mul_apply]
   ring
 
+/-- **Square integrability slice by slice**: if `∫ ‖K(y, x)‖² dν(y) ≤ f(x)` for every `x`, then
+`∫ ‖K‖² ≤ ∫ f` on `ν ⊗ μ`. -/
+theorem lintegral_enorm_sq_prod_le [SFinite μ] [SFinite ν] {K : Y × X → ℂ}
+    (hK : AEStronglyMeasurable K (ν.prod μ)) {f : X → ℝ≥0∞}
+    (h : ∀ x, ∫⁻ y, ‖K (y, x)‖ₑ ^ 2 ∂ν ≤ f x) :
+    ∫⁻ p, ‖K p‖ₑ ^ 2 ∂(ν.prod μ) ≤ ∫⁻ x, f x ∂μ := by
+  rw [lintegral_prod_symm _ (hK.enorm.pow_const 2)]
+  exact lintegral_mono h
+
+/-- **A kernel with square-integrable slices of integrable norms is an `L²` kernel**: if
+`∫ ‖K(y, x)‖² dν(y) ≤ f(x)` with `∫ f dμ < ∞`, then `K ∈ L²(ν ⊗ μ)`. -/
+theorem memLp_two_prod_of_lintegral_le [SFinite μ] [SFinite ν] {K : Y × X → ℂ}
+    (hK : AEStronglyMeasurable K (ν.prod μ)) {f : X → ℝ≥0∞}
+    (h : ∀ x, ∫⁻ y, ‖K (y, x)‖ₑ ^ 2 ∂ν ≤ f x) (hf : ∫⁻ x, f x ∂μ ≠ ∞) :
+    MemLp K 2 (ν.prod μ) :=
+  memLp_two_of_lintegral_ne_top hK (ne_top_of_le_ne_top hf (lintegral_enorm_sq_prod_le hK h))
+
 /-- For `ν`-almost every `y`, the slice `x ↦ K(x, y)` of an `L²` kernel is in `L²(μ)`. -/
 theorem ae_memLp_slice_swap [SFinite μ] [SFinite ν] {K : X × Y → ℂ} (hK : MemLp K 2 (μ.prod ν)) :
     ∀ᵐ y ∂ν, MemLp (fun x ↦ K (x, y)) 2 μ :=
@@ -404,5 +421,146 @@ theorem memLp_integral_mul_kernel {Z : Type*} [MeasurableSpace Z] {ρ : Measure 
     exact (lintegral_enorm_sq_lt_top hk₂).ne
   · rw [hB, ← lintegral_prod_symm _ (hk₁.aestronglyMeasurable.enorm.pow_const 2)]
     exact (lintegral_enorm_sq_lt_top hk₁).ne
+
+/-! ### The integral operator of a square-integrable kernel -/
+
+section IntegralOperator
+
+variable [SFinite μ] [SFinite ν]
+
+omit [SFinite ν] in
+/-- **Cauchy–Schwarz for an integral operator**: `∫ |∫ k(y, x) f(x) dμ(x)|² dν(y) ≤ ‖k‖² ‖f‖²`,
+in `ℝ≥0∞`. -/
+theorem lintegral_enorm_integral_mul_sq_le {k : Y × X → ℂ} (hk : MemLp k 2 (ν.prod μ))
+    (f : Lp ℂ 2 μ) :
+    ∫⁻ y, ‖∫ x, k (y, x) * f x ∂μ‖ₑ ^ 2 ∂ν ≤
+      (∫⁻ p, ‖k p‖ₑ ^ 2 ∂(ν.prod μ)) * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := by
+  rw [lintegral_prod _ (hk.aestronglyMeasurable.enorm.pow_const 2), ← lintegral_mul_const' _ _
+    (lintegral_enorm_sq_lt_top (Lp.memLp f)).ne]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hk.aestronglyMeasurable.prodMk_left] with y hy
+  have h1 := enorm_integral_le_lintegral_enorm (μ := μ) fun x ↦ k (y, x) * f x
+  have h2 := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
+    (f := fun x ↦ ‖k (y, x)‖ₑ) (g := fun x ↦ ‖f x‖ₑ) hy.enorm
+    (Lp.aestronglyMeasurable f).enorm
+  simp only [Pi.mul_apply, ENNReal.rpow_two] at h2
+  simp only [enorm_mul] at h1
+  calc ‖∫ x, k (y, x) * f x ∂μ‖ₑ ^ 2
+      ≤ ((∫⁻ x, ‖k (y, x)‖ₑ ^ 2 ∂μ) ^ (1 / 2 : ℝ) *
+          (∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ) ^ (1 / 2 : ℝ)) ^ 2 :=
+        pow_le_pow_left' (h1.trans h2) 2
+    _ = (∫⁻ x, ‖k (y, x)‖ₑ ^ 2 ∂μ) * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := by
+        rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_natCast
+          ((∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ) ^ _), ← ENNReal.rpow_mul]
+        norm_num
+
+omit [SFinite ν] in
+/-- The image of an `L²` function under an `L²` kernel is in `L²`. -/
+theorem memLp_integral_mul {k : Y × X → ℂ} (hk : MemLp k 2 (ν.prod μ)) (f : Lp ℂ 2 μ) :
+    MemLp (fun y ↦ ∫ x, k (y, x) * f x ∂μ) 2 ν := by
+  have hmeas : AEStronglyMeasurable (fun p : Y × X ↦ k p * f p.2) (ν.prod μ) :=
+    hk.aestronglyMeasurable.mul (Lp.aestronglyMeasurable f).comp_snd
+  refine memLp_two_of_lintegral_ne_top hmeas.integral_prod_right' ?_
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (lintegral_enorm_sq_lt_top hk).ne
+    (lintegral_enorm_sq_lt_top (Lp.memLp f)).ne) (lintegral_enorm_integral_mul_sq_le hk f)
+
+/-- For `ν`-almost every `y`, `x ↦ k(y, x) f(x)` is integrable. -/
+theorem ae_integrable_mul {k : Y × X → ℂ} (hk : MemLp k 2 (ν.prod μ)) (f : Lp ℂ 2 μ) :
+    ∀ᵐ y ∂ν, Integrable (fun x ↦ k (y, x) * f x) μ := by
+  filter_upwards [ae_memLp_slice hk] with y hy
+  exact hy.integrable_mul (p := 2) (q := 2) (Lp.memLp f)
+
+/-- **The integral operator of a square-integrable kernel**,
+`(T f)(y) = ∫ k(y, x) f(x) dμ(x)`, a bounded operator `L²(μ) → L²(ν)` of norm at most `‖k‖₂`. -/
+noncomputable def integralOperator (k : Y × X → ℂ) (hk : MemLp k 2 (ν.prod μ)) :
+    Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν :=
+  LinearMap.mkContinuous
+    { toFun := fun f ↦ (memLp_integral_mul hk f).toLp _
+      map_add' := fun f g ↦ by
+        rw [← MemLp.toLp_add]
+        refine MemLp.toLp_congr _ _ ?_
+        filter_upwards [ae_integrable_mul hk f, ae_integrable_mul hk g] with y hf hg
+        rw [Pi.add_apply, ← integral_add hf hg]
+        refine integral_congr_ae ?_
+        filter_upwards [Lp.coeFn_add f g] with x hx
+        rw [hx, Pi.add_apply, mul_add]
+      map_smul' := fun c f ↦ by
+        simp only [RingHom.id_apply]
+        rw [← MemLp.toLp_const_smul]
+        refine MemLp.toLp_congr _ _ ?_
+        filter_upwards with y
+        rw [Pi.smul_apply, smul_eq_mul, ← integral_const_mul]
+        refine integral_congr_ae ?_
+        filter_upwards [Lp.coeFn_smul c f] with x hx
+        rw [hx, Pi.smul_apply, smul_eq_mul]
+        ring }
+    (eLpNorm k 2 (ν.prod μ)).toReal fun f ↦ by
+      simp only [LinearMap.coe_mk, AddHom.coe_mk]
+      have h := lintegral_enorm_integral_mul_sq_le hk f
+      rw [← enorm_sq_eq_lintegral f] at h
+      have hT : ‖(memLp_integral_mul hk f).toLp _‖ₑ ^ 2 =
+          ∫⁻ y, ‖∫ x, k (y, x) * f x ∂μ‖ₑ ^ 2 ∂ν := by
+        rw [enorm_sq_eq_lintegral]
+        refine lintegral_congr_ae ?_
+        filter_upwards [(memLp_integral_mul hk f).coeFn_toLp] with y hy
+        rw [hy]
+      have hk2 : ∫⁻ p, ‖k p‖ₑ ^ 2 ∂(ν.prod μ) = eLpNorm k 2 (ν.prod μ) ^ 2 := by
+        have h2 := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (μ := ν.prod μ) two_ne_zero
+          hk.aestronglyMeasurable
+        simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h2
+        exact h2.symm
+      rw [← hT, hk2, ← mul_pow] at h
+      have h' := (ENNReal.pow_le_pow_left_iff two_ne_zero).1 h
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_toReal hk.ne,
+        ← ENNReal.ofReal_mul ENNReal.toReal_nonneg] at h'
+      exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h'
+
+theorem integralOperator_apply (k : Y × X → ℂ) (hk : MemLp k 2 (ν.prod μ)) (f : Lp ℂ 2 μ) :
+    integralOperator k hk f = (memLp_integral_mul hk f).toLp _ :=
+  rfl
+
+/-- **The integral operator has its kernel.** -/
+theorem hasL2Kernel_integralOperator (k : Y × X → ℂ) (hk : MemLp k 2 (ν.prod μ)) :
+    HasL2Kernel (integralOperator k hk) k := fun f ↦ by
+  rw [integralOperator_apply]
+  exact (memLp_integral_mul hk f).coeFn_toLp
+
+/-- The adjoint kernel `(x, y) ↦ conj k(y, x)` is square-integrable. -/
+theorem memLp_adjointKernel {k : Y × X → ℂ} (hk : MemLp k 2 (ν.prod μ)) :
+    MemLp (fun p : X × Y ↦ conj (k (p.2, p.1))) 2 (μ.prod ν) :=
+  (hk.comp_measurePreserving Measure.measurePreserving_swap).star
+
+/-- **The adjoint of an integral operator** is the integral operator of the adjoint kernel
+`(x, y) ↦ conj k(y, x)`. -/
+theorem adjoint_integralOperator (k : Y × X → ℂ) (hk : MemLp k 2 (ν.prod μ)) :
+    ContinuousLinearMap.adjoint (integralOperator k hk) =
+      integralOperator (fun p : X × Y ↦ conj (k (p.2, p.1))) (memLp_adjointKernel hk) := by
+  symm
+  rw [ContinuousLinearMap.eq_adjoint_iff]
+  intro g f
+  have hint := integrable_mul_mul_prod (Lp.memLp f)
+    ((Lp.memLp g).star) (hk.comp_measurePreserving Measure.measurePreserving_swap)
+  rw [L2.inner_def, L2.inner_def]
+  calc ∫ x, ⟪(integralOperator (fun p : X × Y ↦ conj (k (p.2, p.1))) (memLp_adjointKernel hk) g :
+        X → ℂ) x, f x⟫_ℂ ∂μ
+      = ∫ x, ∫ y, f x * (k (y, x)) * conj (g y) ∂ν ∂μ := by
+        refine integral_congr_ae ?_
+        filter_upwards [hasL2Kernel_integralOperator _ (memLp_adjointKernel hk) g] with x hx
+        rw [hx, RCLike.inner_apply, ← integral_conj, ← integral_const_mul]
+        refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+        simp only [map_mul, Complex.conj_conj]
+        ring
+    _ = ∫ y, ∫ x, f x * (k (y, x)) * conj (g y) ∂μ ∂ν :=
+        integral_integral_swap (f := fun x y ↦ f x * k (y, x) * conj (g y)) (by
+          exact hint.congr (ae_of_all _ fun p ↦ rfl))
+    _ = ∫ y, ⟪(g : Y → ℂ) y, (integralOperator k hk f : Y → ℂ) y⟫_ℂ ∂ν := by
+        refine integral_congr_ae ?_
+        filter_upwards [hasL2Kernel_integralOperator k hk f] with y hy
+        rw [hy, RCLike.inner_apply, ← integral_mul_const]
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+        simp only
+        ring
+
+end IntegralOperator
 
 end MeasureTheory
