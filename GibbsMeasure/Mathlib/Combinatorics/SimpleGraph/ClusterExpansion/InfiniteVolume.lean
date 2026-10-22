@@ -96,7 +96,8 @@ clusters of order `n` of `Λ` with union `Y` are all the clusters of order `n` w
 theorem infiniteLocalClusterTerm_eq_localClusterTerm {w : α → ℂ} {Λ : Finset α} {Y : Finset B}
     (hΛ : ∀ x, supp x ⊆ Y → w x ≠ 0 → x ∈ Λ) (n : ℕ) :
     G.infiniteLocalClusterTerm supp w Y n = G.localClusterTerm supp w Λ Y n := by
-  unfold infiniteLocalClusterTerm localClusterTerm
+  unfold infiniteLocalClusterTerm
+  rw [localClusterTerm_eq_mul]
   congr 1
   refine (_root_.tsum_subtype {X : Fin n → α | univ.biUnion (fun i => supp (X i)) = Y}
     (fun X => (G.clusterCoeff X : ℂ) * ∏ i, w (X i))).trans ?_
@@ -131,7 +132,7 @@ theorem localClusterSum_empty (w : α → ℂ) (Y : Finset B) :
     G.localClusterSum supp w ∅ Y = 0 := by
   unfold localClusterSum
   convert tsum_zero with n
-  unfold localClusterTerm
+  simp only [localClusterTerm_eq_mul]
   rcases n with _ | n
   · refine mul_eq_zero_of_right _ (sum_eq_zero fun X _ => ?_)
     rw [clusterCoeff_of_isEmpty, Int.cast_zero, zero_mul]
@@ -368,7 +369,7 @@ theorem localClusterSum_image [DecidableEq α'] {Λ : Finset α} {f : α → α'
     {w : α → ℂ} {w' : α' → ℂ} (hw : ∀ x ∈ Λ, w' (f x) = w x) :
     G'.localClusterSum supp' w' (Λ.image f) (Y.image τ) = G.localClusterSum supp w Λ Y := by
   refine tsum_congr fun n => ?_
-  unfold localClusterTerm
+  simp only [localClusterTerm_eq_mul]
   congr 1
   rw [sum_filter, sum_filter]
   symm

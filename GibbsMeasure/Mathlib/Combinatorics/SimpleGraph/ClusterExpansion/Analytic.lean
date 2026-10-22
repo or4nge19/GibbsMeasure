@@ -52,7 +52,8 @@ variable {α : Type*} [DecidableEq α] (G : SimpleGraph α)
 /-- Each order of the cluster series is dominated by the absolute cluster weight. -/
 theorem norm_clusterTerm_le_clusterWeight {κ : α → ℝ} {w : α → ℂ} (hw : ∀ x, ‖w x‖ ≤ κ x)
     (Λ : Finset α) (n : ℕ) : ‖G.clusterTerm w Λ n‖ ≤ G.clusterWeight κ Λ Λ n := by
-  unfold clusterTerm clusterWeight
+  rw [clusterTerm_eq_mul]
+  unfold clusterWeight
   rw [norm_mul, norm_inv, Complex.norm_natCast]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine (norm_sum_le _ _).trans ?_
@@ -71,7 +72,7 @@ omit [DecidableEq α] in
 theorem differentiableOn_clusterTerm {U : Set ℂ} {w : α → ℂ → ℂ} {Λ : Finset α}
     (hdiff : ∀ x ∈ Λ, DifferentiableOn ℂ (w x) U) (n : ℕ) :
     DifferentiableOn ℂ (fun u => G.clusterTerm (fun x => w x u) Λ n) U := by
-  unfold clusterTerm
+  simp only [clusterTerm_eq_mul]
   refine DifferentiableOn.const_mul ?_ _
   refine DifferentiableOn.fun_sum (fun X hX => ?_)
   refine DifferentiableOn.const_mul ?_ _
@@ -136,7 +137,7 @@ theorem analyticOnNhd_tsum_clusterTerm (h : G.KoteckyPreissCriterion κ a) {U : 
   have hκ : ∀ x, 0 ≤ κ x := fun x => (norm_nonneg _).trans (hw x u₀ hu₀)
   refine analyticOnNhd_tsum_of_summable hU (fun n => ?_) (h.summable_clusterWeight hκ Λ Λ)
     (fun n u hu => G.norm_clusterTerm_le_clusterWeight (fun x => hw x u hu) Λ n)
-  unfold clusterTerm
+  simp only [clusterTerm_eq_mul]
   refine analyticOnNhd_const.mul ?_
   refine Finset.analyticOnNhd_fun_sum _ (fun X hX => analyticOnNhd_const.mul ?_)
   exact Finset.analyticOnNhd_fun_prod _ (fun i _ => han _ (Fintype.mem_piFinset.mp hX i))
