@@ -183,8 +183,8 @@ theorem continuous_slabMatrix_apply (γ : Fin (n + 1) → Matrix s s ℂ) (w : F
   have hB : Continuous fun v : CubicalCell Y (Fin n) 1 → Circle ↦ spatialBlock τ e' γ w ρ M v :=
     ((continuous_chamberDirac (timeHom τ e') γ w ρ M).comp
       continuous_extendSpatial).matrix_submatrix _ _
-  simp only [ExteriorAlgebra.weightedHalfSlabMatrix, ExteriorAlgebra.fockWeight, mul_diagonal,
-    diagonal_mul]
+  simp only [ExteriorAlgebra.weightedHalfSlabMatrix, ExteriorAlgebra.weightedSlabFermionMatrix,
+    ExteriorAlgebra.fockWeight, mul_diagonal, diagonal_mul]
   exact (continuous_const.mul ((ExteriorAlgebra.continuous_halfSlabMatrix I I').comp hB)).mul
     continuous_const
 

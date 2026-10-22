@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Substitution
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedEven
 
 /-!
 # Gaussian Berezin integrals on a cycle of blocks
@@ -16,7 +17,7 @@ on a cycle: the cut `j` lies between the blocks `j` and `j + 1` (`finRotate`), t
 between the last block and the first. Consider an exponent which is a sum of quadratic forms
 `Q_j` of the blocks and of crossing pairs `c_{j m} ι(α_{j m}) ι(β_{j m})` at the cuts, `α_{j m}`
 in the block `j` and `β_{j m}` in the block `j + 1`. Expanding the crossing exponentials into
-subsets of the crossing modes (`exp_sum_smul_ι_mul_ι`) and factorizing over the blocks
+subsets of the crossing modes (`IsNilpotent.exp_sum_sum`) and factorizing over the blocks
 (Berezin–Fubini) gives the **transfer-matrix form of the Berezin integral**
 (`berezin_exp_cycle`):
 
@@ -28,16 +29,30 @@ the modes; the sign `(-1)^{|I_last|}` is the closing parity of the cycle. For a 
 matrix this is the trace formula of the fermion determinant over the Fock spaces of the crossing
 modes ([LP] `eq:slab-slice-determinant`).
 
+The same expansion holds with **even insertions** `Xⱼ` in the blocks (`berezin_exp_mul_cycle`):
+even elements are central, so the crossing pairs pass through them and each block integral
+becomes `∫ β_{I_{j-1}} Xⱼ ᵗα_{Iⱼ}`, the slab fermion matrix of `Xⱼ` ([LP]
+`eq:slab-fermion-matrix`, `eq:slab-trace`). The Gaussian form is the case
+`Xⱼ = exp(Qⱼ) Yⱼ` (`berezin_exp_add_mul_cycle`), and `Yⱼ = 1` gives `berezin_exp_cycle`.
+
 ## Main results
 
+* `berezin_exp_mul_cycle`: the transfer-matrix form with even insertions and the crossing
+  exponent alone.
+* `berezin_exp_add_mul_cycle`: with block quadratic forms and even insertions.
 * `berezin_exp_cycle`: the transfer-matrix form above.
 * `berezin_list_prod_ofFn_map_blockEmb`: Berezin–Fubini over `N + 1` blocks, for the ordered
   product of arbitrary elements of the blocks.
-* `IsNilpotent.exp_sum_add_sum_sum`: in a commutative ring, the exponential of block terms and
-  square-zero crossing terms is a sum over families of subsets.
+* `IsNilpotent.exp_sum_sum`, `IsNilpotent.exp_sum_add_sum_sum`: in a commutative ring, the
+  exponential of block terms and square-zero crossing terms is a sum over families of subsets;
+  `IsNilpotent.exp_sum_eq_prod_ofFn`: the exponential of commuting nilpotents is the ordered
+  product of their exponentials.
 * `List.prod_ofFn_mul_mul_eq_smul_prod_ofFn_finRotate`: regrouping an ordered product of central
   factors around a cycle, up to the exchange of the closing pair;
   `reverse_list_prod_mul_list_prod`: that exchange costs `(-1) ^ |I|`.
+* `mem_even_of_mem_exteriorPower_two`, `map_mem_even`, `mapSemilinear_mem_even`,
+  `exp_mem_even`: elements of degree two are even, and substitutions and the exponential
+  preserve evenness.
 
 ## References
 
@@ -76,6 +91,23 @@ theorem prod_ofFn_smul {S : Type*} [CommSemiring S] [Semiring M] [Algebra S M] :
     rw [ofFn_succ, prod_cons, prod_ofFn_smul, ofFn_succ (f := f), prod_cons,
       Fin.prod_univ_succ, smul_mul_smul_comm]
 
+/-- **Interleaving an ordered product of central factors**: if the `fᵢ` are central,
+`(f₀ ⋯ fₙ) (g₀ ⋯ gₙ) = (f₀ g₀) ⋯ (fₙ gₙ)`. -/
+theorem prod_ofFn_mul_prod_ofFn_of_commute [Monoid M] :
+    ∀ {n : ℕ} (f g : Fin n → M), (∀ i y, Commute (f i) y) →
+      (ofFn f).prod * (ofFn g).prod = (ofFn fun i ↦ f i * g i).prod
+  | 0, f, g, _ => by simp
+  | n + 1, f, g, hf => by
+    rw [ofFn_succ, ofFn_succ, ofFn_succ, prod_cons, prod_cons, prod_cons,
+      ← prod_ofFn_mul_prod_ofFn_of_commute (fun i ↦ f i.succ) (fun i ↦ g i.succ)
+        fun i ↦ hf i.succ]
+    have hF : Commute (ofFn fun i : Fin n ↦ f i.succ).prod (g 0) := by
+      refine Commute.list_prod_left _ _ fun x hx ↦ ?_
+      obtain ⟨i, rfl⟩ := (mem_ofFn' _ _).1 hx
+      exact hf _ _
+    rw [mul_assoc, ← mul_assoc _ (g 0), hF.eq]
+    simp only [mul_assoc]
+
 /-- **An ordered product around a cycle.** Let `pⱼ` and the pairs `aⱼ bⱼ` be central. Then
 `∏ⱼ pⱼ (aⱼ bⱼ)` regroups as the ordered product of `b_{j-1} pⱼ aⱼ` (cyclically, `b_{-1} = bₙ`),
 up to the exchange `aₙ bₙ = s • bₙ aₙ` of the closing pair. -/
@@ -108,6 +140,29 @@ end List
 
 namespace IsNilpotent
 
+/-- **Exponential of commuting nilpotents**: the exponential of a sum of pairwise commuting
+nilpotent elements is the ordered product of their exponentials. -/
+theorem exp_sum_eq_prod_ofFn {A : Type*} [Ring A] [Module ℚ A] :
+    ∀ {n : ℕ} (f : Fin n → A), (∀ i, IsNilpotent (f i)) → (∀ i j, Commute (f i) (f j)) →
+      exp (∑ i, f i) = (List.ofFn fun i ↦ exp (f i)).prod
+  | 0, f, _, _ => by simp
+  | n + 1, f, hn, hc => by
+    rw [Fin.sum_univ_succ, exp_add_of_commute (Commute.sum_right _ _ _ fun i _ ↦ hc _ _) (hn 0)
+      (Commute.isNilpotent_sum (fun i _ ↦ hn _) fun i j _ _ ↦ hc _ _),
+      exp_sum_eq_prod_ofFn (fun i ↦ f i.succ) (fun i ↦ hn _) (fun i j ↦ hc _ _), List.ofFn_succ,
+      List.prod_cons]
+
+/-- **Expansion of the exponential of square-zero crossing terms** in a commutative ring:
+`exp (∑ᵢ ∑ₖ pᵢₖ) = ∑_I ∏ᵢ ∏_{k ∈ Iᵢ} pᵢₖ`, summed over the families `I` of subsets. -/
+theorem exp_sum_sum {B ι K : Type*} [CommRing B] [Module ℚ B] [Fintype ι] [DecidableEq ι]
+    [Fintype K] (p : ι → K → B) (hp : ∀ i k, p i k ^ 2 = 0) :
+    exp (∑ i, ∑ k, p i k) = ∑ I : ι → Finset K, ∏ i, ∏ k ∈ I i, p i k := by
+  have h (i : ι) : exp (∑ k, p i k) = ∑ t : Finset K, ∏ k ∈ t, p i k := by
+    rw [exp_sum_eq_sum_powerset _ _ fun k _ ↦ hp i k, Finset.powerset_univ]
+  rw [exp_sum _ _ fun i _ ↦ isNilpotent_sum fun k _ ↦ ⟨2, hp i k⟩]
+  simp only [h]
+  rw [Fintype.prod_sum]
+
 /-- **Expansion of the exponential of block terms and square-zero crossing terms** in a
 commutative ring: `exp (∑ᵢ qᵢ + ∑ᵢ ∑ₖ pᵢₖ) = ∑_I ∏ᵢ exp qᵢ ∏_{k ∈ Iᵢ} pᵢₖ`, summed over the
 families `I` of subsets. -/
@@ -115,14 +170,9 @@ theorem exp_sum_add_sum_sum {B ι K : Type*} [CommRing B] [Module ℚ B] [Fintyp
     [DecidableEq ι] [Fintype K] (q : ι → B) (p : ι → K → B) (hq : ∀ i, IsNilpotent (q i))
     (hp : ∀ i k, p i k ^ 2 = 0) :
     exp (∑ i, q i + ∑ i, ∑ k, p i k) = ∑ I : ι → Finset K, ∏ i, (exp (q i) * ∏ k ∈ I i, p i k) := by
-  have hnp (i : ι) : IsNilpotent (∑ k, p i k) := isNilpotent_sum fun k _ ↦ ⟨2, hp i k⟩
-  have h (i : ι) : exp (∑ k, p i k) = ∑ t : Finset K, ∏ k ∈ t, p i k := by
-    rw [exp_sum_eq_sum_powerset _ _ fun k _ ↦ hp i k, Finset.powerset_univ]
   rw [exp_add_of_commute (Commute.all _ _) (isNilpotent_sum fun i _ ↦ hq i)
-      (isNilpotent_sum fun i _ ↦ hnp i), exp_sum _ _ fun i _ ↦ hq i,
-    exp_sum _ _ fun i _ ↦ hnp i]
-  simp only [h]
-  rw [Fintype.prod_sum, Finset.mul_sum]
+      (isNilpotent_sum fun i _ ↦ isNilpotent_sum fun k _ ↦ ⟨2, hp i k⟩),
+    exp_sum _ _ fun i _ ↦ hq i, exp_sum_sum p hp, Finset.mul_sum]
   exact Finset.sum_congr rfl fun I _ ↦ Finset.prod_mul_distrib.symm
 
 end IsNilpotent
@@ -184,6 +234,52 @@ theorem berezin_map_of_orderIso {I J N : Type*} [Fintype I] [LinearOrder I] [Fin
     funext i
     simp [hf]
   rw [h, Basis.det_self, one_mul]
+
+/-! ### Even elements -/
+
+/-- A pair of generators is even. -/
+theorem ι_mul_ι_mem_even (a b : M) :
+    ι R a * ι R b ∈ CliffordAlgebra.even (0 : QuadraticForm R M) := by
+  rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule]
+  exact CliffordAlgebra.ι_mul_ι_mem_evenOdd_zero _ a b
+
+/-- Elements of degree two are even. -/
+theorem mem_even_of_mem_exteriorPower_two {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^2 M) :
+    x ∈ CliffordAlgebra.even (0 : QuadraticForm R M) := by
+  rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule]
+  exact Submodule.mem_iSup_of_mem (⟨2, rfl⟩ : {n : ℕ // (n : ZMod 2) = 0}) hx
+
+/-- Semilinear substitution preserves evenness. -/
+theorem mapSemilinear_mem_even {S N : Type*} [CommRing S] [AddCommGroup N] [Module S N]
+    {σ : R →+* S} (f : M →ₛₗ[σ] N) {x : ExteriorAlgebra R M}
+    (hx : x ∈ CliffordAlgebra.even (0 : QuadraticForm R M)) :
+    mapSemilinear f x ∈ CliffordAlgebra.even (0 : QuadraticForm S N) := by
+  rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule] at hx
+  induction x, hx using CliffordAlgebra.even_induction with
+  | algebraMap r =>
+    rw [mapSemilinear_algebraMap]
+    exact Subalgebra.algebraMap_mem _ _
+  | add x y _ _ hx hy => exact map_add (mapSemilinear f) x y ▸ Subalgebra.add_mem _ hx hy
+  | ι_mul_ι_mul m₁ m₂ x _ hx =>
+    rw [map_mul, map_mul]
+    refine Subalgebra.mul_mem _ ?_ hx
+    exact (mapSemilinear_ι f m₁).symm ▸ (mapSemilinear_ι f m₂).symm ▸ ι_mul_ι_mem_even _ _
+
+/-- Linear substitution preserves evenness. -/
+theorem map_mem_even {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N)
+    {x : ExteriorAlgebra R M} (hx : x ∈ CliffordAlgebra.even (0 : QuadraticForm R M)) :
+    map f x ∈ CliffordAlgebra.even (0 : QuadraticForm R N) := by
+  have h := mapSemilinear_mem_even f hx
+  rwa [mapSemilinear_eq_map] at h
+
+/-- The exponential of an even element is even. -/
+theorem exp_mem_even [Algebra ℚ R] [Module ℚ (ExteriorAlgebra R M)] {x : ExteriorAlgebra R M}
+    (hx : x ∈ CliffordAlgebra.even (0 : QuadraticForm R M)) :
+    IsNilpotent.exp x ∈ CliffordAlgebra.even (0 : QuadraticForm R M) := by
+  rw [IsNilpotent.exp]
+  refine Subalgebra.sum_mem _ fun i _ ↦ ?_
+  rw [← algebraMap_smul R]
+  exact Subalgebra.smul_mem _ (Subalgebra.pow_mem _ hx _) _
 
 end General
 
@@ -315,63 +411,51 @@ end Fubini
 
 variable [Fintype κ] [LinearOrder κ] [Algebra ℚ R]
 
-/-- **The transfer-matrix form of a Gaussian Berezin integral on a cycle of blocks**: with
-block quadratic forms `Qⱼ` and crossing pairs `c_{j m} ι(α_{j m}) ι(β_{j m})` between the
-blocks `j` and `j + 1` (cyclically),
-`∫ exp (∑ⱼ Qⱼ + ∑ⱼ ∑ₘ c_{j m} ι(α_{j m}) ι(β_{j m})) =
-  ∑_I (∏ⱼ ∏_{m ∈ Iⱼ} c_{j m}) (-1)^{|I_last|} ∏ⱼ ∫ β_{I_{j-1}} exp(Qⱼ) ᵗα_{Iⱼ}`. -/
-theorem berezin_exp_cycle {K : Type*} [Fintype K] [LinearOrder K]
-    (Q : Fin (N + 1) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
-    (hQ : ∀ j, Q j ∈ ⋀[R]^2 (κ ×ₗ Fin 2 → R)) (c : Fin (N + 1) → K → R)
-    (α β : Fin (N + 1) → K → (κ ×ₗ Fin 2 → R)) :
+/-- **The transfer-matrix form of a Berezin integral on a cycle of blocks with even
+insertions**: with crossing pairs `c_{j m} ι(α_{j m}) ι(β_{j m})` between the blocks `j` and
+`j + 1` (cyclically) and even elements `Xⱼ` of the blocks,
+`∫ exp (∑ⱼ ∑ₘ c_{j m} ι(α_{j m}) ι(β_{j m})) X₀ ⋯ X_N =
+  ∑_I (∏ⱼ ∏_{m ∈ Iⱼ} c_{j m}) (-1)^{|I_last|} ∏ⱼ ∫ β_{I_{j-1}} Xⱼ ᵗα_{Iⱼ}`. -/
+theorem berezin_exp_mul_cycle {K : Type*} [Fintype K] [LinearOrder K]
+    (X : Fin (N + 1) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hX : ∀ j, X j ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)))
+    (c : Fin (N + 1) → K → R) (α β : Fin (N + 1) → K → (κ ×ₗ Fin 2 → R)) :
     berezin (Pi.basisFun R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2))
-        (IsNilpotent.exp (∑ j, map (blockEmb j) (Q j) +
-          ∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
-            ι R (blockEmb (finRotate (N + 1) j) (β j m))))) =
+        (IsNilpotent.exp (∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
+            ι R (blockEmb (finRotate (N + 1) j) (β j m)))) *
+          (List.ofFn fun j ↦ map (blockEmb j) (X j)).prod) =
       ∑ I : Fin (N + 1) → Finset K, (∏ j, ∏ m ∈ I j, c j m) * (-1) ^ (I (Fin.last N)).card *
         ∏ j, berezin (Pi.basisFun R (κ ×ₗ Fin 2))
           (((I ((finRotate (N + 1)).symm j)).sort.map fun m ↦
               ι R (β ((finRotate (N + 1)).symm j) m)).prod *
-            IsNilpotent.exp (Q j) *
-            CliffordAlgebra.reverse (((I j).sort.map fun m ↦ ι R (α j m)).prod)) := by
+            X j * CliffordAlgebra.reverse (((I j).sort.map fun m ↦ ι R (α j m)).prod)) := by
   let Z := Subalgebra.center R (ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R))
-  have hQ2 (j : Fin (N + 1)) :
-      map (blockEmb j) (Q j) ∈ ⋀[R]^2 ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R) :=
-    map_mem_exteriorPower _ (hQ j)
-  have hQn (j : Fin (N + 1)) : IsNilpotent (Q j) :=
-    isNilpotent_of_mem_exteriorPower (Pi.basisFun R (κ ×ₗ Fin 2)) two_ne_zero (hQ j)
-  -- the exponent as a sum in the centre
-  let zQ (j : Fin (N + 1)) : Z := ⟨_, mem_center_of_mem_exteriorPower_two (hQ2 j)⟩
+  -- the crossing exponent as a sum of square-zero elements of the centre
   let zP (j : Fin (N + 1)) (m : K) : Z := c j m • ⟨_, ι_mul_ι_mem_center (R := R)
     (blockEmb j (α j m)) (blockEmb (finRotate (N + 1) j) (β j m))⟩
-  have hzQ (j : Fin (N + 1)) : IsNilpotent (zQ j) := by
-    obtain ⟨k, hk⟩ := isNilpotent_of_mem_exteriorPower
-      (Pi.basisFun R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2)) two_ne_zero (hQ2 j)
-    exact ⟨k, Subtype.ext (by simpa [zQ] using hk)⟩
   have hzP (j : Fin (N + 1)) (m : K) : zP j m ^ 2 = 0 := by
     apply Subtype.ext
     simp [zP, pow_two, ι_mul_ι_mul_self]
-  have hn : IsNilpotent (∑ j, zQ j + ∑ j, ∑ m, zP j m) :=
-    (Commute.all _ _).isNilpotent_add (isNilpotent_sum fun j _ ↦ hzQ j)
-      (isNilpotent_sum fun j _ ↦ isNilpotent_sum fun m _ ↦ ⟨2, hzP j m⟩)
-  have hsum : ∑ j, map (blockEmb j) (Q j) + ∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
+  have hn : IsNilpotent (∑ j, ∑ m, zP j m) :=
+    isNilpotent_sum fun j _ ↦ isNilpotent_sum fun m _ ↦ ⟨2, hzP j m⟩
+  have hsum : ∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
       ι R (blockEmb (finRotate (N + 1) j) (β j m))) =
-      ((∑ j, zQ j + ∑ j, ∑ m, zP j m : Z) :
-        ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R)) := by
-    simp [zQ, zP]
-  have hexp : IsNilpotent.exp ((∑ j, zQ j + ∑ j, ∑ m, zP j m : Z) :
+      ((∑ j, ∑ m, zP j m : Z) : ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R)) := by
+    simp [zP]
+  have hexp : IsNilpotent.exp ((∑ j, ∑ m, zP j m : Z) :
       ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R)) =
-      ((IsNilpotent.exp (∑ j, zQ j + ∑ j, ∑ m, zP j m) : Z) :
+      ((IsNilpotent.exp (∑ j, ∑ m, zP j m) : Z) :
         ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R)) :=
     (IsNilpotent.map_exp hn (Subalgebra.val _)).symm
-  have hZ : IsNilpotent.exp (∑ j, zQ j + ∑ j, ∑ m, zP j m) =
-      ∑ I : Fin (N + 1) → Finset K, ∏ j, (IsNilpotent.exp (zQ j) * ∏ m ∈ I j, zP j m) :=
-    IsNilpotent.exp_sum_add_sum_sum zQ zP hzQ hzP
+  have hZ : IsNilpotent.exp (∑ j, ∑ m, zP j m) =
+      ∑ I : Fin (N + 1) → Finset K, ∏ j, ∏ m ∈ I j, zP j m :=
+    IsNilpotent.exp_sum_sum zP hzP
   -- expansion into subsets of the crossing modes
-  rw [hsum, hexp, hZ, AddSubmonoidClass.coe_finsetSum, map_sum]
+  rw [hsum, hexp, hZ, AddSubmonoidClass.coe_finsetSum,
+    Finset.sum_mul, map_sum]
   refine Finset.sum_congr rfl fun I _ ↦ ?_
   -- the factors of the term of `I`
-  let P (j : Fin (N + 1)) := IsNilpotent.exp (map (blockEmb j) (Q j))
+  let P (j : Fin (N + 1)) := map (blockEmb j) (X j)
   let A (j : Fin (N + 1)) := CliffordAlgebra.reverse
     (((I j).sort.map fun m ↦ ι R (blockEmb j (α j m))).prod)
   let B (j : Fin (N + 1)) :=
@@ -381,15 +465,12 @@ theorem berezin_exp_cycle {K : Type*} [Fintype K] [LinearOrder K]
       (List.ofFn fun j ↦ (F j : ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R))).prod := by
     rw [← Fin.prod_ofFn, SubmonoidClass.coe_list_prod, List.map_ofFn]
     rfl
-  have hF (j : Fin (N + 1)) : ((IsNilpotent.exp (zQ j) * ∏ m ∈ I j, zP j m : Z) :
+  have hF (j : Fin (N + 1)) : ((∏ m ∈ I j, zP j m : Z) :
       ExteriorAlgebra R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2 → R)) =
-      (∏ m ∈ I j, c j m) • (P j * (A j * B j)) := by
-    rw [Subalgebra.coe_mul, ← mul_smul_comm]
-    exact congrArg₂ (· * ·) (IsNilpotent.map_exp (hzQ j) (Subalgebra.val _))
-      (coe_prod_smul_ι_mul_ι _ _ _ _)
+      (∏ m ∈ I j, c j m) • (A j * B j) :=
+    coe_prod_smul_ι_mul_ι _ _ _ _
   have hPc (j : Fin (N + 1)) (y) : Commute (P j) y :=
-    IsNilpotent.commute_exp_left
-      ((Subalgebra.mem_center_iff.1 (mem_center_of_mem_exteriorPower_two (hQ2 j)) y).symm)
+    ((Subalgebra.mem_center_iff.1 (even_le_center (map_mem_even _ (hX j)))) y).symm
   have hAB (j : Fin (N + 1)) (y) : Commute (A j * B j) y := by
     have h := list_prod_ι_mul_ι (R := R) (I j).sort (fun m ↦ blockEmb j (α j m))
       (fun m ↦ blockEmb (finRotate (N + 1) j) (β j m))
@@ -409,16 +490,90 @@ theorem berezin_exp_cycle {K : Type*} [Fintype K] [LinearOrder K]
       List.ofFn fun j ↦ map (blockEmb j)
         (((I ((finRotate (N + 1)).symm j)).sort.map fun m ↦
             ι R (β ((finRotate (N + 1)).symm j) m)).prod *
-          IsNilpotent.exp (Q j) *
-          CliffordAlgebra.reverse (((I j).sort.map fun m ↦ ι R (α j m)).prod)) := by
+          X j * CliffordAlgebra.reverse (((I j).sort.map fun m ↦ ι R (α j m)).prod)) := by
     refine congrArg List.ofFn (funext fun j ↦ ?_)
     simp only [P, A, B, map_mul, map_list_prod, List.map_map, Function.comp_def, map_apply_ι,
-      map_reverse, IsNilpotent.map_exp (hQn j), Equiv.apply_symm_apply, mul_assoc]
+      map_reverse, Equiv.apply_symm_apply, mul_assoc]
+  have hPAB : (List.ofFn fun j ↦ A j * B j * P j) = List.ofFn fun j ↦ P j * (A j * B j) :=
+    congrArg List.ofFn (funext fun j ↦ (hAB j (P j)).eq)
   -- regrouping around the cycle and Berezin–Fubini
   rw [hcoe]
   simp only [hF]
-  rw [List.prod_ofFn_smul, List.prod_ofFn_mul_mul_eq_smul_prod_ofFn_finRotate P A B hPc hAB _ hs,
+  rw [List.prod_ofFn_smul, smul_mul_assoc,
+    List.prod_ofFn_mul_prod_ofFn_of_commute (fun j ↦ A j * B j) P hAB, hPAB,
+    List.prod_ofFn_mul_mul_eq_smul_prod_ofFn_finRotate P A B hPc hAB _ hs,
     hx, map_smul, map_smul, berezin_list_prod_ofFn_map_blockEmb, smul_eq_mul, smul_eq_mul,
     mul_assoc]
+
+/-- **The transfer-matrix form of a Gaussian Berezin integral on a cycle of blocks with even
+insertions**: with block quadratic forms `Qⱼ`, crossing pairs `c_{j m} ι(α_{j m}) ι(β_{j m})`
+between the blocks `j` and `j + 1` (cyclically) and even elements `Xⱼ` of the blocks,
+`∫ exp (∑ⱼ Qⱼ + ∑ⱼ ∑ₘ c_{j m} ι(α_{j m}) ι(β_{j m})) X₀ ⋯ X_N =
+  ∑_I (∏ⱼ ∏_{m ∈ Iⱼ} c_{j m}) (-1)^{|I_last|} ∏ⱼ ∫ β_{I_{j-1}} exp(Qⱼ) Xⱼ ᵗα_{Iⱼ}`. -/
+theorem berezin_exp_add_mul_cycle {K : Type*} [Fintype K] [LinearOrder K]
+    (Q : Fin (N + 1) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hQ : ∀ j, Q j ∈ ⋀[R]^2 (κ ×ₗ Fin 2 → R))
+    (X : Fin (N + 1) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hX : ∀ j, X j ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)))
+    (c : Fin (N + 1) → K → R) (α β : Fin (N + 1) → K → (κ ×ₗ Fin 2 → R)) :
+    berezin (Pi.basisFun R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2))
+        (IsNilpotent.exp (∑ j, map (blockEmb j) (Q j) +
+          ∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
+            ι R (blockEmb (finRotate (N + 1) j) (β j m)))) *
+          (List.ofFn fun j ↦ map (blockEmb j) (X j)).prod) =
+      ∑ I : Fin (N + 1) → Finset K, (∏ j, ∏ m ∈ I j, c j m) * (-1) ^ (I (Fin.last N)).card *
+        ∏ j, berezin (Pi.basisFun R (κ ×ₗ Fin 2))
+          (((I ((finRotate (N + 1)).symm j)).sort.map fun m ↦
+              ι R (β ((finRotate (N + 1)).symm j) m)).prod *
+            (IsNilpotent.exp (Q j) * X j) *
+            CliffordAlgebra.reverse (((I j).sort.map fun m ↦ ι R (α j m)).prod)) := by
+  have hQn (j : Fin (N + 1)) : IsNilpotent (Q j) :=
+    isNilpotent_of_mem_exteriorPower (Pi.basisFun R (κ ×ₗ Fin 2)) two_ne_zero (hQ j)
+  have hQc (j : Fin (N + 1)) (y) : Commute (map (blockEmb j) (Q j)) y :=
+    ((Subalgebra.mem_center_iff.1
+      (mem_center_of_mem_exteriorPower_two (map_mem_exteriorPower _ (hQ j)))) y).symm
+  have hQs : IsNilpotent (∑ j, map (blockEmb j) (Q j)) :=
+    Commute.isNilpotent_sum (fun j _ ↦ (hQn j).map _) fun i j _ _ ↦ hQc i _
+  have hC : IsNilpotent (∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
+      ι R (blockEmb (finRotate (N + 1) j) (β j m)))) := by
+    have h := isNilpotent_sum_smul_ι_mul_ι (R := R) (Finset.univ : Finset (Fin (N + 1) × K))
+      (fun p ↦ c p.1 p.2) (fun p ↦ blockEmb p.1 (α p.1 p.2))
+      (fun p ↦ blockEmb (finRotate (N + 1) p.1) (β p.1 p.2))
+    rw [← Fintype.sum_prod_type']
+    exact h
+  have hX' (j : Fin (N + 1)) : IsNilpotent.exp (map (blockEmb j) (Q j)) *
+      map (blockEmb j) (X j) = map (blockEmb j) (IsNilpotent.exp (Q j) * X j) := by
+    rw [map_mul, IsNilpotent.map_exp (hQn j)]
+  rw [add_comm (∑ j, map (blockEmb j) (Q j)), IsNilpotent.exp_add_of_commute
+      (Commute.sum_right _ _ _ fun j _ ↦ (hQc j _).symm) hC hQs, mul_assoc,
+    IsNilpotent.exp_sum_eq_prod_ofFn _ (fun j ↦ (hQn j).map _) (fun i j ↦ hQc i _),
+    List.prod_ofFn_mul_prod_ofFn_of_commute _ _
+      (fun j y ↦ IsNilpotent.commute_exp_left (hQc j y))]
+  simp only [hX']
+  exact berezin_exp_mul_cycle _ (fun j ↦ Subalgebra.mul_mem _
+    (exp_mem_even (mem_even_of_mem_exteriorPower_two (hQ j))) (hX j)) c α β
+
+/-- **The transfer-matrix form of a Gaussian Berezin integral on a cycle of blocks**: with
+block quadratic forms `Qⱼ` and crossing pairs `c_{j m} ι(α_{j m}) ι(β_{j m})` between the
+blocks `j` and `j + 1` (cyclically),
+`∫ exp (∑ⱼ Qⱼ + ∑ⱼ ∑ₘ c_{j m} ι(α_{j m}) ι(β_{j m})) =
+  ∑_I (∏ⱼ ∏_{m ∈ Iⱼ} c_{j m}) (-1)^{|I_last|} ∏ⱼ ∫ β_{I_{j-1}} exp(Qⱼ) ᵗα_{Iⱼ}`. -/
+theorem berezin_exp_cycle {K : Type*} [Fintype K] [LinearOrder K]
+    (Q : Fin (N + 1) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hQ : ∀ j, Q j ∈ ⋀[R]^2 (κ ×ₗ Fin 2 → R)) (c : Fin (N + 1) → K → R)
+    (α β : Fin (N + 1) → K → (κ ×ₗ Fin 2 → R)) :
+    berezin (Pi.basisFun R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2))
+        (IsNilpotent.exp (∑ j, map (blockEmb j) (Q j) +
+          ∑ j, ∑ m, c j m • (ι R (blockEmb j (α j m)) *
+            ι R (blockEmb (finRotate (N + 1) j) (β j m))))) =
+      ∑ I : Fin (N + 1) → Finset K, (∏ j, ∏ m ∈ I j, c j m) * (-1) ^ (I (Fin.last N)).card *
+        ∏ j, berezin (Pi.basisFun R (κ ×ₗ Fin 2))
+          (((I ((finRotate (N + 1)).symm j)).sort.map fun m ↦
+              ι R (β ((finRotate (N + 1)).symm j) m)).prod *
+            IsNilpotent.exp (Q j) *
+            CliffordAlgebra.reverse (((I j).sort.map fun m ↦ ι R (α j m)).prod)) := by
+  have h := berezin_exp_add_mul_cycle Q hQ (fun _ ↦ 1) (fun _ ↦ Subalgebra.one_mem _) c α β
+  simp only [map_one, List.ofFn_const, List.prod_replicate, one_pow, mul_one] at h
+  exact h
 
 end ExteriorAlgebra
