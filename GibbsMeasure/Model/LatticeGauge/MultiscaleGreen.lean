@@ -840,26 +840,24 @@ section CellBox
 
 variable {L : ℕ}
 
+omit [DecidableEq ι] in
 /-- The coordinates of a corner of a block of side `L ^ j` are multiples of `L ^ j`. -/
-theorem val_layerCorner_eq (hL : 0 < L) (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
-    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
-      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (μ : ι) :
+theorem val_layerCorner_eq {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (μ : ι) :
     (c μ).val = (c μ).val / L ^ layer k Ω c * L ^ layer k Ω c := by
   have h := congrArg (fun x : ι → ZMod n ↦ (x μ).val) hc
   simp only [layerCorner] at h
   rw [val_blockCorner] at h
   exact h.symm
 
+omit [DecidableEq ι] in
 /-- The sites of the box of side `L ^ j(c)` at a corner `c` do not wrap around. -/
-theorem val_cornerBoxSite_layer (hL : 0 < L) (hLn : L ^ k ∣ n)
-    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
-    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
-      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+theorem val_cornerBoxSite_layer (hL : 0 < L) (hLn : L ^ k ∣ n) {c : ι → ZMod n}
+    (hc : layerCorner L k Ω c = c)
     (i : ι → Fin (L ^ layer k Ω c)) (μ : ι) :
     (cornerBoxSite c i μ).val = (c μ).val + i μ ∧ (c μ).val + i μ < n := by
   have hb : 0 < L ^ layer k Ω c := pow_pos hL _
   have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
-  have hcv := val_layerCorner_eq hL hΩ hblock hc μ
+  have hcv := val_layerCorner_eq hc μ
   have hle : (c μ).val + L ^ layer k Ω c ≤ n := by
     obtain ⟨r, hr⟩ := hdvd
     have h1 : (c μ).val < n := ZMod.val_lt _
@@ -885,6 +883,7 @@ theorem val_cornerBoxSite_layer (hL : 0 < L) (hLn : L ^ k ∣ n)
   rw [ZMod.val_add_of_lt (by rw [ZMod.val_natCast_of_lt hin]; exact hlt),
     ZMod.val_natCast_of_lt hin]
 
+omit [DecidableEq ι] in
 /-- **The box of a corner is its cell**: `c + i` has corner `c`. -/
 theorem layerCorner_cornerBoxSite (hL : 0 < L) (hLn : L ^ k ∣ n)
     (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
@@ -893,7 +892,7 @@ theorem layerCorner_cornerBoxSite (hL : 0 < L) (hLn : L ^ k ∣ n)
     (i : ι → Fin (L ^ layer k Ω c)) : layerCorner L k Ω (cornerBoxSite c i) = c := by
   rw [layerCorner_eq_iff hL hΩ hblock hc, blockCorner_eq_iff hL]
   intro μ
-  rw [(val_cornerBoxSite_layer hL hLn hΩ hblock hc i μ).1, val_layerCorner_eq hL hΩ hblock hc μ]
+  rw [(val_cornerBoxSite_layer hL hLn hc i μ).1, val_layerCorner_eq hc μ]
   have hb : 0 < L ^ layer k Ω c := pow_pos hL _
   rw [Nat.mul_div_cancel _ hb, Nat.add_comm, Nat.add_mul_div_right _ _ hb,
     Nat.div_eq_of_lt (i μ).2, zero_add]
@@ -903,6 +902,7 @@ def cellOffset {L : ℕ} (hL : 0 < L) (k : ℕ) (Ω : ℕ → Finset (ι → ZMo
     ι → Fin (L ^ layer k Ω c) :=
   fun μ ↦ ⟨(x μ - c μ).val % L ^ layer k Ω c, Nat.mod_lt _ (pow_pos hL _)⟩
 
+omit [DecidableEq ι] in
 /-- The box sites and the offsets are inverse on the cell. -/
 theorem cornerBoxSite_cellOffset (hL : 0 < L) (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
     (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
@@ -912,7 +912,7 @@ theorem cornerBoxSite_cellOffset (hL : 0 < L) (hΩ : ∀ j, 1 ≤ j → j < k �
   have hbl := (layerCorner_eq_iff hL hΩ hblock hc).1 hx
   rw [blockCorner_eq_iff hL] at hbl
   funext μ
-  have hcv := val_layerCorner_eq hL hΩ hblock hc μ
+  have hcv := val_layerCorner_eq hc μ
   have hq := hbl μ
   have hle : (c μ).val ≤ (x μ).val := by
     rw [hcv, ← hq]
@@ -926,10 +926,8 @@ theorem cornerBoxSite_cellOffset (hL : 0 < L) (hΩ : ∀ j, 1 ≤ j → j < k �
   simp only [cornerBoxSite, cellOffset]
   rw [hsub, Nat.mod_eq_of_lt hlt, ← hsub, ZMod.natCast_zmod_val, add_sub_cancel]
 
-theorem cellOffset_cornerBoxSite (hL : 0 < L) (hLn : L ^ k ∣ n)
-    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
-    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
-      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+omit [DecidableEq ι] in
+theorem cellOffset_cornerBoxSite (hL : 0 < L) (hLn : L ^ k ∣ n) {c : ι → ZMod n}
     (i : ι → Fin (L ^ layer k Ω c)) : cellOffset hL k Ω c (cornerBoxSite c i) = i := by
   funext μ
   have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
@@ -946,7 +944,7 @@ theorem sum_filter_layerCorner_eq {M : Type*} [AddCommMonoid M] (hL : 0 < L) (hL
     ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), g x =
       ∑ i : ι → Fin (L ^ layer k Ω c), g (cornerBoxSite c i) := by
   refine sum_nbij' (cellOffset hL k Ω c) (cornerBoxSite c) (fun _ _ ↦ mem_univ _)
-    (fun i _ ↦ ?_) (fun x hx ↦ ?_) (fun i _ ↦ cellOffset_cornerBoxSite hL hLn hΩ hblock hc i)
+    (fun i _ ↦ ?_) (fun x hx ↦ ?_) (fun i _ ↦ cellOffset_cornerBoxSite hL hLn i)
     (fun x hx ↦ ?_)
   · rw [mem_filter]
     exact ⟨mem_univ _, layerCorner_cornerBoxSite hL hLn hΩ hblock hc i⟩
