@@ -785,6 +785,65 @@ structure IsMultiscaleGeometry (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
   nested : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j
   block : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j → y ∈ Ω j
 
+omit [DecidableEq κ] in
+/-- **Perturbing an averaging of the cells.** If `Q₀` is an averaging of the cells with lower
+bound `γ₀`, and `Q` reads each cell only on its sites, has entries at most `1` and on every cell
+`‖(Q₀ v)(c, ·)‖ ≤ ‖(Q v)(c, ·)‖ + δ ∑_{x ∈ cell} ‖v x‖`, then `Q` is an averaging of the cells
+with lower bound `γ₀ / 2 - a δ²`. -/
+theorem IsCellAverage.of_norm_le_add {Q₀ : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ}
+    {γ₀ : ℝ} (hgeom : IsMultiscaleGeometry L k Ω) (ha : 0 ≤ a)
+    (hQ₀ : IsCellAverage L k Ω U Q₀ a γ₀)
+    (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hent : ∀ b y, ‖Q b y‖ ≤ 1)
+    {δ : ℝ} (hδ : ∀ v : (ι → ZMod n) × κ → ℂ, ∀ c, layerCorner L k Ω c = c →
+      Real.sqrt (∑ i, ‖(Q₀ *ᵥ v) (c, i)‖ ^ 2) ≤ Real.sqrt (∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2) +
+        δ * ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖) :
+    IsCellAverage L k Ω U Q a (γ₀ / 2 - a * δ ^ 2) := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hL0 : 0 < L := hL
+  refine ⟨hsupp, hent, fun v c hc ↦ ?_⟩
+  set s := univ.filter (fun x ↦ layerCorner L k Ω x = c)
+  set A := ∑ i, ‖(Q₀ *ᵥ v) (c, i)‖ ^ 2
+  set B := ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2
+  set S1 := ∑ x ∈ s, ‖euclideanField v x‖
+  set S2 := ∑ x ∈ s, ‖euclideanField v x‖ ^ 2
+  set ℓ := layerScale L k Ω c
+  have hℓ : 0 < ℓ := layerScale_pos hL0 c
+  have hA0 : 0 ≤ A := sum_nonneg fun _ _ ↦ by positivity
+  have hB0 : 0 ≤ B := sum_nonneg fun _ _ ↦ by positivity
+  have hS2 : 0 ≤ S2 := sum_nonneg fun _ _ ↦ by positivity
+  have hE : 0 ≤ cellEnergy L k Ω U c (euclideanField v) := cellEnergy_nonneg _ _ _
+  have hcard : (#s : ℝ) = ℓ ^ Fintype.card ι := card_filter_layerCorner_eq hL0 hLn hΩ hblock hc
+  have hCS : S1 ^ 2 ≤ ℓ ^ Fintype.card ι * S2 := by
+    rw [← hcard]
+    exact sq_sum_le_card_mul_sum_sq
+  -- `A ≤ 2 B + 2 δ² ℓ^d S2`
+  have hAB : A ≤ 2 * B + 2 * δ ^ 2 * (ℓ ^ Fintype.card ι * S2) := by
+    have h1 := hδ v c hc
+    have h2 : 0 ≤ Real.sqrt B + δ * S1 := (Real.sqrt_nonneg A).trans h1
+    have h3 : A ≤ (Real.sqrt B + δ * S1) ^ 2 := by
+      rw [← Real.sq_sqrt hA0]
+      exact pow_le_pow_left₀ (Real.sqrt_nonneg A) h1 2
+    have h4 : (Real.sqrt B + δ * S1) ^ 2 ≤ 2 * B + 2 * δ ^ 2 * S1 ^ 2 := by
+      have := Real.sq_sqrt hB0
+      nlinarith [sq_nonneg (Real.sqrt B - δ * S1)]
+    nlinarith [mul_le_mul_of_nonneg_left hCS (by positivity : (0 : ℝ) ≤ 2 * δ ^ 2)]
+  have h0 := hQ₀.cell v c hc
+  have hW : cellWeight L k Ω a c * (2 * δ ^ 2 * (ℓ ^ Fintype.card ι * S2)) =
+      2 * (a * δ ^ 2) / ℓ ^ 2 * S2 := by
+    rw [cellWeight, pow_add, show layerScale L k Ω c = ℓ from rfl]
+    field_simp
+  have hW0 : 0 ≤ cellWeight L k Ω a c := by rw [cellWeight]; positivity
+  have h5 : γ₀ / ℓ ^ 2 * S2 ≤ cellEnergy L k Ω U c (euclideanField v) +
+      2 * (cellWeight L k Ω a c * B) + 2 * (a * δ ^ 2) / ℓ ^ 2 * S2 := by
+    have := mul_le_mul_of_nonneg_left hAB hW0
+    rw [mul_add, hW] at this
+    linarith
+  have e : (γ₀ / 2 - a * δ ^ 2) / ℓ ^ 2 * S2 =
+      (γ₀ / ℓ ^ 2 * S2 - 2 * (a * δ ^ 2) / ℓ ^ 2 * S2) / 2 := by
+    field_simp
+  rw [e]
+  linarith
+
 /-- **Weighted `L²` decay of the multiscale covariant Green function** (T. Bałaban, CMP 99 (1985)
 (3.46), first bound, in `L²` and in units of the fine spacing). Let the averaging `Q` read each
 cell only on its sites, with entries at most `1`, and let the cells satisfy the lower bound
