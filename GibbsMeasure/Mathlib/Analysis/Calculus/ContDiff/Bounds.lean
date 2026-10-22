@@ -18,6 +18,8 @@ public import Mathlib.Analysis.Normed.Group.Bounded
   rescaled variables by the full derivative.
 * `IsCompact.exists_bound_iteratedFDeriv`: the derivatives of order `≤ N` of a function `C^N` on
   an open set `W` are bounded on every compact subset of `W`.
+* `norm_iteratedFDeriv_add_le`, `norm_iteratedFDeriv_sub_le`, `norm_iteratedFDeriv_neg`: the
+  triangle inequality for iterated derivatives at a point.
 * `norm_iteratedFDeriv_mul_le_of_le_zpow`: Leibniz with power weights. If
   `‖Dⁱ f(x)‖ ≤ C_f t^(α - i)` and `‖Dⁱ g(x)‖ ≤ C_g t^(β - i)` for `i ≤ N`, then
   `‖Dⁿ(f g)(x)‖ ≤ 2ⁿ C_f C_g t^(α + β - n)`: orders of singularity add under products.
@@ -79,6 +81,29 @@ theorem IsCompact.exists_bound_iteratedFDeriv {F : E → G} {W K : Set E} (hW : 
   refine ⟨∑ i ∈ Finset.range (N + 1), |C i|, fun i hi y hy ↦ (hC i hi y hy).trans ?_⟩
   exact (le_abs_self _).trans (Finset.single_le_sum (f := fun i ↦ |C i|) (fun _ _ ↦ abs_nonneg _)
     (Finset.mem_range.2 (Nat.lt_succ_of_le hi)))
+
+/-- `‖Dⁿ(f + g)(x)‖ ≤ ‖Dⁿ f(x)‖ + ‖Dⁿ g(x)‖` for `f`, `g` that are `Cⁿ` at `x`. -/
+theorem norm_iteratedFDeriv_add_le {f g : E → G} {x : E} {n : ℕ} (hf : ContDiffAt 𝕜 n f x)
+    (hg : ContDiffAt 𝕜 n g x) :
+    ‖iteratedFDeriv 𝕜 n (fun y ↦ f y + g y) x‖ ≤
+      ‖iteratedFDeriv 𝕜 n f x‖ + ‖iteratedFDeriv 𝕜 n g x‖ := by
+  change ‖iteratedFDeriv 𝕜 n (f + g) x‖ ≤ _
+  rw [iteratedFDeriv_add_apply hf hg]
+  exact norm_add_le _ _
+
+/-- `‖Dⁿ(f - g)(x)‖ ≤ ‖Dⁿ f(x)‖ + ‖Dⁿ g(x)‖` for `f`, `g` that are `Cⁿ` at `x`. -/
+theorem norm_iteratedFDeriv_sub_le {f g : E → G} {x : E} {n : ℕ} (hf : ContDiffAt 𝕜 n f x)
+    (hg : ContDiffAt 𝕜 n g x) :
+    ‖iteratedFDeriv 𝕜 n (fun y ↦ f y - g y) x‖ ≤
+      ‖iteratedFDeriv 𝕜 n f x‖ + ‖iteratedFDeriv 𝕜 n g x‖ := by
+  change ‖iteratedFDeriv 𝕜 n (f - g) x‖ ≤ _
+  rw [iteratedFDeriv_sub_apply hf hg]
+  exact norm_sub_le _ _
+
+theorem norm_iteratedFDeriv_neg {f : E → G} {x : E} {n : ℕ} :
+    ‖iteratedFDeriv 𝕜 n (fun y ↦ -f y) x‖ = ‖iteratedFDeriv 𝕜 n f x‖ := by
+  change ‖iteratedFDeriv 𝕜 n (-f) x‖ = _
+  rw [iteratedFDeriv_neg_apply, norm_neg]
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A]
 
