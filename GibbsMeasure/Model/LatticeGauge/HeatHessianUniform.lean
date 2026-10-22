@@ -855,6 +855,107 @@ theorem LinkFamily.exists_abs_properTimeKernel_le {lam : ℝ}
         rw [MeasureTheory.integral_const_mul, integral_Ioi_exp_neg_mul (by positivity)]
     _ = C * (4 / m) * E := by field_simp
 
+/-- **The proper-time transform of the coefficient along the constant curvature field is the
+coefficient of the proper-time kernel**: under diagonal dominance at `B = 0`, for `m > 0`,
+`-∫_0^∞ σ⁻¹ e^{-mσ} cf(Re hessHeat F σ, f) dσ = cf(K_m, f)`. -/
+theorem LinkFamily.integral_cfCoeffD_hessHeat {lam : ℝ}
+    (hμ : (F.addScalar (-(lam : ℂ))).zeroNorm ≤ lam) {m : ℝ} (hm : 0 < m) (f : ι → ι → ℝ) :
+    -∫ σ in Set.Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) *
+        cfCoeffD (fun b b' ↦ (hessHeat F σ b b').re) f = cfCoeffD (F.properTimeKernel m) f := by
+  obtain ⟨δ, hδ, C, hC, hb⟩ := F.exists_abs_properTimeIntegrand_le hμ hm
+  set a := affineField f
+  set Φ : ℝ := ∑ x, ∑ y, |f x y|
+  have hΦ : 0 ≤ Φ := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  have ha (l : LatticeLink (ι → ℤ) ι) : |a l| ≤ Φ * (1 + oneNorm l.site) := by
+    simpa using abs_affineField_le f l
+  set P := LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι
+  set E : P → ℝ := fun p ↦ Real.exp (-(δ * (oneNorm p.1.site + oneNorm p.2.site)))
+  set G : P → ℝ → ℝ := fun p σ ↦
+    σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ p.1 p.2).re * a p.1 * a p.2
+  have hG (p : P) (σ : ℝ) (hσ : 0 < σ) :
+      |G p σ| ≤ C * E p * |a p.1| * |a p.2| * Real.exp (-(m / 4 * σ)) := by
+    simp only [G, abs_mul]
+    have := hb σ hσ p.1 p.2
+    rw [abs_mul, abs_mul] at this
+    calc |σ⁻¹| * |Real.exp (-(m * σ))| * |(hessHeat F σ p.1 p.2).re| * |a p.1| * |a p.2|
+        ≤ C * E p * Real.exp (-(m / 4 * σ)) * |a p.1| * |a p.2| := by
+          gcongr
+      _ = _ := by ring
+  have hbint (p : P) : MeasureTheory.IntegrableOn
+      (fun σ : ℝ ↦ C * E p * |a p.1| * |a p.2| * Real.exp (-(m / 4 * σ))) (Set.Ioi 0) := by
+    have h0 : MeasureTheory.IntegrableOn
+        (fun σ : ℝ ↦ C * E p * |a p.1| * |a p.2| * Real.exp (-(m / 4) * σ)) (Set.Ioi 0) :=
+      (exp_neg_integrableOn_Ioi 0 (show 0 < m / 4 by positivity)).const_mul _
+    exact h0.congr_fun (fun σ _ ↦ by simp only [neg_mul]) measurableSet_Ioi
+  have hGcont (p : P) : ContinuousOn (G p) (Set.Ioi 0) :=
+    ((F.continuousOn_properTimeIntegrand m p.1 p.2).mul continuousOn_const).mul
+      continuousOn_const
+  have hGint (p : P) : MeasureTheory.IntegrableOn (G p) (Set.Ioi 0) := by
+    refine MeasureTheory.Integrable.mono' (hbint p)
+      ((hGcont p).aestronglyMeasurable measurableSet_Ioi) ?_
+    refine (MeasureTheory.ae_restrict_iff' measurableSet_Ioi).2
+      (Filter.Eventually.of_forall fun σ hσ ↦ ?_)
+    rw [Real.norm_eq_abs]
+    exact hG p σ hσ
+  have hGnorm (p : P) : ∫ σ in Set.Ioi (0 : ℝ), ‖G p σ‖ ≤
+      C * E p * |a p.1| * |a p.2| * (4 / m) := by
+    calc ∫ σ in Set.Ioi (0 : ℝ), ‖G p σ‖
+        ≤ ∫ σ in Set.Ioi (0 : ℝ), C * E p * |a p.1| * |a p.2| * Real.exp (-(m / 4 * σ)) :=
+          MeasureTheory.setIntegral_mono_on (hGint p).norm (hbint p) measurableSet_Ioi
+            fun σ hσ ↦ by rw [Real.norm_eq_abs]; exact hG p σ hσ
+      _ = C * E p * |a p.1| * |a p.2| * (1 / (m / 4)) := by
+          rw [MeasureTheory.integral_const_mul, integral_Ioi_exp_neg_mul (by positivity)]
+      _ = C * E p * |a p.1| * |a p.2| * (4 / m) := by field_simp
+  have hEsum : MomentSummable fun b b' : LatticeLink (ι → ℤ) ι ↦
+      Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) :=
+    MomentSummable.of_abs_le_exp (C := 1) hδ fun b b' ↦ by
+      rw [abs_of_pos (Real.exp_pos _), one_mul, neg_mul]
+  have hsum : Summable fun p : P ↦ ∫ σ in Set.Ioi (0 : ℝ), ‖G p σ‖ := by
+    refine Summable.of_nonneg_of_le (fun p ↦ MeasureTheory.integral_nonneg fun _ ↦
+      norm_nonneg _) hGnorm ?_
+    refine (hEsum.mul_left (C * Φ ^ 2 * (4 / m))).of_nonneg_of_le (fun p ↦ by positivity)
+      fun p ↦ ?_
+    have h1 := ha p.1
+    have h2 := ha p.2
+    have n1 := oneNorm_nonneg p.1.site
+    have n2 := oneNorm_nonneg p.2.site
+    have hEp : 0 ≤ E p := (Real.exp_pos _).le
+    have hprod : |a p.1| * |a p.2| ≤ Φ ^ 2 * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2 := by
+      calc |a p.1| * |a p.2| ≤ (Φ * (1 + oneNorm p.1.site)) * (Φ * (1 + oneNorm p.2.site)) :=
+            mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
+        _ ≤ Φ ^ 2 * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2 := by
+            have : (1 + oneNorm p.1.site) * (1 + oneNorm p.2.site) ≤
+                (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2 := by nlinarith
+            calc Φ * (1 + oneNorm p.1.site) * (Φ * (1 + oneNorm p.2.site))
+                = Φ ^ 2 * ((1 + oneNorm p.1.site) * (1 + oneNorm p.2.site)) := by ring
+              _ ≤ _ := mul_le_mul_of_nonneg_left this (by positivity)
+    calc C * E p * |a p.1| * |a p.2| * (4 / m)
+        = C * (4 / m) * E p * (|a p.1| * |a p.2|) := by ring
+      _ ≤ C * (4 / m) * E p * (Φ ^ 2 * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2) :=
+          mul_le_mul_of_nonneg_left hprod (by positivity)
+      _ = C * Φ ^ 2 * (4 / m) * (|E p| * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2) := by
+          rw [abs_of_nonneg hEp]
+          ring
+  have hint := MeasureTheory.integral_tsum_of_summable_integral_norm
+    (μ := MeasureTheory.volume.restrict (Set.Ioi (0 : ℝ))) hGint hsum
+  have hcf (σ : ℝ) : σ⁻¹ * Real.exp (-(m * σ)) * cfCoeffD (fun b b' ↦ (hessHeat F σ b b').re) f =
+      1 / 2 * ∑' p : P, G p σ := by
+    rw [cfCoeffD, ← tsum_mul_left, ← tsum_mul_left, ← tsum_mul_left]
+    refine tsum_congr fun p ↦ ?_
+    simp only [G, a]
+    ring
+  have hKm (p : P) : ∫ σ in Set.Ioi (0 : ℝ), G p σ = -(F.properTimeKernel m p.1 p.2) * a p.1 *
+      a p.2 := by
+    simp only [G, LinkFamily.properTimeKernel, neg_neg]
+    rw [MeasureTheory.integral_mul_const, MeasureTheory.integral_mul_const]
+  simp_rw [hcf]
+  rw [MeasureTheory.integral_const_mul, ← hint, cfCoeffD]
+  simp_rw [hKm]
+  rw [← tsum_mul_left, ← tsum_mul_left, ← tsum_neg]
+  refine tsum_congr fun p ↦ ?_
+  simp only [a]
+  ring
+
 end Heat
 
 end LatticeGauge
