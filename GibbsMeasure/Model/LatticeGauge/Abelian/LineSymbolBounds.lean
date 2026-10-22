@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.Complex.Polydisc
 public import GibbsMeasure.Mathlib.Analysis.Complex.TrigonometricBounds
 public import GibbsMeasure.Mathlib.Analysis.PSeries.LatticeExp
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbol
@@ -876,5 +877,448 @@ theorem prod_inv_sq_le (m : ι → ℤ) :
   linarith
 
 end Weights
+
+/-! ### Alias sums on the rectangle -/
+
+section AliasSums
+
+variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+theorem norm_boxMeanSymbol_le {Cu : ℝ} {q : ι → ℂ} {m : ι → ℤ}
+    (hu : ∀ σ, ‖lineMeanSymbol n (q σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|) :
+    ‖boxMeanSymbol n q‖ ≤ Cu ^ Fintype.card ι * ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹ := by
+  rw [boxMeanSymbol, ← card_univ, ← prod_const, ← prod_mul_distrib]
+  refine (Finset.norm_prod_le _ _).trans
+    (Finset.prod_le_prod₀ (fun σ _ ↦ norm_nonneg _) fun σ _ ↦ ?_)
+  rw [← div_eq_mul_inv]
+  exact hu σ
+
+theorem zero_mem_blockOffsets (hn : n ≠ 0) : (0 : ι → ℤ) ∈ blockOffsets (ι := ι) n := by
+  rw [mem_blockOffsets]
+  intro σ
+  simp only [Pi.zero_apply]
+  constructor <;> omega
+
+/-- **`|X_μ| ≤ C^{2d+2} / c · (∑_k ⟨k⟩^{-β})^d`** from the alias bounds `|u(q_{m,σ})| ≤ C/⟨m_σ⟩`
+and `Re D(q_m) ≥ c |m|²`. -/
+theorem norm_aliasX_le {p : ι → ℂ} {Cu cD : ℝ} (hCu : 0 ≤ Cu) (hcD : 0 < cD)
+    (hu : ∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+      ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hD : ∀ m ∈ nonzeroAliases (ι := ι) n,
+      cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) (μ : ι) :
+    ‖aliasX n p μ‖ ≤ Cu ^ (2 * Fintype.card ι + 2) / cD *
+      (∑' k : ℤ, max 1 |(k : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ)))) ^
+        Fintype.card ι := by
+  have hβ : 1 < 1 + 2 / (Fintype.card ι + 1 : ℝ) := by
+    have : 0 < 2 / ((Fintype.card ι : ℝ) + 1) := by positivity
+    linarith
+  refine (norm_sum_le _ _).trans ?_
+  calc ∑ m ∈ nonzeroAliases (ι := ι) n, ‖boxMeanSymbol n (aliasPoint p m) ^ 2 *
+          lineMeanSymbol n (aliasPoint p m μ) ^ 2 / fineLapSymbol n (aliasPoint p m)‖
+      ≤ ∑ m ∈ nonzeroAliases (ι := ι) n, Cu ^ (2 * Fintype.card ι + 2) / cD *
+          ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
+        refine sum_le_sum fun m hm ↦ ?_
+        obtain ⟨hm0, hmb⟩ := mem_erase.1 hm
+        have hU := norm_boxMeanSymbol_le (hu m hmb)
+        have huμ : ‖lineMeanSymbol n (aliasPoint p m μ)‖ ≤ Cu :=
+          (hu m hmb μ).trans (div_le_self hCu (le_max_left _ _))
+        have hDm : cD ≤ ‖fineLapSymbol n (aliasPoint p m)‖ :=
+          (le_mul_of_one_le_right hcD.le (one_le_sum_sq hm0)).trans
+            ((hD m hm).trans (Complex.re_le_norm _))
+        rw [norm_div, norm_mul, norm_pow, norm_pow]
+        calc ‖boxMeanSymbol n (aliasPoint p m)‖ ^ 2 * ‖lineMeanSymbol n (aliasPoint p m μ)‖ ^ 2 /
+              ‖fineLapSymbol n (aliasPoint p m)‖
+            ≤ (Cu ^ Fintype.card ι * ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 * Cu ^ 2 / cD := by
+              gcongr
+          _ = Cu ^ (2 * Fintype.card ι + 2) / cD * (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 := by ring
+          _ ≤ _ := by gcongr; exact prod_inv_sq_le m
+    _ = Cu ^ (2 * Fintype.card ι + 2) / cD * ∑ m ∈ nonzeroAliases (ι := ι) n,
+          ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by rw [mul_sum]
+    _ ≤ _ := by gcongr; exact sum_prod_max_one_abs_rpow_le hβ _
+
+/-- **`|Y| ≤ C^{2d} / c² · (∑_k ⟨k⟩^{-β})^d`**. -/
+theorem norm_aliasY_le {p : ι → ℂ} {Cu cD : ℝ} (hCu : 0 ≤ Cu) (hcD : 0 < cD)
+    (hu : ∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+      ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hD : ∀ m ∈ nonzeroAliases (ι := ι) n,
+      cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) :
+    ‖aliasY n p‖ ≤ Cu ^ (2 * Fintype.card ι) / cD ^ 2 *
+      (∑' k : ℤ, max 1 |(k : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ)))) ^
+        Fintype.card ι := by
+  have hβ : 1 < 1 + 2 / (Fintype.card ι + 1 : ℝ) := by
+    have : 0 < 2 / ((Fintype.card ι : ℝ) + 1) := by positivity
+    linarith
+  refine (norm_sum_le _ _).trans ?_
+  calc ∑ m ∈ nonzeroAliases (ι := ι) n, ‖boxMeanSymbol n (aliasPoint p m) ^ 2 /
+          fineLapSymbol n (aliasPoint p m) ^ 2‖
+      ≤ ∑ m ∈ nonzeroAliases (ι := ι) n, Cu ^ (2 * Fintype.card ι) / cD ^ 2 *
+          ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
+        refine sum_le_sum fun m hm ↦ ?_
+        obtain ⟨hm0, hmb⟩ := mem_erase.1 hm
+        have hU := norm_boxMeanSymbol_le (hu m hmb)
+        have hDm : cD ≤ ‖fineLapSymbol n (aliasPoint p m)‖ :=
+          (le_mul_of_one_le_right hcD.le (one_le_sum_sq hm0)).trans
+            ((hD m hm).trans (Complex.re_le_norm _))
+        rw [norm_div, norm_pow, norm_pow]
+        calc ‖boxMeanSymbol n (aliasPoint p m)‖ ^ 2 / ‖fineLapSymbol n (aliasPoint p m)‖ ^ 2
+            ≤ (Cu ^ Fintype.card ι * ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 / cD ^ 2 := by gcongr
+          _ = Cu ^ (2 * Fintype.card ι) / cD ^ 2 * (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 := by ring
+          _ ≤ _ := by gcongr; exact prod_inv_sq_le m
+    _ = Cu ^ (2 * Fintype.card ι) / cD ^ 2 * ∑ m ∈ nonzeroAliases (ι := ι) n,
+          ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by rw [mul_sum]
+    _ ≤ _ := by gcongr; exact sum_prod_max_one_abs_rpow_le hβ _
+
+omit [Fintype ι] in
+theorem norm_aliasN_le [Fintype ι] {p : ι → ℂ} {BU Bu BD BX : ℝ} {μ : ι}
+    (hU : ‖boxMeanSymbol n p‖ ≤ BU) (hu : ‖lineMeanSymbol n (p μ)‖ ≤ Bu)
+    (hD : ‖fineLapSymbol n p‖ ≤ BD) (hX : ‖aliasX n p μ‖ ≤ BX) :
+    ‖aliasN n p μ‖ ≤ BU ^ 2 * Bu ^ 2 + BD * BX := by
+  have hBD : 0 ≤ BD := (norm_nonneg _).trans hD
+  rw [aliasN]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [norm_mul, norm_pow, norm_pow]
+    exact mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hU 2)
+      (pow_le_pow_left₀ (norm_nonneg _) hu 2) (by positivity) (by positivity)
+  · rw [norm_mul]
+    exact mul_le_mul hD hX (norm_nonneg _) hBD
+
+theorem norm_aliasNG_le {p : ι → ℂ} {BU BD BY : ℝ} (hU : ‖boxMeanSymbol n p‖ ≤ BU)
+    (hD : ‖fineLapSymbol n p‖ ≤ BD) (hY : ‖aliasY n p‖ ≤ BY) :
+    ‖aliasNG n p‖ ≤ BU ^ 2 + BD ^ 2 * BY := by
+  rw [aliasNG]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) hU 2
+  · rw [norm_mul, norm_pow]
+    exact mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hD 2) hY (norm_nonneg _) (by positivity)
+
+theorem norm_aliasPi_le {p : ι → ℂ} {BN Cs BX : ℝ} (hN : ∀ μ, ‖aliasN n p μ‖ ≤ BN)
+    (hs : ∀ μ, ‖fineSineSymbol n (p μ) ^ 2‖ ≤ Cs) (hX : ∀ μ, ‖aliasX n p μ‖ ≤ BX) :
+    ‖aliasPi n p‖ ≤ BN ^ Fintype.card ι +
+      Fintype.card ι * (Cs * BX * BN ^ (Fintype.card ι - 1)) := by
+  rw [aliasPi]
+  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+  · refine (Finset.norm_prod_le _ _).trans ?_
+    rw [← card_univ, ← prod_const]
+    exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun μ _ ↦ hN μ
+  · refine (norm_sum_le _ _).trans ?_
+    rw [← card_univ, ← nsmul_eq_mul, ← sum_const]
+    refine sum_le_sum fun μ _ ↦ ?_
+    rw [norm_mul, norm_mul]
+    have hP : ‖∏ ν ∈ univ.erase μ, aliasN n p ν‖ ≤ BN ^ (#(univ : Finset ι) - 1) := by
+      refine (Finset.norm_prod_le _ _).trans ?_
+      rw [← card_erase_of_mem (mem_univ μ), ← prod_const]
+      exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun ν _ ↦ hN ν
+    have hCs : 0 ≤ Cs := (norm_nonneg _).trans (hs μ)
+    have hBX : 0 ≤ BX := (norm_nonneg _).trans (hX μ)
+    exact mul_le_mul (mul_le_mul (hs μ) (hX μ) (norm_nonneg _) hCs) hP (norm_nonneg _)
+      (mul_nonneg hCs hBX)
+
+end AliasSums
+
+/-! ### Uniform bounds on the rectangle `|Re p| ≤ 5π/4`, `|Im p| ≤ c₂` -/
+
+section Rectangle
+
+/-- A slope of `sin` on `[0, 5π/8]`. -/
+theorem exists_sin_slope : ∃ a : ℝ, 0 < a ∧ ∀ x, 0 ≤ x → x ≤ 5 * π / 8 → a * x ≤ Real.sin x := by
+  have hθ : 0 < 5 * π / 8 := by positivity
+  have hθπ : 5 * π / 8 ≤ π := by linarith [Real.pi_pos]
+  exact ⟨Real.sin (5 * π / 8) / (5 * π / 8),
+    div_pos (Real.sin_pos_of_pos_of_lt_pi hθ (by linarith [Real.pi_pos])) hθ,
+    fun x hx hx' ↦ Real.div_mul_le_sin hθ hθπ hx hx'⟩
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+variable (ι) in
+/-- **Uniform bounds on a complex rectangle**, for every odd `n`: on `|Re p_τ| ≤ 5π/4`,
+`|Im p_τ| ≤ c₂`, the alias bounds `|u(q_{m,σ})| ≤ C_u / ⟨m_σ⟩`, `|d(q_{m,σ})| ≤ C_d ⟨m_σ⟩`,
+`Re D(q_m) ≥ c_D |m|²` (`m ≠ 0`), `Re D_0 ≥ c_D` when some `|Re p_σ| ≥ 3π/4`, and the bound `B`
+for `X_μ, Y, D_0, N_μ, N_G, Π`. -/
+theorem exists_rectangle_bounds :
+    ∃ c₂ > 0, c₂ ≤ 1 / 2 ∧ ∃ Cu Cd cD B : ℝ, 0 ≤ Cu ∧ 0 ≤ Cd ∧ 0 < cD ∧ 0 ≤ B ∧
+      ∀ n, Odd n → ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ 5 * π / 4) → (∀ τ, |(p τ).im| ≤ c₂) →
+        (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+          ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|) ∧
+        (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+          ‖fineDiffSymbol n (aliasPoint p m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|) ∧
+        (∀ m ∈ nonzeroAliases (ι := ι) n,
+          cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) ∧
+        (∀ σ, 3 * π / 4 ≤ |(p σ).re| → cD ≤ (fineLapSymbol n p).re) ∧
+        (∀ μ, ‖aliasX n p μ‖ ≤ B) ∧ ‖aliasY n p‖ ≤ B ∧ ‖fineLapSymbol n p‖ ≤ B ∧
+        (∀ μ, ‖aliasN n p μ‖ ≤ B) ∧ ‖aliasNG n p‖ ≤ B ∧ ‖aliasPi n p‖ ≤ B := by
+  obtain ⟨a, ha0, ha⟩ := exists_sin_slope
+  set d : ℕ := Fintype.card ι with hd_def
+  set K : ℝ := a ^ 2 * (3 * π / 4) ^ 2 with hK
+  have hK0 : 0 < K := by positivity
+  set c₂ : ℝ := min (1 / 2) (K / (8 * (d + 1))) with hc₂
+  have hc₂0 : 0 < c₂ := lt_min (by norm_num) (by positivity)
+  have hc₂1 : c₂ ≤ 1 / 2 := min_le_left _ _
+  have hc₂2 : c₂ ≤ K / (8 * (d + 1)) := min_le_right _ _
+  have hcd : 4 * (d : ℝ) * c₂ ^ 2 ≤ K / 2 := by
+    have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg _
+    have h1 : c₂ ^ 2 ≤ c₂ / 2 := by nlinarith
+    have h2 : (d : ℝ) * c₂ ≤ K / 8 := by
+      calc (d : ℝ) * c₂ ≤ d * (K / (8 * (d + 1))) := mul_le_mul_of_nonneg_left hc₂2 hd0
+        _ ≤ K / 8 := by
+          rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
+    calc 4 * (d : ℝ) * c₂ ^ 2 ≤ 4 * d * (c₂ / 2) := mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = 2 * (d * c₂) := by ring
+      _ ≤ 2 * (K / 8) := by gcongr
+      _ ≤ K / 2 := by linarith
+  set Cu : ℝ := Real.exp 1 * (1 + 8 / (3 * π * a))
+  set Cd : ℝ := (4 * π + 1) * Real.exp (2 * π)
+  set cD : ℝ := K / 2 with hcD_def
+  set T : ℝ := ∑' k : ℤ, max 1 |(k : ℝ)| ^ (-(1 + 2 / (d + 1 : ℝ)))
+  have hT : 0 ≤ T := tsum_nonneg fun k ↦ Real.rpow_nonneg (zero_le_one.trans (le_max_left _ _)) _
+  have hCu : 0 ≤ Cu := by positivity
+  have hCd : 0 ≤ Cd := by positivity
+  have hcD : 0 < cD := by positivity
+  set BX : ℝ := Cu ^ (2 * d + 2) / cD * T ^ d
+  set BY : ℝ := Cu ^ (2 * d) / cD ^ 2 * T ^ d
+  set BD : ℝ := d * Cd ^ 2
+  set BN : ℝ := (Cu ^ d) ^ 2 * Cu ^ 2 + BD * BX
+  set BG : ℝ := (Cu ^ d) ^ 2 + BD ^ 2 * BY
+  set BP : ℝ := BN ^ d + d * (Cd ^ 2 * BX * BN ^ (d - 1))
+  have hBX : 0 ≤ BX := by positivity
+  have hBY : 0 ≤ BY := by positivity
+  have hBD : 0 ≤ BD := by positivity
+  have hBN : 0 ≤ BN := by positivity
+  have hBG : 0 ≤ BG := by positivity
+  have hBP : 0 ≤ BP := by positivity
+  refine ⟨c₂, hc₂0, hc₂1, Cu, Cd, cD, BX + BY + BD + BN + BG + BP, hCu, hCd, hcD,
+    by positivity, ?_⟩
+  intro n hn p hp hpi
+  have hn0 : n ≠ 0 := hn.pos.ne'
+  have hpi' : ∀ σ, |(p σ).im| ≤ 1 / 2 := fun σ ↦ (hpi σ).trans hc₂1
+  -- the alias package at `p` and at `-p`
+  have pack : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ 5 * π / 4) → (∀ τ, |(q τ).im| ≤ c₂) →
+      (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+        ‖lineMeanSymbol n (aliasPoint q m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|) ∧
+      (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+        ‖fineDiffSymbol n (aliasPoint q m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|) ∧
+      ∀ m ∈ nonzeroAliases (ι := ι) n,
+        cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint q m)).re := by
+    intro q hq hqi
+    obtain ⟨h, rfl⟩ := hn
+    have hqi' : ∀ σ, |(q σ).im| ≤ 1 / 2 := fun σ ↦ (hqi σ).trans hc₂1
+    exact ⟨fun m hm σ ↦ norm_lineMeanSymbol_aliasPoint_le ha0 ha hq hqi' hm σ,
+      fun m hm σ ↦ norm_fineDiffSymbol_aliasPoint_le hq hqi' hm σ,
+      fun m hm ↦ re_fineLapSymbol_aliasPoint_ge ha0.le ha hq hqi hc₂1 hcd hm⟩
+  obtain ⟨hu, hdd, hD⟩ := pack p hp hpi
+  obtain ⟨-, hdd', -⟩ := pack (-p) (fun τ ↦ by simpa using hp τ) (fun τ ↦ by simpa using hpi τ)
+  have h0 := zero_mem_blockOffsets (ι := ι) hn0
+  have hu0 : ∀ σ, ‖lineMeanSymbol n (p σ)‖ ≤ Cu := fun σ ↦ by
+    simpa [aliasPoint_zero] using hu 0 h0 σ
+  have hd0 : ∀ σ, ‖fineDiffSymbol n (p σ)‖ ≤ Cd := fun σ ↦ by
+    simpa [aliasPoint_zero] using hdd 0 h0 σ
+  have hd0' : ∀ σ, ‖fineDiffSymbol n (-p σ)‖ ≤ Cd := fun σ ↦ by
+    simpa [aliasPoint_zero] using hdd' 0 h0 σ
+  have hU0 : ‖boxMeanSymbol n p‖ ≤ Cu ^ d := by
+    have := norm_boxMeanSymbol_le (n := n) (q := p) (m := 0) (Cu := Cu)
+      (fun σ ↦ by simpa using hu0 σ)
+    simpa using this
+  have hs : ∀ σ, ‖fineSineSymbol n (p σ) ^ 2‖ ≤ Cd ^ 2 := fun σ ↦ by
+    have : NeZero n := ⟨hn0⟩
+    rw [← fineDiffSymbol_mul_neg, norm_mul, sq]
+    exact mul_le_mul (hd0 σ) (hd0' σ) (norm_nonneg _) hCd
+  have hD0 : ‖fineLapSymbol n p‖ ≤ BD := by
+    rw [fineLapSymbol]
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ σ, ‖fineSineSymbol n (p σ) ^ 2‖ ≤ ∑ _σ : ι, Cd ^ 2 := sum_le_sum fun σ _ ↦ hs σ
+      _ = BD := by rw [sum_const, card_univ, nsmul_eq_mul]
+  have hX : ∀ μ, ‖aliasX n p μ‖ ≤ BX := norm_aliasX_le hCu hcD hu hD
+  have hY : ‖aliasY n p‖ ≤ BY := norm_aliasY_le hCu hcD hu hD
+  have hN : ∀ μ, ‖aliasN n p μ‖ ≤ BN := fun μ ↦ norm_aliasN_le hU0 (hu0 μ) hD0 (hX μ)
+  have hG : ‖aliasNG n p‖ ≤ BG := norm_aliasNG_le hU0 hD0 hY
+  have hP : ‖aliasPi n p‖ ≤ BP := norm_aliasPi_le hN hs hX
+  refine ⟨hu, hdd, hD, ?_, fun μ ↦ (hX μ).trans (by linarith), hY.trans (by linarith),
+    hD0.trans (by linarith), fun μ ↦ (hN μ).trans (by linarith), hG.trans (by linarith),
+    hP.trans (by linarith)⟩
+  -- `Re D_0 ≥ c_D` away from the origin
+  intro σ hσ
+  have hterm : ∀ τ, a ^ 2 * (p τ).re ^ 2 - 4 * c₂ ^ 2 ≤ (fineSineSymbol n (p τ) ^ 2).re := by
+    intro τ
+    have hnR : (1 : ℝ) ≤ n := Nat.one_le_cast.2 hn.pos
+    have h1 := re_fineSineSymbol_sq_ge hn0 ha0.le ha (s := p τ)
+      (by have := hp τ; nlinarith [Real.pi_pos]) (by have := hpi' τ; linarith)
+    have h2 : (p τ).im ^ 2 ≤ c₂ ^ 2 := by
+      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hpi τ) 2
+    linarith
+  have hσ2 : (3 * π / 4) ^ 2 ≤ (p σ).re ^ 2 := by
+    have := pow_le_pow_left₀ (by positivity) hσ 2
+    rwa [sq_abs] at this
+  rw [fineLapSymbol, Complex.re_sum]
+  calc cD = K - K / 2 := by ring
+    _ ≤ a ^ 2 * (p σ).re ^ 2 - 4 * d * c₂ ^ 2 := by
+        have := mul_le_mul_of_nonneg_left hσ2 (sq_nonneg a)
+        rw [hcD_def] at hcd
+        linarith
+    _ ≤ ∑ τ, (a ^ 2 * (p τ).re ^ 2 - 4 * c₂ ^ 2) := by
+        rw [sum_sub_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul]
+        have := single_le_sum (f := fun τ ↦ (p τ).re ^ 2) (fun _ _ ↦ sq_nonneg _) (mem_univ σ)
+        have := mul_le_mul_of_nonneg_left this (sq_nonneg a)
+        linarith
+    _ ≤ _ := sum_le_sum fun τ _ ↦ hterm τ
+
+end Rectangle
+
+/-! ### Analyticity -/
+
+section Differentiability
+
+variable (n : ℕ)
+
+@[fun_prop]
+theorem differentiable_lineMeanSymbol : Differentiable ℂ (lineMeanSymbol n) := by
+  unfold lineMeanSymbol; fun_prop
+
+@[fun_prop]
+theorem differentiable_fineSineSymbol : Differentiable ℂ (fineSineSymbol n) := by
+  unfold fineSineSymbol; fun_prop
+
+@[fun_prop]
+theorem differentiable_fineDiffSymbol : Differentiable ℂ (fineDiffSymbol n) := by
+  unfold fineDiffSymbol; fun_prop
+
+@[fun_prop]
+theorem differentiable_pathMeanSymbol : Differentiable ℂ (pathMeanSymbol n) := by
+  unfold pathMeanSymbol; fun_prop
+
+@[fun_prop]
+theorem differentiable_coarseDiffSymbol : Differentiable ℂ coarseDiffSymbol := by
+  unfold coarseDiffSymbol; fun_prop
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+@[fun_prop]
+theorem differentiable_aliasPoint (m : ι → ℤ) (σ : ι) :
+    Differentiable ℂ (fun q : ι → ℂ ↦ aliasPoint q m σ) := by
+  show Differentiable ℂ (fun q : ι → ℂ ↦ q σ + 2 * π * m σ)
+  fun_prop
+
+omit [DecidableEq ι] in
+theorem differentiable_boxMeanSymbol :
+    Differentiable ℂ (fun q : ι → ℂ ↦ boxMeanSymbol n q) := by
+  unfold boxMeanSymbol; fun_prop
+
+omit [DecidableEq ι] in
+theorem differentiable_fineLapSymbol :
+    Differentiable ℂ (fun q : ι → ℂ ↦ fineLapSymbol n q) := by
+  unfold fineLapSymbol; fun_prop
+
+omit [DecidableEq ι] in
+theorem differentiable_boxMeanSymbol_aliasPoint (m : ι → ℤ) :
+    Differentiable ℂ (fun q : ι → ℂ ↦ boxMeanSymbol n (aliasPoint q m)) := by
+  unfold boxMeanSymbol; fun_prop
+
+omit [DecidableEq ι] in
+theorem differentiable_fineLapSymbol_aliasPoint (m : ι → ℤ) :
+    Differentiable ℂ (fun q : ι → ℂ ↦ fineLapSymbol n (aliasPoint q m)) := by
+  unfold fineLapSymbol; fun_prop
+
+variable {n} {p : ι → ℂ}
+  (hD : ∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint p m) ≠ 0)
+include hD
+
+theorem differentiableAt_aliasX (μ : ι) : DifferentiableAt ℂ (fun q ↦ aliasX n q μ) p := by
+  unfold aliasX
+  refine DifferentiableAt.fun_sum fun m hm ↦ ?_
+  have h1 := (differentiable_boxMeanSymbol_aliasPoint n m).differentiableAt (x := p)
+  have h3 := (differentiable_fineLapSymbol_aliasPoint n m).differentiableAt (x := p)
+  have h := hD m hm
+  fun_prop (disch := exact h)
+
+theorem differentiableAt_aliasY : DifferentiableAt ℂ (fun q ↦ aliasY n q) p := by
+  unfold aliasY
+  refine DifferentiableAt.fun_sum fun m hm ↦ ?_
+  have h1 := (differentiable_boxMeanSymbol_aliasPoint n m).differentiableAt (x := p)
+  have h3 := (differentiable_fineLapSymbol_aliasPoint n m).differentiableAt (x := p)
+  have h := pow_ne_zero 2 (hD m hm)
+  fun_prop (disch := exact h)
+
+theorem differentiableAt_aliasN (μ : ι) : DifferentiableAt ℂ (fun q ↦ aliasN n q μ) p := by
+  unfold aliasN
+  have hX := differentiableAt_aliasX hD μ
+  have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+  have hL := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
+  fun_prop
+
+theorem differentiableAt_aliasNG : DifferentiableAt ℂ (fun q ↦ aliasNG n q) p := by
+  unfold aliasNG
+  have hY := differentiableAt_aliasY hD
+  have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+  have hL := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
+  fun_prop
+
+theorem differentiableAt_aliasPi : DifferentiableAt ℂ (fun q ↦ aliasPi n q) p := by
+  unfold aliasPi
+  have hN : ∀ μ, DifferentiableAt ℂ (fun q ↦ aliasN n q μ) p := differentiableAt_aliasN hD
+  have hX : ∀ μ, DifferentiableAt ℂ (fun q ↦ aliasX n q μ) p := differentiableAt_aliasX hD
+  fun_prop
+
+end Differentiability
+
+/-! ### The denominators on a strip of fixed width -/
+
+section Strip
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Schwarz's lemma on a polydisc**: a holomorphic `G` bounded by `B` on the rectangle
+`|Re q| < 5π/4`, `|Im q| < c₂`, with `|G| ≥ c` on the real cube `[-π, π]^ι`, has `|G| ≥ c/2` at
+every point within `ε` of the cube, `ε ≤ c₂/2`, `ε ≤ 3 c c₂ / (8 (B + 1))`. -/
+theorem half_le_norm_of_le_norm_ofReal {G : (ι → ℂ) → ℂ} {c₂ B c ε : ℝ} (hc₂ : 0 < c₂)
+    (hc₂' : c₂ ≤ π / 4) (hc : 0 < c) (hB : 0 ≤ B) (hε0 : 0 ≤ ε) (hε1 : ε ≤ c₂ / 2)
+    (hε2 : ε ≤ 3 * c * c₂ / (8 * (B + 1)))
+    (hG : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| < 5 * π / 4 ∧ |(q τ).im| < c₂) →
+      DifferentiableAt ℂ G q)
+    (hGB : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ 5 * π / 4 ∧ |(q τ).im| ≤ c₂) → ‖G q‖ ≤ B)
+    (hGc : ∀ x : ι → ℝ, (∀ τ, |x τ| ≤ π) → c ≤ ‖G (fun τ ↦ (x τ : ℂ))‖)
+    {p : ι → ℂ} {x : ι → ℝ} (hx : ∀ τ, |x τ| ≤ π) (hpx : ∀ τ, ‖p τ - x τ‖ ≤ ε) :
+    c / 2 ≤ ‖G p‖ := by
+  classical
+  set p' : ι → ℂ := fun τ ↦ (x τ : ℂ) with hp'
+  set P : Set (ι → ℂ) := Set.univ.pi fun _ : ι ↦ Metric.ball (0 : ℂ) c₂
+  have hball : ∀ z ∈ P, ∀ τ, |(p' τ + z τ).re| < 5 * π / 4 ∧ |(p' τ + z τ).im| < c₂ := by
+    intro z hz τ
+    have hzτ : ‖z τ‖ < c₂ := mem_ball_zero_iff.1 (hz τ (Set.mem_univ τ))
+    have h1 := Complex.abs_re_le_norm (z τ)
+    have h2 := Complex.abs_im_le_norm (z τ)
+    simp only [hp', Complex.add_re, Complex.ofReal_re, Complex.add_im, Complex.ofReal_im,
+      zero_add]
+    refine ⟨?_, by linarith⟩
+    calc |x τ + (z τ).re| ≤ |x τ| + |(z τ).re| := abs_add_le _ _
+      _ < 5 * π / 4 := by linarith [hx τ, Real.pi_pos]
+  have hdiff : DifferentiableOn ℂ (fun z ↦ G (p' + z)) P := by
+    intro z hz
+    have h := hG _ (hball z hz)
+    have h' : DifferentiableAt ℂ (fun z : ι → ℂ ↦ p' + z) z := by fun_prop
+    exact (h.comp z h').differentiableWithinAt
+  have hbd : ∀ z ∈ P, ‖G (p' + z)‖ ≤ B := fun z hz ↦
+    hGB _ fun τ ↦ ⟨(hball z hz τ).1.le, (hball z hz τ).2.le⟩
+  have key := norm_sub_le_of_halfPolydisc (f := fun z ↦ G (p' + z)) (d := fun _ ↦ c₂)
+    (fun _ ↦ hc₂) hdiff hbd (ξ := p - p') (ξ' := 0)
+    (fun τ ↦ (hpx τ).trans hε1) (fun τ ↦ by simp; positivity) (δ := ε / c₂) (by positivity)
+    (fun τ ↦ by
+      rw [div_mul_cancel₀ _ hc₂.ne']
+      simpa using hpx τ)
+  simp only [add_sub_cancel, add_zero] at key
+  have hGp' := hGc x hx
+  have hε3 : 4 / 3 * B * (ε / c₂) ≤ c / 2 := by
+    have h1 : ε / c₂ ≤ 3 * c / (8 * (B + 1)) := by
+      rw [div_le_iff₀ hc₂]
+      calc ε ≤ 3 * c * c₂ / (8 * (B + 1)) := hε2
+        _ = 3 * c / (8 * (B + 1)) * c₂ := by ring
+    calc 4 / 3 * B * (ε / c₂) ≤ 4 / 3 * B * (3 * c / (8 * (B + 1))) := by gcongr
+      _ = c / 2 * (B / (B + 1)) := by field_simp; ring
+      _ ≤ c / 2 := mul_le_of_le_one_right (by positivity)
+          (by rw [div_le_one (by positivity)]; linarith)
+  have h4 := norm_sub_norm_le (G p') (G p)
+  rw [norm_sub_rev] at h4
+  linarith
+
+end Strip
 
 end LatticeGauge.Abelian
