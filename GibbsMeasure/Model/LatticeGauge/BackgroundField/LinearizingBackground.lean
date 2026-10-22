@@ -23,11 +23,11 @@ with `‖F′(0) - Q‖ L^{d-1} ≤ 1/2`, which holds by the Cauchy estimate for
 **Bałaban's chart** (`mulChart`). The configurations near `V` are `exp (i B) V`; their generator
 `mulChart Z₀ B = -i log (exp (i B) exp (i Z₀))` (link by link, `NormedSpace.localLog`) satisfies
 `exp (i mulChart Z₀ B) = exp (i B) V` (`expField_mulChart`) on a ball uniform in the volume
-(`exists_ball_localLog`, `norm_exp_mul_exp_sub_one_le`), and the constraint reads only the
-configuration (`coarseLogC_congr`), so `Q̃_V(B) = Q̃(mulChart Z₀ B)` is the averaged constraint of
-`exp (i B) V`: the holomorphic double-contour average of the `Aˣ`-valued field `exp (i B) V`,
-analytic jointly in `(Z₀, B)` (`analyticAt_mulChart`), with `Q̃_V(B) = Q̃(B)` near `0` at `V = 1`
-(`eventually_mulChart_zero`).
+(`NormedSpace.exists_ball_localLog`, `NormedSpace.norm_exp_mul_exp_sub_one_le`), and the constraint
+reads only the configuration (`coarseLogC_congr`), so `Q̃_V(B) = Q̃(mulChart Z₀ B)` is the averaged
+constraint of `exp (i B) V`: the holomorphic double-contour average of the `Aˣ`-valued field
+`exp (i B) V`, analytic jointly in `(Z₀, B)` (`analyticAt_mulChart`), with `Q̃_V(B) = Q̃(B)` near
+`0` at `V = 1` (`eventually_mulChart_zero`).
 
 **Theorems.** `exists_uniform_linearizingChange_mulChart`: there are `r₀, b > 0` and `K ≥ 0`,
 depending on `d`, `L` and `A` only, such that on every torus and for every `‖Z₀‖ ≤ r₀` there are
@@ -121,33 +121,6 @@ theorem exists_uniform_linearizingChange_at (L : ℕ) [NeZero L] :
 
 section MulChart
 
-theorem norm_exp_mul_exp_sub_one_le (a b : A) :
-    ‖NormedSpace.exp a * NormedSpace.exp b - 1‖ ≤ Real.exp (‖a‖ + ‖b‖) - 1 := by
-  refine (NormedSpace.norm_mul_sub_one_le _ _).trans ?_
-  have h₁ := NormedSpace.norm_exp_sub_one_le a
-  have h₂ := NormedSpace.norm_exp_sub_one_le b
-  have := mul_le_mul (show 1 + ‖NormedSpace.exp a - 1‖ ≤ Real.exp ‖a‖ by linarith)
-    (show 1 + ‖NormedSpace.exp b - 1‖ ≤ Real.exp ‖b‖ by linarith) (by positivity) (by positivity)
-  rw [Real.exp_add]
-  linarith
-
-variable (A) in
-/-- **The local logarithm on a ball about `1`**: for some `ρ > 0` it is analytic on the ball of
-radius `ρ`, inverse to `exp` there, and `‖log a‖ ≤ (2 / ρ) ‖a - 1‖`. -/
-theorem exists_ball_localLog : ∃ ρ > 0, AnalyticOnNhd ℂ (NormedSpace.localLog ℂ A) (ball 1 ρ) ∧
-    ∀ a : A, ‖a - 1‖ < ρ → NormedSpace.exp (NormedSpace.localLog ℂ A a) = a ∧
-      ‖NormedSpace.localLog ℂ A a‖ ≤ 2 / ρ * ‖a - 1‖ := by
-  obtain ⟨ρ₁, hρ₁, han, hle⟩ := NormedSpace.exists_norm_localLog_le A
-  obtain ⟨δ, hδ, hδexp⟩ :=
-    Metric.eventually_nhds_iff_ball.1 (NormedSpace.localLog_spec ℂ A).2.2.2.2
-  have hm : 0 < min (ρ₁ / 2) δ := lt_min (by positivity) hδ
-  have hm₁ : min (ρ₁ / 2) δ ≤ ρ₁ / 2 := min_le_left _ _
-  refine ⟨min (ρ₁ / 2) δ, hm, han.mono (ball_subset_ball (by linarith)), fun a ha ↦ ⟨?_, ?_⟩⟩
-  · exact hδexp a (by rw [mem_ball, dist_eq_norm]; exact ha.trans_le (min_le_right _ _))
-  · refine (hle a (ha.le.trans hm₁)).trans ?_
-    gcongr
-    linarith
-
 variable {Y : Type*}
 
 /-- **Bałaban's chart at a background** `V = exp (i Z₀)`: the generator
@@ -240,7 +213,7 @@ theorem exists_uniform_linearizingChange_mulChart (L : ℕ) [NeZero L] :
             coarseLogC L N Z₀ + fderiv ℂ (fun B ↦ coarseLogC L N (mulChart Z₀ B)) 0 B ∧
           ‖D B‖ ≤ 2 * K * ‖B‖ ^ 2 := by
   obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC (ι := ι) (A := A) L
-  obtain ⟨ρ, hρ, hlogan, hlog⟩ := exists_ball_localLog A
+  obtain ⟨ρ, hρ, hlogan, hlog⟩ := NormedSpace.exists_ball_localLog A
   set c : ℝ := min (ρ / 2) (ρ * R / 4) with hc
   have hc0 : 0 < c := lt_min (by positivity) (by positivity)
   have hcρ : c < ρ := (min_le_left _ _).trans_lt (by linarith)
@@ -259,7 +232,7 @@ theorem exists_uniform_linearizingChange_mulChart (L : ℕ) [NeZero L] :
       (LatticeLink (ι → ZMod (L * N)) ι → A)) (hp : ‖p‖ < s)
       (l : LatticeLink (ι → ZMod (L * N)) ι) :
       ‖NormedSpace.exp (Complex.I • p.2 l) * NormedSpace.exp (Complex.I • p.1 l) - 1‖ < c := by
-    refine (norm_exp_mul_exp_sub_one_le _ _).trans_lt ?_
+    refine (NormedSpace.norm_exp_mul_exp_sub_one_le _ _).trans_lt ?_
     have h₁ : ‖Complex.I • p.2 l‖ ≤ ‖p‖ := by
       rw [norm_smul, Complex.norm_I, one_mul]
       exact (norm_le_pi_norm p.2 l).trans (norm_snd_le p)
