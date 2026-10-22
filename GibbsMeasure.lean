@@ -856,3 +856,6 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineLandau
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineBlock
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineCoercive
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauDecay
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpSubOne
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Logarithm
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedEven
