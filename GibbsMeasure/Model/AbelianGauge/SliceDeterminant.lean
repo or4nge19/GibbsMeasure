@@ -163,4 +163,67 @@ theorem det_chamberDirac_eq_sliceTransferWeight [Fintype T] {k : ℕ} (e : Fin (
   rw [hW, hB, hB, hτ]
   rfl
 
+/-! ### Bounds and measurability of the half-slab matrices -/
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq T] [DecidableEq Y] [Fintype Y] in
+theorem continuous_extendSpatial :
+    Continuous fun v : CubicalCell Y (Fin n) 1 → Circle ↦ (extendSpatial v : CubicalCell (T × Y)
+      (Fin (n + 1)) 1 → Circle) := by
+  refine continuous_pi fun b ↦ ?_
+  unfold extendSpatial
+  induction (linkEquiv.symm b).2 using Fin.cases with
+  | zero => exact continuous_const
+  | succ j => exact continuous_apply _
+
+theorem continuous_slabMatrix_apply (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+    (ρ M : ℝ) (ev : s → ℝ) (I I' : Finset (SlabIndex s n Y ×ₗ Fin 2)) :
+    Continuous fun v : CubicalCell Y (Fin n) 1 → Circle ↦
+      ExteriorAlgebra.weightedHalfSlabMatrix (linkWeight w ρ ev) (siteWeight w ρ ev)
+        (spatialBlock τ e' γ w ρ M v) I I' := by
+  have hB : Continuous fun v : CubicalCell Y (Fin n) 1 → Circle ↦ spatialBlock τ e' γ w ρ M v :=
+    ((continuous_chamberDirac (timeHom τ e') γ w ρ M).comp
+      continuous_extendSpatial).matrix_submatrix _ _
+  simp only [ExteriorAlgebra.weightedHalfSlabMatrix, ExteriorAlgebra.fockWeight, mul_diagonal,
+    diagonal_mul]
+  exact (continuous_const.mul ((ExteriorAlgebra.continuous_halfSlabMatrix I I').comp hB)).mul
+    continuous_const
+
+theorem exists_norm_slabMatrix_le (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+    (ρ M : ℝ) (ev : s → ℝ) (bgs : CubicalCell Y (Fin n) 1 → Circle) :
+    ∃ C, ∀ (v : Configuration e' r 1) I I', ‖slabMatrix τ e' γ w ρ M ev bgs v I I'‖ ≤ C := by
+  set G : (CubicalCell Y (Fin n) 1 → Circle) →
+      (Finset (SlabIndex s n Y ×ₗ Fin 2) × Finset (SlabIndex s n Y ×ₗ Fin 2) → ℂ) :=
+    fun v p ↦ ExteriorAlgebra.weightedHalfSlabMatrix (linkWeight w ρ ev) (siteWeight w ρ ev)
+      (spatialBlock τ e' γ w ρ M v) p.1 p.2
+  have hG : Continuous G :=
+    continuous_pi fun p ↦ continuous_slabMatrix_apply τ e' γ w ρ M ev p.1 p.2
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hG.continuousOn
+  exact ⟨C, fun v I I' ↦ (norm_le_pi_norm (G (bgs * linkField v)) (I, I')).trans
+    (hC _ (Set.mem_univ _))⟩
+
+omit [DecidableEq T] [DecidableEq Y] [Fintype Y] [Fintype s] [DecidableEq s] in
+/-- A continuous function of the link field is measurable on the configurations. -/
+theorem measurable_comp_linkField {Z : Type*} [TopologicalSpace Z] [MeasurableSpace Z]
+    [BorelSpace Z] {X ι : Type*} [AddCommGroup X] [Finite X] [LinearOrder ι]
+    [Fintype ι] {e : ι → X}
+    {G : (CubicalCell X ι 1 → Circle) → Z} (hG : Continuous G) :
+    Measurable fun v : Configuration e r 1 ↦ G (linkField v) := by
+  have := Fintype.ofFinite X
+  refine measurable_from_quotient.2 ?_
+  change Measurable fun q : (CubicalCell X ι 1 → ℝ) × cocycles ℤ e (1 + 1) ↦
+    G (fun b ↦ Circle.exp (2 * Real.pi / r * q.1 b))
+  exact (hG.comp (continuous_pi fun b ↦ Circle.exp.continuous.comp
+    (continuous_const.mul (continuous_apply b)))).measurable.comp measurable_fst
+
+theorem measurable_slabMatrix_apply (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+    (ρ M : ℝ) (ev : s → ℝ) (bgs : CubicalCell Y (Fin n) 1 → Circle)
+    (I I' : Finset (SlabIndex s n Y ×ₗ Fin 2)) :
+    Measurable fun v : Configuration e' r 1 ↦ slabMatrix τ e' γ w ρ M ev bgs v I I' := by
+  have h : Continuous fun v : CubicalCell Y (Fin n) 1 → Circle ↦
+      ExteriorAlgebra.weightedHalfSlabMatrix (linkWeight w ρ ev) (siteWeight w ρ ev)
+        (spatialBlock τ e' γ w ρ M (bgs * v)) I I' :=
+    (continuous_slabMatrix_apply τ e' γ w ρ M ev I I').comp (continuous_const.mul continuous_id)
+  have hm := measurable_comp_linkField (e := e') (r := r) h
+  exact hm
+
 end AbelianGauge
