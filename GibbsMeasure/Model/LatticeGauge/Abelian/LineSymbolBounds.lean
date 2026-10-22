@@ -939,12 +939,6 @@ theorem norm_boxMeanSymbol_le {Cu : ℝ} {q : ι → ℂ} {m : ι → ℤ}
   rw [← div_eq_mul_inv]
   exact hu σ
 
-theorem zero_mem_blockOffsets (hn : n ≠ 0) : (0 : ι → ℤ) ∈ blockOffsets (ι := ι) n := by
-  rw [mem_blockOffsets]
-  intro σ
-  simp only [Pi.zero_apply]
-  constructor <;> omega
-
 /-- **`|X_μ| ≤ C^{2d+2} / c · (∑_k ⟨k⟩^{-β})^d`** from the alias bounds `|u(q_{m,σ})| ≤ C/⟨m_σ⟩`
 and `Re D(q_m) ≥ c |m|²`. -/
 theorem norm_aliasX_le {p : ι → ℂ} {Cu cD : ℝ} (hCu : 0 ≤ Cu) (hcD : 0 < cD)

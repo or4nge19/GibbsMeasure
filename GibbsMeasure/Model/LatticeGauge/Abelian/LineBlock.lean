@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineLandau
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbol
 
 /-!
 # One block step of the straight-line Landau minimiser
@@ -200,13 +201,6 @@ theorem torusAxialAverage_zero_offset (A : LatticeLink (ι → ZMod (L * N)) ι 
 
 variable [NeZero L] [NeZero N]
 
-omit [NeZero N] in
-theorem zero_mem_blockOffsets : (0 : ι → ℤ) ∈ blockOffsets L :=
-  mem_blockOffsets.2 fun _ ↦ by
-    have := NeZero.pos L
-    simp only [Pi.zero_apply]
-    omega
-
 variable (L N) in
 /-- **The gauge into the averaged axial gauge**: on the block `z`, `μ (z + n) = τ A (z, n)` minus
 its block mean; `Q μ = 0` (`torusSiteAverage_axialGaugePotential`) and `τ (A - ∇ μ) = 0`
@@ -263,9 +257,10 @@ theorem torusAxialAverage_sub_gradient_axialGaugePotential
     (A : LatticeLink (ι → ZMod (L * N)) ι → ℝ) :
     torusAxialAverage L N (A - gradient (Pi.single · 1) (axialGaugePotential L N A)) = 0 := by
   ext ⟨z, n⟩
-  have h0 := axialGaugePotential_apply_center_add A z ⟨0, zero_mem_blockOffsets⟩
+  have h0 := axialGaugePotential_apply_center_add A z ⟨0, zero_mem_blockOffsets (NeZero.ne L)⟩
   have hc : (torusBlockCenter L N z + fun ν ↦
-      (((⟨0, zero_mem_blockOffsets⟩ : (blockOffsets L : Finset (ι → ℤ))) : ι → ℤ) ν :
+      (((⟨0, zero_mem_blockOffsets (NeZero.ne L)⟩ : (blockOffsets L : Finset (ι → ℤ))) :
+        ι → ℤ) ν :
         ZMod (L * N))) = torusBlockCenter L N z := by
     ext ν
     simp

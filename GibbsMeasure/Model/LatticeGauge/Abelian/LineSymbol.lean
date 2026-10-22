@@ -161,6 +161,14 @@ end Identities
 
 /-! ### Several directions and the aliases -/
 
+/-- The centre offset `0` lies in the box of a block of positive side. -/
+theorem zero_mem_blockOffsets {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] (hn : n ≠ 0) :
+    (0 : ι → ℤ) ∈ blockOffsets (ι := ι) n := by
+  rw [mem_blockOffsets]
+  intro σ
+  simp only [Pi.zero_apply]
+  constructor <;> omega
+
 section Alias
 
 variable (n : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
