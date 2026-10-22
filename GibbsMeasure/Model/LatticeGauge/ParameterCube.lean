@@ -22,6 +22,8 @@ of the corner) lies in the parameter cube of `c`.
   consecutive sites are at most `D / s + 4`.
 * `card_paramCubesMeeting_straightSegment_le`: a straight segment of `D` steps meets at most
   `4^{d-1} (D / s + 4)` parameter cubes.
+* `card_paramCubesMeeting_singleton_le`, `card_paramCubesMeeting_le`: a site lies in at most
+  `4^d` parameter cubes, a finite set `S` meets at most `#S · 4^d`.
 * `rectilinearPath` (the sites of the path from `p` with offsets `w`, coordinate by coordinate in
   the order of `ι`) and `card_paramCubesMeeting_rectilinearPath_le`: it meets at most
   `4^{d-1} (∑_μ |w_μ| / s + 4 d)` parameter cubes, i.e. `O(1 + |w|₁ / s)`: the count behind the
@@ -258,6 +260,39 @@ theorem paramCubesMeeting_mono [NeZero K] {S T : Finset (ι → ZMod n)} (h : S 
     paramCubesMeeting s K S ⊆ paramCubesMeeting s K T := fun c hc ↦ by
   obtain ⟨x, hx, hcx⟩ := mem_paramCubesMeeting.1 hc
   exact mem_paramCubesMeeting.2 ⟨x, h hx, hcx⟩
+
+/-- **A site lies in at most `4^d` parameter cubes.** -/
+theorem card_paramCubesMeeting_singleton_le [NeZero n] [NeZero K] (hn : s * K = n) (hs : 0 < s)
+    (x : ι → ZMod n) : #(paramCubesMeeting s K {x}) ≤ 4 ^ Fintype.card ι := by
+  set t : ι → Finset (ZMod K) := fun μ ↦ univ.filter fun c : ZMod K ↦
+    circleDist (x μ - cubeCorner s n c) ≤ s
+  have hsub : paramCubesMeeting s K {x} ⊆ Fintype.piFinset t := by
+    intro c hc
+    obtain ⟨y, hy, hcy⟩ := mem_paramCubesMeeting.1 hc
+    rw [mem_singleton] at hy
+    subst hy
+    rw [Fintype.mem_piFinset]
+    intro μ
+    simp only [t, mem_filter, mem_univ, true_and]
+    exact hcy μ
+  have ht : ∀ μ, #(t μ) ≤ 4 := fun μ ↦ by
+    have h := card_filter_window_le hn hs (x μ) 0
+    have h' : (#(t μ) : ℝ) ≤ 4 := by simpa using h
+    exact_mod_cast h'
+  calc #(paramCubesMeeting s K {x}) ≤ #(Fintype.piFinset t) := card_le_card hsub
+    _ = ∏ μ, #(t μ) := Fintype.card_piFinset t
+    _ ≤ ∏ _μ : ι, 4 := prod_le_prod fun μ _ ↦ ht μ
+    _ = 4 ^ Fintype.card ι := by rw [prod_const, card_univ]
+
+/-- **A finite set of sites meets at most `4^d` parameter cubes per site.** -/
+theorem card_paramCubesMeeting_le [NeZero n] [NeZero K] (hn : s * K = n) (hs : 0 < s)
+    (S : Finset (ι → ZMod n)) : #(paramCubesMeeting s K S) ≤ #S * 4 ^ Fintype.card ι := by
+  conv_lhs => rw [← biUnion_singleton_eq_self (s := S)]
+  rw [paramCubesMeeting_biUnion]
+  refine card_biUnion_le.trans ?_
+  calc ∑ x ∈ S, #(paramCubesMeeting s K {x}) ≤ ∑ _x ∈ S, 4 ^ Fintype.card ι :=
+        sum_le_sum fun x _ ↦ card_paramCubesMeeting_singleton_le hn hs x
+    _ = #S * 4 ^ Fintype.card ι := by rw [sum_const, smul_eq_mul]
 
 variable [LinearOrder ι]
 
