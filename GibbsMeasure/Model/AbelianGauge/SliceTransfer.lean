@@ -34,12 +34,13 @@ every flux sector at once:
 * `heatFibre`: the fibre density `g_t^♯` of the product heat kernel `∏_b g_t(x_b)`
   (`ProbabilityTheory.gaussianPDFReal 0 t`), with `∫ g_t^♯ = 1` and `g_t^♯ ≤ C^{#cells}`,
   `C = sup_y ∑_j g_t(y + r j)` (`heatFibre_le`, `lintegral_heatFibre`).
-* `memLp_halfKernel_mul_magnetic`: **[LP] `eq:slab-shifted-hs`**: for the gauge-averaged half
-  heat kernel `κ = r^{#k-cells / 2} gaugeAverage ζ g_{1/2}^♯` — the kernel of
-  `K^{1/2} = r^{v/2} e^{-|E|²/4} P_G` — and the magnetic multiplier
+* `memLp_halfKernel_mul_magnetic`: **[LP] `eq:slab-shifted-hs`**: for bounded translation
+  kernels `κ_i` with `∫ ‖κ_i‖ ≤ 1` — the gauge-averaged half heat kernels
+  `gaugeAverage ζ g_{1/2}^♯`, the kernels of `r^{-v/2} K^{1/2}`,
+  `K^{1/2} = r^{v/2} e^{-|E|²/4} P_G`, and their Bloch twists — and the magnetic multiplier
   `w(c) = e^{-‖F(c) + b‖²/4} N(c)` with a bounded measurable matrix `N`, the kernel
-  `κ_{ζ_i}(c - c') w(c')_{ij}` of `X_b = K^{1/2} M_b` is square integrable, for every real
-  magnetic perturbation `b`.
+  `κ_i(c - c') w(c')_{ij}` of `X_b = K^{1/2} M_b` is square integrable, for every real magnetic
+  perturbation `b`.
 
 ## The flux sectors
 
@@ -371,43 +372,25 @@ theorem lintegral_fibreDensity_heat_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠
 
 /-- **[LP] `eq:slab-shifted-hs`**: the kernel of `X_b = K^{1/2} M_b` is square integrable, for
 every real magnetic perturbation `b` and all magnetic flux sectors. The kernel is
-`κ_{ζ_i}(c - c') e^{-‖F(c') + b‖²/4} N(c')_{ij}` with the gauge-averaged half heat kernel
-`κ_ζ = gaugeAverage ζ g_{1/2}^♯` (the kernel of `r^{-v/2} K^{1/2}`), the charges `ζ_i` of the
-fermion modes `i`, and a bounded measurable matrix `N` of the half-slab amplitudes
-([LP] `eq:slab-half-matrix-bound`). -/
+`κ_i(c - c') e^{-‖F(c') + b‖²/4} N(c')_{ij}` with a bounded translation kernel `κ_i` of integral
+`∫ ‖κ_i‖ ≤ 1` for each fermion mode `i` (the gauge-averaged half heat kernels of the charges of the
+modes, `AbelianGauge.halfKernel`, with or without a Bloch twist), and a bounded measurable matrix
+`N` of the half-slab amplitudes ([LP] `eq:slab-half-matrix-bound`). -/
 theorem memLp_halfKernel_mul_magnetic [Finite I] [Finite J] (hr : 0 < r)
-    (ζ : I → CubicalCell X ι k → ℤ) (b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    {κ : I → Configuration e r (k + 1) → ℂ} (hκ : ∀ i, Measurable (κ i)) {K : ℝ≥0∞}
+    (hK : K ≠ ∞) (hκK : ∀ i c, ‖κ i c‖ₑ ≤ K) (hκ1 : ∀ i, ∫⁻ c, ‖κ i c‖ₑ ≤ 1)
+    (b : CubicalCell X ι (k + 1 + 1) → ℝ)
     {N : Configuration e r (k + 1) → I → J → ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)
     {C : ℝ≥0∞} (hC : C ≠ ∞) (hNC : ∀ c i j, ‖N c i j‖ₑ ≤ C) :
     MemLp (fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
-        gaugeAverage e r k (ζ p.1.2) (fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ))
-          (p.1.1 - p.2.1) *
+        κ p.1.2 (p.1.1 - p.2.1) *
         ((Real.exp (-(∑ σ, (fieldStrength e r (k + 1) p.2.1 σ + b σ) ^ 2) / 4) : ℂ) *
           N p.2.1 p.1.2 p.2.2)) 2
       (((volume : Measure (Configuration e r (k + 1))).prod Measure.count).prod
         ((volume : Measure (Configuration e r (k + 1))).prod Measure.count)) := by
-  have ht : (1 / 2 : ℝ≥0) ≠ 0 := by norm_num
-  set M := ENNReal.ofReal ((√(2 * π * (1 / 2 : ℝ≥0)))⁻¹ * (2 + √(2 * π * (1 / 2 : ℝ≥0)) / r)) ^
-    Fintype.card (CubicalCell X ι (k + 1))
-  have hM : M ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
-  have hle : ∀ c, ‖(heatFibre e r (k + 1) (1 / 2) c : ℂ)‖ₑ ≤
-      fibreDensity e r (k + 1) (fun x ↦
-        ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 (1 / 2) (x b))) c := fun c ↦ by
-    rw [enorm_complex_ofReal, heatFibre, abs_of_nonneg ENNReal.toReal_nonneg]
-    exact ENNReal.ofReal_toReal_le
-  have hgm : Measurable fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ) :=
-    Complex.measurable_ofReal.comp (measurable_heatFibre _)
-  have hg1 : ∫⁻ c, ‖(heatFibre e r (k + 1) (1 / 2) c : ℂ)‖ₑ ≤ 1 := by
-    rw [← lintegral_fibreDensity_heat (e := e) (k := k + 1) hr ht]
-    exact lintegral_mono hle
-  refine memLp_translationKernel_mul (I := I) (J := J) hr (K := M) (L := 1)
+  refine memLp_translationKernel_mul (I := I) (J := J) hr (K := K) (L := 1)
     (w := fun c i j ↦ ((Real.exp (-(∑ σ, (fieldStrength e r (k + 1) c σ + b σ) ^ 2) / 4) : ℂ) *
-      N c i j))
-    (fun i ↦ measurable_gaugeAverage hr (ζ i) hgm)
-    (fun i c ↦ enorm_gaugeAverage_le hr (ζ i)
-      (fun c ↦ (hle c).trans (fibreDensity_heat_le hr ht c)) c)
-    (fun i ↦ (lintegral_enorm_gaugeAverage_le hr (ζ i) hgm).trans hg1)
-    (by rw [mul_one]; exact hM) (fun i j ↦ ?_) (fun i j ↦ ?_)
+      N c i j)) hκ hκK hκ1 (by rw [mul_one]; exact hK) (fun i j ↦ ?_) (fun i j ↦ ?_)
   · exact (Complex.measurable_ofReal.comp (measurable_exp.comp ((Finset.measurable_sum _
       fun σ _ ↦ (((measurable_pi_apply σ).comp measurable_fieldStrength).add_const _).pow_const
         2).neg.div_const 4))).mul (hN i j)

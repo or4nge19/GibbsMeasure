@@ -334,7 +334,9 @@ part of its heat coefficient of order two is the coefficient along the constant 
 family at abelian backgrounds, and the ghost logarithmic determinant coefficient is
 `-∫_0^∞ σ⁻¹ e^{-mσ} cf(K_σ, q f) dσ`. -/
 theorem exists_ghost_hessHeat (q : ℝ) {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) :
-    ∃ J : KJet ι Unit, (∀ κ, symb J.k₁ κ = 0) ∧ (∀ κ, symb J.k₂ κ = 0) ∧
+    ∃ J : KJet ι Unit, (∀ κ, symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1) ∧
+      (∃ r : ℕ, ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) ∧
+      (∀ κ, symb J.k₁ κ = 0) ∧ (∀ κ, symb J.k₂ κ = 0) ∧
       (∀ σ : ℝ, (heatCoeff (fun a b ↦ q / 2 * f a b) J σ 2).re =
         cfCoeffD (fun b b' ↦ (hessHeat (ghostFamily ι) σ b b').re) (q • f)) ∧
       ∀ m : ℝ, 0 < m → MagneticSymbol.logDetCoeff (n := Unit) (fun a b ↦ q / 2 * f a b)
@@ -373,9 +375,9 @@ theorem exists_ghost_hessHeat (q : ℝ) {f : ι → ι → ℝ} (hf : ∀ a b, f
     refine re_heatCoeff_two_eq_cfCoeffD isCovariant_ghostFamily (q • f) J hJ
       (fun s _ ↦ by rw [heq s]; exact hsupp s) (fun s hs ↦ by rw [heq s]; exact hB s hs)
       (by norm_num) hv hγ (by norm_num) hΓ σ
-  refine ⟨J, hJ1, hJ2, hcf, fun m hm ↦ ?_⟩
   have h₀ (κ : ι → ℝ) : symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1 := by
     rw [h0, hsymb 0]
+  refine ⟨J, h₀, ⟨r, hJ⟩, hJ1, hJ2, hcf, fun m hm ↦ ?_⟩
   have := logDetCoeff_eq_properTime_heatCoeff _ hΘ J h₀ hJ hm
   rw [show symb J.k₁ = fun _ ↦ 0 from funext hJ1, show symb J.k₂ = fun _ ↦ 0 from funext hJ2]
     at this

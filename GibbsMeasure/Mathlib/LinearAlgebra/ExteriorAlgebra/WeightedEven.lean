@@ -83,6 +83,12 @@ theorem val_injective : Function.Injective (val b w) := Subtype.val_injective
 
 variable [Fintype I] [LinearOrder I]
 
+/-- The even part of a finite-dimensional Grassmann algebra is finite dimensional. -/
+instance finiteDimensional : FiniteDimensional ℂ (WeightedEven b w) := by
+  have : FiniteDimensional ℂ (ExteriorAlgebra ℂ M) :=
+    Module.Finite.of_basis b.ExteriorAlgebra
+  exact inferInstanceAs (FiniteDimensional ℂ (CliffordAlgebra.even (0 : QuadraticForm ℂ M)))
+
 /-- For positive weights, the weighted coefficient norm is a ring norm on the even part. -/
 def ringNorm (hw : ∀ i, 0 < w i) : RingNorm (WeightedEven b w) where
   toFun x := weightedCoeffNorm b w (val b w x)
@@ -118,12 +124,8 @@ instance normedAlgebra : NormedAlgebra ℂ (WeightedEven b w) :=
 instance normOneClass : NormOneClass (WeightedEven b w) :=
   ⟨by rw [norm_def, map_one, weightedCoeffNorm_one]⟩
 
-instance completeSpace : CompleteSpace (WeightedEven b w) := by
-  have : FiniteDimensional ℂ (ExteriorAlgebra ℂ M) :=
-    Module.Finite.of_basis b.ExteriorAlgebra
-  have : FiniteDimensional ℂ (WeightedEven b w) :=
-    inferInstanceAs (FiniteDimensional ℂ (CliffordAlgebra.even (0 : QuadraticForm ℂ M)))
-  exact FiniteDimensional.complete ℂ _
+instance completeSpace : CompleteSpace (WeightedEven b w) :=
+  FiniteDimensional.complete ℂ _
 
 end WeightedEven
 
