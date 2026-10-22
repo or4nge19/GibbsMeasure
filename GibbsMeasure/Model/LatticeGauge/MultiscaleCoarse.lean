@@ -477,6 +477,108 @@ theorem exists_cornerBoxSite_sub_single (hgeom : IsMultiscaleGeometry L k Ω)
 variable [LinearOrder ι]
 
 omit [DecidableEq κ] [LinearOrder ι] in
+/-- **The axial cell sum of a sum of test fields**: on the cell of a corner `c` it is
+`λ_c (∑ χ_c) h_c`, if `h` vanishes at the sites that are not corners. -/
+theorem sum_layerTransport_sum_cellTest (hgeom : IsMultiscaleGeometry L k Ω) {c : ι → ZMod n}
+    (hc : layerCorner L k Ω c = c) (lam : (ι → ZMod n) → ℝ)
+    (h : (ι → ZMod n) → EuclideanSpace ℂ κ) (hh : ∀ c', layerCorner L k Ω c' ≠ c' → h c' = 0) :
+    ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+          (∑ c', (lam c' : ℂ) • cellTest o L k Ω U c' (h c') x) =
+      ((lam c * ∑ x, cellProfile L k Ω c x : ℝ) : ℂ) • h c := by
+  have hone : ∀ x c', x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c) →
+      (lam c' : ℂ) • cellTest o L k Ω U c' (h c') x =
+        if c' = c then ((lam c * cellProfile L k Ω c x : ℝ) : ℂ) •
+          (((layerTransport o L k Ω U x)⁻¹ : unitary _) :
+            EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (h c) else 0 := fun x c' hx ↦ by
+    rw [Finset.mem_filter] at hx
+    split_ifs with hcc
+    · subst hcc
+      simp only [cellTest, smul_smul]
+      push_cast
+      rfl
+    · by_cases hc' : layerCorner L k Ω c' = c'
+      · have : cellProfile L k Ω c' x = 0 := by
+          by_contra hne
+          exact hcc ((layerCorner_eq_of_cellProfile_ne_zero hgeom hc' hne).symm.trans hx.2)
+        simp [cellTest, this]
+      · simp [cellTest, hh c' hc']
+  calc ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+          (∑ c', (lam c' : ℂ) • cellTest o L k Ω U c' (h c') x)
+      = ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+          ((lam c * cellProfile L k Ω c x : ℝ) : ℂ) • h c := by
+        refine Finset.sum_congr rfl fun x hx ↦ ?_
+        rw [Finset.sum_congr rfl fun c' _ ↦ hone x c' hx, Finset.sum_ite_eq']
+        simp only [Finset.mem_univ, ↓reduceIte]
+        rw [map_smul, coe_unitary_apply_inv_apply]
+    _ = ∑ x, ((lam c * cellProfile L k Ω c x : ℝ) : ℂ) • h c := by
+        refine Finset.sum_subset (Finset.filter_subset _ _) fun x _ hx ↦ ?_
+        have : cellProfile L k Ω c x = 0 := by
+          by_contra hne
+          exact hx (Finset.mem_filter.2 ⟨Finset.mem_univ _,
+            layerCorner_eq_of_cellProfile_ne_zero hgeom hc hne⟩)
+        simp [this]
+    _ = _ := by
+        rw [← Finset.sum_smul, Finset.mul_sum]
+        push_cast
+        rfl
+
+omit [DecidableEq κ] [LinearOrder ι] in
+/-- **The energy of a sum of fields supported on cells**: if `ψ c` vanishes off the cell of `c`,
+the covariant energy of `∑_{c ∈ C} ψ c` is at most twice the sum of the energies: a bond meets
+at most two cells. -/
+theorem covariantEnergy_sum_le (U : LatticeLink (ι → ZMod n) ι →
+      unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (C : Finset (ι → ZMod n)) (ψ : (ι → ZMod n) → (ι → ZMod n) → EuclideanSpace ℂ κ)
+    (hψ : ∀ c x, ψ c x ≠ 0 → layerCorner L k Ω x = c) :
+    covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U (fun x ↦ ∑ c ∈ C, ψ c x) ≤
+      2 * ∑ c ∈ C, covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U (ψ c) := by
+  simp only [covariantEnergy, ite_true, Finset.mul_sum]
+  rw [Finset.sum_comm (s := C)]
+  refine Finset.sum_le_sum fun x _ ↦ ?_
+  rw [Finset.sum_comm (s := C)]
+  refine Finset.sum_le_sum fun μ _ ↦ ?_
+  set a : (ι → ZMod n) → EuclideanSpace ℂ κ := fun c ↦
+    ((U ⟨x, μ⟩ : unitary _) : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+      (ψ c (x + Pi.single μ 1)) - ψ c x
+  have hsum : ((U ⟨x, μ⟩ : unitary _) : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+      (∑ c ∈ C, ψ c (x + Pi.single μ 1)) - ∑ c ∈ C, ψ c x = ∑ c ∈ C, a c := by
+    simp only [a, map_sum, Finset.sum_sub_distrib]
+  rw [hsum]
+  set T : Finset (ι → ZMod n) := {layerCorner L k Ω x, layerCorner L k Ω (x + Pi.single μ 1)}
+  have ha : ∀ c ∈ C, c ∉ T → a c = 0 := fun c _ hc ↦ by
+    have h1 : ψ c x = 0 := by
+      by_contra h
+      exact hc (by simp [T, hψ c x h])
+    have h2 : ψ c (x + Pi.single μ 1) = 0 := by
+      by_contra h
+      exact hc (by simp [T, hψ c _ h])
+    simp [a, h1, h2]
+  have hfilt : ∑ c ∈ C, ‖a c‖ = ∑ c ∈ C.filter (· ∈ T), ‖a c‖ := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun c hc ↦ ?_
+    split_ifs with h
+    · rfl
+    · rw [ha c hc h, norm_zero]
+  have hcard : (#(C.filter (· ∈ T)) : ℝ) ≤ 2 := by
+    have : #(C.filter (· ∈ T)) ≤ #T := Finset.card_le_card fun c hc ↦ (Finset.mem_filter.1 hc).2
+    have hT : #T ≤ 2 := Finset.card_le_two
+    exact_mod_cast this.trans hT
+  calc ‖∑ c ∈ C, a c‖ ^ 2 ≤ (∑ c ∈ C, ‖a c‖) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2
+    _ = (∑ c ∈ C.filter (· ∈ T), ‖a c‖) ^ 2 := by rw [hfilt]
+    _ ≤ #(C.filter (· ∈ T)) * ∑ c ∈ C.filter (· ∈ T), ‖a c‖ ^ 2 := sq_sum_le_card_mul_sum_sq
+    _ ≤ 2 * ∑ c ∈ C.filter (· ∈ T), ‖a c‖ ^ 2 :=
+        mul_le_mul_of_nonneg_right hcard (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+    _ ≤ 2 * ∑ c ∈ C, ‖a c‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg
+          (Finset.filter_subset _ _) fun _ _ _ ↦ sq_nonneg _) (by norm_num)
+    _ = ∑ c ∈ C, 2 * ‖a c‖ ^ 2 := by rw [Finset.mul_sum]
+
+omit [DecidableEq κ] [LinearOrder ι] in
 /-- **The energy of a profile along one direction**, for a field whose links entering the cell are
 within `η` of `1` off its face `x μ = c μ`:
 `∑_x ‖V(x, μ) (χ(x + e μ) h) - χ(x) h‖² ≤ 2 (η² ℓ⁵ + 4 ℓ² + ℓ² (ℓ + 1)) (ℓ⁵)^{d-1} ‖h‖²`. -/
