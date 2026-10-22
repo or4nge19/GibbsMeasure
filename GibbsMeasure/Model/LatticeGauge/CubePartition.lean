@@ -32,6 +32,13 @@ direction. It is supported in the cube of side `4 s / 3` about the corner
 (`sum_cubePartition_eq_one`). The proof works one direction at a time: only the corners `q` and
 `q + 1` of the cube of `x` contribute, with values `ζ(ρ / s)` and `ζ(1 - ρ / s)`, where
 `x = s q + ρ` (`circleDist_sub_cubeCorner`, `sum_cubeCutoff_circleDist_eq_one`).
+
+**The distance after (3.5).** CMP 109 states that a domain `X` disjoint from `□` is at distance at
+least `M` from `□` in the η-scale; this is false as stated (a domain of level `j < k` can be one
+cube of level `j` away). What the bound (3.9) needs is the distance to the support of `ζ_□`: a
+site at least `s` from the corner in some direction is more than `s / 3` from the support
+(`lt_circleDist_of_cubePartition_ne_zero`), so (3.9) holds with `δ₀ M / 6` in place of
+`δ₀ M / 2`.
 -/
 
 @[expose] public section
@@ -289,6 +296,25 @@ theorem cubePartition_eq_one (s : ℕ) (hs : 0 < s) {N : ℕ} (c : ι → ZMod N
   refine Finset.prod_eq_one fun μ _ ↦ cubeCutoff_eq_one ?_
   rw [abs_of_nonneg (by positivity), div_le_iff₀ hsR]
   linarith [h μ]
+
+/-- **The support of `ζ_c` stays away from the sites outside the cubes of the corner** (the
+distance used after CMP 109 (3.5)): if `x` is at least `s` from the corner in the direction `μ`
+and `ζ_c(y) ≠ 0`, then `x` and `y` are more than `s / 3` apart in that direction. -/
+theorem lt_circleDist_of_cubePartition_ne_zero (s : ℕ) (hs : 0 < s) {N : ℕ} (c : ι → ZMod N)
+    {x y : ι → ZMod n} {μ : ι} (hx : s ≤ circleDist (x μ - cubeCorner s n (c μ)))
+    (hy : cubePartition s c y ≠ 0) : (s : ℝ) / 3 < circleDist (x μ - y μ) := by
+  have hyμ : (circleDist (y μ - cubeCorner s n (c μ)) : ℝ) < 2 * s / 3 := by
+    by_contra h
+    exact hy (cubePartition_eq_zero_of_le s hs c (not_lt.1 h))
+  have htri : circleDist (x μ - cubeCorner s n (c μ)) ≤
+      circleDist (x μ - y μ) + circleDist (y μ - cubeCorner s n (c μ)) := by
+    have h := ZMod.natAbs_valMinAbs_add_le (x μ - y μ) (y μ - cubeCorner s n (c μ))
+    rw [sub_add_sub_cancel] at h
+    exact h.trans (Int.natAbs_add_le _ _)
+  have hx' : (s : ℝ) ≤ circleDist (x μ - cubeCorner s n (c μ)) := by exact_mod_cast hx
+  have htri' : (circleDist (x μ - cubeCorner s n (c μ)) : ℝ) ≤
+      circleDist (x μ - y μ) + circleDist (y μ - cubeCorner s n (c μ)) := by exact_mod_cast htri
+  linarith
 
 /-- **The partition of unity** (CMP 109 (3.3)): on the fine torus `(ℤ/n)^ι`, `n = s N`, `N ≥ 2`,
 the functions `ζ_c` of the corners `c ∈ (ℤ/N)^ι` sum to `1`. -/
