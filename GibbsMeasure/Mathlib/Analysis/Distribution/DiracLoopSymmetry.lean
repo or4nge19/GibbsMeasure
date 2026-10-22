@@ -49,7 +49,7 @@ Mathlib `d13f23b7` has reflections (`Submodule.reflection`, `reflection_sub`) an
 Dirac loops. The carrier's `DiracLoop`, `DiracLoopJet` define the loop coefficient.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 open MeasureTheory Filter
 open scoped InnerProductSpace
@@ -264,7 +264,7 @@ noncomputable def basisLeg (γ : Fin d → F →L[ℂ] F) (a : Fin d × Fin d) :
 
 /-- **The quartic form** of the loop coefficient on `d × d` matrices (one matrix per leg):
 `Q(m) = ∑_a Φ(e_{a₀}, …) ∏_i m_i(a_i)`. -/
-noncomputable def quarticForm (γ : Fin d → F →L[ℂ] F) :
+irreducible_def quarticForm (γ : Fin d → F →L[ℂ] F) :
     MultilinearMap ℂ (fun _ : Fin 4 ↦ Matrix (Fin d) (Fin d) ℂ) ℂ :=
   ∑ a : Fin 4 → Fin d × Fin d, loopCoeff γ (basisLeg γ ∘ a) •
     (MultilinearMap.mkPiRing ℂ (Fin 4) (1 : ℂ)).compLinearMap
@@ -274,7 +274,7 @@ omit [CompleteSpace F] in
 theorem quarticForm_apply (m : Fin 4 → Matrix (Fin d) (Fin d) ℂ) :
     quarticForm γ m = ∑ a : Fin 4 → Fin d × Fin d,
       loopCoeff γ (basisLeg γ ∘ a) * ∏ i, m i (a i).1 (a i).2 := by
-  simp [quarticForm, mul_comm]
+  simp [quarticForm_def, mul_comm]
 
 /-- Sums over `Fin 4 → α` as four nested sums. -/
 theorem sum_fin_four_fun {α M : Type*} [Fintype α] [AddCommMonoid M] (f : (Fin 4 → α) → M) :
