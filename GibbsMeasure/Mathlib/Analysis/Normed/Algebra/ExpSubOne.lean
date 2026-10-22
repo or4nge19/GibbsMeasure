@@ -15,6 +15,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 * `NormedSpace.norm_exp_sub_one_le`: `‖exp x - 1‖ ≤ e^{‖x‖} - 1` in any real Banach algebra (complex
   Banach algebras are real ones through `NormedAlgebra.complexToReal`).
 * `NormedSpace.norm_exp_sub_one_le_two_mul`: `‖exp x - 1‖ ≤ 2 ‖x‖` for `‖x‖ ≤ 1`.
+* `NormedSpace.norm_exp_sub_one_sub_le`: `‖exp x - 1 - x‖ ≤ e^{‖x‖} - 1 - ‖x‖`; for products,
+  `NormedSpace.norm_prod_exp_sub_one_sub_sum_le`: `‖∏ exp xᵢ - 1 - ∑ xᵢ‖ ≤ e^{σ} - 1 - σ`.
 * `NormedSpace.exp_mem_of_isClosed`: the exponential of an element of a closed complex subalgebra
   lies in it.
 * `NormedSpace.expSubOneTaylor N x = ∑_{j=1}^{N} x^j / j!`, the Taylor polynomial of `exp x - 1`:
@@ -45,6 +47,56 @@ theorem norm_exp_sub_one_le (x : 𝔸) : ‖exp x - 1‖ ≤ Real.exp ‖x‖ - 
   refine hs.norm_le_of_bounded hr fun n => ?_
   rw [norm_smul, smul_eq_mul, Real.norm_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_left (norm_pow_le' x n.succ_pos) (by positivity)
+
+/-- **The exponential to second order**: `‖exp x - 1 - x‖ ≤ e^{‖x‖} - 1 - ‖x‖`. -/
+theorem norm_exp_sub_one_sub_le (x : 𝔸) : ‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖ := by
+  have hs := (hasSum_nat_add_iff' 2).2 (exp_series_hasSum_exp' (𝕂 := ℝ) x)
+  have hr := (hasSum_nat_add_iff' 2).2 (exp_series_hasSum_exp' (𝕂 := ℝ) ‖x‖)
+  have h0 : ∑ i ∈ range 2, ((i.factorial : ℝ)⁻¹ • x ^ i) = 1 + x := by
+    simp [sum_range_succ]
+  have h0' : ∑ i ∈ range 2, ((i.factorial : ℝ)⁻¹ • ‖x‖ ^ i) = 1 + ‖x‖ := by
+    simp [sum_range_succ]
+  rw [h0, sub_add_eq_sub_sub] at hs
+  rw [h0', ← congrFun Real.exp_eq_exp_ℝ ‖x‖, sub_add_eq_sub_sub] at hr
+  refine hs.norm_le_of_bounded hr fun n => ?_
+  rw [norm_smul, smul_eq_mul, Real.norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left (norm_pow_le' x (by omega)) (by positivity)
+
+/-- **A product of exponentials to first order**: for a list `x₁, …, x_m`,
+`‖exp x₁ ⋯ exp x_m - 1 - ∑ xᵢ‖ ≤ e^{σ} - 1 - σ`, `σ = ∑ ‖xᵢ‖`. -/
+theorem norm_prod_exp_sub_one_sub_sum_le (l : List 𝔸) :
+    ‖(l.map exp).prod - 1 - l.sum‖ ≤
+      Real.exp (l.map (‖·‖)).sum - 1 - (l.map (‖·‖)).sum := by
+  have hsum (l : List 𝔸) : ‖l.sum‖ ≤ (l.map (‖·‖)).sum := by
+    induction l with
+    | nil => simp
+    | cons a l ih =>
+      simp only [List.sum_cons, List.map_cons]
+      exact (norm_add_le _ _).trans (add_le_add le_rfl ih)
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    set P := (l.map exp).prod
+    set S := l.sum
+    set σ := (l.map (‖·‖)).sum
+    have hP1 : ‖P - 1‖ ≤ Real.exp σ - 1 := by
+      calc ‖P - 1‖ = ‖(P - 1 - S) + S‖ := by rw [sub_add_cancel]
+        _ ≤ ‖P - 1 - S‖ + ‖S‖ := norm_add_le _ _
+        _ ≤ (Real.exp σ - 1 - σ) + σ := add_le_add ih (hsum l)
+        _ = Real.exp σ - 1 := by ring
+    have e : exp a * P - 1 - (a + S) =
+        (exp a - 1 - a) + (P - 1 - S) + (exp a - 1) * (P - 1) := by noncomm_ring
+    rw [e, Real.exp_add]
+    calc ‖(exp a - 1 - a) + (P - 1 - S) + (exp a - 1) * (P - 1)‖
+        ≤ ‖exp a - 1 - a‖ + ‖P - 1 - S‖ + ‖exp a - 1‖ * ‖P - 1‖ :=
+          (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
+      _ ≤ (Real.exp ‖a‖ - 1 - ‖a‖) + (Real.exp σ - 1 - σ) +
+            (Real.exp ‖a‖ - 1) * (Real.exp σ - 1) := by
+          have h₀ : 0 ≤ Real.exp ‖a‖ - 1 := by linarith [Real.add_one_le_exp ‖a‖, norm_nonneg a]
+          exact add_le_add (add_le_add (norm_exp_sub_one_sub_le a) ih)
+            (mul_le_mul (norm_exp_sub_one_le a) hP1 (norm_nonneg _) h₀)
+      _ = Real.exp ‖a‖ * Real.exp σ - 1 - (‖a‖ + σ) := by ring
 
 /-- For `‖x‖ ≤ 1`, `‖exp x - 1‖ ≤ 2 ‖x‖`. -/
 theorem norm_exp_sub_one_le_two_mul {x : 𝔸} (hx : ‖x‖ ≤ 1) : ‖exp x - 1‖ ≤ 2 * ‖x‖ := by
