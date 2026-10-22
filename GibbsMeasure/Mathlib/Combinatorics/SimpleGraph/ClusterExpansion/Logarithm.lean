@@ -44,7 +44,9 @@ union `X`.
 The statements consume exactly: `[NormedCommRing 𝔹] [NormedAlgebra ℂ 𝔹] [NormOneClass 𝔹]
 [CompleteSpace 𝔹]` (and the same for `𝔸`), `‖ℐ x‖ ≤ ‖x‖`, closed subalgebras `S Y`, and the
 factorization of `ℐ`. Submultiplicativity enters through `NormedCommRing` (`norm_mul_le`,
-`Finset.norm_prod_le`); `exp` is `NormedSpace.exp`.
+`Finset.norm_prod_le`); `exp` is `NormedSpace.exp`. The even Grassmann algebra with the weighted
+coefficient norm of a basis with positive weights, `ExteriorAlgebra.WeightedEven b w`, carries
+these instances.
 
 ## References
 
