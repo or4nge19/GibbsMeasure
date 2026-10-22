@@ -17,6 +17,8 @@ variable to `1`-periodic functions `F y` holomorphic on `[0, 1] × [0, t]`, and 
 function `x ↦ F y (x_μ + it)`, then the Fourier coefficients are related by
 `ĝ(m) = e^{2π m_μ t} ĝ'(m)` (`UnitAddTorus.mFourierCoeff_eq_exp_mul_of_strip`). With
 `t = -κ sgn m_μ` this is the factor `e^{-2πκ|m_μ|}`, which combines with a decay bound for `ĝ'`.
+A `ℤ^ι`-periodic function on `ℝ^ι` descends to the torus (`UnitAddTorus.descend`,
+`UnitAddTorus.descend_coe`, `UnitAddTorus.continuous_descend`).
 
 Searched (pin `d13f23b7`, carrier): `Complex.integral_eq_integral_shift`,
 `UnitAddTorus.norm_mFourierCoeff_le_of_strip` (`AddCircleMulti/StripDecay`, scalar, bounds only);
@@ -54,6 +56,41 @@ theorem intervalIntegral_eq_shift {h : ℂ → E} {t : ℝ}
 end Complex
 
 namespace UnitAddTorus
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- **The function on the torus induced by a `ℤ^ι`-periodic function on `ℝ^ι`**, through the chosen
+representatives; it lifts to `F` when `F` is periodic (`descend_coe`). -/
+noncomputable def descend {ι : Type*} (F : (ι → ℝ) → E) (x : UnitAddTorus ι) : E :=
+  F fun i ↦ (x i).out
+
+theorem exists_out_coe_eq (y : ℝ) : ∃ k : ℤ, ((y : UnitAddCircle).out : ℝ) = y + k := by
+  have h := QuotientAddGroup.out_eq' (y : UnitAddCircle)
+  rw [QuotientAddGroup.eq] at h
+  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 h
+  refine ⟨-k, ?_⟩
+  simp only [zsmul_eq_mul, mul_one] at hk
+  push_cast
+  linarith
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+theorem descend_coe {ι : Type*} {F : (ι → ℝ) → E}
+    (hper : ∀ (y : ι → ℝ) (k : ι → ℤ), F (y + fun i ↦ (k i : ℝ)) = F y) (y : ι → ℝ) :
+    descend F (fun i ↦ (y i : UnitAddCircle)) = F y := by
+  choose k hk using fun i ↦ exists_out_coe_eq (y i)
+  rw [descend, show (fun i ↦ ((y i : UnitAddCircle).out : ℝ)) = y + fun i ↦ (k i : ℝ) from
+    funext hk, hper]
+
+omit [NormedSpace ℂ E] in
+theorem continuous_descend {ι : Type*} [Finite ι] {F : (ι → ℝ) → E}
+    (hper : ∀ (y : ι → ℝ) (k : ι → ℤ), F (y + fun i ↦ (k i : ℝ)) = F y) (hF : Continuous F) :
+    Continuous (descend F) := by
+  have hq : IsOpenQuotientMap (Pi.map fun (_ : ι) (t : ℝ) ↦ (t : UnitAddCircle)) :=
+    IsOpenQuotientMap.piMap fun _ ↦ QuotientAddGroup.isOpenQuotientMap_mk
+  rw [hq.isQuotientMap.continuous_iff]
+  have : descend F ∘ Pi.map (fun (_ : ι) (t : ℝ) ↦ (t : UnitAddCircle)) = F :=
+    funext fun y ↦ descend_coe hper y
+  rw [this]
+  exact hF
 
 /-- **The Fourier coefficients along the `μ`-th variable**: for continuous `g` on
 `(ℝ/ℤ)^{n+1}`, `ĝ(m) = ∫_y e_{-m'}(y) ∫₀¹ e^{-2πi m_μ x} g(x, y) dx dy`, `m' = m ∘ μ.succAbove`. -/
