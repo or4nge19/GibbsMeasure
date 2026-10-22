@@ -875,3 +875,10 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BlockCyclic
 public import GibbsMeasure.Model.SlabDirac
 public import GibbsMeasure.Model.AbelianGauge.SliceDeterminant
 public import GibbsMeasure.Model.AbelianGauge.SliceGaussianDomination
+public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.RingInverse
+public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.Bounds
+public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.Coeff
+public import GibbsMeasure.Model.ChamberDirac.ComplexSymbol
+public import GibbsMeasure.Model.ChamberDirac.FreeKernel
+public import GibbsMeasure.Model.ChamberDirac.FreeKernelDecay
+public import GibbsMeasure.Model.ChamberDirac.FreeKernelHolder
