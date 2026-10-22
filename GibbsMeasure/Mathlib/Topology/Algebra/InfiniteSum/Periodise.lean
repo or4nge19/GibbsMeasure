@@ -99,6 +99,13 @@ theorem periodise_comp_update_neg [DecidableEq ι] (P : ℝ) (F : (ι → ℝ) �
     ring
   · simp [e, hμ]
 
+/-- **Periodisation commutes with a permutation of the coordinates.** -/
+theorem periodise_comp_perm (P : ℝ) (F : (ι → ℝ) → ℝ) (σ : Equiv.Perm ι) (x : ι → ℝ) :
+    periodise P (fun y ↦ F (y ∘ σ.symm)) x = periodise P F (x ∘ σ.symm) := by
+  unfold periodise
+  conv_rhs => rw [← (Equiv.arrowCongr σ (Equiv.refl ℤ)).tsum_eq]
+  congr 1
+
 theorem periodise_smul (P c : ℝ) (F : (ι → ℝ) → ℝ) : periodise P (c • F) = c • periodise P F := by
   funext x
   simp only [periodise, Pi.smul_apply, smul_eq_mul]

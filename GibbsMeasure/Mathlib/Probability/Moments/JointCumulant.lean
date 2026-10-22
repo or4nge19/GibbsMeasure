@@ -126,6 +126,13 @@ theorem jointCumulant_congr (h : ∀ i ∈ s, X i = Y i) : jointCumulant X μ s 
     integral_congr_ae (Filter.Eventually.of_forall fun ω ↦
       prod_congr rfl fun i hi ↦ congrFun (h i (ht hi)) ω)
 
+/-- **Joint cumulants are functions of the joint moments**: a map `T` preserving the joint moments
+of the variables of `s` preserves their joint cumulant. -/
+theorem jointCumulant_comp_eq {T : Ω → Ω}
+    (h : ∀ t ⊆ s, ∫ ω, ∏ i ∈ t, X i (T ω) ∂μ = ∫ ω, ∏ i ∈ t, X i ω ∂μ) :
+    jointCumulant (fun i ω ↦ X i (T ω)) μ s = jointCumulant X μ s :=
+  Finpartition.cumulant_congr fun t ht ↦ h t ht
+
 /-- The first cumulant is the mean. -/
 theorem jointCumulant_singleton (i : ι) : jointCumulant X μ {i} = μ[X i] := by
   rw [jointCumulant, Finpartition.cumulant_singleton, jointMoment]

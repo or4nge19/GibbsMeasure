@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
+public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
 public import GibbsMeasure.Model.LatticeGauge.TorusMirror
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Periodise
 
@@ -465,5 +466,151 @@ theorem integral_conj_comp_gaugeReflAt_mul_nonneg_wilsonTorusMeasure [NeZero N]
   exact mul_nonneg (by exact_mod_cast (inv_pos.2 hZ).le) h
 
 end Measure
+
+/-! ### The lattice symmetries ([Y] Lemma 4.1) -/
+
+section Symmetry
+
+variable {ν : Measure G} {β : ℝ}
+
+omit [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] in
+theorem re_trace_inv (g : G) :
+    RCLike.re (trace (ρ g⁻¹ : Matrix n' n' ℂ)) = RCLike.re (trace (ρ g : Matrix n' n' ℂ)) := by
+  rw [map_inv, UnitaryGroup.trace_inv, RCLike.star_def, RCLike.conj_re]
+
+omit [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] in
+theorem re_trace_conj (c g : G) :
+    RCLike.re (trace (ρ (c * g * c⁻¹) : Matrix n' n' ℂ)) =
+      RCLike.re (trace (ρ g : Matrix n' n' ℂ)) := by
+  have h := UnitaryGroup.trace_mul_mul_inv (ρ c) (ρ g)
+  rw [map_mul, map_mul, map_inv, h]
+
+omit [MeasurableMul₂ G] in
+/-- **The smeared action density under a cubical bijection of the torus**: if the plaquette map
+moves the barycentres so that `F^{per}(x(π p)) = G^{per}(x(p))`, then `𝒪(F)(T U) = 𝒪(G)(U)`. -/
+theorem smearedAction_cubicalTransformation [NeZero N] {φ : (Fin (d + 1) → ZMod (2 * N)) ≃
+    (Fin (d + 1) → ZMod (2 * N))} {σ : Equiv.Perm (Fin (d + 1))} {s : Fin (d + 1) → ℤˣ}
+    (hφ : ∀ x i, φ (x + Pi.single i 1) = φ x + (s i : ℤ) • Pi.single (σ i) 1) (ε : ℝ)
+    {F F' : (Fin (d + 1) → ℝ) → ℝ}
+    (hb : ∀ p, periodise (ε * (2 * N)) F (rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε
+      (plaquetteMap (Pi.single · 1) φ σ s p)) =
+        periodise (ε * (2 * N)) F' (rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε p))
+    (U : LatticeLink (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1)) → G) :
+    smearedAction ρ ε N F ((cubicalTransformation (G := G) (Pi.single · 1) φ σ s).toFun U) =
+      smearedAction ρ ε N F' U := by
+  unfold smearedAction
+  rw [← (plaquetteMap (Pi.single · 1) φ σ s).sum_comp]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [hb p]
+  congr 1
+  simp only [plaquetteCost]
+  congr 1
+  exact apply_plaquetteHolonomy_plaquetteMap hφ (f := fun g ↦ RCLike.re (trace (ρ g :
+    Matrix n' n' ℂ))) (re_trace_conj ρ) (re_trace_inv ρ) U p
+
+/-- **The Wilson measure is invariant under the cubical bijections of the torus** ([Y] Lemma 4.1),
+for an inversion-invariant `ν`: the product prior and the action are. -/
+theorem integral_comp_cubicalTransformation_wilsonTorusMeasure [NeZero N] [IsProbabilityMeasure ν]
+    [ν.IsInvInvariant] (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n' n' ℂ) i j)
+    {φ : (Fin (d + 1) → ZMod (2 * N)) ≃ (Fin (d + 1) → ZMod (2 * N))}
+    {σ : Equiv.Perm (Fin (d + 1))} {s : Fin (d + 1) → ℤˣ}
+    (hφ : ∀ x i, φ (x + Pi.single i 1) = φ x + (s i : ℤ) • Pi.single (σ i) 1)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : (LatticeLink (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1)) → G) → E}
+    (hg : AEStronglyMeasurable g (Measure.pi fun _ ↦ ν)) :
+    ∫ U, g ((cubicalTransformation (G := G) (Pi.single · 1) φ σ s).toFun U)
+        ∂wilsonTorusMeasure ρ ν β d N = ∫ U, g U ∂wilsonTorusMeasure ρ ν β d N := by
+  set T := (cubicalTransformation (G := G) (Pi.single · 1) φ σ s).toFun
+  rw [integral_wilsonTorusMeasure ρ hρ, integral_wilsonTorusMeasure ρ hρ]
+  have hw : ∀ U, wilsonTorusWeight ρ β (T U) = wilsonTorusWeight ρ β U := fun U ↦ by
+    rw [wilsonTorusWeight, wilsonTorusWeight, sum_apply_plaquetteHolonomy_cubicalTransformation hφ
+      (f := fun g ↦ RCLike.re (trace (ρ g : Matrix n' n' ℂ))) (re_trace_conj ρ) (re_trace_inv ρ)]
+  have hmp : MeasurePreserving T (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
+    measurePreserving_cubicalTransformation_pi _ φ σ s ν
+  set Z := wilsonTorusPartition ρ ν β d N
+  have hh : AEStronglyMeasurable (fun V ↦ (wilsonTorusWeight ρ β V / Z) • g V)
+      (Measure.map T (Measure.pi fun _ ↦ ν)) := by
+    rw [hmp.map_eq]
+    exact (((measurable_wilsonTorusWeight ρ hρ β).div_const Z).aestronglyMeasurable).smul hg
+  calc ∫ U, (wilsonTorusWeight ρ β U / Z) • g (T U) ∂(Measure.pi fun _ ↦ ν)
+      = ∫ U, (fun V ↦ (wilsonTorusWeight ρ β V / Z) • g V) (T U)
+          ∂(Measure.pi fun _ ↦ ν) := by simp only [hw]
+    _ = ∫ V, (wilsonTorusWeight ρ β V / Z) • g V ∂(Measure.map T (Measure.pi fun _ ↦ ν)) :=
+        (integral_map hmp.measurable.aemeasurable hh).symm
+    _ = _ := by rw [hmp.map_eq]
+
+/-- The translation `x ↦ x + a` of the torus is cubical. -/
+theorem cubical_addRight (a : Fin (d + 1) → ZMod (2 * N)) (x : Fin (d + 1) → ZMod (2 * N))
+    (i : Fin (d + 1)) :
+    Equiv.addRight a (x + Pi.single i 1) =
+      Equiv.addRight a x + ((1 : ℤˣ) : ℤ) • Pi.single ((1 : Equiv.Perm (Fin (d + 1))) i) 1 := by
+  simp only [Equiv.coe_addRight, Units.val_one, one_smul, Equiv.Perm.coe_one, id]
+  abel
+
+/-- **The barycentres under a translation** by `a`: `x(p + a) = x(p) + ε a` modulo `2Nε`. -/
+theorem periodise_rectBarycentre_translate [NeZero N] (ε : ℝ) (a : Fin (d + 1) → ZMod (2 * N))
+    (F : (Fin (d + 1) → ℝ) → ℝ) (p : LatticePlaquette (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1))) :
+    periodise (ε * (2 * N)) F (rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε
+      (plaquetteMap (Pi.single · 1) (Equiv.addRight a) 1 (fun _ ↦ 1) p)) =
+      periodise (ε * (2 * N)) (fun y ↦ F fun μ ↦ y μ + ε * (a μ).val)
+        (rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε p) := by
+  obtain ⟨x, μ, ν, h⟩ := p
+  have hmap : plaquetteMap (Pi.single · 1) (Equiv.addRight a) 1 (fun _ ↦ 1) ⟨x, μ, ν, h⟩ =
+      ⟨x + a, μ, ν, h⟩ := by
+    rw [plaquetteMap_apply]
+    exact LatticePlaquette.ofNe_eq_of_lt _ h (by simp [loopCorner]) rfl rfl
+  have hval : ∀ i, ∃ m : ℤ, (((x + a) i).val : ℝ) = (x i).val + (a i).val + (2 * N : ℕ) * m :=
+    fun i ↦ by
+      obtain ⟨m, hm⟩ := exists_val_eq_intCast_sub (n := 2 * N) (z := (x + a) i) (w := 0)
+        (c := ((x i).val + (a i).val : ℕ)) (by simp)
+      refine ⟨m, ?_⟩
+      rw [hm, ZMod.val_zero]
+      push_cast
+      ring
+  choose m hm using hval
+  rw [hmap, periodise_comp_add]
+  conv_lhs => rw [show rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε ⟨x + a, μ, ν, h⟩ =
+      fun i ↦ (rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε ⟨x, μ, ν, h⟩ i + ε * (a i).val) +
+        ε * (2 * N) * m i from funext fun i ↦ by
+    simp only [rectBarycentre]
+    rw [hm i]
+    push_cast
+    ring]
+  rw [periodise_add]
+
+/-- **The barycentres under a permutation of the coordinates**: `x(π_σ p) = x(p) ∘ σ⁻¹`. -/
+theorem rectBarycentre_permute [NeZero N] (ε : ℝ) (σ : Equiv.Perm (Fin (d + 1)))
+    (p : LatticePlaquette (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1))) :
+    rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε (plaquetteMap (Pi.single · 1)
+      (Equiv.arrowCongr σ (Equiv.refl _)) σ (fun _ ↦ 1) p) =
+      rectBarycentre (𝔫 := fun _ ↦ 2 * N) ε p ∘ σ.symm := by
+  obtain ⟨x, μ, ν, h⟩ := p
+  rw [plaquetteMap_apply]
+  funext i
+  simp only [loopCorner, ite_true, sub_zero, Function.comp_apply]
+  rw [rectBarycentre_ofNe]
+  simp only [rectBarycentre, Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id]
+  have e1 : (i = σ μ) ↔ (σ.symm i = μ) := ⟨fun hi ↦ by rw [hi, Equiv.symm_apply_apply],
+    fun hi ↦ by rw [← hi, Equiv.apply_symm_apply]⟩
+  have e2 : (i = σ ν) ↔ (σ.symm i = ν) := ⟨fun hi ↦ by rw [hi, Equiv.symm_apply_apply],
+    fun hi ↦ by rw [← hi, Equiv.apply_symm_apply]⟩
+  simp only [e1, e2]
+
+/-- The permutation of the coordinates of the torus is cubical. -/
+theorem cubical_permute (σ : Equiv.Perm (Fin (d + 1))) (x : Fin (d + 1) → ZMod (2 * N))
+    (i : Fin (d + 1)) :
+    Equiv.arrowCongr σ (Equiv.refl _) (x + Pi.single i 1) =
+      Equiv.arrowCongr σ (Equiv.refl _) x + (((fun _ ↦ 1 : Fin (d + 1) → ℤˣ) i : ℤˣ) : ℤ) •
+        Pi.single (σ i) 1 := by
+  funext j
+  simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id, Pi.add_apply,
+    Units.val_one, one_smul]
+  congr 1
+  by_cases hj : σ.symm j = i
+  · subst hj
+    simp
+  · rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne fun h ↦ hj (by rw [h, Equiv.symm_apply_apply])]
+
+end Symmetry
 
 end LatticeGauge
