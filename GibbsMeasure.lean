@@ -919,3 +919,5 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.To
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianExpectation
 public import GibbsMeasure.Mathlib.Analysis.Complex.PolydiscLocalization
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.ContourRadii
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianAnalytic
+public import GibbsMeasure.Model.AbelianGauge.ContourIdentity
