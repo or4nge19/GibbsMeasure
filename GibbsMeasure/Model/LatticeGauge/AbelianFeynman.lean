@@ -51,35 +51,42 @@ noncomputable def herm (F : LinkFamily K ι n) : LinkFamily (K ⊕ K) ι n :=
 
 variable (F : LinkFamily K ι n) (G : LinkFamily K' ι n)
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem siteOp_add (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
     (F.add G).siteOp B c = F.siteOp B c + G.siteOp B c := by
   funext y
   simp [siteOp, add, Fintype.sum_sum_type]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem siteOp_smul (z : ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
     (F.smul z).siteOp B c = z • F.siteOp B c := by
   funext y
   simp only [siteOp, smul, Pi.smul_apply, Finset.smul_sum, Matrix.smul_mulVec, smul_comm z]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem affineFamily_add (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
     affineFamily (F.add G) a s = affineFamily F a s + affineFamily G a s := by
   simp [affineFamily, add, Fintype.sum_sum_type]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem affineFamily_smul (z : ℂ) (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
     affineFamily (F.smul z) a s = z • affineFamily F a s := by
   simp only [affineFamily, smul, Finset.smul_sum, Finsupp.smul_single, smul_comm z]
 
 variable {F G}
 
+omit [Fintype ι] [Fintype K] [Fintype K'] [Fintype n] [DecidableEq n] in
 theorem IsCovariant.add {q : ℝ} (hF : F.IsCovariant q) (hG : G.IsCovariant q) :
     (F.add G).IsCovariant q := by
   rintro (m | m) lam
   · exact hF m lam
   · exact hG m lam
 
+omit [Fintype ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem IsCovariant.smul {q : ℝ} (hF : F.IsCovariant q) (z : ℂ) : (F.smul z).IsCovariant q :=
   fun m lam ↦ hF m lam
 
+omit [Fintype ι] in
 theorem linkGrad_linkShift (lam : (ι → ℤ) → ℝ) (v : ι → ℤ) :
     (fun l ↦ linkGrad lam (linkShift v l)) = linkGrad fun x ↦ lam (x + v) := by
   funext l
@@ -87,10 +94,12 @@ theorem linkGrad_linkShift (lam : (ι → ℤ) → ℝ) (v : ι → ℤ) :
   congr 2
   abel
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem chainPair_neg_left (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ) :
     chainPair (-γ) B = -chainPair γ B := by
   rw [← zero_sub, chainPair_sub_left, chainPair_zero_left, zero_sub]
 
+omit [Fintype K] [Fintype n] [DecidableEq n] [Fintype ι] in
 theorem IsCovariant.adjoint {q : ℝ} (hF : F.IsCovariant q) : F.adjoint.IsCovariant q := by
   intro m lam
   simp only [LinkFamily.adjoint]
@@ -98,9 +107,11 @@ theorem IsCovariant.adjoint {q : ℝ} (hF : F.IsCovariant q) : F.adjoint.IsCovar
     hF m fun x ↦ lam (x + F.v m), neg_neg, neg_add_cancel, zero_add]
   ring
 
+omit [Fintype K] [Fintype n] [DecidableEq n] [Fintype ι] in
 theorem IsCovariant.herm {q : ℝ} (hF : F.IsCovariant q) : F.herm.IsCovariant q :=
   (hF.smul _).add (hF.adjoint.smul _)
 
+omit [DecidableEq n] [Fintype ι] [DecidableEq ι] in
 /-- The adjoint of a link monomial, read against `c`:
 `⟪c, linkMono (-v) (-γ(· - v)) Mᴴ c⟫ = conj ⟪c, linkMono v γ M c⟫`. -/
 theorem pairing_linkMono_adjoint (v : ι → ℤ) (γ : LatticeLink (ι → ℤ) ι →₀ ℝ)
@@ -129,6 +140,7 @@ theorem pairing_linkMono_adjoint (v : ι → ℤ) (γ : LatticeLink (ι → ℤ)
   push_cast
   ring
 
+omit [DecidableEq n] [Fintype ι] [DecidableEq ι] in
 /-- **The quadratic form of the Hermitian family is the real part of the quadratic form.** -/
 theorem re_pairing_siteOp_herm (F : LinkFamily K ι n) (B : LatticeLink (ι → ℤ) ι → ℝ)
     {c : (ι → ℤ) → n → ℂ} (hc : (Function.support c).Finite) :
@@ -142,6 +154,7 @@ theorem re_pairing_siteOp_herm (F : LinkFamily K ι n) (B : LatticeLink (ι → 
     Complex.re_ofReal_mul, Complex.re_ofReal_mul, Complex.conj_re]
   ring
 
+omit [Fintype n] [DecidableEq n] in
 /-- **The magnetic restriction of the adjoint family is the adjoint kernel** of the affine
 family, for an alternating phase. -/
 theorem affineFamily_adjoint {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
@@ -166,6 +179,7 @@ theorem affineFamily_adjoint {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι �
   push_cast
   ring_nf
 
+omit [Fintype n] [DecidableEq n] in
 /-- **The magnetic restriction of the Hermitian family is the Hermitian part** of the affine
 family. -/
 theorem affineFamily_herm {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
@@ -181,17 +195,20 @@ def indexed {I : Type*} (F : I → LinkFamily K ι n) : LinkFamily (I × K) ι n
   M p := (F p.1).M p.2
   γ p := (F p.1).γ p.2
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem siteOp_indexed {I : Type*} [Fintype I] (F : I → LinkFamily K ι n)
     (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
     (indexed F).siteOp B c = ∑ i, (F i).siteOp B c := by
   funext y
   simp only [siteOp, indexed, Fintype.sum_prod_type, Finset.sum_apply]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem affineFamily_indexed {I : Type*} [Fintype I] (F : I → LinkFamily K ι n)
     (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
     affineFamily (indexed F) a s = ∑ i, affineFamily (F i) a s := by
   simp only [affineFamily, indexed, Fintype.sum_prod_type]
 
+omit [Fintype ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem IsCovariant.indexed {I : Type*} {F : I → LinkFamily K ι n} {q : ℝ}
     (hF : ∀ i, (F i).IsCovariant q) : (LinkFamily.indexed F).IsCovariant q :=
   fun p lam ↦ hF p.1 p.2 lam
@@ -216,6 +233,7 @@ noncomputable def pairFamily (v : α → ι → ℤ) (γ : α → LatticeLink (�
   M p := (z p.2.2 * C p.1 p.2.1) • ((A p.2.1)ᴴ * A p.1)
   γ p := (γ p.1 + ζ p.2.2 - γ p.2.1).mapDomain (linkShift (v p.2.1))
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem linkMono_smul {m m' : Type*} [Fintype m'] (v : ι → ℤ)
     (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (z : ℂ) (M : Matrix m m' ℂ)
     (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → m' → ℂ) :
@@ -223,6 +241,7 @@ theorem linkMono_smul {m m' : Type*} [Fintype m'] (v : ι → ℤ)
   funext x
   simp only [linkMono, Matrix.smul_mulVec, Pi.smul_apply, smul_comm z]
 
+omit [DecidableEq n] [Fintype ι] [DecidableEq ι] in
 /-- **The quadratic form of a sesquilinear family**:
 `⟪c, H c⟫ = ∑_{a,b,j} z_j C_{ab} ⟪w_b, e^{iζ_j} w_a⟫`. -/
 theorem pairing_siteOp_pairFamily (v : α → ι → ℤ) (γ : α → LatticeLink (ι → ℤ) ι →₀ ℝ)
@@ -238,6 +257,7 @@ theorem pairing_siteOp_pairFamily (v : α → ι → ℤ) (γ : α → LatticeLi
   simp only [pairFamily]
   rw [linkMono_smul, pairing_smul, pairing_linkMono_linkMono]
 
+omit [Fintype n] [DecidableEq n] [Fintype α] [Fintype β] [Fintype ι] in
 /-- **Covariance of a sesquilinear family**: if every amplitude chain runs from `0` to `-v_a`
 with charge `q` and the multiplier chains are closed, the family is covariant with charge `q`. -/
 theorem isCovariant_pairFamily {q : ℝ} {v : α → ι → ℤ} {γ : α → LatticeLink (ι → ℤ) ι →₀ ℝ}
@@ -262,6 +282,7 @@ section Gauge
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem chainPair_smul_left (q : ℝ) (γ : LatticeLink (ι → ℤ) ι →₀ ℝ)
     (B : LatticeLink (ι → ℤ) ι → ℝ) : chainPair (q • γ) B = q * chainPair γ B := by
   unfold chainPair
@@ -273,6 +294,7 @@ the second is transported back along the link `(x - e_μ, μ)`. -/
 noncomputable def gaugeChain (a : ι × Bool) : LatticeLink (ι → ℤ) ι →₀ ℝ :=
   if a.2 then -Finsupp.single ⟨-unitVec a.1, a.1⟩ 1 else 0
 
+omit [Fintype ι] in
 theorem chainPair_gaugeChain_mapDomain (a : ι × Bool) (x : ι → ℤ)
     (B : LatticeLink (ι → ℤ) ι → ℝ) :
     chainPair ((gaugeChain a).mapDomain (linkShift x)) B =
@@ -281,8 +303,9 @@ theorem chainPair_gaugeChain_mapDomain (a : ι × Bool) (x : ι → ℤ)
   cases b
   · simp [gaugeChain]
   · have hneg : (-Finsupp.single (⟨-unitVec μ, μ⟩ : LatticeLink (ι → ℤ) ι) (1 : ℝ)).mapDomain
-        (linkShift x) = -(Finsupp.single (⟨-unitVec μ, μ⟩ : LatticeLink (ι → ℤ) ι) (1 : ℝ)).mapDomain
-          (linkShift x) := by
+        (linkShift x) =
+          -(Finsupp.single (⟨-unitVec μ, μ⟩ : LatticeLink (ι → ℤ) ι) (1 : ℝ)).mapDomain
+            (linkShift x) := by
       rw [← zero_sub, Finsupp.mapDomain_sub, Finsupp.mapDomain_zero, zero_sub]
     simp only [gaugeChain, ↓reduceIte]
     rw [hneg, LinkFamily.chainPair_neg_left, chainPair_single_mapDomain_linkShift]
@@ -312,6 +335,7 @@ divergence. -/
 noncomputable def gaugeFamily (q : ℝ) : LinkFamily ((ι × Bool) × (ι × Bool) × Unit) ι ι :=
   pairFamily gaugeShift (fun a ↦ q • gaugeChain a) gaugeRow (fun _ ↦ 1) (fun _ ↦ 0) fun _ _ ↦ 1
 
+omit [Fintype ι] in
 theorem isCovariant_gaugeFamily (q : ℝ) : (gaugeFamily (ι := ι) q).IsCovariant q := by
   refine isCovariant_pairFamily (fun a lam ↦ ?_) _ _ (fun _ _ ↦ by simp) _
   obtain ⟨μ, b⟩ := a
@@ -366,5 +390,389 @@ theorem gaugeFixingForm_abelianField (τ : n → ℝ) (B : LatticeLink (ι → �
   exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm
 
 end Gauge
+
+/-! ### The plaquette Hessian at an abelian background -/
+
+section Plane
+
+variable [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The loop chain `δ_{(0,μ)} + δ_{(e_μ,ν)} - δ_{(e_ν,μ)} - δ_{(0,ν)}` of the boundary of the
+plaquette at `0` in the plane `(μ, ν)`. -/
+noncomputable def loopChain (μ ν : ι) : LatticeLink (ι → ℤ) ι →₀ ℝ :=
+  Finsupp.single ⟨0, μ⟩ 1 + Finsupp.single ⟨unitVec μ, ν⟩ 1 - Finsupp.single ⟨unitVec ν, μ⟩ 1 -
+    Finsupp.single ⟨0, ν⟩ 1
+
+/-- The chains of the four amplitudes of a plaquette: the transports from the corner `0` to the
+links `(0,μ)`, `(e_μ,ν)`, `(e_ν,μ)`, `(0,ν)` of the boundary. -/
+noncomputable def planeChain (μ ν : ι) : Fin 4 → LatticeLink (ι → ℤ) ι →₀ ℝ :=
+  ![0, Finsupp.single ⟨0, μ⟩ 1,
+    Finsupp.single ⟨0, μ⟩ 1 + Finsupp.single ⟨unitVec μ, ν⟩ 1 - Finsupp.single ⟨unitVec ν, μ⟩ 1,
+    loopChain μ ν]
+
+/-- The rows `e_μ, e_ν, -e_μ, -e_ν` of the four amplitudes of a plaquette. -/
+noncomputable def planeRow (μ ν : ι) : Fin 4 → Matrix Unit ι ℂ :=
+  ![rowVec μ 1, rowVec ν 1, rowVec μ (-1), rowVec ν (-1)]
+
+/-- The flux `B(x,μ) + B(x+e_μ,ν) - B(x+e_ν,μ) - B(x,ν)` of a plaquette. -/
+def plaquetteFlux (B : LatticeLink (ι → ℤ) ι → ℝ) (p : LatticePlaquette (ι → ℤ) ι) : ℝ :=
+  B ⟨p.site, p.dir1⟩ + B ⟨p.site + unitVec p.dir1, p.dir2⟩ - B ⟨p.site + unitVec p.dir2, p.dir1⟩ -
+    B ⟨p.site, p.dir2⟩
+
+omit [LinearOrder ι] [Fintype ι] [DecidableEq ι] in
+theorem chainPair_single_one_mapDomain (x : ι → ℤ) (l : LatticeLink (ι → ℤ) ι)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) :
+    chainPair ((Finsupp.single l (1 : ℝ)).mapDomain (linkShift x)) B = B ⟨l.site + x, l.dir⟩ :=
+  chainPair_single_mapDomain_linkShift x l B
+
+omit [LinearOrder ι] [Fintype ι] [DecidableEq ι] in
+theorem chainPair_single_left (l : LatticeLink (ι → ℤ) ι) (t : ℝ)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) : chainPair (Finsupp.single l t) B = t * B l := by
+  rw [chainPair, Finsupp.sum_single_index (by simp)]
+
+omit [LinearOrder ι] [Fintype ι] in
+theorem chainPair_loopChain (μ ν : ι) (x : ι → ℤ) (B : LatticeLink (ι → ℤ) ι → ℝ) :
+    chainPair ((loopChain μ ν).mapDomain (linkShift x)) B =
+      B ⟨x, μ⟩ + B ⟨x + unitVec μ, ν⟩ - B ⟨x + unitVec ν, μ⟩ - B ⟨x, ν⟩ := by
+  simp only [loopChain, Finsupp.mapDomain_sub, Finsupp.mapDomain_add, chainPair_sub_left,
+    chainPair_add_left, chainPair_single_one_mapDomain, zero_add, add_comm (unitVec _) x]
+
+omit [LinearOrder ι] [Fintype ι] in
+theorem chainPair_planeChain (μ ν : ι) (x : ι → ℤ) (B : LatticeLink (ι → ℤ) ι → ℝ) :
+    (fun a ↦ chainPair ((planeChain μ ν a).mapDomain (linkShift x)) B) =
+      ![0, B ⟨x, μ⟩, B ⟨x, μ⟩ + B ⟨x + unitVec μ, ν⟩ - B ⟨x + unitVec ν, μ⟩,
+        B ⟨x, μ⟩ + B ⟨x + unitVec μ, ν⟩ - B ⟨x + unitVec ν, μ⟩ - B ⟨x, ν⟩] := by
+  funext a
+  fin_cases a <;> simp [planeChain, Finsupp.mapDomain_sub, Finsupp.mapDomain_add,
+    Finsupp.mapDomain_single, chainPair_sub_left, chainPair_add_left, chainPair_single_left,
+    chainPair_loopChain, linkShift, add_comm (unitVec _) x]
+
+omit [Fintype ι] in
+/-- **The plaquette holonomy at an abelian background** is `exp (i F_p t₀)`, `F_p` the flux. -/
+theorem plaquetteHolonomy_abelianField (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    (p : LatticePlaquette (ι → ℤ) ι) :
+    plaquetteHolonomy unitVec (abelianField τ B) p =
+      diagPhase fun k ↦ plaquetteFlux B p * τ k := by
+  rw [plaquetteHolonomy, squareHolonomy]
+  simp only [abelianField, diagPhase_inv, diagPhase_mul]
+  congr 1
+  funext k
+  simp only [Pi.add_apply, Pi.neg_apply, plaquetteFlux]
+  ring
+
+omit [LinearOrder ι] in
+theorem linkMono_planeChain_apply (μ ν : ι) (q : ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    (c : (ι → ℤ) → ι → ℂ) (x : ι → ℤ) (a : Fin 4) :
+    linkMono (plaquetteShift μ ν a) (q • planeChain μ ν a) (planeRow μ ν a) B c x () =
+      exp (I * ((q * chainPair ((planeChain μ ν a).mapDomain (linkShift x)) B : ℝ) : ℂ)) *
+        (planeRow μ ν a *ᵥ c (x - plaquetteShift μ ν a)) () := by
+  simp only [linkMono, Finsupp.mapDomain_smul, chainPair_smul_left, Pi.smul_apply, smul_eq_mul]
+
+/-- **The Hessian of a plaquette at an abelian background splits into charged sectors**:
+`-re tr (f''_p(0) U_B(∂p)) = ∑_{j,k} sectorForm ρ_{jk} w^{jk}`,
+`ρ_{jk} = (e^{iτ_j F_p} + e^{-iτ_k F_p})/2`, `w^{jk}_a` the link monomials of the amplitudes of
+the plaquette at the field `B` with the chains `(τ_j - τ_k) planeChain`. -/
+theorem neg_reTrace_plaquette_abelianField (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)) (p : LatticePlaquette (ι → ℤ) ι) :
+    -reTrace n (List.expProdDeriv₂ (backgroundGenerators unitVec (abelianField τ B) Y p.site
+        (squareWord p)) * ((plaquetteHolonomy unitVec (abelianField τ B) p : unitary _) :
+          Matrix n n ℂ)) =
+      ∑ j, ∑ k, sectorForm ((exp (I * ((τ j * plaquetteFlux B p : ℝ) : ℂ)) +
+        exp (-(I * ((τ k * plaquetteFlux B p : ℝ) : ℂ)))) / 2)
+          (fun a ↦ linkMono (plaquetteShift p.dir1 p.dir2 a)
+            ((τ j - τ k) • planeChain p.dir1 p.dir2 a)
+            (planeRow p.dir1 p.dir2 a) B (sectorField Y j k) p.site ()) := by
+  obtain ⟨x, μ, ν, hμν⟩ := p
+  have hl₃ : x + unitVec μ + unitVec ν - unitVec μ = x + unitVec ν := by abel
+  set W := abelianField τ B
+  set X : Fin 4 → Matrix n n ℂ := ![(Y ⟨x, μ⟩ : Matrix n n ℂ),
+    unitaryConj (W ⟨x, μ⟩) (Y ⟨x + unitVec μ, ν⟩ : Matrix n n ℂ),
+    -unitaryConj (W ⟨x, μ⟩) (unitaryConj (W ⟨x + unitVec μ, ν⟩)
+      (unitaryConj (W ⟨x + unitVec ν, μ⟩)⁻¹ (Y ⟨x + unitVec ν, μ⟩ : Matrix n n ℂ))),
+    -unitaryConj (W ⟨x, μ⟩) (unitaryConj (W ⟨x + unitVec μ, ν⟩)
+      (unitaryConj (W ⟨x + unitVec ν, μ⟩)⁻¹
+        (unitaryConj (W ⟨x, ν⟩)⁻¹ (Y ⟨x, ν⟩ : Matrix n n ℂ))))] with hX
+  have hsa (a : Fin 4) : (X a)ᴴ = X a := by
+    refine conjTranspose_eq_of_isSelfAdjoint ?_
+    have hY (l : LatticeLink (ι → ℤ) ι) : IsSelfAdjoint (Y l : Matrix n n ℂ) := (Y l).2
+    fin_cases a <;> simp only [hX, Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero,
+      Fin.mk_one, Matrix.cons_val_one, Fin.reduceFinMk, Matrix.cons_val]
+    · exact hY _
+    · exact isSelfAdjoint_unitaryConj _ (hY _)
+    · exact (isSelfAdjoint_unitaryConj _ (isSelfAdjoint_unitaryConj _
+        (isSelfAdjoint_unitaryConj _ (hY _)))).neg
+    · exact (isSelfAdjoint_unitaryConj _ (isSelfAdjoint_unitaryConj _
+        (isSelfAdjoint_unitaryConj _ (isSelfAdjoint_unitaryConj _ (hY _))))).neg
+  have hgen : backgroundGenerators unitVec W Y x (squareWord ⟨x, μ, ν, hμν⟩) =
+      [I • X 0, I • X 1, I • X 2, I • X 3] := by
+    rw [squareWord, backgroundGenerators_squareWord]
+    simp only [hl₃, add_sub_cancel_right, hX]
+    rfl
+  rw [hgen, plaquetteHolonomy_abelianField τ B, coe_diagPhase, neg_reTrace_expProdDeriv₂ X hsa,
+    sum_sector_symm X hsa]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  have hρ : (exp (((plaquetteFlux B ⟨x, μ, ν, hμν⟩ * τ j : ℝ) : ℂ) * I) +
+      conj (exp (((plaquetteFlux B ⟨x, μ, ν, hμν⟩ * τ k : ℝ) : ℂ) * I))) / 2 =
+      (exp (I * ((τ j * plaquetteFlux B ⟨x, μ, ν, hμν⟩ : ℝ) : ℂ)) +
+        exp (-(I * ((τ k * plaquetteFlux B ⟨x, μ, ν, hμν⟩ : ℝ) : ℂ)))) / 2 := by
+    rw [← Complex.exp_conj]
+    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+    congr 3
+    · ring_nf
+    · ring_nf
+  have hw : (fun a ↦ X a j k) = fun a ↦ linkMono (plaquetteShift μ ν a)
+      ((τ j - τ k) • planeChain μ ν a) (planeRow μ ν a) B (sectorField Y j k) x () := by
+    funext a
+    have hcp : chainPair ((planeChain μ ν a).mapDomain (linkShift x)) B =
+        ![0, B ⟨x, μ⟩, B ⟨x, μ⟩ + B ⟨x + unitVec μ, ν⟩ - B ⟨x + unitVec ν, μ⟩,
+          B ⟨x, μ⟩ + B ⟨x + unitVec μ, ν⟩ - B ⟨x + unitVec ν, μ⟩ - B ⟨x, ν⟩] a :=
+      congrFun (chainPair_planeChain μ ν x B) a
+    rw [linkMono_planeChain_apply, hcp]
+    fin_cases a <;> simp only [hX, planeRow, plaquetteShift, Fin.zero_eta, Fin.isValue,
+      Matrix.cons_val_zero, Fin.mk_one, Matrix.cons_val_one, Fin.reduceFinMk, Matrix.cons_val,
+      Matrix.neg_apply, W, abelianField, diagPhase_inv, unitaryConj_diagPhase_apply,
+      Pi.neg_apply, rowVec_mulVec, sub_zero, sub_neg_eq_add, sectorField]
+    · simp
+    · rw [mul_comm I, one_mul]
+      congr 2
+      push_cast
+      ring
+    · rw [← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
+      push_cast
+      ring_nf
+    · rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add,
+        ← Complex.exp_add]
+      push_cast
+      ring_nf
+  rw [hρ, hw]
+
+/-- **The plane family** of charge `q` and mean charge `c` in the plane `(μ, ν)`: the sesquilinear
+family of the amplitudes of the plaquettes of the plane, with the multiplier
+`ρ = (e^{i(c + q/2)F} + e^{-i(c - q/2)F})/2` of the flux and the coefficients `pairCoeff`;
+zero unless `μ < ν`. -/
+noncomputable def planeFamily (q c : ℝ) (μ ν : ι) : LinkFamily (Fin 4 × Fin 4 × Bool) ι ι :=
+  pairFamily (plaquetteShift μ ν) (fun a ↦ q • planeChain μ ν a) (planeRow μ ν)
+    (fun _ ↦ if μ < ν then 1 / 2 else 0)
+    (fun b ↦ (if b then c + q / 2 else -(c - q / 2)) • loopChain μ ν) fun a b ↦ pairCoeff a b
+
+omit [LinearOrder ι] [Fintype ι] [DecidableEq ι] in
+theorem linkMono_add_chain {m m' : Type*} [Fintype m'] (v : ι → ℤ)
+    (γ ζ : LatticeLink (ι → ℤ) ι →₀ ℝ) (A : Matrix m m' ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    (c : (ι → ℤ) → m' → ℂ) (x : ι → ℤ) :
+    linkMono v (γ + ζ) A B c x =
+      exp (I * (chainPair (ζ.mapDomain (linkShift x)) B : ℂ)) • linkMono v γ A B c x := by
+  simp only [linkMono, Finsupp.mapDomain_add, chainPair_add_left, smul_smul, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- **The sum over the sites of the sector forms of the plaquettes of a plane is the quadratic
+form of the plane family.** -/
+theorem tsum_sectorForm_planeFamily (q c : ℝ) {μ ν : ι} (h : μ < ν)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) {cc : (ι → ℤ) → ι → ℂ}
+    (hcc : (Function.support cc).Finite) :
+    ∑' x, sectorForm ((exp (I * (((c + q / 2) * plaquetteFlux B ⟨x, μ, ν, h⟩ : ℝ) : ℂ)) +
+        exp (-(I * (((c - q / 2) * plaquetteFlux B ⟨x, μ, ν, h⟩ : ℝ) : ℂ)))) / 2)
+      (fun a ↦ linkMono (plaquetteShift μ ν a) (q • planeChain μ ν a) (planeRow μ ν a) B cc
+        x ()) = (pairing cc ((planeFamily q c μ ν).siteOp B cc)).re := by
+  classical
+  set w : Fin 4 → (ι → ℤ) → Unit → ℂ := fun a ↦
+    linkMono (plaquetteShift μ ν a) (q • planeChain μ ν a) (planeRow μ ν a) B cc
+  have hw (a : Fin 4) : (Function.support (w a)).Finite := finite_support_linkMono hcc _ _ _ _
+  set S : Finset (ι → ℤ) := Finset.univ.biUnion fun a ↦ (hw a).toFinset
+  have hS (a : Fin 4) {x : ι → ℤ} (hx : x ∉ S) : w a x () = 0 := by
+    by_contra h0
+    refine hx (Finset.mem_biUnion.2 ⟨a, Finset.mem_univ _, ?_⟩)
+    rw [Set.Finite.mem_toFinset]
+    intro h1
+    exact h0 (by rw [h1]; rfl)
+  set F : (ι → ℤ) → ℝ := fun x ↦ plaquetteFlux B ⟨x, μ, ν, h⟩
+  have hF (x : ι → ℤ) : F x = chainPair ((loopChain μ ν).mapDomain (linkShift x)) B := by
+    simp only [F, plaquetteFlux, chainPair_loopChain]
+  -- the multiplier as a sum of two phases
+  have hρ (x : ι → ℤ) : (exp (I * (((c + q / 2) * F x : ℝ) : ℂ)) +
+      exp (-(I * (((c - q / 2) * F x : ℝ) : ℂ)))) / 2 = ∑ b : Bool,
+        (if μ < ν then 1 / 2 else 0) * exp (I * (chainPair (((if b then c + q / 2
+          else -(c - q / 2)) • loopChain μ ν).mapDomain (linkShift x)) B : ℂ)) := by
+    simp only [h, ↓reduceIte, Fintype.sum_bool, Finsupp.mapDomain_smul, chainPair_smul_left,
+      ← hF]
+    push_cast
+    ring_nf
+  -- the left side as a finite sum
+  have hL : ∑' x, sectorForm ((exp (I * (((c + q / 2) * F x : ℝ) : ℂ)) +
+      exp (-(I * (((c - q / 2) * F x : ℝ) : ℂ)))) / 2) (fun a ↦ w a x ()) =
+      ∑ x ∈ S, sectorForm ((exp (I * (((c + q / 2) * F x : ℝ) : ℂ)) +
+        exp (-(I * (((c - q / 2) * F x : ℝ) : ℂ)))) / 2) (fun a ↦ w a x ()) := by
+    refine tsum_eq_sum fun x hx ↦ ?_
+    simp [sectorForm, hS _ hx]
+  -- the pairings as finite sums
+  have hP (a b : Fin 4) (j : Bool) : pairing (linkMono (plaquetteShift μ ν b)
+      (q • planeChain μ ν b) (planeRow μ ν b) B cc) (linkMono (plaquetteShift μ ν a)
+        (q • planeChain μ ν a + (if j then c + q / 2 else -(c - q / 2)) • loopChain μ ν)
+          (planeRow μ ν a) B cc) = ∑ x ∈ S, conj (w b x ()) *
+            (exp (I * (chainPair (((if j then c + q / 2 else -(c - q / 2)) •
+              loopChain μ ν).mapDomain (linkShift x)) B : ℂ)) * w a x ()) := by
+    rw [pairing, tsum_eq_sum (s := S)]
+    · refine Finset.sum_congr rfl fun x _ ↦ ?_
+      rw [linkMono_add_chain]
+      simp only [w, dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.star_apply,
+        Pi.smul_apply, smul_eq_mul]
+      rfl
+    · intro x hx
+      have := hS b hx
+      simp only [w] at this
+      simp [dotProduct, this]
+  set e : Bool → (ι → ℤ) → ℂ := fun j x ↦ exp (I * (chainPair (((if j then c + q / 2
+    else -(c - q / 2)) • loopChain μ ν).mapDomain (linkShift x)) B : ℂ))
+  set z : Bool → ℂ := fun _ ↦ if μ < ν then 1 / 2 else 0
+  have key (x : ι → ℤ) : (exp (I * (((c + q / 2) * F x : ℝ) : ℂ)) +
+      exp (-(I * (((c - q / 2) * F x : ℝ) : ℂ)))) / 2 *
+        ∑ a, ∑ b, (pairCoeff a b : ℂ) * (w a x () * conj (w b x ())) =
+      ∑ a, ∑ b, ∑ j, z j * (pairCoeff a b : ℂ) * (conj (w b x ()) * (e j x * w a x ())) := by
+    rw [hρ x]
+    simp only [Fintype.sum_bool, Fin.sum_univ_four, z, e]
+    ring
+  have hcomm (g : Fin 4 → Fin 4 → Bool → (ι → ℤ) → ℂ) :
+      ∑ x ∈ S, ∑ a, ∑ b, ∑ j, g a b j x = ∑ a, ∑ b, ∑ j, ∑ x ∈ S, g a b j x := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [Finset.sum_comm]
+  rw [hL, planeFamily, pairing_siteOp_pairFamily _ _ _ _ _ _ _ hcc]
+  simp_rw [hP]
+  simp only [sectorForm, ← Complex.re_sum]
+  congr 1
+  rw [Finset.sum_congr rfl fun x _ ↦ key x, hcomm]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
+    Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.mul_sum]
+
+theorem siteOp_planeFamily_of_not_lt (q c : ℝ) {μ ν : ι} (h : ¬μ < ν)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) (cc : (ι → ℤ) → ι → ℂ) :
+    (planeFamily q c μ ν).siteOp B cc = 0 := by
+  funext y
+  simp [LinkFamily.siteOp, planeFamily, pairFamily, h]
+
+/-- **The Hessian of the plaquette action at an abelian background is a sum over the charged
+sectors and the planes of the quadratic forms of the plane families**, for a finitely supported
+`Y` and `P` containing every plaquette with a link in the support of `Y`. -/
+theorem backgroundHessian_abelianField (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    {Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)} (hY : (Function.support Y).Finite)
+    (P : Finset (LatticePlaquette (ι → ℤ) ι))
+    (hP : ∀ p ∉ P, Y ⟨p.site, p.dir1⟩ = 0 ∧ Y ⟨p.site + unitVec p.dir1, p.dir2⟩ = 0 ∧
+      Y ⟨p.site + unitVec p.dir2, p.dir1⟩ = 0 ∧ Y ⟨p.site, p.dir2⟩ = 0) :
+    backgroundHessian unitVec (abelianField τ B) (reTrace n) P Y =
+      ∑ j, ∑ k, ∑ μ, ∑ ν, (pairing (sectorField Y j k)
+        ((planeFamily (τ j - τ k) ((τ j + τ k) / 2) μ ν).siteOp B (sectorField Y j k))).re := by
+  rw [backgroundHessian_eq]
+  simp_rw [neg_reTrace_plaquette_abelianField τ B Y]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  have hc := finite_support_sectorField hY j k
+  rw [sum_eq_sum_tsum_plane P _ fun p hp ↦ ?_]
+  · refine Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun ν _ ↦ ?_
+    split_ifs with h
+    · rw [← tsum_sectorForm_planeFamily _ _ h B hc]
+      refine tsum_congr fun x ↦ ?_
+      have e1 : τ j * plaquetteFlux B ⟨x, μ, ν, h⟩ =
+          ((τ j + τ k) / 2 + (τ j - τ k) / 2) * plaquetteFlux B ⟨x, μ, ν, h⟩ := by ring
+      have e2 : τ k * plaquetteFlux B ⟨x, μ, ν, h⟩ =
+          ((τ j + τ k) / 2 - (τ j - τ k) / 2) * plaquetteFlux B ⟨x, μ, ν, h⟩ := by ring
+      rw [e1, e2]
+    · rw [siteOp_planeFamily_of_not_lt _ _ h, pairing]
+      simp
+  · obtain ⟨h₁, h₂, h₃, h₄⟩ := hP p hp
+    have hw : (fun a ↦ linkMono (plaquetteShift p.dir1 p.dir2 a)
+        ((τ j - τ k) • planeChain p.dir1 p.dir2 a) (planeRow p.dir1 p.dir2 a) B
+          (sectorField Y j k) p.site ()) = 0 := by
+      funext a
+      fin_cases a <;> simp [linkMono, planeRow, plaquetteShift, rowVec_mulVec, sectorField, h₁,
+        h₂, h₃, h₄]
+    rw [hw]
+    simp [sectorForm]
+
+end Plane
+
+/-! ### The Feynman-gauge family -/
+
+section Feynman
+
+variable [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **The Feynman-gauge family** of charge `q` and mean charge `c`: the plane families of the
+ordered pairs of directions and the gauge-fixing family. -/
+noncomputable def feynmanFamily (q c : ℝ) :
+    LinkFamily ((ι × ι) × (Fin 4 × Fin 4 × Bool) ⊕ (ι × Bool) × (ι × Bool) × Unit) ι ι :=
+  (LinkFamily.indexed fun p : ι × ι ↦ planeFamily q c p.1 p.2).add (gaugeFamily q)
+
+omit [LinearOrder ι] [Fintype ι] in
+theorem chainPair_linkGrad_single (l : LatticeLink (ι → ℤ) ι) (lam : (ι → ℤ) → ℝ) :
+    chainPair (Finsupp.single l 1) (linkGrad lam) =
+      lam (l.site + Pi.single l.dir 1) - lam l.site := by
+  rw [chainPair_single_left, one_mul, linkGrad]
+
+omit [LinearOrder ι] [Fintype ι] in
+theorem chainPair_loopChain_linkGrad (μ ν : ι) (lam : (ι → ℤ) → ℝ) :
+    chainPair (loopChain μ ν) (linkGrad lam) = 0 := by
+  simp only [loopChain, chainPair_sub_left, chainPair_add_left, chainPair_linkGrad_single,
+    zero_add, unitVec]
+  have h := congrArg lam (add_comm (Pi.single ν (1 : ℤ) : ι → ℤ) (Pi.single μ 1))
+  linarith
+
+omit [Fintype ι] in
+theorem isCovariant_planeFamily (q c : ℝ) (μ ν : ι) : (planeFamily q c μ ν).IsCovariant q := by
+  refine isCovariant_pairFamily (fun a lam ↦ ?_) _ _ (fun b lam ↦ ?_) _
+  · rw [chainPair_smul_left]
+    fin_cases a <;> simp only [planeChain, plaquetteShift, Fin.zero_eta, Fin.isValue,
+      Matrix.cons_val_zero, Fin.mk_one, Matrix.cons_val_one, Fin.reduceFinMk, Matrix.cons_val,
+      chainPair_zero_left, neg_zero, sub_self, mul_zero, chainPair_sub_left, chainPair_add_left,
+      chainPair_linkGrad_single, chainPair_loopChain_linkGrad, zero_add, neg_neg, unitVec]
+    · rw [add_comm (Pi.single ν (1 : ℤ) : ι → ℤ) (Pi.single μ 1)]
+      ring
+  · rw [chainPair_smul_left, chainPair_loopChain_linkGrad, mul_zero]
+
+omit [Fintype ι] in
+theorem isCovariant_feynmanFamily (q c : ℝ) : (feynmanFamily (ι := ι) q c).IsCovariant q := by
+  unfold feynmanFamily
+  exact LinkFamily.IsCovariant.add
+    (LinkFamily.IsCovariant.indexed fun p : ι × ι ↦ isCovariant_planeFamily q c p.1 p.2)
+    (isCovariant_gaugeFamily q)
+
+theorem pairing_siteOp_feynmanFamily (q c : ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    {cc : (ι → ℤ) → ι → ℂ} (hcc : (Function.support cc).Finite) :
+    pairing cc ((feynmanFamily q c).siteOp B cc) =
+      ∑ μ, ∑ ν, pairing cc ((planeFamily q c μ ν).siteOp B cc) +
+        pairing cc ((gaugeFamily q).siteOp B cc) := by
+  rw [feynmanFamily, LinkFamily.siteOp_add, LinkFamily.siteOp_indexed, pairing_add hcc,
+    pairing_sum hcc, Fintype.sum_prod_type]
+
+/-- **The Feynman-gauge form at an abelian background is a sum over the charged sectors of the
+quadratic forms of the Hermitian Feynman-gauge families** at the field `B`, for a finitely
+supported `Y`, `P` containing every plaquette with a link in the support of `Y` and `S`
+containing the support of the divergence. -/
+theorem feynmanForm_abelianField (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    {Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)} (hY : (Function.support Y).Finite)
+    (P : Finset (LatticePlaquette (ι → ℤ) ι))
+    (hP : ∀ p ∉ P, Y ⟨p.site, p.dir1⟩ = 0 ∧ Y ⟨p.site + unitVec p.dir1, p.dir2⟩ = 0 ∧
+      Y ⟨p.site + unitVec p.dir2, p.dir1⟩ = 0 ∧ Y ⟨p.site, p.dir2⟩ = 0)
+    (S : Finset (ι → ℤ))
+    (hS : ∀ x ∉ S, backgroundDivergence unitVec (abelianField τ B) Y x = 0) :
+    feynmanForm unitVec (abelianField τ B) (reTrace n) P S Y =
+      ∑ j, ∑ k, (pairing (sectorField Y j k)
+        ((feynmanFamily (τ j - τ k) ((τ j + τ k) / 2)).herm.siteOp B (sectorField Y j k))).re := by
+  rw [feynmanForm, backgroundHessian_abelianField τ B hY P hP,
+    gaugeFixingForm_abelianField τ B hY S hS, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  have hc := finite_support_sectorField hY j k
+  rw [LinkFamily.re_pairing_siteOp_herm _ _ hc, pairing_siteOp_feynmanFamily _ _ _ hc,
+    Complex.add_re, Complex.re_sum]
+  simp only [Complex.re_sum]
+
+end Feynman
 
 end LatticeGauge
