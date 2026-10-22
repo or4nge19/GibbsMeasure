@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Analytic.Remainder
 public import GibbsMeasure.Mathlib.Analysis.Analytic.Contraction
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The linearising change of variables
@@ -38,6 +39,11 @@ and `D(B)` is the only solution in the closed ball of radius `4 K b²`.
 `C` (a reality condition for the adjoint) and lies in every closed subspace preserved by `h` and
 `C` (`fixedPoint_mem_of_mapsTo`, the iterates from `0`): clauses of
 `exists_linearizingChange_of_lipschitz` and `exists_linearizingChange_of_norm_fderiv_sub_le`.
+
+**The Jacobian** (`linearizingChange_jacobian`, `det_linearizingChange_jacobian`, CMP 109 (2.12)):
+`(1 + h C′(B′)) (1 - h D′(B)) = 1`, and in finite dimension
+`det (1 - h D′(B)) · det (1 + C′(B′) h) = 1`: the Jacobian term `Tr log (I - h δD̃/δB)` of (2.12) is
+`-log det (I + C̃′(B′) h)`, a determinant on the coarse space.
 
 **Invariant subspaces** (`exists_linearizingChange_of_proj`). If continuous projections `P`, `P′`
 are such that `h` maps the range of `P′` into the range of `P` and `C` maps the range of `P` into
@@ -460,6 +466,72 @@ theorem sub_linearizingChange_bijOn {D : E → Y} (h : Y →L[ℂ] E) {β r η :
     have e : B' + h (D B) = B := hBfix
     exact ⟨B, mem_ball_zero_iff.2 ((mem_closedBall_zero_iff.1 hB).trans_lt hρ₁β),
       (eq_sub_of_add_eq e).symm⟩
+
+omit [CompleteSpace Y] in
+/-- **The Jacobian of the linearising change** (CMP 109 (2.12), the term
+`Tr log (I - h δD̃/δB)`): where `D = C(B - h D)` holds on an open set, the derivative of
+`B ↦ B - h D(B)` is inverted by `1 + h C′(B′)`, `B′ = B - h D(B)`:
+`(1 + h C′(B′)) (1 - h D′(B)) = 1` (from `D′ = C′(B′) (1 - h D′)`). -/
+theorem linearizingChange_jacobian (h : Y →L[ℂ] E) {C D : E → Y} {s : Set E} (hs : IsOpen s)
+    (hD : DifferentiableOn ℂ D s) (hfix : ∀ B ∈ s, D B = C (B - h (D B))) {B : E} (hB : B ∈ s)
+    (hC : DifferentiableAt ℂ C (B - h (D B))) :
+    (1 + h ∘L fderiv ℂ C (B - h (D B))) ∘L (1 - h ∘L fderiv ℂ D B) = 1 := by
+  have hDB : DifferentiableAt ℂ D B := (hD B hB).differentiableAt (hs.mem_nhds hB)
+  set g : E → E := fun B ↦ B - h (D B) with hg
+  have hgd : HasFDerivAt g (1 - h ∘L fderiv ℂ D B) B :=
+    (hasFDerivAt_id B).sub (h.hasFDerivAt.comp B hDB.hasFDerivAt)
+  have heq : D =ᶠ[nhds B] C ∘ g := by
+    filter_upwards [hs.mem_nhds hB] with B' hB'
+    exact hfix B' hB'
+  have hD' : fderiv ℂ D B = fderiv ℂ C (B - h (D B)) ∘L (1 - h ∘L fderiv ℂ D B) := by
+    have := (hC.hasFDerivAt.comp B hgd).fderiv
+    rwa [← heq.fderiv_eq] at this
+  ext1 v
+  have hv : h (fderiv ℂ D B v) = h (fderiv ℂ C (B - h (D B)) (v - h (fderiv ℂ D B v))) := by
+    have := congrArg (fun T : E →L[ℂ] Y ↦ h (T v)) hD'
+    simpa using this
+  simp only [ContinuousLinearMap.comp_apply, add_apply, sub_apply, one_apply_eq_self, map_sub]
+  rw [map_sub, map_sub, eq_sub_iff_add_eq] at hv
+  rw [hv]
+  abel
+
+omit [CompleteSpace Y] in
+/-- **The Jacobian determinant of the linearising change** (CMP 109 (2.12)): in finite dimension,
+`det (1 - h D′(B)) · det (1 + C′(B′) h) = 1`, the second determinant on the coarse space (the
+Weinstein–Aronszajn identity `det (1 + h C′) = det (1 + C′ h)`). So
+`Tr log (I - h δD̃/δB) = -log det (I + C̃′(B′) h)`, a determinant of a perturbation of `1` on the
+coarse lattice. -/
+theorem det_linearizingChange_jacobian [FiniteDimensional ℂ E] [FiniteDimensional ℂ Y]
+    (h : Y →L[ℂ] E) {C D : E → Y} {s : Set E} (hs : IsOpen s) (hD : DifferentiableOn ℂ D s)
+    (hfix : ∀ B ∈ s, D B = C (B - h (D B))) {B : E} (hB : B ∈ s)
+    (hC : DifferentiableAt ℂ C (B - h (D B))) :
+    LinearMap.det ((1 - h ∘L fderiv ℂ D B : E →L[ℂ] E) : E →ₗ[ℂ] E) *
+      LinearMap.det ((1 + fderiv ℂ C (B - h (D B)) ∘L h : Y →L[ℂ] Y) : Y →ₗ[ℂ] Y) = 1 := by
+  set C' := fderiv ℂ C (B - h (D B))
+  have hJ := linearizingChange_jacobian h hs hD hfix hB hC
+  -- Weinstein–Aronszajn in bases
+  have hWA : LinearMap.det ((1 + h ∘L C' : E →L[ℂ] E) : E →ₗ[ℂ] E) =
+      LinearMap.det ((1 + C' ∘L h : Y →L[ℂ] Y) : Y →ₗ[ℂ] Y) := by
+    set bE := Module.finBasis ℂ E
+    set bY := Module.finBasis ℂ Y
+    rw [← LinearMap.det_toMatrix bE, ← LinearMap.det_toMatrix bY]
+    have e₁ : LinearMap.toMatrix bE bE ((1 + h ∘L C' : E →L[ℂ] E) : E →ₗ[ℂ] E) =
+        1 + LinearMap.toMatrix bY bE (h : Y →ₗ[ℂ] E) *
+          LinearMap.toMatrix bE bY (C' : E →ₗ[ℂ] Y) := by
+      rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_id bE, ← map_add]
+      rfl
+    have e₂ : LinearMap.toMatrix bY bY ((1 + C' ∘L h : Y →L[ℂ] Y) : Y →ₗ[ℂ] Y) =
+        1 + LinearMap.toMatrix bE bY (C' : E →ₗ[ℂ] Y) *
+          LinearMap.toMatrix bY bE (h : Y →ₗ[ℂ] E) := by
+      rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_id bY, ← map_add]
+      rfl
+    rw [e₁, e₂, Matrix.det_one_add_mul_comm]
+  have h1 : LinearMap.det (((1 + h ∘L C') ∘L (1 - h ∘L fderiv ℂ D B) : E →L[ℂ] E) :
+      E →ₗ[ℂ] E) = 1 := by
+    rw [hJ, ContinuousLinearMap.toLinearMap_one, map_one]
+  rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp] at h1
+  rw [← hWA, mul_comm]
+  exact h1
 
 /-- **The linearising change on an invariant subspace.** Let `P` and `P′` be continuous
 projections of `E` and `Y` (`‖P‖ ≤ p`, `‖P′‖ ≤ p′`) such that `h` maps the range of `P′` into the
