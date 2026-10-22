@@ -30,6 +30,8 @@ All inequalities are stated in `ℝ≥0∞` and need no membership hypothesis; t
 * **Hölder's inequality** (`eSchattenNorm_comp_le`): `‖A B‖_r ≤ ‖A‖_p ‖B‖_q` for
   `1/r = 1/p + 1/q`, from Horn's inequality, weak log-majorization and Hölder's inequality for
   sums;
+* **monotonicity in the exponent** (`eSchattenNorm_le_eSchattenNorm_of_le`, `IsSchatten.mono`):
+  `‖T‖_q ≤ ‖T‖_p` for `p ≤ q`, so `S_p ⊆ S_q`;
 * **Minkowski's inequality** (`eSchattenNorm_add_le`): `‖A + B‖_p ≤ ‖A‖_p + ‖B‖_p` for `p ≥ 1`,
   from Ky Fan's inequality;
 * **the trace bound** (`tsum_enorm_inner_apply_le_eSchattenNorm_one`): in every Hilbert basis,
@@ -679,6 +681,38 @@ theorem tsum_inner_comp_apply_comm_of_isSchatten [CompleteSpace E] [CompleteSpac
     {B : E →L[𝕜] G} (hA : A.IsSchatten 2) (hB : B.IsSchatten 2) :
     ∑' i, ⟪b i, (A ∘L B) (b i)⟫_𝕜 = ∑' k, ⟪c k, (B ∘L A) (c k)⟫_𝕜 :=
   tsum_inner_comp_apply_comm b c ((isSchatten_two_iff c).1 hA) ((isSchatten_two_iff b).1 hB)
+
+/-! ### Monotonicity in the exponent -/
+
+/-- **`S_p ⊆ S_q` for `p ≤ q`**: `‖T‖_q ≤ ‖T‖_p`. -/
+theorem eSchattenNorm_le_eSchattenNorm_of_le (hp : 0 < p) (hpq : p ≤ q) (T : E →L[𝕜] F) :
+    T.eSchattenNorm q ≤ T.eSchattenNorm p := by
+  have hq : 0 < q := hp.trans_le hpq
+  set X := T.eSchattenNorm p
+  rcases eq_or_ne X ∞ with hX | hX
+  · rw [hX]; exact le_top
+  have hterm : ∀ n, ENNReal.ofReal (T.approximationNumber n) ^ q ≤
+      ENNReal.ofReal (T.approximationNumber n) ^ p * X ^ (q - p) := fun n ↦ by
+    calc ENNReal.ofReal (T.approximationNumber n) ^ q
+        = ENNReal.ofReal (T.approximationNumber n) ^ p *
+            ENNReal.ofReal (T.approximationNumber n) ^ (q - p) := by
+          rw [← ENNReal.rpow_add_of_nonneg _ _ hp.le (sub_nonneg.2 hpq), add_sub_cancel]
+      _ ≤ ENNReal.ofReal (T.approximationNumber n) ^ p * X ^ (q - p) :=
+          mul_le_mul_right (ENNReal.rpow_le_rpow
+            (ofReal_approximationNumber_le_eSchattenNorm hp T n) (sub_nonneg.2 hpq)) _
+  have hsum : T.eSchattenNorm q ^ q ≤ X ^ q := by
+    rw [eSchattenNorm_rpow hq]
+    calc ∑' n, ENNReal.ofReal (T.approximationNumber n) ^ q
+        ≤ ∑' n, ENNReal.ofReal (T.approximationNumber n) ^ p * X ^ (q - p) :=
+          ENNReal.tsum_le_tsum hterm
+      _ = X ^ p * X ^ (q - p) := by rw [ENNReal.tsum_mul_right, ← eSchattenNorm_rpow hp]
+      _ = X ^ q := by
+          rw [← ENNReal.rpow_add_of_nonneg _ _ hp.le (sub_nonneg.2 hpq), add_sub_cancel]
+  exact (ENNReal.rpow_le_rpow_iff hq).1 hsum
+
+theorem IsSchatten.mono (hp : 0 < p) (hpq : p ≤ q) {T : E →L[𝕜] F} (hT : T.IsSchatten p) :
+    T.IsSchatten q :=
+  ne_top_of_le_ne_top hT (eSchattenNorm_le_eSchattenNorm_of_le hp hpq T)
 
 /-! ### Membership -/
 
