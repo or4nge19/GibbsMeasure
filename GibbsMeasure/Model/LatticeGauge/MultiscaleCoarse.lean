@@ -417,7 +417,265 @@ theorem sum_cellProfile_sq_face_le (hgeom : IsMultiscaleGeometry L k Ω) (c : ι
   exact prod_update_le (fun ν ↦ Finset.sum_nonneg fun t _ ↦ sq_nonneg _)
     (fun ν ↦ sum_lineProfile_sq_le hℓn (c ν)) μ (sq_nonneg _)
 
+/-- Sums over the torus are invariant under translation. -/
+theorem sum_comp_add_right (a : ι → ZMod n) (f : (ι → ZMod n) → ℝ) :
+    ∑ x, f (x + a) = ∑ x, f x :=
+  Fintype.sum_equiv (Equiv.addRight a) _ _ fun _ ↦ rfl
+
 end CellProfile
+
+/-! ### Test fields of cells -/
+
+section CellTest
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ} {o : List ι}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+
+/-- **The test field of a cell**: `χ_c(x) T(x)⁻¹ h`, `χ_c` the profile of the cell of `c` and `T`
+its axial transport; it vanishes off the cell. -/
+noncomputable def cellTest (o : List ι) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (c : ι → ZMod n) (h : EuclideanSpace ℂ κ) : (ι → ZMod n) → EuclideanSpace ℂ κ :=
+  fun x ↦ (cellProfile L k Ω c x : ℂ) •
+    (((layerTransport o L k Ω U x)⁻¹ : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h
+
+omit [DecidableEq κ] in
+/-- A site of the cell of `c` off its face `x μ = c μ` has its backward neighbour in the cell. -/
+theorem exists_cornerBoxSite_sub_single (hgeom : IsMultiscaleGeometry L k Ω)
+    {c z : ι → ZMod n} (hc : layerCorner L k Ω c = c) (hz : layerCorner L k Ω z = c) {μ : ι}
+    (hμ : z μ ≠ c μ) :
+    ∃ j : ι → Fin (L ^ layer k Ω c), cornerBoxSite c j = z - Pi.single μ 1 ∧
+      (j μ : ℕ) + 1 < L ^ layer k Ω c := by
+  set y := z - Pi.single μ 1
+  have hn1 : n ≠ 1 := by
+    rintro rfl
+    exact hμ (Subsingleton.elim _ _)
+  have hone : (1 : ZMod n).val = 1 := by
+    rw [ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by have := NeZero.pos n; omega)]
+  have hzc : 1 ≤ (z μ - c μ).val := by
+    rw [Nat.one_le_iff_ne_zero, ne_eq, ZMod.val_eq_zero, sub_eq_zero]
+    exact hμ
+  have hyμ : (y μ - c μ).val = (z μ - c μ).val - 1 := by
+    rw [show y μ - c μ = (z μ - c μ) - 1 by simp [y]; ring, ZMod.val_sub (by rw [hone]; exact hzc),
+      hone]
+  have hlt : ∀ ν, (y ν - c ν).val < L ^ layer k Ω c := fun ν ↦ by
+    by_cases hν : ν = μ
+    · subst hν
+      have := val_sub_lt_of_layerCorner_eq hgeom hc hz ν
+      omega
+    · have : y ν = z ν := by simp [y, Pi.single_eq_of_ne hν]
+      rw [this]
+      exact val_sub_lt_of_layerCorner_eq hgeom hc hz ν
+  refine ⟨fun ν ↦ ⟨(y ν - c ν).val, hlt ν⟩, ?_, ?_⟩
+  · funext ν
+    simp [cornerBoxSite]
+  · change (y μ - c μ).val + 1 < L ^ layer k Ω c
+    have := val_sub_lt_of_layerCorner_eq hgeom hc hz μ
+    omega
+
+variable [LinearOrder ι]
+
+omit [DecidableEq κ] [LinearOrder ι] in
+/-- **The energy of a profile along one direction**, for a field whose links entering the cell are
+within `η` of `1` off its face `x μ = c μ`:
+`∑_x ‖V(x, μ) (χ(x + e μ) h) - χ(x) h‖² ≤ 2 (η² ℓ⁵ + 4 ℓ² + ℓ² (ℓ + 1)) (ℓ⁵)^{d-1} ‖h‖²`. -/
+theorem sum_norm_profile_link_sq_le (hgeom : IsMultiscaleGeometry L k Ω) {c : ι → ZMod n}
+    (V : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    {η : ℝ} (μ : ι) (h : EuclideanSpace ℂ κ)
+    (hw : ∀ z, cellProfile L k Ω c z ≠ 0 →
+      ‖((V ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h - h‖ ^ 2 ≤
+        (η ^ 2 + 4 * (if z μ = c μ then 1 else 0)) * ‖h‖ ^ 2) :
+    ∑ x, ‖((V ⟨x, μ⟩ : unitary _) : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+        ((cellProfile L k Ω c (x + Pi.single μ 1) : ℂ) • h) -
+          (cellProfile L k Ω c x : ℂ) • h‖ ^ 2 ≤
+      2 * (η ^ 2 * ((L ^ layer k Ω c : ℕ) : ℝ) ^ 5 + 4 * ((L ^ layer k Ω c : ℕ) : ℝ) ^ 2 +
+        ((L ^ layer k Ω c : ℕ) : ℝ) ^ 2 * ((L ^ layer k Ω c : ℕ) + 1)) *
+        (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) ^ (Fintype.card ι - 1) * ‖h‖ ^ 2 := by
+  set ℓ : ℝ := ((L ^ layer k Ω c : ℕ) : ℝ)
+  set B := (ℓ ^ 5) ^ (Fintype.card ι - 1)
+  have hB : 0 ≤ B := by positivity
+  set χ := cellProfile L k Ω c
+  have hd1 : 1 ≤ Fintype.card ι := Fintype.card_pos_iff.2 ⟨μ⟩
+  set w : (ι → ZMod n) → ℝ := fun z ↦ η ^ 2 + 4 * (if z μ = c μ then 1 else 0)
+  have hpt : ∀ x, ‖((V ⟨x, μ⟩ : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) ((χ (x + Pi.single μ 1) : ℂ) • h) -
+        (χ x : ℂ) • h‖ ^ 2 ≤ 2 * (χ (x + Pi.single μ 1) ^ 2 * w (x + Pi.single μ 1) * ‖h‖ ^ 2) +
+          2 * ((χ (x + Pi.single μ 1) - χ x) ^ 2 * ‖h‖ ^ 2) := fun x ↦ by
+    set W := ((V ⟨x, μ⟩ : unitary _) : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+    set a := χ (x + Pi.single μ 1)
+    have e : W ((a : ℂ) • h) - (χ x : ℂ) • h = (a : ℂ) • (W h - h) + ((a - χ x : ℝ) : ℂ) • h := by
+      rw [map_smul]
+      push_cast
+      rw [smul_sub, sub_smul]
+      abel
+    have hV : a ^ 2 * ‖W h - h‖ ^ 2 ≤ a ^ 2 * w (x + Pi.single μ 1) * ‖h‖ ^ 2 := by
+      by_cases ha : a = 0
+      · simp [ha]
+      · have := hw (x + Pi.single μ 1) ha
+        rw [show x + Pi.single μ 1 - Pi.single μ 1 = x by abel] at this
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left this (sq_nonneg a)
+    rw [e]
+    have hn : ‖(a : ℂ) • (W h - h) + ((a - χ x : ℝ) : ℂ) • h‖ ≤
+        |a| * ‖W h - h‖ + |a - χ x| * ‖h‖ := by
+      refine (norm_add_le _ _).trans (le_of_eq ?_)
+      rw [norm_smul, norm_smul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+        Real.norm_eq_abs]
+    have h2 := pow_le_pow_left₀ (norm_nonneg _) hn 2
+    have h3 : (|a| * ‖W h - h‖ + |a - χ x| * ‖h‖) ^ 2 ≤
+        2 * (a ^ 2 * ‖W h - h‖ ^ 2) + 2 * ((a - χ x) ^ 2 * ‖h‖ ^ 2) := by
+      have := sq_nonneg (|a| * ‖W h - h‖ - |a - χ x| * ‖h‖)
+      nlinarith [sq_abs a, sq_abs (a - χ x)]
+    linarith
+  -- reindex the entering links by their end
+  have hre : ∑ x, χ (x + Pi.single μ 1) ^ 2 * w (x + Pi.single μ 1) = ∑ z, χ z ^ 2 * w z :=
+    sum_comp_add_right (Pi.single μ 1) (fun z ↦ χ z ^ 2 * w z)
+  have h5 : ∑ z, χ z ^ 2 ≤ ℓ ^ 5 * B := by
+    refine (sum_cellProfile_sq_le hgeom c).trans (le_of_eq ?_)
+    rw [show Fintype.card ι = (Fintype.card ι - 1) + 1 by omega, pow_succ]
+    simp only [B]
+    ring
+  have hw' : ∑ z, χ z ^ 2 * w z ≤ η ^ 2 * (ℓ ^ 5 * B) + 4 * (ℓ ^ 2 * B) := by
+    have hsplit : ∑ z, χ z ^ 2 * w z = η ^ 2 * ∑ z, χ z ^ 2 +
+        4 * ∑ z, (if z μ = c μ then χ z ^ 2 else 0) := by
+      simp only [w, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+      congr 1
+      · exact Finset.sum_congr rfl fun z _ ↦ by ring
+      · exact Finset.sum_congr rfl fun z _ ↦ by split_ifs <;> ring
+    rw [hsplit]
+    have h6 := sum_cellProfile_sq_face_le hgeom c μ
+    have : 0 ≤ η ^ 2 := sq_nonneg η
+    nlinarith [mul_le_mul_of_nonneg_left h5 this]
+  have hgrad := sum_cellProfile_add_single_sub_sq_le hgeom c μ
+  have hsum : ∑ x : ι → ZMod n, (2 * (χ (x + Pi.single μ 1) ^ 2 * w (x + Pi.single μ 1) *
+      ‖h‖ ^ 2) + 2 * ((χ (x + Pi.single μ 1) - χ x) ^ 2 * ‖h‖ ^ 2)) =
+      2 * ‖h‖ ^ 2 * (∑ x : ι → ZMod n, χ (x + Pi.single μ 1) ^ 2 * w (x + Pi.single μ 1) +
+        ∑ x : ι → ZMod n, (χ (x + Pi.single μ 1) - χ x) ^ 2) := by
+    rw [Finset.sum_add_distrib, mul_add, Finset.mul_sum, Finset.mul_sum]
+    congr 1 <;> exact Finset.sum_congr rfl fun x _ ↦ by ring
+  refine (Finset.sum_le_sum fun x _ ↦ hpt x).trans ?_
+  rw [hsum, hre]
+  have : 0 ≤ ‖h‖ ^ 2 := sq_nonneg _
+  have hfin : ∑ z, χ z ^ 2 * w z + ∑ x : ι → ZMod n, (χ (x + Pi.single μ 1) - χ x) ^ 2 ≤
+      (η ^ 2 * ℓ ^ 5 + 4 * ℓ ^ 2 + ℓ ^ 2 * (ℓ + 1)) * B := by
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left hfin (by positivity : (0 : ℝ) ≤ 2 * ‖h‖ ^ 2)]
+
+omit [DecidableEq κ] in
+/-- **The energy of the test field of a cell**: if the plaquettes of the cell of `c` are within
+`ε₀ ℓ^{-2}` of `1`, the covariant energy of `χ_c T⁻¹ h` over all bonds is at most
+`2 d (6 + d² ε₀²) ℓ³ (ℓ⁵)^{d-1} ‖h‖²`, `ℓ = ℓ(c)`. -/
+theorem covariantEnergy_cellTest_le (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (hU : ∀ p : LatticePlaquette (ι → ZMod n) ι, p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    (h : EuclideanSpace ℂ κ) :
+    covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U (cellTest o L k Ω U c h) ≤
+      2 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) *
+        ((L ^ layer k Ω c : ℕ) : ℝ) ^ 3 *
+        (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) ^ (Fintype.card ι - 1) * ‖h‖ ^ 2 := by
+  have hgeom' := hgeom
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom'
+  have hL0 : 0 < L := hL
+  set ℓ := L ^ layer k Ω c
+  have hℓ0 : 0 < ℓ := pow_pos hL0 _
+  have : NeZero ℓ := ⟨hℓ0.ne'⟩
+  have hℓn : ℓ ≤ n :=
+    Nat.le_of_dvd (NeZero.pos n) ((pow_dvd_pow L (layer_le k Ω c)).trans hLn)
+  have hscale : layerScale L k Ω c = (ℓ : ℝ) := by simp [layerScale, ℓ]
+  have hℓR : (1 : ℝ) ≤ ℓ := by exact_mod_cast hℓ0
+  set d : ℝ := (Fintype.card ι : ℝ)
+  set δ := ε₀ / layerScale L k Ω c ^ 2
+  have hδ : 0 ≤ δ := by simp only [δ, hscale]; positivity
+  set B := ((ℓ : ℝ) ^ 5) ^ (Fintype.card ι - 1)
+  have hB : 0 ≤ B := by positivity
+  obtain ⟨u, hu₁, hu⟩ := exists_cornerBoxAxialGauge ho ho' hℓn c U
+  set U' := gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U
+  have hTu : ∀ i : ι → Fin ℓ, cornerBoxTransport o U c i = u (cornerBoxSite c i) := fun i ↦ by
+    have h' := hu i
+    rw [cornerBoxTransport_gaugeTransform ho ho', hu₁, one_mul, mul_inv_eq_one] at h'
+    exact h'
+  have hT : ∀ x, layerCorner L k Ω x = c → layerTransport o L k Ω U x = u x := fun x hx ↦ by
+    have hx' := cornerBoxSite_cellOffset hL0 hΩ hblock hc hx
+    rw [← hx', layerTransport_cornerBoxSite U hL0 hLn hΩ hblock hc, hTu]
+  -- in the axial gauge the test field is `χ h`
+  have hψ : (fun x ↦ ((u x : unitary _) : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+      (cellTest o L k Ω U c h x)) = fun x ↦ (cellProfile L k Ω c x : ℂ) • h := by
+    funext x
+    by_cases hχ : cellProfile L k Ω c x = 0
+    · simp [cellTest, hχ]
+    · have hx := layerCorner_eq_of_cellProfile_ne_zero hgeom hc hχ
+      simp only [cellTest, map_smul, hT x hx]
+      rw [coe_unitary_apply_inv_apply]
+  rw [← covariantEnergy_gaugeTransform _ _ u U, hψ]
+  -- the links of the box in the axial gauge
+  have hU' : ∀ p : LatticePlaquette (ι → ZMod n) ι, p.InCornerBox c ℓ →
+      ‖((plaquetteHolonomy (Pi.single · 1) U' p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ δ := fun p hp ↦ by
+    have h' := CStarRing.norm_coe_unitary_inv_mul_mul_sub_one (u p.site)⁻¹
+      (plaquetteHolonomy (Pi.single · 1) U p)
+    rw [inv_inv] at h'
+    rw [plaquetteHolonomy_gaugeTransform, h']
+    exact hU p hp
+  have hlink : ∀ (i : ι → Fin ℓ) (μ : ι), (i μ : ℕ) + 1 < ℓ →
+      ‖((U' ⟨cornerBoxSite c i, μ⟩ : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ d * ℓ * δ :=
+    fun i μ hi ↦ norm_sub_one_le_of_cornerBoxTransport_eq_one ho ho' hU' hδ hu i hi
+  set χ := cellProfile L k Ω c
+  -- the weight of a link entering a site of the cell
+  have hw : ∀ (μ : ι) (z : ι → ZMod n), χ z ≠ 0 →
+      ‖((U' ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h - h‖ ^ 2 ≤
+        ((d * ℓ * δ) ^ 2 + 4 * (if z μ = c μ then 1 else 0)) * ‖h‖ ^ 2 := fun μ z hz ↦ by
+    have hzc := layerCorner_eq_of_cellProfile_ne_zero hgeom hc hz
+    by_cases hμ : z μ = c μ
+    · simp only [hμ, ↓reduceIte]
+      have h2 : ‖((U' ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h - h‖ ≤ 2 * ‖h‖ := by
+        refine (norm_sub_le _ _).trans ?_
+        rw [Unitary.norm_map]
+        linarith
+      have : 0 ≤ (d * ℓ * δ) ^ 2 * ‖h‖ ^ 2 := by positivity
+      nlinarith [norm_nonneg (((U' ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h - h)]
+    · obtain ⟨j, hj, hjμ⟩ := exists_cornerBoxSite_sub_single hgeom hc hzc hμ
+      simp only [hμ, ↓reduceIte, mul_zero, add_zero]
+      have h1 : ‖((U' ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h - h‖ ≤ d * ℓ * δ * ‖h‖ := by
+        have e : ((U' ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+            EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) h - h =
+            (((U' ⟨z - Pi.single μ 1, μ⟩ : unitary _) :
+              EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1) h := by simp
+        rw [e, ← hj]
+        exact ((_ : EuclideanSpace ℂ κ →L[ℂ] _).le_opNorm h).trans
+          (mul_le_mul_of_nonneg_right (hlink j μ hjμ) (norm_nonneg h))
+      calc _ ≤ (d * ℓ * δ * ‖h‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+        _ = (d * ℓ * δ) ^ 2 * ‖h‖ ^ 2 := by ring
+  -- the sums along one direction
+  have hδℓ : (d * ℓ * δ) ^ 2 * (ℓ : ℝ) ^ 5 = d ^ 2 * ε₀ ^ 2 * ℓ ^ 3 := by
+    simp only [δ, hscale]
+    field_simp
+  have hper : ∀ μ : ι, ∑ x, ‖((U' ⟨x, μ⟩ : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) ((χ (x + Pi.single μ 1) : ℂ) • h) -
+        (χ x : ℂ) • h‖ ^ 2 ≤ 2 * (6 + d ^ 2 * ε₀ ^ 2) * ℓ ^ 3 * B * ‖h‖ ^ 2 := fun μ ↦ by
+    refine (sum_norm_profile_link_sq_le hgeom U' μ h (hw μ)).trans ?_
+    rw [hδℓ]
+    have h1 : (ℓ : ℝ) ^ 2 ≤ ℓ ^ 3 := by nlinarith
+    have : 0 ≤ ‖h‖ ^ 2 := sq_nonneg _
+    have h2 : (d ^ 2 * ε₀ ^ 2 * ℓ ^ 3 + 4 * ℓ ^ 2 + ℓ ^ 2 * (ℓ + 1)) ≤
+        (6 + d ^ 2 * ε₀ ^ 2) * ℓ ^ 3 := by nlinarith
+    have h3 := mul_le_mul_of_nonneg_right h2 (mul_nonneg hB this)
+    nlinarith
+  simp only [covariantEnergy, ite_true]
+  rw [Finset.sum_comm]
+  refine (Finset.sum_le_sum fun μ _ ↦ hper μ).trans (le_of_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  ring
+
+end CellTest
 
 /-! ### The coarse operators -/
 
