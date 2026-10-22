@@ -73,6 +73,18 @@ theorem localClusterTerm_comap_val (w : α → 𝔸) (Λ : Finset α) (Y : Finse
   rw [clusterCoeff_comap G _ Subtype.val_injective]
   rfl
 
+omit [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] in
+/-- The absolute local terms of a finite family `Λ` are those of the graph restricted to `Λ`. -/
+theorem localClusterTermAbs_comap_val (κ : α → ℝ) (Λ : Finset α) (Y : Finset B) (n : ℕ) :
+    (G.comap ((↑) : Λ → α)).localClusterTermAbs (fun x => supp x) (fun x => κ x) univ Y n =
+      G.localClusterTermAbs supp κ Λ Y n := by
+  rw [localClusterTermAbs, localClusterTermAbs, sum_filter, sum_filter,
+    sum_piFinset_eq_sum_subtype Λ, Fintype.piFinset_univ]
+  congr 1
+  refine sum_congr rfl fun X _ => ?_
+  rw [clusterCoeff_comap G _ Subtype.val_injective]
+  rfl
+
 /-- The local terms of a finite family `Λ` are those of the graph restricted to `Λ`. -/
 theorem localClusterSum_comap_val (w : α → 𝔸) (Λ : Finset α) (Y : Finset B) :
     (G.comap ((↑) : Λ → α)).localClusterSum (fun x => supp x) (fun x => w x) univ Y =
@@ -84,12 +96,59 @@ theorem biUnion_univ_comap_val (Λ : Finset α) :
   ext b
   simp
 
+/-- The local terms vanish off the union of the supports of `Λ`, order by order. -/
+theorem localClusterTerm_eq_zero_of_not_subset (w : α → 𝔸) {Λ : Finset α} {Y : Finset B}
+    (hY : ¬ Y ⊆ Λ.biUnion supp) (n : ℕ) : G.localClusterTerm supp w Λ Y n = 0 := by
+  rw [localClusterTerm, sum_eq_zero, smul_zero]
+  intro X hX
+  rw [mem_filter, Fintype.mem_piFinset] at hX
+  refine absurd ?_ hY
+  rw [← hX.2]
+  exact biUnion_subset.2 fun i _ => subset_biUnion_of_mem supp (hX.1 i)
+
 /-- The local terms vanish off the union of the supports of `Λ`. -/
 theorem localClusterSum_eq_zero_of_not_subset (w : α → 𝔸) {Λ : Finset α} {Y : Finset B}
     (hY : ¬ Y ⊆ Λ.biUnion supp) : G.localClusterSum supp w Λ Y = 0 := by
   unfold localClusterSum
-  convert tsum_zero with n
-  rw [localClusterTerm, sum_eq_zero, smul_zero]
+  simp_rw [localClusterTerm_eq_zero_of_not_subset G supp w hY, tsum_zero]
+
+/-- Changing the grouping key, order by order. -/
+theorem localClusterTerm_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Finset B'}
+    (hf : Function.Injective f) (hf_union : ∀ s t, f (s ∪ t) = f s ∪ f t) (hf_empty : f ∅ = ∅)
+    (w : α → 𝔸) (Λ : Finset α) (Y : Finset B) (n : ℕ) :
+    G.localClusterTerm (fun x => f (supp x)) w Λ (f Y) n = G.localClusterTerm supp w Λ Y n := by
+  have key : ∀ {n : ℕ} (X : Fin n → α),
+      univ.biUnion (fun i => f (supp (X i))) = f (univ.biUnion fun i => supp (X i)) := by
+    intro n X
+    rw [← sup_eq_biUnion, ← sup_eq_biUnion]
+    exact (apply_sup_eq_sup_comp f hf_union hf_empty).symm
+  unfold localClusterTerm
+  congr 1
+  refine sum_congr (filter_congr fun X _ => ?_) fun _ _ => rfl
+  rw [key, hf.eq_iff]
+
+omit [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] in
+/-- Changing the grouping key of the absolute local terms. -/
+theorem localClusterTermAbs_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Finset B'}
+    (hf : Function.Injective f) (hf_union : ∀ s t, f (s ∪ t) = f s ∪ f t) (hf_empty : f ∅ = ∅)
+    (κ : α → ℝ) (Λ : Finset α) (Y : Finset B) (n : ℕ) :
+    G.localClusterTermAbs (fun x => f (supp x)) κ Λ (f Y) n =
+      G.localClusterTermAbs supp κ Λ Y n := by
+  have key : ∀ {n : ℕ} (X : Fin n → α),
+      univ.biUnion (fun i => f (supp (X i))) = f (univ.biUnion fun i => supp (X i)) := by
+    intro n X
+    rw [← sup_eq_biUnion, ← sup_eq_biUnion]
+    exact (apply_sup_eq_sup_comp f hf_union hf_empty).symm
+  unfold localClusterTermAbs
+  congr 1
+  refine sum_congr (filter_congr fun X _ => ?_) fun _ _ => rfl
+  rw [key, hf.eq_iff]
+
+omit [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] in
+/-- The absolute local terms vanish off the union of the supports of `Λ`. -/
+theorem localClusterTermAbs_eq_zero_of_not_subset (κ : α → ℝ) {Λ : Finset α} {Y : Finset B}
+    (hY : ¬ Y ⊆ Λ.biUnion supp) (n : ℕ) : G.localClusterTermAbs supp κ Λ Y n = 0 := by
+  rw [localClusterTermAbs, sum_eq_zero, mul_zero]
   intro X hX
   rw [mem_filter, Fintype.mem_piFinset] at hX
   refine absurd ?_ hY
@@ -102,17 +161,8 @@ union of the `supp x`. -/
 theorem localClusterSum_comp {B' : Type*} [DecidableEq B'] {f : Finset B → Finset B'}
     (hf : Function.Injective f) (hf_union : ∀ s t, f (s ∪ t) = f s ∪ f t) (hf_empty : f ∅ = ∅)
     (w : α → 𝔸) (Λ : Finset α) (Y : Finset B) :
-    G.localClusterSum (fun x => f (supp x)) w Λ (f Y) = G.localClusterSum supp w Λ Y := by
-  have key : ∀ {n : ℕ} (X : Fin n → α),
-      univ.biUnion (fun i => f (supp (X i))) = f (univ.biUnion fun i => supp (X i)) := by
-    intro n X
-    rw [← sup_eq_biUnion, ← sup_eq_biUnion]
-    exact (apply_sup_eq_sup_comp f hf_union hf_empty).symm
-  refine tsum_congr fun n => ?_
-  unfold localClusterTerm
-  congr 1
-  refine sum_congr (filter_congr fun X _ => ?_) fun _ _ => rfl
-  rw [key, hf.eq_iff]
+    G.localClusterSum (fun x => f (supp x)) w Λ (f Y) = G.localClusterSum supp w Λ Y :=
+  tsum_congr fun n => localClusterTerm_comp G supp hf hf_union hf_empty w Λ Y n
 
 /-- The local term of the empty block set vanishes when the polymers of `Λ` have nonempty
 supports. -/
@@ -278,6 +328,34 @@ theorem summable_localClusterTerm_of_entropy [NormOneClass 𝔸] {Λ : Finset α
   simp_rw [localClusterTerm_comap_val] at h
   exact h
 
+omit [DecidableEq α] [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] in
+/-- **Summability of the absolute local terms**: under the entropy estimate on `Λ`, for every
+grouping key and every `Y`, the absolute local terms of the majorant `ε e^{-κ d (supp x)}` form a
+summable series. -/
+theorem summable_localClusterTermAbs_of_entropy {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y) {A : ℝ}
+    (hent : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x,
+      sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A) {B' : Type*}
+    [DecidableEq B'] (key : α → Finset B') (Y : Finset B') :
+    Summable fun n =>
+      G.localClusterTermAbs key (fun x => ε * Real.exp (-κ * d (supp x))) Λ Y n := by
+  classical
+  have hKP := KoteckyPreissCriterion.comap_val_of_entropy G supp d hne hG hε hent
+  have hm : ∀ x : α, ε * Real.exp (-κ * d (supp x)) ≤ sizeMajorant supp d ε κ κ' c x := fun x =>
+    le_mul_of_one_le_right (by positivity) (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc)))
+  have h := Summable.of_nonneg_of_le (fun n => localClusterTermAbs_nonneg (G := G.comap
+    ((↑) : Λ → α)) (fun x : Λ => key x) (κ := fun x : Λ => ε * Real.exp (-κ * d (supp x)))
+      (fun x _ => by positivity) Y n)
+    (fun n => (localClusterTermAbs_mono (G := G.comap ((↑) : Λ → α)) (fun x : Λ => key x)
+      (fun x _ => by positivity) (fun x _ => hm x) Y n).trans
+        (localClusterTermAbs_le_clusterWeight (G := G.comap ((↑) : Λ → α)) (fun x : Λ => key x)
+          (fun x _ => sizeMajorant_nonneg supp d hε x) Y n))
+    (hKP.summable_clusterWeight (fun x => sizeMajorant_nonneg supp d hε x) univ univ)
+  simp_rw [localClusterTermAbs_comap_val G key (fun x => ε * Real.exp (-κ * d (supp x)))] at h
+  exact h
+
 /-- **The cluster expansion of a finite family of polymers with a size** (CMP 116 (2.11)–(2.12)),
 with activities in a commutative complex Banach algebra: under (G1), (G2) on `Λ`,
 `‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, `κ ≥ κ' + κ₀ + c₁` and `ε K₀ e^{c₁ + κ' c} ≤ 1`, the
@@ -348,11 +426,77 @@ theorem tsum_clusterTerm_eq_sum_localClusterSum_of_size [NormOneClass 𝔸] [Com
     (sum_sizeMajorant_mul_exp_le_of_forall_mem supp d hε hd hG1 hG2 hκ hA) hw
 
 omit [DecidableEq α] in
+/-- **The absolute local terms of a finite family of polymers with a size, from the entropy
+estimate**: under the hypotheses of
+`sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy_of_forall_mem` other than the activities,
+the absolute local series of the majorant `ε e^{-κ d (supp x)}` satisfy
+`∑_{Y ∋ b} (∑ₙ P_n^{abs}(Y)) e^{κ' d Y} ≤ A e^{-κ' c}`. -/
+theorem sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy_of_forall_mem {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (∀ i, X i ∈ Λ) → (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) {A : ℝ}
+    (hent : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x,
+      sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        (∑' n, G.localClusterTermAbs supp (fun x => ε * Real.exp (-κ * d (supp x))) Λ Y n) *
+          Real.exp (κ' * d Y) ≤ A * Real.exp (-(κ' * c)) := by
+  classical
+  have hent' : ∀ (b : B) (s : Finset Λ), ∑ x ∈ s with b ∈ supp x.1,
+      sizeMajorant supp d ε κ κ' c x.1 * Real.exp (A * (supp x.1).card) ≤ A := fun b s =>
+    (sum_subtype_filter_le supp
+      (fun x => mul_nonneg (sizeMajorant_nonneg supp d hε x) (Real.exp_pos _).le) b s).trans
+        (hent b)
+  have h := sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy (G := G.comap ((↑) : Λ → α))
+    (fun x : Λ => supp x) d (fun x => hne x x.2) (fun x y h => hG x x.2 y y.2 h) hε hκ' hc hd
+    (fun n X hX => by
+      rw [clusterGraph_comap_comp G _ Subtype.val_injective] at hX
+      exact hG3 n (fun i => X i) (fun i => (X i).2) hX)
+    hent' univ b
+  simp_rw [localClusterTermAbs_comap_val G supp (fun x => ε * Real.exp (-κ * d (supp x))),
+    biUnion_univ_comap_val] at h
+  exact h
+
+omit [DecidableEq α] in
 /-- **The localized cluster expansion for a finite family of polymers with a size, from the
-entropy estimate**: if the polymers of `Λ` have nonempty supports, overlapping when incompatible,
-`∑_{x ∈ Λ, b ∈ supp x} sizeMajorant x e^{A #supp x} ≤ A` for every block `b`, (G3)
+entropy estimate, absolutely**: if the polymers of `Λ` have nonempty supports, overlapping when
+incompatible, `∑_{x ∈ Λ, b ∈ supp x} sizeMajorant x e^{A #supp x} ≤ A` for every block `b`, (G3)
 `d (⋃ᵢ supp (X i)) ≤ ∑ᵢ d (supp (X i)) + c n` for connected clusters of `n + 1` polymers of `Λ`, and
-`‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, then `∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`. -/
+`‖w x‖ ≤ ε e^{-κ d (supp x)}` on `Λ`, then `∑_{Y ∋ b} (∑ₙ ‖P_n(Y)‖) e^{κ' d Y} ≤ A e^{-κ' c}`. -/
+theorem sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy_of_forall_mem [NormOneClass 𝔸]
+    {Λ : Finset α}
+    (hne : ∀ x ∈ Λ, (supp x).Nonempty)
+    (hG : ∀ x ∈ Λ, ∀ y ∈ Λ, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε)
+    (hκ' : 0 ≤ κ') (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (∀ i, X i ∈ Λ) → (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) {A : ℝ}
+    (hent : ∀ b : B, ∑ x ∈ Λ with b ∈ supp x,
+      sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A) {w : α → 𝔸}
+    (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (κ' * d Y) ≤
+          A * Real.exp (-(κ' * c)) := by
+  classical
+  have hent' : ∀ (b : B) (s : Finset Λ), ∑ x ∈ s with b ∈ supp x.1,
+      sizeMajorant supp d ε κ κ' c x.1 * Real.exp (A * (supp x.1).card) ≤ A := fun b s =>
+    (sum_subtype_filter_le supp
+      (fun x => mul_nonneg (sizeMajorant_nonneg supp d hε x) (Real.exp_pos _).le) b s).trans
+        (hent b)
+  have h := sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy (G := G.comap ((↑) : Λ → α))
+    (fun x : Λ => supp x) d (fun x => hne x x.2) (fun x y h => hG x x.2 y y.2 h) hε hκ' hc hd
+    (fun n X hX => by
+      rw [clusterGraph_comap_comp G _ Subtype.val_injective] at hX
+      exact hG3 n (fun i => X i) (fun i => (X i).2) hX)
+    hent' (w := fun x => w x) (fun x => hw x x.2) univ b
+  simp_rw [localClusterTerm_comap_val, biUnion_univ_comap_val] at h
+  exact h
+
+omit [DecidableEq α] in
+/-- **The localized cluster expansion for a finite family of polymers with a size, from the
+entropy estimate**: under the hypotheses of
+`sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy_of_forall_mem`,
+`∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`. -/
 theorem sum_norm_localClusterSum_mul_exp_le_of_entropy_of_forall_mem [NormOneClass 𝔸]
     {Λ : Finset α}
     (hne : ∀ x ∈ Λ, (supp x).Nonempty)
@@ -364,21 +508,12 @@ theorem sum_norm_localClusterSum_mul_exp_le_of_entropy_of_forall_mem [NormOneCla
       sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A) {w : α → 𝔸}
     (hw : ∀ x ∈ Λ, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (b : B) :
     ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
-        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤ A * Real.exp (-(κ' * c)) := by
-  classical
-  have hent' : ∀ (b : B) (s : Finset Λ), ∑ x ∈ s with b ∈ supp x.1,
-      sizeMajorant supp d ε κ κ' c x.1 * Real.exp (A * (supp x.1).card) ≤ A := fun b s =>
-    (sum_subtype_filter_le supp
-      (fun x => mul_nonneg (sizeMajorant_nonneg supp d hε x) (Real.exp_pos _).le) b s).trans
-        (hent b)
-  have h := sum_norm_localClusterSum_mul_exp_le_of_entropy (G := G.comap ((↑) : Λ → α))
-    (fun x : Λ => supp x) d (fun x => hne x x.2) (fun x y h => hG x x.2 y y.2 h) hε hκ' hc hd
-    (fun n X hX => by
-      rw [clusterGraph_comap_comp G _ Subtype.val_injective] at hX
-      exact hG3 n (fun i => X i) (fun i => (X i).2) hX)
-    hent' (w := fun x => w x) (fun x => hw x x.2) univ b
-  simp_rw [localClusterSum_comap_val, biUnion_univ_comap_val] at h
-  exact h
+        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤ A * Real.exp (-(κ' * c)) :=
+  le_trans (sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right (norm_tsum_le_tsum_norm
+    (summable_localClusterTerm_of_entropy hne hG hε hκ' hc hd hent hw supp Y))
+      (Real.exp_pos _).le)
+    (sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy_of_forall_mem hne hG hε hκ' hc hd hG3
+      hent hw b)
 
 omit [DecidableEq α] in
 /-- **The localized cluster expansion for a finite family of polymers with a size** (CMP 116
