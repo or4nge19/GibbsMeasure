@@ -25,13 +25,15 @@ their linear size `d_M(X)` is the torus tree length `EuclideanSpace.torusTreeLen
   `1/2`;
 * `mul_size_coarse_le` ([RN1, eq:polymer-reblock-tree]): `L d_M(X') ≤ d_M(X)` for the blocks of
   side `L` met by `X` (`EuclideanSpace.torusTreeLength_coarse_le`);
+* `sum_exp_neg_mul_size_coarse_le` ([RN1, eq:polymer-reblock-sum]): for `κ' ≥ κ₀`,
+  `∑_{X : X̄ᴸ = LY} e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-L(κ' - κ₀ - 1) d_M(Y)}`;
 * `freeSize_le_size_and_size_le` (the relation to the manuscripts' nets, which may leave the
   polymer): `d_free ≤ d_M` and `d_M + 1 ≤ 27 (d_free + 1)`;
 * `Extraction.norm_vacuumCounterterm_le_count₀`, `Extraction.sum_norm_massCounterterm_le_count₀`:
   the counterterm bounds of [RN1, prop:rg-scalar-counterterms] with the polymer count discharged,
   `|ε_v| ≤ K₀ B / V₀` and `∑ |M_{ββ'}| ≤ K₀ B / (V₀ h²)`.
 
-The reblocked sum [RN1, eq:polymer-reblock-sum] and the nonwrapping lifts are not formalized here.
+The nonwrapping lifts of [RN1, §B] are not formalized here.
 -/
 
 @[expose] public section
@@ -156,6 +158,65 @@ theorem mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N'] {X : Finset (Fin 
       ≤ L * ((L : ℝ)⁻¹ * (torusTreeLength (L * N') X).toReal) :=
         mul_le_mul_of_nonneg_left h (Nat.cast_nonneg L)
     _ = (torusTreeLength (L * N') X).toReal := by field_simp
+
+/-- **The reblocked sum** ([RN1, eq:polymer-reblock-sum]): the wall-connected polymers `X` of the
+fine torus whose blocks of side `L` form `Y` have, for `κ' ≥ κ₀`,
+`∑_X e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-L(κ' - κ₀ - 1) d_M(Y)}`. Split the decay at `κ₀`, use
+`L d_M(Y) ≤ d_M(X)` on the second factor and count the `X ⊆ LY` with the first. -/
+theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
+    (Y : Finset (Fin 3 → ZMod N')) (𝒮 : Finset (Finset (Fin 3 → ZMod (L * N'))))
+    (h𝒮 : ∀ X ∈ 𝒮, X.image (torusCoarse L N') = Y ∧
+      ((wallGraph (L * N')).induce (X : Set (Fin 3 → ZMod (L * N')))).Connected)
+    {κ' : ℝ} (hκ' : decay₀ ≤ κ') :
+    ∑ X ∈ 𝒮, Real.exp (-κ' * size (L * N') X) ≤
+      sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀ - 1)) * size N' Y) := by
+  classical
+  have hc : 0 ≤ sizeConst * count₀ * (L : ℝ) ^ 3 := by
+    rw [sizeConst, count₀]
+    positivity
+  rcases 𝒮.eq_empty_or_nonempty with rfl | ⟨X₀, hX₀⟩
+  · rw [sum_empty]
+    exact mul_nonneg hc (Real.exp_pos _).le
+  have hY : ((wallGraph N').induce (Y : Set (Fin 3 → ZMod N'))).Connected := by
+    rw [← (h𝒮 X₀ hX₀).1]
+    exact connected_induce_image_torusCoarse (h𝒮 X₀ hX₀).2
+  have hL : (1 : ℝ) ≤ L := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
+  have hsY := size_nonneg (N := N') Y
+  set LY := univ.filter fun x : Fin 3 → ZMod (L * N') ↦ torusCoarse L N' x ∈ Y
+  have hLY : (LY.card : ℝ) ≤ L ^ 3 * (sizeConst * Real.exp (size N' Y)) := by
+    have h1 : (LY.card : ℝ) ≤ L ^ 3 * Y.card := by
+      exact_mod_cast (card_filter_torusCoarse_mem_le (L := L) Y).trans_eq (by simp)
+    refine h1.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    refine (card_le_sizeConst_mul hY).trans (mul_le_mul_of_nonneg_left ?_ (by norm_num [sizeConst]))
+    linarith [Real.add_one_le_exp (size N' Y)]
+  have hcount : 0 ≤ count₀ := by rw [count₀]; positivity
+  calc ∑ X ∈ 𝒮, Real.exp (-κ' * size (L * N') X)
+      ≤ ∑ X ∈ 𝒮, Real.exp (-(κ' - decay₀) * (L * size N' Y)) *
+          Real.exp (-decay₀ * size (L * N') X) := by
+        refine sum_le_sum fun X hX ↦ ?_
+        rw [← Real.exp_add]
+        refine Real.exp_le_exp.2 ?_
+        have h1 := mul_size_coarse_le (h𝒮 X hX).2
+        rw [(h𝒮 X hX).1] at h1
+        nlinarith
+    _ = Real.exp (-(κ' - decay₀) * (L * size N' Y)) *
+          ∑ X ∈ 𝒮, Real.exp (-decay₀ * size (L * N') X) := (mul_sum _ _ _).symm
+    _ ≤ Real.exp (-(κ' - decay₀) * (L * size N' Y)) * (count₀ * LY.card) := by
+        refine mul_le_mul_of_nonneg_left (sum_exp_neg_mul_size_le_mul_card LY 𝒮
+          (fun X hX ↦ ⟨fun x hx ↦ ?_, ?_, (h𝒮 X hX).2⟩) le_rfl) (Real.exp_pos _).le
+        · simp only [LY, mem_filter, mem_univ, true_and]
+          rw [← (h𝒮 X hX).1]
+          exact mem_image_of_mem _ hx
+        · exact_mod_cast (h𝒮 X hX).2.induce_nonempty
+    _ ≤ Real.exp (-(κ' - decay₀) * (L * size N' Y)) *
+          (count₀ * (L ^ 3 * (sizeConst * Real.exp (size N' Y)))) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hLY hcount) (Real.exp_pos _).le
+    _ = sizeConst * count₀ * L ^ 3 * Real.exp (-(κ' - decay₀) * (L * size N' Y) + size N' Y) := by
+        rw [Real.exp_add]
+        ring
+    _ ≤ sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀ - 1)) * size N' Y) := by
+        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hc
+        nlinarith
 
 /-- **The relation to the manuscripts' free nets** ([RN1, App. B], where `M d_M(X)` is an infimum
 over nets that may leave the polymer): `d_free ≤ d_M ≤ 27 (d_free + 1) - 1` for a wall-connected

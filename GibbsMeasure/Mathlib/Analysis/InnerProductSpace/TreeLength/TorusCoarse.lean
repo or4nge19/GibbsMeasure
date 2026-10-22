@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.InfiniteCluster
 
 /-!
 # Reblocking the cubes of a discrete torus
@@ -15,7 +16,10 @@ block `torusCoarse L N' x = ⌊x / L⌋` of the coarse torus `(ℤ/N')^ι`. Redu
 by blocking is blocking followed by reduction mod `N'` (`torusCoarse_intCast`), so the scaling of
 the linear size on `ℤ^ι` (`treeLength_coarse_le`) passes to the torus: the blocks `X'` met by `X`
 have `L d(X') ≤ d(X)` (`torusTreeLength_coarse_le`; [RN1, eq:polymer-reblock-tree], CMP 116
-(1.31)). Every block has `Lᵈ` cubes (`card_filter_torusCoarse_le`).
+(1.31)). Every block has `Lᵈ` cubes (`card_filter_torusCoarse_le`), so the cubes over `Y` number at
+most `Lᵈ |Y|` (`card_filter_torusCoarse_mem_le`). A unit step moves the block by zero or one unit
+step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the blocks met by a wall-connected set
+are wall-connected (`connected_induce_image_torusCoarse`).
 
 ## References
 
@@ -55,6 +59,83 @@ theorem torusCoarse_intCast [NeZero L] [NeZero N'] (n : ι → ℤ) :
   push_cast
   rw [ZMod.natCast_self, mul_zero, add_zero]
   norm_cast
+
+/-- **A unit step moves the block by zero or one unit step.** -/
+theorem torusCoarse_add_single [DecidableEq ι] [NeZero L] [NeZero N'] (x : ι → ZMod (L * N'))
+    (l : ι) :
+    torusCoarse L N' (x + Pi.single l 1) = torusCoarse L N' x ∨
+      torusCoarse L N' (x + Pi.single l 1) = torusCoarse L N' x + Pi.single l 1 := by
+  have key : ((((x l + 1).val / L : ℕ)) : ZMod N') = ((x l).val / L : ℕ) ∨
+      ((((x l + 1).val / L : ℕ)) : ZMod N') = ((x l).val / L : ℕ) + 1 := by
+    have hv := ZMod.val_lt (x l)
+    have hval : (x l + 1).val = ((x l).val + 1) % (L * N') := by
+      rw [ZMod.val_add, ZMod.val_one_eq_one_mod, Nat.add_mod_mod]
+    rcases Nat.lt_or_ge ((x l).val + 1) (L * N') with h | h
+    · rw [hval, Nat.mod_eq_of_lt h, Nat.succ_div]
+      split_ifs <;> simp
+    · right
+      have heq : (x l).val + 1 = L * N' := le_antisymm (by omega) h
+      rw [hval, heq, Nat.mod_self, Nat.zero_div, Nat.cast_zero]
+      obtain ⟨M, hM⟩ : ∃ M, N' = M + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N')
+      have hL : 1 ≤ L := Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
+      have hdiv : (x l).val / L = M := by
+        generalize (x l).val = v at heq
+        rw [hM, mul_add, mul_one] at heq
+        apply Nat.div_eq_of_lt_le
+        · rw [mul_comm M L]
+          generalize L * M = a at heq ⊢
+          omega
+        · rw [add_mul, one_mul, mul_comm M L]
+          generalize L * M = a at heq ⊢
+          omega
+      rw [hdiv]
+      have h1 : ((M : ℕ) : ZMod N') + 1 = ((M + 1 : ℕ) : ZMod N') := by push_cast; ring
+      rw [h1, ← hM, ZMod.natCast_self]
+  rcases key with h | h
+  · left
+    funext i
+    by_cases hi : i = l
+    · subst hi
+      simpa [torusCoarse] using h
+    · simp [torusCoarse, hi]
+  · right
+    funext i
+    by_cases hi : i = l
+    · subst hi
+      simpa [torusCoarse] using h
+    · simp [torusCoarse, hi]
+
+/-- **Adjacent cubes lie in the same or in adjacent blocks.** -/
+theorem torusCoarse_eq_or_adj [DecidableEq ι] [NeZero L] [NeZero N']
+    {x y : ι → ZMod (L * N')}
+    (h : (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod (L * N')))).Adj x y) :
+    torusCoarse L N' x = torusCoarse L N' y ∨
+      (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N'))).Adj
+        (torusCoarse L N' x) (torusCoarse L N' y) := by
+  have step : ∀ (x : ι → ZMod (L * N')) (l : ι),
+      torusCoarse L N' (x + Pi.single l 1) = torusCoarse L N' x ∨
+        (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N'))).Adj
+          (torusCoarse L N' x) (torusCoarse L N' (x + Pi.single l 1)) := by
+    intro x l
+    by_cases he : torusCoarse L N' (x + Pi.single l 1) = torusCoarse L N' x
+    · exact Or.inl he
+    · refine Or.inr ((addCayley_adj_iff_neg_add_mem _).2 ⟨he, Or.inl ⟨l, ?_⟩⟩)
+      rcases torusCoarse_add_single x l with h | h
+      · exact absurd h he
+      · rw [h]
+        abel
+  obtain ⟨-, hmem⟩ := (addCayley_adj_iff_neg_add_mem _).1 h
+  rcases hmem with ⟨l, hl⟩ | ⟨l, hl⟩
+  · have hy : y = x + Pi.single l 1 := by
+      rw [show (Pi.single l (1 : ZMod (L * N')) : ι → ZMod (L * N')) = -x + y from hl]
+      abel
+    subst hy
+    exact (step x l).imp Eq.symm id
+  · have hx : x = y + Pi.single l 1 := by
+      rw [show (Pi.single l (1 : ZMod (L * N')) : ι → ZMod (L * N')) = -(-x + y) from hl]
+      abel
+    subst hx
+    exact (step y l).imp id fun h ↦ h.symm
 
 variable [Fintype ι]
 
@@ -107,5 +188,29 @@ theorem card_filter_torusCoarse_le [DecidableEq ι] [NeZero L] [NeZero N'] (y : 
   calc _ ≤ _ := Finset.card_le_card hsub
     _ ≤ (Finset.univ : Finset (ι → Fin L)).card := Finset.card_image_le
     _ = L ^ Fintype.card ι := by simp
+
+/-- **The cubes over a set `Y` of blocks**: at most `Lᵈ |Y|`. -/
+theorem card_filter_torusCoarse_mem_le [DecidableEq ι] [NeZero L] [NeZero N']
+    (Y : Finset (ι → ZMod N')) :
+    (Finset.univ.filter fun x : ι → ZMod (L * N') ↦ torusCoarse L N' x ∈ Y).card ≤
+      L ^ Fintype.card ι * Y.card := by
+  refine (Finset.card_le_mul_card_image (f := torusCoarse L N') _ _ fun y _ ↦ ?_).trans
+    (Nat.mul_le_mul_left _ (Finset.card_le_card ?_))
+  · refine (Finset.card_le_card fun x hx ↦ ?_).trans (card_filter_torusCoarse_le (L := L) y)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    exact hx.2
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hy
+    exact (Finset.mem_filter.1 hx).2
+
+/-- **The blocks met by a wall-connected set of cubes are wall-connected.** -/
+theorem connected_induce_image_torusCoarse [DecidableEq ι] [NeZero L] [NeZero N']
+    {X : Finset (ι → ZMod (L * N'))}
+    (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod (L * N')))).induce
+      (X : Set (ι → ZMod (L * N')))).Connected) :
+    ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N'))).induce
+      ((X.image (torusCoarse L N') : Finset (ι → ZMod N')) : Set (ι → ZMod N'))).Connected := by
+  rw [Finset.coe_image]
+  exact hX.induce_image_of_forall_adj fun _ _ _ _ h ↦ torusCoarse_eq_or_adj h
 
 end EuclideanSpace
