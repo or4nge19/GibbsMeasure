@@ -58,7 +58,8 @@ variables use the barycenter tolerances `r`, `ε` of the carrier.
 * The domains `𝒰_j(X)` of the local terms are a parameter. Bałaban's are the spaces
   `𝒰^c_j(X, α₀, α₁)` of (1.10)–(1.16): the carrier's `regularDomains` (conditions (i)–(iii)) cut
   down by the tower condition (iv), which reads the minimisers `U_n(M′(𝐔))` on the maximal domains
-  `Ω_n` of CMP 99a (missing source) and is owed. With `𝒰 = regularDomains` the statement is
+  `Ω_n` of CMP 99 (1985), 75, (1.3)–(1.6) (the minimisers on nested domains are CMP 102b's, not on
+  disk) and is owed. With `𝒰 = regularDomains` the statement is
   stronger than Theorem 3 (analyticity and (1.18) on a larger set); it is not claimed.
 * The β-functions are data of the class: their definition (1.20)–(1.22) through the vacuum
   polarisation of `E^{(j+1)}` is owed (`InductiveClass.lean`); (0.20) pins `β_{k+1}(g_k)`.
