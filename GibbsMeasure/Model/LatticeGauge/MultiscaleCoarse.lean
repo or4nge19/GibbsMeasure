@@ -1023,6 +1023,78 @@ theorem layerCellSumMatrix_mulVec_testVector (hgeom : IsMultiscaleGeometry L k �
     rw [hempty, Finset.sum_empty, hF (c, i) hc]
     simp
 
+/-- The coefficient of the lower bound of `Q' G' Q'*` on a cell of side `ℓ`: with
+`S = (ℓ (ℓ + 1)(ℓ + 2) / 6)^d`, `E = e ℓ³ (ℓ⁵)^{d-1}`, `W = a ℓ^{-2-d}` and
+`λ = S / (2 E + W S²)`, `2 λ S - 2 λ² E - W λ² S² ≥ ℓ^{d+2} / (36^d (2 e + a))`, `d = m + 1`. -/
+theorem cornerCoeff_ge {ℓ : ℝ} (hℓ : 1 ≤ ℓ) (m : ℕ) {e a : ℝ} (he : 0 ≤ e) (ha : 0 < a) :
+    ℓ ^ (m + 3) / (36 ^ (m + 1) * (2 * e + a)) ≤
+      2 * ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1) /
+          (2 * (e * ℓ ^ 3 * (ℓ ^ 5) ^ m) + a / ℓ ^ (2 + (m + 1)) *
+            ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1)) ^ 2)) *
+        (ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1) -
+      2 * ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1) /
+          (2 * (e * ℓ ^ 3 * (ℓ ^ 5) ^ m) + a / ℓ ^ (2 + (m + 1)) *
+            ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1)) ^ 2)) ^ 2 * (e * ℓ ^ 3 * (ℓ ^ 5) ^ m) -
+      a / ℓ ^ (2 + (m + 1)) *
+        ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1) /
+          (2 * (e * ℓ ^ 3 * (ℓ ^ 5) ^ m) + a / ℓ ^ (2 + (m + 1)) *
+            ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1)) ^ 2)) ^ 2 *
+        ((ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1)) ^ 2 := by
+  have hℓ0 : 0 < ℓ := by linarith
+  set S := (ℓ * (ℓ + 1) * (ℓ + 2) / 6) ^ (m + 1)
+  set E := e * ℓ ^ 3 * (ℓ ^ 5) ^ m
+  set W := a / ℓ ^ (2 + (m + 1))
+  have hS0 : 0 < S := by positivity
+  have hE0 : 0 ≤ E := by positivity
+  have hW0 : 0 < W := by positivity
+  set D := 2 * E + W * S ^ 2
+  have hD : 0 < D := by positivity
+  have hq : 2 * (S / D) * S - 2 * (S / D) ^ 2 * E - W * (S / D) ^ 2 * S ^ 2 = S ^ 2 / D := by
+    field_simp
+    ring
+  rw [hq]
+  -- bounds on `S`
+  have hSlo : (ℓ ^ 3 / 6) ^ (m + 1) ≤ S := by
+    apply pow_le_pow_left₀ (by positivity)
+    have : ℓ ^ 3 ≤ ℓ * (ℓ + 1) * (ℓ + 2) := by nlinarith
+    linarith
+  have hShi : S ≤ (ℓ ^ 3) ^ (m + 1) := by
+    apply pow_le_pow_left₀ (by positivity)
+    have h1 : ℓ ^ 2 ≤ ℓ ^ 3 := by nlinarith
+    have h2 : ℓ ≤ ℓ ^ 2 := by nlinarith
+    have : ℓ * (ℓ + 1) * (ℓ + 2) ≤ 6 * ℓ ^ 3 := by nlinarith
+    linarith
+  have hpow : ∀ j : ℕ, 0 < ℓ ^ j := fun j ↦ pow_pos hℓ0 j
+  -- `D ≤ (2 e + a) ℓ^{5m + 3}`
+  have hWS : W * S ^ 2 ≤ a * ℓ ^ (5 * m + 3) := by
+    have h1 : S ^ 2 ≤ ((ℓ ^ 3) ^ (m + 1)) ^ 2 := pow_le_pow_left₀ hS0.le hShi 2
+    have h2 : ((ℓ ^ 3) ^ (m + 1)) ^ 2 = ℓ ^ (5 * m + 3) * ℓ ^ (2 + (m + 1)) := by
+      rw [← pow_mul, ← pow_mul, ← pow_add]; ring_nf
+    calc W * S ^ 2 ≤ W * (((ℓ ^ 3) ^ (m + 1)) ^ 2) := mul_le_mul_of_nonneg_left h1 hW0.le
+      _ = a * ℓ ^ (5 * m + 3) := by
+          rw [h2]; simp only [W]; field_simp
+  have hE : E = e * ℓ ^ (5 * m + 3) := by
+    simp only [E]; rw [← pow_mul, mul_assoc, ← pow_add]; ring_nf
+  have hDle : D ≤ (2 * e + a) * ℓ ^ (5 * m + 3) := by
+    simp only [D]; rw [hE]; nlinarith
+  have hS2 : ℓ ^ (6 * m + 6) / 36 ^ (m + 1) ≤ S ^ 2 := by
+    have := pow_le_pow_left₀ (by positivity) hSlo 2
+    calc ℓ ^ (6 * m + 6) / 36 ^ (m + 1) = ((ℓ ^ 3 / 6) ^ (m + 1)) ^ 2 := by
+          rw [div_pow, div_pow, ← pow_mul, ← pow_mul, ← pow_mul,
+            show (36 : ℝ) = 6 ^ 2 by norm_num, ← pow_mul]
+          ring_nf
+      _ ≤ S ^ 2 := this
+  have h2ea : 0 < 2 * e + a := by linarith
+  rw [div_le_div_iff₀ (by positivity) hD]
+  calc ℓ ^ (m + 3) * D ≤ ℓ ^ (m + 3) * ((2 * e + a) * ℓ ^ (5 * m + 3)) :=
+        mul_le_mul_of_nonneg_left hDle (hpow _).le
+    _ = (ℓ ^ (6 * m + 6) / 36 ^ (m + 1)) * (36 ^ (m + 1) * (2 * e + a)) := by
+        field_simp
+        rw [← pow_add]
+        ring_nf
+    _ ≤ S ^ 2 * (36 ^ (m + 1) * (2 * e + a)) :=
+        mul_le_mul_of_nonneg_right hS2 (by positivity)
+
 variable [LinearOrder ι]
 
 omit [DecidableEq κ] in
@@ -1082,6 +1154,150 @@ theorem covariantEnergy_testVector_le (hgeom : IsMultiscaleGeometry L k Ω) (ho 
     congr 1
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [EuclideanSpace.norm_sq_eq, Finset.mul_sum]
+
+/-- **The lower bound of `Q' G' Q'*`** (the coarse half of T. Bałaban, CMP 96 (1984),
+Proposition 2.3, and of CMP 99 (1985), 389, Theorem 3.2, in `L²`): for the covariant axial cell
+sum with lower bound `γ > 0`, Dirichlet conditions outside a union `S` of cells, and plaquettes
+of every cell within `ε₀ ℓ^{-2}` of `1`, `a > 0`,
+`∑_i ℓ_i^{d+2} ‖f i‖² / (36^d (4 d (6 + d² ε₀²) + a)) ≤ Re ⟨f, Q' G' Q'* f⟩`. Proof: the variational
+principle for `G'` with the test vector `∑_c λ_c χ_c T⁻¹ f_c` of quadratic profiles. -/
+theorem sum_div_mul_norm_sq_le_re_cornerGreen [Nonempty ι] (hgeom : IsMultiscaleGeometry L k Ω)
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U (layerCellSumMatrix o L k Ω U) a γ)
+    (S : Finset (ι → ZMod n)) (hS : ∀ x, layerCorner L k Ω x ∈ S → x ∈ S)
+    (f : CornerIndex L k Ω S κ → ℂ) :
+    ∑ i, layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2) / (36 ^ Fintype.card ι *
+        (4 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) + a)) * ‖f i‖ ^ 2 ≤
+      RCLike.re (star f ⬝ᵥ
+        (cornerGreen S L k Ω U (layerCellSumMatrix o L k Ω U) a *ᵥ f)) := by
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card ι = m + 1 :=
+    ⟨Fintype.card ι - 1, (Nat.succ_pred_eq_of_pos Fintype.card_pos).symm⟩
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hL0 : 0 < L := hL
+  set Q := layerCellSumMatrix o L k Ω U
+  set A := averageOn S L k Ω Q
+  set B := multiscaleOperatorOn S L k Ω U Q a
+  set F := cornerExtend S L k Ω f
+  have hF : ∀ b, layerCorner L k Ω b.1 ≠ b.1 → F b = 0 := fun b hb ↦ by
+    simp [F, cornerExtend, hb]
+  set ℓ : (ι → ZMod n) → ℝ := fun c ↦ ((L ^ layer k Ω c : ℕ) : ℝ)
+  set e : ℝ := 2 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2)
+  set Sc : (ι → ZMod n) → ℝ := fun c ↦ (ℓ c * (ℓ c + 1) * (ℓ c + 2) / 6) ^ Fintype.card ι
+  set Eb : (ι → ZMod n) → ℝ := fun c ↦ e * ℓ c ^ 3 * (ℓ c ^ 5) ^ (Fintype.card ι - 1)
+  set Wc : (ι → ZMod n) → ℝ := fun c ↦ cellWeight L k Ω a c
+  set lam : (ι → ZMod n) → ℝ := fun c ↦ Sc c / (2 * Eb c + Wc c * Sc c ^ 2)
+  set v := testVector o L k Ω U lam F
+  have hgeom : IsMultiscaleGeometry L k Ω := ⟨hL, hLn, hΩ, hblock⟩
+  have hQv : ∀ b, (Q *ᵥ v) b = ((lam b.1 * Sc b.1 : ℝ) : ℂ) * F b := fun b ↦ by
+    rw [layerCellSumMatrix_mulVec_testVector hgeom lam hF b, sum_cellProfile hgeom]
+  -- the test vector lives on `S`
+  have hvS : ∀ b : (ι → ZMod n) × κ, b.1 ∉ S → v b = 0 := fun b hb ↦ by
+    have h0 : (∑ c, (lam c : ℂ) • cellTest o L k Ω U c (WithLp.toLp 2 fun i ↦ F (c, i)) b.1) =
+        0 := Finset.sum_eq_zero fun c _ ↦ ?_
+    · simp only [v, testVector, h0]
+      rfl
+    by_cases hc : layerCorner L k Ω c = c ∧ c ∈ S
+    · have : cellProfile L k Ω c b.1 = 0 := by
+        by_contra hne
+        exact hb (hS _ ((layerCorner_eq_of_cellProfile_ne_zero hgeom hc.1 hne) ▸ hc.2))
+      simp [cellTest, this]
+    · have : (WithLp.toLp 2 fun i ↦ F (c, i) : EuclideanSpace ℂ κ) = 0 := by
+        ext i
+        simp [F, cornerExtend, hc]
+      simp [this, cellTest]
+  set φ : {x : (ι → ZMod n) × κ // x.1 ∈ S} → ℂ := fun x ↦ v x.1
+  have hext : Function.extend Subtype.val φ 0 = v := by
+    funext b
+    by_cases hb : b.1 ∈ S
+    · exact (Subtype.val_injective.extend_apply φ 0 ⟨b, hb⟩)
+    · rw [Function.extend_apply' _ _ _ fun ⟨x, hx⟩ ↦ hb (hx ▸ x.2), Pi.zero_apply, hvS b hb]
+  -- the operator on `S`
+  have hH : B.IsHermitian := (isHermitian_multiscaleOperator (U := U) (Q := Q) (a := a) (L := L)
+    (k := k) (Ω := Ω)).submatrix Subtype.val
+  have hΓ : ∀ x : {x : (ι → ZMod n) × κ // x.1 ∈ S}, 0 < γ / layerScale L k Ω x.1.1 ^ 2 :=
+    fun x ↦ by have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1.1; positivity
+  have hlow : ∀ w, ∑ x, γ / layerScale L k Ω x.1.1 ^ 2 * ‖w x‖ ^ 2 ≤
+      RCLike.re (star w ⬝ᵥ (B *ᵥ w)) :=
+    Matrix.sum_mul_norm_sq_le_re_submatrix Subtype.val_injective
+      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hΩ hblock ha.le hQ.cell)
+  have hUnit : IsUnit B := Matrix.isUnit_of_sum_mul_norm_sq_le hΓ hlow
+  have hpos : ∀ w, 0 ≤ RCLike.re (star w ⬝ᵥ (B *ᵥ w)) := fun w ↦
+    (Finset.sum_nonneg fun x _ ↦ by have := hΓ x; positivity).trans (hlow w)
+  rw [cornerGreen, star_dotProduct_mul_mul_conjTranspose_mulVec]
+  refine le_trans ?_
+    (Matrix.two_mul_re_sub_le_re_star_dotProduct_inv_mulVec hH hUnit hpos (Aᴴ *ᵥ f) φ)
+  -- the pairing with the averages
+  have hAφ : A *ᵥ φ = fun i ↦ (Q *ᵥ v) i.1 := by
+    rw [show A = Q.submatrix Subtype.val Subtype.val from rfl,
+      Matrix.submatrix_mulVec_eq_mulVec_extend Subtype.val_injective, hext]
+  have hFi : ∀ i : CornerIndex L k Ω S κ, F i.1 = f i := fun i ↦ by
+    simp [F, cornerExtend, i.2]
+  have h1 : RCLike.re (star (Aᴴ *ᵥ f) ⬝ᵥ φ) =
+      ∑ b, lam b.1 * Sc b.1 * ‖F b‖ ^ 2 := by
+    rw [← star_dotProduct_conjTranspose_mulVec, conjTranspose_conjTranspose, hAφ]
+    simp only [dotProduct, Pi.star_apply, hQv, hFi, map_sum]
+    rw [← sum_cornerExtend S f (fun b z ↦ lam b.1 * Sc b.1 * ‖z‖ ^ 2) (fun b ↦ by simp)]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [mul_left_comm, RCLike.star_def, RCLike.conj_mul, RCLike.re_to_complex,
+      Complex.re_ofReal_mul, ← RCLike.ofReal_pow, ← RCLike.re_to_complex, RCLike.ofReal_re]
+  have h2 : RCLike.re (star φ ⬝ᵥ (B *ᵥ φ)) ≤
+      2 * ∑ b, lam b.1 ^ 2 * Eb b.1 * ‖F b‖ ^ 2 +
+        ∑ b, Wc b.1 * (lam b.1 * Sc b.1) ^ 2 * ‖F b‖ ^ 2 := by
+    rw [show B = (multiscaleOperator L k Ω U Q a).submatrix Subtype.val Subtype.val from rfl,
+      Matrix.star_dotProduct_submatrix_mulVec Subtype.val_injective, hext,
+      re_star_dotProduct_multiscaleOperator_mulVec]
+    refine add_le_add ((covariantEnergy_testVector_le hgeom ho ho' hε₀ hU lam hF).trans
+      (le_of_eq rfl)) (le_of_eq ?_)
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [hQv, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+    ring
+  -- the coefficient on each cell
+  have hcoef : ∀ c, layerCorner L k Ω c = c →
+      layerScale L k Ω c ^ (Fintype.card ι + 2) / (36 ^ Fintype.card ι *
+        (4 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) + a)) ≤
+      2 * lam c * Sc c - 2 * lam c ^ 2 * Eb c - Wc c * (lam c * Sc c) ^ 2 := fun c _ ↦ by
+    have hlay : layerScale L k Ω c = ℓ c := by simp [layerScale, ℓ]
+    have hℓ1 : 1 ≤ ℓ c := by
+      simp only [ℓ]
+      exact_mod_cast Nat.one_le_pow _ _ hL0
+    have he : 0 ≤ e := by positivity
+    have key := cornerCoeff_ge hℓ1 m he ha
+    simp only [lam, Sc, Eb, Wc, cellWeight, hlay, hm, Nat.add_sub_cancel] at key ⊢
+    rw [show (4 : ℝ) * ((m + 1 : ℕ) : ℝ) * (6 + ((m + 1 : ℕ) : ℝ) ^ 2 * ε₀ ^ 2) = 2 * e by
+      simp only [e, hm]; ring]
+    convert key using 1
+    ring_nf
+  -- combining
+  rw [h1]
+  have hLHS := sum_cornerExtend S f (fun b z ↦ layerScale L k Ω b.1 ^ (Fintype.card ι + 2) /
+    (36 ^ Fintype.card ι * (4 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) + a)) *
+      ‖z‖ ^ 2) (fun b ↦ by simp)
+  rw [hLHS]
+  have hterm : ∀ b : (ι → ZMod n) × κ,
+      layerScale L k Ω b.1 ^ (Fintype.card ι + 2) / (36 ^ Fintype.card ι *
+        (4 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) + a)) * ‖F b‖ ^ 2 ≤
+      (2 * lam b.1 * Sc b.1 - 2 * lam b.1 ^ 2 * Eb b.1 - Wc b.1 * (lam b.1 * Sc b.1) ^ 2) *
+        ‖F b‖ ^ 2 := fun b ↦ by
+    by_cases hb : layerCorner L k Ω b.1 = b.1
+    · exact mul_le_mul_of_nonneg_right (hcoef b.1 hb) (sq_nonneg _)
+    · simp [hF b hb]
+  have hsplit : ∑ b : (ι → ZMod n) × κ, (2 * lam b.1 * Sc b.1 - 2 * lam b.1 ^ 2 * Eb b.1 -
+      Wc b.1 * (lam b.1 * Sc b.1) ^ 2) * ‖F b‖ ^ 2 =
+      2 * ∑ b, lam b.1 * Sc b.1 * ‖F b‖ ^ 2 - (2 * ∑ b, lam b.1 ^ 2 * Eb b.1 * ‖F b‖ ^ 2 +
+        ∑ b, Wc b.1 * (lam b.1 * Sc b.1) ^ 2 * ‖F b‖ ^ 2) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun b _ ↦ by ring
+  calc ∑ b : (ι → ZMod n) × κ, layerScale L k Ω b.1 ^ (Fintype.card ι + 2) /
+        (36 ^ Fintype.card ι * (4 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) + a)) *
+          ‖F b‖ ^ 2
+      ≤ ∑ b : (ι → ZMod n) × κ, (2 * lam b.1 * Sc b.1 - 2 * lam b.1 ^ 2 * Eb b.1 -
+          Wc b.1 * (lam b.1 * Sc b.1) ^ 2) * ‖F b‖ ^ 2 := Finset.sum_le_sum fun b _ ↦ hterm b
+    _ ≤ _ := by rw [hsplit]; linarith [h2]
 
 end CornerLower
 
