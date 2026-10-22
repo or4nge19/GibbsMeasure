@@ -1012,3 +1012,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineWeakenedFluctuation
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineBlockStep
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineDomain
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineCoarseResolvent
+public import GibbsMeasure.Model.LatticeGauge.LandauGaugeFixing
+public import GibbsMeasure.Mathlib.Analysis.Calculus.FDeriv.SecondRealForm
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Hypercubic
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingDecay

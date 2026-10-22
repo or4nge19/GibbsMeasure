@@ -46,11 +46,15 @@ inductive assumption (1.18), a hypothesis on `E`), the Taylor remainder of order
 the plaquettes in (iii) (`|∂ exp (i Z) - 1| ≤ 8 ‖Z‖`, `|∇^ξ (ξ⁻¹ Z)| ≤ 2 ξ⁻² ‖Z‖`), and of
 order `ξ³` for the current (`|𝐉| ≤ 16 d ‖π‖ ξ⁻³ ‖Z‖`). Bałaban's class contains backgrounds with
 `‖Z‖` of order `ξ` (fields `ξ⁻¹ Z` of order one, smooth at scale `ξ`), whose plaquettes and
-current are small through the curvature of `Z` and its covariant derivatives; that needs the
-regularity of the background field at scale `ξ` (CMP 102, CMP 102b §F, not on disk), not proved
-here. The representative is `U = 1`: the split `exp (i Z(b)) = exp (i ξ A′) U(Re b)` with
-`U(Re b)` unitary, under which `α₁` would control `Im b` only, needs the background field of
-Hermitian data to be Hermitian on the volume-uniform ball; that is proved only near `0`, in
+current are small through the curvature of `Z` and its covariant derivatives. The plaquette part
+is the estimate (1.141) of CMP 99 (1985), 75 at `U₀ = 1`,
+`‖U(∂p) - 1‖ ≤ ‖Z₁ + Z₂ - Z₃ - Z₄‖ + (e^{s} - 1 - s)`
+(`norm_plaquetteHolonomy_expField_sub_one_le_curl`): plaquettes of the order of the curl plus
+`‖Z‖²`. What is owed is the input, the regularity of the background field at scale `ξ` (curl of
+order `ξ²`, and the second-order bound for the current; CMP 102, CMP 102b §F, not on disk). The
+representative is `U = 1`: the split `exp (i Z(b)) = exp (i ξ A′) U(Re b)` with `U(Re b)`
+unitary, under which `α₁` would control `Im b` only, needs the background field of Hermitian data
+to be Hermitian on the volume-uniform ball; that is proved only near `0`, in
 neighbourhoods depending on the volume (`IsBackgroundFieldChart.eventually_axialStar`), and the
 split is not done.
 
@@ -242,29 +246,7 @@ end Analytic
 
 section Membership
 
-theorem exp_four_mul_sub_one_le {r : ℝ} (hr0 : 0 ≤ r) (hr₄ : r ≤ 1 / 4) :
-    Real.exp (4 * r) - 1 ≤ 8 * r := by
-  have h := Real.abs_exp_sub_one_le (x := 4 * r) (by rw [abs_of_nonneg (by positivity)]; linarith)
-  rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 4 * r)] at h
-  linarith [le_abs_self (Real.exp (4 * r) - 1)]
-
 variable {X : Type*} [AddCommGroup X] [Fintype ι] [LinearOrder ι] (e : ι → X)
-
-omit [Fintype ι] in
-theorem plaquettesNearOne_one {Ξ : Set X} {c : ℝ} (hc : 0 < c) :
-    PlaquettesNearOne e Ξ c (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) := by
-  intro p _
-  have h : (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) = 1 :=
-    funext fun _ ↦ map_one _
-  rw [h, plaquetteHolonomy_eq_pathHolonomy, pathHolonomy_one]
-  simpa using hc
-
-omit [LinearOrder ι] in
-theorem hasCubeGauge_one {G : Subgroup (unitary A)} {Ξ : Set X} {ξ : ℝ} {side : ℕ} {b : ℝ}
-    (hb : 0 < b) : HasCubeGauge e G Ξ ξ side b 1 := fun _ _ _ _ ↦
-  ⟨1, 0, fun _ ↦ G.one_mem, fun _ _ ↦
-    ⟨by simp [selfAdjoint.expUnitary_zero], by simpa using hb⟩,
-    fun _ _ _ ↦ by simpa [latticeGrad] using hb⟩
 
 omit [Fintype ι] in
 /-- **Transports of `exp (i Z)` around a plaquette**: within `8 r` of `1` if `‖Z(l)‖ ≤ r ≤ 1/4`
@@ -275,7 +257,48 @@ theorem norm_plaquetteHolonomy_expField_sub_one_le {Z : LatticeLink X ι → A} 
   have h := norm_pathHolonomy_expField_sub_one_le e Z p.site (plaquetteWord p) hr
   have h4 : ((plaquetteWord p).length : ℝ) = 4 := by simp [plaquetteWord]
   rw [h4, ← plaquetteHolonomy_eq_pathHolonomy] at h
-  linarith [exp_four_mul_sub_one_le hr0 hr₄]
+  linarith [Real.exp_sub_one_le_two_mul (x := 4 * r) (by positivity) (by linarith)]
+
+omit [Fintype ι] in
+/-- **Transports of `exp (i Z)` around a plaquette to first order** (T. Bałaban, CMP 99 (1985),
+75, (1.141) at `U₀ = 1`): `‖U(∂p) - 1‖ ≤ ‖Z₁ + Z₂ - Z₃ - Z₄‖ + (e^{s} - 1 - s)`, `Zᵢ` the field on
+the four links of `p` (in the order of the plaquette) and `s = ∑ ‖Zᵢ‖`. A field that is smooth
+at the scale of the lattice has plaquettes of the order of its curl plus the square of its size,
+not of its size. -/
+theorem norm_plaquetteHolonomy_expField_sub_one_le_curl (Z : LatticeLink X ι → A)
+    (p : LatticePlaquette X ι) :
+    ‖((plaquetteHolonomy e (expField Z) p : Aˣ) : A) - 1‖ ≤
+      ‖Z ⟨p.site, p.dir1⟩ + Z ⟨p.site + e p.dir1, p.dir2⟩ - Z ⟨p.site + e p.dir2, p.dir1⟩ -
+          Z ⟨p.site, p.dir2⟩‖ +
+        (Real.exp (‖Z ⟨p.site, p.dir1⟩‖ + ‖Z ⟨p.site + e p.dir1, p.dir2⟩‖ +
+          ‖Z ⟨p.site + e p.dir2, p.dir1⟩‖ + ‖Z ⟨p.site, p.dir2⟩‖) - 1 -
+          (‖Z ⟨p.site, p.dir1⟩‖ + ‖Z ⟨p.site + e p.dir1, p.dir2⟩‖ +
+            ‖Z ⟨p.site + e p.dir2, p.dir1⟩‖ + ‖Z ⟨p.site, p.dir2⟩‖)) := by
+  set l := [I • Z ⟨p.site, p.dir1⟩, I • Z ⟨p.site + e p.dir1, p.dir2⟩,
+    -(I • Z ⟨p.site + e p.dir2, p.dir1⟩), -(I • Z ⟨p.site, p.dir2⟩)] with hl
+  have hprod : ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) = (l.map NormedSpace.exp).prod := by
+    simp only [plaquetteHolonomy, squareHolonomy, expField, Units.val_mul, coe_expUnit,
+      coe_expUnit_inv, hl, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
+      mul_assoc]
+  have hsum : l.sum = I • (Z ⟨p.site, p.dir1⟩ + Z ⟨p.site + e p.dir1, p.dir2⟩ -
+      Z ⟨p.site + e p.dir2, p.dir1⟩ - Z ⟨p.site, p.dir2⟩) := by
+    simp only [hl, List.sum_cons, List.sum_nil, add_zero, smul_add, smul_sub]
+    abel
+  have hnorm : (l.map (‖·‖)).sum = ‖Z ⟨p.site, p.dir1⟩‖ + ‖Z ⟨p.site + e p.dir1, p.dir2⟩‖ +
+      ‖Z ⟨p.site + e p.dir2, p.dir1⟩‖ + ‖Z ⟨p.site, p.dir2⟩‖ := by
+    simp only [hl, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, norm_neg,
+      norm_smul, Complex.norm_I, one_mul]
+    ring
+  have h := NormedSpace.norm_prod_exp_sub_one_sub_sum_le l
+  rw [hnorm, ← hprod] at h
+  calc ‖((plaquetteHolonomy e (expField Z) p : Aˣ) : A) - 1‖
+      = ‖l.sum + (((plaquetteHolonomy e (expField Z) p : Aˣ) : A) - 1 - l.sum)‖ := by
+        congr 1
+        abel
+    _ ≤ ‖l.sum‖ + ‖((plaquetteHolonomy e (expField Z) p : Aˣ) : A) - 1 - l.sum‖ := norm_add_le _ _
+    _ ≤ _ := by
+        refine add_le_add (le_of_eq ?_) h
+        rw [hsum, norm_smul, Complex.norm_I, one_mul]
 
 /-- **The radius of Lemma 4 in the supremum norm**: `min (1/4, α₀ ξ² / 8, α₁ ξ, α₁ ξ² / 2,
 γ₀ ξ³ / (16 d ‖π‖ + 1))`, `d` the number of directions and `‖π‖` the norm of the projection. -/
@@ -348,7 +371,8 @@ theorem expField_mem_regularSet {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ}
     exact Submodule.smul_of_tower_mem _ _ (Submodule.sum_mem _ fun ν _ ↦
       Submodule.sum_mem _ fun b _ ↦ hproj _)
   · refine (norm_currentC_expField_le proj ξ hr l).trans_lt ?_
-    have he := exp_four_mul_sub_one_le hr0 hr₄
+    have he : Real.exp (4 * r) - 1 ≤ 8 * r := by
+      linarith [Real.exp_sub_one_le_two_mul (x := 4 * r) (by positivity) (by linarith)]
     rw [abs_of_pos hξ, inv_mul_lt_iff₀ (by positivity)]
     calc (Fintype.card ι : ℝ) * (2 * (‖proj‖ * (Real.exp (4 * r) - 1)))
         ≤ (Fintype.card ι : ℝ) * (2 * (‖proj‖ * (8 * r))) := by gcongr
