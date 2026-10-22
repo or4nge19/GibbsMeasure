@@ -54,21 +54,27 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- **Bałaban's domain count** at graph generality: a finite family of connected vertex sets
-containing `x`, weighted by `exp (-κ size S)`, sums to at most `exp κ₀ / (Δ² (e - 1))`,
-`κ₀ = c (2 log Δ + 1)`, as soon as `κ ≥ κ₀` and `#S ≤ c (size S + 1)`, `size S ≥ 0`. -/
-theorem sum_exp_neg_mul_le_of_card_le [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 ≤ Δ)
+/-- **The domain count with a decay ratio** `r ∈ (0, 1)`: a finite family of connected vertex sets
+containing `x`, weighted by `exp (-κ size S)`, sums to at most `exp κ₀ r / (Δ² (1 - r))`,
+`κ₀ = c log (Δ² / r)`, as soon as `κ ≥ κ₀` and `#S ≤ c (size S + 1)`, `size S ≥ 0`. The layer of
+the sets with `m + 1` vertices contributes at most `exp κ₀ (r / Δ²) rᵐ`. -/
+theorem sum_exp_neg_mul_le_of_card_le_of_lt_one [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 ≤ Δ)
     (hΔ : ∀ v, G.degree v ≤ Δ) (x : V) (𝒮 : Finset (Finset V))
     (h𝒮 : ∀ S ∈ 𝒮, x ∈ S ∧ (G.induce (S : Set V)).Connected)
-    (size : Finset V → ℝ) {c κ : ℝ}
+    (size : Finset V → ℝ) {c κ r : ℝ} (hr₀ : 0 < r) (hr₁ : r < 1)
     (hsize₀ : ∀ S ∈ 𝒮, 0 ≤ size S) (hsize : ∀ S ∈ 𝒮, (S.card : ℝ) ≤ c * (size S + 1))
-    (hκ : c * (2 * Real.log Δ + 1) ≤ κ) :
+    (hκ : c * Real.log ((Δ : ℝ) ^ 2 / r) ≤ κ) :
     ∑ S ∈ 𝒮, Real.exp (-κ * size S) ≤
-      Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)) := by
+      Real.exp (c * Real.log ((Δ : ℝ) ^ 2 / r)) * r / ((Δ : ℝ) ^ 2 * (1 - r)) := by
   classical
-  set a : ℝ := 2 * Real.log Δ + 1 with ha_def
+  set a : ℝ := Real.log ((Δ : ℝ) ^ 2 / r) with ha_def
   have hΔpos : (0 : ℝ) < Δ := by exact_mod_cast hΔ₁
-  have ha : 0 ≤ a := by have := Real.log_nonneg (by exact_mod_cast hΔ₁ : (1 : ℝ) ≤ Δ); linarith
+  have hq : 1 ≤ (Δ : ℝ) ^ 2 / r := by
+    rw [le_div_iff₀ hr₀, one_mul]
+    have : (1 : ℝ) ≤ (Δ : ℝ) ^ 2 := one_le_pow₀ (by exact_mod_cast hΔ₁)
+    linarith
+  have ha : 0 ≤ a := Real.log_nonneg hq
+  have hea : Real.exp a = (Δ : ℝ) ^ 2 / r := Real.exp_log (by linarith)
   -- each set of cardinality `n` contributes at most `exp (c a - a n)`
   have hterm : ∀ S ∈ 𝒮, Real.exp (-κ * size S) ≤ Real.exp (c * a - a * S.card) := by
     intro S hS
@@ -77,10 +83,7 @@ theorem sum_exp_neg_mul_le_of_card_le [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 �
     have h₂ : a * (S.card - c) ≤ a * (c * size S) :=
       mul_le_mul_of_nonneg_left (by linarith [hsize S hS]) ha
     linarith
-  set r : ℝ := Real.exp (-1) with hr_def
-  have hr₀ : 0 ≤ r := (Real.exp_pos _).le
-  have hr₁ : r < 1 := Real.exp_lt_one_iff.2 (by norm_num)
-  set A : ℝ := Real.exp (c * a) * ((Δ : ℝ) ^ 2)⁻¹ * r with hA_def
+  set A : ℝ := Real.exp (c * a) * r / (Δ : ℝ) ^ 2 with hA_def
   -- the layer `#S = m + 1` contributes at most `A r ^ m`
   have hlayer : ∀ m : ℕ,
       ∑ S ∈ 𝒮.filter (fun S => S.card - 1 = m), Real.exp (-κ * size S) ≤ A * r ^ m := by
@@ -107,26 +110,54 @@ theorem sum_exp_neg_mul_le_of_card_le [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 �
           rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ (Δ : ℝ) ^ (2 * m) * Real.exp (c * a - a * (m + 1)) := by gcongr
       _ = A * r ^ m := by
-          rw [hA_def, hr_def, ha_def, ← Real.exp_log hΔpos]
-          simp only [← Real.exp_nat_mul, ← Real.exp_neg, ← Real.exp_add, Real.log_exp]
-          congr 1
-          push_cast
+          have hexp : Real.exp (c * a - a * (m + 1)) =
+              Real.exp (c * a) / ((Δ : ℝ) ^ 2 / r) ^ (m + 1) := by
+            rw [Real.exp_sub, ← hea, ← Real.exp_nat_mul]
+            push_cast
+            ring_nf
+          rw [hexp, hA_def, pow_mul, div_pow, pow_succ]
+          field_simp
           ring
   have hsumm : Summable fun m : ℕ => A * r ^ m :=
-    (summable_geometric_of_lt_one hr₀ hr₁).mul_left A
-  have hA₀ : 0 ≤ A := by positivity
+    (summable_geometric_of_lt_one hr₀.le hr₁).mul_left A
   calc ∑ S ∈ 𝒮, Real.exp (-κ * size S)
       = ∑ m ∈ 𝒮.image (fun S => S.card - 1),
           ∑ S ∈ 𝒮.filter (fun S => S.card - 1 = m), Real.exp (-κ * size S) :=
         (Finset.sum_fiberwise_of_maps_to (fun S hS => Finset.mem_image_of_mem _ hS) _).symm
     _ ≤ ∑ m ∈ 𝒮.image (fun S => S.card - 1), A * r ^ m := Finset.sum_le_sum fun m _ => hlayer m
     _ ≤ ∑' m : ℕ, A * r ^ m := hsumm.sum_le_tsum _ fun m _ => by positivity
-    _ = A * (1 - r)⁻¹ := by rw [tsum_mul_left, tsum_geometric_of_lt_one hr₀ hr₁]
-    _ = Real.exp (c * a) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)) := by
-      have he : 1 < Real.exp 1 := Real.one_lt_exp_iff.2 one_pos
-      have he₀ : Real.exp 1 - 1 ≠ 0 := by linarith
-      rw [hA_def, hr_def, Real.exp_neg]
+    _ = A * (1 - r)⁻¹ := by rw [tsum_mul_left, tsum_geometric_of_lt_one hr₀.le hr₁]
+    _ = Real.exp (c * a) * r / ((Δ : ℝ) ^ 2 * (1 - r)) := by
+      have h1r : 1 - r ≠ 0 := by linarith
+      rw [hA_def]
       field_simp
+
+/-- **Bałaban's domain count** at graph generality: a finite family of connected vertex sets
+containing `x`, weighted by `exp (-κ size S)`, sums to at most `exp κ₀ / (Δ² (e - 1))`,
+`κ₀ = c (2 log Δ + 1)`, as soon as `κ ≥ κ₀` and `#S ≤ c (size S + 1)`, `size S ≥ 0`
+(`sum_exp_neg_mul_le_of_card_le_of_lt_one` with `r = e⁻¹`). -/
+theorem sum_exp_neg_mul_le_of_card_le [G.LocallyFinite] {Δ : ℕ} (hΔ₁ : 1 ≤ Δ)
+    (hΔ : ∀ v, G.degree v ≤ Δ) (x : V) (𝒮 : Finset (Finset V))
+    (h𝒮 : ∀ S ∈ 𝒮, x ∈ S ∧ (G.induce (S : Set V)).Connected)
+    (size : Finset V → ℝ) {c κ : ℝ}
+    (hsize₀ : ∀ S ∈ 𝒮, 0 ≤ size S) (hsize : ∀ S ∈ 𝒮, (S.card : ℝ) ≤ c * (size S + 1))
+    (hκ : c * (2 * Real.log Δ + 1) ≤ κ) :
+    ∑ S ∈ 𝒮, Real.exp (-κ * size S) ≤
+      Real.exp (c * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)) := by
+  have hΔpos : (0 : ℝ) < Δ := by exact_mod_cast hΔ₁
+  have hlog : Real.log ((Δ : ℝ) ^ 2 / Real.exp (-1)) = 2 * Real.log Δ + 1 := by
+    rw [Real.log_div (by positivity) (Real.exp_pos _).ne', Real.log_pow, Real.log_exp]
+    push_cast
+    ring
+  have h := sum_exp_neg_mul_le_of_card_le_of_lt_one hΔ₁ hΔ x 𝒮 h𝒮 size (κ := κ)
+    (Real.exp_pos (-1)) (Real.exp_lt_one_iff.2 (by norm_num)) hsize₀ hsize (hlog ▸ hκ)
+  refine h.trans (le_of_eq ?_)
+  rw [hlog, Real.exp_neg]
+  have he : Real.exp 1 - 1 ≠ 0 := by linarith [Real.add_one_lt_exp (one_ne_zero (α := ℝ))]
+  have he' : 1 - (Real.exp 1)⁻¹ ≠ 0 := by
+    rw [sub_ne_zero]
+    exact fun h ↦ he (by rw [inv_eq_one.1 h.symm]; ring)
+  field_simp
 
 /-- The connected vertex sets containing `x`, weighted by `exp (-κ size S)`, form a summable
 family under the hypotheses of `sum_exp_neg_mul_le_of_card_le`. -/

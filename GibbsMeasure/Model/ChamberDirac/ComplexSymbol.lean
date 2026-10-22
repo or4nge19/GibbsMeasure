@@ -569,7 +569,7 @@ theorem exists_strip_mul_le_sum_norm_complexSchurSymbol_mulVec_sq
   have hδ : 0 ≤ δ := by positivity
   have hδc : δ ≤ √C * t / 2 := by
     calc δ ≤ L * (√C / (2 * L) * m) := by
-          show L * (κ * m) ≤ _
+          change L * (κ * m) ≤ _
           gcongr
           exact min_le_right _ _
       _ = √C * m / 2 := by field_simp
@@ -609,7 +609,8 @@ theorem exists_norm_iteratedFDeriv_inverse_complexSchurSymbol_le
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
-    ∃ κ > 0, ∀ N : ℕ, ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ z : Fin (n + 1) → ℂ,
+    ∃ κ > 0, κ ≤ heavyStripWidth w ρ ∧ ∀ N : ℕ, ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 →
+      ∀ z : Fin (n + 1) → ℂ,
       (∀ μ, |(z μ).re| ≤ 3 * Real.pi / 2) → (∀ μ, |(z μ).im| ≤ κ * m) →
       0 < ∑ μ, (z μ).re ^ 2 + m ^ 2 →
       IsUnit (complexSchurSymbol γ w ρ m z) ∧ ∀ k ≤ N,
@@ -618,7 +619,7 @@ theorem exists_norm_iteratedFDeriv_inverse_complexSchurSymbol_le
             C * √(∑ μ, (z μ).re ^ 2 + m ^ 2) ^ ((-1 : ℤ) - k) := by
   obtain ⟨κ, hκ, hκθ, c, hc, hell⟩ :=
     exists_strip_mul_le_sum_norm_complexSchurSymbol_mulVec_sq γ w ρ hγ hγγ hw hρ hw0
-  refine ⟨κ, hκ, fun N ↦ ?_⟩
+  refine ⟨κ, hκ, hκθ, fun N ↦ ?_⟩
   obtain ⟨K, hK⟩ := exists_bound_iteratedFDeriv_of_contDiffOn_complexHeavyDomain γ w ρ hγ hγγ hρ
     hw0 N (contDiffOn_complexSchurSymbol γ w ρ)
   set K' := max K 1
