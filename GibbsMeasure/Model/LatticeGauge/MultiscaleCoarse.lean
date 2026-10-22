@@ -78,6 +78,160 @@ theorem layerScale_le_mul_exp_layerDist (hL : 1 ≤ L) {ϱ : ℝ} (hϱ : 1 < ϱ)
 
 end Scales
 
+/-! ### Profiles of boxes -/
+
+section Profiles
+
+/-- Sums over `ℤ/n` of a function of the value are sums over `range n`. -/
+theorem sum_zmod_val_eq_sum_range (F : ℕ → ℝ) :
+    ∑ t : ZMod n, F t.val = ∑ j ∈ range n, F j := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, (Nat.succ_pred_eq_of_pos (NeZero.pos n)).symm⟩
+  exact Fin.sum_univ_eq_sum_range (fun j ↦ F j) (m + 1)
+
+theorem val_add_one_eq_mod (t : ZMod n) : (t + 1).val = (t.val + 1) % n := by
+  rw [ZMod.val_add, ZMod.val_one_eq_one_mod, Nat.add_mod_mod]
+
+/-- The quadratic profile `(t + 1)(ℓ - t)` of a box of side `ℓ`. -/
+def boxProfile (ℓ t : ℕ) : ℝ := ((t : ℝ) + 1) * ((ℓ : ℝ) - t)
+
+theorem sum_range_boxProfile (ℓ : ℕ) :
+    ∑ t ∈ range ℓ, boxProfile ℓ t = ℓ * (ℓ + 1) * (ℓ + 2) / 6 := by
+  have hid : ∀ m : ℕ, ∑ t ∈ range m, ((t : ℝ) + 1) = m * (m + 1) / 2 := fun m ↦ by
+    induction m with
+    | zero => simp
+    | succ m ih => rw [sum_range_succ, ih]; push_cast; ring
+  induction ℓ with
+  | zero => simp
+  | succ m ih =>
+    have e : ∀ t ∈ range m, boxProfile (m + 1) t = boxProfile m t + ((t : ℝ) + 1) :=
+      fun t _ ↦ by simp only [boxProfile]; push_cast; ring
+    rw [sum_range_succ, sum_congr rfl e, sum_add_distrib, ih, hid]
+    simp only [boxProfile]
+    push_cast
+    ring
+
+theorem boxProfile_nonneg {ℓ t : ℕ} (h : t ≤ ℓ) : 0 ≤ boxProfile ℓ t := by
+  unfold boxProfile
+  have : (t : ℝ) ≤ ℓ := by exact_mod_cast h
+  have : (0 : ℝ) ≤ t := t.cast_nonneg
+  nlinarith
+
+theorem boxProfile_le {ℓ t : ℕ} (h : t < ℓ) : boxProfile ℓ t ≤ (ℓ : ℝ) ^ 2 := by
+  unfold boxProfile
+  have h1 : (t : ℝ) + 1 ≤ ℓ := by exact_mod_cast h
+  have h2 : (0 : ℝ) ≤ t := t.cast_nonneg
+  nlinarith
+
+theorem abs_boxProfile_succ_sub_le {ℓ t : ℕ} (h : t < ℓ) :
+    |boxProfile ℓ (t + 1) - boxProfile ℓ t| ≤ ℓ := by
+  have e : boxProfile ℓ (t + 1) - boxProfile ℓ t = ℓ - 2 * t - 2 := by
+    simp only [boxProfile]; push_cast; ring
+  rw [e, abs_le]
+  have h1 : (t : ℝ) + 1 ≤ ℓ := by exact_mod_cast h
+  have h2 : (0 : ℝ) ≤ t := t.cast_nonneg
+  constructor <;> linarith
+
+/-- The profile of width `ℓ` from `a` on `ℤ/n`. -/
+noncomputable def lineProfile (ℓ : ℕ) (a t : ZMod n) : ℝ :=
+  if (t - a).val < ℓ then boxProfile ℓ (t - a).val else 0
+
+/-- The profile on `ℕ` of width `ℓ`, extended by `0`. -/
+noncomputable def natProfile (ℓ j : ℕ) : ℝ := if j < ℓ then boxProfile ℓ j else 0
+
+theorem sum_lineProfile_comp (ℓ : ℕ) (a : ZMod n) (G : ℝ → ℝ → ℝ) :
+    ∑ t : ZMod n, G (lineProfile ℓ a t) (lineProfile ℓ a (t + 1)) =
+      ∑ j ∈ range n, G (natProfile ℓ j) (natProfile ℓ ((j + 1) % n)) := by
+  rw [← sum_zmod_val_eq_sum_range (fun j ↦ G (natProfile ℓ j) (natProfile ℓ ((j + 1) % n)))]
+  refine Fintype.sum_equiv (Equiv.subRight a) _ _ fun s ↦ ?_
+  simp only [Equiv.subRight_apply, lineProfile, natProfile]
+  rw [show s + 1 - a = (s - a) + 1 by ring, val_add_one_eq_mod]
+
+theorem sum_range_natProfile {ℓ m : ℕ} (h : ℓ ≤ m) (f : ℝ → ℝ) (hf : f 0 = 0) :
+    ∑ j ∈ range m, f (natProfile ℓ j) = ∑ j ∈ range ℓ, f (boxProfile ℓ j) := by
+  rw [← sum_range_add_sum_Ico _ h]
+  have h2 : ∑ j ∈ Ico ℓ m, f (natProfile ℓ j) = 0 :=
+    sum_eq_zero fun j hj ↦ by
+      rw [mem_Ico] at hj
+      simp [natProfile, not_lt.2 hj.1, hf]
+  rw [h2, add_zero]
+  exact sum_congr rfl fun j hj ↦ by simp [natProfile, mem_range.1 hj]
+
+theorem sum_lineProfile {ℓ : ℕ} (h : ℓ ≤ n) (a : ZMod n) :
+    ∑ t : ZMod n, lineProfile ℓ a t = ℓ * (ℓ + 1) * (ℓ + 2) / 6 := by
+  have := sum_lineProfile_comp ℓ a (fun x _ ↦ x)
+  rw [this, sum_range_natProfile h (fun x ↦ x) rfl]
+  exact sum_range_boxProfile ℓ
+
+theorem sum_lineProfile_sq_le {ℓ : ℕ} (h : ℓ ≤ n) (a : ZMod n) :
+    ∑ t : ZMod n, lineProfile ℓ a t ^ 2 ≤ (ℓ : ℝ) ^ 5 := by
+  have := sum_lineProfile_comp ℓ a (fun x _ ↦ x ^ 2)
+  rw [this, sum_range_natProfile h (· ^ 2) (by simp)]
+  calc ∑ j ∈ range ℓ, boxProfile ℓ j ^ 2 ≤ ∑ _j ∈ range ℓ, ((ℓ : ℝ) ^ 2) ^ 2 :=
+        sum_le_sum fun j hj ↦ pow_le_pow_left₀ (boxProfile_nonneg (mem_range.1 hj).le)
+          (boxProfile_le (mem_range.1 hj)) 2
+    _ = (ℓ : ℝ) ^ 5 := by simp; ring
+
+theorem sum_lineProfile_succ_sub_sq_le {ℓ : ℕ} (h1 : 1 ≤ ℓ) (h : ℓ ≤ n)
+    (a : ZMod n) :
+    ∑ t : ZMod n, (lineProfile ℓ a (t + 1) - lineProfile ℓ a t) ^ 2 ≤
+      (ℓ : ℝ) ^ 2 * (ℓ + 1) := by
+  have := sum_lineProfile_comp ℓ a (fun x y ↦ (y - x) ^ 2)
+  rw [this]
+  have hP0 : boxProfile ℓ 0 = ℓ := by simp [boxProfile]
+  have hPl : boxProfile ℓ (ℓ - 1) = ℓ := by
+    simp only [boxProfile]; rw [Nat.cast_sub h1]; push_cast; ring
+  have hterm : ∀ j ∈ range n, (natProfile ℓ ((j + 1) % n) - natProfile ℓ j) ^ 2 ≤
+      if j < ℓ ∨ j = n - 1 then (ℓ : ℝ) ^ 2 else 0 := fun j hj ↦ by
+    rw [mem_range] at hj
+    have hℓ : (0 : ℝ) ≤ ℓ := ℓ.cast_nonneg
+    rcases Nat.lt_or_ge (j + 1) ℓ with hj1 | hj1
+    · -- inside
+      have hjl : j < ℓ := by omega
+      rw [Nat.mod_eq_of_lt (by omega)]
+      simp only [natProfile, hj1, hjl, true_or, ↓reduceIte]
+      rw [← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (abs_boxProfile_succ_sub_le (by omega)) 2
+    · rcases Nat.lt_or_ge (j + 1) n with hjn | hjn
+      · rw [Nat.mod_eq_of_lt hjn]
+        have e1 : natProfile ℓ (j + 1) = 0 := by
+          simp [natProfile, show ¬ j + 1 < ℓ by omega]
+        rw [e1]
+        by_cases hjl : j < ℓ
+        · have e2 : natProfile ℓ j = ℓ := by
+            simp only [natProfile, hjl, ↓reduceIte]
+            rw [show j = ℓ - 1 by omega, hPl]
+          simp [e2, hjl]
+        · simp only [natProfile, hjl, ↓reduceIte, sub_zero, ne_eq, OfNat.ofNat_ne_zero,
+            not_false_eq_true, zero_pow, false_or]
+          split_ifs <;> positivity
+      · have hjeq : j + 1 = n := by omega
+        rw [hjeq, Nat.mod_self]
+        have e0 : natProfile ℓ 0 = ℓ := by
+          simp only [natProfile, show 0 < ℓ by omega, ↓reduceIte, hP0]
+        rw [e0, show (if j < ℓ ∨ j = n - 1 then (ℓ : ℝ) ^ 2 else 0) = (ℓ : ℝ) ^ 2 by
+          simp only [show j < ℓ ∨ j = n - 1 from Or.inr (by omega), ↓reduceIte]]
+        by_cases hjl : j < ℓ
+        · have e2 : natProfile ℓ j = ℓ := by
+            simp only [natProfile, hjl, ↓reduceIte]
+            rw [show j = ℓ - 1 by omega, hPl]
+          simp [e2]
+        · simp [natProfile, hjl]
+  refine (sum_le_sum hterm).trans ?_
+  rw [← sum_filter]
+  rw [sum_const, nsmul_eq_mul]
+  have hcard : ((range n).filter fun j ↦ j < ℓ ∨ j = n - 1).card ≤ ℓ + 1 := by
+    calc ((range n).filter fun j ↦ j < ℓ ∨ j = n - 1).card ≤ (range ℓ ∪ {n - 1}).card := by
+          refine card_le_card fun j hj ↦ ?_
+          simp only [mem_filter, mem_range] at hj
+          simp only [mem_union, mem_range, mem_singleton]
+          exact hj.2
+      _ ≤ ℓ + 1 := (card_union_le _ _).trans (by simp)
+  have : (((range n).filter fun j ↦ j < ℓ ∨ j = n - 1).card : ℝ) ≤ ℓ + 1 := by
+    exact_mod_cast hcard
+  nlinarith [sq_nonneg (ℓ : ℝ)]
+
+end Profiles
+
 /-! ### The coarse operators -/
 
 section Coarse
