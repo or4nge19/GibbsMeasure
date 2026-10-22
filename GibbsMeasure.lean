@@ -999,3 +999,8 @@ public import GibbsMeasure.Model.LatticeGauge.BackgroundField.RegularPair
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Translation
 public import GibbsMeasure.Model.LatticeGauge.LandauTrick
 public import GibbsMeasure.Model.LatticeGauge.VacuumPolarization
+public import GibbsMeasure.Mathlib.Analysis.Complex.NonnegParts
+public import GibbsMeasure.Mathlib.Algebra.BigOperators.Group.List.OfFn
+public import GibbsMeasure.Model.AbelianGauge.SlicePeriods
+public import GibbsMeasure.Model.AbelianGauge.ZeroFluxTrace
+public import GibbsMeasure.Model.AbelianGauge.ZeroFluxGaussianDomination
