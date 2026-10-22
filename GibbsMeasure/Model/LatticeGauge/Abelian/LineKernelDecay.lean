@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineFourier
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.SeamDecay
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbolHolder
 
 /-!
 # Exponential decay of the straight-line minimiser kernel, uniformly in the block side
@@ -22,11 +23,16 @@ independent of `n` and `N`.
 * `exists_abs_lineLandauMinimizer_one_single_le`: `|H(δ_{(z', ν)})(y, μ)| ≤ C n⁻¹ e^{-γ |z - z'|}`,
   `z` the block of `y`.
 * `exists_abs_mul_sub_lineLandauMinimizer_one_single_le`: the fine difference,
-  `|n (H δ(y + e_λ, μ) - H δ(y, μ))| ≤ C n⁻¹ e^{-γ |z - z'|}`, from the derivative kernel symbol
+  `|n (H δ(y + e_α, μ) - H δ(y, μ))| ≤ C n⁻¹ e^{-γ |z - z'|}`, from the kernel of the fine
+  difference (`mul_sub_lineLandauMinimizer_one_single_apply`) with the derivative kernel symbol
   (`lineLandauKernelSymbol_add_single_sub`).
+* `exists_abs_sub_mul_sub_lineLandauMinimizer_one_single_le`: its Hölder difference, for
+  `0 ≤ θ < 1` and fine displacements `s` with `|s|₁ ≤ n`,
+  `|∂H(y + s) - ∂H(y)| ≤ C n⁻¹ (|s|₁ / n)^θ e^{-γ |z - z'|}` (`lineLandauHolderKernelSymbol`).
 
-In the physical normalisation of the line averages (`A ↦ n A`, `∂ = n (fine difference)`) these
-are the bounds `|H|, |∂H| ≤ C e^{-γ d}` uniform in the block side.
+In the physical normalisation of the line averages (`A ↦ n A`, `∂ = n (fine difference)`, the
+physical length of `s` is `|s|₁ / n`) these are the bounds `|H|, |∂H|, |δ_θ ∂H| ≤ C e^{-γ d}`
+uniform in the block side.
 -/
 
 @[expose] public section
@@ -196,6 +202,46 @@ end Kernel
 
 section Difference
 
+variable {n N : ℕ} [NeZero n] [NeZero N]
+
+/-- **The kernel of the fine difference** of the straight-line minimiser: for every integer offset
+`r` from the centre of the block `z`,
+`n (H δ(c(z) + r + e_α, μ) - H δ(c(z) + r, μ)) = n⁻¹ Re (N^{-d} ∑_p e_p(z - z') K^∂_α(p̃; r/n))`,
+`δ = δ_{(z', ν)}`. -/
+theorem mul_sub_lineLandauMinimizer_one_single_apply (hn : Odd n) (z' : ι → ZMod N) (ν : ι)
+    (z : ι → ZMod N) (r : ι → ℤ) (μ α : ι) :
+    (n : ℝ) * ((lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
+        LatticeLink (ι → ZMod (n * N)) ι → ℝ) ⟨(torusBlockCenter n N z +
+          (fun σ ↦ (r σ : ZMod (n * N))) + Pi.single α 1 : ι → ZMod (n * N)), μ⟩ -
+      (lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
+        LatticeLink (ι → ZMod (n * N)) ι → ℝ)
+          ⟨torusBlockCenter n N z + (fun σ ↦ (r σ : ZMod (n * N))), μ⟩) =
+      (n : ℝ)⁻¹ * (((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
+        lineLandauDiffKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n) α μ ν).re := by
+  have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
+  have hy' : torusBlockCenter n N z + (fun σ ↦ (r σ : ZMod (n * N))) + Pi.single α 1 =
+      torusBlockCenter n N z + fun σ ↦ ((r + Pi.single α 1 : ι → ℤ) σ : ZMod (n * N)) := by
+    funext σ
+    by_cases hσ : σ = α
+    · subst hσ; simp [add_assoc]
+    · simp [Pi.single_eq_of_ne hσ]
+  have hr' : (fun σ ↦ (((r + Pi.single α 1 : ι → ℤ) σ : ℤ) : ℝ) / n) =
+      (fun σ ↦ (r σ : ℝ) / n) + Pi.single α ((n : ℝ)⁻¹) := by
+    funext σ
+    by_cases hσ : σ = α
+    · subst hσ; simp [add_div]
+    · simp [Pi.single_eq_of_ne hσ]
+  rw [hy', lineLandauMinimizer_one_single_apply hn, hr', lineLandauMinimizer_one_single_apply hn,
+    ← mul_sub, ← mul_assoc, mul_inv_cancel₀ hnR, one_mul, ← Complex.sub_re, ← mul_sub,
+    ← sum_sub_distrib]
+  simp only [← mul_sub, lineLandauKernelSymbol_add_single_sub]
+  rw [← Complex.re_ofReal_mul]
+  congr 1
+  rw [mul_sum, mul_sum, mul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  push_cast
+  ring
+
 /-- **The fine difference of the straight-line minimiser kernel decays exponentially, uniformly in
 the odd block side and the torus**: there are `C` and `γ > 0` such that
 `|n (H(δ_{(z', ν)})(y + e_α, μ) - H(δ_{(z', ν)})(y, μ))| ≤ C n⁻¹ e^{-γ |z - z'|}`, `z` the block
@@ -214,47 +260,20 @@ theorem exists_abs_mul_sub_lineLandauMinimizer_one_single_le :
     half_pos hκ, fun n N _ _ hn z' ν y μ α ↦ ?_⟩
   set z := torusBlockIndex n N y
   set r := torusBlockOffset n N y
-  have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
   have hr : ∀ σ, |(r σ : ℝ) / n| ≤ 1 / 2 :=
     abs_div_le_of_mem_blockOffsets hn (torusBlockOffset_mem_box y)
   have hrZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((r σ : ℝ) / n) = k := fun σ ↦
-    ⟨r σ, by field_simp⟩
+    ⟨r σ, by field_simp [(Nat.cast_ne_zero.2 (NeZero.ne n) : (n : ℝ) ≠ 0)]⟩
   have hy : y = torusBlockCenter n N z + fun σ ↦ (r σ : ZMod (n * N)) :=
     (torusBlockCenter_torusBlockIndex_add_torusBlockOffset y).symm
-  have hy' : y + Pi.single α 1 = torusBlockCenter n N z +
-      fun σ ↦ ((r + Pi.single α 1 : ι → ℤ) σ : ZMod (n * N)) := by
-    rw [hy]
-    funext σ
-    by_cases hσ : σ = α
-    · subst hσ; simp [add_assoc]
-    · simp [Pi.single_eq_of_ne hσ]
-  have hr' : (fun σ ↦ (((r + Pi.single α 1 : ι → ℤ) σ : ℤ) : ℝ) / n) =
-      (fun σ ↦ (r σ : ℝ) / n) + Pi.single α ((n : ℝ)⁻¹) := by
-    funext σ
-    by_cases hσ : σ = α
-    · subst hσ; simp [add_div]
-    · simp [Pi.single_eq_of_ne hσ]
-  rw [hy', lineLandauMinimizer_one_single_apply hn, hr', hy,
-    lineLandauMinimizer_one_single_apply hn, ← mul_sub, ← mul_assoc, mul_inv_cancel₀ hnR,
-    one_mul, ← Complex.sub_re, ← mul_sub, ← sum_sub_distrib]
-  simp only [← mul_sub, lineLandauKernelSymbol_add_single_sub]
+  rw [hy, mul_sub_lineLandauMinimizer_one_single_apply hn]
   have hdec := norm_inv_pow_mul_sum_torusChar_mul_coarseAngle_le hκ hδ
     (F := fun p ↦ lineLandauDiffKernelSymbol n p (fun σ ↦ (r σ : ℝ) / n) α μ ν)
     (fun p hpr hpi ↦ by
       obtain ⟨h1, h2, h3⟩ := hK n hn _ hr α μ ν p hpr hpi
       exact ⟨h1, h2, h3 hrZ⟩) (z - z')
   have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
-  have hre : (((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') * ((n : ℂ)⁻¹ *
-      lineLandauDiffKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n) α μ ν)).re =
-      (n : ℝ)⁻¹ * (((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
-        lineLandauDiffKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n) α μ ν).re := by
-    rw [← Complex.re_ofReal_mul]
-    congr 1
-    rw [mul_sum, mul_sum, mul_sum]
-    refine sum_congr rfl fun p _ ↦ ?_
-    push_cast
-    ring
-  rw [hre, abs_mul, abs_of_pos (inv_pos.2 hn0)]
+  rw [abs_mul, abs_of_pos (inv_pos.2 hn0)]
   calc (n : ℝ)⁻¹ * |(((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
         lineLandauDiffKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n) α μ ν).re|
       ≤ (n : ℝ)⁻¹ * ‖((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
@@ -264,6 +283,79 @@ theorem exists_abs_mul_sub_lineLandauMinimizer_one_single_le :
         Real.exp (-(κ / 2 * ‖fun σ ↦ ((z - z') σ).valMinAbs‖))) :=
         mul_le_mul_of_nonneg_left hdec (inv_nonneg.2 hn0.le)
     _ = _ := by simp only [Pi.sub_apply]; ring
+
+/-- **The Hölder difference of the fine difference decays exponentially, uniformly in the odd
+block side and the torus**: for `0 ≤ θ < 1` there are `C` and `γ > 0` such that for every fine
+displacement `s` of physical length `|s|₁ / n ≤ 1`, with `∂H(x) = n (H δ(x + e_α, μ) - H δ(x, μ))`,
+`|∂H(y + s) - ∂H(y)| ≤ C n⁻¹ (|s|₁ / n)^θ e^{-γ |z - z'|}`, `z` the block of `y`. -/
+theorem exists_abs_sub_mul_sub_lineLandauMinimizer_one_single_le {θ : ℝ} (hθ0 : 0 ≤ θ)
+    (hθ1 : θ < 1) :
+    ∃ C γ : ℝ, 0 < γ ∧ ∀ (n N : ℕ) [NeZero n] [NeZero N], Odd n →
+      ∀ (z' : ι → ZMod N) (ν : ι) (y : ι → ZMod (n * N)) (s : ι → ℤ),
+        ∑ σ, |(s σ : ℝ)| ≤ n → ∀ μ α : ι,
+        |(n : ℝ) * ((lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
+            LatticeLink (ι → ZMod (n * N)) ι → ℝ)
+              ⟨(y + (fun σ ↦ (s σ : ZMod (n * N))) + Pi.single α 1 : ι → ZMod (n * N)), μ⟩ -
+          (lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
+            LatticeLink (ι → ZMod (n * N)) ι → ℝ)
+              ⟨(y + fun σ ↦ (s σ : ZMod (n * N)) : ι → ZMod (n * N)), μ⟩) -
+          (n : ℝ) * ((lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
+            LatticeLink (ι → ZMod (n * N)) ι → ℝ) ⟨(y + Pi.single α 1 : ι → ZMod (n * N)), μ⟩ -
+          (lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
+            LatticeLink (ι → ZMod (n * N)) ι → ℝ) ⟨y, μ⟩)| ≤
+          C * (n : ℝ)⁻¹ * ((∑ σ, |(s σ : ℝ)|) / n) ^ θ *
+            Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex n N y σ - z' σ).valMinAbs‖)) := by
+  obtain ⟨κ, hκ, δ, hδ, M, hK⟩ := exists_lineLandauHolderKernelSymbol_strip ι hθ0 hθ1
+  refine ⟨M * (Real.exp (κ / 2) * ∑' l : ι → ℤ, Real.exp (-(κ / 2 * ‖l‖))), κ / 2,
+    half_pos hκ, fun n N _ _ hn z' ν y s hs μ α ↦ ?_⟩
+  set z := torusBlockIndex n N y
+  set r := torusBlockOffset n N y
+  have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hr : ∀ σ, |(r σ : ℝ) / n| ≤ 1 / 2 :=
+    abs_div_le_of_mem_blockOffsets hn (torusBlockOffset_mem_box y)
+  have hrZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((r σ : ℝ) / n) = k := fun σ ↦ ⟨r σ, by field_simp⟩
+  have hsZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((s σ : ℝ) / n) = k := fun σ ↦ ⟨s σ, by field_simp⟩
+  have hs' : ∑ σ, |(s σ : ℝ) / n| = (∑ σ, |(s σ : ℝ)|) / n := by
+    rw [sum_div]
+    exact sum_congr rfl fun σ _ ↦ by rw [abs_div, abs_of_pos hn0]
+  have hs1 : ∑ σ, |(s σ : ℝ) / n| ≤ 1 := by
+    rw [hs', div_le_one hn0]; exact hs
+  have hy : y = torusBlockCenter n N z + fun σ ↦ (r σ : ZMod (n * N)) :=
+    (torusBlockCenter_torusBlockIndex_add_torusBlockOffset y).symm
+  have hys : y + (fun σ ↦ (s σ : ZMod (n * N))) =
+      torusBlockCenter n N z + fun σ ↦ ((r + s : ι → ℤ) σ : ZMod (n * N)) := by
+    rw [hy]
+    funext σ
+    simp [add_assoc]
+  have hrs : (fun σ ↦ (((r + s : ι → ℤ) σ : ℤ) : ℝ) / n) =
+      (fun σ ↦ (r σ : ℝ) / n) + fun σ ↦ (s σ : ℝ) / n := by
+    funext σ
+    simp [add_div]
+  rw [hys, mul_sub_lineLandauMinimizer_one_single_apply hn, hrs, hy,
+    mul_sub_lineLandauMinimizer_one_single_apply hn, ← mul_sub, ← Complex.sub_re, ← mul_sub,
+    ← sum_sub_distrib]
+  simp only [← mul_sub, ← lineLandauHolderKernelSymbol_eq_sub]
+  have hdec := norm_inv_pow_mul_sum_torusChar_mul_coarseAngle_le hκ hδ
+    (F := fun p ↦ lineLandauHolderKernelSymbol n p (fun σ ↦ (r σ : ℝ) / n)
+      (fun σ ↦ (s σ : ℝ) / n) α μ ν)
+    (M := M * (∑ σ, |(s σ : ℝ) / n|) ^ θ)
+    (fun p hpr hpi ↦ by
+      obtain ⟨h1, h2, h3⟩ := hK n hn _ _ hr hs1 α μ ν p hpr hpi
+      exact ⟨h1, h2, h3 hrZ hsZ⟩) (z - z')
+  rw [abs_mul, abs_of_pos (inv_pos.2 hn0)]
+  calc (n : ℝ)⁻¹ * |(((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
+        lineLandauHolderKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n)
+          (fun σ ↦ (s σ : ℝ) / n) α μ ν).re|
+      ≤ (n : ℝ)⁻¹ * ‖((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
+        lineLandauHolderKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n)
+          (fun σ ↦ (s σ : ℝ) / n) α μ ν‖ :=
+        mul_le_mul_of_nonneg_left (abs_re_le_norm _) (inv_nonneg.2 hn0.le)
+    _ ≤ (n : ℝ)⁻¹ * (M * (∑ σ, |(s σ : ℝ) / n|) ^ θ *
+        (Real.exp (κ / 2) * ∑' l : ι → ℤ, Real.exp (-(κ / 2 * ‖l‖))) *
+          Real.exp (-(κ / 2 * ‖fun σ ↦ ((z - z') σ).valMinAbs‖))) :=
+        mul_le_mul_of_nonneg_left hdec (inv_nonneg.2 hn0.le)
+    _ = _ := by rw [hs']; simp only [Pi.sub_apply]; ring
 
 end Difference
 
