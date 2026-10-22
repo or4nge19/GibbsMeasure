@@ -33,7 +33,17 @@ connection), the chamber Dirac operator of mesh `η` written as `η⁻¹ ∑ᵢ 
 * the entries of the first row (`blockAverage_mul_stencilIn_apply`) and their site bound
   (`sum_norm_blockAverage_mul_stencilIn_apply_le`): a column contributes `|E|⁻¹ K` times the
   phase defect (`phaseDefect`) when both ends of its last bond lie in the block, `2` when it
-  exits, `1` when it enters.
+  exits, `1` when it enters (`K` a row bound of the last hopping block);
+* the row bounds before the geometry (`sum_norm_reconstructionIn_le`,
+  `sum_norm_reconstructionOut_le`):
+  `|T_Y^{(1)}|_{1,∞} ≤ |1 + μ/b| + |b η|⁻¹ |E|⁻¹ K (∑ |δ| + 3 #{bonds leaving E})` and
+  `|T_Y^{(2)}|_{1,∞} ≤ |b⁻¹ η⁻¹ h| |E|⁻¹ K #{bonds leaving Y}` (`card_enter_eq_card_exit`);
+* the local substitution `sub_{Y,A}` ([RN1, eq:rg-step-local-substitution]) as the generator
+  substitution `Extraction.chainHom (Extraction.substImg Ψ row)` with the rows
+  `Extraction.rowVector`: it decreases the coefficient norm when `∑ |T₁| w₁ + ∑ |T₂| w₂ ≤ w₃`
+  (`weightedCoeffNorm_chainHom_substImg_le`, `sum_norm_rowVector_mul_le`), and it represents the
+  evaluation at the mean field (`comp_chainHom_substImg`, `map_ι_rowVector`,
+  `reconstructionIn_add_reconstructionOut_mul_meanField`).
 
 Not formalized here: the face count and the curvature bound of the phase defect for the nested
 phases (hence the explicit constant `C_T`), complex connections (the block average has unimodular
@@ -329,6 +339,17 @@ theorem reconstruction_mul_meanField [Finite B] (hβ : Surjective β) (hb : b �
   rw [reconstruction, meanField, blockedOperator, ← blockLift_mul_blockAverage]
   exact h
 
+/-- **The two rows recover the mean field** ([RN1, thm:reconstruction (iv)]):
+`(T_Y^{(1)} + T_Y^{(2)} δ) H_k = 1`; with `Extraction.map_ι_rowVector` the local substitution
+returns the unit generators on evaluation at `ψ = H_k Φ` and its Hölder quotients. -/
+theorem reconstructionIn_add_reconstructionOut_mul_meanField [Finite B] (hβ : Surjective β)
+    (hb : b ≠ 0) (hh : h ≠ 0) (hF : IsUnit (blockedOperator p γ w ρ u β φ η b μ).det) :
+    (reconstructionIn p γ w ρ u β φ Y η b μ +
+        reconstructionOut p γ w ρ β φ Y η b h * holderQuotient p u h) *
+      meanField p γ w ρ u β φ η b μ = 1 := by
+  rw [reconstructionIn_add_reconstructionOut_mul p γ w ρ u β φ Y η b μ h hh]
+  exact reconstruction_mul_meanField p γ w ρ u β φ η b μ hβ hb hF
+
 /-! ### The cancellation of the first row -/
 
 /-- **The phase defect** of the last bond at `v`: `φ(c₃) U(c₃, c) - φ(c)`. -/
@@ -597,3 +618,123 @@ end Rows
 end Block
 
 end AffineSignedPerm
+
+namespace AbelianGauge.Extraction
+
+open ExteriorAlgebra
+
+/-! ### The local substitution of the mean field -/
+
+section Substitution
+
+variable {G R C P A : Type*} [LinearOrder G]
+
+/-- **The image of a unit generator** under the local substitution
+([RN1, eq:rg-step-local-substitution]): `∑_c T₁(q, c) ψ_c + ∑_π T₂(q, π) χ_π`. -/
+def rowVector [Fintype C] [Fintype P] (ψ : C → G) (χ : P → G) (T₁ : Matrix R C ℂ)
+    (T₂ : Matrix R P ℂ) (q : R) : G → ℂ :=
+  ∑ c, T₁ q c • Pi.single (ψ c) 1 + ∑ π, T₂ q π • Pi.single (χ π) 1
+
+/-- **The generator images of the substitution**: the unit generators `Ψ q` go to their rows,
+the other generators are fixed. -/
+def substImg (Ψ : R → G) (row : R → G → ℂ) : G → G → ℂ :=
+  Function.extend Ψ row fun g ↦ Pi.single g 1
+
+theorem substImg_apply {Ψ : R → G} (hΨ : Injective Ψ) (row : R → G → ℂ) (q : R) :
+    substImg Ψ row (Ψ q) = row q :=
+  hΨ.extend_apply _ _ q
+
+theorem substImg_apply_of_notMem {Ψ : R → G} (row : R → G → ℂ) {g : G}
+    (hg : g ∉ Set.range Ψ) : substImg Ψ row g = Pi.single g 1 :=
+  Function.extend_apply' _ _ _ fun ⟨q, hq⟩ ↦ hg ⟨q, hq⟩
+
+/-- **The substitution decreases the norm** ([RN1, eq:rg-step-substitution-bound]): if each row
+has weighted size `∑ⱼ |row(q)ⱼ| w j ≤ w' (Ψ q)` and `w ≤ w'` off the unit generators, then
+`‖sub x‖_w ≤ ‖x‖_{w'}`. -/
+theorem weightedCoeffNorm_chainHom_substImg_le [Fintype G] {Ψ : R → G} (hΨ : Injective Ψ)
+    {row : R → G → ℂ} {w w' : G → ℝ} (hw : 0 ≤ w)
+    (hrow : ∀ q, ∑ j, ‖row q j‖ * w j ≤ w' (Ψ q)) (hoff : ∀ g, g ∉ Set.range Ψ → w g ≤ w' g)
+    (x : ExteriorAlgebra ℂ (G → ℂ)) :
+    weightedCoeffNorm (Pi.basisFun ℂ G) w (chainHom (substImg Ψ row) x) ≤
+      weightedCoeffNorm (Pi.basisFun ℂ G) w' x := by
+  refine weightedCoeffNorm_map_le_of_sum_le hw (fun i ↦ ?_) x
+  rw [Module.Basis.constr_basis]
+  simp only [Pi.basisFun_repr]
+  by_cases hi : i ∈ Set.range Ψ
+  · obtain ⟨q, rfl⟩ := hi
+    rw [substImg_apply hΨ]
+    exact hrow q
+  · rw [substImg_apply_of_notMem row hi]
+    refine le_of_eq_of_le ?_ (hoff i hi)
+    rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+    simp
+
+/-- **The weighted size of a row** is at most the weighted row sums of its two pieces. -/
+theorem sum_norm_rowVector_mul_le [Fintype G] [Fintype C] [Fintype P] (ψ : C → G) (χ : P → G)
+    (T₁ : Matrix R C ℂ) (T₂ : Matrix R P ℂ) (q : R) {w : G → ℝ} (hw : 0 ≤ w) :
+    ∑ j, ‖rowVector ψ χ T₁ T₂ q j‖ * w j ≤
+      ∑ c, ‖T₁ q c‖ * w (ψ c) + ∑ π, ‖T₂ q π‖ * w (χ π) := by
+  have hsingle (g : G) (t : ℂ) : ∑ j, ‖(t • (Pi.single g 1 : G → ℂ)) j‖ * w j = ‖t‖ * w g := by
+    rw [Finset.sum_eq_single g (fun j _ hj ↦ by simp [hj]) (by simp)]
+    simp
+  have hcommC (f : C → G → ℝ) : ∑ j, (∑ i, f i j) * w j = ∑ i, ∑ j, f i j * w j := by
+    simp only [Finset.sum_mul]
+    exact Finset.sum_comm
+  have hcommP (f : P → G → ℝ) : ∑ j, (∑ i, f i j) * w j = ∑ i, ∑ j, f i j * w j := by
+    simp only [Finset.sum_mul]
+    exact Finset.sum_comm
+  calc ∑ j, ‖rowVector ψ χ T₁ T₂ q j‖ * w j
+      ≤ ∑ j, ((∑ c, ‖(T₁ q c • (Pi.single (ψ c) 1 : G → ℂ)) j‖) +
+          ∑ π, ‖(T₂ q π • (Pi.single (χ π) 1 : G → ℂ)) j‖) * w j := by
+        refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_ (hw j)
+        simp only [rowVector, Pi.add_apply, Finset.sum_apply]
+        exact (norm_add_le _ _).trans (add_le_add (norm_sum_le _ _) (norm_sum_le _ _))
+    _ = ∑ c, ∑ j, ‖(T₁ q c • (Pi.single (ψ c) 1 : G → ℂ)) j‖ * w j +
+          ∑ π, ∑ j, ‖(T₂ q π • (Pi.single (χ π) 1 : G → ℂ)) j‖ * w j := by
+        simp only [add_mul, Finset.sum_add_distrib]
+        rw [hcommC (fun c j ↦ ‖(T₁ q c • (Pi.single (ψ c) 1 : G → ℂ)) j‖),
+          hcommP (fun π j ↦ ‖(T₂ q π • (Pi.single (χ π) 1 : G → ℂ)) j‖)]
+    _ = ∑ c, ‖T₁ q c‖ * w (ψ c) + ∑ π, ‖T₂ q π‖ * w (χ π) := by
+        simp only [hsingle]
+
+variable [Ring A] [Algebra ℂ A]
+
+/-- **The substitution represents the evaluation** when every unit row evaluates to its unit
+generator. -/
+theorem comp_chainHom_substImg [Fintype G] {Ψ : R → G} (hΨ : Injective Ψ) {row : R → G → ℂ}
+    (ev : ExteriorAlgebra ℂ (G → ℂ) →ₐ[ℂ] A) (h : ∀ q, ev (ι ℂ (row q)) = ev (gen (Ψ q))) :
+    ev.comp (chainHom (substImg Ψ row)) = ev := by
+  refine comp_chainHom ev fun g ↦ ?_
+  by_cases hg : g ∈ Set.range Ψ
+  · obtain ⟨q, rfl⟩ := hg
+    rw [substImg_apply hΨ]
+    exact h q
+  · rw [substImg_apply_of_notMem row hg]
+
+/-- **The evaluated row** ([RN1, thm:reconstruction (iv)]): if the ordinary legs evaluate to
+`ψ = H Φ`, the Hölder legs to `Hol ψ`, and `(T₁ + T₂ Hol) H = 1`, the row of `q` evaluates to the
+unit generator `Φ_q`. -/
+theorem map_ι_rowVector [Finite G] [Fintype R] [DecidableEq R] [Fintype C] [Fintype P]
+    (ψ : C → G) (χ : P → G)
+    {T₁ : Matrix R C ℂ} {T₂ : Matrix R P ℂ} {Hol : Matrix P C ℂ} {H : Matrix C R ℂ}
+    (hTH : (T₁ + T₂ * Hol) * H = 1) (ev : ExteriorAlgebra ℂ (G → ℂ) →ₐ[ℂ] A) (Ψ : R → G)
+    (hψ : ∀ c, ev (gen (ψ c)) = ∑ r, H c r • ev (gen (Ψ r)))
+    (hχ : ∀ π, ev (gen (χ π)) = ∑ c, Hol π c • ev (gen (ψ c))) (q : R) :
+    ev (ι ℂ (rowVector ψ χ T₁ T₂ q)) = ev (gen (Ψ q)) := by
+  simp only [rowVector, map_add, map_sum, map_smul, hχ, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset P))]
+  simp only [← Finset.sum_smul, ← Finset.sum_add_distrib, ← add_smul]
+  have h1 (c : C) : (T₁ q c + ∑ π, T₂ q π * Hol π c) = (T₁ + T₂ * Hol) q c := by
+    rw [Matrix.add_apply, Matrix.mul_apply]
+  simp only [h1, hψ, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_smul]
+  have h2 (r : R) : ∑ c, (T₁ + T₂ * Hol) q c * H c r = ((T₁ + T₂ * Hol) * H) q r := by
+    rw [Matrix.mul_apply]
+  simp only [h2, hTH, Matrix.one_apply]
+  rw [Finset.sum_eq_single q (fun r _ hr ↦ by rw [ite_eq_right (Ne.symm hr), zero_smul])
+    (by simp), ite_eq_left rfl, one_smul]
+
+end Substitution
+
+end AbelianGauge.Extraction
