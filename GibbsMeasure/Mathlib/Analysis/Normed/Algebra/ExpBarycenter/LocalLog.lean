@@ -19,6 +19,10 @@ near `1`: `log (exp x a exp (-x)) = exp x (log a) exp (-x)`
 (`NormedSpace.eventually_localLog_exp_mul_mul_exp_neg`). For a fixed unit this is
 `NormedSpace.eventually_localLog_units_conj`; the joint form is what a gauge transformation close
 to `1` needs, its frames varying from site to site.
+
+Over `ℂ`: the local logarithm is Lipschitz near `1` (`NormedSpace.exists_norm_localLog_le`) and
+inverts `exp` on a ball (`NormedSpace.exists_ball_localLog`), and
+`‖exp a exp b - 1‖ ≤ e^{‖a‖ + ‖b‖} - 1` (`NormedSpace.norm_exp_mul_exp_sub_one_le`).
 -/
 
 @[expose] public section
@@ -109,5 +113,34 @@ theorem exists_norm_localLog_le : ∃ ρ > 0, AnalyticOnNhd ℂ (localLog ℂ A)
   have e2 : f 0 = 0 := by simp only [f, add_zero, h0]
   rw [e1, e2, sub_zero, sub_zero, mul_one] at h
   exact h
+
+/-- `‖exp a exp b - 1‖ ≤ e^{‖a‖ + ‖b‖} - 1`. -/
+theorem norm_exp_mul_exp_sub_one_le (a b : A) :
+    ‖exp a * exp b - 1‖ ≤ Real.exp (‖a‖ + ‖b‖) - 1 := by
+  refine (norm_mul_sub_one_le _ _).trans ?_
+  have h₁ := norm_exp_sub_one_le a
+  have h₂ := norm_exp_sub_one_le b
+  have := mul_le_mul (show 1 + ‖exp a - 1‖ ≤ Real.exp ‖a‖ by linarith)
+    (show 1 + ‖exp b - 1‖ ≤ Real.exp ‖b‖ by linarith) (by positivity) (by positivity)
+  rw [Real.exp_add]
+  linarith
+
+variable (A) in
+/-- **The local logarithm on a ball about `1`**: for some `ρ > 0` it is analytic on the ball of
+radius `ρ`, inverse to `exp` there, and `‖log a‖ ≤ (2 / ρ) ‖a - 1‖`. -/
+theorem exists_ball_localLog : ∃ ρ > 0, AnalyticOnNhd ℂ (localLog ℂ A) (Metric.ball 1 ρ) ∧
+    ∀ a : A, ‖a - 1‖ < ρ → exp (localLog ℂ A a) = a ∧
+      ‖localLog ℂ A a‖ ≤ 2 / ρ * ‖a - 1‖ := by
+  obtain ⟨ρ₁, hρ₁, han, hle⟩ := exists_norm_localLog_le A
+  obtain ⟨δ, hδ, hδexp⟩ :=
+    Metric.eventually_nhds_iff_ball.1 (localLog_spec ℂ A).2.2.2.2
+  have hm : 0 < min (ρ₁ / 2) δ := lt_min (by positivity) hδ
+  have hm₁ : min (ρ₁ / 2) δ ≤ ρ₁ / 2 := min_le_left _ _
+  refine ⟨min (ρ₁ / 2) δ, hm, han.mono (Metric.ball_subset_ball (by linarith)),
+    fun a ha ↦ ⟨?_, ?_⟩⟩
+  · exact hδexp a (by rw [Metric.mem_ball, dist_eq_norm]; exact ha.trans_le (min_le_right _ _))
+  · refine (hle a (ha.le.trans hm₁)).trans ?_
+    gcongr
+    linarith
 
 end NormedSpace

@@ -30,6 +30,10 @@ The constants depend only on `ρ`, `M`, `η` and not on the dimension. On a latt
 with `C` the remainder of the averaged constraint, they are independent of the volume. The proof
 is a contraction (`exists_analyticOnNhd_fixedPoint`) using the dimension-free second-order
 remainder `norm_sub_sub_fderiv_zero_le`.
+
+**Invariant subspaces** (`exists_linearizingChange_of_proj`). If continuous projections `P`, `P′`
+are such that `h` maps the range of `P′` into the range of `P` and `C` maps the range of `P` into
+the range of `P′`, then for `B` in the range of `P` the solution `D(B)` is in the range of `P′`.
 -/
 
 @[expose] public section
@@ -153,3 +157,81 @@ theorem exists_linearizingChange (Q : E →L[ℂ] Y) (h : Y →L[ℂ] E) (hQh : 
     calc ‖C (B - h (D B)) - C B‖ ≤ K * (2 * ‖B‖) * ‖h (D B)‖ := h1
       _ ≤ K * (2 * ‖B‖) * (η * (2 * K * ‖B‖ ^ 2)) := by gcongr
       _ = 4 * K ^ 2 * η * ‖B‖ ^ 3 := by ring
+
+/-- **The linearising change on an invariant subspace.** Let `P` and `P′` be continuous
+projections of `E` and `Y` (`‖P‖ ≤ p`, `‖P′‖ ≤ p′`) such that `h` maps the range of `P′` into the
+range of `P` and `C` maps the range of `P` (in the ball) into the range of `P′`. Then
+`exists_linearizingChange` for `P′ ∘ C ∘ P` (radius `ρ / (p + 1)`, bound `p′ M`) gives `D` with,
+for `B` in the range of `P`: `D(B)` in the range of `P′`, `D(B) = C(B - h D(B))`, and the
+substitution linearises the constraint. On matrix fields this keeps a traceless (`SU(n)`) field
+traceless. -/
+theorem exists_linearizingChange_of_proj (Q : E →L[ℂ] Y) (h : Y →L[ℂ] E) (hQh : ∀ w, Q (h w) = w)
+    (P : E →L[ℂ] E) (P' : Y →L[ℂ] Y) (hP' : ∀ w, P' (P' w) = P' w)
+    (hhP : ∀ w, P' w = w → P (h w) = h w) {C : E → Y} {ρ M η p p' : ℝ} (hρ : 0 < ρ)
+    (hp : 0 ≤ p) (hp' : 0 ≤ p') (hC : AnalyticOnNhd ℂ C (ball 0 ρ))
+    (hM : ∀ z ∈ ball (0 : E) ρ, ‖C z‖ ≤ M) (hC0 : C 0 = 0) (hC1 : fderiv ℂ C 0 = 0)
+    (hCP : ∀ z ∈ ball (0 : E) ρ, P z = z → P' (C z) = C z) (hη : ‖h‖ ≤ η) (hPn : ‖P‖ ≤ p)
+    (hP'n : ‖P'‖ ≤ p') :
+    ∃ D : E → Y, AnalyticOnNhd ℂ D (ball 0 (min (ρ / (p + 1) / 8)
+        (1 / (4 * (8 * (p' * M) / (ρ / (p + 1)) ^ 2) * η + 1)))) ∧
+      ∀ B ∈ ball (0 : E) (min (ρ / (p + 1) / 8)
+          (1 / (4 * (8 * (p' * M) / (ρ / (p + 1)) ^ 2) * η + 1))), P B = B →
+        P' (D B) = D B ∧ D B = C (B - h (D B)) ∧ Q (B - h (D B)) + C (B - h (D B)) = Q B ∧
+        ‖D B‖ ≤ 2 * (8 * (p' * M) / (ρ / (p + 1)) ^ 2) * ‖B‖ ^ 2 := by
+  set ρ' := ρ / (p + 1) with hρ'
+  have hρ'0 : 0 < ρ' := by positivity
+  have hPz : ∀ z ∈ ball (0 : E) ρ', P z ∈ ball (0 : E) ρ := fun z hz ↦ by
+    rw [mem_ball_zero_iff] at hz ⊢
+    calc ‖P z‖ ≤ ‖P‖ * ‖z‖ := P.le_opNorm z
+      _ ≤ p * ‖z‖ := mul_le_mul_of_nonneg_right hPn (norm_nonneg _)
+      _ ≤ (p + 1) * ‖z‖ := by nlinarith [norm_nonneg z]
+      _ < (p + 1) * ρ' := by gcongr
+      _ = ρ := by rw [hρ']; field_simp
+  set C' : E → Y := fun z ↦ P' (C (P z)) with hC'
+  have hC'an : AnalyticOnNhd ℂ C' (ball 0 ρ') := fun z hz ↦
+    (P'.analyticAt _).comp ((hC _ (hPz z hz)).comp (P.analyticAt z))
+  have hC'M : ∀ z ∈ ball (0 : E) ρ', ‖C' z‖ ≤ p' * M := fun z hz ↦
+    (P'.le_opNorm _).trans (mul_le_mul hP'n (hM _ (hPz z hz)) (norm_nonneg _) hp')
+  have hC'0 : C' 0 = 0 := by simp [hC', hC0]
+  have hC'1 : fderiv ℂ C' 0 = 0 := by
+    have hd : HasFDerivAt C (fderiv ℂ C (P 0)) (P 0) :=
+      (hC _ (hPz 0 (mem_ball_self hρ'0))).differentiableAt.hasFDerivAt
+    have : fderiv ℂ C' 0 = P' ∘L (fderiv ℂ C (P 0) ∘L P) :=
+      (P'.hasFDerivAt.comp 0 (hd.comp 0 P.hasFDerivAt)).fderiv
+    rw [this, map_zero, hC1]
+    ext
+    simp
+  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange Q h hQh hρ'0 hC'an hC'M hC'0 hC'1 hη
+  refine ⟨D, hDan, fun B hB hPB ↦ ?_⟩
+  obtain ⟨h₁, -, h₃, -, -⟩ := hD B hB
+  have hPD : P' (D B) = D B := by rw [h₁]; exact hP' _
+  have hPx : P (B - h (D B)) = B - h (D B) := by rw [map_sub, hPB, hhP _ hPD]
+  -- `B - h D(B)` stays in the ball of `C`
+  set K := 8 * (p' * M) / ρ' ^ 2
+  have hK0 : 0 ≤ K := by
+    have := (norm_nonneg _).trans (hC'M 0 (mem_ball_self hρ'0))
+    positivity
+  have hη0 : 0 ≤ η := (norm_nonneg h).trans hη
+  have hBb : ‖B‖ < min (ρ' / 8) (1 / (4 * K * η + 1)) := mem_ball_zero_iff.1 hB
+  have hBρ : ‖B‖ < ρ' / 8 := hBb.trans_le (min_le_left _ _)
+  have hBη : 4 * K * η * ‖B‖ ≤ 1 := by
+    have h1 : ‖B‖ ≤ 1 / (4 * K * η + 1) := hBb.le.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith [norm_nonneg B, mul_nonneg hK0 hη0]
+  have hhD : ‖h (D B)‖ ≤ ‖B‖ := by
+    calc ‖h (D B)‖ ≤ η * (2 * K * ‖B‖ ^ 2) :=
+          (h.le_opNorm _).trans (mul_le_mul hη h₃ (norm_nonneg _) hη0)
+      _ ≤ ‖B‖ := by nlinarith [norm_nonneg B]
+  have hxρ : B - h (D B) ∈ ball (0 : E) ρ := by
+    rw [mem_ball_zero_iff]
+    calc ‖B - h (D B)‖ ≤ ‖B‖ + ‖h (D B)‖ := norm_sub_le _ _
+      _ < ρ' := by linarith
+      _ ≤ ρ := by
+        rw [hρ', div_le_iff₀ (by positivity)]
+        nlinarith
+  have hfix : D B = C (B - h (D B)) := by
+    have e : D B = P' (C (P (B - h (D B)))) := h₁
+    rwa [hPx, hCP _ hxρ hPx] at e
+  refine ⟨hPD, hfix, ?_, h₃⟩
+  rw [map_sub, hQh, ← hfix]
+  abel

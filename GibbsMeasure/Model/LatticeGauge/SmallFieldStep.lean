@@ -219,11 +219,12 @@ noncomputable def smallFieldStep (ν : Measure (Matrix.specialUnitaryGroup n ℂ
 
 variable (L N) in
 /-- **The link `b₀(c)`** of level `m + 1` (CMP 109 p. 266) of a link `c` of level `m`: the link of
-`c` from the last site of the block of `c₋` to the first site of the next block. -/
+`c` on the axis of the blocks, from the last site `L c₋ + L - 1` of the block of `c₋` (the centre
+moved by `topOffset L = L - ⌊L/2⌋ - 1`) to the first site of the next block. -/
 def constrainedLink (m : ℕ) (c : LatticeLink (ι → ZMod (towerSize L N m)) ι) :
     LatticeLink (ι → ZMod (towerSize L N (m + 1))) ι :=
   ⟨torusBlockCenter L (towerSize L N m) c.site +
-    Pi.single c.dir ((L / 2 : ℕ) : ZMod (towerSize L N (m + 1))), c.dir⟩
+    Pi.single c.dir ((topOffset L : ℤ) : ZMod (towerSize L N (m + 1))), c.dir⟩
 
 variable (L N) in
 /-- **The window** `χ_k` (CMP 109 (2.9)) of the step from level `m + 1`: the fields `V` with
