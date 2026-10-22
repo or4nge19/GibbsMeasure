@@ -275,4 +275,38 @@ theorem integral_exp_mul_det_chamberDirac_eq_trace [Fintype T] (hr : 0 < r) {k :
   dsimp only
   rw [det_chamberDirac_eq_sliceTransferWeight τ e' e he hγ hγγ hγ0 hev hw0 hwl hρ M bgs t₀]
 
+open scoped InnerProductSpace in
+/-- `integral_exp_mul_det_chamberDirac_eq_trace` for `N ≥ 2` times. -/
+theorem integral_exp_mul_det_chamberDirac_eq_trace' [Fintype T] (hr : 0 < r) {N : ℕ}
+    (hN : 2 ≤ N) (e : Fin N ≃ T) (he : ∀ i, e (finRotate N i) + τ = e i)
+    {γ : Fin (n + 1) → Matrix s s ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) {ev : s → ℝ}
+    (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ : ℂ)) (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    {w : Fin (n + 2) → ℝ} (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ}
+    (hρ : |ρ| ≤ 1) (M : ℝ) (bgs : CubicalCell Y (Fin n) 1 → Circle) (t₀ : T)
+    (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    [MeasurableSpace (Finset (SlabIndex s n Y ×ₗ Fin 2))]
+    [MeasurableSingletonClass (Finset (SlabIndex s n Y ×ₗ Fin 2))] {κ : Type*}
+    (c : HilbertBasis κ ℂ (MeasureTheory.Lp ℂ 2
+      (sliceMeasure e' r (0 + 1) (Finset (SlabIndex s n Y ×ₗ Fin 2))))) :
+    ∫ x : Configuration (timeSteps τ e') r 1,
+      (Real.exp (-(∑ σ, (fieldStrength (timeSteps τ e') r 1 x σ + β σ) ^ 2) / 2) : ℂ) *
+        det (chamberDirac (timeHom τ e') γ w ρ M (slabBackground bgs t₀ * linkField x)) =
+      (((√(2 * Real.pi) ^ Fintype.card (CubicalCell Y (Fin n) 1) *
+          r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ N : ℝ) : ℂ) *
+        ∑' j, ⟪c j, (List.ofFn fun i ↦
+          (sliceTranslation (Finset (SlabIndex s n Y ×ₗ Fin 2)) hr
+            (realShift e' r (0 + 1) (temporalSlice (e i) β)) :
+            MeasureTheory.Lp ℂ 2 (sliceMeasure e' r (0 + 1) (Finset (SlabIndex s n Y ×ₗ Fin 2)))
+              →L[ℂ] MeasureTheory.Lp ℂ 2
+                (sliceMeasure e' r (0 + 1) (Finset (SlabIndex s n Y ×ₗ Fin 2)))) *
+          (sliceX e' r 0 (slabCharge s) (spatialSlice (e i) β)
+              (slabMatrix τ e' γ w ρ M ev bgs) ∘L
+            ContinuousLinearMap.adjoint (sliceX e' r 0 (slabCharge s) (spatialSlice (e i) β)
+              (slabMatrix τ e' γ w ρ M ev bgs)))).prod (c j)⟫_ℂ := by
+  match N, hN, e, he with
+  | k + 2, _, e, he =>
+    exact integral_exp_mul_det_chamberDirac_eq_trace τ e' hr e he hγ hγγ hγ0 hev hw0 hwl hρ M
+      bgs t₀ β c
+
 end AbelianGauge
