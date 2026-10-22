@@ -16,7 +16,7 @@ On `(G × J)^ι`, `J` finite with counting measure, an integrable function integ
 integral over `G^ι` of its sum over the discrete coordinates `j : ι → J`
 (`integral_pi_prod_count`; `lintegral_pi_prod_count` for `ℝ≥0∞`-valued functions); and an
 integral over `G^ι` is invariant under a reindexing of the factors by an equivalence `ι ≃ κ`
-(`integral_pi_comp_equiv`).
+(`integral_pi_comp_equiv`, `lintegral_pi_comp_equiv`).
 -/
 
 @[expose] public section
@@ -78,6 +78,21 @@ theorem integral_pi_comp_equiv [SigmaFinite μ] {ι κ : Type*} [Fintype ι] [Fi
       ∫ s, f (fun i ↦ s (σ i)) ∂(Measure.pi fun _ : κ ↦ μ) := by
   have hmp := measurePreserving_piCongrLeft (fun _ : κ ↦ μ) σ
   rw [← hmp.integral_comp']
+  congr 1
+  funext y
+  congr 1
+  funext i
+  rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **Reindexing the factors of a power of a measure**, for lower integrals:
+`∫⁻ f(y) dμ^ι(y) = ∫⁻ f(i ↦ s (σ i)) dμ^κ(s)` for an equivalence `σ : ι ≃ κ`. -/
+theorem lintegral_pi_comp_equiv [SigmaFinite μ] {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (σ : ι ≃ κ) (f : (ι → G) → ℝ≥0∞) :
+    ∫⁻ y, f y ∂(Measure.pi fun _ : ι ↦ μ) =
+      ∫⁻ s, f (fun i ↦ s (σ i)) ∂(Measure.pi fun _ : κ ↦ μ) := by
+  have hmp := measurePreserving_piCongrLeft (fun _ : κ ↦ μ) σ
+  rw [← hmp.lintegral_comp_emb (MeasurableEquiv.piCongrLeft _ σ).measurableEmbedding]
   congr 1
   funext y
   congr 1

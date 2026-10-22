@@ -154,4 +154,213 @@ theorem hasL2Kernel_slabOp [Finite J] (hr : 0 < r) {G : SlabData e' r L → Matr
 
 end Kernel
 
+/-! ### The slab trace formula -/
+
+section Trace
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ} {L m : ℕ} {J : Type*} [Fintype J] [DecidableEq J]
+  [MeasurableSpace J] [MeasurableSingletonClass J]
+
+variable (e' r) in
+/-- **The slab integrand of the slab `j` along the modes `I`**, at the lower mirrors `x` of the
+slabs and the interior variables `w` of the slab `j`: the entry `(I j, I (j + 1))` of `G j` at the
+data of the slab, on the closed slabs. Its integral over `w` is the slab kernel
+(`integral_slabFactor`). -/
+noncomputable def slabFactor (G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ)
+    (I : Fin (m + 2) → J) (x : Fin (m + 2) → Configuration e' r 1) (j : Fin (m + 2))
+    (w : SlabVar e' r L) : ℂ :=
+  {w | IsClosedSlab e' r (x j) w (x ((finRotate (m + 2)).symm j))}.indicator
+    (fun w ↦ G j (slabData (x j) w (x ((finRotate (m + 2)).symm j))) (I j)
+      (I (finRotate (m + 2) j))) w
+
+omit [Fintype T] [Fintype J] [DecidableEq J] [MeasurableSpace J] [MeasurableSingletonClass J]
+  [AddCommGroup T] in
+theorem integral_slabFactor (G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ)
+    (I : Fin (m + 2) → J) (x : Fin (m + 2) → Configuration e' r 1) (j : Fin (m + 2)) :
+    ∫ w, slabFactor e' r G I x j w ∂slabMeasure e' r L =
+      slabKernel (G j) ((x ((finRotate (m + 2)).symm j), I j), (x j, I (finRotate (m + 2) j))) :=
+  rfl
+
+omit [Fintype T] [Fintype J] [DecidableEq J] [MeasurableSpace J] [MeasurableSingletonClass J]
+  [AddCommGroup T] in
+theorem lintegral_enorm_slabFactor (G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ)
+    (I : Fin (m + 2) → J) (x : Fin (m + 2) → Configuration e' r 1) (j : Fin (m + 2)) :
+    ∫⁻ w, ‖slabFactor e' r G I x j w‖ₑ ∂slabMeasure e' r L =
+      slabAbsKernel (G j)
+        ((x ((finRotate (m + 2)).symm j), I j), (x j, I (finRotate (m + 2) j))) := by
+  refine lintegral_congr fun w ↦ ?_
+  rw [slabFactor, enorm_indicator_eq_indicator_enorm]
+
+omit [Fintype T] [Fintype Y] [AddCommGroup T] [MeasurableSpace J] [MeasurableSingletonClass J]
+  in
+/-- **The closed integrand as a sum over the modes**: on the families of slabs, the trace of the
+product of the slab integrands at the closed slabs is `∑_I ∏ⱼ slabFactor`. -/
+theorem indicator_trace_eq_sum_prod_slabFactor
+    (G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ)
+    (q : Fin (m + 2) → Configuration e' r 1 × SlabVar e' r L) :
+    {q | ClosedSlabs e' r q}.indicator
+        (fun q ↦ Matrix.trace (List.ofFn fun j ↦ G j (slabsData q j)).prod) q =
+      ∑ I : Fin (m + 2) → J, ∏ j, slabFactor e' r G I (fun j ↦ (q j).1) j (q j).2 := by
+  classical
+  by_cases h : ClosedSlabs e' r q
+  · rw [indicator_of_mem (show q ∈ {q | ClosedSlabs e' r q} from h),
+      Matrix.trace_list_ofFn_prod]
+    refine Finset.sum_congr rfl fun I _ ↦ Finset.prod_congr rfl fun j _ ↦ ?_
+    rw [slabFactor, indicator_of_mem (show (q j).2 ∈ {w | IsClosedSlab e' r (q j).1 w
+      (q ((finRotate (m + 2)).symm j)).1} from h j)]
+    rfl
+  · rw [indicator_of_notMem (show q ∉ {q | ClosedSlabs e' r q} from h)]
+    obtain ⟨j, hj⟩ := not_forall.1 h
+    refine (Finset.sum_eq_zero fun I _ ↦ Finset.prod_eq_zero (Finset.mem_univ j) ?_).symm
+    rw [slabFactor, indicator_of_notMem (show (q j).2 ∉ {w | IsClosedSlab e' r (q j).1 w
+      (q ((finRotate (m + 2)).symm j)).1} from hj)]
+
+omit [Fintype T] [Fintype Y] [AddCommGroup T] [Fintype J] [DecidableEq J] in
+theorem measurable_slabFactor [Finite Y] [Finite J] (hr : r ≠ 0)
+    {G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ j i i', Measurable fun D ↦ G j D i i') (I : Fin (m + 2) → J) (j : Fin (m + 2)) :
+    Measurable fun p : (Fin (m + 2) → Configuration e' r 1) × (Fin (m + 2) → SlabVar e' r L) ↦
+      slabFactor e' r G I p.1 j (p.2 j) :=
+  (measurable_slabIntegrand hr (hG j)).comp
+    (f := fun p : (Fin (m + 2) → Configuration e' r 1) × (Fin (m + 2) → SlabVar e' r L) ↦
+      (((p.1 ((finRotate (m + 2)).symm j), I j), (p.1 j, I (finRotate (m + 2) j))), p.2 j))
+    (by fun_prop)
+
+omit [Fintype T] [Fintype Y] [AddCommGroup T] [Fintype J] [DecidableEq J] in
+theorem measurable_slabFactor_apply [Finite Y] [Finite J] (hr : r ≠ 0)
+    {G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ j i i', Measurable fun D ↦ G j D i i') (I : Fin (m + 2) → J)
+    (x : Fin (m + 2) → Configuration e' r 1) (j : Fin (m + 2)) :
+    Measurable (slabFactor e' r G I x j) :=
+  (measurable_slabIntegrand hr (hG j)).comp
+    (f := fun w : SlabVar e' r L ↦
+      (((x ((finRotate (m + 2)).symm j), I j), (x j, I (finRotate (m + 2) j))), w))
+    (by fun_prop)
+
+omit [Fintype T] [AddCommGroup T] [DecidableEq J] [Fintype J] in
+/-- **A cyclic product of kernels along fixed modes** is at most the cyclic integral over the
+mirror space. -/
+theorem lintegral_cyclicKernel_modes_le [Finite J] (hr : 0 < r)
+    {κ : Fin (m + 2) → (Configuration e' r 1 × J) × (Configuration e' r 1 × J) → ℝ≥0∞}
+    (hκ : ∀ j, Measurable (κ j)) (I : Fin (m + 2) → J) :
+    ∫⁻ z, ∏ j, κ j ((z j, I j), (z (finRotate (m + 2) j), I (finRotate (m + 2) j)))
+        ∂(Measure.pi fun _ ↦ (volume : Measure (Configuration e' r 1))) ≤
+      ∫⁻ y, cyclicKernel κ y ∂(Measure.pi fun _ ↦ sliceMeasure e' r 1 J) := by
+  classical
+  have := Fintype.ofFinite J
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have hm : Measurable (cyclicKernel κ) := Finset.measurable_prod _ fun j _ ↦
+    (hκ j).comp ((measurable_pi_apply j).prodMk (measurable_pi_apply _))
+  rw [lintegral_pi_prod_count hm]
+  exact lintegral_mono fun z ↦ Finset.single_le_sum (f := fun I' : Fin (m + 2) → J ↦
+    cyclicKernel κ fun i ↦ (z i, I' i)) (fun _ _ ↦ zero_le) (Finset.mem_univ I)
+
+omit [Fintype T] [AddCommGroup T] [DecidableEq J] [Fintype J] in
+/-- **The slab factors along fixed modes are jointly integrable** over the lower mirrors and the
+interior variables, if the absolute slab kernels are square integrable. -/
+theorem integrable_prod_slabFactor [Finite J] (hr : 0 < r)
+    {G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ j i i', Measurable fun D ↦ G j D i i')
+    (h2 : ∀ j, ∫⁻ p, slabAbsKernel (G j) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞) (I : Fin (m + 2) → J) :
+    Integrable (fun p : (Fin (m + 2) → Configuration e' r 1) × (Fin (m + 2) → SlabVar e' r L) ↦
+      ∏ j, slabFactor e' r G I p.1 j (p.2 j))
+      ((Measure.pi fun _ ↦ (volume : Measure (Configuration e' r 1))).prod
+        (Measure.pi fun _ ↦ slabMeasure e' r L)) := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have := sigmaFinite_slabMeasure (e' := e') (L := L) hr
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  have hm := fun j ↦ measurable_slabFactor hr.ne' hG I j
+  refine ⟨(Finset.measurable_prod _ fun j _ ↦ hm j).aestronglyMeasurable, ?_⟩
+  have hprod : ∀ p : (Fin (m + 2) → Configuration e' r 1) × (Fin (m + 2) → SlabVar e' r L),
+      ‖∏ j, slabFactor e' r G I p.1 j (p.2 j)‖ₑ = ∏ j, ‖slabFactor e' r G I p.1 j (p.2 j)‖ₑ :=
+    fun p ↦ by
+      rw [← ofReal_norm, norm_prod, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ norm_nonneg _]
+      simp only [ofReal_norm]
+  rw [HasFiniteIntegral]
+  simp only [hprod]
+  have hmeas : Measurable fun p : (Fin (m + 2) → Configuration e' r 1) ×
+      (Fin (m + 2) → SlabVar e' r L) ↦ ∏ j, ‖slabFactor e' r G I p.1 j (p.2 j)‖ₑ :=
+    Finset.measurable_prod _ fun j _ ↦ (hm j).enorm
+  rw [lintegral_prod _ hmeas.aemeasurable]
+  have hpi : ∀ x : Fin (m + 2) → Configuration e' r 1,
+      ∫⁻ w, ∏ j, ‖slabFactor e' r G I x j (w j)‖ₑ ∂(Measure.pi fun _ ↦ slabMeasure e' r L) =
+        ∏ j, slabAbsKernel (G j)
+          ((x ((finRotate (m + 2)).symm j), I j), (x j, I (finRotate (m + 2) j))) := fun x ↦ by
+    rw [lintegral_pi_prod (fun _ ↦ slabMeasure e' r L)
+      (g := fun j w ↦ ‖slabFactor e' r G I x j w‖ₑ)
+      fun j ↦ (measurable_slabFactor_apply hr.ne' hG I x j).enorm]
+    exact Finset.prod_congr rfl fun j _ ↦ lintegral_enorm_slabFactor G I x j
+  simp only [hpi]
+  rw [lintegral_pi_comp_equiv (finRotate (m + 2))]
+  simp only [Equiv.apply_symm_apply]
+  exact (lintegral_cyclicKernel_modes_le hr (fun j ↦ measurable_slabAbsKernel hr (hG j)) I).trans_lt
+    (lintegral_cyclicKernel_lt_top _ (fun j ↦ measurable_slabAbsKernel hr (hG j)) h2)
+
+/-- **The slab trace formula** ([LP] `eq:slab-trace`, in the coordinate time-slice framework):
+cut the times into `m + 2` slabs of `L + 1` steps, the slab `j` at the times `e (j, 0) < ⋯ <
+e (j, L)` and above the slab `j + 1`. For slab integrands `G j` with square-integrable absolute
+slab kernels, in every countable Hilbert basis of the mirror space `L²(G × J)`,
+
+`∫ tr (G₀(D₀) G₁(D₁) ⋯ G_{m+1}(D_{m+1})) = Tr (𝔖[G₀] 𝔖[G₁] ⋯ 𝔖[G_{m+1}])`,
+
+`D_j` the data of the slab `j` of the configuration (`restrictSlab`). The proof is Fubini over the
+interior variables of the slabs (`integral_eq_integral_slabsData`, the electric integers summed
+jointly with the other interior variables) and the cyclic trace formula of kernel operators
+(`MeasureTheory.tsum_inner_list_prod_apply_eq_integral_cyclicKernel`). -/
+theorem integral_trace_eq_tsum_inner_slabOp (hr : 0 < r) {e : Fin (m + 2) × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate (m + 2) j, Fin.last L) + τ = e (j, 0))
+    {G : Fin (m + 2) → SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ j i i', Measurable fun D ↦ G j D i i')
+    (h2 : ∀ j, ∫⁻ p, slabAbsKernel (G j) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞)
+    {κ : Type*} [Countable κ] (b : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure e' r 1 J))) :
+    ∫ c, Matrix.trace (List.ofFn fun j ↦ G j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod =
+      ∑' k, ⟪b k, (List.ofFn fun j ↦ slabOp (G j)).prod (b k)⟫_ℂ := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have := sigmaFinite_slabMeasure (e' := e') (L := L) hr
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  -- the right side: the cyclic kernel integral
+  rw [tsum_inner_list_prod_apply_eq_integral_cyclicKernel (fun j ↦ slabOp (G j))
+      (fun j ↦ slabKernel (G j)) (fun j ↦ hasL2Kernel_slabOp hr (hG j) (h2 j))
+      (fun j ↦ memLp_slabKernel hr (hG j) (h2 j))
+      (fun j ↦ stronglyMeasurable_slabKernel hr (hG j)) b,
+    integral_pi_prod_count (integrable_cyclicKernel (fun j ↦ memLp_slabKernel hr (hG j) (h2 j))
+      (fun j ↦ stronglyMeasurable_slabKernel hr (hG j))),
+    integral_pi_comp_equiv (finRotate (m + 2)).symm]
+  -- the left side: grouped by slabs
+  have hF : StronglyMeasurable fun D : Fin (m + 2) → SlabData e' r L ↦
+      Matrix.trace (List.ofFn fun j ↦ G j (D j)).prod := by
+    have h : (fun D : Fin (m + 2) → SlabData e' r L ↦
+        Matrix.trace (List.ofFn fun j ↦ G j (D j)).prod) = fun D ↦
+          ∑ I : Fin (m + 2) → J, ∏ j, G j (D j) (I j) (I (finRotate (m + 2) j)) :=
+      funext fun D ↦ Matrix.trace_list_ofFn_prod _
+    rw [h]
+    exact (Finset.measurable_sum _ fun I _ ↦ Finset.measurable_prod _ fun j _ ↦
+      (hG j _ _).comp (measurable_pi_apply j)).stronglyMeasurable
+  rw [integral_eq_integral_slabsData hr he₁ he₂ hF]
+  simp only [indicator_trace_eq_sum_prod_slabFactor]
+  -- regroup the families of slabs into lower mirrors and interior variables
+  have hE := measurePreserving_arrowProdEquivProdArrow (Configuration e' r 1) (SlabVar e' r L)
+    (Fin (m + 2)) (fun _ ↦ volume) (fun _ ↦ slabMeasure e' r L)
+  rw [← hE.symm.integral_comp
+    (MeasurableEquiv.arrowProdEquivProdArrow _ _ _).symm.measurableEmbedding]
+  change ∫ p, ∑ I : Fin (m + 2) → J, ∏ j, slabFactor e' r G I p.1 j (p.2 j)
+    ∂((Measure.pi fun _ ↦ (volume : Measure (Configuration e' r 1))).prod
+      (Measure.pi fun _ ↦ slabMeasure e' r L)) = _
+  have hpt : ∀ (x : Fin (m + 2) → Configuration e' r 1) (I : Fin (m + 2) → J),
+      cyclicKernel (fun j ↦ slabKernel (G j)) (fun i ↦ (x ((finRotate (m + 2)).symm i), I i)) =
+        ∫ w, ∏ j, slabFactor e' r G I x j (w j) ∂(Measure.pi fun _ ↦ slabMeasure e' r L) := by
+    intro x I
+    rw [integral_fintype_prod_eq_prod (f := fun j w ↦ slabFactor e' r G I x j w)]
+    simp only [cyclicKernel, integral_slabFactor, Equiv.symm_apply_apply]
+  simp only [hpt]
+  rw [integral_finsetSum _ fun I _ ↦ integrable_prod_slabFactor hr hG h2 I,
+    integral_finsetSum _ fun I _ ↦ (integrable_prod_slabFactor hr hG h2 I).integral_prod_left]
+  exact Finset.sum_congr rfl fun I _ ↦ integral_prod _ (integrable_prod_slabFactor hr hG h2 I)
+
+end Trace
+
 end AbelianGauge
