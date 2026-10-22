@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.AxialBond
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Uniform
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitaryUniform
 public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChange
 
 /-!
@@ -28,6 +29,12 @@ Cauchy estimate (`norm_fderiv_coarseLogC_zero_le`). All of these are independent
 `b = min (R / 8) (1 / (4 K L^{d-1} + 1))`: on every torus an analytic `D` on `‖B‖ < b` with
 `D(B) = C(B - h D(B))`, `Q̃(B - h D(B)) = Q B`, `‖D(B)‖ ≤ 2 K ‖B‖²`,
 `‖D(B) - C(B)‖ ≤ 4 K² L^{d-1} ‖B‖³`, unique in the closed ball of radius `4 K b²`.
+
+**`SU(n)`** (`exists_uniform_linearizingChange_traceless`). For `A = M_n(ℂ)` and traceless `B` the
+substitution stays traceless: `D(B)` is traceless, with constants depending on `d`, `L` and `n`
+only (`exists_linearizingChange_of_proj` with the pointwise traceless projection; `h` and the
+constraint keep the traceless fields, `axialBondFieldC_mem_tracelessFields`,
+`coarseLogC_mem_tracelessFields_of_analyticOnNhd`).
 
 **Not in this file.** A general background `V ≠ 1`: its linear part `Q_V` differs from `Q`, so
 `exists_linearizingChange` (which assumes `C′(0) = 0`) does not apply as stated; the change with
@@ -63,6 +70,40 @@ theorem norm_fderiv_coarseLogC_zero_le {L N : ℕ} [NeZero L] [NeZero N] {R : �
   simpa using h
 
 variable (A) in
+/-- **The remainder of the constraint, uniformly in the volume**: on the ball of radius `R` of
+`exists_ball_coarseLogC`, `C = Q̃ - Q̃′(0)` is analytic, bounded by `3`, and of second order at
+`0`. -/
+theorem exists_ball_coarseLogC_sub_fderiv (L : ℕ) [NeZero L] :
+    ∃ R > 0, ∀ (N : ℕ) [NeZero N],
+      (∀ c, AnalyticOnNhd ℂ
+        (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦ coarseLogC L N Z c) (ball 0 R)) ∧
+      AnalyticOnNhd ℂ (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        coarseLogC L N Z - fderiv ℂ (coarseLogC L N) 0 Z) (ball 0 R) ∧
+      (∀ Z ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → A) R,
+        ‖coarseLogC L N Z - fderiv ℂ (coarseLogC L N) 0 Z‖ ≤ 3) ∧
+      fderiv ℂ (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+        coarseLogC L N Z - fderiv ℂ (coarseLogC L N) 0 Z) 0 = 0 := by
+  obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC (ι := ι) (A := A) L
+  refine ⟨R, hR, fun N _ ↦ ?_⟩
+  set Q := fderiv ℂ (coarseLogC (A := A) (ι := ι) L N) 0 with hQdef
+  have han : AnalyticOnNhd ℂ (coarseLogC (A := A) (ι := ι) L N) (ball 0 R) := fun Z hZ ↦
+    analyticAt_pi_iff.2 fun c ↦ (hball N c).1 Z hZ
+  have hQn : ‖Q‖ ≤ 2 / R :=
+    norm_fderiv_coarseLogC_zero_le hR (fun c ↦ (hball N c).1) fun c ↦ (hball N c).2
+  refine ⟨fun c ↦ (hball N c).1, fun Z hZ ↦ (han Z hZ).sub (Q.analyticAt Z), fun Z hZ ↦ ?_, ?_⟩
+  · have h₁ : ‖coarseLogC L N Z‖ ≤ 1 :=
+      (pi_norm_le_iff_of_nonneg zero_le_one).2 fun c ↦ (hball N c).2 Z hZ
+    have h₂ : ‖Q Z‖ ≤ 2 := by
+      have hZ' : ‖Z‖ ≤ R := (mem_ball_zero_iff.1 hZ).le
+      calc ‖Q Z‖ ≤ ‖Q‖ * ‖Z‖ := Q.le_opNorm Z
+        _ ≤ 2 / R * R := mul_le_mul hQn hZ' (norm_nonneg _) (by positivity)
+        _ = 2 := by field_simp
+    calc ‖coarseLogC L N Z - Q Z‖ ≤ ‖coarseLogC L N Z‖ + ‖Q Z‖ := norm_sub_le _ _
+      _ ≤ 3 := by linarith
+  · rw [fderiv_fun_sub analyticAt_coarseLogC_zero.differentiableAt Q.differentiableAt,
+      Q.fderiv, sub_self]
+
+variable (A) in
 /-- **The linearising change of variables at the flat background, uniformly in the volume**
 (T. Bałaban, CMP 109 (1987), §2 after (2.10), at `V^{(k)} = 1`, one averaging step). There are
 `b > 0` and `K ≥ 0`, depending on `d`, `L` and `A` only (`K = 24 / R²`, `R` the radius of
@@ -89,39 +130,19 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
           ∀ D' ∈ closedBall (0 : LatticeLink (ι → ZMod N) ι → A) (4 * K * b ^ 2),
             D' = coarseLogC L N (B - axialBondFieldC L N D') -
               linearAverageC L N (B - axialBondFieldC L N D') → D' = D B := by
-  obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC (ι := ι) (A := A) L
+  obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC_sub_fderiv (ι := ι) A L
   set η : ℝ := (L : ℝ) ^ (Fintype.card ι - 1)
   refine ⟨min (R / 8) (1 / (4 * (8 * 3 / R ^ 2) * η + 1)), 8 * 3 / R ^ 2,
     lt_min (by positivity) (by positivity), by positivity, fun N _ ↦ ?_⟩
+  obtain ⟨-, hCan, hM, hC1⟩ := hball N
   set Q := fderiv ℂ (coarseLogC (A := A) (ι := ι) L N) 0 with hQdef
   have hQ (x : LatticeLink (ι → ZMod (L * N)) ι → A) : Q x = linearAverageC L N x :=
     fderiv_coarseLogC_zero_apply x
   have hQh (w : LatticeLink (ι → ZMod N) ι → A) : Q (axialBondFieldCLM A L N w) = w := by
     rw [hQ, axialBondFieldCLM_apply, linearAverageC_axialBondFieldC]
-  have han : AnalyticOnNhd ℂ (coarseLogC (A := A) (ι := ι) L N) (ball 0 R) := fun Z hZ ↦
-    analyticAt_pi_iff.2 fun c ↦ (hball N c).1 Z hZ
-  have hQn : ‖Q‖ ≤ 2 / R :=
-    norm_fderiv_coarseLogC_zero_le hR (fun c ↦ (hball N c).1) fun c ↦ (hball N c).2
-  have hCan : AnalyticOnNhd ℂ (fun Z ↦ coarseLogC L N Z - Q Z) (ball 0 R) := fun Z hZ ↦
-    (han Z hZ).sub (Q.analyticAt Z)
-  have hM : ∀ Z ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → A) R,
-      ‖coarseLogC L N Z - Q Z‖ ≤ 3 := fun Z hZ ↦ by
-    have h₁ : ‖coarseLogC L N Z‖ ≤ 1 :=
-      (pi_norm_le_iff_of_nonneg zero_le_one).2 fun c ↦ (hball N c).2 Z hZ
-    have h₂ : ‖Q Z‖ ≤ 2 := by
-      have hZ' : ‖Z‖ ≤ R := (mem_ball_zero_iff.1 hZ).le
-      calc ‖Q Z‖ ≤ ‖Q‖ * ‖Z‖ := Q.le_opNorm Z
-        _ ≤ 2 / R * R := mul_le_mul hQn hZ' (norm_nonneg _) (by positivity)
-        _ = 2 := by field_simp
-    calc ‖coarseLogC L N Z - Q Z‖ ≤ ‖coarseLogC L N Z‖ + ‖Q Z‖ := norm_sub_le _ _
-      _ ≤ 3 := by linarith
   have hC0 : (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦ coarseLogC L N Z - Q Z) 0 =
       0 := by
     simp
-  have hC1 : fderiv ℂ (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦
-      coarseLogC L N Z - Q Z) 0 = 0 := by
-    rw [fderiv_fun_sub analyticAt_coarseLogC_zero.differentiableAt Q.differentiableAt,
-      Q.fderiv, sub_self]
   obtain ⟨D, hDan, hD⟩ := exists_linearizingChange Q (axialBondFieldCLM A L N) hQh hR hCan hM
     hC0 hC1 (norm_axialBondFieldCLM_le (ι := ι) (A := A) (L := L) (N := N))
   refine ⟨D, hDan, fun B hB ↦ ?_⟩
@@ -130,5 +151,88 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
   refine ⟨h₁, ?_, h₃, h₄, fun D' hD' hD'eq ↦ h₅ D' hD' hD'eq⟩
   rw [← h₂]
   abel
+
+/-! ### `SU(n)`: traceless fields stay traceless -/
+
+section SpecialUnitary
+
+open scoped Matrix.Norms.L2Operator
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [LinearOrder ι] in
+/-- Bałaban's right inverse maps traceless coarse fields to traceless fine fields. -/
+theorem axialBondFieldC_mem_tracelessFields {L N : ℕ}
+    {B : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ} (hB : B ∈ tracelessFields n _) :
+    axialBondFieldC L N B ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) := fun l ↦ by
+  simp only [axialBondFieldC]
+  split_ifs
+  · rw [Matrix.trace_smul, hB _, smul_zero]
+  · exact Matrix.trace_zero _ _
+
+variable (n) in
+/-- **The linearising change for `SU(n)`, uniformly in the volume** (CMP 109 §2 after (2.10), at
+`V^{(k)} = 1`, `G = SU(n)`): `exists_uniform_linearizingChange` with the substitution keeping the
+traceless fields traceless. There are `b > 0` and `K ≥ 0`, depending on `d`, `L` and `n` only,
+such that on every torus there is `D`, analytic on the ball of radius `b`, with, for traceless `B`,
+`‖B‖ < b`: `D(B)` traceless, `D(B) = C(B - h D(B))`,
+`-i log M(exp (i (B - h D(B)))) = Q B` and `‖D(B)‖ ≤ 2 K ‖B‖²`
+(`exists_linearizingChange_of_proj` with the pointwise traceless projection). -/
+theorem exists_uniform_linearizingChange_traceless (L : ℕ) [NeZero L] :
+    ∃ b K : ℝ, 0 < b ∧ 0 ≤ K ∧ ∀ (N : ℕ) [NeZero N],
+      ∃ D : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+          (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ),
+        AnalyticOnNhd ℂ D (ball 0 b) ∧
+        ∀ B ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) b,
+          B ∈ tracelessFields n _ →
+          D B ∈ tracelessFields n _ ∧
+          D B = coarseLogC L N (B - axialBondFieldC L N (D B)) -
+            linearAverageC L N (B - axialBondFieldC L N (D B)) ∧
+          coarseLogC L N (B - axialBondFieldC L N (D B)) = linearAverageC L N B ∧
+          ‖D B‖ ≤ 2 * K * ‖B‖ ^ 2 := by
+  obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC_sub_fderiv (ι := ι) (Matrix n n ℂ) L
+  set η : ℝ := (L : ℝ) ^ (Fintype.card ι - 1)
+  set p : ℝ := ‖Matrix.tracelessPartCLM n‖
+  have hp : 0 ≤ p := norm_nonneg _
+  refine ⟨min (R / (p + 1) / 8) (1 / (4 * (8 * (p * 3) / (R / (p + 1)) ^ 2) * η + 1)),
+    8 * (p * 3) / (R / (p + 1)) ^ 2, lt_min (by positivity) (by positivity), by positivity,
+    fun N _ ↦ ?_⟩
+  obtain ⟨hcomp, hCan, hM, hC1⟩ := hball N
+  set Q := fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 with hQdef
+  have hQ (x : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) : Q x = linearAverageC L N x :=
+    fderiv_coarseLogC_zero_apply x
+  have hQh (w : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) :
+      Q (axialBondFieldCLM (Matrix n n ℂ) L N w) = w := by
+    rw [hQ, axialBondFieldCLM_apply, linearAverageC_axialBondFieldC]
+  have hC0 : (fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+      coarseLogC L N Z - Q Z) 0 = 0 := by
+    simp
+  have hPf : ‖tracelessPiCLM n (LatticeLink (ι → ZMod (L * N)) ι)‖ ≤ p :=
+    ContinuousLinearMap.opNorm_le_bound _ hp norm_tracelessPiCLM_le
+  have hPc : ‖tracelessPiCLM n (LatticeLink (ι → ZMod N) ι)‖ ≤ p :=
+    ContinuousLinearMap.opNorm_le_bound _ hp norm_tracelessPiCLM_le
+  have hCP : ∀ Z ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) R,
+      tracelessPiCLM n _ Z = Z →
+        tracelessPiCLM n _ (coarseLogC L N Z - Q Z) = coarseLogC L N Z - Q Z := by
+    intro Z hZ hPZ
+    have hZt := tracelessPiCLM_eq_self_iff.1 hPZ
+    refine tracelessPiCLM_eq_self_iff.2 (sub_mem ?_ ?_)
+    · exact coarseLogC_mem_tracelessFields_of_analyticOnNhd hcomp hZt (mem_ball_zero_iff.1 hZ)
+    · rw [hQ]
+      exact linearAverageC_mem_tracelessFields hZt
+  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange_of_proj Q (axialBondFieldCLM _ L N) hQh
+    (tracelessPiCLM n _) (tracelessPiCLM n _) tracelessPiCLM_tracelessPiCLM
+    (fun w hw ↦ tracelessPiCLM_eq_self_iff.2
+      (axialBondFieldC_mem_tracelessFields (tracelessPiCLM_eq_self_iff.1 hw)))
+    hR hp hp hCan hM hC0 hC1 hCP
+    (norm_axialBondFieldCLM_le (ι := ι) (A := Matrix n n ℂ) (L := L) (N := N)) hPf hPc
+  refine ⟨D, hDan, fun B hB hBt ↦ ?_⟩
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hD B hB (tracelessPiCLM_eq_self_iff.2 hBt)
+  simp only [axialBondFieldCLM_apply, hQ] at h₂ h₃
+  refine ⟨tracelessPiCLM_eq_self_iff.1 h₁, h₂, ?_, h₄⟩
+  rw [← h₃]
+  abel
+
+end SpecialUnitary
 
 end LatticeGauge
