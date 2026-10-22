@@ -16,6 +16,7 @@ On the Grassmann algebra of `κ ×ₗ Fin 2 → R` (generators `ψᵢ = e (i, 0)
 * `pairMap P Q`: the substitution `ψⱼ ↦ ∑ₖ P k j ψₖ`, `ψ̄ᵢ ↦ ∑ₗ Q l i ψ̄ₗ`; it carries the
   quadratic form `-ψ̄ D ψ` to `-ψ̄ (Q D Pᵀ) ψ` (`map_pairMap_gaussianForm`) and multiplies the
   Berezin integral by `det P * det Q` (`berezin_map_pairMap`);
+* `pairMap_comp_pairMap`, `pairMap_one_one`: substitutions compose by the matrix products;
 * `relabel e`: the relabeling along a bijection `e : κ ≃ κ'`; it reindexes the quadratic form
   (`map_relabel_gaussianForm`) and preserves the Berezin integral for every bijection, the pairs
   `ψₖ ψ̄ₖ` being even (`berezin_map_relabel`);
@@ -186,6 +187,40 @@ theorem berezin_map_relabel (e : κ ≃ κ') (x : ExteriorAlgebra R (κ ×ₗ Fi
   rw [← berezin_reindex (Pi.basisFun R (κ' ×ₗ Fin 2)) O.symm,
     berezin_map (Pi.basisFun R (κ ×ₗ Fin 2)) b', hσ, AlternatingMap.map_perm, Basis.det_self,
     hsign, one_smul, one_mul]
+
+/-- **Substitutions compose**: `pairMap P Q ∘ pairMap P' Q' = pairMap (P P') (Q Q')`. -/
+theorem pairMap_comp_pairMap {κ'' : Type*} [Finite κ''] [LinearOrder κ'']
+    (P Q : Matrix κ'' κ' R) (P' Q' : Matrix κ' κ R) :
+    pairMap P Q ∘ₗ pairMap P' Q' = pairMap (P * P') (Q * Q') := by
+  have := Fintype.ofFinite κ''
+  refine Basis.ext (Pi.basisFun R (κ ×ₗ Fin 2)) fun q ↦ ?_
+  obtain ⟨⟨j, c⟩, rfl⟩ := toLex.surjective q
+  rw [Pi.basisFun_apply, LinearMap.comp_apply]
+  fin_cases c
+  · simp only [Fin.zero_eta, Fin.isValue, pairMap_single_zero, map_sum, map_smul,
+      Finset.smul_sum, smul_smul, Matrix.mul_apply, Finset.sum_smul]
+    rw [Finset.sum_comm]
+    simp only [mul_comm]
+  · simp only [Fin.mk_one, Fin.isValue, pairMap_single_one, map_sum, map_smul,
+      Finset.smul_sum, smul_smul, Matrix.mul_apply, Finset.sum_smul]
+    rw [Finset.sum_comm]
+    simp only [mul_comm]
+
+omit [LinearOrder κ] in
+/-- The identity substitution. -/
+theorem pairMap_one_one [DecidableEq κ] :
+    pairMap (1 : Matrix κ κ R) 1 = LinearMap.id := by
+  have h : (![1, 1] : Fin 2 → Matrix κ κ R) = 1 := by
+    ext i : 1
+    fin_cases i <;> rfl
+  rw [pairMap, h, blockDiagonal_one, reindex_apply, submatrix_one_equiv, Matrix.mulVecLin_one]
+
+omit [Fintype κ] [Fintype κ'] [LinearOrder κ] [LinearOrder κ'] in
+theorem relabel_symm_apply_relabel (e : κ ≃ κ') (x : κ ×ₗ Fin 2 → R) :
+    relabel e.symm (relabel e x) = x := by
+  ext q
+  obtain ⟨⟨k, c⟩, rfl⟩ := toLex.surjective q
+  simp [relabel, LinearMap.funLeft_apply]
 
 end Substitution
 
