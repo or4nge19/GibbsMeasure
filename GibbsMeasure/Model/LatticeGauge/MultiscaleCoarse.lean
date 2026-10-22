@@ -1301,4 +1301,52 @@ theorem sum_div_mul_norm_sq_le_re_cornerGreen [Nonempty ι] (hgeom : IsMultiscal
 
 end CornerLower
 
+/-! ### Decay of `(Q' G' Q'*)⁻¹` -/
+
+section CornerDecay
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ} {o : List ι}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+
+/-- The constant of the summation lemma over block labels (CMP 96 Lemma 2.1, (2.61)), as in
+`sum_exp_neg_layerDist_layerCorner_le`. -/
+noncomputable def layerSumConst (d L : ℕ) (a : ℝ) : ℝ :=
+  Real.exp (a * d) * (3 ^ d * (L : ℝ) ^ (2 * d) * Real.exp a *
+    ∑' m : ℕ, (m : ℝ) ^ d * Real.exp (-(a / 2) * m))
+
+omit [DecidableEq κ] in
+/-- Sums over the coarse indices of a nonnegative function of the corner. -/
+theorem sum_cornerIndex_le (S : Finset (ι → ZMod n)) (g : (ι → ZMod n) → ℝ)
+    (hg : ∀ y, 0 ≤ g y) :
+    ∑ j : CornerIndex L k Ω S κ, g j.1.1 ≤
+      Fintype.card κ * ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = y), g y := by
+  calc ∑ j : CornerIndex L k Ω S κ, g j.1.1
+      = ∑ b ∈ univ.filter (fun b : (ι → ZMod n) × κ ↦ layerCorner L k Ω b.1 = b.1 ∧ b.1 ∈ S),
+          g b.1 := (Finset.sum_subtype _ (fun b : (ι → ZMod n) × κ ↦ by simp)
+            (fun b : (ι → ZMod n) × κ ↦ g b.1)).symm
+    _ ≤ ∑ b ∈ univ.filter (fun b : (ι → ZMod n) × κ ↦ layerCorner L k Ω b.1 = b.1), g b.1 :=
+        Finset.sum_le_sum_of_subset_of_nonneg (fun b hb ↦ by
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢; exact hb.1)
+          fun b _ _ ↦ hg b.1
+    _ = Fintype.card κ * ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = y), g y := by
+        rw [Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_filter, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun y _ ↦ ?_
+        split_ifs <;> simp
+
+omit [DecidableEq κ] in
+/-- **Sums over the coarse indices** of `exp (-a d(x, ·))` are at most `m` times the constant of
+the summation lemma, uniformly in `n`, `k`, the domains and `S`. -/
+theorem sum_cornerIndex_exp_le (hgeom : IsMultiscaleGeometry L k Ω) {ϱ : ℝ} (hϱ : 1 < ϱ)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j < (𝕋).dist x y)
+    {a : ℝ} (ha : 0 < a) (hcond : 2 * Fintype.card ι * Real.log L ≤ a / 2 * (ϱ - 1))
+    (S : Finset (ι → ZMod n)) (x : ι → ZMod n) :
+    ∑ j : CornerIndex L k Ω S κ, Real.exp (-(a * layerDist 𝕋 (L : ℝ) k Ω x j.1.1)) ≤
+      Fintype.card κ * layerSumConst (Fintype.card ι) L a := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  refine (sum_cornerIndex_le S (fun y ↦ Real.exp (-(a * layerDist 𝕋 (L : ℝ) k Ω x y)))
+    fun _ ↦ (Real.exp_pos _).le).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
+  exact sum_exp_neg_layerDist_layerCorner_le hL hLn hϱ hΩ hblock hsep ha hcond x
+
+end CornerDecay
+
 end LatticeGauge.Multiscale
