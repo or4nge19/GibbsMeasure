@@ -5,7 +5,10 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.Complex.TrigonometricBounds
+public import GibbsMeasure.Mathlib.Analysis.PSeries.LatticeExp
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbol
+public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -436,5 +439,442 @@ theorem aliasPi_ofReal_ne_zero (hn : Odd n) {p : ι → ℝ} (hp : ∀ σ, |p σ
   (lt_of_lt_of_le (pow_pos (Complex.zero_lt_real.2 (by positivity)) _) (le_aliasPi hn hp)).ne'
 
 end RealPositivity
+
+/-! ### One direction on a complex strip -/
+
+section StripOneDirection
+
+variable {n : ℕ}
+
+/-- `‖u(s)‖ ≤ e^{|Im s| / 2}`. -/
+theorem norm_lineMeanSymbol_le (hn : n ≠ 0) (s : ℂ) :
+    ‖lineMeanSymbol n s‖ ≤ Real.exp (|s.im| / 2) := by
+  have hnR : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  have hterm : ∀ k ∈ range n,
+      ‖cexp (I * s * ((k : ℂ) - (n / 2 : ℕ)) / n)‖ ≤ Real.exp (|s.im| / 2) := by
+    intro k hk
+    have hk' : (k : ℝ) + 1 ≤ n := by exact_mod_cast mem_range.1 hk
+    have h1 : ((n / 2 : ℕ) : ℝ) * 2 ≤ n := by exact_mod_cast Nat.div_mul_le_self n 2
+    have h2 : (n : ℝ) ≤ ((n / 2 : ℕ) : ℝ) * 2 + 1 := by
+      exact_mod_cast (by omega : n ≤ n / 2 * 2 + 1)
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    set c : ℝ := ((k : ℝ) - (n / 2 : ℕ)) / n with hc_def
+    have hc : |c| ≤ 1 / 2 := by
+      rw [hc_def, abs_div, abs_of_pos hnR, div_le_iff₀ hnR, abs_le]
+      constructor <;> linarith
+    have he : I * s * ((k : ℂ) - (n / 2 : ℕ)) / n = I * s * (c : ℂ) := by
+      rw [hc_def]; push_cast; ring
+    have hre : (I * s * (c : ℂ)).re = -(s.im * c) := by
+      rw [mul_comm _ (c : ℂ), Complex.re_ofReal_mul, Complex.I_mul_re]; ring
+    rw [he, Complex.norm_exp, Real.exp_le_exp, hre]
+    calc -(s.im * c) ≤ |s.im * c| := neg_le_abs _
+      _ = |s.im| * |c| := abs_mul _ _
+      _ ≤ |s.im| * (1 / 2) := mul_le_mul_of_nonneg_left hc (abs_nonneg _)
+      _ = |s.im| / 2 := by ring
+  rw [lineMeanSymbol, norm_mul, norm_inv, Complex.norm_natCast]
+  calc (n : ℝ)⁻¹ * ‖∑ k ∈ range n, cexp (I * s * ((k : ℂ) - (n / 2 : ℕ)) / n)‖
+      ≤ (n : ℝ)⁻¹ * ∑ _k ∈ range n, Real.exp (|s.im| / 2) :=
+        mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (sum_le_sum hterm)) (by positivity)
+    _ = Real.exp (|s.im| / 2) := by
+        rw [sum_const, card_range, nsmul_eq_mul]; field_simp
+
+/-- `‖u(s)‖ ‖s_n(s)‖ ≤ 2 e^{|Im s| / 2}`. -/
+theorem norm_lineMeanSymbol_mul_norm_fineSineSymbol_le (hn : Odd n) (s : ℂ) :
+    ‖lineMeanSymbol n s‖ * ‖fineSineSymbol n s‖ ≤ 2 * Real.exp (|s.im| / 2) := by
+  rw [← norm_mul, lineMeanSymbol_mul_fineSineSymbol hn, norm_mul, Complex.norm_two]
+  gcongr
+  refine (Complex.norm_sin_le_exp_abs_im _).trans_eq ?_
+  congr 1
+  simp [abs_div]
+
+/-- A slope bound for `sin` on `[0, θ]` gives `a |x| ≤ |sin x|` on `|x| ≤ θ`. -/
+theorem mul_abs_le_abs_sin {a θ : ℝ} (ha : ∀ x, 0 ≤ x → x ≤ θ → a * x ≤ Real.sin x) {x : ℝ}
+    (hx : |x| ≤ θ) : a * |x| ≤ |Real.sin x| := by
+  rcases le_total 0 x with h | h
+  · rw [abs_of_nonneg h] at hx ⊢
+    exact (ha x h hx).trans (le_abs_self _)
+  · rw [abs_of_nonpos h] at hx ⊢
+    have := ha (-x) (by linarith) hx
+    rw [Real.sin_neg] at this
+    exact this.trans (neg_le_abs _)
+
+theorem two_mul_abs_sin_le_norm_fineSineSymbol (hn : n ≠ 0) (s : ℂ) :
+    2 * n * |Real.sin (s.re / (2 * n))| ≤ ‖fineSineSymbol n s‖ := by
+  have e : s / (2 * (n : ℂ)) = s / ((2 * n : ℝ) : ℂ) := by push_cast; ring
+  have h := Complex.abs_sin_re_le_norm_sin (s / ((2 * n : ℝ) : ℂ))
+  rw [Complex.div_ofReal_re] at h
+  rw [fineSineSymbol, e, norm_mul, norm_mul, Complex.norm_two, Complex.norm_natCast]
+  gcongr
+
+/-- `a |Re s| ≤ ‖s_n(s)‖` when `|Re s| ≤ 2 n θ` and `sin` has slope `a` on `[0, θ]`. -/
+theorem mul_abs_re_le_norm_fineSineSymbol (hn : n ≠ 0) {a θ : ℝ}
+    (ha : ∀ x, 0 ≤ x → x ≤ θ → a * x ≤ Real.sin x) {s : ℂ} (hs : |s.re| ≤ 2 * n * θ) :
+    a * |s.re| ≤ ‖fineSineSymbol n s‖ := by
+  have hnR : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  have h2n : (0 : ℝ) < 2 * n := by positivity
+  have ht : |s.re / (2 * n)| ≤ θ := by
+    rw [abs_div, abs_of_pos h2n, div_le_iff₀ h2n]; linarith
+  have hsin := mul_abs_le_abs_sin ha ht
+  refine le_trans ?_ (two_mul_abs_sin_le_norm_fineSineSymbol hn s)
+  rw [abs_div, abs_of_pos h2n] at hsin
+  calc a * |s.re| = 2 * n * (a * (|s.re| / (2 * n))) := by field_simp
+    _ ≤ 2 * n * |Real.sin (s.re / (2 * n))| := by gcongr
+
+/-- `Re s_n(s)² ≥ a² (Re s)² - 4 (Im s)²` when `|Re s| ≤ 2 n θ`, `|Im s| ≤ 2 n`. -/
+theorem re_fineSineSymbol_sq_ge (hn : n ≠ 0) {a θ : ℝ} (ha0 : 0 ≤ a)
+    (ha : ∀ x, 0 ≤ x → x ≤ θ → a * x ≤ Real.sin x) {s : ℂ} (hs : |s.re| ≤ 2 * n * θ)
+    (hsi : |s.im| ≤ 2 * n) :
+    a ^ 2 * s.re ^ 2 - 4 * s.im ^ 2 ≤ (fineSineSymbol n s ^ 2).re := by
+  have hnR : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  have h2n : (0 : ℝ) < 2 * n := by positivity
+  set z : ℂ := s / ((2 * n : ℝ) : ℂ) with hz_def
+  have hzr : z.re = s.re / (2 * n) := by rw [hz_def, Complex.div_ofReal_re]
+  have hzi : z.im = s.im / (2 * n) := by rw [hz_def, Complex.div_ofReal_im]
+  have hsq : fineSineSymbol n s ^ 2 = ((4 * n ^ 2 : ℝ) : ℂ) * Complex.sin z ^ 2 := by
+    rw [fineSineSymbol, hz_def]; push_cast; ring
+  rw [hsq, Complex.re_ofReal_mul]
+  have hsin : a * |z.re| ≤ |Real.sin z.re| := mul_abs_le_abs_sin ha (by
+    rw [hzr, abs_div, abs_of_pos h2n, div_le_iff₀ h2n]; linarith)
+  have hsinh : |Real.sinh z.im| ≤ 2 * |z.im| := Real.abs_sinh_le_two_mul_abs (by
+    rw [hzi, abs_div, abs_of_pos h2n, div_le_iff₀ h2n]; linarith)
+  have h1 : a ^ 2 * z.re ^ 2 ≤ Real.sin z.re ^ 2 := by
+    have := pow_le_pow_left₀ (by positivity) hsin 2
+    rwa [mul_pow, sq_abs, sq_abs] at this
+  have h2 : Real.sinh z.im ^ 2 ≤ 4 * z.im ^ 2 := by
+    have := pow_le_pow_left₀ (abs_nonneg _) hsinh 2
+    rw [mul_pow, sq_abs, sq_abs] at this
+    linarith
+  have h3 := Complex.sin_sq_sub_sinh_sq_le_re_sin_sq z
+  calc a ^ 2 * s.re ^ 2 - 4 * s.im ^ 2 = 4 * n ^ 2 * (a ^ 2 * z.re ^ 2 - 4 * z.im ^ 2) := by
+        rw [hzr, hzi]; field_simp; ring
+    _ ≤ 4 * n ^ 2 * (Complex.sin z ^ 2).re :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+
+/-- `‖d(s)‖ ≤ ‖s‖ e^{‖s‖ / n}`. -/
+theorem norm_fineDiffSymbol_le (hn : n ≠ 0) (s : ℂ) :
+    ‖fineDiffSymbol n s‖ ≤ ‖s‖ * Real.exp (‖s‖ / n) := by
+  have hnR : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  have h := Complex.norm_exp_sub_one_le_mul_exp (I * s / n)
+  have e : ‖I * s / n‖ = ‖s‖ / n := by
+    rw [norm_div, norm_mul, Complex.norm_I, one_mul, Complex.norm_natCast]
+  rw [e] at h
+  rw [fineDiffSymbol, norm_mul, Complex.norm_natCast]
+  calc (n : ℝ) * ‖cexp (I * s / n) - 1‖ ≤ n * (‖s‖ / n * Real.exp (‖s‖ / n)) := by gcongr
+    _ = ‖s‖ * Real.exp (‖s‖ / n) := by field_simp
+
+/-- `‖V(-s)‖ ≤ e^{|Im s| / 2} ‖u(s)‖`. -/
+theorem norm_pathMeanSymbol_neg_le (hn : Odd n) (s : ℂ) :
+    ‖pathMeanSymbol n (-s)‖ ≤ Real.exp (|s.im| / 2) * ‖lineMeanSymbol n s‖ := by
+  have : NeZero n := ⟨hn.pos.ne'⟩
+  have hnR : (0 : ℝ) < n := Nat.cast_pos.2 hn.pos
+  rw [pathMeanSymbol, norm_mul, lineMeanSymbol_neg hn]
+  gcongr
+  set c : ℝ := ((n / 2 : ℕ) : ℝ) / n with hc_def
+  have he : I * ((n / 2 : ℕ) : ℂ) * -s / n = I * s * ((-c : ℝ) : ℂ) := by
+    rw [hc_def]; push_cast; ring
+  have hc0 : 0 ≤ c := by positivity
+  have hc1 : c ≤ 1 / 2 := by
+    rw [hc_def, div_le_iff₀ hnR]
+    have : ((n / 2 : ℕ) : ℝ) * 2 ≤ n := by exact_mod_cast Nat.div_mul_le_self n 2
+    linarith
+  rw [he, Complex.norm_exp, Real.exp_le_exp, mul_comm _ ((-c : ℝ) : ℂ), Complex.re_ofReal_mul,
+    Complex.I_mul_re]
+  calc -c * -s.im = s.im * c := by ring
+    _ ≤ |s.im| * c := mul_le_mul_of_nonneg_right (le_abs_self _) hc0
+    _ ≤ |s.im| * (1 / 2) := mul_le_mul_of_nonneg_left hc1 (abs_nonneg _)
+    _ = |s.im| / 2 := by ring
+
+/-- `‖ρ(s)‖ ≤ e^{|Im s|} + 1`. -/
+theorem norm_coarseDiffSymbol_le (s : ℂ) : ‖coarseDiffSymbol s‖ ≤ Real.exp |s.im| + 1 := by
+  rw [coarseDiffSymbol]
+  refine (norm_sub_le _ _).trans ?_
+  rw [Complex.norm_exp, norm_one, Complex.I_mul_re]
+  gcongr
+  exact neg_le_abs _
+
+end StripOneDirection
+
+/-! ### The aliases on a complex rectangle -/
+
+section AliasBounds
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem aliasPoint_re (p : ι → ℂ) (m : ι → ℤ) (σ : ι) :
+    (aliasPoint p m σ).re = (p σ).re + 2 * π * m σ := by
+  simp [aliasPoint]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem aliasPoint_im (p : ι → ℂ) (m : ι → ℤ) (σ : ι) : (aliasPoint p m σ).im = (p σ).im := by
+  simp [aliasPoint]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem aliasPoint_zero (p : ι → ℂ) : aliasPoint p 0 = p := by
+  funext σ; simp [aliasPoint]
+
+theorem abs_le_of_mem_blockOffsets {h : ℕ} {m : ι → ℤ}
+    (hm : m ∈ blockOffsets (ι := ι) (2 * h + 1)) (σ : ι) : |(m σ : ℝ)| ≤ h := by
+  have hb := mem_blockOffsets.1 hm σ
+  rw [show (2 * h + 1) / 2 = h by omega] at hb
+  have h1 : -(h : ℤ) ≤ m σ := hb.1
+  have h2 : m σ ≤ h := by push_cast at hb; omega
+  exact abs_le.2 ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem abs_re_aliasPoint_le_add (p : ι → ℂ) (m : ι → ℤ) (σ : ι) :
+    |(aliasPoint p m σ).re| ≤ |(p σ).re| + 2 * π * |(m σ : ℝ)| := by
+  rw [aliasPoint_re]
+  calc |(p σ).re + 2 * π * m σ| ≤ |(p σ).re| + |2 * π * m σ| := abs_add_le _ _
+    _ = |(p σ).re| + 2 * π * |(m σ : ℝ)| := by
+        rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+
+/-- The aliases of the rectangle `|Re p_σ| ≤ 5π/4` stay in `|Re q / 2n| ≤ 5π/8`. -/
+theorem abs_re_aliasPoint_le {h : ℕ} {p : ι → ℂ} (hp : ∀ σ, |(p σ).re| ≤ 5 * π / 4)
+    {m : ι → ℤ} (hm : m ∈ blockOffsets (ι := ι) (2 * h + 1)) (σ : ι) :
+    |(aliasPoint p m σ).re| ≤ 2 * ((2 * h + 1 : ℕ) : ℝ) * (5 * π / 8) := by
+  have h1 := abs_le_of_mem_blockOffsets hm σ
+  have h2 := hp σ
+  have h3 := abs_re_aliasPoint_le_add p m σ
+  have h4 := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ 2 * π)
+  have h5 := mul_nonneg Real.pi_pos.le (Nat.cast_nonneg (α := ℝ) h)
+  push_cast
+  linarith
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A nonzero alias coordinate moves the real part by at least `3π/4 |m_σ|`. -/
+theorem mul_abs_le_abs_re_aliasPoint {p : ι → ℂ} (hp : ∀ σ, |(p σ).re| ≤ 5 * π / 4)
+    (m : ι → ℤ) {σ : ι} (hmσ : m σ ≠ 0) :
+    3 * π / 4 * |(m σ : ℝ)| ≤ |(aliasPoint p m σ).re| := by
+  rw [aliasPoint_re]
+  have h1 : (1 : ℝ) ≤ |(m σ : ℝ)| := by exact_mod_cast Int.one_le_abs hmσ
+  have h2 := hp σ
+  have h3 := abs_sub ((p σ).re + 2 * π * m σ) ((p σ).re)
+  rw [add_sub_cancel_left, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)] at h3
+  have h4 := mul_le_mul_of_nonneg_left h1 Real.pi_pos.le
+  linarith
+
+omit [DecidableEq ι] in
+theorem one_le_sum_sq {m : ι → ℤ} (hm : m ≠ 0) : (1 : ℝ) ≤ ∑ σ, (m σ : ℝ) ^ 2 := by
+  obtain ⟨σ, hσ⟩ : ∃ σ, m σ ≠ 0 := by
+    by_contra! h
+    exact hm (funext h)
+  have h1 : (1 : ℝ) ≤ (m σ : ℝ) ^ 2 :=
+    (one_le_sq_iff_one_le_abs _).2 (by exact_mod_cast Int.one_le_abs hσ)
+  exact h1.trans (single_le_sum (f := fun τ ↦ (m τ : ℝ) ^ 2) (fun _ _ ↦ sq_nonneg _)
+    (mem_univ σ))
+
+/-- **`|u(q_{m,σ})| ≤ C / ⟨m_σ⟩`** on the rectangle `|Re p| ≤ 5π/4`, `|Im p| ≤ 1/2`, for every
+odd `n`, with `C = e (1 + 8 / (3π a))`, `a` a slope of `sin` on `[0, 5π/8]`. -/
+theorem norm_lineMeanSymbol_aliasPoint_le {h : ℕ} {a : ℝ} (ha0 : 0 < a)
+    (ha : ∀ x, 0 ≤ x → x ≤ 5 * π / 8 → a * x ≤ Real.sin x) {p : ι → ℂ}
+    (hp : ∀ σ, |(p σ).re| ≤ 5 * π / 4) (hpi : ∀ σ, |(p σ).im| ≤ 1 / 2) {m : ι → ℤ}
+    (hm : m ∈ blockOffsets (ι := ι) (2 * h + 1)) (σ : ι) :
+    ‖lineMeanSymbol (2 * h + 1) (aliasPoint p m σ)‖ ≤
+      Real.exp 1 * (1 + 8 / (3 * π * a)) / max 1 |(m σ : ℝ)| := by
+  have hodd : Odd (2 * h + 1) := odd_two_mul_add_one h
+  have hn0 : 2 * h + 1 ≠ 0 := by omega
+  have him : |(aliasPoint p m σ).im| ≤ 1 / 2 := by rw [aliasPoint_im]; exact hpi σ
+  have hu := (norm_lineMeanSymbol_le hn0 (aliasPoint p m σ)).trans
+    (Real.exp_le_exp.2 (by linarith : |(aliasPoint p m σ).im| / 2 ≤ 1))
+  by_cases hmσ : m σ = 0
+  · rw [hmσ, Int.cast_zero, abs_zero, max_eq_left zero_le_one, div_one]
+    exact hu.trans (le_mul_of_one_le_right (Real.exp_pos 1).le
+      (le_add_of_nonneg_right (by positivity)))
+  have h1 : (1 : ℝ) ≤ |(m σ : ℝ)| := by exact_mod_cast Int.one_le_abs hmσ
+  rw [max_eq_right h1]
+  have hus := norm_lineMeanSymbol_mul_norm_fineSineSymbol_le hodd (aliasPoint p m σ)
+  have hs := mul_abs_re_le_norm_fineSineSymbol hn0 ha (abs_re_aliasPoint_le hp hm σ)
+  have hr := mul_abs_le_abs_re_aliasPoint hp m hmσ
+  have hL : 0 < a * (3 * π / 4 * |(m σ : ℝ)|) := by positivity
+  have hsL : a * (3 * π / 4 * |(m σ : ℝ)|) ≤
+      ‖fineSineSymbol (2 * h + 1) (aliasPoint p m σ)‖ :=
+    (mul_le_mul_of_nonneg_left hr ha0.le).trans hs
+  have hub : ‖lineMeanSymbol (2 * h + 1) (aliasPoint p m σ)‖ ≤
+      2 * Real.exp 1 / (a * (3 * π / 4 * |(m σ : ℝ)|)) := by
+    rw [le_div_iff₀ hL]
+    calc _ ≤ ‖lineMeanSymbol (2 * h + 1) (aliasPoint p m σ)‖ *
+          ‖fineSineSymbol (2 * h + 1) (aliasPoint p m σ)‖ :=
+          mul_le_mul_of_nonneg_left hsL (norm_nonneg _)
+      _ ≤ 2 * Real.exp (|(aliasPoint p m σ).im| / 2) := hus
+      _ ≤ 2 * Real.exp 1 := by gcongr; linarith
+  calc _ ≤ 2 * Real.exp 1 / (a * (3 * π / 4 * |(m σ : ℝ)|)) := hub
+    _ = Real.exp 1 * (8 / (3 * π * a)) / |(m σ : ℝ)| := by field_simp; ring
+    _ ≤ Real.exp 1 * (1 + 8 / (3 * π * a)) / |(m σ : ℝ)| := by gcongr; linarith
+
+/-- **`|d(q_{m,σ})| ≤ C ⟨m_σ⟩`** on the rectangle, with `C = (4π + 1) e^{2π}`. -/
+theorem norm_fineDiffSymbol_aliasPoint_le {h : ℕ} {p : ι → ℂ}
+    (hp : ∀ σ, |(p σ).re| ≤ 5 * π / 4) (hpi : ∀ σ, |(p σ).im| ≤ 1 / 2) {m : ι → ℤ}
+    (hm : m ∈ blockOffsets (ι := ι) (2 * h + 1)) (σ : ι) :
+    ‖fineDiffSymbol (2 * h + 1) (aliasPoint p m σ)‖ ≤
+      (4 * π + 1) * Real.exp (2 * π) * max 1 |(m σ : ℝ)| := by
+  have hn0 : 2 * h + 1 ≠ 0 := by omega
+  have hnR : (1 : ℝ) ≤ ((2 * h + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * h + 1)
+  have hre := abs_re_aliasPoint_le hp hm σ
+  have hre' := abs_re_aliasPoint_le_add p m σ
+  have him : |(aliasPoint p m σ).im| ≤ 1 / 2 := by rw [aliasPoint_im]; exact hpi σ
+  have hq := Complex.norm_le_abs_re_add_abs_im (aliasPoint p m σ)
+  have hq1 : ‖aliasPoint p m σ‖ ≤ (4 * π + 1) * max 1 |(m σ : ℝ)| := by
+    have := hp σ
+    have hw1 := le_max_left 1 |(m σ : ℝ)|
+    have hw2 := le_max_right 1 |(m σ : ℝ)|
+    have h4 := mul_le_mul_of_nonneg_left hw1 (by positivity : (0 : ℝ) ≤ 2 * π + 1)
+    have h5 := mul_le_mul_of_nonneg_left hw2 (by positivity : (0 : ℝ) ≤ 2 * π)
+    nlinarith [Real.pi_gt_three]
+  have hq2 : ‖aliasPoint p m σ‖ / ((2 * h + 1 : ℕ) : ℝ) ≤ 2 * π := by
+    rw [div_le_iff₀ (by positivity)]
+    have := mul_le_mul_of_nonneg_left hnR Real.pi_pos.le
+    nlinarith [Real.pi_gt_three]
+  refine (norm_fineDiffSymbol_le hn0 _).trans ?_
+  calc ‖aliasPoint p m σ‖ * Real.exp (‖aliasPoint p m σ‖ / ((2 * h + 1 : ℕ) : ℝ))
+      ≤ (4 * π + 1) * max 1 |(m σ : ℝ)| * Real.exp (2 * π) := by gcongr
+    _ = _ := by ring
+
+/-- **`Re D(q_m) ≥ c |m|²`** for the nonzero aliases of the rectangle `|Re p| ≤ 5π/4`,
+`|Im p| ≤ c'`, when `4 d c'² ≤ a² (3π/4)² / 2`; `c = a² (3π/4)² / 2`. -/
+theorem re_fineLapSymbol_aliasPoint_ge {h : ℕ} {a c : ℝ} (ha0 : 0 ≤ a)
+    (ha : ∀ x, 0 ≤ x → x ≤ 5 * π / 8 → a * x ≤ Real.sin x) {p : ι → ℂ}
+    (hp : ∀ σ, |(p σ).re| ≤ 5 * π / 4) (hpi : ∀ σ, |(p σ).im| ≤ c) (hc : c ≤ 1 / 2)
+    (hcd : 4 * Fintype.card ι * c ^ 2 ≤ a ^ 2 * (3 * π / 4) ^ 2 / 2) {m : ι → ℤ}
+    (hm : m ∈ nonzeroAliases (ι := ι) (2 * h + 1)) :
+    a ^ 2 * (3 * π / 4) ^ 2 / 2 * ∑ σ, (m σ : ℝ) ^ 2 ≤
+      (fineLapSymbol (2 * h + 1) (aliasPoint p m)).re := by
+  obtain ⟨hm0, hmb⟩ := Finset.mem_erase.1 hm
+  have hn0 : 2 * h + 1 ≠ 0 := by omega
+  have hnR : (1 : ℝ) ≤ ((2 * h + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * h + 1)
+  have hterm : ∀ σ, a ^ 2 * (3 * π / 4) ^ 2 * (m σ : ℝ) ^ 2 - 4 * c ^ 2 ≤
+      (fineSineSymbol (2 * h + 1) (aliasPoint p m σ) ^ 2).re := by
+    intro σ
+    have h1 := re_fineSineSymbol_sq_ge hn0 ha0 ha (abs_re_aliasPoint_le hp hmb σ) (by
+      rw [aliasPoint_im]; linarith [hpi σ])
+    have h2 : (3 * π / 4) ^ 2 * (m σ : ℝ) ^ 2 ≤ (aliasPoint p m σ).re ^ 2 := by
+      by_cases hmσ : m σ = 0
+      · rw [hmσ, Int.cast_zero]; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+          zero_pow, mul_zero]; positivity
+      · have := pow_le_pow_left₀ (by positivity) (mul_abs_le_abs_re_aliasPoint hp m hmσ) 2
+        rwa [mul_pow, sq_abs, sq_abs] at this
+    have h3 : (aliasPoint p m σ).im ^ 2 ≤ c ^ 2 := by
+      rw [aliasPoint_im, ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hpi σ) 2
+    have h4 := mul_le_mul_of_nonneg_left h2 (sq_nonneg a)
+    linarith
+  have hm1 : (1 : ℝ) ≤ ∑ σ, (m σ : ℝ) ^ 2 := one_le_sum_sq hm0
+  have hK := mul_le_mul_of_nonneg_left hm1 (by positivity : (0 : ℝ) ≤ a ^ 2 * (3 * π / 4) ^ 2)
+  rw [fineLapSymbol, Complex.re_sum]
+  calc a ^ 2 * (3 * π / 4) ^ 2 / 2 * ∑ σ, (m σ : ℝ) ^ 2
+      ≤ a ^ 2 * (3 * π / 4) ^ 2 * ∑ σ, (m σ : ℝ) ^ 2 - 4 * Fintype.card ι * c ^ 2 := by
+        linarith
+    _ = ∑ σ, (a ^ 2 * (3 * π / 4) ^ 2 * (m σ : ℝ) ^ 2 - 4 * c ^ 2) := by
+        rw [sum_sub_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul]; ring
+    _ ≤ _ := sum_le_sum fun σ _ ↦ hterm σ
+
+end AliasBounds
+
+/-! ### Summable weights on the aliases -/
+
+section Weights
+
+variable {ι : Type*} [Fintype ι]
+
+/-- `∑_{k ∈ ℤ} ⟨k⟩^{-b} < ∞` for `b > 1`, `⟨k⟩ = max 1 |k|`. -/
+theorem summable_max_one_abs_rpow {b : ℝ} (hb : 1 < b) :
+    Summable fun k : ℤ ↦ max 1 |(k : ℝ)| ^ (-b) := by
+  refine Summable.of_norm_bounded_eventually (g := fun k : ℤ ↦ |(k : ℝ)| ^ (-b))
+    (Real.summable_abs_int_rpow hb) ?_
+  rw [Filter.eventually_cofinite]
+  refine (Set.finite_singleton (0 : ℤ)).subset fun k hk ↦ ?_
+  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff] at hk ⊢
+  by_contra hk0
+  refine hk ?_
+  have h1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
+  rw [max_eq_right h1, Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
+
+/-- Every finite sum of `∏_σ ⟨m_σ⟩^{-b}` is at most `(∑_k ⟨k⟩^{-b})^d`. -/
+theorem sum_prod_max_one_abs_rpow_le {b : ℝ} (hb : 1 < b) (s : Finset (ι → ℤ)) :
+    ∑ m ∈ s, ∏ σ, max 1 |(m σ : ℝ)| ^ (-b) ≤
+      (∑' k : ℤ, max 1 |(k : ℝ)| ^ (-b)) ^ Fintype.card ι :=
+  sum_pi_prod_le_pow_tsum (g := fun k : ℤ ↦ max 1 |(k : ℝ)| ^ (-b))
+    (fun _ ↦ Real.rpow_nonneg (zero_le_one.trans (le_max_left _ _)) _)
+    (summable_max_one_abs_rpow hb) s
+
+theorem max_one_abs_le_sqrt {m : ι → ℤ} (hm : m ≠ 0) (σ : ι) :
+    max 1 |(m σ : ℝ)| ≤ Real.sqrt (∑ τ, (m τ : ℝ) ^ 2) := by
+  refine max_le ?_ ?_
+  · rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (one_le_sum_sq hm)
+  · rw [← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_le_sqrt (single_le_sum (f := fun τ ↦ (m τ : ℝ) ^ 2)
+      (fun _ _ ↦ sq_nonneg _) (mem_univ σ))
+
+/-- `∏_σ ⟨m_σ⟩^{2/(d+1)} ≤ |m|²` for `m ≠ 0`. -/
+theorem prod_max_one_abs_rpow_le {m : ι → ℤ} (hm : m ≠ 0) :
+    ∏ σ, max 1 |(m σ : ℝ)| ^ (2 / (Fintype.card ι + 1 : ℝ)) ≤ ∑ σ, (m σ : ℝ) ^ 2 := by
+  set S := ∑ σ, (m σ : ℝ) ^ 2
+  set e : ℝ := 2 / (Fintype.card ι + 1 : ℝ)
+  have he : 0 ≤ e := by positivity
+  have hS1 : 1 ≤ S := one_le_sum_sq hm
+  have hR1 : 1 ≤ Real.sqrt S := by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt hS1
+  calc ∏ σ, max 1 |(m σ : ℝ)| ^ e ≤ ∏ _σ : ι, Real.sqrt S ^ e :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ Real.rpow_nonneg (zero_le_one.trans (le_max_left _ _)) _)
+          fun σ _ ↦ Real.rpow_le_rpow (zero_le_one.trans (le_max_left _ _))
+            (max_one_abs_le_sqrt hm σ) he
+    _ = Real.sqrt S ^ (e * Fintype.card ι) := by
+        rw [prod_const, card_univ, ← Real.rpow_natCast, ← Real.rpow_mul (Real.sqrt_nonneg _)]
+    _ ≤ Real.sqrt S ^ (2 : ℝ) := Real.rpow_le_rpow_of_exponent_le hR1 (by
+        rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; linarith)
+    _ = S := by rw [Real.rpow_two, Real.sq_sqrt (by linarith)]
+
+theorem inv_div_rpow_eq {x e : ℝ} (hx : 0 < x) : x⁻¹ / x ^ e = x ^ (-(1 + e)) := by
+  rw [Real.rpow_neg hx.le, Real.rpow_add hx, Real.rpow_one, div_eq_mul_inv, mul_inv]
+
+/-- `(∏_σ ⟨m_σ⟩⁻¹) / |m|² ≤ ∏_σ ⟨m_σ⟩^{-β}`, `β = 1 + 2/(d+1)`, for `m ≠ 0`. -/
+theorem prod_inv_div_sum_sq_le {m : ι → ℤ} (hm : m ≠ 0) :
+    (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) / ∑ σ, (m σ : ℝ) ^ 2 ≤
+      ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
+  have hw : ∀ σ, 0 < max 1 |(m σ : ℝ)| := fun σ ↦ zero_lt_one.trans_le (le_max_left _ _)
+  have hP : 0 < ∏ σ, max 1 |(m σ : ℝ)| ^ (2 / (Fintype.card ι + 1 : ℝ)) :=
+    prod_pos fun σ _ ↦ Real.rpow_pos_of_pos (hw σ) _
+  calc (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) / ∑ σ, (m σ : ℝ) ^ 2
+      ≤ (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) /
+          ∏ σ, max 1 |(m σ : ℝ)| ^ (2 / (Fintype.card ι + 1 : ℝ)) :=
+        div_le_div_of_nonneg_left (prod_nonneg fun σ _ ↦ (inv_pos.2 (hw σ)).le) hP
+          (prod_max_one_abs_rpow_le hm)
+    _ = _ := by
+        rw [← prod_div_distrib]
+        exact prod_congr rfl fun σ _ ↦ inv_div_rpow_eq (hw σ)
+
+/-- `⟨m_μ⟩ (∏_σ ⟨m_σ⟩⁻¹) / |m|⁴ ≤ ∏_σ ⟨m_σ⟩^{-β}` for `m ≠ 0`. -/
+theorem mul_prod_inv_div_sum_sq_sq_le {m : ι → ℤ} (hm : m ≠ 0) (μ : ι) :
+    max 1 |(m μ : ℝ)| * (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) / (∑ σ, (m σ : ℝ) ^ 2) ^ 2 ≤
+      ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
+  set S := ∑ σ, (m σ : ℝ) ^ 2
+  set w := max 1 |(m μ : ℝ)|
+  set P := ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹
+  have hS1 : 1 ≤ S := one_le_sum_sq hm
+  have hw1 : 1 ≤ w := le_max_left _ _
+  have hwS : w ≤ S := by
+    have h1 := max_one_abs_le_sqrt hm μ
+    have h2 := pow_le_pow_left₀ (by linarith) h1 2
+    rw [Real.sq_sqrt (by linarith)] at h2
+    nlinarith
+  have hP : 0 ≤ P := prod_nonneg fun σ _ ↦ inv_nonneg.2 (zero_le_one.trans (le_max_left _ _))
+  refine le_trans ?_ (prod_inv_div_sum_sq_le hm)
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  calc w * P * S ≤ S * P * S := by gcongr
+    _ = P * S ^ 2 := by ring
+
+/-- `(∏_σ ⟨m_σ⟩⁻¹)² ≤ ∏_σ ⟨m_σ⟩^{-β}`. -/
+theorem prod_inv_sq_le (m : ι → ℤ) :
+    (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 ≤
+      ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
+  rw [← prod_pow]
+  refine Finset.prod_le_prod₀ (fun σ _ ↦ by positivity) fun σ _ ↦ ?_
+  have hw : 1 ≤ max 1 |(m σ : ℝ)| := le_max_left _ _
+  have hd : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos_iff.2 ⟨σ⟩
+  rw [inv_pow, ← Real.rpow_natCast, ← Real.rpow_neg (by linarith)]
+  refine Real.rpow_le_rpow_of_exponent_le hw ?_
+  have : 2 / ((Fintype.card ι : ℝ) + 1) ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+  push_cast
+  linarith
+
+end Weights
 
 end LatticeGauge.Abelian
