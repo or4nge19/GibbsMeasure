@@ -13,9 +13,10 @@ public import Mathlib.Analysis.Matrix.Spectrum
 
 For the `L²` operator norm on `Matrix n n 𝕜` (scope `Matrix.Norms.L2Operator`):
 
-* `l2_opNorm_one_le`: `‖1‖ ≤ 1`; `l2_opNorm_submatrix_le`: submatrices along injections have
-  smaller norm; `sum_norm_mulVec_sq_le`: `‖A v‖² ≤ ‖A‖² ‖v‖²` as sums, and
-  conversely `l2_opNorm_le_of_sum_norm_mulVec_sq_le`; `sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq`:
+* `l2_opNorm_one_le`: `‖1‖ ≤ 1`; `norm_apply_le_l2_opNorm`: `‖A i j‖ ≤ ‖A‖`;
+  `l2_opNorm_submatrix_le`: submatrices along injections have smaller norm;
+  `sum_norm_mulVec_sq_le`: `‖A v‖² ≤ ‖A‖² ‖v‖²` as sums, and conversely
+  `l2_opNorm_le_of_sum_norm_mulVec_sq_le`; `sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq`:
   `L ‖v‖² ≤ Re ⟨v, A v⟩` gives `L² ‖v‖² ≤ ‖A v‖²`.
 * `abs_eigenvalues_le_l2_opNorm`: the eigenvalues of a Hermitian matrix are bounded by its norm.
 * `norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ card n` (`|det A|² = det (Aᴴ A)` is the product of
@@ -46,6 +47,20 @@ theorem sum_norm_mulVec_sq_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (v :
   have h := pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_mulVec A (WithLp.toLp 2 v)) 2
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
   simpa using h
+
+/-- **An entry is at most the `L²` operator norm**: `‖A i j‖ ≤ ‖A‖` (`A` applied to the `j`-th
+basis vector). -/
+theorem norm_apply_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
+    (i : m) (j : n) : ‖A i j‖ ≤ ‖A‖ := by
+  have h := sum_norm_mulVec_sq_le A (Pi.single j 1)
+  have hcol : ∀ k, (A *ᵥ Pi.single j 1) k = A k j := fun k ↦ by
+    simp [mulVec_single]
+  have hone : ∑ l, ‖(Pi.single j (1 : 𝕜) : n → 𝕜) l‖ ^ 2 = 1 := by
+    simp [Pi.single_apply, apply_ite]
+  simp only [hcol, hone, mul_one] at h
+  have hi := Finset.single_le_sum (f := fun k ↦ ‖A k j‖ ^ 2) (fun _ _ ↦ by positivity)
+    (Finset.mem_univ i)
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hi.trans h)
 
 /-- An `L²` bound `‖A v‖² ≤ C² ‖v‖²` for every `v`, `C ≥ 0`, bounds the operator norm: `‖A‖ ≤ C`
 (also for rectangular `A`). -/

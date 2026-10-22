@@ -569,7 +569,7 @@ theorem exists_strip_mul_le_sum_norm_complexSchurSymbol_mulVec_sq
   have hδ : 0 ≤ δ := by positivity
   have hδc : δ ≤ √C * t / 2 := by
     calc δ ≤ L * (√C / (2 * L) * m) := by
-          show L * (κ * m) ≤ _
+          change L * (κ * m) ≤ _
           gcongr
           exact min_le_right _ _
       _ = √C * m / 2 := by field_simp

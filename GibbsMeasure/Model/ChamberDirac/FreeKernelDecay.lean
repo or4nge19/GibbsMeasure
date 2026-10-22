@@ -98,7 +98,7 @@ theorem mem_complexInvertibleDomain_add_two_pi_mul {m : ℂ} {z : Fin (n + 1) �
     (j : Fin (n + 1) → ℤ) :
     (m, z + fun μ ↦ 2 * Real.pi * (j μ : ℂ)) ∈ complexInvertibleDomain γ w ρ ↔
       (m, z) ∈ complexInvertibleDomain γ w ρ := by
-  simp only [complexInvertibleDomain, complexHeavyDomain, Set.mem_inter_iff, Set.mem_setOf_eq,
+  simp only [complexInvertibleDomain, complexHeavyDomain, Set.mem_inter_iff, Set.mem_ofPred_eq,
     Set.mem_preimage, complexChamberSymbol_add_two_pi_mul, complexSchurSymbol_add_two_pi_mul]
 
 /-- **The invertible domain contains the strip** `|Im z_μ| ≤ κ m` for `0 < m ≤ 1`: reduce `Re z` to
@@ -534,7 +534,7 @@ theorem exists_norm_freeKernelBlock_chamberNeighbor_sub_le (hn : 1 ≤ n)
           ext j
           rcases eq_or_ne j (x.2.right 0) with rfl | hj <;> simp [*]
         rw [this]
-        show x.1 + _ - x'.1 = (x.1 - x'.1) + _
+        change x.1 + _ - x'.1 = (x.1 - x'.1) + _
         abel
     · refine ⟨0, by simp, ?_, fun h ↦ absurd rfl h⟩
       rw [chamberNeighbor_fst_of_ne _ x hi, add_zero]

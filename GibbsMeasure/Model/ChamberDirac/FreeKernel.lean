@@ -1059,7 +1059,7 @@ theorem exists_norm_mFourierCoeff_le_exp_of_order {G : Type*} [NormedAddCommGrou
   obtain ⟨C₀, hC₀, hT⟩ := exists_norm_mFourierCoeff_le_of_order (G := G) (n := n) k hα hq hqk
   have hπ := Real.pi_pos
   refine ⟨C₀, hC₀, fun {F} {S} hS hF hper κ m C hκ hm hmem hb g hg ↦ ?_⟩
-  have hb0 := hb 0 (fun μ ↦ by simp; positivity)
+  have hb0 := hb 0 (fun μ ↦ by rw [Pi.zero_apply, abs_zero]; positivity)
   simp only [Pi.zero_apply, Complex.ofReal_zero, zero_mul, add_zero] at hb0
   obtain ⟨hint, hdec⟩ := hT hS hF m C hb0 g hg
   refine ⟨hint, fun c ↦ ?_⟩
@@ -1090,7 +1090,7 @@ theorem exists_norm_mFourierCoeff_le_exp_of_order {G : Type*} [NormedAddCommGrou
     · simp only [sh, Pi.single_eq_same, t₀]
       rw [mul_div_cancel₀ _ (by positivity), abs_neg, abs_mul, hσ, mul_one,
         abs_of_nonneg (by positivity)]
-    · simp [sh, Pi.single_eq_of_ne hν]; positivity
+    · simp only [sh, Pi.single_eq_of_ne hν, abs_zero]; positivity
   -- the shifted symbol and its torus function
   set a : ℂ × (Fin (n + 1) → ℂ) := ((0 : ℂ), fun ν ↦ (sh ν : ℂ) * Complex.I)
   set F' : ℂ × (Fin (n + 1) → ℂ) → G := fun p ↦ F (p + a)
@@ -1129,12 +1129,12 @@ theorem exists_norm_mFourierCoeff_le_exp_of_order {G : Type*} [NormedAddCommGrou
     intro y hy0 hy
     obtain ⟨h1, h2, h3⟩ := hb sh hsh y hy0 hy
     refine ⟨?_, ?_, ?_⟩
-    · show _ + a ∈ S
+    · change _ + a ∈ S
       rwa [hpa]
-    · show ‖F (_ + a)‖ ≤ _
+    · change ‖F (_ + a)‖ ≤ _
       rwa [hpa]
     · rw [show F' = fun p ↦ F (p + a) from rfl, iteratedFDeriv_comp_add_right']
-      show ‖iteratedFDeriv ℂ k F (((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) + a)‖ ≤ _
+      change ‖iteratedFDeriv ℂ k F (((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) + a)‖ ≤ _
       rw [hpa]
       exact h3
   have hdec' := (hT hS' hF' m C hb' g' hg').2 c
@@ -1159,7 +1159,7 @@ theorem exists_norm_mFourierCoeff_le_exp_of_order {G : Type*} [NormedAddCommGrou
         simp only [Function.comp_apply, Complex.ofReal_zero, zero_mul, add_zero]
         exact hg y
     rw [this]
-    exact hcontR 0 fun ν ↦ by simp; positivity
+    exact hcontR 0 fun ν ↦ by rw [Pi.zero_apply, abs_zero]; positivity
   have hg'c : Continuous g' := UnitAddTorus.continuous_descend hFy_per (hcontR sh hsh)
   -- the one-variable slices
   set ins : (Fin n → ℝ) → ℂ → Fin (n + 1) → ℂ := fun y w ↦
@@ -1187,7 +1187,8 @@ theorem exists_norm_mFourierCoeff_le_exp_of_order {G : Type*} [NormedAddCommGrou
       · simp only [ins, Fin.insertNth_apply_succAbove]
         simp only [Complex.mul_im, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat,
           Complex.ofReal_re]
-        simp
+        simp only [Complex.mul_re, Complex.re_ofNat, Complex.ofReal_re, Complex.im_ofNat,
+          Complex.ofReal_im, mul_zero, sub_zero, zero_mul, add_zero, abs_zero]
         positivity
   have hcd : ∀ y : Fin n → ℝ, Differentiable ℂ fun w : ℂ ↦
       ((m : ℂ), fun ν ↦ 2 * Real.pi * ins y w ν) := fun y ↦ by

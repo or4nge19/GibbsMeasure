@@ -310,7 +310,7 @@ theorem exists_norm_freeKernelBlock_sub_le_holder (hγ : ∀ μ, (γ μ).IsHermi
         norm_num
         ring
       have hC1K : C1 ≤ K := (le_max_left _ _).trans (le_max_left _ _)
-      show 10 * C1 * (1 + ‖y.1 - x'.1‖) ^ (-3 : ℝ) ≤ 10 * K * (8 * (1 + r) ^ (-3 : ℝ))
+      change 10 * C1 * (1 + ‖y.1 - x'.1‖) ^ (-3 : ℝ) ≤ 10 * K * (8 * (1 + r) ^ (-3 : ℝ))
       rw [← h8]
       gcongr
     have hxbox : ∀ μ, (x.1 μ ≤ x.1 μ ∧ x.1 μ ≤ z.1 μ) ∨ (z.1 μ ≤ x.1 μ ∧ x.1 μ ≤ x.1 μ) :=
