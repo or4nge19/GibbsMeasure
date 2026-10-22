@@ -199,6 +199,205 @@ theorem properTimeKernel_eq_re_tsum {lam m : ℝ} (hm : 0 < m)
   rw [pow_succ]
   ring
 
+/-! ### The weighted bounds of the shifted family, summed over the orders and the pairs -/
+
+omit [DecidableEq ι] in
+/-- **The pointed Hessian kernels of the shifted family, weighted by the logarithmic series, are
+summable over the orders and the pairs of links**, uniformly in the displacement set: there are
+`C ≥ 0` and a summable weight `w` on the pairs with
+`‖(-1)^{N+1}/(N c^N)‖ ‖hessNWith S N l l'‖ ≤ C N ν^{N-2}/c^N w(l, l')`, `ν < c`. -/
+theorem exists_norm_coeff_mul_hessNWith_le {lam m : ℝ} (hm : 0 < m)
+    (hμ : (F.addScalar (-(lam : ℂ))).zeroNorm ≤ lam) :
+    ∃ (C ν : ℝ) (w : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι → ℝ), 0 ≤ C ∧ 0 ≤ ν ∧
+      ν < m + lam ∧ (∀ p, 0 ≤ w p) ∧ Summable w ∧
+      ∀ (S : Set (ι → ℤ)) (N : ℕ) (p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι),
+        ‖(-1 : ℂ) ^ (N + 1) / (N * (((m + lam : ℝ)) : ℂ) ^ N)‖ *
+          ‖(F.addScalar (-(lam : ℂ))).hessNWith S N p.1 p.2‖ ≤
+            C * ((N : ℝ) * ν ^ (N - 2) / (m + lam) ^ N) * w p := by
+  set G := F.addScalar (-(lam : ℂ))
+  set c := m + lam
+  set μ := G.zeroNorm
+  have hμ0 : 0 ≤ μ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hlam : 0 ≤ lam := hμ0.trans hμ
+  have hc : 0 < c := by positivity
+  have hμc : μ < c := by linarith
+  obtain ⟨D, hD, hb⟩ := G.exists_norm_hessNWith_le
+  obtain ⟨R, Γ, hR, -, hv, hγ, -⟩ := G.exists_bounds
+  set q₀ := 1 + (c - μ) / (2 * c)
+  have hq₀ : 1 ≤ q₀ := by
+    have : 0 ≤ (c - μ) / (2 * c) := div_nonneg (by linarith) (by positivity)
+    linarith
+  have hνc : μ * q₀ < c := by
+    have h1 : μ * ((c - μ) / (2 * c)) ≤ (c - μ) / 2 := by
+      rw [show μ * ((c - μ) / (2 * c)) = (μ / c) * ((c - μ) / 2) by field_simp]
+      have : μ / c ≤ 1 := (div_le_one hc).2 hμc.le
+      nlinarith [show 0 ≤ (c - μ) / 2 by linarith]
+    have : μ * q₀ = μ + μ * ((c - μ) / (2 * c)) := by simp only [q₀]; ring
+    linarith
+  set δ := Real.log q₀ / (2 * (R + 1))
+  have hδ : 0 ≤ δ := div_nonneg (Real.log_nonneg hq₀) (by positivity)
+  have hq : Real.exp (2 * δ * (R + 1)) = q₀ := by
+    rw [show 2 * δ * (R + 1) = Real.log q₀ by simp only [δ]; field_simp, Real.exp_log
+      (by linarith)]
+  have hv' : ∀ m, oneNorm (G.v m) ≤ R + 1 := fun m ↦ (hv m).trans (by linarith)
+  have hγ' : ∀ m, ∀ l ∈ (G.γ m).support, oneNorm l.site ≤ R + 1 :=
+    fun m l hl ↦ (hγ m l hl).trans (by linarith)
+  refine ⟨D * q₀ ^ 3, μ * q₀, fun p ↦ Real.exp (-(δ * (oneNorm p.1.site + oneNorm p.2.site))),
+    by positivity, by positivity, hνc, fun p ↦ (Real.exp_pos _).le, ?_, fun S N p ↦ ?_⟩
+  · rcases hδ.lt_or_eq with hδ0 | hδ0
+    · have h1 := summable_exp_neg_mul_oneNorm_site (ι := ι) hδ0
+      refine (h1.mul_of_nonneg h1 (fun _ ↦ (Real.exp_pos _).le)
+        (fun _ ↦ (Real.exp_pos _).le)).congr fun p ↦ ?_
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    · exfalso
+      -- `δ = 0` forces `q₀ = 1`, i.e. `c = μ`
+      have : Real.log q₀ = 0 := by
+        have h2 : (2 * (R + 1)) ≠ 0 := by positivity
+        have := hδ0.symm
+        simp only [δ, div_eq_zero_iff, h2, or_false] at this
+        exact this
+      have hq1 : q₀ = 1 := by
+        rcases Real.log_eq_zero.1 this with h | h | h
+        · linarith
+        · exact h
+        · linarith
+      have : (c - μ) / (2 * c) = 0 := by simp only [q₀] at hq1; linarith
+      rw [div_eq_zero_iff] at this
+      rcases this with h | h
+      · linarith
+      · linarith
+  · have hw := G.norm_hessNWith_le_weighted S (by linarith : (0 : ℝ) ≤ R + 1) hv' hγ' hμ0 hD hδ
+      (hb S) N p.1 p.2
+    rw [hq] at hw
+    rcases Nat.eq_zero_or_pos N with rfl | hN
+    · simp
+    · have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
+      have hcoef : ‖(-1 : ℂ) ^ (N + 1) / (N * (((m + lam : ℝ)) : ℂ) ^ N)‖ = 1 / (N * c ^ N) := by
+        rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, norm_mul, Complex.norm_natCast,
+          norm_pow, Complex.norm_real, Real.norm_of_nonneg hc.le]
+      rw [hcoef]
+      calc 1 / (N * c ^ N) * ‖G.hessNWith S N p.1 p.2‖
+          ≤ 1 / (N * c ^ N) * (D * q₀ ^ 3 *
+              Real.exp (-(δ * (oneNorm p.1.site + oneNorm p.2.site))) *
+                ((N : ℝ) ^ 2 * (μ * q₀) ^ (N - 2))) :=
+            mul_le_mul_of_nonneg_left hw (by positivity)
+        _ = D * q₀ ^ 3 * ((N : ℝ) * (μ * q₀) ^ (N - 2) / c ^ N) *
+              Real.exp (-(δ * (oneNorm p.1.site + oneNorm p.2.site))) := by
+            field_simp
+
+omit [DecidableEq ι] in
+/-- **No word of length `N` winds around the torus if `N R < M`**: the winding kernel vanishes. -/
+theorem hessNWith_wind_eq_zero {M : ℕ} {R : ℝ} (hv : ∀ m, oneNorm (F.v m) ≤ R) {N : ℕ}
+    (hN : N * R < M) (l l' : LatticeLink (ι → ℤ) ι) :
+    F.hessNWith {u | torusProj M u = 0 ∧ u ≠ 0} N l l' = 0 := by
+  refine Finset.sum_eq_zero fun w _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦
+    absurd (eq_zero_of_torusProj_eq_zero h1 ((F.oneNorm_wordSum_le hv w).trans_lt hN)) h2
+
 end LinkFamily
+
+/-! ### Torus kernels of summable kernels -/
+
+/-- **Summing torus kernels over the orders**: for kernels `k N` with
+`∑_{N, l, l'} ‖a_N‖ ‖k N l l'‖ < ∞`, the torus kernel of `∑_N a_N k N` is
+`∑_N a_N` times the torus kernels. -/
+theorem tsum_mul_pointedTorusKernel {M : ℕ}
+    {k : ℕ → LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℂ} {a : ℕ → ℂ}
+    (h : Summable fun x : ℕ × (LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι) ↦
+      ‖a x.1‖ * ‖k x.1 x.2.1 x.2.2‖) (b b' : LatticeLink (ι → ZMod M) ι) :
+    ∑' N, a N * pointedTorusKernel M (k N) b b' =
+      pointedTorusKernel M (fun l l' ↦ ∑' N, a N * k N l l') b b' := by
+  set f : ℕ → LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι → ℂ :=
+    fun N p ↦ if TorusPair M b b' p then a N * k N p.1 p.2 else 0
+  have hf : Summable (Function.uncurry f) := by
+    refine Summable.of_norm_bounded h fun x ↦ ?_
+    simp only [Function.uncurry, f]
+    split_ifs
+    · rw [norm_mul]
+    · rw [norm_zero]
+      positivity
+  have h₁ (N : ℕ) : Summable (f N) := hf.prod_factor N
+  have h₂ (p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι) : Summable fun N ↦ f N p := by
+    have := hf.comp_injective (i := fun N : ℕ ↦ (N, p)) fun _ _ h ↦ (Prod.ext_iff.1 h).1
+    exact this
+  calc ∑' N, a N * pointedTorusKernel M (k N) b b' = ∑' N, ∑' p, f N p := by
+        refine tsum_congr fun N ↦ ?_
+        rw [pointedTorusKernel, ← tsum_mul_left]
+        refine tsum_congr fun p ↦ ?_
+        simp only [f, mul_ite, mul_zero]
+    _ = ∑' p, ∑' N, f N p := (hf.tsum_comm' h₁ h₂).symm
+    _ = _ := by
+        rw [pointedTorusKernel]
+        refine tsum_congr fun p ↦ ?_
+        simp only [f]
+        split_ifs <;> simp
+
+/-- The norm of a torus kernel is at most the `ℓ¹` norm of the pointed kernel. -/
+theorem norm_pointedTorusKernel_le {M : ℕ}
+    {K : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℂ}
+    (hK : Summable fun p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι ↦ ‖K p.1 p.2‖)
+    (b b' : LatticeLink (ι → ZMod M) ι) :
+    ‖pointedTorusKernel M K b b'‖ ≤ ∑' p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι,
+      ‖K p.1 p.2‖ := by
+  have hle (p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι) :
+      ‖if TorusPair M b b' p then K p.1 p.2 else 0‖ ≤ ‖K p.1 p.2‖ := by
+    split_ifs
+    · exact le_rfl
+    · rw [norm_zero]
+      exact norm_nonneg _
+  have hs : Summable fun p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι ↦
+      ‖if TorusPair M b b' p then K p.1 p.2 else 0‖ :=
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle hK
+  exact (norm_tsum_le_tsum_norm hs).trans (hs.tsum_le_tsum hle hK)
+
+/-- **The total kernel on the torus is the torus kernel**: for a summable real kernel `K`,
+`K^T(b, b') = ∑_{(l, l') ↦ (b, b')} K(l, l')`. -/
+theorem torusTotalKernel_eq_tsum {M : ℕ} [NeZero M]
+    {K : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ}
+    (hK : Summable fun p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι ↦ K p.1 p.2)
+    (b b' : LatticeLink (ι → ZMod M) ι) :
+    torusTotalKernel M K b b' = ∑' p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι,
+      if TorusPair M b b' p then K p.1 p.2 else 0 := by
+  classical
+  set e : {u : ι → ℤ // torusProj M u = b'.site - b.site} × (ι → ℤ) →
+      LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι :=
+    fun q ↦ (⟨q.2, b.dir⟩, ⟨q.2 + q.1.1, b'.dir⟩)
+  have he : Function.Injective e := by
+    rintro ⟨⟨u, hu⟩, x⟩ ⟨⟨u', hu'⟩, x'⟩ h
+    simp only [e, Prod.mk.injEq, LatticeLink.mk.injEq, and_true] at h
+    obtain ⟨rfl, h2⟩ := h
+    have : u = u' := add_left_cancel h2
+    subst this
+    rfl
+  have hrange : Set.range e = {p | TorusPair M b b' p} := by
+    ext p
+    simp only [Set.mem_range, Set.mem_ofPred_eq, TorusPair]
+    constructor
+    · rintro ⟨⟨⟨u, hu⟩, x⟩, rfl⟩
+      simpa [e] using hu
+    · rintro ⟨h1, h2, h3⟩
+      refine ⟨⟨⟨p.2.site - p.1.site, h3⟩, p.1.site⟩, ?_⟩
+      obtain ⟨⟨x, μ⟩, ⟨x', ν⟩⟩ := p
+      simp only at h1 h2
+      subst h1 h2
+      simp [e]
+  have hs := hK.comp_injective he
+  rw [torusTotalKernel, latticePeriodise]
+  simp only [transKernelD]
+  calc ∑' u : {u : ι → ℤ // torusProj M u = b'.site - b.site},
+        ∑' x : ι → ℤ, K ⟨x, b.dir⟩ ⟨x + (u : ι → ℤ), b'.dir⟩
+      = ∑' q, K (e q).1 (e q).2 := (hs.tsum_prod' fun u ↦ hs.prod_factor u).symm
+    _ = ∑' p : Set.range e, K p.1.1 p.1.2 :=
+        (tsum_range (fun p ↦ K p.1 p.2) he).symm
+    _ = _ := by
+        rw [tsum_subtype (Set.range e) (fun p ↦ K p.1 p.2)]
+        refine tsum_congr fun p ↦ ?_
+        rw [Set.indicator_apply, hrange]
+        by_cases h : TorusPair M b b' p
+        · simp [h]
+        · simp [h]
+
+
 
 end LatticeGauge
