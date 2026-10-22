@@ -26,6 +26,8 @@ setting different boxes carry different plaquette bounds `δ`.
   (`covariantCornerBoxEnergy_gaugeTransform`).
 
 **Results.**
+* `norm_pathHolonomy_sub_one_le`: a transport along `m` links each within `η` of `1` is within
+  `m η` of `1`.
 * `norm_pathHolonomy_cons_sub_append_le_of_forall_take`: **localized discrete Stokes**. If
   exchanging a step `a` with the `k`-th letter of a word `w`, at the site reached by the first
   `k` letters, changes the transport by at most `δ` for every `k`, then moving `a` past `w`
@@ -120,6 +122,29 @@ theorem norm_pathHolonomy_pair_true_sub (x : X) (α β : ι) :
   rw [CStarRing.norm_coe_unitary_sub]
   congr 3
   simp [squareHolonomy, stepTransport, stepTarget, mul_assoc]
+
+/-- **A transport along links close to `1` is close to `1`**: if every link traversed by the
+path is within `η` of `1`, the transport is within `|w| η` of `1`. -/
+theorem norm_pathHolonomy_sub_one_le {η : ℝ} {x : X} {w : List (ι × Bool)}
+    (h : ∀ l ∈ pathLinks e x w, ‖((U l : unitary A) : A) - 1‖ ≤ η) :
+    ‖((pathHolonomy e U x w : unitary A) : A) - 1‖ ≤ w.length * η := by
+  induction w generalizing x with
+  | nil => simp
+  | cons s w ih =>
+    simp only [pathLinks_cons, List.mem_cons, forall_eq_or_imp] at h
+    have h1 : ‖((stepTransport e U x s : unitary A) : A) - 1‖ ≤ η := by
+      obtain ⟨μ, _ | _⟩ := s
+      · simp only [stepTransport, stepLink, Bool.false_eq_true, ite_false] at h ⊢
+        rw [CStarRing.norm_coe_unitary_inv_sub_one]
+        exact h.1
+      · simpa [stepTransport, stepLink] using h.1
+    have h2 := CStarRing.norm_coe_unitary_mul_mul_sub_one_le (stepTransport e U x s)
+      (pathHolonomy e U (stepTarget e x s) w) 1
+    simp only [mul_one, OneMemClass.coe_one, sub_self, norm_zero, add_zero] at h2
+    rw [pathHolonomy_cons]
+    calc _ ≤ _ := h2
+      _ ≤ η + w.length * η := add_le_add h1 (ih h.2)
+      _ = (s :: w).length * η := by simp only [List.length_cons]; push_cast; ring
 
 end Swap
 
