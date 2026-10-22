@@ -492,30 +492,6 @@ theorem support_wordChain_subset {N : ℕ} (w : Fin N → K) :
     (F.wordChain 0 w).support ⊆ F.wordSupport N :=
   fun _ hl ↦ Finset.mem_biUnion.2 ⟨w, Finset.mem_univ _, hl⟩
 
-theorem hessN_eq_zero_of_notMem {N : ℕ} {l l' : LatticeLink (ι → ℤ) ι}
-    (h : l ∉ F.wordSupport N ∨ l' ∉ F.wordSupport N) : F.hessN N l l' = 0 := by
-  refine Finset.sum_eq_zero fun w _ ↦ ?_
-  split_ifs
-  · rcases h with h | h
-    · rw [Finsupp.notMem_support_iff.1 fun hl ↦ h (F.support_wordChain_subset w hl)]
-      simp
-    · rw [Finsupp.notMem_support_iff.1 fun hl ↦ h (F.support_wordChain_subset w hl)]
-      simp
-  · rfl
-
-open Classical in
-/-- **The pointed Hessian kernel of the words with displacement in `S`**:
-`-∑_{w : v_w ∈ S} γ_w(b) γ_w(b') tr M_w`; `S = {0}` is `hessN` (`hessNWith_singleton_zero`), the
-words winding around the torus are `S = Mℤ^ι ∖ 0` (`torusWindN_eq_pointedTorusKernel`). -/
-noncomputable def hessNWith (S : Set (ι → ℤ)) (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι) : ℂ :=
-  ∑ w : Fin N → K, if wordSum F.v w ∈ S then
-    -((wordProd F.M w).trace * (F.wordChain 0 w b : ℂ) * (F.wordChain 0 w b' : ℂ)) else 0
-
-omit [DecidableEq ι] in
-theorem hessNWith_singleton_zero (N : ℕ) : F.hessNWith {0} N = F.hessN N := by
-  funext b b'
-  simp [hessNWith, hessN]
-
 theorem hessNWith_eq_zero_of_notMem (S : Set (ι → ℤ)) {N : ℕ} {l l' : LatticeLink (ι → ℤ) ι}
     (h : l ∉ F.wordSupport N ∨ l' ∉ F.wordSupport N) : F.hessNWith S N l l' = 0 := by
   refine Finset.sum_eq_zero fun w _ ↦ ?_
@@ -526,6 +502,11 @@ theorem hessNWith_eq_zero_of_notMem (S : Set (ι → ℤ)) {N : ℕ} {l l' : Lat
     · rw [Finsupp.notMem_support_iff.1 fun hl ↦ h (F.support_wordChain_subset w hl)]
       simp
   · rfl
+
+theorem hessN_eq_zero_of_notMem {N : ℕ} {l l' : LatticeLink (ι → ℤ) ι}
+    (h : l ∉ F.wordSupport N ∨ l' ∉ F.wordSupport N) : F.hessN N l l' = 0 := by
+  rw [← hessNWith_singleton_zero]
+  exact F.hessNWith_eq_zero_of_notMem {0} h
 
 end LinkFamily
 
