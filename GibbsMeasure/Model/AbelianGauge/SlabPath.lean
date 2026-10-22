@@ -444,6 +444,71 @@ noncomputable def slabData (x : Configuration e' r 1) (w : SlabVar e' r L)
     fun l ↦ stepField e' r (slabSlices x w x' l.castSucc) (slabSlices x w x' l.succ)
       (slabPath x w l).2.1 (slabPath x w l).2.2)
 
+theorem measurable_slabPath :
+    Measurable fun u : Configuration e' r 1 × SlabVar e' r L ↦ slabPath u.1 u.2 := by
+  refine Measurable.of_eval fun l ↦ ?_
+  induction l using Fin.cases with
+  | zero => exact measurable_fst.prodMk measurable_snd.fst
+  | succ l => exact (measurable_pi_apply l).comp measurable_snd.snd
+
+theorem measurable_slabSlices :
+    Measurable fun u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 ↦
+      slabSlices u.1.1 u.1.2 u.2 := by
+  refine Measurable.of_eval fun m ↦ ?_
+  induction m using Fin.lastCases with
+  | last =>
+    simp only [slabSlices, Fin.snoc_last]
+    exact measurable_snd
+  | cast l =>
+    simp only [slabSlices, Fin.snoc_castSucc]
+    exact ((measurable_pi_apply l).comp (measurable_slabPath.comp measurable_fst)).fst
+
+theorem measurable_slabData [Finite Y] (hr : r ≠ 0) :
+    Measurable fun u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 ↦
+      slabData u.1.1 u.1.2 u.2 := by
+  have hP := measurable_slabPath (e' := e') (r := r) (L := L)
+  have hS := measurable_slabSlices (e' := e') (r := r) (L := L)
+  have hl : ∀ l : Fin (L + 1), Measurable fun u : (Configuration e' r 1 × SlabVar e' r L) ×
+      Configuration e' r 1 ↦ slabPath u.1.1 u.1.2 l := fun l ↦
+    (measurable_pi_apply l).comp (hP.comp measurable_fst)
+  have h2 : Measurable fun u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 ↦
+      fun (l : Fin (L + 1)) (v : CubicalCell Y (Fin n) 0) ↦
+        ((slabPath u.1.1 u.1.2 l).2.1 v : AddCircle r) :=
+    Measurable.of_eval fun l ↦ Measurable.of_eval fun v ↦ AddCircle.measurable_mk'.comp
+      ((measurable_pi_apply v).comp (hl l).snd.fst)
+  have h3 : Measurable fun u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 ↦
+      fun l : Fin (L + 1) ↦ stepField e' r (slabSlices u.1.1 u.1.2 u.2 l.castSucc)
+        (slabSlices u.1.1 u.1.2 u.2 l.succ) (slabPath u.1.1 u.1.2 l).2.1
+        (slabPath u.1.1 u.1.2 l).2.2 :=
+    Measurable.of_eval fun l ↦ (measurable_stepField (e' := e') hr).comp
+      (f := fun u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 ↦
+        ((slabSlices u.1.1 u.1.2 u.2 l.castSucc, slabSlices u.1.1 u.1.2 u.2 l.succ),
+          (slabPath u.1.1 u.1.2 l).2))
+      ((((measurable_pi_apply l.castSucc).comp hS).prodMk
+        ((measurable_pi_apply l.succ).comp hS)).prodMk (hl l).snd)
+  exact hS.prodMk (h2.prodMk h3)
+
+theorem measurableSet_isClosedSlab [Finite Y] (hr : r ≠ 0) :
+    MeasurableSet {u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 |
+      IsClosedSlab e' r u.1.1 u.1.2 u.2} := by
+  have hP := measurable_slabPath (e' := e') (r := r) (L := L)
+  have hS := measurable_slabSlices (e' := e') (r := r) (L := L)
+  have hl : ∀ l : Fin (L + 1), Measurable fun u : (Configuration e' r 1 × SlabVar e' r L) ×
+      Configuration e' r 1 ↦ (slabPath u.1.1 u.1.2 l).2.2 := fun l ↦
+    ((measurable_pi_apply l).comp (hP.comp measurable_fst)).snd.snd
+  have h : {u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 |
+      IsClosedSlab e' r u.1.1 u.1.2 u.2} = ⋂ l : Fin (L + 1),
+        (fun u : (Configuration e' r 1 × SlabVar e' r L) × Configuration e' r 1 ↦
+          ((slabSlices u.1.1 u.1.2 u.2 l.castSucc, slabSlices u.1.1 u.1.2 u.2 l.succ),
+            (slabPath u.1.1 u.1.2 l).2.2)) ⁻¹'
+          {q | IsStep e' r q.1.1 q.1.2 q.2} := by
+    ext u
+    simp [IsClosedSlab]
+  rw [h]
+  exact MeasurableSet.iInter fun l ↦ (measurableSet_isStep (e' := e') hr).preimage
+    ((((measurable_pi_apply l.castSucc).comp hS).prodMk
+      ((measurable_pi_apply l.succ).comp hS)).prodMk (hl l))
+
 end Slab
 
 /-! ### The paths of a torus grouped by slabs -/
