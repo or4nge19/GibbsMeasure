@@ -353,10 +353,11 @@ saddle-point system with a coercive saddle form `γ ‖v‖² ≤ ⟨v, M v⟩`,
 Green's function `G` and the multipliers `Λ`, `G'` have kernels at most `C e^{-ε d}`. -/
 theorem exists_abs_saddle_apply_le (γ σ c δ : ℝ) (κX κY : ℝ → ℝ) (hγ : 0 < γ) (hσ : 0 < σ)
     (hc : 0 ≤ c) (hδ : 0 < δ) (hκX0 : ∀ t, 0 ≤ κX t) (hκY0 : ∀ t, 0 ≤ κY t) :
-    ∃ K ε : ℝ, 0 ≤ K ∧ 0 < ε ∧ ∀ {X Y : Type u} [Fintype X] [Fintype Y] [DecidableEq X]
-      [DecidableEq Y] (p : X → T) (q : Y → T) (E : Matrix X X ℝ) (C : Matrix Y X ℝ),
-      (∀ (s : T) (t : ℝ), 0 < t → ∑ x, Real.exp (-(t * dist s (p x))) ≤ κX t) →
-      (∀ (s : T) (t : ℝ), 0 < t → ∑ y, Real.exp (-(t * dist s (q y))) ≤ κY t) →
+    ∃ K ε : ℝ, 0 ≤ K ∧ 0 < ε ∧ ∀ {X Y T' : Type u} [Fintype X] [Fintype Y] [DecidableEq X]
+      [DecidableEq Y] [PseudoMetricSpace T'] (p : X → T') (q : Y → T') (E : Matrix X X ℝ)
+      (C : Matrix Y X ℝ),
+      (∀ (s : T') (t : ℝ), 0 < t → ∑ x, Real.exp (-(t * dist s (p x))) ≤ κX t) →
+      (∀ (s : T') (t : ℝ), 0 < t → ∑ y, Real.exp (-(t * dist s (q y))) ≤ κY t) →
       (∀ v, γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (saddleForm E C *ᵥ v)) →
       (∀ w, σ * (w ⬝ᵥ w) ≤ w ⬝ᵥ (saddlePropagator E C *ᵥ w)) →
       (∀ x x', |saddleForm E C x x'| ≤ c * Real.exp (-(δ * dist (p x) (p x')))) →
@@ -411,7 +412,7 @@ theorem exists_abs_saddle_apply_le (γ σ c δ : ℝ) (κX κY : ℝ → ℝ) (h
     have : min r₅ ε₁ ≤ ε₁ := min_le_right _ _
     simp only [r₆]; linarith
   refine ⟨c₄ + cM + c₆ + (cS + 1) + c₉, ε, by positivity, hε,
-    fun {X Y} _ _ _ _ p q E C hκX hκY hcoer hσS hMd hCd ↦ ?_⟩
+    fun {X Y T'} _ _ _ _ _ p q E C hκX hκY hcoer hσS hMd hCd ↦ ?_⟩
   set M := saddleForm E C
   set S := saddlePropagator E C
   have hK : ∀ k, k ≤ c₄ + cM + c₆ + (cS + 1) + c₉ → 0 ≤ k → ∀ d : ℝ, 0 ≤ d → ∀ ρ, ε ≤ ρ →
@@ -486,6 +487,33 @@ theorem exists_abs_saddle_apply_le (γ σ c δ : ℝ) (κX κY : ℝ → ℝ) (h
   · rw [saddleGreenMultiplier, Matrix.neg_apply, abs_neg]
     refine (h₉ y x).trans (hK _ (by linarith) hc₉ _ dist_nonneg _ ?_)
     exact (min_le_right _ _).trans (min_le_right _ _)
+
+/-- **The Schur test for decaying kernels**: `|F i j| ≤ a e^{-α d(p i, q j)}` with exponential sums
+over the rows at most `κJ` and over the columns at most `κI` gives
+`∑ᵢ (F v)ᵢ² ≤ a² κJ κI ∑ⱼ vⱼ²`. -/
+theorem sum_sq_mulVec_le_of_abs_apply_le_exp {I J : Type*} [Fintype I] [Fintype J] (p : I → T)
+    (q : J → T) {F : Matrix I J ℝ} {a α κI κJ : ℝ} (ha : 0 ≤ a)
+    (hF : ∀ i j, |F i j| ≤ a * Real.exp (-(α * dist (p i) (q j))))
+    (hκJ : ∀ i, ∑ j, Real.exp (-(α * dist (p i) (q j))) ≤ κJ)
+    (hκI : ∀ j, ∑ i, Real.exp (-(α * dist (p i) (q j))) ≤ κI) (hκJ0 : 0 ≤ κJ) (v : J → ℝ) :
+    ∑ i, (F *ᵥ v) i ^ 2 ≤ a ^ 2 * κJ * κI * ∑ j, v j ^ 2 := by
+  have h := sum_norm_sq_mulVec_le_of_row_col_sum_le (𝕜 := ℝ) (A := F) (R := a * κJ)
+    (C := a * κI) (by positivity)
+    (fun i ↦ by
+      simp only [Real.norm_eq_abs]
+      calc ∑ j, |F i j| ≤ ∑ j, a * Real.exp (-(α * dist (p i) (q j))) :=
+            sum_le_sum fun j _ ↦ hF i j
+        _ = a * ∑ j, Real.exp (-(α * dist (p i) (q j))) := by rw [mul_sum]
+        _ ≤ a * κJ := mul_le_mul_of_nonneg_left (hκJ i) ha)
+    (fun j ↦ by
+      simp only [Real.norm_eq_abs]
+      calc ∑ i, |F i j| ≤ ∑ i, a * Real.exp (-(α * dist (p i) (q j))) :=
+            sum_le_sum fun i _ ↦ hF i j
+        _ = a * ∑ i, Real.exp (-(α * dist (p i) (q j))) := by rw [mul_sum]
+        _ ≤ a * κI := mul_le_mul_of_nonneg_left (hκI j) ha) v
+  simp only [Real.norm_eq_abs, sq_abs] at h
+  calc _ ≤ a * κJ * (a * κI) * ∑ j, v j ^ 2 := h
+    _ = _ := by ring
 
 end Decay
 
