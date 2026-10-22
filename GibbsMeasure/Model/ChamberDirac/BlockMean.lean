@@ -36,7 +36,10 @@ blocks of photon sites, which includes the cluster mean) and phases `φ : V → 
   `Q♯ Q = Π` (`blockLift_mul_blockAverage`), `Qᴴ = N⁻¹ Q♯` for blocks of `N` sites
   (`conjTranspose_blockAverage`); along nested partitions the averages and their reverses
   compose with the product of the phases (`blockAverage_mul_blockAverage`,
-  `blockLift_mul_blockLift`), FBM1's phase cocycle `φ_A(z, c)`.
+  `blockLift_mul_blockLift`), FBM1's phase cocycle `φ_A(z, c)`; with reversed phases,
+  `Q(φ⁻¹)ᵀ = N⁻¹ Q♯(φ)` and `N Q(φ⁻¹)ᵀ Q(φ) = Π` (`transpose_blockAverage_inv`,
+  `smul_transpose_blockAverage_inv_mul_blockAverage`), FBM1's `𝒜♯ = 𝒜(-A)ᵀ` in
+  `K_k = 𝒟_k + b_L 𝒜♯ 𝒜` (`ExteriorAlgebra.blockIntegration_eq`).
 
 ## References
 
@@ -332,6 +335,26 @@ theorem conjTranspose_blockAverage {N : ℕ} (hN : ∀ e, #{v | β v = e} = N) :
   · rw [ite_eq_left h, ite_eq_left h, star_mul', star_inv₀, star_natCast, Complex.star_def,
       mul_comm]
   · rw [ite_eq_right h, ite_eq_right h, star_zero, mul_zero]
+
+omit [DecidableEq V] [Fintype s] in
+/-- **The transpose of the average with reversed phases is the reverse up to the block size**
+(FBM1 `𝒜♯ = 𝒜(-A)ᵀ`): if every block has `N` sites, `Q(φ⁻¹)ᵀ = N⁻¹ Q♯(φ)`. -/
+theorem transpose_blockAverage_inv {N : ℕ} (hN : ∀ e, #{v | β v = e} = N) :
+    (blockAverage (s := s) β fun v ↦ (φ v)⁻¹)ᵀ = ((N : ℂ)⁻¹) • blockLift (s := s) β φ := by
+  ext a b
+  rw [transpose_apply, blockAverage_apply, Matrix.smul_apply, blockLift_apply, smul_eq_mul, hN]
+  by_cases h : β a.1 = b.1 ∧ a.2 = b.2
+  · rw [ite_eq_left h, ite_eq_left h, Circle.coe_inv_eq_conj, mul_comm]
+  · rw [ite_eq_right h, ite_eq_right h, mul_zero]
+
+omit [DecidableEq V] in
+/-- **FBM1's `K_k = 𝒟 + b_L 𝒜♯ 𝒜`**: with `𝒜 = Q(φ)`, `𝒜' = Q(φ⁻¹)` and blocks of `N` sites,
+`N 𝒜'ᵀ 𝒜 = Π`. -/
+theorem smul_transpose_blockAverage_inv_mul_blockAverage [Fintype B] {N : ℕ} (hN0 : N ≠ 0)
+    (hN : ∀ e, #{v | β v = e} = N) :
+    (N : ℂ) • ((blockAverage (s := s) β fun v ↦ (φ v)⁻¹)ᵀ * blockAverage β φ) = blockMean β φ := by
+  rw [transpose_blockAverage_inv β φ hN, Matrix.smul_mul, smul_smul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hN0), one_smul, blockLift_mul_blockAverage]
 
 omit [Fintype V] [DecidableEq V] in
 /-- **The reverses compose along nested partitions** (the phase cocycle of FBM1 §1):
