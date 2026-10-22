@@ -30,7 +30,9 @@ domination of the normalized zero-flux law ([TP] Proposition
 * `shiftedPartition_zeroFlux_lt_top`, `shiftedPartition_zeroFlux_zero_ne_zero`: the zero-flux
   partition function is finite and positive.
 * `zeroFluxLaw`: the zero-flux law of the photon–chamber-fermion law, supported on the exact
-  curvatures `F_N = d C¹` (`exactCurvatures`, `ae_mem_exactCurvatures_zeroFluxLaw`).
+  curvatures `F_N = d C¹` (`exactCurvatures`, `ae_mem_exactCurvatures_zeroFluxLaw`);
+  `zeroFluxLaw_eq_cond`: it is `chamberLaw` conditioned on the zero-flux sector `zeroFluxSet`
+  (W111's `fluxSector = 0`). Its harmonic-average form is `AbelianGauge.ZeroFluxHarmonic`.
 * `isGaussianDominated_map_fieldStrength_zeroFlux_cubicBackground`: **Gaussian domination of the
   zero-flux law** ([TP] Proposition `prop:interacting-zero-flux-domination`), and
   `lintegral_exp_pairing_map_zeroFluxLaw_le`: **[TP] `eq:interacting-zero-flux-Gaussian`**,
