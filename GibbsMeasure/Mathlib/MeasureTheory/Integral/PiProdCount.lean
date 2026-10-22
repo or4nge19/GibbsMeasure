@@ -14,13 +14,15 @@ public import Mathlib.MeasureTheory.Integral.Prod
 
 On `(G × J)^ι`, `J` finite with counting measure, an integrable function integrates to the
 integral over `G^ι` of its sum over the discrete coordinates `j : ι → J`
-(`integral_pi_prod_count`); and an integral over `G^ι` is invariant under a reindexing of the
-factors by an equivalence `ι ≃ κ` (`integral_pi_comp_equiv`).
+(`integral_pi_prod_count`; `lintegral_pi_prod_count` for `ℝ≥0∞`-valued functions); and an
+integral over `G^ι` is invariant under a reindexing of the factors by an equivalence `ι ≃ κ`
+(`integral_pi_comp_equiv`).
 -/
 
 @[expose] public section
 
 open MeasureTheory
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -48,6 +50,23 @@ theorem integral_pi_prod_count [SigmaFinite μ] {J ι : Type*} [Fintype J] [Meas
     Measure.ae_count_iff.1 ((integrable_prod_iff' hint.aestronglyMeasurable).1 hint).1
   rw [integral_finsetSum _ fun j _ ↦ hj j]
   simp only [measureReal_def, Measure.count_singleton, ENNReal.toReal_one, one_smul]
+  rfl
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **A lower integral over `(G × J)^ι` is a lower integral over `G^ι` of a sum over `J^ι`.** -/
+theorem lintegral_pi_prod_count [SigmaFinite μ] {J ι : Type*} [Fintype J] [MeasurableSpace J]
+    [MeasurableSingletonClass J] [Fintype ι] [DecidableEq ι] {F : (ι → G × J) → ℝ≥0∞}
+    (hF : Measurable F) :
+    ∫⁻ x, F x ∂(Measure.pi fun _ ↦ μ.prod Measure.count) =
+      ∫⁻ y, ∑ j : ι → J, F (fun i ↦ (y i, j i)) ∂(Measure.pi fun _ ↦ μ) := by
+  have hmp := measurePreserving_arrowProdEquivProdArrow G J ι (fun _ ↦ μ) (fun _ ↦ Measure.count)
+  rw [Measure.pi_count] at hmp
+  rw [← hmp.symm.lintegral_comp_emb
+    (MeasurableEquiv.arrowProdEquivProdArrow G J ι).symm.measurableEmbedding,
+    lintegral_prod (fun a ↦ F ((MeasurableEquiv.arrowProdEquivProdArrow G J ι).symm a))
+      (hF.comp (MeasurableEquiv.arrowProdEquivProdArrow G J ι).symm.measurable).aemeasurable]
+  refine lintegral_congr fun y ↦ ?_
+  rw [lintegral_count, tsum_fintype]
   rfl
 
 omit [CompleteSpace E] in

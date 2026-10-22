@@ -420,6 +420,14 @@ noncomputable abbrev slabMeasure [Fintype Y] : Measure (SlabVar e' r L) :=
   ((Measure.pi fun _ ↦ boxMeasure₁ r).prod Measure.count).prod
     (Measure.pi fun _ ↦ timeMeasure e' r)
 
+theorem sigmaFinite_timeMeasure [Fintype Y] (hr : 0 < r) : SigmaFinite (timeMeasure e' r) := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  exact Measure.prod.instSigmaFinite
+
+theorem sigmaFinite_slabMeasure [Fintype Y] (hr : 0 < r) : SigmaFinite (slabMeasure e' r L) := by
+  have := sigmaFinite_timeMeasure (e' := e') hr
+  exact Measure.prod.instSigmaFinite
+
 /-- **The path variables of the times of a slab** with the lower mirror `x`. -/
 def slabPath (x : Configuration e' r 1) (w : SlabVar e' r L) : Fin (L + 1) → TimeVar e' r :=
   Fin.cons (x, w.1) w.2
