@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.ResolventWoodbury
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Accretive matrices, block inverses and recovery maps
@@ -21,9 +23,11 @@ identities of complex matrices, proved here at that generality:
   (`Re ⟨u, A u⟩ ≥ 0`) is accretive, since `Re ⟨v, A⁻¹ v⟩ = Re ⟨u, A u⟩` for `v = A u`.
 * `coarse_mul_eq_one`, `coarse_inv_eq`, `re_star_dotProduct_coarse_inv_mulVec_ge`
   ([NL1, eq:rg-step-real-coarse-inverse]): for `G` and `F = G + b Q♯Q` invertible, the coarse
-  matrix `D = b - b² Q F⁻¹ Q♯` has inverse `b⁻¹ + Q G⁻¹ Q♯`; for `b > 0`, `Q♯ = Qᴴ` and `G`
-  accretive, `Re D⁻¹ ≥ b⁻¹`, and `re_star_dotProduct_mulVec_ge_of_inv` turns this into
-  `Re ⟨v, D v⟩ ≥ b⁻¹ ‖D v‖²`.
+  matrix `D = b - b² Q F⁻¹ Q♯` has inverse `b⁻¹ + Q G⁻¹ Q♯` (the case `C = b⁻¹` of the Woodbury
+  identity from two resolvents, `Matrix.coarse_mul_resolvent_eq_one`); for `b > 0`, `Q♯ = Qᴴ`
+  and `G` accretive, `Re D⁻¹ ≥ b⁻¹`, and `re_star_dotProduct_mulVec_ge_of_inv` turns this into
+  `Re ⟨v, D v⟩ ≥ b⁻¹ ‖D v‖²`; `det_coarse_eq` ([TP1, eq:term-free-block-determinant]):
+  `det D = b^{|m|} det G / det F` (Sylvester's identity `Matrix.det_one_sub_mul_comm`).
 * `conjTranspose_add_smul_mul_add_smul`, `sq_mul_re_le_re_star_mulVec_add_smul`,
   `isUnit_det_add_smul`, `sq_mul_re_le_re_inv` ([NL1, prop:rg-step-real-inverses,
   eq:rg-step-real-resolvent]): for `Γ` Hermitian with `Γ² = 1` and `Kᴴ = Γ K Γ`,
@@ -88,23 +92,18 @@ theorem coarse_mul_eq_one {G : Matrix n n ℂ} {Q : Matrix m n ℂ} {Q' : Matrix
     (b • (1 : Matrix m m ℂ) - b ^ 2 • (Q * (G + b • (Q' * Q))⁻¹ * Q')) *
       (b⁻¹ • (1 : Matrix m m ℂ) + Q * G⁻¹ * Q') = 1 := by
   set F := G + b • (Q' * Q)
-  have hSF : F⁻¹ * F = 1 := nonsing_inv_mul F hF
-  have hGG : G * G⁻¹ = 1 := mul_nonsing_inv G hG
-  have key : G⁻¹ - F⁻¹ - b • (F⁻¹ * Q' * Q * G⁻¹) = 0 := by
-    have : F⁻¹ * F * G⁻¹ = G⁻¹ := by rw [hSF, one_mul]
-    calc G⁻¹ - F⁻¹ - b • (F⁻¹ * Q' * Q * G⁻¹) = G⁻¹ - F⁻¹ * F * G⁻¹ := by
-          simp only [F, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, Matrix.mul_assoc, hGG,
-            mul_one]
-          abel
-      _ = 0 := by rw [this, sub_self]
-  calc (b • (1 : Matrix m m ℂ) - b ^ 2 • (Q * F⁻¹ * Q')) * (b⁻¹ • 1 + Q * G⁻¹ * Q')
-      = 1 + b • (Q * (G⁻¹ - F⁻¹ - b • (F⁻¹ * Q' * Q * G⁻¹)) * Q') := by
-        have hb2 : b⁻¹ * b ^ 2 = b := by field_simp
-        simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_add,
-          Matrix.smul_mul, Matrix.mul_smul, smul_sub, smul_smul, Matrix.mul_assoc,
-          Matrix.one_mul, Matrix.mul_one, inv_mul_cancel₀ hb, one_smul, hb2, ← sq]
-        abel
-    _ = 1 := by rw [key, Matrix.mul_zero, Matrix.zero_mul, smul_zero, add_zero]
+  have e : (b • Q') * (b⁻¹ • (1 : Matrix m m ℂ)) * (b • Q) = b • (Q' * Q) := by
+    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_one, smul_smul]
+    rw [inv_mul_cancel₀ hb, mul_one]
+  have h := coarse_mul_resolvent_eq_one (A := F) (Ay := G) (S := F⁻¹) (Sy := G⁻¹) (U := b • Q')
+    (V := b • Q) (C := b⁻¹ • 1) (C' := b • 1) (nonsing_inv_mul F hF) (mul_nonsing_inv F hF)
+    (mul_nonsing_inv G hG) (nonsing_inv_mul G hG) (by rw [e, add_sub_cancel_right])
+    (by rw [smul_mul_smul_comm, Matrix.one_mul, mul_inv_cancel₀ hb, one_smul])
+  convert h using 2
+  · simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, sq]
+  · simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_assoc]
+    rw [show b⁻¹ * (b * (b * b⁻¹)) = 1 by field_simp, one_smul]
 
 /-- The coarse matrix `D = b - b² Q F⁻¹ Q♯` is invertible with inverse `b⁻¹ + Q G⁻¹ Q♯`. -/
 theorem coarse_inv_eq {G : Matrix n n ℂ} {Q : Matrix m n ℂ} {Q' : Matrix n m ℂ} {b : ℂ}
@@ -112,6 +111,26 @@ theorem coarse_inv_eq {G : Matrix n n ℂ} {Q : Matrix m n ℂ} {Q' : Matrix n m
     (b • (1 : Matrix m m ℂ) - b ^ 2 • (Q * (G + b • (Q' * Q))⁻¹ * Q'))⁻¹ =
       b⁻¹ • (1 : Matrix m m ℂ) + Q * G⁻¹ * Q' :=
   inv_eq_right_inv (coarse_mul_eq_one hb hG hF)
+
+/-- **The determinant of the coarse matrix** ([TP1, eq:term-free-block-determinant]): for
+`F = G + b Q♯Q` invertible, `det (b - b² Q F⁻¹ Q♯) = b^{|m|} det G / det F`, by Sylvester's
+identity `det (1 - (b Q) (F⁻¹ Q♯)) = det (1 - F⁻¹ Q♯ b Q) = det (F⁻¹ G)`. -/
+theorem det_coarse_eq {G : Matrix n n ℂ} {Q : Matrix m n ℂ} {Q' : Matrix n m ℂ} {b : ℂ}
+    (hF : IsUnit (G + b • (Q' * Q)).det) :
+    (b • (1 : Matrix m m ℂ) - b ^ 2 • (Q * (G + b • (Q' * Q))⁻¹ * Q')).det =
+      b ^ Fintype.card m * G.det / (G + b • (Q' * Q)).det := by
+  set F := G + b • (Q' * Q)
+  have h1 : b • (1 : Matrix m m ℂ) - b ^ 2 • (Q * F⁻¹ * Q') =
+      b • (1 - (b • Q) * (F⁻¹ * Q')) := by
+    simp only [smul_sub, Matrix.smul_mul, smul_smul, sq, Matrix.mul_assoc]
+  have h2 : 1 - F⁻¹ * Q' * (b • Q) = F⁻¹ * G := by
+    have hG : G = F - b • (Q' * Q) := by simp only [F, add_sub_cancel_right]
+    conv_rhs => rw [hG]
+    rw [Matrix.mul_sub, nonsing_inv_mul F hF, Matrix.mul_smul, Matrix.mul_smul,
+      Matrix.mul_assoc]
+  rw [h1, det_smul, det_one_sub_mul_comm, h2, det_mul, det_nonsing_inv,
+    Ring.inverse_eq_inv', div_eq_mul_inv]
+  ring
 
 /-- **`Re D⁻¹ ≥ b⁻¹`** ([NL1, eq:rg-step-real-coarse-inverse]): for `b > 0`, `Q♯ = Qᴴ` and `G`
 accretive, `Re ⟨v, D⁻¹ v⟩ ≥ b⁻¹ ‖v‖²`. -/
