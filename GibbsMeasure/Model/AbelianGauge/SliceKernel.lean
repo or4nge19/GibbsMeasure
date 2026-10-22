@@ -31,11 +31,17 @@ behind `K^{1/2} K^{1/2} = K` and `(K^{1/2})⋆ = K^{1/2}` ([LP] `eq:slab-electri
 * `halfKernel ζ = gaugeAverage ζ g_{1/2}^♯` and `electricKernel ζ = gaugeAverage ζ g₁^♯`:
   `conj_halfKernel` (`conj κ_ζ(c) = κ_ζ(-c)`) and `integral_halfKernel_mul_halfKernel`
   (`∫ κ_ζ(c - c') κ_ζ(c') dc' = gaugeAverage ζ g₁^♯ c`).
+* **The Bloch-twisted heat kernel** `blochFibre t w = (g_t e^{i⟨w, ·⟩})^♯` of a real twist `w`
+  (`blochGaussian`): bounded by the heat kernel (`norm_blochFibre_le`), Hermitian
+  (`conj_blochFibre`, `conj κ(c) = κ(-c)`), a semigroup (`integral_blochFibre_mul`), and the heat
+  kernel without twist (`blochFibre_zero`).
 
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
   `LPM1`), §5.1: `eq:slab-electric-operators`, `eq:slab-electric-square-root`.
+* [TP] *Terminal measure and pressure* (paper host, `TPM1`), §2:
+  `eq:interacting-zero-flux-Bloch`, the twisted kernels `K_j^ξ`.
 -/
 
 @[expose] public section
@@ -380,6 +386,209 @@ theorem integral_heatFibre_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠ 0) (ht :
   rw [← hreal, ← integral_complex_ofReal]
   push_cast
   rfl
+
+/-! ### The Bloch-twisted heat kernel -/
+
+section Bloch
+
+variable (k) in
+/-- **The twisted Gaussian** `g_t^{⊗}(x) e^{i⟨w, x⟩}` on the real cochains: the product heat kernel
+times the character of a real cochain `w` (the twist). -/
+noncomputable def blochGaussian (t : ℝ≥0) (w x : CubicalCell X ι k → ℝ) : ℂ :=
+  ((∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b) : ℝ) : ℂ) *
+    Complex.exp ((∑ b, w b * x b : ℝ) * Complex.I)
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem enorm_blochGaussian (t : ℝ≥0) (w x : CubicalCell X ι k → ℝ) :
+    ‖blochGaussian k t w x‖ₑ =
+      ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b)) := by
+  rw [blochGaussian, enorm_mul, ← ofReal_norm (Complex.exp _), Complex.norm_exp_ofReal_mul_I,
+    ENNReal.ofReal_one, mul_one, enorm_complex_ofReal, abs_of_nonneg (Finset.prod_nonneg
+      fun b _ ↦ ProbabilityTheory.gaussianPDFReal_nonneg _ _ _)]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem measurable_blochGaussian (t : ℝ≥0) (w : CubicalCell X ι k → ℝ) :
+    Measurable (blochGaussian k t w) := by
+  unfold blochGaussian
+  refine (Complex.measurable_ofReal.comp (Finset.measurable_prod _ fun b _ ↦
+    (ProbabilityTheory.measurable_gaussianPDFReal 0 t).comp (measurable_pi_apply b))).mul ?_
+  have hs : Measurable fun x : CubicalCell X ι k → ℝ ↦ ∑ b, w b * x b := by fun_prop
+  exact Complex.measurable_exp.comp ((Complex.measurable_ofReal.comp hs).mul_const _)
+
+omit [AddCommGroup X] [LinearOrder ι] in
+/-- Without twist the twisted Gaussian is the product heat kernel. -/
+theorem blochGaussian_zero (t : ℝ≥0) (x : CubicalCell X ι k → ℝ) :
+    blochGaussian k t 0 x = ((∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b) : ℝ) : ℂ) := by
+  simp [blochGaussian]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+/-- **The twisted Gaussian is Hermitian**: `g(-x) e^{-i⟨w, x⟩} = conj (g(x) e^{i⟨w, x⟩})`. -/
+theorem blochGaussian_neg (t : ℝ≥0) (w x : CubicalCell X ι k → ℝ) :
+    blochGaussian k t w (-x) = conj (blochGaussian k t w x) := by
+  simp only [blochGaussian, Pi.neg_apply, ProbabilityTheory.gaussianPDFReal_zero_neg, map_mul,
+    Complex.conj_ofReal, ← Complex.exp_conj, Complex.conj_I, mul_neg, Finset.sum_neg_distrib,
+    Complex.ofReal_neg, neg_mul]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+/-- **The twisted Gaussians form a convolution semigroup**:
+`∫ g_s(y - x) e^{i⟨w, y - x⟩} g_t(x) e^{i⟨w, x⟩} dx = g_{s+t}(y) e^{i⟨w, y⟩}`. -/
+theorem integral_blochGaussian_sub_mul {s t : ℝ≥0} (hs : s ≠ 0) (ht : t ≠ 0)
+    (w y : CubicalCell X ι k → ℝ) :
+    ∫ x, blochGaussian k s w (y - x) * blochGaussian k t w x = blochGaussian k (s + t) w y := by
+  have h1 : ∀ x : CubicalCell X ι k → ℝ, blochGaussian k s w (y - x) * blochGaussian k t w x =
+      Complex.exp ((∑ b, w b * y b : ℝ) * Complex.I) *
+        (((∏ b, ProbabilityTheory.gaussianPDFReal 0 s (y b - x b)) *
+          ∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b - (0 : CubicalCell X ι k → ℝ) b) : ℝ) :
+            ℂ) := fun x ↦ by
+    simp only [blochGaussian, Pi.sub_apply, Pi.zero_apply, sub_zero, Complex.ofReal_mul]
+    have he : Complex.exp ((∑ b, w b * (y b - x b) : ℝ) * Complex.I) *
+        Complex.exp ((∑ b, w b * x b : ℝ) * Complex.I) =
+          Complex.exp ((∑ b, w b * y b : ℝ) * Complex.I) := by
+      rw [← Complex.exp_add, ← add_mul, ← Complex.ofReal_add, ← Finset.sum_add_distrib]
+      congr 3
+      refine Finset.sum_congr rfl fun b _ ↦ ?_
+      ring
+    rw [← he]
+    ring
+  simp only [h1]
+  rw [integral_const_mul, integral_complex_ofReal,
+    ProbabilityTheory.integral_prod_gaussianPDFReal_mul_prod_gaussianPDFReal hs ht y 0]
+  simp only [blochGaussian, Pi.zero_apply, sub_zero]
+  ring
+
+variable (e r k) in
+/-- **The Bloch-twisted heat kernel** on the configurations: the complex fibre density
+`(g_t e^{i⟨w, ·⟩})^♯` of the twisted Gaussian (`blochGaussian`). Without twist it is the heat
+kernel `g_t^♯` (`blochFibre_zero`); on the slice configurations, the twist `w = 2π ξ 1_S / r` of a
+cycle `S` gives the twisted electric kernels of the Bloch decomposition of the flux through the
+torus of `S` ([TP] `eq:interacting-zero-flux-Bloch`, the periodized kernels
+`e^{i⟨b_ξ, A' - A⟩} ∏_b g₁(A'(b) - A(b))`). -/
+noncomputable def blochFibre (t : ℝ≥0) (w : CubicalCell X ι k → ℝ) (c : Configuration e r k) : ℂ :=
+  cfibreDensity e r k (blochGaussian k t w) c
+
+theorem fibreDensity_enorm_blochGaussian (t : ℝ≥0) (w : CubicalCell X ι k → ℝ)
+    (c : Configuration e r k) :
+    fibreDensity e r k (fun x ↦ ‖blochGaussian k t w x‖ₑ) c =
+      fibreDensity e r k
+        (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b))) c := by
+  simp only [enorm_blochGaussian]
+
+/-- **The twisted kernel is bounded by the heat kernel**: `‖(g_t e^{i⟨w, ·⟩})^♯‖ ≤ g_t^♯`. -/
+theorem norm_blochFibre_le (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) (w : CubicalCell X ι k → ℝ)
+    (c : Configuration e r k) : ‖blochFibre e r k t w c‖ ≤ heatFibre e r k t c := by
+  have h := enorm_cfibreDensity_le hr.ne' (blochGaussian k t w) c
+  rw [fibreDensity_enorm_blochGaussian] at h
+  rw [← ENNReal.ofReal_le_ofReal_iff (heatFibre_nonneg t c), ofReal_norm, heatFibre,
+    ENNReal.ofReal_toReal (fibreDensity_heat_ne_top hr ht c)]
+  exact h
+
+theorem measurable_blochFibre (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) (w : CubicalCell X ι k → ℝ) :
+    Measurable (blochFibre e r k t w) :=
+  measurable_cfibreDensity hr.ne' (measurable_blochGaussian t w) fun c ↦ by
+    rw [fibreDensity_enorm_blochGaussian]
+    exact fibreDensity_heat_ne_top hr ht c
+
+/-- **Without twist the twisted kernel is the heat kernel.** -/
+theorem blochFibre_zero (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) (c : Configuration e r k) :
+    blochFibre e r k t 0 c = heatFibre e r k t c := by
+  have h := cfibreDensity_ofReal_toReal (e := e) hr.ne'
+    (g := fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b)))
+    (fun x ↦ ENNReal.ofReal_ne_top) c (fibreDensity_heat_ne_top hr ht c)
+  simp only [ENNReal.toReal_ofReal (Finset.prod_nonneg fun b _ ↦
+    ProbabilityTheory.gaussianPDFReal_nonneg _ _ _)] at h
+  rw [blochFibre, heatFibre, ← h]
+  congr 1
+  funext x
+  exact blochGaussian_zero t x
+
+/-- **The twisted kernel is Hermitian**: `conj κ(c) = κ(-c)`. -/
+theorem conj_blochFibre (hr : r ≠ 0) (t : ℝ≥0) (w : CubicalCell X ι k → ℝ)
+    (c : Configuration e r k) : conj (blochFibre e r k t w c) = blochFibre e r k t w (-c) := by
+  rw [blochFibre, blochFibre, conj_cfibreDensity hr, cfibreDensity_neg hr]
+  congr 1
+  funext y
+  rw [blochGaussian_neg]
+
+theorem lintegral_enorm_blochFibre_le (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0)
+    (w : CubicalCell X ι k → ℝ) : ∫⁻ c, ‖blochFibre e r k t w c‖ₑ ≤ 1 := by
+  rw [← lintegral_fibreDensity_heat (e := e) (k := k) hr ht]
+  refine lintegral_mono fun c ↦ ?_
+  have h := enorm_cfibreDensity_le hr.ne' (blochGaussian k t w) c
+  rwa [fibreDensity_enorm_blochGaussian] at h
+
+theorem integrable_blochFibre (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) (w : CubicalCell X ι k → ℝ) :
+    Integrable (blochFibre e r k t w) :=
+  ⟨(measurable_blochFibre hr ht w).aestronglyMeasurable,
+    (lintegral_enorm_blochFibre_le hr ht w).trans_lt ENNReal.one_lt_top⟩
+
+/-- **The twisted heat semigroup on the configurations**:
+`∫ (g_s e^{i⟨w, ·⟩})^♯(c - c'') (g_t e^{i⟨w, ·⟩})^♯(c'') dc'' = (g_{s+t} e^{i⟨w, ·⟩})^♯(c)`. -/
+theorem integral_blochFibre_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠ 0) (ht : t ≠ 0)
+    (w : CubicalCell X ι k → ℝ) (c : Configuration e r k) :
+    ∫ c'', blochFibre e r k s w (c - c'') * blochFibre e r k t w c'' =
+      blochFibre e r k (s + t) w c := by
+  have hsub := measurable_sub_configuration (e := e) (k := k) hr.ne'
+  have hφ : Measurable fun c'' ↦ blochFibre e r k s w (c - c'') :=
+    (measurable_blochFibre hr hs w).comp (hsub.comp (measurable_const.prodMk measurable_id))
+  have hint : ∫⁻ x, ‖blochGaussian k t w x‖ₑ ≠ ∞ := by
+    simp only [enorm_blochGaussian]
+    rw [← ofReal_integral_eq_lintegral_ofReal]
+    · exact ENNReal.ofReal_ne_top
+    · exact Integrable.fintype_prod (f := fun _ ↦ ProbabilityTheory.gaussianPDFReal 0 t)
+        fun _ ↦ ProbabilityTheory.integrable_gaussianPDFReal 0 t
+    · exact ae_of_all _ fun x ↦ Finset.prod_nonneg fun b _ ↦
+        ProbabilityTheory.gaussianPDFReal_nonneg _ _ _
+  have h1 := integral_mul_cfibreDensity hr hφ (C := ((√(2 * π * s))⁻¹ *
+      (2 + √(2 * π * s) / r)) ^ Fintype.card (CubicalCell X ι k))
+    (fun c'' ↦ (norm_blochFibre_le hr hs w _).trans (heatFibre_le hr hs _))
+    (measurable_blochGaussian t w) hint fun c ↦ by
+      rw [fibreDensity_enorm_blochGaussian]
+      exact fibreDensity_heat_ne_top hr ht c
+  change ∫ c'', blochFibre e r k s w (c - c'') * cfibreDensity e r k (blochGaussian k t w) c'' = _
+  rw [h1]
+  simp only [blochFibre, cfibreDensity_sub_realShift hr.ne']
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    simp only [cfibreDensity_mk hr.ne']
+    set G : (CubicalCell X ι k → ℤ) → (CubicalCell X ι k → ℝ) → ℂ := fun n x ↦
+      (if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+        blochGaussian k s w ((fun b ↦ A b + r * n b) - x) else 0) * blochGaussian k t w x
+      with hGdef
+    have hG : ∀ x, (∑' n : CubicalCell X ι k → ℤ,
+        if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+          blochGaussian k s w ((fun b ↦ A b + r * n b) - x) else 0) * blochGaussian k t w x =
+        ∑' n, G n x := fun x ↦ by
+      rw [← tsum_mul_right]
+    simp only [hG]
+    have hGm : ∀ n, AEStronglyMeasurable (G n) volume := fun n ↦ by
+      refine Measurable.aestronglyMeasurable ?_
+      simp only [hGdef]
+      split_ifs
+      · exact ((measurable_blochGaussian s w).comp (measurable_const.sub measurable_id)).mul
+          (measurable_blochGaussian t w)
+      · exact measurable_const.mul (measurable_blochGaussian t w)
+    have hGn : ∀ n, ∫⁻ x, ‖G n x‖ₑ = if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+        ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 (s + t) (A b + r * n b))
+        else 0 := fun n ↦ by
+      simp only [hGdef]
+      split_ifs
+      · simp only [enorm_mul, enorm_blochGaussian, Pi.sub_apply]
+        exact ProbabilityTheory.lintegral_ofReal_prod_gaussianPDFReal_mul hs ht _
+      · simp
+    rw [integral_tsum hGm ?_]
+    · refine tsum_congr fun n ↦ ?_
+      simp only [hGdef]
+      split_ifs
+      · exact integral_blochGaussian_sub_mul hs ht w _
+      · simp
+    · simp only [hGn]
+      have h2 := fibreDensity_heat_ne_top (e := e) (t := s + t) hr
+        (fun h ↦ hs (add_eq_zero.1 h).1) ((A, z) : Configuration e r k)
+      rw [fibreDensity_mk hr.ne'] at h2
+      exact h2
+
+end Bloch
 
 /-! ### The half electric kernel -/
 
