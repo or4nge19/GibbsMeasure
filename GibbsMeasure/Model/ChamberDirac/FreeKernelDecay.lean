@@ -22,9 +22,9 @@ FBM1 Proposition 2.3 (`prop:free-chamber-kernel`) on `ℤ^(n+1)`, `n ≥ 1`, uni
 in the `L²` operator norm (`exists_norm_freeKernel_le`); hence
 `|G_m(c)| ≤ 2 C_G E (1 + |c|_∞)^{-n}` (`exists_norm_freeChamberKernel_le`). For FBM1's `n = 2` these
 are the exponents `-2`, `-3`, `-3`. Between chamber sites (`freeKernelBlock`), across a bond
-`x → x^{(i)}`: `|G_m(x^{(i)}, x') - G_m(x, x')| ≤ (2 + 2^{n+1}) C_G (1 + |c - c'|)^{-(n+1)}`
-(`exists_norm_freeKernelBlock_chamberNeighbor_sub_le`, FBM1 (free-bond-difference):
-`10 C_G ≤ 20 C_G` for `n = 2`; stated without `E`), and at mesh `a`:
+`x → x^{(i)}`: `|G_m(x^{(i)}, x') - G_m(x, x')| ≤ (2 + 2^{n+1}) e^κ C_G E (1 + |c - c'|)^{-(n+1)}`
+(`exists_norm_freeKernelBlock_chamberNeighbor_sub_le`, FBM1 (free-bond-difference), `10 e^κ C_G`
+for `n = 2`; `le_mul_of_le_mul_exp_neg` drops `E ≤ 1`), and at mesh `a`:
 `|a^{-n} G_{μa}(c)| ≤ 2 C_G e^{-κ μ a |c|} (a + a|c|)^{-n}` (`exists_norm_meshFreeKernel_le`,
 FBM1 (mesh-free-kernel)).
 
@@ -473,32 +473,30 @@ theorem le_mul_of_le_mul_exp_neg {a C κ m r X : ℝ} (h : a ≤ C * Real.exp (-
     _ ≤ C * X := mul_le_of_le_one_right (by positivity) hE
 
 /-- **FBM1 (free-bond-difference)**: across a bond `x → x^{(i)}` of the chamber graph of
-`ℤ^(n+1)`, `|G_m(x^{(i)}, x') - G_m(x, x')| ≤ (2 + 2^{n+1}) C_G (1 + |c - c'|)^{-(n+1)}`
-(`10 C_G` for `n = 2`; FBM1 states `20 C_G`). An internal bond changes only the heavy part; an
-external bond moves `c` by `±e_μ`. -/
+`ℤ^(n+1)`, `|G_m(x^{(i)}, x') - G_m(x, x')| ≤ (2 + 2^{n+1}) C e^{-κ m |c - c'|}
+(1 + |c - c'|)^{-(n+1)}` with `C = e^κ C_G` (`10 C` for `n = 2`; FBM1 states `20 C_G` using
+`e^{κ m} < √3`). An internal bond changes only the heavy part; an external bond moves `c` by
+`±e_μ`, which costs `e^{κ m} ≤ e^κ` in the exponential factor of the heavy part. -/
 theorem exists_norm_freeKernelBlock_chamberNeighbor_sub_le (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
-    ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ (x x' : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1)))
-      (i : Fin (n + 2)),
+    ∃ κ > 0, ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 →
+      ∀ (x x' : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)),
       ‖freeKernelBlock γ w ρ m (chamberNeighbor (AddMonoidHom.id _) x i) x' -
           freeKernelBlock γ w ρ m x x'‖ ≤
-        (2 + 2 ^ (n + 1)) * C * (1 + ‖x.1 - x'.1‖) ^ (-(n + 1 : ℝ)) := by
+        (2 + 2 ^ (n + 1)) * C * Real.exp (-(κ * m * ‖x.1 - x'.1‖)) *
+          (1 + ‖x.1 - x'.1‖) ^ (-(n + 1 : ℝ)) := by
   obtain ⟨κ, hκ, C, hC⟩ := exists_norm_freeKernel_le γ w ρ hn hγ hγγ hw hρ hw0
-  refine ⟨C, fun m hm0 hm1 x x' i ↦ ?_⟩
-  have hE : ∀ {a : ℝ} (c : Fin (n + 1) → ℤ) {X : ℝ}, 0 ≤ a → 0 < X →
-      a ≤ C * Real.exp (-(κ * m * ‖c‖)) * X → a ≤ C * X := fun {_} c {_} ha hX h ↦
-    le_mul_of_le_mul_exp_neg h ha hκ.le hm0 (norm_nonneg c) hX
+  refine ⟨κ, hκ, Real.exp κ * C, fun m hm0 hm1 x x' i ↦ ?_⟩
   set c := x.1 - x'.1
   set y := chamberNeighbor (AddMonoidHom.id (Fin (n + 1) → ℤ)) x i
+  set E := Real.exp (-(κ * m * ‖c‖))
+  have hE0 : 0 < E := Real.exp_pos _
   obtain ⟨h1, h2, h3⟩ := hC m hm0 hm1 c
-  replace h1 := hE c (norm_nonneg _) (by positivity) h1
-  replace h2 := fun σ μ ↦ hE c (norm_nonneg _) (by positivity) (h2 σ μ)
-  replace h3 := hE c (norm_nonneg _) (by positivity) h3
   have hC0 : 0 ≤ C := by
     have := (norm_nonneg _).trans h1
-    exact nonneg_of_mul_nonneg_left this (by positivity)
+    exact nonneg_of_mul_nonneg_left (nonneg_of_mul_nonneg_left this (by positivity)) hE0
   have hO : (1 : ℝ) ≤ Fintype.card (SignedPerm (Fin (n + 1))) := by
     exact_mod_cast Fintype.card_pos
   set ι : s → Unit × s := fun α ↦ ((), α)
@@ -542,10 +540,10 @@ theorem exists_norm_freeKernelBlock_chamberNeighbor_sub_le (hn : 1 ≤ n)
       rw [chamberNeighbor_fst_of_ne _ x hi, add_zero]
   rw [freeKernelBlock, freeKernelBlock, hyv.1, hblk, hblk]
   have hlight : ‖freeLightKernel γ w ρ m (c + v) - freeLightKernel γ w ρ m c‖ ≤
-      C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
+      C * E * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
     by_cases hv0 : v = 0
     · rw [hv0, add_zero, sub_self, norm_zero]
-      positivity
+      exact mul_nonneg (mul_nonneg hC0 hE0.le) (by positivity)
     · obtain ⟨σ, μ, rfl⟩ := hyv.2 hv0
       exact h2 σ μ
   have hshift : (1 + ‖c + v‖) ^ (-(n + 1 : ℝ)) ≤ 2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
@@ -558,7 +556,19 @@ theorem exists_norm_freeKernelBlock_chamberNeighbor_sub_le (hn : 1 ≤ n)
             Real.rpow_add_one two_ne_zero, Real.rpow_natCast]
           field_simp
           ring
-  have h3' := hE (c + v) (norm_nonneg _) (by positivity) (hC m hm0 hm1 (c + v)).2.2
+  have hEv : Real.exp (-(κ * m * ‖c + v‖)) ≤ Real.exp κ * E := by
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    have h := norm_sub_le (c + v) v
+    rw [add_sub_cancel_right] at h
+    have hκm : κ * m ≤ κ := mul_le_of_le_one_right hκ.le hm1
+    nlinarith [mul_nonneg hκ.le hm0, norm_nonneg c]
+  have h3' : ‖freeHeavyKernel γ w ρ m (c + v)‖ ≤
+      C * (Real.exp κ * E) * (2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ))) :=
+    (hC m hm0 hm1 (c + v)).2.2.trans (mul_le_mul (mul_le_mul_of_nonneg_left hEv hC0) hshift
+      (by positivity) (mul_nonneg hC0 (by positivity)))
+  have hX : 0 ≤ (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by positivity
+  have hk : 1 ≤ Real.exp κ := Real.one_le_exp hκ.le
   calc ‖(Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ •
           (freeLightKernel γ w ρ m (c + v)).submatrix ι ι +
         (freeHeavyKernel γ w ρ m (c + v)).submatrix (fun α ↦ (((), y.2), α))
@@ -581,10 +591,12 @@ theorem exists_norm_freeKernelBlock_chamberNeighbor_sub_le (hn : 1 ≤ n)
         refine (norm_smul_le _ _).trans ?_
         exact (mul_le_of_le_one_left (norm_nonneg _) hinvO).trans
           (l2_opNorm_submatrix_le _ hι hι)
-    _ ≤ C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) + C * (2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ))) +
-          C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) :=
-        add_le_add (add_le_add hlight (h3'.trans (mul_le_mul_of_nonneg_left hshift hC0))) h3
-    _ = (2 + 2 ^ (n + 1)) * C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by ring
+    _ ≤ C * E * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) +
+          C * (Real.exp κ * E) * (2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ))) +
+          C * E * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) :=
+        add_le_add (add_le_add hlight h3') h3
+    _ ≤ (2 + 2 ^ (n + 1)) * (Real.exp κ * C) * E * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
+        nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hC0 hE0.le) hX) (sub_nonneg.2 hk)]
 
 /-- **FBM1 (mesh-free-kernel)**: the kernel at mesh `a`, `a^{-n} G_{μa}`, for `0 ≤ μa ≤ 1`, at
 lattice displacement `c` (physical distance `a ‖c‖`):

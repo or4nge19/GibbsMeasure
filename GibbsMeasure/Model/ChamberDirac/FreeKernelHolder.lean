@@ -246,8 +246,14 @@ theorem exists_norm_freeKernelBlock_sub_le_holder (hγ : ∀ μ, (γ μ).IsHermi
         ‖freeKernelBlock γ w ρ m x x' - freeKernelBlock γ w ρ m z x'‖ ≤
           3120 * C * max ‖x.1 - z.1‖ 1 ^ α *
             ((1 + ‖x.1 - x'.1‖) ^ (-(2 + α)) + (1 + ‖z.1 - x'.1‖) ^ (-(2 + α))) := by
-  obtain ⟨C1, hC1⟩ := exists_norm_freeKernelBlock_chamberNeighbor_sub_le γ w ρ (by norm_num) hγ
-    hγγ hw hρ hw0
+  obtain ⟨κ1, hκ1, C1, hC1'⟩ := exists_norm_freeKernelBlock_chamberNeighbor_sub_le γ w ρ
+    (by norm_num) hγ hγγ hw hρ hw0
+  have hC1 : ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ (x x' : (Fin 3 → ℤ) × SignedPerm (Fin 3)) (i : Fin 4),
+      ‖freeKernelBlock γ w ρ m (chamberNeighbor (AddMonoidHom.id _) x i) x' -
+          freeKernelBlock γ w ρ m x x'‖ ≤
+        (2 + 2 ^ (2 + 1)) * C1 * (1 + ‖x.1 - x'.1‖) ^ (-((2 : ℕ) + 1 : ℝ)) :=
+    fun m hm0 hm1 x x' i ↦ le_mul_of_le_mul_exp_neg (hC1' m hm0 hm1 x x' i) (norm_nonneg _)
+      hκ1.le hm0 (norm_nonneg _) (by positivity)
   obtain ⟨κ2, hκ2, C2, hC2'⟩ := exists_norm_freeChamberKernel_le γ w ρ (by norm_num) hγ hγγ hw hρ
     hw0
   have hC2 : ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ c : Fin 3 → ℤ,
