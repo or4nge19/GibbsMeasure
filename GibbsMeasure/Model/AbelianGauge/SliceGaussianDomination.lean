@@ -223,6 +223,14 @@ theorem sum_temporalSlice_slicePullback_electricSlice [NeZero (m μ)]
   simp only [temporalSlice_slicePullback_electricSlice, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true]
 
+/-- `sum_temporalSlice_slicePullback_electricSlice` in the degree `0 + 1` of the slice
+operators. -/
+theorem sum_temporalSlice_slicePullback_electricSlice' [NeZero (m μ)]
+    (β : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ) (t' : ZMod (m μ)) :
+    ∑ t, temporalSlice (k := 0 + 1) t (slicePullback m μ (RandomField.electricSlice μ t' β)) =
+      temporalSlice (k := 0 + 1) t' (slicePullback m μ β) :=
+  sum_temporalSlice_slicePullback_electricSlice m μ β t'
+
 /-- **The time slice at the time `t`** pulls back to a field with the spatial slice of `β` at `t`
 at every time. -/
 theorem spatialSlice_slicePullback_timeSlice
@@ -284,8 +292,10 @@ matrix `diag(σ₀, -σ₀)` with signs `ev`,
 
 `Z(β) = ((2π)^{|Y¹|/2} r^{|Y⁰|})^{m_μ} tr (∏ⱼ U_{t_j} X_{t_j} X_{t_j}⋆)`,
 
-`t_j = -j` the decreasing times, `X_t` the slice operator of the magnetic slice at `t` of the
-pulled-back field and `U_t` the translation by its electric slice. -/
+`t_j = -j` the decreasing times, `X_t` the slice operator of the magnetic part of the time slice
+of `β` at `t` (`RandomField.timeSlice`, pulled back) and `U_t` the translation by the electric
+slice of `β` at `t` (`RandomField.electricSlice`): the form `htr` of
+`isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq`. -/
 theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
     (hσ : ∀ μ, (σ μ).IsHermitian)
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
@@ -307,19 +317,20 @@ theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
           r ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 0)) ^ m μ : ℝ) : ℂ) *
         ∑' j, ⟪c j, (List.ofFn fun i ↦
           (sliceTranslation (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) hr
-            (realShift (sliceSteps m μ) r (0 + 1)
-              (temporalSlice (decreasingEquiv (m μ) i) (slicePullback m μ β))) :
+            (realShift (sliceSteps m μ) r (0 + 1) (∑ t, temporalSlice t
+              (slicePullback m μ (RandomField.electricSlice μ (decreasingEquiv (m μ) i) β)))) :
             Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r (0 + 1)
               (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))) →L[ℂ]
               Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r (0 + 1)
                 (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)))) *
-          (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s))
-              (spatialSlice (decreasingEquiv (m μ) i) (slicePullback m μ β))
+          (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s)) (spatialSlice 0
+              (slicePullback m μ (RandomField.timeSlice μ (decreasingEquiv (m μ) i) β)))
               (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
                 (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
                   (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ)) ∘L
             ContinuousLinearMap.adjoint (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s))
-              (spatialSlice (decreasingEquiv (m μ) i) (slicePullback m μ β))
+              (spatialSlice 0
+                (slicePullback m μ (RandomField.timeSlice μ (decreasingEquiv (m μ) i) β)))
               (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
                 (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
                   (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ))))).prod
@@ -347,9 +358,11 @@ theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
     rw [Complex.ofReal_mul, ← det_chamberDirac_fromBlocks_neg_eq_normSq _ w ρ M _ hσ,
       det_chamberDirac_conj]
     rfl
-  · exact integral_exp_mul_det_chamberDirac_eq_trace' (1 : ZMod (m μ)) (sliceSteps m μ) hr hm
+  · refine (integral_exp_mul_det_chamberDirac_eq_trace' (1 : ZMod (m μ)) (sliceSteps m μ) hr hm
       (decreasingEquiv (m μ)) (decreasingEquiv_finRotate _) hγ' hγγ' hV hev hw0 hwl hρ M
-      (sliceBackground m μ) (-1) (slicePullback m μ β) c
+      (sliceBackground m μ) (-1) (slicePullback m μ β) c).trans ?_
+    simp only [sum_temporalSlice_slicePullback_electricSlice',
+      spatialSlice_slicePullback_timeSlice]
 
 end Trace
 
