@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.Symmetry
 public import GibbsMeasure.Mathlib.Data.ENNReal.TsumPi
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.MeasureTheory.Function.Floor
+public import GibbsMeasure.Mathlib.Analysis.Complex.NonnegParts
 
 /-!
 # Real translations of the configurations and the densities of their images
@@ -42,6 +43,12 @@ the slice are then convolutions on the group of slice configurations.
 * `lintegral_fibreDensity_sub_sq_le`: `∫ (h^♯(c - c'))² dc ≤ (sup h^♯) ∫ h` for every `c'`:
   translation kernels with a bounded integrable fibre density are uniformly square integrable
   in each variable.
+* **Complex fibre densities** (`cfibreDensity`, `cfibreDensity_mk`): `h^♯[A, z] = ∑_{n : d n = z}
+  h(A + r n)` for complex `h`; bounded by the fibre density of `‖h‖` (`enorm_cfibreDensity_le`),
+  the combination of the fibre densities of the nonnegative parts of `h` where that is finite
+  (`cfibreDensity_eq_sum_nnPart`), and the density of the image of `h(x) dx`: the unfolding
+  identity `∫ φ h^♯ = ∫ φ(realShift x) h(x) dx` (`integral_mul_cfibreDensity`, from the identity
+  of measures `withDensity_fibreDensity`).
 
 ## References
 
@@ -331,6 +338,19 @@ theorem fibreDensity_const_mul (hr : r ≠ 0) (a : ℝ≥0∞) (h : (CubicalCell
     refine tsum_congr fun n ↦ ?_
     split_ifs <;> simp
 
+/-- **The fibre density is monotone.** -/
+theorem fibreDensity_mono (hr : r ≠ 0) {h g : (CubicalCell X ι k → ℝ) → ℝ≥0∞}
+    (hle : ∀ x, h x ≤ g x) (c : Configuration e r k) :
+    fibreDensity e r k h c ≤ fibreDensity e r k g c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [fibreDensity_mk hr, fibreDensity_mk hr]
+    exact ENNReal.tsum_le_tsum fun n ↦ by
+      split_ifs
+      · exact hle _
+      · exact le_rfl
+
 /-- **Tonelli for the fibre density**: `∫ (H x)^♯ dμ(x) = (∫ H x dμ(x))^♯`. -/
 theorem lintegral_fibreDensity_comm (hr : r ≠ 0) {Y : Type*} [MeasurableSpace Y] {μ : Measure Y}
     {H : Y → (CubicalCell X ι k → ℝ) → ℝ≥0∞} (hH : Measurable (Function.uncurry H))
@@ -385,5 +405,257 @@ theorem lintegral_fibreDensity_sub_sq_le (hr : 0 < r) {h : (CubicalCell X ι k �
         rw [sq]
         exact mul_le_mul_left (hM c) _
     _ = M * ∫⁻ x, h x := by rw [lintegral_const_mul _ hmeas, lintegral_fibreDensity hr hh]
+
+/-! ### Complex fibre densities -/
+
+section Complex
+
+variable (e r k) in
+/-- **The fibre density of a complex function** `h` on the real cochains: the automorphization of
+`h ⊗ δ₀` in `ℂ`, `h^♯[A, z] = ∑_{n : d n = z} h(A + r n)` (`cfibreDensity_mk`). When `‖h‖^♯` is
+finite it is the combination of the fibre densities of the four nonnegative parts of `h`
+(`cfibreDensity_eq_sum_nnPart`). -/
+noncomputable def cfibreDensity (h : (CubicalCell X ι k → ℝ) → ℂ) : Configuration e r k → ℂ :=
+  QuotientAddGroup.automorphize fun p : (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1) ↦
+    if p.2 = 0 then h p.1 else 0
+
+/-- **The fibre sum**: `h^♯[A, z] = ∑_{n : d n = z} h(A + r n)`. -/
+theorem cfibreDensity_mk (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    (A : CubicalCell X ι k → ℝ) (z : cocycles ℤ e (k + 1)) :
+    cfibreDensity e r k h ((A, z) : Configuration e r k) =
+      ∑' n : CubicalCell X ι k → ℤ,
+        if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+          h (fun b ↦ A b + r * n b) else 0 := by
+  change ∑' g : (integerShift e r k).range.op, _ = _
+  rw [← (integerShiftEquiv hr).tsum_eq]
+  refine tsum_congr fun n ↦ ?_
+  change (if z + -(⟨coboundary e k n, _⟩ : cocycles ℤ e (k + 1)) = 0 then
+    h ((A, z) + integerShift e r k n).1 else 0) = _
+  have hz : z + -(⟨coboundary e k n, mem_cocycles_iff.2 (coboundary_coboundary n)⟩ :
+      cocycles ℤ e (k + 1)) = 0 ↔ (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n := by
+    rw [← sub_eq_add_neg, sub_eq_zero, Subtype.ext_iff]
+  simp only [hz]
+  rfl
+
+/-- **The complex fibre density is bounded by the fibre density of the norm.** -/
+theorem enorm_cfibreDensity_le (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    (c : Configuration e r k) :
+    ‖cfibreDensity e r k h c‖ₑ ≤ fibreDensity e r k (fun x ↦ ‖h x‖ₑ) c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [cfibreDensity_mk hr, fibreDensity_mk hr]
+    refine enorm_tsum_le_tsum_enorm.trans (ENNReal.tsum_le_tsum fun n ↦ ?_)
+    split_ifs <;> simp
+
+/-- **The complex fibre density is the combination of the fibre densities of the nonnegative
+parts**: `h^♯ = ∑ⱼ cⱼ (pⱼ ∘ h)^♯` (`Complex.nnPart`), where `‖h‖^♯ < ∞`. -/
+theorem cfibreDensity_eq_sum_nnPart (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    {c : Configuration e r k} (hc : fibreDensity e r k (fun x ↦ ‖h x‖ₑ) c ≠ ∞) :
+    cfibreDensity e r k h c = ∑ j, Complex.nnPartCoeff j *
+      ((fibreDensity e r k (fun x ↦ Complex.nnPart (h x) j) c).toReal : ℂ) := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [fibreDensity_mk hr] at hc
+    simp only [cfibreDensity_mk hr, fibreDensity_mk hr]
+    set f : (CubicalCell X ι k → ℤ) → ℂ := fun n ↦
+      if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+        h (fun b ↦ A b + r * n b) else 0 with hfdef
+    have hpart : ∀ j n, (if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+        Complex.nnPart (h (fun b ↦ A b + r * n b)) j else 0) = Complex.nnPart (f n) j :=
+      fun j n ↦ by
+        simp only [hfdef]
+        split_ifs <;> simp
+    have hnorm : ∀ n, (if (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n then
+        ‖h (fun b ↦ A b + r * n b)‖ₑ else 0) = ‖f n‖ₑ := fun n ↦ by
+      simp only [hfdef]
+      split_ifs <;> simp
+    simp only [hpart]
+    simp only [hnorm] at hc
+    have hfin : ∀ j, ∑' n, Complex.nnPart (f n) j ≠ ∞ := fun j ↦
+      ne_top_of_le_ne_top hc (ENNReal.tsum_le_tsum fun n ↦ Complex.nnPart_le_enorm _ _)
+    have hs : ∀ j, Summable fun n ↦ Complex.nnPartCoeff j *
+        ((Complex.nnPart (f n) j).toReal : ℂ) := fun j ↦
+      (Complex.summable_ofReal.2 (ENNReal.summable_toReal (hfin j))).mul_left _
+    change ∑' n, f n = _
+    rw [tsum_congr fun n ↦ (Complex.sum_nnPartCoeff_mul_nnPart (f n)).symm,
+      Summable.tsum_finsetSum fun j _ ↦ hs j]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [tsum_mul_left, ENNReal.tsum_toReal_eq fun n ↦ Complex.nnPart_ne_top _ _,
+      Complex.ofReal_tsum]
+
+theorem measurable_cfibreDensity (hr : r ≠ 0) {h : (CubicalCell X ι k → ℝ) → ℂ}
+    (hh : Measurable h) (hfin : ∀ c, fibreDensity e r k (fun x ↦ ‖h x‖ₑ) c ≠ ∞) :
+    Measurable (cfibreDensity e r k h) := by
+  have heq : cfibreDensity e r k h = fun c ↦ ∑ j, Complex.nnPartCoeff j *
+      ((fibreDensity e r k (fun x ↦ Complex.nnPart (h x) j) c).toReal : ℂ) :=
+    funext fun c ↦ cfibreDensity_eq_sum_nnPart hr h (hfin c)
+  rw [heq]
+  exact Finset.measurable_sum _ fun j _ ↦ measurable_const.mul (Complex.measurable_ofReal.comp
+    (measurable_fibreDensity ((Complex.measurable_nnPart j).comp hh)).ennreal_toReal)
+
+/-- **The complex fibre density of a nonnegative function** is its fibre density. -/
+theorem cfibreDensity_ofReal_toReal (hr : r ≠ 0) {g : (CubicalCell X ι k → ℝ) → ℝ≥0∞}
+    (hg : ∀ x, g x ≠ ∞) (c : Configuration e r k) (hc : fibreDensity e r k g c ≠ ∞) :
+    cfibreDensity e r k (fun x ↦ ((g x).toReal : ℂ)) c = ((fibreDensity e r k g c).toReal : ℂ) := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [cfibreDensity_mk hr, fibreDensity_mk hr, ENNReal.tsum_toReal_eq fun n ↦ by
+      split_ifs
+      · exact hg _
+      · exact ENNReal.zero_ne_top, Complex.ofReal_tsum]
+    refine tsum_congr fun n ↦ ?_
+    split_ifs <;> simp
+
+/-- Translating the argument by a real translation translates the function:
+`h^♯(d - [x, 0]) = (h(· - x))^♯(d)`. -/
+theorem cfibreDensity_sub_realShift (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    (d : Configuration e r k) (x : CubicalCell X ι k → ℝ) :
+    cfibreDensity e r k h (d - realShift e r k x) =
+      cfibreDensity e r k (fun y ↦ h (y - x)) d := by
+  induction d using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [realShift_apply, ← QuotientAddGroup.mk_sub, Prod.mk_sub_mk, sub_zero, cfibreDensity_mk hr,
+      cfibreDensity_mk hr]
+    refine tsum_congr fun n ↦ ?_
+    congr 2
+    funext b
+    simp only [Pi.sub_apply]
+    ring
+
+/-- **The fibre density of a reflected function**: `h^♯(-c) = (h ∘ neg)^♯(c)`. -/
+theorem cfibreDensity_neg (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    (c : Configuration e r k) :
+    cfibreDensity e r k h (-c) = cfibreDensity e r k (fun y ↦ h (-y)) c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [← QuotientAddGroup.mk_neg, Prod.neg_mk, cfibreDensity_mk hr, cfibreDensity_mk hr,
+      ← (Equiv.neg (CubicalCell X ι k → ℤ)).tsum_eq]
+    refine tsum_congr fun n ↦ ?_
+    have hz : ((-z : cocycles ℤ e (k + 1)) : CubicalCell X ι (k + 1) → ℤ) =
+        coboundary e k (Equiv.neg _ n) ↔ (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n := by
+      rw [Equiv.neg_apply, map_neg, NegMemClass.coe_neg, neg_inj]
+    rw [if_congr hz rfl rfl]
+    congr 2
+    funext b
+    simp only [Pi.neg_apply, Equiv.neg_apply, Int.cast_neg, mul_neg]
+    ring
+
+/-- The complex fibre density is linear: `(a h)^♯ = a h^♯`. -/
+theorem cfibreDensity_const_mul (hr : r ≠ 0) (a : ℂ) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    (c : Configuration e r k) :
+    cfibreDensity e r k (fun y ↦ a * h y) c = a * cfibreDensity e r k h c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [cfibreDensity_mk hr, cfibreDensity_mk hr, ← tsum_mul_left]
+    refine tsum_congr fun n ↦ ?_
+    split_ifs <;> simp
+
+/-- **Conjugation**: `conj h^♯ = (conj ∘ h)^♯`. -/
+theorem conj_cfibreDensity (hr : r ≠ 0) (h : (CubicalCell X ι k → ℝ) → ℂ)
+    (c : Configuration e r k) :
+    (starRingEnd ℂ) (cfibreDensity e r k h c) =
+      cfibreDensity e r k (fun y ↦ (starRingEnd ℂ) (h y)) c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [cfibreDensity_mk hr, cfibreDensity_mk hr, Complex.conj_tsum]
+    refine tsum_congr fun n ↦ ?_
+    split_ifs <;> simp
+
+/-- **The image of `h(x) dx` under the real translations has the density `h^♯`.** -/
+theorem withDensity_fibreDensity (hr : 0 < r) {h : (CubicalCell X ι k → ℝ) → ℝ≥0∞}
+    (hh : Measurable h) :
+    (volume : Measure (Configuration e r k)).withDensity (fibreDensity e r k h) =
+      ((volume : Measure (CubicalCell X ι k → ℝ)).withDensity h).map (realShift e r k) := by
+  ext S hS
+  rw [withDensity_apply _ hS, Measure.map_apply measurable_realShift hS,
+    withDensity_apply _ (measurable_realShift hS), ← lintegral_indicator hS,
+    ← lintegral_indicator (measurable_realShift hS)]
+  have h1 := lintegral_mul_fibreDensity hr (φ := S.indicator 1) (measurable_one.indicator hS) hh
+  have hL : ∀ c, S.indicator (fibreDensity e r k h) c =
+      S.indicator 1 c * fibreDensity e r k h c := fun c ↦ by
+    by_cases hc : c ∈ S <;> simp [hc]
+  have hR : ∀ x, (realShift e r k ⁻¹' S).indicator h x =
+      S.indicator 1 (realShift e r k x) * h x := fun x ↦ by
+    by_cases hx : realShift e r k x ∈ S <;> simp [hx]
+  simp only [hL, hR]
+  exact h1
+
+/-- **The unfolding identity for complex observables**:
+`∫ φ (h^♯).toReal = ∫ φ(realShift x) h(x).toReal dx` for finite `h ≥ 0` with finite `h^♯`. -/
+theorem integral_mul_toReal_fibreDensity (hr : 0 < r) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {φ : Configuration e r k → E} (hφ : StronglyMeasurable φ)
+    {h : (CubicalCell X ι k → ℝ) → ℝ≥0∞} (hh : Measurable h) (hfin : ∀ x, h x ≠ ∞)
+    (hfd : ∀ c, fibreDensity e r k h c ≠ ∞) :
+    ∫ c, (fibreDensity e r k h c).toReal • φ c = ∫ x, (h x).toReal • φ (realShift e r k x) := by
+  have hmap : AEStronglyMeasurable φ
+      (((volume : Measure (CubicalCell X ι k → ℝ)).withDensity h).map (realShift e r k)) :=
+    hφ.aestronglyMeasurable
+  rw [← integral_withDensity_eq_integral_toReal_smul (measurable_fibreDensity hh)
+      (ae_of_all _ fun c ↦ (hfd c).lt_top), withDensity_fibreDensity hr hh,
+    integral_map measurable_realShift.aemeasurable hmap,
+    integral_withDensity_eq_integral_toReal_smul hh (ae_of_all _ fun x ↦ (hfin x).lt_top)]
+
+/-- **The unfolding identity for complex fibre densities**:
+`∫ φ h^♯ = ∫ φ(realShift x) h(x) dx` for bounded measurable `φ` and measurable `h` with
+`∫ ‖h‖ < ∞` and `‖h‖^♯ < ∞`. -/
+theorem integral_mul_cfibreDensity (hr : 0 < r) {φ : Configuration e r k → ℂ}
+    (hφ : Measurable φ) {C : ℝ} (hφC : ∀ c, ‖φ c‖ ≤ C) {h : (CubicalCell X ι k → ℝ) → ℂ}
+    (hh : Measurable h) (hint : ∫⁻ x, ‖h x‖ₑ ≠ ∞)
+    (hfd : ∀ c, fibreDensity e r k (fun x ↦ ‖h x‖ₑ) c ≠ ∞) :
+    ∫ c, φ c * cfibreDensity e r k h c = ∫ x, φ (realShift e r k x) * h x := by
+  set P : Fin 4 → (CubicalCell X ι k → ℝ) → ℝ≥0∞ := fun j x ↦ Complex.nnPart (h x) j with hP
+  have hPm : ∀ j, Measurable (P j) := fun j ↦ (Complex.measurable_nnPart j).comp hh
+  have hPfd : ∀ j c, fibreDensity e r k (P j) c ≠ ∞ := fun j c ↦
+    ne_top_of_le_ne_top (hfd c)
+      (fibreDensity_mono hr.ne' (fun x ↦ Complex.nnPart_le_enorm _ _) c)
+  have hPint : ∀ j, ∫⁻ x, P j x ≠ ∞ := fun j ↦
+    ne_top_of_le_ne_top hint (lintegral_mono fun x ↦ Complex.nnPart_le_enorm _ _)
+  have hφm : AEStronglyMeasurable φ volume := hφ.aestronglyMeasurable
+  have hφm' : AEStronglyMeasurable (fun x ↦ φ (realShift e r k x)) volume :=
+    (hφ.comp measurable_realShift).aestronglyMeasurable
+  -- the integrable terms on both sides
+  have hL : ∀ j, Integrable (fun c ↦ Complex.nnPartCoeff j *
+      (φ c * ((fibreDensity e r k (P j) c).toReal : ℂ))) := fun j ↦ by
+    refine Integrable.const_mul ?_ _
+    refine Integrable.bdd_mul (c := C) ?_ hφm (ae_of_all _ hφC)
+    refine Integrable.ofReal ?_
+    refine integrable_toReal_of_lintegral_ne_top
+      (measurable_fibreDensity (hPm j)).aemeasurable ?_
+    rw [lintegral_fibreDensity hr (hPm j)]
+    exact hPint j
+  have hR : ∀ j, Integrable (fun x ↦ Complex.nnPartCoeff j *
+      (φ (realShift e r k x) * ((P j x).toReal : ℂ))) := fun j ↦ by
+    refine Integrable.const_mul ?_ _
+    refine Integrable.bdd_mul (c := C) ?_ hφm' (ae_of_all _ fun x ↦ hφC _)
+    exact (integrable_toReal_of_lintegral_ne_top (hPm j).aemeasurable (hPint j)).ofReal
+  have hLeq : ∀ c, φ c * cfibreDensity e r k h c = ∑ j, Complex.nnPartCoeff j *
+      (φ c * ((fibreDensity e r k (P j) c).toReal : ℂ)) := fun c ↦ by
+    rw [cfibreDensity_eq_sum_nnPart hr.ne' h (hfd c), Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    ring
+  have hReq : ∀ x, φ (realShift e r k x) * h x = ∑ j, Complex.nnPartCoeff j *
+      (φ (realShift e r k x) * ((P j x).toReal : ℂ)) := fun x ↦ by
+    conv_lhs => rw [← Complex.sum_nnPartCoeff_mul_nnPart (h x)]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    ring
+  simp only [hLeq, hReq]
+  rw [integral_finsetSum _ fun j _ ↦ hL j, integral_finsetSum _ fun j _ ↦ hR j]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_const_mul, integral_const_mul]
+  congr 1
+  have h1 := integral_mul_toReal_fibreDensity hr hφ.stronglyMeasurable (hPm j)
+    (fun x ↦ Complex.nnPart_ne_top _ _) (hPfd j)
+  simp only [Complex.real_smul] at h1
+  simpa only [mul_comm] using h1
+
+end Complex
 
 end AbelianGauge

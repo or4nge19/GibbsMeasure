@@ -1725,6 +1725,8 @@ theorem IsExpFamily.exists_properTimeLogDet [Nonempty ι] (Θ : ι → ι → �
     (hΘ : ∀ a b, Θ b a = -Θ a b) {f : ℝ → (ι → ℤ) →₀ Matrix n n ℂ} (hf : IsExpFamily f)
     (hε : ∀ κ, symb (f 0) κ = (latticeLaplaceSymbol κ : ℂ) • 1) :
     ∃ (J : KJet ι n) (D : ℝ → (ι → ℝ) → Matrix n n ℂ),
+      (∀ κ, symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1) ∧
+      (∃ r : ℕ, ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) ∧
       (∀ s κ ρ σ, HasDerivAt (fun t ↦ symb (f t) κ ρ σ) (D s κ ρ σ) s) ∧
       (∀ κ, D 0 κ = symb J.k₁ κ) ∧
       (∀ κ ρ σ, HasDerivAt (fun t ↦ D t κ ρ σ) (2 * symb J.k₂ κ ρ σ) 0) ∧
@@ -1732,8 +1734,8 @@ theorem IsExpFamily.exists_properTimeLogDet [Nonempty ι] (Θ : ι → ι → �
         |properTimeLogDet (s • intPhase Θ) (f s) (f 0) m - s * properTimeCoeff Θ J m 1 -
           s ^ 2 * MagneticSymbol.logDetCoeff Θ (symb J.k₁) (symb J.k₂) m| ≤ C * |s| ^ 3 := by
   obtain ⟨J, r, M, B, D₀, hJ, hsupp, -, hB, h0, hD₀, hD₀0, hD₀2⟩ := hf.exists_jet
-  refine ⟨J, D₀, fun s κ ρ σ ↦ hasDerivAt_matrix_apply (hD₀ s κ) ρ σ, hD₀0,
-    fun κ ρ σ ↦ ?_, fun m hm ↦ ?_⟩
+  refine ⟨J, D₀, fun κ ↦ (h0 κ).trans (hε κ), ⟨r, hJ⟩,
+    fun s κ ρ σ ↦ hasDerivAt_matrix_apply (hD₀ s κ) ρ σ, hD₀0, fun κ ρ σ ↦ ?_, fun m hm ↦ ?_⟩
   · have := hasDerivAt_matrix_apply (hD₀2 κ) ρ σ
     simpa [Matrix.smul_apply] using this
   · exact exists_abs_properTimeLogDet_sub_logDetCoeff_le Θ hΘ f J hJ (fun s _ ↦ hsupp s) hB
