@@ -1023,6 +1023,66 @@ theorem layerCellSumMatrix_mulVec_testVector (hgeom : IsMultiscaleGeometry L k �
     rw [hempty, Finset.sum_empty, hF (c, i) hc]
     simp
 
+variable [LinearOrder ι]
+
+omit [DecidableEq κ] in
+/-- **The energy of the test vector**: `≤ 2 ∑_b λ_c² Ē_c ‖F b‖²`, `c = b.1`,
+`Ē_c = 2 d (6 + d² ε₀²) ℓ³ (ℓ⁵)^{d-1}`, if the plaquettes of every cell are within
+`ε₀ ℓ^{-2}` of `1` and `F` vanishes at the sites that are not corners. -/
+theorem covariantEnergy_testVector_le (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    (lam : (ι → ZMod n) → ℝ) {F : (ι → ZMod n) × κ → ℂ}
+    (hF : ∀ b, layerCorner L k Ω b.1 ≠ b.1 → F b = 0) :
+    covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U
+        (euclideanField (testVector o L k Ω U lam F)) ≤
+      2 * ∑ b : (ι → ZMod n) × κ, lam b.1 ^ 2 * (2 * Fintype.card ι *
+        (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) * ((L ^ layer k Ω b.1 : ℕ) : ℝ) ^ 3 *
+        (((L ^ layer k Ω b.1 : ℕ) : ℝ) ^ 5) ^ (Fintype.card ι - 1)) * ‖F b‖ ^ 2 := by
+  set h : (ι → ZMod n) → EuclideanSpace ℂ κ := fun c ↦ WithLp.toLp 2 fun i ↦ F (c, i)
+  have hh : ∀ c, layerCorner L k Ω c ≠ c → h c = 0 := fun c hc ↦ by
+    ext i; simp [h, hF (c, i) hc]
+  set Ebar : (ι → ZMod n) → ℝ := fun c ↦ 2 * Fintype.card ι *
+    (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) * ((L ^ layer k Ω c : ℕ) : ℝ) ^ 3 *
+    (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) ^ (Fintype.card ι - 1)
+  rw [euclideanField_testVector]
+  refine (covariantEnergy_sum_le (L := L) (k := k) (Ω := Ω) U univ
+    (fun c x ↦ (lam c : ℂ) • cellTest o L k Ω U c (h c) x) fun c x hx ↦ ?_).trans ?_
+  · have hc : layerCorner L k Ω c = c := by
+      by_contra hc
+      exact hx (by simp [hh c hc, cellTest])
+    refine layerCorner_eq_of_cellProfile_ne_zero hgeom hc fun h0 ↦ hx ?_
+    simp [cellTest, h0]
+  · have hterm : ∀ c, covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U
+        (fun x ↦ (lam c : ℂ) • cellTest o L k Ω U c (h c) x) ≤
+          lam c ^ 2 * Ebar c * ‖h c‖ ^ 2 := fun c ↦ by
+      have e : (fun x ↦ (lam c : ℂ) • cellTest o L k Ω U c (h c) x) =
+          cellTest o L k Ω U c ((lam c : ℂ) • h c) := by
+        rw [cellTest_smul]; rfl
+      rw [e]
+      by_cases hc : layerCorner L k Ω c = c
+      · refine (covariantEnergy_cellTest_le hgeom ho ho' hε₀ hc (hU c hc) _).trans
+          (le_of_eq ?_)
+        rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+        ring
+      · have h0 : cellTest o L k Ω U c ((lam c : ℂ) • h c) = fun _ ↦ 0 := by
+          funext x; simp [cellTest, hh c hc]
+        rw [h0]
+        simp only [covariantEnergy, map_zero, sub_self, norm_zero]
+        simp only [ite_true, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+          Finset.sum_const_zero]
+        have : 0 ≤ Ebar c := by simp only [Ebar]; positivity
+        positivity
+    refine (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun c _ ↦ hterm c)
+      (by norm_num)).trans (le_of_eq ?_)
+    rw [Fintype.sum_prod_type]
+    congr 1
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [EuclideanSpace.norm_sq_eq, Finset.mul_sum]
+
 end CornerLower
 
 end LatticeGauge.Multiscale
