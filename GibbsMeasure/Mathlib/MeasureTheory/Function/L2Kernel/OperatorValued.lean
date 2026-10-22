@@ -26,9 +26,11 @@ Let `F` be a complex inner product space and `κ : Y × X → (F →L[ℂ] F)` s
   `L²(ν; F)` for `f ∈ L²(μ; F)` (`MeasureTheory.memLp_integral_apply`);
 * **an operator whose matrix elements are given by `κ` is Hilbert–Schmidt**: if
   `⟪φ, T ψ⟫ = ∫ ⟪φ(y), ∫ κ(y, x) ψ(x) dμ(x)⟫ dν(y)` for all `φ, ψ`, and `F` is
-  finite-dimensional, then `∑ᵢ ‖T eᵢ‖² ≤ dim F ∫ ‖κ‖²` in every Hilbert basis
-  (`MeasureTheory.tsum_enorm_apply_sq_le_of_inner_eq`), so `‖T‖₂² ≤ dim F ∫ ‖κ‖²`
-  (`MeasureTheory.eSchattenNorm_two_sq_le_of_inner_eq`, `MeasureTheory.isSchatten_two_of_inner_eq`).
+  finite-dimensional, equivalently if `(T ψ)(y) = ∫ κ(y, x) ψ(x) dμ(x)` almost everywhere
+  (`MeasureTheory.ae_eq_integral_apply_of_inner_eq`), then `∑ᵢ ‖T eᵢ‖² ≤ dim F ∫ ‖κ‖²` in every
+  Hilbert basis (`MeasureTheory.tsum_enorm_apply_sq_le_of_ae_eq`), so `‖T‖₂² ≤ dim F ∫ ‖κ‖²`
+  (`MeasureTheory.eSchattenNorm_two_sq_le_of_ae_eq`, `MeasureTheory.isSchatten_two_of_ae_eq`,
+  `MeasureTheory.eSchattenNorm_two_sq_le_of_inner_eq`).
   At almost every `y`, `⟪f_α, (T eᵢ)(y)⟫ = ⟪κ(y, ·)† f_α, eᵢ⟫` for an orthonormal basis `f_α` of
   `F`, and Bessel's inequality bounds the sum over `i` by `∫ ‖κ(y, ·)‖²`.
 
@@ -168,22 +170,20 @@ theorem eq_toLp_integral_apply_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
   filter_upwards [(memLp_integral_apply hκ ψ).coeFn_toLp] with y hy
   rw [hy]
 
-/-- **An operator-valued `L²` kernel defines a Hilbert–Schmidt operator**: if the matrix
-elements of `T` are `⟪φ, T ψ⟫ = ∫∫ ⟪φ(y), κ(y, x) ψ(x)⟫`, then `∑ᵢ ‖T eᵢ‖² ≤ dim F ∫ ‖κ‖²` in
-every Hilbert basis. -/
-theorem tsum_enorm_apply_sq_le_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
+/-- **An operator-valued `L²` kernel defines a Hilbert–Schmidt operator**: if
+`(T ψ)(y) = ∫ κ(y, x) ψ(x) dμ(x)` for `ν`-almost every `y`, for every `ψ`, then
+`∑ᵢ ‖T eᵢ‖² ≤ dim F ∫ ‖κ‖²` in every Hilbert basis. -/
+theorem tsum_enorm_apply_sq_le_of_ae_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
     {κ : Y × X → F →L[ℂ] F} (hκ : MemLp κ 2 (ν.prod μ))
-    (hT : ∀ φ ψ, ⟪φ, T ψ⟫_ℂ = ∫ y, ⟪φ y, ∫ x, κ (y, x) (ψ x) ∂μ⟫_ℂ ∂ν) {ι : Type*}
+    (hT : ∀ ψ : Lp F 2 μ, (T ψ : Y → F) =ᵐ[ν] fun y ↦ ∫ x, κ (y, x) (ψ x) ∂μ) {ι : Type*}
     (b : HilbertBasis ι ℂ (Lp F 2 μ)) :
     ∑' i, ‖T (b i)‖ₑ ^ 2 ≤ Module.finrank ℂ F * ∫⁻ p, ‖κ p‖ₑ ^ 2 ∂(ν.prod μ) := by
   set d := Module.finrank ℂ F
   set f := stdOrthonormalBasis ℂ F
   rw [ENNReal.tsum_eq_iSup_sum]
   refine iSup_le fun S ↦ ?_
-  have hS : ∀ᵐ y ∂ν, ∀ i ∈ S, (T (b i) : Y → F) y = ∫ x, κ (y, x) (b i x) ∂μ := by
-    refine (eventually_all_finset S).2 fun i _ ↦ ?_
-    rw [eq_toLp_integral_apply_of_inner_eq hκ hT]
-    exact (memLp_integral_apply hκ (b i)).coeFn_toLp
+  have hS : ∀ᵐ y ∂ν, ∀ i ∈ S, (T (b i) : Y → F) y = ∫ x, κ (y, x) (b i x) ∂μ :=
+    (eventually_all_finset S).2 fun i _ ↦ hT (b i)
   have hI : ∀ᵐ y ∂ν, ∀ i ∈ S, Integrable (fun x ↦ κ (y, x) (b i x)) μ :=
     (eventually_all_finset S).2 fun i _ ↦ ae_integrable_apply hκ (b i)
   have hadj : Continuous fun A : F →L[ℂ] F ↦ ContinuousLinearMap.adjoint A :=
@@ -245,24 +245,40 @@ theorem tsum_enorm_apply_sq_le_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
         rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top d),
           lintegral_prod _ (hκ.aestronglyMeasurable.enorm.pow_const 2)]
 
+omit [FiniteDimensional ℂ F] [CompleteSpace F] [SFinite ν] in
+/-- `T ψ = ∫ κ(·, x) ψ(x)` almost everywhere, from the matrix elements. -/
+theorem ae_eq_integral_apply_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
+    {κ : Y × X → F →L[ℂ] F} (hκ : MemLp κ 2 (ν.prod μ))
+    (hT : ∀ φ ψ, ⟪φ, T ψ⟫_ℂ = ∫ y, ⟪φ y, ∫ x, κ (y, x) (ψ x) ∂μ⟫_ℂ ∂ν) (ψ : Lp F 2 μ) :
+    (T ψ : Y → F) =ᵐ[ν] fun y ↦ ∫ x, κ (y, x) (ψ x) ∂μ := by
+  rw [eq_toLp_integral_apply_of_inner_eq hκ hT]
+  exact (memLp_integral_apply hκ ψ).coeFn_toLp
+
 /-- **An operator-valued `L²` kernel defines a Hilbert–Schmidt operator**:
 `‖T‖₂² ≤ dim F ∫ ‖κ‖²`. -/
-theorem eSchattenNorm_two_sq_le_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
+theorem eSchattenNorm_two_sq_le_of_ae_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
     {κ : Y × X → F →L[ℂ] F} (hκ : MemLp κ 2 (ν.prod μ))
-    (hT : ∀ φ ψ, ⟪φ, T ψ⟫_ℂ = ∫ y, ⟪φ y, ∫ x, κ (y, x) (ψ x) ∂μ⟫_ℂ ∂ν) :
+    (hT : ∀ ψ : Lp F 2 μ, (T ψ : Y → F) =ᵐ[ν] fun y ↦ ∫ x, κ (y, x) (ψ x) ∂μ) :
     T.eSchattenNorm 2 ^ (2 : ℝ) ≤ Module.finrank ℂ F * ∫⁻ p, ‖κ p‖ₑ ^ 2 ∂(ν.prod μ) := by
   obtain ⟨w, b, -⟩ := exists_hilbertBasis ℂ (Lp F 2 μ)
   rw [← ContinuousLinearMap.tsum_enorm_apply_sq_eq_eSchattenNorm_two_sq b]
-  exact tsum_enorm_apply_sq_le_of_inner_eq hκ hT b
+  exact tsum_enorm_apply_sq_le_of_ae_eq hκ hT b
 
-theorem isSchatten_two_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
+theorem isSchatten_two_of_ae_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
     {κ : Y × X → F →L[ℂ] F} (hκ : MemLp κ 2 (ν.prod μ))
-    (hT : ∀ φ ψ, ⟪φ, T ψ⟫_ℂ = ∫ y, ⟪φ y, ∫ x, κ (y, x) (ψ x) ∂μ⟫_ℂ ∂ν) :
+    (hT : ∀ ψ : Lp F 2 μ, (T ψ : Y → F) =ᵐ[ν] fun y ↦ ∫ x, κ (y, x) (ψ x) ∂μ) :
     T.IsSchatten 2 := by
-  have h := eSchattenNorm_two_sq_le_of_inner_eq hκ hT
+  have h := eSchattenNorm_two_sq_le_of_ae_eq hκ hT
   have hfin : T.eSchattenNorm 2 ^ (2 : ℝ) ≠ ∞ := ne_top_of_le_ne_top
     (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hκ.lintegral_enorm_sq_lt_top.ne) h
   exact fun h ↦ hfin ((ENNReal.rpow_eq_top_iff_of_pos two_pos).2 h)
+
+/-- The matrix-element form of `eSchattenNorm_two_sq_le_of_ae_eq`. -/
+theorem eSchattenNorm_two_sq_le_of_inner_eq {T : Lp F 2 μ →L[ℂ] Lp F 2 ν}
+    {κ : Y × X → F →L[ℂ] F} (hκ : MemLp κ 2 (ν.prod μ))
+    (hT : ∀ φ ψ, ⟪φ, T ψ⟫_ℂ = ∫ y, ⟪φ y, ∫ x, κ (y, x) (ψ x) ∂μ⟫_ℂ ∂ν) :
+    T.eSchattenNorm 2 ^ (2 : ℝ) ≤ Module.finrank ℂ F * ∫⁻ p, ‖κ p‖ₑ ^ 2 ∂(ν.prod μ) :=
+  eSchattenNorm_two_sq_le_of_ae_eq hκ (ae_eq_integral_apply_of_inner_eq hκ hT)
 
 end HilbertSchmidt
 
