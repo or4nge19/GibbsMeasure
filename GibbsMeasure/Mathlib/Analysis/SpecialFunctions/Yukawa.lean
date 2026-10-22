@@ -10,9 +10,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ExpNegAbs
 
 /-!
@@ -41,6 +43,15 @@ the symbol of `(M² - Δ)⁻¹` in this normalization; no operator statement is 
   `∫₀^∞ ρ e^{-M√(s² + ρ²)} / √(s² + ρ²) dρ = e^{-M|s|} / M`.
 * `exists_orthonormalBasis_inner_eq_norm_mul_repr_zero`: every `ξ` is `‖ξ‖` times the first vector
   of some orthonormal basis.
+* `integral_inv_sq_add_four_pi_sq_mul_norm_sq_sq`,
+  `integrable_inv_sq_add_four_pi_sq_mul_norm_sq_sq`,
+  `lintegral_ofReal_inv_sq_add_four_pi_sq_mul_norm_sq_sq`: the square of the symbol
+  `(M² + 4π² ‖ξ‖²)⁻¹` is integrable in dimension three, with integral `(8πM)⁻¹`;
+  `integral_norm_fourier_yukawa_sq`: `∫ ‖𝓕 (yukawa M) ξ‖² dξ = (8πM)⁻¹`. These are the cases
+  `a = M`, `b = 2π` of `integral_inv_sq_add_sq_mul_norm_sq_sq`,
+  `∫ ((a² + b² ‖ξ‖²)²)⁻¹ dξ = π² / (a b³)`, a radial integral
+  (`MeasureTheory.integral_fun_norm_addHaar`, unit ball of volume `4π/3`) of
+  `Real.integral_Ioi_sq_div_sq_add_sq_mul_sq_sq`, `∫₀^∞ r² / (a² + b² r²)² dr = π / (4 a b³)`.
 
 ## Implementation notes
 
@@ -62,7 +73,11 @@ coordinates in the plane and orthonormal basis extension
 no Fourier transform of a radial function other than the Gaussian, and no planar radial integral
 on `ℝ × ℝ`. The carrier `GibbsMeasure/Mathlib` has the transform of `e^{-a|x|}` on `ℝ`
 (`Analysis/SpecialFunctions/ExpNegAbs.lean`, used here) and Gaussian kernels on `ι → ℝ`
-(`Analysis/SpecialFunctions/Gaussian/FourierKernel.lean`); no Yukawa potential.
+(`Analysis/SpecialFunctions/Gaussian/FourierKernel.lean`); no Yukawa potential. For the square
+of the symbol: Mathlib has `integral_Ioi_inv_one_add_sq`, `integral_univ_inv_one_add_mul_sq`, the
+interval integrals `integral_inv_sq_add_sq` and `integral_div_sq_add_sq`, and
+`InnerProductSpace.volume_ball_of_dim_odd`; it has no integral of `r² / (a² + b² r²)²` and no
+integral of a power of `(a² + b² ‖ξ‖²)⁻¹` over an inner product space.
 -/
 
 @[expose] public section
@@ -238,3 +253,117 @@ theorem integral_yukawa (hV : finrank ℝ V = 3) (hM : 0 < M) :
   simp only [Real.fourier_eq, inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul,
     integral_complex_ofReal, norm_zero] at h
   exact Complex.ofReal_injective (h.trans (by norm_num))
+
+/-! ### The square of the Yukawa symbol -/
+
+/-- A rational integral on a ray: for `a, b > 0`,
+`∫₀^∞ r² / (a² + b² r²)² dr = π / (4 a b³)`, from the primitive
+`arctan (b r / a) / (2 a b³) - r / (2 b² (a² + b² r²))`. -/
+theorem Real.integral_Ioi_sq_div_sq_add_sq_mul_sq_sq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ r in Ioi (0 : ℝ), r ^ 2 / (a ^ 2 + b ^ 2 * r ^ 2) ^ 2 = π / (4 * a * b ^ 3) := by
+  have hderiv : ∀ r ∈ Ici (0 : ℝ), HasDerivAt
+      (fun r ↦ arctan (b * r / a) / (2 * a * b ^ 3) - r / (2 * b ^ 2 * (a ^ 2 + b ^ 2 * r ^ 2)))
+      (r ^ 2 / (a ^ 2 + b ^ 2 * r ^ 2) ^ 2) r := by
+    intro r _
+    have hq : 0 < a ^ 2 + b ^ 2 * r ^ 2 := by positivity
+    have h1 : HasDerivAt (fun r ↦ b * r / a) (b / a) r := by
+      simpa using ((hasDerivAt_id r).const_mul b).div_const a
+    have h2 : HasDerivAt (fun r : ℝ ↦ 2 * b ^ 2 * (a ^ 2 + b ^ 2 * r ^ 2))
+        (2 * b ^ 2 * (b ^ 2 * (2 * r))) r := by
+      simpa using (((hasDerivAt_pow 2 r).const_mul (b ^ 2)).const_add (a ^ 2)).const_mul
+        (2 * b ^ 2)
+    refine ((h1.arctan.div_const (2 * a * b ^ 3)).sub
+      ((hasDerivAt_id' r).div h2 (by positivity))).congr_deriv ?_
+    field_simp
+    ring
+  have hlim : Tendsto
+      (fun r ↦ arctan (b * r / a) / (2 * a * b ^ 3) - r / (2 * b ^ 2 * (a ^ 2 + b ^ 2 * r ^ 2)))
+      atTop (𝓝 (π / (4 * a * b ^ 3))) := by
+    have h1 : Tendsto (fun r ↦ arctan (b * r / a)) atTop (𝓝 (π / 2)) :=
+      (tendsto_nhds_of_tendsto_nhdsWithin tendsto_arctan_atTop).comp
+        ((tendsto_id.const_mul_atTop hb).atTop_div_const ha)
+    have h2 : Tendsto (fun r : ℝ ↦ r / (2 * b ^ 2 * (a ^ 2 + b ^ 2 * r ^ 2))) atTop (𝓝 0) := by
+      have h : Tendsto (fun r : ℝ ↦ (2 * b ^ 4 * r)⁻¹) atTop (𝓝 0) :=
+        tendsto_inv_atTop_zero.comp (tendsto_id.const_mul_atTop (by positivity))
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h ?_ ?_
+      · filter_upwards [eventually_ge_atTop 0] with r hr
+        positivity
+      · filter_upwards [eventually_gt_atTop 0] with r hr
+        calc r / (2 * b ^ 2 * (a ^ 2 + b ^ 2 * r ^ 2))
+            ≤ r / (2 * b ^ 2 * (b ^ 2 * r ^ 2)) := by
+              gcongr
+              exact le_add_of_nonneg_left (sq_nonneg a)
+          _ = (2 * b ^ 4 * r)⁻¹ := by
+              field_simp
+    have h3 := (h1.div_const (2 * a * b ^ 3)).sub h2
+    rwa [sub_zero, div_div, show 2 * (2 * a * b ^ 3) = 4 * a * b ^ 3 by ring] at h3
+  rw [integral_Ioi_of_hasDerivAt_of_nonneg' hderiv (fun r _ ↦ by positivity) hlim]
+  simp
+
+/-- In dimension three, `∫ ((a² + b² ‖ξ‖²)²)⁻¹ dξ = π² / (a b³)` for `a, b > 0`. -/
+theorem integral_inv_sq_add_sq_mul_norm_sq_sq (hV : finrank ℝ V = 3) {a b : ℝ} (ha : 0 < a)
+    (hb : 0 < b) :
+    ∫ ξ : V, ((a ^ 2 + b ^ 2 * ‖ξ‖ ^ 2) ^ 2)⁻¹ = π ^ 2 / (a * b ^ 3) := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
+  have hball : (volume : Measure V).real (Metric.ball 0 1) = 4 * π / 3 := by
+    rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_odd (k := 1) (by rw [hV]) 0 1, hV]
+    norm_num
+    rw [ENNReal.toReal_ofReal (by positivity)]
+    ring
+  have h := integral_fun_norm_addHaar (volume : Measure V)
+    (fun r : ℝ ↦ ((a ^ 2 + b ^ 2 * r ^ 2) ^ 2)⁻¹)
+  have hr : ∫ r in Ioi (0 : ℝ), r ^ (3 - 1) • ((a ^ 2 + b ^ 2 * r ^ 2) ^ 2)⁻¹ =
+      π / (4 * a * b ^ 3) := by
+    rw [← Real.integral_Ioi_sq_div_sq_add_sq_mul_sq_sq ha hb]
+    simp [div_eq_mul_inv]
+  rw [hV, hball, hr] at h
+  rw [h, nsmul_eq_mul, smul_eq_mul]
+  field_simp
+  ring
+
+/-- In dimension three, `ξ ↦ ((a² + b² ‖ξ‖²)²)⁻¹` is integrable for `a, b > 0`. -/
+theorem integrable_inv_sq_add_sq_mul_norm_sq_sq (hV : finrank ℝ V = 3) {a b : ℝ} (ha : 0 < a)
+    (hb : 0 < b) :
+    Integrable (fun ξ : V ↦ ((a ^ 2 + b ^ 2 * ‖ξ‖ ^ 2) ^ 2)⁻¹) :=
+  Integrable.of_integral_ne_zero (by
+    rw [integral_inv_sq_add_sq_mul_norm_sq_sq hV ha hb]
+    positivity)
+
+/-- The square of the Yukawa symbol is integrable in dimension three. -/
+theorem integrable_inv_sq_add_four_pi_sq_mul_norm_sq_sq (hV : finrank ℝ V = 3) (hM : 0 < M) :
+    Integrable (fun ξ : V ↦ ((M ^ 2 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ 2)⁻¹) := by
+  have h := integrable_inv_sq_add_sq_mul_norm_sq_sq hV hM (mul_pos two_pos pi_pos)
+  simp only [mul_pow] at h
+  norm_num at h
+  exact h
+
+/-- The integral of the square of the Yukawa symbol in dimension three:
+`∫ ((M² + 4π² ‖ξ‖²)²)⁻¹ dξ = (8πM)⁻¹`. -/
+theorem integral_inv_sq_add_four_pi_sq_mul_norm_sq_sq (hV : finrank ℝ V = 3) (hM : 0 < M) :
+    ∫ ξ : V, ((M ^ 2 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ 2)⁻¹ = (8 * π * M)⁻¹ := by
+  have h := integral_inv_sq_add_sq_mul_norm_sq_sq hV hM (mul_pos two_pos pi_pos)
+  simp only [mul_pow] at h
+  norm_num at h
+  rw [h]
+  have := pi_pos
+  field_simp
+
+/-- The lower Lebesgue integral of the square of the Yukawa symbol in dimension three:
+`∫⁻ ((M² + 4π² ‖ξ‖²)²)⁻¹ dξ = (8πM)⁻¹`. -/
+theorem lintegral_ofReal_inv_sq_add_four_pi_sq_mul_norm_sq_sq (hV : finrank ℝ V = 3)
+    (hM : 0 < M) :
+    ∫⁻ ξ : V, ENNReal.ofReal (((M ^ 2 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ 2)⁻¹) =
+      ENNReal.ofReal ((8 * π * M)⁻¹) := by
+  rw [← integral_inv_sq_add_four_pi_sq_mul_norm_sq_sq hV hM,
+    ofReal_integral_eq_lintegral_ofReal (integrable_inv_sq_add_four_pi_sq_mul_norm_sq_sq hV hM)
+      (ae_of_all _ fun ξ ↦ by positivity)]
+
+/-- The squared modulus of the Fourier transform of the Yukawa potential integrates to
+`(8πM)⁻¹` in dimension three. -/
+theorem integral_norm_fourier_yukawa_sq (hV : finrank ℝ V = 3) (hM : 0 < M) :
+    ∫ ξ : V, ‖𝓕 (fun x : V ↦ (yukawa M x : ℂ)) ξ‖ ^ 2 = (8 * π * M)⁻¹ := by
+  have h (ξ : V) : ‖𝓕 (fun x : V ↦ (yukawa M x : ℂ)) ξ‖ ^ 2 =
+      ((M ^ 2 + 4 * π ^ 2 * ‖ξ‖ ^ 2) ^ 2)⁻¹ := by
+    rw [fourier_yukawa hV hM, Complex.norm_real, Real.norm_eq_abs, sq_abs, inv_pow]
+  simp_rw [h]
+  exact integral_inv_sq_add_four_pi_sq_mul_norm_sq_sq hV hM
