@@ -1,0 +1,575 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.AbelianGauge.SlabTrace
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.VertexIndicator
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.Gram
+public import GibbsMeasure.Specification.ReflectionPositivity.TraceHolder
+
+/-!
+# Reflected slabs, the fold identity and the slab Hölder inequality
+
+The **reflection of a slab** in its upper mirror reverses the time: the slices of the slab are
+read backwards, and the temporal phases and the electric fields of its steps change sign
+(`reflectSlabData`). On the interior variables it is the involution `reflectSlabVar`: the steps
+in reverse order with the temporal potentials `a ↦ r - a` and the electric integers `k ↦ -k`, and
+the interior slices in reverse order. It preserves the measure of the interior variables
+(`measurePreserving_reflectSlabVar`) and carries the closed slabs between the mirrors `x` and `x'`
+to the closed slabs between `x'` and `x`, with the reflected data
+(`slabData_reflectSlabVar`, `isClosedSlab_reflectSlabVar_iff`).
+
+Hence the slab operator of the reflected integrand `Θ G = (G ∘ reflect)ᴴ` is the adjoint of the
+slab operator of `G` ([LP] `eq:slab-operator-rules`, the reflection rule, coordinate case:
+`slabOp_reflectIntegrand`), and the fold of `G` over `2M + 2` slabs, carrying `Θ G` and `G` on
+alternate slabs (`foldIntegrand`), has the partition function
+`Tr (𝔖[G]⋆ 𝔖[G])^{M+1} = ‖𝔖[G]‖_{2M+2}^{2M+2}` ([LP] `eq:slab-fold-holder`, first identity:
+`integral_trace_fold_eq`). With the trace Hölder inequality this gives the slab Hölder
+inequality `|Z[G₀ ⋯ G_{2M+1}]|^{2M+2} ≤ ∏ᵢ |Z[fold Gᵢ]|` ([LP] `eq:slab-fold-holder`, second
+identity: `norm_integral_trace_pow_le_prod_fold`).
+
+## References
+
+* [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
+  `LPM1`), §4: `eq:slab-operator-rules`, Proposition `prop:slab-fold-holder`.
+-/
+
+@[expose] public section
+
+open MeasureTheory CubicalCochain CubicalCell Set
+open scoped ENNReal InnerProductSpace
+
+namespace AbelianGauge
+
+/-! ### The reflection of a slab -/
+
+section Reflection
+
+variable {Y : Type*} [AddCommGroup Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+
+variable (r) in
+/-- **The reflection of the variables of a step**: `(a, k) ↦ (r - a, -k)`. -/
+def reflectStep (u : (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) :
+    (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) :=
+  (fun v ↦ r - u.1 v, -u.2)
+
+/-- **The step variables of a slab**: the temporal potentials and electric integers of its
+steps. -/
+def stepVars (w : SlabVar e' r L) :
+    Fin (L + 1) → (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) :=
+  Fin.cons w.1 fun l ↦ (w.2 l).2
+
+/-- **The reflection of the interior variables of a slab**: the steps in reverse order, reflected
+(`reflectStep`), and the interior slices in reverse order. -/
+def reflectSlabVar (w : SlabVar e' r L) : SlabVar e' r L :=
+  (reflectStep r (stepVars w (Fin.last L)),
+    fun l ↦ ((w.2 l.rev).1, reflectStep r (stepVars w l.rev.castSucc)))
+
+/-- **The reflection of the data of a slab**: the slices backwards, the temporal phases and the
+electric fields of the steps backwards and with the opposite sign. -/
+def reflectSlabData (D : SlabData e' r L) : SlabData e' r L :=
+  (fun m ↦ D.1 m.rev, fun l ↦ -D.2.1 l.rev, fun l ↦ -D.2.2 l.rev)
+
+omit [AddCommGroup Y] in
+theorem reflectStep_reflectStep
+    (u : (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) :
+    reflectStep r (reflectStep r u) = u := by
+  simp [reflectStep]
+
+theorem stepVars_zero (w : SlabVar e' r L) : stepVars w 0 = w.1 :=
+  rfl
+
+theorem stepVars_succ (w : SlabVar e' r L) (l : Fin L) : stepVars w l.succ = (w.2 l).2 :=
+  rfl
+
+theorem snd_slabPath (x : Configuration e' r 1) (w : SlabVar e' r L) (l : Fin (L + 1)) :
+    (slabPath x w l).2 = stepVars w l := by
+  induction l using Fin.cases with
+  | zero => rfl
+  | succ l => rfl
+
+theorem fst_slabPath (x x' : Configuration e' r 1) (w : SlabVar e' r L) (l : Fin (L + 1)) :
+    (slabPath x w l).1 = slabSlices x w x' l.castSucc := by
+  simp [slabSlices]
+
+theorem stepVars_reflectSlabVar (w : SlabVar e' r L) (l : Fin (L + 1)) :
+    stepVars (reflectSlabVar w) l = reflectStep r (stepVars w l.rev) := by
+  induction l using Fin.cases with
+  | zero => simp [stepVars_zero, reflectSlabVar]
+  | succ l => simp [stepVars_succ, reflectSlabVar, Fin.rev_succ]
+
+theorem reflectSlabVar_reflectSlabVar (w : SlabVar e' r L) :
+    reflectSlabVar (reflectSlabVar w) = w := by
+  obtain ⟨w₁, w₂⟩ := w
+  refine Prod.ext ?_ (funext fun l ↦ Prod.ext ?_ ?_)
+  · change reflectStep r (stepVars (reflectSlabVar (w₁, w₂)) (Fin.last L)) = w₁
+    rw [stepVars_reflectSlabVar, Fin.rev_last, reflectStep_reflectStep]
+    rfl
+  · simp [reflectSlabVar]
+  · change reflectStep r (stepVars (reflectSlabVar (w₁, w₂)) l.rev.castSucc) = (w₂ l).2
+    rw [stepVars_reflectSlabVar, Fin.rev_castSucc, Fin.rev_rev, reflectStep_reflectStep]
+    rfl
+
+/-- **The slices of the reflected slab** are the slices of the slab read backwards. -/
+theorem slabSlices_reflectSlabVar (x x' : Configuration e' r 1) (w : SlabVar e' r L)
+    (m : Fin (L + 2)) :
+    slabSlices x' (reflectSlabVar w) x m = slabSlices x w x' m.rev := by
+  induction m using Fin.lastCases with
+  | last => simp [slabSlices, slabPath]
+  | cast l =>
+    induction l using Fin.cases with
+    | zero => simp [slabSlices, slabPath]
+    | succ l =>
+      rw [Fin.rev_castSucc, Fin.rev_succ, Fin.succ_castSucc]
+      simp only [slabSlices, Fin.snoc_castSucc, slabPath, Fin.cons_succ, reflectSlabVar]
+
+theorem isStep_reflect_iff (s s' : Configuration e' r 1) (k : CubicalCell Y (Fin n) 1 → ℤ) :
+    IsStep e' r s' s (-k) ↔ IsStep e' r s s' k := by
+  simp only [IsStep, map_neg]
+  rw [← neg_sub, neg_inj]
+
+/-- **The reflected slab is closed if and only if the slab is.** -/
+theorem isClosedSlab_reflectSlabVar_iff (x x' : Configuration e' r 1) (w : SlabVar e' r L) :
+    IsClosedSlab e' r x' (reflectSlabVar w) x ↔ IsClosedSlab e' r x w x' := by
+  have key : ∀ l : Fin (L + 1), IsStep e' r (slabSlices x' (reflectSlabVar w) x l.castSucc)
+      (slabSlices x' (reflectSlabVar w) x l.succ) (slabPath x' (reflectSlabVar w) l).2.2 ↔
+      IsStep e' r (slabSlices x w x' l.rev.castSucc) (slabSlices x w x' l.rev.succ)
+        (slabPath x w l.rev).2.2 := fun l ↦ by
+    rw [slabSlices_reflectSlabVar, slabSlices_reflectSlabVar, snd_slabPath, snd_slabPath,
+      stepVars_reflectSlabVar, Fin.rev_castSucc, Fin.rev_succ]
+    exact isStep_reflect_iff _ _ _
+  constructor
+  · intro h l
+    have := (key l.rev).1 (h l.rev)
+    rwa [Fin.rev_rev] at this
+  · intro h l
+    exact (key l).2 (h l.rev)
+
+/-- **The data of the reflected slab** are the reflected data of the slab. -/
+theorem slabData_reflectSlabVar (x x' : Configuration e' r 1) (w : SlabVar e' r L) :
+    slabData x' (reflectSlabVar w) x = reflectSlabData (slabData x w x') := by
+  refine Prod.ext (funext fun m ↦ slabSlices_reflectSlabVar x x' w m)
+    (Prod.ext (funext fun l ↦ funext fun v ↦ ?_) (funext fun l ↦ ?_))
+  · change ((slabPath x' (reflectSlabVar w) l).2.1 v : AddCircle r) =
+      -((slabPath x w l.rev).2.1 v : AddCircle r)
+    rw [snd_slabPath, snd_slabPath, stepVars_reflectSlabVar]
+    simp only [reflectStep, QuotientAddGroup.mk_sub, AddCircle.coe_period, zero_sub]
+  · change stepField e' r (slabSlices x' (reflectSlabVar w) x l.castSucc)
+        (slabSlices x' (reflectSlabVar w) x l.succ) (slabPath x' (reflectSlabVar w) l).2.1
+        (slabPath x' (reflectSlabVar w) l).2.2 =
+      -stepField e' r (slabSlices x w x' l.rev.castSucc) (slabSlices x w x' l.rev.succ)
+        (slabPath x w l.rev).2.1 (slabPath x w l.rev).2.2
+    rw [slabSlices_reflectSlabVar, slabSlices_reflectSlabVar, snd_slabPath, snd_slabPath,
+      stepVars_reflectSlabVar, Fin.rev_castSucc, Fin.rev_succ]
+    have hd : coboundary e' 0 (fun v ↦ r - (stepVars w l.rev).1 v) =
+        -coboundary e' 0 (stepVars w l.rev).1 := by
+      have h : (fun v ↦ r - (stepVars w l.rev).1 v) = (fun _ ↦ r) - (stepVars w l.rev).1 := rfl
+      rw [h, map_sub, coboundary_zero_const, zero_sub]
+    funext b
+    simp only [stepField, reflectStep, Pi.neg_apply, Int.cast_neg]
+    rw [hd, Pi.neg_apply]
+    ring
+
+end Reflection
+
+/-! ### The reflection preserves the measure of the interior variables -/
+
+section Measure
+
+variable {Y : Type*} [AddCommGroup Y] [Fintype Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+
+/-- `a ↦ r - a` preserves Lebesgue measure on `[0, r)`. -/
+theorem measurePreserving_sub_boxMeasure₁ (r : ℝ) :
+    MeasurePreserving (fun a : ℝ ↦ r - a) (boxMeasure₁ r) (boxMeasure₁ r) := by
+  have h := (Measure.measurePreserving_sub_left volume r).restrict_preimage
+    (measurableSet_Ico (a := (0 : ℝ)) (b := r))
+  have hpre : (fun a : ℝ ↦ r - a) ⁻¹' Ico 0 r = Ioc 0 r := by
+    ext a
+    simp only [mem_preimage, mem_Ico, mem_Ioc]
+    constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+  rw [hpre, ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at h
+  exact h
+
+/-- Negation preserves counting measure. -/
+theorem measurePreserving_neg_count {α : Type*} [AddGroup α] [MeasurableSpace α]
+    [MeasurableNeg α] :
+    MeasurePreserving (fun k : α ↦ -k) Measure.count Measure.count := by
+  have hm : Measurable fun k : α ↦ -k := measurable_neg
+  have hle := neg_injective.map_count_le hm
+  refine ⟨hm, le_antisymm hle ?_⟩
+  calc (Measure.count : Measure α) = (Measure.count.map fun k : α ↦ -k).map fun k ↦ -k := by
+        rw [Measure.map_map hm hm]
+        simp
+    _ ≤ Measure.count.map fun k : α ↦ -k := Measure.map_mono hle hm
+
+variable (Y n r) in
+/-- The measure of the variables of a step: Lebesgue measure on `[0, r)^{Y⁰}` and counting
+measure on the electric integers. -/
+noncomputable abbrev stepMeasure :
+    Measure ((CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) :=
+  (Measure.pi fun _ ↦ boxMeasure₁ r).prod Measure.count
+
+omit [AddCommGroup Y] in
+theorem measurePreserving_reflectStep :
+    MeasurePreserving (reflectStep (Y := Y) (n := n) r) (stepMeasure Y n r) (stepMeasure Y n r) :=
+  (measurePreserving_pi (fun _ ↦ boxMeasure₁ r) (fun _ ↦ boxMeasure₁ r)
+    fun _ ↦ measurePreserving_sub_boxMeasure₁ r).prod measurePreserving_neg_count
+
+variable (e' r L) in
+/-- **The interior variables of a slab split into its step variables and its interior
+slices** (`slabVarSplit_apply`). -/
+def slabVarSplit : SlabVar e' r L ≃ᵐ
+    (Fin (L + 1) → (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) ×
+      (Fin L → Configuration e' r 1) :=
+  ((MeasurableEquiv.refl _).prodCongr (MeasurableEquiv.arrowProdEquivProdArrow _ _ _)).trans
+    (((MeasurableEquiv.refl _).prodCongr MeasurableEquiv.prodComm).trans
+      (MeasurableEquiv.prodAssoc.symm.trans
+        ((MeasurableEquiv.piFinSuccAbove (fun _ ↦ (CubicalCell Y (Fin n) 0 → ℝ) ×
+          (CubicalCell Y (Fin n) 1 → ℤ)) 0).symm.prodCongr (MeasurableEquiv.refl _))))
+
+omit [Fintype Y] in
+theorem slabVarSplit_apply (w : SlabVar e' r L) :
+    slabVarSplit e' r L w = (stepVars w, fun l ↦ (w.2 l).1) := by
+  obtain ⟨w₁, w₂⟩ := w
+  refine Prod.ext (funext fun l ↦ ?_) rfl
+  induction l using Fin.cases with
+  | zero => simp [slabVarSplit, stepVars, MeasurableEquiv.piFinSuccAbove]; rfl
+  | succ l => simp [slabVarSplit, stepVars, MeasurableEquiv.piFinSuccAbove]; rfl
+
+theorem measurePreserving_slabVarSplit (hr : 0 < r) :
+    MeasurePreserving (slabVarSplit e' r L) (slabMeasure e' r L)
+      ((Measure.pi fun _ ↦ stepMeasure Y n r).prod
+        (Measure.pi fun _ ↦ (volume : Measure (Configuration e' r 1)))) := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have hs : SigmaFinite (stepMeasure Y n r) := inferInstance
+  have h1 := (MeasurePreserving.id (stepMeasure Y n r)).prod
+    (measurePreserving_arrowProdEquivProdArrow (Configuration e' r 1)
+      ((CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) (Fin L)
+      (fun _ ↦ volume) (fun _ ↦ stepMeasure Y n r))
+  have h2 := (MeasurePreserving.id (stepMeasure Y n r)).prod
+    (Measure.measurePreserving_swap (μ := Measure.pi fun _ : Fin L ↦
+      (volume : Measure (Configuration e' r 1))) (ν := Measure.pi fun _ : Fin L ↦
+        stepMeasure Y n r))
+  have h3 := (measurePreserving_prodAssoc (stepMeasure Y n r)
+    (Measure.pi fun _ : Fin L ↦ stepMeasure Y n r)
+    (Measure.pi fun _ : Fin L ↦ (volume : Measure (Configuration e' r 1)))).symm
+  have h4 := (measurePreserving_piFinSuccAbove (fun _ : Fin (L + 1) ↦ stepMeasure Y n r)
+    0).symm.prod (MeasurePreserving.id (Measure.pi fun _ : Fin L ↦
+      (volume : Measure (Configuration e' r 1))))
+  exact h4.comp (h3.comp (h2.comp h1))
+
+/-- Reversing the factors of a power of a measure preserves it. -/
+theorem measurePreserving_comp_rev {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SigmaFinite μ] (N : ℕ) :
+    MeasurePreserving (fun f : Fin N → α ↦ fun l : Fin N ↦ f l.rev) (Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ μ) := by
+  have h := measurePreserving_piCongrLeft (fun _ : Fin N ↦ μ) Fin.revPerm
+  convert h using 1
+  funext f l
+  rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+  simp [Fin.revPerm]
+
+omit [Fintype Y] in
+theorem reflectSlabVar_eq_comp :
+    (reflectSlabVar (e' := e') (r := r) (L := L)) = (slabVarSplit e' r L).symm ∘
+      (Prod.map ((fun a i ↦ reflectStep r (a i)) ∘ fun f l ↦ f (Fin.rev l)) fun f l ↦ f l.rev) ∘
+        slabVarSplit e' r L := by
+  funext w
+  refine ((slabVarSplit e' r L).symm_apply_eq.2 ?_).symm
+  rw [Function.comp_apply, slabVarSplit_apply, slabVarSplit_apply]
+  exact Prod.ext (funext fun l ↦ (stepVars_reflectSlabVar w l).symm) rfl
+
+omit [Fintype Y] in
+theorem measurable_reflectSlabVar [Finite Y] :
+    Measurable (reflectSlabVar (e' := e') (r := r) (L := L)) := by
+  have := Fintype.ofFinite Y
+  rw [reflectSlabVar_eq_comp]
+  have hstep : Measurable (reflectStep (Y := Y) (n := n) r) := by
+    unfold reflectStep
+    fun_prop
+  refine (slabVarSplit e' r L).symm.measurable.comp (Measurable.comp ?_
+    (slabVarSplit e' r L).measurable)
+  exact Measurable.prodMap ((Measurable.of_eval fun i ↦ hstep.comp
+    (measurable_pi_apply i)).comp (Measurable.of_eval fun l : Fin (L + 1) ↦
+      measurable_pi_apply l.rev))
+    (Measurable.of_eval fun l : Fin L ↦ measurable_pi_apply l.rev)
+
+variable (e' r L) in
+/-- **The reflection of the interior variables of a slab** as a measurable involution. -/
+def reflectSlabVarEquiv : SlabVar e' r L ≃ᵐ SlabVar e' r L where
+  toFun := reflectSlabVar
+  invFun := reflectSlabVar
+  left_inv := reflectSlabVar_reflectSlabVar
+  right_inv := reflectSlabVar_reflectSlabVar
+  measurable_toFun := measurable_reflectSlabVar
+  measurable_invFun := measurable_reflectSlabVar
+
+/-- **The reflection preserves the measure of the interior variables of a slab.** -/
+theorem measurePreserving_reflectSlabVar (hr : 0 < r) :
+    MeasurePreserving (reflectSlabVar (e' := e') (r := r) (L := L)) (slabMeasure e' r L)
+      (slabMeasure e' r L) := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have hs : SigmaFinite (stepMeasure Y n r) := inferInstance
+  have hE := measurePreserving_slabVarSplit (e' := e') (L := L) hr
+  have hR := ((measurePreserving_pi (fun _ : Fin (L + 1) ↦ stepMeasure Y n r)
+    (fun _ ↦ stepMeasure Y n r) fun _ ↦ measurePreserving_reflectStep).comp
+      (measurePreserving_comp_rev (μ := stepMeasure Y n r) (L + 1))).prod
+    (measurePreserving_comp_rev (μ := (volume : Measure (Configuration e' r 1))) L)
+  rw [reflectSlabVar_eq_comp]
+  exact hE.symm.comp (hR.comp hE)
+
+end Measure
+
+/-! ### The reflection rule -/
+
+section Rule
+
+open scoped ComplexConjugate
+
+variable {Y : Type*} [AddCommGroup Y] [Fintype Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+  {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J]
+
+/-- **The reflected slab integrand** `Θ G = (G ∘ reflect)ᴴ`: the integrand at the reflected data,
+conjugate transposed (the reflection exchanges the two mirrors and conjugates the coefficients). -/
+def reflectIntegrand (G : SlabData e' r L → Matrix J J ℂ) : SlabData e' r L → Matrix J J ℂ :=
+  fun D ↦ (G (reflectSlabData D)).conjTranspose
+
+omit [Fintype Y] [MeasurableSpace J] [MeasurableSingletonClass J] in
+theorem measurable_reflectSlabData :
+    Measurable (reflectSlabData (e' := e') (r := r) (L := L)) := by
+  unfold reflectSlabData
+  refine (Measurable.of_eval fun m ↦ (measurable_pi_apply m.rev).comp measurable_fst).prodMk
+    ((Measurable.of_eval fun l ↦ ((measurable_pi_apply l.rev).comp measurable_snd.fst).neg).prodMk
+      (Measurable.of_eval fun l ↦ ((measurable_pi_apply l.rev).comp measurable_snd.snd).neg))
+
+omit [Fintype Y] [MeasurableSpace J] [MeasurableSingletonClass J] in
+theorem measurable_reflectIntegrand {G : SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ i j, Measurable fun D ↦ G D i j) (i j : J) :
+    Measurable fun D ↦ reflectIntegrand G D i j :=
+  Complex.continuous_conj.measurable.comp ((hG j i).comp measurable_reflectSlabData)
+
+omit [MeasurableSpace J] [MeasurableSingletonClass J] in
+/-- **The slab kernel of the reflected integrand is the adjoint kernel**:
+`𝔖[Θ G]((x', I'), (x, I)) = conj 𝔖[G]((x, I), (x', I'))`. -/
+theorem slabKernel_reflectIntegrand (hr : 0 < r) (G : SlabData e' r L → Matrix J J ℂ)
+    (p : (Configuration e' r 1 × J) × (Configuration e' r 1 × J)) :
+    slabKernel (reflectIntegrand G) p = conj (slabKernel G (p.2, p.1)) := by
+  have h := (measurePreserving_reflectSlabVar (e' := e') (L := L) hr).integral_comp
+    (reflectSlabVarEquiv e' r L).measurableEmbedding (fun w ↦
+      {w | IsClosedSlab e' r p.1.1 w p.2.1}.indicator
+        (fun w ↦ G (slabData p.1.1 w p.2.1) p.2.2 p.1.2) w)
+  rw [slabKernel, slabKernel]
+  dsimp only
+  rw [← h, ← integral_conj]
+  refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
+  dsimp only
+  by_cases hw : IsClosedSlab e' r p.2.1 w p.1.1
+  · rw [indicator_of_mem (show w ∈ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_mem (show reflectSlabVar w ∈ {w | IsClosedSlab e' r p.1.1 w p.2.1} from
+        (isClosedSlab_reflectSlabVar_iff _ _ _).2 hw), slabData_reflectSlabVar]
+    simp [reflectIntegrand, Matrix.conjTranspose_apply]
+  · rw [indicator_of_notMem (show w ∉ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_notMem (show reflectSlabVar w ∉ {w | IsClosedSlab e' r p.1.1 w p.2.1} from
+        fun h ↦ hw ((isClosedSlab_reflectSlabVar_iff _ _ _).1 h)), map_zero]
+
+omit [MeasurableSpace J] [MeasurableSingletonClass J] in
+/-- **The absolute slab kernel of the reflected integrand** is the swapped absolute kernel. -/
+theorem slabAbsKernel_reflectIntegrand (hr : 0 < r) (G : SlabData e' r L → Matrix J J ℂ)
+    (p : (Configuration e' r 1 × J) × (Configuration e' r 1 × J)) :
+    slabAbsKernel (reflectIntegrand G) p = slabAbsKernel G (p.2, p.1) := by
+  have h := (measurePreserving_reflectSlabVar (e' := e') (L := L) hr).lintegral_comp_emb
+    (reflectSlabVarEquiv e' r L).measurableEmbedding (fun w ↦
+      {w | IsClosedSlab e' r p.1.1 w p.2.1}.indicator
+        (fun w ↦ ‖G (slabData p.1.1 w p.2.1) p.2.2 p.1.2‖ₑ) w)
+  rw [slabAbsKernel, slabAbsKernel]
+  dsimp only
+  rw [← h]
+  refine lintegral_congr fun w ↦ ?_
+  by_cases hw : IsClosedSlab e' r p.2.1 w p.1.1
+  · rw [indicator_of_mem (show w ∈ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_mem (show reflectSlabVar w ∈ {w | IsClosedSlab e' r p.1.1 w p.2.1} from
+        (isClosedSlab_reflectSlabVar_iff _ _ _).2 hw), slabData_reflectSlabVar]
+    simp [reflectIntegrand, Matrix.conjTranspose_apply]
+  · rw [indicator_of_notMem (show w ∉ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_notMem (show reflectSlabVar w ∉ {w | IsClosedSlab e' r p.1.1 w p.2.1} from
+        fun h ↦ hw ((isClosedSlab_reflectSlabVar_iff _ _ _).1 h))]
+
+/-- The square-integrability of the absolute kernel passes to the reflected integrand. -/
+theorem lintegral_slabAbsKernel_reflectIntegrand_sq [Finite J] (hr : 0 < r)
+    (G : SlabData e' r L → Matrix J J ℂ) :
+    ∫⁻ p, slabAbsKernel (reflectIntegrand G) p ^ 2
+        ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) =
+      ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) := by
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  simp only [slabAbsKernel_reflectIntegrand hr]
+  exact (Measure.measurePreserving_swap (μ := sliceMeasure e' r 1 J)
+    (ν := sliceMeasure e' r 1 J)).lintegral_comp_emb MeasurableEquiv.prodComm.measurableEmbedding
+    (fun p ↦ slabAbsKernel G p ^ 2)
+
+/-- **The reflection rule** ([LP] `eq:slab-operator-rules`, coordinate case):
+`𝔖[Θ G] = 𝔖[G]⋆`. -/
+theorem slabOp_reflectIntegrand [Finite J] (hr : 0 < r) {G : SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ∞) :
+    slabOp (reflectIntegrand G) = ContinuousLinearMap.adjoint (slabOp G) := by
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  have h2' : ∫⁻ p, slabAbsKernel (reflectIntegrand G) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞ := by
+    rwa [lintegral_slabAbsKernel_reflectIntegrand_sq hr]
+  have hS := hasL2Kernel_slabOp hr (measurable_reflectIntegrand hG) h2'
+  have hk : slabKernel (reflectIntegrand G) = fun p ↦ conj (slabKernel G (p.2, p.1)) :=
+    funext (slabKernel_reflectIntegrand hr G)
+  rw [hk] at hS
+  exact HasL2Kernel.eq_adjoint (hasL2Kernel_slabOp hr hG h2) hS (memLp_slabKernel hr hG h2)
+
+end Rule
+
+/-! ### Products in pairs -/
+
+/-- **An ordered product of `2M + 2` factors in consecutive pairs.** -/
+theorem list_prod_ofFn_pairs {α : Type*} [Monoid α] :
+    ∀ (M : ℕ) (f : Fin (2 * M + 2) → α), (List.ofFn f).prod =
+      (List.ofFn fun j : Fin (M + 1) ↦ f ⟨2 * j, by omega⟩ * f ⟨2 * j + 1, by omega⟩).prod
+  | 0, f => by simp [List.ofFn_succ]
+  | M + 1, f => by
+    have ih := list_prod_ofFn_pairs M fun i ↦ f i.succ.succ
+    rw [List.ofFn_succ, List.ofFn_succ, List.ofFn_succ (n := M + 1), List.prod_cons,
+      List.prod_cons, List.prod_cons, ← mul_assoc]
+    exact congrArg (f 0 * f 1 * ·) ih
+
+/-- **An alternating product** `a b a b ⋯ a b` of `2M + 2` factors is `(a b)^(M + 1)`. -/
+theorem list_prod_ofFn_alternate {α : Type*} [Monoid α] (a b : α) (M : ℕ) :
+    (List.ofFn fun j : Fin (2 * M + 2) ↦ if (j : ℕ) % 2 = 0 then a else b).prod =
+      (a * b) ^ (M + 1) := by
+  rw [list_prod_ofFn_pairs]
+  have h : ∀ j : Fin (M + 1), (if (2 * (j : ℕ)) % 2 = 0 then a else b) *
+      (if (2 * (j : ℕ) + 1) % 2 = 0 then a else b) = a * b := fun j ↦ by
+    rw [ite_eq_left (by omega : (2 * (j : ℕ)) % 2 = 0),
+      ite_eq_right (by omega : ¬(2 * (j : ℕ) + 1) % 2 = 0)]
+  simp only [h, List.ofFn_const, List.prod_replicate]
+
+/-! ### The fold identity and the slab Hölder inequality -/
+
+section Fold
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ} {L M : ℕ} {J : Type*} [Fintype J] [DecidableEq J]
+  [MeasurableSpace J] [MeasurableSingletonClass J]
+
+/-- **The fold of a slab integrand** over `2M + 2` slabs: the reflected integrand `Θ G` on the
+even slabs and `G` on the odd slabs ([LP] `prop:slab-fold-holder`). -/
+def foldIntegrand (G : SlabData e' r L → Matrix J J ℂ) (j : Fin (2 * M + 2)) :
+    SlabData e' r L → Matrix J J ℂ :=
+  if (j : ℕ) % 2 = 0 then reflectIntegrand G else G
+
+omit [Fintype Y] [Fintype J] [DecidableEq J] [MeasurableSpace J] [MeasurableSingletonClass J] in
+theorem measurable_foldIntegrand {G : SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ i j, Measurable fun D ↦ G D i j) (j : Fin (2 * M + 2)) (i i' : J) :
+    Measurable fun D ↦ foldIntegrand G j D i i' := by
+  unfold foldIntegrand
+  split_ifs
+  · exact measurable_reflectIntegrand hG i i'
+  · exact hG i i'
+
+omit [Fintype J] [DecidableEq J] in
+theorem lintegral_slabAbsKernel_foldIntegrand_sq [Finite J] (hr : 0 < r)
+    (G : SlabData e' r L → Matrix J J ℂ) (j : Fin (2 * M + 2)) :
+    ∫⁻ p, slabAbsKernel (foldIntegrand G j) p ^ 2
+        ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) =
+      ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) := by
+  unfold foldIntegrand
+  split_ifs
+  · exact lintegral_slabAbsKernel_reflectIntegrand_sq hr G
+  · rfl
+
+/-- **The fold identity** ([LP] `eq:slab-fold-holder`, first identity, coordinate case): the
+partition function of the fold of `G` over `2M + 2` slabs is `Tr (𝔖[G]⋆ 𝔖[G])^{M+1}`, i.e.
+`‖𝔖[G]‖_{2M+2}^{2M+2}`. -/
+theorem integral_trace_fold_eq (hr : 0 < r) {e : Fin (2 * M + 2) × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate (2 * M + 2) j, Fin.last L) + τ = e (j, 0))
+    {G : SlabData e' r L → Matrix J J ℂ} (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ∞)
+    {κ : Type*} [Countable κ] (b : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure e' r 1 J))) :
+    ∫ c, Matrix.trace (List.ofFn fun j ↦
+        foldIntegrand G j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod =
+      ∑' k, ⟪b k, ((ContinuousLinearMap.adjoint (slabOp G) ∘L slabOp G) ^ (M + 1)) (b k)⟫_ℂ := by
+  have h2' : ∀ j : Fin (2 * M + 2), ∫⁻ p, slabAbsKernel (foldIntegrand G j) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞ := fun j ↦ by
+    rw [lintegral_slabAbsKernel_foldIntegrand_sq hr]
+    exact h2
+  have htr := integral_trace_eq_tsum_inner_slabOp (m := 2 * M) (G := foldIntegrand G) hr he₁ he₂
+    (measurable_foldIntegrand hG) h2' b
+  refine htr.trans ?_
+  have hops : (fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)) = fun j : Fin (2 * M + 2) ↦
+      if (j : ℕ) % 2 = 0 then ContinuousLinearMap.adjoint (slabOp G) else slabOp G := by
+    funext j
+    unfold foldIntegrand
+    split_ifs
+    · exact slabOp_reflectIntegrand hr hG h2
+    · rfl
+  have hprod : (List.ofFn fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)).prod =
+      (ContinuousLinearMap.adjoint (slabOp G) ∘L slabOp G) ^ (M + 1) := by
+    refine (congrArg (fun f : Fin (2 * M + 2) → _ ↦ (List.ofFn f).prod) hops).trans ?_
+    exact (list_prod_ofFn_alternate _ _ M).trans
+      (congrArg (· ^ (M + 1)) (ContinuousLinearMap.mul_def _ _))
+  exact congrArg (fun X ↦ ∑' k, ⟪b k, X (b k)⟫_ℂ) hprod
+
+/-- **The slab Hölder inequality** ([LP] `eq:slab-fold-holder`, second identity, coordinate case):
+for slab integrands `G₀, …, G_{2M+1}` with square-integrable absolute kernels,
+`|Z[G₀ ⋯ G_{2M+1}]|^{2M+2} ≤ ∏ᵢ |Z[fold Gᵢ]|`: the slab trace formula
+(`integral_trace_eq_tsum_inner_slabOp`), the trace Hölder inequality
+(`ContinuousLinearMap.norm_tsum_inner_unitary_mul_prod_ofFn_comp_pow_le`) and the fold
+identity (`integral_trace_fold_eq`). -/
+theorem norm_integral_trace_pow_le_prod_fold (hr : 0 < r)
+    {e : Fin (2 * M + 2) × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate (2 * M + 2) j, Fin.last L) + τ = e (j, 0))
+    {G : Fin (2 * M + 2) → SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ j i i', Measurable fun D ↦ G j D i i')
+    (h2 : ∀ j, ∫⁻ p, slabAbsKernel (G j) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ∞) :
+    ‖∫ c, Matrix.trace (List.ofFn fun j ↦
+        G j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod‖ ^ (2 * (M + 1)) ≤
+      ∏ i, ‖∫ c, Matrix.trace (List.ofFn fun j ↦
+        foldIntegrand (G i) j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod‖ := by
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  obtain ⟨v, hv, hb⟩ := exists_countable_hilbertBasis_slice (e := e') (k := 1) (I := J) hr
+  obtain ⟨b⟩ := hb
+  have htr := integral_trace_eq_tsum_inner_slabOp (m := 2 * M) (G := G) hr he₁ he₂ hG h2 b
+  have hfold := fun i ↦ integral_trace_fold_eq hr he₁ he₂ (hG i) (h2 i) b
+  obtain ⟨F, hF⟩ : ∃ F : Fin (2 * M + 2) → ℝ, F = fun i ↦ ‖∑' k, ⟪b k,
+      ((ContinuousLinearMap.adjoint (slabOp (G i)) ∘L slabOp (G i)) ^ (M + 1)) (b k)⟫_ℂ‖ :=
+    ⟨_, rfl⟩
+  have hR : (∏ i, ‖∫ c, Matrix.trace (List.ofFn fun j ↦
+      foldIntegrand (G i) j (restrictSlab τ e' r e j (sliceData τ e' r c))).prod‖) = ∏ i, F i :=
+    Finset.prod_congr rfl fun i _ ↦ (congrArg norm (hfold i)).trans (congrFun hF i).symm
+  have hHS : ∀ i, ∑' k, ‖slabOp (G i) (b k)‖ₑ ^ 2 ≠ ∞ := fun i ↦
+    tsum_enorm_apply_sq_ne_top_of_hasL2Kernel (hasL2Kernel_slabOp hr (hG i) (h2 i))
+      (memLp_slabKernel hr (hG i) (h2 i)) b
+  have key := ContinuousLinearMap.norm_tsum_inner_unitary_mul_prod_ofFn_comp_pow_le b b 1
+    (M + 1) (fun j ↦ slabOp (G ⟨2 * j + 1, by omega⟩)) (fun j ↦ slabOp (G ⟨2 * j, by omega⟩))
+    (fun j ↦ hHS _) (fun j ↦ hHS _)
+  have hprod : (List.ofFn fun j ↦ slabOp (G j)).prod =
+      ((1 : unitary (Lp ℂ 2 (sliceMeasure e' r 1 J) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r 1 J))) :
+        Lp ℂ 2 (sliceMeasure e' r 1 J) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r 1 J)) *
+        (List.ofFn fun j : Fin (M + 1) ↦ slabOp (G ⟨2 * j, by omega⟩) ∘L
+          slabOp (G ⟨2 * j + 1, by omega⟩)).prod := by
+    rw [OneMemClass.coe_one, one_mul]
+    exact (list_prod_ofFn_pairs M fun j ↦ slabOp (G j)).trans (congrArg List.prod
+      (congrArg List.ofFn (funext fun j ↦ ContinuousLinearMap.mul_def _ _)))
+  have hpairs : ∏ i, F i = ∏ j : Fin (M + 1), F ⟨2 * j + 1, by omega⟩ * F ⟨2 * j, by omega⟩ := by
+    rw [← List.prod_ofFn, ← List.prod_ofFn, list_prod_ofFn_pairs M F]
+    exact congrArg List.prod (congrArg List.ofFn (funext fun j ↦ mul_comm _ _))
+  rw [hR, hpairs, congrArg norm htr, congrArg (fun X ↦ ‖∑' k, ⟪b k, X (b k)⟫_ℂ‖) hprod]
+  refine key.trans (le_of_eq (Finset.prod_congr rfl fun j _ ↦ ?_))
+  rw [hF]
+
+end Fold
+
+end AbelianGauge
