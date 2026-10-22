@@ -20,9 +20,10 @@ have `L d(X') ≤ d(X)` (`torusTreeLength_coarse_le`; [RN1, eq:polymer-reblock-t
 (1.31)). Every block has `Lᵈ` cubes (`card_filter_torusCoarse_le`), so the cubes over `Y` number at
 most `Lᵈ |Y|` (`card_filter_torusCoarse_mem_le`); in fact every block has exactly `Lᵈ` cubes
 (`card_filter_torusCoarse_eq`), and a unit step leaves a block only from its last layer
-(`val_mod_eq_of_torusCoarse_add_single_ne`). A unit step moves the block by zero or one unit
-step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the blocks met by a wall-connected set
-are wall-connected (`connected_induce_image_torusCoarse`).
+(`val_mod_eq_of_torusCoarse_add_single_ne`, `val_mod_eq_zero_of_torusCoarse_sub_single_ne`),
+which holds at most `L^{d-1}` cubes (`card_filter_torusCoarse_val_mod_eq_le`). A unit step moves
+the block by zero or one unit step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the
+blocks met by a wall-connected set are wall-connected (`connected_induce_image_torusCoarse`).
 
 ## References
 
@@ -316,5 +317,58 @@ theorem val_mod_eq_of_torusCoarse_add_single_ne [DecidableEq ι] [NeZero L] [NeZ
       have h2 : ((x i).val + 1) % L = 0 := by rw [heq, Nat.mul_mod_right]
       exact mod_eq_sub_one_of_succ_mod_eq_zero hL h2
   · simp [torusCoarse, hi]
+
+/-- **The cubes of a block in a given layer along `μ`**: at most `L^{|ι| - 1}`. -/
+theorem card_filter_torusCoarse_val_mod_eq_le [DecidableEq ι] [NeZero L] [NeZero N']
+    (y : ι → ZMod N') (μ : ι) (t : ℕ) :
+    #{x : ι → ZMod (L * N') | torusCoarse L N' x = y ∧ (x μ).val % L = t} ≤
+      L ^ (Fintype.card ι - 1) := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  by_cases ht : t < L
+  · have hcard := card_filter_apply_eq μ (⟨t, ht⟩ : Fin L)
+    rw [Fintype.card_fin] at hcard
+    rw [← hcard]
+    refine Finset.card_le_card_of_injOn (fun x i ↦ ⟨(x i).val % L, Nat.mod_lt _ hL⟩)
+      (fun x hx ↦ ?_) (fun x hx x' hx' h ↦ ?_)
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx ⊢
+      exact Fin.ext hx.2
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx hx'
+      funext i
+      have hi := congrFun h i
+      simp only [Fin.mk.injEq] at hi
+      have hdiv (z : ι → ZMod (L * N')) (hz : torusCoarse L N' z = y) :
+          (z i).val / L = (y i).val := by
+        have hyi := congrFun hz i
+        simp only [torusCoarse] at hyi
+        have hlt' : (z i).val / L < N' := Nat.div_lt_of_lt_mul (ZMod.val_lt (z i))
+        rw [← hyi, ZMod.val_natCast, Nat.mod_eq_of_lt hlt']
+      apply ZMod.val_injective
+      rw [← Nat.div_add_mod (x i).val L, ← Nat.div_add_mod (x' i).val L, hdiv x hx.1,
+        hdiv x' hx'.1, hi]
+  · refine (Finset.card_eq_zero.2 ?_).trans_le (Nat.zero_le _)
+    refine Finset.filter_eq_empty_iff.2 fun x _ hx ↦ ht ?_
+    rw [← hx.2]
+    exact Nat.mod_lt _ hL
+
+omit [Fintype ι] in
+/-- **A unit step back along `μ` leaves the block only from its first layer.** -/
+theorem val_mod_eq_zero_of_torusCoarse_sub_single_ne [DecidableEq ι] [NeZero L] [NeZero N']
+    (x : ι → ZMod (L * N')) (μ : ι)
+    (h : torusCoarse L N' (x - Pi.single μ 1) ≠ torusCoarse L N' x) :
+    (x μ).val % L = 0 := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  set x' := x - Pi.single μ 1
+  have hx : x = x' + Pi.single μ 1 := by simp [x']
+  have h' : torusCoarse L N' (x' + Pi.single μ 1) ≠ torusCoarse L N' x' := by
+    rw [← hx]
+    exact Ne.symm h
+  have hv := val_mod_eq_of_torusCoarse_add_single_ne x' μ h'
+  rw [hx, Pi.add_apply, Pi.single_eq_same, ZMod.val_add, ZMod.val_one_eq_one_mod,
+    Nat.add_mod_mod, Nat.mod_mod_of_dvd _ (dvd_mul_right L N'), Nat.add_mod, hv]
+  rcases Nat.lt_or_ge L 2 with hL2 | hL2
+  · have : L = 1 := by omega
+    subst this
+    simp
+  · rw [Nat.mod_eq_of_lt (show 1 < L by omega), Nat.sub_add_cancel hL, Nat.mod_self]
 
 end EuclideanSpace

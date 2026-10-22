@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.ChamberDirac.BlockMean
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChainAdjustment
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
 
 /-!
 # Local reconstruction of the mean field
@@ -45,8 +46,13 @@ connection), the chamber Dirac operator of mesh `η` written as `η⁻¹ ∑ᵢ 
   evaluation at the mean field (`comp_chainHom_substImg`, `map_ι_rowVector`,
   `reconstructionIn_add_reconstructionOut_mul_meanField`).
 
-Not formalized here: the face count and the curvature bound of the phase defect for the nested
-phases (hence the explicit constant `C_T`), complex connections (the block average has unimodular
+For the blocks of side `L` of the torus (`EuclideanSpace.torusCoarse`) the face count holds:
+a block has `|SignedPerm| Lⁿ⁺¹` chamber sites (`card_filter_torusCoarse_fst_eq`) of which at most
+`|SignedPerm| Lⁿ` leave it along their last bond (`card_filter_torusCoarse_chamberNeighbor_ne_le`),
+a fraction at most `L⁻¹` (`card_exit_div_card_block_le`, [RN1, eq:rg-reconstruction-face-count]).
+
+Not formalized here: the curvature bound of the phase defect for the nested phases (hence the
+explicit constant `C_T`), complex connections (the block average has unimodular
 phases), the barred rows, and the covariance identities.
 
 ## References
@@ -738,3 +744,81 @@ theorem map_ι_rowVector [Finite G] [Fintype R] [DecidableEq R] [Fintype C] [Fin
 end Substitution
 
 end AbelianGauge.Extraction
+
+namespace AffineSignedPerm
+
+variable {n : ℕ} {L N' : ℕ}
+
+/-- **The last bonds leaving a block of the torus** ([RN1, eq:rg-reconstruction-face-count]): at
+most `|SignedPerm| L^n` of the chamber sites over a block of side `L` have their last bond
+leaving it. -/
+theorem card_filter_torusCoarse_chamberNeighbor_ne_le [NeZero L] [NeZero N']
+    (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod (L * N')))
+    (hp : ∀ μ, p (Pi.single μ 1) = Pi.single μ 1) (e : Fin (n + 1) → ZMod N') :
+    #{x : (Fin (n + 1) → ZMod (L * N')) × SignedPerm (Fin (n + 1)) |
+        EuclideanSpace.torusCoarse L N' x.1 = e ∧
+          EuclideanSpace.torusCoarse L N' (chamberNeighbor p x (Fin.last (n + 1))).1 ≠ e} ≤
+      Fintype.card (SignedPerm (Fin (n + 1))) * L ^ n := by
+  rw [Finset.card_filter, Fintype.sum_prod_type, Finset.sum_comm]
+  refine (Finset.sum_le_card_nsmul _ _ (L ^ n) fun r _ ↦ ?_).trans
+    (by rw [Finset.card_univ, smul_eq_mul])
+  rw [← Finset.card_filter]
+  set μ := r.right 0
+  have hstep (c : Fin (n + 1) → ZMod (L * N')) :
+      (chamberNeighbor p (c, r) (Fin.last (n + 1))).1 =
+        c + ((r.left μ : ℤ) : ℤ) • Pi.single μ 1 := by
+    rw [chamberNeighbor_last_fst, hp]
+  have hcard := EuclideanSpace.card_filter_torusCoarse_val_mod_eq_le (L := L) e μ
+  simp only [Fintype.card_fin, Nat.add_sub_cancel] at hcard
+  rcases Int.units_eq_one_or (r.left μ) with hs | hs
+  · refine (Finset.card_le_card fun c hc ↦ ?_).trans (hcard (L - 1))
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hstep, hs, Units.val_one,
+      one_smul] at hc ⊢
+    refine ⟨hc.1, EuclideanSpace.val_mod_eq_of_torusCoarse_add_single_ne c μ ?_⟩
+    rw [hc.1]
+    exact hc.2
+  · refine (Finset.card_le_card fun c hc ↦ ?_).trans (hcard 0)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hstep, hs, Units.val_neg,
+      Units.val_one, neg_smul, one_smul, ← sub_eq_add_neg] at hc ⊢
+    refine ⟨hc.1, EuclideanSpace.val_mod_eq_zero_of_torusCoarse_sub_single_ne c μ ?_⟩
+    rw [hc.1]
+    exact hc.2
+
+/-- **The chamber sites over a block of side `L`**: `|SignedPerm| Lⁿ⁺¹` of them. -/
+theorem card_filter_torusCoarse_fst_eq [NeZero L] [NeZero N'] (e : Fin (n + 1) → ZMod N') :
+    #{x : (Fin (n + 1) → ZMod (L * N')) × SignedPerm (Fin (n + 1)) |
+        EuclideanSpace.torusCoarse L N' x.1 = e} =
+      Fintype.card (SignedPerm (Fin (n + 1))) * L ^ (n + 1) := by
+  rw [Finset.card_filter, Fintype.sum_prod_type, Finset.sum_comm]
+  have hin : (∑ c : Fin (n + 1) → ZMod (L * N'),
+      if EuclideanSpace.torusCoarse L N' c = e then 1 else 0) = L ^ (n + 1) := by
+    rw [← Finset.card_filter, EuclideanSpace.card_filter_torusCoarse_eq, Fintype.card_fin]
+  simp only [hin, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+
+/-- **The face count** ([RN1, eq:rg-reconstruction-face-count]): for blocks of side `L` of the
+torus, the fraction of the chamber sites of a block whose last bond leaves it is at most `L⁻¹`
+(`48 η⁻² / 48 η⁻³ = η` with `η = L⁻¹` in [RN1]); with `sum_norm_reconstructionIn_le` the boundary
+part of the first row is at most `3 K / |b|` at mesh `η = L⁻¹`. -/
+theorem card_exit_div_card_block_le [NeZero L] [NeZero N']
+    (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod (L * N')))
+    (hp : ∀ μ, p (Pi.single μ 1) = Pi.single μ 1) (e : Fin (n + 1) → ZMod N') :
+    (#{x : (Fin (n + 1) → ZMod (L * N')) × SignedPerm (Fin (n + 1)) |
+        EuclideanSpace.torusCoarse L N' x.1 = e ∧
+          EuclideanSpace.torusCoarse L N' (chamberNeighbor p x (Fin.last (n + 1))).1 ≠ e} : ℝ) /
+      (#{x : (Fin (n + 1) → ZMod (L * N')) × SignedPerm (Fin (n + 1)) |
+        EuclideanSpace.torusCoarse L N' x.1 = e} : ℝ) ≤ (L : ℝ)⁻¹ := by
+  have hL : (0 : ℝ) < L := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne L)
+  have hS : (0 : ℝ) < Fintype.card (SignedPerm (Fin (n + 1))) := by
+    exact_mod_cast Fintype.card_pos
+  rw [card_filter_torusCoarse_fst_eq, div_le_iff₀ (by push_cast; positivity)]
+  calc (#{x : (Fin (n + 1) → ZMod (L * N')) × SignedPerm (Fin (n + 1)) |
+          EuclideanSpace.torusCoarse L N' x.1 = e ∧
+            EuclideanSpace.torusCoarse L N' (chamberNeighbor p x (Fin.last (n + 1))).1 ≠ e} : ℝ)
+      ≤ (Fintype.card (SignedPerm (Fin (n + 1))) * L ^ n : ℕ) := by
+        exact_mod_cast card_filter_torusCoarse_chamberNeighbor_ne_le p hp e
+    _ = (L : ℝ)⁻¹ * ((Fintype.card (SignedPerm (Fin (n + 1))) * L ^ (n + 1) : ℕ) : ℝ) := by
+        push_cast
+        field_simp
+        ring
+
+end AffineSignedPerm
