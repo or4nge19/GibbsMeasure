@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.LinearAlgebra.Matrix.Gershgorin
 
 /-!
 # The Hessian of `log det` as a power series in the traces
@@ -71,6 +72,13 @@ theorem HasDerivAt.matrix_mul (hA : HasDerivAt A A' z) (hB : HasDerivAt B B' z) 
   let _ := Matrix.linftyOpNormedRing (n := n) (α := 𝕜)
   let _ := Matrix.linftyOpNormedAlgebra (n := n) (α := 𝕜) (R := 𝕜)
   exact hA.mul hB
+
+omit [DecidableEq n] in
+/-- A constant matrix added to a matrix curve. -/
+theorem HasDerivAt.matrix_const_add (A₀ : Matrix n n 𝕜) (hT : HasDerivAt T T' z) :
+    HasDerivAt (fun w ↦ A₀ + T w) T' z :=
+  hasDerivAt_pi.2 fun i ↦ hasDerivAt_pi.2 fun j ↦
+    (hasDerivAt_pi.1 (hasDerivAt_pi.1 hT i) j).const_add (A₀ i j)
 
 /-- **The derivative of the powers of a matrix curve**: `(T^N)' = ∑_{i < N} T^i T' T^{N-1-i}`. -/
 theorem HasDerivAt.matrix_pow (hT : HasDerivAt T T' z) (N : ℕ) :
@@ -265,6 +273,18 @@ theorem HasDerivAt.log_mul_matrix_det {T : ℂ → Matrix n n ℂ} {T' : Matrix 
   convert ((hT.matrix_det_of_isUnit (isUnit_iff_ne_zero.2 hdet)).const_mul u).clog hz using 1
   field_simp
 
+/-- Near `0`, `z ↦ log (u det (c + X(z, z')))` is holomorphic at `0`. -/
+theorem eventually_differentiableAt_log_det {X : ℂ → ℂ → Matrix n n ℂ} {X₁ : ℂ → Matrix n n ℂ}
+    {X₁' : Matrix n n ℂ} {c u : ℂ} (h1 : ∀ z', HasDerivAt (fun z ↦ X z z') (X₁ z') 0)
+    (h2 : HasDerivAt (fun z' ↦ X 0 z') X₁' 0)
+    (hu : u * (c • 1 + X 0 0).det ∈ Complex.slitPlane) :
+    ∀ᶠ z' in 𝓝 (0 : ℂ),
+      DifferentiableAt ℂ (fun z ↦ Complex.log (u * (c • 1 + X z z').det)) 0 := by
+  have hcont : ContinuousAt (fun z' ↦ u * (c • 1 + X 0 z').det) 0 :=
+    ((h2.matrix_const_add (c • 1)).matrix_det.const_mul u).continuousAt
+  filter_upwards [hcont.eventually (Complex.isOpen_slitPlane.mem_nhds hu)] with z' hz'
+  exact (((h1 z').matrix_const_add (c • 1)).log_mul_matrix_det hz').differentiableAt
+
 /-- **The mixed second derivative of `log det`**: for a two-parameter family `X(z, z')` with
 `A = c + X(0, 0)` and a unit `u` with `u det A` in the slit plane,
 `∂_{z'} ∂_z log (u det (c + X)) |_{0} = tr (A⁻¹ X₂) - tr (A⁻¹ X₁' A⁻¹ X₁)`. -/
@@ -325,3 +345,44 @@ theorem hasDerivAt_deriv_re_of_complex {L : ℂ → ℂ → ℂ} {H : ℂ}
   exact h0.real_of_complex
 
 end LogDet
+
+namespace Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Diagonal dominance by a scalar**: if the row sums of `X` are at most `r < |c|`, then
+`c + X` is invertible (Gershgorin). -/
+theorem det_smul_one_add_ne_zero {X : Matrix n n ℂ} {c : ℂ} {r : ℝ}
+    (hX : ∀ i, ∑ j, ‖X i j‖ ≤ r) (hr : r < ‖c‖) : (c • 1 + X).det ≠ 0 := by
+  refine det_ne_zero_of_sum_row_lt_diag fun k ↦ ?_
+  have hrow : ∑ j ∈ Finset.univ.erase k, ‖X k j‖ = ∑ j, ‖X k j‖ - ‖X k k‖ := by
+    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ k)]
+    ring
+  have hoff : ∑ j ∈ Finset.univ.erase k, ‖(c • 1 + X) k j‖ = ∑ j ∈ Finset.univ.erase k, ‖X k j‖ :=
+    Finset.sum_congr rfl fun j hj ↦ by
+      rw [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_ne' (Finset.ne_of_mem_erase hj),
+        smul_zero, zero_add]
+  have hdiag : ‖c‖ - ‖X k k‖ ≤ ‖(c • 1 + X) k k‖ := by
+    rw [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
+    have := norm_sub_norm_le c (-X k k)
+    rwa [sub_neg_eq_add, norm_neg] at this
+  rw [hoff, hrow]
+  linarith [hX k]
+
+end Matrix
+
+/-- **A unit rotating a nonzero complex number onto the positive axis**: `(d̄/|d|) d = |d|`. -/
+theorem Complex.star_div_norm_mul_mem_slitPlane {d : ℂ} (hd : d ≠ 0) :
+    star d / (‖d‖ : ℂ) * d ∈ Complex.slitPlane ∧ ‖star d / (‖d‖ : ℂ)‖ = 1 := by
+  have hn : (‖d‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hd
+  refine ⟨?_, ?_⟩
+  · have e : star d / (‖d‖ : ℂ) * d = ((‖d‖ : ℝ) : ℂ) := by
+      rw [div_mul_eq_mul_div, mul_comm, Complex.star_def, Complex.mul_conj,
+        Complex.normSq_eq_norm_sq]
+      field_simp
+      push_cast
+      ring
+    rw [e]
+    exact Complex.ofReal_mem_slitPlane.2 (norm_pos_iff.2 hd)
+  · rw [norm_div, Complex.norm_real, norm_star, Real.norm_eq_abs, abs_norm, div_self]
+    exact norm_ne_zero_iff.2 hd
