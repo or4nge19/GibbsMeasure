@@ -530,37 +530,6 @@ theorem memLp_adjointKernel {k : Y × X → ℂ} (hk : MemLp k 2 (ν.prod μ)) :
     MemLp (fun p : X × Y ↦ conj (k (p.2, p.1))) 2 (μ.prod ν) :=
   (hk.comp_measurePreserving Measure.measurePreserving_swap).star
 
-/-- **The adjoint of an integral operator** is the integral operator of the adjoint kernel
-`(x, y) ↦ conj k(y, x)`. -/
-theorem adjoint_integralOperator (k : Y × X → ℂ) (hk : MemLp k 2 (ν.prod μ)) :
-    ContinuousLinearMap.adjoint (integralOperator k hk) =
-      integralOperator (fun p : X × Y ↦ conj (k (p.2, p.1))) (memLp_adjointKernel hk) := by
-  symm
-  rw [ContinuousLinearMap.eq_adjoint_iff]
-  intro g f
-  have hint := integrable_mul_mul_prod (Lp.memLp f)
-    ((Lp.memLp g).star) (hk.comp_measurePreserving Measure.measurePreserving_swap)
-  rw [L2.inner_def, L2.inner_def]
-  calc ∫ x, ⟪(integralOperator (fun p : X × Y ↦ conj (k (p.2, p.1))) (memLp_adjointKernel hk) g :
-        X → ℂ) x, f x⟫_ℂ ∂μ
-      = ∫ x, ∫ y, f x * (k (y, x)) * conj (g y) ∂ν ∂μ := by
-        refine integral_congr_ae ?_
-        filter_upwards [hasL2Kernel_integralOperator _ (memLp_adjointKernel hk) g] with x hx
-        rw [hx, RCLike.inner_apply, ← integral_conj, ← integral_const_mul]
-        refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-        simp only [map_mul, Complex.conj_conj]
-        ring
-    _ = ∫ y, ∫ x, f x * (k (y, x)) * conj (g y) ∂μ ∂ν :=
-        integral_integral_swap (f := fun x y ↦ f x * k (y, x) * conj (g y)) (by
-          exact hint.congr (ae_of_all _ fun p ↦ rfl))
-    _ = ∫ y, ⟪(g : Y → ℂ) y, (integralOperator k hk f : Y → ℂ) y⟫_ℂ ∂ν := by
-        refine integral_congr_ae ?_
-        filter_upwards [hasL2Kernel_integralOperator k hk f] with y hy
-        rw [hy, RCLike.inner_apply, ← integral_mul_const]
-        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        simp only
-        ring
-
 end IntegralOperator
 
 end MeasureTheory

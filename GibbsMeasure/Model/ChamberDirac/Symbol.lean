@@ -38,11 +38,9 @@ bounds on the real momenta.
 Here `κ = w_{n+1}/(2(n+1))` (`= 1` for FBM1's weights), `c_lh² = ((|w_{n+1}|/2)(1+|ρ|))²/(n+1)`,
 `g_h = ρ λ_int / 2` and `c_* = min(w_{n+1}, λ_int)/(6(n+1))` (`Model/ChamberDirac/Cluster`).
 
-## Not proved here
-
 The holomorphy of `H_m`, `B_m` in a strip `|Im q_μ| ≤ θ₀`, the derivative bounds
-(schur-inverse-derivatives) and the strip `κ_strip` (FBM1 L555–626): the momentum link field takes
-values in `U(1)`, so complex momenta are outside this file.
+(schur-inverse-derivatives) and the strip `κ_strip` (FBM1 L555–626) are in
+`Model/ChamberDirac/ComplexSymbol`, for the extension of the symbol to complex momenta.
 
 ## References
 
@@ -282,28 +280,27 @@ theorem sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_chamberSymbol_sq
   simp only [Complex.ofReal_zero, zero_smul, add_zero, add_sub_cancel_right] at key
   exact key
 
-/-- **The heavy block of the symbol is invertible**: `Q 𝒟_m(q) Q + P` has nonzero
-determinant for `m + g_h > 0`. -/
-theorem isUnit_det_chamberSymbol_heavy (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ)
-    (hw0 : ∀ i, 0 ≤ w i) (hm : 0 < m + ρ * internalGap w / 2) (q : Fin (n + 1) → ℝ) :
-    IsUnit ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) * chamberSymbol γ w ρ m q *
-      (1 - clusterLiftMatrix * clusterMeanMatrix) +
-        clusterLiftMatrix * clusterMeanMatrix).det := by
+/-- **A heavy block coercive on `ran Q` is invertible**: if `c ‖h‖ ≤ ‖Q A h‖` for `h ∈ ran Q`,
+`c > 0`, then `Q A Q + P` has nonzero determinant. -/
+theorem isUnit_det_heavy_of_coercive
+    {A : Matrix ((Unit × SignedPerm (Fin (n + 1))) × s) ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {c : ℝ} (hc : 0 < c) (hA : ∀ h, clusterMean h = 0 →
+      c ^ 2 * ∑ a, ‖h a‖ ^ 2 ≤ ∑ a, ‖clusterRemainder (A *ᵥ h) a‖ ^ 2) :
+    IsUnit ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) * A *
+      (1 - clusterLiftMatrix * clusterMeanMatrix) + clusterLiftMatrix * clusterMeanMatrix).det := by
   rw [← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
-  have hlin : ∀ d, ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) *
-      chamberSymbol γ w ρ m q * (1 - clusterLiftMatrix * clusterMeanMatrix) +
-        clusterLiftMatrix * clusterMeanMatrix) *ᵥ d =
-      clusterRemainder (chamberSymbol γ w ρ m q *ᵥ clusterRemainder d) +
-        clusterLift (clusterMean d) := by
+  have hlin : ∀ d, ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) * A *
+      (1 - clusterLiftMatrix * clusterMeanMatrix) + clusterLiftMatrix * clusterMeanMatrix) *ᵥ d =
+      clusterRemainder (A *ᵥ clusterRemainder d) + clusterLift (clusterMean d) := by
     intro d
     rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, one_sub_clusterLiftMatrix_mul_mulVec,
       one_sub_clusterLiftMatrix_mul_mulVec, clusterLiftMatrix_mul_clusterMeanMatrix_mulVec]
   intro f g hfg
   rw [← sub_eq_zero]
   set d := f - g
-  have hd : ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) *
-      chamberSymbol γ w ρ m q * (1 - clusterLiftMatrix * clusterMeanMatrix) +
-        clusterLiftMatrix * clusterMeanMatrix) *ᵥ d = 0 := by
+  have hd : ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) * A *
+      (1 - clusterLiftMatrix * clusterMeanMatrix) + clusterLiftMatrix * clusterMeanMatrix) *ᵥ d =
+        0 := by
     rw [mulVec_sub, hfg, sub_self]
   rw [hlin] at hd
   have hmean : clusterMean d = 0 := by
@@ -312,18 +309,61 @@ theorem isUnit_det_chamberSymbol_heavy (hγ : ∀ μ, (γ μ).IsHermitian) (hρ 
       show clusterMean (0 : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) = 0 by
         funext a; simp [clusterMean]] at this
   rw [hmean, clusterLift_zero, add_zero, clusterRemainder_of_clusterMean_eq_zero hmean] at hd
-  have key := sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_chamberSymbol_sq hγ hρ hw0
-    hm.le q hmean
+  have key := hA d hmean
   rw [hd] at key
   simp only [Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
     zero_pow, sum_const_zero] at key
   have hS : ∑ a, ‖d a‖ ^ 2 = 0 := by
     have h0 : 0 ≤ ∑ a, ‖d a‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
-    have := mul_nonneg (sq_nonneg (m + ρ * internalGap w / 2)) h0
-    nlinarith [pow_pos hm 2]
+    have := mul_nonneg (sq_nonneg c) h0
+    nlinarith [pow_pos hc 2]
   funext a
   have := (sum_eq_zero_iff_of_nonneg fun a _ ↦ by positivity).1 hS a (mem_univ a)
   simpa using this
+
+/-- **The heavy inverse of a coercive heavy block**: if `c ‖h‖ ≤ ‖Q A h‖` for `h ∈ ran Q`, then
+`c ‖H y‖ ≤ ‖Q y‖` for `H = Q (Q A Q + P)⁻¹ Q`. -/
+theorem sq_mul_sum_norm_splitHeavyInverse_mulVec_sq_le
+    {A : Matrix ((Unit × SignedPerm (Fin (n + 1))) × s) ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {c : ℝ} (hc : 0 < c) (hA : ∀ h, clusterMean h = 0 →
+      c ^ 2 * ∑ a, ‖h a‖ ^ 2 ≤ ∑ a, ‖clusterRemainder (A *ᵥ h) a‖ ^ 2)
+    (y : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    c ^ 2 * ∑ a, ‖(splitHeavyInverse (clusterLiftMatrix (n := n)) clusterMeanMatrix A *ᵥ y) a‖ ^ 2
+      ≤ ∑ a, ‖clusterRemainder y a‖ ^ 2 := by
+  have hJ := clusterMeanMatrix_mul_clusterLiftMatrix_unit (s := s) (n := n)
+  have hdet := isUnit_det_heavy_of_coercive hc hA
+  set h := splitHeavyInverse (clusterLiftMatrix (n := n)) clusterMeanMatrix A *ᵥ y
+  have hmean : clusterMean h = 0 := by
+    rw [← clusterMeanMatrix_mulVec, mulVec_mulVec, mul_splitHeavyInverse _ hJ, zero_mulVec]
+  have hQ : clusterRemainder (A *ᵥ h) = clusterRemainder y := by
+    rw [← one_sub_clusterLiftMatrix_mul_mulVec, ← one_sub_clusterLiftMatrix_mul_mulVec,
+      mulVec_mulVec, mulVec_mulVec, one_sub_mul_mul_splitHeavyInverse hJ hdet]
+  rw [← hQ]
+  exact hA h hmean
+
+open scoped Matrix.Norms.L2Operator in
+/-- **The heavy inverse of a coercive heavy block** has `‖H‖ ≤ c⁻¹` in the `L²` operator norm. -/
+theorem l2_opNorm_splitHeavyInverse_le
+    {A : Matrix ((Unit × SignedPerm (Fin (n + 1))) × s) ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {c : ℝ} (hc : 0 < c) (hA : ∀ h, clusterMean h = 0 →
+      c ^ 2 * ∑ a, ‖h a‖ ^ 2 ≤ ∑ a, ‖clusterRemainder (A *ᵥ h) a‖ ^ 2) :
+    ‖splitHeavyInverse (clusterLiftMatrix (n := n)) clusterMeanMatrix A‖ ≤ c⁻¹ := by
+  refine l2_opNorm_le_of_sum_norm_mulVec_sq_le (inv_nonneg.2 hc.le) fun y ↦ ?_
+  have h1 := sq_mul_sum_norm_splitHeavyInverse_mulVec_sq_le hc hA y
+  have h2 := sum_norm_clusterRemainder_sq_le y
+  have hc2 : 0 < c ^ 2 := pow_pos hc 2
+  rw [inv_pow, ← div_eq_inv_mul, le_div_iff₀ hc2, mul_comm]
+  linarith
+
+/-- **The heavy block of the symbol is invertible**: `Q 𝒟_m(q) Q + P` has nonzero
+determinant for `m + g_h > 0`. -/
+theorem isUnit_det_chamberSymbol_heavy (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw0 : ∀ i, 0 ≤ w i) (hm : 0 < m + ρ * internalGap w / 2) (q : Fin (n + 1) → ℝ) :
+    IsUnit ((1 - clusterLiftMatrix (n := n) * clusterMeanMatrix) * chamberSymbol γ w ρ m q *
+      (1 - clusterLiftMatrix * clusterMeanMatrix) +
+        clusterLiftMatrix * clusterMeanMatrix).det :=
+  isUnit_det_heavy_of_coercive hm fun _ hh ↦
+    sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_chamberSymbol_sq hγ hρ hw0 hm.le q hh
 
 /-- **FBM1 (symbol-heavy)**: `(m + g_h) ‖H_m(q) y‖ ≤ ‖Q y‖`, so `‖H_m(q)‖ ≤ (g_h + m)⁻¹`
 (`l2_opNorm_chamberHeavySymbol_le`). -/
@@ -331,31 +371,17 @@ theorem sq_mul_sum_norm_chamberHeavySymbol_mulVec_sq_le (hγ : ∀ μ, (γ μ).I
     (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i) (hm : 0 < m + ρ * internalGap w / 2)
     (q : Fin (n + 1) → ℝ) (y : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) :
     (m + ρ * internalGap w / 2) ^ 2 * ∑ a, ‖(chamberHeavySymbol γ w ρ m q *ᵥ y) a‖ ^ 2 ≤
-      ∑ a, ‖clusterRemainder y a‖ ^ 2 := by
-  have hJ := clusterMeanMatrix_mul_clusterLiftMatrix_unit (s := s) (n := n)
-  have hA := isUnit_det_chamberSymbol_heavy hγ hρ hw0 hm q
-  set h := chamberHeavySymbol γ w ρ m q *ᵥ y
-  have hmean : clusterMean h = 0 := by
-    rw [← clusterMeanMatrix_mulVec, mulVec_mulVec, chamberHeavySymbol,
-      mul_splitHeavyInverse _ hJ, zero_mulVec]
-  have hQ : clusterRemainder (chamberSymbol γ w ρ m q *ᵥ h) = clusterRemainder y := by
-    rw [← one_sub_clusterLiftMatrix_mul_mulVec, ← one_sub_clusterLiftMatrix_mul_mulVec,
-      mulVec_mulVec, mulVec_mulVec, chamberHeavySymbol, one_sub_mul_mul_splitHeavyInverse hJ hA]
-  rw [← hQ]
-  exact sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_chamberSymbol_sq hγ hρ hw0 hm.le q
-    hmean
+      ∑ a, ‖clusterRemainder y a‖ ^ 2 :=
+  sq_mul_sum_norm_splitHeavyInverse_mulVec_sq_le hm (fun _ hh ↦
+    sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_chamberSymbol_sq hγ hρ hw0 hm.le q hh) y
 
 open scoped Matrix.Norms.L2Operator in
 /-- **FBM1 (symbol-heavy)**: `‖H_m(q)‖ ≤ (g_h + m)⁻¹` in the `L²` operator norm. -/
 theorem l2_opNorm_chamberHeavySymbol_le (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ)
     (hw0 : ∀ i, 0 ≤ w i) (hm : 0 < m + ρ * internalGap w / 2) (q : Fin (n + 1) → ℝ) :
-    ‖chamberHeavySymbol γ w ρ m q‖ ≤ (m + ρ * internalGap w / 2)⁻¹ := by
-  refine l2_opNorm_le_of_sum_norm_mulVec_sq_le (inv_nonneg.2 hm.le) fun y ↦ ?_
-  have h1 := sq_mul_sum_norm_chamberHeavySymbol_mulVec_sq_le hγ hρ hw0 hm q y
-  have h2 := sum_norm_clusterRemainder_sq_le y
-  have hc : 0 < (m + ρ * internalGap w / 2) ^ 2 := pow_pos hm 2
-  rw [inv_pow, ← div_eq_inv_mul, le_div_iff₀ hc, mul_comm]
-  linarith
+    ‖chamberHeavySymbol γ w ρ m q‖ ≤ (m + ρ * internalGap w / 2)⁻¹ :=
+  l2_opNorm_splitHeavyInverse_le hm fun _ hh ↦
+    sq_mul_sum_norm_sq_le_sum_norm_clusterRemainder_chamberSymbol_sq hγ hρ hw0 hm.le q hh
 
 /-- **FBM1 (symbol-cross), the block `D_hl = Q 𝒟 J`**: in the chamber measure,
 `‖Q 𝒟_m(q) J ξ‖² ≤ c_lh² · 2 t(q) ‖ξ‖²`, `c_lh² = ((|w_{n+1}|/2)(1 + |ρ|))² / (n + 1)`. -/
