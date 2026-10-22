@@ -173,6 +173,27 @@ theorem sum_crossMatrix_apply (c : Fin (N + 1) → κ ×ₗ Fin 2 → R) (j j' :
 
 variable [Algebra ℚ R]
 
+/-- **The transfer-matrix form of a block-cyclic Berezin integral with even insertions** ([LP]
+`eq:slab-trace` before the trace): the Gaussian of the block-cyclic matrix with diagonal
+crossings times even insertions `Yⱼ` in the blocks integrates to
+`∑_I (∏ⱼ c_{j, Iⱼ}) (-1)^{|I_last|} ∏ⱼ 𝔑[e^{G(Aⱼ)} Yⱼ]_{I_{j-1}, Iⱼ}`, the sum over the crossing
+modes `Iⱼ` at all cuts. -/
+theorem berezin_exp_blockMatrix_add_crossMatrix_mul_eq_sum (A : Fin (N + 1) → Matrix κ κ R)
+    (c : Fin (N + 1) → κ ×ₗ Fin 2 → R) (Y : Fin (N + 1) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hY : ∀ j, Y j ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R))) :
+    berezin (Pi.basisFun R ((Fin (N + 1) ×ₗ κ) ×ₗ Fin 2))
+        (IsNilpotent.exp (gaussianForm (blockMatrix A + ∑ j, crossMatrix j (c j))) *
+          (List.ofFn fun j ↦ map (blockEmb j) (Y j)).prod) =
+      ∑ I : Fin (N + 1) → Finset (κ ×ₗ Fin 2), (∏ j, ∏ m ∈ I j, c j m) *
+        (-1) ^ (I (Fin.last N)).card *
+          ∏ j, slabFermionMatrix (IsNilpotent.exp (gaussianForm (A j)) * Y j)
+            (I ((finRotate (N + 1)).symm j)) (I j) := by
+  rw [gaussianForm_blockMatrix_add_crossMatrix,
+    berezin_exp_add_mul_cycle (fun j ↦ gaussianForm (A j))
+      (fun j ↦ gaussianForm_mem_exteriorPower _) Y hY c (fun _ ↦ loGenerator)
+      (fun _ ↦ upGenerator)]
+  rfl
+
 /-- **The transfer-matrix form of a block-cyclic determinant** ([LP]
 `eq:slab-slice-determinant` before pairing the half-slabs): the determinant of the block-cyclic
 matrix with diagonal crossings is `∑_I (∏ⱼ c_{j, Iⱼ}) (-1)^{|I_last|} ∏ⱼ 𝔑[Aⱼ]_{I_{j-1}, Iⱼ}`, the
@@ -183,10 +204,11 @@ theorem det_blockMatrix_add_crossMatrix_eq_sum (A : Fin (N + 1) → Matrix κ κ
       ∑ I : Fin (N + 1) → Finset (κ ×ₗ Fin 2), (∏ j, ∏ m ∈ I j, c j m) *
         (-1) ^ (I (Fin.last N)).card *
           ∏ j, halfSlabMatrix (A j) (I ((finRotate (N + 1)).symm j)) (I j) := by
-  rw [← berezin_exp_gaussianForm, gaussianForm_blockMatrix_add_crossMatrix,
-    berezin_exp_cycle (fun j ↦ gaussianForm (A j)) (fun j ↦ gaussianForm_mem_exteriorPower _) c
-      (fun _ ↦ loGenerator) (fun _ ↦ upGenerator)]
-  rfl
+  have h := berezin_exp_blockMatrix_add_crossMatrix_mul_eq_sum A c (fun _ ↦ 1)
+    fun _ ↦ Subalgebra.one_mem _
+  simp only [map_one, List.ofFn_const, List.prod_replicate, one_pow, mul_one] at h
+  rw [← berezin_exp_gaussianForm]
+  exact h
 
 /-- The closing parity `P = diag((-1)^{|I|})` of the Fock space of the crossing modes. -/
 noncomputable def fockParity : Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R :=
@@ -225,18 +247,54 @@ theorem commute_fockParity_fockWeight (c : κ ×ₗ Fin 2 → R) :
   exact (fockWeight_mul _ _).trans ((congrArg fockWeight (mul_comm _ _)).trans
     (fockWeight_mul _ _).symm)
 
-/-- **The parity of the crossing modes is conserved** by the half-slab matrices. -/
-theorem commute_fockParity_halfSlabMatrix (A : Matrix κ κ R) :
-    Commute (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) _ R) (halfSlabMatrix A) := by
+/-- **The parity of the crossing modes is conserved** by the slab fermion matrices of even
+elements. -/
+theorem commute_fockParity_slabFermionMatrix {x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)}
+    (hx : x ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R))) :
+    Commute (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) _ R) (slabFermionMatrix x) := by
   ext I I'
   simp only [fockParity, diagonal_mul, mul_diagonal]
   by_cases h : Odd (I.card + I'.card)
-  · rw [halfSlabMatrix_eq_zero_of_odd A h, mul_zero, zero_mul]
+  · rw [slabFermionMatrix_eq_zero_of_odd hx h, mul_zero, zero_mul]
   · rw [Nat.not_odd_iff_even, Nat.even_add] at h
     rcases Nat.even_or_odd I.card with h1 | h1
     · rw [h1.neg_one_pow, (h.1 h1).neg_one_pow, one_mul, mul_one]
     · rw [h1.neg_one_pow, (Nat.not_even_iff_odd.1 fun h2 ↦ (Nat.not_even_iff_odd.2 h1)
         (h.2 h2)).neg_one_pow, neg_one_mul, mul_neg_one]
+
+/-- **The parity of the crossing modes is conserved** by the half-slab matrices. -/
+theorem commute_fockParity_halfSlabMatrix (A : Matrix κ κ R) :
+    Commute (fockParity : Matrix (Finset (κ ×ₗ Fin 2)) _ R) (halfSlabMatrix A) :=
+  commute_fockParity_slabFermionMatrix (exp_gaussianForm_mem_even A)
+
+/-- **The trace formula of a block-cyclic Berezin integral with even insertions** ([LP]
+`eq:slab-trace`): `∫ e^{G(M)} Y₀ ⋯ Y_{N+1} = tr ∏ⱼ (𝔑[e^{G(Aⱼ)} Yⱼ] c_j P_j)`, the slab fermion
+matrices of the blocks with their insertions, the diagonal crossing weights, and the closing
+parity `P` at the last cut. -/
+theorem berezin_exp_blockMatrix_add_crossMatrix_mul (A : Fin (N + 2) → Matrix κ κ R)
+    (c : Fin (N + 2) → κ ×ₗ Fin 2 → R) (Y : Fin (N + 2) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hY : ∀ j, Y j ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R))) :
+    berezin (Pi.basisFun R ((Fin (N + 2) ×ₗ κ) ×ₗ Fin 2))
+        (IsNilpotent.exp (gaussianForm (blockMatrix A + ∑ j, crossMatrix j (c j))) *
+          (List.ofFn fun j ↦ map (blockEmb j) (Y j)).prod) =
+      trace (List.ofFn fun j ↦ slabFermionMatrix (IsNilpotent.exp (gaussianForm (A j)) * Y j) *
+        fockWeight (c j) * (if j = Fin.last (N + 1) then fockParity else 1)).prod := by
+  rw [berezin_exp_blockMatrix_add_crossMatrix_mul_eq_sum A c Y hY, trace_list_ofFn_prod,
+    ← (Equiv.arrowCongr (finRotate (N + 2)).symm (Equiv.refl _)).sum_comp]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  simp only [Equiv.arrowCongr_apply, Equiv.symm_symm, Equiv.coe_refl, Function.comp_apply,
+    id_eq, Equiv.apply_symm_apply]
+  have hM (j : Fin (N + 2)) (I I' : Finset (κ ×ₗ Fin 2)) :
+      (slabFermionMatrix (IsNilpotent.exp (gaussianForm (A j)) * Y j) * fockWeight (c j) *
+        (if j = Fin.last (N + 1) then fockParity else 1) :
+        Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R) I I' =
+      slabFermionMatrix (IsNilpotent.exp (gaussianForm (A j)) * Y j) I I' *
+        (∏ m ∈ I', c j m) * (if j = Fin.last (N + 1) then (-1) ^ I'.card else 1) := by
+    split_ifs <;> simp [fockWeight, fockParity, mul_diagonal]
+  simp only [hM, Finset.prod_mul_distrib]
+  rw [Finset.prod_ite_eq' Finset.univ (Fin.last (N + 1))]
+  simp only [Finset.mem_univ, ite_true]
+  ring
 
 /-- **The trace formula of a block-cyclic determinant** ([LP] `eq:slab-slice-determinant` before
 pairing the half-slabs): `det = tr ∏ⱼ (𝔑[Aⱼ] c_j P_j)`, the half-slab matrices of the blocks, the
@@ -246,21 +304,11 @@ theorem det_blockMatrix_add_crossMatrix (A : Fin (N + 2) → Matrix κ κ R)
     det (blockMatrix A + ∑ j, crossMatrix j (c j)) =
       trace (List.ofFn fun j ↦ halfSlabMatrix (A j) * fockWeight (c j) *
         (if j = Fin.last (N + 1) then fockParity else 1)).prod := by
-  rw [det_blockMatrix_add_crossMatrix_eq_sum, trace_list_ofFn_prod,
-    ← (Equiv.arrowCongr (finRotate (N + 2)).symm (Equiv.refl _)).sum_comp]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  simp only [Equiv.arrowCongr_apply, Equiv.symm_symm, Equiv.coe_refl, Function.comp_apply,
-    id_eq, Equiv.apply_symm_apply]
-  have hM (j : Fin (N + 2)) (I I' : Finset (κ ×ₗ Fin 2)) :
-      (halfSlabMatrix (A j) * fockWeight (c j) * (if j = Fin.last (N + 1) then fockParity else 1) :
-        Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R) I I' =
-      halfSlabMatrix (A j) I I' * (∏ m ∈ I', c j m) *
-        (if j = Fin.last (N + 1) then (-1) ^ I'.card else 1) := by
-    split_ifs <;> simp [fockWeight, fockParity, mul_diagonal]
-  simp only [hM, Finset.prod_mul_distrib]
-  rw [Finset.prod_ite_eq' Finset.univ (Fin.last (N + 1))]
-  simp only [Finset.mem_univ, ite_true]
-  ring
+  have h := berezin_exp_blockMatrix_add_crossMatrix_mul A c (fun _ ↦ 1)
+    fun _ ↦ Subalgebra.one_mem _
+  simp only [map_one, List.ofFn_const, List.prod_replicate, one_pow, mul_one] at h
+  rw [← berezin_exp_gaussianForm]
+  exact h
 
 /-! ### Pairs of half-slabs -/
 
@@ -324,6 +372,18 @@ theorem pairBlocks_zero {X : Type*} (u l : Fin (k + 2) → X) (i : Fin (k + 2)) 
 theorem pairBlocks_one {X : Type*} (u l : Fin (k + 2) → X) (i : Fin (k + 2)) :
     pairBlocks u l (pairIndex k (i, 1)) = l i := by
   simp [pairBlocks]
+
+theorem pairBlocks_const {X : Type*} (x : X) (j : Fin (2 * k + 2 + 2)) :
+    pairBlocks (fun _ ↦ x) (fun _ ↦ x) j = x := by
+  obtain ⟨⟨i, b⟩, rfl⟩ := (pairIndex k).surjective j
+  fin_cases b <;> simp
+
+theorem pairBlocks_mem {X : Type*} {S : Set X} {u l : Fin (k + 2) → X} (hu : ∀ i, u i ∈ S)
+    (hl : ∀ i, l i ∈ S) (j : Fin (2 * k + 2 + 2)) : pairBlocks u l j ∈ S := by
+  obtain ⟨⟨i, b⟩, rfl⟩ := (pairIndex k).surjective j
+  fin_cases b
+  · simpa using hu i
+  · simpa using hl i
 
 /-- The index equivalence of the half-slab pairs. -/
 def pairEquiv (k : ℕ) (κ : Type*) :
@@ -392,13 +452,27 @@ theorem pairedMatrix_apply_one_zero (u l : Fin (k + 2) → Matrix κ κ R)
     simp
   · simp [h]
 
-/-- **The trace formula for pairs of half-slabs**: the determinant of the block-cyclic matrix of
-`k + 2` slabs is `tr ∏ᵢ (𝔑[uᵢ] cuᵢ 𝔑[lᵢ] clᵢ)`, with the closing parity after the last slab. -/
-theorem det_pairedMatrix (u l : Fin (k + 2) → Matrix κ κ R) (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) :
-    det (pairedMatrix u l cu cl) = trace (List.ofFn fun i ↦
-      halfSlabMatrix (u i) * fockWeight (cu i) * (halfSlabMatrix (l i) * fockWeight (cl i) *
-        (if i = Fin.last (k + 1) then fockParity else 1))).prod := by
-  rw [pairedMatrix, det_submatrix_equiv_self, det_blockMatrix_add_crossMatrix,
+/-- **The trace formula for pairs of half-slabs with even insertions** ([LP]
+`eq:slab-matrix-composition`, `eq:slab-trace`): on the block-cyclic generators of `k + 2` slabs,
+with even insertions `Yuᵢ`, `Ylᵢ` in the two halves of the slab `i`,
+`∫ e^{G(M)} ∏ⱼ Yⱼ = tr ∏ᵢ (𝔑[e^{G(uᵢ)} Yuᵢ] cuᵢ 𝔑[e^{G(lᵢ)} Ylᵢ] clᵢ)`, with the closing parity
+after the last slab. -/
+theorem berezin_exp_pairBlocks_mul (u l : Fin (k + 2) → Matrix κ κ R)
+    (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R)
+    (Yu Yl : Fin (k + 2) → ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (hYu : ∀ i, Yu i ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)))
+    (hYl : ∀ i, Yl i ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R))) :
+    berezin (Pi.basisFun R ((Fin (2 * k + 2 + 2) ×ₗ κ) ×ₗ Fin 2))
+        (IsNilpotent.exp (gaussianForm
+            (blockMatrix (pairBlocks u l) + ∑ j, crossMatrix j (pairBlocks cu cl j))) *
+          (List.ofFn fun j ↦ map (blockEmb j) (pairBlocks Yu Yl j)).prod) =
+      trace (List.ofFn fun i ↦
+        slabFermionMatrix (IsNilpotent.exp (gaussianForm (u i)) * Yu i) * fockWeight (cu i) *
+          (slabFermionMatrix (IsNilpotent.exp (gaussianForm (l i)) * Yl i) * fockWeight (cl i) *
+            (if i = Fin.last (k + 1) then fockParity else 1))).prod := by
+  rw [berezin_exp_blockMatrix_add_crossMatrix_mul _ _ _
+      (pairBlocks_mem (S := (CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)) :
+        Set (ExteriorAlgebra R (κ ×ₗ Fin 2 → R)))) hYu hYl),
     list_ofFn_prod_pairIndex]
   congr 3
   funext i
@@ -409,6 +483,19 @@ theorem det_pairedMatrix (u l : Fin (k + 2) → Matrix κ κ R) (cu cl : Fin (k 
     rw [← pairIndex_last, (pairIndex k).injective.eq_iff, Prod.mk.injEq]
     simp
   simp only [pairBlocks_zero, pairBlocks_one, ite_eq_right h0, mul_one, h1]
+
+/-- **The trace formula for pairs of half-slabs**: the determinant of the block-cyclic matrix of
+`k + 2` slabs is `tr ∏ᵢ (𝔑[uᵢ] cuᵢ 𝔑[lᵢ] clᵢ)`, with the closing parity after the last slab. -/
+theorem det_pairedMatrix (u l : Fin (k + 2) → Matrix κ κ R) (cu cl : Fin (k + 2) → κ ×ₗ Fin 2 → R) :
+    det (pairedMatrix u l cu cl) = trace (List.ofFn fun i ↦
+      halfSlabMatrix (u i) * fockWeight (cu i) * (halfSlabMatrix (l i) * fockWeight (cl i) *
+        (if i = Fin.last (k + 1) then fockParity else 1))).prod := by
+  have h := berezin_exp_pairBlocks_mul u l cu cl (fun _ ↦ 1) (fun _ ↦ 1)
+    (fun _ ↦ Subalgebra.one_mem _) fun _ ↦ Subalgebra.one_mem _
+  simp only [pairBlocks_const, map_one, List.ofFn_const, List.prod_replicate, one_pow,
+    mul_one] at h
+  rw [pairedMatrix, det_submatrix_equiv_self, ← berezin_exp_gaussianForm]
+  exact h
 
 end Paired
 
@@ -470,11 +557,19 @@ namespace ExteriorAlgebra
 
 variable {κ : Type*} [Fintype κ] [LinearOrder κ] {k : ℕ}
 
-/-- **The weighted half-slab matrix** `𝔑̂ = ω^{1/2} 𝔑 ω'^{1/2}` ([LP] §5.1, `\widehat N`), the
-crossing weights `ω` of the cut above the block and `ω'` of the cut below it. -/
+/-- **The weighted slab fermion matrix** `𝔑̂[x] = ω^{1/2} 𝔑[x] ω'^{1/2}` ([LP] §5.1,
+`\widehat N`), the crossing weights `ω` of the cut above the block and `ω'` of the cut below
+it. -/
+noncomputable def weightedSlabFermionMatrix (ω ω' : κ ×ₗ Fin 2 → ℝ)
+    (x : ExteriorAlgebra ℂ (κ ×ₗ Fin 2 → ℂ)) :
+    Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ :=
+  fockWeight (fun m ↦ (√(ω m) : ℂ)) * slabFermionMatrix x * fockWeight (fun m ↦ (√(ω' m) : ℂ))
+
+/-- **The weighted half-slab matrix** `𝔑̂ = ω^{1/2} 𝔑 ω'^{1/2}` ([LP] §5.1, `\widehat N`): the
+weighted slab fermion matrix of the Gaussian of the block. -/
 noncomputable def weightedHalfSlabMatrix (ω ω' : κ ×ₗ Fin 2 → ℝ) (B : Matrix κ κ ℂ) :
     Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ :=
-  fockWeight (fun m ↦ (√(ω m) : ℂ)) * halfSlabMatrix B * fockWeight (fun m ↦ (√(ω' m) : ℂ))
+  weightedSlabFermionMatrix ω ω' (IsNilpotent.exp (gaussianForm B))
 
 omit [Fintype κ] in
 theorem conjTranspose_fockParity :
@@ -494,6 +589,108 @@ theorem fockWeight_sqrt_mul_self {ω : κ ×ₗ Fin 2 → ℝ} (hω : ∀ m, 0 �
   funext m
   simp only [Pi.mul_apply, ← Complex.ofReal_mul, Real.mul_self_sqrt (hω m)]
 
+/-- **The reflection-symmetric transfer trace with even insertions** ([LP] `eq:slab-trace`,
+`eq:slab-matrix-adjoint`): on the block-cyclic generators of `k + 2` slabs, if the upper
+half-slab of the slab `i` carries the adjoint of the block of the lower half-slab of the slab
+`i - 1` and the reflection `Θ Y = reverse (pairConj Y)` of its even insertion, the crossings
+inside a slab have the weights `ω ≥ 0` and the phases `φ i` (reversed at one slab `i₀`, the seam
+of the antiperiodic closing), and the crossings between slabs have the weights `ω' ≥ 0`, then
+
+`∫ e^{G(M)} ∏ⱼ Yⱼ = tr ∏ᵢ (𝔑̂[e^{G(B_{i-1})} Y_{i-1}]⋆ φ_i 𝔑̂[e^{G(B_i)} Y_i])`,
+
+`𝔑̂ = ω^{1/2} 𝔑 ω'^{1/2}` the weighted slab fermion matrices (`weightedSlabFermionMatrix`). The
+seam cancels the closing parity, since the slab fermion matrices of even elements conserve
+parity. -/
+theorem berezin_exp_pairBlocks_conjTranspose_mul (B : Fin (k + 2) → Matrix κ κ ℂ)
+    (Y : Fin (k + 2) → ExteriorAlgebra ℂ (κ ×ₗ Fin 2 → ℂ))
+    (hY : ∀ i, Y i ∈ CliffordAlgebra.even (0 : QuadraticForm ℂ (κ ×ₗ Fin 2 → ℂ)))
+    {ω ω' : κ ×ₗ Fin 2 → ℝ} (hω : ∀ m, 0 ≤ ω m) (hω' : ∀ m, 0 ≤ ω' m)
+    (φ : Fin (k + 2) → κ ×ₗ Fin 2 → ℂ) (i₀ : Fin (k + 2)) :
+    berezin (Pi.basisFun ℂ ((Fin (2 * k + 2 + 2) ×ₗ κ) ×ₗ Fin 2))
+        (IsNilpotent.exp (gaussianForm
+            (blockMatrix (pairBlocks (fun i ↦ (B ((finRotate (k + 2)).symm i))ᴴ) B) +
+              ∑ j, crossMatrix j (pairBlocks
+                (fun i m ↦ (if i = i₀ then -1 else 1) * (ω m : ℂ) * φ i m)
+                (fun _ m ↦ (ω' m : ℂ)) j))) *
+          (List.ofFn fun j ↦ map (blockEmb j) (pairBlocks
+            (fun i ↦ CliffordAlgebra.reverse (mapSemilinear pairConj
+              (Y ((finRotate (k + 2)).symm i)))) Y j)).prod) =
+      trace (List.ofFn fun i ↦ (weightedSlabFermionMatrix ω ω'
+          (IsNilpotent.exp (gaussianForm (B ((finRotate (k + 2)).symm i))) *
+            Y ((finRotate (k + 2)).symm i)))ᴴ *
+        fockWeight (φ i) *
+          weightedSlabFermionMatrix ω ω' (IsNilpotent.exp (gaussianForm (B i)) * Y i)).prod := by
+  set P : Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ := fockParity
+  set W := fockWeight (fun m ↦ (ω m : ℂ))
+  set W' := fockWeight (fun m ↦ (ω' m : ℂ))
+  set S := fockWeight (fun m ↦ (√(ω m) : ℂ))
+  set S' := fockWeight (fun m ↦ (√(ω' m) : ℂ))
+  set r := (finRotate (k + 2)).symm
+  set H := fun i ↦ slabFermionMatrix (IsNilpotent.exp (gaussianForm (B i)) * Y i)
+  have hHe (i) : IsNilpotent.exp (gaussianForm (B i)) * Y i ∈
+      CliffordAlgebra.even (0 : QuadraticForm ℂ (κ ×ₗ Fin 2 → ℂ)) :=
+    Subalgebra.mul_mem _ (exp_gaussianForm_mem_even _) (hY i)
+  have hYu (i) : CliffordAlgebra.reverse (mapSemilinear pairConj (Y (r i))) ∈
+      CliffordAlgebra.even (0 : QuadraticForm ℂ (κ ×ₗ Fin 2 → ℂ)) := by
+    have h := mapSemilinear_mem_even pairConj (hY (r i))
+    rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule] at h ⊢
+    exact (CliffordAlgebra.reverse_mem_evenOdd_iff _).2 h
+  have hPH (i) : Commute P (H i)ᴴ := by
+    have h := congrArg conjTranspose (commute_fockParity_slabFermionMatrix (hHe i)).eq
+    simp only [conjTranspose_mul, conjTranspose_fockParity] at h
+    exact h.symm
+  have hPW (c : κ ×ₗ Fin 2 → ℂ) : Commute P (fockWeight c) := commute_fockParity_fockWeight c
+  have hWW (c d : κ ×ₗ Fin 2 → ℂ) : Commute (fockWeight c) (fockWeight d) := by
+    change fockWeight c * fockWeight d = fockWeight d * fockWeight c
+    rw [fockWeight_mul, fockWeight_mul, mul_comm]
+  set T := fun i ↦ (H (r i))ᴴ * (W * fockWeight (φ i)) * H i
+  have hPT (i) : Commute P (T i * W') :=
+    ((((hPH _).mul_right ((hPW _).mul_right (hPW _))).mul_right
+      (commute_fockParity_slabFermionMatrix (hHe i))).mul_right (hPW _))
+  have hpow (b : Prop) [Decidable b] :
+      (if b then P else 1) = P ^ (if b then 1 else 0) := by
+    split_ifs <;> simp
+  have hcu (i) : fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * (ω m : ℂ) * φ i m) =
+      P ^ (if i = i₀ then 1 else 0) * (W * fockWeight (φ i)) := by
+    have hs : P ^ (if i = i₀ then 1 else 0) =
+        fockWeight (fun _ ↦ if i = i₀ then (-1 : ℂ) else 1) := by
+      split_ifs
+      · rw [pow_one, fockWeight_neg_one]
+      · rw [pow_zero, fockWeight_one]
+    rw [hs, fockWeight_mul, fockWeight_mul]
+    congr 1
+    funext m
+    simp only [Pi.mul_apply]
+    ring
+  have hfac (i) : (H (r i))ᴴ *
+      fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * (ω m : ℂ) * φ i m) *
+      (H i * W' * if i = Fin.last (k + 1) then P else 1) =
+      P ^ ((if i = i₀ then 1 else 0) + (if i = Fin.last (k + 1) then 1 else 0)) *
+        (T i * W') := by
+    rw [hcu, hpow, pow_add, ← Matrix.mul_assoc (H (r i))ᴴ, ← ((hPH _).pow_left _).eq]
+    simp only [Matrix.mul_assoc]
+    congr 1
+    rw [((hPT i).pow_left _).eq]
+    simp only [T, Matrix.mul_assoc]
+  rw [berezin_exp_pairBlocks_mul _ _ _ _ _ _ hYu hY]
+  simp only [slabFermionMatrix_exp_gaussianForm_conjTranspose_mul]
+  change trace (List.ofFn fun i ↦ (H (r i))ᴴ *
+    fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * (ω m : ℂ) * φ i m) *
+      (H i * W' * if i = Fin.last (k + 1) then P else 1)).prod = _
+  simp only [hfac]
+  have h2 : ∑ i : Fin (k + 2), ((if i = i₀ then 1 else 0) +
+      (if i = Fin.last (k + 1) then 1 else 0)) = 2 := by
+    simp [Finset.sum_add_distrib]
+  rw [List.prod_ofFn_pow_mul _ _ hPT, h2, pow_two, fockParity_mul_self, Matrix.one_mul]
+  have hN (i) : (weightedSlabFermionMatrix ω ω'
+      (IsNilpotent.exp (gaussianForm (B (r i))) * Y (r i)))ᴴ * fockWeight (φ i) *
+      weightedSlabFermionMatrix ω ω' (IsNilpotent.exp (gaussianForm (B i)) * Y i) =
+      S' * T i * S' :=
+    conjTranspose_mul_mul_mul_mul_mul_eq (conjTranspose_fockWeight_ofReal _)
+      (conjTranspose_fockWeight_ofReal _) (hWW _ _) (fockWeight_sqrt_mul_self hω)
+  simp only [hN]
+  rw [trace_list_ofFn_prod_mul_mul, fockWeight_sqrt_mul_self hω']
+
 /-- **The determinant of a reflection-symmetric block-cyclic matrix is a transfer trace** ([LP]
 `eq:slab-slice-determinant`): if the upper half-slab of the slab `i` carries the adjoint of the
 block of the lower half-slab of the slab `i - 1`, the crossings inside a slab have the weights
@@ -511,64 +708,11 @@ theorem det_pairedMatrix_conjTranspose (B : Fin (k + 2) → Matrix κ κ ℂ)
         (fun i m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) (fun _ m ↦ ω' m)) =
       trace (List.ofFn fun i ↦ (weightedHalfSlabMatrix ω ω' (B ((finRotate (k + 2)).symm i)))ᴴ *
         fockWeight (φ i) * weightedHalfSlabMatrix ω ω' (B i)).prod := by
-  set P : Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) ℂ := fockParity
-  set W := fockWeight (fun m ↦ (ω m : ℂ))
-  set W' := fockWeight (fun m ↦ (ω' m : ℂ))
-  set S := fockWeight (fun m ↦ (√(ω m) : ℂ))
-  set S' := fockWeight (fun m ↦ (√(ω' m) : ℂ))
-  set H := fun i ↦ halfSlabMatrix (B i)
-  set r := (finRotate (k + 2)).symm
-  have hPH (i) : Commute P (H i)ᴴ := by
-    have h := congrArg conjTranspose (commute_fockParity_halfSlabMatrix (B i)).eq
-    simp only [conjTranspose_mul, conjTranspose_fockParity] at h
-    exact h.symm
-  have hPW (c : κ ×ₗ Fin 2 → ℂ) : Commute P (fockWeight c) := commute_fockParity_fockWeight c
-  have hWW (c d : κ ×ₗ Fin 2 → ℂ) : Commute (fockWeight c) (fockWeight d) := by
-    change fockWeight c * fockWeight d = fockWeight d * fockWeight c
-    rw [fockWeight_mul, fockWeight_mul, mul_comm]
-  set Y := fun i ↦ (H (r i))ᴴ * (W * fockWeight (φ i)) * H i
-  have hPY (i) : Commute P (Y i * W') :=
-    ((((hPH _).mul_right ((hPW _).mul_right (hPW _))).mul_right
-      (commute_fockParity_halfSlabMatrix (B i))).mul_right (hPW _))
-  have hpow (b : Prop) [Decidable b] :
-      (if b then P else 1) = P ^ (if b then 1 else 0) := by
-    split_ifs <;> simp
-  have hcu (i) : fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) =
-      P ^ (if i = i₀ then 1 else 0) * (W * fockWeight (φ i)) := by
-    have hs : P ^ (if i = i₀ then 1 else 0) =
-        fockWeight (fun _ ↦ if i = i₀ then (-1 : ℂ) else 1) := by
-      split_ifs
-      · rw [pow_one, fockWeight_neg_one]
-      · rw [pow_zero, fockWeight_one]
-    rw [hs, fockWeight_mul, fockWeight_mul]
-    congr 1
-    funext m
-    simp only [Pi.mul_apply]
-    ring
-  have hfac (i) : (H (r i))ᴴ * fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) *
-      (H i * W' * if i = Fin.last (k + 1) then P else 1) =
-      P ^ ((if i = i₀ then 1 else 0) + (if i = Fin.last (k + 1) then 1 else 0)) *
-        (Y i * W') := by
-    rw [hcu, hpow, pow_add, ← Matrix.mul_assoc (H (r i))ᴴ, ← ((hPH _).pow_left _).eq]
-    simp only [Matrix.mul_assoc]
-    congr 1
-    rw [((hPY i).pow_left _).eq]
-    simp only [Y, Matrix.mul_assoc]
-  rw [det_pairedMatrix]
-  simp only [halfSlabMatrix_conjTranspose]
-  change trace (List.ofFn fun i ↦ (H (r i))ᴴ *
-    fockWeight (fun m ↦ (if i = i₀ then -1 else 1) * ω m * φ i m) *
-      (H i * W' * if i = Fin.last (k + 1) then P else 1)).prod = _
-  simp only [hfac]
-  have h2 : ∑ i : Fin (k + 2), ((if i = i₀ then 1 else 0) +
-      (if i = Fin.last (k + 1) then 1 else 0)) = 2 := by
-    simp [Finset.sum_add_distrib]
-  rw [List.prod_ofFn_pow_mul _ _ hPY, h2, pow_two, fockParity_mul_self, Matrix.one_mul]
-  have hN (i) : (weightedHalfSlabMatrix ω ω' (B (r i)))ᴴ * fockWeight (φ i) *
-      weightedHalfSlabMatrix ω ω' (B i) = S' * Y i * S' :=
-    conjTranspose_mul_mul_mul_mul_mul_eq (conjTranspose_fockWeight_ofReal _)
-      (conjTranspose_fockWeight_ofReal _) (hWW _ _) (fockWeight_sqrt_mul_self hω)
-  simp only [hN]
-  rw [trace_list_ofFn_prod_mul_mul, fockWeight_sqrt_mul_self hω']
+  have h := berezin_exp_pairBlocks_conjTranspose_mul B (fun _ ↦ 1)
+    (fun _ ↦ Subalgebra.one_mem _) hω hω' φ i₀
+  simp only [map_one, CliffordAlgebra.reverse.map_one, pairBlocks_const, List.ofFn_const,
+    List.prod_replicate, one_pow, mul_one] at h
+  rw [pairedMatrix, det_submatrix_equiv_self, ← berezin_exp_gaussianForm]
+  exact h
 
 end ExteriorAlgebra
