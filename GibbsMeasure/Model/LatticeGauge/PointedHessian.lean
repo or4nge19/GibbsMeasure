@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.SecondMomentDecay
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticWord
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Translation
 
 /-!
 # Pointed Hessian kernels of the heat trace of a local family in a link field
@@ -57,25 +58,22 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Chains of links and link fields -/
 
-/-- The translate `⟨x + y, μ⟩` of a link `⟨x, μ⟩`. -/
-def linkShift (y : ι → ℤ) (l : LatticeLink (ι → ℤ) ι) : LatticeLink (ι → ℤ) ι :=
-  ⟨l.site + y, l.dir⟩
-
 omit [Fintype ι] [DecidableEq ι] in
-theorem linkShift_injective (y : ι → ℤ) : Function.Injective (linkShift (ι := ι) y) := by
-  intro l l' h
-  simp only [linkShift, LatticeLink.mk.injEq, add_left_inj] at h
-  exact LatticeLink.ext h.1 h.2
-
-omit [Fintype ι] [DecidableEq ι] in
+/-- The translate of a link by `linkTranslate` (`BackgroundField.Translation`) is
+`⟨x + y, μ⟩`. -/
 @[simp]
-theorem linkShift_zero (l : LatticeLink (ι → ℤ) ι) : linkShift 0 l = l := by
-  simp [linkShift]
+theorem linkTranslate_eq_mk (y : ι → ℤ) (l : LatticeLink (ι → ℤ) ι) :
+    linkTranslate y l = ⟨l.site + y, l.dir⟩ :=
+  rfl
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem linkShift_linkShift (y z : ι → ℤ) (l : LatticeLink (ι → ℤ) ι) :
-    linkShift y (linkShift z l) = linkShift (z + y) l := by
-  simp [linkShift, add_assoc]
+theorem linkTranslate_zero (l : LatticeLink (ι → ℤ) ι) : linkTranslate (0 : ι → ℤ) l = l := by
+  simp
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem linkTranslate_linkTranslate (y z : ι → ℤ) (l : LatticeLink (ι → ℤ) ι) :
+    linkTranslate y (linkTranslate z l) = linkTranslate (z + y) l := by
+  simp [add_assoc]
 
 /-- The pairing `⟨γ, B⟩ = ∑_l γ(l) B(l)` of a finitely supported chain of links with a link
 field. -/
@@ -106,9 +104,9 @@ theorem chainPair_smul_right (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (s : 
   exact Finsupp.sum_congr fun _ _ ↦ by ring
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem chainPair_mapDomain_linkShift (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (y : ι → ℤ)
+theorem chainPair_mapDomain_linkTranslate (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (y : ι → ℤ)
     (B : LatticeLink (ι → ℤ) ι → ℝ) :
-    chainPair (γ.mapDomain (linkShift y)) B = chainPair γ (fun l ↦ B (linkShift y l)) := by
+    chainPair (γ.mapDomain (linkTranslate y)) B = chainPair γ (fun l ↦ B (linkTranslate y l)) := by
   unfold chainPair
   rw [Finsupp.sum_mapDomain_index (fun _ ↦ zero_mul _) fun _ _ _ ↦ add_mul _ _ _]
 
@@ -137,7 +135,8 @@ variable {K n : Type*} [Fintype K] [Fintype n] [DecidableEq n] (F : LinkFamily K
 `(H_B c)(y) = ∑_m e^{i⟨γ_m(· - y), B⟩} M_m c(y - v_m)`. -/
 noncomputable def siteOp (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
     (ι → ℤ) → n → ℂ :=
-  fun y ↦ ∑ m, exp (I * chainPair ((F.γ m).mapDomain (linkShift y)) B) • (F.M m *ᵥ c (y - F.v m))
+  fun y ↦ ∑ m, exp (I * chainPair ((F.γ m).mapDomain (linkTranslate y)) B) •
+    (F.M m *ᵥ c (y - F.v m))
 
 /-- **Gauge covariance with charge `q`**: the chain of each monomial runs from `0` to `-v_m`,
 `⟨γ_m, dλ⟩ = q (λ(-v_m) - λ(0))`; then `H_{B + dλ} = e^{-iqλ} H_B e^{iqλ}`. -/
@@ -148,12 +147,12 @@ def IsCovariant (q : ℝ) : Prop :=
 `y_k = y - v_{w_0} - ⋯ - v_{w_{k-1}}`. -/
 noncomputable def wordChain : (y : ι → ℤ) → {N : ℕ} → (Fin N → K) → LatticeLink (ι → ℤ) ι →₀ ℝ
   | _, 0, _ => 0
-  | y, _ + 1, w => (F.γ (w 0)).mapDomain (linkShift y) + wordChain (y - F.v (w 0)) (Fin.tail w)
+  | y, _ + 1, w => (F.γ (w 0)).mapDomain (linkTranslate y) + wordChain (y - F.v (w 0)) (Fin.tail w)
 
 omit [Fintype ι] [DecidableEq ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem wordChain_cons (y : ι → ℤ) {N : ℕ} (m : K) (w : Fin N → K) :
     F.wordChain y (Fin.cons m w : Fin (N + 1) → K) =
-      (F.γ m).mapDomain (linkShift y) + F.wordChain (y - F.v m) w := by
+      (F.γ m).mapDomain (linkTranslate y) + F.wordChain (y - F.v m) w := by
   simp only [wordChain, Fin.cons_zero, Fin.tail_cons]
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -217,11 +216,11 @@ theorem chainPair_wordChain_linkGrad {q : ℝ} (hF : F.IsCovariant q) (lam : (ι
   | zero => simp [wordChain, wordSum]
   | succ N ih =>
     rw [← Fin.cons_self_tail w, wordChain_cons, wordSum_cons, chainPair_add_left,
-      chainPair_mapDomain_linkShift, ih]
+      chainPair_mapDomain_linkTranslate, ih]
     have h := hF (w 0) fun x ↦ lam (x + y)
-    have hg : (fun l ↦ linkGrad lam (linkShift y l)) = linkGrad fun x ↦ lam (x + y) := by
+    have hg : (fun l ↦ linkGrad lam (linkTranslate y l)) = linkGrad fun x ↦ lam (x + y) := by
       funext l
-      simp only [linkGrad, linkShift]
+      simp only [linkGrad, linkTranslate_eq_mk]
       congr 2
       abel
     rw [hg, h]
@@ -243,7 +242,7 @@ omit [Fintype ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem chainPair_wordChain_affine {q : ℝ} (hF : F.IsCovariant q)
     (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ)
     {a : LatticeLink (ι → ℤ) ι → ℝ}
-    (ha : ∀ y l, a (linkShift y l) = a l + linkGrad (fun x ↦ θ y x) l) (y : ι → ℤ) {N : ℕ}
+    (ha : ∀ y l, a (linkTranslate y l) = a l + linkGrad (fun x ↦ θ y x) l) (y : ι → ℤ) {N : ℕ}
     (w : Fin N → K) :
     chainPair (F.wordChain y w) a = wordAlpha (fun m ↦ chainPair (F.γ m) a) w -
       q * (θ y (wordSum F.v w) - wordArea θ F.v w) := by
@@ -251,8 +250,8 @@ theorem chainPair_wordChain_affine {q : ℝ} (hF : F.IsCovariant q)
   | zero => simp [wordChain, wordAlpha, wordSum, wordArea]
   | succ N ih =>
     rw [← Fin.cons_self_tail w, wordChain_cons, wordSum_cons, chainPair_add_left,
-      chainPair_mapDomain_linkShift, ih]
-    have hshift : (fun l ↦ a (linkShift y l)) = a + linkGrad (fun x ↦ θ y x) := by
+      chainPair_mapDomain_linkTranslate, ih]
+    have hshift : (fun l ↦ a (linkTranslate y l)) = a + linkGrad (fun x ↦ θ y x) := by
       funext l
       exact ha y l
     rw [hshift, chainPair_add_right, hF]
@@ -292,7 +291,7 @@ field `s a` is the trace per cell of the twisted power of the affine family for 
 `s q θ`. -/
 theorem pointedTrace_smul_affine {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
     {a : LatticeLink (ι → ℤ) ι → ℝ}
-    (ha : ∀ y l, a (linkShift y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l) (s : ℝ)
+    (ha : ∀ y l, a (linkTranslate y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l) (s : ℝ)
     (N : ℕ) :
     F.pointedTrace (s • a) N = cellTrace (twistPow (s • intPhase fun a b ↦ q * Θ a b)
       (affineFamily F a s) N) := by
@@ -435,7 +434,7 @@ closed words**: for a kernel jet `J` of the affine family (cubic remainder in `�
 ball), `τ((J^N)₂) = ½ ∑_{b,b'} a(b) a(b') hessN F N b b'`. -/
 theorem cellTrace_pow_comp_two {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
     {a : LatticeLink (ι → ℤ) ι → ℝ}
-    (ha : ∀ y l, a (linkShift y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l)
+    (ha : ∀ y l, a (linkTranslate y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l)
     (J : KJet ι n) {r : ℕ} (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r)
     (hsupp : ∀ s, |s| ≤ 1 → ∀ v ∈ (affineFamily F a s).support, rad v ≤ r) {B : ℝ}
     (hB : ∀ s, |s| ≤ 1 → l1 (affineFamily F a s - J.eval s) ≤ B * |s| ^ 3) (N : ℕ) :
@@ -554,10 +553,10 @@ theorem chainL1_add_le (γ γ' : LatticeLink (ι → ℤ) ι →₀ ℝ) :
   exact Finset.sum_le_sum fun l _ ↦ by rw [Finsupp.add_apply]; exact abs_add_le _ _
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem chainL1_mapDomain_linkShift (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (y : ι → ℤ) :
-    chainL1 (γ.mapDomain (linkShift y)) = chainL1 γ := by
+theorem chainL1_mapDomain_linkTranslate (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (y : ι → ℤ) :
+    chainL1 (γ.mapDomain (linkTranslate y)) = chainL1 γ := by
   unfold chainL1
-  exact Finsupp.sum_mapDomain_index_inj (linkShift_injective y)
+  exact Finsupp.sum_mapDomain_index_inj ((linkTranslate y).injective)
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem abs_apply_le_chainL1 (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (l : LatticeLink (ι → ℤ) ι) :
@@ -577,7 +576,7 @@ theorem chainL1_wordChain_le {Γ : ℝ} (hΓ : ∀ m, chainL1 (F.γ m) ≤ Γ) (
   | succ N ih =>
     rw [LinkFamily.wordChain]
     refine (chainL1_add_le _ _).trans ?_
-    rw [chainL1_mapDomain_linkShift]
+    rw [chainL1_mapDomain_linkTranslate]
     have := ih (y - F.v (w 0)) (Fin.tail w)
     push_cast
     linarith [hΓ (w 0)]
@@ -596,7 +595,7 @@ theorem oneNorm_site_le_of_mem_wordChain {R : ℝ} (hR : 0 ≤ R) (hv : ∀ m, o
     · obtain ⟨l₀, hl₀, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support h)
       have := oneNorm_add_le l₀.site y
       have := hγ (w 0) l₀ hl₀
-      simp only [linkShift]
+      simp only [linkTranslate_eq_mk]
       push_cast
       nlinarith [Nat.cast_nonneg (α := ℝ) N]
     · have := ih (y - F.v (w 0)) (Fin.tail w) l h
@@ -797,7 +796,7 @@ open Nat in
 Hessian kernel along the field**: `a₂(σ) = ½ ∑_{b,b'} a(b) a(b') hessHeat F σ b b'`. -/
 theorem heatCoeff_two_eq {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
     {a : LatticeLink (ι → ℤ) ι → ℝ}
-    (ha : ∀ y l, a (linkShift y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l)
+    (ha : ∀ y l, a (linkTranslate y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l)
     (J : KJet ι n) {r : ℕ} (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r)
     (hsupp : ∀ s, |s| ≤ 1 → ∀ v ∈ (LinkFamily.affineFamily F a s).support, rad v ≤ r) {B : ℝ}
     (hB : ∀ s, |s| ≤ 1 →
@@ -981,9 +980,9 @@ theorem momentSummable_re_hessHeat {R Γ : ℝ} (hR : 0 ≤ R) (hv : ∀ m, oneN
 /-! ### The second moments of the heat Hessian kernel and the heat coefficient -/
 
 omit [DecidableEq ι] in
-theorem affineField_linkShift [DecidableEq ι] (f : ι → ι → ℝ) (y : ι → ℤ)
+theorem affineField_linkTranslate [DecidableEq ι] (f : ι → ι → ℝ) (y : ι → ℤ)
     (l : LatticeLink (ι → ℤ) ι) :
-    affineField f (linkShift y l) =
+    affineField f (linkTranslate y l) =
       affineField f l + linkGrad (fun x ↦ intPhase (fun a b ↦ f a b / 2) y x) l := by
   have e : linkGrad (fun x ↦ intPhase (fun a b ↦ f a b / 2) y x) l =
       ∑ a, f a l.dir / 2 * (y a : ℝ) := by
@@ -991,7 +990,7 @@ theorem affineField_linkShift [DecidableEq ι] (f : ι → ι → ℝ) (y : ι �
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Finset.sum_eq_single l.dir (fun b _ hb ↦ by simp [hb]) (by simp)]
     simp only [↓reduceIte, Int.cast_one, mul_one]
-  rw [e, affineField, affineField, linkShift]
+  rw [e, affineField, affineField, linkTranslate_eq_mk]
   simp only [Pi.add_apply, Int.cast_add, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
   congr 1
   exact Finset.sum_congr rfl fun a _ ↦ by ring
@@ -1045,7 +1044,7 @@ theorem re_heatCoeff_two_eq_cfCoeffD {q : ℝ} (hF : F.IsCovariant q) (f : ι �
       cfCoeffD (fun b b' ↦ (hessHeat F σ b b').re) f := by
   have hΦ : 0 ≤ ∑ a, ∑ b, |f a b| :=
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-  rw [heatCoeff_two_eq hF (fun a b ↦ f a b / 2) (affineField_linkShift f) J hJ hsupp hB hR hv
+  rw [heatCoeff_two_eq hF (fun a b ↦ f a b / 2) (affineField_linkTranslate f) J hJ hsupp hB hR hv
     hγ hΓ0 hΓ hΦ (abs_affineField_le f) σ]
   have hsum : Summable fun p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι ↦
       ((affineField f p.1 * affineField f p.2 : ℝ) : ℂ) * hessHeat F σ p.1 p.2 := by

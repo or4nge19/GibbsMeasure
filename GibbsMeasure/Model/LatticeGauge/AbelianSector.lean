@@ -48,16 +48,17 @@ variable {m m' m'' : Type*} [Fintype m] [Fintype m'] [Fintype m'']
 /-- **A link monomial**: `(linkMono v γ A B c)(x) = e^{i⟨γ(· - x), B⟩} A c(x - v)`. -/
 noncomputable def linkMono (v : ι → ℤ) (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (A : Matrix m m' ℂ)
     (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → m' → ℂ) : (ι → ℤ) → m → ℂ :=
-  fun x ↦ exp (I * chainPair (γ.mapDomain (linkShift x)) B) • (A *ᵥ c (x - v))
+  fun x ↦ exp (I * chainPair (γ.mapDomain (linkTranslate x)) B) • (A *ᵥ c (x - v))
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem mapDomain_linkShift_mapDomain_linkShift (γ : LatticeLink (ι → ℤ) ι →₀ ℝ)
+theorem mapDomain_linkTranslate_mapDomain_linkTranslate (γ : LatticeLink (ι → ℤ) ι →₀ ℝ)
     (y z : ι → ℤ) :
-    (γ.mapDomain (linkShift z)).mapDomain (linkShift y) = γ.mapDomain (linkShift (z + y)) := by
+    (γ.mapDomain (linkTranslate z)).mapDomain (linkTranslate y) =
+      γ.mapDomain (linkTranslate (z + y)) := by
   rw [← Finsupp.mapDomain_comp]
   congr 1
   funext l
-  exact linkShift_linkShift y z l
+  exact linkTranslate_linkTranslate y z l
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem chainPair_sub_left (γ δ : LatticeLink (ι → ℤ) ι →₀ ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ) :
@@ -73,7 +74,7 @@ theorem pairing_linkMono_linkMono (v w : ι → ℤ) (γ δ : LatticeLink (ι �
     (A : Matrix m m' ℂ) (A' : Matrix m m'' ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ)
     (c : (ι → ℤ) → m' → ℂ) (d : (ι → ℤ) → m'' → ℂ) :
     pairing (linkMono v γ A B c) (linkMono w δ A' B d) =
-      pairing c (linkMono (w - v) ((δ - γ).mapDomain (linkShift v)) (Aᴴ * A') B d) := by
+      pairing c (linkMono (w - v) ((δ - γ).mapDomain (linkTranslate v)) (Aᴴ * A') B d) := by
   unfold pairing
   rw [← (Equiv.addRight v).tsum_eq]
   refine tsum_congr fun y ↦ ?_
@@ -82,11 +83,11 @@ theorem pairing_linkMono_linkMono (v w : ι → ℤ) (γ δ : LatticeLink (ι �
   simp only [Matrix.star_mulVec, star_smul, smul_dotProduct, dotProduct_smul, smul_smul]
   rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
   congr 1
-  rw [mapDomain_linkShift_mapDomain_linkShift, Finsupp.mapDomain_sub, chainPair_sub_left,
-    show star (exp (I * (chainPair (γ.mapDomain (linkShift (y + v))) B : ℂ))) =
-      exp (-(I * (chainPair (γ.mapDomain (linkShift (y + v))) B : ℂ))) by
-        rw [show star (exp (I * (chainPair (γ.mapDomain (linkShift (y + v))) B : ℂ))) =
-          conj (exp (I * (chainPair (γ.mapDomain (linkShift (y + v))) B : ℂ))) from rfl,
+  rw [mapDomain_linkTranslate_mapDomain_linkTranslate, Finsupp.mapDomain_sub, chainPair_sub_left,
+    show star (exp (I * (chainPair (γ.mapDomain (linkTranslate (y + v))) B : ℂ))) =
+      exp (-(I * (chainPair (γ.mapDomain (linkTranslate (y + v))) B : ℂ))) by
+        rw [show star (exp (I * (chainPair (γ.mapDomain (linkTranslate (y + v))) B : ℂ))) =
+          conj (exp (I * (chainPair (γ.mapDomain (linkTranslate (y + v))) B : ℂ))) from rfl,
           ← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, neg_mul],
     ← Complex.exp_add, add_comm v y]
   congr 1
@@ -110,7 +111,7 @@ theorem pairing_sum_linkMono {β : Type*} (s : Finset β) (v : β → ι → ℤ
     {c : (ι → ℤ) → m' → ℂ} (hc : (Function.support c).Finite) :
     pairing (∑ a ∈ s, linkMono (v a) (γ a) (A a) B c) (∑ b ∈ s, linkMono (v b) (γ b) (A b) B c) =
       ∑ a ∈ s, ∑ b ∈ s, pairing c (linkMono (v b - v a)
-        ((γ b - γ a).mapDomain (linkShift (v a))) ((A a)ᴴ * A b) B c) := by
+        ((γ b - γ a).mapDomain (linkTranslate (v a))) ((A a)ᴴ * A b) B c) := by
   rw [pairing_sum_left s fun a _ ↦ finite_support_linkMono hc (v a) (γ a) (A a) B]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [pairing_sum (finite_support_linkMono hc (v a) (γ a) (A a) B)]
@@ -153,9 +154,10 @@ noncomputable def ghostChain (μ : ι) (b : Bool) : LatticeLink (ι → ℤ) ι 
   if b then Finsupp.single ⟨0, μ⟩ 1 else 0
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem chainPair_single_mapDomain_linkShift (x : ι → ℤ) (l : LatticeLink (ι → ℤ) ι)
+theorem chainPair_single_mapDomain_linkTranslate (x : ι → ℤ) (l : LatticeLink (ι → ℤ) ι)
     (B : LatticeLink (ι → ℤ) ι → ℝ) :
-    chainPair ((Finsupp.single l (1 : ℝ)).mapDomain (linkShift x)) B = B (linkShift x l) := by
+    chainPair ((Finsupp.single l (1 : ℝ)).mapDomain (linkTranslate x)) B =
+      B (linkTranslate x l) := by
   rw [Finsupp.mapDomain_single, chainPair, Finsupp.sum_single_index (by simp), one_mul]
 
 omit [Fintype ι] in
@@ -170,8 +172,8 @@ theorem backgroundDifference_abelianField_apply (τ : n → ℝ) (B : LatticeLin
     unitaryConj_diagPhase_apply, Finset.sum_apply, Fintype.sum_bool, ghostShift, ghostRow,
     ghostChain, ↓reduceIte, Bool.false_eq_true, linkMono, Pi.smul_apply, smul_eq_mul, sub_zero,
     sub_neg_eq_add, sectorScalar, Finsupp.mapDomain_zero, chainPair_zero_left,
-    chainPair_single_mapDomain_linkShift, Matrix.mulVec, dotProduct, Finset.univ_unique,
-    Finset.sum_singleton, linkShift, zero_add]
+    chainPair_single_mapDomain_linkTranslate, Matrix.mulVec, dotProduct, Finset.univ_unique,
+    Finset.sum_singleton, linkTranslate_eq_mk, zero_add]
   simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, one_mul, unitVec]
   push_cast
   ring_nf
@@ -183,7 +185,7 @@ noncomputable def ghostFamily (ι : Type*) [Fintype ι] [DecidableEq ι] :
   v p := ghostShift p.1 p.2.2 - ghostShift p.1 p.2.1
   M p := (ghostRow p.2.1)ᴴ * ghostRow p.2.2
   γ p := (ghostChain p.1 p.2.2 - ghostChain p.1 p.2.1).mapDomain
-    (linkShift (ghostShift p.1 p.2.1))
+    (linkTranslate (ghostShift p.1 p.2.1))
 
 /-- **The Faddeev–Popov form at an abelian background is a sum over the charged sectors of the
 quadratic forms of the Faddeev–Popov family** at the fields `(τ_j - τ_k) B`, for a finitely
@@ -244,9 +246,10 @@ theorem ghostForm_abelianField (τ : n → ℝ)
 field `(τ_j - τ_k) B`). -/
 theorem isCovariant_ghostFamily : (ghostFamily ι).IsCovariant 1 := by
   rintro ⟨μ, a, b⟩ lam
-  simp only [ghostFamily, chainPair_mapDomain_linkShift, chainPair_sub_left, one_mul]
+  simp only [ghostFamily, chainPair_mapDomain_linkTranslate, chainPair_sub_left, one_mul]
   cases a <;> cases b <;>
-    simp [ghostChain, ghostShift, chainPair, linkGrad, linkShift, unitVec, Finsupp.sum_single_index]
+    simp [ghostChain, ghostShift, chainPair, linkGrad, linkTranslate_eq_mk, unitVec,
+      Finsupp.sum_single_index]
 
 omit [DecidableEq ι] in
 theorem affineField_zero_dir (f : ι → ι → ℝ) (μ : ι) :
@@ -279,9 +282,9 @@ theorem affineFamily_ghostFamily (q : ℝ) {f : ι → ι → ℝ} (hf : ∀ a b
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   simp only [ghostFamily]
   congr 1
-  rw [chainPair_mapDomain_linkShift, chainPair_sub_left]
+  rw [chainPair_mapDomain_linkTranslate, chainPair_sub_left]
   cases a <;> cases b <;>
-    simp [ghostChain, ghostShift, chainPair, linkShift, Finsupp.sum_single_index,
+    simp [ghostChain, ghostShift, chainPair, linkTranslate_eq_mk, Finsupp.sum_single_index,
       affineField_zero_dir, affineField_neg_unitVec _ hqf, MagneticKernel.phase, hθ]
 
 theorem oneNorm_unitVec_le (μ : ι) : oneNorm (unitVec μ) ≤ 1 := by
@@ -315,9 +318,9 @@ theorem ghostFamily_bounds :
           · exact Finset.mem_singleton.1 (Finsupp.support_single_subset h)
           · simp at h
     subst hl₀'
-    simp only [linkShift, zero_add]
+    simp only [linkTranslate_eq_mk, zero_add]
     linarith [oneNorm_ghostShift_le μ a]
-  · simp only [ghostFamily, chainL1_mapDomain_linkShift]
+  · simp only [ghostFamily, chainL1_mapDomain_linkTranslate]
     refine (chainL1_eq_sum_of_subset (S := {⟨0, μ⟩}) fun l hl ↦ ?_).trans_le ?_
     · rcases Finset.mem_union.1 (Finsupp.support_sub hl) with h | h <;>
         · simp only [ghostChain] at h

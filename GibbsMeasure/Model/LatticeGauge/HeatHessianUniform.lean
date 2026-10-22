@@ -187,7 +187,7 @@ def posWeight {N : ℕ} (k : Fin N) (g : (ι → ℤ) → K → ℂ) : Fin N →
 
 /-- The weight `γ_m(· - y)(b)` of the chain of a monomial placed at `y`, at the link `b`. -/
 noncomputable def chainWeight (b : LatticeLink (ι → ℤ) ι) : (ι → ℤ) → K → ℂ :=
-  fun y m ↦ (((F.γ m).mapDomain (linkShift y)) b : ℂ)
+  fun y m ↦ (((F.γ m).mapDomain (linkTranslate y)) b : ℂ)
 
 omit [Fintype ι] [DecidableEq ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem tail_posWeight_zero {N : ℕ} (g : (ι → ℤ) → K → ℂ) :
@@ -310,6 +310,20 @@ theorem l1_pathSum_le {N : ℕ} (Q : Fin N → (ι → ℤ) → K → ℂ) (W : 
 
 /-! ### The sharp bound of the pointed Hessian kernel -/
 
+omit [DecidableEq ι] [Fintype K] in
+/-- The norms of a finitely supported kernel summed over any finite set of points are at most its
+`ℓ¹` norm. -/
+theorem _root_.MagneticKernel.sum_norm_le_l1 {G : Type*} [AddCommGroup G]
+    (k : G →₀ Matrix n n ℂ) (T : Finset G) : ∑ u ∈ T, ‖k u‖ ≤ l1 k := by
+  classical
+  rw [← Finset.sum_filter_add_sum_filter_not T (· ∈ k.support)]
+  have h0 : ∑ u ∈ T.filter (· ∉ k.support), ‖k u‖ = 0 :=
+    Finset.sum_eq_zero fun u hu ↦ by
+      rw [Finsupp.notMem_support_iff.1 (Finset.mem_filter.1 hu).2, norm_zero]
+  rw [h0, add_zero, l1]
+  exact Finset.sum_le_sum_of_subset_of_nonneg (fun u hu ↦ (Finset.mem_filter.1 hu).2)
+    fun _ _ _ ↦ norm_nonneg _
+
 /-- **The `ℓ¹` norm of the operator at `B = 0`**: `∑_v ‖∑_{v_m = v} M_m‖`, the monomials of equal
 displacement combined. -/
 noncomputable def zeroNorm : ℝ :=
@@ -386,6 +400,82 @@ theorem hessN_eq_sum_pathSum (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι) :
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [Finset.sum_comm]
 
+open Classical in
+/-- **The pointed Hessian kernel of the words with displacement in `S`**:
+`-∑_{w : v_w ∈ S} γ_w(b) γ_w(b') tr M_w`; `S = {0}` is `hessN` (`hessNWith_singleton_zero`). -/
+noncomputable def hessNWith (S : Set (ι → ℤ)) (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι) : ℂ :=
+  ∑ w : Fin N → K, if wordSum F.v w ∈ S then
+    -((wordProd F.M w).trace * (F.wordChain 0 w b : ℂ) * (F.wordChain 0 w b' : ℂ)) else 0
+
+omit [DecidableEq ι] in
+theorem hessNWith_singleton_zero (N : ℕ) : F.hessNWith {0} N = F.hessN N := by
+  funext b b'
+  simp [hessNWith, hessN]
+
+omit [DecidableEq ι] in
+open Classical in
+/-- The traces of a path sum from `0` summed over the targets `-v_w`, `v_w ∈ S`. -/
+theorem sum_trace_pathSum_apply (S : Set (ι → ℤ)) {N : ℕ} (Q : Fin N → (ι → ℤ) → K → ℂ) :
+    ∑ u ∈ (univ.filter fun w : Fin N → K ↦ wordSum F.v w ∈ S).image (fun w ↦ -wordSum F.v w),
+      ((F.pathSum 0 Q) u).trace = ∑ w : Fin N → K,
+        if wordSum F.v w ∈ S then F.wordWeight 0 Q w * (wordProd F.M w).trace else 0 := by
+  set T := (univ.filter fun w : Fin N → K ↦ wordSum F.v w ∈ S).image (fun w ↦ -wordSum F.v w)
+  have hT (w : Fin N → K) : -wordSum F.v w ∈ T ↔ wordSum F.v w ∈ S := by
+    constructor
+    · intro h
+      obtain ⟨w', hw', he⟩ := Finset.mem_image.1 h
+      rw [neg_inj] at he
+      rw [← he]
+      exact (Finset.mem_filter.1 hw').2
+    · intro h
+      exact Finset.mem_image.2 ⟨w, Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩, rfl⟩
+  simp only [pathSum, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply, zero_sub,
+    Matrix.trace_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  simp_rw [apply_ite Matrix.trace, Matrix.trace_zero]
+  rw [Finset.sum_ite_eq, Matrix.trace_smul, smul_eq_mul]
+  by_cases h : wordSum F.v w ∈ S
+  · rw [ite_eq_left ((hT w).2 h), ite_eq_left h]
+  · rw [ite_eq_right (fun h' ↦ h ((hT w).1 h')), ite_eq_right h]
+
+omit [DecidableEq ι] in
+open Classical in
+/-- **`hessNWith` as a sum of weighted path sums over the targets.** -/
+theorem hessNWith_eq_sum_pathSum (S : Set (ι → ℤ)) (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι) :
+    F.hessNWith S N b b' = -∑ k : Fin N, ∑ l : Fin N, ∑ u ∈ (univ.filter
+      fun w : Fin N → K ↦ wordSum F.v w ∈ S).image (fun w ↦ -wordSum F.v w),
+        ((F.pathSum 0 (fun j y m ↦ posWeight k (F.chainWeight b) j y m *
+          posWeight l (F.chainWeight b') j y m)) u).trace := by
+  simp only [sum_trace_pathSum_apply, wordWeight_mul]
+  have e (w : Fin N → K) : (∑ k : Fin N, ∑ l : Fin N, if wordSum F.v w ∈ S then
+      F.wordWeight 0 (posWeight k (F.chainWeight b)) w *
+        F.wordWeight 0 (posWeight l (F.chainWeight b')) w * (wordProd F.M w).trace else 0) =
+      if wordSum F.v w ∈ S then
+        (F.wordChain 0 w b : ℂ) * (F.wordChain 0 w b' : ℂ) * (wordProd F.M w).trace else 0 := by
+    split_ifs
+    · rw [wordChain_apply_eq_sum, wordChain_apply_eq_sum, Finset.sum_mul, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [Finset.mul_sum, Finset.sum_mul]
+    · simp
+  rw [hessNWith]
+  calc ∑ w : Fin N → K, (if wordSum F.v w ∈ S then
+        -((wordProd F.M w).trace * (F.wordChain 0 w b : ℂ) * (F.wordChain 0 w b' : ℂ)) else 0)
+      = -∑ w : Fin N → K, (if wordSum F.v w ∈ S then
+          (F.wordChain 0 w b : ℂ) * (F.wordChain 0 w b' : ℂ) * (wordProd F.M w).trace
+          else 0) := by
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun w _ ↦ ?_
+        split_ifs
+        · ring
+        · simp
+    _ = _ := by
+        simp_rw [← e]
+        congr 1
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        rw [Finset.sum_comm]
+
 omit [Fintype ι] [DecidableEq ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem prod_le_of_two {N : ℕ} (k l : Fin N) {A μ : ℝ} (hA : 0 ≤ A) (hμ : 0 ≤ μ)
     (W : Fin N → ℝ) (hW0 : ∀ j, 0 ≤ W j) (hWA : ∀ j, j = k ∨ j = l → W j ≤ A)
@@ -431,13 +521,13 @@ theorem prod_le_of_two {N : ℕ} (k l : Fin N) {A μ : ℝ} (hA : 0 ≤ A) (hμ 
           nlinarith [mul_nonneg (mul_nonneg hA hμ) hpow, mul_nonneg hA hpow]
 
 omit [DecidableEq ι] in
-/-- **The sharp bound of the pointed Hessian kernel**: with `A = (Γ + Γ²) ∑_m ‖M_m‖` and
-`μ = zeroNorm F` the `ℓ¹` norm of the operator at `B = 0`,
-`‖hessN F N b b'‖ ≤ n N² (A² + A μ + A) μ^{N-2}`: the unweighted letters of the words combine into
-the operator at `B = 0`. -/
-theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL1 (F.γ m) ≤ Γ) (N : ℕ)
-    (b b' : LatticeLink (ι → ℤ) ι) :
-    ‖F.hessN N b b'‖ ≤ Fintype.card n * N ^ 2 *
+/-- **The sharp bound of the pointed Hessian kernel**, for the words with displacement in any
+`S`: with `A = (Γ + Γ²) ∑_m ‖M_m‖` and `μ = zeroNorm F` the `ℓ¹` norm of the operator at `B = 0`,
+`‖hessNWith F S N b b'‖ ≤ n N² (A² + A μ + A) μ^{N-2}`: the unweighted letters of the words
+combine into the operator at `B = 0`, and the path sums are summed over all their targets. -/
+theorem norm_hessNWith_le_zeroNorm (S : Set (ι → ℤ)) {Γ : ℝ} (hΓ0 : 0 ≤ Γ)
+    (hΓ : ∀ m, chainL1 (F.γ m) ≤ Γ) (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι) :
+    ‖F.hessNWith S N b b'‖ ≤ Fintype.card n * N ^ 2 *
       (((Γ + Γ ^ 2) * ∑ m, ‖F.M m‖) ^ 2 + (Γ + Γ ^ 2) * (∑ m, ‖F.M m‖) * F.zeroNorm +
         (Γ + Γ ^ 2) * ∑ m, ‖F.M m‖) * F.zeroNorm ^ (N - 2) := by
   classical
@@ -446,12 +536,15 @@ theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL
   have hμ : 0 ≤ F.zeroNorm := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hg (b₀ : LatticeLink (ι → ℤ) ι) (y : ι → ℤ) (m : K) : ‖F.chainWeight b₀ y m‖ ≤ Γ := by
     rw [chainWeight, Complex.norm_real, Real.norm_eq_abs]
-    exact (abs_apply_le_chainL1 _ _).trans (by rw [chainL1_mapDomain_linkShift]; exact hΓ m)
-  have hterm (k l : Fin N) : ‖((F.pathSum 0 (fun j y m ↦ posWeight k (F.chainWeight b) j y m *
-      posWeight l (F.chainWeight b') j y m)) 0).trace‖ ≤
+    exact (abs_apply_le_chainL1 _ _).trans (by rw [chainL1_mapDomain_linkTranslate]; exact hΓ m)
+  set T := (univ.filter fun w : Fin N → K ↦ wordSum F.v w ∈ S).image (fun w ↦ -wordSum F.v w)
+  have hterm (k l : Fin N) : ‖∑ u ∈ T, ((F.pathSum 0 (fun j y m ↦
+      posWeight k (F.chainWeight b) j y m * posWeight l (F.chainWeight b') j y m)) u).trace‖ ≤
       Fintype.card n * ((A ^ 2 + A * F.zeroNorm + A) * F.zeroNorm ^ (N - 2)) := by
-    refine (norm_trace_le _).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
-    refine (norm_apply_le_l1 _ _).trans ((F.l1_pathSum_le _
+    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun u _ ↦ norm_trace_le _).trans ?_)
+    rw [← Finset.mul_sum]
+    refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+    refine (sum_norm_le_l1 _ T).trans ((F.l1_pathSum_le _
       (fun j ↦ if j = k ∨ j = l then A else F.zeroNorm) (fun j y ↦ ?_) 0).trans ?_)
     · split_ifs with hj
       · have hQ (m : K) : ‖posWeight k (F.chainWeight b) j y m *
@@ -492,9 +585,9 @@ theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL
         · exact hμ
       · simp [hj]
       · simp [hk, hl]
-  rw [hessN_eq_sum_pathSum, norm_neg]
-  calc ‖∑ k : Fin N, ∑ l : Fin N, ((F.pathSum 0 (fun j y m ↦ posWeight k (F.chainWeight b) j y m *
-        posWeight l (F.chainWeight b') j y m)) 0).trace‖
+  rw [hessNWith_eq_sum_pathSum, norm_neg]
+  calc ‖∑ k : Fin N, ∑ l : Fin N, ∑ u ∈ T, ((F.pathSum 0 (fun j y m ↦
+        posWeight k (F.chainWeight b) j y m * posWeight l (F.chainWeight b') j y m)) u).trace‖
       ≤ ∑ k : Fin N, ∑ l : Fin N,
           Fintype.card n * ((A ^ 2 + A * F.zeroNorm + A) * F.zeroNorm ^ (N - 2)) :=
         (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ (norm_sum_le _ _).trans
@@ -502,6 +595,18 @@ theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL
     _ = _ := by
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         ring
+
+omit [DecidableEq ι] in
+/-- **The sharp bound of the pointed Hessian kernel**: with `A = (Γ + Γ²) ∑_m ‖M_m‖` and
+`μ = zeroNorm F` the `ℓ¹` norm of the operator at `B = 0`,
+`‖hessN F N b b'‖ ≤ n N² (A² + A μ + A) μ^{N-2}`. -/
+theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL1 (F.γ m) ≤ Γ) (N : ℕ)
+    (b b' : LatticeLink (ι → ℤ) ι) :
+    ‖F.hessN N b b'‖ ≤ Fintype.card n * N ^ 2 *
+      (((Γ + Γ ^ 2) * ∑ m, ‖F.M m‖) ^ 2 + (Γ + Γ ^ 2) * (∑ m, ‖F.M m‖) * F.zeroNorm +
+        (Γ + Γ ^ 2) * ∑ m, ‖F.M m‖) * F.zeroNorm ^ (N - 2) := by
+  rw [← hessNWith_singleton_zero]
+  exact F.norm_hessNWith_le_zeroNorm {0} hΓ0 hΓ N b b'
 
 end LinkFamily
 
@@ -677,6 +782,64 @@ theorem norm_tsum_heat_le_sq {t : ℕ → ℂ} {c ν σ : ℝ} (hc : 0 ≤ c) (h
     _ ≤ c * (σ * (1 + 2 * σ) * Real.exp (σ * ν)) := mul_le_mul_of_nonneg_left hSle hc
 
 omit [DecidableEq ι] in
+/-- `hessNWith S N` vanishes unless both links are within `NR + R` of the origin. -/
+theorem LinkFamily.hessNWith_eq_zero_of_lt (S : Set (ι → ℤ)) {R : ℝ} (hR : 0 ≤ R)
+    (hv : ∀ m, oneNorm (F.v m) ≤ R) (hγ : ∀ m, ∀ l ∈ (F.γ m).support, oneNorm l.site ≤ R)
+    (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι)
+    (h : N * R + R < oneNorm b.site ∨ N * R + R < oneNorm b'.site) :
+    F.hessNWith S N b b' = 0 := by
+  classical
+  have h0 : oneNorm (0 : ι → ℤ) = 0 := by simp [oneNorm]
+  have hz (w : Fin N → K) (l : LatticeLink (ι → ℤ) ι) (hl : N * R + R < oneNorm l.site) :
+      F.wordChain 0 w l = 0 := by
+    by_contra hne
+    have := oneNorm_site_le_of_mem_wordChain hR hv hγ 0 w l (Finsupp.mem_support_iff.2 hne)
+    rw [h0] at this
+    linarith
+  unfold LinkFamily.hessNWith
+  refine Finset.sum_eq_zero fun w _ ↦ ?_
+  split_ifs
+  · rcases h with h | h
+    · simp [hz w b h]
+    · simp [hz w b' h]
+  · rfl
+
+omit [DecidableEq ι] in
+/-- **The exponential weight of the pointed Hessian kernels**: a bound `D N² μ^{N-2}` and the
+support of `hessNWith S N` in the ball of radius `NR + R` give, for `δ ≥ 0` and `q = e^{2δR}`,
+`‖hessNWith S N b b'‖ ≤ D q³ e^{-δ(|x_b|₁ + |x_{b'}|₁)} N² (μ q)^{N-2}`. -/
+theorem LinkFamily.norm_hessNWith_le_weighted (S : Set (ι → ℤ)) {R μ D δ : ℝ} (hR : 0 ≤ R)
+    (hv : ∀ m, oneNorm (F.v m) ≤ R) (hγ : ∀ m, ∀ l ∈ (F.γ m).support, oneNorm l.site ≤ R)
+    (hμ : 0 ≤ μ) (hD : 0 ≤ D) (hδ : 0 ≤ δ)
+    (hb : ∀ N b b', ‖F.hessNWith S N b b'‖ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2))) (N : ℕ)
+    (b b' : LatticeLink (ι → ℤ) ι) :
+    ‖F.hessNWith S N b b'‖ ≤ D * Real.exp (2 * δ * R) ^ 3 *
+      Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) *
+        ((N : ℝ) ^ 2 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) := by
+  have hq : 1 ≤ Real.exp (2 * δ * R) := Real.one_le_exp (by positivity)
+  have hE : 0 ≤ Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := (Real.exp_pos _).le
+  by_cases hz : N * R + R < oneNorm b.site ∨ N * R + R < oneNorm b'.site
+  · rw [F.hessNWith_eq_zero_of_lt S hR hv hγ N b b' hz, norm_zero]
+    positivity
+  · push Not at hz
+    have hexp : 1 ≤ Real.exp (2 * δ * R) ^ (N + 1) *
+        Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := by
+      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      refine Real.one_le_exp ?_
+      push_cast
+      nlinarith
+    calc ‖F.hessNWith S N b b'‖ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2)) := hb N b b'
+      _ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2)) * (Real.exp (2 * δ * R) ^ (N + 1) *
+            Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site)))) :=
+          le_mul_of_one_le_right (by positivity) hexp
+      _ = D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
+            (μ ^ (N - 2) * Real.exp (2 * δ * R) ^ (N + 1)) := by ring
+      _ ≤ D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
+            (Real.exp (2 * δ * R) ^ 3 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) :=
+          mul_le_mul_of_nonneg_left (pow_sub_two_mul_pow_le (μ := μ) hq N) (by positivity)
+      _ = _ := by ring
+
+omit [DecidableEq ι] in
 /-- **The exponential weight of the pointed Hessian kernel**: a bound `D N² μ^{N-2}` and the
 support of `hessN N` in the ball of radius `NR + R` give, for `δ ≥ 0` and `q = e^{2δR}`,
 `‖hessN N b b'‖ ≤ D q³ e^{-δ(|x_b|₁ + |x_{b'}|₁)} N² (μ q)^{N-2}`. -/
@@ -688,28 +851,9 @@ theorem LinkFamily.norm_hessN_le_weighted {R μ D δ : ℝ} (hR : 0 ≤ R)
     ‖F.hessN N b b'‖ ≤ D * Real.exp (2 * δ * R) ^ 3 *
       Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) *
         ((N : ℝ) ^ 2 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) := by
-  have hq : 1 ≤ Real.exp (2 * δ * R) := Real.one_le_exp (by positivity)
-  have hE : 0 ≤ Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := (Real.exp_pos _).le
-  by_cases hz : N * R + R < oneNorm b.site ∨ N * R + R < oneNorm b'.site
-  · rw [hessN_eq_zero_of_lt hR hv hγ N b b' hz, norm_zero]
-    positivity
-  · push Not at hz
-    have hexp : 1 ≤ Real.exp (2 * δ * R) ^ (N + 1) *
-        Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
-      refine Real.one_le_exp ?_
-      push_cast
-      nlinarith
-    calc ‖F.hessN N b b'‖ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2)) := hb N b b'
-      _ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2)) * (Real.exp (2 * δ * R) ^ (N + 1) *
-            Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site)))) :=
-          le_mul_of_one_le_right (by positivity) hexp
-      _ = D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
-            (μ ^ (N - 2) * Real.exp (2 * δ * R) ^ (N + 1)) := by ring
-      _ ≤ D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
-            (Real.exp (2 * δ * R) ^ 3 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) :=
-          mul_le_mul_of_nonneg_left (pow_sub_two_mul_pow_le (μ := μ) hq N) (by positivity)
-      _ = _ := by ring
+  rw [← hessNWith_singleton_zero]
+  exact F.norm_hessNWith_le_weighted {0} hR hv hγ hμ hD hδ
+    (fun N b b' ↦ by rw [hessNWith_singleton_zero]; exact hb N b b') N b b'
 
 /-- **The heat Hessian kernel with exponential weights, uniformly in the proper time**: for the
 scalar shift `λ` and `μ = zeroNorm (F - λ)`, there is `R ≥ 0` such that for every `δ ≥ 0`

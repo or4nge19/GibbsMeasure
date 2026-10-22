@@ -1046,3 +1046,8 @@ public import GibbsMeasure.Model.AbelianGauge.Renormalization.Activity
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffRestrict
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffDifferentiable
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChainAdjustment
+public import GibbsMeasure.Specification.RandomField.GaussianDominationSubspace
+public import GibbsMeasure.Model.AbelianGauge.ZeroFluxHarmonic
+public import GibbsMeasure.Model.AbelianGauge.SlabPath
+public import GibbsMeasure.Model.AbelianGauge.SlabTrace
+public import GibbsMeasure.Model.AbelianGauge.SlabFold

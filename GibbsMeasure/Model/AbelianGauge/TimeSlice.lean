@@ -202,25 +202,21 @@ noncomputable def cocycleSliceEquiv :
 
 /-! ### The configuration measure in time slices -/
 
-/-- **Currying a product of copies of a finite measure**: under `ν^{J × ι}` the rows
+/-- **Currying a product of copies of a `σ`-finite measure**: under `ν^{J × ι}` the rows
 `i ↦ x (j, i)` are independent with law `ν^ι` (the probability case is
 `MeasureTheory.map_curry_pi`). -/
-theorem map_curry_pi_of_isFiniteMeasure {E : Type*} [MeasurableSpace E] (J ι : Type*) [Fintype J]
-    [Fintype ι] (ν : Measure E) [IsFiniteMeasure ν] :
-    (Measure.pi fun _ : J × ι ↦ ν).map (fun x j i ↦ x (j, i))
-      = Measure.pi fun _ : J ↦ Measure.pi fun _ : ι ↦ ν := by
+theorem measurePreserving_curry_pi {E : Type*} [MeasurableSpace E] (J ι : Type*) [Fintype J]
+    [Fintype ι] (ν : Measure E) [SigmaFinite ν] :
+    MeasurePreserving (MeasurableEquiv.curry J ι E) (Measure.pi fun _ : J × ι ↦ ν)
+      (Measure.pi fun _ : J ↦ Measure.pi fun _ : ι ↦ ν) := by
   classical
   have hmeas : Measurable fun x : J × ι → E ↦ fun j i ↦ x (j, i) :=
     Measurable.of_eval fun j ↦ Measurable.of_eval fun i ↦ measurable_pi_apply (j, i)
+  refine ⟨(MeasurableEquiv.curry J ι E).measurable, ?_⟩
   set C : Set (Set (ι → E)) :=
     Set.pi univ '' Set.pi univ fun _ : ι ↦ {s : Set E | MeasurableSet s} with hC
-  have huniv : (univ : Set (ι → E)) ∈ C :=
-    ⟨fun _ ↦ univ, fun i _ ↦ MeasurableSet.univ, Set.pi_univ _⟩
   have hspan : (Measure.pi fun _ : ι ↦ ν).FiniteSpanningSetsIn C :=
-    { set := fun _ ↦ univ
-      set_mem := fun _ ↦ huniv
-      finite := fun _ ↦ measure_lt_top _ _
-      spanning := Set.iUnion_const _ }
+    Measure.FiniteSpanningSetsIn.pi fun _ ↦ ν.toFiniteSpanningSetsIn
   refine (Measure.pi_eq_generateFrom (C := fun _ : J ↦ C) (fun _ ↦ _root_.generateFrom_pi)
     (fun _ ↦ _root_.isPiSystem_pi) (fun _ ↦ hspan) fun S hS ↦ ?_).symm
   choose B hB hSB using hS
@@ -237,16 +233,11 @@ theorem map_curry_pi_of_isFiniteMeasure {E : Type*} [MeasurableSpace E] (J ι : 
     · intro h j
       rw [← hSB j, mem_univ_pi]
       exact fun i ↦ h j i
+  change (Measure.pi fun _ : J × ι ↦ ν).map (fun x j i ↦ x (j, i)) (univ.pi S) = _
   rw [Measure.map_apply hmeas
       (MeasurableSet.univ_pi fun j ↦ hSB j ▸ MeasurableSet.univ_pi (hBmeas j)),
     hpre, Measure.pi_pi, Fintype.prod_prod_type]
   exact Finset.prod_congr rfl fun j _ ↦ by rw [← hSB j, Measure.pi_pi]
-
-theorem measurePreserving_curry_pi {E : Type*} [MeasurableSpace E] (J ι : Type*) [Fintype J]
-    [Fintype ι] (ν : Measure E) [IsFiniteMeasure ν] :
-    MeasurePreserving (MeasurableEquiv.curry J ι E) (Measure.pi fun _ : J × ι ↦ ν)
-      (Measure.pi fun _ : J ↦ Measure.pi fun _ : ι ↦ ν) :=
-  ⟨(MeasurableEquiv.curry J ι E).measurable, map_curry_pi_of_isFiniteMeasure J ι ν⟩
 
 variable (r) in
 /-- Lebesgue measure on `[0, r)`. -/
