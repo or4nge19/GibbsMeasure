@@ -28,6 +28,8 @@ increasing order (`halfSlabMatrix`). It is the half-slab matrix `N_{c,c'}[e^{-S}
 * `halfSlabMatrix_conjTranspose` ([LP] `eq:slab-matrix-adjoint`): `𝔑[Aᴴ] = 𝔑[A]ᴴ`: the reflection
   `ξ ↦ reverse (pairConj ξ)` conjugates the Berezin integral, exchanges the two monomials and
   conjugate-transposes the quadratic form.
+* `continuous_halfSlabMatrix` ([LP] `eq:slab-half-matrix-bound`): every entry is a polynomial in
+  the block, hence continuous.
 * `halfSlabMatrix_eq_zero_of_odd`: `𝔑[A]_{I I'} = 0` when `|I| + |I'|` is odd (the grade involution
   multiplies the integrand by `(-1)^{|I| + |I'|}` and fixes the Berezin integral of the even number
   of generators).
@@ -144,6 +146,65 @@ theorem halfSlabMatrix_eq_zero_of_odd (A : Matrix κ κ R) {I I' : Finset (κ ×
     norm_num
   change berezin (Pi.basisFun R (κ ×ₗ Fin 2)) x = 0
   rw [← one_mul (berezin _ x), ← h2, mul_assoc, hb, mul_zero]
+
+/-! ### Continuity -/
+
+section Continuity
+
+variable [TopologicalSpace R] [IsTopologicalRing R]
+
+omit [LinearOrder κ] in
+/-- **The Gaussian Berezin integrals are polynomial in the matrix**: `A ↦ ∫ exp(-ψ̄ A ψ) x` is
+continuous for every `x`. -/
+theorem continuous_berezin_exp_gaussianForm_mul [LinearOrder κ]
+    (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
+    Continuous fun A : Matrix κ κ R ↦
+      berezin (Pi.basisFun R (κ ×ₗ Fin 2)) (IsNilpotent.exp (gaussianForm A) * x) := by
+  set b := Pi.basisFun R (κ ×ₗ Fin 2)
+  set N := Fintype.card (κ ×ₗ Fin 2) + 1
+  have hpow (A : Matrix κ κ R) : gaussianForm A ^ N = 0 :=
+    eq_zero_of_mem_exteriorPower b (SetLike.pow_mem_graded _ (gaussianForm_mem_exteriorPower A))
+      (by rw [smul_eq_mul]; lia)
+  have key (j : ℕ) : ∀ x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R),
+      Continuous fun A : Matrix κ κ R ↦ berezin b (gaussianForm A ^ j * x) := by
+    induction j with
+    | zero => simpa only [pow_zero, one_mul] using fun _ ↦ continuous_const
+    | succ j ih =>
+      intro x
+      have h (A : Matrix κ κ R) : berezin b (gaussianForm A ^ (j + 1) * x) =
+          -∑ i, ∑ k, A i k * berezin b (gaussianForm A ^ j *
+            (ι R (Pi.single (toLex (i, 1)) 1) * ι R (Pi.single (toLex (k, 0)) 1) * x)) := by
+        simp only [gaussianForm, pow_succ, mul_neg, Finset.mul_sum, Algebra.mul_smul_comm,
+          neg_mul, Finset.sum_mul, Algebra.smul_mul_assoc, mul_assoc, map_neg, map_sum, map_smul,
+          smul_eq_mul]
+      simp only [h]
+      exact (continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun k _ ↦
+        (continuous_id.matrix_elem i k).mul (ih _)).neg
+  have hexp (A : Matrix κ κ R) : berezin b (IsNilpotent.exp (gaussianForm A) * x) =
+      ∑ j ∈ Finset.range N,
+        algebraMap ℚ R (j.factorial : ℚ)⁻¹ * berezin b (gaussianForm A ^ j * x) := by
+    rw [IsNilpotent.exp_eq_sum (hpow A), Finset.sum_mul, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [smul_mul_assoc, map_rat_smul, Algebra.smul_def]
+  simp only [hexp]
+  exact continuous_finsetSum _ fun j _ ↦ continuous_const.mul (key j _)
+
+/-- **The half-slab matrix is polynomial in the block**, hence continuous ([LP]
+`eq:slab-half-matrix-bound`: every entry is a polynomial in the link phases). -/
+theorem continuous_halfSlabMatrix (I I' : Finset (κ ×ₗ Fin 2)) :
+    Continuous fun A : Matrix κ κ R ↦ halfSlabMatrix A I I' := by
+  have h (A : Matrix κ κ R) : halfSlabMatrix A I I' = berezin (Pi.basisFun R (κ ×ₗ Fin 2))
+      (IsNilpotent.exp (gaussianForm A) *
+        (upMonomial I * CliffordAlgebra.reverse (loMonomial I'))) := by
+    have hc := mem_center_of_mem_exteriorPower_two (gaussianForm_mem_exteriorPower A)
+    have hcomm : Commute (IsNilpotent.exp (gaussianForm A))
+        (upMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :=
+      IsNilpotent.commute_exp_left ((Subalgebra.mem_center_iff.1 hc _).symm)
+    rw [halfSlabMatrix, of_apply, ← hcomm.eq, mul_assoc]
+  simp only [h]
+  exact continuous_berezin_exp_gaussianForm_mul _
+
+end Continuity
 
 section Star
 
