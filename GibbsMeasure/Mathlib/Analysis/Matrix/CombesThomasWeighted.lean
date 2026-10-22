@@ -576,6 +576,37 @@ theorem norm_star_dotProduct_mulVec_inv_mulVec_conjTranspose_mulVec_le_of_weight
 
 end Decay
 
+/-! ### The variational lower bound for the inverse -/
+
+section Variational
+
+omit [DecidableEq κ] in
+/-- **The variational lower bound**: for an invertible Hermitian `A` with `Re ⟨v, A v⟩ ≥ 0`,
+`Re ⟨g, A⁻¹ g⟩ ≥ 2 Re ⟨g, φ⟩ - Re ⟨φ, A φ⟩` for every `φ`. -/
+theorem two_mul_re_sub_le_re_star_dotProduct_inv_mulVec {A : Matrix ι ι 𝕜} (hH : A.IsHermitian)
+    (hU : IsUnit A) (hA : ∀ v, 0 ≤ re (star v ⬝ᵥ (A *ᵥ v))) (g φ : ι → 𝕜) :
+    2 * re (star g ⬝ᵥ φ) - re (star φ ⬝ᵥ (A *ᵥ φ)) ≤ re (star g ⬝ᵥ (A⁻¹ *ᵥ g)) := by
+  set u := A⁻¹ *ᵥ g
+  have hAu : A *ᵥ u = g := by
+    rw [mulVec_mulVec, mul_nonsing_inv A ((isUnit_iff_isUnit_det A).1 hU), one_mulVec]
+  have hstar : ∀ v w : ι → 𝕜, re (star v ⬝ᵥ w) = re (star w ⬝ᵥ v) := fun v w ↦ by
+    rw [show star v ⬝ᵥ w = star (star w ⬝ᵥ v) by rw [star_dotProduct],
+      RCLike.star_def, RCLike.conj_re]
+  have h0 := hA (u - φ)
+  have e : star (u - φ) ⬝ᵥ (A *ᵥ (u - φ)) = star u ⬝ᵥ g - star u ⬝ᵥ (A *ᵥ φ) -
+      star φ ⬝ᵥ g + star φ ⬝ᵥ (A *ᵥ φ) := by
+    rw [mulVec_sub, star_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hAu]
+    ring
+  rw [e] at h0
+  have h1 : re (star u ⬝ᵥ (A *ᵥ φ)) = re (star g ⬝ᵥ φ) := by
+    conv_lhs => rw [← hH.eq, star_dotProduct_conjTranspose_mulVec, hAu]
+  have h2 : re (star φ ⬝ᵥ g) = re (star g ⬝ᵥ φ) := hstar φ g
+  have h3 : re (star u ⬝ᵥ g) = re (star g ⬝ᵥ u) := hstar u g
+  simp only [map_add, map_sub] at h0
+  linarith
+
+end Variational
+
 /-! ### Matrices with exponentially decaying entries -/
 
 section Decaying
