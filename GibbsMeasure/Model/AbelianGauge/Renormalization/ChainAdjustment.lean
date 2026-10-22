@@ -46,11 +46,16 @@ On families (`adjustFamily`, the adjustment on the small polymers with generator
 `‖𝓔^{nat}‖ ≤ 10 ‖𝓔‖` (`adjustFamily_mem_activitySpace`): analyticity from generator images
 differentiable in the connection (`isAnalyticOn_adjustFamily`), locality from images supported on
 the legs of the polymer (`isLocal_adjustFamily`), and the norm from the inflation bound
-(`activityNorm_adjustFamily_le`).
+(`activityNorm_adjustFamily_le`). The restriction to a sub-connection (the restriction to
+`C = 0`) commutes with the adjustment (`adjustFamily_comp`), and the normalized activity
+`𝓔_n = (R𝓔)^{nat}` of [RN1, §4] has `‖𝓔_n‖ ≤ 20 ‖𝓔‖`
+(`activityNorm_adjustFamily_remainderFamily_le`).
 
 Not formalized here: the shortest face chains of a polymer and their length bound
 [RN1, eq:rg-chain-length], the transports `u_B` of a connection (hence the verification of the
-hypotheses on `img` for the chain means), and the covariance identities of `Θ`.
+hypotheses on `img` for the chain means), and the covariance identities of `Θ` (a substitution
+`ExteriorAlgebra.map` intertwines with another one exactly when their generator maps commute,
+`ExteriorAlgebra.map_comp_map`).
 
 ## References
 
@@ -478,6 +483,37 @@ theorem adjustFamily_mem_activitySpace {w : G → NNReal} {κ : ℝ} {d : Finset
   ⟨⟨isAnalyticOn_adjustFamily p hE.1.1 han, isLocal_adjustFamily p hE.1.2 hloc⟩,
     (activityNorm_adjustFamily_le p (fun g ↦ NNReal.coe_nonneg (w g)) hnorm hp E).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hE.2)⟩
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+/-- **The restriction to a sub-connection commutes with the adjustment** ([RN1, §3.2]): if the
+generator images read the connection only through `r` (the total connection, for the restriction
+to `C = 0`), adjusting the restricted family is restricting the adjusted family. -/
+theorem adjustFamily_comp {𝒮 : Finset (Finset C)} {img : Finset C → D → G → G → ℂ}
+    (r : D → D) (himg : ∀ X ζ, img X (r ζ) = img X ζ)
+    (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C) (ζ : D) :
+    adjustFamily p 𝒮 img (fun Y ζ' ↦ E Y (r ζ')) X ζ = adjustFamily p 𝒮 img E X (r ζ) := by
+  simp only [adjustFamily, himg]
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+/-- **The normalized activity** `𝓔_n = (R𝓔)^{nat}` ([RN1, §4]) has `‖𝓔_n‖ ≤ 20 ‖𝓔‖`: the remainder
+costs `2` (`activityNorm_remainderFamily_le`) and the adjustment `10`
+(`activityNorm_adjustFamily_le`). -/
+theorem activityNorm_adjustFamily_remainderFamily_le {V s : Type*} [Fintype V] [Fintype s]
+    {cube : V → C} {ψ ψb : V × s → G} (hψ : Function.Injective ψ) (hψb : Function.Injective ψb)
+    (hdisj : ∀ a b, ψb a ≠ ψ b) {w : G → ℝ} (hw : 0 ≤ w) {h : ℝ} (hψw : ∀ a, w (ψ a) = h)
+    (hψbw : ∀ a, w (ψb a) = h) {𝒮 : Finset (Finset C)} {ν : ℝ} (hν : 0 < ν)
+    (σ : Finset C → V → ℂ) (hσ : ∀ X v, ‖σ X v‖ = 1)
+    (hne : ∀ X ∈ 𝒮, (sitesOver cube X).Nonempty) {κ : ℝ} (d : Finset C → ℝ) {dom : Set D}
+    {ζ₀ : D} (hζ₀ : ζ₀ ∈ dom) {𝒮' : Finset (Finset C)} {img : Finset C → D → G → G → ℂ}
+    (himg : ∀ X ∈ 𝒮', ∀ ζ ∈ dom, ∀ g, weightedCoeffNorm (Pi.basisFun ℂ G) w (ι ℂ (img X ζ g)) ≤
+      Real.exp 1 * (1 + 1 / 30) * w g)
+    (hp : ∀ S, p S → S.card ≤ 2) (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) :
+    activityNorm w κ d dom (adjustFamily p 𝒮' img (remainderFamily cube ψ ψb 𝒮 ν σ ζ₀ E)) ≤
+      20 * activityNorm w κ d dom E := by
+  refine (activityNorm_adjustFamily_le p hw himg hp _).trans ?_
+  rw [show (20 : ENNReal) = 10 * 2 by norm_num, mul_assoc]
+  exact mul_le_mul_right
+    (activityNorm_remainderFamily_le hψ hψb hdisj hw hψw hψbw hν σ hσ hne d hζ₀ E) 10
 
 end Family
 
