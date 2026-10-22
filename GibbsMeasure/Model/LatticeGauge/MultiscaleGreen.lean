@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Multiscale
 public import GibbsMeasure.Model.LatticeGauge.LocalGreen
+public import GibbsMeasure.Model.LatticeGauge.CornerBox
 public import GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomasWeighted
 
 /-!
@@ -832,5 +833,355 @@ theorem norm_star_dotProduct_torusDiff_inv_multiscaleOperator_mulVec_le
   rwa [← hη] at h
 
 end Decay
+
+/-! ### The cells as boxes -/
+
+section CellBox
+
+variable {L : ℕ}
+
+/-- The coordinates of a corner of a block of side `L ^ j` are multiples of `L ^ j`. -/
+theorem val_layerCorner_eq (hL : 0 < L) (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (μ : ι) :
+    (c μ).val = (c μ).val / L ^ layer k Ω c * L ^ layer k Ω c := by
+  have h := congrArg (fun x : ι → ZMod n ↦ (x μ).val) hc
+  simp only [layerCorner] at h
+  rw [val_blockCorner] at h
+  exact h.symm
+
+/-- The sites of the box of side `L ^ j(c)` at a corner `c` do not wrap around. -/
+theorem val_cornerBoxSite_layer (hL : 0 < L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (i : ι → Fin (L ^ layer k Ω c)) (μ : ι) :
+    (cornerBoxSite c i μ).val = (c μ).val + i μ ∧ (c μ).val + i μ < n := by
+  have hb : 0 < L ^ layer k Ω c := pow_pos hL _
+  have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
+  have hcv := val_layerCorner_eq hL hΩ hblock hc μ
+  have hle : (c μ).val + L ^ layer k Ω c ≤ n := by
+    obtain ⟨r, hr⟩ := hdvd
+    have h1 : (c μ).val < n := ZMod.val_lt _
+    have h2 : (c μ).val / L ^ layer k Ω c < r := by
+      rw [Nat.div_lt_iff_lt_mul hb]
+      calc (c μ).val < n := h1
+        _ = r * L ^ layer k Ω c := by rw [mul_comm]; exact hr
+    calc (c μ).val + L ^ layer k Ω c
+        = ((c μ).val / L ^ layer k Ω c + 1) * L ^ layer k Ω c := by
+          conv_lhs => rw [hcv]
+          ring
+      _ ≤ r * L ^ layer k Ω c := Nat.mul_le_mul_right _ h2
+      _ = n := by rw [mul_comm]; exact hr.symm
+  have hlt : (c μ).val + i μ < n := by
+    have := (i μ).2
+    omega
+  have hin : (i μ : ℕ) < n := by
+    have := (i μ).2
+    have := Nat.le_of_dvd (NeZero.pos n) hdvd
+    omega
+  refine ⟨?_, hlt⟩
+  simp only [cornerBoxSite]
+  rw [ZMod.val_add_of_lt (by rw [ZMod.val_natCast_of_lt hin]; exact hlt),
+    ZMod.val_natCast_of_lt hin]
+
+/-- **The box of a corner is its cell**: `c + i` has corner `c`. -/
+theorem layerCorner_cornerBoxSite (hL : 0 < L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (i : ι → Fin (L ^ layer k Ω c)) : layerCorner L k Ω (cornerBoxSite c i) = c := by
+  rw [layerCorner_eq_iff hL hΩ hblock hc, blockCorner_eq_iff hL]
+  intro μ
+  rw [(val_cornerBoxSite_layer hL hLn hΩ hblock hc i μ).1, val_layerCorner_eq hL hΩ hblock hc μ]
+  have hb : 0 < L ^ layer k Ω c := pow_pos hL _
+  rw [Nat.mul_div_cancel _ hb, Nat.add_comm, Nat.add_mul_div_right _ _ hb,
+    Nat.div_eq_of_lt (i μ).2, zero_add]
+
+/-- The offset of a site of the cell of `c` from the corner. -/
+def cellOffset {L : ℕ} (hL : 0 < L) (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (c x : ι → ZMod n) :
+    ι → Fin (L ^ layer k Ω c) :=
+  fun μ ↦ ⟨(x μ - c μ).val % L ^ layer k Ω c, Nat.mod_lt _ (pow_pos hL _)⟩
+
+/-- The box sites and the offsets are inverse on the cell. -/
+theorem cornerBoxSite_cellOffset (hL : 0 < L) (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c x : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (hx : layerCorner L k Ω x = c) : cornerBoxSite c (cellOffset hL k Ω c x) = x := by
+  have hb : 0 < L ^ layer k Ω c := pow_pos hL _
+  have hbl := (layerCorner_eq_iff hL hΩ hblock hc).1 hx
+  rw [blockCorner_eq_iff hL] at hbl
+  funext μ
+  have hcv := val_layerCorner_eq hL hΩ hblock hc μ
+  have hq := hbl μ
+  have hle : (c μ).val ≤ (x μ).val := by
+    rw [hcv, ← hq]
+    exact Nat.div_mul_le_self _ _
+  have hsub : (x μ - c μ).val = (x μ).val - (c μ).val := ZMod.val_sub hle
+  have hlt : (x μ).val - (c μ).val < L ^ layer k Ω c := by
+    have h1 := Nat.lt_div_mul_add (a := (x μ).val) hb
+    rw [hq] at h1
+    have : (c μ).val = (c μ).val / L ^ layer k Ω c * L ^ layer k Ω c := hcv
+    omega
+  simp only [cornerBoxSite, cellOffset]
+  rw [hsub, Nat.mod_eq_of_lt hlt, ← hsub, ZMod.natCast_zmod_val, add_sub_cancel]
+
+theorem cellOffset_cornerBoxSite (hL : 0 < L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (i : ι → Fin (L ^ layer k Ω c)) : cellOffset hL k Ω c (cornerBoxSite c i) = i := by
+  funext μ
+  have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
+  have hin : (i μ : ℕ) < n := (i μ).2.trans_le (Nat.le_of_dvd (NeZero.pos n) hdvd)
+  ext
+  simp only [cellOffset, cornerBoxSite, add_sub_cancel_left]
+  rw [ZMod.val_natCast_of_lt hin, Nat.mod_eq_of_lt (i μ).2]
+
+/-- **Sums over a cell are sums over its box.** -/
+theorem sum_filter_layerCorner_eq {M : Type*} [AddCommMonoid M] (hL : 0 < L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (g : (ι → ZMod n) → M) :
+    ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), g x =
+      ∑ i : ι → Fin (L ^ layer k Ω c), g (cornerBoxSite c i) := by
+  refine sum_nbij' (cellOffset hL k Ω c) (cornerBoxSite c) (fun _ _ ↦ mem_univ _)
+    (fun i _ ↦ ?_) (fun x hx ↦ ?_) (fun i _ ↦ cellOffset_cornerBoxSite hL hLn hΩ hblock hc i)
+    (fun x hx ↦ ?_)
+  · rw [mem_filter]
+    exact ⟨mem_univ _, layerCorner_cornerBoxSite hL hLn hΩ hblock hc i⟩
+  · rw [mem_filter] at hx
+    exact cornerBoxSite_cellOffset hL hΩ hblock hc hx.2
+  · rw [mem_filter] at hx
+    rw [cornerBoxSite_cellOffset hL hΩ hblock hc hx.2]
+
+end CellBox
+
+/-! ### The covariant axial average of the cells -/
+
+section Axial
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ}
+
+/-- **The axial transport of a cell**: along the axial contour (order `o`) from the corner of the
+cell of `x` to `x`. -/
+def layerTransport {G : Type*} [Group G] (o : List ι) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → G) (x : ι → ZMod n) : G :=
+  pathHolonomy (Pi.single · 1) U (layerCorner L k Ω x)
+    (axialWord o fun μ ↦ (((x μ - layerCorner L k Ω x μ).val : ℕ) : ℤ))
+
+/-- **The covariant cell sum** `(Q v) (c, i) = (∑_{x ∈ cell c} T(x) v x)_i`, `T` the axial
+transport to the corner; the rows of the non-corners vanish. -/
+noncomputable def layerCellSumMatrix (o : List ι) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) :
+    Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ :=
+  of fun b y ↦ if layerCorner L k Ω y.1 = b.1 then
+    ((layerTransport o L k Ω U y.1 : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (EuclideanSpace.single y.2 1) b.2 else 0
+
+variable {o : List ι}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+
+omit [NeZero n] in
+theorem layerCellSumMatrix_apply_ne_zero {b y : (ι → ZMod n) × κ}
+    (h : layerCellSumMatrix o L k Ω U b y ≠ 0) : layerCorner L k Ω y.1 = b.1 := by
+  by_contra hne
+  exact h (by simp [layerCellSumMatrix, hne])
+
+omit [NeZero n] in
+theorem norm_layerCellSumMatrix_apply_le (b y : (ι → ZMod n) × κ) :
+    ‖layerCellSumMatrix o L k Ω U b y‖ ≤ 1 := by
+  simp only [layerCellSumMatrix, of_apply]
+  split_ifs
+  · exact norm_apply_single_le_one _ _ _
+  · simp
+
+theorem layerCellSumMatrix_mulVec (v : (ι → ZMod n) × κ → ℂ) (c : ι → ZMod n) (i : κ) :
+    (layerCellSumMatrix o L k Ω U *ᵥ v) (c, i) =
+      (∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (euclideanField v x)) i := by
+  simp only [mulVec, dotProduct, layerCellSumMatrix, of_apply, ite_mul, zero_mul]
+  rw [Fintype.sum_prod_type]
+  dsimp only
+  rw [WithLp.ofLp_sum, Finset.sum_apply]
+  calc ∑ x, ∑ j, (if layerCorner L k Ω x = c then
+        (((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (EuclideanSpace.single j 1)) i * v (x, j)
+          else 0)
+      = ∑ x, (if layerCorner L k Ω x = c then ∑ j,
+          (((layerTransport o L k Ω U x : unitary _) :
+            EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (EuclideanSpace.single j 1)) i * v (x, j)
+          else 0) := sum_congr rfl fun x _ ↦ by split_ifs <;> simp
+    _ = _ := by
+        rw [sum_filter]
+        refine sum_congr rfl fun x _ ↦ ?_
+        split_ifs
+        · rw [apply_eq_sum_apply_single]
+          rfl
+        · rfl
+
+/-- The squared norm of the cell sum is the squared norm of the transported sum. -/
+theorem sum_norm_layerCellSumMatrix_mulVec_sq (v : (ι → ZMod n) × κ → ℂ) (c : ι → ZMod n) :
+    ∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2 =
+      ‖∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (euclideanField v x)‖ ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  exact sum_congr rfl fun i _ ↦ by rw [layerCellSumMatrix_mulVec]
+
+/-- On the box of a corner the cell transport is the corner transport. -/
+theorem layerTransport_cornerBoxSite {G : Type*} [Group G] (U : LatticeLink (ι → ZMod n) ι → G)
+    (hL : 0 < L) (hLn : L ^ k ∣ n) (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (i : ι → Fin (L ^ layer k Ω c)) :
+    layerTransport o L k Ω U (cornerBoxSite c i) = cornerBoxTransport o U c i := by
+  have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
+  rw [layerTransport, layerCorner_cornerBoxSite hL hLn hΩ hblock hc i, cornerBoxTransport]
+  congr 2
+  funext μ
+  have hin : (i μ : ℕ) < n := (i μ).2.trans_le (Nat.le_of_dvd (NeZero.pos n) hdvd)
+  simp only [cornerBoxSite, add_sub_cancel_left]
+  rw [ZMod.val_natCast_of_lt hin]
+
+omit [DecidableEq κ] in
+/-- The energy of the bonds of the box is at most the energy of the cell. -/
+theorem covariantCornerBoxEnergy_le_cellEnergy (hL : 0 < L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (φ : (ι → ZMod n) → EuclideanSpace ℂ κ) :
+    covariantCornerBoxEnergy U c (L ^ layer k Ω c) φ ≤ cellEnergy L k Ω U c φ := by
+  set term : (ι → ZMod n) → ι → ℝ := fun x μ ↦
+    ‖(U ⟨x, μ⟩ : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ (x + Pi.single μ 1)) - φ x‖ ^ 2
+  have hcell : cellEnergy L k Ω U c φ = ∑ x, ∑ μ,
+      if layerCorner L k Ω x = c ∧ layerCorner L k Ω (x + Pi.single μ 1) = c then term x μ
+        else 0 := rfl
+  have h1 : ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ∑ μ,
+      (if layerCorner L k Ω (x + Pi.single μ 1) = c then term x μ else 0) ≤
+        cellEnergy L k Ω U c φ := by
+    rw [hcell, sum_filter]
+    refine sum_le_sum fun x _ ↦ ?_
+    split_ifs with hx
+    · refine sum_le_sum fun μ _ ↦ ?_
+      split_ifs with h1 h2 <;> simp_all
+    · exact sum_nonneg fun μ _ ↦ by split_ifs <;> positivity
+  refine le_trans ?_ h1
+  rw [sum_filter_layerCorner_eq hL hLn hΩ hblock hc, covariantCornerBoxEnergy]
+  refine sum_le_sum fun i _ ↦ sum_le_sum fun μ _ ↦ ?_
+  split_ifs with h hcor
+  · rw [cornerBoxSite_update c i h]
+  · exfalso
+    apply hcor
+    rw [← cornerBoxSite_update c i h]
+    exact layerCorner_cornerBoxSite hL hLn hΩ hblock hc _
+  · positivity
+  · exact le_rfl
+
+variable [LinearOrder ι]
+
+/-- The lower bound constant of the cells: `(1 - θ) min (2 / d, a) - (θ⁻¹ - 1) d³ ε₀²`. -/
+noncomputable def cellBound (d : ℕ) (θ a ε₀ : ℝ) : ℝ :=
+  (1 - θ) * min (2 / (d : ℝ)) a - (θ⁻¹ - 1) * (d : ℝ) ^ 3 * ε₀ ^ 2
+
+/-- **The cell bound for the axial average** (T. Bałaban, CMP 89 (1983) (1.8); CMP 99 (1985)
+(3.35)–(3.42) in the form used for the lower bound). If on the cell of every corner `c` the
+plaquettes are within `ε₀ ℓ(c)^{-2}` of `1`, then for `0 < θ ≤ 1` and `a ≥ 0`,
+`cellBound ℓ(c)^{-2} ∑_{cell} ‖v‖² ≤ cellEnergy + W ∑ ‖Q v‖²` with the axial cell sum `Q`. -/
+theorem cellBound_div_mul_le (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {θ a : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (ha : 0 ≤ a) (v : (ι → ZMod n) × κ → ℂ)
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) :
+    cellBound (Fintype.card ι) θ a ε₀ / layerScale L k Ω c ^ 2 *
+        ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ ^ 2 ≤
+      cellEnergy L k Ω U c (euclideanField v) +
+        cellWeight L k Ω a c * ∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2 := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hL0 : 0 < L := hL
+  set φ := euclideanField v
+  set ℓ := L ^ layer k Ω c
+  have hℓ0 : 0 < ℓ := pow_pos hL0 _
+  have : NeZero ℓ := ⟨hℓ0.ne'⟩
+  have hℓn : ℓ ≤ n :=
+    Nat.le_of_dvd (NeZero.pos n) ((pow_dvd_pow L (layer_le k Ω c)).trans hLn)
+  have hscale : layerScale L k Ω c = (ℓ : ℝ) := by simp [layerScale, ℓ]
+  have hℓR : (0 : ℝ) < ℓ := by exact_mod_cast hℓ0
+  have hδ : 0 ≤ ε₀ / layerScale L k Ω c ^ 2 := by rw [hscale]; positivity
+  have hbox := mul_sum_norm_sq_le_covariantCornerBoxEnergy ho ho' hℓn c (hU c hc) hδ hθ hθ1 ha φ
+  have hK : (1 - θ) * min (2 / (Fintype.card ι : ℝ)) a -
+      (θ⁻¹ - 1) * (Fintype.card ι : ℝ) ^ 3 * ((ℓ : ℝ) ^ 2 * (ε₀ / layerScale L k Ω c ^ 2)) ^ 2 =
+      cellBound (Fintype.card ι) θ a ε₀ := by
+    rw [cellBound, hscale]
+    field_simp
+  rw [hK] at hbox
+  -- back to the cell
+  have hS : ∑ i : ι → Fin ℓ, ‖φ (cornerBoxSite c i)‖ ^ 2 =
+      ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2 :=
+    (sum_filter_layerCorner_eq hL0 hLn hΩ hblock hc (fun x ↦ ‖φ x‖ ^ 2)).symm
+  have hT : ∑ i : ι → Fin ℓ, ((cornerBoxTransport o U c i : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ (cornerBoxSite c i)) =
+      ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ x) := by
+    rw [sum_filter_layerCorner_eq hL0 hLn hΩ hblock hc]
+    exact sum_congr rfl fun i _ ↦ by rw [layerTransport_cornerBoxSite U hL0 hLn hΩ hblock hc i]
+  rw [hS, hT, ← sum_norm_layerCellSumMatrix_mulVec_sq] at hbox
+  have hE := covariantCornerBoxEnergy_le_cellEnergy (U := U) hL0 hLn hΩ hblock hc φ
+  have hQ0 : 0 ≤ ∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2 :=
+    sum_nonneg fun _ _ ↦ by positivity
+  rw [cellWeight, hscale, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  calc cellBound (Fintype.card ι) θ a ε₀ *
+        ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2
+      ≤ (ℓ : ℝ) ^ 2 * covariantCornerBoxEnergy U c ℓ φ +
+          a * ((ℓ : ℝ) ^ Fintype.card ι)⁻¹ *
+            ∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2 := hbox
+    _ ≤ (ℓ : ℝ) ^ 2 * cellEnergy L k Ω U c φ +
+          a * ((ℓ : ℝ) ^ Fintype.card ι)⁻¹ *
+            ∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2 := by gcongr
+    _ = (cellEnergy L k Ω U c φ + a / (ℓ : ℝ) ^ (2 + Fintype.card ι) *
+          ∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2) * (ℓ : ℝ) ^ 2 := by
+        field_simp
+        ring
+
+/-- **The multiscale covariant Green function decays in `L²`, uniformly** (T. Bałaban, CMP 99
+(1985), Theorem 3.1, the `L²` bound (3.46) for `G'(U)`, in units of the fine spacing). On the
+torus with nested domains of blocks, for a gauge field whose plaquettes on every cell of corner
+`c` are within `ε₀ ℓ(c)^{-2}` of `1`, the operator `Δ_U + Q'* a Q'` with the covariant axial
+average of the cells satisfies, for `f` supported on `F` and `ε ρ_F ≥ D₀` on the support of `g`,
+`‖⟨g, G f⟩‖ ≤ (1 - s)⁻¹ e^{-D₀} (∑ ℓ² ‖g‖² / γ)^{1/2} (∑ ℓ² ‖f‖² / γ)^{1/2}`,
+`γ = cellBound > 0`, `s = multiscaleError < 1`; the constants depend only on `d`, the number of
+colours, `θ`, `a`, `ε₀` and `ε`, not on `n`, `k`, the domains or the field. -/
+theorem norm_star_dotProduct_inv_multiscaleOperator_layerCellSum_mulVec_le
+    (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ}
+    (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {θ a : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (ha : 0 ≤ a)
+    (hγ : 0 < cellBound (Fintype.card ι) θ a ε₀)
+    {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ} (hε : 0 ≤ ε)
+    (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a
+      (cellBound (Fintype.card ι) θ a ε₀) ε < 1)
+    {f g : (ι → ZMod n) × κ → ℂ} (hf : ∀ x, f x ≠ 0 → x.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ x, g x ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF x.1) :
+    ‖star g ⬝ᵥ ((multiscaleOperator L k Ω U (layerCellSumMatrix o L k Ω U) a)⁻¹ *ᵥ f)‖ ≤
+      (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a
+        (cellBound (Fintype.card ι) θ a ε₀) ε)⁻¹ * Real.exp (-D₀) *
+        (Real.sqrt (∑ x, ‖g x‖ ^ 2 /
+            (cellBound (Fintype.card ι) θ a ε₀ / layerScale L k Ω x.1 ^ 2)) *
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 /
+            (cellBound (Fintype.card ι) θ a ε₀ / layerScale L k Ω x.1 ^ 2))) :=
+  norm_star_dotProduct_inv_multiscaleOperator_mulVec_le hgeom ha
+    (fun _ _ h ↦ layerCellSumMatrix_apply_ne_zero h)
+    (fun _ _ ↦ norm_layerCellSumMatrix_apply_le _ _)
+    hγ (fun v _ hc ↦ cellBound_div_mul_le hgeom ho ho' hε₀ hU hθ hθ1 ha v hc) hF hε hs hf hg
+
+end Axial
 
 end LatticeGauge.Multiscale
