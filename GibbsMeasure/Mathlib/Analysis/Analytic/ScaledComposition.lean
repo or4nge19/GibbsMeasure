@@ -23,11 +23,11 @@ The radius and the constant depend on `K` only through `S`. So they are uniform 
 steps when the defects are summable.
 
 This is the generic multiscale step behind constants uniform in `k` for `M^k`. In T. Bałaban's
-scaled norms, the `j`-th averaging step has nonlinear defect `a j ∝ L^{j - k}` (the loops of the
-average have length `L` in the units of the coarse lattice of that step, and the fields carry the
-factor `η_j = L^{j-k}`). Their sum is bounded uniformly in `k`. That defect bound is a property of
-the average in the norms with first-derivative control (`‖·‖_{1,β}` of CMP 99a/102b), which are
-not on disk; it is not proved here.
+scaled norms the defects decay geometrically in the level gap: for a field with
+`|A| < B₁ (α₀ + α₁) (L^j η)⁻¹` on `Ω_j`, the contour logarithms of the `n`-th level are bounded by
+`4 d B₁ (α₀ + α₁) L^{n + 1 - j}` (CMP 99 (1985), 75, (1.71)) and their sum by `16 d B₁ (α₀ + α₁)`
+uniformly in `j` ((1.72)–(1.73)). Those bounds rest on the averaging operations of CMP 98
+((105)–(108), (130), not on disk) and on the bounds (1.69) of Theorem 4; they are not proved here.
 -/
 
 @[expose] public section

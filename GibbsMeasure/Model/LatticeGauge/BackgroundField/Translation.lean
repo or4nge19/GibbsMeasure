@@ -39,9 +39,10 @@ factor of `GibbsMeasure.Model.LatticeGauge.VacuumPolarization`, for `G ⊆ U(n)`
 `Π(x, μ, a; x′, ν, b) = π_{μν}(x - x′) tr (a b)` on traceless `b`
 (`IsBackgroundFieldChart.exists_polarization_eq_mul_trace_sub`).
 
-The rotations and reflections of (1.21) are not proved here: the axial gauge of the chart depends
-on the ordering `o` of the directions and on the corner of the blocks, so their covariance needs
-the change of gauge between two axial gauges. The `ℤ^d` limit and the second moment (1.22) that
+The rotations and reflections of (1.21) are `BackgroundField/Hypercubic.lean`: the axial gauge of
+the chart depends on the ordering `o` of the directions, so the chart is covariant only up to
+gauge, through the unique critical orbit (the blocks are centred, so the averaging is covariant
+for odd `L` or permutations of the axes). The `ℤ^d` limit and the second moment (1.22) that
 define `β` need the localised representation (1.7) of the effective action, an inductive
 assumption of CMP 109 (Theorem 3).
 -/
