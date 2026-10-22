@@ -1034,3 +1034,14 @@ public import GibbsMeasure.Model.ChamberDirac.FreePressure
 public import GibbsMeasure.Model.ChamberDirac.FreeResponse
 public import GibbsMeasure.Model.ChamberDirac.GaussianBlock
 public import GibbsMeasure.Model.ChamberDirac.InteriorEstimate
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianFieldIntegral
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.PlaneShift
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.FreeNet
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.PolymerGeometry
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.MonomialSubstitution
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Covariance
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Activity
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffRestrict
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffDifferentiable
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChainAdjustment
