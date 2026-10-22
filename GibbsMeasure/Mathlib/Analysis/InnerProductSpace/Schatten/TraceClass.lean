@@ -21,12 +21,15 @@ decomposition `T = U |T|` of `Analysis/InnerProductSpace/Schatten/Polar.lean`:
   `‖T‖₁ = Tr |T|` (`eSchattenNorm_one_eq_tsum_modulus`): with `R = √K`, `⟪eᵢ, K eᵢ⟫ = ‖R eᵢ‖²`,
   the Hilbert–Schmidt sum of `R` is `∑ⱼ sⱼ(R)²`, and `sⱼ(R)² = sⱼ(R† R) = sⱼ(K)`;
 * **`S₁ = S₂ · S₂`** (`exists_isSchatten_two_comp_eq`): `T = (U √|T|) √|T|`;
-* **the trace of a trace-class operator does not depend on the Hilbert basis**
-  (`tsum_inner_apply_eq_of_isSchatten_one`), so it is the trace `ContinuousLinearMap.trace` of
-  `Analysis/InnerProductSpace/Schatten/Trace.lean` (`trace_eq_traceOfBasis_of_isSchatten_one`);
-* **cyclicity**: `tr (C T) = tr (T C)` for `T` trace class and `C` bounded, between two Hilbert
-  spaces and in any Hilbert bases (`tsum_inner_comp_apply_comm_of_isSchatten_one`), from the
-  cyclicity on `S₂ × S₂` applied twice.
+* on trace-class operators the trace `ContinuousLinearMap.trace` of
+  `Analysis/InnerProductSpace/Schatten/Trace.lean` is the diagonal sum in any Hilbert basis
+  (`trace_eq_traceOfBasis_of_isSchatten_one`), and `|tr T| ≤ ‖T‖₁`
+  (`enorm_trace_le_eSchattenNorm_one`).
+
+Basis independence and cyclicity `tr (C T) = tr (T C)` for `T ∈ S₁` and `C` bounded hold over
+any `RCLike` field (`ContinuousLinearMap.tsum_inner_apply_eq_of_isSchatten_one`,
+`ContinuousLinearMap.tsum_inner_comp_apply_comm_of_isSchatten_one` in
+`Analysis/InnerProductSpace/SchattenClass.lean`).
 -/
 
 @[expose] public section
@@ -123,14 +126,6 @@ theorem exists_isSchatten_two_comp_eq {T : E →L[ℂ] F} (hT : T.IsSchatten 1) 
   rw [comp_assoc, ← mul_def, CFC.sqrt_mul_sqrt_self (modulus T) (modulus_nonneg T),
     polar_comp_modulus]
 
-/-- **The trace of a trace-class operator does not depend on the Hilbert basis.** -/
-theorem tsum_inner_apply_eq_of_isSchatten_one {T : E →L[ℂ] E} (hT : T.IsSchatten 1)
-    {ι κ : Type*} (b : HilbertBasis ι ℂ E) (c : HilbertBasis κ ℂ E) :
-    ∑' i, ⟪b i, T (b i)⟫_ℂ = ∑' k, ⟪c k, T (c k)⟫_ℂ := by
-  obtain ⟨X, Y, hX, hY, rfl⟩ := exists_isSchatten_two_comp_eq hT
-  rw [tsum_inner_comp_apply_comm_of_isSchatten b c hX hY,
-    tsum_inner_comp_apply_comm_of_isSchatten c c hX hY]
-
 /-- On trace-class operators the trace `ContinuousLinearMap.trace` is the diagonal sum in any
 Hilbert basis. -/
 theorem trace_eq_traceOfBasis_of_isSchatten_one {T : E →L[ℂ] E} (hT : T.IsSchatten 1)
@@ -142,21 +137,5 @@ theorem trace_eq_traceOfBasis_of_isSchatten_one {T : E →L[ℂ] E} (hT : T.IsSc
 theorem enorm_trace_le_eSchattenNorm_one (T : E →L[ℂ] E) : ‖T.trace‖ₑ ≤ T.eSchattenNorm 1 := by
   unfold trace traceOfBasis
   exact enorm_tsum_le_tsum_enorm.trans (tsum_enorm_inner_apply_le_eSchattenNorm_one _ T)
-
-/-- **Cyclicity of the trace**: `tr (C T) = tr (T C)` for `T` trace class and `C` bounded, in any
-Hilbert bases of the two spaces. -/
-theorem tsum_inner_comp_apply_comm_of_isSchatten_one {T : E →L[ℂ] F} (hT : T.IsSchatten 1)
-    (C : F →L[ℂ] E) {ι κ : Type*} (b : HilbertBasis ι ℂ E) (c : HilbertBasis κ ℂ F) :
-    ∑' i, ⟪b i, (C ∘L T) (b i)⟫_ℂ = ∑' k, ⟪c k, (T ∘L C) (c k)⟫_ℂ := by
-  obtain ⟨X, Y, hX, hY, rfl⟩ := exists_isSchatten_two_comp_eq hT
-  have hCX : (C ∘L X).IsSchatten 2 := hX.comp_left two_pos C
-  have hYC : (Y ∘L C).IsSchatten 2 := hY.comp_right two_pos C
-  calc ∑' i, ⟪b i, (C ∘L (X ∘L Y)) (b i)⟫_ℂ = ∑' i, ⟪b i, ((C ∘L X) ∘L Y) (b i)⟫_ℂ := rfl
-    _ = ∑' i, ⟪b i, (Y ∘L (C ∘L X)) (b i)⟫_ℂ :=
-        tsum_inner_comp_apply_comm_of_isSchatten b b hCX hY
-    _ = ∑' i, ⟪b i, ((Y ∘L C) ∘L X) (b i)⟫_ℂ := rfl
-    _ = ∑' k, ⟪c k, (X ∘L (Y ∘L C)) (c k)⟫_ℂ :=
-        tsum_inner_comp_apply_comm_of_isSchatten b c hYC hX
-    _ = ∑' k, ⟪c k, ((X ∘L Y) ∘L C) (c k)⟫_ℂ := rfl
 
 end ContinuousLinearMap

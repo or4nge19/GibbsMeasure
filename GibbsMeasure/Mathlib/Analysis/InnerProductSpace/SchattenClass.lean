@@ -48,7 +48,10 @@ follow
   (`exists_tendsto_eSchattenNorm_sub`, through `B P_V` with `V = range R†` for finite-rank
   approximants `R` and dominated convergence), and `tr (A B) = tr (B A)` for `A ∈ S_p`, `B ∈ S_q`,
   `1/p + 1/q = 1`, in any Hilbert bases (`tsum_inner_comp_apply_comm_of_holderConjugate`; with a
-  finite-rank factor, `tsum_inner_comp_apply_comm_of_rank_lt`);
+  finite-rank factor, `tsum_inner_comp_apply_comm_of_rank_lt`), and `tr (C T) = tr (T C)` for
+  `T ∈ S₁` and `C` bounded (`tsum_inner_comp_apply_comm_of_isSchatten_one`), through
+  `|tr X - tr Y| ≤ ‖X - Y‖₁` (`enorm_tsum_inner_apply_sub_le`); hence the trace of a trace-class
+  operator does not depend on the Hilbert basis (`tsum_inner_apply_eq_of_isSchatten_one`);
 * **finite dimensions** (`toReal_eSchattenNorm_eq_schattenNorm`): `‖T‖_p` is the Schatten norm
   `LinearMap.schattenNorm` of `Analysis/InnerProductSpace/SchattenNorm.lean`.
 -/
@@ -948,5 +951,58 @@ theorem tsum_inner_comp_apply_comm_of_holderConjugate [CompleteSpace E] [Complet
       _ ≤ _ := (enorm_add_le _ _).trans (add_le_add (h1 m) h2')
   rw [nonpos_iff_eq_zero, enorm_eq_zero, sub_eq_zero] at hzero
   exact hzero
+
+/-- `|tr X - tr Y| ≤ ‖X - Y‖₁` for trace-class `X`, `Y`, in every Hilbert basis. -/
+theorem enorm_tsum_inner_apply_sub_le {ι : Type*} (b : HilbertBasis ι 𝕜 E) {X Y : E →L[𝕜] E}
+    (hX : X.IsSchatten 1) (hY : Y.IsSchatten 1) :
+    ‖∑' i, ⟪b i, X (b i)⟫_𝕜 - ∑' i, ⟪b i, Y (b i)⟫_𝕜‖ₑ ≤ (X - Y).eSchattenNorm 1 := by
+  rw [← (summable_inner_apply_of_isSchatten_one b hX).tsum_sub
+    (summable_inner_apply_of_isSchatten_one b hY)]
+  have := enorm_tsum_le_tsum_enorm.trans (tsum_enorm_inner_apply_le_eSchattenNorm_one b (X - Y))
+  simpa only [sub_apply, inner_sub_right] using this
+
+/-- **Cyclicity of the trace**: `tr (C T) = tr (T C)` for `T` trace class and `C` bounded, in any
+Hilbert bases of the two spaces. -/
+theorem tsum_inner_comp_apply_comm_of_isSchatten_one [CompleteSpace E] [CompleteSpace F]
+    {T : E →L[𝕜] F} (hT : T.IsSchatten 1) (C : F →L[𝕜] E) {ι κ : Type*}
+    (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F) :
+    ∑' i, ⟪b i, (C ∘L T) (b i)⟫_𝕜 = ∑' k, ⟪c k, (T ∘L C) (c k)⟫_𝕜 := by
+  obtain ⟨G, hG, hGT⟩ := exists_tendsto_eSchattenNorm_sub one_pos hT
+  have hG1 : ∀ m, (G m).IsSchatten 1 := fun m ↦ isSchatten_of_rank_lt one_pos (hG m)
+  set a := ∑' i, ⟪b i, (C ∘L T) (b i)⟫_𝕜
+  set a' := ∑' k, ⟪c k, (T ∘L C) (c k)⟫_𝕜
+  have hle : ∀ m, ‖a - a'‖ₑ ≤ ENNReal.ofReal ‖C‖ * (T - G m).eSchattenNorm 1 +
+      (T - G m).eSchattenNorm 1 * ENNReal.ofReal ‖C‖ := fun m ↦ by
+    have h1 := enorm_tsum_inner_apply_sub_le b (hT.comp_left one_pos C)
+      ((hG1 m).comp_left one_pos C)
+    have h2 := enorm_tsum_inner_apply_sub_le c (hT.comp_right one_pos C)
+      ((hG1 m).comp_right one_pos C)
+    rw [← comp_sub] at h1
+    rw [← sub_comp] at h2
+    have hc := tsum_inner_comp_apply_comm_of_rank_lt b c C (hG m)
+    calc ‖a - a'‖ₑ = ‖(a - ∑' i, ⟪b i, (C ∘L G m) (b i)⟫_𝕜) +
+          (∑' k, ⟪c k, (G m ∘L C) (c k)⟫_𝕜 - a')‖ₑ := by rw [hc, sub_add_sub_cancel]
+      _ ≤ ‖a - ∑' i, ⟪b i, (C ∘L G m) (b i)⟫_𝕜‖ₑ +
+          ‖a' - ∑' k, ⟪c k, (G m ∘L C) (c k)⟫_𝕜‖ₑ := by
+        refine (enorm_add_le _ _).trans_eq ?_
+        congr 1
+        exact enorm_sub_rev _ _
+      _ ≤ _ := add_le_add (h1.trans (eSchattenNorm_comp_le_norm_mul one_pos C _))
+          (h2.trans (eSchattenNorm_comp_le_mul_norm one_pos _ C))
+  have hlim : Tendsto (fun m ↦ ENNReal.ofReal ‖C‖ * (T - G m).eSchattenNorm 1 +
+      (T - G m).eSchattenNorm 1 * ENNReal.ofReal ‖C‖) atTop (𝓝 0) := by
+    have h := (ENNReal.Tendsto.const_mul (a := ENNReal.ofReal ‖C‖) hGT
+      (Or.inr ofReal_ne_top)).add
+      (ENNReal.Tendsto.mul_const (b := ENNReal.ofReal ‖C‖) hGT (Or.inr ofReal_ne_top))
+    rwa [mul_zero, zero_mul, add_zero] at h
+  have hzero := ge_of_tendsto' hlim hle
+  rw [nonpos_iff_eq_zero, enorm_eq_zero, sub_eq_zero] at hzero
+  exact hzero
+
+/-- **The trace of a trace-class operator does not depend on the Hilbert basis.** -/
+theorem tsum_inner_apply_eq_of_isSchatten_one [CompleteSpace E] {T : E →L[𝕜] E}
+    (hT : T.IsSchatten 1) {ι κ : Type*} (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 E) :
+    ∑' i, ⟪b i, T (b i)⟫_𝕜 = ∑' k, ⟪c k, T (c k)⟫_𝕜 :=
+  tsum_inner_comp_apply_comm_of_isSchatten_one hT (ContinuousLinearMap.id 𝕜 E) b c
 
 end ContinuousLinearMap
