@@ -10,6 +10,28 @@ public import GibbsMeasure.Model.LatticeGauge.AbelianSector
 /-!
 # The Feynman-gauge operator at an abelian background
 
+The second variation of the Wilson action plus the Feynman gauge-fixing term at an abelian
+background `U_B(l) = exp (i B(l) t₀)`, sector by sector, as the quadratic form of a local family
+of link monomials covariant in the link field `B`.
+
+* Operations on local families: `LinkFamily.add`, `smul`, `adjoint`, the Hermitian part `herm`
+  and `indexed`, with their operators (`siteOp_add`, …), affine families (`affineFamily_add`,
+  `affineFamily_herm`: the affine family of `F.herm` is `hermK` of that of `F`) and covariance
+  (`IsCovariant.add`, `.adjoint`, `.herm`, `.indexed`); `re_pairing_siteOp_herm`: a family and
+  its Hermitian part have the same real quadratic form.
+* `pairFamily`: the family of a sesquilinear form `∑_x (∑_j z_j e^{iζ_j}) ∑_{a,b} C_{ab}
+  conj (w_b) w_a` of link amplitudes (`pairing_siteOp_pairFamily`), covariant when the amplitude
+  chains run from `0` to `-v_a` and the multiplier chains are closed (`isCovariant_pairFamily`).
+* `gaugeFamily`, `isCovariant_gaugeFamily`, `gaugeFixingForm_abelianField`: the gauge-fixing
+  form at an abelian background is the sum over the sectors of the quadratic forms of the
+  gauge-fixing family of charge `τ_j - τ_k`.
+* `loopChain`, `planeChain`, `planeRow`, `planeFamily`: the plaquette amplitudes of a plane;
+  `backgroundHessian_abelianField`: **the plaquette Hessian at an abelian background is the sum
+  over the sectors and the planes of the quadratic forms of the plane families** of charge
+  `τ_j - τ_k` and mean charge `(τ_j + τ_k)/2`.
+* `feynmanFamily`, `isCovariant_feynmanFamily`, `feynmanForm_abelianField`: **the Feynman-gauge
+  form at an abelian background is the sum over the sectors of the quadratic forms of the
+  Hermitian Feynman-gauge families.**
 -/
 
 @[expose] public section
