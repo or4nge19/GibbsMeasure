@@ -9,6 +9,7 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.ApproximationNumbe
 public import GibbsMeasure.Mathlib.Analysis.MeanInequalities.Majorization
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.HilbertSchmidt
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Positive
+public import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
 # Schatten classes of operators on Hilbert spaces
@@ -41,6 +42,11 @@ All inequalities are stated in `ℝ≥0∞` and need no membership hypothesis; t
   `S₂` is the class of Hilbert–Schmidt operators of
   `Analysis/InnerProductSpace/TraceClass/HilbertSchmidt.lean`, and the cyclicity of the trace
   there reads `tr (A B) = tr (B A)` for `A`, `B ∈ S₂` (`tsum_inner_comp_apply_comm_of_isSchatten`);
+* **density and cyclicity**: operators of finite rank are dense in `S_q`
+  (`exists_tendsto_eSchattenNorm_sub`, through `B P_V` with `V = range R†` for finite-rank
+  approximants `R` and dominated convergence), and `tr (A B) = tr (B A)` for `A ∈ S_p`, `B ∈ S_q`,
+  `1/p + 1/q = 1`, in any Hilbert bases (`tsum_inner_comp_apply_comm_of_holderConjugate`; with a
+  finite-rank factor, `tsum_inner_comp_apply_comm_of_rank_lt`);
 * **finite dimensions** (`toReal_eSchattenNorm_eq_schattenNorm`): `‖T‖_p` is the Schatten norm
   `LinearMap.schattenNorm` of `Analysis/InnerProductSpace/SchattenNorm.lean`.
 -/
@@ -744,5 +750,178 @@ theorem approximationNumber_le_schattenNorm (hp : 0 < p) (hT : T.IsSchatten p) (
     T.approximationNumber n ≤ T.schattenNorm p := by
   have := ofReal_approximationNumber_le_eSchattenNorm hp T n
   rwa [← ENNReal.ofReal_toReal hT, ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg] at this
+
+/-! ### Finite rank and density -/
+
+/-- An operator of finite rank is in every Schatten class. -/
+theorem isSchatten_of_rank_lt (hp : 0 < p) {R : E →L[𝕜] F}
+    (hR : (R : E →ₗ[𝕜] F).rank < Cardinal.aleph0) : R.IsSchatten p := by
+  obtain ⟨N, hN⟩ := Cardinal.lt_aleph0.1 hR
+  rw [IsSchatten, Ne, eSchattenNorm_eq_top_iff hp, tsum_eq_sum (s := range N) fun n hn ↦ by
+    rw [approximationNumber_eq_zero_of_rank_le (hN.le.trans (Nat.cast_le.2 (by simpa using hn))),
+      ENNReal.ofReal_zero, ENNReal.zero_rpow_of_pos hp]]
+  exact ENNReal.sum_ne_top.2 fun n _ ↦ ENNReal.rpow_ne_top_of_nonneg hp.le ENNReal.ofReal_ne_top
+
+/-- If `R` has finite rank, `‖B - B P‖ ≤ ‖B - R‖` for the projection `P` on `range R†`. -/
+theorem norm_sub_comp_starProjection_le [CompleteSpace E] [CompleteSpace F] (B : E →L[𝕜] F)
+    {R : E →L[𝕜] F} (hR : (R : E →ₗ[𝕜] F).rank < Cardinal.aleph0) :
+    have : FiniteDimensional 𝕜 (LinearMap.range ((R† : F →L[𝕜] E) : F →ₗ[𝕜] E)) :=
+      finiteDimensional_range_adjoint_of_rank_lt hR
+    ‖B - B ∘L (LinearMap.range ((R† : F →L[𝕜] E) : F →ₗ[𝕜] E)).starProjection‖ ≤ ‖B - R‖ := by
+  intro this
+  set V := LinearMap.range ((R† : F →L[𝕜] E) : F →ₗ[𝕜] E)
+  have heq : B - B ∘L V.starProjection = (B - R) ∘L (ContinuousLinearMap.id 𝕜 E -
+      V.starProjection) := by
+    ext x
+    have hker : R (x - V.starProjection x) = 0 := by
+      have h := (orthogonal_range_adjoint R).le (V.sub_starProjection_mem_orthogonal x)
+      simpa using h
+    simp only [sub_apply, comp_apply, id_apply, map_sub] at hker ⊢
+    rw [sub_eq_zero.1 hker]
+    abel
+  rw [heq]
+  refine (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
+  refine opNorm_le_bound _ zero_le_one fun x ↦ ?_
+  rw [one_mul, sub_apply, id_apply]
+  exact V.norm_sub_starProjection_le x
+
+/-- **Finite-rank operators are dense in `S_q`**: for `B ∈ S_q` there are finite-rank `Fₘ` with
+`‖B - Fₘ‖_q → 0`. -/
+theorem exists_tendsto_eSchattenNorm_sub [CompleteSpace E] [CompleteSpace F] (hq : 0 < q)
+    {B : E →L[𝕜] F} (hB : B.IsSchatten q) :
+    ∃ G : ℕ → E →L[𝕜] F, (∀ m, (G m : E →ₗ[𝕜] F).rank < Cardinal.aleph0) ∧
+      Tendsto (fun m ↦ (B - G m).eSchattenNorm q) atTop (𝓝 0) := by
+  obtain ⟨R, hR, hRB⟩ :=
+    exists_tendsto_of_tendsto_approximationNumber (tendsto_approximationNumber_of_isSchatten hq hB)
+  have hfd : ∀ m, FiniteDimensional 𝕜 (LinearMap.range (((R m)† : F →L[𝕜] E) : F →ₗ[𝕜] E)) :=
+    fun m ↦ finiteDimensional_range_adjoint_of_rank_lt (hR m)
+  set P : ℕ → E →L[𝕜] E := fun m ↦
+    (LinearMap.range (((R m)† : F →L[𝕜] E) : F →ₗ[𝕜] E)).starProjection
+  refine ⟨fun m ↦ B ∘L P m, fun m ↦ ?_, ?_⟩
+  · have hle : LinearMap.range ((P m : E →L[𝕜] E) : E →ₗ[𝕜] E) ≤
+        LinearMap.range (((R m)† : F →L[𝕜] E) : F →ₗ[𝕜] E) := by
+      rintro _ ⟨x, rfl⟩
+      exact starProjection_apply_mem _ x
+    obtain ⟨n, hn⟩ := Cardinal.lt_aleph0.1
+      ((Submodule.rank_mono hle).trans_lt (Module.rank_lt_aleph0 𝕜 _))
+    exact (rank_comp_le_of_le_left B (R := P m) hn.le).trans_lt Cardinal.natCast_lt_aleph0
+  set D := fun m ↦ B - B ∘L P m
+  have hDnorm : ∀ m, ‖D m‖ ≤ ‖B - R m‖ := fun m ↦ norm_sub_comp_starProjection_le B (hR m)
+  have hDle : ∀ m j, (D m).approximationNumber j ≤ B.approximationNumber j := fun m j ↦ by
+    have hfac : D m = B ∘L (ContinuousLinearMap.id 𝕜 E - P m) := by
+      simp [D, comp_sub]
+    rw [hfac]
+    refine (approximationNumber_comp_le_mul_norm _ _ j).trans
+      (mul_le_of_le_one_right (approximationNumber_nonneg _ j) ?_)
+    refine opNorm_le_bound _ zero_le_one fun x ↦ ?_
+    rw [one_mul, sub_apply, id_apply]
+    exact Submodule.norm_sub_starProjection_le _ x
+  have hBsum : Summable fun j ↦ B.approximationNumber j ^ q := by
+    have h := (eSchattenNorm_eq_top_iff hq).not.1 hB
+    have h' : ∑' j, ENNReal.ofReal (B.approximationNumber j ^ q) ≠ ∞ := by
+      simpa only [ENNReal.ofReal_rpow_of_nonneg (approximationNumber_nonneg _ _) hq.le] using h
+    exact (ENNReal.summable_toReal h').congr fun j ↦
+      ENNReal.toReal_ofReal (Real.rpow_nonneg (approximationNumber_nonneg _ j) q)
+  have hlim : Tendsto (fun m ↦ ∑' j, (D m).approximationNumber j ^ q) atTop (𝓝 0) := by
+    have h := tendsto_tsum_of_dominated_convergence (𝓕 := atTop)
+      (f := fun m j ↦ (D m).approximationNumber j ^ q)
+      (g := fun _ ↦ 0) hBsum (fun j ↦ ?_) (Eventually.of_forall fun m j ↦ ?_)
+    · simpa using h
+    · have h0 : Tendsto (fun m ↦ (D m).approximationNumber j) atTop (𝓝 0) := by
+        have hRB' : Tendsto (fun m ↦ ‖B - R m‖) atTop (𝓝 0) := by
+          simpa [norm_sub_rev] using (tendsto_iff_norm_sub_tendsto_zero.1 hRB)
+        exact squeeze_zero (fun m ↦ approximationNumber_nonneg _ j) (fun m ↦
+          (approximationNumber_le_norm _ j).trans (hDnorm m)) hRB'
+      simpa [Real.zero_rpow hq.ne'] using h0.rpow_const (Or.inr hq.le)
+    · rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (approximationNumber_nonneg _ j) q)]
+      exact Real.rpow_le_rpow (approximationNumber_nonneg _ j) (hDle m j) hq.le
+  have hDsum : ∀ m, Summable fun j ↦ (D m).approximationNumber j ^ q := fun m ↦
+    hBsum.of_nonneg_of_le (fun j ↦ Real.rpow_nonneg (approximationNumber_nonneg _ j) q)
+      fun j ↦ Real.rpow_le_rpow (approximationNumber_nonneg _ j) (hDle m j) hq.le
+  have hE : ∀ m, (D m).eSchattenNorm q =
+      ENNReal.ofReal (∑' j, (D m).approximationNumber j ^ q) ^ q⁻¹ := fun m ↦ by
+    rw [eSchattenNorm, ENNReal.ofReal_tsum_of_nonneg (fun j ↦ Real.rpow_nonneg
+      (approximationNumber_nonneg _ j) q) (hDsum m)]
+    simp only [ENNReal.ofReal_rpow_of_nonneg (approximationNumber_nonneg _ _) hq.le]
+  simp only [D] at hE
+  simp only [hE]
+  have h1 := (ENNReal.tendsto_ofReal hlim)
+  rw [ENNReal.ofReal_zero] at h1
+  have h2 := ((ENNReal.continuous_rpow_const (y := q⁻¹)).tendsto 0).comp h1
+  rw [ENNReal.zero_rpow_of_pos (inv_pos.2 hq)] at h2
+  exact h2
+
+/-! ### Cyclicity of the trace -/
+
+theorem summable_inner_apply_of_isSchatten_one {ι : Type*} (b : HilbertBasis ι 𝕜 E)
+    {T : E →L[𝕜] E} (hT : T.IsSchatten 1) : Summable fun i ↦ ⟪b i, T (b i)⟫_𝕜 :=
+  Summable.of_enorm (ne_top_of_le_ne_top hT (tsum_enorm_inner_apply_le_eSchattenNorm_one b T))
+
+/-- **Cyclicity of the trace with a finite-rank factor**: `tr (A F) = tr (F A)` for `F` of finite
+rank and `A` bounded, in any Hilbert bases of the two spaces. -/
+theorem tsum_inner_comp_apply_comm_of_rank_lt [CompleteSpace E] [CompleteSpace F] {ι κ : Type*}
+    (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F) (A : F →L[𝕜] E) {R : E →L[𝕜] F}
+    (hR : (R : E →ₗ[𝕜] F).rank < Cardinal.aleph0) :
+    ∑' i, ⟪b i, (A ∘L R) (b i)⟫_𝕜 = ∑' k, ⟪c k, (R ∘L A) (c k)⟫_𝕜 := by
+  set V := LinearMap.range ((R† : F →L[𝕜] E) : F →ₗ[𝕜] E)
+  have : FiniteDimensional 𝕜 V := finiteDimensional_range_adjoint_of_rank_lt hR
+  set P := V.starProjection
+  have hRP : R ∘L P = R := by
+    have h := norm_sub_comp_starProjection_le R hR
+    simp only [sub_self, norm_zero] at h
+    exact (sub_eq_zero.1 (norm_le_zero_iff.1 h)).symm
+  have hP : P.IsSchatten 2 := isSchatten_of_rank_lt two_pos ((Submodule.rank_mono (by
+    rintro _ ⟨x, rfl⟩
+    exact starProjection_apply_mem _ x)).trans_lt (Module.rank_lt_aleph0 𝕜 V))
+  have hR2 : R.IsSchatten 2 := isSchatten_of_rank_lt two_pos hR
+  calc ∑' i, ⟪b i, (A ∘L R) (b i)⟫_𝕜 = ∑' i, ⟪b i, ((A ∘L R) ∘L P) (b i)⟫_𝕜 := by
+        rw [comp_assoc, hRP]
+    _ = ∑' i, ⟪b i, (P ∘L (A ∘L R)) (b i)⟫_𝕜 :=
+        tsum_inner_comp_apply_comm_of_isSchatten b b (hR2.comp_left two_pos A) hP
+    _ = ∑' i, ⟪b i, ((P ∘L A) ∘L R) (b i)⟫_𝕜 := rfl
+    _ = ∑' k, ⟪c k, (R ∘L (P ∘L A)) (c k)⟫_𝕜 :=
+        tsum_inner_comp_apply_comm_of_isSchatten b c (hP.comp_right two_pos A) hR2
+    _ = ∑' k, ⟪c k, (R ∘L A) (c k)⟫_𝕜 := by rw [← comp_assoc, hRP]
+
+/-- **Cyclicity of the trace**: `tr (A B) = tr (B A)` for `A ∈ S_p`, `B ∈ S_q`, `1/p + 1/q = 1`,
+in any Hilbert bases of the two spaces. -/
+theorem tsum_inner_comp_apply_comm_of_holderConjugate [CompleteSpace E] [CompleteSpace F]
+    {ι κ : Type*} (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F) (hpq : p.HolderConjugate q)
+    {A : F →L[𝕜] E} {B : E →L[𝕜] F} (hA : A.IsSchatten p) (hB : B.IsSchatten q) :
+    ∑' i, ⟪b i, (A ∘L B) (b i)⟫_𝕜 = ∑' k, ⟪c k, (B ∘L A) (c k)⟫_𝕜 := by
+  obtain ⟨hp, hq, -⟩ := hpq.all_pos
+  obtain ⟨G, hG, hGB⟩ := exists_tendsto_eSchattenNorm_sub hq hB
+  have hpq' : q.HolderConjugate p := hpq.symm
+  have h1 : ∀ m, ‖∑' i, ⟪b i, (A ∘L B) (b i)⟫_𝕜 - ∑' i, ⟪b i, (A ∘L G m) (b i)⟫_𝕜‖ₑ ≤
+      A.eSchattenNorm p * (B - G m).eSchattenNorm q := fun m ↦ by
+    have hs1 := summable_inner_apply_of_isSchatten_one b (hA.comp hpq hB)
+    have hs2 := summable_inner_apply_of_isSchatten_one b
+      (hA.comp hpq (isSchatten_of_rank_lt hq (hG m)))
+    rw [← hs1.tsum_sub hs2]
+    have := enorm_tsum_inner_comp_apply_le b hpq A (B - G m)
+    simpa only [comp_sub, sub_apply, inner_sub_right] using this
+  have h2 : ∀ m, ‖∑' k, ⟪c k, (G m ∘L A) (c k)⟫_𝕜 - ∑' k, ⟪c k, (B ∘L A) (c k)⟫_𝕜‖ₑ ≤
+      A.eSchattenNorm p * (B - G m).eSchattenNorm q := fun m ↦ by
+    have hs1 := summable_inner_apply_of_isSchatten_one c (hB.comp hpq' hA)
+    have hs2 := summable_inner_apply_of_isSchatten_one c
+      ((isSchatten_of_rank_lt hq (hG m)).comp hpq' hA)
+    rw [enorm_sub_rev, ← hs1.tsum_sub hs2, mul_comm]
+    have := enorm_tsum_inner_comp_apply_le c hpq' (B - G m) A
+    simpa only [sub_comp, sub_apply, inner_sub_right] using this
+  have hlim : Tendsto (fun m ↦ A.eSchattenNorm p * (B - G m).eSchattenNorm q) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul hGB (Or.inr hA)
+  have hzero : ‖∑' i, ⟪b i, (A ∘L B) (b i)⟫_𝕜 - ∑' k, ⟪c k, (B ∘L A) (c k)⟫_𝕜‖ₑ ≤ 0 := by
+    have h2lim : Tendsto (fun m ↦ A.eSchattenNorm p * (B - G m).eSchattenNorm q +
+        A.eSchattenNorm p * (B - G m).eSchattenNorm q) atTop (𝓝 0) := by
+      simpa using hlim.add hlim
+    refine ge_of_tendsto' h2lim fun m ↦ ?_
+    have h2' := h2 m
+    rw [← tsum_inner_comp_apply_comm_of_rank_lt b c A (hG m)] at h2'
+    calc _ = ‖(∑' i, ⟪b i, (A ∘L B) (b i)⟫_𝕜 - ∑' i, ⟪b i, (A ∘L G m) (b i)⟫_𝕜) +
+          (∑' i, ⟪b i, (A ∘L G m) (b i)⟫_𝕜 - ∑' k, ⟪c k, (B ∘L A) (c k)⟫_𝕜)‖ₑ := by
+          rw [sub_add_sub_cancel]
+      _ ≤ _ := (enorm_add_le _ _).trans (add_le_add (h1 m) h2')
+  rw [nonpos_iff_eq_zero, enorm_eq_zero, sub_eq_zero] at hzero
+  exact hzero
 
 end ContinuousLinearMap
