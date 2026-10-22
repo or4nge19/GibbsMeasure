@@ -983,3 +983,8 @@ public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedScaling
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Scaling
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticSymbolSymmetry
+public import GibbsMeasure.Model.LatticeGauge.SectorSymmetry
+public import GibbsMeasure.Model.LatticeGauge.HeatHessianUniform
+public import GibbsMeasure.Model.LatticeGauge.ReferenceKernel
+public import GibbsMeasure.Model.LatticeGauge.TorusReference
