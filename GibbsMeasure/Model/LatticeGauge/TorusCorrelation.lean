@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.VolumeTransferPlacement
 public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.Basic
 public import GibbsMeasure.Mathlib.Topology.Algebra.Support
+public import GibbsMeasure.Mathlib.Topology.Algebra.Module.Multilinear.Basic
 
 /-!
 # The connected two-point function of the Wilson torus as a bilinear form
@@ -41,31 +42,6 @@ open MeasureTheory Matrix Set
 namespace LatticeGauge
 
 variable {d : ℕ}
-
-/-! ### Two-point evaluations of a bilinear map -/
-
-section Vec2
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-theorem apply_vec2_add_smul_left (f : ContinuousMultilinearMap ℂ (fun _ : Fin 2 ↦ E) ℂ)
-    (a b : ℂ) (x y w : E) : f ![a • x + b • y, w] = a * f ![x, w] + b * f ![y, w] := by
-  change f (Fin.cons _ ![w]) = a * f (Fin.cons x ![w]) + b * f (Fin.cons y ![w])
-  rw [f.cons_add, f.cons_smul, f.cons_smul, smul_eq_mul, smul_eq_mul]
-
-theorem apply_vec2_add_smul_right (f : ContinuousMultilinearMap ℂ (fun _ : Fin 2 ↦ E) ℂ)
-    (a b : ℂ) (x y w : E) : f ![w, a • x + b • y] = a * f ![w, x] + b * f ![w, y] := by
-  have hv : ∀ u : E, (![w, u] : Fin 2 → E) = Fin.snoc (α := fun _ ↦ E) ![w] u := fun u ↦ by
-    funext i
-    fin_cases i <;> rfl
-  rw [hv, hv, hv]
-  have h₁ := f.toMultilinearMap.snoc_add ![w] (a • x) (b • y)
-  have h₂ := f.toMultilinearMap.snoc_smul ![w] a x
-  have h₃ := f.toMultilinearMap.snoc_smul ![w] b y
-  simp only [ContinuousMultilinearMap.coe_coe] at h₁ h₂ h₃
-  rw [h₁, h₂, h₃, smul_eq_mul, smul_eq_mul]
-
-end Vec2
 
 variable {G : Type*} [Group G] {n' : Type*} [Fintype n'] [DecidableEq n']
   (ρ : G →* unitaryGroup n' ℂ) (β : ℝ)
@@ -148,7 +124,7 @@ theorem torusCorrelation_add_smul_left (a b : ℝ) (F₁ G₁ F₂ : (Fin (d + 1
     have hL₂ : (fun i : Fin 2 ↦ L₂ (Pi.single i 1)) = ![Pi.single 1 1, Pi.single 2 1] := by
       funext i
       fin_cases i <;> funext j <;> fin_cases j <;> simp [L₂, P₀, P₁]
-    rw [hL, hL₁, hL₂, apply_vec2_add_smul_left]
+    rw [hL, hL₁, hL₂, ContinuousMultilinearMap.apply_vec2_add_smul_left, smul_eq_mul, smul_eq_mul]
   all_goals
     intro z
     funext x
@@ -181,7 +157,8 @@ theorem torusCorrelation_add_smul_right (a b : ℝ) (F₁ F₂ G₂ : (Fin (d + 
     have hL₂ : (fun i : Fin 2 ↦ L₂ (Pi.single i 1)) = ![Pi.single 0 1, Pi.single 2 1] := by
       funext i
       fin_cases i <;> funext j <;> fin_cases j <;> simp [L₂, P₀, P₁]
-    rw [hL, hL₁, hL₂, apply_vec2_add_smul_right]
+    rw [hL, hL₁, hL₂, ContinuousMultilinearMap.apply_vec2_add_smul_right, smul_eq_mul,
+      smul_eq_mul]
   all_goals
     intro z
     funext x
