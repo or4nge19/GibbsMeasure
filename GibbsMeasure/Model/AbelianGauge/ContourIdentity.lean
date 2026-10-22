@@ -532,4 +532,231 @@ theorem contourIntegrand_sub_mul_I {Φ : (CubicalCell X (Fin (n + 1)) 2 → ℂ)
 
 end Lift
 
+/-! ### The contour identity -/
+
+section Identity
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+  (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+  (ρ M : ℝ) (τ : CubicalCell X (Fin (n + 1)) 1 → Circle) {r : ℝ}
+
+theorem integrable_gaussian_affine {a : ℝ} (ha : a ≠ 0) (c : ℝ) :
+    Integrable fun x : ℝ ↦ Real.exp (-(a * x + c) ^ 2 / 2) := by
+  have h := ((integrable_exp_neg_mul_sq (b := 1 / 2) (by norm_num)).comp_add_right c).comp_mul_left'
+    ha
+  refine h.congr (Filter.Eventually.of_forall fun x ↦ ?_)
+  simp only
+  congr 1
+  ring
+
+/-- **The contour identity of the chamber functional** ([LP1, eq:diag-contour-identity],
+[M] Proposition 12.5): for links `S` with distinguished plaquettes, a real cochain `u`
+supported in `S`, `Φ` entire and bounded on tubes, and `P = ∑ₐ gₐ(A) Ψₐ`, `P^{(u)} = ∑ₐ gₐ(A - iu)
+Ψₐ` with entire coefficients bounded on strips,
+
+`Z[Φ(F) P] = e^{‖du‖²/2} Z[Φ(F - i du) e^{i⟨du, F⟩} V_u P^{(u)}]`,
+
+`V_u = exp(-gaussianForm Q_u)` the fermion shift (`exp_gaussianForm_chamberDiracC_mul`). -/
+theorem chamberFunctional_contour (hr : 0 < r) {S : Finset (CubicalCell X (Fin (n + 1)) 1)}
+    (σS : CubicalCell X (Fin (n + 1)) 1 → CubicalCell X (Fin (n + 1)) 2)
+    (sS : CubicalCell X (Fin (n + 1)) 1 → ℤ) (hs : ∀ b ∈ S, sS b ≠ 0)
+    (hσ : ∀ u : CubicalCell X (Fin (n + 1)) 1 → ℤ, (∀ b ∉ S, u b = 0) → ∀ b ∈ S,
+      coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u (σS b) = sS b * u b)
+    (u : CubicalCell X (Fin (n + 1)) 1 → ℝ) (hu : ∀ b ∉ S, u b = 0)
+    {Φ : (CubicalCell X (Fin (n + 1)) 2 → ℂ) → ℂ} (hΦ : Differentiable ℂ Φ)
+    (hΦb : ∀ κ : ℝ, ∃ C, ∀ F : CubicalCell X (Fin (n + 1)) 2 → ℂ, (∀ σ, |(F σ).im| ≤ κ) →
+      ‖Φ F‖ ≤ C) {T : Type*} [Fintype T] {g : T → (CubicalCell X (Fin (n + 1)) 1 → ℂ) → ℂ}
+    (hg : ∀ a, Differentiable ℂ (g a))
+    (hgb : ∀ a (κ : ℝ), ∃ C, ∀ ζ : CubicalCell X (Fin (n + 1)) 1 → ℂ, (∀ b, |(ζ b).im| ≤ κ) →
+      ‖g a ζ‖ ≤ C)
+    (Ψ : T → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))
+    {P Pu : T → Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ}
+    (hP : ∀ a (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)),
+      P a ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) = g a (fun b ↦ (A b : ℂ)))
+    (hPu : ∀ a (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)),
+      Pu a ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) =
+        g a (fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I)) :
+    chamberFunctional p γ w ρ M τ r (fun c ↦
+        Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ)) • ∑ a, P a c • Ψ a) =
+      (Real.exp ((∑ σ, coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ ^ 2) / 2) : ℂ) *
+        chamberFunctional p γ w ρ M τ r (fun c ↦
+          (Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ) -
+              ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * Complex.I) *
+            Complex.exp (Complex.I * ∑ σ, ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) :
+              ℂ) * (fieldStrength _ r 1 c σ : ℂ))) •
+          (IsNilpotent.exp (-gaussianForm (shiftMatrix p γ w ρ
+            (fun b ↦ (((τ * linkField c) b : Circle) : ℂ)) (shiftField (2 * Real.pi / r) u))) *
+            ∑ a, Pu a c • Ψ a)) := by
+  classical
+  have hS : IsFreeOn (fun μ ↦ p (Pi.single μ 1)) S := isFreeOn_of_coboundary_apply σS sS hs hσ
+  set H := fun ζ z ↦ contourIntegrand p γ w ρ M τ r Φ g Ψ ζ z with hHdef
+  have hHd (z) : Differentiable ℂ fun ζ ↦ H ζ z :=
+    differentiable_contourIntegrand p γ w ρ M τ r hΦ hg Ψ z
+  rw [chamberFunctional_eq_integral, chamberFunctional_eq_integral, ← integral_const_mul]
+  -- the integrands at representatives
+  have hΦH (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) :
+      (Real.exp (-(∑ b, fieldStrength _ r 1
+          ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) b ^ 2) / 2) : ℂ) *
+        berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm (chamberDirac p γ w ρ M
+          (τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1)))) *
+          (Φ (fun σ ↦ (fieldStrength _ r 1
+            ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ : ℂ)) •
+            ∑ a, P a ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) • Ψ a)) =
+        H (fun b ↦ (A b : ℂ)) z := by
+    simp only [hHdef]
+    rw [contourIntegrand_ofReal]
+    simp only [hP]
+  have hΨH (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) :
+      (Real.exp ((∑ σ, coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ ^ 2) / 2) : ℂ) *
+        ((Real.exp (-(∑ b, fieldStrength _ r 1
+          ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) b ^ 2) / 2) : ℂ) *
+        berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm (chamberDirac p γ w ρ M
+          (τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1)))) *
+          ((Φ (fun σ ↦ (fieldStrength _ r 1
+              ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ : ℂ) -
+              ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * Complex.I) *
+            Complex.exp (Complex.I * ∑ σ,
+              ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * (fieldStrength _ r 1
+                ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ : ℂ))) •
+          (IsNilpotent.exp (-gaussianForm (shiftMatrix p γ w ρ
+            (fun b ↦ (((τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1))
+              b : Circle) : ℂ)) (shiftField (2 * Real.pi / r) u))) *
+            ∑ a, Pu a ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) • Ψ a)))) =
+        H (fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I) z := by
+    simp only [hHdef]
+    rw [contourIntegrand_sub_mul_I]
+    simp only [hPu]
+  -- the real parts at representatives
+  have hreA (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) (y : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (σ : CubicalCell X (Fin (n + 1)) 2) :
+      coboundary (fun μ ↦ p (Pi.single μ 1)) 1
+          (fun b ↦ ((A b : ℂ) + (y b : ℂ) * Complex.I).re) σ +
+        r * (((z : CubicalCell X (Fin (n + 1)) (1 + 1) → ℤ) σ : ℤ) : ℝ) =
+      fieldStrength _ r 1 ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ := by
+    rw [fieldStrength_mk]
+    simp
+  have hre_sub (A : CubicalCell X (Fin (n + 1)) 1 → ℝ) :
+      (fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I) =
+        fun b ↦ (A b : ℂ) + ((-u b : ℝ) : ℂ) * Complex.I := by
+    funext b
+    push_cast
+    ring
+  -- bounds on the two strips
+  obtain ⟨C0, hC0⟩ := exists_norm_contourIntegrand_le p γ w ρ M τ r hr hΦb hgb Ψ 0
+  obtain ⟨C1, hC1⟩ := exists_norm_contourIntegrand_le p γ w ρ M τ r hr hΦb hgb Ψ (∑ b, |u b|)
+  have hu_le (b : CubicalCell X (Fin (n + 1)) 1) : |u b| ≤ ∑ b, |u b| :=
+    Finset.single_le_sum (fun b _ ↦ abs_nonneg (u b)) (Finset.mem_univ b)
+  -- measurability through the quotient
+  have hmeasH (f : (CubicalCell X (Fin (n + 1)) 1 → ℝ) → CubicalCell X (Fin (n + 1)) 1 → ℂ)
+      (hf : Continuous f) :
+      Measurable fun q : (CubicalCell X (Fin (n + 1)) 1 → ℝ) ×
+        cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1) ↦ H (f q.1) q.2 :=
+    measurable_from_prod_countable_left fun z ↦ ((hHd z).continuous.comp hf).measurable
+  have hcont0 : Continuous fun A : CubicalCell X (Fin (n + 1)) 1 → ℝ ↦ fun b ↦ (A b : ℂ) :=
+    continuous_pi fun b ↦ Complex.continuous_ofReal.comp (continuous_apply b)
+  have hcont1 : Continuous fun A : CubicalCell X (Fin (n + 1)) 1 → ℝ ↦
+      fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I :=
+    continuous_pi fun b ↦ (Complex.continuous_ofReal.comp (continuous_apply b)).sub
+      continuous_const
+  have hgauss := integrable_exp_neg_sum_sq_fieldStrength (e := fun μ ↦ p (Pi.single μ 1))
+    (k := 1) hr
+  have hexpF (ζ : CubicalCell X (Fin (n + 1)) 1 → ℂ) (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+      (hζ : ∀ b, (ζ b).re = A b) (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) :
+      Real.exp (-(∑ σ, (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (fun b ↦ (ζ b).re) σ +
+        r * (((z : CubicalCell X (Fin (n + 1)) (1 + 1) → ℤ) σ : ℤ) : ℝ)) ^ 2) / 2) =
+      Real.exp (-(∑ σ, fieldStrength _ r 1
+        ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ ^ 2) / 2) := by
+    have h : (fun b ↦ (ζ b).re) = A := funext hζ
+    rw [h, fieldStrength_mk]
+    rfl
+  refine integral_eq_integral_shift hr hS u hHd (fun a z ↦ ?_) ?_ ?_
+    (fun A z ↦ hΦH A z) (fun A z ↦ hΨH A z) hu
+  · -- the majorant on the strip ([LP1, eq:diag-contour-strip])
+    set cc : {b // b ∈ S} → ℝ := fun b ↦
+      coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (glue S 0 a) (σS b) +
+        r * (((z : CubicalCell X (Fin (n + 1)) (1 + 1) → ℤ) (σS b) : ℤ) : ℝ)
+    have hC1nn : 0 ≤ C1 := by
+      have h := hC1 0 z (fun b ↦ by simpa using abs_nonneg (u b) |>.trans (hu_le b))
+      exact (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1 ((norm_nonneg _).trans h)
+    refine ⟨fun ξ ↦ C1 * ∏ b : {b // b ∈ S}, Real.exp (-((sS b : ℝ) * ξ b + cc b) ^ 2 / 2),
+      (Integrable.fintype_prod
+        (f := fun (b : {b // b ∈ S}) (x : ℝ) ↦ Real.exp (-((sS b : ℝ) * x + cc b) ^ 2 / 2))
+        fun (b : {b // b ∈ S}) ↦ integrable_gaussian_affine (by exact_mod_cast hs b b.2)
+          (cc b)).const_mul C1,
+      fun ξ y hy ↦ ?_⟩
+    have him (b : CubicalCell X (Fin (n + 1)) 1) :
+        |((glue S ξ a b : ℂ) + (glue S y 0 b : ℂ) * Complex.I).im| ≤ ∑ b, |u b| := by
+      have h1 : ((glue S ξ a b : ℂ) + (glue S y 0 b : ℂ) * Complex.I).im = glue S y 0 b := by
+        simp
+      rw [h1]
+      by_cases hb : b ∈ S
+      · rw [glue_apply_of_mem _ _ hb]
+        have hyb := hy ⟨b, hb⟩
+        rw [Set.mem_uIcc] at hyb
+        refine le_trans ?_ (hu_le b)
+        rcases hyb with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [abs_le] <;> constructor <;>
+          cases abs_cases (u b) <;> linarith
+      · rw [glue_apply_of_notMem _ _ hb]
+        simpa using (abs_nonneg (u b)).trans (hu_le b)
+    refine (hC1 _ z him).trans (mul_le_mul_of_nonneg_left ?_ hC1nn)
+    have hre : (fun b ↦ ((glue S ξ a b : ℂ) + (glue S y 0 b : ℂ) * Complex.I).re) =
+        glue S ξ 0 + glue S 0 a := by
+      funext b
+      by_cases hb : b ∈ S
+      · simp [glue_apply_of_mem _ _ hb]
+      · simp [glue_apply_of_notMem _ _ hb]
+    have hsupp : ∀ b ∉ S, glue S ξ 0 b = 0 := fun b hb ↦ by simp [glue_apply_of_notMem _ _ hb]
+    have hσb (b : {b // b ∈ S}) :
+        coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (glue S ξ 0 + glue S 0 a) (σS b) +
+          r * (((z : CubicalCell X (Fin (n + 1)) (1 + 1) → ℤ) (σS b) : ℤ) : ℝ) =
+        (sS b : ℝ) * ξ b + cc b := by
+      rw [map_add, Pi.add_apply, coboundary_real_apply_of_supported σS sS hσ hsupp b.2,
+        glue_apply_of_mem _ _ b.2]
+      simp only [cc]
+      ring
+    rw [← Real.exp_sum, hre]
+    refine Real.exp_le_exp.2 ?_
+    set f : CubicalCell X (Fin (n + 1)) 2 → ℝ := fun σ ↦
+      (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (glue S ξ 0 + glue S 0 a) σ +
+        r * (((z : CubicalCell X (Fin (n + 1)) (1 + 1) → ℤ) σ : ℤ) : ℝ)) ^ 2
+    have hsum : ∑ b : {b // b ∈ S}, f (σS b) ≤ ∑ σ, f σ := by
+      rw [Finset.sum_coe_sort S (fun b ↦ f (σS b)),
+        ← Finset.sum_image (injOn_of_coboundary_apply σS sS hs hσ)]
+      exact Finset.sum_le_univ_sum_of_nonneg fun σ ↦ sq_nonneg _
+    have hfb (b : {b // b ∈ S}) : f (σS b) = ((sS b : ℝ) * ξ b + cc b) ^ 2 := by
+      simp only [f, hσb]
+    simp only [hfb] at hsum
+    have hrhs : ∑ b : {b // b ∈ S}, -((sS b : ℝ) * ξ b + cc b) ^ 2 / 2 =
+        -(∑ b : {b // b ∈ S}, ((sS b : ℝ) * ξ b + cc b) ^ 2) / 2 := by
+      simp only [neg_div, Finset.sum_neg_distrib, Finset.sum_div]
+    rw [hrhs]
+    change -(∑ σ, f σ) / 2 ≤ _
+    linarith [hsum]
+  · refine Integrable.mono' (hgauss.const_mul C0) ?_ (ae_of_all _ fun c ↦ ?_)
+    · refine (measurable_from_quotient.2 ?_).aestronglyMeasurable
+      convert hmeasH _ hcont0 using 1
+      funext q
+      exact hΦH q.1 q.2
+    · obtain ⟨⟨A, z⟩, rfl⟩ := QuotientAddGroup.mk_surjective c
+      refine (le_of_eq (congrArg norm (hΦH A z))).trans ?_
+      refine (hC0 _ z fun b ↦ by simp).trans (le_of_eq ?_)
+      rw [hexpF _ A (fun b ↦ by simp) z]
+  · refine Integrable.mono' (hgauss.const_mul C1) ?_ (ae_of_all _ fun c ↦ ?_)
+    · refine (measurable_from_quotient.2 ?_).aestronglyMeasurable
+      convert hmeasH _ hcont1 using 1
+      funext q
+      exact hΨH q.1 q.2
+    · obtain ⟨⟨A, z⟩, rfl⟩ := QuotientAddGroup.mk_surjective c
+      refine (le_of_eq (congrArg norm (hΨH A z))).trans ?_
+      refine (hC1 _ z fun b ↦ by simpa using hu_le b).trans (le_of_eq ?_)
+      rw [hexpF _ A (fun b ↦ by simp) z]
+
+end Identity
+
 end AbelianGauge
