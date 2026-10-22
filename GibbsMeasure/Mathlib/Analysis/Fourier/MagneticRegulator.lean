@@ -39,7 +39,11 @@ the Bałaban-free part of the regulator-change lemma of [CA] §10.6: changing th
   `regulatedTrace_sub_eq`: `τ[W₁] - τ[W₀] = ½ Tr_□ ((W₀ - W₁) ⋆ X)₂`,
   `X = (H + W₀)⁻¹ ⋆ O ⋆ (H + W₁)⁻¹`; **`norm_regulatedTrace_sub_le`: the regulator-change lemma**
   `|τ[W₁] - τ[W₀]| ≤ C_local h F²`, `C_local = regulatorConst d γ C_v C₁ C_H`, uniformly in the
-  fibre dimension.
+  fibre dimension; `IsAdmissible.mono`, `norm_regulatedTrace_sub_le_of_isAdmissible` (different
+  constants); **`norm_add_sum_regulatedTrace_le`: the comparison remainder `C_cmp` of the
+  one-loop drift** ([CA] (one-loop-drift-3)): from the bare-trace identity, the admissibility of
+  both regulators and the block-mass bound `C_S`, `|X + ∑_q τ_q[W̄_q]| ≤ |sectors| (C_reg + C_S)
+  h F²`.
 
 The admissibility of Bałaban's regulator `W_B` ([CA] Proposition regulator-admissible (i)–(ii))
 consumes CMP 95 Proposition 1.1 and CMP 99b Theorems 3.1–3.3; it is not proved here.
@@ -1746,6 +1750,74 @@ theorem norm_regulatedTrace_sub_le (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ} (
     _ = regulatorConst d γ Cv C₁ CH * h * F ^ 2 := by
         simp only [regulatorConst, CX, CG, K]
         ring
+
+/-- **Admissibility is monotone in the constants**: (a1) survives decreasing `γ`, (a2) and (a3)
+survive increasing `C_v` and `C₁`. -/
+theorem IsAdmissible.mono {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) {F γ γ' Cv Cv' C₁ C₁' : ℝ}
+    (hF : 0 ≤ F) {H W : Jet ι (Matrix n n ℂ)} (hW : IsAdmissible w F γ Cv C₁ H W)
+    (hγ : γ' ≤ γ) (hCv : Cv ≤ Cv') (hC₁ : C₁ ≤ C₁') : IsAdmissible w F γ' Cv' C₁' H W where
+  coercive κ v := by
+    refine le_trans ?_ (hW.coercive κ v)
+    have h0 : 0 ≤ RCLike.re (Star.star v ⬝ᵥ v) := by
+      rw [Matrix.re_star_dotProduct_self]
+      exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hγ (hw κ).le) h0
+  bounded := ⟨hW.bounded.1.mono hw hCv, hW.bounded.2.1.mono hw (by gcongr),
+    hW.bounded.2.2.mono hw (by gcongr)⟩
+  traceNorm_c₀ := hW.traceNorm_c₀.trans hC₁
+  traceNorm_c₁ := hW.traceNorm_c₁.trans (by gcongr)
+  traceNorm_c₂ := hW.traceNorm_c₂.trans (by gcongr)
+
+/-- **The change of regulator between two admissible families with different constants**
+([CA] proof of Theorem one-loop-drift): both are admissible with the common constants
+`(min γ₀ γ₁, max C_v⁰ C_v¹, max C₁⁰ C₁¹)`, and `|τ[W₁] - τ[W₀]| ≤ C_reg h F²`. -/
+theorem norm_regulatedTrace_sub_le_of_isAdmissible (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ}
+    (hF : 0 ≤ F) (hθF : ∀ a b, |θ a b| ≤ F) {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ)
+    (hwc : Continuous w) {H O W₀ W₁ : Jet ι (Matrix n n ℂ)} (hHs : H.Smooth) (hOs : O.Smooth)
+    (hW₀s : W₀.Smooth) (hW₁s : W₁.Smooth) (hHp : H.Periodic) (hOp : O.Periodic)
+    (hW₀p : W₀.Periodic) (hW₁p : W₁.Periodic) {γ₀ γ₁ Cv₀ Cv₁ C₁₀ C₁₁ CH h : ℝ} (hγ₀ : 0 < γ₀)
+    (hγ₁ : 0 < γ₁) (hH : H.Bounded w F 1 CH) (hO : O.Bounded w F 1 (CH * h))
+    (hW₀ : IsAdmissible w F γ₀ Cv₀ C₁₀ H W₀) (hW₁ : IsAdmissible w F γ₁ Cv₁ C₁₁ H W₁) :
+    ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
+      regulatorConst (Fintype.card ι) (min γ₀ γ₁) (max Cv₀ Cv₁) (max C₁₀ C₁₁) CH * h * F ^ 2 :=
+  norm_regulatedTrace_sub_le hθ hF hθF hw hwc hHs hOs hW₀s hW₁s hHp hOp hW₀p hW₁p
+    (lt_min hγ₀ hγ₁) hH hO
+    (hW₀.mono hw hF (min_le_left _ _) (le_max_left _ _) (le_max_left _ _))
+    (hW₁.mono hw hF (min_le_right _ _) (le_max_right _ _) (le_max_right _ _))
+
+/-- **The comparison remainder of the one-loop drift** ([CA] (one-loop-drift-3), the constant
+`C_cmp`): over a finite set of charged sectors `q`, if a number `X` is
+`-∑_q τ_q[W_q] + ∑_q S_q` (the bare-trace identity), the regulators `W_q` (Bałaban's) and `W̄_q`
+(the proper-time regulator) are admissible for the background `H_q`, `O_q`, and the block-mass
+terms obey `|S_q| ≤ C_S h F²`, then `|X + ∑_q τ_q[W̄_q]| ≤ |sectors| (C_reg + C_S) h F²`,
+`C_reg = regulatorConst d (min γ γ̄) (max C_v C̄_v) (max C₁ C̄₁) C_H`. -/
+theorem norm_add_sum_regulatedTrace_le {S : Type*} [Fintype S] {θ : S → ι → ι → ℝ}
+    (hθ : ∀ q a b, θ q b a = -θ q a b) {F : ℝ} (hF : 0 ≤ F) (hθF : ∀ q a b, |θ q a b| ≤ F)
+    {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) (hwc : Continuous w)
+    {H O W W' : S → Jet ι (Matrix n n ℂ)} (hHs : ∀ q, (H q).Smooth) (hOs : ∀ q, (O q).Smooth)
+    (hWs : ∀ q, (W q).Smooth) (hWs' : ∀ q, (W' q).Smooth) (hHp : ∀ q, (H q).Periodic)
+    (hOp : ∀ q, (O q).Periodic) (hWp : ∀ q, (W q).Periodic) (hWp' : ∀ q, (W' q).Periodic)
+    {γ γ' Cv Cv' C₁ C₁' CH CS h : ℝ} (hγ : 0 < γ) (hγ' : 0 < γ')
+    (hH : ∀ q, (H q).Bounded w F 1 CH) (hO : ∀ q, (O q).Bounded w F 1 (CH * h))
+    (hW : ∀ q, IsAdmissible w F γ Cv C₁ (H q) (W q))
+    (hW' : ∀ q, IsAdmissible w F γ' Cv' C₁' (H q) (W' q)) {B : S → ℂ}
+    (hB : ∀ q, ‖B q‖ ≤ CS * h * F ^ 2) {X : ℂ}
+    (hX : X = -∑ q, regulatedTrace (θ q) (H q) (O q) (W q) + ∑ q, B q) :
+    ‖X + ∑ q, regulatedTrace (θ q) (H q) (O q) (W' q)‖ ≤
+      Fintype.card S * ((regulatorConst (Fintype.card ι) (min γ' γ) (max Cv' Cv) (max C₁' C₁) CH +
+        CS) * h * F ^ 2) := by
+  rw [hX, show -∑ q, regulatedTrace (θ q) (H q) (O q) (W q) + ∑ q, B q +
+      ∑ q, regulatedTrace (θ q) (H q) (O q) (W' q) =
+      ∑ q, (-(regulatedTrace (θ q) (H q) (O q) (W q) - regulatedTrace (θ q) (H q) (O q) (W' q)) +
+        B q) by
+    rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_sub_distrib]; ring]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun q _ ↦ ?_).trans
+    (le_of_eq (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul])))
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_neg, add_mul, add_mul]
+  exact add_le_add (norm_regulatedTrace_sub_le_of_isAdmissible (hθ q) hF (hθF q) hw hwc
+    (hHs q) (hOs q) (hWs' q) (hWs q) (hHp q) (hOp q) (hWp' q) (hWp q) hγ' hγ (hH q) (hO q)
+    (hW' q) (hW q)) (hB q)
 
 end Regulator
 
