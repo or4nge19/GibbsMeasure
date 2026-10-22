@@ -21,9 +21,10 @@ and is injective by Parseval. Hence
   `det 𝒟[e^{iφ}] = ∏_P det 𝒟(φ + 2πP/M)` (`det_chamberDirac_constantLink_eq_prod`).
 
 For the doubled spins `γ_μ = diag(σ_μ, -σ_μ)` and positive lattice mass every factor is positive
-(`det_chamberDirac_fromBlocks_neg_pos`), so the logarithm is the sum of the logarithms of the
-symbol determinants over the momentum grid (`log_det_chamberDirac_constantLink_eq_sum`), the
-Riemann sum of `log 𝔡_m` whose `w = 0` aliasing term is `M^(n+1) p⁰_ch(m)`.
+(`det_chamberDirac_fromBlocks_neg_pos`, `Model/ChamberDirac/FreeResponse`), so the logarithm is
+the sum of the logarithms of the symbol determinants over the momentum grid
+(`log_det_chamberDirac_constantLink_eq_sum`): the Riemann sum of `log 𝔡_m` whose `w = 0` aliasing
+term is `M^(n+1) p⁰_ch(m)`.
 
 The error bound `|log det (D^ch[qH_θ] + m) - n³ p⁰_ch(m)| ≤ ε₅(mn)` of [TP1] Proposition 4.1
 (the Fourier decay of `log 𝔡_m` in its light and heavy parts) is not proved here.
@@ -136,17 +137,6 @@ theorem det_chamberDirac_constantLink_eq_prod
   have hD : det D = det Dbl := mul_left_cancel₀ hUdet hdet
   rw [hD, det_reindex_self, det_blockDiagonal]
 
-/-- **The symbol determinants are positive** ([TP1] §4.1): for the doubled spins and positive
-lattice mass, `det 𝒟 = |det 𝒟_σ|² > 0` for every `U(1)` link field. -/
-theorem det_chamberDirac_fromBlocks_neg_pos {X : Type*} [AddCommGroup X] [DecidableEq X]
-    [Fintype X] (p : (Fin (n + 1) → ℤ) →+ X) {σ : Fin (n + 1) → Matrix s s ℂ}
-    (hσ : ∀ μ, (σ μ).IsHermitian) {w : Fin (n + 2) → ℝ} {ρ M' : ℝ} (hρ : 0 ≤ ρ)
-    (hw : ∀ i, 0 ≤ w i) (hm : 0 < M' - ρ / 2 * ∑ i, w i)
-    (u : CubicalCell X (Fin (n + 1)) 1 → Circle) :
-    0 < det (chamberDirac p (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ M' u) := by
-  rw [det_chamberDirac_fromBlocks_neg_eq_normSq p w ρ M' u hσ]
-  exact zero_lt_real.2 (normSq_pos.2 (det_chamberDirac_ne_zero p w ρ M' hσ hρ hw hm u))
-
 /-- **The logarithm of the free twisted determinant is a Riemann sum** of the logarithms of the
 symbol determinants over the momentum grid `φ + 2πP/M` (doubled spins, positive lattice mass). -/
 theorem log_det_chamberDirac_constantLink_eq_sum
@@ -159,8 +149,8 @@ theorem log_det_chamberDirac_constantLink_eq_sum
       ∑ P : Fin (n + 1) → ZMod M, Real.log (det (chamberDirac (0 : (Fin (n + 1) → ℤ) →+ Unit)
         (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ M' (constantLink (blochMomentum φ P)))).re := by
   have hpos := fun P : Fin (n + 1) → ZMod M ↦
-    det_chamberDirac_fromBlocks_neg_pos (0 : (Fin (n + 1) → ℤ) →+ Unit) hσ
-    hρ hw hm (constantLink (blochMomentum φ P))
+    det_chamberDirac_fromBlocks_neg_pos (0 : (Fin (n + 1) → ℤ) →+ Unit) w ρ M' hσ hρ hw hm
+      (constantLink (blochMomentum φ P))
   have hre : ∀ z : ℂ, 0 < z → z = (z.re : ℂ) := fun z hz ↦
     Complex.ext (by simp) (by simp [← (lt_def.1 hz).2])
   rw [det_chamberDirac_constantLink_eq_prod hp, prod_congr rfl fun P _ ↦ hre _ (hpos P),

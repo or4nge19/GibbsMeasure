@@ -30,7 +30,8 @@ background link field `τ` (the boundary character), the **free determinant rati
 
 * `differentiable_chamberFreeRatio`: `N₀` is entire (Jacobi's formula `HasDerivAt.matrix_det`).
 * `chamberFreeRatio_zero`: `N₀(0) = 1` for positive lattice mass (`isUnit_chamberDirac`:
-  `Re 𝒟 ≥ m > 0`, [M] Lemma 2.10).
+  `Re 𝒟 ≥ m > 0`, [M] Lemma 2.10); `det_chamberDirac_fromBlocks_neg_pos`: for the doubled spins
+  the chamber determinant is positive.
 * `even_chamberFreeRatio`: `N₀(-t) = N₀(t)` for all complex `t`, for Hermitian spin matrices with
   a charge conjugation `V γ̄_μ V' = -γ_μ` and a real background `τ⁻¹ = τ`: on the real axis this is
   `det_chamberDirac_inv`, and the identity principle extends it (`Complex.eq_of_forall_ofReal_eq`).
@@ -146,6 +147,15 @@ theorem det_chamberDirac_ne_zero {γ : Fin (n + 1) → Matrix s s ℂ} (hγ : �
     (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i) (hm : 0 < M - ρ / 2 * ∑ i, w i)
     (u : CubicalCell X (Fin (n + 1)) 1 → Circle) : det (chamberDirac p γ w ρ M u) ≠ 0 :=
   ((isUnit_iff_isUnit_det _).1 (isUnit_chamberDirac p w ρ M hγ hρ hw hm u)).ne_zero
+
+/-- **The doubled chamber determinant is positive** ([PR1] §5.1): for `γ_μ = diag(σ_μ, -σ_μ)`
+and positive lattice mass, `det 𝒟 = |det 𝒟_σ|² > 0` for every `U(1)` link field. -/
+theorem det_chamberDirac_fromBlocks_neg_pos {σ : Fin (n + 1) → Matrix s s ℂ}
+    (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i)
+    (hm : 0 < M - ρ / 2 * ∑ i, w i) (u : CubicalCell X (Fin (n + 1)) 1 → Circle) :
+    0 < det (chamberDirac p (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ M u) := by
+  rw [det_chamberDirac_fromBlocks_neg_eq_normSq p w ρ M u hσ]
+  exact zero_lt_real.2 (normSq_pos.2 (det_chamberDirac_ne_zero p w ρ M hσ hρ hw hm u))
 
 /-- **`N₀(0) = 1`** for positive lattice mass. -/
 theorem chamberFreeRatio_zero {γ : Fin (n + 1) → Matrix s s ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
