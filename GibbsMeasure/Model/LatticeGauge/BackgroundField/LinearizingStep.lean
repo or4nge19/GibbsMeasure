@@ -28,7 +28,11 @@ Cauchy estimate (`norm_fderiv_coarseLogC_zero_le`). All of these are independent
 **Theorem** (`exists_uniform_linearizingChange`). With `K = 24 / R²` and
 `b = min (R / 8) (1 / (4 K L^{d-1} + 1))`: on every torus an analytic `D` on `‖B‖ < b` with
 `D(B) = C(B - h D(B))`, `Q̃(B - h D(B)) = Q B`, `‖D(B)‖ ≤ 2 K ‖B‖²`,
-`‖D(B) - C(B)‖ ≤ 4 K² L^{d-1} ‖B‖³`, unique in the closed ball of radius `4 K b²`.
+`‖D(B) - C(B)‖ ≤ 4 K² L^{d-1} ‖B‖³`, unique in the closed ball of radius `4 K b²`, and
+`D(B)` is Hermitian for Hermitian `B`, so the substitution maps the real fields to real fields:
+the constraint commutes with the adjoint on the whole ball of analyticity
+(`coarseLogC_fieldStar_of_analyticOnNhd`, the real identity theorem) and `h` commutes with it
+(`axialBondFieldC_fieldStar`).
 
 **`SU(n)`** (`exists_uniform_linearizingChange_traceless`). For `A = M_n(ℂ)` and traceless `B` the
 substitution stays traceless: `D(B)` is traceless, with constants depending on `d`, `L` and `n`
@@ -68,6 +72,44 @@ theorem norm_fderiv_coarseLogC_zero_le {L N : ℕ} [NeZero L] [NeZero N] {R : �
   have h := norm_fderiv_le_of_ball_zero hR han.differentiableOn hb
     (w := 0) (by rw [norm_zero]; positivity)
   simpa using h
+
+/-- **The constraint of the adjoint field on every ball of analyticity**: if every component of
+the constraint is analytic on the ball of radius `R`, then `-i log M(Z⋆) = (-i log M(Z))⋆` for
+`‖Z‖ < R` (the real identity theorem on the ball, from `eventually_coarseLogC_star` near `0`). -/
+theorem coarseLogC_fieldStar_of_analyticOnNhd {L N : ℕ} [NeZero L] [NeZero N] {R : ℝ}
+    (hC : ∀ c, AnalyticOnNhd ℂ
+      (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦ coarseLogC L N Z c) (ball 0 R))
+    {Z : LatticeLink (ι → ZMod (L * N)) ι → A} (hZR : ‖Z‖ < R) :
+    coarseLogC L N (fieldStar Z) = fieldStar (coarseLogC L N Z) := by
+  have han : AnalyticOnNhd ℝ (coarseLogC (A := A) (ι := ι) L N) (ball 0 R) := fun W hW ↦
+    (analyticAt_pi_iff.2 fun c ↦ hC c W hW).restrictScalars
+  have hG : AnalyticOnNhd ℝ (fun W : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+      coarseLogC L N (fieldStar W) - fieldStar (coarseLogC L N W)) (ball 0 R) := fun W hW ↦ by
+    have hW' : fieldStar W ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → A) R := by
+      rw [mem_ball_zero_iff, norm_fieldStar]
+      exact mem_ball_zero_iff.1 hW
+    exact ((han _ hW').comp (fieldStar.analyticAt W)).sub
+      (((fieldStar (A := A) (Y := LatticeLink (ι → ZMod N) ι)).analyticAt _).comp (han W hW))
+  have h0 : (fun W : LatticeLink (ι → ZMod (L * N)) ι → A ↦
+      coarseLogC L N (fieldStar W) - fieldStar (coarseLogC L N W)) =ᶠ[𝓝 0] 0 := by
+    filter_upwards [eventually_coarseLogC_star (A := A) (ι := ι) (L := L) (N := N)] with W hW
+    rw [Pi.zero_apply, sub_eq_zero]
+    exact hW
+  have hR : 0 < R := (norm_nonneg _).trans_lt hZR
+  have h := hG.eqOn_zero_of_preconnected_of_eventuallyEq_zero (convex_ball 0 R).isPreconnected
+    (mem_ball_self hR) h0 (mem_ball_zero_iff.2 hZR)
+  exact sub_eq_zero.1 h
+
+omit [LinearOrder ι] in
+/-- Bałaban's right inverse commutes with the adjoint. -/
+theorem axialBondFieldC_fieldStar {L N : ℕ} (B : LatticeLink (ι → ZMod N) ι → A) :
+    axialBondFieldC L N (fieldStar B) = fieldStar (axialBondFieldC L N B) := by
+  funext l
+  simp only [axialBondFieldC, fieldStar_apply]
+  split_ifs
+  · rw [← Complex.coe_smul, ← Complex.coe_smul, star_smul, Complex.star_def,
+      Complex.conj_ofReal]
+  · exact (star_zero A).symm
 
 variable (A) in
 /-- **The remainder of the constraint, uniformly in the volume**: on the ball of radius `R` of
@@ -115,7 +157,9 @@ variable (A) in
 * the substitution linearises the constraint: `-i log M(exp (i (B - h D(B)))) = Q B`;
 * `‖D(B)‖ ≤ 2 K ‖B‖²` and `‖D(B) - C(B)‖ ≤ 4 K² L^{d-1} ‖B‖³`;
 * `D(B)` is the only solution of `D' = C(B - h D')` in the closed ball of radius `4 K b²`
-(`exists_linearizingChange`). -/
+(`exists_linearizingChange`);
+* real data give real changes: `B⋆ = B ⇒ D(B)⋆ = D(B)` (by uniqueness, from the covariance of the
+  constraint under the adjoint on the ball, `coarseLogC_fieldStar_of_analyticOnNhd`). -/
 theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
     ∃ b K : ℝ, 0 < b ∧ 0 ≤ K ∧ ∀ (N : ℕ) [NeZero N],
       ∃ D : (LatticeLink (ι → ZMod (L * N)) ι → A) → (LatticeLink (ι → ZMod N) ι → A),
@@ -127,14 +171,15 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
           ‖D B‖ ≤ 2 * K * ‖B‖ ^ 2 ∧
           ‖D B - (coarseLogC L N B - linearAverageC L N B)‖ ≤
             4 * K ^ 2 * (L : ℝ) ^ (Fintype.card ι - 1) * ‖B‖ ^ 3 ∧
-          ∀ D' ∈ closedBall (0 : LatticeLink (ι → ZMod N) ι → A) (4 * K * b ^ 2),
+          (∀ D' ∈ closedBall (0 : LatticeLink (ι → ZMod N) ι → A) (4 * K * b ^ 2),
             D' = coarseLogC L N (B - axialBondFieldC L N D') -
-              linearAverageC L N (B - axialBondFieldC L N D') → D' = D B := by
+              linearAverageC L N (B - axialBondFieldC L N D') → D' = D B) ∧
+          (fieldStar B = B → fieldStar (D B) = D B) := by
   obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC_sub_fderiv (ι := ι) A L
   set η : ℝ := (L : ℝ) ^ (Fintype.card ι - 1)
   refine ⟨min (R / 8) (1 / (4 * (8 * 3 / R ^ 2) * η + 1)), 8 * 3 / R ^ 2,
     lt_min (by positivity) (by positivity), by positivity, fun N _ ↦ ?_⟩
-  obtain ⟨-, hCan, hM, hC1⟩ := hball N
+  obtain ⟨hcomp, hCan, hM, hC1⟩ := hball N
   set Q := fderiv ℂ (coarseLogC (A := A) (ι := ι) L N) 0 with hQdef
   have hQ (x : LatticeLink (ι → ZMod (L * N)) ι → A) : Q x = linearAverageC L N x :=
     fderiv_coarseLogC_zero_apply x
@@ -148,9 +193,44 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
   refine ⟨D, hDan, fun B hB ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := hD B hB
   simp only [axialBondFieldCLM_apply, hQ] at h₁ h₂ h₄ h₅
-  refine ⟨h₁, ?_, h₃, h₄, fun D' hD' hD'eq ↦ h₅ D' hD' hD'eq⟩
-  rw [← h₂]
-  abel
+  refine ⟨h₁, ?_, h₃, h₄, fun D' hD' hD'eq ↦ h₅ D' hD' hD'eq, fun hBs ↦ ?_⟩
+  · rw [← h₂]
+    abel
+  -- real data: `D(B)⋆` solves the same fixed-point equation in the same ball
+  set K := 8 * 3 / R ^ 2
+  have hK0 : 0 ≤ K := by positivity
+  have hη0 : 0 ≤ η := by positivity
+  have hBb : ‖B‖ < min (R / 8) (1 / (4 * K * η + 1)) := mem_ball_zero_iff.1 hB
+  have hBR : ‖B‖ < R / 8 := hBb.trans_le (min_le_left _ _)
+  have hBη : 4 * K * η * ‖B‖ ≤ 1 := by
+    have h1 : ‖B‖ ≤ 1 / (4 * K * η + 1) := hBb.le.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith [norm_nonneg B, mul_nonneg hK0 hη0]
+  have hhD : ‖axialBondFieldC L N (D B)‖ ≤ ‖B‖ := by
+    calc ‖axialBondFieldC L N (D B)‖ ≤ η * ‖D B‖ := norm_axialBondFieldC_le _
+      _ ≤ η * (2 * K * ‖B‖ ^ 2) := mul_le_mul_of_nonneg_left h₃ hη0
+      _ ≤ ‖B‖ := by nlinarith [norm_nonneg B]
+  have hxR : ‖B - axialBondFieldC L N (D B)‖ < R := by
+    calc ‖B - axialBondFieldC L N (D B)‖ ≤ ‖B‖ + ‖axialBondFieldC L N (D B)‖ := norm_sub_le _ _
+      _ < R := by linarith
+  have hx : B - axialBondFieldC L N (fieldStar (D B)) =
+      fieldStar (B - axialBondFieldC L N (D B)) := by
+    rw [map_sub, hBs, axialBondFieldC_fieldStar]
+  have hlin : linearAverageC L N (fieldStar (B - axialBondFieldC L N (D B))) =
+      fieldStar (linearAverageC L N (B - axialBondFieldC L N (D B))) :=
+    linearAverageC_star _
+  have hfix : fieldStar (D B) = coarseLogC L N (B - axialBondFieldC L N (fieldStar (D B))) -
+      linearAverageC L N (B - axialBondFieldC L N (fieldStar (D B))) := by
+    rw [hx, coarseLogC_fieldStar_of_analyticOnNhd hcomp hxR, hlin, ← map_sub]
+    exact congrArg fieldStar h₁
+  have hDs : fieldStar (D B) ∈ closedBall (0 : LatticeLink (ι → ZMod N) ι → A)
+      (4 * K * min (R / 8) (1 / (4 * K * η + 1)) ^ 2) := by
+    rw [mem_closedBall_zero_iff, norm_fieldStar]
+    refine h₃.trans ?_
+    have hb0 : 0 ≤ ‖B‖ := norm_nonneg B
+    nlinarith [mul_le_mul hBb.le hBb.le hb0 (hb0.trans hBb.le)]
+  exact h₅ _ hDs hfix
+
 
 /-! ### `SU(n)`: traceless fields stay traceless -/
 
