@@ -8,15 +8,17 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 
 /-!
-# Fourier coefficients on the torus: linearity and modulation
+# Fourier coefficients on the torus: linearity
 
 For integrable functions on `UnitAddTorus d = (ℝ/ℤ)^d`:
 
 * `UnitAddTorus.mFourierCoeff_add`, `UnitAddTorus.mFourierCoeff_sub`,
   `UnitAddTorus.mFourierCoeff_neg`: the coefficients are additive;
-* `UnitAddTorus.mFourierCoeff_comp_continuousLinearMap`: `(L ∘ f)^(n) = L (f̂(n))`;
-* `UnitAddTorus.mFourierCoeff_mFourier_smul`: modulation shifts the coefficients,
-  `(e_v f)^(n) = f̂(n - v)` (no integrability needed).
+* `UnitAddTorus.mFourierCoeff_comp_continuousLinearMap`: `(L ∘ f)^(n) = L (f̂(n))`.
+
+Modulation (`UnitAddTorus.mFourierCoeff_mFourier_smul`) and the continuous difference
+(`UnitAddTorus.mFourierCoeff_sub_of_continuous`) are in
+`GibbsMeasure/Mathlib/Analysis/Fourier/AddCircleMultiSeries`.
 
 Searched (pin `d13f23b7`): `Mathlib/Analysis/Fourier/AddCircleMulti.lean` (`mFourierCoeff` and
 `mFourierCoeffOn` only for `L²` functions through `mFourierBasis`); the one-variable
@@ -64,13 +66,5 @@ theorem mFourierCoeff_comp_continuousLinearMap [CompleteSpace E] [CompleteSpace 
     mFourierCoeff (fun x ↦ L (f x)) n = L (mFourierCoeff f n) := by
   simp only [mFourierCoeff, ← L.map_smul]
   exact L.integral_comp_comm (integrable_mFourier_smul hf _)
-
-/-- **Modulation shifts the Fourier coefficients**: `(e_v f)^(n) = f̂(n - v)`. -/
-theorem mFourierCoeff_mFourier_smul (f : UnitAddTorus d → E) (v n : d → ℤ) :
-    mFourierCoeff (fun x ↦ mFourier v x • f x) n = mFourierCoeff f (n - v) := by
-  simp only [mFourierCoeff, smul_smul]
-  congr 1
-  funext x
-  rw [← mFourier_add, neg_sub, sub_eq_neg_add]
 
 end UnitAddTorus

@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberDirac.FreeKernel
+public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMultiSeries
 
 /-!
 # Decay of the free chamber Green kernel
