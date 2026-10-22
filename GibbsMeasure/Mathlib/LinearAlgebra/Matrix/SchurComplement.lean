@@ -24,6 +24,10 @@ idempotent and `R^ι = ran P ⊕ ran Q`, `Q = 1 - P`, with `ran P ≅ R^κ` thro
   (`mul_sub_splitHeavyInverse_mul`, `mul_mul_sub_splitHeavyInverse_mul`): `B` is the operator of
   `A` on the solutions of `Q A u = 0`, parametrized by `J' u`.
 
+If also `B` is invertible, then `A` is, with `A⁻¹ = (J - H A J) B⁻¹ (J' - J' A H) + H`
+(`mul_eq_one_of_splitSchur`); expanded with `L = J B⁻¹ J'`, `R = H A P`, `R' = P A H`:
+`A⁻¹ - L = -L R' - R L + R L R' + H` (`inv_sub_eq_of_splitSchur`).
+
 For the block decomposition `A = [[A_ll, A_lh], [A_hl, A_hh]]` in a basis adapted to the splitting
 this is the usual Schur complement `A_ll - A_lh A_hh⁻¹ A_hl`.
 
@@ -157,6 +161,47 @@ theorem mul_mul_sub_splitHeavyInverse_mul :
     _ = J * splitSchur J J' A := by
         rw [hQ, add_zero, splitSchur]
         simp only [Matrix.mul_sub, Matrix.mul_assoc]
+
+/-- **The inverse through the Schur complement**: if `Q A Q + P` and `B = splitSchur J J' A` are
+invertible, then `A` is, with `A⁻¹ = (J - H A J) B⁻¹ (J' - J' A H) + H`. -/
+theorem mul_eq_one_of_splitSchur (hB : IsUnit (splitSchur J J' A).det) :
+    A * ((J - splitHeavyInverse J J' A * A * J) * (splitSchur J J' A)⁻¹ *
+      (J' - J' * A * splitHeavyInverse J J' A) + splitHeavyInverse J J' A) = 1 := by
+  have h1 := mul_mul_sub_splitHeavyInverse_mul hJ hA
+  have h2 := one_sub_mul_mul_splitHeavyInverse hJ hA
+  rw [Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h1, Matrix.mul_assoc J,
+    mul_nonsing_inv _ hB, Matrix.mul_one, Matrix.mul_sub]
+  calc J * J' - J * (J' * A * splitHeavyInverse J J' A) + A * splitHeavyInverse J J' A
+      = J * J' + (1 - J * J') * A * splitHeavyInverse J J' A := by
+        simp only [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc]
+        abel
+    _ = 1 := by rw [h2]; abel
+
+/-- **The inverse through the Schur complement, expanded**: with `P = J J'`, `L = J B⁻¹ J'`,
+`R = H A P`, `R' = P A H`, `A⁻¹ - L = -L R' - R L + R L R' + H`. -/
+theorem inv_sub_eq_of_splitSchur (hB : IsUnit (splitSchur J J' A).det) :
+    A⁻¹ - J * (splitSchur J J' A)⁻¹ * J' =
+      -(J * (splitSchur J J' A)⁻¹ * J' * (J * J' * A * splitHeavyInverse J J' A)) -
+        splitHeavyInverse J J' A * A * (J * J') * (J * (splitSchur J J' A)⁻¹ * J') +
+        splitHeavyInverse J J' A * A * (J * J') * (J * (splitSchur J J' A)⁻¹ * J') *
+          (J * J' * A * splitHeavyInverse J J' A) + splitHeavyInverse J J' A := by
+  rw [inv_eq_right_inv (mul_eq_one_of_splitSchur hJ hA hB)]
+  set H := splitHeavyInverse J J' A
+  set Bi := (splitSchur J J' A)⁻¹
+  have e1 : J * Bi * J' * (J * J' * A * H) = J * Bi * J' * A * H := by
+    simp only [← Matrix.mul_assoc]
+    rw [Matrix.mul_assoc (J * Bi) J' J, hJ, Matrix.mul_one]
+  have e2 : H * A * (J * J') * (J * Bi * J') = H * A * J * Bi * J' := by
+    simp only [← Matrix.mul_assoc]
+    rw [Matrix.mul_assoc (H * A * J) J' J, hJ, Matrix.mul_one]
+  have e3 : H * A * (J * J') * (J * Bi * J') * (J * J' * A * H) =
+      H * A * J * Bi * J' * A * H := by
+    rw [e2]
+    simp only [← Matrix.mul_assoc]
+    rw [Matrix.mul_assoc (H * A * J * Bi) J' J, hJ, Matrix.mul_one]
+  rw [e1, e3, e2]
+  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
+  abel
 
 end Split
 

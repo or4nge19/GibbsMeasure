@@ -32,9 +32,9 @@ ball) and the phase `s θ`, `θ = intPhase Θ`:
   coefficient of the symbol calculus is the proper-time transform of the coefficient of `s²` of
   the heat trace per cell of the operator (`logDetCoeff_eq_properTime`).
 
-The interchange of the `s`-expansion with the proper-time integral for the operator
-`log det (H_s + m)` per cell (which needs the spectral bound of `H_s` from below, uniformly in
-`σ`) is not formalised here; the statement above is the proper-time form.
+The interchange of the `s`-expansion with the proper-time integral, for the proper-time
+logarithmic determinant per cell of `H_s + m`, is `MagneticLogDet.lean`
+(`exists_abs_properTimeLogDet_sub_logDetCoeff_le`).
 -/
 @[expose] public section
 

@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter
 public import GibbsMeasure.Mathlib.Analysis.Analytic.Remainder
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpSubOne
 
 /-!
 # The local logarithm under conjugation by exponentials, jointly
@@ -76,26 +77,6 @@ end NormedSpace
 namespace NormedSpace
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
-
-/-- **The exponential is within `e^{‖x‖} - 1` of `1`.** -/
-theorem norm_exp_sub_one_le (x : A) : ‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1 := by
-  have hs : Summable fun n : ℕ ↦ ((n ! : ℂ)⁻¹) • x ^ n := expSeries_summable' (𝕂 := ℂ) x
-  have hns : Summable fun n : ℕ ↦ ‖((n ! : ℂ)⁻¹) • x ^ n‖ := norm_expSeries_summable' (𝕂 := ℂ) x
-  have he : exp x - 1 = ∑' n : ℕ, (((n + 1) ! : ℂ)⁻¹) • x ^ (n + 1) := by
-    rw [congrFun (exp_eq_tsum ℂ) x, hs.tsum_eq_zero_add]
-    simp
-  have hr : Real.exp ‖x‖ - 1 = ∑' n : ℕ, ‖x‖ ^ (n + 1) / ((n + 1) ! : ℝ) := by
-    rw [Real.exp_eq_exp_ℝ, congrFun (exp_eq_tsum_div (𝔸 := ℝ)) ‖x‖,
-      (Real.summable_pow_div_factorial ‖x‖).tsum_eq_zero_add]
-    simp
-  rw [he, hr]
-  have hns' : Summable fun n : ℕ ↦ ‖(((n + 1) ! : ℂ)⁻¹) • x ^ (n + 1)‖ :=
-    (summable_nat_add_iff 1).2 hns
-  refine (norm_tsum_le_tsum_norm hns').trans (hns'.tsum_le_tsum (fun n ↦ ?_)
-    ((summable_nat_add_iff 1).2 (Real.summable_pow_div_factorial ‖x‖)))
-  rw [norm_smul, norm_inv, RCLike.norm_natCast, div_eq_inv_mul]
-  gcongr
-  exact norm_pow_le' x (Nat.succ_pos n)
 
 variable (A) in
 /-- **The local logarithm is Lipschitz near `1`**: for some `ρ > 0` it is analytic on the ball of

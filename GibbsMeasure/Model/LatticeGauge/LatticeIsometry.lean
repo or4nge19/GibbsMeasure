@@ -20,6 +20,8 @@ and the directions of one lattice as those of another, `φ (x + e i) = φ x + e'
   with the holonomy of the image the holonomy of the plaquette or its inverse, as `σ` keeps or
   reverses the order of the two directions (`plaquetteHolonomy_plaquetteEquiv`).
 
+The translations `x ↦ x + a` are such isometries (`translate`).
+
 Hence for plaquette weights invariant under inversion (the Wilson weights), the integral of the
 plaquette product over the gauge fields of one lattice is the integral over the other
 (`integral_prod_plaquette_comp_plaquetteEquiv`): a partition function does not depend on the
@@ -74,6 +76,27 @@ theorem plaquetteEquiv_apply (p : LatticePlaquette X ι) :
 theorem plaquetteEquiv_symm_apply (q : LatticePlaquette Y κ) :
     φ.plaquetteEquiv.symm q =
       .ofNe (φ.toEquiv.symm q.site) (φ.dirs.symm.injective.ne q.dir1_lt_dir2.ne) :=
+  rfl
+
+omit [LinearOrder ι] in
+/-- **The translation by `a`**, a lattice isometry of `(X, e)` onto itself with all signs `+1`:
+`x ↦ x + a`, every direction fixed. -/
+def translate (e : ι → X) (a : X) : LatticeIsometry e e :=
+  { Equiv.addRight a with
+    dirs := Equiv.refl _
+    sign := fun _ ↦ 1
+    map_add_step := fun x i ↦ by
+      change x + e i + a = x + a + _
+      rw [Units.val_one, one_zsmul, Equiv.refl_apply, add_right_comm] }
+
+omit [LinearOrder ι] in
+@[simp]
+theorem translate_apply (e : ι → X) (a x : X) : (translate e a).toEquiv x = x + a :=
+  rfl
+
+omit [LinearOrder ι] in
+@[simp]
+theorem translate_sign (e : ι → X) (a : X) (i : ι) : (translate e a).sign i = 1 :=
   rfl
 
 variable [Group G]

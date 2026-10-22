@@ -9,6 +9,10 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import GibbsMeasure.Mathlib.Analysis.Convex.Segment
+public import GibbsMeasure.Mathlib.Analysis.Convex.Topology
+public import GibbsMeasure.Mathlib.Order.Interval.Set.Disjoint
+public import GibbsMeasure.Mathlib.Topology.Connected.Basic
 
 /-!
 # Tree graphs: Bałaban's linear size is the tree length
@@ -168,15 +172,6 @@ end SimpleGraph
 
 /-! ### The subdivision graph of a network -/
 
-/-- An inner point of an inner segment is an inner point of the segment. -/
-theorem openSegment_subset_openSegment_of_mem {x y w : E} (hw : w ∈ openSegment ℝ x y) :
-    openSegment ℝ x w ⊆ openSegment ℝ x y := by
-  obtain ⟨a, b, ha, hb, hab, rfl⟩ := hw
-  rintro z ⟨c, d, hc, hd, hcd, rfl⟩
-  refine ⟨c + d * a, d * b, by positivity, by positivity, ?_, ?_⟩
-  · linear_combination d * hab + hcd
-  · rw [smul_add, smul_smul, smul_smul, ← add_assoc, ← add_smul]
-
 /-- **The subdivision graph** of a network `T` on a finite set `V` of points: two points are
 adjacent if they are distinct, lie on one segment of `T` and no point of `V` lies strictly between
 them. -/
@@ -251,39 +246,6 @@ theorem subdivisionGraph_reachable_of_mem_segment {e : E × E} (he : e ∈ T) :
     exact (ih x ⟨w, hwV⟩ hx hwseg (by rw [hw']; omega)).trans
       (ih ⟨w, hwV⟩ y hwseg hy (by rw [hw']; omega))
 
-/-- A segment is closed. -/
-theorem isClosed_segment' (x y : E) : IsClosed (segment ℝ x y) := by
-  rw [segment_eq_image_lineMap]
-  exact (isCompact_Icc.image AffineMap.lineMap_continuous).isClosed
-
-/-- **The segments of a connected network form a connected family**: any two are joined by a chain
-of segments in which consecutive ones meet. -/
-theorem reflTransGen_of_isConnected (hU : IsConnected (⋃ e ∈ T, segment ℝ e.1 e.2)) (e f : T) :
-    Relation.ReflTransGen (fun e f : T ↦
-      (segment ℝ e.1.1 e.1.2 ∩ segment ℝ f.1.1 f.1.2).Nonempty) e f := by
-  classical
-  set R := fun e f : T ↦ (segment ℝ e.1.1 e.1.2 ∩ segment ℝ f.1.1 f.1.2).Nonempty
-  by_contra hf
-  set C : Set T := {g | Relation.ReflTransGen R e g}
-  set t : Set E := ⋃ g ∈ C, segment ℝ g.1.1 g.1.2
-  set t' : Set E := ⋃ g ∈ Cᶜ, segment ℝ g.1.1 g.1.2
-  have ht : IsClosed t := (Set.toFinite C).isClosed_biUnion fun g _ ↦ isClosed_segment' _ _
-  have ht' : IsClosed t' := (Set.toFinite Cᶜ).isClosed_biUnion fun g _ ↦ isClosed_segment' _ _
-  have hcover : (⋃ e ∈ T, segment ℝ e.1 e.2) ⊆ t ∪ t' := by
-    intro x hx
-    obtain ⟨g, hg, hx⟩ := mem_iUnion₂.1 hx
-    by_cases hgC : (⟨g, hg⟩ : T) ∈ C
-    · exact .inl (mem_iUnion₂.2 ⟨⟨g, hg⟩, hgC, hx⟩)
-    · exact .inr (mem_iUnion₂.2 ⟨⟨g, hg⟩, hgC, hx⟩)
-  obtain ⟨x, -, hxt, hxt'⟩ := (isPreconnected_closed_iff.1 hU.isPreconnected) t t' ht ht'
-    hcover ⟨e.1.1, mem_iUnion₂.2 ⟨e.1, e.2, left_mem_segment ℝ _ _⟩,
-      mem_iUnion₂.2 ⟨e, Relation.ReflTransGen.refl, left_mem_segment ℝ _ _⟩⟩
-    ⟨f.1.1, mem_iUnion₂.2 ⟨f.1, f.2, left_mem_segment ℝ _ _⟩,
-      mem_iUnion₂.2 ⟨f, hf, left_mem_segment ℝ _ _⟩⟩
-  obtain ⟨g, hg, hxg⟩ := mem_iUnion₂.1 hxt
-  obtain ⟨g', hg', hxg'⟩ := mem_iUnion₂.1 hxt'
-  exact hg' (Relation.ReflTransGen.tail hg ⟨x, hxg, hxg'⟩)
-
 /-- **The subdivision graph of a connected network is connected** when `V` contains a point of
 each segment, a common point of any two meeting segments, and only points of the network. -/
 theorem subdivisionGraph_connected (hU : IsConnected (⋃ e ∈ T, segment ℝ e.1 e.2))
@@ -301,7 +263,11 @@ theorem subdivisionGraph_connected (hU : IsConnected (⋃ e ∈ T, segment ℝ e
   refine ⟨fun x y ↦ ?_⟩
   obtain ⟨e, he, hx⟩ := mem_iUnion₂.1 (hVU x x.2)
   obtain ⟨f, hf, hy⟩ := mem_iUnion₂.1 (hVU y y.2)
-  have hchain := reflTransGen_of_isConnected hU ⟨e, he⟩ ⟨f, hf⟩
+  have hU' : IsPreconnected (⋃ g : T, segment ℝ g.1.1 g.1.2) := by
+    rw [Set.iUnion_subtype]
+    exact hU.isPreconnected
+  have hchain := hU'.reflTransGen_inter_nonempty (fun g ↦ isClosed_segment _ _)
+    (fun g ↦ ⟨_, left_mem_segment ℝ _ _⟩) ⟨e, he⟩ ⟨f, hf⟩
   suffices H : ∀ g : T, Relation.ReflTransGen (fun e f : T ↦
       (segment ℝ e.1.1 e.1.2 ∩ segment ℝ f.1.1 f.1.2).Nonempty) ⟨e, he⟩ g →
       ∀ z : V, (z : E) ∈ segment ℝ g.1.1 g.1.2 → (subdivisionGraph T V).Reachable x z from
@@ -313,40 +279,6 @@ theorem subdivisionGraph_connected (hU : IsConnected (⋃ e ∈ T, segment ℝ e
     intro z hz
     obtain ⟨w, hwV, hw₁, hw₂⟩ := hVi _ (Subtype.prop _) _ (Subtype.prop _) hgh
     exact (ih ⟨w, hwV⟩ hw₁).trans (hreach _ (Subtype.prop _) ⟨w, hwV⟩ z hw₂ hz)
-
-/-- Two open intervals of the line, neither containing an endpoint of the other, are disjoint or
-have the same endpoints. -/
-theorem disjoint_Ioo_or_eq {s₁ t₁ s₂ t₂ : ℝ} (h₁ : s₁ ≠ t₁) (h₂ : s₂ ≠ t₂)
-    (hs₂ : s₂ ∉ Ioo (min s₁ t₁) (max s₁ t₁)) (ht₂ : t₂ ∉ Ioo (min s₁ t₁) (max s₁ t₁))
-    (hs₁ : s₁ ∉ Ioo (min s₂ t₂) (max s₂ t₂)) (ht₁ : t₁ ∉ Ioo (min s₂ t₂) (max s₂ t₂)) :
-    Disjoint (Ioo (min s₁ t₁) (max s₁ t₁)) (Ioo (min s₂ t₂) (max s₂ t₂)) ∨
-      (s₁ = s₂ ∧ t₁ = t₂) ∨ (s₁ = t₂ ∧ t₁ = s₂) := by
-  by_cases hd : Disjoint (Ioo (min s₁ t₁) (max s₁ t₁)) (Ioo (min s₂ t₂) (max s₂ t₂))
-  · exact .inl hd
-  right
-  obtain ⟨x, ⟨hx₁, hx₂⟩, hx₃, hx₄⟩ := Set.not_disjoint_iff.1 hd
-  simp only [mem_Ioo, not_and_or, not_lt] at hs₂ ht₂ hs₁ ht₁
-  rcases lt_or_gt_of_ne h₁ with h₁ | h₁ <;> rcases lt_or_gt_of_ne h₂ with h₂ | h₂
-  · rw [min_eq_left h₁.le, max_eq_right h₁.le] at *
-    rw [min_eq_left h₂.le, max_eq_right h₂.le] at *
-    left; constructor
-    · rcases hs₂ with h | h <;> rcases hs₁ with h' | h' <;> linarith
-    · rcases ht₂ with h | h <;> rcases ht₁ with h' | h' <;> linarith
-  · rw [min_eq_left h₁.le, max_eq_right h₁.le] at *
-    rw [min_eq_right h₂.le, max_eq_left h₂.le] at *
-    right; constructor
-    · rcases ht₂ with h | h <;> rcases hs₁ with h' | h' <;> linarith
-    · rcases hs₂ with h | h <;> rcases ht₁ with h' | h' <;> linarith
-  · rw [min_eq_right h₁.le, max_eq_left h₁.le] at *
-    rw [min_eq_left h₂.le, max_eq_right h₂.le] at *
-    right; constructor
-    · rcases ht₂ with h | h <;> rcases hs₁ with h' | h' <;> linarith
-    · rcases hs₂ with h | h <;> rcases ht₁ with h' | h' <;> linarith
-  · rw [min_eq_right h₁.le, max_eq_left h₁.le] at *
-    rw [min_eq_right h₂.le, max_eq_left h₂.le] at *
-    left; constructor
-    · rcases hs₂ with h | h <;> rcases hs₁ with h' | h' <;> linarith
-    · rcases ht₂ with h | h <;> rcases ht₁ with h' | h' <;> linarith
 
 /-- The length of an edge of a drawn graph. -/
 def edgeLength {V : Finset E} : Sym2 V → ℝ≥0∞ :=
