@@ -177,6 +177,22 @@ theorem smearedAction_gaugeReflAt [NeZero N] (ε : ℝ) (k : Fin (d + 1))
   rw [hm, periodise_add]
   exact (periodise_comp_update_neg _ F k _).symm
 
+/-- **Linearity in the test function** ([Y] Lemma 4.6): `𝒪(F + G) = 𝒪(F) + 𝒪(G)` for compactly
+supported `F`, `G`. -/
+theorem smearedAction_add [NeZero N] {ε : ℝ} (hε : 0 < ε) {F F' : (Fin (d + 1) → ℝ) → ℝ}
+    (hF : HasCompactSupport F) (hF' : HasCompactSupport F')
+    (U : LatticeLink (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1)) → G) :
+    smearedAction ρ ε N (F + F') U = smearedAction ρ ε N F U + smearedAction ρ ε N F' U := by
+  have hP : 0 < ε * (2 * N) := mul_pos hε (by have := NeZero.pos N; positivity)
+  simp only [smearedAction, periodise_add_of_hasCompactSupport hP hF hF', Pi.add_apply, add_mul,
+    Finset.sum_add_distrib]
+
+/-- `𝒪(c F) = c 𝒪(F)`. -/
+theorem smearedAction_smul [NeZero N] (ε c : ℝ) (F : (Fin (d + 1) → ℝ) → ℝ)
+    (U : LatticeLink (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1)) → G) :
+    smearedAction ρ ε N (c • F) U = c * smearedAction ρ ε N F U := by
+  simp only [smearedAction, periodise_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+
 variable [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
 
 theorem measurable_plaquetteCost (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n' n' ℂ) i j)
