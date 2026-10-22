@@ -949,4 +949,80 @@ theorem norm_cornerGreen_apply_le (hgeom : IsMultiscaleGeometry L k Ω) (ha : 0 
 
 end Coarse
 
+/-! ### The lower bound of `Q' G' Q'*` -/
+
+section CornerLower
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ} {o : List ι}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+
+/-- `⟨f, A G Aᴴ f⟩ = ⟨Aᴴ f, G Aᴴ f⟩`. -/
+theorem star_dotProduct_mul_mul_conjTranspose_mulVec {α β : Type*} [Fintype α] [Fintype β]
+    (A : Matrix α β ℂ) (G : Matrix β β ℂ) (f : α → ℂ) :
+    star f ⬝ᵥ ((A * G * Aᴴ) *ᵥ f) = star (Aᴴ *ᵥ f) ⬝ᵥ (G *ᵥ (Aᴴ *ᵥ f)) := by
+  rw [show (A * G * Aᴴ) *ᵥ f = A *ᵥ (G *ᵥ (Aᴴ *ᵥ f)) by
+    rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc], dotProduct_mulVec, star_mulVec,
+    conjTranspose_conjTranspose]
+
+/-- The extension by zero of a coarse field to all sites with a colour. -/
+noncomputable def cornerExtend (S : Finset (ι → ZMod n)) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (f : CornerIndex L k Ω S κ → ℂ) : (ι → ZMod n) × κ → ℂ :=
+  fun b ↦ if hb : layerCorner L k Ω b.1 = b.1 ∧ b.1 ∈ S then f ⟨b, hb⟩ else 0
+
+omit [DecidableEq κ] in
+/-- Sums over the coarse indices are sums over all indices of the extension by zero. -/
+theorem sum_cornerExtend (S : Finset (ι → ZMod n)) (f : CornerIndex L k Ω S κ → ℂ)
+    (G : (ι → ZMod n) × κ → ℂ → ℝ) (hG : ∀ b, G b 0 = 0) :
+    ∑ i, G i.1 (f i) = ∑ b, G b (cornerExtend S L k Ω f b) := by
+  calc ∑ i, G i.1 (f i) = ∑ i : CornerIndex L k Ω S κ, G i.1 (cornerExtend S L k Ω f i.1) :=
+        Finset.sum_congr rfl fun i _ ↦ by simp [cornerExtend, i.2]
+    _ = ∑ b ∈ univ.filter (fun b : (ι → ZMod n) × κ ↦ layerCorner L k Ω b.1 = b.1 ∧ b.1 ∈ S),
+          G b (cornerExtend S L k Ω f b) :=
+        (Finset.sum_subtype _ (fun b ↦ by simp) (fun b ↦ G b (cornerExtend S L k Ω f b))).symm
+    _ = _ := Finset.sum_subset (Finset.filter_subset _ _) fun b _ hb ↦ by
+        have : ¬ (layerCorner L k Ω b.1 = b.1 ∧ b.1 ∈ S) := by simpa using hb
+        simp [cornerExtend, this, hG]
+
+omit [DecidableEq κ] [NeZero n] in
+theorem cellTest_smul (c : ι → ZMod n) (r : ℂ) (h : EuclideanSpace ℂ κ) :
+    cellTest o L k Ω U c (r • h) = r • cellTest o L k Ω U c h := by
+  funext x
+  simp only [cellTest, map_smul, Pi.smul_apply, smul_comm r]
+
+/-- The field of the test fields of the cells, as a vector of components. -/
+noncomputable def testVector (o : List ι) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (lam : (ι → ZMod n) → ℝ) (F : (ι → ZMod n) × κ → ℂ) : (ι → ZMod n) × κ → ℂ :=
+  fun b ↦ (∑ c, (lam c : ℂ) • cellTest o L k Ω U c (WithLp.toLp 2 fun i ↦ F (c, i)) b.1) b.2
+
+omit [DecidableEq κ] in
+theorem euclideanField_testVector (lam : (ι → ZMod n) → ℝ) (F : (ι → ZMod n) × κ → ℂ) :
+    euclideanField (testVector o L k Ω U lam F) =
+      fun x ↦ ∑ c, (lam c : ℂ) • cellTest o L k Ω U c (WithLp.toLp 2 fun i ↦ F (c, i)) x := by
+  funext x
+  rfl
+
+/-- **The axial cell sum of the test vector**: `(Q v)(b) = λ_c (∑ χ_c) F(b)`, `c = b.1`, if `F`
+vanishes at the sites that are not corners. -/
+theorem layerCellSumMatrix_mulVec_testVector (hgeom : IsMultiscaleGeometry L k Ω)
+    (lam : (ι → ZMod n) → ℝ) {F : (ι → ZMod n) × κ → ℂ}
+    (hF : ∀ b, layerCorner L k Ω b.1 ≠ b.1 → F b = 0) (b : (ι → ZMod n) × κ) :
+    (layerCellSumMatrix o L k Ω U *ᵥ testVector o L k Ω U lam F) b =
+      ((lam b.1 * ∑ x, cellProfile L k Ω b.1 x : ℝ) : ℂ) * F b := by
+  obtain ⟨c, i⟩ := b
+  rw [layerCellSumMatrix_mulVec, euclideanField_testVector]
+  by_cases hc : layerCorner L k Ω c = c
+  · rw [sum_layerTransport_sum_cellTest hgeom hc lam _ fun c' hc' ↦ by
+      ext j; simp [hF (c', j) hc']]
+    simp
+  · have hempty : univ.filter (fun x ↦ layerCorner L k Ω x = c) = ∅ := by
+      ext x
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+      intro hx
+      exact hc (hx ▸ layerCorner_layerCorner hgeom.one_le hgeom.nested hgeom.block x)
+    rw [hempty, Finset.sum_empty, hF (c, i) hc]
+    simp
+
+end CornerLower
+
 end LatticeGauge.Multiscale
