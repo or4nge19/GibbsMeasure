@@ -278,7 +278,9 @@ Hessian kernel `K_σ = Re hessHeat (feynmanFamily q c).herm σ` of the Hermitian
 family at abelian backgrounds; the gluon logarithmic determinant coefficient is
 `-∫_0^∞ σ⁻¹ e^{-mσ} cf(K_σ, f) dσ`. -/
 theorem exists_feynman_hessHeat (q c : ℝ) {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) :
-    ∃ J : KJet ι ι, (∀ κ, symb J.k₁ κ = gluonH1 q f κ) ∧
+    ∃ J : KJet ι ι, (∀ κ, symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1) ∧
+      (∃ r : ℕ, ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r) ∧
+      (∀ κ, symb J.k₁ κ = gluonH1 q f κ) ∧
       (∀ κ, symb J.k₂ κ = gluonH2 q c f κ) ∧
       (∀ σ : ℝ, (heatCoeff (fun a b ↦ q / 2 * f a b) J σ 2).re =
         cfCoeffD (fun b b' ↦ (hessHeat (feynmanFamily q c).herm σ b b').re) f) ∧
@@ -320,9 +322,9 @@ theorem exists_feynman_hessHeat (q c : ℝ) {f : ι → ι → ℝ} (hf : ∀ a 
     exact re_heatCoeff_two_eq_cfCoeffD (isCovariant_feynmanFamily q c).herm f J hJ
       (fun s _ ↦ by rw [heq s]; exact hsupp s) (fun s hs ↦ by rw [heq s]; exact hB s hs) hR hv
       hγ hΓ0 hΓ σ
-  refine ⟨J, hJ1, hJ2, hcf, fun m hm ↦ ?_⟩
   have h₀ (κ : ι → ℝ) : symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1 := by
     rw [h0, hsymb 0, zero_smul, gluonSymbol_zero]
+  refine ⟨J, h₀, ⟨r, hJ⟩, hJ1, hJ2, hcf, fun m hm ↦ ?_⟩
   have := logDetCoeff_eq_properTime_heatCoeff _ hΘ J h₀ hJ hm
   rw [show symb J.k₁ = gluonH1 q f from funext hJ1,
     show symb J.k₂ = gluonH2 q c f from funext hJ2] at this
@@ -363,8 +365,8 @@ theorem sectorReference_eq_hessHeat (q c : ℝ) {f : ι → ι → ℝ} (hf : �
           cfCoeffD (fun b b' ↦ (hessHeat (feynmanFamily q c).herm σ b b').re) f) -
         q ^ 2 * ∫ σ in Set.Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(η ^ 2 * σ)) *
           cfCoeffD (fun b b' ↦ (hessHeat (ghostFamily ι) σ b b').re) f := by
-  obtain ⟨-, -, -, -, hgl⟩ := exists_feynman_hessHeat q c hf
-  obtain ⟨-, -, -, -, hgh⟩ := exists_ghost_hessHeat (ι := ι) q hf
+  obtain ⟨-, -, -, -, -, -, hgl⟩ := exists_feynman_hessHeat q c hf
+  obtain ⟨-, -, -, -, -, -, hgh⟩ := exists_ghost_hessHeat (ι := ι) q hf
   rw [sectorReference, hgl _ (by positivity), hgh _ (by positivity)]
   have e : ∫ σ in Set.Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(η ^ 2 * σ)) *
       cfCoeffD (fun b b' ↦ (hessHeat (ghostFamily ι) σ b b').re) (q • f) =

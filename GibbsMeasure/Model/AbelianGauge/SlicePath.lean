@@ -35,6 +35,8 @@ construction: the electric factors become translation kernels on `G` between con
 * `lintegral_eq_lintegral_slicePath`, and for complex observables
   `integral_eq_integral_slicePath`, from the identity of measures
   `map_withDensity_eq_map_withDensity_slicePath`.
+* `integral_eq_integral_slicePath_cfibreDensity`: the same with complex electric factors `hₜ` and
+  their complex fibre densities (`cfibreDensity`), through the nonnegative parts of the `hₜ`.
 
 ## References
 
@@ -404,6 +406,147 @@ theorem integral_eq_integral_slicePath [Fintype T] [Fintype Y] (hr : 0 < r)
     dsimp only
     rw [ENNReal.toReal_prod, Complex.real_smul, mul_comm]
   rw [← hL, ← hR, hmeq]
+
+theorem measurable_slicePath_step [Finite Y] (hr : 0 < r) (t : T) :
+    Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)) := by
+  have := Fintype.ofFinite Y
+  have hsub := measurable_sub_configuration (e := e') (k := 1) hr.ne'
+  have h1 : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      p.1 (t + τ) - p.1 t :=
+    hsub.comp (f := fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      (p.1 (t + τ), p.1 t)) (by fun_prop)
+  have h2 : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
+      realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)) :=
+    (measurable_realShift (e := e') (r := r) (k := 1)).comp
+      ((coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable.comp
+        (Measurable.of_eval fun v ↦ (measurable_pi_apply (t, v)).comp measurable_snd))
+  exact hsub.comp (h1.prodMk h2)
+
+/-- **The configuration integral as a path integral, with complex electric factors** ([LP] §5.1;
+the twisted electric kernels of [TP] `eq:interacting-zero-flux-Bloch`): for measurable `Ψ` and
+measurable complex `hₜ` with finite `‖hₜ‖^♯`, if `‖Ψ‖ ∏ₜ ‖hₜ(F^el_t)‖` has finite integral, then
+
+`∫ Ψ(s, [a]) ∏ₜ hₜ(F^el_t) = ∫_{(s, a)} Ψ(s, [a]) ∏ₜ hₜ^♯(s_{t + τ} - s_t - [d a_t, 0])`,
+
+with the complex fibre densities `cfibreDensity`. The nonnegative parts of the `hₜ`
+(`Complex.nnPart`) reduce it to `integral_eq_integral_slicePath`. -/
+theorem integral_eq_integral_slicePath_cfibreDensity [Fintype T] [Fintype Y] (hr : 0 < r)
+    {Ψ : (T → Configuration e' r 1) × (T → CubicalCell Y (Fin n) 0 → AddCircle r) → ℂ}
+    (hΨ : Measurable Ψ) {h : T → (CubicalCell Y (Fin n) 1 → ℝ) → ℂ}
+    (hh : ∀ t, Measurable (h t)) (hfd : ∀ t c, fibreDensity e' r 1 (fun x ↦ ‖h t x‖ₑ) c ≠ ∞)
+    (hint : ∫⁻ c : Configuration (timeSteps τ e') r 1,
+      ‖Ψ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c)‖ₑ *
+        ∏ t, ‖h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c))‖ₑ ≠ ∞) :
+    ∫ c : Configuration (timeSteps τ e') r 1,
+        Ψ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c) *
+          ∏ t, h t (temporalSlice t (fieldStrength (timeSteps τ e') r 1 c)) =
+      ∫ p, Ψ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r)) * ∏ t, cfibreDensity e' r 1 (h t)
+          (p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))
+        ∂((Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+          (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) := by
+  classical
+  set P : T → Fin 4 → (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞ :=
+    fun t j x ↦ Complex.nnPart (h t x) j with hPdef
+  have hPm : ∀ t j, Measurable (P t j) := fun t j ↦ (Complex.measurable_nnPart j).comp (hh t)
+  have hPfin : ∀ t j x, P t j x ≠ ∞ := fun t j x ↦ Complex.nnPart_ne_top _ _
+  have hPle : ∀ t j x, P t j x ≤ ‖h t x‖ₑ := fun t j x ↦ Complex.nnPart_le_enorm _ _
+  have hPfd : ∀ t j c, fibreDensity e' r 1 (P t j) c ≠ ∞ := fun t j c ↦
+    ne_top_of_le_ne_top (hfd t c) (fibreDensity_mono hr.ne' (hPle t j) c)
+  set sl : Configuration (timeSteps τ e') r 1 →
+      (T → Configuration e' r 1) × (T → CubicalCell Y (Fin n) 0 → AddCircle r) :=
+    fun c ↦ ((fun t ↦ configurationSlice τ e' r 1 t c), fun t ↦ temporalPhase τ e' r t c)
+  have hsl : Measurable sl :=
+    (Measurable.of_eval fun t ↦ measurable_configurationSlice t).prodMk
+      (Measurable.of_eval fun t ↦ measurable_temporalPhase t)
+  set E : T → Configuration (timeSteps τ e') r 1 → CubicalCell Y (Fin n) 1 → ℝ :=
+    fun t c ↦ temporalSlice t (fieldStrength (timeSteps τ e') r 1 c)
+  have hE : ∀ t, Measurable (E t) := fun t ↦ measurable_temporalSlice_fieldStrength t
+  set pr : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) →
+      (T → Configuration e' r 1) × (T → CubicalCell Y (Fin n) 0 → AddCircle r) :=
+    fun p ↦ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r))
+  have hpr : Measurable pr :=
+    measurable_fst.prodMk (Measurable.of_eval fun t ↦ Measurable.of_eval fun v ↦
+      AddCircle.measurable_mk'.comp ((measurable_pi_apply (t, v)).comp measurable_snd))
+  set x : T → (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) →
+      Configuration e' r 1 :=
+    fun t p ↦ p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v))
+  have hx : ∀ t, Measurable (x t) := fun t ↦ measurable_slicePath_step hr t
+  set μP := (Measure.pi fun _ : T ↦ (volume : Measure (Configuration e' r 1))).prod
+    (Measure.pi fun _ : T × CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)
+  -- the expansions into the nonnegative parts
+  have hexpL : ∀ c, Ψ (sl c) * ∏ t, h t (E t c) = ∑ f : T → Fin 4,
+      (∏ t, Complex.nnPartCoeff (f t)) *
+        (Ψ (sl c) * ((∏ t, (P t (f t) (E t c)).toReal : ℝ) : ℂ)) := fun c ↦ by
+    conv_lhs => rw [show (∏ t, h t (E t c)) = ∏ t, ∑ j, Complex.nnPartCoeff j *
+        ((P t j (E t c)).toReal : ℂ) from Finset.prod_congr rfl fun t _ ↦
+          (Complex.sum_nnPartCoeff_mul_nnPart _).symm]
+    rw [Fintype.prod_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun f _ ↦ ?_
+    rw [Finset.prod_mul_distrib, Complex.ofReal_prod]
+    ring
+  have hexpR : ∀ p, Ψ (pr p) * ∏ t, cfibreDensity e' r 1 (h t) (x t p) = ∑ f : T → Fin 4,
+      (∏ t, Complex.nnPartCoeff (f t)) *
+        (Ψ (pr p) * ((∏ t, (fibreDensity e' r 1 (P t (f t)) (x t p)).toReal : ℝ) : ℂ)) :=
+    fun p ↦ by
+      conv_lhs => rw [show (∏ t, cfibreDensity e' r 1 (h t) (x t p)) = ∏ t, ∑ j,
+          Complex.nnPartCoeff j * ((fibreDensity e' r 1 (P t j) (x t p)).toReal : ℂ) from
+        Finset.prod_congr rfl fun t _ ↦ cfibreDensity_eq_sum_nnPart hr.ne' _ (hfd t _)]
+      rw [Fintype.prod_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun f _ ↦ ?_
+      rw [Finset.prod_mul_distrib, Complex.ofReal_prod]
+      ring
+  -- integrability of the terms
+  have hnormL : ∀ (f : T → Fin 4) c,
+      ‖Ψ (sl c) * ((∏ t, (P t (f t) (E t c)).toReal : ℝ) : ℂ)‖ₑ =
+        ‖Ψ (sl c)‖ₑ * ∏ t, P t (f t) (E t c) := fun f c ↦ by
+    rw [enorm_mul, enorm_complex_ofReal, abs_of_nonneg (Finset.prod_nonneg fun t _ ↦
+      ENNReal.toReal_nonneg), ENNReal.ofReal_prod_of_nonneg fun t _ ↦ ENNReal.toReal_nonneg]
+    simp only [ENNReal.ofReal_toReal (hPfin _ _ _)]
+  have hintL : ∀ f : T → Fin 4, Integrable fun c ↦
+      Ψ (sl c) * ((∏ t, (P t (f t) (E t c)).toReal : ℝ) : ℂ) := fun f ↦ by
+    refine ⟨((hΨ.comp hsl).mul (Complex.measurable_ofReal.comp (Finset.measurable_prod _
+      fun t _ ↦ ((hPm t (f t)).comp (hE t)).ennreal_toReal))).aestronglyMeasurable, ?_⟩
+    refine (lintegral_mono fun c ↦ ?_).trans_lt hint.lt_top
+    rw [hnormL]
+    exact mul_le_mul_right (Finset.prod_le_prod fun t _ ↦ hPle t (f t) _) _
+  have hintR : ∀ f : T → Fin 4, Integrable (fun p ↦
+      Ψ (pr p) * ((∏ t, (fibreDensity e' r 1 (P t (f t)) (x t p)).toReal : ℝ) : ℂ)) μP :=
+    fun f ↦ by
+      refine ⟨((hΨ.comp hpr).mul (Complex.measurable_ofReal.comp (Finset.measurable_prod _
+        fun t _ ↦ ((measurable_fibreDensity (hPm t (f t))).comp (hx t)).ennreal_toReal))
+        ).aestronglyMeasurable, ?_⟩
+      have hΨ' : Measurable (Function.uncurry fun (s : T → Configuration e' r 1)
+          (θ : T → CubicalCell Y (Fin n) 0 → AddCircle r) ↦ ‖Ψ (s, θ)‖ₑ) := hΨ.enorm
+      have hpath := lintegral_eq_lintegral_slicePath (τ := τ) hr hΨ'
+        (h := fun t ↦ P t (f t)) fun t ↦ hPm t (f t)
+      rw [← lintegral_prod _ (measurable_slicePath_integrand (τ := τ) hr hΨ'
+        fun t ↦ hPm t (f t)).aemeasurable] at hpath
+      have heq : ∀ p, ‖Ψ (pr p) * ((∏ t, (fibreDensity e' r 1 (P t (f t)) (x t p)).toReal : ℝ) :
+          ℂ)‖ₑ = ‖Ψ (pr p)‖ₑ * ∏ t, fibreDensity e' r 1 (P t (f t)) (x t p) := fun p ↦ by
+        rw [enorm_mul, enorm_complex_ofReal, abs_of_nonneg (Finset.prod_nonneg fun t _ ↦
+          ENNReal.toReal_nonneg), ENNReal.ofReal_prod_of_nonneg fun t _ ↦ ENNReal.toReal_nonneg]
+        simp only [ENNReal.ofReal_toReal (hPfd _ _ _)]
+      change ∫⁻ p, ‖Ψ (pr p) * ((∏ t, (fibreDensity e' r 1 (P t (f t)) (x t p)).toReal : ℝ) :
+        ℂ)‖ₑ ∂μP < ∞
+      simp only [heq]
+      change ∫⁻ p, ‖Ψ (p.1, fun t v ↦ (p.2 (t, v) : AddCircle r))‖ₑ * ∏ t, fibreDensity e' r 1
+        (P t (f t)) (p.1 (t + τ) - p.1 t - realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)))
+          ∂μP < ∞
+      rw [← hpath]
+      refine (lintegral_mono fun c ↦ ?_).trans_lt hint.lt_top
+      exact mul_le_mul_right (Finset.prod_le_prod fun t _ ↦ hPle t (f t) _) _
+  -- assemble
+  change ∫ c, Ψ (sl c) * ∏ t, h t (E t c) = ∫ p, Ψ (pr p) * ∏ t,
+    cfibreDensity e' r 1 (h t) (x t p) ∂μP
+  simp only [hexpL, hexpR]
+  rw [integral_finsetSum _ fun f _ ↦ (hintL f).const_mul _,
+    integral_finsetSum _ fun f _ ↦ (hintR f).const_mul _]
+  refine Finset.sum_congr rfl fun f _ ↦ ?_
+  rw [integral_const_mul, integral_const_mul]
+  congr 1
+  exact integral_eq_integral_slicePath (τ := τ) hr hΨ (h := fun t ↦ P t (f t))
+    (fun t ↦ hPm t (f t)) (fun t ↦ hPfin t (f t)) fun t ↦ hPfd t (f t)
 
 end Path
 
