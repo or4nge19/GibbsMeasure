@@ -236,4 +236,121 @@ theorem spatialSlice_slicePullback_timeSlice
 
 end Slices
 
+/-! ### The external-field trace on the rectangular torus -/
+
+section Trace
+
+/-- **The decreasing enumeration** `j ↦ -j` of `ℤ/N`. -/
+def decreasingEquiv (N : ℕ) [NeZero N] : Fin N ≃ ZMod N :=
+  (ZMod.finEquiv N).toEquiv.trans (Equiv.neg _)
+
+theorem decreasingEquiv_finRotate (N : ℕ) [NeZero N] (j : Fin N) :
+    decreasingEquiv N (finRotate N j) + 1 = decreasingEquiv N j := by
+  rw [finRotate_apply]
+  simp only [decreasingEquiv, Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+    Equiv.neg_apply, map_add, map_one]
+  ring
+
+/-- **The partition function as an integral of a complex integrand.** -/
+theorem ofReal_toReal_shiftedPartition {Ω S : Type*} [MeasurableSpace Ω] [Fintype S]
+    (ν : Measure Ω) {F : Ω → S → ℝ} (hF : Measurable F) {w : Ω → ℝ} (hw : Measurable w)
+    (hw0 : ∀ x, 0 ≤ w x) (β : S → ℝ) :
+    ((RandomField.shiftedPartition ν F w β).toReal : ℂ) =
+      ∫ x, ((Real.exp (-(∑ s, (F x s + β s) ^ 2) / 2) * w x : ℝ) : ℂ) ∂ν := by
+  rw [RandomField.shiftedPartition, integral_complex_ofReal,
+    ← integral_eq_lintegral_of_nonneg_ae
+      (ae_of_all _ fun x ↦ mul_nonneg (Real.exp_pos _).le (hw0 x))]
+  exact ((Real.measurable_exp.comp ((Finset.measurable_sum _ fun b _ ↦
+    ((measurable_pi_apply b).comp hF |>.add_const _).pow_const 2).neg.div_const 2)).mul
+      hw).aestronglyMeasurable
+
+/-- The configuration integrals over equal steps agree. -/
+theorem integral_configuration_congr {X ι : Type*} [AddCommGroup X] [Fintype X] [LinearOrder ι]
+    [Fintype ι] {e₁ e₂ : ι → X} (h : e₁ = e₂) {r : ℝ}
+    (G : (CubicalCell X ι 2 → ℝ) → (CubicalCell X ι 1 → Circle) → ℂ) :
+    ∫ c : Configuration e₁ r 1, G (fieldStrength e₁ r 1 c) (linkField c) =
+      ∫ c : Configuration e₂ r 1, G (fieldStrength e₂ r 1 c) (linkField c) := by
+  subst h
+  rfl
+
+variable {n : ℕ} {m : Fin (n + 1) → ℕ} [∀ i, NeZero (m i)] {s : Type*} [Fintype s]
+  [DecidableEq s]
+
+open scoped InnerProductSpace in
+/-- **[LP] `eq:slab-external-trace` on the rectangular torus** in the time direction `μ`,
+`m_μ ≥ 2`: for a Hermitian Clifford family `σ`, nonnegative crossing weights `w₀, w_{n+1}`,
+`|ρ| ≤ 1`, the antiperiodic background, and a unitary frame `V` diagonalizing the time spin
+matrix `diag(σ₀, -σ₀)` with signs `ev`,
+
+`Z(β) = ((2π)^{|Y¹|/2} r^{|Y⁰|})^{m_μ} tr (∏ⱼ U_{t_j} X_{t_j} X_{t_j}⋆)`,
+
+`t_j = -j` the decreasing times, `X_t` the slice operator of the magnetic slice at `t` of the
+pulled-back field and `U_t` the translation by its electric slice. -/
+theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
+    (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ} (hρ : |ρ| ≤ 1) (M : ℝ) {r : ℝ}
+    (hr : 0 < r) (μ : Fin (n + 1)) (hm : 2 ≤ m μ) (V : unitaryGroup (s ⊕ s) ℂ)
+    {ev : s ⊕ s → ℝ}
+    (hV : star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ 0) 0 0 (-σ 0) *
+      (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) = diagonal fun a ↦ (ev a : ℂ))
+    (hev : ∀ a, ev a = 1 ∨ ev a = -1)
+    [MeasurableSpace (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))]
+    [MeasurableSingletonClass (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))]
+    {κ : Type*} (c : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r (0 + 1)
+      (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)))))
+    (β : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ) :
+    ((RandomField.shiftedPartition volume
+        (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1)
+        (chamberWeight (cubicProjHom m) σ w ρ M (cubicBackground m 1) (r := r)) β).toReal : ℂ) =
+      (((√(2 * Real.pi) ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 1) *
+          r ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 0)) ^ m μ : ℝ) : ℂ) *
+        ∑' j, ⟪c j, (List.ofFn fun i ↦
+          (sliceTranslation (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) hr
+            (realShift (sliceSteps m μ) r (0 + 1)
+              (temporalSlice (decreasingEquiv (m μ) i) (slicePullback m μ β))) :
+            Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r (0 + 1)
+              (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))) →L[ℂ]
+              Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r (0 + 1)
+                (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)))) *
+          (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s))
+              (spatialSlice (decreasingEquiv (m μ) i) (slicePullback m μ β))
+              (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+                (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+                  (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ)) ∘L
+            ContinuousLinearMap.adjoint (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s))
+              (spatialSlice (decreasingEquiv (m μ) i) (slicePullback m μ β))
+              (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+                (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+                  (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ))))).prod
+            (c j)⟫_ℂ := by
+  have hγ' : ∀ ν, (star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+      (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)).IsHermitian :=
+    isHermitian_conj (fun ν ↦ (hσ ν).fromBlocks (by simp) (hσ ν).neg) V
+  have hγγ' := clifford_conj (fromBlocks_neg_anticomm hσσ) V
+  have h1 := shiftedPartition_pullback (sliceIsometry m μ) hσ hσσ w ρ M (cubicBackground m 1) hr β
+  rw [pullbackLinkField_cubicBackground] at h1
+  refine Eq.trans (congrArg (fun z : ENNReal ↦ ((z.toReal : ℝ) : ℂ)) h1.symm) ?_
+  refine Eq.trans (ofReal_toReal_shiftedPartition volume measurable_fieldStrength
+    (measurable_normSq_det_chamberDirac_linkField (timeHom (1 : ZMod (m μ)) (sliceSteps m μ)) σ w
+      ρ M (slabBackground (sliceBackground m μ) (-1 : ZMod (m μ))))
+    (fun _ ↦ Complex.normSq_nonneg _) _) ?_
+  refine Eq.trans (integral_congr_ae (ae_of_all _ fun c ↦ ?_)) (Eq.trans
+    (integral_configuration_congr (fun_timeHom_single (1 : ZMod (m μ)) (sliceSteps m μ))
+      (G := fun F u ↦ (Real.exp (-(∑ b, (F b + slicePullback m μ β b) ^ 2) / 2) : ℂ) *
+        det (chamberDirac (timeHom (1 : ZMod (m μ)) (sliceSteps m μ))
+          (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+            (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M
+          (slabBackground (sliceBackground m μ) (-1 : ZMod (m μ)) * u)))) ?_)
+  · change ((Real.exp _ * Complex.normSq (det (chamberDirac _ σ w ρ M (_ * linkField c))) :
+      ℝ) : ℂ) = _
+    rw [Complex.ofReal_mul, ← det_chamberDirac_fromBlocks_neg_eq_normSq _ w ρ M _ hσ,
+      det_chamberDirac_conj]
+    rfl
+  · exact integral_exp_mul_det_chamberDirac_eq_trace' (1 : ZMod (m μ)) (sliceSteps m μ) hr hm
+      (decreasingEquiv (m μ)) (decreasingEquiv_finRotate _) hγ' hγγ' hV hev hw0 hwl hρ M
+      (sliceBackground m μ) (-1) (slicePullback m μ β) c
+
+end Trace
+
 end AbelianGauge
