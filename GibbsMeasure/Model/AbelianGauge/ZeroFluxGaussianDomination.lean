@@ -45,7 +45,7 @@ domination of the normalized zero-flux law ([TP] Proposition
 @[expose] public section
 
 open MeasureTheory Matrix CubicalCochain CubicalCell AffineSignedPerm Set
-open scoped InnerProductSpace
+open scoped InnerProductSpace ProbabilityTheory
 
 namespace AbelianGauge
 
@@ -463,6 +463,87 @@ theorem ae_mem_exactCurvatures_zeroFluxLaw (σ : Fin (n + 1) → Matrix s s ℂ)
     funext σ
     simp
   · exact absurd rfl hZ
+variable (m r) in
+/-- **The zero-flux sector** of the configurations of the chamber law: `fluxSector = 0` after the
+identification of the steps (`zeroFluxIndicator` is its indicator). -/
+def zeroFluxSet : Set (Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :=
+  configurationCongr r 1 (cubicProjHom_steps m) ⁻¹' {c' | fluxSector m r 1 c' = 0}
+
+theorem zeroFluxIndicator_eq_indicator :
+    zeroFluxIndicator m r = (zeroFluxSet m r).indicator 1 := by
+  funext c
+  by_cases h : c ∈ zeroFluxSet m r
+  · rw [Set.indicator_of_mem h, zeroFluxIndicator,
+      Set.indicator_of_mem (by exact h)]
+    rfl
+  · rw [Set.indicator_of_notMem h, zeroFluxIndicator,
+      Set.indicator_of_notMem (by exact h)]
+
+theorem measurableSet_zeroFluxSet : MeasurableSet (zeroFluxSet m r) :=
+  measurableSet_fluxSector_eq_zero.preimage
+    (measurePreserving_configurationCongr (cubicProjHom_steps m) 1).measurable
+
+/-- **The zero-flux law is the chamber law conditioned on the zero-flux sector**:
+`μ̄ = μ[· | k = 0]`. -/
+theorem zeroFluxLaw_eq_cond {σ : Fin (n + 1) → Matrix s s ℂ}
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
+    (hw : ∀ i, w i ≠ 0) {ρ : ℝ} (hρ : ρ ^ 2 ≠ 1) (M : ℝ) (hr : 0 < r) :
+    zeroFluxLaw σ w ρ M r =
+      (chamberLaw (cubicProjHom m) σ w ρ M (cubicBackground m 1) r)[|zeroFluxSet m r] := by
+  set F := fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1
+  set W := chamberWeight (cubicProjHom m) σ w ρ M (cubicBackground m 1) (r := r)
+  set E : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1 → ℝ :=
+    fun x ↦ Real.exp (-(∑ b, F x b ^ 2) / 2) with hE
+  set Ztot := (RandomField.shiftedPartition volume F W 0).toReal
+  set Z0 := RandomField.shiftedPartition volume F (fun x ↦ W x * zeroFluxIndicator m r x) 0
+  have hs := measurableSet_zeroFluxSet (m := m) (r := r)
+  have hZtot : 0 < Ztot := by
+    have h := integral_photonFermionWeight_pos (cubicProjHom m) σ w ρ M (cubicBackground m 1) hr
+      hσσ hw hρ
+    rwa [← toReal_shiftedPartition_photonFermion_zero] at h
+  have hZ0 : Z0 ≠ 0 := shiftedPartition_zeroFlux_zero_ne_zero hσσ hw hρ M hr
+  have hZ0' : Z0 ≠ ⊤ := (shiftedPartition_zeroFlux_lt_top σ w ρ M hr 0).ne
+  have hz0 : 0 < Z0.toReal := ENNReal.toReal_pos hZ0 hZ0'
+  have hW0 : ∀ x, 0 ≤ W x := fun x ↦ Complex.normSq_nonneg _
+  have hEW : ∀ x, 0 ≤ E x * W x := fun x ↦ mul_nonneg (Real.exp_pos _).le (hW0 x)
+  set f : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1 → ENNReal :=
+    fun x ↦ ENNReal.ofReal (E x * W x / Ztot) with hf
+  have hlaw : chamberLaw (cubicProjHom m) σ w ρ M (cubicBackground m 1) r =
+      volume.withDensity f := chamberLaw_eq_withDensity _ _ _ _ _ _
+  have hind : ∀ x, (zeroFluxSet m r).indicator f x =
+      ENNReal.ofReal Ztot⁻¹ * ENNReal.ofReal (E x * (W x * zeroFluxIndicator m r x)) := fun x ↦ by
+    by_cases h : x ∈ zeroFluxSet m r
+    · rw [Set.indicator_of_mem h, zeroFluxIndicator_eq_indicator, Set.indicator_of_mem h,
+        Pi.one_apply, mul_one, ← ENNReal.ofReal_mul (inv_nonneg.2 hZtot.le)]
+      change ENNReal.ofReal (E x * W x / Ztot) = _
+      rw [div_eq_mul_inv, mul_comm]
+    · rw [Set.indicator_of_notMem h, zeroFluxIndicator_eq_indicator, Set.indicator_of_notMem h]
+      simp
+  have hμs : chamberLaw (cubicProjHom m) σ w ρ M (cubicBackground m 1) r (zeroFluxSet m r) =
+      ENNReal.ofReal Ztot⁻¹ * Z0 := by
+    rw [hlaw, withDensity_apply _ hs, ← lintegral_indicator hs]
+    simp only [hind]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    congr 1
+    refine lintegral_congr fun x ↦ ?_
+    simp only [hE, Pi.zero_apply, add_zero]
+  have hne : (ENNReal.ofReal Ztot⁻¹ * Z0)⁻¹ ≠ ⊤ :=
+    ENNReal.inv_ne_top.2 (mul_ne_zero (ENNReal.ofReal_pos.2 (inv_pos.2 hZtot)).ne' hZ0)
+  have key : ∀ x, (ENNReal.ofReal Ztot⁻¹ * Z0)⁻¹ * (zeroFluxSet m r).indicator f x =
+      ENNReal.ofReal (E x * (W x * zeroFluxIndicator m r x) / Z0.toReal) := fun x ↦ by
+    rw [hind, ← mul_assoc]
+    conv_lhs => rw [← ENNReal.ofReal_toReal hZ0']
+    rw [← ENNReal.ofReal_mul (inv_nonneg.2 hZtot.le), ← ENNReal.ofReal_inv_of_pos
+      (mul_pos (inv_pos.2 hZtot) hz0), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    field_simp
+  rw [ProbabilityTheory.cond, hμs, hlaw, restrict_withDensity hs, ← withDensity_indicator hs,
+    ← withDensity_smul' _ _ hne, zeroFluxLaw]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, key]
+
 end Law
 
 /-! ### Gaussian domination -/

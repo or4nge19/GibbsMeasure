@@ -129,6 +129,13 @@ theorem cubicProjHom_steps :
     (fun ν ↦ cubicProjHom m (Pi.single ν 1)) = fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i)) :=
   funext fun ν ↦ cubicProjHom_single m ν
 
+omit [∀ i, NeZero (m i)] in
+theorem measurePreserving_configurationCongr {X ι : Type*} [AddCommGroup X] [Fintype X]
+    [LinearOrder ι] [Fintype ι] {e₁ e₂ : ι → X} (h : e₁ = e₂) (k : ℕ) :
+    MeasurePreserving (configurationCongr r k h) volume volume := by
+  subst h
+  exact MeasurePreserving.id _
+
 variable (m r) in
 /-- **The indicator of the zero-flux sector** (`fluxSector … = 0`) on the configurations of the
 chamber law of the rectangular torus, whose steps `cubicProjHom m (Pi.single ν 1)` are the unit
@@ -437,15 +444,9 @@ theorem measurable_slicePullback (μ : Fin (n + 1)) :
     (fun i ↦ cubicProjHom m (Pi.single i 1)) 2).continuous_of_finiteDimensional.measurable
 
 theorem measurable_zeroFluxIndicator :
-    Measurable (zeroFluxIndicator m r) := by
-  have hc : Measurable (configurationCongr r 1 (cubicProjHom_steps m)) := by
-    unfold configurationCongr
-    generalize cubicProjHom_steps m = h
-    revert h
-    generalize (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i))) = e₂
-    rintro rfl
-    exact measurable_id
-  exact (measurable_one.indicator measurableSet_fluxSector_eq_zero).comp hc
+    Measurable (zeroFluxIndicator m r) :=
+  (measurable_one.indicator measurableSet_fluxSector_eq_zero).comp
+    (measurePreserving_configurationCongr (cubicProjHom_steps m) 1).measurable
 
 instance isProbabilityMeasure_restrict_Ioc_zero_one :
     IsProbabilityMeasure ((volume : Measure ℝ).restrict (Ioc 0 1)) :=
