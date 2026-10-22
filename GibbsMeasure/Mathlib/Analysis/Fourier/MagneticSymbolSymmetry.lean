@@ -23,7 +23,9 @@ and on bilinear forms by `signedConj r θ = r θ rᵀ`.
   functional calculus are invariant under `(θ, κ) ↦ (r θ rᵀ, r κ)`.
 * `MagneticKernel.heatCoeff_two_signedConj`: **the heat coefficient of order two of a kernel jet
   with Laplacian symbol of order zero is invariant under `θ ↦ r θ rᵀ`**, when the traces
-  `tr H₂` and `tr H₁²` of the symbols of orders two and one are carried by `κ ↦ r κ`.
+  `tr H₂` and `tr H₁²` of the symbols of orders two and one are carried by `κ ↦ r κ`;
+  `MagneticKernel.heatCoeff_one_eq_zero_of_odd`: the heat coefficient of order one vanishes when
+  `tr H₁` is odd.
 -/
 
 @[expose] public section
@@ -255,5 +257,41 @@ theorem heatCoeff_two_signedConj (r : SignedPerm ι) (Θ : ι → ι → ℝ)
   simp only [Fin.isValue, Matrix.cons_val]
   rw [trace_funCalc_c₂, trace_funCalc_c₂, latticeLaplaceSymbol_smul, curvatureTerm_signedConj,
     h₁, h₂]
+
+omit [DecidableEq ι] [Fintype ι] in
+theorem SignedPerm.inl_neg_one_smul (κ : ι → ℝ) :
+    (SemidirectProduct.inl (fun _ ↦ -1) : SignedPerm ι) • κ = -κ := by
+  funext a
+  simp [smul_apply_real]
+
+/-- **The heat coefficient of order one vanishes when the trace of the symbol of order one is
+odd**: `tr H₁(-κ) = -tr H₁(κ)` and an even symbol of order zero make the Brillouin-zone integral
+of `φ'(ε) tr H₁` vanish. -/
+theorem heatCoeff_one_eq_zero_of_odd (Θ : ι → ι → ℝ) (hΘ : ∀ a b, Θ b a = -Θ a b)
+    (J : KJet ι n) (h₀ : ∀ κ, symb J.k₀ κ = (latticeLaplaceSymbol κ : ℂ) • 1) {r : ℕ}
+    (hJ : ∀ i, ∀ v ∈ (J.comp i).support, rad v ≤ r)
+    (hodd : ∀ κ, (symb J.k₁ (-κ)).trace = -(symb J.k₁ κ).trace) (σ : ℝ) :
+    heatCoeff Θ J σ 1 = 0 := by
+  have hε : ∀ κ (a : ι), LineDifferentiableAt ℝ latticeLaplaceSymbol κ (Pi.single a 1) :=
+    fun κ a ↦ (hasLineDerivAt_latticeLaplaceSymbol κ a).lineDifferentiableAt
+  have hε' : ∀ κ (a c : ι), LineDifferentiableAt ℝ (pderiv a latticeLaplaceSymbol) κ
+      (Pi.single c 1) :=
+    fun κ a c ↦ (hasLineDerivAt_pderiv_latticeLaplaceSymbol κ a c).lineDifferentiableAt
+  rw [heatCoeff_eq_integral Θ hΘ _ hε hε' J h₀ hJ σ 1]
+  simp only [Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_zero]
+  set g : (ι → ℝ) → ℂ := fun κ ↦
+    ((funCalc Θ latticeLaplaceSymbol (symb J.k₁) (symb J.k₂) (Jet3.expNeg σ)).c₁ κ).trace
+  have hg (κ : ι → ℝ) : g (-κ) = -g κ := by
+    simp only [g, funCalc, Matrix.trace_smul, smul_eq_mul, hodd]
+    rw [← SignedPerm.inl_neg_one_smul, latticeLaplaceSymbol_smul]
+    ring
+  have h := setIntegral_brillouinZone_smul (SemidirectProduct.inl (fun _ ↦ -1)) g
+  simp only [SignedPerm.inl_neg_one_smul, hg, MeasureTheory.integral_neg] at h
+  have h0 : ∫ κ in brillouinZone ι, g κ = 0 := by
+    have := congrArg (· * (1 / 2 : ℂ)) (neg_eq_iff_add_eq_zero.1 h)
+    simp only [zero_mul] at this
+    rw [← this]
+    ring
+  rw [h0, mul_zero]
 
 end MagneticKernel
