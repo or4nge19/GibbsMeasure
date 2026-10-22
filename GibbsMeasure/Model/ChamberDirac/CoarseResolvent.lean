@@ -88,7 +88,8 @@ theorem blockAverage_mul_kronecker_one (β : V → B) (φ : V → Circle) (Γ : 
 
 /-- **The pieces of the unit penalty pull back to the pieces of the fine penalty**: if `𝒬♯`
 intertwines the spin involutions, `𝒬♯ E_σ Y 𝒬 = E_σ 𝒬♯ Y 𝒬` with `Y = 1 - P_L` or `P_L`. -/
-theorem blockLift_mul_penaltyPiece_mul_blockAverage {Q : Matrix (B × s) (V × s) ℂ} {Q' : Matrix (V × s) (B × s) ℂ}
+theorem blockLift_mul_penaltyPiece_mul_blockAverage {Q : Matrix (B × s) (V × s) ℂ}
+    {Q' : Matrix (V × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ} {Sf : Matrix (V × s) (V × s) ℂ} (hS : Sf * Q' = Q' * Su)
     (P : Matrix (B × s) (B × s) ℂ) (x : Bool × Bool) :
     Q' * penaltyPiece Su 1 P x * Q = penaltyPiece Sf (Q' * Q) (Q' * P * Q) x := by
