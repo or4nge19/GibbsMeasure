@@ -395,4 +395,219 @@ theorem integral_eq_setIntegral_closedPath (hr : 0 < r) {E : Type*} [NormedAddCo
 
 end Integral
 
+/-! ### Slabs -/
+
+section Slab
+
+variable {Y : Type*} [AddCommGroup Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+
+variable (e' r L) in
+/-- **The interior variables of a slab of `L + 1` steps**: the temporal potentials and electric
+integers of its first step, and the path variables of its `L` interior times. -/
+abbrev SlabVar :=
+  ((CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) × (Fin L → TimeVar e' r)
+
+variable (e' r L) in
+/-- **The data of a slab of `L + 1` steps**: its `L + 2` slices (the lower mirror `0` and the
+upper mirror `L + 1`), and the temporal phases and electric fields of its steps. -/
+abbrev SlabData :=
+  (Fin (L + 2) → Configuration e' r 1) × (Fin (L + 1) → CubicalCell Y (Fin n) 0 → AddCircle r) ×
+    (Fin (L + 1) → CubicalCell Y (Fin n) 1 → ℝ)
+
+variable (e' r L) in
+/-- The measure of the interior variables of a slab. -/
+noncomputable abbrev slabMeasure [Fintype Y] : Measure (SlabVar e' r L) :=
+  ((Measure.pi fun _ ↦ boxMeasure₁ r).prod Measure.count).prod
+    (Measure.pi fun _ ↦ timeMeasure e' r)
+
+/-- **The path variables of the times of a slab** with the lower mirror `x`. -/
+def slabPath (x : Configuration e' r 1) (w : SlabVar e' r L) : Fin (L + 1) → TimeVar e' r :=
+  Fin.cons (x, w.1) w.2
+
+/-- **The slices of a slab** with the lower mirror `x` and the upper mirror `x'`. -/
+def slabSlices (x : Configuration e' r 1) (w : SlabVar e' r L) (x' : Configuration e' r 1) :
+    Fin (L + 2) → Configuration e' r 1 :=
+  Fin.snoc (α := fun _ ↦ Configuration e' r 1) (fun l ↦ (slabPath x w l).1) x'
+
+variable (e' r) in
+/-- **A closed slab**: every step of the slab is closed (`IsStep`). -/
+def IsClosedSlab (x : Configuration e' r 1) (w : SlabVar e' r L) (x' : Configuration e' r 1) :
+    Prop :=
+  ∀ l : Fin (L + 1), IsStep e' r (slabSlices x w x' l.castSucc) (slabSlices x w x' l.succ)
+    (slabPath x w l).2.2
+
+/-- **The data of a slab** with the mirrors `x` and `x'`: its slices, the phases of its temporal
+potentials and the electric fields of its steps. -/
+noncomputable def slabData (x : Configuration e' r 1) (w : SlabVar e' r L)
+    (x' : Configuration e' r 1) : SlabData e' r L :=
+  (slabSlices x w x', fun l v ↦ ((slabPath x w l).2.1 v : AddCircle r),
+    fun l ↦ stepField e' r (slabSlices x w x' l.castSucc) (slabSlices x w x' l.succ)
+      (slabPath x w l).2.1 (slabPath x w l).2.2)
+
+end Slab
+
+/-! ### The paths of a torus grouped by slabs -/
+
+section Torus
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] {n : ℕ} {τ : T} {e' : Fin n → Y}
+  {r : ℝ} {R L : ℕ}
+
+variable (τ) in
+/-- **The times of the slab `j`**: `e (j, l)` for `l ≤ L`, and its upper mirror `e (j, L) + τ`. -/
+def slabTime (e : Fin R × Fin (L + 1) ≃ T) (j : Fin R) : Fin (L + 2) → T :=
+  Fin.snoc (α := fun _ ↦ T) (fun l ↦ e (j, l)) (e (j, Fin.last L) + τ)
+
+omit [AddCommGroup Y] in
+theorem slabTime_castSucc (e : Fin R × Fin (L + 1) ≃ T) (j : Fin R) (l : Fin (L + 1)) :
+    slabTime τ e j l.castSucc = e (j, l) := by
+  simp [slabTime]
+
+omit [AddCommGroup Y] in
+/-- The steps of a slab go up by `τ`. -/
+theorem slabTime_succ {e : Fin R × Fin (L + 1) ≃ T}
+    (he : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ)) (j : Fin R) (l : Fin (L + 1)) :
+    slabTime τ e j l.succ = e (j, l) + τ := by
+  induction l using Fin.lastCases with
+  | last => simp [slabTime]
+  | cast l =>
+    rw [Fin.succ_castSucc, slabTime_castSucc, he]
+
+variable (τ e' r) in
+/-- **The restriction of slice data to the slab `j`**: the slices at the times of the slab, and
+the temporal phases and electric fields of its steps. -/
+def restrictSlab (e : Fin R × Fin (L + 1) ≃ T) (j : Fin R) (D : SliceData T e' r) :
+    SlabData e' r L :=
+  (fun l ↦ D.1 (slabTime τ e j l), fun l ↦ D.2.1 (e (j, l)), fun l ↦ D.2.2 (e (j, l)))
+
+/-- **The paths of the torus assembled from slabs**: the lower mirror and the interior variables
+of each slab `j`, placed at the times `e (j, ·)`. -/
+def slabAssemble (e : Fin R × Fin (L + 1) ≃ T)
+    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) : T → TimeVar e' r :=
+  fun t ↦ slabPath (q (e.symm t).1).1 (q (e.symm t).1).2 (e.symm t).2
+
+omit [AddCommGroup T] in
+theorem slabAssemble_apply (e : Fin R × Fin (L + 1) ≃ T)
+    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) (j : Fin R) (l : Fin (L + 1)) :
+    slabAssemble e q (e (j, l)) = slabPath (q j).1 (q j).2 l := by
+  simp [slabAssemble]
+
+/-- **The slices of an assembled path at the times of a slab** are the slices of the slab, with
+the lower mirror of the slab above as its upper mirror. -/
+theorem slabAssemble_slabTime {e : Fin R × Fin (L + 1) ≃ T}
+    (he : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
+    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) (j : Fin R) (m : Fin (L + 2)) :
+    (slabAssemble e q (slabTime τ e j m)).1 =
+      slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 m := by
+  induction m using Fin.lastCases with
+  | last =>
+    have h := he ((finRotate R).symm j)
+    rw [Equiv.apply_symm_apply] at h
+    simp only [slabTime, Fin.snoc_last, h, slabAssemble_apply, slabSlices]
+    rfl
+  | cast l =>
+    rw [slabTime_castSucc, slabAssemble_apply]
+    simp [slabSlices]
+
+/-- **The slab data of an assembled path** are the data of its slabs. -/
+theorem restrictSlab_pathData_slabAssemble {e : Fin R × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
+    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) (j : Fin R) :
+    restrictSlab τ e' r e j (pathData τ e' r (slabAssemble e q)) =
+      slabData (q j).1 (q j).2 (q ((finRotate R).symm j)).1 := by
+  have hs := slabAssemble_slabTime he₂ q j
+  refine Prod.ext (funext fun m ↦ hs m) (Prod.ext (funext fun l ↦ ?_) (funext fun l ↦ ?_))
+  · simp [restrictSlab, pathData, slabData, slabAssemble_apply]
+  · change stepField e' r (slabAssemble e q (e (j, l))).1 (slabAssemble e q (e (j, l) + τ)).1
+        (slabAssemble e q (e (j, l))).2.1 (slabAssemble e q (e (j, l))).2.2 = stepField e' r
+      (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.castSucc)
+      (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.succ)
+      (slabPath (q j).1 (q j).2 l).2.1 (slabPath (q j).1 (q j).2 l).2.2
+    rw [← hs l.succ, slabTime_succ he₁, ← hs l.castSucc, slabTime_castSucc, slabAssemble_apply]
+
+/-- **An assembled path is closed if and only if all its slabs are closed.** -/
+theorem isClosedPath_slabAssemble_iff {e : Fin R × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
+    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) :
+    IsClosedPath τ e' r (slabAssemble e q) ↔
+      ∀ j, IsClosedSlab e' r (q j).1 (q j).2 (q ((finRotate R).symm j)).1 := by
+  have key : ∀ j l, IsStep e' r (slabAssemble e q (e (j, l))).1
+      (slabAssemble e q (e (j, l) + τ)).1 (slabAssemble e q (e (j, l))).2.2 ↔
+      IsStep e' r (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.castSucc)
+        (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.succ)
+        (slabPath (q j).1 (q j).2 l).2.2 := fun j l ↦ by
+    rw [← slabAssemble_slabTime he₂ q j l.succ, slabTime_succ he₁,
+      ← slabAssemble_slabTime he₂ q j l.castSucc, slabTime_castSucc, slabAssemble_apply]
+  constructor
+  · intro h j l
+    exact (key j l).1 (h (e (j, l)))
+  · intro h t
+    obtain ⟨⟨j, l⟩, rfl⟩ := e.surjective t
+    exact (key j l).2 (h j l)
+
+variable (e' r L) in
+/-- **A slab as a lower mirror and interior variables**:
+`(x, w) ↦ slabPath x w`. -/
+def slabEquiv : Configuration e' r 1 × SlabVar e' r L ≃ᵐ (Fin (L + 1) → TimeVar e' r) :=
+  MeasurableEquiv.prodAssoc.symm.trans
+    (MeasurableEquiv.piFinSuccAbove (fun _ ↦ TimeVar e' r) 0).symm
+
+omit [AddCommGroup T] in
+theorem slabEquiv_apply (x : Configuration e' r 1) (w : SlabVar e' r L) :
+    slabEquiv e' r L (x, w) = slabPath x w := by
+  obtain ⟨w₁, w₂⟩ := w
+  funext l
+  induction l using Fin.cases with
+  | zero => simp [slabEquiv, slabPath, MeasurableEquiv.piFinSuccAbove]; rfl
+  | succ l => simp [slabEquiv, slabPath, MeasurableEquiv.piFinSuccAbove]; rfl
+
+omit [AddCommGroup T] in
+theorem measurePreserving_slabEquiv [Fintype Y] (hr : 0 < r) :
+    MeasurePreserving (slabEquiv e' r L)
+      ((volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
+      (Measure.pi fun _ ↦ timeMeasure e' r) := by
+  have hσ := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  exact (measurePreserving_piFinSuccAbove (fun _ ↦ timeMeasure e' r) 0).symm.comp
+    (measurePreserving_prodAssoc _ _ _).symm
+
+variable (e' r) in
+/-- **The paths of the torus grouped by slabs**, as a measurable equivalence
+(`coe_slabAssembleEquiv`: it is `slabAssemble`). -/
+def slabAssembleEquiv (e : Fin R × Fin (L + 1) ≃ T) :
+    (Fin R → Configuration e' r 1 × SlabVar e' r L) ≃ᵐ (T → TimeVar e' r) :=
+  (MeasurableEquiv.piCongrRight fun _ ↦ slabEquiv e' r L).trans
+    ((MeasurableEquiv.curry (Fin R) (Fin (L + 1)) (TimeVar e' r)).symm.trans
+      (MeasurableEquiv.piCongrLeft (fun _ ↦ TimeVar e' r) e))
+
+omit [AddCommGroup T] in
+theorem coe_slabAssembleEquiv (e : Fin R × Fin (L + 1) ≃ T) :
+    ⇑(slabAssembleEquiv e' r e) = slabAssemble e := by
+  funext q t
+  obtain ⟨⟨j, l⟩, rfl⟩ := e.surjective t
+  rw [slabAssemble_apply]
+  simp only [slabAssembleEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
+    Equiv.piCongrLeft_apply_apply]
+  simp only [MeasurableEquiv.piCongrRight, MeasurableEquiv.curry]
+  exact congrFun (slabEquiv_apply (q j).1 (q j).2) l
+
+omit [AddCommGroup T] in
+theorem measurePreserving_slabAssembleEquiv [Fintype T] [Fintype Y] (hr : 0 < r)
+    (e : Fin R × Fin (L + 1) ≃ T) :
+    MeasurePreserving (slabAssembleEquiv e' r e)
+      (Measure.pi fun _ : Fin R ↦
+        (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
+      (Measure.pi fun _ : T ↦ timeMeasure e' r) := by
+  have hσ := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have h1 := measurePreserving_pi (fun _ : Fin R ↦
+    (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
+    (fun _ ↦ Measure.pi fun _ : Fin (L + 1) ↦ timeMeasure e' r)
+    (fun _ ↦ measurePreserving_slabEquiv hr)
+  have h2 := (measurePreserving_curry_pi (Fin R) (Fin (L + 1)) (timeMeasure e' r)).symm
+  have h3 := measurePreserving_piCongrLeft (fun _ : T ↦ timeMeasure e' r) e
+  exact h3.comp (h2.comp h1)
+
+end Torus
+
 end AbelianGauge
