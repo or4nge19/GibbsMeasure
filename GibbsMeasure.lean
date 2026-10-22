@@ -12,6 +12,9 @@ public import GibbsMeasure.Mathlib.Analysis.Convex.Barycenter
 public import GibbsMeasure.Mathlib.Analysis.Convex.BarycenterJensen
 public import GibbsMeasure.Mathlib.Analysis.Convex.StrictConvexSubgradient
 public import GibbsMeasure.Mathlib.Analysis.Convex.ClosedConvexHullPi
+public import GibbsMeasure.Mathlib.Analysis.Convex.Segment
+public import GibbsMeasure.Mathlib.Analysis.Convex.Topology
+public import GibbsMeasure.Mathlib.Analysis.Convex.Slope
 public import GibbsMeasure.Mathlib.Topology.Instances.EReal
 public import GibbsMeasure.Mathlib.Topology.UniformSpace.Pi
 public import GibbsMeasure.Mathlib.Topology.MetricSpace.DependsOn
@@ -502,6 +505,7 @@ public import GibbsMeasure.Model.ChamberDirac.Determinant
 public import GibbsMeasure.Model.AbelianGauge.Symmetry
 public import GibbsMeasure.Model.AbelianGauge.ChamberLaw
 public import GibbsMeasure.Mathlib.Topology.Connected.HausdorffMeasure
+public import GibbsMeasure.Mathlib.Topology.Connected.Basic
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Hausdorff
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ConnectedFinset
 public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength
@@ -538,6 +542,8 @@ public import GibbsMeasure.Mathlib.Analysis.Complex.Polydisc
 public import GibbsMeasure.Mathlib.Analysis.Complex.WeightedBall
 public import GibbsMeasure.Mathlib.Analysis.Complex.Counterterm
 public import GibbsMeasure.Mathlib.Data.Nat.PowUpdate
+public import GibbsMeasure.Mathlib.Algebra.Order.Floor.MirrorFold
+public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Periodise
 public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength.TreeGraph
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
@@ -620,6 +626,7 @@ public import GibbsMeasure.Mathlib.Logic.Equiv.Option
 public import GibbsMeasure.Mathlib.Logic.Equiv.Sigma
 public import GibbsMeasure.Mathlib.Order.Interval.Finset
 public import GibbsMeasure.Mathlib.Order.Interval.Set
+public import GibbsMeasure.Mathlib.Order.Interval.Set.Disjoint
 public import GibbsMeasure.Mathlib.Order.LocallyFinite.Pi
 public import GibbsMeasure.Mathlib.Order.Partition.Finpartition
 public import GibbsMeasure.Mathlib.Order.Partition.Mobius
