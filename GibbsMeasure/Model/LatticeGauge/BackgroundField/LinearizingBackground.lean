@@ -48,8 +48,12 @@ normalisation: the flat `h` is kept and the linear part is the flat `Q`): `-i lo
 = -i log M(V) + Q B`, and for Hermitian `Z₀` the change commutes with the adjoint,
 `D(B⋆) = D(B)⋆` (equivariance of `exists_linearizingChange_of_norm_fderiv_sub_le`).
 
-**Not in this file.** The `k`-step averages on the nested domains, `SU(n)` at `V ≠ 1`, and the
-kernel decay of `D`.
+**`SU(n)`** (`exists_uniform_linearizingChange_mulChart_traceless`): for traceless `Z₀` the change
+maps traceless `B` to traceless `D(B)` (the chart keeps traceless fields traceless near `1`,
+`mulChart_mem_tracelessFields`, and the solution of a contraction lies in every closed subspace
+it preserves, `fixedPoint_mem_of_mapsTo`), and is real for Hermitian `Z₀`.
+
+**Not in this file.** The `k`-step averages on the nested domains and the kernel decay of `D`.
 -/
 
 @[expose] public section
@@ -236,10 +240,13 @@ with the adjoint. -/
 theorem exists_uniform_mulChart (L : ℕ) [NeZero L] :
     ∃ R s : ℝ, 0 < R ∧ 0 < s ∧ ∀ (N : ℕ) [NeZero N]
       (Z₀ : LatticeLink (ι → ZMod (L * N)) ι → A), ‖Z₀‖ ≤ s / 4 →
+      (∀ c, AnalyticOnNhd ℂ (fun Z : LatticeLink (ι → ZMod (L * N)) ι → A ↦ coarseLogC L N Z c)
+        (ball 0 R)) ∧
       AnalyticOnNhd ℂ (fun B ↦ coarseLogC L N (mulChart Z₀ B)) (ball 0 (s / 2)) ∧
       (∀ B ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → A) (s / 2),
         ‖coarseLogC L N (mulChart Z₀ B)‖ ≤ 1 ∧
-        expField (mulChart Z₀ B) = (fun l ↦ expField B l * expField Z₀ l)) ∧
+        expField (mulChart Z₀ B) = (fun l ↦ expField B l * expField Z₀ l) ∧
+        ‖mulChart Z₀ B‖ < R) ∧
       coarseLogC L N (mulChart Z₀ 0) = coarseLogC L N Z₀ ∧
       ‖fderiv ℂ (fun B ↦ coarseLogC L N (mulChart Z₀ B)) 0 -
           fderiv ℂ (coarseLogC (A := A) (ι := ι) L N) 0‖ ≤ 8 / s ^ 2 * ‖Z₀‖ ∧
@@ -331,14 +338,14 @@ theorem exists_uniform_mulChart (L : ℕ) [NeZero L] :
     rw [hexp 0 (by rw [norm_zero]; positivity)]
     funext l
     simp [expField]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun c ↦ (hball N c).1, ?_, ?_, ?_, ?_, ?_⟩
   · intro B hB
     exact AnalyticAt.comp (g := G) (f := fun B ↦ (Z₀, B))
       (hGan _ (mem_ball_zero_iff.2 (hmem B (mem_ball_zero_iff.1 hB))))
       (analyticAt_const.prod analyticAt_id)
   · intro B hB
     have hmcB : ‖mulChart Z₀ B‖ < R := hmc (Z₀, B) (hmem B (mem_ball_zero_iff.1 hB))
-    exact ⟨hb1 _ (mem_ball_zero_iff.2 hmcB), hexp B (mem_ball_zero_iff.1 hB)⟩
+    exact ⟨hb1 _ (mem_ball_zero_iff.2 hmcB), hexp B (mem_ball_zero_iff.1 hB), hmcB⟩
   · exact coarseLogC_congr hexp0
   · -- `‖F′(0) - Q‖ ≤ 8 s⁻² ‖Z₀‖` by the Cauchy estimate for the second derivative of `G`
     have hZ₀s : ‖Z₀‖ ≤ s / 4 := hZ₀
@@ -398,7 +405,7 @@ theorem exists_uniform_linearizingChange_mulChart (L : ℕ) [NeZero L] :
   refine ⟨min (s / 4) (s ^ 2 / (16 * η)), min (s / 2 / 8) (1 / (8 * K * η + 1)), K,
     lt_min (by positivity) (by positivity), lt_min (by positivity) (by positivity),
     hK0, fun N _ Z₀ hZ₀ ↦ ?_⟩
-  obtain ⟨hFan, hFb, hF0, hFQ, -⟩ := hset N Z₀ (hZ₀.trans (min_le_left _ _))
+  obtain ⟨-, hFan, hFb, hF0, hFQ, -⟩ := hset N Z₀ (hZ₀.trans (min_le_left _ _))
   set Q := fderiv ℂ (coarseLogC (A := A) (ι := ι) L N) 0 with hQdef
   have hQh (w : LatticeLink (ι → ZMod N) ι → A) : Q (axialBondFieldCLM A L N w) = w := by
     rw [hQdef, fderiv_coarseLogC_zero_apply, axialBondFieldCLM_apply,
@@ -438,7 +445,7 @@ theorem exists_uniform_linearizingChange_mulChart (L : ℕ) [NeZero L] :
   have hB' : ‖B - h' (D B)‖ < s / 2 := by
     calc ‖B - h' (D B)‖ ≤ ‖B‖ + ‖h' (D B)‖ := norm_sub_le _ _
       _ < s / 2 := by linarith [hB.1]
-  refine ⟨(hFb _ (mem_ball_zero_iff.2 hB')).2, ?_, h₂⟩
+  refine ⟨(hFb _ (mem_ball_zero_iff.2 hB')).2.1, ?_, h₂⟩
   have := h₁
   simp only [hF] at this
   rw [← this]
@@ -472,7 +479,7 @@ theorem exists_uniform_linearizingChange_mulChart_real (L : ℕ) [NeZero L] :
   set K : ℝ := 8 * 2 / ρ ^ 2 with hK
   refine ⟨min (s / 4) (s ^ 2 / (32 * η)), min (ρ / 4) (1 / (4 * K * η + 1)) / 2,
     lt_min (by positivity) (by positivity), by positivity, fun N _ Z₀ hZ₀ ↦ ?_⟩
-  obtain ⟨hFan, hFb, hF0, hFQ, hFstar⟩ := hset N Z₀ (hZ₀.trans (min_le_left _ _))
+  obtain ⟨-, hFan, hFb, hF0, hFQ, hFstar⟩ := hset N Z₀ (hZ₀.trans (min_le_left _ _))
   set Q := fderiv ℂ (coarseLogC (A := A) (ι := ι) L N) 0 with hQdef
   have hQ (x : LatticeLink (ι → ZMod (L * N)) ι → A) : Q x = linearAverageC L N x :=
     fderiv_coarseLogC_zero_apply x
@@ -490,7 +497,7 @@ theorem exists_uniform_linearizingChange_mulChart_real (L : ℕ) [NeZero L] :
     have h₂ : ‖Z₀‖ ≤ s ^ 2 / (32 * η) := hZ₀.trans (min_le_right _ _)
     calc 4 * (8 / s ^ 2 * ‖Z₀‖) * η ≤ 4 * (8 / s ^ 2 * (s ^ 2 / (32 * η))) * η := by gcongr
       _ = 1 := by field_simp; ring
-  obtain ⟨D, hDan, hD, hDσ⟩ := exists_linearizingChange_of_norm_fderiv_sub_le Q
+  obtain ⟨D, hDan, hD, hDσ, -⟩ := exists_linearizingChange_of_norm_fderiv_sub_le Q
     (axialBondFieldCLM A L N) hQh (by positivity : 0 < ρ) hFan' hFM hF0'
     (norm_axialBondFieldCLM_le (ι := ι) (A := A) (L := L) (N := N)) (by rw [hF']; exact hFQ)
     hδη
@@ -498,7 +505,7 @@ theorem exists_uniform_linearizingChange_mulChart_real (L : ℕ) [NeZero L] :
   obtain ⟨h₁, -, -, h₄, -⟩ := hD B hB
   have hB' : ‖B - axialBondFieldCLM A L N (D B)‖ < ρ :=
     (mem_ball_zero_iff.1 h₄).trans_le ((min_le_left _ _).trans (by linarith))
-  refine ⟨(hFb _ (mem_ball_zero_iff.2 hB')).2, ?_, fun hZ₀h ↦ ?_⟩
+  refine ⟨(hFb _ (mem_ball_zero_iff.2 hB')).2.1, ?_, fun hZ₀h ↦ ?_⟩
   · simp only [hF] at h₁
     rw [hQ] at h₁
     rw [← h₁]
@@ -567,5 +574,157 @@ theorem exists_uniform_linearizingChange_backgroundField (L : ℕ) [NeZero L] (h
   refine ⟨heq, h', D, hPh', hh', hDan, fun B hB ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃⟩ := hD B hB
   exact ⟨h₁, h₂.trans (by rw [heq.1]), h₃⟩
+
+/-! ### `SU(n)` at a general background -/
+
+section SpecialUnitary
+
+open scoped Matrix.Norms.L2Operator
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- **Bałaban's chart keeps traceless fields traceless**: if `Z₀` and `B` are traceless and the
+products `exp (i B) exp (i Z₀)` lie in a ball about `1` on which the local logarithm of a matrix of
+determinant `1` is traceless, then `mulChart Z₀ B` is traceless. -/
+theorem mulChart_mem_tracelessFields {Y : Type*} {ρ : ℝ}
+    (hρ : ∀ a : Matrix n n ℂ, ‖a - 1‖ < ρ → a.det = 1 →
+      (NormedSpace.localLog ℂ (Matrix n n ℂ) a).trace = 0)
+    {Z₀ B : Y → Matrix n n ℂ} (hZ₀ : Z₀ ∈ tracelessFields n Y) (hB : B ∈ tracelessFields n Y)
+    (hBρ : ∀ l, ‖NormedSpace.exp (Complex.I • B l) * NormedSpace.exp (Complex.I • Z₀ l) - 1‖ < ρ) :
+    mulChart Z₀ B ∈ tracelessFields n Y := fun l ↦ by
+  have hdet : (NormedSpace.exp (Complex.I • B l) * NormedSpace.exp (Complex.I • Z₀ l)).det = 1 := by
+    rw [Matrix.det_mul, Matrix.det_exp, Matrix.det_exp, Matrix.trace_smul, Matrix.trace_smul,
+      hB l, hZ₀ l, smul_zero, NormedSpace.exp_zero, one_mul]
+  rw [mulChart, Matrix.trace_neg, Matrix.trace_smul, hρ _ (hBρ l) hdet, smul_zero, neg_zero]
+
+variable (n) in
+/-- **The linearising change at a general background for `SU(n)`, real and traceless**: there are
+`r₀, b > 0`, depending on `d`, `L` and `n` only, such that on every torus, for traceless `Z₀` with
+`‖Z₀‖ ≤ r₀`, there is `D` analytic on `‖B‖ < b` with, for `h = axialBondFieldCLM` and `Q` the flat
+linear average, `exp (i Z′) = exp (i B′) V` and `-i log M(exp (i B′) V) = -i log M(V) + Q B`
+(`B′ = B - h D(B)`), `D(B)` traceless for traceless `B`, and, for Hermitian `Z₀`,
+`D(B⋆) = D(B)⋆`. -/
+theorem exists_uniform_linearizingChange_mulChart_traceless (L : ℕ) [NeZero L] :
+    ∃ r₀ b : ℝ, 0 < r₀ ∧ 0 < b ∧ ∀ (N : ℕ) [NeZero N]
+      (Z₀ : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ), ‖Z₀‖ ≤ r₀ →
+      Z₀ ∈ tracelessFields n _ →
+      ∃ D : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+          (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ),
+        AnalyticOnNhd ℂ D (ball 0 b) ∧
+        ∀ B ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) b,
+          expField (mulChart Z₀ (B - axialBondFieldCLM _ L N (D B))) =
+            (fun l ↦ expField (B - axialBondFieldCLM _ L N (D B)) l * expField Z₀ l) ∧
+          coarseLogC L N (mulChart Z₀ (B - axialBondFieldCLM _ L N (D B))) =
+            coarseLogC L N Z₀ + linearAverageC L N B ∧
+          (B ∈ tracelessFields n _ → D B ∈ tracelessFields n _) ∧
+          (fieldStar Z₀ = Z₀ → D (fieldStar B) = fieldStar (D B)) := by
+  obtain ⟨R, s₁, hR, hs₁, hset⟩ := exists_uniform_mulChart (ι := ι) (Matrix n n ℂ) L
+  obtain ⟨ρt, hρt, htr⟩ := Metric.eventually_nhds_iff_ball.1
+    (eventually_trace_localLog_eq_zero (n := n))
+  obtain ⟨s₂, hs₂, hs₂φ⟩ := exists_pos_forall_lt_of_tendsto (φ := fun r ↦ Real.exp r - 1)
+    (by fun_prop) (by simp) hρt
+  set s := min s₁ s₂ with hs
+  have hs0 : 0 < s := lt_min hs₁ hs₂
+  set η : ℝ := (L : ℝ) ^ (Fintype.card ι - 1) with hη
+  have hL : (0 : ℝ) < L := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne L)
+  have hη0 : 0 < η := by positivity
+  set ρ := s / 2 with hρ
+  set K : ℝ := 8 * 2 / ρ ^ 2 with hK
+  refine ⟨min (s / 4) (s ^ 2 / (32 * η)), min (ρ / 4) (1 / (4 * K * η + 1)) / 2,
+    lt_min (by positivity) (by positivity), by positivity, fun N _ Z₀ hZ₀ hZ₀t ↦ ?_⟩
+  have hZ₀s₁ : ‖Z₀‖ ≤ s₁ / 4 :=
+    hZ₀.trans ((min_le_left _ _).trans (by linarith [min_le_left s₁ s₂]))
+  obtain ⟨hcomp, hFan, hFb, hF0, hFQ, hFstar⟩ := hset N Z₀ hZ₀s₁
+  have hρs₁ : ρ ≤ s₁ / 2 := by linarith [min_le_left s₁ s₂]
+  set Q := fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 with hQdef
+  have hQ (x : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) : Q x = linearAverageC L N x :=
+    fderiv_coarseLogC_zero_apply x
+  have hQh (w : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) :
+      Q (axialBondFieldCLM _ L N w) = w := by
+    rw [hQ, axialBondFieldCLM_apply, linearAverageC_axialBondFieldC]
+  set F := fun B ↦ coarseLogC L N (mulChart Z₀ B) - coarseLogC L N Z₀ with hF
+  have hFan' : AnalyticOnNhd ℂ F (ball 0 ρ) := fun B hB ↦
+    (hFan B (ball_subset_ball hρs₁ hB)).sub analyticAt_const
+  have hFM : ∀ B ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ρ, ‖F B‖ ≤ 2 :=
+    fun B hB ↦ (norm_sub_le _ _).trans (by
+      linarith [(hFb B (ball_subset_ball hρs₁ hB)).1,
+        hF0 ▸ (hFb 0 (mem_ball_self (by positivity))).1])
+  have hF0' : F 0 = 0 := by simp [hF, hF0]
+  have hF' : fderiv ℂ F 0 = fderiv ℂ (fun B ↦ coarseLogC L N (mulChart Z₀ B)) 0 :=
+    fderiv_sub_const _
+  have hδ : ‖fderiv ℂ F 0 - Q‖ ≤ 8 / s ^ 2 * ‖Z₀‖ := by
+    rw [hF']
+    refine hFQ.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    have : s ≤ s₁ := min_le_left _ _
+    gcongr
+  have hδη : 4 * (8 / s ^ 2 * ‖Z₀‖) * η ≤ 1 := by
+    have h₂ : ‖Z₀‖ ≤ s ^ 2 / (32 * η) := hZ₀.trans (min_le_right _ _)
+    calc 4 * (8 / s ^ 2 * ‖Z₀‖) * η ≤ 4 * (8 / s ^ 2 * (s ^ 2 / (32 * η))) * η := by gcongr
+      _ = 1 := by field_simp; ring
+  obtain ⟨D, hDan, hD, hDσ, hDS⟩ := exists_linearizingChange_of_norm_fderiv_sub_le Q
+    (axialBondFieldCLM _ L N) hQh (by positivity : 0 < ρ) hFan' hFM hF0'
+    (norm_axialBondFieldCLM_le (ι := ι) (A := Matrix n n ℂ) (L := L) (N := N)) hδ hδη
+  -- traceless: the chart and the constraint keep traceless fields traceless on the ball
+  have hprod (z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) (hz : ‖z‖ < ρ)
+      (l : LatticeLink (ι → ZMod (L * N)) ι) :
+      ‖NormedSpace.exp (Complex.I • z l) * NormedSpace.exp (Complex.I • Z₀ l) - 1‖ < ρt := by
+    refine (NormedSpace.norm_exp_mul_exp_sub_one_le _ _).trans_lt ?_
+    have h₁ : ‖Complex.I • z l‖ ≤ ‖z‖ := by
+      rw [norm_smul, Complex.norm_I, one_mul]
+      exact norm_le_pi_norm z l
+    have h₂ : ‖Complex.I • Z₀ l‖ ≤ ‖Z₀‖ := by
+      rw [norm_smul, Complex.norm_I, one_mul]
+      exact norm_le_pi_norm Z₀ l
+    have hZs : ‖Z₀‖ ≤ s / 4 := hZ₀.trans (min_le_left _ _)
+    have hss₂ : s ≤ s₂ := min_le_right _ _
+    refine lt_of_le_of_lt ?_ (hs₂φ (‖z‖ + ‖Z₀‖) (by positivity) (by linarith))
+    gcongr
+  have hmt (z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) (hz : ‖z‖ < ρ)
+      (hzt : z ∈ tracelessFields n _) : mulChart Z₀ z ∈ tracelessFields n _ :=
+    mulChart_mem_tracelessFields (ρ := ρt) (fun a ha ↦ htr a (by rwa [mem_ball, dist_eq_norm]))
+      hZ₀t hzt (hprod z hz)
+  have hct (z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) (hz : ‖z‖ < ρ)
+      (hzt : z ∈ tracelessFields n _) : coarseLogC L N (mulChart Z₀ z) ∈ tracelessFields n _ :=
+    coarseLogC_mem_tracelessFields_of_analyticOnNhd hcomp (hmt z hz hzt)
+      (hFb z (ball_subset_ball hρs₁ (mem_ball_zero_iff.2 hz))).2.2
+  have hV : coarseLogC L N Z₀ ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι) := by
+    rw [← hF0]
+    exact hct 0 (by rw [norm_zero]; positivity) (tracelessFields n _).zero_mem
+  refine ⟨D, hDan, fun B hB ↦ ?_⟩
+  obtain ⟨h₁, -, -, h₄, -⟩ := hD B hB
+  have hB' : ‖B - axialBondFieldCLM _ L N (D B)‖ < ρ :=
+    (mem_ball_zero_iff.1 h₄).trans_le ((min_le_left _ _).trans (by linarith))
+  refine ⟨(hFb _ (ball_subset_ball hρs₁ (mem_ball_zero_iff.2 hB'))).2.1, ?_, fun hBt ↦ ?_,
+    fun hZ₀h ↦ ?_⟩
+  · simp only [hF] at h₁
+    rw [hQ] at h₁
+    rw [← h₁]
+    abel
+  · refine hDS (tracelessFields n _) (tracelessFields n _)
+      (Submodule.closed_of_finiteDimensional _) (fun y hy ↦ axialBondFieldC_mem_tracelessFields hy)
+      (fun z hz hzt ↦ ?_) (fun z hzt ↦ ?_) B hB hBt
+    · have hzρ : ‖z‖ < ρ :=
+        (mem_ball_zero_iff.1 hz).trans_le ((min_le_left _ _).trans (by linarith))
+      exact (tracelessFields n _).sub_mem (hct z hzρ hzt) hV
+    · rw [hQ]
+      exact linearAverageC_mem_tracelessFields hzt
+  · have hVs : fieldStar (coarseLogC L N Z₀) = coarseLogC L N Z₀ := by
+      have := hFstar hZ₀h 0 (mem_ball_self (by positivity))
+      rw [map_zero, hF0] at this
+      exact this.symm
+    refine hDσ (fieldStar (A := Matrix n n ℂ)).toLinearMap.toAddMonoidHom
+      (fieldStar (A := Matrix n n ℂ)).toLinearMap.toAddMonoidHom norm_fieldStar norm_fieldStar
+      (fun y ↦ axialBondFieldC_fieldStar y) (fun z hz ↦ ?_) (fun z ↦ ?_) B hB
+    · have hzρ : z ∈ ball (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) (s₁ / 2) :=
+        ball_subset_ball ((min_le_left _ _).trans (by linarith)) hz
+      change coarseLogC L N (mulChart Z₀ (fieldStar z)) - coarseLogC L N Z₀ =
+        fieldStar (coarseLogC L N (mulChart Z₀ z) - coarseLogC L N Z₀)
+      rw [hFstar hZ₀h z hzρ, map_sub, hVs]
+    · change Q (fieldStar z) = fieldStar (Q z)
+      rw [hQ, hQ]
+      exact linearAverageC_star z
+
+end SpecialUnitary
 
 end LatticeGauge

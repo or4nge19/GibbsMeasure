@@ -34,6 +34,11 @@ on the ball of radius `ρ`, let `K = 8 M / ρ²` and `b = min (ρ / 8) (1 / (4 K
 ball `‖B‖ < b`: `‖D(B)‖ ≤ 2 K ‖B‖²` and `‖D(B) - C(B)‖ ≤ 4 K² η ‖B‖³` (so `D̃^{(2)} = C̃^{(2)}`),
 and `D(B)` is the only solution in the closed ball of radius `4 K b²`.
 
+**Symmetries.** The solution is equivariant under isometric additive maps intertwining `h` and
+`C` (a reality condition for the adjoint) and lies in every closed subspace preserved by `h` and
+`C` (`fixedPoint_mem_of_mapsTo`, the iterates from `0`): clauses of
+`exists_linearizingChange_of_lipschitz` and `exists_linearizingChange_of_norm_fderiv_sub_le`.
+
 **Invariant subspaces** (`exists_linearizingChange_of_proj`). If continuous projections `P`, `P′`
 are such that `h` maps the range of `P′` into the range of `P` and `C` maps the range of `P` into
 the range of `P′`, then for `B` in the range of `P` the solution `D(B)` is in the range of `P′`.
@@ -49,6 +54,34 @@ open Metric
 
 variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup Y]
   [NormedSpace ℂ Y] [CompleteSpace Y]
+
+/-- **The fixed point of a contraction lies in every closed set it preserves**: if `S` maps the
+closed ball of radius `r` into itself and is a `θ`-contraction there, `θ < 1`, and `K` is closed,
+contains `0` and is mapped into itself by `S` on the ball, then the fixed point of `S` in the ball
+lies in `K` (the iterates from `0` stay in `K` and converge to it). -/
+theorem fixedPoint_mem_of_mapsTo {Y : Type*} [NormedAddCommGroup Y] [CompleteSpace Y]
+    {S : Y → Y} {r θ : ℝ} (hr : 0 ≤ r) (hθ0 : 0 ≤ θ) (hθ1 : θ < 1)
+    (hmaps : ∀ ξ ∈ closedBall (0 : Y) r, S ξ ∈ closedBall (0 : Y) r)
+    (hlip : ∀ ξ ∈ closedBall (0 : Y) r, ∀ ξ' ∈ closedBall (0 : Y) r,
+      ‖S ξ - S ξ'‖ ≤ θ * ‖ξ - ξ'‖)
+    {K : Set Y} (hK : IsClosed K) (h0 : (0 : Y) ∈ K)
+    (hSK : ∀ ξ ∈ closedBall (0 : Y) r, ξ ∈ K → S ξ ∈ K)
+    {ξ : Y} (hξ : ξ ∈ closedBall (0 : Y) r) (hfix : S ξ = ξ) : ξ ∈ K := by
+  obtain ⟨ξ₀, hξ₀, hfix₀, huniq, hit⟩ := exists_unique_fixedPoint_closedBall hr hθ0 hθ1 hmaps hlip
+  have e : ξ = ξ₀ := huniq ξ hξ hfix
+  have hmem : ∀ n : ℕ, S^[n] 0 ∈ K := by
+    intro n
+    induction n with
+    | zero => exact h0
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact hSK _ (hit n).1 ih
+  have hlim : Filter.Tendsto (fun n : ℕ ↦ S^[n] 0) Filter.atTop (nhds ξ₀) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ (hit n).2) ?_
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).mul_const r
+  rw [e]
+  exact hK.mem_of_tendsto hlim (Filter.Eventually.of_forall hmem)
 
 /-- **The linearising change of variables, the contraction** (T. Bałaban, CMP 99 (1985), 75,
 (1.113)–(1.125)). Let `Q h = 1`, `‖h‖ ≤ η`, and let `C` be analytic on the ball of radius `ρ`,
@@ -69,9 +102,12 @@ theorem exists_linearizingChange_of_lipschitz (Q : E →L[ℂ] Y) (h : Y →L[�
         B - h (D B) ∈ ball (0 : E) ρ ∧
         ‖D B‖ ≤ ‖C B‖ / (1 - κ * η) ∧ ‖D B - C B‖ ≤ κ * η * ‖D B‖ ∧
         (∀ D' ∈ closedBall (0 : Y) r, D' = C (B - h D') → D' = D B)) ∧
-      ∀ (σE : E →+ E) (σY : Y →+ Y), (∀ x, ‖σE x‖ = ‖x‖) → (∀ y, ‖σY y‖ = ‖y‖) →
+      (∀ (σE : E →+ E) (σY : Y →+ Y), (∀ x, ‖σE x‖ = ‖x‖) → (∀ y, ‖σY y‖ = ‖y‖) →
         (∀ y, h (σY y) = σE (h y)) → (∀ z ∈ ball (0 : E) ρ, C (σE z) = σY (C z)) →
-        ∀ B ∈ ball (0 : E) β, D (σE B) = σY (D B) := by
+        ∀ B ∈ ball (0 : E) β, D (σE B) = σY (D B)) ∧
+      ∀ (SE : Submodule ℂ E) (SY : Submodule ℂ Y), IsClosed (SY : Set Y) →
+        (∀ y ∈ SY, h y ∈ SE) → (∀ z ∈ ball (0 : E) ρ, z ∈ SE → C z ∈ SY) →
+        ∀ B ∈ ball (0 : E) β, B ∈ SE → D B ∈ SY := by
   have hη0 : 0 ≤ η := (norm_nonneg h).trans hη
   have hsub : ∀ B ∈ ball (0 : E) β, ∀ X ∈ closedBall (0 : Y) r, B - h X ∈ ball (0 : E) ρ := by
     intro B hB X hX
@@ -103,7 +139,16 @@ theorem exists_linearizingChange_of_lipschitz (Q : E →L[ℂ] Y) (h : Y →L[�
       _ = κ * η * ‖X - X'‖ := by ring
   obtain ⟨D, hDfix, hDan, hDbd⟩ := exists_analyticOnNhd_fixedPoint (T := T) isOpen_ball hr
     (mul_nonneg hκ hη0) hκη hTan hmaps hlipT
-  refine ⟨D, hDan, fun B hB ↦ ?_, fun σE σY hσE hσY hσh hσC B hB ↦ ?_⟩
+  -- closed subspaces: the fixed point is the limit of iterates in the subspace
+  have hS : ∀ (SE : Submodule ℂ E) (SY : Submodule ℂ Y), IsClosed (SY : Set Y) →
+      (∀ y ∈ SY, h y ∈ SE) → (∀ z ∈ ball (0 : E) ρ, z ∈ SE → C z ∈ SY) →
+      ∀ B ∈ ball (0 : E) β, B ∈ SE → D B ∈ SY := by
+    intro SE SY hSY hhS hCS B hB hBS
+    obtain ⟨hDr, hDeq, -⟩ := hDfix B hB
+    exact fixedPoint_mem_of_mapsTo (S := fun X ↦ T (X, B)) hr (mul_nonneg hκ hη0) hκη
+      (fun X hX ↦ hmaps B hB X hX) (fun X hX X' hX' ↦ hlipT B hB X hX X' hX') hSY SY.zero_mem
+      (fun X hX hXS ↦ hCS _ (hsub B hB X hX) (SE.sub_mem hBS (hhS X hXS))) hDr hDeq
+  refine ⟨D, hDan, fun B hB ↦ ?_, fun σE σY hσE hσY hσh hσC B hB ↦ ?_, hS⟩
   swap
   · -- equivariance, by uniqueness of the fixed point
     obtain ⟨hDr, hDeq, -⟩ := hDfix B hB
@@ -293,12 +338,18 @@ theorem exists_linearizingChange_of_norm_fderiv_sub_le (Q : E →L[ℂ] Y) (h : 
             (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) + δ) * min (ρ / 4)
             (1 / (4 * (8 * M / ρ ^ 2) * η + 1))),
           D' = F (B - h D') - Q (B - h D') → D' = D B)) ∧
-      ∀ (σE : E →+ E) (σY : Y →+ Y), (∀ x, ‖σE x‖ = ‖x‖) → (∀ y, ‖σY y‖ = ‖y‖) →
+      (∀ (σE : E →+ E) (σY : Y →+ Y), (∀ x, ‖σE x‖ = ‖x‖) → (∀ y, ‖σY y‖ = ‖y‖) →
         (∀ y, h (σY y) = σE (h y)) →
         (∀ z ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1))),
           F (σE z) = σY (F z)) → (∀ z, Q (σE z) = σY (Q z)) →
         ∀ B ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) / 2),
-          D (σE B) = σY (D B) := by
+          D (σE B) = σY (D B)) ∧
+      ∀ (SE : Submodule ℂ E) (SY : Submodule ℂ Y), IsClosed (SY : Set Y) →
+        (∀ y ∈ SY, h y ∈ SE) →
+        (∀ z ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1))),
+          z ∈ SE → F z ∈ SY) → (∀ z ∈ SE, Q z ∈ SY) →
+        ∀ B ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) / 2),
+          B ∈ SE → D B ∈ SY := by
   have hM0 : 0 ≤ M := nonneg_of_forall_mem_ball_zero hρ hM
   have hη0 : 0 ≤ η := (norm_nonneg h).trans hη
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hδ
@@ -335,10 +386,11 @@ theorem exists_linearizingChange_of_norm_fderiv_sub_le (Q : E →L[ℂ] Y) (h : 
     exact h1.trans (mul_le_mul_of_nonneg_left (mem_ball_zero_iff.1 hz).le (by positivity))
   have hκη : (K * s + δ) * η < 1 := by nlinarith
   have hβ : s / 2 + η * ((K * s + δ) * s) ≤ s := by nlinarith
-  obtain ⟨D, hDan, hD, hDσ⟩ := exists_linearizingChange_of_lipschitz Q h hQh (by positivity)
-    (by positivity) hCan hCb hlip hη hκη hβ
+  obtain ⟨D, hDan, hD, hDσ, hDS⟩ := exists_linearizingChange_of_lipschitz Q h hQh
+    (by positivity) (by positivity) hCan hCb hlip hη hκη hβ
   refine ⟨D, hDan, fun B hB ↦ ?_, fun σE σY hσE hσY hσh hσF hσQ ↦
-    hDσ σE σY hσE hσY hσh fun z hz ↦ ?_⟩
+    hDσ σE σY hσE hσY hσh fun z hz ↦ ?_, fun SE SY hSY hhS hFS hQS ↦
+    hDS SE SY hSY hhS fun z hz hzS ↦ SY.sub_mem (hFS z hz hzS) (hQS z hzS)⟩
   swap
   · simp only [hC, hσF z hz, hσQ, map_sub]
   obtain ⟨hfix, hlin, -, hmem, hDbd, -, huniq⟩ := hD B hB
