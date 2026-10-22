@@ -20,7 +20,19 @@ FBM1 Proposition 2.3 (`prop:free-chamber-kernel`) on `ℤ^(n+1)`, `n ≥ 1`, uni
 
 in the `L²` operator norm (`exists_norm_freeKernel_le`); hence
 `|G_m(c)| ≤ 2 C_G (1 + |c|_∞)^{-n}` (`exists_norm_freeChamberKernel_le`). For FBM1's `n = 2` these
-are the exponents `-2`, `-3`, `-3`.
+are the exponents `-2`, `-3`, `-3`. Between chamber sites (`freeKernelBlock`), across a bond
+`x → x^{(i)}`: `|G_m(x^{(i)}, x') - G_m(x, x')| ≤ (2 + 2^{n+1}) C_G (1 + |c - c'|)^{-(n+1)}`
+(`exists_norm_freeKernelBlock_chamberNeighbor_sub_le`, FBM1 (free-bond-difference):
+`10 C_G ≤ 20 C_G` for `n = 2`), and at mesh `a`: `|a^{-n} G_{μa}(c)| ≤ 2 C_G (a + a|c|)^{-n}`
+(`exists_norm_meshFreeKernel_le`, FBM1 (mesh-free-kernel)).
+
+## Not proved here
+
+* The factor `exp(-κ_strip m |c - c'|)` for `m > 0` (FBM1 L700–705): it needs the contour shift
+  of the Fourier coefficients to `Im x_μ = κ_strip m sgn c_μ` and the order bounds of the heavy
+  remainder at complex momenta.
+* The Hölder bound (free-holder-kernel) with `6240 C_G` (FBM1 L733–743), from chamber paths of at
+  most `39 d_X / a` bonds (Coxeter length `9` of `B₃`).
 
 Each bound is the singular Fourier decay estimate
 (`UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`, through
@@ -287,5 +299,164 @@ theorem exists_norm_freeChamberKernel_le (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).I
     _ ≤ C * (1 + ‖c‖) ^ (-(n : ℝ)) + C * (1 + ‖c‖) ^ (-(n : ℝ)) :=
         add_le_add h1 (h3.trans (mul_le_mul_of_nonneg_left hp hC0))
     _ = 2 * C * (1 + ‖c‖) ^ (-(n : ℝ)) := by ring
+
+/-! ### The kernel between chamber sites -/
+
+/-- **The free kernel between chamber sites** `x = (c, g)`, `x' = (c', g')` of `ℤ^(n+1)`: the spin
+block `G_m(x, x')` of `G_m(c - c')` at the labels `g`, `g'`. -/
+noncomputable def freeKernelBlock (m : ℂ) (x x' : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) :
+    Matrix s s ℂ :=
+  (freeChamberKernel γ w ρ m (x.1 - x'.1)).submatrix (fun α ↦ (((), x.2), α))
+    (fun β ↦ (((), x'.2), β))
+
+theorem lightLift_apply_apply (X : Matrix (Unit × s) (Unit × s) ℂ)
+    (a a' : (Unit × SignedPerm (Fin (n + 1))) × s) :
+    lightLift (n := n) X a a' =
+      (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ * X (a.1.1, a.2) (a'.1.1, a'.2) := by
+  simp [lightLift_apply, mul_apply, clusterLiftMatrix, clusterMeanMatrix, Matrix.smul_apply,
+    Finset.sum_ite_eq, mul_comm]
+
+/-- The block of `J X J*` does not depend on the labels: it is `|O|⁻¹ X`. -/
+theorem lightLift_submatrix (X : Matrix (Unit × s) (Unit × s) ℂ) (g g' : SignedPerm (Fin (n + 1))) :
+    (lightLift (n := n) X).submatrix (fun α ↦ (((), g), α)) (fun β ↦ (((), g'), β)) =
+      (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ •
+        X.submatrix (fun α ↦ ((), α)) (fun β ↦ ((), β)) := by
+  ext α β
+  simp [lightLift_apply_apply]
+
+omit [DecidableEq s] [Fintype s] in
+theorem one_add_norm_le_two_mul_one_add_norm_add (c v : Fin (n + 1) → ℤ) (hv : ‖v‖ ≤ 1) :
+    1 + ‖c‖ ≤ 2 * (1 + ‖c + v‖) := by
+  have := norm_sub_norm_le c (-v)
+  rw [sub_neg_eq_add, norm_neg] at this
+  linarith [norm_nonneg (c + v)]
+
+/-- **FBM1 (free-bond-difference)**: across a bond `x → x^{(i)}` of the chamber graph of
+`ℤ^(n+1)`, `|G_m(x^{(i)}, x') - G_m(x, x')| ≤ (2 + 2^{n+1}) C_G (1 + |c - c'|)^{-(n+1)}`
+(`10 C_G` for `n = 2`; FBM1 states `20 C_G`). An internal bond changes only the heavy part; an
+external bond moves `c` by `±e_μ`. -/
+theorem exists_norm_freeKernelBlock_chamberNeighbor_sub_le (hn : 1 ≤ n)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ (x x' : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1)))
+      (i : Fin (n + 2)),
+      ‖freeKernelBlock γ w ρ m (chamberNeighbor (AddMonoidHom.id _) x i) x' -
+          freeKernelBlock γ w ρ m x x'‖ ≤
+        (2 + 2 ^ (n + 1)) * C * (1 + ‖x.1 - x'.1‖) ^ (-(n + 1 : ℝ)) := by
+  obtain ⟨C, hC⟩ := exists_norm_freeKernel_le γ w ρ hn hγ hγγ hw hρ hw0
+  refine ⟨C, fun m hm0 hm1 x x' i ↦ ?_⟩
+  set c := x.1 - x'.1
+  set y := chamberNeighbor (AddMonoidHom.id (Fin (n + 1) → ℤ)) x i
+  obtain ⟨h1, h2, h3⟩ := hC m hm0 hm1 c
+  have hC0 : 0 ≤ C := by
+    have := (norm_nonneg _).trans h1
+    exact nonneg_of_mul_nonneg_left this (by positivity)
+  have hO : (1 : ℝ) ≤ Fintype.card (SignedPerm (Fin (n + 1))) := by
+    exact_mod_cast Fintype.card_pos
+  set ι : s → Unit × s := fun α ↦ ((), α)
+  have hι : Function.Injective ι := fun a b h ↦ by simpa [ι] using h
+  have hblk : ∀ (z : Fin (n + 1) → ℤ) (g g' : SignedPerm (Fin (n + 1))),
+      (freeChamberKernel γ w ρ m z).submatrix (fun α ↦ (((), g), α)) (fun β ↦ (((), g'), β)) =
+        (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ •
+          (freeLightKernel γ w ρ m z).submatrix ι ι +
+        (freeHeavyKernel γ w ρ m z).submatrix (fun α ↦ (((), g), α)) (fun β ↦ (((), g'), β)) := by
+    intro z g g'
+    ext α β
+    simp [freeChamberKernel_eq, lightLift_apply_apply, ι]
+  have hinj : ∀ g : SignedPerm (Fin (n + 1)), Function.Injective fun α : s ↦ (((), g), α) :=
+    fun g a b h ↦ by simpa using h
+  have hheavy : ∀ (z : Fin (n + 1) → ℤ) (g g' : SignedPerm (Fin (n + 1))),
+      ‖(freeHeavyKernel γ w ρ m z).submatrix (fun α ↦ (((), g), α)) (fun β ↦ (((), g'), β))‖ ≤
+        ‖freeHeavyKernel γ w ρ m z‖ := fun z g g' ↦ l2_opNorm_submatrix_le _ (hinj g) (hinj g')
+  have hinvO : ‖(Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹‖ ≤ 1 := by
+    rw [norm_inv, Complex.norm_natCast]
+    exact inv_le_one_of_one_le₀ hO
+  -- the displacement of the bond
+  obtain ⟨v, hv, hyv⟩ : ∃ v : Fin (n + 1) → ℤ, ‖v‖ ≤ 1 ∧ y.1 - x'.1 = c + v ∧
+      (v ≠ 0 → ∃ (σ : ℤˣ) (μ : Fin (n + 1)), v = Pi.single μ (σ : ℤ)) := by
+    by_cases hi : i = Fin.last (n + 1)
+    · subst hi
+      refine ⟨Pi.single (x.2.right 0) ((x.2.left (x.2.right 0) : ℤˣ) : ℤ), ?_, ?_,
+        fun _ ↦ ⟨_, _, rfl⟩⟩
+      · rw [Pi.norm_single]
+        rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h <;> simp [h]
+      · have hfst := chamberNeighbor_last_fst (AddMonoidHom.id (Fin (n + 1) → ℤ)) x
+        simp only [AddMonoidHom.id_apply] at hfst
+        rw [hfst]
+        have : ((x.2.left (x.2.right 0) : ℤˣ) : ℤ) • (Pi.single (x.2.right 0) (1 : ℤ) :
+            Fin (n + 1) → ℤ) = Pi.single (x.2.right 0) ((x.2.left (x.2.right 0) : ℤˣ) : ℤ) := by
+          ext j
+          rcases eq_or_ne j (x.2.right 0) with rfl | hj <;> simp [*]
+        rw [this]
+        show x.1 + _ - x'.1 = (x.1 - x'.1) + _
+        abel
+    · refine ⟨0, by simp, ?_, fun h ↦ absurd rfl h⟩
+      rw [chamberNeighbor_fst_of_ne _ x hi, add_zero]
+  rw [freeKernelBlock, freeKernelBlock, hyv.1, hblk, hblk]
+  have hlight : ‖freeLightKernel γ w ρ m (c + v) - freeLightKernel γ w ρ m c‖ ≤
+      C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
+    by_cases hv0 : v = 0
+    · rw [hv0, add_zero, sub_self, norm_zero]
+      positivity
+    · obtain ⟨σ, μ, rfl⟩ := hyv.2 hv0
+      exact h2 σ μ
+  have hshift : (1 + ‖c + v‖) ^ (-(n + 1 : ℝ)) ≤ 2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
+    have hle := one_add_norm_le_two_mul_one_add_norm_add c v hv
+    have hpos : 0 < 1 + ‖c‖ := by positivity
+    calc (1 + ‖c + v‖) ^ (-(n + 1 : ℝ)) ≤ ((1 + ‖c‖) / 2) ^ (-(n + 1 : ℝ)) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+      _ = 2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
+          rw [Real.div_rpow hpos.le zero_le_two, Real.rpow_neg zero_le_two,
+            Real.rpow_add_one two_ne_zero, Real.rpow_natCast]
+          field_simp
+          ring
+  have h3' := (hC m hm0 hm1 (c + v)).2.2
+  calc ‖(Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ •
+          (freeLightKernel γ w ρ m (c + v)).submatrix ι ι +
+        (freeHeavyKernel γ w ρ m (c + v)).submatrix (fun α ↦ (((), y.2), α))
+          (fun β ↦ (((), x'.2), β)) -
+        ((Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ •
+          (freeLightKernel γ w ρ m c).submatrix ι ι +
+        (freeHeavyKernel γ w ρ m c).submatrix (fun α ↦ (((), x.2), α))
+          (fun β ↦ (((), x'.2), β)))‖
+      ≤ ‖freeLightKernel γ w ρ m (c + v) - freeLightKernel γ w ρ m c‖ +
+          ‖freeHeavyKernel γ w ρ m (c + v)‖ + ‖freeHeavyKernel γ w ρ m c‖ := by
+        have hsubm : (freeLightKernel γ w ρ m (c + v)).submatrix ι ι -
+            (freeLightKernel γ w ρ m c).submatrix ι ι =
+              (freeLightKernel γ w ρ m (c + v) - freeLightKernel γ w ρ m c).submatrix ι ι := by
+          ext
+          simp
+        rw [show ∀ a b a' b' : Matrix s s ℂ, a + b - (a' + b') = (a - a') + b - b' from
+          fun _ _ _ _ ↦ by abel, ← smul_sub, hsubm]
+        refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans
+          (add_le_add ?_ (hheavy _ _ _))) (hheavy _ _ _))
+        refine (norm_smul_le _ _).trans ?_
+        exact (mul_le_of_le_one_left (norm_nonneg _) hinvO).trans
+          (l2_opNorm_submatrix_le _ hι hι)
+    _ ≤ C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) + C * (2 ^ (n + 1) * (1 + ‖c‖) ^ (-(n + 1 : ℝ))) +
+          C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) :=
+        add_le_add (add_le_add hlight (h3'.trans (mul_le_mul_of_nonneg_left hshift hC0))) h3
+    _ = (2 + 2 ^ (n + 1)) * C * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by ring
+
+/-- **FBM1 (mesh-free-kernel)**: the kernel at mesh `a`, `a^{-n} G_{μa}`, for `0 ≤ μa ≤ 1`, at
+lattice displacement `c` (physical distance `a ‖c‖`):
+`|a^{-n} G_{μa}(c)| ≤ 2 C_G (a + a‖c‖)^{-n}`. -/
+theorem exists_norm_meshFreeKernel_le (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ C, ∀ a μ : ℝ, 0 < a → 0 ≤ μ * a → μ * a ≤ 1 → ∀ c : Fin (n + 1) → ℤ,
+      ‖((a ^ (-(n : ℝ)) : ℝ) : ℂ) • freeChamberKernel γ w ρ (μ * a : ℝ) c‖ ≤
+        2 * C * (a + a * ‖c‖) ^ (-(n : ℝ)) := by
+  obtain ⟨C, hC⟩ := exists_norm_freeChamberKernel_le γ w ρ hn hγ hγγ hw hρ hw0
+  refine ⟨C, fun a μ ha h0 h1 c ↦ ?_⟩
+  have h := hC (μ * a) h0 h1 c
+  rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  calc a ^ (-(n : ℝ)) * ‖freeChamberKernel γ w ρ (μ * a : ℝ) c‖
+      ≤ a ^ (-(n : ℝ)) * (2 * C * (1 + ‖c‖) ^ (-(n : ℝ))) := by gcongr
+    _ = 2 * C * (a + a * ‖c‖) ^ (-(n : ℝ)) := by
+        rw [show a + a * ‖c‖ = a * (1 + ‖c‖) by ring,
+          Real.mul_rpow ha.le (by positivity)]
+        ring
 
 end AffineSignedPerm
