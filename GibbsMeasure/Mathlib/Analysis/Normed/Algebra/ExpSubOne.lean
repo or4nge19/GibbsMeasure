@@ -128,3 +128,13 @@ theorem exp_mem_of_isClosed {𝔹 : Type*} [NormedRing 𝔹] [NormedAlgebra ℂ 
       Subalgebra.smul_mem _ (Subalgebra.pow_mem _ hx i) _)
 
 end NormedSpace
+
+namespace Real
+
+/-- `e^x - 1 ≤ 2 x` for `0 ≤ x ≤ 1`. -/
+theorem exp_sub_one_le_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : Real.exp x - 1 ≤ 2 * x := by
+  have h := Real.abs_exp_sub_one_le (x := x) (by rwa [abs_of_nonneg hx0])
+  rw [abs_of_nonneg hx0] at h
+  linarith [le_abs_self (Real.exp x - 1)]
+
+end Real

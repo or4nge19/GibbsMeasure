@@ -427,6 +427,23 @@ def regularSet (G : Subgroup (unitary A)) (Gc : Subgroup Aˣ) (𝔤c : Submodule
   {P | ∃ u : X → Aˣ, (∀ x, u x ∈ Gc) ∧
     IsRegularRepresentative e G 𝔤c Ξ ξ α₀ α₁ γ₀ side b (pairGaugeTransform e u P)}
 
+omit [Fintype ι] in
+/-- **The flat field has trivial plaquettes.** -/
+theorem plaquettesNearOne_one {Ξ : Set X} {c : ℝ} (hc : 0 < c) :
+    PlaquettesNearOne e Ξ c (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) := by
+  intro p _
+  have h : (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) = 1 :=
+    funext fun _ ↦ map_one _
+  simpa [h, plaquetteHolonomy, squareHolonomy] using hc
+
+omit [LinearOrder ι] in
+/-- **The flat field is in every cube gauge.** -/
+theorem hasCubeGauge_one {G : Subgroup (unitary A)} {Ξ : Set X} {ξ : ℝ} {side : ℕ} {b : ℝ}
+    (hb : 0 < b) : HasCubeGauge e G Ξ ξ side b 1 := fun _ _ _ _ ↦
+  ⟨1, 0, fun _ ↦ G.one_mem, fun _ _ ↦
+    ⟨by simp [selfAdjoint.expUnitary_zero], by simpa using hb⟩,
+    fun _ _ _ ↦ by simpa [latticeGrad] using hb⟩
+
 variable {e} {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ} {𝔤c : Submodule ℂ A} {Ξ : Set X}
   {ξ α₀ α₁ γ₀ : ℝ} {side : ℕ} {b : ℝ}
 

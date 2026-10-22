@@ -242,29 +242,7 @@ end Analytic
 
 section Membership
 
-theorem exp_four_mul_sub_one_le {r : ℝ} (hr0 : 0 ≤ r) (hr₄ : r ≤ 1 / 4) :
-    Real.exp (4 * r) - 1 ≤ 8 * r := by
-  have h := Real.abs_exp_sub_one_le (x := 4 * r) (by rw [abs_of_nonneg (by positivity)]; linarith)
-  rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 4 * r)] at h
-  linarith [le_abs_self (Real.exp (4 * r) - 1)]
-
 variable {X : Type*} [AddCommGroup X] [Fintype ι] [LinearOrder ι] (e : ι → X)
-
-omit [Fintype ι] in
-theorem plaquettesNearOne_one {Ξ : Set X} {c : ℝ} (hc : 0 < c) :
-    PlaquettesNearOne e Ξ c (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) := by
-  intro p _
-  have h : (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) = 1 :=
-    funext fun _ ↦ map_one _
-  rw [h, plaquetteHolonomy_eq_pathHolonomy, pathHolonomy_one]
-  simpa using hc
-
-omit [LinearOrder ι] in
-theorem hasCubeGauge_one {G : Subgroup (unitary A)} {Ξ : Set X} {ξ : ℝ} {side : ℕ} {b : ℝ}
-    (hb : 0 < b) : HasCubeGauge e G Ξ ξ side b 1 := fun _ _ _ _ ↦
-  ⟨1, 0, fun _ ↦ G.one_mem, fun _ _ ↦
-    ⟨by simp [selfAdjoint.expUnitary_zero], by simpa using hb⟩,
-    fun _ _ _ ↦ by simpa [latticeGrad] using hb⟩
 
 omit [Fintype ι] in
 /-- **Transports of `exp (i Z)` around a plaquette**: within `8 r` of `1` if `‖Z(l)‖ ≤ r ≤ 1/4`
@@ -275,7 +253,7 @@ theorem norm_plaquetteHolonomy_expField_sub_one_le {Z : LatticeLink X ι → A} 
   have h := norm_pathHolonomy_expField_sub_one_le e Z p.site (plaquetteWord p) hr
   have h4 : ((plaquetteWord p).length : ℝ) = 4 := by simp [plaquetteWord]
   rw [h4, ← plaquetteHolonomy_eq_pathHolonomy] at h
-  linarith [exp_four_mul_sub_one_le hr0 hr₄]
+  linarith [Real.exp_sub_one_le_two_mul (x := 4 * r) (by positivity) (by linarith)]
 
 /-- **The radius of Lemma 4 in the supremum norm**: `min (1/4, α₀ ξ² / 8, α₁ ξ, α₁ ξ² / 2,
 γ₀ ξ³ / (16 d ‖π‖ + 1))`, `d` the number of directions and `‖π‖` the norm of the projection. -/
@@ -348,7 +326,8 @@ theorem expField_mem_regularSet {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ}
     exact Submodule.smul_of_tower_mem _ _ (Submodule.sum_mem _ fun ν _ ↦
       Submodule.sum_mem _ fun b _ ↦ hproj _)
   · refine (norm_currentC_expField_le proj ξ hr l).trans_lt ?_
-    have he := exp_four_mul_sub_one_le hr0 hr₄
+    have he : Real.exp (4 * r) - 1 ≤ 8 * r := by
+      linarith [Real.exp_sub_one_le_two_mul (x := 4 * r) (by positivity) (by linarith)]
     rw [abs_of_pos hξ, inv_mul_lt_iff₀ (by positivity)]
     calc (Fintype.card ι : ℝ) * (2 * (‖proj‖ * (Real.exp (4 * r) - 1)))
         ≤ (Fintype.card ι : ℝ) * (2 * (‖proj‖ * (8 * r))) := by gcongr

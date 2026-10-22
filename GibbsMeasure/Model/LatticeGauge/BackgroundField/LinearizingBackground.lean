@@ -150,13 +150,6 @@ theorem expField_mulChart {X : Type*} {Z₀ B : LatticeLink X ι → A}
     simp only [coe_expField, Units.val_mul]
     exact exp_I_smul_mulChart (h l))
 
-/-- **The constraint reads the configuration only**: `-i log M(exp (i Z))` depends on `Z` through
-`exp (i Z)`. -/
-theorem coarseLogC_congr {L N : ℕ} {Z Z' : LatticeLink (ι → ZMod (L * N)) ι → A}
-    (h : expField Z = expField Z') : coarseLogC L N Z = coarseLogC L N Z' := by
-  funext c
-  simp only [coarseLogC, blockAverageC, averageLogC, h]
-
 theorem analyticAt_mulChart [Fintype Y] {ρ : ℝ}
     (han : AnalyticOnNhd ℂ (NormedSpace.localLog ℂ A) (ball 1 ρ)) {p : (Y → A) × (Y → A)}
     (hp : ∀ l, ‖NormedSpace.exp (Complex.I • p.2 l) * NormedSpace.exp (Complex.I • p.1 l) - 1‖
