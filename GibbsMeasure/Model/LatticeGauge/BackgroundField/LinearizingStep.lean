@@ -29,11 +29,10 @@ Cauchy estimate (`norm_fderiv_coarseLogC_zero_le`). All of these are independent
 `D(B) = C(B - h D(B))`, `Q̃(B - h D(B)) = Q B`, `‖D(B)‖ ≤ 2 K ‖B‖²`,
 `‖D(B) - C(B)‖ ≤ 4 K² L^{d-1} ‖B‖³`, unique in the closed ball of radius `4 K b²`.
 
-**Not in this file.** A general background `V^{(k)} ≠ 1`:
-`Q̃_V(B′) = -i log (M(exp (i B′) V) M(V)⁻¹)` needs the holomorphic double-contour average of a
-general `Aˣ`-valued field and its analyticity and bound on a ball uniform in the volume and in `V`
-near `1`; its linear part `Q_V` differs from `Q`, so `C_V = Q̃_V - Q` has `C_V′(0) = Q_V - Q ≠ 0`
-and `exists_linearizingChange` (which assumes `C′(0) = 0`) does not apply as stated.
+**Not in this file.** A general background `V ≠ 1`: its linear part `Q_V` differs from `Q`, so
+`exists_linearizingChange` (which assumes `C′(0) = 0`) does not apply as stated; the change with
+the right inverse `h_V = h (Q_V h)⁻¹` of `Q_V` is
+`GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingBackground`.
 -/
 
 @[expose] public section
