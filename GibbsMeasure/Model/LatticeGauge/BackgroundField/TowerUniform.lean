@@ -51,8 +51,8 @@ constraint `-i log M^{K+1}(exp (i E Y)) = b`.
 finest torus, and the counting bound is exponential in `ρ_K`. Constants uniform in `K` are a
 statement in Bałaban's scaled norms (distances in units of `L^K`) and need the multiscale
 propagator bounds of CMP 95–96; they are not proved here. The decay of the derivative of `ξ`
-at every `B` in the ball (the analogue of `exists_uniform_backgroundField_decay`) is not proved
-here for `K ≥ 1`.
+at every `B` in the ball is `exists_uniform_towerBackgroundField_decay`
+(`BackgroundField/TowerDecay.lean`).
 -/
 
 @[expose] public section
