@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.AxialBond
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Uniform
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitaryUniform
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.TowerUniform
 public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChange
 
 /-!
@@ -39,6 +40,12 @@ substitution stays traceless: `D(B)` is traceless, with constants depending on `
 only (`exists_linearizingChange_of_proj` with the pointwise traceless projection; `h` and the
 constraint keep the traceless fields, `axialBondFieldC_mem_tracelessFields`,
 `coarseLogC_mem_tracelessFields_of_analyticOnNhd`).
+
+**`k` steps** (`exists_uniform_linearizingChange_tower`). For the `k`-fold average on the tower
+`(ℤ/N)^ι ← ⋯ ← (ℤ/L^k N)^ι`, with the composite right inverse `h_k = h ∘ ⋯ ∘ h`
+(`towerBondFieldCLM`, `Q^k h_k = 1`, `‖h_k‖ ≤ L^{k (d - 1)}`): the change with constants depending
+on `d`, `L`, `k` and `A` only (`exists_linearizingChange_of_fderiv`). Constants uniform in `k`
+need Bałaban's scaled norms (CMP 99 (1985), 75, (1.69)–(1.74)) and are not proved here.
 
 **Not in this file.** A general background `V ≠ 1`: its linear part `Q_V` differs from `Q`, so
 `exists_linearizingChange` (which assumes `C′(0) = 0`) does not apply as stated; the change with
@@ -314,5 +321,81 @@ theorem exists_uniform_linearizingChange_traceless (L : ℕ) [NeZero L] :
   abel
 
 end SpecialUnitary
+
+/-! ### `k` averaging steps on the tower -/
+
+section Tower
+
+variable {L N : ℕ} [NeZero L] [NeZero N]
+
+variable (A L N) in
+/-- **Bałaban's right inverse for `k` steps**: `h ∘ ⋯ ∘ h` down the tower
+`(ℤ/N)^ι → (ℤ/LN)^ι → ⋯ → (ℤ/L^k N)^ι`, each `h` the axial-bond field of its level. -/
+noncomputable def towerBondFieldCLM : (k : ℕ) →
+    (LatticeLink (ι → ZMod N) ι → A) →L[ℂ] (LatticeLink (ι → ZMod (towerSize L N k)) ι → A)
+  | 0 => ContinuousLinearMap.id ℂ _
+  | k + 1 => axialBondFieldCLM A L (towerSize L N k) ∘L towerBondFieldCLM k
+
+/-- **`Q^k h_k = 1`.** -/
+theorem iterLinearAverageC_towerBondFieldCLM (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → A) :
+    iterLinearAverageC A L N k (towerBondFieldCLM A L N k B) = B := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change iterLinearAverageC A L N k (linearAverageC L (towerSize L N k)
+      (axialBondFieldC L (towerSize L N k) (towerBondFieldCLM A L N k B))) = B
+    rw [linearAverageC_axialBondFieldC, ih]
+
+theorem norm_towerBondFieldCLM_le (k : ℕ) :
+    ‖towerBondFieldCLM (ι := ι) A L N k‖ ≤ ((L : ℝ) ^ (Fintype.card ι - 1)) ^ k := by
+  induction k with
+  | zero =>
+    rw [show towerBondFieldCLM (ι := ι) A L N 0 = ContinuousLinearMap.id ℂ _ from rfl, pow_zero]
+    exact ContinuousLinearMap.norm_id_le
+  | succ k ih =>
+    change ‖axialBondFieldCLM (ι := ι) A L (towerSize L N k) ∘L towerBondFieldCLM A L N k‖ ≤ _
+    calc ‖axialBondFieldCLM (ι := ι) A L (towerSize L N k) ∘L towerBondFieldCLM A L N k‖
+        ≤ ‖axialBondFieldCLM (ι := ι) A L (towerSize L N k)‖ *
+            ‖towerBondFieldCLM (ι := ι) A L N k‖ := ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ (L : ℝ) ^ (Fintype.card ι - 1) * ((L : ℝ) ^ (Fintype.card ι - 1)) ^ k :=
+          mul_le_mul norm_axialBondFieldCLM_le ih (norm_nonneg _) (by positivity)
+      _ = ((L : ℝ) ^ (Fintype.card ι - 1)) ^ (k + 1) := by ring
+
+variable (A) in
+/-- **The linearising change for `k` averaging steps, uniformly in the volume** (CMP 109 §2 for
+the `k`-fold average `M^k` on the tower): there are `b > 0`, `K ≥ 0`, depending on `d`, `L`, `k`
+and `A` only, such that on every tower there is `D`, analytic on the ball of radius `b`, with
+`-i log M^k(exp (i (B - h_k D(B)))) = Q^k B` and `‖D(B)‖ ≤ 2 K ‖B‖²`, `h_k = towerBondFieldCLM`
+(`‖h_k‖ ≤ L^{k (d - 1)}`). The constants depend on `k`. -/
+theorem exists_uniform_linearizingChange_tower (L : ℕ) [NeZero L] (k : ℕ) :
+    ∃ b K : ℝ, 0 < b ∧ 0 ≤ K ∧ ∀ (N : ℕ) [NeZero N],
+      ∃ D : (LatticeLink (ι → ZMod (towerSize L N k)) ι → A) → (LatticeLink (ι → ZMod N) ι → A),
+        AnalyticOnNhd ℂ D (ball 0 b) ∧
+        ∀ B ∈ ball (0 : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) b,
+          iterCoarseLogC A L N k (B - towerBondFieldCLM A L N k (D B)) =
+            iterLinearAverageC A L N k B ∧ ‖D B‖ ≤ 2 * K * ‖B‖ ^ 2 := by
+  obtain ⟨R, hR, hball⟩ := exists_ball_iterCoarseLogC (ι := ι) (A := A) L k
+  set η : ℝ := ((L : ℝ) ^ (Fintype.card ι - 1)) ^ k
+  refine ⟨min (R / 8) (1 / (4 * (24 * 1 / R ^ 2) * η + 1)), 24 * 1 / R ^ 2,
+    lt_min (by positivity) (by positivity), by positivity, fun N _ ↦ ?_⟩
+  have han : AnalyticOnNhd ℂ (iterCoarseLogC (ι := ι) A L N k) (ball 0 R) := fun Z hZ ↦
+    analyticAt_pi_iff.2 fun c ↦ (hball N c).1 Z hZ
+  have hb : ∀ Z ∈ ball (0 : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) R,
+      ‖iterCoarseLogC A L N k Z‖ ≤ 1 := fun Z hZ ↦
+    (pi_norm_le_iff_of_nonneg zero_le_one).2 fun c ↦ (hball N c).2 Z hZ
+  have hFh (w : LatticeLink (ι → ZMod N) ι → A) :
+      fderiv ℂ (iterCoarseLogC A L N k) 0 (towerBondFieldCLM A L N k w) = w := by
+    rw [fderiv_iterCoarseLogC_zero_apply, iterLinearAverageC_towerBondFieldCLM]
+  have hF0 : iterCoarseLogC A L N k (0 : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) = 0 :=
+    iterCoarseLogC_zero_apply k
+  have hη : ‖towerBondFieldCLM (ι := ι) A L N k‖ ≤ η := norm_towerBondFieldCLM_le k
+  -- the two-step application avoids a slow unification of the norm bound
+  have key := exists_linearizingChange_of_fderiv (F := iterCoarseLogC A L N k)
+    (ρ := R) (M := 1) (η := η) (towerBondFieldCLM A L N k) hR han hb hF0 hFh
+  obtain ⟨D, hDan, hD⟩ := key hη
+  refine ⟨D, hDan, fun B hB ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := hD B hB
+  exact ⟨h₁.trans (fderiv_iterCoarseLogC_zero_apply k B), h₂⟩
+end Tower
 
 end LatticeGauge

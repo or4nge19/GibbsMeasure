@@ -355,6 +355,13 @@ theorem coarseLogC_zero : coarseLogC (A := A) (ι := ι) L N 0 = 0 := by
   simp only [coarseLogC, blockAverageC_zero, (localLog_spec ℂ A).2.1, smul_zero,
     neg_zero, Pi.zero_apply]
 
+/-- **The constraint reads the configuration only**: `-i log M(exp (i Z))` depends on `Z` through
+`exp (i Z)`. -/
+theorem coarseLogC_congr {Z Z' : LatticeLink (ι → ZMod (L * N)) ι → A}
+    (h : expField Z = expField Z') : coarseLogC L N Z = coarseLogC L N Z' := by
+  funext c
+  simp only [coarseLogC, blockAverageC, averageLogC, h]
+
 theorem analyticAt_coarseLogC_zero [NeZero L] [NeZero N] :
     AnalyticAt ℂ (coarseLogC (A := A) (ι := ι) L N) 0 :=
   analyticAt_pi_iff.2 fun _ ↦
