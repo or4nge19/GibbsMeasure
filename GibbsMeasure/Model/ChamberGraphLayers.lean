@@ -661,6 +661,97 @@ theorem siteLayer_chamberNeighbor {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+
   rw [add_assoc, hc]
   split_ifs <;> ring
 
+/-- **The upward neighbour is one layer up.** -/
+theorem siteLayer_chamberNeighbor_upwardType {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (x : X × SignedPerm (Fin (n + 1))) :
+    siteLayer H μ (chamberNeighbor p x (upwardType (thinLayer μ (inr x.2)))) =
+      siteLayer H μ x + 1 := by
+  rw [siteLayer_chamberNeighbor hH, ite_eq_left rfl]
+
+/-- **The downward neighbour is one layer down.** -/
+theorem siteLayer_chamberNeighbor_downwardType {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (x : X × SignedPerm (Fin (n + 1))) :
+    siteLayer H μ (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))) =
+      siteLayer H μ x + -1 := by
+  rw [siteLayer_chamberNeighbor hH, ite_eq_right (upwardType_ne_downwardType _).symm,
+    ite_eq_left rfl]
+
+/-- **Only the upward bond rises one layer** (for `N ≥ 3`). -/
+theorem eq_upwardType_of_siteLayer {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hN : 3 ≤ N) (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    {x : X × SignedPerm (Fin (n + 1))} {i : Fin (n + 2)}
+    (h : siteLayer H μ (chamberNeighbor p x i) = siteLayer H μ x + 1) :
+    i = upwardType (thinLayer μ (inr x.2)) := by
+  have : Fact (2 < N) := ⟨by omega⟩
+  have : Fact (1 < N) := ⟨by omega⟩
+  rw [siteLayer_chamberNeighbor hH] at h
+  split_ifs at h with h1 h2
+  · exact h1
+  · exact absurd (add_left_cancel h) ZMod.neg_one_ne_one
+  · exact absurd (add_left_cancel h).symm (one_ne_zero (α := ZMod N))
+
+/-- **Only the downward bond falls one layer** (for `N ≥ 3`). -/
+theorem eq_downwardType_of_siteLayer {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hN : 3 ≤ N) (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    {x : X × SignedPerm (Fin (n + 1))} {i : Fin (n + 2)}
+    (h : siteLayer H μ (chamberNeighbor p x i) = siteLayer H μ x + -1) :
+    i = downwardType (thinLayer μ (inr x.2)) := by
+  have : Fact (2 < N) := ⟨by omega⟩
+  have : Fact (1 < N) := ⟨by omega⟩
+  rw [siteLayer_chamberNeighbor hH] at h
+  split_ifs at h with h1 h2
+  · exact absurd (add_left_cancel h).symm ZMod.neg_one_ne_one
+  · exact h2
+  · exact absurd (add_left_cancel h).symm (neg_ne_zero.2 (one_ne_zero (α := ZMod N)))
+
+/-- **The upward matching** ([LP1, §8.2], `R^+_𝕃`, for `N ≥ 3`): the upward neighbour `x'` of
+`x` leaves the layer of `x`, is reached from `x` only along the upward bond, and the only bond from
+`x'` back to the layer of `x` is the upward bond of `x`. -/
+theorem siteLayer_matching_upwardType {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hN : 3 ≤ N) (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (x : X × SignedPerm (Fin (n + 1))) :
+    siteLayer H μ (chamberNeighbor p x (upwardType (thinLayer μ (inr x.2)))) ≠
+        siteLayer H μ x ∧
+      (∀ i, chamberNeighbor p x i = chamberNeighbor p x (upwardType (thinLayer μ (inr x.2))) →
+        i = upwardType (thinLayer μ (inr x.2))) ∧
+      ∀ i, siteLayer H μ (chamberNeighbor p
+          (chamberNeighbor p x (upwardType (thinLayer μ (inr x.2)))) i) = siteLayer H μ x →
+        i = upwardType (thinLayer μ (inr x.2)) := by
+  have : Fact (1 < N) := ⟨by omega⟩
+  have hup := siteLayer_chamberNeighbor_upwardType (p := p) hH x
+  refine ⟨fun h ↦ one_ne_zero (add_eq_left.1 (hup.symm.trans h)), fun i hi ↦
+    eq_upwardType_of_siteLayer hN hH (by rw [hi, hup]), fun i hi ↦ ?_⟩
+  have hthin : thinLayer μ (inr (chamberNeighbor p x (upwardType (thinLayer μ (inr x.2)))).2) =
+      thinLayer μ (inr x.2) + 1 :=
+    thinLayer_mul_wallReflection_upwardType μ (inr x.2)
+  have h := eq_downwardType_of_siteLayer hN hH (x := chamberNeighbor p x _) (i := i)
+    (by rw [hi, hup, add_neg_cancel_right])
+  rwa [hthin, downwardType_add_one] at h
+
+/-- **The downward matching** ([LP1, §8.2], `R^-_𝕃`, for `N ≥ 3`). -/
+theorem siteLayer_matching_downwardType {p : (Fin (n + 1) → ℤ) →+ X} {H : X →+ ZMod N}
+    {μ : Fin (n + 1)} (hN : 3 ≤ N) (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (x : X × SignedPerm (Fin (n + 1))) :
+    siteLayer H μ (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))) ≠
+        siteLayer H μ x ∧
+      (∀ i, chamberNeighbor p x i = chamberNeighbor p x (downwardType (thinLayer μ (inr x.2))) →
+        i = downwardType (thinLayer μ (inr x.2))) ∧
+      ∀ i, siteLayer H μ (chamberNeighbor p
+          (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))) i) = siteLayer H μ x →
+        i = downwardType (thinLayer μ (inr x.2)) := by
+  have : Fact (1 < N) := ⟨by omega⟩
+  have hdn := siteLayer_chamberNeighbor_downwardType (p := p) hH x
+  refine ⟨fun h ↦ neg_ne_zero.2 (one_ne_zero (α := ZMod N)) (add_eq_left.1 (hdn.symm.trans h)),
+    fun i hi ↦ eq_downwardType_of_siteLayer hN hH (by rw [hi, hdn]), fun i hi ↦ ?_⟩
+  have hthin : thinLayer μ (inr (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2) =
+      thinLayer μ (inr x.2) - 1 :=
+    thinLayer_mul_wallReflection_downwardType μ (inr x.2)
+  have h := eq_upwardType_of_siteLayer hN hH (x := chamberNeighbor p x _) (i := i)
+    (by rw [hi, hdn, neg_add_cancel_right])
+  rwa [hthin, upwardType_sub_one] at h
+
 end Torus
 
 end AffineSignedPerm

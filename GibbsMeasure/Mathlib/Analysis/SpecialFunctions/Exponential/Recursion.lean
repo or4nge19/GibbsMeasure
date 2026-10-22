@@ -25,6 +25,9 @@ coefficients with summable norms, `z 0 = 1` and `a 0 = 0`, and its inequality ha
 * `tsum_eq_exp_neg_tsum_of_recursion`: if `a 0 = 0`, `z 0 = 1`, the recursion holds and `‖a‖`, `‖z‖`
   are summable, then `∑ z = exp (-∑ a)` (in `ℂ`). Proof: `Z(x) exp (A(x))` has derivative `0` on
   `(-1, 1)`, equals `1` at `0`, and both sides are continuous on `[0, 1]`.
+  `tsum_eq_exp_neg_tsum_of_recursion_algebra` is the same identity in a commutative complex Banach
+  algebra, with the power series `∑ xⁿ • c n` of a real variable
+  (`hasDerivAt_tsum_pow_smul`, `continuousOn_tsum_pow_smul`).
 * `sum_range_le_exp_of_recursion`: if `s ≥ 0` and `(n + 1) z (n + 1) = ∑_{m ≤ n} (m + 1) s (m + 1)
   z (n - m)`, `z 0 = 1`, then `∑_{n ≤ M} z n ≤ exp (∑_{m < M} s (m + 1))`. Proof: for the truncated
   polynomials `Q`, `S`, coefficientwise `Q' ≤ S' Q`, so `Q exp (-S)` is antitone on `[0, ∞)`.
@@ -36,7 +39,8 @@ the recursion, so their generating function is an exponential.
 ## Provenance
 
 Ported from scottnarmstrong/balaban-lean (Apache 2.0, Scott Armstrong),
-`Balaban/Polymer/SeriesEq.lean` (`exp_eq` ↦ `tsum_eq_exp_neg_tsum_of_recursion`) and
+`Balaban/Polymer/SeriesEq.lean` (`exp_eq` ↦ `tsum_eq_exp_neg_tsum_of_recursion`; the Banach-algebra
+form is new) and
 `Balaban/Polymer/SeriesIneq.lean` (`exp_ineq` ↦ `sum_range_le_exp_of_recursion`) at `7721834`;
 helper lemmas renamed.
 -/
@@ -333,3 +337,173 @@ theorem tsum_eq_exp_neg_tsum_of_recursion (a z : ℕ → ℂ) (ha0 : a 0 = 0) (h
   have h1 := hEq (Set.mem_Icc.mpr ⟨zero_le_one, le_rfl⟩)
   simp only [hZf, hAf, Complex.ofReal_one, one_pow, mul_one] at h1
   exact h1
+
+/-! ### Coefficients in a commutative Banach algebra -/
+
+section Algebra
+
+variable {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸]
+
+omit [CompleteSpace 𝔸] in
+theorem summable_norm_natCast_mul_pow_sub_one_smul (c : ℕ → 𝔸)
+    (hc : Summable (fun n => ‖c n‖)) {x : ℝ} (hx : |x| < 1) :
+    Summable (fun n : ℕ => ‖((n : ℝ) * x ^ (n - 1)) • c n‖) := by
+  set B := ∑' n, ‖c n‖
+  have hB : ∀ n, ‖c n‖ ≤ B := fun n => hc.le_tsum n (fun _ _ => norm_nonneg _)
+  have hr0 : 0 < (|x| + 1) / 2 := by positivity
+  have hr1 : (|x| + 1) / 2 < 1 := by linarith
+  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_)
+    ((summable_natCast_mul_pow_sub_one hr0 hr1).mul_left B)
+  rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_pow, Nat.abs_cast]
+  calc (n : ℝ) * |x| ^ (n - 1) * ‖c n‖ ≤ (n : ℝ) * ((|x| + 1) / 2) ^ (n - 1) * B := by
+        gcongr
+        · linarith
+        · exact hB n
+    _ = B * ((n : ℝ) * ((|x| + 1) / 2) ^ (n - 1)) := by ring
+
+/-- Termwise differentiation of `y ↦ ∑ yⁿ c n` on `(-1, 1)`, for coefficients in a Banach algebra
+with summable norms. -/
+theorem hasDerivAt_tsum_pow_smul (c : ℕ → 𝔸) (hc : Summable (fun n => ‖c n‖)) {x : ℝ}
+    (hx : |x| < 1) :
+    HasDerivAt (fun y : ℝ => ∑' n, y ^ n • c n) (∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • c n) x := by
+  set B := ∑' n, ‖c n‖
+  have hB : ∀ n, ‖c n‖ ≤ B := fun n => hc.le_tsum n (fun _ _ => norm_nonneg _)
+  set r : ℝ := (|x| + 1) / 2 with hr
+  have hr0 : 0 < r := by positivity
+  have hr1 : r < 1 := by rw [hr]; linarith
+  have hxr : |x| < r := by rw [hr]; linarith
+  refine hasDerivAt_tsum_of_isPreconnected
+    (g := fun (n : ℕ) (y : ℝ) => y ^ n • c n)
+    (g' := fun (n : ℕ) (y : ℝ) => ((n : ℝ) * y ^ (n - 1)) • c n)
+    (u := fun n : ℕ => B * ((n : ℝ) * r ^ (n - 1)))
+    ((summable_natCast_mul_pow_sub_one hr0 hr1).mul_left B) (isOpen_Ioo (a := -r) (b := r))
+    isPreconnected_Ioo (t := Ioo (-r) r) (fun n y _ => (hasDerivAt_pow n y).smul_const (c n))
+    (fun n y hy => ?_) (y₀ := 0) (by simp [hr0]) ?_ (y := x)
+    (by rw [Set.mem_Ioo]; constructor <;> linarith [abs_lt.mp hxr])
+  · rw [Set.mem_Ioo] at hy
+    have hyr : |y| ≤ r := abs_le.mpr ⟨by linarith, by linarith⟩
+    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_pow, Nat.abs_cast]
+    calc (n : ℝ) * |y| ^ (n - 1) * ‖c n‖ ≤ (n : ℝ) * r ^ (n - 1) * B := by
+          gcongr
+          exact hB n
+      _ = B * ((n : ℝ) * r ^ (n - 1)) := by ring
+  · refine hc.of_norm_bounded (fun n => ?_)
+    rw [norm_smul, norm_pow]
+    exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) (by simp))
+
+theorem continuousOn_tsum_pow_smul (c : ℕ → 𝔸) (hc : Summable (fun n => ‖c n‖)) :
+    ContinuousOn (fun y : ℝ => ∑' n, y ^ n • c n) (Set.Icc 0 1) := by
+  refine continuousOn_tsum (u := fun n => ‖c n‖) (fun n => ?_) hc (fun n y hy => ?_)
+  · fun_prop
+  · rw [norm_smul, norm_pow, Real.norm_eq_abs]
+    refine mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (abs_nonneg _) ?_)
+    rw [abs_le]; constructor <;> linarith [hy.1, hy.2]
+
+theorem tsum_natCast_mul_pow_sub_one_smul (c : ℕ → 𝔸) (hc : Summable (fun n => ‖c n‖))
+    {x : ℝ} (hx : |x| < 1) :
+    ∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • c n = ∑' n : ℕ, (((n : ℝ) + 1) * x ^ n) • c (n + 1) := by
+  have hs := (summable_norm_natCast_mul_pow_sub_one_smul c hc hx).of_norm
+  rw [hs.tsum_eq_zero_add]
+  simp
+
+/-- **The exponential identity for a convolution recursion, in a commutative Banach algebra.**
+If `a 0 = 0`, `z 0 = 1`, `(n + 1) z (n + 1) = -∑_{m ≤ n} (m + 1) a (m + 1) z (n - m)` and `‖a‖`,
+`‖z‖` are summable, then `∑ z = exp (-∑ a)`. -/
+theorem tsum_eq_exp_neg_tsum_of_recursion_algebra (a z : ℕ → 𝔸) (ha0 : a 0 = 0) (hz0 : z 0 = 1)
+    (hrec : ∀ n : ℕ, (n + 1) • z (n + 1) =
+      -∑ m ∈ range (n + 1), (m + 1) • (a (m + 1) * z (n - m)))
+    (ha : Summable (fun n => ‖a n‖)) (hz : Summable (fun n => ‖z n‖)) :
+    ∑' n, z n = NormedSpace.exp (-∑' n, a n) := by
+  let _ : NormedAlgebra ℚ 𝔸 := NormedAlgebra.restrictScalars ℚ ℂ 𝔸
+  set Zf : ℝ → 𝔸 := fun y => ∑' n, y ^ n • z n with hZf
+  set Af : ℝ → 𝔸 := fun y => ∑' n, y ^ n • a n with hAf
+  have hder : ∀ x : ℝ, |x| < 1 →
+      HasDerivAt (fun y => Zf y * NormedSpace.exp (Af y)) 0 x := by
+    intro x hx
+    have hZ := hasDerivAt_tsum_pow_smul z hz hx
+    have hA := hasDerivAt_tsum_pow_smul a ha hx
+    have hE : HasDerivAt (fun y => NormedSpace.exp (Af y))
+        (NormedSpace.exp (Af x) * ∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • a n) x := by
+      have := (hasFDerivAt_exp (𝕂 := ℝ) (x := Af x)).comp_hasDerivAt x hA
+      convert this using 1
+      · rfl
+      · simp only [_root_.smul_apply, one_apply_eq_self, smul_eq_mul]
+    have hP := hZ.mul hE
+    convert hP using 1
+    have hfs : Summable (fun m : ℕ => ‖(((m : ℝ) + 1) * x ^ m) • a (m + 1)‖) := by
+      have := (summable_nat_add_iff 1).mpr
+        (summable_norm_natCast_mul_pow_sub_one_smul a ha hx)
+      refine this.congr (fun m => ?_)
+      simp
+    have hgs : Summable (fun k : ℕ => ‖x ^ k • z k‖) := by
+      refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => ?_) hz
+      rw [norm_smul, norm_pow, Real.norm_eq_abs]
+      exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (abs_nonneg _) hx.le)
+    have hcauchy := tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hfs hgs
+    have h1 : ∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • z n =
+        -((∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • a n) * Zf x) := by
+      rw [tsum_natCast_mul_pow_sub_one_smul z hz hx, tsum_natCast_mul_pow_sub_one_smul a ha hx,
+        hZf]
+      simp only
+      rw [hcauchy, ← tsum_neg]
+      refine tsum_congr (fun n => ?_)
+      have e : ∑ k ∈ range (n + 1),
+          (((k : ℝ) + 1) * x ^ k) • a (k + 1) * (x ^ (n - k) • z (n - k)) =
+          x ^ n • ∑ k ∈ range (n + 1), (k + 1) • (a (k + 1) * z (n - k)) := by
+        rw [Finset.smul_sum]
+        refine sum_congr rfl (fun k hk => ?_)
+        have hkn : k ≤ n := by have := mem_range.mp hk; omega
+        have : x ^ n = x ^ k * x ^ (n - k) := by
+          rw [← pow_add]; congr 1; omega
+        rw [this, smul_mul_smul_comm, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+        congr 1
+        push_cast
+        ring
+      rw [e, ← smul_neg, ← hrec n, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+      congr 1
+      push_cast
+      ring
+    rw [h1]
+    rw [show NormedSpace.exp (Af x) * ∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • a n =
+        (∑' n : ℕ, ((n : ℝ) * x ^ (n - 1)) • a n) * NormedSpace.exp (Af x) from mul_comm _ _]
+    ring
+  have hF1 : ∀ x : ℝ, 0 ≤ x → x < 1 → Zf x * NormedSpace.exp (Af x) = 1 := by
+    intro x hx0 hx1
+    set r : ℝ := (x + 1) / 2 with hr
+    have hxr : x < r := by rw [hr]; linarith
+    have hr1 : r < 1 := by rw [hr]; linarith
+    have hr0 : 0 < r := by rw [hr]; linarith
+    have hmem : ∀ y ∈ Set.Ioo (-r) r, |y| < 1 := fun y hy => by
+      rw [abs_lt]; constructor <;> linarith [(Set.mem_Ioo.mp hy).1, (Set.mem_Ioo.mp hy).2]
+    have hconst := IsOpen.is_const_of_deriv_eq_zero
+      (f := fun y => Zf y * NormedSpace.exp (Af y)) isOpen_Ioo isPreconnected_Ioo
+      (fun y hy => (hder y (hmem y hy)).differentiableAt.differentiableWithinAt)
+      (fun y hy => (hder y (hmem y hy)).deriv)
+      (Set.mem_Ioo.mpr ⟨by linarith, hxr⟩) (Set.mem_Ioo.mpr ⟨by linarith, hr0⟩)
+    rw [hconst]
+    have hZ0 : Zf 0 = 1 := by
+      rw [hZf]; simp only
+      rw [tsum_eq_single 0 (fun n hn => by simp [hn])]
+      simp [hz0]
+    have hA0 : Af 0 = 0 := by
+      rw [hAf]; simp only
+      rw [tsum_eq_single 0 (fun n hn => by simp [hn])]
+      simp [ha0]
+    rw [hZ0, hA0, NormedSpace.exp_zero, one_mul]
+  have hcontZ : ContinuousOn Zf (Set.Icc 0 1) := continuousOn_tsum_pow_smul z hz
+  have hcontA : ContinuousOn Af (Set.Icc 0 1) := continuousOn_tsum_pow_smul a ha
+  have hEq : Set.EqOn (fun y => Zf y * NormedSpace.exp (Af y)) (fun _ => 1) (Set.Icc 0 1) := by
+    refine Set.EqOn.of_subset_closure (s := Set.Ico 0 1) (fun y hy => hF1 y hy.1 hy.2)
+      (hcontZ.mul (NormedSpace.exp_continuous.comp_continuousOn hcontA)) continuousOn_const
+      Set.Ico_subset_Icc_self ?_
+    rw [closure_Ico (by norm_num)]
+  have h1 := hEq (Set.mem_Icc.mpr ⟨zero_le_one, le_rfl⟩)
+  simp only [hZf, hAf, one_pow, one_smul] at h1
+  have hinv : NormedSpace.exp (∑' n, a n) * NormedSpace.exp (-∑' n, a n) = 1 := by
+    rw [← NormedSpace.exp_add_of_commute (Commute.all _ _), add_neg_cancel,
+      NormedSpace.exp_zero]
+  calc ∑' n, z n = (∑' n, z n) * (NormedSpace.exp (∑' n, a n) *
+        NormedSpace.exp (-∑' n, a n)) := by rw [hinv, mul_one]
+    _ = NormedSpace.exp (-∑' n, a n) := by rw [← mul_assoc, h1, one_mul]
+
+end Algebra
