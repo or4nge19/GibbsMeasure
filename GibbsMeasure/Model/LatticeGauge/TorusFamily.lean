@@ -26,11 +26,11 @@ placed at `y` by the reduction `π : ℤ^ι → (ℤ/M)^ι` (`torusPush`).
   of order `N`**, the second derivative of `Tr T_B^N` at `B = 0` in the directions `δ_b`, `δ_{b'}`
   (no constant curvature is used: the torus carries only quantised fluxes, and the Hessian is
   taken at `B = 0` in arbitrary link directions).
-* `LinkFamily.torusHessN_eq_torusFold_add_torusWindN`: **the torus Hessian is the torus kernel
-  of the pointed Hessian `hessN` plus the winding words** (`v_w ∈ Mℤ^ι ∖ 0`); the contractible part
-  `torusFold M (hessN F N)` sums the pointed Hessian over the pairs of links of `ℤ^ι` reducing to
-  `(b, b')` at a common site; `LinkFamily.torusWindN_eq_zero`: **the winding part vanishes if
-  `N R < M`**, `R` a bound of the displacements.
+* `LinkFamily.torusHessN_eq_pointedTorusKernel_add_torusWindN`: **the torus Hessian is the
+  torus kernel of the pointed Hessian `hessN` plus the winding words** (`v_w ∈ Mℤ^ι ∖ 0`); the
+  contractible part `pointedTorusKernel M (hessN F N)` sums the pointed Hessian over the pairs of
+  links of `ℤ^ι` reducing to `(b, b')` at a common site; `LinkFamily.torusWindN_eq_zero`: **the
+  winding part vanishes if `N R < M`**, `R` a bound of the displacements.
 -/
 
 @[expose] public section
@@ -521,7 +521,7 @@ instance (b b' : LatticeLink (ι → ZMod M) ι) (p : LatticeLink (ι → ℤ) �
 /-- **The torus kernel of a pointed kernel** `K` on the links of `ℤ^ι`: the sum of `K(l, l')`
 over the pairs of links reducing to `(b, b')` at a common site of the torus — the Hessian of the
 sum over the torus of the translates of the pointed functional. -/
-noncomputable def torusFold (M : ℕ) (K : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℂ)
+noncomputable def pointedTorusKernel (M : ℕ) (K : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℂ)
     (b b' : LatticeLink (ι → ZMod M) ι) : ℂ :=
   ∑' p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι,
     if TorusPair M b b' p then K p.1 p.2 else 0
@@ -568,11 +568,12 @@ namespace LinkFamily
 variable {K n : Type*} [Fintype K] [Fintype n] [DecidableEq n] (F : LinkFamily K ι n)
 
 /-- **The contractible part of the torus Hessian is the torus kernel of the pointed Hessian**:
-the words closed on `ℤ^ι` give `torusFold M (hessN F N)`. -/
-theorem sum_contractible_eq_torusFold (N : ℕ) (b b' : LatticeLink (ι → ZMod M) ι) :
+the words closed on `ℤ^ι` give `pointedTorusKernel M (hessN F N)`. -/
+theorem sum_contractible_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι → ZMod M) ι) :
     (∑ y, ∑ w : Fin N → K, if wordSum F.v w = 0 then
       -((wordProd F.M w).trace * (torusPush M y (F.wordChain 0 w) b : ℂ) *
-        (torusPush M y (F.wordChain 0 w) b' : ℂ)) else 0) = torusFold M (F.hessN N) b b' := by
+        (torusPush M y (F.wordChain 0 w) b' : ℂ)) else 0) =
+      pointedTorusKernel M (F.hessN N) b b' := by
   classical
   set S := F.wordSupport N
   have hz (p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι) (hp : p ∉ S ×ˢ S) :
@@ -581,7 +582,7 @@ theorem sum_contractible_eq_torusFold (N : ℕ) (b b' : LatticeLink (ι → ZMod
     split_ifs
     · exact F.hessN_eq_zero_of_notMem hp
     · rfl
-  rw [torusFold, tsum_eq_sum (s := S ×ˢ S) fun p hp ↦ hz p hp, Finset.sum_product]
+  rw [pointedTorusKernel, tsum_eq_sum (s := S ×ˢ S) fun p hp ↦ hz p hp, Finset.sum_product]
   have hpush (y : ι → ZMod M) (w : Fin N → K) (c : LatticeLink (ι → ZMod M) ι) :
       (torusPush M y (F.wordChain 0 w) c : ℂ) =
         ∑ l ∈ S, if torusLinkAt M y l = c then (F.wordChain 0 w l : ℂ) else 0 := by
@@ -624,9 +625,10 @@ theorem sum_contractible_eq_torusFold (N : ℕ) (b b' : LatticeLink (ι → ZMod
         exact sum_ite_torusLinkAt b b' l l' _
 
 /-- **The torus Hessian is the torus kernel of the pointed Hessian plus the winding part.** -/
-theorem torusHessN_eq_torusFold_add_torusWindN (N : ℕ) (b b' : LatticeLink (ι → ZMod M) ι) :
-    F.torusHessN N b b' = torusFold M (F.hessN N) b b' + F.torusWindN N b b' := by
-  rw [← sum_contractible_eq_torusFold, torusWindN, torusHessN, ← Finset.sum_add_distrib]
+theorem torusHessN_eq_pointedTorusKernel_add_torusWindN (N : ℕ)
+    (b b' : LatticeLink (ι → ZMod M) ι) :
+    F.torusHessN N b b' = pointedTorusKernel M (F.hessN N) b b' + F.torusWindN N b b' := by
+  rw [← sum_contractible_eq_pointedTorusKernel, torusWindN, torusHessN, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
@@ -636,10 +638,10 @@ theorem torusHessN_eq_torusFold_add_torusWindN (N : ℕ) (b b' : LatticeLink (ι
 
 /-- **For `N R < M` the torus Hessian of order `N` is the torus kernel of the pointed
 Hessian.** -/
-theorem torusHessN_eq_torusFold {R : ℝ} (hv : ∀ m, oneNorm (F.v m) ≤ R) {N : ℕ}
+theorem torusHessN_eq_pointedTorusKernel {R : ℝ} (hv : ∀ m, oneNorm (F.v m) ≤ R) {N : ℕ}
     (hN : N * R < M) (b b' : LatticeLink (ι → ZMod M) ι) :
-    F.torusHessN N b b' = torusFold M (F.hessN N) b b' := by
-  rw [torusHessN_eq_torusFold_add_torusWindN, F.torusWindN_eq_zero hv hN, add_zero]
+    F.torusHessN N b b' = pointedTorusKernel M (F.hessN N) b b' := by
+  rw [torusHessN_eq_pointedTorusKernel_add_torusWindN, F.torusWindN_eq_zero hv hN, add_zero]
 
 end LinkFamily
 
