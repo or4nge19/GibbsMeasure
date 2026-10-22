@@ -469,4 +469,392 @@ theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL
 
 end LinkFamily
 
+/-! ### Series bounds -/
+
+section Series
+
+open Nat
+
+/-- `∑_N σ^N/N! N² ν^{N-2} ≤ σ (1 + 2σ) e^{σν}` for `σ, ν ≥ 0`. -/
+theorem summable_and_tsum_pow_mul_sq_le {σ ν : ℝ} (hσ : 0 ≤ σ) (hν : 0 ≤ ν) :
+    Summable (fun N : ℕ ↦ σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2))) ∧
+      ∑' N : ℕ, σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2)) ≤
+        σ * (1 + 2 * σ) * Real.exp (σ * ν) := by
+  set s : ℕ → ℝ := fun N ↦ σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2))
+  have hs0 (N : ℕ) : 0 ≤ s N := by positivity
+  have hshift (M : ℕ) : s (M + 2) ≤ 2 * σ ^ 2 * ((σ * ν) ^ M / M !) := by
+    simp only [s, show M + 2 - 2 = M by omega]
+    have hf : ((M + 2)! : ℝ) = (M + 2) * (M + 1) * M ! := by
+      push_cast [Nat.factorial_succ]
+      ring
+    rw [hf, mul_pow]
+    have hM : (0 : ℝ) < M ! := by exact_mod_cast Nat.factorial_pos M
+    have h1 : ((M + 2 : ℕ) : ℝ) ^ 2 / (((M : ℝ) + 2) * ((M : ℝ) + 1)) ≤ 2 := by
+      rw [div_le_iff₀ (by positivity)]
+      push_cast
+      nlinarith
+    have e : σ ^ (M + 2) / (((M : ℝ) + 2) * ((M : ℝ) + 1) * M !) *
+        (((M + 2 : ℕ) : ℝ) ^ 2 * ν ^ M) = σ ^ 2 * (σ ^ M * ν ^ M / M !) *
+          (((M + 2 : ℕ) : ℝ) ^ 2 / (((M : ℝ) + 2) * ((M : ℝ) + 1))) := by
+      field_simp
+      ring
+    rw [e]
+    calc σ ^ 2 * (σ ^ M * ν ^ M / M !) * (((M + 2 : ℕ) : ℝ) ^ 2 /
+          (((M : ℝ) + 2) * ((M : ℝ) + 1)))
+        ≤ σ ^ 2 * (σ ^ M * ν ^ M / M !) * 2 :=
+          mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = 2 * σ ^ 2 * (σ ^ M * ν ^ M / M !) := by ring
+  have hsum2 : Summable fun M ↦ 2 * σ ^ 2 * ((σ * ν) ^ M / M !) :=
+    (Real.summable_pow_div_factorial (σ * ν)).mul_left _
+  have hS2 : Summable fun M ↦ s (M + 2) :=
+    hsum2.of_nonneg_of_le (fun M ↦ hs0 _) hshift
+  have hS : Summable s := (summable_nat_add_iff 2).1 hS2
+  refine ⟨hS, ?_⟩
+  rw [← hS.sum_add_tsum_nat_add 2]
+  have h01 : ∑ i ∈ range 2, s i = σ := by
+    simp [s, Finset.sum_range_succ]
+  rw [h01]
+  have hexp : ∑' M, 2 * σ ^ 2 * ((σ * ν) ^ M / M !) = 2 * σ ^ 2 * Real.exp (σ * ν) := by
+    rw [tsum_mul_left, Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+  have h2 := hS2.tsum_le_tsum hshift hsum2
+  rw [hexp] at h2
+  have he : 1 ≤ Real.exp (σ * ν) := Real.one_le_exp (by positivity)
+  nlinarith
+
+/-- A crude geometric bound for the heat series. -/
+theorem summable_norm_heat {t : ℕ → ℂ} {D L : ℝ} (ht : ∀ N, ‖t N‖ ≤ D * L ^ N) (σ : ℝ) :
+    Summable fun N ↦ ‖(((-σ) ^ N / N ! : ℝ) : ℂ) * t N‖ := by
+  have hD : 0 ≤ D := by have := (norm_nonneg _).trans (ht 0); simpa using this
+  refine ((Real.summable_pow_div_factorial (|σ| * |L|)).mul_left D).of_nonneg_of_le
+    (fun _ ↦ norm_nonneg _) fun N ↦ ?_
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_pow, abs_neg, Nat.abs_cast,
+    mul_pow]
+  calc |σ| ^ N / N ! * ‖t N‖ ≤ |σ| ^ N / N ! * (D * |L| ^ N) :=
+        mul_le_mul_of_nonneg_left ((ht N).trans (mul_le_mul_of_nonneg_left
+          (by rw [← abs_pow]; exact le_abs_self _) hD)) (by positivity)
+    _ = D * (|σ| ^ N * |L| ^ N / N !) := by ring
+
+end Series
+
+/-! ### The heat Hessian kernel with the scalar shift -/
+
+section Heat
+
+open Nat
+
+variable {K n : Type*} [Fintype K] [Fintype n] [DecidableEq n] (F : LinkFamily K ι n)
+
+theorem sq_le_four_pow (N : ℕ) : (N : ℝ) ^ 2 ≤ 4 ^ N := by
+  have h1 : (N : ℝ) ≤ 2 ^ N := by exact_mod_cast N.lt_two_pow_self.le
+  calc (N : ℝ) ^ 2 ≤ (2 ^ N) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg N) h1 2
+    _ = 4 ^ N := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+
+theorem pow_sub_two_le {μ : ℝ} (hμ : 0 ≤ μ) (N : ℕ) : μ ^ (N - 2) ≤ (1 + μ) ^ N :=
+  (pow_le_pow_left₀ hμ (by linarith) _).trans
+    (pow_le_pow_right₀ (by linarith) (Nat.sub_le N 2))
+
+/-- **A geometric bound of the pointed Hessian kernel.** -/
+theorem LinkFamily.exists_norm_hessN_le_geom : ∃ D L : ℝ, 0 ≤ D ∧
+    ∀ N b b', ‖F.hessN N b b'‖ ≤ D * L ^ N := by
+  obtain ⟨R, Γ, hR, hΓ0, hv, hγ, hΓ⟩ := F.exists_bounds
+  set A := (Γ + Γ ^ 2) * ∑ m, ‖F.M m‖
+  have hA : 0 ≤ A := mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+  have hμ : 0 ≤ F.zeroNorm := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  refine ⟨Fintype.card n * (A ^ 2 + A * F.zeroNorm + A), 4 * (1 + F.zeroNorm),
+    by positivity, fun N b b' ↦ (F.norm_hessN_le_zeroNorm hΓ0 hΓ N b b').trans ?_⟩
+  have hX : 0 ≤ A ^ 2 + A * F.zeroNorm + A := by positivity
+  calc (Fintype.card n : ℝ) * N ^ 2 * (A ^ 2 + A * F.zeroNorm + A) * F.zeroNorm ^ (N - 2)
+      = Fintype.card n * ((A ^ 2 + A * F.zeroNorm + A) * ((N : ℝ) ^ 2 * F.zeroNorm ^ (N - 2))) := by
+        ring
+    _ ≤ Fintype.card n * ((A ^ 2 + A * F.zeroNorm + A) * (4 ^ N * (1 + F.zeroNorm) ^ N)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul (sq_le_four_pow N)
+          (pow_sub_two_le hμ N) (by positivity) (by positivity)) hX) (Nat.cast_nonneg _)
+    _ = Fintype.card n * (A ^ 2 + A * F.zeroNorm + A) * (4 * (1 + F.zeroNorm)) ^ N := by
+        rw [← mul_pow]
+        ring
+
+/-- **The scalar shift of the heat Hessian kernel**:
+`hessHeat F σ = e^{-σλ} hessHeat (F - λ) σ`. -/
+theorem hessHeat_eq_exp_mul_addScalar (lam : ℝ) (σ : ℝ) (b b' : LatticeLink (ι → ℤ) ι) :
+    hessHeat F σ b b' =
+      (Real.exp (-(σ * lam)) : ℂ) * hessHeat (F.addScalar (-(lam : ℂ))) σ b b' := by
+  set G := F.addScalar (-(lam : ℂ))
+  set a : ℕ → ℂ := fun m ↦ (((-(σ * lam)) ^ m / m ! : ℝ) : ℂ) with ha_def
+  have ha : HasSum a (Real.exp (-(σ * lam)) : ℂ) := by
+    have h := NormedSpace.expSeries_div_hasSum_exp (-(σ * lam))
+    rw [← Real.exp_eq_exp_ℝ] at h
+    exact Complex.hasSum_ofReal.2 h
+  have hna : Summable fun m ↦ ‖a m‖ := by
+    refine (Real.summable_pow_div_factorial |σ * lam|).congr fun m ↦ ?_
+    simp only [a, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_pow, abs_neg,
+      Nat.abs_cast]
+  obtain ⟨D, L, -, hDL⟩ := G.exists_norm_hessN_le_geom
+  have hnb := summable_norm_heat (t := fun N ↦ G.hessN N b b') (fun N ↦ hDL N b b') σ
+  rw [mul_comm, ← ha.tsum_eq, hessHeat, hessHeat,
+    tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hnb hna]
+  refine tsum_congr fun N ↦ ?_
+  rw [F.hessN_eq_sum_addScalar (lam : ℂ) N b b', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkN : k ≤ N := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hkN
+  simp only [a, Nat.add_sub_cancel_left]
+  rw [Nat.cast_choose ℂ (Nat.le_add_right k j), Nat.add_sub_cancel_left]
+  have h1 : ((k + j)! : ℂ) ≠ 0 := by exact_mod_cast (Nat.factorial_pos _).ne'
+  have h2 : ((k)! : ℂ) ≠ 0 := by exact_mod_cast (Nat.factorial_pos _).ne'
+  have h3 : ((j)! : ℂ) ≠ 0 := by exact_mod_cast (Nat.factorial_pos _).ne'
+  push_cast
+  field_simp
+  ring
+
+theorem pow_sub_two_mul_pow_le {μ q : ℝ} (hμ : 0 ≤ μ) (hq : 1 ≤ q) (N : ℕ) :
+    μ ^ (N - 2) * q ^ (N + 1) ≤ q ^ 3 * (μ * q) ^ (N - 2) := by
+  rcases Nat.lt_or_ge N 2 with h | h
+  · have hN : N - 2 = 0 := by omega
+    rw [hN, pow_zero, pow_zero, one_mul, mul_one]
+    exact pow_le_pow_right₀ hq (by omega)
+  · obtain ⟨M, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [show 2 + M - 2 = M by omega, show 2 + M + 1 = M + 3 by omega, mul_pow, pow_add]
+    ring_nf
+    exact le_refl _
+
+/-- **The heat series under a quadratic-geometric bound**: if `‖t_N‖ ≤ c N² ν^{N-2}`, then
+`‖∑_N (-σ)^N/N! t_N‖ ≤ c σ (1 + 2σ) e^{σν}` for `σ ≥ 0`. -/
+theorem norm_tsum_heat_le_sq {t : ℕ → ℂ} {c ν σ : ℝ} (hc : 0 ≤ c) (hν : 0 ≤ ν) (hσ : 0 ≤ σ)
+    (ht : ∀ N, ‖t N‖ ≤ c * ((N : ℝ) ^ 2 * ν ^ (N - 2))) :
+    ‖∑' N, (((-σ) ^ N / N ! : ℝ) : ℂ) * t N‖ ≤ c * (σ * (1 + 2 * σ) * Real.exp (σ * ν)) := by
+  obtain ⟨hS, hSle⟩ := summable_and_tsum_pow_mul_sq_le hσ hν
+  have hterm (N : ℕ) : ‖(((-σ) ^ N / N ! : ℝ) : ℂ) * t N‖ ≤
+      c * (σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2))) := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_pow, abs_neg, Nat.abs_cast,
+      abs_of_nonneg hσ]
+    calc σ ^ N / N ! * ‖t N‖ ≤ σ ^ N / N ! * (c * ((N : ℝ) ^ 2 * ν ^ (N - 2))) :=
+          mul_le_mul_of_nonneg_left (ht N) (by positivity)
+      _ = _ := by ring
+  have hnorm : Summable fun N ↦ ‖(((-σ) ^ N / N ! : ℝ) : ℂ) * t N‖ :=
+    (hS.mul_left c).of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm
+  calc ‖∑' N, (((-σ) ^ N / N ! : ℝ) : ℂ) * t N‖
+      ≤ ∑' N, ‖(((-σ) ^ N / N ! : ℝ) : ℂ) * t N‖ := norm_tsum_le_tsum_norm hnorm
+    _ ≤ ∑' N, c * (σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2))) :=
+        hnorm.tsum_le_tsum hterm (hS.mul_left c)
+    _ = c * ∑' N : ℕ, σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2)) := tsum_mul_left
+    _ ≤ c * (σ * (1 + 2 * σ) * Real.exp (σ * ν)) := mul_le_mul_of_nonneg_left hSle hc
+
+/-- **The exponential weight of the pointed Hessian kernel**: a bound `D N² μ^{N-2}` and the
+support of `hessN N` in the ball of radius `NR + R` give, for `δ ≥ 0` and `q = e^{2δR}`,
+`‖hessN N b b'‖ ≤ D q³ e^{-δ(|x_b|₁ + |x_{b'}|₁)} N² (μ q)^{N-2}`. -/
+theorem LinkFamily.norm_hessN_le_weighted {R μ D δ : ℝ} (hR : 0 ≤ R)
+    (hv : ∀ m, oneNorm (F.v m) ≤ R) (hγ : ∀ m, ∀ l ∈ (F.γ m).support, oneNorm l.site ≤ R)
+    (hμ : 0 ≤ μ) (hD : 0 ≤ D) (hδ : 0 ≤ δ)
+    (hb : ∀ N b b', ‖F.hessN N b b'‖ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2))) (N : ℕ)
+    (b b' : LatticeLink (ι → ℤ) ι) :
+    ‖F.hessN N b b'‖ ≤ D * Real.exp (2 * δ * R) ^ 3 *
+      Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) *
+        ((N : ℝ) ^ 2 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) := by
+  have hq : 1 ≤ Real.exp (2 * δ * R) := Real.one_le_exp (by positivity)
+  have hE : 0 ≤ Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := (Real.exp_pos _).le
+  by_cases hz : N * R + R < oneNorm b.site ∨ N * R + R < oneNorm b'.site
+  · rw [hessN_eq_zero_of_lt hR hv hγ N b b' hz, norm_zero]
+    positivity
+  · push Not at hz
+    have hexp : 1 ≤ Real.exp (2 * δ * R) ^ (N + 1) *
+        Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := by
+      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      refine Real.one_le_exp ?_
+      push_cast
+      nlinarith
+    calc ‖F.hessN N b b'‖ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2)) := hb N b b'
+      _ ≤ D * ((N : ℝ) ^ 2 * μ ^ (N - 2)) * (Real.exp (2 * δ * R) ^ (N + 1) *
+            Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site)))) :=
+          le_mul_of_one_le_right (by positivity) hexp
+      _ = D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
+            (μ ^ (N - 2) * Real.exp (2 * δ * R) ^ (N + 1)) := by ring
+      _ ≤ D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
+            (Real.exp (2 * δ * R) ^ 3 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) :=
+          mul_le_mul_of_nonneg_left (pow_sub_two_mul_pow_le hμ hq N) (by positivity)
+      _ = _ := by ring
+
+/-- **The heat Hessian kernel with exponential weights, uniformly in the proper time**: for the
+scalar shift `λ` and `μ = zeroNorm (F - λ)`, there is `R ≥ 0` such that for every `δ ≥ 0`
+`‖hessHeat F σ b b'‖ ≤ C σ (1 + 2σ) e^{(μ e^{2δR} - λ)σ} e^{-δ(|x_b|₁ + |x_{b'}|₁)}` for
+`σ ≥ 0`. -/
+theorem LinkFamily.exists_norm_hessHeat_le_weighted (lam : ℝ) : ∃ R : ℝ, 0 ≤ R ∧ ∀ δ : ℝ, 0 ≤ δ →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ σ : ℝ, 0 ≤ σ → ∀ b b' : LatticeLink (ι → ℤ) ι,
+      ‖hessHeat F σ b b'‖ ≤ C * (σ * (1 + 2 * σ)) *
+        Real.exp (((F.addScalar (-(lam : ℂ))).zeroNorm * Real.exp (2 * δ * R) - lam) * σ) *
+          Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := by
+  obtain ⟨R, Γ, hR, hΓ0, hv, hγ, hΓ⟩ := (F.addScalar (-(lam : ℂ))).exists_bounds
+  refine ⟨R, hR, fun δ hδ ↦ ?_⟩
+  have hμ : 0 ≤ (F.addScalar (-(lam : ℂ))).zeroNorm :=
+    Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hA : 0 ≤ (Γ + Γ ^ 2) * ∑ m, ‖(F.addScalar (-(lam : ℂ))).M m‖ :=
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+  obtain ⟨D, hD, hDb⟩ : ∃ D : ℝ, 0 ≤ D ∧ ∀ N b b', ‖(F.addScalar (-(lam : ℂ))).hessN N b b'‖ ≤
+      D * ((N : ℝ) ^ 2 * (F.addScalar (-(lam : ℂ))).zeroNorm ^ (N - 2)) := by
+    refine ⟨Fintype.card n * (((Γ + Γ ^ 2) * ∑ m, ‖(F.addScalar (-(lam : ℂ))).M m‖) ^ 2 +
+      (Γ + Γ ^ 2) * (∑ m, ‖(F.addScalar (-(lam : ℂ))).M m‖) *
+        (F.addScalar (-(lam : ℂ))).zeroNorm +
+      (Γ + Γ ^ 2) * ∑ m, ‖(F.addScalar (-(lam : ℂ))).M m‖), by positivity, fun N b b' ↦
+      ((F.addScalar (-(lam : ℂ))).norm_hessN_le_zeroNorm hΓ0 hΓ N b b').trans (le_of_eq ?_)⟩
+    ring
+  have hq0 : 0 ≤ Real.exp (2 * δ * R) := (Real.exp_pos _).le
+  refine ⟨D * Real.exp (2 * δ * R) ^ 3, by positivity, fun σ hσ b b' ↦ ?_⟩
+  have hG := norm_tsum_heat_le_sq (t := fun N ↦ (F.addScalar (-(lam : ℂ))).hessN N b b')
+    (by positivity) (mul_nonneg hμ hq0) hσ
+    ((F.addScalar (-(lam : ℂ))).norm_hessN_le_weighted hR hv hγ hμ hD hδ hDb · b b')
+  rw [hessHeat_eq_exp_mul_addScalar F lam σ b b', norm_mul, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos (Real.exp_pos _)]
+  rw [← hessHeat] at hG
+  refine (mul_le_mul_of_nonneg_left hG (Real.exp_pos _).le).trans (le_of_eq ?_)
+  rw [show ((F.addScalar (-(lam : ℂ))).zeroNorm * Real.exp (2 * δ * R) - lam) * σ =
+    -(σ * lam) + σ * ((F.addScalar (-(lam : ℂ))).zeroNorm * Real.exp (2 * δ * R)) by ring,
+    Real.exp_add]
+  ring
+
+/-- **σ-uniform bound of the heat Hessian kernel**: if the operator at `B = 0` shifted by `λ`
+has `ℓ¹` norm at most `λ` (diagonal dominance), then `‖hessHeat F σ b b'‖ ≤ C σ (1 + 2σ)` for all
+`σ ≥ 0`, uniformly in the links. -/
+theorem LinkFamily.exists_norm_hessHeat_le_uniform {lam : ℝ}
+    (hμ : (F.addScalar (-(lam : ℂ))).zeroNorm ≤ lam) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ σ : ℝ, 0 ≤ σ → ∀ b b' : LatticeLink (ι → ℤ) ι,
+      ‖hessHeat F σ b b'‖ ≤ C * (σ * (1 + 2 * σ)) := by
+  obtain ⟨R, -, hR⟩ := F.exists_norm_hessHeat_le_weighted lam
+  obtain ⟨C, hC, hb⟩ := hR 0 le_rfl
+  refine ⟨C, hC, fun σ hσ b b' ↦ (hb σ hσ b b').trans ?_⟩
+  simp only [mul_zero, zero_mul, Real.exp_zero, mul_one, neg_zero]
+  have : Real.exp (((F.addScalar (-(lam : ℂ))).zeroNorm - lam) * σ) ≤ 1 :=
+    Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) hσ)
+  calc C * (σ * (1 + 2 * σ)) * Real.exp (((F.addScalar (-(lam : ℂ))).zeroNorm - lam) * σ)
+      ≤ C * (σ * (1 + 2 * σ)) * 1 :=
+        mul_le_mul_of_nonneg_left this (by positivity)
+    _ = C * (σ * (1 + 2 * σ)) := mul_one _
+
+theorem LinkFamily.continuous_hessHeat (b b' : LatticeLink (ι → ℤ) ι) :
+    Continuous fun σ ↦ hessHeat F σ b b' := by
+  obtain ⟨D, L, -, hDL⟩ := F.exists_norm_hessN_le_geom
+  exact continuous_tsum_heat (t := fun N ↦ F.hessN N b b') fun N ↦ hDL N b b'
+
+/-- **The proper-time Hessian kernel** `K_m(b, b') = -∫_0^∞ σ⁻¹ e^{-mσ} Re hessHeat F σ b b' dσ`:
+the Hessian at `B = 0` of the proper-time logarithmic determinant `log det (H_B + m)` per cell. -/
+noncomputable def LinkFamily.properTimeKernel (m : ℝ) (b b' : LatticeLink (ι → ℤ) ι) : ℝ :=
+  -∫ σ in Set.Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re
+
+theorem one_add_two_mul_exp_le {σ a : ℝ} (hσ : 0 ≤ σ) (ha : 0 < a) :
+    (1 + 2 * σ) * Real.exp (-(2 * a * σ)) ≤ (1 + 2 / a) * Real.exp (-(a * σ)) := by
+  have h1 : a * σ ≤ Real.exp (a * σ) := by
+    have := Real.add_one_le_exp (a * σ)
+    linarith
+  have h2 : σ * Real.exp (-(a * σ)) ≤ 1 / a := by
+    rw [show Real.exp (-(a * σ)) = (Real.exp (a * σ))⁻¹ by rw [Real.exp_neg]]
+    rw [mul_inv_le_iff₀ (Real.exp_pos _), div_mul_eq_mul_div, one_mul, le_div_iff₀ ha]
+    linarith
+  have he : Real.exp (-(2 * a * σ)) = Real.exp (-(a * σ)) * Real.exp (-(a * σ)) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [he]
+  have hpos := (Real.exp_pos (-(a * σ))).le
+  have hle : Real.exp (-(a * σ)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
+  calc (1 + 2 * σ) * (Real.exp (-(a * σ)) * Real.exp (-(a * σ)))
+      = Real.exp (-(a * σ)) * Real.exp (-(a * σ)) +
+          2 * (σ * Real.exp (-(a * σ))) * Real.exp (-(a * σ)) := by ring
+    _ ≤ 1 * Real.exp (-(a * σ)) + 2 * (1 / a) * Real.exp (-(a * σ)) := by
+        gcongr
+    _ = (1 + 2 / a) * Real.exp (-(a * σ)) := by ring
+
+/-- **The proper-time integrand decays exponentially in the links and in the proper time**: under
+diagonal dominance at `B = 0`, for `m > 0` there are `δ > 0` and `C` with
+`|σ⁻¹ e^{-mσ} Re hessHeat F σ b b'| ≤ C e^{-δ(|x_b|₁ + |x_{b'}|₁)} e^{-mσ/4}` for `σ > 0`. -/
+theorem LinkFamily.exists_abs_properTimeIntegrand_le {lam : ℝ}
+    (hμ : (F.addScalar (-(lam : ℂ))).zeroNorm ≤ lam) {m : ℝ} (hm : 0 < m) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ σ : ℝ, 0 < σ → ∀ b b' : LatticeLink (ι → ℤ) ι,
+      |σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re| ≤
+        C * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) *
+          Real.exp (-(m / 4 * σ)) := by
+  set μ := (F.addScalar (-(lam : ℂ))).zeroNorm
+  have hμ0 : 0 ≤ μ := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hlam : 0 ≤ lam := hμ0.trans hμ
+  obtain ⟨R, hR, hw⟩ := F.exists_norm_hessHeat_le_weighted lam
+  set x := 1 + m / (2 * (lam + 1))
+  have hx : 1 < x := by
+    have : 0 < m / (2 * (lam + 1)) := by positivity
+    linarith
+  set δ := Real.log x / (2 * R + 2)
+  have hδ : 0 < δ := div_pos (Real.log_pos hx) (by linarith)
+  have hq : Real.exp (2 * δ * R) ≤ x := by
+    calc Real.exp (2 * δ * R) ≤ Real.exp (Real.log x) := by
+          refine Real.exp_le_exp.2 ?_
+          have hl := (Real.log_pos hx).le
+          rw [show 2 * δ * R = Real.log x * (2 * R / (2 * R + 2)) by
+            simp only [δ]
+            field_simp]
+          exact mul_le_of_le_one_right hl ((div_le_one (by linarith)).2 (by linarith))
+      _ = x := Real.exp_log (by linarith)
+  have hμq : μ * Real.exp (2 * δ * R) - lam ≤ m / 2 := by
+    have h1 : μ * Real.exp (2 * δ * R) ≤ μ * x := mul_le_mul_of_nonneg_left hq hμ0
+    have h2 : μ * x ≤ lam + m / 2 := by
+      simp only [x]
+      have : μ * (m / (2 * (lam + 1))) ≤ m / 2 := by
+        rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
+        nlinarith
+      nlinarith
+    linarith
+  obtain ⟨C, hC, hb⟩ := hw δ hδ.le
+  refine ⟨δ, hδ, C * (1 + 2 / (m / 4)), by positivity, fun σ hσ b b' ↦ ?_⟩
+  set E := Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site)))
+  have hE : 0 ≤ E := (Real.exp_pos _).le
+  have h1 := hb σ hσ.le b b'
+  rw [abs_mul, abs_mul, abs_inv, abs_of_pos hσ, abs_of_pos (Real.exp_pos _)]
+  have hre : |(hessHeat F σ b b').re| ≤ C * (σ * (1 + 2 * σ)) * Real.exp (m / 2 * σ) * E := by
+    refine (Complex.abs_re_le_norm _).trans (h1.trans ?_)
+    refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hμq hσ.le)) (by positivity)) hE
+  calc σ⁻¹ * Real.exp (-(m * σ)) * |(hessHeat F σ b b').re|
+      ≤ σ⁻¹ * Real.exp (-(m * σ)) * (C * (σ * (1 + 2 * σ)) * Real.exp (m / 2 * σ) * E) :=
+        mul_le_mul_of_nonneg_left hre (by positivity)
+    _ = C * E * ((1 + 2 * σ) * Real.exp (-(2 * (m / 4) * σ))) := by
+        rw [show Real.exp (-(2 * (m / 4) * σ)) = Real.exp (-(m * σ)) * Real.exp (m / 2 * σ) by
+          rw [← Real.exp_add]; ring_nf]
+        field_simp
+    _ ≤ C * E * ((1 + 2 / (m / 4)) * Real.exp (-(m / 4 * σ))) :=
+        mul_le_mul_of_nonneg_left (one_add_two_mul_exp_le hσ.le (by positivity))
+          (by positivity)
+    _ = C * (1 + 2 / (m / 4)) * E * Real.exp (-(m / 4 * σ)) := by ring
+
+theorem LinkFamily.continuousOn_properTimeIntegrand (m : ℝ) (b b' : LatticeLink (ι → ℤ) ι) :
+    ContinuousOn (fun σ ↦ σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re)
+      (Set.Ioi 0) := by
+  refine ContinuousOn.mul (ContinuousOn.mul (continuousOn_inv₀.mono fun σ hσ ↦ ?_)
+    (by fun_prop)) (Complex.continuous_re.comp (F.continuous_hessHeat b b')).continuousOn
+  exact ne_of_gt hσ
+
+/-- **The proper-time Hessian kernel decays exponentially**: under diagonal dominance at
+`B = 0`, for every `m > 0` there are `δ > 0` and `C` with
+`|K_m(b, b')| ≤ C e^{-δ(|x_b|₁ + |x_{b'}|₁)}`. -/
+theorem LinkFamily.exists_abs_properTimeKernel_le {lam : ℝ}
+    (hμ : (F.addScalar (-(lam : ℂ))).zeroNorm ≤ lam) {m : ℝ} (hm : 0 < m) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ b b' : LatticeLink (ι → ℤ) ι,
+      |F.properTimeKernel m b b'| ≤ C * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) := by
+  obtain ⟨δ, hδ, C, hC, hb⟩ := F.exists_abs_properTimeIntegrand_le hμ hm
+  refine ⟨δ, hδ, C * (4 / m), by positivity, fun b b' ↦ ?_⟩
+  set E := Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site)))
+  have hint : MeasureTheory.IntegrableOn (fun σ : ℝ ↦ C * E * Real.exp (-(m / 4 * σ)))
+      (Set.Ioi 0) := by
+    have h0 : MeasureTheory.IntegrableOn (fun σ : ℝ ↦ C * E * Real.exp (-(m / 4) * σ))
+        (Set.Ioi 0) :=
+      (exp_neg_integrableOn_Ioi 0 (show 0 < m / 4 by positivity)).const_mul (C * E)
+    exact h0.congr_fun (fun σ _ ↦ by simp only [neg_mul]) measurableSet_Ioi
+  rw [LinkFamily.properTimeKernel, abs_neg]
+  calc |∫ σ in Set.Ioi (0 : ℝ), σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re|
+      ≤ ∫ σ in Set.Ioi (0 : ℝ), C * E * Real.exp (-(m / 4 * σ)) := by
+        rw [← Real.norm_eq_abs]
+        refine MeasureTheory.norm_integral_le_of_norm_le hint ?_
+        refine (MeasureTheory.ae_restrict_iff' measurableSet_Ioi).2
+          (Filter.Eventually.of_forall fun σ hσ ↦ ?_)
+        rw [Real.norm_eq_abs]
+        exact hb σ hσ b b'
+    _ = C * E * (1 / (m / 4)) := by
+        rw [MeasureTheory.integral_const_mul, integral_Ioi_exp_neg_mul (by positivity)]
+    _ = C * (4 / m) * E := by field_simp
+
+end Heat
+
 end LatticeGauge
