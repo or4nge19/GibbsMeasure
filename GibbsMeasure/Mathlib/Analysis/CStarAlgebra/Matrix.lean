@@ -123,7 +123,7 @@ theorem l2_opNorm_submatrix_le {m m' n' : Type*} [Fintype m] [Fintype m'] [Finty
   set v' : n → 𝕜 := Function.extend f v 0
   have hv' : ∀ j, v' (f j) = v j := fun j ↦ hf.extend_apply v 0 j
   have hv0 : ∀ k ∉ Finset.univ.image f, v' k = 0 := fun k hk ↦ by
-    show Function.extend f v 0 k = 0
+    change Function.extend f v 0 k = 0
     rw [Function.extend_apply']
     · rfl
     · rintro ⟨j, rfl⟩

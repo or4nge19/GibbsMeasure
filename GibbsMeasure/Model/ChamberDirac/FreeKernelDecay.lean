@@ -34,7 +34,8 @@ Fourier coefficient to `Im x_μ = -κ m sgn c_μ` along the largest coordinate o
 domain (`exists_strip_subset_complexInvertibleDomain`).
 
 The Hölder bound (free-holder-kernel) in three dimensions is in
-`Model/ChamberDirac/FreeKernelHolder`.
+`Model/ChamberDirac/FreeKernelHolder`; the inverse identities `𝒟 G_m = G_m 𝒟 = 1` (L717–718) are in
+`Model/ChamberDirac/FreeKernelInverse`.
 
 Each bound is the singular Fourier decay estimate
 (`UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`, through
@@ -206,7 +207,8 @@ theorem complexHeavyRemainder_add_two_pi_mul (m : ℂ) (z : Fin (n + 1) → ℂ)
 theorem exists_norm_freeHeavyKernel_le (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
-    ∃ κ > 0, ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ c,
+    ∃ κ > 0, ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 →
+      Integrable (fun x ↦ Ring.inverse (torusChamberSymbol γ w ρ m x)) ∧ ∀ c,
       ‖freeHeavyKernel γ w ρ m c‖ ≤
         C * Real.exp (-(κ * m * ‖c‖)) * (1 + ‖c‖) ^ (-(n + 1 : ℝ)) := by
   obtain ⟨κL, hκL, CL, hL⟩ := exists_norm_freeLightKernel_le γ w ρ hn hγ hγγ hw hρ hw0
@@ -220,7 +222,7 @@ theorem exists_norm_freeHeavyKernel_le (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsH
     (by have := (n.cast_nonneg : (0 : ℝ) ≤ n); push_cast; linarith) (by push_cast; linarith)
   set κ := min κ₀ κ₁
   have hκ : 0 < κ := lt_min hκ₀ hκ₁
-  refine ⟨κ, hκ, C₀ * (max Ch 0 * (2 * Real.pi) ^ (0 : ℤ)), fun m hm0 hm1 c ↦ ?_⟩
+  refine ⟨κ, hκ, C₀ * (max Ch 0 * (2 * Real.pi) ^ (0 : ℤ)), fun m hm0 hm1 ↦ ?_⟩
   set gl := fun x ↦ Ring.inverse (torusSchurSymbol γ w ρ m x)
   set gA := fun x ↦ Ring.inverse (torusChamberSymbol γ w ρ m x)
   set gh := fun x ↦ gA x - lightLift (gl x)
@@ -254,6 +256,7 @@ theorem exists_norm_freeHeavyKernel_le (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsH
     have : gA = fun x ↦ gh x + lightLift (gl x) := funext fun x ↦ by simp [gh]
     rw [this]
     exact hinth.add hintL
+  refine ⟨hintA, fun c ↦ ?_⟩
   have hk : freeHeavyKernel γ w ρ m c = UnitAddTorus.mFourierCoeff gh (-c) := by
     rw [freeHeavyKernel, freeChamberKernel, freeLightKernel,
       ← UnitAddTorus.mFourierCoeff_comp_continuousLinearMap lightLift hintl,
@@ -392,7 +395,7 @@ theorem exists_norm_freeKernel_le (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsHermit
       (hle (le_max_left _ _) (min_le_left _ _) hm0 (by positivity))
   · exact (h2 m hm0 hm1 c σ μ).trans (hle ((le_max_left _ _).trans (le_max_right _ _))
       ((min_le_right _ _).trans (min_le_left _ _)) hm0 (by positivity))
-  · exact (h3 m hm0 hm1 c).trans
+  · exact ((h3 m hm0 hm1).2 c).trans
       (hle (((le_max_left _ _).trans (le_max_right _ _)).trans (le_max_right _ _))
         ((min_le_right _ _).trans (min_le_right _ _)) hm0 (by positivity))
 
