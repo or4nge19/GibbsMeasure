@@ -23,6 +23,11 @@ The array of second moments `m_{μκ,νλ} = ∑_{b ∥ μ, b' ∥ ν} K(b,b') (
 * `cfCoeffD_eq_quarter_incrementCoeffD_mul_of_invariant`: hence for a symmetric gauge-invariant
   kernel whose second moments are invariant under the hypercubic group, the coefficient along the
   constant curvature field is `¼ (∑_u Π_{μν}(u) u_μ u_ν) ∑_{κ,λ} f_{κλ}²`, `μ ≠ ν`.
+* `cfCoeffD_finset_sum`, `incrementCoeffD_finset_sum`: both coefficients are additive in the
+  kernel; `sum_cfCoeffD_eq_quarter_sum_incrementCoeffD_mul`: **for a finite family of pointed
+  kernels with vanishing zeroth moments, only the total second moments need be isotropic** — the
+  case of kernels pointed at the residues of a sublattice of translations `Mℤ^ι`, when only the
+  sublattice acts.
 -/
 
 @[expose] public section
@@ -259,5 +264,151 @@ theorem cfCoeffD_eq_quarter_incrementCoeffD_mul_of_invariant
     exact h₁ b' μ'
   obtain ⟨β, hβ⟩ := exists_isotropic_of_invariant hperm hsign h12 h34
   exact (cfCoeffD_eq_quarter_incrementCoeffD_mul hK hf h₁ h₂ β hβ hμν).2
+
+/-! ### Finite families of pointed kernels -/
+
+section Average
+
+variable {Z : Type*} (t : Finset Z) {K : Z → LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ}
+
+omit [DecidableEq ι] in
+theorem MomentSummable.finset_sum (h : ∀ z ∈ t, MomentSummable (K z)) :
+    MomentSummable fun b b' ↦ ∑ z ∈ t, K z b b' := by
+  unfold MomentSummable
+  refine (summable_sum fun z hz ↦ h z hz).of_nonneg_of_le (fun _ ↦ by positivity) fun p ↦ ?_
+  rw [← Finset.sum_mul]
+  exact mul_le_mul_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (by positivity)
+
+omit [DecidableEq ι] in
+theorem summable_mul_affineField {L : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ}
+    (hL : MomentSummable L) (f : ι → ι → ℝ) :
+    Summable fun p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι ↦
+      L p.1 p.2 * affineField f p.1 * affineField f p.2 := by
+  set Φ : ℝ := ∑ a, ∑ b, |f a b|
+  have hΦ : 0 ≤ Φ := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  refine hL.summable_of_abs_le (Φ ^ 2) fun p ↦ ?_
+  have h1 := abs_affineField_le f p.1
+  have h2 := abs_affineField_le f p.2
+  rw [pow_one] at h1 h2
+  have n1 := oneNorm_nonneg p.1.site
+  have n2 := oneNorm_nonneg p.2.site
+  rw [abs_mul, abs_mul]
+  have hb : |affineField f p.1| * |affineField f p.2| ≤
+      Φ ^ 2 * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2 := by
+    calc |affineField f p.1| * |affineField f p.2|
+        ≤ (Φ * (1 + oneNorm p.1.site)) * (Φ * (1 + oneNorm p.2.site)) :=
+          mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
+      _ ≤ Φ ^ 2 * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2 := by
+          have : (1 + oneNorm p.1.site) * (1 + oneNorm p.2.site) ≤
+              (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2 := by nlinarith
+          calc Φ * (1 + oneNorm p.1.site) * (Φ * (1 + oneNorm p.2.site))
+              = Φ ^ 2 * ((1 + oneNorm p.1.site) * (1 + oneNorm p.2.site)) := by ring
+            _ ≤ _ := mul_le_mul_of_nonneg_left this (by positivity)
+  calc |L p.1 p.2| * |affineField f p.1| * |affineField f p.2|
+      = |L p.1 p.2| * (|affineField f p.1| * |affineField f p.2|) := by ring
+    _ ≤ |L p.1 p.2| * (Φ ^ 2 * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2) :=
+        mul_le_mul_of_nonneg_left hb (abs_nonneg _)
+    _ = Φ ^ 2 * (|L p.1 p.2| * (1 + oneNorm p.1.site + oneNorm p.2.site) ^ 2) := by ring
+
+omit [DecidableEq ι] in
+/-- The coefficient along the constant curvature field is additive in the kernel. -/
+theorem cfCoeffD_finset_sum (h : ∀ z ∈ t, MomentSummable (K z)) (f : ι → ι → ℝ) :
+    cfCoeffD (fun b b' ↦ ∑ z ∈ t, K z b b') f = ∑ z ∈ t, cfCoeffD (K z) f := by
+  simp only [cfCoeffD, ← Finset.mul_sum]
+  congr 1
+  rw [← Summable.tsum_finsetSum fun z hz ↦ summable_mul_affineField (h z hz) f]
+  refine tsum_congr fun p ↦ ?_
+  rw [Finset.sum_mul, Finset.sum_mul]
+
+/-- The coupling-increment coefficient is additive in the kernel. -/
+theorem incrementCoeffD_finset_sum (h : ∀ z ∈ t, MomentSummable (K z)) (μ ν : ι) :
+    incrementCoeffD (fun b b' ↦ ∑ z ∈ t, K z b b') μ ν = ∑ z ∈ t, incrementCoeffD (K z) μ ν := by
+  rw [incrementCoeffD_eq (MomentSummable.finset_sum t h)]
+  rw [Finset.sum_congr rfl fun z hz ↦ incrementCoeffD_eq (h z hz) μ ν]
+  rw [← Summable.tsum_finsetSum fun z hz ↦ (h z hz).summable_ite_mul_mul μ ν
+    (fun p ↦ abs_site_sub_le p μ) (fun p ↦ abs_site_sub_le p ν)]
+  refine tsum_congr fun p ↦ ?_
+  split_ifs
+  · rw [Finset.sum_mul, Finset.sum_mul]
+  · simp
+
+theorem summable_ite_fiber {L : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ}
+    (hL : MomentSummable L) (b : LatticeLink (ι → ℤ) ι) (ν : ι) :
+    Summable fun b' : LatticeLink (ι → ℤ) ι ↦ if b'.dir = ν then L b b' else 0 := by
+  have hinj : Function.Injective fun b' : LatticeLink (ι → ℤ) ι ↦ (b, b') :=
+    fun x y h ↦ (Prod.ext_iff.1 h).2
+  refine Summable.of_norm_bounded (hL.comp_injective hinj) fun b' ↦ ?_
+  simp only [Function.comp_apply, Real.norm_eq_abs]
+  have hw : 1 ≤ (1 + oneNorm b.site + oneNorm b'.site) ^ 2 :=
+    one_le_pow₀ (by linarith [oneNorm_nonneg b.site, oneNorm_nonneg b'.site])
+  split_ifs
+  · exact le_mul_of_one_le_right (abs_nonneg _) hw
+  · rw [abs_zero]
+    positivity
+
+/-- **The coefficient along the constant curvature field of a finite family of pointed kernels is
+`¼` of their total coupling-increment coefficient times `∑ f²`** when each kernel has vanishing
+zeroth moments and the **total** second moments are isotropic: no isotropy of the individual
+kernels is needed. For pointed kernels covariant only under a sublattice of translations, the
+family of the kernels pointed at the residues of the sublattice is such a family. -/
+theorem sum_cfCoeffD_eq_quarter_sum_incrementCoeffD_mul (h : ∀ z ∈ t, MomentSummable (K z))
+    {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b)
+    (h₁ : ∀ z ∈ t, ∀ b ν, ∑' b', (if b'.dir = ν then K z b b' else 0) = 0)
+    (h₂ : ∀ z ∈ t, ∀ b' μ, ∑' b, (if b.dir = μ then K z b b' else 0) = 0) (β : ℝ)
+    (hm : ∀ μ κ ν l, ∑ z ∈ t, secondMomentD (K z) μ κ ν l =
+      β * ((if μ = ν ∧ κ = l then 1 else 0) - (if μ = l ∧ κ = ν then 1 else 0)))
+    {μ ν : ι} (hμν : μ ≠ ν) :
+    ∑ z ∈ t, incrementCoeffD (K z) μ ν = β ∧
+      ∑ z ∈ t, cfCoeffD (K z) f =
+        1 / 4 * (∑ z ∈ t, incrementCoeffD (K z) μ ν) * ∑ κ, ∑ l, f κ l ^ 2 := by
+  have hS := MomentSummable.finset_sum t h
+  have hS₁ (b : LatticeLink (ι → ℤ) ι) (ν' : ι) :
+      ∑' b', (if b'.dir = ν' then ∑ z ∈ t, K z b b' else 0) = 0 := by
+    have e : (fun b' : LatticeLink (ι → ℤ) ι ↦ if b'.dir = ν' then ∑ z ∈ t, K z b b' else 0) =
+        fun b' ↦ ∑ z ∈ t, if b'.dir = ν' then K z b b' else 0 := by
+      funext b'
+      split_ifs <;> simp
+    have hs := Summable.tsum_finsetSum (f := fun z b' ↦ if b'.dir = ν' then K z b b' else 0)
+      (s := t) fun z hz ↦ summable_ite_fiber (h z hz) b ν'
+    rw [e, hs]
+    exact Finset.sum_eq_zero fun z hz ↦ h₁ z hz b ν'
+  have hS₂ (b' : LatticeLink (ι → ℤ) ι) (μ' : ι) :
+      ∑' b, (if b.dir = μ' then ∑ z ∈ t, K z b b' else 0) = 0 := by
+    have hsw (z : Z) (hz : z ∈ t) : Summable fun b : LatticeLink (ι → ℤ) ι ↦
+        if b.dir = μ' then K z b b' else 0 := by
+      have hinj : Function.Injective fun b : LatticeLink (ι → ℤ) ι ↦ (b, b') :=
+        fun x y h ↦ (Prod.ext_iff.1 h).1
+      refine Summable.of_norm_bounded ((h z hz).comp_injective hinj) fun b ↦ ?_
+      simp only [Function.comp_apply, Real.norm_eq_abs]
+      have hw : 1 ≤ (1 + oneNorm b.site + oneNorm b'.site) ^ 2 :=
+        one_le_pow₀ (by linarith [oneNorm_nonneg b.site, oneNorm_nonneg b'.site])
+      split_ifs
+      · exact le_mul_of_one_le_right (abs_nonneg _) hw
+      · rw [abs_zero]
+        positivity
+    have e : (fun b : LatticeLink (ι → ℤ) ι ↦ if b.dir = μ' then ∑ z ∈ t, K z b b' else 0) =
+        fun b ↦ ∑ z ∈ t, if b.dir = μ' then K z b b' else 0 := by
+      funext b
+      split_ifs <;> simp
+    have hs := Summable.tsum_finsetSum (f := fun z b ↦ if b.dir = μ' then K z b b' else 0)
+      (s := t) hsw
+    rw [e, hs]
+    exact Finset.sum_eq_zero fun z hz ↦ h₂ z hz b' μ'
+  have hmS (μ κ ν l : ι) : secondMomentD (fun b b' ↦ ∑ z ∈ t, K z b b') μ κ ν l =
+      ∑ z ∈ t, secondMomentD (K z) μ κ ν l := by
+    unfold secondMomentD
+    rw [← Summable.tsum_finsetSum fun z hz ↦ (h z hz).summable_ite_mul_mul μ ν
+      (fun p ↦ abs_site_fst_le p κ) (fun p ↦ abs_site_snd_le p l)]
+    refine tsum_congr fun p ↦ ?_
+    split_ifs
+    · rw [Finset.sum_mul, Finset.sum_mul]
+    · simp
+  obtain ⟨hinc, hcf⟩ := cfCoeffD_eq_quarter_incrementCoeffD_mul hS hf hS₁ hS₂ β
+    (fun μ κ ν l ↦ by rw [hmS]; exact hm μ κ ν l) hμν
+  rw [incrementCoeffD_finset_sum t h] at hinc hcf
+  rw [cfCoeffD_finset_sum t h] at hcf
+  exact ⟨hinc, hcf⟩
+
+end Average
 
 end LatticeGauge
