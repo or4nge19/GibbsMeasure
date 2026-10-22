@@ -576,4 +576,115 @@ theorem norm_star_dotProduct_mulVec_inv_mulVec_conjTranspose_mulVec_le_of_weight
 
 end Decay
 
+/-! ### Restriction to a subset: Dirichlet conditions -/
+
+section Restriction
+
+variable {ι' : Type*} [Fintype ι'] {e : ι' → ι}
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
+theorem sum_extend_zero [Fintype ι] {M : Type*} [AddCommMonoid M] (he : Function.Injective e)
+    (v : ι' → 𝕜) (h : ι → 𝕜 → M) (h0 : ∀ x, h x 0 = 0) :
+    ∑ x, h x (Function.extend e v 0 x) = ∑ i, h (e i) (v i) := by
+  classical
+  rw [← sum_subset (subset_univ (univ.map ⟨e, he⟩)) fun x _ hx ↦ ?_, sum_map]
+  · exact sum_congr rfl fun i _ ↦ by simp [he.extend_apply]
+  · rw [Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ hx (hi ▸ mem_map_of_mem _ (mem_univ i)),
+      Pi.zero_apply, h0]
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- A submatrix with injective column map acts as the matrix on the extension by zero. -/
+theorem submatrix_mulVec_eq_mulVec_extend {α : Type*} (he : Function.Injective e) (r : α → ι)
+    (B : Matrix ι ι 𝕜) (v : ι' → 𝕜) :
+    B.submatrix r e *ᵥ v = fun i ↦ (B *ᵥ Function.extend e v 0) (r i) := by
+  funext i
+  simp only [mulVec, dotProduct, submatrix_apply]
+  exact (sum_extend_zero he v (fun x w ↦ B (r i) x * w) fun _ ↦ mul_zero _).symm
+
+omit [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
+/-- A submatrix with injective column map, rows in `κ`. -/
+theorem submatrix_id_mulVec_eq_mulVec_extend (he : Function.Injective e) (B : Matrix κ ι 𝕜)
+    (v : ι' → 𝕜) : B.submatrix id e *ᵥ v = B *ᵥ Function.extend e v 0 := by
+  funext b
+  simp only [mulVec, dotProduct, submatrix_apply, id]
+  exact (sum_extend_zero he v (fun x w ↦ B b x * w) fun _ ↦ mul_zero _).symm
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- The quadratic form of a principal submatrix is that of the matrix on the extension by
+zero. -/
+theorem star_dotProduct_submatrix_mulVec (he : Function.Injective e) (A : Matrix ι ι 𝕜)
+    (v : ι' → 𝕜) : star v ⬝ᵥ (A.submatrix e e *ᵥ v) =
+      star (Function.extend e v 0) ⬝ᵥ (A *ᵥ Function.extend e v 0) := by
+  rw [submatrix_mulVec_eq_mulVec_extend he e]
+  simp only [dotProduct, Pi.star_apply]
+  exact (sum_extend_zero he v (fun x w ↦ star w * (A *ᵥ Function.extend e v 0) x)
+    fun _ ↦ by simp).symm
+
+omit [DecidableEq ι] [DecidableEq κ] in
+theorem sum_mul_norm_sq_extend (he : Function.Injective e) (Γ : ι → ℝ) (v : ι' → 𝕜) :
+    ∑ x, Γ x * ‖Function.extend e v 0 x‖ ^ 2 = ∑ i, Γ (e i) * ‖v i‖ ^ 2 :=
+  sum_extend_zero he v (fun x w ↦ Γ x * ‖w‖ ^ 2) fun _ ↦ by simp
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- **Restriction keeps the weighted lower bound.** -/
+theorem sum_mul_norm_sq_le_re_submatrix (he : Function.Injective e) {A : Matrix ι ι 𝕜}
+    {Γ : ι → ℝ} (hA : ∀ v, ∑ x, Γ x * ‖v x‖ ^ 2 ≤ re (star v ⬝ᵥ (A *ᵥ v))) (v : ι' → 𝕜) :
+    ∑ i, Γ (e i) * ‖v i‖ ^ 2 ≤ re (star v ⬝ᵥ (A.submatrix e e *ᵥ v)) := by
+  rw [star_dotProduct_submatrix_mulVec he, ← sum_mul_norm_sq_extend he]
+  exact hA _
+
+omit [DecidableEq κ] in
+/-- Conjugating a principal submatrix by `exp (a ∘ e)` is the submatrix of the conjugate. -/
+theorem diagonal_mul_submatrix_mul_diagonal [DecidableEq ι'] (A : Matrix ι ι 𝕜) (a : ι → ℝ) :
+    diagonal (fun i ↦ (Real.exp (a (e i)) : 𝕜)) * A.submatrix e e *
+        diagonal (fun i ↦ (Real.exp (-a (e i)) : 𝕜)) =
+      (diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A *
+        diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))).submatrix e e := by
+  ext i j
+  simp [mul_diagonal, diagonal_mul]
+
+omit [DecidableEq κ] in
+/-- **Restriction keeps the conjugation cost.** -/
+theorem re_submatrix_exp_conj [DecidableEq ι'] (he : Function.Injective e) {A : Matrix ι ι 𝕜}
+    {Γ : ι → ℝ} {s : ℝ} {a : ι → ℝ}
+    (hconj : ∀ v, re (star v ⬝ᵥ (A *ᵥ v)) - s * ∑ x, Γ x * ‖v x‖ ^ 2 ≤
+      re (star v ⬝ᵥ ((diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A *
+        diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))) *ᵥ v))) (v : ι' → 𝕜) :
+    re (star v ⬝ᵥ (A.submatrix e e *ᵥ v)) - s * ∑ i, Γ (e i) * ‖v i‖ ^ 2 ≤
+      re (star v ⬝ᵥ ((diagonal (fun i ↦ (Real.exp (a (e i)) : 𝕜)) * A.submatrix e e *
+        diagonal (fun i ↦ (Real.exp (-a (e i)) : 𝕜))) *ᵥ v)) := by
+  rw [diagonal_mul_submatrix_mul_diagonal, star_dotProduct_submatrix_mulVec he,
+    star_dotProduct_submatrix_mulVec he, ← sum_mul_norm_sq_extend he]
+  exact hconj _
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- **Restriction keeps the derivative bound.** -/
+theorem sum_norm_submatrix_mulVec_sq_le (he : Function.Injective e) {A : Matrix ι ι 𝕜}
+    {Dm : Matrix κ ι 𝕜} (hDm : ∀ v, ∑ b, ‖(Dm *ᵥ v) b‖ ^ 2 ≤ re (star v ⬝ᵥ (A *ᵥ v)))
+    (v : ι' → 𝕜) :
+    ∑ b, ‖(Dm.submatrix id e *ᵥ v) b‖ ^ 2 ≤ re (star v ⬝ᵥ (A.submatrix e e *ᵥ v)) := by
+  rw [submatrix_id_mulVec_eq_mulVec_extend he, star_dotProduct_submatrix_mulVec he]
+  exact hDm _
+
+/-- **Restriction keeps the commutator bound.** -/
+theorem sum_norm_submatrix_exp_conj_sub_mulVec_sq_le [DecidableEq ι']
+    (he : Function.Injective e) {Dm : Matrix κ ι 𝕜} {Γ : ι → ℝ} {η : ℝ} {a : ι → ℝ}
+    {a' : κ → ℝ}
+    (hcomm : ∀ v, ∑ b, ‖((diagonal (fun b ↦ (Real.exp (a' b) : 𝕜)) * Dm *
+        diagonal (fun z ↦ (Real.exp (-a z) : 𝕜)) - Dm) *ᵥ v) b‖ ^ 2 ≤
+          η ^ 2 * ∑ x, Γ x * ‖v x‖ ^ 2) (v : ι' → 𝕜) :
+    ∑ b, ‖((diagonal (fun b ↦ (Real.exp (a' b) : 𝕜)) * Dm.submatrix id e *
+        diagonal (fun i ↦ (Real.exp (-a (e i)) : 𝕜)) - Dm.submatrix id e) *ᵥ v) b‖ ^ 2 ≤
+          η ^ 2 * ∑ i, Γ (e i) * ‖v i‖ ^ 2 := by
+  have h : diagonal (fun b ↦ (Real.exp (a' b) : 𝕜)) * Dm.submatrix id e *
+        diagonal (fun i ↦ (Real.exp (-a (e i)) : 𝕜)) - Dm.submatrix id e =
+      (diagonal (fun b ↦ (Real.exp (a' b) : 𝕜)) * Dm *
+        diagonal (fun z ↦ (Real.exp (-a z) : 𝕜)) - Dm).submatrix id e := by
+    ext b i
+    simp [mul_diagonal, diagonal_mul]
+  rw [h, submatrix_id_mulVec_eq_mulVec_extend he, ← sum_mul_norm_sq_extend he]
+  exact hcomm _
+
+end Restriction
+
 end Matrix
