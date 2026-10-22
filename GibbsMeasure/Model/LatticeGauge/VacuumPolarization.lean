@@ -52,10 +52,13 @@ logarithmic field (`chartPolarization`).
 invariant and critical, `Π = E″(0) (h, h)`. The term `E′(0) (Z″(0) (u, v))` vanishes once
 `Z″(0)` is traceless on traceless data; that is not proved here for the `U(n)` chart.
 
+**Euclidean covariance** of `Π` through the background field is proved in
+`BackgroundField/Translation.lean` (translations, `IsBackgroundFieldChart.polarization_shift`;
+with the colour factor, `IsBackgroundFieldChart.exists_polarization_eq_mul_trace_sub`) and
+`BackgroundField/Hypercubic.lean` (rotations and reflections, through gauge invariance of `E`:
+`IsBackgroundFieldChart.polarization_latticeIsometry`).
+
 **Owed.**
-* Euclidean covariance of `Π` through the background field. This needs the covariance of the
-  chart under lattice translations and rotations; the axial gauge is not rotation covariant, so
-  it goes through gauge invariance of `E`.
 * The limit `T^{(j+1)} ↗ ℤ^d` of (1.22), which needs the localised representation (1.7) and
   infinite-volume limits of the derivatives of the background field.
 * The identification of `β_{j+1}` with the coefficient `∑_x Π_{μν}(x) x_μ x_ν`. On `ℤ^d` that

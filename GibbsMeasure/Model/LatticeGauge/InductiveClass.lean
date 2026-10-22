@@ -45,7 +45,9 @@ with cubes of side `M L^j` at level `j` (`cubeCount`, `domainSites`) and spacing
   count `EuclideanSpace.tsum_exp_neg_mul_torusTreeLength_le`).
 * **The β-coefficient** (1.22) of a kernel on `ℤ^ι`, `∑_x F(x) x_μ x_ν` (`betaCoefficient`), is
   `-∂²F̃/∂p_μ∂p_ν(0)` for the lattice Fourier transform (`latticeFourier`,
-  `hasDerivAt_deriv_latticeFourier`), when `∑_x |F(x)| (1 + |x_μ|) (1 + |x_ν|) < ∞`.
+  `hasDerivAt_deriv_latticeFourier`), when `∑_x |F(x)| (1 + |x_μ|) (1 + |x_ν|) < ∞`; for a family
+  of kernels invariant under the permutations of the directions it does not depend on the pair
+  `μ ≠ ν` (`betaCoefficient_eq_of_perm_invariant`, the "`μ, ν` arbitrary" of (1.22)).
 
 **The domains.** Bałaban's domains are his spaces `𝒰^c_j(X, α₀, α₁)`, the regularity set
 of conditions (i)–(iii) on the sites of `X` (`regularDomains`, from `regularSet`) cut down by the
@@ -557,6 +559,54 @@ theorem hasDerivAt_deriv_latticeFourier [DecidableEq ι] {F : (ι → ℤ) → �
     push_cast
     linear_combination ((F x : ℂ) * (x ν : ℂ) * (x μ : ℂ)) * I_sq
   rw [tsum_congr hx, tsum_neg, betaCoefficient, Complex.ofReal_tsum]
+
+omit [Fintype ι] in
+/-- **Relabelling the directions**: for a permutation `σ` of the directions, the β-coefficient of
+the relabelled kernel `x ↦ F (x ∘ σ)` in the directions `σ μ`, `σ ν` is the β-coefficient of `F`
+in `μ`, `ν`. -/
+theorem betaCoefficient_comp_perm (F : (ι → ℤ) → ℝ) (σ : Equiv.Perm ι) (μ ν : ι) :
+    betaCoefficient (fun x ↦ F (x ∘ σ)) (σ μ) (σ ν) = betaCoefficient F μ ν := by
+  unfold betaCoefficient
+  set e : (ι → ℤ) ≃ (ι → ℤ) := Equiv.arrowCongr σ (Equiv.refl ℤ) with he
+  rw [← e.tsum_eq]
+  refine tsum_congr fun y ↦ ?_
+  have h₁ : e y ∘ σ = y := by
+    funext i
+    simp [he, Equiv.arrowCongr_apply]
+  have h₂ (i : ι) : e y (σ i) = y i := by
+    simp [he, Equiv.arrowCongr_apply]
+  simp only [h₁, h₂]
+
+omit [Fintype ι] in
+/-- **The β-coefficient of a permutation-invariant family of kernels does not depend on the
+pair of distinct directions** (CMP 109 (1.22): "for `μ, ν` arbitrary, `μ ≠ ν`"): if
+`F (σ μ) (σ ν) (x ∘ σ⁻¹) = F μ ν x` for every permutation `σ`, the β-coefficients of
+`F μ ν` in `μ, ν` and of `F μ′ ν′` in `μ′, ν′` agree for `μ ≠ ν`, `μ′ ≠ ν′`. -/
+theorem betaCoefficient_eq_of_perm_invariant (F : ι → ι → (ι → ℤ) → ℝ)
+    (hF : ∀ (σ : Equiv.Perm ι) μ ν x, F (σ μ) (σ ν) (x ∘ σ.symm) = F μ ν x)
+    {μ ν μ' ν' : ι} (hμν : μ ≠ ν) (hμν' : μ' ≠ ν') :
+    betaCoefficient (F μ' ν') μ' ν' = betaCoefficient (F μ ν) μ ν := by
+  classical
+  -- a permutation taking `(μ, ν)` to `(μ′, ν′)`
+  set σ₁ := Equiv.swap μ μ'
+  set ν₁ := σ₁ ν
+  have hν₁ : ν₁ ≠ μ' := by
+    intro h
+    exact hμν (σ₁.injective (h.trans (Equiv.swap_apply_left μ μ').symm)).symm
+  set σ : Equiv.Perm ι := σ₁.trans (Equiv.swap ν₁ ν')
+  have hσμ : σ μ = μ' := by
+    simp only [σ, Equiv.trans_apply, σ₁, Equiv.swap_apply_left]
+    exact Equiv.swap_apply_of_ne_of_ne hν₁.symm hμν'
+  have hσν : σ ν = ν' := Equiv.swap_apply_left ν₁ ν'
+  have hF' : F μ' ν' = fun x ↦ F μ ν (x ∘ σ) := by
+    funext x
+    have h := hF σ μ ν (x ∘ σ)
+    rw [hσμ, hσν] at h
+    rw [← h]
+    congr 1
+    funext i
+    simp
+  rw [hF', ← hσμ, ← hσν, betaCoefficient_comp_perm]
 
 end Beta
 
