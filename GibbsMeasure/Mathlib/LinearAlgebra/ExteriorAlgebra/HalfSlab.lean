@@ -5,34 +5,39 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ReflectionPositivity
-public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Substitution
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Cycle
 
 /-!
-# Half-slab matrices of a Gaussian Berezin integral
+# Slab fermion matrices and half-slab matrices
 
 On the Grassmann algebra of `κ ×ₗ Fin 2 → R` (generators `ψ_a = e (a, 0)`, `ψ̄_a = e (a, 1)`), the
 **crossing modes** of a cut are the generators themselves: the mode `m = (a, ε)` has the upper
 generator `β m = e (a, ε)` and the lower generator `α m = e (a, 1 - ε)`, so that the reflection
-`pairConj` (exchange `ψ ↔ ψ̄`) carries `α m` to `β m`. For a matrix `A` of a block, the
-**half-slab matrix** is
+`pairConj` (exchange `ψ ↔ ψ̄`) carries `α m` to `β m`. For an element `x` of the Grassmann algebra
+of a block, the **slab fermion matrix** is
 
-`𝔑[A]_{I I'} = ∫ β_I exp(-ψ̄ A ψ) ᵗα_{I'}`,
+`𝔑[x]_{I I'} = ∫ β_I x ᵗα_{I'}`,
 
 `β_I = ∏_{m ∈ I} ι(β m)` and `ᵗα_{I'}` the reversed product of the `ι(α m)`, the modes in
-increasing order (`halfSlabMatrix`). It is the half-slab matrix `N_{c,c'}[e^{-S}]` of
-[LP] `eq:slab-fermion-matrix` in the coordinates where the crossing bonds are diagonal.
+increasing order (`slabFermionMatrix`). It is the matrix `N_{c,c'}[H]` of [LP]
+`eq:slab-fermion-matrix` in the coordinates where the crossing bonds are diagonal. For a matrix
+`A` of a block, the **half-slab matrix** `𝔑[A] = 𝔑[exp(-ψ̄ A ψ)]` is the case of the Gaussian
+(`halfSlabMatrix`).
 
 ## Main results
 
-* `halfSlabMatrix_conjTranspose` ([LP] `eq:slab-matrix-adjoint`): `𝔑[Aᴴ] = 𝔑[A]ᴴ`: the reflection
-  `ξ ↦ reverse (pairConj ξ)` conjugates the Berezin integral, exchanges the two monomials and
-  conjugate-transposes the quadratic form.
+* `slabFermionMatrix_add`, `slabFermionMatrix_smul`, `slabFermionMatrix_sum`,
+  `slabFermionMatrixLinearMap`: `𝔑[x]` is linear in `x`.
+* `slabFermionMatrix_eq_zero_of_odd`: for even `x`, `𝔑[x]_{I I'} = 0` when `|I| + |I'|` is odd
+  (the grade involution multiplies the integrand by `(-1)^{|I| + |I'|}` and fixes the Berezin
+  integral of the even number of generators); `halfSlabMatrix_eq_zero_of_odd`.
+* `slabFermionMatrix_reflection` ([LP] `eq:slab-matrix-adjoint`): `𝔑[Θ x] = 𝔑[x]ᴴ` for the
+  reflection `Θ x = reverse (pairConj x)`, which conjugates the Berezin integral and exchanges
+  the two monomials; `halfSlabMatrix_conjTranspose`: `𝔑[Aᴴ] = 𝔑[A]ᴴ`, since `Θ` conjugate-transposes
+  the quadratic form; `slabFermionMatrix_exp_gaussianForm_conjTranspose_mul`:
+  `𝔑[e^{G(Aᴴ)} Θ x] = 𝔑[e^{G(A)} x]ᴴ`.
 * `continuous_halfSlabMatrix` ([LP] `eq:slab-half-matrix-bound`): every entry is a polynomial in
   the block, hence continuous.
-* `halfSlabMatrix_eq_zero_of_odd`: `𝔑[A]_{I I'} = 0` when `|I| + |I'|` is odd (the grade involution
-  multiplies the integrand by `(-1)^{|I| + |I'|}` and fixes the Berezin integral of the even number
-  of generators).
 
 ## References
 
@@ -65,13 +70,62 @@ noncomputable def upMonomial (I : Finset (κ ×ₗ Fin 2)) : ExteriorAlgebra R (
 noncomputable def loMonomial (I : Finset (κ ×ₗ Fin 2)) : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) :=
   (I.sort.map fun m ↦ ι R (loGenerator m)).prod
 
-variable [Algebra ℚ R]
-
-/-- **The half-slab matrix** `𝔑[A]_{I I'} = ∫ β_I exp(-ψ̄ A ψ) ᵗα_{I'}`. -/
-noncomputable def halfSlabMatrix (A : Matrix κ κ R) :
+/-- **The slab fermion matrix** of an element `x` ([LP] `eq:slab-fermion-matrix`):
+`𝔑[x]_{I I'} = ∫ β_I x ᵗα_{I'}`. -/
+noncomputable def slabFermionMatrix (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
     Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R :=
   Matrix.of fun I I' ↦ berezin (Pi.basisFun R (κ ×ₗ Fin 2))
-    (upMonomial I * IsNilpotent.exp (gaussianForm A) * CliffordAlgebra.reverse (loMonomial I'))
+    (upMonomial I * x * CliffordAlgebra.reverse (loMonomial I'))
+
+theorem slabFermionMatrix_apply (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
+    (I I' : Finset (κ ×ₗ Fin 2)) :
+    slabFermionMatrix x I I' = berezin (Pi.basisFun R (κ ×ₗ Fin 2))
+      (upMonomial I * x * CliffordAlgebra.reverse (loMonomial I')) :=
+  rfl
+
+/-! ### Linearity -/
+
+theorem slabFermionMatrix_add (x y : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
+    slabFermionMatrix (x + y) = slabFermionMatrix x + slabFermionMatrix y := by
+  ext I I'
+  simp only [slabFermionMatrix_apply, Matrix.add_apply, mul_add, add_mul, map_add]
+
+theorem slabFermionMatrix_smul (r : R) (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
+    slabFermionMatrix (r • x) = r • slabFermionMatrix x := by
+  ext I I'
+  simp only [slabFermionMatrix_apply, Matrix.smul_apply, mul_smul_comm, smul_mul_assoc,
+    map_smul]
+
+theorem slabFermionMatrix_zero :
+    slabFermionMatrix (0 : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) = 0 := by
+  simpa using slabFermionMatrix_smul (κ := κ) (0 : R) 0
+
+/-- **The slab fermion matrix as a linear map** of the element. -/
+noncomputable def slabFermionMatrixLinearMap :
+    ExteriorAlgebra R (κ ×ₗ Fin 2 → R) →ₗ[R]
+      Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R where
+  toFun := slabFermionMatrix
+  map_add' := slabFermionMatrix_add
+  map_smul' := slabFermionMatrix_smul
+
+theorem slabFermionMatrix_sum {ι : Type*} (s : Finset ι)
+    (x : ι → ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
+    slabFermionMatrix (∑ i ∈ s, x i) = ∑ i ∈ s, slabFermionMatrix (x i) :=
+  map_sum slabFermionMatrixLinearMap x s
+
+variable [Algebra ℚ R]
+
+/-- **The half-slab matrix** `𝔑[A]_{I I'} = ∫ β_I exp(-ψ̄ A ψ) ᵗα_{I'}`: the slab fermion matrix
+of the Gaussian `exp(-ψ̄ A ψ)` of the block. -/
+noncomputable def halfSlabMatrix (A : Matrix κ κ R) :
+    Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R :=
+  slabFermionMatrix (IsNilpotent.exp (gaussianForm A))
+
+/-- The Gaussian of a block is even. -/
+theorem exp_gaussianForm_mem_even (A : Matrix κ κ R) :
+    IsNilpotent.exp (gaussianForm A) ∈
+      CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)) :=
+  exp_mem_even (mem_even_of_mem_exteriorPower_two (gaussianForm_mem_exteriorPower A))
 
 /-! ### Parity -/
 
@@ -117,35 +171,36 @@ theorem involute_loMonomial (I : Finset (κ ×ₗ Fin 2)) :
   rw [List.map_map, List.length_map, Finset.length_sort] at this
   exact this
 
-/-- **Parity of the half-slab matrix**: `𝔑[A]_{I I'} = 0` when `|I| + |I'|` is odd. -/
-theorem halfSlabMatrix_eq_zero_of_odd (A : Matrix κ κ R) {I I' : Finset (κ ×ₗ Fin 2)}
-    (h : Odd (I.card + I'.card)) : halfSlabMatrix A I I' = 0 := by
-  have hA : IsNilpotent (gaussianForm A) :=
-    isNilpotent_of_mem_exteriorPower (Pi.basisFun R (κ ×ₗ Fin 2)) two_ne_zero
-      (gaussianForm_mem_exteriorPower A)
-  have hG : CliffordAlgebra.involute (gaussianForm A) = gaussianForm A := by
-    simp only [gaussianForm, map_neg, map_sum, map_smul, map_mul, CliffordAlgebra.involute_ι,
-      neg_mul_neg]
-  have hE : CliffordAlgebra.involute (IsNilpotent.exp (gaussianForm A)) =
-      IsNilpotent.exp (gaussianForm A) := by
-    rw [IsNilpotent.map_exp hA, hG]
-  set x := upMonomial I * IsNilpotent.exp (gaussianForm A) *
+/-- **Parity of the slab fermion matrix** of an even element: `𝔑[x]_{I I'} = 0` when
+`|I| + |I'|` is odd. -/
+theorem slabFermionMatrix_eq_zero_of_odd {x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)}
+    (hx : x ∈ CliffordAlgebra.even (0 : QuadraticForm R (κ ×ₗ Fin 2 → R)))
+    {I I' : Finset (κ ×ₗ Fin 2)} (h : Odd (I.card + I'.card)) : slabFermionMatrix x I I' = 0 := by
+  have hE : CliffordAlgebra.involute x = x := by
+    rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule] at hx
+    exact CliffordAlgebra.involute_eq_of_mem_even hx
+  set y := upMonomial I * x *
     CliffordAlgebra.reverse (loMonomial I' : ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
-  have hx : CliffordAlgebra.involute x = (-1 : R) ^ (I.card + I'.card) • x := by
-    simp only [x, map_mul, hE, involute_upMonomial, ← CliffordAlgebra.reverse_involute,
+  have hy : CliffordAlgebra.involute y = (-1 : R) ^ (I.card + I'.card) • y := by
+    simp only [y, map_mul, hE, involute_upMonomial, ← CliffordAlgebra.reverse_involute,
       involute_loMonomial, map_smul, pow_add, smul_mul_assoc, mul_smul_comm, smul_smul]
     rw [mul_comm]
   have hc : (-1 : R) ^ Fintype.card (κ ×ₗ Fin 2) = 1 := by
     rw [Fintype.card_lex, Fintype.card_prod, Fintype.card_fin]
     exact Even.neg_one_pow ⟨Fintype.card κ, by ring⟩
-  have hb := berezin_involute (Pi.basisFun R (κ ×ₗ Fin 2)) x
-  rw [hx, map_smul, h.neg_one_pow, hc, neg_one_smul, one_mul, neg_eq_iff_add_eq_zero,
+  have hb := berezin_involute (Pi.basisFun R (κ ×ₗ Fin 2)) y
+  rw [hy, map_smul, h.neg_one_pow, hc, neg_one_smul, one_mul, neg_eq_iff_add_eq_zero,
     ← two_mul] at hb
   have h2 : algebraMap ℚ R (1 / 2) * 2 = 1 := by
     rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
     norm_num
-  change berezin (Pi.basisFun R (κ ×ₗ Fin 2)) x = 0
-  rw [← one_mul (berezin _ x), ← h2, mul_assoc, hb, mul_zero]
+  change berezin (Pi.basisFun R (κ ×ₗ Fin 2)) y = 0
+  rw [← one_mul (berezin _ y), ← h2, mul_assoc, hb, mul_zero]
+
+/-- **Parity of the half-slab matrix**: `𝔑[A]_{I I'} = 0` when `|I| + |I'|` is odd. -/
+theorem halfSlabMatrix_eq_zero_of_odd (A : Matrix κ κ R) {I I' : Finset (κ ×ₗ Fin 2)}
+    (h : Odd (I.card + I'.card)) : halfSlabMatrix A I I' = 0 :=
+  slabFermionMatrix_eq_zero_of_odd (exp_gaussianForm_mem_even A) h
 
 /-! ### Continuity -/
 
@@ -164,7 +219,7 @@ theorem continuous_halfSlabMatrix (I I' : Finset (κ ×ₗ Fin 2)) :
     have hcomm : Commute (IsNilpotent.exp (gaussianForm A))
         (upMonomial I : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :=
       IsNilpotent.commute_exp_left ((Subalgebra.mem_center_iff.1 hc _).symm)
-    rw [halfSlabMatrix, of_apply, ← hcomm.eq, mul_assoc]
+    rw [halfSlabMatrix, slabFermionMatrix_apply, ← hcomm.eq, mul_assoc]
   simp only [h]
   set x := upMonomial I *
     CliffordAlgebra.reverse (loMonomial I' : ExteriorAlgebra R (κ ×ₗ Fin 2 → R))
@@ -229,24 +284,51 @@ theorem mapSemilinear_upMonomial (I : Finset (κ ×ₗ Fin 2)) :
   simp only [loMonomial, upMonomial, map_list_prod, List.map_map, Function.comp_def,
     mapSemilinear_ι, pairConj_upGenerator]
 
+omit [Algebra ℚ R] in
+/-- **[LP] `eq:slab-matrix-adjoint`** for an element: the reflection
+`Θ x = reverse (pairConj x)` conjugate-transposes the slab fermion matrix, `𝔑[Θ x] = 𝔑[x]ᴴ`. -/
+theorem slabFermionMatrix_reflection (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
+    slabFermionMatrix (CliffordAlgebra.reverse (mapSemilinear pairConj x)) =
+      (slabFermionMatrix x)ᴴ := by
+  ext I I'
+  simp only [conjTranspose_apply, slabFermionMatrix_apply]
+  rw [← berezin_reverse_mapSemilinear_pairConj]
+  congr 1
+  simp only [map_mul, CliffordAlgebra.reverse.map_mul, mapSemilinear_reverse,
+    CliffordAlgebra.reverse_reverse, mapSemilinear_upMonomial, mapSemilinear_loMonomial]
+  rw [← mul_assoc]
+
+/-- The reflection of the Gaussian of a block is the Gaussian of the adjoint block. -/
+theorem reverse_mapSemilinear_exp_gaussianForm (A : Matrix κ κ R) :
+    CliffordAlgebra.reverse (mapSemilinear pairConj (IsNilpotent.exp (gaussianForm A))) =
+      IsNilpotent.exp (gaussianForm Aᴴ) := by
+  have hA : IsNilpotent (gaussianForm A) :=
+    isNilpotent_of_mem_exteriorPower (Pi.basisFun R (κ ×ₗ Fin 2)) two_ne_zero
+      (gaussianForm_mem_exteriorPower A)
+  rw [IsNilpotent.map_exp hA, CliffordAlgebra.reverse_exp (hA.map _),
+    reverse_mapSemilinear_gaussianForm]
+
 /-- **[LP] `eq:slab-matrix-adjoint`**: the half-slab matrix of the conjugate-transposed block is
 the conjugate transpose, `𝔑[Aᴴ] = 𝔑[A]ᴴ`. -/
 theorem halfSlabMatrix_conjTranspose (A : Matrix κ κ R) :
     halfSlabMatrix Aᴴ = (halfSlabMatrix A)ᴴ := by
-  ext I I'
-  have hA : IsNilpotent (gaussianForm A) :=
-    isNilpotent_of_mem_exteriorPower (Pi.basisFun R (κ ×ₗ Fin 2)) two_ne_zero
-      (gaussianForm_mem_exteriorPower A)
-  have hE : CliffordAlgebra.reverse (mapSemilinear pairConj (IsNilpotent.exp (gaussianForm A))) =
-      IsNilpotent.exp (gaussianForm Aᴴ) := by
-    rw [IsNilpotent.map_exp hA, CliffordAlgebra.reverse_exp (hA.map _),
-      reverse_mapSemilinear_gaussianForm]
-  simp only [conjTranspose_apply, halfSlabMatrix, of_apply]
-  rw [← berezin_reverse_mapSemilinear_pairConj]
-  congr 1
-  simp only [map_mul, CliffordAlgebra.reverse.map_mul, mapSemilinear_reverse,
-    CliffordAlgebra.reverse_reverse, mapSemilinear_upMonomial, mapSemilinear_loMonomial, hE]
-  rw [← mul_assoc]
+  rw [halfSlabMatrix, halfSlabMatrix, ← reverse_mapSemilinear_exp_gaussianForm,
+    slabFermionMatrix_reflection]
+
+/-- **[LP] `eq:slab-matrix-adjoint` with an insertion**: the slab fermion matrix of the Gaussian
+of the adjoint block times the reflected insertion is the conjugate transpose,
+`𝔑[e^{G(Aᴴ)} Θ x] = 𝔑[e^{G(A)} x]ᴴ` (`Θ(e^{G(A)} x) = Θ(x) e^{G(Aᴴ)}`, and the Gaussian is
+central). -/
+theorem slabFermionMatrix_exp_gaussianForm_conjTranspose_mul (A : Matrix κ κ R)
+    (x : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)) :
+    slabFermionMatrix (IsNilpotent.exp (gaussianForm Aᴴ) *
+        CliffordAlgebra.reverse (mapSemilinear pairConj x)) =
+      (slabFermionMatrix (IsNilpotent.exp (gaussianForm A) * x))ᴴ := by
+  rw [← slabFermionMatrix_reflection, map_mul, CliffordAlgebra.reverse.map_mul,
+    reverse_mapSemilinear_exp_gaussianForm]
+  have hc := mem_center_of_mem_exteriorPower_two (gaussianForm_mem_exteriorPower (R := R) Aᴴ)
+  exact congrArg slabFermionMatrix
+    (IsNilpotent.commute_exp_left ((Subalgebra.mem_center_iff.1 hc _).symm)).eq
 
 end Star
 
