@@ -187,7 +187,7 @@ def posWeight {N : ℕ} (k : Fin N) (g : (ι → ℤ) → K → ℂ) : Fin N →
 
 /-- The weight `γ_m(· - y)(b)` of the chain of a monomial placed at `y`, at the link `b`. -/
 noncomputable def chainWeight (b : LatticeLink (ι → ℤ) ι) : (ι → ℤ) → K → ℂ :=
-  fun y m ↦ (((F.γ m).mapDomain (linkShift y)) b : ℂ)
+  fun y m ↦ (((F.γ m).mapDomain (linkTranslate y)) b : ℂ)
 
 omit [Fintype ι] [DecidableEq ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem tail_posWeight_zero {N : ℕ} (g : (ι → ℤ) → K → ℂ) :
@@ -446,7 +446,7 @@ theorem norm_hessN_le_zeroNorm {Γ : ℝ} (hΓ0 : 0 ≤ Γ) (hΓ : ∀ m, chainL
   have hμ : 0 ≤ F.zeroNorm := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hg (b₀ : LatticeLink (ι → ℤ) ι) (y : ι → ℤ) (m : K) : ‖F.chainWeight b₀ y m‖ ≤ Γ := by
     rw [chainWeight, Complex.norm_real, Real.norm_eq_abs]
-    exact (abs_apply_le_chainL1 _ _).trans (by rw [chainL1_mapDomain_linkShift]; exact hΓ m)
+    exact (abs_apply_le_chainL1 _ _).trans (by rw [chainL1_mapDomain_linkTranslate]; exact hΓ m)
   have hterm (k l : Fin N) : ‖((F.pathSum 0 (fun j y m ↦ posWeight k (F.chainWeight b) j y m *
       posWeight l (F.chainWeight b') j y m)) 0).trace‖ ≤
       Fintype.card n * ((A ^ 2 + A * F.zeroNorm + A) * F.zeroNorm ^ (N - 2)) := by
