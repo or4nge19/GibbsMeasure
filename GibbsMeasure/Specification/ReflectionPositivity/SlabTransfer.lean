@@ -61,6 +61,20 @@ matrices; the straightening geometry (closing vectors `eq:slab-straight-vector`,
 representatives, box embeddings) of the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2,
 Proposition 8.6, Theorem 8.7).
 
+The a priori bound [LP] `eq:diag-polynomial-apriori` is downstream of the diagonal slab
+operators: the amplification [LP] `thm:diag-amplification` uses the diagonal chessboard
+`eq:slab-chessboard-diagonal` on `D(n/2, n, n)` and the pressure error `eq:slab-pressure-error`,
+i.e. slab operators at the mirrors `x₁ ± x₂ = c`. These mirrors cut plaquettes and cubes, so the
+diagonal torus is not a product of a time cycle with a spatial torus and the coordinate
+time-slice framework (`CubicalCochain.cellEquiv` of `T × Y`) does not apply; a signed
+permutation of the coordinates carries coordinate mirrors to coordinate mirrors only. Owed for
+it: the diagonal slab cell complex (`𝓜^j(c)`, `𝓧^j(c)`, `𝓑^j(c, c')`), the dual crossing variables
+and the photon gluing `eq:slab-photon-gluing`, the mirror spaces `L²(Y_c, μ_c)`; and, at a
+coordinate link plane, the identification `‖·‖_# = ‖·‖` of [LP] `prop:diag-local-norm` (stated
+as not formalized in `Mathlib/Analysis/Fourier/WeylAlgebra`) and the coordinate bound
+`eq:diag-coordinate-bound` of [LP] `prop:diag-coordinate-insertions` (slab operators with
+insertions, after the Berezin regrouping above).
+
 ## References
 
 * [LP] *Reflection positivity for chamber QED on the infinite lattice* (paper host, `LPM1`, the
