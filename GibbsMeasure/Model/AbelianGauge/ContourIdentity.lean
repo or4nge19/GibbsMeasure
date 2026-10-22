@@ -433,6 +433,103 @@ theorem exists_norm_contourIntegrand_le (hr : 0 < r)
           (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (by positivity)
     _ = _ := by ring
 
+omit [AddCommGroup X] [DecidableEq X] [DecidableEq s] in
+theorem berezin_mul_smul_sum {T : Type*} [Fintype T]
+    (E : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) (φ : ℂ)
+    (f : T → ℂ) (Ψ : T → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
+    berezin (Pi.basisFun ℂ _) (E * (φ • ∑ a, f a • Ψ a)) =
+      φ * ∑ a, f a * berezin (Pi.basisFun ℂ _) (E * Ψ a) := by
+  simp only [Finset.smul_sum, smul_smul, Finset.mul_sum, mul_smul_comm, map_sum, map_smul,
+    smul_eq_mul, mul_assoc]
+
+omit [Fintype X] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+theorem chamberDiracC_mul_expLink_ofReal (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+    (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) :
+    chamberDiracC p γ w ρ M (fun b ↦ (τ b : ℂ) * expLink r (fun b ↦ (A b : ℂ)) b) =
+      chamberDirac p γ w ρ M
+        (τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1)) := by
+  rw [← chamberDiracC_coe, expLink_ofReal p r A z]
+  rfl
+
+/-- **The lifted integrand at real potentials** is the integrand of the chamber functional. -/
+theorem contourIntegrand_ofReal {Φ : (CubicalCell X (Fin (n + 1)) 2 → ℂ) → ℂ} {T : Type*}
+    [Fintype T] (g : T → (CubicalCell X (Fin (n + 1)) 1 → ℂ) → ℂ)
+    (Ψ : T → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))
+    (A : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+    (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) :
+    contourIntegrand p γ w ρ M τ r Φ g Ψ (fun b ↦ (A b : ℂ)) z =
+      (Real.exp (-(∑ σ, fieldStrength _ r 1
+        ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ ^ 2) / 2) : ℂ) *
+      berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm (chamberDirac p γ w ρ M
+        (τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1)))) *
+        (Φ (fun σ ↦ (fieldStrength _ r 1
+          ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ : ℂ)) •
+          ∑ a, g a (fun b ↦ (A b : ℂ)) • Ψ a)) := by
+  have hD := chamberDiracC_mul_expLink_ofReal p γ w ρ M τ r A z
+  rw [berezin_mul_smul_sum]
+  simp only [contourIntegrand, complexStrength_ofReal, hD, Complex.ofReal_exp]
+  push_cast
+  ring
+
+/-- **The lifted integrand at the shifted potentials** `A - iu`: the Maxwell weight acquires
+`e^{‖du‖²/2} e^{i⟨du, F⟩}`, `Φ` is evaluated at `F - i du`, and the fermion weight acquires the
+shift `V_u` (`exp_gaussianForm_chamberDiracC_mul`). -/
+theorem contourIntegrand_sub_mul_I {Φ : (CubicalCell X (Fin (n + 1)) 2 → ℂ) → ℂ} {T : Type*}
+    [Fintype T] (g : T → (CubicalCell X (Fin (n + 1)) 1 → ℂ) → ℂ)
+    (Ψ : T → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))
+    (A u : CubicalCell X (Fin (n + 1)) 1 → ℝ)
+    (z : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1)) :
+    contourIntegrand p γ w ρ M τ r Φ g Ψ (fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I) z =
+      (Real.exp ((∑ σ, coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ ^ 2) / 2) : ℂ) *
+        ((Real.exp (-(∑ σ, fieldStrength _ r 1
+          ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ ^ 2) / 2) : ℂ) *
+        berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm (chamberDirac p γ w ρ M
+          (τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1)))) *
+          ((Φ (fun σ ↦ (fieldStrength _ r 1
+              ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ : ℂ) -
+              ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * Complex.I) *
+            Complex.exp (Complex.I * ∑ σ,
+              ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * (fieldStrength _ r 1
+                ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ : ℂ))) •
+          (IsNilpotent.exp (-gaussianForm (shiftMatrix p γ w ρ
+            (fun b ↦ (((τ * linkField ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1))
+              b : Circle) : ℂ)) (shiftField (2 * Real.pi / r) u))) *
+            ∑ a, g a (fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I) • Ψ a)))) := by
+  set c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 :=
+    ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1)
+  set zc : CubicalCell X (Fin (n + 1)) 1 → ℂ := fun b ↦ ((τ * linkField c) b : Circle)
+  have hlink : (fun b ↦ (τ b : ℂ) * expLink r (fun b ↦ (A b : ℂ) - (u b : ℂ) * Complex.I) b) =
+      zc * shiftField (2 * Real.pi / r) u := by
+    funext b
+    have h := congrFun (expLink_sub_mul_I p r A u z) b
+    simp only [Pi.mul_apply] at h ⊢
+    rw [h, ← mul_assoc]
+    simp [zc, c]
+  have hE := exp_gaussianForm_chamberDiracC_mul p γ w ρ M zc (2 * Real.pi / r) u
+  have hzc : chamberDiracC p γ w ρ M zc = chamberDirac p γ w ρ M (τ * linkField c) :=
+    chamberDiracC_coe p γ w ρ M _
+  rw [hzc] at hE
+  simp only [contourIntegrand, complexStrength_sub_mul_I, hlink, hE]
+  rw [mul_smul_comm, map_smul, ← mul_assoc (IsNilpotent.exp (gaussianForm _)),
+    ← one_smul ℂ (∑ a, _ • Ψ a), berezin_mul_smul_sum, one_mul, smul_eq_mul]
+  have hG : Complex.exp (-(∑ σ, ((fieldStrength _ r 1 c σ : ℂ) -
+      ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * Complex.I) ^ 2) / 2) =
+      (Real.exp ((∑ σ, coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ ^ 2) / 2) : ℂ) *
+        (Real.exp (-(∑ σ, fieldStrength _ r 1 c σ ^ 2) / 2) : ℂ) *
+          Complex.exp (Complex.I * ∑ σ, ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) :
+            ℂ) * (fieldStrength _ r 1 c σ : ℂ)) := by
+    rw [Complex.ofReal_exp, Complex.ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    push_cast
+    simp only [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib, Finset.mul_sum,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun σ _ ↦ ?_
+    ring_nf
+    rw [Complex.I_sq]
+    ring
+  rw [hG]
+  ring
+
 end Lift
 
 end AbelianGauge
