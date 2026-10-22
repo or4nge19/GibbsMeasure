@@ -367,4 +367,140 @@ theorem isCellAverage_cellPathMatrix (hgeom : IsMultiscaleGeometry L k Ω) (ho :
 
 end PathAverage
 
+/-! ### The contour average -/
+
+section Contour
+
+/-- The centre of the cell of corner `c`: the site `c + ⌊ℓ(c) / 2⌋` in every direction. -/
+def cellCentre (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (c : ι → ZMod n) : ι → ZMod n :=
+  c + fun _ ↦ ((L ^ layer k Ω c / 2 : ℕ) : ZMod n)
+
+/-- The offset of `x` from the centre of its cell. -/
+def centreOffset (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (x : ι → ZMod n) : ι → ℤ :=
+  fun μ ↦ ((x μ - layerCorner L k Ω x μ).val : ℤ) - ((L ^ layer k Ω x / 2 : ℕ) : ℤ)
+
+/-- **The contour average of the cells**: on the cell of corner `c`, the transports from the
+centre of the cell to `x` along the shortest contours of the permutation family
+`𝐆(centre, x)` (`contourFamily`), averaged with equal weights (T. Bałaban, CMP 109 (1987)
+(0.4), for fields on the sites). -/
+noncomputable def cellContourMatrix (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) :
+    Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ :=
+  cellPathMatrix L k Ω (cellCentre L k Ω) (fun x ↦ contourFamily (centreOffset L k Ω x))
+    (fun x _ ↦ ((#(contourFamily (centreOffset L k Ω x)) : ℕ) : ℝ)⁻¹) U
+
+omit [NeZero n] in
+theorem contourFamily_nonempty (m : ι → ℤ) : (contourFamily m).Nonempty :=
+  ⟨axialWord (univ : Finset ι).toList m, mem_contourFamily.2
+    ⟨_, nodup_toList _, fun μ ↦ mem_toList.2 (mem_univ μ), rfl⟩⟩
+
+omit [NeZero n] in
+/-- The words of a contour family have `∑ |m μ|` steps. -/
+theorem length_of_mem_contourFamily {m : ι → ℤ} {w : List (ι × Bool)}
+    (hw : w ∈ contourFamily m) : w.length = ∑ μ, (m μ).natAbs := by
+  obtain ⟨o, ho, ho', rfl⟩ := mem_contourFamily.1 hw
+  have hp : o.Perm (univ : Finset ι).toList :=
+    (List.perm_ext_iff_of_nodup ho (nodup_toList _)).2 fun μ ↦ by simp [ho' μ]
+  rw [length_axialWord, (hp.map _).sum_eq, sum_map_toList]
+
+omit [DecidableEq ι] in
+/-- The offset of a site of the cell of `c` from the corner is less than `ℓ(c)`; the site has the
+layer of `c`, and its offset from the centre is the offset from the corner minus `⌊ℓ(c) / 2⌋`. -/
+theorem val_sub_lt_and_centreOffset_eq (hgeom : IsMultiscaleGeometry L k Ω) {c x : ι → ZMod n}
+    (hc : layerCorner L k Ω c = c) (hx : layerCorner L k Ω x = c) (μ : ι) :
+    (x μ - c μ).val < L ^ layer k Ω c ∧ layer k Ω x = layer k Ω c ∧
+      centreOffset L k Ω x μ = ((x μ - c μ).val : ℤ) - ((L ^ layer k Ω c / 2 : ℕ) : ℤ) := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hL0 : 0 < L := hL
+  have hlay : layer k Ω x = layer k Ω c := by
+    rw [← hx, layer_layerCorner hL0 hΩ hblock]
+  have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
+  set i := cellOffset hL0 k Ω c x
+  have hxi := congrFun (cornerBoxSite_cellOffset hL0 hΩ hblock hc hx) μ
+  have hin : ((i μ : ℕ)) < n := (i μ).2.trans_le (Nat.le_of_dvd (NeZero.pos n) hdvd)
+  have hsub : x μ - c μ = ((i μ : ℕ) : ZMod n) := by
+    rw [← hxi]
+    simp [cornerBoxSite, i]
+  have hval : (x μ - c μ).val = i μ := by rw [hsub, ZMod.val_natCast_of_lt hin]
+  refine ⟨hval ▸ (i μ).2, hlay, ?_⟩
+  simp only [centreOffset, hx, hlay]
+
+variable [LinearOrder ι]
+
+/-- **The contour average is an averaging of the cells**: if the plaquettes of every cell of
+corner `c` are within `ε₀ ℓ(c)^{-2}` of `1`, then for `0 < θ ≤ 1` and `a ≥ 0` it is one with lower
+bound `cellBound d θ a ε₀ / 2 - a (d² ε₀)²`. -/
+theorem isCellAverage_cellContourMatrix
+    {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+    (hgeom : IsMultiscaleGeometry L k Ω) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {θ a : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (ha : 0 ≤ a) :
+    IsCellAverage L k Ω U (cellContourMatrix L k Ω U) a
+      (cellBound (Fintype.card ι) θ a ε₀ / 2 -
+        a * (Fintype.card ι * Fintype.card ι * ε₀) ^ 2) := by
+  have hL0 : 0 < L := hgeom.one_le
+  have ho : (univ : Finset ι).toList.Nodup := nodup_toList _
+  have ho' : ∀ μ, μ ∈ (univ : Finset ι).toList := fun μ ↦ mem_toList.2 (mem_univ μ)
+  refine isCellAverage_cellPathMatrix hgeom ho ho' hε₀ hU hθ hθ1 ha
+    (fun x w _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) (fun x ↦ ?_) (fun c x hx w hw ↦ ?_)
+    (fun c hc x hx w hw l hl ↦ ?_) (fun c x hx w hw ↦ ?_)
+  · rw [sum_const, nsmul_eq_mul]
+    exact mul_inv_cancel₀ (by exact_mod_cast (contourFamily_nonempty _).card_pos.ne')
+  · -- the contours end at `x`
+    have hc : layerCorner L k Ω c = c := by
+      rw [← hx]
+      exact layerCorner_layerCorner hL0 hgeom.nested hgeom.block x
+    rw [pathEnd_of_mem_contourFamily hw, sum_zsmul_single_one]
+    funext μ
+    obtain ⟨-, -, hoff⟩ := val_sub_lt_and_centreOffset_eq hgeom hc hx μ
+    simp only [Pi.add_apply, cellCentre, hoff, Int.cast_sub, Int.cast_natCast,
+      ZMod.natCast_zmod_val]
+    ring
+  · -- the contours stay in the box of the cell
+    obtain ⟨q, hq, hqd, hsite⟩ :=
+      exists_eq_of_mem_pathLinks_of_mem_contourFamily (e := fun μ ↦ Pi.single μ 1) hw hl
+    set ℓ := L ^ layer k Ω c
+    have hℓ : 0 < ℓ := pow_pos hL0 _
+    have hs : ℓ / 2 < ℓ := Nat.div_lt_self hℓ (by norm_num)
+    have hb : ∀ μ, 0 ≤ ((ℓ / 2 : ℕ) : ℤ) + q μ ∧
+        ((ℓ / 2 : ℕ) : ℤ) + max 0 (centreOffset L k Ω x μ) + 1 ≤ ℓ := fun μ ↦ by
+      obtain ⟨hv, -, hoff⟩ := val_sub_lt_and_centreOffset_eq hgeom hc hx μ
+      have := hq μ
+      rw [hoff] at this ⊢
+      omega
+    refine ⟨fun μ ↦ ⟨(((ℓ / 2 : ℕ) : ℤ) + q μ).toNat, ?_⟩, ?_, ?_⟩
+    · have := hb μ
+      have := hq μ
+      omega
+    · rw [hsite, sum_zsmul_single_one]
+      funext μ
+      have h0 : (((((ℓ / 2 : ℕ) : ℤ) + q μ).toNat : ℕ) : ZMod n) =
+          (((ℓ / 2 : ℕ) : ℤ) + q μ : ℤ) := by
+        rw [← Int.cast_natCast, Int.toNat_of_nonneg (hb μ).1]
+      simp only [Pi.add_apply, cellCentre, cornerBoxSite, h0, Int.cast_add, Int.cast_natCast]
+      ring
+    · have := hb l.dir
+      dsimp only
+      omega
+  · -- the contours have at most `d ℓ` steps
+    have hc : layerCorner L k Ω c = c := by
+      rw [← hx]
+      exact layerCorner_layerCorner hL0 hgeom.nested hgeom.block x
+    rw [length_of_mem_contourFamily hw]
+    have hμ : ∀ μ, (centreOffset L k Ω x μ).natAbs ≤ L ^ layer k Ω c := fun μ ↦ by
+      obtain ⟨hv, -, hoff⟩ := val_sub_lt_and_centreOffset_eq hgeom hc hx μ
+      rw [hoff]
+      have : L ^ layer k Ω c / 2 < L ^ layer k Ω c := Nat.div_lt_self (pow_pos hL0 _) (by norm_num)
+      omega
+    calc ((∑ μ, (centreOffset L k Ω x μ).natAbs : ℕ) : ℝ)
+        ≤ ((∑ _μ : ι, L ^ layer k Ω c : ℕ) : ℝ) := by
+          exact_mod_cast sum_le_sum fun μ _ ↦ hμ μ
+      _ = Fintype.card ι * layerScale L k Ω c := by
+          simp [layerScale]
+
+end Contour
+
 end LatticeGauge.Multiscale
