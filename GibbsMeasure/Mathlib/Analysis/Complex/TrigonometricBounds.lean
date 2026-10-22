@@ -5,9 +5,6 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import Mathlib.Analysis.Analytic.IsolatedZeros
-public import Mathlib.Analysis.Analytic.Uniqueness
-public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -22,8 +19,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 * `Complex.norm_exp_sub_one_le_mul_exp`: `‖e^z - 1‖ ≤ ‖z‖ e^{‖z‖}`.
 * `Real.abs_sinh_le_two_mul_abs`: `|sinh y| ≤ 2 |y|` for `|y| ≤ 1`.
 * `Real.div_mul_le_sin`: `(sin θ / θ) x ≤ sin x` on `[0, θ]` for `θ ≤ π`, by concavity.
-* `Differentiable.eventually_ne_zero`: an entire function that does not vanish identically has
-  isolated zeros.
 
 Searched (pin `d13f23b7`): Mathlib has `Real.mul_le_sin` (the case `θ = π / 2`),
 `Complex.norm_exp_sub_one_le` (for `‖z‖ ≤ 1`) and `Complex.norm_exp_sub_sum_le_norm_mul_exp`, of
@@ -32,7 +27,7 @@ which `norm_exp_sub_one_le_mul_exp` is the first-order case; no norm bounds of `
 
 @[expose] public section
 
-open Filter Topology Set
+open Set
 
 namespace Real
 
@@ -105,13 +100,3 @@ theorem norm_exp_sub_one_le_mul_exp (z : ℂ) : ‖exp z - 1‖ ≤ ‖z‖ * Re
   simpa using norm_exp_sub_sum_le_norm_mul_exp z 1
 
 end Complex
-
-/-- **Isolated zeros**: an entire function that does not vanish identically has no zero in a
-punctured neighbourhood of any point. -/
-theorem Differentiable.eventually_ne_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f) {w : ℂ}
-    (hw : f w ≠ 0) (z₀ : ℂ) : ∀ᶠ z in 𝓝[≠] z₀, f z ≠ 0 := by
-  rcases (hf.analyticAt z₀).eventually_eq_zero_or_eventually_ne_zero with h | h
-  · have hU : AnalyticOnNhd ℂ f univ := fun z _ ↦ hf.analyticAt z
-    exact absurd (hU.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
-      (mem_univ z₀) h (mem_univ w)) hw
-  · exact h
