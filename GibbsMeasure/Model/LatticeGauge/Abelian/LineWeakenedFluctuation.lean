@@ -31,6 +31,9 @@ with parameter cubes of half-side `L M` (unit lattice), corners `c ∈ (ℤ/K)^�
   (`exists_norm_weakenedLineMinimizer_mulVec_le`), the weakened root maps bounded coordinates to
   fields of size `O(R^{n_R})` (`exists_norm_weakenedSliceCovarianceRoot_mulVec_le`), and the slice
   coordinate is bounded on the sup norm (`exists_norm_sliceCoordinate_mulVec_le`).
+* **The diagonal family at level zero** `H_0(s)(b, b') = δ_{b b'} ∏_{a ∋ b} s_a`
+  (`weakenedDiagonal`): the identity at `s = 1` (`weakenedDiagonal_one`), at most `R^{4^d}` on the
+  diagonal (`norm_weakenedDiagonal_apply_le`; MBM1 (photon-weakened-level-zero)).
 * **The weakened fluctuation field** `𝒵(s, s') = H(s) C C^{1/2}(s')` (`weakenedFluctuation`):
   `n` times it, its `n`-scaled first differences and their `θ`-Hölder differences over one coarse
   unit are `O(R^{n_P + n_R} ‖ζ‖_∞)`, uniformly in the odd side, the level and the torus
@@ -439,5 +442,50 @@ theorem exists_norm_weakenedFluctuation_mulVec_le (L : ℕ) [NeZero L] (hL : Odd
     ring
 
 end Sup
+
+/-! ### The diagonal family at level zero -/
+
+section Diagonal
+
+variable {N M K : ℕ} [NeZero N] [NeZero K]
+
+variable (M K) in
+/-- **The parameter cubes containing a link**: the cubes of half-side `M` containing both ends. -/
+noncomputable def linkParams (b : LatticeLink (ι → ZMod N) ι) : Finset (ι → ZMod K) :=
+  univ.filter fun c ↦ InParamCube M c b.site ∧ InParamCube M c (b.site + Pi.single b.dir 1)
+
+/-- A link lies in at most `4^d` parameter cubes. -/
+theorem card_linkParams_le (hN : M * K = N) (hM : 0 < M) (b : LatticeLink (ι → ZMod N) ι) :
+    #(linkParams M K b) ≤ 4 ^ Fintype.card ι := by
+  refine (card_le_card fun c hc ↦ ?_).trans (card_paramCubesMeeting_singleton_le hN hM b.site)
+  rw [linkParams, mem_filter] at hc
+  exact mem_paramCubesMeeting.2 ⟨b.site, mem_singleton_self _, hc.2.1⟩
+
+variable (M K) in
+/-- **The weakened diagonal family at level zero** (MBM1 (photon-weakened-level-zero)):
+`H_0(s)(b, b') = δ_{b b'} ∏_{a ∋ b} s_a`, the product over the parameter cubes containing `b`. -/
+noncomputable def weakenedDiagonal (s : (ι → ZMod K) → ℂ) :
+    Matrix (LatticeLink (ι → ZMod N) ι) (LatticeLink (ι → ZMod N) ι) ℂ :=
+  Matrix.diagonal fun b ↦ ∏ a ∈ linkParams M K b, s a
+
+omit [NeZero N] in
+/-- At `s = 1` the diagonal family is the identity, `H_0 = 1`. -/
+theorem weakenedDiagonal_one : weakenedDiagonal (N := N) (ι := ι) M K 1 = 1 := by
+  simp [weakenedDiagonal, Matrix.diagonal_one]
+
+/-- **The diagonal family on the polydisc**: its entries vanish off the diagonal and are at most
+`R^{4^d}` on it, `‖s_a‖ ≤ R`, `R ≥ 1`. -/
+theorem norm_weakenedDiagonal_apply_le (hN : M * K = N) (hM : 0 < M) {R : ℝ} (hR : 1 ≤ R)
+    {s : (ι → ZMod K) → ℂ} (hs : ∀ a, ‖s a‖ ≤ R) (b b' : LatticeLink (ι → ZMod N) ι) :
+    ‖weakenedDiagonal M K s b b'‖ ≤ if b = b' then R ^ 4 ^ Fintype.card ι else 0 := by
+  rw [weakenedDiagonal, Matrix.diagonal_apply]
+  split_ifs with h
+  · rw [norm_prod]
+    calc ∏ a ∈ linkParams M K b, ‖s a‖ ≤ R ^ #(linkParams M K b) :=
+          (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun a _ ↦ hs a).trans (le_of_eq (prod_const R))
+      _ ≤ R ^ 4 ^ Fintype.card ι := pow_le_pow_right₀ hR (card_linkParams_le hN hM b)
+  · rw [norm_zero]
+
+end Diagonal
 
 end LatticeGauge.Abelian
