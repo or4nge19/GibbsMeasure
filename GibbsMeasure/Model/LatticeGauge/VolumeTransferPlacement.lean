@@ -6,18 +6,19 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.VolumeTransferFace
+public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Periodise
 
 /-!
 # Step 0 of the volume transfer: transport and placement
 
 [Y] transports a source `F` on `ℝ⁴` to the torus of period `P` by periodisation,
-`F^{(m)}(x) = ∑_{n ∈ ℤ⁴} F(x + P n)` (`LatticeGauge.periodise`), and places its ball inside a cell
-by a lattice translation, which changes neither generating function: the Wilson measure is
-invariant under the translations of the torus (`torusPartition_comp_add`, through the lattice
-isometry `rectTranslate`), and the periodised source of the translated `F` is the translated
-periodised source. A ball of radius `R` is carried to the centre of the cell `0` by a lattice
-translation (`centreShift`, `centreShift_mem`), where it lies at distance `≥ D` from the faces
-when `2R + 2D + ε ≤ εℓ`.
+`F^{(m)}(x) = ∑_{n ∈ ℤ⁴} F(x + P n)` (`periodise`), and places its ball inside a cell by a
+lattice translation, which changes neither generating function: the Wilson measure is invariant
+under the translations of the torus (`torusPartition_comp_add`, through the lattice isometry
+`CubicalCochain.LatticeIsometry.translate`), and the periodised source of the translated `F` is
+the translated periodised source (`torusPartition_periodise_eq`). A ball of radius `R` is carried
+to the centre of the cell `0` by a lattice translation (`centreShift`, `centreShift_mem`), where
+it lies at distance `≥ D` from the faces when `2R + 2D + ε ≤ εℓ`.
 
 * `norm_iteratedFDeriv_log_torusPartition_periodise_sub_le`: **[Y] Theorem 6.13 for sources in a
   ball anywhere**: the generating functions of the periodised sources on the two tori satisfy
@@ -43,19 +44,11 @@ variable {d : ℕ}
 
 section Transport
 
-/-- **The translation by `a`** of the rectangular torus, a lattice isometry with all signs `+1`. -/
-def rectTranslate (𝔫 : Fin (d + 1) → ℕ) (a : RectTorus 𝔫) :
-    CubicalCochain.LatticeIsometry (rectUnit 𝔫) (rectUnit 𝔫) :=
-  { Equiv.addRight a with
-    dirs := Equiv.refl _
-    sign := fun _ ↦ 1
-    map_add_step := fun x ν ↦ by
-      change x + rectUnit 𝔫 ν + a = x + a + _
-      rw [Units.val_one, one_zsmul, Equiv.refl_apply, add_right_comm] }
-
-theorem rectBarycentre_rectTranslate {𝔫 : Fin (d + 1) → ℕ} (ε : ℝ) (a : RectTorus 𝔫)
+/-- The barycentre of a translated plaquette of the rectangular torus. -/
+theorem rectBarycentre_translate {𝔫 : Fin (d + 1) → ℕ} (ε : ℝ) (a : RectTorus 𝔫)
     (p : LatticePlaquette (RectTorus 𝔫) (Fin (d + 1))) (ν : Fin (d + 1)) :
-    rectBarycentre ε ((rectTranslate 𝔫 a).plaquetteEquiv p) ν =
+    rectBarycentre ε ((CubicalCochain.LatticeIsometry.translate (rectUnit 𝔫) a).plaquetteEquiv p)
+      ν =
       ε * ((p.site ν + a ν).val + 1 / 2 + ((if ν = p.dir1 then 1 / 2 else 0) +
         (if ν = p.dir2 then 1 / 2 else 0))) := by
   rw [CubicalCochain.LatticeIsometry.plaquetteEquiv_apply, rectBarycentre_ofNe]
@@ -74,7 +67,8 @@ theorem torusPartition_comp_add (𝔫 : Fin (d + 1) → ℕ) [∀ ν, NeZero (�
     torusPartition ρ β ε (fun x ↦ W (fun μ ↦ x μ + ε * k μ)) ν 𝔫 =
       torusPartition ρ β ε W ν 𝔫 := by
   set a : RectTorus 𝔫 := fun μ ↦ (k μ : ZMod (𝔫 μ))
-  have h := (rectTranslate 𝔫 a).integral_prod_plaquette_comp_plaquetteEquiv (fun _ ↦ rfl) ν
+  have h := (CubicalCochain.LatticeIsometry.translate (rectUnit 𝔫) a)
+    |>.integral_prod_plaquette_comp_plaquetteEquiv (fun _ ↦ rfl) ν
     (f := torusWeight ρ β 𝔫 ε W) (fun q g ↦ sourceWeight_inv ρ β _ g)
   unfold torusPartition
   rw [← h]
@@ -92,64 +86,14 @@ theorem torusPartition_comp_add (𝔫 : Fin (d + 1) → ℕ) [∀ ν, NeZero (�
     push_cast at this ⊢
     linarith
   choose n hn using hval
-  have hbar : rectBarycentre ε ((rectTranslate 𝔫 a).plaquetteEquiv p) =
+  have hbar : rectBarycentre ε
+      ((CubicalCochain.LatticeIsometry.translate (rectUnit 𝔫) a).plaquetteEquiv p) =
       fun μ ↦ (rectBarycentre ε p μ + ε * k μ) + ε * 𝔫 μ * n μ := by
     funext μ
-    rw [rectBarycentre_rectTranslate, rectBarycentre, hn μ]
+    rw [rectBarycentre_translate, rectBarycentre, hn μ]
     ring
   simp only [torusWeight]
   rw [hbar, hW]
-
-/-! ### Periodised sources -/
-
-/-- **The periodisation** `F^{(m)}(x) = ∑_{n ∈ ℤ^{d+1}} F(x + P n)` of a source on `ℝ^{d+1}`
-([Y] §6.1, transport to the torus of period `P`). -/
-def periodise (P : ℝ) (F : (Fin (d + 1) → ℝ) → ℝ) (x : Fin (d + 1) → ℝ) : ℝ :=
-  ∑' n : Fin (d + 1) → ℤ, F fun μ ↦ x μ + P * n μ
-
-theorem periodise_add (P : ℝ) (F : (Fin (d + 1) → ℝ) → ℝ) (x : Fin (d + 1) → ℝ)
-    (m : Fin (d + 1) → ℤ) : periodise P F (fun μ ↦ x μ + P * m μ) = periodise P F x := by
-  unfold periodise
-  conv_rhs => rw [← (Equiv.addRight m).tsum_eq]
-  congr 1
-  funext n
-  congr 1
-  funext μ
-  simp only [Equiv.coe_addRight, Pi.add_apply, Int.cast_add]
-  ring
-
-/-- On the closed fundamental domain the periodisation of a source of the open box is the
-source. -/
-theorem periodise_eq_of_mem (P : ℝ) {F : (Fin (d + 1) → ℝ) → ℝ}
-    (hF : ∀ y, F y ≠ 0 → ∀ μ, 0 < y μ ∧ y μ < P) {x : Fin (d + 1) → ℝ}
-    (hx : ∀ μ, 0 ≤ x μ ∧ x μ ≤ P) : periodise P F x = F x := by
-  unfold periodise
-  rw [tsum_eq_single 0 fun n hn ↦ ?_]
-  · simp
-  · by_contra h
-    obtain ⟨μ, hμ⟩ : ∃ μ, n μ ≠ 0 := by
-      by_contra h'
-      push Not at h'
-      exact hn (funext h')
-    have hFy := hF _ h μ
-    rcases lt_or_gt_of_ne hμ with h₁ | h₁
-    · have hn₁ : (n μ : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt h₁
-      have hP : 0 < P := by linarith [hFy.1, hFy.2]
-      nlinarith [(hx μ).2, hFy.1]
-    · have hn₁ : (1 : ℝ) ≤ n μ := by exact_mod_cast h₁
-      have hP : 0 < P := by linarith [hFy.1, hFy.2]
-      nlinarith [(hx μ).1, hFy.2]
-
-theorem periodise_comp_add (P : ℝ) (F : (Fin (d + 1) → ℝ) → ℝ) (c : Fin (d + 1) → ℝ)
-    (x : Fin (d + 1) → ℝ) :
-    periodise P (fun y ↦ F fun μ ↦ y μ + c μ) x = periodise P F (fun μ ↦ x μ + c μ) := by
-  unfold periodise
-  congr 1
-  funext n
-  dsimp only
-  congr 1
-  funext μ
-  ring
 
 /-- The barycentres of the cubic torus `(ℤ/M)^{d+1}` lie in `[0, ε M]^{d+1}`. -/
 theorem rectBarycentre_mem_Icc_cubic {M : ℕ} [NeZero M] {ε : ℝ} (hε : 0 ≤ ε)
