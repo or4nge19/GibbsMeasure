@@ -32,7 +32,11 @@ cell it bounds the field on the cell,
 sum `layerCellSumMatrix` (transport along the axial contour to the corner) has these properties
 with `γ = cellBound d θ a ε₀` when the plaquettes of every cell are within `ε₀ ℓ(c)^{-2}` of `1`
 (`isCellAverage_layerCellSumMatrix`, from the Poincaré inequality of one box,
-`mul_sum_norm_sq_le_covariantCornerBoxEnergy`).
+`mul_sum_norm_sq_le_covariantCornerBoxEnergy`). The averagings of this file and of
+`GibbsMeasure.Model.LatticeGauge.CellPathAverage` are transported sums over the whole cell,
+`ℓ^d` times the transported block mean `Q'` of CMP 99 (3.19), the average of the gauge
+transformations in Bałaban's Landau gauge (CMP 99 (1985), 75, (1.27), (1.29)); the restriction to
+the block centres (`Abelian.landauProjection`) belongs to the hard constraint (1.14) instead.
 
 **Results.**
 * `sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec`: the lower bound

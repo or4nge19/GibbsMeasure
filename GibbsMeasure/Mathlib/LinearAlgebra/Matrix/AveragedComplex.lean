@@ -126,6 +126,40 @@ theorem exists_transpose_mulVec_eq_iff {m n : Type*} [Fintype m] [Fintype n] {Q 
         sub_zero]
     exact ⟨c, (sub_eq_zero.1 (dotProduct_self_eq_zero.1 hww)).symm⟩
 
+/-- **The orthogonal projection onto a column space depends only on the column space.** If `K`
+and `K'` have independent columns and each is a matrix times the other, `K = K' M` and
+`K' = K M'`, then `K (Kᵀ K)⁻¹ Kᵀ = K' (K'ᵀ K')⁻¹ K'ᵀ`. -/
+theorem mul_inv_mul_transpose_eq {m p q : Type*} [Fintype m] [Fintype p] [Fintype q]
+    [DecidableEq p] [DecidableEq q] {K : Matrix m p ℝ} {K' : Matrix m q ℝ}
+    (hK : Injective K.mulVec) (hK' : Injective K'.mulVec) {M : Matrix q p ℝ}
+    {M' : Matrix p q ℝ} (h : K = K' * M) (h' : K' = K * M') :
+    K * (Kᵀ * K)⁻¹ * Kᵀ = K' * (K'ᵀ * K')⁻¹ * K'ᵀ := by
+  have hS : (Kᵀ * K).PosDef := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using PosDef.conjTranspose_mul_self _ hK
+  have hS' : (K'ᵀ * K').PosDef := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using PosDef.conjTranspose_mul_self _ hK'
+  set P := K * (Kᵀ * K)⁻¹ * Kᵀ
+  set P' := K' * (K'ᵀ * K')⁻¹ * K'ᵀ
+  have hPK : P * K = K := by
+    simp only [P, Matrix.mul_assoc, nonsing_inv_mul _ hS.det_pos.ne'.isUnit, Matrix.mul_one]
+  have hPK' : P' * K' = K' := by
+    simp only [P', Matrix.mul_assoc, nonsing_inv_mul _ hS'.det_pos.ne'.isUnit, Matrix.mul_one]
+  have hsymm : Pᵀ = P := by
+    simp only [P, transpose_mul, transpose_transpose, transpose_nonsing_inv, Matrix.mul_assoc]
+  -- `P P' = P'` and `P' P = P`
+  have h1 : P * P' = P' := by
+    have : P * K' = K' := by rw [h', ← Matrix.mul_assoc, hPK]
+    simp only [P', ← Matrix.mul_assoc, this]
+  have h2 : P' * P = P := by
+    have : P' * K = K := by rw [h, ← Matrix.mul_assoc, hPK']
+    simp only [P, ← Matrix.mul_assoc, this]
+  have hP'symm : P'ᵀ = P' := by
+    simp only [P', transpose_mul, transpose_transpose, transpose_nonsing_inv, Matrix.mul_assoc]
+  calc P = Pᵀ := hsymm.symm
+    _ = (P' * P)ᵀ := by rw [h2]
+    _ = P * P' := by rw [transpose_mul, hsymm, hP'symm]
+    _ = P' := h1
+
 section LandauGauge
 
 /-! ### The Landau gauge of an averaged complex -/
