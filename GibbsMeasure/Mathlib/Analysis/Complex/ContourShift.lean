@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import Mathlib.Analysis.Complex.CauchyIntegral
+public import GibbsMeasure.Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -15,9 +15,10 @@ public import Mathlib.MeasureTheory.Integral.Prod
 
 Let `f : ℂ → E` be entire and bounded on the horizontal strip between `ℝ` and `ℝ + i c` by an
 integrable function of the real part: `‖f (x + i y)‖ ≤ g x` for `y` between `0` and `c`. Then
-`∫ f (x + i c) dx = ∫ f (x) dx` (`Complex.integral_add_mul_I_eq`). No decay of `g` is assumed:
-along a sequence `T → ∞` with `g (T) + g (-T) → 0` (`MeasureTheory.Integrable.exists_seq_tendsto`)
-the vertical sides of the rectangles vanish.
+`∫ f (x + i c) dx = ∫ f (x) dx` (`Complex.integral_add_mul_I_eq`). No decay of `g` is assumed.
+This is the rotation `w ↦ -i w` of the vertical shift under an integrable majorant,
+`Complex.integral_add_mul_I_eq_of_norm_le` (`CauchyIntegral.lean`), which needs only continuity on
+the closed strip and holomorphy in the open strip off a countable set.
 
 On `ι → ℂ`, `ι` finite, the same holds coordinatewise for an entire `F` with an integrable bound
 `G` on the product of the strips (`Complex.integral_add_I_smul_eq`):
@@ -28,97 +29,53 @@ with Fubini along the shifted coordinate.
 This is the contour justification of [LP1, eq:diag-contour-identity] for one flux representative,
 with the strip majorant [LP1, eq:diag-contour-strip] ([M] Prop 12.5); the sum over the flux
 representatives is taken afterwards (`AbelianGauge.integral_eq_integral_shift`).
+
+The one-variable shift had its own rectangle argument here, along a sequence `T → ∞` with
+`g (T) + g (-T) → 0` (`MeasureTheory.Integrable.exists_seq_tendsto`); both are replaced by the
+general vertical shift ported from or4nge19/DeSitterObservers `3e2b731`.
 -/
 
 @[expose] public section
 
 open MeasureTheory Filter Set Topology intervalIntegral
 
-namespace MeasureTheory.Integrable
-
-/-- An integrable nonnegative `g` on `ℝ` is small at `±T` along a sequence `T → ∞`. -/
-theorem exists_seq_tendsto {g : ℝ → ℝ} (hg : Integrable g) (hg0 : ∀ x, 0 ≤ g x) :
-    ∃ T : ℕ → ℝ, Tendsto T atTop atTop ∧ Tendsto (fun n ↦ g (T n) + g (-T n)) atTop (𝓝 0) := by
-  set h : ℝ → ℝ := fun x ↦ g x + g (-x) with hh
-  have hint : Integrable h := hg.add hg.comp_neg
-  have hex : ∀ n : ℕ, ∃ T : ℝ, (n : ℝ) ≤ T ∧ h T < 1 / (n + 1) := by
-    intro n
-    by_contra hcon
-    push Not at hcon
-    have hc : IntegrableOn (fun _ ↦ (1 / (n + 1) : ℝ)) (Ici (n : ℝ)) := by
-      refine hint.integrableOn.mono' (by fun_prop) ?_
-      refine (ae_restrict_iff' measurableSet_Ici).2 (ae_of_all _ fun x hx ↦ ?_)
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact hcon x hx
-    rw [integrableOn_const_iff] at hc
-    rcases hc with hc | hc
-    · simp at hc
-      linarith
-    · simp at hc
-  choose T hT hTh using hex
-  refine ⟨T, tendsto_atTop_mono hT tendsto_natCast_atTop_atTop, ?_⟩
-  refine squeeze_zero (fun n ↦ add_nonneg (hg0 _) (hg0 _)) (fun n ↦ (hTh n).le) ?_
-  exact tendsto_one_div_add_atTop_nhds_zero_nat
-
-end MeasureTheory.Integrable
-
 namespace Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- **Contour shift** for an entire function bounded on a horizontal strip by an integrable
-function of the real part: `∫ f (x + i c) dx = ∫ f x dx`. -/
+function of the real part: `∫ f (x + i c) dx = ∫ f x dx`. In the variable `w = i z` the two lines
+are vertical, and **`Complex.integral_add_mul_I_eq_of_norm_le`** moves one onto the other. -/
 theorem integral_add_mul_I_eq {f : ℂ → E} (hf : Differentiable ℂ f) (c : ℝ) {g : ℝ → ℝ}
     (hg : Integrable g) (hb : ∀ x : ℝ, ∀ y ∈ uIcc 0 c, ‖f (x + y * I)‖ ≤ g x) :
     ∫ x : ℝ, f (x + c * I) = ∫ x : ℝ, f x := by
-  have hg0 : ∀ x, 0 ≤ g x := fun x ↦ (norm_nonneg _).trans (hb x 0 left_mem_uIcc)
-  have hcont : ∀ y : ℝ, Continuous fun x : ℝ ↦ f (x + y * I) :=
-    fun y ↦ hf.continuous.comp (by fun_prop)
-  have hint : ∀ y ∈ uIcc 0 c, Integrable fun x : ℝ ↦ f (x + y * I) := fun y hy ↦
-    hg.mono' (hcont y).aestronglyMeasurable (ae_of_all _ fun x ↦ hb x y hy)
-  have hint0 : Integrable fun x : ℝ ↦ f x := by
-    simpa using hint 0 left_mem_uIcc
-  obtain ⟨T, hT, hTg⟩ := hg.exists_seq_tendsto hg0
-  -- the rectangle with corners `-R` and `R + i c`
-  have hrect : ∀ R : ℝ, (∫ x in -R..R, f (x + c * I)) - ∫ x in -R..R, f x =
-      I • (∫ y in (0 : ℝ)..c, f (R + y * I)) - I • ∫ y in (0 : ℝ)..c, f ((-R : ℝ) + y * I) := by
-    intro R
-    have h := integral_boundary_rect_eq_zero_of_differentiableOn f ((-R : ℝ) : ℂ) (R + c * I)
-      hf.differentiableOn
-    simp only [ofReal_re, ofReal_im, add_re, mul_re, I_re, I_im, add_im, mul_im, ofReal_neg,
-      add_zero, mul_zero, sub_zero, mul_one, zero_add] at h
-    calc (∫ x in -R..R, f (x + c * I)) - ∫ x in -R..R, f x
-        = ((∫ x in -R..R, f (x + c * I)) - ∫ x in -R..R, f x) +
-            ((∫ x in -R..R, f x) - (∫ x in -R..R, f (x + c * I)) +
-              I • (∫ y in (0 : ℝ)..c, f (R + y * I)) -
-              I • ∫ y in (0 : ℝ)..c, f ((-R : ℝ) + y * I)) := by
-          rw [show ((∫ x in -R..R, f x) - (∫ x in -R..R, f (x + c * I)) +
-              I • (∫ y in (0 : ℝ)..c, f (R + y * I)) -
-              I • ∫ y in (0 : ℝ)..c, f ((-R : ℝ) + y * I)) = 0 by
-            simpa [ofReal_neg] using h, add_zero]
-      _ = _ := by abel
-  -- the vertical sides
-  have hvert : ∀ R : ℝ, ‖∫ y in (0 : ℝ)..c, f (R + y * I)‖ ≤ g R * |c| := by
-    intro R
-    have h := norm_integral_le_of_norm_le_const (a := 0) (b := c) (C := g R)
-      (f := fun y : ℝ ↦ f (R + y * I)) fun y hy ↦ hb R y (uIoc_subset_uIcc hy)
-    simpa using h
-  have hbound : ∀ n, ‖(∫ x in -T n..T n, f (x + c * I)) - ∫ x in -T n..T n, f x‖ ≤
-      |c| * (g (T n) + g (-T n)) := by
-    intro n
-    rw [hrect, ← smul_sub, norm_smul, norm_I, one_mul]
-    refine (norm_sub_le _ _).trans ?_
-    have h1 := hvert (T n)
-    have h2 := hvert (-T n)
-    linarith
-  have hlim1 := intervalIntegral_tendsto_integral (hint c right_mem_uIcc)
-    (tendsto_neg_atTop_atBot.comp hT) hT
-  have hlim2 := intervalIntegral_tendsto_integral hint0 (tendsto_neg_atTop_atBot.comp hT) hT
-  have h0 : Tendsto (fun n ↦ (∫ x in -T n..T n, f (x + c * I)) - ∫ x in -T n..T n, f x)
-      atTop (𝓝 0) := by
-    refine tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hbound ?_)
-    simpa using hTg.const_mul |c|
-  exact sub_eq_zero.1 (tendsto_nhds_unique (hlim1.sub hlim2) h0)
+  set h : ℂ → E := fun w ↦ f (-I * w)
+  have hh : Differentiable ℂ h := hf.comp (differentiable_id.const_mul _)
+  have hrot (σ t : ℝ) : h (σ + t * I) = f (t + (-σ : ℝ) * I) := by
+    simp only [h]
+    congr 1
+    push_cast
+    ring_nf
+    rw [I_sq]
+    ring
+  have key {a b : ℝ} (hab : a ≤ b) (hs : ∀ σ ∈ Icc a b, -σ ∈ uIcc 0 c) :
+      ∫ t : ℝ, h (a + t * I) = ∫ t : ℝ, h (b + t * I) :=
+    integral_add_mul_I_eq_of_norm_le hab countable_empty hh.continuous.continuousOn
+      (fun z _ ↦ hh z) hg fun σ hσ t ↦ by
+        rw [hrot]
+        exact hb t _ (hs σ hσ)
+  have h0 : ∫ x : ℝ, f x = ∫ t : ℝ, h ((0 : ℝ) + t * I) := by
+    simp_rw [hrot, neg_zero, ofReal_zero, zero_mul, add_zero]
+  have hc : ∫ x : ℝ, f (x + c * I) = ∫ t : ℝ, h ((-c : ℝ) + t * I) := by
+    simp_rw [hrot, neg_neg]
+  rw [h0, hc]
+  rcases le_total 0 c with hc0 | hc0
+  · refine key (neg_nonpos.2 hc0) fun σ hσ ↦ ?_
+    rw [uIcc_of_le hc0]
+    exact ⟨by linarith [hσ.2], by linarith [hσ.1]⟩
+  · refine (key (neg_nonneg.2 hc0) fun σ hσ ↦ ?_).symm
+    rw [uIcc_of_ge hc0]
+    exact ⟨by linarith [hσ.2], by linarith [hσ.1]⟩
 
 /-! ### Several variables -/
 
