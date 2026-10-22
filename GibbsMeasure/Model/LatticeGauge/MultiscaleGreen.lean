@@ -201,4 +201,106 @@ theorem sum_norm_torusDiffMatrix_mulVec_sq_le (ha : 0 ≤ a) (v : (ι → ZMod n
 
 end Operator
 
+/-! ### The lower bound from the cells -/
+
+section LowerBound
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+  {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ}
+
+/-- **The covariant energy of the cell of corner `c`**: the bonds with both ends in the cell. -/
+noncomputable def cellEnergy (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    [CompleteSpace H] (U : LatticeLink (ι → ZMod n) ι → unitary (H →L[ℂ] H))
+    (c : ι → ZMod n) (φ : (ι → ZMod n) → H) : ℝ :=
+  ∑ x, ∑ μ, if layerCorner L k Ω x = c ∧ layerCorner L k Ω (x + Pi.single μ 1) = c then
+    ‖(U ⟨x, μ⟩ : H →L[ℂ] H) (φ (x + Pi.single μ 1)) - φ x‖ ^ 2 else 0
+
+theorem cellEnergy_nonneg {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    [CompleteSpace H] (U : LatticeLink (ι → ZMod n) ι → unitary (H →L[ℂ] H))
+    (c : ι → ZMod n) (φ : (ι → ZMod n) → H) : 0 ≤ cellEnergy L k Ω U c φ :=
+  sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity
+
+/-- **The cells share no bond**: their energies add up to at most the covariant energy. -/
+theorem sum_cellEnergy_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    [CompleteSpace H] (U : LatticeLink (ι → ZMod n) ι → unitary (H →L[ℂ] H))
+    (φ : (ι → ZMod n) → H) :
+    ∑ c, cellEnergy L k Ω U c φ ≤ covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U φ := by
+  rw [covariantEnergy]
+  simp only [cellEnergy, ite_true]
+  rw [sum_comm]
+  refine sum_le_sum fun x _ ↦ ?_
+  rw [sum_comm]
+  refine sum_le_sum fun μ _ ↦ ?_
+  rw [Fintype.sum_eq_single (layerCorner L k Ω x) fun c hc ↦
+    ite_eq_right_iff.2 fun h ↦ absurd h.1.symm hc]
+  split_ifs
+  · exact le_rfl
+  · positivity
+
+/-- **The lower bound from the cells.** Let `Ω j` be nested unions of blocks of side `L ^ j`.
+If on every cell of corner `c`,
+`γ ℓ(c)^{-2} ∑_{x ∈ cell} ‖v x‖² ≤ cellEnergy c v + W c ∑_i ‖(Q v) (c, i)‖²`, then
+`∑_x γ ℓ(x)^{-2} ‖v x‖² ≤ Re ⟨v, B v⟩`. -/
+theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec (hL : 0 < L)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) (ha : 0 ≤ a) {γ : ℝ}
+    (hcell : ∀ v : (ι → ZMod n) × κ → ℂ, ∀ c, layerCorner L k Ω c = c →
+      γ / layerScale L k Ω c ^ 2 *
+          ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ ^ 2 ≤
+        cellEnergy L k Ω U c (euclideanField v) +
+          cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2)
+    (v : (ι → ZMod n) × κ → ℂ) :
+    ∑ b, γ / layerScale L k Ω b.1 ^ 2 * ‖v b‖ ^ 2 ≤
+      RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) := by
+  set φ := euclideanField v
+  have hφ : ∀ x, ‖φ x‖ ^ 2 = ∑ i, ‖v (x, i)‖ ^ 2 := fun x ↦ by
+    rw [EuclideanSpace.norm_sq_eq]
+    rfl
+  have hscale : ∀ x, layerScale L k Ω (layerCorner L k Ω x) = layerScale L k Ω x := fun x ↦ by
+    rw [layerScale, layerScale, layer_layerCorner hL hΩ hblock]
+  have hW : ∀ c, 0 ≤ cellWeight L k Ω a c := fun c ↦
+    div_nonneg ha (pow_nonneg (pow_nonneg (Nat.cast_nonneg L) _) _)
+  -- regroup by cells
+  have h1 : ∑ b, γ / layerScale L k Ω b.1 ^ 2 * ‖v b‖ ^ 2 =
+      ∑ c, γ / layerScale L k Ω c ^ 2 *
+        ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2 := by
+    rw [Fintype.sum_prod_type]
+    simp only [← mul_sum, ← hφ]
+    rw [← sum_fiberwise_of_maps_to (s := univ) (t := univ) (g := layerCorner L k Ω)
+      (fun _ _ ↦ mem_univ _)]
+    refine sum_congr rfl fun c _ ↦ ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun x hx ↦ ?_
+    rw [mem_filter] at hx
+    rw [← hscale x, hx.2]
+  have h2 : ∀ c, γ / layerScale L k Ω c ^ 2 *
+      ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2 ≤
+        cellEnergy L k Ω U c φ + cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2 := fun c ↦ by
+    by_cases hc : layerCorner L k Ω c = c
+    · exact hcell v c hc
+    · have hempty : univ.filter (fun x ↦ layerCorner L k Ω x = c) = ∅ := by
+        rw [filter_eq_empty_iff]
+        intro x _ hx
+        apply hc
+        rw [← hx, layerCorner_layerCorner hL hΩ hblock]
+      rw [hempty, sum_empty, mul_zero]
+      exact add_nonneg (cellEnergy_nonneg U c φ)
+        (mul_nonneg (hW c) (sum_nonneg fun _ _ ↦ by positivity))
+  rw [h1, re_star_dotProduct_multiscaleOperator_mulVec]
+  calc ∑ c, γ / layerScale L k Ω c ^ 2 *
+        ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2
+      ≤ ∑ c, (cellEnergy L k Ω U c φ + cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2) :=
+        sum_le_sum fun c _ ↦ h2 c
+    _ = ∑ c, cellEnergy L k Ω U c φ + ∑ b, cellWeight L k Ω a b.1 * ‖(Q *ᵥ v) b‖ ^ 2 := by
+        rw [sum_add_distrib, Fintype.sum_prod_type]
+        simp only [mul_sum]
+    _ ≤ _ := by
+        gcongr
+        exact sum_cellEnergy_le U φ
+
+end LowerBound
+
 end LatticeGauge.Multiscale
