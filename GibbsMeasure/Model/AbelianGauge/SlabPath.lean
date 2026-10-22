@@ -550,22 +550,22 @@ theorem isClosedPath_slabAssemble_iff {e : Fin R × Fin (L + 1) ≃ T}
 variable (e' r L) in
 /-- **A slab as a lower mirror and interior variables**:
 `(x, w) ↦ slabPath x w`. -/
-def slabEquiv : Configuration e' r 1 × SlabVar e' r L ≃ᵐ (Fin (L + 1) → TimeVar e' r) :=
+def slabVarEquiv : Configuration e' r 1 × SlabVar e' r L ≃ᵐ (Fin (L + 1) → TimeVar e' r) :=
   MeasurableEquiv.prodAssoc.symm.trans
     (MeasurableEquiv.piFinSuccAbove (fun _ ↦ TimeVar e' r) 0).symm
 
 omit [AddCommGroup T] in
-theorem slabEquiv_apply (x : Configuration e' r 1) (w : SlabVar e' r L) :
-    slabEquiv e' r L (x, w) = slabPath x w := by
+theorem slabVarEquiv_apply (x : Configuration e' r 1) (w : SlabVar e' r L) :
+    slabVarEquiv e' r L (x, w) = slabPath x w := by
   obtain ⟨w₁, w₂⟩ := w
   funext l
   induction l using Fin.cases with
-  | zero => simp [slabEquiv, slabPath, MeasurableEquiv.piFinSuccAbove]; rfl
-  | succ l => simp [slabEquiv, slabPath, MeasurableEquiv.piFinSuccAbove]; rfl
+  | zero => simp [slabVarEquiv, slabPath, MeasurableEquiv.piFinSuccAbove]; rfl
+  | succ l => simp [slabVarEquiv, slabPath, MeasurableEquiv.piFinSuccAbove]; rfl
 
 omit [AddCommGroup T] in
-theorem measurePreserving_slabEquiv [Fintype Y] (hr : 0 < r) :
-    MeasurePreserving (slabEquiv e' r L)
+theorem measurePreserving_slabVarEquiv [Fintype Y] (hr : 0 < r) :
+    MeasurePreserving (slabVarEquiv e' r L)
       ((volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
       (Measure.pi fun _ ↦ timeMeasure e' r) := by
   have hσ := sigmaFinite_volume_configuration (e := e') (k := 1) hr
@@ -577,7 +577,7 @@ variable (e' r) in
 (`coe_slabAssembleEquiv`: it is `slabAssemble`). -/
 def slabAssembleEquiv (e : Fin R × Fin (L + 1) ≃ T) :
     (Fin R → Configuration e' r 1 × SlabVar e' r L) ≃ᵐ (T → TimeVar e' r) :=
-  (MeasurableEquiv.piCongrRight fun _ ↦ slabEquiv e' r L).trans
+  (MeasurableEquiv.piCongrRight fun _ ↦ slabVarEquiv e' r L).trans
     ((MeasurableEquiv.curry (Fin R) (Fin (L + 1)) (TimeVar e' r)).symm.trans
       (MeasurableEquiv.piCongrLeft (fun _ ↦ TimeVar e' r) e))
 
@@ -590,7 +590,7 @@ theorem coe_slabAssembleEquiv (e : Fin R × Fin (L + 1) ≃ T) :
   simp only [slabAssembleEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
     Equiv.piCongrLeft_apply_apply]
   simp only [MeasurableEquiv.piCongrRight, MeasurableEquiv.curry]
-  exact congrFun (slabEquiv_apply (q j).1 (q j).2) l
+  exact congrFun (slabVarEquiv_apply (q j).1 (q j).2) l
 
 omit [AddCommGroup T] in
 theorem measurePreserving_slabAssembleEquiv [Fintype T] [Fintype Y] (hr : 0 < r)
@@ -603,7 +603,7 @@ theorem measurePreserving_slabAssembleEquiv [Fintype T] [Fintype Y] (hr : 0 < r)
   have h1 := measurePreserving_pi (fun _ : Fin R ↦
     (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
     (fun _ ↦ Measure.pi fun _ : Fin (L + 1) ↦ timeMeasure e' r)
-    (fun _ ↦ measurePreserving_slabEquiv hr)
+    (fun _ ↦ measurePreserving_slabVarEquiv hr)
   have h2 := (measurePreserving_curry_pi (Fin R) (Fin (L + 1)) (timeMeasure e' r)).symm
   have h3 := measurePreserving_piCongrLeft (fun _ : T ↦ timeMeasure e' r) e
   exact h3.comp (h2.comp h1)
