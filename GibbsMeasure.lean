@@ -915,3 +915,7 @@ public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.PolystripDeca
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.FundamentalDomain
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import GibbsMeasure.Model.AbelianGauge.ZeroFlux
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.TorusLogarithm
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianExpectation
+public import GibbsMeasure.Mathlib.Analysis.Complex.PolydiscLocalization
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.ContourRadii
