@@ -303,4 +303,340 @@ theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec (hL : 0 <
 
 end LowerBound
 
+/-! ### The cells and their sizes -/
+
+section Cells
+
+variable {L : ℕ}
+
+/-- **A cell has `ℓ(c)^d` sites**, `ℓ(c) = L ^ j(c)`, when `L ^ k` divides the side. -/
+theorem card_filter_layerCorner_eq (hL : 0 < L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) :
+    ((univ.filter fun x ↦ layerCorner L k Ω x = c).card : ℝ) =
+      layerScale L k Ω c ^ Fintype.card ι := by
+  have hfilter : (univ.filter fun x ↦ layerCorner L k Ω x = c) =
+      univ.filter fun x ↦ blockCorner L (layer k Ω c) x = blockCorner L (layer k Ω c) c := by
+    ext x
+    simp only [mem_filter, mem_univ, true_and]
+    exact layerCorner_eq_iff hL hΩ hblock hc
+  have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
+  rw [hfilter, card_filter_blockCorner_eq hL hdvd c, layerScale]
+  push_cast
+  ring
+
+/-- Sites of the same cell are within layer distance `2 d`. -/
+theorem layerDist_le_of_layerCorner_eq (hL : 1 ≤ L)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) {x y : ι → ZMod n} (h : layerCorner L k Ω x = layerCorner L k Ω y) :
+    layerDist 𝕋 (L : ℝ) k Ω x y ≤ 2 * Fintype.card ι := by
+  have hL0 : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+  have h1 := layerDist_layerCorner_le hL hΩ hblock x
+  have h2 := layerDist_layerCorner_le hL hΩ hblock y
+  rw [h, layerDist_comm hL0] at h1
+  have := layerDist_triangle (k := k) (Ω := Ω) torus_connected hL0 x (layerCorner L k Ω y) y
+  linarith
+
+end Cells
+
+/-! ### The conjugation cost of the multiscale operator -/
+
+section Cost
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+  {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ}
+
+omit [NeZero n] in
+/-- The entries of a Gram matrix: `‖(Dᴴ D) x y‖ ≤ ∑_b ‖D b x‖ ‖D b y‖`. -/
+theorem norm_conjTranspose_mul_apply_le {α β : Type*} [Fintype β]
+    (D : Matrix β α ℂ) (x y : α) : ‖(Dᴴ * D) x y‖ ≤ ∑ b, ‖D b x‖ * ‖D b y‖ := by
+  rw [mul_apply]
+  refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun b _ ↦ ?_))
+  rw [conjTranspose_apply, norm_mul, norm_star]
+
+/-- **The cost of the covariant Laplacian.** If the weight moves by at most `ε / ℓ` across every
+bond, `ℓ` the scale of either end, then
+`∑_y (cosh (a x - a y) - 1) ‖(Dᴴ D) x y‖ ≤ d (m + 1)² (ε² / 2) e^{ε² / 2} ℓ(x)^{-2}`. -/
+theorem sum_cosh_sub_one_mul_norm_torusDiff_apply_le (hL : 1 ≤ L) {w : (ι → ZMod n) → ℝ}
+    {ε : ℝ} (hε : 0 ≤ ε)
+    (hbond : ∀ z μ, |w z - w (z + Pi.single μ 1)| ≤ ε / layerScale L k Ω z ∧
+      |w z - w (z + Pi.single μ 1)| ≤ ε / layerScale L k Ω (z + Pi.single μ 1))
+    (x : (ι → ZMod n) × κ) :
+    ∑ y, (Real.cosh (w x.1 - w y.1) - 1) * ‖((torusDiffMatrix U)ᴴ * torusDiffMatrix U) x y‖ ≤
+      Fintype.card ι * (Fintype.card κ + 1) ^ 2 * (ε ^ 2 / 2 * Real.exp (ε ^ 2 / 2)) /
+        layerScale L k Ω x.1 ^ 2 := by
+  set D := torusDiffMatrix U
+  set ℓ := layerScale L k Ω x.1
+  have hℓ : 1 ≤ ℓ := one_le_layerScale hL x.1
+  have hc0 : 0 ≤ Real.cosh (ε / ℓ) - 1 := by linarith [Real.one_le_cosh (ε / ℓ)]
+  -- along a bond the weight moves by at most `ε / ℓ(x)`
+  have hpair : ∀ b y, D b x ≠ 0 → D b y ≠ 0 →
+      Real.cosh (w x.1 - w y.1) - 1 ≤ Real.cosh (ε / ℓ) - 1 := fun b y hbx hby ↦ by
+    have hx := covariantDiffMatrix_apply_ne_zero hbx
+    have hy := covariantDiffMatrix_apply_ne_zero hby
+    have hb := hbond b.1.1 b.1.2
+    have key : |w x.1 - w y.1| ≤ ε / ℓ := by
+      rcases hx with hx | hx <;> rcases hy with hy | hy <;> rw [hx, hy]
+      · simp only [sub_self, abs_zero]; exact div_nonneg hε (by linarith)
+      · rw [abs_sub_comm]
+        have := hb.2
+        rwa [show layerScale L k Ω (b.1.1 + Pi.single b.1.2 1) = ℓ by
+          simp only [ℓ]; rw [← hx]] at this
+      · have := hb.1
+        rwa [show layerScale L k Ω b.1.1 = ℓ by simp only [ℓ]; rw [← hx]] at this
+      · simp only [sub_self, abs_zero]; exact div_nonneg hε (by linarith)
+    have : Real.cosh (w x.1 - w y.1) ≤ Real.cosh (ε / ℓ) :=
+      Real.cosh_le_cosh.2 (key.trans (le_abs_self _))
+    linarith
+  have hw : ∀ y : (ι → ZMod n) × κ, 0 ≤ Real.cosh (w x.1 - w y.1) - 1 := fun y ↦ by
+    linarith [Real.one_le_cosh (w x.1 - w y.1)]
+  calc ∑ y, (Real.cosh (w x.1 - w y.1) - 1) * ‖(Dᴴ * D) x y‖
+      ≤ ∑ y, (Real.cosh (w x.1 - w y.1) - 1) * ∑ b, ‖D b x‖ * ‖D b y‖ :=
+        sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (norm_conjTranspose_mul_apply_le D x y)
+          (hw y)
+    _ = ∑ b, ‖D b x‖ * ∑ y, (Real.cosh (w x.1 - w y.1) - 1) * ‖D b y‖ := by
+        simp only [mul_sum]
+        rw [sum_comm]
+        exact sum_congr rfl fun b _ ↦ sum_congr rfl fun y _ ↦ by ring
+    _ ≤ ∑ b, ‖D b x‖ * ((Real.cosh (ε / ℓ) - 1) * (Fintype.card κ + 1)) := by
+        refine sum_le_sum fun b _ ↦ ?_
+        by_cases hbx : D b x = 0
+        · simp [hbx]
+        refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+        calc ∑ y, (Real.cosh (w x.1 - w y.1) - 1) * ‖D b y‖
+            ≤ ∑ y, (Real.cosh (ε / ℓ) - 1) * ‖D b y‖ := sum_le_sum fun y _ ↦ by
+              by_cases hby : D b y = 0
+              · simp [hby]
+              · exact mul_le_mul_of_nonneg_right (hpair b y hbx hby) (norm_nonneg _)
+          _ = (Real.cosh (ε / ℓ) - 1) * ∑ y, ‖D b y‖ := (mul_sum _ _ _).symm
+          _ ≤ (Real.cosh (ε / ℓ) - 1) * (Fintype.card κ + 1) :=
+              mul_le_mul_of_nonneg_left (sum_norm_covariantDiffMatrix_apply_le _ _ U b) hc0
+    _ = (Real.cosh (ε / ℓ) - 1) * (Fintype.card κ + 1) * ∑ b, ‖D b x‖ := by
+        rw [← sum_mul, mul_comm]
+    _ ≤ (Real.cosh (ε / ℓ) - 1) * (Fintype.card κ + 1) *
+          (Fintype.card ι * (Fintype.card κ + 1)) :=
+        mul_le_mul_of_nonneg_left (sum_norm_covariantDiffMatrix_apply_le' _ _ U x)
+          (by positivity)
+    _ ≤ _ := by
+        have h := sq_mul_cosh_div_sub_one_le (ε := ε) hℓ
+        have hℓ2 : 0 < ℓ ^ 2 := by positivity
+        rw [le_div_iff₀ hℓ2]
+        have e : (Real.cosh (ε / ℓ) - 1) * (Fintype.card κ + 1) *
+            (Fintype.card ι * (Fintype.card κ + 1)) * ℓ ^ 2 =
+            Fintype.card ι * (Fintype.card κ + 1) ^ 2 * (ℓ ^ 2 * (Real.cosh (ε / ℓ) - 1)) := by
+          ring
+        rw [e]
+        gcongr
+
+/-- **The cost of the averaging term.** If `Q` reads each cell only on its own sites
+(`Q b y ≠ 0 → layerCorner y.1 = b.1`) with entries at most `1`, the cells have at most
+`ℓ(c)^d` sites, and the weight moves by at most `R` inside a cell, then
+`∑_y (cosh (a x - a y) - 1) ‖(Qᴴ W Q) x y‖ ≤ (cosh R - 1) a m² ℓ(x)^{-2}`. -/
+theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le (hL : 0 < L)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) (ha : 0 ≤ a)
+    (hQsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hQent : ∀ b y, ‖Q b y‖ ≤ 1)
+    (hcard : ∀ c, layerCorner L k Ω c = c →
+      ((univ.filter fun x ↦ layerCorner L k Ω x = c).card : ℝ) ≤
+        layerScale L k Ω c ^ Fintype.card ι)
+    {w : (ι → ZMod n) → ℝ} {R : ℝ}
+    (hcellw : ∀ x y, layerCorner L k Ω x = layerCorner L k Ω y → |w x - w y| ≤ R)
+    (x : (ι → ZMod n) × κ) :
+    ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
+        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q)
+          x y‖ ≤
+      (Real.cosh R - 1) * a * Fintype.card κ ^ 2 / layerScale L k Ω x.1 ^ 2 := by
+  set c := layerCorner L k Ω x.1
+  set ℓ := layerScale L k Ω x.1
+  have hℓ : 0 < ℓ := layerScale_pos hL x.1
+  have hcℓ : layerScale L k Ω c = ℓ := by
+    simp only [c, ℓ, layerScale]; rw [layer_layerCorner hL hΩ hblock]
+  have hcc : layerCorner L k Ω c = c := layerCorner_layerCorner hL hΩ hblock x.1
+  have hW : ∀ b, 0 ≤ cellWeight L k Ω a b := fun b ↦
+    div_nonneg ha (pow_nonneg (pow_nonneg (Nat.cast_nonneg L) _) _)
+  have hR0 : 0 ≤ Real.cosh R - 1 := by linarith [Real.one_le_cosh R]
+  have hentry : ∀ y : (ι → ZMod n) × κ,
+      ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q) x y‖ ≤
+        ∑ b : (ι → ZMod n) × κ, ‖Q b x‖ * cellWeight L k Ω a b.1 * ‖Q b y‖ := fun y ↦ by
+    rw [Matrix.mul_assoc, mul_apply]
+    refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun b _ ↦ ?_))
+    rw [diagonal_mul, conjTranspose_apply, norm_mul, norm_mul, norm_star, Complex.norm_real,
+      Real.norm_of_nonneg (hW _), mul_assoc]
+  calc ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
+        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q)
+          x y‖
+      ≤ ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
+          ∑ b : (ι → ZMod n) × κ, ‖Q b x‖ * cellWeight L k Ω a b.1 * ‖Q b y‖ :=
+        sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (hentry y)
+          (by linarith [Real.one_le_cosh (w x.1 - w y.1)])
+    _ = ∑ b : (ι → ZMod n) × κ, ‖Q b x‖ * cellWeight L k Ω a b.1 *
+          ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) * ‖Q b y‖ := by
+        simp only [mul_sum]
+        rw [sum_comm]
+        exact sum_congr rfl fun b _ ↦ sum_congr rfl fun y _ ↦ by ring
+    _ ≤ ∑ b : (ι → ZMod n) × κ, (if b.1 = c then cellWeight L k Ω a c else 0) *
+          ((Real.cosh R - 1) * (Fintype.card κ * ℓ ^ Fintype.card ι)) := by
+        refine sum_le_sum fun b _ ↦ ?_
+        by_cases hbx : Q b x = 0
+        · rw [hbx, norm_zero, zero_mul, zero_mul]
+          split_ifs
+          · exact mul_nonneg (hW _) (by positivity)
+          · simp
+        have hb1 : b.1 = c := (hQsupp b x hbx).symm
+        rw [ite_eq_left_iff.2 (fun h ↦ absurd hb1 h), hb1]
+        refine mul_le_mul (mul_le_of_le_one_left (hW _) (hQent b x)) ?_ (sum_nonneg fun y _ ↦
+          mul_nonneg (by linarith [Real.one_le_cosh (w x.1 - w y.1)]) (norm_nonneg _)) (hW _)
+        calc ∑ y, (Real.cosh (w x.1 - w y.1) - 1) * ‖Q b y‖
+            ≤ ∑ y : (ι → ZMod n) × κ, (if layerCorner L k Ω y.1 = c then
+                Real.cosh R - 1 else 0) := sum_le_sum fun y _ ↦ by
+              by_cases hby : Q b y = 0
+              · rw [hby, norm_zero, mul_zero]; split_ifs <;> linarith
+              have hy1 : layerCorner L k Ω y.1 = c := (hQsupp b y hby).trans hb1
+              rw [ite_eq_left_iff.2 (fun h ↦ absurd hy1 h)]
+              have hwxy := hcellw x.1 y.1 hy1.symm
+              have : Real.cosh (w x.1 - w y.1) ≤ Real.cosh R :=
+                Real.cosh_le_cosh.2 (hwxy.trans (le_abs_self _))
+              calc (Real.cosh (w x.1 - w y.1) - 1) * ‖Q b y‖ ≤
+                    (Real.cosh R - 1) * 1 :=
+                  mul_le_mul (by linarith) (hQent b y) (norm_nonneg _) hR0
+                _ = Real.cosh R - 1 := mul_one _
+          _ = (Real.cosh R - 1) *
+                (Fintype.card κ * (univ.filter fun z ↦ layerCorner L k Ω z = c).card) := by
+              rw [Fintype.sum_prod_type]
+              calc ∑ z : ι → ZMod n, ∑ _j : κ,
+                    (if layerCorner L k Ω z = c then Real.cosh R - 1 else 0)
+                  = ∑ z : ι → ZMod n, (if layerCorner L k Ω z = c then
+                      Fintype.card κ * (Real.cosh R - 1) else 0) :=
+                    sum_congr rfl fun z _ ↦ by
+                      split_ifs <;> simp [sum_const, card_univ, nsmul_eq_mul, mul_sub]
+                _ = ∑ z ∈ univ.filter fun z ↦ layerCorner L k Ω z = c,
+                      Fintype.card κ * (Real.cosh R - 1) := (sum_filter _ _).symm
+                _ = _ := by rw [sum_const, nsmul_eq_mul]; ring
+          _ ≤ (Real.cosh R - 1) * (Fintype.card κ * ℓ ^ Fintype.card ι) := by
+              gcongr
+              rw [← hcℓ]
+              exact hcard c hcc
+    _ = Fintype.card κ * cellWeight L k Ω a c *
+          ((Real.cosh R - 1) * (Fintype.card κ * ℓ ^ Fintype.card ι)) := by
+        rw [Fintype.sum_prod_type]
+        simp only [ite_mul, zero_mul]
+        rw [Fintype.sum_eq_single c fun z hz ↦ by simp [hz]]
+        simp only [ite_true, sum_const, card_univ, nsmul_eq_mul]
+        ring
+    _ = (Real.cosh R - 1) * a * Fintype.card κ ^ 2 / ℓ ^ 2 := by
+        rw [cellWeight, hcℓ]
+        field_simp
+        ring
+
+/-- **The commutator of the covariant difference with the weights.** If the weight moves by at
+most `ε / ℓ ≤ 1` across every bond, `ℓ` the scale of either end, the commutator
+`exp w · D · exp (-w) - D` (the weight of a bond is that of its initial site) satisfies
+`∑_b ‖(C v) b‖² ≤ 16 d m² ε² ∑_x ‖v x‖² / ℓ(x)²`. -/
+theorem sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le (hL : 1 ≤ L) {w : (ι → ZMod n) → ℝ}
+    {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hbond : ∀ z μ, |w z - w (z + Pi.single μ 1)| ≤ ε / layerScale L k Ω z ∧
+      |w z - w (z + Pi.single μ 1)| ≤ ε / layerScale L k Ω (z + Pi.single μ 1))
+    (v : (ι → ZMod n) × κ → ℂ) :
+    ∑ b, ‖((diagonal (fun b : ((ι → ZMod n) × ι) × κ ↦ (Real.exp (w b.1.1) : ℂ)) *
+        torusDiffMatrix U * diagonal (fun x : (ι → ZMod n) × κ ↦ (Real.exp (-w x.1) : ℂ)) -
+          torusDiffMatrix U) *ᵥ v) b‖ ^ 2 ≤
+      16 * Fintype.card ι * Fintype.card κ ^ 2 * ε ^ 2 *
+        ∑ x : (ι → ZMod n) × κ, ‖v x‖ ^ 2 / layerScale L k Ω x.1 ^ 2 := by
+  set D := torusDiffMatrix U
+  set M := diagonal (fun b : ((ι → ZMod n) × ι) × κ ↦ (Real.exp (w b.1.1) : ℂ)) * D *
+    diagonal (fun x : (ι → ZMod n) × κ ↦ (Real.exp (-w x.1) : ℂ)) - D with hM
+  have hℓ : ∀ x, 1 ≤ layerScale L k Ω x := fun x ↦ one_le_layerScale hL x
+  have hq : ∀ x, 0 ≤ 4 * ε / layerScale L k Ω x := fun x ↦
+    div_nonneg (by linarith) (by linarith [hℓ x])
+  -- the entries of the commutator
+  have hentry : ∀ b y, ‖M b y‖ ≤ if y.1 = b.1.1 + Pi.single b.1.2 1 then
+      4 * ε / layerScale L k Ω (b.1.1 + Pi.single b.1.2 1) else 0 := fun b y ↦ by
+    rw [hM, Matrix.sub_apply, mul_diagonal, diagonal_mul]
+    have e : (Real.exp (w b.1.1) : ℂ) * D b y * (Real.exp (-w y.1) : ℂ) - D b y =
+        ((Real.exp (w b.1.1 - w y.1) - 1 : ℝ) : ℂ) * D b y := by
+      rw [Real.exp_sub, Real.exp_neg]
+      push_cast
+      field_simp
+    rw [e, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    by_cases hD : D b y = 0
+    · rw [hD, norm_zero, mul_zero]
+      split_ifs
+      · exact hq _
+      · exact le_rfl
+    rcases covariantDiffMatrix_apply_ne_zero hD with hy | hy
+    · rw [ite_eq_left_iff.2 (fun h ↦ absurd hy h), hy]
+      have hb := (hbond b.1.1 b.1.2).2
+      have hℓb := hℓ (b.1.1 + Pi.single b.1.2 1)
+      have h1 : |w b.1.1 - w (b.1.1 + Pi.single b.1.2 1)| ≤ 1 :=
+        hb.trans ((div_le_one (by linarith)).2 (hε1.trans hℓb))
+      have h2 := Real.abs_exp_sub_one_le h1
+      have h3 := norm_covariantDiffMatrix_apply_le (Pi.single · 1) (fun _ _ ↦ True) U b y
+      have h4 : ‖D b y‖ ≤ 2 := h3.trans (by split_ifs <;> norm_num)
+      have h5 : 0 ≤ ε / layerScale L k Ω (b.1.1 + Pi.single b.1.2 1) :=
+        div_nonneg hε (by linarith)
+      calc |Real.exp (w b.1.1 - w (b.1.1 + Pi.single b.1.2 1)) - 1| * ‖D b y‖
+          ≤ (2 * (ε / layerScale L k Ω (b.1.1 + Pi.single b.1.2 1))) * 2 :=
+            mul_le_mul (h2.trans (by linarith)) h4 (norm_nonneg _) (by positivity)
+        _ = 4 * ε / layerScale L k Ω (b.1.1 + Pi.single b.1.2 1) := by ring
+    · rw [hy, sub_self, Real.exp_zero, sub_self, abs_zero, zero_mul]
+      split_ifs
+      · exact hq _
+      · exact le_rfl
+  -- the rows of the commutator
+  have hrow : ∀ b : ((ι → ZMod n) × ι) × κ, ‖(M *ᵥ v) b‖ ^ 2 ≤
+      16 * ε ^ 2 * Fintype.card κ / layerScale L k Ω (b.1.1 + Pi.single b.1.2 1) ^ 2 *
+        ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖ ^ 2 := fun b ↦ by
+    set ℓ := layerScale L k Ω (b.1.1 + Pi.single b.1.2 1)
+    have hℓ0 : 0 < ℓ := lt_of_lt_of_le one_pos (hℓ _)
+    have h1 : ‖(M *ᵥ v) b‖ ≤ 4 * ε / ℓ * ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖ := by
+      rw [mulVec, dotProduct]
+      refine (norm_sum_le _ _).trans ?_
+      calc ∑ y, ‖M b y * v y‖
+          ≤ ∑ y : (ι → ZMod n) × κ, (if y.1 = b.1.1 + Pi.single b.1.2 1 then
+              4 * ε / ℓ else 0) * ‖v y‖ := sum_le_sum fun y _ ↦ by
+            rw [norm_mul]
+            exact mul_le_mul_of_nonneg_right (hentry b y) (norm_nonneg _)
+        _ = 4 * ε / ℓ * ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖ := by
+            rw [Fintype.sum_prod_type, Fintype.sum_eq_single (b.1.1 + Pi.single b.1.2 1)
+              fun z hz ↦ by simp [hz]]
+            simp only [ite_true, mul_sum]
+    have h2 : (∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖) ^ 2 ≤
+        Fintype.card κ * ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖ ^ 2 := by
+      set g : κ → ℝ := fun j ↦ ‖v (b.1.1 + Pi.single b.1.2 1, j)‖
+      have := sq_sum_le_card_mul_sum_sq (s := univ) (f := g)
+      simpa [card_univ] using this
+    calc ‖(M *ᵥ v) b‖ ^ 2 ≤ (4 * ε / ℓ * ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖) ^ 2 :=
+          pow_le_pow_left₀ (norm_nonneg _) h1 2
+      _ = (4 * ε / ℓ) ^ 2 * (∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖) ^ 2 := mul_pow _ _ _
+      _ ≤ (4 * ε / ℓ) ^ 2 * (Fintype.card κ * ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
+      _ = _ := by field_simp; ring
+  -- summing over the bonds
+  calc ∑ b, ‖(M *ᵥ v) b‖ ^ 2 ≤ ∑ b : ((ι → ZMod n) × ι) × κ, 16 * ε ^ 2 * Fintype.card κ /
+        layerScale L k Ω (b.1.1 + Pi.single b.1.2 1) ^ 2 *
+          ∑ j, ‖v (b.1.1 + Pi.single b.1.2 1, j)‖ ^ 2 := sum_le_sum fun b _ ↦ hrow b
+    _ = ∑ μ : ι, ∑ z : ι → ZMod n, Fintype.card κ * (16 * ε ^ 2 * Fintype.card κ /
+          layerScale L k Ω (z + Pi.single μ 1) ^ 2 *
+            ∑ j, ‖v (z + Pi.single μ 1, j)‖ ^ 2) := by
+        rw [Fintype.sum_prod_type, Fintype.sum_prod_type, sum_comm]
+        refine sum_congr rfl fun μ _ ↦ sum_congr rfl fun z _ ↦ ?_
+        dsimp only
+        rw [sum_const, card_univ, nsmul_eq_mul]
+    _ = ∑ _μ : ι, ∑ z : ι → ZMod n, Fintype.card κ * (16 * ε ^ 2 * Fintype.card κ /
+          layerScale L k Ω z ^ 2 * ∑ j, ‖v (z, j)‖ ^ 2) := by
+        refine sum_congr rfl fun μ _ ↦ ?_
+        exact Fintype.sum_equiv (Equiv.addRight (Pi.single μ 1)) _ _ fun z ↦ rfl
+    _ = 16 * Fintype.card ι * Fintype.card κ ^ 2 * ε ^ 2 *
+          ∑ x : (ι → ZMod n) × κ, ‖v x‖ ^ 2 / layerScale L k Ω x.1 ^ 2 := by
+        rw [sum_const, card_univ, nsmul_eq_mul, Fintype.sum_prod_type]
+        simp only [mul_sum]
+        refine sum_congr rfl fun z _ ↦ sum_congr rfl fun j _ ↦ ?_
+        ring
+
+end Cost
+
 end LatticeGauge.Multiscale
