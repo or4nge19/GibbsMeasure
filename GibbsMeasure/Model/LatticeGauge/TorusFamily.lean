@@ -503,6 +503,30 @@ theorem hessN_eq_zero_of_notMem {N : ℕ} {l l' : LatticeLink (ι → ℤ) ι}
       simp
   · rfl
 
+open Classical in
+/-- **The pointed Hessian kernel of the words with displacement in `S`**:
+`-∑_{w : v_w ∈ S} γ_w(b) γ_w(b') tr M_w`; `S = {0}` is `hessN` (`hessNWith_singleton_zero`), the
+words winding around the torus are `S = Mℤ^ι ∖ 0` (`torusWindN_eq_pointedTorusKernel`). -/
+noncomputable def hessNWith (S : Set (ι → ℤ)) (N : ℕ) (b b' : LatticeLink (ι → ℤ) ι) : ℂ :=
+  ∑ w : Fin N → K, if wordSum F.v w ∈ S then
+    -((wordProd F.M w).trace * (F.wordChain 0 w b : ℂ) * (F.wordChain 0 w b' : ℂ)) else 0
+
+omit [DecidableEq ι] in
+theorem hessNWith_singleton_zero (N : ℕ) : F.hessNWith {0} N = F.hessN N := by
+  funext b b'
+  simp [hessNWith, hessN]
+
+theorem hessNWith_eq_zero_of_notMem (S : Set (ι → ℤ)) {N : ℕ} {l l' : LatticeLink (ι → ℤ) ι}
+    (h : l ∉ F.wordSupport N ∨ l' ∉ F.wordSupport N) : F.hessNWith S N l l' = 0 := by
+  refine Finset.sum_eq_zero fun w _ ↦ ?_
+  split_ifs
+  · rcases h with h | h
+    · rw [Finsupp.notMem_support_iff.1 fun hl ↦ h (F.support_wordChain_subset w hl)]
+      simp
+    · rw [Finsupp.notMem_support_iff.1 fun hl ↦ h (F.support_wordChain_subset w hl)]
+      simp
+  · rfl
+
 end LinkFamily
 
 /-! ### The torus kernel of a pointed kernel -/
@@ -567,20 +591,21 @@ namespace LinkFamily
 
 variable {K n : Type*} [Fintype K] [Fintype n] [DecidableEq n] (F : LinkFamily K ι n)
 
-/-- **The contractible part of the torus Hessian is the torus kernel of the pointed Hessian**:
-the words closed on `ℤ^ι` give `pointedTorusKernel M (hessN F N)`. -/
-theorem sum_contractible_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι → ZMod M) ι) :
-    (∑ y, ∑ w : Fin N → K, if wordSum F.v w = 0 then
+open Classical in
+/-- **The words with displacement in `S`, placed on the torus, give the torus kernel of
+`hessNWith S`**. -/
+theorem sum_torusPush_eq_pointedTorusKernel (S' : Set (ι → ℤ)) (N : ℕ)
+    (b b' : LatticeLink (ι → ZMod M) ι) :
+    (∑ y, ∑ w : Fin N → K, if wordSum F.v w ∈ S' then
       -((wordProd F.M w).trace * (torusPush M y (F.wordChain 0 w) b : ℂ) *
         (torusPush M y (F.wordChain 0 w) b' : ℂ)) else 0) =
-      pointedTorusKernel M (F.hessN N) b b' := by
-  classical
+      pointedTorusKernel M (F.hessNWith S' N) b b' := by
   set S := F.wordSupport N
   have hz (p : LatticeLink (ι → ℤ) ι × LatticeLink (ι → ℤ) ι) (hp : p ∉ S ×ˢ S) :
-      (if TorusPair M b b' p then F.hessN N p.1 p.2 else 0) = 0 := by
+      (if TorusPair M b b' p then F.hessNWith S' N p.1 p.2 else 0) = 0 := by
     rw [Finset.mem_product, not_and_or] at hp
     split_ifs
-    · exact F.hessN_eq_zero_of_notMem hp
+    · exact F.hessNWith_eq_zero_of_notMem S' hp
     · rfl
   rw [pointedTorusKernel, tsum_eq_sum (s := S ×ˢ S) fun p hp ↦ hz p hp, Finset.sum_product]
   have hpush (y : ι → ZMod M) (w : Fin N → K) (c : LatticeLink (ι → ZMod M) ι) :
@@ -590,10 +615,10 @@ theorem sum_contractible_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι
     push_cast
     exact Finset.sum_congr rfl fun l _ ↦ by split_ifs <;> simp
   have hlhs (y : ι → ZMod M) (w : Fin N → K) :
-      (if wordSum F.v w = 0 then -((wordProd F.M w).trace * (torusPush M y (F.wordChain 0 w) b : ℂ)
+      (if wordSum F.v w ∈ S' then -((wordProd F.M w).trace * (torusPush M y (F.wordChain 0 w) b : ℂ)
         * (torusPush M y (F.wordChain 0 w) b' : ℂ)) else 0) =
       ∑ l ∈ S, ∑ l' ∈ S, if torusLinkAt M y l = b ∧ torusLinkAt M y l' = b' then
-        (if wordSum F.v w = 0 then -((wordProd F.M w).trace * (F.wordChain 0 w l : ℂ) *
+        (if wordSum F.v w ∈ S' then -((wordProd F.M w).trace * (F.wordChain 0 w l : ℂ) *
           (F.wordChain 0 w l' : ℂ)) else 0) else 0 := by
     rw [hpush y w b, hpush y w b']
     split_ifs with hw
@@ -607,10 +632,11 @@ theorem sum_contractible_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι
   simp_rw [hlhs]
   calc ∑ y, ∑ w : Fin N → K, ∑ l ∈ S, ∑ l' ∈ S,
         (if torusLinkAt M y l = b ∧ torusLinkAt M y l' = b' then
-          (if wordSum F.v w = 0 then -((wordProd F.M w).trace * (F.wordChain 0 w l : ℂ) *
+          (if wordSum F.v w ∈ S' then -((wordProd F.M w).trace * (F.wordChain 0 w l : ℂ) *
             (F.wordChain 0 w l' : ℂ)) else 0) else 0)
       = ∑ l ∈ S, ∑ l' ∈ S, ∑ y : ι → ZMod M,
-          (if torusLinkAt M y l = b ∧ torusLinkAt M y l' = b' then F.hessN N l l' else 0) := by
+          (if torusLinkAt M y l = b ∧ torusLinkAt M y l' = b' then F.hessNWith S' N l l'
+            else 0) := by
         rw [Finset.sum_comm]
         simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (Fin N → K)))]
         rw [Finset.sum_comm]
@@ -618,11 +644,29 @@ theorem sum_contractible_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun l' _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
         split_ifs
-        · rw [hessN]
+        · rw [hessNWith]
         · simp
     _ = _ := by
         refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun l' _ ↦ ?_
         exact sum_ite_torusLinkAt b b' l l' _
+
+/-- **The contractible part of the torus Hessian is the torus kernel of the pointed Hessian**:
+the words closed on `ℤ^ι` give `pointedTorusKernel M (hessN F N)`. -/
+theorem sum_contractible_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι → ZMod M) ι) :
+    (∑ y, ∑ w : Fin N → K, if wordSum F.v w = 0 then
+      -((wordProd F.M w).trace * (torusPush M y (F.wordChain 0 w) b : ℂ) *
+        (torusPush M y (F.wordChain 0 w) b' : ℂ)) else 0) =
+      pointedTorusKernel M (F.hessN N) b b' := by
+  classical
+  rw [← hessNWith_singleton_zero, ← sum_torusPush_eq_pointedTorusKernel]
+  simp
+
+/-- **The winding part is the torus kernel of the winding words** `v_w ∈ Mℤ^ι ∖ 0`. -/
+theorem torusWindN_eq_pointedTorusKernel (N : ℕ) (b b' : LatticeLink (ι → ZMod M) ι) :
+    F.torusWindN N b b' =
+      pointedTorusKernel M (F.hessNWith {u | torusProj M u = 0 ∧ u ≠ 0} N) b b' := by
+  rw [← sum_torusPush_eq_pointedTorusKernel, torusWindN]
+  exact Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun w _ ↦ by congr 1
 
 /-- **The torus Hessian is the torus kernel of the pointed Hessian plus the winding part.** -/
 theorem torusHessN_eq_pointedTorusKernel_add_torusWindN (N : ℕ)
