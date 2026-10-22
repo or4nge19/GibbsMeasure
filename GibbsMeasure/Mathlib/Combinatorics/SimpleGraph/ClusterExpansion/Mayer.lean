@@ -50,6 +50,16 @@ incompatible when they touch (`H.overlapGraph`), with the **Mayer activities**
   `SimpleGraph.tsum_clusterTerm_overlapGraph_eq_sum_localClusterSum` and
   `SimpleGraph.sum_norm_localClusterSum_overlapGraph_mul_exp_le`.
 
+* `SimpleGraph.map_prod_one_add_eq_indepPartitionFunction`,
+  `SimpleGraph.norm_map_mayerActivity_le`, `SimpleGraph.map_prod_one_add_eq_exp_overlapGraph`:
+  **the integrated Mayer expansion with algebra-valued weights**: for weights in a commutative
+  semiring `𝔹`, local for a monotone family of subsemirings, and an additive `ℐ : 𝔹 →+ 𝔸` that
+  factorizes over independent families of local elements (a product measure, a Gaussian Berezin
+  integral over disjoint generators), `ℐ (∏ (1 + f))` is the partition function of the integrated
+  activities, these obey the activity bound under a product bound, and for `𝔸` a commutative
+  complex Banach algebra the polymer expansion of the connected-set gas follows:
+  `ℐ (∏ (1 + f)) = exp ∑_X 𝐄(X)` with the weighted local bound.
+
 The connected components are those of the contact graph induced on `D`; the bridge to chains of
 contacts is `SimpleGraph.connected_induce_iff_reflTransGen`. The factorization over the
 components uses the independence of functions of disjoint sets of coordinates
@@ -1011,5 +1021,137 @@ theorem integral_prod_one_add_eq_cexp_overlapGraph [Fintype B] [Fintype T] [Deci
       (by linarith) hA₀ hw,
     fun v => sum_norm_localClusterSum_overlapGraph_mul_exp_le (size := d) hΔ₁ hΔ hd hΛc hG1 hcomp
       hε hκ' hc₃ hκ hA hw v⟩
+
+/-! ### Integration by a factorizing additive map, with algebra-valued weights -/
+
+section Factorizing
+
+variable [Fintype T]
+
+/-- **The Mayer activity is local**: if a monotone family `S` of subsemirings contains every
+weight `f t` at `sup t`, the Mayer activity of `Y` lies in `S Y`. -/
+theorem mayerActivity_mem {R : Type*} [CommSemiring R] {S : Finset B → Subsemiring R}
+    (hS : Monotone S) {f : T → R} (hf : ∀ t, f t ∈ S (sup t)) (Y : Finset B) :
+    H.mayerActivity sup f Y ∈ S Y := by
+  classical
+  unfold mayerActivity
+  refine Subsemiring.sum_mem _ fun C hC => Subsemiring.prod_mem _ fun t ht => ?_
+  obtain ⟨-, hCY⟩ := (mem_filter.1 hC).2
+  exact hS (hCY ▸ subset_biUnion_of_mem sup ht) (hf t)
+
+/-- **The Mayer expansion under a factorizing integration** (the integrated Mayer expansion with
+algebra-valued weights). Let the weights `f t` lie in a commutative semiring `𝔹`, local in the
+sense of a monotone family `S` of subsemirings (`f t ∈ S (sup t)`), and let `ℐ : 𝔹 →+ 𝔸` be
+additive and multiplicative on products over independent families of the touching graph of
+elements local in their block sets (e.g. integration against a product measure, or a Gaussian
+Berezin integral, over disjoint coordinates). Then `ℐ (∏_t (1 + f t))` is the partition function of
+the gas of block sets with the integrated Mayer activities `ℐ (mayerActivity Y)`. -/
+theorem map_prod_one_add_eq_indepPartitionFunction [DecidableRel H.Adj]
+    (hne : ∀ t, (sup t).Nonempty) {𝔹 𝔸 : Type*} [CommSemiring 𝔹] [CommSemiring 𝔸]
+    (ℐ : 𝔹 →+ 𝔸) {S : Finset B → Subsemiring 𝔹} (hS : Monotone S) {f : T → 𝔹}
+    (hf : ∀ t, f t ∈ S (sup t))
+    (hℐ : ∀ Γ : Finset (Finset B), H.overlapGraph.IsIndepSet (Γ : Set (Finset B)) →
+      ∀ g : Finset B → 𝔹, (∀ Y ∈ Γ, g Y ∈ S Y) → ℐ (∏ Y ∈ Γ, g Y) = ∏ Y ∈ Γ, ℐ (g Y))
+    {Λ : Finset (Finset B)}
+    (hΛ : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
+      C.biUnion sup ∈ Λ) :
+    ℐ (∏ t, (1 + f t)) =
+      H.overlapGraph.indepPartitionFunction (fun Y => ℐ (H.mayerActivity sup f Y)) Λ := by
+  rw [prod_one_add_eq_indepPartitionFunction H sup hne f hΛ]
+  unfold indepPartitionFunction
+  rw [map_sum]
+  exact sum_congr rfl fun Γ hΓ => hℐ Γ (mem_filter.1 hΓ).2 _ fun Y _ => mayerActivity_mem hS hf Y
+
+/-- **The bound on the integrated Mayer activities, under an additive integration**: as
+`norm_integral_mayerActivity_le`, for any additive map `ℐ` into a seminormed group obeying the
+product bound `‖ℐ (∏_{t ∈ C} f t)‖ ≤ ∏_{t ∈ C} ρ t e^{-κ₁ d (sup t)}`. -/
+theorem norm_map_mayerActivity_le (hne : ∀ t, (sup t).Nonempty) {𝔹 𝔸 : Type*}
+    [CommSemiring 𝔹] [SeminormedAddCommGroup 𝔸] (ℐ : 𝔹 →+ 𝔸) (f : T → 𝔹)
+    (d : Finset B → ℝ) {ρ : T → ℝ} (hρ : ∀ t, 0 ≤ ρ t) {κ₁ c q₀ c₁ : ℝ} (hκ₁ : 0 ≤ κ₁)
+    (hc : 0 ≤ c) (hq₀ : 0 ≤ q₀) (hc₁ : 0 ≤ c₁)
+    (hprod : ∀ C : Finset T, ‖ℐ (∏ t ∈ C, f t)‖ ≤ ∏ t ∈ C, (ρ t * Real.exp (-κ₁ * d (sup t))))
+    (hG2 : ∀ b, ∑ t with b ∈ sup t, ρ t ≤ q₀)
+    (hG3 : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
+      d (C.biUnion sup) ≤ ∑ t ∈ C, d (sup t) + c * (#C - 1))
+    (hq : q₀ * Real.exp (κ₁ * c) * c₁ ≤ 1 / 2) {Y : Finset B} (hd : 0 ≤ d Y)
+    (hG1 : (#Y : ℝ) ≤ c₁ * (1 + d Y)) :
+    ‖ℐ (H.mayerActivity sup f Y)‖ ≤
+      2 * (q₀ * Real.exp (κ₁ * c)) * c₁ * Real.exp (-(κ₁ - 3 / 2) * d Y) := by
+  classical
+  have hcomb := Mayer.mayerActivity_mul_exp_neg_le (H := H) hne d hρ hκ₁ hG2 hG3 Y
+  have hreal := Mayer.exp_mul_exp_mul_exp_sub_one_le (q := q₀ * Real.exp (κ₁ * c)) (c₁ := c₁)
+    (κ₁ := κ₁) (c := c) (D := d Y) (n := #Y) (by positivity) hc₁ hκ₁ hc hd (Nat.cast_nonneg _) hq
+    hG1
+  unfold mayerActivity at hcomb ⊢
+  rw [map_sum]
+  exact (norm_sum_le _ _).trans ((sum_le_sum fun C _ => hprod C).trans (hcomb.trans hreal))
+
+/-- **The Mayer and polymer expansions of a gas of connected sets, under a factorizing
+integration, with values in a commutative Banach algebra** (CMP 116 §2; NLM1 Proposition 6.1 in
+the form `∫ e^{∑ V} = exp ∑ E^#`). Let the weights `f t ∈ 𝔹` be local (`f t ∈ S (sup t)`), let
+`ℐ : 𝔹 →+ 𝔸` factorize over independent families of local elements (as in
+`map_prod_one_add_eq_indepPartitionFunction`) and obey the product bound of
+`norm_map_mayerActivity_le`, and let the block graph and the family `Λ` satisfy the hypotheses of
+`integral_prod_one_add_eq_cexp_overlapGraph`. Then for the integrated Mayer activities
+`K Y = ℐ (mayerActivity Y)`: `ℐ (∏_t (1 + f t)) = exp L`, `L = ∑ₙ clusterTerm K Λ n = ∑_X 𝐄(X)`,
+and `∑_{X ∋ v} ‖𝐄(X)‖ e^{κ' d X} ≤ ε (2 K₀) e^{(Δ + 1) c₁}` for every block `v`. -/
+theorem map_prod_one_add_eq_exp_overlapGraph [Fintype B] [DecidableRel H.Adj] {𝔹 𝔸 : Type*}
+    [CommSemiring 𝔹] [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CompleteSpace 𝔸]
+    (ℐ : 𝔹 →+ 𝔸) {S : Finset B → Subsemiring 𝔹} (hS : Monotone S) {Δ : ℕ} (hΔ₁ : 1 ≤ Δ)
+    (hΔ : ∀ v, H.degree v ≤ Δ) (hne : ∀ t, (sup t).Nonempty) {f : T → 𝔹}
+    (hf : ∀ t, f t ∈ S (sup t))
+    (hℐ : ∀ Γ : Finset (Finset B), H.overlapGraph.IsIndepSet (Γ : Set (Finset B)) →
+      ∀ g : Finset B → 𝔹, (∀ Y ∈ Γ, g Y ∈ S Y) → ℐ (∏ Y ∈ Γ, g Y) = ∏ Y ∈ Γ, ℐ (g Y))
+    (d : Finset B → ℝ) (hd : ∀ Y, 0 ≤ d Y) {ρ : T → ℝ} (hρ : ∀ t, 0 ≤ ρ t) {κ₁ c q₀ c₁ : ℝ}
+    (hκ₁ : 0 ≤ κ₁) (hc : 0 ≤ c) (hq₀ : 0 ≤ q₀) (hc₁ : 0 ≤ c₁)
+    (hprod : ∀ C : Finset T, ‖ℐ (∏ t ∈ C, f t)‖ ≤ ∏ t ∈ C, (ρ t * Real.exp (-κ₁ * d (sup t))))
+    (hG2 : ∀ b, ∑ t with b ∈ sup t, ρ t ≤ q₀)
+    (hG3 : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
+      d (C.biUnion sup) ≤ ∑ t ∈ C, d (sup t) + c * (#C - 1))
+    (hq : q₀ * Real.exp (κ₁ * c) * c₁ ≤ 1 / 2) {Λ : Finset (Finset B)}
+    (hΛ : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
+      C.biUnion sup ∈ Λ)
+    (hΛc : ∀ Y ∈ Λ, (H.induce (Y : Set B)).Connected) (hG1 : ∀ Y ∈ Λ, (#Y : ℝ) ≤ c₁ * (d Y + 1))
+    {c₃ κ' : ℝ} (hcomp : ∀ D ⊆ Λ, (H.induce ((D.biUnion id : Finset B) : Set B)).Connected →
+      d (D.biUnion id) + c₃ ≤ ∑ Y ∈ D, (d Y + c₃)) (hκ' : 0 ≤ κ') (hc₃ : 0 ≤ c₃)
+    (hκ : κ' + c₁ * (2 * Real.log Δ + 1) + (Δ + 1) * c₁ ≤ κ₁ - 3 / 2)
+    (hA : 2 * (q₀ * Real.exp (κ₁ * c)) * c₁ *
+      (2 * (Real.exp (c₁ * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+        Real.exp ((Δ + 1) * c₁ + κ' * c₃) ≤ 1) :
+    ℐ (∏ t, (1 + f t)) = NormedSpace.exp (∑' n, H.overlapGraph.clusterTerm
+      (fun Y => ℐ (H.mayerActivity sup f Y)) Λ n) ∧
+    ∑' n, H.overlapGraph.clusterTerm (fun Y => ℐ (H.mayerActivity sup f Y)) Λ n =
+      ∑ X ∈ (Λ.biUnion id).powerset, H.overlapGraph.localClusterSum id
+        (fun Y => ℐ (H.mayerActivity sup f Y)) Λ X ∧
+    ∀ v : B, ∑ X ∈ (Λ.biUnion id).powerset with v ∈ X,
+      ‖H.overlapGraph.localClusterSum id (fun Y => ℐ (H.mayerActivity sup f Y)) Λ X‖ *
+          Real.exp (κ' * d X) ≤
+        2 * (q₀ * Real.exp (κ₁ * c)) * c₁ *
+          (2 * (Real.exp (c₁ * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+            Real.exp ((Δ + 1) * c₁) := by
+  classical
+  have hw : ∀ Y ∈ Λ, ‖ℐ (H.mayerActivity sup f Y)‖ ≤
+      2 * (q₀ * Real.exp (κ₁ * c)) * c₁ * Real.exp (-(κ₁ - 3 / 2) * d Y) := fun Y hY =>
+    norm_map_mayerActivity_le (H := H) hne ℐ f d hρ hκ₁ hc hq₀ hc₁ hprod hG2 hG3 hq (hd Y)
+      (by linarith [hG1 Y hY])
+  have hε : 0 ≤ 2 * (q₀ * Real.exp (κ₁ * c)) * c₁ := by positivity
+  have hK₀ : 0 ≤ 2 * (Real.exp (c₁ * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1))) := by
+    have : 0 ≤ Real.exp 1 - 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+    positivity
+  have hA₀ : 2 * (q₀ * Real.exp (κ₁ * c)) * c₁ *
+      (2 * (Real.exp (c₁ * (2 * Real.log Δ + 1)) / ((Δ : ℝ) ^ 2 * (Real.exp 1 - 1)))) *
+        Real.exp ((Δ + 1) * c₁) ≤ 1 := by
+    refine le_trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_)
+      (mul_nonneg hε hK₀)) hA
+    linarith [mul_nonneg hκ' hc₃]
+  have hZ := map_prod_one_add_eq_indepPartitionFunction (H := H) (sup := sup) hne ℐ hS hf hℐ hΛ
+  refine ⟨hZ.trans (indepPartitionFunction_overlapGraph_eq_normedSpaceExp (size := d) hΔ₁ hΔ hd
+      hΛc hG1 hε (by linarith) hA₀ hw),
+    tsum_clusterTerm_overlapGraph_eq_sum_localClusterSum (size := d) hΔ₁ hΔ hd hΛc hG1 hε
+      (by linarith) hA₀ hw,
+    fun v => sum_norm_localClusterSum_overlapGraph_mul_exp_le (size := d) hΔ₁ hΔ hd hΛc hG1 hcomp
+      hε hκ' hc₃ hκ hA hw v⟩
+
+end Factorizing
 
 end SimpleGraph

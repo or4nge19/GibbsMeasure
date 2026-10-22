@@ -129,4 +129,72 @@ theorem re_tsum_inner_pow_mul_le {E F ι κ : Type*} [NormedAddCommGroup E] [Inn
     exact ENNReal.toReal_mono (ENNReal.pow_ne_top (hpow m hm))
       (tsum_enorm_inner_mul_adjoint_pow_le c A hm hk)
 
+section Complex
+
+variable {E F ι κ : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+  (b : HilbertBasis ι ℂ E) (c : HilbertBasis κ ℂ F) {T : F →L[ℂ] E}
+  (hT : ∑' k, ‖T (c k)‖ₑ ^ 2 ≠ ∞) {K : E →L[ℂ] E} (hK : K = T ∘L adjoint T) (Y : E →L[ℂ] E)
+
+include hT hK in
+/-- **The traces of the powers of a word through a Gram operator are the traces of the powers of
+a positive operator**: for `p ≠ 0`, `Tr (Y K Y⋆ K)^p = Tr (A A⋆)^p`, `A = T⋆ Y T`, finite. -/
+theorem tsum_inner_pow_eq_toReal_of_eq_comp_adjoint {p : ℕ} (hp : p ≠ 0) :
+    ∑' k, ‖⟪c k, (((adjoint T ∘L Y ∘L T) * adjoint (adjoint T ∘L Y ∘L T)) ^ p) (c k)⟫_ℂ‖ₑ ≠ ∞ ∧
+      ∑' i, ⟪b i, ((Y * K * adjoint Y * K) ^ p) (b i)⟫_ℂ =
+        ((∑' k, ‖⟪c k, (((adjoint T ∘L Y ∘L T) * adjoint (adjoint T ∘L Y ∘L T)) ^ p)
+          (c k)⟫_ℂ‖ₑ).toReal : ℂ) := by
+  set A : F →L[ℂ] F := adjoint T ∘L Y ∘L T with hAdef
+  have hA0 : 0 ≤ A * adjoint A := mul_star_self_nonneg A
+  have hAs : ∑' k, ‖adjoint A (c k)‖ₑ ^ 2 ≠ ∞ := by
+    have hAs' : adjoint A = adjoint T ∘L (adjoint Y ∘L T) := by
+      rw [hAdef, adjoint_comp, adjoint_comp, adjoint_adjoint]
+      rfl
+    rw [hAs']
+    have h1 := tsum_enorm_comp_apply_sq_le (adjoint Y) T c
+    have h2 := tsum_enorm_comp_apply_sq_le (adjoint T) (adjoint Y ∘L T) c
+    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp)
+      (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hT) h1)) h2
+  have htr1 : ∑' k, ‖⟪c k, (A * adjoint A) (c k)⟫_ℂ‖ₑ ≠ ∞ := by
+    refine ne_of_eq_of_ne (tsum_congr fun k ↦ ?_) hAs
+    rw [inner_mul_adjoint_apply, ← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  have hpow : ∑' k, ‖⟪c k, ((A * adjoint A) ^ p) (c k)⟫_ℂ‖ₑ ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.pow_ne_top htr1) (tsum_enorm_inner_pow_apply_le c hA0 hp)
+  refine ⟨hpow, ?_⟩
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
+  rw [tsum_inner_pow_eq_of_eq_comp_adjoint b c hT hK Y q]
+  exact (hasSum_inner_apply_of_nonneg c (CStarAlgebra.pow_nonneg _ _ hA0) hpow).tsum_eq
+
+include hT hK in
+/-- **Schatten monotonicity of the traces of a word through a Gram operator** ([Y] Remark 6.6):
+`(Tr (Y K Y⋆ K)^q)^p ≤ (Tr (Y K Y⋆ K)^p)^q` for `1 ≤ p ≤ q`, i.e. `p ↦ (Tr ⋯^p)^{1/p}` is
+non-increasing, with no divisibility between `p` and `q`. -/
+theorem re_tsum_inner_pow_pow_le {p q : ℕ} (hp : p ≠ 0) (hpq : p ≤ q) :
+    (∑' i, ⟪b i, ((Y * K * adjoint Y * K) ^ q) (b i)⟫_ℂ).re ^ p ≤
+      (∑' i, ⟪b i, ((Y * K * adjoint Y * K) ^ p) (b i)⟫_ℂ).re ^ q := by
+  have hq : q ≠ 0 := by omega
+  obtain ⟨hp', ep⟩ := tsum_inner_pow_eq_toReal_of_eq_comp_adjoint b c hT hK Y hp
+  obtain ⟨-, eq⟩ := tsum_inner_pow_eq_toReal_of_eq_comp_adjoint b c hT hK Y hq
+  rw [ep, eq, Complex.ofReal_re, Complex.ofReal_re, ← ENNReal.toReal_pow, ← ENNReal.toReal_pow]
+  exact ENNReal.toReal_mono (ENNReal.pow_ne_top hp')
+    (tsum_enorm_inner_pow_apply_pow_le c (mul_star_self_nonneg _) hp hpq)
+
+include hT hK in
+/-- **Log-convexity of the traces of a word through a Gram operator** ([Y] Remark 6.6):
+`(Tr W^n)^{q-p} ≤ (Tr W^p)^{q-n} (Tr W^q)^{n-p}` for `1 ≤ p ≤ n ≤ q`, `W = Y K Y⋆ K`. -/
+theorem re_tsum_inner_pow_pow_le_mul {p n q : ℕ} (hp : 1 ≤ p) (hpn : p ≤ n) (hnq : n ≤ q) :
+    (∑' i, ⟪b i, ((Y * K * adjoint Y * K) ^ n) (b i)⟫_ℂ).re ^ (q - p) ≤
+      (∑' i, ⟪b i, ((Y * K * adjoint Y * K) ^ p) (b i)⟫_ℂ).re ^ (q - n) *
+        (∑' i, ⟪b i, ((Y * K * adjoint Y * K) ^ q) (b i)⟫_ℂ).re ^ (n - p) := by
+  obtain ⟨hp', ep⟩ := tsum_inner_pow_eq_toReal_of_eq_comp_adjoint b c hT hK Y (by omega : p ≠ 0)
+  obtain ⟨-, en⟩ := tsum_inner_pow_eq_toReal_of_eq_comp_adjoint b c hT hK Y (by omega : n ≠ 0)
+  obtain ⟨hq', eq⟩ := tsum_inner_pow_eq_toReal_of_eq_comp_adjoint b c hT hK Y (by omega : q ≠ 0)
+  rw [ep, en, eq, Complex.ofReal_re, Complex.ofReal_re, Complex.ofReal_re, ← ENNReal.toReal_pow,
+    ← ENNReal.toReal_pow, ← ENNReal.toReal_pow, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.pow_ne_top hp') (ENNReal.pow_ne_top hq'))
+    (tsum_enorm_inner_pow_apply_pow_le_mul c (mul_star_self_nonneg _) hp hpn hnq)
+
+end Complex
+
 end ContinuousLinearMap
