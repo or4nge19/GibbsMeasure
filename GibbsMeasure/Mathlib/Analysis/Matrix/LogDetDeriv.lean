@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Calculus.Deriv.Mul
+public import GibbsMeasure.Mathlib.Analysis.Calculus.Deriv.Det
 public import Mathlib.Analysis.Calculus.Deriv.Add
 
 /-!
