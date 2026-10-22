@@ -937,3 +937,13 @@ public import GibbsMeasure.Model.LatticeGauge.BackgroundField.TowerLinear
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.TowerUniform
 public import GibbsMeasure.Model.LatticeGauge.CubePartition
 public import GibbsMeasure.Model.LatticeGauge.SmallFieldStep
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticLogDet
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticWord
+public import GibbsMeasure.Model.LatticeGauge.OneLoopLogDet
+public import GibbsMeasure.Model.LatticeGauge.SecondMomentDecay
+public import GibbsMeasure.Model.LatticeGauge.PointedHessian
+public import GibbsMeasure.Model.LatticeGauge.AbelianSector
+public import GibbsMeasure.Model.LatticeGauge.AbelianFeynman
+public import GibbsMeasure.Model.LatticeGauge.HeatHessianKernel
+public import GibbsMeasure.Model.LatticeGauge.SecondMomentSymmetry
+public import GibbsMeasure.Model.LatticeGauge.AbelianGluon
