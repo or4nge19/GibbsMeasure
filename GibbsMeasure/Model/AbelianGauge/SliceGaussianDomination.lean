@@ -21,7 +21,9 @@ each coordinate direction `μ` is a time direction: `X ≅ ℤ/m_μ × ∏_{j} �
 `isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq`, and hence the coordinate Gaussian
 domination of the photon–chamber-fermion law with all flux sectors
 (`isGaussianDominated_map_fieldStrength_chamberLaw_cubicBackground`, [LP] Proposition
-`thm:slab-gaussian`).
+`thm:slab-gaussian`). Without external field the trace is the pressure trace
+`Z = c₀^{m_μ} tr ((X X⋆)^{m_μ})` (`toReal_shiftedPartition_zero_eq_trace`, [LP]
+`eq:slab-pressure-trace`).
 
 ## References
 
@@ -367,15 +369,6 @@ theorem toReal_shiftedPartition_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
     simp only [sum_temporalSlice_slicePullback_electricSlice',
       spatialSlice_slicePullback_timeSlice]
 
-end Trace
-
-/-! ### Gaussian domination -/
-
-section GaussianDomination
-
-variable {n : ℕ} {m : Fin (n + 1) → ℕ} [∀ i, NeZero (m i)] {s : Type*} [Fintype s]
-  [DecidableEq s]
-
 omit [DecidableEq s] in
 theorem sliceTranslation_slicePullback_zero (μ : Fin (n + 1)) {I : Type*} [Finite I]
     [MeasurableSpace I] [MeasurableSingletonClass I] {r : ℝ} (hr : 0 < r) :
@@ -390,6 +383,60 @@ theorem sliceTranslation_slicePullback_zero (μ : Fin (n + 1)) {I : Type*} [Fini
       rfl
     simp only [h1, Finset.sum_const_zero, map_zero]
   exact (congrArg (sliceTranslation I hr) h2).trans (sliceTranslation_zero hr)
+
+omit [∀ i, NeZero (m i)] [DecidableEq s] in
+theorem electricSlice_zero (μ : Fin (n + 1)) (t : ZMod (m μ)) :
+    RandomField.electricSlice μ t (0 : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ) = 0 := by
+  funext c
+  simp [RandomField.electricSlice]
+
+open scoped InnerProductSpace in
+/-- **The pressure trace** ([LP] `eq:slab-pressure-trace`, VTM1 (28)): without external field the
+partition function of the rectangular torus is `Z = c₀^{m_μ} tr ((X X⋆)^{m_μ})`, with the slice
+operator `X` of the zero field, which depends only on the cross-section, and the constant
+`c₀ = (2π)^{|Y¹|/2} r^{|Y⁰|}` of the measures. -/
+theorem toReal_shiftedPartition_zero_eq_trace {σ : Fin (n + 1) → Matrix s s ℂ}
+    (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ} (hρ : |ρ| ≤ 1) (M : ℝ) {r : ℝ}
+    (hr : 0 < r) (μ : Fin (n + 1)) (hm : 2 ≤ m μ) (V : unitaryGroup (s ⊕ s) ℂ)
+    {ev : s ⊕ s → ℝ}
+    (hV : star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ 0) 0 0 (-σ 0) *
+      (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) = diagonal fun a ↦ (ev a : ℂ))
+    (hev : ∀ a, ev a = 1 ∨ ev a = -1)
+    [MeasurableSpace (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))]
+    [MeasurableSingletonClass (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))]
+    {κ : Type*} (c : HilbertBasis κ ℂ (Lp ℂ 2 (sliceMeasure (sliceSteps m μ) r (0 + 1)
+      (Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2))))) :
+    ((RandomField.shiftedPartition volume
+        (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1)
+        (chamberWeight (cubicProjHom m) σ w ρ M (cubicBackground m 1) (r := r)) 0).toReal : ℂ) =
+      (((√(2 * Real.pi) ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 1) *
+          r ^ Fintype.card (CubicalCell (SliceSpace m μ) (Fin n) 0)) ^ m μ : ℝ) : ℂ) *
+        ∑' j, ⟪c j, (List.ofFn fun _ : Fin (m μ) ↦
+          sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s)) (spatialSlice 0 (slicePullback m μ 0))
+              (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+                (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+                  (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ)) ∘L
+            ContinuousLinearMap.adjoint (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s))
+              (spatialSlice 0 (slicePullback m μ 0))
+              (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+                (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+                  (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ)))).prod
+            (c j)⟫_ℂ := by
+  refine (toReal_shiftedPartition_eq_trace hσ hσσ hw0 hwl hρ M hr μ hm V hV hev c 0).trans ?_
+  have h1 := sliceTranslation_slicePullback_zero (m := m) μ
+    (I := Finset (SlabIndex (s ⊕ s) n (SliceSpace m μ) ×ₗ Fin 2)) hr
+  simp only [electricSlice_zero, RandomField.timeSlice_zero, h1, OneMemClass.coe_one, one_mul]
+
+end Trace
+
+/-! ### Gaussian domination -/
+
+section GaussianDomination
+
+variable {n : ℕ} {m : Fin (n + 1) → ℕ} [∀ i, NeZero (m i)] {s : Type*} [Fintype s]
+  [DecidableEq s]
 
 /-- **Coordinate Gaussian domination of the photon–chamber-fermion law** ([LP] Proposition
 `thm:slab-gaussian`, [M] Theorem 9.2, with every flux sector): on the rectangular torus
