@@ -232,6 +232,193 @@ theorem sum_lineProfile_succ_sub_sq_le {ℓ : ℕ} (h1 : 1 ≤ ℓ) (h : ℓ ≤
 
 end Profiles
 
+/-! ### Profiles of cells -/
+
+section CellProfile
+
+variable {L : ℕ}
+
+/-- **The profile of the cell of corner `c`**: `∏_μ P_ℓ((x μ - c μ).val)` on the cell,
+`ℓ = L ^ j(c)`, `P_ℓ(t) = (t + 1)(ℓ - t)`, and `0` off the cell (`cellProfile_ne_zero`). -/
+noncomputable def cellProfile (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (c x : ι → ZMod n) : ℝ :=
+  ∏ μ, lineProfile (L ^ layer k Ω c) (c μ) (x μ)
+
+omit [DecidableEq ι] in
+/-- The sites at offsets less than `ℓ(c)` from a corner `c` are its cell. -/
+theorem layerCorner_eq_of_val_sub_lt (hgeom : IsMultiscaleGeometry L k Ω) {c x : ι → ZMod n}
+    (hc : layerCorner L k Ω c = c) (h : ∀ μ, (x μ - c μ).val < L ^ layer k Ω c) :
+    layerCorner L k Ω x = c := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hx : cornerBoxSite c (fun μ ↦ (⟨(x μ - c μ).val, h μ⟩ : Fin (L ^ layer k Ω c))) = x := by
+    funext μ
+    simp [cornerBoxSite]
+  rw [← hx]
+  exact layerCorner_cornerBoxSite hL hLn hΩ hblock hc _
+
+omit [DecidableEq ι] in
+/-- The offsets of the sites of the cell of `c` from `c` are less than `ℓ(c)`. -/
+theorem val_sub_lt_of_layerCorner_eq (hgeom : IsMultiscaleGeometry L k Ω) {c x : ι → ZMod n}
+    (hc : layerCorner L k Ω c = c) (hx : layerCorner L k Ω x = c) (μ : ι) :
+    (x μ - c μ).val < L ^ layer k Ω c := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hL0 : 0 < L := hL
+  have hdvd : L ^ layer k Ω c ∣ n := (pow_dvd_pow L (layer_le k Ω c)).trans hLn
+  set i := cellOffset hL0 k Ω c x
+  have hxi := congrFun (cornerBoxSite_cellOffset hL0 hΩ hblock hc hx) μ
+  have hin : ((i μ : ℕ)) < n := (i μ).2.trans_le (Nat.le_of_dvd (NeZero.pos n) hdvd)
+  have hsub : x μ - c μ = ((i μ : ℕ) : ZMod n) := by
+    rw [← hxi]
+    simp [cornerBoxSite, i]
+  rw [hsub, ZMod.val_natCast_of_lt hin]
+  exact (i μ).2
+
+omit [DecidableEq ι] in
+/-- The profile of a cell vanishes off the cell. -/
+theorem layerCorner_eq_of_cellProfile_ne_zero (hgeom : IsMultiscaleGeometry L k Ω)
+    {c x : ι → ZMod n} (hc : layerCorner L k Ω c = c) (h : cellProfile L k Ω c x ≠ 0) :
+    layerCorner L k Ω x = c := by
+  refine layerCorner_eq_of_val_sub_lt hgeom hc fun μ ↦ ?_
+  by_contra hμ
+  exact h (Finset.prod_eq_zero (Finset.mem_univ μ) (by simp [lineProfile, hμ]))
+
+/-- A product over the coordinates with one factor changed, bounded by the others. -/
+theorem prod_update_le {G : ι → ℝ} (hG : ∀ ν, 0 ≤ G ν) {B : ℝ} (hB : ∀ ν, G ν ≤ B) (μ : ι)
+    {b : ℝ} (hb : 0 ≤ b) : ∏ ν, Function.update G μ b ν ≤ b * B ^ (Fintype.card ι - 1) := by
+  rw [Finset.prod_update_of_mem (Finset.mem_univ μ)]
+  refine mul_le_mul_of_nonneg_left ?_ hb
+  calc ∏ ν ∈ univ \ {μ}, G ν ≤ ∏ _ν ∈ univ \ {μ}, B :=
+        Finset.prod_le_prod₀ (fun ν _ ↦ hG ν) fun ν _ ↦ hB ν
+    _ = B ^ (Fintype.card ι - 1) := by
+        rw [Finset.prod_const, Finset.card_sdiff_of_subset (by simp), Finset.card_singleton,
+          Finset.card_univ]
+
+/-- Sums over the torus of products of functions of the coordinates. -/
+theorem sum_prod_apply (F : ι → ZMod n → ℝ) :
+    ∑ x : ι → ZMod n, ∏ ν, F ν (x ν) = ∏ ν, ∑ t, F ν t :=
+  (Fintype.prod_sum F).symm
+
+/-- **The mass of a cell profile**: `∑ χ_c = (ℓ (ℓ + 1)(ℓ + 2) / 6)^d`. -/
+theorem sum_cellProfile (hgeom : IsMultiscaleGeometry L k Ω) (c : ι → ZMod n) :
+    ∑ x, cellProfile L k Ω c x =
+      ((L ^ layer k Ω c : ℕ) * ((L ^ layer k Ω c : ℕ) + 1) * ((L ^ layer k Ω c : ℕ) + 2) / 6 :
+        ℝ) ^ Fintype.card ι := by
+  have hℓn : L ^ layer k Ω c ≤ n :=
+    Nat.le_of_dvd (NeZero.pos n) ((pow_dvd_pow L (layer_le k Ω c)).trans hgeom.pow_dvd)
+  simp only [cellProfile]
+  rw [sum_prod_apply (fun ν t ↦ lineProfile (L ^ layer k Ω c) (c ν) t)]
+  simp only [sum_lineProfile hℓn, Finset.prod_const, Finset.card_univ]
+
+/-- `∑ χ_c² ≤ (ℓ⁵)^d`. -/
+theorem sum_cellProfile_sq_le (hgeom : IsMultiscaleGeometry L k Ω) (c : ι → ZMod n) :
+    ∑ x, cellProfile L k Ω c x ^ 2 ≤ (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) ^ Fintype.card ι := by
+  have hℓn : L ^ layer k Ω c ≤ n :=
+    Nat.le_of_dvd (NeZero.pos n) ((pow_dvd_pow L (layer_le k Ω c)).trans hgeom.pow_dvd)
+  simp only [cellProfile, ← Finset.prod_pow]
+  rw [sum_prod_apply (fun ν t ↦ lineProfile (L ^ layer k Ω c) (c ν) t ^ 2)]
+  calc ∏ ν, ∑ t, lineProfile (L ^ layer k Ω c) (c ν) t ^ 2
+      ≤ ∏ _ν : ι, (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) :=
+        Finset.prod_le_prod₀ (fun ν _ ↦ Finset.sum_nonneg fun t _ ↦ sq_nonneg _)
+          fun ν _ ↦ sum_lineProfile_sq_le hℓn (c ν)
+    _ = _ := by rw [Finset.prod_const, Finset.card_univ]
+
+omit [NeZero n] in
+/-- The cell profile at `x` is the profile along `μ` times the product of the others. -/
+theorem cellProfile_eq_mul (c x : ι → ZMod n) (μ : ι) :
+    cellProfile L k Ω c x = lineProfile (L ^ layer k Ω c) (c μ) (x μ) *
+      ∏ ν ∈ univ \ {μ}, lineProfile (L ^ layer k Ω c) (c ν) (x ν) :=
+  Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ μ) _
+
+omit [NeZero n] in
+/-- The cell profile at `x + e μ`: only the profile along `μ` moves. -/
+theorem cellProfile_add_single (c x : ι → ZMod n) (μ : ι) :
+    cellProfile L k Ω c (x + Pi.single μ 1) = lineProfile (L ^ layer k Ω c) (c μ) (x μ + 1) *
+      ∏ ν ∈ univ \ {μ}, lineProfile (L ^ layer k Ω c) (c ν) (x ν) := by
+  rw [cellProfile_eq_mul c _ μ]
+  congr 1
+  · simp
+  · refine Finset.prod_congr rfl fun ν hν ↦ ?_
+    have hνμ : ν ≠ μ := by simpa using hν
+    simp [Pi.single_eq_of_ne hνμ]
+
+/-- **The gradient of a cell profile along `μ`**:
+`∑_x (χ_c(x + e μ) - χ_c(x))² ≤ ℓ² (ℓ + 1) (ℓ⁵)^{d-1}`. -/
+theorem sum_cellProfile_add_single_sub_sq_le (hgeom : IsMultiscaleGeometry L k Ω)
+    (c : ι → ZMod n) (μ : ι) :
+    ∑ x, (cellProfile L k Ω c (x + Pi.single μ 1) - cellProfile L k Ω c x) ^ 2 ≤
+      ((L ^ layer k Ω c : ℕ) : ℝ) ^ 2 * ((L ^ layer k Ω c : ℕ) + 1) *
+        (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) ^ (Fintype.card ι - 1) := by
+  set ℓ := L ^ layer k Ω c
+  have hℓn : ℓ ≤ n :=
+    Nat.le_of_dvd (NeZero.pos n) ((pow_dvd_pow L (layer_le k Ω c)).trans hgeom.pow_dvd)
+  have hℓ1 : 1 ≤ ℓ := Nat.one_le_pow _ _ hgeom.one_le
+  set F : ι → ZMod n → ℝ := Function.update (fun ν t ↦ lineProfile ℓ (c ν) t ^ 2) μ
+    (fun t ↦ (lineProfile ℓ (c μ) (t + 1) - lineProfile ℓ (c μ) t) ^ 2)
+  have hpt : ∀ x : ι → ZMod n,
+      (cellProfile L k Ω c (x + Pi.single μ 1) - cellProfile L k Ω c x) ^ 2 =
+        ∏ ν, F ν (x ν) := fun x ↦ by
+    rw [cellProfile_add_single, cellProfile_eq_mul c x μ, ← sub_mul, mul_pow, ← Finset.prod_pow]
+    have : ∏ ν, F ν (x ν) = ∏ ν, Function.update (fun ν ↦ lineProfile ℓ (c ν) (x ν) ^ 2) μ
+        ((lineProfile ℓ (c μ) (x μ + 1) - lineProfile ℓ (c μ) (x μ)) ^ 2) ν := by
+      refine Finset.prod_congr rfl fun ν _ ↦ ?_
+      by_cases hν : ν = μ
+      · subst hν; simp [F]
+      · simp [F, Function.update_of_ne hν]
+    rw [this, Finset.prod_update_of_mem (Finset.mem_univ μ)]
+  rw [Finset.sum_congr rfl fun x _ ↦ hpt x, sum_prod_apply]
+  have hupd : ∏ ν, ∑ t, F ν t = ∏ ν, Function.update (fun ν ↦ ∑ t, lineProfile ℓ (c ν) t ^ 2)
+      μ (∑ t, (lineProfile ℓ (c μ) (t + 1) - lineProfile ℓ (c μ) t) ^ 2) ν := by
+    refine Finset.prod_congr rfl fun ν _ ↦ ?_
+    by_cases hν : ν = μ
+    · subst hν; simp [F]
+    · simp [F, Function.update_of_ne hν]
+  rw [hupd]
+  refine (prod_update_le (fun ν ↦ Finset.sum_nonneg fun t _ ↦ sq_nonneg _)
+    (fun ν ↦ sum_lineProfile_sq_le hℓn (c ν)) μ
+    (Finset.sum_nonneg fun t _ ↦ sq_nonneg _)).trans ?_
+  gcongr
+  exact sum_lineProfile_succ_sub_sq_le hℓ1 hℓn (c μ)
+
+/-- **The face of a cell profile**: `∑_{x μ = c μ} χ_c(x)² ≤ ℓ² (ℓ⁵)^{d-1}`. -/
+theorem sum_cellProfile_sq_face_le (hgeom : IsMultiscaleGeometry L k Ω) (c : ι → ZMod n)
+    (μ : ι) :
+    ∑ x, (if x μ = c μ then cellProfile L k Ω c x ^ 2 else 0) ≤
+      ((L ^ layer k Ω c : ℕ) : ℝ) ^ 2 *
+        (((L ^ layer k Ω c : ℕ) : ℝ) ^ 5) ^ (Fintype.card ι - 1) := by
+  set ℓ := L ^ layer k Ω c
+  have hℓn : ℓ ≤ n :=
+    Nat.le_of_dvd (NeZero.pos n) ((pow_dvd_pow L (layer_le k Ω c)).trans hgeom.pow_dvd)
+  have hℓ1 : 1 ≤ ℓ := Nat.one_le_pow _ _ hgeom.one_le
+  set F : ι → ZMod n → ℝ := Function.update (fun ν t ↦ lineProfile ℓ (c ν) t ^ 2) μ
+    (fun t ↦ if t = c μ then lineProfile ℓ (c μ) t ^ 2 else 0)
+  have hpt : ∀ x : ι → ZMod n,
+      (if x μ = c μ then cellProfile L k Ω c x ^ 2 else 0) = ∏ ν, F ν (x ν) := fun x ↦ by
+    have : ∏ ν, F ν (x ν) = ∏ ν, Function.update (fun ν ↦ lineProfile ℓ (c ν) (x ν) ^ 2) μ
+        (if x μ = c μ then lineProfile ℓ (c μ) (x μ) ^ 2 else 0) ν := by
+      refine Finset.prod_congr rfl fun ν _ ↦ ?_
+      by_cases hν : ν = μ
+      · subst hν; simp [F]
+      · simp [F, Function.update_of_ne hν]
+    rw [this, Finset.prod_update_of_mem (Finset.mem_univ μ), cellProfile_eq_mul c x μ, mul_pow,
+      ← Finset.prod_pow]
+    by_cases h : x μ = c μ
+    · simp only [h, ↓reduceIte]
+      rfl
+    · simp [h]
+  rw [Finset.sum_congr rfl fun x _ ↦ hpt x, sum_prod_apply]
+  have hupd : ∏ ν, ∑ t, F ν t = ∏ ν, Function.update (fun ν ↦ ∑ t, lineProfile ℓ (c ν) t ^ 2)
+      μ ((ℓ : ℝ) ^ 2) ν := by
+    refine Finset.prod_congr rfl fun ν _ ↦ ?_
+    by_cases hν : ν = μ
+    · subst hν
+      simp only [F, Function.update_self, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      simp [lineProfile, show 0 < ℓ by omega, boxProfile]
+    · simp [F, Function.update_of_ne hν]
+  rw [hupd]
+  exact prod_update_le (fun ν ↦ Finset.sum_nonneg fun t _ ↦ sq_nonneg _)
+    (fun ν ↦ sum_lineProfile_sq_le hℓn (c ν)) μ (sq_nonneg _)
+
+end CellProfile
+
 /-! ### The coarse operators -/
 
 section Coarse
