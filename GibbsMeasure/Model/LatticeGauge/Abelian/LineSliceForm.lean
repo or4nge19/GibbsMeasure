@@ -26,7 +26,10 @@ uniformly in `k` and the torus:
 
 On the links of a torus, the inverse square root of an exponentially local matrix `T ≥ t₀ > 0`
 decays exponentially, uniformly in the torus size (`abs_cfc_inv_sqrt_apply_le_of_isExpLocal`,
-MBM1 Lemma 3.1 with the link sums `sum_torusDist_mul_exp_neg_link_le`).
+MBM1 Lemma 3.1 with the link sums `sum_torusDist_mul_exp_neg_link_le`); so does the inverse
+square root `T^{-1/2} P` of a local form `A ≥ t₀` on the range of a local orthogonal projection
+`P` (`exists_isExpLocal_compressionInvSqrt_mul`, `T = P A P + (1 - P)`), with constants depending
+only on the bounds.
 -/
 
 @[expose] public section
@@ -118,20 +121,20 @@ theorem exists_isExpLocal_lineCoarseForm :
 
 /-- **The inverse square root of an exponentially local positive matrix on the links decays**,
 uniformly in the torus size: if `T ≥ t₀ > 0` and `|T (l, l')| ≤ C e^{-g d(l, l')}`, then
-`|T^{-1/2} (l, l')| ≤ √(2 / t₀) e^{-θ d(l, l')}`, `θ = min (g/2) (t₀ / (2 C S))`,
-`S = (4/g) d (2 / (1 - e^{-g/4}))^d`. -/
+`|T^{-1/2} (l, l')| ≤ √(2 / t₀) e^{-θ d(l, l')}`, `θ = min (g/2) (t₀ / (2 C S))`, for every
+`S ≥ (4/g) d (2 / (1 - e^{-g/4}))^d`. -/
 theorem abs_cfc_inv_sqrt_apply_le_of_isExpLocal {M : ℕ} [NeZero M]
     {T : Matrix (LatticeLink (ι → ZMod M) ι) (LatticeLink (ι → ZMod M) ι) ℝ} {t₀ C g S : ℝ}
     (ht₀ : 0 < t₀) (hT : (T - t₀ • 1).PosSemidef) (hC : 0 ≤ C) (hg : 0 < g)
     (hloc : IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site)
       T C g)
-    (hS : S = 4 / g * (Fintype.card ι * (2 / (1 - Real.exp (-(g / 4)))) ^ Fintype.card ι))
+    (hS : 4 / g * (Fintype.card ι * (2 / (1 - Real.exp (-(g / 4)))) ^ Fintype.card ι) ≤ S)
     (l l' : LatticeLink (ι → ZMod M) ι) :
     |cfc (fun t : ℝ ↦ (√t)⁻¹) T l l'| ≤
       √(2 / t₀) * Real.exp (-(min (g / 2) (t₀ / (2 * C * S)) * torusDist l.site l'.site)) := by
   have hS0 : 0 ≤ S := by
     have := two_div_one_sub_exp_neg_pos (show 0 < g / 4 by positivity)
-    rw [hS]; positivity
+    exact le_trans (by positivity) hS
   have hsum : ∀ a : LatticeLink (ι → ZMod M) ι, Real.exp (g * 0 / 2) *
       ∑ b : LatticeLink (ι → ZMod M) ι,
         (torusDist a.site b.site + 0) * Real.exp (-(g * torusDist a.site b.site / 2)) ≤ S := by
@@ -139,9 +142,9 @@ theorem abs_cfc_inv_sqrt_apply_le_of_isExpLocal {M : ℕ} [NeZero M]
     have h := sum_torusDist_mul_exp_neg_link_le (ι := ι) a.site (show 0 < g / 2 by positivity)
     have e1 : g / 2 / 2 = g / 4 := by ring
     have e2 : 2 / (g / 2) = 4 / g := by field_simp; ring
-    rw [e1, e2, ← hS] at h
+    rw [e1, e2] at h
     simp only [mul_zero, zero_div, Real.exp_zero, one_mul, add_zero]
-    refine le_trans (le_of_eq ?_) h
+    refine le_trans (le_of_eq ?_) (h.trans hS)
     refine sum_congr rfl fun b _ ↦ ?_
     ring_nf
   have key := abs_inv_smul_one_add_apply_le_and_abs_cfc_inv_sqrt_apply_le
@@ -206,5 +209,79 @@ theorem sum_sq_le_dotProduct_smul_lineCoarseForm_mulVec {L N : ℕ} [NeZero L] [
   linarith
 
 end Form
+
+section LinkLocal
+
+variable {M : ℕ} [NeZero M]
+
+/-- Products of exponentially local matrices on the links of a torus. -/
+theorem IsExpLocal.mul_link
+    {F G : Matrix (LatticeLink (ι → ZMod M) ι) (LatticeLink (ι → ZMod M) ι) ℝ} {a b α β : ℝ}
+    (hF : IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site) F a α)
+    (hG : IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site) G b β)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hα : 0 < α) (hβ : 0 < β) :
+    IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site) (F * G)
+      (a * b * (Fintype.card ι * (2 / (1 - Real.exp (-(min α β / 2)))) ^ Fintype.card ι))
+      (min α β / 2) :=
+  hF.mul hG ha hb hα.le hβ.le fun l ↦
+    sum_exp_neg_mul_torusDist_link_le l.site (by positivity)
+
+/-- **The inverse square root of a local form on the range of a local projection is local**,
+with constants depending only on the bounds: for an orthogonal projection `P` and a symmetric `A`
+with `A ≥ t₀` on `ran P`, both exponentially local on the links, `T^{-1/2} P`
+(`T = P A P + (1 - P)`, `Matrix.compressionInvSqrt`) is exponentially local, uniformly in the
+torus size. -/
+theorem exists_isExpLocal_compressionInvSqrt_mul {t₀ a α c γ : ℝ} (ht₀ : 0 < t₀) (ha : 0 ≤ a)
+    (hα : 0 < α) (hc : 0 ≤ c) (hγ : 0 < γ) :
+    ∃ C' γ' : ℝ, 0 ≤ C' ∧ 0 < γ' ∧ ∀ (M : ℕ) [NeZero M]
+      (P A : Matrix (LatticeLink (ι → ZMod M) ι) (LatticeLink (ι → ZMod M) ι) ℝ),
+      Pᵀ = P → P * P = P → Aᵀ = A → (∀ v, P *ᵥ v = v → t₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (A *ᵥ v)) →
+      IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site) P c γ →
+      IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site) A a α →
+      IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site)
+        (compressionInvSqrt P A * P) C' γ' := by
+  set d := Fintype.card ι
+  set κ : ℝ → ℝ := fun r ↦ d * (2 / (1 - Real.exp (-r))) ^ d with hκ
+  have hκ0 : ∀ r, 0 < r → 0 ≤ κ r := fun r hr ↦ by
+    have := two_div_one_sub_exp_neg_pos hr
+    simp only [hκ]; positivity
+  set r1 := min γ α / 2
+  have hr1 : 0 < r1 := by positivity
+  set c1 := c * a * κ r1
+  set r2 := min r1 γ / 2
+  have hr2 : 0 < r2 := by positivity
+  set c2 := c1 * c * κ r2
+  set r3 := min r2 γ
+  have hr3 : 0 < r3 := lt_min hr2 hγ
+  set cT := c2 + (1 + c)
+  have hc1 : 0 ≤ c1 := by have := hκ0 r1 hr1; positivity
+  have hc2 : 0 ≤ c2 := by have := hκ0 r2 hr2; positivity
+  have hcT : 0 < cT := by positivity
+  set tt := min t₀ 1
+  have htt : 0 < tt := lt_min ht₀ one_pos
+  set S0 : ℝ := 4 / r3 * (d * (2 / (1 - Real.exp (-(r3 / 4)))) ^ d) + 1
+  have hS0 : 0 < S0 := by
+    have := two_div_one_sub_exp_neg_pos (show 0 < r3 / 4 by positivity)
+    positivity
+  set θ := min (r3 / 2) (tt / (2 * cT * S0))
+  have hθ : 0 < θ := lt_min (by positivity) (by positivity)
+  set cS := √(2 / tt)
+  refine ⟨cS * c * κ (min θ γ / 2), min θ γ / 2, ?_, by positivity,
+    fun M _ P A hPt hP hAt hA hPl hAl ↦ ?_⟩
+  · have := hκ0 (min θ γ / 2) (by positivity); positivity
+  have hPA := hPl.mul_link hAl hc ha hγ hα
+  have hPAP := hPA.mul_link hPl hc1 hc hr1 hγ
+  have h1P := (isExpLocal_one (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) γ).sub hPl
+    zero_le_one hc
+  have hT := hPAP.add h1P hc2 (by positivity)
+  rw [min_self] at hT
+  have hTpos := posSemidef_compression_sub hPt hP hAt hA
+  have hSl : IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site)
+      (compressionInvSqrt P A) cS θ := fun l l' ↦
+    abs_cfc_inv_sqrt_apply_le_of_isExpLocal htt hTpos hcT.le hr3 hT (le_add_of_nonneg_right
+      zero_le_one) l l'
+  exact hSl.mul_link hPl (Real.sqrt_nonneg _) hc hθ hγ
+
+end LinkLocal
 
 end LatticeGauge.Abelian
