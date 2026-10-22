@@ -74,6 +74,9 @@ The link field is a `U(1)` field `u : CubicalCell X (Fin d) 1 → Circle` on the
 
 ## Main results
 
+* `finite_support_chamberDirac_row`, `finite_support_chamberDirac_column`,
+  `finsum_chamberDirac_mul`, `finsum_mul_chamberDirac`: over any `X`, also infinite, the rows and
+  columns of `𝒟` are finite, with the row formula (2.14) and the column formula.
 * `conjTranspose_chamberDirac`: `𝒟_γᴴ = 𝒟_{-γ}` for Hermitian `γ` (reversing a bond inverts its
   phase, `bondPhase_chamberNeighbor`, and reverses its direction,
   `bondDirection_mul_wallReflection_right`).
@@ -443,6 +446,116 @@ theorem chamberDirac_apply (a b : (X × SignedPerm (Fin (n + 1))) × s) :
       ∑ i, if chamberNeighbor p a.1 i = b.1 then
         (bondPhase p u a.1 i : ℂ) * bondHopping γ w ρ a.1.2 i a.2 b.2 else 0 := by
   simp [chamberDirac, one_apply, hoppingMatrix_apply, Matrix.sum_apply]
+
+/-- **Each row of `𝒟` is finite**, over any quotient `X`, also infinite (`X = ℤ^(n+1)`): it is
+supported on the site and its neighbours. -/
+theorem support_chamberDirac_row_subset (a : (X × SignedPerm (Fin (n + 1))) × s) :
+    (support fun b ↦ chamberDirac p γ w ρ M u a b) ⊆
+      insert a (Set.range fun q : Fin (n + 2) × s ↦ (chamberNeighbor p a.1 q.1, q.2)) := by
+  intro b hb
+  rw [Function.mem_support] at hb
+  by_contra hbS
+  refine hb ?_
+  have h1 : a ≠ b := fun h ↦ hbS (h ▸ Set.mem_insert _ _)
+  have h2 : ∀ i, chamberNeighbor p a.1 i ≠ b.1 := fun i h ↦
+    hbS (Set.mem_insert_of_mem _ ⟨(i, b.2), Prod.ext h rfl⟩)
+  rw [chamberDirac_apply, ite_eq_right h1, Finset.sum_eq_zero fun i _ ↦ ite_eq_right (h2 i)]
+  simp
+
+/-- **Each column of `𝒟` is finite**: bonds are undirected (`chamberNeighbor_involutive`). -/
+theorem support_chamberDirac_column_subset (a' : (X × SignedPerm (Fin (n + 1))) × s) :
+    (support fun b ↦ chamberDirac p γ w ρ M u b a') ⊆
+      insert a' (Set.range fun q : Fin (n + 2) × s ↦ (chamberNeighbor p a'.1 q.1, q.2)) := by
+  intro b hb
+  rw [Function.mem_support] at hb
+  by_contra hbS
+  refine hb ?_
+  have h1 : b ≠ a' := fun h ↦ hbS (h ▸ Set.mem_insert _ _)
+  have h2 : ∀ i, chamberNeighbor p b.1 i ≠ a'.1 := fun i h ↦
+    hbS (Set.mem_insert_of_mem _ ⟨(i, b.2),
+      Prod.ext ((chamberNeighbor_involutive p i).eq_iff.1 h).symm rfl⟩)
+  rw [chamberDirac_apply, ite_eq_right h1, Finset.sum_eq_zero fun i _ ↦ ite_eq_right (h2 i)]
+  simp
+
+theorem finite_support_chamberDirac_row [Finite s] (a : (X × SignedPerm (Fin (n + 1))) × s) :
+    (support fun b ↦ chamberDirac p γ w ρ M u a b).Finite :=
+  ((Set.finite_range _).insert a).subset (support_chamberDirac_row_subset p γ w ρ M u a)
+
+theorem finite_support_chamberDirac_column [Finite s]
+    (a' : (X × SignedPerm (Fin (n + 1))) × s) :
+    (support fun b ↦ chamberDirac p γ w ρ M u b a').Finite :=
+  ((Set.finite_range _).insert a').subset (support_chamberDirac_column_subset p γ w ρ M u a')
+
+/-- **The row formula** (2.14) over any quotient `X`, also infinite:
+`∑_b 𝒟(a, b) F(b) = M F(a) - ∑ᵢ ∑_β U(a, a^{(i)}) w(a, a^{(i)})_{a β} F(a^{(i)}, β)`. -/
+theorem finsum_chamberDirac_mul [Fintype s] (F : (X × SignedPerm (Fin (n + 1))) × s → ℂ)
+    (a : (X × SignedPerm (Fin (n + 1))) × s) :
+    ∑ᶠ b, chamberDirac p γ w ρ M u a b * F b = M * F a -
+      ∑ i, ∑ β, (bondPhase p u a.1 i : ℂ) * bondHopping γ w ρ a.1.2 i a.2 β *
+        F (chamberNeighbor p a.1 i, β) := by
+  classical
+  set S : Finset ((X × SignedPerm (Fin (n + 1))) × s) :=
+    insert a (Finset.univ.image fun q : Fin (n + 2) × s ↦ (chamberNeighbor p a.1 q.1, q.2))
+  have hS : (support fun b ↦ chamberDirac p γ w ρ M u a b * F b) ⊆ S := fun b hb ↦ by
+    have := support_chamberDirac_row_subset p γ w ρ M u a
+      (Function.support_mul_subset_left _ _ hb)
+    simpa [S] using this
+  have hfil : ∀ i, S.filter (fun b ↦ chamberNeighbor p a.1 i = b.1) =
+      Finset.univ.map ⟨fun β ↦ (chamberNeighbor p a.1 i, β), fun _ _ h ↦ (Prod.ext_iff.1 h).2⟩ := by
+    intro i
+    ext b
+    simp only [Finset.mem_filter, Finset.mem_map, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨-, hb⟩
+      exact ⟨b.2, Prod.ext hb rfl⟩
+    · rintro ⟨β, rfl⟩
+      exact ⟨Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨(i, β), Finset.mem_univ _, rfl⟩), rfl⟩
+  rw [finsum_eq_sum_of_support_subset _ hS]
+  simp only [chamberDirac_apply, sub_mul, Finset.sum_sub_distrib, ite_mul, zero_mul,
+    Finset.sum_mul, Finset.sum_ite_eq]
+  congr 1
+  · exact ite_eq_left (Finset.mem_insert_self _ _)
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_filter, hfil, Finset.sum_map]
+  rfl
+
+/-- **The column formula**: `∑_b F(b) 𝒟(b, a') = F(a') M -
+∑ᵢ ∑_β F(a'^{(i)}, β) U(a'^{(i)}, a') w(a'^{(i)}, a')_{β a'}`. -/
+theorem finsum_mul_chamberDirac [Fintype s] (F : (X × SignedPerm (Fin (n + 1))) × s → ℂ)
+    (a' : (X × SignedPerm (Fin (n + 1))) × s) :
+    ∑ᶠ b, F b * chamberDirac p γ w ρ M u b a' = F a' * M -
+      ∑ i, ∑ β, F (chamberNeighbor p a'.1 i, β) *
+        ((bondPhase p u (chamberNeighbor p a'.1 i) i : ℂ) *
+          bondHopping γ w ρ (chamberNeighbor p a'.1 i).2 i β a'.2) := by
+  classical
+  set S : Finset ((X × SignedPerm (Fin (n + 1))) × s) :=
+    insert a' (Finset.univ.image fun q : Fin (n + 2) × s ↦ (chamberNeighbor p a'.1 q.1, q.2))
+  have hS : (support fun b ↦ F b * chamberDirac p γ w ρ M u b a') ⊆ S := fun b hb ↦ by
+    have := support_chamberDirac_column_subset p γ w ρ M u a'
+      (Function.support_mul_subset_right _ _ hb)
+    simpa [S] using this
+  have hfil : ∀ i, S.filter (fun b ↦ chamberNeighbor p b.1 i = a'.1) =
+      Finset.univ.map ⟨fun β ↦ (chamberNeighbor p a'.1 i, β),
+        fun _ _ h ↦ (Prod.ext_iff.1 h).2⟩ := by
+    intro i
+    ext b
+    simp only [Finset.mem_filter, Finset.mem_map, Finset.mem_univ, true_and,
+      (chamberNeighbor_involutive p i).eq_iff]
+    constructor
+    · rintro ⟨-, hb⟩
+      exact ⟨b.2, Prod.ext hb.symm rfl⟩
+    · rintro ⟨β, rfl⟩
+      exact ⟨Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨(i, β), Finset.mem_univ _, rfl⟩), rfl⟩
+  rw [finsum_eq_sum_of_support_subset _ hS]
+  simp only [chamberDirac_apply, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero,
+    Finset.mul_sum, Finset.sum_ite_eq']
+  congr 1
+  · exact ite_eq_left (Finset.mem_insert_self _ _)
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_filter, hfil, Finset.sum_map]
+  rfl
 
 variable {γ} in
 /-- **The adjoint of the chamber Dirac matrix** (Hermitian `γ`, real `M`) is the chamber Dirac

@@ -246,9 +246,20 @@ theorem exists_norm_freeKernelBlock_sub_le_holder (hγ : ∀ μ, (γ μ).IsHermi
         ‖freeKernelBlock γ w ρ m x x' - freeKernelBlock γ w ρ m z x'‖ ≤
           3120 * C * max ‖x.1 - z.1‖ 1 ^ α *
             ((1 + ‖x.1 - x'.1‖) ^ (-(2 + α)) + (1 + ‖z.1 - x'.1‖) ^ (-(2 + α))) := by
-  obtain ⟨C1, hC1⟩ := exists_norm_freeKernelBlock_chamberNeighbor_sub_le γ w ρ (by norm_num) hγ
-    hγγ hw hρ hw0
-  obtain ⟨C2, hC2⟩ := exists_norm_freeChamberKernel_le γ w ρ (by norm_num) hγ hγγ hw hρ hw0
+  obtain ⟨κ1, hκ1, C1, hC1'⟩ := exists_norm_freeKernelBlock_chamberNeighbor_sub_le γ w ρ
+    (by norm_num) hγ hγγ hw hρ hw0
+  have hC1 : ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ (x x' : (Fin 3 → ℤ) × SignedPerm (Fin 3)) (i : Fin 4),
+      ‖freeKernelBlock γ w ρ m (chamberNeighbor (AddMonoidHom.id _) x i) x' -
+          freeKernelBlock γ w ρ m x x'‖ ≤
+        (2 + 2 ^ (2 + 1)) * C1 * (1 + ‖x.1 - x'.1‖) ^ (-((2 : ℕ) + 1 : ℝ)) :=
+    fun m hm0 hm1 x x' i ↦ le_mul_of_le_mul_exp_neg (hC1' m hm0 hm1 x x' i) (norm_nonneg _)
+      hκ1.le hm0 (norm_nonneg _) (by positivity)
+  obtain ⟨κ2, hκ2, C2, hC2'⟩ := exists_norm_freeChamberKernel_le γ w ρ (by norm_num) hγ hγγ hw hρ
+    hw0
+  have hC2 : ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ c : Fin 3 → ℤ,
+      ‖freeChamberKernel γ w ρ m c‖ ≤ 2 * C2 * (1 + ‖c‖) ^ (-((2 : ℕ) : ℝ)) :=
+    fun m hm0 hm1 c ↦ le_mul_of_le_mul_exp_neg (hC2' m hm0 hm1 c) (norm_nonneg _) hκ2.le hm0
+      (norm_nonneg _) (by positivity)
   refine ⟨max (max C1 C2) 0, fun m hm0 hm1 α hα0 hα1 x z x' ↦ ?_⟩
   set K := max (max C1 C2) 0
   have hK0 : 0 ≤ K := le_max_right _ _
@@ -299,7 +310,7 @@ theorem exists_norm_freeKernelBlock_sub_le_holder (hγ : ∀ μ, (γ μ).IsHermi
         norm_num
         ring
       have hC1K : C1 ≤ K := (le_max_left _ _).trans (le_max_left _ _)
-      show 10 * C1 * (1 + ‖y.1 - x'.1‖) ^ (-3 : ℝ) ≤ 10 * K * (8 * (1 + r) ^ (-3 : ℝ))
+      change 10 * C1 * (1 + ‖y.1 - x'.1‖) ^ (-3 : ℝ) ≤ 10 * K * (8 * (1 + r) ^ (-3 : ℝ))
       rw [← h8]
       gcongr
     have hxbox : ∀ μ, (x.1 μ ≤ x.1 μ ∧ x.1 μ ≤ z.1 μ) ∨ (z.1 μ ≤ x.1 μ ∧ x.1 μ ≤ x.1 μ) :=
