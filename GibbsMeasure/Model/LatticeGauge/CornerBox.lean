@@ -160,7 +160,7 @@ theorem cornerBoxSite_update (c : ι → ZMod n) {ℓ : ℕ} (i : ι → Fin ℓ
 
 /-- The coordinates of the end of a path on `ι → R` with the unit steps: the start plus the
 number of forward steps minus the number of backward steps along each direction. -/
-theorem pathEnd_single_apply {R : Type*} [AddCommGroupWithOne R] (x : ι → R)
+theorem pathEnd_single_apply_eq_count {R : Type*} [AddCommGroupWithOne R] (x : ι → R)
     (w : List (ι × Bool)) (κ : ι) :
     pathEnd (Pi.single · 1) x w κ = x κ + (w.count (κ, true) : R) - w.count (κ, false) := by
   induction w generalizing x with
@@ -365,7 +365,7 @@ theorem norm_sub_one_le_of_cornerBoxTransport_eq_one {A : Type*} [CStarAlgebra A
       ⟨(W₁ ++ R ++ W₂.take k).count (κ, true), (hcountQ κ).trans_lt (i κ).2⟩
     have hzj : pathEnd e c (W₁ ++ R ++ W₂.take k) = cornerBoxSite c j := by
       funext κ
-      rw [pathEnd_single_apply, hfalseQ]
+      rw [pathEnd_single_apply_eq_count, hfalseQ]
       simp [cornerBoxSite, j]
     have hjμ : (j μ : ℕ) + 1 < ℓ := by
       have := hcountQ μ
