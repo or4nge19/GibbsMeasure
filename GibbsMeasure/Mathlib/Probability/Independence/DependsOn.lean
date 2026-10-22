@@ -24,7 +24,15 @@ Ported from scottnarmstrong/balaban-lean `ed64dadd`, `Balaban/Polymer/Mayer.lean
 `Independence`: `indepFun_of_depOn` ↦ `ProbabilityTheory.indepFun_pi_of_dependsOn`,
 `integral_prod_depOn` ↦ `MeasureTheory.integral_finset_prod_pi_of_dependsOn`). The origin's
 predicate `DepOn S F` is Mathlib's `DependsOn F S`; the codomains are generalized from `ℂ` to
-measurable spaces (independence) and to an `RCLike` field (integrals).
+measurable spaces (independence) and to complete normed commutative `ℝ`-algebras (integrals, for
+integrable strongly measurable functions, through `IndepFun.integral_bilin` with the
+multiplication), which contain `ℂ`, every `RCLike` field and the commutative Grassmann Banach
+algebras of the fermion integration.
+
+Searched (pin `d13f23b7`): `Mathlib/Probability/Independence/Integration.lean` has
+`IndepFun.integral_bilin`, `IndepFun.integrable_bilin` (bilinear, Banach-valued) and
+`IndepFun.integral_fun_mul_eq_mul_integral` (`RCLike`); there is no finite-product factorization
+over coordinate blocks of a product measure.
 -/
 
 @[expose] public section
@@ -74,13 +82,19 @@ end ProbabilityTheory
 namespace MeasureTheory
 
 /-- **Factorization of the integral of a product of functions of disjoint sets of coordinates**
-under a product of probability measures. -/
-theorem integral_finset_prod_pi_of_dependsOn {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} (Γ : Finset ι)
-    (S : ι → Finset B) (F : ι → (∀ b, Ω b) → 𝕜)
-    (hdisj : ∀ i ∈ Γ, ∀ j ∈ Γ, i ≠ j → Disjoint (S i) (S j))
-    (hdep : ∀ i ∈ Γ, DependsOn (F i) (S i : Set B)) (hmeas : ∀ i ∈ Γ, Measurable (F i)) :
-    ∫ Φ, ∏ i ∈ Γ, F i Φ ∂(Measure.pi μ) = ∏ i ∈ Γ, ∫ Φ, F i Φ ∂(Measure.pi μ) := by
+under a product of probability measures, for integrable strongly measurable functions with values
+in a complete normed commutative `ℝ`-algebra (`ℝ`, `ℂ`, a commutative Grassmann Banach algebra):
+the product is integrable and its integral is the product of the integrals. -/
+theorem integrable_and_integral_finset_prod_pi_of_dependsOn {𝔸 : Type*} [NormedCommRing 𝔸]
+    [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸] {ι : Type*} (Γ : Finset ι) (S : ι → Finset B)
+    (F : ι → (∀ b, Ω b) → 𝔸) (hdisj : ∀ i ∈ Γ, ∀ j ∈ Γ, i ≠ j → Disjoint (S i) (S j))
+    (hdep : ∀ i ∈ Γ, DependsOn (F i) (S i : Set B))
+    (hmeas : ∀ i ∈ Γ, StronglyMeasurable (F i))
+    (hint : ∀ i ∈ Γ, Integrable (F i) (Measure.pi μ)) :
+    Integrable (fun Φ ↦ ∏ i ∈ Γ, F i Φ) (Measure.pi μ) ∧
+      ∫ Φ, ∏ i ∈ Γ, F i Φ ∂(Measure.pi μ) = ∏ i ∈ Γ, ∫ Φ, F i Φ ∂(Measure.pi μ) := by
   classical
+  borelize 𝔸
   induction Γ using Finset.induction_on with
   | empty => simp
   | insert i Γ hi ih =>
@@ -88,9 +102,11 @@ theorem integral_finset_prod_pi_of_dependsOn {𝕜 : Type*} [RCLike 𝕜] {ι : 
       hdisj a (Finset.mem_insert_of_mem ha) b (Finset.mem_insert_of_mem hb) hab
     have hdep' : ∀ a ∈ Γ, DependsOn (F a) (S a : Set B) := fun a ha =>
       hdep a (Finset.mem_insert_of_mem ha)
-    have hmeas' : ∀ a ∈ Γ, Measurable (F a) := fun a ha => hmeas a (Finset.mem_insert_of_mem ha)
-    rw [Finset.prod_insert hi, ← ih hdisj' hdep' hmeas']
-    simp_rw [Finset.prod_insert hi]
+    have hmeas' : ∀ a ∈ Γ, StronglyMeasurable (F a) := fun a ha =>
+      hmeas a (Finset.mem_insert_of_mem ha)
+    have hint' : ∀ a ∈ Γ, Integrable (F a) (Measure.pi μ) := fun a ha =>
+      hint a (Finset.mem_insert_of_mem ha)
+    obtain ⟨ihi, ihe⟩ := ih hdisj' hdep' hmeas' hint'
     have hT : DependsOn (fun Φ => ∏ j ∈ Γ, F j Φ) (Γ.biUnion S : Set B) := fun Φ Φ' hΦ =>
       Finset.prod_congr rfl fun j hj => hdep' j hj fun b hb =>
         hΦ b (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_coe.mp hb⟩))
@@ -98,9 +114,25 @@ theorem integral_finset_prod_pi_of_dependsOn {𝕜 : Type*} [RCLike 𝕜] {ι : 
       rw [Finset.disjoint_biUnion_right]
       exact fun j hj => hdisj i (Finset.mem_insert_self _ _) j (Finset.mem_insert_of_mem hj)
         fun h => hi (h ▸ hj)
-    have hmi := hmeas i (Finset.mem_insert_self _ _)
-    have hmT : Measurable fun Φ => ∏ j ∈ Γ, F j Φ := Finset.measurable_prod _ hmeas'
-    exact (indepFun_pi_of_dependsOn hdisjT hmi hmT (hdep i (Finset.mem_insert_self _ _))
-      hT).integral_fun_mul_eq_mul_integral hmi.aestronglyMeasurable hmT.aestronglyMeasurable
+    have hmi := (hmeas i (Finset.mem_insert_self _ _)).measurable
+    have hmT : Measurable fun Φ => ∏ j ∈ Γ, F j Φ :=
+      (Finset.stronglyMeasurable_fun_prod _ hmeas').measurable
+    have hind := indepFun_pi_of_dependsOn (μ := μ) hdisjT hmi hmT
+      (hdep i (Finset.mem_insert_self _ _)) hT
+    have hii := hint i (Finset.mem_insert_self _ _)
+    simp_rw [Finset.prod_insert hi]
+    refine ⟨hind.integrable_bilin hii ihi (ContinuousLinearMap.mul ℝ 𝔸), ?_⟩
+    rw [← ihe]
+    exact hind.integral_bilin hii ihi (ContinuousLinearMap.mul ℝ 𝔸)
+
+/-- **Factorization of the integral of a product of functions of disjoint sets of coordinates**
+(`integrable_and_integral_finset_prod_pi_of_dependsOn`). -/
+theorem integral_finset_prod_pi_of_dependsOn {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸]
+    [CompleteSpace 𝔸] {ι : Type*} (Γ : Finset ι) (S : ι → Finset B) (F : ι → (∀ b, Ω b) → 𝔸)
+    (hdisj : ∀ i ∈ Γ, ∀ j ∈ Γ, i ≠ j → Disjoint (S i) (S j))
+    (hdep : ∀ i ∈ Γ, DependsOn (F i) (S i : Set B)) (hmeas : ∀ i ∈ Γ, StronglyMeasurable (F i))
+    (hint : ∀ i ∈ Γ, Integrable (F i) (Measure.pi μ)) :
+    ∫ Φ, ∏ i ∈ Γ, F i Φ ∂(Measure.pi μ) = ∏ i ∈ Γ, ∫ Φ, F i Φ ∂(Measure.pi μ) :=
+  (integrable_and_integral_finset_prod_pi_of_dependsOn Γ S F hdisj hdep hmeas hint).2
 
 end MeasureTheory
