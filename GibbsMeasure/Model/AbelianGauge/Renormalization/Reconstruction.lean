@@ -450,6 +450,148 @@ theorem sum_norm_blockAverage_mul_stencilIn_apply_le (hw : ∀ r, ∑ i, w i •
         rw [hN]
         exact mul_le_mul_of_nonneg_left hAC (mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) hK0)
 
+omit [DecidableEq X] [DecidableEq s] [Fintype s] in
+/-- **As many last bonds enter a block as leave it** (the bonds are undirected). -/
+theorem card_enter_eq_card_exit (e : B) :
+    #{x : X × SignedPerm (Fin (n + 1)) |
+        β x.1 ≠ e ∧ β (chamberNeighbor p x (Fin.last (n + 1))).1 = e} =
+      #{x : X × SignedPerm (Fin (n + 1)) |
+        β x.1 = e ∧ β (chamberNeighbor p x (Fin.last (n + 1))).1 ≠ e} := by
+  refine Finset.card_bij (fun x _ ↦ chamberNeighbor p x (Fin.last (n + 1))) (fun x hx ↦ ?_)
+    (fun x _ y _ h ↦ (chamberNeighbor_involutive p _).injective h) (fun y hy ↦ ?_)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, chamberNeighbor_chamberNeighbor]
+      at hx ⊢
+    exact ⟨hx.2, hx.1⟩
+  · refine ⟨chamberNeighbor p y (Fin.last (n + 1)), ?_, chamberNeighbor_chamberNeighbor p y _⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, chamberNeighbor_chamberNeighbor]
+      at hy ⊢
+    exact ⟨hy.2, hy.1⟩
+
+omit [AddCommGroup X] [DecidableEq X] in
+/-- **The rows of the block average have total mass at most one.** -/
+theorem sum_norm_blockAverage_le (a : B × s) :
+    ∑ c, ‖blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
+      (fun v ↦ φ v.1) a c‖ ≤ 1 := by
+  rw [Fintype.sum_prod_type]
+  have h (x : X × SignedPerm (Fin (n + 1))) : ∑ β', ‖blockAverage (s := s)
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) a (x, β')‖ =
+      if β x.1 = a.1 then ((#{v : X × SignedPerm (Fin (n + 1)) | β v.1 = a.1} : ℕ) : ℝ)⁻¹
+        else 0 := by
+    rw [Finset.sum_eq_single a.2]
+    · rw [blockAverage_apply]
+      split_ifs with h1 h2 h2
+      · rw [norm_mul, Circle.norm_coe, one_mul, norm_inv, Complex.norm_natCast]
+      · exact absurd h1.1 h2
+      · exact absurd ⟨h2, rfl⟩ h1
+      · rw [norm_zero]
+    · intro β' _ hβ'
+      rw [blockAverage_apply, ite_eq_right fun h ↦ hβ' h.2, norm_zero]
+    · simp
+  rw [Finset.sum_congr rfl fun x _ ↦ h x, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  by_cases hN : #{v : X × SignedPerm (Fin (n + 1)) | β v.1 = a.1} = 0
+  · rw [hN]
+    simp
+  · rw [mul_inv_cancel₀ (Nat.cast_ne_zero.2 hN)]
+
+/-- **The first row bound** ([RN1, prop:rg-reconstruction-estimate], before the geometry): the
+row sum of `T_Y^{(1)}` at a block `E ⊆ Y` is at most
+`|1 + μ/b| + |b η|⁻¹ |E|⁻¹ K (∑_{both ends in E} |δ| + 3 #{last bonds leaving E})`. -/
+theorem sum_norm_reconstructionIn_le (hw : ∀ r, ∑ i, w i • bondDirection r i = 0)
+    {K : ℝ} (hK : ∀ r α, ∑ β', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α β'‖ ≤ K)
+    (a : B × s) (hEY : ∀ c, β c = a.1 → c ∈ Y) :
+    ∑ c, ‖reconstructionIn p γ w ρ u β φ Y η b μ a c‖ ≤ ‖1 + (μ : ℂ) / b‖ +
+      ‖(b : ℂ)⁻¹ * (η : ℂ)⁻¹‖ *
+        (((#{v : X × SignedPerm (Fin (n + 1)) | β v.1 = a.1} : ℕ) : ℝ)⁻¹ * K *
+          (∑ x ∈ {x : X × SignedPerm (Fin (n + 1)) |
+              β x.1 = a.1 ∧ β (chamberNeighbor p x (Fin.last (n + 1))).1 = a.1},
+            ‖phaseDefect p u φ x‖ +
+          3 * #{x : X × SignedPerm (Fin (n + 1)) |
+            β x.1 = a.1 ∧ β (chamberNeighbor p x (Fin.last (n + 1))).1 ≠ a.1})) := by
+  set Q := blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1)
+  set S : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+    ∑ i, bondDifference p γ w ρ u i -
+      outDiag (s := s) p Y * bondDifference p γ w ρ u (Fin.last (n + 1))
+  have hT : reconstructionIn p γ w ρ u β φ Y η b μ =
+      ((b : ℂ)⁻¹ * (η : ℂ)⁻¹) • (Q * S) + (1 + (μ : ℂ) / b) • Q := by
+    rw [reconstructionIn, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_smul,
+      Matrix.mul_one, smul_smul]
+  have hsite (x : X × SignedPerm (Fin (n + 1))) := sum_norm_blockAverage_mul_stencilIn_apply_le
+    p γ w ρ u β φ Y hw hK a hEY x
+  set N := ((#{v : X × SignedPerm (Fin (n + 1)) | β v.1 = a.1} : ℕ) : ℝ)⁻¹
+  have hK0 : 0 ≤ K := (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _).trans
+    (hK 1 a.2)
+  have hQS : ∑ c, ‖(Q * S) a c‖ ≤ N * K *
+      (∑ x ∈ {x : X × SignedPerm (Fin (n + 1)) |
+          β x.1 = a.1 ∧ β (chamberNeighbor p x (Fin.last (n + 1))).1 = a.1},
+        ‖phaseDefect p u φ x‖ +
+      3 * #{x : X × SignedPerm (Fin (n + 1)) |
+        β x.1 = a.1 ∧ β (chamberNeighbor p x (Fin.last (n + 1))).1 ≠ a.1}) := by
+    rw [Fintype.sum_prod_type]
+    refine (Finset.sum_le_sum fun x _ ↦ hsite x).trans (le_of_eq ?_)
+    rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite,
+      Finset.sum_ite, Finset.sum_ite, Finset.sum_const_zero, Finset.sum_const_zero,
+      Finset.sum_const_zero, add_zero, add_zero, add_zero, Finset.sum_const, Finset.sum_const,
+      nsmul_eq_mul, nsmul_eq_mul, card_enter_eq_card_exit p β a.1]
+    ring
+  calc ∑ c, ‖reconstructionIn p γ w ρ u β φ Y η b μ a c‖
+      ≤ ∑ c, (‖(b : ℂ)⁻¹ * (η : ℂ)⁻¹‖ * ‖(Q * S) a c‖ + ‖1 + (μ : ℂ) / b‖ * ‖Q a c‖) :=
+        Finset.sum_le_sum fun c _ ↦ by
+          rw [hT, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul,
+            smul_eq_mul]
+          refine (norm_add_le _ _).trans (le_of_eq ?_)
+          simp only [norm_mul]
+    _ = ‖(b : ℂ)⁻¹ * (η : ℂ)⁻¹‖ * ∑ c, ‖(Q * S) a c‖ +
+          ‖1 + (μ : ℂ) / b‖ * ∑ c, ‖Q a c‖ := by
+        rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
+    _ ≤ _ := by
+        rw [add_comm]
+        refine add_le_add ?_ (mul_le_mul_of_nonneg_left hQS (norm_nonneg _))
+        exact (mul_le_mul_of_nonneg_left (sum_norm_blockAverage_le β φ a) (norm_nonneg _)).trans
+          (by rw [mul_one])
+
+/-- **The second row bound**: the row sum of `T_Y^{(2)}` at a block is at most
+`|b⁻¹ η⁻¹ h| |E|⁻¹ K #{sites of E whose last bond leaves Y}`. -/
+theorem sum_norm_reconstructionOut_le {K : ℝ}
+    (hK : ∀ r α, ∑ β', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α β'‖ ≤ K) (a : B × s) :
+    ∑ c, ‖reconstructionOut p γ w ρ β φ Y η b h a c‖ ≤ ‖(b : ℂ)⁻¹ * (η : ℂ)⁻¹ * h‖ *
+      (((#{v : X × SignedPerm (Fin (n + 1)) | β v.1 = a.1} : ℕ) : ℝ)⁻¹ * K *
+        #{x : X × SignedPerm (Fin (n + 1)) |
+          β x.1 = a.1 ∧ (chamberNeighbor p x (Fin.last (n + 1))).1 ∉ Y}) := by
+  set N := ((#{v : X × SignedPerm (Fin (n + 1)) | β v.1 = a.1} : ℕ) : ℝ)⁻¹
+  have hK0 : 0 ≤ K := (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _).trans (hK 1 a.2)
+  have hentry (x : X × SignedPerm (Fin (n + 1))) (β' : s) :
+      (blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
+        outDiag (s := s) p Y * hoppingMatrix id fun x : X × SignedPerm (Fin (n + 1)) ↦
+          bondHopping γ w ρ x.2 (Fin.last (n + 1))) a (x, β') =
+        if β x.1 = a.1 then (φ x.1 : ℂ) * ((N : ℝ) : ℂ) *
+          (if (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ Y then 0 else 1) *
+            bondHopping γ w ρ x.2 (Fin.last (n + 1)) a.2 β' else 0 := by
+    rw [outDiag, blockAverage_mul_diagonal_mul_hoppingMatrix_apply _ _
+      (fun v ↦ if (chamberNeighbor p v (Fin.last (n + 1))).1 ∈ Y then (0 : ℂ) else 1)
+      (fun _ ↦ rfl : Involutive (id : X × SignedPerm (Fin (n + 1)) → _))]
+    simp only [id, N]
+    push_cast
+    rfl
+  have hsite (x : X × SignedPerm (Fin (n + 1))) :
+      ∑ β', ‖reconstructionOut p γ w ρ β φ Y η b h a (x, β')‖ ≤
+        ‖(b : ℂ)⁻¹ * (η : ℂ)⁻¹ * h‖ * (N * K *
+          (if β x.1 = a.1 ∧ (chamberNeighbor p x (Fin.last (n + 1))).1 ∉ Y then 1 else 0)) := by
+    simp only [reconstructionOut, Matrix.smul_apply, smul_eq_mul, norm_mul, norm_neg, hentry]
+    rw [← Finset.mul_sum]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    by_cases h1 : β x.1 = a.1 <;> by_cases h2 : (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ Y
+    · simp [h1, h2]
+    · simp only [h1, h2, ite_true, ite_false, norm_mul, Circle.norm_coe, one_mul, mul_one,
+        not_false_eq_true, and_self, Complex.norm_real, Real.norm_eq_abs]
+      rw [← Finset.mul_sum, abs_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_left (hK _ _) (by positivity)
+    · simp [h1]
+    · simp [h1]
+  rw [Fintype.sum_prod_type]
+  refine (Finset.sum_le_sum fun x _ ↦ hsite x).trans (le_of_eq ?_)
+  rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_ite, Finset.sum_const_zero, add_zero,
+    Finset.sum_const, nsmul_eq_mul, mul_one]
+
 end Rows
 
 end Block
