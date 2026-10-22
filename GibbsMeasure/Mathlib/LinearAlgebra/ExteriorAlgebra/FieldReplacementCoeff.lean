@@ -11,8 +11,8 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacemen
 # Layer elimination with coefficients in a subring
 
 The elimination of the fields of a layer
-(`ExteriorAlgebra.exists_mem_adjoin_berezin_exp_gaussianForm_mul_eq`) replaces every field over a layer site `x` through the equation of motion at its matching
-neighbour `m x`: the new coefficients are entries of the inverse blocks `D(x, m x)⁻¹`,
+(`ExteriorAlgebra.exists_mem_adjoin_berezin_exp_gaussianForm_mul_eq`) replaces every field over a
+layer site `x` through the equation of motion at its matching neighbour `m x`: the new coefficients are entries of the inverse blocks `D(x, m x)⁻¹`,
 `D(m x, x)⁻¹` and of the blocks `D(i, m x)`, `D(m x, i)` to the fields over `T'`. This file tracks
 them: if all these entries lie in a subring `R₀ ⊆ R`, the eliminated element is the image of an
 element with coefficients in `R₀` (`exists_mapRingHom_berezin_exp_gaussianForm_mul_eq`,
