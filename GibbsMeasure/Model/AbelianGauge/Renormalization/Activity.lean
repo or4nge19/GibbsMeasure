@@ -21,9 +21,10 @@ element `E(X; ζ)`. The space `K_k^{x,ℂ}` collects the families that are
 * of **finite activity norm** `‖𝓔‖ = sup_X e^{κ d(X)} sup_{ζ ∈ dom} ‖𝓔(X; ζ)‖_h`
   (`activityNorm`, valued in `ℝ≥0∞`), over the connection domain `dom ⊆ U`.
 
-These form a set closed under the normalized remainder of the extraction, with `‖R𝓔‖ ≤ 2 ‖𝓔‖`
-(`remainderFamily_mem_activitySpace`, `activityNorm_remainderFamily_le`) when the zero connection
-lies in the domain; analyticity and locality form a submodule (`analyticLocal`). The connection
+These form a submodule (`activitySpace`; the activity norm is a seminorm, `activityNorm_add_le`,
+`activityNorm_smul_le`), mapped to itself by the normalized remainder of the extraction with
+`‖R𝓔‖ ≤ 2 ‖𝓔‖` (`remainderFamily_mem_activitySpace`, `activityNorm_remainderFamily_le`) when the
+zero connection lies in the domain. The connection
 domain of [RN1, eq:connection-domains] is `connectionDomain`: the first connection in the gauge
 domain `R̃_k` of the straight-line block step (`LatticeGauge.Abelian.IsLocallyGaugeRegular`, closed
 bounds) and the second in the domain `𝔛_k` of supremum and difference bounds
@@ -96,10 +97,68 @@ theorem activityNorm_le_iff {w : G → ℝ} {κ : ℝ} {d : Finset C → ℝ} {d
   rw [ENNReal.ofReal_le_ofReal_iff hB, ← le_div_iff₀' (Real.exp_pos _), div_eq_mul_inv,
     ← Real.exp_neg, neg_mul]
 
-/-- **The activity space** `K_k^{x,ℂ}`: the analytic local families of finite activity norm. -/
-def activitySpace (w : G → ℝ) (κ : ℝ) (d : Finset C → ℝ) (U dom : Set D)
-    (legs : Finset C → Set G) : Set (Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) :=
-  {E | E ∈ analyticLocal U legs ∧ activityNorm w κ d dom E < ⊤}
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+theorem le_activityNorm {w : G → ℝ} {κ : ℝ} {d : Finset C → ℝ} {dom : Set D}
+    (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C) {ζ : D} (hζ : ζ ∈ dom) :
+    ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ)) ≤
+      activityNorm w κ d dom E :=
+  le_iSup₂_of_le X ζ (le_iSup_of_le hζ le_rfl)
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+@[simp]
+theorem activityNorm_zero {w : G → ℝ} {κ : ℝ} {d : Finset C → ℝ} {dom : Set D} :
+    activityNorm w κ d dom 0 = 0 := by
+  simp [activityNorm]
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+theorem activityNorm_add_le {w : G → ℝ} (hw : 0 ≤ w) {κ : ℝ} {d : Finset C → ℝ} {dom : Set D}
+    (E E' : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) :
+    activityNorm w κ d dom (E + E') ≤ activityNorm w κ d dom E + activityNorm w κ d dom E' := by
+  simp only [activityNorm, iSup_le_iff]
+  intro X ζ hζ
+  calc ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w ((E + E') X ζ))
+      ≤ ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ)) +
+          ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w (E' X ζ)) := by
+        refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
+        rw [← mul_add]
+        exact mul_le_mul_of_nonneg_left (weightedCoeffNorm_add_le hw _ _) (Real.exp_pos _).le
+    _ ≤ _ := add_le_add (le_activityNorm E X hζ) (le_activityNorm E' X hζ)
+
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+theorem activityNorm_smul_le {w : G → ℝ} (hw : 0 ≤ w) {κ : ℝ} {d : Finset C → ℝ} {dom : Set D}
+    (c : ℂ) (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) :
+    activityNorm w κ d dom (c • E) ≤ ‖c‖ₑ * activityNorm w κ d dom E := by
+  simp only [activityNorm, iSup_le_iff]
+  intro X ζ hζ
+  calc ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w ((c • E) X ζ))
+      ≤ ENNReal.ofReal (‖c‖ * (Real.exp (κ * d X) *
+          weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ))) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [Pi.smul_apply, Pi.smul_apply, mul_left_comm]
+        exact mul_le_mul_of_nonneg_left (weightedCoeffNorm_smul_le hw _ _) (Real.exp_pos _).le
+    _ = ‖c‖ₑ * ENNReal.ofReal (Real.exp (κ * d X) *
+          weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ)) := by
+        rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+    _ ≤ _ := mul_le_mul_right (le_activityNorm E X hζ) _
+
+/-- **The activity space** `K_k^{x,ℂ}`: the analytic local families of finite activity norm, a
+submodule; `w` the generator weights. -/
+def activitySpace (w : G → NNReal) (κ : ℝ) (d : Finset C → ℝ) (U dom : Set D)
+    (legs : Finset C → Set G) : Submodule ℂ (Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) where
+  carrier := {E | E ∈ analyticLocal U legs ∧ activityNorm (fun g ↦ (w g : ℝ)) κ d dom E < ⊤}
+  add_mem' {E E'} hE hE' := ⟨add_mem hE.1 hE'.1,
+    (activityNorm_add_le (fun g ↦ NNReal.coe_nonneg (w g)) E E').trans_lt
+      (ENNReal.add_lt_top.2 ⟨hE.2, hE'.2⟩)⟩
+  zero_mem' := ⟨zero_mem _, by rw [activityNorm_zero]; exact ENNReal.zero_lt_top⟩
+  smul_mem' c {E} hE := ⟨Submodule.smul_mem _ c hE.1,
+    (activityNorm_smul_le (fun g ↦ NNReal.coe_nonneg (w g)) c E).trans_lt
+      (ENNReal.mul_lt_top enorm_lt_top hE.2)⟩
+
+theorem mem_activitySpace {w : G → NNReal} {κ : ℝ} {d : Finset C → ℝ} {U dom : Set D}
+    {legs : Finset C → Set G} {E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)} :
+    E ∈ activitySpace w κ d U dom legs ↔
+      (IsAnalyticOn U E ∧ IsLocal legs E) ∧ activityNorm (fun g ↦ (w g : ℝ)) κ d dom E < ⊤ :=
+  Iff.rfl
 
 end Space
 
@@ -163,9 +222,6 @@ theorem activityNorm_remainderFamily_le (hψ : Function.Injective ψ)
   intro X ζ hζ
   have h1 := weightedCoeffNorm_remainder_le hψ hψb hdisj hw hψw hψbw hν σ hσ
     (fun Y ↦ E Y ζ₀) hne X (E X ζ)
-  have hle (ζ' : D) (hζ' : ζ' ∈ dom) : ENNReal.ofReal (Real.exp (κ * d X) *
-      weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ')) ≤ activityNorm w κ d dom E :=
-    le_iSup₂_of_le X ζ' (le_iSup_of_le hζ' le_rfl)
   calc ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w
         (remainderFamily cube ψ ψb 𝒮 ν σ ζ₀ E X ζ))
       ≤ ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ) +
@@ -176,15 +232,15 @@ theorem activityNorm_remainderFamily_le (hψ : Function.Injective ψ)
     _ ≤ ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ)) +
           ENNReal.ofReal (Real.exp (κ * d X) * weightedCoeffNorm (Pi.basisFun ℂ G) w (E X ζ₀)) :=
         ENNReal.ofReal_add_le
-    _ ≤ activityNorm w κ d dom E + activityNorm w κ d dom E := add_le_add (hle ζ hζ) (hle ζ₀ hζ₀)
+    _ ≤ activityNorm w κ d dom E + activityNorm w κ d dom E :=
+        add_le_add (le_activityNorm E X hζ) (le_activityNorm E X hζ₀)
     _ = 2 * activityNorm w κ d dom E := (two_mul _).symm
 
 /-- **The remainder maps the activity space to itself.** -/
 theorem remainderFamily_mem_activitySpace [NormedAddCommGroup D] [NormedSpace ℂ D]
     (hψ : Function.Injective ψ) (hψb : Function.Injective ψb) (hdisj : ∀ a b, ψb a ≠ ψ b)
-    {w : G → ℝ} (hw : 0 ≤ w) {h : ℝ}
-    (hψw : ∀ a, w (ψ a) = h) (hψbw : ∀ a, w (ψb a) = h) {𝒮 : Finset (Finset C)} {ν : ℝ}
-    (hν : 0 < ν) (σ : Finset C → V → ℂ) (hσ : ∀ X v, ‖σ X v‖ = 1)
+    {w : G → NNReal} {h : ℝ} (hψw : ∀ a, (w (ψ a) : ℝ) = h) (hψbw : ∀ a, (w (ψb a) : ℝ) = h)
+    {𝒮 : Finset (Finset C)} {ν : ℝ} (hν : 0 < ν) (σ : Finset C → V → ℂ) (hσ : ∀ X v, ‖σ X v‖ = 1)
     (hne : ∀ X ∈ 𝒮, (sitesOver cube X).Nonempty) {κ : ℝ} (d : Finset C → ℝ) {U dom : Set D}
     {legs : Finset C → Set G}
     (hlegs : ∀ X ∈ 𝒮, ∀ x ∈ sitesOver cube X, ∀ β, ψ (x, β) ∈ legs X ∧ ψb (x, β) ∈ legs X)
@@ -192,7 +248,8 @@ theorem remainderFamily_mem_activitySpace [NormedAddCommGroup D] [NormedSpace �
     (hE : E ∈ activitySpace w κ d U dom legs) :
     remainderFamily cube ψ ψb 𝒮 ν σ ζ₀ E ∈ activitySpace w κ d U dom legs :=
   ⟨⟨isAnalyticOn_remainderFamily hE.1.1, isLocal_remainderFamily hlegs hE.1.2⟩,
-    (activityNorm_remainderFamily_le hψ hψb hdisj hw hψw hψbw hν σ hσ hne d hζ₀ E).trans_lt
+    (activityNorm_remainderFamily_le hψ hψb hdisj (fun g ↦ NNReal.coe_nonneg (w g)) hψw hψbw hν σ
+      hσ hne d hζ₀ E).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hE.2)⟩
 
 end Remainder
