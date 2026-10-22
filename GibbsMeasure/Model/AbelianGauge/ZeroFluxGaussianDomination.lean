@@ -288,34 +288,14 @@ section Partition
 
 variable {s : Type*} [Fintype s] [DecidableEq s]
 
-theorem zeroFluxIndicator_le_one (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :
-    zeroFluxIndicator m r c ≤ 1 := by
-  unfold zeroFluxIndicator
-  split_ifs <;> norm_num
-
-theorem zeroFluxIndicator_nonneg
-    (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :
-    0 ≤ zeroFluxIndicator m r c := by
-  unfold zeroFluxIndicator
-  split_ifs <;> norm_num
-
 /-- **The configurations without integer flux are in the zero-flux sector.** -/
 theorem zeroFluxIndicator_mk_zero (A : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → ℝ) :
     zeroFluxIndicator m r ((A, (0 : cocycles ℤ (fun ν ↦ cubicProjHom m (Pi.single ν 1)) (1 + 1))) :
       Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) = 1 := by
-  have he : (fun μ ↦ cubicProjHom m (Pi.single μ 1)) =
-      fun μ ↦ Pi.single (M := fun i ↦ ZMod (m i)) μ 1 := funext fun μ ↦ cubicProjHom_single m μ
-  have hp : periods 0 (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1 ((A,
-      (0 : cocycles ℤ (fun ν ↦ cubicProjHom m (Pi.single ν 1)) (1 + 1))) :
-        Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1)) = 0 := by
-    rw [fieldStrength_mk]
-    have h1 : (fun σ ↦ r * (((0 : cocycles ℤ (fun ν ↦ cubicProjHom m (Pi.single ν 1)) (1 + 1)) :
-        CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) (1 + 1) → ℤ) σ : ℝ)) = 0 := by
-      funext σ
-      simp
-    rw [h1, add_zero, he]
-    exact periods_coboundary 0 A
-  simp only [zeroFluxIndicator, hp, ite_true]
+  rw [zeroFluxIndicator, configurationCongr_mk, Set.indicator_of_mem]
+  · rfl
+  · change periods 0 _ = 0
+    exact map_zero _
 
 theorem shiftedPartition_zeroFlux_lt_top (σ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
     (ρ M : ℝ) (hr : 0 < r) (β : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ) :
