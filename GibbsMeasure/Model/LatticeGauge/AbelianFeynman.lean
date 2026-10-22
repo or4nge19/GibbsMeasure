@@ -1,0 +1,370 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.LatticeGauge.AbelianSector
+
+/-!
+# The Feynman-gauge operator at an abelian background
+
+-/
+
+@[expose] public section
+
+open Complex Finset MagneticKernel
+open scoped Matrix ComplexConjugate Matrix.Norms.L2Operator
+
+namespace LatticeGauge
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+namespace LinkFamily
+
+variable {K K' n : Type*} [Fintype K] [Fintype K'] [Fintype n] [DecidableEq n]
+
+/-! ### Operations on local families -/
+
+/-- The sum of two local families. -/
+def add (F : LinkFamily K ι n) (G : LinkFamily K' ι n) : LinkFamily (K ⊕ K') ι n where
+  v := Sum.elim F.v G.v
+  M := Sum.elim F.M G.M
+  γ := Sum.elim F.γ G.γ
+
+/-- A local family with its matrices multiplied by `z`. -/
+def smul (z : ℂ) (F : LinkFamily K ι n) : LinkFamily K ι n where
+  v := F.v
+  M m := z • F.M m
+  γ := F.γ
+
+/-- **The adjoint family**: the monomials `(-v_m, M_mᴴ, -γ_m(· - v_m))`. -/
+noncomputable def adjoint (F : LinkFamily K ι n) : LinkFamily K ι n where
+  v m := -F.v m
+  M m := (F.M m)ᴴ
+  γ m := -(F.γ m).mapDomain (linkShift (F.v m))
+
+/-- **The Hermitian family** `½ F + ½ F*`. -/
+noncomputable def herm (F : LinkFamily K ι n) : LinkFamily (K ⊕ K) ι n :=
+  (F.smul (1 / 2)).add (F.adjoint.smul (1 / 2))
+
+variable (F : LinkFamily K ι n) (G : LinkFamily K' ι n)
+
+theorem siteOp_add (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
+    (F.add G).siteOp B c = F.siteOp B c + G.siteOp B c := by
+  funext y
+  simp [siteOp, add, Fintype.sum_sum_type]
+
+theorem siteOp_smul (z : ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
+    (F.smul z).siteOp B c = z • F.siteOp B c := by
+  funext y
+  simp only [siteOp, smul, Pi.smul_apply, Finset.smul_sum, Matrix.smul_mulVec, smul_comm z]
+
+theorem affineFamily_add (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
+    affineFamily (F.add G) a s = affineFamily F a s + affineFamily G a s := by
+  simp [affineFamily, add, Fintype.sum_sum_type]
+
+theorem affineFamily_smul (z : ℂ) (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
+    affineFamily (F.smul z) a s = z • affineFamily F a s := by
+  simp only [affineFamily, smul, Finset.smul_sum, Finsupp.smul_single, smul_comm z]
+
+variable {F G}
+
+theorem IsCovariant.add {q : ℝ} (hF : F.IsCovariant q) (hG : G.IsCovariant q) :
+    (F.add G).IsCovariant q := by
+  rintro (m | m) lam
+  · exact hF m lam
+  · exact hG m lam
+
+theorem IsCovariant.smul {q : ℝ} (hF : F.IsCovariant q) (z : ℂ) : (F.smul z).IsCovariant q :=
+  fun m lam ↦ hF m lam
+
+theorem linkGrad_linkShift (lam : (ι → ℤ) → ℝ) (v : ι → ℤ) :
+    (fun l ↦ linkGrad lam (linkShift v l)) = linkGrad fun x ↦ lam (x + v) := by
+  funext l
+  simp only [linkGrad, linkShift]
+  congr 2
+  abel
+
+theorem chainPair_neg_left (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ) :
+    chainPair (-γ) B = -chainPair γ B := by
+  rw [← zero_sub, chainPair_sub_left, chainPair_zero_left, zero_sub]
+
+theorem IsCovariant.adjoint {q : ℝ} (hF : F.IsCovariant q) : F.adjoint.IsCovariant q := by
+  intro m lam
+  simp only [LinkFamily.adjoint]
+  rw [chainPair_neg_left, chainPair_mapDomain_linkShift, linkGrad_linkShift,
+    hF m fun x ↦ lam (x + F.v m), neg_neg, neg_add_cancel, zero_add]
+  ring
+
+theorem IsCovariant.herm {q : ℝ} (hF : F.IsCovariant q) : F.herm.IsCovariant q :=
+  (hF.smul _).add (hF.adjoint.smul _)
+
+/-- The adjoint of a link monomial, read against `c`:
+`⟪c, linkMono (-v) (-γ(· - v)) Mᴴ c⟫ = conj ⟪c, linkMono v γ M c⟫`. -/
+theorem pairing_linkMono_adjoint (v : ι → ℤ) (γ : LatticeLink (ι → ℤ) ι →₀ ℝ)
+    (M : Matrix n n ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
+    pairing c (linkMono (-v) (-γ.mapDomain (linkShift v)) Mᴴ B c) =
+      conj (pairing c (linkMono v γ M B c)) := by
+  unfold pairing
+  rw [Complex.conj_tsum]
+  conv_rhs => rw [← (Equiv.addRight v).tsum_eq]
+  refine tsum_congr fun y ↦ ?_
+  simp only [Equiv.coe_addRight, linkMono, sub_neg_eq_add, add_sub_cancel_right]
+  have hneg : (-γ.mapDomain (linkShift v)).mapDomain (linkShift y) =
+      -(γ.mapDomain (linkShift v)).mapDomain (linkShift y) := by
+    rw [← zero_sub, Finsupp.mapDomain_sub, Finsupp.mapDomain_zero, zero_sub]
+  rw [hneg, chainPair_neg_left, mapDomain_linkShift_mapDomain_linkShift]
+  have e : conj (star (c (y + v)) ⬝ᵥ exp (I * (chainPair (γ.mapDomain (linkShift (y + v))) B : ℂ))
+      • (M *ᵥ c y)) = exp (-(I * (chainPair (γ.mapDomain (linkShift (y + v))) B : ℂ))) *
+        (star (c y) ⬝ᵥ (Mᴴ *ᵥ c (y + v))) := by
+    rw [dotProduct_smul, smul_eq_mul, map_mul, ← Complex.exp_conj, map_mul, Complex.conj_I,
+      Complex.conj_ofReal, neg_mul]
+    congr 1
+    rw [show conj (star (c (y + v)) ⬝ᵥ (M *ᵥ c y)) = star (star (c (y + v)) ⬝ᵥ (M *ᵥ c y)) from rfl,
+      ← Matrix.star_dotProduct, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec]
+  rw [e, dotProduct_smul, smul_eq_mul, add_comm v y]
+  congr 2
+  push_cast
+  ring
+
+/-- **The quadratic form of the Hermitian family is the real part of the quadratic form.** -/
+theorem re_pairing_siteOp_herm (F : LinkFamily K ι n) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    {c : (ι → ℤ) → n → ℂ} (hc : (Function.support c).Finite) :
+    (pairing c (F.herm.siteOp B c)).re = (pairing c (F.siteOp B c)).re := by
+  have hadj : pairing c (F.adjoint.siteOp B c) = conj (pairing c (F.siteOp B c)) := by
+    rw [siteOp_eq_sum_linkMono, siteOp_eq_sum_linkMono, pairing_sum hc, pairing_sum hc,
+      map_sum]
+    exact Finset.sum_congr rfl fun m _ ↦ pairing_linkMono_adjoint _ _ _ _ _
+  rw [LinkFamily.herm, siteOp_add, siteOp_smul, siteOp_smul, pairing_add hc, pairing_smul,
+    pairing_smul, hadj, Complex.add_re, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring,
+    Complex.re_ofReal_mul, Complex.re_ofReal_mul, Complex.conj_re]
+  ring
+
+/-- **The magnetic restriction of the adjoint family is the adjoint kernel** of the affine
+family, for an alternating phase. -/
+theorem affineFamily_adjoint {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
+    (hΘ : ∀ x, intPhase Θ x x = 0) {a : LatticeLink (ι → ℤ) ι → ℝ}
+    (ha : ∀ y l, a (linkShift y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l) (s : ℝ) :
+    affineFamily F.adjoint a s = adjK (affineFamily F a s) := by
+  rw [affineFamily, affineFamily, adjK_finset_sum]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [adjK_single]
+  simp only [LinkFamily.adjoint]
+  have hα : chainPair (-(F.γ m).mapDomain (linkShift (F.v m))) a = -chainPair (F.γ m) a := by
+    rw [chainPair_neg_left, chainPair_mapDomain_linkShift]
+    have hshift : (fun l ↦ a (linkShift (F.v m) l)) = a + linkGrad (fun x ↦ intPhase Θ (F.v m) x) :=
+      funext fun l ↦ ha (F.v m) l
+    rw [hshift, chainPair_add_right, hF m, map_neg, hΘ, map_zero]
+    ring
+  rw [hα, Matrix.conjTranspose_smul]
+  congr 2
+  rw [show star (exp (I * ((s : ℂ) * (chainPair (F.γ m) a : ℂ)))) =
+      conj (exp (I * ((s : ℂ) * (chainPair (F.γ m) a : ℂ)))) from rfl, ← Complex.exp_conj, map_mul,
+    Complex.conj_I, map_mul, Complex.conj_ofReal, Complex.conj_ofReal]
+  push_cast
+  ring_nf
+
+/-- **The magnetic restriction of the Hermitian family is the Hermitian part** of the affine
+family. -/
+theorem affineFamily_herm {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → ℝ)
+    (hΘ : ∀ x, intPhase Θ x x = 0) {a : LatticeLink (ι → ℤ) ι → ℝ}
+    (ha : ∀ y l, a (linkShift y l) = a l + linkGrad (fun x ↦ intPhase Θ y x) l) (s : ℝ) :
+    affineFamily F.herm a s = hermK (affineFamily F a s) := by
+  rw [LinkFamily.herm, affineFamily_add, affineFamily_smul, affineFamily_smul,
+    affineFamily_adjoint hF Θ hΘ ha, hermK, smul_add]
+
+/-- An indexed family of local families on the same monomials, as one local family. -/
+def indexed {I : Type*} (F : I → LinkFamily K ι n) : LinkFamily (I × K) ι n where
+  v p := (F p.1).v p.2
+  M p := (F p.1).M p.2
+  γ p := (F p.1).γ p.2
+
+theorem siteOp_indexed {I : Type*} [Fintype I] (F : I → LinkFamily K ι n)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
+    (indexed F).siteOp B c = ∑ i, (F i).siteOp B c := by
+  funext y
+  simp only [siteOp, indexed, Fintype.sum_prod_type, Finset.sum_apply]
+
+theorem affineFamily_indexed {I : Type*} [Fintype I] (F : I → LinkFamily K ι n)
+    (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
+    affineFamily (indexed F) a s = ∑ i, affineFamily (F i) a s := by
+  simp only [affineFamily, indexed, Fintype.sum_prod_type]
+
+theorem IsCovariant.indexed {I : Type*} {F : I → LinkFamily K ι n} {q : ℝ}
+    (hF : ∀ i, (F i).IsCovariant q) : (LinkFamily.indexed F).IsCovariant q :=
+  fun p lam ↦ hF p.1 p.2 lam
+
+end LinkFamily
+
+/-! ### Families of sesquilinear forms of link amplitudes -/
+
+section PairFamily
+
+variable {n α β : Type*} [Fintype n] [DecidableEq n] [Fintype α] [Fintype β]
+
+/-- **The family of a sesquilinear form of link amplitudes**: for the amplitudes
+`w_a = linkMono (v a) (γ a) (A a)`, the multiplier `∑_j z_j e^{i⟨ζ_j(· - x), B⟩}` and the
+coefficients `C_{ab}`, the monomials `(a, b, j)` of the operator of
+`∑_x (∑_j z_j e^{iζ_j(x)}) ∑_{a,b} C_{ab} conj (w_b(x)) w_a(x)`
+(`pairing_siteOp_pairFamily`). -/
+noncomputable def pairFamily (v : α → ι → ℤ) (γ : α → LatticeLink (ι → ℤ) ι →₀ ℝ)
+    (A : α → Matrix Unit n ℂ) (z : β → ℂ) (ζ : β → LatticeLink (ι → ℤ) ι →₀ ℝ)
+    (C : α → α → ℂ) : LinkFamily (α × α × β) ι n where
+  v p := v p.1 - v p.2.1
+  M p := (z p.2.2 * C p.1 p.2.1) • ((A p.2.1)ᴴ * A p.1)
+  γ p := (γ p.1 + ζ p.2.2 - γ p.2.1).mapDomain (linkShift (v p.2.1))
+
+theorem linkMono_smul {m m' : Type*} [Fintype m'] (v : ι → ℤ)
+    (γ : LatticeLink (ι → ℤ) ι →₀ ℝ) (z : ℂ) (M : Matrix m m' ℂ)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → m' → ℂ) :
+    linkMono v γ (z • M) B c = z • linkMono v γ M B c := by
+  funext x
+  simp only [linkMono, Matrix.smul_mulVec, Pi.smul_apply, smul_comm z]
+
+/-- **The quadratic form of a sesquilinear family**:
+`⟪c, H c⟫ = ∑_{a,b,j} z_j C_{ab} ⟪w_b, e^{iζ_j} w_a⟫`. -/
+theorem pairing_siteOp_pairFamily (v : α → ι → ℤ) (γ : α → LatticeLink (ι → ℤ) ι →₀ ℝ)
+    (A : α → Matrix Unit n ℂ) (z : β → ℂ) (ζ : β → LatticeLink (ι → ℤ) ι →₀ ℝ)
+    (C : α → α → ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ) {c : (ι → ℤ) → n → ℂ}
+    (hc : (Function.support c).Finite) :
+    pairing c ((pairFamily v γ A z ζ C).siteOp B c) = ∑ a, ∑ b, ∑ j, z j * C a b *
+      pairing (linkMono (v b) (γ b) (A b) B c) (linkMono (v a) (γ a + ζ j) (A a) B c) := by
+  rw [LinkFamily.siteOp_eq_sum_linkMono, pairing_sum hc, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [pairFamily]
+  rw [linkMono_smul, pairing_smul, pairing_linkMono_linkMono]
+
+/-- **Covariance of a sesquilinear family**: if every amplitude chain runs from `0` to `-v_a`
+with charge `q` and the multiplier chains are closed, the family is covariant with charge `q`. -/
+theorem isCovariant_pairFamily {q : ℝ} {v : α → ι → ℤ} {γ : α → LatticeLink (ι → ℤ) ι →₀ ℝ}
+    (hγ : ∀ a (lam : (ι → ℤ) → ℝ), chainPair (γ a) (linkGrad lam) = q * (lam (-v a) - lam 0))
+    (A : α → Matrix Unit n ℂ) (z : β → ℂ) {ζ : β → LatticeLink (ι → ℤ) ι →₀ ℝ}
+    (hζ : ∀ j (lam : (ι → ℤ) → ℝ), chainPair (ζ j) (linkGrad lam) = 0) (C : α → α → ℂ) :
+    (pairFamily v γ A z ζ C).IsCovariant q := by
+  rintro ⟨a, b, j⟩ lam
+  simp only [pairFamily]
+  rw [chainPair_mapDomain_linkShift, LinkFamily.linkGrad_linkShift, chainPair_sub_left,
+    chainPair_add_left, hγ, hγ, hζ]
+  simp only [zero_add, neg_add_cancel]
+  rw [show -v a + v b = -(v a - v b) by abel]
+  ring
+
+end PairFamily
+
+
+/-! ### The gauge-fixing form at an abelian background -/
+
+section Gauge
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+theorem chainPair_smul_left (q : ℝ) (γ : LatticeLink (ι → ℤ) ι →₀ ℝ)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) : chainPair (q • γ) B = q * chainPair γ B := by
+  unfold chainPair
+  rw [Finsupp.sum_smul_index' (fun _ ↦ zero_mul _), Finsupp.mul_sum]
+  exact Finsupp.sum_congr fun _ _ ↦ by rw [smul_eq_mul, mul_assoc]
+
+/-- The chains `0` and `-δ_{(-e_μ, μ)}` of the two terms of the divergence in the direction `μ`:
+the second is transported back along the link `(x - e_μ, μ)`. -/
+noncomputable def gaugeChain (a : ι × Bool) : LatticeLink (ι → ℤ) ι →₀ ℝ :=
+  if a.2 then -Finsupp.single ⟨-unitVec a.1, a.1⟩ 1 else 0
+
+theorem chainPair_gaugeChain_mapDomain (a : ι × Bool) (x : ι → ℤ)
+    (B : LatticeLink (ι → ℤ) ι → ℝ) :
+    chainPair ((gaugeChain a).mapDomain (linkShift x)) B =
+      if a.2 then -B ⟨x - unitVec a.1, a.1⟩ else 0 := by
+  obtain ⟨μ, b⟩ := a
+  cases b
+  · simp [gaugeChain]
+  · have hneg : (-Finsupp.single (⟨-unitVec μ, μ⟩ : LatticeLink (ι → ℤ) ι) (1 : ℝ)).mapDomain
+        (linkShift x) = -(Finsupp.single (⟨-unitVec μ, μ⟩ : LatticeLink (ι → ℤ) ι) (1 : ℝ)).mapDomain
+          (linkShift x) := by
+      rw [← zero_sub, Finsupp.mapDomain_sub, Finsupp.mapDomain_zero, zero_sub]
+    simp only [gaugeChain, ↓reduceIte]
+    rw [hneg, LinkFamily.chainPair_neg_left, chainPair_single_mapDomain_linkShift]
+    simp [linkShift, sub_eq_add_neg, add_comm]
+
+/-- **The sector entries of the divergence at an abelian background are sums of link
+monomials** of the sector field, with the chains `(τ_j - τ_k) gaugeChain`. -/
+theorem backgroundDivergence_abelianField_apply (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)) (x : ι → ℤ) (j k : n) :
+    (backgroundDivergence unitVec (abelianField τ B) Y x : Matrix n n ℂ) j k =
+      (∑ a, linkMono (gaugeShift a) ((τ j - τ k) • gaugeChain a) (gaugeRow a) B
+        (sectorField Y j k)) x () := by
+  have hc (a : ι × Bool) : chainPair (((τ j - τ k) • gaugeChain a).mapDomain (linkShift x)) B =
+      (τ j - τ k) * (if a.2 then -B ⟨x - unitVec a.1, a.1⟩ else 0) := by
+    rw [Finsupp.mapDomain_smul, chainPair_smul_left, chainPair_gaugeChain_mapDomain]
+  simp only [backgroundDivergence, Matrix.sum_apply, Matrix.sub_apply, abelianField,
+    diagPhase_inv, unitaryConj_diagPhase_apply, Finset.sum_apply, Fintype.sum_prod_type,
+    Fintype.sum_bool, linkMono, hc, Pi.smul_apply, smul_eq_mul]
+  refine Finset.sum_congr rfl fun μ _ ↦ ?_
+  simp only [gaugeShift, gaugeRow, ↓reduceIte, Bool.false_eq_true, rowVec_mulVec, sub_zero,
+    sectorField, mul_zero, Complex.ofReal_zero, Complex.exp_zero, one_mul, Pi.neg_apply]
+  push_cast
+  ring_nf
+
+/-- **The gauge-fixing family** of charge `q`: the sesquilinear family of the amplitudes of the
+divergence. -/
+noncomputable def gaugeFamily (q : ℝ) : LinkFamily ((ι × Bool) × (ι × Bool) × Unit) ι ι :=
+  pairFamily gaugeShift (fun a ↦ q • gaugeChain a) gaugeRow (fun _ ↦ 1) (fun _ ↦ 0) fun _ _ ↦ 1
+
+theorem isCovariant_gaugeFamily (q : ℝ) : (gaugeFamily (ι := ι) q).IsCovariant q := by
+  refine isCovariant_pairFamily (fun a lam ↦ ?_) _ _ (fun _ _ ↦ by simp) _
+  obtain ⟨μ, b⟩ := a
+  rw [chainPair_smul_left]
+  cases b
+  · simp [gaugeChain, gaugeShift]
+  · simp only [gaugeChain, gaugeShift, ↓reduceIte]
+    rw [LinkFamily.chainPair_neg_left, chainPair, Finsupp.sum_single_index (by simp)]
+    simp only [one_mul, linkGrad, unitVec, neg_add_cancel]
+    ring
+
+/-- **The gauge-fixing form at an abelian background is a sum over the charged sectors of the
+quadratic forms of the gauge-fixing families**, for a finitely supported `Y` and `S` containing
+the support of the divergence. -/
+theorem gaugeFixingForm_abelianField (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
+    {Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)} (hY : (Function.support Y).Finite)
+    (S : Finset (ι → ℤ)) (hS : ∀ x ∉ S, backgroundDivergence unitVec (abelianField τ B) Y x = 0) :
+    gaugeFixingForm unitVec (abelianField τ B) (reTrace n) S Y =
+      ∑ j, ∑ k, (pairing (sectorField Y j k)
+        ((gaugeFamily (τ j - τ k)).siteOp B (sectorField Y j k))).re := by
+  set D : (ι → ℤ) → Matrix n n ℂ := backgroundDivergence unitVec (abelianField τ B) Y
+  have hpair (j k : n) : pairing (sectorField Y j k)
+      ((gaugeFamily (τ j - τ k)).siteOp B (sectorField Y j k)) =
+        ∑ x ∈ S, star (D x j k) * D x j k := by
+    have hc := finite_support_sectorField hY j k
+    set w : ι × Bool → (ι → ℤ) → Unit → ℂ := fun a ↦
+      linkMono (gaugeShift a) ((τ j - τ k) • gaugeChain a) (gaugeRow a) B (sectorField Y j k)
+    have hw (a : ι × Bool) : (Function.support (w a)).Finite :=
+      finite_support_linkMono hc _ _ _ _
+    rw [gaugeFamily, pairing_siteOp_pairFamily _ _ _ _ _ _ _ hc]
+    simp only [Fintype.sum_unique, one_mul, add_zero]
+    have h1 : ∑ a, ∑ b, pairing (w b) (w a) = pairing (∑ b, w b) (∑ a, w a) := by
+      rw [Finset.sum_comm, pairing_sum_left _ fun b _ ↦ hw b]
+      exact Finset.sum_congr rfl fun b _ ↦ (pairing_sum (hw b) _ _).symm
+    change ∑ a, ∑ b, pairing (w b) (w a) = _
+    rw [h1, pairing, tsum_eq_sum (s := S)]
+    · refine Finset.sum_congr rfl fun x _ ↦ ?_
+      simp only [D, backgroundDivergence_abelianField_apply τ B, w, dotProduct,
+        Finset.univ_unique, Finset.sum_singleton, Pi.star_apply, Finset.sum_apply]
+    · intro x hx
+      have h := backgroundDivergence_abelianField_apply τ B Y x j k
+      have h0 : (backgroundDivergence unitVec (abelianField τ B) Y x : Matrix n n ℂ) = 0 :=
+        hS x hx
+      rw [h0] at h
+      simp only [w, dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.star_apply,
+        Finset.sum_apply, ← h, Matrix.zero_apply, mul_zero]
+  have hsa (x : ι → ℤ) : IsSelfAdjoint (D x) :=
+    isSelfAdjoint_backgroundDivergence (A := Matrix n n ℂ) unitVec (abelianField τ B) Y x
+  rw [gaugeFixingForm, Finset.sum_congr rfl fun x _ ↦ reTrace_mul_self_of_isSelfAdjoint (hsa x)]
+  simp only [hpair, re_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm
+
+end Gauge
+
+end LatticeGauge
