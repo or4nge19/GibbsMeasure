@@ -31,8 +31,9 @@ are the exponents `-2`, `-3`, `-3`. Between chamber sites (`freeKernelBlock`), a
 * The factor `exp(-κ_strip m |c - c'|)` for `m > 0` (FBM1 L700–705): it needs the contour shift
   of the Fourier coefficients to `Im x_μ = κ_strip m sgn c_μ` and the order bounds of the heavy
   remainder at complex momenta.
-* The Hölder bound (free-holder-kernel) with `6240 C_G` (FBM1 L733–743), from chamber paths of at
-  most `39 d_X / a` bonds (Coxeter length `9` of `B₃`).
+
+The Hölder bound (free-holder-kernel) in three dimensions is in
+`Model/ChamberDirac/FreeKernelHolder`.
 
 Each bound is the singular Fourier decay estimate
 (`UnitAddTorus.exists_norm_mFourierCoeff_le_of_singular`, through
