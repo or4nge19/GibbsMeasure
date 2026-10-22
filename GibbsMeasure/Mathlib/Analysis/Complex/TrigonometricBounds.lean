@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
@@ -16,7 +17,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 * `Complex.abs_sin_re_le_norm_sin`: `|sin (re z)| ≤ ‖sin z‖`;
   `Complex.norm_sin_le_exp_abs_im`: `‖sin z‖ ≤ e^{|im z|}`;
   `Complex.sin_sq_sub_sinh_sq_le_re_sin_sq`: `sin² (re z) - sinh² (im z) ≤ re (sin² z)`.
-* `Complex.norm_exp_sub_one_le_mul_exp`: `‖e^z - 1‖ ≤ ‖z‖ e^{‖z‖}`.
+* `Complex.norm_exp_sub_one_le_mul_exp`: `‖e^z - 1‖ ≤ ‖z‖ e^{‖z‖}`;
+  `Complex.norm_exp_sub_one_le_rpow`: `‖e^z - 1‖ ≤ 2 e^{|re z|} ‖z‖^θ` for `0 ≤ θ ≤ 1`.
 * `Real.abs_sinh_le_two_mul_abs`: `|sinh y| ≤ 2 |y|` for `|y| ≤ 1`.
 * `Real.div_mul_le_sin`: `(sin θ / θ) x ≤ sin x` on `[0, θ]` for `θ ≤ π`, by concavity.
 
@@ -98,5 +100,20 @@ theorem sin_sq_sub_sinh_sq_le_re_sin_sq (z : ℂ) :
 /-- `‖e^z - 1‖ ≤ ‖z‖ e^{‖z‖}`. -/
 theorem norm_exp_sub_one_le_mul_exp (z : ℂ) : ‖exp z - 1‖ ≤ ‖z‖ * Real.exp ‖z‖ := by
   simpa using norm_exp_sub_sum_le_norm_mul_exp z 1
+
+/-- **Hölder bound for `e^z - 1`**: `‖e^z - 1‖ ≤ 2 e^{|re z|} ‖z‖^θ` for `0 ≤ θ ≤ 1`. -/
+theorem norm_exp_sub_one_le_rpow (z : ℂ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ 1) :
+    ‖exp z - 1‖ ≤ 2 * Real.exp |z.re| * ‖z‖ ^ θ := by
+  have he : 1 ≤ Real.exp |z.re| := Real.one_le_exp (abs_nonneg _)
+  have hz0 : 0 ≤ ‖z‖ ^ θ := Real.rpow_nonneg (norm_nonneg z) θ
+  rcases le_total ‖z‖ 1 with hz | hz
+  · have h := norm_exp_sub_one_le hz
+    have h2 : ‖z‖ ≤ ‖z‖ ^ θ := Real.self_le_rpow_of_le_one (norm_nonneg z) hz h1
+    nlinarith
+  · have h := norm_sub_le (exp z) 1
+    rw [norm_exp, norm_one] at h
+    have h2 : 1 ≤ ‖z‖ ^ θ := Real.one_le_rpow hz h0
+    have h3 : Real.exp z.re ≤ Real.exp |z.re| := Real.exp_le_exp.2 (le_abs_self _)
+    nlinarith
 
 end Complex
