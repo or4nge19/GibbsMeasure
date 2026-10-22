@@ -21,7 +21,9 @@ For a bounded operator `T : E →L[𝕜] F` between Hilbert spaces with singular
 
 and `T` is in the Schatten class `S_p` when `‖T‖_p < ∞` (`ContinuousLinearMap.IsSchatten`). An
 operator of finite Schatten norm is compact (`ContinuousLinearMap.isCompactOperator_of_isSchatten`).
-All inequalities are stated in `ℝ≥0∞` and need no membership hypothesis; the memberships follow
+All inequalities are stated in `ℝ≥0∞` and need no membership hypothesis (real forms for members:
+`schattenNorm_comp_le`, `schattenNorm_add_le`, `norm_tsum_inner_comp_apply_le`); the memberships
+follow
 (`IsSchatten.comp_left`, `IsSchatten.comp_right`, `IsSchatten.comp`, `IsSchatten.add`,
 `IsSchatten.adjoint`).
 
@@ -750,6 +752,29 @@ theorem approximationNumber_le_schattenNorm (hp : 0 < p) (hT : T.IsSchatten p) (
     T.approximationNumber n ≤ T.schattenNorm p := by
   have := ofReal_approximationNumber_le_eSchattenNorm hp T n
   rwa [← ENNReal.ofReal_toReal hT, ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg] at this
+
+/-! ### Real forms -/
+
+theorem schattenNorm_comp_le [CompleteSpace E] [CompleteSpace F] (hpqr : p.HolderTriple q r)
+    {A : F →L[𝕜] G} {B : E →L[𝕜] F} (hA : A.IsSchatten p) (hB : B.IsSchatten q) :
+    (A ∘L B).schattenNorm r ≤ A.schattenNorm p * B.schattenNorm q := by
+  rw [schattenNorm, schattenNorm, schattenNorm, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top hA hB) (eSchattenNorm_comp_le hpqr A B)
+
+theorem schattenNorm_add_le [CompleteSpace E] [CompleteSpace F] (hp : 1 ≤ p) {A B : E →L[𝕜] F}
+    (hA : A.IsSchatten p) (hB : B.IsSchatten p) :
+    (A + B).schattenNorm p ≤ A.schattenNorm p + B.schattenNorm p := by
+  rw [schattenNorm, schattenNorm, schattenNorm, ← ENNReal.toReal_add hA hB]
+  exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hA, hB⟩) (eSchattenNorm_add_le hp A B)
+
+/-- `|tr (A B)| ≤ ‖A‖_p ‖B‖_q` for conjugate `p`, `q`, in every Hilbert basis. -/
+theorem norm_tsum_inner_comp_apply_le [CompleteSpace E] [CompleteSpace F] {ι : Type*}
+    (b : HilbertBasis ι 𝕜 E) (hpq : p.HolderConjugate q) {A : F →L[𝕜] E} {B : E →L[𝕜] F}
+    (hA : A.IsSchatten p) (hB : B.IsSchatten q) :
+    ‖∑' i, ⟪b i, (A ∘L B) (b i)⟫_𝕜‖ ≤ A.schattenNorm p * B.schattenNorm q := by
+  have h := enorm_tsum_inner_comp_apply_le b hpq A B
+  rw [schattenNorm, schattenNorm, ← ENNReal.toReal_mul, ← ofReal_norm] at *
+  exact (ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top hA hB)).1 h
 
 /-! ### Finite rank and density -/
 
