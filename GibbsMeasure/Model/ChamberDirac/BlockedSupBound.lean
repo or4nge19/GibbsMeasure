@@ -26,6 +26,20 @@ FBM1 Proposition 3.1 (`prop:zero-blocked-inverse`), (zero-blocked-holder), the s
   the lift of a field of the torus is the lift of the torus chamber Dirac matrix applied to it.
 * `norm_penaltyPiece_mulVec_apply_le`: the penalty pieces are bounded pointwise by the block
   `L²` norm, with the factor `N₁^{-1/2}` of the unit block.
+* `blockedInverseConst_le`: the `L²` constant in lattice units at mesh `1/ℓ₁` is `ℓ₁ K₀`.
+* `exists_norm_blockedChamberDirac_inv_mulVec_le` (FBM1 (zero-blocked-holder), the sup part):
+  for a source on one unit block and a weight `ψ` changing by at most `a₀/(L ℓ₁)` per step,
+  `|F⁻¹ f|(x) ≤ C ℓ₁ e^{-ψ(x)} sup e^ψ |f|`, uniformly in the torus, the mesh, the mass, the
+  penalties and the phases. The proof follows FBM1: the weighted `L²` bound
+  (`exists_weighted_blockedChamberDirac_inv_le`), the interior estimate on the covering lattice
+  at radius `r = L ℓ₁ / 4` with `h = f - Pen u` (`exists_norm_le_interior`,
+  `finsum_chamberDirac_mul_comp`) and the pointwise penalty bound; for `L ℓ₁ < 32` the
+  pointwise `L²` bound.
+
+In physical units at mesh `a = 1/ℓ₁` (`F = a F_phys`, `f = a f_phys`) the bound reads
+`|v(x)| ≤ C e^{-ψ(x)} sup e^ψ |f_phys|`; for `ψ = (a₀/(L ℓ₁)) d(·, x')`, `d` the `ℓ¹` distance
+of the torus in lattice steps, this is FBM1's `C₅ e^{-γ₅' d_phys}` with `γ₅' = a₀/L`. The Hölder
+half of (zero-blocked-holder) is not proved here.
 
 ## References
 
@@ -339,5 +353,507 @@ theorem blockedInverseConst_le (w : Fin (n + 2) → ℝ) (hw0 : ∀ i, 0 < w i) 
         field_simp
 
 end Scaling
+
+/-- `r^{-(n+1)/2} ℓ^{(n+1)/2} ≤ 8^{(n+1)/2}` for `ℓ ≤ 8 r`. -/
+theorem rpow_neg_mul_sqrt_pow_le {n : ℕ} {r l : ℝ} (hr : 0 < r) (hl : 0 ≤ l) (h : l ≤ 8 * r) :
+    r ^ (-((n : ℝ) + 1) / 2) * √(l ^ (n + 1)) ≤ 8 ^ (((n : ℝ) + 1) / 2) := by
+  have hsq : √(l ^ (n + 1)) = l ^ (((n : ℝ) + 1) / 2) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hl]
+    push_cast
+    ring_nf
+  rw [hsq, neg_div, Real.rpow_neg hr.le, ← div_eq_inv_mul, ← Real.div_rpow hl hr.le]
+  exact Real.rpow_le_rpow (div_nonneg hl hr.le) ((div_le_iff₀ hr).2 (by linarith))
+    (by positivity)
+
+/-- The arithmetic of the sup bound (FBM1, proof of Prop. 3.1): with
+`H = e₁ E S + 4 (b/l) N₁^{-1/2} (e₂ E W)`, `N₁ = l^k O`, `W ≤ 2 l K₀ (l^k O s)^{1/2} S`,
+`r ≤ L l / 4`, `R l^{k/2} ≤ 8^q` and `B ≤ e₁ E W`,
+`C (r H + R B) ≤ C ((L/4)(e₁ + 8 b K₀ s^{1/2} e₂) + 8^q e₁ (2 K₀ (O s)^{1/2})) l E S`. -/
+theorem sup_bound_arith {Cint r H R B W Ex S l L K₀ b O sS e₁ e₂ q : ℝ} {k : ℕ}
+    (hCint : 0 ≤ Cint) (hL : 0 ≤ L) (hrL : r ≤ L * l / 4) (hl : 0 < l) (hO : 0 < O)
+    (hb : 0 ≤ b) (hK₀ : 0 ≤ K₀) (hEx : 0 ≤ Ex) (hS : 0 ≤ S) (hW0 : 0 ≤ W)
+    (he₁ : 0 ≤ e₁) (he₂ : 0 ≤ e₂) (hR : 0 ≤ R) (hRl : R * √(l ^ k) ≤ 8 ^ q)
+    (hH : H = e₁ * Ex * S + 4 * (b / l) * √((l ^ k * O)⁻¹) * (e₂ * Ex * W))
+    (hW : W ≤ 2 * (l * K₀) * (√(l ^ k * O * sS) * S)) (hB : B ≤ e₁ * Ex * W) :
+    Cint * (r * H + R * B) ≤
+      Cint * ((L / 4) * (e₁ + 8 * b * K₀ * √sS * e₂) + 8 ^ q * e₁ * (2 * K₀ * √(O * sS))) *
+        l * Ex * S := by
+  have hl0 : l ≠ 0 := hl.ne'
+  have hroot : √((l ^ k * O)⁻¹) * √(l ^ k * O * sS) = √sS := by
+    rw [← Real.sqrt_mul (by positivity)]
+    congr 1
+    field_simp
+  have hHb : H ≤ Ex * S * (e₁ + 8 * b * K₀ * √sS * e₂) := by
+    rw [hH]
+    calc e₁ * Ex * S + 4 * (b / l) * √((l ^ k * O)⁻¹) * (e₂ * Ex * W)
+        ≤ e₁ * Ex * S + 4 * (b / l) * √((l ^ k * O)⁻¹) *
+          (e₂ * Ex * (2 * (l * K₀) * (√(l ^ k * O * sS) * S))) :=
+          add_le_add le_rfl (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hW
+            (by positivity : (0 : ℝ) ≤ e₂ * Ex))
+            (by positivity : (0 : ℝ) ≤ 4 * (b / l) * √((l ^ k * O)⁻¹)))
+      _ = Ex * S * (e₁ + 8 * (b / l * l) * K₀ *
+          (√((l ^ k * O)⁻¹) * √(l ^ k * O * sS)) * e₂) := by ring
+      _ = _ := by rw [div_mul_cancel₀ b hl0, hroot]
+  have hH0 : 0 ≤ H := by rw [hH]; positivity
+  have hrH : r * H ≤ L * l / 4 * (Ex * S * (e₁ + 8 * b * K₀ * √sS * e₂)) :=
+    mul_le_mul hrL hHb hH0 (by positivity)
+  have hRB : R * B ≤ 8 ^ q * e₁ * Ex * (2 * l * K₀ * √(O * sS) * S) := by
+    calc R * B ≤ R * (e₁ * Ex * W) := mul_le_mul_of_nonneg_left hB hR
+      _ ≤ R * (e₁ * Ex * (2 * (l * K₀) * (√(l ^ k * O * sS) * S))) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hW (by positivity)) hR
+      _ = (R * √(l ^ k)) * (e₁ * Ex * (2 * l * K₀ * √(O * sS) * S)) := by
+          rw [show l ^ k * O * sS = l ^ k * (O * sS) by ring, Real.sqrt_mul (by positivity)]
+          ring
+      _ ≤ 8 ^ q * (e₁ * Ex * (2 * l * K₀ * √(O * sS) * S)) :=
+          mul_le_mul_of_nonneg_right hRl (by positivity)
+      _ = _ := by ring
+  calc Cint * (r * H + R * B) ≤ Cint * (L * l / 4 * (Ex * S * (e₁ + 8 * b * K₀ * √sS * e₂)) +
+        8 ^ q * e₁ * Ex * (2 * l * K₀ * √(O * sS) * S)) :=
+        mul_le_mul_of_nonneg_left (add_le_add hrH hRB) hCint
+    _ = _ := by ring
+
+/-! ### The sup bound -/
+
+section SupBound
+
+variable {n : ℕ} {s : Type*} [DecidableEq s] [Fintype s]
+  (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
+
+/-- **FBM1 Proposition 3.1, the decaying sup bound** (zero-blocked-holder, the first term):
+on the torus `(ℤ/N)^(n+1)` in lattice units, with unit blocks of side `ℓ₁` (`β₁`, phases `φ₁`)
+inside `L`-blocks of side `L ℓ₁` (`β`), lattice mass `0 ≤ m ≤ 1/ℓ₁`, penalty coefficients with
+`|c_a|² ≤ (b/ℓ₁) Re c_a`, `Re c_{σ,fine} ≥ 0`, `Re c_{σ,coarse} ≥ κ/ℓ₁` (FBM1's physical
+penalties at mesh `1/ℓ₁`), and a weight `ψ` changing by at most `a₀/(L ℓ₁)` along the unit steps:
+if `f` lives on one unit block and `e^ψ |f| ≤ S`, then `v = F⁻¹ f` satisfies
+`|v(x)| ≤ C ℓ₁ e^{-ψ(x)} S`, with `a₀ > 0` and `C` depending only on the dimension, the spin
+matrices, the weights, `ρ`, `L`, `b` and `κ` (uniform in `N`, `ℓ₁`, `m`, the penalties, the
+phases and `ψ`). -/
+theorem exists_norm_blockedChamberDirac_inv_mulVec_le (hn : 1 ≤ n)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
+    [DecidableEq B₁] :
+    ∃ a₀ > 0, ∃ C, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
+      (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
+      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
+        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
+      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
+        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
+      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
+      blockMean (s := s)
+          (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
+          blockMean (fun v ↦ β₁ v.1) φ₁ = blockMean (fun v ↦ β v.1) 1 →
+      ∀ (Γ : Matrix s s ℂ), Γ.IsHermitian → Γ * Γ = 1 →
+      ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
+      (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
+      ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
+      ∀ ψ : (Fin (n + 1) → ZMod N) → ℝ,
+      (∀ x μ, |ψ (x + Pi.single μ 1) - ψ x| ≤ a₀ / ((L : ℝ) * ℓ₁)) →
+      ∀ (e : B₁) (f : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s → ℂ),
+      (∀ z, β₁ z.1.1 ≠ e → f z = 0) → ∀ S : ℝ, (∀ z, Real.exp (ψ z.1.1) * ‖f z‖ ≤ S) →
+      ∀ x, ‖((blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)
+          (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c)⁻¹ *ᵥ f) x‖ ≤
+        C * ℓ₁ * Real.exp (-ψ x.1.1) * S := by
+  obtain ⟨cb, hcb, hweighted⟩ :=
+    exists_weighted_blockedChamberDirac_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B) (B₁ := B₁)
+  obtain ⟨cb', -, hL2⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B)
+  obtain ⟨Cint, hCint0, hint⟩ := exists_norm_le_interior γ w ρ hn hγ hγγ hw hρ hw0
+  have hCP := chamberPoincareConst_nonneg w hw0
+  have hBIC : ∀ ℓ m b κ : ℝ, 0 ≤ κ → 0 ≤ blockedInverseConst w ℓ m b κ cb := fun ℓ m b κ hκ ↦
+    add_nonneg (add_nonneg (inv_nonneg.2 hκ) (div_nonneg (mul_nonneg (mul_nonneg zero_le_two
+      (mul_nonneg hCP (sq_nonneg _))) (sq_nonneg _)) hcb.le)) (Real.sqrt_nonneg _)
+  set K₀ := blockedInverseConst w L 1 b κ cb with hK₀def
+  have hK₀ : 0 ≤ K₀ := hBIC _ _ _ _ hκ.le
+  set cw := |w (Fin.last (n + 1))| / 2 * (|ρ| + 1) with hcwdef
+  have hcw : 0 ≤ cw := by positivity
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
+  set X₀ := K₀ * (Real.exp 1 * cw / L + 8 * b * (n + 1) * Real.exp (n + 1)) with hX₀def
+  have hX₀ : 0 ≤ X₀ := mul_nonneg hK₀ (by positivity)
+  set a₀ := min 1 (1 / (2 * (X₀ + 1))) with ha₀def
+  have ha₀0 : 0 < a₀ := lt_min one_pos (by positivity)
+  have ha₀1 : a₀ ≤ 1 := min_le_left _ _
+  have ha₀X : X₀ * a₀ ≤ 1 / 2 := by
+    have h := min_le_right 1 (1 / (2 * (X₀ + 1)))
+    calc X₀ * a₀ ≤ X₀ * (1 / (2 * (X₀ + 1))) := mul_le_mul_of_nonneg_left h hX₀
+      _ ≤ 1 / 2 := by
+          rw [mul_one_div, div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith
+  set O : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ) with hOdef
+  set sS : ℝ := (Fintype.card s : ℝ) with hsSdef
+  have hO : 0 ≤ O := Nat.cast_nonneg _
+  have hsS : 0 ≤ sS := Nat.cast_nonneg _
+  set q : ℝ := ((n : ℝ) + 1) / 2 with hqdef
+  have hq : 0 ≤ q := by positivity
+  set CA := 2 * K₀ * √(32 ^ (n + 1) * O * sS) with hCAdef
+  have hCA : 0 ≤ CA := mul_nonneg (mul_nonneg zero_le_two hK₀) (Real.sqrt_nonneg _)
+  set CB := Cint * ((L / 4) * (Real.exp (n + 1) + 8 * b * K₀ * √sS * Real.exp (2 * (n + 1))) +
+    8 ^ q * Real.exp (n + 1) * (2 * K₀ * √(O * sS))) with hCBdef
+  have hCB : 0 ≤ CB := mul_nonneg hCint0 (add_nonneg (mul_nonneg (by positivity) (add_nonneg
+    (Real.exp_pos _).le (mul_nonneg (mul_nonneg (mul_nonneg (by positivity) hK₀)
+      (Real.sqrt_nonneg _)) (Real.exp_pos _).le))) (mul_nonneg (mul_nonneg
+        (Real.rpow_nonneg (by norm_num) _) (Real.exp_pos _).le) (mul_nonneg
+          (mul_nonneg zero_le_two hK₀) (Real.sqrt_nonneg _))))
+  have hexp : ∀ y : ℝ, 0 ≤ y → Real.exp y - 1 ≤ y * Real.exp y := fun y _ ↦ by
+    have h1 := Real.add_one_le_exp (-y)
+    have h2 : Real.exp (-y) * Real.exp y = 1 := by
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    have h3 := mul_le_mul_of_nonneg_right h1 (Real.exp_pos y).le
+    nlinarith
+  refine ⟨a₀, ha₀0, CA + CB, add_nonneg hCA hCB, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
+    hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x ↦ ?_⟩
+  -- the scales
+  set ℓ : ℕ := L * ℓ₁ with hℓdef
+  have : NeZero ℓ := ⟨Nat.mul_ne_zero (NeZero.ne L) (NeZero.ne ℓ₁)⟩
+  have hℓ₁0 : 0 < ℓ₁ := Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
+  have hℓ₁r : (1 : ℝ) ≤ ℓ₁ := by exact_mod_cast hℓ₁0
+  have hℓr : (ℓ : ℝ) = L * ℓ₁ := by simp [ℓ]
+  have hℓ₁ℓ : (ℓ₁ : ℝ) ≤ ℓ := by
+    rw [hℓr]
+    exact le_mul_of_one_le_left (by positivity) hL1
+  set δ := a₀ / ((L : ℝ) * ℓ₁) with hδdef
+  have hδ0 : 0 ≤ δ := div_nonneg ha₀0.le (by positivity)
+  have hδℓ : δ * ℓ = a₀ := by rw [hℓr, hδdef]; field_simp
+  have hδ1 : δ ≤ 1 := div_le_one_of_le₀ (ha₀1.trans (one_le_mul_of_one_le_of_one_le hL1 hℓ₁r))
+    (by positivity)
+  have hψp : ∀ x μ, |ψ (x + p (Pi.single μ 1)) - ψ x| ≤ δ := fun x μ ↦ by
+    rw [hp]
+    exact hψ x μ
+  have hLip := abs_sub_le_mul_sum_abs_of_step p hψp
+  have hblock : ∀ x x', β x = β x' → |ψ x - ψ x'| ≤ a₀ * (n + 1) := by
+    intro x x' hxx'
+    obtain ⟨k₀, -, hk⟩ := hβ x
+    have hx : x ∈ photonCube p k₀ ℓ := by rw [← hk]; simp
+    have hx' : x' ∈ photonCube p k₀ ℓ := by rw [← hk]; simp [hxx']
+    obtain ⟨v, hv, hvs⟩ := exists_eq_add_of_mem_photonCube p hx hx'
+    rw [abs_sub_comm, hv]
+    calc |ψ (x + p v) - ψ x| ≤ δ * ∑ μ, |(v μ : ℝ)| := hLip x v
+      _ ≤ δ * ((n + 1) * ℓ) := mul_le_mul_of_nonneg_left hvs hδ0
+      _ = a₀ * (n + 1) := by rw [← hδℓ]; ring
+  have hext : ∀ x : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+      |ψ (chamberNeighbor p x (Fin.last (n + 1))).1 - ψ x.1| ≤ δ := by
+    intro x
+    rw [chamberNeighbor_last_fst, ← map_zsmul]
+    refine (hLip x.1 _).trans (le_of_eq ?_)
+    have h1 : ∑ ν, |((((x.2.left (x.2.right 0) : ℤ) • Pi.single (x.2.right 0) (1 : ℤ) :
+        Fin (n + 1) → ℤ) ν : ℤ) : ℝ)| = 1 := by
+      rw [sum_eq_single (x.2.right 0)]
+      · rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h <;> simp [h]
+      · intro ν _ hν
+        simp [Pi.single_eq_of_ne hν]
+      · simp
+    rw [h1, mul_one]
+  -- the weighted `L²` bound
+  set Kc := blockedInverseConst w ((L * ℓ₁ : ℕ) : ℝ) m (b / ℓ₁) (κ / ℓ₁) cb with hKcdef
+  have hK : Kc ≤ ℓ₁ * K₀ := blockedInverseConst_le w hw0 hℓ₁0 hm1 hκ hcb
+  have hb' : 0 ≤ b / ℓ₁ := div_nonneg hb (Nat.cast_nonneg _)
+  have hκ' : 0 < κ / ℓ₁ := div_pos hκ (by positivity)
+  have hKc0 : 0 ≤ Kc := hBIC _ _ _ _ hκ'.le
+  have ha : 0 ≤ a₀ * (n + 1) := by positivity
+  have hsmall : Kc * ((Real.exp δ - 1) * cw + 8 * (b / ℓ₁) * (Real.exp (a₀ * (n + 1)) - 1)) ≤
+      1 / 2 := by
+    have e1 : Real.exp δ - 1 ≤ δ * Real.exp 1 :=
+      (hexp δ hδ0).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hδ1) hδ0)
+    have e2 : Real.exp (a₀ * (n + 1)) - 1 ≤ a₀ * (n + 1) * Real.exp (n + 1) :=
+      (hexp _ ha).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
+        (mul_le_of_le_one_left (by positivity) ha₀1)) ha)
+    have hnn : 0 ≤ (Real.exp δ - 1) * cw + 8 * (b / ℓ₁) * (Real.exp (a₀ * (n + 1)) - 1) :=
+      add_nonneg (mul_nonneg (by linarith [Real.one_le_exp hδ0]) hcw)
+        (mul_nonneg (by positivity) (by linarith [Real.one_le_exp ha]))
+    calc _ ≤ (ℓ₁ * K₀) * (δ * Real.exp 1 * cw + 8 * (b / ℓ₁) * (a₀ * (n + 1) *
+          Real.exp (n + 1))) :=
+          mul_le_mul hK (add_le_add (mul_le_mul_of_nonneg_right e1 hcw)
+            (mul_le_mul_of_nonneg_left e2 (by positivity))) hnn (by positivity)
+      _ = X₀ * a₀ := by
+          rw [hX₀def, hδdef]
+          field_simp
+      _ ≤ 1 / 2 := ha₀X
+  have hW := hweighted N p hp β ℓ hβ Γ hΓ hΓΓ β₁ φ₁ hL₁ c (b / ℓ₁) (κ / ℓ₁) hb' hκ' hdisk
+    hfine hcoarse m hm0 ψ δ (a₀ * (n + 1)) hδ0 ha hext (fun x x' h ↦ hblock x x' (hnest x x' h))
+    (fun x x' h ↦ hblock x x' h) hsmall f
+  obtain ⟨-, hU, -⟩ := hL2 N p hp β ℓ hβ Γ hΓ hΓΓ (blockMean (s := s)
+    (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) φ₁)
+    (isHermitian_blockMean _ _) (blockMean_mul_self _ _) hL₁ (kronecker_one_mul_blockMean _ _ Γ)
+    c (b / ℓ₁) (κ / ℓ₁) hb' hκ' hdisk hfine hcoarse m hm0
+  -- the equation
+  set D := chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) with hDdef
+  set Pen := ∑ a, c a • penaltyPiece (1 ⊗ₖ Γ) (blockMean (s := s)
+    (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) φ₁)
+    (blockMean (fun v ↦ β v.1) 1) a with hPendef
+  set F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)
+    (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c with hFdef
+  have hF : F = D + Pen := rfl
+  set v := F⁻¹ *ᵥ f with hvdef
+  have hFv : F *ᵥ v = f := by
+    rw [hvdef, mulVec_mulVec, mul_nonsing_inv F ((isUnit_iff_isUnit_det F).1 hU), one_mulVec]
+  have hDv : D *ᵥ v = f - Pen *ᵥ v := by
+    rw [← hFv, hF, add_mulVec]
+    abel
+  -- the weighted norm
+  set E := diagonal (fun z : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+    (Real.exp (ψ z.1.1) : ℂ)) with hEdef
+  set W := √(∑ z, ‖(E *ᵥ v) z‖ ^ 2) with hWdef
+  have hEn : ∀ (g : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s → ℂ) z,
+      ‖(E *ᵥ g) z‖ = Real.exp (ψ z.1.1) * ‖g z‖ := fun g z ↦ by
+    rw [hEdef, mulVec_diagonal, norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg (Real.exp_pos _).le]
+  have hWpt : ∀ z, Real.exp (ψ z.1.1) * ‖v z‖ ≤ W := fun z ↦ by
+    rw [← hEn]
+    exact (Real.le_sqrt (norm_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _)).2
+      (single_le_sum (f := fun z ↦ ‖(E *ᵥ v) z‖ ^ 2) (fun _ _ ↦ sq_nonneg _) (mem_univ z))
+  have hvpt : ∀ z, ‖v z‖ ≤ Real.exp (-ψ z.1.1) * W := fun z ↦ by
+    calc ‖v z‖ = Real.exp (-ψ z.1.1) * (Real.exp (ψ z.1.1) * ‖v z‖) := by
+          rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+      _ ≤ Real.exp (-ψ z.1.1) * W := mul_le_mul_of_nonneg_left (hWpt z) (Real.exp_pos _).le
+  have hWset : ∀ (T : Finset (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s)) (τ : ℝ),
+      (∀ z ∈ T, τ ≤ ψ z.1.1) → √(∑ z ∈ T, ‖v z‖ ^ 2) ≤ Real.exp (-τ) * W := by
+    intro T τ hT
+    rw [hWdef, ← Real.sqrt_sq (Real.exp_pos (-τ)).le, ← Real.sqrt_mul (sq_nonneg _)]
+    refine Real.sqrt_le_sqrt ?_
+    rw [mul_sum]
+    calc ∑ z ∈ T, ‖v z‖ ^ 2 ≤ ∑ z ∈ T, Real.exp (-τ) ^ 2 * ‖(E *ᵥ v) z‖ ^ 2 :=
+          sum_le_sum fun z hz ↦ by
+            rw [hEn, mul_pow, ← mul_assoc, ← mul_pow, ← Real.exp_add]
+            have h1 : 1 ≤ Real.exp (-τ + ψ z.1.1) := Real.one_le_exp (by linarith [hT z hz])
+            exact le_mul_of_one_le_left (sq_nonneg _) (one_le_pow₀ h1)
+      _ ≤ ∑ z, Real.exp (-τ) ^ 2 * ‖(E *ᵥ v) z‖ ^ 2 :=
+          sum_le_univ_sum_of_nonneg fun _ ↦ by positivity
+  -- the source
+  have hS0 : 0 ≤ S := le_trans (mul_nonneg (Real.exp_pos _).le (norm_nonneg _)) (hS x)
+  have hcard₁ : ∀ x₀ : Fin (n + 1) → ZMod N,
+      #({x' | β₁ x' = β₁ x₀} : Finset _) = ℓ₁ ^ (n + 1) := fun x₀ ↦ by
+    obtain ⟨k₀, hinj, hk⟩ := hβ₁ x₀
+    rw [hk, card_photonCube p hinj]
+  set src : Finset (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) :=
+    {z | β₁ z.1.1 = e} with hsrcdef
+  have hsrc : (#src : ℝ) ≤ (ℓ₁ : ℝ) ^ (n + 1) * O * sS := by
+    rw [hsrcdef, card_filter_chamber_fst_fst (fun x ↦ β₁ x = e)]
+    push_cast
+    refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ hO) hsS
+    by_cases he : ∃ x₀, β₁ x₀ = e
+    · obtain ⟨x₀, rfl⟩ := he
+      exact_mod_cast (hcard₁ x₀).le
+    · have h0 : ({x | β₁ x = e} : Finset (Fin (n + 1) → ZMod N)) = ∅ := by
+        ext x'
+        simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false]
+        exact fun h ↦ he ⟨x', h⟩
+      rw [h0, card_empty, Nat.cast_zero]
+      positivity
+  have hfz : ∀ z, ‖(E *ᵥ f) z‖ ^ 2 ≤ S ^ 2 := fun z ↦ by
+    rw [hEn]
+    exact pow_le_pow_left₀ (mul_nonneg (Real.exp_pos _).le (norm_nonneg _)) (hS z) 2
+  have hfsum : ∑ z, ‖(E *ᵥ f) z‖ ^ 2 ≤ (ℓ₁ : ℝ) ^ (n + 1) * O * sS * S ^ 2 := by
+    have h1 : ∑ z, ‖(E *ᵥ f) z‖ ^ 2 = ∑ z ∈ src, ‖(E *ᵥ f) z‖ ^ 2 := by
+      refine (sum_subset (subset_univ _) fun z _ hz ↦ ?_).symm
+      have hz' : β₁ z.1.1 ≠ e := by simpa [hsrcdef] using hz
+      rw [hEn, hf z hz', norm_zero, mul_zero]
+      norm_num
+    have h2 : ∑ z ∈ src, ‖(E *ᵥ f) z‖ ^ 2 ≤ ∑ _z ∈ src, S ^ 2 := sum_le_sum fun z _ ↦ hfz z
+    rw [h1]
+    refine h2.trans ?_
+    rw [sum_const, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right hsrc (sq_nonneg _)
+  have hWS : W ≤ 2 * (ℓ₁ * K₀) * (√((ℓ₁ : ℝ) ^ (n + 1) * O * sS) * S) := by
+    calc W ≤ 2 * Kc * √(∑ z, ‖(E *ᵥ f) z‖ ^ 2) := hW
+      _ ≤ 2 * (ℓ₁ * K₀) * (√((ℓ₁ : ℝ) ^ (n + 1) * O * sS) * S) := by
+          refine mul_le_mul (by linarith) ?_ (Real.sqrt_nonneg _) (by positivity)
+          calc √(∑ z, ‖(E *ᵥ f) z‖ ^ 2) ≤ √((ℓ₁ : ℝ) ^ (n + 1) * O * sS * S ^ 2) :=
+                Real.sqrt_le_sqrt hfsum
+            _ = √((ℓ₁ : ℝ) ^ (n + 1) * O * sS) * S := by
+                rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hS0]
+  have hE0 : 0 < Real.exp (-ψ x.1.1) := Real.exp_pos _
+  have hgoal : ∀ C' : ℝ, C' ≤ CA + CB → ‖v x‖ ≤ C' * ℓ₁ * Real.exp (-ψ x.1.1) * S →
+      ‖v x‖ ≤ (CA + CB) * ℓ₁ * Real.exp (-ψ x.1.1) * S := fun C' hC' h ↦
+    h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right hC' (Nat.cast_nonneg _)) hE0.le) hS0)
+  by_cases hsmallℓ : ℓ < 32
+  · -- small blocks: the pointwise `L²` bound
+    refine hgoal CA (le_add_of_nonneg_right hCB) ?_
+    have hℓ₁32 : (ℓ₁ : ℝ) ^ (n + 1) ≤ 32 ^ (n + 1) := by
+      refine pow_le_pow_left₀ (Nat.cast_nonneg _) ?_ _
+      have : (ℓ : ℝ) < 32 := by exact_mod_cast hsmallℓ
+      linarith
+    calc ‖v x‖ ≤ Real.exp (-ψ x.1.1) * W := hvpt x
+      _ ≤ Real.exp (-ψ x.1.1) * (2 * (ℓ₁ * K₀) * (√((ℓ₁ : ℝ) ^ (n + 1) * O * sS) * S)) :=
+          mul_le_mul_of_nonneg_left hWS hE0.le
+      _ ≤ Real.exp (-ψ x.1.1) * (2 * (ℓ₁ * K₀) * (√(32 ^ (n + 1) * O * sS) * S)) := by
+          gcongr
+      _ = CA * ℓ₁ * Real.exp (-ψ x.1.1) * S := by
+          rw [hCAdef]
+          ring
+  · -- large blocks: the interior estimate on the covering lattice
+    refine hgoal CB (le_add_of_nonneg_left hCA) ?_
+    have hℓ32 : 32 ≤ ℓ := by omega
+    set r : ℕ := ℓ / 4 with hrdef
+    have hr8 : 8 ≤ r := by omega
+    have hr4 : 4 * r ≤ ℓ := by omega
+    have hr8' : ℓ ≤ 8 * r := by omega
+    have hr2 : 2 * (r + 2) < ℓ := by omega
+    have hrR : ((r + 2 : ℕ) : ℝ) ≤ ℓ := by exact_mod_cast (by omega : r + 2 ≤ ℓ)
+    have hrℓ : (r : ℝ) ≤ ℓ := by exact_mod_cast (by omega : r ≤ ℓ)
+    have hrpos : (0 : ℝ) < r := by exact_mod_cast (by omega : 0 < r)
+    have hr4' : (r : ℝ) ≤ (L : ℝ) * ℓ₁ / 4 := by
+      rw [← hℓr, le_div_iff₀ (by norm_num)]
+      exact_mod_cast (by omega : r * 4 ≤ ℓ)
+    have hℓ₁8 : (ℓ₁ : ℝ) ≤ 8 * r := hℓ₁ℓ.trans (by exact_mod_cast hr8')
+    obtain ⟨k₀, hinj, -⟩ := hβ x.1.1
+    have hNℓ : ℓ ≤ N := le_of_injective_photonCubeSite hp hinj
+    set c₀ : Fin (n + 1) → ℤ := fun i ↦ ((x.1.1 i).val : ℤ) with hc₀def
+    have hc₀ : p c₀ = x.1.1 := by
+      rw [apply_eq_intCast_of_single hp]
+      funext i
+      simp [c₀]
+    have hψz : ∀ (z : Fin (n + 1) → ℤ) (R : ℝ), ‖z - c₀‖ ≤ R → R ≤ ℓ →
+        ψ x.1.1 - (n + 1) ≤ ψ (p z) := by
+      intro z R hz hRℓ
+      have h1 : p z = x.1.1 + p (z - c₀) := by rw [map_sub, hc₀]; abel
+      have h2 : ∑ μ, |(((z - c₀) μ : ℤ) : ℝ)| ≤ (n + 1) * R := by
+        calc ∑ μ, |(((z - c₀) μ : ℤ) : ℝ)| ≤ ∑ _μ : Fin (n + 1), R := sum_le_sum fun μ _ ↦ by
+              have := norm_le_pi_norm (z - c₀) μ
+              rw [Int.norm_eq_abs] at this
+              exact this.trans hz
+          _ = (n + 1) * R := by simp
+      have h3 := hLip x.1.1 (z - c₀)
+      rw [← h1] at h3
+      have hR0 : 0 ≤ R := (norm_nonneg _).trans hz
+      have h4 : δ * ∑ μ, |(((z - c₀) μ : ℤ) : ℝ)| ≤ n + 1 := by
+        calc δ * ∑ μ, |(((z - c₀) μ : ℤ) : ℝ)| ≤ δ * ((n + 1) * ℓ) :=
+              mul_le_mul_of_nonneg_left (h2.trans (mul_le_mul_of_nonneg_left hRℓ
+                (by positivity))) hδ0
+          _ = a₀ * (n + 1) := by rw [← hδℓ]; ring
+          _ ≤ n + 1 := mul_le_of_le_one_left (by positivity) ha₀1
+      have := (abs_le.1 h3).1
+      linarith
+    have hOpos : 0 < O := Nat.cast_pos.2 Fintype.card_pos
+    set N₁ : ℝ := (ℓ₁ : ℝ) ^ (n + 1) * O with hN₁def
+    have hN₁ : 0 < N₁ := by positivity
+    have hcard : ∀ t : Fin (n + 1) → ZMod N,
+        (#({v' : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) | β₁ v'.1 = β₁ t} :
+          Finset _) : ℝ) = N₁ := fun t ↦ by
+      rw [card_filter_chamber_fst (fun x' ↦ β₁ x' = β₁ t), Nat.cast_mul, hcard₁ t]
+      push_cast
+      rfl
+    have hc : ∀ a, ‖c a‖ ≤ b / ℓ₁ := fun a ↦ by
+      have h := hdisk a
+      have h' : ‖c a‖ ^ 2 ≤ b / ℓ₁ * ‖c a‖ :=
+        h.trans (mul_le_mul_of_nonneg_left (Complex.re_le_norm _) hb')
+      by_cases h0 : ‖c a‖ = 0
+      · rw [h0]
+        exact hb'
+      · exact le_of_mul_le_mul_right (by rwa [sq] at h')
+          (lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0))
+    have hW0 : 0 ≤ W := Real.sqrt_nonneg _
+    set Ex := Real.exp (-ψ x.1.1) with hExdef
+    have hEx : 0 < Ex := Real.exp_pos _
+    set H := Real.exp (n + 1) * Ex * S + 4 * (b / ℓ₁) * √(N₁⁻¹) *
+      (Real.exp (2 * (n + 1)) * Ex * W) with hHdef
+    have hH : ∀ y : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s, ‖y.1.1 - c₀‖ < r →
+        ‖∑ᶠ z, chamberDirac (AddMonoidHom.id _) γ w ρ (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) y z *
+          v ((p z.1.1, z.1.2), z.2)‖ ≤ H := by
+      intro y hy
+      rw [finsum_chamberDirac_mul_comp γ w ρ p _ v y,
+        show chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) = D from rfl, hDv]
+      set t : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s :=
+        ((p y.1.1, y.1.2), y.2) with htdef
+      have hψt : ψ x.1.1 - (n + 1) ≤ ψ t.1.1 := hψz y.1.1 r hy.le hrℓ
+      have hft : ‖f t‖ ≤ Real.exp (n + 1) * Ex * S := by
+        calc ‖f t‖ = Real.exp (-ψ t.1.1) * (Real.exp (ψ t.1.1) * ‖f t‖) := by
+              rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+          _ ≤ Real.exp (-ψ t.1.1) * S := mul_le_mul_of_nonneg_left (hS t) (Real.exp_pos _).le
+          _ ≤ Real.exp (n + 1 + -ψ x.1.1) * S :=
+              mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (by linarith)) hS0
+          _ = Real.exp (n + 1) * Ex * S := by rw [Real.exp_add]
+      have hQ : ∀ a, ‖c a * (penaltyPiece (1 ⊗ₖ Γ) (blockMean (s := s)
+          (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) φ₁)
+          (blockMean (fun v ↦ β v.1) 1) a *ᵥ v) t‖ ≤
+          b / ℓ₁ * (√(N₁⁻¹) * (Real.exp (2 * (n + 1)) * Ex * W)) := fun a ↦ by
+        rw [norm_mul]
+        refine mul_le_mul (hc a) ?_ (norm_nonneg _) hb'
+        refine (norm_penaltyPiece_mulVec_apply_le β β₁ hnest φ₁ hL₁ hΓ hΓΓ a v t).trans ?_
+        rw [hcard t.1.1]
+        refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+        refine (hWset _ (ψ x.1.1 - 2 * (n + 1)) fun z hz ↦ ?_).trans (le_of_eq ?_)
+        · simp only [mem_filter, mem_univ, true_and] at hz
+          have h1 := (abs_le.1 (hblock _ _ hz)).1
+          have h2 : a₀ * (n + 1) ≤ n + 1 := mul_le_of_le_one_left (by positivity) ha₀1
+          linarith
+        · rw [hExdef, ← Real.exp_add]
+          ring_nf
+      have hpen : ‖(Pen *ᵥ v) t‖ ≤ 4 * (b / ℓ₁) * √(N₁⁻¹) * (Real.exp (2 * (n + 1)) * Ex * W) := by
+        rw [hPendef, sum_mulVec, Finset.sum_apply]
+        simp only [smul_mulVec, Pi.smul_apply, smul_eq_mul]
+        refine (norm_sum_le _ _).trans ((sum_le_sum fun a _ ↦ hQ a).trans (le_of_eq ?_))
+        rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_bool, nsmul_eq_mul]
+        push_cast
+        ring
+      calc ‖(f - Pen *ᵥ v) t‖ ≤ ‖f t‖ + ‖(Pen *ᵥ v) t‖ := by
+            rw [Pi.sub_apply]
+            exact norm_sub_le _ _
+        _ ≤ H := add_le_add hft hpen
+    -- the interior estimate at the lift of `x`
+    have hm1' : m ≤ 1 := hm1.trans (div_le_one_of_le₀ hℓ₁r (by positivity))
+    set x' : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s := ((c₀, x.1.2), x.2) with hx'def
+    have hx' : ‖x'.1.1 - c₀‖ ≤ (r : ℝ) / 4 := by
+      rw [hx'def, sub_self, norm_zero]
+      positivity
+    have hI := hint m hm0 hm1' c₀ r hr8 (fun z ↦ v ((p z.1.1, z.1.2), z.2)) H hH x' hx'
+    have hvx : v ((p x'.1.1, x'.1.2), x'.2) = v x := by rw [hx'def, hc₀]
+    simp only [hvx] at hI
+    -- the box
+    have hbox : √(∑ z ∈ chamberBox s c₀ (r + 2), ‖v ((p z.1.1, z.1.2), z.2)‖ ^ 2) ≤
+        Real.exp (n + 1) * Ex * W := by
+      set lift : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s →
+          ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s :=
+        fun z ↦ ((p z.1.1, z.1.2), z.2) with hliftdef
+      have hinj : Set.InjOn lift (chamberBox s c₀ (r + 2)) := by
+        intro z hz z' hz' hzz
+        simp only [hliftdef, Prod.mk.injEq] at hzz
+        obtain ⟨⟨h1, h2⟩, h3⟩ := hzz
+        have hb1 := mem_chamberBox.1 hz
+        have hb2 := mem_chamberBox.1 hz'
+        have hzz1 : z.1.1 = z'.1.1 := by
+          funext i
+          have hi : ((z.1.1 i : ℤ) : ZMod N) = ((z'.1.1 i : ℤ) : ZMod N) := by
+            have := congrFun h1 i
+            rwa [apply_eq_intCast_of_single hp, apply_eq_intCast_of_single hp] at this
+          have hdvd : (N : ℤ) ∣ z.1.1 i - z'.1.1 i :=
+            (ZMod.intCast_zmod_eq_zero_iff_dvd _ N).1 (by push_cast; rw [hi, sub_self])
+          have a1 := norm_le_pi_norm (z.1.1 - c₀) i
+          have a2 := norm_le_pi_norm (z'.1.1 - c₀) i
+          rw [Int.norm_eq_abs] at a1 a2
+          have b1 : |(z.1.1 - c₀) i| ≤ ((r + 2 : ℕ) : ℤ) := by
+            exact_mod_cast a1.trans hb1
+          have b2 : |(z'.1.1 - c₀) i| ≤ ((r + 2 : ℕ) : ℤ) := by
+            exact_mod_cast a2.trans hb2
+          simp only [Pi.sub_apply] at b1 b2
+          have habs : |z.1.1 i - z'.1.1 i| < N := by
+            rw [abs_lt]
+            obtain ⟨b1l, b1u⟩ := abs_le.1 b1
+            obtain ⟨b2l, b2u⟩ := abs_le.1 b2
+            push_cast at b1l b1u b2l b2u
+            constructor <;> omega
+          exact sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd hdvd habs)
+        exact Prod.ext (Prod.ext hzz1 h2) h3
+      have hsum : ∑ z ∈ chamberBox s c₀ (r + 2), ‖v ((p z.1.1, z.1.2), z.2)‖ ^ 2 =
+          ∑ z' ∈ (chamberBox s c₀ (r + 2)).image lift, ‖v z'‖ ^ 2 :=
+        (sum_image (f := fun z' ↦ ‖v z'‖ ^ 2) hinj).symm
+      rw [hsum]
+      refine (hWset _ (ψ x.1.1 - (n + 1)) fun z' hz' ↦ ?_).trans (le_of_eq ?_)
+      · obtain ⟨z, hz, rfl⟩ := mem_image.1 hz'
+        exact hψz z.1.1 _ (mem_chamberBox.1 hz) hrR
+      · rw [hExdef, ← Real.exp_add]
+        ring_nf
+    -- the final arithmetic
+    have hRl := rpow_neg_mul_sqrt_pow_le (n := n) hrpos (Nat.cast_nonneg ℓ₁) hℓ₁8
+    refine (hI.trans (sup_bound_arith hCint0 (Nat.cast_nonneg L) hr4'
+      (by positivity : (0 : ℝ) < ℓ₁) hOpos hb hK₀ hEx.le hS0 hW0 (Real.exp_pos _).le
+      (Real.exp_pos _).le (Real.rpow_nonneg hrpos.le _) hRl hHdef hWS hbox)).trans (le_of_eq ?_)
+    rw [hCBdef, hExdef]
+
+end SupBound
 
 end AffineSignedPerm
