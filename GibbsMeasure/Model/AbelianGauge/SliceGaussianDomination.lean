@@ -18,7 +18,10 @@ each coordinate direction `μ` is a time direction: `X ≅ ℤ/m_μ × ∏_{j} �
 `-1` (`pullbackLinkField_cubicBackground`). The external-field trace of the chamber fermions
 (`integral_exp_mul_det_chamberDirac_eq_trace`) then gives [LP] `eq:slab-external-trace` on `X`
 (`toReal_shiftedPartition_eq_trace`), the hypothesis `htr` of
-`isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq`.
+`isGaussianDominated_map_fieldStrength_chamberLaw_of_trace_eq`, and hence the coordinate Gaussian
+domination of the photon–chamber-fermion law with all flux sectors
+(`isGaussianDominated_map_fieldStrength_chamberLaw_cubicBackground`, [LP] Proposition
+`thm:slab-gaussian`).
 
 ## References
 
