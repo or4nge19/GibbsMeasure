@@ -223,6 +223,25 @@ theorem constantLink_zero {X : Type*} :
   funext b
   simp [constantLink]
 
+/-- **The chamber Poincaré constant** `C_P = 1/(8 c_*) + 1/λ_int`,
+`c_* = min(w_{n+1}, λ_int) / (6 (n + 1))` (FBM1 (chamber-poincare)). -/
+def chamberPoincareConst (w : Fin (n + 2) → ℝ) : ℝ :=
+  1 / (8 * (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1)))) + (internalGap w)⁻¹
+
+omit [DecidableEq s] [Fintype s] in
+theorem chamberPoincareConst_nonneg (hw0 : ∀ i, 0 < w i) : 0 ≤ chamberPoincareConst w := by
+  have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
+  have : 0 < min (w (Fin.last (n + 1))) (internalGap w) := lt_min (hw0 _) hlam
+  unfold chamberPoincareConst
+  positivity
+
+/-- **The constant of the blocked inverse bound**, `A + √B` with
+`A = κ⁻¹ + 2 C_P ℓ² (√m + √b)² / c_b` and `B = 2 C_P ℓ² / c_b` (FBM1's `L C_I` in lattice
+units). -/
+def blockedInverseConst (w : Fin (n + 2) → ℝ) (ℓ m b κ cb : ℝ) : ℝ :=
+  κ⁻¹ + 2 * (chamberPoincareConst w * ℓ ^ 2) * (√m + √b) ^ 2 / cb +
+    √(2 * (chamberPoincareConst w * ℓ ^ 2) / cb)
+
 /-- **FBM1 Proposition 3.1, the `L²` bound** (`prop:zero-blocked-inverse`): on the torus
 `X = (ℤ/N)^(n+1)` at zero connection, with lattice mass `m ≥ 0`, `L`-blocks the embedded cubes
 of side `ℓ` of a partition `β` (`Π_L` their mean), a fine mean `Π₁ ≥ Π_L`, a spin involution `Γ`
@@ -250,14 +269,15 @@ theorem exists_isUnit_and_l2_opNorm_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
       ∀ (c : Bool × Bool → ℂ) (b κ : ℝ), 0 ≤ b → 0 < κ → (∀ a, ‖c a‖ ^ 2 ≤ b * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m →
+      (∀ f, √(∑ a, ‖f a‖ ^ 2) ≤ blockedInverseConst w ℓ m b κ cb *
+        √(∑ a, ‖(blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ) P₁
+          (blockMean (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1) c
+            *ᵥ f) a‖ ^ 2)) ∧
       IsUnit (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ) P₁
           (blockMean (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1) c) ∧
         ‖(blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ) P₁
           (blockMean (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1) c)⁻¹‖
-          ≤ κ⁻¹ + 2 * ((1 / (8 * (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1)))) +
-              (internalGap w)⁻¹) * ℓ ^ 2) * (√m + √b) ^ 2 / cb +
-            √(2 * ((1 / (8 * (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1)))) +
-              (internalGap w)⁻¹) * ℓ ^ 2) / cb) := by
+          ≤ blockedInverseConst w ℓ m b κ cb := by
   obtain ⟨cb, hcb, hcoer⟩ :=
     exists_pos_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq hγ hγγ hw hρ hw0
   refine ⟨cb, hcb, fun N _ p hp β ℓ _ hβ Γ hΓ hΓΓ P₁ hP₁ hP₁₁ hL₁ hS₁ c b κ hb hκ hdisk hfine
@@ -266,12 +286,8 @@ theorem exists_isUnit_and_l2_opNorm_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
     β v.1) 1
   set S : Matrix (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s)
     (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ := 1 ⊗ₖ Γ
-  set CP := 1 / (8 * (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1)))) +
-    (internalGap w)⁻¹
-  have hCP : 0 ≤ CP := by
-    have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
-    have : 0 < min (w (Fin.last (n + 1))) (internalGap w) := lt_min (hw0 _) hlam
-    positivity
+  set CP := chamberPoincareConst w
+  have hCP : 0 ≤ CP := chamberPoincareConst_nonneg w hw0
   set D₀ := chamberDirac p γ w ρ (0 + ρ / 2 * ∑ i, w i) (fun _ ↦ 1)
   set Pen := ∑ a, c a • penaltyPiece S P₁ PL a
   set F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) S P₁ PL c
@@ -297,6 +313,7 @@ theorem exists_isUnit_and_l2_opNorm_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
     (re_star_dotProduct_self v).symm
   set A := κ⁻¹ + 2 * (CP * ℓ ^ 2) * (√m + √b) ^ 2 / cb
   set Bc := 2 * (CP * ℓ ^ 2) / cb
+  have hK : blockedInverseConst w ℓ m b κ cb = A + √Bc := rfl
   have hCPl : 0 ≤ CP * ℓ ^ 2 := mul_nonneg hCP (sq_nonneg _)
   have hA0 : 0 ≤ A := add_nonneg (inv_nonneg.2 hκ.le)
     (div_nonneg (mul_nonneg (mul_nonneg zero_le_two hCPl) (sq_nonneg _)) hcb.le)
@@ -433,8 +450,8 @@ theorem exists_isUnit_and_l2_opNorm_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
     funext a
     exact sub_eq_zero.1 (this a)
   have hunit : IsUnit F := mulVec_injective_iff_isUnit.1 hinj
-  refine ⟨hunit, l2_opNorm_le_of_sum_norm_mulVec_sq_le (add_nonneg hA0 (Real.sqrt_nonneg _))
-    fun v ↦ ?_⟩
+  refine ⟨fun f ↦ hK ▸ hbound f, hunit, hK ▸ l2_opNorm_le_of_sum_norm_mulVec_sq_le
+    (add_nonneg hA0 (Real.sqrt_nonneg _)) fun v ↦ ?_⟩
   have hFv : F *ᵥ (F⁻¹ *ᵥ v) = v := by
     rw [mulVec_mulVec, mul_nonsing_inv F ((isUnit_iff_isUnit_det F).1 hunit), one_mulVec]
   have h := hbound (F⁻¹ *ᵥ v)
