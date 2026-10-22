@@ -462,6 +462,11 @@ public import GibbsMeasure.Model.LatticeGauge.LatticeIsometry
 public import GibbsMeasure.Model.LatticeGauge.TorusTransfer
 public import GibbsMeasure.Model.LatticeGauge.TorusMirror
 public import GibbsMeasure.Model.LatticeGauge.TorusTrace
+public import GibbsMeasure.Model.LatticeGauge.MirrorSource
+public import GibbsMeasure.Model.LatticeGauge.VolumeTransfer
+public import GibbsMeasure.Model.LatticeGauge.VolumeTransferFace
+public import GibbsMeasure.Model.LatticeGauge.VolumeTransferPlacement
+public import GibbsMeasure.Model.LatticeGauge.TorusPressure
 public import GibbsMeasure.Model.LatticeGauge.AdaptedTorus
 public import GibbsMeasure.Model.LatticeGauge.DiagonalReflectionPositivity
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.IntegrationByParts
@@ -531,6 +536,8 @@ public import GibbsMeasure.Mathlib.Algebra.Group.MixedFwdDiff
 public import GibbsMeasure.Mathlib.Analysis.Complex.Polydisc
 public import GibbsMeasure.Mathlib.Analysis.Complex.WeightedBall
 public import GibbsMeasure.Mathlib.Analysis.Complex.Counterterm
+public import GibbsMeasure.Mathlib.Data.Nat.PowUpdate
+public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength.TreeGraph
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Family
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Animal
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube

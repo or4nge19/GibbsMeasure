@@ -22,8 +22,9 @@ graph `addCayley (range fun i => Pi.single i 1)` of `ι → ℤ` (the *wall grap
   `d(X) := treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X)`
 
 is Bałaban's linear size `d_j` of the localization domain `X` (CMP 109, p. 257), with the cube side
-`M` as unit of length and the infimum taken over connected networks (`treeLength`; a tree graph
-is one, so lower bounds on `d(X)` hold for Bałaban's tree-graph infimum). With `d = #ι`:
+`M` as unit of length and the infimum taken over connected networks (`treeLength`), which is
+Bałaban's infimum over tree graphs (`treeGraphLength_eq_treeLength`, the cubes being finitely
+many). With `d = #ι`:
 
 * **volume bound** (corrected form of CMP 116 (1.28), (2.30); [CA] I lem-tree-cubes):
   `card_le_three_pow_mul_treeLength_add_one`: `#X ≤ 3ᵈ (d(X) + 1)`, for every `X` (and any ambient
