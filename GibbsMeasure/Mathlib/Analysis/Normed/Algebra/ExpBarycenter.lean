@@ -237,6 +237,23 @@ theorem eventually_localLog_units_conj (g : Aˣ) :
   filter_upwards [hc, hright] with a ha hr
   rwa [exp_units_conj, hr] at ha
 
+/-- **The local logarithm commutes with conjugation by a unit near `1`**, jointly in the unit
+and the element: if `u → 1`, `u⁻¹ → 1` and `a → 1` along a filter, then eventually
+`log (u a u⁻¹) = u (log a) u⁻¹`. -/
+theorem eventually_localLog_units_conj_of_tendsto {α : Type*} {l : Filter α} {u : α → Aˣ}
+    {a : α → A} (hu : Tendsto (fun x ↦ (u x : A)) l (𝓝 1))
+    (hu' : Tendsto (fun x ↦ (((u x)⁻¹ : Aˣ) : A)) l (𝓝 1)) (ha : Tendsto a l (𝓝 1)) :
+    ∀ᶠ x in l, localLog 𝕂 A (u x * a x * ↑(u x)⁻¹) = u x * localLog 𝕂 A (a x) * ↑(u x)⁻¹ := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ 𝕂 A
+  obtain ⟨han, h0, -, hleft, hright⟩ := localLog_spec 𝕂 A
+  have hL : Tendsto (fun x ↦ localLog 𝕂 A (a x)) l (𝓝 0) := by
+    simpa [Function.comp_def, h0] using han.continuousAt.tendsto.comp ha
+  have hc : Tendsto (fun x ↦ (u x : A) * localLog 𝕂 A (a x) * ↑(u x)⁻¹) l (𝓝 0) := by
+    simpa using (hu.mul hL).mul hu'
+  filter_upwards [hc.eventually hleft, ha.eventually hright] with x h₁ h₂
+  conv_lhs => rw [← h₂, ← exp_units_conj]
+  exact h₁
+
 variable (𝕂 A) in
 /-- **A local logarithm**: `exp` has derivative `id` at `0`, so it has an analytic local inverse
 `log` near `1` with derivative `id` (inverse function theorem). -/
