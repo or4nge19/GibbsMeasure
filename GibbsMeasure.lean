@@ -964,3 +964,13 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceCoordinates
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceCovariance
 public import GibbsMeasure.Mathlib.Analysis.Complex.CauchyIntegral
 public import GibbsMeasure.Mathlib.Analysis.Complex.CauchyIntegral.VerticalShift
+public import GibbsMeasure.Model.AbelianGauge.ZeroFluxConfiguration
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.SingularValuesResolvent
+public import GibbsMeasure.Mathlib.Analysis.Matrix.LogDetDeriv
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.OperatorValued
+public import GibbsMeasure.Mathlib.Analysis.Convolution.Young
+public import GibbsMeasure.Mathlib.Analysis.Fourier.ProductConvolution
+public import GibbsMeasure.Mathlib.Analysis.Calculus.IteratedDeriv.LogJet
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MultiplierSandwich
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Yukawa
+public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracResolvent
