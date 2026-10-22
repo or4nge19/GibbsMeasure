@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.TorusTrace
 public import GibbsMeasure.Model.LatticeGauge.CellGeometry
+public import GibbsMeasure.Mathlib.Algebra.Order.Floor.MirrorFold
 
 /-!
 # The mirror-periodised source
@@ -21,6 +22,10 @@ off the open cell:
 * `mirrorPeriodise_update_two_mul_sub` (**(M1)**): `W ∘ θ_{μ,j} = conj W`;
 * `mirrorPeriodise_eq_zero_of_mul` (**(M2)**): `W` vanishes on the hyperplanes `{x_μ ∈ aℤ}`, in
   particular at the barycentres of the plaquettes crossing them;
+* `mirrorPeriodise_eq_gridPeriodise_add_conj`: **`W` is the grid periodisation**
+  `EuclideanSpace.gridPeriodise` of [Y] §3.5 over the cells of even parity plus the conjugate of
+  the one over the cells of odd parity (for `w` periodic and vanishing off the cells `≡ 0`); for a
+  real `w` it is the grid periodisation over all the cells (`mirrorPeriodise_eq_gridPeriodise`);
 * `periodisedWeight_rectBarycentre`: on every cubic torus `(ℤ/2Nℓ)^{d+1}` of spacing `ε`, with the
   cells of side `ℓ` and `a = εℓ`, `W` read at the barycentres is the lattice periodisation
   `periodisedWeight ℓ 0` of `w` read at the barycentres: the chessboard copies of [Y] Lemma 3.12
@@ -41,82 +46,7 @@ open scoped ComplexConjugate
 
 namespace LatticeGauge
 
-/-! ### The tent map -/
-
-/-- **The tent map** of `ℝ` onto `[0, a]`: on `[a k, a (k + 1)]`, `k = ⌊t / a⌋`, the translation
-`t - a k` for even `k` and the reflection `a (k + 1) - t` for odd `k`. -/
-def mirrorFold (a t : ℝ) : ℝ :=
-  if Even ⌊t / a⌋ then t - a * ⌊t / a⌋ else a * (⌊t / a⌋ + 1) - t
-
 variable {a : ℝ}
-
-theorem floor_div_eq_of_mem (ha : 0 < a) {t : ℝ} {k : ℤ} (h₁ : a * k ≤ t) (h₂ : t < a * (k + 1)) :
-    ⌊t / a⌋ = k := by
-  rw [Int.floor_eq_iff, le_div_iff₀ ha, div_lt_iff₀ ha]
-  constructor <;> linarith
-
-theorem mirrorFold_of_mem (ha : 0 < a) {t : ℝ} {k : ℤ} (h₁ : a * k ≤ t) (h₂ : t < a * (k + 1)) :
-    mirrorFold a t = if Even k then t - a * k else a * (k + 1) - t := by
-  rw [mirrorFold, floor_div_eq_of_mem ha h₁ h₂]
-
-theorem mirrorFold_mem_Icc (ha : 0 < a) (t : ℝ) : mirrorFold a t ∈ Icc 0 a := by
-  have h₁ := Int.floor_le (t / a)
-  have h₂ := Int.lt_floor_add_one (t / a)
-  rw [le_div_iff₀ ha] at h₁
-  rw [div_lt_iff₀ ha] at h₂
-  unfold mirrorFold
-  split_ifs <;> constructor <;> nlinarith
-
-/-- On the multiples of `a`, the tent map takes the value `0` or `a`. -/
-theorem mirrorFold_mul (ha : 0 < a) (k : ℤ) :
-    mirrorFold a (a * k) = 0 ∨ mirrorFold a (a * k) = a := by
-  rw [mirrorFold_of_mem ha le_rfl (by nlinarith)]
-  split_ifs
-  · exact .inl (sub_self _)
-  · exact .inr (by ring)
-
-/-- Off the multiples of `a`, the reflection `t ↦ 2ja - t` moves `⌊t / a⌋` to
-`2j - ⌊t / a⌋ - 1`. -/
-theorem floor_two_mul_sub_div (ha : 0 < a) (j : ℤ) {t : ℝ} (ht : ∀ k : ℤ, t ≠ a * k) :
-    ⌊(2 * j * a - t) / a⌋ = 2 * j - ⌊t / a⌋ - 1 := by
-  set k := ⌊t / a⌋
-  have h₁ : a * k ≤ t := by have := Int.floor_le (t / a); rw [le_div_iff₀ ha] at this; linarith
-  have h₂ : t < a * (k + 1) := by
-    have := Int.lt_floor_add_one (t / a); rw [div_lt_iff₀ ha] at this; linarith
-  have h₁' : a * k < t := lt_of_le_of_ne h₁ (ht k).symm
-  refine floor_div_eq_of_mem ha ?_ ?_ <;> push_cast <;> linarith
-
-/-- **The tent map is invariant under the reflections** `t ↦ 2ja - t`. -/
-theorem mirrorFold_two_mul_sub (ha : 0 < a) (j : ℤ) (t : ℝ) :
-    mirrorFold a (2 * j * a - t) = mirrorFold a t := by
-  by_cases ht : ∃ k : ℤ, t = a * k
-  · obtain ⟨k, rfl⟩ := ht
-    rw [show 2 * (j : ℝ) * a - a * k = a * ((2 * j - k : ℤ) : ℝ) by push_cast; ring,
-      mirrorFold_of_mem ha le_rfl (by nlinarith), mirrorFold_of_mem ha le_rfl (by nlinarith)]
-    have hpar : Even (2 * j - k) ↔ Even k := by
-      rw [Int.even_sub, iff_true_intro (even_two_mul j), true_iff]
-    by_cases hk : Even k
-    · rw [ite_eq_left (hpar.2 hk), ite_eq_left hk]
-      ring
-    · rw [ite_eq_right (fun h ↦ hk (hpar.1 h)), ite_eq_right hk]
-      push_cast
-      ring
-  · push Not at ht
-    set k := ⌊t / a⌋ with hk
-    have h₁ : a * k ≤ t := by have := Int.floor_le (t / a); rw [le_div_iff₀ ha] at this; linarith
-    have h₂ : t < a * (k + 1) := by
-      have := Int.lt_floor_add_one (t / a); rw [div_lt_iff₀ ha] at this; linarith
-    have hf := floor_two_mul_sub_div ha j ht
-    rw [mirrorFold, mirrorFold, hf, ← hk]
-    have hpar : Even (2 * j - k - 1) ↔ ¬ Even k := by
-      rw [Int.even_sub_one, Int.even_sub, iff_true_intro (even_two_mul j), true_iff]
-    by_cases hk' : Even k
-    · rw [ite_eq_right (fun h ↦ hpar.1 h hk'), ite_eq_left hk']
-      push_cast
-      ring
-    · rw [ite_eq_left (hpar.2 hk'), ite_eq_right hk']
-      push_cast
-      ring
 
 /-! ### The mirror periodisation -/
 
@@ -185,6 +115,147 @@ theorem mirrorPeriodise_update_two_mul_sub [DecidableEq ι] (ha : 0 < a)
         rw [Int.even_add]
         exact ⟨fun h ↦ absurd h he, fun h ↦ absurd h hodd⟩
       rw [ite_eq_left this, ite_eq_right he, Complex.conj_conj]
+
+/-! ### The mirror periodisation is the grid periodisation -/
+
+section Grid
+
+variable {N : ℕ} [NeZero N]
+
+/-- The representative of `k mod 2N`: `(k mod 2N).val = k - 2N (k / 2N)`. -/
+theorem val_intCast_eq_sub (k : ℤ) :
+    (((k : ZMod (2 * N)).val : ℕ) : ℤ) = k - 2 * N * (k / ((2 * N : ℕ) : ℤ)) := by
+  rw [ZMod.val_intCast, Int.emod_def]
+  push_cast
+  ring
+
+/-- `k mod 2N` has the parity of `k`. -/
+theorem even_val_intCast_iff (k : ℤ) : Even ((k : ZMod (2 * N)).val) ↔ Even k := by
+  rw [← Int.even_coe_nat, val_intCast_eq_sub, Int.even_sub]
+  have h2 : Even (2 * (N : ℤ) * (k / ((2 * N : ℕ) : ℤ))) := (even_two_mul _).mul_right _
+  simp only [h2, iff_true]
+
+/-- **The cell map onto the cell `0` is the tent map, up to periods**: the coordinate of the map
+carrying the cell `⌊t / a⌋ mod 2N` onto the cell `0` is `mirrorFold a t + 2Na m`. -/
+theorem exists_gridCellCoord_eq_mirrorFold (a t : ℝ) :
+    ∃ m : ℤ, EuclideanSpace.gridCellCoord a ((⌊t / a⌋ : ℤ) : ZMod (2 * N)) 0 t =
+      mirrorFold a t + 2 * N * a * m := by
+  set k := ⌊t / a⌋
+  have h0 : (0 : ZMod (2 * N)) - (k : ZMod (2 * N)) = ((-k : ℤ) : ZMod (2 * N)) := by
+    push_cast
+    ring
+  have hpar : Even ((0 - (k : ZMod (2 * N))).val) ↔ Even k := by
+    rw [h0, even_val_intCast_iff, even_neg]
+  unfold EuclideanSpace.gridCellCoord mirrorFold
+  rw [ZMod.val_zero]
+  by_cases he : Even k
+  · rw [ite_eq_left (hpar.2 he), ite_eq_left he]
+    refine ⟨-(-k / ((2 * N : ℕ) : ℤ)), ?_⟩
+    have hv : (((0 - (k : ZMod (2 * N))).val : ℕ) : ℝ) =
+        ((-k - 2 * N * (-k / ((2 * N : ℕ) : ℤ)) : ℤ) : ℝ) := by
+      rw [h0]
+      exact_mod_cast val_intCast_eq_sub (N := N) (-k)
+    rw [hv]
+    push_cast
+    ring
+  · rw [ite_eq_right (fun h ↦ he (hpar.1 h)), ite_eq_right he]
+    refine ⟨-(k / ((2 * N : ℕ) : ℤ)), ?_⟩
+    have hv : (((k : ZMod (2 * N)).val : ℕ) : ℝ) =
+        ((k - 2 * N * (k / ((2 * N : ℕ) : ℤ)) : ℤ) : ℝ) := by
+      exact_mod_cast val_intCast_eq_sub (N := N) k
+    rw [hv]
+    push_cast
+    ring
+
+open Classical in
+/-- **The mirror periodisation is the grid periodisation, conjugated on the odd cells** ([Y] (6.13)
+and the cell-reflection group of [Y] §3.5 are one object). For `w` of period `2Na` in every
+coordinate and vanishing off the open cells `≡ 0 (mod 2N)`, `mirrorPeriodise a w` is the sum of the
+copies `w ∘ ω_c⁻¹` (`ω_c⁻¹ = gridCellMap a c 0`) over the cells `c` with `∑_μ c_μ` even, plus the
+conjugate of the sum over the cells with `∑_μ c_μ` odd. -/
+theorem mirrorPeriodise_eq_gridPeriodise_add_conj (ha : 0 < a) {w : EuclideanSpace ℝ ι → ℂ}
+    (hw : ∀ x ∉ EuclideanSpace.gridOpenCell a (0 : ι → ZMod (2 * N)), w x = 0)
+    (hper : ∀ x (m : ι → ℤ), w (x + WithLp.toLp 2 (fun μ ↦ 2 * N * a * m μ)) = w x)
+    (x : ι → ℝ) :
+    mirrorPeriodise a (fun y ↦ w (WithLp.toLp 2 y)) x =
+      EuclideanSpace.gridPeriodise a 0
+          (Finset.univ.filter fun c : ι → ZMod (2 * N) ↦ Even (∑ μ, (c μ).val)) w
+          (WithLp.toLp 2 x) +
+        conj (EuclideanSpace.gridPeriodise a 0
+          (Finset.univ.filter fun c : ι → ZMod (2 * N) ↦ ¬ Even (∑ μ, (c μ).val)) w
+          (WithLp.toLp 2 x)) := by
+  by_cases hx : WithLp.toLp 2 x ∈ EuclideanSpace.gridPlanes a
+  · rw [EuclideanSpace.gridPeriodise_eq_zero_of_mem_gridPlanes ha hw hx,
+      EuclideanSpace.gridPeriodise_eq_zero_of_mem_gridPlanes ha hw hx, map_zero, add_zero]
+    obtain ⟨μ, k, hk⟩ := hx
+    change x μ = a * k at hk
+    have h0 : w (WithLp.toLp 2 fun ν ↦ mirrorFold a (x ν)) = 0 := by
+      refine hw _ (EuclideanSpace.not_mem_gridOpenCell_of_mem_gridPlanes ha ?_ _)
+      rcases mirrorFold_mul ha k with h | h
+      · exact ⟨μ, 0, by change mirrorFold a (x μ) = _; rw [hk, h]; simp⟩
+      · exact ⟨μ, 1, by change mirrorFold a (x μ) = _; rw [hk, h]; simp⟩
+    unfold mirrorPeriodise
+    split_ifs <;> simp [h0]
+  · set c : ι → ZMod (2 * N) := fun μ ↦ ((⌊x μ / a⌋ : ℤ) : ZMod (2 * N))
+    have hxc : WithLp.toLp 2 x ∈ EuclideanSpace.gridOpenCell a c := by
+      intro μ
+      refine ⟨⌊x μ / a⌋, rfl, ?_, ?_⟩
+      · have h1 : a * ⌊x μ / a⌋ ≤ x μ := by
+          have := Int.floor_le (x μ / a)
+          rw [le_div_iff₀ ha] at this
+          linarith
+        exact lt_of_le_of_ne h1 fun h ↦ hx ⟨μ, ⌊x μ / a⌋, h.symm⟩
+      · have := Int.lt_floor_add_one (x μ / a)
+        rw [div_lt_iff₀ ha] at this
+        change x μ < _
+        linarith
+    choose m hm using fun μ ↦ exists_gridCellCoord_eq_mirrorFold (N := N) a (x μ)
+    have hcopy : w (EuclideanSpace.gridCellMap a c 0 (WithLp.toLp 2 x)) =
+        w (WithLp.toLp 2 fun μ ↦ mirrorFold a (x μ)) := by
+      rw [← hper (WithLp.toLp 2 fun μ ↦ mirrorFold a (x μ)) m]
+      congr 1
+      ext μ
+      simp only [EuclideanSpace.gridCellMap_apply, PiLp.add_apply, Pi.zero_apply]
+      exact hm μ
+    have hpar : Even (∑ μ, (c μ).val) ↔ Even (∑ μ, ⌊x μ / a⌋) := by
+      rw [← Int.even_coe_nat, Nat.cast_sum]
+      simp only [c, val_intCast_eq_sub, Finset.sum_sub_distrib, ← Finset.mul_sum]
+      rw [Int.even_sub]
+      have h2 : Even (2 * (N : ℤ) * ∑ μ, ⌊x μ / a⌋ / ((2 * N : ℕ) : ℤ)) :=
+        (even_two_mul _).mul_right _
+      simp only [h2, iff_true]
+    rw [EuclideanSpace.gridPeriodise_eq_of_mem ha hw hxc,
+      EuclideanSpace.gridPeriodise_eq_of_mem ha hw hxc, hcopy]
+    unfold mirrorPeriodise
+    by_cases he : Even (∑ μ, ⌊x μ / a⌋)
+    · have h₁ : c ∈ Finset.univ.filter fun c : ι → ZMod (2 * N) ↦ Even (∑ μ, (c μ).val) :=
+        Finset.mem_filter.2 ⟨Finset.mem_univ _, hpar.2 he⟩
+      have h₂ : c ∉ Finset.univ.filter fun c : ι → ZMod (2 * N) ↦ ¬ Even (∑ μ, (c μ).val) :=
+        fun h ↦ (Finset.mem_filter.1 h).2 (hpar.2 he)
+      rw [ite_eq_left h₁, ite_eq_right h₂, ite_eq_left he, map_zero, add_zero]
+    · have h₁ : c ∉ Finset.univ.filter fun c : ι → ZMod (2 * N) ↦ Even (∑ μ, (c μ).val) :=
+        fun h ↦ he (hpar.1 (Finset.mem_filter.1 h).2)
+      have h₂ : c ∈ Finset.univ.filter fun c : ι → ZMod (2 * N) ↦ ¬ Even (∑ μ, (c μ).val) :=
+        Finset.mem_filter.2 ⟨Finset.mem_univ _, fun h ↦ he (hpar.1 h)⟩
+      rw [ite_eq_right h₁, ite_eq_left h₂, ite_eq_right he, zero_add]
+
+open Classical in
+/-- **For a real source the two periodisations coincide**: if `conj ∘ w = w`, then
+`mirrorPeriodise a w` is the grid periodisation over all the cells. -/
+theorem mirrorPeriodise_eq_gridPeriodise (ha : 0 < a) {w : EuclideanSpace ℝ ι → ℂ}
+    (hw : ∀ x ∉ EuclideanSpace.gridOpenCell a (0 : ι → ZMod (2 * N)), w x = 0)
+    (hper : ∀ x (m : ι → ℤ), w (x + WithLp.toLp 2 (fun μ ↦ 2 * N * a * m μ)) = w x)
+    (hreal : ∀ x, conj (w x) = w x) (x : ι → ℝ) :
+    mirrorPeriodise a (fun y ↦ w (WithLp.toLp 2 y)) x =
+      EuclideanSpace.gridPeriodise a 0 (Finset.univ : Finset (ι → ZMod (2 * N))) w
+        (WithLp.toLp 2 x) := by
+  rw [mirrorPeriodise_eq_gridPeriodise_add_conj ha hw hper x]
+  unfold EuclideanSpace.gridPeriodise
+  rw [map_sum]
+  simp only [hreal]
+  exact Finset.sum_filter_add_sum_filter_not _ _ _
+
+end Grid
 
 /-! ### The lattice periodisation is the mirror periodisation -/
 
