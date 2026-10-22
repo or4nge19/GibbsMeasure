@@ -1321,4 +1321,683 @@ theorem half_le_norm_of_le_norm_ofReal {G : (ι → ℂ) → ℂ} {c₂ B c ε :
 
 end Strip
 
+section StripBounds
+
+variable (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- **The denominators on a strip of fixed width**, uniformly in odd `n`: there are `κ, δ > 0`,
+`c > 0` and `C_u, C_d, c_D, B` such that on `|Re p_τ| ≤ π + δ`, `|Im p_τ| ≤ κ` the alias bounds
+of `exists_rectangle_bounds` hold, `D_0 ≠ 0` when some `|Re p_σ| ≥ π - δ`, and
+`c ≤ |N_μ|, |N_G|, |Π| ≤ B`, `|X_μ|, |Y|, |D_0| ≤ B`. The lower bounds come from the real cube
+(`le_aliasN`, `le_aliasNG`, `le_aliasPi`) by Schwarz's lemma on polydiscs of fixed radius. -/
+theorem exists_strip_bounds :
+    ∃ κ > 0, ∃ δ > 0, ∃ c > 0, ∃ Cu Cd cD B : ℝ, 0 ≤ Cu ∧ 0 ≤ Cd ∧ 0 < cD ∧ 0 ≤ B ∧
+      δ ≤ π / 4 ∧ κ ≤ 1 / 2 ∧
+      ∀ n, Odd n → ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ π + δ) → (∀ τ, |(p τ).im| ≤ κ) →
+        (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+          ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|) ∧
+        (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+          ‖fineDiffSymbol n (aliasPoint p m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|) ∧
+        (∀ m ∈ nonzeroAliases (ι := ι) n,
+          cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) ∧
+        (∀ σ, π - δ ≤ |(p σ).re| → fineLapSymbol n p ≠ 0) ∧
+        (∀ μ, ‖aliasX n p μ‖ ≤ B) ∧ ‖aliasY n p‖ ≤ B ∧ ‖fineLapSymbol n p‖ ≤ B ∧
+        (∀ μ, c ≤ ‖aliasN n p μ‖ ∧ ‖aliasN n p μ‖ ≤ B) ∧
+        (c ≤ ‖aliasNG n p‖ ∧ ‖aliasNG n p‖ ≤ B) ∧ (c ≤ ‖aliasPi n p‖ ∧ ‖aliasPi n p‖ ≤ B) := by
+  obtain ⟨c₂, hc₂0, hc₂1, Cu, Cd, cD, B, hCu, hCd, hcD, hB, hrect⟩ := exists_rectangle_bounds ι
+  set d : ℕ := Fintype.card ι with hd_def
+  set c₀ : ℝ := (2 / π) ^ ((2 * d + 2) * (d + 1)) with hc₀
+  have h2π0 : (0 : ℝ) < 2 / π := by positivity
+  have h2π1 : 2 / π ≤ (1 : ℝ) := by rw [div_le_one Real.pi_pos]; linarith [Real.pi_gt_three]
+  have hc₀0 : 0 < c₀ := by positivity
+  set ε : ℝ := min (c₂ / 2) (3 * c₀ * c₂ / (8 * (B + 1))) with hε
+  have hε0 : 0 < ε := lt_min (by positivity) (by positivity)
+  have hε1 : ε ≤ c₂ / 2 := min_le_left _ _
+  have hε2 : ε ≤ 3 * c₀ * c₂ / (8 * (B + 1)) := min_le_right _ _
+  have hc₂π : c₂ ≤ π / 4 := hc₂1.trans (by linarith [Real.pi_gt_three])
+  refine ⟨ε / 2, by positivity, ε / 2, by positivity, c₀ / 2, by positivity, Cu, Cd, cD, B,
+    hCu, hCd, hcD, hB, by linarith, by linarith, ?_⟩
+  intro n hn p hpr hpi
+  have hp5 : ∀ τ, |(p τ).re| ≤ 5 * π / 4 := fun τ ↦ by linarith [hpr τ, Real.pi_gt_three]
+  have hpc : ∀ τ, |(p τ).im| ≤ c₂ := fun τ ↦ by linarith [hpi τ]
+  obtain ⟨hu, hdd, hD, hD0, hX, hY, hDn, hN, hG, hP⟩ := hrect n hn p hp5 hpc
+  -- the Schwarz hypotheses
+  have hopen : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| < 5 * π / 4 ∧ |(q τ).im| < c₂) →
+      ∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint q m) ≠ 0 := by
+    intro q hq m hm h0
+    obtain ⟨-, -, hq3, -⟩ := hrect n hn q (fun τ ↦ (hq τ).1.le) (fun τ ↦ (hq τ).2.le)
+    have h1 := hq3 m hm
+    have h2 := one_le_sum_sq (Finset.mem_erase.1 hm).1
+    rw [h0, Complex.zero_re] at h1
+    nlinarith
+  have hreal : ∀ k, k ≤ (2 * d + 2) * (d + 1) → ∀ z : ℂ, ((2 / π : ℝ) : ℂ) ^ k ≤ z →
+      c₀ ≤ ‖z‖ := by
+    intro k hk z hz
+    have h1 : (2 / π : ℝ) ^ k ≤ z.re := by
+      have := (Complex.le_def.1 hz).1
+      rwa [← Complex.ofReal_pow, Complex.ofReal_re] at this
+    calc c₀ ≤ (2 / π) ^ k := pow_le_pow_of_le_one h2π0.le h2π1 hk
+      _ ≤ z.re := h1
+      _ ≤ ‖z‖ := Complex.re_le_norm z
+  -- the real centre
+  set x : ι → ℝ := fun τ ↦ max (-π) (min π (p τ).re) with hx_def
+  have hx : ∀ τ, |x τ| ≤ π := fun τ ↦
+    abs_le.2 ⟨le_max_left _ _, max_le (by linarith [Real.pi_pos]) (min_le_left _ _)⟩
+  have hpx : ∀ τ, ‖p τ - x τ‖ ≤ ε := by
+    intro τ
+    have h1 := abs_le.1 (hpr τ)
+    have h2 : |(p τ).re - x τ| ≤ ε / 2 := by
+      simp only [hx_def]
+      rcases le_total (p τ).re π with h | h
+      · rw [min_eq_right h]
+        rcases le_total (-π) (p τ).re with h' | h'
+        · rw [max_eq_right h', sub_self, abs_zero]; positivity
+        · rw [max_eq_left h', abs_le]; constructor <;> linarith
+      · rw [min_eq_left h, max_eq_right (by linarith [Real.pi_pos]), abs_le]
+        constructor <;> linarith
+    calc ‖p τ - x τ‖ ≤ |(p τ - x τ).re| + |(p τ - x τ).im| :=
+          Complex.norm_le_abs_re_add_abs_im _
+      _ = |(p τ).re - x τ| + |(p τ).im| := by simp
+      _ ≤ ε / 2 + ε / 2 := add_le_add h2 (hpi τ)
+      _ = ε := by ring
+  have hbox : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ 5 * π / 4 ∧ |(q τ).im| ≤ c₂) →
+      (∀ μ, ‖aliasN n q μ‖ ≤ B) ∧ ‖aliasNG n q‖ ≤ B ∧ ‖aliasPi n q‖ ≤ B := by
+    intro q hq
+    obtain ⟨-, -, -, -, -, -, -, hNq, hGq, hPq⟩ :=
+      hrect n hn q (fun τ ↦ (hq τ).1) (fun τ ↦ (hq τ).2)
+    exact ⟨hNq, hGq, hPq⟩
+  have hNlow : ∀ μ, c₀ / 2 ≤ ‖aliasN n p μ‖ := fun μ ↦
+    half_le_norm_of_le_norm_ofReal hc₂0 hc₂π hc₀0 hB hε0.le hε1 hε2
+      (fun q hq ↦ differentiableAt_aliasN (hopen q hq) μ) (fun q hq ↦ (hbox q hq).1 μ)
+      (fun y hy ↦ hreal _ (Nat.le_mul_of_pos_right _ (by omega)) _ (le_aliasN hn hy μ)) hx hpx
+  have hGlow : c₀ / 2 ≤ ‖aliasNG n p‖ :=
+    half_le_norm_of_le_norm_ofReal hc₂0 hc₂π hc₀0 hB hε0.le hε1 hε2
+      (fun q hq ↦ differentiableAt_aliasNG (hopen q hq)) (fun q hq ↦ (hbox q hq).2.1)
+      (fun y hy ↦ hreal _ (by nlinarith) _ (le_aliasNG hn hy)) hx hpx
+  have hPlow : c₀ / 2 ≤ ‖aliasPi n p‖ :=
+    half_le_norm_of_le_norm_ofReal hc₂0 hc₂π hc₀0 hB hε0.le hε1 hε2
+      (fun q hq ↦ differentiableAt_aliasPi (hopen q hq)) (fun q hq ↦ (hbox q hq).2.2)
+      (fun y hy ↦ hreal _ (Nat.mul_le_mul_left _ (by omega)) _ (le_aliasPi hn hy)) hx hpx
+  refine ⟨hu, hdd, hD, fun σ hσ ↦ ?_, hX, hY, hDn, fun μ ↦ ⟨hNlow μ, hN μ⟩, ⟨hGlow, hG⟩,
+    ⟨hPlow, hP⟩⟩
+  have h1 := hD0 σ (by linarith [Real.pi_gt_three])
+  intro h0
+  rw [h0, Complex.zero_re] at h1
+  linarith
+
+end StripBounds
+
+/-! ### Bounds and analyticity of the minimiser symbol -/
+
+section KernelBounds
+
+variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ι → ℂ}
+
+theorem norm_prod_aliasN_le {B : ℝ} (hN : ∀ τ, ‖aliasN n p τ‖ ≤ B) :
+    ‖∏ τ, aliasN n p τ‖ ≤ B ^ Fintype.card ι := by
+  refine (Finset.norm_prod_le _ _).trans ?_
+  rw [← card_univ, ← prod_const]
+  exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦ hN τ
+
+/-- `|Λ_{μν}| ≤ B/c + Bρ² BU² B^d / c³` from `c ≤ |N|, |Π|`, `|N|, |D_0| ≤ B`, `|U_0| ≤ BU`,
+`|ρ| ≤ Bρ`. -/
+theorem norm_lineFormSymbol_le {c B BU Bρ : ℝ} (hc : 0 < c) (hBρ : 0 ≤ Bρ)
+    (hN : ∀ τ, c ≤ ‖aliasN n p τ‖ ∧ ‖aliasN n p τ‖ ≤ B) (hPi : c ≤ ‖aliasPi n p‖)
+    (hD : ‖fineLapSymbol n p‖ ≤ B) (hU : ‖boxMeanSymbol n p‖ ≤ BU)
+    (hρ : ∀ τ, ‖coarseDiffSymbol (p τ)‖ ≤ Bρ ∧ ‖coarseDiffSymbol (-p τ)‖ ≤ Bρ) (μ ν : ι) :
+    ‖lineFormSymbol n p μ ν‖ ≤ B / c + Bρ ^ 2 * BU ^ 2 * B ^ Fintype.card ι / c ^ 3 := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans hD
+  have hprod := norm_prod_aliasN_le fun τ ↦ (hN τ).2
+  have hNμ := (hN μ).1
+  have hNν := (hN ν).1
+  have hρμ := (hρ μ).1
+  have hρν := (hρ ν).2
+  rw [lineFormSymbol]
+  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+  · split_ifs
+    · rw [norm_div]; exact div_le_div₀ hB hD hc hNμ
+    · rw [norm_zero]; positivity
+  · rw [norm_div, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+    calc _ ≤ Bρ * Bρ * BU ^ 2 * B ^ Fintype.card ι / (c * c * c) := by
+          gcongr
+      _ = _ := by ring
+
+/-- `|ω_ν| ≤ Bρ B BU² B^d / c³` from `c ≤ |N|, |N_G|, |Π|`. -/
+theorem norm_lineGaugeSymbol_le {c B BU Bρ : ℝ} (hc : 0 < c) (hBρ : 0 ≤ Bρ)
+    (hN : ∀ τ, c ≤ ‖aliasN n p τ‖ ∧ ‖aliasN n p τ‖ ≤ B) (hG : c ≤ ‖aliasNG n p‖)
+    (hPi : c ≤ ‖aliasPi n p‖) (hD : ‖fineLapSymbol n p‖ ≤ B) (hU : ‖boxMeanSymbol n p‖ ≤ BU)
+    (hρ : ∀ τ, ‖coarseDiffSymbol (-p τ)‖ ≤ Bρ) (ν : ι) :
+    ‖lineGaugeSymbol n p ν‖ ≤ Bρ * B * BU ^ 2 * B ^ Fintype.card ι / c ^ 3 := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans hD
+  have hprod := norm_prod_aliasN_le fun τ ↦ (hN τ).2
+  have hNν := (hN ν).1
+  have hρν := hρ ν
+  rw [lineGaugeSymbol, norm_div, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+  calc _ ≤ Bρ * B * BU ^ 2 * B ^ Fintype.card ι / (c * c * c) := by gcongr
+    _ = _ := by ring
+
+/-- The zero-alias minimiser symbol is bounded by its numerators over `c⁴`. -/
+theorem norm_lineLandauSymbol_zero_le {c B BU BV Bd Bρ Bu : ℝ} (hc : 0 < c) (hBU : 0 ≤ BU)
+    (hBV : 0 ≤ BV) (hBd : 0 ≤ Bd) (hBρ : 0 ≤ Bρ)
+    (hN : ∀ τ, c ≤ ‖aliasN n p τ‖ ∧ ‖aliasN n p τ‖ ≤ B) (hG : c ≤ ‖aliasNG n p‖)
+    (hPi : c ≤ ‖aliasPi n p‖) (hD : ‖fineLapSymbol n p‖ ≤ B) (hX : ∀ τ, ‖aliasX n p τ‖ ≤ B)
+    (hY : ‖aliasY n p‖ ≤ B) (hU : ‖boxMeanSymbol n p‖ ≤ BU)
+    (hV : ∀ τ, ‖pathMeanSymbol n (-p τ)‖ ≤ BV) (hd : ∀ τ, ‖fineDiffSymbol n (p τ)‖ ≤ Bd)
+    (hρ : ∀ τ, ‖coarseDiffSymbol (-p τ)‖ ≤ Bρ) (hu : ∀ τ, ‖lineMeanSymbol n (p τ)‖ ≤ Bu)
+    (μ ν : ι) :
+    ‖lineLandauSymbol n p 0 μ ν‖ ≤
+      BU * BV / c + Bd * Bρ * BU ^ 3 * (B + Bu ^ 2 * B * B) * B ^ Fintype.card ι / c ^ 4 := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans hD
+  have hprod := norm_prod_aliasN_le fun τ ↦ (hN τ).2
+  have hNμ := (hN μ).1
+  have hNν := (hN ν).1
+  have hVμ := hV μ
+  have hdμ := hd μ
+  have hρν := hρ ν
+  have hXY : ‖aliasX n p μ - lineMeanSymbol n (p μ) ^ 2 * fineLapSymbol n p * aliasY n p‖ ≤
+      B + Bu ^ 2 * B * B := by
+    refine (norm_sub_le _ _).trans (add_le_add (hX μ) ?_)
+    rw [norm_mul, norm_mul, norm_pow]
+    have huμ := hu μ
+    gcongr
+  simp only [lineLandauSymbol, eq_self, ↓reduceIte]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · split_ifs
+    · rw [norm_div, norm_mul]
+      exact div_le_div₀ (by positivity) (mul_le_mul hU hVμ (norm_nonneg _) hBU) hc hNμ
+    · rw [norm_zero]; positivity
+  · rw [norm_div, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow]
+    calc _ ≤ Bd * Bρ * BU ^ 3 * (B + Bu ^ 2 * B * B) * B ^ Fintype.card ι / (c * c * c * c) := by
+          gcongr
+      _ = _ := by ring
+
+/-- **The alias bound for the minimiser symbol** (`m ≠ 0`):
+`|h(p, m)| ≤ (C_u^d C_v L / c_D + C_d C_u^d L / c_D²) ∏_σ ⟨m_σ⟩^{-β}` from the alias bounds and
+`|Λ|, |ω| ≤ L`. -/
+theorem norm_lineLandauSymbol_le {m : ι → ℤ} (hm : m ≠ 0) {Cu Cv Cd cD L : ℝ} (hCu : 0 ≤ Cu)
+    (hCv : 0 ≤ Cv) (hCd : 0 ≤ Cd) (hcD : 0 < cD) (hL : 0 ≤ L)
+    (hu : ∀ σ, ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hV : ∀ σ, ‖pathMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cv / max 1 |(m σ : ℝ)|)
+    (hdm : ∀ σ, ‖fineDiffSymbol n (aliasPoint p m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|)
+    (hDm : cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) {μ ν : ι}
+    (hΛ : ‖lineFormSymbol n p μ ν‖ ≤ L) (hω : ‖lineGaugeSymbol n p ν‖ ≤ L) :
+    ‖lineLandauSymbol n p m μ ν‖ ≤
+      (Cu ^ Fintype.card ι * Cv * L / cD + Cd * Cu ^ Fintype.card ι * L / cD ^ 2) *
+        ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
+  set S : ℝ := ∑ σ, (m σ : ℝ) ^ 2 with hS_def
+  set P : ℝ := ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹ with hP_def
+  set w : ℝ := max 1 |(m μ : ℝ)| with hw_def
+  set W : ℝ := ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ)))
+  have hS1 : 1 ≤ S := one_le_sum_sq hm
+  have hw1 : 1 ≤ w := le_max_left _ _
+  have hP0 : 0 ≤ P := prod_nonneg fun σ _ ↦ inv_nonneg.2 (zero_le_one.trans (le_max_left _ _))
+  have hU := norm_boxMeanSymbol_le hu
+  have hDn : cD * S ≤ ‖fineLapSymbol n (aliasPoint p m)‖ := hDm.trans (Complex.re_le_norm _)
+  have hVμ : ‖pathMeanSymbol n (-aliasPoint p m μ)‖ ≤ Cv := (hV μ).trans (div_le_self hCv hw1)
+  have hdμ := hdm μ
+  have hcS : 0 < cD * S := by positivity
+  have k1 : P / S ≤ W := prod_inv_div_sum_sq_le hm
+  have k2 : w * P / S ^ 2 ≤ W := mul_prod_inv_div_sum_sq_sq_le hm μ
+  simp only [lineLandauSymbol, hm, ↓reduceIte]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_div, norm_mul, norm_mul, norm_div, norm_mul, norm_mul, norm_pow]
+  have t1 : ‖boxMeanSymbol n (aliasPoint p m)‖ * ‖pathMeanSymbol n (-aliasPoint p m μ)‖ *
+      ‖lineFormSymbol n p μ ν‖ / ‖fineLapSymbol n (aliasPoint p m)‖ ≤
+      Cu ^ Fintype.card ι * Cv * L / cD * (P / S) := by
+    calc _ ≤ Cu ^ Fintype.card ι * P * Cv * L / (cD * S) := by gcongr
+      _ = _ := by field_simp
+  have t2 : ‖fineDiffSymbol n (aliasPoint p m μ)‖ * ‖boxMeanSymbol n (aliasPoint p m)‖ *
+      ‖lineGaugeSymbol n p ν‖ / ‖fineLapSymbol n (aliasPoint p m)‖ ^ 2 ≤
+      Cd * Cu ^ Fintype.card ι * L / cD ^ 2 * (w * P / S ^ 2) := by
+    calc _ ≤ Cd * w * (Cu ^ Fintype.card ι * P) * L / (cD * S) ^ 2 := by gcongr
+      _ = _ := by field_simp
+  calc _ ≤ Cu ^ Fintype.card ι * Cv * L / cD * (P / S) +
+        Cd * Cu ^ Fintype.card ι * L / cD ^ 2 * (w * P / S ^ 2) := add_le_add t1 t2
+    _ ≤ Cu ^ Fintype.card ι * Cv * L / cD * W + Cd * Cu ^ Fintype.card ι * L / cD ^ 2 * W := by
+        gcongr
+    _ = _ := by ring
+
+/-- **The kernel symbol is bounded** by `e^d (H_0 + C_h (∑_k ⟨k⟩^{-β})^d)` when the zero alias is
+bounded by `H_0` and the nonzero aliases by `C_h ∏_σ ⟨m_σ⟩^{-β}`. -/
+theorem norm_lineLandauKernelSymbol_le (hn : n ≠ 0) {r : ι → ℝ} (hr : ∀ σ, |r σ| ≤ 1 / 2)
+    (hpi : ∀ σ, |(p σ).im| ≤ 1 / 2) {H0 Ch : ℝ} (hCh : 0 ≤ Ch) {μ ν : ι}
+    (h0 : ‖lineLandauSymbol n p 0 μ ν‖ ≤ H0)
+    (hm : ∀ m ∈ nonzeroAliases (ι := ι) n, ‖lineLandauSymbol n p m μ ν‖ ≤
+      Ch * ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ)))) :
+    ‖lineLandauKernelSymbol n p r μ ν‖ ≤ Real.exp (Fintype.card ι) * (H0 + Ch *
+      (∑' k : ℤ, max 1 |(k : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ)))) ^
+        Fintype.card ι) := by
+  have hβ : 1 < 1 + 2 / (Fintype.card ι + 1 : ℝ) := by
+    have : 0 < 2 / ((Fintype.card ι : ℝ) + 1) := by positivity
+    linarith
+  have he : ∀ m : ι → ℤ,
+      ‖cexp (I * ∑ σ, aliasPoint p m σ * r σ)‖ ≤ Real.exp (Fintype.card ι) := by
+    intro m
+    rw [Complex.norm_exp, Real.exp_le_exp, Complex.I_mul_re, Complex.im_sum, ← sum_neg_distrib]
+    have hσ : ∀ σ, -(aliasPoint p m σ * (r σ : ℂ)).im ≤ 1 := fun σ ↦ by
+      rw [mul_comm, Complex.im_ofReal_mul, aliasPoint_im]
+      calc -(r σ * (p σ).im) ≤ |r σ * (p σ).im| := neg_le_abs _
+        _ = |r σ| * |(p σ).im| := abs_mul _ _
+        _ ≤ 1 / 2 * (1 / 2) := mul_le_mul (hr σ) (hpi σ) (abs_nonneg _) (by norm_num)
+        _ ≤ 1 := by norm_num
+    calc ∑ σ, -(aliasPoint p m σ * (r σ : ℂ)).im ≤ ∑ _σ : ι, (1 : ℝ) :=
+          sum_le_sum fun σ _ ↦ hσ σ
+      _ = Fintype.card ι := by simp
+  have hH0 : 0 ≤ H0 := (norm_nonneg _).trans h0
+  rw [lineLandauKernelSymbol]
+  calc ‖∑ m ∈ blockOffsets (ι := ι) n,
+        cexp (I * ∑ σ, aliasPoint p m σ * r σ) * lineLandauSymbol n p m μ ν‖
+      ≤ ∑ m ∈ blockOffsets (ι := ι) n,
+        ‖cexp (I * ∑ σ, aliasPoint p m σ * r σ) * lineLandauSymbol n p m μ ν‖ := norm_sum_le _ _
+    _ ≤ ∑ m ∈ blockOffsets (ι := ι) n,
+        Real.exp (Fintype.card ι) * ‖lineLandauSymbol n p m μ ν‖ :=
+        sum_le_sum fun m _ ↦ by rw [norm_mul]; gcongr; exact he m
+    _ = Real.exp (Fintype.card ι) * (‖lineLandauSymbol n p 0 μ ν‖ +
+        ∑ m ∈ nonzeroAliases (ι := ι) n, ‖lineLandauSymbol n p m μ ν‖) := by
+        rw [← mul_sum]
+        congr 1
+        exact (add_sum_erase _ _ (zero_mem_blockOffsets hn)).symm
+    _ ≤ Real.exp (Fintype.card ι) * (H0 + ∑ m ∈ nonzeroAliases (ι := ι) n,
+        Ch * ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ)))) := by
+        gcongr with m hm'
+        exact hm m hm'
+    _ ≤ _ := by
+        rw [← mul_sum]
+        gcongr
+        exact sum_prod_max_one_abs_rpow_le hβ _
+
+variable (hD : ∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint p m) ≠ 0)
+  (hN : ∀ τ, aliasN n p τ ≠ 0) (hG : aliasNG n p ≠ 0) (hPi : aliasPi n p ≠ 0)
+include hD hN hPi
+
+theorem differentiableAt_lineFormSymbol (μ ν : ι) :
+    DifferentiableAt ℂ (fun q ↦ lineFormSymbol n q μ ν) p := by
+  have hNd : ∀ τ, DifferentiableAt ℂ (fun q ↦ aliasN n q τ) p := differentiableAt_aliasN hD
+  have hPd : DifferentiableAt ℂ (fun q ↦ aliasPi n q) p := differentiableAt_aliasPi hD
+  have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+  have hL := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
+  have h2 : aliasN n p μ * aliasN n p ν * aliasPi n p ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (hN μ) (hN ν)) hPi
+  have h1 := hN μ
+  unfold lineFormSymbol
+  by_cases hμν : μ = ν
+  · simp only [hμν, ↓reduceIte]
+    subst hμν
+    fun_prop (disch := assumption)
+  · simp only [hμν, ↓reduceIte]
+    fun_prop (disch := assumption)
+
+include hG in
+theorem differentiableAt_lineGaugeSymbol (ν : ι) :
+    DifferentiableAt ℂ (fun q ↦ lineGaugeSymbol n q ν) p := by
+  have hNd : ∀ τ, DifferentiableAt ℂ (fun q ↦ aliasN n q τ) p := differentiableAt_aliasN hD
+  have hPd : DifferentiableAt ℂ (fun q ↦ aliasPi n q) p := differentiableAt_aliasPi hD
+  have hGd : DifferentiableAt ℂ (fun q ↦ aliasNG n q) p := differentiableAt_aliasNG hD
+  have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+  have hL := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
+  have h2 : aliasN n p ν * aliasNG n p * aliasPi n p ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (hN ν) hG) hPi
+  unfold lineGaugeSymbol
+  fun_prop (disch := assumption)
+
+include hG in
+theorem differentiableAt_lineLandauSymbol {m : ι → ℤ}
+    (hDm : m ≠ 0 → fineLapSymbol n (aliasPoint p m) ≠ 0) (μ ν : ι) :
+    DifferentiableAt ℂ (fun q ↦ lineLandauSymbol n q m μ ν) p := by
+  by_cases hm : m = 0
+  · have hNd : ∀ τ, DifferentiableAt ℂ (fun q ↦ aliasN n q τ) p := differentiableAt_aliasN hD
+    have hPd : DifferentiableAt ℂ (fun q ↦ aliasPi n q) p := differentiableAt_aliasPi hD
+    have hGd : DifferentiableAt ℂ (fun q ↦ aliasNG n q) p := differentiableAt_aliasNG hD
+    have hXd : ∀ τ, DifferentiableAt ℂ (fun q ↦ aliasX n q τ) p := differentiableAt_aliasX hD
+    have hYd : DifferentiableAt ℂ (fun q ↦ aliasY n q) p := differentiableAt_aliasY hD
+    have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+    have hL := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
+    have h2 : aliasN n p μ * aliasN n p ν * aliasNG n p * aliasPi n p ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (mul_ne_zero (hN μ) (hN ν)) hG) hPi
+    have h1 := hN μ
+    simp only [lineLandauSymbol, hm, ↓reduceIte]
+    by_cases hμν : μ = ν
+    · simp only [hμν, ↓reduceIte]
+      subst hμν
+      fun_prop (disch := assumption)
+    · simp only [hμν, ↓reduceIte]
+      fun_prop (disch := assumption)
+  · have hΛ := differentiableAt_lineFormSymbol hD hN hPi μ ν
+    have hω := differentiableAt_lineGaugeSymbol hD hN hG hPi ν
+    have hU := (differentiable_boxMeanSymbol_aliasPoint n m).differentiableAt (x := p)
+    have hL := (differentiable_fineLapSymbol_aliasPoint n m).differentiableAt (x := p)
+    have h1 := hDm hm
+    have h2 := pow_ne_zero 2 (hDm hm)
+    simp only [lineLandauSymbol, hm, ↓reduceIte]
+    fun_prop (disch := assumption)
+
+include hG in
+/-- **The kernel symbol is holomorphic** (in all coordinates) at every point where the nonzero
+aliases have `D(q_m) ≠ 0` and `N_μ, N_G, Π ≠ 0`. -/
+theorem differentiableAt_lineLandauKernelSymbol (r : ι → ℝ) (μ ν : ι) :
+    DifferentiableAt ℂ (fun q ↦ lineLandauKernelSymbol n q r μ ν) p := by
+  unfold lineLandauKernelSymbol
+  refine DifferentiableAt.fun_sum fun m hm ↦ ?_
+  have hh := differentiableAt_lineLandauSymbol hD hN hG hPi
+    (fun hm0 ↦ hD m (mem_erase.2 ⟨hm0, hm⟩)) μ ν
+  fun_prop
+
+end KernelBounds
+
+/-! ### Periodicity across the seam -/
+
+section Periodicity
+
+variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+omit [Fintype ι] in
+/-- **Shifting the alias box by one step in a direction** permutes it modulo `n`. -/
+theorem sum_blockOffsets_update_add_one {M : Type*} [AddCommMonoid M] [Fintype ι] (hn : Odd n)
+    (f : (ι → ℤ) → M) (σ : ι) (hf : ∀ m, f (update m σ (m σ + n)) = f m) :
+    ∑ m ∈ blockOffsets (ι := ι) n, f (update m σ (m σ + 1)) =
+      ∑ m ∈ blockOffsets (ι := ι) n, f m := by
+  obtain ⟨h, rfl⟩ := hn
+  have hh : (2 * h + 1) / 2 = h := by omega
+  set g : ℤ → ℤ := fun k ↦ if k = h then -h else k + 1 with hg
+  set g' : ℤ → ℤ := fun k ↦ if k = -h then h else k - 1 with hg'
+  have hmem : ∀ m : ι → ℤ,
+      m ∈ blockOffsets (ι := ι) (2 * h + 1) ↔ ∀ τ, -(h : ℤ) ≤ m τ ∧ m τ ≤ h := by
+    intro m
+    rw [mem_blockOffsets, hh]
+    push_cast
+    exact forall_congr' fun τ ↦ ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, by omega⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, by omega⟩⟩
+  have hupd : ∀ (m : ι → ℤ) (v : ℤ), -(h : ℤ) ≤ v → v ≤ h →
+      m ∈ blockOffsets (ι := ι) (2 * h + 1) → update m σ v ∈ blockOffsets (ι := ι) (2 * h + 1) := by
+    intro m v hv1 hv2 hm
+    rw [hmem] at hm ⊢
+    intro τ
+    by_cases hτ : τ = σ
+    · subst hτ; rw [update_self]; exact ⟨hv1, hv2⟩
+    · rw [update_of_ne hτ]; exact hm τ
+  refine Finset.sum_nbij' (fun m ↦ update m σ (g (m σ))) (fun m ↦ update m σ (g' (m σ)))
+    ?_ ?_ ?_ ?_ ?_
+  · intro m hm
+    have hb := (hmem m).1 hm σ
+    refine hupd m _ ?_ ?_ hm <;> simp only [hg] <;> split_ifs <;> omega
+  · intro m hm
+    have hb := (hmem m).1 hm σ
+    refine hupd m _ ?_ ?_ hm <;> simp only [hg'] <;> split_ifs <;> omega
+  · intro m hm
+    have hb := (hmem m).1 hm σ
+    have : g' (g (m σ)) = m σ := by simp only [hg, hg']; split_ifs <;> omega
+    simp only [update_self, update_idem, this, update_eq_self]
+  · intro m hm
+    have hb := (hmem m).1 hm σ
+    have : g (g' (m σ)) = m σ := by simp only [hg, hg']; split_ifs <;> omega
+    simp only [update_self, update_idem, this, update_eq_self]
+  · intro m hm
+    simp only [hg]
+    split_ifs with h1
+    · rw [← hf (update m σ (-(h : ℤ))), update_idem, update_self, h1]
+      congr 2
+      push_cast
+      ring
+    · rfl
+
+omit [Fintype ι] in
+theorem aliasPoint_update_add_two_pi (p : ι → ℂ) (m : ι → ℤ) (σ : ι) :
+    aliasPoint (update p σ (p σ + 2 * π)) m = aliasPoint p (update m σ (m σ + 1)) := by
+  funext τ
+  by_cases hτ : τ = σ
+  · subst hτ
+    simp only [aliasPoint, update_self]
+    push_cast
+    ring
+  · simp only [aliasPoint, update_of_ne hτ]
+
+omit [Fintype ι] in
+theorem aliasPoint_update_add (p : ι → ℂ) (m : ι → ℤ) (σ : ι) (k : ℤ) :
+    aliasPoint p (update m σ (m σ + k)) =
+      update (aliasPoint p m) σ (aliasPoint p m σ + 2 * π * k) := by
+  funext τ
+  by_cases hτ : τ = σ
+  · subst hτ
+    simp only [aliasPoint, update_self]
+    push_cast
+    ring
+  · simp only [aliasPoint, update_of_ne hτ]
+
+omit [Fintype ι] in
+theorem comp_update_add_two_pi_mul {φ : ℂ → ℂ} (hφ : ∀ s, φ (s + 2 * π * n) = φ s)
+    (q : ι → ℂ) (σ τ : ι) : φ (update q σ (q σ + 2 * π * n) τ) = φ (q τ) := by
+  by_cases h : τ = σ
+  · subst h; rw [update_self, hφ]
+  · rw [update_of_ne h]
+
+omit [DecidableEq ι] in
+theorem boxMeanSymbol_update_add (hn : n ≠ 0) [DecidableEq ι] (q : ι → ℂ) (σ : ι) :
+    boxMeanSymbol n (update q σ (q σ + 2 * π * n)) = boxMeanSymbol n q :=
+  prod_congr rfl fun τ _ ↦ comp_update_add_two_pi_mul
+    (fun s ↦ by simpa using lineMeanSymbol_add_two_pi_mul hn s 1) q σ τ
+
+omit [DecidableEq ι] in
+theorem fineLapSymbol_update_add (hn : n ≠ 0) [DecidableEq ι] (q : ι → ℂ) (σ : ι) :
+    fineLapSymbol n (update q σ (q σ + 2 * π * n)) = fineLapSymbol n q :=
+  sum_congr rfl fun τ _ ↦ comp_update_add_two_pi_mul (φ := fun s ↦ fineSineSymbol n s ^ 2)
+    (fun s ↦ by simpa using fineSineSymbol_sq_add_two_pi_mul hn s 1) q σ τ
+
+omit [DecidableEq ι] in
+/-- `e^{i q · r}` is invariant under `q_σ ↦ q_σ + 2π n` when `n r_σ ∈ ℤ`. -/
+theorem cexp_sum_update_add [DecidableEq ι] {r : ι → ℝ} {σ : ι}
+    (hr : ∃ k : ℤ, (n : ℝ) * r σ = k) (q : ι → ℂ) :
+    cexp (I * ∑ τ, update q σ (q σ + 2 * π * n) τ * r τ) = cexp (I * ∑ τ, q τ * r τ) := by
+  obtain ⟨k, hk⟩ := hr
+  have hterm : ∀ τ, update q σ (q σ + 2 * π * n) τ * (r τ : ℂ) =
+      q τ * r τ + if τ = σ then 2 * (π : ℂ) * n * (r τ : ℂ) else 0 := by
+    intro τ
+    by_cases hτ : τ = σ
+    · subst hτ; simp only [update_self, eq_self, ↓reduceIte]; ring
+    · simp only [update_of_ne hτ, hτ, ↓reduceIte, add_zero]
+  have hsum : ∑ τ, update q σ (q σ + 2 * π * n) τ * (r τ : ℂ) =
+      ∑ τ, q τ * r τ + 2 * π * n * r σ := by
+    rw [sum_congr rfl fun τ _ ↦ hterm τ, sum_add_distrib, sum_ite_eq']
+    simp only [mem_univ, ↓reduceIte]
+  have hk' : (n : ℂ) * (r σ : ℂ) = (k : ℂ) := by exact_mod_cast hk
+  have e : I * (2 * π * n * r σ) = (k : ℂ) * (2 * π * I) := by
+    rw [← hk']; ring
+  rw [hsum, mul_add, Complex.exp_add, e, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- An alias sum of a `2π n`-periodic function of the alias point is `2π`-periodic in each
+coordinate of the base point. -/
+theorem sum_aliasPoint_update_add_two_pi (hn : Odd n) {M : Type*} [AddCommMonoid M]
+    {f : (ι → ℂ) → M} {σ : ι} (hf : ∀ q, f (update q σ (q σ + 2 * π * n)) = f q) (p : ι → ℂ) :
+    ∑ m ∈ blockOffsets (ι := ι) n, f (aliasPoint (update p σ (p σ + 2 * π)) m) =
+      ∑ m ∈ blockOffsets (ι := ι) n, f (aliasPoint p m) := by
+  simp only [aliasPoint_update_add_two_pi]
+  refine sum_blockOffsets_update_add_one hn (fun m ↦ f (aliasPoint p m)) σ fun m ↦ ?_
+  rw [aliasPoint_update_add]
+  push_cast
+  exact hf _
+
+/-- **The all-alias form of `N_μ`**: `N_μ / D_0 = ∑_m U(q_m)² u(q_{m,μ})² / D(q_m)`. -/
+theorem aliasN_div_fineLapSymbol (hn : n ≠ 0) {p : ι → ℂ} (hD : fineLapSymbol n p ≠ 0)
+    (μ : ι) :
+    aliasN n p μ / fineLapSymbol n p = ∑ m ∈ blockOffsets (ι := ι) n,
+      boxMeanSymbol n (aliasPoint p m) ^ 2 * lineMeanSymbol n (aliasPoint p m μ) ^ 2 /
+        fineLapSymbol n (aliasPoint p m) := by
+  rw [aliasN, add_div, mul_div_cancel_left₀ _ hD, aliasX,
+    ← add_sum_erase _ _ (zero_mem_blockOffsets hn)]
+  simp only [aliasPoint_zero, nonzeroAliases]
+
+/-- **The all-alias form of `N_G`**: `N_G / D_0² = ∑_m U(q_m)² / D(q_m)²`. -/
+theorem aliasNG_div_fineLapSymbol_sq (hn : n ≠ 0) {p : ι → ℂ} (hD : fineLapSymbol n p ≠ 0) :
+    aliasNG n p / fineLapSymbol n p ^ 2 = ∑ m ∈ blockOffsets (ι := ι) n,
+      boxMeanSymbol n (aliasPoint p m) ^ 2 / fineLapSymbol n (aliasPoint p m) ^ 2 := by
+  rw [aliasNG, add_div, mul_div_cancel_left₀ _ (pow_ne_zero 2 hD), aliasY,
+    ← add_sum_erase _ _ (zero_mem_blockOffsets hn)]
+  simp only [aliasPoint_zero, nonzeroAliases]
+
+theorem aliasN_div_fineLapSymbol_update (hn : Odd n) {p : ι → ℂ} {σ : ι}
+    (hD : fineLapSymbol n p ≠ 0) (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0)
+    (μ : ι) :
+    aliasN n (update p σ (p σ + 2 * π)) μ / fineLapSymbol n (update p σ (p σ + 2 * π)) =
+      aliasN n p μ / fineLapSymbol n p := by
+  have hn0 : n ≠ 0 := hn.pos.ne'
+  rw [aliasN_div_fineLapSymbol hn0 hD, aliasN_div_fineLapSymbol hn0 hD']
+  refine sum_aliasPoint_update_add_two_pi hn (f := fun q ↦ boxMeanSymbol n q ^ 2 *
+    lineMeanSymbol n (q μ) ^ 2 / fineLapSymbol n q) (fun q ↦ ?_) p
+  rw [boxMeanSymbol_update_add hn0, fineLapSymbol_update_add hn0,
+    comp_update_add_two_pi_mul (φ := lineMeanSymbol n)
+      (fun s ↦ by simpa using lineMeanSymbol_add_two_pi_mul hn0 s 1)]
+
+theorem aliasNG_div_fineLapSymbol_sq_update (hn : Odd n) {p : ι → ℂ} {σ : ι}
+    (hD : fineLapSymbol n p ≠ 0) (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0) :
+    aliasNG n (update p σ (p σ + 2 * π)) / fineLapSymbol n (update p σ (p σ + 2 * π)) ^ 2 =
+      aliasNG n p / fineLapSymbol n p ^ 2 := by
+  have hn0 : n ≠ 0 := hn.pos.ne'
+  rw [aliasNG_div_fineLapSymbol_sq hn0 hD, aliasNG_div_fineLapSymbol_sq hn0 hD']
+  refine sum_aliasPoint_update_add_two_pi hn
+    (f := fun q ↦ boxMeanSymbol n q ^ 2 / fineLapSymbol n q ^ 2) (fun q ↦ ?_) p
+  rw [boxMeanSymbol_update_add hn0, fineLapSymbol_update_add hn0]
+
+/-- `U_0 ≠ 0` where `D_0 Π ≠ 0`, by the `Π` identity. -/
+theorem boxMeanSymbol_ne_zero {p : ι → ℂ} (hD : fineLapSymbol n p ≠ 0)
+    (hPi : aliasPi n p ≠ 0) : boxMeanSymbol n p ≠ 0 := by
+  intro hU
+  apply mul_ne_zero hD hPi
+  rw [← boxMeanSymbol_sq_mul_sum_eq, hU]
+  ring
+
+/-- `∑_τ ρ_τ ρ*_τ ∏_{τ' ≠ τ} E_τ' = D_0 Π / (U_0² D_0^{d-1})` with `E = N / D_0`. -/
+theorem sum_coarseDiffSymbol_mul_prod_div (hn : Odd n) {p : ι → ℂ}
+    (hD : fineLapSymbol n p ≠ 0) (hPi : aliasPi n p ≠ 0) {k : ℕ}
+    (hk : Fintype.card ι = k + 1) :
+    ∑ τ, coarseDiffSymbol (p τ) * coarseDiffSymbol (-p τ) *
+        ∏ τ' ∈ univ.erase τ, aliasN n p τ' / fineLapSymbol n p =
+      fineLapSymbol n p * aliasPi n p / (boxMeanSymbol n p ^ 2 * fineLapSymbol n p ^ k) := by
+  have : NeZero n := ⟨hn.pos.ne'⟩
+  have hU := boxMeanSymbol_ne_zero hD hPi
+  have e1 : ∀ τ, coarseDiffSymbol (p τ) * coarseDiffSymbol (-p τ) *
+      ∏ τ' ∈ univ.erase τ, aliasN n p τ' / fineLapSymbol n p =
+      lineMeanSymbol n (p τ) ^ 2 * fineSineSymbol n (p τ) ^ 2 *
+        (∏ τ' ∈ univ.erase τ, aliasN n p τ') / fineLapSymbol n p ^ k := by
+    intro τ
+    rw [prod_div_distrib, prod_const, card_erase_of_mem (mem_univ τ), card_univ, hk,
+      Nat.add_sub_cancel, coarseDiffSymbol_mul_neg (n := n) hn, mul_div_assoc]
+  rw [sum_congr rfl fun τ _ ↦ e1 τ, ← sum_div, ← boxMeanSymbol_sq_mul_sum_eq]
+  field_simp
+
+/-- **The coarse form symbol in the all-alias form** `Λ = δ / E_μ - ρ_μ ρ*_ν ∏E / (E_μ E_ν r)`,
+`E = N / D_0`, `r = ∑_τ ρ_τ ρ*_τ ∏_{τ' ≠ τ} E_τ'`. -/
+theorem lineFormSymbol_eq_div (hn : Odd n) {p : ι → ℂ} (hD : fineLapSymbol n p ≠ 0)
+    (hN : ∀ τ, aliasN n p τ ≠ 0) (hPi : aliasPi n p ≠ 0) (μ ν : ι) :
+    lineFormSymbol n p μ ν =
+      (if μ = ν then (aliasN n p μ / fineLapSymbol n p)⁻¹ else 0) -
+        coarseDiffSymbol (p μ) * coarseDiffSymbol (-p ν) *
+          (∏ τ, aliasN n p τ / fineLapSymbol n p) /
+          (aliasN n p μ / fineLapSymbol n p * (aliasN n p ν / fineLapSymbol n p) *
+            ∑ τ, coarseDiffSymbol (p τ) * coarseDiffSymbol (-p τ) *
+              ∏ τ' ∈ univ.erase τ, aliasN n p τ' / fineLapSymbol n p) := by
+  obtain ⟨k, hk⟩ : ∃ k, Fintype.card ι = k + 1 :=
+    ⟨Fintype.card ι - 1, by have := Fintype.card_pos_iff.2 ⟨μ⟩; omega⟩
+  have hU := boxMeanSymbol_ne_zero hD hPi
+  have hNμ := hN μ
+  have hNν := hN ν
+  rw [sum_coarseDiffSymbol_mul_prod_div hn hD hPi hk, prod_div_distrib, prod_const, card_univ, hk,
+    lineFormSymbol]
+  split_ifs with h
+  · subst h; field_simp; ring
+  · field_simp; ring
+
+/-- **The gauge multiplier in the all-alias form** `ω_ν = ρ*_ν ∏E / (E_ν G r)`,
+`G = N_G / D_0²`. -/
+theorem lineGaugeSymbol_eq_div (hn : Odd n) {p : ι → ℂ} (hD : fineLapSymbol n p ≠ 0)
+    (hN : ∀ τ, aliasN n p τ ≠ 0) (hG : aliasNG n p ≠ 0) (hPi : aliasPi n p ≠ 0) (ν : ι) :
+    lineGaugeSymbol n p ν =
+      coarseDiffSymbol (-p ν) * (∏ τ, aliasN n p τ / fineLapSymbol n p) /
+        (aliasN n p ν / fineLapSymbol n p * (aliasNG n p / fineLapSymbol n p ^ 2) *
+          ∑ τ, coarseDiffSymbol (p τ) * coarseDiffSymbol (-p τ) *
+            ∏ τ' ∈ univ.erase τ, aliasN n p τ' / fineLapSymbol n p) := by
+  obtain ⟨k, hk⟩ : ∃ k, Fintype.card ι = k + 1 :=
+    ⟨Fintype.card ι - 1, by have := Fintype.card_pos_iff.2 ⟨ν⟩; omega⟩
+  have hU := boxMeanSymbol_ne_zero hD hPi
+  have hNν := hN ν
+  rw [sum_coarseDiffSymbol_mul_prod_div hn hD hPi hk, prod_div_distrib, prod_const, card_univ, hk,
+    lineGaugeSymbol]
+  field_simp
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem coarseDiffSymbol_update_add_two_pi [DecidableEq ι] (p : ι → ℂ) (σ τ : ι) :
+    coarseDiffSymbol (update p σ (p σ + 2 * π) τ) = coarseDiffSymbol (p τ) ∧
+      coarseDiffSymbol (-update p σ (p σ + 2 * π) τ) = coarseDiffSymbol (-p τ) := by
+  by_cases h : τ = σ
+  · subst h
+    rw [update_self]
+    refine ⟨by simpa using coarseDiffSymbol_add_two_pi_mul (p τ) 1, ?_⟩
+    rw [neg_add]
+    simpa using coarseDiffSymbol_add_two_pi_mul (-p τ) (-1)
+  · rw [update_of_ne h]
+    exact ⟨rfl, rfl⟩
+
+/-- **`Λ` is `2π`-periodic across the seam** where `D_0, N_μ, Π` do not vanish at both ends. -/
+theorem lineFormSymbol_update_add_two_pi (hn : Odd n) {p : ι → ℂ} {σ : ι}
+    (hD : fineLapSymbol n p ≠ 0) (hN : ∀ τ, aliasN n p τ ≠ 0) (hPi : aliasPi n p ≠ 0)
+    (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0)
+    (hN' : ∀ τ, aliasN n (update p σ (p σ + 2 * π)) τ ≠ 0)
+    (hPi' : aliasPi n (update p σ (p σ + 2 * π)) ≠ 0) (μ ν : ι) :
+    lineFormSymbol n (update p σ (p σ + 2 * π)) μ ν = lineFormSymbol n p μ ν := by
+  have hρ := fun τ ↦ (coarseDiffSymbol_update_add_two_pi p σ τ).1
+  have hρ' := fun τ ↦ (coarseDiffSymbol_update_add_two_pi p σ τ).2
+  rw [lineFormSymbol_eq_div hn hD' hN' hPi', lineFormSymbol_eq_div hn hD hN hPi]
+  simp only [aliasN_div_fineLapSymbol_update hn hD hD', hρ, hρ']
+
+/-- **`ω` is `2π`-periodic across the seam** where `D_0, N_μ, N_G, Π` do not vanish at both
+ends. -/
+theorem lineGaugeSymbol_update_add_two_pi (hn : Odd n) {p : ι → ℂ} {σ : ι}
+    (hD : fineLapSymbol n p ≠ 0) (hN : ∀ τ, aliasN n p τ ≠ 0) (hG : aliasNG n p ≠ 0)
+    (hPi : aliasPi n p ≠ 0) (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0)
+    (hN' : ∀ τ, aliasN n (update p σ (p σ + 2 * π)) τ ≠ 0)
+    (hG' : aliasNG n (update p σ (p σ + 2 * π)) ≠ 0)
+    (hPi' : aliasPi n (update p σ (p σ + 2 * π)) ≠ 0) (ν : ι) :
+    lineGaugeSymbol n (update p σ (p σ + 2 * π)) ν = lineGaugeSymbol n p ν := by
+  have hρ := fun τ ↦ (coarseDiffSymbol_update_add_two_pi p σ τ).1
+  have hρ' := fun τ ↦ (coarseDiffSymbol_update_add_two_pi p σ τ).2
+  rw [lineGaugeSymbol_eq_div hn hD' hN' hG' hPi', lineGaugeSymbol_eq_div hn hD hN hG hPi]
+  simp only [aliasN_div_fineLapSymbol_update hn hD hD',
+    aliasNG_div_fineLapSymbol_sq_update hn hD hD', hρ, hρ']
+
+/-- **The kernel symbol is `2π`-periodic across the seam** (MBM1's all-alias argument): where
+`D_0, N_μ, N_G, Π` do not vanish at `p` and at `p + 2π e_σ`, and `n r_τ ∈ ℤ`,
+`K(p + 2π e_σ; r) = K(p; r)`. Shifting `p_σ` by `2π` permutes the alias box modulo `n` and
+every summand of the all-alias form of `h` is `2π n`-periodic in the alias point. -/
+theorem lineLandauKernelSymbol_update_add_two_pi (hn : Odd n) {r : ι → ℝ}
+    (hr : ∀ τ, ∃ k : ℤ, (n : ℝ) * r τ = k) {p : ι → ℂ} {σ : ι}
+    (hD : fineLapSymbol n p ≠ 0) (hN : ∀ τ, aliasN n p τ ≠ 0) (hG : aliasNG n p ≠ 0)
+    (hPi : aliasPi n p ≠ 0) (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0)
+    (hN' : ∀ τ, aliasN n (update p σ (p σ + 2 * π)) τ ≠ 0)
+    (hG' : aliasNG n (update p σ (p σ + 2 * π)) ≠ 0)
+    (hPi' : aliasPi n (update p σ (p σ + 2 * π)) ≠ 0) (μ ν : ι) :
+    lineLandauKernelSymbol n (update p σ (p σ + 2 * π)) r μ ν =
+      lineLandauKernelSymbol n p r μ ν := by
+  have hn0 : n ≠ 0 := hn.pos.ne'
+  have : NeZero n := ⟨hn0⟩
+  set Φ : ℂ → ℂ → (ι → ℂ) → ℂ := fun Λ ω q ↦ cexp (I * ∑ τ, q τ * r τ) *
+    (boxMeanSymbol n q * pathMeanSymbol n (-q μ) * Λ / fineLapSymbol n q +
+      fineDiffSymbol n (q μ) * boxMeanSymbol n q * ω / fineLapSymbol n q ^ 2) with hΦ
+  have hK : ∀ q : ι → ℂ, fineLapSymbol n q ≠ 0 → (∀ τ, aliasN n q τ ≠ 0) → aliasNG n q ≠ 0 →
+      aliasPi n q ≠ 0 → lineLandauKernelSymbol n q r μ ν = ∑ m ∈ blockOffsets (ι := ι) n,
+        Φ (lineFormSymbol n q μ ν) (lineGaugeSymbol n q ν) (aliasPoint q m) :=
+    fun q h1 h2 h3 h4 ↦ sum_congr rfl fun m _ ↦ by
+      rw [lineLandauSymbol_eq q hn h1 h2 h3 h4 m μ ν]
+  have hper : ∀ Λ ω q, Φ Λ ω (update q σ (q σ + 2 * π * n)) = Φ Λ ω q := by
+    intro Λ ω q
+    simp only [hΦ]
+    rw [cexp_sum_update_add (hr σ), boxMeanSymbol_update_add hn0, fineLapSymbol_update_add hn0,
+      comp_update_add_two_pi_mul (φ := fun s ↦ pathMeanSymbol n (-s)) (fun s ↦ by
+        rw [neg_add]; simpa using pathMeanSymbol_add_two_pi_mul hn0 (-s) (-1)),
+      comp_update_add_two_pi_mul (φ := fineDiffSymbol n) (fun s ↦ by
+        simpa using fineDiffSymbol_add_two_pi_mul hn0 s 1)]
+  rw [hK _ hD' hN' hG' hPi', hK p hD hN hG hPi,
+    lineFormSymbol_update_add_two_pi hn hD hN hPi hD' hN' hPi',
+    lineGaugeSymbol_update_add_two_pi hn hD hN hG hPi hD' hN' hG' hPi']
+  exact sum_aliasPoint_update_add_two_pi hn (hper _ _) p
+
+end Periodicity
+
 end LatticeGauge.Abelian
