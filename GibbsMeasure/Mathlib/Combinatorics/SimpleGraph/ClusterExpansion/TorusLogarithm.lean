@@ -23,7 +23,7 @@ linear size `d(X) = (torusTreeLength N X).toReal`. The hypotheses of
   `κ₃ = 27 (2 log 6 + 1)`, for `κ₀ ≥ κ₃` (`SimpleGraph.sum_exp_neg_mul_le_of_card_le` with `Δ = 6`,
   `c = 27`): `EuclideanSpace.sum_exp_neg_mul_toReal_torusTreeLength_le`;
 * the union estimate with constant `3 ≥ √6` (`EuclideanSpace.torusTreeLength_biUnion_add_le`):
-  `EuclideanSpace.toReal_torusTreeLength_biUnion_add_le`.
+  `EuclideanSpace.toReal_torusTreeLength_biUnion_add_le_of_sqrt_le`.
 
 `SimpleGraph.map_exp_sum_eq_exp_sum_localClusterSum_torus` is the logarithm of the factorizing
 integral on the torus, with `Λ` the wall-connected sets of cubes, under the smallness conditions
@@ -58,7 +58,7 @@ theorem torusTreeLength_ne_top {X : Finset (ι → ZMod N)}
 /-- **Composition of linear sizes on the torus, in real numbers** (CMP 116 (2.27)): for
 wall-connected sets `Y ∈ D` with wall-connected union and `a ≥ √(d + 3)`,
 `d(⋃ D) + a ≤ ∑_{Y ∈ D} (d(Y) + a)`. -/
-theorem toReal_torusTreeLength_biUnion_add_le {D : Finset (Finset (ι → ZMod N))}
+theorem toReal_torusTreeLength_biUnion_add_le_of_sqrt_le {D : Finset (Finset (ι → ZMod N))}
     (hD₀ : ∀ Y ∈ D, ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
       (Y : Set (ι → ZMod N))).Connected)
     (hD : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
@@ -189,7 +189,7 @@ theorem map_exp_sum_eq_exp_sum_localClusterSum_torus [NeZero N] [Fintype T]
     have hu := connected_induce_biUnion_of_connected_induce hsupc hC
     have hD : C.biUnion sup = (C.image sup).biUnion id := by
       ext b; simp
-    have h := toReal_torusTreeLength_biUnion_add_le (N := N) (D := C.image sup)
+    have h := toReal_torusTreeLength_biUnion_add_le_of_sqrt_le (N := N) (D := C.image sup)
       (fun Y hY => by obtain ⟨t, -, rfl⟩ := mem_image.1 hY; exact hsupc t) (hD ▸ hu) h3
     rw [← hD, sum_image fun t _ s _ h => hsupi h, sum_add_distrib, sum_const, nsmul_eq_mul] at h
     have hC0 : (1 : ℝ) ≤ #C := by
@@ -210,7 +210,7 @@ theorem map_exp_sum_eq_exp_sum_localClusterSum_torus [NeZero N] [Fintype T]
     exact hcount' v _ fun S hS => ⟨(mem_filter.1 hS).2, hmemΛ.1 (mem_filter.1 hS).1⟩
   · -- the composition inequality
     intro D hDΛ hD
-    exact toReal_torusTreeLength_biUnion_add_le (fun Y hY => hmemΛ.1 (hDΛ hY)) hD h3
+    exact toReal_torusTreeLength_biUnion_add_le_of_sqrt_le (fun Y hY => hmemΛ.1 (hDΛ hY)) hD h3
 
 /-- The polymer constants `c_X = 54`, `κ₀ = 54 log 72`, `K₀ = e^{κ₀} / 36` satisfy the conditions
 of `map_exp_sum_eq_exp_sum_localClusterSum_torus`. -/
