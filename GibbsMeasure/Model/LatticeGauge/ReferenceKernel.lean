@@ -212,11 +212,13 @@ theorem zeroNorm_ghost_le :
   LinkFamily.zeroNorm_addScalar_le _ zeroKernel_ghostFamily
 
 /-- The gluon proper-time kernel `K^gl_m` of the sector `(q, c)`. -/
-noncomputable abbrev gluonKernel (q c m : ℝ) : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ :=
+noncomputable abbrev gluonProperTimeKernel (q c m : ℝ) :
+    LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ :=
   (feynmanFamily q c).herm.properTimeKernel m
 
 /-- The ghost proper-time kernel `K^gh_m`. -/
-noncomputable abbrev ghostKernel' (m : ℝ) : LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ :=
+noncomputable abbrev ghostProperTimeKernel (m : ℝ) :
+    LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ :=
   (ghostFamily ι).properTimeKernel m
 
 /-- **The Hessian kernel of the reference functional of a sector at `U = 1`**:
@@ -224,17 +226,17 @@ noncomputable abbrev ghostKernel' (m : ℝ) : LatticeLink (ι → ℤ) ι → La
 `-½ log det_□ (D²_W + m) + log det_□ (Δ₀ + m)` in the abelian link field of the sector. -/
 noncomputable def referenceKernel (q c m : ℝ) :
     LatticeLink (ι → ℤ) ι → LatticeLink (ι → ℤ) ι → ℝ :=
-  fun b b' ↦ -(1 / 2) * gluonKernel q c m b b' + q ^ 2 * ghostKernel' m b b'
+  fun b b' ↦ -(1 / 2) * gluonProperTimeKernel q c m b b' + q ^ 2 * ghostProperTimeKernel m b b'
 
-theorem momentSummable_gluonKernel (q c : ℝ) {m : ℝ} (hm : 0 < m) :
-    MomentSummable (gluonKernel (ι := ι) q c m) := by
+theorem momentSummable_gluonProperTimeKernel (q c : ℝ) {m : ℝ} (hm : 0 < m) :
+    MomentSummable (gluonProperTimeKernel (ι := ι) q c m) := by
   obtain ⟨δ, hδ, C, -, hK⟩ := (feynmanFamily (ι := ι) q c).herm.exists_abs_properTimeKernel_le
     (zeroNorm_feynman_le q c) hm
   exact MomentSummable.of_abs_le_exp (C := C) hδ fun b b' ↦ by rw [neg_mul]; exact hK b b'
 
 omit [LinearOrder ι] in
-theorem momentSummable_ghostKernel {m : ℝ} (hm : 0 < m) :
-    MomentSummable (ghostKernel' (ι := ι) m) := by
+theorem momentSummable_ghostProperTimeKernel {m : ℝ} (hm : 0 < m) :
+    MomentSummable (ghostProperTimeKernel (ι := ι) m) := by
   obtain ⟨δ, hδ, C, -, hK⟩ := (ghostFamily ι).exists_abs_properTimeKernel_le zeroNorm_ghost_le hm
   exact MomentSummable.of_abs_le_exp (C := C) hδ fun b b' ↦ by rw [neg_mul]; exact hK b b'
 
@@ -264,10 +266,12 @@ theorem exists_abs_referenceKernel_le (q c : ℝ) {m : ℝ} (hm : 0 < m) :
 
 /-- **The coefficient along the constant curvature field of the gluon proper-time kernel is
 invariant under the signed permutations.** -/
-theorem cfCoeffD_gluonKernel_signedConj (q c : ℝ) {m : ℝ} (hm : 0 < m) (r : SignedPerm ι)
+theorem cfCoeffD_gluonProperTimeKernel_signedConj (q c : ℝ) {m : ℝ} (hm : 0 < m)
+    (r : SignedPerm ι)
     {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) :
-    cfCoeffD (gluonKernel q c m) (signedConj r f) = cfCoeffD (gluonKernel q c m) f := by
-  simp only [gluonKernel]
+    cfCoeffD (gluonProperTimeKernel q c m) (signedConj r f) =
+      cfCoeffD (gluonProperTimeKernel q c m) f := by
+  simp only [gluonProperTimeKernel]
   rw [← LinkFamily.integral_cfCoeffD_hessHeat _ (zeroNorm_feynman_le q c) hm,
     ← LinkFamily.integral_cfCoeffD_hessHeat _ (zeroNorm_feynman_le q c) hm]
   congr 2
@@ -275,10 +279,10 @@ theorem cfCoeffD_gluonKernel_signedConj (q c : ℝ) {m : ℝ} (hm : 0 < m) (r : 
   rw [cfCoeffD_feynman_signedConj q c σ r hf]
 
 omit [LinearOrder ι] in
-theorem cfCoeffD_ghostKernel_signedConj {m : ℝ} (hm : 0 < m) (r : SignedPerm ι)
+theorem cfCoeffD_ghostProperTimeKernel_signedConj {m : ℝ} (hm : 0 < m) (r : SignedPerm ι)
     {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) :
-    cfCoeffD (ghostKernel' m) (signedConj r f) = cfCoeffD (ghostKernel' m) f := by
-  simp only [ghostKernel']
+    cfCoeffD (ghostProperTimeKernel m) (signedConj r f) = cfCoeffD (ghostProperTimeKernel m) f := by
+  simp only [ghostProperTimeKernel]
   rw [← LinkFamily.integral_cfCoeffD_hessHeat _ zeroNorm_ghost_le hm,
     ← LinkFamily.integral_cfCoeffD_hessHeat _ zeroNorm_ghost_le hm]
   congr 2
@@ -294,7 +298,8 @@ theorem sectorReference_eq_cfCoeffD_referenceKernel (q c : ℝ) {f : ι → ι �
   have hm : 0 < η ^ 2 := by positivity
   unfold referenceKernel
   rw [sectorReference_eq_hessHeat q c hf hη,
-    cfCoeffD_linear_comb (momentSummable_gluonKernel q c hm) (momentSummable_ghostKernel hm),
+    cfCoeffD_linear_comb (momentSummable_gluonProperTimeKernel q c hm)
+      (momentSummable_ghostProperTimeKernel hm),
     ← LinkFamily.integral_cfCoeffD_hessHeat _ (zeroNorm_feynman_le q c) hm,
     ← LinkFamily.integral_cfCoeffD_hessHeat _ zeroNorm_ghost_le hm]
   ring
@@ -309,15 +314,17 @@ theorem sectorReference_eq_quarter_incrementCoeffD (q c : ℝ) {f : ι → ι �
       1 / 4 * incrementCoeffD (referenceKernel q c (η ^ 2)) μ ν * ∑ κ, ∑ l, f κ l ^ 2 := by
   have hm : 0 < η ^ 2 := by positivity
   have hgl := (isCovariant_feynmanFamily (ι := ι) q c).herm.cfCoeffD_properTimeKernel_eq_quarter
-    (zeroNorm_feynman_le q c) hm (fun r _ hf ↦ cfCoeffD_gluonKernel_signedConj q c hm r hf) hf hμν
+    (zeroNorm_feynman_le q c) hm
+    (fun r _ hf ↦ cfCoeffD_gluonProperTimeKernel_signedConj q c hm r hf) hf hμν
   have hgh := (isCovariant_ghostFamily (ι := ι)).cfCoeffD_properTimeKernel_eq_quarter
-    zeroNorm_ghost_le hm (fun r _ hf ↦ cfCoeffD_ghostKernel_signedConj hm r hf) hf hμν
+    zeroNorm_ghost_le hm (fun r _ hf ↦ cfCoeffD_ghostProperTimeKernel_signedConj hm r hf) hf hμν
   rw [sectorReference_eq_cfCoeffD_referenceKernel q c hf hη]
   unfold referenceKernel
-  rw [cfCoeffD_linear_comb (momentSummable_gluonKernel q c hm) (momentSummable_ghostKernel hm),
-    incrementCoeffD_linear_comb (momentSummable_gluonKernel q c hm)
-      (momentSummable_ghostKernel hm)]
-  simp only [gluonKernel, ghostKernel'] at hgl hgh ⊢
+  rw [cfCoeffD_linear_comb (momentSummable_gluonProperTimeKernel q c hm)
+      (momentSummable_ghostProperTimeKernel hm),
+    incrementCoeffD_linear_comb (momentSummable_gluonProperTimeKernel q c hm)
+      (momentSummable_ghostProperTimeKernel hm)]
+  simp only [gluonProperTimeKernel, ghostProperTimeKernel] at hgl hgh ⊢
   rw [hgl, hgh]
   ring
 
