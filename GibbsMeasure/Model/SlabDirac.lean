@@ -6,7 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberGraphLayers
-public import GibbsMeasure.Model.ChamberDirac.Reflection
+public import GibbsMeasure.Model.ChamberDirac.Gauge
+public import Mathlib.Analysis.Matrix.Spectrum
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.TimeSlice
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BlockCyclic
 
@@ -35,6 +36,7 @@ reflect the time coordinate (`snd_chamberNeighbor_of_crossing`) and keep the spa
 @[expose] public section
 
 open Equiv Finset Function Matrix SemidirectProduct CubicalCochain CubicalCell
+open scoped Kronecker
 
 namespace AffineSignedPerm
 
@@ -1110,5 +1112,127 @@ theorem det_chamberDirac_eq_trace [Fintype T] (he : ∀ i, e (finRotate (k + 2) 
   funext i m
   rw [hφ]
   ring
+
+/-! ### Frames of the spin space -/
+
+section Frame
+
+variable {X : Type*} [AddCommGroup X] [DecidableEq X] {s' : Type*} [Fintype s'] [DecidableEq s']
+
+/-- **A unitary change of the spin frame conjugates the chamber Dirac matrix**:
+`𝒟_{V⋆ γ V} = (1 ⊗ V⋆) 𝒟_γ (1 ⊗ V)`. -/
+theorem chamberDirac_conj (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s' s' ℂ)
+    (w : Fin (n + 2) → ℝ) (ρ M : ℝ) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+    (V : unitaryGroup s' ℂ) [Fintype X] :
+    chamberDirac p (fun μ ↦ star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)) w ρ M u =
+      (1 : Matrix (X × SignedPerm (Fin (n + 1))) _ ℂ) ⊗ₖ star (V : Matrix s' s' ℂ) *
+        chamberDirac p γ w ρ M u *
+          ((1 : Matrix (X × SignedPerm (Fin (n + 1))) _ ℂ) ⊗ₖ (V : Matrix s' s' ℂ)) := by
+  have hV : star (V : Matrix s' s' ℂ) * V = 1 := Unitary.coe_star_mul_self V
+  have key (x y : X × SignedPerm (Fin (n + 1))) :
+      (chamberDirac p (fun μ ↦ star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)) w ρ M
+        u).submatrix (Prod.mk x) (Prod.mk y) =
+      star (V : Matrix s' s' ℂ) * (chamberDirac p γ w ρ M u).submatrix (Prod.mk x)
+        (Prod.mk y) * (V : Matrix s' s' ℂ) := by
+    rw [submatrix_chamberDirac, submatrix_chamberDirac, Matrix.mul_sub, Matrix.sub_mul,
+      Finset.mul_sum, Finset.sum_mul]
+    refine congrArg₂ (· - ·) ?_ (Finset.sum_congr rfl fun i _ ↦ ?_)
+    · split_ifs
+      · rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hV]
+      · rw [Matrix.mul_zero, Matrix.zero_mul]
+    · split_ifs
+      · rw [Matrix.mul_smul, Matrix.smul_mul]
+        congr 1
+        simp only [bondHopping, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul,
+          Matrix.mul_one, hV, Finset.mul_sum, Finset.sum_mul, Matrix.mul_assoc]
+      · rw [Matrix.mul_zero, Matrix.zero_mul]
+  ext a b
+  rw [one_kronecker_mul_mul_one_kronecker_apply, ← key]
+  rfl
+
+theorem det_chamberDirac_conj (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s' s' ℂ)
+    (w : Fin (n + 2) → ℝ) (ρ M : ℝ) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+    (V : unitaryGroup s' ℂ) [Fintype X] :
+    det (chamberDirac p (fun μ ↦ star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)) w ρ M
+      u) =
+      det (chamberDirac p γ w ρ M u) := by
+  rw [chamberDirac_conj, det_mul, det_mul, mul_comm (det _) (det (chamberDirac p γ w ρ M u)),
+    mul_assoc, ← det_mul, ← mul_kronecker_mul, Matrix.one_mul, Unitary.coe_star_mul_self,
+    one_kronecker_one, det_one, mul_one]
+
+/-- **The time spin matrix is diagonal in an eigenframe**: for a Hermitian Clifford family `γ`
+there are a unitary `V` and signs `ev = ±1` with `V⋆ γ₀ V = diag(ev)`; the family `V⋆ γ V` is
+again a Hermitian Clifford family. -/
+theorem exists_unitary_conj_diagonal {γ : Fin (n + 1) → Matrix s' s' ℂ}
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) :
+    ∃ (V : unitaryGroup s' ℂ) (ev : s' → ℝ),
+      star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ) = diagonal (fun σ ↦ (ev σ : ℂ)) ∧
+        ∀ σ, ev σ = 1 ∨ ev σ = -1 := by
+  set V := (hγ 0).eigenvectorUnitary
+  have hd := (hγ 0).conjStarAlgAut_star_eigenvectorUnitary
+  rw [Unitary.conjStarAlgAut_star_apply] at hd
+  have hd' : star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ) =
+      diagonal (fun σ ↦ ((hγ 0).eigenvalues σ : ℂ)) := hd
+  refine ⟨V, (hγ 0).eigenvalues, hd', fun σ ↦ ?_⟩
+  have h2 : γ 0 * γ 0 = 1 := by
+    have := hγγ 0 0
+    rw [ite_eq_left rfl, ← two_mul] at this
+    have h2 : (2 : Matrix s' s' ℂ) = (2 : ℂ) • 1 := by
+      rw [two_smul, one_add_one_eq_two]
+    rw [h2, Matrix.smul_mul, Matrix.one_mul] at this
+    have := congrArg (fun A ↦ (2⁻¹ : ℂ) • A) this
+    simpa [smul_smul] using this
+  have hV : (V : Matrix s' s' ℂ) * star (V : Matrix s' s' ℂ) = 1 := Unitary.coe_mul_star_self V
+  have hsq : diagonal (fun σ ↦ ((hγ 0).eigenvalues σ : ℂ)) *
+      diagonal (fun σ ↦ ((hγ 0).eigenvalues σ : ℂ)) = 1 := by
+    rw [← hd']
+    calc star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ) *
+          (star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ))
+        = star (V : Matrix s' s' ℂ) * (γ 0 * ((V : Matrix s' s' ℂ) * star (V : Matrix s' s' ℂ)) *
+            γ 0) * (V : Matrix s' s' ℂ) := by
+          simp only [Matrix.mul_assoc]
+      _ = 1 := by
+          rw [hV, Matrix.mul_one, h2, Matrix.mul_one, Unitary.coe_star_mul_self]
+  have h := congrFun (congrFun hsq σ) σ
+  rw [diagonal_mul_diagonal, diagonal_apply_eq, one_apply_eq] at h
+  have h' : (hγ 0).eigenvalues σ * (hγ 0).eigenvalues σ = 1 := by exact_mod_cast h
+  rcases mul_self_eq_one_iff.1 h' with h1 | h1
+  · exact Or.inl h1
+  · exact Or.inr h1
+
+/-- The conjugated family is a Hermitian Clifford family. -/
+theorem isHermitian_conj {γ : Fin (n + 1) → Matrix s' s' ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
+    (V : unitaryGroup s' ℂ) (μ : Fin (n + 1)) :
+    (star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)).IsHermitian := by
+  rw [IsHermitian, conjTranspose_mul, conjTranspose_mul, (hγ μ).eq, Matrix.star_eq_conjTranspose,
+    conjTranspose_conjTranspose, Matrix.mul_assoc]
+
+theorem clifford_conj {γ : Fin (n + 1) → Matrix s' s' ℂ}
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (V : unitaryGroup s' ℂ)
+    (μ ν : Fin (n + 1)) :
+    star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ) *
+        (star (V : Matrix s' s' ℂ) * γ ν * (V : Matrix s' s' ℂ)) +
+      star (V : Matrix s' s' ℂ) * γ ν * (V : Matrix s' s' ℂ) *
+        (star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)) =
+      if μ = ν then 2 else 0 := by
+  have hV : (V : Matrix s' s' ℂ) * star (V : Matrix s' s' ℂ) = 1 := Unitary.coe_mul_star_self V
+  have e1 : star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ) *
+      (star (V : Matrix s' s' ℂ) * γ ν * (V : Matrix s' s' ℂ)) =
+      star (V : Matrix s' s' ℂ) * (γ μ * γ ν) * (V : Matrix s' s' ℂ) := by
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (V : Matrix s' s' ℂ), hV, Matrix.one_mul]
+  have e2 : star (V : Matrix s' s' ℂ) * γ ν * (V : Matrix s' s' ℂ) *
+      (star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)) =
+      star (V : Matrix s' s' ℂ) * (γ ν * γ μ) * (V : Matrix s' s' ℂ) := by
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (V : Matrix s' s' ℂ), hV, Matrix.one_mul]
+  rw [e1, e2, ← Matrix.add_mul, ← Matrix.mul_add, hγγ]
+  split_ifs
+  · rw [show (2 : Matrix s' s' ℂ) = (2 : ℂ) • 1 by rw [two_smul, one_add_one_eq_two],
+      Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Unitary.coe_star_mul_self]
+  · rw [Matrix.mul_zero, Matrix.zero_mul]
+
+end Frame
 
 end AffineSignedPerm
