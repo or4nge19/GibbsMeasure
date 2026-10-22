@@ -372,8 +372,8 @@ noncomputable def adjustFamily (𝒮 : Finset (Finset C)) (img : Finset C → D 
     (E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)) : Finset C → D → ExteriorAlgebra ℂ (G → ℂ) :=
   fun X ζ ↦ if X ∈ 𝒮 then adjust (img X ζ) p (E X ζ) else E X ζ
 
-omit [DecidableEq C] [NormedAddCommGroup D] [NormedSpace ℂ D] in
-theorem gen_image_eq_image_basisFun (L : Set G) :
+omit [Fintype G] [DecidableEq C] [NormedAddCommGroup D] [NormedSpace ℂ D] in
+theorem gen_image_eq_image_basisFun [Finite G] (L : Set G) :
     gen '' L = (fun g ↦ ι ℂ (Pi.basisFun ℂ G g)) '' L := by
   refine Set.image_congr fun g _ ↦ ?_
   rw [Pi.basisFun_apply]
