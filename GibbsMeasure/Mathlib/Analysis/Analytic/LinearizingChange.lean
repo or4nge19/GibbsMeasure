@@ -217,6 +217,43 @@ theorem exists_linearizingChange (Q : E →L[ℂ] Y) (h : Y →L[ℂ] E) (hQh : 
     _ ≤ K * (2 * ‖B‖) * (η * (2 * K * ‖B‖ ^ 2)) := by gcongr
     _ = 4 * K ^ 2 * η * ‖B‖ ^ 3 := by ring
 
+/-- **The linearising change for a bounded constraint and a right inverse of its derivative**:
+for `F` analytic and bounded by `M` on the ball of radius `ρ`, `F 0 = 0`, and a right inverse `h`
+of `F′(0)` with `‖h‖ ≤ η`, `exists_linearizingChange` applies to `C = F - F′(0)` (bounded by
+`3 M`, the Cauchy estimate giving `‖F′(0)‖ ≤ 2 M / ρ`): with `K = 24 M / ρ²`, for
+`‖B‖ < min (ρ / 8) (1 / (4 K η + 1))`, `F(B - h D(B)) = F′(0) B` and `‖D(B)‖ ≤ 2 K ‖B‖²`. -/
+theorem exists_linearizingChange_of_fderiv (h : Y →L[ℂ] E) {F : E → Y} {ρ M η : ℝ}
+    (hρ : 0 < ρ) (hF : AnalyticOnNhd ℂ F (ball 0 ρ)) (hM : ∀ z ∈ ball (0 : E) ρ, ‖F z‖ ≤ M)
+    (hF0 : F 0 = 0) (hFh : ∀ w, fderiv ℂ F 0 (h w) = w) (hη : ‖h‖ ≤ η) :
+    ∃ D : E → Y,
+      AnalyticOnNhd ℂ D (ball 0 (min (ρ / 8) (1 / (4 * (24 * M / ρ ^ 2) * η + 1)))) ∧
+      ∀ B ∈ ball (0 : E) (min (ρ / 8) (1 / (4 * (24 * M / ρ ^ 2) * η + 1))),
+        F (B - h (D B)) = fderiv ℂ F 0 B ∧ ‖D B‖ ≤ 2 * (24 * M / ρ ^ 2) * ‖B‖ ^ 2 := by
+  set P := fderiv ℂ F 0 with hPdef
+  have hM0 : 0 ≤ M := nonneg_of_forall_mem_ball_zero hρ hM
+  have hPn : ‖P‖ ≤ 2 * M / ρ :=
+    norm_fderiv_le_of_ball_zero hρ hF.differentiableOn hM (by rw [norm_zero]; positivity)
+  have hCan : AnalyticOnNhd ℂ (fun z ↦ F z - P z) (ball 0 ρ) := fun z hz ↦
+    (hF z hz).sub (P.analyticAt z)
+  have hCM : ∀ z ∈ ball (0 : E) ρ, ‖F z - P z‖ ≤ 3 * M := fun z hz ↦ by
+    have h₁ : ‖P z‖ ≤ 2 * M := by
+      calc ‖P z‖ ≤ ‖P‖ * ‖z‖ := P.le_opNorm z
+        _ ≤ 2 * M / ρ * ρ := mul_le_mul hPn (mem_ball_zero_iff.1 hz).le (norm_nonneg _)
+            (by positivity)
+        _ = 2 * M := by field_simp
+    calc ‖F z - P z‖ ≤ ‖F z‖ + ‖P z‖ := norm_sub_le _ _
+      _ ≤ 3 * M := by linarith [hM z hz]
+  have hC0 : (fun z ↦ F z - P z) 0 = 0 := by simp [hF0]
+  have hC1 : fderiv ℂ (fun z ↦ F z - P z) 0 = 0 := by
+    rw [fderiv_fun_sub (hF 0 (mem_ball_self hρ)).differentiableAt P.differentiableAt, P.fderiv,
+      sub_self]
+  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange P h hFh hρ hCan hCM hC0 hC1 hη
+  have e : 8 * (3 * M) / ρ ^ 2 = 24 * M / ρ ^ 2 := by ring
+  rw [e] at hDan hD
+  refine ⟨D, hDan, fun B hB ↦ ?_⟩
+  obtain ⟨-, h₂, h₃, -⟩ := hD B hB
+  exact ⟨by rw [← h₂]; abel, h₃⟩
+
 /-- **The linearising change for a perturbed linear part, with the same right inverse**
 (CMP 99 (1985), 75, Sect. E: there the nonlinear average of the gauge transformations has linear
 part `Q′` only up to `O(α₃)`, and `H′` is kept). If `F` is analytic and bounded by `M` on the
