@@ -18,6 +18,7 @@ is diagonal in the decomposition `f = ∑ₐ Qₐ f (+ remainder)`:
 * `sum_norm_sum_smul_mulVec_sq`: `‖T f‖² = ∑ₐ |cₐ|² ‖Qₐ f‖²`;
 * `sum_norm_sum_smul_mulVec_sq_le`: if `|cₐ|² ≤ b Re cₐ` for every `a`, then
   `‖T f‖² ≤ b Re ⟨f, T f⟩`.
+* `sum_smul_mul_sum_smul`: `(∑ₐ cₐ Qₐ) (∑ₐ dₐ Qₐ) = ∑ₐ cₐ dₐ Qₐ`.
 
 Searched (pin `d13f23b7`): `Mathlib/Analysis/InnerProductSpace/Projection`, `Matrix.IsHermitian`,
 `IsIdempotentElem`: no statement for finite combinations of orthogonal matrix projections.
@@ -92,5 +93,13 @@ theorem sum_norm_sum_smul_mulVec_sq_le (hQ : ∀ a, (Q a).IsHermitian)
   calc ‖c a‖ ^ 2 * ∑ i, ‖(Q a *ᵥ f) i‖ ^ 2 ≤ b * re (c a) * ∑ i, ‖(Q a *ᵥ f) i‖ ^ 2 :=
         mul_le_mul_of_nonneg_right (hc a) hS0
     _ = b * (re (c a) * ∑ i, ‖(Q a *ᵥ f) i‖ ^ 2) := by ring
+
+omit [DecidableEq ι] in
+/-- **Functional calculus of mutually orthogonal idempotents**:
+`(∑ₐ cₐ Qₐ) (∑ₐ dₐ Qₐ) = ∑ₐ cₐ dₐ Qₐ`. -/
+theorem sum_smul_mul_sum_smul (hQQ : ∀ a b, Q a * Q b = if a = b then Q a else 0)
+    (c d : κ → 𝕜) : (∑ a, c a • Q a) * (∑ a, d a • Q a) = ∑ a, (c a * d a) • Q a := by
+  simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm, hQQ, smul_ite, smul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 end Matrix
