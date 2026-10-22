@@ -1,0 +1,433 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.AbelianGauge.SliceTransfer
+public import GibbsMeasure.Model.AbelianGauge.Symmetry
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.PeriodicBox
+
+/-!
+# The algebra of the electric slice kernels
+
+The electric transfer operator of a time slice is `K = e^{-|E|²/2} P_G`, the heat semigroup on
+the slice configurations composed with the projection `P_G` onto the vectors of a fixed gauge
+charge. Its kernel is the gauge average `gaugeAverage ζ g₁^♯` of the heat kernel
+(`AbelianGauge.gaugeAverage`, `AbelianGauge.heatFibre`). This file proves the kernel identities
+behind `K^{1/2} K^{1/2} = K` and `(K^{1/2})⋆ = K^{1/2}` ([LP] `eq:slab-electric-square-root`):
+
+* `gaugeAverage_integrand_add_single`: the integrand of the gauge average is `r`-periodic in each
+  gauge parameter, since the charge is integral and `realShift (d (r n)) = 0` for integer `n`
+  (`realShift_coboundary_mul_intCast`).
+* `conj_gaugeAverage`: **Hermiticity**, `conj (gaugeAverage ζ f c) = gaugeAverage ζ f (-c)` when
+  `conj (f c) = f (-c)`, by the reflection invariance of the box integral.
+* `integral_gaugeAverage_mul_gaugeAverage`: **the gauge averages compose**,
+  `∫ gaugeAverage ζ f (c - c') gaugeAverage ζ g c' dc' = gaugeAverage ζ (f ⋆ g) c`, by the
+  translation invariance of the box integral (`P_G² = P_G`, and `P_G` commutes with convolutions).
+* `heatFibre_neg`, `integral_heatFibre_mul`: the heat kernel is even and forms a semigroup,
+  `∫ g_s^♯(c - c'') g_t^♯(c'') dc'' = g_{s+t}^♯(c)`, in `ℂ`.
+* `halfKernel ζ = gaugeAverage ζ g_{1/2}^♯` and `electricKernel ζ = gaugeAverage ζ g₁^♯`:
+  `conj_halfKernel` (`conj κ_ζ(c) = κ_ζ(-c)`) and `integral_halfKernel_mul_halfKernel`
+  (`∫ κ_ζ(c - c') κ_ζ(c') dc' = gaugeAverage ζ g₁^♯ c`).
+
+## References
+
+* [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
+  `LPM1`), §5.1: `eq:slab-electric-operators`, `eq:slab-electric-square-root`.
+-/
+
+@[expose] public section
+
+open MeasureTheory CubicalCochain Set Real
+open scoped ENNReal NNReal ComplexConjugate
+
+namespace AbelianGauge
+
+variable {X ι : Type*} [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype ι] {e : ι → X}
+  {r : ℝ} {k : ℕ}
+
+/-! ### Periodicity of the gauge average -/
+
+omit [Fintype X] in
+/-- **The real translation of an integer coboundary vanishes**: `[r d n, 0] = [0, d d n] = 0`. -/
+theorem realShift_coboundary_mul_intCast (n : CubicalCell X ι k → ℤ) :
+    realShift e r (k + 1) (coboundary e k fun b ↦ r * n b) = 0 := by
+  rw [coboundary_mul_intCast, realShift_apply, QuotientAddGroup.eq_zero_iff]
+  refine ⟨coboundary e k n, Prod.ext rfl (Subtype.ext ?_)⟩
+  simp [coboundary_coboundary]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+/-- The character of an integer charge is `r`-periodic in each gauge parameter. -/
+theorem gaugeCharacter_add_single [DecidableEq (CubicalCell X ι k)] (hr : r ≠ 0)
+    (ζ : CubicalCell X ι k → ℤ) (a : CubicalCell X ι k → ℝ) (v : CubicalCell X ι k) :
+    gaugeCharacter r ζ (a + Pi.single v r) = gaugeCharacter r ζ a := by
+  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr
+  unfold gaugeCharacter
+  have hs : ∑ b, (ζ b : ℝ) * (a + Pi.single v r : CubicalCell X ι k → ℝ) b =
+      ∑ b, (ζ b : ℝ) * a b + ζ v * r := by
+    simp [mul_add, Finset.sum_add_distrib, Pi.single_apply]
+  rw [hs, show ((2 * π * (∑ b, (ζ b : ℝ) * a b + ζ v * r) / r : ℝ) : ℂ) * Complex.I =
+      ((2 * π * (∑ b, (ζ b : ℝ) * a b) / r : ℝ) : ℂ) * Complex.I +
+        (ζ v : ℂ) * (2 * π * Complex.I) by push_cast; field_simp,
+    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem gaugeCharacter_neg (ζ : CubicalCell X ι k → ℤ) (a : CubicalCell X ι k → ℝ) :
+    gaugeCharacter r ζ (-a) = conj (gaugeCharacter r ζ a) := by
+  unfold gaugeCharacter
+  rw [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
+  congr 1
+  simp only [Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
+  push_cast
+  ring
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem gaugeCharacter_add (ζ : CubicalCell X ι k → ℤ) (a b : CubicalCell X ι k → ℝ) :
+    gaugeCharacter r ζ (a + b) = gaugeCharacter r ζ a * gaugeCharacter r ζ b := by
+  unfold gaugeCharacter
+  rw [← Complex.exp_add]
+  congr 1
+  simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+  push_cast
+  ring
+
+omit [Fintype X] in
+/-- The real translation by the coboundary is `r`-periodic in each gauge parameter. -/
+theorem realShift_coboundary_add_single [DecidableEq (CubicalCell X ι k)]
+    (a : CubicalCell X ι k → ℝ) (v : CubicalCell X ι k) :
+    realShift e r (k + 1) (coboundary e k (a + Pi.single v r)) =
+      realShift e r (k + 1) (coboundary e k a) := by
+  have h : (Pi.single v r : CubicalCell X ι k → ℝ) =
+      fun b ↦ r * ((Pi.single v (1 : ℤ) : CubicalCell X ι k → ℤ) b : ℝ) := by
+    funext b
+    by_cases hb : b = v
+    · subst hb; simp
+    · simp [hb]
+  rw [map_add, map_add, h, realShift_coboundary_mul_intCast, add_zero]
+
+/-- **The integrand of the gauge average is periodic** in each gauge parameter. -/
+theorem gaugeAverage_integrand_add_single [DecidableEq (CubicalCell X ι k)] (hr : r ≠ 0)
+    (ζ : CubicalCell X ι k → ℤ) (f : Configuration e r (k + 1) → ℂ)
+    (c : Configuration e r (k + 1)) (a : CubicalCell X ι k → ℝ) (v : CubicalCell X ι k) :
+    gaugeCharacter r ζ (a + Pi.single v r) *
+        f (c - realShift e r (k + 1) (coboundary e k (a + Pi.single v r))) =
+      gaugeCharacter r ζ a * f (c - realShift e r (k + 1) (coboundary e k a)) := by
+  rw [gaugeCharacter_add_single hr, realShift_coboundary_add_single]
+
+theorem stronglyMeasurable_gaugeAverage_integrand (hr : r ≠ 0) (ζ : CubicalCell X ι k → ℤ)
+    {f : Configuration e r (k + 1) → ℂ} (hf : Measurable f) (c : Configuration e r (k + 1)) :
+    StronglyMeasurable fun a : CubicalCell X ι k → ℝ ↦
+      gaugeCharacter r ζ a * f (c - realShift e r (k + 1) (coboundary e k a)) :=
+  ((measurable_gaugeCharacter ζ).mul (hf.comp ((measurable_sub_realShift_coboundary hr).comp
+    (measurable_const.prodMk measurable_id)))).stronglyMeasurable
+
+/-! ### Hermiticity -/
+
+/-- **Hermiticity of the gauge average**: `conj (gaugeAverage ζ f c) = gaugeAverage ζ f (-c)`
+when `conj (f c) = f (-c)`. -/
+theorem conj_gaugeAverage (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    {f : Configuration e r (k + 1) → ℂ} (hf : Measurable f) (hfc : ∀ c, conj (f c) = f (-c))
+    (c : Configuration e r (k + 1)) :
+    conj (gaugeAverage e r k ζ f c) = gaugeAverage e r k ζ f (-c) := by
+  classical
+  unfold gaugeAverage
+  rw [map_mul, Complex.conj_ofReal, ← integral_conj]
+  congr 1
+  have h1 : ∀ a : CubicalCell X ι k → ℝ,
+      conj (gaugeCharacter r ζ a * f (c - realShift e r (k + 1) (coboundary e k a))) =
+        (fun a ↦ gaugeCharacter r ζ a * f (-c - realShift e r (k + 1) (coboundary e k a))) (-a) :=
+    fun a ↦ by
+      simp only [map_mul, ← gaugeCharacter_neg, hfc, map_neg, sub_neg_eq_add, neg_sub]
+      congr 2
+      abel
+  simp only [h1]
+  exact integral_box_comp_neg_of_periodic hr
+    (fun a v ↦ gaugeAverage_integrand_add_single hr.ne' ζ f (-c) a v)
+    (stronglyMeasurable_gaugeAverage_integrand hr.ne' ζ hf (-c))
+
+/-! ### Composition -/
+
+section Composition
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The integral over the configurations is invariant under translations. -/
+theorem integral_add_right_configuration (hr : 0 < r) {φ : Configuration e r k → E}
+    (hφ : AEStronglyMeasurable φ volume) (x : Configuration e r k) :
+    ∫ c, φ (c + x) = ∫ c, φ c := by
+  have hmp := measurePreserving_add_right (e := e) (k := k) hr x
+  rw [← integral_map hmp.measurable.aemeasurable (by rw [hmp.map_eq]; exact hφ), hmp.map_eq]
+
+/-- `c ↦ x - c` preserves the configuration measure. -/
+theorem measurePreserving_sub_left_configuration (hr : 0 < r) (x : Configuration e r k) :
+    MeasurePreserving (fun c ↦ x - c) volume volume := by
+  have h := (measurePreserving_add_right (e := e) (k := k) hr x).comp (measurePreserving_neg hr)
+  convert h using 1
+  funext c
+  simp [neg_add_eq_sub]
+
+/-- The integral over the configurations is invariant under `c ↦ x - c`. -/
+theorem integral_sub_left_configuration (hr : 0 < r) {φ : Configuration e r k → E}
+    (hφ : AEStronglyMeasurable φ volume) (x : Configuration e r k) :
+    ∫ c, φ (x - c) = ∫ c, φ c := by
+  have hmp := measurePreserving_sub_left_configuration (e := e) (k := k) hr x
+  rw [← integral_map hmp.measurable.aemeasurable (by rw [hmp.map_eq]; exact hφ), hmp.map_eq]
+
+end Composition
+
+/-- The configuration convolution `(f ⋆ g)(x) = ∫ f(x - c') g(c') dc'` is measurable. -/
+theorem stronglyMeasurable_convolution (hr : 0 < r) {f g : Configuration e r k → ℂ}
+    (hf : Measurable f) (hg : Measurable g) :
+    StronglyMeasurable fun x : Configuration e r k ↦ ∫ c', f (x - c') * g c' :=
+  ((hf.comp (measurable_sub_configuration hr.ne')).mul
+    (hg.comp measurable_snd)).stronglyMeasurable.integral_prod_right'
+
+/-- **The gauge averages compose** (`P_G² = P_G`, and `P_G` commutes with the convolutions):
+`∫ gaugeAverage ζ f (c - c') gaugeAverage ζ g c' dc' = gaugeAverage ζ (f ⋆ g) c`, for integrable
+`f` and bounded `g`. -/
+theorem integral_gaugeAverage_mul_gaugeAverage (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    {f g : Configuration e r (k + 1) → ℂ} (hf : Measurable f) (hg : Measurable g)
+    (hfi : Integrable f) {C : ℝ} (hgC : ∀ c, ‖g c‖ ≤ C) (c : Configuration e r (k + 1)) :
+    ∫ c', gaugeAverage e r k ζ f (c - c') * gaugeAverage e r k ζ g c' =
+      gaugeAverage e r k ζ (fun x ↦ ∫ c', f (x - c') * g c') c := by
+  classical
+  set B : Measure (CubicalCell X ι k → ℝ) := volume.restrict (univ.pi fun _ ↦ Ico (0 : ℝ) r)
+  have hBf : IsFiniteMeasure B := by
+    refine ⟨?_⟩
+    rw [Measure.restrict_apply_univ, volume_box hr]
+    exact ENNReal.ofReal_lt_top
+  set s : ℂ := (((r ^ Fintype.card (CubicalCell X ι k))⁻¹ : ℝ) : ℂ)
+  set R := fun a : CubicalCell X ι k → ℝ ↦ realShift e r (k + 1) (coboundary e k a)
+  set χ := gaugeCharacter (X := X) (ι := ι) (k := k) r ζ
+  set conv : Configuration e r (k + 1) → ℂ := fun x ↦ ∫ c', f (x - c') * g c'
+  have hR : Measurable R := (measurable_realShift (e := e) (r := r) (k := k + 1)).comp
+    (coboundary (R := ℝ) e k).continuous_of_finiteDimensional.measurable
+  have hsub := measurable_sub_configuration (e := e) (k := k + 1) hr.ne'
+  set F : Configuration e r (k + 1) × ((CubicalCell X ι k → ℝ) × (CubicalCell X ι k → ℝ)) → ℂ :=
+    fun p ↦ χ p.2.1 * f (c - p.1 - R p.2.1) * (χ p.2.2 * g (p.1 - R p.2.2)) with hFdef
+  have hFm : Measurable F := by
+    refine (((measurable_gaugeCharacter ζ).comp (measurable_fst.comp measurable_snd)).mul
+      (hf.comp (hsub.comp ((hsub.comp (measurable_const.prodMk measurable_fst)).prodMk
+        (hR.comp (measurable_fst.comp measurable_snd)))))).mul
+      (((measurable_gaugeCharacter ζ).comp (measurable_snd.comp measurable_snd)).mul
+      (hg.comp (hsub.comp (measurable_fst.prodMk (hR.comp (measurable_snd.comp measurable_snd))))))
+  -- the absolute integrand is integrable
+  have hnf : ∀ x, ∫ c', ‖f (x - c')‖ = ∫ c', ‖f c'‖ := fun x ↦
+    integral_sub_left_configuration hr hfi.aestronglyMeasurable.norm x
+  have hFi : Integrable F ((volume : Measure (Configuration e r (k + 1))).prod (B.prod B)) := by
+    refine Integrable.mono' (g := fun p ↦ C * ‖f (c - R p.2.1 - p.1)‖) ?_
+      hFm.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+    · have hm : Measurable fun p : Configuration e r (k + 1) ×
+          ((CubicalCell X ι k → ℝ) × (CubicalCell X ι k → ℝ)) ↦ C * ‖f (c - R p.2.1 - p.1)‖ :=
+        (hf.comp (hsub.comp ((hsub.comp (measurable_const.prodMk
+          (hR.comp (measurable_fst.comp measurable_snd)))).prodMk measurable_fst))).norm.const_mul _
+      refine (integrable_prod_iff' hm.aestronglyMeasurable).2 ⟨ae_of_all _ fun ab ↦ ?_, ?_⟩
+      · exact ((measurePreserving_sub_left_configuration hr
+          (c - R ab.1)).integrable_comp_of_integrable hfi).norm.const_mul C
+      · simp only [norm_mul, Real.norm_eq_abs, abs_norm, integral_const_mul]
+        simp only [hnf]
+        exact integrable_const _
+    · simp only [hFdef, norm_mul]
+      rw [show c - p.1 - R p.2.1 = c - R p.2.1 - p.1 by abel]
+      have h1 : ‖χ p.2.1‖ = 1 := by
+        simp only [χ, gaugeCharacter, Complex.norm_exp_ofReal_mul_I]
+      have h2 : ‖χ p.2.2‖ = 1 := by
+        simp only [χ, gaugeCharacter, Complex.norm_exp_ofReal_mul_I]
+      rw [h1, h2, one_mul, one_mul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hgC _) (norm_nonneg _)
+  -- the inner integral over the configurations
+  have hinner : ∀ ab : (CubicalCell X ι k → ℝ) × (CubicalCell X ι k → ℝ),
+      ∫ c', F (c', ab) = χ (ab.1 + ab.2) * conv (c - R (ab.1 + ab.2)) := fun ab ↦ by
+    have hφ : AEStronglyMeasurable (fun c' ↦ f (c - c' - R ab.1) * g (c' - R ab.2)) volume :=
+      ((hf.comp (hsub.comp ((hsub.comp (measurable_const.prodMk measurable_id)).prodMk
+        measurable_const))).mul (hg.comp (hsub.comp (measurable_id.prodMk
+          measurable_const)))).aestronglyMeasurable
+    simp only [hFdef]
+    rw [show (fun c' ↦ χ ab.1 * f (c - c' - R ab.1) * (χ ab.2 * g (c' - R ab.2))) =
+        fun c' ↦ (χ ab.1 * χ ab.2) * (f (c - c' - R ab.1) * g (c' - R ab.2)) by
+      funext c'; ring, integral_const_mul, ← integral_add_right_configuration hr hφ (R ab.2),
+      show χ (ab.1 + ab.2) = χ ab.1 * χ ab.2 from gaugeCharacter_add ζ ab.1 ab.2]
+    congr 1
+    refine integral_congr_ae (ae_of_all _ fun c' ↦ ?_)
+    simp only [add_sub_cancel_right, R, map_add]
+    congr 2
+    abel
+  -- the gauge parameters
+  set Φ : (CubicalCell X ι k → ℝ) → ℂ := fun a ↦ χ a * conv (c - R a)
+  have hΦm : StronglyMeasurable Φ :=
+    stronglyMeasurable_gaugeAverage_integrand hr.ne' ζ
+      (stronglyMeasurable_convolution hr hf hg).measurable c
+  have hΦp : ∀ a v, Φ (a + Pi.single v r) = Φ a := fun a v ↦
+    gaugeAverage_integrand_add_single hr.ne' ζ conv c a v
+  have hconvC : ∀ x, ‖conv x‖ ≤ C * ∫ c', ‖f c'‖ := fun x ↦ by
+    refine (norm_integral_le_integral_norm _).trans ?_
+    rw [← hnf x, ← integral_const_mul]
+    refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) ?_
+      (ae_of_all _ fun c' ↦ ?_)
+    · exact ((measurePreserving_sub_left_configuration hr x).integrable_comp_of_integrable
+        hfi).norm.const_mul C
+    · simp only [norm_mul, mul_comm (‖f (x - c')‖)]
+      exact mul_le_mul_of_nonneg_right (hgC _) (norm_nonneg _)
+  have hΦi : Integrable (fun ab : (CubicalCell X ι k → ℝ) × (CubicalCell X ι k → ℝ) ↦
+      Φ (ab.1 + ab.2)) (B.prod B) := by
+    refine Integrable.mono' (integrable_const (C * ∫ c', ‖f c'‖))
+      (hΦm.comp_measurable measurable_add).aestronglyMeasurable (ae_of_all _ fun ab ↦ ?_)
+    simp only [Φ, norm_mul, χ, gaugeCharacter, Complex.norm_exp_ofReal_mul_I, one_mul]
+    exact hconvC _
+  have hBox : ∫ ab, Φ (ab.1 + ab.2) ∂(B.prod B) = B.real univ • ∫ a, Φ a ∂B := by
+    rw [integral_prod _ hΦi]
+    have h1 : ∀ x : CubicalCell X ι k → ℝ, ∫ y, Φ (x + y) ∂B = ∫ a, Φ a ∂B := fun x ↦ by
+      simp_rw [add_comm x]
+      exact integral_box_comp_add_of_periodic hr hΦp hΦm x
+    simp only [h1]
+    exact integral_const _
+  have hBr : B.real univ = r ^ Fintype.card (CubicalCell X ι k) := by
+    simp only [B, measureReal_def, Measure.restrict_apply_univ, volume_box hr]
+    exact ENNReal.toReal_ofReal (pow_nonneg hr.le _)
+  have hpos : 0 < r ^ Fintype.card (CubicalCell X ι k) := pow_pos hr _
+  -- assemble
+  have hprod : ∀ c', gaugeAverage e r k ζ f (c - c') * gaugeAverage e r k ζ g c' =
+      s * s * ∫ ab, F (c', ab) ∂(B.prod B) := fun c' ↦ by
+    simp only [gaugeAverage, hFdef]
+    rw [integral_prod_mul (fun a ↦ χ a * f (c - c' - R a)) (fun b ↦ χ b * g (c' - R b))]
+    ring
+  simp only [hprod]
+  rw [integral_const_mul, integral_integral_swap (f := fun c' ab ↦ F (c', ab)) hFi]
+  simp only [hinner]
+  change s * s * ∫ ab, Φ (ab.1 + ab.2) ∂(B.prod B) = _
+  rw [hBox, hBr]
+  simp only [gaugeAverage, s, Complex.real_smul]
+  push_cast
+  field_simp
+  rfl
+
+/-! ### The heat kernel -/
+
+/-- **The fibre density of an even function is even.** -/
+theorem fibreDensity_neg (hr : r ≠ 0) {h : (CubicalCell X ι k → ℝ) → ℝ≥0∞}
+    (hh : ∀ x, h (-x) = h x) (c : Configuration e r k) :
+    fibreDensity e r k h (-c) = fibreDensity e r k h c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H p =>
+    obtain ⟨A, z⟩ := p
+    rw [← QuotientAddGroup.mk_neg, Prod.neg_mk, fibreDensity_mk hr, fibreDensity_mk hr,
+      ← (Equiv.neg (CubicalCell X ι k → ℤ)).tsum_eq]
+    refine tsum_congr fun n ↦ ?_
+    have hz : ((-z : cocycles ℤ e (k + 1)) : CubicalCell X ι (k + 1) → ℤ) =
+        coboundary e k (Equiv.neg _ n) ↔ (z : CubicalCell X ι (k + 1) → ℤ) = coboundary e k n := by
+      rw [Equiv.neg_apply, map_neg, NegMemClass.coe_neg, neg_inj]
+    rw [if_congr hz rfl rfl]
+    congr 1
+    rw [← hh]
+    congr 1
+    funext b
+    simp only [Pi.neg_apply, Equiv.neg_apply, Int.cast_neg, mul_neg]
+    ring
+
+theorem heatFibre_neg (hr : r ≠ 0) (t : ℝ≥0) (c : Configuration e r k) :
+    heatFibre e r k t (-c) = heatFibre e r k t c := by
+  unfold heatFibre
+  rw [fibreDensity_neg hr fun x ↦ by
+    simp only [Pi.neg_apply, ProbabilityTheory.gaussianPDFReal_zero_neg]]
+
+theorem heatFibre_nonneg (t : ℝ≥0) (c : Configuration e r k) : 0 ≤ heatFibre e r k t c :=
+  ENNReal.toReal_nonneg
+
+theorem fibreDensity_heat_ne_top (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) (c : Configuration e r k) :
+    fibreDensity e r k
+      (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b))) c ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top) (fibreDensity_heat_le hr ht c)
+
+/-- The heat kernel is bounded. -/
+theorem heatFibre_le (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) (c : Configuration e r k) :
+    heatFibre e r k t c ≤ ((√(2 * π * t))⁻¹ * (2 + √(2 * π * t) / r)) ^
+      Fintype.card (CubicalCell X ι k) := by
+  have h := ENNReal.toReal_mono (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
+    (fibreDensity_heat_le (e := e) hr ht c)
+  rwa [ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity)] at h
+
+theorem integrable_heatFibre (hr : 0 < r) {t : ℝ≥0} (ht : t ≠ 0) :
+    Integrable fun c : Configuration e r k ↦ (heatFibre e r k t c : ℂ) := by
+  refine ⟨(Complex.measurable_ofReal.comp (measurable_heatFibre t)).aestronglyMeasurable, ?_⟩
+  refine (lintegral_mono fun c ↦ ?_).trans_lt (lintegral_fibreDensity_heat (e := e) hr ht ▸
+    ENNReal.one_lt_top)
+  rw [enorm_complex_ofReal, abs_of_nonneg (heatFibre_nonneg t c)]
+  exact ENNReal.ofReal_toReal_le
+
+/-- **The heat semigroup on the configurations**, in `ℂ`:
+`∫ g_s^♯(c - c'') g_t^♯(c'') dc'' = g_{s+t}^♯(c)`. -/
+theorem integral_heatFibre_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠ 0) (ht : t ≠ 0)
+    (c : Configuration e r k) :
+    ∫ c'', (heatFibre e r k s (c - c'') : ℂ) * heatFibre e r k t c'' =
+      heatFibre e r k (s + t) c := by
+  have h := lintegral_fibreDensity_heat_mul (e := e) (k := k) hr hs ht c 0
+  simp only [sub_zero] at h
+  have hm : Measurable fun c'' ↦ fibreDensity e r k
+      (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 s (x b))) (c - c'') *
+      fibreDensity e r k
+        (fun x ↦ ENNReal.ofReal (∏ b, ProbabilityTheory.gaussianPDFReal 0 t (x b))) c'' :=
+    ((measurable_fibreDensity (measurable_ofReal_prod_gaussianPDFReal s)).comp
+      ((measurable_sub_configuration hr.ne').comp (measurable_const.prodMk measurable_id))).mul
+      (measurable_fibreDensity (measurable_ofReal_prod_gaussianPDFReal t))
+  have hreal : ∫ c'', heatFibre e r k s (c - c'') * heatFibre e r k t c'' =
+      heatFibre e r k (s + t) c := by
+    unfold heatFibre
+    simp only [← ENNReal.toReal_mul]
+    rw [integral_toReal hm.aemeasurable (ae_of_all _ fun c'' ↦ ENNReal.mul_lt_top
+      (fibreDensity_heat_ne_top hr hs _).lt_top (fibreDensity_heat_ne_top hr ht _).lt_top), h]
+  rw [← hreal, ← integral_complex_ofReal]
+  push_cast
+  rfl
+
+/-! ### The half electric kernel -/
+
+variable (e r k) in
+/-- **The half electric kernel** `κ_ζ = gaugeAverage ζ g_{1/2}^♯`, the kernel of
+`r^{-v/2} K^{1/2}` on the vectors of charge `ζ` ([LP] `eq:slab-electric-square-root`). -/
+noncomputable def halfKernel (ζ : CubicalCell X ι k → ℤ) (c : Configuration e r (k + 1)) : ℂ :=
+  gaugeAverage e r k ζ (fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) c
+
+variable (e r k) in
+/-- **The electric kernel** `gaugeAverage ζ g₁^♯`, the kernel of `r^{-v} K` on the vectors of
+charge `ζ`. -/
+noncomputable def electricKernel (ζ : CubicalCell X ι k → ℤ) (c : Configuration e r (k + 1)) :
+    ℂ :=
+  gaugeAverage e r k ζ (fun c ↦ (heatFibre e r (k + 1) 1 c : ℂ)) c
+
+theorem measurable_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ) :
+    Measurable (halfKernel e r k ζ) :=
+  measurable_gaugeAverage hr ζ (Complex.measurable_ofReal.comp (measurable_heatFibre _))
+
+theorem measurable_electricKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ) :
+    Measurable (electricKernel e r k ζ) :=
+  measurable_gaugeAverage hr ζ (Complex.measurable_ofReal.comp (measurable_heatFibre _))
+
+/-- **The half kernel is Hermitian**: `conj κ_ζ(c) = κ_ζ(-c)`. -/
+theorem conj_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    (c : Configuration e r (k + 1)) :
+    conj (halfKernel e r k ζ c) = halfKernel e r k ζ (-c) :=
+  conj_gaugeAverage (f := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) hr ζ
+    (Complex.measurable_ofReal.comp (measurable_heatFibre _))
+    (fun c ↦ by rw [Complex.conj_ofReal, heatFibre_neg hr.ne']) c
+
+/-- **`K^{1/2} K^{1/2} = K`** at the level of kernels: `∫ κ_ζ(c - c') κ_ζ(c') dc'` is the
+electric kernel `gaugeAverage ζ g₁^♯`. -/
+theorem integral_halfKernel_mul_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    (c : Configuration e r (k + 1)) :
+    ∫ c', halfKernel e r k ζ (c - c') * halfKernel e r k ζ c' = electricKernel e r k ζ c := by
+  have ht : (1 / 2 : ℝ≥0) ≠ 0 := by norm_num
+  unfold halfKernel electricKernel
+  rw [integral_gaugeAverage_mul_gaugeAverage (f := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ))
+    (g := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) hr ζ
+    (Complex.measurable_ofReal.comp (measurable_heatFibre _))
+    (Complex.measurable_ofReal.comp (measurable_heatFibre _)) (integrable_heatFibre hr ht)
+    (fun c ↦ by
+      rw [Complex.norm_real, Real.norm_of_nonneg (heatFibre_nonneg _ c)]
+      exact heatFibre_le hr ht c)]
+  congr 1
+  funext x
+  rw [integral_heatFibre_mul hr ht ht, show (1 / 2 + 1 / 2 : ℝ≥0) = 1 by norm_num]
+
+end AbelianGauge

@@ -12,11 +12,12 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel
 
 An operator on `L²` is determined by its kernel (`MeasureTheory.HasL2Kernel.unique`). If `T` has
 the square-integrable kernel `k`, an operator with the kernel `(x, y) ↦ conj k(y, x)` is its
-adjoint (`HasL2Kernel.eq_adjoint`). Hence an operator `K` on `L²(ν)` whose kernel is the Gram kernel
-`(y, y') ↦ ∫ B(y, ξ) conj B(y', ξ) dγ(ξ)` of a square-integrable `B` is `K = T T⋆`, `T` the operator
-of the kernel `B`, which is Hilbert–Schmidt (`HasL2Kernel.eq_comp_adjoint_of_gram`). This is the
-positivity and the Hilbert–Schmidt square root of a transfer operator with a Gram kernel, with no
-spectral theorem and no Mercer theorem.
+adjoint (`HasL2Kernel.eq_adjoint`); in particular the adjoint of an integral operator is the
+integral operator of the adjoint kernel (`adjoint_integralOperator`). Hence an operator `K` on
+`L²(ν)` whose kernel is the Gram kernel `(y, y') ↦ ∫ B(y, ξ) conj B(y', ξ) dγ(ξ)` of a
+square-integrable `B` is `K = T T⋆`, `T` the operator of the kernel `B`, which is Hilbert–Schmidt
+(`HasL2Kernel.eq_comp_adjoint_of_gram`). This is the positivity and the Hilbert–Schmidt square root
+of a transfer operator with a Gram kernel, with no spectral theorem and no Mercer theorem.
 -/
 
 @[expose] public section
@@ -81,5 +82,14 @@ theorem HasL2Kernel.eq_comp_adjoint_of_gram [SFinite ν] [SFinite γ]
     (hB.comp_measurePreserving Measure.measurePreserving_swap).star
   rw [← hS']
   exact hK.unique (HasL2Kernel.comp hS hT hB' hB)
+
+/-- **The adjoint of an integral operator** is the integral operator of the adjoint kernel
+`(x, y) ↦ conj k(y, x)` (`HasL2Kernel.eq_adjoint`). -/
+theorem adjoint_integralOperator [SFinite μ] [SFinite ν] (k : Y × X → ℂ)
+    (hk : MemLp k 2 (ν.prod μ)) :
+    ContinuousLinearMap.adjoint (integralOperator k hk) =
+      integralOperator (fun p : X × Y ↦ conj (k (p.2, p.1))) (memLp_adjointKernel hk) :=
+  ((hasL2Kernel_integralOperator k hk).eq_adjoint
+    (hasL2Kernel_integralOperator _ (memLp_adjointKernel hk)) hk).symm
 
 end MeasureTheory
