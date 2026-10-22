@@ -19,7 +19,10 @@ the polynomial has link-polynomial coefficients, hence is a finite sum `∑ₐ �
 characters times Grassmann elements, and an imaginary shift `uₐ` of each term, by the contour
 identity `AbelianGauge.chamberFunctional_contour`, gives the **outer identity**
 [LP1, eq:diag-outer-identity] `Z[Φ(F) P] = ∑ₐ Z[Φ(F - i duₐ) Pₐ]`, `Pₐ` the outer polynomials
-[LP1, eq:diag-outer-polynomial]. This file owns that identity.
+[LP1, eq:diag-outer-polynomial]. In the law tilted by `e^{tV}` (`V` a character expression of the
+field strength) the shift changes only the tilt, and its exponential expansion
+(`AddMonoidAlgebra.norm_map_exp_sub_map_one_le`) gives the **outer error**
+[LP1, eq:diag-outer-error]. This file owns both.
 
 ## Main definitions
 
@@ -43,7 +46,20 @@ identity `AbelianGauge.chamberFunctional_contour`, gives the **outer identity**
 * `chamberFunctional_linkChar_contour` (one term) and `chamberFunctional_outer`
   ([LP1, eq:diag-outer-identity]).
 * `integrable_berezin_of_eq_mul`, `measurable_berezin_mul_shift`,
-  `exists_norm_berezin_mul_shift_le`: the integrability of the bounded integrands involved.
+  `exists_norm_berezin_mul_shift_le`, `integrable_berezin_outerPolynomial`: the integrability of
+  the bounded integrands involved.
+* `exists_continuousLinearMap_chamberFunctional`: `f ↦ Z[f(F) G]` is a continuous linear
+  functional on the bounded continuous functions of the field strength.
+* `charExprExt`, `cexp_mul_charExprExt_sub_mul_I`: the tilt `e^{tV}` is entire and bounded on
+  tubes, and `e^{tV(F - iη)} = e^{tV^{[κ]}(F)}`, `κ β = ⟨β, η⟩` (eq:diag-shifted-tilt).
+* `norm_chamberFunctional_exp_shift_sub_le` (one term),
+  `norm_chamberFunctional_tilt_sub_sum_outer_le` and `norm_tilted_sub_sum_outer_le`
+  ([LP1, eq:diag-outer-error], unnormalized and in the tilted law):
+  `|μ^t(P) - ∑ₐ μ^t(Pₐ)| ≤ ∑ₐ (e^{t Cₐ} - 1) sup_β |μ^t(φ_β Pₐ)|`.
+
+The cancellation of the eliminated plane ([LP1, eq:diag-lowest-plane-charge,
+eq:diag-outer-cancellation]: the choice `(uₐ)_{j+1} = (δ'ₐ)_j` makes `Pₐ` read no link of plane
+`j`) is the cubic slice geometry of `d*d` and is not formalized here.
 
 ## References
 
@@ -604,6 +620,367 @@ theorem chamberFunctional_outer (hr : 0 < r) {T : Type*} [Fintype T]
       exact mul_le_mul_of_nonneg_right (hΦC c) zero_le_one
     · rw [smul_smul, mul_smul_comm, map_smul, smul_eq_mul, Pi.mul_apply]
 
+omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s]
+  [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+theorem norm_cexp_I_mul_sum_ofReal_mul_ofReal {Y : Type*} [Fintype Y] (a b : Y → ℝ) :
+    ‖Complex.exp (Complex.I * ∑ y, (a y : ℂ) * (b y : ℂ))‖ = 1 := by
+  have h : Complex.I * ∑ y, (a y : ℂ) * (b y : ℂ) = ((∑ y, a y * b y : ℝ) : ℂ) * Complex.I := by
+    push_cast
+    ring
+  rw [h, Complex.norm_exp_ofReal_mul_I]
+
+/-- **The outer polynomials are integrable**: their Berezin integral against the chamber weight
+is the bounded factor `e^{‖du‖²/2 + (2π/r)⟨k, u⟩} e^{i⟨du, F⟩} χ_k` times the bounded shifted
+integral of `Ψ`. -/
+theorem integrable_berezin_outerPolynomial (hr : 0 < r) (k : CubicalCell X (Fin (n + 1)) 1 → ℤ)
+    (Ψ : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))
+    (u : CubicalCell X (Fin (n + 1)) 1 → ℝ) :
+    Integrable (fun c ↦ berezin (Pi.basisFun ℂ _) (IsNilpotent.exp
+      (- -gaussianForm (chamberDirac p γ w ρ M (τ * linkField c))) *
+        outerPolynomial p γ w ρ τ k Ψ u c)) (maxwellMeasure p r) := by
+  set E : ℝ := Real.exp ((∑ σ, coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ ^ 2) / 2 +
+    2 * Real.pi / r * ∑ b, (k b : ℝ) * u b)
+  obtain ⟨K, hK⟩ := exists_norm_berezin_mul_shift_le p γ w ρ M τ hr u Ψ
+  have hcont : Continuous fun G : CubicalCell X (Fin (n + 1)) 2 → ℂ ↦
+      Complex.exp (Complex.I * ∑ σ, ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) *
+        G σ) := by
+    fun_prop
+  refine integrable_berezin_of_eq_mul p γ w ρ M τ hr
+    (a := fun c ↦ ((E : ℂ) * Complex.exp (Complex.I * ∑ σ,
+      ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u σ : ℝ) : ℂ) * (fieldStrength _ r 1 c σ : ℂ))) *
+        linkChar p r k c)
+    (((hcont.measurable.comp (measurable_fieldStrength_complex p)).const_mul _).mul
+      (measurable_linkChar p r k)) (measurable_berezin_mul_shift p γ w ρ M τ u Ψ) (Ca := E)
+    (fun c ↦ ?_) hK (fun c ↦ ?_)
+  · rw [norm_mul, norm_mul, norm_linkChar, norm_cexp_I_mul_sum_ofReal_mul_ofReal,
+      Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_one, mul_one]
+  · simp only [outerPolynomial, mul_smul_comm, smul_smul, map_smul, smul_eq_mul]
+    rfl
+
+/-- **The bosonic factor as a continuous functional** ([LP1, §8.3]: "at a fixed torus the
+functional on bounded bosonic factors multiplying `P_a` is continuous for their supremum norm"):
+for an integrable integrand `G`, `f ↦ Z[f(F) G]` is a continuous linear functional on the bounded
+continuous functions of the field strength. -/
+theorem exists_continuousLinearMap_chamberFunctional
+    {G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hG : Integrable (fun c ↦ berezin (Pi.basisFun ℂ _) (IsNilpotent.exp
+      (- -gaussianForm (chamberDirac p γ w ρ M (τ * linkField c))) * G c))
+        (maxwellMeasure p r)) :
+    ∃ Λ : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ →L[ℂ] ℂ,
+      ∀ f, Λ f = chamberFunctional p γ w ρ M τ r (fun c ↦ f (fieldStrength _ r 1 c) • G c) := by
+  set B := fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
+    berezin (Pi.basisFun ℂ _) (IsNilpotent.exp
+      (- -gaussianForm (chamberDirac p γ w ρ M (τ * linkField c))) * G c)
+  have hB (f : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ) :
+      (fun c ↦ berezin (Pi.basisFun ℂ _) (IsNilpotent.exp
+        (- -gaussianForm (chamberDirac p γ w ρ M (τ * linkField c))) *
+          (f (fieldStrength _ r 1 c) • G c))) = fun c ↦ f (fieldStrength _ r 1 c) * B c := by
+    funext c
+    rw [mul_smul_comm, map_smul, smul_eq_mul]
+  have hint (f : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ) :
+      Integrable (fun c ↦ berezin (Pi.basisFun ℂ _) (IsNilpotent.exp
+        (- -gaussianForm (chamberDirac p γ w ρ M (τ * linkField c))) *
+          (f (fieldStrength _ r 1 c) • G c))) (maxwellMeasure p r) := by
+    rw [hB]
+    exact hG.bdd_mul (c := ‖f‖)
+      (f.continuous.measurable.comp measurable_fieldStrength).aestronglyMeasurable
+      (ae_of_all _ fun c ↦ f.norm_coe_le_norm _)
+  refine ⟨LinearMap.mkContinuous
+    { toFun := fun f ↦ chamberFunctional p γ w ρ M τ r (fun c ↦ f (fieldStrength _ r 1 c) • G c)
+      map_add' := fun f g ↦ by
+        rw [← chamberFunctional_add p γ w ρ M τ r (hint f) (hint g)]
+        congr 1
+        funext c
+        rw [Pi.add_apply, BoundedContinuousFunction.add_apply, add_smul]
+      map_smul' := fun a f ↦ by
+        rw [RingHom.id_apply, smul_eq_mul, ← chamberFunctional_smul]
+        congr 1
+        funext c
+        rw [Pi.smul_apply, BoundedContinuousFunction.smul_apply, smul_eq_mul, mul_smul] }
+    (∫ c, ‖B c‖ ∂maxwellMeasure p r) fun f ↦ ?_, fun f ↦ rfl⟩
+  change ‖chamberFunctional p γ w ρ M τ r (fun c ↦ f (fieldStrength _ r 1 c) • G c)‖ ≤ _
+  rw [chamberFunctional, grassmannIntegral, hB, mul_comm, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hG.norm.const_mul ‖f‖) (ae_of_all _ fun c ↦ ?_)
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_right (f.norm_coe_le_norm _) (norm_nonneg _)
+
+open AddMonoidAlgebra in
+/-- **The shifted tilt** ([LP1, eq:diag-shifted-tilt, eq:diag-outer-error], one term): for an
+integrable integrand `G`, a character expression `c_V` (the tilt `V = ∑_β c_β φ_β` of the
+array), exponent weights `κ` (`κ β = ⟨β, η⟩` for the shift `η`) and `t ≥ 0`, if
+`‖Z[e^{tV} φ_β G]‖ ≤ B` for every `β` generated by the exponents of `c_V^{[κ]} - c_V`, then
+`‖Z[e^{t V^{[κ]}} G] - Z[e^{tV} G]‖ ≤ (e^{t ‖c_V^{[κ]} - c_V‖₁} - 1) B`. -/
+theorem norm_chamberFunctional_exp_shift_sub_le
+    {G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hG : Integrable (fun c ↦ berezin (Pi.basisFun ℂ _) (IsNilpotent.exp
+      (- -gaussianForm (chamberDirac p γ w ρ M (τ * linkField c))) * G c))
+        (maxwellMeasure p r))
+    (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ))
+    (κ : (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ) → ℝ) {t : ℝ} (ht : 0 ≤ t) {B : ℝ}
+    (hB : ∀ β ∈ AddSubmonoid.closure ((shift κ cV - cV).coeff.support : Set _),
+      ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+        (NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV) *
+          RandomField.char β : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ)
+          (fieldStrength _ r 1 c) • G c)‖ ≤ B) :
+    ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+        NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom (shift κ cV))
+          (fieldStrength _ r 1 c) • G c) -
+      chamberFunctional p γ w ρ M τ r (fun c ↦
+        NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+          (fieldStrength _ r 1 c) • G c)‖ ≤
+      (Real.exp (t * l1Norm (shift κ cV - cV)) - 1) * B := by
+  obtain ⟨Λ₀, hΛ₀⟩ := exists_continuousLinearMap_chamberFunctional p γ w ρ M τ hG
+  obtain ⟨E, hE⟩ : ∃ E : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ,
+      E = NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV) := ⟨_, rfl⟩
+  have hΛ (f : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ) :
+      (Λ₀.comp (ContinuousLinearMap.mul ℂ _ E)) f =
+        chamberFunctional p γ w ρ M τ r (fun c ↦ (E * f) (fieldStrength _ r 1 c) • G c) := by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', hΛ₀]
+  have key := norm_map_exp_sub_map_one_le RandomField.charMonoidHom
+    (Λ₀.comp (ContinuousLinearMap.mul ℂ _ E)) (shift κ cV - cV) (M := B)
+    (fun v hv ↦ by rw [hΛ, hE]; exact hB v hv) ht
+  rw [hΛ, hΛ, mul_one, hE, ← NormedSpace.exp_add, ← smul_add, map_sub, add_sub_cancel] at key
+  exact key
+
 end Outer
+
+/-! ### The entire extension of the tilt -/
+
+section TiltExtension
+
+open AddMonoidAlgebra
+
+variable {Y : Type*} [Fintype Y]
+
+theorem pairing_eq_sum (β : Y →₀ ℝ) (F : Y → ℝ) : RandomField.pairing β F = ∑ y, β y * F y := by
+  rw [RandomField.pairing_apply]
+  exact Finset.sum_subset (Finset.subset_univ _) fun y _ hy ↦ by
+    rw [Finsupp.notMem_support_iff.1 hy, zero_mul]
+
+/-- **The entire extension** `F ↦ ∑_β c_β e^{i⟨β, F⟩}` of a finite character expression to
+complex field strengths. -/
+noncomputable def charExprExt (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (F : Y → ℂ) : ℂ :=
+  ∑ β ∈ c.coeff.support, c.coeff β * Complex.exp (Complex.I * ∑ y, (β y : ℂ) * F y)
+
+theorem differentiable_charExprExt (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) :
+    Differentiable ℂ (charExprExt c) := by
+  unfold charExprExt
+  fun_prop
+
+/-- The extension is bounded on each tube `|Im F| ≤ κ`. -/
+theorem norm_charExprExt_le (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) {κ : ℝ} {F : Y → ℂ}
+    (hF : ∀ y, |(F y).im| ≤ κ) :
+    ‖charExprExt c F‖ ≤ ∑ β ∈ c.coeff.support, ‖c.coeff β‖ * Real.exp (∑ y, |β y| * κ) := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun β _ ↦ ?_)
+  rw [norm_mul, Complex.norm_exp]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
+  have hre : (Complex.I * ∑ y, (β y : ℂ) * F y).re = -∑ y, β y * (F y).im := by
+    simp [Complex.mul_re, Complex.re_sum, Complex.im_sum]
+  rw [hre]
+  refine (neg_le_abs _).trans ((Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun y _ ↦ ?_))
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left (hF y) (abs_nonneg _)
+
+/-- **The shifted extension is the shifted character expression** ([LP1, §8.3]):
+`V(F - iη) = V^{[κ]}(F)`, `κ β = ⟨β, η⟩`. -/
+theorem charExprExt_sub_mul_I (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (F η : Y → ℝ) :
+    charExprExt c (fun y ↦ (F y : ℂ) - (η y : ℂ) * Complex.I) =
+      lift ℂ _ _ RandomField.charMonoidHom (shift (fun β ↦ RandomField.pairing β η) c) F := by
+  rw [shift, map_sum, BoundedContinuousFunction.coe_sum, Finset.sum_apply, charExprExt]
+  refine Finset.sum_congr rfl fun β _ ↦ ?_
+  rw [lift_single, BoundedContinuousFunction.smul_apply, smul_eq_mul]
+  change _ = c.coeff β * (Real.exp (RandomField.pairing β η) : ℂ) * RandomField.char β F
+  rw [RandomField.char_apply, pairing_eq_sum, pairing_eq_sum, mul_assoc, Complex.ofReal_exp,
+    ← Complex.exp_add]
+  congr 2
+  have h : ∑ y, (β y : ℂ) * ((F y : ℂ) - (η y : ℂ) * Complex.I) =
+      (∑ y, (β y : ℂ) * (F y : ℂ)) - (∑ y, (β y : ℂ) * (η y : ℂ)) * Complex.I := by
+    simp only [mul_sub, Finset.sum_sub_distrib, Finset.sum_mul, mul_assoc]
+  rw [h]
+  push_cast
+  linear_combination (-∑ y, (β y : ℂ) * (η y : ℂ)) * Complex.I_sq
+
+omit [Fintype Y] in
+theorem shift_pairing_zero (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) :
+    shift (fun β ↦ RandomField.pairing β (0 : Y → ℝ)) c = c := by
+  refine sub_eq_zero.1 ?_
+  rw [shift_sub_eq]
+  refine Finset.sum_eq_zero fun β _ ↦ ?_
+  simp [RandomField.pairing_apply]
+
+theorem charExprExt_ofReal (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (F : Y → ℝ) :
+    charExprExt c (fun y ↦ (F y : ℂ)) = lift ℂ _ _ RandomField.charMonoidHom c F := by
+  have h := charExprExt_sub_mul_I c F 0
+  rw [shift_pairing_zero] at h
+  rw [← h]
+  simp
+
+/-- **The tilt `e^{tV}` is entire and bounded on tubes**, and its real values and shifted values
+are the exponentials `e^{tV}`, `e^{tV^{[κ]}}` of the bounded continuous functions. -/
+theorem differentiable_cexp_mul_charExprExt (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (t : ℝ) :
+    Differentiable ℂ fun F ↦ Complex.exp ((t : ℂ) * charExprExt c F) :=
+  ((differentiable_charExprExt c).const_mul _).cexp
+
+theorem exists_norm_cexp_mul_charExprExt_le (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (t κ : ℝ) :
+    ∃ C, ∀ F : Y → ℂ, (∀ y, |(F y).im| ≤ κ) →
+      ‖Complex.exp ((t : ℂ) * charExprExt c F)‖ ≤ C := by
+  refine ⟨Real.exp (|t| * ∑ β ∈ c.coeff.support, ‖c.coeff β‖ * Real.exp (∑ y, |β y| * κ)),
+    fun F hF ↦ ?_⟩
+  rw [Complex.norm_exp]
+  refine Real.exp_le_exp.2 ((Complex.re_le_norm _).trans ?_)
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (norm_charExprExt_le c hF) (abs_nonneg _)
+
+theorem cexp_mul_charExprExt_sub_mul_I (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (t : ℝ)
+    (F η : Y → ℝ) :
+    Complex.exp ((t : ℂ) * charExprExt c (fun y ↦ (F y : ℂ) - (η y : ℂ) * Complex.I)) =
+      NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom
+        (shift (fun β ↦ RandomField.pairing β η) c)) F := by
+  rw [BoundedContinuousFunction.exp_apply, BoundedContinuousFunction.smul_apply, smul_eq_mul,
+    charExprExt_sub_mul_I]
+
+theorem cexp_mul_charExprExt_ofReal (c : AddMonoidAlgebra ℂ (Y →₀ ℝ)) (t : ℝ) (F : Y → ℝ) :
+    Complex.exp ((t : ℂ) * charExprExt c (fun y ↦ (F y : ℂ))) =
+      NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom c) F := by
+  rw [BoundedContinuousFunction.exp_apply, BoundedContinuousFunction.smul_apply, smul_eq_mul,
+    charExprExt_ofReal]
+
+end TiltExtension
+
+/-! ### The outer error in the tilted law -/
+
+section OuterError
+
+open AddMonoidAlgebra
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+  (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+  (ρ M : ℝ) (τ : CubicalCell X (Fin (n + 1)) 1 → Circle) {r : ℝ}
+
+/-- **[LP1, eq:diag-outer-error], unnormalized**: in the functional tilted by `e^{tV}`,
+`V = ∑_β c_β φ_β` a character expression of the field strength (the array `V_i`), the polynomial
+`P = ∑ₐ χ_{kₐ} Ψₐ` and the sum of its outer polynomials `Pₐ` differ by at most
+`∑ₐ (e^{t Cₐ} - 1) Bₐ`, `Cₐ = ‖c_V^{[duₐ]} - c_V‖₁` the coefficient sum of the shifted
+difference (`AddMonoidAlgebra.l1Norm_sum_shift_sub_le` bounds it by `C(duₐ)` of
+eq:diag-array-shift-size) and `Bₐ` a bound of `‖Z[e^{tV} φ_β Pₐ]‖` over the exponents `β`
+generated by those of the shifted difference. The exact relation is the outer identity
+`chamberFunctional_outer` with `Φ = e^{tV}`; the error is the shifted tilt,
+`norm_chamberFunctional_exp_shift_sub_le`. -/
+theorem norm_chamberFunctional_tilt_sub_sum_outer_le (hr : 0 < r) {T : Type*} [Fintype T]
+    (k : T → CubicalCell X (Fin (n + 1)) 1 → ℤ)
+    (Ψ : T → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))
+    {S : T → Finset (CubicalCell X (Fin (n + 1)) 1)}
+    (σS : T → CubicalCell X (Fin (n + 1)) 1 → CubicalCell X (Fin (n + 1)) 2)
+    (sS : T → CubicalCell X (Fin (n + 1)) 1 → ℤ) (hs : ∀ a, ∀ b ∈ S a, sS a b ≠ 0)
+    (hσ : ∀ a, ∀ u : CubicalCell X (Fin (n + 1)) 1 → ℤ, (∀ b ∉ S a, u b = 0) → ∀ b ∈ S a,
+      coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u (σS a b) = sS a b * u b)
+    (u : T → CubicalCell X (Fin (n + 1)) 1 → ℝ) (hu : ∀ a, ∀ b ∉ S a, u a b = 0)
+    (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) {t : ℝ} (ht : 0 ≤ t)
+    (B : T → ℝ)
+    (hB : ∀ a, ∀ β ∈ AddSubmonoid.closure ((shift (fun β ↦ RandomField.pairing β
+        (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a))) cV - cV).coeff.support : Set _),
+      ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+        (NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV) *
+          RandomField.char β : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ)
+          (fieldStrength _ r 1 c) • outerPolynomial p γ w ρ τ (k a) (Ψ a) (u a) c)‖ ≤ B a) :
+    ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+        NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+          (fieldStrength _ r 1 c) • ∑ a, linkChar p r (k a) c • Ψ a) -
+      ∑ a, chamberFunctional p γ w ρ M τ r (fun c ↦
+        NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+          (fieldStrength _ r 1 c) • outerPolynomial p γ w ρ τ (k a) (Ψ a) (u a) c)‖ ≤
+      ∑ a, (Real.exp (t * l1Norm (shift (fun β ↦ RandomField.pairing β
+        (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a))) cV - cV)) - 1) * B a := by
+  have hout := chamberFunctional_outer p γ w ρ M τ hr k Ψ σS sS hs hσ u hu
+    (differentiable_cexp_mul_charExprExt cV t) (exists_norm_cexp_mul_charExprExt_le cV t)
+  have hL : (fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
+      NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+        (fieldStrength _ r 1 c) • ∑ a, linkChar p r (k a) c • Ψ a) = fun c ↦
+      Complex.exp ((t : ℂ) * charExprExt cV (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ))) •
+        ∑ a, linkChar p r (k a) c • Ψ a := by
+    funext c
+    rw [cexp_mul_charExprExt_ofReal]
+  have hR (a : T) : (fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
+      Complex.exp ((t : ℂ) * charExprExt cV (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ) -
+        ((coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a) σ : ℝ) : ℂ) * Complex.I)) •
+          outerPolynomial p γ w ρ τ (k a) (Ψ a) (u a) c) = fun c ↦
+      NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom (shift (fun β ↦
+        RandomField.pairing β (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a))) cV))
+          (fieldStrength _ r 1 c) • outerPolynomial p γ w ρ τ (k a) (Ψ a) (u a) c := by
+    funext c
+    rw [cexp_mul_charExprExt_sub_mul_I]
+  rw [hL, hout, ← Finset.sum_sub_distrib]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
+  rw [hR a]
+  exact norm_chamberFunctional_exp_shift_sub_le p γ w ρ M τ
+    (integrable_berezin_outerPolynomial p γ w ρ M τ hr (k a) (Ψ a) (u a)) cV _ ht (hB a)
+
+/-- **[LP1, eq:diag-outer-error]** in the tilted law `μ^t(G) = Z[e^{tV} G] / Z[e^{tV}]`:
+`|μ^t(P) - ∑ₐ μ^t(Pₐ)| ≤ ∑ₐ (e^{t Cₐ} - 1) Bₐ` whenever `|μ^t(φ_β Pₐ)| ≤ Bₐ` for the exponents
+`β` generated by those of the shifted difference; with the a priori bound
+[LP1, eq:diag-polynomial-apriori] on `Bₐ` this is the `O(t)` step of
+`RandomField.exists_reductionStep_of_le`. -/
+theorem norm_tilted_sub_sum_outer_le (hr : 0 < r) {T : Type*} [Fintype T]
+    (k : T → CubicalCell X (Fin (n + 1)) 1 → ℤ)
+    (Ψ : T → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))
+    {S : T → Finset (CubicalCell X (Fin (n + 1)) 1)}
+    (σS : T → CubicalCell X (Fin (n + 1)) 1 → CubicalCell X (Fin (n + 1)) 2)
+    (sS : T → CubicalCell X (Fin (n + 1)) 1 → ℤ) (hs : ∀ a, ∀ b ∈ S a, sS a b ≠ 0)
+    (hσ : ∀ a, ∀ u : CubicalCell X (Fin (n + 1)) 1 → ℤ, (∀ b ∉ S a, u b = 0) → ∀ b ∈ S a,
+      coboundary (fun μ ↦ p (Pi.single μ 1)) 1 u (σS a b) = sS a b * u b)
+    (u : T → CubicalCell X (Fin (n + 1)) 1 → ℝ) (hu : ∀ a, ∀ b ∉ S a, u a b = 0)
+    (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) {t : ℝ} (ht : 0 ≤ t)
+    (B : T → ℝ)
+    (hB : ∀ a, ∀ β ∈ AddSubmonoid.closure ((shift (fun β ↦ RandomField.pairing β
+        (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a))) cV - cV).coeff.support : Set _),
+      ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+        (NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV) *
+          RandomField.char β : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ) ℂ)
+          (fieldStrength _ r 1 c) • outerPolynomial p γ w ρ τ (k a) (Ψ a) (u a) c) /
+        chamberFunctional p γ w ρ M τ r (fun c ↦
+          NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+            (fieldStrength _ r 1 c) • 1)‖ ≤ B a) :
+    ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+        NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+          (fieldStrength _ r 1 c) • ∑ a, linkChar p r (k a) c • Ψ a) /
+        chamberFunctional p γ w ρ M τ r (fun c ↦
+          NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+            (fieldStrength _ r 1 c) • 1) -
+      ∑ a, chamberFunctional p γ w ρ M τ r (fun c ↦
+        NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+          (fieldStrength _ r 1 c) • outerPolynomial p γ w ρ τ (k a) (Ψ a) (u a) c) /
+        chamberFunctional p γ w ρ M τ r (fun c ↦
+          NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+            (fieldStrength _ r 1 c) • 1)‖ ≤
+      ∑ a, (Real.exp (t * l1Norm (shift (fun β ↦ RandomField.pairing β
+        (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a))) cV - cV)) - 1) * B a := by
+  set Z₁ := chamberFunctional p γ w ρ M τ r (fun c ↦
+    NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+      (fieldStrength _ r 1 c) • (1 : ExteriorAlgebra ℂ
+        (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) with hZ₁
+  have hE (a : T) : 0 ≤ Real.exp (t * l1Norm (shift (fun β ↦ RandomField.pairing β
+      (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (u a))) cV - cV)) - 1 :=
+    sub_nonneg.2 (Real.one_le_exp (mul_nonneg ht (l1Norm_nonneg _)))
+  have hB0 (a : T) : 0 ≤ B a := (norm_nonneg _).trans (hB a 0 (zero_mem _))
+  by_cases hZ : Z₁ = 0
+  · rw [hZ]
+    simp only [div_zero, Finset.sum_const_zero, sub_zero, norm_zero]
+    exact Finset.sum_nonneg fun a _ ↦ mul_nonneg (hE a) (hB0 a)
+  have hZpos : 0 < ‖Z₁‖ := norm_pos_iff.2 hZ
+  have h := norm_chamberFunctional_tilt_sub_sum_outer_le p γ w ρ M τ hr k Ψ σS sS hs hσ u hu cV
+    ht (fun a ↦ ‖Z₁‖ * B a) fun a β hβ ↦ by
+      have := hB a β hβ
+      rw [norm_div] at this
+      exact (div_le_iff₀' hZpos).1 this
+  rw [← Finset.sum_div, ← sub_div, norm_div, div_le_iff₀ hZpos]
+  refine h.trans (le_of_eq ?_)
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun a _ ↦ by ring
+
+end OuterError
 
 end AbelianGauge
