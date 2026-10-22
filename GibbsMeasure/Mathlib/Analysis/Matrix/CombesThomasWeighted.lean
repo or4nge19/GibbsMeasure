@@ -576,6 +576,165 @@ theorem norm_star_dotProduct_mulVec_inv_mulVec_conjTranspose_mulVec_le_of_weight
 
 end Decay
 
+/-! ### Matrices with exponentially decaying entries -/
+
+section Decaying
+
+/-- `sinh y ≤ y cosh y` for `y ≥ 0`. -/
+theorem _root_.Real.sinh_le_mul_cosh {y : ℝ} (hy : 0 ≤ y) : Real.sinh y ≤ y * Real.cosh y := by
+  have hd : ∀ x, HasDerivAt (fun x ↦ x * Real.cosh x - Real.sinh x) (x * Real.sinh x) x :=
+    fun x ↦ by
+      have := ((hasDerivAt_id x).mul (Real.hasDerivAt_cosh x)).sub (Real.hasDerivAt_sinh x)
+      convert this using 1
+      · rfl
+      · simp only [id]
+        ring
+  have hmono : MonotoneOn (fun x ↦ x * Real.cosh x - Real.sinh x) (Set.Ici 0) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (fun x _ ↦ (hd x).continuousAt.continuousWithinAt)
+      (fun x _ ↦ (hd x).differentiableAt.differentiableWithinAt) fun x hx ↦ ?_
+    rw [interior_Ici, Set.mem_Ioi] at hx
+    rw [(hd x).deriv]
+    exact mul_nonneg hx.le (Real.sinh_nonneg_iff.2 hx.le)
+  have := hmono (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 hy) hy
+  simp only [zero_mul, Real.sinh_zero, sub_zero] at this
+  linarith
+
+/-- `cosh t - 1 ≤ (t² / 2) exp |t|`. -/
+theorem _root_.Real.cosh_sub_one_le_mul_exp (t : ℝ) :
+    Real.cosh t - 1 ≤ t ^ 2 / 2 * Real.exp |t| := by
+  have h1 : Real.cosh t = 2 * Real.sinh (t / 2) ^ 2 + 1 := by
+    have := Real.cosh_two_mul (t / 2)
+    rw [show 2 * (t / 2) = t by ring, Real.cosh_sq] at this
+    linarith
+  have h2 : Real.cosh (t / 2) ^ 2 = (Real.cosh t + 1) / 2 := by
+    rw [h1, Real.cosh_sq]; ring
+  have h3 : Real.sinh (t / 2) ^ 2 ≤ (t / 2) ^ 2 * Real.cosh (t / 2) ^ 2 := by
+    have hs : Real.sinh (|t / 2|) ≤ |t / 2| * Real.cosh (|t / 2|) :=
+      Real.sinh_le_mul_cosh (abs_nonneg _)
+    have h0 : 0 ≤ Real.sinh |t / 2| := Real.sinh_nonneg_iff.2 (abs_nonneg _)
+    rw [← sq_abs (Real.sinh (t / 2)), Real.abs_sinh, ← sq_abs (t / 2), ← Real.cosh_abs (t / 2),
+      ← mul_pow]
+    exact pow_le_pow_left₀ h0 hs 2
+  have h4 : Real.cosh t ≤ Real.exp |t| := by
+    rw [← Real.cosh_abs, Real.cosh_eq]
+    have := Real.exp_le_exp.2 (show -|t| ≤ |t| by linarith [abs_nonneg t])
+    linarith
+  have h5 : 1 ≤ Real.cosh t := Real.one_le_cosh t
+  have ht : 0 ≤ t ^ 2 := sq_nonneg t
+  nlinarith
+
+variable {J : Type*} [Fintype J]
+
+/-- **The conjugation cost of a matrix with exponentially decaying entries.** If
+`‖K a b‖ ≤ C μ a μ b exp (-ε δ a b)`, `μ b ≤ A μ a exp (κ δ a b)`, `|w a - w b| ≤ ε' δ a b` and
+`∑_b exp (-(ε - κ - ε' - η) δ a b) ≤ S₀` with `η > 0`, then
+`∑_b (cosh (w a - w b) - 1) ‖K a b‖ ≤ (ε' / η)² C A S₀ μ a²`. -/
+theorem sum_cosh_sub_one_mul_norm_le_of_decay {K : Matrix J J 𝕜} {μ : J → ℝ}
+    {δ : J → J → ℝ} {w : J → ℝ} {C A ε κ ε' η S₀ : ℝ} (hδ : ∀ a b, 0 ≤ δ a b)
+    (hμ0 : ∀ a, 0 ≤ μ a) (hC : 0 ≤ C) (hη : 0 < η)
+    (hent : ∀ a b, ‖K a b‖ ≤ C * μ a * μ b * Real.exp (-(ε * δ a b)))
+    (hμ : ∀ a b, μ b ≤ A * μ a * Real.exp (κ * δ a b))
+    (hw : ∀ a b, |w a - w b| ≤ ε' * δ a b)
+    (hsum : ∀ a, ∑ b, Real.exp (-((ε - κ - ε' - η) * δ a b)) ≤ S₀) (a : J) :
+    ∑ b, (Real.cosh (w a - w b) - 1) * ‖K a b‖ ≤ (ε' / η) ^ 2 * C * A * S₀ * μ a ^ 2 := by
+  have hterm : ∀ b, (Real.cosh (w a - w b) - 1) * ‖K a b‖ ≤
+      (ε' / η) ^ 2 * C * A * μ a ^ 2 * Real.exp (-((ε - κ - ε' - η) * δ a b)) := fun b ↦ by
+    set t := δ a b
+    have ht := hδ a b
+    have hc0 : 0 ≤ Real.cosh (w a - w b) - 1 := by
+      linarith [Real.one_le_cosh (w a - w b)]
+    -- the cosh factor
+    have hcosh : Real.cosh (w a - w b) - 1 ≤ (ε' / η) ^ 2 * Real.exp ((ε' + η) * t) := by
+      have h1 := Real.cosh_sub_one_le_mul_exp (w a - w b)
+      have habs := hw a b
+      have hsq : (w a - w b) ^ 2 ≤ (ε' * t) ^ 2 := by
+        rw [← sq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) habs 2
+      have hexp : Real.exp |w a - w b| ≤ Real.exp (ε' * t) := Real.exp_le_exp.2 habs
+      have hq : (η * t) ^ 2 / 2 ≤ Real.exp (η * t) := by
+        have := Real.quadratic_le_exp_of_nonneg (mul_nonneg hη.le ht)
+        nlinarith [mul_nonneg hη.le ht]
+      have ht2 : t ^ 2 ≤ 2 / η ^ 2 * Real.exp (η * t) := by
+        rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+        nlinarith
+      calc Real.cosh (w a - w b) - 1 ≤ (w a - w b) ^ 2 / 2 * Real.exp |w a - w b| := h1
+        _ ≤ (ε' * t) ^ 2 / 2 * Real.exp (ε' * t) := by gcongr
+        _ = ε' ^ 2 / 2 * t ^ 2 * Real.exp (ε' * t) := by ring
+        _ ≤ ε' ^ 2 / 2 * (2 / η ^ 2 * Real.exp (η * t)) * Real.exp (ε' * t) := by gcongr
+        _ = (ε' / η) ^ 2 * Real.exp ((ε' + η) * t) := by
+            rw [add_mul, Real.exp_add]
+            field_simp
+    -- the entry
+    have hK : ‖K a b‖ ≤ C * A * μ a ^ 2 * Real.exp ((κ - ε) * t) := by
+      refine (hent a b).trans ?_
+      calc C * μ a * μ b * Real.exp (-(ε * t))
+          ≤ C * μ a * (A * μ a * Real.exp (κ * t)) * Real.exp (-(ε * t)) := by
+            gcongr
+            · exact mul_nonneg hC (hμ0 a)
+            · exact hμ a b
+        _ = C * A * μ a ^ 2 * Real.exp ((κ - ε) * t) := by
+            rw [sub_mul, sub_eq_add_neg, Real.exp_add]
+            ring
+    calc (Real.cosh (w a - w b) - 1) * ‖K a b‖
+        ≤ ((ε' / η) ^ 2 * Real.exp ((ε' + η) * t)) * (C * A * μ a ^ 2 *
+            Real.exp ((κ - ε) * t)) := mul_le_mul hcosh hK (norm_nonneg _) (by positivity)
+      _ = (ε' / η) ^ 2 * C * A * μ a ^ 2 * Real.exp (-((ε - κ - ε' - η) * t)) := by
+          rw [mul_mul_mul_comm, ← Real.exp_add]
+          ring_nf
+  have hA : 0 ≤ C * A * μ a ^ 2 := by
+    have := (norm_nonneg (K a a)).trans (hent a a)
+    by_cases hμa : μ a = 0
+    · simp [hμa]
+    · have h1 : 0 ≤ A := by
+        have h := hμ a a
+        have hpos : 0 < μ a := lt_of_le_of_ne (hμ0 a) (Ne.symm hμa)
+        by_contra hA''
+        have hA' : A < 0 := lt_of_not_ge hA''
+        have : A * μ a * Real.exp (κ * δ a a) < 0 :=
+          mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hA' hpos) (Real.exp_pos _)
+        linarith
+      positivity
+  calc ∑ b, (Real.cosh (w a - w b) - 1) * ‖K a b‖
+      ≤ ∑ b, (ε' / η) ^ 2 * C * A * μ a ^ 2 * Real.exp (-((ε - κ - ε' - η) * δ a b)) :=
+        Finset.sum_le_sum fun b _ ↦ hterm b
+    _ = (ε' / η) ^ 2 * (C * A * μ a ^ 2) *
+          ∑ b, Real.exp (-((ε - κ - ε' - η) * δ a b)) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun b _ ↦ by ring
+    _ ≤ (ε' / η) ^ 2 * (C * A * μ a ^ 2) * S₀ := by gcongr; exact hsum a
+    _ = (ε' / η) ^ 2 * C * A * S₀ * μ a ^ 2 := by ring
+
+/-- **Weighted `L²` decay of the inverse of a matrix with exponentially decaying entries.** Let
+`K` be Hermitian with `∑ c₀ μ² ‖v‖² ≤ Re ⟨v, K v⟩` (`μ > 0`, `c₀ > 0`) and entries
+`‖K a b‖ ≤ C μ a μ b exp (-ε δ a b)`, with `μ b ≤ A μ a exp (κ δ a b)` and
+`∑_b exp (-(ε - κ - ε' - η) δ a b) ≤ S₀`. For a weight `w` with `|w a - w b| ≤ ε' δ a b`, if
+`s = (ε' / η)² C A S₀ / c₀ < 1`, `w = 0` on the support of `f` and `w ≥ D₀` on that of `g`, then
+`‖⟨g, K⁻¹ f⟩‖ ≤ (1 - s)⁻¹ e^{-D₀} (∑ ‖g‖² / (c₀ μ²))^{1/2} (∑ ‖f‖² / (c₀ μ²))^{1/2}`. -/
+theorem norm_star_dotProduct_inv_mulVec_le_of_decay [DecidableEq J] {K : Matrix J J 𝕜}
+    (hH : K.IsHermitian)
+    {μ : J → ℝ} {δ : J → J → ℝ} {w : J → ℝ} {C A ε κ ε' η S₀ c₀ : ℝ} (hμ0 : ∀ a, 0 < μ a)
+    (hc₀ : 0 < c₀) (hK : ∀ v, ∑ a, c₀ * μ a ^ 2 * ‖v a‖ ^ 2 ≤ re (star v ⬝ᵥ (K *ᵥ v)))
+    (hδ : ∀ a b, 0 ≤ δ a b) (hC : 0 ≤ C) (hη : 0 < η)
+    (hent : ∀ a b, ‖K a b‖ ≤ C * μ a * μ b * Real.exp (-(ε * δ a b)))
+    (hμ : ∀ a b, μ b ≤ A * μ a * Real.exp (κ * δ a b))
+    (hw : ∀ a b, |w a - w b| ≤ ε' * δ a b)
+    (hsum : ∀ a, ∑ b, Real.exp (-((ε - κ - ε' - η) * δ a b)) ≤ S₀)
+    (hs : (ε' / η) ^ 2 * C * A * S₀ / c₀ < 1)
+    {f g : J → 𝕜} {D₀ : ℝ} (hf : ∀ z, f z ≠ 0 → w z = 0) (hg : ∀ z, g z ≠ 0 → D₀ ≤ w z) :
+    ‖star g ⬝ᵥ (K⁻¹ *ᵥ f)‖ ≤ (1 - (ε' / η) ^ 2 * C * A * S₀ / c₀)⁻¹ * Real.exp (-D₀) *
+      (Real.sqrt (∑ z, ‖g z‖ ^ 2 / (c₀ * μ z ^ 2)) *
+        Real.sqrt (∑ z, ‖f z‖ ^ 2 / (c₀ * μ z ^ 2))) := by
+  have hΓ : ∀ a, 0 < c₀ * μ a ^ 2 := fun a ↦ by have := hμ0 a; positivity
+  refine norm_star_dotProduct_inv_mulVec_le_of_weighted hΓ hK hs (a := w) ?_ hf hg
+  refine re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted hH
+    (fun a ↦ ?_)
+  refine (sum_cosh_sub_one_mul_norm_le_of_decay hδ (fun a ↦ (hμ0 a).le) hC hη hent hμ hw
+    hsum a).trans (le_of_eq ?_)
+  field_simp
+
+end Decaying
+
 /-! ### Restriction to a subset: Dirichlet conditions -/
 
 section Restriction
