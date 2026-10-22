@@ -956,6 +956,93 @@ theorem LinkFamily.integral_cfCoeffD_hessHeat {lam : ℝ}
   simp only [a]
   ring
 
+/-- **The proper-time kernel of a covariant family annihilates the gradients of quadratic
+growth**: under diagonal dominance at `B = 0`, `∑_{b'} K_m(b, b') (dλ)(b') = 0` when
+`|dλ(l)| ≤ A (1 + |x_l|₁)²`. -/
+theorem LinkFamily.IsCovariant.tsum_properTimeKernel_mul_linkGrad {q : ℝ}
+    (hF : F.IsCovariant q) {lam : ℝ} (hμ : (F.addScalar (-(lam : ℂ))).zeroNorm ≤ lam) {m : ℝ}
+    (hm : 0 < m) {A : ℝ} (g : (ι → ℤ) → ℝ)
+    (hg : ∀ l, |linkGrad g l| ≤ A * (1 + oneNorm l.site) ^ 2) (b : LatticeLink (ι → ℤ) ι) :
+    Summable (fun b' ↦ F.properTimeKernel m b b' * linkGrad g b') ∧
+      ∑' b', F.properTimeKernel m b b' * linkGrad g b' = 0 := by
+  obtain ⟨δ, hδ, C, hC, hb⟩ := F.exists_abs_properTimeIntegrand_le hμ hm
+  obtain ⟨R, Γ, hR, hΓ0, hv, hγ, hΓ⟩ := F.exists_bounds
+  set G : LatticeLink (ι → ℤ) ι → ℝ → ℝ := fun b' σ ↦
+    σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re * linkGrad g b'
+  set E : LatticeLink (ι → ℤ) ι → ℝ := fun b' ↦
+    Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site)))
+  have hG (b' : LatticeLink (ι → ℤ) ι) (σ : ℝ) (hσ : 0 < σ) :
+      |G b' σ| ≤ C * E b' * |linkGrad g b'| * Real.exp (-(m / 4 * σ)) := by
+    simp only [G]
+    rw [abs_mul]
+    calc |σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re| * |linkGrad g b'|
+        ≤ C * E b' * Real.exp (-(m / 4 * σ)) * |linkGrad g b'| :=
+          mul_le_mul_of_nonneg_right (hb σ hσ b b') (abs_nonneg _)
+      _ = _ := by ring
+  have hbint (b' : LatticeLink (ι → ℤ) ι) : MeasureTheory.IntegrableOn
+      (fun σ : ℝ ↦ C * E b' * |linkGrad g b'| * Real.exp (-(m / 4 * σ))) (Set.Ioi 0) := by
+    have h0 : MeasureTheory.IntegrableOn
+        (fun σ : ℝ ↦ C * E b' * |linkGrad g b'| * Real.exp (-(m / 4) * σ)) (Set.Ioi 0) :=
+      (exp_neg_integrableOn_Ioi 0 (show 0 < m / 4 by positivity)).const_mul _
+    exact h0.congr_fun (fun σ _ ↦ by simp only [neg_mul]) measurableSet_Ioi
+  have hGint (b' : LatticeLink (ι → ℤ) ι) : MeasureTheory.IntegrableOn (G b') (Set.Ioi 0) := by
+    refine MeasureTheory.Integrable.mono' (hbint b')
+      (((F.continuousOn_properTimeIntegrand m b b').mul continuousOn_const).aestronglyMeasurable
+        measurableSet_Ioi) ?_
+    refine (MeasureTheory.ae_restrict_iff' measurableSet_Ioi).2
+      (Filter.Eventually.of_forall fun σ hσ ↦ ?_)
+    rw [Real.norm_eq_abs]
+    exact hG b' σ hσ
+  have hGnorm (b' : LatticeLink (ι → ℤ) ι) : ∫ σ in Set.Ioi (0 : ℝ), ‖G b' σ‖ ≤
+      C * (4 / m) * |A| * ((1 + oneNorm b'.site) ^ 2 * Real.exp (-δ * oneNorm b'.site)) := by
+    have hE : E b' ≤ Real.exp (-δ * oneNorm b'.site) := by
+      refine Real.exp_le_exp.2 ?_
+      have := oneNorm_nonneg b.site
+      nlinarith
+    have hgb : |linkGrad g b'| ≤ |A| * (1 + oneNorm b'.site) ^ 2 :=
+      (hg b').trans (mul_le_mul_of_nonneg_right (le_abs_self A) (by positivity))
+    calc ∫ σ in Set.Ioi (0 : ℝ), ‖G b' σ‖
+        ≤ ∫ σ in Set.Ioi (0 : ℝ), C * E b' * |linkGrad g b'| * Real.exp (-(m / 4 * σ)) :=
+          MeasureTheory.setIntegral_mono_on (hGint b').norm (hbint b') measurableSet_Ioi
+            fun σ hσ ↦ by rw [Real.norm_eq_abs]; exact hG b' σ hσ
+      _ = C * E b' * |linkGrad g b'| * (1 / (m / 4)) := by
+          rw [MeasureTheory.integral_const_mul, integral_Ioi_exp_neg_mul (by positivity)]
+      _ = C * (4 / m) * (E b' * |linkGrad g b'|) := by field_simp
+      _ ≤ C * (4 / m) * (Real.exp (-δ * oneNorm b'.site) * (|A| * (1 + oneNorm b'.site) ^ 2)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul hE hgb (abs_nonneg _) (Real.exp_pos _).le)
+            (by positivity)
+      _ = _ := by ring
+  have hsum : Summable fun b' ↦ ∫ σ in Set.Ioi (0 : ℝ), ‖G b' σ‖ := by
+    refine Summable.of_nonneg_of_le (fun b' ↦ MeasureTheory.integral_nonneg fun _ ↦
+      norm_nonneg _) hGnorm ?_
+    refine ((summable_exp_neg_mul_oneNorm_site (ι := ι) (half_pos hδ)).mul_left
+      (C * (4 / m) * |A| * (1 + 4 / δ) ^ 2)).of_nonneg_of_le (fun b' ↦ by positivity)
+      fun b' ↦ ?_
+    calc C * (4 / m) * |A| * ((1 + oneNorm b'.site) ^ 2 * Real.exp (-δ * oneNorm b'.site))
+        ≤ C * (4 / m) * |A| * ((1 + 4 / δ) ^ 2 * Real.exp (-(δ / 2) * oneNorm b'.site)) :=
+          mul_le_mul_of_nonneg_left (one_add_sq_mul_exp_neg_le hδ (oneNorm_nonneg _))
+            (by positivity)
+      _ = _ := by ring
+  have hint := MeasureTheory.integral_tsum_of_summable_integral_norm
+    (μ := MeasureTheory.volume.restrict (Set.Ioi (0 : ℝ))) hGint hsum
+  have hzero (σ : ℝ) : ∑' b', G b' σ = 0 := by
+    simp only [G]
+    rw [tsum_congr fun b' ↦ show σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re *
+        linkGrad g b' = σ⁻¹ * Real.exp (-(m * σ)) * ((hessHeat F σ b b').re * linkGrad g b') by
+      ring, tsum_mul_left, LatticeGauge.tsum_re_hessHeat_mul_linkGrad hF hR hv hγ hΓ0 hΓ g hg σ b,
+      mul_zero]
+  have hGK (b' : LatticeLink (ι → ℤ) ι) :
+      ∫ σ in Set.Ioi (0 : ℝ), G b' σ = -(F.properTimeKernel m b b' * linkGrad g b') := by
+    simp only [G, LinkFamily.properTimeKernel, neg_mul, neg_neg]
+    rw [MeasureTheory.integral_mul_const]
+  have hS : Summable fun b' ↦ ∫ σ in Set.Ioi (0 : ℝ), G b' σ :=
+    Summable.of_norm_bounded hsum fun b' ↦ MeasureTheory.norm_integral_le_integral_norm _
+  simp_rw [hzero, MeasureTheory.integral_zero, hGK] at hint
+  simp_rw [hGK] at hS
+  refine ⟨hS.neg.congr fun b' ↦ neg_neg _, ?_⟩
+  rw [tsum_neg] at hint
+  exact neg_eq_zero.1 hint
+
 end Heat
 
 end LatticeGauge
