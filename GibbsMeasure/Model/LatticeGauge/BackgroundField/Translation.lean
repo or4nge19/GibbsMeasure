@@ -79,14 +79,14 @@ theorem fieldShift_zero {G : Type*} (U : LatticeLink X ι → G) : fieldShift (0
   simp
 
 /-- The translation `l ↦ l + t` of the links. -/
-def linkShift (t : X) : LatticeLink X ι ≃ LatticeLink X ι where
+def linkTranslate (t : X) : LatticeLink X ι ≃ LatticeLink X ι where
   toFun l := ⟨l.site + t, l.dir⟩
   invFun l := ⟨l.site - t, l.dir⟩
   left_inv l := by simp
   right_inv l := by simp
 
 theorem fieldShift_eq_comp {G : Type*} (t : X) (U : LatticeLink X ι → G) :
-    fieldShift t U = U ∘ linkShift t :=
+    fieldShift t U = U ∘ linkTranslate t :=
   rfl
 
 variable (e : ι → X)
@@ -131,7 +131,7 @@ section Wilson
 variable [AddCommGroup X] [Fintype X] [Fintype ι] [LinearOrder ι] [CStarAlgebra A] (e : ι → X)
 
 /-- The translation of the plaquettes. -/
-def plaquetteShift (t : X) : LatticePlaquette X ι ≃ LatticePlaquette X ι where
+def plaquetteTranslate (t : X) : LatticePlaquette X ι ≃ LatticePlaquette X ι where
   toFun p := ⟨p.site + t, p.dir1, p.dir2, p.dir1_lt_dir2⟩
   invFun p := ⟨p.site - t, p.dir1, p.dir2, p.dir1_lt_dir2⟩
   left_inv p := by cases p; simp
@@ -140,16 +140,16 @@ def plaquetteShift (t : X) : LatticePlaquette X ι ≃ LatticePlaquette X ι whe
 omit [Fintype X] [Fintype ι] in
 theorem plaquetteHolonomy_fieldShift {G : Type*} [Group G] (t : X) (U : LatticeLink X ι → G)
     (p : LatticePlaquette X ι) :
-    plaquetteHolonomy e (fieldShift t U) p = plaquetteHolonomy e U (plaquetteShift t p) := by
+    plaquetteHolonomy e (fieldShift t U) p = plaquetteHolonomy e U (plaquetteTranslate t p) := by
   have h₁ : p.site + e p.dir1 + t = p.site + t + e p.dir1 := by abel
   have h₂ : p.site + e p.dir2 + t = p.site + t + e p.dir2 := by abel
-  simp [plaquetteHolonomy, squareHolonomy, plaquetteShift, h₁, h₂]
+  simp [plaquetteHolonomy, squareHolonomy, plaquetteTranslate, h₁, h₂]
 
 /-- **The holomorphic Wilson action is translation invariant.** -/
 theorem wilsonActionC_fieldShift (τ : A →L[ℂ] ℂ) (t : X) (Z : LatticeLink X ι → A) :
     wilsonActionC e τ (fieldShift t Z) = wilsonActionC e τ Z := by
   simp only [wilsonActionC, expField_fieldShift, plaquetteHolonomy_fieldShift]
-  exact Fintype.sum_equiv (plaquetteShift t) _ _ fun p ↦ rfl
+  exact Fintype.sum_equiv (plaquetteTranslate t) _ _ fun p ↦ rfl
 
 end Wilson
 
@@ -402,7 +402,7 @@ theorem IsBackgroundFieldChart.polarization_shift (hψ : IsBackgroundFieldChart 
     polarization (fun b ↦ E ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A))
         ⟨c.site - s, c.dir⟩ a ⟨c'.site - s, c'.dir⟩ b =
       polarization (fun b ↦ E ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) c a c' b := by
-  refine polarization_comp_equiv (hψ.analyticAt_comp hE) (linkShift s) ?_ c c' a b
+  refine polarization_comp_equiv (hψ.analyticAt_comp hE) (linkTranslate s) ?_ c c' a b
   have hZ : Tendsto (fun b ↦ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) (𝓝 0) (𝓝 0) := by
     have := (continuous_subtype_val.tendsto _).comp hψ.tendsto_fst
     simpa [Function.comp_def] using this
