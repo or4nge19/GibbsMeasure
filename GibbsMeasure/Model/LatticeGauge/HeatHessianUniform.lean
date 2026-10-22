@@ -8,8 +8,28 @@ module
 public import GibbsMeasure.Model.LatticeGauge.HeatHessianKernel
 
 /-!
-# Uniform bounds for the heat Hessian kernel
+# Uniform bounds for the heat Hessian kernel and the proper-time kernel
 
+Bounds on the heat Hessian kernel `hessHeat F σ` of a local family that are uniform in the proper
+time `σ`, from the diagonal dominance of the operator at `B = 0`, without spectral theory.
+
+* **Scalar shift** (`LinkFamily.addScalar`, `pointedTrace_eq_sum_addScalar`,
+  `hessN_eq_sum_addScalar`, `hessHeat_eq_exp_mul_addScalar`): with the scalar monomial `-λ`
+  added, `hessHeat F σ = e^{-σλ} hessHeat (F - λ) σ`.
+* **Sharp bound of the pointed Hessian kernel** (`wordWeight`, `pathSum`, `l1_pathSum_le`,
+  `hessN_eq_sum_pathSum`, `norm_hessN_le_zeroNorm`): writing `hessN` as a sum of weighted path
+  sums, the unweighted letters combine into the operator at `B = 0`, so
+  `‖hessN F N b b'‖ ≤ n N² (A² + Aμ + A) μ^{N-2}`, `μ = zeroNorm F` the `ℓ¹` norm of that operator
+  (`zeroKernel`), not the sum of the norms of the monomials.
+* **Weighted and σ-uniform bounds** (`norm_tsum_heat_le_sq`, `LinkFamily.norm_hessN_le_weighted`,
+  `LinkFamily.exists_norm_hessHeat_le_weighted`, `LinkFamily.exists_norm_hessHeat_le_uniform`):
+  `‖hessHeat F σ b b'‖ ≤ C σ (1 + 2σ) e^{(μ e^{2δR} - λ)σ} e^{-δ(|x_b|₁ + |x_{b'}|₁)}`; under
+  diagonal dominance `zeroNorm (F - λ) ≤ λ`, `‖hessHeat F σ b b'‖ ≤ C σ (1 + 2σ)` for all `σ ≥ 0`.
+* **The proper-time kernel** `K_m = -∫_0^∞ σ⁻¹ e^{-mσ} Re hessHeat F σ dσ`
+  (`LinkFamily.properTimeKernel`): exponential decay (`LinkFamily.exists_abs_properTimeKernel_le`),
+  the σ-integral moves inside the coefficient along the constant curvature field
+  (`LinkFamily.integral_cfCoeffD_hessHeat`), and for covariant families `K_m` annihilates the
+  gradients of quadratic growth (`LinkFamily.IsCovariant.tsum_properTimeKernel_mul_linkGrad`).
 -/
 
 @[expose] public section
@@ -33,6 +53,7 @@ noncomputable def addScalar (z : ℂ) : LinkFamily (Option K) ι n where
   M o := o.elim (z • 1) F.M
   γ o := o.elim 0 F.γ
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem siteOp_addScalar (z : ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
     (F.addScalar z).siteOp B c = z • c + F.siteOp B c := by
   funext y
@@ -49,9 +70,11 @@ noncomputable def siteOpL (B : LatticeLink (ι → ℤ) ι → ℝ) :
     funext y
     simp [siteOp, Matrix.mulVec_smul, Finset.smul_sum, smul_comm z]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem siteOpL_apply (B : LatticeLink (ι → ℤ) ι → ℝ) (c : (ι → ℤ) → n → ℂ) :
     F.siteOpL B c = F.siteOp B c := rfl
 
+omit [DecidableEq ι] in
 theorem pointedTrace_eq_siteOpL_pow (B : LatticeLink (ι → ℤ) ι → ℝ) (N : ℕ) :
     F.pointedTrace B N =
       ∑ j, ((F.siteOpL B ^ N) (fun y ↦ if y = 0 then Pi.single j 1 else 0)) 0 j := by
@@ -60,6 +83,7 @@ theorem pointedTrace_eq_siteOpL_pow (B : LatticeLink (ι → ℤ) ι → ℝ) (N
   rw [Module.End.pow_apply]
   rfl
 
+omit [DecidableEq ι] in
 /-- **The scalar shift of the pointed traces**:
 `tr (H_B^N)(0,0) = ∑_k C(N,k) λ^{N-k} tr ((H_B - λ)^k)(0,0)`. -/
 theorem pointedTrace_eq_sum_addScalar (z : ℂ) (B : LatticeLink (ι → ℤ) ι → ℝ) (N : ℕ) :
@@ -138,7 +162,8 @@ noncomputable def wordWeight : (y : ι → ℤ) → {N : ℕ} → (Fin N → (ι
 
 omit [Fintype ι] [DecidableEq ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem wordWeight_mul (y : ι → ℤ) {N : ℕ} (Q Q' : Fin N → (ι → ℤ) → K → ℂ) (w : Fin N → K) :
-    F.wordWeight y (fun j y m ↦ Q j y m * Q' j y m) w = F.wordWeight y Q w * F.wordWeight y Q' w := by
+    F.wordWeight y (fun j y m ↦ Q j y m * Q' j y m) w =
+      F.wordWeight y Q w * F.wordWeight y Q' w := by
   induction N generalizing y with
   | zero => simp [wordWeight]
   | succ N ih =>
@@ -198,17 +223,21 @@ noncomputable def pathSum (y : ι → ℤ) {N : ℕ} (Q : Fin N → (ι → ℤ)
   ∑ w : Fin N → K, Finsupp.single (y - wordSum F.v w) (F.wordWeight y Q w • wordProd F.M w)
 
 /-- Left multiplication of a reduced kernel by a matrix. -/
-noncomputable def lmulMat (A : Matrix n n ℂ) : ((ι → ℤ) →₀ Matrix n n ℂ) →+ ((ι → ℤ) →₀ Matrix n n ℂ) :=
+noncomputable def lmulMat (A : Matrix n n ℂ) :
+    ((ι → ℤ) →₀ Matrix n n ℂ) →+ ((ι → ℤ) →₀ Matrix n n ℂ) :=
   Finsupp.mapRange.addMonoidHom (AddMonoidHom.mulLeft A)
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem lmulMat_apply (A : Matrix n n ℂ) (k : (ι → ℤ) →₀ Matrix n n ℂ) (u : ι → ℤ) :
     lmulMat A k u = A * k u := by
   simp [lmulMat]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq n] in
 theorem lmulMat_single (A : Matrix n n ℂ) (u : ι → ℤ) (X : Matrix n n ℂ) :
     lmulMat A (Finsupp.single u X) = Finsupp.single u (A * X) := by
   simp [lmulMat]
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem pathSum_succ (y : ι → ℤ) {N : ℕ} (Q : Fin (N + 1) → (ι → ℤ) → K → ℂ) :
     F.pathSum y Q = ∑ m, lmulMat (Q 0 y m • F.M m) (F.pathSum (y - F.v m) (Fin.tail Q)) := by
   rw [pathSum, ← (Fin.consEquiv fun _ : Fin (N + 1) ↦ K).sum_comp, Fintype.sum_prod_type]
@@ -219,9 +248,9 @@ theorem pathSum_succ (y : ι → ℤ) {N : ℕ} (Q : Fin (N + 1) → (ι → ℤ
     (F.wordWeight y Q (Fin.cons m w : Fin (N + 1) → K) •
       wordProd F.M (Fin.cons m w : Fin (N + 1) → K)) = _
   rw [lmulMat_single, wordSum_cons]
-  simp only [wordWeight, wordProd, Fin.cons_zero, Fin.tail_cons, sub_sub, smul_mul_smul_comm,
-    smul_smul]
+  simp only [wordWeight, wordProd, Fin.cons_zero, Fin.tail_cons, sub_sub, smul_mul_smul_comm]
 
+omit [Fintype ι] [DecidableEq ι] in
 theorem l1_lmulMat_le (A : Matrix n n ℂ) (k : (ι → ℤ) →₀ Matrix n n ℂ) :
     l1 (lmulMat A k) ≤ ‖A‖ * l1 k := by
   have hs : (lmulMat A k).support ⊆ k.support := by
@@ -235,6 +264,7 @@ theorem l1_lmulMat_le (A : Matrix n n ℂ) (k : (ι → ℤ) →₀ Matrix n n �
     rw [lmulMat_apply]
     exact norm_mul_le _ _
 
+omit [DecidableEq ι] in
 /-- **The `ℓ¹` bound of a weighted path sum by the product of the weighted `ℓ¹` norms of the
 letters**: if `∑_v ‖∑_{v_m = v} Q_j(y, m) M_m‖ ≤ W_j` for all `j` and `y`, then the path sums have
 `ℓ¹` norm at most `∏_j W_j`. -/
@@ -264,7 +294,7 @@ theorem l1_pathSum_le {N : ℕ} (Q : Fin N → (ι → ℤ) → K → ℂ) (W : 
           (F.pathSum (y - v) (Fin.tail Q)) := by
       rw [Finset.sum_congr rfl fun m hm ↦ by rw [(Finset.mem_filter.1 hm).2]]
       ext u
-      simp only [Finsupp.coe_finset_sum, Finset.sum_apply, lmulMat_apply, Finset.sum_mul]
+      simp only [Finsupp.coe_finsetSum, Finset.sum_apply, lmulMat_apply, Finset.sum_mul]
     simp_rw [e]
     refine (l1_finset_sum_le _ _).trans ?_
     calc ∑ v ∈ univ.image F.v, l1 (lmulMat
@@ -289,11 +319,13 @@ noncomputable def zeroNorm : ℝ :=
 noncomputable def zeroKernel : (ι → ℤ) →₀ Matrix n n ℂ :=
   ∑ m, Finsupp.single (F.v m) (F.M m)
 
+omit [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem zeroKernel_apply (v : ι → ℤ) :
     F.zeroKernel v = ∑ m ∈ univ.filter (fun m ↦ F.v m = v), F.M m := by
-  simp only [zeroKernel, Finsupp.coe_finset_sum, Finset.sum_apply, Finsupp.single_apply]
+  simp only [zeroKernel, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply]
   rw [Finset.sum_filter]
 
+omit [DecidableEq ι] in
 theorem zeroNorm_eq_l1 : F.zeroNorm = l1 F.zeroKernel := by
   rw [zeroNorm, l1_eq_sum_of_subset (k := F.zeroKernel) (S := univ.image F.v) ?_]
   · exact Finset.sum_congr rfl fun v _ ↦ by rw [zeroKernel_apply]
@@ -302,20 +334,23 @@ theorem zeroNorm_eq_l1 : F.zeroNorm = l1 F.zeroKernel := by
     obtain ⟨m, hm, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hv
     exact Finset.mem_image.2 ⟨m, Finset.mem_univ _, (Finset.mem_filter.1 hm).2⟩
 
+omit [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] in
 theorem zeroKernel_eq_affineFamily (a : LatticeLink (ι → ℤ) ι → ℝ) :
     F.zeroKernel = affineFamily F a 0 := by
   simp [zeroKernel, affineFamily]
 
+omit [DecidableEq ι] in
 theorem pathSum_apply_zero_trace {N : ℕ} (Q : Fin N → (ι → ℤ) → K → ℂ) :
     ((F.pathSum 0 Q) 0).trace = ∑ w : Fin N → K,
       if wordSum F.v w = 0 then F.wordWeight 0 Q w * (wordProd F.M w).trace else 0 := by
-  simp only [pathSum, Finsupp.coe_finset_sum, Finset.sum_apply, Finsupp.single_apply,
+  simp only [pathSum, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply,
     zero_sub, neg_eq_zero, Matrix.trace_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   split_ifs
   · rw [Matrix.trace_smul, smul_eq_mul]
   · simp
 
+omit [DecidableEq ι] in
 /-- **The pointed Hessian kernel as a sum of weighted path sums**:
 `hessN F N b b' = -∑_{k,l} tr (pathSum 0 Q_{kl})(0)`, `Q_{kl}` the weights `γ(b)` at `k`,
 `γ(b')` at `l` and `1` elsewhere. -/
@@ -395,6 +430,7 @@ theorem prod_le_of_two {N : ℕ} (k l : Fin N) {A μ : ℝ} (hA : 0 ≤ A) (hμ 
       _ ≤ (A ^ 2 + A * μ + A) * μ ^ (N - 2) := by
           nlinarith [mul_nonneg (mul_nonneg hA hμ) hpow, mul_nonneg hA hpow]
 
+omit [DecidableEq ι] in
 /-- **The sharp bound of the pointed Hessian kernel**: with `A = (Γ + Γ²) ∑_m ‖M_m‖` and
 `μ = zeroNorm F` the `ℓ¹` norm of the operator at `B = 0`,
 `‖hessN F N b b'‖ ≤ n N² (A² + A μ + A) μ^{N-2}`: the unweighted letters of the words combine into
@@ -553,6 +589,7 @@ theorem pow_sub_two_le {μ : ℝ} (hμ : 0 ≤ μ) (N : ℕ) : μ ^ (N - 2) ≤ 
   (pow_le_pow_left₀ hμ (by linarith) _).trans
     (pow_le_pow_right₀ (by linarith) (Nat.sub_le N 2))
 
+omit [DecidableEq ι] in
 /-- **A geometric bound of the pointed Hessian kernel.** -/
 theorem LinkFamily.exists_norm_hessN_le_geom : ∃ D L : ℝ, 0 ≤ D ∧
     ∀ N b b', ‖F.hessN N b b'‖ ≤ D * L ^ N := by
@@ -606,7 +643,7 @@ theorem hessHeat_eq_exp_mul_addScalar (lam : ℝ) (σ : ℝ) (b b' : LatticeLink
   field_simp
   ring
 
-theorem pow_sub_two_mul_pow_le {μ q : ℝ} (hμ : 0 ≤ μ) (hq : 1 ≤ q) (N : ℕ) :
+theorem pow_sub_two_mul_pow_le {μ q : ℝ} (hq : 1 ≤ q) (N : ℕ) :
     μ ^ (N - 2) * q ^ (N + 1) ≤ q ^ 3 * (μ * q) ^ (N - 2) := by
   rcases Nat.lt_or_ge N 2 with h | h
   · have hN : N - 2 = 0 := by omega
@@ -639,6 +676,7 @@ theorem norm_tsum_heat_le_sq {t : ℕ → ℂ} {c ν σ : ℝ} (hc : 0 ≤ c) (h
     _ = c * ∑' N : ℕ, σ ^ N / N ! * ((N : ℝ) ^ 2 * ν ^ (N - 2)) := tsum_mul_left
     _ ≤ c * (σ * (1 + 2 * σ) * Real.exp (σ * ν)) := mul_le_mul_of_nonneg_left hSle hc
 
+omit [DecidableEq ι] in
 /-- **The exponential weight of the pointed Hessian kernel**: a bound `D N² μ^{N-2}` and the
 support of `hessN N` in the ball of radius `NR + R` give, for `δ ≥ 0` and `q = e^{2δR}`,
 `‖hessN N b b'‖ ≤ D q³ e^{-δ(|x_b|₁ + |x_{b'}|₁)} N² (μ q)^{N-2}`. -/
@@ -670,7 +708,7 @@ theorem LinkFamily.norm_hessN_le_weighted {R μ D δ : ℝ} (hR : 0 ≤ R)
             (μ ^ (N - 2) * Real.exp (2 * δ * R) ^ (N + 1)) := by ring
       _ ≤ D * Real.exp (-(δ * (oneNorm b.site + oneNorm b'.site))) * (N : ℝ) ^ 2 *
             (Real.exp (2 * δ * R) ^ 3 * (μ * Real.exp (2 * δ * R)) ^ (N - 2)) :=
-          mul_le_mul_of_nonneg_left (pow_sub_two_mul_pow_le hμ hq N) (by positivity)
+          mul_le_mul_of_nonneg_left (pow_sub_two_mul_pow_le (μ := μ) hq N) (by positivity)
       _ = _ := by ring
 
 /-- **The heat Hessian kernel with exponential weights, uniformly in the proper time**: for the
@@ -728,6 +766,7 @@ theorem LinkFamily.exists_norm_hessHeat_le_uniform {lam : ℝ}
         mul_le_mul_of_nonneg_left this (by positivity)
     _ = C * (σ * (1 + 2 * σ)) := mul_one _
 
+omit [DecidableEq ι] in
 theorem LinkFamily.continuous_hessHeat (b b' : LatticeLink (ι → ℤ) ι) :
     Continuous fun σ ↦ hessHeat F σ b b' := by
   obtain ⟨D, L, -, hDL⟩ := F.exists_norm_hessN_le_geom
@@ -819,6 +858,7 @@ theorem LinkFamily.exists_abs_properTimeIntegrand_le {lam : ℝ}
           (by positivity)
     _ = C * (1 + 2 / (m / 4)) * E * Real.exp (-(m / 4 * σ)) := by ring
 
+omit [DecidableEq ι] in
 theorem LinkFamily.continuousOn_properTimeIntegrand (m : ℝ) (b b' : LatticeLink (ι → ℤ) ι) :
     ContinuousOn (fun σ ↦ σ⁻¹ * Real.exp (-(m * σ)) * (hessHeat F σ b b').re)
       (Set.Ioi 0) := by
