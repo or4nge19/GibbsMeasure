@@ -44,7 +44,8 @@ which on the torus is `ξ⁻³ π ((curlᵀ curl) Y)` (`hasDerivAt_current_twist
   a field is in the Landau gauge `R ∂* A = 0` iff its divergence is harmonic off the block
   centres (`landauGauge_mulVec_eq_zero_iff`); then `∂* A = P ∂* A`;
 * in the Landau gauge `∂*∂ A = Δ_v A - ∂ P ∂* A`
-  (`transpose_curlMatrix_mul_curlMatrix_mulVec_of_landauGauge`; coordinatewise for algebra-valued
+  (`transpose_curlMatrix_mul_curlMatrix_mulVec_of_landauGauge`; for the Landau minimiser of CMP 95
+  (1.103), `transpose_curlMatrix_mul_curlMatrix_mulVec_minimizer`; coordinatewise for algebra-valued
   fields, `matrixAct_curl_of_landauGauge`). For a self-adjoint field all of whose real
   coordinates are in the Landau gauge, the linear part of the current is
   `ξ⁻³ π (Δ_v Y - ∂ P ∂* Y)` (`hasDerivAt_current_twistField_one_of_landauGauge`).
@@ -393,6 +394,19 @@ theorem transpose_curlMatrix_mul_curlMatrix_mulVec_of_landauGauge
   have h2 := congrArg (· *ᵥ A) (laplacianForm_sub_landauForm (ι := ι) (L := L) (N := N) 0)
   simp only [sub_mulVec] at h2
   rw [← h1, ← h2, sub_sub_cancel]
+
+/-- **CMP 109 (3.13) for the Landau minimiser** (one step, `U = 1`): the minimiser
+`H B = G Q* (Q G Q*)⁻¹ B` of CMP 95 (1.103) is in the Landau gauge, so
+`∂*∂ (H B) = Δ_v (H B) - ∂ P ∂* (H B)`. -/
+theorem transpose_curlMatrix_mul_curlMatrix_mulVec_minimizer {a : ℝ} (ha : 0 < a)
+    (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    ((curlMatrix ι (L * N))ᵀ * curlMatrix ι (L * N)) *ᵥ
+        (constrainedMinimizer (landauForm ι L N a)⁻¹ (blockAverageMatrix ι L N) *ᵥ B) =
+      laplacianForm ι L N 0 *ᵥ
+          (constrainedMinimizer (landauForm ι L N a)⁻¹ (blockAverageMatrix ι L N) *ᵥ B) -
+        (gradientMatrix ι L N * landauComplement ι L N * (gradientMatrix ι L N)ᵀ) *ᵥ
+          (constrainedMinimizer (landauForm ι L N a)⁻¹ (blockAverageMatrix ι L N) *ᵥ B) :=
+  (transpose_curlMatrix_mul_curlMatrix_mulVec_of_landauGauge (landauGauge_mulVec_minimizer ha B)).2
 
 variable {A : Type*} [CStarAlgebra A]
 
