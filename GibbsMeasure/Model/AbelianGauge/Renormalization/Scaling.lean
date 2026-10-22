@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedScaling
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The constants of the block scaling
@@ -17,7 +18,8 @@ The block scaling `S_L` of [RN1, §4] sends ordinary generators `ψ ↦ L⁻¹ψ
 `ExteriorAlgebra.weightedCoeffNorm_map_le_prod_pow` hold with `κ₁ = L^{-9/8}`
 (`scalingFactor_ordinary`) and `κ₂ = L^{-1-α-1/8+ε/2}` (`scalingFactor_pair`), and
 `κ₁ⁿ κ₂ᵐ = L^{-p(n, m)}`, `p(n, m) = n + (1 + α) m + (n + m)/8 - m ε/2` (`scalingFactor_pow`):
-`‖(S_L F)^{[n,m]}‖_{h_{k+1}} ≤ L^{-p(n,m)} ‖F^{[n,m]}‖_{h_k}`.
+`‖(S_L F)^{[n,m]}‖_{h_{k+1}} ≤ L^{-p(n,m)} ‖F^{[n,m]}‖_{h_k}`. The adjustment constant
+`e² (1 + 3 c_X L M e_k^ε)² ≤ 10` of [RN1, eq:rg-adjustment-norm] is `exp_two_mul_one_add_sq_le`.
 
 ## References
 
@@ -53,5 +55,19 @@ theorem scalingFactor_pow (hL : 0 < L) (α ε : ℝ) (n m : ℕ) :
     ← Real.rpow_add hL]
   congr 1
   ring
+
+/-- **The adjustment constant** ([RN1, eq:rg-adjustment-norm]): if `3 c_X L M e_k^ε ≤ 1/30`,
+then `e² (1 + 3 c_X L M e_k^ε)² ≤ 10`. -/
+theorem exp_two_mul_one_add_sq_le {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ 1 / 30) :
+    Real.exp 2 * (1 + t) ^ 2 ≤ 10 := by
+  have he : Real.exp 2 < 7.4 := by
+    have h1 := Real.exp_one_lt_d9
+    have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    rw [h2]
+    nlinarith [Real.exp_pos 1]
+  have h3 : (1 + t) ^ 2 ≤ (31 / 30) ^ 2 := by
+    have : 1 + t ≤ 31 / 30 := by linarith
+    nlinarith
+  nlinarith [Real.exp_pos 2]
 
 end AbelianGauge.Extraction
