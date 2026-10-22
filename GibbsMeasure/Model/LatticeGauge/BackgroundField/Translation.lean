@@ -34,7 +34,16 @@ critical points, as for constant gauge transformations
 **The polarisation tensor** (CMP 109 (1.21), second line, for translations;
 `IsBackgroundFieldChart.polarization_shift`). For a functional `E` of the fine field invariant
 near `0` under the translations by `L s`, the polarisation tensor of `b ↦ E (Z b)` depends only on
-the differences of the coarse links: `Π(c - s, a; c′ - s, b) = Π(c, a; c′, b)`.
+the differences of the coarse links: `Π(c - s, a; c′ - s, b) = Π(c, a; c′, b)`. With the colour
+factor of `GibbsMeasure.Model.LatticeGauge.VacuumPolarization`, for `G ⊆ U(n)`:
+`Π(x, μ, a; x′, ν, b) = π_{μν}(x - x′) tr (a b)` on traceless `b`
+(`IsBackgroundFieldChart.exists_polarization_eq_mul_trace_sub`).
+
+The rotations and reflections of (1.21) are not proved here: the axial gauge of the chart depends
+on the ordering `o` of the directions and on the corner of the blocks, so their covariance needs
+the change of gauge between two axial gauges. The `ℤ^d` limit and the second moment (1.22) that
+define `β` need the localised representation (1.7) of the effective action, an inductive
+assumption of CMP 109 (Theorem 3).
 -/
 
 @[expose] public section
@@ -403,5 +412,40 @@ theorem IsBackgroundFieldChart.polarization_shift (hψ : IsBackgroundFieldChart 
   exact h₂
 
 end Chart
+
+/-! ### The vacuum polarisation tensor: colour and translations together -/
+
+section ChartColour
+
+open scoped Matrix.Norms.L2Operator
+
+variable {n : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] {L N : ℕ}
+  [NeZero L] [NeZero N] {o : List ι} {τ : Matrix n n ℂ →L[ℂ] ℂ}
+  {ψ : (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) →
+    axialFields (Matrix n n ℂ) L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)}
+
+/-- **The vacuum polarisation tensor** (CMP 109 (1.21), colour and translations): for `G ⊆ U(n)`,
+a trace `τ`, and a functional `E` of the fine field invariant near `0` under the conjugation by
+every unitary and under the translations by `L s`, the polarisation tensor of `b ↦ E (Z b)` is
+`Π(x, μ, a; x′, ν, b) = π_{μν}(x - x′) tr (a b)` on traceless `b`. -/
+theorem IsBackgroundFieldChart.exists_polarization_eq_mul_trace_sub
+    (hψ : IsBackgroundFieldChart (Matrix n n ℂ) L N o τ ψ) (hτ : ∀ a b, τ (a * b) = τ (b * a))
+    {E : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) → ℂ} (hE : AnalyticAt ℂ E 0)
+    (hEg : ∀ u : unitary (Matrix n n ℂ), ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι →
+      Matrix n n ℂ), E (fieldConj (Unitary.toUnits u) Z) = E Z)
+    (hEs : ∀ s : ι → ZMod N, ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      E (fieldShift (fineShift L N s) Z) = E Z) :
+    ∃ π : (ι → ZMod N) → ι → ι → ℂ, ∀ (x x' : ι → ZMod N) (μ ν : ι) (a b : Matrix n n ℂ),
+      b.trace = 0 →
+        polarization (fun b ↦ E ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ))
+          ⟨x, μ⟩ a ⟨x', ν⟩ b = π (x - x') μ ν * (a * b).trace := by
+  have h (y : ι → ZMod N) (μ ν : ι) := hψ.exists_polarization_eq_mul_trace hτ hE hEg ⟨y, μ⟩ ⟨0, ν⟩
+  choose π hπ using h
+  refine ⟨π, fun x x' μ ν a b hb ↦ ?_⟩
+  have hs := hψ.polarization_shift hE x' (hEs x') ⟨x, μ⟩ ⟨x', ν⟩ a b
+  rw [← hs, ← hπ (x - x') μ ν a b hb]
+  simp only [sub_self]
+
+end ChartColour
 
 end LatticeGauge
