@@ -41,10 +41,11 @@ the finite-algebra part of [RN1, Theorem A (i)], for the weighted coefficient no
   `Matrix.mem_range_scalar_of_commute_clifford`), `vacuumCounterterm_add`, `_smul`,
   `massCounterterm_add`, `_smul` (linearity): [RN1, prop:rg-scalar-counterterms].
 
-The covariance hypotheses are stated on the extracted coefficients (`a₂(g̃X) = S a₂(X) S⁻¹`, the
-first line of [RN1, eq:rg-extraction-matrix-symmetries]); their derivation from the activity
-symmetries through the generator automorphisms, the reality of `m` and `ε_v` on real families,
-and the shortest-chain adjustment of [RN1, §3.2] are not formalized here.
+The covariance hypotheses are stated here on the extracted coefficients (`a₂(g̃X) = S a₂(X) S⁻¹`,
+the first line of [RN1, eq:rg-extraction-matrix-symmetries]); their derivation from the activity
+symmetries through the generator automorphisms and the reality of `m` and `ε_v` on real families
+are in `Renormalization/Covariance.lean`, the shortest-chain adjustment of [RN1, §3.2] in
+`Renormalization/ChainAdjustment.lean`.
 
 ## References
 

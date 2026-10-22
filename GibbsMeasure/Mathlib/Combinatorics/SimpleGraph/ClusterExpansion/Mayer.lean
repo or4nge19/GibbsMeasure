@@ -630,7 +630,14 @@ theorem integral_prod_one_add_eq_indepPartitionFunction [DecidableRel H.Adj]
   rw [integral_finsetSum _ fun Γ hΓ => ?_]
   · refine sum_congr rfl fun Γ hΓ => integral_finset_prod_pi_of_dependsOn Γ id _
       (disjoint_of_isIndepSet_overlapGraph H (mem_filter.1 hΓ).2)
-      (fun Y _ => dependsOn_mayerActivity hloc Y) fun Y _ => measurable_mayerActivity hmeas Y
+      (fun Y _ => dependsOn_mayerActivity hloc Y)
+      (fun Y _ => (measurable_mayerActivity hmeas Y).stronglyMeasurable) fun Y _ => ?_
+    refine hdom.mono (measurable_mayerActivity hmeas Y).aestronglyMeasurable
+      (ae_of_all _ fun Φ => ?_)
+    have h := norm_prod_mayerActivity_le (H := H) (sup := sup) hne (fun t => f t Φ) {Y} (by simp)
+    rw [prod_singleton] at h
+    refine h.trans (le_of_eq ?_)
+    rw [Real.norm_of_nonneg (prod_nonneg fun t _ => by positivity)]
   · refine hdom.mono (Finset.measurable_prod _ fun Y _ =>
       measurable_mayerActivity hmeas Y).aestronglyMeasurable (ae_of_all _ fun Φ => ?_)
     refine (norm_prod_mayerActivity_le hne _ Γ
