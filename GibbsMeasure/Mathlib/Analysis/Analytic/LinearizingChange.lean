@@ -55,17 +55,23 @@ variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddComm
 bounded there by `r` and `κ`-Lipschitz, with `κ η < 1`. If `β + η r ≤ ρ`, then for `‖B‖ < β` the
 equation `D = C(B - h D)` has a unique solution `D(B)` with `‖D(B)‖ ≤ r`; it is analytic in `B`,
 the substitution `B′ = B - h D(B)` linearises the constraint, `Q B′ + C(B′) = Q B`, and
-`‖D(B)‖ ≤ ‖C(B)‖ / (1 - κ η)`, `‖D(B) - C(B)‖ ≤ κ η ‖D(B)‖`. -/
+`‖D(B)‖ ≤ ‖C(B)‖ / (1 - κ η)`, `‖D(B) - C(B)‖ ≤ κ η ‖D(B)‖`. It is equivariant: for isometric
+additive maps `σ_E`, `σ_Y` with `h σ_Y = σ_E h` and `C σ_E = σ_Y C` on the ball,
+`D(σ_E B) = σ_Y D(B)` (a reality condition, for the adjoint). -/
 theorem exists_linearizingChange_of_lipschitz (Q : E →L[ℂ] Y) (h : Y →L[ℂ] E)
     (hQh : ∀ w, Q (h w) = w) {C : E → Y} {ρ r κ η β : ℝ} (hr : 0 ≤ r) (hκ : 0 ≤ κ)
     (hC : AnalyticOnNhd ℂ C (ball 0 ρ)) (hCr : ∀ z ∈ ball (0 : E) ρ, ‖C z‖ ≤ r)
     (hlip : ∀ x ∈ ball (0 : E) ρ, ∀ y ∈ ball (0 : E) ρ, ‖C x - C y‖ ≤ κ * ‖x - y‖)
     (hη : ‖h‖ ≤ η) (hκη : κ * η < 1) (hβ : β + η * r ≤ ρ) :
     ∃ D : E → Y, AnalyticOnNhd ℂ D (ball 0 β) ∧
-      ∀ B ∈ ball (0 : E) β,
+      (∀ B ∈ ball (0 : E) β,
         D B = C (B - h (D B)) ∧ Q (B - h (D B)) + C (B - h (D B)) = Q B ∧ ‖D B‖ ≤ r ∧
+        B - h (D B) ∈ ball (0 : E) ρ ∧
         ‖D B‖ ≤ ‖C B‖ / (1 - κ * η) ∧ ‖D B - C B‖ ≤ κ * η * ‖D B‖ ∧
-        ∀ D' ∈ closedBall (0 : Y) r, D' = C (B - h D') → D' = D B := by
+        (∀ D' ∈ closedBall (0 : Y) r, D' = C (B - h D') → D' = D B)) ∧
+      ∀ (σE : E →+ E) (σY : Y →+ Y), (∀ x, ‖σE x‖ = ‖x‖) → (∀ y, ‖σY y‖ = ‖y‖) →
+        (∀ y, h (σY y) = σE (h y)) → (∀ z ∈ ball (0 : E) ρ, C (σE z) = σY (C z)) →
+        ∀ B ∈ ball (0 : E) β, D (σE B) = σY (D B) := by
   have hη0 : 0 ≤ η := (norm_nonneg h).trans hη
   have hsub : ∀ B ∈ ball (0 : E) β, ∀ X ∈ closedBall (0 : Y) r, B - h X ∈ ball (0 : E) ρ := by
     intro B hB X hX
@@ -97,11 +103,22 @@ theorem exists_linearizingChange_of_lipschitz (Q : E →L[ℂ] Y) (h : Y →L[�
       _ = κ * η * ‖X - X'‖ := by ring
   obtain ⟨D, hDfix, hDan, hDbd⟩ := exists_analyticOnNhd_fixedPoint (T := T) isOpen_ball hr
     (mul_nonneg hκ hη0) hκη hTan hmaps hlipT
-  refine ⟨D, hDan, fun B hB ↦ ?_⟩
+  refine ⟨D, hDan, fun B hB ↦ ?_, fun σE σY hσE hσY hσh hσC B hB ↦ ?_⟩
+  swap
+  · -- equivariance, by uniqueness of the fixed point
+    obtain ⟨hDr, hDeq, -⟩ := hDfix B hB
+    have hB' : σE B ∈ ball (0 : E) β := by rwa [mem_ball_zero_iff, hσE, ← mem_ball_zero_iff]
+    have hX : σY (D B) ∈ closedBall (0 : Y) r := by
+      rwa [mem_closedBall_zero_iff, hσY, ← mem_closedBall_zero_iff]
+    refine ((hDfix (σE B) hB').2.2 _ hX ?_).symm
+    change C (σE B - h (σY (D B))) = σY (D B)
+    have e : σE B - h (σY (D B)) = σE (B - h (D B)) := by rw [map_sub, hσh]
+    rw [e, hσC _ (hsub B hB (D B) hDr)]
+    exact congrArg σY hDeq
   obtain ⟨hDr, hDeq, hDuniq⟩ := hDfix B hB
   have hfix : D B = C (B - h (D B)) := hDeq.symm
   have hT0 : T (0, B) = C B := by simp [hT]
-  refine ⟨hfix, ?_, mem_closedBall_zero_iff.1 hDr, ?_, ?_,
+  refine ⟨hfix, ?_, mem_closedBall_zero_iff.1 hDr, hsub B hB (D B) hDr, ?_, ?_,
     fun D' hD' hD'eq ↦ hDuniq D' hD' hD'eq.symm⟩
   · rw [map_sub, hQh, ← hfix]
     abel
@@ -134,11 +151,11 @@ theorem exists_linearizingChange_of_norm_le (Q : E →L[ℂ] Y) (h : Y →L[ℂ]
     rw [div_mul_eq_mul_div, div_lt_one hρ]
     nlinarith
   have hβ : ρ / 4 + η * M ≤ ρ / 2 := by nlinarith
-  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange_of_lipschitz Q h hQh hM0 (by positivity)
+  obtain ⟨D, hDan, hD, -⟩ := exists_linearizingChange_of_lipschitz Q h hQh hM0 (by positivity)
     (hC.mono (ball_subset_ball (by linarith))) (fun z hz ↦ hM z (ball_subset_ball
       (by linarith) hz)) hlip hη hκη hβ
   exact ⟨D, hDan, fun B hB ↦ by
-    obtain ⟨h₁, h₂, h₃, -, -, h₄⟩ := hD B hB
+    obtain ⟨h₁, h₂, h₃, -, -, -, h₄⟩ := hD B hB
     exact ⟨h₁, h₂, h₃, h₄⟩⟩
 
 /-- **The linearising change of variables** (CMP 109 §2 after (2.10)), with explicit constants:
@@ -183,11 +200,11 @@ theorem exists_linearizingChange (Q : E →L[ℂ] Y) (h : Y →L[ℂ] E) (hQh : 
       _ = 4 * K * b ^ 2 := by ring
   have hκη : K * (2 * b) * η < 1 := by nlinarith
   have hβ : b + η * (4 * K * b ^ 2) ≤ 2 * b := by nlinarith
-  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange_of_lipschitz Q h hQh (r := 4 * K * b ^ 2)
+  obtain ⟨D, hDan, hD, -⟩ := exists_linearizingChange_of_lipschitz Q h hQh (r := 4 * K * b ^ 2)
     (by positivity) (by positivity) (hC.mono (ball_subset_ball (by linarith))) hCb
     (fun x hx y hy ↦ hrem x y (mem_ball_zero_iff.1 hx).le (mem_ball_zero_iff.1 hy).le) hη hκη hβ
   refine ⟨D, hDan, fun B hB ↦ ?_⟩
-  obtain ⟨hfix, hlin, -, hDbd, -, huniq⟩ := hD B hB
+  obtain ⟨hfix, hlin, -, -, hDbd, -, huniq⟩ := hD B hB
   have hBb : ‖B‖ < b := mem_ball_zero_iff.1 hB
   have hCB : ‖C B‖ ≤ K * ‖B‖ * ‖B‖ := by
     have := norm_sub_sub_fderiv_zero_le hρ hC hM (ρ := ‖B‖) (by linarith) le_rfl
@@ -259,21 +276,29 @@ theorem exists_linearizingChange_of_fderiv (h : Y →L[ℂ] E) {F : E → Y} {ρ
 part `Q′` only up to `O(α₃)`, and `H′` is kept). If `F` is analytic and bounded by `M` on the
 ball of radius `ρ`, `F 0 = 0`, `‖F′(0) - Q‖ ≤ δ` with `4 δ η ≤ 1`, and `‖h‖ ≤ η`, then with
 `K = 8 M / ρ²`, `s = min (ρ / 4) (1 / (4 K η + 1))`, for `‖B‖ < s / 2` there is `D(B)`, analytic,
-with `F(B - h D(B)) = Q B`, `D(B) = (F - Q)(B - h D(B))` and `‖D(B)‖ ≤ 2 ‖F(B) - Q B‖`, unique in
-the closed ball of radius `(K s + δ) s`. -/
+with `F(B - h D(B)) = Q B`, `D(B) = (F - Q)(B - h D(B))`, `‖D(B)‖ ≤ 2 ‖F(B) - Q B‖` and
+`‖B - h D(B)‖ < s`, unique in the closed ball of radius `(K s + δ) s`; for isometric additive
+`σ_E`, `σ_Y` intertwining `h`, `F` (on the ball) and `Q`, `D(σ_E B) = σ_Y D(B)`. -/
 theorem exists_linearizingChange_of_norm_fderiv_sub_le (Q : E →L[ℂ] Y) (h : Y →L[ℂ] E)
     (hQh : ∀ w, Q (h w) = w) {F : E → Y} {ρ M η δ : ℝ} (hρ : 0 < ρ)
     (hF : AnalyticOnNhd ℂ F (ball 0 ρ)) (hM : ∀ z ∈ ball (0 : E) ρ, ‖F z‖ ≤ M) (hF0 : F 0 = 0)
     (hη : ‖h‖ ≤ η) (hδ : ‖fderiv ℂ F 0 - Q‖ ≤ δ) (hδη : 4 * δ * η ≤ 1) :
     ∃ D : E → Y, AnalyticOnNhd ℂ D
         (ball 0 (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) / 2)) ∧
-      ∀ B ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) / 2),
+      (∀ B ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) / 2),
         F (B - h (D B)) = Q B ∧ D B = F (B - h (D B)) - Q (B - h (D B)) ∧
         ‖D B‖ ≤ 2 * ‖F B - Q B‖ ∧
-        ∀ D' ∈ closedBall (0 : Y) ((8 * M / ρ ^ 2 * min (ρ / 4)
+        B - h (D B) ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1))) ∧
+        (∀ D' ∈ closedBall (0 : Y) ((8 * M / ρ ^ 2 * min (ρ / 4)
             (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) + δ) * min (ρ / 4)
             (1 / (4 * (8 * M / ρ ^ 2) * η + 1))),
-          D' = F (B - h D') - Q (B - h D') → D' = D B := by
+          D' = F (B - h D') - Q (B - h D') → D' = D B)) ∧
+      ∀ (σE : E →+ E) (σY : Y →+ Y), (∀ x, ‖σE x‖ = ‖x‖) → (∀ y, ‖σY y‖ = ‖y‖) →
+        (∀ y, h (σY y) = σE (h y)) →
+        (∀ z ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1))),
+          F (σE z) = σY (F z)) → (∀ z, Q (σE z) = σY (Q z)) →
+        ∀ B ∈ ball (0 : E) (min (ρ / 4) (1 / (4 * (8 * M / ρ ^ 2) * η + 1)) / 2),
+          D (σE B) = σY (D B) := by
   have hM0 : 0 ≤ M := nonneg_of_forall_mem_ball_zero hρ hM
   have hη0 : 0 ≤ η := (norm_nonneg h).trans hη
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hδ
@@ -310,11 +335,14 @@ theorem exists_linearizingChange_of_norm_fderiv_sub_le (Q : E →L[ℂ] Y) (h : 
     exact h1.trans (mul_le_mul_of_nonneg_left (mem_ball_zero_iff.1 hz).le (by positivity))
   have hκη : (K * s + δ) * η < 1 := by nlinarith
   have hβ : s / 2 + η * ((K * s + δ) * s) ≤ s := by nlinarith
-  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange_of_lipschitz Q h hQh (by positivity)
+  obtain ⟨D, hDan, hD, hDσ⟩ := exists_linearizingChange_of_lipschitz Q h hQh (by positivity)
     (by positivity) hCan hCb hlip hη hκη hβ
-  refine ⟨D, hDan, fun B hB ↦ ?_⟩
-  obtain ⟨hfix, hlin, -, hDbd, -, huniq⟩ := hD B hB
-  refine ⟨?_, hfix, ?_, fun D' hD' hD'eq ↦ huniq D' hD' hD'eq⟩
+  refine ⟨D, hDan, fun B hB ↦ ?_, fun σE σY hσE hσY hσh hσF hσQ ↦
+    hDσ σE σY hσE hσY hσh fun z hz ↦ ?_⟩
+  swap
+  · simp only [hC, hσF z hz, hσQ, map_sub]
+  obtain ⟨hfix, hlin, -, hmem, hDbd, -, huniq⟩ := hD B hB
+  refine ⟨?_, hfix, ?_, hmem, fun D' hD' hD'eq ↦ huniq D' hD' hD'eq⟩
   · have e := hlin
     simp only [hC] at e
     rw [← e]
