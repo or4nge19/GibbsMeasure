@@ -28,9 +28,10 @@ behind `K^{1/2} K^{1/2} = K` and `(K^{1/2})⋆ = K^{1/2}` ([LP] `eq:slab-electri
   translation invariance of the box integral (`P_G² = P_G`, and `P_G` commutes with convolutions).
 * `heatFibre_neg`, `integral_heatFibre_mul`: the heat kernel is even and forms a semigroup,
   `∫ g_s^♯(c - c'') g_t^♯(c'') dc'' = g_{s+t}^♯(c)`, in `ℂ`.
-* `halfKernel ζ = gaugeAverage ζ g_{1/2}^♯` and `electricKernel ζ = gaugeAverage ζ g₁^♯`:
-  `conj_halfKernel` (`conj κ_ζ(c) = κ_ζ(-c)`) and `integral_halfKernel_mul_halfKernel`
-  (`∫ κ_ζ(c - c') κ_ζ(c') dc' = gaugeAverage ζ g₁^♯ c`).
+* `halfKernel ζ w = gaugeAverage ζ (g_{1/2} e^{i⟨w, ·⟩})^♯` and
+  `electricKernel ζ w = gaugeAverage ζ (g₁ e^{i⟨w, ·⟩})^♯`, with a Bloch twist `w` (`w = 0`: the
+  heat kernels): `conj_halfKernel` (`conj κ(c) = κ(-c)`) and `integral_halfKernel_mul_halfKernel`
+  (`∫ κ(c - c') κ(c') dc' = electricKernel ζ w c`).
 * **The Bloch-twisted heat kernel** `blochFibre t w = (g_t e^{i⟨w, ·⟩})^♯` of a real twist `w`
   (`blochGaussian`): bounded by the heat kernel (`norm_blochFibre_le`), Hermitian
   (`conj_blochFibre`, `conj κ(c) = κ(-c)`), a semigroup (`integral_blochFibre_mul`), and the heat
@@ -593,50 +594,49 @@ end Bloch
 /-! ### The half electric kernel -/
 
 variable (e r k) in
-/-- **The half electric kernel** `κ_ζ = gaugeAverage ζ g_{1/2}^♯`, the kernel of
-`r^{-v/2} K^{1/2}` on the vectors of charge `ζ` ([LP] `eq:slab-electric-square-root`). -/
-noncomputable def halfKernel (ζ : CubicalCell X ι k → ℤ) (c : Configuration e r (k + 1)) : ℂ :=
-  gaugeAverage e r k ζ (fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) c
+/-- **The half electric kernel** `κ_{ζ, w} = gaugeAverage ζ (g_{1/2} e^{i⟨w, ·⟩})^♯`, the kernel of
+`r^{-v/2} K_w^{1/2}` on the vectors of charge `ζ`, with the Bloch twist `w` (`blochFibre`; `w = 0`
+gives the half heat kernel, [LP] `eq:slab-electric-square-root`; the twisted kernels are those of
+[TP] `eq:interacting-zero-flux-Bloch`). -/
+noncomputable def halfKernel (ζ : CubicalCell X ι k → ℤ) (w : CubicalCell X ι (k + 1) → ℝ)
+    (c : Configuration e r (k + 1)) : ℂ :=
+  gaugeAverage e r k ζ (blochFibre e r (k + 1) (1 / 2) w) c
 
 variable (e r k) in
-/-- **The electric kernel** `gaugeAverage ζ g₁^♯`, the kernel of `r^{-v} K` on the vectors of
-charge `ζ`. -/
-noncomputable def electricKernel (ζ : CubicalCell X ι k → ℤ) (c : Configuration e r (k + 1)) :
-    ℂ :=
-  gaugeAverage e r k ζ (fun c ↦ (heatFibre e r (k + 1) 1 c : ℂ)) c
+/-- **The electric kernel** `gaugeAverage ζ (g₁ e^{i⟨w, ·⟩})^♯`, the kernel of `r^{-v} K_w` on the
+vectors of charge `ζ`, with the Bloch twist `w`. -/
+noncomputable def electricKernel (ζ : CubicalCell X ι k → ℤ) (w : CubicalCell X ι (k + 1) → ℝ)
+    (c : Configuration e r (k + 1)) : ℂ :=
+  gaugeAverage e r k ζ (blochFibre e r (k + 1) 1 w) c
 
-theorem measurable_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ) :
-    Measurable (halfKernel e r k ζ) :=
-  measurable_gaugeAverage hr ζ (Complex.measurable_ofReal.comp (measurable_heatFibre _))
+theorem measurable_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    (w : CubicalCell X ι (k + 1) → ℝ) : Measurable (halfKernel e r k ζ w) :=
+  measurable_gaugeAverage hr ζ (measurable_blochFibre hr (by norm_num) w)
 
-theorem measurable_electricKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ) :
-    Measurable (electricKernel e r k ζ) :=
-  measurable_gaugeAverage hr ζ (Complex.measurable_ofReal.comp (measurable_heatFibre _))
+theorem measurable_electricKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
+    (w : CubicalCell X ι (k + 1) → ℝ) : Measurable (electricKernel e r k ζ w) :=
+  measurable_gaugeAverage hr ζ (measurable_blochFibre hr one_ne_zero w)
 
-/-- **The half kernel is Hermitian**: `conj κ_ζ(c) = κ_ζ(-c)`. -/
+/-- **The half kernel is Hermitian**: `conj κ(c) = κ(-c)`. -/
 theorem conj_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
-    (c : Configuration e r (k + 1)) :
-    conj (halfKernel e r k ζ c) = halfKernel e r k ζ (-c) :=
-  conj_gaugeAverage (f := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) hr ζ
-    (Complex.measurable_ofReal.comp (measurable_heatFibre _))
-    (fun c ↦ by rw [Complex.conj_ofReal, heatFibre_neg hr.ne']) c
+    (w : CubicalCell X ι (k + 1) → ℝ) (c : Configuration e r (k + 1)) :
+    conj (halfKernel e r k ζ w c) = halfKernel e r k ζ w (-c) :=
+  conj_gaugeAverage hr ζ (measurable_blochFibre hr (by norm_num) w)
+    (fun c ↦ conj_blochFibre hr.ne' _ w c) c
 
-/-- **`K^{1/2} K^{1/2} = K`** at the level of kernels: `∫ κ_ζ(c - c') κ_ζ(c') dc'` is the
-electric kernel `gaugeAverage ζ g₁^♯`. -/
+/-- **`K_w^{1/2} K_w^{1/2} = K_w`** at the level of kernels: `∫ κ(c - c') κ(c') dc'` is the
+electric kernel `gaugeAverage ζ (g₁ e^{i⟨w, ·⟩})^♯`. -/
 theorem integral_halfKernel_mul_halfKernel (hr : 0 < r) (ζ : CubicalCell X ι k → ℤ)
-    (c : Configuration e r (k + 1)) :
-    ∫ c', halfKernel e r k ζ (c - c') * halfKernel e r k ζ c' = electricKernel e r k ζ c := by
+    (w : CubicalCell X ι (k + 1) → ℝ) (c : Configuration e r (k + 1)) :
+    ∫ c', halfKernel e r k ζ w (c - c') * halfKernel e r k ζ w c' =
+      electricKernel e r k ζ w c := by
   have ht : (1 / 2 : ℝ≥0) ≠ 0 := by norm_num
   unfold halfKernel electricKernel
-  rw [integral_gaugeAverage_mul_gaugeAverage (f := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ))
-    (g := fun c ↦ (heatFibre e r (k + 1) (1 / 2) c : ℂ)) hr ζ
-    (Complex.measurable_ofReal.comp (measurable_heatFibre _))
-    (Complex.measurable_ofReal.comp (measurable_heatFibre _)) (integrable_heatFibre hr ht)
-    (fun c ↦ by
-      rw [Complex.norm_real, Real.norm_of_nonneg (heatFibre_nonneg _ c)]
-      exact heatFibre_le hr ht c)]
+  rw [integral_gaugeAverage_mul_gaugeAverage hr ζ (measurable_blochFibre hr ht w)
+    (measurable_blochFibre hr ht w) (integrable_blochFibre hr ht w)
+    (fun c ↦ (norm_blochFibre_le hr ht w c).trans (heatFibre_le hr ht c))]
   congr 1
   funext x
-  rw [integral_heatFibre_mul hr ht ht, show (1 / 2 + 1 / 2 : ℝ≥0) = 1 by norm_num]
+  rw [integral_blochFibre_mul hr ht ht, show (1 / 2 + 1 / 2 : ℝ≥0) = 1 by norm_num]
 
 end AbelianGauge

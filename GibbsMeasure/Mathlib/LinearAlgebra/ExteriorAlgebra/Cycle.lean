@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Substitution
+public import GibbsMeasure.Mathlib.Algebra.BigOperators.Group.List.OfFn
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedEven
 
 /-!
@@ -81,15 +82,6 @@ theorem prod_ofFn_mul_eq_mul_prod_ofFn_mul_mul [Monoid M] :
     rw [h₁, h₂, prod_concat, prod_concat,
       prod_ofFn_mul_eq_mul_prod_ofFn_mul_mul (fun j ↦ f j.castSucc) (fun j ↦ g j.castSucc)]
     simp only [Fin.castSucc_zero, Fin.succ_castSucc, Fin.succ_last, mul_assoc]
-
-/-- Scalars factor out of an ordered product. -/
-theorem prod_ofFn_smul {S : Type*} [CommSemiring S] [Semiring M] [Algebra S M] :
-    ∀ {n : ℕ} (r : Fin n → S) (f : Fin n → M),
-      (ofFn fun j ↦ r j • f j).prod = (∏ j, r j) • (ofFn f).prod
-  | 0, r, f => by simp
-  | n + 1, r, f => by
-    rw [ofFn_succ, prod_cons, prod_ofFn_smul, ofFn_succ (f := f), prod_cons,
-      Fin.prod_univ_succ, smul_mul_smul_comm]
 
 /-- **Interleaving an ordered product of central factors**: if the `fᵢ` are central,
 `(f₀ ⋯ fₙ) (g₀ ⋯ gₙ) = (f₀ g₀) ⋯ (fₙ gₙ)`. -/
