@@ -160,4 +160,28 @@ theorem compressionInvSqrt_mul_conj (hPt : Pᵀ = P) (hP : P * P = P) (hAt : A�
     _ = S * P * T * (S * P) := by rw [hP1, mul_zero, zero_mul, sub_zero]
     _ = P := by rw [key, hSST, hP, one_mul]
 
+/-- The inverse square root of the compression is symmetric. -/
+theorem transpose_compressionInvSqrt : (compressionInvSqrt P A)ᵀ = compressionInvSqrt P A := by
+  have h : IsSelfAdjoint (compressionInvSqrt P A) := IsSelfAdjoint.cfc
+  rw [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+  exact h
+
+/-- **`S P` is the inverse square root of `A` on `ran P`**: `(S P) A (S P) = P`. -/
+theorem compressionInvSqrt_mul_mul_conj (hPt : Pᵀ = P) (hP : P * P = P) (hAt : Aᵀ = A)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hA : ∀ v, P *ᵥ v = v → t₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (A *ᵥ v)) :
+    compressionInvSqrt P A * P * A * (compressionInvSqrt P A * P) = P := by
+  have h := compressionInvSqrt_mul_conj hPt hP hAt ht₀ hA
+  have hSP : compressionInvSqrt P A * P = P * compressionInvSqrt P A :=
+    commute_compressionInvSqrt hP
+  have e1 : compressionInvSqrt P A * P * P = compressionInvSqrt P A * P := by
+    rw [Matrix.mul_assoc, hP]
+  have e2 : P * (compressionInvSqrt P A * P) = compressionInvSqrt P A * P := by
+    rw [hSP, ← Matrix.mul_assoc, hP]
+  calc compressionInvSqrt P A * P * A * (compressionInvSqrt P A * P)
+      = compressionInvSqrt P A * P * P * A * (P * (compressionInvSqrt P A * P)) := by
+        rw [e1, e2]
+    _ = compressionInvSqrt P A * P * (P * A * P) * (compressionInvSqrt P A * P) := by
+        simp only [Matrix.mul_assoc]
+    _ = P := h
+
 end Matrix
