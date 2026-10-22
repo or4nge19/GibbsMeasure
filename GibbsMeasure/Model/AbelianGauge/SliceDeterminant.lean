@@ -226,4 +226,53 @@ theorem measurable_slabMatrix_apply (γ : Fin (n + 1) → Matrix s s ℂ) (w : F
   have hm := measurable_comp_linkField (e := e') (r := r) h
   exact hm
 
+/-! ### The external-field trace of the chamber fermions -/
+
+open scoped InnerProductSpace in
+/-- **[LP] `eq:slab-external-trace` for the chamber fermions**: on the photon lattice `T × Y`, for
+`γ₀ = diag(ev)`, `ev = ±1`, a Hermitian Clifford family, nonnegative crossing weights
+`w₀, w_{n+1}`, `|ρ| ≤ 1`, the slab background and times `e i` decreasing by `τ`,
+
+`∫ e^{-‖F + β‖²/2} det 𝒟 = ((2π)^{|Y¹|/2} r^{|Y⁰|})^N tr (∏ᵢ U_{e i} X_{e i} X_{e i}⋆)`,
+
+`X_t` the slice operator (`sliceX`) of the magnetic slice of `β` at `t` with the weighted
+half-slab matrices `slabMatrix`, and `U_t` the translation by the electric slice of `β` at `t`. -/
+theorem integral_exp_mul_det_chamberDirac_eq_trace [Fintype T] (hr : 0 < r) {k : ℕ}
+    (e : Fin (k + 2) ≃ T) (he : ∀ i, e (finRotate (k + 2) i) + τ = e i)
+    {γ : Fin (n + 1) → Matrix s s ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) {ev : s → ℝ}
+    (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ : ℂ)) (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    {w : Fin (n + 2) → ℝ} (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ}
+    (hρ : |ρ| ≤ 1) (M : ℝ) (bgs : CubicalCell Y (Fin n) 1 → Circle) (t₀ : T)
+    (β : CubicalCell (T × Y) (Fin (n + 1)) 2 → ℝ)
+    [MeasurableSpace (Finset (SlabIndex s n Y ×ₗ Fin 2))]
+    [MeasurableSingletonClass (Finset (SlabIndex s n Y ×ₗ Fin 2))] {κ : Type*}
+    (c : HilbertBasis κ ℂ (MeasureTheory.Lp ℂ 2
+      (sliceMeasure e' r (0 + 1) (Finset (SlabIndex s n Y ×ₗ Fin 2))))) :
+    ∫ x : Configuration (timeSteps τ e') r 1,
+      (Real.exp (-(∑ σ, (fieldStrength (timeSteps τ e') r 1 x σ + β σ) ^ 2) / 2) : ℂ) *
+        det (chamberDirac (timeHom τ e') γ w ρ M (slabBackground bgs t₀ * linkField x)) =
+      (((√(2 * Real.pi) ^ Fintype.card (CubicalCell Y (Fin n) 1) *
+          r ^ Fintype.card (CubicalCell Y (Fin n) 0)) ^ (k + 2) : ℝ) : ℂ) *
+        ∑' j, ⟪c j, (List.ofFn fun i ↦
+          (sliceTranslation (Finset (SlabIndex s n Y ×ₗ Fin 2)) hr
+            (realShift e' r (0 + 1) (temporalSlice (e i) β)) :
+            MeasureTheory.Lp ℂ 2 (sliceMeasure e' r (0 + 1) (Finset (SlabIndex s n Y ×ₗ Fin 2)))
+              →L[ℂ] MeasureTheory.Lp ℂ 2
+                (sliceMeasure e' r (0 + 1) (Finset (SlabIndex s n Y ×ₗ Fin 2)))) *
+          (sliceX e' r 0 (slabCharge s) (spatialSlice (e i) β)
+              (slabMatrix τ e' γ w ρ M ev bgs) ∘L
+            ContinuousLinearMap.adjoint (sliceX e' r 0 (slabCharge s) (spatialSlice (e i) β)
+              (slabMatrix τ e' γ w ρ M ev bgs)))).prod (c j)⟫_ℂ := by
+  have hC := exists_norm_slabMatrix_le τ e' γ w ρ M ev bgs (r := r)
+  have hm := measurable_slabMatrix_apply τ e' γ w ρ M ev bgs (r := r)
+  obtain ⟨C, hC⟩ := hC
+  have h := integral_exp_mul_sliceTransferWeight_eq_trace (τ := τ) (e' := e') (r := r)
+    (I := Finset (SlabIndex s n Y ×ₗ Fin 2)) (J := Finset (SlabIndex s n Y ×ₗ Fin 2)) hr e he
+    (slabCharge s) (N := slabMatrix τ e' γ w ρ M ev bgs) hm hC β c
+  rw [← h]
+  refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun x ↦ ?_)
+  dsimp only
+  rw [det_chamberDirac_eq_sliceTransferWeight τ e' e he hγ hγγ hγ0 hev hw0 hwl hρ M bgs t₀]
+
 end AbelianGauge
