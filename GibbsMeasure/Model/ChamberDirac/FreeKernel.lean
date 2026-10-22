@@ -594,4 +594,104 @@ theorem exists_norm_iteratedFDeriv_complexHeavyRemainder_le (hγ : ∀ μ, (γ �
       _ ≤ 2 ^ N * (2 ^ N * (CR * CL) * CR) * T₀ * τ := by gcongr
   linarith
 
+/-- **The bond difference of the light inverse has order `0`**: for `σ = ±1`,
+`‖Dᵏ((e^{iσ z_μ} - 1) B⁻¹)(m, q)‖ ≤ C t^{-k}`, `k ≤ N`, at real momenta: the factor
+`e^{iσ z_μ} - 1` has order `1`. -/
+theorem exists_norm_iteratedFDeriv_bond_inverse_le (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) (N : ℕ) :
+    ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ q : Fin (n + 1) → ℝ, (∀ μ, |q μ| ≤ 3 * Real.pi / 2) →
+      0 < ∑ μ, q μ ^ 2 + m ^ 2 → ∀ (σ : ℤˣ) (μ : Fin (n + 1)), ∀ k ≤ N,
+        ‖iteratedFDeriv ℂ k (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
+          (Complex.exp ((σ : ℂ) * p.2 μ * Complex.I) - 1) •
+            Ring.inverse (complexSchurSymbol γ w ρ p.1 p.2)) ((m : ℂ), fun μ ↦ (q μ : ℂ))‖ ≤
+          C * √(∑ μ, q μ ^ 2 + m ^ 2) ^ (-(k : ℤ)) := by
+  obtain ⟨κ, hκ, hB⟩ :=
+    exists_norm_iteratedFDeriv_inverse_complexSchurSymbol_le γ w ρ hγ hγγ hw hρ hw0
+  obtain ⟨C1, hC1⟩ := hB N
+  set e : ℤˣ → Fin (n + 1) → ℂ × (Fin (n + 1) → ℂ) → Matrix (Unit × s) (Unit × s) ℂ :=
+    fun σ μ p ↦ (Complex.exp ((σ : ℂ) * p.2 μ * Complex.I) - 1) •
+      (1 : Matrix (Unit × s) (Unit × s) ℂ)
+  have he : ∀ σ μ, ContDiff ℂ ⊤ (e σ μ) := fun σ μ ↦ by
+    simp only [e]
+    fun_prop
+  have hK : ∀ σ μ, ∃ K, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ z : Fin (n + 1) → ℂ,
+      (∀ μ, |(z μ).re| ≤ 2 * Real.pi) → (∀ μ, |(z μ).im| ≤ heavyStripWidth w ρ) → ∀ i ≤ N,
+        ‖iteratedFDeriv ℂ i (e σ μ) ((m : ℂ), z)‖ ≤ K := fun σ μ ↦
+    exists_bound_iteratedFDeriv_of_contDiffOn_complexHeavyDomain γ w ρ hγ hγγ hρ hw0 N
+      ((he σ μ).contDiffOn.of_le le_top)
+  choose K hK using hK
+  set Kmax := ∑ σ : ℤˣ, ∑ μ : Fin (n + 1), |K σ μ|
+  have hKmax : ∀ σ μ, K σ μ ≤ Kmax := fun σ μ ↦ (le_abs_self _).trans
+    ((Finset.single_le_sum (f := fun μ ↦ |K σ μ|) (fun _ _ ↦ abs_nonneg _)
+      (Finset.mem_univ μ)).trans
+      (Finset.single_le_sum (f := fun σ ↦ ∑ μ, |K σ μ|) (fun _ _ ↦ by positivity)
+        (Finset.mem_univ σ)))
+  set T₀ := √((n + 1) * (3 * Real.pi / 2) ^ 2 + 1)
+  have hT₀ : 1 ≤ T₀ := Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg (3 * Real.pi / 2)])
+  set Ce := max 1 (max Kmax 0 * T₀ ^ N)
+  refine ⟨2 ^ N * (Ce * max C1 0), fun m hm0 hm1 q hq ht σ μ k hk ↦ ?_⟩
+  have htpos : 0 < √(∑ μ, q μ ^ 2 + m ^ 2) := Real.sqrt_pos.2 ht
+  have hq0 : 0 ≤ ∑ μ, q μ ^ 2 := Finset.sum_nonneg fun μ _ ↦ sq_nonneg (q μ)
+  have htT : √(∑ μ, q μ ^ 2 + m ^ 2) ≤ T₀ := by
+    refine Real.sqrt_le_sqrt ?_
+    have : ∑ μ, q μ ^ 2 ≤ (n + 1) * (3 * Real.pi / 2) ^ 2 := by
+      calc ∑ μ, q μ ^ 2 ≤ ∑ _μ : Fin (n + 1), (3 * Real.pi / 2) ^ 2 :=
+            sum_le_sum fun μ _ ↦ sq_le_sq' (abs_le.1 (hq μ)).1 (abs_le.1 (hq μ)).2
+        _ = (n + 1) * (3 * Real.pi / 2) ^ 2 := by simp
+    nlinarith
+  obtain ⟨hBu, hBd⟩ := hC1 m hm0 hm1 (fun μ ↦ (q μ : ℂ)) (fun μ ↦ by simpa using hq μ)
+    (fun μ ↦ by simp; positivity) (by simpa using ht)
+  simp only [Complex.ofReal_re] at hBd
+  have hθ := (heavyStripWidth_pos w ρ hρ hw0).le
+  have hS0 : ((m : ℂ), fun μ ↦ (q μ : ℂ)) ∈ complexInvertibleDomain γ w ρ :=
+    ⟨mem_complexHeavyDomain γ w ρ hγ hγγ hρ hw0 hm0 fun μ ↦ by simp [hθ], hBu⟩
+  have hbox : ∀ μ, |((fun μ ↦ (q μ : ℂ)) μ).re| ≤ 2 * Real.pi := fun μ ↦ by
+    simp only [Complex.ofReal_re]
+    linarith [hq μ, Real.pi_pos]
+  have hboxi : ∀ μ, |((fun μ ↦ (q μ : ℂ)) μ).im| ≤ heavyStripWidth w ρ := fun μ ↦ by simp [hθ]
+  have he0 : ‖e σ μ ((m : ℂ), fun μ ↦ (q μ : ℂ))‖ ≤ 1 * √(∑ μ, q μ ^ 2 + m ^ 2) := by
+    simp only [e]
+    rw [norm_smul, one_mul]
+    refine (mul_le_of_le_one_right (norm_nonneg _) l2_opNorm_one_le).trans ?_
+    have h1 : Complex.exp ((σ : ℂ) * (q μ : ℂ) * Complex.I) =
+        Complex.exp (Complex.I * ((σ * q μ : ℝ) : ℂ)) := by
+      congr 1
+      push_cast
+      ring
+    rw [h1]
+    refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans ?_
+    have hσ : |((σ : ℤ) : ℝ)| = 1 := by
+      rcases Int.units_eq_one_or σ with h | h <;> simp [h]
+    rw [Real.norm_eq_abs, abs_mul, hσ, one_mul]
+    calc |q μ| = √(q μ ^ 2) := (Real.sqrt_sq_eq_abs _).symm
+      _ ≤ √(∑ μ, q μ ^ 2 + m ^ 2) := Real.sqrt_le_sqrt (by
+          have := Finset.single_le_sum (f := fun μ ↦ q μ ^ 2) (fun μ _ ↦ sq_nonneg (q μ))
+            (Finset.mem_univ μ)
+          nlinarith)
+  have bE := le_mul_zpow_one_sub_of_le (K := Kmax) (c₀ := 1) (a := fun i ↦ ‖iteratedFDeriv ℂ i
+    (e σ μ) ((m : ℂ), fun μ ↦ (q μ : ℂ))‖) htpos htT hT₀
+    (by simp only [norm_iteratedFDeriv_zero]; exact he0)
+    fun i hi ↦ (hK σ μ m hm0 hm1 _ hbox hboxi i hi).trans (hKmax σ μ)
+  have hS := isOpen_complexInvertibleDomain γ w ρ
+  have hinv : ContDiffOn ℂ ⊤ (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
+      Ring.inverse (complexSchurSymbol γ w ρ p.1 p.2)) (complexInvertibleDomain γ w ρ) :=
+    ((contDiffOn_complexSchurSymbol γ w ρ).mono Set.inter_subset_left).ringInverse
+      fun p hp ↦ hp.2
+  have h := norm_iteratedFDeriv_mul_le_of_le_zpow hS (he σ μ).contDiffOn hinv hS0
+    (n := k) (Cg := max C1 0) (by exact_mod_cast le_top) htpos
+    (fun i hi ↦ bE i (hi.trans hk)) (fun i hi ↦ (hBd i (hi.trans hk)).trans
+      (mul_le_mul_of_nonneg_right (le_max_left C1 0) (by positivity)))
+  have heq : (fun p : ℂ × (Fin (n + 1) → ℂ) ↦ (Complex.exp ((σ : ℂ) * p.2 μ * Complex.I) - 1) •
+      Ring.inverse (complexSchurSymbol γ w ρ p.1 p.2)) =
+        fun p ↦ e σ μ p * Ring.inverse (complexSchurSymbol γ w ρ p.1 p.2) := by
+    funext p
+    simp only [e, smul_mul_assoc, Matrix.one_mul]
+  rw [heq]
+  refine h.trans ?_
+  rw [show (1 : ℤ) + -1 - k = -(k : ℤ) by ring]
+  have hc : 0 ≤ max 1 (max Kmax 0 * T₀ ^ N) * max C1 0 := by positivity
+  gcongr
+  exact one_le_two
+
 end AffineSignedPerm
