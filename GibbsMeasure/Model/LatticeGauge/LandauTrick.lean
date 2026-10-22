@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.RegularClass
 public import GibbsMeasure.Model.LatticeGauge.FlatHessian
 public import GibbsMeasure.Model.LatticeGauge.Abelian.Landau
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineLandau
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineAverage
 public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialCoercive
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Act
@@ -49,6 +50,15 @@ which on the torus is `ξ⁻³ π ((curlᵀ curl) Y)` (`hasDerivAt_current_twist
   fields, `matrixAct_curl_of_landauGauge`). For a self-adjoint field all of whose real
   coordinates are in the Landau gauge, the linear part of the current is
   `ξ⁻³ π (Δ_v Y - ∂ P ∂* Y)` (`hasDerivAt_current_twistField_one_of_landauGauge`).
+
+**Which `R`.** Bałaban's Landau gauge (CMP 99 (1985), 75, (1.27); CMP 99 (1985), 389,
+(3.18)–(3.21)) projects onto `Δ N(Q′)` with `Q′` the mean over the blocks (transported by `U`;
+at `U = 1` the carrier's `Abelian.iterSiteAverage`), not the restriction to the block centres of
+`Abelian.landauProjection`. The trick holds for any such projection: `Matrix.landauTrick` for an
+averaged complex (`Matrix.landauProjectionOf`), and in the gauge of block means, `R ∂* A = 0` iff
+`Δ ∂* A ∈ ran Q′ᵀ` (`isLineLandauGauge_iff_exists_transpose_mulVec`), with
+`∂*∂ A = Δ_v A - ∂ P ∂* A` (`transpose_curlMatrix_mul_curlMatrix_mulVec_of_isLineLandauGauge`,
+`k` steps). The statements above with `Abelian.landauProjection` are the centre-restriction gauge.
 
 The operator `∂ P ∂*` is Bałaban's `P₁`. `P` projects onto the fields whose Laplacian is carried
 by the block centres, a space of dimension the number of blocks. The covariant version at
@@ -447,5 +457,92 @@ theorem hasDerivAt_current_twistField_one_of_landauGauge (proj : A →L[ℂ] A) 
   exact hasDerivAt_current_twistField_one_eq proj ξ Y l
 
 end Landau
+
+/-! ### The Landau gauge of an averaged complex: block means (CMP 99b) -/
+
+section AveragedComplex
+
+variable {σ β π ζ : Type*} [Fintype σ] [Fintype β] [Fintype π] [DecidableEq σ]
+
+/-- **The Landau projection of an averaged complex** `R = K (Kᵀ K)⁻¹ Kᵀ`, `K = Gᵀ G E` (`E` a
+basis matrix of `ker Q′`): the orthogonal projection onto `Δ (ker Q′)`, `Δ = Gᵀ G`
+(T. Bałaban, CMP 99 (1985), 389, (3.21)). -/
+noncomputable def _root_.Matrix.landauProjectionOf (G : Matrix β σ ℝ) (Q' : Matrix ζ σ ℝ) :
+    Matrix σ σ ℝ :=
+  (Gᵀ * G * Matrix.kerBasis Q') *
+    ((Gᵀ * G * Matrix.kerBasis Q')ᵀ * (Gᵀ * G * Matrix.kerBasis Q'))⁻¹ *
+      (Gᵀ * G * Matrix.kerBasis Q')ᵀ
+
+/-- **The Landau trick for an averaged complex** (CMP 109 (3.12)–(3.13)): in the Landau gauge
+`R Gᵀ x = 0` (`Matrix.landauGaugeMatrix G Q′ x = 0`), with `P = 1 - R`, `P Gᵀ x = Gᵀ x` and
+`Dᵀ D x = (Dᵀ D + G Gᵀ) x - G P Gᵀ x`. -/
+theorem _root_.Matrix.landauTrick (D : Matrix π β ℝ) {G : Matrix β σ ℝ} {Q' : Matrix ζ σ ℝ}
+    {x : β → ℝ} (hx : Matrix.landauGaugeMatrix G Q' *ᵥ x = 0) :
+    (1 - Matrix.landauProjectionOf G Q') *ᵥ (Gᵀ *ᵥ x) = Gᵀ *ᵥ x ∧
+      (Dᵀ * D) *ᵥ x =
+        (Dᵀ * D + G * Gᵀ) *ᵥ x - (G * (1 - Matrix.landauProjectionOf G Q') * Gᵀ) *ᵥ x := by
+  have hR : Matrix.landauProjectionOf G Q' *ᵥ (Gᵀ *ᵥ x) = 0 := by
+    have hK : (Gᵀ * G * Matrix.kerBasis Q')ᵀ *ᵥ (Gᵀ *ᵥ x) = 0 := by
+      rw [mulVec_mulVec]
+      exact hx
+    rw [Matrix.landauProjectionOf, ← mulVec_mulVec, hK, mulVec_zero]
+  have hP : (1 - Matrix.landauProjectionOf G Q') *ᵥ (Gᵀ *ᵥ x) = Gᵀ *ᵥ x := by
+    rw [sub_mulVec, one_mulVec, hR, sub_zero]
+  refine ⟨hP, ?_⟩
+  have e : (G * (1 - Matrix.landauProjectionOf G Q') * Gᵀ) *ᵥ x = (G * Gᵀ) *ᵥ x := by
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hP, mulVec_mulVec]
+  rw [e, add_mulVec, add_sub_cancel_right]
+
+end AveragedComplex
+
+section BlockMean
+
+variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N]
+
+open Abelian
+
+/-- **The Landau gauge of block means** (T. Bałaban, CMP 99 (1985), 389, (3.18)–(3.21), at
+`U = 1`: `Q′` the mean over the blocks, `R` the projection onto `Δ N(Q′)`): `R ∂* A = 0` iff
+`Δ ∂* A` is in the range of `Q′ᵀ`, i.e. of the form `Q′ᵀ c` for coarse `c`. The carrier's
+gauge of the straight-line averages (`Abelian.IsLineLandauGauge`) is this gauge, for `k` steps. -/
+theorem isLineLandauGauge_iff_exists_transpose_mulVec (k : ℕ)
+    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    IsLineLandauGauge L N k A ↔
+      ∃ c, (LinearMap.toMatrix' (iterSiteAverage L N k))ᵀ *ᵥ c =
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *ᵥ
+          (LinearMap.toMatrix' (gradient (Pi.single · 1)) *ᵥ
+            ((LinearMap.toMatrix' (gradient (Pi.single · 1)))ᵀ *ᵥ A)) := by
+  set G := LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1))
+  rw [isLineLandauGauge_iff, Matrix.exists_transpose_mulVec_eq_iff
+    (injective_vecMul_toMatrix' (iterSiteAverage_surjective k))]
+  refine forall_congr' fun χ ↦ imp_congr_right fun _ ↦ ?_
+  have key (u : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ)
+      (v : (ι → ZMod (torusSize L N k)) → ℝ) : (Gᵀ *ᵥ u) ⬝ᵥ v = u ⬝ᵥ (G *ᵥ v) := by
+    rw [mulVec_transpose, ← dotProduct_mulVec]
+  have e : (Gᵀ *ᵥ (G *ᵥ (Gᵀ *ᵥ A))) ⬝ᵥ χ = (Gᵀ *ᵥ A) ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ χ)) := by
+    rw [key, dotProduct_comm, ← key, dotProduct_comm]
+  rw [e]
+
+/-- **CMP 109 (3.13) in the Landau gauge of block means** (`k` steps, `U = 1`): with the Landau
+projection `R_k` of `Q′ = Q′_k` (`Matrix.landauProjectionOf`) and `P_k = 1 - R_k`,
+`∂*∂ A = Δ_v A - ∂ P_k ∂* A`, `Δ_v = ∂*∂ + ∂∂*`. -/
+theorem transpose_curlMatrix_mul_curlMatrix_mulVec_of_isLineLandauGauge (k : ℕ)
+    {A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ} (hA : IsLineLandauGauge L N k A) :
+    ((curlMatrix ι (torusSize L N k))ᵀ * curlMatrix ι (torusSize L N k)) *ᵥ A =
+      ((curlMatrix ι (torusSize L N k))ᵀ * curlMatrix ι (torusSize L N k) +
+          LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) *
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ)
+          *ᵥ A -
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) *
+          (1 - Matrix.landauProjectionOf
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+            (LinearMap.toMatrix' (iterSiteAverage L N k))) *
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ)
+          *ᵥ A := by
+  refine (Matrix.landauTrick _ ?_).2
+  rw [Matrix.landauGaugeMatrix_mulVec_eq_zero_iff]
+  exact (isLineLandauGauge_iff k A).1 hA
+
+end BlockMean
 
 end LatticeGauge

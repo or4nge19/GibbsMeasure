@@ -1004,3 +1004,15 @@ public import GibbsMeasure.Mathlib.Algebra.BigOperators.Group.List.OfFn
 public import GibbsMeasure.Model.AbelianGauge.SlicePeriods
 public import GibbsMeasure.Model.AbelianGauge.ZeroFluxTrace
 public import GibbsMeasure.Model.AbelianGauge.ZeroFluxGaussianDomination
+public import GibbsMeasure.Model.LatticeGauge.ParameterCube
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineBlockGaussian
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineWeakened
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineLocalGauge
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineWeakenedFluctuation
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineBlockStep
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineDomain
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineCoarseResolvent
+public import GibbsMeasure.Model.LatticeGauge.LandauGaugeFixing
+public import GibbsMeasure.Mathlib.Analysis.Calculus.FDeriv.SecondRealForm
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Hypercubic
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingDecay

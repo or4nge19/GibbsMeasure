@@ -61,8 +61,9 @@ fine lattice in the units of level `j`).
 
 **Owed** (not formalized, and not assumed anywhere):
 * condition (iv) of CMP 109 (1.15)–(1.16) (the tower condition), which reads the axial-gauge
-  minimisers `U_n(M′(𝐔))` of the maximal domains `Ω_n` of CMP 99a (1.3)–(1.6) (CMP 99a and
-  CMP 102b are not on disk). Bałaban's space `𝒰^c_j(X, α₀, α₁, γ₀)` is `regularSet` cut down by
+  minimisers `U_n(M′(𝐔))` of the maximal domains `Ω_n` of CMP 99 (1985), 75, (1.3)–(1.6) (p. 77;
+  the minimisers on nested domains and the sufficient condition (1.17) are CMP 102b Theorem 1 and
+  Proposition 9, not on disk). Bałaban's space `𝒰^c_j(X, α₀, α₁, γ₀)` is `regularSet` cut down by
   (iv);
 * the one-power tower clause `(iv)^{Σ¹}` of [CA] (Def. 4.215, `4.8:def-one-power-class`:
   labels `(p, Z)`, `1 ≤ p ≤ j`, `Z ∈ 𝒟_{p-1}`, `Z ⊆ X`, both tower rules, constant
@@ -426,6 +427,23 @@ def regularSet (G : Subgroup (unitary A)) (Gc : Subgroup Aˣ) (𝔤c : Submodule
     Set ((LatticeLink X ι → Aˣ) × (LatticeLink X ι → A)) :=
   {P | ∃ u : X → Aˣ, (∀ x, u x ∈ Gc) ∧
     IsRegularRepresentative e G 𝔤c Ξ ξ α₀ α₁ γ₀ side b (pairGaugeTransform e u P)}
+
+omit [Fintype ι] in
+/-- **The flat field has trivial plaquettes.** -/
+theorem plaquettesNearOne_one {Ξ : Set X} {c : ℝ} (hc : 0 < c) :
+    PlaquettesNearOne e Ξ c (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) := by
+  intro p _
+  have h : (Unitary.toUnits ∘ (1 : LatticeLink X ι → unitary A)) = 1 :=
+    funext fun _ ↦ map_one _
+  simpa [h, plaquetteHolonomy, squareHolonomy] using hc
+
+omit [LinearOrder ι] in
+/-- **The flat field is in every cube gauge.** -/
+theorem hasCubeGauge_one {G : Subgroup (unitary A)} {Ξ : Set X} {ξ : ℝ} {side : ℕ} {b : ℝ}
+    (hb : 0 < b) : HasCubeGauge e G Ξ ξ side b 1 := fun _ _ _ _ ↦
+  ⟨1, 0, fun _ ↦ G.one_mem, fun _ _ ↦
+    ⟨by simp [selfAdjoint.expUnitary_zero], by simpa using hb⟩,
+    fun _ _ _ ↦ by simpa [latticeGrad] using hb⟩
 
 variable {e} {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ} {𝔤c : Submodule ℂ A} {Ξ : Set X}
   {ξ α₀ α₁ γ₀ : ℝ} {side : ℕ} {b : ℝ}
