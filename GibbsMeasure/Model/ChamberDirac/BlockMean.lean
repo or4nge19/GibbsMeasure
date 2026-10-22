@@ -273,7 +273,7 @@ theorem blockLift_apply (a : V × s) (b : B × s) :
 
 omit [DecidableEq V] in
 /-- **`Q Q♯ = 1`** (FBM1 (block-algebra)) on the blocks met by the partition. -/
-theorem blockAverage_mul_blockLift [Fintype B] (hβ : Function.Surjective β) :
+theorem blockAverage_mul_blockLift (hβ : Function.Surjective β) :
     blockAverage (s := s) β φ * blockLift (s := s) β φ = 1 := by
   ext a b
   rw [mul_apply, one_apply]
