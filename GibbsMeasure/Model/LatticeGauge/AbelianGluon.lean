@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.AbelianFeynman
+public import GibbsMeasure.Model.LatticeGauge.HeatHessianKernel
 
 /-!
 # The gluon heat Hessian kernel and the reference coefficient of a sector
@@ -17,8 +18,6 @@ Feynman-gauge family of a sector is the Feynman operator of the sector at the cu
 operator are the pointed traces of the powers of the operator of the Hermitian family at the
 abelian backgrounds `s · affineField f`.
 
-* `LinkFamily.exists_bounds`: every local family has bounded displacements, chain sites and chain
-  masses.
 * `affineFamily_pairFamily`, `affineFamily_gaugeFamily`, `affineFamily_planeFamily`: the magnetic
   restriction of the sesquilinear, gauge-fixing and plane families; `planeChain_phase`: the real
   phase of a pair of plaquette amplitudes.
@@ -44,32 +43,6 @@ open scoped Matrix ComplexConjugate Matrix.Norms.L2Operator
 namespace LatticeGauge
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-! ### Bounds of a local family -/
-
-omit [DecidableEq ι] in
-/-- **Every local family is bounded**: its displacements and the sites of its chains have
-bounded `ℓ¹` norm, and its chains bounded `ℓ¹` mass. -/
-theorem LinkFamily.exists_bounds {K n : Type*} [Finite K] (F : LinkFamily K ι n) :
-    ∃ R Γ : ℝ, 0 ≤ R ∧ 0 ≤ Γ ∧ (∀ m, oneNorm (F.v m) ≤ R) ∧
-      (∀ m, ∀ l ∈ (F.γ m).support, oneNorm l.site ≤ R) ∧ ∀ m, chainL1 (F.γ m) ≤ Γ := by
-  classical
-  have := Fintype.ofFinite K
-  have h1 : 0 ≤ ∑ m, oneNorm (F.v m) := Finset.sum_nonneg fun _ _ ↦ oneNorm_nonneg _
-  have h2 : 0 ≤ ∑ m, ∑ l ∈ (F.γ m).support, oneNorm l.site :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ oneNorm_nonneg _
-  refine ⟨∑ m, oneNorm (F.v m) + ∑ m, ∑ l ∈ (F.γ m).support, oneNorm l.site,
-    ∑ m, chainL1 (F.γ m), by positivity, Finset.sum_nonneg fun m _ ↦ chainL1_nonneg _,
-    fun m ↦ ?_, fun m l hl ↦ ?_, fun m ↦ ?_⟩
-  · have := Finset.single_le_sum (f := fun m ↦ oneNorm (F.v m)) (fun _ _ ↦ oneNorm_nonneg _)
-      (Finset.mem_univ m)
-    linarith
-  · have h3 := Finset.single_le_sum (f := fun l ↦ oneNorm l.site) (fun _ _ ↦ oneNorm_nonneg _) hl
-    have h4 := Finset.single_le_sum (f := fun m ↦ ∑ l ∈ (F.γ m).support, oneNorm l.site)
-      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ oneNorm_nonneg _) (Finset.mem_univ m)
-    linarith
-  · exact Finset.single_le_sum (f := fun m ↦ chainL1 (F.γ m)) (fun _ _ ↦ chainL1_nonneg _)
-      (Finset.mem_univ m)
 
 /-! ### The symmetric gauge is linear in the site -/
 
