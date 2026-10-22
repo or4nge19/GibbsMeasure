@@ -610,4 +610,89 @@ theorem measurePreserving_slabAssembleEquiv [Fintype T] [Fintype Y] (hr : 0 < r)
 
 end Torus
 
+/-! ### The configuration integral grouped by slabs -/
+
+section SlabIntegral
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ} {R L : ℕ}
+
+omit [Fintype T] [Fintype Y] in
+theorem measurable_restrictSlab (e : Fin R × Fin (L + 1) ≃ T) :
+    Measurable fun D : SliceData T e' r ↦ fun j ↦ restrictSlab τ e' r e j D := by
+  refine Measurable.of_eval fun j ↦ ?_
+  exact (Measurable.of_eval fun l ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
+    ((Measurable.of_eval fun l ↦ (measurable_pi_apply _).comp measurable_snd.fst).prodMk
+      (Measurable.of_eval fun l ↦ (measurable_pi_apply _).comp measurable_snd.snd))
+
+variable (e' r) in
+/-- **The closed families of slabs**: the slab `j` with the lower mirror `(q j).1`, the interior
+variables `(q j).2` and the lower mirror of the slab above as its upper mirror is closed. -/
+def ClosedSlabs (q : Fin R → Configuration e' r 1 × SlabVar e' r L) : Prop :=
+  ∀ j, IsClosedSlab e' r (q j).1 (q j).2 (q ((finRotate R).symm j)).1
+
+/-- The data of the slabs of a family of slabs. -/
+noncomputable def slabsData (q : Fin R → Configuration e' r 1 × SlabVar e' r L) :
+    Fin R → SlabData e' r L :=
+  fun j ↦ slabData (q j).1 (q j).2 (q ((finRotate R).symm j)).1
+
+omit [Fintype T] [Fintype Y] in
+/-- The assembled integrand: on a family of closed slabs, the integrand of the slab data. -/
+theorem indicator_closedPath_slabAssemble {e : Fin R × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0)) {E : Type*} [Zero E]
+    (F : (Fin R → SlabData e' r L) → E) (q : Fin R → Configuration e' r 1 × SlabVar e' r L) :
+    {p | IsClosedPath τ e' r p}.indicator
+        (fun p ↦ F fun j ↦ restrictSlab τ e' r e j (pathData τ e' r p)) (slabAssemble e q) =
+      {q | ClosedSlabs e' r q}.indicator (fun q ↦ F (slabsData q)) q := by
+  have hF : (F fun j ↦ restrictSlab τ e' r e j (pathData τ e' r (slabAssemble e q))) =
+      F (slabsData q) :=
+    congrArg F (funext fun j ↦ restrictSlab_pathData_slabAssemble he₁ he₂ q j)
+  by_cases h : ClosedSlabs e' r q
+  · rw [indicator_of_mem (show slabAssemble e q ∈ {p | IsClosedPath τ e' r p} from
+      (isClosedPath_slabAssemble_iff he₁ he₂ q).2 h),
+      indicator_of_mem (show q ∈ {q | ClosedSlabs e' r q} from h), hF]
+  · rw [indicator_of_notMem (show slabAssemble e q ∉ {p | IsClosedPath τ e' r p} from
+      mt (isClosedPath_slabAssemble_iff he₁ he₂ q).1 h),
+      indicator_of_notMem (show q ∉ {q | ClosedSlabs e' r q} from h)]
+
+/-- **The configuration integral grouped by slabs**, for measurable `F ≥ 0` of the slab data:
+`∫ F(restrictions of the slice data) = ∫_{closed slabs} F(slab data)`, the slab `j` with the
+lower mirror of the slab `j - 1` above it as its upper mirror. -/
+theorem lintegral_eq_lintegral_slabsData (hr : 0 < r) {e : Fin R × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
+    {F : (Fin R → SlabData e' r L) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ c, F (fun j ↦ restrictSlab τ e' r e j (sliceData τ e' r c)) =
+      ∫⁻ q, {q | ClosedSlabs e' r q}.indicator (fun q ↦ F (slabsData q)) q
+        ∂(Measure.pi fun _ : Fin R ↦
+          (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L)) := by
+  rw [lintegral_eq_setLIntegral_closedPath (τ := τ)
+      (Ψ := fun D ↦ F fun j ↦ restrictSlab τ e' r e j D) hr
+      (hF.comp (measurable_restrictSlab (τ := τ) e)),
+    ← lintegral_indicator (measurableSet_isClosedPath hr.ne'),
+    ← (measurePreserving_slabAssembleEquiv hr e).lintegral_comp_emb
+      (slabAssembleEquiv e' r e).measurableEmbedding, coe_slabAssembleEquiv]
+  exact lintegral_congr fun q ↦ indicator_closedPath_slabAssemble he₁ he₂ F q
+
+/-- **The configuration integral grouped by slabs**, for every strongly measurable `F` of the
+slab data with values in a Banach space. -/
+theorem integral_eq_integral_slabsData (hr : 0 < r) {e : Fin R × Fin (L + 1) ≃ T}
+    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
+    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0)) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : (Fin R → SlabData e' r L) → E}
+    (hF : StronglyMeasurable F) :
+    ∫ c, F (fun j ↦ restrictSlab τ e' r e j (sliceData τ e' r c)) =
+      ∫ q, {q | ClosedSlabs e' r q}.indicator (fun q ↦ F (slabsData q)) q
+        ∂(Measure.pi fun _ : Fin R ↦
+          (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L)) := by
+  rw [integral_eq_setIntegral_closedPath (τ := τ)
+      (Ψ := fun D ↦ F fun j ↦ restrictSlab τ e' r e j D) hr
+      (hF.comp_measurable (measurable_restrictSlab (τ := τ) e)),
+    ← integral_indicator (measurableSet_isClosedPath hr.ne'),
+    ← (measurePreserving_slabAssembleEquiv hr e).integral_comp', coe_slabAssembleEquiv]
+  exact integral_congr_ae (ae_of_all _ fun q ↦ indicator_closedPath_slabAssemble he₁ he₂ F q)
+
+end SlabIntegral
+
 end AbelianGauge
