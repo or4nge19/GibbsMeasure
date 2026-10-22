@@ -277,4 +277,67 @@ theorem norm_penaltyPiece_mulVec_apply_le {N : ℕ} [NeZero N] {B B₁ : Type*} 
 
 end Penalty
 
+/-! ### Counting -/
+
+section Count
+
+variable {n : ℕ} {s : Type*} [Fintype s]
+
+/-- The chamber indices over a set of photon sites: `#{z | P z.1.1} = #{x | P x} |O| |s|`. -/
+theorem card_filter_chamber_fst_fst {X : Type*} [Fintype X] (P : X → Prop) [DecidablePred P] :
+    #({z : (X × SignedPerm (Fin (n + 1))) × s | P z.1.1} : Finset _) =
+      #({x | P x} : Finset X) * Fintype.card (SignedPerm (Fin (n + 1))) * Fintype.card s := by
+  rw [card_filter, card_filter, Fintype.sum_prod_type, Fintype.sum_prod_type, sum_mul, sum_mul]
+  refine sum_congr rfl fun x _ ↦ ?_
+  by_cases h : P x <;> simp [h]
+
+/-- The pairs over a set of photon sites: `#{v | P v.1} = #{x | P x} |O|`. -/
+theorem card_filter_chamber_fst {X : Type*} [Fintype X] (P : X → Prop) [DecidablePred P] :
+    #({v : X × SignedPerm (Fin (n + 1)) | P v.1} : Finset _) =
+      #({x | P x} : Finset X) * Fintype.card (SignedPerm (Fin (n + 1))) := by
+  rw [card_filter, card_filter, Fintype.sum_prod_type, sum_mul]
+  refine sum_congr rfl fun x _ ↦ ?_
+  by_cases h : P x <;> simp [h]
+
+end Count
+
+/-! ### The scaling of the `L²` constant -/
+
+section Scaling
+
+variable {n : ℕ} {s : Type*} [DecidableEq s] [Fintype s]
+
+/-- **The `L²` constant in lattice units**: with `ℓ = L ℓ₁`, lattice mass `m ≤ 1/ℓ₁`, penalty
+radius `b/ℓ₁` and coarse gap `κ/ℓ₁`, `K ≤ ℓ₁ K₀`, `K₀` the constant at `ℓ = L`, `m = 1`. -/
+theorem blockedInverseConst_le (w : Fin (n + 2) → ℝ) (hw0 : ∀ i, 0 < w i) {L ℓ₁ : ℕ}
+    (hℓ₁ : 0 < ℓ₁) {m b κ cb : ℝ} (hm1 : m ≤ 1 / ℓ₁) (hκ : 0 < κ) (hcb : 0 < cb) :
+    blockedInverseConst w ((L * ℓ₁ : ℕ) : ℝ) m (b / ℓ₁) (κ / ℓ₁) cb ≤
+      ℓ₁ * blockedInverseConst w L 1 b κ cb := by
+  have hl : (0 : ℝ) < ℓ₁ := by exact_mod_cast hℓ₁
+  have hCP := chamberPoincareConst_nonneg w hw0
+  set CP := chamberPoincareConst w
+  have h1 : √m + √(b / ℓ₁) ≤ (√1 + √b) / √ℓ₁ := by
+    rw [add_div, Real.sqrt_div' _ hl.le, Real.sqrt_one]
+    refine add_le_add ?_ le_rfl
+    calc √m ≤ √(1 / ℓ₁) := Real.sqrt_le_sqrt hm1
+      _ = 1 / √ℓ₁ := by rw [Real.sqrt_div' _ hl.le, Real.sqrt_one]
+  have h2 : (√m + √(b / ℓ₁)) ^ 2 ≤ (√1 + √b) ^ 2 / ℓ₁ := by
+    calc (√m + √(b / ℓ₁)) ^ 2 ≤ ((√1 + √b) / √ℓ₁) ^ 2 :=
+          pow_le_pow_left₀ (by positivity) h1 2
+      _ = (√1 + √b) ^ 2 / ℓ₁ := by rw [div_pow, Real.sq_sqrt hl.le]
+  have h3 : √(2 * (CP * ((L * ℓ₁ : ℕ) : ℝ) ^ 2) / cb) = ℓ₁ * √(2 * (CP * (L : ℝ) ^ 2) / cb) := by
+    rw [show 2 * (CP * ((L * ℓ₁ : ℕ) : ℝ) ^ 2) / cb = (ℓ₁ : ℝ) ^ 2 * (2 * (CP * (L : ℝ) ^ 2) / cb)
+      by push_cast; ring, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hl.le]
+  simp only [blockedInverseConst]
+  rw [h3, inv_div, mul_add, mul_add]
+  refine add_le_add (add_le_add (le_of_eq (by field_simp)) ?_) le_rfl
+  calc 2 * (CP * ((L * ℓ₁ : ℕ) : ℝ) ^ 2) * (√m + √(b / ℓ₁)) ^ 2 / cb
+      ≤ 2 * (CP * ((L * ℓ₁ : ℕ) : ℝ) ^ 2) * ((√1 + √b) ^ 2 / ℓ₁) / cb := by
+        gcongr
+    _ = ℓ₁ * (2 * (CP * (L : ℝ) ^ 2) * (√1 + √b) ^ 2 / cb) := by
+        push_cast
+        field_simp
+
+end Scaling
+
 end AffineSignedPerm
