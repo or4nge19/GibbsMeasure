@@ -975,3 +975,11 @@ public import GibbsMeasure.Mathlib.Analysis.Calculus.IteratedDeriv.LogJet
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MultiplierSandwich
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Yukawa
 public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracResolvent
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianFactorization
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.GaussianLogarithm
+public import GibbsMeasure.Model.AbelianGauge.OuterPlane
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.CliffordCommutant
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedScaling
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Scaling
