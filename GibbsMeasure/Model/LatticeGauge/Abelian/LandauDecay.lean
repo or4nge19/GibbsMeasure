@@ -80,17 +80,6 @@ theorem landauBasis_eq_transpose_mul_landauGradient :
     landauBasis ι L N = (gradientMatrix ι L N)ᵀ * landauGradient ι L N := by
   rw [landauBasis, landauGradient, Matrix.mul_assoc]
 
-theorem curlMatrix_mul_gradientMatrix : curlMatrix ι (L * N) * gradientMatrix ι L N = 0 := by
-  rw [curlMatrix, gradientMatrix, ← LinearMap.toMatrix'_comp]
-  exact (congrArg LinearMap.toMatrix' (LinearMap.ext fun χ ↦ curl_gradient χ)).trans (map_zero _)
-
-theorem eq_zero_of_forall_mulVec_eq_zero {m n : Type*} [Fintype n]
-    {M : Matrix m n ℝ} (h : ∀ v, M *ᵥ v = 0) : M = 0 := by
-  classical
-  ext i j
-  have := congrFun (h (Pi.single j 1)) i
-  simpa using this
-
 theorem curlMatrix_mul_landauGradient : curlMatrix ι (L * N) * landauGradient ι L N = 0 := by
   rw [landauGradient, ← Matrix.mul_assoc, curlMatrix_mul_gradientMatrix, Matrix.zero_mul]
 

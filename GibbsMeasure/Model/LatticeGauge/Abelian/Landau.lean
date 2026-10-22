@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AveragedComplex
 public import GibbsMeasure.Model.LatticeGauge.Abelian.Gaussian
 
 /-!
@@ -35,6 +36,12 @@ linearised double-contour block average `Q` (`blockAverageMatrix`), for which
   directions (`inv_sub_smul_eq_effectiveForm`).
 * **The bounds** `Q (Δ_v + aQ*Q)⁻¹ Q* ≤ Q G Q* ≤ a⁻¹` (CMP 95 (1.100), `landau_bounds`), with the
   vector Laplacian `Δ_v = ∂*∂ + ∂∂*` (`laplacianForm`).
+
+* **One Landau object**: the block average with the centre restriction `Q'`
+  (`centreRestriction`) is an averaged complex (`isAveragedComplex_blockAverageMatrix`), the
+  Landau condition `R ∂* A = 0` is its gauge condition (`landauGauge_mulVec_eq_zero_iff`), and the
+  minimiser `G Q* (Q G Q*)⁻¹` is its `Matrix.landauMinimizer` for every `a > 0`
+  (`constrainedMinimizer_landauForm_eq_landauMinimizer`).
 
 CMP 95 writes `R = I - Δ⁻¹Q'*(Q'Δ⁻²Q'*)⁻¹Q'Δ⁻¹` and `a⁻¹(φ - 1)φ⁻¹` with `Δ⁻¹`, treating the
 constants as a zero mode; on the torus `Δ` and `Δ_v` kill the constants, so `R` is built from
@@ -386,5 +393,127 @@ theorem landau_projection {a : ℝ} (ha : 0 < a) (A : LatticeLink (ι → ZMod (
     exists_gauge_landauGauge A
 
 end Minimizer
+
+/-! ### One Landau object: the averaged complex of the block average -/
+
+section AveragedComplex
+
+theorem eq_zero_of_forall_mulVec_eq_zero {m n : Type*} [Fintype n]
+    {M : Matrix m n ℝ} (h : ∀ v, M *ᵥ v = 0) : M = 0 := by
+  classical
+  ext i j
+  have := congrFun (h (Pi.single j 1)) i
+  simpa using this
+
+omit [NeZero L] [NeZero N] in
+theorem curlMatrix_mul_toMatrix'_gradient {M : ℕ} [NeZero M] :
+    curlMatrix ι M * LinearMap.toMatrix' (gradient (X := ι → ZMod M) (Pi.single · 1)) = 0 := by
+  rw [curlMatrix, ← LinearMap.toMatrix'_comp]
+  exact (congrArg LinearMap.toMatrix' (LinearMap.ext fun χ ↦ curl_gradient χ)).trans (map_zero _)
+
+theorem curlMatrix_mul_gradientMatrix : curlMatrix ι (L * N) * gradientMatrix ι L N = 0 :=
+  curlMatrix_mul_toMatrix'_gradient
+
+variable (ι L N) in
+/-- The restriction `Q'` of the potentials to the block centres, as a matrix. -/
+noncomputable def centreRestriction : Matrix (ι → ZMod N) (ι → ZMod (L * N)) ℝ :=
+  LinearMap.toMatrix' (LinearMap.funLeft ℝ ℝ (torusBlockCenter L N))
+
+theorem centreRestriction_mulVec (χ : (ι → ZMod (L * N)) → ℝ) :
+    centreRestriction ι L N *ᵥ χ = χ ∘ torusBlockCenter L N :=
+  LinearMap.toMatrix'_mulVec _ χ
+
+/-- **The block average is an averaged complex** with the gradient, the curl and the restriction
+to the block centres (`Matrix.IsAveragedComplex`). -/
+theorem isAveragedComplex_blockAverageMatrix :
+    IsAveragedComplex (curlMatrix ι (L * N)) (gradientMatrix ι L N) (blockAverageMatrix ι L N)
+      (centreRestriction ι L N) where
+  mul_eq_zero := curlMatrix_mul_gradientMatrix
+  mulVec_mulVec_eq_zero χ hχ := by
+    rw [centreRestriction_mulVec] at hχ
+    rw [gradientMatrix_mulVec, blockAverageMatrix_mulVec, torusBlockAverage_gradient, hχ,
+      map_zero]
+  exists_eq A hA hQ := by
+    rw [curlMatrix_mulVec] at hA
+    rw [blockAverageMatrix_mulVec] at hQ
+    obtain ⟨φ, hφ, rfl⟩ := exists_eq_gradient_of_curl_eq_zero hA hQ
+    exact ⟨φ, by rw [centreRestriction_mulVec]; exact funext hφ, gradientMatrix_mulVec φ⟩
+  eq_zero χ hG hQ := by
+    rw [gradientMatrix_mulVec] at hG
+    rw [centreRestriction_mulVec] at hQ
+    exact eq_zero_of_gradient_eq_zero hG (congrFun hQ)
+  injective_vecMul := injective_vecMul_blockAverageMatrix
+
+/-- **The Landau condition** `R ∂* A = 0` is the gauge condition of the averaged complex:
+`∂* A ⊥ Δ λ` for every `λ` vanishing at the block centres. -/
+theorem landauGauge_mulVec_eq_zero_iff {A : LatticeLink (ι → ZMod (L * N)) ι → ℝ} :
+    landauGauge ι L N *ᵥ A = 0 ↔ ∀ χ, centreRestriction ι L N *ᵥ χ = 0 →
+      ((gradientMatrix ι L N)ᵀ *ᵥ A) ⬝ᵥ
+        ((gradientMatrix ι L N)ᵀ *ᵥ (gradientMatrix ι L N *ᵥ χ)) = 0 := by
+  set K := landauBasis ι L N
+  set v := (gradientMatrix ι L N)ᵀ *ᵥ A
+  have hCu : IsUnit ((Kᵀ * K)).det := posDef_transpose_mul_landauBasis.det_pos.ne'.isUnit
+  have hRv : landauGauge ι L N *ᵥ A = K *ᵥ ((Kᵀ * K)⁻¹ *ᵥ (Kᵀ *ᵥ v)) := by
+    rw [landauGauge, ← mulVec_mulVec, landauProjection_mulVec]
+  have hdot : ∀ w, v ⬝ᵥ (K *ᵥ w) = (Kᵀ *ᵥ v) ⬝ᵥ w := fun w ↦ by
+    rw [dotProduct_mulVec, ← mulVec_transpose]
+  have hKw : ∀ w, K *ᵥ w = (gradientMatrix ι L N)ᵀ *ᵥ
+      (gradientMatrix ι L N *ᵥ siteExtend ι L N w) := fun w ↦ by
+    rw [landauBasis_mulVec, gradientMatrix_mulVec]
+  constructor
+  · intro h χ hχ
+    rw [centreRestriction_mulVec] at hχ
+    have hK : Kᵀ *ᵥ v = 0 := by
+      rw [hRv] at h
+      have h1 := injective_landauBasis_mulVec (ι := ι) (L := L) (N := N)
+        (h.trans (mulVec_zero K).symm)
+      have := congrArg ((Kᵀ * K) *ᵥ ·) h1
+      simp only [mulVec_mulVec, mulVec_zero] at this
+      rwa [← Matrix.mul_assoc, mul_nonsing_inv _ hCu, Matrix.one_mul] at this
+    have hχ' : siteExtend ι L N (fun x ↦ χ x) = χ := siteExtend_restrict (congrFun hχ)
+    rw [← hχ', ← hKw, hdot, hK, zero_dotProduct]
+  · intro h
+    have hK : Kᵀ *ᵥ v = 0 := by
+      have h0 := h (siteExtend ι L N (Kᵀ *ᵥ v)) (by
+        rw [centreRestriction_mulVec]
+        exact funext fun z ↦ siteExtend_torusBlockCenter _ z)
+      rw [← hKw, hdot] at h0
+      exact dotProduct_self_eq_zero.1 h0
+    rw [hRv, hK, mulVec_zero, mulVec_zero]
+
+/-- **The Landau minimiser of CMP 95 is the Landau minimiser of the averaged complex**, for every
+coupling `a > 0`: `G Q* (Q G Q*)⁻¹ = landauMinimizer`, `G = 𝒜_a⁻¹`. -/
+theorem constrainedMinimizer_landauForm_eq_landauMinimizer {a : ℝ} (ha : 0 < a) :
+    constrainedMinimizer (landauForm ι L N a)⁻¹ (blockAverageMatrix ι L N) =
+      landauMinimizer (curlMatrix ι (L * N)) (gradientMatrix ι L N) (blockAverageMatrix ι L N)
+        (centreRestriction ι L N) := by
+  have h := isAveragedComplex_blockAverageMatrix (ι := ι) (L := L) (N := N)
+  have hM := posDef_landauForm (ι := ι) (L := L) (N := N) ha
+  set M := landauForm ι L N a
+  set Q := blockAverageMatrix ι L N
+  set H := constrainedMinimizer M⁻¹ Q
+  have hMu : IsUnit M.det := hM.det_pos.ne'.isUnit
+  refine sub_eq_zero.1 (eq_zero_of_forall_mulVec_eq_zero fun b ↦ ?_)
+  rw [sub_mulVec, sub_eq_zero]
+  refine (h.eq_landauMinimizer_iff_forall b (H *ᵥ b)).2 ⟨?_, fun y hy ↦ ?_, ?_⟩
+  · exact mulVec_constrainedMinimizer_mulVec
+      (hM.isUnit_det_mul_inv_mul_transpose injective_vecMul_blockAverageMatrix) b
+  · have hF : landauGauge ι L N *ᵥ (H *ᵥ b) = 0 := landauGauge_mulVec_minimizer ha b
+    have hMH : M *ᵥ (H *ᵥ b) = Qᵀ *ᵥ ((Q * M⁻¹ * Qᵀ)⁻¹ *ᵥ b) := by
+      simp only [H, constrainedMinimizer, mulVec_mulVec, ← Matrix.mul_assoc,
+        mul_nonsing_inv _ hMu, Matrix.one_mul]
+    have h1 : y ⬝ᵥ (M *ᵥ (H *ᵥ b)) = (curlMatrix ι (L * N) *ᵥ y) ⬝ᵥ
+        (curlMatrix ι (L * N) *ᵥ (H *ᵥ b)) + (landauGauge ι L N *ᵥ y) ⬝ᵥ
+          (landauGauge ι L N *ᵥ (H *ᵥ b)) + a * ((Q *ᵥ y) ⬝ᵥ (Q *ᵥ (H *ᵥ b))) :=
+      dotProduct_gaugeFixed_mulVec (D := curlMatrix ι (L * N)) (F := landauGauge ι L N) (Q := Q)
+        (a := a) y (H *ᵥ b)
+    have h2 : y ⬝ᵥ (M *ᵥ (H *ᵥ b)) = 0 := by
+      rw [hMH, dotProduct_mulVec, vecMul_transpose, hy, zero_dotProduct]
+    rw [h2, hF, hy, dotProduct_zero, zero_dotProduct, mul_zero, add_zero, add_zero] at h1
+    rw [dotProduct_comm]
+    exact h1.symm
+  · exact landauGauge_mulVec_eq_zero_iff.1 (landauGauge_mulVec_minimizer ha b)
+
+end AveragedComplex
 
 end LatticeGauge.Abelian
