@@ -550,6 +550,7 @@ public import GibbsMeasure.Mathlib.Topology.Algebra.Support
 public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.Basic
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.InvNormSq
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.LaplacianRadial
+public import GibbsMeasure.Mathlib.Analysis.Normed.Lp.PiLp
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KulkarniNomizu
 public import GibbsMeasure.Mathlib.Topology.Algebra.Module.Multilinear.Basic
 public import GibbsMeasure.Mathlib.Analysis.Normed.Module.TreeLength.TreeGraph

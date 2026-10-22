@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Iterated derivatives of a composition with a linear map, locally
@@ -13,6 +14,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 `ContinuousLinearMap.iteratedFDeriv_comp_right_of_isOpen`: if `f` is `C^n` on an open set `s` and
 `g x ∈ s`, then `D^i (f ∘ g) x = D^i f (g x) ∘ (g, …, g)` for `i ≤ n`; Mathlib's
 `ContinuousLinearMap.iteratedFDeriv_comp_right` asks `f` to be `C^n` everywhere.
+
+`contDiffAt_zpow_of_ne_zero`: `t ↦ t ^ k`, `k ∈ ℤ`, is smooth away from `0`.
 -/
 
 @[expose] public section
@@ -31,3 +34,12 @@ theorem ContinuousLinearMap.iteratedFDeriv_comp_right_of_isOpen {f : E → F} (g
   have hs' : IsOpen (g ⁻¹' s) := hs.preimage g.continuous
   rw [← iteratedFDerivWithin_of_isOpen i hs' hx, ← iteratedFDerivWithin_of_isOpen i hs hx]
   exact g.iteratedFDerivWithin_comp_right hf hs.uniqueDiffOn hs'.uniqueDiffOn hx hi
+
+/-- **Integer powers are smooth away from `0`.** -/
+theorem contDiffAt_zpow_of_ne_zero {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    {n : WithTop ℕ∞} (k : ℤ) {s : 𝕜} (hs : s ≠ 0) : ContDiffAt 𝕜 n (fun t : 𝕜 ↦ t ^ k) s := by
+  rcases k with m | m
+  · simp only [Int.ofNat_eq_natCast, zpow_natCast]
+    exact (contDiff_id.pow m).contDiffAt
+  · simp only [zpow_negSucc]
+    exact (contDiff_id.pow (m + 1)).contDiffAt.inv (pow_ne_zero _ hs)
