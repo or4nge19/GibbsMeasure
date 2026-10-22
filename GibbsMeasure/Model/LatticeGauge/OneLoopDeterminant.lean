@@ -39,9 +39,11 @@ the ghost `q²/12 ‖f‖²`; `-½ (-5/3) + 1/12 = 11/12`. Summed over the secto
 
 The two log-determinant coefficients are the proper-time transforms of the coefficients of `s²`
 of the heat traces per cell of the sector operators on `ℓ²(ℤ⁴)`
-(`sectorReference_eq_properTime` in `OneLoopOperator.lean`). The coefficient along a constant
-curvature field of a finitely supported Hessian kernel with vanishing zeroth and isotropic second
-moments is its coupling-increment coefficient (`cfCoeff_eq_quarter_incrementCoeff_mul` in
+(`sectorReference_eq_properTime` in `OneLoopOperator.lean`), and `sectorReference q c f η` is the
+coefficient of `s²` of the proper-time one-loop functional per cell of the sector at the curvature
+`s f` (`exists_abs_sectorProperTime_sub_le` in `OneLoopLogDet.lean`). The coefficient along a
+constant curvature field of a finitely supported Hessian kernel with vanishing zeroth and isotropic
+second moments is its coupling-increment coefficient (`cfCoeff_eq_quarter_incrementCoeff_mul` in
 `SecondMoment.lean`); the coupling increment of a decaying localised family is
 `couplingIncrement` (`CouplingIncrement.lean`). Not formalised: the Hessian kernel at `U = 1` of
 the reference functional along non-constant fields, its decay, its zeroth and second moments, and

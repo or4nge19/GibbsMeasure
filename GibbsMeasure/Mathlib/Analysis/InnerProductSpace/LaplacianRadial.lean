@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.Basic
 
 /-!
 # The Laplacian of a radial function
@@ -98,14 +99,6 @@ theorem laplacian_comp_norm_sq [FiniteDimensional ℝ E] {g : ℝ → ℝ} {x : 
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring, h1, Fintype.card_fin]
   ring
-
-theorem contDiffAt_zpow_of_ne_zero {n : WithTop ℕ∞} (k : ℤ) {s : ℝ} (hs : s ≠ 0) :
-    ContDiffAt ℝ n (fun t : ℝ ↦ t ^ k) s := by
-  rcases k with m | m
-  · simp only [Int.ofNat_eq_natCast, zpow_natCast]
-    exact (contDiff_id.pow m).contDiffAt
-  · simp only [zpow_negSucc]
-    exact (contDiff_id.pow (m + 1)).contDiffAt.inv (pow_ne_zero _ hs)
 
 /-- **The Laplacian of a power of the norm**: `Δ (‖x‖²)^k = 2k (2k + n - 2) (‖x‖²)^(k-1)` for
 `x ≠ 0`, `n = dim E`. -/

@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Decay
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Act
 
 /-!
 # The bordered problem of the background field at the flat field
@@ -29,12 +30,9 @@ Right inverse: `T H = 1` (`axialBlockAverage_mul_minimizer`), `T G = 0`, `Dᵀ D
 `axialGreen_mul_transpose_axialBlockAverage`, `axialGreenMultiplier_mul_transpose`,
 `axialGreenMultiplier_mul_add_multiplier_mul`).
 
-**Values in a module.** A matrix over a semiring acts on vectors with values in a module,
-`matrixAct X v = fun i ↦ ∑ⱼ X(i, j) • v(j)` (the rectangular form of the action of
-`Matrix.Module.matrixModule`): `matrixAct_mul`, `one_matrixAct`, additivity in both arguments,
-`matrixAct_smul`, the continuous linear map `matrixActCLM 𝕜 X` for scalars `𝕜` commuting with the
-entries, and `‖X v‖ ≤ C ‖v‖` in sup norms for rows `∑ⱼ |X(i, j)| ≤ C` (`norm_matrixAct_le`,
-`norm_matrixActCLM_le`). For values in any real vector space, `axialBordered_iff`:
+**Values in a module.** The real matrices act on vectors with values in any real vector space
+(`matrixAct`, `GibbsMeasure/Mathlib/LinearAlgebra/Matrix/Act.lean`). For values in any real
+vector space, `axialBordered_iff`:
 `T Y = B ∧ Dᵀ D Y - Tᵀ μ = ρ ↔ Y = H B + G ρ ∧ μ = Λ B + G' ρ`
 (`matrixAct_axialBlockAverage_bordered`, `matrixAct_transpose_axialCurlMatrix_mul_self_bordered`
 for existence). For real vectors the bordered matrix is injective
@@ -65,134 +63,6 @@ open Matrix
 
 namespace LatticeGauge
 
-/-! ### Real matrices acting on vectors with values in a real module -/
-
-section Act
-
-variable {l m n R A : Type*} [Fintype n]
-
-/-- A matrix acting coordinatewise on vectors with values in a module:
-`(X v)(i) = ∑ⱼ X(i, j) • v(j)`; for `A = R` this is `X *ᵥ v` (`matrixAct_eq_mulVec`). -/
-def matrixAct [Semiring R] [AddCommMonoid A] [Module R A] (X : Matrix m n R) (v : n → A) :
-    m → A :=
-  fun i ↦ ∑ j, X i j • v j
-
-section Semiring
-
-variable [Semiring R] [AddCommMonoid A] [Module R A]
-
-theorem matrixAct_apply (X : Matrix m n R) (v : n → A) (i : m) :
-    matrixAct X v i = ∑ j, X i j • v j :=
-  rfl
-
-theorem matrixAct_eq_mulVec (X : Matrix m n R) (v : n → R) : matrixAct X v = X *ᵥ v := by
-  funext i
-  simp [matrixAct, mulVec, dotProduct]
-
-theorem matrixAct_mul [Fintype l] (X : Matrix m l R) (Y : Matrix l n R) (v : n → A) :
-    matrixAct (X * Y) v = matrixAct X (matrixAct Y v) := by
-  funext i
-  simp only [matrixAct, mul_apply, Finset.sum_smul, Finset.smul_sum, mul_smul]
-  exact Finset.sum_comm
-
-theorem one_matrixAct [DecidableEq n] (v : n → A) : matrixAct (1 : Matrix n n R) v = v := by
-  funext i
-  simp [matrixAct, one_apply]
-
-theorem zero_matrixAct (v : n → A) : matrixAct (0 : Matrix m n R) v = 0 := by
-  funext i
-  simp [matrixAct]
-
-theorem add_matrixAct (X Y : Matrix m n R) (v : n → A) :
-    matrixAct (X + Y) v = matrixAct X v + matrixAct Y v := by
-  funext i
-  simp [matrixAct, add_smul, Finset.sum_add_distrib]
-
-theorem matrixAct_zero (X : Matrix m n R) : matrixAct X (0 : n → A) = 0 := by
-  funext i
-  simp [matrixAct]
-
-theorem matrixAct_add (X : Matrix m n R) (v w : n → A) :
-    matrixAct X (v + w) = matrixAct X v + matrixAct X w := by
-  funext i
-  simp [matrixAct, smul_add, Finset.sum_add_distrib]
-
-theorem matrixAct_smul {S : Type*} [Monoid S] [DistribMulAction S A] [SMulCommClass R S A]
-    (X : Matrix m n R) (s : S) (v : n → A) : matrixAct X (s • v) = s • matrixAct X v := by
-  funext i
-  simp [matrixAct, smul_comm (X i _) s, Finset.smul_sum]
-
-end Semiring
-
-section Ring
-
-variable [Ring R] [AddCommGroup A] [Module R A]
-
-theorem neg_matrixAct (X : Matrix m n R) (v : n → A) : matrixAct (-X) v = -matrixAct X v := by
-  funext i
-  simp [matrixAct, neg_smul]
-
-theorem sub_matrixAct (X Y : Matrix m n R) (v : n → A) :
-    matrixAct (X - Y) v = matrixAct X v - matrixAct Y v := by
-  rw [sub_eq_add_neg, add_matrixAct, neg_matrixAct, sub_eq_add_neg]
-
-theorem matrixAct_neg (X : Matrix m n R) (v : n → A) : matrixAct X (-v) = -matrixAct X v := by
-  funext i
-  simp [matrixAct, smul_neg]
-
-theorem matrixAct_sub (X : Matrix m n R) (v w : n → A) :
-    matrixAct X (v - w) = matrixAct X v - matrixAct X w := by
-  rw [sub_eq_add_neg, matrixAct_add, matrixAct_neg, sub_eq_add_neg]
-
-end Ring
-
-section Continuous
-
-variable (𝕜 : Type*) [Semiring 𝕜] [Semiring R] [AddCommMonoid A]
-  [Module R A] [Module 𝕜 A] [SMulCommClass R 𝕜 A] [TopologicalSpace A] [ContinuousAdd A]
-  [ContinuousConstSMul R A]
-
-/-- `v ↦ X v` as a continuous `𝕜`-linear map, for scalars `𝕜` commuting with `R`. -/
-def matrixActCLM (X : Matrix m n R) : (n → A) →L[𝕜] (m → A) where
-  toFun := matrixAct X
-  map_add' := matrixAct_add X
-  map_smul' c v := matrixAct_smul X c v
-  cont := continuous_pi fun i ↦ continuous_finsetSum _ fun j _ ↦
-    (continuous_apply j).const_smul (X i j)
-
-theorem matrixActCLM_apply (X : Matrix m n R) (v : n → A) :
-    matrixActCLM 𝕜 X v = matrixAct X v :=
-  rfl
-
-end Continuous
-
-section Norm
-
-variable [SeminormedAddCommGroup A] [NormedSpace ℝ A]
-
-/-- `‖(X v)(i)‖ ≤ (∑ⱼ |X(i, j)|) ‖v‖`, `‖v‖` the sup norm. -/
-theorem norm_matrixAct_apply_le (X : Matrix m n ℝ) (v : n → A) (i : m) :
-    ‖matrixAct X v i‖ ≤ (∑ j, |X i j|) * ‖v‖ := by
-  rw [matrixAct_apply, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  rw [norm_smul, Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (abs_nonneg _)
-
-/-- **Sup norm of the action**: rows `∑ⱼ |X(i, j)| ≤ C` give `‖X v‖ ≤ C ‖v‖`. -/
-theorem norm_matrixAct_le [Fintype m] {X : Matrix m n ℝ} {C : ℝ} (hC₀ : 0 ≤ C)
-    (hC : ∀ i, ∑ j, |X i j| ≤ C) (v : n → A) : ‖matrixAct X v‖ ≤ C * ‖v‖ :=
-  (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦
-    (norm_matrixAct_apply_le X v i).trans (mul_le_mul_of_nonneg_right (hC i) (norm_nonneg v))
-
-/-- The operator norm of the action in sup norms is at most any bound on its rows. -/
-theorem norm_matrixActCLM_le (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 A]
-    [SMulCommClass ℝ 𝕜 A] [Fintype m] {X : Matrix m n ℝ} {C : ℝ} (hC₀ : 0 ≤ C)
-    (hC : ∀ i, ∑ j, |X i j| ≤ C) : ‖matrixActCLM 𝕜 (A := A) X‖ ≤ C :=
-  ContinuousLinearMap.opNorm_le_bound _ hC₀ (norm_matrixAct_le hC₀ hC)
-
-end Norm
-
-end Act
 
 /-! ### The bordered matrix and its inverse -/
 
@@ -414,36 +284,6 @@ theorem eq_zero_of_axialBordered_eq_zero (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
 
 end Bordered
 
-/-! ### Row sums -/
-
-section RowSum
-
-variable {I J K : Type*} [Fintype J]
-
-/-- Entries `|X(i, j)| ≤ C f(i, j)` with `∑ⱼ f(i, j) ≤ κ` give rows `∑ⱼ |X(i, j)| ≤ C κ`. -/
-theorem sum_abs_apply_le_of_abs_apply_le {X : Matrix I J ℝ} {C κ : ℝ} (f : I → J → ℝ)
-    (hC : 0 ≤ C) (hX : ∀ i j, |X i j| ≤ C * f i j) (hκ : ∀ i, ∑ j, f i j ≤ κ) (i : I) :
-    ∑ j, |X i j| ≤ C * κ :=
-  calc ∑ j, |X i j| ≤ ∑ j, C * f i j := Finset.sum_le_sum fun j _ ↦ hX i j
-    _ = C * ∑ j, f i j := (Finset.mul_sum _ _ _).symm
-    _ ≤ C * κ := mul_le_mul_of_nonneg_left (hκ i) hC
-
-/-- Rows of a product: `∑ₖ |(X Y)(i, k)| ≤ a b` for rows of `X` at most `a` and of `Y` at most
-`b`. -/
-theorem sum_abs_mul_apply_le [Fintype K] {X : Matrix I J ℝ} {Y : Matrix J K ℝ} {a b : ℝ}
-    (hb : 0 ≤ b) (hX : ∀ i, ∑ j, |X i j| ≤ a) (hY : ∀ j, ∑ k, |Y j k| ≤ b) (i : I) :
-    ∑ k, |(X * Y) i k| ≤ a * b :=
-  calc ∑ k, |(X * Y) i k| ≤ ∑ k, ∑ j, |X i j| * |Y j k| :=
-        Finset.sum_le_sum fun k _ ↦ by
-          rw [mul_apply]
-          exact (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp only [abs_mul])
-    _ = ∑ j, |X i j| * ∑ k, |Y j k| := by rw [Finset.sum_comm]; simp only [Finset.mul_sum]
-    _ ≤ ∑ j, |X i j| * b :=
-        Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hY j) (abs_nonneg _)
-    _ = (∑ j, |X i j|) * b := (Finset.sum_mul _ _ _).symm
-    _ ≤ a * b := mul_le_mul_of_nonneg_right (hX i) hb
-
-end RowSum
 
 /-! ### Bounds uniform in the volume -/
 
