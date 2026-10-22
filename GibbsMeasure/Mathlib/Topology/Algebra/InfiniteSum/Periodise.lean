@@ -78,6 +78,27 @@ theorem periodise_comp_add (P : ℝ) (F : (ι → ℝ) → ℝ) (c : ι → ℝ)
   funext μ
   ring
 
+/-- **Periodisation commutes with a coordinate reflection** `x ↦ x` with `x_k ↦ -x_k`. -/
+theorem periodise_comp_update_neg [DecidableEq ι] (P : ℝ) (F : (ι → ℝ) → ℝ) (k : ι)
+    (x : ι → ℝ) :
+    periodise P (fun y ↦ F (Function.update y k (-y k))) x =
+      periodise P F (Function.update x k (-x k)) := by
+  unfold periodise
+  let e : (ι → ℤ) ≃ (ι → ℤ) := ⟨fun n ↦ Function.update n k (-n k),
+    fun n ↦ Function.update n k (-n k), fun n ↦ by simp, fun n ↦ by simp⟩
+  conv_rhs => rw [← e.tsum_eq]
+  congr 1
+  funext n
+  dsimp only
+  congr 1
+  funext μ
+  by_cases hμ : μ = k
+  · subst hμ
+    simp only [Equiv.coe_fn_mk, e, Function.update_self]
+    push_cast
+    ring
+  · simp [e, hμ]
+
 theorem periodise_smul (P c : ℝ) (F : (ι → ℝ) → ℝ) : periodise P (c • F) = c • periodise P F := by
   funext x
   simp only [periodise, Pi.smul_apply, smul_eq_mul]

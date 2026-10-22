@@ -247,6 +247,132 @@ theorem jointCumulant_eq_zero_of_indepFun [IsProbabilityMeasure μ] {u : Finset 
     _ = jointMoment X μ (t ∩ u) * jointMoment X μ (t \ u) :=
         hind'.integral_fun_mul_eq_mul_integral hm₁ hm₂
 
+/-! ### Centred variables -/
+
+omit [DecidableEq ι] in
+/-- A finite product of bounded `AEStronglyMeasurable` variables is integrable under a finite
+measure. -/
+theorem integrable_prod_of_abs_le [IsFiniteMeasure μ] (t : Finset ι)
+    (hX : ∀ i ∈ t, AEStronglyMeasurable (X i) μ) {C : ι → ℝ} (hC : ∀ i ∈ t, ∀ ω, |X i ω| ≤ C i) :
+    Integrable (fun ω ↦ ∏ i ∈ t, X i ω) μ := by
+  refine Integrable.of_bound (Finset.aestronglyMeasurable_fun_prod _ hX) (∏ i ∈ t, C i)
+    (Filter.Eventually.of_forall fun ω ↦ ?_)
+  rw [Real.norm_eq_abs, abs_prod]
+  exact prod_le_prod₀ (fun i _ ↦ abs_nonneg _) fun i hi ↦ hC i hi ω
+
+/-- **A cumulant of order at least two with a constant variable vanishes**: the constant is
+independent of the other variables. -/
+theorem jointCumulant_update_const [IsProbabilityMeasure μ] {i : ι} (hi : i ∈ s) (hs : 2 ≤ #s)
+    (hX : ∀ j ∈ s, AEStronglyMeasurable (X j) μ) (c : ℝ) :
+    jointCumulant (Function.update X i fun _ ↦ c) μ s = 0 := by
+  obtain ⟨j, hj, hji⟩ := exists_mem_ne hs i
+  refine jointCumulant_eq_zero_of_indepFun (u := {i}) ⟨i, mem_inter.2 ⟨hi, mem_singleton_self i⟩⟩
+    ⟨j, mem_sdiff.2 ⟨hj, by simpa using hji⟩⟩ (fun l hl ↦ ?_) ?_
+  · by_cases hli : l = i
+    · subst hli
+      simpa using aestronglyMeasurable_const
+    · rw [Function.update_of_ne hli]
+      exact hX l hl
+  · have h : (fun ω (l : (s ∩ {i} : Finset ι)) ↦ Function.update X i (fun _ ↦ c) l ω) =
+        fun _ _ ↦ c := by
+      funext ω l
+      rw [mem_singleton.1 (mem_inter.1 l.2).2, Function.update_self]
+    rw [h]
+    exact indepFun_const_left _ _
+
+/-- **Cumulants of order at least two do not see constant shifts** of bounded variables. -/
+theorem jointCumulant_update_sub_const [IsProbabilityMeasure μ] {i : ι} (hi : i ∈ s)
+    (hs : 2 ≤ #s) (hX : ∀ j, AEStronglyMeasurable (X j) μ) {C : ι → ℝ}
+    (hC : ∀ j ω, |X j ω| ≤ C j) (c : ℝ) :
+    jointCumulant (Function.update X i fun ω ↦ X i ω - c) μ s = jointCumulant X μ s := by
+  have hV : ∀ W : Ω → ℝ, AEStronglyMeasurable W μ → (∀ ω, |W ω| ≤ |X i ω| + |c|) →
+      ∀ t ⊆ s, i ∈ t → Integrable (fun ω ↦ ∏ j ∈ t, Function.update X i W j ω) μ := by
+    intro W hW hWb t _ _
+    refine integrable_prod_of_abs_le (C := Function.update C i (C i + |c|)) t (fun j _ ↦ ?_)
+      fun j _ ω ↦ ?_
+    · by_cases hji : j = i
+      · subst hji
+        simpa using hW
+      · rw [Function.update_of_ne hji]
+        exact hX j
+    · by_cases hji : j = i
+      · subst hji
+        simp only [Function.update_self]
+        linarith [hWb ω, hC j ω]
+      · rw [Function.update_of_ne hji, Function.update_of_ne hji]
+        exact hC j ω
+  have hsum := jointCumulant_update_add (X := X) (μ := μ) hi (X i) (fun _ ↦ -c)
+    (hV _ (hX i) fun ω ↦ le_add_of_nonneg_right (abs_nonneg c))
+    (hV _ aestronglyMeasurable_const fun ω ↦ by
+      simpa only [abs_neg] using le_add_of_nonneg_left (abs_nonneg (X i ω)))
+  rw [jointCumulant_update_const hi hs (fun j _ ↦ hX j), add_zero, Function.update_eq_self]
+    at hsum
+  rw [← hsum]
+  exact congrArg (fun W ↦ jointCumulant (Function.update X i W) μ s)
+    (funext fun ω ↦ sub_eq_add_neg _ _)
+
+/-- Shifting every variable of `t` by a constant leaves the cumulants of order at least two. -/
+theorem jointCumulant_sub_const_of_two_le [IsProbabilityMeasure μ] (hs : 2 ≤ #s)
+    (hX : ∀ j, AEStronglyMeasurable (X j) μ) {C : ι → ℝ} (hC : ∀ j ω, |X j ω| ≤ C j)
+    (c : ι → ℝ) : jointCumulant (fun j ω ↦ X j ω - c j) μ s = jointCumulant X μ s := by
+  classical
+  suffices h : ∀ t : Finset ι,
+      jointCumulant (fun j ω ↦ if j ∈ t then X j ω - c j else X j ω) μ s = jointCumulant X μ s by
+    rw [← h s]
+    exact jointCumulant_congr fun j hj ↦ funext fun ω ↦ by simp [hj]
+  intro t
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t hat ih =>
+    set Y : ι → Ω → ℝ := fun j ω ↦ if j ∈ t then X j ω - c j else X j ω
+    have hY : (fun j ω ↦ if j ∈ insert a t then X j ω - c j else X j ω) =
+        Function.update Y a fun ω ↦ Y a ω - c a := by
+      funext j ω
+      by_cases hja : j = a
+      · subst hja
+        simp [Y, hat]
+      · simp [Y, hja]
+    rw [hY, ← ih]
+    by_cases has : a ∈ s
+    · refine jointCumulant_update_sub_const has hs (fun j ↦ ?_) (C := fun j ↦ C j + |c j|)
+        (fun j ω ↦ ?_) (c a)
+      · by_cases hjt : j ∈ t
+        · simp only [Y, hjt, ite_true]
+          exact (hX j).sub aestronglyMeasurable_const
+        · simp only [Y, hjt, ite_false]
+          exact hX j
+      · by_cases hjt : j ∈ t
+        · simp only [Y, hjt, ite_true]
+          exact (abs_sub _ _).trans (add_le_add (hC j ω) le_rfl)
+        · simp only [Y, hjt, ite_false]
+          exact (hC j ω).trans (le_add_of_nonneg_right (abs_nonneg _))
+    · exact jointCumulant_congr fun j hj ↦ by
+        rw [Function.update_of_ne (ne_of_mem_of_not_mem hj has)]
+
+/-- **The centred moment–cumulant formula**: for bounded variables under a probability measure,
+`𝔼[∏_{i ∈ s} (X i - 𝔼 X i)] = ∑_P ∏_{B ∈ P} κ(X_B)` over the set partitions of `s` into blocks
+of at least two elements; blocks of one element drop out because the variables are centred. -/
+theorem integral_prod_sub_integral_eq_sum_prod_jointCumulant [IsProbabilityMeasure μ]
+    (s : Finset ι) (hX : ∀ j, AEStronglyMeasurable (X j) μ) {C : ι → ℝ}
+    (hC : ∀ j ω, |X j ω| ≤ C j) :
+    ∫ ω, ∏ i ∈ s, (X i ω - μ[X i]) ∂μ = ∑ P : Finpartition s,
+      if ∀ B ∈ P.parts, 2 ≤ #B then ∏ B ∈ P.parts, jointCumulant X μ B else 0 := by
+  classical
+  rw [integral_prod_eq_sum_prod_jointCumulant' (X := fun j ω ↦ X j ω - μ[X j]) s]
+  refine sum_congr rfl fun P _ ↦ ?_
+  split_ifs with h
+  · exact prod_congr rfl fun B hB ↦ jointCumulant_sub_const_of_two_le (h B hB) hX hC _
+  · push Not at h
+    obtain ⟨B, hB, hB2⟩ := h
+    obtain ⟨i, rfl⟩ : ∃ i, B = {i} := card_eq_one.1 (by
+      have := card_pos.2 (P.nonempty_of_mem_parts hB)
+      omega)
+    refine prod_eq_zero hB ?_
+    have hi : Integrable (X i) μ :=
+      Integrable.of_bound (hX i) (C i) (Filter.Eventually.of_forall fun ω ↦ hC i ω)
+    rw [jointCumulant_singleton, integral_sub hi (integrable_const _), integral_const,
+      probReal_univ, one_smul, sub_self]
+
 end Algebra
 
 /-! ### Joint cumulants as mixed derivatives of the log-mgf -/

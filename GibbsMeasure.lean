@@ -454,6 +454,7 @@ public import GibbsMeasure.Specification.BlockView
 public import GibbsMeasure.Model.LatticeGauge.ReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.SiteReflectionPositivity
 public import GibbsMeasure.Model.LatticeGauge.Chessboard
+public import GibbsMeasure.Model.LatticeGauge.SmearedAction
 public import GibbsMeasure.Model.LatticeGauge.CellCopy
 public import GibbsMeasure.Model.LatticeGauge.CellAverage
 public import GibbsMeasure.Model.LatticeGauge.CellPlacement
