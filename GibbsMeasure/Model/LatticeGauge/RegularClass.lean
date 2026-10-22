@@ -54,8 +54,10 @@ fine lattice in the units of level `j`).
   multiples of `s`, `cubeIndex`, `cubeSites`), the localisation domains `𝒟_j`
   (`IsLocalizationDomain`, wall-connected), the linear size `d_j` (`linearSize`, the continuum
   tree length `EuclideanSpace.torusTreeLength`; CMP 109's "equivalent definition" by cube-edge
-  trees is false as an equality and is not used), and the interiors `X̃^{-k}`
-  (`cubeInterior`).
+  trees is false as an equality and is not used), the interiors `X̃^{-k}` (`cubeInterior`) and
+  the neighbourhoods `X̃^k` (`cubeNbhd`; `□̃^k` for a cube): adjoint to the interiors
+  (`cubeNbhd_subset_iff`) and composing additively (`cubeNbhd_cubeNbhd`), so that `X ⊆ □̃²` gives
+  `X̃³ ⊆ □̃⁵` (`cubeNbhd_subset_cubeNbhd_add`), the read set of CMP 109 §3.
 
 **Owed** (not formalized, and not assumed anywhere):
 * condition (iv) of CMP 109 (1.15)–(1.16) (the tower condition), which reads the axial-gauge
@@ -686,6 +688,79 @@ theorem cubeInterior_mono {N : ℕ} (k : ℕ) {Xc Xc' : Set (ι → ZMod N)} (h 
 theorem cubeInterior_anti {N : ℕ} {k k' : ℕ} (hk : k ≤ k') (Xc : Set (ι → ZMod N)) :
     cubeInterior k' Xc ⊆ cubeInterior k Xc :=
   fun _ hc t ht ↦ hc t fun i ↦ (ht i).trans (by exact_mod_cast hk)
+
+/-- **The `k`-layer neighbourhood** `X̃^k` of a set of cubes: the cubes within sup distance `k` of
+a cube of the set. For a cube `□` of `π_j` it is `□̃^k`, the cube of side `(1 + 2k) M` with the
+same centre (CMP 109, p. 257). -/
+def cubeNbhd {N : ℕ} (k : ℕ) (Xc : Set (ι → ZMod N)) : Set (ι → ZMod N) :=
+  {c | ∃ t : ι → ℤ, (∀ i, |t i| ≤ k) ∧ (c + fun i ↦ (t i : ZMod N)) ∈ Xc}
+
+theorem subset_cubeNbhd {N : ℕ} (k : ℕ) (Xc : Set (ι → ZMod N)) : Xc ⊆ cubeNbhd k Xc :=
+  fun c hc ↦ ⟨0, by simp, by
+    convert hc using 1
+    ext i
+    simp⟩
+
+theorem cubeNbhd_mono {N : ℕ} (k : ℕ) {Xc Xc' : Set (ι → ZMod N)} (h : Xc ⊆ Xc') :
+    cubeNbhd k Xc ⊆ cubeNbhd k Xc' :=
+  fun _ ⟨t, ht, hc⟩ ↦ ⟨t, ht, h hc⟩
+
+theorem cubeNbhd_mono_left {N : ℕ} {k k' : ℕ} (hk : k ≤ k') (Xc : Set (ι → ZMod N)) :
+    cubeNbhd k Xc ⊆ cubeNbhd k' Xc :=
+  fun _ ⟨t, ht, hc⟩ ↦ ⟨t, fun i ↦ (ht i).trans (by exact_mod_cast hk), hc⟩
+
+/-- **Neighbourhoods and interiors are adjoint**: `Ỹ^k ⊆ X` iff `Y ⊆ X̃^{-k}`. In particular
+`X̃^{-k}` is the largest `X'` with `X̃'^k ⊆ X` (CMP 109, after (1.16)). -/
+theorem cubeNbhd_subset_iff {N : ℕ} (k : ℕ) {Xc Yc : Set (ι → ZMod N)} :
+    cubeNbhd k Yc ⊆ Xc ↔ Yc ⊆ cubeInterior k Xc := by
+  constructor
+  · intro h c hc t ht
+    refine h ⟨-t, fun i ↦ by simpa using ht i, ?_⟩
+    convert hc using 1
+    ext i
+    simp
+  · rintro h c ⟨t, ht, hc⟩
+    have := h hc (-t) fun i ↦ by simpa using ht i
+    convert this using 1
+    ext i
+    simp
+
+/-- **Neighbourhoods compose**: `(X̃^b)̃^a = X̃^{a + b}`. -/
+theorem cubeNbhd_cubeNbhd {N : ℕ} (a b : ℕ) (Xc : Set (ι → ZMod N)) :
+    cubeNbhd a (cubeNbhd b Xc) = cubeNbhd (a + b) Xc := by
+  ext c
+  constructor
+  · rintro ⟨t, ht, t', ht', hc⟩
+    refine ⟨t + t', fun i ↦ ?_, ?_⟩
+    · have h₁ := ht i
+      have h₂ := ht' i
+      simp only [Pi.add_apply]
+      push_cast
+      exact (abs_add_le _ _).trans (by linarith)
+    · convert hc using 1
+      ext i
+      simp [add_assoc]
+  · rintro ⟨t, ht, hc⟩
+    set t₁ : ι → ℤ := fun i ↦ max (-(a : ℤ)) (min a (t i))
+    refine ⟨t₁, fun i ↦ ?_, t - t₁, fun i ↦ ?_, ?_⟩
+    · have := ht i
+      simp only [t₁]
+      rw [abs_le]
+      constructor <;> omega
+    · have := ht i
+      simp only [t₁, Pi.sub_apply]
+      push_cast at this
+      rw [abs_le] at this ⊢
+      constructor <;> omega
+    · convert hc using 1
+      ext i
+      simp
+
+/-- **The read set of the terms localised near a cube** (CMP 109 §3, ruling R13): a set of cubes
+inside `□̃²` has its `3`-layer neighbourhood inside `□̃⁵`. -/
+theorem cubeNbhd_subset_cubeNbhd_add {N : ℕ} (a b : ℕ) {Xc Yc : Set (ι → ZMod N)}
+    (h : Xc ⊆ cubeNbhd b Yc) : cubeNbhd a Xc ⊆ cubeNbhd (a + b) Yc :=
+  (cubeNbhd_mono a h).trans (cubeNbhd_cubeNbhd a b Yc).le
 
 end Cubes
 

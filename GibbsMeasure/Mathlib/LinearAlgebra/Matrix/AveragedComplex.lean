@@ -30,6 +30,8 @@ attained by a gauge direction `G E c`, and `ker D ∩ ker F ∩ ker Q = 0`; so t
 * `Matrix.landauGaugeMatrix G Q'`: the gauge-fixing map `F`.
 * `Matrix.IsAveragedComplex D G Q Q'`: the five conditions above.
 * `Matrix.landauMinimizer D G Q Q'`: `H = M⁻¹ Qᵀ (Q M⁻¹ Qᵀ)⁻¹`, `M = Dᵀ D + Fᵀ F + Qᵀ Q`.
+* `Matrix.coarseForm D G Q Q'`: the coarse form `Δ = Hᵀ Dᵀ D H`,
+  `⟨b, Δ b'⟩ = ⟨D H b, D H b'⟩` (`Matrix.dotProduct_coarseForm_mulVec`).
 
 ## Main statements
 
@@ -37,8 +39,10 @@ For an averaged complex:
 
 * `Q H = 1`, and `H b` is in the Landau gauge (`IsAveragedComplex.mul_landauMinimizer`,
   `IsAveragedComplex.landau`);
-* the Euler equation `Dᵀ D (H b) ∈ ran Qᵀ` (`IsAveragedComplex.exists_transpose_mulVec_eq`) and
-  Pythagoras `‖D (H b + y)‖² = ‖D H b‖² + ‖D y‖²` on `ker Q`;
+* the Euler equation `Dᵀ D (H b) ∈ ran Qᵀ` (`IsAveragedComplex.exists_transpose_mulVec_eq`), its
+  multiplier is the coarse form, `Dᵀ D H = Qᵀ Δ`
+  (`IsAveragedComplex.transpose_mul_mul_landauMinimizer`), and Pythagoras
+  `‖D (H b + y)‖² = ‖D H b‖² + ‖D y‖²` on `ker Q`;
 * `‖D H b‖²` is the least value of `‖D x‖²` on `{Q x = b}` (`IsAveragedComplex.isLeast`), and
   the minimisers are exactly `H b + G χ`, `χ ∈ ker Q'` (`IsAveragedComplex.minimizers_eq`);
 * `H b` is the unique minimiser in the Landau gauge (`IsAveragedComplex.eq_landauMinimizer_iff`),
@@ -442,6 +446,46 @@ theorem eq_landauMinimizer_iff_euler [Fintype ζ] (hQ' : Injective Q'.vecMul) (b
     simp only [e]
   rw [hD, hG]
   exact h.eq_landauMinimizer_iff_forall b x
+
+end IsAveragedComplex
+
+variable (D G Q Q') in
+/-- **The coarse form** `Δ = Hᵀ Dᵀ D H` of an averaged complex: `⟨b, Δ b'⟩ = ⟨D H b, D H b'⟩`,
+and `⟨b, Δ b⟩ = ‖D H b‖²` is the least value of `‖D x‖²` on `{Q x = b}`. -/
+noncomputable def coarseForm : Matrix κ κ ℝ :=
+  (landauMinimizer D G Q Q')ᵀ * Dᵀ * D * landauMinimizer D G Q Q'
+
+theorem dotProduct_coarseForm_mulVec (b b' : κ → ℝ) :
+    b ⬝ᵥ (coarseForm D G Q Q' *ᵥ b') =
+      (D *ᵥ (landauMinimizer D G Q Q' *ᵥ b)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ b')) := by
+  simp only [coarseForm, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+
+namespace IsAveragedComplex
+
+variable (h : IsAveragedComplex D G Q Q')
+include h
+
+/-- **The multiplier of the Euler equation is the coarse form**: `Dᵀ D H = Qᵀ Δ`. -/
+theorem transpose_mul_mul_landauMinimizer :
+    Dᵀ * D * landauMinimizer D G Q Q' = Qᵀ * coarseForm D G Q Q' := by
+  refine Matrix.toLin'.injective (LinearMap.ext fun b ↦ ?_)
+  simp only [Matrix.toLin'_apply, ← mulVec_mulVec]
+  obtain ⟨c, hc⟩ := h.exists_transpose_mulVec_eq b
+  rw [hc]
+  congr 1
+  have key : ∀ b', c ⬝ᵥ b' = (coarseForm D G Q Q' *ᵥ b) ⬝ᵥ b' := fun b' ↦ by
+    calc c ⬝ᵥ b' = c ⬝ᵥ (Q *ᵥ (landauMinimizer D G Q Q' *ᵥ b')) := by
+          rw [h.mulVec_landauMinimizer_mulVec]
+      _ = (Qᵀ *ᵥ c) ⬝ᵥ (landauMinimizer D G Q Q' *ᵥ b') := by
+          rw [dotProduct_mulVec, mulVec_transpose]
+      _ = (D *ᵥ (landauMinimizer D G Q Q' *ᵥ b)) ⬝ᵥ (D *ᵥ (landauMinimizer D G Q Q' *ᵥ b')) := by
+          rw [← hc, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, transpose_transpose,
+            dotProduct_comm]
+      _ = (coarseForm D G Q Q' *ᵥ b) ⬝ᵥ b' := by
+          rw [dotProduct_comm (coarseForm D G Q Q' *ᵥ b) b', dotProduct_coarseForm_mulVec,
+            dotProduct_comm]
+  funext k
+  simpa using key (Pi.single k 1)
 
 end IsAveragedComplex
 

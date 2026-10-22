@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineLandau
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbol
 
 /-!
 # One block step of the straight-line Landau minimiser
@@ -111,11 +112,6 @@ section OneStepComplex
 
 variable {L N : ℕ} [NeZero L] [NeZero N]
 
-theorem curlMatrix_mul_toMatrix'_gradient {M : ℕ} [NeZero M] :
-    curlMatrix ι M * LinearMap.toMatrix' (gradient (X := ι → ZMod M) (Pi.single · 1)) = 0 := by
-  rw [curlMatrix, ← LinearMap.toMatrix'_comp]
-  exact (congrArg LinearMap.toMatrix' (LinearMap.ext fun χ ↦ curl_gradient χ)).trans (map_zero _)
-
 /-- The scalar block average is onto: `χ ↦ χ ∘ ⌊· / L⌋` is a right inverse. -/
 theorem torusSiteAverage_surjective : Surjective (torusSiteAverage (ι := ι) L N) :=
   fun χ ↦ ⟨χ ∘ torusBlockIndex L N, torusSiteAverage_comp_torusBlockIndex χ⟩
@@ -205,13 +201,6 @@ theorem torusAxialAverage_zero_offset (A : LatticeLink (ι → ZMod (L * N)) ι 
 
 variable [NeZero L] [NeZero N]
 
-omit [NeZero N] in
-theorem zero_mem_blockOffsets : (0 : ι → ℤ) ∈ blockOffsets L :=
-  mem_blockOffsets.2 fun _ ↦ by
-    have := NeZero.pos L
-    simp only [Pi.zero_apply]
-    omega
-
 variable (L N) in
 /-- **The gauge into the averaged axial gauge**: on the block `z`, `μ (z + n) = τ A (z, n)` minus
 its block mean; `Q μ = 0` (`torusSiteAverage_axialGaugePotential`) and `τ (A - ∇ μ) = 0`
@@ -268,9 +257,10 @@ theorem torusAxialAverage_sub_gradient_axialGaugePotential
     (A : LatticeLink (ι → ZMod (L * N)) ι → ℝ) :
     torusAxialAverage L N (A - gradient (Pi.single · 1) (axialGaugePotential L N A)) = 0 := by
   ext ⟨z, n⟩
-  have h0 := axialGaugePotential_apply_center_add A z ⟨0, zero_mem_blockOffsets⟩
+  have h0 := axialGaugePotential_apply_center_add A z ⟨0, zero_mem_blockOffsets (NeZero.ne L)⟩
   have hc : (torusBlockCenter L N z + fun ν ↦
-      (((⟨0, zero_mem_blockOffsets⟩ : (blockOffsets L : Finset (ι → ℤ))) : ι → ℤ) ν :
+      (((⟨0, zero_mem_blockOffsets (NeZero.ne L)⟩ : (blockOffsets L : Finset (ι → ℤ))) :
+        ι → ℤ) ν :
         ZMod (L * N))) = torusBlockCenter L N z := by
     ext ν
     simp
