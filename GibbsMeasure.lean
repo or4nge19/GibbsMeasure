@@ -962,3 +962,5 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSlice
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceForm
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceCoordinates
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceCovariance
+public import GibbsMeasure.Mathlib.Analysis.Complex.CauchyIntegral
+public import GibbsMeasure.Mathlib.Analysis.Complex.CauchyIntegral.VerticalShift
