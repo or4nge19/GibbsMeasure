@@ -81,6 +81,18 @@ theorem localClusterTerm_eq_mul (w : α → ℂ) (Λ : Finset α) (Y : Finset B)
         (G.clusterCoeff X : ℂ) * ∏ i, w (X i) :=
   rfl
 
+/-- **Homogeneity**: the local term of order `n` is homogeneous of degree `n` in the
+activities. -/
+theorem localClusterTerm_smul {𝔸 : Type*} [CommRing 𝔸] [Algebra ℂ 𝔸] (r : ℂ) (w : α → 𝔸)
+    (Λ : Finset α) (Y : Finset B) (n : ℕ) :
+    G.localClusterTerm supp (fun x => r • w x) Λ Y n = r ^ n • G.localClusterTerm supp w Λ Y n := by
+  unfold localClusterTerm
+  rw [smul_comm (r ^ n) ((n.factorial : ℂ)⁻¹), Finset.smul_sum (r := r ^ n)]
+  refine congrArg (fun z : 𝔸 => (n.factorial : ℂ)⁻¹ • z) (Finset.sum_congr rfl fun X _ => ?_)
+  simp only [Algebra.smul_def, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin, map_pow]
+  ring
+
 /-- The **local term** `P(Y)` of the cluster series: the clusters of `Λ` whose supports cover
 exactly `Y`. -/
 def localClusterSum {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] (w : α → 𝔸)
@@ -180,17 +192,18 @@ theorem tsum_clusterTerm_eq_sum_localClusterSum [CompleteSpace 𝔸]
   exact Summable.tsum_finsetSum
     (fun Y _ => (h.summable_localClusterTerm supp hw Λ Y).of_norm)
 
-/-- **The weighted local bound** (CMP 116 (2.39)–(2.40)): with a weight `g ≥ 0` on supports,
-subadditive along connected clusters up to `c ≥ 0` per added polymer, and the criterion for the
-majorant `κ x = κ₀ x e^{g (supp x) + c}` of the activities, the local terms containing a block
-`b` satisfy `∑_{Y ∋ b} ‖P(Y)‖ e^{g Y} ≤ ∑_{x ∈ Λ, b ∈ supp x} κ x e^{a x}`. -/
-theorem sum_norm_localClusterSum_mul_exp_le {κ₀ : α → ℝ} (g : Finset B → ℝ) {c : ℝ}
+/-- **The weighted local bound, absolutely** (CMP 116 (2.39)–(2.40)): with a weight `g ≥ 0` on
+supports, subadditive along connected clusters up to `c ≥ 0` per added polymer, and the criterion
+for the majorant `κ x = κ₀ x e^{g (supp x) + c}` of the activities, the local series containing a
+block `b` satisfy `∑_{Y ∋ b} (∑ₙ ‖P_n(Y)‖) e^{g Y} ≤ ∑_{x ∈ Λ, b ∈ supp x} κ x e^{a x}`, where
+`P_n(Y) = localClusterTerm Y n`. -/
+theorem sum_tsum_norm_localClusterTerm_mul_exp_le {κ₀ : α → ℝ} (g : Finset B → ℝ) {c : ℝ}
     (hc : 0 ≤ c) (hg : ∀ Y, 0 ≤ g Y)
     (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
       g (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, g (supp (X i)) + c * n)
     (hκ : ∀ x, κ x = κ₀ x * Real.exp (g (supp x) + c)) (h : G.KoteckyPreissCriterion κ a)
     (hw : ∀ x, ‖w x‖ ≤ κ₀ x) (Λ : Finset α) (b : B) :
-    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y, ‖G.localClusterSum supp w Λ Y‖ *
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y, (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) *
         Real.exp (g Y) ≤
       ∑ x ∈ Λ with b ∈ supp x, κ x * Real.exp (a x) := by
   have hκ₀ : ∀ x, 0 ≤ κ₀ x := fun x => (norm_nonneg _).trans (hw x)
@@ -286,15 +299,11 @@ theorem sum_norm_localClusterSum_mul_exp_le {κ₀ : α → ℝ} (g : Finset B �
           refine Finset.sum_congr (Finset.filter_congr fun X hX => ?_) fun _ _ => rfl
           rw [Fintype.mem_piFinset] at hX
           simp [hs, hX]
-  have h1 : ∀ Y : Finset B, ‖G.localClusterSum supp w Λ Y‖ ≤
-      ∑' n, ‖G.localClusterTerm supp w Λ Y n‖ := fun Y => norm_tsum_le_tsum_norm (hsum Y)
-  calc ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y, ‖G.localClusterSum supp w Λ Y‖ *
+  calc ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y, (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) *
         Real.exp (g Y)
-      ≤ ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
-          ∑' n, ‖G.localClusterTerm supp w Λ Y n‖ * Real.exp (g Y) := by
-        refine Finset.sum_le_sum (fun Y _ => ?_)
-        rw [tsum_mul_right]
-        exact mul_le_mul_of_nonneg_right (h1 Y) (Real.exp_pos _).le
+      = ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+          ∑' n, ‖G.localClusterTerm supp w Λ Y n‖ * Real.exp (g Y) :=
+        Finset.sum_congr rfl fun Y _ => (tsum_mul_right).symm
     _ = ∑' n, ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
           ‖G.localClusterTerm supp w Λ Y n‖ * Real.exp (g Y) :=
         (Summable.tsum_finsetSum (fun Y _ => (hsum Y).mul_right _)).symm
@@ -306,6 +315,26 @@ theorem sum_norm_localClusterSum_mul_exp_le {κ₀ : α → ℝ} (g : Finset B �
         congr 1
         ext x
         simp [hs]
+
+/-- **The weighted local bound** (CMP 116 (2.39)–(2.40)): under the hypotheses of
+`sum_tsum_norm_localClusterTerm_mul_exp_le`, the local terms containing a block `b` satisfy
+`∑_{Y ∋ b} ‖P(Y)‖ e^{g Y} ≤ ∑_{x ∈ Λ, b ∈ supp x} κ x e^{a x}`. -/
+theorem sum_norm_localClusterSum_mul_exp_le {κ₀ : α → ℝ} (g : Finset B → ℝ) {c : ℝ}
+    (hc : 0 ≤ c) (hg : ∀ Y, 0 ≤ g Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
+      g (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, g (supp (X i)) + c * n)
+    (hκ : ∀ x, κ x = κ₀ x * Real.exp (g (supp x) + c)) (h : G.KoteckyPreissCriterion κ a)
+    (hw : ∀ x, ‖w x‖ ≤ κ₀ x) (Λ : Finset α) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y, ‖G.localClusterSum supp w Λ Y‖ *
+        Real.exp (g Y) ≤
+      ∑ x ∈ Λ with b ∈ supp x, κ x * Real.exp (a x) := by
+  have hwκ : ∀ x, ‖w x‖ ≤ κ x := fun x => by
+    rw [hκ x]
+    exact (le_mul_of_one_le_right ((norm_nonneg _).trans (hw x))
+      (Real.one_le_exp (add_nonneg (hg _) hc))).trans' (hw x)
+  refine le_trans (Finset.sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right
+    (norm_tsum_le_tsum_norm (h.summable_localClusterTerm supp hwκ Λ Y)) (Real.exp_pos _).le)
+    (sum_tsum_norm_localClusterTerm_mul_exp_le supp g hc hg hG3 hκ h hw Λ b)
 
 /-- **The Kotecký–Preiss criterion from an entropy bound.** If incompatible polymers have
 overlapping supports and, for every block `b` and finite family `s`,
@@ -454,12 +483,12 @@ theorem KoteckyPreissCriterion.of_size (hne : ∀ x, (supp x).Nonempty)
     (sum_sizeMajorant_mul_exp_le supp d hε hd hG1 hG2 hκ hA)
 
 omit [DecidableEq α] in
-/-- **The localized cluster expansion for polymers with a size, from the entropy estimate**: if
-`∑_{x ∈ s, b ∈ supp x} sizeMajorant x e^{A #supp x} ≤ A` for every block `b` and finite family `s`
-(as given by `sum_sizeMajorant_mul_exp_le` or `sum_sizeMajorant_mul_exp_le_of_mul_le`), then under
-(G3) and `‖w x‖ ≤ ε e^{-κ d (supp x)}` the local terms containing a block `b` satisfy
-`∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`. -/
-theorem sum_norm_localClusterSum_mul_exp_le_of_entropy (hne : ∀ x, (supp x).Nonempty)
+/-- **The localized cluster expansion for polymers with a size, from the entropy estimate,
+absolutely**: if `∑_{x ∈ s, b ∈ supp x} sizeMajorant x e^{A #supp x} ≤ A` for every block `b` and
+finite family `s` (as given by `sum_sizeMajorant_mul_exp_le` or
+`sum_sizeMajorant_mul_exp_le_of_mul_le`), then under (G3) and `‖w x‖ ≤ ε e^{-κ d (supp x)}` the
+local series containing a block `b` satisfy `∑_{Y ∋ b} (∑ₙ ‖P_n(Y)‖) e^{κ' d Y} ≤ A e^{-κ' c}`. -/
+theorem sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy (hne : ∀ x, (supp x).Nonempty)
     (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
     (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
     (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
@@ -470,7 +499,7 @@ theorem sum_norm_localClusterSum_mul_exp_le_of_entropy (hne : ∀ x, (supp x).No
     [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] {w : α → 𝔸}
     (hw : ∀ x, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (Λ : Finset α) (b : B) :
     ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
-        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤
+        (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (κ' * d Y) ≤
       A * Real.exp (-(κ' * c)) := by
   classical
   have hKP := KoteckyPreissCriterion.of_entropy supp hne hG _ (sizeMajorant_nonneg supp d hε) hent
@@ -487,22 +516,50 @@ theorem sum_norm_localClusterSum_mul_exp_le_of_entropy (hne : ∀ x, (supp x).No
   have hmaj : ∀ x, sizeMajorant supp d ε κ κ' c x =
       ε * Real.exp (-κ * d (supp x)) * Real.exp (g (supp x) + 0) := fun x => by
     simp [sizeMajorant, hg]
-  have hbound := KoteckyPreissCriterion.sum_norm_localClusterSum_mul_exp_le supp g le_rfl hg0
+  have hbound := KoteckyPreissCriterion.sum_tsum_norm_localClusterTerm_mul_exp_le supp g le_rfl hg0
     hG3' hmaj hKP hw Λ b
   have hle : ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
-      ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) ≤ A := hbound.trans (hent b Λ)
+      (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (g Y) ≤ A := hbound.trans (hent b Λ)
   have e : ∀ Y : Finset B, Real.exp (g Y) = Real.exp (κ' * d Y) * Real.exp (κ' * c) :=
     fun Y => by rw [hg, ← Real.exp_add]; congr 1; ring
   have hc' : 0 < Real.exp (κ' * c) := Real.exp_pos _
   have : ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
-      ‖G.localClusterSum supp w Λ Y‖ * Real.exp (g Y) =
+      (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (g Y) =
       (∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
-        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y)) * Real.exp (κ' * c) := by
+        (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (κ' * d Y)) *
+          Real.exp (κ' * c) := by
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl (fun Y _ => by rw [e Y]; ring)
   rw [this] at hle
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ hc']
   exact hle
+
+omit [DecidableEq α] in
+/-- **The localized cluster expansion for polymers with a size, from the entropy estimate**: under
+the hypotheses of `sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy`, the local terms
+containing a block `b` satisfy `∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ A e^{-κ' c}`. -/
+theorem sum_norm_localClusterSum_mul_exp_le_of_entropy (hne : ∀ x, (supp x).Nonempty)
+    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
+    (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) {A : ℝ}
+    (hent : ∀ (b : B) (s : Finset α),
+      ∑ x ∈ s with b ∈ supp x, sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A)
+    {𝔸 : Type*}
+    [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] {w : α → 𝔸}
+    (hw : ∀ x, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (Λ : Finset α) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤
+      A * Real.exp (-(κ' * c)) := by
+  classical
+  have hKP := KoteckyPreissCriterion.of_entropy supp hne hG _ (sizeMajorant_nonneg supp d hε) hent
+  have hwκ : ∀ x, ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x := fun x =>
+    (hw x).trans (le_mul_of_one_le_right (by positivity)
+      (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc))))
+  exact le_trans (Finset.sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right
+    (norm_tsum_le_tsum_norm (hKP.summable_localClusterTerm supp hwκ Λ Y)) (Real.exp_pos _).le)
+    (sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy supp d hne hG hε hκ' hc hd hG3 hent hw
+      Λ b)
 
 omit [DecidableEq α] in
 /-- **The localized cluster expansion for polymers with a size** (balaban-lean `pe_size`; the
