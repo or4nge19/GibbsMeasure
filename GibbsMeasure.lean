@@ -988,3 +988,14 @@ public import GibbsMeasure.Model.LatticeGauge.SectorSymmetry
 public import GibbsMeasure.Model.LatticeGauge.HeatHessianUniform
 public import GibbsMeasure.Model.LatticeGauge.ReferenceKernel
 public import GibbsMeasure.Model.LatticeGauge.TorusReference
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.ConjInvariantForm
+public import GibbsMeasure.Mathlib.Analysis.Calculus.FDeriv.SecondInvariant
+public import GibbsMeasure.Mathlib.Analysis.Analytic.ScaledComposition
+public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeNear
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.AxialBond
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingStep
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingBackground
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.RegularPair
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Translation
+public import GibbsMeasure.Model.LatticeGauge.LandauTrick
+public import GibbsMeasure.Model.LatticeGauge.VacuumPolarization
