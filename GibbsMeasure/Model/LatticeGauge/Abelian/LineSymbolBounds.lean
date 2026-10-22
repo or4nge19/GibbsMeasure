@@ -58,7 +58,8 @@ satisfy bounds uniform in `n` (`d = #ι`, `⟨k⟩ = max 1 |k|`, `β = 1 + 2 / (
   holomorphic, `|K| ≤ M`, and `K(p + 2π e_σ; r) = K(p; r)` when `|Re p_σ + π| ≤ δ`, `n r ∈ ℤ^ι`.
   `exists_lineLandauKernelSymbol_update_strip` is its form along one coordinate through a real
   base point of `[-π, π]^ι`.
-* `exists_lineFormSymbol_strip`: the same for the coarse form symbol `Λ`.
+* `exists_lineFormSymbol_strip`, `exists_lineFormSymbol_update_strip`: the same for the coarse
+  form symbol `Λ`.
 * `exists_lineLandauDiffKernelSymbol_strip`, `exists_lineLandauDiffKernelSymbol_update_strip`:
   the same for the derivative kernel symbol `lineLandauDiffKernelSymbol`
   (`K^α_{μν}(p; r) = ∑_m e^{i q_m · r} d(q_{m,α}) h_{μν}(p, m)`), whose nonzero aliases are
@@ -2507,6 +2508,39 @@ theorem exists_lineFormSymbol_strip :
     obtain ⟨-, -, -, hD0', -, -, -, -, -, -⟩ := hstrip n hn _ hp'r hp'i
     obtain ⟨-, hN', hP'⟩ := reg _ hp'r hp'i
     exact lineFormSymbol_update_add_two_pi hn (hD0 σ hσ1) hNreg hPreg (hD0' σ hσ2) hN' hP' μ ν
+
+/-- **The coarse form symbol along one coordinate through a real base point**: the form of
+`exists_lineFormSymbol_strip` used for the contour shift. -/
+theorem exists_lineFormSymbol_update_strip :
+    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ n : ℕ, Odd n → ∀ μ ν σ : ι, ∀ p : ι → ℝ, (∀ τ, |p τ| ≤ π) →
+      (∀ z : ℂ, |z.re| ≤ π + δ → |z.im| ≤ κ →
+        DifferentiableAt ℂ (fun w ↦ lineFormSymbol n (update (fun τ ↦ (p τ : ℂ)) σ w) μ ν) z ∧
+        ‖lineFormSymbol n (update (fun τ ↦ (p τ : ℂ)) σ z) μ ν‖ ≤ M) ∧
+      ∀ z : ℂ, |z.re + π| ≤ δ → |z.im| ≤ κ →
+        lineFormSymbol n (update (fun τ ↦ (p τ : ℂ)) σ (z + 2 * π)) μ ν =
+          lineFormSymbol n (update (fun τ ↦ (p τ : ℂ)) σ z) μ ν := by
+  obtain ⟨κ, hκ, δ, hδ, M, hK⟩ := exists_lineFormSymbol_strip ι
+  refine ⟨κ, hκ, δ, hδ, M, fun n hn μ ν σ p hp ↦ ?_⟩
+  have hq : ∀ z : ℂ, |z.re| ≤ π + δ → |z.im| ≤ κ → ∀ τ,
+      |(update (fun τ ↦ (p τ : ℂ)) σ z τ).re| ≤ π + δ ∧
+        |(update (fun τ ↦ (p τ : ℂ)) σ z τ).im| ≤ κ := by
+    intro z hzr hzi τ
+    by_cases hτ : τ = σ
+    · rw [hτ, update_self]; exact ⟨hzr, hzi⟩
+    · rw [update_of_ne hτ, Complex.ofReal_re, Complex.ofReal_im, abs_zero]
+      exact ⟨by linarith [hp τ], hκ.le⟩
+  refine ⟨fun z hzr hzi ↦ ?_, fun z hzr hzi ↦ ?_⟩
+  · obtain ⟨hdiff, hbd, -⟩ :=
+      hK n hn μ ν _ (fun τ ↦ (hq z hzr hzi τ).1) (fun τ ↦ (hq z hzr hzi τ).2)
+    exact ⟨hdiff.comp z (hasFDerivAt_update (fun τ ↦ (p τ : ℂ)) (i := σ) z).differentiableAt,
+      hbd⟩
+  · have hzr' : |z.re| ≤ π + δ := by
+      have := abs_le.1 hzr
+      rw [abs_le]; constructor <;> linarith [Real.pi_pos]
+    obtain ⟨-, -, hseam⟩ :=
+      hK n hn μ ν _ (fun τ ↦ (hq z hzr' hzi τ).1) (fun τ ↦ (hq z hzr' hzi τ).2)
+    have := hseam σ (by rw [update_self]; exact hzr)
+    rwa [update_self, update_idem] at this
 
 /-- **The derivative kernel symbol on a strip of fixed width**, uniformly in odd `n`: there are
 `κ, δ > 0` and `M` such that for every odd `n`, `|r_σ| ≤ 1/2`, all `α μ ν`, on
