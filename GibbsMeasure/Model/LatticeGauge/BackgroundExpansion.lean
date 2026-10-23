@@ -52,14 +52,23 @@ conjugated by the transport of `W` along the earlier steps (`coe_pathHolonomy_tw
   (`twistField_mem_domainRegularSet`): (1.139)–(1.140) give
   `exp (i Y) W ∈ 𝔘_k({Ω_j}, α₀ + 3 α₂)`.
 
+**Bałaban's `D⋆ ∂U` and the current.** `plaquetteDivergence` is `D⋆_U ∂U` of (1.1)–(1.2), the
+quantity of (1.9); through the staples (`smul_plaquetteDivergence`) its imaginary part is `η²`
+times the current `J` with `π = id`, and its real part `D⋆ (Re ∂U)` is second order:
+`‖D⋆ ∂U - i η² J‖ ≤ η⁻¹ d ε²` for staple transports within `ε` of `1`
+(`norm_plaquetteDivergence_sub_le`, from `‖Re u - 1‖ ≤ ½ ‖u - 1‖²` for a unitary). At the scales
+of the domains this is `d α₀² L^{-2j} (L^j η)⁻¹ L^{-j}`, so the class (1.7)–(1.9) with `D⋆ ∂U`
+and the class with the current (`domainRegularSet`, `π = id`) agree up to `α₀ ↦ α₀ (1 + d α₀)`,
+both ways (`mem_domainRegularSet_of_plaquetteDivergence`,
+`norm_plaquetteDivergence_lt_of_mem_domainRegularSet`).
+
 **Hypotheses on neighbourhoods.** The bounds at a link use the field on the links of its staples,
 whose sites (`x`, `x + e μ`, `x ± e ν`, `x + e μ - e ν`) leave `Ω_j` at its boundary; the
 theorems take the bounds on a set `Ξ` (`Ξ_j`) containing these sites.
 
 **Not in this file.** The axial half of (1.144), `U′U₀ ∈ Ax_k(𝔅_k, U₀)`, and (1.143), (1.145):
 the relative axial gauge (1.19) on nested domains reads the averages `Ū^n` of CMP 98 (52)–(53),
-(89)–(92), and (1.143) is CMP 98 Proposition 4; CMP 98 is not on disk. The real part
-`D⋆ (Re ∂U)` of Bałaban's `D⋆ ∂U` is not treated: the class here uses the current.
+(89)–(92), and (1.143) is CMP 98 Proposition 4; CMP 98 is not on disk.
 -/
 
 @[expose] public section
@@ -376,6 +385,33 @@ theorem norm_imaginaryPart_staplePair_sub_le {a c c' p₁ p₂ p₃ p₄ : A} (S
   have := norm_add_le (-((2 : ℝ)⁻¹ • (ℑ (Ct + Cf) : A))) (Xt + Xf)
   rw [norm_neg] at this
   linarith [norm_add_le Xt Xf]
+
+/-- `ℑ a⋆ = -ℑ a`. -/
+theorem coe_imaginaryPart_star (a : A) : (ℑ (star a) : A) = -(ℑ a : A) := by
+  simp only [imaginaryPart_apply_coe, star_star, ← smul_neg, neg_sub]
+
+/-- `ℜ a⋆ = ℜ a`. -/
+theorem coe_realPart_star (a : A) : (ℜ (star a) : A) = (ℜ a : A) := by
+  simp only [realPart_apply_coe, star_star, add_comm]
+
+/-- For a unitary `u`, `ℜ u - 1 = -½ (u - 1)⋆ (u - 1)`. -/
+theorem coe_realPart_sub_one_unitary (u : unitary A) :
+    (ℜ (u : A) : A) - 1 = -((2 : ℝ)⁻¹ • (star ((u : A) - 1) * ((u : A) - 1))) := by
+  have h : star (u : A) * (u : A) = 1 := Unitary.star_mul_self_of_mem u.2
+  rw [realPart_apply_coe, star_sub, star_one, sub_mul, mul_sub, mul_sub, h, mul_one, one_mul,
+    one_mul]
+  have e : (1 : A) = (2 : ℝ)⁻¹ • (2 : ℝ) • (1 : A) := by
+    rw [smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  conv_lhs => rw [e]
+  rw [two_smul]
+  simp only [smul_sub, smul_add]
+  abel_nf
+
+/-- **The real part of a unitary is `1` to second order**: `‖ℜ u - 1‖ ≤ ½ ‖u - 1‖²`. -/
+theorem norm_coe_realPart_sub_one_le (u : unitary A) :
+    ‖(ℜ (u : A) : A) - 1‖ ≤ 2⁻¹ * ‖(u : A) - 1‖ ^ 2 := by
+  rw [coe_realPart_sub_one_unitary, norm_neg, norm_smul, CStarRing.norm_star_mul_self,
+    Real.norm_of_nonneg (by norm_num), sq]
 
 end Algebra
 
@@ -937,5 +973,261 @@ theorem twistField_mem_domainRegularSet (proj : A →L[ℂ] A) {η : ℝ} (hη :
     nlinarith
 
 end Domain
+
+/-! ### Bałaban's `D⋆ ∂U` and the current -/
+
+section Divergence
+
+variable {X ι : Type*} [AddCommGroup X] (e : ι → X) [Fintype ι] [LinearOrder ι]
+
+/-- **Bałaban's `D⋆_U ∂U`** (T. Bałaban, CMP 99 (1985), 75, (1.1)–(1.2), the quantity of (1.9)) at
+the link `⟨x, μ⟩`, spacing `η`: `∑_{ν<μ} (D⋆_ν F_{νμ})(x) - ∑_{ν>μ} (D⋆_ν F_{μν})(x)` for the
+plaquette field `F_{μν}(y) = U(∂p_{μν}(y))` (`squareHolonomy e U y μ ν`) and the backward covariant
+difference `(D⋆_ν G)(x) = η⁻¹ (R(U(x, x - e ν)) G(x - e ν) - G(x))`,
+`U(x, x - e ν) = U(x - e ν, ν)⁻¹`. -/
+noncomputable def plaquetteDivergence (η : ℝ) (U : LatticeLink X ι → unitary A)
+    (l : LatticeLink X ι) : A :=
+  η⁻¹ • ∑ ν, if ν < l.dir then
+      (((U ⟨l.site - e ν, ν⟩)⁻¹ * squareHolonomy e U (l.site - e ν) ν l.dir *
+        U ⟨l.site - e ν, ν⟩ : unitary A) : A) -
+        ((squareHolonomy e U l.site ν l.dir : unitary A) : A)
+    else if l.dir < ν then
+      -((((U ⟨l.site - e ν, ν⟩)⁻¹ * squareHolonomy e U (l.site - e ν) l.dir ν *
+        U ⟨l.site - e ν, ν⟩ : unitary A) : A) -
+        ((squareHolonomy e U l.site l.dir ν : unitary A) : A))
+    else 0
+
+/-- **`D⋆ ∂U` through the staples**:
+`η D⋆ ∂U(⟨x, μ⟩) = ∑_{ν<μ} (S₋ - S₊⁻¹) + ∑_{ν>μ} (S₊ - S₋⁻¹)`, `S_±` the transports of `U`
+around the staples of the link along `±ν` (`stapleWord`), the loops of the current. -/
+theorem smul_plaquetteDivergence {η : ℝ} (hη : η ≠ 0) (U : LatticeLink X ι → unitary A)
+    (l : LatticeLink X ι) :
+    η • plaquetteDivergence e η U l = ∑ ν, if ν < l.dir then
+      ((pathHolonomy e U l.site (stapleWord l.dir ν false) : unitary A) : A) -
+        (((pathHolonomy e U l.site (stapleWord l.dir ν true))⁻¹ : unitary A) : A)
+    else if l.dir < ν then
+      ((pathHolonomy e U l.site (stapleWord l.dir ν true) : unitary A) : A) -
+        (((pathHolonomy e U l.site (stapleWord l.dir ν false))⁻¹ : unitary A) : A)
+    else 0 := by
+  rw [plaquetteDivergence, smul_smul, mul_inv_cancel₀ hη, one_smul]
+  refine Finset.sum_congr rfl fun ν _ ↦ ?_
+  obtain ⟨ht, hf⟩ := pathHolonomy_stapleWord e U l.site l.dir ν
+  have hsq : squareHolonomy e U l.site ν l.dir = (squareHolonomy e U l.site l.dir ν)⁻¹ := by
+    simp only [squareHolonomy]; group
+  have hsq' : squareHolonomy e U (l.site - e ν) ν l.dir =
+      (squareHolonomy e U (l.site - e ν) l.dir ν)⁻¹ := by
+    simp only [squareHolonomy]; group
+  rw [ht, hf]
+  split_ifs with h₁ h₂
+  · rw [hsq, hsq']
+  · rw [neg_sub]
+    congr 2
+    group
+  · rfl
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- The staples of a link along its own direction are trivial. -/
+theorem pathHolonomy_stapleWord_self (U : LatticeLink X ι → unitary A) (x : X) (μ : ι)
+    (b : Bool) : pathHolonomy e U x (stapleWord μ μ b) = 1 := by
+  obtain ⟨ht, hf⟩ := pathHolonomy_stapleWord e U x μ μ
+  have h1 (y : X) : squareHolonomy e U y μ μ = 1 := by simp [squareHolonomy]
+  cases b
+  · rw [hf, h1, inv_one, mul_one, inv_mul_cancel]
+  · rw [ht, h1]
+
+/-- **The imaginary part of `η D⋆ ∂U` is `η³` times the current, its real part is second order**:
+`‖η D⋆ ∂U - i η³ J‖ ≤ d ε²` for the current `J` with `π = id` (`current`) and staple transports
+within `ε` of `1`. The imaginary parts of `S₋ - S₊⁻¹` and `S₊ - S₋⁻¹` are both `Im S₋ + Im S₊`
+(`Im u⁻¹ = -Im u` for a unitary), and the real parts are differences of `Re S - 1`, each at most
+`ε² / 2` (`norm_coe_realPart_sub_one_le`). -/
+theorem norm_smul_plaquetteDivergence_sub_le {η : ℝ} (hη : η ≠ 0)
+    (U : LatticeLink X ι → unitary A) (l : LatticeLink X ι) {ε : ℝ}
+    (hS : ∀ ν b, ‖((pathHolonomy e U l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤ ε) :
+    ‖η • plaquetteDivergence e η U l -
+        I • (η ^ 3 • current e (ContinuousLinearMap.id ℂ A) η U l)‖ ≤
+      Fintype.card ι * ε ^ 2 := by
+  have hT := smul_plaquetteDivergence e hη U l
+  set S : ι → Bool → unitary A := fun ν b ↦ pathHolonomy e U l.site (stapleWord l.dir ν b)
+  set T := η • plaquetteDivergence e η U l
+  have hJ : η ^ 3 • current e (ContinuousLinearMap.id ℂ A) η U l =
+      ∑ ν, ∑ b : Bool, (ℑ ((S ν b : unitary A) : A) : A) := by
+    rw [current, smul_smul, mul_inv_cancel₀ (pow_ne_zero 3 hη), one_smul]
+    rfl
+  -- the imaginary part
+  have hinv (u : unitary A) : ((u⁻¹ : unitary A) : A) = star (u : A) := by
+    rw [← Unitary.star_eq_inv, Unitary.coe_star]
+  have hIm : (ℑ T : A) = ∑ ν, ∑ b : Bool, (ℑ ((S ν b : unitary A) : A) : A) := by
+    rw [hT, map_sum, AddSubmonoidClass.coe_finsetSum]
+    refine Finset.sum_congr rfl fun ν _ ↦ ?_
+    rw [Fintype.sum_bool]
+    split_ifs with h₁ h₂
+    · rw [map_sub, AddSubgroupClass.coe_sub, hinv, coe_imaginaryPart_star]
+      abel
+    · rw [map_sub, AddSubgroupClass.coe_sub, hinv, coe_imaginaryPart_star]
+      abel
+    · have hν : ν = l.dir := le_antisymm (not_lt.1 h₂) (not_lt.1 h₁)
+      subst hν
+      have h0 : (ℑ (1 : A) : A) = 0 := by
+        rw [imaginaryPart_eq_zero_iff.2 (IsSelfAdjoint.one A), ZeroMemClass.coe_zero]
+      simp [S, pathHolonomy_stapleWord_self, h0]
+  -- the real part
+  have hRe : ‖(ℜ T : A)‖ ≤ Fintype.card ι * ε ^ 2 := by
+    have hε : 0 ≤ ε := (norm_nonneg _).trans (hS l.dir true)
+    have hb (ν : ι) (b : Bool) : ‖(ℜ ((S ν b : unitary A) : A) : A) - 1‖ ≤ 2⁻¹ * ε ^ 2 :=
+      (norm_coe_realPart_sub_one_le _).trans (by gcongr; exact hS ν b)
+    rw [hT, map_sum, AddSubmonoidClass.coe_finsetSum]
+    refine (norm_sum_le _ _).trans ?_
+    have hc : (Fintype.card ι : ℝ) * ε ^ 2 = ∑ _ν : ι, ε ^ 2 := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    rw [hc]
+    refine Finset.sum_le_sum fun ν _ ↦ ?_
+    split_ifs with h₁ h₂
+    · rw [map_sub, AddSubgroupClass.coe_sub, hinv, coe_realPart_star]
+      have e₁ : (ℜ ((S ν false : unitary A) : A) : A) - (ℜ ((S ν true : unitary A) : A) : A) =
+          ((ℜ ((S ν false : unitary A) : A) : A) - 1) -
+            ((ℜ ((S ν true : unitary A) : A) : A) - 1) := by abel
+      rw [e₁]
+      linarith [norm_sub_le ((ℜ ((S ν false : unitary A) : A) : A) - 1)
+        ((ℜ ((S ν true : unitary A) : A) : A) - 1), hb ν false, hb ν true]
+    · rw [map_sub, AddSubgroupClass.coe_sub, hinv, coe_realPart_star]
+      have e₁ : (ℜ ((S ν true : unitary A) : A) : A) - (ℜ ((S ν false : unitary A) : A) : A) =
+          ((ℜ ((S ν true : unitary A) : A) : A) - 1) -
+            ((ℜ ((S ν false : unitary A) : A) : A) - 1) := by abel
+      rw [e₁]
+      linarith [norm_sub_le ((ℜ ((S ν true : unitary A) : A) : A) - 1)
+        ((ℜ ((S ν false : unitary A) : A) : A) - 1), hb ν false, hb ν true]
+    · simp only [map_zero, ZeroMemClass.coe_zero, norm_zero]
+      positivity
+  have hdec : T - I • (η ^ 3 • current e (ContinuousLinearMap.id ℂ A) η U l) = (ℜ T : A) := by
+    rw [hJ, ← hIm]
+    nth_rw 1 [← realPart_add_I_smul_imaginaryPart T]
+    abel
+  rw [hdec]
+  exact hRe
+
+/-- **`D⋆ ∂U` and the current**: `‖D⋆ ∂U - i η² J‖ ≤ η⁻¹ d ε²`. -/
+theorem norm_plaquetteDivergence_sub_le {η : ℝ} (hη : 0 < η)
+    (U : LatticeLink X ι → unitary A) (l : LatticeLink X ι) {ε : ℝ}
+    (hS : ∀ ν b, ‖((pathHolonomy e U l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤ ε) :
+    ‖plaquetteDivergence e η U l - I • (η ^ 2 • current e (ContinuousLinearMap.id ℂ A) η U l)‖ ≤
+      η⁻¹ * (Fintype.card ι * ε ^ 2) := by
+  have h := norm_smul_plaquetteDivergence_sub_le e hη.ne' U l hS
+  have e₁ : η • plaquetteDivergence e η U l -
+      I • (η ^ 3 • current e (ContinuousLinearMap.id ℂ A) η U l) =
+      η • (plaquetteDivergence e η U l -
+        I • (η ^ 2 • current e (ContinuousLinearMap.id ℂ A) η U l)) := by
+    rw [smul_sub, smul_comm η I, smul_smul, pow_succ', mul_comm]
+  rw [e₁, norm_smul, Real.norm_of_nonneg hη.le] at h
+  rw [inv_mul_eq_div, le_div_iff₀ hη, mul_comm]
+  exact h
+
+/-- **The class with `D⋆ ∂U` is in the class with the current** (CMP 99 (1985), 75, (1.9)):
+under (1.9) for `α₀`, the current is below `α₀ (1 + d α₀) (L^j η)⁻³`. -/
+theorem mem_domainRegularSet_of_plaquetteDivergence {η : ℝ} (hη : 0 < η) {L k : ℕ} (hL : 1 ≤ L)
+    {Ω : ℕ → Set X} {α₀ : ℝ} (hα₀ : 0 ≤ α₀) {U : LatticeLink X ι → unitary A}
+    (hp : ∀ j ≤ k, ∀ p : LatticePlaquette X ι, p.IsOn e (Ω j) →
+      ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2)
+    (hD : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) →
+      ‖plaquetteDivergence e η U l‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2 * ((L : ℝ) ^ j * η)⁻¹)
+    (hS : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) → ∀ ν b,
+      ‖((pathHolonomy e U l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤
+        α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2) :
+    U ∈ domainRegularSet e (ContinuousLinearMap.id ℂ A) η L k Ω
+      (α₀ * (1 + Fintype.card ι * α₀)) := by
+  intro j hj
+  set q : ℝ := ((L : ℝ) ^ j)⁻¹ with hq
+  have hL1 : (1 : ℝ) ≤ (L : ℝ) ^ j := one_le_pow₀ (by exact_mod_cast hL)
+  have hq0 : 0 < q := inv_pos.2 (lt_of_lt_of_le one_pos hL1)
+  have hq1 : q ≤ 1 := inv_le_one_of_one_le₀ hL1
+  have hd : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
+  have hdα : 0 ≤ (Fintype.card ι : ℝ) * α₀ := mul_nonneg hd hα₀
+  refine ⟨fun p hpj ↦ (hp j hj p hpj).trans_le ?_, fun l hl ↦ ?_⟩
+  · have : α₀ * q ^ 2 ≤ α₀ * (1 + Fintype.card ι * α₀) * q ^ 2 := by
+      have h1 : α₀ ≤ α₀ * (1 + Fintype.card ι * α₀) := by nlinarith
+      exact mul_le_mul_of_nonneg_right h1 (sq_nonneg q)
+    exact this
+  · have hb := norm_plaquetteDivergence_sub_le e hη U l (hS j hj l hl)
+    have hDl := hD j hj l hl
+    rw [show ((L : ℝ) ^ j * η)⁻¹ = q * η⁻¹ by rw [mul_inv]] at hDl ⊢
+    set J := current e (ContinuousLinearMap.id ℂ A) η U l
+    set D := plaquetteDivergence e η U l
+    have hIJ : ‖I • (η ^ 2 • J)‖ = η ^ 2 * ‖J‖ := by
+      rw [norm_smul, Complex.norm_I, one_mul, norm_smul, Real.norm_of_nonneg (by positivity)]
+    have htri : η ^ 2 * ‖J‖ ≤ ‖D‖ + η⁻¹ * (Fintype.card ι * (α₀ * q ^ 2) ^ 2) := by
+      rw [← hIJ]
+      have := norm_sub_le D (D - I • (η ^ 2 • J))
+      rw [sub_sub_cancel] at this
+      linarith
+    -- the scales
+    have hηi : 0 < η⁻¹ := inv_pos.2 hη
+    have key : η⁻¹ * (Fintype.card ι * (α₀ * q ^ 2) ^ 2) ≤
+        Fintype.card ι * α₀ * (α₀ * q ^ 2 * (q * η⁻¹)) := by
+      have hq3 : q ^ 4 ≤ q ^ 3 := pow_le_pow_of_le_one hq0.le hq1 (by norm_num)
+      have : η⁻¹ * (Fintype.card ι * (α₀ * q ^ 2) ^ 2) =
+          (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 4 := by ring
+      rw [this]
+      have h2 : (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 4 ≤ (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 3 :=
+        mul_le_mul_of_nonneg_left hq3 (by positivity)
+      linarith [show (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 3 =
+        Fintype.card ι * α₀ * (α₀ * q ^ 2 * (q * η⁻¹)) by ring]
+    have hlt : η ^ 2 * ‖J‖ < α₀ * (1 + Fintype.card ι * α₀) * (q * η⁻¹) ^ 3 * η ^ 2 := by
+      have e₂ : α₀ * (1 + Fintype.card ι * α₀) * (q * η⁻¹) ^ 3 * η ^ 2 =
+          α₀ * q ^ 2 * (q * η⁻¹) + Fintype.card ι * α₀ * (α₀ * q ^ 2 * (q * η⁻¹)) := by
+        field_simp
+      rw [e₂]
+      linarith
+    have hη2 : 0 < η ^ 2 := by positivity
+    nlinarith
+
+/-- **The class with the current is in the class with `D⋆ ∂U`** (CMP 99 (1985), 75, (1.9)): in
+`𝔘_k({Ω_j}, α₀)` with the current, `‖D⋆ ∂U‖ < α₀ (1 + d α₀) L^{-2j} (L^j η)⁻¹`. -/
+theorem norm_plaquetteDivergence_lt_of_mem_domainRegularSet {η : ℝ} (hη : 0 < η) {L k : ℕ}
+    (hL : 1 ≤ L) {Ω : ℕ → Set X} {α₀ : ℝ} {U : LatticeLink X ι → unitary A}
+    (hU : U ∈ domainRegularSet e (ContinuousLinearMap.id ℂ A) η L k Ω α₀)
+    (hS : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) → ∀ ν b,
+      ‖((pathHolonomy e U l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤
+        α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2)
+    {j : ℕ} (hj : j ≤ k) {l : LatticeLink X ι} (hl : l.Meets e (Ω j)) :
+    ‖plaquetteDivergence e η U l‖ <
+      α₀ * (1 + Fintype.card ι * α₀) * ((L : ℝ) ^ j)⁻¹ ^ 2 * ((L : ℝ) ^ j * η)⁻¹ := by
+  set q : ℝ := ((L : ℝ) ^ j)⁻¹ with hq
+  have hL1 : (1 : ℝ) ≤ (L : ℝ) ^ j := one_le_pow₀ (by exact_mod_cast hL)
+  have hq0 : 0 < q := inv_pos.2 (lt_of_lt_of_le one_pos hL1)
+  have hq1 : q ≤ 1 := inv_le_one_of_one_le₀ hL1
+  have hb := norm_plaquetteDivergence_sub_le e hη U l (hS j hj l hl)
+  have hJ := (hU j hj).2 l hl
+  rw [show ((L : ℝ) ^ j * η)⁻¹ = q * η⁻¹ by rw [mul_inv]] at hJ ⊢
+  set J := current e (ContinuousLinearMap.id ℂ A) η U l
+  set D := plaquetteDivergence e η U l
+  have hIJ : ‖I • (η ^ 2 • J)‖ = η ^ 2 * ‖J‖ := by
+    rw [norm_smul, Complex.norm_I, one_mul, norm_smul, Real.norm_of_nonneg (by positivity)]
+  have htri : ‖D‖ ≤ η ^ 2 * ‖J‖ + η⁻¹ * (Fintype.card ι * (α₀ * q ^ 2) ^ 2) := by
+    rw [← hIJ]
+    have := norm_add_le (D - I • (η ^ 2 • J)) (I • (η ^ 2 • J))
+    rw [sub_add_cancel] at this
+    linarith
+  have hηi : 0 < η⁻¹ := inv_pos.2 hη
+  have hd : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
+  have key : η⁻¹ * (Fintype.card ι * (α₀ * q ^ 2) ^ 2) ≤
+      Fintype.card ι * α₀ * (α₀ * q ^ 2 * (q * η⁻¹)) := by
+    have hq3 : q ^ 4 ≤ q ^ 3 := pow_le_pow_of_le_one hq0.le hq1 (by norm_num)
+    have h2 : (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 4 ≤ (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 3 :=
+      mul_le_mul_of_nonneg_left hq3 (by positivity)
+    have e₁ : η⁻¹ * (Fintype.card ι * (α₀ * q ^ 2) ^ 2) =
+        (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 4 := by ring
+    have e₂ : (Fintype.card ι * α₀ ^ 2 * η⁻¹) * q ^ 3 =
+        Fintype.card ι * α₀ * (α₀ * q ^ 2 * (q * η⁻¹)) := by ring
+    linarith
+  have hη2 : 0 < η ^ 2 := by positivity
+  have hJ' : η ^ 2 * ‖J‖ < α₀ * q ^ 2 * (q * η⁻¹) := by
+    have := mul_lt_mul_of_pos_left hJ hη2
+    have e₃ : η ^ 2 * (α₀ * (q * η⁻¹) ^ 3) = α₀ * q ^ 2 * (q * η⁻¹) := by
+      field_simp
+    linarith
+  have e₄ : α₀ * (1 + Fintype.card ι * α₀) * q ^ 2 * (q * η⁻¹) =
+      α₀ * q ^ 2 * (q * η⁻¹) + Fintype.card ι * α₀ * (α₀ * q ^ 2 * (q * η⁻¹)) := by ring
+  linarith
+
+end Divergence
 
 end LatticeGauge
