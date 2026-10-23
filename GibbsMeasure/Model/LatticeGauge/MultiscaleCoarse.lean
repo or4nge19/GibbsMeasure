@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreen
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
 
 /-!
 # The coarse operators `Q' G' Q'*` and `Q' G'² Q'*`: Theorem 3.2
@@ -989,14 +990,6 @@ section CornerLower
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ} {o : List ι}
   {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
-
-/-- `⟨f, A G Aᴴ f⟩ = ⟨Aᴴ f, G Aᴴ f⟩`. -/
-theorem star_dotProduct_mul_mul_conjTranspose_mulVec {α β : Type*} [Fintype α] [Fintype β]
-    (A : Matrix α β ℂ) (G : Matrix β β ℂ) (f : α → ℂ) :
-    star f ⬝ᵥ ((A * G * Aᴴ) *ᵥ f) = star (Aᴴ *ᵥ f) ⬝ᵥ (G *ᵥ (Aᴴ *ᵥ f)) := by
-  rw [show (A * G * Aᴴ) *ᵥ f = A *ᵥ (G *ᵥ (Aᴴ *ᵥ f)) by
-    rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc], dotProduct_mulVec, star_mulVec,
-    conjTranspose_conjTranspose]
 
 /-- The extension by zero of a coarse field to all sites with a colour. -/
 noncomputable def cornerExtend (S : Finset (ι → ZMod n)) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
