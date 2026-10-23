@@ -30,7 +30,8 @@ public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.PlaneShiftDo
    gives the outer identity and its error in the tilted law (`norm_tilted_sub_sum_outer_le`).
 
 The assembled steps are `exists_lowestPlane_step` and `exists_highestPlane_step` ([LP1, §8.3],
-the latter with the downward maps and `CubicalCochain.add_codiff_coboundary_planeShiftDown_eq_zero`):
+the latter with the downward maps and
+`CubicalCochain.add_codiff_coboundary_planeShiftDown_eq_zero`):
 the elimination of the lowest (highest) plane with the error [LP1, eq:diag-outer-error] bounded by
 any bounds `Bₐ` of the outer polynomials in the tilted law, the place where the a priori bound
 [LP1, eq:diag-polynomial-apriori] enters.
