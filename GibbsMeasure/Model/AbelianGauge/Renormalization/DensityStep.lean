@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockPenalty
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.MonomialSubstitution
 
 /-!
 # The determinant normalization and the first chamber vertex
@@ -36,8 +37,12 @@ involution of the last bond. Its coefficient norm is at most `|ν| #S K δ w₁ 
 size of `e^{iqZ} - 1`; for the cube of side `M` with `ν = 1/48`, `#S = 48 M³` and
 `K = 12(1 + ρ)` this is [NL1, eq:rg-step-first-vertex-bound].
 
+The vertex is invariant under real gauges, which act on the generators over a photon site by
+opposite phases on the barred and unbarred legs (`map_monomialSubst_firstVertex`).
+
 Not formalized here: the exact density identity [NL1, prop:rg-step-density-identity], whose
-Gaussian core is `ExteriorAlgebra.blockIntegration_eq`, and the symmetries of the vertex.
+Gaussian core is `ExteriorAlgebra.blockIntegration_eq`, and the lattice, charge-conjugation and
+reality symmetries of the vertex (they need the spin intertwiners of the hopping block `M₃`).
 
 ## References
 
@@ -303,6 +308,29 @@ theorem weightedCoeffNorm_firstVertex_le [Fintype G] {wt : G → ℝ} (hwt : 0 �
     _ = ‖ν‖ * #S * K * δ * (w₁ * (w₁ + w₂)) := by
         rw [Finset.sum_const, nsmul_eq_mul, norm_div, Complex.norm_ofNat]
         ring
+
+omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s] in
+/-- A monomial substitution with the identity permutation multiplies each generator by its
+phase. -/
+theorem map_monomialSubst_refl_gen [Finite G] (lam : G → ℂ) (g : G) :
+    map (monomialSubst (Equiv.refl G) lam) (gen g) = lam g • gen g := by
+  rw [gen, map_apply_ι, ← Pi.basisFun_apply, monomialSubst_basisFun, map_smul]
+  rfl
+
+omit [DecidableEq X] [Fintype X] in
+/-- **The real-gauge invariance of the first vertex** ([NL1, eq:rg-step-first-vertex-symmetries],
+second line): a gauge acting on the generators by the phase `θ(c)` of the first photon site on
+`ψ` and `χ` and by `θ'(c) = θ(c)⁻¹` on `ψ̄` and `χ̄` fixes the vertex, every term pairing a barred
+and an unbarred generator over the same first site. -/
+theorem map_monomialSubst_firstVertex [Finite G] {θ θ' : X → ℂ} (hθ : ∀ c, θ' c * θ c = 1)
+    (lam : G → ℂ) (hψ : ∀ x β, lam (ψ (x, β)) = θ x.1) (hχ : ∀ x β, lam (χ (x, β)) = θ x.1)
+    (hψb : ∀ x α, lam (ψb (x, α)) = θ' x.1) (hχb : ∀ x α, lam (χb (x, α)) = θ' x.1) (ν : ℂ)
+    (v : CubicalCell X (Fin (n + 1)) 1 → Circle) (S : Finset (X × SignedPerm (Fin (n + 1)))) :
+    map (monomialSubst (Equiv.refl G) lam) (firstVertex p γ w ρ ψ ψb χ χb ν v S) =
+      firstVertex p γ w ρ ψ ψb χ χb ν v S := by
+  have hθ' (c : X) : θ c * θ' c = 1 := by rw [mul_comm]; exact hθ c
+  simp only [firstVertex, map_smul, map_sum, map_add, map_mul, map_monomialSubst_refl_gen, hψ,
+    hχ, hψb, hχb, ← smul_add, mul_smul_comm, smul_mul_assoc, smul_smul, hθ', mul_one]
 
 end Vertex
 
