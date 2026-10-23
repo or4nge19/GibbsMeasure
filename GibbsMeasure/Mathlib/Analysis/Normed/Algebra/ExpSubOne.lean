@@ -16,7 +16,9 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
   Banach algebras are real ones through `NormedAlgebra.complexToReal`).
 * `NormedSpace.norm_exp_sub_one_le_two_mul`: `‖exp x - 1‖ ≤ 2 ‖x‖` for `‖x‖ ≤ 1`.
 * `NormedSpace.norm_exp_sub_one_sub_le`: `‖exp x - 1 - x‖ ≤ e^{‖x‖} - 1 - ‖x‖`; for products,
-  `NormedSpace.norm_prod_exp_sub_one_sub_sum_le`: `‖∏ exp xᵢ - 1 - ∑ xᵢ‖ ≤ e^{σ} - 1 - σ`.
+  `NormedSpace.norm_prod_exp_sub_one_sub_sum_le`: `‖∏ exp xᵢ - 1 - ∑ xᵢ‖ ≤ e^{σ} - 1 - σ`; to the
+  next order, `NormedSpace.norm_exp_sub_one_sub_sub_le`: `‖exp x - 1 - x - x² / 2‖ ≤ e^{‖x‖} - 1 -
+  ‖x‖ - ‖x‖² / 2` (for products, `List.norm_prod_exp_sub_taylor_le` in `Exponential/ListProd`).
 * `NormedSpace.exp_mem_of_isClosed`: the exponential of an element of a closed complex subalgebra
   lies in it.
 * `NormedSpace.expSubOneTaylor N x = ∑_{j=1}^{N} x^j / j!`, the Taylor polynomial of `exp x - 1`:
@@ -58,6 +60,23 @@ theorem norm_exp_sub_one_sub_le (x : 𝔸) : ‖exp x - 1 - x‖ ≤ Real.exp �
     simp [sum_range_succ]
   rw [h0, sub_add_eq_sub_sub] at hs
   rw [h0', ← congrFun Real.exp_eq_exp_ℝ ‖x‖, sub_add_eq_sub_sub] at hr
+  refine hs.norm_le_of_bounded hr fun n => ?_
+  rw [norm_smul, smul_eq_mul, Real.norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left (norm_pow_le' x (by omega)) (by positivity)
+
+/-- **The exponential to third order**:
+`‖exp x - 1 - x - x² / 2‖ ≤ e^{‖x‖} - 1 - ‖x‖ - ‖x‖² / 2`. -/
+theorem norm_exp_sub_one_sub_sub_le (x : 𝔸) :
+    ‖exp x - 1 - x - (2 : ℝ)⁻¹ • (x * x)‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖ - ‖x‖ ^ 2 / 2 := by
+  have hs := (hasSum_nat_add_iff' 3).2 (exp_series_hasSum_exp' (𝕂 := ℝ) x)
+  have hr := (hasSum_nat_add_iff' 3).2 (exp_series_hasSum_exp' (𝕂 := ℝ) ‖x‖)
+  have h0 : ∑ i ∈ range 3, ((i.factorial : ℝ)⁻¹ • x ^ i) = 1 + x + (2 : ℝ)⁻¹ • (x * x) := by
+    simp [sum_range_succ, pow_two]
+  have h0' : ∑ i ∈ range 3, ((i.factorial : ℝ)⁻¹ • ‖x‖ ^ i) = 1 + ‖x‖ + ‖x‖ ^ 2 / 2 := by
+    simp [sum_range_succ]
+    ring
+  rw [h0, sub_add_eq_sub_sub, sub_add_eq_sub_sub] at hs
+  rw [h0', ← congrFun Real.exp_eq_exp_ℝ ‖x‖, sub_add_eq_sub_sub, sub_add_eq_sub_sub] at hr
   refine hs.norm_le_of_bounded hr fun n => ?_
   rw [norm_smul, smul_eq_mul, Real.norm_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_left (norm_pow_le' x (by omega)) (by positivity)

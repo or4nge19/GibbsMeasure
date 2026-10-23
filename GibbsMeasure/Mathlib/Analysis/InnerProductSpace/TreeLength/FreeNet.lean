@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 
 /-!
 # Free networks versus networks inside the cubes
@@ -69,7 +70,7 @@ theorem card_le_three_pow_mul_torusFreeTreeLength_add_one (X : Finset (ι → ZM
 `d(X) + 1 ≤ 3ᵈ (d_free(X) + 1)`. -/
 theorem torusTreeLength_add_one_le_three_pow_mul_torusFreeTreeLength_add_one
     [DecidableEq ι] {X : Finset (ι → ZMod N)}
-    (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hX : ((cubeWallGraph ι (ZMod N)).induce
       (X : Set (ι → ZMod N))).Connected) :
     torusTreeLength N X + 1 ≤ 3 ^ Fintype.card ι * (torusFreeTreeLength N X + 1) :=
   (torusTreeLength_add_one_le_card hX).trans (card_le_three_pow_mul_torusFreeTreeLength_add_one X)

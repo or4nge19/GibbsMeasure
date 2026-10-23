@@ -1058,3 +1058,13 @@ public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticRegulator
 public import GibbsMeasure.Model.LatticeGauge.TorusPolarization
 public import GibbsMeasure.Model.LatticeGauge.TorusProperTime
 public import GibbsMeasure.Model.LatticeGauge.CoarsePolarization
+public import GibbsMeasure.Model.LatticeGauge.DomainSequence
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.LinearizingChange
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingIntegral
+public import GibbsMeasure.Model.LatticeGauge.AxialEstimateBackground
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Euclidean
+public import GibbsMeasure.Model.LatticeGauge.BackgroundExpansion
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacementCoeff
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Reconstruction
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.DensityStep

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpSubOne
 
 /-!
 # The second derivative of a product of exponentials
@@ -25,6 +26,8 @@ For `x₁, …, xₘ` in a complete normed `ℝ`-algebra `𝔸`, let `f(t) = exp
 * `List.hasDerivAt_expProdDeriv_zero`: `f'` has derivative `List.expProdDeriv₂ X` at `0`;
   `List.deriv_deriv_expProd_zero`: `f''(0) = List.expProdDeriv₂ X`.
 * `List.trace_expProdDeriv₂`: `τ (f''(0)) = τ ((∑ xᵢ)²)` for a trace `τ`.
+* `List.norm_prod_exp_sub_taylor_le`: **Taylor's formula to second order**,
+  `‖f(1) - 1 - ∑ xᵢ - f''(0) / 2‖ ≤ e^{σ} - 1 - σ - σ² / 2`, `σ = ∑ ‖xᵢ‖`.
 
 This is the second-order part of the Baker–Campbell–Hausdorff expansion of a product of
 exponentials, used for the Hessian of a lattice gauge action at the trivial field. Searched:
@@ -117,6 +120,65 @@ theorem deriv_expProd (X : List 𝔸) : deriv (expProd X) = expProdDeriv X :=
 theorem deriv_deriv_expProd_zero (X : List 𝔸) :
     deriv (deriv (expProd X)) 0 = expProdDeriv₂ X := by
   rw [deriv_expProd, (hasDerivAt_expProdDeriv_zero X).deriv]
+
+/-- **A product of exponentials to second order**: for a list `x₁, …, x_m`,
+`‖exp x₁ ⋯ exp x_m - 1 - ∑ xᵢ - f''(0) / 2‖ ≤ e^{σ} - 1 - σ - σ² / 2`, `σ = ∑ ‖xᵢ‖`,
+`f''(0) = ∑ xᵢ² + 2 ∑_{i<j} xᵢ xⱼ` (`expProdDeriv₂`). -/
+theorem norm_prod_exp_sub_taylor_le (X : List 𝔸) :
+    ‖(X.map exp).prod - 1 - X.sum - (2 : ℝ)⁻¹ • expProdDeriv₂ X‖ ≤
+      Real.exp (X.map (‖·‖)).sum - 1 - (X.map (‖·‖)).sum - (X.map (‖·‖)).sum ^ 2 / 2 := by
+  induction X with
+  | nil => simp [expProdDeriv₂]
+  | cons a X ih =>
+    simp only [map_cons, prod_cons, sum_cons]
+    set Q := (X.map exp).prod
+    set S := X.sum
+    set T := expProdDeriv₂ X
+    set σ := (X.map (‖·‖)).sum
+    have h₁ := NormedSpace.norm_prod_exp_sub_one_sub_sum_le X
+    have hQ1 : ‖Q - 1‖ ≤ Real.exp σ - 1 := by
+      have hS : ‖S‖ ≤ σ := by
+        clear ih h₁
+        induction X with
+        | nil => simp [S, σ]
+        | cons b X ih' =>
+          simp only [S, σ, sum_cons, map_cons]
+          exact (norm_add_le _ _).trans (add_le_add le_rfl ih')
+      calc ‖Q - 1‖ = ‖(Q - 1 - S) + S‖ := by rw [sub_add_cancel]
+        _ ≤ ‖Q - 1 - S‖ + ‖S‖ := norm_add_le _ _
+        _ ≤ (Real.exp σ - 1 - σ) + σ := add_le_add h₁ hS
+        _ = Real.exp σ - 1 := by ring
+    have e : exp a * Q - 1 - (a + S) - (2 : ℝ)⁻¹ • expProdDeriv₂ (a :: X) =
+        (exp a - 1 - a - (2 : ℝ)⁻¹ • (a * a)) + (exp a - 1 - a - (2 : ℝ)⁻¹ • (a * a)) * (Q - 1) +
+          (Q - 1 - S - (2 : ℝ)⁻¹ • T) + a * (Q - 1 - S) + (2 : ℝ)⁻¹ • (a * a * (Q - 1)) := by
+      have h2 : (2 : ℝ)⁻¹ • (a * S + a * S) = a * S := by
+        rw [← two_smul ℝ (a * S), smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+      rw [show expProdDeriv₂ (a :: X) = a * a + (a * S + a * S) + T from rfl, smul_add,
+        smul_add, h2]
+      simp only [mul_sub, sub_mul, mul_one, one_mul, smul_mul_assoc, smul_sub]
+      abel
+    have ha := NormedSpace.norm_exp_sub_one_sub_sub_le a
+    have h0 : 0 ≤ Real.exp ‖a‖ - 1 - ‖a‖ - ‖a‖ ^ 2 / 2 := ha.trans' (norm_nonneg _)
+    rw [e, Real.exp_add]
+    calc ‖(exp a - 1 - a - (2 : ℝ)⁻¹ • (a * a)) +
+          (exp a - 1 - a - (2 : ℝ)⁻¹ • (a * a)) * (Q - 1) + (Q - 1 - S - (2 : ℝ)⁻¹ • T) +
+          a * (Q - 1 - S) + (2 : ℝ)⁻¹ • (a * a * (Q - 1))‖
+        ≤ ‖exp a - 1 - a - (2 : ℝ)⁻¹ • (a * a)‖ +
+            ‖exp a - 1 - a - (2 : ℝ)⁻¹ • (a * a)‖ * ‖Q - 1‖ + ‖Q - 1 - S - (2 : ℝ)⁻¹ • T‖ +
+            ‖a‖ * ‖Q - 1 - S‖ + (2 : ℝ)⁻¹ * (‖a‖ * ‖a‖ * ‖Q - 1‖) := by
+          refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
+            ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add le_rfl
+              (norm_mul_le _ _))) le_rfl)) (norm_mul_le _ _))) ?_)
+          rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
+          gcongr
+          exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _)
+            (norm_nonneg _))
+      _ ≤ (Real.exp ‖a‖ - 1 - ‖a‖ - ‖a‖ ^ 2 / 2) +
+            (Real.exp ‖a‖ - 1 - ‖a‖ - ‖a‖ ^ 2 / 2) * (Real.exp σ - 1) +
+            (Real.exp σ - 1 - σ - σ ^ 2 / 2) + ‖a‖ * (Real.exp σ - 1 - σ) +
+            (2 : ℝ)⁻¹ * (‖a‖ * ‖a‖ * (Real.exp σ - 1)) := by
+          gcongr
+      _ = Real.exp ‖a‖ * Real.exp σ - 1 - (‖a‖ + σ) - (‖a‖ + σ) ^ 2 / 2 := by ring
 
 end Deriv
 
