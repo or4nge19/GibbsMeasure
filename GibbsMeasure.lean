@@ -1177,3 +1177,6 @@ public import GibbsMeasure.Model.ChamberDirac.LogSymbol
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.HalfSlabRelabel
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberFold
 public import GibbsMeasure.Model.AbelianGauge.SlabLayer
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.PlaneShiftDown
+public import GibbsMeasure.Model.AbelianGauge.ChargeSelection
+public import GibbsMeasure.Model.AbelianGauge.LowestPlane
