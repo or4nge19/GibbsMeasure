@@ -1366,7 +1366,7 @@ theorem sum_norm_averageOn_conjTranspose_mulVec_sq_le (hgeom : IsMultiscaleGeome
       calc #(T c) ≤ #(univ : Finset κ) := Finset.card_le_card_of_injOn (fun i ↦ i.1.2)
             (fun _ _ ↦ Finset.mem_univ _) fun i hi j hj hij ↦ by
               simp only [T, Finset.coe_filter, Finset.mem_univ, true_and,
-                Set.mem_setOf_eq] at hi hj
+                Set.mem_ofPred_eq] at hi hj
               exact Subtype.ext (Prod.ext (hi.trans hj.symm) hij)
         _ = m := Finset.card_univ
     exact_mod_cast this
