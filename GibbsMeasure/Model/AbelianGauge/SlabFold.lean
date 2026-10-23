@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.SlabTrace
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.VertexIndicator
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.Gram
 public import GibbsMeasure.Specification.ReflectionPositivity.TraceHolder
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.ScalarMultiplication
 
 /-!
 # Reflected slabs, the fold identity and the slab Hölder inequality
@@ -34,9 +35,11 @@ identity: `norm_integral_trace_pow_le_prod_fold`).
 A measure-preserving relabeling of the mirror slices and of the interior variables which carries
 closed slabs to closed slabs conjugates the slab operators (`slabOp_covariant`); for the spatial
 translations of the slices this is the translation rule `𝔖[τ_v G] = V_v 𝔖[G] V_v⁻¹` of
-[LP] `eq:slab-operator-rules` (`slabOp_translate`). The relabeling of the fermion modes under a
-translation, with the reordering signs `s_v(I)`, enters through the mode equivalence `π` of
-`slabOp_covariant` only up to these signs; the signed version is not formalized here.
+[LP] `eq:slab-operator-rules` (`slabOp_translate`). With unimodular mode phases `σ` — the
+reordering signs `s_v(I)` of the relabeled fermion modes
+(`ExteriorAlgebra.slabFermionMatrix_map_relabel`, `ExteriorAlgebra.relabelSign`) or a character —
+the rule is `𝔖[σ (G ∘ ψ)_{π π} σ̄] = M_σ V 𝔖[G] V⁻¹ M_σ̄` (`slabOp_covariant_phase`, with the
+multiplication operators `modePhaseOp`).
 
 ## References
 
@@ -703,6 +706,80 @@ theorem slabOp_covariant [Finite J] (hr : 0 < r)
   convert hk using 1
   funext p
   exact slabKernel_covariant φ Φ hΦ ψ hcl hdata π G p
+
+/-- **The phases of the modes** as a multiplication operator `Φ(x, I) ↦ σ(I) Φ(x, I)` on the
+mirror space, for unimodular `σ` (the signs `s_v(I)` of [LP] `eq:slab-operator-rules`, or a
+character). -/
+noncomputable def modePhaseOp [Finite J] (σ : J → ℂ) (hσ : ∀ I, ‖σ I‖ = 1) :
+    Lp ℂ 2 (sliceMeasure e' r 1 J) →L[ℂ] Lp ℂ 2 (sliceMeasure e' r 1 J) :=
+  Lp.mulOfMemLpTop 2 _ (fun p : Configuration e' r 1 × J ↦ σ p.2)
+    (Lp.memLp_top_of_norm_le ((measurable_of_finite σ).comp measurable_snd).aestronglyMeasurable
+      (C := 1) fun p ↦ (hσ p.2).le)
+
+/-- **The translation rule with the mode signs** ([LP] `eq:slab-operator-rules`, coordinate case,
+general form): with unimodular mode phases `σ` (the reordering signs `s_v(I)` of the translated
+modes), `𝔖[σ (G ∘ ψ)_{π π} σ̄] = M_σ V 𝔖[G] V⁻¹ M_σ̄`. -/
+theorem slabOp_covariant_phase [Finite J] (hr : 0 < r)
+    (φ : Configuration e' r 1 ≃ᵐ Configuration e' r 1) (hφ : MeasurePreserving φ volume volume)
+    (Φ : SlabVar e' r L ≃ᵐ SlabVar e' r L) (hΦ : MeasurePreserving Φ (slabMeasure e' r L)
+      (slabMeasure e' r L)) {ψ : SlabData e' r L → SlabData e' r L} (hψ : Measurable ψ)
+    (hcl : ∀ x w x', IsClosedSlab e' r (φ x) (Φ w) (φ x') ↔ IsClosedSlab e' r x w x')
+    (hdata : ∀ x w x', slabData (φ x) (Φ w) (φ x') = ψ (slabData x w x')) (π : J ≃ J)
+    (σ : J → ℂ) (hσ : ∀ I, ‖σ I‖ = 1)
+    {G : SlabData e' r L → Matrix J J ℂ} (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ⊤) :
+    slabOp (fun D ↦ fun I' I ↦ σ I' * G (ψ D) (π I') (π I) * star (σ I)) =
+      modePhaseOp σ hσ ∘L ((Lp.compMeasurePreservingₗᵢ ℂ (mirrorEquiv φ π)
+        (measurePreserving_mirrorEquiv hr φ hφ π)).toContinuousLinearMap ∘L slabOp G ∘L
+      (Lp.compMeasurePreservingₗᵢ ℂ (mirrorEquiv φ π).symm
+        (measurePreserving_mirrorEquiv hr φ hφ π).symm).toContinuousLinearMap) ∘L
+      modePhaseOp (fun I ↦ star (σ I)) (fun I ↦ by rw [norm_star, hσ]) := by
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  have hg := measurePreserving_mirrorEquiv hr φ hφ π
+  set G' : SlabData e' r L → Matrix J J ℂ := fun D ↦ fun I' I ↦
+    σ I' * G (ψ D) (π I') (π I) * star (σ I) with hG'def
+  have hG' : ∀ i j, Measurable fun D ↦ G' D i j := fun i j ↦
+    (measurable_const.mul ((hG (π i) (π j)).comp hψ)).mul measurable_const
+  have habs : ∀ p, slabAbsKernel G' p =
+      slabAbsKernel (fun D ↦ (G (ψ D)).submatrix π π) p := fun p ↦ by
+    refine lintegral_congr fun w ↦ ?_
+    simp only [hG'def]
+    congr 1
+    funext w
+    rw [enorm_mul, enorm_mul, ← ofReal_norm (σ _), ← ofReal_norm (star (σ _)), norm_star, hσ, hσ,
+      ENNReal.ofReal_one, one_mul, mul_one]
+    rfl
+  have h2' : ∫⁻ p, slabAbsKernel G' p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
+    simp only [habs, slabAbsKernel_covariant φ Φ hΦ ψ hcl hdata π G]
+    have h := (hg.prod hg).lintegral_comp_emb
+      ((mirrorEquiv φ π).prodCongr (mirrorEquiv φ π)).measurableEmbedding
+      (fun p ↦ slabAbsKernel G p ^ 2)
+    change ∫⁻ p, slabAbsKernel G (Prod.map (mirrorEquiv φ π) (mirrorEquiv φ π) p) ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤
+    rw [h]
+    exact h2
+  have hk : ∀ p, slabKernel G' p = σ p.1.2 *
+      slabKernel G ((φ p.1.1, π p.1.2), (φ p.2.1, π p.2.2)) * star (σ p.2.2) := fun p ↦ by
+    rw [← slabKernel_covariant φ Φ hΦ ψ hcl hdata π G p, slabKernel, slabKernel,
+      ← integral_const_mul, ← integral_mul_const]
+    refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
+    by_cases hw : w ∈ {w | IsClosedSlab e' r p.2.1 w p.1.1}
+    · simp only [indicator_of_mem hw, hG'def, Matrix.submatrix_apply]
+    · simp only [indicator_of_notMem hw, mul_zero, zero_mul]
+  refine HasL2Kernel.unique (hasL2Kernel_slabOp hr hG' h2') ?_
+  have hV := (hasL2Kernel_slabOp hr hG h2).conj_measurePreserving (mirrorEquiv φ π) hg
+  have hR := hV.comp_mul_right (M := modePhaseOp (fun I ↦ star (σ I))
+    (fun I ↦ by rw [norm_star, hσ])) (m := fun p ↦ star (σ p.2))
+    fun f ↦ Lp.coeFn_mulOfMemLpTop _ _ f
+  have hL := hR.mul_left (M := modePhaseOp σ hσ) (m := fun p ↦ σ p.2)
+    fun f ↦ Lp.coeFn_mulOfMemLpTop _ _ f
+  convert hL using 1
+  funext p
+  rw [hk]
+  simp only [mul_assoc]
+  rfl
 
 end Covariance
 
