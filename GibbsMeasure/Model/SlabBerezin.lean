@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.SlabDirac
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Substitution
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ThickBlock
 
 /-!
 # The chamber Berezin integral with insertions as a transfer trace
@@ -32,6 +33,13 @@ integral):
 block of the lower half-slab of the slab above, `cuᵢ` the link-plane crossings with the weights
 `linkWeight` and the phases `linkPhase` of the time links, `clᵢ` the site-plane crossings with the
 weights `siteWeight`, and `Pᵢ` the closing parity after the last slab.
+
+With `2k + 4 = (K + 2)(H + 1)` the half-slabs group into `K + 2` thick slabs of `H + 1`
+half-slabs (`thickSlabEmb`), and arbitrary even insertions `X_J` of the thick slabs give
+(`berezin_exp_chamberDirac_mul_thick_eq_trace`, [LP] `eq:slab-trace`, `eq:slab-fermion-matrix`
+for slabs of several steps) `∫ e^{-ψ̄ 𝒟 ψ} ∏_J X_J = tr ∏_J (𝔗[e^{G(C_J)} X_J] cl P_J)`, with the
+thick slab fermion matrices `ExteriorAlgebra.thickSlabMatrix` of the chain matrices `C_J` of the
+half-slab blocks and the crossings inside the thick slab.
 
 ## References
 
@@ -188,5 +196,104 @@ theorem berezin_exp_chamberDirac_mul_eq_trace (he : ∀ i, e (finRotate (k + 2) 
   exact berezin_exp_pairBlocks_mul _ _ _ _ Yu Yl hYu hYl
 
 end Transport
+
+/-! ### Thick slabs -/
+
+section Thick
+
+variable {γ : Fin (n + 1) → Matrix s s ℂ} {ev : s → ℝ} (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
+  (u : CubicalCell (T × Y) (Fin (n + 1)) 1 → Circle) {K H : ℕ}
+
+variable (ev) in
+/-- **The embedding of the generators of the thick slab `J`** (`H + 1` consecutive half-slabs
+of `2k + 4 = (K + 1)(H + 1)`) into the chamber generators: the block embedding, the relabeling to
+half-slabs, the relabeling along `slabBlockEquiv` and the twist by `γ₀`. -/
+noncomputable def thickSlabEmb (hk : 2 * k + 2 + 2 = (K + 1) * (H + 1)) (J : Fin (K + 1)) :
+    ((Fin (H + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ) →ₗ[ℂ]
+      ((((T × Y) × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ) :=
+  pairMap (slabTwist ev) (slabTwist ev) ∘ₗ ((relabel (slabBlockEquiv τ s e)).toLinearMap ∘ₗ
+    ((relabel (thickEquiv (SlabIndex s n Y) hk)).toLinearMap ∘ₗ blockEmb J))
+
+/-- **The chamber Berezin integral with insertions in thick slabs as a transfer trace** ([LP]
+`eq:slab-trace` before the photon integral, slabs of several steps): grouping the `2k + 4`
+half-slabs into `K + 2` thick slabs of `H + 1` half-slabs, for even insertions `X_J` of the thick
+slabs, `∫ e^{-ψ̄ 𝒟 ψ} ∏_J X_J = tr ∏_J (𝔗[e^{G(C_J)} X_J] c_J P_J)`: the thick slab fermion
+matrices of the chain matrices `C_J` (the half-slab blocks and the crossings inside the thick
+slab), the weights of the crossing below each thick slab, and the closing parity. -/
+theorem berezin_exp_chamberDirac_mul_thick_eq_trace (hk : 2 * k + 2 + 2 = (K + 2) * (H + 1))
+    (he : ∀ i, e (finRotate (k + 2) i) + τ = e i) (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ : ℂ)) (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    (X : Fin (K + 2) → ExteriorAlgebra ℂ ((Fin (H + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ))
+    (hX : ∀ J, X J ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ ((Fin (H + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ))) :
+    berezin (Pi.basisFun ℂ _)
+        (IsNilpotent.exp (gaussianForm (chamberDirac (timeHom τ e') γ w ρ M u)) *
+          (List.ofFn fun J ↦ ExteriorAlgebra.map (thickSlabEmb τ e ev hk J) (X J)).prod) =
+      trace (List.ofFn fun J ↦ thickSlabMatrix (IsNilpotent.exp (gaussianForm (chainMatrix
+          (fun b ↦ pairBlocks
+            (fun i ↦ (lowerBlock τ e' γ w ρ M u (e ((finRotate (k + 2)).symm i)))ᴴ)
+            (fun i ↦ lowerBlock τ e' γ w ρ M u (e i)) (thickCut hk J b))
+          (fun b ↦ pairBlocks (fun i m ↦ (linkWeight w ρ ev m : ℂ) * linkPhase u (e i) m)
+            (fun _ m ↦ (siteWeight w ρ ev m : ℂ)) (thickCut hk J b)))) * X J) *
+        fockWeight (pairBlocks (fun i m ↦ (linkWeight w ρ ev m : ℂ) * linkPhase u (e i) m)
+          (fun _ m ↦ (siteWeight w ρ ev m : ℂ)) (thickCut hk J (Fin.last H))) *
+        (if J = Fin.last (K + 1) then fockParity else 1)).prod := by
+  set S := slabTwist (T := T) (Y := Y) (n := n) ev
+  set D := chamberDirac (timeHom τ e') γ w ρ M u
+  set E := slabBlockEquiv (Y := Y) (n := n) τ s e
+  set Th := thickEquiv (SlabIndex s n Y) hk
+  have hnil : ∀ A : Matrix (((T × Y) × SignedPerm (Fin (n + 1))) × s)
+      (((T × Y) × SignedPerm (Fin (n + 1))) × s) ℂ, IsNilpotent (gaussianForm A) := fun A ↦
+    isNilpotent_of_mem_exteriorPower (Pi.basisFun ℂ _) two_ne_zero
+      (gaussianForm_mem_exteriorPower A)
+  have hdet : S.det * S.det = 1 := by
+    rw [← det_mul, slabTwist_mul_self hev, det_one]
+  -- the twist
+  have hS : ∀ (J : Fin (K + 2))
+      (y : ExteriorAlgebra ℂ ((Fin (H + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ)),
+      ExteriorAlgebra.map (pairMap S S)
+      (ExteriorAlgebra.map (thickSlabEmb (Y := Y) (n := n) τ e ev hk J) y) =
+      ExteriorAlgebra.map ((relabel E).toLinearMap ∘ₗ ((relabel Th).toLinearMap ∘ₗ blockEmb J))
+        y := fun J y ↦ by
+    rw [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, thickSlabEmb, ← LinearMap.comp_assoc,
+      pairMap_slabTwist_comp_self hev, LinearMap.id_comp]
+  -- the relabeling
+  have hR : ∀ (J : Fin (K + 2))
+      (y : ExteriorAlgebra ℂ ((Fin (H + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ)),
+      ExteriorAlgebra.map (relabel E.symm).toLinearMap
+      (ExteriorAlgebra.map ((relabel E).toLinearMap ∘ₗ ((relabel Th).toLinearMap ∘ₗ blockEmb J))
+        y) = ExteriorAlgebra.map (relabel Th).toLinearMap (ExteriorAlgebra.map (blockEmb J) y) :=
+      fun J y ↦ by
+    rw [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, ← AlgHom.comp_apply,
+      ExteriorAlgebra.map_comp_map]
+    congr 2
+    refine LinearMap.ext fun x ↦ ?_
+    exact relabel_symm_apply_relabel (R := ℂ) E (relabel Th (blockEmb J x))
+  have h1 : berezin (Pi.basisFun ℂ _) (ExteriorAlgebra.map (pairMap S S)
+      (IsNilpotent.exp (gaussianForm D) * (List.ofFn fun J ↦ ExteriorAlgebra.map
+        (thickSlabEmb (Y := Y) (n := n) τ e ev hk J) (X J)).prod)) =
+      berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm D) * (List.ofFn fun J ↦
+        ExteriorAlgebra.map (thickSlabEmb (Y := Y) (n := n) τ e ev hk J) (X J)).prod) := by
+    convert berezin_map_pairMap S S _ using 1
+    convert (one_mul _).symm using 2
+    all_goals convert hdet
+  have hP : (List.ofFn fun J ↦ ExteriorAlgebra.map (relabel Th).toLinearMap
+      (ExteriorAlgebra.map (blockEmb J) (X J))).prod = ExteriorAlgebra.map (relabel Th).toLinearMap
+        (List.ofFn fun J ↦ ExteriorAlgebra.map (blockEmb J) (X J)).prod := by
+    rw [map_list_prod, List.map_ofFn]
+    rfl
+  rw [← h1, map_mul,
+    IsNilpotent.map_exp (hnil D), map_pairMap_gaussianForm, map_list_prod, List.map_ofFn]
+  simp only [Function.comp_def, hS]
+  rw [← berezin_map_relabel E.symm, map_mul,
+    IsNilpotent.map_exp (hnil (S * D * Sᵀ)), map_relabel_gaussianForm, map_list_prod,
+    List.map_ofFn]
+  simp only [Function.comp_def, hR]
+  rw [hP, reindex_slabTwist_mul_chamberDirac τ e' e w ρ M u he hγ hγγ hγ0 hev]
+  exact berezin_exp_blockMatrix_add_crossMatrix_mul_thick_eq_trace hk _ _ X hX
+
+end Thick
+
 
 end AffineSignedPerm
