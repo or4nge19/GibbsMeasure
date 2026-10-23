@@ -253,7 +253,7 @@ theorem preimage_refineTo {Ci Cs : Type*} {ci : T → Ci} {cs : T → Cs}
   ext x
   constructor
   · rintro ⟨y, hy, hxy⟩
-    show ci x ∈ Y
+    change ci x ∈ Y
     rw [← hnest y x hxy]
     exact hy
   · exact fun hx ↦ ⟨x, hx, rfl⟩
@@ -301,8 +301,7 @@ theorem torusRelativeTreeLength_self (X : Finset (ι → ZMod N)) :
 /-- **The paid anchor controls the relative torus length** (RS8 Theorem 5.2): for torus sets `A`
 and `W`, `d^rel(A ∪ W, A ∖ W) ≤ d(A)`. Every lift of `A` extends to a lift of `A ∪ W` by
 representatives of `W ∖ A`, and a network for the lift of `A` is admissible for the extension. -/
-theorem torusRelativeTreeLength_union_sdiff_le [DecidableEq ι] [NeZero N]
-    (A W : Finset (ι → ZMod N)) :
+theorem torusRelativeTreeLength_union_sdiff_le [NeZero N] (A W : Finset (ι → ZMod N)) :
     torusRelativeTreeLength N (A ∪ W) (A \ W) ≤ torusTreeLength N A := by
   refine le_torusTreeLength fun ZA hZA ↦ ?_
   -- representatives of the cells of `W` outside `A`
