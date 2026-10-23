@@ -8,6 +8,8 @@ module
 public import GibbsMeasure.Model.SlabBerezin
 public import GibbsMeasure.Model.AbelianGauge.SliceDeterminant
 public import GibbsMeasure.Model.AbelianGauge.SlabTrace
+public import GibbsMeasure.Model.AbelianGauge.ChamberFunctional
+public import GibbsMeasure.Model.AbelianGauge.FluxSector
 
 /-!
 # The slab trace of the chamber functional with Grassmann insertions
@@ -22,8 +24,9 @@ slabs, the integrand of the chamber functional is the trace of the slab integran
 
 `∫ e^{-‖F‖²/2} ∫ e^{-ψ̄ 𝒟 ψ} ∏ⱼ Yⱼ = Tr (𝔖[G₀] ⋯ 𝔖[G_{k+1}])`
 
-(`integral_berezin_exp_chamberDirac_mul_eq_tsum_inner_slabOp`), for slab integrands with
-square-integrable absolute kernels.
+(`integral_berezin_exp_chamberDirac_mul_eq_tsum_inner_slabOp`, and on the chamber functional
+`chamberFunctional_halfSlab_eq_tsum_inner_slabOp`), for slab integrands with measurable entries
+and square-integrable absolute kernels.
 
 ## References
 
@@ -232,5 +235,57 @@ theorem integral_berezin_exp_chamberDirac_mul_eq_tsum_inner_slabOp (hr : 0 < r) 
   simp only [exp_mul_berezin_exp_chamberDirac_mul_eq_trace τ e' e he hγ hγγ hγ0 hev w ρ M bgs t₀
     Yu Yl hYu hYl]
   exact integral_trace_eq_tsum_inner_slabOp (τ := τ) (L := 0) hr (fun _ l ↦ l.elim0) he₂ hG h2 b
+
+omit [DecidableEq T] [DecidableEq Y] [Fintype T] [Fintype Y] in
+theorem linkField_configurationCongr {X ι : Type*} [AddCommGroup X] [LinearOrder ι] [Fintype ι]
+    {e₁ e₂ : ι → X} (h : e₁ = e₂) (c : Configuration e₁ r 1) :
+    linkField (configurationCongr r 1 h c) = linkField c := by
+  subst h
+  rfl
+
+open scoped InnerProductSpace in
+/-- **[LP] `eq:slab-trace` with Grassmann insertions on the chamber functional** (coordinate
+case): `Z_𝕋[∏ⱼ Yⱼ] = Tr (𝔖[G₀] ⋯ 𝔖[G_{k+1}])` for the chamber functional on `T × Y` with the slab
+background, the insertions `Yu i`, `Yl i` of the slab data in the half-slabs, and the slab
+integrands `chamberSlabIntegrand` with measurable entries and square-integrable absolute
+kernels. -/
+theorem chamberFunctional_halfSlab_eq_tsum_inner_slabOp (hr : 0 < r) {k : ℕ}
+    (e : Fin (k + 2) ≃ T) (he : ∀ i, e (finRotate (k + 2) i) + τ = e i)
+    {γ : Fin (n + 1) → Matrix s s ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) {ev : s → ℝ}
+    (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ : ℂ)) (hev : ∀ σ, ev σ = 1 ∨ ev σ = -1)
+    (w : Fin (n + 2) → ℝ) (ρ M : ℝ) (bgs : CubicalCell Y (Fin n) 1 → Circle) (t₀ : T)
+    (Yu Yl : Fin (k + 2) → SlabData e' r 0 → ExteriorAlgebra ℂ (SlabIndex s n Y ×ₗ Fin 2 → ℂ))
+    (hYu : ∀ i D,
+      Yu i D ∈ CliffordAlgebra.even (0 : QuadraticForm ℂ (SlabIndex s n Y ×ₗ Fin 2 → ℂ)))
+    (hYl : ∀ i D,
+      Yl i D ∈ CliffordAlgebra.even (0 : QuadraticForm ℂ (SlabIndex s n Y ×ₗ Fin 2 → ℂ)))
+    [MeasurableSpace (Finset (SlabIndex s n Y ×ₗ Fin 2))]
+    [MeasurableSingletonClass (Finset (SlabIndex s n Y ×ₗ Fin 2))]
+    (hG : ∀ i I I', Measurable fun D ↦ chamberSlabIntegrand τ e' s γ w ρ M ev bgs
+      (if i = e.symm t₀ then -1 else 1) (if i = Fin.last (k + 1) then fockParity else 1)
+      (Yu i) (Yl i) D I I')
+    (h2 : ∀ i, ∫⁻ p, slabAbsKernel (chamberSlabIntegrand τ e' s γ w ρ M ev bgs
+      (if i = e.symm t₀ then -1 else 1) (if i = Fin.last (k + 1) then fockParity else 1)
+      (Yu i) (Yl i)) p ^ 2 ∂((sliceMeasure e' r 1 (Finset (SlabIndex s n Y ×ₗ Fin 2))).prod
+        (sliceMeasure e' r 1 (Finset (SlabIndex s n Y ×ₗ Fin 2)))) ≠ ⊤)
+    {κ : Type*} [Countable κ]
+    (b : HilbertBasis κ ℂ (MeasureTheory.Lp ℂ 2
+      (sliceMeasure e' r 1 (Finset (SlabIndex s n Y ×ₗ Fin 2))))) :
+    chamberFunctional (timeHom τ e') γ w ρ M (slabBackground bgs t₀) r (fun c ↦
+      (List.ofFn fun j ↦ ExteriorAlgebra.map (halfSlabEmb τ e ev j) (pairBlocks
+        (fun i ↦ Yu i (restrictSlab τ e' r (oneStepTimes e) i (sliceData τ e' r
+          (configurationCongr r 1 (fun_timeHom_single τ e') c))))
+        (fun i ↦ Yl i (restrictSlab τ e' r (oneStepTimes e) i (sliceData τ e' r
+          (configurationCongr r 1 (fun_timeHom_single τ e') c)))) j)).prod) =
+      ∑' j, ⟪b j, (List.ofFn fun i ↦ slabOp (chamberSlabIntegrand τ e' s γ w ρ M ev bgs
+        (if i = e.symm t₀ then -1 else 1) (if i = Fin.last (k + 1) then fockParity else 1)
+        (Yu i) (Yl i))).prod (b j)⟫_ℂ := by
+  rw [chamberFunctional_eq_integral, ← integral_berezin_exp_chamberDirac_mul_eq_tsum_inner_slabOp
+    τ e' hr e he hγ hγγ hγ0 hev w ρ M bgs t₀ Yu Yl hYu hYl hG h2 b,
+    ← integral_configurationCongr (fun_timeHom_single τ e')]
+  refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun c ↦ ?_)
+  dsimp only
+  rw [fieldStrength_configurationCongr, linkField_configurationCongr]
 
 end AbelianGauge
