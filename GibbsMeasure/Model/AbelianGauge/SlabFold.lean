@@ -31,6 +31,13 @@ alternate slabs (`foldIntegrand`), has the partition function
 inequality `|Z[G₀ ⋯ G_{2M+1}]|^{2M+2} ≤ ∏ᵢ |Z[fold Gᵢ]|` ([LP] `eq:slab-fold-holder`, second
 identity: `norm_integral_trace_pow_le_prod_fold`).
 
+A measure-preserving relabeling of the mirror slices and of the interior variables which carries
+closed slabs to closed slabs conjugates the slab operators (`slabOp_covariant`); for the spatial
+translations of the slices this is the translation rule `𝔖[τ_v G] = V_v 𝔖[G] V_v⁻¹` of
+[LP] `eq:slab-operator-rules` (`slabOp_translate`). The relabeling of the fermion modes under a
+translation, with the reordering signs `s_v(I)`, enters through the mode equivalence `π` of
+`slabOp_covariant` only up to these signs; the signed version is not formalized here.
+
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
@@ -788,6 +795,169 @@ theorem isStep_translate_iff (hr : 0 < r) (a : Y) (x x' : Configuration e' r 1)
     funext c
     have := congrFun h ⟨c.site + a, c.dirs⟩
     simpa [cellShift] using this
+
+/-- **The translation of the variables of a step.** -/
+def stepShift (a : Y) (u : (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) :
+    (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) :=
+  (cellShift a u.1, cellShift a u.2)
+
+/-- **The translation of the interior variables of a slab.** -/
+def translateSlabVar (a : Y) (w : SlabVar e' r L) : SlabVar e' r L :=
+  (stepShift a w.1, fun l ↦ (translate e' r 1 a (w.2 l).1, stepShift a (w.2 l).2))
+
+/-- **The translation of the data of a slab.** -/
+def translateSlabData (a : Y) (D : SlabData e' r L) : SlabData e' r L :=
+  (fun m ↦ translate e' r 1 a (D.1 m), fun l ↦ cellShift a (D.2.1 l),
+    fun l ↦ cellShift a (D.2.2 l))
+
+omit [Fintype Y] in
+theorem slabPath_translate (a : Y) (x : Configuration e' r 1) (w : SlabVar e' r L)
+    (l : Fin (L + 1)) :
+    slabPath (translate e' r 1 a x) (translateSlabVar a w) l =
+      (translate e' r 1 a (slabPath x w l).1, stepShift a (slabPath x w l).2) := by
+  induction l using Fin.cases with
+  | zero => rfl
+  | succ l => rfl
+
+omit [Fintype Y] in
+theorem slabSlices_translate (a : Y) (x x' : Configuration e' r 1) (w : SlabVar e' r L)
+    (m : Fin (L + 2)) :
+    slabSlices (translate e' r 1 a x) (translateSlabVar a w) (translate e' r 1 a x') m =
+      translate e' r 1 a (slabSlices x w x' m) := by
+  induction m using Fin.lastCases with
+  | last => simp [slabSlices]
+  | cast l =>
+    simp only [slabSlices, Fin.snoc_castSucc]
+    rw [slabPath_translate]
+
+omit [Fintype Y] in
+/-- **A translated slab is closed if and only if the slab is.** -/
+theorem isClosedSlab_translate_iff (hr : 0 < r) (a : Y) (x x' : Configuration e' r 1)
+    (w : SlabVar e' r L) :
+    IsClosedSlab e' r (translate e' r 1 a x) (translateSlabVar a w) (translate e' r 1 a x') ↔
+      IsClosedSlab e' r x w x' := by
+  refine forall_congr' fun l ↦ ?_
+  rw [slabSlices_translate, slabSlices_translate, slabPath_translate]
+  exact isStep_translate_iff hr a _ _ _
+
+omit [Fintype Y] in
+/-- **The data of a translated slab are the translated data.** -/
+theorem slabData_translate (hr : 0 < r) (a : Y) (x x' : Configuration e' r 1)
+    (w : SlabVar e' r L) :
+    slabData (translate e' r 1 a x) (translateSlabVar a w) (translate e' r 1 a x') =
+      translateSlabData a (slabData x w x') := by
+  refine Prod.ext (funext fun m ↦ slabSlices_translate a x x' w m)
+    (Prod.ext (funext fun l ↦ ?_) (funext fun l ↦ ?_))
+  · change (fun v ↦ ((slabPath (translate e' r 1 a x) (translateSlabVar a w) l).2.1 v :
+      AddCircle r)) = _
+    rw [slabPath_translate]
+    rfl
+  · change stepField e' r (slabSlices (translate e' r 1 a x) (translateSlabVar a w)
+        (translate e' r 1 a x') l.castSucc) (slabSlices (translate e' r 1 a x)
+        (translateSlabVar a w) (translate e' r 1 a x') l.succ)
+        (slabPath (translate e' r 1 a x) (translateSlabVar a w) l).2.1
+        (slabPath (translate e' r 1 a x) (translateSlabVar a w) l).2.2 = _
+    rw [slabSlices_translate, slabSlices_translate, slabPath_translate]
+    exact stepField_translate hr a _ _ _ _
+
+omit [Fintype Y] in
+theorem measurable_cellShift (a : Y) {k : ℕ} {β : Type*} [MeasurableSpace β] :
+    Measurable (cellShift (n := n) a : (CubicalCell Y (Fin n) k → β) → _) :=
+  Measurable.of_eval fun _ ↦ measurable_pi_apply _
+
+/-- **The translations of a cubical lattice preserve a power measure on its cells.** -/
+theorem measurePreserving_cellShift (a : Y) {k : ℕ} {β : Type*} [MeasurableSpace β]
+    (μ : Measure β) [SigmaFinite μ] :
+    MeasurePreserving (cellShift (n := n) a : (CubicalCell Y (Fin n) k → β) → _)
+      (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) := by
+  let σ : CubicalCell Y (Fin n) k ≃ CubicalCell Y (Fin n) k :=
+    ⟨fun c ↦ ⟨c.site + -a, c.dirs⟩, fun c ↦ ⟨c.site + a, c.dirs⟩, fun c ↦ by simp,
+      fun c ↦ by simp⟩
+  refine (measurePreserving_piCongrLeft (fun _ ↦ μ) σ).congr (measurable_cellShift a)
+    (ae_of_all _ fun u ↦ funext fun c ↦ ?_)
+  simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply, σ, cellShift]
+
+/-- **The translation of the configurations** as a measurable equivalence. -/
+noncomputable def translateEquiv (hr : 0 < r) (a : Y) :
+    Configuration e' r 1 ≃ᵐ Configuration e' r 1 where
+  toFun := translate e' r 1 a
+  invFun := translate e' r 1 (-a)
+  left_inv := translate_neg_translate a
+  right_inv := translate_translate_neg a
+  measurable_toFun := (measurePreserving_translate hr a).measurable
+  measurable_invFun := (measurePreserving_translate hr (-a)).measurable
+
+/-- **The translation of the variables of a step** as a measurable equivalence. -/
+noncomputable def stepShiftEquiv (a : Y) :
+    (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) ≃ᵐ
+      (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) where
+  toFun := stepShift a
+  invFun := stepShift (-a)
+  left_inv u := Prod.ext (cellShift_neg_cellShift a u.1) (cellShift_neg_cellShift a u.2)
+  right_inv u := Prod.ext (cellShift_cellShift_neg a u.1) (cellShift_cellShift_neg a u.2)
+  measurable_toFun := ((measurable_cellShift a).comp measurable_fst).prodMk
+    ((measurable_cellShift a).comp measurable_snd)
+  measurable_invFun := ((measurable_cellShift (-a)).comp measurable_fst).prodMk
+    ((measurable_cellShift (-a)).comp measurable_snd)
+
+theorem measurePreserving_stepShift (a : Y) :
+    MeasurePreserving (stepShift (n := n) a) (stepMeasure Y n r) (stepMeasure Y n r) := by
+  have h2 : MeasurePreserving (cellShift (n := n) a : (CubicalCell Y (Fin n) 1 → ℤ) → _)
+      Measure.count Measure.count :=
+    measurePreserving_count_measurableEquiv
+      ⟨⟨cellShift a, cellShift (-a), cellShift_neg_cellShift a, cellShift_cellShift_neg a⟩,
+        Measurable.of_discrete, Measurable.of_discrete⟩
+  exact (measurePreserving_cellShift a (boxMeasure₁ r)).prod h2
+
+/-- **The translation of the interior variables of a slab** as a measurable equivalence. -/
+noncomputable def translateSlabVarEquiv (hr : 0 < r) (a : Y) : SlabVar e' r L ≃ᵐ SlabVar e' r L :=
+  (stepShiftEquiv a).prodCongr (MeasurableEquiv.piCongrRight fun _ ↦
+    (translateEquiv hr a).prodCongr (stepShiftEquiv a))
+
+theorem coe_translateSlabVarEquiv (hr : 0 < r) (a : Y) :
+    ⇑(translateSlabVarEquiv (e' := e') (L := L) hr a) = translateSlabVar a :=
+  rfl
+
+theorem measurePreserving_translateSlabVar (hr : 0 < r) (a : Y) :
+    MeasurePreserving (translateSlabVar (e' := e') (r := r) (L := L) a) (slabMeasure e' r L)
+      (slabMeasure e' r L) := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  have hs : SigmaFinite (stepMeasure Y n r) := inferInstance
+  exact (measurePreserving_stepShift a).prod (measurePreserving_pi _ _ fun _ ↦
+    (measurePreserving_translate hr a).prod (measurePreserving_stepShift a))
+
+omit [Fintype Y] in
+theorem measurable_translateSlabData [Finite Y] (hr : 0 < r) (a : Y) :
+    Measurable (translateSlabData (e' := e') (r := r) (L := L) a) := by
+  have := Fintype.ofFinite Y
+  have ht := (measurePreserving_translate (e := e') (k := 1) hr a).measurable
+  exact (Measurable.of_eval fun m ↦ ht.comp ((measurable_pi_apply m).comp measurable_fst)).prodMk
+    ((Measurable.of_eval fun l ↦ (measurable_cellShift a).comp
+      ((measurable_pi_apply l).comp measurable_snd.fst)).prodMk
+    (Measurable.of_eval fun l ↦ (measurable_cellShift a).comp
+      ((measurable_pi_apply l).comp measurable_snd.snd)))
+
+/-- **The translation rule** ([LP] `eq:slab-operator-rules`, `𝔖[τ_v G] = V_v 𝔖[G] V_v⁻¹`,
+coordinate case, spatial translations): the slab operator of the translated slab integrand
+`G ∘ τ_a` is the slab operator of `G` conjugated by the unitary translation `V_a` of the slice
+configurations. -/
+theorem slabOp_translate {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J] [Finite J]
+    (hr : 0 < r) (a : Y) {G : SlabData e' r L → Matrix J J ℂ}
+    (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ⊤) :
+    slabOp (fun D ↦ G (translateSlabData a D)) =
+      (Lp.compMeasurePreservingₗᵢ ℂ (mirrorEquiv (translateEquiv hr a) (Equiv.refl J))
+        (measurePreserving_mirrorEquiv hr _ (measurePreserving_translate hr a) _)
+          ).toContinuousLinearMap ∘L slabOp G ∘L
+      (Lp.compMeasurePreservingₗᵢ ℂ (mirrorEquiv (translateEquiv hr a) (Equiv.refl J)).symm
+        (measurePreserving_mirrorEquiv hr _ (measurePreserving_translate hr a) _).symm
+          ).toContinuousLinearMap := by
+  have h := slabOp_covariant hr (translateEquiv hr a) (measurePreserving_translate hr a)
+    (translateSlabVarEquiv hr a) (measurePreserving_translateSlabVar hr a)
+    (measurable_translateSlabData hr a) (fun x w x' ↦ isClosedSlab_translate_iff hr a x x' w)
+    (fun x w x' ↦ slabData_translate hr a x x' w) (Equiv.refl J) hG h2
+  simpa only [Equiv.coe_refl, Matrix.submatrix_id_id] using h
 
 end Translation
 
