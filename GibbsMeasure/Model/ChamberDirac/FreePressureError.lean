@@ -339,6 +339,101 @@ theorem hasDerivAt_logSymbol_update (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0
   rw [hWy, complexLogSymbolDeriv, Matrix.mul_smul, trace_smul, smul_eq_mul,
     nonsing_inv_eq_ringInverse]
 
+/-- The sup norm of a nonzero integer vector is attained at a coordinate. -/
+theorem exists_norm_eq_abs (c : Fin (n + 1) → ℤ) : ∃ μ, ‖c‖ = |(c μ : ℝ)| := by
+  obtain ⟨μ, -, hμ⟩ := Finset.exists_mem_eq_sup univ univ_nonempty fun i ↦ (c i).natAbs
+  refine ⟨μ, ?_⟩
+  rw [LatticeSum.norm_eq_natNorm, LatticeSum.natNorm, hμ, Nat.cast_natAbs, Int.cast_abs]
+
+/-- **The Fourier coefficients of `log 𝔡_m` decay as `e^{-κ m |c|} |c|^{-(n+1)}`** ([TP1]
+(term-heavy-log-Fourier), (term-light-log-Fourier)): `(log 𝔡_m)^(c) = (∂_μ log 𝔡_m)^(c)/(2πi c_μ)`
+with `|c_μ| = |c|` (`UnitAddTorus.mFourierCoeff_eq_mul_of_hasDerivAt`), and
+`∂_μ log 𝔡_m = 2π tr(𝒟⁻¹ ∂_μ 𝒟)` (`hasDerivAt_logSymbol_update`) has coefficients
+`O(e^{-κ m |c|} (1 + |c|)^{-n})` (`exists_norm_mFourierCoeff_complexLogSymbolDeriv_le`). -/
+theorem exists_norm_mFourierCoeff_logSymbol_le (hn : 1 ≤ n) (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ κ > 0, ∃ C, 0 ≤ C ∧ ∀ m : ℝ, 0 < m → m ≤ 1 → ∀ c : Fin (n + 1) → ℤ, c ≠ 0 →
+      ‖UnitAddTorus.mFourierCoeff (logSymbol (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m) c‖ ≤
+        C * Real.exp (-(κ * m * ‖c‖)) * ‖c‖ ^ (-((n : ℝ) + 1)) := by
+  set γ : Fin (n + 1) → Matrix (s ⊕ s) (s ⊕ s) ℂ := fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)
+  have hγ : ∀ μ, (γ μ).IsHermitian := isHermitian_fromBlocks_neg hσ
+  have hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0 := fromBlocks_neg_anticomm hσσ
+  have hw0' : ∀ i, 0 ≤ w i := fun i ↦ (hw0 i).le
+  obtain ⟨κ₀, hκ₀, hmem⟩ := exists_strip_subset_complexInvertibleDomain γ w ρ hγ hγγ hw hρ hw0
+  obtain ⟨κ, hκ, C, hdec⟩ :=
+    exists_norm_mFourierCoeff_complexLogSymbolDeriv_le γ w ρ hn hγ hγγ hw hρ hw0
+  refine ⟨κ, hκ, max C 0, le_max_right _ _, fun m hm hm1 c hc ↦ ?_⟩
+  obtain ⟨μ, hμ⟩ := exists_norm_eq_abs c
+  have hcpos : 0 < ‖c‖ := norm_pos_iff.2 hc
+  -- the logarithmic derivative on the torus
+  set Gμ : (Fin (n + 1) → ℝ) → ℂ := fun y ↦
+    complexLogSymbolDeriv γ w ρ μ ((m : ℂ), fun ν ↦ ((2 * Real.pi * y ν : ℝ) : ℂ)) with hGμdef
+  have hper : ∀ (y : Fin (n + 1) → ℝ) (k : Fin (n + 1) → ℤ),
+      Gμ (y + fun i ↦ (k i : ℝ)) = Gμ y := fun y k ↦ by
+    have e : (fun ν ↦ ((2 * Real.pi * (y + fun i ↦ (k i : ℝ)) ν : ℝ) : ℂ)) =
+        (fun ν ↦ ((2 * Real.pi * y ν : ℝ) : ℂ)) + fun ν ↦ 2 * Real.pi * (k ν : ℂ) := by
+      funext ν
+      simp only [Pi.add_apply]
+      push_cast
+      ring
+    simp only [hGμdef]
+    rw [e, complexLogSymbolDeriv_add_two_pi_mul]
+  set gμ := UnitAddTorus.descend Gμ with hgμdef
+  have hgμ : ∀ y : Fin (n + 1) → ℝ, gμ (fun ν ↦ (y ν : UnitAddCircle)) = Gμ y :=
+    UnitAddTorus.descend_coe hper
+  have hGcont : Continuous Gμ := by
+    refine (contDiffOn_complexLogSymbolDeriv γ w ρ μ (N := 0)).continuousOn.comp_continuous
+      (by fun_prop) fun y ↦ hmem m hm hm1 _ fun ν ↦ ?_
+    simp only [Complex.ofReal_im, abs_zero]
+    positivity
+  have hgcont : Continuous gμ := UnitAddTorus.continuous_descend hper hGcont
+  obtain ⟨-, hd⟩ := hdec m hm.le hm1 μ gμ hgμ
+  -- the integration by parts
+  have hibp := UnitAddTorus.mFourierCoeff_eq_mul_of_hasDerivAt μ
+    (F := fun y ↦ logSymbol γ w ρ m fun ν ↦ (y ν : UnitAddCircle))
+    (G := fun y ↦ 2 * Real.pi * Gμ y) (f := logSymbol γ w ρ m)
+    (g := fun x ↦ (2 * Real.pi : ℂ) * gμ x) (continuous_logSymbol hσ hρ.le hw0' hm)
+    (continuous_const.mul hgcont) (fun y ↦ rfl) (fun y ↦ by simp only [hgμ])
+    (fun y ↦ hasDerivAt_logSymbol_update hσ hρ.le hw0' hm μ y) c
+  have hg : UnitAddTorus.mFourierCoeff (fun x ↦ (2 * Real.pi : ℂ) * gμ x) c =
+      (2 * Real.pi : ℂ) * UnitAddTorus.mFourierCoeff gμ c := by
+    have := UnitAddTorus.mFourierCoeff_const_smul (2 * Real.pi : ℂ) gμ c
+    simpa only [smul_eq_mul] using this
+  rw [hg] at hibp
+  -- dividing by `2π c_μ`
+  have hcμ : 0 < |(c μ : ℝ)| := hμ ▸ hcpos
+  have hnorm : ‖UnitAddTorus.mFourierCoeff (logSymbol γ w ρ m) c‖ * ‖c‖ =
+      ‖UnitAddTorus.mFourierCoeff gμ c‖ := by
+    have h := congrArg norm hibp
+    simp only [norm_mul, Complex.norm_I, Complex.norm_intCast, mul_one, Complex.norm_ofNat,
+      Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos] at h
+    rw [← hμ] at h
+    have h' := mul_left_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) (h.trans
+      (by ring : 2 * Real.pi * ‖c‖ * ‖UnitAddTorus.mFourierCoeff (logSymbol γ w ρ m) c‖ =
+        2 * Real.pi * (‖UnitAddTorus.mFourierCoeff (logSymbol γ w ρ m) c‖ * ‖c‖)))
+    exact h'.symm
+  have hd' := hd c
+  rw [← hnorm] at hd'
+  -- the final bound
+  have hbd : ‖UnitAddTorus.mFourierCoeff (logSymbol γ w ρ m) c‖ ≤
+      C * Real.exp (-(κ * m * ‖c‖)) * (1 + ‖c‖) ^ (-(n : ℝ)) / ‖c‖ := by
+    rw [le_div_iff₀ hcpos]
+    exact hd'
+  refine hbd.trans ?_
+  have hrp : (1 + ‖c‖) ^ (-(n : ℝ)) ≤ ‖c‖ ^ (-(n : ℝ)) :=
+    Real.rpow_le_rpow_of_nonpos hcpos (by linarith) (by simp)
+  have hq : ‖c‖ ^ (-(n : ℝ)) / ‖c‖ = ‖c‖ ^ (-((n : ℝ) + 1)) := by
+    rw [div_eq_mul_inv, ← Real.rpow_neg_one, ← Real.rpow_add hcpos]
+    congr 1
+    ring
+  calc C * Real.exp (-(κ * m * ‖c‖)) * (1 + ‖c‖) ^ (-(n : ℝ)) / ‖c‖
+      ≤ max C 0 * Real.exp (-(κ * m * ‖c‖)) * ‖c‖ ^ (-(n : ℝ)) / ‖c‖ := by
+        gcongr
+        · exact le_max_left _ _
+    _ = max C 0 * Real.exp (-(κ * m * ‖c‖)) * ‖c‖ ^ (-((n : ℝ) + 1)) := by
+        rw [mul_div_assoc, hq]
+
 end LogSymbol
 
 end AffineSignedPerm
