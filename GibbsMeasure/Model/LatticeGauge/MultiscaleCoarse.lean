@@ -2059,4 +2059,84 @@ theorem norm_cornerGreenSq_apply_le (hgeom : IsMultiscaleGeometry L k Ω) (ha : 
 
 end SquareEntries
 
+/-! ### Theorem 3.2: the decay of `(Q' G'² Q'*)⁻¹` -/
+
+section Theorem32
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ} {o : List ι}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+
+/-- The lower bound constant of `Q' G' Q'*`: `(36^d (4 d (6 + d² ε₀²) + a))⁻¹`. -/
+noncomputable def cornerLowerConst (d : ℕ) (ε₀ a : ℝ) : ℝ :=
+  (36 ^ d * (4 * d * (6 + d ^ 2 * ε₀ ^ 2) + a))⁻¹
+
+/-- The second-order error of the Combes–Thomas estimate for `(Q' G' Q'*)⁻¹`. -/
+noncomputable def cornerInvError (d m L : ℕ) (ε₀ a γ ε ϱ ε' η : ℝ) : ℝ :=
+  (ε' / η) ^ 2 * ((1 - multiscaleError d m a γ ε)⁻¹ * Real.exp (4 * d * ε) * (m / γ)) *
+    (L : ℝ) ^ (d + 2) * (m * layerSumConst d L (ε - (d + 2) * (Real.log L / (ϱ - 1)) - ε' - η)) /
+      cornerLowerConst d ε₀ a
+
+/-- The inverse of the lower bound constant of `Q' G'² Q'*`: `(R m)²`. -/
+noncomputable def cornerSqLowerInv (d m L : ℕ) (ε₀ a γ ε ϱ ε' η : ℝ) : ℝ :=
+  ((1 - cornerInvError d m L ε₀ a γ ε ϱ ε' η)⁻¹ * L / cornerLowerConst d ε₀ a *
+    (m * layerSumConst d L (ε' - Real.log L / (ϱ - 1)))) ^ 2 * (m : ℝ) ^ 2
+
+/-- The entry constant of `Q' G'² Q'*`. -/
+noncomputable def cornerSqEntryConst (d m L : ℕ) (a γ ε ϱ : ℝ) : ℝ :=
+  ((1 - multiscaleError d m a γ ε)⁻¹ * Real.exp (4 * d * ε) * Real.sqrt m / γ) ^ 2 *
+    (L : ℝ) ^ 2 * layerSumConst d L ((ε - Real.log L / (ϱ - 1)) / 2)
+
+/-- The second-order error of the Combes–Thomas estimate for `(Q' G'² Q'*)⁻¹`. -/
+noncomputable def cornerSqInvError (d m L : ℕ) (ε₀ a γ ε ϱ ε' η ε'' η'' : ℝ) : ℝ :=
+  (ε'' / η'') ^ 2 * cornerSqEntryConst d m L a γ ε ϱ * (L : ℝ) ^ (d + 4) *
+    (m * layerSumConst d L ((ε - Real.log L / (ϱ - 1)) / 2 -
+      (d + 4) * (Real.log L / (ϱ - 1)) - ε'' - η'')) /
+    (cornerSqLowerInv d m L ε₀ a γ ε ϱ ε' η)⁻¹
+
+omit [DecidableEq κ] [NeZero n] in
+/-- **Ratios of powers of scales**: `ℓ_j^{p/2} ≤ L^p ℓ_i^{p/2} e^{p θ d(i, j)}`,
+`θ = log L / (ϱ - 1)`. -/
+theorem sqrt_layerScale_pow_le (hgeom : IsMultiscaleGeometry L k Ω) {ϱ : ℝ} (hϱ : 1 < ϱ)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j < (𝕋).dist x y)
+    (p : ℕ) (x y : ι → ZMod n) :
+    Real.sqrt (layerScale L k Ω y ^ p) ≤ (L : ℝ) ^ p * Real.sqrt (layerScale L k Ω x ^ p) *
+      Real.exp (p * (Real.log L / (ϱ - 1)) * layerDist 𝕋 (L : ℝ) k Ω x y) := by
+  have hL0 : 0 < L := hgeom.one_le
+  have hLR : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  set θ := Real.log L / (ϱ - 1)
+  have hθ : 0 ≤ θ := div_nonneg (Real.log_nonneg hLR) (by linarith)
+  set t := layerDist 𝕋 (L : ℝ) k Ω x y
+  have ht : 0 ≤ t := layerDist_nonneg (Nat.cast_nonneg L) _ _
+  have hsc := layerScale_le_mul_exp_layerDist hgeom.one_le hϱ hgeom.nested hsep x y
+  have hℓx := layerScale_pos (k := k) (Ω := Ω) hL0 x
+  have hℓy := layerScale_pos (k := k) (Ω := Ω) hL0 y
+  have hsx : Real.sqrt (layerScale L k Ω x ^ p) ^ 2 = layerScale L k Ω x ^ p :=
+    Real.sq_sqrt (by positivity)
+  have h1 : layerScale L k Ω y ^ p ≤
+      ((L : ℝ) ^ p * Real.sqrt (layerScale L k Ω x ^ p) * Real.exp (p * θ * t)) ^ 2 := by
+    have e1 : ((L : ℝ) ^ p * Real.sqrt (layerScale L k Ω x ^ p) * Real.exp (p * θ * t)) ^ 2 =
+        (L : ℝ) ^ p * (L : ℝ) ^ p * layerScale L k Ω x ^ p *
+          (Real.exp (θ * t) ^ p * Real.exp (θ * t) ^ p) := by
+      simp only [mul_pow, hsx, ← Real.exp_nat_mul, ← Real.exp_add]
+      ring_nf
+    rw [e1]
+    calc layerScale L k Ω y ^ p ≤ ((L : ℝ) * layerScale L k Ω x * Real.exp (θ * t)) ^ p :=
+          pow_le_pow_left₀ hℓy.le hsc p
+      _ = (L : ℝ) ^ p * layerScale L k Ω x ^ p * Real.exp (θ * t) ^ p := by
+          rw [mul_pow, mul_pow]
+      _ ≤ (L : ℝ) ^ p * (L : ℝ) ^ p * layerScale L k Ω x ^ p *
+            (Real.exp (θ * t) ^ p * Real.exp (θ * t) ^ p) := by
+          have hLp : 1 ≤ (L : ℝ) ^ p := one_le_pow₀ hLR
+          have hEp : 1 ≤ Real.exp (θ * t) ^ p :=
+            one_le_pow₀ (Real.one_le_exp (mul_nonneg hθ ht))
+          have : 0 ≤ (L : ℝ) ^ p * layerScale L k Ω x ^ p * Real.exp (θ * t) ^ p := by
+            positivity
+          nlinarith [mul_le_mul_of_nonneg_left hLp this, mul_le_mul_of_nonneg_left hEp this]
+  calc Real.sqrt (layerScale L k Ω y ^ p)
+      ≤ Real.sqrt (((L : ℝ) ^ p * Real.sqrt (layerScale L k Ω x ^ p) *
+          Real.exp (p * θ * t)) ^ 2) := Real.sqrt_le_sqrt h1
+    _ = _ := Real.sqrt_sq (by positivity)
+
+end Theorem32
+
 end LatticeGauge.Multiscale
