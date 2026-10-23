@@ -246,6 +246,289 @@ theorem physicalChargeCeiling_pos {e₁ h : ℝ} (he₁ : 0 < e₁) (hh : 1 ≤ 
       (one_div_pos.2 (mul_pos (Real.sqrt_pos.2 (zero_lt_one.trans_le hh))
         (Real.log_pos hh')))
 
+/-- **The physical charge ceiling has both advertised consequences.** If
+`e ≤ e_G`, then the largest running charge is at most `e₁`, and
+`e √h log h ≤ 1`. This is QEM1 `eq:constants-physical-charge`, lines 1198--1208. -/
+theorem physicalChargeCeiling_spec {e₁ h e : ℝ} (hh : 1 ≤ h)
+    (heG : e ≤ physicalChargeCeiling e₁ h) :
+    e * Real.sqrt h ≤ e₁ ∧ e * Real.sqrt h * Real.log h ≤ 1 := by
+  rw [physicalChargeCeiling] at heG
+  split_ifs at heG with h1
+  · subst h
+    simpa using heG
+  · have hh' : 1 < h := lt_of_le_of_ne hh (Ne.symm h1)
+    have hsqrt : 0 < Real.sqrt h := Real.sqrt_pos.2 (zero_lt_one.trans hh')
+    have hlog : 0 < Real.log h := Real.log_pos hh'
+    refine ⟨?_, ?_⟩
+    · calc
+        e * Real.sqrt h ≤ (e₁ / Real.sqrt h) * Real.sqrt h :=
+          mul_le_mul_of_nonneg_right (heG.trans (min_le_left _ _)) hsqrt.le
+        _ = e₁ := div_mul_cancel₀ e₁ hsqrt.ne'
+    · calc
+        e * Real.sqrt h * Real.log h
+            ≤ (1 / (Real.sqrt h * Real.log h)) *
+                (Real.sqrt h * Real.log h) := by
+              rw [mul_assoc]
+              exact mul_le_mul_of_nonneg_right (heG.trans (min_le_right _ _))
+                (mul_nonneg hsqrt.le hlog.le)
+        _ = 1 := one_div_mul_cancel (mul_ne_zero hsqrt.ne' hlog.ne')
+
+/-- **The reference-volume massive tail.** With `R* = h M r_K / L`, the scale inequalities
+`1 / L < m̄ h`, `M ≥ L²` and `r_K ≥ -log (e √h)` imply
+`exp (-m̄ R*) ≤ e √h`. This is VTM1 `eq:transfer-volume-error`, lines 1111--1119. -/
+theorem exp_neg_mass_mul_referenceScale_le {mBar h M rK L e : ℝ} (hh : 0 < h)
+    (hL : 0 < L) (he : 0 < e) (hrK : 0 ≤ rK) (hmh : 1 / L < mBar * h)
+    (hM : L ^ 2 ≤ M) (hvK : -Real.log (e * Real.sqrt h) ≤ rK) :
+    Real.exp (-(mBar * (h * M * rK / L))) ≤ e * Real.sqrt h := by
+  have hM0 : 0 ≤ M := le_trans (sq_nonneg L) hM
+  have hfactor : 0 ≤ M * rK / L := div_nonneg (mul_nonneg hM0 hrK) hL.le
+  have hfirst : (1 / L) * (M * rK / L) ≤
+      (mBar * h) * (M * rK / L) :=
+    mul_le_mul_of_nonneg_right hmh.le hfactor
+  have hsecond : rK ≤ M * rK / L ^ 2 := by
+    rw [le_div_iff₀ (sq_pos_of_pos hL)]
+    simpa [mul_comm] using mul_le_mul_of_nonneg_right hM hrK
+  have hscale : rK ≤ mBar * (h * M * rK / L) := by
+    calc
+      rK ≤ M * rK / L ^ 2 := hsecond
+      _ = (1 / L) * (M * rK / L) := by field_simp
+      _ ≤ (mBar * h) * (M * rK / L) := hfirst
+      _ = mBar * (h * M * rK / L) := by ring
+  have hsqrt : 0 < Real.sqrt h := Real.sqrt_pos.2 hh
+  calc
+    Real.exp (-(mBar * (h * M * rK / L)))
+        ≤ Real.exp (Real.log (e * Real.sqrt h)) := by
+          apply Real.exp_le_exp.mpr
+          linarith
+    _ = e * Real.sqrt h := Real.exp_log (mul_pos he hsqrt)
+
+/-- The connected-logarithm constant `c_S` in the running-charge inventory. -/
+def orderedConnectedLogConstant (κ : ℝ) : ℝ :=
+  10 ^ (5 : ℕ) * orderedVolumeConstant ^ (5 : ℕ) * orderedKZero ^ (5 : ℕ) *
+    Real.exp (6 * κ)
+
+/-- **One half-line satisfies the full running-charge inventory.** This is the explicit
+instantiation of `Real.exists_forall_ge_mul_rpow_mul_exp_neg_le` with all 26 conditions in QEM1
+`eq:constants-running-inventory`, lines 1064--1097. The four two-term conditions are obtained by
+assigning half of their common budget to each summand. -/
+theorem exists_runningChargeThreshold {ε L M Cw cGamma cC CT CB CV aPrime κ : ℝ}
+    (hε : 0 < ε) (hεmax : ε ≤ orderedEpsilon) :
+    ∃ V > 0, ∀ v ≥ V,
+      v ^ (9 : ℝ) * Real.exp (-(ε / 4) * v) ≤ 1 ∧
+      Real.exp (-(5 * ε / 2) * v) ≤ 1 / 2 ∧
+      orderedFluctuationConstant * Real.exp (-ε * v) ≤ 1 ∧
+      3 * M * Real.exp (-ε * v) ≤ 1 ∧
+      2 * Cw ^ 2 * cGamma ^ 2 * cC * Real.exp (-(ε / 4) * v) ≤ 1 ∧
+      16 * orderedVolumeConstant * cGamma * Cw * CT ^ 2 * M ^ 3 *
+          Real.exp (-(ε / 2) * v) ≤ 1 ∧
+      96 * M ^ 3 * Real.exp (-(1 / 4) * v) ≤ 1 ∧
+      32 * Cw * CT * Real.exp (-(3 * ε / 2) * v) ≤ 1 ∧
+      88 * M ^ 3 * Real.exp (-(1 / 4 - 6 * ε) * v) ≤ 1 ∧
+      112 * Cw ^ 2 * cGamma * Real.exp (-(2 * ε) * v) ≤ 3 ∧
+      orderedConnectedLogConstant κ * Real.exp (-(1 / 4 - 5 * ε) * v) ≤ 1 ∧
+      orderedConnectedLogConstant κ * L ^ 3 * Real.exp (-ε * v) ≤ 1 ∧
+      36 * orderedVolumeConstant ^ 2 * orderedKZero ^ 2 *
+          Real.exp (-(1 / 4 - 5 * ε) * v) ≤ 1 ∧
+      Real.exp (-ε * v) ≤ 1 / 4 ∧
+      3 * M * Real.exp (-(1 / 4 + ε) * v) +
+          3 * M * Real.exp (-(2 * ε) * v) ≤ 1 ∧
+      Real.exp (-(1 / 4) * v) + Real.exp (-ε * v) ≤ 1 ∧
+      160 * L ^ (1 + 3 * ε / 2) * M * Real.exp (-ε * v) ≤ 1 ∧
+      90 * orderedVolumeConstant * L * M * Real.exp (-ε * v) ≤ 1 ∧
+      9 * M * L ^ ε * Real.exp (-(2 * ε) * v) ≤ 1 ∧
+      2 * M * v * Real.exp (-ε * v) + 32 * M * Real.exp (-ε * v) ≤ 1 ∧
+      8 * CB * v ^ (19 : ℝ) * Real.exp (-(3 / 4 - 3 * ε) * v) ≤ 1 ∧
+      8 * Real.exp (-(3 / 4 - 7 * ε / 2) * v) ≤ 1 ∧
+      6 * L * Real.exp (-ε * v) ≤ 1 ∧
+      4 * CV * aPrime * Real.exp (-ε * v) ≤ 1 ∧
+      4 * Real.exp (-(1 / 4 + 2 * ε) * v) +
+          2 * Real.exp (-(3 * ε) * v) ≤ 1 ∧
+      8 * orderedReblockingConstant * L ^ 3 * cC * M ^ 3 *
+          Real.exp (-(2 * ε) * v) ≤ 1 := by
+  let A : Fin 30 → ℝ := ![
+    1, 1, orderedFluctuationConstant, 3 * M,
+    2 * Cw ^ 2 * cGamma ^ 2 * cC,
+    16 * orderedVolumeConstant * cGamma * Cw * CT ^ 2 * M ^ 3,
+    96 * M ^ 3, 32 * Cw * CT, 88 * M ^ 3, 112 * Cw ^ 2 * cGamma,
+    orderedConnectedLogConstant κ, orderedConnectedLogConstant κ * L ^ 3,
+    36 * orderedVolumeConstant ^ 2 * orderedKZero ^ 2, 1,
+    3 * M, 3 * M, 1, 1, 160 * L ^ (1 + 3 * ε / 2) * M,
+    90 * orderedVolumeConstant * L * M, 9 * M * L ^ ε, 2 * M, 32 * M,
+    8 * CB, 8, 6 * L, 4 * CV * aPrime, 4, 2,
+    8 * orderedReblockingConstant * L ^ 3 * cC * M ^ 3]
+  let d : Fin 30 → ℝ := ![
+    9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 1, 0, 19, 0, 0, 0, 0, 0, 0]
+  let rate : Fin 30 → ℝ := ![
+    ε / 4, 5 * ε / 2, ε, ε, ε / 4, ε / 2, 1 / 4, 3 * ε / 2,
+    1 / 4 - 6 * ε, 2 * ε, 1 / 4 - 5 * ε, ε, 1 / 4 - 5 * ε, ε,
+    1 / 4 + ε, 2 * ε, 1 / 4, ε, ε, ε, 2 * ε, ε, ε,
+    3 / 4 - 3 * ε, 3 / 4 - 7 * ε / 2, ε, ε, 1 / 4 + 2 * ε, 3 * ε, 2 * ε]
+  let budget : Fin 30 → ℝ := ![
+    1, 1 / 2, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1 / 4,
+    1 / 2, 1 / 2, 1 / 2, 1 / 2, 1, 1, 1, 1 / 2, 1 / 2, 1,
+    1, 1, 1, 1 / 2, 1 / 2, 1]
+  have hεbound : ε ≤ 1 / 200 := by simpa [orderedEpsilon] using hεmax
+  obtain ⟨V, hV, htail⟩ := Real.exists_forall_ge_mul_rpow_mul_exp_neg_le
+    A d rate budget (by
+      intro i
+      fin_cases i <;> dsimp [rate] <;> nlinarith [hε, hεbound]) (by
+      intro i
+      fin_cases i <;> norm_num [budget])
+  refine ⟨V, hV, fun v hv ↦ ?_⟩
+  have h := htail v hv
+  have h0 := h 0
+  have h1 := h 1
+  have h2 := h 2
+  have h3 := h 3
+  have h4 := h 4
+  have h5 := h 5
+  have h6 := h 6
+  have h7 := h 7
+  have h8 := h 8
+  have h9 := h 9
+  have h10 := h 10
+  have h11 := h 11
+  have h12 := h 12
+  have h13 := h 13
+  have h14 := h 14
+  have h15 := h 15
+  have h16 := h 16
+  have h17 := h 17
+  have h18 := h 18
+  have h19 := h 19
+  have h20 := h 20
+  have h21 := h 21
+  have h22 := h 22
+  have h23 := h 23
+  have h24 := h 24
+  have h25 := h 25
+  have h26 := h 26
+  have h27 := h 27
+  have h28 := h 28
+  have h29 := h 29
+  dsimp [A, d, rate, budget] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
+  dsimp [A, d, rate, budget] at h10 h11 h12 h13 h14 h15 h16 h17 h18 h19
+  dsimp [A, d, rate, budget] at h20 h21 h22 h23 h24 h25 h26 h27 h28 h29
+  simp only [Real.rpow_zero, one_mul, mul_one] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
+  simp only [Real.rpow_zero, one_mul, mul_one] at h10 h11 h12 h13 h14 h15 h16 h17 h18 h19
+  simp only [Real.rpow_zero, Real.rpow_one, mul_one] at h20 h21 h22 h23 h24 h25 h26 h27 h28 h29
+  have h1415 : 3 * M * Real.exp (-(1 / 4 + ε) * v) +
+      3 * M * Real.exp (-(2 * ε) * v) ≤ 1 := by linarith
+  have h1617 : Real.exp (-(1 / 4) * v) + Real.exp (-ε * v) ≤ 1 := by linarith
+  have h2122 : 2 * M * v * Real.exp (-ε * v) +
+      32 * M * Real.exp (-ε * v) ≤ 1 := by linarith
+  have h2728 : 4 * Real.exp (-(1 / 4 + 2 * ε) * v) +
+      2 * Real.exp (-(3 * ε) * v) ≤ 1 := by linarith
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
+    h1415, h1617, h18, h19, h20, h2122, h23, h24, h25, h26, h2728, h29⟩
+
+/-- **One half-line satisfies every polynomial-exponential terminal bound.** The second, third,
+fifth, eighth and ninth clauses are the terminal inventory after moving the positive exponential
+on the right to the left. The sixth clause is the common bound for the two superlinear tails, and
+the seventh is the residual twist tail. Together with the displayed geometric thresholds these
+are exactly the reductions in QEM1 lines 1126--1181. -/
+theorem exists_terminalChargeThreshold {ε L M C0 bMinus cKappa CSigma gammaSigma NStar : ℝ}
+    (hε : 0 < ε) (hεmax : ε ≤ orderedEpsilon) (hL : 1 < L) :
+    ∃ V > 0, ∀ v ≥ V,
+      8 ≤ v ∧ 31 * L + 17 ≤ v ∧ 28 ≤ 9 * v ^ (8 : ℕ) ∧
+      4 * C0 ^ 2 ≤ v ∧ 2 / (gammaSigma * M) ≤ v ∧
+      (orderedFluctuationConstant + 2) * Real.exp (-ε * v) ≤
+        (1 / 16) * (1 - L ^ (-ε / 2)) ∧
+      8 * C0 ^ 2 * (L * M) ^ 6 * bMinus⁻¹ * v ^ (12 : ℝ) *
+          Real.exp (-(ε / 2) * v) +
+        8 * C0 ^ 2 * L * (L * M) ^ 7 * v ^ (14 : ℝ) *
+          Real.exp (-(ε / 2) * v) ≤ 1 ∧
+      4 * (2 * C0 + cKappa + 5 * orderedFluctuationConstant + 6) *
+          (L * M) ^ 3 * v ^ (6 : ℝ) * Real.exp (-ε * v) ≤ 1 ∧
+      Real.exp (-(1 / 4 - 9 * ε) * v) ≤ 1 / 8 ∧
+      4 * C0 * (L * M) ^ 2 * v ^ (23 : ℝ) * Real.exp (-ε * v) ≤ 1 / 2 ∧
+      24 * (L * M) ^ 3 * v ^ (6 : ℝ) * Real.exp (-v) ≤ 1 ∧
+      CSigma * Real.exp (-v) ≤ 1 ∧
+      L ^ 3 * M * v ^ (2 : ℝ) * Real.exp (-(2 * v)) ≤ 1 ∧
+      6 * NStar * M * v ^ (3 : ℝ) * Real.exp (-(2 * v)) +
+          3 * NStar * M * v ^ (2 : ℝ) * Real.exp (-v) ≤ Real.pi ^ 2 := by
+  have hLpow : L ^ (-ε / 2) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg hL (by linarith)
+  have hbudget0 : 0 < (1 / 16 : ℝ) * (1 - L ^ (-ε / 2)) := by positivity
+  let A : Fin 11 → ℝ := ![
+    orderedFluctuationConstant + 2,
+    8 * C0 ^ 2 * (L * M) ^ 6 * bMinus⁻¹,
+    8 * C0 ^ 2 * L * (L * M) ^ 7,
+    4 * (2 * C0 + cKappa + 5 * orderedFluctuationConstant + 6) * (L * M) ^ 3,
+    1, 4 * C0 * (L * M) ^ 2, 24 * (L * M) ^ 3, CSigma,
+    L ^ 3 * M, 6 * NStar * M, 3 * NStar * M]
+  let d : Fin 11 → ℝ := ![0, 12, 14, 6, 0, 23, 6, 0, 2, 3, 2]
+  let rate : Fin 11 → ℝ := ![
+    ε, ε / 2, ε / 2, ε, 1 / 4 - 9 * ε, ε, 1, 1, 2, 2, 1]
+  let budget : Fin 11 → ℝ := ![
+    (1 / 16) * (1 - L ^ (-ε / 2)), 1 / 2, 1 / 2, 1, 1 / 8,
+    1 / 2, 1, 1, 1, Real.pi ^ 2 / 2, Real.pi ^ 2 / 2]
+  have hεbound : ε ≤ 1 / 200 := by simpa [orderedEpsilon] using hεmax
+  obtain ⟨V0, hV0, htail⟩ := Real.exists_forall_ge_mul_rpow_mul_exp_neg_le
+    A d rate budget (by
+      intro i
+      fin_cases i <;> dsimp [rate] <;> nlinarith [hε, hεbound]) (by
+      intro i
+      fin_cases i <;> dsimp [budget]
+      · exact hbudget0
+      all_goals positivity)
+  let V := max V0
+    (max 8 (max (31 * L + 17) (max (4 * C0 ^ 2) (2 / (gammaSigma * M)))))
+  refine ⟨V, hV0.trans_le (le_max_left _ _), fun v hv ↦ ?_⟩
+  have hv0 : V0 ≤ v := (le_max_left _ _).trans hv
+  have hv8 : 8 ≤ v :=
+    (le_max_left 8 _).trans ((le_max_right V0 _).trans hv)
+  have hvL : 31 * L + 17 ≤ v :=
+    (le_max_left (31 * L + 17) _).trans
+      ((le_max_right 8 _).trans ((le_max_right V0 _).trans hv))
+  have hvC : 4 * C0 ^ 2 ≤ v :=
+    (le_max_left (4 * C0 ^ 2) _).trans
+      ((le_max_right (31 * L + 17) _).trans
+        ((le_max_right 8 _).trans ((le_max_right V0 _).trans hv)))
+  have hvGamma : 2 / (gammaSigma * M) ≤ v :=
+    (le_max_right (4 * C0 ^ 2) _).trans
+      ((le_max_right (31 * L + 17) _).trans
+        ((le_max_right 8 _).trans ((le_max_right V0 _).trans hv)))
+  have hv4 : (4 : ℝ) ≤ v := by linarith
+  have hvpow : (4 : ℝ) ^ 8 ≤ v ^ 8 :=
+    pow_le_pow_left₀ (by norm_num) hv4 8
+  have hp0 : 28 ≤ 9 * v ^ (8 : ℕ) := by nlinarith
+  have h := htail v hv0
+  have h0 := h 0
+  have h1 := h 1
+  have h2 := h 2
+  have h3 := h 3
+  have h4 := h 4
+  have h5 := h 5
+  have h6 := h 6
+  have h7 := h 7
+  have h8 := h 8
+  have h9 := h 9
+  have h10 := h 10
+  dsimp [A, d, rate, budget] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+  simp only [Real.rpow_zero, mul_one, one_mul] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+  have h12 := add_le_add h1 h2
+  have h910 := add_le_add h9 h10
+  have h12' : 8 * C0 ^ 2 * (L * M) ^ 6 * bMinus⁻¹ * v ^ (12 : ℝ) *
+        Real.exp (-(ε / 2) * v) +
+      8 * C0 ^ 2 * L * (L * M) ^ 7 * v ^ (14 : ℝ) *
+        Real.exp (-(ε / 2) * v) ≤ 1 := by linarith
+  have h910' : 6 * NStar * M * v ^ (3 : ℝ) * Real.exp (-(2 * v)) +
+      3 * NStar * M * v ^ (2 : ℝ) * Real.exp (-v) ≤ Real.pi ^ 2 := by
+    calc
+      _ ≤ Real.pi ^ 2 / 2 + Real.pi ^ 2 / 2 := by
+        simpa only [neg_mul, neg_one_mul, one_mul] using h910
+      _ = Real.pi ^ 2 := by ring
+  have h6' : 24 * (L * M) ^ 3 * v ^ (6 : ℝ) * Real.exp (-v) ≤ 1 := by
+    simpa only [neg_one_mul] using h6
+  have h7' : CSigma * Real.exp (-v) ≤ 1 := by
+    simpa only [neg_one_mul] using h7
+  have h8' : L ^ 3 * M * v ^ (2 : ℝ) * Real.exp (-(2 * v)) ≤ 1 := by
+    simpa only [neg_mul] using h8
+  exact ⟨hv8, hvL, hp0, hvC, hvGamma, h0, h12', h3, h4, h5, h6', h7', h8',
+    h910'⟩
+
 /-- A probe ceiling obtained by taking the minimum of the construction, response and cumulant
 ceilings is positive. -/
 theorem exists_probeChargeCeiling {eG eSharp b C σ : ℝ} (heG : 0 < eG)

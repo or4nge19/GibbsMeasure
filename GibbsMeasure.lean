@@ -1104,3 +1104,16 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GramProjection
 public import GibbsMeasure.Model.LatticeGauge.LandauFormula
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleLandau
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleWindow
+public import GibbsMeasure.Mathlib.Algebra.Star.ConditionalCovariance
+public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.Bloch
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticAveragingRegulator
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticJetRing
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticMajorant
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticNaturalNorm
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticProperTimeRegulator
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Admissible
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.ExpPerturbation
+public import GibbsMeasure.Model.LatticeGauge.LargeField.Bracket
+public import GibbsMeasure.Model.LatticeGauge.LargeField.Decomposition
+public import GibbsMeasure.Model.LatticeGauge.LargeField.Step
+public import GibbsMeasure.Specification.LambdaResample

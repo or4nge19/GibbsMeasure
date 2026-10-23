@@ -99,4 +99,36 @@ theorem terminalPropagator_sub (F F' : Matrix ι ι ℂ) (hF : IsUnit F.det)
     F'⁻¹ - F⁻¹ = F'⁻¹ * (F - F') * F⁻¹ := by simpa using h
     _ = -F'⁻¹ * (F' - F) * F⁻¹ := by noncomm_ring
 
+/-- Exact first-difference identity for the blocked field.  The two summands are the propagator
+insertion and the differentiated block average used in [TP1, Appendix A]. -/
+theorem terminalField_sub (R R' : Matrix ι ι ℂ) (Q Q' : Matrix κ ι ℂ) (b : ℝ) :
+    terminalField R' Q' b - terminalField R Q b =
+      (b : ℂ) • ((terminalPropagator R' Q' b - terminalPropagator R Q b) * Q'ᴴ +
+        terminalPropagator R Q b * (Q'ᴴ - Qᴴ)) := by
+  rw [terminalField, terminalField, ← smul_sub]
+  congr 1
+  calc
+    terminalPropagator R' Q' b * Q'ᴴ - terminalPropagator R Q b * Qᴴ =
+        (terminalPropagator R' Q' b * Q'ᴴ - terminalPropagator R Q b * Q'ᴴ) +
+          (terminalPropagator R Q b * Q'ᴴ - terminalPropagator R Q b * Qᴴ) := by
+      abel
+    _ = (terminalPropagator R' Q' b - terminalPropagator R Q b) * Q'ᴴ +
+        terminalPropagator R Q b * (Q'ᴴ - Qᴴ) := by
+      rw [Matrix.sub_mul, Matrix.mul_sub]
+
+/-- Exact first-difference identity for the coarse terminal operator.  It separates the change
+of the block average from the change of the blocked field, before any pointwise majorant is
+applied ([TP1, Appendix A], proof of Proposition A.1). -/
+theorem terminalCoarse_sub (R R' : Matrix ι ι ℂ) (Q Q' : Matrix κ ι ℂ) (b : ℝ) :
+    terminalCoarse R' Q' b - terminalCoarse R Q b =
+      -(b : ℂ) • ((Q' - Q) * terminalField R' Q' b +
+        Q * (terminalField R' Q' b - terminalField R Q b)) := by
+  rw [show (Q' - Q) * terminalField R' Q' b +
+      Q * (terminalField R' Q' b - terminalField R Q b) =
+      Q' * terminalField R' Q' b - Q * terminalField R Q b by
+        rw [Matrix.sub_mul, Matrix.mul_sub]
+        abel]
+  simp only [terminalCoarse, smul_sub, neg_smul]
+  abel
+
 end ChamberDirac
