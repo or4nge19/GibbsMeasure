@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticRegulator
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 
 /-!
 # The proper-time infrared regulator
@@ -28,6 +29,9 @@ of `w` ([CA] §10.6, Lemma proper-time, (proper-time-2)).
 * `Jet3.ofFun`, `smooth_funCalc_ofFun`, `periodic_funCalc`: the functional calculus of a smooth
   function is smooth, and periodic for periodic `ε`, `H₁`, `H₂`.
 * `traceNorm_integral_le_of_norm_le`: `(2π)^{-d} ∫ ‖X‖₁ / w ≤ n c` from `‖X‖ ≤ c w`.
+* `Real.heatMoment`, `Real.deriv_oneSubExpNegDiv`: `ψ^{(m)}(λ) = ∫₀¹ (-s)^m e^{-sλ} ds`;
+  `properTimePropagator_eq_integral`: **`G̃ = ∫₀¹ e^{-sH}_⋆ ds`** coefficient by coefficient
+  ([CA] (proper-time-2)).
 * `Jet3.HasDerivs.mul`, `Jet3.HasDerivs.eq_zero_of_const`: the Leibniz rule to third order, and
   a constant has vanishing derivatives.
 * `ofScalar_add_properTimeRegulator`, `star_properTimePropagator`,
@@ -326,6 +330,86 @@ theorem exists_bound_expRegulator :
       exact (hfar x h1.le a₂).trans (le_max_right _ _)
     · rw [deriv_deriv_deriv_expRegulator_of_pos hp]
       exact (hfar x h1.le a₃).trans (le_max_right _ _)
+
+/-- The moments `g_m(λ) = ∫₀¹ (-s)^m e^{-sλ} ds` of the heat semigroup over the unit proper
+time. -/
+noncomputable def heatMoment (m : ℕ) (x : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..1, (-s) ^ m * exp (-(s * x))
+
+/-- **`g_m' = g_{m+1}`**: differentiation under the integral sign. -/
+theorem hasDerivAt_heatMoment (m : ℕ) (x₀ : ℝ) :
+    HasDerivAt (heatMoment m) (heatMoment (m + 1) x₀) x₀ := by
+  have hs : Metric.ball x₀ 1 ∈ 𝓝 x₀ := Metric.ball_mem_nhds x₀ one_pos
+  have hcont (k : ℕ) (x : ℝ) : Continuous fun s : ℝ ↦ (-s) ^ k * exp (-(s * x)) := by
+    fun_prop
+  have h := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
+    (a := 0) (b := 1)
+    (F := fun x s ↦ (-s) ^ m * exp (-(s * x)))
+    (F' := fun x s ↦ (-s) ^ (m + 1) * exp (-(s * x)))
+    (bound := fun _ ↦ exp (|x₀| + 1)) hs
+    (Eventually.of_forall fun x ↦ (hcont m x).aestronglyMeasurable)
+    ((hcont m x₀).intervalIntegrable 0 1)
+    ((hcont (m + 1) x₀).aestronglyMeasurable)
+    (Eventually.of_forall fun t ht x hx ↦ ?_)
+    intervalIntegrable_const
+    (Eventually.of_forall fun t _ x _ ↦ ?_)
+  · exact h.2
+  · -- the bound on `[0, 1]` and the ball
+    rw [Set.uIoc_of_le zero_le_one] at ht
+    have ht0 : 0 ≤ t := ht.1.le
+    have ht1 : t ≤ 1 := ht.2
+    rw [Metric.mem_ball, Real.dist_eq] at hx
+    rw [norm_mul, norm_pow, norm_neg, Real.norm_of_nonneg ht0, Real.norm_of_nonneg (exp_pos _).le]
+    calc t ^ (m + 1) * exp (-(t * x)) ≤ 1 * exp (|x₀| + 1) := by
+          refine mul_le_mul (pow_le_one₀ ht0 ht1) (exp_le_exp.2 ?_) (exp_pos _).le zero_le_one
+          have h1 : |t * x| ≤ |x| := by
+            rw [abs_mul, abs_of_nonneg ht0]
+            exact mul_le_of_le_one_left (abs_nonneg _) ht1
+          have h2 : |x| ≤ |x₀| + 1 := by
+            have := abs_sub_abs_le_abs_sub x x₀
+            linarith
+          linarith [neg_abs_le (t * x), le_abs_self (-(t * x)), abs_neg (t * x)]
+      _ = exp (|x₀| + 1) := one_mul _
+  · have h₁ : HasDerivAt (fun x ↦ exp (-(t * x))) (-t * exp (-(t * x))) x := by
+      have h0 : HasDerivAt (fun x : ℝ ↦ -t * x) (-t * 1) x := (hasDerivAt_id x).const_mul (-t)
+      have := h0.exp
+      convert this using 1
+      · funext y
+        ring_nf
+      · ring_nf
+    refine (h₁.const_mul ((-t) ^ m)).congr_deriv ?_
+    ring
+
+theorem heatMoment_zero (x : ℝ) : heatMoment 0 x = oneSubExpNegDiv x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [heatMoment, oneSubExpNegDiv_zero]
+  · rw [oneSubExpNegDiv_of_ne_zero hx, heatMoment]
+    have hd (s : ℝ) : HasDerivAt (fun s ↦ -exp (-(s * x)) / x) (exp (-(s * x))) s := by
+      have h1 : HasDerivAt (fun s : ℝ ↦ -x * s) (-x * 1) s := (hasDerivAt_id s).const_mul (-x)
+      have h2 := (h1.exp.const_mul (-1)).div_const x
+      convert h2 using 1
+      · funext y
+        ring_nf
+      · field_simp
+    simp only [pow_zero, one_mul]
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s)
+      ((continuous_exp.comp (by fun_prop : Continuous fun s : ℝ ↦ -(s * x))).intervalIntegrable
+        0 1)]
+    rw [one_mul, zero_mul, neg_zero, exp_zero]
+    field_simp
+    ring
+
+/-- **`ψ^{(m)}(λ) = ∫₀¹ (-s)^m e^{-sλ} ds`** for `m ≤ 3`. -/
+theorem deriv_oneSubExpNegDiv :
+    deriv oneSubExpNegDiv = heatMoment 1 ∧ deriv (deriv oneSubExpNegDiv) = heatMoment 2 ∧
+      deriv (deriv (deriv oneSubExpNegDiv)) = heatMoment 3 := by
+  have h0 : oneSubExpNegDiv = heatMoment 0 := funext fun x ↦ (heatMoment_zero x).symm
+  have d (m : ℕ) : deriv (heatMoment m) = heatMoment (m + 1) :=
+    funext fun x ↦ (hasDerivAt_heatMoment m x).deriv
+  refine ⟨?_, ?_, ?_⟩
+  · rw [h0, d]
+  · rw [h0, d, d]
+  · rw [h0, d, d, d]
 
 end Real
 
@@ -739,6 +823,72 @@ theorem starInv_ofScalar_add_properTimeRegulator [CompleteSpace A]
     _ = star θ (starInv θ a) (star θ a g) := by rw [h1]
     _ = star θ (star θ (starInv θ a) a) g := (star_assoc (has.starInv hu) has hgs).symm
     _ = g := by rw [starInv_star has hu, one_star]
+
+theorem Jet3.expNeg_eq_heatMoment_integrand (s x : ℝ) :
+    (Jet3.expNeg s).f₀ x = (-s) ^ 0 * Real.exp (-(s * x)) ∧
+      (Jet3.expNeg s).f₁ x = (-s) ^ 1 * Real.exp (-(s * x)) ∧
+      (Jet3.expNeg s).f₂ x = (-s) ^ 2 * Real.exp (-(s * x)) ∧
+      (Jet3.expNeg s).f₃ x = (-s) ^ 3 * Real.exp (-(s * x)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Jet3.expNeg] <;> ring
+
+/-- **The proper-time propagator is the heat semigroup integrated over the unit proper time**,
+`G̃ = ψ(H)_⋆ = ∫₀¹ e^{-sH}_⋆ ds`, coefficient by coefficient ([CA] (proper-time-2)): the
+functional calculus is linear in the jet of the function, and `ψ^{(m)} = ∫₀¹ (-s)^m e^{-s·} ds`
+(`Real.deriv_oneSubExpNegDiv`). -/
+theorem properTimePropagator_eq_integral [CompleteSpace A] (κ : ι → ℝ) :
+    (properTimePropagator θ ε H₁ H₂).c₀ κ =
+        ∫ s in (0 : ℝ)..1, (funCalc θ ε H₁ H₂ (Jet3.expNeg s)).c₀ κ ∧
+      (properTimePropagator θ ε H₁ H₂).c₁ κ =
+        ∫ s in (0 : ℝ)..1, (funCalc θ ε H₁ H₂ (Jet3.expNeg s)).c₁ κ ∧
+      (properTimePropagator θ ε H₁ H₂).c₂ κ =
+        ∫ s in (0 : ℝ)..1, (funCalc θ ε H₁ H₂ (Jet3.expNeg s)).c₂ κ := by
+  obtain ⟨d₁, d₂, d₃⟩ := Real.deriv_oneSubExpNegDiv
+  have g (m : ℕ) : Continuous fun s : ℝ ↦ (-s) ^ m * Real.exp (-(s * ε κ)) := by fun_prop
+  have gc (m : ℕ) : Continuous fun s : ℝ ↦ (((-s) ^ m * Real.exp (-(s * ε κ)) : ℝ) : ℂ) :=
+    Complex.continuous_ofReal.comp (g m)
+  have I (m : ℕ) : (Real.heatMoment m (ε κ) : ℂ) =
+      ∫ s in (0 : ℝ)..1, (((-s) ^ m * Real.exp (-(s * ε κ)) : ℝ) : ℂ) := by
+    rw [Real.heatMoment, intervalIntegral.integral_ofReal]
+  have h0 : Real.oneSubExpNegDiv (ε κ) = Real.heatMoment 0 (ε κ) :=
+    (Real.heatMoment_zero _).symm
+  refine ⟨?_, ?_, ?_⟩
+  · change ((Real.oneSubExpNegDiv (ε κ) : ℝ) : ℂ) • (1 : A) = _
+    simp only [funCalc, (Jet3.expNeg_eq_heatMoment_integrand _ _).1]
+    rw [intervalIntegral.integral_smul_const, ← I 0, h0]
+  · change ((deriv Real.oneSubExpNegDiv (ε κ) : ℝ) : ℂ) • H₁ κ = _
+    simp only [funCalc, (Jet3.expNeg_eq_heatMoment_integrand _ _).2.1]
+    rw [intervalIntegral.integral_smul_const, ← I 1, d₁]
+  · -- the degree-two coefficient is linear in the derivatives of the function at `ε κ`
+    set X : A := H₂ κ
+    set Y : A := (1 / 2 : ℂ) • (H₁ κ * H₁ κ) - ((curvR θ ε κ / 4 : ℝ) : ℂ) • (1 : A)
+    set Z : A := -(((curvS θ ε κ / 6 : ℝ) : ℂ) • (1 : A))
+    have lin (φ : Jet3) : (funCalc θ ε H₁ H₂ φ).c₂ κ =
+        ((φ.f₁ (ε κ) : ℝ) : ℂ) • X + ((φ.f₂ (ε κ) : ℝ) : ℂ) • Y + ((φ.f₃ (ε κ) : ℝ) : ℂ) • Z := by
+      simp only [funCalc, curvatureTerm, X, Y, Z]
+      push_cast
+      module
+    have hint : ∫ s in (0 : ℝ)..1, (funCalc θ ε H₁ H₂ (Jet3.expNeg s)).c₂ κ =
+        ((Real.heatMoment 1 (ε κ) : ℝ) : ℂ) • X + ((Real.heatMoment 2 (ε κ) : ℝ) : ℂ) • Y +
+          ((Real.heatMoment 3 (ε κ) : ℝ) : ℂ) • Z := by
+      simp only [lin, (Jet3.expNeg_eq_heatMoment_integrand _ _).2.1,
+        (Jet3.expNeg_eq_heatMoment_integrand _ _).2.2.1,
+        (Jet3.expNeg_eq_heatMoment_integrand _ _).2.2.2]
+      have i₁ : IntervalIntegrable
+          (fun s : ℝ ↦ ((((-s) ^ 1 * Real.exp (-(s * ε κ)) : ℝ) : ℂ) • X)) volume 0 1 :=
+        ((gc 1).smul (continuous_const (y := X))).intervalIntegrable 0 1
+      have i₂ : IntervalIntegrable
+          (fun s : ℝ ↦ ((((-s) ^ 2 * Real.exp (-(s * ε κ)) : ℝ) : ℂ) • Y)) volume 0 1 :=
+        ((gc 2).smul (continuous_const (y := Y))).intervalIntegrable 0 1
+      have i₃ : IntervalIntegrable
+          (fun s : ℝ ↦ ((((-s) ^ 3 * Real.exp (-(s * ε κ)) : ℝ) : ℂ) • Z)) volume 0 1 :=
+        ((gc 3).smul (continuous_const (y := Z))).intervalIntegrable 0 1
+      rw [intervalIntegral.integral_add (i₁.add i₂) i₃, intervalIntegral.integral_add i₁ i₂,
+        intervalIntegral.integral_smul_const, intervalIntegral.integral_smul_const,
+        intervalIntegral.integral_smul_const, ← I 1, ← I 2, ← I 3]
+    rw [hint, show (properTimePropagator θ ε H₁ H₂).c₂ κ =
+      (funCalc θ ε H₁ H₂ (Jet3.ofFun Real.oneSubExpNegDiv)).c₂ κ from rfl, lin]
+    simp only [Jet3.ofFun]
+    rw [d₃, d₂, d₁]
 
 end ProperTime
 
