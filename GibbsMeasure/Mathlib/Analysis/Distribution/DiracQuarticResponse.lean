@@ -38,6 +38,11 @@ response** of a Schwartz operator field `A` is
   (finite: `weightedIntegrable_fourier_vertexField`); for `dim F = 4` the coefficient is
   `(240 π M⁵)⁻¹` (`IsCliffordFamily.norm_quarticResponse_vertexField_sub_le_of_finrank_eq_four`).
   This is [PR1] Theorem A, eq:large-mass-quartic.
+* **Reality**: `conj q_{4,M}(a) = q_{4,M}(a)` (`IsCliffordFamily.conj_quarticResponse_vertexField`,
+  [PR1] Theorem A, first clause), from the carrier's
+  `MeasureTheory.Lp.conj_tsum_inner_diracResolvent_mul_mulL_pow_four` in the basis that defines
+  `ContinuousLinearMap.trace`; hence `0 < 24 q_{4,M}(a) ↔ 0 < Re (24 q_{4,M}(a))` in the order of
+  `ℂ` (`IsCliffordFamily.quarticResponse_vertexField_pos_iff`).
 
 ## References
 
@@ -282,5 +287,32 @@ theorem IsCliffordFamily.norm_quarticResponse_vertexField_sub_le_of_finrank_eq_f
   push_cast
   field_simp
   ring
+
+open scoped ComplexConjugate in
+/-- **The quartic response of `iγ·a` is real** ([PR1] Theorem A, first clause): for a chirality
+`U` and real `a`, `conj q_{4,M}(a) = q_{4,M}(a)`. -/
+theorem IsCliffordFamily.conj_quarticResponse_vertexField (hγ : IsCliffordFamily γ)
+    {U : F →L[ℂ] F} (hU2 : U * U = 1) (hUγ : ∀ μ, U * γ μ = -(γ μ * U))
+    (a : Fin 3 → 𝓢(V, ℝ)) {M : ℝ} (hM : 0 < M) :
+    conj (quarticResponse hγ hM (vertexField γ a)) = quarticResponse hγ hM (vertexField γ a) := by
+  have h := MeasureTheory.Lp.conj_tsum_inner_diracResolvent_mul_mulL_pow_four hγ hM
+    (vertexField γ a) hU2 hUγ (adjoint_vertexField_apply hγ.adjoint_eq a)
+    (mul_vertexField_apply hUγ a)
+    (Classical.choose (Classical.choose_spec (exists_hilbertBasis ℂ
+      (Lp (α := EuclideanSpace ℝ (Fin 3)) F 2))))
+  rw [quarticResponse, map_mul, trace, traceOfBasis, h]
+  congr 1
+  simp [map_ofNat]
+
+open scoped ComplexOrder in
+/-- In the order of `ℂ`, `24 q_{4,M}(a)` is positive iff its real part is. -/
+theorem IsCliffordFamily.quarticResponse_vertexField_pos_iff (hγ : IsCliffordFamily γ)
+    {U : F →L[ℂ] F} (hU2 : U * U = 1) (hUγ : ∀ μ, U * γ μ = -(γ μ * U))
+    (a : Fin 3 → 𝓢(V, ℝ)) {M : ℝ} (hM : 0 < M) :
+    0 < 24 * quarticResponse hγ hM (vertexField γ a) ↔
+      0 < (24 * quarticResponse hγ hM (vertexField γ a)).re := by
+  have him := Complex.conj_eq_iff_im.1 (hγ.conj_quarticResponse_vertexField hU2 hUγ a hM)
+  rw [Complex.lt_def]
+  simp [him]
 
 end ContinuousLinearMap

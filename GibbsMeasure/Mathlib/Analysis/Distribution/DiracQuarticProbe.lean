@@ -23,15 +23,16 @@ vector field `a`, with `a_ℓ = dilate ℓ a = ℓ a(ℓ⁻¹ ·)` and `I(a) = �
   (`IsCliffordFamily.norm_quarticResponse_dilate_sub_le`); for `dim F = 4` the leading term is
   `ℓ³ I(a) / (10 π m⁵)`, i.e. `b(f_ℓ) = ℓ³ I/(10π m̄⁵) + O(ℓ m̄⁻⁷)` ([PR1] B7/T02).
 * **Positivity**: if `dim F > 0` and `I(a) > 0`, every `m > 0` has a dilation with
-  `Re (24 q_{4,m}(a_ℓ)) > 0` (`IsCliffordFamily.exists_re_quarticResponse_dilate_pos`).
+  `24 q_{4,m}(a_ℓ) > 0` in the order of `ℂ`, i.e. real and positive
+  (`IsCliffordFamily.exists_quarticResponse_dilate_pos`).
 * **A compact probe** ([PR1] Theorem A, prop:positive-probe, last clause): for every `m̄ > 0`
   there is a real, antisymmetric, compactly supported Schwartz two-form `β` with
-  `Re (24 q_{4,m̄}(d^*β)) > 0` (`IsCliffordFamily.exists_re_quarticResponse_codifferential_pos`);
+  `b = 24 q_{4,m̄}(d^*β) > 0` (`IsCliffordFamily.exists_quarticResponse_codifferential_pos`);
   `β = ℓ • dilate ℓ (ψ e₀ ∧ e₁)` for a bump `ψ`, and `I(d^*β) > 0` because a compactly supported
   `ψ` with `∂₂∂₀ψ = 0` vanishes (`HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero`).
 
-The statements give `Re`; the reality of the trace ([PR1] Theorem A, first clause) is not
-proved here.
+Positivity is in the order of `ℂ` (`open scoped ComplexOrder`): the response is real by
+`IsCliffordFamily.conj_quarticResponse_vertexField`.
 
 ## References
 
@@ -42,7 +43,7 @@ proved here.
 @[expose] public section
 
 open MeasureTheory Filter Set SchwartzMap LineDeriv
-open scoped Topology FourierTransform ENNReal InnerProductSpace
+open scoped Topology FourierTransform ENNReal InnerProductSpace ComplexOrder
 
 namespace ContinuousLinearMap
 
@@ -220,13 +221,13 @@ theorem quarticConst_nonneg (a : Fin 3 → 𝓢(V, ℝ)) : 0 ≤ quarticConst γ
 
 /-- **A positive dilated probe** ([PR1] Theorem A, prop:positive-probe, general form): if
 `dim F > 0` and `∫ ‖curl a‖⁴ > 0`, then for every `m > 0` some dilation `a_ℓ` has
-`Re (24 q_{4,m}(a_ℓ)) > 0`. -/
-theorem IsCliffordFamily.exists_re_quarticResponse_dilate_pos (hγ : IsCliffordFamily γ)
+`24 q_{4,m}(a_ℓ) > 0`. -/
+theorem IsCliffordFamily.exists_quarticResponse_dilate_pos (hγ : IsCliffordFamily γ)
     {U : F →L[ℂ] F} (hU2 : U * U = 1) (hUγ : ∀ μ, U * γ μ = -(γ μ * U))
     (hF : 0 < Module.finrank ℂ F) (a : Fin 3 → 𝓢(V, ℝ)) (hI : 0 < curlQuartic a) {m : ℝ}
     (hm : 0 < m) :
     ∃ (ℓ : ℝ) (hℓ : 0 < ℓ),
-      0 < (24 * quarticResponse hγ hm (vertexField γ fun μ ↦ dilate ℓ hℓ (a μ))).re := by
+      0 < 24 * quarticResponse hγ hm (vertexField γ fun μ ↦ dilate ℓ hℓ (a μ)) := by
   set C := quarticConst γ a
   have hC := quarticConst_nonneg (γ := γ) a
   set d : ℝ := (Module.finrank ℂ F : ℝ)
@@ -259,7 +260,7 @@ theorem IsCliffordFamily.exists_re_quarticResponse_dilate_pos (hγ : IsCliffordF
         = 24 * ℓ * (960 * Real.pi * C) * (m ^ 2)⁻¹ := by rw [← hm7]; ring
       _ < 24 * ℓ * (ℓ ^ 2 * (d * curlQuartic a * m ^ 2)) * (m ^ 2)⁻¹ := by gcongr
       _ = 24 * d * ℓ ^ 3 * curlQuartic a := by field_simp
-  linarith
+  exact (hγ.quarticResponse_vertexField_pos_iff hU2 hUγ _ hm).2 (by linarith)
 
 omit [CompleteSpace F] [FiniteDimensional ℂ F] in
 theorem continuous_vectorCurl (a : Fin 3 → 𝓢(V, ℝ)) : Continuous (vectorCurl fun μ ↦ a μ) := by
@@ -287,13 +288,13 @@ theorem curlQuartic_pos {a : Fin 3 → 𝓢(V, ℝ)} (ha : ∀ μ, HasCompactSup
     (fun y ↦ by simp only [Pi.zero_apply]; positivity) (pow_ne_zero 4 (norm_ne_zero_iff.2 hx))
 
 /-- **A positive compact probe** ([PR1] Theorem A, prop:positive-probe): for every `m̄ > 0` there
-is a real compactly supported smooth two-form `β` with `Re (24 q_{4,m̄}(d^*β)) > 0`. -/
-theorem IsCliffordFamily.exists_re_quarticResponse_codifferential_pos (hγ : IsCliffordFamily γ)
+is a real compactly supported smooth two-form `β` with `b = 24 q_{4,m̄}(d^*β) > 0`. -/
+theorem IsCliffordFamily.exists_quarticResponse_codifferential_pos (hγ : IsCliffordFamily γ)
     {U : F →L[ℂ] F} (hU2 : U * U = 1) (hUγ : ∀ μ, U * γ μ = -(γ μ * U))
     (hF : 0 < Module.finrank ℂ F) {m : ℝ} (hm : 0 < m) :
     ∃ β : Fin 3 → Fin 3 → 𝓢(V, ℝ), (∀ μ ν, β μ ν = -β ν μ) ∧
       (∀ μ ν, HasCompactSupport (β μ ν)) ∧
-      0 < (24 * quarticResponse hγ hm (vertexField γ (codifferential β))).re := by
+      0 < 24 * quarticResponse hγ hm (vertexField γ (codifferential β)) := by
   let b : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
   set ψ : 𝓢(V, ℝ) := b.hasCompactSupport.toSchwartzMap b.contDiff
   have hψ : HasCompactSupport ψ := b.hasCompactSupport
@@ -328,7 +329,7 @@ theorem IsCliffordFamily.exists_re_quarticResponse_codifferential_pos (hγ : IsC
     have := congr_fun h2 0
     rw [hψ0] at this
     exact one_ne_zero this
-  obtain ⟨ℓ, hℓ, hpos⟩ := hγ.exists_re_quarticResponse_dilate_pos hU2 hUγ hF a₀ hI hm
+  obtain ⟨ℓ, hℓ, hpos⟩ := hγ.exists_quarticResponse_dilate_pos hU2 hUγ hF a₀ hI hm
   refine ⟨fun μ ν ↦ ℓ • dilate ℓ hℓ (β₀ μ ν), fun μ ν ↦ by
     beta_reduce; rw [hβ₀a μ ν]; simp,
     fun μ ν ↦ ?_, ?_⟩

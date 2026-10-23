@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FourProduct
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The vertex field `iγ·a` and weighted integrability on the conserved hyperplane
@@ -21,6 +22,9 @@ family) and `a : ι → 𝓢(V, ℝ)` a real Schwartz vector potential.
   (`SchwartzMap.vertexField_eq_sum`), so its Fourier transform is
   `𝓕 (vertexField γ a) κ = ∑ μ, (I * 𝓕 (ofRealCLM (a μ)) κ) • γ μ`
   (`SchwartzMap.fourier_vertexField_apply`).
+* **Symmetries of the values.** An operator anticommuting with every `γ_μ` anticommutes with
+  `vertexField γ a x` (`SchwartzMap.mul_vertexField_apply`); for self-adjoint `γ_μ` on a Hilbert
+  space the values are skew-adjoint (`SchwartzMap.adjoint_vertexField_apply`).
 * **Derivatives.** On `EuclideanSpace ℝ ι`, for real `f`,
   `𝓕 (ofRealCLM (∂_{single ν 1} f)) κ = 2 * π * I * κ ν * 𝓕 (ofRealCLM f) κ`
   (`SchwartzMap.fourier_ofRealCLM_lineDerivOp_single_apply`). The identification
@@ -84,7 +88,31 @@ theorem vertexField_eq_sum (γ : ι → F →L[ℂ] F) (a : ι → 𝓢(V, ℝ))
   rw [postcompCLM_apply, ContinuousLinearMap.toSpanSingleton_apply, ofRealCLM_apply, smul_smul,
     mul_comm]
 
+/-- An operator anticommuting with every `γ_μ` anticommutes with the values of `iγ·a`. -/
+theorem mul_vertexField_apply {γ : ι → F →L[ℂ] F} {U : F →L[ℂ] F}
+    (hUγ : ∀ μ, U * γ μ = -(γ μ * U)) (a : ι → 𝓢(V, ℝ)) (x : V) :
+    U * vertexField γ a x = -(vertexField γ a x * U) := by
+  simp only [vertexField_apply, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_neg_distrib,
+    mul_smul_comm, smul_mul_assoc, hUγ, smul_neg]
+
 end Vertex
+
+section VertexAdjoint
+
+open scoped InnerProduct
+
+variable {ι V F : Type*} [Fintype ι] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+
+/-- For self-adjoint `γ_μ` and real `a`, the values of `iγ·a` are skew-adjoint. -/
+theorem adjoint_vertexField_apply {γ : ι → F →L[ℂ] F} (hγ : ∀ μ, (γ μ)† = γ μ)
+    (a : ι → 𝓢(V, ℝ)) (x : V) : (vertexField γ a x)† = -vertexField γ a x := by
+  simp only [vertexField_apply, map_sum, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun μ _ ↦ ?_
+  rw [LinearIsometryEquiv.map_smulₛₗ, hγ, map_mul, Complex.conj_I, Complex.conj_ofReal,
+    neg_mul, neg_smul]
+
+end VertexAdjoint
 
 section VertexFourier
 
