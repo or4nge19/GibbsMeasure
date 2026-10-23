@@ -10,17 +10,18 @@ public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuityBarycentric
 /-!
 # The coarse plaquettes of the block averages are small
 
-**Theorem** (T. Bałaban, *Averaging operations for lattice gauge theories*, CMP 98 (1985),
-Propositions 1–2, as used in CMP 102 p. 258 and CMP 109 (1.2), (3.3); our constant). On the torus
+**Theorem** (a one-step form of T. Bałaban, *Averaging operations for lattice gauge theories*,
+CMP 98 (1985), Proposition 1, with the leading constant `4 + 2 π (d + 1)²` in place of `1` and no
+smallness; as used in CMP 102 p. 258 and CMP 109 (1.2), (3.3)). On the torus
 `(ℤ/LN)^ι`, `d = |ι|`, for a unitary gauge field with every plaquette holonomy within `δ` of `1`,
 every coarse plaquette holonomy of the double-contour average (0.4) is within
 `(4 + 2 π (d + 1)²) L² δ` of `1` (`norm_plaquetteHolonomy_torusBlockAverageMap_sub_one_le`).
 For the block average (0.12) with averaged contour variables the same bound holds up to `4 π η`
 for all small barycenter radii `r` and contour diameters `ε`, every `η > 0`
-(`eventually_norm_plaquetteHolonomy_torusBarycentricBlockAverageMap_sub_one_le`). Bałaban's
-Proposition 2 (`|∂U - 1| < ε₀ η²` on the lattice of spacing `η` gives `|V(∂p′) - 1| < 2 ε₀` on
-the coarse lattice of spacing `L η`) is the same statement after rescaling, with the constant
-`4 + 2 π (d + 1)²` in place of `2`.
+(`eventually_norm_plaquetteHolonomy_torusBarycentricBlockAverageMap_sub_one_le`). Iterated, a
+leading constant above `1` grows geometrically in the number of steps; Bałaban's sharp
+Proposition 1 (`L² δ + C₀ (L² δ)²`) and his Proposition 2 (`|∂U - 1| < α₀ η²` on the lattice of
+spacing `η = L⁻ᵏ` gives `|∂Ū^k - 1| < 2 α₀`, uniformly in `k`) are in `AveragePlaquette.lean`.
 
 **Proof.** A coarse link is `exp (i Y) U(c)`, `U(c)` the straight transport along it and `Y` the
 weighted average of the arguments of the loops (`blockAverageGenerator_eq_sum`,
@@ -149,8 +150,10 @@ theorem norm_plaquetteHolonomy_sub_one_le_of_norm_mul_inv_sub_one_le {L N : ℕ}
   calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ 4 * a + ((2 * L : ℕ) : ℝ) ^ 2 * δ := add_le_add hVq hPq
 
-/-- **The coarse plaquettes of the double-contour average (0.4) are small** (CMP 98,
-Propositions 1–2; our constant): on the torus, if every plaquette holonomy of the field is within
+/-- **The coarse plaquettes of the double-contour average (0.4) are small** (a one-step form of
+CMP 98 Proposition 1 with a leading constant above `1`; the sharp form is
+`norm_plaquetteHolonomy_torusBlockAverageMap_sub_one_le_of_near`): on the torus, if every
+plaquette holonomy of the field is within
 `δ` of `1`, every coarse plaquette holonomy of the block average is within
 `(4 + 2 π (d + 1)²) L² δ` of `1`. -/
 theorem norm_plaquetteHolonomy_torusBlockAverageMap_sub_one_le {L N : ℕ} [NeZero L] [NeZero N]
