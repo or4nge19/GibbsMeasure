@@ -199,13 +199,13 @@ variable {X quiet conn}
 theorem lineageClock_spec {R n : ℕ} (h : ∃ u, ClockWindow X quiet conn R n u) :
     ClockWindow X quiet conn R n (lineageClock X quiet conn R n) := by
   classical
-  rw [lineageClock, dif_pos h]
+  rw [lineageClock, dite_cond_eq_true (eq_true h)]
   exact Nat.find_spec h
 
 theorem lineageClock_le_of_window {R n u : ℕ} (h : ClockWindow X quiet conn R n u) :
     lineageClock X quiet conn R n ≤ u := by
   classical
-  rw [lineageClock, dif_pos ⟨u, h⟩]
+  rw [lineageClock, dite_cond_eq_true (eq_true ⟨u, h⟩)]
   exact Nat.find_min' _ h
 
 /-- **(c-iii): the clock vanishes exactly at maturity**: `K_n = 0` iff the window of the `R`
@@ -244,9 +244,9 @@ theorem lineageClock_le {R n t : ℕ} (hq : ∀ m, n ≤ m → quiet m) (hc : �
 
 /-- **(c-ii) with the fictitious evolution**: if from level `n` on the lineage is the fictitious
 quiet evolution (ten-layer step and box with ratio `L ≥ 5`, the regions contained in the image
-of the previous one), the regions are connected, and `X n` fits in `D ≥ 1` cells, then
+of the previous one), the regions are connected, and `X n` fits in `D` cells, then
 `K_n ≤ Nat.log L D + 1 + R`. -/
-theorem lineageClock_le_log {R n L D : ℕ} (hL : 5 ≤ L) (hD : 1 ≤ D)
+theorem lineageClock_le_log {R n L D : ℕ} (hL : 5 ≤ L)
     (hq : ∀ m, n ≤ m → quiet m) (hc : ∀ m, n ≤ m → conn (X m))
     (hX : ∀ m, n ≤ m → X (m + 1) ⊆
       LargeField.cellHull (LargeField.cellNbhdSet 10 (LargeField.coarsenSet L (X m))))
