@@ -26,6 +26,10 @@ Dirac matrix is at least its mass minus `ρ/2 ∑ᵢ wᵢ` ([M] Lemma 2.10,
 projection (`isHermitian_blockMean`, `blockMean_mul_self`). This is the `F_∞` of RNM1 §7
 (`blockedOperator`), whose determinant is a unit for every real link field and all phases.
 
+A perturbation `V` of numerical range `|⟨v, V v⟩| ≤ ε ‖v‖²`, `ε < μ` (complex connections or
+complex phases near real ones), keeps the operator invertible
+(`isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean_add`).
+
 The uniform bounds of Theorem A (and invertibility at complex connections) are
 `Model/ChamberDirac/BlockedSmallField` and `Model/ChamberDirac/BlockedParametrix`.
 
@@ -89,5 +93,25 @@ theorem isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean
       (b : ℂ) • blockMean (s := s) β φ).det :=
   isUnit_det_of_mul_re_le hμ fun v ↦
     mul_re_le_re_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean p hγ hρ hw u β φ hη hb v
+
+/-- **Invertibility under a small perturbation** (complex connections, complex phases): if a
+matrix `V` has numerical range of size at most `ε < μ`, `|⟨v, V v⟩| ≤ ε ‖v‖²`, then
+`η⁻¹ D + μ + b Π + V` is invertible, since its real part is at least `μ - ε`. -/
+theorem isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean_add
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i)
+    (u : CubicalCell X (Fin (n + 1)) 1 → Circle) {B : Type*} [DecidableEq B]
+    (β : X × SignedPerm (Fin (n + 1)) → B) (φ : X × SignedPerm (Fin (n + 1)) → Circle)
+    {η μ b ε : ℝ} (hη : 0 < η) (hb : 0 ≤ b) (hεμ : ε < μ)
+    (V : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ)
+    (hV : ∀ v, ‖star v ⬝ᵥ (V *ᵥ v)‖ ≤ ε * (star v ⬝ᵥ v).re) :
+    IsUnit ((η : ℂ)⁻¹ • chamberDirac p γ w ρ (ρ / 2 * ∑ i, w i) u + (μ : ℂ) • 1 +
+      (b : ℂ) • blockMean (s := s) β φ + V).det := by
+  refine isUnit_det_of_mul_re_le (sub_pos.2 hεμ) fun v ↦ ?_
+  have h1 := mul_re_le_re_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean (μ := μ) p hγ hρ
+    hw u β φ hη hb v
+  have h2 : -(star v ⬝ᵥ (V *ᵥ v)).re ≤ ε * (star v ⬝ᵥ v).re :=
+    (neg_le_abs _).trans ((Complex.abs_re_le_norm _).trans (hV v))
+  rw [add_mulVec, dotProduct_add, Complex.add_re]
+  linarith
 
 end AffineSignedPerm

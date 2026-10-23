@@ -51,7 +51,7 @@ is the estimate (1.141) of CMP 99 (1985), 75 at `U₀ = 1`,
 `‖U(∂p) - 1‖ ≤ ‖Z₁ + Z₂ - Z₃ - Z₄‖ + (e^{s} - 1 - s)`
 (`norm_plaquetteHolonomy_expField_sub_one_le_curl`): plaquettes of the order of the curl plus
 `‖Z‖²`. What is owed is the input, the regularity of the background field at scale `ξ` (curl of
-order `ξ²`, and the second-order bound for the current; CMP 102, CMP 102b §F, not on disk). The
+order `ξ²`, and the second-order bound for the current; CMP 102b Theorem 1 (9)–(10), §F). The
 representative is `U = 1`: the split `exp (i Z(b)) = exp (i ξ A′) U(Re b)` with `U(Re b)`
 unitary, under which `α₁` would control `Im b` only, needs the background field of Hermitian data
 to be Hermitian on the volume-uniform ball; that is proved only near `0`, in

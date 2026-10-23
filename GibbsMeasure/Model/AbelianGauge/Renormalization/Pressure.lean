@@ -22,6 +22,25 @@ two-torus estimate for `L³ log z_n - log z_{Ln}`.
 
 namespace AbelianGauge
 
+/-- **Substitution of the free pressure estimate into the terminal small-field estimate.**
+The interacting-to-free error `2q` from [TP1, Proposition 5.2] and the free determinant error
+`ε₅` from [TP1, Proposition 4.1] give the pressure estimate before removal of the terminal
+vacuum term (`TPM1.tex`, lines 1889--1944). -/
+theorem terminalPressureWithVacuum_of_free {logz logzfree p₀ εin n terminal ε₅ q : ℝ}
+    (hinteraction : |logz - logzfree - εin * n ^ 3 + terminal| ≤ 2 * q)
+    (hfree : |logzfree - p₀ * n ^ 3| ≤ ε₅) :
+    |logz - (p₀ + εin) * n ^ 3 + terminal| ≤ ε₅ + 2 * q := by
+  have hid : logz - (p₀ + εin) * n ^ 3 + terminal =
+      (logz - logzfree - εin * n ^ 3 + terminal) + (logzfree - p₀ * n ^ 3) := by
+    ring
+  rw [hid]
+  calc
+    |logz - logzfree - εin * n ^ 3 + terminal + (logzfree - p₀ * n ^ 3)| ≤
+        |logz - logzfree - εin * n ^ 3 + terminal| + |logzfree - p₀ * n ^ 3| :=
+      abs_add_le _ _
+    _ ≤ 2 * q + ε₅ := add_le_add hinteraction hfree
+    _ = ε₅ + 2 * q := add_comm _ _
+
 /-- Remove a bounded terminal-vacuum correction from a pressure estimate. -/
 theorem commonPressure_bound {logz p n terminal error δ : ℝ}
     (h : |logz - p * n ^ 3 + terminal| ≤ error) (hterminal : |terminal| ≤ δ) :
@@ -41,6 +60,16 @@ theorem terminalPressure_bound {logz p n terminal ε₅ q : ℝ}
   calc
     |logz - p * n ^ 3| ≤ (ε₅ + 2 * q) + q := commonPressure_bound h hterminal
     _ = ε₅ + 3 * q := by ring
+
+/-- The complete T09/T10 substitution followed by removal of the terminal vacuum correction.
+The three independent errors are the free pressure error `ε₅`, the terminal integration error
+`2q`, and the terminal vacuum error `q`. -/
+theorem terminalPressure_of_free {logz logzfree p₀ εin n terminal ε₅ q : ℝ}
+    (hinteraction : |logz - logzfree - εin * n ^ 3 + terminal| ≤ 2 * q)
+    (hfree : |logzfree - p₀ * n ^ 3| ≤ ε₅) (hterminal : |terminal| ≤ q) :
+    |logz - (p₀ + εin) * n ^ 3| ≤ ε₅ + 3 * q := by
+  exact terminalPressure_bound
+    (terminalPressureWithVacuum_of_free hinteraction hfree) hterminal
 
 /-- **Exact cancellation of the common bulk pressure.**  If `x` approximates `p n³` and `y`
 approximates `p (Ln)³`, then `L³x-y` has only the two boundary errors. -/

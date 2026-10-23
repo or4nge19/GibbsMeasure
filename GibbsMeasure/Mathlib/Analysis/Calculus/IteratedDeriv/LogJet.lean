@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import Mathlib.Algebra.Group.EvenFunction
+public import GibbsMeasure.Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -22,10 +22,9 @@ analytic at `0` and `N 0 = 1`, the principal logarithm satisfies `(log N)'' 0 = 
 
 ## Main results
 
-* `Function.Even.iteratedDeriv_neg`, `Function.Odd.iteratedDeriv_neg`: parity of the iterated
-  derivatives.
-* `Function.Even.iteratedDeriv_eq_zero_of_odd`, `Function.Odd.iteratedDeriv_eq_zero_of_even`:
-  `iteratedDeriv n f 0 = 0` for `n` odd (even), over a field of characteristic zero.
+* (parity, in `Mathlib/Analysis/Calculus/IteratedDeriv/Lemmas.lean`)
+  `Function.Even.iteratedDeriv_eq_zero_of_odd`: the odd derivatives of an even function vanish at
+  `0`.
 * `iteratedDeriv_succ_cexp_comp`: `(exp ∘ L)⁽ⁿ⁺¹⁾ = ∑ᵢ (n choose i) (exp ∘ L)⁽ⁱ⁾ L⁽ⁿ⁻ⁱ⁺¹⁾`, the
   Leibniz rule for `(exp ∘ L)' = (exp ∘ L) * L'`; `iteratedDeriv_two_cexp_comp`,
   `iteratedDeriv_three_cexp_comp`, `iteratedDeriv_four_cexp_comp`: its closed forms.
@@ -53,40 +52,6 @@ below use the Leibniz recursion directly, which is shorter than specializing the
 
 open Complex Finset Filter
 
-namespace Function
-
-variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {f : 𝕜 → F}
-
-/-- The iterated derivatives of an even function satisfy `f⁽ⁿ⁾ (-x) = (-1) ^ n • f⁽ⁿ⁾ x`. -/
-theorem Even.iteratedDeriv_neg (hf : f.Even) (n : ℕ) (x : 𝕜) :
-    iteratedDeriv n f (-x) = (-1 : 𝕜) ^ n • iteratedDeriv n f x := by
-  simpa [funext hf] using iteratedDeriv_comp_neg n f (-x)
-
-/-- The iterated derivatives of an odd function satisfy `f⁽ⁿ⁾ (-x) = -((-1) ^ n • f⁽ⁿ⁾ x)`. -/
-theorem Odd.iteratedDeriv_neg (hf : f.Odd) (n : ℕ) (x : 𝕜) :
-    iteratedDeriv n f (-x) = -((-1 : 𝕜) ^ n • iteratedDeriv n f x) := by
-  have h := iteratedDeriv_comp_neg n f (-x)
-  simp only [hf.eq, iteratedDeriv_fun_neg, neg_neg] at h
-  rw [← h, neg_neg]
-
-/-- The odd iterated derivatives of an even function vanish at `0`. -/
-theorem Even.iteratedDeriv_eq_zero_of_odd [CharZero 𝕜] (hf : f.Even) {n : ℕ} (hn : Odd n) :
-    iteratedDeriv n f 0 = 0 := by
-  have h := hf.iteratedDeriv_neg n 0
-  rw [neg_zero, hn.neg_one_pow, neg_one_smul, eq_neg_iff_add_eq_zero, ← two_smul 𝕜,
-    smul_eq_zero] at h
-  exact h.resolve_left two_ne_zero
-
-/-- The even iterated derivatives of an odd function vanish at `0`. -/
-theorem Odd.iteratedDeriv_eq_zero_of_even [CharZero 𝕜] (hf : f.Odd) {n : ℕ} (hn : Even n) :
-    iteratedDeriv n f 0 = 0 := by
-  have h := hf.iteratedDeriv_neg n 0
-  rw [neg_zero, hn.neg_one_pow, one_smul, eq_neg_iff_add_eq_zero, ← two_smul 𝕜,
-    smul_eq_zero] at h
-  exact h.resolve_left two_ne_zero
-
-end Function
 
 variable {L : ℂ → ℂ} {x : ℂ}
 
