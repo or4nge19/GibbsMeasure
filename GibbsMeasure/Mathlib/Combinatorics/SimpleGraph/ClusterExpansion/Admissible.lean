@@ -18,7 +18,8 @@ their connected components. Here the families are restricted by an **admissibili
 `A` and weighted by a **family weight** `W`, both read component by component:
 
 * `A` is local: a family is admissible iff each of its components is;
-* `W` is multiplicative over families in no contact: `W (C ∪ D) = W C * W D`, `W ∅ = 1`.
+* `W` is multiplicative over admissible families in no contact: `W (C ∪ D) = W C * W D`,
+  `W ∅ = 1`.
 
 Then `∑_{D admissible} W D` is the partition function of the gas of block sets, incompatible when
 they touch, with the activities `admissibleActivity A W Y = ∑ W C` over the admissible connected
@@ -29,13 +30,14 @@ weighted bound is the carrier's `sum_norm_localClusterSum_overlapGraph_mul_exp_l
 
 This is the polymer representation of the curly bracket of T. Bałaban, CMP 122 (1989) 355,
 (1.72), (1.90)–(1.91), and its exponentiation (1.97)–(1.99) (checked on the original,
-pp. 387–390): the terms are the islands `X_j`
-with their operations `𝐓′_k(X_j)` and the interaction terms `V(Y)` of the Mayer expansion
-`exp ∑ V = ∏ (1 + (e^V - 1))`; admissibility requires the islands of a family to be disjoint and
-every interaction term to meet one of them; the weight of a family is the integral, against the
-island operations, of the product of the `e^{V(Y)} - 1`, multiplicative over families in no
-contact because the islands carry disjoint variables. The product weights `W C = ∏_{t ∈ C} f t`
-with the trivial predicate are the carrier's case (`admissibleActivity_true_prod`).
+pp. 387–390): the terms are the islands `X_j` with their operations `𝐓′_k(X_j)` and the
+interaction terms `V(Y)` of the Mayer expansion `exp ∑ V = ∏ (1 + (e^V - 1))`; admissibility
+requires the islands of a family to be disjoint and every interaction term to meet one of them;
+the weight of a family is the integral, against the island operations, of the product of the
+`e^{V(Y)} - 1`, multiplicative over admissible families in no contact because the islands carry
+disjoint variables (`LatticeGauge.LargeField.bracketWeight`). The product weights
+`W C = ∏_{t ∈ C} f t` with the trivial predicate are the carrier's case
+(`admissibleActivity_true_prod`).
 
 ## Provenance
 
@@ -65,6 +67,19 @@ theorem NoContact.symm {C D : Finset T} (h : NoContact H sup C D) : NoContact H 
   rintro d hd c hc ⟨y, hy, z, hz, hyz⟩
   exact h c hc d hd ⟨z, hz, y, hy, hyz.imp Eq.symm Adj.symm⟩
 
+/-- A predicate on families of terms is **component-local** if a family satisfies it iff each of
+its components (for contact) does. -/
+def IsComponentLocal (A : Finset T → Prop) : Prop :=
+  ∀ D, A D ↔ ∀ t ∈ D, A (Mayer.component (H := H) (sup := sup) D t)
+
+variable {H sup} in
+/-- The conjunction of component-local predicates is component-local. -/
+theorem IsComponentLocal.and {A₁ A₂ : Finset T → Prop} (h₁ : H.IsComponentLocal sup A₁)
+    (h₂ : H.IsComponentLocal sup A₂) : H.IsComponentLocal sup fun D ↦ A₁ D ∧ A₂ D := fun D ↦ by
+  simp only
+  rw [h₁ D, h₂ D]
+  exact ⟨fun h t ht ↦ ⟨h.1 t ht, h.2 t ht⟩, fun h ↦ ⟨fun t ht ↦ (h t ht).1, fun t ht ↦ (h t ht).2⟩⟩
+
 namespace Mayer
 
 variable {H sup} [DecidableEq T]
@@ -89,7 +104,7 @@ theorem component_union_left (hne : ∀ t, (sup t).Nonempty) {C D : Finset T}
 
 /-- **A local admissibility predicate splits over families in no contact.** -/
 theorem admissible_union_iff (hne : ∀ t, (sup t).Nonempty) {A : Finset T → Prop}
-    (hA : ∀ D, A D ↔ ∀ t ∈ D, A (component (H := H) (sup := sup) D t)) {C D : Finset T}
+    (hA : H.IsComponentLocal sup A) {C D : Finset T}
     (hCD : NoContact H sup C D) : A (C ∪ D) ↔ A C ∧ A D := by
   rw [hA (C ∪ D), hA C, hA D]
   constructor
@@ -150,8 +165,8 @@ admissible families of terms whose components have the unions `Γ` contribute
 `∏_{Y ∈ Γ} admissibleActivity Y`. -/
 theorem sum_fiber_admissible [Fintype T] (hne : ∀ t, (sup t).Nonempty) {R : Type*}
     [CommSemiring R] {A : Finset T → Prop} [DecidablePred A]
-    (hA : ∀ D, A D ↔ ∀ t ∈ D, A (component (H := H) (sup := sup) D t)) {W : Finset T → R}
-    (hW : ∀ C D, NoContact H sup C D → W (C ∪ D) = W C * W D) (hW0 : W ∅ = 1)
+    (hA : H.IsComponentLocal sup A) {W : Finset T → R}
+    (hW : ∀ C D, NoContact H sup C D → A C → A D → W (C ∪ D) = W C * W D) (hW0 : W ∅ = 1)
     (Γ : Finset (Finset B))
     (hΓ : ∀ Y ∈ Γ, ∀ Y' ∈ Γ, Y ≠ Y' → ¬ ∃ y ∈ Y, ∃ z ∈ Y', y = z ∨ H.Adj y z) :
     ∑ D ∈ (fiber (H := H) (sup := sup) Γ).filter A, W D =
@@ -248,23 +263,24 @@ theorem sum_fiber_admissible [Fintype T] (hne : ∀ t, (sup t).Nonempty) {R : Ty
     · rintro ⟨C, D'⟩ hp
       rw [mem_product] at hp
       obtain ⟨hC, hD'⟩ := hp
-      obtain ⟨-, -, hCY⟩ := mem_filter.1 (mem_filter.1 hC).1
-      have hD' := (mem_filter.1 hD').1
+      obtain ⟨hC, hCA⟩ := mem_filter.1 hC
+      obtain ⟨-, -, hCY⟩ := mem_filter.1 hC
+      obtain ⟨hD', hD'A⟩ := mem_filter.1 hD'
       have hCsub : ∀ t ∈ C, sup t ⊆ Y := fun t ht => hCY ▸ subset_biUnion_of_mem sup ht
-      exact (hW C D' (noContact_of_subset C D' hCsub (mem_fiber.1 hD').1 hYt)).symm
+      exact (hW C D' (noContact_of_subset C D' hCsub (mem_fiber.1 hD').1 hYt) hCA hD'A).symm
 
 end Mayer
 
 /-- **The Mayer decomposition of a sum over admissible families** (CMP 122 (1989) 355,
 (1.90)–(1.91)). For terms with nonempty supports, a local admissibility predicate `A` and a family
-weight `W` multiplicative over families in no contact with `W ∅ = 1`, the sum of `W` over the
-admissible families is the partition function of the gas of block sets, incompatible when they
-touch, with the admissible activities, on every finite family `Λ` containing the unions of the
-admissible connected families. -/
+weight `W` multiplicative over admissible families in no contact with `W ∅ = 1`, the sum of `W`
+over the admissible families is the partition function of the gas of block sets, incompatible
+when they touch, with the admissible activities, on every finite family `Λ` containing the unions
+of the admissible connected families. -/
 theorem sum_admissible_eq_indepPartitionFunction [Fintype T] [DecidableEq T] [DecidableRel H.Adj]
     {R : Type*} [CommSemiring R] (hne : ∀ t, (sup t).Nonempty) {A : Finset T → Prop}
-    [DecidablePred A] (hA : ∀ D, A D ↔ ∀ t ∈ D, A (Mayer.component (H := H) (sup := sup) D t))
-    {W : Finset T → R} (hW : ∀ C D, NoContact H sup C D → W (C ∪ D) = W C * W D)
+    [DecidablePred A] (hA : H.IsComponentLocal sup A)
+    {W : Finset T → R} (hW : ∀ C D, NoContact H sup C D → A C → A D → W (C ∪ D) = W C * W D)
     (hW0 : W ∅ = 1) {Λ : Finset (Finset B)}
     (hΛ : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
       A C → C.biUnion sup ∈ Λ) :
@@ -300,8 +316,8 @@ volume bound `#X ≤ c (size X + 1)`, and the activity bound
 `exp ∑_X 𝐑′(X)`, `𝐑′(X)` the local cluster sums of the admissible activities. -/
 theorem sum_admissible_eq_cexp_sum_localClusterSum [Fintype T] [DecidableEq T]
     [DecidableRel H.Adj] [H.LocallyFinite] (hne : ∀ t, (sup t).Nonempty) {A : Finset T → Prop}
-    [DecidablePred A] (hA : ∀ D, A D ↔ ∀ t ∈ D, A (Mayer.component (H := H) (sup := sup) D t))
-    {W : Finset T → ℂ} (hW : ∀ C D, NoContact H sup C D → W (C ∪ D) = W C * W D)
+    [DecidablePred A] (hA : H.IsComponentLocal sup A)
+    {W : Finset T → ℂ} (hW : ∀ C D, NoContact H sup C D → A C → A D → W (C ∪ D) = W C * W D)
     (hW0 : W ∅ = 1) {Λ : Finset (Finset B)}
     (hΛ : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
       A C → C.biUnion sup ∈ Λ) {Δ : ℕ} (hΔ₁ : 1 ≤ Δ) (hΔ : ∀ v, H.degree v ≤ Δ)
