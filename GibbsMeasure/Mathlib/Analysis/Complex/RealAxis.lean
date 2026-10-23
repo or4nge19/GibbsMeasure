@@ -15,6 +15,8 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 
 * `Complex.eq_of_forall_ofReal_eq`: two entire functions that agree on `ℝ` are equal (the
   identity principle, the real points accumulating at `0`).
+* `Complex.eq_of_forall_re_apply_eq`: the corresponding identity principle on `ℂ^ι` for a
+  finite index type.
 * `iteratedDeriv_conj_conj`: `(conj ∘ f ∘ conj)⁽ᵏ⁾ = conj ∘ f⁽ᵏ⁾ ∘ conj`.
 * `Complex.conj_iteratedDeriv_ofReal`: an entire function real on `ℝ` has real iterated
   derivatives at real points (`f = conj ∘ f ∘ conj` by the identity principle).
@@ -45,6 +47,49 @@ theorem eq_of_forall_ofReal_eq {f g : ℂ → E} (hf : Differentiable ℂ f) (hg
     · filter_upwards [self_mem_nhdsWithin] with x hx
       simpa using hx
   exact ht.frequently (Frequently.of_forall fun x ↦ h x)
+
+/-- **The identity principle on a finite-dimensional totally real subspace**: two entire
+functions on `ℂ^ι` that agree whenever every coordinate is real agree everywhere.
+
+The proof complexifies one coordinate at a time.  At each step the one-variable identity
+principle applies to the slice obtained by updating that coordinate. -/
+theorem eq_of_forall_re_apply_eq {ι : Type*} [Finite ι]
+    {f g : (ι → ℂ) → E} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+    (h : ∀ z : ι → ℂ, (∀ i, (z i).im = 0) → f z = g z) : f = g := by
+  classical
+  letI := Fintype.ofFinite ι
+  suffices hS : ∀ S : Finset ι, ∀ z : ι → ℂ,
+      (∀ i ∉ S, (z i).im = 0) → f z = g z by
+    funext z
+    exact hS Finset.univ z (by simp)
+  intro S
+  induction S using Finset.induction with
+  | empty =>
+      intro z hz
+      exact h z (by simpa using hz)
+  | @insert i S hi ih =>
+      intro z hz
+      let u : ℂ → (ι → ℂ) := fun t ↦ Function.update z i t
+      have hu : Differentiable ℂ u := by
+        refine differentiable_pi.2 fun j ↦ ?_
+        by_cases hji : j = i
+        · subst j
+          simpa [u] using differentiable_id
+        · simpa [u, hji] using differentiable_const (c := z j)
+      have hfu : Differentiable ℂ (f ∘ u) :=
+        hf.comp hu
+      have hgu : Differentiable ℂ (g ∘ u) :=
+        hg.comp hu
+      have hreal (t : ℝ) : (f ∘ u) t = (g ∘ u) t := by
+        apply ih
+        intro j hj
+        by_cases hji : j = i
+        · subst j
+          simp [u]
+        · simpa [u, hji] using hz j (by simp [hj, hji])
+      have heq : f ∘ u = g ∘ u := eq_of_forall_ofReal_eq hfu hgu hreal
+      have := congrFun heq (z i)
+      simpa [u] using this
 
 end Complex
 
