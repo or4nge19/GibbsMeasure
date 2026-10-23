@@ -36,12 +36,6 @@ namespace Matrix
 
 variable {σ β ζ : Type*} [Fintype σ] [Fintype β] [Fintype ζ] [DecidableEq σ] [DecidableEq ζ]
 
-omit [Fintype β] [DecidableEq σ] in
-theorem ext_of_forall_mulVec {M N : Matrix σ σ ℝ} (h : ∀ v, M *ᵥ v = N *ᵥ v) : M = N := by
-  classical
-  ext i j
-  simpa using congrFun (h (Pi.single j 1)) i
-
 /-- **The Landau projection is `1 - G' Q'ᵀ M' Q' G'`**, `G' = (Gᵀ G + Q'ᵀ Q')⁻¹`,
 `M' = (Q' G' G' Q'ᵀ)⁻¹` (T. Bałaban, CMP 99 (1985), 389, (3.21) and (3.25)), when a potential in
 `ker Q'` with zero gradient vanishes and both inverted matrices are invertible. -/
@@ -122,7 +116,8 @@ theorem landauProjectionOf_eq_one_sub (G : Matrix β σ ℝ) (Q' : Matrix ζ σ 
   have hRP : R * P = P := by
     rw [hPdef, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h3]
   have hPR : P * R = R := by
-    refine ext_of_forall_mulVec fun v ↦ ?_
+    refine ext_of_mulVec_single fun j ↦ ?_
+    set v : σ → ℝ := Pi.single j 1
     have hq : Q' *ᵥ (G' *ᵥ (R *ᵥ v)) = 0 := by
       rw [mulVec_mulVec, mulVec_mulVec, h1, zero_mulVec]
     obtain ⟨c, hc⟩ := exists_kerBasis_mulVec_eq Q' hq
