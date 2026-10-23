@@ -9,40 +9,59 @@ public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreen
 public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuity
 
 /-!
-# Path averages of the cells
+# Averaging kernels and path averages of the cells
 
 The decay estimates of `GibbsMeasure.Model.LatticeGauge.MultiscaleGreen` hold for every
-averaging of the cells with the properties `IsCellAverage`. This file supplies the averagings
-made of transports along words inside the cells.
+averaging of the cells with the properties `IsCellAverage`. This file states the properties of
+the averaging as T. Bałaban prints them (*Averaging operations for lattice gauge theories*,
+CMP 98 (1985)), proves that they give `IsCellAverage`, and supplies the averagings made of
+transports along words inside the cells.
 
 **Cell kernels.** An operator-valued kernel `M c x` defines the averaging
 `(Q v)(c, ·) = ∑_{x ∈ cell c} M c x (v x)` (`cellKernelMatrix`); it reads each cell only on its
 sites, and its entries are at most `1` if every `M c x` is a contraction.
 
+**Averaging kernels** (`IsAveragingKernel o L k Ω U M δ`). The linear part at the background
+`U₀` of the average of gauge transformations of CMP 98 (61), (78), (105) is
+`(Q'(U₀) λ)(y) = ∑_{x ∈ B(y)} L^{-d} R(U₀(Γ_{y,x})) λ(x)`, with `Γ_{y,x}` the axial contour from
+the corner `y` (CMP 98, proof of Proposition 1). Its properties, in the normalisation of the cell
+sum: locality (CMP 98, after (43), and (78); built into `cellKernelMatrix`), the kernel bound
+(CMP 98 (126), (147): `‖M c x‖ ≤ 1`), and, on every cell, closeness to the transported block
+mean up to one unitary `W` (a change of base point; CMP 98 (124)–(125), (139)):
+`‖M c x - W T(x)‖ ≤ δ`, `T` the axial transport from the corner. The axial transports are one
+with `δ = 0` (`isAveragingKernel_layerTransport`; their matrix is the cell sum,
+`cellKernelMatrix_layerTransport`). Every averaging kernel is an averaging of the cells with lower
+bound `cellBound d θ a ε₀ / 2 - a δ²` when the plaquettes of every cell are within
+`ε₀ ℓ(c)^{-2}` of `1` (`IsAveragingKernel.isCellAverage`): on each cell
+`‖∑ T(x) φ x‖ ≤ ‖∑ M c x (φ x)‖ + δ ∑ ‖φ x‖` (`norm_sum_le_norm_sum_add_of_norm_sub_le`), and
+`IsCellAverage.of_norm_le_add` perturbs the axial lower bound.
+
 **Path averages.** On the cell of corner `c`, `averagedTransport U (β c) (P x) (ρ x)` is the
 average with weights `ρ x` of the transports from a base point `β c` to `x` along the words of
 `P x` (`cellPathMatrix`). If the weights are a probability on `P x`, every word ends at `x`,
-traverses only links of the box of the cell and has at most `m ℓ(c)` steps, then
-(`isCellAverage_cellPathMatrix`) the path average is an averaging of the cells with lower bound
-`cellBound d θ a ε₀ / 2 - a (m d ε₀)²` whenever the plaquettes of every cell are within
-`ε₀ ℓ(c)^{-2}` of `1`. Proof: in the axial gauge of the box of the cell
+traverses only links of the box of the cell and has at most `m ℓ(c)` steps, and the plaquettes
+of every cell are within `ε₀ ℓ(c)^{-2}` of `1`, then the path average is an averaging kernel
+within `m d ε₀` (`isAveragingKernel_averagedTransport`), hence an averaging of the cells with
+lower bound `cellBound d θ a ε₀ / 2 - a (m d ε₀)²` (`isCellAverage_cellPathMatrix`). Proof
+(`exists_norm_averagedTransport_sub_le`): in the axial gauge `u` of the box of the cell
 (`exists_cornerBoxAxialGauge`) the links of the box are within `d ε₀ ℓ⁻¹` of `1`
-(`norm_sub_one_le_of_cornerBoxTransport_eq_one`), so every transport of the average is within
-`m d ε₀` of `1` (`norm_pathHolonomy_sub_one_le`), and the path average differs from the axial
-cell sum by at most `m d ε₀ ∑ ‖v‖` on each cell (`IsCellAverage.of_norm_le_add`).
+(`norm_sub_one_le_of_cornerBoxTransport_eq_one`; the bound `|V₀,b - 1| < |b₋ - y| α₀` of CMP 98,
+after (46)), so every transport of the average is within `m d ε₀` of `1`
+(`norm_pathHolonomy_sub_one_le`), and `W = u(β c)⁻¹`.
 
 **The contour average.** `cellContourMatrix` takes for `β c` the centre `c + ⌊ℓ/2⌋` of the cell
 (`cellCentre`) and for `P x` the family `contourFamily` of the shortest contours from the centre
 to `x` made of one straight segment along each axis, in all orders, with equal weights: the
 permutation families `𝐆(y, x)` of T. Bałaban, CMP 109 (1987) (0.4), here averaging the transports
 of a field on the sites (the linear part of the average of gauge transformations, CMP 99 (1985)
-(3.19), with Euclidean symmetric contours). It is an averaging of the cells with lower bound
-`cellBound d θ a ε₀ / 2 - a (d² ε₀)²` (`isCellAverage_cellContourMatrix`), so the decay of
-`G'(U)` holds for it with the constants of
+(3.19), with Euclidean symmetric contours). It is an averaging kernel within `d² ε₀` of the axial
+cell sum of every order (`isAveragingKernel_cellContour`), with the centre as base point, and an
+averaging of the cells with lower bound `cellBound d θ a ε₀ / 2 - a (d² ε₀)²`
+(`isCellAverage_cellContourMatrix`), so the decay of `G'(U)` holds for it with the constants of
 `norm_star_dotProduct_inv_multiscaleOperatorOn_mulVec_le`.
 On the cells of layer `j ≥ 2` it averages over the contours of the whole cell; the averaging of
-CMP 99 (3.19) composes `j` one-step averages instead, and is covered by
-`isCellAverage_cellPathMatrix` once its composite words are shown to stay in the cell.
+CMP 99 (3.19) composes `j` one-step averages (CMP 98 (80)) instead, whose transports run along
+coarse contours of the averaged fields.
 -/
 
 @[expose] public section
@@ -195,6 +214,103 @@ theorem averagedTransport_gaugeTransform_apply
 
 end Averaged
 
+/-! ### Averaging kernels -/
+
+section AveragingKernel
+
+variable {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+  {o : List ι}
+
+/-- **An averaging kernel of the cells within `δ` of the covariant cell sum**: the properties of
+the linear averaging of fields on the sites that the decay estimates use, as T. Bałaban prints
+them for the average of gauge transformations (CMP 98 (1985), (61), (78), (105), whose linear
+part at the background `U₀` is `(Q'(U₀) λ)(y) = ∑_{x ∈ B(y)} L^{-d} R(U₀(Γ_{y,x})) λ(x)`), in the
+normalisation of the cell sum. The averaging is `cellKernelMatrix M`, so it reads the cell of
+`c` only on its sites (the locality of CMP 98, after (43), and (78)). Each `M c x` is a
+contraction (`norm_le`; the kernel bound of CMP 98 (126), (147)), and on the cell of every
+corner `c` the kernel is, up to one unitary `W` (a change of base point), within `δ` of the
+axial transport `T(x)` from the corner along `Γ_{c,x}` (`near`; the linear part is the
+transported block mean up to the small terms of CMP 98 (124)–(125), (139)). -/
+structure IsAveragingKernel (o : List ι) (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (M : (ι → ZMod n) → (ι → ZMod n) → EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+    (δ : ℝ) : Prop where
+  norm_le : ∀ c x, ‖M c x‖ ≤ 1
+  near : ∀ c, layerCorner L k Ω c = c →
+    ∃ W : unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ), ∀ x, layerCorner L k Ω x = c →
+      ‖M c x - (W : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) *
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)‖ ≤ δ
+
+omit [Fintype ι] [DecidableEq ι] [NeZero n] in
+/-- **A transported sum is controlled by a kernel sum within `δ` of it**: if `W` is unitary and
+`‖M x - W T x‖ ≤ δ` on `s`, then `‖∑ T x (φ x)‖ ≤ ‖∑ M x (φ x)‖ + δ ∑ ‖φ x‖`. -/
+theorem norm_sum_le_norm_sum_add_of_norm_sub_le {α H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (s : Finset α) (W : unitary (H →L[ℂ] H))
+    (T M : α → H →L[ℂ] H) {δ : ℝ} (h : ∀ x ∈ s, ‖M x - (W : H →L[ℂ] H) * T x‖ ≤ δ)
+    (φ : α → H) : ‖∑ x ∈ s, T x (φ x)‖ ≤ ‖∑ x ∈ s, M x (φ x)‖ + δ * ∑ x ∈ s, ‖φ x‖ := by
+  have e : ∑ x ∈ s, T x (φ x) = ((W⁻¹ : unitary (H →L[ℂ] H)) : H →L[ℂ] H)
+      (∑ x ∈ s, M x (φ x) - ∑ x ∈ s, (M x - (W : H →L[ℂ] H) * T x) (φ x)) := by
+    rw [← sum_sub_distrib, map_sum]
+    refine sum_congr rfl fun x _ ↦ ?_
+    have h1 : (M x - (W : H →L[ℂ] H) * T x) (φ x) = M x (φ x) - (W : H →L[ℂ] H) (T x (φ x)) :=
+      rfl
+    rw [h1, sub_sub_cancel, coe_unitary_inv_apply_apply]
+  rw [e, Unitary.norm_map]
+  refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
+  rw [mul_sum]
+  refine (norm_sum_le _ _).trans (sum_le_sum fun x hx ↦ ?_)
+  exact ((M x - (W : H →L[ℂ] H) * T x).le_opNorm (φ x)).trans
+    (mul_le_mul_of_nonneg_right (h x hx) (norm_nonneg _))
+
+omit [NeZero n] [DecidableEq κ] in
+/-- The axial transports are an averaging kernel within `0` of the cell sum (`W = 1`). -/
+theorem isAveragingKernel_layerTransport :
+    IsAveragingKernel o L k Ω U (fun _ x ↦ ((layerTransport o L k Ω U x : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) 0 where
+  norm_le _ _ := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    rw [Unitary.norm_map, one_mul]
+  near _ _ := ⟨1, fun _ _ ↦ by simp⟩
+
+omit [NeZero n] in
+/-- The kernel of the axial transports is the covariant cell sum. -/
+theorem cellKernelMatrix_layerTransport :
+    cellKernelMatrix L k Ω (fun _ x ↦ ((layerTransport o L k Ω U x : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) = layerCellSumMatrix o L k Ω U :=
+  rfl
+
+variable [LinearOrder ι]
+
+/-- **An averaging kernel is an averaging of the cells.** If `M` is an averaging kernel within
+`δ` of the axial cell sum and the plaquettes of every cell of corner `c` are within
+`ε₀ ℓ(c)^{-2}` of `1`, then for `0 < θ ≤ 1` and `a ≥ 0` its matrix is an averaging of the cells
+with lower bound `cellBound d θ a ε₀ / 2 - a δ²`. -/
+theorem IsAveragingKernel.isCellAverage
+    {M : (ι → ZMod n) → (ι → ZMod n) → EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ} {δ : ℝ}
+    (hM : IsAveragingKernel o L k Ω U M δ) (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {θ a : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (ha : 0 ≤ a) :
+    IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a
+      (cellBound (Fintype.card ι) θ a ε₀ / 2 - a * δ ^ 2) := by
+  refine IsCellAverage.of_norm_le_add (Q := cellKernelMatrix L k Ω M) hgeom ha
+    (isCellAverage_layerCellSumMatrix hgeom ho ho' hε₀ hU hθ hθ1 ha)
+    (fun _ _ h ↦ cellKernelMatrix_apply_ne_zero h)
+    (norm_cellKernelMatrix_apply_le fun c x v ↦
+      ((M c x).le_of_opNorm_le (hM.norm_le c x) v).trans_eq (one_mul _)) fun v c hc ↦ ?_
+  obtain ⟨W, hW⟩ := hM.near c hc
+  rw [sum_norm_layerCellSumMatrix_mulVec_sq, Real.sqrt_sq (norm_nonneg _),
+    sqrt_sum_norm_cellKernelMatrix_mulVec_sq]
+  exact norm_sum_le_norm_sum_add_of_norm_sub_le _ W
+    (fun x ↦ ((layerTransport o L k Ω U x : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) (M c)
+    (fun x hx ↦ hW x (mem_filter.1 hx).2) (euclideanField v)
+
+end AveragingKernel
+
 /-! ### Path averages of the cells -/
 
 section PathAverage
@@ -215,12 +331,15 @@ noncomputable def cellPathMatrix (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n
 variable [LinearOrder ι]
 
 omit [DecidableEq κ] in
-/-- **The axial cell sum is controlled by a path average**: if the weights are a probability,
-every word of `P x` ends at `x`, traverses only links of the box of the cell and has at most
-`m ℓ(c)` steps, and the plaquettes of the cell are within `ε₀ ℓ(c)^{-2}` of `1`, then on the
-cell of `c`, `‖∑_x T(x) φ x‖ ≤ ‖∑_x M c x (φ x)‖ + m d ε₀ ∑_x ‖φ x‖`, `T` the axial transport
-and `M` the averaged transport. -/
-theorem norm_sum_layerTransport_le_norm_sum_averagedTransport_add
+/-- **A path average is the axial transport up to a unitary and `m d ε₀`.** If the weights are a
+probability, every word of `P x` ends at `x`, traverses only links of the box of the cell and has
+at most `m ℓ(c)` steps, and the plaquettes of the cell of `c` are within `ε₀ ℓ(c)^{-2}` of `1`,
+then there is one unitary `W` with `‖M c x - W T(x)‖ ≤ m d ε₀` for every site `x` of the cell,
+`M` the averaged transport and `T` the axial transport. Proof: in the axial gauge `u` of the box
+of the cell (`exists_cornerBoxAxialGauge`) the links of the box are within `d ε₀ ℓ⁻¹` of `1`
+(`norm_sub_one_le_of_cornerBoxTransport_eq_one`), so every transport of the average is within
+`m d ε₀` of `1` (`norm_pathHolonomy_sub_one_le`); `W = u(β c)⁻¹`. -/
+theorem exists_norm_averagedTransport_sub_le
     (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ}
     (hε₀ : 0 ≤ ε₀) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
     (hU : ∀ p : LatticePlaquette (ι → ZMod n) ι, p.InCornerBox c (L ^ layer k Ω c) →
@@ -234,14 +353,13 @@ theorem norm_sum_layerTransport_le_norm_sum_averagedTransport_add
       ∀ l ∈ pathLinks (Pi.single · 1) (β c) w, ∃ j : ι → Fin (L ^ layer k Ω c),
         l.site = cornerBoxSite c j ∧ (j l.dir : ℕ) + 1 < L ^ layer k Ω c)
     {m : ℝ}
-    (hlen : ∀ x, layerCorner L k Ω x = c → ∀ w ∈ P x, (w.length : ℝ) ≤ m * layerScale L k Ω c)
-    (φ : (ι → ZMod n) → EuclideanSpace ℂ κ) :
-    ‖∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
-        ((layerTransport o L k Ω U x : unitary _) :
-          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ x)‖ ≤
-      ‖∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
-          averagedTransport U (β c) (P x) (ρ x) (φ x)‖ +
-        m * Fintype.card ι * ε₀ * ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ := by
+    (hlen : ∀ x, layerCorner L k Ω x = c → ∀ w ∈ P x, (w.length : ℝ) ≤ m * layerScale L k Ω c) :
+    ∃ W : unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ), ∀ x, layerCorner L k Ω x = c →
+      ‖averagedTransport U (β c) (P x) (ρ x) -
+          (W : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) *
+            ((layerTransport o L k Ω U x : unitary _) :
+              EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)‖ ≤
+        m * Fintype.card ι * ε₀ := by
   obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
   have hL0 : 0 < L := hL
   set ℓ := L ^ layer k Ω c
@@ -295,35 +413,97 @@ theorem norm_sum_layerTransport_le_norm_sum_averagedTransport_add
           _ = m * Fintype.card ι * ε₀ := by
               simp only [δ, hscale]
               field_simp
-  -- comparison in the axial gauge
-  set s := univ.filter (fun x ↦ layerCorner L k Ω x = c)
-  set ψ : (ι → ZMod n) → EuclideanSpace ℂ κ := fun x ↦
-    (u x : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ x)
-  have hA : ∑ x ∈ s, ((layerTransport o L k Ω U x : unitary _) :
-      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ x) = ∑ x ∈ s, ψ x :=
-    sum_congr rfl fun x hx ↦ by rw [hT x (mem_filter.1 hx).2]
-  have hM : ‖∑ x ∈ s, averagedTransport U (β c) (P x) (ρ x) (φ x)‖ =
-      ‖∑ x ∈ s, averagedTransport U' (β c) (P x) (ρ x) (ψ x)‖ := by
-    have e : ∑ x ∈ s, averagedTransport U' (β c) (P x) (ρ x) (ψ x) =
-        (u (β c) : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
-          (∑ x ∈ s, averagedTransport U (β c) (P x) (ρ x) (φ x)) := by
-      rw [map_sum]
-      exact sum_congr rfl fun x hx ↦
-        averagedTransport_gaugeTransform_apply u (ρ x) (hend x (mem_filter.1 hx).2) (φ x)
-    rw [e, Unitary.norm_map]
-  rw [hA, hM]
-  have hsplit : ∑ x ∈ s, ψ x = ∑ x ∈ s, averagedTransport U' (β c) (P x) (ρ x) (ψ x) -
-      ∑ x ∈ s, (averagedTransport U' (β c) (P x) (ρ x) (ψ x) - ψ x) := by
-    rw [sum_sub_distrib, sub_sub_cancel]
-  rw [hsplit]
-  refine (norm_sub_le _ _).trans (add_le_add_right ?_ _)
-  refine (norm_sum_le _ _).trans ?_
-  rw [mul_sum]
-  refine sum_le_sum fun x hx ↦ ?_
-  have hx' := (mem_filter.1 hx).2
-  refine (norm_averagedTransport_apply_sub_le (hρ0 x) (hρ1 x) (hhol x hx') (ψ x)).trans
+  -- comparison in the axial gauge, with `W = u(β c)⁻¹`
+  refine ⟨(u (β c))⁻¹, fun x hx ↦ ?_⟩
+  obtain ⟨w, hw⟩ : (P x).Nonempty := by
+    by_contra h
+    rw [not_nonempty_iff_eq_empty] at h
+    have h1 := hρ1 x
+    rw [h, sum_empty] at h1
+    exact zero_ne_one h1
+  refine ContinuousLinearMap.opNorm_le_bound _ ((norm_nonneg _).trans (hhol x hx w hw))
+    fun v ↦ ?_
+  have hcov := averagedTransport_gaugeTransform_apply (U := U) u (ρ x) (hend x hx) v
+  have e : (averagedTransport U (β c) (P x) (ρ x) -
+        ((u (β c))⁻¹ : unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) *
+          ((layerTransport o L k Ω U x : unitary _) :
+            EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) v =
+      (((u (β c))⁻¹ : unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+        (averagedTransport U' (β c) (P x) (ρ x)
+            ((u x : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) v) -
+          (u x : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) v) := by
+    rw [map_sub, hcov, coe_unitary_inv_apply_apply]
+    change averagedTransport U (β c) (P x) (ρ x) v -
+        (((u (β c))⁻¹ : unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+          (((layerTransport o L k Ω U x : unitary _) :
+            EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) v) = _
+    rw [hT x hx]
+  rw [e, Unitary.norm_map]
+  refine (norm_averagedTransport_apply_sub_le (hρ0 x) (hρ1 x) (hhol x hx) _).trans
     (le_of_eq ?_)
-  simp only [ψ, Unitary.norm_map]
+  rw [Unitary.norm_map]
+
+omit [DecidableEq κ] in
+/-- **A path average is an averaging kernel** within `m d ε₀` of the axial cell sum, under the
+hypotheses of `exists_norm_averagedTransport_sub_le` on every cell. -/
+theorem isAveragingKernel_averagedTransport (hgeom : IsMultiscaleGeometry L k Ω)
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {β : (ι → ZMod n) → ι → ZMod n} {P : (ι → ZMod n) → Finset (List (ι × Bool))}
+    {ρ : (ι → ZMod n) → List (ι × Bool) → ℝ} (hρ0 : ∀ x, ∀ w ∈ P x, 0 ≤ ρ x w)
+    (hρ1 : ∀ x, ∑ w ∈ P x, ρ x w = 1)
+    (hend : ∀ c x, layerCorner L k Ω x = c → ∀ w ∈ P x, pathEnd (Pi.single · 1) (β c) w = x)
+    (hlinks : ∀ c, layerCorner L k Ω c = c → ∀ x, layerCorner L k Ω x = c → ∀ w ∈ P x,
+      ∀ l ∈ pathLinks (Pi.single · 1) (β c) w, ∃ j : ι → Fin (L ^ layer k Ω c),
+        l.site = cornerBoxSite c j ∧ (j l.dir : ℕ) + 1 < L ^ layer k Ω c)
+    {m : ℝ}
+    (hlen : ∀ c x, layerCorner L k Ω x = c → ∀ w ∈ P x,
+      (w.length : ℝ) ≤ m * layerScale L k Ω c) :
+    IsAveragingKernel o L k Ω U (fun c x ↦ averagedTransport U (β c) (P x) (ρ x))
+      (m * Fintype.card ι * ε₀) where
+  norm_le _ x := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    rw [one_mul]
+    exact norm_averagedTransport_apply_le (hρ0 x) (hρ1 x) v
+  near c hc := exists_norm_averagedTransport_sub_le hgeom ho ho' hε₀ hc (hU c hc) hρ0 hρ1
+    (hend c) (hlinks c hc) (hlen c)
+
+omit [DecidableEq κ] in
+/-- **The axial cell sum is controlled by a path average**: under the hypotheses of
+`exists_norm_averagedTransport_sub_le`, on the cell of `c`,
+`‖∑_x T(x) φ x‖ ≤ ‖∑_x M c x (φ x)‖ + m d ε₀ ∑_x ‖φ x‖`. -/
+theorem norm_sum_layerTransport_le_norm_sum_averagedTransport_add
+    (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ}
+    (hε₀ : 0 ≤ ε₀) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    (hU : ∀ p : LatticePlaquette (ι → ZMod n) ι, p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {β : (ι → ZMod n) → ι → ZMod n} {P : (ι → ZMod n) → Finset (List (ι × Bool))}
+    {ρ : (ι → ZMod n) → List (ι × Bool) → ℝ} (hρ0 : ∀ x, ∀ w ∈ P x, 0 ≤ ρ x w)
+    (hρ1 : ∀ x, ∑ w ∈ P x, ρ x w = 1)
+    (hend : ∀ x, layerCorner L k Ω x = c → ∀ w ∈ P x, pathEnd (Pi.single · 1) (β c) w = x)
+    (hlinks : ∀ x, layerCorner L k Ω x = c → ∀ w ∈ P x,
+      ∀ l ∈ pathLinks (Pi.single · 1) (β c) w, ∃ j : ι → Fin (L ^ layer k Ω c),
+        l.site = cornerBoxSite c j ∧ (j l.dir : ℕ) + 1 < L ^ layer k Ω c)
+    {m : ℝ}
+    (hlen : ∀ x, layerCorner L k Ω x = c → ∀ w ∈ P x, (w.length : ℝ) ≤ m * layerScale L k Ω c)
+    (φ : (ι → ZMod n) → EuclideanSpace ℂ κ) :
+    ‖∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+        ((layerTransport o L k Ω U x : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) (φ x)‖ ≤
+      ‖∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+          averagedTransport U (β c) (P x) (ρ x) (φ x)‖ +
+        m * Fintype.card ι * ε₀ * ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ := by
+  obtain ⟨W, hW⟩ :=
+    exists_norm_averagedTransport_sub_le hgeom ho ho' hε₀ hc hU hρ0 hρ1 hend hlinks hlen
+  exact norm_sum_le_norm_sum_add_of_norm_sub_le _ W
+    (fun x ↦ ((layerTransport o L k Ω U x : unitary _) :
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (fun x ↦ averagedTransport U (β c) (P x) (ρ x)) (fun x hx ↦ hW x (mem_filter.1 hx).2) φ
 
 /-- **A path average is an averaging of the cells.** If the weights are a probability, every
 word of `P x` ends at `x`, traverses only links of the box of the cell and has at most `m ℓ(c)`
@@ -348,22 +528,9 @@ theorem isCellAverage_cellPathMatrix (hgeom : IsMultiscaleGeometry L k Ω) (ho :
     (hlen : ∀ c x, layerCorner L k Ω x = c → ∀ w ∈ P x,
       (w.length : ℝ) ≤ m * layerScale L k Ω c) :
     IsCellAverage L k Ω U (cellPathMatrix L k Ω β P ρ U) a
-      (cellBound (Fintype.card ι) θ a ε₀ / 2 - a * (m * Fintype.card ι * ε₀) ^ 2) := by
-  have hδ : ∀ v : (ι → ZMod n) × κ → ℂ, ∀ c, layerCorner L k Ω c = c →
-      Real.sqrt (∑ i, ‖(layerCellSumMatrix o L k Ω U *ᵥ v) (c, i)‖ ^ 2) ≤
-        Real.sqrt (∑ i, ‖(cellPathMatrix L k Ω β P ρ U *ᵥ v) (c, i)‖ ^ 2) +
-          m * Fintype.card ι * ε₀ *
-            ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ :=
-    fun v c hc ↦ by
-      rw [sum_norm_layerCellSumMatrix_mulVec_sq, Real.sqrt_sq (norm_nonneg _), cellPathMatrix,
-        sqrt_sum_norm_cellKernelMatrix_mulVec_sq]
-      exact norm_sum_layerTransport_le_norm_sum_averagedTransport_add hgeom ho ho' hε₀ hc
-        (hU c hc) hρ0 hρ1 (hend c) (hlinks c hc) (hlen c) (euclideanField v)
-  exact IsCellAverage.of_norm_le_add (Q := cellPathMatrix L k Ω β P ρ U) hgeom ha
-    (isCellAverage_layerCellSumMatrix hgeom ho ho' hε₀ hU hθ hθ1 ha)
-    (fun _ _ h ↦ cellKernelMatrix_apply_ne_zero h)
-    (norm_cellKernelMatrix_apply_le fun _ x v ↦ norm_averagedTransport_apply_le (hρ0 x) (hρ1 x) v)
-    hδ
+      (cellBound (Fintype.card ι) θ a ε₀ / 2 - a * (m * Fintype.card ι * ε₀) ^ 2) :=
+  (isAveragingKernel_averagedTransport hgeom ho ho' hε₀ hU hρ0 hρ1 hend hlinks hlen).isCellAverage
+    hgeom ho ho' hε₀ hU hθ hθ1 ha
 
 end PathAverage
 
@@ -427,24 +594,25 @@ theorem val_sub_lt_and_centreOffset_eq (hgeom : IsMultiscaleGeometry L k Ω) {c 
 
 variable [LinearOrder ι]
 
-/-- **The contour average is an averaging of the cells**: if the plaquettes of every cell of
-corner `c` are within `ε₀ ℓ(c)^{-2}` of `1`, then for `0 < θ ≤ 1` and `a ≥ 0` it is one with lower
-bound `cellBound d θ a ε₀ / 2 - a (d² ε₀)²`. -/
-theorem isCellAverage_cellContourMatrix
+omit [DecidableEq κ] in
+/-- **The contour average is an averaging kernel** within `d² ε₀` of the axial cell sum (of any
+order `o`), if the plaquettes of every cell of corner `c` are within `ε₀ ℓ(c)^{-2}` of `1`: the
+CMP 109 (0.4) average of fields on the sites has the properties of CMP 98 (61), (78), (126),
+with the centre of the cell as base point. -/
+theorem isAveragingKernel_cellContour
     {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
-    (hgeom : IsMultiscaleGeometry L k Ω) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    {o : List ι} (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
     (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
       p.InCornerBox c (L ^ layer k Ω c) →
       ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
-        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
-    {θ a : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (ha : 0 ≤ a) :
-    IsCellAverage L k Ω U (cellContourMatrix L k Ω U) a
-      (cellBound (Fintype.card ι) θ a ε₀ / 2 -
-        a * (Fintype.card ι * Fintype.card ι * ε₀) ^ 2) := by
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2) :
+    IsAveragingKernel o L k Ω U
+      (fun c x ↦ averagedTransport U (cellCentre L k Ω c) (contourFamily (centreOffset L k Ω x))
+        (fun _ ↦ ((#(contourFamily (centreOffset L k Ω x)) : ℕ) : ℝ)⁻¹))
+      (Fintype.card ι * Fintype.card ι * ε₀) := by
   have hL0 : 0 < L := hgeom.one_le
-  have ho : (univ : Finset ι).toList.Nodup := nodup_toList _
-  have ho' : ∀ μ, μ ∈ (univ : Finset ι).toList := fun μ ↦ mem_toList.2 (mem_univ μ)
-  refine isCellAverage_cellPathMatrix hgeom ho ho' hε₀ hU hθ hθ1 ha
+  refine isAveragingKernel_averagedTransport hgeom ho ho' hε₀ hU
     (fun x w _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) (fun x ↦ ?_) (fun c x hx w hw ↦ ?_)
     (fun c hc x hx w hw l hl ↦ ?_) (fun c x hx w hw ↦ ?_)
   · rw [sum_const, nsmul_eq_mul]
@@ -500,6 +668,23 @@ theorem isCellAverage_cellContourMatrix
           exact_mod_cast sum_le_sum fun μ _ ↦ hμ μ
       _ = Fintype.card ι * layerScale L k Ω c := by
           simp [layerScale]
+
+/-- **The contour average is an averaging of the cells**: if the plaquettes of every cell of
+corner `c` are within `ε₀ ℓ(c)^{-2}` of `1`, then for `0 < θ ≤ 1` and `a ≥ 0` it is one with lower
+bound `cellBound d θ a ε₀ / 2 - a (d² ε₀)²`. -/
+theorem isCellAverage_cellContourMatrix
+    {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+    (hgeom : IsMultiscaleGeometry L k Ω) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {θ a : ℝ} (hθ : 0 < θ) (hθ1 : θ ≤ 1) (ha : 0 ≤ a) :
+    IsCellAverage L k Ω U (cellContourMatrix L k Ω U) a
+      (cellBound (Fintype.card ι) θ a ε₀ / 2 -
+        a * (Fintype.card ι * Fintype.card ι * ε₀) ^ 2) :=
+  (isAveragingKernel_cellContour hgeom (nodup_toList _) (fun μ ↦ mem_toList.2 (mem_univ μ)) hε₀
+    hU).isCellAverage hgeom (nodup_toList _) (fun μ ↦ mem_toList.2 (mem_univ μ)) hε₀ hU hθ hθ1 ha
 
 end Contour
 

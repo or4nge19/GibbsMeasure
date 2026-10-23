@@ -17,8 +17,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 The jets `t = t₀ + t₁ + t₂` of symbols on `ℝ^ι` (`MagneticSymbol.Jet`), with the magnetic product
 `⋆` truncated at degree two (`MagneticSymbol.star`), form an algebra in which a jet with
 pointwise invertible `t₀` has a two-sided inverse, and whose trace per cell is cyclic. This is
-the Bałaban-free part of the regulator-change lemma of [CA] §10.6: changing the infrared family
-`W` of the regulated trace `τ[W] = ½ Tr_□ ((H + W)⁻¹ ⋆ O)₂` costs `C_local |h| |f|²`.
+the algebraic part of the Bałaban-free regulator-change lemma of [CA] §10.6: changing the
+infrared family `W` of the regulated trace `τ[W] = ½ Tr_□ ((H + W)⁻¹ ⋆ O)₂` is one trace per cell
+of a truncated product.
 
 * `bidiff₁`, `bidiff₂`, `bidiff₁_mul`, `bidiff₂_mul`: the bidifferential operators of the product
   and their cocycle identities; `star_assoc`: **the truncated product is associative** on smooth
@@ -30,23 +31,23 @@ the Bałaban-free part of the regulator-change lemma of [CA] §10.6: changing th
   the Brillouin zone kills the bidifferential terms of periodic symbols for antisymmetric `θ`;
   `traceCell`, `traceCell_star_c₂`, `traceCell_star_comm`: **the trace per cell of a truncated
   product is that of the pointwise product, and is cyclic**.
-* `DerivBound`, `Jet.Bounded`, `Jet.Bounded.star`, `Jet.Bounded.starInv`: weighted bounds of the
-  coefficients and their partial derivatives, stable under `⋆` and `⋆`-inversion with constants
-  depending only on `d` (not on the fibre dimension).
-* `Matrix.traceNorm` (the Schatten `1`-norm of `SchattenNorm`), Hölder `|tr (X Y)| ≤ ‖X‖₁ ‖Y‖`,
-  `Matrix.norm_ringInverse_le_of_mul_re_dotProduct_le`: the inverse of a coercive matrix.
+* `DerivBound`, `Jet.Bounded`: bounds `C w^k` of the coefficients and their partial derivatives
+  with a scalar weight `w`; `DerivBound.mul`: the Leibniz rule; `starConst`, `invConst₀`,
+  `invConst`: the constants of `⋆` and of `⋆`-inversion.
+* `Matrix.traceNorm` (the Schatten `1`-norm of `SchattenNorm`), Hölder `|tr (X Y)| ≤ ‖X‖₁ ‖Y‖`.
 * `IsAdmissible`: [CA] Definition (admissible infrared families) (a1)–(a3), with weight `w`;
-  `regulatedTrace_sub_eq`: `τ[W₁] - τ[W₀] = ½ Tr_□ ((W₀ - W₁) ⋆ X)₂`,
-  `X = (H + W₀)⁻¹ ⋆ O ⋆ (H + W₁)⁻¹`; **`norm_regulatedTrace_sub_le`: the regulator-change lemma**
-  `|τ[W₁] - τ[W₀]| ≤ C_local h F²`, `C_local = regulatorConst d γ C_v C₁ C_H`, uniformly in the
-  fibre dimension; `IsAdmissible.mono`, `norm_regulatedTrace_sub_le_of_isAdmissible` (different
-  constants); **`norm_add_sum_regulatedTrace_le`: the comparison remainder `C_cmp` of the
-  one-loop drift** ([CA] (one-loop-drift-3)): from the bare-trace identity, the admissibility of
-  both regulators and the block-mass bound `C_S`, `|X + ∑_q τ_q[W̄_q]| ≤ |sectors| (C_reg + C_S)
-  h F²`.
+  `IsAdmissible.mono`; `regulatorConst`; `regulatedTrace_sub_eq`:
+  `τ[W₁] - τ[W₀] = ½ Tr_□ ((W₀ - W₁) ⋆ X)₂`, `X = (H + W₀)⁻¹ ⋆ O ⋆ (H + W₁)⁻¹`.
+
+The bounds are proved for two-sided matrix weights, the natural norm `‖J⁻¹ v J⁻¹‖` of [CA] §10.6,
+in `GibbsMeasure/Mathlib/Analysis/Fourier/MagneticNaturalNorm.lean`: stability under `⋆` and
+`⋆`-inversion, the inverse of a coercive matrix, and the regulator-change lemma
+`norm_regulatedTrace_sub_le` with its corollaries for the weight `w` (the case `J = w^{1/2}`).
 
 The admissibility of Bałaban's regulator `W_B` ([CA] Proposition regulator-admissible (i)–(ii))
-consumes CMP 95 Proposition 1.1 and CMP 99b Theorems 3.1–3.3; it is not proved here.
+consumes CMP 95 Proposition 1.1 ((1.89)–(1.90), (1.42)–(1.45), (1.99)–(1.101)) and [CA] Lemma
+uniform-majorant (CMP 109 (0.5)–(0.12), CMP 98 Proposition 3, (139), (143)); it is not proved
+here.
 
 ## References
 
@@ -801,6 +802,35 @@ theorem integrableOn_brillouinZone {E : Type*} [NormedAddCommGroup E] {F : (ι �
     (hF : Continuous F) : IntegrableOn F (brillouinZone ι) :=
   hF.continuousOn.integrableOn_compact isCompact_brillouinZone
 
+omit [DecidableEq ι] in
+/-- The Brillouin zone `[-π, π]^ι` has volume `(2π)^d`. -/
+theorem volume_real_brillouinZone :
+    volume.real (brillouinZone ι) = (2 * Real.pi) ^ Fintype.card ι := by
+  have hBZ : brillouinZone ι = Set.Icc (fun _ ↦ -Real.pi) (fun _ ↦ Real.pi) :=
+    Set.pi_univ_Icc _ _
+  rw [measureReal_def, hBZ, Real.volume_Icc_pi_toReal fun _ ↦ by linarith [Real.pi_pos]]
+  simp only [Finset.prod_const, Finset.card_univ]
+  ring
+
+omit [DecidableEq ι] in
+theorem volume_brillouinZone_lt_top : volume (brillouinZone ι) < ⊤ :=
+  isCompact_brillouinZone.measure_lt_top
+
+omit [DecidableEq ι] in
+/-- **The average over the Brillouin zone of a function bounded by `c` is at most `c`**:
+`(2π)^{-d} ∫_{[-π, π]^d} g ≤ c`. -/
+theorem average_brillouinZone_le {g : (ι → ℝ) → ℝ} (hg : Continuous g) {c : ℝ}
+    (h : ∀ κ, g κ ≤ c) :
+    ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι, g κ ≤ c := by
+  have hint : ∫ κ in brillouinZone ι, g κ ≤ ∫ _κ in brillouinZone ι, c :=
+    setIntegral_mono (integrableOn_brillouinZone hg) (integrableOn_brillouinZone continuous_const)
+      h
+  rw [setIntegral_const, volume_real_brillouinZone, smul_eq_mul] at hint
+  have hp : (0 : ℝ) < (2 * Real.pi) ^ Fintype.card ι := by positivity
+  calc ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι, g κ
+      ≤ ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ((2 * Real.pi) ^ Fintype.card ι * c) := by gcongr
+    _ = c := by field_simp
+
 /-- `θ_{ab} ∂_a ∂_b g = 0` for antisymmetric `θ` (Schwarz). -/
 theorem sum_antisymm_pderiv_pderiv (hθ : ∀ a b, θ b a = -θ a b) {g : (ι → ℝ) → A}
     (hg : ContDiff ℝ ∞ g) (κ : ι → ℝ) :
@@ -974,6 +1004,23 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {θ : ι → ι → ℝ}
 /-- **The trace per cell** of a matrix symbol, `Tr_□ F = (2π)^{-d} ∫_{[-π,π]^ι} tr F(κ) dκ`. -/
 noncomputable def traceCell (F : (ι → ℝ) → Matrix n n ℂ) : ℂ :=
   ((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι, (F κ).trace
+
+omit [DecidableEq ι] [DecidableEq n] in
+/-- `|Tr_□ X| ≤ c` when `|tr X| ≤ c` pointwise. -/
+theorem norm_traceCell_le {X : (ι → ℝ) → Matrix n n ℂ} {c : ℝ} (h : ∀ κ, ‖(X κ).trace‖ ≤ c) :
+    ‖traceCell X‖ ≤ c := by
+  have hI := norm_setIntegral_le_of_norm_le_const volume_brillouinZone_lt_top fun κ _ ↦ h κ
+  rw [volume_real_brillouinZone] at hI
+  have hp : (0 : ℝ) < (2 * Real.pi) ^ Fintype.card ι := by positivity
+  have hn : ‖((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹‖ = ((2 * Real.pi) ^ Fintype.card ι)⁻¹ := by
+    rw [norm_inv, norm_pow, norm_mul, Complex.norm_two, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos]
+  unfold traceCell
+  rw [norm_mul, hn]
+  calc ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ‖∫ κ in brillouinZone ι, (X κ).trace‖
+      ≤ ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * (c * (2 * Real.pi) ^ Fintype.card ι) :=
+        mul_le_mul_of_nonneg_left hI (by positivity)
+    _ = c := by field_simp
 
 omit [DecidableEq ι] in
 theorem integral_trace {F : (ι → ℝ) → Matrix n n ℂ} (hF : IntegrableOn F (brillouinZone ι)) :
@@ -1168,78 +1215,7 @@ end Bounds
 
 section JetBounds
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {θ : ι → ι → ℝ} {F : ℝ}
-  {w : (ι → ℝ) → ℝ} {k k₁ k₂ : ℤ} {N : ℕ} {C D : ℝ}
-
-omit [DecidableEq ι] in
-theorem sum_sum_norm_le (hθ : ∀ a b, |θ a b| ≤ F) {X : ℝ} (hX : 0 ≤ X) :
-    ∑ a, ∑ b, ‖(θ a b : ℂ)‖ * X ≤ (Fintype.card ι : ℝ) ^ 2 * F * X := by
-  calc ∑ a, ∑ b, ‖(θ a b : ℂ)‖ * X ≤ ∑ _a : ι, ∑ _b : ι, F * X :=
-        Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ by
-          rw [Complex.norm_real, Real.norm_eq_abs]
-          exact mul_le_mul_of_nonneg_right (hθ a b) hX
-    _ = (Fintype.card ι : ℝ) ^ 2 * F * X := by
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        ring
-
-omit [DecidableEq ι] in
-theorem sum_sum_sum_sum_norm_le (hθ : ∀ a b, |θ a b| ≤ F) {X : ℝ} (hX : 0 ≤ X) :
-    ∑ a, ∑ b, ∑ c, ∑ d, ‖((θ a b * θ c d : ℝ) : ℂ)‖ * X ≤
-      (Fintype.card ι : ℝ) ^ 4 * F ^ 2 * X := by
-  calc ∑ a, ∑ b, ∑ c, ∑ d, ‖((θ a b * θ c d : ℝ) : ℂ)‖ * X ≤
-        ∑ _a : ι, ∑ _b : ι, ∑ _c : ι, ∑ _d : ι, F ^ 2 * X :=
-        Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ Finset.sum_le_sum fun c _ ↦
-          Finset.sum_le_sum fun d _ ↦ by
-          rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, sq]
-          exact mul_le_mul_of_nonneg_right (mul_le_mul (hθ a b) (hθ c d) (abs_nonneg _)
-            ((abs_nonneg _).trans (hθ a b))) hX
-    _ = (Fintype.card ι : ℝ) ^ 4 * F ^ 2 * X := by
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        ring
-
-/-- Bounds on `B₁(f, g)` from bounds on one more derivative of `f` and `g`. -/
-theorem DerivBound.bidiff₁ (hw : ∀ κ, 0 < w κ) (hθ : ∀ a b, |θ a b| ≤ F) {f g : (ι → ℝ) → A}
-    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hk : k₁ + k₂ = k)
-    (h₁ : DerivBound w k₁ (N + 1) C f) (h₂ : DerivBound w k₂ (N + 1) D g) :
-    DerivBound w k N ((Fintype.card ι : ℝ) ^ 2 * F * (2 ^ N * (C * D))) (bidiff₁ θ f g) := by
-  have hX : 0 ≤ 2 ^ N * (C * D) :=
-    mul_nonneg (by positivity) (mul_nonneg (h₁.nonneg hw) (h₂.nonneg hw))
-  have e : MagneticSymbol.bidiff₁ θ f g =
-      fun κ ↦ -(I • ∑ a, ∑ b, (θ a b : ℂ) • (pderiv a f κ * pderiv b g κ)) := rfl
-  rw [e]
-  refine ((DerivBound.smul (by fun_prop) (DerivBound.sum _ (fun a _ ↦ by fun_prop)
-    fun a _ ↦ DerivBound.sum _ (fun b _ ↦ by fun_prop) fun b _ ↦
-      (DerivBound.mul hw (contDiff_pderiv hf a) (contDiff_pderiv hg b) hk (h₁.partial a)
-        (h₂.partial b)).smul (by fun_prop) (θ a b : ℂ)) I).neg (by fun_prop)).mono hw ?_
-  rw [norm_I, one_mul]
-  exact sum_sum_norm_le hθ hX
-
-/-- Bounds on `B₂(f, g)` from bounds on two more derivatives of `f` and `g`. -/
-theorem DerivBound.bidiff₂ (hw : ∀ κ, 0 < w κ) (hθ : ∀ a b, |θ a b| ≤ F) {f g : (ι → ℝ) → A}
-    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hk : k₁ + k₂ = k)
-    (h₁ : DerivBound w k₁ (N + 2) C f) (h₂ : DerivBound w k₂ (N + 2) D g) :
-    DerivBound w k N ((Fintype.card ι : ℝ) ^ 4 * F ^ 2 * (2 ^ N * (C * D))) (bidiff₂ θ f g) := by
-  have hX : 0 ≤ 2 ^ N * (C * D) :=
-    mul_nonneg (by positivity) (mul_nonneg (h₁.nonneg hw) (h₂.nonneg hw))
-  have e : MagneticSymbol.bidiff₂ θ f g =
-      fun κ ↦ -((1 / 2 : ℂ) • ∑ a, ∑ b, ∑ c, ∑ d, ((θ a b * θ c d : ℝ) : ℂ) •
-        (pderiv c (pderiv a f) κ * pderiv d (pderiv b g) κ)) := rfl
-  rw [e]
-  refine ((DerivBound.smul (by fun_prop) (DerivBound.sum _ (fun a _ ↦ by fun_prop)
-    fun a _ ↦ DerivBound.sum _ (fun b _ ↦ by fun_prop) fun b _ ↦
-      DerivBound.sum _ (fun c _ ↦ by fun_prop) fun c _ ↦
-      DerivBound.sum _ (fun d _ ↦ by fun_prop) fun d _ ↦
-      (DerivBound.mul hw (contDiff_pderiv (contDiff_pderiv hf a) c)
-        (contDiff_pderiv (contDiff_pderiv hg b) d) hk ((h₁.partial a).partial c)
-        ((h₂.partial b).partial d)).smul (by fun_prop) ((θ a b * θ c d : ℝ) : ℂ))
-      (1 / 2 : ℂ)).neg (by fun_prop)).mono hw ?_
-  have h2 : ‖(1 / 2 : ℂ)‖ ≤ 1 := by norm_num
-  calc ‖(1 / 2 : ℂ)‖ * ∑ a, ∑ b, ∑ c, ∑ d, ‖((θ a b * θ c d : ℝ) : ℂ)‖ * (2 ^ N * (C * D))
-      ≤ 1 * ((Fintype.card ι : ℝ) ^ 4 * F ^ 2 * (2 ^ N * (C * D))) :=
-        mul_le_mul h2 (sum_sum_sum_sum_norm_le hθ hX)
-          (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
-            Finset.sum_nonneg fun _ _ ↦ mul_nonneg (norm_nonneg _) hX) zero_le_one
-    _ = _ := one_mul _
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
 
 /-- A jet is **bounded with weight `w^k` and constant `C`** at field strength `F`: its
 coefficient of degree `j` and the partial derivatives of that coefficient of order at most
@@ -1251,63 +1227,9 @@ def Jet.Bounded (w : (ι → ℝ) → ℝ) (F : ℝ) (k : ℤ) (C : ℝ) (t : Je
 noncomputable def starConst (d : ℝ) : ℝ :=
   (2 + d ^ 2) ^ 2
 
-/-- **Bounded jets are closed under the truncated product**: weights multiply and constants
-multiply, up to `starConst d`. -/
-theorem Jet.Bounded.star (hw : ∀ κ, 0 < w κ) (hF : 0 ≤ F) (hθ : ∀ a b, |θ a b| ≤ F)
-    {t s : Jet ι A} (ht : t.Smooth) (hs : s.Smooth) (hk : k₁ + k₂ = k)
-    (h₁ : t.Bounded w F k₁ C) (h₂ : s.Bounded w F k₂ D) :
-    (star θ t s).Bounded w F k (starConst (Fintype.card ι) * (C * D)) := by
-  obtain ⟨ht₀, ht₁, ht₂⟩ := ht
-  obtain ⟨hs₀, hs₁, hs₂⟩ := hs
-  obtain ⟨b₀, b₁, b₂⟩ := h₁
-  obtain ⟨e₀, e₁, e₂⟩ := h₂
-  have hCD : 0 ≤ C * D := mul_nonneg (b₀.nonneg hw) (e₀.nonneg hw)
-  set d := (Fintype.card ι : ℝ)
-  have hK : starConst d = (2 + d ^ 2) ^ 2 := rfl
-  refine ⟨?_, ?_, ?_⟩
-  · refine (DerivBound.mul hw ht₀ hs₀ hk b₀ e₀).mono hw ?_
-    rw [hK]
-    exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg d]) hCD
-  · rw [star_c₁_eq]
-    refine (DerivBound.add (by fun_prop) (contDiff_bidiff₁ ht₀ hs₀)
-      (DerivBound.add (by fun_prop) (by fun_prop) (DerivBound.mul hw ht₀ hs₁ hk b₀.of_succ e₁)
-        (DerivBound.mul hw ht₁ hs₀ hk b₁ e₀.of_succ))
-      (DerivBound.bidiff₁ hw hθ ht₀ hs₀ hk b₀ e₀)).mono hw ?_
-    have e₁ : 2 ^ 1 * (C * (D * F)) + 2 ^ 1 * (C * F * D) + d ^ 2 * F * (2 ^ 1 * (C * D)) =
-        (4 + 2 * d ^ 2) * (C * D * F) := by ring
-    have e₂ : starConst d * (C * D) * F = (2 + d ^ 2) ^ 2 * (C * D * F) := by rw [hK]; ring
-    rw [e₁, e₂]
-    exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg d]) (mul_nonneg hCD hF)
-  · rw [star_c₂_eq]
-    refine (DerivBound.add (by fun_prop) (contDiff_bidiff₂ ht₀ hs₀)
-      (DerivBound.add (by fun_prop) (contDiff_bidiff₁ ht₁ hs₀)
-        (DerivBound.add (by fun_prop) (contDiff_bidiff₁ ht₀ hs₁)
-          (DerivBound.add (by fun_prop) (by fun_prop)
-            (DerivBound.add (by fun_prop) (by fun_prop)
-              (DerivBound.mul hw ht₀ hs₂ hk (b₀.of_le (by norm_num)) e₂)
-              (DerivBound.mul hw ht₁ hs₁ hk (b₁.of_le (by norm_num)) (e₁.of_le (by norm_num))))
-            (DerivBound.mul hw ht₂ hs₀ hk b₂ (e₀.of_le (by norm_num))))
-          (DerivBound.bidiff₁ hw hθ ht₀ hs₁ hk b₀.of_succ e₁))
-        (DerivBound.bidiff₁ hw hθ ht₁ hs₀ hk b₁ e₀.of_succ))
-      (DerivBound.bidiff₂ (N := 0) hw hθ ht₀ hs₀ hk b₀ e₀)).mono hw ?_
-    have e₁ : 2 ^ 0 * (C * (D * F ^ 2)) + 2 ^ 0 * (C * F * (D * F)) + 2 ^ 0 * (C * F ^ 2 * D) +
-        d ^ 2 * F * (2 ^ 0 * (C * (D * F))) + d ^ 2 * F * (2 ^ 0 * (C * F * D)) +
-        d ^ 4 * F ^ 2 * (2 ^ 0 * (C * D)) = (3 + 2 * d ^ 2 + d ^ 4) * (C * D * F ^ 2) := by ring
-    have e₂ : starConst d * (C * D) * F ^ 2 = (2 + d ^ 2) ^ 2 * (C * D * F ^ 2) := by
-      rw [hK]; ring
-    rw [e₁, e₂]
-    exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg d]) (mul_nonneg hCD (sq_nonneg F))
-
-theorem Jet.Bounded.add {t s : Jet ι A} (ht : t.Smooth) (hs : s.Smooth)
-    (h₁ : t.Bounded w F k C) (h₂ : s.Bounded w F k D) : (t + s).Bounded w F k (C + D) := by
-  refine ⟨DerivBound.add ht.1 hs.1 h₁.1 h₂.1, ?_, ?_⟩
-  · rw [add_mul]
-    exact DerivBound.add ht.2.1 hs.2.1 h₁.2.1 h₂.2.1
-  · rw [add_mul]
-    exact DerivBound.add ht.2.2 hs.2.2 h₁.2.2 h₂.2.2
-
 /-- The constant `4 c (1 + c C)³` bounding `a₀⁻¹` and its partial derivatives of order at most
-two, when `‖a₀⁻¹‖ ≤ c w⁻¹` and the derivatives of `a₀` are bounded by `C w`. -/
+two, when `‖a₀⁻¹‖ ≤ c w⁻¹` and the derivatives of `a₀` are bounded by `C w`
+(`sandwichBound_invC₀` in `MagneticNaturalNorm`, with `J = w^{1/2}`). -/
 noncomputable def invConst₀ (c C : ℝ) : ℝ :=
   4 * c * (1 + c * C) ^ 3
 
@@ -1315,125 +1237,11 @@ noncomputable def invConst₀ (c C : ℝ) : ℝ :=
 noncomputable def invConst (d c C : ℝ) : ℝ :=
   4 * (1 + d ^ 2) ^ 2 * invConst₀ c C * (1 + C * invConst₀ c C) ^ 2
 
-/-- Bounds on `a₀⁻¹` and its partial derivatives of order at most two, from `‖a₀⁻¹‖ ≤ c w⁻¹`
-and bounds `C w` on the derivatives of `a₀`, through `∂ a₀⁻¹ = -a₀⁻¹ (∂a₀) a₀⁻¹`. -/
-theorem derivBound_invC₀ [CompleteSpace A] (hw : ∀ κ, 0 < w κ) {a : Jet ι A}
-    (ha : ContDiff ℝ ∞ a.c₀) (hu : ∀ κ, IsUnit (a.c₀ κ)) {c Ca : ℝ}
-    (hinv : DerivBound w (-1) 0 c (invC₀ a)) (ha₀ : DerivBound w 1 2 Ca a.c₀) :
-    DerivBound w (-1) 2 (invConst₀ c Ca) (invC₀ a) := by
-  have hg : ContDiff ℝ ∞ (invC₀ a) := contDiff_invC₀ ha hu
-  have hd (b : ι) :
-      pderiv b (invC₀ a) = fun κ ↦ -(invC₀ a κ * pderiv b a.c₀ κ * invC₀ a κ) :=
-    funext fun κ ↦ pderiv_inverse (differentiableAt_of_contDiff ha κ) (hu κ) b
-  have hc : 0 ≤ c := hinv.nonneg hw
-  have hCa : 0 ≤ Ca := ha₀.nonneg hw
-  have hk₁ : (-1 : ℤ) + 1 = 0 := by norm_num
-  have hk₂ : (0 : ℤ) + -1 = -1 := by norm_num
-  have h1 (b : ι) : DerivBound w (-1) 0 (c * Ca * c) (pderiv b (invC₀ a)) := by
-    rw [hd]
-    refine ((DerivBound.mul (N := 0) hw (by fun_prop) hg hk₂
-      (DerivBound.mul (N := 0) hw hg (contDiff_pderiv ha b) hk₁ hinv
-        ((ha₀.partial b).of_le (by norm_num))) hinv).neg (by fun_prop)).mono hw (le_of_eq ?_)
-    ring
-  set c₁ := c + c * Ca * c with hc₁
-  have hcc₁ : c ≤ c₁ := le_add_of_nonneg_right (by positivity)
-  have g1 : DerivBound w (-1) 1 c₁ (invC₀ a) :=
-    ⟨(hinv.mono hw hcc₁).le, fun b ↦ (h1 b).mono hw (le_add_of_nonneg_left hc)⟩
-  have h2 (b : ι) : DerivBound w (-1) 1 (4 * (c₁ * Ca * c₁)) (pderiv b (invC₀ a)) := by
-    rw [hd]
-    refine ((DerivBound.mul (N := 1) hw (by fun_prop) hg hk₂
-      (DerivBound.mul (N := 1) hw hg (contDiff_pderiv ha b) hk₁ g1 (ha₀.partial b)) g1).neg
-        (by fun_prop)).mono hw (le_of_eq ?_)
-    ring
-  have g2 : DerivBound w (-1) 2 (c + 4 * (c₁ * Ca * c₁)) (invC₀ a) :=
-    ⟨(hinv.mono hw (le_add_of_nonneg_right (by positivity))).le,
-      fun b ↦ (h2 b).mono hw (le_add_of_nonneg_left hc)⟩
-  refine g2.mono hw ?_
-  have hu' : 0 ≤ c * Ca := mul_nonneg hc hCa
-  have e : c + 4 * (c₁ * Ca * c₁) = c * (1 + 4 * (c * Ca) * (1 + c * Ca) ^ 2) := by
-    rw [hc₁]; ring
-  rw [e, invConst₀]
-  have : 1 + 4 * (c * Ca) * (1 + c * Ca) ^ 2 ≤ 4 * (1 + c * Ca) ^ 3 := by
-    nlinarith [sq_nonneg (1 + c * Ca), mul_nonneg hu' (sq_nonneg (1 + c * Ca))]
-  nlinarith [mul_le_mul_of_nonneg_left this hc]
-
-/-- **The `⋆`-inverse of a bounded jet is bounded**: if `‖a₀⁻¹‖ ≤ c w⁻¹` and `a` is bounded with
-weight `w` and constant `C`, then `a⁻¹` is bounded with weight `w⁻¹` and constant
-`invConst d c C`. -/
-theorem Jet.Bounded.starInv [CompleteSpace A] (hw : ∀ κ, 0 < w κ) (hF : 0 ≤ F)
-    (hθ : ∀ a b, |θ a b| ≤ F) {a : Jet ι A} (ha : a.Smooth) (hu : ∀ κ, IsUnit (a.c₀ κ))
-    {c Ca : ℝ} (hinv : DerivBound w (-1) 0 c (invC₀ a)) (hb : a.Bounded w F 1 Ca) :
-    (starInv θ a).Bounded w F (-1) (invConst (Fintype.card ι) c Ca) := by
-  obtain ⟨ha₀, ha₁, ha₂⟩ := ha
-  obtain ⟨b₀, b₁, b₂⟩ := hb
-  have g0 := derivBound_invC₀ hw ha₀ hu hinv b₀
-  set c' := invConst₀ c Ca with hc'
-  have hg0 : ContDiff ℝ ∞ (invC₀ a) := contDiff_invC₀ ha₀ hu
-  have hg1 : ContDiff ℝ ∞ (invC₁ θ a) := (Jet.Smooth.starInv ⟨ha₀, ha₁, ha₂⟩ hu).2.1
-  have hc : 0 ≤ c' := g0.nonneg hw
-  have hCa : 0 ≤ Ca := b₀.nonneg hw
-  set d := (Fintype.card ι : ℝ)
-  set v := Ca * c' with hv
-  have hvn : 0 ≤ v := mul_nonneg hCa hc
-  have hk₁ : (1 : ℤ) + -1 = 0 := by norm_num
-  have hk₂ : (-1 : ℤ) + 0 = -1 := by norm_num
-  have hd2 : 0 ≤ d ^ 2 := sq_nonneg d
-  set G₁ := 4 * (1 + d ^ 2) * (Ca * c' * c') with hG₁
-  have g1 : DerivBound w (-1) 1 (G₁ * F) (invC₁ θ a) := by
-    have e : invC₁ θ a = fun κ ↦ -(invC₀ a κ * (a.c₁ κ * invC₀ a κ +
-        bidiff₁ θ a.c₀ (invC₀ a) κ)) := rfl
-    rw [e]
-    refine ((DerivBound.mul hw hg0 (by fun_prop) hk₂ g0.of_succ
-      (DerivBound.add (by fun_prop) (contDiff_bidiff₁ ha₀ hg0)
-        (DerivBound.mul hw ha₁ hg0 hk₁ b₁ g0.of_succ)
-        (DerivBound.bidiff₁ hw hθ ha₀ hg0 hk₁ b₀ g0))).neg (by fun_prop)).mono hw
-      (le_of_eq ?_)
-    rw [hG₁]
-    ring
-  have g2 : DerivBound w (-1) 0 (c' * (4 * (1 + d ^ 2) ^ 2 * v ^ 2 +
-      (1 + d ^ 2 + d ^ 4) * v) * F ^ 2) (invC₂ θ a) := by
-    have e : invC₂ θ a = fun κ ↦ -(invC₀ a κ * (a.c₁ κ * invC₁ θ a κ + a.c₂ κ * invC₀ a κ +
-        bidiff₁ θ a.c₀ (invC₁ θ a) κ + bidiff₁ θ a.c₁ (invC₀ a) κ +
-        bidiff₂ θ a.c₀ (invC₀ a) κ)) := rfl
-    rw [e]
-    refine ((DerivBound.mul (N := 0) hw hg0 (by fun_prop) hk₂ (g0.of_le (by norm_num))
-      (DerivBound.add (by fun_prop) (contDiff_bidiff₂ ha₀ hg0)
-        (DerivBound.add (by fun_prop) (contDiff_bidiff₁ ha₁ hg0)
-          (DerivBound.add (by fun_prop) (contDiff_bidiff₁ ha₀ hg1)
-            (DerivBound.add (by fun_prop) (by fun_prop)
-              (DerivBound.mul hw ha₁ hg1 hk₁ (b₁.of_le (by norm_num)) (g1.of_le (by norm_num)))
-              (DerivBound.mul hw ha₂ hg0 hk₁ b₂ (g0.of_le (by norm_num))))
-            (DerivBound.bidiff₁ (N := 0) hw hθ ha₀ hg1 hk₁ b₀.of_succ g1))
-          (DerivBound.bidiff₁ (N := 0) hw hθ ha₁ hg0 hk₁ b₁ g0.of_succ))
-        (DerivBound.bidiff₂ (N := 0) hw hθ ha₀ hg0 hk₁ b₀ g0))).neg (by fun_prop)).mono hw
-      (le_of_eq ?_)
-    rw [hv, hG₁]
-    ring
-  have hCG : invConst d c Ca = 4 * (1 + d ^ 2) ^ 2 * c' * (1 + v) ^ 2 := by
-    rw [invConst, hv]
-  have hA : 1 ≤ (1 + d ^ 2) ^ 2 := one_le_pow₀ (by linarith)
-  have hB : 1 ≤ (1 + v) ^ 2 := one_le_pow₀ (by linarith)
-  refine ⟨g0.mono hw ?_, g1.mono hw ?_, g2.mono hw ?_⟩
-  · rw [hCG]
-    nlinarith [mul_le_mul hA hB zero_le_one (by positivity)]
-  · rw [hCG, hG₁]
-    refine mul_le_mul_of_nonneg_right ?_ hF
-    have : (1 + d ^ 2) * v ≤ (1 + d ^ 2) ^ 2 * (1 + v) ^ 2 := by
-      nlinarith [mul_le_mul hA hB zero_le_one (by positivity)]
-    nlinarith [mul_le_mul_of_nonneg_left this hc]
-  · rw [hCG]
-    refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg F)
-    have h4 : 1 + d ^ 2 + d ^ 4 ≤ (1 + d ^ 2) ^ 2 := by nlinarith
-    have : 4 * (1 + d ^ 2) ^ 2 * v ^ 2 + (1 + d ^ 2 + d ^ 4) * v ≤
-        4 * (1 + d ^ 2) ^ 2 * (1 + v) ^ 2 := by
-      nlinarith [mul_le_mul_of_nonneg_right h4 hvn, sq_nonneg (1 + d ^ 2)]
-    nlinarith [mul_le_mul_of_nonneg_left this hc]
-
 end JetBounds
 
 end MagneticSymbol
 
-/-! ### Coercive matrices and the trace norm -/
+/-! ### The trace norm -/
 
 section MatrixNorms
 
@@ -1442,17 +1250,6 @@ open scoped Matrix.Norms.L2Operator
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **The inverse of a coercive matrix**: if `c ‖v‖² ≤ re ⟨v, A v⟩` with `c > 0`, then
-`‖A⁻¹‖ ≤ c⁻¹` in the `L²` operator norm (`A` is invertible by
-`Matrix.isUnit_of_mul_re_dotProduct_le`). -/
-theorem norm_ringInverse_le_of_mul_re_dotProduct_le {A : Matrix n n ℂ} {c : ℝ} (hc : 0 < c)
-    (hA : ∀ v : n → ℂ, c * RCLike.re (star v ⬝ᵥ v) ≤ RCLike.re (star v ⬝ᵥ (A *ᵥ v))) :
-    ‖Ring.inverse A‖ ≤ c⁻¹ := by
-  rw [← nonsing_inv_eq_ringInverse]
-  refine l2_opNorm_le_of_sum_norm_mulVec_sq_le (inv_nonneg.2 hc.le) fun v ↦ ?_
-  have h := re_star_dotProduct_inv_mulVec_le hc hA v
-  rwa [re_star_dotProduct_self, re_star_dotProduct_self] at h
 
 /-- The **trace norm** `‖M‖₁ = tr |M|` of a square matrix: the Schatten `1`-norm of `M` acting on
 Euclidean space. -/
@@ -1590,53 +1387,6 @@ theorem regulatedTrace_sub_eq (hθ : ∀ a b, θ b a = -θ a b) {H O W₀ W₁ :
         simp only [a₀, a₁, Jet.sub_c₀, Jet.sub_c₁, Jet.sub_c₂, Jet.add_c₀, Jet.add_c₁,
           Jet.add_c₂, add_sub_add_left_eq_sub]
 
-omit [DecidableEq ι] in
-/-- One term of the change of regulator: `|Tr_□ (D X)| ≤ M (2π)^{-d} ∫ ‖D‖₁ / w` when
-`‖X‖ ≤ M w⁻¹` pointwise. -/
-theorem norm_traceCell_mul_le {D X : (ι → ℝ) → Matrix n n ℂ} (hD : Continuous D)
-    {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) (hwc : Continuous w) {M : ℝ}
-    (hXb : ∀ κ, ‖X κ‖ ≤ M * w κ ^ (-1 : ℤ)) :
-    ‖traceCell fun κ ↦ D κ * X κ‖ ≤
-      M * (((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
-        ∫ κ in brillouinZone ι, Matrix.traceNorm (D κ) / w κ) := by
-  have hg : Continuous fun κ ↦ Matrix.traceNorm (D κ) / w κ :=
-    (Matrix.continuous_traceNorm hD).div hwc fun κ ↦ (hw κ).ne'
-  have h1 : ‖∫ κ in brillouinZone ι, (D κ * X κ).trace‖ ≤
-      ∫ κ in brillouinZone ι, M * (Matrix.traceNorm (D κ) / w κ) := by
-    refine norm_integral_le_of_norm_le (integrableOn_brillouinZone (hg.const_mul M))
-      (Filter.Eventually.of_forall fun κ ↦ (Matrix.norm_trace_mul_le_traceNorm_mul _ _).trans ?_)
-    calc Matrix.traceNorm (D κ) * ‖X κ‖ ≤ Matrix.traceNorm (D κ) * (M * w κ ^ (-1 : ℤ)) :=
-          mul_le_mul_of_nonneg_left (hXb κ) (Matrix.traceNorm_nonneg _)
-      _ = M * (Matrix.traceNorm (D κ) / w κ) := by rw [zpow_neg_one]; ring
-  rw [integral_const_mul] at h1
-  have hc : ‖((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹‖ = ((2 * Real.pi) ^ Fintype.card ι)⁻¹ := by
-    rw [norm_inv, norm_pow, norm_mul, Complex.norm_two, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos Real.pi_pos]
-  unfold traceCell
-  rw [norm_mul, hc]
-  calc ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ‖∫ κ in brillouinZone ι, (D κ * X κ).trace‖
-      ≤ ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
-          (M * ∫ κ in brillouinZone ι, Matrix.traceNorm (D κ) / w κ) :=
-        mul_le_mul_of_nonneg_left h1 (by positivity)
-    _ = _ := by ring
-
-omit [DecidableEq ι] in
-theorem integral_traceNorm_sub_div_le {U V : (ι → ℝ) → Matrix n n ℂ} (hU : Continuous U)
-    (hV : Continuous V) {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) (hwc : Continuous w) :
-    ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
-        ∫ κ in brillouinZone ι, Matrix.traceNorm (U κ - V κ) / w κ ≤
-      ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * (∫ κ in brillouinZone ι, Matrix.traceNorm (U κ) / w κ) +
-        ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
-          ∫ κ in brillouinZone ι, Matrix.traceNorm (V κ) / w κ := by
-  have hd (F : (ι → ℝ) → Matrix n n ℂ) (hF : Continuous F) :
-      IntegrableOn (fun κ ↦ Matrix.traceNorm (F κ) / w κ) (brillouinZone ι) :=
-    integrableOn_brillouinZone ((Matrix.continuous_traceNorm hF).div hwc fun κ ↦ (hw κ).ne')
-  rw [← mul_add, ← integral_add (hd U hU) (hd V hV)]
-  refine mul_le_mul_of_nonneg_left (setIntegral_mono (hd _ (hU.sub hV))
-    ((hd U hU).add (hd V hV)) fun κ ↦ ?_) (by positivity)
-  rw [← add_div]
-  exact div_le_div_of_nonneg_right (Matrix.traceNorm_sub_le _ _) (hw κ).le
-
 /-- An **admissible infrared family** `W` for the background `H`, with constants
 `(γ, C_v, C₁)` at field strength `F` and weight `w = 1 + ε` (`J² = w`):
 (a1) `H₀ + W₀ ≥ γ w` (`γ w ‖v‖² ≤ re ⟪v, (H₀ + W₀) v⟫`); (a2) `W` is bounded with weight `w`
@@ -1660,97 +1410,6 @@ infrared regulator. -/
 noncomputable def regulatorConst (d γ Cv C₁ CH : ℝ) : ℝ :=
   3 * C₁ * CH * starConst d ^ 2 * invConst d γ⁻¹ (CH + Cv) ^ 2
 
-theorem IsAdmissible.isUnit_and_derivBound {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ)
-    {F γ Cv C₁ : ℝ} (hγ : 0 < γ) {H W : Jet ι (Matrix n n ℂ)}
-    (hW : IsAdmissible w F γ Cv C₁ H W) :
-    (∀ κ, IsUnit ((H + W).c₀ κ)) ∧ DerivBound w (-1) 0 γ⁻¹ (invC₀ (H + W)) := by
-  refine ⟨fun κ ↦ Matrix.isUnit_of_mul_re_dotProduct_le (mul_pos hγ (hw κ)) (hW.coercive κ),
-    fun κ ↦ ?_⟩
-  change ‖Ring.inverse (H.c₀ κ + W.c₀ κ)‖ ≤ γ⁻¹ * w κ ^ (-1 : ℤ)
-  rw [zpow_neg_one, ← mul_inv]
-  exact Matrix.norm_ringInverse_le_of_mul_re_dotProduct_le (mul_pos hγ (hw κ)) (hW.coercive κ)
-
-/-- **Change of infrared regulator at bounded cost.** Let `θ` be antisymmetric with
-`|θ_{ab}| ≤ F`, `w > 0` a continuous weight, and `H`, `O`, `W₀`, `W₁` periodic smooth jets of
-matrix symbols with `H` bounded with weight `w` and constant `C_H`, `O` with constant `C_H h`, and
-`W₀`, `W₁` admissible with the same constants `(γ, C_v, C₁)`. Then
-`|τ[W₁] - τ[W₀]| ≤ C_local h F²`, `C_local = regulatorConst d γ C_v C₁ C_H`,
-independently of the fibre dimension `n` and of the weight. -/
-theorem norm_regulatedTrace_sub_le (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ} (hF : 0 ≤ F)
-    (hθF : ∀ a b, |θ a b| ≤ F) {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) (hwc : Continuous w)
-    {H O W₀ W₁ : Jet ι (Matrix n n ℂ)} (hHs : H.Smooth) (hOs : O.Smooth) (hW₀s : W₀.Smooth)
-    (hW₁s : W₁.Smooth) (hHp : H.Periodic) (hOp : O.Periodic) (hW₀p : W₀.Periodic)
-    (hW₁p : W₁.Periodic) {γ Cv C₁ CH h : ℝ} (hγ : 0 < γ) (hH : H.Bounded w F 1 CH)
-    (hO : O.Bounded w F 1 (CH * h)) (hW₀ : IsAdmissible w F γ Cv C₁ H W₀)
-    (hW₁ : IsAdmissible w F γ Cv C₁ H W₁) :
-    ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
-      regulatorConst (Fintype.card ι) γ Cv C₁ CH * h * F ^ 2 := by
-  obtain ⟨hu₀, hi₀⟩ := hW₀.isUnit_and_derivBound hw hγ
-  obtain ⟨hu₁, hi₁⟩ := hW₁.isUnit_and_derivBound hw hγ
-  rw [regulatedTrace_sub_eq hθ hHs hOs hW₀s hW₁s hHp hOp hW₀p hW₁p hu₀ hu₁]
-  set d := (Fintype.card ι : ℝ)
-  set K := starConst d
-  set CG := invConst d γ⁻¹ (CH + Cv)
-  have ha₀ : (H + W₀).Smooth := hHs.add hW₀s
-  have ha₁ : (H + W₁).Smooth := hHs.add hW₁s
-  have hG₀ : (starInv θ (H + W₀)).Smooth := ha₀.starInv hu₀
-  have hG₁ : (starInv θ (H + W₁)).Smooth := ha₁.starInv hu₁
-  have hb₀ := Jet.Bounded.starInv (θ := θ) hw hF hθF ha₀ hu₀ hi₀ (hH.add hHs hW₀s hW₀.bounded)
-  have hb₁ := Jet.Bounded.starInv (θ := θ) hw hF hθF ha₁ hu₁ hi₁ (hH.add hHs hW₁s hW₁.bounded)
-  have hP := Jet.Bounded.star hw hF hθF hG₀ hOs (show (-1 : ℤ) + 1 = 0 by norm_num) hb₀ hO
-  have hXs : (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).Smooth :=
-    (hG₀.star hOs).star hG₁
-  have hX := Jet.Bounded.star hw hF hθF (hG₀.star hOs) hG₁ (show (0 : ℤ) + -1 = -1 by norm_num)
-    hP hb₁
-  set X := star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))
-  set CX := K * (K * (CG * (CH * h)) * CG)
-  have hCX : 0 ≤ CX := hX.1.nonneg hw
-  have hC₁ : 0 ≤ C₁ := by
-    refine le_trans ?_ hW₀.traceNorm_c₀
-    refine mul_nonneg (by positivity) (setIntegral_nonneg ?_ fun κ _ ↦ ?_)
-    · exact (isCompact_brillouinZone.isClosed.measurableSet)
-    · exact div_nonneg (Matrix.traceNorm_nonneg _) (hw κ).le
-  have hc₀ : Continuous fun κ ↦ W₀.c₀ κ - W₁.c₀ κ := hW₀s.1.continuous.sub hW₁s.1.continuous
-  have hc₁ : Continuous fun κ ↦ W₀.c₁ κ - W₁.c₁ κ :=
-    hW₀s.2.1.continuous.sub hW₁s.2.1.continuous
-  have hc₂ : Continuous fun κ ↦ W₀.c₂ κ - W₁.c₂ κ :=
-    hW₀s.2.2.continuous.sub hW₁s.2.2.continuous
-  have t₀ : ‖traceCell fun κ ↦ (W₀.c₀ κ - W₁.c₀ κ) * X.c₂ κ‖ ≤ CX * F ^ 2 * (2 * C₁) := by
-    refine (norm_traceCell_mul_le hc₀ hw hwc hX.2.2).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hCX (sq_nonneg F))
-    refine (integral_traceNorm_sub_div_le hW₀s.1.continuous hW₁s.1.continuous hw hwc).trans ?_
-    linarith [hW₀.traceNorm_c₀, hW₁.traceNorm_c₀]
-  have t₁ : ‖traceCell fun κ ↦ (W₀.c₁ κ - W₁.c₁ κ) * X.c₁ κ‖ ≤ CX * F * (2 * (C₁ * F)) := by
-    refine (norm_traceCell_mul_le hc₁ hw hwc hX.2.1.le).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hCX hF)
-    refine (integral_traceNorm_sub_div_le hW₀s.2.1.continuous hW₁s.2.1.continuous hw hwc).trans ?_
-    linarith [hW₀.traceNorm_c₁, hW₁.traceNorm_c₁]
-  have t₂ : ‖traceCell fun κ ↦ (W₀.c₂ κ - W₁.c₂ κ) * X.c₀ κ‖ ≤ CX * (2 * (C₁ * F ^ 2)) := by
-    refine (norm_traceCell_mul_le hc₂ hw hwc hX.1.le).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ hCX
-    refine (integral_traceNorm_sub_div_le hW₀s.2.2.continuous hW₁s.2.2.continuous hw hwc).trans ?_
-    linarith [hW₀.traceNorm_c₂, hW₁.traceNorm_c₂]
-  rw [traceCell_add
-    (F := fun κ ↦ (W₀.c₀ κ - W₁.c₀ κ) * X.c₂ κ + (W₀.c₁ κ - W₁.c₁ κ) * X.c₁ κ)
-    (G := fun κ ↦ (W₀.c₂ κ - W₁.c₂ κ) * X.c₀ κ)
-    ((hc₀.mul hXs.2.2.continuous).add (hc₁.mul hXs.2.1.continuous))
-    (hc₂.mul hXs.1.continuous),
-    traceCell_add (F := fun κ ↦ (W₀.c₀ κ - W₁.c₀ κ) * X.c₂ κ)
-    (G := fun κ ↦ (W₀.c₁ κ - W₁.c₁ κ) * X.c₁ κ) (hc₀.mul hXs.2.2.continuous)
-    (hc₁.mul hXs.2.1.continuous), norm_mul]
-  have hhalf : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
-  rw [hhalf]
-  calc 1 / 2 * ‖traceCell (fun κ ↦ (W₀.c₀ κ - W₁.c₀ κ) * X.c₂ κ) +
-        traceCell (fun κ ↦ (W₀.c₁ κ - W₁.c₁ κ) * X.c₁ κ) +
-        traceCell (fun κ ↦ (W₀.c₂ κ - W₁.c₂ κ) * X.c₀ κ)‖
-      ≤ 1 / 2 * (CX * F ^ 2 * (2 * C₁) + CX * F * (2 * (C₁ * F)) +
-          CX * (2 * (C₁ * F ^ 2))) := by
-        refine mul_le_mul_of_nonneg_left ((norm_add₃_le).trans ?_) (by norm_num)
-        exact add_le_add (add_le_add t₀ t₁) t₂
-    _ = regulatorConst d γ Cv C₁ CH * h * F ^ 2 := by
-        simp only [regulatorConst, CX, CG, K]
-        ring
-
 /-- **Admissibility is monotone in the constants**: (a1) survives decreasing `γ`, (a2) and (a3)
 survive increasing `C_v` and `C₁`. -/
 theorem IsAdmissible.mono {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) {F γ γ' Cv Cv' C₁ C₁' : ℝ}
@@ -1767,57 +1426,6 @@ theorem IsAdmissible.mono {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) {F 
   traceNorm_c₀ := hW.traceNorm_c₀.trans hC₁
   traceNorm_c₁ := hW.traceNorm_c₁.trans (by gcongr)
   traceNorm_c₂ := hW.traceNorm_c₂.trans (by gcongr)
-
-/-- **The change of regulator between two admissible families with different constants**
-([CA] proof of Theorem one-loop-drift): both are admissible with the common constants
-`(min γ₀ γ₁, max C_v⁰ C_v¹, max C₁⁰ C₁¹)`, and `|τ[W₁] - τ[W₀]| ≤ C_reg h F²`. -/
-theorem norm_regulatedTrace_sub_le_of_isAdmissible (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ}
-    (hF : 0 ≤ F) (hθF : ∀ a b, |θ a b| ≤ F) {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ)
-    (hwc : Continuous w) {H O W₀ W₁ : Jet ι (Matrix n n ℂ)} (hHs : H.Smooth) (hOs : O.Smooth)
-    (hW₀s : W₀.Smooth) (hW₁s : W₁.Smooth) (hHp : H.Periodic) (hOp : O.Periodic)
-    (hW₀p : W₀.Periodic) (hW₁p : W₁.Periodic) {γ₀ γ₁ Cv₀ Cv₁ C₁₀ C₁₁ CH h : ℝ} (hγ₀ : 0 < γ₀)
-    (hγ₁ : 0 < γ₁) (hH : H.Bounded w F 1 CH) (hO : O.Bounded w F 1 (CH * h))
-    (hW₀ : IsAdmissible w F γ₀ Cv₀ C₁₀ H W₀) (hW₁ : IsAdmissible w F γ₁ Cv₁ C₁₁ H W₁) :
-    ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
-      regulatorConst (Fintype.card ι) (min γ₀ γ₁) (max Cv₀ Cv₁) (max C₁₀ C₁₁) CH * h * F ^ 2 :=
-  norm_regulatedTrace_sub_le hθ hF hθF hw hwc hHs hOs hW₀s hW₁s hHp hOp hW₀p hW₁p
-    (lt_min hγ₀ hγ₁) hH hO
-    (hW₀.mono hw hF (min_le_left _ _) (le_max_left _ _) (le_max_left _ _))
-    (hW₁.mono hw hF (min_le_right _ _) (le_max_right _ _) (le_max_right _ _))
-
-/-- **The comparison remainder of the one-loop drift** ([CA] (one-loop-drift-3), the constant
-`C_cmp`): over a finite set of charged sectors `q`, if a number `X` is
-`-∑_q τ_q[W_q] + ∑_q S_q` (the bare-trace identity), the regulators `W_q` (Bałaban's) and `W̄_q`
-(the proper-time regulator) are admissible for the background `H_q`, `O_q`, and the block-mass
-terms obey `|S_q| ≤ C_S h F²`, then `|X + ∑_q τ_q[W̄_q]| ≤ |sectors| (C_reg + C_S) h F²`,
-`C_reg = regulatorConst d (min γ γ̄) (max C_v C̄_v) (max C₁ C̄₁) C_H`. -/
-theorem norm_add_sum_regulatedTrace_le {S : Type*} [Fintype S] {θ : S → ι → ι → ℝ}
-    (hθ : ∀ q a b, θ q b a = -θ q a b) {F : ℝ} (hF : 0 ≤ F) (hθF : ∀ q a b, |θ q a b| ≤ F)
-    {w : (ι → ℝ) → ℝ} (hw : ∀ κ, 0 < w κ) (hwc : Continuous w)
-    {H O W W' : S → Jet ι (Matrix n n ℂ)} (hHs : ∀ q, (H q).Smooth) (hOs : ∀ q, (O q).Smooth)
-    (hWs : ∀ q, (W q).Smooth) (hWs' : ∀ q, (W' q).Smooth) (hHp : ∀ q, (H q).Periodic)
-    (hOp : ∀ q, (O q).Periodic) (hWp : ∀ q, (W q).Periodic) (hWp' : ∀ q, (W' q).Periodic)
-    {γ γ' Cv Cv' C₁ C₁' CH CS h : ℝ} (hγ : 0 < γ) (hγ' : 0 < γ')
-    (hH : ∀ q, (H q).Bounded w F 1 CH) (hO : ∀ q, (O q).Bounded w F 1 (CH * h))
-    (hW : ∀ q, IsAdmissible w F γ Cv C₁ (H q) (W q))
-    (hW' : ∀ q, IsAdmissible w F γ' Cv' C₁' (H q) (W' q)) {B : S → ℂ}
-    (hB : ∀ q, ‖B q‖ ≤ CS * h * F ^ 2) {X : ℂ}
-    (hX : X = -∑ q, regulatedTrace (θ q) (H q) (O q) (W q) + ∑ q, B q) :
-    ‖X + ∑ q, regulatedTrace (θ q) (H q) (O q) (W' q)‖ ≤
-      Fintype.card S * ((regulatorConst (Fintype.card ι) (min γ' γ) (max Cv' Cv) (max C₁' C₁) CH +
-        CS) * h * F ^ 2) := by
-  rw [hX, show -∑ q, regulatedTrace (θ q) (H q) (O q) (W q) + ∑ q, B q +
-      ∑ q, regulatedTrace (θ q) (H q) (O q) (W' q) =
-      ∑ q, (-(regulatedTrace (θ q) (H q) (O q) (W q) - regulatedTrace (θ q) (H q) (O q) (W' q)) +
-        B q) by
-    rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_sub_distrib]; ring]
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun q _ ↦ ?_).trans
-    (le_of_eq (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul])))
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_neg, add_mul, add_mul]
-  exact add_le_add (norm_regulatedTrace_sub_le_of_isAdmissible (hθ q) hF (hθF q) hw hwc
-    (hHs q) (hOs q) (hWs' q) (hWs q) (hHp q) (hOp q) (hWp' q) (hWp q) hγ' hγ (hH q) (hO q)
-    (hW' q) (hW q)) (hB q)
 
 end Regulator
 
