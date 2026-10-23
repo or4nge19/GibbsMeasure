@@ -204,12 +204,19 @@ theorem isLittleO_integral_sub_of_abs_le {G : ℝ → α → ℝ} {G₀ G₁ M :
 
 /-! ### The readout -/
 
+/-- **The response jet** `E S₂ + E[S₁ V₁] - E S₁ E V₁` (RS7 (8.7)): the second coefficient of
+`∂_u log ∫ exp (V q + u S q) dμ` in `q` (`isLittleO_integral_div_integral_sub`), and [CA]'s
+definition of the cut-free response where the uncut integral does not exist (RS7 §8.2). -/
+noncomputable def responseJet (μ : Measure α) (S₁ S₂ V₁ : α → ℝ) : ℝ :=
+  ∫ x, S₂ x ∂μ + ((∫ x, S₁ x * V₁ x ∂μ) - (∫ x, S₁ x ∂μ) * ∫ x, V₁ x ∂μ)
+
 /-- **The second coefficient of a logarithmic integral** (RS3, Lemma 8.1). Let `μ` be a
 probability measure and, for `|q| < r`, let `S q`, `V q` satisfy the majorant bounds
 `|S q e^{V q} - q S₁ - q² (S₂ + S₁ V₁)| ≤ |q|³ M` and `|e^{V q} - 1 - q V₁| ≤ q² M'` a.e.
-Then `E[S q e^{V q}] / E[e^{V q}] = q E S₁ + q² (E S₂ + E[S₁ V₁] - E S₁ E V₁) + o(q²)`; by
+Then `E[S q e^{V q}] / E[e^{V q}] = q E S₁ + q² R + o(q²)`, `R = responseJet μ S₁ S₂ V₁`; by
 `hasDerivAt_log_integral_exp_add_mul` the left side is `∂_u log ∫ exp (V q + u S q) dμ` at
-`u = 0`, so `½ ∂_q² ∂_u F (0, 0) = E S₂ + Cov (S₁, V₁)`. -/
+`u = 0`, so `½ ∂_q² ∂_u F (0, 0) = E S₂ + Cov (S₁, V₁)`. The uncut integral need not exist
+(`E e^{q X³} = ∞` for a Gaussian `X`, RS7 §8.2); the majorants are the bridge. -/
 theorem isLittleO_integral_div_integral_sub [IsProbabilityMeasure μ] {S V : ℝ → α → ℝ}
     {S₁ S₂ V₁ M M' : α → ℝ} {r : ℝ} (hr : 0 < r)
     (hSV : ∀ q, |q| < r → Integrable (fun x ↦ S q x * Real.exp (V q x)) μ)
@@ -220,8 +227,7 @@ theorem isLittleO_integral_div_integral_sub [IsProbabilityMeasure μ] {S V : ℝ
       q ^ 2 * (S₂ x + S₁ x * V₁ x)| ≤ |q| ^ 3 * M x)
     (hD : ∀ q, |q| < r → ∀ᵐ x ∂μ, |Real.exp (V q x) - 1 - q * V₁ x| ≤ q ^ 2 * M' x) :
     (fun q ↦ (∫ x, S q x * Real.exp (V q x) ∂μ) / (∫ x, Real.exp (V q x) ∂μ) -
-      (q * ∫ x, S₁ x ∂μ + q ^ 2 * (∫ x, S₂ x ∂μ + ((∫ x, S₁ x * V₁ x ∂μ) -
-        (∫ x, S₁ x ∂μ) * ∫ x, V₁ x ∂μ)))) =o[𝓝 0] fun q ↦ q ^ 2 := by
+      (q * ∫ x, S₁ x ∂μ + q ^ 2 * responseJet μ S₁ S₂ V₁)) =o[𝓝 0] fun q ↦ q ^ 2 := by
   have hNo := isLittleO_integral_sub_sq_of_abs_le (G := fun q x ↦ S q x * Real.exp (V q x))
     (G₁ := S₁) (G₂ := fun x ↦ S₂ x + S₁ x * V₁ x) hr hSV hS₁ (hS₂.add hS₁V₁) hM hN
   have hDo := isLittleO_integral_sub_of_abs_le (G := fun q x ↦ Real.exp (V q x))
@@ -237,6 +243,7 @@ theorem isLittleO_integral_div_integral_sub [IsProbabilityMeasure μ] {S V : ℝ
     rw [integral_add hS₂ hS₁V₁]
     ring
   refine (isLittleO_div_sub_quadratic hN' hD').congr_left fun q ↦ ?_
+  rw [responseJet]
   ring
 
 end MeasureTheory
