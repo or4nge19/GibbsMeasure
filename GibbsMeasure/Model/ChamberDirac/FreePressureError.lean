@@ -30,8 +30,9 @@ The proof is [TP1]'s:
   (`log_det_chamberDirac_constantLink_eq_sum`), a Riemann sum of `log 𝔡_m` on the shifted grid;
 * the Riemann sum is `M^(n+1) ∑_l (log 𝔡_m)^(M l)` (aliasing,
   `UnitAddTorus.sum_add_eq_card_mul_tsum`), whose `l = 0` term is `M^(n+1) p⁰(m)`;
-* `(log 𝔡_m)^(c) = (∂_μ log 𝔡_m)^(c) / (2πi c_μ)` (`UnitAddTorus.mFourierCoeff_eq_mul_of_hasDerivAt`,
-  with `|c_μ| = |c|`), and `∂_μ log 𝔡_m = 2π tr(𝒟⁻¹ ∂_μ 𝒟)` has Fourier coefficients
+* `(log 𝔡_m)^(c) = (∂_μ log 𝔡_m)^(c) / (2πi c_μ)`
+  (`UnitAddTorus.mFourierCoeff_eq_mul_of_hasDerivAt`, with `|c_μ| = |c|`), and
+  `∂_μ log 𝔡_m = 2π tr(𝒟⁻¹ ∂_μ 𝒟)` has Fourier coefficients
   `O(e^{-κ m |c|} (1 + |c|)^{-n})` (`exists_norm_mFourierCoeff_complexLogSymbolDeriv_le`), so
   `|(log 𝔡_m)^(c)| ≤ C e^{-κ m |c|} |c|^{-(n+1)}` (`exists_norm_mFourierCoeff_logSymbol_le`);
 * the aliases sum to `∑_{l ≠ 0} e^{-κ m M |l|} |l|^{-(n+1)} ≤ 2(n+1) 3^n log (1 - e^{-κ m M})⁻¹`
@@ -311,7 +312,7 @@ theorem hasDerivAt_logSymbol_update (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0
   have hpos := det_complexChamberSymbol_pos hσ hρ hw hm (fun ν ↦ 2 * Real.pi * y ν)
   have hWy : W (y μ : ℂ) = complexChamberSymbol γ w ρ (m : ℂ)
       (fun ν ↦ ((2 * Real.pi * y ν : ℝ) : ℂ)) := by
-    show D ((m : ℂ), Zc (y μ : ℂ)) = _
+    change D ((m : ℂ), Zc (y μ : ℂ)) = _
     rw [hZ0]
   have hslit : (W (y μ : ℂ)).det ∈ Complex.slitPlane := by
     rw [hWy]
@@ -435,6 +436,185 @@ theorem exists_norm_mFourierCoeff_logSymbol_le (hn : 1 ≤ n) (hσ : ∀ μ, (σ
         rw [mul_div_assoc, hq]
 
 end LogSymbol
+
+/-! ### The free pressure error -/
+
+section Error
+
+variable {n : ℕ} {s : Type*} [DecidableEq s] [Fintype s] {σ : Fin (n + 1) → Matrix s s ℂ}
+  {w : Fin (n + 2) → ℝ} {ρ : ℝ}
+
+theorem one_le_norm_of_ne_zero {d : ℕ} {l : Fin d → ℤ} (hl : l ≠ 0) : (1 : ℝ) ≤ ‖l‖ := by
+  rw [LatticeSum.norm_eq_natNorm]
+  have : LatticeSum.natNorm l ≠ 0 := fun h ↦ hl (LatticeSum.natNorm_eq_zero_iff.1 h)
+  exact_mod_cast Nat.one_le_iff_ne_zero.2 this
+
+/-- **[TP1] Proposition 4.1, the free pressure error** (term-free-pressure-error): for the doubled
+spins `γ_μ = diag(σ_μ, -σ_μ)`, lattice mass `0 < m ≤ 1`, any torus `(ℤ/M)^(n+1)` and any constant
+link field `e^{iφ}`, `|log det 𝒟[e^{iφ}] - M^(n+1) p⁰(m)| ≤ ε₅(m M)`,
+`ε₅(x) = C log (1 - e^{-κ x})⁻¹`, with `C`, `κ` depending only on the spins, the weights and
+`ρ`. -/
+theorem exists_abs_log_det_chamberDirac_sub_le (hn : 1 ≤ n) (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ κ > 0, ∃ C, 0 ≤ C ∧ ∀ m : ℝ, 0 < m → m ≤ 1 → ∀ (M : ℕ) [NeZero M]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod M)),
+      (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) → ∀ φ : Fin (n + 1) → ℝ,
+      |Real.log (det (chamberDirac p (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ
+          (m + ρ / 2 * ∑ i, w i) (constantLink φ))).re -
+        (M : ℝ) ^ (n + 1) * freeChamberPressure (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m| ≤
+        C * -Real.log (1 - Real.exp (-(κ * m * M))) := by
+  obtain ⟨κ, hκ, C, hC, hf⟩ := exists_norm_mFourierCoeff_logSymbol_le hn hσ hσσ hw hρ hw0
+  set K : ℝ := 2 * ((n + 1 : ℕ) : ℝ) * 3 ^ n with hKdef
+  refine ⟨κ, hκ, C * K, by positivity, fun m hm hm1 M _ p hp φ ↦ ?_⟩
+  have hw0' : ∀ i, 0 ≤ w i := fun i ↦ (hw0 i).le
+  have hMpos : (0 : ℝ) < M := Nat.cast_pos.2 (NeZero.pos M)
+  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast NeZero.one_le
+  have hx : 0 < κ * m * M := by positivity
+  set F : C(UnitAddTorus (Fin (n + 1)), ℂ) :=
+    ⟨logSymbol (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m,
+      continuous_logSymbol hσ hρ.le hw0' hm⟩ with hFdef
+  -- the Fourier coefficients
+  set M₀ := max C ‖UnitAddTorus.mFourierCoeff F 0‖ with hM₀def
+  have hFc : ∀ c, ‖UnitAddTorus.mFourierCoeff F c‖ ≤ M₀ * Real.exp (-(κ * m * ‖c‖)) := by
+    intro c
+    by_cases hc : c = 0
+    · subst hc
+      simp only [norm_zero, mul_zero, neg_zero, Real.exp_zero, mul_one]
+      exact le_max_right _ _
+    · refine (hf m hm hm1 c hc).trans ?_
+      have h1 := one_le_norm_of_ne_zero hc
+      have hrp : ‖c‖ ^ (-((n : ℝ) + 1)) ≤ 1 :=
+        Real.rpow_le_one_of_one_le_of_nonpos h1 (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])
+      calc C * Real.exp (-(κ * m * ‖c‖)) * ‖c‖ ^ (-((n : ℝ) + 1)) ≤
+            C * Real.exp (-(κ * m * ‖c‖)) * 1 := by gcongr
+        _ ≤ M₀ * Real.exp (-(κ * m * ‖c‖)) := by
+            rw [mul_one]
+            gcongr
+            exact le_max_left _ _
+  have hsumN : Summable fun c ↦ ‖UnitAddTorus.mFourierCoeff F c‖ :=
+    ((summable_exp_neg_mul_norm_int (ι := Fin (n + 1)) (by positivity : 0 < κ * m)).mul_left
+      M₀).of_nonneg_of_le (fun _ ↦ norm_nonneg _) hFc
+  have hsum : Summable (UnitAddTorus.mFourierCoeff F) := hsumN.of_norm
+  -- the Riemann sum
+  set sh : UnitAddTorus (Fin (n + 1)) := fun μ ↦ ((φ μ / (2 * Real.pi) : ℝ) : UnitAddCircle)
+  have hal := UnitAddTorus.sum_add_eq_card_mul_tsum (N := M) F hsum sh
+  have hterm : ∀ P : Fin (n + 1) → ZMod M,
+      Real.log (det (chamberDirac (0 : (Fin (n + 1) → ℤ) →+ Unit)
+        (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ (m + ρ / 2 * ∑ i, w i)
+        (constantLink (blochMomentum φ P)))).re =
+        (F (ZMod.toUnitAddTorus P + sh)).re := by
+    intro P
+    have hpt : ZMod.toUnitAddTorus P + sh =
+        fun μ ↦ ((((P μ).val : ℝ) / M + φ μ / (2 * Real.pi) : ℝ) : UnitAddCircle) := by
+      funext μ
+      simp [sh, ZMod.toAddCircle_apply]
+    have hb : blochMomentum φ P =
+        fun μ ↦ 2 * Real.pi * (((P μ).val : ℝ) / M + φ μ / (2 * Real.pi)) := by
+      funext μ
+      rw [blochMomentum]
+      field_simp
+      ring
+    rw [hpt, hFdef, ContinuousMap.coe_mk, logSymbol, torusChamberSymbol_coe,
+      complexChamberSymbol_ofReal, chamberSymbol, hb, Complex.ofReal_re]
+  have hcard : (Fintype.card (Fin (n + 1) → ZMod M) : ℂ) = (M : ℂ) ^ (n + 1) := by
+    simp [ZMod.card]
+  -- the aliases
+  set a : (Fin (n + 1) → ℤ) → ℂ := fun l ↦
+    UnitAddTorus.mFourierCoeff F ((M : ℤ) • l) * UnitAddTorus.mFourier ((M : ℤ) • l) sh with hadef
+  have hinj : Injective fun l : Fin (n + 1) → ℤ ↦ (M : ℤ) • l :=
+    smul_right_injective _ (by exact_mod_cast (NeZero.ne M))
+  have haN : ∀ l, ‖a l‖ = ‖UnitAddTorus.mFourierCoeff F ((M : ℤ) • l)‖ := fun l ↦ by
+    rw [hadef, norm_mul, UnitAddTorus.norm_mFourier_apply, mul_one]
+  have hsumA : Summable fun l ↦ ‖a l‖ := by
+    simp_rw [haN]
+    exact hsumN.comp_injective hinj
+  have ha0 : a 0 = (freeChamberPressure (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m : ℂ) := by
+    simp only [hadef, smul_zero, UnitAddTorus.mFourier_zero, ContinuousMap.one_apply, mul_one]
+    exact mFourierCoeff_logSymbol_zero (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m
+  have hsplit := hsumA.of_norm.tsum_eq_add_tsum_ite 0
+  rw [ha0] at hsplit
+  set T := ∑' l, if l = 0 then 0 else a l with hTdef
+  have hsumLHS : ∑ P : Fin (n + 1) → ZMod M, F (ZMod.toUnitAddTorus P + sh) =
+      (M : ℂ) ^ (n + 1) *
+        ((freeChamberPressure (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m : ℂ) + T) := by
+    rw [hal, hcard, ← hsplit]
+  -- the left side
+  have hLHS : Real.log (det (chamberDirac p (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ
+      (m + ρ / 2 * ∑ i, w i) (constantLink φ))).re =
+      (M : ℝ) ^ (n + 1) *
+        (freeChamberPressure (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m + T.re) := by
+    rw [log_det_chamberDirac_constantLink_eq_sum hp hσ hρ.le hw0'
+      (by rw [add_sub_cancel_right]; exact hm) φ]
+    simp_rw [hterm]
+    rw [← Complex.re_sum, hsumLHS]
+    simp [Complex.mul_re, ← Complex.ofReal_natCast, ← Complex.ofReal_pow]
+  rw [hLHS, mul_add, add_sub_cancel_left, abs_mul, abs_of_nonneg (by positivity)]
+  -- the bound of the aliases
+  have hTb : |T.re| ≤ ∑' l : Fin (n + 1) → ℤ,
+      (if l = 0 then 0 else ‖UnitAddTorus.mFourierCoeff F ((M : ℤ) • l)‖) := by
+    refine (Complex.abs_re_le_norm T).trans ?_
+    rw [hTdef]
+    refine (norm_tsum_le_tsum_norm ?_).trans (le_of_eq ?_)
+    · refine hsumA.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun l ↦ ?_
+      split_ifs <;> simp
+    · congr 1
+      funext l
+      split_ifs <;> simp [haN]
+  have hbound : ∀ l : Fin (n + 1) → ℤ,
+      (if l = 0 then 0 else ‖UnitAddTorus.mFourierCoeff F ((M : ℤ) • l)‖) ≤
+        C * (M : ℝ)⁻¹ ^ (n + 1) * (if l = 0 then 0 else
+          Real.exp (-(κ * m * M * ‖l‖)) * ‖l‖ ^ (-((n + 1 : ℕ) : ℝ))) := fun l ↦ by
+    split_ifs with hl
+    · simp
+    · have hMl : (M : ℤ) • l ≠ 0 := fun h ↦ hl (hinj (h.trans (smul_zero _).symm))
+      have hnorm : ‖(M : ℤ) • l‖ = M * ‖l‖ := by
+        rw [norm_smul, Int.norm_natCast]
+      have hlpos : 0 < ‖l‖ := norm_pos_iff.2 hl
+      refine (hf m hm hm1 _ hMl).trans (le_of_eq ?_)
+      rw [hnorm, Real.mul_rpow hMpos.le hlpos.le]
+      have hMp : (M : ℝ) ^ (-((n : ℝ) + 1)) = (M : ℝ)⁻¹ ^ (n + 1) := by
+        rw [Real.rpow_neg hMpos.le, inv_pow, ← Real.rpow_natCast]
+        push_cast
+        rfl
+      rw [hMp]
+      push_cast
+      ring_nf
+  have hsumR : Summable fun l : Fin (n + 1) → ℤ ↦ (if l = 0 then (0 : ℝ) else
+      Real.exp (-(κ * m * M * ‖l‖)) * ‖l‖ ^ (-((n + 1 : ℕ) : ℝ))) := by
+    refine (summable_exp_neg_mul_norm_int (ι := Fin (n + 1)) hx).of_nonneg_of_le
+      (fun l ↦ by split_ifs <;> positivity) fun l ↦ ?_
+    split_ifs with hl
+    · positivity
+    · have h1 := one_le_norm_of_ne_zero hl
+      have hrp : ‖l‖ ^ (-((n + 1 : ℕ) : ℝ)) ≤ 1 :=
+        Real.rpow_le_one_of_one_le_of_nonpos h1 (by
+          have : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+          linarith)
+      calc Real.exp (-(κ * m * M * ‖l‖)) * ‖l‖ ^ (-((n + 1 : ℕ) : ℝ)) ≤
+            Real.exp (-(κ * m * M * ‖l‖)) * 1 := by gcongr
+        _ = Real.exp (-(κ * m * M * ‖l‖)) := mul_one _
+  have hlat := LatticeSum.tsum_ite_exp_neg_mul_norm_mul_rpow_neg_le (d := n + 1) (by omega) hx
+  have hsumL : Summable fun l : Fin (n + 1) → ℤ ↦
+      (if l = 0 then 0 else ‖UnitAddTorus.mFourierCoeff F ((M : ℤ) • l)‖) :=
+    (hsumN.comp_injective hinj).of_nonneg_of_le (fun l ↦ by split_ifs <;> positivity)
+      fun l ↦ by split_ifs <;> simp
+  calc (M : ℝ) ^ (n + 1) * |T.re|
+      ≤ (M : ℝ) ^ (n + 1) * ∑' l : Fin (n + 1) → ℤ, C * (M : ℝ)⁻¹ ^ (n + 1) *
+          (if l = 0 then 0 else Real.exp (-(κ * m * M * ‖l‖)) * ‖l‖ ^ (-((n + 1 : ℕ) : ℝ))) :=
+        mul_le_mul_of_nonneg_left (hTb.trans (hsumL.tsum_le_tsum hbound
+          (hsumR.mul_left _))) (by positivity)
+    _ = C * ∑' l : Fin (n + 1) → ℤ,
+          (if l = 0 then 0 else Real.exp (-(κ * m * M * ‖l‖)) * ‖l‖ ^ (-((n + 1 : ℕ) : ℝ))) := by
+        rw [tsum_mul_left, ← mul_assoc, ← mul_assoc, mul_comm ((M : ℝ) ^ (n + 1)) C,
+          mul_assoc C, ← mul_pow, mul_inv_cancel₀ hMpos.ne', one_pow, mul_one]
+    _ ≤ C * (2 * ((n + 1 : ℕ) : ℝ) * 3 ^ (n + 1 - 1) * -Real.log (1 - Real.exp (-(κ * m * M)))) :=
+        mul_le_mul_of_nonneg_left (by simpa [mul_assoc] using hlat) hC
+    _ = C * K * -Real.log (1 - Real.exp (-(κ * m * M))) := by
+        rw [hKdef, Nat.add_sub_cancel]
+        ring
+
+end Error
 
 end AffineSignedPerm
 
