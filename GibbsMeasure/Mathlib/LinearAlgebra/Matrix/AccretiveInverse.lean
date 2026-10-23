@@ -33,6 +33,8 @@ identities of complex matrices, proved here at that generality:
   eq:rg-step-real-resolvent]): for `Γ` Hermitian with `Γ² = 1` and `Kᴴ = Γ K Γ`,
   `‖(K + i y Γ) v‖² = ‖K v‖² + y² ‖v‖²`, so `K + i y Γ` is invertible for `y ≠ 0` with
   `‖(K + i y Γ)⁻¹‖ ≤ |y|⁻¹`.
+* `isUnit_det_of_mul_re_le`: a strictly accretive matrix (`Re ⟨v, A v⟩ ≥ c ‖v‖²`, `c > 0`) is
+  invertible.
 * `recovery_mul_eq_one` ([RN1, thm:reconstruction (iv)]): for `Q Q♯ = 1` and
   `F = D + μ + b Q♯ Q` invertible, `T = Q (b⁻¹ D + 1 + μ/b)` and `H = b F⁻¹ Q♯` satisfy `T H = 1`.
 
@@ -169,6 +171,27 @@ open scoped ComplexOrder in
 omit [DecidableEq m] [DecidableEq n] in
 theorem re_star_dotProduct_self_nonneg (v : n → ℂ) : 0 ≤ (star v ⬝ᵥ v).re :=
   (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg v)).1
+
+omit [DecidableEq m] in
+/-- **A strictly accretive matrix is invertible**: `Re ⟨v, A v⟩ ≥ c ‖v‖²` with `c > 0` gives
+`A v = 0 → v = 0`. -/
+theorem isUnit_det_of_mul_re_le {A : Matrix n n ℂ} {c : ℝ} (hc : 0 < c)
+    (h : ∀ v, c * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (A *ᵥ v)).re) : IsUnit A.det := by
+  refine isUnit_iff_ne_zero.2 fun hA ↦ ?_
+  obtain ⟨v, hv, hAv⟩ := exists_mulVec_eq_zero_iff.2 hA
+  have h1 := h v
+  rw [hAv, dotProduct_zero, Complex.zero_re] at h1
+  have h0 : (star v ⬝ᵥ v).re = 0 :=
+    le_antisymm (by nlinarith [re_star_dotProduct_self_nonneg v]) (re_star_dotProduct_self_nonneg v)
+  have hre : (star v ⬝ᵥ v).re = ∑ i, Complex.normSq (v i) := by
+    simp only [dotProduct, Pi.star_apply, RCLike.star_def, Complex.re_sum, Complex.mul_re,
+      Complex.conj_re, Complex.conj_im, Complex.normSq_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  rw [hre] at h0
+  apply hv
+  funext i
+  exact Complex.normSq_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
+    Complex.normSq_nonneg (v j)).1 h0 i (Finset.mem_univ i))
 
 /-- **The `γ₅`-symmetric resolvent identity** ([NL1, prop:rg-step-real-inverses]): for `Γ`
 Hermitian with `Γ² = 1` and `Kᴴ = Γ K Γ`, `(K + i y Γ)ᴴ (K + i y Γ) = Kᴴ K + y²`. -/

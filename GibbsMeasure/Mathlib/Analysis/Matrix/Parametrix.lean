@@ -259,6 +259,45 @@ theorem weightedColNorm_sum_map_norm_le_of_card_le {M : ι → Matrix m n R} {N 
 
 end Majorant
 
+section Cutoff
+
+variable [Fintype m] [DecidableEq m] [NormedRing R] {w : m → m → ℝ≥0}
+
+/-- **The commutator with a diagonal**: `⁅diag d, A⁆ i j = d i A i j - A i j d j`. -/
+theorem lie_diagonal_apply (d : m → R) (A : Matrix m m R) (i j : m) :
+    ⁅diagonal d, A⁆ i j = d i * A i j - A i j * d j := by
+  rw [Ring.lie_def, sub_apply, diagonal_mul, mul_diagonal]
+
+/-- **A cutoff varying little across the support of `A` has a small commutator with `A`**: if
+`‖d i - d j‖ ≤ ε` wherever `A i j ≠ 0` and `d` takes central values, then
+`‖⁅diag d, A⁆‖_w ≤ ε ‖A‖_w`. -/
+theorem weightedRowNorm_lie_diagonal_le {d : m → R} (hd : ∀ i x, d i * x = x * d i)
+    {A : Matrix m m R} {ε : ℝ≥0} (hε : ∀ i j, A i j ≠ 0 → ‖d i - d j‖₊ ≤ ε) :
+    weightedRowNorm w ⁅diagonal d, A⁆ ≤ ε * weightedRowNorm w A := by
+  refine weightedRowNorm_le_iff.2 fun i ↦ ?_
+  calc ∑ j, w i j * ‖⁅diagonal d, A⁆ i j‖₊ ≤ ∑ j, ε * (w i j * ‖A i j‖₊) :=
+        Finset.sum_le_sum fun j _ ↦ by
+          rw [lie_diagonal_apply, hd, ← mul_sub]
+          by_cases hA : A i j = 0
+          · simp [hA]
+          · calc w i j * ‖A i j * (d i - d j)‖₊ ≤ w i j * (‖A i j‖₊ * ‖d i - d j‖₊) :=
+                  mul_le_mul_right (nnnorm_mul_le _ _) _
+              _ ≤ w i j * (‖A i j‖₊ * ε) := mul_le_mul_right (mul_le_mul_right (hε i j hA) _) _
+              _ = ε * (w i j * ‖A i j‖₊) := by ring
+    _ = ε * ∑ j, w i j * ‖A i j‖₊ := by rw [Finset.mul_sum]
+    _ ≤ ε * weightedRowNorm w A := mul_le_mul_right (sum_le_weightedRowNorm i) _
+
+/-- **A diagonal of norm at most one** has weighted row norm at most one for a weight at most one
+on the diagonal. -/
+theorem weightedRowNorm_diagonal_le_one {d : m → R} (hd : ∀ i, ‖d i‖₊ ≤ 1)
+    (hw : ∀ i, w i i ≤ 1) : weightedRowNorm w (diagonal d) ≤ 1 := by
+  refine weightedRowNorm_le_iff.2 fun i ↦ ?_
+  rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [diagonal_apply_ne _ (Ne.symm hj)])
+    (by simp), diagonal_apply_eq]
+  exact mul_le_one' (hw i) (hd i)
+
+end Cutoff
+
 section Shell
 
 variable [Fintype m] [Fintype n] [NormedAddCommGroup R] [CompleteSpace R] {γ : ℕ → Type*}

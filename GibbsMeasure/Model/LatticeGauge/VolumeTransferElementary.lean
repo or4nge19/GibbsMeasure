@@ -11,7 +11,7 @@ public import GibbsMeasure.Model.LatticeGauge.VolumeTransferPlacement
 # The elementary case of the volume transfer
 
 At coarse bare spacing ([Y] Theorem 6.13 for `K < b⋆`, so `ε L^{b⋆} ≥ 1`) the volume transfer
-needs none of Bałaban's inputs. The generating function `z ↦ Z(w_z) / Z(0)` is the Wilson
+needs none of Bałaban's outputs. The generating function `z ↦ Z(w_z) / Z(0)` is the Wilson
 expectation of `e^{∑ᵢ zᵢ 𝒪(Fᵢ)}`, `𝒪(F) = ∑_p F(x_p) a_p`, and `|𝒪(F)| ≤ 2n ∑_p |F(x_p)|` since
 `0 ≤ a_p ≤ 2n` (`n` the dimension of the representation, the unnormalised trace). A cube of side
 `2R` contains the barycentres of at most `C(d+1, 2) (2R/ε + 1)^{d+1}` plaquettes (for each of the
@@ -293,7 +293,7 @@ include hρ in
 `R`, `|Fᵢ| ≤ sᵢ`, periodised to any two cubic tori `(ℤ/M₁)^{d+1}`, `(ℤ/M₂)^{d+1}` with
 `2R + 2ε ≤ ε Mⱼ`, the connected correlations differ by at most `2 log 2 (2 (e + 1) n)ⁿ ∏ᵢ Bᵢ`,
 `Bᵢ = 2n C(d+1, 2) (2R L^b + 1)^{d+1} sᵢ`: a constant free of the tori, of the position of the
-ball and of `K`, with none of Bałaban's inputs. -/
+ball and of `K`, with none of Bałaban's outputs. -/
 theorem norm_iteratedFDeriv_log_torusPartition_periodise_sub_le_of_spacing [Nonempty n']
     (hd : 1 ≤ d) {ε L : ℝ} (hε : 0 < ε) {b : ℕ} (hεb : 1 ≤ ε * L ^ b) {M₁ M₂ : ℕ} [NeZero M₁]
     [NeZero M₂] {n : ℕ} (hn : n ≠ 0) {F : Fin n → (Fin (d + 1) → ℝ) → ℝ} {y : Fin (d + 1) → ℝ}

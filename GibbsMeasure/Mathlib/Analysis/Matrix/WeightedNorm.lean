@@ -39,6 +39,8 @@ block kernels with values in `E →L[𝕜] E` or in matrices `Matrix s s 𝕜` a
   `Matrix.weightedRowNorm_pow_le` (and `Col`): `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` when `w ≤ 1` on the diagonal.
 * `Matrix.weightedRowNorm_submatrix_le` (and `Col`, `Schur`): submatrices along injective maps,
   for the pulled-back weight.
+* `Matrix.isUnit_add_and_weightedRowNorm_ringInverse_add_le`: a perturbation `V` with
+  `‖V‖_w ‖F⁻¹‖_w ≤ 1/2` keeps `F + V` invertible with `‖(F + V)⁻¹‖_w ≤ 2 ‖F⁻¹‖_w`.
 * `Matrix.weightedRowNorm_expWeight_le_of_norm_apply_le` (and `Col`): entrywise decay
   `‖A x y‖ ≤ c exp (-a d(x, y))` with tails `∑_y exp (-(a - b) d(x, y)) ≤ κ` bounds the norm
   weighted by `exp (b d)` by `c κ`; `Matrix.weightedRowNorm_expWeight_le_of_apply_eq_zero` (and
@@ -661,5 +663,34 @@ theorem weightedColNorm_expWeight_le_of_apply_eq_zero [Fintype m] [Fintype n]
     fun y x h ↦ hA x y h
 
 end ExpWeight
+
+section Perturbation
+
+variable [Fintype m] [DecidableEq m] [NormedRing R] [CompleteSpace R] [IsStablyFiniteRing R]
+  {w : m → m → ℝ≥0}
+
+/-- **A small perturbation of an invertible matrix** (the Neumann series in the weighted row
+norm): if `‖F⁻¹‖_w ≤ C` and `‖V‖_w ≤ η` with `η C ≤ 1/2`, then `F + V` is a unit and
+`‖(F + V)⁻¹‖_w ≤ 2 C`. -/
+theorem isUnit_add_and_weightedRowNorm_ringInverse_add_le (hw0 : ∀ i j, w i j ≠ 0)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) {F V : Matrix m m R} (hF : IsUnit F) {C η : ℝ≥0}
+    (hFC : weightedRowNorm w (Ring.inverse F) ≤ C) (hV : weightedRowNorm w V ≤ η)
+    (hCη : η * C ≤ 1 / 2) :
+    IsUnit (F + V) ∧ weightedRowNorm w (Ring.inverse (F + V)) ≤ 2 * C := by
+  have hAS : (F + V) * Ring.inverse F = 1 - (-(V * Ring.inverse F)) := by
+    rw [add_mul, Ring.mul_inverse_cancel F hF, sub_neg_eq_add]
+  have hT : weightedRowNorm w (-(V * Ring.inverse F)) ≤ 1 / 2 := by
+    rw [weightedRowNorm_neg]
+    exact ((weightedRowNorm_mul_le hw V _).trans (mul_le_mul' hV hFC)).trans hCη
+  obtain ⟨hU, -, hN⟩ := isUnit_and_weightedRowNorm_ringInverse_le hw0 hw hAS hFC hT
+    (by norm_num)
+  refine ⟨hU, hN.trans (le_of_eq ?_)⟩
+  have h12 : (1 : ℝ≥0) - 1 / 2 = 1 / 2 := by
+    rw [← NNReal.coe_inj, NNReal.coe_sub (by norm_num)]
+    norm_num
+  rw [h12]
+  field_simp
+
+end Perturbation
 
 end Matrix

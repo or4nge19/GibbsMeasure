@@ -18,6 +18,8 @@ integral operator of the adjoint kernel (`adjoint_integralOperator`). Hence an o
 square-integrable `B` is `K = T T⋆`, `T` the operator of the kernel `B`, which is Hilbert–Schmidt
 (`HasL2Kernel.eq_comp_adjoint_of_gram`). This is the positivity and the Hilbert–Schmidt square root
 of a transfer operator with a Gram kernel, with no spectral theorem and no Mercer theorem.
+Conjugating by a measure-preserving equivalence `g` relabels the kernel by `g`
+(`HasL2Kernel.conj_measurePreserving`).
 -/
 
 @[expose] public section
@@ -91,5 +93,25 @@ theorem adjoint_integralOperator [SFinite μ] [SFinite ν] (k : Y × X → ℂ)
       integralOperator (fun p : X × Y ↦ conj (k (p.2, p.1))) (memLp_adjointKernel hk) :=
   ((hasL2Kernel_integralOperator k hk).eq_adjoint
     (hasL2Kernel_integralOperator _ (memLp_adjointKernel hk)) hk).symm
+
+/-- **Conjugating a kernel operator by a measure-preserving equivalence** relabels the kernel:
+if `T` has the kernel `k`, then `f ↦ (T (f ∘ g⁻¹)) ∘ g` has the kernel `(y, x) ↦ k(g y, g x)`. -/
+theorem HasL2Kernel.conj_measurePreserving {T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ} {k : X × X → ℂ}
+    (hT : HasL2Kernel T k) (g : X ≃ᵐ X) (hg : MeasurePreserving g μ μ) :
+    HasL2Kernel ((Lp.compMeasurePreservingₗᵢ ℂ g hg).toContinuousLinearMap ∘L T ∘L
+      (Lp.compMeasurePreservingₗᵢ ℂ g.symm hg.symm).toContinuousLinearMap)
+      fun p ↦ k (g p.1, g p.2) := fun f ↦ by
+  set f' := Lp.compMeasurePreservingₗᵢ ℂ g.symm hg.symm f
+  have h1 : (f' : X → ℂ) =ᵐ[μ] f ∘ g.symm := Lp.coeFn_compMeasurePreserving f hg.symm
+  filter_upwards [Lp.coeFn_compMeasurePreserving (T f') hg,
+    hg.quasiMeasurePreserving.ae_eq_comp (hT f')] with y hy1 hy2
+  change (Lp.compMeasurePreservingₗᵢ ℂ g hg (T f') : X → ℂ) y = _
+  rw [show (Lp.compMeasurePreservingₗᵢ ℂ g hg (T f') : X → ℂ) =
+    (Lp.compMeasurePreserving g hg (T f') : X → ℂ) from rfl, hy1, Function.comp_apply]
+  have hy2' : (T f' : X → ℂ) (g y) = ∫ x, k (g y, x) * f' x ∂μ := hy2
+  rw [hy2']
+  rw [integral_congr_ae (h1.mono fun x hx ↦ by rw [hx]),
+    ← hg.integral_comp g.measurableEmbedding]
+  simp
 
 end MeasureTheory
