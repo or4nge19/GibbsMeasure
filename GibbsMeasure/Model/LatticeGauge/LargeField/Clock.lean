@@ -199,13 +199,13 @@ variable {X quiet conn}
 theorem lineageClock_spec {R n : ℕ} (h : ∃ u, ClockWindow X quiet conn R n u) :
     ClockWindow X quiet conn R n (lineageClock X quiet conn R n) := by
   classical
-  rw [lineageClock, dite_cond_eq_true (eq_true h)]
+  rw [lineageClock, dite_eq_left_of_eq_true (eq_true h)]
   exact Nat.find_spec h
 
 theorem lineageClock_le_of_window {R n u : ℕ} (h : ClockWindow X quiet conn R n u) :
     lineageClock X quiet conn R n ≤ u := by
   classical
-  rw [lineageClock, dite_cond_eq_true (eq_true ⟨u, h⟩)]
+  rw [lineageClock, dite_eq_left_of_eq_true (eq_true ⟨u, h⟩)]
   exact Nat.find_min' _ h
 
 /-- **(c-iii): the clock vanishes exactly at maturity**: `K_n = 0` iff the window of the `R`
