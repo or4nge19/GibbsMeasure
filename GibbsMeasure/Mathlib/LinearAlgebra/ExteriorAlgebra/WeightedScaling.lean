@@ -20,13 +20,13 @@ A substitution sending each generator to a multiple `λᵢ` of a target generato
 of [RN1, §4] are `AbelianGauge.Extraction.scalingFactor_ordinary`,
 `AbelianGauge.Extraction.scalingFactor_pair` and `AbelianGauge.Extraction.scalingFactor_pow`.
 
-The norm is additive over disjoint monomial parts (`weightedCoeffNorm_eq_monomialPart_add`), so
-replacing a part `x_P` by an element of norm at most `C ‖x_P‖` multiplies the norm by at most
-`max 1 C` (`weightedCoeffNorm_sub_monomialPart_add_le`), and a substitution bounded on the
-generators by typed factors scales homogeneous parts accordingly
-(`weightedCoeffNorm_map_le_prod_pow_of_ι`): the norm bound of the shortest-chain adjustment
-`E^{nat} = E - E^{[2,0]} + Θ E^{[2,0]}` of [RN1, eq:rg-adjustment-norm], once the chain bounds
-`‖Θ ψ‖ ≤ c h_{k,1}` are given.
+A substitution bounded on the generators by typed factors scales homogeneous parts accordingly
+(`weightedCoeffNorm_map_le_prod_pow_of_ι`). The parts on a set of monomials, the additivity of the
+norm over them and the norm of the shortest-chain adjustment
+`E^{nat} = E - E^{[2,0]} + Θ E^{[2,0]}` of [RN1, eq:rg-adjustment-norm] are
+`ExteriorAlgebra.coeffRestrict`, `ExteriorAlgebra.weightedCoeffNorm_coeffRestrict_add_sub`,
+`ExteriorAlgebra.weightedCoeffNorm_sub_coeffRestrict_add_le` and
+`AbelianGauge.Extraction.weightedCoeffNorm_adjust_le`.
 
 ## References
 
@@ -71,52 +71,6 @@ theorem weightedCoeffNorm_mul_weight_eq [Fintype T] [DecidableEq T] (τ : I → 
   refine prod_congr rfl fun t _ ↦ ?_
   rw [prod_congr rfl fun i hi ↦ by rw [Function.comp_apply, (mem_filter.1 hi).2], prod_const,
     hx S hS t]
-
-/-- **The part of `x` on a set `P` of monomials**, `∑_{S ∈ P} x_S b_S` (the bidegree parts
-`F^{[n,m]}` of [RN1]). -/
-noncomputable def monomialPart (P : Finset (Finset I)) (x : ExteriorAlgebra R M) :
-    ExteriorAlgebra R M :=
-  ∑ S ∈ P, b.ExteriorAlgebra.repr x S • b.ExteriorAlgebra S
-
-omit [Fintype I] in
-theorem repr_monomialPart (P : Finset (Finset I)) (x : ExteriorAlgebra R M) (S : Finset I) :
-    b.ExteriorAlgebra.repr (monomialPart b P x) S =
-      if S ∈ P then b.ExteriorAlgebra.repr x S else 0 := by
-  classical
-  simp only [monomialPart, map_sum, map_smul, Basis.repr_self, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
-    mul_zero]
-  rw [Finset.sum_ite_eq']
-
-/-- **The norm is additive over disjoint monomial parts** ([RN1, eq:rg-adjustment-norm],
-"additivity of the norm over bidegrees"): `‖x‖ = ‖x_P‖ + ‖x - x_P‖`. -/
-theorem weightedCoeffNorm_eq_monomialPart_add (w : I → ℝ) (P : Finset (Finset I))
-    (x : ExteriorAlgebra R M) :
-    weightedCoeffNorm b w x =
-      weightedCoeffNorm b w (monomialPart b P x) +
-        weightedCoeffNorm b w (x - monomialPart b P x) := by
-  rw [weightedCoeffNorm, weightedCoeffNorm, weightedCoeffNorm, ← sum_add_distrib]
-  refine sum_congr rfl fun S _ ↦ ?_
-  rw [map_sub, Finsupp.sub_apply, repr_monomialPart]
-  split_ifs <;> simp
-
-/-- **Replacing a part by a bounded image** ([RN1, eq:rg-adjustment-definition,
-eq:rg-adjustment-norm]): if `‖z‖ ≤ C ‖x_P‖`, then `‖x - x_P + z‖ ≤ max 1 C ‖x‖`. -/
-theorem weightedCoeffNorm_sub_monomialPart_add_le {w : I → ℝ} (hw : 0 ≤ w)
-    (P : Finset (Finset I)) (x z : ExteriorAlgebra R M) {C : ℝ}
-    (hz : weightedCoeffNorm b w z ≤ C * weightedCoeffNorm b w (monomialPart b P x)) :
-    weightedCoeffNorm b w (x - monomialPart b P x + z) ≤ max 1 C * weightedCoeffNorm b w x := by
-  rw [weightedCoeffNorm_eq_monomialPart_add b w P x]
-  have h1 := weightedCoeffNorm_add_le (b := b) hw (x - monomialPart b P x) z
-  have h2 := weightedCoeffNorm_nonneg (b := b) hw (x - monomialPart b P x)
-  have h3 := weightedCoeffNorm_nonneg (b := b) hw (monomialPart b P x)
-  have h4 : C * weightedCoeffNorm b w (monomialPart b P x) ≤
-      max 1 C * weightedCoeffNorm b w (monomialPart b P x) :=
-    mul_le_mul_of_nonneg_right (le_max_right _ _) h3
-  have h5 : weightedCoeffNorm b w (x - monomialPart b P x) ≤
-      max 1 C * weightedCoeffNorm b w (x - monomialPart b P x) :=
-    le_mul_of_one_le_left h2 (le_max_left _ _)
-  nlinarith
 
 variable {N J : Type*} [AddCommGroup N] [Module R N] [Fintype J] [LinearOrder J]
   (b' : Basis J R N)

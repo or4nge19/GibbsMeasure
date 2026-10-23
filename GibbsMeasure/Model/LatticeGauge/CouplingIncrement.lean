@@ -8,15 +8,16 @@ module
 public import GibbsMeasure.Model.LatticeGauge.SecondMoment
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.PiProd
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 
 /-!
 # The coupling increment of a localised family of second variations
 
 Fix a cube side `M ≥ 1`. The sites of `ℤ^ι` are partitioned into the cubes of side `M`; the cube
 containing `z` has corner `⌊z / M⌋` (`cubeOf`). A localisation domain is a finite set `X` of
-cubes, in units of `M`, connected through common walls (`CubeDomain`: connected in the wall graph
-`wallGraph`), and its linear size `d(X)` is Bałaban's tree length (`latticeLinearSize`, the
-`treeLength` of `EuclideanSpace`, in units of the cube side).
+cubes, in units of `M`, connected through common walls (`CubeDomain`: connected in the cube wall
+graph `SimpleGraph.cubeWallGraph ι ℤ`), and its linear size `d(X)` is Bałaban's tree length
+(`latticeLinearSize`, the `treeLength` of `EuclideanSpace`, in units of the cube side).
 
 A **localised family of second variations** (`LocalHessian`) assigns to a domain `X`, a base
 point `z` and two bonds `x, y` a number `Q(X, z, x, y)`; in the application it is the second
@@ -66,14 +67,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Domains and their linear size -/
 
-/-- The wall graph of the cubes of `ℤ^ι`: two cubes are adjacent iff they share a wall. -/
-abbrev wallGraph (ι : Type*) [Fintype ι] [DecidableEq ι] : SimpleGraph (ι → ℤ) :=
-  SimpleGraph.addCayley (Set.range fun i : ι ↦ Pi.single i (1 : ℤ))
-
 /-- The localisation domains containing the cube `n`: the finite sets of cubes containing `n`
 and connected through common walls. -/
 abbrev CubeDomain (n : ι → ℤ) : Type _ :=
-  {X : Finset (ι → ℤ) // n ∈ X ∧ ((wallGraph ι).induce (X : Set (ι → ℤ))).Connected}
+  {X : Finset (ι → ℤ) //
+    n ∈ X ∧ ((SimpleGraph.cubeWallGraph ι ℤ).induce (X : Set (ι → ℤ))).Connected}
 
 /-- The cube of side `M` containing the site `z`, by its corner `⌊z / M⌋` in units of `M`. -/
 def cubeOf (M : ℕ) (z : ι → ℤ) : ι → ℤ := fun i ↦ z i / (M : ℤ)
@@ -101,7 +99,8 @@ theorem one_le_two_mul_card [Nonempty ι] : 1 ≤ 2 * Fintype.card ι := by
 theorem summable_exp_neg_mul_latticeLinearSize [Nonempty ι] (n : ι → ℤ) {κ : ℝ}
     (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) :
     Summable fun X : CubeDomain n ↦ exp (-κ * latticeLinearSize (X : Finset (ι → ℤ))) :=
-  SimpleGraph.summable_exp_neg_mul_of_card_le (G := wallGraph ι) one_le_two_mul_card
+  SimpleGraph.summable_exp_neg_mul_of_card_le (G := SimpleGraph.cubeWallGraph ι ℤ)
+    one_le_two_mul_card
     (fun v ↦ SimpleGraph.degree_addCayley_range_single_le v) n latticeLinearSize
     (c := 3 ^ Fintype.card ι) (fun X _ _ ↦ latticeLinearSize_nonneg X)
     (fun _ _ hX ↦ card_le_three_pow_mul_toReal_treeLength_add_one hX) (by push_cast; exact hκ)
@@ -112,7 +111,8 @@ theorem tsum_exp_neg_mul_latticeLinearSize_le [Nonempty ι] (n : ι → ℤ) {κ
     (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) :
     ∑' X : CubeDomain n, exp (-κ * latticeLinearSize (X : Finset (ι → ℤ))) ≤
       domainCountConst ι := by
-  have h := SimpleGraph.tsum_exp_neg_mul_le_of_card_le (G := wallGraph ι) one_le_two_mul_card
+  have h := SimpleGraph.tsum_exp_neg_mul_le_of_card_le (G := SimpleGraph.cubeWallGraph ι ℤ)
+    one_le_two_mul_card
     (fun v ↦ SimpleGraph.degree_addCayley_range_single_le v) n latticeLinearSize
     (c := 3 ^ Fintype.card ι) (fun X _ _ ↦ latticeLinearSize_nonneg X)
     (fun _ _ hX ↦ card_le_three_pow_mul_toReal_treeLength_add_one hX) (by push_cast; exact hκ)
@@ -382,15 +382,18 @@ section Linear
 
 variable {M : ℕ}
 
+omit [Fintype ι] in
 theorem pointedKernel_smul (Q : LocalHessian ι) (c : ℝ) (x y : LatticeLink (ι → ℤ) ι)
     (z : ι → ℤ) : pointedKernel M (c • Q) x y z = c * pointedKernel M Q x y z :=
   tsum_mul_left
 
+omit [Fintype ι] in
 theorem hessianKernel_smul (Q : LocalHessian ι) (c : ℝ) (x y : LatticeLink (ι → ℤ) ι) :
     hessianKernel M (c • Q) x y = c * hessianKernel M Q x y := by
   simp only [hessianKernel, pointedKernel_smul]
   exact tsum_mul_left
 
+omit [Fintype ι] in
 theorem couplingIncrement_smul (Q : LocalHessian ι) (c : ℝ) (μ ν : ι) :
     couplingIncrement M (c • Q) μ ν = c * couplingIncrement M Q μ ν := by
   simp only [couplingIncrement, hessianKernel_smul, mul_assoc]
