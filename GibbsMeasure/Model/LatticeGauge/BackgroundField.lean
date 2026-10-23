@@ -18,12 +18,14 @@ public import GibbsMeasure.Model.LatticeGauge.FlatHessian
 # The background field: the constrained critical point of the Wilson action
 
 T. Bałaban, *Variational problem and background fields in renormalization group method for
-lattice gauge theories*, CMP 102 (1985) (not on disk; its statements are quoted in [CA],
-Thm. 4.233 and Def. 4.264), Theorem 1 and Proposition 9: for coarse data `V` near the flat field
-the Wilson action has a unique regular critical orbit on `{U | M(U) = V}`, in the axial gauge an
-analytic function of `V` extended to small `G^c`-valued `V`. This file proves the statement in a
-neighbourhood of the flat field, for one averaging step on the torus `(ℤ/LN)^ι`, with the gauge
-group the unitary group of a finite-dimensional C⋆-algebra `A` with a faithful positive trace `τ`;
+lattice gauge theories*, CMP 102 (1985), 277–309, Theorem 1 (p. 279, (8)–(10): a minimal orbit
+in the space (8) of regular configurations with fixed averages, the unique critical orbit in the
+space (6)) and Proposition 9 (§G: in the axial gauge the minimal configuration `U_k(V′V₀)` extends
+to an analytic function of small `G^c`-valued `V′`): for coarse data `V` near the flat field the
+Wilson action has a unique regular critical orbit on `{U | M(U) = V}`. This file proves the
+statement in a neighbourhood of the flat field, for one averaging step on the torus `(ℤ/LN)^ι`,
+with the gauge group the unitary group of a finite-dimensional C⋆-algebra `A` with a faithful
+positive trace `τ`;
 for `A = M_n(ℂ)`, `τ = Tr` (the gauge group `U(n)`) with no hypothesis left
 (`exists_backgroundField_matrix`).
 

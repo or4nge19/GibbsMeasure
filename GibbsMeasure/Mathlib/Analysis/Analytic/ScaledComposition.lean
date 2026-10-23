@@ -27,7 +27,8 @@ scaled norms the defects decay geometrically in the level gap: for a field with
 `|A| < B₁ (α₀ + α₁) (L^j η)⁻¹` on `Ω_j`, the contour logarithms of the `n`-th level are bounded by
 `4 d B₁ (α₀ + α₁) L^{n + 1 - j}` (CMP 99 (1985), 75, (1.71)) and their sum by `16 d B₁ (α₀ + α₁)`
 uniformly in `j` ((1.72)–(1.73)). Those bounds rest on the averaging operations of CMP 98
-((105)–(108), (130), not on disk) and on the bounds (1.69) of Theorem 4; they are not proved here.
+(1985), §C–§D ((105)–(108), (130)) and on the bounds (1.69) of Theorem 4; they are not proved
+here.
 -/
 
 @[expose] public section

@@ -29,6 +29,10 @@ fine lattice in the units of level `j`).
 * **The small-field set** (1.2) `U_k(ε₀)`: `|∂U - 1| < ε₀ η²`, `|J| < ε₀` (`smallFieldSet`);
   gauge invariant (`gaugeTransform_mem_smallFieldSet_iff`), open on a finite lattice
   (`isOpen_smallFieldSet`), monotone in `ε₀`, inside the small plaquette set.
+* **The regularity class of a domain sequence** `𝔘_k({Ω_j}, α₀)` of CMP 99 (1985), 75,
+  (1.7)–(1.9), with the current for `D⋆ ∂U` (`domainRegularSet`): plaquettes on `Ω_j` within
+  `α₀ L^{-2j}` of `1`, current below `α₀ (L^j η)⁻³`; gauge invariant
+  (`gaugeTransform_mem_domainRegularSet_iff`).
 * **Complexified pairs** `(𝐔, 𝐉)`, `𝐔` with values in `Aˣ`, and their gauge transformations (1.10)
   `(u₋ 𝐔 u₊⁻¹, u₋ 𝐉 u₋⁻¹)` (`pairGaugeTransform`, a left action: `pairGaugeTransform_one`,
   `pairGaugeTransform_mul`); the twisted fields `𝐔 = exp (i ξ A′) U` (`twistedField`,
@@ -62,9 +66,9 @@ fine lattice in the units of level `j`).
 **Owed** (not formalized, and not assumed anywhere):
 * condition (iv) of CMP 109 (1.15)–(1.16) (the tower condition), which reads the axial-gauge
   minimisers `U_n(M′(𝐔))` of the maximal domains `Ω_n` of CMP 99 (1985), 75, (1.3)–(1.6) (p. 77;
-  the minimisers on nested domains and the sufficient condition (1.17) are CMP 102b Theorem 1 and
-  Proposition 9, not on disk). Bałaban's space `𝒰^c_j(X, α₀, α₁, γ₀)` is `regularSet` cut down by
-  (iv);
+  the minimisers on nested domains and the sufficient condition (1.17) are CMP 102b (1985), 277,
+  Theorem 1 (p. 279) and Proposition 9 (§G), not yet formalized on nested domains). Bałaban's
+  space `𝒰^c_j(X, α₀, α₁, γ₀)` is `regularSet` cut down by (iv);
 * the one-power tower clause `(iv)^{Σ¹}` of [CA] (Def. 4.215, `4.8:def-one-power-class`:
   labels `(p, Z)`, `1 ≤ p ≤ j`, `Z ∈ 𝒟_{p-1}`, `Z ⊆ X`, both tower rules, constant
   `a₀ L^{-(j-p)}` on the two-layer interior `Z^{≀p}`), which reads the same minimisers. [CA]'s
@@ -173,7 +177,7 @@ variable [Fintype ι]
 /-- **The current** (T. Bałaban, CMP 109 (1987), (1.8)), `J = D_U^{ξ *} ξ⁻² π Im ∂U`: at the
 link `⟨x, μ⟩`, `ξ⁻³ ∑_{ν, ±} π (Im W^±_ν)`, with `π = proj` the projection onto `𝔤^c`, `W^±_ν`
 the holonomies of the plaquettes through the link, each read from `x` along `⟨x, μ⟩` first, and
-`Im W = (W - W⋆) / 2i`. This reads `D_U^ξ` (CMP 102, not on disk) as `ξ⁻¹` times the
+`Im W = (W - W⋆) / 2i`. This reads `D_U^ξ` (CMP 99a (1.1)–(1.2), CMP 102b (2)) as `ξ⁻¹` times the
 right-trivialised linearisation of the plaquette holonomies, whose adjoint transports each
 plaquette loop back to start along the link; the identification of `J` with the gradient of the
 Wilson action is not formalized here. The terms with `ν = μ` vanish. -/
@@ -263,6 +267,40 @@ theorem isOpen_smallFieldSet [Finite X] (ε₀ η : ℝ) : IsOpen (smallFieldSet
   exact h₁.inter h₂
 
 end SmallField
+
+/-! ### The regularity class of a domain sequence -/
+
+section Domain
+
+variable [AddCommGroup X] [Fintype ι] [LinearOrder ι] [CStarAlgebra A] (e : ι → X)
+
+/-- **The regularity class of a domain sequence** `𝔘_k({Ω_j}, α₀)` (T. Bałaban, CMP 99 (1985),
+75, (1.7)–(1.9), p. 77), at spacing `η` and block factor `L`, with the current
+`J = D⋆ η⁻² π Im ∂U` of CMP 109 (1.8) (`current`) in place of `D⋆ ∂U`: for `j ≤ k`, the
+plaquettes on `Ω_j` (`LatticePlaquette.IsOn`) are within `α₀ L^{-2j}` of `1` and the current on
+the links meeting `Ω_j` (`LatticeLink.Meets`) is below `α₀ (L^j η)⁻³`. -/
+def domainRegularSet (proj : A →L[ℂ] A) (η : ℝ) (L k : ℕ) (Ω : ℕ → Set X) (α₀ : ℝ) :
+    Set (LatticeLink X ι → unitary A) :=
+  {U | ∀ j ≤ k, (∀ p : LatticePlaquette X ι, p.IsOn e (Ω j) →
+      ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2) ∧
+    ∀ l : LatticeLink X ι, l.Meets e (Ω j) →
+      ‖current e proj η U l‖ < α₀ * ((L : ℝ) ^ j * η)⁻¹ ^ 3}
+
+/-- **The regularity class is gauge invariant** (CMP 99 (1985), 75, p. 77, through (1.11)), for a
+projection commuting with the adjoint action. -/
+theorem gaugeTransform_mem_domainRegularSet_iff (proj : A →L[ℂ] A)
+    (hproj : ∀ (v : unitary A) (a : A), proj ((v : A) * a * star (v : A)) =
+      v * proj a * star (v : A)) {η : ℝ} {L k : ℕ} {Ω : ℕ → Set X} {α₀ : ℝ}
+    (u : X → unitary A) (U : LatticeLink X ι → unitary A) :
+    gaugeTransform LatticeLink.site (LatticeLink.target e) u U ∈
+        domainRegularSet e proj η L k Ω α₀ ↔ U ∈ domainRegularSet e proj η L k Ω α₀ := by
+  have hp (p : LatticePlaquette X ι) :
+      ‖((plaquetteHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) p :
+        unitary A) : A) - 1‖ = ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ := by
+    exact norm_plaquetteHolonomy_gaugeTransform_sub_one u U p
+  simp only [domainRegularSet, Set.mem_ofPred_eq, hp, norm_current_gaugeTransform proj η hproj]
+
+end Domain
 
 /-! ### Complexified configurations and their gauge transformations -/
 

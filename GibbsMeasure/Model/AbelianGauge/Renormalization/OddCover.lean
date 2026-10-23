@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Periodize
+public import GibbsMeasure.Mathlib.Data.Int.CoordinateBox
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedNorm
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianExpectation
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Basic
@@ -328,6 +329,67 @@ theorem intCast_injOn_of_coordSpan_lt (N : ℕ) (s : Set (ι → ℤ))
 
 end UniqueLift
 
+section ComparisonNeighborhood
+
+variable {ι : Type*}
+
+/-- The comparison neighborhood `N(X)` of [CV1, Proposition 5.1]
+(`CVM1.tex`, lines 1418--1467), expressed through the lower and upper corners of the smallest
+rectangular union of covering cubes.  The box is thickened by `6 d_U M` lattice units. -/
+def comparisonNeighborhood (a b : ι → ℤ) (dU M : ℕ) : Set (ι → ℤ) :=
+  Int.thickenedCoordinateBox a b (6 * dU * M)
+
+/-- Admissibility of the rectangular covering box: every side is at most
+`ℓ - 14 d_U M`, exactly as in [CV1, Proposition 5.1]. -/
+def IsAdmissibleComparisonBox (ℓ dU M : ℕ) (a b : ι → ℤ) : Prop :=
+  ∀ μ, b μ - a μ ≤ (ℓ : ℤ) - 14 * dU * M
+
+/-- **The strict span of the actual comparison neighborhood.**  Admissibility leaves
+`14 d_U M` of room; thickening both faces by `6 d_U M` uses twelve of those units, leaving the
+strict margin `2 d_U M`. -/
+theorem abs_sub_lt_side_of_mem_comparisonNeighborhood {ℓ dU M : ℕ} {a b x y : ι → ℤ}
+    (hdU : 0 < dU) (hM : 0 < M) (hadm : IsAdmissibleComparisonBox ℓ dU M a b)
+    (hx : x ∈ comparisonNeighborhood a b dU M)
+    (hy : y ∈ comparisonNeighborhood a b dU M) (μ : ι) :
+    |x μ - y μ| < ℓ := by
+  have hspan := Int.abs_sub_lt_width_add_two_mul_of_mem_thickenedCoordinateBox
+    (r := (6 * dU * M : ℕ)) hx hy μ
+  have hwidth := hadm μ
+  have hradius : (2 : ℤ) * (6 * dU * M : ℕ) = 12 * (dU : ℤ) * M := by
+    push_cast
+    ring
+  have hbound :
+      b μ - a μ + (2 : ℤ) * (6 * dU * M : ℕ) ≤ (ℓ : ℤ) - 2 * dU * M := by
+    rw [hradius]
+    nlinarith
+  have hmargin : (ℓ : ℤ) - 2 * dU * M < ℓ := by
+    have hdU' : (0 : ℤ) < dU := by exact_mod_cast hdU
+    have hM' : (0 : ℤ) < M := by exact_mod_cast hM
+    have hprod : (0 : ℤ) < (dU : ℤ) * M := mul_pos hdU' hM'
+    nlinarith
+  exact (hspan.trans_le hbound).trans hmargin
+
+/-- Projection to the torus of side `ℓ` is injective on the manuscript neighborhood `N(X)` of
+every admissible rectangular covering box. -/
+theorem intCast_injOn_comparisonNeighborhood {ℓ dU M : ℕ} {a b : ι → ℤ}
+    (hdU : 0 < dU) (hM : 0 < M) (hadm : IsAdmissibleComparisonBox ℓ dU M a b) :
+    Set.InjOn (fun x μ ↦ (x μ : ZMod ℓ)) (comparisonNeighborhood a b dU M) := by
+  apply intCast_injOn_of_coordSpan_lt
+  intro x hx y hy μ
+  exact abs_sub_lt_side_of_mem_comparisonNeighborhood hdU hM hadm hx hy μ
+
+/-- Every projected point of the manuscript neighborhood `N(X)` has a unique lift in that
+neighborhood. -/
+theorem existsUnique_lift_comparisonNeighborhood {ℓ dU M : ℕ} {a b : ι → ℤ}
+    (hdU : 0 < dU) (hM : 0 < M) (hadm : IsAdmissibleComparisonBox ℓ dU M a b)
+    {y : ι → ZMod ℓ}
+    (hy : y ∈ (fun x μ ↦ (x μ : ZMod ℓ)) '' comparisonNeighborhood a b dU M) :
+    ∃! x, x ∈ comparisonNeighborhood a b dU M ∧ (fun μ ↦ (x μ : ZMod ℓ)) = y := by
+  exact existsUnique_lift_of_injOn _ _
+    (intCast_injOn_comparisonNeighborhood hdU hM hadm) hy
+
+end ComparisonNeighborhood
+
 section SupportedRows
 
 variable {R ι ι' κ κ' : Type*} [Fintype κ'] [DecidableEq κ] [Semiring R]
@@ -373,6 +435,28 @@ theorem deckImageSum_le_sixtyFour {J : ℕ} [NeZero J] (x : Fin 3 → ZMod J) {�
     _ = (2 / (1 - Real.exp (-δ))) ^ 3 := by norm_num
     _ ≤ 4 ^ 3 := pow_le_pow_left₀ (by positivity) hfrac 3
     _ = 64 := by norm_num
+
+/-- An additive-distance corollary of the deck-image sum.  If one deck step costs `M` and
+`γ M ≥ 1`, summing `exp (-γ (d + M distance))` over the three-dimensional deck torus costs at
+most the factor `64`, uniformly in its side. -/
+theorem deckImageSum_add_torusDist_le_sixtyFour {J : ℕ} [NeZero J]
+    (x : Fin 3 → ZMod J) {γ M d : ℝ} (hγM : 1 ≤ γ * M) :
+    ∑ y, Real.exp (-γ * (d + M * LatticeGauge.torusDist x y)) ≤
+      64 * Real.exp (-γ * d) := by
+  have hsum := deckImageSum_le_sixtyFour x hγM
+  calc
+    ∑ y, Real.exp (-γ * (d + M * LatticeGauge.torusDist x y)) =
+        Real.exp (-γ * d) *
+          ∑ y, Real.exp (-(γ * M * LatticeGauge.torusDist x y)) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro y _
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    _ ≤ Real.exp (-γ * d) * 64 :=
+      mul_le_mul_of_nonneg_left hsum (Real.exp_pos _).le
+    _ = 64 * Real.exp (-γ * d) := by ring
 
 /-- The uniform projection estimate of [CV1, Proposition 4.2]: if the covering kernel has
 constant `C` and the exponential image sum costs at most `64`, the projected kernel has constant

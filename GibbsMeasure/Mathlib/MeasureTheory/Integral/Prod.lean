@@ -27,6 +27,9 @@ This is the Faddeev–Popov procedure of a gauge theory: `K` is a group of gauge
 with its Haar probability, `F` a gauge-invariant observable and `g` a gauge-fixing function whose
 average over every gauge orbit is one. Only invariance and Fubini enter; no density on a quotient
 and no ghost field.
+
+`MeasureTheory.integral_mul_prod_mul`: `∫ f(z₁) f(z₂) f(z₃) d(μ ⊗ μ ⊗ μ) = (∫ f dμ)³`, by
+`MeasureTheory.integral_prod_mul` twice (Mathlib has the two-factor case only).
 -/
 
 public section
@@ -99,5 +102,13 @@ theorem integral_smul_eq_of_integral_comp_eq_one [SFinite P] [IsProbabilityMeasu
     _ = ∫ k, ∫ ω, g (T k ω) • F ω ∂P ∂ν := integral_congr_ae (ae_of_all _ fun k ↦ (hcomp k).symm)
     _ = ∫ ω, ∫ k, g (T k ω) • F ω ∂ν ∂P := integral_integral_swap hint
     _ = ∫ ω, F ω ∂P := by simp_rw [integral_smul_const, hg₁, one_smul]
+
+/-- `∫ f(z₁) f(z₂) f(z₃) d(μ ⊗ μ ⊗ μ) = (∫ f dμ)³`. -/
+theorem integral_mul_prod_mul {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [SFinite μ] (f : α → ℝ) :
+    ∫ z : α × α × α, f z.1 * (f z.2.1 * f z.2.2) ∂(μ.prod (μ.prod μ)) = (∫ x, f x ∂μ) ^ 3 := by
+  refine (integral_prod_mul f fun w : α × α ↦ f w.1 * f w.2).trans ?_
+  rw [integral_prod_mul f f]
+  ring
 
 end MeasureTheory
