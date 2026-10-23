@@ -672,18 +672,6 @@ open Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n]
 
-/-- The symbol of a monomial is `2π`-periodic in each coordinate. -/
-theorem monoSymbol_add_single_two_pi {m m' : Type*} (v : ι → ℤ) (A : Matrix m m' ℂ) (a : ι)
-    (κ : ι → ℝ) :
-    monoSymbol v A (κ + Pi.single a (2 * π)) = monoSymbol v A κ := by
-  have hd : dotInt (κ + Pi.single a (2 * π)) v = dotInt κ v + 2 * π * v a := by
-    simp only [dotInt, Pi.add_apply, add_mul, sum_add_distrib, Pi.single_apply, ite_mul,
-      zero_mul, sum_ite_eq', mem_univ, ite_true]
-  rw [monoSymbol, monoSymbol, hd]
-  congr 1
-  rw [Complex.exp_eq_exp_iff_exists_int]
-  exact ⟨-v a, by push_cast; ring⟩
-
 omit [Fintype n] in
 /-- The symbol of a finitely supported reduced kernel is `2π`-periodic in each coordinate. -/
 theorem symb_add_single_two_pi (k : (ι → ℤ) →₀ Matrix n n ℂ) (a : ι) (κ : ι → ℝ) :

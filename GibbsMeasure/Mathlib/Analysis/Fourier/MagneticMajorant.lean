@@ -163,14 +163,7 @@ omit [Fintype n] [DecidableEq n] in
 theorem isPeriodic_symbOn (S : Finset (ι → ℤ)) (k : (ι → ℤ) → Matrix n n ℂ) :
     IsPeriodic (symbOn S k) := by
   intro a κ
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have hd : dotInt (κ + Pi.single a (2 * Real.pi)) v = dotInt κ v + 2 * Real.pi * v a := by
-    simp only [dotInt, Pi.add_apply, add_mul, sum_add_distrib, Pi.single_apply, ite_mul,
-      zero_mul, sum_ite_eq', mem_univ, ite_true]
-  rw [monoSymbol, monoSymbol, hd]
-  congr 1
-  rw [Complex.exp_eq_exp_iff_exists_int]
-  exact ⟨-v a, by push_cast; ring⟩
+  exact Finset.sum_congr rfl fun v _ ↦ monoSymbol_add_single_two_pi v (k v) a κ
 
 omit [DecidableEq ι] [Fintype n] [DecidableEq n] in
 /-- `1 ≤ 1 + |v|₁`. -/
