@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.AbelianGauge.ZeroFluxGaussianDomination
 public import GibbsMeasure.Model.AbelianGauge.ZeroFluxDeterminant
+public import GibbsMeasure.Model.AbelianGauge.FluxSectorGaussian
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Pressure
 
 /-!
@@ -44,6 +45,18 @@ the pullback of `fluxSector = 0` along `configurationCongr`. -/
 def zeroFluxProbability {m : Fin 3 → ℕ} [∀ i, NeZero (m i)] {r : ℝ}
     (μ : Measure (Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1)) : ℝ :=
   (μ (zeroFluxSet m r)).toReal
+
+/-- The zero-flux set is the sector set at the zero integer flux. -/
+theorem fluxSectorSet_zero (n : ℕ) [NeZero n] (r : ℝ) :
+    fluxSectorSet n r 0 = zeroFluxSet (fun _ : Fin 3 ↦ n) r :=
+  rfl
+
+/-- The sector probability at zero is the zero-flux probability used in the defect. -/
+theorem fluxSectorProbability_zero (n : ℕ) [NeZero n] (r : ℝ)
+    (μ : Measure (Configuration
+      (fun ν ↦ cubicProjHom (fun _ : Fin 3 ↦ n) (Pi.single ν 1)) r 1)) :
+    fluxSectorProbability n r μ 0 = zeroFluxProbability μ := by
+  rw [fluxSectorProbability, zeroFluxProbability, fluxSectorSet_zero]
 
 /-- The two-volume logarithmic defect `j³ log Z_n - log Z_{jn}`. -/
 def partitionDefect (j : ℕ) (Zn Zjn : ℝ) : ℝ :=
