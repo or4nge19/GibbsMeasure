@@ -50,6 +50,7 @@ section Powerset
 
 variable {Atom : Type*} [DecidableEq Atom]
 
+omit [DecidableEq Atom] in
 /-- **Sums over subfamilies of products of weights** (RS8 (6.18)):
 `∑_{y ⊆ S} ∏_{α ∈ y} w(α) = ∏_{α ∈ S} (1 + w(α)) ≤ exp (∑_{α ∈ S} w(α))` for `w ≥ 0`. -/
 theorem sum_powerset_prod_le_exp (S : Finset Atom) {w : Atom → ℝ} (hw : ∀ α ∈ S, 0 ≤ w α) :
@@ -69,13 +70,13 @@ theorem sum_powerset_filter_mem_prod_le (S : Finset Atom) {w : Atom → ℝ}
   rw [sum_filter, hS, sum_powerset_insert hα']
   have h1 : ∑ t ∈ (S.erase α).powerset, (if α ∈ t then ∏ β ∈ t, w β else 0) = 0 :=
     sum_eq_zero fun t ht ↦ by
-      rw [if_neg fun h ↦ hα' (mem_powerset.1 ht h)]
+      rw [ite_eq_right fun h ↦ hα' (mem_powerset.1 ht h)]
   have h2 : ∑ t ∈ (S.erase α).powerset,
       (if α ∈ insert α t then ∏ β ∈ insert α t, w β else 0) =
         w α * ∑ t ∈ (S.erase α).powerset, ∏ β ∈ t, w β := by
     rw [mul_sum]
     refine sum_congr rfl fun t ht ↦ ?_
-    rw [if_pos (mem_insert_self α t), prod_insert fun h ↦ hα' (mem_powerset.1 ht h)]
+    rw [ite_eq_left (mem_insert_self α t), prod_insert fun h ↦ hα' (mem_powerset.1 ht h)]
   rw [h1, h2, zero_add]
   refine mul_le_mul_of_nonneg_left ((sum_powerset_prod_le_exp _ hw').trans ?_) (hw α hα)
   refine Real.exp_le_exp.2 ?_
@@ -160,7 +161,7 @@ theorem sum_assignment_le (src : Finset (Finset Cell)) (a d : Finset Cell → �
     (hcard : ∀ A ∈ src, (A.card : ℝ) ≤ cd * (d A + 1))
     (hu : ∀ c, ∑ α ∈ univ.filter (attach · = c), Real.exp (-(lam - r * cℓ) * mass α) ≤ u)
     (hV : ∀ Q, ∑ α ∈ univ.filter (fun α ↦ Q ∈ env α), Real.exp (-(lam - r * cℓ) * mass α) ≤ V)
-    (hs : cd * u ≤ s) (hcd : 0 ≤ cd) (hu0 : 0 ≤ u)
+    (hs : cd * u ≤ s) (hu0 : 0 ≤ u)
     (hnorm : ∀ c, ∑ A ∈ src.filter (c ∈ ·), a A * Real.exp ((r + s) * d A) ≤ Na) (Q : Cell) :
     ∑ A ∈ src, ∑ y ∈ (attachedAtoms attach A).powerset.filter (fun y ↦ Q ∈ Lab A y),
       a A * Real.exp (-lam * ∑ α ∈ y, (mass α : ℝ)) * Real.exp (r * d (Lab A y)) ≤
