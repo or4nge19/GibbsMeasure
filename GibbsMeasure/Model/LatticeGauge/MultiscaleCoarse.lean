@@ -2093,6 +2093,20 @@ noncomputable def cornerSqInvError (d m L : ℕ) (ε₀ a γ ε ϱ ε' η ε'' �
       (d + 4) * (Real.log L / (ϱ - 1)) - ε'' - η'')) /
     (cornerSqLowerInv d m L ε₀ a γ ε ϱ ε' η)⁻¹
 
+omit [Fintype ι] [DecidableEq ι] [NeZero n] in
+/-- The summation constant is positive. -/
+theorem layerSumConst_pos (d L : ℕ) (hL : 1 ≤ L) {a : ℝ} (ha : 0 < a) :
+    0 < layerSumConst d L a := by
+  have hs : Summable fun m : ℕ ↦ (m : ℝ) ^ d * Real.exp (-(a / 2) * m) :=
+    Real.summable_pow_mul_exp_neg_nat_mul d (by linarith)
+  have h1 : 0 < (fun m : ℕ ↦ (m : ℝ) ^ d * Real.exp (-(a / 2) * m)) 1 := by
+    simp only [Nat.cast_one, one_pow, mul_one, one_mul]; positivity
+  have ht : 0 < ∑' m : ℕ, (m : ℝ) ^ d * Real.exp (-(a / 2) * m) :=
+    hs.tsum_pos (fun m ↦ by positivity) 1 h1
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
+  unfold layerSumConst
+  positivity
+
 omit [DecidableEq κ] [NeZero n] in
 /-- **Ratios of powers of scales**: `ℓ_j^{p/2} ≤ L^p ℓ_i^{p/2} e^{p θ d(i, j)}`,
 `θ = log L / (ϱ - 1)`. -/
@@ -2136,6 +2150,156 @@ theorem sqrt_layerScale_pow_le (hgeom : IsMultiscaleGeometry L k Ω) {ϱ : ℝ} 
       ≤ Real.sqrt (((L : ℝ) ^ p * Real.sqrt (layerScale L k Ω x ^ p) *
           Real.exp (p * θ * t)) ^ 2) := Real.sqrt_le_sqrt h1
     _ = _ := Real.sqrt_sq (by positivity)
+
+variable [LinearOrder ι]
+
+/-- **Theorem 3.2 of T. Bałaban, CMP 99 (1985), 389, in `L²`, for the covariant axial cell sum**
+(and CMP 96 (1984), Proposition 2.3, its case `U = 1`): `(Q' G'² Q'*)⁻¹` decays exponentially in the
+layer distance, between the weighted norms `∑ ‖·‖² / (c₂ ℓ^{d+4})`,
+`c₂ = (cornerSqLowerInv)⁻¹` — the analogue of (3.48) `(L^jη)^{-4}(L^{j'}η)^{-d} e^{-δ₀ d(y,y')}`
+with the scale factors redistributed. Hypotheses: Dirichlet conditions outside a union `S` of cells,
+plaquettes of every cell within `ε₀ ℓ^{-2}` of `1`, the averaging with lower bound `γ > 0`
+(`isCellAverage_layerCellSumMatrix`), separated domains, and rates and errors as stated, all
+depending only on `d`, the number of colours, `L`, `a`, `γ`, `ε₀` and the rates; the bound is
+uniform in `n`, `k`, the domains, `S` and the field. Proof: the lower bound of `Q' G' Q'*`
+by test fields and the Combes–Thomas estimate for it, the lower bound of `Q' G'² Q'*` by the Schur
+test, the decay of its entries by summing over the cells, and the Combes–Thomas estimate for
+matrices with decaying entries (`Matrix.norm_star_dotProduct_inv_mulVec_le_of_decay`). -/
+theorem norm_star_dotProduct_inv_cornerGreenSq_mulVec_le [Nonempty ι] [Nonempty κ]
+    (hgeom : IsMultiscaleGeometry L k Ω) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε₀ : ℝ}
+    (hε₀ : 0 ≤ ε₀)
+    (hU : ∀ c, layerCorner L k Ω c = c → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+      p.InCornerBox c (L ^ layer k Ω c) →
+      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2)
+    {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U (layerCellSumMatrix o L k Ω U) a γ)
+    (S : Finset (ι → ZMod n)) (hS : ∀ x, layerCorner L k Ω x ∈ S → x ∈ S)
+    {ε : ℝ} (hε : 0 ≤ ε) (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε < 1)
+    {ϱ : ℝ} (hϱ : 1 < ϱ)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j < (𝕋).dist x y)
+    {ε' η : ℝ} (hε' : 0 ≤ ε') (hη : 0 < η)
+    (ha' : 0 < ε - (Fintype.card ι + 2) * (Real.log L / (ϱ - 1)) - ε' - η)
+    (hcond : 2 * Fintype.card ι * Real.log L ≤
+      (ε - (Fintype.card ι + 2) * (Real.log L / (ϱ - 1)) - ε' - η) / 2 * (ϱ - 1))
+    (hs' : cornerInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η < 1)
+    (hrate₂ : 0 < ε' - Real.log L / (ϱ - 1))
+    (hcond₂ : 2 * Fintype.card ι * Real.log L ≤ (ε' - Real.log L / (ϱ - 1)) / 2 * (ϱ - 1))
+    (hrate₃ : 0 < ε - Real.log L / (ϱ - 1))
+    (hcond₃ : 2 * Fintype.card ι * Real.log L ≤
+      (ε - Real.log L / (ϱ - 1)) / 2 / 2 * (ϱ - 1))
+    {ε'' η'' : ℝ} (hε'' : 0 ≤ ε'') (hη'' : 0 < η'')
+    (ha'' : 0 < (ε - Real.log L / (ϱ - 1)) / 2 - (Fintype.card ι + 4) * (Real.log L / (ϱ - 1)) -
+      ε'' - η'')
+    (hcond'' : 2 * Fintype.card ι * Real.log L ≤ ((ε - Real.log L / (ϱ - 1)) / 2 -
+      (Fintype.card ι + 4) * (Real.log L / (ϱ - 1)) - ε'' - η'') / 2 * (ϱ - 1))
+    (hs'' : cornerSqInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η ε'' η'' < 1)
+    {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {f g : CornerIndex L k Ω S κ → ℂ}
+    (hf : ∀ i, f i ≠ 0 → i.1.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ i, g i ≠ 0 → D₀ ≤ ε'' * infLayerDist L k Ω F hF i.1.1) :
+    ‖star g ⬝ᵥ ((cornerGreenSq S L k Ω U (layerCellSumMatrix o L k Ω U) a)⁻¹ *ᵥ f)‖ ≤
+      (1 - cornerSqInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η ε'' η'')⁻¹ *
+        Real.exp (-D₀) *
+        (Real.sqrt (∑ i, ‖g i‖ ^ 2 /
+            ((cornerSqLowerInv (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η)⁻¹ *
+              Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) ^ 2)) *
+          Real.sqrt (∑ i, ‖f i‖ ^ 2 /
+            ((cornerSqLowerInv (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η)⁻¹ *
+              Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) ^ 2))) := by
+  have hL0 : 0 < L := hgeom.one_le
+  have hLR : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  set Q := layerCellSumMatrix o L k Ω U
+  set K1 := cornerGreen S L k Ω U Q a
+  set K2 := cornerGreenSq S L k Ω U Q a
+  set D := 36 ^ Fintype.card ι * (4 * Fintype.card ι * (6 + Fintype.card ι ^ 2 * ε₀ ^ 2) + a)
+  have hD : 0 < D := by positivity
+  -- `Q' G' Q'*` is invertible
+  have hK1 : IsUnit K1 := by
+    refine Matrix.isUnit_of_sum_mul_norm_sq_le
+      (Γ := fun i : CornerIndex L k Ω S κ ↦ layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2) / D)
+      (fun i ↦ by have := layerScale_pos (k := k) (Ω := Ω) hL0 i.1.1; positivity) fun v ↦ ?_
+    exact sum_div_mul_norm_sq_le_re_cornerGreen hgeom ho ho' hε₀ hU ha hγ hQ S hS v
+  have hinv := norm_inv_cornerGreen_apply_le hgeom ho ho' hε₀ hU ha hγ hQ S hS hε hs hϱ hsep hε'
+    hη ha' hcond hs'
+  have hs1 : cornerInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η < 1 := hs'
+  have hM : 0 ≤ (1 - cornerInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η)⁻¹ :=
+    inv_nonneg.2 (by linarith)
+  have hlow := fun v ↦ sum_mul_norm_sq_le_re_cornerGreenSq hgeom hQ.supp hQ.norm_apply_le S hK1
+    hM (inv_pos.2 hD) hinv hϱ hsep hrate₂ hcond₂ v
+  -- the lower bound of `Q' G'² Q'*`
+  set Y := cornerSqLowerInv (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η
+  have hMpos : 0 < (1 - cornerInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η)⁻¹ :=
+    inv_pos.2 (by linarith)
+  have hS₂ := layerSumConst_pos (Fintype.card ι) L hgeom.one_le hrate₂
+  have hm : (0 : ℝ) < Fintype.card κ := by exact_mod_cast Fintype.card_pos
+  have hY : 0 < Y := by
+    simp only [Y, cornerSqLowerInv, cornerLowerConst]
+    have : (0 : ℝ) < L := by linarith
+    positivity
+  have hK2 : ∀ v : CornerIndex L k Ω S κ → ℂ, ∑ i, Y⁻¹ *
+      Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) ^ 2 * ‖v i‖ ^ 2 ≤
+      RCLike.re (star v ⬝ᵥ (K2 *ᵥ v)) := fun v ↦ by
+    have h := hlow v
+    have hYeq : ((1 - cornerInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η)⁻¹ *
+        L / D⁻¹ * (Fintype.card κ * layerSumConst (Fintype.card ι) L
+          (ε' - Real.log L / (ϱ - 1)))) ^ 2 * ((Fintype.card κ : ℝ) ^ 2 *
+            RCLike.re (star v ⬝ᵥ (K2 *ᵥ v))) = Y * RCLike.re (star v ⬝ᵥ (K2 *ᵥ v)) := by
+      simp only [Y, cornerSqLowerInv, cornerLowerConst, D]
+      ring
+    rw [hYeq] at h
+    have e : ∀ i : CornerIndex L k Ω S κ, Y⁻¹ *
+        Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) ^ 2 * ‖v i‖ ^ 2 =
+        Y⁻¹ * (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4) * ‖v i‖ ^ 2) := fun i ↦ by
+      rw [Real.sq_sqrt (by have := layerScale_pos (k := k) (Ω := Ω) hL0 i.1.1; positivity)]
+      ring
+    simp only [e, ← Finset.mul_sum]
+    calc Y⁻¹ * ∑ i, layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4) * ‖v i‖ ^ 2
+        ≤ Y⁻¹ * (Y * RCLike.re (star v ⬝ᵥ (K2 *ᵥ v))) :=
+          mul_le_mul_of_nonneg_left h (inv_nonneg.2 hY.le)
+      _ = RCLike.re (star v ⬝ᵥ (K2 *ᵥ v)) := by field_simp
+  -- Hermitian
+  have hB : (multiscaleOperatorOn S L k Ω U Q a).IsHermitian :=
+    (isHermitian_multiscaleOperator (U := U) (Q := Q) (a := a) (L := L) (k := k)
+      (Ω := Ω)).submatrix Subtype.val
+  have hGG : ((multiscaleOperatorOn S L k Ω U Q a)⁻¹ *
+      (multiscaleOperatorOn S L k Ω U Q a)⁻¹).IsHermitian := by
+    rw [IsHermitian, conjTranspose_mul, hB.inv.eq]
+  have hH : K2.IsHermitian := by
+    have := isHermitian_mul_mul_conjTranspose (averageOn S L k Ω Q) hGG
+    simpa only [K2, cornerGreenSq, Matrix.mul_assoc] using this
+  -- the entries and the scales
+  set θ := Real.log L / (ϱ - 1)
+  set μ : CornerIndex L k Ω S κ → ℝ :=
+    fun i ↦ Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4))
+  have hμ0 : ∀ i, 0 < μ i := fun i ↦ Real.sqrt_pos.2 (by
+    have := layerScale_pos (k := k) (Ω := Ω) hL0 i.1.1; positivity)
+  have hent := norm_cornerGreenSq_apply_le hgeom ha.le hγ hQ S hε hs hϱ hsep hrate₃ hcond₃
+  have hC : 0 ≤ cornerSqEntryConst (Fintype.card ι) (Fintype.card κ) L a γ ε ϱ := by
+    unfold cornerSqEntryConst
+    have := layerSumConst_pos (Fintype.card ι) L hgeom.one_le (a := (ε - θ) / 2) (by linarith)
+    positivity
+  have hμ : ∀ i j : CornerIndex L k Ω S κ, μ j ≤ (L : ℝ) ^ (Fintype.card ι + 4) * μ i *
+      Real.exp (((Fintype.card ι : ℝ) + 4) * θ * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1) :=
+    fun i j ↦ by
+      have h := sqrt_layerScale_pow_le hgeom hϱ hsep (Fintype.card ι + 4) i.1.1 j.1.1
+      push_cast at h
+      exact h
+  set w : CornerIndex L k Ω S κ → ℝ := fun i ↦ ε'' * infLayerDist L k Ω F hF i.1.1
+  have hw : ∀ i j, |w i - w j| ≤ ε'' * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1 := fun i j ↦ by
+    simp only [w]
+    rw [← mul_sub, abs_mul, abs_of_nonneg hε'']
+    exact mul_le_mul_of_nonneg_left (abs_infLayerDist_sub_infLayerDist_le hF _ _) hε''
+  have hsum : ∀ i : CornerIndex L k Ω S κ, ∑ j : CornerIndex L k Ω S κ, Real.exp
+      (-(((ε - θ) / 2 - ((Fintype.card ι : ℝ) + 4) * θ - ε'' - η'') *
+        layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) ≤
+      Fintype.card κ * layerSumConst (Fintype.card ι) L
+        ((ε - θ) / 2 - ((Fintype.card ι : ℝ) + 4) * θ - ε'' - η'') := fun i ↦
+    sum_cornerIndex_exp_le hgeom hϱ hsep ha'' hcond'' S i.1.1
+  have hδ : ∀ i j : CornerIndex L k Ω S κ, 0 ≤ layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1 :=
+    fun i j ↦ layerDist_nonneg (Nat.cast_nonneg L) _ _
+  exact Matrix.norm_star_dotProduct_inv_mulVec_le_of_decay hH hμ0 (inv_pos.2 hY) hK2 hδ hC hη''
+    hent hμ hw hsum hs'' (fun z hz ↦ by simp only [w, infLayerDist_eq_zero hF (hf z hz), mul_zero])
+    hg
 
 end Theorem32
 
