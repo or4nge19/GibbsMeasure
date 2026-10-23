@@ -1,7 +1,8 @@
 /-
+Copyright (c) 2026 Scott Armstrong. All rights reserved.
 Copyright (c) 2026 Matteo Cipollina. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Matteo Cipollina
+Authors: Scott Armstrong, Matteo Cipollina
 -/
 module
 
@@ -46,7 +47,9 @@ disjoint variables (`LatticeGauge.LargeField.bracketWeight`). The product weight
 The combinatorial core generalises balaban-lean `ed64dadd` `Balaban/Polymer/Decomposition.lean`
 (`decomposition`: admissibility predicate, product weights, by Scott Armstrong) to family
 weights, on the carrier's components `SimpleGraph.Mayer.component` and fibres
-`SimpleGraph.Mayer.fiber`.
+`SimpleGraph.Mayer.fiber`; the fibre induction `Mayer.sum_fiber_admissible` and the activity
+bound `norm_admissibleActivity_le` follow the carrier's `Mayer.sum_fiber` and
+`Mayer.mayerActivity_mul_exp_neg_le` (ported from the same origin).
 -/
 
 @[expose] public section
