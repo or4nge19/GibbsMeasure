@@ -31,7 +31,8 @@ loops within `1` of the unit, hence spectrum in the slit plane:
 renormalization transformation are continuous, by `continuousOn_blockAverage`. Likewise the
 contours of one family carry transports within `(d L)² δ` of each other
 (`norm_pathHolonomy_sub_le_of_mem_contourFamily`): the family of an averaged contour variable
-has small diameter.
+has small diameter. The distance of a plaquette holonomy to `1` is gauge invariant
+(`norm_plaquetteHolonomy_gaugeTransform_sub_one`).
 -/
 
 @[expose] public section
@@ -53,6 +54,17 @@ theorem pathHolonomy_rotate {G : Type*} [Group G] (U : LatticeLink X ι → G) {
       (pathHolonomy e U x w₁)⁻¹ * pathHolonomy e U x (w₁ ++ w₂) * pathHolonomy e U x w₁ := by
   rw [pathHolonomy_append, pathHolonomy_append, ← pathEnd_append, h]
   group
+
+omit [AddCommGroup X] in
+/-- **The plaquettes are gauge invariant in norm**: `‖U^u(∂p) - 1‖ = ‖U(∂p) - 1‖`, the gauge
+transform conjugating the plaquette holonomy by `u` at its base point. -/
+theorem norm_plaquetteHolonomy_gaugeTransform_sub_one [AddCommSemigroup X] [LT ι]
+    (u : X → unitary A) (U : LatticeLink X ι → unitary A) (p : LatticePlaquette X ι) :
+    ‖((plaquetteHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) p :
+        unitary A) : A) - 1‖ = ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ := by
+  rw [plaquetteHolonomy_gaugeTransform]
+  have h := CStarRing.norm_coe_unitary_inv_mul_mul_sub_one (u p.site)⁻¹ (plaquetteHolonomy e U p)
+  rwa [inv_inv] at h
 
 variable [LinearOrder ι] {U : LatticeLink X ι → unitary A} {δ : ℝ}
 

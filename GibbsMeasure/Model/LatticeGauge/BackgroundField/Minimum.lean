@@ -1041,19 +1041,6 @@ theorem plaquetteAction_gaugeTransform (hτ : ∀ a b, τ (a * b) = τ (b * a))
   rw [map_sub, map_sub, mul_assoc, hτ, mul_assoc, ← Submonoid.coe_mul, inv_mul_cancel,
     OneMemClass.coe_one, mul_one]
 
-omit [Fintype ι] [NeZero L] [NeZero N] in
-theorem norm_plaquetteHolonomy_gaugeTransform_sub_one (u : (ι → ZMod (L * N)) → unitary A)
-    (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A)
-    (p : LatticePlaquette (ι → ZMod (L * N)) ι) :
-    ‖((plaquetteHolonomy (Pi.single · 1)
-        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) p :
-          unitary A) : A) - 1‖ =
-      ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary A) : A) - 1‖ := by
-  rw [plaquetteHolonomy_gaugeTransform]
-  have h := CStarRing.norm_coe_unitary_inv_mul_mul_sub_one (u p.site)⁻¹
-    (plaquetteHolonomy (Pi.single · 1) U p)
-  rwa [inv_inv] at h
-
 open scoped ComplexOrder in
 /-- **The background field is the minimiser up to gauge** (CMP 102, Theorem 1: the unique
 regular critical orbit is a minimum). For Hermitian coarse data `b` near `0`, among all unitary
