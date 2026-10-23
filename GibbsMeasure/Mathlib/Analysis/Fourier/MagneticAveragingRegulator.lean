@@ -14,10 +14,11 @@ The jets of the averaging data of a renormalisation step (the averaging `Q` of t
 gauge map `D`, the averaging `Q'` of the gauge parameters) define **the averaging regulator**
 `W = Q† ⋆ Q - D ⋆ (1 - R) ⋆ D†` (`averagingRegulator`), with the Landau projection
 `R = 1 - G' Q'† M' Q' G'`, `G' = (D† D + Q'† Q')⁻¹_⋆` (`landauGreen`) and `M' = (Q' G'² Q'†)⁻¹_⋆`
-(`landauMass`): Bałaban's infrared term `W_B` of [CA] §10.6, for which `H + W_B` is the inverse of
-Bałaban's regulated propagator (T. Bałaban, CMP 99 (1985), 389, (3.24)–(3.27)). All inverses are
-truncated `⋆`-inverses; the identities of the representation lemma are in
-`GibbsMeasure.Mathlib.Algebra.Star.ConditionalCovariance`.
+(`landauMass`): Bałaban's infrared term `W_B` of [CA] §10.6 (there `H + W_B = G⁻¹` for Bałaban's
+regulated propagator `G`, T. Bałaban, CMP 99 (1985), 389, (3.24)–(3.27); that identity is not used
+here). All inverses are truncated `⋆`-inverses; the identities of the representation lemma are in
+`GibbsMeasure.Mathlib.Algebra.Star.ConditionalCovariance`, and `R` is the Landau projection of the
+averaged complex by `Matrix.landauProjectionOf_eq_one_sub` (`Model/LatticeGauge/LandauGreen`).
 
 * `traceNorm_sandwich_star_le`: **the trace norm of a coefficient of a truncated product that
   factors through a projection `P`** is at most `‖P‖₁ (2 + d²)² C D F^j` (`‖P‖₁ = rank P` for an
