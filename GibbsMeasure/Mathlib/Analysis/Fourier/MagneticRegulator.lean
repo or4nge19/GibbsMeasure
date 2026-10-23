@@ -802,6 +802,35 @@ theorem integrableOn_brillouinZone {E : Type*} [NormedAddCommGroup E] {F : (ι �
     (hF : Continuous F) : IntegrableOn F (brillouinZone ι) :=
   hF.continuousOn.integrableOn_compact isCompact_brillouinZone
 
+omit [DecidableEq ι] in
+/-- The Brillouin zone `[-π, π]^ι` has volume `(2π)^d`. -/
+theorem volume_real_brillouinZone :
+    volume.real (brillouinZone ι) = (2 * Real.pi) ^ Fintype.card ι := by
+  have hBZ : brillouinZone ι = Set.Icc (fun _ ↦ -Real.pi) (fun _ ↦ Real.pi) :=
+    Set.pi_univ_Icc _ _
+  rw [measureReal_def, hBZ, Real.volume_Icc_pi_toReal fun _ ↦ by linarith [Real.pi_pos]]
+  simp only [Finset.prod_const, Finset.card_univ]
+  ring
+
+omit [DecidableEq ι] in
+theorem volume_brillouinZone_lt_top : volume (brillouinZone ι) < ⊤ :=
+  isCompact_brillouinZone.measure_lt_top
+
+omit [DecidableEq ι] in
+/-- **The average over the Brillouin zone of a function bounded by `c` is at most `c`**:
+`(2π)^{-d} ∫_{[-π, π]^d} g ≤ c`. -/
+theorem average_brillouinZone_le {g : (ι → ℝ) → ℝ} (hg : Continuous g) {c : ℝ}
+    (h : ∀ κ, g κ ≤ c) :
+    ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι, g κ ≤ c := by
+  have hint : ∫ κ in brillouinZone ι, g κ ≤ ∫ _κ in brillouinZone ι, c :=
+    setIntegral_mono (integrableOn_brillouinZone hg) (integrableOn_brillouinZone continuous_const)
+      h
+  rw [setIntegral_const, volume_real_brillouinZone, smul_eq_mul] at hint
+  have hp : (0 : ℝ) < (2 * Real.pi) ^ Fintype.card ι := by positivity
+  calc ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι, g κ
+      ≤ ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ((2 * Real.pi) ^ Fintype.card ι * c) := by gcongr
+    _ = c := by field_simp
+
 /-- `θ_{ab} ∂_a ∂_b g = 0` for antisymmetric `θ` (Schwarz). -/
 theorem sum_antisymm_pderiv_pderiv (hθ : ∀ a b, θ b a = -θ a b) {g : (ι → ℝ) → A}
     (hg : ContDiff ℝ ∞ g) (κ : ι → ℝ) :
@@ -975,6 +1004,23 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {θ : ι → ι → ℝ}
 /-- **The trace per cell** of a matrix symbol, `Tr_□ F = (2π)^{-d} ∫_{[-π,π]^ι} tr F(κ) dκ`. -/
 noncomputable def traceCell (F : (ι → ℝ) → Matrix n n ℂ) : ℂ :=
   ((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹ * ∫ κ in brillouinZone ι, (F κ).trace
+
+omit [DecidableEq ι] [DecidableEq n] in
+/-- `|Tr_□ X| ≤ c` when `|tr X| ≤ c` pointwise. -/
+theorem norm_traceCell_le {X : (ι → ℝ) → Matrix n n ℂ} {c : ℝ} (h : ∀ κ, ‖(X κ).trace‖ ≤ c) :
+    ‖traceCell X‖ ≤ c := by
+  have hI := norm_setIntegral_le_of_norm_le_const volume_brillouinZone_lt_top fun κ _ ↦ h κ
+  rw [volume_real_brillouinZone] at hI
+  have hp : (0 : ℝ) < (2 * Real.pi) ^ Fintype.card ι := by positivity
+  have hn : ‖((2 * Real.pi : ℂ) ^ Fintype.card ι)⁻¹‖ = ((2 * Real.pi) ^ Fintype.card ι)⁻¹ := by
+    rw [norm_inv, norm_pow, norm_mul, Complex.norm_two, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos]
+  unfold traceCell
+  rw [norm_mul, hn]
+  calc ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * ‖∫ κ in brillouinZone ι, (X κ).trace‖
+      ≤ ((2 * Real.pi) ^ Fintype.card ι)⁻¹ * (c * (2 * Real.pi) ^ Fintype.card ι) :=
+        mul_le_mul_of_nonneg_left hI (by positivity)
+    _ = c := by field_simp
 
 omit [DecidableEq ι] in
 theorem integral_trace {F : (ι → ℝ) → Matrix n n ℂ} (hF : IntegrableOn F (brillouinZone ι)) :

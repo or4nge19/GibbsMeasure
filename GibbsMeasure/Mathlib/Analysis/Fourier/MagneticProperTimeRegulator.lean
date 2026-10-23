@@ -397,30 +397,12 @@ theorem traceNorm_integral_le_of_norm_le {X : (ι → ℝ) → Matrix n n ℂ} (
     (h : ∀ κ, ‖X κ‖ ≤ c * w κ) :
     ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
       ∫ κ in brillouinZone ι, Matrix.traceNorm (X κ) / w κ ≤ Fintype.card n * c := by
-  have hle (κ : ι → ℝ) : Matrix.traceNorm (X κ) / w κ ≤ Fintype.card n * c := by
-    rw [div_le_iff₀ (hw κ)]
-    calc Matrix.traceNorm (X κ) ≤ Fintype.card n * ‖X κ‖ := Matrix.traceNorm_le_card_mul_norm _
-      _ ≤ Fintype.card n * (c * w κ) := by gcongr; exact h κ
-      _ = Fintype.card n * c * w κ := by ring
-  have hint : ∫ κ in brillouinZone ι, Matrix.traceNorm (X κ) / w κ ≤
-      ∫ _κ in brillouinZone ι, (Fintype.card n * c : ℝ) :=
-    setIntegral_mono (integrableOn_brillouinZone
-      ((Matrix.continuous_traceNorm hX).div hwc fun κ ↦ (hw κ).ne'))
-      (integrableOn_brillouinZone continuous_const) hle
-  have hBZ : brillouinZone ι = Set.Icc (fun _ ↦ -Real.pi) (fun _ ↦ Real.pi) :=
-    Set.pi_univ_Icc _ _
-  have hvol : volume.real (brillouinZone ι) = (2 * Real.pi) ^ Fintype.card ι := by
-    rw [measureReal_def, hBZ,
-      Real.volume_Icc_pi_toReal fun _ ↦ by linarith [Real.pi_pos]]
-    simp only [Finset.prod_const, Finset.card_univ]
-    ring
-  rw [setIntegral_const, hvol, smul_eq_mul] at hint
-  have hp : (0 : ℝ) < (2 * Real.pi) ^ Fintype.card ι := by positivity
-  calc ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
-        ∫ κ in brillouinZone ι, Matrix.traceNorm (X κ) / w κ
-      ≤ ((2 * Real.pi) ^ Fintype.card ι)⁻¹ *
-          ((2 * Real.pi) ^ Fintype.card ι * (Fintype.card n * c)) := by gcongr
-    _ = Fintype.card n * c := by field_simp
+  refine average_brillouinZone_le (g := fun κ ↦ Matrix.traceNorm (X κ) / w κ)
+    ((Matrix.continuous_traceNorm hX).div hwc fun κ ↦ (hw κ).ne') fun κ ↦ ?_
+  rw [div_le_iff₀ (hw κ)]
+  calc Matrix.traceNorm (X κ) ≤ Fintype.card n * ‖X κ‖ := Matrix.traceNorm_le_card_mul_norm _
+    _ ≤ Fintype.card n * (c * w κ) := by gcongr; exact h κ
+    _ = Fintype.card n * c * w κ := by ring
 
 /-- **The proper-time regulator is admissible** ([CA] Lemma proper-time (ii)). For a smooth
 periodic `ε ≥ 0` and a bound `C_H`, there are `C_v`, `C₁` such that for every phase `θ` and field
