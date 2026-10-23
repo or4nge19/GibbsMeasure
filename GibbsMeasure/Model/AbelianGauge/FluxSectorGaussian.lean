@@ -189,7 +189,7 @@ theorem measure_fluxSectorSet_le_exp (n : ℕ) [NeZero n] (r : ℝ)
         r ^ 2 / n * ∑ I, (w I : ℝ) ^ 2 by
           exact normSq_fluxHarmonicSource n r w]
       norm_num
-      ring
+      ring_nf
 
 /-- Real-valued form of `measure_fluxSectorSet_le_exp`. -/
 theorem fluxSectorProbability_le_exp (n : ℕ) [NeZero n] (r : ℝ)
