@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockMean
+public import GibbsMeasure.Model.ChamberDirac.BlockedAccretive
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChainAdjustment
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
@@ -25,7 +26,8 @@ connection), the chamber Dirac operator of mesh `η` written as `η⁻¹ ∑ᵢ 
   ([RN1, eq:rg-reconstruction-two-pieces]) and the local identity
   `T_Y^{(1)} + T_Y^{(2)} δ_α = T_k` (`reconstructionIn_add_reconstructionOut_mul`,
   [RN1, eq:rg-reconstruction-local-identity]);
-* `blockedOperator`, `meanField` and the recovery `T_k H_k = 1`
+* `blockedOperator`, `meanField`, the invertibility of `F_∞` (`isUnit_det_blockedOperator`, FBM1
+  Theorem A at real connections) and the recovery `T_k H_k = 1`
   (`reconstruction_mul_meanField`, [RN1, thm:reconstruction (iv)], from the generic
   `Matrix.recovery_mul_eq_one` and `blockAverage_mul_blockLift`);
 * the cancellation of the stencil under the average (`blockAverage_mul_sum_bondDifference_apply`):
@@ -329,32 +331,48 @@ def meanField : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ :=
   (b : ℂ) • ((blockedOperator p γ w ρ u β φ η b μ)⁻¹ *
     blockLift (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1))
 
-/-- **The recovery identity** `T_k H_k = 1` ([RN1, thm:reconstruction (iv)]) where `F_∞` is
-invertible, every block nonempty. -/
-theorem reconstruction_mul_meanField [Finite B] (hβ : Surjective β) (hb : b ≠ 0)
-    (hF : IsUnit (blockedOperator p γ w ρ u β φ η b μ).det) :
+/-- **The blocked operator is invertible** (FBM1 Theorem A at real connections,
+`isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean`): for Hermitian `γ`, `ρ ≥ 0`,
+nonnegative balanced weights, `η > 0`, `μ > 0` and `b ≥ 0`. -/
+theorem isUnit_det_blockedOperator (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw0 : ∀ i, 0 ≤ w i) (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η)
+    (hμ : 0 < μ) (hb : 0 ≤ b) : IsUnit (blockedOperator p γ w ρ u β φ η b μ).det := by
+  rw [blockedOperator, ← chamberDirac_eq_sum_bondDifference p γ w ρ u hw]
+  exact isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean p hγ hρ hw0 u _ _ hη
+    hμ hb
+
+/-- **The recovery identity** `T_k H_k = 1` ([RN1, thm:reconstruction (iv)]), every block
+nonempty, for Hermitian `γ`, `ρ ≥ 0`, nonnegative balanced weights, `η > 0`, `μ > 0` and `b > 0`
+(`F_∞` invertible by `isUnit_det_blockedOperator`). -/
+theorem reconstruction_mul_meanField [Finite B] (hβ : Surjective β)
+    (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η) (hμ : 0 < μ) (hb : 0 < b) :
     reconstruction p γ w ρ u β φ η b μ * meanField p γ w ρ u β φ η b μ = 1 := by
   have := Fintype.ofFinite B
+  have hF := isUnit_det_blockedOperator p γ w ρ u β φ η b μ hγ hρ hw0 hw hη hμ hb.le
   have hβ' : Surjective fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1 := fun e ↦ by
     obtain ⟨c, hc⟩ := hβ e
     exact ⟨(c, 1), hc⟩
   have hQQ := blockAverage_mul_blockLift (s := s) _ (fun v : X × SignedPerm (Fin (n + 1)) ↦ φ v.1)
     hβ'
   rw [blockedOperator, ← blockLift_mul_blockAverage] at hF
-  have h := recovery_mul_eq_one (b := (b : ℂ)) (μ := (μ : ℂ)) (by exact_mod_cast hb) hQQ hF
+  have h := recovery_mul_eq_one (b := (b : ℂ)) (μ := (μ : ℂ)) (by exact_mod_cast hb.ne') hQQ hF
   rw [reconstruction, meanField, blockedOperator, ← blockLift_mul_blockAverage]
   exact h
 
 /-- **The two rows recover the mean field** ([RN1, thm:reconstruction (iv)]):
-`(T_Y^{(1)} + T_Y^{(2)} δ) H_k = 1`; with `Extraction.map_ι_rowVector` the local substitution
-returns the unit generators on evaluation at `ψ = H_k Φ` and its Hölder quotients. -/
+`(T_Y^{(1)} + T_Y^{(2)} δ) H_k = 1`, under the hypotheses of `reconstruction_mul_meanField`; with
+`Extraction.map_ι_rowVector` the local substitution returns the unit generators on evaluation at
+`ψ = H_k Φ` and its Hölder quotients. -/
 theorem reconstructionIn_add_reconstructionOut_mul_meanField [Finite B] (hβ : Surjective β)
-    (hb : b ≠ 0) (hh : h ≠ 0) (hF : IsUnit (blockedOperator p γ w ρ u β φ η b μ).det) :
+    (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η) (hμ : 0 < μ) (hb : 0 < b)
+    (hh : h ≠ 0) :
     (reconstructionIn p γ w ρ u β φ Y η b μ +
         reconstructionOut p γ w ρ β φ Y η b h * holderQuotient p u h) *
       meanField p γ w ρ u β φ η b μ = 1 := by
   rw [reconstructionIn_add_reconstructionOut_mul p γ w ρ u β φ Y η b μ h hh]
-  exact reconstruction_mul_meanField p γ w ρ u β φ η b μ hβ hb hF
+  exact reconstruction_mul_meanField p γ w ρ u β φ η b μ hβ hγ hρ hw0 hw hη hμ hb
 
 /-! ### The cancellation of the first row -/
 
