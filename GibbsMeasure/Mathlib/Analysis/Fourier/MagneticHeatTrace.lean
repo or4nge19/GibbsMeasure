@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticConvolution
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticDeterminant
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
 # The heat trace per cell of a magnetic operator to second order
@@ -988,16 +989,6 @@ open scoped Matrix.Norms.L2Operator
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [DecidableEq n]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem norm_apply_le_l2_opNorm (A : Matrix n n ℂ) (i j : n) : ‖A i j‖ ≤ ‖A‖ := by
-  set x : EuclideanSpace ℂ n := EuclideanSpace.single j 1
-  have h1 : ‖Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A x‖ ≤ ‖A‖ := by
-    have := (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A).le_opNorm x
-    rwa [PiLp.norm_single, norm_one, mul_one, Matrix.l2_opNorm_toEuclideanCLM] at this
-  refine le_trans ?_ (le_trans (PiLp.norm_apply_le _ i) h1)
-  have h2 := congrFun (Matrix.ofLp_toEuclideanCLM (𝕜 := ℂ) A x) i
-  rw [h2]
-  simp [x, Matrix.mulVec, dotProduct]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- `|tr k(0)| ≤ n ‖k‖₁`. -/
@@ -1006,7 +997,7 @@ theorem norm_cellTrace_le (k : (ι → ℤ) →₀ Matrix n n ℂ) :
   rw [cellTrace, Matrix.trace]
   refine (norm_sum_le _ _).trans ?_
   calc ∑ i, ‖Matrix.diag (k 0) i‖ ≤ ∑ _i : n, ‖k 0‖ :=
-        Finset.sum_le_sum fun i _ ↦ norm_apply_le_l2_opNorm (k 0) i i
+        Finset.sum_le_sum fun i _ ↦ Matrix.norm_apply_le_l2_opNorm (k 0) i i
     _ = Fintype.card n * ‖k 0‖ := by simp
     _ ≤ Fintype.card n * l1 k :=
         mul_le_mul_of_nonneg_left (norm_apply_le_l1 k 0) (Nat.cast_nonneg _)
@@ -1141,7 +1132,7 @@ theorem norm_trace_le (A : Matrix n n ℂ) : ‖A.trace‖ ≤ Fintype.card n * 
   rw [Matrix.trace]
   refine (norm_sum_le _ _).trans ?_
   calc ∑ i, ‖Matrix.diag A i‖ ≤ ∑ _i : n, ‖A‖ :=
-        Finset.sum_le_sum fun i _ ↦ norm_apply_le_l2_opNorm A i i
+        Finset.sum_le_sum fun i _ ↦ Matrix.norm_apply_le_l2_opNorm A i i
     _ = Fintype.card n * ‖A‖ := by simp
 
 omit [DecidableEq ι] [Fintype n] [DecidableEq n] in

@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.InfiniteCluster
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 
 /-!
 # Reblocking the cubes of a discrete torus
@@ -17,9 +18,12 @@ by blocking is blocking followed by reduction mod `N'` (`torusCoarse_intCast`), 
 the linear size on `ℤ^ι` (`treeLength_coarse_le`) passes to the torus: the blocks `X'` met by `X`
 have `L d(X') ≤ d(X)` (`torusTreeLength_coarse_le`; [RN1, eq:polymer-reblock-tree], CMP 116
 (1.31)). Every block has `Lᵈ` cubes (`card_filter_torusCoarse_le`), so the cubes over `Y` number at
-most `Lᵈ |Y|` (`card_filter_torusCoarse_mem_le`). A unit step moves the block by zero or one unit
-step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the blocks met by a wall-connected set
-are wall-connected (`connected_induce_image_torusCoarse`).
+most `Lᵈ |Y|` (`card_filter_torusCoarse_mem_le`); in fact every block has exactly `Lᵈ` cubes
+(`card_filter_torusCoarse_eq`), and a unit step leaves a block only from its last layer
+(`val_mod_eq_of_torusCoarse_add_single_ne`, `val_mod_eq_zero_of_torusCoarse_sub_single_ne`),
+which holds at most `L^{d-1}` cubes (`card_filter_torusCoarse_val_mod_eq_le`). A unit step moves
+the block by zero or one unit step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the
+blocks met by a wall-connected set are wall-connected (`connected_induce_image_torusCoarse`).
 
 ## References
 
@@ -30,7 +34,7 @@ are wall-connected (`connected_induce_image_torusCoarse`).
 @[expose] public section
 
 open MeasureTheory Set SimpleGraph
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Finset
 
 namespace EuclideanSpace
 
@@ -108,13 +112,13 @@ theorem torusCoarse_add_single [DecidableEq ι] [NeZero L] [NeZero N'] (x : ι �
 /-- **Adjacent cubes lie in the same or in adjacent blocks.** -/
 theorem torusCoarse_eq_or_adj [DecidableEq ι] [NeZero L] [NeZero N']
     {x y : ι → ZMod (L * N')}
-    (h : (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod (L * N')))).Adj x y) :
+    (h : (cubeWallGraph ι (ZMod (L * N'))).Adj x y) :
     torusCoarse L N' x = torusCoarse L N' y ∨
-      (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N'))).Adj
+      (cubeWallGraph ι (ZMod N')).Adj
         (torusCoarse L N' x) (torusCoarse L N' y) := by
   have step : ∀ (x : ι → ZMod (L * N')) (l : ι),
       torusCoarse L N' (x + Pi.single l 1) = torusCoarse L N' x ∨
-        (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N'))).Adj
+        (cubeWallGraph ι (ZMod N')).Adj
           (torusCoarse L N' x) (torusCoarse L N' (x + Pi.single l 1)) := by
     intro x l
     by_cases he : torusCoarse L N' (x + Pi.single l 1) = torusCoarse L N' x
@@ -206,11 +210,165 @@ theorem card_filter_torusCoarse_mem_le [DecidableEq ι] [NeZero L] [NeZero N']
 /-- **The blocks met by a wall-connected set of cubes are wall-connected.** -/
 theorem connected_induce_image_torusCoarse [DecidableEq ι] [NeZero L] [NeZero N']
     {X : Finset (ι → ZMod (L * N'))}
-    (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod (L * N')))).induce
+    (hX : ((cubeWallGraph ι (ZMod (L * N'))).induce
       (X : Set (ι → ZMod (L * N')))).Connected) :
-    ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N'))).induce
+    ((cubeWallGraph ι (ZMod N')).induce
       ((X.image (torusCoarse L N') : Finset (ι → ZMod N')) : Set (ι → ZMod N'))).Connected := by
   rw [Finset.coe_image]
   exact hX.induce_image_of_forall_adj fun _ _ _ _ h ↦ torusCoarse_eq_or_adj h
+
+/-- **The functions with a prescribed value at one coordinate**: `|α|^{|ι| - 1}` of them. -/
+theorem card_filter_apply_eq [DecidableEq ι] {α : Type*} [Fintype α] [DecidableEq α]
+    (μ : ι) (c : α) :
+    #{k : ι → α | k μ = c} = Fintype.card α ^ (Fintype.card ι - 1) := by
+  rw [← Fintype.card_subtype]
+  have e : {k : ι → α // k μ = c} ≃ ({j : ι // j ≠ μ} → α) :=
+    { toFun := fun k j ↦ k.1 j
+      invFun := fun g ↦ ⟨fun j ↦ if h : j = μ then c else g ⟨j, h⟩, by simp⟩
+      left_inv := fun k ↦ Subtype.ext (funext fun j ↦ by
+        by_cases h : j = μ
+        · subst h; simp [k.2]
+        · simp [h])
+      right_inv := fun g ↦ funext fun j ↦ by simp [j.2] }
+  rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+
+/-- **Each block holds exactly `Lᵈ` cubes.** -/
+theorem card_filter_torusCoarse_eq [DecidableEq ι] [NeZero L] [NeZero N']
+    (y : ι → ZMod N') :
+    #{x : ι → ZMod (L * N') | torusCoarse L N' x = y} = L ^ Fintype.card ι := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  set f : (ι → Fin L) → (ι → ZMod (L * N')) :=
+    fun k i ↦ ((L * (y i).val + k i : ℕ) : ZMod (L * N'))
+  have hlt (k : ι → Fin L) (i : ι) : L * (y i).val + k i < L * N' := by
+    have h1 := ZMod.val_lt (y i)
+    have h2 := (k i).2
+    calc L * (y i).val + k i < L * (y i).val + L := by omega
+      _ = L * ((y i).val + 1) := by ring
+      _ ≤ L * N' := Nat.mul_le_mul_left _ h1
+  have hinj : Function.Injective f := by
+    intro k k' h
+    funext i
+    have h2 := congrArg ZMod.val (congrFun h i)
+    rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (hlt k i),
+      Nat.mod_eq_of_lt (hlt k' i)] at h2
+    exact Fin.ext (by omega)
+  have himage : Finset.univ.image f =
+      (Finset.univ.filter fun x : ι → ZMod (L * N') ↦ torusCoarse L N' x = y) := by
+    ext x
+    simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
+    constructor
+    · rintro ⟨k, rfl⟩
+      funext i
+      simp only [torusCoarse, f]
+      rw [ZMod.val_natCast, Nat.mod_eq_of_lt (hlt k i), Nat.mul_add_div hL,
+        Nat.div_eq_of_lt (k i).2, add_zero, ZMod.natCast_zmod_val]
+    · intro hx
+      refine ⟨fun i ↦ ⟨(x i).val % L, Nat.mod_lt _ hL⟩, funext fun i ↦ ?_⟩
+      have hyi := congrFun hx i
+      simp only [torusCoarse] at hyi
+      have hlt' : (x i).val / L < N' := Nat.div_lt_of_lt_mul (ZMod.val_lt (x i))
+      have hval : (x i).val / L = (y i).val := by
+        rw [← hyi, ZMod.val_natCast, Nat.mod_eq_of_lt hlt']
+      simp only [f]
+      rw [← hval, Nat.div_add_mod, ZMod.natCast_zmod_val]
+  have hc := congrArg Finset.card himage
+  rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fun,
+    Fintype.card_fin] at hc
+  rw [← hc]
+
+omit [Fintype ι] in
+theorem mod_eq_sub_one_of_succ_mod_eq_zero {v L : ℕ} (hL : 0 < L) (h : (v + 1) % L = 0) :
+    v % L = L - 1 := by
+  rcases Nat.lt_or_ge L 2 with hL2 | hL2
+  · have : L = 1 := by omega
+    subst this
+    exact Nat.mod_one v
+  by_contra hne
+  have h1 := Nat.mod_lt v hL
+  have h2 : v % L + 1 < L := by omega
+  rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < L by omega), Nat.mod_eq_of_lt h2] at h
+  omega
+
+omit [Fintype ι] in
+/-- **A unit step along `μ` leaves the block only from its last layer**:
+`⌊(x_μ + 1)/L⌋ ≠ ⌊x_μ/L⌋` forces `x_μ ≡ L - 1 (mod L)`. -/
+theorem val_mod_eq_of_torusCoarse_add_single_ne [DecidableEq ι] [NeZero L] [NeZero N']
+    (x : ι → ZMod (L * N')) (μ : ι)
+    (h : torusCoarse L N' (x + Pi.single μ 1) ≠ torusCoarse L N' x) :
+    (x μ).val % L = L - 1 := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  by_contra hne
+  apply h
+  funext i
+  by_cases hi : i = μ
+  · subst hi
+    simp only [torusCoarse, Pi.add_apply, Pi.single_eq_same]
+    have hv := ZMod.val_lt (x i)
+    have hval : (x i + 1).val = ((x i).val + 1) % (L * N') := by
+      rw [ZMod.val_add, ZMod.val_one_eq_one_mod, Nat.add_mod_mod]
+    rcases Nat.lt_or_ge ((x i).val + 1) (L * N') with h1 | h1
+    · rw [hval, Nat.mod_eq_of_lt h1, Nat.succ_div]
+      have hnd : ¬ L ∣ (x i).val + 1 := fun hd ↦
+        hne (mod_eq_sub_one_of_succ_mod_eq_zero hL (Nat.mod_eq_zero_of_dvd hd))
+      rw [ite_eq_right hnd, add_zero]
+    · exfalso
+      apply hne
+      have heq : (x i).val + 1 = L * N' := le_antisymm (by omega) h1
+      have h2 : ((x i).val + 1) % L = 0 := by rw [heq, Nat.mul_mod_right]
+      exact mod_eq_sub_one_of_succ_mod_eq_zero hL h2
+  · simp [torusCoarse, hi]
+
+/-- **The cubes of a block in a given layer along `μ`**: at most `L^{|ι| - 1}`. -/
+theorem card_filter_torusCoarse_val_mod_eq_le [DecidableEq ι] [NeZero L] [NeZero N']
+    (y : ι → ZMod N') (μ : ι) (t : ℕ) :
+    #{x : ι → ZMod (L * N') | torusCoarse L N' x = y ∧ (x μ).val % L = t} ≤
+      L ^ (Fintype.card ι - 1) := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  by_cases ht : t < L
+  · have hcard := card_filter_apply_eq μ (⟨t, ht⟩ : Fin L)
+    rw [Fintype.card_fin] at hcard
+    rw [← hcard]
+    refine Finset.card_le_card_of_injOn (fun x i ↦ ⟨(x i).val % L, Nat.mod_lt _ hL⟩)
+      (fun x hx ↦ ?_) (fun x hx x' hx' h ↦ ?_)
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx ⊢
+      exact Fin.ext hx.2
+    · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hx hx'
+      funext i
+      have hi := congrFun h i
+      simp only [Fin.mk.injEq] at hi
+      have hdiv (z : ι → ZMod (L * N')) (hz : torusCoarse L N' z = y) :
+          (z i).val / L = (y i).val := by
+        have hyi := congrFun hz i
+        simp only [torusCoarse] at hyi
+        have hlt' : (z i).val / L < N' := Nat.div_lt_of_lt_mul (ZMod.val_lt (z i))
+        rw [← hyi, ZMod.val_natCast, Nat.mod_eq_of_lt hlt']
+      apply ZMod.val_injective
+      rw [← Nat.div_add_mod (x i).val L, ← Nat.div_add_mod (x' i).val L, hdiv x hx.1,
+        hdiv x' hx'.1, hi]
+  · refine (Finset.card_eq_zero.2 ?_).trans_le (Nat.zero_le _)
+    refine Finset.filter_eq_empty_iff.2 fun x _ hx ↦ ht ?_
+    rw [← hx.2]
+    exact Nat.mod_lt _ hL
+
+omit [Fintype ι] in
+/-- **A unit step back along `μ` leaves the block only from its first layer.** -/
+theorem val_mod_eq_zero_of_torusCoarse_sub_single_ne [DecidableEq ι] [NeZero L] [NeZero N']
+    (x : ι → ZMod (L * N')) (μ : ι)
+    (h : torusCoarse L N' (x - Pi.single μ 1) ≠ torusCoarse L N' x) :
+    (x μ).val % L = 0 := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  set x' := x - Pi.single μ 1
+  have hx : x = x' + Pi.single μ 1 := by simp [x']
+  have h' : torusCoarse L N' (x' + Pi.single μ 1) ≠ torusCoarse L N' x' := by
+    rw [← hx]
+    exact Ne.symm h
+  have hv := val_mod_eq_of_torusCoarse_add_single_ne x' μ h'
+  rw [hx, Pi.add_apply, Pi.single_eq_same, ZMod.val_add, ZMod.val_one_eq_one_mod,
+    Nat.add_mod_mod, Nat.mod_mod_of_dvd _ (dvd_mul_right L N'), Nat.add_mod, hv]
+  rcases Nat.lt_or_ge L 2 with hL2 | hL2
+  · have : L = 1 := by omega
+    subst this
+    simp
+  · rw [Nat.mod_eq_of_lt (show 1 < L by omega), Nat.sub_add_cancel hL, Nat.mod_self]
 
 end EuclideanSpace
