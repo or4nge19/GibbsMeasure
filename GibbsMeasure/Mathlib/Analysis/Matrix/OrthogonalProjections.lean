@@ -20,6 +20,7 @@ is diagonal in the decomposition `f = ∑ₐ Qₐ f (+ remainder)`:
   `‖T f‖² ≤ b Re ⟨f, T f⟩`.
 * `sum_smul_mul_sum_smul`: `(∑ₐ cₐ Qₐ) (∑ₐ dₐ Qₐ) = ∑ₐ cₐ dₐ Qₐ`.
 
+Pythagoras: `sum_norm_sq_eq_add_of_isHermitian_of_mul_self` (`‖f‖² = ‖P f‖² + ‖f - P f‖²`).
 Rows: `sum_norm_apply_sq_eq_re_apply` (`∑_z ‖P y z‖² = Re P y y` for a Hermitian idempotent),
 `re_apply_le_of_mul_eq` (a subprojection `Q P = Q` has the smaller diagonal) and
 `norm_mulVec_apply_le_of_row_support` (Cauchy–Schwarz on a row supported in `T`).
@@ -105,6 +106,26 @@ theorem sum_smul_mul_sum_smul (hQQ : ∀ a b, Q a * Q b = if a = b then Q a else
     (c d : κ → 𝕜) : (∑ a, c a • Q a) * (∑ a, d a • Q a) = ∑ a, (c a * d a) • Q a := by
   simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm, hQQ, smul_ite, smul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+omit [DecidableEq ι] in
+/-- **Pythagoras for an orthogonal projection**: `‖f‖² = ‖P f‖² + ‖f - P f‖²`. -/
+theorem sum_norm_sq_eq_add_of_isHermitian_of_mul_self {P : Matrix ι ι 𝕜} (hP : P.IsHermitian)
+    (hPP : P * P = P) (f : ι → 𝕜) :
+    ∑ a, ‖f a‖ ^ 2 = ∑ a, ‖(P *ᵥ f) a‖ ^ 2 + ∑ a, ‖f a - (P *ᵥ f) a‖ ^ 2 := by
+  classical
+  set Q : Bool → Matrix ι ι 𝕜 := fun b ↦ if b then P else 1 - P
+  have hQ : ∀ a, (Q a).IsHermitian := fun a ↦ by
+    cases a
+    · exact isHermitian_one.sub hP
+    · exact hP
+  have hQQ : ∀ a b, Q a * Q b = if a = b then Q a else 0 := fun a b ↦ by
+    cases a <;> cases b <;> simp [Q, Matrix.sub_mul, Matrix.mul_sub, hPP]
+  have h := sum_norm_sum_smul_mulVec_sq hQ hQQ (fun _ ↦ (1 : 𝕜)) f
+  have h1 : ∑ a, (1 : 𝕜) • Q a = 1 := by simp [Q]
+  rw [h1, one_mulVec] at h
+  simp only [norm_one, one_pow, one_mul, Fintype.sum_bool] at h
+  rw [h]
+  simp only [Q, ite_true, Bool.false_eq_true, ite_false, sub_mulVec, one_mulVec, Pi.sub_apply]
 
 /-! ### Rows of orthogonal projections -/
 
