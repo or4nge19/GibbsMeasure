@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FourProduct
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 
 /-!
 # The vertex field `iγ·a` and weighted integrability on the conserved hyperplane
@@ -22,6 +23,8 @@ family) and `a : ι → 𝓢(V, ℝ)` a real Schwartz vector potential.
   (`SchwartzMap.vertexField_eq_sum`), so its Fourier transform is
   `𝓕 (vertexField γ a) κ = ∑ μ, (I * 𝓕 (ofRealCLM (a μ)) κ) • γ μ`
   (`SchwartzMap.fourier_vertexField_apply`).
+* **Derivatives in `L¹`.** `∫ ‖Dʲ (iγ·a)‖ ≤ ∑_μ ‖γ_μ‖ ∫ ‖Dʲ a_μ‖`
+  (`SchwartzMap.integral_norm_iteratedFDeriv_vertexField_le`).
 * **Symmetries of the values.** An operator anticommuting with every `γ_μ` anticommutes with
   `vertexField γ a x` (`SchwartzMap.mul_vertexField_apply`); for self-adjoint `γ_μ` on a Hilbert
   space the values are skew-adjoint (`SchwartzMap.adjoint_vertexField_apply`).
@@ -185,5 +188,42 @@ theorem integrable_one_add_norm_pow_mul_prod_conservedLegs (μ : Measure V)
     _ = _ := by ring
 
 end Weighted
+
+section VertexDeriv
+
+variable {ι V F : Type*} [Fintype ι] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- `∫ ‖Dʲ (iγ·a)‖ ≤ ∑_μ ‖γ_μ‖ ∫ ‖Dʲ a_μ‖`. -/
+theorem integral_norm_iteratedFDeriv_vertexField_le (μ' : Measure V) [μ'.HasTemperateGrowth]
+    (γ : ι → F →L[ℂ] F) (a : ι → 𝓢(V, ℝ)) (j : ℕ) :
+    ∫ x, ‖iteratedFDeriv ℝ j (vertexField γ a) x‖ ∂μ' ≤
+      ∑ μ, ‖γ μ‖ * ∫ x, ‖iteratedFDeriv ℝ j (a μ) x‖ ∂μ' := by
+  have e : ⇑(vertexField γ a) =
+      fun x ↦ ∑ μ, (ContinuousLinearMap.toSpanSingleton ℝ (Complex.I • γ μ) ∘ (a μ)) x := by
+    funext x
+    simp [vertexField]
+  have hpt : ∀ x, ‖iteratedFDeriv ℝ j (vertexField γ a) x‖ ≤
+      ∑ μ, ‖γ μ‖ * ‖iteratedFDeriv ℝ j (a μ) x‖ := by
+    intro x
+    rw [e, iteratedFDeriv_fun_sum_apply fun μ _ ↦
+      (((ContinuousLinearMap.toSpanSingleton ℝ _).contDiff.comp ((a μ).smooth ⊤)).of_le
+        (mod_cast le_top)).contDiffAt]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun μ _ ↦ ?_)
+    refine ((ContinuousLinearMap.toSpanSingleton ℝ (Complex.I • γ μ)).norm_iteratedFDeriv_comp_left
+      ((a μ).smooth ⊤).contDiffAt (mod_cast le_top)).trans_eq ?_
+    rw [ContinuousLinearMap.norm_toSpanSingleton, norm_smul, Complex.norm_I, one_mul]
+  have hint : ∀ μ, Integrable (fun x ↦ ‖iteratedFDeriv ℝ j (a μ) x‖) μ' := fun μ ↦ by
+    simpa using (a μ).integrable_pow_mul_iteratedFDeriv μ' 0 j
+  calc ∫ x, ‖iteratedFDeriv ℝ j (vertexField γ a) x‖ ∂μ'
+      ≤ ∫ x, ∑ μ, ‖γ μ‖ * ‖iteratedFDeriv ℝ j (a μ) x‖ ∂μ' :=
+        integral_mono_of_nonneg (Filter.Eventually.of_forall fun x ↦ norm_nonneg _)
+          (integrable_finsetSum _ fun μ _ ↦ (hint μ).const_mul _) (Filter.Eventually.of_forall hpt)
+    _ = _ := by
+        rw [integral_finsetSum _ fun μ _ ↦ (hint μ).const_mul _]
+        simp_rw [integral_const_mul]
+
+end VertexDeriv
 
 end SchwartzMap

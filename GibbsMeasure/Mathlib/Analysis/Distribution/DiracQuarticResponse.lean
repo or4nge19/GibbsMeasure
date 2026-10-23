@@ -9,6 +9,7 @@ public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracQuarticAsymptotics
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MultiplierTrace
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FourProduct
 public import GibbsMeasure.Mathlib.Analysis.Distribution.VertexField
+public import GibbsMeasure.Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # The quartic response of the Dirac resolvent at large mass
@@ -38,6 +39,13 @@ response** of a Schwartz operator field `A` is
   (finite: `weightedIntegrable_fourier_vertexField`); for `dim F = 4` the coefficient is
   `(240 π M⁵)⁻¹` (`IsCliffordFamily.norm_quarticResponse_vertexField_sub_le_of_finrank_eq_four`).
   This is [PR1] Theorem A, eq:large-mass-quartic.
+* **`C_a` in Schwartz seminorms**: `weightedNorm X m ≤ B⁴ (∫ (1 + ‖v‖)⁻⁴)³` when
+  `(1 + ‖κ‖)^(m + 4) ‖X κ‖ ≤ B` (`weightedNorm_le_of_forall_le`); with the Fourier decay
+  `SchwartzMap.one_add_norm_pow_mul_norm_fourier_le` at order `35`,
+  `SchwartzMap.integral_norm_iteratedFDeriv_vertexField_le` and Mathlib's
+  `SchwartzMap.integral_pow_mul_iteratedFDeriv_le`, `C_a` is bounded by an explicit polynomial
+  in `‖γ_μ‖` and the seminorms `p_{0,j}(a_μ)`, `p_{r,j}(a_μ)`, `j ≤ 35`
+  (`quarticConst_le_seminorm`).
 * **Reality**: `conj q_{4,M}(a) = q_{4,M}(a)` (`IsCliffordFamily.conj_quarticResponse_vertexField`,
   [PR1] Theorem A, first clause), from the carrier's
   `MeasureTheory.Lp.conj_tsum_inner_diracResolvent_mul_mulL_pow_four` in the basis that defines
@@ -314,5 +322,97 @@ theorem IsCliffordFamily.quarticResponse_vertexField_pos_iff (hγ : IsCliffordFa
   have him := Complex.conj_eq_iff_im.1 (hγ.conj_quarticResponse_vertexField hU2 hUγ a hM)
   rw [Complex.lt_def]
   simp [him]
+
+omit [CompleteSpace F] [FiniteDimensional ℂ F] in
+/-- **The weighted norm from a pointwise decay bound**: if `(1 + ‖κ‖)^(m + 4) ‖X κ‖ ≤ B` for
+all `κ`, then `weightedNorm X m ≤ B⁴ (∫ (1 + ‖v‖)⁻⁴)³`. -/
+theorem weightedNorm_le_of_forall_le (X : V → F →L[ℂ] F) (m : ℕ) {B : ℝ}
+    (hB : ∀ κ, (1 + ‖κ‖) ^ (m + 4) * ‖X κ‖ ≤ B) :
+    weightedNorm X m ≤ B ^ 4 * (∫ v : V, (1 + ‖v‖) ^ (-4 : ℝ)) ^ 3 := by
+  set g : V → ℝ := fun v ↦ (1 + ‖v‖) ^ (-4 : ℝ)
+  have hg : Integrable g := integrable_one_add_norm (by simp; norm_num)
+  have hB0 : 0 ≤ B := (by positivity : (0 : ℝ) ≤ (1 + ‖(0 : V)‖) ^ (m + 4) * ‖X 0‖).trans (hB 0)
+  have hgpos : ∀ v, 0 ≤ g v := fun v ↦ by positivity
+  have hleg : ∀ v, (1 + ‖v‖) ^ m * ‖X v‖ ≤ B * g v := by
+    intro v
+    have h1 : 0 < 1 + ‖v‖ := by positivity
+    have e : g v * (1 + ‖v‖) ^ 4 = 1 := by
+      simp only [g, Real.rpow_neg h1.le]
+      rw [show ((4 : ℝ)) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+      exact inv_mul_cancel₀ (by positivity)
+    calc (1 + ‖v‖) ^ m * ‖X v‖ = g v * ((1 + ‖v‖) ^ (m + 4) * ‖X v‖) := by
+          have : g v * ((1 + ‖v‖) ^ (m + 4) * ‖X v‖) =
+              (g v * (1 + ‖v‖) ^ 4) * ((1 + ‖v‖) ^ m * ‖X v‖) := by ring
+          rw [this, e, one_mul]
+      _ ≤ g v * B := mul_le_mul_of_nonneg_left (hB v) (hgpos v)
+      _ = B * g v := mul_comm _ _
+  have hX : ∀ v, ‖X v‖ ≤ B := fun v ↦
+    (le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (by linarith [norm_nonneg v]))).trans
+      (hB v)
+  have hint : Integrable (fun z : V × V × V ↦ B ^ 4 * (g z.1 * (g z.2.1 * g z.2.2))) :=
+    (hg.mul_prod (hg.mul_prod hg)).const_mul _
+  unfold weightedNorm
+  calc ∫ z : V × V × V, (1 + hyperSize z) ^ m * ∏ l, ‖X (conservedLegs z l)‖
+      ≤ ∫ z : V × V × V, B ^ 4 * (g z.1 * (g z.2.1 * g z.2.2)) := by
+        refine integral_mono_of_nonneg (Eventually.of_forall fun z ↦ ?_) hint
+          (Eventually.of_forall fun z ↦ ?_)
+        · have := hyperSize_nonneg z
+          positivity
+        simp only [Fin.prod_univ_four, conservedLegs_zero, conservedLegs_one, conservedLegs_two,
+          conservedLegs_three, hyperSize]
+        have hw : (1 + (‖z.1‖ + ‖z.2.1‖ + ‖z.2.2‖)) ^ m ≤
+            (1 + ‖z.1‖) ^ m * ((1 + ‖z.2.1‖) ^ m * (1 + ‖z.2.2‖) ^ m) := by
+          rw [← mul_pow, ← mul_pow]
+          gcongr
+          have h₁ := norm_nonneg z.1
+          have h₂ := norm_nonneg z.2.1
+          have h₃ := norm_nonneg z.2.2
+          nlinarith [mul_nonneg h₁ h₂, mul_nonneg h₂ h₃, mul_nonneg h₁ h₃,
+            mul_nonneg (mul_nonneg h₁ h₂) h₃]
+        calc (1 + (‖z.1‖ + ‖z.2.1‖ + ‖z.2.2‖)) ^ m *
+              (‖X z.1‖ * ‖X z.2.1‖ * ‖X z.2.2‖ * ‖X (-(z.1 + z.2.1 + z.2.2))‖)
+            ≤ (1 + ‖z.1‖) ^ m * ((1 + ‖z.2.1‖) ^ m * (1 + ‖z.2.2‖) ^ m) *
+              (‖X z.1‖ * ‖X z.2.1‖ * ‖X z.2.2‖ * ‖X (-(z.1 + z.2.1 + z.2.2))‖) := by gcongr
+          _ = ((1 + ‖z.1‖) ^ m * ‖X z.1‖) * (((1 + ‖z.2.1‖) ^ m * ‖X z.2.1‖) *
+              ((1 + ‖z.2.2‖) ^ m * ‖X z.2.2‖)) * ‖X (-(z.1 + z.2.1 + z.2.2))‖ := by ring
+          _ ≤ (B * g z.1) * ((B * g z.2.1) * (B * g z.2.2)) * B := by
+            gcongr ?_ * (?_ * ?_) * ?_
+            · exact hleg _
+            · exact hleg _
+            · exact hleg _
+            · exact hX _
+          _ = B ^ 4 * (g z.1 * (g z.2.1 * g z.2.2)) := by ring
+    _ = B ^ 4 * (∫ v : V, g v) ^ 3 := by
+        rw [integral_const_mul]
+        congr 1
+        rw [Measure.volume_eq_prod, Measure.volume_eq_prod (α := V) (β := V)]
+        exact integral_mul_prod_mul volume g
+
+omit [FiniteDimensional ℂ F] in
+/-- **`C_a` in Schwartz seminorms of `a`**: with `r` the integrable power of Lebesgue measure on
+`ℝ³` and `J = ∫ (1 + ‖x‖)⁻ʳ`,
+`C_a ≤ loopExpansionConst F / 168 · B⁴ (∫ (1 + ‖v‖)⁻⁴)³` where
+`B = 2³⁵ (1 + 2³⁵) ∑_{j ≤ 35} ∑_μ ‖γ_μ‖ 2ʳ J (p_{0,j}(a_μ) + p_{r,j}(a_μ))`. -/
+theorem quarticConst_le_seminorm (a : Fin 3 → 𝓢(V, ℝ)) :
+    quarticConst γ a ≤ loopExpansionConst F / 168 *
+      ((2 ^ 35 * (1 + 2 ^ 35) * ∑ j ∈ Finset.range 36, ∑ μ, ‖γ μ‖ *
+          (2 ^ (volume : Measure V).integrablePower *
+            (∫ x : V, (1 + ‖x‖) ^ (-((volume : Measure V).integrablePower : ℝ))) *
+            (SchwartzMap.seminorm ℝ 0 j (a μ) +
+              SchwartzMap.seminorm ℝ (volume : Measure V).integrablePower j (a μ)))) ^ 4 *
+        (∫ v : V, (1 + ‖v‖) ^ (-4 : ℝ)) ^ 3) := by
+  have hK : 0 ≤ loopExpansionConst F := by
+    unfold loopExpansionConst
+    have : 0 ≤ ∫ v : V, (2 * (1 + ‖v‖)⁻¹) ^ 9 := integral_nonneg fun v ↦ by positivity
+    positivity
+  unfold quarticConst
+  rw [mul_div_right_comm]
+  gcongr
+  refine weightedNorm_le_of_forall_le _ 31 fun κ ↦ ?_
+  refine (SchwartzMap.one_add_norm_pow_mul_norm_fourier_le (vertexField γ a) 35 κ).trans ?_
+  gcongr with j hj
+  refine (SchwartzMap.integral_norm_iteratedFDeriv_vertexField_le volume γ a j).trans ?_
+  gcongr with μ
+  simpa using SchwartzMap.integral_pow_mul_iteratedFDeriv_le ℝ volume (a μ) 0 j
 
 end ContinuousLinearMap

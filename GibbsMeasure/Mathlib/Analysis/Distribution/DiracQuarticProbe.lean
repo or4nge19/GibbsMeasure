@@ -9,6 +9,8 @@ public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracQuarticResponse
 public import GibbsMeasure.Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import GibbsMeasure.Mathlib.Analysis.Calculus.MeanValue
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FourierTransform
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Pauli
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
 # Dilated and compact positive probes for the quartic Dirac response
@@ -30,6 +32,15 @@ vector field `a`, with `a_ℓ = dilate ℓ a = ℓ a(ℓ⁻¹ ·)` and `I(a) = �
   `b = 24 q_{4,m̄}(d^*β) > 0` (`IsCliffordFamily.exists_quarticResponse_codifferential_pos`);
   `β = ℓ • dilate ℓ (ψ e₀ ∧ e₁)` for a bump `ψ`, and `I(d^*β) > 0` because a compactly supported
   `ψ` with `∂₂∂₀ψ = 0` vanishes (`HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero`).
+
+**The doubled Pauli family** `γ_μ = diag(σ_μ, -σ_μ)` on `ℂ² ⊕ ℂ²` (`doubledPauli`, through
+`Matrix.toEuclideanCLM`) is a Clifford family (`isCliffordFamily_doubledPauli`, from
+`isCliffordFamily_toEuclideanCLM`) with chirality `[[0, 1], [1, 0]]` (`doubledPauliChirality`), so
+[PR1] Theorem A and T02 hold verbatim for it: the `(240 π M⁵)⁻¹` estimate
+(`norm_quarticResponse_doubledPauli_sub_le`), the dilation formula
+`b(dd^*β⁽ˡ⁾) = ℓ³ ∫ ‖curl d^*β‖⁴ / (10 π m̄⁵) + O(ℓ m̄⁻⁷)` for `β⁽ˡ⁾ = ℓ² β(·/ℓ)`
+(`norm_quarticResponse_doubledPauli_codifferential_dilate_sub_le`) and the positive compact probe
+(`exists_quarticResponse_doubledPauli_codifferential_pos`).
 
 Positivity is in the order of `ℂ` (`open scoped ComplexOrder`): the response is real by
 `IsCliffordFamily.conj_quarticResponse_vertexField`.
@@ -339,5 +350,99 @@ theorem IsCliffordFamily.exists_quarticResponse_codifferential_pos (hγ : IsClif
         fun ν ↦ dilate ℓ hℓ (a₀ ν) := funext (codifferential_smul_dilate β₀ hℓ)
     rw [e]
     exact hpos
+
+section DoubledPauli
+
+open Matrix
+open scoped InnerProduct
+
+/-- A Hermitian Clifford family of matrices is a Clifford family of operators on Euclidean
+space. -/
+theorem isCliffordFamily_toEuclideanCLM {d : ℕ} {n : Type*} [Fintype n] [DecidableEq n]
+    {σ : Fin d → Matrix n n ℂ} (hH : ∀ μ, (σ μ).IsHermitian)
+    (hσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) :
+    IsCliffordFamily fun μ ↦ toEuclideanCLM (𝕜 := ℂ) (σ μ) where
+  adjoint_eq μ := by
+    rw [← star_eq_adjoint, ← map_star, star_eq_conjTranspose, (hH μ).eq]
+  anticomm μ ν := by
+    rw [← map_mul, ← map_mul, ← map_add, hσ]
+    split_ifs
+    · exact map_ofNat _ 2
+    · exact map_zero _
+
+/-- **The doubled Pauli family** `γ_μ = diag(σ_μ, -σ_μ)` on `ℂ² ⊕ ℂ²`. -/
+noncomputable def doubledPauli (μ : Fin 3) :
+    EuclideanSpace ℂ (Fin 2 ⊕ Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2 ⊕ Fin 2) :=
+  toEuclideanCLM (𝕜 := ℂ) (fromBlocks (pauli μ) 0 0 (-pauli μ))
+
+/-- The chirality `[[0, 1], [1, 0]]` of the doubled Pauli family. -/
+noncomputable def doubledPauliChirality :
+    EuclideanSpace ℂ (Fin 2 ⊕ Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2 ⊕ Fin 2) :=
+  toEuclideanCLM (𝕜 := ℂ) (fromBlocks 0 1 1 0)
+
+theorem isCliffordFamily_doubledPauli : IsCliffordFamily doubledPauli :=
+  isCliffordFamily_toEuclideanCLM
+    (fun μ ↦ (isHermitian_pauli μ).fromBlocks (by simp) (isHermitian_pauli μ).neg)
+    (fromBlocks_neg_anticomm pauli_mul_add_pauli_mul)
+
+theorem doubledPauliChirality_mul_self : doubledPauliChirality * doubledPauliChirality = 1 := by
+  rw [doubledPauliChirality, ← map_mul, fromBlocks_multiply]
+  simp [fromBlocks_one]
+
+theorem doubledPauliChirality_mul_doubledPauli (μ : Fin 3) :
+    doubledPauliChirality * doubledPauli μ = -(doubledPauli μ * doubledPauliChirality) := by
+  rw [doubledPauliChirality, doubledPauli, ← map_mul, ← map_mul, ← map_neg, fromBlocks_multiply,
+    fromBlocks_multiply, fromBlocks_neg]
+  simp
+
+/-- **[PR1] Theorem A, eq:large-mass-quartic, for `γ = diag(σ, -σ)` on `ℂ⁴`**: for `M ≥ 1`,
+`|q_{4,M}(a) - (240 π M⁵)⁻¹ ∫ ‖curl a‖⁴| ≤ C_a M⁻⁷`. -/
+theorem norm_quarticResponse_doubledPauli_sub_le (a : Fin 3 → 𝓢(V, ℝ)) {M : ℝ} (hM : 1 ≤ M) :
+    ‖quarticResponse isCliffordFamily_doubledPauli (one_pos.trans_le hM)
+          (vertexField doubledPauli a) -
+        ((240 * Real.pi * M ^ 5 : ℝ) : ℂ)⁻¹ *
+          ∫ x, ((‖vectorCurl (fun μ ↦ a μ) x‖ ^ 4 : ℝ) : ℂ)‖ ≤
+      quarticConst doubledPauli a * (M ^ 7)⁻¹ :=
+  isCliffordFamily_doubledPauli.norm_quarticResponse_vertexField_sub_le_of_finrank_eq_four
+    doubledPauliChirality_mul_self doubledPauliChirality_mul_doubledPauli
+    (by simp) a hM
+
+/-- **The dilated compact probe** ([PR1] T02/B7): for `γ = diag(σ, -σ)`, a family `β`,
+`β⁽ˡ⁾ = ℓ • dilate ℓ β = ℓ² β(·/ℓ)` and `ℓ m̄ ≥ 1`,
+`|24 q_{4,m̄}(d^*β⁽ˡ⁾) - ℓ³ ∫ ‖curl d^*β‖⁴ / (10 π m̄⁵)| ≤ 24 C_{d^*β} ℓ m̄⁻⁷`. -/
+theorem norm_quarticResponse_doubledPauli_codifferential_dilate_sub_le
+    (β : Fin 3 → Fin 3 → 𝓢(V, ℝ)) {m ℓ : ℝ} (hm : 0 < m) (hℓ : 0 < ℓ) (hℓm : 1 ≤ ℓ * m) :
+    ‖24 * quarticResponse isCliffordFamily_doubledPauli hm
+          (vertexField doubledPauli (codifferential fun μ ν ↦ ℓ • dilate ℓ hℓ (β μ ν))) -
+        ((ℓ ^ 3 * curlQuartic (codifferential β) / (10 * Real.pi * m ^ 5) : ℝ) : ℂ)‖ ≤
+      24 * quarticConst doubledPauli (codifferential β) * ℓ * (m ^ 7)⁻¹ := by
+  have h := isCliffordFamily_doubledPauli.norm_quarticResponse_dilate_sub_le
+    doubledPauliChirality_mul_self doubledPauliChirality_mul_doubledPauli (codifferential β) hm hℓ
+    hℓm
+  rw [show Module.finrank ℂ (EuclideanSpace ℂ (Fin 2 ⊕ Fin 2)) = 4 by simp] at h
+  have e : codifferential (fun μ ν ↦ ℓ • dilate ℓ hℓ (β μ ν)) =
+      fun ν ↦ dilate ℓ hℓ (codifferential β ν) := funext (codifferential_smul_dilate β hℓ)
+  have e' : (24 * ((4 : ℕ) : ℝ) * ℓ ^ 3 * curlQuartic (codifferential β) /
+      (960 * Real.pi * m ^ 5)) =
+        ℓ ^ 3 * curlQuartic (codifferential β) / (10 * Real.pi * m ^ 5) := by
+    push_cast
+    field_simp
+    ring
+  rw [e]
+  rwa [e'] at h
+
+/-- **A positive compact probe for `γ = diag(σ, -σ)`** ([PR1] Theorem A, prop:positive-probe;
+T02): for every `m̄ > 0` there is a real, antisymmetric, compactly supported two-form `β` with
+`b(dd^*β) = 24 q_{4,m̄}(d^*β) > 0`. -/
+theorem exists_quarticResponse_doubledPauli_codifferential_pos {m : ℝ} (hm : 0 < m) :
+    ∃ β : Fin 3 → Fin 3 → 𝓢(V, ℝ), (∀ μ ν, β μ ν = -β ν μ) ∧
+      (∀ μ ν, HasCompactSupport (β μ ν)) ∧
+      0 < 24 * quarticResponse isCliffordFamily_doubledPauli hm
+        (vertexField doubledPauli (codifferential β)) :=
+  isCliffordFamily_doubledPauli.exists_quarticResponse_codifferential_pos
+    doubledPauliChirality_mul_self doubledPauliChirality_mul_doubledPauli
+    (by simp) hm
+
+end DoubledPauli
 
 end ContinuousLinearMap
