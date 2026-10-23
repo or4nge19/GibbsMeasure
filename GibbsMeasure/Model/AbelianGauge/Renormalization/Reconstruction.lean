@@ -822,3 +822,221 @@ theorem card_exit_div_card_block_le [NeZero L] [NeZero N']
         ring
 
 end AffineSignedPerm
+
+namespace AffineSignedPerm
+
+section Gauge
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s s ℂ)
+  (w : Fin (n + 2) → ℝ) (ρ : ℝ) {B : Type*} [DecidableEq B] [Fintype B] (β : X → B)
+  (φ : X → Circle) (c : X → Circle) (κ : B → Circle)
+  {u u' : CubicalCell X (Fin (n + 1)) 1 → Circle}
+
+/-- **Gauge covariance of the differences**: a link field gauged by `c`,
+`U'(x, x^{(i)}) = c(x)⁻¹ U(x, x^{(i)}) c(x^{(i)})`, conjugates every difference by `diag c`. -/
+theorem bondDifference_gauge
+    (h : ∀ x i, bondPhase p u' x i = (c x.1)⁻¹ * bondPhase p u x i * c (chamberNeighbor p x i).1)
+    (i : Fin (n + 2)) :
+    bondDifference p γ w ρ u' i = diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
+      bondDifference p γ w ρ u i * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+  rw [bondDifference, bondDifference, Matrix.mul_sub, Matrix.sub_mul,
+    diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
+      (((c x.1)⁻¹ : Circle) : ℂ)) (fun x ↦ (c x.1 : ℂ)),
+    diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
+      (((c x.1)⁻¹ : Circle) : ℂ)) (fun x ↦ (c x.1 : ℂ))]
+  congr 1
+  · congr 1
+    funext x
+    rw [id, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_smul]
+  · congr 1
+    funext x
+    rw [h, smul_smul, Circle.coe_mul, Circle.coe_mul]
+    congr 1
+    ring
+
+omit [AddCommGroup X] in
+/-- **Gauge covariance of the block average**: the phases `φ c / κ(block)` give
+`Q' = diag(κ)⁻¹ Q diag(c)`. -/
+theorem blockAverage_gauge :
+    blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
+        (fun v ↦ φ v.1 * c v.1 * (κ (β v.1))⁻¹) =
+      diagonal (fun a : B × s ↦ (((κ a.1)⁻¹ : Circle) : ℂ)) *
+        blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
+          diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+  ext a b
+  rw [mul_diagonal, diagonal_mul, blockAverage_apply, blockAverage_apply]
+  split_ifs with hb
+  · rw [← hb.1]
+    simp only [Circle.coe_mul]
+    ring
+  · ring
+
+variable (Y : Set X) [DecidablePred (· ∈ Y)] (η b μ h : ℝ)
+
+/-- **Gauge covariance of the reconstruction** ([RN1, eq:rg-reconstruction-gauge-covariance]):
+for a link field gauged by `c` and the averaging phases gauged accordingly,
+`T_k(A') diag(c)⁻¹ = diag(κ)⁻¹ T_k(A)`, i.e. `T_k(A') = diag(κ)⁻¹ T_k(A) diag(c)`. -/
+theorem reconstruction_gauge
+    (hu : ∀ x i, bondPhase p u' x i = (c x.1)⁻¹ * bondPhase p u x i * c (chamberNeighbor p x i).1) :
+    reconstruction p γ w ρ u' β (fun x ↦ φ x * c x * (κ (β x))⁻¹) η b μ =
+      diagonal (fun a : B × s ↦ (((κ a.1)⁻¹ : Circle) : ℂ)) *
+        reconstruction p γ w ρ u β φ η b μ * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+  have hcc : diagonal (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (c a.1.1 : ℂ)) *
+      diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    congr 1
+    funext a
+    rw [← Circle.coe_mul, mul_inv_cancel, Circle.coe_one]
+  have hS : ∑ i, bondDifference p γ w ρ u' i = diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
+      (∑ i, bondDifference p γ w ρ u i) * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+    rw [Matrix.mul_sum, Matrix.sum_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ bondDifference_gauge p γ w ρ c hu i
+  have hcc' (Z : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s)
+      ℂ) : diagonal (fun a ↦ (c a.1.1 : ℂ)) *
+        (diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) * Z) = Z := by
+    rw [← Matrix.mul_assoc, hcc, Matrix.one_mul]
+  rw [reconstruction, reconstruction, hS, blockAverage_gauge β φ c κ]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+    Matrix.mul_assoc, hcc']
+
+omit [Fintype B] in
+theorem diagonal_mul_outDiag (d : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    diagonal d * outDiag (s := s) p Y = outDiag (s := s) p Y * diagonal d := by
+  rw [outDiag, diagonal_mul_diagonal, diagonal_mul_diagonal]
+  congr 1
+  funext a
+  ring
+
+omit [Fintype B] in
+/-- **Gauge covariance of the Hölder quotient**: the quotient of a gauged field carries the phase
+of its first point. -/
+theorem holderQuotient_gauge
+    (hu : ∀ x i, bondPhase p u' x i = (c x.1)⁻¹ * bondPhase p u x i * c (chamberNeighbor p x i).1) :
+    holderQuotient (s := s) p u' h = diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
+      holderQuotient (s := s) p u h * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+  rw [holderQuotient, holderQuotient, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
+    Matrix.sub_mul, Matrix.mul_one, diagonal_mul_diagonal,
+    diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
+      (((c x.1)⁻¹ : Circle) : ℂ)) (fun x ↦ (c x.1 : ℂ))]
+  congr 2
+  · congr 1
+    funext x
+    rw [hu, smul_smul, Circle.coe_mul, Circle.coe_mul]
+    congr 1
+    ring
+  · rw [← diagonal_one]
+    congr 1
+    funext a
+    rw [← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
+
+/-- **Gauge covariance of the first row** ([RN1, eq:rg-reconstruction-gauge-covariance]). -/
+theorem reconstructionIn_gauge
+    (hu : ∀ x i, bondPhase p u' x i = (c x.1)⁻¹ * bondPhase p u x i * c (chamberNeighbor p x i).1) :
+    reconstructionIn p γ w ρ u' β (fun x ↦ φ x * c x * (κ (β x))⁻¹) Y η b μ =
+      diagonal (fun a : B × s ↦ (((κ a.1)⁻¹ : Circle) : ℂ)) *
+        reconstructionIn p γ w ρ u β φ Y η b μ * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+  have hcc : diagonal (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (c a.1.1 : ℂ)) *
+      diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    congr 1
+    funext a
+    rw [← Circle.coe_mul, mul_inv_cancel, Circle.coe_one]
+  have hcc' (Z : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s)
+      ℂ) : diagonal (fun a ↦ (c a.1.1 : ℂ)) *
+        (diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) * Z) = Z := by
+    rw [← Matrix.mul_assoc, hcc, Matrix.one_mul]
+  have hS : ∑ i, bondDifference p γ w ρ u' i = diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
+      (∑ i, bondDifference p γ w ρ u i) * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+    rw [Matrix.mul_sum, Matrix.sum_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ bondDifference_gauge p γ w ρ c hu i
+  have hO : outDiag (s := s) p Y * bondDifference p γ w ρ u' (Fin.last (n + 1)) =
+      diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
+        (outDiag (s := s) p Y * bondDifference p γ w ρ u (Fin.last (n + 1))) *
+          diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+    rw [bondDifference_gauge p γ w ρ c hu, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      ← diagonal_mul_outDiag]
+    simp only [Matrix.mul_assoc]
+  rw [reconstructionIn, reconstructionIn, hS, hO, blockAverage_gauge β φ c κ]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, smul_sub,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc, hcc']
+
+/-- **Gauge covariance of the second row** ([RN1, eq:rg-reconstruction-gauge-covariance]). -/
+theorem reconstructionOut_gauge :
+    reconstructionOut p γ w ρ β (fun x ↦ φ x * c x * (κ (β x))⁻¹) Y η b h =
+      diagonal (fun a : B × s ↦ (((κ a.1)⁻¹ : Circle) : ℂ)) *
+        reconstructionOut p γ w ρ β φ Y η b h * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+  have hW : diagonal (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (c a.1.1 : ℂ)) *
+      (hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1))) =
+      (hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1))) *
+        diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
+    have h1 := diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
+      (c x.1 : ℂ)) (fun _ ↦ (1 : ℂ)) id (fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)))
+    have h2 := diagonal_mul_hoppingMatrix_mul_diagonal (fun _ : X × SignedPerm (Fin (n + 1)) ↦
+      (1 : ℂ)) (fun x ↦ (c x.1 : ℂ)) id (fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)))
+    simp only [mul_one, diagonal_one] at h1
+    simp only [one_mul, id, diagonal_one] at h2
+    rw [h1, h2]
+  rw [reconstructionOut, reconstructionOut, blockAverage_gauge β φ c κ, Matrix.mul_smul,
+    Matrix.smul_mul]
+  congr 1
+  simp only [Matrix.mul_assoc]
+  congr 2
+  rw [← Matrix.mul_assoc, diagonal_mul_outDiag p Y (fun a ↦ (c a.1.1 : ℂ)), Matrix.mul_assoc, hW]
+
+end Gauge
+
+end AffineSignedPerm
+
+namespace AffineSignedPerm
+
+open scoped Kronecker
+
+section Barred
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] {B : Type*} [DecidableEq B] [Fintype B]
+  (C C' : Matrix s s ℂ)
+
+/-- **The barred version of a row** `C⁻¹ T C` ([RN1, thm:reconstruction (i)]): conjugation by the
+charge-conjugation matrix `C` on the spins (`C'` its inverse). -/
+def barRow (M : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ) :
+    Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  ((1 : Matrix B B ℂ) ⊗ₖ C') * M * ((1 : Matrix (X × SignedPerm (Fin (n + 1)))
+    (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C)
+
+omit [AddCommGroup X] in
+/-- **The barred recovery** ([RN1, thm:reconstruction (iv)], barred): the barred rows
+`T̄^{(i)} = C⁻¹ T^{(i)} C`, the barred Hölder quotient and the barred mean field `C⁻¹ H C` of rows
+satisfying `(T^{(1)} + T^{(2)} δ) H = 1` satisfy the same identity; applied at the reversed
+connection (inverse link field and phases) these are the barred rows of [RN1]. -/
+theorem barRow_add_barRow_mul_mul_eq_one (hCC : C * C' = 1) (hC'C : C' * C = 1)
+    {T₁ T₂ : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {Hol : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {H : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
+    (h : (T₁ + T₂ * Hol) * H = 1) :
+    (barRow C C' T₁ + barRow C C' T₂ * (((1 : Matrix (X × SignedPerm (Fin (n + 1)))
+        (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C') * Hol * ((1 : Matrix (X × SignedPerm (Fin (n + 1)))
+        (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C))) *
+      (((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C') * H *
+        ((1 : Matrix B B ℂ) ⊗ₖ C)) = 1 := by
+  have hQQ (Z : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ) :
+      ((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C) *
+        (((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C') *
+          Z) = Z := by
+    rw [← Matrix.mul_assoc, ← mul_kronecker_mul, Matrix.one_mul, hCC, one_kronecker_one,
+      Matrix.one_mul]
+  have hPP : ((1 : Matrix B B ℂ) ⊗ₖ C') * ((1 : Matrix B B ℂ) ⊗ₖ C) = 1 := by
+    rw [← mul_kronecker_mul, Matrix.one_mul, hC'C, one_kronecker_one]
+  have e : (barRow C C' T₁ + barRow C C' T₂ *
+      (((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C') * Hol *
+        ((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C))) *
+      (((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ C') * H *
+        ((1 : Matrix B B ℂ) ⊗ₖ C)) =
+      ((1 : Matrix B B ℂ) ⊗ₖ C') * ((T₁ + T₂ * Hol) * H) * ((1 : Matrix B B ℂ) ⊗ₖ C) := by
+    simp only [barRow, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, hQQ]
+  rw [e, h, Matrix.mul_one, hPP]
+
+end Barred
+
+end AffineSignedPerm
