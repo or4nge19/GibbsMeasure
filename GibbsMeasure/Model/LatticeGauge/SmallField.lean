@@ -14,7 +14,8 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Basic
 Let a gauge field with values in the unitaries of a C⋆-algebra have every plaquette holonomy
 within `δ` of `1`. On a commutative lattice, two steps from a site span a square, so exchanging
 them changes the transport by a conjugate of a plaquette holonomy or of its inverse: by at most
-`δ` (`norm_pathHolonomy_pair_sub_le`; the loop of the two orders is a rotation of the boundary
+`δ` (`norm_pathHolonomy_pair_sub_le`, and locally `norm_pathHolonomy_pair_sub_le_of_near`, which
+reads only the plaquettes at the four corners below the site; the loop of the two orders is a rotation of the boundary
 of the square, `pathHolonomy_rotate`). Moving one step past a word of length `k` costs at most
 `k δ` (`norm_pathHolonomy_cons_sub_append_le`), and any rearrangement of a word of length `k`
 at most `k² δ` (`norm_pathHolonomy_sub_le_of_perm`): a discrete non-abelian Stokes bound.
@@ -68,29 +69,40 @@ theorem norm_plaquetteHolonomy_gaugeTransform_sub_one [AddCommSemigroup X] [LT �
 
 variable [LinearOrder ι] {U : LatticeLink X ι → unitary A} {δ : ℝ}
 
+/-- A square holonomy at `x` is within `δ` of `1` if every plaquette holonomy at `x` is. -/
+theorem norm_squareHolonomy_sub_one_le_of_site {x : X}
+    (hU : ∀ p : LatticePlaquette X ι, p.site = x →
+      ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ) {α β : ι} (h : α ≠ β) :
+    ‖((squareHolonomy e U x α β : unitary A) : A) - 1‖ ≤ δ := by
+  rcases h.lt_or_gt with h | h
+  · exact hU ⟨x, α, β, h⟩ rfl
+  · rw [squareHolonomy_swap e U x β α, CStarRing.norm_coe_unitary_inv_sub_one]
+    exact hU ⟨x, β, α, h⟩ rfl
+
 /-- A square holonomy is within `δ` of `1` if every plaquette holonomy is. -/
 theorem norm_squareHolonomy_sub_one_le
     (hU : ∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ)
     (x : X) {α β : ι} (h : α ≠ β) :
-    ‖((squareHolonomy e U x α β : unitary A) : A) - 1‖ ≤ δ := by
-  rcases h.lt_or_gt with h | h
-  · exact hU ⟨x, α, β, h⟩
-  · rw [squareHolonomy_swap e U x β α, CStarRing.norm_coe_unitary_inv_sub_one]
-    exact hU ⟨x, β, α, h⟩
+    ‖((squareHolonomy e U x α β : unitary A) : A) - 1‖ ≤ δ :=
+  norm_squareHolonomy_sub_one_le_of_site (fun p _ ↦ hU p) h
 
-theorem norm_pathHolonomy_rotate_square_sub_one_le
-    (hU : ∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ)
-    (z : X) {α β : ι} (h : α ≠ β) {w₁ w₂ : List (ι × Bool)}
+theorem norm_pathHolonomy_rotate_square_sub_one_le {z : X}
+    (hU : ∀ p : LatticePlaquette X ι, p.site = z →
+      ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ)
+    {α β : ι} (h : α ≠ β) {w₁ w₂ : List (ι × Bool)}
     (hw : w₁ ++ w₂ = [(α, true), (β, true), (α, false), (β, false)]) :
     ‖((pathHolonomy e U (pathEnd e z w₁) (w₂ ++ w₁) : unitary A) : A) - 1‖ ≤ δ := by
   rw [pathHolonomy_rotate U (by rw [hw, pathEnd_square]),
     CStarRing.norm_coe_unitary_inv_mul_mul_sub_one, hw, ← squareHolonomy_eq_pathHolonomy]
-  exact norm_squareHolonomy_sub_one_le hU z h
+  exact norm_squareHolonomy_sub_one_le_of_site hU h
 
-/-- **Exchanging two steps** changes the transport by at most one plaquette deviation. -/
-theorem norm_pathHolonomy_pair_sub_le
-    (hU : ∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ)
-    (hδ : 0 ≤ δ) (x : X) (s t : ι × Bool) :
+/-- **Exchanging two steps, locally**: the transport from `x` changes by at most `δ` if the
+plaquettes at `x`, `x - e α`, `x - e β` and `x - e α - e β` (`α`, `β` the directions of the
+steps) are within `δ` of `1`. -/
+theorem norm_pathHolonomy_pair_sub_le_of_near (hδ : 0 ≤ δ) (x : X) (s t : ι × Bool)
+    (hU : ∀ p : LatticePlaquette X ι,
+      p.site = x ∨ p.site = x - e s.1 ∨ p.site = x - e t.1 ∨ p.site = x - e s.1 - e t.1 →
+        ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ) :
     ‖((pathHolonomy e U x [s, t] : unitary A) : A) - pathHolonomy e U x [t, s]‖ ≤ δ := by
   obtain ⟨α, a⟩ := s
   obtain ⟨β, b⟩ := t
@@ -115,26 +127,37 @@ theorem norm_pathHolonomy_pair_sub_le
       simp [FreeGroup.invRev]
     rw [hw]
     cases a <;> cases b <;> simp only [Bool.not_false, Bool.not_true]
-    · have h := norm_pathHolonomy_rotate_square_sub_one_le hU (x - e α - e β) hαβ
+    · have h := norm_pathHolonomy_rotate_square_sub_one_le (z := x - e α - e β)
+        (fun p hp ↦ hU p (Or.inr (Or.inr (Or.inr hp)))) hαβ
         (w₁ := [(α, true), (β, true)]) (w₂ := [(α, false), (β, false)]) rfl
       have hz : pathEnd e (x - e α - e β) [(α, true), (β, true)] = x := by
         simp [stepTarget]
         abel
       simpa [hz] using h
-    · have h := norm_pathHolonomy_rotate_square_sub_one_le hU (x - e α) (Ne.symm hαβ)
+    · have h := norm_pathHolonomy_rotate_square_sub_one_le (z := x - e α)
+        (fun p hp ↦ hU p (Or.inr (Or.inl hp))) (Ne.symm hαβ)
         (w₁ := [(β, true), (α, true), (β, false)]) (w₂ := [(α, false)]) rfl
       have hz : pathEnd e (x - e α) [(β, true), (α, true), (β, false)] = x := by
         simp [stepTarget]
         abel
       simpa [hz] using h
-    · have h := norm_pathHolonomy_rotate_square_sub_one_le hU (x - e β) (Ne.symm hαβ)
+    · have h := norm_pathHolonomy_rotate_square_sub_one_le (z := x - e β)
+        (fun p hp ↦ hU p (Or.inr (Or.inr (Or.inl hp)))) (Ne.symm hαβ)
         (w₁ := [(β, true)]) (w₂ := [(α, true), (β, false), (α, false)]) rfl
       have hz : pathEnd e (x - e β) [(β, true)] = x := by
         simp [stepTarget]
       simpa [hz] using h
-    · have h := norm_pathHolonomy_rotate_square_sub_one_le hU x hαβ
+    · have h := norm_pathHolonomy_rotate_square_sub_one_le (z := x)
+        (fun p hp ↦ hU p (Or.inl hp)) hαβ
         (w₁ := []) (w₂ := [(α, true), (β, true), (α, false), (β, false)]) rfl
       simpa using h
+
+/-- **Exchanging two steps** changes the transport by at most one plaquette deviation. -/
+theorem norm_pathHolonomy_pair_sub_le
+    (hU : ∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ)
+    (hδ : 0 ≤ δ) (x : X) (s t : ι × Bool) :
+    ‖((pathHolonomy e U x [s, t] : unitary A) : A) - pathHolonomy e U x [t, s]‖ ≤ δ :=
+  norm_pathHolonomy_pair_sub_le_of_near hδ x s t fun p _ ↦ hU p
 
 /-- **Moving one step past a word** of length `k` changes the transport by at most `k δ`. -/
 theorem norm_pathHolonomy_cons_sub_append_le
