@@ -246,6 +246,62 @@ theorem physicalChargeCeiling_pos {e₁ h : ℝ} (he₁ : 0 < e₁) (hh : 1 ≤ 
       (one_div_pos.2 (mul_pos (Real.sqrt_pos.2 (zero_lt_one.trans_le hh))
         (Real.log_pos hh')))
 
+/-- **The physical charge ceiling has both advertised consequences.** If
+`e ≤ e_G`, then the largest running charge is at most `e₁`, and
+`e √h log h ≤ 1`. This is QEM1 `eq:constants-physical-charge`, lines 1198--1208. -/
+theorem physicalChargeCeiling_spec {e₁ h e : ℝ} (hh : 1 ≤ h)
+    (heG : e ≤ physicalChargeCeiling e₁ h) :
+    e * Real.sqrt h ≤ e₁ ∧ e * Real.sqrt h * Real.log h ≤ 1 := by
+  rw [physicalChargeCeiling] at heG
+  split_ifs at heG with h1
+  · subst h
+    simpa using heG
+  · have hh' : 1 < h := lt_of_le_of_ne hh (Ne.symm h1)
+    have hsqrt : 0 < Real.sqrt h := Real.sqrt_pos.2 (zero_lt_one.trans hh')
+    have hlog : 0 < Real.log h := Real.log_pos hh'
+    refine ⟨?_, ?_⟩
+    · calc
+        e * Real.sqrt h ≤ (e₁ / Real.sqrt h) * Real.sqrt h :=
+          mul_le_mul_of_nonneg_right (heG.trans (min_le_left _ _)) hsqrt.le
+        _ = e₁ := div_mul_cancel₀ e₁ hsqrt.ne'
+    · calc
+        e * Real.sqrt h * Real.log h
+            ≤ (1 / (Real.sqrt h * Real.log h)) *
+                (Real.sqrt h * Real.log h) := by
+              rw [mul_assoc]
+              exact mul_le_mul_of_nonneg_right (heG.trans (min_le_right _ _))
+                (mul_nonneg hsqrt.le hlog.le)
+        _ = 1 := one_div_mul_cancel (mul_ne_zero hsqrt.ne' hlog.ne')
+
+/-- **The reference-volume massive tail.** With `R* = h M r_K / L`, the scale inequalities
+`1 / L < m̄ h`, `M ≥ L²` and `r_K ≥ -log (e √h)` imply
+`exp (-m̄ R*) ≤ e √h`. This is VTM1 `eq:transfer-volume-error`, lines 1111--1119. -/
+theorem exp_neg_mass_mul_referenceScale_le {mBar h M rK L e : ℝ} (hh : 0 < h)
+    (hL : 0 < L) (he : 0 < e) (hrK : 0 ≤ rK) (hmh : 1 / L < mBar * h)
+    (hM : L ^ 2 ≤ M) (hvK : -Real.log (e * Real.sqrt h) ≤ rK) :
+    Real.exp (-(mBar * (h * M * rK / L))) ≤ e * Real.sqrt h := by
+  have hM0 : 0 ≤ M := le_trans (sq_nonneg L) hM
+  have hfactor : 0 ≤ M * rK / L := div_nonneg (mul_nonneg hM0 hrK) hL.le
+  have hfirst : (1 / L) * (M * rK / L) ≤
+      (mBar * h) * (M * rK / L) :=
+    mul_le_mul_of_nonneg_right hmh.le hfactor
+  have hsecond : rK ≤ M * rK / L ^ 2 := by
+    rw [le_div_iff₀ (sq_pos_of_pos hL)]
+    simpa [mul_comm] using mul_le_mul_of_nonneg_right hM hrK
+  have hscale : rK ≤ mBar * (h * M * rK / L) := by
+    calc
+      rK ≤ M * rK / L ^ 2 := hsecond
+      _ = (1 / L) * (M * rK / L) := by field_simp
+      _ ≤ (mBar * h) * (M * rK / L) := hfirst
+      _ = mBar * (h * M * rK / L) := by ring
+  have hsqrt : 0 < Real.sqrt h := Real.sqrt_pos.2 hh
+  calc
+    Real.exp (-(mBar * (h * M * rK / L)))
+        ≤ Real.exp (Real.log (e * Real.sqrt h)) := by
+          apply Real.exp_le_exp.mpr
+          linarith
+    _ = e * Real.sqrt h := Real.exp_log (mul_pos he hsqrt)
+
 /-- A probe ceiling obtained by taking the minimum of the construction, response and cumulant
 ceilings is positive. -/
 theorem exists_probeChargeCeiling {eG eSharp b C σ : ℝ} (heG : 0 < eG)
