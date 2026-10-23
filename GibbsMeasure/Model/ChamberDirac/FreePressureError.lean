@@ -52,6 +52,7 @@ The proof is [TP1]'s:
 noncomputable section
 
 open Finset Function Matrix MeasureTheory
+open scoped ComplexOrder Matrix.Norms.L2Operator
 
 /-! ### The aliases -/
 
@@ -226,6 +227,117 @@ theorem mFourierCoeff_logSymbol_zero (m : ℝ) :
   rw [UnitAddTorus.mFourierCoeff, freeChamberPressure, ← integral_complex_ofReal]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   simp only [neg_zero, UnitAddTorus.mFourier_zero, ContinuousMap.one_apply, one_smul, logSymbol]
+
+/-! ### Positivity and the derivative, for the doubled spins -/
+
+variable {σ : Fin (n + 1) → Matrix s s ℂ} {w} {ρ}
+
+/-- **The symbol determinant is positive** at real momenta and positive mass, for the doubled
+spins. -/
+theorem det_complexChamberSymbol_pos (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw : ∀ i, 0 ≤ w i) {m : ℝ} (hm : 0 < m) (q : Fin (n + 1) → ℝ) :
+    0 < det (complexChamberSymbol (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ (m : ℂ)
+      fun ν ↦ (q ν : ℂ)) := by
+  rw [complexChamberSymbol_ofReal, chamberSymbol]
+  exact det_chamberDirac_fromBlocks_neg_pos (0 : (Fin (n + 1) → ℤ) →+ Unit) w ρ _ hσ hρ hw
+    (by rw [add_sub_cancel_right]; exact hm) (momentumLink q)
+
+theorem det_torusChamberSymbol_pos (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw : ∀ i, 0 ≤ w i) {m : ℝ} (hm : 0 < m) (x : UnitAddTorus (Fin (n + 1))) :
+    0 < det (torusChamberSymbol (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ (m : ℂ) x) := by
+  have hx : x = fun ν ↦ (((x ν).out : ℝ) : UnitAddCircle) :=
+    funext fun ν ↦ (QuotientAddGroup.out_eq' (x ν)).symm
+  rw [hx, torusChamberSymbol_coe]
+  exact det_complexChamberSymbol_pos hσ hρ hw hm _
+
+theorem complex_eq_ofReal_re_of_pos {z : ℂ} (hz : 0 < z) : z = (z.re : ℂ) :=
+  Complex.ext (by simp) (by simp [← (Complex.lt_def.1 hz).2])
+
+theorem continuous_logSymbol (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0 ≤ ρ) (hw : ∀ i, 0 ≤ w i)
+    {m : ℝ} (hm : 0 < m) :
+    Continuous (logSymbol (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m) := by
+  refine Complex.continuous_ofReal.comp (Continuous.log ?_ fun x ↦ ?_)
+  · exact Complex.continuous_re.comp
+      ((continuous_id.matrix_det).comp (continuous_torusChamberSymbol _ w ρ _))
+  · exact (Complex.lt_def.1 (det_torusChamberSymbol_pos hσ hρ hw hm x)).1.ne'
+
+/-- **The partial derivative of the logarithm of the symbol**: along the momentum `x_μ`,
+`∂_μ log 𝔡_m(2πx) = 2π tr(𝒟⁻¹ ∂_μ 𝒟)(m, 2πx)` (Jacobi's formula,
+`HasDerivAt.log_matrix_det`). -/
+theorem hasDerivAt_logSymbol_update (hσ : ∀ μ, (σ μ).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw : ∀ i, 0 ≤ w i) {m : ℝ} (hm : 0 < m) (μ : Fin (n + 1)) (y : Fin (n + 1) → ℝ) :
+    HasDerivAt (fun t : ℝ ↦ logSymbol (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ m
+        fun ν ↦ ((Function.update y μ t ν : ℝ) : UnitAddCircle))
+      (2 * Real.pi * complexLogSymbolDeriv (fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)) w ρ μ
+        ((m : ℂ), fun ν ↦ ((2 * Real.pi * y ν : ℝ) : ℂ))) (y μ) := by
+  set γ : Fin (n + 1) → Matrix (s ⊕ s) (s ⊕ s) ℂ := fun μ ↦ fromBlocks (σ μ) 0 0 (-σ μ)
+  set D := fun p : ℂ × (Fin (n + 1) → ℂ) ↦ complexChamberSymbol γ w ρ p.1 p.2 with hDdef
+  set Zc : ℂ → Fin (n + 1) → ℂ := fun z ν ↦
+    if ν = μ then 2 * Real.pi * z else ((2 * Real.pi * y ν : ℝ) : ℂ) with hZcdef
+  set W := fun z : ℂ ↦ D ((m : ℂ), Zc z) with hWdef
+  have hZ : ∀ z : ℂ, HasDerivAt (fun z ↦ ((m : ℂ), Zc z))
+      ((0 : ℂ), Pi.single μ (2 * Real.pi : ℂ)) z := fun z ↦ by
+    refine (hasDerivAt_const z (m : ℂ)).prodMk (hasDerivAt_pi.2 fun ν ↦ ?_)
+    by_cases hν : ν = μ
+    · subst hν
+      simp only [hZcdef, ↓reduceIte, Pi.single_eq_same]
+      simpa using (hasDerivAt_id z).const_mul (2 * Real.pi : ℂ)
+    · simp only [hZcdef, hν, ↓reduceIte, Pi.single_eq_of_ne hν]
+      exact hasDerivAt_const z _
+  have hDd : ∀ p, HasFDerivAt D (fderiv ℂ D p) p := fun p ↦
+    ((contDiff_complexChamberSymbol γ w ρ (N := 1)).differentiable (by norm_num) p).hasFDerivAt
+  set p₀ : ℂ × (Fin (n + 1) → ℂ) := ((m : ℂ), fun ν ↦ ((2 * Real.pi * y ν : ℝ) : ℂ)) with hp₀
+  have hZ0 : ((m : ℂ), Zc (y μ : ℂ)) = p₀ := by
+    rw [hp₀]
+    congr 1
+    funext ν
+    by_cases hν : ν = μ
+    · subst hν
+      simp [hZcdef]
+    · simp [hZcdef, hν]
+  have hW : HasDerivAt W ((2 * Real.pi : ℂ) • complexChamberSymbolDeriv γ w ρ μ p₀)
+      (y μ : ℂ) := by
+    have h := (hDd _).comp_hasDerivAt (y μ : ℂ) (hZ (y μ : ℂ))
+    rw [hZ0] at h
+    have h' : HasDerivAt W (fderiv ℂ D p₀ ((0 : ℂ), Pi.single μ (2 * Real.pi : ℂ)))
+        (y μ : ℂ) := h
+    refine h'.congr_deriv ?_
+    unfold complexChamberSymbolDeriv
+    rw [← map_smul]
+    congr 1
+    ext
+    · simp
+    · simp [Pi.single_apply]
+  have hpos := det_complexChamberSymbol_pos hσ hρ hw hm (fun ν ↦ 2 * Real.pi * y ν)
+  have hWy : W (y μ : ℂ) = complexChamberSymbol γ w ρ (m : ℂ)
+      (fun ν ↦ ((2 * Real.pi * y ν : ℝ) : ℂ)) := by
+    show D ((m : ℂ), Zc (y μ : ℂ)) = _
+    rw [hZ0]
+  have hslit : (W (y μ : ℂ)).det ∈ Complex.slitPlane := by
+    rw [hWy]
+    exact Or.inl (Complex.lt_def.1 hpos).1
+  have hlog := (hW.log_matrix_det hslit).comp_ofReal
+  have hfun : (fun t : ℝ ↦ Complex.log (W (t : ℂ)).det) = fun t : ℝ ↦
+      logSymbol γ w ρ m fun ν ↦ ((Function.update y μ t ν : ℝ) : UnitAddCircle) := by
+    funext t
+    have hWt : W (t : ℂ) = complexChamberSymbol γ w ρ (m : ℂ)
+        (fun ν ↦ ((2 * Real.pi * Function.update y μ t ν : ℝ) : ℂ)) := by
+      simp only [hWdef, hDdef]
+      congr 1
+      funext ν
+      by_cases hν : ν = μ
+      · subst hν
+        simp [hZcdef]
+      · simp [hZcdef, hν]
+    rw [hWt, logSymbol, torusChamberSymbol_coe]
+    have hp := det_complexChamberSymbol_pos hσ hρ hw hm
+      (fun ν ↦ 2 * Real.pi * Function.update y μ t ν)
+    conv_lhs => rw [complex_eq_ofReal_re_of_pos hp]
+    rw [← Complex.ofReal_log (Complex.lt_def.1 hp).1.le]
+  rw [hfun] at hlog
+  convert hlog using 1
+  rw [hWy, complexLogSymbolDeriv, Matrix.mul_smul, trace_smul, smul_eq_mul,
+    nonsing_inv_eq_ringInverse]
 
 end LogSymbol
 
