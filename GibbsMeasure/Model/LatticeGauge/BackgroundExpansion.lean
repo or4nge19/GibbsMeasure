@@ -46,9 +46,10 @@ conjugated by the transport of `W` along the earlier steps (`coe_pathHolonomy_tw
   `D⋆_{U₀} D_{U₀} A` for `Y = η A`), `K` of order `r³ + r ε + r γ + γ²`: the error terms
   `α₂³, α₀ α₂, α₂ |∇ A|` of (1.54); the a priori bound (1.55) on `D⋆ D A`
   (`norm_proj_covariantCurlCurl_le`);
-* **the regularity class** `𝔘_k({Ω_j}, α₀)` of (1.7)–(1.9) (`domainRegularSet`, with the current
-  for `D⋆ ∂U`), gauge invariant (`gaugeTransform_mem_domainRegularSet_iff`), and **the
-  regularity half of Proposition 7** (`twistField_mem_domainRegularSet`): (1.139)–(1.140) give
+* **the regularity class** `𝔘_k({Ω_j}, α₀)` of (1.7)–(1.9) (`domainRegularSet` in
+  `RegularClass.lean`, with the current for `D⋆ ∂U`), gauge invariant
+  (`gaugeTransform_mem_domainRegularSet_iff`), and **the regularity half of Proposition 7**
+  (`twistField_mem_domainRegularSet`): (1.139)–(1.140) give
   `exp (i Y) W ∈ 𝔘_k({Ω_j}, α₀ + 3 α₂)`.
 
 **Hypotheses on neighbourhoods.** The bounds at a link use the field on the links of its staples,
@@ -574,18 +575,6 @@ section Plaquette
 
 variable {X ι : Type*} [AddCommGroup X] (e : ι → X)
 
-theorem norm_coe_inv_sub_one (u : unitary A) : ‖((u⁻¹ : unitary A) : A) - 1‖ = ‖(u : A) - 1‖ := by
-  rw [← Unitary.star_eq_inv, Unitary.coe_star, ← star_one, ← star_sub, norm_star, star_one]
-
-theorem norm_coe_conj_sub_one (g u : unitary A) :
-    ‖((g * u * g⁻¹ : unitary A) : A) - 1‖ = ‖(u : A) - 1‖ := by
-  have e : ((g * u * g⁻¹ : unitary A) : A) - 1 =
-      (g : A) * ((u : A) - 1) * ((g⁻¹ : unitary A) : A) := by
-    have hg : (g : A) * ((g⁻¹ : unitary A) : A) = 1 := by
-      rw [← Submonoid.coe_mul, mul_inv_cancel, OneMemClass.coe_one]
-    simp only [Submonoid.coe_mul, mul_sub, sub_mul, mul_one, hg]
-  rw [e, mul_assoc, CStarRing.norm_coe_unitary_mul, CStarRing.norm_mul_coe_unitary]
-
 /-- **The transports of the generators of a link's staples by a field are the conjugates of
 plaquette transports or of their inverses**: the staple of `⟨x, μ⟩` along `+ν` is the square
 `x → x + e μ → x + e μ + e ν → x + e ν → x`, along `-ν` the conjugate by `W(x - e ν, ν)` of the
@@ -621,13 +610,12 @@ theorem norm_pathHolonomy_stapleWord_sub_one_le [LinearOrder ι] (W : LatticeLin
     · have h1 : squareHolonomy e W y μ ν = (squareHolonomy e W y ν μ)⁻¹ := by
         simp only [squareHolonomy]
         group
-      rw [h1, norm_coe_inv_sub_one]
+      rw [h1, CStarRing.norm_coe_unitary_inv_sub_one]
       exact hp ⟨y, ν, μ, h⟩ hy
   obtain ⟨ht, hf⟩ := pathHolonomy_stapleWord e W x μ ν
   cases b
-  · rw [hf, show (W ⟨x - e ν, ν⟩)⁻¹ * (squareHolonomy e W (x - e ν) μ ν)⁻¹ * W ⟨x - e ν, ν⟩ =
-      (W ⟨x - e ν, ν⟩)⁻¹ * (squareHolonomy e W (x - e ν) μ ν)⁻¹ * (W ⟨x - e ν, ν⟩)⁻¹⁻¹ by
-        rw [inv_inv], norm_coe_conj_sub_one, norm_coe_inv_sub_one]
+  · rw [hf, CStarRing.norm_coe_unitary_inv_mul_mul_sub_one,
+      CStarRing.norm_coe_unitary_inv_sub_one]
     exact hsq _ (Or.inr rfl)
   · rw [ht]
     exact hsq _ (Or.inl rfl)
@@ -814,32 +802,6 @@ end Current
 section Domain
 
 variable {X ι : Type*} [AddCommGroup X] (e : ι → X) [Fintype ι] [LinearOrder ι]
-
-/-- **The regularity class of a domain sequence** `𝔘_k({Ω_j}, α₀)` (T. Bałaban, CMP 99 (1985),
-75, (1.7)–(1.9), p. 77), at spacing `η` and block factor `L`, with the current
-`J = D⋆ η⁻² π Im ∂U` of CMP 109 (1.8) (`current`) in place of `D⋆ ∂U`: for `j ≤ k`, the
-plaquettes on `Ω_j` (`LatticePlaquette.IsOn`) are within `α₀ L^{-2j}` of `1` and the current on
-the links meeting `Ω_j` (`LatticeLink.Meets`) is below `α₀ (L^j η)⁻³`. -/
-def domainRegularSet (proj : A →L[ℂ] A) (η : ℝ) (L k : ℕ) (Ω : ℕ → Set X) (α₀ : ℝ) :
-    Set (LatticeLink X ι → unitary A) :=
-  {U | ∀ j ≤ k, (∀ p : LatticePlaquette X ι, p.IsOn e (Ω j) →
-      ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2) ∧
-    ∀ l : LatticeLink X ι, l.Meets e (Ω j) →
-      ‖current e proj η U l‖ < α₀ * ((L : ℝ) ^ j * η)⁻¹ ^ 3}
-
-/-- **The regularity class is gauge invariant** (CMP 99 (1985), 75, p. 77, through (1.11)), for a
-projection commuting with the adjoint action. -/
-theorem gaugeTransform_mem_domainRegularSet_iff (proj : A →L[ℂ] A)
-    (hproj : ∀ (v : unitary A) (a : A), proj ((v : A) * a * star (v : A)) =
-      v * proj a * star (v : A)) {η : ℝ} {L k : ℕ} {Ω : ℕ → Set X} {α₀ : ℝ}
-    (u : X → unitary A) (U : LatticeLink X ι → unitary A) :
-    gaugeTransform LatticeLink.site (LatticeLink.target e) u U ∈
-        domainRegularSet e proj η L k Ω α₀ ↔ U ∈ domainRegularSet e proj η L k Ω α₀ := by
-  have hp (p : LatticePlaquette X ι) :
-      ‖((plaquetteHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) p :
-        unitary A) : A) - 1‖ = ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ := by
-    rw [plaquetteHolonomy_gaugeTransform, norm_coe_conj_sub_one]
-  simp only [domainRegularSet, Set.mem_ofPred_eq, hp, norm_current_gaugeTransform proj η hproj]
 
 theorem scaled_basicEstimate_le {α₀ α₂ q : ℝ} (hα₂ : 0 ≤ α₂) (hα₀ : 0 ≤ α₀) (hα₀' : α₀ ≤ 1 / 2)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :

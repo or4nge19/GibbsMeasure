@@ -29,6 +29,10 @@ fine lattice in the units of level `j`).
 * **The small-field set** (1.2) `U_k(ε₀)`: `|∂U - 1| < ε₀ η²`, `|J| < ε₀` (`smallFieldSet`);
   gauge invariant (`gaugeTransform_mem_smallFieldSet_iff`), open on a finite lattice
   (`isOpen_smallFieldSet`), monotone in `ε₀`, inside the small plaquette set.
+* **The regularity class of a domain sequence** `𝔘_k({Ω_j}, α₀)` of CMP 99 (1985), 75,
+  (1.7)–(1.9), with the current for `D⋆ ∂U` (`domainRegularSet`): plaquettes on `Ω_j` within
+  `α₀ L^{-2j}` of `1`, current below `α₀ (L^j η)⁻³`; gauge invariant
+  (`gaugeTransform_mem_domainRegularSet_iff`).
 * **Complexified pairs** `(𝐔, 𝐉)`, `𝐔` with values in `Aˣ`, and their gauge transformations (1.10)
   `(u₋ 𝐔 u₊⁻¹, u₋ 𝐉 u₋⁻¹)` (`pairGaugeTransform`, a left action: `pairGaugeTransform_one`,
   `pairGaugeTransform_mul`); the twisted fields `𝐔 = exp (i ξ A′) U` (`twistedField`,
@@ -263,6 +267,40 @@ theorem isOpen_smallFieldSet [Finite X] (ε₀ η : ℝ) : IsOpen (smallFieldSet
   exact h₁.inter h₂
 
 end SmallField
+
+/-! ### The regularity class of a domain sequence -/
+
+section Domain
+
+variable [AddCommGroup X] [Fintype ι] [LinearOrder ι] [CStarAlgebra A] (e : ι → X)
+
+/-- **The regularity class of a domain sequence** `𝔘_k({Ω_j}, α₀)` (T. Bałaban, CMP 99 (1985),
+75, (1.7)–(1.9), p. 77), at spacing `η` and block factor `L`, with the current
+`J = D⋆ η⁻² π Im ∂U` of CMP 109 (1.8) (`current`) in place of `D⋆ ∂U`: for `j ≤ k`, the
+plaquettes on `Ω_j` (`LatticePlaquette.IsOn`) are within `α₀ L^{-2j}` of `1` and the current on
+the links meeting `Ω_j` (`LatticeLink.Meets`) is below `α₀ (L^j η)⁻³`. -/
+def domainRegularSet (proj : A →L[ℂ] A) (η : ℝ) (L k : ℕ) (Ω : ℕ → Set X) (α₀ : ℝ) :
+    Set (LatticeLink X ι → unitary A) :=
+  {U | ∀ j ≤ k, (∀ p : LatticePlaquette X ι, p.IsOn e (Ω j) →
+      ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2) ∧
+    ∀ l : LatticeLink X ι, l.Meets e (Ω j) →
+      ‖current e proj η U l‖ < α₀ * ((L : ℝ) ^ j * η)⁻¹ ^ 3}
+
+/-- **The regularity class is gauge invariant** (CMP 99 (1985), 75, p. 77, through (1.11)), for a
+projection commuting with the adjoint action. -/
+theorem gaugeTransform_mem_domainRegularSet_iff (proj : A →L[ℂ] A)
+    (hproj : ∀ (v : unitary A) (a : A), proj ((v : A) * a * star (v : A)) =
+      v * proj a * star (v : A)) {η : ℝ} {L k : ℕ} {Ω : ℕ → Set X} {α₀ : ℝ}
+    (u : X → unitary A) (U : LatticeLink X ι → unitary A) :
+    gaugeTransform LatticeLink.site (LatticeLink.target e) u U ∈
+        domainRegularSet e proj η L k Ω α₀ ↔ U ∈ domainRegularSet e proj η L k Ω α₀ := by
+  have hp (p : LatticePlaquette X ι) :
+      ‖((plaquetteHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) p :
+        unitary A) : A) - 1‖ = ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ := by
+    exact norm_plaquetteHolonomy_gaugeTransform_sub_one u U p
+  simp only [domainRegularSet, Set.mem_ofPred_eq, hp, norm_current_gaugeTransform proj η hproj]
+
+end Domain
 
 /-! ### Complexified configurations and their gauge transformations -/
 
