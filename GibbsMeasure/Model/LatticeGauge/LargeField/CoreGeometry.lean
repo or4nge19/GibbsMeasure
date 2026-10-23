@@ -558,12 +558,13 @@ constituents `a ∈ s`. Then the core `⋃ C a` has
 `d′(⋃ C a) ≤ ∑_a d′(C a) + (#s - 1) √d (2R + 2)`; for `R = 109` the connector cost is
 `σ = 220 √d`. -/
 theorem cellLinearSize_core_le [Fintype ι] {R : ℕ} {Cs Y : Set (ι → ℤ)}
-    (hY : IsAnchored R Cs Y) {k : ι → ℤ} (hk : k ∈ Y) {I : Type*} [DecidableEq I]
+    (hY : IsAnchored R Cs Y) {k : ι → ℤ} (hk : k ∈ Y) {I : Type*}
     (s : Finset I) (C : I → Finset (ι → ℤ))
     (hC : Cs ∩ cellComponent Y k = ⋃ a ∈ s, (C a : Set (ι → ℤ)))
     (hne : ∀ a ∈ s, (C a).Nonempty) (hs : s.Nonempty) :
     cellLinearSize (s.biUnion C) ≤ ∑ a ∈ s, cellLinearSize (C a) +
       ((s.card - 1 : ℕ) : ENNReal) * ENNReal.ofReal (√(Fintype.card ι) * (2 * R + 2)) := by
+  classical
   have h := cellLinearSize_biUnion_le_of_cut s C (ρ := 2 * R + 1) hs fun S hSs hSne hSneq ↦
     hY.cut hk s (fun a ↦ (C a : Set (ι → ℤ))) hC (fun a ha ↦ Finset.coe_nonempty.2 (hne a ha))
       S hSs hSne hSneq
