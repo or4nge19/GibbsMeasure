@@ -49,7 +49,8 @@ plane `j` and the temporal links from `j` to `j + 1`, i.e. the links based in pl
 
 The photon side of the step (the contour shift and the cancellation of the plane exponent) is
 `AbelianGauge.chamberFunctional_outer` (`Model/AbelianGauge/OuterPlane`) and
-`CubicalCochain.add_codiff_coboundary_planeShift_eq_zero` (`CubicalCochain/PlaneShift`); the outer error with the a priori bound as hypothesis is
+`CubicalCochain.add_codiff_coboundary_planeShift_eq_zero` (`CubicalCochain/PlaneShift`); the
+outer error with the a priori bound [LP1, eq:diag-polynomial-apriori] as hypothesis is
 `AbelianGauge.norm_tilted_sub_sum_outer_le` and `RandomField.exists_reductionStep_of_le`.
 
 ## References
