@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.SlicePeriods
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Torus
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import GibbsMeasure.Model.AbelianGauge.ChamberFunctional
+public import GibbsMeasure.Model.AbelianGauge.ZeroFluxConfiguration
 
 /-!
 # The Bloch trace of the zero-flux sector
@@ -121,12 +122,46 @@ section Bloch
 
 variable {μ : Fin (n + 1)}
 
+omit [∀ i, NeZero (m i)] in
+omit [∀ i, NeZero (m i)] in
+theorem measurePreserving_configurationCongr {X ι : Type*} [AddCommGroup X] [Fintype X]
+    [LinearOrder ι] [Fintype ι] {e₁ e₂ : ι → X} (h : e₁ = e₂) (k : ℕ) :
+    MeasurePreserving (configurationCongr r k h) volume volume := by
+  subst h
+  exact MeasurePreserving.id _
+
 variable (m r) in
-/-- **The indicator of the zero-flux sector** of the rectangular torus: the periods of the field
-strength vanish. -/
+/-- **The indicator of the zero-flux sector** (`fluxSector … = 0`) on the configurations of the
+chamber law of the rectangular torus, whose steps `cubicProjHom m (Pi.single ν 1)` are the unit
+steps (`CubicalCochain.cubicProjHom_steps`, `configurationCongr`). -/
 noncomputable def zeroFluxIndicator
     (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) : ℝ :=
-  if periods 0 (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1 c) = 0 then 1 else 0
+  {c' : Configuration (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i))) r 1 |
+    fluxSector m r 1 c' = 0}.indicator 1 (configurationCongr r 1 (cubicProjHom_steps m).symm c)
+
+/-- **The zero-flux sector by the field strength**: the periods of the field strength vanish. -/
+theorem zeroFluxIndicator_eq_ite (hr : r ≠ 0)
+    (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :
+    zeroFluxIndicator m r c =
+      if periods 0 (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1 c) = 0 then 1
+      else 0 := by
+  rw [zeroFluxIndicator, Set.indicator_apply]
+  have h := fluxSector_eq_zero_iff_periods_fieldStrength hr
+    (configurationCongr r 1 (cubicProjHom_steps m).symm c)
+  rw [fieldStrength_configurationCongr] at h
+  simp only [Set.mem_ofPred_eq, h, Pi.one_apply]
+
+theorem zeroFluxIndicator_nonneg
+    (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :
+    0 ≤ zeroFluxIndicator m r c := by
+  rw [zeroFluxIndicator, Set.indicator_apply]
+  split_ifs <;> norm_num
+
+theorem zeroFluxIndicator_le_one
+    (c : Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) :
+    zeroFluxIndicator m r c ≤ 1 := by
+  rw [zeroFluxIndicator, Set.indicator_apply]
+  split_ifs <;> norm_num
 
 variable (m μ) in
 /-- **The indicator of the slices without magnetic flux**: the periods of a magnetic field of the
@@ -242,7 +277,8 @@ theorem zeroFluxIndicator_eq_integral (hr : 0 < r)
     push_cast
     ring
   simp only [hint, hcube]
-  rw [show zeroFluxIndicator m r c = if periods 0 F = 0 then 1 else 0 from rfl]
+  rw [show zeroFluxIndicator m r c = if periods 0 F = 0 then 1 else 0 from
+    zeroFluxIndicator_eq_ite hr.ne' c]
   have hiff : periods 0 F = 0 ↔ (fun j ↦ k (temporalPair μ j)) = 0 ∧
       ∀ I, periods 0 F (spatialPair μ I) = 0 := by
     constructor
@@ -402,12 +438,9 @@ theorem measurable_slicePullback (μ : Fin (n + 1)) :
     (fun i ↦ cubicProjHom m (Pi.single i 1)) 2).continuous_of_finiteDimensional.measurable
 
 theorem measurable_zeroFluxIndicator :
-    Measurable (zeroFluxIndicator m r) := by
-  unfold zeroFluxIndicator
-  refine Measurable.ite ?_ measurable_const measurable_const
-  exact measurableSet_eq_fun ((periods (R := ℝ) (ι := Fin (n + 1)) (k := 2)
-    (0 : ∀ i, ZMod (m i))).continuous_of_finiteDimensional.measurable.comp
-      measurable_fieldStrength) measurable_const
+    Measurable (zeroFluxIndicator m r) :=
+  (measurable_one.indicator measurableSet_fluxSector_eq_zero).comp
+    (measurePreserving_configurationCongr (cubicProjHom_steps m).symm 1).measurable
 
 instance isProbabilityMeasure_restrict_Ioc_zero_one :
     IsProbabilityMeasure ((volume : Measure ℝ).restrict (Ioc 0 1)) :=
@@ -567,9 +600,7 @@ theorem toReal_shiftedPartition_zeroFlux_eq_integral_trace {σ : Fin (n + 1) →
   have hW := measurable_normSq_det_chamberDirac_linkField (cubicProjHom m) σ w ρ M
     (cubicBackground m 1) (r := r)
   have hZ := measurable_zeroFluxIndicator (m := m) (r := r)
-  have hZ0 : ∀ x, 0 ≤ zeroFluxIndicator m r x := fun x ↦ by
-    unfold zeroFluxIndicator
-    split_ifs <;> norm_num
+  have hZ0 : ∀ x, 0 ≤ zeroFluxIndicator m r x := zeroFluxIndicator_nonneg
   have hpt : ∀ x, ((Real.exp (-(∑ σ, (fieldStrength _ r 1 x σ + β σ) ^ 2) / 2) *
       (chamberWeight (cubicProjHom m) σ w ρ M (cubicBackground m 1) x *
         zeroFluxIndicator m r x) : ℝ) : ℂ) = ∫ ξ, blochIntegrand σ w ρ M μ β x ξ

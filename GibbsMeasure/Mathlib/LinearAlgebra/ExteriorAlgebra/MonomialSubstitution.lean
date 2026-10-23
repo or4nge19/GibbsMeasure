@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedNorm
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacement
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffRestrict
 
 /-!
 # Monomial substitutions of the generators of a Grassmann algebra
@@ -21,7 +22,9 @@ basis monomial to a multiple of a basis monomial (`map_monomialSubst_basis`), so
 from those of the element.
 
 Mathlib's `ExteriorAlgebra.map` of the linear substitution and the ordered basis
-`Module.Basis.ExteriorAlgebra` with `basis_mul_of_disjoint` are used.
+`Module.Basis.ExteriorAlgebra` with `basis_mul_of_disjoint` are used. A monomial substitution
+commutes with the restrictions to corresponding sets of monomials
+(`coeffRestrict_map_monomialSubst`).
 
 ## References
 
@@ -159,5 +162,26 @@ theorem repr_mapRingHom {S : Type*} [CommRing S] (τ : R →+* S) (x : ExteriorA
   · rw [mapRingHom_smul, mapRingHom_basis, map_smul, Module.Basis.repr_self,
       Finsupp.smul_apply, Finsupp.single_apply, ite_eq_right_iff.2 fun h ↦ absurd h hU,
       smul_zero]
+
+/-- **A monomial substitution carries a restriction to monomials to the image restriction**: if
+`p' (σ S) ↔ p S`, then `(map f x)|_{p'} = map f (x|_p)`. -/
+theorem coeffRestrict_map_monomialSubst (σ : I ≃ J) (lam : I → R) (p : Finset I → Prop)
+    [DecidablePred p] (p' : Finset J → Prop) [DecidablePred p']
+    (hp : ∀ S, p' (S.map σ.toEmbedding) ↔ p S) (x : ExteriorAlgebra R (I → R)) :
+    coeffRestrict (Pi.basisFun R J) p' (map (monomialSubst σ lam) x) =
+      map (monomialSubst σ lam) (coeffRestrict (Pi.basisFun R I) p x) := by
+  classical
+  have := Fintype.ofFinite I
+  have := Fintype.ofFinite J
+  have h : (coeffRestrict (Pi.basisFun R J) p').comp (map (monomialSubst σ lam)).toLinearMap =
+      (map (monomialSubst σ lam)).toLinearMap.comp (coeffRestrict (Pi.basisFun R I) p) := by
+    refine (Pi.basisFun R I).ExteriorAlgebra.ext fun S ↦ ?_
+    obtain ⟨u, hu⟩ := map_monomialSubst_basis σ lam S
+    simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply, hu, map_smul,
+      coeffRestrict_basis, hp S]
+    split_ifs
+    · rw [hu]
+    · rw [map_zero, smul_zero]
+  exact LinearMap.congr_fun h x
 
 end ExteriorAlgebra

@@ -53,6 +53,15 @@ theorem norm_unitaryConj_apply (u : unitary A) (a : A) : ‖unitaryConj u a‖ =
   rw [unitaryConj_apply, mul_assoc, CStarRing.norm_coe_unitary_mul,
     show star (u : A) = ((star u : unitary A) : A) from rfl, CStarRing.norm_mul_coe_unitary]
 
+theorem isSelfAdjoint_unitaryConj (u : unitary A) {a : A} (ha : IsSelfAdjoint a) :
+    IsSelfAdjoint (unitaryConj u a) := by
+  rw [unitaryConj_apply]
+  exact ha.conjugate _
+
+theorem unitaryConj_I_smul (u : unitary A) (z : A) :
+    unitaryConj u (I • z) = I • unitaryConj u z := by
+  simp only [unitaryConj_apply, smul_mul_assoc, mul_smul_comm]
+
 variable (W : LatticeLink X ι → unitary A)
 
 /-- **The field `W` twisted by a Lie algebra field** `Y`: `l ↦ exp (i Y(l)) W(l)`. -/

@@ -56,7 +56,10 @@ invariant and critical, `Π = E″(0) (h, h)`. The term `E′(0) (Z″(0) (u, v)
 `BackgroundField/Translation.lean` (translations, `IsBackgroundFieldChart.polarization_shift`;
 with the colour factor, `IsBackgroundFieldChart.exists_polarization_eq_mul_trace_sub`) and
 `BackgroundField/Hypercubic.lean` (rotations and reflections, through gauge invariance of `E`:
-`IsBackgroundFieldChart.polarization_latticeIsometry`).
+`IsBackgroundFieldChart.polarization_latticeIsometry`); their composites `x ↦ r x + s` and the
+hypercubic covariance of `π_{μν}` are `BackgroundField/Euclidean.lean`
+(`IsBackgroundFieldChart.polarization_affineSignedPerm`,
+`IsBackgroundFieldChart.coeff_signedPerm_of_polarization_eq_mul_trace`).
 
 **Owed.**
 * The limit `T^{(j+1)} ↗ ℤ^d` of (1.22), which needs the localised representation (1.7) and
