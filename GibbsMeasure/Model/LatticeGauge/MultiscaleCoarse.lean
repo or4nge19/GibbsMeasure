@@ -1703,4 +1703,126 @@ theorem sum_mul_norm_sq_le_re_cornerGreenSq (hgeom : IsMultiscaleGeometry L k Ω
 
 end CornerDecay
 
+/-! ### The entries of `Q' G'² Q'*` -/
+
+section SquareEntries
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ}
+  {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
+  {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ}
+
+/-- The column of a corner is supported on its cell. -/
+theorem layerCorner_eq_of_averageOn_col_ne_zero
+    (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) {S : Finset (ι → ZMod n)}
+    (b : CornerIndex L k Ω S κ) (x : {x : (ι → ZMod n) × κ // x.1 ∈ S})
+    (hx : ((averageOn S L k Ω Q)ᴴ *ᵥ Pi.single b 1) x ≠ 0) : layerCorner L k Ω x.1.1 = b.1.1 := by
+  rw [mulVec_single_one, col_apply, conjTranspose_apply] at hx
+  simp only [averageOn, submatrix_apply, ne_eq, star_eq_zero] at hx
+  exact hsupp _ _ hx
+
+/-- **The local size of `G' Q'* e_i` on a cell**: on the cell of a corner `c`,
+`(∑_{cell c} ‖G' Q'* e_i‖²)^{1/2} ≤ M e^{4 d ε} √m γ⁻¹ ℓ_c ℓ_i^{(d+2)/2} e^{-ε d(c, i)}`,
+`M = (1 - s)⁻¹`, for every averaging of the cells with lower bound `γ`. -/
+theorem sqrt_sum_cell_norm_inv_mulVec_col_sq_le (hgeom : IsMultiscaleGeometry L k Ω)
+    (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ) (hQ : IsCellAverage L k Ω U Q a γ)
+    (S : Finset (ι → ZMod n)) {ε : ℝ} (hε : 0 ≤ ε)
+    (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε < 1)
+    (i : CornerIndex L k Ω S κ) {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) :
+    Real.sqrt (∑ x ∈ univ.filter (fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦
+        layerCorner L k Ω x.1.1 = c),
+        ‖((multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ
+          ((averageOn S L k Ω Q)ᴴ *ᵥ Pi.single i 1)) x‖ ^ 2) ≤
+      (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ *
+        Real.exp (4 * Fintype.card ι * ε) * Real.sqrt (Fintype.card κ) / γ *
+        layerScale L k Ω c * Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2)) *
+        Real.exp (-(ε * layerDist 𝕋 (L : ℝ) k Ω c i.1.1)) := by
+  have hL0 : 0 < L := hgeom.one_le
+  set u := (multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ ((averageOn S L k Ω Q)ᴴ *ᵥ Pi.single i 1)
+  set cell := univ.filter (fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦
+    layerCorner L k Ω x.1.1 = c)
+  set N2 := ∑ x ∈ cell, ‖u x‖ ^ 2
+  have hN0 : 0 ≤ N2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  set g : {x : (ι → ZMod n) × κ // x.1 ∈ S} → ℂ := fun x ↦ if x ∈ cell then u x else 0
+  set F := univ.filter fun z ↦ layerCorner L k Ω z = i.1.1
+  have hF : F.Nonempty := ⟨i.1.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, i.2.1⟩⟩
+  have hf : ∀ x, ((averageOn S L k Ω Q)ᴴ *ᵥ Pi.single i 1) x ≠ 0 → x.1.1 ∈ F := fun x hx ↦
+    Finset.mem_filter.2 ⟨Finset.mem_univ _, layerCorner_eq_of_averageOn_col_ne_zero hQ.supp i x hx⟩
+  have hg : ∀ x, g x ≠ 0 → ε * (layerDist 𝕋 (L : ℝ) k Ω c i.1.1 - 4 * Fintype.card ι) ≤
+      ε * infLayerDist L k Ω F hF x.1.1 := fun x hx ↦ by
+    have hxc : x ∈ cell := by
+      by_contra h
+      exact hx (by simp [g, h])
+    exact mul_le_mul_of_nonneg_left (sub_le_infLayerDist hgeom hc i.2.1
+      (Finset.mem_filter.1 hxc).2 hF) hε
+  have hdec := norm_star_dotProduct_inv_multiscaleOperatorOn_mulVec_le hgeom ha hγ hQ S hF hε hs
+    hf hg
+  -- the pairing is the local norm
+  have hpair : star g ⬝ᵥ u = (N2 : ℂ) := by
+    simp only [g, dotProduct, Pi.star_apply, apply_ite star, star_zero, ite_mul, zero_mul, N2]
+    rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+    push_cast
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [RCLike.star_def, RCLike.conj_mul]
+    rfl
+  have hgnorm : ∑ x, ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2) =
+      layerScale L k Ω c ^ 2 / γ * N2 := by
+    rw [Finset.mul_sum, ← Finset.sum_filter_add_sum_filter_not univ (· ∈ cell)]
+    have h0 : ∑ x ∈ univ.filter (· ∉ cell), ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2) = 0 :=
+      Finset.sum_eq_zero fun x hx ↦ by
+        rw [Finset.mem_filter] at hx
+        simp [g, hx.2]
+    rw [h0, add_zero, Finset.filter_mem_eq_inter, Finset.univ_inter]
+    refine Finset.sum_congr rfl fun x hx ↦ ?_
+    have hxc := (Finset.mem_filter.1 hx).2
+    have hlay : layerScale L k Ω x.1.1 = layerScale L k Ω c := by
+      simp only [layerScale, ← hxc, layer_layerCorner hL0 hgeom.nested hgeom.block]
+    simp only [g, hx, ↓reduceIte, hlay]
+    field_simp
+  rw [hpair, hgnorm, Complex.norm_real, Real.norm_of_nonneg hN0] at hdec
+  have hcol := sum_norm_averageOn_col_sq_div_le hgeom hγ hQ.supp hQ.norm_apply_le S i
+  have hℓc := layerScale_pos (k := k) (Ω := Ω) hL0 c
+  set Ms := (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹
+  have hMs : 0 ≤ Ms := inv_nonneg.2 (by linarith)
+  set E := Real.exp (-(ε * (layerDist 𝕋 (L : ℝ) k Ω c i.1.1 - 4 * Fintype.card ι)))
+  have hE : E = Real.exp (4 * Fintype.card ι * ε) *
+      Real.exp (-(ε * layerDist 𝕋 (L : ℝ) k Ω c i.1.1)) := by
+    simp only [E]
+    rw [← Real.exp_add]
+    ring_nf
+  set Y := Real.sqrt (Fintype.card κ) / Real.sqrt γ *
+    Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2))
+  have hY : Real.sqrt (∑ x, ‖((averageOn S L k Ω Q)ᴴ *ᵥ Pi.single i 1) x‖ ^ 2 /
+      (γ / layerScale L k Ω x.1.1 ^ 2)) ≤ Y := by
+    refine (Real.sqrt_le_sqrt hcol).trans (le_of_eq ?_)
+    rw [show (Fintype.card κ : ℝ) * layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2) / γ =
+        Fintype.card κ / γ * layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2) by ring,
+      Real.sqrt_mul (by positivity), Real.sqrt_div' _ hγ.le]
+  have hsq : Real.sqrt (layerScale L k Ω c ^ 2 / γ * N2) =
+      layerScale L k Ω c / Real.sqrt γ * Real.sqrt N2 := by
+    rw [Real.sqrt_mul (by positivity), Real.sqrt_div' _ hγ.le, Real.sqrt_sq hℓc.le]
+  rw [hsq] at hdec
+  -- solve `N2 ≤ Ms E (ℓ_c / √γ) √N2 Y`
+  have hsγ : 0 < Real.sqrt γ := Real.sqrt_pos.2 hγ
+  have key : N2 ≤ Ms * E * (layerScale L k Ω c / Real.sqrt γ * Real.sqrt N2) * Y :=
+    hdec.trans (by
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_left hY (by positivity))
+  rcases eq_or_lt_of_le (Real.sqrt_nonneg N2) with h0 | h0
+  · rw [← h0]
+    positivity
+  · have h1 : Real.sqrt N2 ≤ Ms * E * (layerScale L k Ω c / Real.sqrt γ) * Y := by
+      have : Real.sqrt N2 * Real.sqrt N2 ≤
+          (Ms * E * (layerScale L k Ω c / Real.sqrt γ) * Y) * Real.sqrt N2 := by
+        rw [Real.mul_self_sqrt hN0]
+        calc N2 ≤ Ms * E * (layerScale L k Ω c / Real.sqrt γ * Real.sqrt N2) * Y := key
+          _ = _ := by ring
+      exact le_of_mul_le_mul_right this h0
+    refine h1.trans (le_of_eq ?_)
+    simp only [Y, hE]
+    field_simp
+    rw [Real.sq_sqrt hγ.le]
+    ring
+
+end SquareEntries
+
 end LatticeGauge.Multiscale
