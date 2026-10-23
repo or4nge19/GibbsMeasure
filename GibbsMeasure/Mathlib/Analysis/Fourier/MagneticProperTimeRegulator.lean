@@ -28,6 +28,13 @@ of `w` ([CA] §10.6, Lemma proper-time, (proper-time-2)).
 * `Jet3.ofFun`, `smooth_funCalc_ofFun`, `periodic_funCalc`: the functional calculus of a smooth
   function is smooth, and periodic for periodic `ε`, `H₁`, `H₂`.
 * `traceNorm_integral_le_of_norm_le`: `(2π)^{-d} ∫ ‖X‖₁ / w ≤ n c` from `‖X‖ ≤ c w`.
+* `Jet3.HasDerivs.mul`, `Jet3.HasDerivs.eq_zero_of_const`: the Leibniz rule to third order, and
+  a constant has vanishing derivatives.
+* `ofScalar_add_properTimeRegulator`, `star_properTimePropagator`,
+  `starInv_ofScalar_add_properTimeRegulator`: **`H + W̄ = (λ + w)(H)_⋆` and its `⋆`-inverse is the
+  proper-time propagator `G̃ = ψ(H)_⋆`** (`properTimePropagator`; [CA] Lemma proper-time (i));
+  `regulatedTrace_properTimeRegulator`: `τ[W̄] = ½ Tr_□ (G̃ ⋆ O)₂` ([CA] (proper-time-a), first
+  equality).
 * `exists_isAdmissible_properTimeRegulator`: **`W̄` is an admissible infrared family** for `H`
   with weight `1 + ε` and `γ = ½` ([CA] Lemma proper-time (ii)): `H₀ + W̄₀ = ε + w(ε) ≥ ½(1 + ε)`
   (a1); the constants `C_v`, `C₁` of (a2)–(a3) depend only on the bound `C_H` of `H` and of the
@@ -449,6 +456,41 @@ theorem hasDerivs_ofFun {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) (s : Set ℝ
   exact ⟨(hf.differentiable (by simp) x).hasDerivAt, (h₁.differentiable (by simp) x).hasDerivAt,
     (h₂.differentiable (by simp) x).hasDerivAt⟩
 
+/-- **Products of jets with derivatives have derivatives**: the Leibniz rule to third order. -/
+theorem HasDerivs.mul {φ ψ : Jet3} {s : Set ℝ} (hφ : φ.HasDerivs s) (hψ : ψ.HasDerivs s) :
+    (φ.mul ψ).HasDerivs s := by
+  intro x hx
+  obtain ⟨a₀, a₁, a₂⟩ := hφ x hx
+  obtain ⟨b₀, b₁, b₂⟩ := hψ x hx
+  refine ⟨(a₀.mul b₀).congr_deriv ?_, ((a₁.mul b₀).add (a₀.mul b₁)).congr_deriv ?_,
+    ((((a₂.mul b₀).add ((a₁.mul b₁).const_mul 2)).add (a₀.mul b₂))).congr_deriv ?_⟩
+  · rfl
+  · change _ = φ.f₂ x * ψ.f₀ x + 2 * (φ.f₁ x * ψ.f₁ x) + φ.f₀ x * ψ.f₂ x
+    ring
+  · change _ = φ.f₃ x * ψ.f₀ x + 3 * (φ.f₂ x * ψ.f₁ x) + 3 * (φ.f₁ x * ψ.f₂ x) +
+      φ.f₀ x * ψ.f₃ x
+    ring
+
+/-- **A jet with derivatives on `ℝ` whose value is constant has vanishing derivatives.** -/
+theorem HasDerivs.eq_zero_of_const {φ : Jet3} (hφ : φ.HasDerivs Set.univ) {c : ℝ}
+    (hc : ∀ x, φ.f₀ x = c) (x : ℝ) : φ.f₁ x = 0 ∧ φ.f₂ x = 0 ∧ φ.f₃ x = 0 := by
+  have h₀ : φ.f₀ = fun _ ↦ c := funext hc
+  have z₁ (y : ℝ) : φ.f₁ y = 0 := by
+    have := (hφ y (Set.mem_univ y)).1
+    rw [h₀] at this
+    exact this.unique (hasDerivAt_const y c)
+  have h₁ : φ.f₁ = fun _ ↦ 0 := funext z₁
+  have z₂ (y : ℝ) : φ.f₂ y = 0 := by
+    have := (hφ y (Set.mem_univ y)).2.1
+    rw [h₁] at this
+    exact this.unique (hasDerivAt_const y 0)
+  have h₂ : φ.f₂ = fun _ ↦ 0 := funext z₂
+  have z₃ : φ.f₃ x = 0 := by
+    have := (hφ x (Set.mem_univ x)).2.2
+    rw [h₂] at this
+    exact this.unique (hasDerivAt_const x 0)
+  exact ⟨z₁ x, z₂ x, z₃⟩
+
 end Jet3
 
 section FunCalc
@@ -577,6 +619,126 @@ theorem abs_curvR_le {F B : ℝ} (hθ : ∀ a b, |θ a b| ≤ F) {κ : ι → �
           (abs_nonneg _) (mul_nonneg hF hF)) (hB₂ b d) (abs_nonneg _)
           (mul_nonneg (mul_nonneg hF hF) hB)
     _ = F ^ 2 * B ^ 2 := by ring
+
+/-- **The proper-time propagator** `G̃ = ψ(H)_⋆`, `ψ(λ) = (1 - e^{-λ})/λ` ([CA] (proper-time-2)). -/
+noncomputable def properTimePropagator (θ : ι → ι → ℝ) (ε : (ι → ℝ) → ℝ)
+    (H₁ H₂ : (ι → ℝ) → A) : Jet ι A :=
+  funCalc θ ε H₁ H₂ (Jet3.ofFun Real.oneSubExpNegDiv)
+
+theorem smooth_properTimePropagator (hε : ContDiff ℝ ∞ ε) (hH₁ : ContDiff ℝ ∞ H₁)
+    (hH₂ : ContDiff ℝ ∞ H₂) : (properTimePropagator θ ε H₁ H₂).Smooth :=
+  smooth_funCalc_ofFun Real.contDiff_oneSubExpNegDiv hε hH₁ hH₂
+
+/-- `λ + w(λ) = ψ(λ)⁻¹`. -/
+theorem add_expRegulator_eq : (fun x ↦ x + Real.expRegulator x) =
+    fun x ↦ (Real.oneSubExpNegDiv x)⁻¹ := by
+  funext x
+  rw [Real.expRegulator]
+  ring
+
+/-- **`H + W̄ = (λ + w)(H)_⋆`**: the functional calculus is additive in the function, and
+`λ(H)_⋆ = H`. -/
+theorem ofScalar_add_properTimeRegulator :
+    ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂ =
+      funCalc θ ε H₁ H₂ (Jet3.ofFun fun x ↦ x + Real.expRegulator x) := by
+  have hw : ContDiff ℝ ∞ Real.expRegulator := Real.contDiff_expRegulator
+  have hw₁ : ContDiff ℝ ∞ (deriv Real.expRegulator) := (contDiff_infty_iff_deriv.1 hw).2
+  have d₁ : deriv (fun x ↦ x + Real.expRegulator x) = fun x ↦ 1 + deriv Real.expRegulator x := by
+    funext x
+    exact ((hasDerivAt_id x).add (hw.differentiable (by simp) x).hasDerivAt).deriv
+  have d₂ : deriv (fun x ↦ 1 + deriv Real.expRegulator x) = deriv (deriv Real.expRegulator) := by
+    funext x
+    exact ((hasDerivAt_const x (1 : ℝ)).add
+      (hw₁.differentiable (by simp) x).hasDerivAt).deriv.trans (zero_add _)
+  ext κ
+  · simp only [Jet.add_c₀, ofScalar, properTimeRegulator, funCalc, Jet3.ofFun]
+    push_cast
+    rw [add_smul]
+  · simp only [Jet.add_c₁, ofScalar, properTimeRegulator, funCalc, Jet3.ofFun, d₁]
+    push_cast
+    rw [add_smul, one_smul]
+  · simp only [Jet.add_c₂, ofScalar, properTimeRegulator, funCalc, Jet3.ofFun, d₁, d₂,
+      curvatureTerm]
+    push_cast
+    rw [add_smul, one_smul]
+    abel
+
+/-- **`(H + W̄) ⋆ G̃ = 1 = G̃ ⋆ (H + W̄)`** ([CA] Lemma proper-time (i)): `(λ + w) ψ = 1`, by the
+multiplicativity of the functional calculus (`star_funCalc`) and the vanishing of the derivatives
+of the constant `1`; hence `G̃ = (H + W̄)⁻¹_⋆` when `H₀ + W̄₀ = ε + w(ε)` is invertible. -/
+theorem star_properTimePropagator (hθ : ∀ a b, θ b a = -θ a b) (hε : ContDiff ℝ ∞ ε)
+    (hH₁ : ContDiff ℝ ∞ H₁) :
+    star θ (ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂)
+        (properTimePropagator θ ε H₁ H₂) = Jet.one ∧
+      star θ (properTimePropagator θ ε H₁ H₂)
+        (ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂) = Jet.one := by
+  have hεd (κ : ι → ℝ) (a : ι) : LineDifferentiableAt ℝ ε κ (Pi.single a 1) :=
+    (differentiableAt_of_contDiff hε κ).lineDifferentiableAt
+  have hεd' (κ : ι → ℝ) (a c : ι) :
+      LineDifferentiableAt ℝ (pderiv a ε) κ (Pi.single c 1) :=
+    (differentiableAt_of_contDiff (contDiff_pderiv hε a) κ).lineDifferentiableAt
+  have hHd (κ : ι → ℝ) (a : ι) : LineDifferentiableAt ℝ H₁ κ (Pi.single a 1) :=
+    (differentiableAt_of_contDiff hH₁ κ).lineDifferentiableAt
+  have hg : ContDiff ℝ ∞ fun x ↦ x + Real.expRegulator x :=
+    contDiff_id.add Real.contDiff_expRegulator
+  have hφ := Jet3.hasDerivs_ofFun hg Set.univ
+  have hψ := Jet3.hasDerivs_ofFun (Real.contDiff_oneSubExpNegDiv (n := ∞)) Set.univ
+  have hφr := Jet3.hasDerivs_ofFun hg (Set.range ε)
+  have hψr := Jet3.hasDerivs_ofFun (Real.contDiff_oneSubExpNegDiv (n := ∞)) (Set.range ε)
+  have one (x : ℝ) : (x + Real.expRegulator x) * Real.oneSubExpNegDiv x = 1 := by
+    have h : x + Real.expRegulator x = (Real.oneSubExpNegDiv x)⁻¹ :=
+      congrFun add_expRegulator_eq x
+    rw [h, inv_mul_cancel₀ (Real.oneSubExpNegDiv_pos x).ne']
+  have key (P : Jet3) (hP : P.HasDerivs Set.univ) (h0 : ∀ x, P.f₀ x = 1) :
+      funCalc θ ε H₁ H₂ P = Jet.one := by
+    have hc := hP.eq_zero_of_const h0
+    rw [funCalc_congr θ ε H₁ H₂ (ψ := Jet3.const 1)
+      fun κ ↦ ⟨h0 _, (hc _).1, (hc _).2.1, (hc _).2.2⟩, funCalc_const]
+    ext κ <;> first | rfl | simp [Jet.one]
+  rw [ofScalar_add_properTimeRegulator, properTimePropagator]
+  refine ⟨?_, ?_⟩
+  · rw [star_funCalc hθ hεd hεd' hHd hφr hψr]
+    exact key _ (hφ.mul hψ) fun x ↦ one x
+  · rw [star_funCalc hθ hεd hεd' hHd hψr hφr]
+    exact key _ (hψ.mul hφ) fun x ↦ by
+      simp only [Jet3.mul, Jet3.ofFun]
+      rw [mul_comm]
+      exact one x
+
+/-- **The proper-time propagator is the `⋆`-inverse of `H + W̄`** ([CA] Lemma proper-time (i)):
+`G̃ = (H + W̄)⁻¹_⋆`, since `H₀ + W̄₀ = ε + w(ε) ≥ ½` is invertible. -/
+theorem starInv_ofScalar_add_properTimeRegulator [CompleteSpace A]
+    (hθ : ∀ a b, θ b a = -θ a b) (hε : ContDiff ℝ ∞ ε) (hε0 : ∀ κ, 0 ≤ ε κ)
+    (hH₁ : ContDiff ℝ ∞ H₁) (hH₂ : ContDiff ℝ ∞ H₂) :
+    starInv θ (ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂) =
+      properTimePropagator θ ε H₁ H₂ := by
+  set a := ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂
+  set g := properTimePropagator θ ε H₁ H₂
+  have hof {f : (ι → ℝ) → ℝ} (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ fun κ ↦ (f κ : ℂ) :=
+    ofRealCLM.contDiff.comp hf
+  have hs : (ofScalar ε H₁ H₂ : Jet ι A).Smooth :=
+    ⟨(hof hε).smul contDiff_const, hH₁, hH₂⟩
+  have has : a.Smooth := hs.add (smooth_properTimeRegulator hε hH₁ hH₂)
+  have hgs : g.Smooth := smooth_properTimePropagator hε hH₁ hH₂
+  have hu (κ : ι → ℝ) : IsUnit (a.c₀ κ) := by
+    have hpos : 0 < ε κ + Real.expRegulator (ε κ) := by
+      linarith [Real.half_one_add_le_add_expRegulator (hε0 κ), hε0 κ]
+    have hc : ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.2 hpos.ne'
+    have e : a.c₀ κ = ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) • (1 : A) := by
+      simp only [a, Jet.add_c₀, ofScalar, properTimeRegulator, funCalc, Jet3.ofFun]
+      push_cast
+      rw [add_smul]
+    rw [e]
+    refine ⟨⟨_, ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ)⁻¹ • (1 : A), ?_, ?_⟩, rfl⟩ <;>
+      rw [smul_mul_smul_comm, one_mul]
+    · rw [mul_inv_cancel₀ hc, one_smul]
+    · rw [inv_mul_cancel₀ hc, one_smul]
+  have h1 := (star_properTimePropagator (H₂ := H₂) hθ hε hH₁).1
+  calc starInv θ a = star θ (starInv θ a) Jet.one := (star_one _).symm
+    _ = star θ (starInv θ a) (star θ a g) := by rw [h1]
+    _ = star θ (star θ (starInv θ a) a) g := (star_assoc (has.starInv hu) has hgs).symm
+    _ = g := by rw [starInv_star has hu, one_star]
 
 end ProperTime
 
@@ -897,6 +1059,16 @@ theorem exists_isAdmissible_properTimeRegulator (CH : ℝ) :
   · have := traceNorm_integral_le_of_norm_le hWs.2.2.continuous hw hwc fun κ ↦ by
       simpa using hb₂.le κ
     exact this.trans_eq (by ring)
+
+/-- **The regulated half-trace of the proper-time regulator** is that of the proper-time
+propagator: `τ[W̄] = ½ Tr_□ (G̃ ⋆ O)₂` ([CA] (proper-time-a), first equality). -/
+theorem regulatedTrace_properTimeRegulator {θ : ι → ι → ℝ} (hθ : ∀ a b, θ b a = -θ a b)
+    {ε : (ι → ℝ) → ℝ} (hε : ContDiff ℝ ∞ ε) (hε0 : ∀ κ, 0 ≤ ε κ)
+    {H₁ H₂ : (ι → ℝ) → Matrix n n ℂ} (hH₁ : ContDiff ℝ ∞ H₁) (hH₂ : ContDiff ℝ ∞ H₂)
+    (O : Jet ι (Matrix n n ℂ)) :
+    regulatedTrace θ (ofScalar ε H₁ H₂) O (properTimeRegulator θ ε H₁ H₂) =
+      (1 / 2 : ℂ) * traceCell (star θ (properTimePropagator θ ε H₁ H₂) O).c₂ := by
+  rw [regulatedTrace, starInv_ofScalar_add_properTimeRegulator hθ hε hε0 hH₁ hH₂]
 
 end Admissible
 
