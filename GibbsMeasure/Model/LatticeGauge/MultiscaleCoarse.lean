@@ -1711,6 +1711,17 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ] {L : ℕ}
   {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
   {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ}
 
+/-- An entry of `A G² Aᴴ`, `G` Hermitian, is the pairing of `G Aᴴ e_i` and `G Aᴴ e_j`. -/
+theorem mul_mul_mul_conjTranspose_apply {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    (A : Matrix α β ℂ) {G : Matrix β β ℂ} (hG : G.IsHermitian) (i j : α) :
+    (A * G * G * Aᴴ) i j =
+      star (G *ᵥ (Aᴴ *ᵥ Pi.single i 1)) ⬝ᵥ (G *ᵥ (Aᴴ *ᵥ Pi.single j 1)) := by
+  rw [show A * G * G * Aᴴ = A * (G * G) * Aᴴ by simp only [Matrix.mul_assoc],
+    mul_mul_conjTranspose_apply, ← mulVec_mulVec]
+  have := star_dotProduct_conjTranspose_mulVec G (Aᴴ *ᵥ Pi.single i 1)
+    (G *ᵥ (Aᴴ *ᵥ Pi.single j 1))
+  rwa [hG.eq] at this
+
 /-- The column of a corner is supported on its cell. -/
 theorem layerCorner_eq_of_averageOn_col_ne_zero
     (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) {S : Finset (ι → ZMod n)}
@@ -1822,6 +1833,149 @@ theorem sqrt_sum_cell_norm_inv_mulVec_col_sq_le (hgeom : IsMultiscaleGeometry L 
     field_simp
     rw [Real.sq_sqrt hγ.le]
     ring
+
+/-- **The entries of `Q' G'² Q'*` decay** (by the sum over cells of the local sizes): with
+`K = (1 - s)⁻¹ e^{4 d ε} √m γ⁻¹` and `θ = log L / (ϱ - 1) < ε`,
+`‖(Q' G'² Q'*)_{ij}‖ ≤ K² L² S₀ ℓ_i^{(d+4)/2} ℓ_j^{(d+4)/2} e^{-((ε - θ) / 2) d(i, j)}`,
+`S₀ = layerSumConst d L ((ε - θ) / 2)`. -/
+theorem norm_cornerGreenSq_apply_le (hgeom : IsMultiscaleGeometry L k Ω) (ha : 0 ≤ a) {γ : ℝ}
+    (hγ : 0 < γ) (hQ : IsCellAverage L k Ω U Q a γ) (S : Finset (ι → ZMod n)) {ε : ℝ}
+    (hε : 0 ≤ ε) (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε < 1)
+    {ϱ : ℝ} (hϱ : 1 < ϱ)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j < (𝕋).dist x y)
+    (hrate : 0 < ε - Real.log L / (ϱ - 1))
+    (hcond : 2 * Fintype.card ι * Real.log L ≤ (ε - Real.log L / (ϱ - 1)) / 2 / 2 * (ϱ - 1))
+    (i j : CornerIndex L k Ω S κ) :
+    ‖cornerGreenSq S L k Ω U Q a i j‖ ≤
+      ((1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ *
+        Real.exp (4 * Fintype.card ι * ε) * Real.sqrt (Fintype.card κ) / γ) ^ 2 * (L : ℝ) ^ 2 *
+        layerSumConst (Fintype.card ι) L ((ε - Real.log L / (ϱ - 1)) / 2) *
+        Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+        Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4)) *
+        Real.exp (-((ε - Real.log L / (ϱ - 1)) / 2 *
+          layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) := by
+  have hL0 : 0 < L := hgeom.one_le
+  have hLR : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+  set θ := Real.log L / (ϱ - 1)
+  set A := averageOn S L k Ω Q
+  set G := (multiscaleOperatorOn S L k Ω U Q a)⁻¹
+  have hB : (multiscaleOperatorOn S L k Ω U Q a).IsHermitian :=
+    (isHermitian_multiscaleOperator (U := U) (Q := Q) (a := a) (L := L) (k := k)
+      (Ω := Ω)).submatrix Subtype.val
+  have hG : G.IsHermitian := hB.inv
+  rw [show cornerGreenSq S L k Ω U Q a = A * G * G * Aᴴ from rfl,
+    mul_mul_mul_conjTranspose_apply A hG]
+  set u : CornerIndex L k Ω S κ → {x : (ι → ZMod n) × κ // x.1 ∈ S} → ℂ :=
+    fun b ↦ G *ᵥ (Aᴴ *ᵥ Pi.single b 1)
+  set K := (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ *
+    Real.exp (4 * Fintype.card ι * ε) * Real.sqrt (Fintype.card κ) / γ
+  have hK : 0 ≤ K := by
+    have : 0 < 1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε := by linarith
+    positivity
+  set cell : (ι → ZMod n) → Finset {x : (ι → ZMod n) × κ // x.1 ∈ S} :=
+    fun c ↦ univ.filter fun x ↦ layerCorner L k Ω x.1.1 = c
+  set N : CornerIndex L k Ω S κ → (ι → ZMod n) → ℝ :=
+    fun b c ↦ Real.sqrt (∑ x ∈ cell c, ‖u b x‖ ^ 2)
+  have hN : ∀ b c, layerCorner L k Ω c = c → N b c ≤ K * layerScale L k Ω c *
+      Real.sqrt (layerScale L k Ω b.1.1 ^ (Fintype.card ι + 2)) *
+      Real.exp (-(ε * layerDist 𝕋 (L : ℝ) k Ω c b.1.1)) := fun b c hc ↦ by
+    refine (sqrt_sum_cell_norm_inv_mulVec_col_sq_le hgeom ha hγ hQ S hε hs b hc).trans
+      (le_of_eq ?_)
+    simp only [K]
+  set C := univ.filter fun c : ι → ZMod n ↦ layerCorner L k Ω c = c
+  -- the sum over the cells
+  have hfib : ∑ x, ‖u i x‖ * ‖u j x‖ = ∑ c ∈ C, ∑ x ∈ cell c, ‖u i x‖ * ‖u j x‖ :=
+    (Finset.sum_fiberwise_of_maps_to (g := fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦
+      layerCorner L k Ω x.1.1) (fun x _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _,
+        layerCorner_layerCorner hL0 hgeom.nested hgeom.block _⟩) _).symm
+  set a2 := (ε - θ) / 2
+  have ha2 : 0 < a2 := by simp only [a2]; linarith
+  have hcell : ∀ c ∈ C, ∑ x ∈ cell c, ‖u i x‖ * ‖u j x‖ ≤
+      K ^ 2 * (L : ℝ) ^ 2 * Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+        Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4)) *
+        Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) *
+        Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 c)) := fun c hcC ↦ by
+    have hc : layerCorner L k Ω c = c := (Finset.mem_filter.1 hcC).2
+    have hCS : ∑ x ∈ cell c, ‖u i x‖ * ‖u j x‖ ≤ N i c * N j c :=
+      Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+    have hℓc := layerScale_pos (k := k) (Ω := Ω) hL0 c
+    have hℓi := layerScale_pos (k := k) (Ω := Ω) hL0 i.1.1
+    have hℓj := layerScale_pos (k := k) (Ω := Ω) hL0 j.1.1
+    have hci := layerScale_le_mul_exp_layerDist hgeom.one_le hϱ hgeom.nested hsep i.1.1 c
+    have hcj := layerScale_le_mul_exp_layerDist hgeom.one_le hϱ hgeom.nested hsep j.1.1 c
+    set di := layerDist 𝕋 (L : ℝ) k Ω i.1.1 c
+    set dj := layerDist 𝕋 (L : ℝ) k Ω j.1.1 c
+    set dij := layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1
+    have hdi : layerDist 𝕋 (L : ℝ) k Ω c i.1.1 = di := layerDist_comm hLR _ _
+    have hdj : layerDist 𝕋 (L : ℝ) k Ω c j.1.1 = dj := layerDist_comm hLR _ _
+    have htri : dij ≤ di + dj := by
+      have := layerDist_triangle (k := k) (Ω := Ω) torus_connected hLR i.1.1 c j.1.1
+      rw [hdj] at this
+      exact this
+    have hdi0 : 0 ≤ di := layerDist_nonneg hLR _ _
+    have hdj0 : 0 ≤ dj := layerDist_nonneg hLR _ _
+    have hsq : ∀ b : CornerIndex L k Ω S κ, layerScale L k Ω b.1.1 *
+        Real.sqrt (layerScale L k Ω b.1.1 ^ (Fintype.card ι + 2)) =
+        Real.sqrt (layerScale L k Ω b.1.1 ^ (Fintype.card ι + 4)) := fun b ↦ by
+      have := layerScale_pos (k := k) (Ω := Ω) hL0 b.1.1
+      rw [show layerScale L k Ω b.1.1 ^ (Fintype.card ι + 4) = layerScale L k Ω b.1.1 ^ 2 *
+        layerScale L k Ω b.1.1 ^ (Fintype.card ι + 2) by ring, Real.sqrt_mul (by positivity),
+        Real.sqrt_sq this.le]
+    have hNi := hN i c hc
+    have hNj := hN j c hc
+    rw [hdi] at hNi
+    rw [hdj] at hNj
+    have hNi0 : 0 ≤ N i c := Real.sqrt_nonneg _
+    have hNj0 : 0 ≤ N j c := Real.sqrt_nonneg _
+    set si := Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2))
+    set sj := Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 2))
+    have hsi : 0 ≤ si := Real.sqrt_nonneg _
+    have hsj : 0 ≤ sj := Real.sqrt_nonneg _
+    calc ∑ x ∈ cell c, ‖u i x‖ * ‖u j x‖ ≤ N i c * N j c := hCS
+      _ ≤ (K * layerScale L k Ω c * si * Real.exp (-(ε * di))) *
+            (K * layerScale L k Ω c * sj * Real.exp (-(ε * dj))) :=
+          mul_le_mul hNi hNj hNj0 (by positivity)
+      _ = K ^ 2 * (layerScale L k Ω c * layerScale L k Ω c) * si * sj *
+            Real.exp (-(ε * (di + dj))) := by
+          rw [mul_add, neg_add, Real.exp_add]; ring
+      _ ≤ K ^ 2 * ((L * layerScale L k Ω i.1.1 * Real.exp (θ * di)) *
+            (L * layerScale L k Ω j.1.1 * Real.exp (θ * dj))) * si * sj *
+            Real.exp (-(ε * (di + dj))) := by
+          gcongr
+      _ = K ^ 2 * (L : ℝ) ^ 2 * (layerScale L k Ω i.1.1 * si) *
+            (layerScale L k Ω j.1.1 * sj) * Real.exp (-((ε - θ) * (di + dj))) := by
+          rw [show -((ε - θ) * (di + dj)) = θ * di + θ * dj + -(ε * (di + dj)) by ring,
+            Real.exp_add, Real.exp_add]
+          ring
+      _ ≤ K ^ 2 * (L : ℝ) ^ 2 * (layerScale L k Ω i.1.1 * si) *
+            (layerScale L k Ω j.1.1 * sj) * (Real.exp (-(a2 * dij)) * Real.exp (-(a2 * di))) := by
+          rw [← Real.exp_add]
+          gcongr
+          simp only [a2]
+          nlinarith
+      _ = _ := by
+          rw [hsq i, hsq j]
+          ring
+  have hsum := sum_exp_neg_layerDist_layerCorner_le hgeom.one_le hgeom.pow_dvd hϱ hgeom.nested
+    hgeom.block hsep ha2 hcond i.1.1
+  calc ‖star (u i) ⬝ᵥ u j‖ ≤ ∑ x, ‖u i x‖ * ‖u j x‖ := Matrix.norm_star_dotProduct_le_sum _ _
+    _ = ∑ c ∈ C, ∑ x ∈ cell c, ‖u i x‖ * ‖u j x‖ := hfib
+    _ ≤ ∑ c ∈ C, K ^ 2 * (L : ℝ) ^ 2 * Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+          Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4)) *
+          Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) *
+          Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 c)) := Finset.sum_le_sum hcell
+    _ = K ^ 2 * (L : ℝ) ^ 2 * Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+          Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4)) *
+          Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) *
+          ∑ c ∈ C, Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 c)) := by
+        rw [Finset.mul_sum]
+    _ ≤ K ^ 2 * (L : ℝ) ^ 2 * Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+          Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4)) *
+          Real.exp (-(a2 * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) *
+          layerSumConst (Fintype.card ι) L a2 := by
+        gcongr
+        exact hsum
+    _ = _ := by simp only [a2]; ring
 
 end SquareEntries
 
