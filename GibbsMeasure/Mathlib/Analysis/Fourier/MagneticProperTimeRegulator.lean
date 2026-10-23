@@ -15,7 +15,9 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 The function `ψ(λ) = (1 - e^{-λ})/λ = ∫₀¹ e^{-sλ} ds` (`Real.oneSubExpNegDiv`, the slope of
 `1 - e^{-λ}` at `0`) is analytic and positive, and `w(λ) = 1/ψ(λ) - λ = λ/(e^λ - 1)`
 (`Real.expRegulator`) is smooth with `λ + w(λ) ≥ ½ (1 + λ)` for `λ ≥ 0`
-(`Real.half_one_add_le_add_expRegulator`).
+(`Real.half_one_add_le_add_expRegulator`). On `(0, ∞)` its first three derivatives are explicit
+(`Real.deriv_expRegulator_of_pos`, ...), and they decay exponentially:
+`(1 + λ)³ |w^{(m)}(λ)| ≤ M` for `λ ≥ 0`, `m ≤ 3` (`Real.exists_bound_expRegulator`).
 
 For a jet `H = ε + H₁ + H₂` with scalar part `ε` of degree zero, the **proper-time regulator** is
 `W̄ = w(H)_⋆ = funCalc θ ε H₁ H₂ w` (`properTimeRegulator`), the second-order functional calculus
@@ -28,8 +30,9 @@ of `w` ([CA] §10.6, Lemma proper-time, (proper-time-2)).
 * `traceNorm_integral_le_of_norm_le`: `(2π)^{-d} ∫ ‖X‖₁ / w ≤ n c` from `‖X‖ ≤ c w`.
 * `exists_isAdmissible_properTimeRegulator`: **`W̄` is an admissible infrared family** for `H`
   with weight `1 + ε` and `γ = ½` ([CA] Lemma proper-time (ii)): `H₀ + W̄₀ = ε + w(ε) ≥ ½(1 + ε)`
-  (a1); the constants `C_v`, `C₁` of (a2)–(a3) depend only on `ε`, the bound `C_H` of `H` and the
-  fibre dimension, not on the field strength `F` nor on `θ`.
+  (a1); the constants `C_v`, `C₁` of (a2)–(a3) depend only on the bound `C_H` of `H` and of the
+  relative derivatives `|∂ε|, |∂²ε| ≤ C_H (1 + ε)`, on `d` and on the fibre dimension: not on
+  `ε` itself (for the lattice Laplacian at spacing `η`, not on `η`), nor on `F` or `θ`.
 
 ## References
 
@@ -122,6 +125,200 @@ theorem half_one_add_le_add_expRegulator {x : ℝ} (hx : 0 ≤ x) :
     rwa [mul_assoc, mul_inv_cancel₀ hψ.ne', mul_one, one_mul] at this
   rw [expRegulator]
   linarith
+
+theorem expRegulator_of_pos {x : ℝ} (hx : 0 < x) : expRegulator x = x / (exp x - 1) := by
+  have hE : 1 < exp x := one_lt_exp_iff.2 hx
+  have hE' : exp (-x) < 1 := exp_lt_one_iff.2 (by linarith)
+  have h1 : 1 - exp (-x) ≠ 0 := by linarith
+  have h2 : exp x - 1 ≠ 0 := by linarith
+  rw [expRegulator, oneSubExpNegDiv_of_ne_zero hx.ne', inv_div, exp_neg]
+  have hE0 : exp x ≠ 0 := (exp_pos x).ne'
+  field_simp
+  ring
+
+/-- `w'` on `(0, ∞)`. -/
+noncomputable def expRegulator₁ (x : ℝ) : ℝ :=
+  1 / (exp x - 1) - x * exp x / (exp x - 1) ^ 2
+
+/-- `w''` on `(0, ∞)`. -/
+noncomputable def expRegulator₂ (x : ℝ) : ℝ :=
+  -((2 + x) * exp x / (exp x - 1) ^ 2) + 2 * x * exp x ^ 2 / (exp x - 1) ^ 3
+
+/-- `w'''` on `(0, ∞)`. -/
+noncomputable def expRegulator₃ (x : ℝ) : ℝ :=
+  -((3 + x) * exp x / (exp x - 1) ^ 2) + (6 + 6 * x) * exp x ^ 2 / (exp x - 1) ^ 3 -
+    6 * x * exp x ^ 3 / (exp x - 1) ^ 4
+
+theorem hasDerivAt_expRegulator₀ {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun x ↦ x / (exp x - 1)) (expRegulator₁ x) x := by
+  have hD : exp x - 1 ≠ 0 := by linarith [one_lt_exp_iff.2 hx]
+  have h := (hasDerivAt_id x).div ((hasDerivAt_exp x).sub_const 1) hD
+  refine h.congr_deriv ?_
+  simp only [expRegulator₁, id]
+  field_simp
+
+theorem hasDerivAt_expRegulator₁ {x : ℝ} (hx : 0 < x) :
+    HasDerivAt expRegulator₁ (expRegulator₂ x) x := by
+  have hD : exp x - 1 ≠ 0 := by linarith [one_lt_exp_iff.2 hx]
+  have hd : HasDerivAt (fun x ↦ exp x - 1) (exp x) x := (hasDerivAt_exp x).sub_const 1
+  have h := ((hasDerivAt_const x (1 : ℝ)).div hd hD).sub
+    (((hasDerivAt_id x).mul (hasDerivAt_exp x)).div (hd.pow 2) (pow_ne_zero 2 hD))
+  refine h.congr_deriv ?_
+  simp only [expRegulator₂, id, Pi.pow_apply, Pi.mul_apply]
+  field_simp
+  ring
+
+theorem hasDerivAt_expRegulator₂ {x : ℝ} (hx : 0 < x) :
+    HasDerivAt expRegulator₂ (expRegulator₃ x) x := by
+  have hD : exp x - 1 ≠ 0 := by linarith [one_lt_exp_iff.2 hx]
+  have hd : HasDerivAt (fun x ↦ exp x - 1) (exp x) x := (hasDerivAt_exp x).sub_const 1
+  have h := ((((hasDerivAt_id x).const_add 2).mul (hasDerivAt_exp x)).div (hd.pow 2)
+    (pow_ne_zero 2 hD)).neg.add
+    ((((hasDerivAt_id x).const_mul 2).mul ((hasDerivAt_exp x).pow 2)).div (hd.pow 3)
+      (pow_ne_zero 3 hD))
+  refine h.congr_deriv ?_
+  simp only [expRegulator₃, id, Pi.pow_apply, Pi.mul_apply]
+  field_simp
+  ring
+
+theorem deriv_expRegulator_of_pos {x : ℝ} (hx : 0 < x) :
+    deriv expRegulator x = expRegulator₁ x := by
+  have h : expRegulator =ᶠ[𝓝 x] fun x ↦ x / (exp x - 1) := by
+    filter_upwards [isOpen_Ioi.mem_nhds hx] with y hy
+    exact expRegulator_of_pos hy
+  rw [h.deriv_eq]
+  exact (hasDerivAt_expRegulator₀ hx).deriv
+
+theorem deriv_deriv_expRegulator_of_pos {x : ℝ} (hx : 0 < x) :
+    deriv (deriv expRegulator) x = expRegulator₂ x := by
+  have h : deriv expRegulator =ᶠ[𝓝 x] expRegulator₁ := by
+    filter_upwards [isOpen_Ioi.mem_nhds hx] with y hy
+    exact deriv_expRegulator_of_pos hy
+  rw [h.deriv_eq]
+  exact (hasDerivAt_expRegulator₁ hx).deriv
+
+theorem deriv_deriv_deriv_expRegulator_of_pos {x : ℝ} (hx : 0 < x) :
+    deriv (deriv (deriv expRegulator)) x = expRegulator₃ x := by
+  have h : deriv (deriv expRegulator) =ᶠ[𝓝 x] expRegulator₂ := by
+    filter_upwards [isOpen_Ioi.mem_nhds hx] with y hy
+    exact deriv_deriv_expRegulator_of_pos hy
+  rw [h.deriv_eq]
+  exact (hasDerivAt_expRegulator₂ hx).deriv
+
+/-- On `[1, ∞)`, `w`, `w'`, `w''`, `w'''` are at most `148 (1 + x) e^{-x}`: with
+`t = e^x / (e^x - 1) ≤ 2` and `u = 1 / (e^x - 1) ≤ 2 e^{-x}`,
+`w''' = -(3 + x) t u + (6 + 6x) t² u - 6x t³ u`, and similarly for the others. -/
+theorem abs_expRegulator_le_of_one_le {x : ℝ} (hx : 1 ≤ x) :
+    |x / (exp x - 1)| ≤ 148 * (1 + x) / exp x ∧ |expRegulator₁ x| ≤ 148 * (1 + x) / exp x ∧
+      |expRegulator₂ x| ≤ 148 * (1 + x) / exp x ∧ |expRegulator₃ x| ≤ 148 * (1 + x) / exp x := by
+  have hE2 : 2 ≤ exp x := by
+    have := add_one_le_exp x
+    linarith
+  have hE : 0 < exp x := exp_pos x
+  have hD : 0 < exp x - 1 := by linarith
+  set t := exp x / (exp x - 1) with ht
+  set u := 1 / (exp x - 1) with hu
+  have ht0 : 0 ≤ t := by positivity
+  have hu0 : 0 ≤ u := by positivity
+  have ht2 : t ≤ 2 := by
+    rw [ht, div_le_iff₀ hD]
+    linarith
+  have hu2 : u ≤ 2 / exp x := by
+    rw [hu, div_le_div_iff₀ hD hE]
+    linarith
+  have hx0 : 0 ≤ x := by linarith
+  have e₀ : x / (exp x - 1) = x * u := by rw [hu]; field_simp
+  have e₁ : expRegulator₁ x = u - x * t * u := by
+    rw [expRegulator₁, ht, hu]; field_simp
+  have e₂ : expRegulator₂ x = -((2 + x) * t * u) + 2 * x * t ^ 2 * u := by
+    rw [expRegulator₂, ht, hu]; field_simp
+  have e₃ : expRegulator₃ x =
+      -((3 + x) * t * u) + (6 + 6 * x) * t ^ 2 * u - 6 * x * t ^ 3 * u := by
+    rw [expRegulator₃, ht, hu]; field_simp
+  have key : 74 * (1 + x) * u ≤ 148 * (1 + x) / exp x := by
+    have := mul_le_mul_of_nonneg_left hu2 (by positivity : (0 : ℝ) ≤ 74 * (1 + x))
+    calc 74 * (1 + x) * u ≤ 74 * (1 + x) * (2 / exp x) := this
+      _ = 148 * (1 + x) / exp x := by ring
+  have ht' : t ^ 2 ≤ 4 := by nlinarith
+  have ht'' : t ^ 3 ≤ 8 := by nlinarith
+  have htu : t * u ≤ 2 * u := mul_le_mul_of_nonneg_right ht2 hu0
+  have ht2u : t ^ 2 * u ≤ 4 * u := mul_le_mul_of_nonneg_right ht' hu0
+  have ht3u : t ^ 3 * u ≤ 8 * u := mul_le_mul_of_nonneg_right ht'' hu0
+  have htu0 : 0 ≤ t * u := mul_nonneg ht0 hu0
+  have ht2u0 : 0 ≤ t ^ 2 * u := by positivity
+  have ht3u0 : 0 ≤ t ^ 3 * u := by positivity
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [e₀, abs_of_nonneg (by positivity)]
+    nlinarith
+  · rw [e₁]
+    refine (abs_sub _ _).trans ?_
+    rw [abs_of_nonneg hu0, abs_of_nonneg (by positivity)]
+    nlinarith
+  · rw [e₂]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_neg, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+    nlinarith
+  · rw [e₃]
+    refine (abs_sub _ _).trans ((add_le_add (abs_add_le _ _) le_rfl).trans ?_)
+    rw [abs_neg, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity),
+      abs_of_nonneg (by positivity)]
+    nlinarith
+
+/-- **The decay of `w` and of its first three derivatives**: `(1 + λ)³ |w^{(m)}(λ)| ≤ M` on
+`λ ≥ 0`, `m ≤ 3`. -/
+theorem exists_bound_expRegulator :
+    ∃ M, ∀ x, 0 ≤ x → (1 + x) ^ 3 * |expRegulator x| ≤ M ∧
+      (1 + x) ^ 3 * |deriv expRegulator x| ≤ M ∧
+      (1 + x) ^ 3 * |deriv (deriv expRegulator) x| ≤ M ∧
+      (1 + x) ^ 3 * |deriv (deriv (deriv expRegulator)) x| ≤ M := by
+  have h₀ : ContDiff ℝ ∞ expRegulator := contDiff_expRegulator
+  have h₁ : ContDiff ℝ ∞ (deriv expRegulator) := (contDiff_infty_iff_deriv.1 h₀).2
+  have h₂ : ContDiff ℝ ∞ (deriv (deriv expRegulator)) := (contDiff_infty_iff_deriv.1 h₁).2
+  have h₃ : ContDiff ℝ ∞ (deriv (deriv (deriv expRegulator))) :=
+    (contDiff_infty_iff_deriv.1 h₂).2
+  have hc (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) :
+      ∃ C, ∀ x ∈ Set.Icc (0 : ℝ) 1, ‖(1 + x) ^ 3 * |g x|‖ ≤ C :=
+    isCompact_Icc.exists_bound_of_continuousOn
+      (((by fun_prop : Continuous fun x : ℝ ↦ (1 + x) ^ 3).mul
+        hg.continuous.abs).continuousOn)
+  obtain ⟨C₀, hC₀⟩ := hc _ h₀
+  obtain ⟨C₁, hC₁⟩ := hc _ h₁
+  obtain ⟨C₂, hC₂⟩ := hc _ h₂
+  obtain ⟨C₃, hC₃⟩ := hc _ h₃
+  set B := 148 * (24 * exp 1)
+  have hfar (x : ℝ) (hx : 1 ≤ x) {y : ℝ} (hy : |y| ≤ 148 * (1 + x) / exp x) :
+      (1 + x) ^ 3 * |y| ≤ B := by
+    have hE : 0 < exp x := exp_pos x
+    have h4 : (1 + x) ^ 4 ≤ 24 * exp 1 * exp x := by
+      have := pow_div_factorial_le_exp (x := 1 + x) (by linarith) 4
+      rw [exp_add] at this
+      norm_num [Nat.factorial] at this
+      linarith
+    calc (1 + x) ^ 3 * |y| ≤ (1 + x) ^ 3 * (148 * (1 + x) / exp x) :=
+          mul_le_mul_of_nonneg_left hy (by positivity)
+      _ = 148 * (1 + x) ^ 4 / exp x := by ring
+      _ ≤ 148 * (24 * exp 1 * exp x) / exp x := by gcongr
+      _ = B := by field_simp; ring
+  refine ⟨max (max (max C₀ C₁) (max C₂ C₃)) B, fun x hx ↦ ?_⟩
+  rcases le_or_gt x 1 with h1 | h1
+  · have hm : x ∈ Set.Icc (0 : ℝ) 1 := ⟨hx, h1⟩
+    have n (C : ℝ) {z : ℝ} (hz : ‖z‖ ≤ C) : z ≤ C := (le_abs_self z).trans hz
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · exact (n _ (hC₀ x hm)).trans (by simp only [le_max_iff, le_refl, true_or])
+    · exact (n _ (hC₁ x hm)).trans (by simp only [le_max_iff, le_refl, true_or, or_true])
+    · exact (n _ (hC₂ x hm)).trans (by simp only [le_max_iff, le_refl, true_or, or_true])
+    · exact (n _ (hC₃ x hm)).trans (by simp only [le_max_iff, le_refl, true_or, or_true])
+  · have hp : 0 < x := by linarith
+    obtain ⟨a₀, a₁, a₂, a₃⟩ := abs_expRegulator_le_of_one_le h1.le
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [expRegulator_of_pos hp]
+      exact (hfar x h1.le a₀).trans (le_max_right _ _)
+    · rw [deriv_expRegulator_of_pos hp]
+      exact (hfar x h1.le a₁).trans (le_max_right _ _)
+    · rw [deriv_deriv_expRegulator_of_pos hp]
+      exact (hfar x h1.le a₂).trans (le_max_right _ _)
+    · rw [deriv_deriv_deriv_expRegulator_of_pos hp]
+      exact (hfar x h1.le a₃).trans (le_max_right _ _)
 
 end Real
 
@@ -351,33 +548,33 @@ theorem abs_sum_sum_sum_sum_le {f : ι → ι → ι → ι → ℝ} {M : ℝ}
     abs_sum_le_card_mul fun d ↦ h a b c d
   exact this.trans_eq (by ring)
 
-theorem abs_curvS_le {F B : ℝ} (hθ : ∀ a b, |θ a b| ≤ F) (hB₁ : ∀ a κ, |pderiv a ε κ| ≤ B)
-    (hB₂ : ∀ a c κ, |pderiv c (pderiv a ε) κ| ≤ B) (κ : ι → ℝ) :
+theorem abs_curvS_le {F B : ℝ} (hθ : ∀ a b, |θ a b| ≤ F) {κ : ι → ℝ}
+    (hB₁ : ∀ a, |pderiv a ε κ| ≤ B) (hB₂ : ∀ a c, |pderiv c (pderiv a ε) κ| ≤ B) :
     |curvS θ ε κ| ≤ (Fintype.card ι : ℝ) ^ 4 * (F ^ 2 * B ^ 3) := by
   refine abs_sum_sum_sum_sum_le fun a b c d ↦ ?_
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hB₁ a κ)
+  have hB : 0 ≤ B := (abs_nonneg _).trans (hB₁ a)
   have hF : 0 ≤ F := (abs_nonneg _).trans (hθ a b)
   calc |θ a b * θ c d * pderiv c (pderiv a ε) κ * (pderiv b ε κ * pderiv d ε κ)|
       = |θ a b| * |θ c d| * |pderiv c (pderiv a ε) κ| * (|pderiv b ε κ| * |pderiv d ε κ|) := by
         simp only [abs_mul]
     _ ≤ F * F * B * (B * B) :=
-        mul_le_mul (mul_le_mul (mul_le_mul (hθ a b) (hθ c d) (abs_nonneg _) hF) (hB₂ a c κ)
-          (abs_nonneg _) (mul_nonneg hF hF)) (mul_le_mul (hB₁ b κ) (hB₁ d κ) (abs_nonneg _) hB)
+        mul_le_mul (mul_le_mul (mul_le_mul (hθ a b) (hθ c d) (abs_nonneg _) hF) (hB₂ a c)
+          (abs_nonneg _) (mul_nonneg hF hF)) (mul_le_mul (hB₁ b) (hB₁ d) (abs_nonneg _) hB)
           (by positivity) (mul_nonneg (mul_nonneg hF hF) hB)
     _ = F ^ 2 * B ^ 3 := by ring
 
-theorem abs_curvR_le {F B : ℝ} (hθ : ∀ a b, |θ a b| ≤ F)
-    (hB₂ : ∀ a c κ, |pderiv c (pderiv a ε) κ| ≤ B) (κ : ι → ℝ) :
+theorem abs_curvR_le {F B : ℝ} (hθ : ∀ a b, |θ a b| ≤ F) {κ : ι → ℝ}
+    (hB₂ : ∀ a c, |pderiv c (pderiv a ε) κ| ≤ B) :
     |curvR θ ε κ| ≤ (Fintype.card ι : ℝ) ^ 4 * (F ^ 2 * B ^ 2) := by
   refine abs_sum_sum_sum_sum_le fun a b c d ↦ ?_
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hB₂ a c κ)
+  have hB : 0 ≤ B := (abs_nonneg _).trans (hB₂ a c)
   have hF : 0 ≤ F := (abs_nonneg _).trans (hθ a b)
   calc |θ a b * θ c d * pderiv c (pderiv a ε) κ * pderiv d (pderiv b ε) κ|
       = |θ a b| * |θ c d| * |pderiv c (pderiv a ε) κ| * |pderiv d (pderiv b ε) κ| := by
         simp only [abs_mul]
     _ ≤ F * F * B * B :=
-        mul_le_mul (mul_le_mul (mul_le_mul (hθ a b) (hθ c d) (abs_nonneg _) hF) (hB₂ a c κ)
-          (abs_nonneg _) (mul_nonneg hF hF)) (hB₂ b d κ) (abs_nonneg _)
+        mul_le_mul (mul_le_mul (mul_le_mul (hθ a b) (hθ c d) (abs_nonneg _) hF) (hB₂ a c)
+          (abs_nonneg _) (mul_nonneg hF hF)) (hB₂ b d) (abs_nonneg _)
           (mul_nonneg (mul_nonneg hF hF) hB)
     _ = F ^ 2 * B ^ 2 := by ring
 
@@ -404,186 +601,283 @@ theorem traceNorm_integral_le_of_norm_le {X : (ι → ℝ) → Matrix n n ℂ} (
     _ ≤ Fintype.card n * (c * w κ) := by gcongr; exact h κ
     _ = Fintype.card n * c * w κ := by ring
 
-/-- **The proper-time regulator is admissible** ([CA] Lemma proper-time (ii)). For a smooth
-periodic `ε ≥ 0` and a bound `C_H`, there are `C_v`, `C₁` such that for every phase `θ` and field
-strength `F ≥ |θ|`, and every smooth `H = ε + H₁ + H₂` bounded with weight `1 + ε` and constant
-`C_H`, the family `W̄ = w(H)_⋆` is admissible for `H` with weight `1 + ε`, `γ = ½` and constants
-`(C_v, C₁)`: (a1) is `ε + w(ε) ≥ ½(1 + ε)`; (a2) follows from the bounds of the smooth periodic
-symbols `w^{(m)}(ε)` and `∂ε`, `∂²ε`, with `‖H₁‖² ≤ C_H² F² (1 + sup ε) (1 + ε)`; (a3) from (a2)
-and `‖·‖₁ ≤ n ‖·‖`. The constants depend on `ε`, `C_H`, `d` and the fibre dimension `n` only. -/
-theorem exists_isAdmissible_properTimeRegulator {ε : (ι → ℝ) → ℝ} (hε : ContDiff ℝ ∞ ε)
-    (hεp : IsPeriodic ε) (hε0 : ∀ κ, 0 ≤ ε κ) (CH : ℝ) :
-    ∃ Cv C₁ : ℝ, ∀ (θ : ι → ι → ℝ) (F : ℝ) (H₁ H₂ : (ι → ℝ) → Matrix n n ℂ), 0 ≤ F →
+/-- **The proper-time regulator is admissible** ([CA] Lemma proper-time (ii)), **with constants
+independent of `ε`**. For every `C_H` there are `C_v`, `C₁` such that: for every smooth `ε ≥ 0`
+with `|∂ε|, |∂²ε| ≤ C_H (1 + ε)`, every phase `θ` and field strength `F ≥ |θ|`, and every smooth
+`H = ε + H₁ + H₂` bounded with weight `1 + ε` and constant `C_H`, the family `W̄ = w(H)_⋆` is
+admissible for `H` with weight `1 + ε`, `γ = ½` and constants `(C_v, C₁)`. (a1) is
+`ε + w(ε) ≥ ½(1 + ε)`; (a2) follows from the decay `(1 + λ)³ |w^{(m)}(λ)| ≤ M`
+(`Real.exists_bound_expRegulator`), which absorbs every power of `1 + ε` produced by the
+derivatives of `ε` and by `H₁²`; (a3) from (a2) and `‖·‖₁ ≤ n ‖·‖`. The constants depend only on
+`C_H`, `d` and the fibre dimension `n`: for the lattice Laplacian at spacing `η`, whose symbol
+obeys `|∂ε_η| ≤ 2 (1 + ε_η)`, `|∂² ε_η| ≤ 2`, they do not depend on `η`. -/
+theorem exists_isAdmissible_properTimeRegulator (CH : ℝ) :
+    ∃ Cv C₁ : ℝ, ∀ (ε : (ι → ℝ) → ℝ) (θ : ι → ι → ℝ) (F : ℝ) (H₁ H₂ : (ι → ℝ) → Matrix n n ℂ),
+      ContDiff ℝ ∞ ε → (∀ κ, 0 ≤ ε κ) → (∀ κ a, |pderiv a ε κ| ≤ CH * (1 + ε κ)) →
+      (∀ κ a c, |pderiv c (pderiv a ε) κ| ≤ CH * (1 + ε κ)) → 0 ≤ F →
       (∀ a b, |θ a b| ≤ F) → ContDiff ℝ ∞ H₁ → ContDiff ℝ ∞ H₂ →
       (ofScalar ε H₁ H₂).Bounded (fun κ ↦ 1 + ε κ) F 1 CH →
       IsAdmissible (fun κ ↦ 1 + ε κ) F (1 / 2) Cv C₁ (ofScalar ε H₁ H₂)
         (properTimeRegulator θ ε H₁ H₂) := by
   classical
+  obtain ⟨M, hM⟩ := Real.exists_bound_expRegulator
+  have hM0 : 0 ≤ M := (mul_nonneg (by norm_num) (abs_nonneg _)).trans (hM 0 le_rfl).1
+  set d : ℝ := (Fintype.card ι : ℝ)
+  set Cv : ℝ := M * (1 + CH) ^ 3 * (1 + d ^ 4)
+  refine ⟨Cv, Fintype.card n * Cv, fun ε θ F H₁ H₂ hε hε0 hε₁ hε₂ hF hθ hH₁ hH₂ hHb ↦ ?_⟩
   set w : (ι → ℝ) → ℝ := fun κ ↦ 1 + ε κ with hw_def
   have hw1 (κ : ι → ℝ) : 1 ≤ w κ := le_add_of_nonneg_right (hε0 κ)
   have hw (κ : ι → ℝ) : 0 < w κ := zero_lt_one.trans_le (hw1 κ)
   have hwc : Continuous w := continuous_const.add hε.continuous
-  set f := Real.expRegulator with hf_def
-  have hf : ContDiff ℝ ∞ f := Real.contDiff_expRegulator
-  have hf₁ : ContDiff ℝ ∞ (deriv f) := (contDiff_infty_iff_deriv.1 hf).2
-  have hf₂ : ContDiff ℝ ∞ (deriv (deriv f)) := (contDiff_infty_iff_deriv.1 hf₁).2
-  have hf₃ : ContDiff ℝ ∞ (deriv (deriv (deriv f))) := (contDiff_infty_iff_deriv.1 hf₂).2
-  -- bounds of continuous periodic real functions
-  have hbd {g : (ι → ℝ) → ℝ} (hg : Continuous g) (hgp : IsPeriodic g) :
-      ∃ M, 0 ≤ M ∧ ∀ κ, |g κ| ≤ M := by
-    obtain ⟨M, hM⟩ := hgp.exists_bound hg
-    refine ⟨max M 0, le_max_right _ _, fun κ ↦ ?_⟩
-    have := hM κ
-    rw [Real.norm_eq_abs] at this
-    exact this.trans (le_max_left _ _)
-  have hper (g : ℝ → ℝ) : IsPeriodic fun κ ↦ g (ε κ) := fun a κ ↦ by simp only [hεp a κ]
-  obtain ⟨E, -, hE⟩ := hbd hε.continuous hεp
-  obtain ⟨M₁, hM₁0, hM₁⟩ : ∃ M, 0 ≤ M ∧ ∀ κ, |deriv f (ε κ)| ≤ M :=
-    hbd (hf₁.continuous.comp hε.continuous) (hper _)
-  obtain ⟨M₂, hM₂0, hM₂⟩ : ∃ M, 0 ≤ M ∧ ∀ κ, |deriv (deriv f) (ε κ)| ≤ M :=
-    hbd (hf₂.continuous.comp hε.continuous) (hper _)
-  obtain ⟨M₃, hM₃0, hM₃⟩ : ∃ M, 0 ≤ M ∧ ∀ κ, |deriv (deriv (deriv f)) (ε κ)| ≤ M :=
-    hbd (hf₃.continuous.comp hε.continuous) (hper _)
-  choose B₁ hB₁0 hB₁ using fun a ↦ hbd (contDiff_pderiv hε a).continuous (hεp.pderiv a)
-  choose B₂ hB₂0 hB₂ using fun a c ↦
-    hbd (contDiff_pderiv (contDiff_pderiv hε a) c).continuous ((hεp.pderiv a).pderiv c)
-  set B := ∑ a, B₁ a + ∑ a, ∑ c, B₂ a c
-  have hB₁' (a : ι) (κ : ι → ℝ) : |pderiv a ε κ| ≤ B :=
-    (hB₁ a κ).trans ((Finset.single_le_sum (fun b _ ↦ hB₁0 b) (Finset.mem_univ a)).trans
-      (le_add_of_nonneg_right (Finset.sum_nonneg fun b _ ↦ Finset.sum_nonneg fun c _ ↦
-        hB₂0 b c)))
-  have hB₂' (a c : ι) (κ : ι → ℝ) : |pderiv c (pderiv a ε) κ| ≤ B :=
-    (hB₂ a c κ).trans (((Finset.single_le_sum (fun b _ ↦ hB₂0 a b) (Finset.mem_univ c)).trans
-      (Finset.single_le_sum (fun b _ ↦ Finset.sum_nonneg fun c _ ↦ hB₂0 b c)
-        (Finset.mem_univ a))).trans
-      (le_add_of_nonneg_left (Finset.sum_nonneg fun b _ ↦ hB₁0 b)))
-  have hB0 : 0 ≤ B := add_nonneg (Finset.sum_nonneg fun b _ ↦ hB₁0 b)
-    (Finset.sum_nonneg fun b _ ↦ Finset.sum_nonneg fun c _ ↦ hB₂0 b c)
-  -- the matrix symbols `w(ε) 1` and `w'(ε) 1`
-  have hof {g : (ι → ℝ) → ℝ} (hg : ContDiff ℝ ∞ g) : ContDiff ℝ ∞ fun κ ↦ (g κ : ℂ) :=
-    ofRealCLM.contDiff.comp hg
-  set Y₀ : (ι → ℝ) → Matrix n n ℂ := fun κ ↦ (f (ε κ) : ℂ) • 1
-  set Y₁ : (ι → ℝ) → Matrix n n ℂ := fun κ ↦ ((deriv f (ε κ) : ℝ) : ℂ) • 1
-  have hY₀ : ContDiff ℝ ∞ Y₀ := (hof (hf.comp hε)).smul contDiff_const
-  have hY₁ : ContDiff ℝ ∞ Y₁ := (hof (hf₁.comp hε)).smul contDiff_const
-  obtain ⟨D₀, hD₀0, hD₀⟩ := exists_derivBound_of_periodic hw 2 hY₀
-    (fun a κ ↦ by simp only [Y₀, hεp a κ])
-  obtain ⟨D₁, hD₁0, hD₁⟩ := exists_derivBound_of_periodic hw 1 hY₁
-    (fun a κ ↦ by simp only [Y₁, hεp a κ])
-  set d : ℝ := (Fintype.card ι : ℝ)
-  set K : ℝ := 1 / 2 * (M₃ / 3 * (d ^ 4 * B ^ 3) + M₂ / 2 * (d ^ 4 * B ^ 2))
-  have hK0 : 0 ≤ K := by positivity
-  set X₂ : ℝ := M₁ * CH + M₂ * CH ^ 2 * (1 + E) + K
-  set Cv : ℝ := D₀ + 2 * D₁ * CH + X₂
-  refine ⟨Cv, Fintype.card n * Cv, fun θ F H₁ H₂ hF hθ hH₁ hH₂ hHb ↦ ?_⟩
   obtain ⟨hHb₀, hHb₁, hHb₂⟩ := hHb
   have hCH : 0 ≤ CH := hHb₀.nonneg hw
-  have hE0 : 0 ≤ E := (abs_nonneg _).trans (hE 0)
-  have hX₂ : 0 ≤ X₂ := by positivity
-  have hDC : 0 ≤ 2 * D₁ * CH := by positivity
-  have hCv₀ : D₀ ≤ Cv := by linarith
-  have hCv₁ : 2 * D₁ * CH ≤ Cv := by linarith
-  have hCv₂ : X₂ ≤ Cv := by linarith
+  have hd : 0 ≤ d := Nat.cast_nonneg _
+  have hd4 : 0 ≤ d ^ 4 := pow_nonneg hd 4
+  -- the derivatives of `w` at `ε κ`, with the powers of `1 + ε κ` they absorb
+  have pw (κ : ι → ℝ) {y : ℝ} (k : ℕ) (hk : k ≤ 3) (h : (1 + ε κ) ^ 3 * |y| ≤ M) :
+      (1 + ε κ) ^ k * |y| ≤ M :=
+    le_trans (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (hw1 κ) hk) (abs_nonneg _)) h
+  have m₀ (κ : ι → ℝ) : |Real.expRegulator (ε κ)| ≤ M := by
+    simpa using pw κ 0 (by norm_num) (hM (ε κ) (hε0 κ)).1
+  have m₁ (κ : ι → ℝ) : |deriv Real.expRegulator (ε κ)| ≤ M := by
+    simpa using pw κ 0 (by norm_num) (hM (ε κ) (hε0 κ)).2.1
+  have m₁' (κ : ι → ℝ) : (1 + ε κ) * |deriv Real.expRegulator (ε κ)| ≤ M := by
+    simpa using pw κ 1 (by norm_num) (hM (ε κ) (hε0 κ)).2.1
+  have m₂' (κ : ι → ℝ) : (1 + ε κ) * |deriv (deriv Real.expRegulator) (ε κ)| ≤ M := by
+    simpa using pw κ 1 (by norm_num) (hM (ε κ) (hε0 κ)).2.2.1
+  have m₂'' (κ : ι → ℝ) : (1 + ε κ) ^ 2 * |deriv (deriv Real.expRegulator) (ε κ)| ≤ M :=
+    pw κ 2 (by norm_num) (hM (ε κ) (hε0 κ)).2.2.1
+  have m₃ (κ : ι → ℝ) :
+      (1 + ε κ) ^ 3 * |deriv (deriv (deriv Real.expRegulator)) (ε κ)| ≤ M :=
+    (hM (ε κ) (hε0 κ)).2.2.2
+  have hεd (κ : ι → ℝ) (a : ι) : LineDifferentiableAt ℝ ε κ (Pi.single a 1) :=
+    (differentiableAt_of_contDiff hε κ).lineDifferentiableAt
+  have hεd' (κ : ι → ℝ) (a c : ι) :
+      LineDifferentiableAt ℝ (pderiv a ε) κ (Pi.single c 1) :=
+    (differentiableAt_of_contDiff (contDiff_pderiv hε a) κ).lineDifferentiableAt
+  have hφ := Jet3.hasDerivs_ofFun Real.contDiff_expRegulator (Set.range ε)
+  have hone : ‖(1 : Matrix n n ℂ)‖ ≤ 1 := Matrix.l2_opNorm_one_le
+  have nsmul1 (x : ℝ) : ‖((x : ℝ) : ℂ) • (1 : Matrix n n ℂ)‖ ≤ |x| := by
+    refine (norm_smul_le _ _).trans ?_
+    rw [Complex.norm_real, Real.norm_eq_abs]
+    exact mul_le_of_le_one_right (abs_nonneg _) hone
+  have hpoly₀ : 1 + CH + CH ^ 2 ≤ (1 + CH) ^ 3 * (1 + d ^ 4) := by
+    have h1 : 1 + CH + CH ^ 2 ≤ (1 + CH) ^ 3 := by
+      nlinarith [sq_nonneg CH, mul_nonneg hCH (sq_nonneg CH)]
+    have h2 : (1 + CH) ^ 3 ≤ (1 + CH) ^ 3 * (1 + d ^ 4) :=
+      le_mul_of_one_le_right (by positivity) (by linarith)
+    linarith
+  have hCv₀ : M * (1 + CH + CH ^ 2) ≤ Cv := by
+    calc M * (1 + CH + CH ^ 2) ≤ M * ((1 + CH) ^ 3 * (1 + d ^ 4)) :=
+          mul_le_mul_of_nonneg_left hpoly₀ hM0
+      _ = Cv := by ring
+  have hMCH : M * CH ≤ Cv := le_trans (by nlinarith [sq_nonneg CH]) hCv₀
+  have hMCH2 : M * CH + M * CH ^ 2 ≤ Cv := le_trans (by nlinarith [sq_nonneg CH]) hCv₀
+  have hM1 : M ≤ Cv := le_trans (by nlinarith [sq_nonneg CH]) hCv₀
   set W := properTimeRegulator θ ε H₁ H₂
   have hWs : W.Smooth := smooth_properTimeRegulator hε hH₁ hH₂
-  -- (a2)
-  have hb₀ : DerivBound w 1 2 Cv W.c₀ :=
-    ((hD₀.mono_zpow hw1 hD₀0 zero_le_one).mono hw hCv₀)
+  -- (a2), degree zero
+  have hb₀ : DerivBound w 1 2 Cv W.c₀ := by
+    refine ⟨fun κ ↦ ?_, fun a ↦ ⟨fun κ ↦ ?_, fun c κ ↦ ?_⟩⟩
+    · rw [zpow_one]
+      change ‖((Real.expRegulator (ε κ) : ℝ) : ℂ) • (1 : Matrix n n ℂ)‖ ≤ Cv * w κ
+      refine (nsmul1 _).trans ((m₀ κ).trans ?_)
+      exact hM1.trans (le_mul_of_one_le_right ((hM0.trans hM1)) (hw1 κ))
+    · rw [zpow_one]
+      have e : pderiv a W.c₀ κ = (((deriv Real.expRegulator (ε κ) * pderiv a ε κ : ℝ) : ℂ) •
+          (1 : Matrix n n ℂ)) :=
+        pderiv_eq (hasLineDerivAt_funCalc_c₀ (hφ _ ⟨κ, rfl⟩).1 (hεd κ a))
+      rw [e]
+      refine (nsmul1 _).trans ?_
+      rw [abs_mul]
+      calc |deriv Real.expRegulator (ε κ)| * |pderiv a ε κ|
+          ≤ |deriv Real.expRegulator (ε κ)| * (CH * (1 + ε κ)) :=
+            mul_le_mul_of_nonneg_left (hε₁ κ a) (abs_nonneg _)
+        _ = (1 + ε κ) * |deriv Real.expRegulator (ε κ)| * CH := by ring
+        _ ≤ M * CH := mul_le_mul_of_nonneg_right (m₁' κ) hCH
+        _ ≤ Cv := hMCH
+        _ ≤ Cv * w κ := le_mul_of_one_le_right (hM0.trans hM1) (hw1 κ)
+    · rw [zpow_one]
+      have e : pderiv c (pderiv a W.c₀) κ =
+          (((deriv (deriv Real.expRegulator) (ε κ) * pderiv c ε κ * pderiv a ε κ +
+            deriv Real.expRegulator (ε κ) * pderiv c (pderiv a ε) κ : ℝ) : ℂ) •
+              (1 : Matrix n n ℂ)) :=
+        partial_partial_funCalc_c₀ (θ := θ) (H₁ := H₁) (H₂ := H₂) hφ hεd hεd' κ a c
+      rw [e]
+      refine (nsmul1 _).trans ((abs_add_le _ _).trans ?_)
+      rw [abs_mul, abs_mul, abs_mul]
+      have t₂ : |deriv (deriv Real.expRegulator) (ε κ)| * |pderiv c ε κ| * |pderiv a ε κ| ≤
+          M * CH ^ 2 := by
+        calc |deriv (deriv Real.expRegulator) (ε κ)| * |pderiv c ε κ| * |pderiv a ε κ|
+            ≤ |deriv (deriv Real.expRegulator) (ε κ)| * (CH * (1 + ε κ)) *
+                (CH * (1 + ε κ)) :=
+              mul_le_mul (mul_le_mul_of_nonneg_left (hε₁ κ c) (abs_nonneg _)) (hε₁ κ a)
+                (abs_nonneg _)
+                (mul_nonneg (abs_nonneg _) (mul_nonneg hCH (hw κ).le))
+          _ = (1 + ε κ) ^ 2 * |deriv (deriv Real.expRegulator) (ε κ)| * CH ^ 2 := by ring
+          _ ≤ M * CH ^ 2 := mul_le_mul_of_nonneg_right (m₂'' κ) (sq_nonneg CH)
+      have t₁ : |deriv Real.expRegulator (ε κ)| * |pderiv c (pderiv a ε) κ| ≤ M * CH := by
+        calc |deriv Real.expRegulator (ε κ)| * |pderiv c (pderiv a ε) κ|
+            ≤ |deriv Real.expRegulator (ε κ)| * (CH * (1 + ε κ)) :=
+              mul_le_mul_of_nonneg_left (hε₂ κ a c) (abs_nonneg _)
+          _ = (1 + ε κ) * |deriv Real.expRegulator (ε κ)| * CH := by ring
+          _ ≤ M * CH := mul_le_mul_of_nonneg_right (m₁' κ) hCH
+      calc _ ≤ M * CH ^ 2 + M * CH := add_le_add t₂ t₁
+        _ ≤ Cv := by linarith
+        _ ≤ Cv * w κ := le_mul_of_one_le_right (hM0.trans hM1) (hw1 κ)
+  have hH₁κ (κ : ι → ℝ) : ‖H₁ κ‖ ≤ CH * F * w κ := by
+    have := hHb₁.le κ
+    rwa [zpow_one] at this
+  have hH₂κ (κ : ι → ℝ) : ‖H₂ κ‖ ≤ CH * F ^ 2 * w κ := by
+    have := hHb₂.le κ
+    rwa [zpow_one] at this
+  -- (a2), degree one
   have hb₁ : DerivBound w 1 1 (Cv * F) W.c₁ := by
-    have h := DerivBound.mul hw hY₁ hH₁ (k₁ := 0) (k₂ := 1) (k := 1) (by norm_num) hD₁ hHb₁
-    have e : W.c₁ = fun κ ↦ Y₁ κ * H₁ κ := funext fun κ ↦ by
-      simp [W, properTimeRegulator, funCalc, Jet3.ofFun, Y₁, ← hf_def]
-    rw [e]
-    refine h.mono hw ?_
-    calc 2 ^ 1 * (D₁ * (CH * F)) = (2 * D₁ * CH) * F := by ring
-      _ ≤ Cv * F := by gcongr
-  have hT (κ : ι → ℝ) : |curvatureTerm θ ε (Jet3.ofFun f) κ| ≤ K * F ^ 2 := by
-    have hS := abs_curvS_le hθ hB₁' hB₂' κ
-    have hR := abs_curvR_le hθ hB₂' κ
-    calc |curvatureTerm θ ε (Jet3.ofFun f) κ|
-        = 1 / 2 * |deriv (deriv (deriv f)) (ε κ) / 3 * curvS θ ε κ +
-            deriv (deriv f) (ε κ) / 2 * curvR θ ε κ| := by
-          rw [curvatureTerm, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-          rfl
-      _ ≤ 1 / 2 * (|deriv (deriv (deriv f)) (ε κ)| / 3 * |curvS θ ε κ| +
-            |deriv (deriv f) (ε κ)| / 2 * |curvR θ ε κ|) := by
-          gcongr
-          refine (abs_add_le _ _).trans (le_of_eq ?_)
-          rw [abs_mul, abs_mul, abs_div, abs_div]
-          norm_num
-      _ ≤ 1 / 2 * (M₃ / 3 * (d ^ 4 * (F ^ 2 * B ^ 3)) + M₂ / 2 * (d ^ 4 * (F ^ 2 * B ^ 2))) := by
-          gcongr
-          · exact hM₃ κ
-          · exact hM₂ κ
-      _ = K * F ^ 2 := by ring
+    refine ⟨fun κ ↦ ?_, fun a κ ↦ ?_⟩
+    · rw [zpow_one]
+      change ‖((deriv Real.expRegulator (ε κ) : ℝ) : ℂ) • H₁ κ‖ ≤ _
+      refine (norm_smul_le _ _).trans ?_
+      rw [Complex.norm_real, Real.norm_eq_abs]
+      calc |deriv Real.expRegulator (ε κ)| * ‖H₁ κ‖ ≤ M * (CH * F * w κ) :=
+            mul_le_mul (m₁ κ) (hH₁κ κ) (norm_nonneg _) hM0
+        _ = M * CH * (F * w κ) := by ring
+        _ ≤ Cv * (F * w κ) := mul_le_mul_of_nonneg_right hMCH (mul_nonneg hF (hw κ).le)
+        _ = Cv * F * w κ := by ring
+    · rw [zpow_one]
+      have e : pderiv a W.c₁ κ = ((deriv Real.expRegulator (ε κ) : ℝ) : ℂ) • pderiv a H₁ κ +
+          ((deriv (deriv Real.expRegulator) (ε κ) * pderiv a ε κ : ℝ) : ℂ) • H₁ κ :=
+        pderiv_eq (hasLineDerivAt_funCalc_c₁ (θ := θ) (H₂ := H₂)
+          (hφ _ ⟨κ, rfl⟩).2.1 (hεd κ a)
+          ((differentiableAt_of_contDiff hH₁ κ).lineDifferentiableAt))
+      rw [e]
+      have hdH : ‖pderiv a H₁ κ‖ ≤ CH * F * w κ := by
+        have := (hHb₁.2 a).le κ
+        rwa [zpow_one] at this
+      refine (norm_add_le _ _).trans ((add_le_add (norm_smul_le _ _) (norm_smul_le _ _)).trans ?_)
+      rw [Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
+      have t₁ : |deriv Real.expRegulator (ε κ)| * ‖pderiv a H₁ κ‖ ≤ M * CH * (F * w κ) := by
+        calc |deriv Real.expRegulator (ε κ)| * ‖pderiv a H₁ κ‖ ≤ M * (CH * F * w κ) :=
+              mul_le_mul (m₁ κ) hdH (norm_nonneg _) hM0
+          _ = M * CH * (F * w κ) := by ring
+      have t₂ : |deriv (deriv Real.expRegulator) (ε κ)| * |pderiv a ε κ| * ‖H₁ κ‖ ≤
+          M * CH ^ 2 * (F * w κ) := by
+        calc |deriv (deriv Real.expRegulator) (ε κ)| * |pderiv a ε κ| * ‖H₁ κ‖
+            ≤ |deriv (deriv Real.expRegulator) (ε κ)| * (CH * (1 + ε κ)) * (CH * F * w κ) :=
+              mul_le_mul (mul_le_mul_of_nonneg_left (hε₁ κ a) (abs_nonneg _)) (hH₁κ κ)
+                (norm_nonneg _)
+                (mul_nonneg (abs_nonneg _) (mul_nonneg hCH (hw κ).le))
+          _ = (1 + ε κ) * |deriv (deriv Real.expRegulator) (ε κ)| * (CH ^ 2 * (F * w κ)) := by
+              ring
+          _ ≤ M * (CH ^ 2 * (F * w κ)) :=
+              mul_le_mul_of_nonneg_right (m₂' κ) (by positivity [hw κ])
+          _ = M * CH ^ 2 * (F * w κ) := by ring
+      have hX : 0 ≤ F * w κ := mul_nonneg hF (hw κ).le
+      calc _ ≤ M * CH * (F * w κ) + M * CH ^ 2 * (F * w κ) := add_le_add t₁ t₂
+        _ = (M * CH + M * CH ^ 2) * (F * w κ) := by ring
+        _ ≤ Cv * (F * w κ) := mul_le_mul_of_nonneg_right hMCH2 hX
+        _ = Cv * F * w κ := by ring
+  -- (a2), degree two
   have hb₂ : DerivBound w 1 0 (Cv * F ^ 2) W.c₂ := by
     intro κ
-    have hH₁κ : ‖H₁ κ‖ ≤ CH * F * w κ := by
-      have := hHb₁.le κ
-      rw [zpow_one] at this
-      exact this
-    have hH₂κ : ‖H₂ κ‖ ≤ CH * F ^ 2 * w κ := by
-      have := hHb₂.le κ
-      rw [zpow_one] at this
-      exact this
-    have hww : w κ * w κ ≤ (1 + E) * w κ := by
-      have : w κ ≤ 1 + E := by
-        have := (le_abs_self (ε κ)).trans (hE κ)
-        simp only [w]
-        linarith
-      exact mul_le_mul_of_nonneg_right this (hw κ).le
-    have pa : ‖((deriv f (ε κ) : ℝ) : ℂ) • H₂ κ‖ ≤ M₁ * (CH * F ^ 2 * w κ) := by
+    set X := F ^ 2 * w κ with hX_def
+    have hX : 0 ≤ X := mul_nonneg (sq_nonneg F) (hw κ).le
+    have pa : ‖((deriv Real.expRegulator (ε κ) : ℝ) : ℂ) • H₂ κ‖ ≤ M * CH * X := by
       refine (norm_smul_le _ _).trans ?_
       rw [Complex.norm_real, Real.norm_eq_abs]
-      exact mul_le_mul (hM₁ κ) hH₂κ (norm_nonneg _) hM₁0
-    have pb : ‖((deriv (deriv f) (ε κ) / 2 : ℝ) : ℂ) • (H₁ κ * H₁ κ)‖ ≤
-        M₂ * ((CH * F * w κ) * (CH * F * w κ)) := by
+      calc |deriv Real.expRegulator (ε κ)| * ‖H₂ κ‖ ≤ M * (CH * F ^ 2 * w κ) :=
+            mul_le_mul (m₁ κ) (hH₂κ κ) (norm_nonneg _) hM0
+        _ = M * CH * X := by rw [hX_def]; ring
+    have pb : ‖((deriv (deriv Real.expRegulator) (ε κ) / 2 : ℝ) : ℂ) • (H₁ κ * H₁ κ)‖ ≤
+        M / 2 * CH ^ 2 * X := by
       refine (norm_smul_le _ _).trans ?_
       rw [Complex.norm_real, Real.norm_eq_abs, abs_div, abs_two]
-      refine mul_le_mul ?_ ((norm_mul_le _ _).trans
-        (mul_le_mul hH₁κ hH₁κ (norm_nonneg _) ((norm_nonneg _).trans hH₁κ))) (norm_nonneg _)
-        hM₂0
-      have := hM₂ κ
-      have := abs_nonneg (deriv (deriv f) (ε κ))
-      linarith
-    have pc : ‖(curvatureTerm θ ε (Jet3.ofFun f) κ : ℂ) • (1 : Matrix n n ℂ)‖ ≤ K * F ^ 2 := by
-      refine (norm_smul_le _ _).trans ?_
-      rw [Complex.norm_real, Real.norm_eq_abs]
-      calc |curvatureTerm θ ε (Jet3.ofFun f) κ| * ‖(1 : Matrix n n ℂ)‖
-          ≤ |curvatureTerm θ ε (Jet3.ofFun f) κ| * 1 :=
-            mul_le_mul_of_nonneg_left Matrix.l2_opNorm_one_le (abs_nonneg _)
-        _ ≤ K * F ^ 2 := by rw [mul_one]; exact hT κ
-    have e : W.c₂ κ = ((deriv f (ε κ) : ℝ) : ℂ) • H₂ κ +
-        ((deriv (deriv f) (ε κ) / 2 : ℝ) : ℂ) • (H₁ κ * H₁ κ) -
-        (curvatureTerm θ ε (Jet3.ofFun f) κ : ℂ) • 1 := rfl
+      have hHH : ‖H₁ κ * H₁ κ‖ ≤ (CH * F * w κ) * (CH * F * w κ) :=
+        (norm_mul_le _ _).trans
+          (mul_le_mul (hH₁κ κ) (hH₁κ κ) (norm_nonneg _) ((norm_nonneg _).trans (hH₁κ κ)))
+      calc |deriv (deriv Real.expRegulator) (ε κ)| / 2 * ‖H₁ κ * H₁ κ‖
+          ≤ |deriv (deriv Real.expRegulator) (ε κ)| / 2 * ((CH * F * w κ) * (CH * F * w κ)) :=
+            mul_le_mul_of_nonneg_left hHH (by positivity)
+        _ = (1 + ε κ) * |deriv (deriv Real.expRegulator) (ε κ)| * (CH ^ 2 * X / 2) := by
+            rw [hX_def]; simp only [w]; ring
+        _ ≤ M * (CH ^ 2 * X / 2) := mul_le_mul_of_nonneg_right (m₂' κ) (by positivity)
+        _ = M / 2 * CH ^ 2 * X := by ring
+    have hS := abs_curvS_le hθ (fun a ↦ hε₁ κ a) (fun a c ↦ hε₂ κ a c)
+    have hR := abs_curvR_le hθ (fun a c ↦ hε₂ κ a c)
+    have hT : |curvatureTerm θ ε (Jet3.ofFun Real.expRegulator) κ| ≤
+        M * d ^ 4 * (CH ^ 3 + CH ^ 2) * X := by
+      have hF2 : 0 ≤ F ^ 2 := sq_nonneg F
+      calc |curvatureTerm θ ε (Jet3.ofFun Real.expRegulator) κ|
+          = 1 / 2 * |deriv (deriv (deriv Real.expRegulator)) (ε κ) / 3 * curvS θ ε κ +
+              deriv (deriv Real.expRegulator) (ε κ) / 2 * curvR θ ε κ| := by
+            rw [curvatureTerm, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+            rfl
+        _ ≤ 1 / 2 * (|deriv (deriv (deriv Real.expRegulator)) (ε κ)| / 3 * |curvS θ ε κ| +
+              |deriv (deriv Real.expRegulator) (ε κ)| / 2 * |curvR θ ε κ|) := by
+            gcongr
+            refine (abs_add_le _ _).trans (le_of_eq ?_)
+            rw [abs_mul, abs_mul, abs_div, abs_div]
+            norm_num
+        _ ≤ 1 / 2 * (|deriv (deriv (deriv Real.expRegulator)) (ε κ)| / 3 *
+                (d ^ 4 * (F ^ 2 * (CH * (1 + ε κ)) ^ 3)) +
+              |deriv (deriv Real.expRegulator) (ε κ)| / 2 *
+                (d ^ 4 * (F ^ 2 * (CH * (1 + ε κ)) ^ 2))) := by
+            gcongr
+        _ = 1 / 6 * ((1 + ε κ) ^ 3 * |deriv (deriv (deriv Real.expRegulator)) (ε κ)|) *
+                (d ^ 4 * F ^ 2 * CH ^ 3) +
+              1 / 4 * ((1 + ε κ) ^ 2 * |deriv (deriv Real.expRegulator) (ε κ)|) *
+                (d ^ 4 * F ^ 2 * CH ^ 2) := by
+            ring
+        _ ≤ 1 / 6 * M * (d ^ 4 * F ^ 2 * CH ^ 3) + 1 / 4 * M * (d ^ 4 * F ^ 2 * CH ^ 2) := by
+            gcongr
+            · exact m₃ κ
+            · exact m₂'' κ
+        _ ≤ M * d ^ 4 * (CH ^ 3 + CH ^ 2) * F ^ 2 := by
+            have h3 : 0 ≤ M * (d ^ 4 * F ^ 2 * CH ^ 3) := by positivity
+            have h2 : 0 ≤ M * (d ^ 4 * F ^ 2 * CH ^ 2) := by positivity
+            nlinarith
+        _ ≤ M * d ^ 4 * (CH ^ 3 + CH ^ 2) * X := by
+            rw [hX_def, ← mul_assoc]
+            exact le_mul_of_one_le_right (by positivity) (hw1 κ)
+    have pc : ‖(curvatureTerm θ ε (Jet3.ofFun Real.expRegulator) κ : ℂ) •
+        (1 : Matrix n n ℂ)‖ ≤ M * d ^ 4 * (CH ^ 3 + CH ^ 2) * X :=
+      (nsmul1 _).trans hT
+    have e : W.c₂ κ = ((deriv Real.expRegulator (ε κ) : ℝ) : ℂ) • H₂ κ +
+        ((deriv (deriv Real.expRegulator) (ε κ) / 2 : ℝ) : ℂ) • (H₁ κ * H₁ κ) -
+        (curvatureTerm θ ε (Jet3.ofFun Real.expRegulator) κ : ℂ) • 1 := rfl
     rw [e, zpow_one]
-    have h1 : M₂ * CH ^ 2 * F ^ 2 * (w κ * w κ) ≤ M₂ * CH ^ 2 * F ^ 2 * ((1 + E) * w κ) :=
-      mul_le_mul_of_nonneg_left hww (by positivity)
-    have h2 : K * F ^ 2 * 1 ≤ K * F ^ 2 * w κ :=
-      mul_le_mul_of_nonneg_left (hw1 κ) (by positivity)
-    have h3 : X₂ * (F ^ 2 * w κ) ≤ Cv * (F ^ 2 * w κ) :=
-      mul_le_mul_of_nonneg_right hCv₂ (mul_nonneg (sq_nonneg F) (hw κ).le)
-    calc ‖_‖ ≤ ‖((deriv f (ε κ) : ℝ) : ℂ) • H₂ κ‖ +
-          ‖((deriv (deriv f) (ε κ) / 2 : ℝ) : ℂ) • (H₁ κ * H₁ κ)‖ +
-          ‖(curvatureTerm θ ε (Jet3.ofFun f) κ : ℂ) • (1 : Matrix n n ℂ)‖ :=
+    have hpoly : CH + CH ^ 2 / 2 + d ^ 4 * (CH ^ 3 + CH ^ 2) ≤
+        (1 + CH) ^ 3 * (1 + d ^ 4) := by
+      nlinarith [sq_nonneg CH, mul_nonneg hCH (sq_nonneg CH), mul_nonneg hd4 hCH,
+        mul_nonneg hd4 (sq_nonneg CH), mul_nonneg hd4 (mul_nonneg hCH (sq_nonneg CH))]
+    have hfin : (M * CH + M / 2 * CH ^ 2 + M * d ^ 4 * (CH ^ 3 + CH ^ 2)) * X ≤ Cv * X := by
+      refine mul_le_mul_of_nonneg_right ?_ hX
+      calc M * CH + M / 2 * CH ^ 2 + M * d ^ 4 * (CH ^ 3 + CH ^ 2)
+          = M * (CH + CH ^ 2 / 2 + d ^ 4 * (CH ^ 3 + CH ^ 2)) := by ring
+        _ ≤ M * ((1 + CH) ^ 3 * (1 + d ^ 4)) := mul_le_mul_of_nonneg_left hpoly hM0
+        _ = Cv := by ring
+    calc _ ≤ ‖((deriv Real.expRegulator (ε κ) : ℝ) : ℂ) • H₂ κ‖ +
+          ‖((deriv (deriv Real.expRegulator) (ε κ) / 2 : ℝ) : ℂ) • (H₁ κ * H₁ κ)‖ +
+          ‖(curvatureTerm θ ε (Jet3.ofFun Real.expRegulator) κ : ℂ) • (1 : Matrix n n ℂ)‖ :=
           (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
-      _ ≤ M₁ * (CH * F ^ 2 * w κ) + M₂ * ((CH * F * w κ) * (CH * F * w κ)) + K * F ^ 2 := by
-          gcongr
-      _ ≤ X₂ * (F ^ 2 * w κ) := by simp only [X₂]; nlinarith [h1, h2]
-      _ ≤ Cv * F ^ 2 * w κ := by linarith
-  have hbd' : W.Bounded w F 1 Cv := ⟨hb₀, hb₁, hb₂⟩
+      _ ≤ M * CH * X + M / 2 * CH ^ 2 * X + M * d ^ 4 * (CH ^ 3 + CH ^ 2) * X :=
+          add_le_add (add_le_add pa pb) pc
+      _ = (M * CH + M / 2 * CH ^ 2 + M * d ^ 4 * (CH ^ 3 + CH ^ 2)) * X := by ring
+      _ ≤ Cv * X := hfin
+      _ = Cv * F ^ 2 * w κ := by rw [hX_def]; ring
+  -- assembling
   refine
     { coercive := fun κ v ↦ ?_
-      bounded := hbd'
+      bounded := ⟨hb₀, hb₁, hb₂⟩
       traceNorm_c₀ := ?_
       traceNorm_c₁ := ?_
       traceNorm_c₂ := ?_ }
-  · have e : ((ofScalar ε H₁ H₂).c₀ κ + W.c₀ κ) *ᵥ v = ((ε κ + f (ε κ) : ℝ) : ℂ) • v := by
+  · have e : ((ofScalar ε H₁ H₂).c₀ κ + W.c₀ κ) *ᵥ v =
+        ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) • v := by
       funext i
       simp only [W, properTimeRegulator, ofScalar, funCalc, Jet3.ofFun, Matrix.mulVec,
         dotProduct, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         Pi.smul_apply]
-      simp [add_mul, Finset.sum_add_distrib, ← hf_def]
+      simp [add_mul, Finset.sum_add_distrib]
     rw [e, dotProduct_smul, smul_eq_mul, RCLike.re_to_complex, RCLike.re_to_complex,
       re_ofReal_mul]
     have h0 : 0 ≤ (Star.star v ⬝ᵥ v).re := by
