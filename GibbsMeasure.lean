@@ -1077,3 +1077,13 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauCentre
 public import GibbsMeasure.Model.SlabBerezin
 public import GibbsMeasure.Model.AbelianGauge.SlabChamber
 public import GibbsMeasure.Model.AbelianGauge.SlabKernelBound
+public import GibbsMeasure.Model.ChamberDirac.BlockedAccretive
+public import GibbsMeasure.Model.ChamberDirac.BlockedGauge
+public import GibbsMeasure.Model.ChamberDirac.BlockedHolder
+public import GibbsMeasure.Model.ChamberDirac.BlockedLevelZero
+public import GibbsMeasure.Model.ChamberDirac.BlockedParametrix
+public import GibbsMeasure.Model.ChamberDirac.BlockedRowNorm
+public import GibbsMeasure.Model.ChamberDirac.BlockedSmallField
+public import GibbsMeasure.Model.ChamberDirac.BlockedSupBound
+public import GibbsMeasure.Model.ChamberDirac.InteriorHolder
+public import GibbsMeasure.Model.LatticeGauge.CosCubePartition
