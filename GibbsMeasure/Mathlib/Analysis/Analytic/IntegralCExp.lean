@@ -7,6 +7,7 @@ Authors: Scott Armstrong, Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Analytic.UniformLimit
+public import GibbsMeasure.Mathlib.Analysis.Complex.RealAxis
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -152,5 +153,23 @@ theorem analyticOnNhd_integral_mul_exp {w : X → ℂ} (hw : Integrable w ν) {V
     exact hl.le
   refine (norm_integral_le_integral_norm _).trans (hterm l _ ?_ n).2
   gcongr
+
+/-- **Analytic continuation of an exponential-moment identity from real sources.**  An
+integrable weight and finitely many bounded measurable observables make the source integral
+entire.  Hence an identity with any other entire function that holds when all source coordinates
+are real holds for every complex source.
+
+This is the parameter-integral and identity-theorem step used when a real Gaussian translation
+has already proved the source-shift formula. -/
+theorem integral_mul_exp_sum_eq_of_eq_on_real {w : X → ℂ} (hw : Integrable w ν)
+    {V : ι → X → ℂ} (hVm : ∀ j, AEStronglyMeasurable (V j) ν) {C : ℝ}
+    (hC : ∀ j x, ‖V j x‖ ≤ C) {G : (ι → ℂ) → ℂ} (hG : Differentiable ℂ G)
+    (hreal : ∀ l : ι → ℂ, (∀ j, (l j).im = 0) →
+      (∫ x, w x * Complex.exp (∑ j, l j * V j x) ∂ν) = G l) :
+    (fun l : ι → ℂ ↦ ∫ x, w x * Complex.exp (∑ j, l j * V j x) ∂ν) = G := by
+  have hF : Differentiable ℂ
+      (fun l : ι → ℂ ↦ ∫ x, w x * Complex.exp (∑ j, l j * V j x) ∂ν) :=
+    fun l ↦ (analyticOnNhd_integral_mul_exp hw hVm hC l (Set.mem_univ l)).differentiableAt
+  exact Complex.eq_of_forall_re_apply_eq hF hG hreal
 
 end MeasureTheory

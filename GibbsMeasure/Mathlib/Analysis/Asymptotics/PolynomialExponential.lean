@@ -49,4 +49,25 @@ theorem exists_forall_ge_sum_mul_rpow_mul_exp_neg_le {ι : Type*} [Fintype ι]
   refine ⟨max V₀ 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun v hv ↦ ?_⟩
   exact hV₀ v ((le_max_left _ _).trans hv)
 
+/-- Every member of a finite family of polynomial-exponential tails is uniformly below its own
+positive budget on one common positive half-line. -/
+theorem exists_forall_ge_mul_rpow_mul_exp_neg_le {ι : Type*} [Finite ι]
+    (A d rate budget : ι → ℝ) (hrate : ∀ i, 0 < rate i)
+    (hbudget : ∀ i, 0 < budget i) :
+    ∃ V > 0, ∀ v ≥ V, ∀ i,
+      A i * v ^ d i * exp (-rate i * v) ≤ budget i := by
+  classical
+  let _ := Fintype.ofFinite ι
+  have hi : ∀ i, ∃ V > 0, ∀ v ≥ V,
+      A i * v ^ d i * exp (-rate i * v) ≤ budget i := fun i ↦ by
+    simpa using exists_forall_ge_sum_mul_rpow_mul_exp_neg_le
+      (fun _ : Unit ↦ A i) (fun _ ↦ d i) (fun _ ↦ rate i)
+      (fun _ ↦ hrate i) (hbudget i)
+  choose V hV htail using hi
+  refine ⟨max 1 (∑ i, V i), lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun v hv i ↦ ?_⟩
+  apply htail i v
+  have hVi : V i ≤ ∑ j, V j :=
+    Finset.single_le_sum (fun j _ ↦ (hV j).le) (Finset.mem_univ i)
+  exact hVi.trans ((le_max_right _ _).trans hv)
+
 end Real

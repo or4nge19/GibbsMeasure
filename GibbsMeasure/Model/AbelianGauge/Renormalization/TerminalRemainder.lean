@@ -5,6 +5,8 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Field.Basic
 
 /-!
@@ -39,5 +41,24 @@ theorem norm_terminalRemainder_le (Y : 𝕜) {a : 𝕜} (ha : a ≠ 0) {ε : ℝ
     (h : ‖Y - a‖ ≤ ε * ‖a‖) : ‖terminalRemainder Y a‖ ≤ ε := by
   rw [terminalRemainder, div_sub_one ha, norm_div, div_le_iff₀ (norm_pos_iff.2 ha)]
   exact h
+
+end AbelianGauge
+
+namespace AbelianGauge
+
+/-- If the normalized terminal integral is the exponential of an interaction `V`, the terminal
+remainder is exactly `exp V - 1`. -/
+theorem terminalRemainder_mul_exp (a V : ℂ) (ha : a ≠ 0) :
+    terminalRemainder (a * Complex.exp V) a = Complex.exp V - 1 := by
+  rw [terminalRemainder, mul_div_cancel_left₀ _ ha]
+
+/-- The analytic exponential construction gives the remainder estimate used in
+[TP1, Proposition 5.1] (`TPM1.tex`, lines 1824--1831): if `‖V‖ ≤ 1` and
+`2 ‖V‖ ≤ ε`, then the normalized remainder has norm at most `ε`. -/
+theorem norm_terminalRemainder_mul_exp_le (a V : ℂ) (ha : a ≠ 0) {ε : ℝ}
+    (hV : ‖V‖ ≤ 1) (hε : 2 * ‖V‖ ≤ ε) :
+    ‖terminalRemainder (a * Complex.exp V) a‖ ≤ ε := by
+  rw [terminalRemainder_mul_exp a V ha]
+  exact (Complex.norm_exp_sub_one_le hV).trans hε
 
 end AbelianGauge

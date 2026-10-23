@@ -18,7 +18,7 @@ gauge map `D`, the averaging `Q'` of the gauge parameters) define **the averagin
 regulated propagator `G`, T. Bałaban, CMP 99 (1985), 389, (3.24)–(3.27); that identity is not used
 here). All inverses are truncated `⋆`-inverses; the identities of the representation lemma are in
 `GibbsMeasure.Mathlib.Algebra.Star.ConditionalCovariance`, and `R` is the Landau projection of the
-averaged complex by `Matrix.landauProjectionOf_eq_one_sub` (`Model/LatticeGauge/LandauGreen`).
+averaged complex by `Matrix.landauProjectionOf_eq_one_sub` (`Model/LatticeGauge/LandauFormula`).
 
 * `traceNorm_sandwich_star_le`: **the trace norm of a coefficient of a truncated product that
   factors through a projection `P`** is at most `‖P‖₁ (2 + d²)² C D F^j` (`‖P‖₁ = rank P` for an
