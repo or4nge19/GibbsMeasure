@@ -79,7 +79,7 @@ theorem affineFamily_pairFamily {n α β : Type*} [Fintype α] [Fintype β]
     (a : LatticeLink (ι → ℤ) ι → ℝ) (s : ℝ) :
     LinkFamily.affineFamily (pairFamily v γ A z ζ C) a s =
       ∑ i, ∑ k, Finsupp.single (v i - v k)
-        (((∑ j, z j * exp (I * (s * chainPair ((γ i + ζ j - γ k).mapDomain (linkShift (v k)))
+        (((∑ j, z j * exp (I * (s * chainPair ((γ i + ζ j - γ k).mapDomain (linkTranslate (v k)))
           a))) * C i k) • ((A k)ᴴ * A i)) := by
   rw [LinkFamily.affineFamily, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -125,7 +125,7 @@ variable [LinearOrder ι]
 omit [LinearOrder ι] in
 theorem chainPair_loopChain_affineField {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b)
     (μ ν : ι) (x : ι → ℤ) :
-    chainPair ((loopChain μ ν).mapDomain (linkShift x)) (affineField f) = f μ ν := by
+    chainPair ((loopChain μ ν).mapDomain (linkTranslate x)) (affineField f) = f μ ν := by
   rw [chainPair_loopChain, affineField_site_add, affineField_site_add, affineField_unitVec,
     affineField_unitVec, hf μ ν]
   ring
@@ -136,9 +136,9 @@ omit [LinearOrder ι] in
 `a`, `θ_s = chargePhase q (s f)`, `F = f_{μν}` and `δ = (0, 0, 1, 1)`. -/
 theorem planeChain_phase {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (q s : ℝ) (μ ν : ι)
     (a b : Fin 4) :
-    s * (q * chainPair ((planeChain μ ν a).mapDomain (linkShift (plaquetteShift μ ν b)))
+    s * (q * chainPair ((planeChain μ ν a).mapDomain (linkTranslate (plaquetteShift μ ν b)))
         (affineField f) -
-      q * chainPair ((planeChain μ ν b).mapDomain (linkShift (plaquetteShift μ ν b)))
+      q * chainPair ((planeChain μ ν b).mapDomain (linkTranslate (plaquetteShift μ ν b)))
         (affineField f)) =
       chargePhase q (s • f) (-plaquetteShift μ ν b) (plaquetteShift μ ν a) +
         q * (s * f μ ν) * ((![0, 0, 1, 1] : Fin 4 → ℝ) a - (![0, 0, 1, 1] : Fin 4 → ℝ) b) := by
@@ -268,7 +268,7 @@ theorem affineFamily_herm_feynmanFamily (q c : ℝ) {f : ι → ι → ℝ}
     LinkFamily.affineFamily (feynmanFamily q c).herm (affineField f) s =
       hermK (feynmanRKernel q c (s • f)) := by
   rw [LinkFamily.affineFamily_herm (isCovariant_feynmanFamily q c) (fun a b ↦ f a b / 2)
-    (intPhase_self _ fun a b ↦ by rw [hf a b, neg_div]) (affineField_linkShift f) s,
+    (intPhase_self _ fun a b ↦ by rw [hf a b, neg_div]) (affineField_linkTranslate f) s,
     affineFamily_feynmanFamily q c hf s]
 
 /-- **The gluon heat Hessian kernel**: there is a kernel jet `J` of the Hermitian Feynman

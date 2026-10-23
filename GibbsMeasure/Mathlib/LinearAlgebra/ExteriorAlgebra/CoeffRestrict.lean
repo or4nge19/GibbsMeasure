@@ -12,7 +12,8 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WeightedNorm
 
 For a basis `b` of `M` indexed by a finite linearly ordered type, an element `x` of the Grassmann
 algebra is `∑ₛ xₛ bₛ` over the ordered monomials. Keeping the coefficients with `p s` is the linear
-**restriction** `coeffRestrict b p` (the part of given bidegree, for `p` a condition on the legs).
+**restriction** `coeffRestrict b p` (the part of given bidegree, for `p` a condition on the legs;
+`coeffRestrict_basis` on the basis monomials).
 The weighted coefficient norm is additive over the split `x = x|ₚ + (x - x|ₚ)`
 (`weightedCoeffNorm_coeffRestrict_add_sub`).
 
@@ -78,6 +79,17 @@ theorem repr_coeffRestrict (x : ExteriorAlgebra R M) (s : Finset I) :
     b.ExteriorAlgebra.repr (coeffRestrict b p x) s =
       if p s then b.ExteriorAlgebra.repr x s else 0 := by
   simp [coeffRestrict, Finsupp.filter_apply]
+
+theorem coeffRestrict_basis (T : Finset I) :
+    coeffRestrict b p (b.ExteriorAlgebra T) = if p T then b.ExteriorAlgebra T else 0 := by
+  apply b.ExteriorAlgebra.repr.injective
+  ext U
+  rw [repr_coeffRestrict, Basis.repr_self]
+  by_cases hU : U = T
+  · subst hU
+    by_cases hT : p U <;> simp [hT]
+  · have h0 : (Finsupp.single T (1 : R)) U = 0 := Finsupp.single_eq_of_ne hU
+    by_cases hT : p T <;> simp [hT, h0, Basis.repr_self]
 
 theorem algebraMapInv_coeffRestrict (hp : ¬ p ∅) (x : ExteriorAlgebra R M) :
     algebraMapInv (coeffRestrict b p x) = 0 := by

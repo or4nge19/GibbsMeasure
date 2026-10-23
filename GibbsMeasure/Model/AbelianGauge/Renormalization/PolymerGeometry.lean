@@ -8,6 +8,8 @@ module
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.FreeNet
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.TorusLogarithm
 
 /-!
 # Polymer geometry with the constants of the extraction step
@@ -53,10 +55,6 @@ noncomputable def count₀ : ℝ := Real.exp decay₀ / 36
 
 variable {N : ℕ}
 
-/-- The wall graph of the cubes of the torus `(ℤ/N)³`. -/
-abbrev wallGraph (N : ℕ) : SimpleGraph (Fin 3 → ZMod N) :=
-  addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))
-
 /-- **The linear size** `d_M(X)` of a set of cubes of the torus, in units of the cube side: the
 torus tree length (`EuclideanSpace.torusTreeLength`). -/
 noncomputable def size (N : ℕ) (X : Finset (Fin 3 → ZMod N)) : ℝ :=
@@ -67,7 +65,7 @@ theorem size_nonneg (X : Finset (Fin 3 → ZMod N)) : 0 ≤ size N X :=
 
 /-- **`d_M(X) ≤ |X|_M - 1`** for a wall-connected polymer ([RN1, eq:polymer-size-tree]). -/
 theorem size_le_card_sub_one {X : Finset (Fin 3 → ZMod N)}
-    (hX : ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected) :
+    (hX : ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected) :
     size N X ≤ X.card - 1 := by
   have h := torusTreeLength_add_one_le_card hX
   have htop : torusTreeLength N X ≠ ⊤ :=
@@ -81,7 +79,7 @@ theorem size_le_card_sub_one {X : Finset (Fin 3 → ZMod N)}
 /-- **`|X|_M ≤ c_X (d_M(X) + 1)`** for a wall-connected polymer ([RN1, eq:polymer-size-tree]),
 from `|X|_M ≤ 3³ (d_M(X) + 1)`. -/
 theorem card_le_sizeConst_mul {X : Finset (Fin 3 → ZMod N)}
-    (hX : ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected) :
+    (hX : ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected) :
     (X.card : ℝ) ≤ sizeConst * (size N X + 1) := by
   have h := card_le_three_pow_mul_toReal_torusTreeLength_add_one hX
   rw [Fintype.card_fin] at h
@@ -99,11 +97,13 @@ of wall-connected polymers containing a cube `q` has `∑_X e^{-κ d_M(X)} ≤ K
 sets with `n` cubes are lattice animals, at most `36^{n-1}` of them, and each has
 `d_M ≥ n/c_X - 1`. -/
 theorem sum_exp_neg_mul_size_le (q : Fin 3 → ZMod N) (𝒮 : Finset (Finset (Fin 3 → ZMod N)))
-    (h𝒮 : ∀ X ∈ 𝒮, q ∈ X ∧ ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected)
+    (h𝒮 : ∀ X ∈ 𝒮, q ∈ X ∧
+      ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected)
     {κ : ℝ} (hκ : decay₀ ≤ κ) :
     ∑ X ∈ 𝒮, Real.exp (-κ * size N X) ≤ count₀ := by
   classical
-  have h := SimpleGraph.sum_exp_neg_mul_le_of_card_le_of_lt_one (G := wallGraph N) (Δ := 6)
+  have h := SimpleGraph.sum_exp_neg_mul_le_of_card_le_of_lt_one
+    (G := cubeWallGraph (Fin 3) (ZMod N)) (Δ := 6)
     (by norm_num) (fun v ↦ (degree_addCayley_range_single_le v).trans_eq (by simp)) q 𝒮 h𝒮
     (size N) (c := sizeConst) (κ := κ) (r := 1 / 2) (by norm_num) (by norm_num)
     (fun X _ ↦ size_nonneg X) (fun X hX ↦ card_le_sizeConst_mul (h𝒮 X hX).2)
@@ -118,7 +118,7 @@ wall-connected polymers in `Y` have `∑_{X ⊆ Y} e^{-κ d_M(X)} ≤ K₀ |Y|_M
 theorem sum_exp_neg_mul_size_le_mul_card (Y : Finset (Fin 3 → ZMod N))
     (𝒮 : Finset (Finset (Fin 3 → ZMod N)))
     (h𝒮 : ∀ X ∈ 𝒮, X ⊆ Y ∧ X.Nonempty ∧
-      ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected)
+      ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected)
     {κ : ℝ} (hκ : decay₀ ≤ κ) :
     ∑ X ∈ 𝒮, Real.exp (-κ * size N X) ≤ count₀ * Y.card := by
   classical
@@ -136,16 +136,11 @@ theorem sum_exp_neg_mul_size_le_mul_card (Y : Finset (Fin 3 → ZMod N))
           (h𝒮 X (mem_filter.1 hX).1).2.2⟩) hκ
     _ = count₀ * Y.card := by rw [sum_const, nsmul_eq_mul, mul_comm]
 
-theorem torusTreeLength_ne_top {X : Finset (Fin 3 → ZMod N)}
-    (hX : ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected) :
-    torusTreeLength N X ≠ ⊤ :=
-  ne_top_of_le_ne_top (ENNReal.natCast_ne_top X.card)
-    (le_self_add.trans (torusTreeLength_add_one_le_card hX))
-
 /-- **Reblocking** ([RN1, eq:polymer-reblock-tree]): the blocks `X'` of side `L` met by a
 wall-connected polymer `X` have `L d_M(X') ≤ d_M(X)`. -/
 theorem mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N'] {X : Finset (Fin 3 → ZMod (L * N'))}
-    (hX : ((wallGraph (L * N')).induce (X : Set (Fin 3 → ZMod (L * N')))).Connected) :
+    (hX : ((cubeWallGraph (Fin 3) (ZMod (L * N'))).induce
+      (X : Set (Fin 3 → ZMod (L * N')))).Connected) :
     L * size N' (X.image (torusCoarse L N')) ≤ size (L * N') X := by
   have hL : (L : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne L
   have htop := torusTreeLength_ne_top hX
@@ -166,7 +161,7 @@ fine torus whose blocks of side `L` form `Y` have, for `κ' ≥ κ₀`,
 theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
     (Y : Finset (Fin 3 → ZMod N')) (𝒮 : Finset (Finset (Fin 3 → ZMod (L * N'))))
     (h𝒮 : ∀ X ∈ 𝒮, X.image (torusCoarse L N') = Y ∧
-      ((wallGraph (L * N')).induce (X : Set (Fin 3 → ZMod (L * N')))).Connected)
+      ((cubeWallGraph (Fin 3) (ZMod (L * N'))).induce (X : Set (Fin 3 → ZMod (L * N')))).Connected)
     {κ' : ℝ} (hκ' : decay₀ ≤ κ') :
     ∑ X ∈ 𝒮, Real.exp (-κ' * size (L * N') X) ≤
       sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀ - 1)) * size N' Y) := by
@@ -177,7 +172,7 @@ theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
   rcases 𝒮.eq_empty_or_nonempty with rfl | ⟨X₀, hX₀⟩
   · rw [sum_empty]
     exact mul_nonneg hc (Real.exp_pos _).le
-  have hY : ((wallGraph N').induce (Y : Set (Fin 3 → ZMod N'))).Connected := by
+  have hY : ((cubeWallGraph (Fin 3) (ZMod N')).induce (Y : Set (Fin 3 → ZMod N'))).Connected := by
     rw [← (h𝒮 X₀ hX₀).1]
     exact connected_induce_image_torusCoarse (h𝒮 X₀ hX₀).2
   have hL : (1 : ℝ) ≤ L := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
@@ -222,7 +217,7 @@ theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
 over nets that may leave the polymer): `d_free ≤ d_M ≤ 27 (d_free + 1) - 1` for a wall-connected
 polymer. -/
 theorem freeSize_le_size_and_size_le {X : Finset (Fin 3 → ZMod N)}
-    (hX : ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected) :
+    (hX : ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected) :
     (torusFreeTreeLength N X).toReal ≤ size N X ∧
       size N X + 1 ≤ 27 * ((torusFreeTreeLength N X).toReal + 1) := by
   have htop := torusTreeLength_ne_top hX
@@ -255,7 +250,8 @@ polymers of the torus with the linear size `d_M`: for `κ ≥ κ₀ = 54 log 72`
 `‖E₀(X)‖ ≤ B e^{-κ d_M(X)}` and `Vol(X) ≥ V₀` (`= M³`), `|ε_v(□)| ≤ K₀ B / V₀`. -/
 theorem norm_vacuumCounterterm_le_count₀ (hw : 0 ≤ w)
     {𝒮 : Finset (Finset (Fin 3 → ZMod N))}
-    (h𝒮 : ∀ X ∈ 𝒮, ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected) {ν : ℝ}
+    (h𝒮 : ∀ X ∈ 𝒮, ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected)
+    {ν : ℝ}
     (E₀ : Finset (Fin 3 → ZMod N) → ExteriorAlgebra ℂ (G → ℂ)) {V₀ B κ : ℝ} (hV₀ : 0 < V₀)
     (hvol : ∀ X ∈ 𝒮, V₀ ≤ polymerVolume cube ν X)
     (hB : ∀ X ∈ 𝒮, weightedCoeffNorm (Pi.basisFun ℂ G) w (E₀ X) ≤
@@ -271,7 +267,8 @@ theorem sum_norm_massCounterterm_le_count₀ (hψ : Function.Injective ψ)
     (hψb : Function.Injective ψb) (hdisj : ∀ a b, ψb a ≠ ψ b) (hw : 0 ≤ w) {h : ℝ}
     (hψw : ∀ a, w (ψ a) = h) (hψbw : ∀ a, w (ψb a) = h) (hh : 0 < h)
     {𝒮 : Finset (Finset (Fin 3 → ZMod N))}
-    (h𝒮 : ∀ X ∈ 𝒮, ((wallGraph N).induce (X : Set (Fin 3 → ZMod N))).Connected) {ν : ℝ}
+    (h𝒮 : ∀ X ∈ 𝒮, ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected)
+    {ν : ℝ}
     (hν : 0 < ν) (σ : Finset (Fin 3 → ZMod N) → V → ℂ) (hσ : ∀ X v, ‖σ X v‖ = 1)
     (E₀ : Finset (Fin 3 → ZMod N) → ExteriorAlgebra ℂ (G → ℂ))
     (hne : ∀ X ∈ 𝒮, (sitesOver cube X).Nonempty) {V₀ B κ : ℝ} (hV₀ : 0 < V₀)

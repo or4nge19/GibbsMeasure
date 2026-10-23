@@ -42,10 +42,6 @@ section Generators
 
 variable {X A : Type*} [CStarAlgebra A] [AddGroup X] (e : ι → X) (W : LatticeLink X ι → unitary A)
 
-theorem unitaryConj_I_smul (u : unitary A) (z : A) :
-    unitaryConj u (I • z) = I • unitaryConj u z := by
-  simp only [unitaryConj_apply, smul_mul_assoc, mul_smul_comm]
-
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The background generators of the boundary of a square**: for the word
 `(μ, +), (ν, +), (μ, -), (ν, -)` from `x`, `zₐ = i Xₐ` with `X₀ = Y(x,μ)`,
@@ -133,11 +129,6 @@ noncomputable def sectorPhase (τ : n → ℝ) (f : ι → ι → ℝ) (p : Latt
     (j k : n) : ℂ :=
   (exp (I * ((τ j * f p.dir1 p.dir2 : ℝ) : ℂ)) + exp (-(I * ((τ k * f p.dir1 p.dir2 : ℝ) : ℂ)))) /
     2
-
-theorem isSelfAdjoint_unitaryConj {A : Type*} [CStarAlgebra A] (u : unitary A) {a : A}
-    (ha : IsSelfAdjoint a) : IsSelfAdjoint (unitaryConj u a) := by
-  rw [unitaryConj_apply]
-  exact ha.conjugate _
 
 omit [Fintype n] [DecidableEq n] in
 theorem conjTranspose_eq_of_isSelfAdjoint {M : Matrix n n ℂ} (h : IsSelfAdjoint M) : Mᴴ = M := by

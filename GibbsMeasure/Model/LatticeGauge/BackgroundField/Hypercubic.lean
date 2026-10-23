@@ -69,8 +69,9 @@ depend on the axial gauge of the chart (`IsBackgroundFieldChart.polarization_eq`
 
 **Owed.** The `ℤ^d` limit and the second moment (1.22) that define `β`, which need the localised
 representation (1.7) of the effective action (CMP 109 Theorem 3). The translations are
-`IsBackgroundFieldChart.polarization_shift`; the statement for their composites with `r` is not
-written here.
+`IsBackgroundFieldChart.polarization_shift`; their composites with `r`, and the hypercubic
+covariance of the colour form `π_{μν}`, are
+`GibbsMeasure.Model.LatticeGauge.BackgroundField.Euclidean`.
 -/
 
 @[expose] public section
