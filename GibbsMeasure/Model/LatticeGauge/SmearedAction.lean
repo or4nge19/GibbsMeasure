@@ -63,20 +63,6 @@ theorem coordReflect_apply_of_ne {k ν : Fin (d + 1)} (h : ν ≠ k) (x : Fin (d
     coordReflect k x ν = x ν := by
   simp [coordReflect, h]
 
-/-- The values of `z = c - w` in `ℤ/n` are `c - w` up to a multiple of `n`. -/
-theorem exists_val_eq_intCast_sub {n : ℕ} [NeZero n] {z w : ZMod n} {c : ℤ}
-    (h : z = (c : ZMod n) - w) : ∃ m : ℤ, (z.val : ℝ) = c - w.val + n * m := by
-  have h0 : (((z.val : ℤ) - (c - w.val) : ℤ) : ZMod n) = 0 := by
-    push_cast
-    rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, h]
-    ring
-  obtain ⟨m, hm⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).1 h0
-  refine ⟨m, ?_⟩
-  have hz : (z.val : ℤ) = c - w.val + n * m := by linarith
-  have := congrArg (fun t : ℤ ↦ (t : ℝ)) hz
-  push_cast at this
-  exact this
-
 /-- **The barycentres reflect**: `x(θ p) = θ_k x(p) + 2Nε m e_k` for an integer `m`. -/
 theorem exists_rectBarycentre_plaquetteReflAt [NeZero N] (ε : ℝ) (k : Fin (d + 1))
     (p : LatticePlaquette (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1))) :
@@ -93,7 +79,7 @@ theorem exists_rectBarycentre_plaquetteReflAt [NeZero N] (ε : ℝ) (k : Fin (d 
       simp only [Pi.sub_apply, torusReflAt_apply_self, Pi.single_eq_same]
       push_cast
       ring
-    obtain ⟨m, hm⟩ := exists_val_eq_intCast_sub hs
+    obtain ⟨m, hm⟩ := ZMod.exists_val_eq_intCast_sub (R := ℝ) hs
     refine ⟨Pi.single k m, funext fun ι ↦ ?_⟩
     by_cases hι : ι = k
     · subst hι
@@ -112,7 +98,7 @@ theorem exists_rectBarycentre_plaquetteReflAt [NeZero N] (ε : ℝ) (k : Fin (d 
     push Not at hk
     have hs : ((torusReflAt N k x) k : ZMod (2 * N)) = ((-1 : ℤ) : ZMod (2 * N)) - x k := by
       simp
-    obtain ⟨m, hm⟩ := exists_val_eq_intCast_sub hs
+    obtain ⟨m, hm⟩ := ZMod.exists_val_eq_intCast_sub (R := ℝ) hs
     refine ⟨Pi.single k m, funext fun ι ↦ ?_⟩
     by_cases hι : ι = k
     · subst hι
@@ -561,7 +547,7 @@ theorem periodise_rectBarycentre_translate [NeZero N] (ε : ℝ) (a : Fin (d + 1
     exact LatticePlaquette.ofNe_eq_of_lt _ h (by simp [loopCorner]) rfl rfl
   have hval : ∀ i, ∃ m : ℤ, (((x + a) i).val : ℝ) = (x i).val + (a i).val + (2 * N : ℕ) * m :=
     fun i ↦ by
-      obtain ⟨m, hm⟩ := exists_val_eq_intCast_sub (n := 2 * N) (z := (x + a) i) (w := 0)
+      obtain ⟨m, hm⟩ := ZMod.exists_val_eq_intCast_sub (R := ℝ) (n := 2 * N) (z := (x + a) i) (w := 0)
         (c := ((x i).val + (a i).val : ℕ)) (by simp)
       refine ⟨m, ?_⟩
       rw [hm, ZMod.val_zero]
