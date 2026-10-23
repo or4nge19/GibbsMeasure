@@ -1347,6 +1347,93 @@ theorem sum_cornerIndex_exp_le (hgeom : IsMultiscaleGeometry L k Ω) {ϱ : ℝ} 
     fun _ ↦ (Real.exp_pos _).le).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
   exact sum_exp_neg_layerDist_layerCorner_le hL hLn hϱ hΩ hblock hsep ha hcond x
 
+omit [DecidableEq κ] in
+/-- **The columns of the averaging**: `‖Q'* y‖² ≤ m² ∑_i ℓ_i^d ‖y_i‖²` for an averaging reading
+each cell only on its sites, with entries at most `1`. -/
+theorem sum_norm_averageOn_conjTranspose_mulVec_sq_le (hgeom : IsMultiscaleGeometry L k Ω)
+    {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ}
+    (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hent : ∀ b y, ‖Q b y‖ ≤ 1)
+    (S : Finset (ι → ZMod n)) (y : CornerIndex L k Ω S κ → ℂ) :
+    ∑ x, ‖((averageOn S L k Ω Q)ᴴ *ᵥ y) x‖ ^ 2 ≤
+      (Fintype.card κ : ℝ) ^ 2 * ∑ i, layerScale L k Ω i.1.1 ^ Fintype.card ι * ‖y i‖ ^ 2 := by
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  have hL0 : 0 < L := hL
+  set m := Fintype.card κ
+  -- the coarse indices at a corner
+  set T : (ι → ZMod n) → Finset (CornerIndex L k Ω S κ) := fun c ↦ univ.filter (·.1.1 = c)
+  have hT : ∀ c, (#(T c) : ℝ) ≤ m := fun c ↦ by
+    have : #(T c) ≤ m := by
+      calc #(T c) ≤ #(univ : Finset κ) := Finset.card_le_card_of_injOn (fun i ↦ i.1.2)
+            (fun _ _ ↦ Finset.mem_univ _) fun i hi j hj hij ↦ by
+              simp only [T, Finset.coe_filter, Finset.mem_univ, true_and,
+                Set.mem_setOf_eq] at hi hj
+              exact Subtype.ext (Prod.ext (hi.trans hj.symm) hij)
+        _ = m := Finset.card_univ
+    exact_mod_cast this
+  have hpt : ∀ x : {x : (ι → ZMod n) × κ // x.1 ∈ S},
+      ‖((averageOn S L k Ω Q)ᴴ *ᵥ y) x‖ ^ 2 ≤
+        m * ∑ i ∈ T (layerCorner L k Ω x.1.1), ‖y i‖ ^ 2 := fun x ↦ by
+    have h1 : ‖((averageOn S L k Ω Q)ᴴ *ᵥ y) x‖ ≤ ∑ i ∈ T (layerCorner L k Ω x.1.1), ‖y i‖ := by
+      simp only [mulVec, dotProduct, conjTranspose_apply, averageOn, submatrix_apply]
+      rw [← Finset.sum_filter_add_sum_filter_not univ (fun i : CornerIndex L k Ω S κ ↦
+        i.1.1 = layerCorner L k Ω x.1.1)]
+      have h0 : ∑ i ∈ univ.filter (fun i : CornerIndex L k Ω S κ ↦
+          ¬ i.1.1 = layerCorner L k Ω x.1.1), star (Q i.1 x.1) * y i = 0 :=
+        Finset.sum_eq_zero fun i hi ↦ by
+          rw [Finset.mem_filter] at hi
+          have : Q i.1 x.1 = 0 := by
+            by_contra hne
+            exact hi.2 (hsupp _ _ hne).symm
+          simp [this]
+      rw [h0, add_zero]
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+      rw [norm_mul, norm_star]
+      exact mul_le_of_le_one_left (norm_nonneg _) (hent _ _)
+    calc ‖((averageOn S L k Ω Q)ᴴ *ᵥ y) x‖ ^ 2
+        ≤ (∑ i ∈ T (layerCorner L k Ω x.1.1), ‖y i‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+      _ ≤ #(T (layerCorner L k Ω x.1.1)) * ∑ i ∈ T (layerCorner L k Ω x.1.1), ‖y i‖ ^ 2 :=
+          sq_sum_le_card_mul_sum_sq
+      _ ≤ m * ∑ i ∈ T (layerCorner L k Ω x.1.1), ‖y i‖ ^ 2 :=
+          mul_le_mul_of_nonneg_right (hT _) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+  -- count the sites of a cell
+  have hcount : ∀ c, layerCorner L k Ω c = c →
+      (#(univ.filter fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦
+        layerCorner L k Ω x.1.1 = c) : ℝ) ≤ m * layerScale L k Ω c ^ Fintype.card ι := by
+    intro c hc
+    have h1 : #(univ.filter fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦
+        layerCorner L k Ω x.1.1 = c) ≤
+        #(univ.filter fun b : (ι → ZMod n) × κ ↦ layerCorner L k Ω b.1 = c) :=
+      Finset.card_le_card_of_injOn Subtype.val (fun x hx ↦ by simpa using hx)
+        Subtype.val_injective.injOn
+    have h2 : (#(univ.filter fun b : (ι → ZMod n) × κ ↦ layerCorner L k Ω b.1 = c) : ℝ) =
+        m * layerScale L k Ω c ^ Fintype.card ι := by
+      have e : (univ.filter fun b : (ι → ZMod n) × κ ↦ layerCorner L k Ω b.1 = c) =
+          (univ.filter fun z ↦ layerCorner L k Ω z = c) ×ˢ (univ : Finset κ) := by
+        ext b; simp
+      rw [e, Finset.card_product, Nat.cast_mul, card_filter_layerCorner_eq hL0 hLn hΩ hblock hc,
+        Finset.card_univ]
+      ring
+    exact (Nat.cast_le.2 h1).trans h2.le
+  calc ∑ x, ‖((averageOn S L k Ω Q)ᴴ *ᵥ y) x‖ ^ 2
+      ≤ ∑ x : {x : (ι → ZMod n) × κ // x.1 ∈ S},
+          m * ∑ i ∈ T (layerCorner L k Ω x.1.1), ‖y i‖ ^ 2 := Finset.sum_le_sum fun x _ ↦ hpt x
+    _ = m * ∑ i : CornerIndex L k Ω S κ, (#(univ.filter fun x : {x : (ι → ZMod n) × κ //
+          x.1 ∈ S} ↦ layerCorner L k Ω x.1.1 = i.1.1) : ℝ) * ‖y i‖ ^ 2 := by
+        rw [← Finset.mul_sum]
+        congr 1
+        simp only [T, Finset.sum_filter]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
+          Finset.filter_congr (fun x _ ↦ eq_comm)]
+    _ ≤ m * ∑ i : CornerIndex L k Ω S κ, (m * layerScale L k Ω i.1.1 ^ Fintype.card ι) *
+          ‖y i‖ ^ 2 := by
+        gcongr with i
+        exact hcount i.1.1 i.2.1
+    _ = (m : ℝ) ^ 2 * ∑ i, layerScale L k Ω i.1.1 ^ Fintype.card ι * ‖y i‖ ^ 2 := by
+        rw [Finset.mul_sum, Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ by ring
+
 variable [LinearOrder ι]
 
 /-- **The decay of `(Q' G' Q'*)⁻¹`** (the `Q' G' Q'*` form of T. Bałaban, CMP 96 (1984),
