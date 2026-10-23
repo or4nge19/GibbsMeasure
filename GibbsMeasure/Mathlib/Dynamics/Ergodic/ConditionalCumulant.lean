@@ -102,6 +102,21 @@ section Cumulant
 variable {Ω : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure[m₀] Ω} {X : Ω → ℝ}
   {v g c₂ c₄ u₂ u₄ : ℝ}
 
+/-- An error at most half of a positive coefficient gives the sharp positive lower bound for a
+fourth-order quantity. This is the final algebraic step in the component cumulant argument. -/
+theorem fourthCumulant_ge_half_of_abs_div_sub_le {κ g b E : ℝ} (hg : 0 < g) (hb : 0 < b)
+    (hE : E ≤ b / 2) (hκ : |κ / g ^ 4 - b| ≤ E) :
+    g ^ 4 * b / 2 ≤ κ ∧ 0 < κ := by
+  have hg4 : 0 < g ^ 4 := pow_pos hg _
+  have hdiv : b / 2 ≤ κ / g ^ 4 := by
+    have := (abs_le.1 hκ).1
+    linarith
+  have hmul := (le_div_iff₀ hg4).1 hdiv
+  have hhalf : g ^ 4 * b / 2 ≤ κ := by
+    convert hmul using 1
+    all_goals ring
+  exact ⟨hhalf, lt_of_lt_of_le (by positivity) hhalf⟩
+
 /-- **Wick-subtracted conditional means determine `μ[X ^ 4 | m] - 3 μ[X ^ 2 | m] ^ 2`.** For
 `X ∈ L⁴` on a finite measure space, `d₂ = μ[(X ^ 2 - v) / g ^ 2 - c₂ | m]` and
 `d₄ = μ[(X ^ 4 - 6 v X ^ 2 + 3 v ^ 2) / g ^ 4 - c₄ | m]`, almost everywhere
@@ -311,6 +326,40 @@ theorem ae_abs_condExp_pow_four_sub_three_mul_sq_div_sub_le_mul_of_integral_prod
   · have h := hP ((.X ^ 4 - .C (6 * v) * .X ^ 2 + .C (3 * v ^ 2)) * .C (g ^ 4)⁻¹ - .C c₄) n
     simpa [div_eq_mul_inv, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
       Polynomial.eval_pow, mul_assoc] using h
+
+/-- **Distinct products give a positive conditional fourth cumulant on one full-measure set.**
+Under the small-coupling hypotheses, if `g > 0`, `b > 0` and the error
+`(8 C + 3 C²) ε` is at most `b/2`, then almost everywhere
+`g⁴b/2 ≤ μ[X⁴|𝓘] - 3 μ[X²|𝓘]²`, and this quantity is positive. If
+`μ[X|𝓘] = 0`, `condExp_pow_four_sub_three_mul_sq_ae_eq_of_condExp_ae_eq_zero` identifies it with
+the conditional fourth cumulant. The single `∀ᵐ` conclusion supplies one common full-measure set
+for the lower bound and positivity. This proves the analytic implication in VTM1
+`prop:UV-component-cumulant`, lines 1657--1703, and `thm:vtm-main`, lines 323--330. -/
+theorem ae_condExp_pow_four_sub_three_mul_sq_ge_half_of_integral_prod_vadd_le_pi_int
+    {ι : Type*} [Finite ι] [Nonempty ι] [AddAction (ι → ℤ) Ω]
+    [MeasurableConstVAdd (ι → ℤ) Ω] [VAddInvariantMeasure (ι → ℤ) Ω μ]
+    (hX : ∀ n : ℕ, MemLp X n μ) (hu₂ : 0 ≤ u₂) (hu₄ : 0 ≤ u₄)
+    (h₂ : ∀ J : ℕ, Even J → 2 ≤ J →
+      ∀ y : Fin J → ι → ℤ, Function.Injective y →
+      ∫ ω, ∏ a, ((X (y a +ᵥ ω) ^ 2 - v) / g ^ 2 - c₂) ∂μ ≤ u₂ ^ J)
+    (h₄ : ∀ J : ℕ, Even J → 2 ≤ J →
+      ∀ y : Fin J → ι → ℤ, Function.Injective y →
+      ∫ ω, ∏ a, ((X (y a +ᵥ ω) ^ 4 - 6 * v * X (y a +ᵥ ω) ^ 2 + 3 * v ^ 2) /
+        g ^ 4 - c₄) ∂μ ≤ u₄ ^ J)
+    {b C ε : ℝ} (hu₂C : (1 + |c₂|) * u₂ ≤ C * ε) (hu₄C : u₄ ≤ C * ε)
+    (hb : |c₄ - 3 * c₂ ^ 2 - b| ≤ C * ε) (hε₀ : 0 ≤ ε) (hε₁ : ε ≤ 1)
+    (hg : 0 < g) (hbpos : 0 < b) (hsmall : (8 * C + 3 * C ^ 2) * ε ≤ b / 2) :
+    ∀ᵐ ω ∂μ,
+      g ^ 4 * b / 2 ≤
+          μ[X ^ 4 | MeasurableSpace.smulInvariants (Multiplicative (ι → ℤ)) Ω] ω -
+          3 * μ[X ^ 2 | MeasurableSpace.smulInvariants (Multiplicative (ι → ℤ)) Ω] ω ^ 2 ∧
+        0 < μ[X ^ 4 | MeasurableSpace.smulInvariants (Multiplicative (ι → ℤ)) Ω] ω -
+          3 * μ[X ^ 2 | MeasurableSpace.smulInvariants
+            (Multiplicative (ι → ℤ)) Ω] ω ^ 2 := by
+  filter_upwards
+    [ae_abs_condExp_pow_four_sub_three_mul_sq_div_sub_le_mul_of_integral_prod_vadd_le_pi_int
+      hX hu₂ hu₄ h₂ h₄ hu₂C hu₄C hb hε₀ hε₁] with ω hω
+  exact fourthCumulant_ge_half_of_abs_div_sub_le hg hbpos hsmall hω
 
 end Ergodic
 

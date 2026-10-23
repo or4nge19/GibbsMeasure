@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
 public import Mathlib.Data.ZMod.Basic
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 
 /-!
 # Tree lengths of sets of cubes of the discrete torus
@@ -23,7 +24,8 @@ flat torus. The flat torus is not a normed space, so `treeLength` does not apply
 covering map is used instead. (A network of the flat torus lifts, along a spanning tree, to a
 network of `ℝ^ι` meeting a set of cubes that projects onto `X`, and networks of `ℝ^ι` project;
 this comparison is not formalized.) With `d = #ι` and the torus wall graph
-`addCayley (range fun i => Pi.single i 1)` on `ι → ZMod N`, for every `N`:
+`SimpleGraph.cubeWallGraph ι (ZMod N)` (`addCayley (range fun i => Pi.single i 1)`) on
+`ι → ZMod N`, for every `N`:
 
 * **volume bound** `card_le_three_pow_mul_torusTreeLength_add_one`: `#X ≤ 3ᵈ (d(X) + 1)`;
 * **upper bound** `torusTreeLength_add_one_le_card`: `d(X) + 1 ≤ #X` for wall-connected `X`
@@ -71,10 +73,10 @@ theorem intCast_single_one (l : ι) :
 /-- **Lifting a step of the torus wall graph.** If `x ~ y` on the torus and `x'` lifts `x`, then
 some `y'` adjacent to `x'` in `ℤ^ι` lifts `y`. -/
 theorem exists_lift_adj {x y : ι → ZMod N}
-    (h : (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).Adj x y) {x' : ι → ℤ}
+    (h : (cubeWallGraph ι (ZMod N)).Adj x y) {x' : ι → ℤ}
     (hx' : (fun i => (x' i : ZMod N)) = x) :
     ∃ y' : ι → ℤ, (fun i => (y' i : ZMod N)) = y ∧
-      (addCayley (Set.range fun i : ι => Pi.single i (1 : ℤ))).Adj x' y' := by
+      (cubeWallGraph ι ℤ).Adj x' y' := by
   obtain ⟨-, hmem⟩ := (addCayley_adj_iff_neg_add_mem _).1 h
   have hne : ∀ l : ι, (Pi.single l (1 : ℤ) : ι → ℤ) ≠ 0 := fun l h => by
     simpa using congrFun h l
@@ -240,7 +242,7 @@ variable [DecidableEq ι]
 /-- **Lifting a junction.** If the torus cubes `y`, `z` are equal or adjacent and `y'`, `z'` lift
 them, some period `t` (`t ≡ 0 mod N`) makes `z' + t` equal or adjacent to `y'`. -/
 theorem exists_period_sum_abs_sub_le_one {y z : ι → ZMod N}
-    (h : y = z ∨ (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).Adj y z)
+    (h : y = z ∨ (cubeWallGraph ι (ZMod N)).Adj y z)
     {y' z' : ι → ℤ} (hy' : (fun i => (y' i : ZMod N)) = y)
     (hz' : (fun i => (z' i : ZMod N)) = z) :
     ∃ t : ι → ℤ, (fun i => (t i : ZMod N)) = 0 ∧ ∑ i, |(z' + t) i - y' i| ≤ 1 := by
@@ -263,7 +265,7 @@ theorem exists_period_sum_abs_sub_le_one {y z : ι → ZMod N}
 `M - 1`. A spanning tree is lifted to `ℤ^ι` one step at a time (`exists_lift_adj`), each step
 costing at most `1` (`treeLength_insert_le_add_one`). -/
 theorem torusTreeLength_add_one_le_card {X : Finset (ι → ZMod N)}
-    (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hX : ((cubeWallGraph ι (ZMod N)).induce
       (X : Set (ι → ZMod N))).Connected) :
     torusTreeLength N X + 1 ≤ X.card := by
   classical
@@ -275,7 +277,7 @@ theorem torusTreeLength_add_one_le_card {X : Finset (ι → ZMod N)}
           gcongr
           exact torusTreeLength_le hZ
       _ ≤ X.card := h
-  refine connected_induction (G := addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N)))
+  refine connected_induction (G := cubeWallGraph ι (ZMod N))
     (Λ₀ := {x}) (P := fun Λ => ∃ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = Λ ∧
       treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1 ≤ Λ.card) ?_ hX
     (Finset.singleton_subset_iff.2 hx) ?_ ?_
@@ -304,7 +306,7 @@ theorem torusTreeLength_add_one_le_card {X : Finset (ι → ZMod N)}
 /-- The torus volume bound in real numbers for a wall-connected `X`, whose torus tree length is
 finite: `#X ≤ 3ᵈ (d(X) + 1)`. -/
 theorem card_le_three_pow_mul_toReal_torusTreeLength_add_one {X : Finset (ι → ZMod N)}
-    (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hX : ((cubeWallGraph ι (ZMod N)).induce
       (X : Set (ι → ZMod N))).Connected) :
     (X.card : ℝ) ≤ 3 ^ Fintype.card ι * ((torusTreeLength N X).toReal + 1) := by
   have htop : torusTreeLength N X ≠ ⊤ :=
@@ -323,7 +325,7 @@ family for `κ ≥ κ(d) = 5ᵈ (2 log 2d + 1)`. -/
 theorem summable_exp_neg_mul_torusTreeLength {d : ℕ} (hd : 1 ≤ d) (x : Fin d → ZMod N) {κ : ℝ}
     (hκ : 5 ^ d * (2 * Real.log (2 * d) + 1) ≤ κ) :
     Summable fun X : {X : Finset (Fin d → ZMod N) // x ∈ X ∧
-        ((addCayley (Set.range fun i : Fin d => Pi.single i (1 : ZMod N))).induce
+        ((cubeWallGraph (Fin d) (ZMod N)).induce
           (X : Set (Fin d → ZMod N))).Connected} =>
       Real.exp (-κ * (torusTreeLength N X.1).toReal) := by
   have hcast : ((2 * d : ℕ) : ℝ) = 2 * d := by norm_cast
@@ -342,7 +344,7 @@ the constants of `ℤᵈ` and no condition on `N`: for `κ ≥ κ(d) = 5ᵈ (2 l
 theorem tsum_exp_neg_mul_torusTreeLength_le {d : ℕ} (hd : 1 ≤ d) (x : Fin d → ZMod N) {κ : ℝ}
     (hκ : 5 ^ d * (2 * Real.log (2 * d) + 1) ≤ κ) :
     ∑' X : {X : Finset (Fin d → ZMod N) // x ∈ X ∧
-        ((addCayley (Set.range fun i : Fin d => Pi.single i (1 : ZMod N))).induce
+        ((cubeWallGraph (Fin d) (ZMod N)).induce
           (X : Set (Fin d → ZMod N))).Connected},
       Real.exp (-κ * (torusTreeLength N X.1).toReal) ≤
       Real.exp (5 ^ d * (2 * Real.log (2 * d) + 1)) / (4 * d ^ 2 * (Real.exp 1 - 1)) := by
@@ -360,7 +362,7 @@ wall-connected sets of torus cubes and every `Y₀`, `∑_D ∏_{Y ∈ D} α e^{
 subfamilies `D ⊆ 𝒞` with union `Y₀`. -/
 theorem sum_cover_prod_exp_neg_mul_torusTreeLength_le_one [Nonempty ι]
     {𝒞 : Finset (Finset (ι → ZMod N))}
-    (h𝒞 : ∀ Y ∈ 𝒞, ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (h𝒞 : ∀ Y ∈ 𝒞, ((cubeWallGraph ι (ZMod N)).induce
       (Y : Set (ι → ZMod N))).Connected) {α κ : ℝ} (hα₀ : 0 ≤ α)
     (hα : α ≤ Real.exp (-3 ^ Fintype.card ι *
       (Real.exp (3 ^ Fintype.card ι * (2 * Real.log (2 * Fintype.card ι) + 1)) /
@@ -391,7 +393,7 @@ theorem sum_cover_prod_exp_neg_mul_torusTreeLength_le_one [Nonempty ι]
 (`exists_period_sum_abs_sub_le_one`, `treeLength_image_add`). -/
 theorem torusTreeLength_union_le {A B : Finset (ι → ZMod N)} {y z : ι → ZMod N} (hy : y ∈ A)
     (hz : z ∈ B)
-    (hyz : y = z ∨ (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).Adj y z)
+    (hyz : y = z ∨ (cubeWallGraph ι (ZMod N)).Adj y z)
     {a : ℝ≥0∞} (ha : ENNReal.ofReal √(Fintype.card ι + 3) ≤ a) :
     torusTreeLength N (A ∪ B) ≤ torusTreeLength N A + torusTreeLength N B + a := by
   classical
@@ -431,12 +433,12 @@ connected (`connected_induce_overlap`), and the sets are joined one at a time al
 (`torusTreeLength_union_le`). -/
 theorem torusTreeLength_biUnion_add_le {D : Finset (Finset (ι → ZMod N))}
     (hD₀ : ∀ Y ∈ D, Y.Nonempty)
-    (hD : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hD : ((cubeWallGraph ι (ZMod N)).induce
       (D.biUnion id : Set (ι → ZMod N))).Connected) {a : ℝ≥0∞}
     (ha : ENNReal.ofReal √(Fintype.card ι + 3) ≤ a) :
     torusTreeLength N (D.biUnion id) + a ≤ ∑ Y ∈ D, (torusTreeLength N Y + a) := by
   classical
-  set G := addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))
+  set G := cubeWallGraph ι (ZMod N)
   have e : ((D.biUnion id : Finset (ι → ZMod N)) : Set (ι → ZMod N)) =
       ⋃ Y ∈ D, (Y : Set (ι → ZMod N)) := by
     ext

@@ -8,7 +8,7 @@ module
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffDifferentiable
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Activity
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.MonomialSubstitution
-public import Mathlib.Analysis.Complex.ExponentialBounds
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Scaling
 
 /-!
 # The shortest-chain adjustment
@@ -269,16 +269,8 @@ theorem weightedCoeffNorm_adjust_le {w : G → ℝ} (hw : 0 ≤ w) {l : ℝ} (hl
       exact himg g
     · by_contra hps
       exact hs (by simp [hF_def, repr_coeffRestrict, hps])
-  have hl2 : 1 ≤ l ^ 2 := one_le_pow₀ hl
-  calc weightedCoeffNorm (Pi.basisFun ℂ G) w (adjust img p x)
-      ≤ weightedCoeffNorm (Pi.basisFun ℂ G) w (x - F) +
-          weightedCoeffNorm (Pi.basisFun ℂ G) w (chainHom img F) :=
-        weightedCoeffNorm_add_le hw _ _
-    _ ≤ l ^ 2 * weightedCoeffNorm (Pi.basisFun ℂ G) w (x - F) +
-          l ^ 2 * weightedCoeffNorm (Pi.basisFun ℂ G) w F :=
-        add_le_add (le_mul_of_one_le_left (weightedCoeffNorm_nonneg hw _) hl2) hF
-    _ = l ^ 2 * weightedCoeffNorm (Pi.basisFun ℂ G) w x := by
-        rw [← mul_add, add_comm, weightedCoeffNorm_coeffRestrict_add_sub]
+  have h := weightedCoeffNorm_sub_coeffRestrict_add_le (Pi.basisFun ℂ G) hw p x _ hF
+  rwa [max_eq_right (one_le_pow₀ hl)] at h
 
 /-- **`‖x^{nat}‖ ≤ 10 ‖x‖`** ([RN1, eq:rg-adjustment-norm]) when `Θ` inflates every generator by at
 most `e (1 + 1/30)`. -/
@@ -288,11 +280,12 @@ theorem weightedCoeffNorm_adjust_le_ten {w : G → ℝ} (hw : 0 ≤ w)
     (hp : ∀ s, p s → s.card ≤ 2) (x : ExteriorAlgebra ℂ (G → ℂ)) :
     weightedCoeffNorm (Pi.basisFun ℂ G) w (adjust img p x) ≤
       10 * weightedCoeffNorm (Pi.basisFun ℂ G) w x := by
-  have he := Real.exp_one_lt_three
   have he1 : 1 ≤ Real.exp 1 := Real.one_le_exp zero_le_one
   have hl : 1 ≤ Real.exp 1 * (1 + 1 / 30) := by nlinarith
   refine (weightedCoeffNorm_adjust_le img p hw hl himg hp x).trans
     (mul_le_mul_of_nonneg_right ?_ (weightedCoeffNorm_nonneg hw x))
+  have h := exp_two_mul_one_add_sq_le (t := 1 / 30) (by norm_num) le_rfl
+  rw [show Real.exp 2 = Real.exp 1 ^ 2 by rw [← Real.exp_nat_mul]; norm_num] at h
   nlinarith
 
 /-- **Covariance of the chain homomorphism**: if a substitution `f` of the generators carries the
