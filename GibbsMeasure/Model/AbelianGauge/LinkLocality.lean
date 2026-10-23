@@ -313,24 +313,49 @@ theorem right_zero_eq_of_thinLayer {y : X × SignedPerm (Fin (n + 1))}
   rw [hM] at h0'
   exact (Equiv.Perm.inv_eq_iff_eq.1 h0').symm
 
+omit [AddCommGroup X] in
+/-- **The temporal bonds start from the outer thin layers**: if the link under the bond of type
+`n + 1` at `y` points along `μ`, the thin layer of `y` is the first or the last one. -/
+theorem thinLayer_of_right_zero_eq {y : X × SignedPerm (Fin (n + 1))} (h : y.2.right 0 = μ) :
+    (thinLayer μ (inr y.2) : ℕ) = 0 ∨ (thinLayer μ (inr y.2) : ℕ) = 2 * n + 1 := by
+  have hv := val_thinLayer μ (inr y.2)
+  have hM : modulusIndex μ (inr y.2) = y.2.right⁻¹ μ := rfl
+  have h0 : (modulusIndex μ (inr y.2) : ℕ) = 0 := by
+    rw [hM, Equiv.Perm.inv_eq_iff_eq.2 h.symm]
+    rfl
+  by_cases hs : (layerSign μ (inr y.2) : ℤ) = 1
+  · rw [ite_eq_left hs] at hv
+    omega
+  · rw [ite_eq_right hs] at hv
+    omega
+
 /-- **The links read by a downward matching, with their direction**: the link under the bond of
 type `n + 1` at the downward neighbour of `x` is based in the plane of `x`, or it is the temporal
 link entering that plane from the plane below. -/
 theorem bondLink_downward_mem (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
     (x : X × SignedPerm (Fin (n + 1))) :
-    H (bondLink p (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2))))).site = H x.1 ∨
+    H (bondLink p (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2))))).site = H x.1 ∧
+        (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2.right 0 ≠ μ ∨
       H (bondLink p (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2))))).site =
           H x.1 - ((2 * n + 2 : ℕ) : ZMod N) ∧
         (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2.right 0 = μ := by
-  rw [height_site_bondLink_downward p hH]
-  split_ifs with h1
-  · refine .inr ⟨rfl, right_zero_eq_of_thinLayer ?_⟩
+  have ht : (thinLayer μ (inr (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2) :
+      ℕ) = if (thinLayer μ (inr x.2) : ℕ) = 0 then 2 * n + 1
+        else (thinLayer μ (inr x.2) : ℕ) - 1 := by
     rw [show thinLayer μ (inr (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2) =
       thinLayer μ (inr x.2) - 1 from thinLayer_mul_wallReflection_downwardType μ (inr x.2),
       Fin.coe_sub_one]
     simp only [Fin.ext_iff, Fin.val_zero]
+  have hlt := (thinLayer μ (inr x.2)).isLt
+  rw [height_site_bondLink_downward p hH]
+  split_ifs with h1
+  · refine .inr ⟨rfl, right_zero_eq_of_thinLayer ?_⟩
+    rw [ht]
     split_ifs <;> omega
-  · exact .inl (sub_zero _)
+  · refine .inl ⟨sub_zero _, fun hd ↦ ?_⟩
+    have := thinLayer_of_right_zero_eq hd
+    rw [ht] at this
+    split_ifs at this <;> omega
 
 /-- **The thick layer after one or two steps down**: if `z` lies `k ≥ 1` layers below `x`, in the
 thin layer `thin x - k` (modulo `2n + 2`), then `z` lies in the plane of `x` below its thin layer,
@@ -850,8 +875,8 @@ theorem exists_chamberFunctional_thickLayer_eq
 /-- **One downward thin-layer map of the thick layer `h`** (`R^-_𝕃` with `𝕃` the thin layer `a`
 of the plane `h`): an integrand over the planes `W` whose fields in the plane `h` lie in the thin
 layers `≤ a` has, with the same link coefficients, an equivalent integrand whose fields in the
-plane `h` lie in the thin layers `< a`, when `Λ` contains the links based in the plane `h` and the
-temporal links entering it. -/
+plane `h` lie in the thin layers `< a`, when `Λ` contains the spatial links of the plane `h` and
+the temporal links entering it. -/
 theorem exists_chamberFunctional_thinLayer_down_eq
     {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
     (h𝒜 : linkPolynomials p r ≤ 𝒜)
@@ -860,7 +885,7 @@ theorem exists_chamberFunctional_thinLayer_down_eq
     (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
     (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
     (hW' : h - ((2 * n + 2 : ℕ) : ZMod N) ∈ W) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
-    (hΛ : ∀ b : CubicalCell X (Fin (n + 1)) 1, H b.site = h → b ∈ Λ)
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
     (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ)
     {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
       (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
@@ -900,9 +925,10 @@ theorem exists_chamberFunctional_thinLayer_down_eq
           Finset.mem_filter.2 ⟨Finset.mem_univ _, hi.1, fun h' ↦ hi.2 h'⟩⟩)
     (fun x hx ↦ by
       have hxh := (Finset.mem_filter.1 hx).2.1
-      rcases bondLink_downward_mem p hH x with hb | ⟨hb, hdir⟩
-      · exact hΛ _ (hb.trans hxh)
-      · rw [bondLink_eq_linkEquiv_site, hdir]
+      rw [bondLink_eq_linkEquiv_site]
+      rcases bondLink_downward_mem p hH x with ⟨hb, hdir⟩ | ⟨hb, hdir⟩
+      · exact hΛ _ _ (hb.trans hxh) hdir
+      · rw [hdir]
         exact hΛ' _ (hb.trans (by rw [hxh])))
     (Algebra.adjoin_mono (Set.image_mono fun q hq ↦ by
       change (ofLex q).1.1 ∈ Finset.univ.filter _ ∪ Finset.univ.filter _
@@ -920,8 +946,8 @@ theorem exists_chamberFunctional_thinLayer_down_eq
 /-- **The fermion side of the highest-plane step** ([LP1, §8.3], the elimination of the highest
 plane): the `2n + 2` downward thin-layer maps of the thick layer `h` remove all its fields from an
 integrand over the planes `W ∋ h, h - 1`, add no field outside `W`, and keep the coefficients
-polynomials in the links of `Λ` when `Λ` contains the links based in the plane `h` and the temporal
-links entering it from the plane below. -/
+polynomials in the links of `Λ` when `Λ` contains the spatial links of the plane `h` and the
+temporal links entering it from the plane below. -/
 theorem exists_chamberFunctional_thickLayer_down_eq
     {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
     (h𝒜 : linkPolynomials p r ≤ 𝒜)
@@ -930,7 +956,7 @@ theorem exists_chamberFunctional_thickLayer_down_eq
     (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
     (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
     (hW' : h - ((2 * n + 2 : ℕ) : ZMod N) ∈ W) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
-    (hΛ : ∀ b : CubicalCell X (Fin (n + 1)) 1, H b.site = h → b ∈ Λ)
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
     (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ)
     {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
       (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
