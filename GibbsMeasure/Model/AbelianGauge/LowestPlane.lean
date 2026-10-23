@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.AbelianGauge.LinkLocality
 public import GibbsMeasure.Model.AbelianGauge.ChargeSelection
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.PlaneShiftDown
 
 /-!
 # The elimination of the lowest plane at chamber level
@@ -28,9 +29,11 @@ public import GibbsMeasure.Model.AbelianGauge.ChargeSelection
    `j + 1` carry distinguished plaquettes (`exists_plaquette_planeLinks`), and the contour shift
    gives the outer identity and its error in the tilted law (`norm_tilted_sub_sum_outer_le`).
 
-The assembled step is `exists_lowestPlane_step` ([LP1, §8.3]): the elimination of the lowest plane
-with the error [LP1, eq:diag-outer-error] bounded by any bounds `Bₐ` of the outer polynomials in
-the tilted law, the place where the a priori bound [LP1, eq:diag-polynomial-apriori] enters.
+The assembled steps are `exists_lowestPlane_step` and `exists_highestPlane_step` ([LP1, §8.3],
+the latter with the downward maps and `CubicalCochain.add_codiff_coboundary_planeShiftDown_eq_zero`):
+the elimination of the lowest (highest) plane with the error [LP1, eq:diag-outer-error] bounded by
+any bounds `Bₐ` of the outer polynomials in the tilted law, the place where the a priori bound
+[LP1, eq:diag-polynomial-apriori] enters.
 Planes are counted modulo `N` by a height `H` with `H (p v) = v_μ`; the thin layers of
 `LinkLocality` are counted modulo `(2n + 2) N` through `planeEmbedding`. Step 1 is
 `Model/AbelianGauge/LinkLocality`.
@@ -268,6 +271,13 @@ theorem planeEmbedding_add_one (j : ZMod N) :
   push_cast
   ring
 
+theorem planeEmbedding_sub_one (j : ZMod N) :
+    planeEmbedding (2 * n + 2) N (j - 1) =
+      planeEmbedding (2 * n + 2) N j - ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * N)) := by
+  rw [map_sub, ← Int.cast_one, planeEmbedding_intCast]
+  push_cast
+  ring
+
 /-- `2n + 2 ≠ 0` modulo `(2n + 2) N` for `N ≥ 2`. -/
 theorem natCast_ne_zero_of_two_le (hN : 2 ≤ N) :
     ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * N)) ≠ 0 := by
@@ -295,6 +305,15 @@ theorem planeShift_eq_zero_of_notMem {j : ZMod N'} (δ : CubicalCell X (Fin (n +
     {b : CubicalCell X (Fin (n + 1)) 1} [Fintype X] (hb : b ∉ planeLinks H μ (j + 1)) :
     planeShift (fun ν ↦ p (Pi.single ν 1)) H μ j δ b = 0 := by
   rw [planeShift, ite_eq_right]
+  intro h
+  exact hb (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
+
+omit [Fintype X] in
+/-- **The downward plane shift lives on the spatial links of the preceding plane.** -/
+theorem planeShiftDown_eq_zero_of_notMem {j : ZMod N'} (δ : CubicalCell X (Fin (n + 1)) 1 → ℤ)
+    {b : CubicalCell X (Fin (n + 1)) 1} [Fintype X] (hb : b ∉ planeLinks H μ (j - 1)) :
+    planeShiftDown (fun ν ↦ p (Pi.single ν 1)) H μ j δ b = 0 := by
+  rw [planeShiftDown, ite_eq_right]
   intro h
   exact hb (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
 
@@ -664,6 +683,201 @@ theorem exists_lowestPlane_step (hr : 0 < r)
     (S := fun _ ↦ planeLinks H μ (j + 1)) (fun _ ↦ σS) (fun _ ↦ sS) (fun _ ↦ hσS.1) (fun _ ↦ hσS.2)
     (fun i ↦ intShift r (planeShift (fun ν ↦ p (Pi.single ν 1)) H μ j (k i))) (fun i b hb ↦ by
       simp only [intShift, planeShift_eq_zero_of_notMem p H μ _ hb, Int.cast_zero, mul_zero])
+    cV ht B hB)
+  congr 3
+  exact h.2.2.2 _ hΦm hΦb
+
+/-- **The expansion of the highest-plane step** ([LP1, §8.3]): the downward maps of the thick
+layer `j` and the gauge selection turn `y` into finitely many terms
+`χ_{kₐ} Ψₐ` with `kₐ` supported in `Λ`, `Ψₐ` without fields over the plane `j`, and
+`d* kₐ = 0` on the plane `j`, with the same functional against every bounded measurable function
+`Φ` of the field strength. -/
+theorem exists_highestPlane_expansion (hr : 0 < r)
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 2 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (v μ : ZMod N)) (W : Set (ZMod N)) (j : ZMod N) (hW : j ∈ W)
+    (hW' : j - 1 ∈ W) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = j → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = j - 1 → linkEquiv (x, μ) ∈ Λ)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 | H (ofLex q).1.1.1 ∈ W})) :
+    ∃ (m : ℕ) (k : Fin m → CubicalCell X (Fin (n + 1)) 1 → ℤ)
+      (Ψ : Fin m → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)),
+      (∀ a, k a ∈ supportedIn Λ) ∧
+      (∀ a, Ψ a ∈ Algebra.adjoin ℂ ((fun q ↦ ι ℂ (Pi.basisFun ℂ _ q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          H (ofLex q).1.1.1 ∈ W ∧ H (ofLex q).1.1.1 ≠ j})) ∧
+      (∀ a x, H x = j →
+        codiff (R := ℤ) (fun ν ↦ p (Pi.single ν 1)) 0 (k a) (vertexEquiv x) = 0) ∧
+      ∀ Φ : (CubicalCell X (Fin (n + 1)) 2 → ℝ) → ℂ,
+        Measurable (fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
+          Φ (fieldStrength _ r 1 c)) →
+        (∃ C, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+          ‖Φ (fieldStrength _ r 1 c)‖ ≤ C) →
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ (fieldStrength _ r 1 c) •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ (fieldStrength _ r 1 c) •
+            ∑ a, linkChar p r (k a) c • Ψ a) := by
+  classical
+  have : NeZero N := ⟨by omega⟩
+  have hι : Function.Injective (planeEmbedding (2 * n + 2) N) :=
+    planeEmbedding_injective (by omega)
+  have hyL : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        layerHeight n H (ofLex q).1.1.1 ∈ planeEmbedding (2 * n + 2) N '' W}) := by
+    refine Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy
+    exact ⟨_, hq, rfl⟩
+  refine (exists_chamberFunctional_thickLayer_down_eq p M τ r h𝒜 hγ hw hρ (by nlinarith)
+    (layerHeight n H) μ (layerHeight_apply_eq hH) (natCast_ne_zero_of_two_le hN)
+    (planeEmbedding (2 * n + 2) N '' W) (planeEmbedding (2 * n + 2) N j) ⟨j, hW, rfl⟩
+    (by rw [← planeEmbedding_sub_one]; exact ⟨j - 1, hW', rfl⟩) Λ
+    (fun x ν hx hν ↦ hΛ x ν (hι hx) hν)
+    (fun x hx ↦ hΛ' x (hι (by rw [planeEmbedding_sub_one]; exact hx))) hyL).elim fun y' hy' ↦ ?_
+  have hy'' : y' ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        H (ofLex q).1.1.1 ∈ W ∧ H (ofLex q).1.1.1 ≠ j}) := by
+    refine Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy'.1
+    obtain ⟨⟨w', hw', hw'q⟩, hne⟩ := hq
+    exact ⟨hι hw'q ▸ hw', fun h ↦ hne (congrArg (planeEmbedding (2 * n + 2) N) h)⟩
+  have hK : ∀ f : linkSubring p r 𝒜 Λ,
+      (fun c ↦ ((coeffEval p r 𝒜 c).comp (linkSubring p r 𝒜 Λ).subtype) f) ∈
+        Submodule.span ℂ (linkChar p r '' (supportedIn Λ : Set _)) := fun f ↦
+    mem_span_linkChar_supportedIn p r ((mem_linkSubring p r).1 f.2)
+  refine (exists_chamberFunctional_eq_sum_selected p γ w ρ M τ hr
+    (fun c ↦ (coeffEval p r 𝒜 c).comp (linkSubring p r 𝒜 Λ).subtype) (supportedIn Λ) hK
+    hy'').elim fun N₀ h ↦ h.elim fun k h ↦ h.elim fun sel h ↦ h.elim fun a h ↦ ?_
+  have hk := h.1
+  have hS := h.2.1
+  have hdiv := h.2.2.1
+  have hZ := h.2.2.2
+  refine ⟨sel.card, fun i ↦ k (sel.equivFin.symm i).1.1, fun i ↦ a (sel.equivFin.symm i).1 •
+    (Pi.basisFun ℂ _).ExteriorAlgebra (sel.equivFin.symm i).1.2, fun i ↦ hk _,
+    fun i ↦ Subalgebra.smul_mem _ (basis_mem_adjoin _ (hS _ (sel.equivFin.symm i).2)) _,
+    fun i x hx ↦ ?_, fun Φ hΦm hΦb ↦ ?_⟩
+  · rw [hdiv _ (sel.equivFin.symm i).2 x]
+    exact fieldCharge_eq_zero fun q hq hqx ↦ (hS _ (sel.equivFin.symm i).2 hq).2 (hqx ▸ hx)
+  · have hfun : (fun c ↦ Φ (fieldStrength _ r 1 c) •
+        mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) =
+        fun c ↦ Φ (fieldStrength _ r 1 c) •
+          mapRingHom ((coeffEval p r 𝒜 c).comp (linkSubring p r 𝒜 Λ).subtype) y' :=
+      funext fun c ↦ congrArg _ (mapRingHom_mapRingHom _ _ _)
+    have hsum : (fun c ↦ Φ (fieldStrength _ r 1 c) • ∑ x : sel, linkChar p r (k x.1.1) c •
+        (a x • (Pi.basisFun ℂ _).ExteriorAlgebra x.1.2)) =
+        fun c ↦ Φ (fieldStrength _ r 1 c) • ∑ i, linkChar p r (k (sel.equivFin.symm i).1.1) c •
+          (a (sel.equivFin.symm i).1 •
+            (Pi.basisFun ℂ _).ExteriorAlgebra (sel.equivFin.symm i).1.2) :=
+      funext fun c ↦ congrArg _ (Equiv.sum_comp sel.equivFin.symm (fun x : sel ↦
+        linkChar p r (k x.1.1) c • (a x • (Pi.basisFun ℂ _).ExteriorAlgebra x.1.2))).symm
+    have h1 := hy'.2 fun c ↦ Φ (fieldStrength _ r 1 c)
+    have h2 : chamberFunctional p γ w ρ M τ r (fun c ↦ Φ (fieldStrength _ r 1 c) •
+        mapRingHom ((coeffEval p r 𝒜 c).comp (linkSubring p r 𝒜 Λ).subtype) y') =
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ (fieldStrength _ r 1 c) •
+          ∑ x : sel, linkChar p r (k x.1.1) c •
+            (a x • (Pi.basisFun ℂ _).ExteriorAlgebra x.1.2)) := hZ Φ hΦm hΦb
+    exact h1.trans ((congrArg (chamberFunctional p γ w ρ M τ r) hfun).trans
+      (h2.trans (congrArg (chamberFunctional p γ w ρ M τ r) hsum)))
+
+/-- **The highest-plane step at chamber level** ([LP1, §8.3], the elimination of the highest plane
+`j` by the downward maps and a shift in the plane `j - 1`): let `y` have fields over the planes
+`W ∋ j, j - 1` and coefficients polynomials in the links of `Λ`, where `Λ` contains the spatial
+links of the plane `j` and the temporal links entering it, and no temporal link leaving it. Then
+finitely many terms `χ_{kₐ} Ψₐ` without fields over the plane `j`, with downward plane shifts `κₐ`
+on the spatial links of the plane `j - 1` such that `kₐ + d*dκₐ` vanishes on the plane `j` and on
+the temporal links entering it, satisfy [LP1, eq:diag-outer-error] in every tilted law, whenever
+`|μ^t(φ_β Pₐ)| ≤ Bₐ` (the a priori bound [LP1, eq:diag-polynomial-apriori]). -/
+theorem exists_highestPlane_step (hr : 0 < r)
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) {N : ℕ} (hN : 3 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (v μ : ZMod N)) (W : Set (ZMod N)) (j : ZMod N) (hW : j ∈ W)
+    (hW' : j - 1 ∈ W) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = j → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = j - 1 → linkEquiv (x, μ) ∈ Λ)
+    (hΛ'' : ∀ x, H x = j → linkEquiv (x, μ) ∉ Λ)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 | H (ofLex q).1.1.1 ∈ W})) :
+    ∃ (m : ℕ) (k κ : Fin m → CubicalCell X (Fin (n + 1)) 1 → ℤ)
+      (Ψ : Fin m → ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)),
+      (∀ a, k a ∈ supportedIn Λ) ∧
+      (∀ a, Ψ a ∈ Algebra.adjoin ℂ ((fun q ↦ ι ℂ (Pi.basisFun ℂ _ q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          H (ofLex q).1.1.1 ∈ W ∧ H (ofLex q).1.1.1 ≠ j})) ∧
+      (∀ a x ν, (H x = j ∨ H x = j - 1 ∧ ν = μ) → k a (linkEquiv (x, ν)) +
+        codiff (fun ν ↦ p (Pi.single ν 1)) 1
+          (coboundary (fun ν ↦ p (Pi.single ν 1)) 1 (κ a)) (linkEquiv (x, ν)) = 0) ∧
+      (∀ a, ∀ b ∉ planeLinks H μ (j - 1), κ a b = 0) ∧
+      ∀ (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) {t : ℝ}, 0 ≤ t →
+        ∀ B : Fin m → ℝ, (∀ a, ∀ β ∈ AddSubmonoid.closure ((shift (fun β ↦ RandomField.pairing β
+          (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (intShift r (κ a)))) cV - cV).coeff.support :
+            Set _), ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+              (NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV) *
+                RandomField.char β : BoundedContinuousFunction (CubicalCell X (Fin (n + 1)) 2 → ℝ)
+                  ℂ) (fieldStrength _ r 1 c) •
+                outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a)) c) /
+            chamberFunctional p γ w ρ M τ r (fun c ↦
+              NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+                (fieldStrength _ r 1 c) • 1)‖ ≤ B a) →
+        ‖chamberFunctional p γ w ρ M τ r (fun c ↦
+            NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+              (fieldStrength _ r 1 c) •
+                mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) /
+            chamberFunctional p γ w ρ M τ r (fun c ↦
+              NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+                (fieldStrength _ r 1 c) • 1) -
+          ∑ a, chamberFunctional p γ w ρ M τ r (fun c ↦
+            NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+              (fieldStrength _ r 1 c) •
+                outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a)) c) /
+            chamberFunctional p γ w ρ M τ r (fun c ↦
+              NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+                (fieldStrength _ r 1 c) • 1)‖ ≤
+          ∑ a, (Real.exp (t * l1Norm (shift (fun β ↦ RandomField.pairing β
+            (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (intShift r (κ a)))) cV - cV)) - 1) *
+              B a := by
+  have h2 : (2 : ZMod N) ≠ 0 := by
+    rw [ne_eq, show (2 : ZMod N) = ((2 : ℕ) : ZMod N) by norm_cast, ZMod.natCast_eq_zero_iff]
+    intro h
+    have := Nat.le_of_dvd (by omega) h
+    omega
+  have h1 : (1 : ZMod N) ≠ 0 := fun h ↦ h2 (by rw [← one_add_one_eq_two, h, add_zero])
+  have hH0 : H (p (Pi.single μ 1)) = 1 := by rw [hH]; simp
+  have hHs : ∀ ν, ν ≠ μ → H (p (Pi.single ν 1)) = 0 := fun ν hν ↦ by
+    rw [hH, Pi.single_apply, ite_eq_right hν.symm]
+    simp
+  refine (exists_plaquette_planeLinks p H μ hn hH h1 (j - 1)).elim fun σS h' ↦
+    h'.elim fun sS hσS ↦ ?_
+  refine (exists_highestPlane_expansion p γ w ρ M τ hr h𝒜 hγ hw hρ (by omega) H μ hH W j hW hW'
+    Λ hΛ hΛ' hy).elim fun m h ↦ h.elim fun k h ↦ h.elim fun Ψ h ↦ ?_
+  refine ⟨m, k, fun i ↦ planeShiftDown (fun ν ↦ p (Pi.single ν 1)) H μ j (k i), Ψ, h.1, h.2.1,
+    fun i x ν hx ↦ add_codiff_coboundary_planeShiftDown_eq_zero
+      (e := fun ν ↦ p (Pi.single ν 1)) (μ₀ := μ) hH0 hHs h2
+      (fun x' hx' ↦ h.1 i _ (hΛ'' x' hx')) (fun x' hx' ↦ h.2.2.1 i x' hx') ν hx,
+    fun i b hb ↦ planeShiftDown_eq_zero_of_notMem p H μ _ hb, fun cV t ht B hB ↦ ?_⟩
+  have hΦm : Measurable fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
+      NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+        (fieldStrength _ r 1 c) :=
+    (NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom
+      cV)).continuous.measurable.comp measurable_fieldStrength
+  have hΦb : ∃ C, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+      ‖NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
+        (fieldStrength _ r 1 c)‖ ≤ C :=
+    ⟨_, fun c ↦ BoundedContinuousFunction.norm_coe_le_norm _ _⟩
+  refine (le_of_eq ?_).trans (norm_tilted_sub_sum_outer_le p γ w ρ M τ hr k Ψ
+    (S := fun _ ↦ planeLinks H μ (j - 1)) (fun _ ↦ σS) (fun _ ↦ sS) (fun _ ↦ hσS.1) (fun _ ↦ hσS.2)
+    (fun i ↦ intShift r (planeShiftDown (fun ν ↦ p (Pi.single ν 1)) H μ j (k i)))
+    (fun i b hb ↦ by
+      simp only [intShift, planeShiftDown_eq_zero_of_notMem p H μ _ hb, Int.cast_zero, mul_zero])
     cV ht B hB)
   congr 3
   exact h.2.2.2 _ hΦm hΦb
