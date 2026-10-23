@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.ChamberDirac.FreePressure
 public import GibbsMeasure.Model.ChamberDirac.LogSymbol
 public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.Aliasing
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Pow.LatticeSum
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Pauli
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -180,22 +181,6 @@ theorem isHermitian_fromBlocks_neg (hσ : ∀ μ, (σ μ).IsHermitian) (μ : Fin
     (fromBlocks (σ μ) 0 0 (-σ μ)).IsHermitian := by
   rw [IsHermitian, fromBlocks_conjTranspose, (hσ μ).eq, conjTranspose_neg, (hσ μ).eq,
     conjTranspose_zero]
-
-/-- **The doubled spins satisfy the Clifford relations** if the spins do. -/
-theorem fromBlocks_neg_anticomm
-    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (μ ν : Fin (n + 1)) :
-    fromBlocks (σ μ) 0 0 (-σ μ) * fromBlocks (σ ν) 0 0 (-σ ν) +
-        fromBlocks (σ ν) 0 0 (-σ ν) * fromBlocks (σ μ) 0 0 (-σ μ) =
-      if μ = ν then 2 else 0 := by
-  rw [fromBlocks_multiply, fromBlocks_multiply, fromBlocks_add]
-  simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, Matrix.neg_mul,
-    Matrix.mul_neg, neg_neg, neg_zero]
-  rw [hσσ μ ν]
-  split_ifs
-  · calc fromBlocks (2 : Matrix s s ℂ) 0 0 2 = fromBlocks 1 0 0 1 + fromBlocks 1 0 0 1 := by
-          rw [fromBlocks_add, add_zero, one_add_one_eq_two]
-      _ = 2 := by rw [fromBlocks_one, one_add_one_eq_two]
-  · rw [fromBlocks_zero]
 
 end Doubled
 

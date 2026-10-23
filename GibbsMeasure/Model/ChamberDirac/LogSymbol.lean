@@ -93,20 +93,11 @@ theorem contDiffOn_ringInverse_complexChamberSymbol {N : WithTop ℕ∞} :
   ((contDiff_complexChamberSymbol γ w ρ).contDiffOn).ringInverse
     fun _ hp ↦ isUnit_complexChamberSymbol_of_mem γ w ρ hp
 
-/-- The trace as a continuous linear map. -/
-def traceCLM : Matrix ((Unit × SignedPerm (Fin (n + 1))) × s)
-    ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ →L[ℂ] ℂ :=
-  LinearMap.toContinuousLinearMap (traceLinearMap _ ℂ ℂ)
-
-omit [DecidableEq s] in
-theorem traceCLM_apply (A : Matrix ((Unit × SignedPerm (Fin (n + 1))) × s)
-    ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ) : traceCLM (n := n) (s := s) A = trace A :=
-  rfl
-
 theorem contDiffOn_complexLogSymbolDeriv (μ : Fin (n + 1)) {N : WithTop ℕ∞} :
     ContDiffOn ℂ N (complexLogSymbolDeriv (n := n) (s := s) γ w ρ μ)
       (complexInvertibleDomain γ w ρ) :=
-  (traceCLM (n := n) (s := s)).contDiff.comp_contDiffOn
+  (LinearMap.toContinuousLinearMap
+    (traceLinearMap ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ ℂ)).contDiff.comp_contDiffOn
     ((contDiffOn_ringInverse_complexChamberSymbol γ w ρ).mul
       (contDiff_complexChamberSymbolDeriv γ w ρ μ).contDiffOn)
 
@@ -139,6 +130,8 @@ theorem exists_norm_iteratedFDeriv_complexLogSymbolDeriv_le (hγ : ∀ μ, (γ �
   set κ := min κ₁ κ₂
   refine ⟨κ, lt_min hκ₁ hκ₂, (min_le_left _ _).trans hκ₁θ, fun N ↦ ?_⟩
   obtain ⟨CL, CR, CH, T₀, hCL, -, hT₀, hb⟩ := hfac N
+  set tr := (LinearMap.toContinuousLinearMap
+    (traceLinearMap ((Unit × SignedPerm (Fin (n + 1))) × s) ℂ ℂ)) with htr
   obtain ⟨Cr, hCr⟩ := hrem N
   choose K hK using fun μ : Fin (n + 1) ↦
     exists_bound_iteratedFDeriv_of_contDiffOn_complexHeavyDomain γ w ρ hγ hγγ hρ hw0 N
@@ -149,7 +142,7 @@ theorem exists_norm_iteratedFDeriv_complexLogSymbolDeriv_le (hγ : ∀ μ, (γ �
   have hKt0 : 0 ≤ Kt := sum_nonneg fun _ _ ↦ le_max_right _ _
   set CI := CL + max Cr 0 * T₀ with hCIdef
   have hCI : 0 ≤ CI := by positivity
-  refine ⟨‖traceCLM (n := n) (s := s)‖ * (2 ^ N * (CI * (Kt * T₀ ^ N))),
+  refine ⟨‖tr‖ * (2 ^ N * (CI * (Kt * T₀ ^ N))),
     fun m hm0 hm1 z hre him ht ↦ ?_⟩
   have him₁ : ∀ μ, |(z μ).im| ≤ κ₁ * m := fun μ ↦
     (him μ).trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hm0)
@@ -209,7 +202,7 @@ theorem exists_norm_iteratedFDeriv_complexLogSymbolDeriv_le (hγ : ∀ μ, (γ �
     (contDiffOn_ringInverse_complexChamberSymbol (s := s) γ w ρ (N := ⊤))
     ((contDiff_complexChamberSymbolDeriv (s := s) γ w ρ μ (N := ⊤)).contDiffOn) hS0 (hle k)
     htpos (fun i hi ↦ hInv i (hi.trans hk)) (fun i hi ↦ hD i (hi.trans hk))
-  have hfun : complexLogSymbolDeriv (s := s) γ w ρ μ = (traceCLM (n := n) (s := s)) ∘
+  have hfun : complexLogSymbolDeriv (s := s) γ w ρ μ = tr ∘
       fun p : ℂ × (Fin (n + 1) → ℂ) ↦ Ring.inverse (complexChamberSymbol γ w ρ p.1 p.2) *
         complexChamberSymbolDeriv γ w ρ μ p := rfl
   have hca : ContDiffAt ℂ ⊤ (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
@@ -219,15 +212,15 @@ theorem exists_norm_iteratedFDeriv_complexLogSymbolDeriv_le (hγ : ∀ μ, (γ �
       (contDiff_complexChamberSymbolDeriv (s := s) γ w ρ μ).contDiffOn).contDiffAt
       (hS.mem_nhds hS0)
   rw [hfun]
-  refine ((traceCLM (n := n) (s := s)).norm_iteratedFDeriv_comp_left hca (hle k)).trans ?_
+  refine (tr.norm_iteratedFDeriv_comp_left hca (hle k)).trans ?_
   rw [show (-1 : ℤ) + 0 - k = (-1 : ℤ) - k by ring] at hprod
   have h2k : (2 : ℝ) ^ k ≤ 2 ^ N := pow_le_pow_right₀ one_le_two hk
-  calc ‖traceCLM (n := n) (s := s)‖ * ‖iteratedFDeriv ℂ k (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
+  calc ‖tr‖ * ‖iteratedFDeriv ℂ k (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
         Ring.inverse (complexChamberSymbol (s := s) γ w ρ p.1 p.2) *
           complexChamberSymbolDeriv γ w ρ μ p) ((m : ℂ), z)‖
-      ≤ ‖traceCLM (n := n) (s := s)‖ * (2 ^ k * (CI * (Kt * T₀ ^ N)) * t ^ ((-1 : ℤ) - k)) :=
+      ≤ ‖tr‖ * (2 ^ k * (CI * (Kt * T₀ ^ N)) * t ^ ((-1 : ℤ) - k)) :=
         mul_le_mul_of_nonneg_left hprod (norm_nonneg _)
-    _ ≤ ‖traceCLM (n := n) (s := s)‖ * (2 ^ N * (CI * (Kt * T₀ ^ N)) * t ^ ((-1 : ℤ) - k)) := by
+    _ ≤ ‖tr‖ * (2 ^ N * (CI * (Kt * T₀ ^ N)) * t ^ ((-1 : ℤ) - k)) := by
         gcongr
     _ = _ := by ring
 
