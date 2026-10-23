@@ -17,28 +17,30 @@ FBM1 Proposition 3.3 (`prop:walk-propagator-bounds`, the first bound) and the pa
 side `s` of the corners `k ∈ (ℤ/K)^(n+1)`.
 
 **The data.** A link field `u` and block phases `φ₁', φ_L` that are, on the enlarged cube `W_k`
-of each corner (the sites within `s` of the corner in every direction), within `δ` of a pure gauge
-`g_k`: `|u - dg_k| ≤ δ` on the links based in `W_k`, `|φ₁' - φ₁ g_k| ≤ δ`, `|φ_L - g_k| ≤ δ`. The
-local gauges `g_k` are arbitrary and chosen independently (FBM1's domain `𝒢̃_k`: `A₀ = B₀ + dλ` on
-each enlarged cube).
+of each corner (`cubeNbhd`: the sites within `s` of the corner in every direction), within `δ` of
+a pure gauge `g_k`: `|u - dg_k| ≤ δ` on the links based in `W_k`, `|φ₁' - φ₁ g_k| ≤ δ`,
+`|φ_L - g_k| ≤ δ`. The local gauges `g_k` are arbitrary and chosen independently (FBM1's domain
+`𝒢̃_k`: `A₀ = B₀ + dλ` on each enlarged cube).
 
 **The local inverses.** On each cube the localized operator `F_k` keeps the data on `W_k` and
 continues them by the pure gauge `g_k` outside (`localLinkField`, `localPhase`,
 `localBlockedChamberDirac`). It is the gauge transform of an operator with data within `δ` of the
 zero field (`blockedChamberDirac_mul_gaugeLinkField`), so Proposition 3.2
-(`exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small`) gives
-`N(F_k⁻¹) ≤ 2 C ℓ₁`; its rows agree with those of `F` over the support of the cutoff `h_k`
-(`blockedChamberDirac_row_congr`), so `h_k F F_k⁻¹ h_k = h_k²`. This replaces FBM1's fold of
-`W_□` onto a torus of side `6M`: the continuation by a pure gauge needs no second torus.
+(`exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small`) gives `N(F_k⁻¹) ≤ 2 C ℓ₁`
+(`isUnit_and_weightedRowNorm_inv_localBlockedChamberDirac_le`); its rows agree with those of `F`
+over the support of the cutoff `h_k` (`localBlockedChamberDirac_row_eq`), so
+`h_k F F_k⁻¹ h_k = h_k²`. This replaces FBM1's fold of `W_□` onto a torus of side `6M`: the
+continuation by a pure gauge needs no second torus.
 
-**The parametrix.** With the quadratic partition of unity `h_k` (`cosCubePartition`), the
-commutators `⁅h_k, F⁆` have norm at most `C_C / s`
-(`coe_weightedRowNorm_lie_blockedChamberDirac_le`:
-the hop varies `h_k` by `π/s`, the penalties by `π (n+1) L ℓ₁ / s` with coefficients `b/ℓ₁`), and
-every row meets at most `2^(n+1)` cutoffs. For `2^(n+3) C_C C ℓ₁ ≤ s`,
-`Matrix.isUnit_and_hasSum_walkProd_of_parametrix` gives: `F` is invertible, `F⁻¹` is the
-absolutely convergent sum over all walks of cubes of `(h F_k⁻¹ h)_{ω₀} (⁅h, F⁆ F_k⁻¹ h)_{ω₁} ⋯`,
-and `N(F⁻¹) ≤ 2^(n+3) C ℓ₁` (`exists_isUnit_and_hasSum_walkProd_blockedChamberDirac`); in three
+**The parametrix.** With the quadratic partition of unity `h_k` (`cosCubePartition`, acting by
+`cutoffMatrix`), the commutators `⁅h_k, F⁆` have norm at most `C_C / s`
+(`coe_weightedRowNorm_lie_blockedChamberDirac_le`: the hop varies `h_k` by `π/s`, the penalties by
+`π (n+1) L ℓ₁ / s` with coefficients `b/ℓ₁`), and every row meets at most `2^(n+1)` cutoffs
+(`exists_card_le_cosCubePartition_eq_zero`, `torusDist_le_of_blockedChamberDirac_ne_zero`). This
+gives the parametrix identity and the majorant bounds (`exists_parametrix_blockedChamberDirac`).
+For `2^(n+3) C_C C ℓ₁ ≤ s` the series converges: `F` is invertible, `F⁻¹` is the absolutely
+convergent sum over all walks of cubes of `(h F_k⁻¹ h)_{ω₀} (⁅h, F⁆ F_k⁻¹ h)_{ω₁} ⋯`, and
+`N(F⁻¹) ≤ 2^(n+3) C ℓ₁` (`exists_isUnit_and_hasSum_walkProd_blockedChamberDirac`); in three
 dimensions this is FBM1's `N_γ(S_y(A)) ≤ 32 a′`.
 
 The norms are the row norms weighted by `exp ((ϑ/ℓ₁) d(x, x'))`, `d` the `ℓ¹` distance of the
@@ -108,6 +110,25 @@ def localBlockedChamberDirac {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁]
     Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
   blockedChamberDirac γ w ρ p M (localLinkField p W u g) (1 ⊗ₖ Γ)
     (blockMean β₁ (localPhase W φ₁' φ₁ g)) (blockMean β (localPhase W φL 1 g)) c
+
+omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s] in
+/-- **The cutoff operator** of the corner `k`: multiplication by the cutoff
+`h_k = cosCubePartition s k` of the photon site. -/
+def cutoffMatrix {N K : ℕ} (sc : ℕ) (k : Fin (n + 1) → ZMod K) :
+    Matrix (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s)
+      (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  diagonal fun a ↦ ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)
+
+omit [AddCommGroup X] [DecidableEq X] [Fintype X] in
+/-- **The enlarged cube** of the corner `k`: the sites within `s` of the corner `s k` in every
+direction. -/
+def cubeNbhd {N K : ℕ} (sc : ℕ) (k : Fin (n + 1) → ZMod K) (x : Fin (n + 1) → ZMod N) : Prop :=
+  ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc
+
+instance {N K : ℕ} (sc : ℕ) (k : Fin (n + 1) → ZMod K) :
+    DecidablePred (cubeNbhd (N := N) sc k) := fun x ↦ by
+  unfold cubeNbhd
+  infer_instance
 
 theorem norm_coe_mul_inv_sub (a b c : Circle) :
     ‖((a * b⁻¹ : Circle) : ℂ) - c‖ = ‖(a : ℂ) - (c * b : Circle)‖ := by
@@ -658,56 +679,55 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, (∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc) →
+      (∀ k x μ, cubeNbhd sc k x →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
       (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        (∀ ν, circleDist (v.1 ν - cubeCorner sc N (k ν)) < sc) →
+        cubeNbhd sc k v.1 →
         ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
       (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        (∀ ν, circleDist (v.1 ν - cubeCorner sc N (k ν)) < sc) →
+        cubeNbhd sc k v.1 →
         ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       (∀ k : Fin (n + 1) → ZMod K, IsUnit (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-          (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i)
-          (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc) u (g k) Γ φ₁' φ₁ φL c) ∧
+          (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) ∧
         (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
             torusDist x.1.1 x'.1.1))
           (Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c)) : ℝ) ≤ 2 * (C * ℓ₁)) ∧
+            (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c)) : ℝ) ≤ 2 * (C * ℓ₁)) ∧
       (∀ k : Fin (n + 1) → ZMod K, (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
             torusDist x.1.1 x'.1.1))
-          ⁅(diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)), (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁆ : ℝ) ≤ CC / sc) ∧
+          ⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ : ℝ) ≤
+          CC / sc) ∧
       (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) * ∑ k, (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)) * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c) * (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)) = 1 - ∑ k, ⁅(diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)), (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁆ * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c) * (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)) ∧
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) *
+          ∑ k, cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+            (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁'
+              φ₁ φL c) * cutoffMatrix sc k =
+        1 - ∑ k, ⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+          Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+            (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) * cutoffMatrix sc k ∧
       (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            torusDist x.1.1 x'.1.1)) (∑ k, ((diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)) * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c) * (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ))).map (‖·‖)) : ℝ) ≤ 2 ^ (n + 1) * (2 * (C * ℓ₁)) ∧
+            torusDist x.1.1 x'.1.1))
+          (∑ k, (cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+            (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁'
+              φ₁ φL c) *
+            cutoffMatrix sc k).map (‖·‖)) : ℝ) ≤ 2 ^ (n + 1) * (2 * (C * ℓ₁)) ∧
       (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            torusDist x.1.1 x'.1.1)) (∑ k, (⁅(diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)), (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁆ * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c) * (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ))).map (‖·‖)) : ℝ) ≤
+            torusDist x.1.1 x'.1.1))
+          (∑ k, (⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+            Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+              (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) *
+            cutoffMatrix sc k).map (‖·‖)) : ℝ) ≤
         2 ^ (n + 1) * (CC / sc * (2 * (C * ℓ₁))) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, hsf⟩ := exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small
     γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
@@ -749,11 +769,9 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
   set F := blockedChamberDirac γ w ρ p Mm u (1 ⊗ₖ Γ) (blockMean (fun v ↦ β₁ v.1) φ₁')
     (blockMean (fun v ↦ β v.1) φL) c with hFdef
   set Fk := fun k : Fin (n + 1) → ZMod K ↦ localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-    (fun v ↦ β₁ v.1) Mm (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc) u (g k) Γ
+    (fun v ↦ β₁ v.1) Mm (cubeNbhd sc k) u (g k) Γ
     φ₁' φ₁ φL c with hFkdef
-  set h := fun k : Fin (n + 1) → ZMod K ↦
-    diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-      ((cosCubePartition sc k a.1.1 : ℝ) : ℂ) with hhdef
+  set h := fun k : Fin (n + 1) → ZMod K ↦ cutoffMatrix (s := s) (N := N) sc k with hhdef
   -- the local inverses
   have hloc : ∀ k, IsUnit (Fk k) ∧ (weightedRowNorm ω (Fk k)⁻¹ : ℝ) ≤ 2 * (C * ℓ₁) := fun k ↦
     isUnit_and_weightedRowNorm_inv_localBlockedChamberDirac_le p γ w ρ (fun v ↦ β v.1)
@@ -810,7 +828,7 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
   have hpart : ∑ k, h k * h k = 1 := by
     ext a b
     rw [Matrix.sum_apply, one_apply]
-    simp only [hhdef, diagonal_mul_diagonal, diagonal_apply]
+    simp only [hhdef, cutoffMatrix, diagonal_mul_diagonal, diagonal_apply]
     by_cases hab : a = b
     · simp only [hab, ↓reduceIte]
       rw [← Complex.ofReal_one, ← sum_cosCubePartition_sq_eq_one hNK hsc0 hK b.1.1]
@@ -831,7 +849,7 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
         (torusDist_le_of_block_eq hp hβ hv.symm)) b
   have hhF : ∀ k, h k * F = h k * Fk k := fun k ↦ by
     ext a b
-    simp only [hhdef, diagonal_mul]
+    simp only [hhdef, cutoffMatrix, diagonal_mul]
     by_cases ha : cosCubePartition sc k a.1.1 = 0
     · simp [ha]
     · rw [hrow k a b ha]
@@ -851,7 +869,7 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
     obtain ⟨S, hS, hS0⟩ := hcount x
     refine ⟨S, hS, fun k hk y ↦ ?_⟩
     have h0 := hS0 k hk x.1.1 (by rw [torusDist_self]; linarith)
-    simp [hhdef, mul_diagonal, diagonal_mul, h0]
+    simp [hhdef, cutoffMatrix, mul_diagonal, diagonal_mul, h0]
   have hsupp : ∀ x e, F x e ≠ 0 → torusDist x.1.1 e.1.1 ≤ R := fun x e hxe ↦ by
     have := torusDist_le_of_blockedChamberDirac_ne_zero hp γ w ρ Mm u hLℓ hβ hnest Γ φ₁' φL c hxe
     rw [hRdef]
@@ -862,7 +880,8 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
     obtain ⟨S, hS, hS0⟩ := hcount x
     refine ⟨S, hS, fun k hk y ↦ ?_⟩
     have hz : ∀ e, ⁅h k, F⁆ x e = 0 := fun e ↦ by
-      rw [hhdef, lie_diagonal_apply]
+      simp only [hhdef, cutoffMatrix]
+      rw [lie_diagonal_apply]
       by_cases hxe : F x e = 0
       · simp [hxe]
       · rw [hS0 k hk x.1.1 (by rw [torusDist_self]; linarith),
@@ -940,33 +959,34 @@ theorem exists_isUnit_and_hasSum_walkProd_blockedChamberDirac (hn : 1 ≤ n)
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, (∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc) →
+      (∀ k x μ, cubeNbhd sc k x →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
       (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        (∀ ν, circleDist (v.1 ν - cubeCorner sc N (k ν)) < sc) →
+        cubeNbhd sc k v.1 →
         ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
       (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        (∀ ν, circleDist (v.1 ν - cubeCorner sc N (k ν)) < sc) →
+        cubeNbhd sc k v.1 →
         ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       IsUnit (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) ∧
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) ∧
       HasSum (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
-        walkProd (fun k ↦ (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)) * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c) * (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ))) (fun k ↦ ⁅(diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ)), (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁆ * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-              (m + ρ / 2 * ∑ i, w i) (fun x ↦ ∀ ν, circleDist (x ν - cubeCorner sc N (k ν)) < sc)
-              u (g k) Γ φ₁' φ₁ φL c) * (diagonal fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            ((cosCubePartition sc k a.1.1 : ℝ) : ℂ))) ω.2) (Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)) ∧
+        walkProd (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+            (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁'
+              φ₁ φL c) * cutoffMatrix sc k)
+          (fun k ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+            Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+            (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) * cutoffMatrix sc k) ω.2)
+        (Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)) ∧
       (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-            torusDist x.1.1 x'.1.1)) (Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-          (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)) : ℝ) ≤ 2 ^ (n + 3) * (C * ℓ₁) := by
+            torusDist x.1.1 x'.1.1))
+          (Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)) : ℝ) ≤
+        2 ^ (n + 3) * (C * ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
     hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
