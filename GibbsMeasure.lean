@@ -1174,3 +1174,6 @@ public import GibbsMeasure.Model.AbelianGauge.MatterPartition
 public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.PartialDeriv
 public import GibbsMeasure.Model.ChamberDirac.FreePressureError
 public import GibbsMeasure.Model.ChamberDirac.LogSymbol
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.HalfSlabRelabel
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberFold
+public import GibbsMeasure.Model.AbelianGauge.SlabLayer
