@@ -185,6 +185,13 @@ theorem blockMajorant_mul_le (p : l → Y) (q : m → Y) (r : n → Y) [Fintype 
         sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_right
           (sum_norm_le_blockMajorant p q A ha y') (blockMajorant_nonneg _ _ _ _ _)
 
+/-- The submultiplicativity `blockMajorant_mul_le` as a product of real matrices. -/
+theorem blockMajorant_mul_le_mul_apply (p : l → Y) (q : m → Y) (r : n → Y) [Fintype Y]
+    (A : Matrix l m R) (B : Matrix m n R) (y y'' : Y) :
+    blockMajorant p r (A * B) y y'' ≤
+      (of (blockMajorant p q A) * of (blockMajorant q r B)) y y'' := by
+  simpa only [mul_apply, of_apply] using blockMajorant_mul_le p q r A B y y''
+
 /-- **The block majorant is homogeneous.** -/
 theorem blockMajorant_smul_le [NormOneClass R] (p : m → Y) (q : n → Y) (c : R)
     (A : Matrix m n R) (y y' : Y) :
@@ -196,6 +203,37 @@ theorem blockMajorant_smul_le [NormOneClass R] (p : m → Y) (q : n → Y) (c : 
       exact mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') (norm_nonneg _))
 
 end Ring
+
+/-! ### Products of nonnegative real matrices -/
+
+section Nonneg
+
+omit [Fintype l] [Fintype n] [DecidableEq Y] in
+/-- **Products of nonnegative real matrices are monotone** in each factor, entrywise. -/
+theorem mul_apply_le_mul_apply {A A' : Matrix l m ℝ} {B B' : Matrix m n ℝ}
+    (hA : ∀ i j, A i j ≤ A' i j) (hB : ∀ j k, B j k ≤ B' j k) (hB0 : ∀ j k, 0 ≤ B j k)
+    (hA'0 : ∀ i j, 0 ≤ A' i j) (i : l) (k : n) : (A * B) i k ≤ (A' * B') i k :=
+  sum_le_sum fun j _ ↦ mul_le_mul (hA i j) (hB j k) (hB0 j k) (hA'0 i j)
+
+omit [Fintype l] [Fintype n] [DecidableEq Y] in
+/-- Products of nonnegative real matrices are nonnegative. -/
+theorem mul_apply_nonneg {A : Matrix l m ℝ} {B : Matrix m n ℝ} (hA : ∀ i j, 0 ≤ A i j)
+    (hB : ∀ j k, 0 ≤ B j k) (i : l) (k : n) : 0 ≤ (A * B) i k :=
+  sum_nonneg fun j _ ↦ mul_nonneg (hA i j) (hB j k)
+
+/-- **Entrywise bounds on the block majorants of two factors bound the product**:
+`|A| ≤ A'`, `|B| ≤ B'` and `A' ≥ 0` give `|A B| ≤ A' B'`. -/
+theorem blockMajorant_mul_le_of_le [NormedRing R]
+    (p : l → Y) (q : m → Y) (r : n → Y) [Fintype Y] {A : Matrix l m R} {B : Matrix m n R}
+    {A' B' : Matrix Y Y ℝ} (hA : ∀ y y', blockMajorant p q A y y' ≤ A' y y')
+    (hB : ∀ y y', blockMajorant q r B y y' ≤ B' y y') (hA'0 : ∀ y y', 0 ≤ A' y y')
+    (y y'' : Y) : blockMajorant p r (A * B) y y'' ≤ (A' * B') y y'' :=
+  (blockMajorant_mul_le_mul_apply p q r A B y y'').trans (mul_apply_le_mul_apply
+    (fun i j ↦ by simpa only [of_apply] using hA i j)
+    (fun i j ↦ by simpa only [of_apply] using hB i j)
+    (fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _) hA'0 y y'')
+
+end Nonneg
 
 /-! ### Chain kernels -/
 

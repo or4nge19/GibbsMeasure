@@ -40,7 +40,8 @@ their block majorants.
 **Along a curve.** For a curve `s ↦ (R, Q, Q')` of fine operators and block maps (a complex
 direction `B`, `s ↦ A + s B`), the terminal maps are differentiable where `det F` is a unit, with
 `∂_B F = R_B + b (Q'_B Q + Q' Q_B)`, `∂_B S = -S F_B S`, `∂_B H = -S F_B H + b S ∂_B Q'` and
-`∂_B D = -b (∂_B Q H + Q ∂_B H)` (`hasDerivAt_terminalFineMaps`,
+`∂_B D = -b (∂_B Q H + Q ∂_B H)` (the closed formulas `terminalFineMapsDeriv`,
+`terminalFieldMapsDeriv`, `terminalCoarseMapsDeriv`; `hasDerivAt_terminalFineMaps`,
 `hasDerivAt_terminalPropagatorMaps`, `hasDerivAt_terminalFieldMaps`,
 `hasDerivAt_terminalCoarseMaps`; `HasDerivAt.matrix_mul`, `HasDerivAt.matrix_inv`). Hence
 * `blockMajorant_deriv_terminalCoarseMaps_le`: `|∂_B D|(y, y') ≤ 226 C² ε ∑_{z ∈ P_B} E E`;
@@ -53,7 +54,8 @@ The inputs `|S|, |H| ≤ C E` are hypotheses on the curve's value at `t` (they a
 (interacting-terminal-input)); a weighted row norm bound on `S`, such as those of
 `Model/ChamberDirac/BlockedParametrix` for the blocked chamber operator, gives block decay through
 `Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le`. The mixed second
-derivatives, the leg bounds `C_H` and the enlarged neighbourhood `C_K'` are not proved here.
+derivatives are `Model/ChamberDirac/TerminalMixed`; the leg bounds `C_H` and the enlarged
+neighbourhood `C_K'` are not proved here.
 
 ## References
 
@@ -310,13 +312,36 @@ variable [DecidableEq ι] [DecidableEq κ] {R : ℂ → Matrix ι ι ℂ} {Q : �
   {Q' : ℂ → Matrix ι κ ℂ} {R₁ : Matrix ι ι ℂ} {Q₁ : Matrix κ ι ℂ} {Q'₁ : Matrix ι κ ℂ} {t : ℂ}
   {b : ℝ}
 
+omit [Fintype Y] [DecidableEq Y] [DecidableEq ι] [DecidableEq κ] in
+variable (b) in
+/-- The derivative `F_B = R_B + b (Q'_B Q + Q' Q_B)` of the fine operator `F = R + b Q' Q` in the
+direction `(R_B, Q_B, Q'_B)`. -/
+def terminalFineMapsDeriv (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ) (R₁ : Matrix ι ι ℂ)
+    (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) : Matrix ι ι ℂ :=
+  R₁ + (b : ℂ) • (Q'₁ * Q + Q' * Q₁)
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
+variable (b) in
+/-- The derivative `∂_B H = -S F_B H + b S ∂_B Q'` of the blocked field `H = b S Q'`. -/
+def terminalFieldMapsDeriv (R : Matrix ι ι ℂ) (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ)
+    (R₁ : Matrix ι ι ℂ) (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) : Matrix ι κ ℂ :=
+  -(terminalPropagatorMaps R Q Q' b * terminalFineMapsDeriv b Q Q' R₁ Q₁ Q'₁ *
+      terminalFieldMaps R Q Q' b) + (b : ℂ) • (terminalPropagatorMaps R Q Q' b * Q'₁)
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
+variable (b) in
+/-- The derivative `∂_B D = -b (∂_B Q H + Q ∂_B H)` of the coarse operator `D = b - b Q H`. -/
+def terminalCoarseMapsDeriv (R : Matrix ι ι ℂ) (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ)
+    (R₁ : Matrix ι ι ℂ) (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) : Matrix κ κ ℂ :=
+  -((b : ℂ) • (Q₁ * terminalFieldMaps R Q Q' b + Q * terminalFieldMapsDeriv b R Q Q' R₁ Q₁ Q'₁))
+
 omit [Fintype Y] [DecidableEq Y] [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
 /-- The derivative of the fine operator `F = R + b Q' Q` along a curve:
 `F_B = R_B + b (Q'_B Q + Q' Q_B)`. -/
 theorem hasDerivAt_terminalFineMaps [Finite ι] (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
     (hQ' : HasDerivAt Q' Q'₁ t) :
     HasDerivAt (fun s ↦ terminalFineMaps (R s) (Q s) (Q' s) b)
-      (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) t := by
+      (terminalFineMapsDeriv b (Q t) (Q' t) R₁ Q₁ Q'₁) t := by
   have := Fintype.ofFinite ι
   open scoped Matrix.Norms.Elementwise in
   exact hR.add ((hQ'.matrix_mul hQ).const_smul (b : ℂ))
@@ -326,41 +351,39 @@ omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
 theorem hasDerivAt_terminalPropagatorMaps (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
     (hQ' : HasDerivAt Q' Q'₁ t) (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) :
     HasDerivAt (fun s ↦ terminalPropagatorMaps (R s) (Q s) (Q' s) b)
-      (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b * (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) *
-        terminalPropagatorMaps (R t) (Q t) (Q' t) b)) t :=
+      (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
+        terminalFineMapsDeriv b (Q t) (Q' t) R₁ Q₁ Q'₁ *
+          terminalPropagatorMaps (R t) (Q t) (Q' t) b)) t :=
   (hasDerivAt_terminalFineMaps hR hQ hQ').matrix_inv hF
 
 omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
 /-- **The derivative of the blocked field** `H = b S Q'` along a curve ([TP1] §7.1):
-`∂_B H = -S F_B H + b S ∂_B Q'`. -/
+`∂_B H = -S F_B H + b S ∂_B Q'` (`terminalFieldMapsDeriv`). -/
 theorem hasDerivAt_terminalFieldMaps (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
     (hQ' : HasDerivAt Q' Q'₁ t) (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) :
     HasDerivAt (fun s ↦ terminalFieldMaps (R s) (Q s) (Q' s) b)
-      (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b * (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) *
-          terminalFieldMaps (R t) (Q t) (Q' t) b) +
-        (b : ℂ) • (terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁)) t := by
-  have e : -(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
-        (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) * terminalFieldMaps (R t) (Q t) (Q' t) b) +
-        (b : ℂ) • (terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁) =
+      (terminalFieldMapsDeriv b (R t) (Q t) (Q' t) R₁ Q₁ Q'₁) t := by
+  have e : terminalFieldMapsDeriv b (R t) (Q t) (Q' t) R₁ Q₁ Q'₁ =
       (b : ℂ) • (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
-        (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) * terminalPropagatorMaps (R t) (Q t) (Q' t) b) *
-          Q' t + terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁) := by
-    simp only [terminalFieldMaps, Matrix.mul_smul, smul_add, Matrix.neg_mul, smul_neg,
-      Matrix.mul_assoc]
+        terminalFineMapsDeriv b (Q t) (Q' t) R₁ Q₁ Q'₁ *
+          terminalPropagatorMaps (R t) (Q t) (Q' t) b) * Q' t +
+        terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁) := by
+    simp only [terminalFieldMapsDeriv, terminalFieldMaps, Matrix.mul_smul, smul_add,
+      Matrix.neg_mul, smul_neg, Matrix.mul_assoc]
   rw [e]
   open scoped Matrix.Norms.Elementwise in
   exact ((hasDerivAt_terminalPropagatorMaps hR hQ hQ' hF).matrix_mul hQ').const_smul (b : ℂ)
 
 omit [Fintype Y] [DecidableEq Y] in
 /-- **The derivative of the coarse operator** `D = b - b Q H` along a curve ([TP1] §7.1):
-`∂_B D = -b (∂_B Q H + Q ∂_B H)`. -/
-theorem hasDerivAt_terminalCoarseMaps {H₁ : Matrix ι κ ℂ}
-    (hH : HasDerivAt (fun s ↦ terminalFieldMaps (R s) (Q s) (Q' s) b) H₁ t)
-    (hQ : HasDerivAt Q Q₁ t) :
+`∂_B D = -b (∂_B Q H + Q ∂_B H)` (`terminalCoarseMapsDeriv`). -/
+theorem hasDerivAt_terminalCoarseMaps (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
+    (hQ' : HasDerivAt Q' Q'₁ t) (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) :
     HasDerivAt (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b)
-      (-((b : ℂ) • (Q₁ * terminalFieldMaps (R t) (Q t) (Q' t) b + Q t * H₁))) t := by
+      (terminalCoarseMapsDeriv b (R t) (Q t) (Q' t) R₁ Q₁ Q'₁) t := by
   open scoped Matrix.Norms.Elementwise in
-  exact ((hQ.matrix_mul hH).const_smul (b : ℂ)).const_sub ((b : ℂ) • (1 : Matrix κ κ ℂ))
+  exact ((hQ.matrix_mul (hasDerivAt_terminalFieldMaps hR hQ hQ' hF)).const_smul
+    (b : ℂ)).const_sub ((b : ℂ) • (1 : Matrix κ κ ℂ))
 
 /-- **[TP1] Proposition 7.1, the first coarse derivative**: along a curve `s ↦ (R, Q, Q')` of
 fine operators and block maps with derivatives `(R_B, Q_B, Q'_B)` at `t` and `det F(t)` a unit,
@@ -379,7 +402,7 @@ theorem blockMajorant_deriv_terminalCoarseMaps_le (hR : HasDerivAt R R₁ t)
     (hS : ∀ y y', blockMajorant π π (terminalPropagatorMaps (R t) (Q t) (Q' t) b) y y' ≤
       C * E y y')
     (hH : ∀ y y', blockMajorant π π' (terminalFieldMaps (R t) (Q t) (Q' t) b) y y' ≤ C * E y y')
-    (hFB : ∀ z z', blockMajorant π π (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) z z' ≤
+    (hFB : ∀ z z', blockMajorant π π (terminalFineMapsDeriv b (Q t) (Q' t) R₁ Q₁ Q'₁) z z' ≤
       ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
         (if z ∈ P ∧ z' ∈ P then 1 else 0))
     (hQt : ∀ y z, blockMajorant π' π (Q t) y z ≤ 3 / 2 * (if y = z then 1 else 0))
@@ -389,12 +412,9 @@ theorem blockMajorant_deriv_terminalCoarseMaps_le (hR : HasDerivAt R R₁ t)
     blockMajorant π' π' (deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t) y y' ≤
       226 * C ^ 2 * ε * ∑ z ∈ P, E y z * E z y' := by
   have hd : deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t =
-      -((b : ℂ) • (Q₁ * terminalFieldMaps (R t) (Q t) (Q' t) b + Q t *
-        (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
-          (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) * terminalFieldMaps (R t) (Q t) (Q' t) b) +
-        (b : ℂ) • (terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁)))) := by
+      terminalCoarseMapsDeriv b (R t) (Q t) (Q' t) R₁ Q₁ Q'₁ := by
     open scoped Matrix.Norms.Elementwise in
-    exact (hasDerivAt_terminalCoarseMaps (hasDerivAt_terminalFieldMaps hR hQ hQ' hF) hQ).deriv
+    exact (hasDerivAt_terminalCoarseMaps hR hQ hQ' hF).deriv
   rw [hd]
   exact blockMajorant_terminalCoarseDeriv_le π π' hE0 hEd hε hC hb0 hb1 hH
     (blockMajorant_terminalFieldDeriv_le π π' hE0 hEd hnbr hEn hε hC hb0 hb1 hS hH hFB hQ'₁) hQt
@@ -419,7 +439,7 @@ theorem weightedSchurNorm_deriv_terminalCoarseMaps_le (hR : HasDerivAt R R₁ t)
       C * Real.exp (-(γ * d y y')))
     (hH : ∀ y y', blockMajorant π π' (terminalFieldMaps (R t) (Q t) (Q' t) b) y y' ≤
       C * Real.exp (-(γ * d y y')))
-    (hFB : ∀ z z', blockMajorant π π (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) z z' ≤
+    (hFB : ∀ z z', blockMajorant π π (terminalFineMapsDeriv b (Q t) (Q' t) R₁ Q₁ Q'₁) z z' ≤
       ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
         (if z ∈ P ∧ z' ∈ P then 1 else 0))
     (hQt : ∀ y z, blockMajorant π' π (Q t) y z ≤ 3 / 2 * (if y = z then 1 else 0))
