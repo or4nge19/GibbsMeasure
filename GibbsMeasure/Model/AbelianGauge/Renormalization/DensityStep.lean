@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.ChamberDirac.BlockPenalty
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.MonomialSubstitution
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BlockIntegration
 
 /-!
 # The determinant normalization and the first chamber vertex
@@ -40,9 +41,17 @@ size of `e^{iqZ} - 1`; for the cube of side `M` with `ν = 1/48`, `#S = 48 M³` 
 The vertex is invariant under real gauges, which act on the generators over a photon site by
 opposite phases on the barred and unbarred legs (`map_monomialSubst_firstVertex`).
 
-Not formalized here: the exact density identity [NL1, prop:rg-step-density-identity], whose
-Gaussian core is `ExteriorAlgebra.blockIntegration_eq`, and the lattice, charge-conjugation and
-reality symmetries of the vertex (they need the spin intertwiners of the hopping block `M₃`).
+**The fermionic step of the exact density identity** ([NL1, prop:rg-step-density-identity] at a
+fixed photon field, `ExteriorAlgebra.berezinPartial_exp_blockAction_mul_map_exp`): on C9's Gaussian
+block integration `ExteriorAlgebra.blockIntegration_eq`, if the interaction translated by the mean
+field (`ExteriorAlgebra.meanFieldShift`, `Ψ ↦ K⁻¹ W + Ψ^c`) splits as `c + V`, `c` the interaction
+at the mean field (a central coarse element) and `V` the fluctuation exponent, then
+`∫ e^{blockAction} e^{𝓡} = det K · e^{-⟨Φ̄, D⁰ Φ⟩} · ∫ e^{-⟨W̄, W⟩} e^{V} · e^{c}`.
+
+Not formalized here: the rest of the exact density identity (the photon box integral, the removal
+of the gauge `ω_k`, the scaling `D⁰ ↔ D_{k+1}` of the coarse operator, and the rescaled mass and
+vacuum terms), and the lattice, charge-conjugation and reality symmetries of the vertex (they need
+the spin intertwiners of the hopping block `M₃`).
 
 ## References
 
@@ -335,3 +344,64 @@ theorem map_monomialSubst_firstVertex [Finite G] {θ θ' : X → ℂ} (hθ : ∀
 end Vertex
 
 end AffineSignedPerm
+
+namespace ExteriorAlgebra
+
+section FermionStep
+
+variable {R κ μ N : Type*} [CommRing R] [Fintype κ] [LinearOrder κ] [Fintype μ]
+  [AddCommGroup N] [Module R N] [DecidableEq μ] [Algebra ℚ R] [Module ℚ (ExteriorAlgebra R N)]
+  [Module ℚ (ExteriorAlgebra R ((κ ×ₗ Fin 2 → R) × N))]
+
+/-- **The mean-field translation** of the block integration ([NL1, eq:rg-step-mean-fields]):
+the substitution `Ψ ↦ Ψ^f = K⁻¹ W + Ψ^c`, `Ψ^c = K⁻¹ s = b K⁻¹ 𝒜♯ Φ` (and the barred one) of
+`ExteriorAlgebra.blockIntegration_eq`, `K = 𝒟 + b 𝒜'ᵀ 𝒜`. -/
+noncomputable def meanFieldShift (𝒟 : Matrix κ κ R) (𝒜 𝒜' : Matrix μ κ R) (b : R) (φ φ' : μ → N) :
+    ExteriorAlgebra R ((κ ×ₗ Fin 2 → R) × N) →ₐ[R] ExteriorAlgebra R ((κ ×ₗ Fin 2 → R) × N) :=
+  map (((pairMap (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ᵀ 1).prodMap LinearMap.id) ∘ₗ
+    (LinearMap.id + LinearMap.inr R _ N ∘ₗ
+      pairShift (fun t ↦ ∑ u, (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ t u • ∑ z, (b * 𝒜' z u) • φ z)
+        (fun t ↦ ∑ u, (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ u t • ∑ z, (b * 𝒜 z u) • φ' z) ∘ₗ
+      LinearMap.fst R _ N))
+
+/-- **The fermionic step of the exact density identity** ([NL1, prop:rg-step-density-identity],
+at a fixed photon field): integrating the fine fields of `exp (blockAction) · e^{𝓡(Ψ)}` gives
+`det K · e^{-⟨Φ̄, D⁰ Φ⟩} · ∫ e^{-⟨W̄, W⟩} e^{V} · e^{c}` whenever the translated interaction splits
+as `𝓡(Ψ^f) = c + V`, `c` (the interaction at the mean field, `I(A, C; Ψ^c)`) depending only on the
+coarse fields and central, and `V` the fluctuation exponent. -/
+theorem berezinPartial_exp_blockAction_mul_map_exp (𝒟 : Matrix κ κ R) (𝒜 𝒜' : Matrix μ κ R)
+    (b : R) (φ φ' : μ → N) (hK : IsUnit (𝒟 + b • (𝒜'ᵀ * 𝒜)).det)
+    {𝓡 : ExteriorAlgebra R (κ ×ₗ Fin 2 → R)} (h𝓡 : IsNilpotent 𝓡) {c : ExteriorAlgebra R N}
+    (hc : IsNilpotent c) {V : ExteriorAlgebra R ((κ ×ₗ Fin 2 → R) × N)} (hV : IsNilpotent V)
+    (hsplit : meanFieldShift 𝒟 𝒜 𝒜' b φ φ' (map (LinearMap.inl R _ N) 𝓡) =
+      map (LinearMap.inr R _ N) c + V)
+    (hcV : Commute (map (LinearMap.inr R (κ ×ₗ Fin 2 → R) N) c) V)
+    (hcen : ∀ y, Commute (map (LinearMap.inr R (κ ×ₗ Fin 2 → R) N) (IsNilpotent.exp c)) y) :
+    berezinPartial (Pi.basisFun R (κ ×ₗ Fin 2))
+        (IsNilpotent.exp (blockAction 𝒟 𝒜 𝒜' b φ φ') *
+          map (LinearMap.inl R _ N) (IsNilpotent.exp 𝓡)) =
+      (𝒟 + b • (𝒜'ᵀ * 𝒜)).det •
+        (IsNilpotent.exp (-∑ z, ∑ z', (b • (1 : Matrix μ μ R) -
+            b ^ 2 • (𝒜 * (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ * 𝒜'ᵀ)) z z' • (ι R (φ' z) * ι R (φ z'))) *
+          (berezinPartial (Pi.basisFun R (κ ×ₗ Fin 2))
+            (map (LinearMap.inl R _ N) (IsNilpotent.exp (gaussianForm 1)) * IsNilpotent.exp V) *
+            IsNilpotent.exp c)) := by
+  rw [blockIntegration_eq 𝒟 𝒜 𝒜' b φ φ' hK]
+  have hshift : map (((pairMap (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ᵀ 1).prodMap LinearMap.id) ∘ₗ
+      (LinearMap.id + LinearMap.inr R _ N ∘ₗ
+        pairShift (fun t ↦ ∑ u, (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ t u • ∑ z, (b * 𝒜' z u) • φ z)
+          (fun t ↦ ∑ u, (𝒟 + b • (𝒜'ᵀ * 𝒜))⁻¹ u t • ∑ z, (b * 𝒜 z u) • φ' z) ∘ₗ
+        LinearMap.fst R _ N)) (map (LinearMap.inl R _ N) (IsNilpotent.exp 𝓡)) =
+      map (LinearMap.inr R _ N) (IsNilpotent.exp c) * IsNilpotent.exp V := by
+    have h1 := IsNilpotent.map_exp h𝓡 (map (LinearMap.inl R (κ ×ₗ Fin 2 → R) N))
+    have h2 := IsNilpotent.map_exp (h𝓡.map (map (LinearMap.inl R (κ ×ₗ Fin 2 → R) N)))
+      (meanFieldShift 𝒟 𝒜 𝒜' b φ φ')
+    have h3 := IsNilpotent.map_exp hc (map (LinearMap.inr R (κ ×ₗ Fin 2 → R) N))
+    change meanFieldShift 𝒟 𝒜 𝒜' b φ φ' _ = _
+    rw [h1, h2, hsplit, IsNilpotent.exp_add_of_commute hcV (hc.map _) hV, h3]
+  rw [hshift, ← mul_assoc, mul_assoc _ (map _ (IsNilpotent.exp c)), (hcen _).eq, ← mul_assoc,
+    berezinPartial_mul_map_inr]
+
+end FermionStep
+
+end ExteriorAlgebra
