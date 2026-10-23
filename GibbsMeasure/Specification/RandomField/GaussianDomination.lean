@@ -191,6 +191,46 @@ def IsGaussianDominated (C : ℝ≥0) (μ : Measure (S → ℝ)) : Prop :=
 
 variable {C : ℝ≥0}
 
+/-- **Chernoff bound for a linear pairing.** A Gaussian-dominated law satisfies
+`μ {F | a ≤ ⟨β, F⟩} ≤ exp (C ‖β‖² - a)`. -/
+theorem IsGaussianDominated.measure_le_exp_sub_of_le_pairing {μ : Measure (S → ℝ)}
+    (h : IsGaussianDominated C μ) (β : S →₀ ℝ) (a : ℝ) :
+    μ {F | a ≤ pairing β F} ≤ ENNReal.ofReal (Real.exp (C * normSq β - a)) := by
+  have hmeas : AEMeasurable
+      (fun F : S → ℝ ↦ ENNReal.ofReal (Real.exp (pairing β F))) μ :=
+    (ENNReal.measurable_ofReal.comp
+      (Real.measurable_exp.comp (measurable_pairing β))).aemeasurable
+  have hmarkov := mul_meas_ge_le_lintegral₀ hmeas (ENNReal.ofReal (Real.exp a))
+  have hset : {F : S → ℝ | a ≤ pairing β F} ⊆
+      {F | ENNReal.ofReal (Real.exp a) ≤
+        ENNReal.ofReal (Real.exp (pairing β F))} := fun F hF ↦
+    ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 hF)
+  have hcancel : ENNReal.ofReal (Real.exp (-a)) * ENNReal.ofReal (Real.exp a) = 1 := by
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, neg_add_cancel,
+      Real.exp_zero, ENNReal.ofReal_one]
+  calc
+    μ {F | a ≤ pairing β F} = ENNReal.ofReal (Real.exp (-a)) *
+        (ENNReal.ofReal (Real.exp a) * μ {F | a ≤ pairing β F}) := by
+      rw [← mul_assoc, hcancel, one_mul]
+    _ ≤ ENNReal.ofReal (Real.exp (-a)) *
+        ∫⁻ F, ENNReal.ofReal (Real.exp (pairing β F)) ∂μ := by
+      gcongr
+      calc
+        ENNReal.ofReal (Real.exp a) * μ {F | a ≤ pairing β F} ≤
+            ENNReal.ofReal (Real.exp a) *
+              μ {F | ENNReal.ofReal (Real.exp a) ≤
+                ENNReal.ofReal (Real.exp (pairing β F))} := by
+          gcongr
+        _ ≤ _ := hmarkov
+    _ ≤ ENNReal.ofReal (Real.exp (-a)) *
+        ENNReal.ofReal (Real.exp (C * normSq β)) := by
+      gcongr
+      exact h β
+    _ = ENNReal.ofReal (Real.exp (C * normSq β - a)) := by
+      rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+      congr 2
+      ring
+
 /-- A Gaussian dominated law has `∫⁻ e^{|F σ|} ≤ 2 e^C`: test against `±δ_σ`. -/
 theorem IsGaussianDominated.lintegral_exp_abs_le {μ : Measure (S → ℝ)}
     (h : IsGaussianDominated C μ) (σ : S) :
