@@ -492,8 +492,10 @@ theorem chamberFunctional_halfSlab_const_eq_tsum_inner_slabOp (hr : 0 < r) {k : 
     obtain ⟨K, hK⟩ := exists_norm_chamberSlabMatrix_le τ e' (r := r) hr γ w ρ M ev
       (if i = e.symm t₀ then -1 else 1) (if i = Fin.last (k + 1) then fockParity else 1)
       (Yu i) (Yl i)
-    exact lintegral_slabAbsKernel_sq_ne_top hr ENNReal.ofReal_ne_top
-      fun D I' I ↦ enorm_chamberSlabIntegrand_const_le τ e' γ w ρ M ev bgs _ _ _ _ hK D I' I
+    exact lintegral_slabAbsKernel_sq_ne_top hr ENNReal.ofReal_ne_top fun D I' I ↦
+      (enorm_chamberSlabIntegrand_const_le τ e' γ w ρ M ev bgs _ _ _ _ hK D I' I).trans
+        (mul_le_mul_left (mul_le_mul_right
+          (ofReal_exp_neg_sum_sq_div_two_le (fieldStrength e' r 1 (D.1 0))) _) _)
   exact chamberFunctional_halfSlab_eq_tsum_inner_slabOp τ e' hr e he hγ hγγ hγ0 hev w ρ M bgs t₀
     (fun i _ ↦ Yu i) (fun i _ ↦ Yl i) (fun i _ ↦ hYu i) (fun i _ ↦ hYl i)
     (fun i ↦ measurable_chamberSlabIntegrand_const τ e' γ w ρ M ev bgs _ _ _ _) h2 b
