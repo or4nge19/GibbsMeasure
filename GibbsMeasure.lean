@@ -1180,3 +1180,10 @@ public import GibbsMeasure.Model.AbelianGauge.SlabLayer
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.PlaneShiftDown
 public import GibbsMeasure.Model.AbelianGauge.ChargeSelection
 public import GibbsMeasure.Model.AbelianGauge.LowestPlane
+public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.BlockBloch
+public import GibbsMeasure.Model.LatticeGauge.Abelian.BlockMeanPropagator
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauBloch
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauCoercive
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauFibre
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauPropagator
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauSymbol
