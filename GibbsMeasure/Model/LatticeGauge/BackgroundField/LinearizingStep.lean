@@ -166,7 +166,9 @@ variable (A) in
 * `D(B)` is the only solution of `D' = C(B - h D')` in the closed ball of radius `4 K b²`
 (`exists_linearizingChange`);
 * real data give real changes: `B⋆ = B ⇒ D(B)⋆ = D(B)` (by uniqueness, from the covariance of the
-  constraint under the adjoint on the ball, `coarseLogC_fieldStar_of_analyticOnNhd`). -/
+  constraint under the adjoint on the ball, `coarseLogC_fieldStar_of_analyticOnNhd`);
+* the substituted field stays where the constraint is analytic: `‖h D(B)‖ ≤ ‖B‖`, and
+  `-i log M(exp (i ·))` is analytic at `B - h D(B)`. -/
 theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
     ∃ b K : ℝ, 0 < b ∧ 0 ≤ K ∧ ∀ (N : ℕ) [NeZero N],
       ∃ D : (LatticeLink (ι → ZMod (L * N)) ι → A) → (LatticeLink (ι → ZMod N) ι → A),
@@ -181,7 +183,9 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
           (∀ D' ∈ closedBall (0 : LatticeLink (ι → ZMod N) ι → A) (4 * K * b ^ 2),
             D' = coarseLogC L N (B - axialBondFieldC L N D') -
               linearAverageC L N (B - axialBondFieldC L N D') → D' = D B) ∧
-          (fieldStar B = B → fieldStar (D B) = D B) := by
+          (fieldStar B = B → fieldStar (D B) = D B) ∧
+          ‖axialBondFieldC L N (D B)‖ ≤ ‖B‖ ∧
+          AnalyticAt ℂ (coarseLogC L N) (B - axialBondFieldC L N (D B)) := by
   obtain ⟨R, hR, hball⟩ := exists_ball_coarseLogC_sub_fderiv (ι := ι) A L
   set η : ℝ := (L : ℝ) ^ (Fintype.card ι - 1)
   refine ⟨min (R / 8) (1 / (4 * (8 * 3 / R ^ 2) * η + 1)), 8 * 3 / R ^ 2,
@@ -200,10 +204,6 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
   refine ⟨D, hDan, fun B hB ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := hD B hB
   simp only [axialBondFieldCLM_apply, hQ] at h₁ h₂ h₄ h₅
-  refine ⟨h₁, ?_, h₃, h₄, fun D' hD' hD'eq ↦ h₅ D' hD' hD'eq, fun hBs ↦ ?_⟩
-  · rw [← h₂]
-    abel
-  -- real data: `D(B)⋆` solves the same fixed-point equation in the same ball
   set K := 8 * 3 / R ^ 2
   have hK0 : 0 ≤ K := by positivity
   have hη0 : 0 ≤ η := by positivity
@@ -220,6 +220,11 @@ theorem exists_uniform_linearizingChange (L : ℕ) [NeZero L] :
   have hxR : ‖B - axialBondFieldC L N (D B)‖ < R := by
     calc ‖B - axialBondFieldC L N (D B)‖ ≤ ‖B‖ + ‖axialBondFieldC L N (D B)‖ := norm_sub_le _ _
       _ < R := by linarith
+  refine ⟨h₁, ?_, h₃, h₄, fun D' hD' hD'eq ↦ h₅ D' hD' hD'eq, fun hBs ↦ ?_, hhD,
+    analyticAt_pi_iff.2 fun c ↦ hcomp c _ (mem_ball_zero_iff.2 hxR)⟩
+  · rw [← h₂]
+    abel
+  -- real data: `D(B)⋆` solves the same fixed-point equation in the same ball
   have hx : B - axialBondFieldC L N (fieldStar (D B)) =
       fieldStar (B - axialBondFieldC L N (D B)) := by
     rw [map_sub, hBs, axialBondFieldC_fieldStar]
