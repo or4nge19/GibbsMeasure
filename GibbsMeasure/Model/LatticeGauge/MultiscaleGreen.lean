@@ -53,8 +53,9 @@ the block centres (`Abelian.landauProjection`) belongs to the hard constraint (1
 
 The proofs are by the weighted Combes–Thomas estimate
 (`GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomasWeighted`), not by Fourier analysis, and use
-of the averaging only the properties above. Not yet here: the pointwise and Hölder bounds
-(3.42)–(3.45), `G' Dᴴ` and `D G' Dᴴ` for the axial instance, and Theorems 3.2–3.4.
+of the averaging only the properties above. Theorem 3.2 is in
+`GibbsMeasure.Model.LatticeGauge.MultiscaleCoarse`. Not yet here: the pointwise and Hölder bounds
+(3.42)–(3.45), `G' Dᴴ` and `D G' Dᴴ` for the axial instance, and Theorems 3.3–3.4.
 -/
 
 @[expose] public section

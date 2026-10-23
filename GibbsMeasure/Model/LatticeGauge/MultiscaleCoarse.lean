@@ -8,20 +8,44 @@ module
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreen
 
 /-!
-# The coarse operators `Q' G' Q'*` and `Q' G'² Q'*`
+# The coarse operators `Q' G' Q'*` and `Q' G'² Q'*`: Theorem 3.2
 
 On the torus with nested domains of blocks, `G' = (Ω₀ (Δ_U + Q'* a Q') Ω₀)⁻¹` is the multiscale
 Green function with Dirichlet conditions outside `S = Ω₀` (`multiscaleOperatorOn`) and `Q'` an
-averaging of the cells (`IsCellAverage`). The coarse operators live on the corners of the cells
-inside `S`, with a colour (`CornerIndex`): `Q' G' Q'*` (`cornerGreen`) and `Q' G'² Q'*`
-(`cornerGreenSq`), the operators of T. Bałaban, CMP 99 (1985), 389, (3.25) and Theorem 3.2.
+averaging of the cells (`IsCellAverage`; the transported block sum, block-mean form). The coarse
+operators live on the corners of the cells in `S`, with a colour (`CornerIndex`): `Q' G' Q'*`
+(`cornerGreen`) and `Q' G'² Q'*` (`cornerGreenSq`), the operators of T. Bałaban, CMP 99 (1985),
+389, (3.25) and Theorem 3.2 (CMP 96 (1984), Proposition 2.3, at `U = 1`). All bounds are in `L²`
+and uniform in `n`, `k`, the domains, `S` and the field.
 
-**Scales.** Under the separation of the domains, the scales of two sites differ by at most
-`L exp (log L d / (ϱ - 1))`, `d` their layer distance (`layerScale_le_mul_exp_layerDist`).
+* **Scales** (`layerScale_le_mul_exp_layerDist`, `sqrt_layerScale_pow_le`): under the separation
+  of the domains, `ℓ(y) ≤ L ℓ(x) e^{θ d(x, y)}`, `θ = log L / (ϱ - 1)`; sums over the coarse indices
+  obey the summation lemma (`sum_cornerIndex_exp_le`, constant `layerSumConst`).
+* **Entries.** `‖(Q' G' Q'*)_{ij}‖ ≤ C ℓ_i^{(d+2)/2} ℓ_j^{(d+2)/2} e^{-ε d(i,j)}`
+  (`norm_cornerGreen_apply_le`), and
+  `‖(Q' G'² Q'*)_{ij}‖ ≤ C' ℓ_i^{(d+4)/2} ℓ_j^{(d+4)/2} e^{-((ε - θ)/2) d(i,j)}` by the local
+  sizes of `G' Q'* e_i` on the cells (`sqrt_sum_cell_norm_inv_mulVec_col_sq_le`,
+  `norm_cornerGreenSq_apply_le`), for every averaging of the cells.
+* **Lower bound of `Q' G' Q'*`** for the covariant axial cell sum
+  (`sum_div_mul_norm_sq_le_re_cornerGreen`): `Q' G' Q'* ≥ c₀ ℓ^{d+2}`,
+  `c₀ = (36^d (4 d (6 + d² ε₀²) + a))⁻¹`, by the variational principle for `G'`
+  (`Matrix.two_mul_re_sub_le_re_star_dotProduct_inv_mulVec`) with test fields
+  `λ_c χ_c T⁻¹ f_c` built on the quadratic profiles `χ_c = ∏ (t + 1)(ℓ - t)` of the cells
+  (`cellProfile`, `cellTest`, `covariantEnergy_cellTest_le`, `covariantEnergy_testVector_le`).
+* **Decay of `(Q' G' Q'*)⁻¹`** (`norm_star_dotProduct_inv_cornerGreen_mulVec_le`,
+  `norm_inv_cornerGreen_apply_le`), by the Combes–Thomas estimate for matrices with decaying
+  entries (`Matrix.norm_star_dotProduct_inv_mulVec_le_of_decay`).
+* **Lower bound of `Q' G'² Q'*`** (`sum_mul_norm_sq_le_re_cornerGreenSq`):
+  `∑ ℓ^{-d} ‖(Q' G' Q'* f)_i‖² ≤ m² ⟨f, Q' G'² Q'* f⟩`
+  (`Matrix.sum_inv_mul_norm_sq_le_re_mul_mul_mul_conjTranspose`) and the Schur test for
+  `ℓ^{(d+4)/2} (Q' G' Q'*)⁻¹ ℓ^{d/2}` (`Matrix.sum_mul_norm_sq_le_of_inv_apply_le`).
+* **Theorem 3.2** (`norm_star_dotProduct_inv_cornerGreenSq_mulVec_le`): `(Q' G'² Q'*)⁻¹` decays
+  exponentially between the weighted norms `∑ ‖·‖² / (c₂ ℓ^{d+4})`, the analogue of (3.48) with
+  the scale factors redistributed.
 
-**Entries.** From the weighted decay of `G'`, the entries of `Q' G' Q'*` between the corners `c`,
-`c'` are at most `(1 - s)⁻¹ e^{4 d ε} m γ⁻¹ ℓ(c)^{1 + d/2} ℓ(c')^{1 + d/2} e^{-ε d(c, c')}`
-(`norm_cornerGreen_apply_le`), `m` the number of colours.
+Not here: the pointwise form of (3.48), the projection `R(U)` of (3.25) and Theorem 3.3; the lower
+bound of `Q' G' Q'*` is proved for the axial cell sum (other averagings: through
+`IsCellAverage.of_norm_le_add`-type comparisons, not yet done).
 -/
 
 @[expose] public section
