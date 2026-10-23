@@ -22,7 +22,7 @@ it lies at distance `≥ D` from the faces when `2R + 2D + ε ≤ εℓ`.
 
 * `norm_iteratedFDeriv_log_torusPartition_periodise_sub_le`: **[Y] Theorem 6.13 for sources in a
   ball anywhere**: the generating functions of the periodised sources on the two tori satisfy
-  (6.12), Bałaban's inputs being asked for the placed sources.
+  (6.12), Bałaban's outputs (owed theorems) being asked for the placed sources.
 
 ## References
 
@@ -208,7 +208,8 @@ cell `0`, at distance `≥ D` from its faces. Then the connected correlations of
 sources on the two tori satisfy (6.12), with exactly the hypotheses of
 `norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban` for `F_c`: Bałaban's locality (d1),
 analyticity (d2), decay (d3) with `(3/4 - δ₀)κ ≥ 5⁴(2 log 8 + 1)`, the stability bound (S) (from
-(d4)), the free-energy bounds (F) and the vacuum-energy comparison Lemma 6.8. -/
+(d4)), the free-energy bounds (F) and the vacuum-energy comparison Lemma 6.8: Bałaban's outputs,
+owed theorems (register Y-2…Y-7), not taken as asserted. -/
 theorem norm_iteratedFDeriv_log_torusPartition_periodise_sub_le (hβ : 0 ≤ β) {ε : ℝ}
     (hε : 0 < ε) (hε₁ : ε ≤ 1) {r N q : ℕ} [NeZero N] [NeZero q] {n : ℕ} (hn : n ≠ 0)
     {F Fc : Fin n → (Fin 4 → ℝ) → ℝ} {y : Fin 4 → ℝ} {R D : ℝ} (hR : 0 ≤ R) (hD : 0 < D)
