@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
 
 /-!
 # The step counter of the large-field regions: the pre-payment induction
@@ -45,20 +46,31 @@ consecutive `1`s) and the numerical conditions (d), every member has
 
   `κ Z ≥ Γ′_n c_n (y Z + 1) + 4 Γ c_n K Z`,  `Γ′_n = Γ` if `ℓ_n = L`, `3 Γ` if `ℓ_n = 1`,
 
-in particular `κ Z ≥ Γ c_n > 0` (`prepayment_pos`): Bałaban's fundamental inequality (1.89)
-`𝐓′_k(X) 1 ≤ exp (-2 (1 + β₀)⁻¹ p₀(g_k))` in the cell units of [CA] Cor
+in particular `κ Z ≥ Γ c_n > 0` (`le_of_prepayment_bound`), which gives the large-field factor
+`exp (-κ - 2 P_j) < exp (-2 P_j)` (`exp_neg_prepayment_lt`): Bałaban's fundamental inequality
+(1.89) `𝐓′_k(X) 1 ≤ exp (-2 (1 + β₀)⁻¹ p₀(g_k))` in the cell units of [CA] Cor
 `9.2:cor-fundamental-inequality`.
 
-The geometric and flow facts are hypotheses on the data: they are lemmas about the construction
-(the lemma on cores and connectors, the clock lemma, [CA] Lemma `9.2:lem-linear-size-properties`
-(b), the flow facts of clause (0)), owed by the large-field lane where the construction is
-formalized; the coarsening of the linear size is the carrier's
-`EuclideanSpace.torusTreeLength_coarse_le`.
+**Cells** ([CA] III Def `9.2:def-cells-coarsening`). The cells of a level are indexed by `ℤ^ι`;
+the coarsening map `π_n A = ⌊A / ℓ_n⌋` (`coarsenCells`), the neighbourhoods `A^{~s}`
+(`cellNbhd`), Bałaban's ten-layer operation `S_n(A) = (π_n A)^{~10}` (`tenLayerStep`) and the
+unconstrained linear size `d′(A)` (`cellLinearSize`, the carrier's `treeLength` with the whole
+space as ambient set, below the constrained `d′_P`: `cellLinearSize_le_treeLength`). **Proved**:
+the scaling step `d′(π_n A) ≤ d′(A)/ℓ_n` ([CA] III Lemma `9.2:lem-linear-size-properties` (b);
+`cellLinearSize_coarsenCells_le`, by the argument of the carrier's `treeLength_coarse_le`), in
+real numbers for finite `d′(A)` (`toReal_cellLinearSize_coarsenCells_le`), which is finite for
+wall-connected `A` (`cellLinearSize_ne_top`). This is the hypothesis `hcore_quiet` of the
+induction for `y Z = d′(𝒞(Z))`, since a quiet step coarsens the core.
+
+The other geometric facts and the flow facts are hypotheses on the data: they are lemmas about
+the construction (the lemma on cores and connectors, the clock lemma, the flow facts of clause
+(0)), owed by the large-field lane where the construction is formalized.
 -/
 
 @[expose] public section
 
 open Finset
+open scoped ENNReal NNReal
 
 namespace LatticeGauge.LargeField
 
@@ -542,5 +554,99 @@ theorem exp_neg_prepayment_lt {Γ c κ P : ℝ} (hΓ : 0 < Γ) (hc : 0 < c) (h :
   refine ⟨Real.exp_le_exp.2 (by linarith), Real.exp_lt_exp.2 ?_⟩
   have := mul_pos hΓ hc
   linarith
+
+/-! ### Cells, coarsening and the linear size -/
+
+section Cells
+
+open EuclideanSpace
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **The coarsening map** `π_n` ([CA] III Def `9.2:def-cells-coarsening`): the cells of the next
+level containing the cells of `A`, `x ↦ ⌊x / ℓ⌋` coordinatewise. -/
+def coarsenCells (ℓ : ℕ) (A : Finset (ι → ℤ)) : Finset (ι → ℤ) :=
+  A.image fun k i ↦ k i / (ℓ : ℤ)
+
+/-- **The `s`-layer neighbourhood** `A^{~s}` of a set of cells: the cells at sup-distance at most
+`s` from `A`. -/
+def cellNbhd (s : ℕ) (A : Finset (ι → ℤ)) : Finset (ι → ℤ) :=
+  A.biUnion fun x ↦ Fintype.piFinset fun i ↦ Finset.Icc (x i - s) (x i + s)
+
+theorem mem_cellNbhd {s : ℕ} {A : Finset (ι → ℤ)} {y : ι → ℤ} :
+    y ∈ cellNbhd s A ↔ ∃ x ∈ A, ∀ i, |y i - x i| ≤ s := by
+  simp only [cellNbhd, Finset.mem_biUnion, Fintype.mem_piFinset, Finset.mem_Icc]
+  refine exists_congr fun x ↦ and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
+  rw [abs_sub_le_iff]
+  omega
+
+/-- **Bałaban's ten-layer operation** `S_n(A) = (π_n A)^{~10}` ([CA] III (9.2.1); CMP 122 (1989)
+355: cover the region by the smallest union of `L M R_{n+1}`-cubes and add ten layers). -/
+def tenLayerStep (ℓ : ℕ) (A : Finset (ι → ℤ)) : Finset (ι → ℤ) :=
+  cellNbhd 10 (coarsenCells ℓ A)
+
+theorem coarsenCells_subset_tenLayerStep (ℓ : ℕ) (A : Finset (ι → ℤ)) :
+    coarsenCells ℓ A ⊆ tenLayerStep ℓ A :=
+  fun y hy ↦ mem_cellNbhd.2 ⟨y, hy, fun i ↦ by simp⟩
+
+/-- **The unconstrained linear size** `d′(A)` ([CA] III (9.2.a)): the least length of a finite
+connected union of segments meeting the closed cell of every member of `A`, in cell units. -/
+noncomputable def cellLinearSize (A : Finset (ι → ℤ)) : ℝ≥0∞ :=
+  treeLength Set.univ (unitCube '' (A : Set (ι → ℤ)))
+
+omit [DecidableEq ι] in
+/-- **`d′ ≤ d′_P`** ([CA] III (9.2.2)): the constrained linear size of Bałaban's construction,
+with the trees inside the cells of `A` (the carrier's linear size), is at least `d′`. -/
+theorem cellLinearSize_le_treeLength (A : Finset (ι → ℤ)) :
+    cellLinearSize A ≤ treeLength (⋃ k ∈ A, unitCube k) (unitCube '' (A : Set (ι → ℤ))) :=
+  treeLength_anti (Set.subset_univ _)
+
+/-- **The linear size of a wall-connected set of cells is finite**: `d′(A) ≤ #A - 1`. -/
+theorem cellLinearSize_ne_top {A : Finset (ι → ℤ)}
+    (hA : ((SimpleGraph.addCayley (Set.range fun i : ι ↦ Pi.single i (1 : ℤ))).induce
+      (A : Set (ι → ℤ))).Connected) : cellLinearSize A ≠ ⊤ :=
+  ne_top_of_le_ne_top (ENNReal.natCast_ne_top A.card)
+    ((cellLinearSize_le_treeLength A).trans (le_self_add.trans (treeLength_add_one_le_card hA)))
+
+omit [DecidableEq ι] in
+/-- **Scaling of the linear size** ([CA] III Lemma `9.2:lem-linear-size-properties` (b); CMP 116
+(1.31)): `d′(π A) ≤ d′(A)/ℓ`, lengths in the cell units of each level. A network meeting the cells
+of `A`, scaled by `ℓ⁻¹`, meets the cells of `π A` (the argument of `treeLength_coarse_le`). -/
+theorem cellLinearSize_coarsenCells_le {ℓ : ℕ} (hℓ : 0 < ℓ) (A : Finset (ι → ℤ)) :
+    cellLinearSize (coarsenCells ℓ A) ≤ (ℓ : ℝ≥0∞)⁻¹ * cellLinearSize A := by
+  classical
+  have hL₀ : (ℓ : ℝ≥0) ≠ 0 := by exact_mod_cast hℓ.ne'
+  let f : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι := (ℓ : ℝ)⁻¹ • LinearMap.id
+  have hf_apply : ⇑f = ((ℓ : ℝ)⁻¹ • ·) := rfl
+  have hf : LipschitzWith (ℓ : ℝ≥0)⁻¹ f := by
+    have := lipschitzWith_smul (β := EuclideanSpace ℝ ι) ((ℓ : ℝ)⁻¹)
+    rwa [nnnorm_inv, Real.nnnorm_natCast] at this
+  calc cellLinearSize (coarsenCells ℓ A)
+      ≤ treeLength (f '' Set.univ) ((f '' ·) '' (unitCube '' (A : Set (ι → ℤ)))) := by
+        unfold cellLinearSize coarsenCells
+        refine treeLength_le_treeLength (Set.subset_univ _) ?_
+        rintro _ ⟨n, hn, rfl⟩
+        obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hn)
+        exact ⟨f '' unitCube k, Set.mem_image_of_mem _ (Set.mem_image_of_mem _ hk),
+          hf_apply ▸ image_inv_smul_unitCube_subset hℓ k⟩
+    _ ≤ ((ℓ : ℝ≥0)⁻¹ : ℝ≥0) * cellLinearSize A :=
+        treeLength_image_le f.toAffineMap (inv_ne_zero hL₀) hf
+    _ = (ℓ : ℝ≥0∞)⁻¹ * cellLinearSize A := by rw [ENNReal.coe_inv hL₀, ENNReal.coe_natCast]
+
+omit [DecidableEq ι] in
+/-- **The scaling step in real numbers**: for `d′(A) < ∞`,
+`d′(π A) ≤ d′(A)/ℓ` (the hypothesis `hcore_quiet` of `prepayment_induction`). -/
+theorem toReal_cellLinearSize_coarsenCells_le {ℓ : ℕ} (hℓ : 0 < ℓ) {A : Finset (ι → ℤ)}
+    (hA : cellLinearSize A ≠ ⊤) :
+    (cellLinearSize (coarsenCells ℓ A)).toReal ≤ (cellLinearSize A).toReal / ℓ := by
+  have hfin : (ℓ : ℝ≥0∞)⁻¹ * cellLinearSize A ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (by exact_mod_cast hℓ.ne')) hA
+  calc (cellLinearSize (coarsenCells ℓ A)).toReal
+      ≤ ((ℓ : ℝ≥0∞)⁻¹ * cellLinearSize A).toReal :=
+        ENNReal.toReal_mono hfin (cellLinearSize_coarsenCells_le hℓ A)
+    _ = (cellLinearSize A).toReal / ℓ := by
+        rw [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast, div_eq_inv_mul]
+
+end Cells
 
 end LatticeGauge.LargeField
