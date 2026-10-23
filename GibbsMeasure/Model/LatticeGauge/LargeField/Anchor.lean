@@ -6,6 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
+public import GibbsMeasure.Model.LatticeGauge.DomainSequence
 
 /-!
 # Active anchors, passive pockets and paid connectors
@@ -30,6 +32,15 @@ The repair (RS1 §§5–6) charges every term to an **active anchor** `A` and le
   `‖F_y‖ ≤ B e^{-ρ d(A_F)} e^{-λ q}` with `λ ≥ ρ′ c_ℓ` give `‖F_y‖ ≤ B e^{-ρ′ d(A_y)}`.
 * **An iterable weighted transition** (RS1 Lemma 5.3, `sum_mul_exp_le_of_transition`).
 * **The finite-assignment transfer** (RS1 Theorem 6.1, `norm_sum_le_of_transfer`).
+* **Multilevel pockets on one scale** (RS8 §5.1): the common refinement of the cell maps of
+  several levels represents every multilevel region exactly (`preimage_commonRefinement`); for
+  nested cell maps the finest level does (`preimage_refineTo`), and the levels of the tower are
+  nested (`towerIndex_towerIndex`, the alignment of the cells of the levels).
+* **Same-lift relative torus length** (RS8 §5.2, `torusRelativeTreeLength`): the infimum over
+  lifts `Z` of `X` of the tree length inside the cubes of `Z` meeting the lifted cubes over `B`;
+  `torusRelativeTreeLength_self` (`B = X` gives the carrier's `torusTreeLength`) and the paid
+  anchor comparison on the torus, `torusRelativeTreeLength_union_sdiff_le`
+  (`d^rel(A ∪ W, A ∖ W) ≤ d(A)`).
 -/
 
 @[expose] public section
@@ -208,5 +219,117 @@ theorem norm_sum_le_of_transfer {E I : Type*} [SeminormedAddCommGroup E] (s : Fi
     _ ≤ Cre * Real.exp (-κp * Dp) * Kent :=
         mul_le_mul_of_nonneg_left hent (mul_nonneg hCre (Real.exp_pos _).le)
     _ = Cre * Kent * Real.exp (-κp * Dp) := by ring
+
+/-! ### Multilevel pockets on one scale -/
+
+section Refinement
+
+variable {T : Type*} {I : Type*} {C : I → Type*}
+
+/-- **The common refinement** of the cell maps `c i` of the levels `i` (RS8 (5.1)): a point goes
+to the tuple of its cells. -/
+def commonRefinement (c : (i : I) → T → C i) (x : T) : (i : I) → C i :=
+  fun i ↦ c i x
+
+/-- **The representative of a region of level `i`** in the common refinement (RS8 (5.2)). -/
+def refinementLift (i : I) (Y : Set (C i)) : Set ((i : I) → C i) :=
+  {a | a i ∈ Y}
+
+/-- **The common refinement represents every region exactly** (RS8 Theorem 5.1): the points
+of the representative of `Y` are the points of `Y`. -/
+theorem preimage_commonRefinement (c : (i : I) → T → C i) (i : I) (Y : Set (C i)) :
+    commonRefinement c ⁻¹' refinementLift i Y = c i ⁻¹' Y :=
+  rfl
+
+/-- **The finest-level representative** of a region of level `i` (RS8 (5.5)). -/
+def refineTo {Ci Cs : Type*} (ci : T → Ci) (cs : T → Cs) (Y : Set Ci) : Set Cs :=
+  cs '' (ci ⁻¹' Y)
+
+/-- **For nested cell maps the finest level represents every region exactly** (RS8 (5.5)): if
+the cell of level `s` determines the cell of level `i`, then `c_s⁻¹ (Ref Y) = c_i⁻¹ Y`. -/
+theorem preimage_refineTo {Ci Cs : Type*} {ci : T → Ci} {cs : T → Cs}
+    (hnest : ∀ x y, cs x = cs y → ci x = ci y) (Y : Set Ci) :
+    cs ⁻¹' refineTo ci cs Y = ci ⁻¹' Y := by
+  ext x
+  constructor
+  · rintro ⟨y, hy, hxy⟩
+    show ci x ∈ Y
+    rw [← hnest y x hxy]
+    exact hy
+  · exact fun hx ↦ ⟨x, hx, rfl⟩
+
+end Refinement
+
+omit [Fintype ι] in
+/-- **The levels of the tower are nested** (RS8 (5.6)): the site of level `i` of a fine site is
+the site of level `i` of its site of level `j`, for `i ≤ j ≤ k`. -/
+theorem towerIndex_towerIndex {L N k i j : ℕ} [NeZero L] [NeZero N] (hij : i ≤ j) (hjk : j ≤ k)
+    (x : ι → ZMod (towerSize L N k)) :
+    towerIndex L N j i (towerIndex L N k j x) = towerIndex L N k i x := by
+  funext μ
+  have h := val_towerIndex (L := L) (N := N) hjk x μ
+  change (((towerIndex L N k j x μ).val / L ^ (j - i) : ℕ) : ZMod (towerSize L N i)) =
+    (((x μ).val / L ^ (k - i) : ℕ) : ZMod (towerSize L N i))
+  rw [h, Nat.div_div_eq_div_mul, ← pow_add]
+  congr 3
+  omega
+
+/-! ### Same-lift relative torus length -/
+
+section Torus
+
+variable {N : ℕ}
+
+/-- **The same-lift relative torus length** (RS8 (5.7)–(5.8)): the infimum over the lifts `Z` of
+`X` of the tree length of the networks inside the cubes of `Z` meeting the cubes of `Z` over
+`B`. Required and ambient cubes use the same lift. -/
+noncomputable def torusRelativeTreeLength (N : ℕ) (X B : Finset (ι → ZMod N)) : ℝ≥0∞ :=
+  ⨅ (Z : Finset (ι → ℤ)) (_ : Z.image (fun n i ↦ (n i : ZMod N)) = X),
+    treeLength (⋃ n ∈ Z, unitCube n)
+      (unitCube '' {z | z ∈ Z ∧ (fun i ↦ (z i : ZMod N)) ∈ B})
+
+/-- **Without pockets the relative length is the torus tree length** (RS8 (5.9)). -/
+theorem torusRelativeTreeLength_self (X : Finset (ι → ZMod N)) :
+    torusRelativeTreeLength N X X = torusTreeLength N X := by
+  refine iInf_congr fun Z ↦ iInf_congr fun hZ ↦ ?_
+  congr 2
+  ext z
+  constructor
+  · exact fun hz ↦ hz.1
+  · exact fun hz ↦ ⟨hz, hZ ▸ Finset.mem_image_of_mem _ hz⟩
+
+/-- **The paid anchor controls the relative torus length** (RS8 Theorem 5.2): for torus sets `A`
+and `W`, `d^rel(A ∪ W, A ∖ W) ≤ d(A)`. Every lift of `A` extends to a lift of `A ∪ W` by
+representatives of `W ∖ A`, and a network for the lift of `A` is admissible for the extension. -/
+theorem torusRelativeTreeLength_union_sdiff_le [DecidableEq ι] [NeZero N]
+    (A W : Finset (ι → ZMod N)) :
+    torusRelativeTreeLength N (A ∪ W) (A \ W) ≤ torusTreeLength N A := by
+  refine le_torusTreeLength fun ZA hZA ↦ ?_
+  -- representatives of the cells of `W` outside `A`
+  set s : (ι → ZMod N) → (ι → ℤ) := fun x i ↦ ((x i).val : ℤ) with hs
+  have hsπ : ∀ x : ι → ZMod N, (fun i ↦ ((s x i : ℤ) : ZMod N)) = x := fun x ↦ by
+    funext i; simp [hs]
+  set ZX : Finset (ι → ℤ) := ZA ∪ (W \ A).image s with hZX
+  have hZX' : ZX.image (fun n i ↦ (n i : ZMod N)) = A ∪ W := by
+    rw [hZX, Finset.image_union, hZA, Finset.image_image]
+    have : ((W \ A).image ((fun n i ↦ (n i : ZMod N)) ∘ s)) = W \ A := by
+      rw [show ((fun n i ↦ (n i : ZMod N)) ∘ s) = id from funext hsπ, Finset.image_id]
+    rw [this]
+    ext x
+    simp only [Finset.mem_union, Finset.mem_sdiff]
+    tauto
+  refine (iInf₂_le ZX hZX').trans (treeLength_le_treeLength ?_ ?_)
+  · exact Set.biUnion_subset_biUnion_left (fun z hz ↦ Finset.mem_coe.2
+      (Finset.mem_union_left _ (Finset.mem_coe.1 hz)))
+  · rintro _ ⟨z, ⟨hz, hzB⟩, rfl⟩
+    refine ⟨unitCube z, ⟨z, ?_, rfl⟩, subset_rfl⟩
+    rcases Finset.mem_union.1 hz with hz | hz
+    · exact Finset.mem_coe.2 hz
+    · exfalso
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hz
+      rw [hsπ] at hzB
+      exact (Finset.mem_sdiff.1 hx).2 (Finset.mem_sdiff.1 hzB).1
+
+end Torus
 
 end LatticeGauge.LargeField
