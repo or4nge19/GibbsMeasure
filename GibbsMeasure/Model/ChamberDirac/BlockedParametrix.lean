@@ -7,7 +7,7 @@ module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockedGauge
 public import GibbsMeasure.Model.LatticeGauge.CosCubePartition
-public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix.Weakening
 
 /-!
 # The walk expansion of the blocked chamber inverse
@@ -42,6 +42,12 @@ For `2^(n+3) C_C C ℓ₁ ≤ s` the series converges: `F` is invertible, `F⁻�
 convergent sum over all walks of cubes of `(h F_k⁻¹ h)_{ω₀} (⁅h, F⁆ F_k⁻¹ h)_{ω₁} ⋯`, and
 `N(F⁻¹) ≤ 2^(n+3) C ℓ₁` (`exists_isUnit_and_hasSum_walkProd_blockedChamberDirac`); in three
 dimensions this is FBM1's `N_γ(S_y(A)) ≤ 32 a′`.
+
+**The weakened walks** (FBM1 Proposition 4.1). Weighting each walk by the product of parameters
+`|s_a| ≤ r` over the cubes `X'_{ω₀} ∪ ⋯ ∪ X'_{ω_j}` it meets (`Parametrix.walkSupport` and the
+first cube), the series converges for `2^(n+3) C_C C ℓ₁ r^{K_c} ≤ s`, `K_c` the number of cubes per
+corner, with `N ≤ 2^(n+3) r^{K_c} C ℓ₁`, and is `F⁻¹` at `s = 1`
+(`exists_summable_and_weightedRowNorm_tsum_weakened_blockedChamberDirac_le`).
 
 The norms are the row norms weighted by `exp ((ϑ/ℓ₁) d(x, x'))`, `d` the `ℓ¹` distance of the
 torus, of `Model/ChamberDirac/BlockedRowNorm`. The phases of the means are abstract `U(1)`-valued
@@ -639,6 +645,11 @@ theorem lie_bound_arith {ϑ ℓ sc b E X lam₁ R K : ℝ} (hℓ : 1 ≤ ℓ) (h
         add_le_add h1 hsum
     _ = _ := by ring
 
+/-- **The weighted row norm of a multiple**: `‖c A‖_w ≤ |c| ‖A‖_w`. -/
+theorem coe_weightedRowNorm_smul_le {m : Type*} [Fintype m] (ω : m → m → ℝ≥0) (c : ℂ)
+    (A : Matrix m m ℂ) : (weightedRowNorm ω (c • A) : ℝ) ≤ ‖c‖ * weightedRowNorm ω A := by
+  simpa using coe_weightedRowNorm_sum_smul_le ω (fun _ : Unit ↦ c) fun _ ↦ A
+
 /-- **The parametrix of the blocked inverse** (FBM1 §3.3, (local-inverse-bounds),
 (cutoff-commutator-bound), (parametrix-right)). In the setting of
 `exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small`, cut the torus `(ℤ/N)^(n+1)`,
@@ -1023,6 +1034,186 @@ theorem exists_isUnit_and_hasSum_walkProd_blockedChamberDirac (hn : 1 ≤ n)
   calc (2 : ℝ) ^ (n + 1) * (2 * (C * ℓ₁)) = 2 ^ (n + 3) * (C * ℓ₁) * (1 / 2) := by ring
     _ ≤ 2 ^ (n + 3) * (C * ℓ₁) * (1 - 2 ^ (n + 1) * (CC / sc * (2 * (C * ℓ₁)))) :=
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+
+/-- **FBM1 Proposition 4.1, the weakened walk expansion** (`prop:weakened-polymer-propagators`,
+(weakened-propagator-bound) and (polymer-propagator-sum)). In the setting of
+`exists_parametrix_blockedChamberDirac`, attach parameters `s_a`, `|s_a| ≤ r`, `r ≥ 1`, to a
+finite set of cubes, and to each corner `k` a set `X'_k` of at most `K_c` of them (FBM1: the
+`3^(n+1)` cubes of `□^{~1}`). Weight each walk by `s_ω = ∏_{a ∈ X_ω} s_a`,
+`X_ω = X'_{ω₀} ∪ ⋯ ∪ X'_{ω_j}`. If `2^(n+3) C_C C ℓ₁ r^{K_c} ≤ s`, the weakened series
+`∑_ω s_ω (h F_k⁻¹ h)_{ω₀} (⁅h, F⁆ F_k⁻¹ h)_{ω₁} ⋯` converges absolutely with
+`N ≤ 2^(n+3) r^{K_c} C ℓ₁`, and at `s = 1` it is `F⁻¹`. With `r = M^{α₀}`, `K_c = 27`,
+`α₀ = 1/54` in three dimensions this is FBM1's `N_γ(S_y(s, A)) ≤ 32 a′ M^{27 α₀}` under
+(weakened-walk-contraction). -/
+theorem exists_summable_and_weightedRowNorm_tsum_weakened_blockedChamberDirac_le (hn : 1 ≤ n)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
+    [DecidableEq B₁] :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
+      (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
+      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
+        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
+      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
+        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
+      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
+      blockMean (s := s)
+          (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
+          blockMean (fun v ↦ β₁ v.1) φ₁ = blockMean (fun v ↦ β v.1) 1 →
+      ∀ (Γ : Matrix s s ℂ), Γ.IsHermitian → Γ * Γ = 1 →
+      ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
+      (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
+      ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
+        (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
+      (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
+      ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
+        (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
+        (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
+      (∀ k x μ, cubeNbhd sc k x →
+        ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
+      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
+        cubeNbhd sc k v.1 →
+        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
+      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
+        cubeNbhd sc k v.1 →
+        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      CV * δ * (C * ℓ₁) ≤ 1 / 2 →
+      (∀ sv : κ' → ℂ, (∀ a, ‖sv a‖ ≤ r) →
+        Summable (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
+          (∏ a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, sv a) •
+            walkProd (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+              (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁'
+                φ₁ φL c) * cutoffMatrix sc k)
+          (fun k ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+            Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+              (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) *
+              cutoffMatrix sc k) ω.2) ∧
+        (weightedRowNorm (expWeight (ϑ / ℓ₁)
+          (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+            torusDist x.1.1 x'.1.1))
+          (∑' ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)),
+            (∏ a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, sv a) •
+            walkProd (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+              (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁'
+                φ₁ φL c) * cutoffMatrix sc k)
+          (fun k ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+            Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+              (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) *
+              cutoffMatrix sc k) ω.2) : ℝ) ≤
+          2 ^ (n + 3) * r ^ Kc * (C * ℓ₁)) ∧
+      ∑' ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)),
+          (∏ a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, (1 : κ' → ℂ) a) •
+            walkProd (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+              (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁'
+                φ₁ φL c) * cutoffMatrix sc k)
+          (fun k ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
+            blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+              (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+            Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+              (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) *
+              cutoffMatrix sc k) ω.2 =
+        Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) := by
+  obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
+    hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
+    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
+    hφ₁ hφL hsmall ↦ ?_⟩
+  obtain ⟨-, -, hAS, hP, hT⟩ := hcore N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine
+    hcoarse m hm0 hm1 sc K hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+  have hsc0 : (0 : ℝ) < sc := by
+    have : 1 ≤ (n + 1) * (L * ℓ₁) := Nat.one_le_iff_ne_zero.2
+      (mul_ne_zero (by omega) (mul_ne_zero (NeZero.ne L) (NeZero.ne ℓ₁)))
+    exact_mod_cast (by omega : 0 < sc)
+  have hℓ₁0 : (0 : ℝ) ≤ ℓ₁ := Nat.cast_nonneg _
+  have hrK : 1 ≤ r ^ Kc := one_le_pow₀ hr
+  set q : ℝ := 2 ^ (n + 1) * (CC / sc * (2 * (C * ℓ₁))) with hqdef
+  have hq0 : 0 ≤ q := by positivity
+  have hρq : r ^ Kc * q ≤ 1 / 2 := by
+    rw [hqdef, div_mul_eq_mul_div, ← mul_div_assoc, mul_div_assoc', div_le_iff₀ hsc0]
+    calc r ^ Kc * (2 ^ (n + 1) * (CC * (2 * (C * ℓ₁)))) =
+          1 / 2 * (2 ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc) := by ring
+      _ ≤ 1 / 2 * sc := mul_le_mul_of_nonneg_left hM' (by norm_num)
+  have hq : q ≤ 1 / 2 := le_trans (le_mul_of_one_le_left hq0 hrK) hρq
+  set ω := expWeight (ϑ / ℓ₁)
+    (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+      torusDist x.1.1 x'.1.1) with hωdef
+  have hω0 : ∀ i j, ω i j ≠ 0 := expWeight_ne_zero _ _
+  have hωm : ∀ i j k, ω i k ≤ ω i j * ω j k :=
+    expWeight_le_mul (by positivity) fun x y z ↦ torusDist_triangle x.1.1 y.1.1 z.1.1
+  have hP' := (Real.le_toNNReal_iff_coe_le (by positivity)).2 hP
+  have hT' := (Real.le_toNNReal_iff_coe_le hq0).2 hT
+  obtain ⟨-, hsum, -⟩ := isUnit_and_hasSum_walkProd_of_weightedRowNorm hω0 hωm hAS hP' hT'
+    (by
+      rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ hq0, NNReal.coe_one]
+      linarith)
+  refine ⟨fun sv hsv ↦ ?_, by simpa using hsum.tsum_eq⟩
+  set Pk := fun k : Fin (n + 1) → ZMod K ↦ cutoffMatrix sc k * Ring.inverse
+    (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i)
+      (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) * cutoffMatrix sc k with hPk
+  set Tk := fun k : Fin (n + 1) → ZMod K ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
+    blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+      (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+    Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+      (m + ρ / 2 * ∑ i, w i) (cubeNbhd sc k) u (g k) Γ φ₁' φ₁ φL c) * cutoffMatrix sc k with hTk
+  -- the weights, normalized by the factor of the first cube
+  set σ : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) → ℂ := fun ω ↦
+    ((r ^ Kc : ℝ) : ℂ)⁻¹ * ∏ a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, sv a with hσdef
+  have hσ : ∀ ω, ‖σ ω‖₊ ≤ (r ^ Kc).toNNReal ^ ω.1 := fun ω ↦ by
+    rw [← NNReal.coe_le_coe, coe_nnnorm, NNReal.coe_pow, Real.coe_toNNReal _ (by positivity),
+      hσdef, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (by positivity), inv_mul_le_iff₀ (by positivity), ← pow_succ', ← pow_mul]
+    rw [norm_prod]
+    calc ∏ a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, ‖sv a‖ ≤
+          ∏ _a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, r :=
+          prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun a _ ↦ hsv a
+      _ = r ^ #(X' (ω.2 0) ∪ walkSupport X' ω.2) := prod_const r
+      _ ≤ r ^ (Kc * (ω.1 + 1)) := by
+          refine pow_le_pow_right₀ hr ((card_union_le _ _).trans ?_)
+          have := card_walkSupport_le hX' ω.2
+          have := hX' (ω.2 0)
+          nlinarith
+  obtain ⟨hs, hN⟩ := summable_and_weightedRowNorm_tsum_smul_mul_walkProd_le hω0 hωm 1 _ _
+    (by simpa only [Matrix.one_mul] using hP') hT'
+    (ρ := (r ^ Kc).toNNReal) (by
+      rw [← NNReal.coe_lt_coe, NNReal.coe_mul, Real.coe_toNNReal _ (by positivity),
+        Real.coe_toNNReal _ hq0, NNReal.coe_one]
+      linarith) hσ
+  have hfun : (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
+      (∏ a ∈ X' (ω.2 0) ∪ walkSupport X' ω.2, sv a) • walkProd Pk Tk ω.2) =
+      fun ω ↦ ((r ^ Kc : ℝ) : ℂ) • (σ ω • (1 * walkProd Pk Tk ω.2)) := by
+    funext ω
+    rw [Matrix.one_mul, smul_smul, hσdef, ← mul_assoc, mul_inv_cancel₀ (by
+      exact_mod_cast (by positivity : (0 : ℝ) < r ^ Kc).ne'), one_mul]
+  rw [hfun]
+  refine ⟨hs.const_smul _, ?_⟩
+  rw [hs.tsum_const_smul]
+  refine (coe_weightedRowNorm_smul_le ω _ _).trans ?_
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
+  have hN' := NNReal.coe_le_coe.2 hN
+  rw [NNReal.coe_div, NNReal.coe_sub (by
+      rw [← NNReal.coe_le_coe, NNReal.coe_mul, Real.coe_toNNReal _ (by positivity),
+        Real.coe_toNNReal _ hq0, NNReal.coe_one]
+      linarith), NNReal.coe_mul, Real.coe_toNNReal _ (by positivity),
+    Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ hq0, NNReal.coe_one] at hN'
+  have hden : (1 : ℝ) / 2 ≤ 1 - r ^ Kc * q := by linarith
+  calc r ^ Kc * (weightedRowNorm ω (∑' ω, σ ω • (1 * walkProd Pk Tk ω.2)) : ℝ)
+      ≤ r ^ Kc * (2 ^ (n + 1) * (2 * (C * ℓ₁)) / (1 - r ^ Kc * q)) :=
+        mul_le_mul_of_nonneg_left hN' (by positivity)
+    _ ≤ r ^ Kc * (2 ^ (n + 1) * (2 * (C * ℓ₁)) / (1 / 2)) := by
+        gcongr
+    _ = 2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) := by ring
 
 end Walk
 
