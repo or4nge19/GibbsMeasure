@@ -511,6 +511,30 @@ theorem exists_torusBlockAxialGauge [Finite ι] {L N : ℕ} [NeZero L] [NeZero N
   refine ⟨u, fun z ↦ ?_, hu⟩
   simpa [torusBlockIndex_torusBlockCenter] using hu₁ (torusBlockCenter L N z)
 
+/-- **The axial frames of a background put it in the block axial gauge**, and with it every field
+with the same transports along the axial contours: gauge transforming by the frames
+`g(x) = V₀(Γ_{y,x})`, the transport of `V₀` along the axial contour from the centre `y` of the
+block of `x` to `x`, makes the transport of `W` along every axial contour `1`. -/
+theorem pathHolonomy_gaugeTransform_torusAxialFrame_eq_one [Finite ι] {L N : ℕ} [NeZero L]
+    [NeZero N] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    {V₀ W : LatticeLink (ι → ZMod (L * N)) ι → G}
+    (hW : ∀ x, pathHolonomy (Pi.single · 1) W (torusBlockCenter L N (torusBlockIndex L N x))
+        (axialWord o (torusBlockOffset L N x)) =
+      pathHolonomy (Pi.single · 1) V₀ (torusBlockCenter L N (torusBlockIndex L N x))
+        (axialWord o (torusBlockOffset L N x)))
+    (x : ι → ZMod (L * N)) :
+    pathHolonomy (Pi.single · 1)
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+          (fun x ↦ pathHolonomy (Pi.single · 1) V₀ (torusBlockCenter L N (torusBlockIndex L N x))
+            (axialWord o (torusBlockOffset L N x))) W)
+        (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x)) =
+      1 := by
+  have := Fintype.ofFinite ι
+  simp only [pathHolonomy_gaugeTransform, torusBlockIndex_torusBlockCenter,
+    torusBlockOffset_torusBlockCenter, axialWord_zero, pathHolonomy_nil, one_mul, hW,
+    pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one,
+    torusBlockCenter_torusBlockIndex_add_torusBlockOffset, mul_inv_cancel]
+
 end AxialGauge
 
 end LatticeGauge

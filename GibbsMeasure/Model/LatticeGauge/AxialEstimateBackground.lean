@@ -30,12 +30,13 @@ other, then every link of `V′` is within `a + (π + 4) ((d + 1) L)² δ` of `1
 
 **Proof.** Transform both fields by the axial frames `g(x) = V₀(Γ_{y,x})` of the background.
 Both transformed fields are in the block axial gauge
-(`pathHolonomy_gaugeTransform_torusAxialFrame_eq_one`), their plaquettes are conjugated, their
-coarse links are transformed by the frames at the block centres, which keeps their distance `a`
-(`torusBlockAverageMap_gaugeTransform`), and `‖V′_b - 1‖ = ‖(V′V₀)_b - (V₀)_b‖` is the distance
-of the two transformed links. Inside a block both are within `((d + 1) L)² δ` of `1`
-(`norm_sub_one_le_of_torusAxial_of_lt`). Across a face along `μ` each is within
-`2 ((d + 1) L)² δ` of its straight transport `S` of `L` steps from the block centre
+(`pathHolonomy_gaugeTransform_torusAxialFrame_eq_one`, in `Block.lean`), their plaquettes are
+conjugated, their coarse links are transformed by the frames at the block centres, which keeps
+their distance `a` (`torusBlockAverageMap_gaugeTransform`), and
+`‖V′_b - 1‖ = ‖(V′V₀)_b - (V₀)_b‖` is the distance of the two transformed links. Inside a
+block both are within `((d + 1) L)² δ` of `1` (`norm_sub_one_le_of_torusAxial_of_lt`). Across
+a face along `μ` each is within `2 ((d + 1) L)² δ` of its straight transport `S` of `L` steps
+from the block centre
 (`norm_sub_pathHolonomy_replicate_le_of_torusAxial`); the coarse links are
 `exp (i Y) S` with `‖Y‖ ≤ π / 2 ((d + 1) L)² δ` (`norm_blockAverageGenerator_le`), so the two
 straight transports are within `a + π ((d + 1) L)² δ` of each other.
@@ -70,30 +71,6 @@ variable {ι A : Type*}
 section Field
 
 variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N] {o : List ι}
-
-omit [Fintype ι] [LinearOrder ι] in
-/-- **The axial frames of a background put it in the block axial gauge**, and with it every field
-with the same transports along the axial contours: gauge transforming by the frames
-`g(x) = V₀(Γ_{y,x})`, the transport of `V₀` along the axial contour from the centre `y` of the
-block of `x` to `x`, makes the transport of `W` along every axial contour `1`. -/
-theorem pathHolonomy_gaugeTransform_torusAxialFrame_eq_one {G : Type*} [Group G] [Finite ι]
-    [DecidableEq ι] (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {V₀ W : LatticeLink (ι → ZMod (L * N)) ι → G}
-    (hW : ∀ x, pathHolonomy (Pi.single · 1) W (torusBlockCenter L N (torusBlockIndex L N x))
-        (axialWord o (torusBlockOffset L N x)) =
-      pathHolonomy (Pi.single · 1) V₀ (torusBlockCenter L N (torusBlockIndex L N x))
-        (axialWord o (torusBlockOffset L N x)))
-    (x : ι → ZMod (L * N)) :
-    pathHolonomy (Pi.single · 1)
-        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-          (fun x ↦ pathHolonomy (Pi.single · 1) V₀ (torusBlockCenter L N (torusBlockIndex L N x))
-            (axialWord o (torusBlockOffset L N x))) W)
-        (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x)) =
-      1 := by
-  have := Fintype.ofFinite ι
-  simp only [pathHolonomy_gaugeTransform, torusBlockIndex_torusBlockCenter,
-    torusBlockOffset_torusBlockCenter, axialWord_zero, pathHolonomy_nil, one_mul, hW,
-    pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one,
-    torusBlockCenter_torusBlockIndex_add_torusBlockOffset, mul_inv_cancel]
 
 variable [CStarAlgebra A] {δ : ℝ}
 
