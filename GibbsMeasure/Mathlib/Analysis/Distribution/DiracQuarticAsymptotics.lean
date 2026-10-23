@@ -198,6 +198,6 @@ theorem IsCliffordFamily.norm_quarticMoment_sub_le (hγ : IsCliffordFamily γ)
   rw [smul_neg, smul_smul, sub_eq_add_neg, ← neg_smul]
   rw [neg_smul]
   congr 2
-  ring
+  ring_nf
 
 end ContinuousLinearMap
