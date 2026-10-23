@@ -370,6 +370,19 @@ theorem HasL2Kernel.mul_left {K M : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ} {k : X ×
   simp only [mul_assoc]
 
 omit [SigmaFinite μ] in
+/-- **A multiplication operator before a kernel operator**: if `(M g)(y) = m(y) g(y)` and `K` has
+the kernel `k`, then `K M` has the kernel `k(x, y) m(y)`. -/
+theorem HasL2Kernel.comp_mul_right {K M : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ} {k : X × X → ℂ}
+    {m : X → ℂ} (hK : HasL2Kernel K k) (hM : ∀ g, (M g : X → ℂ) =ᵐ[μ] fun x ↦ m x * g x) :
+    HasL2Kernel (K ∘L M) fun p ↦ k p * m p.2 := by
+  intro f
+  filter_upwards [hK (M f)] with x hKx
+  rw [ContinuousLinearMap.comp_apply, hKx]
+  refine integral_congr_ae ?_
+  filter_upwards [hM f] with y hy
+  rw [hy, mul_assoc]
+
+omit [SigmaFinite μ] in
 /-- A bounded measurable multiplier keeps a kernel square integrable. -/
 theorem memLp_mul_left {k : X × X → ℂ} (hk : MemLp k 2 (μ.prod μ)) {m : X → ℂ}
     (hm : StronglyMeasurable m) {C : ℝ} (hC : ∀ x, ‖m x‖ ≤ C) :
