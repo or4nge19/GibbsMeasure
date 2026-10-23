@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracQuarticAsymptotics
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MultiplierTrace
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FourProduct
+public import GibbsMeasure.Mathlib.Analysis.Distribution.VertexField
 
 /-!
 # The quartic response of the Dirac resolvent at large mass
@@ -30,8 +31,13 @@ response** of a Schwartz operator field `A` is
   `C = loopExpansionConst F · weightedNorm (𝓕 A) 31 / 168`
   (`IsCliffordFamily.norm_quarticResponse_sub_le`).
 
-For `A = iγ·a` with a real Schwartz vector field `a` and `dim F = 4` this is [PR1] Theorem A,
-eq:large-mass-quartic: `|q_{4,M}(a) - (240 π M⁵)⁻¹ ∫ |curl a|⁴| ≤ C_a M⁻⁷`.
+* **The vector potential**: for `A = iγ·a = vertexField γ a` with a real Schwartz vector field
+  `a` and `M ≥ 1`, `|q_{4,M}(a) - dim F ∫ ‖curl a‖⁴ / (960 π M⁵)| ≤ C_a M⁻⁷`
+  (`IsCliffordFamily.norm_quarticResponse_vertexField_sub_le`), with the explicit
+  `C_a = quarticConst γ a = loopExpansionConst F · ∫ (1 + |z|)³¹ ∏_l ‖𝓕(iγ·a)(κ_l)‖ / 168`
+  (finite: `weightedIntegrable_fourier_vertexField`); for `dim F = 4` the coefficient is
+  `(240 π M⁵)⁻¹` (`IsCliffordFamily.norm_quarticResponse_vertexField_sub_le_of_finrank_eq_four`).
+  This is [PR1] Theorem A, eq:large-mass-quartic.
 
 ## References
 
@@ -47,7 +53,7 @@ the four-product formula (`FourProduct`).
 
 @[expose] public section
 
-open MeasureTheory Filter Set SchwartzMap
+open MeasureTheory Filter Set SchwartzMap LineDeriv
 open scoped Topology FourierTransform ENNReal
 
 namespace ContinuousLinearMap
@@ -213,5 +219,68 @@ theorem IsCliffordFamily.norm_quarticResponse_sub_le (hγ : IsCliffordFamily γ)
       ≤ 1 / 4 * (1 / 6 * loopExpansionConst F * weightedNorm (cliffordField γ x) 31 *
           ((M ^ 7)⁻¹ / 7)) := by gcongr
     _ = _ := by ring
+
+
+/-- The curl `(∂₁a₂ - ∂₂a₁, ∂₂a₀ - ∂₀a₂, ∂₀a₁ - ∂₁a₀)` of a vector field `a : Fin 3 → V → ℝ`. -/
+noncomputable def vectorCurl (a : Fin 3 → V → ℝ) (x : V) : V :=
+  matCurl (Matrix.of fun ν μ ↦ fderiv ℝ (a μ) x (EuclideanSpace.single ν 1))
+
+/-- The explicit constant `C_a = loopExpansionConst F · ∫ (1 + |z|)³¹ ∏ ‖𝓕(iγ·a)(κ_l)‖ / 168` of
+the large-mass expansion. -/
+noncomputable def quarticConst (γ : Fin 3 → F →L[ℂ] F) (a : Fin 3 → 𝓢(V, ℝ)) : ℝ :=
+  loopExpansionConst F * weightedNorm (𝓕 (vertexField γ a : V → F →L[ℂ] F)) 31 / 168
+
+omit [FiniteDimensional ℂ F] in
+theorem weightedIntegrable_fourier_vertexField (a : Fin 3 → 𝓢(V, ℝ)) (k : ℕ) :
+    WeightedIntegrable (𝓕 (vertexField γ a : V → F →L[ℂ] F)) k := by
+  have h := integrable_one_add_norm_pow_mul_prod_conservedLegs (volume : Measure V)
+    (fun _ ↦ 𝓕 (vertexField γ a)) k
+  rw [← Measure.volume_eq_prod, ← Measure.volume_eq_prod] at h
+  refine h.congr (Eventually.of_forall fun z ↦ ?_)
+  simp only [hyperSize, fourier_coe]
+  ring
+
+/-- **The large-mass coefficient of the quartic response of `iγ·a`** ([PR1] Theorem A,
+eq:large-mass-quartic): for a real Schwartz vector field `a` and `M ≥ 1`,
+`|q_{4,M}(a) - dim F ∫ ‖curl a‖⁴ / (960 π M⁵)| ≤ C_a M⁻⁷`. -/
+theorem IsCliffordFamily.norm_quarticResponse_vertexField_sub_le (hγ : IsCliffordFamily γ)
+    {U : F →L[ℂ] F} (hU2 : U * U = 1) (hUγ : ∀ μ, U * γ μ = -(γ μ * U))
+    (a : Fin 3 → 𝓢(V, ℝ)) {M : ℝ} (hM : 1 ≤ M) :
+    ‖quarticResponse hγ (one_pos.trans_le hM) (vertexField γ a) -
+        ((Module.finrank ℂ F : ℂ) / (960 * Real.pi)) * ((M ^ 5)⁻¹ : ℝ) *
+          ∫ x, ((‖vectorCurl (fun μ ↦ a μ) x‖ ^ 4 : ℝ) : ℂ)‖ ≤
+      quarticConst γ a * (M ^ 7)⁻¹ := by
+  have hA : 𝓕 (vertexField γ a : V → F →L[ℂ] F) =
+      cliffordField γ fun κ μ ↦ Complex.I * 𝓕 (ofRealCLM (a μ)) κ := by
+    funext κ
+    rw [fourier_vertexField_apply, cliffordField]
+    simp_rw [fourier_coe]
+  have h := hγ.norm_quarticResponse_sub_le hU2 hUγ (vertexField γ a) (fun μ ↦ ofRealCLM (a μ))
+    hA (weightedIntegrable_fourier_vertexField a 31)
+    (fun ν μ ↦ ofRealCLM (∂_{EuclideanSpace.single ν (1 : ℝ)} (a μ)))
+    (fun ν μ κ ↦ fourier_ofRealCLM_lineDerivOp_single_apply (a μ) ν κ)
+    (fun x ↦ Matrix.of fun ν μ ↦ fderiv ℝ (a μ) x (EuclideanSpace.single ν 1))
+    (fun ν μ x ↦ by simp [lineDerivOp_apply_eq_fderiv]) hM
+  exact h
+
+/-- **[PR1] Theorem A, eq:large-mass-quartic** for four-component spinors (`dim F = 4`):
+`|q_{4,M}(a) - (240 π M⁵)⁻¹ ∫ ‖curl a‖⁴| ≤ C_a M⁻⁷` for `M ≥ 1`. -/
+theorem IsCliffordFamily.norm_quarticResponse_vertexField_sub_le_of_finrank_eq_four
+    (hγ : IsCliffordFamily γ) {U : F →L[ℂ] F} (hU2 : U * U = 1)
+    (hUγ : ∀ μ, U * γ μ = -(γ μ * U)) (hF : Module.finrank ℂ F = 4)
+    (a : Fin 3 → 𝓢(V, ℝ)) {M : ℝ} (hM : 1 ≤ M) :
+    ‖quarticResponse hγ (one_pos.trans_le hM) (vertexField γ a) -
+        ((240 * Real.pi * M ^ 5 : ℝ) : ℂ)⁻¹ *
+          ∫ x, ((‖vectorCurl (fun μ ↦ a μ) x‖ ^ 4 : ℝ) : ℂ)‖ ≤
+      quarticConst γ a * (M ^ 7)⁻¹ := by
+  have h := hγ.norm_quarticResponse_vertexField_sub_le hU2 hUγ a hM
+  rw [hF] at h
+  refine le_of_eq_of_le ?_ h
+  congr 2
+  have hM0 : (M : ℂ) ≠ 0 := by exact_mod_cast (one_pos.trans_le hM).ne'
+  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  push_cast
+  field_simp
+  ring
 
 end ContinuousLinearMap
