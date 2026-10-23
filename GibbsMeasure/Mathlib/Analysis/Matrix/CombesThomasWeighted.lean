@@ -819,6 +819,40 @@ theorem norm_star_dotProduct_inv_mulVec_le_of_decay [DecidableEq J] {K : Matrix 
     hsum a).trans (le_of_eq ?_)
   field_simp
 
+/-- **A weighted bound from the entries of the inverse.** If `‖K⁻¹ i j‖ α_i β_j ≤ Z i j` with row
+and column sums of `Z` at most `R` (`α, β > 0`), then
+`∑ α_i² ‖f_i‖² ≤ R² ∑ β_j⁻² ‖(K f)_j‖²`. -/
+theorem sum_mul_norm_sq_le_of_inv_apply_le [DecidableEq J] {K : Matrix J J 𝕜} (hK : IsUnit K)
+    {α β : J → ℝ} (hα : ∀ i, 0 < α i) (hβ : ∀ j, 0 < β j) {Z : J → J → ℝ}
+    (hZ : ∀ i j, α i * ‖K⁻¹ i j‖ * β j ≤ Z i j)
+    {R : ℝ} (hR0 : 0 ≤ R) (hrow : ∀ i, ∑ j, Z i j ≤ R) (hcol : ∀ j, ∑ i, Z i j ≤ R) (f : J → 𝕜) :
+    ∑ i, α i ^ 2 * ‖f i‖ ^ 2 ≤ R ^ 2 * ∑ j, (β j ^ 2)⁻¹ * ‖(K *ᵥ f) j‖ ^ 2 := by
+  set W : Matrix J J 𝕜 := of fun i j ↦ (α i : 𝕜) * K⁻¹ i j * (β j : 𝕜)
+  set v : J → 𝕜 := fun j ↦ ((β j)⁻¹ : 𝕜) * (K *ᵥ f) j
+  have hWv : ∀ i, (W *ᵥ v) i = (α i : 𝕜) * f i := fun i ↦ by
+    have hf : (K⁻¹ *ᵥ (K *ᵥ f)) i = f i := by
+      rw [mulVec_mulVec, nonsing_inv_mul K ((isUnit_iff_isUnit_det K).1 hK), one_mulVec]
+    rw [← hf]
+    simp only [W, v, mulVec, dotProduct, of_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have : (β j : 𝕜) ≠ 0 := by exact_mod_cast (hβ j).ne'
+    field_simp
+  have hWZ : ∀ i j, ‖W i j‖ ≤ Z i j := fun i j ↦ by
+    simp only [W, of_apply, norm_mul, norm_ofReal, abs_of_pos (hα i), abs_of_pos (hβ j)]
+    exact hZ i j
+  have hS := sum_norm_sq_mulVec_le_of_row_col_sum_le hR0
+    (fun i ↦ (Finset.sum_le_sum fun j _ ↦ hWZ i j).trans (hrow i))
+    (fun j ↦ (Finset.sum_le_sum fun i _ ↦ hWZ i j).trans (hcol j)) v
+  calc ∑ i, α i ^ 2 * ‖f i‖ ^ 2 = ∑ i, ‖(W *ᵥ v) i‖ ^ 2 := by
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [hWv, norm_mul, norm_ofReal, abs_of_pos (hα i), mul_pow]
+    _ ≤ R * R * ∑ j, ‖v j‖ ^ 2 := hS
+    _ = R ^ 2 * ∑ j, (β j ^ 2)⁻¹ * ‖(K *ᵥ f) j‖ ^ 2 := by
+        rw [sq R]
+        congr 1
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        simp only [v, norm_mul, norm_inv, norm_ofReal, abs_of_pos (hβ j), mul_pow, inv_pow]
+
 end Decaying
 
 /-! ### Restriction to a subset: Dirichlet conditions -/
