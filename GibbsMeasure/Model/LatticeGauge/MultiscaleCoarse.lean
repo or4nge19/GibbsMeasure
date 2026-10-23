@@ -806,6 +806,16 @@ noncomputable def cornerGreen (S : Finset (ι → ZMod n)) (L k : ℕ) (Ω : ℕ
     Matrix (CornerIndex L k Ω S κ) (CornerIndex L k Ω S κ) ℂ :=
   averageOn S L k Ω Q * (multiscaleOperatorOn S L k Ω U Q a)⁻¹ * (averageOn S L k Ω Q)ᴴ
 
+/-- **The coarse operator `Q' G'² Q'*`** with Dirichlet conditions outside `S` (T. Bałaban,
+CMP 99 (1985), 389, (3.25)). -/
+noncomputable def cornerGreenSq (S : Finset (ι → ZMod n)) (L k : ℕ)
+    (Ω : ℕ → Finset (ι → ZMod n))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ) (a : ℝ) :
+    Matrix (CornerIndex L k Ω S κ) (CornerIndex L k Ω S κ) ℂ :=
+  averageOn S L k Ω Q * (multiscaleOperatorOn S L k Ω U Q a)⁻¹ *
+    (multiscaleOperatorOn S L k Ω U Q a)⁻¹ * (averageOn S L k Ω Q)ᴴ
+
 /-- An entry of `A G Aᴴ` is the pairing of two columns of `Aᴴ` through `G`. -/
 theorem mul_mul_conjTranspose_apply {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
     (A : Matrix α β ℂ) (G : Matrix β β ℂ) (i j : α) :
@@ -1575,6 +1585,121 @@ theorem norm_star_dotProduct_inv_cornerGreen_mulVec_le [Nonempty ι]
   exact Matrix.norm_star_dotProduct_inv_mulVec_le_of_decay hH hμ0 (inv_pos.2 hD) hK hδ hC hη
     hent hμ hw hsum hs' (fun z hz ↦ by simp only [w, infLayerDist_eq_zero hF (hf z hz), mul_zero])
     hg
+
+omit [LinearOrder ι] in
+/-- **The lower bound of `Q' G'² Q'*` from the decay of `(Q' G' Q'*)⁻¹`**: if the entries of
+`(Q' G' Q'*)⁻¹` are at most `M e^{-ε' d} / (c₀ μ_i μ_j)`, `μ = ℓ^{(d+2)/2}`, then
+`∑ ℓ_i^{d+4} ‖f_i‖² ≤ (R m)² Re ⟨f, Q' G'² Q'* f⟩`, `R = M L c₀⁻¹ m layerSumConst d L (ε' - θ)`,
+`θ = log L / (ϱ - 1)`. Proof: `‖Q'* y‖² ≤ m² ∑ ℓ^d ‖y‖²` gives
+`∑ ℓ^{-d} ‖(Q' G' Q'* f)_i‖² ≤ m² Re ⟨f, Q' G'² Q'* f⟩`, and the Schur test for
+`ℓ^{(d+4)/2} (Q' G' Q'*)⁻¹ ℓ^{d/2}`, whose entries are at most `M L c₀⁻¹ e^{-(ε' - θ) d}`. -/
+theorem sum_mul_norm_sq_le_re_cornerGreenSq (hgeom : IsMultiscaleGeometry L k Ω)
+    {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ}
+    (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hent : ∀ b y, ‖Q b y‖ ≤ 1)
+    {a : ℝ} (S : Finset (ι → ZMod n)) (hK1 : IsUnit (cornerGreen S L k Ω U Q a))
+    {M c₀ ε' : ℝ} (hM : 0 ≤ M) (hc₀ : 0 < c₀)
+    (hinv : ∀ i j, ‖(cornerGreen S L k Ω U Q a)⁻¹ i j‖ ≤
+      M * Real.exp (-(ε' * layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1)) /
+        (c₀ * Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2)) *
+          Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 2))))
+    {ϱ : ℝ} (hϱ : 1 < ϱ)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j < (𝕋).dist x y)
+    (hrate : 0 < ε' - Real.log L / (ϱ - 1))
+    (hcond : 2 * Fintype.card ι * Real.log L ≤ (ε' - Real.log L / (ϱ - 1)) / 2 * (ϱ - 1))
+    (f : CornerIndex L k Ω S κ → ℂ) :
+    ∑ i, layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4) * ‖f i‖ ^ 2 ≤
+      (M * L / c₀ * (Fintype.card κ * layerSumConst (Fintype.card ι) L
+        (ε' - Real.log L / (ϱ - 1)))) ^ 2 * ((Fintype.card κ : ℝ) ^ 2 *
+          RCLike.re (star f ⬝ᵥ (cornerGreenSq S L k Ω U Q a *ᵥ f))) := by
+  have hL0 : 0 < L := hgeom.one_le
+  set θ := Real.log L / (ϱ - 1)
+  set ℓ : CornerIndex L k Ω S κ → ℝ := fun i ↦ layerScale L k Ω i.1.1
+  have hℓ : ∀ i, 0 < ℓ i := fun i ↦ layerScale_pos hL0 _
+  set dist : CornerIndex L k Ω S κ → CornerIndex L k Ω S κ → ℝ :=
+    fun i j ↦ layerDist 𝕋 (L : ℝ) k Ω i.1.1 j.1.1
+  have hdist : ∀ i j, dist i j = dist j i := fun i j ↦
+    layerDist_comm (Nat.cast_nonneg L) _ _
+  set R := M * L / c₀ * (Fintype.card κ * layerSumConst (Fintype.card ι) L (ε' - θ))
+  set Z : CornerIndex L k Ω S κ → CornerIndex L k Ω S κ → ℝ :=
+    fun i j ↦ M * L / c₀ * Real.exp (-((ε' - θ) * dist i j))
+  -- the entries of the weighted inverse
+  have hZ : ∀ i j, Real.sqrt (ℓ i ^ (Fintype.card ι + 4)) * ‖(cornerGreen S L k Ω U Q a)⁻¹ i j‖ *
+      Real.sqrt (ℓ j ^ Fintype.card ι) ≤ Z i j := fun i j ↦ by
+    have hi := hℓ i
+    have hj := hℓ j
+    have hsq4 : Real.sqrt (ℓ i ^ (Fintype.card ι + 4)) =
+        ℓ i * Real.sqrt (ℓ i ^ (Fintype.card ι + 2)) := by
+      rw [show ℓ i ^ (Fintype.card ι + 4) = ℓ i ^ 2 * ℓ i ^ (Fintype.card ι + 2) by ring,
+        Real.sqrt_mul (by positivity), Real.sqrt_sq hi.le]
+    have hsq2 : Real.sqrt (ℓ j ^ (Fintype.card ι + 2)) =
+        ℓ j * Real.sqrt (ℓ j ^ Fintype.card ι) := by
+      rw [show ℓ j ^ (Fintype.card ι + 2) = ℓ j ^ 2 * ℓ j ^ Fintype.card ι by ring,
+        Real.sqrt_mul (by positivity), Real.sqrt_sq hj.le]
+    have hsi : 0 < Real.sqrt (ℓ i ^ (Fintype.card ι + 2)) := Real.sqrt_pos.2 (by positivity)
+    have hsj : 0 < Real.sqrt (ℓ j ^ Fintype.card ι) := Real.sqrt_pos.2 (by positivity)
+    have hratio : ℓ i ≤ L * ℓ j * Real.exp (θ * dist i j) := by
+      have := layerScale_le_mul_exp_layerDist hgeom.one_le hϱ hgeom.nested hsep j.1.1 i.1.1
+      rw [hdist i j]
+      exact this
+    have hinvij := hinv i j
+    rw [hsq2] at hinvij
+    calc Real.sqrt (ℓ i ^ (Fintype.card ι + 4)) * ‖(cornerGreen S L k Ω U Q a)⁻¹ i j‖ *
+          Real.sqrt (ℓ j ^ Fintype.card ι)
+        ≤ ℓ i * Real.sqrt (ℓ i ^ (Fintype.card ι + 2)) *
+            (M * Real.exp (-(ε' * dist i j)) / (c₀ * Real.sqrt (ℓ i ^ (Fintype.card ι + 2)) *
+              (ℓ j * Real.sqrt (ℓ j ^ Fintype.card ι)))) * Real.sqrt (ℓ j ^ Fintype.card ι) := by
+          rw [hsq4]
+          gcongr
+      _ = M / c₀ * Real.exp (-(ε' * dist i j)) * (ℓ i / ℓ j) := by
+          field_simp
+      _ ≤ M / c₀ * Real.exp (-(ε' * dist i j)) * (L * Real.exp (θ * dist i j)) := by
+          gcongr
+          rw [div_le_iff₀ hj]
+          linarith
+      _ = Z i j := by
+          simp only [Z]
+          rw [show -((ε' - θ) * dist i j) = -(ε' * dist i j) + θ * dist i j by ring, Real.exp_add]
+          ring
+  have hR0 : 0 ≤ R := by
+    have : 0 ≤ layerSumConst (Fintype.card ι) L (ε' - θ) := by
+      unfold layerSumConst
+      have : 0 ≤ ∑' m : ℕ, (m : ℝ) ^ Fintype.card ι * Real.exp (-((ε' - θ) / 2) * m) :=
+        tsum_nonneg fun m ↦ by positivity
+      positivity
+    positivity
+  have hrow : ∀ i, ∑ j, Z i j ≤ R := fun i ↦ by
+    simp only [Z, R]
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left (sum_cornerIndex_exp_le hgeom hϱ hsep hrate hcond S i.1.1)
+      (by positivity)
+  have hcol : ∀ j, ∑ i, Z i j ≤ R := fun j ↦ by
+    simp only [Z, R]
+    rw [← Finset.mul_sum]
+    simp only [hdist _ j]
+    exact mul_le_mul_of_nonneg_left (sum_cornerIndex_exp_le hgeom hϱ hsep hrate hcond S j.1.1)
+      (by positivity)
+  have hS := Matrix.sum_mul_norm_sq_le_of_inv_apply_le hK1
+    (fun i ↦ Real.sqrt_pos.2 (by have := hℓ i; positivity))
+    (fun j ↦ Real.sqrt_pos.2 (by have := hℓ j; positivity)) hZ hR0 hrow hcol f
+  -- `Q' G'² Q'*` dominates
+  have hB : (multiscaleOperatorOn S L k Ω U Q a).IsHermitian :=
+    (isHermitian_multiscaleOperator (U := U) (Q := Q) (a := a) (L := L) (k := k)
+      (Ω := Ω)).submatrix Subtype.val
+  have hdom := Matrix.sum_inv_mul_norm_sq_le_re_mul_mul_mul_conjTranspose (A := averageOn S L k Ω Q)
+    hB.inv (ν := fun i ↦ ℓ i ^ Fintype.card ι) (fun i ↦ by have := hℓ i; positivity)
+    (sq_nonneg (Fintype.card κ : ℝ))
+    (fun y ↦ sum_norm_averageOn_conjTranspose_mulVec_sq_le hgeom hsupp hent S y) f
+  have e1 : ∀ i, Real.sqrt (ℓ i ^ (Fintype.card ι + 4)) ^ 2 = ℓ i ^ (Fintype.card ι + 4) :=
+    fun i ↦ Real.sq_sqrt (by have := hℓ i; positivity)
+  have e2 : ∀ j, (Real.sqrt (ℓ j ^ Fintype.card ι) ^ 2)⁻¹ = (ℓ j ^ Fintype.card ι)⁻¹ :=
+    fun j ↦ by rw [Real.sq_sqrt (by have := hℓ j; positivity)]
+  simp only [e1, e2] at hS
+  calc ∑ i, layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4) * ‖f i‖ ^ 2
+      ≤ R ^ 2 * ∑ j, (ℓ j ^ Fintype.card ι)⁻¹ *
+          ‖(cornerGreen S L k Ω U Q a *ᵥ f) j‖ ^ 2 := hS
+    _ ≤ R ^ 2 * ((Fintype.card κ : ℝ) ^ 2 *
+          RCLike.re (star f ⬝ᵥ (cornerGreenSq S L k Ω U Q a *ᵥ f))) :=
+        mul_le_mul_of_nonneg_left hdom (sq_nonneg R)
 
 end CornerDecay
 
