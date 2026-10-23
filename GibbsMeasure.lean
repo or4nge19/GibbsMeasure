@@ -1171,3 +1171,6 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianExponen
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ExpNegSqTail
 public import GibbsMeasure.Model.AbelianGauge.FluxSectorTail
 public import GibbsMeasure.Model.AbelianGauge.MatterPartition
+public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.PartialDeriv
+public import GibbsMeasure.Model.ChamberDirac.FreePressureError
+public import GibbsMeasure.Model.ChamberDirac.LogSymbol
