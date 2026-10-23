@@ -365,6 +365,26 @@ theorem rpow_neg_mul_sqrt_pow_le {n : ℕ} {r l : ℝ} (hr : 0 < r) (hl : 0 ≤ 
   exact Real.rpow_le_rpow (div_nonneg hl hr.le) ((div_le_iff₀ hr).2 (by linarith))
     (by positivity)
 
+/-- The right side of the interior estimate at a radius `r ≤ L l / 4` with `l ≤ 8 r`, for a
+residual `H ≤ K_H E S` and a box norm `B ≤ K_B l l^{(n+1)/2} E S`, is at most
+`(L/4 K_H + 8^{(n+1)/2} K_B) l E S`. -/
+theorem mul_add_rpow_neg_mul_le {n : ℕ} {r l L H B KH KB E S : ℝ} (hr : 0 < r) (hl : 0 ≤ l)
+    (hrL : r ≤ L * l / 4) (hl8 : l ≤ 8 * r) (hKH : 0 ≤ KH) (hKB : 0 ≤ KB) (hE : 0 ≤ E)
+    (hS : 0 ≤ S) (hH : H ≤ KH * E * S) (hB : B ≤ KB * l * √(l ^ (n + 1)) * E * S) :
+    r * H + r ^ (-((n : ℝ) + 1) / 2) * B ≤
+      (L / 4 * KH + 8 ^ (((n : ℝ) + 1) / 2) * KB) * l * E * S := by
+  have hrp : 0 ≤ r ^ (-((n : ℝ) + 1) / 2) := Real.rpow_nonneg hr.le _
+  have h8 := rpow_neg_mul_sqrt_pow_le (n := n) hr hl hl8
+  calc r * H + r ^ (-((n : ℝ) + 1) / 2) * B ≤ L * l / 4 * (KH * E * S) +
+        r ^ (-((n : ℝ) + 1) / 2) * (KB * l * √(l ^ (n + 1)) * E * S) :=
+        add_le_add ((mul_le_mul_of_nonneg_left hH hr.le).trans
+          (mul_le_mul_of_nonneg_right hrL (by positivity)))
+          (mul_le_mul_of_nonneg_left hB hrp)
+    _ = L / 4 * KH * l * E * S +
+        (r ^ (-((n : ℝ) + 1) / 2) * √(l ^ (n + 1))) * (KB * l * E * S) := by ring
+    _ ≤ L / 4 * KH * l * E * S + 8 ^ (((n : ℝ) + 1) / 2) * (KB * l * E * S) := by gcongr
+    _ = _ := by ring
+
 /-- The arithmetic of the cover bounds (FBM1, proof of Prop. 3.1): with
 `H = e₁ E S + 4 (b/l) (l^k O)^{-1/2} e₂ E W`, `W ≤ 2 l K₀ (l^k O sS)^{1/2} S` and
 `B ≤ e₁ E W`, both `H` and `B` are bounded in closed form. -/
@@ -875,8 +895,7 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_le (hn : 1 ≤ n)
     exists_blockedChamberDirac_inv_cover_bounds γ w ρ hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B)
       (B₁ := B₁)
   obtain ⟨Cint, hCint0, hint⟩ := exists_norm_le_interior γ w ρ hn hγ hγγ hw hρ hw0
-  set q : ℝ := ((n : ℝ) + 1) / 2 with hqdef
-  set CB := Cint * ((L / 4) * KH + 8 ^ q * KB) with hCBdef
+  set CB := Cint * ((L / 4) * KH + 8 ^ (((n : ℝ) + 1) / 2) * KB) with hCBdef
   have hCB : 0 ≤ CB := by positivity
   refine ⟨a₀, ha₀0, CA + CB, add_nonneg hCA hCB, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
     hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x ↦ ?_⟩
@@ -918,20 +937,12 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_le (hn : 1 ≤ n)
         positivity)
     have hvx : v ((p c₀, x.1.2), x.2) = v x := by rw [hc₀]
     simp only [hvx] at hI
-    have hRl := rpow_neg_mul_sqrt_pow_le (n := n) hrpos (Nat.cast_nonneg ℓ₁) hℓ₁8
-    have hrp : 0 ≤ (r : ℝ) ^ (-((n : ℝ) + 1) / 2) := Real.rpow_nonneg hrpos.le _
     calc ‖v x‖ ≤ Cint * (r * (KH * Real.exp (-ψ x.1.1) * S) + (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
           √(∑ z ∈ chamberBox s c₀ (r + 2), ‖v ((p z.1.1, z.1.2), z.2)‖ ^ 2)) := hI
-      _ ≤ Cint * ((L : ℝ) * ℓ₁ / 4 * (KH * Real.exp (-ψ x.1.1) * S) +
-          (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
-            (KB * ℓ₁ * √((ℓ₁ : ℝ) ^ (n + 1)) * Real.exp (-ψ x.1.1) * S)) := by
-          gcongr
-      _ = Cint * ((L : ℝ) * ℓ₁ / 4 * (KH * Real.exp (-ψ x.1.1) * S) +
-          ((r : ℝ) ^ (-((n : ℝ) + 1) / 2) * √((ℓ₁ : ℝ) ^ (n + 1))) *
-            (KB * ℓ₁ * Real.exp (-ψ x.1.1) * S)) := by ring
-      _ ≤ Cint * ((L : ℝ) * ℓ₁ / 4 * (KH * Real.exp (-ψ x.1.1) * S) +
-          8 ^ q * (KB * ℓ₁ * Real.exp (-ψ x.1.1) * S)) := by
-          gcongr
+      _ ≤ Cint * (((L : ℝ) / 4 * KH + 8 ^ (((n : ℝ) + 1) / 2) * KB) * ℓ₁ *
+          Real.exp (-ψ x.1.1) * S) :=
+          mul_le_mul_of_nonneg_left (mul_add_rpow_neg_mul_le hrpos (Nat.cast_nonneg _) hr4'
+            hℓ₁8 hKH hKB hEx.le hS0 le_rfl hbox) hCint0
       _ = CB * ℓ₁ * Real.exp (-ψ x.1.1) * S := by
           rw [hCBdef]
           ring
