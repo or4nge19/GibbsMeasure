@@ -20,6 +20,11 @@ is diagonal in the decomposition `f = ∑ₐ Qₐ f (+ remainder)`:
   `‖T f‖² ≤ b Re ⟨f, T f⟩`.
 * `sum_smul_mul_sum_smul`: `(∑ₐ cₐ Qₐ) (∑ₐ dₐ Qₐ) = ∑ₐ cₐ dₐ Qₐ`.
 
+Pythagoras: `sum_norm_sq_eq_add_of_isHermitian_of_mul_self` (`‖f‖² = ‖P f‖² + ‖f - P f‖²`).
+Rows: `sum_norm_apply_sq_eq_re_apply` (`∑_z ‖P y z‖² = Re P y y` for a Hermitian idempotent),
+`re_apply_le_of_mul_eq` (a subprojection `Q P = Q` has the smaller diagonal) and
+`norm_mulVec_apply_le_of_row_support` (Cauchy–Schwarz on a row supported in `T`).
+
 Searched (pin `d13f23b7`): `Mathlib/Analysis/InnerProductSpace/Projection`, `Matrix.IsHermitian`,
 `IsIdempotentElem`: no statement for finite combinations of orthogonal matrix projections.
 -/
@@ -101,5 +106,79 @@ theorem sum_smul_mul_sum_smul (hQQ : ∀ a b, Q a * Q b = if a = b then Q a else
     (c d : κ → 𝕜) : (∑ a, c a • Q a) * (∑ a, d a • Q a) = ∑ a, (c a * d a) • Q a := by
   simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm, hQQ, smul_ite, smul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+omit [DecidableEq ι] in
+/-- **Pythagoras for an orthogonal projection**: `‖f‖² = ‖P f‖² + ‖f - P f‖²`. -/
+theorem sum_norm_sq_eq_add_of_isHermitian_of_mul_self {P : Matrix ι ι 𝕜} (hP : P.IsHermitian)
+    (hPP : P * P = P) (f : ι → 𝕜) :
+    ∑ a, ‖f a‖ ^ 2 = ∑ a, ‖(P *ᵥ f) a‖ ^ 2 + ∑ a, ‖f a - (P *ᵥ f) a‖ ^ 2 := by
+  classical
+  set Q : Bool → Matrix ι ι 𝕜 := fun b ↦ if b then P else 1 - P
+  have hQ : ∀ a, (Q a).IsHermitian := fun a ↦ by
+    cases a
+    · exact isHermitian_one.sub hP
+    · exact hP
+  have hQQ : ∀ a b, Q a * Q b = if a = b then Q a else 0 := fun a b ↦ by
+    cases a <;> cases b <;> simp [Q, Matrix.sub_mul, Matrix.mul_sub, hPP]
+  have h := sum_norm_sum_smul_mulVec_sq hQ hQQ (fun _ ↦ (1 : 𝕜)) f
+  have h1 : ∑ a, (1 : 𝕜) • Q a = 1 := by simp [Q]
+  rw [h1, one_mulVec] at h
+  simp only [norm_one, one_pow, one_mul, Fintype.sum_bool] at h
+  rw [h]
+  simp only [Q, ite_true, Bool.false_eq_true, ite_false, sub_mulVec, one_mulVec, Pi.sub_apply]
+
+/-! ### Rows of orthogonal projections -/
+
+omit [DecidableEq ι] in
+/-- **The diagonal of a Hermitian idempotent is the square norm of its row**:
+`∑_z ‖P y z‖² = Re P y y`. -/
+theorem sum_norm_apply_sq_eq_re_apply {P : Matrix ι ι 𝕜} (hP : P.IsHermitian) (hPP : P * P = P)
+    (y : ι) : ∑ z, ‖P y z‖ ^ 2 = re (P y y) := by
+  have h : P y y = ∑ z, P y z * star (P y z) := by
+    conv_lhs => rw [← hPP]
+    rw [mul_apply]
+    refine sum_congr rfl fun z _ ↦ ?_
+    congr 1
+    have := congrFun (congrFun hP.eq z) y
+    rw [conjTranspose_apply] at this
+    exact this.symm
+  rw [h, map_sum]
+  refine sum_congr rfl fun z _ ↦ ?_
+  rw [RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
+omit [DecidableEq ι] in
+/-- **A subprojection has a smaller diagonal**: for Hermitian idempotents with `Q P = Q`,
+`Re Q y y ≤ Re P y y`. -/
+theorem re_apply_le_of_mul_eq {P Q : Matrix ι ι 𝕜} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hQ : Q.IsHermitian) (hQQ : Q * Q = Q) (hQP : Q * P = Q) (y : ι) :
+    re (Q y y) ≤ re (P y y) := by
+  have hPQ : P * Q = Q := by
+    have := congrArg conjTranspose hQP
+    rwa [conjTranspose_mul, hP.eq, hQ.eq] at this
+  have hRR : (P - Q) * (P - Q) = P - Q := by
+    rw [sub_mul, mul_sub, mul_sub, hPP, hPQ, hQP, hQQ]
+    abel
+  have h := sum_norm_apply_sq_eq_re_apply (hP.sub hQ) hRR y
+  have h0 : 0 ≤ ∑ z, ‖(P - Q) y z‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
+  rw [h, sub_apply, map_sub] at h0
+  linarith
+
+omit [DecidableEq ι] in
+/-- **Cauchy–Schwarz on a row**: if the row `y` of `A` vanishes off `T`, then
+`‖(A v) y‖ ≤ (∑_z ‖A y z‖²)^{1/2} (∑_{z ∈ T} ‖v z‖²)^{1/2}`. -/
+theorem norm_mulVec_apply_le_of_row_support {A : Matrix ι ι 𝕜} {T : Finset ι} {y : ι}
+    (hA : ∀ z ∉ T, A y z = 0) (v : ι → 𝕜) :
+    ‖(A *ᵥ v) y‖ ≤ √(∑ z, ‖A y z‖ ^ 2) * √(∑ z ∈ T, ‖v z‖ ^ 2) := by
+  have h1 : (A *ᵥ v) y = ∑ z ∈ T, A y z * v z := by
+    rw [mulVec, dotProduct]
+    exact (sum_subset (subset_univ T) fun z _ hz ↦ by rw [hA z hz, zero_mul]).symm
+  rw [h1]
+  calc ‖∑ z ∈ T, A y z * v z‖ ≤ ∑ z ∈ T, ‖A y z‖ * ‖v z‖ :=
+        (norm_sum_le _ _).trans (sum_le_sum fun z _ ↦ (norm_mul _ _).le)
+    _ ≤ √(∑ z ∈ T, ‖A y z‖ ^ 2) * √(∑ z ∈ T, ‖v z‖ ^ 2) :=
+        Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+    _ ≤ √(∑ z, ‖A y z‖ ^ 2) * √(∑ z ∈ T, ‖v z‖ ^ 2) :=
+        mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt
+          (sum_le_univ_sum_of_nonneg fun _ ↦ by positivity)) (Real.sqrt_nonneg _)
 
 end Matrix
