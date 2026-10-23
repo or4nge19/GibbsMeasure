@@ -18,7 +18,7 @@ the Wilson torus for Bałaban's domains (wall-connected sets of cubes of side `M
 tori, hulls `cubeHull`) from
 `EuclideanSpace.sum_norm_le_card_mul_tsum_cubeCount_torus_of_gridCells`, for the source `w_z` (one
 ball) and for its mirror periodisation `W_z` (one ball per cell), and assembles [Y] Theorem 6.13
-with Bałaban's inputs as its only hypotheses
+with Bałaban's outputs (owed theorems) as its only hypotheses
 (`norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban`).
 
 * `exists_dist_le_of_mem_plaquetteSquare`: a point of a plaquette square is within `ε` of a
@@ -387,7 +387,7 @@ theorem exists_mem_copySupport {r : ℕ} {ε : ℝ} (hε : 0 < ε)
 
 end Balls
 
-/-! ### [Y] Theorem 6.13 with Bałaban's inputs -/
+/-! ### [Y] Theorem 6.13 with Bałaban's outputs -/
 
 /-- Sums over the domains of all levels. -/
 theorem sum_sigma_filter_eq {I : Finset ℕ} {Ns : ℕ → ℕ}
@@ -417,7 +417,7 @@ variable {G : Type*} [Group G] {n' : Type*} [Fintype n'] [DecidableEq n']
 
 open Classical in
 include hρ in
-/-- **[Y] Theorem 6.13 on the four-dimensional Wilson torus, with Bałaban's inputs as its only
+/-- **[Y] Theorem 6.13 on the four-dimensional Wilson torus, with Bałaban's outputs as its only
 hypotheses** (volume transfer). On `T_{m'} = (ℤ/2N(r+1))⁴` and `T_m = (ℤ/2qN(r+1))⁴` of spacing
 `ε ≤ 1`, with the cells of `r + 1` sites (side `a = ε (r + 1)`), let `w_z = ∑ᵢ zᵢ Fᵢ` be a source of
 real functions supported in the open cell `0`, in the ball of radius `R` about `x₀`, at distance
@@ -437,6 +437,10 @@ hulls `X⁺ = cubeHull` and local terms `e i X` such that
   `B`, `ℰ_{m'} = ∑_i ∑_X e i X`;
 * (F), [Y] Proposition 6.1 (F): `e^{-E_{m''}} Z_{m''}(0) ≥ e^{-C_low |T_{m''}|}` on both tori;
 * [Y] Lemma 6.8, (6.9): `E_{m'}/|T_{m'}| - E_m/|T_m| ≤ δ̄`, `δ̄ ≥ 0`.
+
+These hypotheses are Bałaban's outputs, owed theorems (register Y-2…Y-7): [Y] Proposition 6.1
+and Lemma 6.8 at the sources used here, discharged where clause (0) fixes `e` and the vacuum
+constants; they are not taken as asserted.
 
 Then the mixed logarithmic derivatives of the generating functions of the two tori differ by at
 most `2 log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`, `Q = e^{(E^♯ + C_low + δ̄) a⁴ + 2 C_face}`, `C_face` the

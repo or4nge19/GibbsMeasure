@@ -35,6 +35,9 @@ their linear size `d_M(X)` is the torus tree length `EuclideanSpace.torusTreeLen
   the counterterm bounds of [RN1, prop:rg-scalar-counterterms] with the polymer count discharged,
   `|ε_v| ≤ K₀ B / V₀` and `∑ |M_{ββ'}| ≤ K₀ B / (V₀ h²)`.
 
+* `dist_add_three_le` ([RN1, eq:rg-chain-length]): a shortest face chain of a small polymer
+  has `dist + 3 ≤ 3 c_X L`.
+
 The nonwrapping lifts of [RN1, §B] are not formalized here.
 -/
 
@@ -86,6 +89,29 @@ theorem card_le_sizeConst_mul {X : Finset (Fin 3 → ZMod N)}
   refine h.trans ?_
   rw [sizeConst, size]
   have := ENNReal.toReal_nonneg (a := torusTreeLength N X)
+  nlinarith
+
+/-- **The shortest face chains of a small polymer** ([RN1, eq:rg-chain-length]): in a
+wall-connected polymer `X` with `d_M(X) ≤ L`, `L ≥ 1`, a shortest chain `(□₀, …, □ₙ)` of cubes of
+`X` between two of them (`n` the graph distance) has `n + 3 ≤ 3 c_X L`: it repeats no cube and
+`|X|_M ≤ c_X (L + 1)`. The `ℓ¹` length `(n + 3) M` of its photon steps in [RN1] is this count
+times the cube side `M`; the cube geometry is not formalized here. -/
+theorem dist_add_three_le {X : Finset (Fin 3 → ZMod N)}
+    (hX : ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected)
+    {L : ℝ} (hL : 1 ≤ L) (hsmall : size N X ≤ L) (a b : (X : Set (Fin 3 → ZMod N))) :
+    ((((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).dist a b : ℕ) : ℝ) +
+      3 ≤ 3 * sizeConst * L := by
+  classical
+  obtain ⟨p⟩ := hX.preconnected a b
+  have hd := SimpleGraph.dist_le p.toPath.1
+  have hlt := p.toPath.2.length_lt
+  have hc : Fintype.card (X : Set (Fin 3 → ZMod N)) = X.card := by simp
+  rw [hc] at hlt
+  have hcard := card_le_sizeConst_mul hX
+  have h1 : (((cubeWallGraph (Fin 3) (ZMod N)).induce
+      (X : Set (Fin 3 → ZMod N))).dist a b : ℝ) + 1 ≤ X.card := by
+    exact_mod_cast hd.trans_lt hlt
+  rw [sizeConst] at hcard ⊢
   nlinarith
 
 theorem decay₀_eq : decay₀ = sizeConst * Real.log ((6 : ℕ) ^ 2 / (1 / 2 : ℝ)) := by

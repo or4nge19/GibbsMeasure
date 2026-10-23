@@ -290,3 +290,70 @@ theorem sub_le_mul_of_isSeparatelyConvexOn {u : (Fin 3 → ℕ) → ℝ}
     mul_le_mul_of_nonneg_left (q5.trans (mul_le_mul_of_nonneg_left q4 hj0))
       (mul_nonneg (sq_nonneg _) hrj)
   linear_combination e1 + e2 + e3 + f1 + f2 + f3
+
+/-- The defect between one reference cube and its `j`-fold enlargement. This is `D_j` in VTM1
+`prop:transfer-general`, lines 639--645. -/
+def cubicDefect (u : (Fin 3 → ℕ) → ℝ) (j : ℕ) : ℝ :=
+  j ^ 3 * u ![1, 1, 1] - u ![j, j, j]
+
+/-- **The cubic partition defect is nonnegative.** If `u(s)/s` is non-increasing in every
+side, then `u(j,j,j) ≤ j³u(1,1,1)`. -/
+theorem cubicDefect_nonneg {u : (Fin 3 → ℕ) → ℝ} (hr : HasAntitoneRatioOn u 1)
+    {j : ℕ} (hj : 1 ≤ j) : 0 ≤ cubicDefect u j := by
+  have h1 : ∀ a b c : ℕ, 1 ≤ a → 1 ≤ b → 1 ≤ c →
+      (1 : Fin 3 → ℕ) ≤ ![a, b, c] :=
+    fun a b c ha hb hc i ↦ by fin_cases i <;> simpa
+  have q1 := hr ![1, 1, 1] (h1 _ _ _ le_rfl le_rfl le_rfl) 0 1 j le_rfl hj
+  have q2 := hr ![j, 1, 1] (h1 _ _ _ hj le_rfl le_rfl) 1 1 j le_rfl hj
+  have q3 := hr ![j, j, 1] (h1 _ _ _ hj hj le_rfl) 2 1 j le_rfl hj
+  have upd : ∀ (a b c : ℕ) (i : Fin 3) (x : ℕ), Function.update ![a, b, c] i x =
+      ![if i = 0 then x else a, if i = 1 then x else b, if i = 2 then x else c] := by
+    intro a b c i x
+    ext l
+    fin_cases i <;> fin_cases l <;> rfl
+  simp only [upd, Fin.isValue, ↓reduceIte, Fin.reduceEq, Nat.cast_one, one_mul] at q1 q2 q3
+  unfold cubicDefect
+  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+  nlinarith [mul_le_mul_of_nonneg_left q1 hj0,
+    mul_le_mul_of_nonneg_left q2 hj0]
+
+/-- **The large-cube logarithm from two reference cubes.** Under separate convexity and
+non-increasing side ratios, for `2 ≤ j ≤ r`,
+`r³ (u(1,1,1) - D_j/(j-1)³) ≤ u(r,r,r)`, where
+`D_j = j³u(1,1,1)-u(j,j,j)`. This is the partition-function step in VTM1
+`prop:transfer-general`, lines 678--704, especially `eq:transfer-partition-lower`, in the form used
+to normalize the chessboard estimate. -/
+theorem cubic_log_lower_of_isSeparatelyConvexOn {u : (Fin 3 → ℕ) → ℝ}
+    (hc : IsSeparatelyConvexOn u 1) (hr : HasAntitoneRatioOn u 1) {j r : ℕ}
+    (hj : 2 ≤ j) (hjr : j ≤ r) :
+    (r : ℝ) ^ 3 * (u ![1, 1, 1] - cubicDefect u j / ((j : ℝ) - 1) ^ 3) ≤
+      u ![r, r, r] := by
+  have hmain := sub_le_mul_of_isSeparatelyConvexOn hc hr hj hjr
+  have hD := cubicDefect_nonneg hr (by omega : 1 ≤ j)
+  have hjR : (2 : ℝ) ≤ j := by exact_mod_cast hj
+  have hrR : (j : ℝ) ≤ r := by exact_mod_cast hjr
+  have hA : 0 < ((j : ℝ) - 1) ^ 3 := pow_pos (by linarith) _
+  have hpow : ((r : ℝ) - 1) ^ 3 ≤ r ^ 3 := by
+    exact pow_le_pow_left₀ (by linarith) (by linarith) 3
+  have hmul : ((r : ℝ) - 1) ^ 3 * cubicDefect u j ≤ r ^ 3 * cubicDefect u j :=
+    mul_le_mul_of_nonneg_right hpow hD
+  have hscaled : ((j : ℝ) - 1) ^ 3 *
+      ((r : ℝ) ^ 3 * (u ![1, 1, 1] - cubicDefect u j / ((j : ℝ) - 1) ^ 3)) ≤
+        ((j : ℝ) - 1) ^ 3 * u ![r, r, r] := by
+    have hid : ((j : ℝ) - 1) ^ 3 *
+        ((r : ℝ) ^ 3 * (u ![1, 1, 1] - cubicDefect u j / ((j : ℝ) - 1) ^ 3)) =
+        ((j : ℝ) - 1) ^ 3 * r ^ 3 * u ![1, 1, 1] - r ^ 3 * cubicDefect u j := by
+      have hcancel : ((j : ℝ) - 1) ^ 3 *
+          (cubicDefect u j / ((j : ℝ) - 1) ^ 3) = cubicDefect u j :=
+        mul_div_cancel₀ _ hA.ne'
+      calc
+        _ = r ^ 3 * (((j : ℝ) - 1) ^ 3 * u ![1, 1, 1] -
+            ((j : ℝ) - 1) ^ 3 * (cubicDefect u j / ((j : ℝ) - 1) ^ 3)) := by ring
+        _ = _ := by rw [hcancel]; ring
+    rw [hid]
+    change ((j : ℝ) - 1) ^ 3 * r ^ 3 * u ![1, 1, 1] -
+      ((r : ℝ) - 1) ^ 3 * cubicDefect u j ≤
+        ((j : ℝ) - 1) ^ 3 * u ![r, r, r] at hmain
+    linarith
+  by_contra h
+  exact (not_lt_of_ge hscaled) (mul_lt_mul_of_pos_left (lt_of_not_ge h) hA)

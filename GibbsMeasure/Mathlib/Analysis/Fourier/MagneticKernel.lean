@@ -327,6 +327,19 @@ theorem integral_brillouinZone_monoSymbol (v : ι → ℤ) (A : Matrix m m ℂ) 
     field_simp
   · simp
 
+omit [Fintype m] [Fintype m'] in
+/-- The symbol of a monomial is `2π`-periodic in each coordinate. -/
+theorem monoSymbol_add_single_two_pi (v : ι → ℤ) (A : Matrix m m' ℂ) (a : ι)
+    (κ : ι → ℝ) :
+    monoSymbol v A (κ + Pi.single a (2 * Real.pi)) = monoSymbol v A κ := by
+  have hd : dotInt (κ + Pi.single a (2 * Real.pi)) v = dotInt κ v + 2 * Real.pi * v a := by
+    simp only [dotInt, Pi.add_apply, add_mul, Finset.sum_add_distrib, Pi.single_apply, ite_mul,
+      zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [monoSymbol, monoSymbol, hd]
+  congr 1
+  rw [Complex.exp_eq_exp_iff_exists_int]
+  exact ⟨-v a, by push_cast; ring⟩
+
 end Symbol
 
 /-! ### The truncated product as the Taylor expansion of the twisted product -/

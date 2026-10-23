@@ -55,9 +55,10 @@ theorem oneLoopConstant_two_mul_sq (N L : ℝ) :
 theorem oneLoopConstant_pos {C𝔤 L : ℝ} (hC : 0 < C𝔤) (hL : 1 < L) : 0 < oneLoopConstant C𝔤 L :=
   mul_pos (by positivity) (log_pos hL)
 
-/-- **The one-loop window** ([CA] Lemma 4.2 (b)): if the partial sums of `β` stay within `c₂` of
-`k c₀`, then every block of consecutive terms stays within `2 c₂` of its length times `c₀`; in
-particular `∑_{i < l ≤ n} β_l ≥ (n - i) c₀ - 2 c₂`. -/
+/-- **The one-loop window** ([CA] Lemma 4.2 (b), MS (2.9)): if the partial sums of `β` stay within
+`c₂` of `k c₀`, then every block of consecutive terms stays within `2 c₂` of its length times `c₀`
+(a block is the difference of two depths, whose errors add); in particular
+`∑_{i < l ≤ n} β_l ≥ (n - i) c₀ - 2 c₂`. -/
 theorem abs_sum_Ico_sub_le {β : ℕ → ℝ} {c₀ c₂ : ℝ}
     (h : ∀ k : ℕ, |∑ l ∈ Finset.range k, β (l + 1) - k * c₀| ≤ c₂) {i n : ℕ} (hin : i ≤ n) :
     |∑ l ∈ Finset.Ico i n, β (l + 1) - (n - i : ℕ) * c₀| ≤ 2 * c₂ := by

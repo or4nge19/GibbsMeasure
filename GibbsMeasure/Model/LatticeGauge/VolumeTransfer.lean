@@ -531,6 +531,11 @@ periodisation (6.13), and `Z(v)` the sourced Wilson partition function (`torusPa
   meet a face hyperplane): `∑_{X ∈ 𝒳_∂} |e X (W_z)| ≤ |𝒞_{m'}| C_face` and
   `∑_{X ∈ 𝒳_∂} |e X (w_z)| ≤ C_face` on `B`, `𝒳_∂` the domains whose hull lies in no open cell.
 
+Except the face bound, a theorem from (L) and (d3) in four dimensions, these hypotheses are
+Bałaban's outputs, owed theorems (register Y-2…Y-7): [Y] Proposition 6.1 and Lemma 6.8 at the
+sources used here, discharged where clause (0) fixes `e` and the vacuum constants; they are not
+taken as asserted.
+
 Then the mixed logarithmic derivatives of the two generating functions differ by at most
 `2 log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`, `Q = e^{(E^♯ + C_low + δ̄) ℓ₄ + 2 C_face}`; for `n = 2` and
 `aᵢ = ‖Fᵢ‖♯ / ϱ` this is (6.12). The chessboard estimate (6.14), the trace inequality (6.15), the

@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.AbelianGauge.Configuration
+public import GibbsMeasure.Model.AbelianGauge.Measure
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Torus
 
 /-!
@@ -27,7 +28,8 @@ so the sector is well defined (`fluxSector`).
   with a real potential and no flux (`fluxSector_eq_zero_iff`).
 * **Equal steps** (`configurationCongr`): the configurations of propositionally equal steps (the
   steps `cubicProjHom m (Pi.single μ 1)` of the chamber law and the unit steps of the torus) are
-  identified, with the same field strength and phases.
+  identified, with the same field strength and phases, and the same measure
+  (`measurePreserving_configurationCongr`, `integral_configurationCongr`).
 
 The general tori `ℤᵈ ⧸ Γ` (the diagonal tori of the chamber regularization) need the cohomology
 of `ℤᵈ ⧸ Γ` by periods over `Γ`, which `CubicalCochain.Torus` proves for the product tori only.
@@ -67,6 +69,20 @@ theorem configurationCongr_mk (h : e₁ = e₂) (A : CubicalCell X ι k → ℝ)
     (z : cocycles ℤ e₁ (k + 1)) :
     configurationCongr r k h ((A, z) : Configuration e₁ r k) =
       ((A, (⟨z, h ▸ z.2⟩ : cocycles ℤ e₂ (k + 1))) : Configuration e₂ r k) := by
+  subst h
+  rfl
+
+theorem measurePreserving_configurationCongr [Fintype X] (h : e₁ = e₂) (k : ℕ) :
+    MeasureTheory.MeasurePreserving (configurationCongr r k h) MeasureTheory.volume
+      MeasureTheory.volume := by
+  subst h
+  exact MeasureTheory.MeasurePreserving.id _
+
+/-- **The configuration integrals over equal steps agree**: the identification
+`configurationCongr` of the configurations over equal steps preserves the integral. -/
+theorem integral_configurationCongr [Fintype X] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (h : e₁ = e₂) (G : Configuration e₂ r k → E) :
+    ∫ c, G (configurationCongr r k h c) = ∫ c, G c := by
   subst h
   rfl
 

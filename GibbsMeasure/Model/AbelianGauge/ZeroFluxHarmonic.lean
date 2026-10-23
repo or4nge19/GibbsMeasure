@@ -24,8 +24,6 @@ the harmonic average of [RR1] eq:external-zero-unfolding
 
 * `chamberWeight_eq_normSq_chamberDetWeight`: the chamber weight of a configuration is
   `|chamberDetWeight|²` of its phases.
-* `integral_configurationCongr`: the identification of configurations over equal steps preserves
-  the integral.
 * `integral_zeroFluxIndicator_mul_chamberWeight_eq_harmonicAverage`: **the zero-flux chamber
   integral as a harmonic average** on the three-dimensional rectangular torus.
 * `integral_zeroFluxLaw`: `μ̄(g) = Z₀⁻¹ ∫ 1[k = 0] g e^{-‖F‖²/2} |det 𝒟̄|²`, and
@@ -57,23 +55,6 @@ theorem chamberWeight_eq_normSq_chamberDetWeight {n : ℕ} {m : Fin (n + 1) → 
     chamberWeight (cubicProjHom m) σ w ρ M τ c =
       Complex.normSq (chamberDetWeight m σ w ρ M τ r (phase _ r 1 c)) :=
   rfl
-
-/-! ### Configurations over equal steps -/
-
-section Congr
-
-variable {X ι : Type*} [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype ι] {e₁ e₂ : ι → X}
-  {r : ℝ} {k : ℕ}
-
-/-- **The configuration integrals over equal steps agree**: the identification
-`configurationCongr` of the configurations over equal steps preserves the integral. -/
-theorem integral_configurationCongr {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (h : e₁ = e₂) (G : Configuration e₂ r k → E) :
-    ∫ c, G (configurationCongr r k h c) = ∫ c, G c := by
-  subst h
-  rfl
-
-end Congr
 
 /-! ### The zero-flux chamber integral -/
 
