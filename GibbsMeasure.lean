@@ -1117,3 +1117,7 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.Bracket
 public import GibbsMeasure.Model.LatticeGauge.LargeField.Decomposition
 public import GibbsMeasure.Model.LatticeGauge.LargeField.Step
 public import GibbsMeasure.Specification.LambdaResample
+public import GibbsMeasure.Mathlib.Probability.Moments.Hermite
+public import GibbsMeasure.Model.AbelianGauge.FluxSectorGaussian
+public import GibbsMeasure.Model.AbelianGauge.PartitionDefect
+public import GibbsMeasure.Model.AbelianGauge.ReferenceWickTransfer
