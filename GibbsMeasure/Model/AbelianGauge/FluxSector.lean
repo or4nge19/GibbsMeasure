@@ -25,6 +25,9 @@ so the sector is well defined (`fluxSector`).
   representative whose flux is the seam cochain of its sector (`exists_mk_eq_seam`); every
   sector occurs (`fluxSector_surjective`), and the configurations of the trivial sector are those
   with a real potential and no flux (`fluxSector_eq_zero_iff`).
+* **Equal steps** (`configurationCongr`): the configurations of propositionally equal steps (the
+  steps `cubicProjHom m (Pi.single μ 1)` of the chamber law and the unit steps of the torus) are
+  identified, with the same field strength and phases.
 
 The general tori `ℤᵈ ⧸ Γ` (the diagonal tori of the chamber regularization) need the cohomology
 of `ℤᵈ ⧸ Γ` by periods over `Γ`, which `CubicalCochain.Torus` proves for the product tori only.
@@ -35,6 +38,40 @@ of `ℤᵈ ⧸ Γ` by periods over `Γ`, which `CubicalCochain.Torus` proves for
 open CubicalCochain
 
 namespace AbelianGauge
+
+/-! ### Configurations over equal steps -/
+
+section Congr
+
+variable {X ι : Type*} [AddCommGroup X] [LinearOrder ι] [Fintype ι] {e₁ e₂ : ι → X} {r : ℝ}
+  {k : ℕ}
+
+variable (r k) in
+/-- **The configurations over equal steps are the same configurations**: the identification of
+the configurations of the steps `e₁` with those of `e₂ = e₁`, for steps which are only
+propositionally equal (the images of the unit vectors under a projection onto a torus). -/
+def configurationCongr (h : e₁ = e₂) : Configuration e₁ r k ≃+ Configuration e₂ r k :=
+  h ▸ AddEquiv.refl _
+
+theorem fieldStrength_configurationCongr (h : e₁ = e₂) (c : Configuration e₁ r k) :
+    fieldStrength e₂ r k (configurationCongr r k h c) = fieldStrength e₁ r k c := by
+  subst h
+  rfl
+
+theorem phase_configurationCongr (h : e₁ = e₂) (c : Configuration e₁ r k) :
+    phase e₂ r k (configurationCongr r k h c) = phase e₁ r k c := by
+  subst h
+  rfl
+
+theorem configurationCongr_mk (h : e₁ = e₂) (A : CubicalCell X ι k → ℝ)
+    (z : cocycles ℤ e₁ (k + 1)) :
+    configurationCongr r k h ((A, z) : Configuration e₁ r k) =
+      ((A, (⟨z, h ▸ z.2⟩ : cocycles ℤ e₂ (k + 1))) : Configuration e₂ r k) := by
+  subst h
+  rfl
+
+end Congr
+
 
 variable {ι : Type*} [LinearOrder ι] [Fintype ι] {n : ι → ℕ} [∀ i, NeZero (n i)] {r : ℝ}
   {k : ℕ}
@@ -75,6 +112,21 @@ theorem periods_fieldStrength (x : ∀ i, ZMod (n i))
       ← periods_eq_of_mem_cocycles z.2 x]
     ext I
     simp [periods_apply, Finset.mul_sum]
+
+/-- **The trivial flux sector by the field strength**: for `r ≠ 0` the flux sector vanishes
+exactly when the periods of the field strength vanish. -/
+theorem fluxSector_eq_zero_iff_periods_fieldStrength (hr : r ≠ 0)
+    (c : Configuration (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r k) :
+    fluxSector n r k c = 0 ↔ periods 0 (fieldStrength _ r k c) = 0 := by
+  rw [periods_fieldStrength]
+  constructor
+  · intro h
+    funext I
+    simp [h]
+  · intro h
+    funext I
+    have := congrFun h I
+    simpa [hr] using this
 
 /-- **Flux decomposition**: every configuration has a representative whose flux is the seam
 cochain of its flux sector. -/
