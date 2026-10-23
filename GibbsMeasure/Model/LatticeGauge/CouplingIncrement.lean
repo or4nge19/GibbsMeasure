@@ -44,12 +44,17 @@ renormalisation step, in the directions `𝔥 δ_x`, `𝔥 δ_y` of the linearis
   (for decaying families), `pointedKernel_smul`, `hessianKernel_smul`, `couplingIncrement_smul`;
   `HessianDecay.add`, `HessianDecay.smul`, `HessianDecay.mono`.
 
+* **Decay from a Cauchy bound**: `HessianDecay.of_spread`: a bound
+  `E e^{-κ d(X)} e^{-δ (d_x + d_y)}` in the distances of the bonds to the domain, with domains
+  spreading at most linearly (`|x - z|₁ ≤ d_x + A d(X) + c` for `z` in `X`), gives
+  `HessianDecay Q (E e^{2mc}) (κ/2) m` for `0 ≤ m ≤ δ`, `m A ≤ κ/4` (RS7 (5.2)–(5.8)).
+
 ## Not formalised here
 
-The decay `HessianDecay` is what Cauchy's estimate gives from analyticity of the localised terms
-on polydiscs with bound `E e^{-κ d(X)}`, together with the spread bound
-(`EuclideanSpace.ofReal_abs_sub_le_treeLength_add_one`) and exponential decay of `𝔥 δ_x`. Not
-formalised: that derivation; the families themselves (the Gaussian normaliser
+The Cauchy bound itself is what Cauchy's estimate gives from analyticity of the localised terms
+on polydiscs with bound `E e^{-κ d(X)}` and exponential decay of `𝔥 δ_x`; the linear spread is the
+tree-length bound `EuclideanSpace.ofReal_abs_sub_le_treeLength_add_one` read on the cubes. Not
+formalised: those two derivations; the families themselves (the Gaussian normaliser
 `log Z^{(j-1)} - log Z^{(j-1)}(1)` read through the minimal configurations `U_j`, the
 fluctuation integral built from the effective action, and their localised representation by the
 random-walk expansion of the fluctuation covariance); the free-boundary response `𝔥` and its
@@ -250,6 +255,50 @@ theorem mono (h : HessianDecay Q C κ m) {C₁ κ₁ m₁ : ℝ} (hC : C ≤ C�
     (exp_le_exp.2 ?_) (exp_pos _).le (mul_nonneg hC₁ (exp_pos _).le)
   · nlinarith [mul_nonneg (sub_nonneg.2 hκ) hd]
   · nlinarith [mul_nonneg (sub_nonneg.2 hm) hn]
+
+omit [DecidableEq ι] in
+/-- **Decay from a Cauchy bound and the spread of the domains** (RS7 (5.2)–(5.8)): if
+`|Q(X, z, x, y)| ≤ E e^{-κ d(X)} e^{-δ (d_x + d_y)}` with the distances `d_x = dX x X ≥ 0` of the
+bonds to the domain, `Q` vanishes unless the cube of `z` lies in `X`, and the domains spread at
+most linearly, `|x - z|₁ ≤ d_x + A d(X) + c` for `z` in `X`, then for `0 ≤ m ≤ δ` with
+`m A ≤ κ/4`, `HessianDecay Q (E e^{2mc}) (κ/2) m`. -/
+theorem of_spread {M : ℕ} {Q : LocalHessian ι} {E κ δ m A c : ℝ}
+    (dX : LatticeLink (ι → ℤ) ι → Finset (ι → ℤ) → ℝ) (hdX : ∀ x X, 0 ≤ dX x X)
+    (hE : 0 ≤ E) (hm : 0 ≤ m) (hmδ : m ≤ δ) (hmA : m * A ≤ κ / 4)
+    (hQ : ∀ X z x y, |Q X z x y| ≤
+      E * exp (-κ * latticeLinearSize X) * exp (-δ * (dX x X + dX y X)))
+    (hsupp : ∀ X z x y, cubeOf M z ∉ X → Q X z x y = 0)
+    (hspread : ∀ (X : Finset (ι → ℤ)) z (x : LatticeLink (ι → ℤ) ι), cubeOf M z ∈ X →
+      oneNorm (x.site - z) ≤ dX x X + A * latticeLinearSize X + c) :
+    HessianDecay Q (E * exp (2 * m * c)) (κ / 2) m := fun X z x y ↦ by
+  by_cases hz : cubeOf M z ∈ X
+  · refine (hQ X z x y).trans ?_
+    have hx := hspread X z x hz
+    have hy := hspread X z y hz
+    have hd := latticeLinearSize_nonneg X
+    have key : -κ * latticeLinearSize X + -δ * (dX x X + dX y X) ≤
+        2 * m * c + -(κ / 2) * latticeLinearSize X +
+          -m * (oneNorm (x.site - z) + oneNorm (y.site - z)) := by
+      have h1 : m * (oneNorm (x.site - z) + oneNorm (y.site - z)) ≤
+          m * (dX x X + dX y X) + 2 * (m * A) * latticeLinearSize X + 2 * m * c := by
+        nlinarith
+      have h2 : m * (dX x X + dX y X) ≤ δ * (dX x X + dX y X) :=
+        mul_le_mul_of_nonneg_right hmδ (add_nonneg (hdX x X) (hdX y X))
+      have h3 : 2 * (m * A) * latticeLinearSize X ≤ κ / 2 * latticeLinearSize X := by
+        nlinarith
+      linarith
+    calc E * exp (-κ * latticeLinearSize X) * exp (-δ * (dX x X + dX y X))
+        = E * exp (-κ * latticeLinearSize X + -δ * (dX x X + dX y X)) := by
+          rw [mul_assoc, ← exp_add]
+      _ ≤ E * exp (2 * m * c + -(κ / 2) * latticeLinearSize X +
+            -m * (oneNorm (x.site - z) + oneNorm (y.site - z))) :=
+          mul_le_mul_of_nonneg_left (exp_le_exp.2 key) hE
+      _ = E * exp (2 * m * c) * exp (-(κ / 2) * latticeLinearSize X) *
+            exp (-m * (oneNorm (x.site - z) + oneNorm (y.site - z))) := by
+          rw [exp_add, exp_add]
+          ring
+  · rw [hsupp X z x y hz, abs_zero]
+    positivity
 
 variable [Nonempty ι] {M : ℕ}
 

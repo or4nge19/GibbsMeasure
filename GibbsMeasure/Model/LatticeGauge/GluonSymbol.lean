@@ -451,20 +451,19 @@ theorem gluonH2_eq_sum (f : ι → ι → ℝ) (κ : ι → ℝ) :
 theorem contDiff_complex_ofReal {n : WithTop ℕ∞} : ContDiff ℝ n fun x : ℝ ↦ (x : ℂ) :=
   Complex.ofRealCLM.contDiff
 
-theorem contDiff_gluonH1Coeff_apply (i : ι × ι) (ρ σ : ι) :
-    ContDiff ℝ 1 fun κ : ι → ℝ ↦ gluonH1Coeff q i κ ρ σ := by
+theorem contDiff_gluonH1Coeff_apply {m : WithTop ℕ∞} (i : ι × ι) (ρ σ : ι) :
+    ContDiff ℝ m fun κ : ι → ℝ ↦ gluonH1Coeff q i κ ρ σ := by
   unfold gluonH1Coeff
   split_ifs <;> fun_prop
 
-omit [Fintype ι] in
-theorem continuous_gluonH2Coeff_apply (i j : ι × ι) (ρ σ : ι) :
-    Continuous fun κ : ι → ℝ ↦ gluonH2Coeff q c i j κ ρ σ := by
+theorem contDiff_gluonH2Coeff_apply {m : WithTop ℕ∞} (i j : ι × ι) (ρ σ : ι) :
+    ContDiff ℝ m fun κ : ι → ℝ ↦ gluonH2Coeff q c i j κ ρ σ := by
   by_cases hij : i = j
   · subst hij
     simp only [gluonH2Coeff_self_apply]
     split_ifs <;> fun_prop
   · simp only [gluonH2Coeff, hij, ↓reduceIte, Matrix.zero_apply]
-    exact continuous_const
+    exact contDiff_const
 
 /-- The products of the coefficients of degree one have `C¹` traces. -/
 theorem contDiff_re_trace_gluonH1Coeff (i j : ι × ι) :
@@ -480,7 +479,7 @@ theorem continuous_re_trace_gluonH2Coeff (i j : ι × ι) :
     Continuous fun κ : ι → ℝ ↦ (Matrix.trace (gluonH2Coeff q c i j κ)).re := by
   simp only [Matrix.trace, Matrix.diag, Complex.re_sum]
   exact continuous_finsetSum _ fun ρ _ ↦
-    Complex.continuous_re.comp (continuous_gluonH2Coeff_apply q c i j ρ ρ)
+    Complex.continuous_re.comp (contDiff_gluonH2Coeff_apply q c i j ρ ρ (m := 0)).continuous
 
 end Coefficients
 
