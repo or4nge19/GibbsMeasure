@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Mathlib.Analysis.Asymptotics.PolynomialExponential
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+
+/-!
+# Ordered constants for the Abelian-gauge renormalization group
+
+This file owns the numerical constants chosen before the charge, mesh, volume and probe in the
+QED₃ construction. It proves that the base-scale and block-scale windows are nonempty, that the
+reference-response exponent remains positive after the volume-transfer loss, and that every
+finite inventory of polynomial-exponential charge conditions holds on one half-line.
+
+## Main results
+
+* `AbelianGauge.exists_odd_baseScale`: the four base-scale inequalities admit an odd scale;
+* `AbelianGauge.exists_blockScale_power`: after the base scale is fixed, all six block-scale
+  inequalities admit a common power of it;
+* `AbelianGauge.orderedSigma_pos`: the reference-response exponent after transfer is positive;
+* `Real.exists_forall_ge_sum_mul_rpow_mul_exp_neg_le`: the reusable half-line theorem consumed by
+  the running and terminal inventories.
+
+## References
+
+* QEM1, Proposition 4.1 `prop:ordered-constants`, equations `eq:constants-L` and
+  `eq:constants-M`, lines 23791--23864 of `qed3.tex`.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Filter
+open scoped Topology
+
+namespace AbelianGauge
+
+/-- The fixed small exponent `ε̄ = 1/200`. -/
+def orderedEpsilon : ℝ := 1 / 200
+
+/-- The three-dimensional polymer volume constant `c_X = 54`. -/
+def orderedVolumeConstant : ℝ := 54
+
+/-- The polymer decay offset `κ₀ = 54 log 72`. -/
+def orderedKappaZero : ℝ := 54 * Real.log 72
+
+/-- The polymer counting constant `K₀ = 72^54 / 36`. -/
+def orderedKZero : ℝ := 72 ^ (54 : ℕ) / 36
+
+/-- The reblocking constant `c_rb = 54 K₀`. -/
+def orderedReblockingConstant : ℝ := 54 * orderedKZero
+
+/-- The fluctuation constant `c_fl = 61 c_X K₀`. -/
+def orderedFluctuationConstant : ℝ :=
+  61 * orderedVolumeConstant * orderedKZero
+
+/-- The two powers governing the first base-scale inequalities are positive. -/
+theorem ordered_scale_exponents_pos :
+    0 < 1 / 8 - 3 * orderedEpsilon / 2 ∧
+      0 < 3 / 8 - 6 * orderedEpsilon := by
+  norm_num [orderedEpsilon]
+
+/-- The fixed counting and decay constants are positive. -/
+theorem ordered_constants_pos :
+    0 < orderedKappaZero ∧ 0 < orderedKZero ∧
+      0 < orderedReblockingConstant ∧ 0 < orderedFluctuationConstant := by
+  have hlog : 0 < Real.log 72 := Real.log_pos (by norm_num)
+  have hκ : 0 < orderedKappaZero := by
+    unfold orderedKappaZero
+    positivity
+  have hK : 0 < orderedKZero := by
+    unfold orderedKZero
+    positivity
+  refine ⟨hκ, hK, ?_, ?_⟩
+  · unfold orderedReblockingConstant
+    positivity
+  · unfold orderedFluctuationConstant orderedVolumeConstant
+    positivity
+
+/-- **The base-scale window is nonempty.** If `κ ≥ 7κ₀ + 7`, some odd integer `L ≥ 5`
+satisfies all four inequalities in QEM1 `eq:constants-L`. The witness is explicitly chosen as
+`2n + 1` beyond a common half-line threshold. -/
+theorem exists_odd_baseScale {κ : ℝ} (hκ : 7 * orderedKappaZero + 7 ≤ κ) :
+    ∃ L : ℕ, Odd L ∧ 5 ≤ L ∧
+      2400 ≤ Real.rpow L (1 / 8 - 3 * orderedEpsilon / 2) ∧
+      orderedFluctuationConstant * Real.rpow L (-3 / 8 + 6 * orderedEpsilon) ≤ 1 / 16 ∧
+      κ ≤ L * (κ - 6 * orderedKappaZero - 4) - 1 ∧
+      orderedReblockingConstant * Real.rpow L 3 *
+          Real.exp (-L * (κ - orderedKappaZero - 1) + κ) ≤ 1 / 2 := by
+  obtain ⟨hpow, hdecay⟩ := ordered_scale_exponents_pos
+  obtain ⟨hκ₀, -, -, -⟩ := ordered_constants_pos
+  have hlinear : 0 < κ - 6 * orderedKappaZero - 4 := by linarith
+  have hexp : 0 < κ - orderedKappaZero - 1 := by linarith
+  have hlarge := (tendsto_rpow_atTop hpow).eventually_ge_atTop 2400
+  have hsmall : Tendsto
+      (fun x : ℝ ↦ orderedFluctuationConstant *
+        Real.rpow x (-3 / 8 + 6 * orderedEpsilon)) atTop (𝓝 0) := by
+    have heq : -3 / 8 + 6 * orderedEpsilon = -(3 / 8 - 6 * orderedEpsilon) := by ring
+    rw [heq]
+    have hconst : Tendsto (fun _ : ℝ ↦ orderedFluctuationConstant) atTop
+        (𝓝 orderedFluctuationConstant) := tendsto_const_nhds
+    simpa using hconst.mul (tendsto_rpow_neg_atTop hdecay)
+  have hsmall' : ∀ᶠ x : ℝ in atTop,
+      orderedFluctuationConstant * Real.rpow x (-3 / 8 + 6 * orderedEpsilon) ≤ 1 / 16 :=
+    hsmall.eventually (Iic_mem_nhds (by norm_num))
+  have htail : Tendsto
+      (fun x : ℝ ↦ orderedReblockingConstant * Real.rpow x 3 *
+        Real.exp (-x * (κ - orderedKappaZero - 1) + κ)) atTop (𝓝 0) := by
+    have hbase := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 3
+      (κ - orderedKappaZero - 1) hexp
+    have hconst : Tendsto (fun _ : ℝ ↦ orderedReblockingConstant * Real.exp κ) atTop
+        (𝓝 (orderedReblockingConstant * Real.exp κ)) := tendsto_const_nhds
+    have hmul := hconst.mul hbase
+    have hmul0 : Tendsto
+        (fun x : ℝ ↦ (orderedReblockingConstant * Real.exp κ) *
+          (Real.rpow x 3 * Real.exp (-(κ - orderedKappaZero - 1) * x))) atTop (𝓝 0) := by
+      simpa using hmul
+    refine hmul0.congr' ?_
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    rw [Real.exp_add]
+    ring_nf
+  have htail' : ∀ᶠ x : ℝ in atTop,
+      orderedReblockingConstant * Real.rpow x 3 *
+        Real.exp (-x * (κ - orderedKappaZero - 1) + κ) ≤ 1 / 2 :=
+    htail.eventually (Iic_mem_nhds (by norm_num))
+  have hall := hlarge.and (hsmall'.and htail')
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 hall
+  obtain ⟨n : ℕ, hn⟩ := exists_nat_gt
+    (max x₀ (max 5 ((κ + 1) / (κ - 6 * orderedKappaZero - 4))))
+  have h5max : (5 : ℝ) ≤
+      max x₀ (max 5 ((κ + 1) / (κ - 6 * orderedKappaZero - 4))) :=
+    (le_max_left 5 _).trans (le_max_right x₀ _)
+  have hn5R : (5 : ℝ) < n := h5max.trans_lt hn
+  have hn5 : 5 < n := by exact_mod_cast hn5R
+  have hcast : (n : ℝ) ≤ ((2 * n + 1 : ℕ) : ℝ) := by
+    exact_mod_cast (show n ≤ 2 * n + 1 by omega)
+  have hx : x₀ ≤ ((2 * n + 1 : ℕ) : ℝ) :=
+    (le_max_left _ _).trans (hn.le.trans hcast)
+  obtain ⟨hLlarge, ⟨hLsmall, hLtail⟩⟩ := hx₀ _ hx
+  have hratio : (κ + 1) / (κ - 6 * orderedKappaZero - 4) ≤
+      ((2 * n + 1 : ℕ) : ℝ) := by
+    have hratioMax : (κ + 1) / (κ - 6 * orderedKappaZero - 4) ≤
+        max x₀ (max 5 ((κ + 1) / (κ - 6 * orderedKappaZero - 4))) :=
+      (le_max_right 5 _).trans (le_max_right x₀ _)
+    exact hratioMax.trans (hn.le.trans hcast)
+  have hlinear' := (div_le_iff₀ hlinear).1 hratio
+  push_cast at hlinear'
+  refine ⟨2 * n + 1, by simp, by omega, ?_, ?_, ?_, ?_⟩
+  · simpa using hLlarge
+  · simpa using hLsmall
+  · have hreal : κ ≤ (2 * (n : ℝ) + 1) *
+        (κ - 6 * orderedKappaZero - 4) - 1 := by linarith
+    convert hreal using 1
+    all_goals norm_num
+  · simpa using hLtail
+
+/-- **The block-scale window is nonempty.** For a natural base `L ≥ 2`, positive primitive
+decay rates `γ_w, γ_P` and positive radius exponent `α₀`, some real power `M = L^n` satisfies
+the six conditions in QEM1 `eq:constants-M`. -/
+theorem exists_blockScale_power {L : ℕ} (hL : 2 ≤ L) {γ_w γ_P α₀ κHat M_F : ℝ}
+    (hγw : 0 < γ_w) (hγP : 0 < γ_P) (hα₀ : 0 < α₀) :
+    ∃ n : ℕ, let M : ℝ := L ^ n
+      (L : ℝ) ^ 2 ≤ M ∧ 4 * L < M ∧ 16 ≤ γ_w * M ∧
+        1 + Real.exp κHat ≤ Real.rpow M α₀ ∧ M_F ≤ M ∧
+          804 * α₀ * Real.log M ≤ γ_P * M := by
+  have hL' : (1 : ℝ) < L := by exact_mod_cast (lt_of_lt_of_le one_lt_two hL)
+  have hMtop : Tendsto (fun n : ℕ ↦ ((L : ℝ) ^ n)) atTop atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hL'
+  have hL2 := hMtop.eventually_ge_atTop ((L : ℝ) ^ 2)
+  have h4L := hMtop.eventually_gt_atTop (4 * (L : ℝ))
+  have hγwM := (hMtop.const_mul_atTop hγw).eventually_ge_atTop 16
+  have hα := ((tendsto_rpow_atTop hα₀).comp hMtop).eventually_ge_atTop
+    (1 + Real.exp κHat)
+  have hMF := hMtop.eventually_ge_atTop M_F
+  have hratio : Tendsto (fun x : ℝ ↦ (804 * α₀) * Real.log x / x) atTop (𝓝 0) := by
+    simpa only [id_eq] using
+      (Real.isLittleO_log_id_atTop.const_mul_left (804 * α₀)).tendsto_div_nhds_zero
+  have hratioM : Tendsto (fun n : ℕ ↦
+      (804 * α₀) * Real.log ((L : ℝ) ^ n) / ((L : ℝ) ^ n)) atTop (𝓝 0) :=
+    hratio.comp hMtop
+  have hlog := hratioM.eventually (Iic_mem_nhds hγP)
+  have hev : ∀ᶠ n : ℕ in atTop, let M : ℝ := L ^ n
+      (L : ℝ) ^ 2 ≤ M ∧ 4 * L < M ∧ 16 ≤ γ_w * M ∧
+        1 + Real.exp κHat ≤ Real.rpow M α₀ ∧ M_F ≤ M ∧
+          804 * α₀ * Real.log M ≤ γ_P * M := by
+    filter_upwards [hL2, h4L, hγwM, hα, hMF, hlog] with n hnL2 hn4L hnγw hnα hnMF hnlog
+    have hMpos : 0 < ((L : ℝ) ^ n) := pow_pos (zero_lt_one.trans hL') _
+    have hnlog' := (div_le_iff₀ hMpos).1 hnlog
+    exact ⟨hnL2, hn4L, hnγw, hnα, hnMF, by simpa [mul_assoc] using hnlog'⟩
+  exact hev.exists
+
+/-- The response exponent before the transfer loss, at `s = 1/2`, is `17/400`. -/
+def orderedReferenceExponent : ℝ :=
+  1 / 2 * (1 / 4 - 9 * orderedEpsilon) - 12 * orderedEpsilon
+
+/-- The loss `2a_L/N_*`, where `a_L = (L³-1)/(L-1)³` and `N_* = 8L³`. -/
+def orderedTransferLoss (L : ℝ) : ℝ :=
+  2 * ((L ^ 3 - 1) / (L - 1) ^ 3) / (8 * L ^ 3)
+
+/-- The exponent left after transferring from the reference tori. -/
+def orderedSigma (L : ℝ) : ℝ :=
+  orderedReferenceExponent - orderedTransferLoss L
+
+theorem orderedReferenceExponent_eq : orderedReferenceExponent = 17 / 400 := by
+  norm_num [orderedReferenceExponent, orderedEpsilon]
+
+/-- **The transfer exponent is positive.** For `L ≥ 5`, `2a_L/N_* < 1/256 < 17/400`, so
+`σ = 𝔢 - 2a_L/N_* > 0`. -/
+theorem orderedSigma_pos {L : ℝ} (hL : 5 ≤ L) : 0 < orderedSigma L := by
+  have hL0 : 0 < L := by linarith
+  have hLm : 0 < L - 1 := by linarith
+  have hcub : (64 : ℝ) ≤ (L - 1) ^ 3 := by
+    have h4 : (4 : ℝ) ≤ L - 1 := by linarith
+    nlinarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 4) h4 3]
+  have hnonneg : 0 ≤ L ^ 3 * ((L - 1) ^ 3 - 64) :=
+    mul_nonneg (pow_nonneg hL0.le 3) (sub_nonneg.2 hcub)
+  have hpoly : 64 * (L ^ 3 - 1) < L ^ 3 * (L - 1) ^ 3 := by linarith
+  have hden : 0 < 4 * L ^ 3 * (L - 1) ^ 3 := by positivity
+  have hloss : orderedTransferLoss L < 1 / 256 := by
+    rw [orderedTransferLoss]
+    have heq : 2 * ((L ^ 3 - 1) / (L - 1) ^ 3) / (8 * L ^ 3) =
+        (L ^ 3 - 1) / (4 * L ^ 3 * (L - 1) ^ 3) := by
+      field_simp
+      ring
+    rw [heq, div_lt_iff₀ hden]
+    nlinarith
+  rw [orderedSigma, orderedReferenceExponent_eq]
+  linarith
+
+/-- The physical charge ceiling chosen after the reference mass is positive. -/
+def physicalChargeCeiling (e₁ h : ℝ) : ℝ :=
+  if h = 1 then e₁ else min (e₁ / Real.sqrt h) (1 / (Real.sqrt h * Real.log h))
+
+theorem physicalChargeCeiling_pos {e₁ h : ℝ} (he₁ : 0 < e₁) (hh : 1 ≤ h) :
+    0 < physicalChargeCeiling e₁ h := by
+  rw [physicalChargeCeiling]
+  split_ifs with heq
+  · exact he₁
+  · have hh' : 1 < h := lt_of_le_of_ne hh (Ne.symm heq)
+    exact lt_min (div_pos he₁ (Real.sqrt_pos.2 (zero_lt_one.trans_le hh)))
+      (one_div_pos.2 (mul_pos (Real.sqrt_pos.2 (zero_lt_one.trans_le hh))
+        (Real.log_pos hh')))
+
+/-- A probe ceiling obtained by taking the minimum of the construction, response and cumulant
+ceilings is positive. -/
+theorem exists_probeChargeCeiling {eG eSharp b C σ : ℝ} (heG : 0 < eG)
+    (heSharp : 0 < eSharp) (hb : 0 < b) (hC : 0 < C) (hσ : 0 < σ) :
+    ∃ eβ > 0, eβ ≤ eG ∧ eβ ≤ eSharp ∧ eβ ≤ 1 ∧ C * eβ ^ σ ≤ b / 2 := by
+  refine ⟨min eG (min eSharp (min 1 ((b / (2 * C)) ^ (1 / σ)))), ?_, ?_, ?_, ?_, ?_⟩
+  · exact lt_min heG (lt_min heSharp (lt_min zero_lt_one
+      (Real.rpow_pos_of_pos (div_pos hb (mul_pos two_pos hC)) _)))
+  · exact min_le_left _ _
+  · exact (min_le_right _ _).trans (min_le_left _ _)
+  · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  · have heβ : min eG (min eSharp (min 1 ((b / (2 * C)) ^ (1 / σ)))) ≤
+        (b / (2 * C)) ^ (1 / σ) :=
+      (min_le_right eG _).trans
+        ((min_le_right eSharp _).trans (min_le_right 1 _))
+    have hbase : 0 < b / (2 * C) := div_pos hb (mul_pos two_pos hC)
+    calc C * (min eG (min eSharp (min 1 ((b / (2 * C)) ^ (1 / σ))))) ^ σ
+        ≤ C * ((b / (2 * C)) ^ (1 / σ)) ^ σ :=
+          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (le_of_lt
+            (lt_min heG (lt_min heSharp (lt_min zero_lt_one
+              (Real.rpow_pos_of_pos hbase _))))) heβ hσ.le) hC.le
+      _ = b / 2 := by
+          rw [← Real.rpow_mul hbase.le]
+          have hσ0 : σ ≠ 0 := ne_of_gt hσ
+          rw [one_div, inv_mul_cancel₀ hσ0, Real.rpow_one]
+          field_simp
+
+end AbelianGauge
