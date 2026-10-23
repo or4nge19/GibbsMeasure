@@ -27,7 +27,8 @@ for `0 < η ≤ 1`:
   `(η⁻² T(η ·), Y₁(η ·), η² Y₂(η ·))` is bounded with the weight `1 + ε_η` uniformly in `η ≤ 1`.
 
 With `Jet.Bounded.sandwichBounded` these are the bounds `‖J⁻¹ δ^α t^{(n)} J⁻¹‖ ≤ C |f|^n`,
-`J = (1 + ε_η)^{1/2}`, of [CA] Definition (infrared families) (e), uniformly in `η ≤ 1`.
+`J = (1 + ε_η)^{1/2}`, of [CA] Definition (infrared families) (e), uniformly in `η ≤ 1`;
+`laplace_smul_bounds` supplies the degree-zero hypotheses for `T = ε • P`, `‖P‖ ≤ 1`.
 
 ## References
 
@@ -148,7 +149,7 @@ theorem DerivBound.nonneg_of_one {N : ℕ} {C : ℝ} {Y : (ι → ℝ) → A}
 families), the cases `(n, |α|) = (0, 0), (0, 1)`): if `‖T‖ ≤ C ε`, `‖∂_a T‖ ≤ C ε^{1/2}` and
 `‖∂_b ∂_a T‖ ≤ C`, then `η⁻² T(η ·)` and its derivatives to order two are bounded by
 `C (1 + ε_η)`, uniformly in `0 < η ≤ 1`. -/
-theorem derivBound_spacing {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) {T : (ι → ℝ) → A}
+theorem derivBound_spacing {η : ℝ} (hη : 0 < η) {T : (ι → ℝ) → A}
     (hT : ContDiff ℝ ∞ T) {C : ℝ} (hC : 0 ≤ C) (h₀ : ∀ κ, ‖T κ‖ ≤ C * latticeLaplaceSymbol κ)
     (h₁ : ∀ a κ, ‖pderiv a T κ‖ ≤ C * Real.sqrt (latticeLaplaceSymbol κ))
     (h₂ : ∀ a b κ, ‖pderiv b (pderiv a T) κ‖ ≤ C) :
@@ -193,11 +194,14 @@ theorem derivBound_spacing {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) {T : (ι 
       _ ≤ C * (1 + scaledLaplaceSymbol η k) :=
           le_mul_of_one_le_right hC (le_add_of_nonneg_right (scaledLaplaceSymbol_nonneg η k))
 
-/-- **`ε • P` vanishes to second order at zero momentum**: for `‖P‖ ≤ 1` the hypotheses of
-`derivBound_spacing` hold with `C = 2`. -/
-theorem derivBound_spacing_laplace {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) {P : A} (hP : ‖P‖ ≤ 1) :
-    DerivBound (fun k : ι → ℝ ↦ 1 + scaledLaplaceSymbol η k) 1 2 2
-      (fun k ↦ scaledLaplaceSymbol η k • P) := by
+/-- **`ε • P` vanishes to second order at zero momentum**: for `‖P‖ ≤ 1`,
+`‖ε P‖ ≤ 2 ε`, `‖∂_a (ε P)‖ ≤ 2 ε^{1/2}` and `‖∂_b ∂_a (ε P)‖ ≤ 2`, the hypotheses of
+`derivBound_spacing` with `C = 2`. -/
+theorem laplace_smul_bounds {P : A} (hP : ‖P‖ ≤ 1) :
+    (∀ κ : ι → ℝ, ‖latticeLaplaceSymbol κ • P‖ ≤ 2 * latticeLaplaceSymbol κ) ∧
+      (∀ a κ, ‖pderiv a (fun κ : ι → ℝ ↦ latticeLaplaceSymbol κ • P) κ‖ ≤
+        2 * Real.sqrt (latticeLaplaceSymbol κ)) ∧
+      ∀ a b κ, ‖pderiv b (pderiv a (fun κ : ι → ℝ ↦ latticeLaplaceSymbol κ • P)) κ‖ ≤ 2 := by
   have hd (g : (ι → ℝ) → ℝ) (hg : ContDiff ℝ ∞ g) (a : ι) :
       pderiv a (fun k : ι → ℝ ↦ g k • P) = fun k ↦ pderiv a g k • P :=
     funext fun k ↦ pderiv_smul_const ((hg.differentiable (by simp)) k) P a
@@ -205,17 +209,22 @@ theorem derivBound_spacing_laplace {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) {
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_of_le_one_right (abs_nonneg x) hP
   have hc := contDiff_latticeLaplaceSymbol (ι := ι)
-  have h := derivBound_spacing hη hη1 (T := fun κ : ι → ℝ ↦ latticeLaplaceSymbol κ • P)
-    (hc.smul contDiff_const) (C := 2) zero_le_two
-    (fun κ ↦ (hn _).trans (by
-      rw [abs_of_nonneg (latticeLaplaceSymbol_nonneg κ)]
-      linarith [latticeLaplaceSymbol_nonneg κ]))
-    (fun a κ ↦ by
-      rw [hd _ hc a]
-      exact (hn _).trans (abs_pderiv_latticeLaplaceSymbol_le a κ))
-    (fun a b κ ↦ by
-      rw [hd _ hc a, hd _ (contDiff_pderiv hc a) b]
-      exact (hn _).trans (abs_pderiv_pderiv_latticeLaplaceSymbol_le a b κ))
+  refine ⟨fun κ ↦ (hn _).trans ?_, fun a κ ↦ ?_, fun a b κ ↦ ?_⟩
+  · rw [abs_of_nonneg (latticeLaplaceSymbol_nonneg κ)]
+    linarith [latticeLaplaceSymbol_nonneg κ]
+  · rw [hd _ hc a]
+    exact (hn _).trans (abs_pderiv_latticeLaplaceSymbol_le a κ)
+  · rw [hd _ hc a, hd _ (contDiff_pderiv hc a) b]
+    exact (hn _).trans (abs_pderiv_pderiv_latticeLaplaceSymbol_le a b κ)
+
+/-- The Laplace symbol at spacing `η`, `ε_η • P`, `‖P‖ ≤ 1`, and its derivatives to order two are
+bounded by `2 (1 + ε_η)`. -/
+theorem derivBound_spacing_laplace {η : ℝ} (hη : 0 < η) {P : A} (hP : ‖P‖ ≤ 1) :
+    DerivBound (fun k : ι → ℝ ↦ 1 + scaledLaplaceSymbol η k) 1 2 2
+      (fun k ↦ scaledLaplaceSymbol η k • P) := by
+  obtain ⟨h₀, h₁, h₂⟩ := laplace_smul_bounds (ι := ι) hP
+  have h := derivBound_spacing hη (T := fun κ : ι → ℝ ↦ latticeLaplaceSymbol κ • P)
+    (contDiff_latticeLaplaceSymbol.smul contDiff_const) zero_le_two h₀ h₁ h₂
   convert h using 2 with k
   rw [smul_smul]
   rfl
@@ -267,7 +276,7 @@ theorem Jet.bounded_spacing {η : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) {T Y₁ 
   have hη2 : |η ^ 2| ≤ 1 := by
     rw [abs_of_nonneg (by positivity)]
     nlinarith
-  refine ⟨derivBound_spacing hη hη1 hT hC h₀ h₁ h₂, ?_, ?_⟩
+  refine ⟨derivBound_spacing hη hT hC h₀ h₁ h₂, ?_, ?_⟩
   · simpa using DerivBound.comp_smul hw hη.le hη1 hY₁ b₁ (c := 1) (by simp)
   · exact DerivBound.comp_smul hw hη.le hη1 hY₂ b₂ hη2
 
