@@ -42,11 +42,15 @@ here assumes it.
 * `domainSmallFieldSet`: the small-field set (1.2) at the spacing `L^{-j(x)}` of the layer of
   each site (`Multiscale.layer`).
 * The **action on domains** (CMP 119 (2.25)–(2.42) in the form of CMP 109 (1.6)):
-  `EffectiveActionData.domainAction` has on a plaquette of layer `j` the coefficient
-  `g_j⁻² + ∑_{i < j} β_{i+1}(g_i)` (`layerCoupling`) and the terms `E^{(j+1)}(X)` of the
-  localisation domains `X` lying with `w` layers of cubes inside `Ω_{j+1}` (`IsDomainInterior`);
-  `boundaryAction` sums boundary terms `𝐁^{(j+1)}(X)` over the other domains meeting `Ω_{j+1}`.
-  On the whole torus `domainAction` is `action` (`domainAction_univ`).
+  `domainAction D` has on a plaquette of layer `j` the coefficient
+  `g_j⁻² + ∑_{i < j} β_{i+1}(g_i)` (`layerCoupling`, `layerWilsonAction`) and the terms
+  `E^{(j+1)}(X)` of the localisation domains `X` lying with `w` layers of cubes inside `Ω_{j+1}`
+  (`IsDomainInterior`, `interiorTermSum`); `boundaryAction B` sums boundary terms `𝐁^{(j+1)}(X)`
+  over the other domains meeting `Ω_{j+1}`. On the whole torus `domainAction D` is
+  `D.action` and there are no boundary terms (`domainAction_univ`, `boundaryAction_univ`).
+* **Locality** (register row W118-2): the current reads the staples through a link
+  (`stapleLinks`, `current_congr`), so a term of data local at level `j` reads the field only
+  on the links meeting its sites and the staples through them (`term_realPair_congr`).
 
 **The statement** (`SmallFieldStepOnDomains 𝒰`). The constants and the data `D` of
 `SmallFieldStepTheorem`, now chosen before the domains: for every domain sequence and critical
