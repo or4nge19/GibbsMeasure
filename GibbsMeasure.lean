@@ -1100,3 +1100,7 @@ public import GibbsMeasure.Model.AbelianGauge.SourceShift
 public import GibbsMeasure.Model.ChamberDirac.BlockOperator
 public import GibbsMeasure.Mathlib.Analysis.Complex.Schwarz
 public import GibbsMeasure.Model.AbelianGauge.LinkLocality
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GramProjection
+public import GibbsMeasure.Model.LatticeGauge.LandauFormula
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleLandau
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleWindow
