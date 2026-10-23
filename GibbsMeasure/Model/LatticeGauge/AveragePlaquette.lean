@@ -10,6 +10,7 @@ public import GibbsMeasure.Model.LatticeGauge.LocalGreen
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Local
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Tower
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineAverage
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineLocalGauge
 public import GibbsMeasure.Model.LatticeGauge.BackgroundExpansion
 
 /-!
@@ -20,8 +21,8 @@ Propositions 1–2 (pp. 23–25), for the carrier's double-contour average (0.4)
 (`torusBlockAverageMap`; CMP 98 (42) uses one contour per site, and Bałaban notes that the
 propositions extend to such variants).
 
-**The axial gauge from a site** (`baseAxial`, `torusOffset`): gauge transforming by the
-transports along the axial words from `y` (Bałaban's `V₀ = V^{v₀}`), every link within offset
+**The axial gauge from a site** (`baseAxial`, offsets `Abelian.torusOffset`): gauge transforming
+by the transports along the axial words from `y` (Bałaban's `V₀ = V^{v₀}`), every link within offset
 `R` of `y` is within `(d R + 1)² δ` of `1` if every plaquette is within `δ` of `1`
 (`norm_baseAxial_sub_one_le`).
 
@@ -48,66 +49,6 @@ namespace LatticeGauge
 
 variable {ι : Type*}
 
-/-! ### Offsets on the torus -/
-
-section Offset
-
-variable [Fintype ι] {M : ℕ} [NeZero M]
-
-/-- The signed offset of `x` from `y` on the torus `(ℤ/M)^ι`, coordinatewise in `(-M/2, M/2]`. -/
-def torusOffset (y x : ι → ZMod M) : ι → ℤ :=
-  fun κ ↦ (x κ - y κ).valMinAbs
-
-omit [Fintype ι] [NeZero M] in
-@[simp]
-theorem torusOffset_self (y : ι → ZMod M) : torusOffset y y = 0 := by
-  funext κ
-  simp [torusOffset, ZMod.valMinAbs_zero]
-
-omit [Fintype ι] [NeZero M] in
-theorem add_torusOffset (y x : ι → ZMod M) :
-    y + (fun κ ↦ (torusOffset y x κ : ZMod M)) = x := by
-  funext κ
-  simp [torusOffset, ZMod.coe_valMinAbs]
-
-omit [Fintype ι] in
-theorem torusOffset_add_single [DecidableEq ι] {y x : ι → ZMod M} {μ : ι}
-    (h : 2 * (torusOffset y x μ + 1) ≤ M) :
-    torusOffset y (x + Pi.single μ 1) = torusOffset y x + Pi.single μ 1 := by
-  funext κ
-  by_cases hκ : κ = μ
-  · subst hκ
-    simp only [torusOffset, Pi.add_apply, Pi.single_eq_same] at h ⊢
-    rw [ZMod.valMinAbs_spec]
-    refine ⟨by push_cast; ring, ?_⟩
-    have := (x κ - y κ).valMinAbs_mem_Ioc
-    constructor <;> linarith [this.1, this.2]
-  · simp [torusOffset, Pi.single_eq_of_ne hκ]
-
-omit [Fintype ι] in
-theorem torusOffset_sub_single [DecidableEq ι] {y x : ι → ZMod M} {μ : ι}
-    (h : -(M : ℤ) < 2 * (torusOffset y x μ - 1)) :
-    torusOffset y (x - Pi.single μ 1) = torusOffset y x - Pi.single μ 1 := by
-  funext κ
-  by_cases hκ : κ = μ
-  · subst hκ
-    simp only [torusOffset, Pi.sub_apply, Pi.single_eq_same] at h ⊢
-    rw [ZMod.valMinAbs_spec]
-    refine ⟨by push_cast; ring, ?_⟩
-    have := (x κ - y κ).valMinAbs_mem_Ioc
-    constructor <;> linarith [this.1, this.2]
-  · simp [torusOffset, Pi.single_eq_of_ne hκ]
-
-omit [NeZero M] in
-/-- The coordinates of the offset are at most the torus distance. -/
-theorem natAbs_torusOffset_le_torusDist (y x : ι → ZMod M) (κ : ι) :
-    ((torusOffset y x κ).natAbs : ℝ) ≤ torusDist x y := by
-  unfold torusDist torusOffset
-  exact Finset.single_le_sum (f := fun ν ↦ ((x ν - y ν).valMinAbs.natAbs : ℝ))
-    (fun _ _ ↦ by positivity) (Finset.mem_univ κ)
-
-end Offset
-
 /-! ### The axial gauge from a site -/
 
 section BaseAxial
@@ -115,58 +56,59 @@ section BaseAxial
 variable [Fintype ι] [LinearOrder ι] {A : Type*} [CStarAlgebra A] {M : ℕ} [NeZero M]
 
 /-- The frame of the axial gauge from `y`: the transport of `U` from `y` to `x` along the axial
-word of the offset of `x` (`torusOffset`). -/
-noncomputable def baseFrame (o : List ι) (U : LatticeLink (ι → ZMod M) ι → unitary A)
-    (y x : ι → ZMod M) : unitary A :=
-  pathHolonomy (Pi.single · 1) U y (axialWord o (torusOffset y x))
+word (directions in the order of `Finset.univ.toList`) of the offset `Abelian.torusOffset y x`. -/
+noncomputable def baseFrame (U : LatticeLink (ι → ZMod M) ι → unitary A) (y x : ι → ZMod M) :
+    unitary A :=
+  pathHolonomy (Pi.single · 1) U y
+    (axialWord (Finset.univ : Finset ι).toList (Abelian.torusOffset y x))
 
 /-- **The axial gauge from the site `y`** (T. Bałaban, CMP 98 (1985), 17, the gauge `V₀ = V^{v₀}`
 of the proof of Proposition 1): the gauge transform of `U` by the frames `baseFrame`, after which
 the transport along every axial word from `y` is `1` (`pathHolonomy_baseAxial`). -/
-noncomputable def baseAxial (o : List ι) (U : LatticeLink (ι → ZMod M) ι → unitary A)
-    (y : ι → ZMod M) : LatticeLink (ι → ZMod M) ι → unitary A :=
-  gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (baseFrame o U y) U
+noncomputable def baseAxial (U : LatticeLink (ι → ZMod M) ι → unitary A) (y : ι → ZMod M) :
+    LatticeLink (ι → ZMod M) ι → unitary A :=
+  gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (baseFrame U y) U
 
-omit [NeZero M] [Fintype ι] in
-theorem pathEnd_axialWord_torusOffset [Finite ι] {o : List ι} (ho : o.Nodup)
-    (ho' : ∀ μ, μ ∈ o) (y x : ι → ZMod M) :
-    pathEnd (Pi.single · 1) y (axialWord o (torusOffset y x)) = x := by
-  have := Fintype.ofFinite ι
-  rw [pathEnd_axialWord_of_nodup ho ho', sum_zsmul_single_one]
-  exact add_torusOffset y x
+omit [Fintype ι] [LinearOrder ι] [NeZero M] in
+theorem Abelian.torusOffset_self (y : ι → ZMod M) : Abelian.torusOffset y y = 0 := by
+  funext κ
+  simp [Abelian.torusOffset, ZMod.valMinAbs_zero]
 
-omit [NeZero M] [Fintype ι] in
-theorem pathHolonomy_baseAxial [Finite ι] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
-    (U : LatticeLink (ι → ZMod M) ι → unitary A) (y x : ι → ZMod M) :
-    pathHolonomy (Pi.single · 1) (baseAxial o U y) y (axialWord o (torusOffset y x)) = 1 := by
-  rw [baseAxial, pathHolonomy_gaugeTransform, pathEnd_axialWord_torusOffset ho ho', baseFrame,
-    baseFrame, torusOffset_self, axialWord_zero, pathHolonomy_nil, one_mul, mul_inv_cancel]
+omit [NeZero M] in
+theorem pathHolonomy_baseAxial (U : LatticeLink (ι → ZMod M) ι → unitary A) (y x : ι → ZMod M) :
+    pathHolonomy (Pi.single · 1) (baseAxial U y) y
+      (axialWord (Finset.univ : Finset ι).toList (Abelian.torusOffset y x)) = 1 := by
+  rw [baseAxial, pathHolonomy_gaugeTransform, Abelian.pathEnd_axialWord_torusOffset, baseFrame,
+    baseFrame, Abelian.torusOffset_self, axialWord_zero, pathHolonomy_nil, one_mul, mul_inv_cancel]
 
 /-- **The links of the axial gauge from `y` are near `1`** (CMP 98 (1985), 17, proof of
 Proposition 1: `|V₀(b) - 1| < |b₋ - y| α₀`, here with the quadratic Stokes bound): if every
 plaquette holonomy is within `δ` of `1` and the offset of `x` is at most `R` in every coordinate,
 without wrapping around the torus along `μ`, then the link `⟨x, μ⟩` of `baseAxial` is within
 `(d R + 1)² δ` of `1`. -/
-theorem norm_baseAxial_sub_one_le {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
-    {U : LatticeLink (ι → ZMod M) ι → unitary A} {δ : ℝ}
+theorem norm_baseAxial_sub_one_le {U : LatticeLink (ι → ZMod M) ι → unitary A} {δ : ℝ}
     (hp : ∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary A) : A) - 1‖ ≤ δ)
     (hδ : 0 ≤ δ) (y x : ι → ZMod M) (μ : ι) {R : ℕ}
-    (hR : ∀ κ, (torusOffset y x κ).natAbs ≤ R) (hwrap : 2 * (torusOffset y x μ + 1) ≤ M) :
-    ‖((baseAxial o U y ⟨x, μ⟩ : unitary A) : A) - 1‖ ≤
+    (hR : ∀ κ, (Abelian.torusOffset y x κ).natAbs ≤ R)
+    (hwrap : 2 * ((x μ - y μ).valMinAbs + 1) ≤ M) :
+    ‖((baseAxial U y ⟨x, μ⟩ : unitary A) : A) - 1‖ ≤
       ((Fintype.card ι * R + 1 : ℕ) : ℝ) ^ 2 * δ := by
-  set n := torusOffset y x with hn
-  set V := baseAxial o U y
+  set o := (Finset.univ : Finset ι).toList
+  have ho : o.Nodup := Finset.nodup_toList _
+  have ho' : ∀ μ, μ ∈ o := fun μ ↦ Finset.mem_toList.2 (Finset.mem_univ μ)
+  set n := Abelian.torusOffset y x with hn
+  set V := baseAxial U y
   have hpV : ∀ p, ‖((plaquetteHolonomy (Pi.single · 1) V p : unitary A) : A) - 1‖ ≤ δ :=
     fun p ↦ (norm_plaquetteHolonomy_gaugeTransform_sub_one _ U p).trans_le (hp p)
-  have hn' : torusOffset y (x + Pi.single μ 1) = n + Pi.single μ 1 :=
-    torusOffset_add_single hwrap
+  have hn' : Abelian.torusOffset y (x + Pi.single μ 1) = n + Pi.single μ 1 :=
+    Abelian.torusOffset_add_single y x μ hwrap
   have h₀ : pathHolonomy (Pi.single · 1) V y (axialWord o n) = 1 :=
-    pathHolonomy_baseAxial ho ho' U y x
+    pathHolonomy_baseAxial U y x
   have h₁ : pathHolonomy (Pi.single · 1) V y (axialWord o (n + Pi.single μ 1)) = 1 := by
-    have h := pathHolonomy_baseAxial ho ho' U y (x + Pi.single μ 1)
+    have h := pathHolonomy_baseAxial U y (x + Pi.single μ 1)
     rwa [hn'] at h
   have hend : pathEnd (Pi.single · 1) y (axialWord o n) = x :=
-    pathEnd_axialWord_torusOffset ho ho' y x
+    Abelian.pathEnd_axialWord_torusOffset y x
   have hW : axialWord (o.erase μ) (n + Pi.single μ 1) = axialWord (o.erase μ) n :=
     axialWord_erase_congr ho fun ν hν ↦ by simp [hν]
   have hlen : (axialWord o n).length ≤ Fintype.card ι * R := length_axialWord_le ho ho' hR
@@ -206,7 +148,7 @@ theorem norm_baseAxial_sub_one_le {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ
       exact List.Perm.append_left _ List.perm_append_comm
     have hend' : pathEnd (Pi.single · 1) y (axialWord o (n + Pi.single μ 1)) =
         x + Pi.single μ 1 := by
-      have h := pathEnd_axialWord_torusOffset ho ho' y (x + Pi.single μ 1)
+      have h := Abelian.pathEnd_axialWord_torusOffset y (x + Pi.single μ 1)
       rwa [hn'] at h
     have h := norm_pathHolonomy_sub_le_of_perm hpV hδ hperm y
     rw [pathHolonomy_append, h₁, one_mul, hend', pathHolonomy_singleton, h₀] at h
