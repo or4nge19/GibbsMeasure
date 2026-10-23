@@ -657,6 +657,111 @@ theorem landauFibre_lower_bound (σ : J → EuclideanSpace ℂ ι) (b : ι → �
   rw [htarget, hcurl]
   exact hfinal
 
+/-- **The fibre inequality in coordinates**: `landauFibre_lower_bound` for fields `σ_l, A_l ∈ ℂ^ι`,
+with `|σ|² = ∑_μ |σ_μ|²` and `⟨σ, A⟩ = ∑_μ σ̄_μ A_μ`. -/
+theorem landauFibre_lower_bound_coord (σ : J → ι → ℂ) (b : ι → ℂ) (u : J → ℂ)
+    (v : J → ι → ℂ) (x : J → ℂ) (j₀ : J) {C₀ cu cv K₁ K₂ a : ℝ}
+    (hσv : ∀ j μ, u j * v j μ * σ j μ = u j * b μ)
+    (hgap : ∀ j, j ≠ j₀ → 4 ≤ ∑ μ, ‖σ j μ‖ ^ 2) (hC₀ : ∑ μ, ‖σ j₀ μ‖ ^ 2 ≤ C₀) (hcu : 0 < cu)
+    (hu₀ : cu ≤ ‖u j₀‖) (hcv : 0 < cv) (hv₀ : ∀ μ, cv ≤ ‖v j₀ μ‖ ∧ ‖v j₀ μ‖ ≤ 1)
+    (hK₁ : ∑ j ∈ univ.erase j₀, ‖u j‖ ^ 2 / (∑ μ, ‖σ j μ‖ ^ 2) ^ 2 ≤ K₁)
+    (hK₂ : ∑ j ∈ univ.erase j₀, ‖u j‖ ^ 2 * (∑ μ, ‖v j μ‖ ^ 2) / ∑ μ, ‖σ j μ‖ ^ 2 ≤ K₂)
+    (hx : ∃ c : ℂ, ∀ j, σ j ≠ 0 → x j = c * star (u j) / ((∑ μ, ‖σ j μ‖ ^ 2 : ℝ) : ℂ))
+    (hzero : σ j₀ = 0 → ∀ j, j ≠ j₀ → u j = 0) (ha : 0 < a) (A : J → ι → ℂ) :
+    landauFibreConst C₀ cu cv K₁ K₂ a * ∑ j, (1 + ∑ μ, ‖σ j μ‖ ^ 2) * ∑ μ, ‖A j μ‖ ^ 2 ≤
+      ∑ j, ((∑ μ, ‖σ j μ‖ ^ 2) * (∑ μ, ‖A j μ‖ ^ 2) - ‖∑ μ, star (σ j μ) * A j μ‖ ^ 2) +
+        (∑ j, ‖∑ μ, star (σ j μ) * A j μ‖ ^ 2 -
+          ‖∑ j, star (x j) * ∑ μ, star (σ j μ) * A j μ‖ ^ 2 / ∑ j, ‖x j‖ ^ 2) +
+        a * ∑ μ, ‖∑ j, u j * v j μ * A j μ‖ ^ 2 := by
+  have hn (f : ι → ℂ) : ‖(EuclideanSpace.equiv ι ℂ).symm f‖ ^ 2 = ∑ μ, ‖f μ‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    rfl
+  have hi (f g : ι → ℂ) : ⟪(EuclideanSpace.equiv ι ℂ).symm f, (EuclideanSpace.equiv ι ℂ).symm g⟫_ℂ =
+      ∑ μ, star (f μ) * g μ := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct]
+    simp only [dotProduct, Pi.star_apply]
+    exact sum_congr rfl fun μ _ ↦ mul_comm _ _
+  have hap (f : ι → ℂ) (μ : ι) : (EuclideanSpace.equiv ι ℂ).symm f μ = f μ := rfl
+  have h0 (f : ι → ℂ) : (EuclideanSpace.equiv ι ℂ).symm f = 0 → f = 0 := fun h ↦ by
+    simpa using congrArg (EuclideanSpace.equiv ι ℂ) h
+  obtain ⟨c, hc⟩ := hx
+  have h := landauFibre_lower_bound (fun j ↦ (EuclideanSpace.equiv ι ℂ).symm (σ j)) b u v x j₀
+    (C₀ := C₀) (cu := cu) (cv := cv) (K₁ := K₁) (K₂ := K₂) (a := a) hσv
+    (fun j hj ↦ by rw [hn]; exact hgap j hj) (by rw [hn]; exact hC₀) hcu hu₀ hcv hv₀
+    (by simpa only [hn] using hK₁) (by simpa only [hn] using hK₂)
+    ⟨c, fun j hj ↦ by
+      rw [hn]
+      exact hc j fun h' ↦ hj (by rw [h']; exact map_zero _)⟩
+    (fun h' ↦ hzero (h0 _ h')) ha (fun j ↦ (EuclideanSpace.equiv ι ℂ).symm (A j))
+  simpa only [hn, hi, hap] using h
+
 end Fibre
+
+/-! ### Lagrange's identity for the curl symbol -/
+
+section Lagrange
+
+/-- **A symmetric double sum with zero diagonal** is twice the sum over `μ < ν`. -/
+theorem sum_sum_eq_two_mul_sum_lt [LinearOrder ι] (G : ι → ι → ℝ)
+    (hsymm : ∀ μ ν, G μ ν = G ν μ) (hdiag : ∀ μ, G μ μ = 0) :
+    ∑ μ, ∑ ν, G μ ν = 2 * ∑ q : {q : ι × ι // q.1 < q.2}, G q.1.1 q.1.2 := by
+  have h3 : ∑ q : {q : ι × ι // q.1 < q.2}, G q.1.1 q.1.2 =
+      ∑ μ, ∑ ν, if μ < ν then G μ ν else 0 := by
+    rw [← Finset.sum_subtype (univ.filter fun q : ι × ι ↦ q.1 < q.2) (by simp)
+      (fun q ↦ G q.1 q.2), Finset.sum_filter, Fintype.sum_prod_type]
+  have h4 : ∑ μ, ∑ ν, (if ν < μ then G μ ν else 0) = ∑ μ, ∑ ν, if μ < ν then G μ ν else 0 := by
+    rw [Finset.sum_comm]
+    exact sum_congr rfl fun μ _ ↦ sum_congr rfl fun ν _ ↦ by rw [hsymm]
+  have h1 : ∑ μ, ∑ ν, G μ ν =
+      ∑ μ, ∑ ν, ((if μ < ν then G μ ν else 0) + if ν < μ then G μ ν else 0) := by
+    refine sum_congr rfl fun μ _ ↦ sum_congr rfl fun ν _ ↦ ?_
+    rcases lt_trichotomy μ ν with h | rfl | h
+    · simp [h, h.not_gt]
+    · simp [hdiag]
+    · simp [h, h.not_gt]
+  rw [h1]
+  simp only [sum_add_distrib]
+  rw [h4, h3]
+  ring
+
+/-- `∑_{μ, ν} |σ_μ a_ν - σ_ν a_μ|² = 2 (|σ|² |a|² - |⟨σ, a⟩|²)`. -/
+theorem sum_sum_norm_sq_mul_sub_mul (σ a : ι → ℂ) :
+    ∑ μ, ∑ ν, ‖σ μ * a ν - σ ν * a μ‖ ^ 2 =
+      2 * ((∑ μ, ‖σ μ‖ ^ 2) * (∑ μ, ‖a μ‖ ^ 2) - ‖∑ μ, star (σ μ) * a μ‖ ^ 2) := by
+  have e (μ ν : ι) : ‖σ μ * a ν - σ ν * a μ‖ ^ 2 =
+      ‖σ μ‖ ^ 2 * ‖a ν‖ ^ 2 + ‖σ ν‖ ^ 2 * ‖a μ‖ ^ 2 -
+        2 * (star (σ μ) * a μ * star (star (σ ν) * a ν)).re := by
+    simp only [Complex.sq_norm, Complex.normSq_apply, star_mul', RCLike.star_def,
+      Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.conj_re,
+      Complex.conj_im]
+    ring
+  have hA : ∑ μ, ∑ ν, ‖σ ν‖ ^ 2 * ‖a μ‖ ^ 2 = (∑ μ, ‖σ μ‖ ^ 2) * ∑ μ, ‖a μ‖ ^ 2 := by
+    rw [Finset.sum_comm, sum_mul_sum]
+  have hA' : ∑ μ, ∑ ν, ‖σ μ‖ ^ 2 * ‖a ν‖ ^ 2 = (∑ μ, ‖σ μ‖ ^ 2) * ∑ μ, ‖a μ‖ ^ 2 := by
+    rw [sum_mul_sum]
+  have hR : ∑ μ, ∑ ν, (star (σ μ) * a μ * star (star (σ ν) * a ν)).re =
+      ‖∑ μ, star (σ μ) * a μ‖ ^ 2 := by
+    simp only [← Complex.re_sum, ← mul_sum, ← sum_mul, ← star_sum]
+    rw [RCLike.star_def, Complex.mul_conj', ← Complex.ofReal_pow, Complex.ofReal_re]
+  have hsum : ∑ μ, ∑ ν, ‖σ μ * a ν - σ ν * a μ‖ ^ 2 =
+      (∑ μ, ∑ ν, ‖σ μ‖ ^ 2 * ‖a ν‖ ^ 2) + (∑ μ, ∑ ν, ‖σ ν‖ ^ 2 * ‖a μ‖ ^ 2) -
+        2 * ∑ μ, ∑ ν, (star (σ μ) * a μ * star (star (σ ν) * a ν)).re := by
+    simp only [e, sum_sub_distrib, sum_add_distrib, mul_sum]
+  rw [hsum, hA, hA', hR]
+  ring
+
+/-- **Lagrange's identity for the curl symbol**:
+`∑_{μ < ν} |σ_μ a_ν - σ_ν a_μ|² = |σ|² |a|² - |⟨σ, a⟩|²`. -/
+theorem sum_lt_norm_sq_mul_sub_mul [LinearOrder ι] (σ a : ι → ℂ) :
+    ∑ q : {q : ι × ι // q.1 < q.2}, ‖σ q.1.1 * a q.1.2 - σ q.1.2 * a q.1.1‖ ^ 2 =
+      (∑ μ, ‖σ μ‖ ^ 2) * (∑ μ, ‖a μ‖ ^ 2) - ‖∑ μ, star (σ μ) * a μ‖ ^ 2 := by
+  have h := sum_sum_eq_two_mul_sum_lt (fun μ ν ↦ ‖σ μ * a ν - σ ν * a μ‖ ^ 2)
+    (fun μ ν ↦ by rw [← norm_neg, neg_sub])
+    (fun μ ↦ by simp)
+  beta_reduce at h
+  rw [sum_sum_norm_sq_mul_sub_mul] at h
+  linarith
+
+end Lagrange
 
 end LatticeGauge.Abelian

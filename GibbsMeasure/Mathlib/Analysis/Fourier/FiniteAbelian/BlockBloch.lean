@@ -20,14 +20,19 @@ these translations becomes torus invariant in the sense of `Matrix.IsTorusInvari
 `GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.Bloch` applies to it over the coarse momenta.
 
 **The fine characters are Bloch waves.** The fine momenta of the class of a coarse momentum
-`p` are `P(p, m) = p + N m`, `m ∈ (ℤ/ℓ)^ι` (`ZMod.classMomentum`). Their characters are
+`p` are `P(p, m) = p + N m`, `m ∈ (ℤ/ℓ)^ι` (`ZMod.classMomentum`), all distinct
+(`ZMod.eq_of_classMomentum_apply_eq`), and every fine momentum is one of them
+(`ZMod.exists_classMomentum_eq`). Their characters are
 `e_{P(p,m)}(ℓ z + r) = e_p(z) f_{p,m}(r)` (`ZMod.torusChar_piBlockEquiv_symm`): the Bloch wave of
 the coarse momentum `p` whose polarization is the fibre wave `f_{p,m}(r) = e_{p̃}(r) e_m(r)`
 (`ZMod.fibreWave`, `ZMod.blochWave_fibreWave`), `p̃` the lift of `p`. The fibre waves of one
 class are an orthogonal basis of the fibre `ℂ^{(ℤ/ℓ)^ι}`
 (`ZMod.sum_star_fibreWave_mul_fibreWave`, `ZMod.sum_fibreWave_mul_star_fibreWave`): a
 polarization is `ℓ^{-d} ∑_m f_{p,m} ⊗ A_m` (`ZMod.sum_fibreWave_fibreCoeff`), with Parseval
-(`ZMod.star_sum_fibreWave_dotProduct_sum_fibreWave`). A torus-invariant matrix that maps the
+(`ZMod.star_sum_fibreWave_dotProduct_sum_fibreWave`, in the coefficients
+`ZMod.star_dotProduct_eq_sum_fibreCoeff`). A matrix that maps every `f_{p,n} ⊗ a` to
+`f_{p,n} ⊗ S_n a` acts on the coefficients by `S_m` (`ZMod.fibreCoeff_mulVec`), and its adjoint by
+the adjoints (`ZMod.fibreCoeff_conjTranspose_mulVec`). A torus-invariant matrix that maps the
 Bloch wave `w_p(c)` to `w_p(d)` has `T̂_p c = d`
 (`Matrix.IsTorusInvariant.blochSymbol_mulVec_eq`); so the Bloch symbols of block-periodic
 operators are read off their action on the fine characters.
@@ -179,6 +184,29 @@ theorem coarseMomentum_classMomentum (p : ι → ZMod N) (m : ι → ZMod ℓ) (
     coarseMomentum ℓ N (classMomentum ℓ N p m μ) = p μ := by
   simp only [classMomentum, Nat.cast_add, Nat.cast_mul, map_add, map_mul, map_natCast,
     natCast_self, zero_mul, add_zero, natCast_zmod_val]
+
+omit [Fintype ι] in
+/-- **Every fine momentum is a class momentum of its coarse momentum.** -/
+theorem exists_classMomentum_eq (P : ι → ZMod (ℓ * N)) :
+    ∃ m, classMomentum ℓ N (fun μ ↦ coarseMomentum ℓ N (P μ)) m = P := by
+  refine ⟨fun μ ↦ (((P μ).val / N : ℕ) : ZMod ℓ), funext fun μ ↦ ?_⟩
+  have hq : (P μ).val / N < ℓ := (Nat.div_lt_iff_lt_mul (NeZero.pos N)).2 (P μ).val_lt
+  have hc : (coarseMomentum ℓ N (P μ)).val = (P μ).val % N := by
+    rw [coarseMomentum, castHom_apply, cast_eq_val, val_natCast]
+  simp only [classMomentum, hc, val_natCast_of_lt hq, Nat.mod_add_div, natCast_zmod_val]
+
+omit [Fintype ι] in
+/-- **The class momenta of `p` are distinct**, direction by direction. -/
+theorem eq_of_classMomentum_apply_eq {p : ι → ZMod N} {m m' : ι → ZMod ℓ} {μ : ι}
+    (h : classMomentum ℓ N p m μ = classMomentum ℓ N p m' μ) : m μ = m' μ := by
+  have hlt (j : ZMod ℓ) : (p μ).val + N * j.val < ℓ * N :=
+    calc (p μ).val + N * j.val < N + N * j.val := Nat.add_lt_add_right (p μ).val_lt _
+      _ = N * (j.val + 1) := by ring
+      _ ≤ N * ℓ := Nat.mul_le_mul_left _ j.val_lt
+      _ = ℓ * N := mul_comm _ _
+  have h' := congrArg ZMod.val h
+  simp only [classMomentum, val_natCast_of_lt (hlt _)] at h'
+  exact ZMod.val_injective _ (Nat.eq_of_mul_eq_mul_left (NeZero.pos N) (Nat.add_left_cancel h'))
 
 variable (ℓ N) in
 /-- **The fibre wave** `f_{p,m}(r) = e_{p̃}(r) e_m(r)` on the offsets `r ∈ (ℤ/ℓ)^ι` of a
@@ -336,6 +364,8 @@ end Invariance
 
 section ChartWaves
 
+open Matrix
+
 variable {ι : Type*} [Fintype ι] {κ : Type*}
 
 /-- **The Bloch waves are injective in the polarization.** -/
@@ -393,6 +423,117 @@ theorem star_sum_fibreWave_dotProduct_sum_fibreWave [Fintype κ] (p : ι → ZMo
   rw [star_sum, sum_dotProduct]
   simp only [dotProduct_sum, hpair, sum_star_fibreWave_mul_fibreWave, ite_mul, zero_mul,
     sum_ite_eq, mem_univ, ite_true, mul_sum]
+
+theorem fibreCoeff_smul (p : ι → ZMod N) (k : ℂ) (c : (ι → ZMod ℓ) × κ → ℂ) (m : ι → ZMod ℓ) :
+    fibreCoeff ℓ N p (k • c) m = k • fibreCoeff ℓ N p c m := by
+  funext i
+  simp only [fibreCoeff, Pi.smul_apply, smul_eq_mul, mul_sum]
+  exact sum_congr rfl fun r _ ↦ by ring
+
+/-- **The fibre coefficients of a fibre-wave sum**: `A_m(∑_n f_{p,n} ⊗ b_n) = ℓ^d b_m`. -/
+theorem fibreCoeff_sum_fibreWave (p : ι → ZMod N) (b : (ι → ZMod ℓ) → κ → ℂ)
+    (m : ι → ZMod ℓ) :
+    fibreCoeff ℓ N p (∑ n, fun ri : (ι → ZMod ℓ) × κ ↦ fibreWave ℓ N p n ri.1 * b n ri.2) m =
+      (ℓ : ℂ) ^ Fintype.card ι • b m := by
+  funext i
+  simp only [fibreCoeff, Finset.sum_apply, mul_sum, Pi.smul_apply, smul_eq_mul]
+  rw [sum_comm]
+  simp only [← mul_assoc, ← sum_mul, sum_star_fibreWave_mul_fibreWave, ite_mul, zero_mul,
+    sum_ite_eq, mem_univ, ↓reduceIte]
+
+/-- **Parseval in the fibre coefficients**: `⟨v, w⟩ = ℓ^{-d} ∑_m ⟨A_m(v), A_m(w)⟩`. -/
+theorem star_dotProduct_eq_sum_fibreCoeff [Fintype κ] (p : ι → ZMod N)
+    (v w : (ι → ZMod ℓ) × κ → ℂ) :
+    star v ⬝ᵥ w = ((ℓ : ℂ) ^ Fintype.card ι)⁻¹ *
+      ∑ m, star (fibreCoeff ℓ N p v m) ⬝ᵥ fibreCoeff ℓ N p w m := by
+  have hℓ : ((ℓ : ℂ) ^ Fintype.card ι) ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne ℓ))
+  have hk : star ((ℓ : ℂ) ^ Fintype.card ι)⁻¹ = ((ℓ : ℂ) ^ Fintype.card ι)⁻¹ := by simp
+  conv_lhs => rw [← sum_fibreWave_fibreCoeff (ℓ := ℓ) (N := N) p v,
+    ← sum_fibreWave_fibreCoeff (ℓ := ℓ) (N := N) p w]
+  rw [star_smul, smul_dotProduct, dotProduct_smul, star_sum_fibreWave_dotProduct_sum_fibreWave,
+    hk, smul_eq_mul, smul_eq_mul, ← mul_assoc ((ℓ : ℂ) ^ Fintype.card ι)⁻¹
+      ((ℓ : ℂ) ^ Fintype.card ι), inv_mul_cancel₀ hℓ, one_mul]
+
+variable {κ' : Type*} [Fintype κ]
+
+/-- **A matrix diagonal on the fibre waves acts on the fibre coefficients**: if
+`X (f_{p,n} ⊗ a) = f_{p,n} ⊗ S_n a` for all `n` and `a`, then `A_m(X c) = S_m (A_m(c))`. -/
+theorem fibreCoeff_mulVec (p : ι → ZMod N) (X : Matrix ((ι → ZMod ℓ) × κ') ((ι → ZMod ℓ) × κ) ℂ)
+    (S : (ι → ZMod ℓ) → (κ → ℂ) → κ' → ℂ)
+    (hX : ∀ n a, X *ᵥ (fun ri : (ι → ZMod ℓ) × κ ↦ fibreWave ℓ N p n ri.1 * a ri.2) =
+      fun ri ↦ fibreWave ℓ N p n ri.1 * S n a ri.2)
+    (c : (ι → ZMod ℓ) × κ → ℂ) (m : ι → ZMod ℓ) :
+    fibreCoeff ℓ N p (X *ᵥ c) m = S m (fibreCoeff ℓ N p c m) := by
+  have hℓ : ((ℓ : ℂ) ^ Fintype.card ι) ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne ℓ))
+  conv_lhs => rw [← sum_fibreWave_fibreCoeff (ℓ := ℓ) (N := N) p c]
+  rw [mulVec_smul, mulVec_sum]
+  simp only [hX]
+  rw [fibreCoeff_smul, fibreCoeff_sum_fibreWave, smul_smul, inv_mul_cancel₀ hℓ, one_smul]
+
+/-- **A matrix from the fibre that is diagonal on the fibre waves**: if
+`X (f_{p,n} ⊗ a) = S_n a`, then `X c = ℓ^{-d} ∑_m S_m (A_m(c))`. -/
+theorem mulVec_eq_sum_fibreCoeff (p : ι → ZMod N) (X : Matrix κ' ((ι → ZMod ℓ) × κ) ℂ)
+    (S : (ι → ZMod ℓ) → (κ → ℂ) → κ' → ℂ)
+    (hX : ∀ n a, X *ᵥ (fun ri : (ι → ZMod ℓ) × κ ↦ fibreWave ℓ N p n ri.1 * a ri.2) = S n a)
+    (c : (ι → ZMod ℓ) × κ → ℂ) :
+    X *ᵥ c = ((ℓ : ℂ) ^ Fintype.card ι)⁻¹ • ∑ m, S m (fibreCoeff ℓ N p c m) := by
+  conv_lhs => rw [← sum_fibreWave_fibreCoeff (ℓ := ℓ) (N := N) p c]
+  rw [mulVec_smul, mulVec_sum]
+  simp only [hX]
+
+variable [Fintype κ'] [DecidableEq κ]
+
+/-- **The adjoint of a matrix diagonal on the fibre waves**: if `X (f_{p,n} ⊗ a) = f_{p,n} ⊗ S_n a`,
+then `A_m(X* y)_i = ∑_j \bar{(S_m δ_i)_j} A_m(y)_j`. -/
+theorem fibreCoeff_conjTranspose_mulVec (p : ι → ZMod N)
+    (X : Matrix ((ι → ZMod ℓ) × κ') ((ι → ZMod ℓ) × κ) ℂ) (S : (ι → ZMod ℓ) → (κ → ℂ) → κ' → ℂ)
+    (hX : ∀ n a, X *ᵥ (fun ri : (ι → ZMod ℓ) × κ ↦ fibreWave ℓ N p n ri.1 * a ri.2) =
+      fun ri ↦ fibreWave ℓ N p n ri.1 * S n a ri.2)
+    (y : (ι → ZMod ℓ) × κ' → ℂ) (m : ι → ZMod ℓ) (i : κ) :
+    fibreCoeff ℓ N p (Xᴴ *ᵥ y) m i =
+      ∑ j, star (S m (Pi.single i 1) j) * fibreCoeff ℓ N p y m j := by
+  have key (r' : ι → ZMod ℓ) (j : κ') :
+      ∑ r, X (r', j) (r, i) * fibreWave ℓ N p m r =
+        fibreWave ℓ N p m r' * S m (Pi.single i 1) j := by
+    have h := congrFun (hX m (Pi.single i 1)) (r', j)
+    simp only [mulVec, dotProduct, Fintype.sum_prod_type, Pi.single_apply, mul_ite, mul_one,
+      mul_zero, sum_ite_eq', mem_univ, ↓reduceIte] at h
+    exact h
+  calc fibreCoeff ℓ N p (Xᴴ *ᵥ y) m i
+      = ∑ r', ∑ j, star (∑ r, X (r', j) (r, i) * fibreWave ℓ N p m r) * y (r', j) := by
+        simp only [fibreCoeff, mulVec, dotProduct, conjTranspose_apply, Fintype.sum_prod_type,
+          star_sum, star_mul', sum_mul, mul_sum]
+        rw [sum_comm]
+        refine sum_congr rfl fun r' _ ↦ ?_
+        rw [sum_comm]
+        exact sum_congr rfl fun j _ ↦ sum_congr rfl fun r _ ↦ by ring
+    _ = ∑ r', ∑ j, star (fibreWave ℓ N p m r' * S m (Pi.single i 1) j) * y (r', j) := by
+        simp only [key]
+    _ = ∑ j, star (S m (Pi.single i 1) j) * fibreCoeff ℓ N p y m j := by
+        simp only [fibreCoeff, star_mul', mul_sum]
+        rw [sum_comm]
+        exact sum_congr rfl fun j _ ↦ sum_congr rfl fun r' _ ↦ by ring
+
+/-- **The adjoint of a matrix from the fibre diagonal on the fibre waves**: if
+`X (f_{p,n} ⊗ a) = S_n a`, then `A_m(X* s)_i = ∑_j \bar{(S_m δ_i)_j} s_j`. -/
+theorem fibreCoeff_conjTranspose_mulVec_of_eq (p : ι → ZMod N)
+    (X : Matrix κ' ((ι → ZMod ℓ) × κ) ℂ) (S : (ι → ZMod ℓ) → (κ → ℂ) → κ' → ℂ)
+    (hX : ∀ n a, X *ᵥ (fun ri : (ι → ZMod ℓ) × κ ↦ fibreWave ℓ N p n ri.1 * a ri.2) = S n a)
+    (s : κ' → ℂ) (m : ι → ZMod ℓ) (i : κ) :
+    fibreCoeff ℓ N p (Xᴴ *ᵥ s) m i = ∑ j, star (S m (Pi.single i 1) j) * s j := by
+  have key (j : κ') : ∑ r, X j (r, i) * fibreWave ℓ N p m r = S m (Pi.single i 1) j := by
+    have h := congrFun (hX m (Pi.single i 1)) j
+    simp only [mulVec, dotProduct, Fintype.sum_prod_type, Pi.single_apply, mul_ite, mul_one,
+      mul_zero, sum_ite_eq', mem_univ, ↓reduceIte] at h
+    exact h
+  calc fibreCoeff ℓ N p (Xᴴ *ᵥ s) m i
+      = ∑ j, star (∑ r, X j (r, i) * fibreWave ℓ N p m r) * s j := by
+        simp only [fibreCoeff, mulVec, dotProduct, conjTranspose_apply, star_sum, star_mul',
+          sum_mul, mul_sum]
+        rw [sum_comm]
+        exact sum_congr rfl fun j _ ↦ sum_congr rfl fun r _ ↦ by ring
+    _ = ∑ j, star (S m (Pi.single i 1) j) * s j := by
+        simp only [key]
 
 end ChartWaves
 
