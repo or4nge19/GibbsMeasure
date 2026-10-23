@@ -65,7 +65,6 @@ is the iterate bound (`norm_plaquetteHolonomy_towerBlockAverageMap_sub_one_le_it
 blocks of the four corners) is the local form of Proposition 1 here; its iteration along the
 tower is not stated.
 -/
--/
 
 @[expose] public section
 
