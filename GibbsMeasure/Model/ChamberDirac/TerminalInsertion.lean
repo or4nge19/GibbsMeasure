@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockOperator
 public import GibbsMeasure.Mathlib.Analysis.Matrix.BlockMajorant
+public import GibbsMeasure.Mathlib.Analysis.Matrix.LogDetHessian
 
 /-!
 # Local insertions in the terminal block operators
@@ -35,6 +36,24 @@ inputs (`E = e^{-γ^F d}` in [TP1]), with `E(y, y) = 1`, and a direction `B` of 
 The forward and reverse block maps `Q`, `Q'` are independent, as in the complex-connection terminal
 maps (`ChamberDirac.terminalFieldMaps`, `ChamberDirac.terminalCoarseMaps`); the estimates use only
 their block majorants.
+
+**Along a curve.** For a curve `s ↦ (R, Q, Q')` of fine operators and block maps (a complex
+direction `B`, `s ↦ A + s B`), the terminal maps are differentiable where `det F` is a unit, with
+`∂_B F = R_B + b (Q'_B Q + Q' Q_B)`, `∂_B S = -S F_B S`, `∂_B H = -S F_B H + b S ∂_B Q'` and
+`∂_B D = -b (∂_B Q H + Q ∂_B H)` (`hasDerivAt_terminalFineMaps`,
+`hasDerivAt_terminalPropagatorMaps`, `hasDerivAt_terminalFieldMaps`,
+`hasDerivAt_terminalCoarseMaps`; `HasDerivAt.matrix_mul`, `HasDerivAt.matrix_inv`). Hence
+* `blockMajorant_deriv_terminalCoarseMaps_le`: `|∂_B D|(y, y') ≤ 226 C² ε ∑_{z ∈ P_B} E E`;
+* `weightedSchurNorm_deriv_terminalCoarseMaps_le` ([TP1] (interacting-coarse-first), the norms):
+  for `E = e^{-γ d}` and `∑_{y'} e^{-(γ/2) d(y, y')} ≤ κ`, `‖∂_B D‖_{γ/2} ≤ 226 C² κ² ε` and
+  `∑_{y, y'} |∂_B D|(y, y') ≤ 226 C² κ² ε |P_B|`; [TP1]'s `C_K = 226 𝒮²`, `𝒮 = C (24/γ)³`, is
+  this constant for `κ ≤ (24/γ)³`.
+
+The inputs `|S|, |H| ≤ C E` are hypotheses on the curve's value at `t` (they are [TP1]
+(interacting-terminal-input)); a weighted row norm bound on `S`, such as those of
+`Model/ChamberDirac/BlockedParametrix` for the blocked chamber operator, gives block decay through
+`Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le`. The mixed second
+derivatives, the leg bounds `C_H` and the enlarged neighbourhood `C_K'` are not proved here.
 
 ## References
 
@@ -282,5 +301,149 @@ theorem blockMajorant_terminalCoarseDeriv_le [Finite Y] {E : Y → Y → ℝ}
     _ ≤ 226 * C ^ 2 * ε * SP := by
         gcongr
         exact terminalCoarseDerivativeConstant_le hC
+
+/-! ### Derivatives of the terminal maps along a curve -/
+
+section Deriv
+
+variable [DecidableEq ι] [DecidableEq κ] {R : ℂ → Matrix ι ι ℂ} {Q : ℂ → Matrix κ ι ℂ}
+  {Q' : ℂ → Matrix ι κ ℂ} {R₁ : Matrix ι ι ℂ} {Q₁ : Matrix κ ι ℂ} {Q'₁ : Matrix ι κ ℂ} {t : ℂ}
+  {b : ℝ}
+
+omit [Fintype Y] [DecidableEq Y] [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
+/-- The derivative of the fine operator `F = R + b Q' Q` along a curve:
+`F_B = R_B + b (Q'_B Q + Q' Q_B)`. -/
+theorem hasDerivAt_terminalFineMaps [Finite ι] (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
+    (hQ' : HasDerivAt Q' Q'₁ t) :
+    HasDerivAt (fun s ↦ terminalFineMaps (R s) (Q s) (Q' s) b)
+      (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) t := by
+  have := Fintype.ofFinite ι
+  open scoped Matrix.Norms.Elementwise in
+  exact hR.add ((hQ'.matrix_mul hQ).const_smul (b : ℂ))
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
+/-- The derivative of the propagator `S = F⁻¹` along a curve: `∂_B S = -S F_B S`. -/
+theorem hasDerivAt_terminalPropagatorMaps (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
+    (hQ' : HasDerivAt Q' Q'₁ t) (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) :
+    HasDerivAt (fun s ↦ terminalPropagatorMaps (R s) (Q s) (Q' s) b)
+      (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b * (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) *
+        terminalPropagatorMaps (R t) (Q t) (Q' t) b)) t :=
+  (hasDerivAt_terminalFineMaps hR hQ hQ').matrix_inv hF
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
+/-- **The derivative of the blocked field** `H = b S Q'` along a curve ([TP1] §7.1):
+`∂_B H = -S F_B H + b S ∂_B Q'`. -/
+theorem hasDerivAt_terminalFieldMaps (hR : HasDerivAt R R₁ t) (hQ : HasDerivAt Q Q₁ t)
+    (hQ' : HasDerivAt Q' Q'₁ t) (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) :
+    HasDerivAt (fun s ↦ terminalFieldMaps (R s) (Q s) (Q' s) b)
+      (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b * (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) *
+          terminalFieldMaps (R t) (Q t) (Q' t) b) +
+        (b : ℂ) • (terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁)) t := by
+  have e : -(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
+        (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) * terminalFieldMaps (R t) (Q t) (Q' t) b) +
+        (b : ℂ) • (terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁) =
+      (b : ℂ) • (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
+        (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) * terminalPropagatorMaps (R t) (Q t) (Q' t) b) *
+          Q' t + terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁) := by
+    simp only [terminalFieldMaps, Matrix.mul_smul, smul_add, Matrix.neg_mul, smul_neg,
+      Matrix.mul_assoc]
+  rw [e]
+  open scoped Matrix.Norms.Elementwise in
+  exact ((hasDerivAt_terminalPropagatorMaps hR hQ hQ' hF).matrix_mul hQ').const_smul (b : ℂ)
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- **The derivative of the coarse operator** `D = b - b Q H` along a curve ([TP1] §7.1):
+`∂_B D = -b (∂_B Q H + Q ∂_B H)`. -/
+theorem hasDerivAt_terminalCoarseMaps {H₁ : Matrix ι κ ℂ}
+    (hH : HasDerivAt (fun s ↦ terminalFieldMaps (R s) (Q s) (Q' s) b) H₁ t)
+    (hQ : HasDerivAt Q Q₁ t) :
+    HasDerivAt (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b)
+      (-((b : ℂ) • (Q₁ * terminalFieldMaps (R t) (Q t) (Q' t) b + Q t * H₁))) t := by
+  open scoped Matrix.Norms.Elementwise in
+  exact ((hQ.matrix_mul hH).const_smul (b : ℂ)).const_sub ((b : ℂ) • (1 : Matrix κ κ ℂ))
+
+/-- **[TP1] Proposition 7.1, the first coarse derivative**: along a curve `s ↦ (R, Q, Q')` of
+fine operators and block maps with derivatives `(R_B, Q_B, Q'_B)` at `t` and `det F(t)` a unit,
+if the terminal inputs satisfy `|S|, |H| ≤ C E` at `t`, the derivative
+`F_B = R_B + b (Q'_B Q + Q' Q_B)` of the fine operator has majorant at most
+`ε (15 [z = z'] + 8 [z ~ z'])` on `P_B` (at most six neighbours, `E(z', y') ≤ e E(z, y')`), and
+`|Q| ≤ 3/2`, `|Q_B|, |Q'_B| ≤ (9/4) ε` on the diagonal of `P_B`, then the derivative of the coarse
+operator satisfies `|∂_B D|(y, y') ≤ 226 C² ε ∑_{z ∈ P_B} E(y, z) E(z, y')`. -/
+theorem blockMajorant_deriv_terminalCoarseMaps_le (hR : HasDerivAt R R₁ t)
+    (hQ : HasDerivAt Q Q₁ t) (hQ' : HasDerivAt Q' Q'₁ t)
+    (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) {E : Y → Y → ℝ}
+    (hE0 : ∀ y y', 0 ≤ E y y') (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
+    (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
+    (hEn : ∀ z z' y', nbr z z' → E z' y' ≤ Real.exp 1 * E z y') {P : Finset Y} {ε : ℝ}
+    (hε : 0 ≤ ε) {C : ℝ} (hC : 1 ≤ C) (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hS : ∀ y y', blockMajorant π π (terminalPropagatorMaps (R t) (Q t) (Q' t) b) y y' ≤
+      C * E y y')
+    (hH : ∀ y y', blockMajorant π π' (terminalFieldMaps (R t) (Q t) (Q' t) b) y y' ≤ C * E y y')
+    (hFB : ∀ z z', blockMajorant π π (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) z z' ≤
+      ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
+        (if z ∈ P ∧ z' ∈ P then 1 else 0))
+    (hQt : ∀ y z, blockMajorant π' π (Q t) y z ≤ 3 / 2 * (if y = z then 1 else 0))
+    (hQ₁ : ∀ y z, blockMajorant π' π Q₁ y z ≤ 9 / 4 * ε * (if y = z ∧ y ∈ P then 1 else 0))
+    (hQ'₁ : ∀ z y', blockMajorant π π' Q'₁ z y' ≤ 9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
+    (y y' : Y) :
+    blockMajorant π' π' (deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t) y y' ≤
+      226 * C ^ 2 * ε * ∑ z ∈ P, E y z * E z y' := by
+  have hd : deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t =
+      -((b : ℂ) • (Q₁ * terminalFieldMaps (R t) (Q t) (Q' t) b + Q t *
+        (-(terminalPropagatorMaps (R t) (Q t) (Q' t) b *
+          (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) * terminalFieldMaps (R t) (Q t) (Q' t) b) +
+        (b : ℂ) • (terminalPropagatorMaps (R t) (Q t) (Q' t) b * Q'₁)))) := by
+    open scoped Matrix.Norms.Elementwise in
+    exact (hasDerivAt_terminalCoarseMaps (hasDerivAt_terminalFieldMaps hR hQ hQ' hF) hQ).deriv
+  rw [hd]
+  exact blockMajorant_terminalCoarseDeriv_le π π' hE0 hEd hε hC hb0 hb1 hH
+    (blockMajorant_terminalFieldDeriv_le π π' hE0 hEd hnbr hEn hε hC hb0 hb1 hS hH hFB hQ'₁) hQt
+    hQ₁ y y'
+
+/-- **[TP1] (interacting-coarse-first), the norms**: in the setting of
+`blockMajorant_deriv_terminalCoarseMaps_le` with `E = e^{-γ d}`, `d ≥ 0` symmetric with the
+triangle inequality and `∑_{y'} e^{-(γ/2) d(y, y')} ≤ κ`, the derivative of the coarse operator
+has `‖∂_B D‖_{γ/2} ≤ 226 C² κ² ε` (the block majorant in the Schur norm weighted by `e^{(γ/2) d}`)
+and `∑_{y, y'} |∂_B D|(y, y') ≤ 226 C² κ² ε |P_B|`. In [TP1], `κ ≤ (24/γ)³` and
+`226 C² κ² ≤ C_K = 226 𝒮²`, `𝒮 = C (24/γ)³`. -/
+theorem weightedSchurNorm_deriv_terminalCoarseMaps_le (hR : HasDerivAt R R₁ t)
+    (hQ : HasDerivAt Q Q₁ t) (hQ' : HasDerivAt Q' Q'₁ t)
+    (hF : IsUnit (terminalFineMaps (R t) (Q t) (Q' t) b).det) {d : Y → Y → ℝ}
+    (hd0 : ∀ y y', 0 ≤ d y y') (hdd : ∀ y, d y y = 0) (hsymm : ∀ y y', d y y' = d y' y)
+    (htri : ∀ x y z, d x z ≤ d x y + d y z) {γ κ : ℝ} (hγ : 0 ≤ γ)
+    (hκ : ∀ y, ∑ y', Real.exp (-(γ / 2 * d y y')) ≤ κ) {nbr : Y → Y → Prop} [DecidableRel nbr]
+    (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
+    (hEn : ∀ z z' y', nbr z z' → Real.exp (-(γ * d z' y')) ≤ Real.exp 1 * Real.exp (-(γ * d z y')))
+    {P : Finset Y} {ε : ℝ} (hε : 0 ≤ ε) {C : ℝ} (hC : 1 ≤ C) (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hS : ∀ y y', blockMajorant π π (terminalPropagatorMaps (R t) (Q t) (Q' t) b) y y' ≤
+      C * Real.exp (-(γ * d y y')))
+    (hH : ∀ y y', blockMajorant π π' (terminalFieldMaps (R t) (Q t) (Q' t) b) y y' ≤
+      C * Real.exp (-(γ * d y y')))
+    (hFB : ∀ z z', blockMajorant π π (R₁ + (b : ℂ) • (Q'₁ * Q t + Q' t * Q₁)) z z' ≤
+      ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
+        (if z ∈ P ∧ z' ∈ P then 1 else 0))
+    (hQt : ∀ y z, blockMajorant π' π (Q t) y z ≤ 3 / 2 * (if y = z then 1 else 0))
+    (hQ₁ : ∀ y z, blockMajorant π' π Q₁ y z ≤ 9 / 4 * ε * (if y = z ∧ y ∈ P then 1 else 0))
+    (hQ'₁ : ∀ z y', blockMajorant π π' Q'₁ z y' ≤ 9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0)) :
+    (weightedSchurNorm (expWeight (γ / 2) d)
+        (of (blockMajorant π' π' (deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t))) :
+          ℝ) ≤ 226 * C ^ 2 * κ ^ 2 * ε ∧
+      ∑ y, ∑ y', blockMajorant π' π' (deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t)
+        y y' ≤ 226 * C ^ 2 * κ ^ 2 * ε * #P := by
+  have hpt := blockMajorant_deriv_terminalCoarseMaps_le π π' hR hQ hQ' hF
+    (E := fun y y' ↦ Real.exp (-(γ * d y y'))) (fun _ _ ↦ (Real.exp_pos _).le)
+    (fun y ↦ by simp [hdd]) hnbr hEn hε hC hb0 hb1 hS hH hFB hQt hQ₁ hQ'₁
+  have hK : 0 ≤ 226 * C ^ 2 * ε := by positivity
+  have hκ' : ∀ y', ∑ y, Real.exp (-(γ / 2 * d y y')) ≤ κ := fun y' ↦ by
+    simpa only [hsymm _ y'] using hκ y'
+  constructor
+  · have h := weightedSchurNorm_expWeight_le_of_le_chain
+      (O := of (blockMajorant π' π' (deriv (fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b) t)))
+      hsymm htri hγ hK hκ (fun y y' ↦ blockMajorant_nonneg _ _ _ _ _) (fun y y' ↦ hpt y y')
+    linarith
+  · have h := sum_sum_le_of_le_chain hd0 hγ hK hκ hκ' (fun y y' ↦ hpt y y')
+    linarith
+
+end Deriv
 
 end ChamberDirac

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.NNReal.Basic
+public import GibbsMeasure.Mathlib.Analysis.Matrix.WeightedNorm
 
 /-!
 # Block majorants of matrices
@@ -26,7 +27,15 @@ submultiplicative after summing over the intermediate blocks,
 (`Matrix.blockMajorant_add_le`), and homogeneous (`Matrix.blockMajorant_smul_le`). A bound on the
 weighted row sums `∑_b w a b ‖A a b‖ ≤ K` with `w ≥ W(y, y')` across the blocks `y, y'` gives
 `|A|(y, y') ≤ K / W(y, y')` (`Matrix.blockMajorant_le_of_sum_mul_le`): the exponentially
-weighted row norms of [FBM1] become pointwise block decay.
+weighted row norms of [FBM1] become pointwise block decay,
+`|A|(y, y') ≤ K e^{α D} e^{-α ℓ d_Y(y, y')}` when `ℓ d_Y(p a, q b) ≤ d(a, b) + D`
+(`Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le`).
+
+**Chain kernels.** A kernel with `0 ≤ O(y, y') ≤ K ∑_{z ∈ P} e^{-γ d(y, z)} e^{-γ d(z, y')}`, for
+a symmetric `d ≥ 0` with the triangle inequality and `∑_{y'} e^{-(γ/2) d(y, y')} ≤ κ`, has Schur
+norm weighted by `e^{(γ/2) d}` at most `K κ²` (`Matrix.weightedSchurNorm_expWeight_le_of_le_chain`,
+from the row sums `Matrix.sum_mul_exp_le_of_le_chain`) and total sum at most `K κ² |P|`
+(`Matrix.sum_sum_le_of_le_chain`).
 
 Searched (pin `d13f23b7`): `Matrix.linfty_opNorm` is the row-sum norm of the whole matrix; there
 is no blockwise version.
@@ -98,6 +107,31 @@ theorem blockMajorant_le_of_sum_mul_le {p : m → Y} {q : n → Y} {A : Matrix m
           mul_nonneg (hw0 a b) (norm_nonneg _)
     _ ≤ K := hK a
 
+/-- **Exponentially weighted row norms give exponential block decay**: if the row norm weighted
+by `e^{α d}` is at most `K` (`Matrix.weightedRowNorm`, `Matrix.expWeight`) and the distance of the
+blocks is controlled by that of the entries, `ℓ d_Y(p a, q b) ≤ d(a, b) + D`, then
+`|A|(y, y') ≤ K e^{α D} e^{-α ℓ d_Y(y, y')}`. For the blocks of side `ℓ` of a torus
+(`LatticeGauge.torusBlockIndex`) the comparison holds with `D = d (ℓ - 1)`
+(`LatticeGauge.mul_torusDist_torusBlockIndex_le`). -/
+theorem blockMajorant_le_of_weightedRowNorm_expWeight_le {p : m → Y} {q : n → Y}
+    {A : Matrix m n R} {α ℓ D K : ℝ} (hα : 0 ≤ α) {d : m → n → ℝ} {dY : Y → Y → ℝ}
+    (hd : ∀ a b, ℓ * dY (p a) (q b) ≤ d a b + D)
+    (hK : (weightedRowNorm (expWeight α d) A : ℝ) ≤ K) (y y' : Y) :
+    blockMajorant p q A y y' ≤ K * Real.exp (α * D) * Real.exp (-(α * ℓ * dY y y')) := by
+  have hK0 : 0 ≤ K := (NNReal.coe_nonneg _).trans hK
+  have h := blockMajorant_le_of_sum_mul_le (p := p) (q := q) (A := A)
+    (w := fun a b ↦ Real.exp (α * d a b)) (K := K) (W := Real.exp (α * (ℓ * dY y y' - D)))
+    (y := y) (y' := y') (Real.exp_pos _) hK0 (fun _ _ ↦ (Real.exp_pos _).le)
+    (fun a b ha hb ↦ Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
+      (by have := hd a b; rw [ha, hb] at this; linarith) hα)) fun a ↦ by
+      have h' := NNReal.coe_le_coe.2 (sum_le_weightedRowNorm (w := expWeight α d) (A := A) a)
+      push_cast [coe_expWeight] at h'
+      exact h'.trans hK
+  refine h.trans (le_of_eq ?_)
+  rw [div_eq_mul_inv, ← Real.exp_neg, mul_assoc, ← Real.exp_add]
+  congr 2
+  ring
+
 /-- **The block majorant is subadditive.** -/
 theorem blockMajorant_add_le (p : m → Y) (q : n → Y) (A B : Matrix m n R) (y y' : Y) :
     blockMajorant p q (A + B) y y' ≤ blockMajorant p q A y y' + blockMajorant p q B y y' :=
@@ -162,5 +196,104 @@ theorem blockMajorant_smul_le [NormOneClass R] (p : m → Y) (q : n → Y) (c : 
       exact mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') (norm_nonneg _))
 
 end Ring
+
+/-! ### Chain kernels -/
+
+section Chain
+
+variable [Fintype Y] {d : Y → Y → ℝ} {γ κ K : ℝ} {P : Finset Y} {O : Y → Y → ℝ}
+
+omit [DecidableEq Y] in
+/-- The exponentially weighted row sums of a chain kernel: if
+`0 ≤ O(y, y') ≤ K ∑_{z ∈ P} e^{-γ d(y, z)} e^{-γ d(z, y')}` for a `d` with the triangle
+inequality and `∑_{y'} e^{-(γ/2) d(y, y')} ≤ κ` for all `y`, then
+`∑_{y'} O(y, y') e^{(γ/2) d(y, y')} ≤ K κ²`. -/
+theorem sum_mul_exp_le_of_le_chain (htri : ∀ x y z, d x z ≤ d x y + d y z) (hγ : 0 ≤ γ)
+    (hK : 0 ≤ K) (hκ : ∀ y, ∑ y', Real.exp (-(γ / 2 * d y y')) ≤ κ)
+    (hO : ∀ y y', O y y' ≤ K * ∑ z ∈ P, Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y')))
+    (y : Y) : ∑ y', O y y' * Real.exp (γ / 2 * d y y') ≤ K * κ ^ 2 := by
+  have hκ0 : 0 ≤ κ := (sum_nonneg fun _ _ ↦ (Real.exp_pos _).le).trans (hκ y)
+  have hstep : ∀ z y', Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y')) *
+      Real.exp (γ / 2 * d y y') ≤
+        Real.exp (-(γ / 2 * d y z)) * Real.exp (-(γ / 2 * d z y')) := fun z y' ↦ by
+    rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+    nlinarith [htri y z y']
+  calc ∑ y', O y y' * Real.exp (γ / 2 * d y y')
+      ≤ ∑ y', K * ∑ z ∈ P, Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y')) *
+          Real.exp (γ / 2 * d y y') :=
+        sum_le_sum fun y' _ ↦ (mul_le_mul_of_nonneg_right (hO y y')
+          (Real.exp_pos _).le).trans (le_of_eq (by rw [mul_assoc, sum_mul]))
+    _ ≤ ∑ y', K * ∑ z ∈ P, Real.exp (-(γ / 2 * d y z)) * Real.exp (-(γ / 2 * d z y')) :=
+        sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_left (sum_le_sum fun z _ ↦ hstep z y') hK
+    _ = K * ∑ z ∈ P, Real.exp (-(γ / 2 * d y z)) * ∑ y', Real.exp (-(γ / 2 * d z y')) := by
+        rw [← mul_sum, sum_comm]
+        simp only [mul_sum]
+    _ ≤ K * ∑ z ∈ P, Real.exp (-(γ / 2 * d y z)) * κ :=
+        mul_le_mul_of_nonneg_left (sum_le_sum fun z _ ↦
+          mul_le_mul_of_nonneg_left (hκ z) (Real.exp_pos _).le) hK
+    _ ≤ K * (κ * κ) := by
+        rw [← sum_mul]
+        refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_ hκ0) hK
+        exact (sum_le_sum_of_subset_of_nonneg (subset_univ P) fun _ _ _ ↦
+          (Real.exp_pos _).le).trans (hκ y)
+    _ = K * κ ^ 2 := by ring
+
+omit [DecidableEq Y] in
+/-- The unweighted total sum of a chain kernel: under the hypotheses of
+`sum_mul_exp_le_of_le_chain` with `d ≥ 0` and the column sums
+`∑_y e^{-(γ/2) d(y, y')} ≤ κ`, `∑_{y, y'} O(y, y') ≤ K κ² |P|`. -/
+theorem sum_sum_le_of_le_chain (hd0 : ∀ y y', 0 ≤ d y y') (hγ : 0 ≤ γ) (hK : 0 ≤ K)
+    (hκ : ∀ y, ∑ y', Real.exp (-(γ / 2 * d y y')) ≤ κ)
+    (hκ' : ∀ y', ∑ y, Real.exp (-(γ / 2 * d y y')) ≤ κ)
+    (hO : ∀ y y', O y y' ≤ K * ∑ z ∈ P, Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y'))) :
+    ∑ y, ∑ y', O y y' ≤ K * κ ^ 2 * #P := by
+  have hhalf : ∀ y y', Real.exp (-(γ * d y y')) ≤ Real.exp (-(γ / 2 * d y y')) := fun y y' ↦
+    Real.exp_le_exp.2 (by nlinarith [hd0 y y'])
+  calc ∑ y, ∑ y', O y y'
+      ≤ ∑ y, ∑ y', K * ∑ z ∈ P, Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y')) :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y' _ ↦ hO y y'
+    _ = K * ∑ z ∈ P, (∑ y, Real.exp (-(γ * d y z))) * ∑ y', Real.exp (-(γ * d z y')) := by
+        simp only [mul_sum, sum_mul]
+        calc ∑ y, ∑ y', ∑ z ∈ P, K * (Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y')))
+            = ∑ y, ∑ z ∈ P, ∑ y', K * (Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y'))) :=
+              sum_congr rfl fun y _ ↦ sum_comm
+          _ = ∑ z ∈ P, ∑ y, ∑ y', K * (Real.exp (-(γ * d y z)) *
+                Real.exp (-(γ * d z y'))) := sum_comm
+          _ = _ := sum_congr rfl fun z _ ↦ sum_comm
+    _ ≤ K * ∑ _z ∈ P, κ * κ := by
+        refine mul_le_mul_of_nonneg_left (sum_le_sum fun z _ ↦ mul_le_mul
+          ((sum_le_sum fun y _ ↦ hhalf y z).trans (hκ' z))
+          ((sum_le_sum fun y' _ ↦ hhalf z y').trans (hκ z))
+          (sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) ?_) hK
+        exact (sum_nonneg fun _ _ ↦ (Real.exp_pos _).le).trans (hκ' z)
+    _ = K * κ ^ 2 * #P := by rw [sum_const, nsmul_eq_mul]; ring
+
+omit [DecidableEq Y] in
+/-- **The weighted Schur norm of a chain kernel** ([TP1] (interacting-coarse-first), second line):
+if `0 ≤ O(y, y') ≤ K ∑_{z ∈ P} e^{-γ d(y, z)} e^{-γ d(z, y')}` for a symmetric `d` with the
+triangle inequality and `∑_{y'} e^{-(γ/2) d(y, y')} ≤ κ`, then `‖O‖_{γ/2} ≤ K κ²`, the norm
+weighted by `e^{(γ/2) d}` (`Matrix.weightedSchurNorm`, `Matrix.expWeight`). -/
+theorem weightedSchurNorm_expWeight_le_of_le_chain {O : Matrix Y Y ℝ}
+    (hsymm : ∀ y y', d y y' = d y' y) (htri : ∀ x y z, d x z ≤ d x y + d y z) (hγ : 0 ≤ γ)
+    (hK : 0 ≤ K) (hκ : ∀ y, ∑ y', Real.exp (-(γ / 2 * d y y')) ≤ κ) (hO0 : ∀ y y', 0 ≤ O y y')
+    (hO : ∀ y y', O y y' ≤ K * ∑ z ∈ P, Real.exp (-(γ * d y z)) * Real.exp (-(γ * d z y'))) :
+    (weightedSchurNorm (expWeight (γ / 2) d) O : ℝ) ≤ K * κ ^ 2 := by
+  have hκ0 : 0 ≤ K * κ ^ 2 := mul_nonneg hK (sq_nonneg κ)
+  rw [← Real.coe_toNNReal _ hκ0, NNReal.coe_le_coe, weightedSchurNorm_le_iff]
+  have hnorm : ∀ y y', ‖O y y'‖ = O y y' := fun y y' ↦ Real.norm_of_nonneg (hO0 y y')
+  refine ⟨weightedRowNorm_le_iff.2 fun y ↦ ?_, weightedColNorm_le_iff.2 fun y' ↦ ?_⟩
+  · rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ hκ0, NNReal.coe_sum]
+    simp only [NNReal.coe_mul, coe_expWeight, coe_nnnorm, hnorm]
+    simpa only [mul_comm] using sum_mul_exp_le_of_le_chain (O := O) htri hγ hK hκ hO y
+  · rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ hκ0, NNReal.coe_sum]
+    simp only [NNReal.coe_mul, coe_expWeight, coe_nnnorm, hnorm]
+    have hO' : ∀ y y', O y' y ≤ K * ∑ z ∈ P, Real.exp (-(γ * d y z)) *
+        Real.exp (-(γ * d z y')) := fun y y' ↦ (hO y' y).trans (le_of_eq (by
+      congr 1
+      exact sum_congr rfl fun z _ ↦ by rw [hsymm y' z, hsymm z y, mul_comm]))
+    have h := sum_mul_exp_le_of_le_chain (O := fun y y' ↦ O y' y) htri hγ hK hκ hO' y'
+    simpa only [mul_comm, hsymm y'] using h
+
+end Chain
 
 end Matrix
