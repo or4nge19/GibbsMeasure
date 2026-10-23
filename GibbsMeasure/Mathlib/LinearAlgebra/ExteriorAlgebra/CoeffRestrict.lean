@@ -15,7 +15,8 @@ algebra is `∑ₛ xₛ bₛ` over the ordered monomials. Keeping the coefficien
 **restriction** `coeffRestrict b p` (the part of given bidegree, for `p` a condition on the legs;
 `coeffRestrict_basis` on the basis monomials).
 The weighted coefficient norm is additive over the split `x = x|ₚ + (x - x|ₚ)`
-(`weightedCoeffNorm_coeffRestrict_add_sub`).
+(`weightedCoeffNorm_coeffRestrict_add_sub`), so replacing the part `x|ₚ` by an element of norm at
+most `C ‖x|ₚ‖` costs at most `max 1 C` (`weightedCoeffNorm_sub_coeffRestrict_add_le`).
 
 A substitution `f` of the generators whose images have norms `v i` changes the norm of `x` by at
 most `c` when `∏_{i ∈ s} v i ≤ c ∏_{i ∈ s} w i` on the monomials of `x`
@@ -230,6 +231,24 @@ theorem weightedCoeffNorm_coeffRestrict_add_sub (w : I → ℝ) (p : Finset I �
   refine sum_congr rfl fun s _ ↦ ?_
   rw [map_sub, Finsupp.sub_apply, repr_coeffRestrict, ← add_mul]
   split_ifs <;> simp
+
+/-- **Replacing a part by a bounded image** ([RN1, eq:rg-adjustment-definition,
+eq:rg-adjustment-norm]): if `‖z‖ ≤ C ‖x|ₚ‖`, then `‖x - x|ₚ + z‖ ≤ max 1 C ‖x‖`. -/
+theorem weightedCoeffNorm_sub_coeffRestrict_add_le {w : I → ℝ} (hw : 0 ≤ w) (p : Finset I → Prop)
+    [DecidablePred p] (x z : ExteriorAlgebra R M) {C : ℝ}
+    (hz : weightedCoeffNorm b w z ≤ C * weightedCoeffNorm b w (coeffRestrict b p x)) :
+    weightedCoeffNorm b w (x - coeffRestrict b p x + z) ≤ max 1 C * weightedCoeffNorm b w x := by
+  rw [← weightedCoeffNorm_coeffRestrict_add_sub b w p x]
+  have h1 := weightedCoeffNorm_add_le (b := b) hw (x - coeffRestrict b p x) z
+  have h2 := weightedCoeffNorm_nonneg (b := b) hw (x - coeffRestrict b p x)
+  have h3 := weightedCoeffNorm_nonneg (b := b) hw (coeffRestrict b p x)
+  have h4 : C * weightedCoeffNorm b w (coeffRestrict b p x) ≤
+      max 1 C * weightedCoeffNorm b w (coeffRestrict b p x) :=
+    mul_le_mul_of_nonneg_right (le_max_right _ _) h3
+  have h5 : weightedCoeffNorm b w (x - coeffRestrict b p x) ≤
+      max 1 C * weightedCoeffNorm b w (x - coeffRestrict b p x) :=
+    le_mul_of_one_le_left h2 (le_max_left _ _)
+  nlinarith
 
 /-- **Comparison of weights on the monomials of `x`**: if `∏_{i ∈ s} w' i ≤ c ∏_{i ∈ s} w i` for
 every monomial `s` of `x`, then `‖x‖_{w'} ≤ c ‖x‖_w`. -/
