@@ -15,7 +15,8 @@ conditions*, CMP 99 (1985), 75, Lemma 1, (1.24)–(1.25), pp. 79–80.
 
 **The relative axial gauge.** Write a unitary field as `V′V₀` (CMP 99a (1.16)), `V₀` a background.
 The transport of `V′` relative to `V₀` along a path `Γ` from `y` is the ordered product
-`∏_{b ∈ Γ} R(V₀(Γ_{y, b₋})) V′_b` of (1.19), `R(g) h = g h g⁻¹` (`relativePathHolonomy`; the
+`∏_{b ∈ Γ} R(V₀(Γ_{y, b₋})) V′_b` of (1.19), `R(g) h = g h g⁻¹` (`relativePathHolonomy`, in
+`Path.lean`; the
 relative variable of a forward step is `V′_b`, `relativePathHolonomy_cons_true`). Expanding as in
 (1.21), `(V′V₀)(Γ) = (R(V₀)V′)(Γ) V₀(Γ)` (`relativePathHolonomy_eq`), so the axial gauge relative
 to `V₀`, `(R(V₀)V′)(Γ_{y,x}) = 1` along the axial contour from the centre `y` of each block to each
@@ -63,66 +64,6 @@ open Real
 namespace LatticeGauge
 
 variable {ι A : Type*}
-
-/-! ### The transport relative to a background -/
-
-section Relative
-
-variable {X G : Type*} [AddGroup X] [Group G]
-
-variable (e : ι → X) in
-/-- **The transport of `V′` relative to a background `V₀`** along the word `w` from `x`
-(T. Bałaban, CMP 99 (1985), 75, (1.19)): the ordered product `∏_b R(V₀(Γ_{x, b₋})) V′_b` over the
-steps of the path, `R(g) h = g h g⁻¹`. The relative variable of a step is the transport of `V′V₀`
-along it times the inverse transport of `V₀`: `V′_b` forward along the link `b`
-(`relativePathHolonomy_cons_true`), `R(V₀_b⁻¹) V′_b⁻¹` backward
-(`relativePathHolonomy_cons_false`). -/
-def relativePathHolonomy (V₀ V' : LatticeLink X ι → G) : X → List (ι × Bool) → G
-  | _, [] => 1
-  | x, s :: w => stepTransport e (V' * V₀) x s * (stepTransport e V₀ x s)⁻¹ *
-      (stepTransport e V₀ x s * relativePathHolonomy V₀ V' (stepTarget e x s) w *
-        (stepTransport e V₀ x s)⁻¹)
-
-variable {e : ι → X}
-
-@[simp]
-theorem relativePathHolonomy_nil (V₀ V' : LatticeLink X ι → G) (x : X) :
-    relativePathHolonomy e V₀ V' x [] = 1 :=
-  rfl
-
-theorem relativePathHolonomy_cons_true (V₀ V' : LatticeLink X ι → G) (x : X) (μ : ι)
-    (w : List (ι × Bool)) :
-    relativePathHolonomy e V₀ V' x ((μ, true) :: w) =
-      V' ⟨x, μ⟩ * (V₀ ⟨x, μ⟩ * relativePathHolonomy e V₀ V' (x + e μ) w * (V₀ ⟨x, μ⟩)⁻¹) := by
-  simp [relativePathHolonomy, stepTransport, stepTarget]
-
-theorem relativePathHolonomy_cons_false (V₀ V' : LatticeLink X ι → G) (x : X) (μ : ι)
-    (w : List (ι × Bool)) :
-    relativePathHolonomy e V₀ V' x ((μ, false) :: w) =
-      (V₀ ⟨x - e μ, μ⟩)⁻¹ * (V' ⟨x - e μ, μ⟩)⁻¹ * V₀ ⟨x - e μ, μ⟩ *
-        ((V₀ ⟨x - e μ, μ⟩)⁻¹ * relativePathHolonomy e V₀ V' (x - e μ) w * V₀ ⟨x - e μ, μ⟩) := by
-  simp [relativePathHolonomy, stepTransport, stepTarget]
-
-/-- **The transport of `V′V₀` is the relative transport times the transport of `V₀`** (the
-expansion (1.21) along a path): `(R(V₀)V′)(Γ) = (V′V₀)(Γ) V₀(Γ)⁻¹`. -/
-theorem relativePathHolonomy_eq (V₀ V' : LatticeLink X ι → G) (x : X) (w : List (ι × Bool)) :
-    relativePathHolonomy e V₀ V' x w =
-      pathHolonomy e (V' * V₀) x w * (pathHolonomy e V₀ x w)⁻¹ := by
-  induction w generalizing x with
-  | nil => simp
-  | cons s w ih =>
-    rw [relativePathHolonomy, ih, pathHolonomy_cons, pathHolonomy_cons]
-    group
-
-/-- **The relative axial condition** (1.19): the transport of `V′` relative to `V₀` along a path
-is `1` iff `V′V₀` and `V₀` have the same transport along it. -/
-theorem relativePathHolonomy_eq_one_iff {V₀ V' : LatticeLink X ι → G} {x : X}
-    {w : List (ι × Bool)} :
-    relativePathHolonomy e V₀ V' x w = 1 ↔
-      pathHolonomy e (V' * V₀) x w = pathHolonomy e V₀ x w := by
-  rw [relativePathHolonomy_eq, mul_inv_eq_one]
-
-end Relative
 
 /-! ### The estimate -/
 
