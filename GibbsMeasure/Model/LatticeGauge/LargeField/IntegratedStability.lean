@@ -27,7 +27,8 @@ expansion `μ_k = ∑_S τ_S` obey `τ_S(univ) ≤ M_k(S) exp (q_k(S) + (C_Γ + 
 `∑_S M_k(S) exp q_k(S) ≤ exp (c_M N_k)`, then `μ_k(univ) ≤ exp ((C_Γ + C_maj + c_M) N_k)`; every
 bounded integrand then has `|∫ F dμ_k| ≤ ‖F‖_∞ exp ((C_Γ + C_maj + c_M) N_k)`
 (`norm_integral_sum_le_exp`). The finite form is `sum_apply_univ_le_mul`. Passing to a coarser
-level with fewer cells (`exp_mul_le_exp_mul_of_le`, RS4 (2.18)) uses `E₊ ≥ 0`.
+level with fewer cells (`exp_mul_le_exp_mul_of_le`, RS4 (2.18)) uses `E₊ ≥ 0`. The lower member
+of (2.50) is a measure inequality (`withDensity_le_of_neverLarge`, RS5 (4.2)).
 
 **Owed for the actual histories** (register rows): the hypotheses of the theorem are [CA] Thm
 4.33 (h1) (finite positive decomposition), (h3) (perturbative range), (h4)(a), (h4)(c) (vacuum
@@ -122,5 +123,33 @@ theorem not_le_smul_of_live {μ τ ν : Measure Ω} {N : Set Ω} (hνN : ν N = 
   have h := (Measure.le_iff'.1 hτμ N).trans (Measure.le_iff'.1 hle N)
   rw [Measure.smul_apply, hνN, smul_zero] at h
   exact hτN.ne' (le_antisymm (h.trans_eq rfl) zero_le)
+
+/-! ### The lower member -/
+
+/-- **A smaller exponent gives a smaller measure**: if `m.withDensity (χ e^φ) ≤ μ` and `ψ ≤ φ`,
+then `m.withDensity (χ e^ψ) ≤ μ`. -/
+theorem withDensity_le_of_exponent_le {m μ : Measure Ω} {χ : Ω → ℝ≥0∞} {φ ψ : Ω → ℝ}
+    (hle : m.withDensity (fun x ↦ χ x * ENNReal.ofReal (Real.exp (φ x))) ≤ μ)
+    (hψ : ∀ x, ψ x ≤ φ x) :
+    m.withDensity (fun x ↦ χ x * ENNReal.ofReal (Real.exp (ψ x))) ≤ μ :=
+  (withDensity_mono (Filter.Eventually.of_forall fun x ↦ by
+    have := ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hψ x))
+    gcongr)).trans hle
+
+/-- **The lower member of the stability bound** (CMP 119 (2.50), lower member, correctly typed;
+RS5 (4.2)): if the never-large history `χ e^{-g⁻²A + 𝐄 + 𝐑 - E∅} dm` is part of `μ`, with
+`|𝐄| + |𝐑| ≤ C_E N` and `-E∅ ≥ -C_𝔯 N`, then `χ e^{-g⁻²A - (C_E + C_𝔯) N} dm ≤ μ`. -/
+theorem withDensity_le_of_neverLarge {m μ : Measure Ω} {χ : Ω → ℝ≥0∞} {A E R : Ω → ℝ}
+    {g2inv Eempty CE Cr N : ℝ}
+    (hle : m.withDensity (fun x ↦ χ x * ENNReal.ofReal
+      (Real.exp (-(g2inv * A x) + E x + R x - Eempty))) ≤ μ)
+    (hER : ∀ x, |E x| + |R x| ≤ CE * N) (hE0 : -Eempty ≥ -(Cr * N)) :
+    m.withDensity (fun x ↦ χ x * ENNReal.ofReal
+      (Real.exp (-(g2inv * A x) - (CE + Cr) * N))) ≤ μ := by
+  refine withDensity_le_of_exponent_le hle fun x ↦ ?_
+  have h1 := neg_abs_le (E x)
+  have h2 := neg_abs_le (R x)
+  have h3 := hER x
+  nlinarith
 
 end LatticeGauge.LargeField

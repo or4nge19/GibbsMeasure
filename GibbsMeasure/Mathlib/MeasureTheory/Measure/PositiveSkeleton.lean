@@ -58,11 +58,12 @@ theorem withDensity_apply_univ_pos_iff {μ : Measure Ω} {w : Ω → ℝ≥0∞}
 
 /-- **The fixed-skeleton positivity dichotomy** (RS4 Theorem 1, on CMP 122 (1989) 355, p. 380).
 Let `μ h` be the skeletons of finitely many labels `h ∈ s` and `w h z` densities, depending on a
-parameter `z`, which are `μ h`-a.e. nonzero for every `z`. Then either the total mass of
-`∑_h (μ h).withDensity (w h z)` is positive for **every** `z`, or every skeleton is zero. -/
+parameter `z`, which are `μ h`-a.e. nonzero for every label `h ∈ s` and every `z`. Then either
+the total mass of `∑_h (μ h).withDensity (w h z)` is positive for **every** `z`, or every skeleton
+is zero. -/
 theorem sum_withDensity_apply_univ_pos_or_forall_eq_zero {H Z : Type*} (s : Finset H)
-    (μ : H → Measure Ω) (w : H → Z → Ω → ℝ≥0∞) (hw : ∀ h z, AEMeasurable (w h z) (μ h))
-    (hne : ∀ h z, ∀ᵐ x ∂μ h, w h z x ≠ 0) :
+    (μ : H → Measure Ω) (w : H → Z → Ω → ℝ≥0∞) (hw : ∀ h ∈ s, ∀ z, AEMeasurable (w h z) (μ h))
+    (hne : ∀ h ∈ s, ∀ z, ∀ᵐ x ∂μ h, w h z x ≠ 0) :
     (∀ z, 0 < (∑ h ∈ s, (μ h).withDensity (w h z)) univ) ∨ ∀ h ∈ s, μ h = 0 := by
   by_cases hall : ∀ h ∈ s, μ h = 0
   · exact Or.inr hall
@@ -70,7 +71,7 @@ theorem sum_withDensity_apply_univ_pos_or_forall_eq_zero {H Z : Type*} (s : Fins
     obtain ⟨h, hs, hμ⟩ := hall
     refine Or.inl fun z ↦ ?_
     rw [finsetSum_apply]
-    exact ((withDensity_apply_univ_pos_iff (hw h z) (hne h z)).2 hμ).trans_le
+    exact ((withDensity_apply_univ_pos_iff (hw h hs z) (hne h hs z)).2 hμ).trans_le
       (Finset.single_le_sum (f := fun h ↦ (μ h).withDensity (w h z) univ)
         (fun _ _ ↦ zero_le) hs)
 
