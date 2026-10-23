@@ -26,6 +26,9 @@ if there is none (as for `a = b`), and the value `u` at the pairs not joined by 
 (`SimpleGraph.crossPairs K`). It is the interpolation point of the forest formula of Brydges and
 Kennedy and of Abdesselam and Rivasseau.
 
+* `separatingEdges_eq_edges`, `forestInterpolation_eq_inf'_edges`: in a forest, the separating
+  edges of `a, b` are the edges of the path from `a` to `b`, so `x^K(u)` at `s(a, b)` is the
+  minimum weight on that path;
 * `forestInterpolation_eq_add_smul`: it is affine in `u`, along the cross pairs;
 * `forestInterpolation_empty_one`: for `K = ∅` and `u = 1` it is the constant `1`;
 * `forestInterpolation_insert`: **merging two components**: adding a cross pair `ℓ` with weight `w`
@@ -314,6 +317,51 @@ theorem mem_forestsAbove_insert_iff {K F : Finset (Sym2 V)} {ℓ : Sym2 V} :
     F ∈ forestsAbove (insert ℓ K) ↔ F ∈ forestsAbove K ∧ ℓ ∈ F := by
   simp only [mem_forestsAbove, Finset.insert_subset_iff]
   tauto
+
+omit [Fintype V] [DecidableEq V] in
+theorem mem_of_mem_edges_ofEdges {K : Finset (Sym2 V)} {a b : V} (p : (ofEdges K).Walk a b)
+    {m : Sym2 V} (hm : m ∈ p.edges) : m ∈ K := by
+  have := p.edges_subset_edgeSet hm
+  rw [ofEdges, edgeSet_fromEdgeSet] at this
+  exact this.1
+
+/-- **In a forest the separating edges are the edges of the path.** -/
+theorem separatingEdges_eq_edges {K : Finset (Sym2 V)} (hK : (ofEdges K).IsAcyclic) {a b : V}
+    (p : (ofEdges K).Walk a b) (hp : p.IsPath) :
+    separatingEdges K a b = p.edges.toFinset := by
+  ext m
+  rw [mem_separatingEdges, List.mem_toFinset]
+  constructor
+  · rintro ⟨hmK, hnr⟩
+    by_contra hm
+    refine hnr ⟨p.transfer _ fun e he ↦ ?_⟩
+    rw [ofEdges, edgeSet_fromEdgeSet]
+    refine ⟨Finset.mem_erase.2 ⟨fun h ↦ hm (h ▸ he), mem_of_mem_edges_ofEdges p he⟩, ?_⟩
+    exact (p.edges_subset_edgeSet he |> fun h ↦ by
+      rw [ofEdges, edgeSet_fromEdgeSet] at h; exact h.2)
+  · intro hm
+    refine ⟨mem_of_mem_edges_ofEdges p hm, ?_⟩
+    rintro ⟨q⟩
+    have hle : ofEdges (K.erase m) ≤ ofEdges K := ofEdges_mono (Finset.erase_subset _ _)
+    have hq' : (q.bypass.mapLe hle).IsPath := (Walk.isPath_mapLe hle).2 (q.bypass_isPath)
+    have heq := (hK.subsingleton_path a b).elim ⟨p, hp⟩ ⟨_, hq'⟩
+    have hmq : m ∈ (q.bypass.mapLe hle).edges := by
+      rw [← congrArg (fun r : (ofEdges K).Path a b ↦ r.1.edges) heq]
+      exact hm
+    rw [Walk.edges_mapLe_eq_edges] at hmq
+    have := mem_of_mem_edges_ofEdges q (q.edges_bypass_subset_edges hmq)
+    exact (Finset.mem_erase.1 this).1 rfl
+
+/-- **The forest interpolation is the minimum weight on the path**: in a forest, at a pair joined by
+a nonempty path `p`, `x^K(u)` is the minimum of `x` over the edges of `p`. -/
+theorem forestInterpolation_eq_inf'_edges {K : Finset (Sym2 V)} (hK : (ofEdges K).IsAcyclic)
+    (x : Sym2 V → ℝ) (u : ℝ) {a b : V} (p : (ofEdges K).Walk a b) (hp : p.IsPath)
+    (hne : p.edges.toFinset.Nonempty) :
+    forestInterpolation K x u s(a, b) = p.edges.toFinset.inf' hne x := by
+  rw [forestInterpolation_mk, forestValue, ite_eq_left ⟨p⟩]
+  have hs := separatingEdges_eq_edges hK p hp
+  rw [dite_eq_left (hs ▸ hne)]
+  exact Finset.inf'_congr _ hs fun _ _ ↦ rfl
 
 section Formula
 

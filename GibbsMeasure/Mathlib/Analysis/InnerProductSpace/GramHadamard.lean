@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Matrix.Spectrum
 
 /-!
 # Hadamard's inequality and the Gram–Hadamard inequality
@@ -24,6 +26,11 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
   projection onto `K`, `(⟪fᵢ, gⱼ⟫) = (⟪P fᵢ, gⱼ⟫)` is the product of the conjugate transpose of the
   coordinate matrix of `P f` and the coordinate matrix of `g`, and Hadamard's inequality applies to
   each, with `‖P fᵢ‖ ≤ ‖fᵢ‖`.
+* `Matrix.PosSemidef.exists_eq_conjTranspose_mul_self`: a positive semidefinite matrix is a Gram
+  matrix `Xᴴ X` (from the spectral theorem).
+* `norm_det_mul_inner_le_of_posSemidef`: if `S` is a positive semidefinite real matrix with unit
+  diagonal, `‖det (S_{aᵢ bⱼ} ⟪fᵢ, gⱼ⟫)‖ ≤ ∏ᵢ ‖fᵢ‖ ‖gᵢ‖`: with `S = Xᵀ X`, the entries are the inner
+  products of `(X_{k aᵢ} fᵢ)_k` and `(X_{k bⱼ} gⱼ)_k` in `ℓ²(V; E)`, of norms `‖fᵢ‖` and `‖gⱼ‖`.
 
 The Gram–Hadamard inequality bounds the fermionic Gaussian integrals of a covariance
 `C(x, y) = ⟪f_x, g_y⟫`: by Wick's theorem these are determinants of submatrices of `C`.
@@ -41,6 +48,7 @@ inequality (searched `Hadamard`, `det_le`, `norm_det` in
 @[expose] public section
 
 open Module Finset InnerProductSpace Matrix
+open scoped ComplexOrder
 open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -100,3 +108,62 @@ theorem norm_det_inner_le {n : ℕ} (f g : Fin n → E) :
       simpa [Matrix.mulVec, dotProduct, inner_smul_right, mul_comm] using h0
     rw [hdet, norm_zero]
     exact Finset.prod_nonneg fun _ _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)
+
+/-- A positive semidefinite matrix is a Gram matrix, `A = Xᴴ X`. -/
+theorem Matrix.PosSemidef.exists_eq_conjTranspose_mul_self {n : Type*} [Fintype n]
+    {A : Matrix n n 𝕜} (hA : A.PosSemidef) : ∃ X : Matrix n n 𝕜, A = Xᴴ * X := by
+  classical
+  set U : Matrix n n 𝕜 := ((hA.1.eigenvectorUnitary : unitaryGroup n 𝕜) : Matrix n n 𝕜)
+  set D : Matrix n n 𝕜 := diagonal fun i ↦ ((Real.sqrt (hA.1.eigenvalues i) : ℝ) : 𝕜)
+  refine ⟨D * star U, ?_⟩
+  have hD : Dᴴ = D := by
+    rw [diagonal_conjTranspose]
+    congr 1
+    ext i
+    simp
+  have hDD : D * D = diagonal (RCLike.ofReal ∘ hA.1.eigenvalues) := by
+    rw [diagonal_mul_diagonal]
+    congr 1
+    ext i
+    simp only [Function.comp_apply, ← RCLike.ofReal_mul]
+    rw [Real.mul_self_sqrt (hA.eigenvalues_nonneg i)]
+  conv_lhs => rw [hA.1.spectral_theorem]
+  rw [conjTranspose_mul, hD, star_eq_conjTranspose, conjTranspose_conjTranspose,
+    Unitary.conjStarAlgAut_apply, ← hDD]
+  simp only [U, star_eq_conjTranspose, Matrix.mul_assoc]
+
+/-- **The Gram–Hadamard inequality for a Gram-weighted kernel**: if `S` is a positive semidefinite
+real matrix with unit diagonal, then `‖det (S_{aᵢ bⱼ} ⟪fᵢ, gⱼ⟫)‖ ≤ ∏ᵢ ‖fᵢ‖ ‖gᵢ‖`. -/
+theorem norm_det_mul_inner_le_of_posSemidef {V : Type*} [Finite V]
+    {S : Matrix V V ℝ} (hS : S.PosSemidef) (hdiag : ∀ a, S a a = 1) {n : ℕ} (a b : Fin n → V)
+    (f g : Fin n → E) :
+    ‖(Matrix.of fun i j ↦ (S (a i) (b j) : 𝕜) * ⟪f i, g j⟫).det‖ ≤ ∏ i, ‖f i‖ * ‖g i‖ := by
+  have := Fintype.ofFinite V
+  classical
+  obtain ⟨X, hX⟩ := hS.exists_eq_conjTranspose_mul_self
+  have hS' : ∀ c d, S c d = ∑ k, X k c * X k d := fun c d ↦ by
+    rw [hX, mul_apply]
+    simp [conjTranspose_apply]
+  let F : Fin n → PiLp 2 fun _ : V ↦ E := fun i ↦ WithLp.toLp 2 fun k ↦ ((X k (a i) : ℝ) : 𝕜) • f i
+  let G : Fin n → PiLp 2 fun _ : V ↦ E := fun j ↦ WithLp.toLp 2 fun k ↦ ((X k (b j) : ℝ) : 𝕜) • g j
+  have hinner : ∀ i j, ⟪F i, G j⟫ = (S (a i) (b j) : 𝕜) * ⟪f i, g j⟫ := fun i j ↦ by
+    rw [PiLp.inner_apply, hS', RCLike.ofReal_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [F, G, inner_smul_left, inner_smul_right, RCLike.conj_ofReal, RCLike.ofReal_mul]
+    ring
+  have hnorm : ∀ (c : V) (h : E), ‖(WithLp.toLp 2 fun k ↦ ((X k c : ℝ) : 𝕜) • h :
+      PiLp 2 fun _ : V ↦ E)‖ = ‖h‖ := fun c h ↦ by
+    have h1 : ‖(WithLp.toLp 2 fun k ↦ ((X k c : ℝ) : 𝕜) • h : PiLp 2 fun _ : V ↦ E)‖ ^ 2 =
+        ‖h‖ ^ 2 := by
+      rw [PiLp.norm_sq_eq_of_L2]
+      simp only [norm_smul, RCLike.norm_ofReal, mul_pow, sq_abs, ← Finset.sum_mul]
+      rw [show ∑ k, X k c ^ 2 = S c c by rw [hS']; simp [sq], hdiag, one_mul]
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h1
+  have hM : (Matrix.of fun i j ↦ (S (a i) (b j) : 𝕜) * ⟪f i, g j⟫) =
+      Matrix.of fun i j ↦ ⟪F i, G j⟫ := by
+    ext i j
+    rw [of_apply, of_apply, hinner]
+  rw [hM]
+  refine (norm_det_inner_le F G).trans_eq ?_
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [hnorm, hnorm]
