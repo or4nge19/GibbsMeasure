@@ -1064,3 +1064,7 @@ public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingIntegra
 public import GibbsMeasure.Model.LatticeGauge.AxialEstimateBackground
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Euclidean
 public import GibbsMeasure.Model.LatticeGauge.BackgroundExpansion
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacementCoeff
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.Reconstruction
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.DensityStep
