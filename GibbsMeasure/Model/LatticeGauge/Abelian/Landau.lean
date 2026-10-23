@@ -15,10 +15,17 @@ T. Bałaban, CMP 95 (1984), §1 C–E, on the torus `(ℤ/LN)^ι` blocked to `(�
 linearised double-contour block average `Q` (`blockAverageMatrix`), for which
 `Q (∇λ) = ∇(Q' λ)` with `Q'` the restriction to the block centres (`torusBlockAverage_gradient`).
 
-* **The Landau projection** `R` (CMP 95 (1.38)): the orthogonal projection onto `Δ N(Q')`, `Δ`
-  the scalar Laplacian and `N(Q')` the potentials vanishing at the block centres
+* **The Landau projection of the centre restriction** `R`: the orthogonal projection onto
+  `Δ N(Q')`, `Δ` the scalar Laplacian and `N(Q')` the potentials vanishing at the block centres
   (`landauProjection`, symmetric, idempotent, `R K = K` for the columns `K = landauBasis` of
-  `Δ N(Q')`, which are independent: `eq_zero_of_landauBasis_mulVec_eq_zero`).
+  `Δ N(Q')`, which are independent: `eq_zero_of_landauBasis_mulVec_eq_zero`). It is the Landau
+  projection `Matrix.landauProjectionOf ∂ Q'` of the averaged complex of the double-contour
+  average with `Q'` the centre restriction (`Abelian.landauProjection_eq_landauProjectionOf`):
+  the gauge transformations it fixes are those equal to `1` at the block centres, the hard
+  constraint of T. Bałaban, CMP 99 (1985), 75, (1.14). Bałaban's Landau gauge (CMP 99, 75, (1.27),
+  (1.38); CMP 99, 389, (3.18)–(3.21)) projects instead onto `Δ N(Q′)` with `Q′` the block mean,
+  the linear part of the averaged constraint (1.29): `Matrix.landauProjectionOf ∂ Q′` with
+  `Q′ = Abelian.iterSiteAverage` (`GibbsMeasure.Model.LatticeGauge.LandauTrick`).
 * **The Landau-gauge form** `𝒜_a = ∂*∂ + ∂R∂* + aQ*Q` (CMP 95 (1.69), `landauForm`) is positive
   definite for `a > 0` (`posDef_landauForm`): a field killed by `curl`, `Q` and `R ∂*` is a
   gradient `∇λ`, `λ ∈ N(Q')` (`exists_eq_gradient_of_curl_eq_zero`), with `Δ λ = 0`.
@@ -43,8 +50,8 @@ linearised double-contour block average `Q` (`blockAverageMatrix`), for which
   minimiser `G Q* (Q G Q*)⁻¹` is its `Matrix.landauMinimizer` for every `a > 0`
   (`constrainedMinimizer_landauForm_eq_landauMinimizer`).
 
-CMP 95 writes `R = I - Δ⁻¹Q'*(Q'Δ⁻²Q'*)⁻¹Q'Δ⁻¹` and `a⁻¹(φ - 1)φ⁻¹` with `Δ⁻¹`, treating the
-constants as a zero mode; on the torus `Δ` and `Δ_v` kill the constants, so `R` is built from
+With `Δ` invertible, `R = I - Δ⁻¹Q'*(Q'Δ⁻²Q'*)⁻¹Q'Δ⁻¹` (the form of CMP 99, 389, (3.25), there
+for the block mean); on the torus `Δ` and `Δ_v` kill the constants, so `R` is built from
 `Δ N(Q')` directly and the lower bound is stated with `(Δ_v + aQ*Q)⁻¹`; its `φ` form for invertible
 `Δ_v` is `Matrix.mul_inv_add_smul_mul_transpose_eq_smul`. The Fourier symbols of CMP 95
 (1.29)–(1.37), (1.61)–(1.67) and the `k`-uniform bounds (Proposition 1.1) are not here.
@@ -144,8 +151,10 @@ theorem injective_landauBasis_mulVec : Function.Injective (landauBasis ι L N).m
     rw [mulVec_sub, h, sub_self]))
 
 variable (ι L N) in
-/-- **The Landau projection** `R` (CMP 95 (1.38)): the orthogonal projection onto `Δ N(Q')`,
-`R = K (Kᵀ K)⁻¹ Kᵀ` with `K = landauBasis`. With `Δ` invertible it is
+/-- **The Landau projection of the centre restriction** `R`: the orthogonal projection onto
+`Δ N(Q')`, `Q'` the restriction to the block centres, `R = K (Kᵀ K)⁻¹ Kᵀ` with `K = landauBasis`
+(the gauge of the hard constraint CMP 99 (1985), 75, (1.14); Bałaban's Landau gauge uses the
+block mean, see the module docstring). With `Δ` invertible it is
 `I - Δ⁻¹ Q'* (Q' Δ⁻² Q'*)⁻¹ Q' Δ⁻¹`; on the torus `Δ` kills the constants and `K` is used. -/
 noncomputable def landauProjection : Matrix (ι → ZMod (L * N)) (ι → ZMod (L * N)) ℝ :=
   landauBasis ι L N * ((landauBasis ι L N)ᵀ * landauBasis ι L N)⁻¹ * (landauBasis ι L N)ᵀ
