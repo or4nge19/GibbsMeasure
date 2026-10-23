@@ -54,7 +54,7 @@ def blochMatrix : Matrix ((Fin (n + 1) → ZMod M) × ((Unit × SignedPerm (Fin 
 theorem blochMatrix_mulVec (f : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ)
     (P : Fin (n + 1) → ZMod M) (a : (Unit × SignedPerm (Fin (n + 1))) × s) :
     (blochMatrix *ᵥ f) (P, a) = blochCoeff P f a := by
-  simp only [mulVec, dotProduct, blochMatrix, of_apply, blochCoeff, ite_mul, zero_mul,
+  simp only [mulVec, dotProduct, blochMatrix, of_apply, blochCoeff_apply, ite_mul, zero_mul,
     Fintype.sum_prod_type, ite_and]
   refine sum_congr rfl fun x _ ↦ ?_
   rw [sum_eq_single a.1.2 (fun g _ hg ↦ by simp [hg]) (by simp)]
