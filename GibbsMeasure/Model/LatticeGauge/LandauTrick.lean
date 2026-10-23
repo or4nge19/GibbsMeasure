@@ -37,8 +37,10 @@ derivative `ξ⁻³ ∑_{ν, ±} π (-i ∑ generators of the staple)` (`hasDeri
 which on the torus is `ξ⁻³ π ((curlᵀ curl) Y)` (`hasDerivAt_current_twistField_one_eq`). With
 `Y = ξ A` this is `ξ⁻² π (∂*∂ A)`, the `D_U^{ξ *} D_U^ξ A` of (3.11) at `U = 1`.
 
-**The Landau trick** (CMP 109 (3.12)–(3.13)). With the Landau projection `R` of CMP 95 (1.38)
-(`Abelian.landauProjection`, onto `Δ N(Q′)`) and `P = 1 - R`:
+**The Landau trick** (CMP 109 (3.12)–(3.13)). With the centre-restriction projection `R`
+(`Abelian.landauProjection`, onto `Δ N(Q′)` for `Q′` the restriction to the block centres: the
+hard constraint `u(y) = 1` of CMP 99 (1985), 75, (1.14); Bałaban's Landau gauge is the block-mean
+version below) and `P = 1 - R`:
 * `∂*∂ + ∂ R ∂* = Δ_v - ∂ P ∂*` (`laplacianForm_sub_landauForm`, `P = landauComplement`),
   `Δ_v = ∂*∂ + ∂∂*` the vector Laplacian;
 * `R v = 0` iff `Δ v` vanishes off the block centres (`landauProjection_mulVec_eq_zero_iff`), so
@@ -51,8 +53,9 @@ which on the torus is `ξ⁻³ π ((curlᵀ curl) Y)` (`hasDerivAt_current_twist
   coordinates are in the Landau gauge, the linear part of the current is
   `ξ⁻³ π (Δ_v Y - ∂ P ∂* Y)` (`hasDerivAt_current_twistField_one_of_landauGauge`).
 
-**Which `R`.** Bałaban's Landau gauge (CMP 99 (1985), 75, (1.27); CMP 99 (1985), 389,
-(3.18)–(3.21)) projects onto `Δ N(Q′)` with `Q′` the mean over the blocks (transported by `U`;
+**Which `R`.** Bałaban's Landau gauge (CMP 99 (1985), 75, (1.27), (1.38); CMP 99 (1985), 389,
+(3.18)–(3.21)), `Matrix.landauProjectionOf ∂ Q′`, projects onto `Δ N(Q′)` with `Q′` the mean over
+the blocks (transported by `U`;
 at `U = 1` the carrier's `Abelian.iterSiteAverage`), not the restriction to the block centres of
 `Abelian.landauProjection`. The trick holds for any such projection: `Matrix.landauTrick` for an
 averaged complex (`Matrix.landauProjectionOf`), and in the gauge of block means, `R ∂* A = 0` iff
@@ -62,8 +65,7 @@ averaged complex (`Matrix.landauProjectionOf`), and in the gauge of block means,
 
 The operator `∂ P ∂*` is Bałaban's `P₁`. `P` projects onto the fields whose Laplacian is carried
 by the block centres, a space of dimension the number of blocks. The covariant version at
-`U ≠ 1` (`D*D + D R D* = Δ_U - P₁ +` local lower-order terms, CMP 102b (180)) is not proved here;
-CMP 102b is not on disk.
+`U ≠ 1` (`D*D + D R D* = Δ_U - P₁ +` local lower-order terms, CMP 102b (180)) is not proved here.
 -/
 
 @[expose] public section
@@ -314,7 +316,8 @@ variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N]
 open Abelian
 
 variable (ι L N) in
-/-- **`P = 1 - R`**, the projection complementary to the Landau projection of CMP 95 (1.38). -/
+/-- **`P = 1 - R`**, the projection complementary to the centre-restriction projection
+`Abelian.landauProjection` (the constraint of CMP 99 (1985), 75, (1.14)). -/
 noncomputable def landauComplement : Matrix (ι → ZMod (L * N)) (ι → ZMod (L * N)) ℝ :=
   1 - landauProjection ι L N
 

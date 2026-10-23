@@ -134,4 +134,39 @@ theorem norm_mixedFwdDiff_le_pow_card_mul {N : Type*} [AddCommMonoid N] (h : ι 
           exact hB T (mem_powerset.1 hT)
     _ = 2 ^ S.card * B := by simp
 
+/-- **Two marked differences control a variable-set component.** After isolating distinct
+coordinates `i, j ∈ S`, the other `|S| - 2` differences cost at most a factor `2` each. This is
+the Boolean-lattice step in the separated-cell estimate of RR1 Proposition 8.3, lines 3099--3120.
+-/
+theorem norm_variableSetComponent_le_pow_card_sub_two_mul
+    (f : (ι → M) → E) {S : Finset ι} {i j : ι} (hi : i ∈ S) (hj : j ∈ S)
+    (hij : i ≠ j) (z : ι → M) {B : ℝ}
+    (hB : ∀ T ⊆ (S.erase i).erase j,
+      ‖Δ_[Pi.single j (z j)] (Δ_[Pi.single i (z i)] f)
+        (∑ k ∈ T, Pi.single k (z k))‖ ≤ B) :
+    ‖variableSetComponent f S z‖ ≤ 2 ^ (S.card - 2) * B := by
+  let R := (S.erase i).erase j
+  let h : ι → (ι → M) := fun k ↦ Pi.single k (z k)
+  have hj' : j ∈ S.erase i := mem_erase.2 ⟨hij.symm, hj⟩
+  have hiR : i ∉ R := by simp [R]
+  have hjR : j ∉ R := by simp [R]
+  have hS : S = insert i (insert j R) := by
+    calc
+      S = insert i (S.erase i) := (insert_erase hi).symm
+      _ = insert i (insert j R) := congrArg (insert i) (insert_erase hj').symm
+  have hcard : R.card = S.card - 2 := by
+    dsimp [R]
+    rw [card_erase_of_mem hj', card_erase_of_mem hi]
+    omega
+  rw [variableSetComponent_eq_mixedFwdDiff]
+  have hmixed : mixedFwdDiff h S f 0 =
+      mixedFwdDiff h R (Δ_[h j] (Δ_[h i] f)) 0 := by
+    rw [hS, mixedFwdDiff_insert' h f (by simp [hiR, hij]),
+      mixedFwdDiff_insert' h (Δ_[h i] f) hjR]
+  rw [hmixed]
+  have hbound := norm_mixedFwdDiff_le_pow_card_mul h
+    (Δ_[h j] (Δ_[h i] f)) R 0 (B := B) (fun T hT ↦ by
+      simpa only [zero_add, h] using hB T hT)
+  simpa only [hcard] using hbound
+
 end Function
