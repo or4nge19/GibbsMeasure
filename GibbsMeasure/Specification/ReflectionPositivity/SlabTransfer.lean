@@ -52,23 +52,38 @@ pressure of a model whose partition functions are traces of powers.
 In the coordinate time-slice framework of `AbelianGauge` (slabs of a coordinate time direction,
 mirror space `L²(G × J)` of the slice configurations and the modes) the closing trace
 `eq:slab-trace` is `AbelianGauge.integral_trace_eq_tsum_inner_slabOp`, the Hilbert–Schmidt
-property is `AbelianGauge.hasL2Kernel_slabOp` (with `eq:slab-kernel-bound` for Gaussian-dominated
-slab integrands of one step, `AbelianGauge.lintegral_slabAbsKernel_sq_ne_top`), the rules of
-`eq:slab-operator-rules` are `AbelianGauge.slabOp_reflectIntegrand` (reflection) and
-`AbelianGauge.slabOp_translate` (spatial translations), and `eq:slab-fold-holder` is
+property is `AbelianGauge.hasL2Kernel_slabOp` (with `eq:slab-kernel-bound` for slab integrands
+of one step dominated by the square root of the Maxwell weight of a mirror,
+`AbelianGauge.lintegral_slabAbsKernel_sq_ne_top`), the rules of `eq:slab-operator-rules` are
+`AbelianGauge.slabOp_reflectIntegrand` (reflection), `AbelianGauge.slabOp_translate` (spatial
+translations) and `AbelianGauge.slabOp_covariant_phase` with the mode signs
+`ExteriorAlgebra.slabFermionMatrix_map_relabel`, and `eq:slab-fold-holder` is
 `AbelianGauge.integral_trace_fold_eq` and `AbelianGauge.norm_integral_trace_pow_le_prod_fold`
-(the fold started at the lower boundary of each slab, as in [LP]'s proof of Proposition 4.2).
+(the fold started at the lower boundary of each slab, as in [LP]'s proof of Proposition 4.2),
+for layers of `H` slabs `AbelianGauge.integral_trace_foldLayer_eq` and
+`AbelianGauge.norm_integral_trace_layer_pow_le_prod_foldLayer`. A functional of cell arrays with
+a layered slab-trace representation in the direction `a` satisfies the one-direction comparison
+of `norm_pow_prod_le_prod_cellFold` (`AbelianGauge.norm_pow_le_prod_layerCopy`).
 The chamber Berezin integral with Grassmann insertions is regrouped into slab fermion matrices
 (`AffineSignedPerm.berezin_exp_chamberDirac_mul_eq_trace`), and `eq:slab-trace` with insertions
 on the chamber functional is `AbelianGauge.chamberFunctional_halfSlab_eq_tsum_inner_slabOp`
 (unconditional for fixed insertions:
-`AbelianGauge.chamberFunctional_halfSlab_const_eq_tsum_inner_slabOp`).
-Still owed for [LP] Proposition 4.1 `thm:slab-operators` (= [M] Theorem 7.17): the mirror spaces
-`𝓗(c) = L²(Y_c, μ_c)` of the diagonal mirror families (cut cells, the photon gluing
-`eq:slab-photon-gluing`) and the signs `s_v(I)` of the translated fermion modes; the
-straightening geometry (closing vectors `eq:slab-straight-vector`, cell
-representatives, box embeddings) of the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2,
-Proposition 8.6, Theorem 8.7).
+`AbelianGauge.chamberFunctional_halfSlab_const_eq_tsum_inner_slabOp`); with the seam cancelling
+the closing parity and the mirror weights split, every slab carries the reflection-symmetric
+integrand (`AbelianGauge.chamberFunctional_halfSlab_eq_integral_trace_sym`,
+`AbelianGauge.reflectIntegrand_chamberSymSlabIntegrand`), and the fold inequality of the chamber
+functional in the time direction is
+`AbelianGauge.norm_chamberFunctional_halfSlab_pow_le_prod_fold`.
+Still owed for [LP] Proposition 4.3 on a rectangular torus `∏ᵢ ℤ/mᵢ`: the layered slab-trace
+representation in every coordinate direction `μ` (the pullback by
+`AbelianGauge.sliceIsometry` with a spin intertwiner of the direction permutation and a spin frame
+diagonalizing `γ_μ`, `AbelianGauge.chamberFunctional_pullbackConfig`), the cross-section
+placement of the cell contents into the half-slab insertions of each direction, and, for cells of
+half-integer width, slabs between coordinate link planes. Owed for [LP] Proposition 4.1
+`thm:slab-operators` (= [M] Theorem 7.17): the mirror spaces `𝓗(c) = L²(Y_c, μ_c)` of the
+diagonal mirror families (cut cells, the photon gluing `eq:slab-photon-gluing`); the
+straightening geometry (closing vectors `eq:slab-straight-vector`, cell representatives, box
+embeddings) of the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2, Proposition 8.6, Theorem 8.7).
 
 The a priori bound [LP] `eq:diag-polynomial-apriori` is downstream of the diagonal slab
 operators: the amplification [LP] `thm:diag-amplification` uses the diagonal chessboard
