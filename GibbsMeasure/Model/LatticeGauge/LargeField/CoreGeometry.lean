@@ -13,10 +13,10 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.StepCounting
 The pre-payment induction of the step counter ([CA] III Prop `9.2:prop-prepayment-induction`,
 `prepayment_induction`) takes as hypothesis (b-i) of the "lemma on cores and connectors" that a
 component `Z` of the large-field region of level `n` lies within `109` cells of its core,
-`𝒞 ⊂ Z ⊂ 𝒞^{~109}`, and (b-ii) the volume bound `√d |Z| ≤ Γ (d′(𝒞) + 1)`. The account states
-these lemmas but does not prove them. This file proves (b-i) and (b-ii) for the construction
-family of [CA] III Def `9.2:def-construction-outcomes`, on cells of `ℤ^ι` (the lift of the torus
-of cells; the transfer to the torus is owed).
+`𝒞 ⊂ Z ⊂ 𝒞^{~109}`, (b-ii) the volume bound `√d |Z| ≤ Γ (d′(𝒞) + 1)`, and (b-iii) the
+connector inequality `d′(𝒞) + 1 ≤ ∑_a (d′(𝒞_a) + 1) + (N - 1) σ`. The account states
+these lemmas but does not prove them. This file proves (b-i), (b-ii) and (b-iii) for anchored
+regions on cells of `ℤ^ι` (the lift of the torus of cells; the transfer to the torus is owed).
 
 **Anchoring.** A set `Y` of cells is `R`-anchored at core cells `C` (`IsAnchored`) when every
 cell of `Y` is joined inside `Y` by a chain of touching cells (sup-distance `≤ 1`, `CellChain`)
@@ -43,7 +43,16 @@ cell (`card_le_of_subset_cellNbhdSet`), and a core of linear size `d′` has at 
 constant is `219^d 3^d`; [CA]'s `Γ = √d 2^{d+1} 219^d` uses `2^{d+1}` for the cube count, which is
 not proved here (the carrier's count has `3^d`).
 
-Not formalized here: (b-iii) (connectors) and the clock lemma (c-i)–(c-iii).
+**(b-iii).** If the anchor cells in a component are the union of the nonempty cores of its
+constituents, every proper subfamily of constituents has a core `(2R + 1)`-near a core outside it
+(`IsAnchored.cut`: along a chain in the component the anchoring changes side between two
+touching cells), joining two near sets costs one segment of length `√d (ρ + 1)`
+(`cellLinearSize_union_le_of_near`, the carrier's `treeLength_union_le`), and growing the family
+along cuts gives `d′(⋃ 𝒞_a) ≤ ∑ d′(𝒞_a) + (N - 1) √d (2R + 2)` (`cellLinearSize_core_le`), with
+`σ = 220 √d` at `R = 109`, [CA]'s connector constant.
+
+Not formalized here: the clock lemma (c-i)–(c-iii), and the identification of the construction
+family's seeds and box steps with `GrowthStep` (the construction is not in Lean).
 -/
 
 @[expose] public section
@@ -385,5 +394,180 @@ theorem card_le_mul_cellLinearSize_add_one [Fintype ι] {R : ℕ}
     EuclideanSpace.card_le_three_pow_mul_treeLength_add_one Set.univ C
   rw [mul_assoc]
   exact h1.trans (by gcongr)
+
+/-! ### (b-iii): connectors -/
+
+/-- **Two sets of cells are `ρ`-near**: some cells of the two are at sup-distance at most `ρ`. -/
+def CellsNear (ρ : ℕ) (A B : Set (ι → ℤ)) : Prop :=
+  ∃ a ∈ A, ∃ b ∈ B, ∀ ν, |a ν - b ν| ≤ ρ
+
+theorem CellsNear.mono {ρ : ℕ} {A A' B B' : Set (ι → ℤ)} (h : CellsNear ρ A B) (hA : A ⊆ A')
+    (hB : B ⊆ B') : CellsNear ρ A' B' := by
+  obtain ⟨a, ha, b, hb, hab⟩ := h
+  exact ⟨a, hA ha, b, hB hb, hab⟩
+
+/-- **Points of the cubes of two `ρ`-near cells are at distance at most `√d (ρ + 1)`.** -/
+theorem dist_le_of_mem_unitCube_of_abs_sub_le [Fintype ι] {a b : ι → ℤ} {ρ : ℕ}
+    (hab : ∀ ν, |a ν - b ν| ≤ ρ) {x y : EuclideanSpace ℝ ι} (hx : x ∈ EuclideanSpace.unitCube a)
+    (hy : y ∈ EuclideanSpace.unitCube b) : dist x y ≤ √(Fintype.card ι) * (ρ + 1) := by
+  rw [EuclideanSpace.dist_eq, ← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ ρ + 1),
+    ← Real.sqrt_mul (Nat.cast_nonneg _)]
+  refine Real.sqrt_le_sqrt ?_
+  calc ∑ i, dist (x i) (y i) ^ 2 ≤ ∑ _i : ι, ((ρ : ℝ) + 1) ^ 2 := Finset.sum_le_sum fun i _ ↦ by
+        rw [Real.dist_eq, sq_abs]
+        obtain ⟨hx₁, hx₂⟩ := hx i
+        obtain ⟨hy₁, hy₂⟩ := hy i
+        have h := hab i
+        rw [abs_le] at h
+        have h₁ : ((a i : ℤ) : ℝ) - b i ≤ ρ := by exact_mod_cast h.2
+        have h₂ : -(ρ : ℝ) ≤ ((a i : ℤ) : ℝ) - b i := by exact_mod_cast h.1
+        nlinarith
+    _ = Fintype.card ι * ((ρ : ℝ) + 1) ^ 2 := by simp
+
+/-- **Joining two near sets of cells** costs one segment: if `A` and `B` are `ρ`-near,
+`d′(A ∪ B) ≤ d′(A) + d′(B) + √d (ρ + 1)`. -/
+theorem cellLinearSize_union_le_of_near [Fintype ι] [DecidableEq ι] {A B : Finset (ι → ℤ)}
+    {ρ : ℕ} (h : CellsNear ρ (A : Set (ι → ℤ)) (B : Set (ι → ℤ))) :
+    cellLinearSize (A ∪ B) ≤ cellLinearSize A + cellLinearSize B +
+      ENNReal.ofReal (√(Fintype.card ι) * (ρ + 1)) := by
+  obtain ⟨a, ha, b, hb, hab⟩ := h
+  have hjoin := treeLength_union_le (S₁ := Set.univ) (S₂ := Set.univ)
+    (𝒬₁ := EuclideanSpace.unitCube '' (A : Set (ι → ℤ)))
+    (𝒬₂ := EuclideanSpace.unitCube '' (B : Set (ι → ℤ)))
+    (a := ENNReal.ofReal (√(Fintype.card ι) * (ρ + 1))) (mem_image_of_mem _ ha)
+    (mem_image_of_mem _ hb) fun y₁ hy₁ y₂ hy₂ ↦ ⟨(subset_univ _).trans subset_union_left, by
+      rw [edist_dist]
+      exact ENNReal.ofReal_le_ofReal (dist_le_of_mem_unitCube_of_abs_sub_le hab hy₁ hy₂)⟩
+  rw [univ_union] at hjoin
+  unfold cellLinearSize
+  rw [Finset.coe_union, image_union]
+  exact hjoin
+
+/-- **Joining a family of sets of cells along cuts** ((b-iii), RS1 connectors): if every proper
+nonempty subfamily of `s` has a member `ρ`-near a member outside it, then
+`d′(⋃_{a ∈ s} C a) ≤ ∑_a d′(C a) + (#s - 1) √d (ρ + 1)`. -/
+theorem cellLinearSize_biUnion_le_of_cut [Fintype ι] [DecidableEq ι] {I : Type*} [DecidableEq I]
+    (s : Finset I) (C : I → Finset (ι → ℤ)) {ρ : ℕ} (hs : s.Nonempty)
+    (hcut : ∀ S ⊆ s, S.Nonempty → S ≠ s →
+      ∃ a ∈ S, ∃ b ∈ s \ S, CellsNear ρ (C a : Set (ι → ℤ)) (C b : Set (ι → ℤ))) :
+    cellLinearSize (s.biUnion C) ≤ ∑ a ∈ s, cellLinearSize (C a) +
+      ((s.card - 1 : ℕ) : ENNReal) * ENNReal.ofReal (√(Fintype.card ι) * (ρ + 1)) := by
+  set σ := ENNReal.ofReal (√(Fintype.card ι) * (ρ + 1))
+  have key : ∀ k, k + 1 ≤ s.card → ∃ S ⊆ s, S.card = k + 1 ∧
+      cellLinearSize (S.biUnion C) ≤ ∑ a ∈ S, cellLinearSize (C a) + (k : ENNReal) * σ := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      obtain ⟨a₀, ha₀⟩ := hs
+      exact ⟨{a₀}, Finset.singleton_subset_iff.2 ha₀, Finset.card_singleton a₀, by simp⟩
+    | succ k ih =>
+      intro hk
+      obtain ⟨S, hSs, hSk, hSb⟩ := ih (by omega)
+      have hSne : S.Nonempty := Finset.card_pos.1 (by omega)
+      have hSneq : S ≠ s := fun h ↦ by rw [h] at hSk; omega
+      obtain ⟨a, ha, b, hb, hab⟩ := hcut S hSs hSne hSneq
+      have hbS : b ∉ S := (Finset.mem_sdiff.1 hb).2
+      refine ⟨insert b S, Finset.insert_subset (Finset.mem_sdiff.1 hb).1 hSs, by
+        rw [Finset.card_insert_of_notMem hbS, hSk], ?_⟩
+      have hnear : CellsNear ρ ((S.biUnion C : Finset (ι → ℤ)) : Set (ι → ℤ))
+          (C b : Set (ι → ℤ)) :=
+        hab.mono (fun x hx ↦ Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨a, ha, hx⟩)) subset_rfl
+      calc cellLinearSize ((insert b S).biUnion C)
+          = cellLinearSize (S.biUnion C ∪ C b) := by
+            rw [Finset.biUnion_insert, Finset.union_comm]
+        _ ≤ cellLinearSize (S.biUnion C) + cellLinearSize (C b) + σ :=
+            cellLinearSize_union_le_of_near hnear
+        _ ≤ (∑ a ∈ S, cellLinearSize (C a) + (k : ENNReal) * σ) + cellLinearSize (C b) + σ := by
+            gcongr
+        _ = ∑ a ∈ insert b S, cellLinearSize (C a) + ((k + 1 : ℕ) : ENNReal) * σ := by
+            rw [Finset.sum_insert hbS]
+            push_cast
+            ring
+  obtain ⟨S, hSs, hSk, hSb⟩ := key (s.card - 1) (by have := hs.card_pos; omega)
+  have hS : S = s := Finset.eq_of_subset_of_card_le hSs (by omega)
+  rw [hS] at hSb
+  exact hSb
+
+theorem CellChain.symm {Y : Set (ι → ℤ)} {x y : ι → ℤ} (h : CellChain Y x y) :
+    CellChain Y y x := by
+  induction h with
+  | refl => exact Relation.ReflTransGen.refl
+  | tail _ hbc ih =>
+    exact Relation.ReflTransGen.head ⟨hbc.2.1, hbc.1, fun ν ↦ by
+      rw [abs_sub_comm]; exact hbc.2.2 ν⟩ ih
+
+/-- **Anchoring gives the cut condition** ((b-iii)): let `Y` be `R`-anchored at `Cs`, and let the
+anchor cells in the component of `k` be the union of the nonempty cores `C a`, `a ∈ s`. Then every
+proper nonempty subfamily of `s` has a core `(2R + 1)`-near a core outside it: along a chain in
+the component from a core of the subfamily to a core outside it, two touching cells are anchored
+on the two sides. -/
+theorem IsAnchored.cut {R : ℕ} {Cs Y : Set (ι → ℤ)} (hY : IsAnchored R Cs Y) {k : ι → ℤ}
+    (hk : k ∈ Y) {I : Type*} [DecidableEq I] (s : Finset I) (C : I → Set (ι → ℤ))
+    (hC : Cs ∩ cellComponent Y k = ⋃ a ∈ s, C a) (hne : ∀ a ∈ s, (C a).Nonempty)
+    (S : Finset I) (hSs : S ⊆ s) (hSne : S.Nonempty) (hSneq : S ≠ s) :
+    ∃ a ∈ S, ∃ b ∈ s \ S, CellsNear (2 * R + 1) (C a) (C b) := by
+  -- the cells of the component anchored to the subfamily, and to the rest
+  have hcover : ∀ x ∈ cellComponent Y k,
+      (∃ a ∈ S, ∃ c ∈ C a, ∀ ν, |x ν - c ν| ≤ R) ∨
+        ∃ b ∈ s \ S, ∃ c ∈ C b, ∀ ν, |x ν - c ν| ≤ R := by
+    intro x hx
+    obtain ⟨c, hc, hd, hch⟩ := hY x (CellChain.mem hk hx)
+    have hcK : c ∈ Cs ∩ cellComponent Y k := ⟨hc, CellChain.trans hx hch⟩
+    rw [hC] at hcK
+    obtain ⟨a, ha, hca⟩ := Set.mem_iUnion₂.1 hcK
+    by_cases haS : a ∈ S
+    · exact Or.inl ⟨a, haS, c, hca, hd⟩
+    · exact Or.inr ⟨a, Finset.mem_sdiff.2 ⟨ha, haS⟩, c, hca, hd⟩
+  have hcore : ∀ a ∈ s, ∀ c ∈ C a, c ∈ cellComponent Y k := fun a ha c hc ↦
+    (hC.symm ▸ Set.mem_iUnion₂.2 ⟨a, ha, hc⟩ : c ∈ Cs ∩ cellComponent Y k).2
+  obtain ⟨a₀, ha₀⟩ := hSne
+  obtain ⟨c₀, hc₀⟩ := hne a₀ (hSs ha₀)
+  obtain ⟨b₀, hb₀s, hb₀S⟩ := Finset.exists_of_ssubset (Finset.ssubset_iff_subset_ne.2 ⟨hSs, hSneq⟩)
+  obtain ⟨d₀, hd₀⟩ := hne b₀ hb₀s
+  have hc₀K := hcore a₀ (hSs ha₀) c₀ hc₀
+  have hd₀K := hcore b₀ hb₀s d₀ hd₀
+  have hchain : CellChain Y c₀ d₀ := (CellChain.symm hc₀K).trans hd₀K
+  -- along the chain from `c₀`, the first cell anchored outside gives a near pair
+  have key : ∀ y, CellChain Y c₀ y →
+      (∃ b ∈ s \ S, ∃ c ∈ C b, ∀ ν, |y ν - c ν| ≤ R) →
+        ∃ a ∈ S, ∃ b ∈ s \ S, CellsNear (2 * R + 1) (C a) (C b) := by
+    intro y hy
+    induction hy with
+    | refl =>
+      rintro ⟨b, hb, c, hc, hcd⟩
+      refine ⟨a₀, ha₀, b, hb, c₀, hc₀, c, hc, fun ν ↦ (hcd ν).trans ?_⟩
+      push_cast; omega
+    | tail hxb hbc ih =>
+      rintro ⟨b', hb', c₂, hc₂, hd₂⟩
+      rcases hcover _ (hc₀K.trans hxb) with ⟨a, ha, c₁, hc₁, hd₁⟩ | hT
+      · refine ⟨a, ha, b', hb', c₁, hc₁, c₂, hc₂, fun ν ↦ ?_⟩
+        have h1 := hd₁ ν
+        have h2 := hd₂ ν
+        have h3 := hbc.2.2 ν
+        rw [abs_le] at h1 h2 h3 ⊢
+        push_cast
+        constructor <;> omega
+      · exact ih hT
+  exact key d₀ hchain ⟨b₀, Finset.mem_sdiff.2 ⟨hb₀s, hb₀S⟩, d₀, hd₀, fun ν ↦ by simp⟩
+
+/-- **The cores-and-connectors inequality** ((b-iii) of [CA] III Prop
+`9.2:prop-prepayment-induction`): let the region `Y` be `R`-anchored at `Cs`, `k ∈ Y`, and let
+the anchor cells in the component of `k` be the union of the nonempty finite cores `C a` of the
+constituents `a ∈ s`. Then the core `⋃ C a` has
+`d′(⋃ C a) ≤ ∑_a d′(C a) + (#s - 1) √d (2R + 2)`; for `R = 109` the connector cost is
+`σ = 220 √d`. -/
+theorem cellLinearSize_core_le [Fintype ι] [DecidableEq ι] {R : ℕ} {Cs Y : Set (ι → ℤ)}
+    (hY : IsAnchored R Cs Y) {k : ι → ℤ} (hk : k ∈ Y) {I : Type*} [DecidableEq I]
+    (s : Finset I) (C : I → Finset (ι → ℤ))
+    (hC : Cs ∩ cellComponent Y k = ⋃ a ∈ s, (C a : Set (ι → ℤ)))
+    (hne : ∀ a ∈ s, (C a).Nonempty) (hs : s.Nonempty) :
+    cellLinearSize (s.biUnion C) ≤ ∑ a ∈ s, cellLinearSize (C a) +
+      ((s.card - 1 : ℕ) : ENNReal) * ENNReal.ofReal (√(Fintype.card ι) * (2 * R + 2)) := by
+  have h := cellLinearSize_biUnion_le_of_cut s C (ρ := 2 * R + 1) hs fun S hSs hSne hSneq ↦
+    hY.cut hk s (fun a ↦ (C a : Set (ι → ℤ))) hC (fun a ha ↦ Finset.coe_nonempty.2 (hne a ha))
+      S hSs hSne hSneq
+  have e : ((2 * R + 1 : ℕ) : ℝ) + 1 = 2 * R + 2 := by push_cast; ring
+  rwa [e] at h
 
 end LatticeGauge.LargeField
