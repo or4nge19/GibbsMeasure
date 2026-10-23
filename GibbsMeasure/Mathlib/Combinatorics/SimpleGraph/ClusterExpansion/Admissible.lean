@@ -23,7 +23,9 @@ their connected components. Here the families are restricted by an **admissibili
 
 Then `∑_{D admissible} W D` is the partition function of the gas of block sets, incompatible when
 they touch, with the activities `admissibleActivity A W Y = ∑ W C` over the admissible connected
-families `C` with union `Y` (`sum_admissible_eq_indepPartitionFunction`). Under the
+families `C` with union `Y` (`sum_admissible_eq_indepPartitionFunction`). A product bound on the
+weights of the admissible families gives the activity bound
+`‖admissibleActivity Y‖ ≤ 2 q c₁ e^{-(κ₁ - 3/2) d Y}` (`norm_admissibleActivity_le`). Under the
 Kotecký–Preiss bound `‖admissibleActivity Y‖ ≤ ε e^{-κ size Y}` on connected block sets the sum is
 the exponential of the local cluster sums (`sum_admissible_eq_cexp_sum_localClusterSum`), whose
 weighted bound is the carrier's `sum_norm_localClusterSum_overlapGraph_mul_exp_le`.
@@ -270,6 +272,57 @@ theorem sum_fiber_admissible [Fintype T] (hne : ∀ t, (sup t).Nonempty) {R : Ty
       exact (hW C D' (noContact_of_subset C D' hCsub (mem_fiber.1 hD').1 hYt) hCA hD'A).symm
 
 end Mayer
+
+/-- **The activity bound for admissible families** (the mechanism of CMP 122 (1989) 355,
+(1.92)–(1.97)): if every admissible family obeys the product bound
+`‖W C‖ ≤ ∏_{t ∈ C} ρ t e^{-κ₁ d (sup t)}`, the weights `ρ ≥ 0` through every block sum to at most
+`q₀`, `d` is subadditive along connected families up to `c` per added term, `q = q₀ e^{κ₁ c}` has
+`q c₁ ≤ 1/2`, and `#Y ≤ c₁ (1 + d Y)`, `d Y ≥ 0`, then
+`‖admissibleActivity Y‖ ≤ 2 q c₁ e^{-(κ₁ - 3/2) d Y}`. -/
+theorem norm_admissibleActivity_le [Fintype T] [DecidableEq T] (hne : ∀ t, (sup t).Nonempty)
+    (d : Finset B → ℝ) {ρ : T → ℝ} (hρ : ∀ t, 0 ≤ ρ t) {κ₁ c q₀ c₁ : ℝ} (hκ₁ : 0 ≤ κ₁)
+    (hc : 0 ≤ c) (hq₀ : 0 ≤ q₀) (hc₁ : 0 ≤ c₁) {A : Finset T → Prop} [DecidablePred A]
+    {W : Finset T → ℂ}
+    (hWb : ∀ C, A C → ‖W C‖ ≤ ∏ t ∈ C, (ρ t * Real.exp (-κ₁ * d (sup t))))
+    (hG2 : ∀ b, ∑ t with b ∈ sup t, ρ t ≤ q₀)
+    (hG3 : ∀ C : Finset T, ((H.overlapGraph.clusterGraph sup).induce (C : Set T)).Connected →
+      d (C.biUnion sup) ≤ ∑ t ∈ C, d (sup t) + c * (#C - 1))
+    (hq : q₀ * Real.exp (κ₁ * c) * c₁ ≤ 1 / 2) {Y : Finset B} (hd : 0 ≤ d Y)
+    (hG1 : (#Y : ℝ) ≤ c₁ * (1 + d Y)) :
+    ‖H.admissibleActivity sup A W Y‖ ≤
+      2 * (q₀ * Real.exp (κ₁ * c)) * c₁ * Real.exp (-(κ₁ - 3 / 2) * d Y) := by
+  classical
+  have hr0 : ∀ t, 0 ≤ ρ t * Real.exp (κ₁ * c) := fun t => mul_nonneg (hρ t) (Real.exp_pos _).le
+  have hpre : 0 ≤ Real.exp (-κ₁ * d Y) * Real.exp (-κ₁ * c) := by positivity
+  have hreal := Mayer.exp_mul_exp_mul_exp_sub_one_le (q := q₀ * Real.exp (κ₁ * c)) (c₁ := c₁)
+    (κ₁ := κ₁) (c := c) (D := d Y) (n := #Y) (by positivity) hc₁ hκ₁ hc hd (Nat.cast_nonneg _) hq
+    hG1
+  unfold admissibleActivity
+  refine (norm_sum_le _ _).trans ((sum_le_sum (g := fun C => Real.exp (-κ₁ * d Y) *
+    Real.exp (-κ₁ * c) * ∏ t ∈ C, (ρ t * Real.exp (κ₁ * c))) fun C hC => ?_).trans ?_)
+  · obtain ⟨hC, hCA⟩ := mem_filter.1 hC
+    obtain ⟨hconn, hCY⟩ := (mem_filter.1 hC).2
+    have := Mayer.prod_mul_exp_neg_le d hρ hκ₁ (hG3 C hconn)
+    rw [hCY] at this
+    exact (hWb C hCA).trans this
+  rw [← mul_sum]
+  refine (mul_le_mul_of_nonneg_left ?_ hpre).trans hreal
+  refine (sum_le_sum_of_subset_of_nonneg (t := ((univ : Finset T).filter
+    fun t => sup t ⊆ Y).powerset.erase ∅) (fun C hC => ?_)
+    fun _ _ _ => prod_nonneg fun t _ => hr0 t).trans
+    ((Mayer.sum_powerset_erase_empty_prod_le _ hr0 _).trans ?_)
+  · obtain ⟨hC, -⟩ := mem_filter.1 hC
+    obtain ⟨hconn, hCY⟩ := (mem_filter.1 hC).2
+    refine mem_erase.2 ⟨fun h0 => ?_, mem_powerset.2 fun t ht => mem_filter.2
+      ⟨mem_univ _, hCY ▸ subset_biUnion_of_mem sup ht⟩⟩
+    obtain ⟨t, ht⟩ := (Mayer.connected_iff_reach.1 hconn).1
+    rw [h0] at ht
+    exact notMem_empty t ht
+  · have h := Mayer.sum_filter_subset_le hne hr0 (q₀ := q₀ * Real.exp (κ₁ * c))
+      (fun b => by
+        rw [← sum_mul]
+        exact mul_le_mul_of_nonneg_right (hG2 b) (Real.exp_pos _).le) Y
+    linarith [Real.exp_le_exp.mpr h]
 
 /-- **The Mayer decomposition of a sum over admissible families** (CMP 122 (1989) 355,
 (1.90)–(1.91)). For terms with nonempty supports, a local admissibility predicate `A` and a family
