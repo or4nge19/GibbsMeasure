@@ -426,7 +426,7 @@ theorem dist_le_of_mem_unitCube_of_abs_sub_le [Fintype ι] {a b : ι → ℤ} {�
 
 /-- **Joining two near sets of cells** costs one segment: if `A` and `B` are `ρ`-near,
 `d′(A ∪ B) ≤ d′(A) + d′(B) + √d (ρ + 1)`. -/
-theorem cellLinearSize_union_le_of_near [Fintype ι] [DecidableEq ι] {A B : Finset (ι → ℤ)}
+theorem cellLinearSize_union_le_of_near [Fintype ι] {A B : Finset (ι → ℤ)}
     {ρ : ℕ} (h : CellsNear ρ (A : Set (ι → ℤ)) (B : Set (ι → ℤ))) :
     cellLinearSize (A ∪ B) ≤ cellLinearSize A + cellLinearSize B +
       ENNReal.ofReal (√(Fintype.card ι) * (ρ + 1)) := by
@@ -446,7 +446,7 @@ theorem cellLinearSize_union_le_of_near [Fintype ι] [DecidableEq ι] {A B : Fin
 /-- **Joining a family of sets of cells along cuts** ((b-iii), RS1 connectors): if every proper
 nonempty subfamily of `s` has a member `ρ`-near a member outside it, then
 `d′(⋃_{a ∈ s} C a) ≤ ∑_a d′(C a) + (#s - 1) √d (ρ + 1)`. -/
-theorem cellLinearSize_biUnion_le_of_cut [Fintype ι] [DecidableEq ι] {I : Type*} [DecidableEq I]
+theorem cellLinearSize_biUnion_le_of_cut [Fintype ι] {I : Type*} [DecidableEq I]
     (s : Finset I) (C : I → Finset (ι → ℤ)) {ρ : ℕ} (hs : s.Nonempty)
     (hcut : ∀ S ⊆ s, S.Nonempty → S ≠ s →
       ∃ a ∈ S, ∃ b ∈ s \ S, CellsNear ρ (C a : Set (ι → ℤ)) (C b : Set (ι → ℤ))) :
@@ -557,7 +557,7 @@ the anchor cells in the component of `k` be the union of the nonempty finite cor
 constituents `a ∈ s`. Then the core `⋃ C a` has
 `d′(⋃ C a) ≤ ∑_a d′(C a) + (#s - 1) √d (2R + 2)`; for `R = 109` the connector cost is
 `σ = 220 √d`. -/
-theorem cellLinearSize_core_le [Fintype ι] [DecidableEq ι] {R : ℕ} {Cs Y : Set (ι → ℤ)}
+theorem cellLinearSize_core_le [Fintype ι] {R : ℕ} {Cs Y : Set (ι → ℤ)}
     (hY : IsAnchored R Cs Y) {k : ι → ℤ} (hk : k ∈ Y) {I : Type*} [DecidableEq I]
     (s : Finset I) (C : I → Finset (ι → ℤ))
     (hC : Cs ∩ cellComponent Y k = ⋃ a ∈ s, (C a : Set (ι → ℤ)))
