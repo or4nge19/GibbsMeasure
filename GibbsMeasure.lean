@@ -1074,3 +1074,6 @@ public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreen
 public import GibbsMeasure.Model.LatticeGauge.CellPathAverage
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleCoarse
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauCentre
+public import GibbsMeasure.Model.SlabBerezin
+public import GibbsMeasure.Model.AbelianGauge.SlabChamber
+public import GibbsMeasure.Model.AbelianGauge.SlabKernelBound
