@@ -572,4 +572,223 @@ theorem norm_integral_trace_pow_le_prod_fold (hr : 0 < r)
 
 end Fold
 
+/-! ### Covariance: the translation rule -/
+
+section Covariance
+
+variable {Y : Type*} [AddCommGroup Y] [Fintype Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+  {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J]
+
+/-- Counting measure is invariant under every measurable equivalence. -/
+theorem measurePreserving_count_measurableEquiv {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (g : α ≃ᵐ α) :
+    MeasurePreserving g Measure.count Measure.count := by
+  have hle : ∀ h : α ≃ᵐ α, (Measure.count : Measure α).map h ≤ Measure.count := fun h ↦
+    h.injective.map_count_le h.measurable
+  refine ⟨g.measurable, le_antisymm (hle g) ?_⟩
+  calc (Measure.count : Measure α) = (Measure.count.map g.symm).map g := by
+        rw [Measure.map_map g.measurable g.symm.measurable, g.self_comp_symm, Measure.map_id]
+    _ ≤ Measure.count.map g := Measure.map_mono (hle g.symm) g.measurable
+
+omit [MeasurableSpace J] [MeasurableSingletonClass J] in
+/-- **Covariance of the slab kernel**: if a measure-preserving relabeling `Φ` of the interior
+variables and a relabeling `φ` of the mirror slices carry the closed slabs to the closed slabs,
+with the slab data transformed by `ψ`, then the slab kernel of `G ∘ ψ` with the modes relabeled by
+`π` is the relabeled slab kernel of `G`. -/
+theorem slabKernel_covariant (φ : Configuration e' r 1 → Configuration e' r 1)
+    (Φ : SlabVar e' r L ≃ᵐ SlabVar e' r L) (hΦ : MeasurePreserving Φ (slabMeasure e' r L)
+      (slabMeasure e' r L)) (ψ : SlabData e' r L → SlabData e' r L)
+    (hcl : ∀ x w x', IsClosedSlab e' r (φ x) (Φ w) (φ x') ↔ IsClosedSlab e' r x w x')
+    (hdata : ∀ x w x', slabData (φ x) (Φ w) (φ x') = ψ (slabData x w x')) (π : J → J)
+    (G : SlabData e' r L → Matrix J J ℂ)
+    (p : (Configuration e' r 1 × J) × (Configuration e' r 1 × J)) :
+    slabKernel (fun D ↦ (G (ψ D)).submatrix π π) p =
+      slabKernel G ((φ p.1.1, π p.1.2), (φ p.2.1, π p.2.2)) := by
+  rw [slabKernel, slabKernel]
+  conv_rhs => rw [← hΦ.integral_comp Φ.measurableEmbedding]
+  refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
+  dsimp only
+  by_cases hw : IsClosedSlab e' r p.2.1 w p.1.1
+  · rw [indicator_of_mem (show w ∈ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_mem (show Φ w ∈ {w | IsClosedSlab e' r (φ p.2.1) w (φ p.1.1)} from
+        (hcl _ _ _).2 hw), hdata]
+    rfl
+  · rw [indicator_of_notMem (show w ∉ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_notMem (show Φ w ∉ {w | IsClosedSlab e' r (φ p.2.1) w (φ p.1.1)} from
+        fun h ↦ hw ((hcl _ _ _).1 h))]
+
+omit [MeasurableSpace J] [MeasurableSingletonClass J] in
+/-- The absolute slab kernel transforms in the same way. -/
+theorem slabAbsKernel_covariant (φ : Configuration e' r 1 → Configuration e' r 1)
+    (Φ : SlabVar e' r L ≃ᵐ SlabVar e' r L) (hΦ : MeasurePreserving Φ (slabMeasure e' r L)
+      (slabMeasure e' r L)) (ψ : SlabData e' r L → SlabData e' r L)
+    (hcl : ∀ x w x', IsClosedSlab e' r (φ x) (Φ w) (φ x') ↔ IsClosedSlab e' r x w x')
+    (hdata : ∀ x w x', slabData (φ x) (Φ w) (φ x') = ψ (slabData x w x')) (π : J → J)
+    (G : SlabData e' r L → Matrix J J ℂ)
+    (p : (Configuration e' r 1 × J) × (Configuration e' r 1 × J)) :
+    slabAbsKernel (fun D ↦ (G (ψ D)).submatrix π π) p =
+      slabAbsKernel G ((φ p.1.1, π p.1.2), (φ p.2.1, π p.2.2)) := by
+  rw [slabAbsKernel, slabAbsKernel]
+  conv_rhs => rw [← hΦ.lintegral_comp_emb Φ.measurableEmbedding]
+  refine lintegral_congr fun w ↦ ?_
+  dsimp only
+  by_cases hw : IsClosedSlab e' r p.2.1 w p.1.1
+  · rw [indicator_of_mem (show w ∈ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_mem (show Φ w ∈ {w | IsClosedSlab e' r (φ p.2.1) w (φ p.1.1)} from
+        (hcl _ _ _).2 hw), hdata]
+    rfl
+  · rw [indicator_of_notMem (show w ∉ {w | IsClosedSlab e' r p.2.1 w p.1.1} from hw),
+      indicator_of_notMem (show Φ w ∉ {w | IsClosedSlab e' r (φ p.2.1) w (φ p.1.1)} from
+        fun h ↦ hw ((hcl _ _ _).1 h))]
+
+/-- A permutation of a finite measurable space with measurable singletons is measurable. -/
+def measurableEquivOfFinite [Finite J] (π : J ≃ J) : J ≃ᵐ J where
+  toEquiv := π
+  measurable_toFun := measurable_of_finite _
+  measurable_invFun := measurable_of_finite _
+
+/-- **The relabeling of the mirror space** `(x, I) ↦ (φ x, π I)`. -/
+def mirrorEquiv [Finite J] (φ : Configuration e' r 1 ≃ᵐ Configuration e' r 1) (π : J ≃ J) :
+    Configuration e' r 1 × J ≃ᵐ Configuration e' r 1 × J :=
+  φ.prodCongr (measurableEquivOfFinite π)
+
+theorem measurePreserving_mirrorEquiv [Finite J] (hr : 0 < r)
+    (φ : Configuration e' r 1 ≃ᵐ Configuration e' r 1) (hφ : MeasurePreserving φ volume volume)
+    (π : J ≃ J) :
+    MeasurePreserving (mirrorEquiv φ π) (sliceMeasure e' r 1 J) (sliceMeasure e' r 1 J) := by
+  have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
+  exact hφ.prod (measurePreserving_count_measurableEquiv (measurableEquivOfFinite π))
+
+/-- **The translation rule** ([LP] `eq:slab-operator-rules`, coordinate case, in the form of a
+general covariance): if a measure-preserving relabeling `φ` of the slices and `Φ` of the interior
+variables carry the closed slabs to the closed slabs with the slab data transformed by `ψ`, then
+`𝔖[(G ∘ ψ)_{π π}] = V 𝔖[G] V⁻¹`, `V f = f ∘ (φ × π)` the unitary relabeling of the mirror space. -/
+theorem slabOp_covariant [Finite J] (hr : 0 < r)
+    (φ : Configuration e' r 1 ≃ᵐ Configuration e' r 1) (hφ : MeasurePreserving φ volume volume)
+    (Φ : SlabVar e' r L ≃ᵐ SlabVar e' r L) (hΦ : MeasurePreserving Φ (slabMeasure e' r L)
+      (slabMeasure e' r L)) {ψ : SlabData e' r L → SlabData e' r L} (hψ : Measurable ψ)
+    (hcl : ∀ x w x', IsClosedSlab e' r (φ x) (Φ w) (φ x') ↔ IsClosedSlab e' r x w x')
+    (hdata : ∀ x w x', slabData (φ x) (Φ w) (φ x') = ψ (slabData x w x')) (π : J ≃ J)
+    {G : SlabData e' r L → Matrix J J ℂ} (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ⊤) :
+    slabOp (fun D ↦ (G (ψ D)).submatrix π π) =
+      (Lp.compMeasurePreservingₗᵢ ℂ (mirrorEquiv φ π)
+        (measurePreserving_mirrorEquiv hr φ hφ π)).toContinuousLinearMap ∘L slabOp G ∘L
+      (Lp.compMeasurePreservingₗᵢ ℂ (mirrorEquiv φ π).symm
+        (measurePreserving_mirrorEquiv hr φ hφ π).symm).toContinuousLinearMap := by
+  have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
+  have hg := measurePreserving_mirrorEquiv hr φ hφ π
+  have hG' : ∀ i j, Measurable fun D ↦ (G (ψ D)).submatrix π π i j := fun i j ↦
+    (hG (π i) (π j)).comp hψ
+  have h2' : ∫⁻ p, slabAbsKernel (fun D ↦ (G (ψ D)).submatrix π π) p ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
+    simp only [slabAbsKernel_covariant φ Φ hΦ ψ hcl hdata π G]
+    have h := (hg.prod hg).lintegral_comp_emb
+      ((mirrorEquiv φ π).prodCongr (mirrorEquiv φ π)).measurableEmbedding
+      (fun p ↦ slabAbsKernel G p ^ 2)
+    change ∫⁻ p, slabAbsKernel G (Prod.map (mirrorEquiv φ π) (mirrorEquiv φ π) p) ^ 2
+      ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤
+    rw [h]
+    exact h2
+  refine HasL2Kernel.unique (hasL2Kernel_slabOp hr hG' h2') ?_
+  have hk := (hasL2Kernel_slabOp hr hG h2).conj_measurePreserving (mirrorEquiv φ π) hg
+  convert hk using 1
+  funext p
+  exact slabKernel_covariant φ Φ hΦ ψ hcl hdata π G p
+
+end Covariance
+
+/-! ### Spatial translations of slabs -/
+
+section Translation
+
+variable {Y : Type*} [AddCommGroup Y] [Fintype Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+
+omit [Fintype Y] in
+/-- The box representative lies in the box `[0, r)^{cells}`. -/
+theorem boxRep_fst_mem (hr : 0 < r) {k : ℕ} (c : Configuration e' r k)
+    (b : CubicalCell Y (Fin n) k) :
+    (boxRep e' r k c).1 b ∈ Ico 0 r := by
+  rw [boxRep, Prod.fst_add, integerShift_apply, Pi.add_apply]
+  simp only [boxShift, Int.cast_neg, mul_neg]
+  have h := Int.fract_nonneg (c.out.1 b / r)
+  have h' := Int.fract_lt_one (c.out.1 b / r)
+  have hf : c.out.1 b + -(r * (⌊c.out.1 b / r⌋ : ℝ)) = r * Int.fract (c.out.1 b / r) := by
+    rw [Int.fract, mul_sub, mul_div_cancel₀ _ hr.ne']
+    ring
+  rw [hf]
+  exact ⟨mul_nonneg hr.le h, by nlinarith⟩
+
+omit [Fintype Y] in
+/-- **The box representative of a translate is the translated box representative.** -/
+theorem boxRep_translate (hr : 0 < r) {k : ℕ} (a : Y) (c : Configuration e' r k) :
+    boxRep e' r k (translate e' r k a c) = translateRep e' k a (boxRep e' r k c) := by
+  conv_lhs => rw [← mk_boxRep c, translate_mk]
+  exact boxRep_mk_of_mem hr (fun b _ ↦ boxRep_fst_mem hr c _) _
+
+/-- The translate `u ∘ τ_a` of a function on the cells of `Y`. -/
+def cellShift (a : Y) {k : ℕ} {β : Type*} (u : CubicalCell Y (Fin n) k → β) :
+    CubicalCell Y (Fin n) k → β :=
+  fun c ↦ u ⟨c.site + a, c.dirs⟩
+
+omit [Fintype Y] in
+theorem cellShift_cellShift_neg (a : Y) {k : ℕ} {β : Type*} (u : CubicalCell Y (Fin n) k → β) :
+    cellShift a (cellShift (-a) u) = u := by
+  funext c
+  simp [cellShift]
+
+omit [Fintype Y] in
+theorem cellShift_neg_cellShift (a : Y) {k : ℕ} {β : Type*} (u : CubicalCell Y (Fin n) k → β) :
+    cellShift (-a) (cellShift a u) = u := by
+  funext c
+  simp [cellShift]
+
+omit [Fintype Y] in
+theorem coboundary_cellShift {R : Type*} [CommRing R] (a : Y) {k : ℕ}
+    (u : CubicalCell Y (Fin n) k → R) :
+    coboundary e' k (cellShift a u) = cellShift a (coboundary e' k u) :=
+  coboundary_translate a u
+
+omit [Fintype Y] in
+theorem translate_neg_translate (a : Y) {k : ℕ} (c : Configuration e' r k) :
+    translate e' r k (-a) (translate e' r k a c) = c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H q =>
+    rw [translate_mk, translate_mk, ← translateRep_symm, AddEquiv.symm_apply_apply]
+
+omit [Fintype Y] in
+theorem translate_translate_neg (a : Y) {k : ℕ} (c : Configuration e' r k) :
+    translate e' r k a (translate e' r k (-a) c) = c := by
+  simpa using translate_neg_translate (-a) c
+
+omit [Fintype Y] in
+/-- **The electric field of a translated step is the translated electric field.** -/
+theorem stepField_translate (hr : 0 < r) (a : Y) (x x' : Configuration e' r 1)
+    (a₀ : CubicalCell Y (Fin n) 0 → ℝ) (k : CubicalCell Y (Fin n) 1 → ℤ) :
+    stepField e' r (translate e' r 1 a x) (translate e' r 1 a x') (cellShift a a₀)
+        (cellShift a k) = cellShift a (stepField e' r x x' a₀ k) := by
+  funext b
+  simp only [stepField, coboundary_cellShift, boxRep_translate hr, translateRep_apply]
+  rfl
+
+omit [Fintype Y] in
+/-- **A translated step is closed if and only if the step is.** -/
+theorem isStep_translate_iff (hr : 0 < r) (a : Y) (x x' : Configuration e' r 1)
+    (k : CubicalCell Y (Fin n) 1 → ℤ) :
+    IsStep e' r (translate e' r 1 a x) (translate e' r 1 a x') (cellShift a k) ↔
+      IsStep e' r x x' k := by
+  simp only [IsStep, boxRep_translate hr, translateRep_apply, coboundary_cellShift]
+  constructor
+  · intro h
+    funext c
+    have := congrFun h ⟨c.site + -a, c.dirs⟩
+    simpa [cellShift] using this
+  · intro h
+    funext c
+    have := congrFun h ⟨c.site + a, c.dirs⟩
+    simpa [cellShift] using this
+
+end Translation
+
 end AbelianGauge
