@@ -18,7 +18,7 @@ symmetries of the coarse lattice.
 permutation of the axes and `s` a translation, are the affine signed permutations
 `g : AffineSignedPerm ι` (`g • x = s + r x`, `r = g.right`, `s` the translation part). They act on
 the coarse links by `linkMap`; the image of a link under `g` is the translate by `s` of its image
-under `r` (`linkMap_affineSignedPerm`).
+under `r` (`linkMap_affineSignedPerm`, in `WilsonSymmetry.lean`).
 
 **Theorem** (`IsBackgroundFieldChart.polarization_affineSignedPerm`). Let `E` be a functional of
 the fine field, analytic at `0`, invariant near `0` under the fine translation by `L s`, and on the
@@ -47,42 +47,6 @@ open Filter Topology
 namespace LatticeGauge
 
 variable {ι : Type*}
-
-/-! ### The links under a lattice symmetry -/
-
-section Link
-
-variable [DecidableEq ι] {R : Type*} [Ring R]
-
-/-- **The image of a link under `x ↦ r x + s` is the translate by `s` of its image under `r`.** -/
-theorem linkMap_affineSignedPerm (g : AffineSignedPerm ι) (c : LatticeLink (ι → R) ι) :
-    linkMap (fun i ↦ (Pi.single i 1 : ι → R)) (MulAction.toPerm g) g.right.right
-        (fun i ↦ g.right.left (g.right.right i)) c =
-      ⟨(linkMap (fun i ↦ (Pi.single i 1 : ι → R))
-          (MulAction.toPerm (SemidirectProduct.inr g.right : AffineSignedPerm ι)) g.right.right
-          (fun i ↦ g.right.left (g.right.right i)) c).site +
-          fun i ↦ (AffineSignedPerm.translationPart g i : R),
-        (linkMap (fun i ↦ (Pi.single i 1 : ι → R))
-          (MulAction.toPerm (SemidirectProduct.inr g.right : AffineSignedPerm ι)) g.right.right
-          (fun i ↦ g.right.left (g.right.right i)) c).dir⟩ := by
-  simp only [linkMap_apply, edgeLink, MulAction.toPerm_apply, AffineSignedPerm.inr_smul]
-  simp only [AffineSignedPerm.smul_def]
-  split_ifs <;> congr 1
-  · exact add_comm _ _
-  · exact (add_sub_assoc _ _ _).trans (add_comm _ _)
-
-/-- **The image of a link under a signed permutation `r`**: the link at the image of its base
-point along the image direction, moved back one step along that direction when `r` reverses it. -/
-theorem linkMap_inr (r : SignedPerm ι) (c : LatticeLink (ι → R) ι) :
-    linkMap (fun i ↦ (Pi.single i 1 : ι → R))
-        (MulAction.toPerm (SemidirectProduct.inr r : AffineSignedPerm ι)) r.right
-        (fun i ↦ r.left (r.right i)) c =
-      ⟨r • c.site - if r.left (r.right c.dir) = 1 then 0 else Pi.single (r.right c.dir) 1,
-        r.right c.dir⟩ := by
-  simp only [linkMap_apply, edgeLink, MulAction.toPerm_apply, AffineSignedPerm.inr_smul]
-  split_ifs <;> simp
-
-end Link
 
 /-! ### The polarisation tensor under the lattice symmetries -/
 

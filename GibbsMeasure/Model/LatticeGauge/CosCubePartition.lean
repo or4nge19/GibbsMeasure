@@ -26,7 +26,8 @@ unity, `∑_c h_c(x)² = 1` (`sum_cosCubePartition_sq_eq_one`), the hypothesis o
 identity (`Parametrix.mul_sum_eq_one_sub`). The cutoff `h_c` vanishes at distance at least
 `3s/4` from the corner in some direction (`cosCubePartition_eq_zero_of_le`), changes by at most
 `#ι π d / s` over distance `d` (`abs_cosCubePartition_sub_le`), and at most `2^#ι` corners have a
-cutoff not vanishing within `s/4` of a site (`exists_card_le_cosCubePartition_eq_zero`).
+cutoff not vanishing within `s/4` of a site (`exists_card_le_cosCubePartition_eq_zero`). The
+neighbouring corners `□^{~1}` of a corner number at most `3^#ι` (`card_cubeNeighbours_le`).
 
 ## References
 
@@ -280,6 +281,23 @@ theorem exists_card_le_cosCubePartition_eq_zero [NeZero n] {s N : ℕ}
       exact_mod_cast circleDist_sub_le (x μ) (y μ) (cubeCorner s n (c μ))
     have hfar' : (s : ℝ) ≤ circleDist (x μ - cubeCorner s n (c μ)) := by exact_mod_cast hfar
     linarith [hy μ]
+
+/-- **The neighbouring corners** `□^{~1}` of the corner `k`: those within one step in every
+direction (FBM1 §4.1, the cubes weakened along a walk through `k`). -/
+def cubeNeighbours [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) : Finset (ι → ZMod N) :=
+  Fintype.piFinset fun μ ↦ {k μ - 1, k μ, k μ + 1}
+
+/-- **At most `3^d` neighbouring corners.** -/
+theorem card_cubeNeighbours_le [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) :
+    #(cubeNeighbours k) ≤ 3 ^ Fintype.card ι := by
+  rw [cubeNeighbours, Fintype.card_piFinset]
+  calc ∏ μ, #({k μ - 1, k μ, k μ + 1} : Finset (ZMod N)) ≤ ∏ _μ : ι, 3 :=
+        prod_le_prod fun μ _ ↦ card_le_three
+    _ = 3 ^ Fintype.card ι := by rw [prod_const, card_univ]
+
+theorem self_mem_cubeNeighbours [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) :
+    k ∈ cubeNeighbours k := by
+  simp [cubeNeighbours, Fintype.mem_piFinset]
 
 end Torus
 

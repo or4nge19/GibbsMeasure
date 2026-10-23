@@ -24,8 +24,9 @@ constraint with a chart `Φc` with a local left inverse, carries the kernel cond
 `f′(x) = 0` on `ker g′(x)` from `x` to `Φ x`.
 
 **Traceless and Hermitian data.** Near the flat field the link chart
-`-i log (exp (i a) exp (i z) exp (-i a'))` of traceless data is traceless
-(`eventually_trace_linkChart`: the determinant is `1`, `Matrix.det_exp`), and that of Hermitian
+`-i log (exp (i a) exp (i z) exp (-i a'))` has trace `tr a + tr z - tr a'`
+(`eventually_trace_linkChart_eq_add`, by `Matrix.det_exp` and continuity), so that of traceless
+data is traceless (`eventually_trace_linkChart`), and that of Hermitian
 data is Hermitian (`eventually_star_linkChart`: the product is unitary); so are the gauge charts
 of fields (`eventually_gaugeChart_mem_tracelessFields`,
 `eventually_coarseGaugeChart_mem_tracelessFields`, `eventually_fieldStar_coarseGaugeChart`). The
@@ -160,17 +161,73 @@ section Traceless
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- **The link chart of traceless data is traceless** near the flat field:
-`exp (i a) exp (i z) exp (-i a')` has determinant `1` (`Matrix.det_exp`), so its local logarithm
-is traceless (`eventually_trace_localLog_eq_zero`). -/
+/-- **The trace of the link chart is additive** near the flat field:
+`tr (-i log (e^{ia} e^{iz} e^{-ia′})) = tr a + tr z - tr a′` for `n × n` matrices near `0`. Both
+sides have the same `exp (i ·)`, by Lie's formula `det (exp X) = exp (tr X)` (`Matrix.det_exp`),
+so they differ by `2π ℤ`, and by `0` near `0` by continuity. -/
+theorem eventually_trace_linkChart_eq_add :
+    ∀ᶠ p : Matrix n n ℂ × Matrix n n ℂ × Matrix n n ℂ in 𝓝 0,
+      (linkChart p.1 p.2.1 p.2.2).trace = p.1.trace + p.2.1.trace - p.2.2.trace := by
+  set f : Matrix n n ℂ × Matrix n n ℂ × Matrix n n ℂ → ℂ := fun p ↦
+    (linkChart p.1 p.2.1 p.2.2).trace - (p.1.trace + p.2.1.trace - p.2.2.trace) with hf
+  have hfc : ContinuousAt f 0 := by
+    have h1 : ContinuousAt (fun p : Matrix n n ℂ × Matrix n n ℂ × Matrix n n ℂ ↦
+        linkChart p.1 p.2.1 p.2.2) 0 := analyticAt_linkChart.continuousAt
+    have h2 : Continuous (fun M : Matrix n n ℂ ↦ M.trace) :=
+      (Matrix.traceLinearMap n ℂ ℂ).continuous_of_finiteDimensional
+    refine (h2.continuousAt.comp h1).sub ?_
+    exact ((h2.comp continuous_fst).add (h2.comp (continuous_fst.comp continuous_snd))).sub
+      (h2.comp (continuous_snd.comp continuous_snd)) |>.continuousAt
+  have hf0 : f 0 = 0 := by
+    simp [hf, linkChart_self_zero]
+  have hsmall : ∀ᶠ p in 𝓝 (0 : Matrix n n ℂ × Matrix n n ℂ × Matrix n n ℂ),
+      ‖f p‖ < 2 * Real.pi := by
+    have h2π : ‖f 0‖ < 2 * Real.pi := by rw [hf0, norm_zero]; positivity
+    exact hfc.norm.eventually (gt_mem_nhds h2π)
+  filter_upwards [eventually_exp_linkChart, hsmall] with p hp hps
+  have hdet := congrArg Matrix.det hp
+  rw [Matrix.det_exp, conjExp, Matrix.det_mul, Matrix.det_mul, Matrix.det_exp, Matrix.det_exp,
+    Matrix.det_exp] at hdet
+  simp only [Matrix.trace_smul, Matrix.trace_neg, smul_eq_mul, ← Complex.exp_eq_exp_ℂ] at hdet
+  rw [← Complex.exp_add, ← Complex.exp_add] at hdet
+  have hexp : Complex.exp (I * f p) = 1 := by
+    rw [hf]
+    simp only
+    rw [mul_sub, Complex.exp_sub, hdet, ← Complex.exp_sub]
+    convert Complex.exp_zero using 2
+    ring
+  obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.1 hexp
+  have hfk : f p = k * (2 * Real.pi) := by
+    have hI : I ≠ 0 := I_ne_zero
+    have : I * f p = I * (k * (2 * Real.pi)) := by rw [hk]; ring
+    exact mul_left_cancel₀ hI this
+  have hk0 : k = 0 := by
+    have h2π : ‖(2 * (Real.pi : ℂ))‖ = 2 * Real.pi := by
+      rw [show (2 * (Real.pi : ℂ)) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
+        Real.norm_of_nonneg (by positivity)]
+    rw [hfk, norm_mul, h2π] at hps
+    have : ‖(k : ℂ)‖ < 1 := by
+      have h2 : (0 : ℝ) < 2 * Real.pi := by positivity
+      nlinarith [norm_nonneg (k : ℂ)]
+    rw [Complex.norm_intCast] at this
+    have : |(k : ℝ)| < 1 := this
+    have := abs_lt.1 this
+    have h1 : (k : ℝ) < 1 := this.2
+    have h2 : (-1 : ℝ) < k := this.1
+    have : k < 1 := by exact_mod_cast h1
+    have : -1 < k := by exact_mod_cast h2
+    omega
+  have : f p = 0 := by rw [hfk, hk0]; simp
+  rw [hf] at this
+  exact sub_eq_zero.1 this
+
+/-- **The link chart of traceless data is traceless** near the flat field
+(`eventually_trace_linkChart_eq_add`). -/
 theorem eventually_trace_linkChart :
     ∀ᶠ p : Matrix n n ℂ × Matrix n n ℂ × Matrix n n ℂ in 𝓝 0, p.1.trace = 0 →
       p.2.1.trace = 0 → p.2.2.trace = 0 → (linkChart p.1 p.2.1 p.2.2).trace = 0 := by
-  filter_upwards [tendsto_conjExp.eventually eventually_trace_localLog_eq_zero] with p hp h₁ h₂ h₃
-  have hdet : (conjExp p.1 p.2.1 p.2.2).det = 1 := by
-    simp [conjExp, Matrix.det_mul, Matrix.det_exp, Matrix.trace_smul, Matrix.trace_neg, h₁, h₂,
-      h₃]
-  rw [linkChart, Matrix.trace_neg, Matrix.trace_smul, hp hdet, smul_zero, neg_zero]
+  filter_upwards [eventually_trace_linkChart_eq_add] with p hp h₁ h₂ h₃
+  rw [hp, h₁, h₂, h₃, add_zero, sub_zero]
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N]
 

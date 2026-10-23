@@ -769,6 +769,34 @@ theorem latticeIsometry_apply (g : AffineSignedPerm ι) :
       (MulAction.toPerm g) g.right.right fun i ↦ g.right.left (g.right.right i) :=
   rfl
 
+/-- **The image of a link under `x ↦ r x + s` is the translate by `s` of its image under `r`.** -/
+theorem linkMap_affineSignedPerm (g : AffineSignedPerm ι) (c : LatticeLink (ι → R) ι) :
+    linkMap (fun i ↦ (Pi.single i 1 : ι → R)) (MulAction.toPerm g) g.right.right
+        (fun i ↦ g.right.left (g.right.right i)) c =
+      ⟨(linkMap (fun i ↦ (Pi.single i 1 : ι → R))
+          (MulAction.toPerm (SemidirectProduct.inr g.right : AffineSignedPerm ι)) g.right.right
+          (fun i ↦ g.right.left (g.right.right i)) c).site +
+          fun i ↦ (AffineSignedPerm.translationPart g i : R),
+        (linkMap (fun i ↦ (Pi.single i 1 : ι → R))
+          (MulAction.toPerm (SemidirectProduct.inr g.right : AffineSignedPerm ι)) g.right.right
+          (fun i ↦ g.right.left (g.right.right i)) c).dir⟩ := by
+  simp only [linkMap_apply, edgeLink, MulAction.toPerm_apply, AffineSignedPerm.inr_smul]
+  simp only [AffineSignedPerm.smul_def]
+  split_ifs <;> congr 1
+  · exact add_comm _ _
+  · exact (add_sub_assoc _ _ _).trans (add_comm _ _)
+
+/-- **The image of a link under a signed permutation `r`**: the link at the image of its base
+point along the image direction, moved back one step along that direction when `r` reverses it. -/
+theorem linkMap_inr (r : SignedPerm ι) (c : LatticeLink (ι → R) ι) :
+    linkMap (fun i ↦ (Pi.single i 1 : ι → R))
+        (MulAction.toPerm (SemidirectProduct.inr r : AffineSignedPerm ι)) r.right
+        (fun i ↦ r.left (r.right i)) c =
+      ⟨r • c.site - if r.left (r.right c.dir) = 1 then 0 else Pi.single (r.right c.dir) 1,
+        r.right c.dir⟩ := by
+  simp only [linkMap_apply, edgeLink, MulAction.toPerm_apply, AffineSignedPerm.inr_smul]
+  split_ifs <;> simp
+
 end Isometry
 
 /-! ### The link reflection of the cubic torus is a lattice isometry -/

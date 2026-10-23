@@ -27,9 +27,10 @@ conditions*, CMP 99 (1985), 75, Theorem 2 (p. 83), at the flat background `U₀ 
 * The restriction (1.29) on the gauge transformations, `(\overline{R₀ u})^k = 1` on the coarse
   sites: at `U₀ = 1` its linear part is the `k`-step block mean `Q′_k ω`
   (`Abelian.iterSiteAverage`; CMP 99 (1985), 389, (3.18)–(3.19)). Here `Q′_k ω = 0` exactly: the
-  generators are `ω = E c`, `E` a basis matrix of `ker Q′_k` (`Matrix.kerBasis`). The nonlinear
-  averages of gauge transformations of CMP 98, (78)–(80), are not on disk; with `Q′_k ω = 0` the
-  gauge transformations are those whose `k`-step block means of generators vanish.
+  generators are `ω = E c`, `E` a basis matrix of `ker Q′_k` (`Matrix.kerBasis`). Bałaban's
+  restriction is on the nonlinear transported averages of gauge transformations of CMP 98 (1985),
+  §C, (78)–(80), whose linear part at `U₀ = 1` is `Q′_k ω`; here the constraint is imposed on the
+  generators, `Q′_k ω = 0`, and the nonlinear form (78)–(80) is owed.
 * The Landau gauge (1.27), (1.38): `R ∂* A = 0`, `R` the orthogonal projection onto `Δ N(Q′_k)`,
   coordinatewise for `A`-valued fields: `matrixAct F A = 0` with
   `F = Matrix.landauGaugeMatrix G Q′_k` (`G` the gradient); in real coordinates this is
