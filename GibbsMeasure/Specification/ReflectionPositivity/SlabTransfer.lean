@@ -49,15 +49,21 @@ pressure of a model whose partition functions are traces of powers.
 In the coordinate time-slice framework of `AbelianGauge` (slabs of a coordinate time direction,
 mirror space `L²(G × J)` of the slice configurations and the modes) the closing trace
 `eq:slab-trace` is `AbelianGauge.integral_trace_eq_tsum_inner_slabOp`, the Hilbert–Schmidt
-property is `AbelianGauge.hasL2Kernel_slabOp`, the reflection rule of `eq:slab-operator-rules` is
-`AbelianGauge.slabOp_reflectIntegrand`, and `eq:slab-fold-holder` is
+property is `AbelianGauge.hasL2Kernel_slabOp` (with `eq:slab-kernel-bound` for Gaussian-dominated
+slab integrands of one step, `AbelianGauge.lintegral_slabAbsKernel_sq_ne_top`), the rules of
+`eq:slab-operator-rules` are `AbelianGauge.slabOp_reflectIntegrand` (reflection) and
+`AbelianGauge.slabOp_translate` (spatial translations), and `eq:slab-fold-holder` is
 `AbelianGauge.integral_trace_fold_eq` and `AbelianGauge.norm_integral_trace_pow_le_prod_fold`
 (the fold started at the lower boundary of each slab, as in [LP]'s proof of Proposition 4.2).
+The chamber Berezin integral with Grassmann insertions is regrouped into slab fermion matrices
+(`AffineSignedPerm.berezin_exp_chamberDirac_mul_eq_trace`), and `eq:slab-trace` with insertions
+on the chamber functional is `AbelianGauge.chamberFunctional_halfSlab_eq_tsum_inner_slabOp`
+(unconditional for fixed insertions:
+`AbelianGauge.chamberFunctional_halfSlab_const_eq_tsum_inner_slabOp`).
 Still owed for [LP] Proposition 4.1 `thm:slab-operators` (= [M] Theorem 7.17): the mirror spaces
 `𝓗(c) = L²(Y_c, μ_c)` of the diagonal mirror families (cut cells, the photon gluing
-`eq:slab-photon-gluing`), the translation rule with the signed relabelings `V_v`, and the
-regrouping of the chamber Berezin integral with Grassmann insertions into slab fermion
-matrices; the straightening geometry (closing vectors `eq:slab-straight-vector`, cell
+`eq:slab-photon-gluing`) and the signs `s_v(I)` of the translated fermion modes; the
+straightening geometry (closing vectors `eq:slab-straight-vector`, cell
 representatives, box embeddings) of the proof of [LP] Proposition 4.3 (= [M] Lemma 8.2,
 Proposition 8.6, Theorem 8.7).
 
@@ -72,8 +78,8 @@ it: the diagonal slab cell complex (`𝓜^j(c)`, `𝓧^j(c)`, `𝓑^j(c, c')`), 
 and the photon gluing `eq:slab-photon-gluing`, the mirror spaces `L²(Y_c, μ_c)`; and, at a
 coordinate link plane, the identification `‖·‖_# = ‖·‖` of [LP] `prop:diag-local-norm` (stated
 as not formalized in `Mathlib/Analysis/Fourier/WeylAlgebra`) and the coordinate bound
-`eq:diag-coordinate-bound` of [LP] `prop:diag-coordinate-insertions` (slab operators with
-insertions, after the Berezin regrouping above).
+`eq:diag-coordinate-bound` of [LP] `prop:diag-coordinate-insertions` (slab operators with the
+local operator insertions of a coordinate link plane).
 
 ## References
 
