@@ -605,6 +605,61 @@ theorem two_mul_re_sub_le_re_star_dotProduct_inv_mulVec {A : Matrix ι ι 𝕜} 
   simp only [map_add, map_sub] at h0
   linarith
 
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- **`A G² Aᴴ` dominates `A G Aᴴ` squared**: for Hermitian `G` and `‖Aᴴ y‖² ≤ M ∑ ν ‖y‖²`
+(`ν > 0`, `M ≥ 0`), `∑ ν⁻¹ ‖(A G Aᴴ f)_i‖² ≤ M Re ⟨f, A G G Aᴴ f⟩`. -/
+theorem sum_inv_mul_norm_sq_le_re_mul_mul_mul_conjTranspose {A : Matrix κ ι 𝕜}
+    {G : Matrix ι ι 𝕜} (hG : G.IsHermitian) {ν : κ → ℝ} (hν : ∀ i, 0 < ν i) {M : ℝ}
+    (hM : 0 ≤ M) (hA : ∀ y, ∑ x, ‖(Aᴴ *ᵥ y) x‖ ^ 2 ≤ M * ∑ i, ν i * ‖y i‖ ^ 2) (f : κ → 𝕜) :
+    ∑ i, (ν i)⁻¹ * ‖((A * G * Aᴴ) *ᵥ f) i‖ ^ 2 ≤
+      M * re (star f ⬝ᵥ ((A * G * G * Aᴴ) *ᵥ f)) := by
+  set u := G *ᵥ (Aᴴ *ᵥ f)
+  set h := (A * G * Aᴴ) *ᵥ f
+  have hh : h = A *ᵥ u := by simp only [h, u, mulVec_mulVec, Matrix.mul_assoc]
+  set y : κ → 𝕜 := fun i ↦ (((ν i)⁻¹ : ℝ) : 𝕜) * h i
+  set X := ∑ i, (ν i)⁻¹ * ‖h i‖ ^ 2
+  set Un := ∑ x, ‖u x‖ ^ 2
+  have hX0 : 0 ≤ X := Finset.sum_nonneg fun i _ ↦ by have := hν i; positivity
+  have hU0 : 0 ≤ Un := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hu : re (star f ⬝ᵥ ((A * G * G * Aᴴ) *ᵥ f)) = Un := by
+    have e : (A * G * G * Aᴴ) *ᵥ f = A *ᵥ (G *ᵥ u) := by
+      simp only [u, mulVec_mulVec, Matrix.mul_assoc]
+    have e1 : star f ⬝ᵥ (A *ᵥ (G *ᵥ u)) = star (Aᴴ *ᵥ f) ⬝ᵥ (G *ᵥ u) := by
+      simpa [conjTranspose_conjTranspose] using star_dotProduct_conjTranspose_mulVec Aᴴ f
+        (G *ᵥ u)
+    have e2 : star (Aᴴ *ᵥ f) ⬝ᵥ (G *ᵥ u) = star u ⬝ᵥ u := by
+      conv_lhs => rw [← hG.eq]
+      exact star_dotProduct_conjTranspose_mulVec G (Aᴴ *ᵥ f) u
+    rw [e, e1, e2, re_star_dotProduct_self]
+  have hre : re (star h ⬝ᵥ y) = X := by
+    simp only [X, y, dotProduct, Pi.star_apply, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [show star (h i) * (((ν i)⁻¹ : ℝ) * h i : 𝕜) = (((ν i)⁻¹ : ℝ) : 𝕜) * (star (h i) * h i)
+      by ring, re_ofReal_mul, RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow,
+      RCLike.ofReal_re]
+  have hyA : star h ⬝ᵥ y = star u ⬝ᵥ (Aᴴ *ᵥ y) := by
+    rw [hh, star_dotProduct_conjTranspose_mulVec]
+  have hy : ∑ i, ν i * ‖y i‖ ^ 2 = X := by
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have := hν i
+    simp only [y, norm_mul, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 this), mul_pow]
+    field_simp
+  have hAy : ∑ x, ‖(Aᴴ *ᵥ y) x‖ ^ 2 ≤ M * X := by rw [← hy]; exact hA y
+  have hCS : X ≤ Real.sqrt Un * Real.sqrt (M * X) := by
+    calc X = re (star u ⬝ᵥ (Aᴴ *ᵥ y)) := by rw [← hyA, hre]
+      _ ≤ _ := ?_
+    refine (re_le_norm _).trans ((norm_star_dotProduct_le _ _).trans ?_)
+    rw [re_star_dotProduct_self, re_star_dotProduct_self]
+    exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hAy) (Real.sqrt_nonneg _)
+  rw [hu]
+  rcases eq_or_lt_of_le hX0 with h0 | h0
+  · rw [← h0]; positivity
+  · have h2 : X ^ 2 ≤ Un * (M * X) := by
+      calc X ^ 2 ≤ (Real.sqrt Un * Real.sqrt (M * X)) ^ 2 := pow_le_pow_left₀ hX0 hCS 2
+        _ = Un * (M * X) := by
+            rw [mul_pow, Real.sq_sqrt hU0, Real.sq_sqrt (mul_nonneg hM hX0)]
+    nlinarith
+
 end Variational
 
 /-! ### Matrices with exponentially decaying entries -/
