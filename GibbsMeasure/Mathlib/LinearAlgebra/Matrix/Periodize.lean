@@ -17,8 +17,9 @@ summing the columns of `A` over each fibre of `colProj`, with a prescribed weigh
 finite image-kernel construction used for periodic and antiperiodic covers.
 
 The file proves that periodization is linear, collapses to the unique supported lift when a row
-is local, and transfers any summable entrywise majorant.  The construction is independent of a
-particular lattice or character.
+is local, intertwines matrix-vector multiplication with the corresponding weighted pullback,
+and transfers any summable entrywise majorant.  The construction is independent of a particular
+lattice or character.
 -/
 
 @[expose] public section
@@ -64,6 +65,34 @@ theorem periodize_smul [Fintype κ'] [DecidableEq κ] [CommSemiring R]
       c • periodize rowLift colProj weight A := by
   ext i j
   simp [periodize, Finset.mul_sum, mul_left_comm]
+
+/-- **Periodization intertwines the weighted pullback.** Multiplying the periodized matrix by a
+vector on the quotient is the restriction, along `rowLift`, of multiplying the original matrix
+by the vector pulled back with the same weight. This is the operator form of periodic and signed
+image-kernel projection. -/
+theorem periodize_mulVec [Fintype κ] [Fintype κ'] [DecidableEq κ]
+    [CommSemiring R] (rowLift : ι → ι') (colProj : κ' → κ) (weight : κ' → R)
+    (A : Matrix ι' κ' R) (v : κ → R) :
+    periodize rowLift colProj weight A *ᵥ v =
+      fun i ↦ (A *ᵥ fun t ↦ weight t * v (colProj t)) (rowLift i) := by
+  classical
+  funext i
+  simp only [mulVec, dotProduct, periodize_apply, Finset.sum_mul]
+  calc
+    (∑ j, ∑ t with colProj t = j, weight t * A (rowLift i) t * v j) =
+        ∑ j ∈ Finset.univ, ∑ t ∈ Finset.univ with colProj t = j,
+          weight t * A (rowLift i) t * v (colProj t) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      apply Finset.sum_congr rfl
+      intro t ht
+      rw [(Finset.mem_filter.1 ht).2]
+    _ = ∑ t ∈ Finset.univ, weight t * A (rowLift i) t * v (colProj t) :=
+      Finset.sum_fiberwise_of_maps_to (fun _ _ ↦ Finset.mem_univ _) _
+    _ = ∑ t, A (rowLift i) t * (weight t * v (colProj t)) := by
+      apply Finset.sum_congr rfl
+      intro t _
+      ring
 
 /-- A periodized entry is the single lifted entry when the row is supported at one point of the
 fibre. -/
