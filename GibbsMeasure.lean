@@ -1187,3 +1187,12 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauCoercive
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauFibre
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauPropagator
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauSymbol
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticFold
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticFoldRegulator
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticFoldSymbol
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticOneLoopComparison
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticProperTimeHeat
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticSpacing
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTransgression
+public import GibbsMeasure.Mathlib.Analysis.Matrix.ContDiff
+public import GibbsMeasure.Model.LatticeGauge.GluonBound
