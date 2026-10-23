@@ -122,14 +122,6 @@ section Bloch
 
 variable {μ : Fin (n + 1)}
 
-omit [∀ i, NeZero (m i)] in
-omit [∀ i, NeZero (m i)] in
-theorem measurePreserving_configurationCongr {X ι : Type*} [AddCommGroup X] [Fintype X]
-    [LinearOrder ι] [Fintype ι] {e₁ e₂ : ι → X} (h : e₁ = e₂) (k : ℕ) :
-    MeasurePreserving (configurationCongr r k h) volume volume := by
-  subst h
-  exact MeasurePreserving.id _
-
 variable (m r) in
 /-- **The indicator of the zero-flux sector** (`fluxSector … = 0`) on the configurations of the
 chamber law of the rectangular torus, whose steps `cubicProjHom m (Pi.single ν 1)` are the unit
