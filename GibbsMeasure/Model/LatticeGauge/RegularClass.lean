@@ -66,9 +66,9 @@ fine lattice in the units of level `j`).
 **Owed** (not formalized, and not assumed anywhere):
 * condition (iv) of CMP 109 (1.15)–(1.16) (the tower condition), which reads the axial-gauge
   minimisers `U_n(M′(𝐔))` of the maximal domains `Ω_n` of CMP 99 (1985), 75, (1.3)–(1.6) (p. 77;
-  the minimisers on nested domains and the sufficient condition (1.17) are CMP 102b Theorem 1 and
-  Proposition 9, not on disk). Bałaban's space `𝒰^c_j(X, α₀, α₁, γ₀)` is `regularSet` cut down by
-  (iv);
+  the minimisers on nested domains and the sufficient condition (1.17) are CMP 102b (1985), 277,
+  Theorem 1 (p. 279) and Proposition 9 (§G), not yet formalized on nested domains). Bałaban's
+  space `𝒰^c_j(X, α₀, α₁, γ₀)` is `regularSet` cut down by (iv);
 * the one-power tower clause `(iv)^{Σ¹}` of [CA] (Def. 4.215, `4.8:def-one-power-class`:
   labels `(p, Z)`, `1 ≤ p ≤ j`, `Z ∈ 𝒟_{p-1}`, `Z ⊆ X`, both tower rules, constant
   `a₀ L^{-(j-p)}` on the two-layer interior `Z^{≀p}`), which reads the same minimisers. [CA]'s
@@ -177,7 +177,7 @@ variable [Fintype ι]
 /-- **The current** (T. Bałaban, CMP 109 (1987), (1.8)), `J = D_U^{ξ *} ξ⁻² π Im ∂U`: at the
 link `⟨x, μ⟩`, `ξ⁻³ ∑_{ν, ±} π (Im W^±_ν)`, with `π = proj` the projection onto `𝔤^c`, `W^±_ν`
 the holonomies of the plaquettes through the link, each read from `x` along `⟨x, μ⟩` first, and
-`Im W = (W - W⋆) / 2i`. This reads `D_U^ξ` (CMP 102, not on disk) as `ξ⁻¹` times the
+`Im W = (W - W⋆) / 2i`. This reads `D_U^ξ` (CMP 99a (1.1)–(1.2), CMP 102b (2)) as `ξ⁻¹` times the
 right-trivialised linearisation of the plaquette holonomies, whose adjoint transports each
 plaquette loop back to start along the link; the identification of `J` with the gradient of the
 Wilson action is not formalized here. The terms with `ν = μ` vanish. -/

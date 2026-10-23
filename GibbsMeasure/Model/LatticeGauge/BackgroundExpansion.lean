@@ -67,8 +67,9 @@ whose sites (`x`, `x + e μ`, `x ± e ν`, `x + e μ - e ν`) leave `Ω_j` at it
 theorems take the bounds on a set `Ξ` (`Ξ_j`) containing these sites.
 
 **Not in this file.** The axial half of (1.144), `U′U₀ ∈ Ax_k(𝔅_k, U₀)`, and (1.143), (1.145):
-the relative axial gauge (1.19) on nested domains reads the averages `Ū^n` of CMP 98 (52)–(53),
-(89)–(92), and (1.143) is CMP 98 Proposition 4; CMP 98 is not on disk.
+the relative axial gauge (1.19) on nested domains reads the averages `Ū^n` of CMP 98 (52)–(53)
+and the averages `Ū₁^n` of (89)–(92), and (1.143) is CMP 98 Proposition 4; owed. Propositions
+1–2 of CMP 98 are in `AveragePlaquette.lean`.
 -/
 
 @[expose] public section

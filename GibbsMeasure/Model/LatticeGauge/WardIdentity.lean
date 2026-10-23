@@ -40,8 +40,8 @@ of the gauge transform of `exp (i B)` by `exp (i ω)` (`eventually_expField_coar
 
 **Not in this file.** The higher identities of (4.15) (third and fourth derivatives, with the
 commutator terms of `G″(0)` and the coefficient `k₂` of `g⁻¹`), and their use in (4.16)–(4.37),
-which reads the functions `H_j` of CMP 102b (174), (179)–(180) and their tree-graph expansions
-(CMP 102b §G): not on disk.
+which reads the function `𝓗(B)` of CMP 102b (174)–(175), (179)–(180) (§G, Proposition 9) and
+its expansions: owed.
 -/
 
 @[expose] public section
