@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffDifferentiable
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Activity
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.MonomialSubstitution
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -49,13 +50,14 @@ the legs of the polymer (`isLocal_adjustFamily`), and the norm from the inflatio
 (`activityNorm_adjustFamily_le`). The restriction to a sub-connection (the restriction to
 `C = 0`) commutes with the adjustment (`adjustFamily_comp`), and the normalized activity
 `𝓔_n = (R𝓔)^{nat}` of [RN1, §4] has `‖𝓔_n‖ ≤ 20 ‖𝓔‖`
-(`activityNorm_adjustFamily_remainderFamily_le`).
+(`activityNorm_adjustFamily_remainderFamily_le`). **Covariance**: a substitution carrying the
+chain images of `Θ` to those of `Θ'` intertwines them (`map_comp_chainHom`), and a monomial
+substitution (the lattice, gauge, charge and reality actions) carrying also the selected
+monomials intertwines the adjustments (`map_adjust_monomialSubst`).
 
 Not formalized here: the shortest face chains of a polymer and their length bound
 [RN1, eq:rg-chain-length], the transports `u_B` of a connection (hence the verification of the
-hypotheses on `img` for the chain means), and the covariance identities of `Θ` (a substitution
-`ExteriorAlgebra.map` intertwines with another one exactly when their generator maps commute,
-`ExteriorAlgebra.map_comp_map`).
+hypotheses on `img` for the chain means and of the covariance of the concrete chains).
 
 ## References
 
@@ -292,6 +294,32 @@ theorem weightedCoeffNorm_adjust_le_ten {w : G → ℝ} (hw : 0 ≤ w)
   refine (weightedCoeffNorm_adjust_le img p hw hl himg hp x).trans
     (mul_le_mul_of_nonneg_right ?_ (weightedCoeffNorm_nonneg hw x))
   nlinarith
+
+/-- **Covariance of the chain homomorphism**: if a substitution `f` of the generators carries the
+generator images of `Θ` to those of `Θ'`, `f (img g) = Θ'-image of f(e_g)`, then
+`f ∘ Θ = Θ' ∘ f` ([RN1, §3.2]: the symmetries carry shortest chains to the image chains). -/
+theorem map_comp_chainHom (f : (G → ℂ) →ₗ[ℂ] (G → ℂ)) {img img' : G → G → ℂ}
+    (h : ∀ g, f (img g) = (Pi.basisFun ℂ G).constr ℂ img' (f (Pi.single g 1))) :
+    (map f).comp (chainHom img) = (chainHom img').comp (map f) := by
+  refine ExteriorAlgebra.hom_ext ((Pi.basisFun ℂ G).ext fun g ↦ ?_)
+  simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
+    Pi.basisFun_apply]
+  rw [← gen, AlgHom.comp_apply, AlgHom.comp_apply, chainHom_gen, map_apply_ι, h, gen,
+    map_apply_ι, chainHom, map_apply_ι]
+
+/-- **Covariance of the adjustment** ([RN1, §3.2], the activity symmetries for the adjustment):
+for a monomial substitution `f` of the generators (a lattice, gauge, charge or reality action)
+carrying the chain images of `Θ` to those of `Θ'` and the selected monomials `p` to `p'`,
+`f (x^{nat}) = (f x)^{nat}`. -/
+theorem map_adjust_monomialSubst (σ : G ≃ G) (lam : G → ℂ) {img img' : G → G → ℂ}
+    (h : ∀ g, monomialSubst σ lam (img g) =
+      (Pi.basisFun ℂ G).constr ℂ img' (monomialSubst σ lam (Pi.single g 1)))
+    (p p' : Finset G → Prop) [DecidablePred p] [DecidablePred p']
+    (hp : ∀ S, p' (S.map σ.toEmbedding) ↔ p S) (x : ExteriorAlgebra ℂ (G → ℂ)) :
+    map (monomialSubst σ lam) (adjust img p x) =
+      adjust img' p' (map (monomialSubst σ lam) x) := by
+  rw [adjust, adjust, map_add, map_sub, coeffRestrict_map_monomialSubst σ lam p p' hp,
+    ← AlgHom.comp_apply, map_comp_chainHom _ h, AlgHom.comp_apply]
 
 end Chain
 
