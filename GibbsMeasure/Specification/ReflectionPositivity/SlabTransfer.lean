@@ -248,6 +248,41 @@ theorem norm_pow_prod_le_prod_cellFold_const {E : Type*} [SeminormedAddCommGroup
     ‖Z G‖ ^ ∏ a, N a ≤ ∏ κ, ‖Z (cellFold θ (G κ))‖ :=
   norm_pow_prod_le_prod_cellFold θ (fun _ ↦ Z) hstep G
 
+/-- **The normalized chessboard estimate** ([LP] `eq:slab-chessboard-rectangular`, divided by the
+partition function): if `‖Z(𝔊)‖^N ≤ ∏_κ ‖Z(Fold 𝔊_κ)‖`, `N = N_0 ⋯ N_{d-1} > 0` the number of
+cells, then for every `z > 0` (the partition function `Z(1)`),
+`‖Z(𝔊)‖ / z ≤ ∏_κ (‖Z(Fold 𝔊_κ)‖ / z)^{1/N}`. -/
+theorem norm_div_le_prod_rpow_of_pow_le_prod {E : Type*} [SeminormedAddCommGroup E]
+    {ι : Type*} [Fintype ι] {x : E} {y : ι → E} (h : ‖x‖ ^ Fintype.card ι ≤ ∏ i, ‖y i‖)
+    (hι : 0 < Fintype.card ι) {z : ℝ} (hz : 0 < z) :
+    ‖x‖ / z ≤ ∏ i, (‖y i‖ / z) ^ (1 / (Fintype.card ι : ℝ)) := by
+  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hι
+  rw [Real.finsetProd_rpow _ _ fun i _ ↦ div_nonneg (norm_nonneg _) hz.le, Finset.prod_div_distrib,
+    Finset.prod_const, Finset.card_univ]
+  have hx : ‖x‖ / z = ((‖x‖ / z) ^ Fintype.card ι) ^ (1 / (Fintype.card ι : ℝ)) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (div_nonneg (norm_nonneg _) hz.le),
+      mul_one_div_cancel hN.ne', Real.rpow_one]
+  rw [hx]
+  refine Real.rpow_le_rpow (pow_nonneg (div_nonneg (norm_nonneg _) hz.le) _) ?_
+    (one_div_nonneg.2 hN.le)
+  rw [div_pow]
+  exact div_le_div_of_nonneg_right h (pow_nonneg hz.le _)
+
+/-- **The normalized chessboard estimate on a rectangular torus** ([LP]
+`eq:slab-chessboard-rectangular`; VTM1 the cell arrays `O^♯ = ∏_c O^{[c]}`): with one functional
+comparing with itself in every direction and `z = Z(1) > 0`,
+`‖Z(𝔊)‖ / z ≤ ∏_κ (‖Z(Fold 𝔊_κ)‖ / z)^{1/(N_0 ⋯ N_{d-1})}`. -/
+theorem norm_div_le_prod_rpow_cellFold {E : Type*} [SeminormedAddCommGroup E]
+    (θ : (a : Fin d) → Fin (N a) → A → A) (Z : ((∀ a, Fin (N a)) → A) → E)
+    (hstep : ∀ a G, ‖Z G‖ ^ N a ≤ ∏ j, ‖Z (layerCopy θ a j G)‖) (hN : ∀ a, 0 < N a)
+    (G : (∀ a, Fin (N a)) → A) {z : ℝ} (hz : 0 < z) :
+    ‖Z G‖ / z ≤ ∏ κ, (‖Z (cellFold θ (G κ))‖ / z) ^ (1 / ((∏ a, N a : ℕ) : ℝ)) := by
+  have hcard : Fintype.card (∀ a, Fin (N a)) = ∏ a, N a := by simp
+  have h := norm_pow_prod_le_prod_cellFold_const θ Z hstep G
+  rw [← hcard] at h ⊢
+  exact norm_div_le_prod_rpow_of_pow_le_prod h
+    (hcard ▸ Finset.prod_pos fun a _ ↦ hN a) hz
+
 end CellArray
 
 /-! ### Traces of powers and the pressure -/
