@@ -38,10 +38,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ} [NeZero n] {k : �
   {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
   {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ}
 
-theorem isHermitian_multiscaleOperatorOn (S : Finset (ι → ZMod n)) :
-    (multiscaleOperatorOn S L k Ω U Q a).IsHermitian :=
-  isHermitian_multiscaleOperator.submatrix _
-
 /-- **The commutator with the inverse weights**: `e^{-ερ} D e^{ερ} - D` obeys the bound of
 `sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt`. -/
 theorem sum_norm_torusDiff_exp_conj_neg_sub_mulVec_sq_le_sqrt (hL : 1 ≤ L)
@@ -107,7 +103,7 @@ theorem norm_star_dotProduct_inv_multiscaleOperatorOn_conjTranspose_mulVec_le
   have hcomm := Matrix.sum_norm_submatrix_exp_conj_sub_mulVec_sq_le he
     (sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt (U := U) hL hΩ hblock hγ hF hε hε1)
   have hres := Matrix.norm_star_dotProduct_inv_mulVec_conjTranspose_mulVec_le_of_weighted
-    (isHermitian_multiscaleOperatorOn S) hΓ hA hDm (multiscaleError_nonneg ha hγ) hs hconj
+    (isHermitian_multiscaleOperator.submatrix _) hΓ hA hDm (multiscaleError_nonneg ha hγ) hs hconj
     hcomm (g := g) (fun z hz ↦ by simp only [infLayerDist_eq_zero hF (hg z hz), mul_zero]) hh
   rwa [Real.sq_sqrt (by positivity)] at hres
 
