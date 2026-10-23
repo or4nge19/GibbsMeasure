@@ -11,6 +11,7 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Ring.Lemmas
+public import Mathlib.Analysis.MeanInequalities
 
 /-!
 # Lattice sums of `(1 + ‖c‖)^{-(d-1)}` over boxes of `ℤ^d`
@@ -28,6 +29,9 @@ order of its radius. This is the lattice form of `∫_{|x| ≤ R} |x|^{1-d} dx =
 * `card_box_eq`: `#{c : ‖c‖ ≤ k} = (2k + 1)^d`.
 * `card_sphere_le`: `#{c : ‖c‖ = k} ≤ 2d (2k + 1)^{d-1}`.
 * `sum_one_add_norm_rpow_neg_le`.
+* `sum_one_add_norm_rpow_neg_add_le`: `∑_{‖c‖ ≤ R} (1 + ‖c‖)^{-(d-1+α)} ≤
+  d 2^d (R + 1)^{1-α}/(1 - α)`, `0 ≤ α < 1`, from `∑_{k ≤ R} (1 + k)^{-α} ≤ (R + 1)^{1-α}/(1 - α)`
+  (`sum_range_one_add_rpow_neg_le`, the concavity step `mul_rpow_sub_one_le_sub`).
 
 Searched (pin `d13f23b7`): `Mathlib/Analysis/PSeries`, `Mathlib/Analysis/Normed/Ring/Lemmas`,
 `summable_one_div_norm_rpow`: summability of `‖c‖^{-p}` on `ℤ^d` for `p > d`, but no bound on
@@ -191,5 +195,113 @@ theorem sum_one_add_norm_rpow_neg_le (hd : 1 ≤ d) (R : ℕ) :
         rw [sum_const, card_range, nsmul_eq_mul]
         push_cast
         ring
+
+/-- **The concavity step of `t ↦ t^a`**, `0 < a ≤ 1`: `a (k + 1)^{a-1} ≤ (k + 1)^a - k^a`. -/
+theorem mul_rpow_sub_one_le_sub {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1) (k : ℕ) :
+    a * (1 + (k : ℝ)) ^ (a - 1) ≤ (1 + (k : ℝ)) ^ a - (k : ℝ) ^ a := by
+  have hk1 : (0 : ℝ) < 1 + k := by positivity
+  set u := (k : ℝ) / (1 + k) with hudef
+  have hu0 : 0 ≤ u := by positivity
+  have hamgm := Real.geom_mean_le_arith_mean2_weighted ha0.le (by linarith : 0 ≤ 1 - a) hu0
+    zero_le_one (by ring : a + (1 - a) = 1)
+  rw [Real.one_rpow, mul_one] at hamgm
+  have hk : (k : ℝ) = (1 + k) * u := by rw [hudef]; field_simp
+  have hka : (k : ℝ) ^ a = (1 + k) ^ a * u ^ a := by rw [← Real.mul_rpow hk1.le hu0, ← hk]
+  have hsub : (1 + (k : ℝ)) ^ (a - 1) = (1 + k) ^ a / (1 + k) := Real.rpow_sub_one hk1.ne' a
+  have hpos : 0 ≤ (1 + (k : ℝ)) ^ a := by positivity
+  rw [hka, hsub]
+  have h1u : 1 - u = 1 / (1 + k) := by rw [hudef]; field_simp; ring
+  calc a * ((1 + (k : ℝ)) ^ a / (1 + k)) = (1 + k) ^ a * (a * (1 - u)) := by
+        rw [h1u]
+        ring
+    _ ≤ (1 + k) ^ a * (1 - u ^ a) := mul_le_mul_of_nonneg_left (by linarith) hpos
+    _ = _ := by ring
+
+/-- **`∑_{k ≤ R} (1 + k)^{-α} ≤ (R + 1)^{1-α} / (1 - α)`** for `0 ≤ α < 1`. -/
+theorem sum_range_one_add_rpow_neg_le {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) (R : ℕ) :
+    ∑ k ∈ range (R + 1), (1 + (k : ℝ)) ^ (-α) ≤ ((R : ℝ) + 1) ^ (1 - α) / (1 - α) := by
+  have ha : 0 < 1 - α := by linarith
+  rw [le_div_iff₀ ha, sum_mul]
+  have htel : ∑ k ∈ range (R + 1), ((1 + (k : ℝ)) ^ (1 - α) - (k : ℝ) ^ (1 - α)) =
+      ((R : ℝ) + 1) ^ (1 - α) := by
+    have := sum_range_sub (fun k : ℕ ↦ (k : ℝ) ^ (1 - α)) (R + 1)
+    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, Real.zero_rpow ha.ne'] at this
+    rw [sub_zero] at this
+    rw [← this]
+    refine sum_congr rfl fun k _ ↦ ?_
+    ring_nf
+  rw [← htel]
+  refine sum_le_sum fun k _ ↦ ?_
+  have h := mul_rpow_sub_one_le_sub ha (by linarith) k
+  rw [show 1 - α - 1 = -α by ring] at h
+  linarith
+
+/-- **The lattice sum of a kernel of order `1 - d - α` over a box**:
+`∑_{‖c‖ ≤ R} (1 + ‖c‖)^{-(d-1+α)} ≤ d 2^d (R + 1)^{1-α} / (1 - α)` on `ℤ^d`, `0 ≤ α < 1`. -/
+theorem sum_one_add_norm_rpow_neg_add_le (hd : 1 ≤ d) (R : ℕ) {α : ℝ} (hα0 : 0 ≤ α)
+    (hα1 : α < 1) :
+    ∑ c ∈ box d R, (1 + ‖c‖) ^ (-((d : ℝ) - 1 + α)) ≤
+      d * 2 ^ d * (((R : ℝ) + 1) ^ (1 - α) / (1 - α)) := by
+  have hmaps : ∀ c ∈ box d R, natNorm c ∈ range (R + 1) := fun c hc ↦ by
+    rw [mem_range, Nat.lt_succ_iff, natNorm_le_iff]
+    exact hc
+  rw [← sum_fiberwise_of_maps_to hmaps]
+  have hd1 : (0 : ℝ) ≤ (d : ℝ) - 1 := by
+    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  calc ∑ k ∈ range (R + 1), ∑ c ∈ box d R with natNorm c = k, (1 + ‖c‖) ^ (-((d : ℝ) - 1 + α))
+      ≤ ∑ k ∈ range (R + 1), (d * 2 ^ d : ℝ) * (1 + (k : ℝ)) ^ (-α) := by
+        refine sum_le_sum fun k hk ↦ ?_
+        have hkR : k ≤ R := Nat.lt_succ_iff.1 (mem_range.1 hk)
+        have hsub : {c ∈ box d R | natNorm c = k} = {c ∈ box d k | natNorm c = k} := by
+          ext c
+          simp only [mem_filter]
+          constructor
+          · rintro ⟨-, h⟩
+            exact ⟨natNorm_le_iff.1 h.le, h⟩
+          · rintro ⟨-, h⟩
+            exact ⟨natNorm_le_iff.1 (h.le.trans hkR), h⟩
+        rw [hsub]
+        have hterm : ∀ c ∈ ({c ∈ box d k | natNorm c = k} : Finset _),
+            (1 + ‖c‖) ^ (-((d : ℝ) - 1 + α)) ≤ (1 + (k : ℝ)) ^ (-((d : ℝ) - 1 + α)) :=
+          fun c hc ↦ by
+            simp only [mem_filter] at hc
+            have h := natNorm_le_norm c
+            rw [hc.2] at h
+            exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+        calc ∑ c ∈ box d k with natNorm c = k, (1 + ‖c‖) ^ (-((d : ℝ) - 1 + α))
+            ≤ ∑ c ∈ box d k with natNorm c = k, (1 + (k : ℝ)) ^ (-((d : ℝ) - 1 + α)) :=
+              sum_le_sum hterm
+          _ = #{c ∈ box d k | natNorm c = k} * (1 + (k : ℝ)) ^ (-((d : ℝ) - 1 + α)) := by
+              rw [sum_const, nsmul_eq_mul]
+          _ ≤ 2 * d * (2 * k + 1) ^ (d - 1) * (1 + (k : ℝ)) ^ (-((d : ℝ) - 1 + α)) :=
+              mul_le_mul_of_nonneg_right (card_sphere_le hd k) (by positivity)
+          _ ≤ d * 2 ^ d * (1 + (k : ℝ)) ^ (-α) := by
+              have hsplit : (1 + (k : ℝ)) ^ (-((d : ℝ) - 1 + α)) =
+                  ((1 + (k : ℝ)) ^ (d - 1))⁻¹ * (1 + (k : ℝ)) ^ (-α) := by
+                rw [neg_add, Real.rpow_add (by positivity), Real.rpow_neg (by positivity),
+                  show ((d : ℝ) - 1) = ((d - 1 : ℕ) : ℝ) by rw [Nat.cast_sub hd, Nat.cast_one],
+                  Real.rpow_natCast]
+              rw [hsplit]
+              have hq : ((2 * k + 1 : ℝ) ^ (d - 1)) * ((1 + (k : ℝ)) ^ (d - 1))⁻¹ ≤
+                  2 ^ (d - 1) := by
+                rw [← div_eq_mul_inv, ← div_pow]
+                refine pow_le_pow_left₀ (by positivity) ?_ _
+                rw [div_le_iff₀ (by positivity)]
+                linarith
+              have hpos : 0 ≤ (1 + (k : ℝ)) ^ (-α) := by positivity
+              calc 2 * d * (2 * k + 1 : ℝ) ^ (d - 1) * (((1 + (k : ℝ)) ^ (d - 1))⁻¹ *
+                    (1 + (k : ℝ)) ^ (-α))
+                  = 2 * d * (((2 * k + 1 : ℝ) ^ (d - 1)) * ((1 + (k : ℝ)) ^ (d - 1))⁻¹) *
+                    (1 + (k : ℝ)) ^ (-α) := by ring
+                _ ≤ 2 * d * 2 ^ (d - 1) * (1 + (k : ℝ)) ^ (-α) := by gcongr
+                _ = d * 2 ^ d * (1 + (k : ℝ)) ^ (-α) := by
+                    obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
+                    simp only [Nat.add_sub_cancel, pow_succ]
+                    push_cast
+                    ring
+    _ = d * 2 ^ d * ∑ k ∈ range (R + 1), (1 + (k : ℝ)) ^ (-α) := by rw [mul_sum]
+    _ ≤ d * 2 ^ d * (((R : ℝ) + 1) ^ (1 - α) / (1 - α)) :=
+        mul_le_mul_of_nonneg_left (sum_range_one_add_rpow_neg_le hα0 hα1 R) (by positivity)
 
 end LatticeSum

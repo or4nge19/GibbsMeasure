@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 # The logarithm of a factorizing integral on the three-dimensional torus of cubes
 
 The cubes of the torus `ℝ³ / Nℤ³` are indexed by `(ℤ/N)³`, adjacent when they share a wall
-(`addCayley (range fun i => Pi.single i 1)`, of degree at most `6`), and a set `X` of cubes has the
+(`SimpleGraph.cubeWallGraph`, of degree at most `6`), and a set `X` of cubes has the
 linear size `d(X) = (torusTreeLength N X).toReal`. The hypotheses of
 `SimpleGraph.map_exp_sum_eq_exp_sum_localClusterSum_of_degree_le_six` on this size are theorems:
 
@@ -49,7 +49,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ}
 
 /-- A wall-connected set of torus cubes has finite tree length. -/
 theorem torusTreeLength_ne_top {X : Finset (ι → ZMod N)}
-    (hX : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hX : ((cubeWallGraph ι (ZMod N)).induce
       (X : Set (ι → ZMod N))).Connected) :
     torusTreeLength N X ≠ ⊤ :=
   ne_top_of_le_ne_top (ENNReal.natCast_ne_top X.card)
@@ -59,9 +59,9 @@ theorem torusTreeLength_ne_top {X : Finset (ι → ZMod N)}
 wall-connected sets `Y ∈ D` with wall-connected union and `a ≥ √(d + 3)`,
 `d(⋃ D) + a ≤ ∑_{Y ∈ D} (d(Y) + a)`. -/
 theorem toReal_torusTreeLength_biUnion_add_le_of_sqrt_le {D : Finset (Finset (ι → ZMod N))}
-    (hD₀ : ∀ Y ∈ D, ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hD₀ : ∀ Y ∈ D, ((cubeWallGraph ι (ZMod N)).induce
       (Y : Set (ι → ZMod N))).Connected)
-    (hD : ((addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).induce
+    (hD : ((cubeWallGraph ι (ZMod N)).induce
       (D.biUnion id : Set (ι → ZMod N))).Connected) {a : ℝ} (ha : √(Fintype.card ι + 3) ≤ a) :
     (torusTreeLength N (D.biUnion id)).toReal + a ≤
       ∑ Y ∈ D, ((torusTreeLength N Y).toReal + a) := by
@@ -82,14 +82,14 @@ of wall-connected sets of cubes of `(ℤ/N)³` containing `x` has
 `∑ e^{-κ₀ d(X)} ≤ e^{27 (2 log 6 + 1)} / (36 (e - 1))` for `κ₀ ≥ 27 (2 log 6 + 1)`. -/
 theorem sum_exp_neg_mul_toReal_torusTreeLength_le [NeZero N] (x : Fin 3 → ZMod N)
     (𝒮 : Finset (Finset (Fin 3 → ZMod N)))
-    (h𝒮 : ∀ S ∈ 𝒮, x ∈ S ∧ ((addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).induce
+    (h𝒮 : ∀ S ∈ 𝒮, x ∈ S ∧ ((cubeWallGraph (Fin 3) (ZMod N)).induce
       (S : Set (Fin 3 → ZMod N))).Connected) {κ₀ : ℝ}
     (hκ₀ : 27 * (2 * Real.log 6 + 1) ≤ κ₀) :
     ∑ S ∈ 𝒮, Real.exp (-κ₀ * (torusTreeLength N S).toReal) ≤
       Real.exp (27 * (2 * Real.log 6 + 1)) / (36 * (Real.exp 1 - 1)) := by
   classical
-  have h := sum_exp_neg_mul_le_of_card_le (G := addCayley (Set.range fun i : Fin 3 =>
-    Pi.single i (1 : ZMod N))) (Δ := 6) (by norm_num)
+  have h := sum_exp_neg_mul_le_of_card_le (G := cubeWallGraph (Fin 3) (ZMod N)) (Δ := 6)
+    (by norm_num)
     (fun v => (degree_addCayley_range_single_le v).trans_eq (by rw [Fintype.card_fin])) x 𝒮 h𝒮
     (fun S => (torusTreeLength N S).toReal) (c := 27) (fun _ _ => ENNReal.toReal_nonneg)
     (fun S hS => (card_le_three_pow_mul_toReal_torusTreeLength_add_one (h𝒮 S hS).2).trans_eq
@@ -123,11 +123,11 @@ theorem map_exp_sum_eq_exp_sum_localClusterSum_torus [NeZero N] [Fintype T]
     {S : Finset (Fin 3 → ZMod N) → Subalgebra ℂ 𝔹} (hS : Monotone S)
     (hSc : ∀ Y, IsClosed (S Y : Set 𝔹))
     (hℐ : ∀ Γ : Finset (Finset (Fin 3 → ZMod N)),
-      (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph.IsIndepSet
+      (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph.IsIndepSet
         (Γ : Set (Finset (Fin 3 → ZMod N))) →
       ∀ g : Finset (Fin 3 → ZMod N) → 𝔹, (∀ Y ∈ Γ, g Y ∈ S Y) →
         ℐ (∏ Y ∈ Γ, g Y) = ∏ Y ∈ Γ, ℐ (g Y))
-    (hsupc : ∀ t, ((addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).induce
+    (hsupc : ∀ t, ((cubeWallGraph (Fin 3) (ZMod N)).induce
       (sup t : Set (Fin 3 → ZMod N))).Connected) (hsupi : Function.Injective sup)
     {V : T → 𝔹} (hV : ∀ t, V t ∈ S (sup t)) {κ κ₀ K₀ c_X H_cl : ℝ} (hH : 0 ≤ H_cl)
     (hVb : ∀ t, ‖V t‖ ≤ H_cl * Real.exp (-(κ - 2 * κ₀ - 2) * (torusTreeLength N (sup t)).toReal))
@@ -137,26 +137,26 @@ theorem map_exp_sum_eq_exp_sum_localClusterSum_torus [NeZero N] [Fintype T]
     (hsmall₁ : H_cl ≤ 1) (hsmall₂ : 4 * H_cl * K₀ * c_X * Real.exp (3 * (κ - 3 * κ₀ - 2)) ≤ 1)
     (hsmall₃ : 28 * (7 * c_X * K₀ * Real.exp (3 * (κ - 3 * κ₀ - 2)) * H_cl) * Real.exp κ₀ * K₀ *
       Real.exp (3 * (κ - 5 * κ₀ - 3)) ≤ 1 / 2) {Λ : Finset (Finset (Fin 3 → ZMod N))}
-    (hΛ : ∀ Y, Y ∈ Λ ↔ ((addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).induce
+    (hΛ : ∀ Y, Y ∈ Λ ↔ ((cubeWallGraph (Fin 3) (ZMod N)).induce
       (Y : Set (Fin 3 → ZMod N))).Connected) :
     ℐ (NormedSpace.exp (∑ t, V t)) = NormedSpace.exp (∑ X ∈ (Λ.biUnion id).powerset,
-      localClusterSum (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph
-        id (fun Y => ℐ (mayerActivity (addCayley (Set.range fun i : Fin 3 =>
-          Pi.single i (1 : ZMod N))) sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X) ∧
+      localClusterSum (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph
+        id (fun Y => ℐ (mayerActivity (cubeWallGraph (Fin 3) (ZMod N))
+          sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X) ∧
     (∀ X, Summable fun n =>
       ‖localClusterTerm
-        (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph id
-        (fun Y => ℐ (mayerActivity (addCayley (Set.range fun i : Fin 3 =>
-          Pi.single i (1 : ZMod N))) sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X n‖) ∧
+        (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph id
+        (fun Y => ℐ (mayerActivity (cubeWallGraph (Fin 3) (ZMod N))
+          sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X n‖) ∧
     ∀ X : Finset (Fin 3 → ZMod N), X.Nonempty →
       ‖localClusterSum
-        (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph id
-        (fun Y => ℐ (mayerActivity (addCayley (Set.range fun i : Fin 3 =>
-          Pi.single i (1 : ZMod N))) sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X‖ ≤
+        (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph id
+        (fun Y => ℐ (mayerActivity (cubeWallGraph (Fin 3) (ZMod N))
+          sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X‖ ≤
         14 * c_X ^ 2 * K₀ ^ 2 * Real.exp (3 * κ) * H_cl *
           Real.exp (-(κ - 5 * κ₀ - 4) * (torusTreeLength N X).toReal) := by
   classical
-  set H := addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N)) with hH_def
+  set H := cubeWallGraph (Fin 3) (ZMod N) with hH_def
   have hΔ : ∀ v, H.degree v ≤ 6 := fun v =>
     (degree_addCayley_range_single_le v).trans_eq (by rw [Fintype.card_fin])
   have hne : ∀ t, (sup t).Nonempty := fun t => (hsupc t).nonempty.elim fun y => ⟨y, y.2⟩
@@ -245,11 +245,11 @@ theorem map_exp_sum_eq_exp_sum_localClusterSum_torus_of_eq [NeZero N] [Fintype T
     {S : Finset (Fin 3 → ZMod N) → Subalgebra ℂ 𝔹} (hS : Monotone S)
     (hSc : ∀ Y, IsClosed (S Y : Set 𝔹))
     (hℐ : ∀ Γ : Finset (Finset (Fin 3 → ZMod N)),
-      (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph.IsIndepSet
+      (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph.IsIndepSet
         (Γ : Set (Finset (Fin 3 → ZMod N))) →
       ∀ g : Finset (Fin 3 → ZMod N) → 𝔹, (∀ Y ∈ Γ, g Y ∈ S Y) →
         ℐ (∏ Y ∈ Γ, g Y) = ∏ Y ∈ Γ, ℐ (g Y))
-    (hsupc : ∀ t, ((addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).induce
+    (hsupc : ∀ t, ((cubeWallGraph (Fin 3) (ZMod N)).induce
       (sup t : Set (Fin 3 → ZMod N))).Connected) (hsupi : Function.Injective sup)
     {V : T → 𝔹} (hV : ∀ t, V t ∈ S (sup t)) {κ κ₀ K₀ c_X H_cl : ℝ} (hcX : c_X = 54)
     (hκ₀ : κ₀ = 54 * Real.log 72) (hK₀ : K₀ = Real.exp κ₀ / 36) (hH : 0 ≤ H_cl)
@@ -258,22 +258,22 @@ theorem map_exp_sum_eq_exp_sum_localClusterSum_torus_of_eq [NeZero N] [Fintype T
     (hsmall₁ : H_cl ≤ 1) (hsmall₂ : 4 * H_cl * K₀ * c_X * Real.exp (3 * (κ - 3 * κ₀ - 2)) ≤ 1)
     (hsmall₃ : 28 * (7 * c_X * K₀ * Real.exp (3 * (κ - 3 * κ₀ - 2)) * H_cl) * Real.exp κ₀ * K₀ *
       Real.exp (3 * (κ - 5 * κ₀ - 3)) ≤ 1 / 2) {Λ : Finset (Finset (Fin 3 → ZMod N))}
-    (hΛ : ∀ Y, Y ∈ Λ ↔ ((addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).induce
+    (hΛ : ∀ Y, Y ∈ Λ ↔ ((cubeWallGraph (Fin 3) (ZMod N)).induce
       (Y : Set (Fin 3 → ZMod N))).Connected) :
     ℐ (NormedSpace.exp (∑ t, V t)) = NormedSpace.exp (∑ X ∈ (Λ.biUnion id).powerset,
-      localClusterSum (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph
-        id (fun Y => ℐ (mayerActivity (addCayley (Set.range fun i : Fin 3 =>
-          Pi.single i (1 : ZMod N))) sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X) ∧
+      localClusterSum (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph
+        id (fun Y => ℐ (mayerActivity (cubeWallGraph (Fin 3) (ZMod N))
+          sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X) ∧
     (∀ X, Summable fun n =>
       ‖localClusterTerm
-        (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph id
-        (fun Y => ℐ (mayerActivity (addCayley (Set.range fun i : Fin 3 =>
-          Pi.single i (1 : ZMod N))) sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X n‖) ∧
+        (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph id
+        (fun Y => ℐ (mayerActivity (cubeWallGraph (Fin 3) (ZMod N))
+          sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X n‖) ∧
     ∀ X : Finset (Fin 3 → ZMod N), X.Nonempty →
       ‖localClusterSum
-        (addCayley (Set.range fun i : Fin 3 => Pi.single i (1 : ZMod N))).overlapGraph id
-        (fun Y => ℐ (mayerActivity (addCayley (Set.range fun i : Fin 3 =>
-          Pi.single i (1 : ZMod N))) sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X‖ ≤
+        (cubeWallGraph (Fin 3) (ZMod N)).overlapGraph id
+        (fun Y => ℐ (mayerActivity (cubeWallGraph (Fin 3) (ZMod N))
+          sup (fun t => NormedSpace.exp (V t) - 1) Y)) Λ X‖ ≤
         14 * c_X ^ 2 * K₀ ^ 2 * Real.exp (3 * κ) * H_cl *
           Real.exp (-(κ - 5 * κ₀ - 4) * (torusTreeLength N X).toReal) := by
   obtain ⟨h1, h2, h3, h4⟩ := polymerConstants_le
