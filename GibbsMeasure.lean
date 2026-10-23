@@ -1068,3 +1068,9 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacementCoeff
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Reconstruction
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.DensityStep
+public import GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomasWeighted
+public import GibbsMeasure.Model.LatticeGauge.CornerBox
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreen
+public import GibbsMeasure.Model.LatticeGauge.CellPathAverage
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleCoarse
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauCentre
