@@ -708,23 +708,26 @@ theorem integral_traceNorm_sub_le {U V : (ι → ℝ) → Matrix n n ℂ} (hU : 
 
 /-- **Change of infrared regulator at bounded cost, in the natural norm** ([CA] §10.6, Lemma
 (regulator change)). Let `θ` be antisymmetric with `|θ_{ab}| ≤ F`, `J` a Hermitian matrix weight
-with continuous inverse `J⁻¹ = Ji`, and `H`, `O`, `W₀`, `W₁` periodic smooth jets of matrix
-symbols with `H` bounded between `J⁻¹` and `J⁻¹` with constant `C_H`, `O` with constant `C_H h`,
-and `W₀`, `W₁` naturally admissible with the same constants `(γ, C_v, C₁)`. Then
-`|τ[W₁] - τ[W₀]| ≤ C_local h F²`, `C_local = regulatorConst d γ C_v C₁ C_H`, independently of the
-fibre dimension `n` and of the weight `J`. -/
-theorem norm_regulatedTrace_sub_le_nat (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ} (hF : 0 ≤ F)
-    (hθF : ∀ a b, |θ a b| ≤ F) (hJ : ∀ κ, J κ * Ji κ = 1) (hJ' : ∀ κ, Ji κ * J κ = 1)
-    (hJh : ∀ κ, (J κ).IsHermitian) (hJic : Continuous Ji) {H O W₀ W₁ : Jet ι (Matrix n n ℂ)}
-    (hHs : H.Smooth) (hOs : O.Smooth) (hW₀s : W₀.Smooth) (hW₁s : W₁.Smooth) (hHp : H.Periodic)
-    (hOp : O.Periodic) (hW₀p : W₀.Periodic) (hW₁p : W₁.Periodic) {γ Cv C₁ CH h : ℝ}
+with continuous inverse `J⁻¹ = Ji`, and `H`, `O`, `W₀`, `W₁` quasi-periodic smooth jets of
+matrix symbols (multipliers `U`, `V` with `V U = 1 = U V`) with `H` bounded between `J⁻¹` and
+`J⁻¹` with constant `C_H`, `O` with constant `C_H h`, and `W₀`, `W₁` naturally admissible with
+the same constants `(γ, C_v, C₁)`. Then `|τ[W₁] - τ[W₀]| ≤ C_local h F²`,
+`C_local = regulatorConst d γ C_v C₁ C_H`, independently of the fibre dimension `n` and of the
+weight `J`. -/
+theorem norm_regulatedTrace_sub_le_nat_of_qPeriodic (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ}
+    (hF : 0 ≤ F) (hθF : ∀ a b, |θ a b| ≤ F) (hJ : ∀ κ, J κ * Ji κ = 1)
+    (hJ' : ∀ κ, Ji κ * J κ = 1) (hJh : ∀ κ, (J κ).IsHermitian) (hJic : Continuous Ji)
+    {U V : ι → Matrix n n ℂ} (hVU : ∀ a, V a * U a = 1) (hUV : ∀ a, U a * V a = 1)
+    {H O W₀ W₁ : Jet ι (Matrix n n ℂ)} (hHs : H.Smooth) (hOs : O.Smooth) (hW₀s : W₀.Smooth)
+    (hW₁s : W₁.Smooth) (hHq : H.QPeriodic U V) (hOq : O.QPeriodic U V)
+    (hW₀q : W₀.QPeriodic U V) (hW₁q : W₁.QPeriodic U V) {γ Cv C₁ CH h : ℝ}
     (hγ : 0 < γ) (hH : H.SandwichBounded Ji Ji F CH) (hO : O.SandwichBounded Ji Ji F (CH * h))
     (hW₀ : IsNatAdmissible J Ji F γ Cv C₁ H W₀) (hW₁ : IsNatAdmissible J Ji F γ Cv C₁ H W₁) :
     ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
       regulatorConst (Fintype.card ι) γ Cv C₁ CH * h * F ^ 2 := by
   obtain ⟨hu₀, hi₀⟩ := hW₀.isUnit_and_sandwichBound hJ hJ' hJh hγ
   obtain ⟨hu₁, hi₁⟩ := hW₁.isUnit_and_sandwichBound hJ hJ' hJh hγ
-  rw [regulatedTrace_sub_eq hθ hHs hOs hW₀s hW₁s hHp hOp hW₀p hW₁p hu₀ hu₁]
+  rw [regulatedTrace_sub_eq_of_qPeriodic hθ hVU hUV hHs hOs hW₀s hW₁s hHq hOq hW₀q hW₁q hu₀ hu₁]
   set d := (Fintype.card ι : ℝ)
   set K := starConst d
   set CG := invConst d γ⁻¹ (CH + Cv)
@@ -792,9 +795,44 @@ theorem norm_regulatedTrace_sub_le_nat (hθ : ∀ a b, θ b a = -θ a b) {F : �
         simp only [regulatorConst, CX, CG, K]
         ring
 
+/-- **Change of infrared regulator at bounded cost, in the natural norm**, for periodic jets: the
+case `U = V = 1` of `norm_regulatedTrace_sub_le_nat_of_qPeriodic`. -/
+theorem norm_regulatedTrace_sub_le_nat (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ} (hF : 0 ≤ F)
+    (hθF : ∀ a b, |θ a b| ≤ F) (hJ : ∀ κ, J κ * Ji κ = 1) (hJ' : ∀ κ, Ji κ * J κ = 1)
+    (hJh : ∀ κ, (J κ).IsHermitian) (hJic : Continuous Ji) {H O W₀ W₁ : Jet ι (Matrix n n ℂ)}
+    (hHs : H.Smooth) (hOs : O.Smooth) (hW₀s : W₀.Smooth) (hW₁s : W₁.Smooth) (hHp : H.Periodic)
+    (hOp : O.Periodic) (hW₀p : W₀.Periodic) (hW₁p : W₁.Periodic) {γ Cv C₁ CH h : ℝ}
+    (hγ : 0 < γ) (hH : H.SandwichBounded Ji Ji F CH) (hO : O.SandwichBounded Ji Ji F (CH * h))
+    (hW₀ : IsNatAdmissible J Ji F γ Cv C₁ H W₀) (hW₁ : IsNatAdmissible J Ji F γ Cv C₁ H W₁) :
+    ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
+      regulatorConst (Fintype.card ι) γ Cv C₁ CH * h * F ^ 2 :=
+  norm_regulatedTrace_sub_le_nat_of_qPeriodic hθ hF hθF hJ hJ' hJh hJic (fun _ ↦ mul_one _)
+    (fun _ ↦ mul_one _) hHs hOs hW₀s hW₁s hHp.qPeriodic hOp.qPeriodic hW₀p.qPeriodic
+    hW₁p.qPeriodic hγ hH hO hW₀ hW₁
+
 /-- **The change of regulator between two naturally admissible families with different
 constants**: both are admissible with the common constants
 `(min γ₀ γ₁, max C_v⁰ C_v¹, max C₁⁰ C₁¹)`, and `|τ[W₁] - τ[W₀]| ≤ C_reg h F²`. -/
+theorem norm_regulatedTrace_sub_le_of_isNatAdmissible_of_qPeriodic
+    (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ} (hF : 0 ≤ F) (hθF : ∀ a b, |θ a b| ≤ F)
+    (hJ : ∀ κ, J κ * Ji κ = 1) (hJ' : ∀ κ, Ji κ * J κ = 1) (hJh : ∀ κ, (J κ).IsHermitian)
+    (hJic : Continuous Ji) {U V : ι → Matrix n n ℂ} (hVU : ∀ a, V a * U a = 1)
+    (hUV : ∀ a, U a * V a = 1) {H O W₀ W₁ : Jet ι (Matrix n n ℂ)} (hHs : H.Smooth)
+    (hOs : O.Smooth) (hW₀s : W₀.Smooth) (hW₁s : W₁.Smooth) (hHq : H.QPeriodic U V)
+    (hOq : O.QPeriodic U V) (hW₀q : W₀.QPeriodic U V) (hW₁q : W₁.QPeriodic U V)
+    {γ₀ γ₁ Cv₀ Cv₁ C₁₀ C₁₁ CH h : ℝ} (hγ₀ : 0 < γ₀) (hγ₁ : 0 < γ₁)
+    (hH : H.SandwichBounded Ji Ji F CH) (hO : O.SandwichBounded Ji Ji F (CH * h))
+    (hW₀ : IsNatAdmissible J Ji F γ₀ Cv₀ C₁₀ H W₀)
+    (hW₁ : IsNatAdmissible J Ji F γ₁ Cv₁ C₁₁ H W₁) :
+    ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
+      regulatorConst (Fintype.card ι) (min γ₀ γ₁) (max Cv₀ Cv₁) (max C₁₀ C₁₁) CH * h * F ^ 2 :=
+  norm_regulatedTrace_sub_le_nat_of_qPeriodic hθ hF hθF hJ hJ' hJh hJic hVU hUV hHs hOs hW₀s
+    hW₁s hHq hOq hW₀q hW₁q (lt_min hγ₀ hγ₁) hH hO
+    (hW₀.mono hF (min_le_left _ _) (le_max_left _ _) (le_max_left _ _))
+    (hW₁.mono hF (min_le_right _ _) (le_max_right _ _) (le_max_right _ _))
+
+/-- **The change of regulator between two naturally admissible families with different
+constants**, for periodic jets. -/
 theorem norm_regulatedTrace_sub_le_of_isNatAdmissible (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ}
     (hF : 0 ≤ F) (hθF : ∀ a b, |θ a b| ≤ F) (hJ : ∀ κ, J κ * Ji κ = 1)
     (hJ' : ∀ κ, Ji κ * J κ = 1) (hJh : ∀ κ, (J κ).IsHermitian) (hJic : Continuous Ji)
@@ -806,10 +844,9 @@ theorem norm_regulatedTrace_sub_le_of_isNatAdmissible (hθ : ∀ a b, θ b a = -
     (hW₁ : IsNatAdmissible J Ji F γ₁ Cv₁ C₁₁ H W₁) :
     ‖regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀‖ ≤
       regulatorConst (Fintype.card ι) (min γ₀ γ₁) (max Cv₀ Cv₁) (max C₁₀ C₁₁) CH * h * F ^ 2 :=
-  norm_regulatedTrace_sub_le_nat hθ hF hθF hJ hJ' hJh hJic hHs hOs hW₀s hW₁s hHp hOp hW₀p hW₁p
-    (lt_min hγ₀ hγ₁) hH hO
-    (hW₀.mono hF (min_le_left _ _) (le_max_left _ _) (le_max_left _ _))
-    (hW₁.mono hF (min_le_right _ _) (le_max_right _ _) (le_max_right _ _))
+  norm_regulatedTrace_sub_le_of_isNatAdmissible_of_qPeriodic hθ hF hθF hJ hJ' hJh hJic
+    (fun _ ↦ mul_one _) (fun _ ↦ mul_one _) hHs hOs hW₀s hW₁s hHp.qPeriodic hOp.qPeriodic
+    hW₀p.qPeriodic hW₁p.qPeriodic hγ₀ hγ₁ hH hO hW₀ hW₁
 
 /-- **The comparison remainder of the one-loop drift in the natural norm** ([CA]
 (one-loop-drift-3), the constant `C_cmp`): over a finite set of charged sectors `q`, each with
@@ -817,15 +854,18 @@ its matrix weight `J_q`, if a number `X` is `-∑_q τ_q[W_q] + ∑_q S_q` (the 
 the regulators `W_q` (Bałaban's) and `W̄_q` (the proper-time regulator) are naturally admissible
 for the background `H_q`, `O_q`, and the block-mass terms obey `|S_q| ≤ C_S h F²`, then
 `|X + ∑_q τ_q[W̄_q]| ≤ |sectors| (C_reg + C_S) h F²`,
-`C_reg = regulatorConst d (min γ γ̄) (max C_v C̄_v) (max C₁ C̄₁) C_H`. -/
-theorem norm_add_sum_regulatedTrace_le_nat {S : Type*} [Fintype S] {θ : S → ι → ι → ℝ}
+`C_reg = regulatorConst d (min γ γ̄) (max C_v C̄_v) (max C₁ C̄₁) C_H`. The jets of the sector `q`
+are quasi-periodic with multipliers `U_q`, `V_q`, `V_q U_q = 1 = U_q V_q`. -/
+theorem norm_add_sum_regulatedTrace_le_nat_of_qPeriodic {S : Type*} [Fintype S] {θ : S → ι → ι → ℝ}
     (hθ : ∀ q a b, θ q b a = -θ q a b) {F : ℝ} (hF : 0 ≤ F) (hθF : ∀ q a b, |θ q a b| ≤ F)
     {J Ji : S → (ι → ℝ) → Matrix n n ℂ} (hJ : ∀ q κ, J q κ * Ji q κ = 1)
     (hJ' : ∀ q κ, Ji q κ * J q κ = 1) (hJh : ∀ q κ, (J q κ).IsHermitian)
-    (hJic : ∀ q, Continuous (Ji q))
+    (hJic : ∀ q, Continuous (Ji q)) {U V : S → ι → Matrix n n ℂ}
+    (hVU : ∀ q a, V q a * U q a = 1) (hUV : ∀ q a, U q a * V q a = 1)
     {H O W W' : S → Jet ι (Matrix n n ℂ)} (hHs : ∀ q, (H q).Smooth) (hOs : ∀ q, (O q).Smooth)
-    (hWs : ∀ q, (W q).Smooth) (hWs' : ∀ q, (W' q).Smooth) (hHp : ∀ q, (H q).Periodic)
-    (hOp : ∀ q, (O q).Periodic) (hWp : ∀ q, (W q).Periodic) (hWp' : ∀ q, (W' q).Periodic)
+    (hWs : ∀ q, (W q).Smooth) (hWs' : ∀ q, (W' q).Smooth)
+    (hHq : ∀ q, (H q).QPeriodic (U q) (V q)) (hOq : ∀ q, (O q).QPeriodic (U q) (V q))
+    (hWq : ∀ q, (W q).QPeriodic (U q) (V q)) (hWq' : ∀ q, (W' q).QPeriodic (U q) (V q))
     {γ γ' Cv Cv' C₁ C₁' CH CS h : ℝ} (hγ : 0 < γ) (hγ' : 0 < γ')
     (hH : ∀ q, (H q).SandwichBounded (Ji q) (Ji q) F CH)
     (hO : ∀ q, (O q).SandwichBounded (Ji q) (Ji q) F (CH * h))
@@ -845,9 +885,34 @@ theorem norm_add_sum_regulatedTrace_le_nat {S : Type*} [Fintype S] {θ : S → �
     (le_of_eq (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul])))
   refine (norm_add_le _ _).trans ?_
   rw [norm_neg, add_mul, add_mul]
-  exact add_le_add (norm_regulatedTrace_sub_le_of_isNatAdmissible (hθ q) hF (hθF q) (hJ q)
-    (hJ' q) (hJh q) (hJic q) (hHs q) (hOs q) (hWs' q) (hWs q) (hHp q) (hOp q) (hWp' q) (hWp q)
-    hγ' hγ (hH q) (hO q) (hW' q) (hW q)) (hB q)
+  exact add_le_add (norm_regulatedTrace_sub_le_of_isNatAdmissible_of_qPeriodic (hθ q) hF
+    (hθF q) (hJ q) (hJ' q) (hJh q) (hJic q) (hVU q) (hUV q) (hHs q) (hOs q) (hWs' q) (hWs q)
+    (hHq q) (hOq q) (hWq' q) (hWq q) hγ' hγ (hH q) (hO q) (hW' q) (hW q)) (hB q)
+
+/-- **The comparison remainder of the one-loop drift in the natural norm**, for periodic jets: the
+case `U = V = 1` of `norm_add_sum_regulatedTrace_le_nat_of_qPeriodic`. -/
+theorem norm_add_sum_regulatedTrace_le_nat {S : Type*} [Fintype S] {θ : S → ι → ι → ℝ}
+    (hθ : ∀ q a b, θ q b a = -θ q a b) {F : ℝ} (hF : 0 ≤ F) (hθF : ∀ q a b, |θ q a b| ≤ F)
+    {J Ji : S → (ι → ℝ) → Matrix n n ℂ} (hJ : ∀ q κ, J q κ * Ji q κ = 1)
+    (hJ' : ∀ q κ, Ji q κ * J q κ = 1) (hJh : ∀ q κ, (J q κ).IsHermitian)
+    (hJic : ∀ q, Continuous (Ji q))
+    {H O W W' : S → Jet ι (Matrix n n ℂ)} (hHs : ∀ q, (H q).Smooth) (hOs : ∀ q, (O q).Smooth)
+    (hWs : ∀ q, (W q).Smooth) (hWs' : ∀ q, (W' q).Smooth) (hHp : ∀ q, (H q).Periodic)
+    (hOp : ∀ q, (O q).Periodic) (hWp : ∀ q, (W q).Periodic) (hWp' : ∀ q, (W' q).Periodic)
+    {γ γ' Cv Cv' C₁ C₁' CH CS h : ℝ} (hγ : 0 < γ) (hγ' : 0 < γ')
+    (hH : ∀ q, (H q).SandwichBounded (Ji q) (Ji q) F CH)
+    (hO : ∀ q, (O q).SandwichBounded (Ji q) (Ji q) F (CH * h))
+    (hW : ∀ q, IsNatAdmissible (J q) (Ji q) F γ Cv C₁ (H q) (W q))
+    (hW' : ∀ q, IsNatAdmissible (J q) (Ji q) F γ' Cv' C₁' (H q) (W' q)) {B : S → ℂ}
+    (hB : ∀ q, ‖B q‖ ≤ CS * h * F ^ 2) {X : ℂ}
+    (hX : X = -∑ q, regulatedTrace (θ q) (H q) (O q) (W q) + ∑ q, B q) :
+    ‖X + ∑ q, regulatedTrace (θ q) (H q) (O q) (W' q)‖ ≤
+      Fintype.card S * ((regulatorConst (Fintype.card ι) (min γ' γ) (max Cv' Cv) (max C₁' C₁) CH +
+        CS) * h * F ^ 2) :=
+  norm_add_sum_regulatedTrace_le_nat_of_qPeriodic hθ hF hθF hJ hJ' hJh hJic
+    (fun _ _ ↦ mul_one _) (fun _ _ ↦ mul_one _) hHs hOs hWs hWs' (fun q ↦ (hHp q).qPeriodic)
+    (fun q ↦ (hOp q).qPeriodic) (fun q ↦ (hWp q).qPeriodic) (fun q ↦ (hWp' q).qPeriodic) hγ hγ'
+    hH hO hW hW' hB hX
 
 /-! ### The scalar weight -/
 
