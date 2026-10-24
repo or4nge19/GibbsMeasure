@@ -32,6 +32,10 @@ The thick slab fermion matrices of even elements conserve the parity of the cros
 (`thickSlabMatrix_eq_zero_of_odd`, `commute_fockParity_thickSlabMatrix`), and the reflection
 `Θ x = reverse (pairConj x)` with the blocks in the reverse order (`thickReflect`)
 conjugate-transposes them (`thickSlabMatrix_thickReflect`, [LP] `eq:slab-matrix-adjoint`).
+The reflection of a chain matrix is the chain matrix of the adjoint blocks in the reverse order
+with the conjugate crossings at the mirrored cuts (`reindex_blockRev_chainMatrix_conjTranspose`),
+so `𝔗[e^{G(C')} Θ x] = 𝔗[e^{G(C)} x]ᴴ`
+(`thickSlabMatrix_exp_gaussianForm_chainMatrix_reflect`).
 An antiperiodic seam at the last inner cut of a thick block is the substitution `ψ ↦ -ψ` on its
 last block (`lastSign`): `𝔗[e^{G(C_seam)} x] = 𝔗[e^{G(C)} σ x] P` with the closing parity `P`
 (`thickSlabMatrix_exp_gaussianForm_seam`), so the seam joins the closing parity when the
@@ -601,6 +605,103 @@ theorem thickSlabMatrix_thickReflect (x : ExteriorAlgebra R ((Fin (H + 1) ×ₗ 
       CliffordAlgebra.reverse_reverse, map_mul, map_mul, hv,
       map_reverse ρ (mapSemilinear pairConj (u I')), hu, thickReflect, mul_assoc]
   rw [← hΦ, berezin_map_relabel, berezin_reverse_mapSemilinear_pairConj]
+
+omit [Fintype κ] [LinearOrder κ] [Algebra ℚ R] [StarRing R] in
+theorem finRotate_rev_finRotate_rev (j : Fin (H + 1)) :
+    finRotate (H + 1) (finRotate (H + 1) j).rev = j.rev := by
+  have hj := j.isLt
+  ext
+  rw [finRotate_apply, finRotate_apply, Fin.val_add_one, Fin.val_rev]
+  by_cases h1 : j = Fin.last H
+  · subst h1
+    have h2 : (Fin.last H + 1 : Fin (H + 1)).rev = Fin.last H := by
+      ext
+      rw [Fin.val_rev, Fin.val_add_one, ite_eq_left rfl, Fin.val_last]
+      omega
+    rw [h2, ite_eq_left rfl, Fin.val_rev, Fin.val_last]
+    omega
+  · have h3 : (j + 1 : Fin (H + 1)).rev ≠ Fin.last H := by
+      rw [Ne, Fin.ext_iff, Fin.val_rev, Fin.val_add_one, ite_eq_right h1, Fin.val_last]
+      omega
+    rw [ite_eq_right h3, Fin.val_rev, Fin.val_add_one, ite_eq_right h1]
+    rw [Fin.ext_iff, Fin.val_last] at h1
+    omega
+
+omit [Algebra ℚ R] in
+/-- The reflection of the crossings at a cut: the cut `j` goes to the mirrored cut. -/
+theorem reindex_blockRev_crossMatrix_conjTranspose (j : Fin (H + 1)) (c : κ ×ₗ Fin 2 → R) :
+    reindex (blockRev κ H) (blockRev κ H) (crossMatrix j c)ᴴ =
+      crossMatrix (finRotate (H + 1) j).rev (fun m ↦ star (c m)) := by
+  rw [← coe_reindexLinearEquiv R R]
+  simp only [crossMatrix, conjTranspose_sum, conjTranspose_add, conjTranspose_smul,
+    conjTranspose_single, star_one, map_sum, map_add, map_smul, coe_reindexLinearEquiv,
+    reindex_apply, submatrix_single_equiv, Equiv.symm_symm, blockRev_apply,
+    finRotate_rev_finRotate_rev, star_neg]
+
+omit [Algebra ℚ R] in
+theorem reindex_blockRev_blockMatrix_conjTranspose (A : Fin (H + 1) → Matrix κ κ R) :
+    reindex (blockRev κ H) (blockRev κ H) (blockMatrix A)ᴴ =
+      blockMatrix (fun b ↦ (A b.rev)ᴴ) := by
+  ext x y
+  obtain ⟨⟨j, a⟩, rfl⟩ := toLex.surjective x
+  obtain ⟨⟨j', b⟩, rfl⟩ := toLex.surjective y
+  have hs (i : Fin (H + 1)) (c : κ) : (blockRev κ H).symm (toLex (i, c)) = toLex (i.rev, c) := by
+    rw [Equiv.symm_apply_eq, blockRev_apply, Fin.rev_rev]
+  rw [reindex_apply, submatrix_apply, hs, hs, conjTranspose_apply, blockMatrix_apply,
+    blockMatrix_apply]
+  by_cases h : j = j'
+  · subst h
+    simp [conjTranspose_apply]
+  · simp [h, Ne.symm h]
+
+omit [Algebra ℚ R] in
+/-- **The reflection of a chain matrix**: conjugate transposing and reversing the blocks gives the
+chain matrix of the adjoint blocks in the reverse order, with the conjugate crossings at the
+mirrored cuts. -/
+theorem reindex_blockRev_chainMatrix_conjTranspose (A : Fin (H + 1) → Matrix κ κ R)
+    (c : Fin (H + 1) → κ ×ₗ Fin 2 → R) :
+    reindex (blockRev κ H) (blockRev κ H) (chainMatrix A c)ᴴ =
+      chainMatrix (fun b ↦ (A b.rev)ᴴ) (fun b m ↦ star (c (finRotate (H + 1) b).rev m)) := by
+  rw [chainMatrix, chainMatrix, conjTranspose_add, conjTranspose_sum, ← coe_reindexLinearEquiv R R,
+    map_add, map_sum, coe_reindexLinearEquiv, reindex_blockRev_blockMatrix_conjTranspose]
+  simp only [reindex_blockRev_crossMatrix_conjTranspose]
+  congr 1
+  rw [← Fintype.sum_equiv ((finRotate (H + 1)).trans Fin.revPerm)
+    (fun j ↦ crossMatrix (finRotate (H + 1) j).rev
+      (fun m ↦ star (if j = Fin.last H then 0 else c j m)))
+    (fun b ↦ crossMatrix b (fun m ↦ if b = Fin.last H then 0 else
+      star (c (finRotate (H + 1) b).rev m))) fun j ↦ ?_]
+  have hl : (finRotate (H + 1) j).rev = Fin.last H ↔ j = Fin.last H := by
+    rw [Fin.rev_eq_iff, Fin.rev_last, ← finRotate_last, (finRotate (H + 1)).apply_eq_iff_eq]
+  simp only [Equiv.trans_apply, Fin.revPerm_apply, finRotate_rev_finRotate_rev, Fin.rev_rev, hl]
+  split_ifs <;> simp
+
+/-- **The reflection of a thick block with its Gaussian**: `Θ (e^{G(C)} x) = e^{G(C')} Θ x`,
+with `C'` the conjugate transpose of `C` with the blocks in the reverse order. -/
+theorem thickReflect_exp_gaussianForm_mul (C : Matrix (Fin (H + 1) ×ₗ κ) (Fin (H + 1) ×ₗ κ) R)
+    (x : ExteriorAlgebra R ((Fin (H + 1) ×ₗ κ) ×ₗ Fin 2 → R)) :
+    thickReflect (IsNilpotent.exp (gaussianForm C) * x) =
+      IsNilpotent.exp (gaussianForm (reindex (blockRev κ H) (blockRev κ H) Cᴴ)) *
+        thickReflect x := by
+  have hnil : IsNilpotent (gaussianForm Cᴴ) :=
+    isNilpotent_of_mem_exteriorPower (Pi.basisFun R _) two_ne_zero
+      (gaussianForm_mem_exteriorPower _)
+  have hc := mem_center_of_mem_exteriorPower_two (gaussianForm_mem_exteriorPower (R := R) Cᴴ)
+  rw [thickReflect, map_mul, CliffordAlgebra.reverse.map_mul,
+    reverse_mapSemilinear_exp_gaussianForm,
+    (IsNilpotent.commute_exp_left ((Subalgebra.mem_center_iff.1 hc _).symm)).eq.symm, map_mul,
+    IsNilpotent.map_exp hnil, map_relabel_gaussianForm, thickReflect]
+
+/-- **[LP] `eq:slab-matrix-adjoint` for a thick block with its chain matrix**: the thick slab
+fermion matrix of the reflected chain with the reflected insertion is the conjugate transpose,
+`𝔗[e^{G(C')} Θ x] = 𝔗[e^{G(C)} x]ᴴ`. -/
+theorem thickSlabMatrix_exp_gaussianForm_chainMatrix_reflect (A : Fin (H + 1) → Matrix κ κ R)
+    (c : Fin (H + 1) → κ ×ₗ Fin 2 → R) (x : ExteriorAlgebra R ((Fin (H + 1) ×ₗ κ) ×ₗ Fin 2 → R)) :
+    thickSlabMatrix (IsNilpotent.exp (gaussianForm (chainMatrix (fun b ↦ (A b.rev)ᴴ)
+        (fun b m ↦ star (c (finRotate (H + 1) b).rev m)))) * thickReflect x) =
+      (thickSlabMatrix (IsNilpotent.exp (gaussianForm (chainMatrix A c)) * x))ᴴ := by
+  rw [← reindex_blockRev_chainMatrix_conjTranspose, ← thickReflect_exp_gaussianForm_mul,
+    thickSlabMatrix_thickReflect]
 
 end Star
 
