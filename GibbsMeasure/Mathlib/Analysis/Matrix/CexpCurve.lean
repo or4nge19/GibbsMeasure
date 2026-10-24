@@ -117,4 +117,40 @@ theorem l2_opNorm_cexpCurve_le (a : m → ℂ) (b : n → ℂ) (C : Matrix m n �
         exact mul_le_mul_of_nonneg_right hA (norm_nonneg _)
     _ = ‖b‖ ^ k * ‖a‖ ^ (j - k) * (j.choose k : ℝ) * ‖cexpCurve a b C 0 z‖ := by ring
 
+/-- `|e^{c z}| ≤ e^{|c| |Im z|}` for a purely imaginary rate `c`. -/
+theorem _root_.Complex.norm_cexp_mul_le_of_re_eq_zero {c : ℂ} (hc : c.re = 0) (z : ℂ) :
+    ‖cexp (c * z)‖ ≤ Real.exp (‖c‖ * |z.im|) := by
+  rw [Complex.norm_exp, Real.exp_le_exp, Complex.mul_re, hc, zero_mul, zero_sub]
+  have hc' : ‖c‖ = |c.im| := by
+    rw [Complex.norm_eq_sqrt_sq_add_sq, hc]
+    simp [Real.sqrt_sq_eq_abs]
+  rw [hc']
+  calc -(c.im * z.im) ≤ |c.im * z.im| := neg_le_abs _
+    _ = |c.im| * |z.im| := abs_mul _ _
+
+omit [Fintype n] [DecidableEq n] in
+/-- **A diagonal of purely imaginary exponentials** has `‖diag(e^{a z})‖ ≤ e^{‖a‖ |Im z|}`. -/
+theorem l2_opNorm_diagonal_cexp_le (a : m → ℂ) (ha : ∀ i, (a i).re = 0) (z : ℂ) :
+    ‖(diagonal fun i ↦ cexp (a i * z) : Matrix m m ℂ)‖ ≤ Real.exp (‖a‖ * |z.im|) := by
+  rw [l2_opNorm_diagonal]
+  refine (pi_norm_le_iff_of_nonneg (Real.exp_pos _).le).2 fun i ↦ ?_
+  refine (Complex.norm_cexp_mul_le_of_re_eq_zero (ha i) z).trans (Real.exp_le_exp.2 ?_)
+  exact mul_le_mul_of_nonneg_right (norm_le_pi_norm a i) (abs_nonneg _)
+
+omit [DecidableEq m] in
+/-- **The curve at purely imaginary rates**: `‖T(z)‖ ≤ e^{(‖a‖ + ‖b‖) |Im z|} ‖C‖`. -/
+theorem l2_opNorm_cexpCurve_zero_le (a : m → ℂ) (b : n → ℂ) (ha : ∀ i, (a i).re = 0)
+    (hb : ∀ l, (b l).re = 0) (C : Matrix m n ℂ) (z : ℂ) :
+    ‖cexpCurve a b C 0 z‖ ≤ Real.exp ((‖a‖ + ‖b‖) * |z.im|) * ‖C‖ := by
+  classical
+  rw [cexpCurve_zero, add_mul, Real.exp_add]
+  refine (l2_opNorm_mul _ _).trans ?_
+  refine (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)).trans ?_
+  have h1 := l2_opNorm_diagonal_cexp_le a ha z
+  have h2 := l2_opNorm_diagonal_cexp_le b hb z
+  calc ‖(diagonal fun i ↦ cexp (a i * z) : Matrix m m ℂ)‖ * ‖C‖ *
+        ‖(diagonal fun l ↦ cexp (b l * z) : Matrix n n ℂ)‖
+      ≤ Real.exp (‖a‖ * |z.im|) * ‖C‖ * Real.exp (‖b‖ * |z.im|) := by gcongr
+    _ = _ := by ring
+
 end Matrix

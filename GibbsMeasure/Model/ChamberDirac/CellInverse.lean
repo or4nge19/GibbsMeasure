@@ -11,6 +11,7 @@ public import GibbsMeasure.Model.ChamberDirac.Gauge
 public import GibbsMeasure.Model.ChamberDirac.Bloch
 public import GibbsMeasure.Model.ChamberDirac.BlockedDecay
 public import GibbsMeasure.Model.ChamberDirac.BlockedSupBound
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.MatrixLowerBound
 
 /-!
 # The uniform inverse of the unit-cell operator
@@ -444,23 +445,7 @@ theorem exists_isUnit_cellOperator_and_l2_opNorm_inv_le {γ : Fin (n + 1) → Ma
     have h1 : 0 ≤ ∑ a, ‖(T *ᵥ f) a‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
     have h2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) h 2
     rwa [Real.sq_sqrt h0, mul_pow, Real.sq_sqrt h1] at h2
-  have hinj : Function.Injective T.mulVec := by
-    intro f g hfg
-    have h := hsq (f - g)
-    rw [mulVec_sub, hfg, sub_self] at h
-    simp only [Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, sum_const_zero, mul_zero] at h
-    have h' : ∀ a ∈ univ, ‖(f - g) a‖ ^ 2 = 0 :=
-      (sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity).1 (le_antisymm h
-        (sum_nonneg fun _ _ ↦ by positivity))
-    funext a
-    have := h' a (mem_univ _)
-    rw [sq_eq_zero_iff, norm_eq_zero, Pi.sub_apply, sub_eq_zero] at this
-    exact this
-  have hT : IsUnit T := mulVec_injective_iff_isUnit.1 hinj
-  refine ⟨hT, l2_opNorm_le_of_sum_norm_mulVec_sq_le hK.le fun v ↦ ?_⟩
-  have h := hsq (T⁻¹ *ᵥ v)
-  rwa [mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det T).1 hT), one_mulVec] at h
+  exact isUnit_and_l2_opNorm_inv_le_of_sum_norm_sq_le hK.le hsq
 
 end Inverse
 
