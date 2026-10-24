@@ -51,16 +51,21 @@ namespace AffineSignedPerm
 variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
   [DecidableEq s] [Fintype s]
 
+omit [DecidableEq X] [Fintype X] in
+/-- The linear part of a translation is the identity. -/
+theorem signedPerm_translate {p : (Fin (n + 1) → ℤ) →+ X} (a : X) :
+    (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).signedPerm = 1 := by
+  refine SemidirectProduct.ext ?_ ?_
+  · funext j
+    rfl
+  · rfl
+
 /-- **The translation substitution is the relabeling by the translation of the chamber sites.** -/
 theorem isometrySubst_translate [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
     {p : (Fin (n + 1) → ℤ) →+ X} (a : X) :
     AbelianGauge.isometrySubst (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a)
       (1 : Matrix s s ℂ) 1 = siteRelabel (siteShift a) := by
-  have hR : (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).signedPerm = 1 := by
-    refine SemidirectProduct.ext ?_ ?_
-    · funext j
-      rfl
-    · rfl
+  have hR := signedPerm_translate (p := p) a
   refine LinearMap.ext fun v ↦ ?_
   ext q
   obtain ⟨⟨⟨y, α⟩, c⟩, rfl⟩ := toLex.surjective q
@@ -129,16 +134,20 @@ def shiftAut (a : X) : MulAut (ConfigEven s p r) where
     funext c
     exact Subtype.ext (map_mul _ _ _)
 
+omit [DecidableEq X] [DecidableEq s] [Fintype s] in
 theorem shiftAut_apply (a : X) (G : ConfigEven s p r) : shiftAut a G = shiftFun a G :=
   rfl
 
+omit [DecidableEq X] [DecidableEq s] [Fintype s] in
 theorem shiftAut_mul (a b : X) :
     shiftAut (p := p) (r := r) (s := s) a * shiftAut b = shiftAut (a + b) :=
   MulEquiv.ext fun G ↦ shiftFun_shiftFun a b G
 
+omit [DecidableEq X] [DecidableEq s] [Fintype s] in
 theorem shiftAut_zero : shiftAut (p := p) (r := r) (s := s) (0 : X) = 1 :=
   MulEquiv.ext fun G ↦ shiftFun_zero G
 
+omit [DecidableEq X] [DecidableEq s] [Fintype s] in
 theorem shiftAut_pow (a : X) (k : ℕ) :
     shiftAut (p := p) (r := r) (s := s) a ^ k = shiftAut (k • a) := by
   induction k with
@@ -220,5 +229,19 @@ theorem reflectAut_mul_shiftAut_mul_reflectAut (v : Fin (n + 1) → ℤ) :
     AbelianGauge.reflect_pullbackConfig_translate_reflect]
 
 end ChamberSplit
+
+variable [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+
+/-- **Translation covariance of the chamber functional**: `Z_τ[T_a G] = Z_{τ_a* τ}[G]`. -/
+theorem chamberFunctional_shiftAut (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+    (ρ M : ℝ) (τ : CubicalCell X (Fin (n + 1)) 1 → Circle) (hr : 0 < r) (a : X)
+    (G : ConfigEven s p r) :
+    AbelianGauge.chamberFunctional p γ w ρ M τ r (fun c ↦ (shiftAut a G c : _)) =
+      AbelianGauge.chamberFunctional p γ w ρ M (pullbackLinkField
+        (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a) τ) r (fun c ↦ (G c : _)) := by
+  rw [AbelianGauge.chamberFunctional_pullbackConfig _ w ρ M τ hr (S := 1) (S' := 1) (mul_one 1)
+    (fun v ↦ by rw [Matrix.one_mul, Matrix.mul_one, signedPerm_translate, one_smul]),
+    isometrySubst_translate]
+  rfl
 
 end AffineSignedPerm
