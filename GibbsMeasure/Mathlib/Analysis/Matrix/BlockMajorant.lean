@@ -37,6 +37,16 @@ norm weighted by `e^{(γ/2) d}` at most `K κ²` (`Matrix.weightedSchurNorm_expW
 from the row sums `Matrix.sum_mul_exp_le_of_le_chain`) and total sum at most `K κ² |P|`
 (`Matrix.sum_sum_le_of_le_chain`).
 
+**The block majorant norm.** `‖A‖_w` (`Matrix.blockMajorantNorm`) is the weighted Schur norm
+of the block majorant, [TP1]'s `‖·‖_γ` for `w = e^{γ d}`. It is subadditive and submultiplicative
+for submultiplicative weights (`Matrix.blockMajorantNorm_add_le`,
+`Matrix.blockMajorantNorm_mul_le`), dominates the row sums for weights at least one
+(`Matrix.sum_norm_le_blockMajorantNorm`), and gives the Neumann bounds: `1 + X` is invertible for
+`‖X‖_w < 1` with `‖(1 + X)⁻¹‖_w ≤ (1 - ‖X‖_w)⁻¹`, and `‖V‖_w ‖F⁻¹‖_w ≤ 1/2` gives
+`‖(F + V)⁻¹‖_w ≤ 2 ‖F⁻¹‖_w` (`Matrix.isUnit_det_one_add_of_blockMajorantNorm_lt_one`,
+`Matrix.blockMajorantNorm_inv_one_add_le`,
+`Matrix.isUnit_det_add_and_blockMajorantNorm_inv_add_le`).
+
 Searched (pin `d13f23b7`): `Matrix.linfty_opNorm` is the row-sum norm of the whole matrix; there
 is no blockwise version.
 
@@ -333,5 +343,219 @@ theorem weightedSchurNorm_expWeight_le_of_le_chain {O : Matrix Y Y ℝ}
     simpa only [mul_comm, hsymm y'] using h
 
 end Chain
+
+/-! ### The block majorant norm -/
+
+section Norm
+
+variable [Fintype Y] {w : Y → Y → ℝ≥0}
+
+/-- **The block majorant norm** ([TP1] (interacting-operator-majorants)): the weighted Schur norm
+`max (sup_y ∑_{y'} w(y, y') |A|(y, y'), sup_{y'} ∑_y w(y, y') |A|(y, y'))` of the block
+majorant. -/
+noncomputable def blockMajorantNorm [SeminormedAddCommGroup R] (w : Y → Y → ℝ≥0) (p : m → Y)
+    (q : n → Y) (A : Matrix m n R) : ℝ≥0 :=
+  weightedSchurNorm w (of (blockMajorant p q A))
+
+omit [Fintype l] [Fintype m] [Fintype n] [DecidableEq Y] in
+theorem nnnorm_le_nnnorm_of_nonneg_of_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : ‖a‖₊ ≤ ‖b‖₊ := by
+  rw [← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_of_nonneg ha,
+    Real.norm_of_nonneg (ha.trans hab)]
+  exact hab
+
+omit [Fintype l] [Fintype m] [Fintype n] [DecidableEq Y] in
+/-- The weighted Schur norm is monotone in the entrywise norms. -/
+theorem weightedSchurNorm_mono_of_nnnorm_le {A B : Matrix Y Y ℝ}
+    (h : ∀ i j, ‖A i j‖₊ ≤ ‖B i j‖₊) : weightedSchurNorm w A ≤ weightedSchurNorm w B :=
+  max_le_max (weightedRowNorm_mono (fun _ _ ↦ le_rfl) h) (weightedColNorm_mono (fun _ _ ↦ le_rfl) h)
+
+section Seminormed
+
+variable [SeminormedAddCommGroup R] {p : m → Y} {q : n → Y}
+
+/-- **The block majorant norm is subadditive.** -/
+theorem blockMajorantNorm_add_le (A B : Matrix m n R) :
+    blockMajorantNorm w p q (A + B) ≤ blockMajorantNorm w p q A + blockMajorantNorm w p q B := by
+  have hij : ∀ i j, blockMajorant p q (A + B) i j ≤
+      (of (blockMajorant p q A) + of (blockMajorant p q B)) i j := fun i j ↦ by
+    simpa only [add_apply, of_apply] using blockMajorant_add_le p q A B i j
+  have h : weightedSchurNorm w (of (blockMajorant p q (A + B))) ≤
+      weightedSchurNorm w (of (blockMajorant p q A) + of (blockMajorant p q B)) :=
+    weightedSchurNorm_mono_of_nnnorm_le fun i j ↦ nnnorm_le_nnnorm_of_nonneg_of_le
+      (blockMajorant_nonneg _ _ _ _ _) (hij i j)
+  refine h.trans (max_le ?_ ?_)
+  · exact weightedRowNorm_add_le.trans (add_le_add (le_max_left _ _) (le_max_left _ _))
+  · exact weightedColNorm_add_le.trans (add_le_add (le_max_right _ _) (le_max_right _ _))
+
+theorem blockMajorantNorm_neg (A : Matrix m n R) :
+    blockMajorantNorm w p q (-A) = blockMajorantNorm w p q A := by
+  have h : (of (blockMajorant p q (-A)) : Matrix Y Y ℝ) = of (blockMajorant p q A) := by
+    ext y y'
+    exact blockMajorant_neg p q A y y'
+  rw [blockMajorantNorm, blockMajorantNorm, h]
+
+theorem blockMajorantNorm_sub_le (A B : Matrix m n R) :
+    blockMajorantNorm w p q (A - B) ≤ blockMajorantNorm w p q A + blockMajorantNorm w p q B := by
+  rw [sub_eq_add_neg]
+  exact (blockMajorantNorm_add_le A (-B)).trans (by rw [blockMajorantNorm_neg])
+
+/-- **Row sums are at most the block majorant norm** when the weights are at least one. -/
+theorem sum_norm_le_blockMajorantNorm (hw : ∀ y y', 1 ≤ w y y') (A : Matrix m n R) (a : m) :
+    ∑ b, ‖A a b‖ ≤ blockMajorantNorm w p q A := by
+  calc ∑ b, ‖A a b‖
+      = ∑ y', ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖A a b‖ :=
+        (sum_fiberwise_of_maps_to (fun b _ ↦ mem_univ (q b)) _).symm
+    _ ≤ ∑ y', (w (p a) y' : ℝ) * ‖(of (blockMajorant p q A)) (p a) y'‖₊ :=
+        sum_le_sum fun y' _ ↦ by
+          rw [coe_nnnorm, of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+          exact (sum_norm_le_blockMajorant p q A rfl y').trans (le_mul_of_one_le_left
+            (blockMajorant_nonneg _ _ _ _ _) (by exact_mod_cast hw _ _))
+    _ = ((∑ y', w (p a) y' * ‖(of (blockMajorant p q A)) (p a) y'‖₊ : ℝ≥0) : ℝ) := by
+        push_cast; rfl
+    _ ≤ blockMajorantNorm w p q A := by
+        exact_mod_cast (sum_le_weightedRowNorm (p a)).trans (le_max_left _ _)
+
+end Seminormed
+
+section Ring
+
+variable [NormedRing R]
+
+/-- **The block majorant norm is submultiplicative** for submultiplicative weights. -/
+theorem blockMajorantNorm_mul_le (hw : ∀ i j k, w i k ≤ w i j * w j k) (p : l → Y) (q : m → Y)
+    (r : n → Y) (A : Matrix l m R) (B : Matrix m n R) :
+    blockMajorantNorm w p r (A * B) ≤ blockMajorantNorm w p q A * blockMajorantNorm w q r B :=
+  (weightedSchurNorm_mono_of_nnnorm_le fun i j ↦ nnnorm_le_nnnorm_of_nonneg_of_le
+    (blockMajorant_nonneg _ _ _ _ _) (blockMajorant_mul_le_mul_apply p q r A B i j)).trans
+    (weightedSchurNorm_mul_le hw _ _)
+
+/-- Multiplication by a scalar of norm at most one does not increase the block majorant norm. -/
+theorem blockMajorantNorm_smul_le [NormOneClass R] {p : m → Y} {q : n → Y} {c : R}
+    (hc : ‖c‖ ≤ 1) (A : Matrix m n R) :
+    blockMajorantNorm w p q (c • A) ≤ blockMajorantNorm w p q A :=
+  weightedSchurNorm_mono_of_nnnorm_le fun i j ↦ nnnorm_le_nnnorm_of_nonneg_of_le
+    (blockMajorant_nonneg _ _ _ _ _) ((blockMajorant_smul_le p q c A i j).trans
+      (mul_le_of_le_one_left (blockMajorant_nonneg _ _ _ _ _) hc))
+
+/-- **The identity has block majorant norm at most one** when the diagonal weights are. -/
+theorem blockMajorantNorm_one_le [NormOneClass R] [DecidableEq m] (hw : ∀ y, w y y ≤ 1)
+    (p : m → Y) : blockMajorantNorm w p p (1 : Matrix m m R) ≤ 1 := by
+  have h1 : ∀ y y', blockMajorant p p (1 : Matrix m m R) y y' ≤ if y = y' then 1 else 0 :=
+    fun y y' ↦ blockMajorant_le (by split_ifs <;> norm_num) fun a ha ↦ by
+      by_cases hay : p a = y'
+      · rw [Finset.sum_eq_single a (fun b _ hb ↦ by rw [one_apply_ne' hb, norm_zero])
+          (fun h ↦ absurd (mem_filter.2 ⟨mem_univ a, hay⟩) h), one_apply_eq, norm_one,
+          ite_eq_left (ha.symm.trans hay)]
+      · rw [sum_eq_zero fun b hb ↦ by
+          have hab : a ≠ b := fun h ↦ hay (by rw [h]; exact (mem_filter.1 hb).2)
+          rw [one_apply_ne hab, norm_zero]]
+        split_ifs <;> norm_num
+  have hdiag : ∀ y y', ‖(of (blockMajorant p p (1 : Matrix m m R))) y y'‖₊ ≤
+      if y = y' then 1 else 0 := fun y y' ↦ by
+    rw [← NNReal.coe_le_coe, coe_nnnorm, of_apply,
+      Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+    split_ifs with h
+    · simpa [h] using h1 y y'
+    · simpa [h] using h1 y y'
+  refine max_le (weightedRowNorm_le_iff.2 fun y ↦ ?_) (weightedColNorm_le_iff.2 fun y' ↦ ?_)
+  · rw [Finset.sum_eq_single y (fun y' _ hy' ↦ by
+      have := hdiag y y'; rw [ite_eq_right (Ne.symm hy')] at this
+      rw [nonpos_iff_eq_zero.1 this, mul_zero]) (by simp)]
+    have := hdiag y y; rw [ite_eq_left rfl] at this
+    exact (mul_le_mul' (hw y) this).trans (by rw [one_mul])
+  · rw [Finset.sum_eq_single y' (fun y _ hy ↦ by
+      have := hdiag y y'; rw [ite_eq_right hy] at this
+      rw [nonpos_iff_eq_zero.1 this, mul_zero]) (by simp)]
+    have := hdiag y' y'; rw [ite_eq_left rfl] at this
+    exact (mul_le_mul' (hw y') this).trans (by rw [one_mul])
+
+end Ring
+
+section Field
+
+variable {𝕜 : Type*} [NormedField 𝕜] [DecidableEq m] {p : m → Y}
+
+/-- **A perturbation of the identity of block majorant norm below one is invertible**, for
+weights at least one (the norm then dominates the `ℓ^∞` operator norm). -/
+theorem isUnit_det_one_add_of_blockMajorantNorm_lt_one (hw : ∀ y y', 1 ≤ w y y')
+    {X : Matrix m m 𝕜} (hX : blockMajorantNorm w p p X < 1) : IsUnit (1 + X).det := by
+  rw [isUnit_iff_ne_zero]
+  intro hdet
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
+  obtain ⟨a₀, ha₀⟩ : ∃ a, v a ≠ 0 := by
+    by_contra h
+    exact hv0 (funext fun a ↦ not_not.1 fun ha ↦ h ⟨a, ha⟩)
+  have : Nonempty m := ⟨a₀⟩
+  obtain ⟨a, ha⟩ := Finite.exists_max fun a ↦ ‖v a‖
+  have hva : 0 < ‖v a‖ := (norm_pos_iff.2 ha₀).trans_le (ha a₀)
+  have heq : v a = -(X *ᵥ v) a := by
+    have h := congrFun hv a
+    rw [Matrix.add_mulVec, Matrix.one_mulVec, Pi.add_apply, Pi.zero_apply] at h
+    exact eq_neg_of_add_eq_zero_left h
+  have hle : ‖v a‖ ≤ blockMajorantNorm w p p X * ‖v a‖ :=
+    calc ‖v a‖ = ‖∑ b, X a b * v b‖ := by rw [heq, norm_neg]; rfl
+      _ ≤ ∑ b, ‖X a b‖ * ‖v b‖ := (norm_sum_le _ _).trans (sum_le_sum fun b _ ↦ norm_mul_le _ _)
+      _ ≤ ∑ b, ‖X a b‖ * ‖v a‖ :=
+          sum_le_sum fun b _ ↦ mul_le_mul_of_nonneg_left (ha b) (norm_nonneg _)
+      _ = (∑ b, ‖X a b‖) * ‖v a‖ := by rw [sum_mul]
+      _ ≤ blockMajorantNorm w p p X * ‖v a‖ :=
+          mul_le_mul_of_nonneg_right (sum_norm_le_blockMajorantNorm hw X a) (norm_nonneg _)
+  have hX' : (blockMajorantNorm w p p X : ℝ) < 1 := by exact_mod_cast hX
+  nlinarith
+
+/-- **The Neumann bound in the block majorant norm**: `‖(1 + X)⁻¹‖ ≤ (1 - ‖X‖)⁻¹` for
+`‖X‖ < 1`, weights at least one, at most one on the diagonal and submultiplicative. -/
+theorem blockMajorantNorm_inv_one_add_le (hw1 : ∀ y y', 1 ≤ w y y') (hwd : ∀ y, w y y ≤ 1)
+    (hw : ∀ i j k, w i k ≤ w i j * w j k) {X : Matrix m m 𝕜}
+    (hX : blockMajorantNorm w p p X < 1) :
+    (blockMajorantNorm w p p (1 + X)⁻¹ : ℝ) ≤ (1 - (blockMajorantNorm w p p X : ℝ))⁻¹ := by
+  have hu := isUnit_det_one_add_of_blockMajorantNorm_lt_one hw1 hX
+  have hYeq : (1 + X)⁻¹ = 1 - X * (1 + X)⁻¹ := by
+    have h := Matrix.mul_nonsing_inv (1 + X) hu
+    rw [Matrix.add_mul, Matrix.one_mul] at h
+    rw [eq_sub_iff_add_eq, h]
+  have h1 : blockMajorantNorm w p p (1 + X)⁻¹ ≤
+      1 + blockMajorantNorm w p p X * blockMajorantNorm w p p (1 + X)⁻¹ := by
+    conv_lhs => rw [hYeq]
+    exact (blockMajorantNorm_sub_le _ _).trans (add_le_add (blockMajorantNorm_one_le hwd p)
+      (blockMajorantNorm_mul_le hw p p p _ _))
+  have h1' : (blockMajorantNorm w p p (1 + X)⁻¹ : ℝ) ≤
+      1 + blockMajorantNorm w p p X * blockMajorantNorm w p p (1 + X)⁻¹ := by
+    exact_mod_cast h1
+  have hX' : (blockMajorantNorm w p p X : ℝ) < 1 := by exact_mod_cast hX
+  rw [← one_div, le_div_iff₀ (by linarith)]
+  nlinarith
+
+/-- **Perturbation of an inverse in the block majorant norm**: if `‖V‖ ‖F⁻¹‖ ≤ 1/2` then `F + V`
+is invertible and `‖(F + V)⁻¹‖ ≤ 2 ‖F⁻¹‖` ([TP1] (interacting-enlarged-inverse)). -/
+theorem isUnit_det_add_and_blockMajorantNorm_inv_add_le (hw1 : ∀ y y', 1 ≤ w y y')
+    (hwd : ∀ y, w y y ≤ 1) (hw : ∀ i j k, w i k ≤ w i j * w j k) {F V : Matrix m m 𝕜}
+    (hF : IsUnit F.det) (hV : blockMajorantNorm w p p V * blockMajorantNorm w p p F⁻¹ ≤ 1 / 2) :
+    IsUnit (F + V).det ∧ blockMajorantNorm w p p (F + V)⁻¹ ≤ 2 * blockMajorantNorm w p p F⁻¹ := by
+  set X := F⁻¹ * V with hXdef
+  have hFV : F + V = F * (1 + X) := by
+    rw [Matrix.mul_add, Matrix.mul_one, hXdef, ← Matrix.mul_assoc, Matrix.mul_nonsing_inv F hF,
+      Matrix.one_mul]
+  have hXn : blockMajorantNorm w p p X ≤ 1 / 2 :=
+    (blockMajorantNorm_mul_le hw p p p _ _).trans (by rw [mul_comm]; exact hV)
+  have hX1 : blockMajorantNorm w p p X < 1 := hXn.trans_lt (by norm_num)
+  have hu := isUnit_det_one_add_of_blockMajorantNorm_lt_one hw1 hX1
+  have hdet : IsUnit (F + V).det := by rw [hFV, Matrix.det_mul]; exact hF.mul hu
+  refine ⟨hdet, ?_⟩
+  have hinv : (F + V)⁻¹ = (1 + X)⁻¹ * F⁻¹ := by rw [hFV, Matrix.mul_inv_rev]
+  have h2 := blockMajorantNorm_inv_one_add_le hw1 hwd hw hX1
+  have hXn' : (blockMajorantNorm w p p X : ℝ) ≤ 1 / 2 := by exact_mod_cast hXn
+  have h2' : (blockMajorantNorm w p p (1 + X)⁻¹ : ℝ) ≤ 2 := by
+    refine h2.trans ?_
+    rw [inv_le_comm₀ (by linarith) (by norm_num)]
+    linarith
+  rw [hinv, ← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_ofNat]
+  refine (NNReal.coe_le_coe.2 (blockMajorantNorm_mul_le hw p p p _ _)).trans ?_
+  rw [NNReal.coe_mul]
+  exact mul_le_mul_of_nonneg_right h2' (NNReal.coe_nonneg _)
+
+end Field
+
+end Norm
 
 end Matrix
