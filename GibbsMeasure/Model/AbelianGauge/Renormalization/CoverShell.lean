@@ -35,6 +35,10 @@ and with it the projection estimate of [CV1, Proposition 4.2] with no image-sum 
   (`{x, x + e_μ}`, diameter `1`) and chamber indices `((x, g), α)` (`{x}`) — and `indexDist`, the
   sup-norm distance of the supports. `IsPrimitiveKernel O C γ`: `‖O(t, t')‖ ≤ C e^{-γ d(t, t')}`
   on the native matrices; a parameter family is primitive when each of its members is.
+* `OddCover.torusTreeLength_image_siteProj_le`, `OddCover.size_image_siteProj_le`
+  ([CV1, eq:rgcov-projected-polymer-length], `d_M(pX') ≤ d_M(X')`) and
+  `OddCover.sum_exp_neg_size_image_siteProj_le` (**[CV1, eq:rgcov-polymer-image-sum]**:
+  `∑_{pX' = X, X' ∋ □} e^{-(κ_w + κ₀) d_M(X')} ≤ K₀ e^{-κ_w d_M(X)}`).
 * `IsPrimitiveKernel.photonProjection`, `IsPrimitiveKernel.fermionProjection`
   (**[CV1, Proposition 4.2], the kernel estimate**): the signed image kernels of primitive kernels
   on `(ℤ/JN)³` are primitive on `(ℤ/N)³` with constant `64 C`, for `γ (N - 2) ≥ 6` (links) and
@@ -619,5 +623,66 @@ theorem IsPrimitiveKernel.fermionProjection {s : Type*} [Fintype s] [DecidableEq
     (fun t ↦ fermionSign J N t.1.1) A
     (fun b t ↦ (indexDist (chamberLift J N b) t : ℝ)) (fun b a ↦ (indexDist b a : ℝ)) C γ
     (fun t ↦ by simp) (fun b t ↦ hA _ _) (sum_exp_neg_indexDist_chamberProj_le J N hγ hgap) hC b a
+
+/-! ### The polymer image sum -/
+
+namespace OddCover
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (J N : ℕ) [NeZero J] [NeZero N]
+
+omit [DecidableEq ι] [NeZero J] [NeZero N] in
+/-- **Projection does not increase the size of a polymer** ([CV1,
+eq:rgcov-projected-polymer-length], `d_M(pX') ≤ d_M(X')`): every lift of `X'` to `ℤ^ι` is a lift
+of its projection. -/
+theorem torusTreeLength_image_siteProj_le (X : Finset (ι → ZMod (J * N))) :
+    EuclideanSpace.torusTreeLength N (X.image (siteProj J N)) ≤
+      EuclideanSpace.torusTreeLength (J * N) X := by
+  refine EuclideanSpace.le_torusTreeLength fun Z hZ ↦ EuclideanSpace.torusTreeLength_le ?_
+  rw [← hZ, image_image]
+  congr 1
+  funext n μ
+  simp [siteProj]
+
+/-- `d_M(pX') ≤ d_M(X')` for the real polymer sizes, `X'` wall-connected. -/
+theorem size_image_siteProj_le {X : Finset (Fin 3 → ZMod (J * N))}
+    (hX : ((SimpleGraph.cubeWallGraph (Fin 3) (ZMod (J * N))).induce
+      (X : Set (Fin 3 → ZMod (J * N)))).Connected) :
+    Polymer.size N (X.image (siteProj J N)) ≤ Polymer.size (J * N) X :=
+  ENNReal.toReal_mono (EuclideanSpace.torusTreeLength_ne_top hX)
+    (torusTreeLength_image_siteProj_le J N X)
+
+/-- **The polymer image sum** ([CV1, eq:rgcov-polymer-image-sum]): the wall-connected polymers
+`X' ∋ □` of the cover whose projection is `X` satisfy
+`∑ e^{-(κ_w + κ₀) d_M(X')} ≤ K₀ e^{-κ_w d_M(X)}` for `κ₀ ≥ 54 log 72`, `κ_w ≥ 0`: the factor of
+rate `κ_w` is at most the one of `X`, and the polymers through `□` sum to at most `K₀`. -/
+theorem sum_exp_neg_size_image_siteProj_le (q : Fin 3 → ZMod (J * N))
+    (𝒮 : Finset (Finset (Fin 3 → ZMod (J * N))))
+    (h𝒮 : ∀ X ∈ 𝒮, q ∈ X ∧ ((SimpleGraph.cubeWallGraph (Fin 3) (ZMod (J * N))).induce
+      (X : Set (Fin 3 → ZMod (J * N)))).Connected)
+    (X : Finset (Fin 3 → ZMod N)) {κw κ₀ : ℝ} (hκw : 0 ≤ κw) (hκ₀ : Polymer.decay₀ ≤ κ₀) :
+    ∑ X' ∈ 𝒮 with X'.image (siteProj J N) = X,
+        Real.exp (-(κw + κ₀) * Polymer.size (J * N) X') ≤
+      Polymer.count₀ * Real.exp (-κw * Polymer.size N X) := by
+  calc ∑ X' ∈ 𝒮 with X'.image (siteProj J N) = X,
+        Real.exp (-(κw + κ₀) * Polymer.size (J * N) X')
+      ≤ ∑ X' ∈ 𝒮 with X'.image (siteProj J N) = X,
+          Real.exp (-κw * Polymer.size N X) * Real.exp (-κ₀ * Polymer.size (J * N) X') := by
+        refine sum_le_sum fun X' hX' ↦ ?_
+        obtain ⟨hX'𝒮, hX'X⟩ := mem_filter.1 hX'
+        rw [← Real.exp_add]
+        refine Real.exp_le_exp.2 ?_
+        have h := size_image_siteProj_le J N (h𝒮 X' hX'𝒮).2
+        rw [hX'X] at h
+        nlinarith
+    _ ≤ ∑ X' ∈ 𝒮, Real.exp (-κw * Polymer.size N X) *
+          Real.exp (-κ₀ * Polymer.size (J * N) X') :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ by positivity
+    _ = Real.exp (-κw * Polymer.size N X) *
+          ∑ X' ∈ 𝒮, Real.exp (-κ₀ * Polymer.size (J * N) X') := by rw [mul_sum]
+    _ ≤ Real.exp (-κw * Polymer.size N X) * Polymer.count₀ :=
+        mul_le_mul_of_nonneg_left (Polymer.sum_exp_neg_mul_size_le q 𝒮 h𝒮 hκ₀) (by positivity)
+    _ = Polymer.count₀ * Real.exp (-κw * Polymer.size N X) := by ring
+
+end OddCover
 
 end AbelianGauge
