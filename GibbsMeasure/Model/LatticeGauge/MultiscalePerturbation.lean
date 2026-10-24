@@ -6,25 +6,36 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.MultiscalePointwise
+public import GibbsMeasure.Model.LatticeGauge.CellPathAverage
 
 /-!
-# Pointwise bounds of the multiscale covariant Green function near the trivial field
+# The local comparison of the multiscale covariant operator near the trivial field
 
-The first two bounds of T. Bałaban, CMP 99 (1985) (3.42) for a gauge field `U` close to the
-trivial one at the scale of the layers (CMP 99 Corollary 3.5): if near every site `x`, on the
-`ℓ¹` ball of radius `2 R₀ ℓ(x)`, the links are within `α ℓ(x)^{-1}` of `1` and the lattice
-divergence `∑_μ (U(z - e_μ, μ) - U(z, μ))` is within `α ℓ(x)^{-2}` of `0`, the multiscale covariant
-Green function `G'(U)` of `LatticeGauge.MultiscaleGreen` with the axial cell sum satisfies the
-pointwise bounds of the flat one (`LatticeGauge.Multiscale.MultiscalePointwise`), for `α` small.
+The input of T. Bałaban, CMP 99 (1985) Corollary 3.5 for the pointwise bounds (3.42) of the
+multiscale covariant Green function `G'(U)`: the local comparison of
+`LatticeGauge.Multiscale.MultiscalePointwise` with the flat single-layer operators, for vector
+fields and a gauge field `U` close to `1` at the scale of the layers, with the averaging
+`Q = cellKernelMatrix M` of an averaging kernel `M` within `δ` of the axial cell sum (the axial
+cell sum itself, `δ = 0`, or the average of gauge transformations of CMP 98 (78)–(80),
+`LatticeGauge.Multiscale.isAveragingKernel_gaugeAverageKernel`).
 
-**Method.** The local comparison of `LatticeGauge.Multiscale.MultiscalePointwise` with the flat
-single-layer operators, now for vector fields: for a colour `j` and the test field
-`w = χ K e_j`, the form of `B_U` (`star_dotProduct_multiscaleOperator_mulVec`) differs from the
-flat one by the perturbation terms of the links and of the cell transports, which are bounded
-pointwise (`norm_covariantDefect_le`, `norm_cellDefect_le`) after a summation by parts that moves
-the difference onto the divergence of `U - 1`. The pointwise terms carry the small factor `α` and
-are absorbed by a bootstrap in the weighted supremum norm
-`N(u) = max_x e^{δ ρ(x)} (ℓ(x)^{-2} ‖u(x)‖ + ℓ(x)^{-1} max_μ ‖(D_U u)(x, μ)‖)`.
+For a colour `j` and the test field `χ K e_j` (`colourField`), the form of `B_U`
+(`star_dotProduct_multiscaleOperator_mulVec`) differs from the flat one
+(`sum_mul_flatMultiscaleOperator_mulVec`) by
+
+* the defect of the links (`norm_covariantDefect_le`): after a summation by parts it is the
+  divergence of `U - 1` (`linkDivergence`) against `u`, plus `U - 1` against the differences of
+  `u` and against `D_U u`;
+* the defect of the cells (`norm_cellKernelDefect_le`, from one pair of a cell,
+  `norm_inner_kernel_sub_le`): the transports `T - 1` and `2 δ` against `u`, the transports near
+  `1` if the links are (`norm_layerTransport_sub_one_le`).
+
+With the complex comparison identity (`sum_mul_layerForm_mulVec_mul_eq`) and the weighted `L²`
+bounds of `B_U⁻¹` and `D_U B_U⁻¹`, `norm_sum_layerForm_mulVec_covariant_le` bounds the row of the
+comparison by the flat terms of the local estimate plus `c' (α + δ) A ℓ^p Y`, when near `x` the
+links are within `α ℓ⁻¹` of `1`, the divergence within `α ℓ⁻²` of `0`, `‖u‖ ≤ ℓ² Y` and
+`‖D_U u‖ ≤ ℓ Y`; the local lemmas are `norm_covariantDefect_le_of_local`,
+`norm_cellDefect_le_of_local` and `norm_sum_linkTransport_le`.
 -/
 
 @[expose] public section
@@ -297,48 +308,113 @@ theorem norm_covariantDefect_le (U : LatticeLink (ι → ZMod n) ι → unitary 
     _ ≤ _ := add_le_add (add_le_add h1 h2) h3
 
 omit [LinearOrder ι] in
-/-- The cell sum of a field, as a vector of the colour space. -/
-theorem euclideanField_layerCellSumMatrix_mulVec [DecidableEq ι] (o : List ι)
-    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼)) (v : (ι → ZMod n) × κ → ℂ)
+/-- The kernel average of a field, as a vector of the colour space. -/
+theorem euclideanField_cellKernelMatrix_mulVec [DecidableEq ι]
+    (M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼) (v : (ι → ZMod n) × κ → ℂ)
     (c : ι → ZMod n) :
-    euclideanField (layerCellSumMatrix o L k Ω U *ᵥ v) c =
-      ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
-        ((layerTransport o L k Ω U x : unitary _) : 𝔼 →L[ℂ] 𝔼) (euclideanField v x) := by
+    euclideanField (cellKernelMatrix L k Ω M *ᵥ v) c =
+      ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), M c x (euclideanField v x) := by
   ext i
   simp only [euclideanField]
-  rw [layerCellSumMatrix_mulVec]
+  rw [cellKernelMatrix_mulVec]
   rfl
 
-/-- **The defect of the cells.** The cell pairing of the colour field `c e_j` with `u` differs from
-the flat one, `∑_z c(z) W(z) ∑_{y ∈ cell z} u_j(y)`, by at most
-`∑_z |c(z)| W(z) ∑_{y ∈ cell z} (‖T y - 1‖ + ‖T z - 1‖) ‖u(y)‖`, `T` the axial transports. -/
-theorem norm_cellDefect_le (o : List ι) (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
-    {a : ℝ} (ha : 0 ≤ a) (c : (ι → ZMod n) → ℝ) (j : κ) (u : (ι → ZMod n) × κ → ℂ) :
+omit [Fintype ι] [LinearOrder ι] [NeZero n] [DecidableEq κ] in
+/-- **One pair of a cell**: for kernels within `δ` of `W T`, `W`, `T` unitary and `‖M_y‖ ≤ 1`,
+`‖⟨M_z e, M_y φ⟩ - ⟨e, φ⟩‖ ≤ (‖T_y - 1‖ + ‖T_z - 1‖ + 2 δ) ‖φ‖` for a unit vector `e`. -/
+theorem norm_inner_kernel_sub_le (W Tz Ty : unitary (𝔼 →L[ℂ] 𝔼)) {Mz My : 𝔼 →L[ℂ] 𝔼} {δ : ℝ}
+    (hMy : ‖My‖ ≤ 1) (hz : ‖Mz - (W : 𝔼 →L[ℂ] 𝔼) * Tz‖ ≤ δ)
+    (hy : ‖My - (W : 𝔼 →L[ℂ] 𝔼) * Ty‖ ≤ δ) {e : 𝔼} (he : ‖e‖ = 1) (φ : 𝔼) :
+    ‖inner ℂ (Mz e) (My φ) - inner ℂ e φ‖ ≤
+      (‖(Ty : 𝔼 →L[ℂ] 𝔼) - 1‖ + ‖(Tz : 𝔼 →L[ℂ] 𝔼) - 1‖ + 2 * δ) * ‖φ‖ := by
+  set Ez := Mz - (W : 𝔼 →L[ℂ] 𝔼) * Tz
+  set Ey := My - (W : 𝔼 →L[ℂ] 𝔼) * Ty
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hz
+  have h1 : Mz e = Ez e + ((W : 𝔼 →L[ℂ] 𝔼) * Tz) e := by simp [Ez]
+  have h2 : My φ = Ey φ + ((W : 𝔼 →L[ℂ] 𝔼) * Ty) φ := by simp [Ey]
+  have i1 : inner ℂ (Mz e) (My φ) =
+      inner ℂ (Ez e) (My φ) + inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (My φ) := by
+    rw [h1, inner_add_left]
+  have i2 : inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (My φ) =
+      inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (Ey φ) +
+        inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (((W : 𝔼 →L[ℂ] 𝔼) * Ty) φ) := by
+    rw [h2, inner_add_right]
+  have hWT : inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (((W : 𝔼 →L[ℂ] 𝔼) * Ty) φ) =
+      inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) ((Ty : 𝔼 →L[ℂ] 𝔼) φ) := Unitary.inner_map_map W _ _
+  have hTT : inner ℂ e φ = inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) ((Tz : 𝔼 →L[ℂ] 𝔼) φ) :=
+    (Unitary.inner_map_map Tz e φ).symm
+  have i3 : inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) (((Ty : 𝔼 →L[ℂ] 𝔼) - Tz) φ) =
+      inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) ((Ty : 𝔼 →L[ℂ] 𝔼) φ) -
+        inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) ((Tz : 𝔼 →L[ℂ] 𝔼) φ) := by
+    rw [_root_.sub_apply, inner_sub_right]
+  have e1 : inner ℂ (Mz e) (My φ) - inner ℂ e φ =
+      inner ℂ (Ez e) (My φ) + inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (Ey φ) +
+        inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) (((Ty : 𝔼 →L[ℂ] 𝔼) - Tz) φ) := by
+    rw [i1, i2, hWT, hTT, i3]
+    ring
+  have hTz1 : ‖(Tz : 𝔼 →L[ℂ] 𝔼) e‖ = 1 := by rw [Unitary.norm_map, he]
+  have hWTz1 : ‖((W : 𝔼 →L[ℂ] 𝔼) * Tz) e‖ = 1 := by
+    rw [mul_apply_eq_comp, Unitary.norm_map, Unitary.norm_map,
+      he]
+  rw [e1]
+  have b1 : ‖inner ℂ (Ez e) (My φ)‖ ≤ δ * ‖φ‖ := by
+    refine (norm_inner_le_norm _ _).trans ?_
+    have h1' : ‖Ez e‖ ≤ δ := (Ez.le_opNorm e).trans (by rw [he, mul_one]; exact hz)
+    have h2' : ‖My φ‖ ≤ ‖φ‖ := (My.le_opNorm φ).trans (by nlinarith [norm_nonneg φ])
+    exact mul_le_mul h1' h2' (norm_nonneg _) hδ0
+  have b2 : ‖inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (Ey φ)‖ ≤ δ * ‖φ‖ := by
+    refine (norm_inner_le_norm _ _).trans ?_
+    rw [hWTz1, one_mul]
+    exact (Ey.le_opNorm φ).trans (mul_le_mul_of_nonneg_right hy (norm_nonneg _))
+  have b3 : ‖inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) (((Ty : 𝔼 →L[ℂ] 𝔼) - Tz) φ)‖ ≤
+      (‖(Ty : 𝔼 →L[ℂ] 𝔼) - 1‖ + ‖(Tz : 𝔼 →L[ℂ] 𝔼) - 1‖) * ‖φ‖ := by
+    refine (norm_inner_le_norm _ _).trans ?_
+    rw [hTz1, one_mul]
+    refine ((((Ty : 𝔼 →L[ℂ] 𝔼) - Tz)).le_opNorm φ).trans
+      (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    calc ‖(Ty : 𝔼 →L[ℂ] 𝔼) - Tz‖ = ‖((Ty : 𝔼 →L[ℂ] 𝔼) - 1) - ((Tz : 𝔼 →L[ℂ] 𝔼) - 1)‖ := by
+          congr 1; abel
+      _ ≤ _ := norm_sub_le _ _
+  calc ‖inner ℂ (Ez e) (My φ) + inner ℂ (((W : 𝔼 →L[ℂ] 𝔼) * Tz) e) (Ey φ) +
+        inner ℂ ((Tz : 𝔼 →L[ℂ] 𝔼) e) (((Ty : 𝔼 →L[ℂ] 𝔼) - Tz) φ)‖
+      ≤ δ * ‖φ‖ + δ * ‖φ‖ + (‖(Ty : 𝔼 →L[ℂ] 𝔼) - 1‖ + ‖(Tz : 𝔼 →L[ℂ] 𝔼) - 1‖) * ‖φ‖ :=
+        (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add b1 b2)) b3)
+    _ = _ := by ring
+
+/-- **The defect of the cells.** For an averaging kernel `M` within `δ` of the axial cell sum,
+the cell pairing of the colour field `c e_j` with `u` differs from the flat one,
+`∑_z c(z) W(z) ∑_{y ∈ cell z} u_j(y)`, by at most
+`∑_z |c(z)| W(z) ∑_{y ∈ cell z} (‖T y - 1‖ + ‖T z - 1‖ + 2 δ) ‖u(y)‖`, `T` the axial
+transports. -/
+theorem norm_cellKernelDefect_le {o : List ι} (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    {M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼} {δ : ℝ}
+    (hM : IsAveragingKernel o L k Ω U M δ) (hgeom : IsMultiscaleGeometry L k Ω) {a : ℝ}
+    (ha : 0 ≤ a) (c : (ι → ZMod n) → ℝ) (j : κ) (u : (ι → ZMod n) × κ → ℂ) :
     ‖∑ b, (cellWeight L k Ω a b.1 : ℂ) *
-        (star ((layerCellSumMatrix o L k Ω U *ᵥ colourField c j) b) *
-          (layerCellSumMatrix o L k Ω U *ᵥ u) b) -
+        (star ((cellKernelMatrix L k Ω M *ᵥ colourField c j) b) *
+          (cellKernelMatrix L k Ω M *ᵥ u) b) -
       ∑ z, (c z : ℂ) * ((cellWeight L k Ω a (layerCorner L k Ω z) : ℂ) *
         ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z), u (y, j))‖ ≤
       ∑ z, |c z| * (cellWeight L k Ω a (layerCorner L k Ω z) *
         ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z),
           (‖((layerTransport o L k Ω U y : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ +
-            ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖) *
+            ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ + 2 * δ) *
             ‖euclideanField u y‖) := by
-  set Q := layerCellSumMatrix o L k Ω U
+  set Q := cellKernelMatrix L k Ω M
   set φ := euclideanField u
   set e := EuclideanSpace.single j (1 : ℂ)
-  set T : (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼 := fun y ↦ ((layerTransport o L k Ω U y : unitary _) :
-    𝔼 →L[ℂ] 𝔼)
   set W : (ι → ZMod n) → ℝ := fun z ↦ cellWeight L k Ω a z
   set fib : (ι → ZMod n) → Finset (ι → ZMod n) := fun c' ↦
     univ.filter fun y ↦ layerCorner L k Ω y = c'
+  have hL0 : 0 < L := hgeom.one_le
   have hW0 : ∀ z, 0 ≤ W z := fun z ↦ by
     simp only [W, cellWeight, layerScale]
     positivity
   -- the cell pairing as a sum over the sites
   have hcell : ∑ b, (W b.1 : ℂ) * (star ((Q *ᵥ colourField c j) b) * (Q *ᵥ u) b) =
       ∑ z, (c z : ℂ) * ((W (layerCorner L k Ω z) : ℂ) *
-        inner ℂ (T z e) (euclideanField (Q *ᵥ u) (layerCorner L k Ω z))) := by
+        inner ℂ (M (layerCorner L k Ω z) z e)
+          (euclideanField (Q *ᵥ u) (layerCorner L k Ω z))) := by
     rw [Fintype.sum_prod_type]
     have h1 : ∀ c' : ι → ZMod n, ∑ i, (W c' : ℂ) * (star ((Q *ᵥ colourField c j) (c', i)) *
         (Q *ᵥ u) (c', i)) = (W c' : ℂ) * inner ℂ (euclideanField (Q *ᵥ colourField c j) c')
@@ -351,8 +427,9 @@ theorem norm_cellDefect_le (o : List ι) (U : LatticeLink (ι → ZMod n) ι →
     simp only [h1]
     have h2 : ∀ c' : ι → ZMod n, (W c' : ℂ) * inner ℂ (euclideanField (Q *ᵥ colourField c j) c')
         (euclideanField (Q *ᵥ u) c') = ∑ z ∈ fib c', (c z : ℂ) * ((W (layerCorner L k Ω z) : ℂ) *
-          inner ℂ (T z e) (euclideanField (Q *ᵥ u) (layerCorner L k Ω z))) := fun c' ↦ by
-      rw [euclideanField_layerCellSumMatrix_mulVec, sum_inner, mul_sum]
+          inner ℂ (M (layerCorner L k Ω z) z e)
+            (euclideanField (Q *ᵥ u) (layerCorner L k Ω z))) := fun c' ↦ by
+      rw [euclideanField_cellKernelMatrix_mulVec, sum_inner, mul_sum]
       refine sum_congr rfl fun z hz ↦ ?_
       have hzc : layerCorner L k Ω z = c' := (mem_filter.1 hz).2
       rw [euclideanField_colourField, map_smul, inner_smul_left, Complex.conj_ofReal, hzc]
@@ -361,21 +438,22 @@ theorem norm_cellDefect_le (o : List ι) (U : LatticeLink (ι → ZMod n) ι →
     exact sum_fiberwise univ (layerCorner L k Ω) _
   rw [hcell, ← sum_sub_distrib]
   refine (norm_sum_le _ _).trans (sum_le_sum fun z _ ↦ ?_)
-  rw [← mul_sub, ← mul_sub, euclideanField_layerCellSumMatrix_mulVec, inner_sum, ← sum_sub_distrib,
+  set cz := layerCorner L k Ω z
+  have hcz : layerCorner L k Ω cz = cz := layerCorner_layerCorner hL0 hgeom.nested hgeom.block z
+  obtain ⟨Wz, hWz⟩ := hM.near cz hcz
+  rw [← mul_sub, ← mul_sub, euclideanField_cellKernelMatrix_mulVec, inner_sum, ← sum_sub_distrib,
     norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_mul, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (hW0 _)]
   refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (hW0 _)) (abs_nonneg _)
-  refine (norm_sum_le _ _).trans (sum_le_sum fun y _ ↦ ?_)
-  have hTz : inner ℂ (T z e) (T z (φ y)) = u (y, j) := by
-    rw [Unitary.inner_map_map, EuclideanSpace.inner_single_left, map_one, one_mul]
+  refine (norm_sum_le _ _).trans (sum_le_sum fun y hy ↦ ?_)
+  have hyc : layerCorner L k Ω y = cz := (mem_filter.1 hy).2
+  have he : ‖e‖ = 1 := by simp [e]
+  have hval : u (y, j) = inner ℂ e (φ y) := by
+    rw [EuclideanSpace.inner_single_left, map_one, one_mul]
     rfl
-  rw [← hTz, ← inner_sub_right]
-  refine (norm_inner_le_norm _ _).trans ?_
-  have hnorm : ‖T z e‖ = 1 := by rw [Unitary.norm_map]; simp [e]
-  rw [hnorm, one_mul, ← _root_.sub_apply]
-  refine (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  calc ‖T y - T z‖ = ‖(T y - 1) - (T z - 1)‖ := by congr 1; abel
-    _ ≤ ‖T y - 1‖ + ‖T z - 1‖ := norm_sub_le _ _
+  rw [hval]
+  exact norm_inner_kernel_sub_le Wz (layerTransport o L k Ω U z) (layerTransport o L k Ω U y)
+    (hM.norm_le cz y) (hWz z rfl) (hWz y hyc) he (φ y)
 
 end Defect
 
@@ -612,9 +690,10 @@ local notation "𝔼" => EuclideanSpace ℂ κ
 /-- The nearest-neighbour graph of the discrete torus `(ℤ/n)^ι`. -/
 local notation "𝕋" => addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))
 
-/-- **The constant of the perturbation terms**: `1 + 3 d + 2 a d L^{3+2d} + 2 d e 4^d R₀^d`. -/
+/-- **The constant of the perturbation terms**:
+`1 + 3 d + 2 a d L^{3+2d} + 2 a L^{2+2d} + 2 d e 4^d R₀^d`. -/
 noncomputable abbrev perturbConst (d L : ℕ) (a : ℝ) : ℝ :=
-  1 + 3 * d + 2 * a * d * (L : ℝ) ^ (3 + 2 * d) +
+  1 + 3 * d + 2 * a * d * (L : ℝ) ^ (3 + 2 * d) + 2 * a * (L : ℝ) ^ (2 + 2 * d) +
     2 * d * Real.exp 1 * 4 ^ d * comparisonRadius d L ^ d
 
 /-- A sum over the pairs `(y, μ)` of a function vanishing off `y ∈ S` and bounded by `B`. -/
@@ -735,9 +814,12 @@ theorem norm_covariantDefect_le_of_local
 /-- **The defect of the cells near the trivial field**: if `|c| ≤ |K|` is supported on sites of
 layers `m - 1, m, m + 1` (`m = j(x)`, `ℓ = L^m`) within `r - 2 d L ℓ` of `x`, where the links
 are within `α ℓ⁻¹` of `1` and `‖u‖ ≤ ℓ² Y`, the covariant and the flat cell pairings differ by at
-most `2 a d L^{3+2d} α Y ∑ |K|`. -/
+most `(2 a d L^{3+2d} α + 2 a L^{2+2d} δ) Y ∑ |K|`, for an averaging kernel `M` within `δ` of the
+axial cell sum. -/
 theorem norm_cellDefect_le_of_local (hgeom : IsMultiscaleGeometry L k Ω) {o : List ι}
-    (ho : o.Nodup) (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼)) {a : ℝ} (ha : 0 < a)
+    (ho : o.Nodup) (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    {M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼} {δ : ℝ}
+    (hM : IsAveragingKernel o L k Ω U M δ) (hδ : 0 ≤ δ) {a : ℝ} (ha : 0 < a)
     (c : (ι → ZMod n) → ℝ) (j : κ) (u : (ι → ZMod n) × κ → ℂ) (x : ι → ZMod n)
     {K : (ι → ZMod n) → ℝ} {r α Y : ℝ} (hα : 0 ≤ α) (hY : 0 ≤ Y) (hc : ∀ z, |c z| ≤ |K z|)
     (hcS : ∀ z, c z ≠ 0 → layer k Ω x - 1 ≤ layer k Ω z ∧ layer k Ω z ≤ layer k Ω x + 1 ∧
@@ -746,11 +828,12 @@ theorem norm_cellDefect_le_of_local (hgeom : IsMultiscaleGeometry L k Ω) {o : L
       ‖(U l : 𝔼 →L[ℂ] 𝔼) - 1‖ ≤ α / (L : ℝ) ^ layer k Ω x)
     (huY : ∀ y, torusDist x y ≤ r → ‖euclideanField u y‖ ≤ ((L : ℝ) ^ layer k Ω x) ^ 2 * Y) :
     ‖∑ b, (cellWeight L k Ω a b.1 : ℂ) *
-        (star ((layerCellSumMatrix o L k Ω U *ᵥ colourField c j) b) *
-          (layerCellSumMatrix o L k Ω U *ᵥ u) b) -
+        (star ((cellKernelMatrix L k Ω M *ᵥ colourField c j) b) *
+          (cellKernelMatrix L k Ω M *ᵥ u) b) -
       ∑ z, (c z : ℂ) * ((cellWeight L k Ω a (layerCorner L k Ω z) : ℂ) *
         ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z), u (y, j))‖ ≤
-      2 * a * Fintype.card ι * (L : ℝ) ^ (3 + 2 * Fintype.card ι) * (α * Y) * ∑ z, |K z| := by
+      (2 * a * Fintype.card ι * (L : ℝ) ^ (3 + 2 * Fintype.card ι) * α +
+        2 * a * (L : ℝ) ^ (2 + 2 * Fintype.card ι) * δ) * Y * ∑ z, |K z| := by
   set d := Fintype.card ι
   set m := layer k Ω x
   set ℓ : ℝ := (L : ℝ) ^ m
@@ -761,15 +844,18 @@ theorem norm_cellDefect_le_of_local (hgeom : IsMultiscaleGeometry L k Ω) {o : L
   have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hαY : 0 ≤ α * Y := mul_nonneg hα hY
   have hdLℓ : 0 ≤ (d : ℝ) * L * ℓ := by positivity
-  refine (norm_cellDefect_le o U ha.le c j u).trans ?_
+  have hcoef : 0 ≤ 2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α + 2 * a * (L : ℝ) ^ (2 + 2 * d) * δ :=
+    add_nonneg (mul_nonneg (by positivity) hα) (mul_nonneg (by positivity) hδ)
+  refine (norm_cellKernelDefect_le U hM hgeom ha.le c j u).trans ?_
   have hterm : ∀ z, |c z| * (cellWeight L k Ω a (layerCorner L k Ω z) *
       ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z),
         (‖((layerTransport o L k Ω U y : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ +
-          ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖) *
+          ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ + 2 * δ) *
           ‖euclideanField u y‖) ≤
-      2 * a * d * (L : ℝ) ^ (3 + 2 * d) * (α * Y) * |K z| := fun z ↦ by
+      (2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α + 2 * a * (L : ℝ) ^ (2 + 2 * d) * δ) * Y * |K z| :=
+      fun z ↦ by
     by_cases hz : c z = 0
-    · rw [hz, abs_zero, zero_mul]; positivity
+    · rw [hz, abs_zero, zero_mul]; exact mul_nonneg (mul_nonneg hcoef hY) (abs_nonneg _)
     obtain ⟨hlz, hlz', hzr⟩ := hcS z hz
     set ℓz : ℝ := (L : ℝ) ^ layer k Ω z
     have hℓz : ℓz ≤ L * ℓ := by
@@ -830,8 +916,8 @@ theorem norm_cellDefect_le_of_local (hgeom : IsMultiscaleGeometry L k Ω) {o : L
       rw [this, layerScale, layer_layerCorner hL0 hgeom.nested hgeom.block]
     have hsum : ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z),
         (‖((layerTransport o L k Ω U y : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ +
-          ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖) *
-          ‖euclideanField u y‖ ≤ ℓz ^ d * (2 * (d * L * α) * (ℓ ^ 2 * Y)) := by
+          ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ + 2 * δ) *
+          ‖euclideanField u y‖ ≤ ℓz ^ d * ((2 * (d * L * α) + 2 * δ) * (ℓ ^ 2 * Y)) := by
       rw [← hcell, ← nsmul_eq_mul, ← sum_const]
       refine sum_le_sum fun y hy ↦ ?_
       have hy' := (mem_filter.1 hy).2
@@ -842,25 +928,28 @@ theorem norm_cellDefect_le_of_local (hgeom : IsMultiscaleGeometry L k Ω) {o : L
     calc |c z| * (cellWeight L k Ω a (layerCorner L k Ω z) *
           ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z),
             (‖((layerTransport o L k Ω U y : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ +
-              ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖) *
+              ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ + 2 * δ) *
               ‖euclideanField u y‖)
         ≤ |K z| * ((L : ℝ) ^ (2 + d) * a / ℓ ^ (2 + d) *
-            (ℓz ^ d * (2 * (d * L * α) * (ℓ ^ 2 * Y)))) :=
+            (ℓz ^ d * ((2 * (d * L * α) + 2 * δ) * (ℓ ^ 2 * Y)))) :=
           mul_le_mul (hc z) (mul_le_mul hW hsum (sum_nonneg fun _ _ ↦ by positivity)
             (by positivity)) (by positivity) (abs_nonneg _)
       _ ≤ |K z| * ((L : ℝ) ^ (2 + d) * a / ℓ ^ (2 + d) *
-            ((L * ℓ) ^ d * (2 * (d * L * α) * (ℓ ^ 2 * Y)))) := by
+            ((L * ℓ) ^ d * ((2 * (d * L * α) + 2 * δ) * (ℓ ^ 2 * Y)))) := by
           gcongr
-      _ = 2 * a * d * (L : ℝ) ^ (3 + 2 * d) * (α * Y) * |K z| := by
+      _ = (2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α + 2 * a * (L : ℝ) ^ (2 + 2 * d) * δ) * Y *
+            |K z| := by
           field_simp
           ring
   calc ∑ z, |c z| * (cellWeight L k Ω a (layerCorner L k Ω z) *
         ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω z),
           (‖((layerTransport o L k Ω U y : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ +
-            ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖) *
+            ‖((layerTransport o L k Ω U z : unitary _) : 𝔼 →L[ℂ] 𝔼) - 1‖ + 2 * δ) *
             ‖euclideanField u y‖)
-      ≤ ∑ z, 2 * a * d * (L : ℝ) ^ (3 + 2 * d) * (α * Y) * |K z| := sum_le_sum fun z _ ↦ hterm z
-    _ = 2 * a * d * (L : ℝ) ^ (3 + 2 * d) * (α * Y) * ∑ z, |K z| := by rw [mul_sum]
+      ≤ ∑ z, (2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α + 2 * a * (L : ℝ) ^ (2 + 2 * d) * δ) * Y *
+          |K z| := sum_le_sum fun z _ ↦ hterm z
+    _ = (2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α + 2 * a * (L : ℝ) ^ (2 + 2 * d) * δ) * Y *
+          ∑ z, |K z| := by rw [mul_sum]
 
 omit [DecidableEq κ] in
 /-- **The transport correction of the link test function**: for `h` bounded by `B` and
@@ -925,8 +1014,9 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
     (hϱ : 2 * comparisonRadius (Fintype.card ι) L * L ≤ ϱ) {a : ℝ} (ha : 0 < a) {ε C : ℝ}
     (hε : 0 ≤ ε) (hC : 0 ≤ C) {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {o : List ι}
     (ho : o.Nodup) (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
-    {u f : (ι → ZMod n) × κ → ℂ}
-    (hu : multiscaleOperator L k Ω U (layerCellSumMatrix o L k Ω U) a *ᵥ u = f)
+    {M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼} {δ : ℝ}
+    (hM : IsAveragingKernel o L k Ω U M δ) (hδ : 0 ≤ δ) {u f : (ι → ZMod n) × κ → ℂ}
+    (hu : multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u = f)
     (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) × κ → ℂ),
       (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF y.1) →
       ‖star g ⬝ᵥ u‖ ≤ C * Real.exp (-D₀) *
@@ -963,7 +1053,7 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
             (A ^ 2 * (((L : ℝ) ^ layer k Ω x) ^ p) ^ 2 /
               ((L : ℝ) ^ layer k Ω x) ^ (Fintype.card ι + 2))) *
             Real.sqrt (∑ y, ‖f y‖ ^ 2 * layerScale L k Ω y.1 ^ 2)) +
-        perturbConst (Fintype.card ι) L a * α * A * ((L : ℝ) ^ layer k Ω x) ^ p * Y := by
+        perturbConst (Fintype.card ι) L a * (α + δ) * A * ((L : ℝ) ^ layer k Ω x) ^ p * Y := by
   have : NeZero L := ⟨by have := hgeom.one_le; omega⟩
   set d := Fintype.card ι
   set m := layer k Ω x
@@ -974,7 +1064,7 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
   set c : (ι → ZMod n) → ℝ := fun z ↦ χ z * K z
   set φ := euclideanField u
   set Dφ := euclideanField (torusDiffMatrix U *ᵥ u)
-  set Q := layerCellSumMatrix o L k Ω U
+  set Q := cellKernelMatrix L k Ω M
   have hL0 : 0 < L := hgeom.one_le
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
   have hLr0 : (0 : ℝ) < L := by linarith
@@ -1116,13 +1206,17 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
       (fun z hz ↦ by linarith [hcS z hz]) hUreg hUdiv huY hDuY).trans ?_
     exact mul_le_mul_of_nonneg_left hsumK (mul_nonneg (by positivity) hαY)
   -- the defect of the cells
-  have hE₂ : ‖E₂‖ ≤ 2 * a * d * (L : ℝ) ^ (3 + 2 * d) * (α * Y) * (A * ℓ ^ p) := by
-    refine (norm_cellDefect_le_of_local hgeom ho U ha c j u x hα hY hc (fun z hz ↦ ?_)
+  have hE₂ : ‖E₂‖ ≤ (2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α +
+      2 * a * (L : ℝ) ^ (2 + 2 * d) * δ) * Y * (A * ℓ ^ p) := by
+    refine (norm_cellDefect_le_of_local hgeom ho U hM hδ ha c j u x hα hY hc (fun z hz ↦ ?_)
       hUreg huY).trans ?_
     · have hzd := hcS z hz
       obtain ⟨h1, h2, -⟩ := hloc z (by linarith)
       exact ⟨h1, h2, by linarith⟩
-    · exact mul_le_mul_of_nonneg_left hsumK (mul_nonneg (by positivity) hαY)
+    · have hcoef : 0 ≤ 2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α +
+          2 * a * (L : ℝ) ^ (2 + 2 * d) * δ :=
+        add_nonneg (mul_nonneg (by positivity) hα) (mul_nonneg (by positivity) hδ)
+      exact mul_le_mul_of_nonneg_left hsumK (mul_nonneg hcoef hY)
   -- the transport correction of the link test function
   have hA₄ : ‖∑ q : (ι → ZMod n) × ι, (h₂ q : ℂ) *
       (((U ⟨q.1, q.2⟩ : 𝔼 →L[ℂ] 𝔼) (φ (q.1 + Pi.single q.2 1)) - φ (q.1 + Pi.single q.2 1)) j)‖ ≤
@@ -1155,14 +1249,36 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
         linarith
     _ ≤ ∑ z, |K z| * (χ z * ‖euclideanField f z‖) +
           (1 + 3 * d) * (α * Y) * (A * ℓ ^ p) +
-          2 * a * d * (L : ℝ) ^ (3 + 2 * d) * (α * Y) * (A * ℓ ^ p) +
+          (2 * a * d * (L : ℝ) ^ (3 + 2 * d) * α + 2 * a * (L : ℝ) ^ (2 + 2 * d) * δ) * Y *
+            (A * ℓ ^ p) +
           C * Real.exp (-D₀) * (Real.sqrt (comparisonConst d L a * X) * Fn) +
           C * Real.exp (-D₀) * (Real.sqrt (comparisonConst d L a * X) * Fn) +
           2 * d * Real.exp 1 * 4 ^ d * R ^ d * (α * Y) * (A * ℓ ^ p) := by
         gcongr
-    _ = _ := by
-        simp only [perturbConst, D₀, X, Fn]
-        ring
+    _ ≤ _ := by
+        set Z := A * ℓ ^ p * Y
+        have hZ : 0 ≤ Z := by positivity
+        set c3 := 2 * a * d * (L : ℝ) ^ (3 + 2 * d)
+        set c2 := 2 * a * (L : ℝ) ^ (2 + 2 * d)
+        set c4 := 2 * d * Real.exp 1 * 4 ^ d * R ^ d
+        have hc3 : 0 ≤ c3 := by positivity
+        have hc2 : 0 ≤ c2 := by positivity
+        have hc4 : 0 ≤ c4 := by positivity
+        have h3d : (0 : ℝ) ≤ 1 + 3 * d := by positivity
+        have hP : perturbConst d L a = 1 + 3 * d + c3 + c2 + c4 := rfl
+        have hkey : (1 + 3 * d) * (α * Y) * (A * ℓ ^ p) + (c3 * α + c2 * δ) * Y * (A * ℓ ^ p) +
+            c4 * (α * Y) * (A * ℓ ^ p) ≤ perturbConst d L a * (α + δ) * A * ℓ ^ p * Y := by
+          have e1 : (1 + 3 * d) * (α * Y) * (A * ℓ ^ p) + (c3 * α + c2 * δ) * Y * (A * ℓ ^ p) +
+              c4 * (α * Y) * (A * ℓ ^ p) = ((1 + 3 * d + c3 + c4) * α + c2 * δ) * Z := by
+            simp only [Z]; ring
+          have e2 : perturbConst d L a * (α + δ) * A * ℓ ^ p * Y =
+              ((1 + 3 * d + c3 + c2 + c4) * α + (1 + 3 * d + c3 + c2 + c4) * δ) * Z := by
+            rw [hP]; simp only [Z]; ring
+          rw [e1, e2]
+          refine mul_le_mul_of_nonneg_right (add_le_add ?_ ?_) hZ
+          · exact mul_le_mul_of_nonneg_right (by linarith) hα
+          · exact mul_le_mul_of_nonneg_right (by linarith) hδ
+        linarith [hkey]
 
 end Estimate
 
