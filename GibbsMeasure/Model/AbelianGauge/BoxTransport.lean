@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.AbelianGauge.ChamberTransport
 public import GibbsMeasure.Model.AbelianGauge.LowestPlane
+public import GibbsMeasure.Model.ChamberDirac.BlockedGauge
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ContractionNatural
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacementCoeff
 
@@ -188,5 +189,209 @@ theorem boxFunctional_apply (hr : 0 < r)
     boxFunctional p γ w ρ M τ hr hΦ hC y =
       chamberFunctional p γ w ρ M τ r fun c ↦ Φ c • boxIntegrand p y c :=
   rfl
+
+/-! ### The equations of motion of the box functional -/
+
+section Motion
+
+omit [AddCommGroup X] in
+/-- **A chamber neighbour moves the photon site by at most one step in each coordinate.** -/
+theorem exists_chamberNeighbor_fst_eq_add (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1)))
+    (j : Fin (n + 2)) : ∃ d : Fin (n + 1) → ℤ, (∀ μ, |d μ| ≤ 1) ∧
+      (chamberNeighbor (AddMonoidHom.id _) x j).1 = x.1 + d := by
+  by_cases hj : j = Fin.last (n + 1)
+  · subst hj
+    refine ⟨(x.2.left (x.2.right 0) : ℤ) • Pi.single (x.2.right 0) 1, fun μ ↦ ?_,
+      chamberNeighbor_last_fst _ x⟩
+    rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h <;>
+      · rw [h, Pi.smul_apply, Pi.single_apply]
+        split_ifs <;> simp
+  · exact ⟨0, fun μ ↦ by simp, by rw [chamberNeighbor_fst_of_ne _ x hj, add_zero]⟩
+
+/-- **A photon site deep in the box**: the box contains its cube of radius `2`. -/
+def IsDeepIn (B : Finset (Fin (n + 1) → ℤ)) (x : Fin (n + 1) → ℤ) : Prop :=
+  ∀ v : Fin (n + 1) → ℤ, (∀ μ, |v μ| ≤ 2) → x + v ∈ B
+
+omit [AddCommGroup X] in
+theorem IsDeepIn.chamberNeighbor_mem {x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))}
+    (hx : IsDeepIn B x.1) (j : Fin (n + 2)) :
+    (chamberNeighbor (AddMonoidHom.id _) x j).1 ∈ B := by
+  obtain ⟨d, hd, h⟩ := exists_chamberNeighbor_fst_eq_add x j
+  rw [h]
+  exact hx d fun μ ↦ (hd μ).trans (by norm_num)
+
+omit [AddCommGroup X] in
+/-- The links at a neighbour of a deep site and the links entering it lie in the box. -/
+theorem IsDeepIn.chamberNeighbor_sub_mem {x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))}
+    (hx : IsDeepIn B x.1) (j : Fin (n + 2)) (μ : Fin (n + 1)) :
+    (chamberNeighbor (AddMonoidHom.id _) x j).1 ∈ B ∧
+      (chamberNeighbor (AddMonoidHom.id _) x j).1 - Pi.single μ 1 ∈ B := by
+  obtain ⟨d, hd, h⟩ := exists_chamberNeighbor_fst_eq_add x j
+  rw [h]
+  refine ⟨hx d fun μ ↦ (hd μ).trans (by norm_num), ?_⟩
+  rw [add_sub_assoc]
+  refine hx _ fun ν ↦ ?_
+  have := hd ν
+  rw [Pi.sub_apply, Pi.single_apply]
+  split_ifs <;> rw [abs_le] at this ⊢ <;> constructor <;> linarith [this.1, this.2]
+
+omit [Fintype s] in
+/-- **Entries of the chamber Dirac matrix depend only on the bond phases of their bonds.** -/
+theorem chamberDirac_congr {Y : Type*} [AddCommGroup Y] [DecidableEq Y]
+    (q : (Fin (n + 1) → ℤ) →+ Y) {u u' : CubicalCell Y (Fin (n + 1)) 1 → Circle}
+    (x y : (Y × SignedPerm (Fin (n + 1))) × s)
+    (h : ∀ j, chamberNeighbor q x.1 j = y.1 → bondPhase q u x.1 j = bondPhase q u' x.1 j) :
+    chamberDirac q γ w ρ M u x y = chamberDirac q γ w ρ M u' x y := by
+  rw [chamberDirac_apply, chamberDirac_apply]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  split_ifs with hj
+  · rw [h j hj]
+  · rfl
+
+variable (τ₀ : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → Circle)
+
+variable (r) in
+/-- **The chamber Dirac matrix of the box**, over the link polynomials of `ℤ^{n+1}`, in the
+background `τ₀`. -/
+def boxDirac : Matrix (BoxSpinor B s) (BoxSpinor B s) (BoxCoeff n r) :=
+  Matrix.of fun a b ↦ chamberDiracCoeff (p := AddMonoidHom.id (Fin (n + 1) → ℤ)) γ w ρ M τ₀
+    (le_refl (BoxCoeff n r)) a.incl b.incl
+
+omit [Fintype s] in
+theorem coeffEval_boxDirac
+    (c : Configuration (fun μ ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single μ 1)) r 1)
+    (a b : BoxSpinor B s) :
+    coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) c (boxDirac r γ w ρ M τ₀ a b) =
+      chamberDirac (AddMonoidHom.id _) γ w ρ M (τ₀ * linkField c) a.incl b.incl :=
+  rfl
+
+omit [AddCommGroup X] in
+theorem IsDeepIn.mem {x : Fin (n + 1) → ℤ} (hx : IsDeepIn B x) : x ∈ B := by
+  simpa using hx 0 fun μ ↦ by simp
+
+omit [AddCommGroup X] in
+theorem IsDeepIn.sub_single_mem {x : Fin (n + 1) → ℤ} (hx : IsDeepIn B x) (μ : Fin (n + 1)) :
+    x - Pi.single μ 1 ∈ B := by
+  rw [sub_eq_add_neg]
+  refine hx _ fun ν ↦ ?_
+  rw [Pi.neg_apply, Pi.single_apply]
+  split_ifs <;> norm_num
+
+variable {p τ₀}
+
+omit [Fintype X] [Fintype s] in
+/-- **The torus entries in the column of a deep box spinor** are the box entries, read on the
+pulled-back configuration, when the torus is injective on the box and its background agrees with
+`τ₀` on the links based in the box. -/
+theorem chamberDirac_toTorus_left (hp : Set.InjOn p B)
+    (hτ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site ∈ B →
+      τ ⟨p b.site, b.dirs⟩ = τ₀ b)
+    {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1) (i : BoxSpinor B s)
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    chamberDirac p γ w ρ M (τ * linkField c) (i.toTorus p) (a.toTorus p) =
+      coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)
+        (boxDirac r γ w ρ M τ₀ i a) := by
+  rw [coeffEval_boxDirac]
+  have hnb : ∀ j, p (chamberNeighbor (AddMonoidHom.id _) i.incl.1 j).1 = p a.incl.1.1 →
+      (chamberNeighbor (AddMonoidHom.id _) i.incl.1 j).2 = a.incl.1.2 →
+        (chamberNeighbor (AddMonoidHom.id _) i.incl.1 j).1 = a.incl.1.1 := by
+    intro j h1 h2
+    have e1 : chamberNeighbor p (p i.incl.1.1, i.incl.1.2) j = (p a.incl.1.1, a.incl.1.2) := by
+      rw [chamberNeighbor_map]
+      exact Prod.ext h1 h2
+    have e2 : ((p i.incl.1.1, i.incl.1.2) : X × SignedPerm (Fin (n + 1))) =
+        chamberNeighbor p (p a.incl.1.1, a.incl.1.2) j := by
+      rw [← e1, chamberNeighbor_chamberNeighbor]
+    rw [chamberNeighbor_map] at e2
+    have hm := ha.chamberNeighbor_mem (x := a.incl.1) j
+    have e3 := Prod.ext_iff.1 e2
+    have hi : i.incl.1 = chamberNeighbor (AddMonoidHom.id _) a.incl.1 j :=
+      Prod.ext (hp i.1.1.2 hm e3.1) e3.2
+    rw [hi, chamberNeighbor_chamberNeighbor]
+  rw [show i.toTorus p = ((p i.incl.1.1, i.incl.1.2), i.incl.2) from rfl,
+    show a.toTorus p = ((p a.incl.1.1, a.incl.1.2), a.incl.2) from rfl,
+    chamberDirac_map_apply p γ w ρ M (τ * linkField c) i.incl a.incl
+      (fun h ↦ hp i.1.1.2 a.1.1.2 h) hnb]
+  refine chamberDirac_congr γ w ρ M (AddMonoidHom.id _) _ _ fun j hj ↦ ?_
+  have hx : i.incl.1 = chamberNeighbor (AddMonoidHom.id _) a.incl.1 j := by
+    rw [← hj, chamberNeighbor_chamberNeighbor]
+  refine bondPhase_congr (AddMonoidHom.id _) _ (fun μ ↦ ⟨?_, ?_⟩) j
+  · have hm := (ha.chamberNeighbor_sub_mem (x := a.incl.1) j μ).1
+    rw [← hx] at hm
+    have hm' : (linkEquiv (i.incl.1.1, μ)).site ∈ B := hm
+    simp only [Pi.mul_apply, linkField_comapConfig]
+    rw [hτ _ hm']
+  · have hm := (ha.chamberNeighbor_sub_mem (x := a.incl.1) j μ).2
+    rw [← hx] at hm
+    have hm' : (linkEquiv (i.incl.1.1 - (AddMonoidHom.id _) (Pi.single μ 1), μ)).site ∈ B := hm
+    simp only [Pi.mul_apply, linkField_comapConfig]
+    rw [hτ _ hm']
+
+omit [Fintype X] [Fintype s] in
+/-- **The torus entries in the row of a deep box spinor** are the box entries, read on the
+pulled-back configuration. -/
+theorem chamberDirac_toTorus_right (hp : Set.InjOn p B)
+    (hτ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site ∈ B →
+      τ ⟨p b.site, b.dirs⟩ = τ₀ b)
+    {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1) (j : BoxSpinor B s)
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    chamberDirac p γ w ρ M (τ * linkField c) (a.toTorus p) (j.toTorus p) =
+      coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)
+        (boxDirac r γ w ρ M τ₀ a j) := by
+  rw [coeffEval_boxDirac,
+    show j.toTorus p = ((p j.incl.1.1, j.incl.1.2), j.incl.2) from rfl,
+    show a.toTorus p = ((p a.incl.1.1, a.incl.1.2), a.incl.2) from rfl,
+    chamberDirac_map_apply p γ w ρ M (τ * linkField c) a.incl j.incl
+      (fun h ↦ hp a.1.1.2 j.1.1.2 h)
+      (fun k h1 _ ↦ hp (ha.chamberNeighbor_mem (x := a.incl.1) k) j.1.1.2 h1)]
+  refine chamberDirac_congr γ w ρ M (AddMonoidHom.id _) _ _ fun k _ ↦ ?_
+  refine bondPhase_congr (AddMonoidHom.id _) _ (fun μ ↦ ⟨?_, ?_⟩) k
+  · have hm' : (linkEquiv (a.incl.1.1, μ)).site ∈ B := ha.mem
+    simp only [Pi.mul_apply, linkField_comapConfig]
+    rw [hτ _ hm']
+  · have hm' : (linkEquiv (a.incl.1.1 - (AddMonoidHom.id _) (Pi.single μ 1), μ)).site ∈ B :=
+      ha.sub_single_mem μ
+    simp only [Pi.mul_apply, linkField_comapConfig]
+    rw [hτ _ hm']
+
+omit [Fintype X] [DecidableEq X] [DecidableEq s] [Fintype s]
+  [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- The neighbours over `X` of the image of a deep box site are images of box sites. -/
+theorem chamberNeighbor_toTorus_mem_range {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
+    (j : Fin (n + 2)) (β : s) :
+    ((chamberNeighbor p (a.toTorus p).1 j, β) : (X × SignedPerm (Fin (n + 1))) × s) ∈
+      Set.range (BoxSpinor.toTorus (B := B) (s := s) p) := by
+  have hm := ha.chamberNeighbor_mem (x := a.incl.1) j
+  refine ⟨((⟨_, hm⟩, (chamberNeighbor (AddMonoidHom.id _) a.incl.1 j).2), β), ?_⟩
+  rw [show (a.toTorus p).1 = (p a.incl.1.1, a.incl.1.2) from rfl, chamberNeighbor_map]
+  rfl
+
+omit [Fintype X] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The column of a deep box spinor vanishes off the image of the box.** -/
+theorem chamberDirac_left_eq_zero {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
+    (u : CubicalCell X (Fin (n + 1)) 1 → Circle) {i' : (X × SignedPerm (Fin (n + 1))) × s}
+    (hi' : i' ∉ Set.range (BoxSpinor.toTorus (B := B) (s := s) p)) :
+    chamberDirac p γ w ρ M u i' (a.toTorus p) = 0 := by
+  rw [chamberDirac_apply, ite_eq_right_iff.2 fun h ↦ absurd ⟨a, h.symm⟩ hi', Finset.sum_eq_zero fun j _ ↦ ?_,
+    sub_zero]
+  refine ite_eq_right_iff.2 fun h ↦ absurd ?_ hi'
+  have h' : i'.1 = chamberNeighbor p (a.toTorus p).1 j := by
+    rw [← h, chamberNeighbor_chamberNeighbor]
+  have := chamberNeighbor_toTorus_mem_range (p := p) ha j i'.2
+  rwa [← h'] at this
+
+omit [Fintype X] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The row of a deep box spinor vanishes off the image of the box.** -/
+theorem chamberDirac_right_eq_zero {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
+    (u : CubicalCell X (Fin (n + 1)) 1 → Circle) {j' : (X × SignedPerm (Fin (n + 1))) × s}
+    (hj' : j' ∉ Set.range (BoxSpinor.toTorus (B := B) (s := s) p)) :
+    chamberDirac p γ w ρ M u (a.toTorus p) j' = 0 := by
+  rw [chamberDirac_apply, ite_eq_right_iff.2 fun h ↦ absurd ⟨a, h⟩ hj', Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
+  refine ite_eq_right_iff.2 fun h ↦ absurd ?_ hj'
+  have := chamberNeighbor_toTorus_mem_range (p := p) ha k j'.2
+  rwa [h] at this
+
+end Motion
 
 end AbelianGauge
