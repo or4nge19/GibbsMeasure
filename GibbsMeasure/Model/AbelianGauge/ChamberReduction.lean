@@ -26,6 +26,22 @@ owns that closure:
   support of `u`;
 * `exists_lift_outerPolynomial`: every outer polynomial of an integer shift is such an integrand.
 
+The iteration runs over **slabs** `lo, …, lo + ℓ` of planes modulo `N` (`slabPlanes`, with the
+links `slabLinks` based in the slab except the temporal links leaving its top plane):
+
+* `exists_lowestPlane_next`, `exists_highestPlane_next`: one elimination step from the slab of
+  length `ℓ + 2` to that of length `ℓ + 1`, up to the outer error (`outerError`) of finitely many
+  outer polynomials in every tilted law (`tiltedValue`), under the a priori bounds
+  (`AprioriBound`);
+* `IsSlabIntegrand`, `ReducesTo` (with `ReducesTo.refl`, `ReducesTo.trans`) and
+  `IsSlabIntegrand.exists_reducesTo_twoLayer` ([LP1, thm:diag-polynomial-reduction], the outer
+  phase): an integrand of a slab reduces to an integrand of two adjacent planes `lo + d, lo + d + 1`
+  and their connecting links, for every `d + 1 ≤ ℓ`, `ℓ + 2 ≤ N`.
+
+Not done here: the final exact thin-layer recursions of the proof of
+[LP1, thm:diag-polynomial-reduction] (the fields moved to the two thin layers next to the plane
+`c`), and the transport to the torus volumes of `RandomField.exists_reductionStep_of_le`.
+
 ## References
 
 * [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
