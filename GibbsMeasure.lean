@@ -1248,3 +1248,6 @@ public import GibbsMeasure.Model.AbelianGauge.SlabKernelSteps
 public import GibbsMeasure.Mathlib.Analysis.Matrix.FromBlocks
 public import GibbsMeasure.Model.LatticeGauge.GradientBound
 public import GibbsMeasure.Model.LatticeGauge.WeightedHessian
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BlockGauge
+public import GibbsMeasure.Model.AbelianGauge.ChamberReduction
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.DensityGauge
