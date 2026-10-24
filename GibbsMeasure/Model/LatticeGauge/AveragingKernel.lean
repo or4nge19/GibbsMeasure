@@ -39,6 +39,13 @@ degree-zero coefficients of the averaging jets `Q`, `Q′`, `D` of
   symbol**, `ℓ^d Q̂′ B̂⁻² Q̂′* ≥ γ₄` at every coarse momentum, uniformly in `ℓ`, from the torus
   bound `blockMeanPropagatorConst_mul_le` at the torus momenta
   (`blockMeanPropagatorConst_mul_le_symbol`, through the Bloch symbols) and continuity.
+* `curlStencil`, `chartMatrix_curl`: the fine curl; `landauBSymbol`, `landauVectorSymbol`,
+  `landauProjectionSymbol`, `landauFormSymbol`, `laplacianSymbol`: the symbols of `landauB`,
+  `landauVectors`, the Landau projection, `landauFormOf` and `laplacianFormOf … 0`, which are
+  the Bloch symbols of Wave 2A's torus matrices (`blochSymbol_chartLandauProjection`,
+  `chartMatrix_landauForm`); `landauCoercivityConst_mul_le_symbol_of_forall`: **WB-1 in the
+  symbol**, `γ (ℓ⁻² + Δ̂_v) ≤ 𝒜̂` at every coarse momentum, uniformly in `ℓ`, from
+  `landauCoercivityConst_mul_le_landauFormOf` (fine units).
 
 These are the averaging data at `U = 1`. Their coefficients of degree one and two in the
 curvature are those of the averages at the constant-curvature background, which are not
@@ -90,6 +97,19 @@ origin: `(∇χ)(r, μ) = χ(r + e_μ) - χ(r)`. -/
 noncomputable def gradientStencil : (ι → ℤ) →₀ Matrix ((ι → ZMod ℓ) × ι) Unit ℂ :=
   (∑ b, Finsupp.single (linkEnd ℓ b 1) (Matrix.single b () 1)) +
     ∑ b, Finsupp.single (linkEnd ℓ b 0) (-Matrix.single b () 1)
+
+/-- **The stencil of the fine curl** from the fine plaquettes `(r, (μ, ν))`, `μ < ν`, of the block
+at the origin: `(dA)(r; μ, ν) = A(r, μ) + A(r + e_μ, ν) - A(r + e_ν, μ) - A(r, ν)`. -/
+noncomputable def curlStencil [LinearOrder ι] :
+    (ι → ℤ) →₀ Matrix ((ι → ZMod ℓ) × {q : ι × ι // q.1 < q.2}) ι ℂ :=
+  ((∑ b : (ι → ZMod ℓ) × {q : ι × ι // q.1 < q.2},
+      Finsupp.single (linkEnd ℓ (b.1, b.2.1.1) 0) (Matrix.single b b.2.1.1 1)) +
+    ∑ b : (ι → ZMod ℓ) × {q : ι × ι // q.1 < q.2},
+      Finsupp.single (linkEnd ℓ (b.1, b.2.1.1) 1) (Matrix.single b b.2.1.2 1)) +
+  ((∑ b : (ι → ZMod ℓ) × {q : ι × ι // q.1 < q.2},
+      Finsupp.single (linkEnd ℓ (b.1, b.2.1.2) 1) (Matrix.single b b.2.1.1 (-1))) +
+    ∑ b : (ι → ZMod ℓ) × {q : ι × ι // q.1 < q.2},
+      Finsupp.single (linkEnd ℓ (b.1, b.2.1.2) 0) (Matrix.single b b.2.1.2 (-1)))
 
 end Stencils
 
@@ -222,6 +242,51 @@ theorem chartMatrix_gradient :
     ZMod.fineEquiv_symm_apply, LatticeLink.equivProd_symm_apply, complexGradient,
     LinearMap.coe_mk, AddHom.coe_mk, Equiv.prodPUnit_symm_apply, one_smul, zero_smul, add_zero]
   exact sub_eq_add_neg _ _
+
+omit [Fintype ι] in
+/-- Evaluation of a sum of single entries. -/
+theorem sum_single_apply_mul {β κ : Type*} [Fintype β] [DecidableEq β] [Fintype κ]
+    [DecidableEq κ] (c : β → κ) (σ : ℂ) (f : β → κ → ℂ) (b₀ : β) :
+    ∑ b, ∑ j, Matrix.single b (c b) σ b₀ j * f b j = σ * f b₀ (c b₀) := by
+  rw [Fintype.sum_eq_single b₀ fun b hb ↦ by simp [hb]]
+  simp [Matrix.single_apply]
+
+/-- **The fine curl is the periodization of its block kernel**:
+`d = periodize N (blockKernel ℓ (curlStencil ℓ))` on the block charts of the fine plaquettes and
+links, for every `N`. -/
+theorem chartMatrix_curl :
+    chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι) (curlMatrix ι (ℓ * N)) =
+      periodize N (blockKernel ℓ (curlStencil (ι := ι) ℓ)) := by
+  rw [periodize_blockKernel]
+  have e : chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι)
+      (curlMatrix ι (ℓ * N)) =
+      (((curlMatrix ι (ℓ * N)).map Complex.ofRealHom).submatrix
+        (blockPlaquetteChart ℓ N ι).symm LatticeLink.equivProd.symm).submatrix id
+          (ZMod.fineEquiv ℓ N ι ι).symm := rfl
+  rw [e]
+  congr 1
+  refine ext_iff_mulVec.2 fun w ↦ funext fun ⟨z, ⟨r, q⟩⟩ ↦ ?_
+  have hadd : ∀ (X : ι → ℤ) (A B : Matrix ((ι → ZMod ℓ) × {q : ι × ι // q.1 < q.2}) ι ℂ),
+      (∑ j, (A + B) (r, q) j * w ((fun a ↦ ((ℓ * (z a).val : ℕ) : ZMod (ℓ * N)) +
+        (X a : ZMod (ℓ * N))), j)) =
+      (∑ j, A (r, q) j * w ((fun a ↦ ((ℓ * (z a).val : ℕ) : ZMod (ℓ * N)) +
+        (X a : ZMod (ℓ * N))), j)) + ∑ j, B (r, q) j * w ((fun a ↦
+          ((ℓ * (z a).val : ℕ) : ZMod (ℓ * N)) + (X a : ZMod (ℓ * N))), j) :=
+    fun X A B ↦ by simp [add_mul, Finset.sum_add_distrib]
+  rw [submatrix_mulVec_equiv, curlMatrix_map_ofRealHom_mulVec, stencilMatrix_mulVec,
+    curlStencil, Finsupp.sum_add_index' (fun X ↦ by simp) hadd,
+    Finsupp.sum_add_index' (fun X ↦ by simp) hadd, Finsupp.sum_add_index' (fun X ↦ by simp) hadd,
+    sum_sum_single_mul, sum_sum_single_mul,
+    sum_sum_single_mul, sum_sum_single_mul]
+  rw [sum_single_apply_mul, sum_single_apply_mul, sum_single_apply_mul, sum_single_apply_mul]
+  simp only [natCast_mul_val_add_linkEnd, Function.comp_apply, Equiv.symm_symm,
+    blockPlaquetteChart, Equiv.symm_trans_apply, ZMod.fineEquiv_symm_apply, complexCurl,
+    LinearMap.coe_mk, AddHom.coe_mk, one_smul, zero_smul, add_zero]
+  have hP : LatticePlaquette.equivProd.symm ((ZMod.piBlockEquiv ℓ N ι).symm (z, r), q) =
+      (⟨(ZMod.piBlockEquiv ℓ N ι).symm (z, r), q.1.1, q.1.2, q.2⟩ :
+        LatticePlaquette (ι → ZMod (ℓ * N)) ι) := rfl
+  simp only [hP, LatticeLink.equivProd_apply]
+  ring
 
 end Periodize
 
@@ -730,5 +795,340 @@ theorem blockMeanPropagatorConst_mul_le_symbol_of_forall {a : ℝ} (ha : 0 < a) 
   rwa [one_mulVec] at h
 
 end BlockMean
+
+/-! ### The Landau form in the symbol (WB-1) -/
+
+section LandauForm
+
+variable [LinearOrder ι] {ℓ N : ℕ} [NeZero ℓ] [NeZero N]
+
+/-- **The Bloch symbol of the fine curl** is the symbol of its block kernel. -/
+theorem blochSymbol_chartCurl (p : ι → ZMod N) :
+    (chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι)
+        (curlMatrix ι (ℓ * N))).blochSymbol p =
+      blockKernelSymbol ℓ (curlStencil (ι := ι) ℓ) (fun a ↦ 2 * Real.pi * (p a).val / N) := by
+  rw [chartMatrix_curl, blochSymbol_periodize_eq_sum]
+  rfl
+
+variable (ℓ) in
+/-- The symbol of the Landau form of potentials `∇*∇ + Q′*Q′` (`landauB`). -/
+noncomputable def landauBSymbol (K : ι → ℝ) :
+    Matrix ((ι → ZMod ℓ) × Unit) ((ι → ZMod ℓ) × Unit) ℂ :=
+  (blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ *
+      blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K +
+    (blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ *
+      blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K
+
+variable (ℓ) in
+/-- The symbol of the Landau vectors `X = B⁻¹ Q′*` (`landauVectors`). -/
+noncomputable def landauVectorSymbol (K : ι → ℝ) : Matrix ((ι → ZMod ℓ) × Unit) Unit ℂ :=
+  (landauBSymbol ℓ K)⁻¹ * (blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ
+
+variable (ℓ) in
+/-- **The symbol of the Landau projection** `R̂ = 1 - X̂ (X̂* X̂)⁻¹ X̂*`. -/
+noncomputable def landauProjectionSymbol (K : ι → ℝ) :
+    Matrix ((ι → ZMod ℓ) × Unit) ((ι → ZMod ℓ) × Unit) ℂ :=
+  1 - landauVectorSymbol ℓ K * ((landauVectorSymbol ℓ K)ᴴ * landauVectorSymbol ℓ K)⁻¹ *
+    (landauVectorSymbol ℓ K)ᴴ
+
+variable (ℓ) in
+/-- **The symbol of the Landau form** `𝒜 = d*d + ∇ R ∇* + a Q*Q` (`landauFormOf`). -/
+noncomputable def landauFormSymbol (a : ℝ) (K : ι → ℝ) :
+    Matrix ((ι → ZMod ℓ) × ι) ((ι → ZMod ℓ) × ι) ℂ :=
+  (blockKernelSymbol ℓ (curlStencil (ι := ι) ℓ) K)ᴴ *
+      blockKernelSymbol ℓ (curlStencil (ι := ι) ℓ) K +
+    (landauProjectionSymbol ℓ K * (blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ)ᴴ *
+      (landauProjectionSymbol ℓ K * (blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ) +
+    (a : ℂ) • ((blockKernelSymbol ℓ (lineAverageStencil (ι := ι) ℓ) K)ᴴ *
+      blockKernelSymbol ℓ (lineAverageStencil (ι := ι) ℓ) K)
+
+variable (ℓ) in
+/-- **The symbol of the vector Laplacian** `Δ_v = d*d + ∇∇*` (`laplacianFormOf … 0`). -/
+noncomputable def laplacianSymbol (K : ι → ℝ) :
+    Matrix ((ι → ZMod ℓ) × ι) ((ι → ZMod ℓ) × ι) ℂ :=
+  (blockKernelSymbol ℓ (curlStencil (ι := ι) ℓ) K)ᴴ *
+      blockKernelSymbol ℓ (curlStencil (ι := ι) ℓ) K +
+    blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *
+      (blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ
+
+theorem blochSymbol_chartLandauB_eq_landauBSymbol (p : ι → ZMod N) :
+    (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) (landauB ℓ N ι)).blochSymbol p =
+      landauBSymbol ℓ (fun a ↦ 2 * Real.pi * (p a).val / N) := by
+  rw [chartMatrix_landauB, blochSymbol_add,
+    isTorusInvariant_chartGradient.conjTranspose.blochSymbol_mul,
+    isTorusInvariant_chartSiteAverage.conjTranspose.blochSymbol_mul,
+    isTorusInvariant_chartGradient.blochSymbol_conjTranspose,
+    isTorusInvariant_chartSiteAverage.blochSymbol_conjTranspose, blochSymbol_chartGradient,
+    blochSymbol_chartSiteAverage]
+  rfl
+
+theorem blochSymbol_chartLandauVectors (p : ι → ZMod N) :
+    (chartMatrix (blockSiteChart ℓ N ι) (coarseSiteChart N ι)
+      (landauVectors ℓ N ι)).blochSymbol p =
+      landauVectorSymbol ℓ (fun a ↦ 2 * Real.pi * (p a).val / N) := by
+  rw [chartMatrix_landauVectors, isTorusInvariant_chartLandauB.inv.blochSymbol_mul,
+    isTorusInvariant_chartLandauB.blochSymbol_inv isUnit_det_chartLandauB,
+    isTorusInvariant_chartSiteAverage.blochSymbol_conjTranspose,
+    blochSymbol_chartLandauB_eq_landauBSymbol, blochSymbol_chartSiteAverage]
+  rfl
+
+theorem blochSymbol_chartLandauProjection (p : ι → ZMod N) :
+    (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) (landauProjectionOf
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+        (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N)))).blochSymbol p =
+      landauProjectionSymbol ℓ (fun a ↦ 2 * Real.pi * (p a).val / N) := by
+  rw [blochSymbol_chartLandauProjectionOf, blochSymbol_chartLandauVectors]
+  rfl
+
+/-- The Landau form on the block chart. -/
+theorem chartMatrix_landauForm (a : ℝ) :
+    chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) (landauFormOf (curlMatrix ι (ℓ * N))
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+        (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N))
+        (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N)) a) =
+      (chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι) (curlMatrix ι (ℓ * N)))ᴴ *
+          chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι) (curlMatrix ι (ℓ * N)) +
+        (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) (landauProjectionOf
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+            (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N))) *
+          (chartMatrix (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι)
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι)
+              (Pi.single · 1))))ᴴ)ᴴ *
+        (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) (landauProjectionOf
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+            (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N))) *
+          (chartMatrix (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι)
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι)
+              (Pi.single · 1))))ᴴ) +
+        (a : ℂ) • ((chartMatrix LatticeLink.equivProd (blockLinkChart ℓ N ι)
+          (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N)))ᴴ *
+          chartMatrix LatticeLink.equivProd (blockLinkChart ℓ N ι)
+            (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N))) := by
+  rw [landauFormOf, landauGaugeOf, chartMatrix_add, chartMatrix_add, chartMatrix_smul,
+    chartMatrix_mul (blockLinkChart ℓ N ι) (blockPlaquetteChart ℓ N ι),
+    chartMatrix_mul (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι),
+    chartMatrix_mul (blockLinkChart ℓ N ι) LatticeLink.equivProd,
+    chartMatrix_transpose, chartMatrix_transpose, chartMatrix_transpose,
+    chartMatrix_mul (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι), chartMatrix_transpose]
+
+/-- The vector Laplacian on the block chart. -/
+theorem chartMatrix_laplacianForm :
+    chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι)
+        (laplacianFormOf (curlMatrix ι (ℓ * N))
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+          (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N)) 0) =
+      (chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι) (curlMatrix ι (ℓ * N)))ᴴ *
+          chartMatrix (blockPlaquetteChart ℓ N ι) (blockLinkChart ℓ N ι) (curlMatrix ι (ℓ * N)) +
+        chartMatrix (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι)
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1))) *
+          (chartMatrix (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι)
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι)
+              (Pi.single · 1))))ᴴ := by
+  rw [laplacianFormOf, zero_smul, add_zero, chartMatrix_add,
+    chartMatrix_mul (blockLinkChart ℓ N ι) (blockPlaquetteChart ℓ N ι),
+    chartMatrix_mul (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι), chartMatrix_transpose,
+    chartMatrix_transpose]
+
+omit [LinearOrder ι] [NeZero ℓ] [NeZero N] in
+/-- The quadratic form of a real matrix read on a chart. -/
+theorem star_dotProduct_chartMatrix_mulVec_comp {α γ : Type*} [Fintype α] [Fintype γ] (e : α ≃ γ)
+    (S : Matrix α α ℝ) (v : γ → ℂ) :
+    star v ⬝ᵥ (chartMatrix e e S *ᵥ v) = star (v ∘ e) ⬝ᵥ (S.map Complex.ofRealHom *ᵥ (v ∘ e)) := by
+  rw [chartMatrix, submatrix_mulVec_equiv, Equiv.symm_symm]
+  simp only [dotProduct, Pi.star_apply, Function.comp_apply]
+  rw [← e.sum_comp]
+  simp
+
+/-- **WB-1 at the torus momenta**: `γ (ℓ⁻² |c|² + ⟨c, Δ̂_v c⟩) ≤ Re ⟨c, 𝒜̂ c⟩` at `K = 2π p / N`,
+from the uniform coercivity of the Landau form on the torus
+(`landauCoercivityConst_mul_le_landauFormOf`, in the units of the fine lattice). -/
+theorem landauCoercivityConst_mul_le_symbol {a : ℝ} (ha : 0 < a) (p : ι → ZMod N)
+    (c : (ι → ZMod ℓ) × ι → ℂ) :
+    landauCoercivityConst ι a * RCLike.re (star c ⬝ᵥ (((((ℓ : ℝ) ^ 2)⁻¹ : ℝ) : ℂ) • 1 +
+        laplacianSymbol ℓ (fun b ↦ 2 * Real.pi * (p b).val / N)) *ᵥ c) ≤
+      RCLike.re (star c ⬝ᵥ (landauFormSymbol ℓ (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4)
+        (fun b ↦ 2 * Real.pi * (p b).val / N) *ᵥ c)) := by
+  set Δv := laplacianFormOf (curlMatrix ι (ℓ * N))
+    (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+    (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N)) 0
+  set 𝒜 := landauFormOf (curlMatrix ι (ℓ * N))
+    (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+    (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N))
+    (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N))
+    (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4)
+  set S := (((ℓ : ℝ) ^ 2)⁻¹ : ℝ) • (1 : Matrix (LatticeLink (ι → ZMod (ℓ * N)) ι)
+    (LatticeLink (ι → ZMod (ℓ * N)) ι) ℝ) + Δv
+  have hreal (x : LatticeLink (ι → ZMod (ℓ * N)) ι → ℝ) :
+      landauCoercivityConst ι a * (x ⬝ᵥ (S *ᵥ x)) ≤ x ⬝ᵥ (𝒜 *ᵥ x) := by
+    have h := landauCoercivityConst_mul_le_landauFormOf (ℓ := ℓ) (N := N) ha x
+    rwa [show x ⬝ᵥ (S *ᵥ x) = ((ℓ : ℝ) ^ 2)⁻¹ * (x ⬝ᵥ x) + x ⬝ᵥ (Δv *ᵥ x) by
+      rw [add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]]
+  have hcx := Matrix.mul_re_star_dotProduct_map_ofReal_mulVec_le hreal
+  have hT : ∀ v : (ι → ZMod N) × ((ι → ZMod ℓ) × ι) → ℂ,
+      landauCoercivityConst ι a * RCLike.re (star v ⬝ᵥ
+        (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) S *ᵥ v)) ≤
+      RCLike.re (star v ⬝ᵥ
+        (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) 𝒜 *ᵥ v)) := fun v ↦ by
+    rw [star_dotProduct_chartMatrix_mulVec_comp, star_dotProduct_chartMatrix_mulVec_comp]
+    exact hcx _
+  have hd := isTorusInvariant_chartCurl (ℓ := ℓ) (N := N) (ι := ι)
+  have hg := isTorusInvariant_chartGradient (ℓ := ℓ) (N := N) (ι := ι)
+  have hq := isTorusInvariant_chartLineAverage (ℓ := ℓ) (N := N) (ι := ι)
+  have hr := isTorusInvariant_chartLandauProjectionOf (ℓ := ℓ) (N := N) (ι := ι)
+  have hS : chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) S =
+      ((((ℓ : ℝ) ^ 2)⁻¹ : ℝ) : ℂ) • 1 +
+        chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) Δv := by
+    rw [chartMatrix_add, chartMatrix_smul, chartMatrix_one]
+  have hSi : (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) S).IsTorusInvariant := by
+    rw [hS, chartMatrix_laplacianForm]
+    exact (isTorusInvariant_one.smul _).add
+      ((hd.conjTranspose.mul hd).add (hg.mul hg.conjTranspose))
+  have hTi : (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) 𝒜).IsTorusInvariant := by
+    rw [chartMatrix_landauForm]
+    exact ((hd.conjTranspose.mul hd).add ((hr.mul hg.conjTranspose).conjTranspose.mul
+      (hr.mul hg.conjTranspose))).add ((hq.conjTranspose.mul hq).smul _)
+  have h := hSi.mul_re_dotProduct_blochSymbol_mulVec_le hTi hT p c
+  rw [hS, chartMatrix_laplacianForm, blochSymbol_add, blochSymbol_smul, blochSymbol_one,
+    blochSymbol_add, hd.conjTranspose.blochSymbol_mul, hg.blochSymbol_mul,
+    hd.blochSymbol_conjTranspose, hg.blochSymbol_conjTranspose, blochSymbol_chartCurl,
+    blochSymbol_chartGradient, chartMatrix_landauForm, blochSymbol_add, blochSymbol_add,
+    blochSymbol_smul, hd.conjTranspose.blochSymbol_mul,
+    (hr.mul hg.conjTranspose).conjTranspose.blochSymbol_mul,
+    hq.conjTranspose.blochSymbol_mul, hd.blochSymbol_conjTranspose,
+    (hr.mul hg.conjTranspose).blochSymbol_conjTranspose, hr.blochSymbol_mul,
+    hg.blochSymbol_conjTranspose, hq.blochSymbol_conjTranspose, blochSymbol_chartCurl,
+    blochSymbol_chartGradient, blochSymbol_chartLineAverage,
+    blochSymbol_chartLandauProjection] at h
+  exact h
+
+omit [NeZero N] in
+theorem det_landauBSymbol_ne_zero (K : ι → ℝ) : (landauBSymbol ℓ K).det ≠ 0 := by
+  intro h0
+  obtain ⟨c, hc, hBc⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+  have h := congrArg RCLike.re (congrArg (star c ⬝ᵥ ·) hBc)
+  simp only [landauBSymbol, add_mulVec, dotProduct_add, map_add, dotProduct_zero, map_zero,
+    re_star_dotProduct_conjTranspose_mul_mulVec] at h
+  have hG : ∑ b, ‖(blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *ᵥ c) b‖ ^ 2 = 0 := by
+    have := Finset.sum_nonneg fun b (_ : b ∈ univ) ↦
+      sq_nonneg ‖(blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *ᵥ c) b‖
+    have := Finset.sum_nonneg fun b (_ : b ∈ univ) ↦
+      sq_nonneg ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) b‖
+    linarith
+  have hQ : ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2 = 0 := by
+    rw [hG, zero_add, Fintype.univ_unit, Finset.sum_singleton] at h
+    exact h
+  have hP := sum_norm_sq_le_gradient_siteAverage (ℓ := ℓ) K c
+  rw [hG, hQ, mul_zero, mul_zero, add_zero, mul_zero] at hP
+  apply hc
+  funext x
+  have := (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦ sq_nonneg ‖c x‖).1
+    (le_antisymm hP (Finset.sum_nonneg fun x _ ↦ sq_nonneg _)) x (mem_univ x)
+  simpa using this
+
+omit [NeZero N] in
+theorem continuous_landauBSymbol : Continuous (landauBSymbol (ι := ι) ℓ) := by
+  have hG := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (gradientStencil (ι := ι) ℓ)
+  have hQ := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (siteAverageStencil (ι := ι) ℓ)
+  exact (hG.matrix_conjTranspose.matrix_mul hG).add (hQ.matrix_conjTranspose.matrix_mul hQ)
+
+omit [NeZero N] in
+theorem continuous_landauVectorSymbol : Continuous (landauVectorSymbol (ι := ι) ℓ) := by
+  have hQ := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (siteAverageStencil (ι := ι) ℓ)
+  have hB : Continuous fun K ↦ (landauBSymbol (ι := ι) ℓ K)⁻¹ := by
+    refine continuous_iff_continuousAt.2 fun K ↦ ?_
+    refine ContinuousAt.comp (g := Inv.inv) ?_ continuous_landauBSymbol.continuousAt
+    refine continuousAt_matrix_inv _ ?_
+    rw [Ring.inverse_eq_inv']
+    exact continuousAt_inv₀ (det_landauBSymbol_ne_zero K)
+  exact hB.matrix_mul hQ.matrix_conjTranspose
+
+omit [NeZero N] in
+theorem det_landauGramSymbol_ne_zero (K : ι → ℝ) :
+    ((landauVectorSymbol ℓ K)ᴴ * landauVectorSymbol ℓ K).det ≠ 0 := by
+  rw [Matrix.det_unique]
+  have hQ : (blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ *ᵥ (fun _ ↦ 1) ≠ 0 := by
+    intro h0
+    have h1 := congrFun h0 (0, ())
+    have h2 : ((blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ *ᵥ fun _ ↦ 1) (0, ()) =
+        star (((ℓ : ℂ) ^ Fintype.card ι)⁻¹) := by
+      simp [blockKernelSymbol_siteAverageStencil, mulVec, dotProduct]
+    rw [h2, Pi.zero_apply, star_eq_zero, inv_eq_zero] at h1
+    exact pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne ℓ)) h1
+  have hX : landauVectorSymbol ℓ K *ᵥ (fun _ ↦ 1) ≠ 0 := by
+    intro h0
+    rw [landauVectorSymbol, ← mulVec_mulVec] at h0
+    have hinj : Function.Injective (landauBSymbol ℓ K)⁻¹.mulVec :=
+      mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2
+        (isUnit_nonsing_inv_det _ (isUnit_iff_ne_zero.2 (det_landauBSymbol_ne_zero K))))
+    exact hQ (hinj (by rw [h0, mulVec_zero]))
+  intro h0
+  apply hX
+  have h := congrArg RCLike.re (congrArg (fun z : ℂ ↦ z) h0)
+  have e : ((landauVectorSymbol ℓ K)ᴴ * landauVectorSymbol ℓ K) default default =
+      star (fun _ : Unit ↦ (1 : ℂ)) ⬝ᵥ
+        (((landauVectorSymbol ℓ K)ᴴ * landauVectorSymbol ℓ K) *ᵥ fun _ ↦ 1) := by
+    simp [mulVec, dotProduct]
+  rw [e, re_star_dotProduct_conjTranspose_mul_mulVec, map_zero] at h
+  funext i
+  have := (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦ sq_nonneg
+    ‖(landauVectorSymbol ℓ K *ᵥ fun _ ↦ 1) x‖).1 h i (mem_univ i)
+  simpa using this
+
+omit [NeZero N] in
+theorem continuous_landauProjectionSymbol :
+    Continuous (landauProjectionSymbol (ι := ι) ℓ) := by
+  have hX := continuous_landauVectorSymbol (ι := ι) (ℓ := ℓ)
+  have hG : Continuous fun K ↦ ((landauVectorSymbol (ι := ι) ℓ K)ᴴ *
+      landauVectorSymbol ℓ K)⁻¹ := by
+    refine continuous_iff_continuousAt.2 fun K ↦ ?_
+    refine ContinuousAt.comp (g := Inv.inv) ?_
+      (hX.matrix_conjTranspose.matrix_mul hX).continuousAt
+    refine continuousAt_matrix_inv _ ?_
+    rw [Ring.inverse_eq_inv']
+    exact continuousAt_inv₀ (det_landauGramSymbol_ne_zero K)
+  exact continuous_const.sub ((hX.matrix_mul hG).matrix_mul hX.matrix_conjTranspose)
+
+omit [NeZero N] in
+theorem continuous_landauFormSymbol (a : ℝ) : Continuous (landauFormSymbol (ι := ι) ℓ a) := by
+  have hd := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (curlStencil (ι := ι) ℓ)
+  have hg := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (gradientStencil (ι := ι) ℓ)
+  have hq := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (lineAverageStencil (ι := ι) ℓ)
+  have hr := continuous_landauProjectionSymbol (ι := ι) (ℓ := ℓ)
+  have h2 := hr.matrix_mul hg.matrix_conjTranspose
+  exact ((hd.matrix_conjTranspose.matrix_mul hd).add
+    (h2.matrix_conjTranspose.matrix_mul h2)).add
+    ((continuous_const : Continuous fun _ : ι → ℝ ↦ (a : ℂ)).smul
+      (hq.matrix_conjTranspose.matrix_mul hq))
+
+omit [NeZero N] in
+theorem continuous_laplacianSymbol : Continuous (laplacianSymbol (ι := ι) ℓ) := by
+  have hd := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (curlStencil (ι := ι) ℓ)
+  have hg := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (gradientStencil (ι := ι) ℓ)
+  exact (hd.matrix_conjTranspose.matrix_mul hd).add (hg.matrix_mul hg.matrix_conjTranspose)
+
+/-- **WB-1 in the symbol**: the Landau form dominates the vector Laplacian at every coarse
+momentum, `γ (ℓ⁻² + Δ̂_v(K)) ≤ 𝒜̂(K)`, `γ = landauCoercivityConst ι a`, uniformly in `ℓ`
+(T. Bałaban, CMP 95 (1984), Proposition 1.1, (1.90), `U = 1`, fine units): from the torus
+momenta (`landauCoercivityConst_mul_le_symbol`) by density and continuity. -/
+theorem landauCoercivityConst_mul_le_symbol_of_forall {a : ℝ} (ha : 0 < a) (K : ι → ℝ)
+    (c : (ι → ZMod ℓ) × ι → ℂ) :
+    landauCoercivityConst ι a * RCLike.re (star c ⬝ᵥ (((((ℓ : ℝ) ^ 2)⁻¹ : ℝ) : ℂ) • 1 +
+        laplacianSymbol ℓ K) *ᵥ c) ≤
+      RCLike.re (star c ⬝ᵥ (landauFormSymbol ℓ (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) K *ᵥ
+        c)) := by
+  have hA := continuous_landauFormSymbol (ι := ι) (ℓ := ℓ)
+    (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4)
+  have hB : Continuous fun K ↦ (((((ℓ : ℝ) ^ 2)⁻¹ : ℝ) : ℂ) • (1 : Matrix _ _ ℂ) +
+      laplacianSymbol (ι := ι) ℓ K) := continuous_const.add continuous_laplacianSymbol
+  refine Matrix.mul_re_dotProduct_mulVec_le_of_forall_torusMomentum
+    (A := landauFormSymbol ℓ (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4))
+    (B := fun K ↦ (((((ℓ : ℝ) ^ 2)⁻¹ : ℝ) : ℂ) • (1 : Matrix _ _ ℂ) + laplacianSymbol ℓ K))
+    (fun c ↦ by fun_prop) (fun c ↦ by fun_prop) (fun b K ↦ ?_) (fun b K ↦ ?_)
+    (fun N _ p c ↦ landauCoercivityConst_mul_le_symbol ha p c) K c
+  · simp only [landauFormSymbol, landauProjectionSymbol, landauVectorSymbol, landauBSymbol,
+      blockKernelSymbol_add_single_two_pi]
+  · simp only [laplacianSymbol, blockKernelSymbol_add_single_two_pi]
+
+end LandauForm
 
 end LatticeGauge.Abelian
