@@ -119,6 +119,13 @@ theorem isMotionFunctional_berezin [Algebra ℚ R] (D : Matrix κ κ R) (S : Set
     berezin_exp_gaussianForm_sum_psi_mul D a y⟩
 
 omit [LinearOrder κ] in
+/-- **The equations of motion at fewer fields.** -/
+theorem IsMotionFunctional.mono {D : Matrix κ κ R} {S S' : Set κ}
+    {ω : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) →+ A} (h : IsMotionFunctional D S ω) (hS : S' ⊆ S) :
+    IsMotionFunctional D S' ω :=
+  fun a ha ↦ h a (hS ha)
+
+omit [LinearOrder κ] in
 /-- **The equations of motion survive a scalar factor**: `y ↦ ω (r • y)` has them if `ω` has. -/
 theorem IsMotionFunctional.comp_smul {D : Matrix κ κ R} {S : Set κ}
     {ω : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) →+ A} (h : IsMotionFunctional D S ω) (r : R) :
