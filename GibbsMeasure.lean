@@ -1269,3 +1269,4 @@ public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.MulExpNeg
 public import GibbsMeasure.Model.LatticeGauge.TruncatedResponseTower
 public import GibbsMeasure.Model.LatticeGauge.UniformIncrement
 public import GibbsMeasure.Model.LatticeGauge.WalkHessianDecay
+public import GibbsMeasure.Model.AbelianGauge.ChamberExtension
