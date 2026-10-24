@@ -360,47 +360,50 @@ theorem torusDist_le_of_layerCorner_eq (hgeom : IsMultiscaleGeometry L k Ω) {z 
   have h' : blockCorner L (layer k Ω z) z = blockCorner L (layer k Ω y) y := h
   rwa [← hl] at h'
 
-/-- **The local estimate of the comparison.** Let `u` solve `B u = f`, with the weighted `L²`
-bounds of `B⁻¹` and `∇ B⁻¹` at rate `ε` and constant `C`, and let `K` be a function with
-`∑ |K| ≤ A ℓ^p` and `|K| ≤ A ℓ^{p-d}` beyond distance `ℓ = L^{j(x)}` from `x`. Then, with the
-cutoff `χ` around `x`,
-`|⟨K, B_m (χ u)⟩| ≤ ∑ |K| χ |f| + 2 C e^{-ε (ρ(x) - R₀ L)} (c A² ℓ^{2p-d-2})^{1/2} ‖f‖_ℓ`. -/
-theorem abs_dotProduct_layerForm_mulVec_mul_le (hgeom : IsMultiscaleGeometry L k Ω)
+/-- **The site test function of the comparison**: `Mᵀ K + K ∇ᵀ∇χ`, `M = P_m χ - χ P` the
+mismatch of the cell penalties. -/
+noncomputable abbrev comparisonSiteTest (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (a : ℝ)
+    (x : ι → ZMod n) (K : (ι → ZMod n) → ℝ) : (ι → ZMod n) → ℝ :=
+  (layerPenalty ι n L (layer k Ω x) a * diagonal (comparisonCutoff L x (layer k Ω x)) -
+      diagonal (comparisonCutoff L x (layer k Ω x)) * flatCellPenalty L k Ω a)ᵀ *ᵥ K +
+    fun z ↦ K z * ((((torusGradient ι n)ᵀ * torusGradient ι n) *ᵥ
+      comparisonCutoff L x (layer k Ω x)) z)
+
+/-- **The link test function of the comparison**: `(K ∘ s + K ∘ t) ∇χ`. -/
+noncomputable abbrev comparisonLinkTest (L : ℕ) (x : ι → ZMod n) (m : ℕ)
+    (K : (ι → ZMod n) → ℝ) : LatticeLink (ι → ZMod n) ι → ℝ :=
+  fun l ↦ (K l.site + K (l.site + Pi.single l.dir 1)) *
+    (torusGradient ι n *ᵥ comparisonCutoff L x m) l
+
+/-- **The test functions of the comparison are local and small**: within `R₀ ℓ` of `x`,
+`∑ g² ℓ² ≤ c A² ℓ^{2p}/ℓ^{d+2}`, `∑ h² ≤ c A² ℓ^{2p}/ℓ^{d+2}` and `|h| ≤ 2 A ℓ^{p-d-1}`, for
+`K` with `∑ |K| ≤ A ℓ^p` and `|K| ≤ A ℓ^{p-d}` beyond distance `ℓ`. -/
+theorem comparisonTest_bounds (hgeom : IsMultiscaleGeometry L k Ω)
     (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
       ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
-    (hϱ : 2 * comparisonRadius (Fintype.card ι) L * L ≤ ϱ) {a : ℝ} (ha : 0 < a) {ε C : ℝ}
-    (hε : 0 ≤ ε) (hC : 0 ≤ C) {F : Finset (ι → ZMod n)} (hF : F.Nonempty)
-    {f u : (ι → ZMod n) → ℝ} (hu : flatMultiscaleOperator L k Ω a *ᵥ u = f)
-    (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) → ℝ),
-      (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF y) →
-      |g ⬝ᵥ u| ≤ C * Real.exp (-D₀) * (Real.sqrt (∑ y, g y ^ 2 * layerScale L k Ω y ^ 2) *
-        Real.sqrt (∑ y, f y ^ 2 * layerScale L k Ω y ^ 2)))
-    (hR2 : ∀ (D₀ : ℝ) (h : LatticeLink (ι → ZMod n) ι → ℝ),
-      (∀ l, h l ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF l.site) →
-      |h ⬝ᵥ (torusGradient ι n *ᵥ u)| ≤ C * Real.exp (-D₀) * (Real.sqrt (∑ l, h l ^ 2) *
-        Real.sqrt (∑ y, f y ^ 2 * layerScale L k Ω y ^ 2)))
-    (x : ι → ZMod n) {N : ℕ} [NeZero N] (hN : n = L ^ layer k Ω x * N)
-    {K : (ι → ZMod n) → ℝ} {A : ℝ} {p : ℕ} (hA : 0 ≤ A)
+    (hϱ : 2 * comparisonRadius (Fintype.card ι) L * L ≤ ϱ) {a : ℝ} (ha : 0 < a)
+    (x : ι → ZMod n) {K : (ι → ZMod n) → ℝ} {A : ℝ} {p : ℕ} (hA : 0 ≤ A)
     (hKsum : ∑ z, |K z| ≤ A * ((L : ℝ) ^ layer k Ω x) ^ p)
     (hKfar : ∀ z, (L : ℝ) ^ layer k Ω x ≤ torusDist x z →
       |K z| ≤ A * (((L : ℝ) ^ layer k Ω x) ^ p / ((L : ℝ) ^ layer k Ω x) ^ Fintype.card ι)) :
-    haveI : NeZero L := ⟨by have := hgeom.one_le; omega⟩
-    |K ⬝ᵥ (layerForm ι L (layer k Ω x) N hN a *ᵥ
-        fun z ↦ comparisonCutoff L x (layer k Ω x) z * u z)| ≤
-      ∑ z, |K z| * (comparisonCutoff L x (layer k Ω x) z * |f z|) +
-        2 * C * Real.exp (-(ε * (infLayerDist L k Ω F hF x -
-          comparisonRadius (Fintype.card ι) L * L))) *
-          (Real.sqrt (comparisonConst (Fintype.card ι) L a *
-            (A ^ 2 * (((L : ℝ) ^ layer k Ω x) ^ p) ^ 2 /
-              ((L : ℝ) ^ layer k Ω x) ^ (Fintype.card ι + 2))) *
-            Real.sqrt (∑ y, f y ^ 2 * layerScale L k Ω y ^ 2)) := by
+    (∀ y, comparisonSiteTest L k Ω a x K y ≠ 0 →
+        torusDist x y ≤ comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x) ∧
+      ∑ y, comparisonSiteTest L k Ω a x K y ^ 2 * layerScale L k Ω y ^ 2 ≤
+        comparisonConst (Fintype.card ι) L a * (A ^ 2 * (((L : ℝ) ^ layer k Ω x) ^ p) ^ 2 /
+          ((L : ℝ) ^ layer k Ω x) ^ (Fintype.card ι + 2)) ∧
+      (∀ l, comparisonLinkTest L x (layer k Ω x) K l ≠ 0 →
+        torusDist x l.site ≤ comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x) ∧
+      ∑ l, comparisonLinkTest L x (layer k Ω x) K l ^ 2 ≤
+        comparisonConst (Fintype.card ι) L a * (A ^ 2 * (((L : ℝ) ^ layer k Ω x) ^ p) ^ 2 /
+          ((L : ℝ) ^ layer k Ω x) ^ (Fintype.card ι + 2)) ∧
+      ∀ l, |comparisonLinkTest L x (layer k Ω x) K l| ≤
+        2 * A * ((L : ℝ) ^ layer k Ω x) ^ p / ((L : ℝ) ^ layer k Ω x) ^ (Fintype.card ι + 1) := by
   have : NeZero L := ⟨by have := hgeom.one_le; omega⟩
   set d := Fintype.card ι
   set m := layer k Ω x
   set ℓ : ℝ := (L : ℝ) ^ m
   set χ := comparisonCutoff L x m
   set R := comparisonRadius d L
-  set ρ := infLayerDist L k Ω F hF
   have hL0 : 0 < L := hgeom.one_le
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
   have hLr0 : (0 : ℝ) < L := by linarith
@@ -418,19 +421,7 @@ theorem abs_dotProduct_layerForm_mulVec_mul_le (hgeom : IsMultiscaleGeometry L k
     local_layers hgeom.one_le hgeom.nested hsep hϱ (mem_filter.1 hy).2
   have hcard : (#S : ℝ) ≤ Real.exp 1 * 4 ^ d * (R * ℓ) ^ d :=
     card_filter_torusDist_le_pow x (by nlinarith)
-  have hdecay : ∀ y ∈ S, ε * (ρ x - R * L) ≤ ε * ρ y := fun y hy ↦ by
-    have h1 := abs_infLayerDist_sub_infLayerDist_le (L := L) (k := k) (Ω := Ω) hF x y
-    have h2 := (hloc y hy).2.2
-    refine mul_le_mul_of_nonneg_left ?_ hε
-    rw [abs_le] at h1
-    simp only [ρ]
-    linarith [h1.2]
   have hmemS : ∀ y, torusDist x y ≤ R * ℓ → y ∈ S := fun y hy ↦ mem_filter.2 ⟨mem_univ y, hy⟩
-  -- the comparison identity
-  rw [layerForm_eq, dotProduct_add_mulVec_mul_eq (flatCellPenalty L k Ω a)
-    (layerPenalty ι n L m a) K χ u,
-    show (torusGradient ι n)ᵀ * torusGradient ι n + flatCellPenalty L k Ω a =
-      flatMultiscaleOperator L k Ω a from rfl, hu]
   set M := layerPenalty ι n L m a * diagonal χ - diagonal χ * flatCellPenalty L k Ω a
   set g : (ι → ZMod n) → ℝ := Mᵀ *ᵥ K +
     fun z ↦ K z * ((((torusGradient ι n)ᵀ * torusGradient ι n) *ᵥ χ) z)
@@ -619,6 +610,88 @@ theorem abs_dotProduct_layerForm_mulVec_mul_le (hgeom : IsMultiscaleGeometry L k
           simp only [comparisonConst]
           refine mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by positivity))
             (by positivity)
+  exact ⟨fun y hy ↦ (mem_filter.1 (hgS y hy)).2, hg2, fun l hl ↦ (mem_filter.1 (hhS l hl)).2,
+    hh2, hhB⟩
+
+/-- **The local estimate of the comparison.** Let `u` solve `B u = f`, with the weighted `L²`
+bounds of `B⁻¹` and `∇ B⁻¹` at rate `ε` and constant `C`, and let `K` be a function with
+`∑ |K| ≤ A ℓ^p` and `|K| ≤ A ℓ^{p-d}` beyond distance `ℓ = L^{j(x)}` from `x`. Then, with the
+cutoff `χ` around `x`,
+`|⟨K, B_m (χ u)⟩| ≤ ∑ |K| χ |f| + 2 C e^{-ε (ρ(x) - R₀ L)} (c A² ℓ^{2p-d-2})^{1/2} ‖f‖_ℓ`. -/
+theorem abs_dotProduct_layerForm_mulVec_mul_le (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    (hϱ : 2 * comparisonRadius (Fintype.card ι) L * L ≤ ϱ) {a : ℝ} (ha : 0 < a) {ε C : ℝ}
+    (hε : 0 ≤ ε) (hC : 0 ≤ C) {F : Finset (ι → ZMod n)} (hF : F.Nonempty)
+    {f u : (ι → ZMod n) → ℝ} (hu : flatMultiscaleOperator L k Ω a *ᵥ u = f)
+    (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) → ℝ),
+      (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF y) →
+      |g ⬝ᵥ u| ≤ C * Real.exp (-D₀) * (Real.sqrt (∑ y, g y ^ 2 * layerScale L k Ω y ^ 2) *
+        Real.sqrt (∑ y, f y ^ 2 * layerScale L k Ω y ^ 2)))
+    (hR2 : ∀ (D₀ : ℝ) (h : LatticeLink (ι → ZMod n) ι → ℝ),
+      (∀ l, h l ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF l.site) →
+      |h ⬝ᵥ (torusGradient ι n *ᵥ u)| ≤ C * Real.exp (-D₀) * (Real.sqrt (∑ l, h l ^ 2) *
+        Real.sqrt (∑ y, f y ^ 2 * layerScale L k Ω y ^ 2)))
+    (x : ι → ZMod n) {N : ℕ} [NeZero N] (hN : n = L ^ layer k Ω x * N)
+    {K : (ι → ZMod n) → ℝ} {A : ℝ} {p : ℕ} (hA : 0 ≤ A)
+    (hKsum : ∑ z, |K z| ≤ A * ((L : ℝ) ^ layer k Ω x) ^ p)
+    (hKfar : ∀ z, (L : ℝ) ^ layer k Ω x ≤ torusDist x z →
+      |K z| ≤ A * (((L : ℝ) ^ layer k Ω x) ^ p / ((L : ℝ) ^ layer k Ω x) ^ Fintype.card ι)) :
+    haveI : NeZero L := ⟨by have := hgeom.one_le; omega⟩
+    |K ⬝ᵥ (layerForm ι L (layer k Ω x) N hN a *ᵥ
+        fun z ↦ comparisonCutoff L x (layer k Ω x) z * u z)| ≤
+      ∑ z, |K z| * (comparisonCutoff L x (layer k Ω x) z * |f z|) +
+        2 * C * Real.exp (-(ε * (infLayerDist L k Ω F hF x -
+          comparisonRadius (Fintype.card ι) L * L))) *
+          (Real.sqrt (comparisonConst (Fintype.card ι) L a *
+            (A ^ 2 * (((L : ℝ) ^ layer k Ω x) ^ p) ^ 2 /
+              ((L : ℝ) ^ layer k Ω x) ^ (Fintype.card ι + 2))) *
+            Real.sqrt (∑ y, f y ^ 2 * layerScale L k Ω y ^ 2)) := by
+  have : NeZero L := ⟨by have := hgeom.one_le; omega⟩
+  set d := Fintype.card ι
+  set m := layer k Ω x
+  set ℓ : ℝ := (L : ℝ) ^ m
+  set χ := comparisonCutoff L x m
+  set R := comparisonRadius d L
+  set ρ := infLayerDist L k Ω F hF
+  have hL0 : 0 < L := hgeom.one_le
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  have hLr0 : (0 : ℝ) < L := by linarith
+  have hℓ1 : 1 ≤ ℓ := one_le_pow₀ hL1
+  have hℓ0 : 0 < ℓ := by linarith
+  have hR := comparisonRadius_pos d L
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  have hRℓ : 4 * d * ℓ + d * L * ℓ + 1 ≤ R * ℓ := by
+    simp only [R, comparisonRadius]; nlinarith
+  have hdLℓ : 0 ≤ (d : ℝ) * L * ℓ := by positivity
+  have hdℓ : 0 ≤ (d : ℝ) * ℓ := by positivity
+  set S := univ.filter fun y ↦ torusDist x y ≤ R * ℓ
+  have hloc : ∀ y ∈ S, m - 1 ≤ layer k Ω y ∧ layer k Ω y ≤ m + 1 ∧
+      layerDist 𝕋 (L : ℝ) k Ω x y ≤ R * L := fun y hy ↦
+    local_layers hgeom.one_le hgeom.nested hsep hϱ (mem_filter.1 hy).2
+  have hcard : (#S : ℝ) ≤ Real.exp 1 * 4 ^ d * (R * ℓ) ^ d :=
+    card_filter_torusDist_le_pow x (by nlinarith)
+  have hdecay : ∀ y ∈ S, ε * (ρ x - R * L) ≤ ε * ρ y := fun y hy ↦ by
+    have h1 := abs_infLayerDist_sub_infLayerDist_le (L := L) (k := k) (Ω := Ω) hF x y
+    have h2 := (hloc y hy).2.2
+    refine mul_le_mul_of_nonneg_left ?_ hε
+    rw [abs_le] at h1
+    simp only [ρ]
+    linarith [h1.2]
+  have hmemS : ∀ y, torusDist x y ≤ R * ℓ → y ∈ S := fun y hy ↦ mem_filter.2 ⟨mem_univ y, hy⟩
+  -- the comparison identity
+  rw [layerForm_eq, dotProduct_add_mulVec_mul_eq (flatCellPenalty L k Ω a)
+    (layerPenalty ι n L m a) K χ u,
+    show (torusGradient ι n)ᵀ * torusGradient ι n + flatCellPenalty L k Ω a =
+      flatMultiscaleOperator L k Ω a from rfl, hu]
+  obtain ⟨hgS', hg2, hhS', hh2, -⟩ :=
+    comparisonTest_bounds hgeom hsep hϱ ha x hA hKsum hKfar
+  set g := comparisonSiteTest L k Ω a x K
+  set h := comparisonLinkTest L x m K
+  have hgS : ∀ y, g y ≠ 0 → y ∈ S := fun y hy ↦ hmemS y (hgS' y hy)
+  have hhS : ∀ l, h l ≠ 0 → l.site ∈ S := fun l hl ↦ hmemS _ (hhS' l hl)
+  have hχ0 : ∀ z, 0 ≤ χ z := fun z ↦ torusCutoff_nonneg _ _ _ _
+  set X : ℝ := A ^ 2 * (ℓ ^ p) ^ 2 / ℓ ^ (d + 2)
   -- the pairings
   have hgD : ∀ y, g y ≠ 0 → ε * (ρ x - R * L) ≤ ε * infLayerDist L k Ω F hF y := fun y hy ↦
     hdecay y (hgS y hy)
