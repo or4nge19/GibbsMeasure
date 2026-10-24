@@ -8,24 +8,26 @@ module
 public import GibbsMeasure.Model.LatticeGauge.MultiscalePerturbation
 
 /-!
-# Pointwise bounds of the multiscale covariant Green function near the trivial field
+# The bootstrap for the multiscale covariant Green function near the trivial field
 
-T. Bałaban, CMP 99 (1985) (3.42), first two bounds, for the multiscale covariant Green function
-`G'(U) = B_U⁻¹` of `LatticeGauge.MultiscaleGreen`, with the averaging `cellKernelMatrix M` of an
-averaging kernel `M` within `δ` of the axial cell sum (`LatticeGauge.Multiscale.IsAveragingKernel`:
-the axial cell sum, `δ = 0`, or the average of gauge transformations of CMP 98 (78)–(80)), for a
-gauge field close to `1` at the scale of the layers (CMP 99 Corollary 3.5, in the gauge of the
-field): `exists_norm_inv_multiscaleOperator_cellKernel_le`.
+The steps of T. Bałaban, CMP 99 (1985) (3.42), first two bounds, for the multiscale covariant
+Green function `G'(U) = B_U⁻¹` of `LatticeGauge.MultiscaleGreen`, with the averaging
+`cellKernelMatrix M` of an averaging kernel `M` within `δ` of the axial cell sum
+(`LatticeGauge.Multiscale.IsAveragingKernel`), for a gauge field close to `1` at the scale of the
+layers. The theorem itself, under the regularity condition (3.35) in local gauges, is
+`LatticeGauge.Multiscale.exists_norm_inv_multiscaleOperator_cellKernel_le`
+(`LatticeGauge.Multiscale.MultiscaleGauge`).
 
-**Proof.** The local comparison of `LatticeGauge.Multiscale.MultiscalePerturbation` at each site
-and colour (`norm_le_of_comparison_covariant`), with the source and `L²` terms assembled as for the
-trivial field, gives the bootstrap step (`localNorm_le_of_comparison`): the weighted local norm
-`e^{δ' ρ(x)} (ℓ(x)^{-2} ‖u(x)‖ + ℓ(x)^{-1} ∑_μ ‖(D_U u)(x, μ)‖)` (`localNorm`) at `x` is at most
-`c m₀ + c' (α + δ) N`, `N` its maximum, since the local bounds near `x` follow from `N`
-(`local_bounds_of_localNorm_le`, with the layers near a site at any radius,
-`local_layers_radius`). For `α + δ` small the maximum is at most `2 c m₀`. The weighted `L²`
-bounds are those of `LatticeGauge.MultiscaleGreen` for an averaging of the cells with lower bound
-`γ` (`exists_norm_star_dotProduct_inv_multiscaleOperator_le`).
+* The weighted `L²` bounds of `G'(U)` and `D_U G'(U)` for an averaging of the cells with lower
+  bound `γ` (`exists_norm_star_dotProduct_inv_multiscaleOperator_le`).
+* The local comparison at one site and one colour, with the source and `L²` terms assembled as
+  for the trivial field (`norm_le_of_comparison_covariant`).
+* The bootstrap step (`localNorm_le_of_comparison`): the weighted local norm
+  `e^{δ' ρ(x)} (ℓ(x)^{-2} ‖u(x)‖ + ℓ(x)^{-1} ∑_μ ‖(D_U u)(x, μ)‖)` (`localNorm`) at `x` is at most
+  `c m₀ + c' (α + δ) N`, `N` a bound of it everywhere, the local bounds near `x` following from
+  `N` (`local_bounds_of_localNorm_le`, with the layers near a site at any radius,
+  `local_layers_radius`).
+* The bootstrap closes for `c' (α + δ) ≤ 1/2` (`bounds_of_localNorm_step`).
 -/
 
 @[expose] public section
@@ -485,14 +487,14 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
     (hA₂ : 2 * K₂ * (Fintype.card ι).factorial / γ₂ ^ Fintype.card ι ≤ A)
     (hA₃ : 2 * K₁ * (2 * (1 + γ₁) / γ₁) ^ Fintype.card ι ≤ A)
     (hA₄ : 2 * K₁ * (Fintype.card ι).factorial / γ₁ ^ Fintype.card ι ≤ A)
-    {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1)
-    (hUreg : ∀ (x : ι → ZMod n) (l : LatticeLink (ι → ZMod n) ι), torusDist x l.site ≤
+    {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1) (x : ι → ZMod n)
+    (hUreg : ∀ l : LatticeLink (ι → ZMod n) ι, torusDist x l.site ≤
       3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
         ‖(U l : 𝔼 →L[ℂ] 𝔼) - 1‖ ≤ α / (L : ℝ) ^ layer k Ω x)
-    (hUdiv : ∀ x z, torusDist x z ≤ 3 * comparisonRadius (Fintype.card ι) L *
+    (hUdiv : ∀ z, torusDist x z ≤ 3 * comparisonRadius (Fintype.card ι) L *
       (L : ℝ) ^ layer k Ω x → ‖linkDivergence U z‖ ≤ α / ((L : ℝ) ^ layer k Ω x) ^ 2)
     {N : ℝ} (hN : ∀ y, localNorm L k Ω U (infLayerDist L k Ω (cellSites L k Ω c)
-      (cellSites_nonempty hc)) (ε / 2) u y ≤ N) (x : ι → ZMod n) :
+      (cellSites_nonempty hc)) (ε / 2) u y ≤ N) :
     localNorm L k Ω U (infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc)) (ε / 2)
         u x ≤
       (1 + Fintype.card ι) * Fintype.card κ * (A * sourceConst (Fintype.card ι) L a ε C) * m₀ +
@@ -540,7 +542,7 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
   obtain ⟨hKs₂, hKf₂⟩ := layerGreen_row_bounds (h := hN') hL (hb₂ m) hK₂ hγ₂ hA₁ hA₂ x
   have hcomp := fun (K : (ι → ZMod n) → ℝ) (p : ℕ) hKsum hKfar (j : κ) ↦
     norm_le_of_comparison_covariant (K := K) (p := p) hgeom hsep hϱ' hϱ1 ha hε hC hϱε ho U hM hδ
-      hc hfc hm hu hR1 hR2 x hN' hA hKsum hKfar hα hα1 hY (hUreg x) (hUdiv x) huY hDuY j
+      hc hfc hm hu hR1 hR2 x hN' hA hKsum hKfar hα hα1 hY hUreg hUdiv huY hDuY j
   -- the field at `x`
   have hu1 : ∀ j, ‖u (x, j)‖ ≤ A * s * ℓ ^ 2 * Real.exp (-(ε / 2 * ρ x)) * m₀ +
       P * (α + δ) * A * ℓ ^ 2 * Y := fun j ↦ by
@@ -602,7 +604,7 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
         rw [torusDist_self]; exact mul_nonneg (by positivity) hℓ0.le
       refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
       calc ‖(U ⟨x, μ⟩ : 𝔼 →L[ℂ] 𝔼) - 1‖ * ‖φ (x + Pi.single μ 1)‖ ≤ α / ℓ * (ℓ ^ 2 * Y) :=
-            mul_le_mul (hUreg x ⟨x, μ⟩ hx3) (huY _ hxe) (norm_nonneg _)
+            mul_le_mul (hUreg ⟨x, μ⟩ hx3) (huY _ hxe) (norm_nonneg _)
               (div_nonneg hα hℓ0.le)
         _ = α * ℓ * Y := by field_simp
   -- assembly
@@ -644,166 +646,43 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
         gcongr
     _ = _ := by rw [hY']; ring
 
-end Bootstrap
+theorem localNorm_nonneg (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    (ρ : (ι → ZMod n) → ℝ) (δ : ℝ) (u : (ι → ZMod n) × κ → ℂ) (hL : 0 < L) (x : ι → ZMod n) :
+    0 ≤ localNorm L k Ω U ρ δ u x := by
+  unfold localNorm
+  exact mul_nonneg (Real.exp_pos _).le (add_nonneg (by
+    have := layerScale_pos (k := k) (Ω := Ω) hL x; positivity) (div_nonneg
+    (sum_nonneg fun _ _ ↦ norm_nonneg _) (layerScale_pos (k := k) (Ω := Ω) hL x).le))
 
-/-! ### (3.42) near the trivial field -/
-
-section Main
-
-variable (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
-
-/-- **The first two bounds of (3.42) near the trivial field** (T. Bałaban, CMP 99 (1985) (3.42)
-and Corollary 3.5, in the gauge of the field; in units of the fine spacing). For odd `L ≥ 3`,
-`a > 0` and a lower bound `γ > 0` of the cell averages there are `B`, `δ' > 0`, a separation `ϱ₀`
-and `α₀ > 0` such that: on every torus `(ℤ/n)^ι` and multiscale geometry separated by `ϱ₀`, for
-every averaging kernel `M` within `δ` of the axial cell sum whose averaging has lower bound `γ`,
-and every gauge field whose links within `3 R₀ ℓ(x)` of each site `x` are within `α ℓ(x)⁻¹` of
-`1` and whose divergence there is within `α ℓ(x)⁻²` of `0`, `α + δ ≤ α₀`, the multiscale
-covariant Green function `G'(U) = B_U⁻¹` satisfies, for `f` supported on the cell of a corner `c`
-with `‖f‖ ≤ m₀`,
-
-  `‖(G'(U) f)(x)‖ ≤ B ℓ(x)² e^{-δ' ρ(x)} m₀`,  `‖(D_U G'(U) f)(x, μ)‖ ≤ B ℓ(x) e^{-δ' ρ(x)} m₀`,
-
-`ρ` the layer distance to the cell; at every site, including those whose neighbourhoods cross
-layers. -/
-theorem exists_norm_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
-    ∃ B δ' ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < δ' ∧ 0 < α₀ ∧
-      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
-      IsMultiscaleGeometry L k Ω →
-      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ₀ * (L : ℝ) ^ j <
-        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
-      ∀ (o : List ι), o.Nodup →
-      ∀ (U : LatticeLink (ι → ZMod n) ι →
-          unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
-        (M : (ι → ZMod n) → (ι → ZMod n) → EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
-        (δ : ℝ), IsAveragingKernel o L k Ω U M δ → 0 ≤ δ →
-      IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a γ →
-      ∀ α : ℝ, 0 ≤ α → α + δ ≤ α₀ →
-      (∀ (x : ι → ZMod n) (l : LatticeLink (ι → ZMod n) ι), torusDist x l.site ≤
-        3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
-        ‖(U l : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤
-          α / (L : ℝ) ^ layer k Ω x) →
-      (∀ x z, torusDist x z ≤ 3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
-        ‖linkDivergence U z‖ ≤ α / ((L : ℝ) ^ layer k Ω x) ^ 2) →
-      ∀ (c : ι → ZMod n) (hc : layerCorner L k Ω c = c) (f : (ι → ZMod n) × κ → ℂ) (m₀ : ℝ),
-      (∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) → (∀ y, ‖euclideanField f y‖ ≤ m₀) →
-      ∀ x : ι → ZMod n,
-      ‖euclideanField ((multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a)⁻¹ *ᵥ f) x‖ ≤
-          B * layerScale L k Ω x ^ 2 *
-            Real.exp (-(δ' * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
-              m₀ ∧
-      ∀ μ : ι, ‖euclideanField (torusDiffMatrix U *ᵥ
-          ((multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a)⁻¹ *ᵥ f)) (x, μ)‖ ≤
-        B * layerScale L k Ω x *
-          Real.exp (-(δ' * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
-            m₀ := by
+/-- **The bootstrap closes**: if every bound `N` of the weighted local norm gives the bound
+`c m₀ + θ N` at every site, `θ ≤ 1/2`, then `‖u(x)‖ ≤ 2 c m₀ ℓ(x)² e^{-δ ρ(x)}` and
+`‖(D_U u)(x, μ)‖ ≤ 2 c m₀ ℓ(x) e^{-δ ρ(x)}`. -/
+theorem bounds_of_localNorm_step (hL : 0 < L)
+    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼)) (ρ : (ι → ZMod n) → ℝ) (δ : ℝ)
+    (u : (ι → ZMod n) × κ → ℂ) {c m₀ θ : ℝ} (hθ : θ ≤ 1 / 2)
+    (hstep : ∀ N, (∀ y, localNorm L k Ω U ρ δ u y ≤ N) →
+      ∀ x, localNorm L k Ω U ρ δ u x ≤ c * m₀ + θ * N) (x : ι → ZMod n) :
+    ‖euclideanField u x‖ ≤ 2 * c * m₀ * layerScale L k Ω x ^ 2 * Real.exp (-(δ * ρ x)) ∧
+      ∀ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖ ≤
+        2 * c * m₀ * layerScale L k Ω x * Real.exp (-(δ * ρ x)) := by
   classical
-  obtain ⟨ε, C, hε, hε1, hC, hdec⟩ :=
-    exists_norm_star_dotProduct_inv_multiscaleOperator_le ι κ a ha.le hγ
-  obtain ⟨K₂, γ₂, hK₂, hγ₂, hb₂⟩ := exists_isScaleBounded ι hL hLo ha
-  obtain ⟨K₁, γ₁, hK₁, hγ₁, hb₁⟩ := exists_isScaleDiffBounded ι hL hLo ha
-  set d := Fintype.card ι
-  set κc := Fintype.card κ
-  set R := comparisonRadius d L
-  set A := max (max (2 * K₂ * (2 * (1 + γ₂) / γ₂) ^ d) (2 * K₂ * d.factorial / γ₂ ^ d))
-    (max (2 * K₁ * (2 * (1 + γ₁) / γ₁) ^ d) (2 * K₁ * d.factorial / γ₁ ^ d))
-  have hA : 0 ≤ A := le_max_of_le_left (le_max_of_le_left (by positivity))
-  set s := sourceConst d L a ε C
-  have hs : 0 ≤ s := sourceConst_nonneg d L a ε C hC
-  set P := perturbConst d L a
-  have hP : 0 ≤ P := by simp only [P, perturbConst]; positivity
-  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast (by omega : 1 ≤ L)
-  have hlog : 0 ≤ Real.log L := Real.log_nonneg hL1
-  have hR := comparisonRadius_pos d L
-  set ϱ₀ := 2 * (3 * R) * L + 2 * ((d + 2) * Real.log L) / ε + 2
-  set Θ := ((1 + d) * κc * P * A + d) *
-    (Real.exp (ε / 2 * (3 * R * L)) * (L : ℝ) ^ 2)
-  have hΘ : 0 ≤ Θ := by positivity
-  set α₀ := min 1 (1 / (2 * (Θ + 1)))
-  have hα₀ : 0 < α₀ := lt_min one_pos (by positivity)
-  set B := 2 * ((1 + d) * κc * (A * s))
-  refine ⟨B, ε / 2, ϱ₀, α₀, by positivity, half_pos hε, hα₀,
-    fun n _ k Ω hgeom hsep o ho U M δ hM hδ hQ α hα hαδ hUreg hUdiv c hc f m₀ hfc hm x ↦ ?_⟩
-  have hϱ : 2 * (3 * R) * L ≤ ϱ₀ := by
-    have : 0 ≤ 2 * ((d + 2) * Real.log L) / ε := by positivity
-    simp only [ϱ₀]; linarith
-  have hϱ1 : 1 < ϱ₀ := by
-    have : 0 ≤ 2 * (3 * R) * L := by positivity
-    have : 0 ≤ 2 * ((d + 2) * Real.log L) / ε := by positivity
-    simp only [ϱ₀]; linarith
-  have hϱε : ((d : ℝ) + 2) * Real.log L ≤ ε / 2 * (ϱ₀ - 1) := by
-    have h1 : ε / 2 * (2 * ((d + 2) * Real.log L) / ε) = (d + 2) * Real.log L := by
-      field_simp
-    have h2 : 0 ≤ ε / 2 * (2 * (3 * R) * L + 1) := by positivity
-    have : ε / 2 * (ϱ₀ - 1) = ε / 2 * (2 * ((d + 2) * Real.log L) / ε) +
-        ε / 2 * (2 * (3 * R) * L + 1) := by simp only [ϱ₀]; ring
-    rw [this, h1]
-    linarith
-  have hα1 : α ≤ 1 := by linarith [min_le_left 1 (1 / (2 * (Θ + 1)))]
-  have hαδΘ : (α + δ) * Θ ≤ 1 / 2 := by
-    have h1 : α + δ ≤ 1 / (2 * (Θ + 1)) := hαδ.trans (min_le_right _ _)
-    have h2 : (α + δ) * Θ ≤ 1 / (2 * (Θ + 1)) * Θ :=
-      mul_le_mul_of_nonneg_right h1 hΘ
-    refine h2.trans ?_
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-    linarith
-  -- the solution
-  set F := cellSites L k Ω c
-  have hF := cellSites_nonempty hc
-  have hfF : ∀ y, f y ≠ 0 → y.1 ∈ F := fun y hy ↦ mem_filter.2 ⟨mem_univ _, hfc y hy⟩
-  set Bm := multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a
-  have hunit : IsUnit Bm := by
-    have hL0 : 0 < L := hgeom.one_le
-    exact isUnit_of_sum_mul_norm_sq_le
-      (Γ := fun b ↦ γ / layerScale L k Ω b.1 ^ 2)
-      (fun b ↦ by have := layerScale_pos (k := k) (Ω := Ω) hL0 b.1; positivity)
-      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hgeom.nested
-        hgeom.block ha.le hQ.cell)
-  set u := Bm⁻¹ *ᵥ f
-  have hu : Bm *ᵥ u = f := by
-    simp only [u, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hunit),
-      one_mulVec]
-  have hR1 := fun D₀ ↦ (hdec n L k Ω U _ hgeom hQ F hF f hfF D₀).1
-  have hR2 := fun D₀ ↦ (hdec n L k Ω U _ hgeom hQ F hF f hfF D₀).2
-  -- the bootstrap
-  set ρ := infLayerDist L k Ω F hF
-  set Nf := localNorm L k Ω U ρ (ε / 2) u
+  set Nf := localNorm L k Ω U ρ δ u
   set Nmax := univ.sup' univ_nonempty Nf
   have hNle : ∀ y, Nf y ≤ Nmax := fun y ↦ le_sup' Nf (mem_univ y)
-  have hsite := fun y ↦ localNorm_le_of_comparison hgeom hsep hϱ hϱ1 hL ha hε.le hC hϱε ho U
-    hM hδ hc hfc hm hu hR1 hR2 (fun m ↦ hb₂ m) hK₂ hγ₂ (fun m ↦ hb₁ m) hK₁ hγ₁ hA
-    ((le_max_left _ _).trans (le_max_left _ _)) ((le_max_right _ _).trans (le_max_left _ _))
-    ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
-    hα hα1 hUreg hUdiv hNle y
   obtain ⟨x₀, -, hx₀⟩ := exists_mem_eq_sup' univ_nonempty Nf
-  have hmax : Nmax ≤ B * m₀ := by
-    have h : Nf x₀ ≤ (1 + d) * κc * (A * s) * m₀ +
-        ((1 + d) * κc * P * A + d) * (α + δ) *
-          (Real.exp (ε / 2 * (3 * R * L)) * (L : ℝ) ^ 2) * Nmax := hsite x₀
+  have hN0 : 0 ≤ Nmax := (localNorm_nonneg U ρ δ u hL x₀).trans (hNle x₀)
+  have hmax : Nmax ≤ 2 * c * m₀ := by
+    have h := hstep Nmax hNle x₀
     rw [← hx₀] at h
-    have h2 : (α + δ) * Θ * Nmax ≤ 1 / 2 * Nmax := by
-      have hN0 : 0 ≤ Nmax := by
-        refine le_trans ?_ (hNle x₀)
-        unfold Nf localNorm
-        refine mul_nonneg (Real.exp_pos _).le (add_nonneg (by positivity) (div_nonneg
-          (sum_nonneg fun _ _ ↦ norm_nonneg _)
-          (layerScale_pos (k := k) (Ω := Ω) hgeom.one_le x₀).le))
-      exact mul_le_mul_of_nonneg_right hαδΘ hN0
-    have h3 : ((1 + d) * κc * P * A + d) * (α + δ) *
-        (Real.exp (ε / 2 * (3 * R * L)) * (L : ℝ) ^ 2) * Nmax = (α + δ) * Θ * Nmax := by
-      simp only [Θ]; ring
-    rw [h3] at h
-    simp only [B]
+    have : θ * Nmax ≤ 1 / 2 * Nmax := mul_le_mul_of_nonneg_right hθ hN0
     linarith
-  -- the bounds at `x`
   have hNx := (hNle x).trans hmax
-  have hℓ0 : 0 < layerScale L k Ω x := layerScale_pos hgeom.one_le x
-  have hE : Nf x = Real.exp (ε / 2 * ρ x) * (‖euclideanField u x‖ / layerScale L k Ω x ^ 2 +
+  have hℓ0 : 0 < layerScale L k Ω x := layerScale_pos hL x
+  have hE : Nf x = Real.exp (δ * ρ x) * (‖euclideanField u x‖ / layerScale L k Ω x ^ 2 +
       (∑ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖) / layerScale L k Ω x) := rfl
   have hbound : ‖euclideanField u x‖ / layerScale L k Ω x ^ 2 +
       (∑ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖) / layerScale L k Ω x ≤
-        B * m₀ * Real.exp (-(ε / 2 * ρ x)) := by
+        2 * c * m₀ * Real.exp (-(δ * ρ x)) := by
     rw [Real.exp_neg, le_mul_inv_iff₀ (Real.exp_pos _), mul_comm, ← hE]
     exact hNx
   have hD0 : 0 ≤ (∑ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖) / layerScale L k Ω x :=
@@ -811,22 +690,23 @@ theorem exists_norm_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ}
   have hu0 : 0 ≤ ‖euclideanField u x‖ / layerScale L k Ω x ^ 2 := by positivity
   refine ⟨?_, fun μ ↦ ?_⟩
   · have h1 : ‖euclideanField u x‖ / layerScale L k Ω x ^ 2 ≤
-        B * m₀ * Real.exp (-(ε / 2 * ρ x)) := by linarith
+        2 * c * m₀ * Real.exp (-(δ * ρ x)) := by linarith
     rw [div_le_iff₀ (by positivity)] at h1
-    calc ‖euclideanField u x‖ ≤ B * m₀ * Real.exp (-(ε / 2 * ρ x)) * layerScale L k Ω x ^ 2 :=
+    calc ‖euclideanField u x‖ ≤ 2 * c * m₀ * Real.exp (-(δ * ρ x)) * layerScale L k Ω x ^ 2 :=
           h1
       _ = _ := by ring
   · have h1 : (∑ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖) / layerScale L k Ω x ≤
-        B * m₀ * Real.exp (-(ε / 2 * ρ x)) := by linarith
+        2 * c * m₀ * Real.exp (-(δ * ρ x)) := by linarith
     rw [div_le_iff₀ hℓ0] at h1
     have h2 : ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖ ≤
         ∑ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖ :=
       single_le_sum (f := fun μ ↦ ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖)
         (fun _ _ ↦ norm_nonneg _) (mem_univ μ)
     calc ‖euclideanField (torusDiffMatrix U *ᵥ u) (x, μ)‖
-        ≤ B * m₀ * Real.exp (-(ε / 2 * ρ x)) * layerScale L k Ω x := h2.trans h1
+        ≤ 2 * c * m₀ * Real.exp (-(δ * ρ x)) * layerScale L k Ω x := h2.trans h1
       _ = _ := by ring
 
-end Main
+end Bootstrap
+
 
 end LatticeGauge.Multiscale
