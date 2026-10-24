@@ -327,6 +327,16 @@ theorem weightedColNorm_mul_pow_le (hw : ∀ i j k, w₀ i k ≤ w₀ i j * w j 
     rw [pow_succ, ← Matrix.mul_assoc, pow_succ, ← mul_assoc]
     exact (weightedColNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
 
+/-- `‖Tᵏ S‖_{w₁} ≤ ‖T‖_wᵏ ‖S‖_{w₁}` for a rectangular `S`, when `w₁ i k ≤ w i j * w₁ j k`. -/
+theorem weightedRowNorm_pow_mul_le {w₁ : m → l → ℝ≥0} (hw : ∀ i j k, w₁ i k ≤ w i j * w₁ j k)
+    (T : Matrix m m R) (S : Matrix m l R) (k : ℕ) :
+    weightedRowNorm w₁ (T ^ k * S) ≤ weightedRowNorm w T ^ k * weightedRowNorm w₁ S := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', Matrix.mul_assoc, pow_succ', mul_assoc]
+    exact (weightedRowNorm_mul_le hw _ _).trans (mul_le_mul_of_nonneg_left ih zero_le)
+
 omit [Fintype l] in
 /-- `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` for a submultiplicative weight at most one on the diagonal. -/
 theorem weightedRowNorm_pow_le [NormOneClass R] (hw1 : ∀ i, w i i ≤ 1)
