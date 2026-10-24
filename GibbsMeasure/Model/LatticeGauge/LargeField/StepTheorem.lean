@@ -194,7 +194,8 @@ theorem largeFieldStep_apply_univ {M : Y → X} (hM : Measurable M) {os : Finset
 /-- **The complete step on representations**: if `μ z` has a fixed-skeleton representation, so
 has `𝐑 𝐓 μ z`, with labels `(h, o)`, skeletons `κ_h|_{π_h⁻¹ M⁻¹ E_o} ⊗ λ_o`, weights
 `w_h ⊗ r_o` and placements `θ_o ∘ M ∘ π_h`. -/
-theorem IsSkeletonRepresentation.largeFieldStep [∀ h, SFinite (κ h)] (hρ : IsSkeletonRepresentation s κ w π ρ)
+theorem IsSkeletonRepresentation.largeFieldStep [∀ h, SFinite (κ h)]
+    (hρ : IsSkeletonRepresentation s κ w π ρ)
     (hw : ∀ h ∈ s, ∀ z, Measurable (w h z)) {M : Y → X} (hM : Measurable M) {os : Finset O}
     {E : O → Set X} (hE : ∀ o ∈ os, MeasurableSet (E o)) (lam : O → Measure F)
     [∀ o, SFinite (lam o)] {r : O → Z → X → F → ℝ≥0∞}
