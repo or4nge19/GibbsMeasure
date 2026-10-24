@@ -321,7 +321,7 @@ theorem pairBlocks_thickCut_cross {k K : ℕ} (hk : k + 2 = (K + 2) * (L + 1))
 /-- **The chamber integrand with insertions in thick slabs as a trace of thick slab integrands**
 ([LP] `eq:slab-trace` for slabs of several steps): with the antiperiodic seam at the last slab of
 one step, the Maxwell weight times the chamber Berezin integral with even insertions `X J` of the
-thick slabs that do not involve the lowest half-slab of a thick slab (`lastSign`) is the trace of
+thick slabs, the last of which does not involve its lowest half-slab (`lastSign`), is the trace of
 the thick slab integrands `thickChamberIntegrand` at the data of the thick slabs. -/
 theorem exp_mul_berezin_exp_chamberDirac_mul_thick_eq_trace {k K : ℕ}
     (hk : k + 2 = (K + 2) * (L + 1)) (e : Fin (k + 2) ≃ T)
@@ -334,8 +334,8 @@ theorem exp_mul_berezin_exp_chamberDirac_mul_thick_eq_trace {k K : ℕ}
       ExteriorAlgebra ℂ ((Fin (2 * L + 1 + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ))
     (hX : ∀ J D, X J D ∈ CliffordAlgebra.even
       (0 : QuadraticForm ℂ ((Fin (2 * L + 1 + 1) ×ₗ SlabIndex s n Y) ×ₗ Fin 2 → ℂ)))
-    (hXs : ∀ J D, ExteriorAlgebra.map (pairMap (lastSign ℂ (SlabIndex s n Y) (2 * L))
-      (lastSign ℂ (SlabIndex s n Y) (2 * L))) (X J D) = X J D)
+    (hXs : ∀ D, ExteriorAlgebra.map (pairMap (lastSign ℂ (SlabIndex s n Y) (2 * L))
+      (lastSign ℂ (SlabIndex s n Y) (2 * L))) (X (Fin.last (K + 1)) D) = X (Fin.last (K + 1)) D)
     (x : Configuration (timeSteps τ e') r 1) :
     (Real.exp (-(∑ q, fieldStrength (timeSteps τ e') r 1 x q ^ 2) / 2) : ℂ) *
       berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm (chamberDirac (timeHom τ e') γ w
@@ -390,7 +390,7 @@ theorem exp_mul_berezin_exp_chamberDirac_mul_thick_eq_trace {k K : ℕ}
     rw [hblock, hbdry, pairBlocks_thickCut_cross τ e' hk w ρ ev bgs x J]
     split_ifs with hJ
     · rw [thickSlabMatrix_exp_gaussianForm_seam (thickBlock τ e' s γ w ρ M bgs (D J))
-        (thickCross e' s w ρ ev (D J)) (X J (D J)), hXs]
+        (thickCross e' s w ρ ev (D J)) (X J (D J)), hJ, hXs, ← hJ]
       have hPW := (commute_fockParity_fockWeight (R := ℂ) (κ := SlabIndex s n Y)
         (fun m ↦ (siteWeight w ρ ev m : ℂ))).eq
       generalize thickSlabMatrix (IsNilpotent.exp (gaussianForm (chainMatrix
