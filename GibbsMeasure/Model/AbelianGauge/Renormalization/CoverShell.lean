@@ -643,6 +643,7 @@ theorem torusTreeLength_image_siteProj_le (X : Finset (ι → ZMod (J * N))) :
   funext n μ
   simp [siteProj]
 
+omit [NeZero J] [NeZero N] in
 /-- `d_M(pX') ≤ d_M(X')` for the real polymer sizes, `X'` wall-connected. -/
 theorem size_image_siteProj_le {X : Finset (Fin 3 → ZMod (J * N))}
     (hX : ((SimpleGraph.cubeWallGraph (Fin 3) (ZMod (J * N))).induce
@@ -682,6 +683,65 @@ theorem sum_exp_neg_size_image_siteProj_le (q : Fin 3 → ZMod (J * N))
     _ ≤ Real.exp (-κw * Polymer.size N X) * Polymer.count₀ :=
         mul_le_mul_of_nonneg_left (Polymer.sum_exp_neg_mul_size_le q 𝒮 h𝒮 hκ₀) (by positivity)
     _ = Polymer.count₀ * Real.exp (-κw * Polymer.size N X) := by ring
+
+/-- **The projected polymer family** ([CV1, Proposition 4.2], the bound on `M_k(X, A)`): for a
+fermion polymer family `A(X')` on the cover, primitive with constant `C e^{-(κ_w + κ₀) d_M(X')}`,
+whose row at the lift of `b` vanishes unless `X'` contains the cube `q b`, the projected family
+`∑_{pX' = X} A(X')` (signed image kernels) has
+`|·(b, a)| ≤ 64 K₀ C e^{-γ d(b, a)} e^{-κ_w d_M(X)}`. -/
+theorem norm_sum_fermionProjection_le {M' : ℕ} [NeZero M'] {s : Type*} [Fintype s]
+    [DecidableEq s]
+    (A : Finset (Fin 3 → ZMod (J * M')) →
+      Matrix (((Fin 3 → ZMod (J * N)) × SignedPerm (Fin 3)) × s)
+        (((Fin 3 → ZMod (J * N)) × SignedPerm (Fin 3)) × s) ℂ)
+    (𝒮 : Finset (Finset (Fin 3 → ZMod (J * M'))))
+    (h𝒮 : ∀ X ∈ 𝒮, ((SimpleGraph.cubeWallGraph (Fin 3) (ZMod (J * M'))).induce
+      (X : Set (Fin 3 → ZMod (J * M')))).Connected)
+    {C γ κw κ₀ : ℝ} (hC : 0 ≤ C) (hγ : 0 ≤ γ) (hgap : 6 ≤ γ * N) (hκw : 0 ≤ κw)
+    (hκ₀ : Polymer.decay₀ ≤ κ₀)
+    (hA : ∀ X ∈ 𝒮,
+      IsPrimitiveKernel (A X) (C * Real.exp (-(κw + κ₀) * Polymer.size (J * M') X)) γ)
+    (q : ((Fin 3 → ZMod N) × SignedPerm (Fin 3)) × s → Fin 3 → ZMod (J * M'))
+    (hsupp : ∀ X ∈ 𝒮, ∀ b t, A X (chamberLift J N b) t ≠ 0 → q b ∈ X)
+    (X : Finset (Fin 3 → ZMod M')) (b a : ((Fin 3 → ZMod N) × SignedPerm (Fin 3)) × s) :
+    ‖∑ X' ∈ 𝒮 with X'.image (siteProj J M') = X, fermionProjection J N (A X') b a‖ ≤
+      64 * Polymer.count₀ * C * Real.exp (-γ * indexDist b a) *
+        Real.exp (-κw * Polymer.size M' X) := by
+  set 𝒯 := 𝒮.filter fun X' ↦ q b ∈ X'
+  have hzero : ∀ X' ∈ 𝒮, q b ∉ X' → fermionProjection J N (A X') b a = 0 := fun X' hX' hq ↦ by
+    rw [fermionProjection, Matrix.periodize_apply]
+    refine sum_eq_zero fun t _ ↦ ?_
+    by_contra h
+    exact hq (hsupp X' hX' b t (right_ne_zero_of_mul h))
+  have hsplit : ∑ X' ∈ 𝒮 with X'.image (siteProj J M') = X, fermionProjection J N (A X') b a =
+      ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X, fermionProjection J N (A X') b a := by
+    rw [filter_filter]
+    refine (sum_subset (fun X' hX' ↦ ?_) fun X' hX' hX'' ↦ ?_).symm
+    · rw [mem_filter] at hX' ⊢
+      exact ⟨hX'.1, hX'.2.2⟩
+    · rw [mem_filter] at hX' hX''
+      exact hzero X' hX'.1 fun hq ↦ hX'' ⟨hX'.1, hq, hX'.2⟩
+  rw [hsplit]
+  calc ‖∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X, fermionProjection J N (A X') b a‖
+      ≤ ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X, ‖fermionProjection J N (A X') b a‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X,
+          64 * C * Real.exp (-γ * indexDist b a) *
+            Real.exp (-(κw + κ₀) * Polymer.size (J * M') X') := by
+        refine sum_le_sum fun X' hX' ↦ ?_
+        have hX'𝒮 : X' ∈ 𝒮 := (mem_filter.1 (mem_filter.1 hX').1).1
+        have h := IsPrimitiveKernel.fermionProjection J N (hA X' hX'𝒮) (by positivity) hγ hgap b a
+        calc _ ≤ 64 * (C * Real.exp (-(κw + κ₀) * Polymer.size (J * M') X')) *
+              Real.exp (-γ * indexDist b a) := h
+          _ = _ := by ring
+    _ = 64 * C * Real.exp (-γ * indexDist b a) * ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X,
+          Real.exp (-(κw + κ₀) * Polymer.size (J * M') X') := by rw [mul_sum]
+    _ ≤ 64 * C * Real.exp (-γ * indexDist b a) *
+          (Polymer.count₀ * Real.exp (-κw * Polymer.size M' X)) :=
+        mul_le_mul_of_nonneg_left (OddCover.sum_exp_neg_size_image_siteProj_le J M' (q b) 𝒯
+          (fun X' hX' ↦ ⟨(mem_filter.1 hX').2, h𝒮 X' (mem_filter.1 hX').1⟩) X hκw hκ₀)
+          (by positivity)
+    _ = _ := by ring
 
 end OddCover
 
