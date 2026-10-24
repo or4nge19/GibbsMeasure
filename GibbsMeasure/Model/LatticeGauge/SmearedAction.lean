@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.LatticeGauge.Chessboard
 public import GibbsMeasure.Model.LatticeGauge.WilsonSymmetry
 public import GibbsMeasure.Model.LatticeGauge.TorusMirror
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.Periodise
+public import GibbsMeasure.Model.LatticeGauge.WilsonMeasure
 
 /-!
 # The smeared action density of the Wilson torus and its reflection positivity
@@ -374,6 +375,47 @@ theorem isProbabilityMeasure_wilsonTorusMeasure [IsProbabilityMeasure ν]
       (Filter.Eventually.of_forall fun U ↦ div_nonneg (Real.exp_pos _).le hZ.le),
     integral_div, ← wilsonTorusPartition, div_self hZ.ne', ENNReal.ofReal_one]
 
+omit [MeasurableMul₂ G] [MeasurableInv G] in
+/-- The Wilson plaquette action `β (n - Re tr ρ)` is measurable. -/
+theorem measurable_wilsonPlaquetteAction
+    (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n' n' ℂ) i j) (β : ℝ) :
+    Measurable fun g : G ↦ β * (Fintype.card n' - RCLike.re (trace (ρ g : Matrix n' n' ℂ))) :=
+  measurable_const.mul (measurable_const.sub (RCLike.continuous_re.measurable.comp
+    (Finset.measurable_sum _ fun i _ ↦ hρ i i)))
+
+omit [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] in
+/-- The Wilson plaquette action is bounded by `2 |β| n`. -/
+theorem abs_wilsonPlaquetteAction_le (β : ℝ) (g : G) :
+    |β * (Fintype.card n' - RCLike.re (trace (ρ g : Matrix n' n' ℂ)))| ≤
+      |β| * (2 * Fintype.card n') := by
+  have h := abs_le.1 (UnitaryGroup.abs_re_trace_le_card (ρ g))
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith, by linarith⟩) (abs_nonneg β)
+
+omit [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] in
+/-- The Wilson weight of the torus is the weight of the action `-β Re tr ρ` on all plaquettes. -/
+theorem wilsonTorusWeight_eq_wilsonWeight [NeZero N] (β : ℝ)
+    (U : LatticeLink (Fin (d + 1) → ZMod (2 * N)) (Fin (d + 1)) → G) :
+    wilsonTorusWeight ρ β U = wilsonWeight (Pi.single · 1)
+      (fun g ↦ -(β * RCLike.re (trace (ρ g : Matrix n' n' ℂ)))) Finset.univ U := by
+  rw [wilsonTorusWeight, wilsonWeight, Finset.sum_neg_distrib, neg_neg, Finset.mul_sum]
+
+omit [MeasurableMul₂ G] [MeasurableInv G] in
+/-- **The Wilson measure of the torus is the Gibbs measure of the Wilson action**
+`β (n - Re tr ρ)` on all plaquettes of `(ℤ/2N)^{d+1}` (`wilsonMeasure`); the constant `β n` drops
+out of the normalised measure (`wilsonMeasure_add_const`). -/
+theorem wilsonTorusMeasure_eq_wilsonMeasure (ν : Measure G) (β : ℝ) (d N : ℕ) [NeZero N] :
+    wilsonTorusMeasure ρ ν β d N = wilsonMeasure ν (Pi.single · 1)
+      (fun g ↦ β * (Fintype.card n' - RCLike.re (trace (ρ g : Matrix n' n' ℂ)))) Finset.univ := by
+  have hφ : (fun g : G ↦ β * (Fintype.card n' - RCLike.re (trace (ρ g : Matrix n' n' ℂ)))) =
+      fun g ↦ -(β * RCLike.re (trace (ρ g : Matrix n' n' ℂ))) + β * Fintype.card n' :=
+    funext fun g ↦ by ring
+  rw [hφ, wilsonMeasure_add_const]
+  have hw : wilsonTorusWeight (d := d) (N := N) ρ β = wilsonWeight (Pi.single · 1)
+      (fun g ↦ -(β * RCLike.re (trace (ρ g : Matrix n' n' ℂ)))) Finset.univ :=
+    funext (wilsonTorusWeight_eq_wilsonWeight ρ β)
+  rw [wilsonTorusMeasure, wilsonMeasure, wilsonTorusPartition, wilsonPartition, hw]
+
 /-- Integrals against the Wilson measure are weighted integrals against the product measure. -/
 theorem integral_wilsonTorusMeasure [NeZero N] [IsProbabilityMeasure ν]
     (hρ : ∀ i j, Measurable fun x ↦ (ρ x : Matrix n' n' ℂ) i j) {E : Type*}
@@ -400,9 +442,6 @@ theorem integral_comp_gaugeReflAt_wilsonTorusMeasure [NeZero N] [IsProbabilityMe
     (hg : AEStronglyMeasurable g (Measure.pi fun _ ↦ ν)) :
     ∫ U, g (gaugeReflAt N k U) ∂wilsonTorusMeasure ρ ν β d N =
       ∫ U, g U ∂wilsonTorusMeasure ρ ν β d N := by
-  rw [integral_wilsonTorusMeasure ρ hρ, integral_wilsonTorusMeasure ρ hρ]
-  have hw : ∀ U, wilsonTorusWeight ρ β (gaugeReflAt N k U) = wilsonTorusWeight ρ β U :=
-    fun U ↦ by rw [wilsonTorusWeight, wilsonTorusWeight, sum_re_trace_plaquetteHolonomy_gaugeReflAt]
   have hmp : MeasurePreserving (gaugeReflAt (G := G) N k) (Measure.pi fun _ ↦ ν)
       (Measure.pi fun _ ↦ ν) := by
     have h := (gaugeReflectionAt G N k).measurePreserving_pi (ν := ν) fun l ↦ by
@@ -410,18 +449,11 @@ theorem integral_comp_gaugeReflAt_wilsonTorusMeasure [NeZero N] [IsProbabilityMe
       split_ifs
       exacts [Measure.measurePreserving_inv ν, MeasurePreserving.id ν]
     rwa [funext (gaugeReflectionAt_toFun k)] at h
-  set Z := wilsonTorusPartition ρ ν β d N
-  have hh : AEStronglyMeasurable (fun V ↦ (wilsonTorusWeight ρ β V / Z) • g V)
-      (Measure.map (gaugeReflAt N k) (Measure.pi fun _ ↦ ν)) := by
-    rw [hmp.map_eq]
-    exact (((measurable_wilsonTorusWeight ρ hρ β).div_const Z).aestronglyMeasurable).smul hg
-  calc ∫ U, (wilsonTorusWeight ρ β U / Z) • g (gaugeReflAt N k U) ∂(Measure.pi fun _ ↦ ν)
-      = ∫ U, (fun V ↦ (wilsonTorusWeight ρ β V / Z) • g V) (gaugeReflAt N k U)
-          ∂(Measure.pi fun _ ↦ ν) := by simp only [hw]
-    _ = ∫ V, (wilsonTorusWeight ρ β V / Z) • g V
-          ∂(Measure.map (gaugeReflAt N k) (Measure.pi fun _ ↦ ν)) :=
-        (integral_map hmp.measurable.aemeasurable hh).symm
-    _ = _ := by rw [hmp.map_eq]
+  rw [wilsonTorusMeasure_eq_wilsonMeasure]
+  refine integral_comp_wilsonMeasure (measurable_wilsonPlaquetteAction ρ hρ β)
+    (abs_wilsonPlaquetteAction_le ρ β) hmp (fun U ↦ ?_) hg
+  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    sum_re_trace_plaquetteHolonomy_gaugeReflAt]
 
 /-- **Reflection positivity of the Wilson measure** ([Y] Lemma 4.4, Osterwalder–Seiler):
 `0 ≤ 𝔼[conj (F (Θ U)) F U]` for every bounded measurable `F` of the links of the closed half
@@ -506,24 +538,12 @@ theorem integral_comp_cubicalTransformation_wilsonTorusMeasure [NeZero N] [IsPro
     (hg : AEStronglyMeasurable g (Measure.pi fun _ ↦ ν)) :
     ∫ U, g ((cubicalTransformation (G := G) (Pi.single · 1) φ σ s).toFun U)
         ∂wilsonTorusMeasure ρ ν β d N = ∫ U, g U ∂wilsonTorusMeasure ρ ν β d N := by
-  set T := (cubicalTransformation (G := G) (Pi.single · 1) φ σ s).toFun
-  rw [integral_wilsonTorusMeasure ρ hρ, integral_wilsonTorusMeasure ρ hρ]
-  have hw : ∀ U, wilsonTorusWeight ρ β (T U) = wilsonTorusWeight ρ β U := fun U ↦ by
-    rw [wilsonTorusWeight, wilsonTorusWeight, sum_apply_plaquetteHolonomy_cubicalTransformation hφ
-      (f := fun g ↦ RCLike.re (trace (ρ g : Matrix n' n' ℂ))) (re_trace_conj ρ) (re_trace_inv ρ)]
-  have hmp : MeasurePreserving T (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
-    measurePreserving_cubicalTransformation_pi _ φ σ s ν
-  set Z := wilsonTorusPartition ρ ν β d N
-  have hh : AEStronglyMeasurable (fun V ↦ (wilsonTorusWeight ρ β V / Z) • g V)
-      (Measure.map T (Measure.pi fun _ ↦ ν)) := by
-    rw [hmp.map_eq]
-    exact (((measurable_wilsonTorusWeight ρ hρ β).div_const Z).aestronglyMeasurable).smul hg
-  calc ∫ U, (wilsonTorusWeight ρ β U / Z) • g (T U) ∂(Measure.pi fun _ ↦ ν)
-      = ∫ U, (fun V ↦ (wilsonTorusWeight ρ β V / Z) • g V) (T U)
-          ∂(Measure.pi fun _ ↦ ν) := by simp only [hw]
-    _ = ∫ V, (wilsonTorusWeight ρ β V / Z) • g V ∂(Measure.map T (Measure.pi fun _ ↦ ν)) :=
-        (integral_map hmp.measurable.aemeasurable hh).symm
-    _ = _ := by rw [hmp.map_eq]
+  rw [wilsonTorusMeasure_eq_wilsonMeasure]
+  exact integral_comp_wilsonMeasure (measurable_wilsonPlaquetteAction ρ hρ β)
+    (abs_wilsonPlaquetteAction_le ρ β) (measurePreserving_cubicalTransformation_pi _ φ σ s ν)
+    (sum_apply_plaquetteHolonomy_cubicalTransformation hφ
+      (f := fun g ↦ β * (Fintype.card n' - RCLike.re (trace (ρ g : Matrix n' n' ℂ))))
+      (fun c g ↦ by simp only [re_trace_conj ρ]) fun g ↦ by simp only [re_trace_inv ρ]) hg
 
 /-- The translation `x ↦ x + a` of the torus is cubical. -/
 theorem cubical_addRight (a : Fin (d + 1) → ZMod (2 * N)) (x : Fin (d + 1) → ZMod (2 * N))
@@ -547,8 +567,9 @@ theorem periodise_rectBarycentre_translate [NeZero N] (ε : ℝ) (a : Fin (d + 1
     exact LatticePlaquette.ofNe_eq_of_lt _ h (by simp [loopCorner]) rfl rfl
   have hval : ∀ i, ∃ m : ℤ, (((x + a) i).val : ℝ) = (x i).val + (a i).val + (2 * N : ℕ) * m :=
     fun i ↦ by
-      obtain ⟨m, hm⟩ := ZMod.exists_val_eq_intCast_sub (R := ℝ) (n := 2 * N) (z := (x + a) i) (w := 0)
-        (c := ((x i).val + (a i).val : ℕ)) (by simp)
+      obtain ⟨m, hm⟩ :=
+        ZMod.exists_val_eq_intCast_sub (R := ℝ) (n := 2 * N) (z := (x + a) i) (w := 0)
+          (c := ((x i).val + (a i).val : ℕ)) (by simp)
       refine ⟨m, ?_⟩
       rw [hm, ZMod.val_zero]
       push_cast

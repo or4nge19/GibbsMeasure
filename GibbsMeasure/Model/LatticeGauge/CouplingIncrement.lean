@@ -44,11 +44,19 @@ renormalisation step, in the directions `𝔥 δ_x`, `𝔥 δ_y` of the linearis
   (for decaying families), `pointedKernel_smul`, `hessianKernel_smul`, `couplingIncrement_smul`;
   `HessianDecay.add`, `HessianDecay.smul`, `HessianDecay.mono`.
 
+* **Decay from a Cauchy bound**: `HessianDecay.of_spread`: a bound
+  `E e^{-κ d(X)} e^{-δ (d_x + d_y)}` in the distances of the bonds to the domain, with domains
+  spreading at most linearly (`|x - z|₁ ≤ d_x + A d(X) + c` on the admissible pairs), gives
+  `HessianDecay Q (E e^{2mc}) (κ/2) m` for `0 ≤ m ≤ δ`, `m A ≤ κ/4` (RS7 (5.2)–(5.8)).
+* **The linear spread**: `oneNorm_sub_le_cubeDist`: on a wall-connected domain `X` containing the
+  cube of `z`, `|x - z|₁ ≤ M cubeDist(x, X) + M d · d(X) + 3 M d`, from the tree-length bound
+  `EuclideanSpace.ofReal_abs_sub_le_treeLength_add_one`; `HessianDecay.of_cubeDist`: the decay of a
+  family supported on wall-connected domains from a Cauchy bound in the cube distances.
+
 ## Not formalised here
 
-The decay `HessianDecay` is what Cauchy's estimate gives from analyticity of the localised terms
-on polydiscs with bound `E e^{-κ d(X)}`, together with the spread bound
-(`EuclideanSpace.ofReal_abs_sub_le_treeLength_add_one`) and exponential decay of `𝔥 δ_x`. Not
+The Cauchy bound itself is what Cauchy's estimate gives from analyticity of the localised terms
+on polydiscs with bound `E e^{-κ d(X)}` and exponential decay of `𝔥 δ_x` (RS7 `GN-WALK`). Not
 formalised: that derivation; the families themselves (the Gaussian normaliser
 `log Z^{(j-1)} - log Z^{(j-1)}(1)` read through the minimal configurations `U_j`, the
 fluctuation integral built from the effective action, and their localised representation by the
@@ -251,6 +259,51 @@ theorem mono (h : HessianDecay Q C κ m) {C₁ κ₁ m₁ : ℝ} (hC : C ≤ C�
   · nlinarith [mul_nonneg (sub_nonneg.2 hκ) hd]
   · nlinarith [mul_nonneg (sub_nonneg.2 hm) hn]
 
+omit [DecidableEq ι] in
+/-- **Decay from a Cauchy bound and the spread of the domains** (RS7 (5.2)–(5.8)): if
+`|Q(X, z, x, y)| ≤ E e^{-κ d(X)} e^{-δ (d_x + d_y)}` with the distances `d_x = dX x X ≥ 0` of the
+bonds to the domain, `Q` vanishes unless `(X, z)` is admissible (`P X z`), and on admissible
+pairs the domains spread at most linearly, `|x - z|₁ ≤ d_x + A d(X) + c`, then for `0 ≤ m ≤ δ`
+with `m A ≤ κ/4`, `HessianDecay Q (E e^{2mc}) (κ/2) m`. -/
+theorem of_spread {Q : LocalHessian ι} {E κ δ m A c : ℝ}
+    (P : Finset (ι → ℤ) → (ι → ℤ) → Prop)
+    (dX : LatticeLink (ι → ℤ) ι → Finset (ι → ℤ) → ℝ) (hdX : ∀ x X, 0 ≤ dX x X)
+    (hE : 0 ≤ E) (hm : 0 ≤ m) (hmδ : m ≤ δ) (hmA : m * A ≤ κ / 4)
+    (hQ : ∀ X z x y, |Q X z x y| ≤
+      E * exp (-κ * latticeLinearSize X) * exp (-δ * (dX x X + dX y X)))
+    (hsupp : ∀ X z x y, ¬ P X z → Q X z x y = 0)
+    (hspread : ∀ (X : Finset (ι → ℤ)) z (x : LatticeLink (ι → ℤ) ι), P X z →
+      oneNorm (x.site - z) ≤ dX x X + A * latticeLinearSize X + c) :
+    HessianDecay Q (E * exp (2 * m * c)) (κ / 2) m := fun X z x y ↦ by
+  by_cases hz : P X z
+  · refine (hQ X z x y).trans ?_
+    have hx := hspread X z x hz
+    have hy := hspread X z y hz
+    have hd := latticeLinearSize_nonneg X
+    have key : -κ * latticeLinearSize X + -δ * (dX x X + dX y X) ≤
+        2 * m * c + -(κ / 2) * latticeLinearSize X +
+          -m * (oneNorm (x.site - z) + oneNorm (y.site - z)) := by
+      have h1 : m * (oneNorm (x.site - z) + oneNorm (y.site - z)) ≤
+          m * (dX x X + dX y X) + 2 * (m * A) * latticeLinearSize X + 2 * m * c := by
+        nlinarith
+      have h2 : m * (dX x X + dX y X) ≤ δ * (dX x X + dX y X) :=
+        mul_le_mul_of_nonneg_right hmδ (add_nonneg (hdX x X) (hdX y X))
+      have h3 : 2 * (m * A) * latticeLinearSize X ≤ κ / 2 * latticeLinearSize X := by
+        nlinarith
+      linarith
+    calc E * exp (-κ * latticeLinearSize X) * exp (-δ * (dX x X + dX y X))
+        = E * exp (-κ * latticeLinearSize X + -δ * (dX x X + dX y X)) := by
+          rw [mul_assoc, ← exp_add]
+      _ ≤ E * exp (2 * m * c + -(κ / 2) * latticeLinearSize X +
+            -m * (oneNorm (x.site - z) + oneNorm (y.site - z))) :=
+          mul_le_mul_of_nonneg_left (exp_le_exp.2 key) hE
+      _ = E * exp (2 * m * c) * exp (-(κ / 2) * latticeLinearSize X) *
+            exp (-m * (oneNorm (x.site - z) + oneNorm (y.site - z))) := by
+          rw [exp_add, exp_add]
+          ring
+  · rw [hsupp X z x y hz, abs_zero]
+    positivity
+
 variable [Nonempty ι] {M : ℕ}
 
 theorem summable_abs (h : HessianDecay Q C κ m)
@@ -425,5 +478,116 @@ theorem couplingIncrement_add (h : HessianDecay Q C κ m) (h' : HessianDecay Q' 
     (h'.summable_couplingIncrement hκ hm μ ν)
 
 end Linear
+
+/-! ### The linear spread of the domains -/
+
+section Spread
+
+/-- **The distance of a bond to a domain**, in units of the cube side: `min_{n ∈ X} |⌊x/M⌋ - n|₁`
+(`0` for the empty domain). -/
+noncomputable def cubeDist (M : ℕ) (x : LatticeLink (ι → ℤ) ι) (X : Finset (ι → ℤ)) : ℝ :=
+  sInf ((fun n ↦ oneNorm (cubeOf M x.site - n)) '' (X : Set (ι → ℤ)))
+
+omit [DecidableEq ι] in
+theorem cubeDist_nonneg (M : ℕ) (x : LatticeLink (ι → ℤ) ι) (X : Finset (ι → ℤ)) :
+    0 ≤ cubeDist M x X :=
+  Real.sInf_nonneg fun _ ⟨_, _, hn⟩ ↦ hn ▸ oneNorm_nonneg _
+
+omit [DecidableEq ι] in
+theorem exists_mem_cubeDist_eq (M : ℕ) (x : LatticeLink (ι → ℤ) ι) {X : Finset (ι → ℤ)}
+    (hX : X.Nonempty) : ∃ n ∈ X, cubeDist M x X = oneNorm (cubeOf M x.site - n) := by
+  obtain ⟨n, hn, hmin⟩ := X.exists_min_image (fun n ↦ oneNorm (cubeOf M x.site - n)) hX
+  exact ⟨n, hn, IsLeast.csInf_eq ⟨⟨n, hn, rfl⟩, fun _ ⟨n', hn', e⟩ ↦ e ▸ hmin n' hn'⟩⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A site lies within `M` of the corner of its cube in every coordinate. -/
+theorem abs_sub_mul_cubeOf_le {M : ℕ} (hM : 0 < M) (z : ι → ℤ) (i : ι) :
+    |(z i : ℝ) - M * (cubeOf M z i : ℤ)| ≤ M := by
+  have hM' : (0 : ℤ) < M := by exact_mod_cast hM
+  have h1 := Int.emod_nonneg (z i) hM'.ne'
+  have h2 := Int.emod_lt_of_pos (z i) hM'
+  have e : (z i : ℝ) - M * (cubeOf M z i : ℤ) = ((z i % (M : ℤ) : ℤ) : ℝ) := by
+    simp only [cubeOf]
+    rw [Int.emod_def]
+    push_cast
+    ring
+  rw [e, abs_of_nonneg (by exact_mod_cast h1)]
+  exact_mod_cast h2.le
+
+/-- **The linear spread of a wall-connected domain** (RS7 (5.3)): for the cube of `z` in a
+wall-connected domain `X` and any bond `x`,
+`|x - z|₁ ≤ M cubeDist(x, X) + M d · d(X) + 3 M d`, `d = card ι`: the corners of two cubes of `X`
+differ by at most `d(X) + 1` in every coordinate. -/
+theorem oneNorm_sub_le_cubeDist {M : ℕ} (hM : 0 < M) {X : Finset (ι → ℤ)}
+    (hX : ((SimpleGraph.cubeWallGraph ι ℤ).induce (X : Set (ι → ℤ))).Connected) {z : ι → ℤ}
+    (hz : cubeOf M z ∈ X) (x : LatticeLink (ι → ℤ) ι) :
+    oneNorm (x.site - z) ≤ M * cubeDist M x X + (M * Fintype.card ι) * latticeLinearSize X +
+      3 * M * Fintype.card ι := by
+  obtain ⟨n, hn, hd⟩ := exists_mem_cubeDist_eq M x ⟨_, hz⟩
+  have htop : treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X) ≠ ⊤ :=
+    ne_top_of_le_ne_top (ENNReal.natCast_ne_top _)
+      (le_self_add.trans (treeLength_add_one_le_card hX))
+  have hsp (i : ι) : |(n i : ℝ) - cubeOf M z i| ≤ latticeLinearSize X + 1 := by
+    have h := ofReal_abs_sub_le_treeLength_add_one (⋃ n ∈ X, unitCube n) hn hz i
+    rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_one,
+      ← ENNReal.ofReal_add ENNReal.toReal_nonneg zero_le_one,
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+    exact h
+  set m₀ := cubeOf M x.site
+  have hMr : (0 : ℝ) < M := by exact_mod_cast hM
+  have hi (i : ι) : |(x.site i : ℝ) - z i| ≤ M * |(m₀ i : ℝ) - n i| +
+      (M * (latticeLinearSize X + 1) + 2 * M) := by
+    have a := abs_sub_mul_cubeOf_le hM x.site i
+    have b := abs_sub_mul_cubeOf_le hM z i
+    have c := hsp i
+    calc |(x.site i : ℝ) - z i| = |((x.site i : ℝ) - M * (m₀ i : ℤ)) + M * ((m₀ i : ℝ) - n i) +
+          M * ((n i : ℝ) - cubeOf M z i) - ((z i : ℝ) - M * (cubeOf M z i : ℤ))| := by ring_nf
+      _ ≤ |(x.site i : ℝ) - M * (m₀ i : ℤ)| + |(M : ℝ) * ((m₀ i : ℝ) - n i)| +
+          |(M : ℝ) * ((n i : ℝ) - cubeOf M z i)| + |(z i : ℝ) - M * (cubeOf M z i : ℤ)| := by
+          refine (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans
+            (add_le_add (abs_add_le _ _) le_rfl)) le_rfl)
+      _ ≤ M + M * |(m₀ i : ℝ) - n i| + M * (latticeLinearSize X + 1) + M := by
+          rw [abs_mul, abs_mul, abs_of_pos hMr]
+          gcongr
+      _ = M * |(m₀ i : ℝ) - n i| + (M * (latticeLinearSize X + 1) + 2 * M) := by ring
+  calc oneNorm (x.site - z) = ∑ i, |(x.site i : ℝ) - z i| := by
+        simp only [oneNorm, Pi.sub_apply, Int.cast_sub]
+    _ ≤ ∑ i, (M * |(m₀ i : ℝ) - n i| + (M * (latticeLinearSize X + 1) + 2 * M)) :=
+        Finset.sum_le_sum fun i _ ↦ hi i
+    _ = M * oneNorm (m₀ - n) + Fintype.card ι * (M * (latticeLinearSize X + 1) + 2 * M) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+          nsmul_eq_mul]
+        simp only [oneNorm, Pi.sub_apply, Int.cast_sub]
+    _ = M * cubeDist M x X + (M * Fintype.card ι) * latticeLinearSize X +
+          3 * M * Fintype.card ι := by
+        rw [hd]
+        ring
+
+namespace HessianDecay
+
+/-- **Decay of a localised family from a Cauchy bound in the cube distances** (RS7 (5.2)–(5.8)):
+if `Q` vanishes off the wall-connected domains containing the cube of `z` and
+`|Q(X, z, x, y)| ≤ E e^{-κ d(X)} e^{-δ (cubeDist(x, X) + cubeDist(y, X))}`, then for
+`0 ≤ m ≤ δ/M` with `m M d ≤ κ/4`, `HessianDecay Q (E e^{6 m M d}) (κ/2) m`, `d = card ι`. -/
+theorem of_cubeDist {M : ℕ} (hM : 0 < M) {Q : LocalHessian ι} {E κ δ m : ℝ} (hE : 0 ≤ E)
+    (hm : 0 ≤ m) (hmδ : m ≤ δ / M) (hmA : m * (M * Fintype.card ι) ≤ κ / 4)
+    (hQ : ∀ X z x y, |Q X z x y| ≤ E * exp (-κ * latticeLinearSize X) *
+      exp (-δ * (cubeDist M x X + cubeDist M y X)))
+    (hsupp : ∀ (X : Finset (ι → ℤ)) z x y, ¬ (cubeOf M z ∈ X ∧
+      ((SimpleGraph.cubeWallGraph ι ℤ).induce (X : Set (ι → ℤ))).Connected) →
+        Q X z x y = 0) :
+    HessianDecay Q (E * exp (2 * m * (3 * M * Fintype.card ι))) (κ / 2) m := by
+  have hMr : (0 : ℝ) < M := by exact_mod_cast hM
+  refine of_spread (fun X z ↦ cubeOf M z ∈ X ∧
+      ((SimpleGraph.cubeWallGraph ι ℤ).induce (X : Set (ι → ℤ))).Connected)
+    (fun x X ↦ M * cubeDist M x X) (fun x X ↦ mul_nonneg hMr.le (cubeDist_nonneg M x X)) hE hm
+    hmδ hmA (fun X z x y ↦ (hQ X z x y).trans_eq ?_) hsupp
+    fun X z x hP ↦ oneNorm_sub_le_cubeDist hM hP.2 hP.1 x
+  congr 2
+  field_simp
+
+end HessianDecay
+
+end Spread
 
 end LatticeGauge
