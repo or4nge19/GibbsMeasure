@@ -43,8 +43,14 @@ bounded in the supremum norm, `‖D″XW‖_{p₀} ≤ 2 γ₂ e^{ρ r} p₁ p�
 `p₁ = 1 + 2 B₀ S γ e^{ρ r}` (`P′` in the weighted norm) and `p₁' = 1 + ‖h‖ ‖D′‖` (`P′` in the
 supremum norm).
 
-The constants depend only on `γ, γ₂, B₀, S, r, ρ`: in the multiscale geometry they are
-independent of the depth, the volume and the domains (RS6 §3, §4.2).
+**The third derivative** (`norm_baseWeighted_fderiv_fderiv_fderiv_linearizingChange_le`): from
+`fderiv_fderiv_fderiv_linearizingChange_apply`, if moreover `C″` is symmetric and `C‴(B′)` is a
+local averaging in its first slot, then with `Z` marked and `X`, `W` in the supremum norm,
+`‖D‴ZXW‖_{p₀} ≤ 2 (T₁ + 2 T₂ + T₃) ‖Z‖_{p₀} ‖X‖ ‖W‖` with constants built from those of `D′`, `D″`.
+
+The constants depend only on `γ, γ₂, γ₃, B₀, S, r, ρ` (and `‖h‖ ‖D′‖`, `‖h‖ ‖D″‖` for the
+unmarked inputs): in the multiscale geometry they are independent of the depth, the volume and
+the domains (RS6 §3, §4.2).
 
 ## References
 
@@ -397,5 +403,187 @@ theorem norm_baseWeighted_fderiv_fderiv_linearizingChange_le (hs : IsOpen s)
         ((1 + ‖h‖ * ‖D'‖) * ‖W‖)) := by nlinarith
   calc ‖baseWeighted dP posB ρ p₀ Z‖ ≤ _ := hfin
     _ = _ := by ring
+
+/-- **Decay of the third derivative with one marked input** (RS6 (4.8), third member, in the
+marked-source norm): from the identity of `fderiv_fderiv_fderiv_linearizingChange_apply`, if
+moreover `C″` is symmetric and `C‴(B′)` is a local averaging in its first slot,
+`‖C‴(B′) v w y c‖ ≤ γ₃ (∑_b q c b ‖v b‖) ‖w‖ ‖y‖`, then with `Z` marked and `X`, `W` bounded in
+the supremum norm, `‖D‴ZXW‖_{p₀} ≤ 2 (T₁ + 2 T₂ + T₃) ‖Z‖_{p₀} ‖X‖ ‖W‖`, with
+`T₁ = γ₃ e^{ρ r} p₁ p₁'²`, `T₂ = γ₂ e^{ρ r} p₁' B₀ S K₂`, `T₃ = γ₂ e^{ρ r} p₁ ‖h‖ ‖D″‖`,
+`p₁ = 1 + 2 B₀ S γ e^{ρ r}`, `p₁' = 1 + ‖h‖ ‖D′‖` and `K₂ = 2 γ₂ e^{ρ r} p₁ p₁'` the constant of
+`norm_baseWeighted_fderiv_fderiv_linearizingChange_le`. -/
+theorem norm_baseWeighted_fderiv_fderiv_fderiv_linearizingChange_le (hs : IsOpen s)
+    (hD : DifferentiableOn 𝕜 D s) (hfix : ∀ A ∈ s, D A = C (A - h (D A)))
+    (hC : ∀ A ∈ s, DifferentiableAt 𝕜 C (A - h (D A)))
+    (hD₂ : ∀ A ∈ s, DifferentiableAt 𝕜 (fderiv 𝕜 D) A)
+    (hC₂ : ∀ A ∈ s, DifferentiableAt 𝕜 (fderiv 𝕜 C) (A - h (D A))) {A : F → V} (hA : A ∈ s)
+    (hD₃ : DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 D)) A)
+    (hC₃ : DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 C)) (A - h (D A)))
+    (htri : ∀ x y z, dP x z ≤ dP x y + dP y z) {ρ γ γ₂ γ₃ r δ₀ B₀ S : ℝ} (hρ : 0 ≤ ρ)
+    (hγ : 0 ≤ γ) (hγ₂ : 0 ≤ γ₂) (hγ₃ : 0 ≤ γ₃) (hB₀ : 0 ≤ B₀) (hS0 : 0 ≤ S)
+    {q : B → F → ℝ} (hq0 : ∀ c b, 0 ≤ q c b) (hq1 : ∀ c, ∑ b, q c b ≤ 1)
+    (hqr : ∀ c b, q c b ≠ 0 → dP (posB c) (posF b) ≤ r)
+    (hC' : ∀ v c, ‖fderiv 𝕜 C (A - h (D A)) v c‖ ≤ γ * ∑ b, q c b * ‖v b‖)
+    (hC'' : ∀ v w c, ‖fderiv 𝕜 (fderiv 𝕜 C) (A - h (D A)) v w c‖ ≤
+      γ₂ * (∑ b, q c b * ‖v b‖) * ‖w‖)
+    (hC''s : ∀ v w, fderiv 𝕜 (fderiv 𝕜 C) (A - h (D A)) v w =
+      fderiv 𝕜 (fderiv 𝕜 C) (A - h (D A)) w v)
+    (hC''' : ∀ v w y c, ‖fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 C)) (A - h (D A)) v w y c‖ ≤
+      γ₃ * (∑ b, q c b * ‖v b‖) * ‖w‖ * ‖y‖)
+    (hh : ∀ X b, ‖h X b‖ ≤ B₀ * ∑ c, exp (-(δ₀ * dP (posF b) (posB c))) * ‖X c‖)
+    (hS : ∀ b, ∑ c, exp (-((δ₀ - ρ) * dP (posF b) (posB c))) ≤ S)
+    (hsmall : γ * exp (ρ * r) * (B₀ * S) ≤ 1 / 2) (p₀ : P) (Z X W : F → V) :
+    ‖baseWeighted dP posB ρ p₀ (fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 D)) A Z X W)‖ ≤
+      2 * (γ₃ * exp (ρ * r) * (1 + B₀ * S * (2 * (γ * exp (ρ * r)))) *
+          (1 + ‖h‖ * ‖fderiv 𝕜 D A‖) ^ 2 +
+        2 * (γ₂ * exp (ρ * r) * (1 + ‖h‖ * ‖fderiv 𝕜 D A‖) * (B₀ * S) *
+          (2 * (γ₂ * exp (ρ * r)) * (1 + B₀ * S * (2 * (γ * exp (ρ * r)))) *
+            (1 + ‖h‖ * ‖fderiv 𝕜 D A‖))) +
+        γ₂ * exp (ρ * r) * (1 + B₀ * S * (2 * (γ * exp (ρ * r)))) *
+          (‖h‖ * ‖fderiv 𝕜 (fderiv 𝕜 D) A‖)) *
+        ‖baseWeighted dP posF ρ p₀ Z‖ * ‖X‖ * ‖W‖ := by
+  set C' := fderiv 𝕜 C (A - h (D A))
+  set C'' := fderiv 𝕜 (fderiv 𝕜 C) (A - h (D A))
+  set C''' := fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 C)) (A - h (D A))
+  set D' := fderiv 𝕜 D A
+  set D'' := fderiv 𝕜 (fderiv 𝕜 D) A
+  set T := fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 D)) A Z X W
+  set e := exp (ρ * r)
+  set p₁ := 1 + B₀ * S * (2 * (γ * e))
+  set p₁' := 1 + ‖h‖ * ‖D'‖
+  set K₂ := 2 * (γ₂ * e) * p₁ * p₁'
+  set wZ := ‖baseWeighted dP posF ρ p₀ Z‖
+  have he : 0 ≤ e := (exp_pos _).le
+  have hp₁ : 0 ≤ p₁ := by positivity
+  have hp₁' : 0 ≤ p₁' := by positivity
+  have hBS : 0 ≤ B₀ * S := mul_nonneg hB₀ hS0
+  have hwZ : 0 ≤ wZ := norm_nonneg _
+  have hX0 := norm_nonneg X
+  have hW0 := norm_nonneg W
+  -- the identity
+  have eT : T = C''' (Z - h (D' Z)) (X - h (D' X)) (W - h (D' W)) -
+      C'' (h (D'' Z X)) (W - h (D' W)) - C'' (X - h (D' X)) (h (D'' Z W)) -
+      C'' (Z - h (D' Z)) (h (D'' X W)) - C' (h T) :=
+    eq_sub_of_add_eq (fderiv_fderiv_fderiv_linearizingChange_apply h hs hD hfix hC hD₂ hC₂ hA
+      hD₃ hC₃ Z X W)
+  -- `P′` in the two norms
+  have hD'w := norm_baseWeighted_fderiv_linearizingChange_le h hs hD hfix hA (hC A hA) htri hρ hγ
+    hB₀ hS0 hq0 hq1 hqr hC' hh hS hsmall p₀ Z
+  have hPZ : ‖baseWeighted dP posF ρ p₀ (Z - h (D' Z))‖ ≤ p₁ * wZ := by
+    have e1 : baseWeighted dP posF ρ p₀ (Z - h (D' Z)) =
+        baseWeighted dP posF ρ p₀ Z - baseWeighted dP posF ρ p₀ (h (D' Z)) := by
+      rw [← baseWeightedHom_apply, ← baseWeightedHom_apply, ← baseWeightedHom_apply, map_sub]
+    rw [e1]
+    refine (norm_sub_le _ _).trans ?_
+    have h2 := norm_baseWeighted_le_of_decay htri hρ hB₀ hS0 hS hh p₀ (D' Z)
+    calc wZ + ‖baseWeighted dP posF ρ p₀ (h (D' Z))‖
+        ≤ wZ + B₀ * S * (2 * (γ * e) * wZ) := by
+          gcongr
+          exact h2.trans (mul_le_mul_of_nonneg_left hD'w hBS)
+      _ = p₁ * wZ := by ring
+  have hP : ∀ Y : F → V, ‖Y - h (D' Y)‖ ≤ p₁' * ‖Y‖ := fun Y ↦ by
+    refine (norm_sub_le _ _).trans ?_
+    have := (h.le_opNorm (D' Y)).trans
+      (mul_le_mul_of_nonneg_left (D'.le_opNorm Y) (norm_nonneg h))
+    nlinarith [norm_nonneg Y]
+  -- `D″` with the marked input first
+  have hD''w : ∀ Y : F → V, ‖baseWeighted dP posB ρ p₀ (D'' Z Y)‖ ≤ K₂ * wZ * ‖Y‖ := fun Y ↦
+    norm_baseWeighted_fderiv_fderiv_linearizingChange_le h hs hD hfix hC hA (hD₂ A hA)
+      (hC₂ A hA) htri hρ hγ hγ₂ hB₀ hS0 hq0 hq1 hqr hC' hC'' hh hS hsmall p₀ Z Y
+  have hhD'' : ∀ Y : F → V, ‖baseWeighted dP posF ρ p₀ (h (D'' Z Y))‖ ≤
+      B₀ * S * (K₂ * wZ * ‖Y‖) := fun Y ↦
+    (norm_baseWeighted_le_of_decay htri hρ hB₀ hS0 hS hh p₀ (D'' Z Y)).trans
+      (mul_le_mul_of_nonneg_left (hD''w Y) hBS)
+  -- the four source terms
+  have h1 : ‖baseWeighted dP posB ρ p₀ (C''' (Z - h (D' Z)) (X - h (D' X)) (W - h (D' W)))‖ ≤
+      γ₃ * e * p₁ * p₁' ^ 2 * wZ * ‖X‖ * ‖W‖ := by
+    have hc : 0 ≤ γ₃ * ‖X - h (D' X)‖ * ‖W - h (D' W)‖ := by positivity
+    have h0 := norm_baseWeighted_le_of_average htri hρ hc hq0 hq1 hqr
+      (T := fun v ↦ C''' v (X - h (D' X)) (W - h (D' W)))
+      (fun v c ↦ (hC''' v _ _ c).trans_eq (by ring)) p₀ (Z - h (D' Z))
+    refine h0.trans ?_
+    have hX' := hP X
+    have hW' := hP W
+    calc γ₃ * ‖X - h (D' X)‖ * ‖W - h (D' W)‖ * e *
+          ‖baseWeighted dP posF ρ p₀ (Z - h (D' Z))‖
+        ≤ γ₃ * (p₁' * ‖X‖) * (p₁' * ‖W‖) * e * (p₁ * wZ) := by gcongr
+      _ = γ₃ * e * p₁ * p₁' ^ 2 * wZ * ‖X‖ * ‖W‖ := by ring
+  have h2 : ∀ Y Y' : F → V,
+      ‖baseWeighted dP posB ρ p₀ (C'' (h (D'' Z Y)) (Y' - h (D' Y')))‖ ≤
+        γ₂ * e * p₁' * (B₀ * S) * K₂ * wZ * ‖Y‖ * ‖Y'‖ := fun Y Y' ↦ by
+    have hc : 0 ≤ γ₂ * ‖Y' - h (D' Y')‖ := by positivity
+    have h0 := norm_baseWeighted_le_of_average htri hρ hc hq0 hq1 hqr
+      (T := fun v ↦ C'' v (Y' - h (D' Y'))) (fun v c ↦ (hC'' v _ c).trans_eq (by ring)) p₀
+      (h (D'' Z Y))
+    refine h0.trans ?_
+    have hY' := hP Y'
+    calc γ₂ * ‖Y' - h (D' Y')‖ * e * ‖baseWeighted dP posF ρ p₀ (h (D'' Z Y))‖
+        ≤ γ₂ * (p₁' * ‖Y'‖) * e * (B₀ * S * (K₂ * wZ * ‖Y‖)) := by
+          gcongr
+          exact hhD'' Y
+      _ = γ₂ * e * p₁' * (B₀ * S) * K₂ * wZ * ‖Y‖ * ‖Y'‖ := by ring
+  have h4 : ‖baseWeighted dP posB ρ p₀ (C'' (Z - h (D' Z)) (h (D'' X W)))‖ ≤
+      γ₂ * e * p₁ * (‖h‖ * ‖D''‖) * wZ * ‖X‖ * ‖W‖ := by
+    have hc : 0 ≤ γ₂ * ‖h (D'' X W)‖ := by positivity
+    have h0 := norm_baseWeighted_le_of_average htri hρ hc hq0 hq1 hqr
+      (T := fun v ↦ C'' v (h (D'' X W))) (fun v c ↦ (hC'' v _ c).trans_eq (by ring)) p₀
+      (Z - h (D' Z))
+    refine h0.trans ?_
+    have hhw : ‖h (D'' X W)‖ ≤ ‖h‖ * ‖D''‖ * ‖X‖ * ‖W‖ := by
+      refine (h.le_opNorm _).trans ?_
+      have := D''.le_opNorm₂ X W
+      calc ‖h‖ * ‖D'' X W‖ ≤ ‖h‖ * (‖D''‖ * ‖X‖ * ‖W‖) := by gcongr
+        _ = _ := by ring
+    calc γ₂ * ‖h (D'' X W)‖ * e * ‖baseWeighted dP posF ρ p₀ (Z - h (D' Z))‖
+        ≤ γ₂ * (‖h‖ * ‖D''‖ * ‖X‖ * ‖W‖) * e * (p₁ * wZ) := by gcongr
+      _ = γ₂ * e * p₁ * (‖h‖ * ‖D''‖) * wZ * ‖X‖ * ‖W‖ := by ring
+  -- the contraction
+  have h5 : ‖baseWeighted dP posB ρ p₀ (C' (h T))‖ ≤
+      γ * e * (B₀ * S) * ‖baseWeighted dP posB ρ p₀ T‖ := by
+    refine (norm_baseWeighted_le_of_average htri hρ hγ hq0 hq1 hqr hC' p₀ (h T)).trans ?_
+    have h₂ := norm_baseWeighted_le_of_decay htri hρ hB₀ hS0 hS hh p₀ T
+    calc γ * e * ‖baseWeighted dP posF ρ p₀ (h T)‖
+        ≤ γ * e * (B₀ * S * ‖baseWeighted dP posB ρ p₀ T‖) := by gcongr
+      _ = _ := by ring
+  have hs3 : C'' (X - h (D' X)) (h (D'' Z W)) = C'' (h (D'' Z W)) (X - h (D' X)) := by
+    rw [hC''s]
+  have hsum : ‖baseWeighted dP posB ρ p₀ T‖ ≤
+      ‖baseWeighted dP posB ρ p₀ (C''' (Z - h (D' Z)) (X - h (D' X)) (W - h (D' W)))‖ +
+        ‖baseWeighted dP posB ρ p₀ (C'' (h (D'' Z X)) (W - h (D' W)))‖ +
+        ‖baseWeighted dP posB ρ p₀ (C'' (h (D'' Z W)) (X - h (D' X)))‖ +
+        ‖baseWeighted dP posB ρ p₀ (C'' (Z - h (D' Z)) (h (D'' X W)))‖ +
+        ‖baseWeighted dP posB ρ p₀ (C' (h T))‖ := by
+    have : baseWeighted dP posB ρ p₀ T =
+        baseWeightedHom dP posB ρ p₀ (C''' (Z - h (D' Z)) (X - h (D' X)) (W - h (D' W))) -
+          baseWeightedHom dP posB ρ p₀ (C'' (h (D'' Z X)) (W - h (D' W))) -
+          baseWeightedHom dP posB ρ p₀ (C'' (h (D'' Z W)) (X - h (D' X))) -
+          baseWeightedHom dP posB ρ p₀ (C'' (Z - h (D' Z)) (h (D'' X W))) -
+          baseWeightedHom dP posB ρ p₀ (C' (h T)) := by
+      rw [← map_sub, ← map_sub, ← map_sub, ← map_sub, ← hs3, ← eT, baseWeightedHom_apply]
+    rw [this, baseWeightedHom_apply, baseWeightedHom_apply, baseWeightedHom_apply,
+      baseWeightedHom_apply, baseWeightedHom_apply]
+    set a₁ := baseWeighted dP posB ρ p₀ (C''' (Z - h (D' Z)) (X - h (D' X)) (W - h (D' W)))
+    set a₂ := baseWeighted dP posB ρ p₀ (C'' (h (D'' Z X)) (W - h (D' W)))
+    set a₃ := baseWeighted dP posB ρ p₀ (C'' (h (D'' Z W)) (X - h (D' X)))
+    set a₄ := baseWeighted dP posB ρ p₀ (C'' (Z - h (D' Z)) (h (D'' X W)))
+    set a₅ := baseWeighted dP posB ρ p₀ (C' (h T))
+    have n1 := norm_sub_le (a₁ - a₂ - a₃ - a₄) a₅
+    have n2 := norm_sub_le (a₁ - a₂ - a₃) a₄
+    have n3 := norm_sub_le (a₁ - a₂) a₃
+    have n4 := norm_sub_le a₁ a₂
+    linarith
+  have hT0 := norm_nonneg (baseWeighted dP posB ρ p₀ T)
+  have hZX := h2 X W
+  have hZW := h2 W X
+  have hc5 : γ * e * (B₀ * S) * ‖baseWeighted dP posB ρ p₀ T‖ ≤
+      1 / 2 * ‖baseWeighted dP posB ρ p₀ T‖ := mul_le_mul_of_nonneg_right hsmall hT0
+  have hfin : ‖baseWeighted dP posB ρ p₀ T‖ ≤
+      2 * (γ₃ * e * p₁ * p₁' ^ 2 * wZ * ‖X‖ * ‖W‖ +
+        γ₂ * e * p₁' * (B₀ * S) * K₂ * wZ * ‖X‖ * ‖W‖ +
+        γ₂ * e * p₁' * (B₀ * S) * K₂ * wZ * ‖W‖ * ‖X‖ +
+        γ₂ * e * p₁ * (‖h‖ * ‖D''‖) * wZ * ‖X‖ * ‖W‖) := by linarith
+  refine hfin.trans (le_of_eq ?_)
+  simp only [K₂]
+  ring
 
 end Linearizing
