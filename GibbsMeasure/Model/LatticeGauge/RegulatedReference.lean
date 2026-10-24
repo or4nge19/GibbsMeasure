@@ -271,6 +271,7 @@ theorem exists_abs_regulatedReferenceCoeff_sub_log_le (hd : Fintype.card ι = 4)
         abs_sub_le _ _ _
     _ ≤ C₁ + C₂ := add_le_add (hC₁ f hf0 η hη hη1) (hC₂ f hf hf0 η hη hη1)
 
+omit [DecidableEq N] in
 /-- **The one-loop law from the telescope and the comparison with the regulated reference**
 ([CA] Lemma 4.2 (b), (P1)): with CMP-REF proved, `CMP` reduces to the comparison
 `|B_k - regulatedReferenceCoeff τ f L^{-k}| ≤ C'` of the composite Gaussian normaliser with the
