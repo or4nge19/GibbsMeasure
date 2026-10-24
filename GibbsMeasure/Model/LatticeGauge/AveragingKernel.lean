@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauBloch
 public import GibbsMeasure.Model.LatticeGauge.Abelian.BlockMeanPropagator
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauPropagator
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.BlockKernel
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.BoxPoincare
 
@@ -46,6 +47,10 @@ degree-zero coefficients of the averaging jets `Q`, `Q′`, `D` of
   `chartMatrix_landauForm`); `landauCoercivityConst_mul_le_symbol_of_forall`: **WB-1 in the
   symbol**, `γ (ℓ⁻² + Δ̂_v) ≤ 𝒜̂` at every coarse momentum, uniformly in `ℓ`, from
   `landauCoercivityConst_mul_le_landauFormOf` (fine units).
+* `blochSymbol_chartLandauForm`, `det_landauFormSymbol_ne_zero`, `landauPropagatorSymbol`,
+  `landauPropagatorConst_mul_le_symbol_of_forall`: **WB-3 in the symbol**,
+  `ℓ^{d-4} Q̂ 𝒜̂⁻¹ Q̂* ≥ γ₇` at every coarse momentum, uniformly in `ℓ`, from the torus bound
+  `landauPropagatorConst_mul_le` (CMP 95 (1.99)–(1.101)) at the torus momenta and continuity.
 
 These are the averaging data at `U = 1`. Their coefficients of degree one and two in the
 curvature are those of the averages at the constant-curvature background, which are not
@@ -1130,5 +1135,194 @@ theorem landauCoercivityConst_mul_le_symbol_of_forall {a : ℝ} (ha : 0 < a) (K 
   · simp only [laplacianSymbol, blockKernelSymbol_add_single_two_pi]
 
 end LandauForm
+
+/-! ### The Landau propagator in the symbol (WB-3) -/
+
+section LandauPropagator
+
+variable [LinearOrder ι] {ℓ N : ℕ} [NeZero ℓ] [NeZero N]
+
+/-- The Landau form on the block chart is torus invariant. -/
+theorem isTorusInvariant_chartLandauForm (a : ℝ) :
+    (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) (landauFormOf
+      (curlMatrix ι (ℓ * N))
+      (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+      (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N))
+      (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N)) a)).IsTorusInvariant := by
+  have hd := isTorusInvariant_chartCurl (ℓ := ℓ) (N := N) (ι := ι)
+  have hg := isTorusInvariant_chartGradient (ℓ := ℓ) (N := N) (ι := ι)
+  have hq := isTorusInvariant_chartLineAverage (ℓ := ℓ) (N := N) (ι := ι)
+  have hr := isTorusInvariant_chartLandauProjectionOf (ℓ := ℓ) (N := N) (ι := ι)
+  rw [chartMatrix_landauForm]
+  exact ((hd.conjTranspose.mul hd).add ((hr.mul hg.conjTranspose).conjTranspose.mul
+    (hr.mul hg.conjTranspose))).add ((hq.conjTranspose.mul hq).smul _)
+
+/-- **The Bloch symbol of the Landau form** `landauFormOf` is `landauFormSymbol` at the momentum
+`2π p / N`, on every torus. -/
+theorem blochSymbol_chartLandauForm (a : ℝ) (p : ι → ZMod N) :
+    (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) (landauFormOf
+      (curlMatrix ι (ℓ * N))
+      (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+      (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N))
+      (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N)) a)).blochSymbol p =
+      landauFormSymbol ℓ a (fun b ↦ 2 * Real.pi * (p b).val / N) := by
+  have hd := isTorusInvariant_chartCurl (ℓ := ℓ) (N := N) (ι := ι)
+  have hg := isTorusInvariant_chartGradient (ℓ := ℓ) (N := N) (ι := ι)
+  have hq := isTorusInvariant_chartLineAverage (ℓ := ℓ) (N := N) (ι := ι)
+  have hr := isTorusInvariant_chartLandauProjectionOf (ℓ := ℓ) (N := N) (ι := ι)
+  rw [chartMatrix_landauForm, blochSymbol_add, blochSymbol_add, blochSymbol_smul,
+    hd.conjTranspose.blochSymbol_mul, (hr.mul hg.conjTranspose).conjTranspose.blochSymbol_mul,
+    hq.conjTranspose.blochSymbol_mul, hd.blochSymbol_conjTranspose,
+    (hr.mul hg.conjTranspose).blochSymbol_conjTranspose, hr.blochSymbol_mul,
+    hg.blochSymbol_conjTranspose, hq.blochSymbol_conjTranspose, blochSymbol_chartCurl,
+    blochSymbol_chartGradient, blochSymbol_chartLineAverage, blochSymbol_chartLandauProjection]
+  rfl
+
+omit [NeZero N] in
+/-- `Re ⟨c, Δ̂_v c⟩ ≥ 0`. -/
+theorem re_star_dotProduct_laplacianSymbol_nonneg (K : ι → ℝ) (c : (ι → ZMod ℓ) × ι → ℂ) :
+    0 ≤ RCLike.re (star c ⬝ᵥ (laplacianSymbol ℓ K *ᵥ c)) := by
+  rw [laplacianSymbol, add_mulVec, dotProduct_add, map_add,
+    ← conjTranspose_conjTranspose (blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K),
+    conjTranspose_conjTranspose (blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ,
+    re_star_dotProduct_conjTranspose_mul_mulVec, re_star_dotProduct_conjTranspose_mul_mulVec]
+  positivity
+
+omit [NeZero N] in
+/-- The Landau symbol `𝒜̂_{a ℓ^{d-4}}` is invertible for `a > 0` (WB-1). -/
+theorem det_landauFormSymbol_ne_zero {a : ℝ} (ha : 0 < a) (K : ι → ℝ) :
+    (landauFormSymbol ℓ (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) K).det ≠ 0 := by
+  intro h0
+  obtain ⟨c, hc, hAc⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+  have h := landauCoercivityConst_mul_le_symbol_of_forall (ℓ := ℓ) ha K c
+  have hΔ := re_star_dotProduct_laplacianSymbol_nonneg K c
+  have hs : RCLike.re (star c ⬝ᵥ ((((((ℓ : ℝ) ^ 2)⁻¹ : ℝ) : ℂ) • 1 + laplacianSymbol ℓ K) *ᵥ c)) =
+      ((ℓ : ℝ) ^ 2)⁻¹ * ∑ x, ‖c x‖ ^ 2 + RCLike.re (star c ⬝ᵥ (laplacianSymbol ℓ K *ᵥ c)) := by
+    rw [add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, map_add,
+      smul_eq_mul, ← re_star_dotProduct_self]
+    congr 1
+    exact Complex.re_ofReal_mul _ _
+  rw [hAc, dotProduct_zero, map_zero, hs] at h
+  have hγ := landauCoercivityConst_pos ι a
+  have hℓ : (0 : ℝ) < ((ℓ : ℝ) ^ 2)⁻¹ := by
+    have : (0 : ℝ) < ℓ := by exact_mod_cast Nat.pos_of_neZero ℓ
+    positivity
+  have hS : ∑ x, ‖c x‖ ^ 2 ≤ 0 := by
+    by_contra hS
+    push Not at hS
+    have : 0 < landauCoercivityConst ι a * (((ℓ : ℝ) ^ 2)⁻¹ * ∑ x, ‖c x‖ ^ 2 +
+        RCLike.re (star c ⬝ᵥ (laplacianSymbol ℓ K *ᵥ c))) := by positivity
+    linarith
+  apply hc
+  funext x
+  have := (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦ sq_nonneg ‖c x‖).1
+    (le_antisymm hS (Finset.sum_nonneg fun x _ ↦ sq_nonneg _)) x (mem_univ x)
+  simpa using this
+
+variable (ℓ) in
+/-- **The symbol of the block-averaged Landau propagator** `ℓ^{d-4} Q̂ 𝒜̂⁻¹ Q̂*`,
+`𝒜̂ = 𝒜̂_{a ℓ^{d-4}}`, at the coarse momentum `K`. -/
+noncomputable def landauPropagatorSymbol (a : ℝ) (K : ι → ℝ) : Matrix ι ι ℂ :=
+  (((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4 : ℝ) : ℂ) •
+    (blockKernelSymbol ℓ (lineAverageStencil (ι := ι) ℓ) K *
+      (landauFormSymbol ℓ (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) K)⁻¹ *
+        (blockKernelSymbol ℓ (lineAverageStencil (ι := ι) ℓ) K)ᴴ)
+
+/-- **WB-3 at the torus momenta**: `γ₇ |c|² ≤ Re ⟨c, ℓ^{d-4} Q̂ 𝒜̂⁻¹ Q̂* c⟩` at `K = 2π p / N`, from
+the uniform lower bound of the block-averaged Landau propagator on the torus
+(`landauPropagatorConst_mul_le`). -/
+theorem landauPropagatorConst_mul_le_symbol {a : ℝ} (ha : 0 < a) (p : ι → ZMod N)
+    (c : ι → ℂ) :
+    landauPropagatorConst ι a * RCLike.re (star c ⬝ᵥ c) ≤
+      RCLike.re (star c ⬝ᵥ (landauPropagatorSymbol ℓ a
+        (fun b ↦ 2 * Real.pi * (p b).val / N) *ᵥ c)) := by
+  have hℓ : (0 : ℝ) < ℓ := by exact_mod_cast Nat.pos_of_neZero ℓ
+  have ha' : 0 < a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4 := by positivity
+  set 𝒜 := landauFormOf (curlMatrix ι (ℓ * N))
+    (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))
+    (LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N))
+    (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N))
+    (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4)
+  set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) ℓ N)
+  set P : Matrix (LatticeLink (ι → ZMod N) ι) (LatticeLink (ι → ZMod N) ι) ℝ :=
+    ((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) • (Q * 𝒜⁻¹ * Qᵀ)
+  have hdet : IsUnit 𝒜.det :=
+    ((isAveragedComplex_torusLineAverage (ι := ι) (L := ℓ) (N := N)).posDef_landauFormOf
+      ha').det_pos.ne'.isUnit
+  have hreal (x : LatticeLink (ι → ZMod N) ι → ℝ) :
+      landauPropagatorConst ι a * (x ⬝ᵥ ((1 : Matrix _ _ ℝ) *ᵥ x)) ≤ x ⬝ᵥ (P *ᵥ x) := by
+    rw [one_mulVec, smul_mulVec, dotProduct_smul, smul_eq_mul]
+    exact landauPropagatorConst_mul_le ha x
+  have hcx := Matrix.mul_re_star_dotProduct_map_ofReal_mulVec_le hreal
+  have hT : ∀ v : (ι → ZMod N) × ι → ℂ,
+      landauPropagatorConst ι a * RCLike.re (star v ⬝ᵥ ((1 : Matrix _ _ ℂ) *ᵥ v)) ≤
+        RCLike.re (star v ⬝ᵥ
+          (chartMatrix LatticeLink.equivProd LatticeLink.equivProd P *ᵥ v)) := fun v ↦ by
+    rw [← chartMatrix_one LatticeLink.equivProd, star_dotProduct_chartMatrix_mulVec_comp,
+      star_dotProduct_chartMatrix_mulVec_comp]
+    exact hcx _
+  have hq := isTorusInvariant_chartLineAverage (ℓ := ℓ) (N := N) (ι := ι)
+  have hA := isTorusInvariant_chartLandauForm (ℓ := ℓ) (N := N) (ι := ι)
+    (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4)
+  have hAdet : IsUnit (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) 𝒜).det := by
+    rw [det_chartMatrix]
+    exact hdet.map Complex.ofRealHom
+  have hP : chartMatrix LatticeLink.equivProd LatticeLink.equivProd P =
+      (((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4 : ℝ) : ℂ) •
+        (chartMatrix LatticeLink.equivProd (blockLinkChart ℓ N ι) Q *
+          (chartMatrix (blockLinkChart ℓ N ι) (blockLinkChart ℓ N ι) 𝒜)⁻¹ *
+          (chartMatrix LatticeLink.equivProd (blockLinkChart ℓ N ι) Q)ᴴ) := by
+    rw [chartMatrix_smul, chartMatrix_mul LatticeLink.equivProd (blockLinkChart ℓ N ι),
+      chartMatrix_mul LatticeLink.equivProd (blockLinkChart ℓ N ι), chartMatrix_transpose,
+      chartMatrix_inv _ _ hdet]
+  have hPi : (chartMatrix LatticeLink.equivProd LatticeLink.equivProd P).IsTorusInvariant := by
+    rw [hP]
+    exact ((hq.mul hA.inv).mul hq.conjTranspose).smul _
+  have h := isTorusInvariant_one.mul_re_dotProduct_blochSymbol_mulVec_le hPi hT p c
+  rw [blochSymbol_one, one_mulVec, hP, blochSymbol_smul, (hq.mul hA.inv).blochSymbol_mul,
+    hq.blochSymbol_mul, hq.blochSymbol_conjTranspose, hA.blochSymbol_inv hAdet,
+    blochSymbol_chartLandauForm, blochSymbol_chartLineAverage] at h
+  exact h
+
+omit [NeZero N] in
+theorem continuous_landauPropagatorSymbol {a : ℝ} (ha : 0 < a) :
+    Continuous (landauPropagatorSymbol (ι := ι) ℓ a) := by
+  have hQ := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (lineAverageStencil (ι := ι) ℓ)
+  have hB : Continuous fun K ↦
+      (landauFormSymbol (ι := ι) ℓ (a * (ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) K)⁻¹ := by
+    refine continuous_iff_continuousAt.2 fun K ↦ ?_
+    refine ContinuousAt.comp (g := Inv.inv) ?_ (continuous_landauFormSymbol _).continuousAt
+    refine continuousAt_matrix_inv _ ?_
+    rw [Ring.inverse_eq_inv']
+    exact continuousAt_inv₀ (det_landauFormSymbol_ne_zero ha K)
+  exact (continuous_const : Continuous fun _ : ι → ℝ ↦
+    (((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4 : ℝ) : ℂ)).smul
+      ((hQ.matrix_mul hB).matrix_mul hQ.matrix_conjTranspose)
+
+/-- **WB-3 in the symbol**: `ℓ^{d-4} Q̂ 𝒜̂⁻¹ Q̂* ≥ γ₇` at every coarse momentum, uniformly in `ℓ`,
+`γ₇ = landauPropagatorConst ι a` (T. Bałaban, CMP 95 (1984), (1.99)–(1.101), `U = 1`): from the
+torus momenta (`landauPropagatorConst_mul_le_symbol`) by density and continuity. -/
+theorem landauPropagatorConst_mul_le_symbol_of_forall {a : ℝ} (ha : 0 < a) (K : ι → ℝ)
+    (c : ι → ℂ) :
+    landauPropagatorConst ι a * RCLike.re (star c ⬝ᵥ c) ≤
+      RCLike.re (star c ⬝ᵥ (landauPropagatorSymbol ℓ a K *ᵥ c)) := by
+  have hA := continuous_landauPropagatorSymbol (ι := ι) (ℓ := ℓ) ha
+  have h := Matrix.mul_re_dotProduct_mulVec_le_of_forall_torusMomentum
+    (A := landauPropagatorSymbol (ι := ι) ℓ a) (B := fun _ ↦ (1 : Matrix ι ι ℂ))
+    (γ := landauPropagatorConst ι a)
+    (fun c ↦ by fun_prop) (fun c ↦ by fun_prop)
+    (fun b K ↦ by simp only [landauPropagatorSymbol, landauFormSymbol, landauProjectionSymbol,
+      landauVectorSymbol, landauBSymbol, blockKernelSymbol_add_single_two_pi])
+    (fun _ _ ↦ rfl)
+    (fun N _ p c ↦ by rw [one_mulVec]; exact landauPropagatorConst_mul_le_symbol ha p c) K c
+  rwa [one_mulVec] at h
+
+theorem landauPropagatorConst_le_inv (ι : Type*) [Fintype ι] {a : ℝ} (ha : 0 < a) :
+    landauPropagatorConst ι a ≤ a⁻¹ := by
+  unfold landauPropagatorConst
+  have := Real.pi_pos
+  exact inv_anti₀ ha (le_add_of_nonneg_left (by positivity))
+
+end LandauPropagator
 
 end LatticeGauge.Abelian

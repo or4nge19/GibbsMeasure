@@ -28,17 +28,21 @@ coarse fields, coarse gauge parameters), in the square encoding of
 * `flat_hG'`, `flat_hM'`: **for all jets whose degree-zero coefficients are these, the
   hypotheses `hG′` (WB-5) and `hM′` (WB-2) of the admissibility theorem hold**, with
   `γ′ = (2 max(d/2, 1))⁻¹` and `γ₄ = blockMeanPropagatorConst ι 1`, uniformly in `ℓ`
-  (`gradient_siteAverage_coercive`, `blockMeanPropagatorConst_mul_le_symbol_of_forall`).
-
+  (`gradient_siteAverage_coercive`, `blockMeanPropagatorConst_mul_le_symbol_of_forall`);
 * `flatLandauComplement_eq`, `flatBackground_add_flatFieldRegulator`: the carrier's
   `G′ Q′* M′ Q′ G′` is `1 - landauProjectionSymbol`, and
   `ℓ² Δ̂_v + Q*Q - D (1 - R̂) D* = ℓ² 𝒜̂_{ℓ^{d-4}}` (`landauFormSymbol`);
 * `flat_hcoer`: **the hypothesis `hcoer` (WB-1)** holds with `H⁽⁰⁾ = flatBackground` and
   `γ₀ = landauCoercivityConst ι 1`, uniformly in `ℓ`
-  (`landauCoercivityConst_mul_le_symbol_of_forall`).
+  (`landauCoercivityConst_mul_le_symbol_of_forall`); `flat_c₀_add_averagingRegulator`:
+  `(H + W)⁽⁰⁾ = ℓ² 𝒜̂ ⊕ 1 ⊕ 1`;
+* `flat_h7`: **the hypothesis `h7` (WB-3)** of the one-loop comparison holds with
+  `p_k = coarseFieldProj` and `γ₇ = landauPropagatorConst ι 1`, uniformly in `ℓ`
+  (`landauPropagatorConst_mul_le_symbol_of_forall`).
 
-The coefficients of degree one and two (the averages at the constant-curvature background,
-WB-4) are not in this file.
+So all four lower bounds WB-1, WB-2, WB-3, WB-5 of `norm_add_sum_regulatedTrace_averaging_le`
+hold for the flat data. The coefficients of degree one and two (the averages at the
+constant-curvature background, WB-4) are not in this file.
 -/
 
 @[expose] public section
@@ -167,6 +171,50 @@ theorem mul_re_fromBlocks_diag_le {S S' : Matrix a a ℂ} {T T' : Matrix b b ℂ
   rw [re_star_dotProduct_fromBlocks_diag_mulVec, re_star_dotProduct_fromBlocks_diag_mulVec,
     mul_add, mul_add]
   exact add_le_add (add_le_add (hS _) (hT _)) (hU _)
+
+omit [DecidableEq a] [DecidableEq b] [DecidableEq c] in
+/-- `Re ⟨v, S ⊕ (T ⊕ U) v⟩ = Re ⟨v_a, S v_a⟩ + Re ⟨v_b, T v_b⟩ + Re ⟨v_c, U v_c⟩`. -/
+theorem re_star_dotProduct_fromBlocks_diag_right_mulVec (S : Matrix a a ℂ) (T : Matrix b b ℂ)
+    (U : Matrix c c ℂ) (v : a ⊕ (b ⊕ c) → ℂ) :
+    RCLike.re (Star.star v ⬝ᵥ (fromBlocks S 0 0 (fromBlocks T 0 0 U) *ᵥ v)) =
+      RCLike.re (Star.star (fun i ↦ v (Sum.inl i)) ⬝ᵥ (S *ᵥ fun i ↦ v (Sum.inl i))) +
+        RCLike.re (Star.star (fun i ↦ v (Sum.inr (Sum.inl i))) ⬝ᵥ
+          (T *ᵥ fun i ↦ v (Sum.inr (Sum.inl i)))) +
+        RCLike.re (Star.star (fun i ↦ v (Sum.inr (Sum.inr i))) ⬝ᵥ
+          (U *ᵥ fun i ↦ v (Sum.inr (Sum.inr i)))) := by
+  have hv : v = Sum.elim (fun i ↦ v (Sum.inl i)) (Sum.elim (fun i ↦ v (Sum.inr (Sum.inl i)))
+      (fun i ↦ v (Sum.inr (Sum.inr i)))) := by
+    funext x
+    rcases x with x | x | x <;> rfl
+  conv_lhs => rw [hv]
+  simp only [fromBlocks_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec,
+    add_zero, zero_add, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    Pi.star_apply, map_add]
+  ring
+
+omit [DecidableEq a] [DecidableEq b] [DecidableEq c] in
+/-- **Quadratic-form inequalities block by block** on `a ⊕ (b ⊕ c)`. -/
+theorem mul_re_fromBlocks_diag_right_le {S S' : Matrix a a ℂ} {T T' : Matrix b b ℂ}
+    {U U' : Matrix c c ℂ} {γ : ℝ}
+    (hS : ∀ w, γ * RCLike.re (Star.star w ⬝ᵥ (S *ᵥ w)) ≤ RCLike.re (Star.star w ⬝ᵥ (S' *ᵥ w)))
+    (hT : ∀ w, γ * RCLike.re (Star.star w ⬝ᵥ (T *ᵥ w)) ≤ RCLike.re (Star.star w ⬝ᵥ (T' *ᵥ w)))
+    (hU : ∀ w, γ * RCLike.re (Star.star w ⬝ᵥ (U *ᵥ w)) ≤ RCLike.re (Star.star w ⬝ᵥ (U' *ᵥ w)))
+    (v : a ⊕ (b ⊕ c) → ℂ) :
+    γ * RCLike.re (Star.star v ⬝ᵥ (fromBlocks S 0 0 (fromBlocks T 0 0 U) *ᵥ v)) ≤
+      RCLike.re (Star.star v ⬝ᵥ (fromBlocks S' 0 0 (fromBlocks T' 0 0 U') *ᵥ v)) := by
+  rw [re_star_dotProduct_fromBlocks_diag_right_mulVec,
+    re_star_dotProduct_fromBlocks_diag_right_mulVec, mul_add, mul_add]
+  exact add_le_add (add_le_add (hS _) (hT _)) (hU _)
+
+omit [DecidableEq b] [DecidableEq c] in
+/-- `γ ‖w‖² ≤ ‖w‖²` for `γ ≤ 1`. -/
+theorem mul_re_star_dotProduct_one_mulVec_le {γ : ℝ} (hγ : γ ≤ 1) (w : a → ℂ) :
+    γ * RCLike.re (Star.star w ⬝ᵥ ((1 : Matrix a a ℂ) *ᵥ w)) ≤
+      RCLike.re (Star.star w ⬝ᵥ ((1 : Matrix a a ℂ) *ᵥ w)) := by
+  rw [one_mulVec]
+  have h0 : 0 ≤ RCLike.re (Star.star w ⬝ᵥ w) := by
+    rw [re_star_dotProduct_self]; positivity
+  nlinarith
 
 end Matrix
 
@@ -672,22 +720,17 @@ section Coercive
 variable (θ : ι → ι → ℝ)
   {H Q Qd D Dd Q' Q'd : Jet ι (Matrix (AveragingFibre ι ℓ) (AveragingFibre ι ℓ) ℂ)}
 
-/-- **The flat averaging data satisfy `hcoer`** of
-`MagneticSymbol.isNatAdmissible_averagingRegulator` (WB-1, CMP 95 Proposition 1.1): for jets
-whose degree-zero coefficients are the flat line average, gauge map, block mean, their adjoints
-and the background `H⁽⁰⁾ = flatBackground`, and any Hermitian `J` with `J² = 1 + H⁽⁰⁾`,
-`γ₀ ‖J v‖² ≤ Re ⟨v, (H + W)⁽⁰⁾ v⟩` with `γ₀ = landauCoercivityConst ι 1`, uniformly in `ℓ` and
-the momentum. -/
-theorem flat_hcoer (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
+/-- **The degree-zero part of `H + W_B`** for the flat data: `H⁽⁰⁾ + W⁽⁰⁾ = ℓ² 𝒜̂ ⊕ 1 ⊕ 1`,
+`𝒜̂ = landauFormSymbol ℓ ℓ^{d-4}` (`flatBackground_add_flatFieldRegulator`). -/
+theorem flat_c₀_add_averagingRegulator
+    (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
     (hQ : ∀ κ, Q.c₀ κ = flatLineAverage ℓ κ) (hQd : ∀ κ, Qd.c₀ κ = (flatLineAverage ℓ κ)ᴴ)
     (hD : ∀ κ, D.c₀ κ = flatGauge ℓ κ) (hDd : ∀ κ, Dd.c₀ κ = (flatGauge ℓ κ)ᴴ)
     (hQ' : ∀ κ, Q'.c₀ κ = flatBlockMean ℓ κ) (hQ'd : ∀ κ, Q'd.c₀ κ = (flatBlockMean ℓ κ)ᴴ)
-    {J : (ι → ℝ) → Matrix (AveragingFibre ι ℓ) (AveragingFibre ι ℓ) ℂ}
-    (hJh : ∀ κ, (J κ).IsHermitian) (hJ2 : ∀ κ, J κ * J κ = 1 + H.c₀ κ)
-    (κ : ι → ℝ) (v : AveragingFibre ι ℓ → ℂ) :
-    landauCoercivityConst ι 1 * RCLike.re (Star.star (J κ *ᵥ v) ⬝ᵥ (J κ *ᵥ v)) ≤
-      RCLike.re (Star.star v ⬝ᵥ ((H.c₀ κ + (averagingRegulator θ Q Qd D Dd Q' Q'd
-        (gaugeProj ι ℓ) (coarseGaugeProj ι ℓ)).c₀ κ) *ᵥ v)) := by
+    (κ : ι → ℝ) :
+    H.c₀ κ + (averagingRegulator θ Q Qd D Dd Q' Q'd (gaugeProj ι ℓ)
+      (coarseGaugeProj ι ℓ)).c₀ κ = fromBlocks (fromBlocks ((((ℓ : ℝ) ^ 2 : ℝ) : ℂ) •
+        landauFormSymbol ℓ ((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) κ) 0 0 1) 0 0 1 := by
   set G' := landauGreen θ D Dd Q' Q'd (gaugeProj ι ℓ)
   have hG0 : G'.c₀ κ =
       Ring.inverse ((flatGauge ℓ κ)ᴴ * flatGauge ℓ κ +
@@ -715,6 +758,27 @@ theorem flat_hcoer (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
     rw [← flatRegulator_eq]
     simp only [averagingRegulator, Jet.sub_c₀, star_c₀_eq, hQ, hQd, hD, hDd, hQ', hQ'd]
     rw [← hG0, ← hM]
+  rw [hH, hW, flatBackground, fromBlocks_add, fromBlocks_add, ←
+    flatBackground_add_flatFieldRegulator]
+  simp
+
+/-- **The flat averaging data satisfy `hcoer`** of
+`MagneticSymbol.isNatAdmissible_averagingRegulator` (WB-1, CMP 95 Proposition 1.1): for jets
+whose degree-zero coefficients are the flat line average, gauge map, block mean, their adjoints
+and the background `H⁽⁰⁾ = flatBackground`, and any Hermitian `J` with `J² = 1 + H⁽⁰⁾`,
+`γ₀ ‖J v‖² ≤ Re ⟨v, (H + W)⁽⁰⁾ v⟩` with `γ₀ = landauCoercivityConst ι 1`, uniformly in `ℓ` and
+the momentum. -/
+theorem flat_hcoer
+    (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
+    (hQ : ∀ κ, Q.c₀ κ = flatLineAverage ℓ κ) (hQd : ∀ κ, Qd.c₀ κ = (flatLineAverage ℓ κ)ᴴ)
+    (hD : ∀ κ, D.c₀ κ = flatGauge ℓ κ) (hDd : ∀ κ, Dd.c₀ κ = (flatGauge ℓ κ)ᴴ)
+    (hQ' : ∀ κ, Q'.c₀ κ = flatBlockMean ℓ κ) (hQ'd : ∀ κ, Q'd.c₀ κ = (flatBlockMean ℓ κ)ᴴ)
+    {J : (ι → ℝ) → Matrix (AveragingFibre ι ℓ) (AveragingFibre ι ℓ) ℂ}
+    (hJh : ∀ κ, (J κ).IsHermitian) (hJ2 : ∀ κ, J κ * J κ = 1 + H.c₀ κ)
+    (κ : ι → ℝ) (v : AveragingFibre ι ℓ → ℂ) :
+    landauCoercivityConst ι 1 * RCLike.re (Star.star (J κ *ᵥ v) ⬝ᵥ (J κ *ᵥ v)) ≤
+      RCLike.re (Star.star v ⬝ᵥ ((H.c₀ κ + (averagingRegulator θ Q Qd D Dd Q' Q'd
+        (gaugeProj ι ℓ) (coarseGaugeProj ι ℓ)).c₀ κ) *ᵥ v)) := by
   have hJ : Star.star (J κ *ᵥ v) ⬝ᵥ (J κ *ᵥ v) = Star.star v ⬝ᵥ
       (fromBlocks (fromBlocks (1 + (((ℓ : ℝ) ^ 2 : ℝ) : ℂ) • laplacianSymbol ℓ κ) 0 0 (1 + 1))
         0 0 (1 + 1) *ᵥ v) := by
@@ -722,12 +786,6 @@ theorem flat_hcoer (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
       flatBackground]
     congr 2
     ext ((i | i) | i) ((j | j) | j) <;> simp [Matrix.one_apply, Matrix.add_apply]
-  have hHW : H.c₀ κ + (averagingRegulator θ Q Qd D Dd Q' Q'd (gaugeProj ι ℓ)
-      (coarseGaugeProj ι ℓ)).c₀ κ = fromBlocks (fromBlocks ((((ℓ : ℝ) ^ 2 : ℝ) : ℂ) •
-        landauFormSymbol ℓ ((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) κ) 0 0 1) 0 0 1 := by
-    rw [hH, hW, flatBackground, fromBlocks_add, fromBlocks_add, ←
-      flatBackground_add_flatFieldRegulator]
-    simp
   have h25 := landauCoercivityConst_le ι 1
   have hγ := landauCoercivityConst_pos ι 1
   have two {m : Type _} [Fintype m] [DecidableEq m] (w : m → ℂ) :
@@ -737,8 +795,88 @@ theorem flat_hcoer (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
     have h0 : 0 ≤ RCLike.re (Star.star w ⬝ᵥ w) := by
       rw [re_star_dotProduct_self]; positivity
     nlinarith
-  rw [hJ, hHW]
+  rw [hJ, flat_c₀_add_averagingRegulator ℓ θ hH hQ hQd hD hDd hQ' hQ'd]
   exact mul_re_fromBlocks_diag_le (landauCoercivityConst_mul_le_flatLandau ℓ κ) (two) (two) v
+
+variable (ι) in
+/-- The projection on the coarse fields. -/
+noncomputable def coarseFieldProj : Matrix (AveragingFibre ι ℓ) (AveragingFibre ι ℓ) ℂ :=
+  fromBlocks 0 0 0 (fromBlocks 1 0 0 0)
+
+/-- **The flat averaging data satisfy `h7`** of
+`MagneticSymbol.norm_add_sum_regulatedTrace_averaging_le` (WB-3, CMP 95 (1.99)–(1.101)):
+`γ₇ ‖v‖² ≤ Re ⟨v, (Q ⋆ (H + W)⁻¹ ⋆ Q* + (1 - p_k))⁽⁰⁾ v⟩`, `p_k = coarseFieldProj`,
+`γ₇ = landauPropagatorConst ι 1`, uniformly in `ℓ` and the momentum: on the coarse fields the
+form is `ℓ^{d-4} Q̂ 𝒜̂⁻¹ Q̂*` (`landauPropagatorConst_mul_le_symbol_of_forall`). -/
+theorem flat_h7
+    (hH : ∀ κ, H.c₀ κ = flatBackground ℓ κ)
+    (hQ : ∀ κ, Q.c₀ κ = flatLineAverage ℓ κ) (hQd : ∀ κ, Qd.c₀ κ = (flatLineAverage ℓ κ)ᴴ)
+    (hD : ∀ κ, D.c₀ κ = flatGauge ℓ κ) (hDd : ∀ κ, Dd.c₀ κ = (flatGauge ℓ κ)ᴴ)
+    (hQ' : ∀ κ, Q'.c₀ κ = flatBlockMean ℓ κ) (hQ'd : ∀ κ, Q'd.c₀ κ = (flatBlockMean ℓ κ)ᴴ)
+    (κ : ι → ℝ) (v : AveragingFibre ι ℓ → ℂ) :
+    landauPropagatorConst ι 1 * RCLike.re (Star.star v ⬝ᵥ v) ≤
+      RCLike.re (Star.star v ⬝ᵥ ((star θ (star θ Q (starInv θ (H + averagingRegulator θ Q Qd D Dd
+        Q' Q'd (gaugeProj ι ℓ) (coarseGaugeProj ι ℓ)))) Qd +
+          Jet.const (1 - coarseFieldProj ι ℓ)).c₀ κ *ᵥ v)) := by
+  set A := landauFormSymbol ℓ ((ℓ : ℝ) ^ Fintype.card ι / (ℓ : ℝ) ^ 4) κ
+  set s : ℂ := (((ℓ : ℝ) ^ 2 : ℝ) : ℂ)
+  have hℓ : (0 : ℝ) < ℓ := by exact_mod_cast Nat.pos_of_neZero ℓ
+  have hs : s ≠ 0 := by
+    simp only [s, ne_eq, Complex.ofReal_eq_zero]
+    positivity
+  have hA : IsUnit A.det := by
+    have h := det_landauFormSymbol_ne_zero (ℓ := ℓ) (ι := ι) one_pos κ
+    rw [one_mul] at h
+    exact isUnit_iff_ne_zero.2 h
+  have hinv : Ring.inverse ((H + averagingRegulator θ Q Qd D Dd Q' Q'd (gaugeProj ι ℓ)
+      (coarseGaugeProj ι ℓ)).c₀ κ) = fromBlocks (fromBlocks (s⁻¹ • A⁻¹) 0 0 1) 0 0 1 := by
+    rw [Jet.add_c₀, flat_c₀_add_averagingRegulator ℓ θ hH hQ hQd hD hDd hQ' hQ'd,
+      ← nonsing_inv_eq_ringInverse]
+    refine inv_eq_right_inv ?_
+    rw [fromBlocks_multiply, fromBlocks_multiply, smul_mul_smul_comm, mul_inv_cancel₀ hs,
+      one_smul, mul_nonsing_inv _ hA]
+    simp
+  have hc : (star θ (star θ Q (starInv θ (H + averagingRegulator θ Q Qd D Dd
+      Q' Q'd (gaugeProj ι ℓ) (coarseGaugeProj ι ℓ)))) Qd +
+        Jet.const (1 - coarseFieldProj ι ℓ)).c₀ κ =
+      fromBlocks 1 0 0 (fromBlocks (landauPropagatorSymbol ℓ 1 κ) 0 0 1) := by
+    have e : (star θ (star θ Q (starInv θ (H + averagingRegulator θ Q Qd D Dd
+        Q' Q'd (gaugeProj ι ℓ) (coarseGaugeProj ι ℓ)))) Qd +
+          Jet.const (1 - coarseFieldProj ι ℓ)).c₀ κ =
+        flatLineAverage ℓ κ * Ring.inverse ((H + averagingRegulator θ Q Qd D Dd Q' Q'd
+          (gaugeProj ι ℓ) (coarseGaugeProj ι ℓ)).c₀ κ) * (flatLineAverage ℓ κ)ᴴ +
+          (1 - coarseFieldProj ι ℓ) := by
+      simp only [Jet.add_c₀, star_c₀_eq, hQ, hQd]
+      rfl
+    have hX : ((((Real.sqrt ℓ) ^ Fintype.card ι / ℓ : ℝ) : ℂ) •
+        blockKernelSymbol ℓ (lineAverageStencil (ι := ι) ℓ) κ) * (s⁻¹ • A⁻¹) *
+        ((((Real.sqrt ℓ) ^ Fintype.card ι / ℓ : ℝ) : ℂ) •
+          blockKernelSymbol ℓ (lineAverageStencil (ι := ι) ℓ) κ)ᴴ =
+        landauPropagatorSymbol ℓ 1 κ := by
+      rw [landauPropagatorSymbol, one_mul]
+      simp only [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+      congr 1
+      simp only [s, RCLike.star_def, Complex.conj_ofReal, ← Complex.ofReal_inv,
+        ← Complex.ofReal_mul]
+      congr 1
+      rw [mul_comm, mul_assoc, div_mul_div_comm, ← mul_pow, Real.mul_self_sqrt hℓ.le]
+      field_simp
+    rw [e, hinv]
+    simp only [flatLineAverage, coarseFieldProj, fromBlocks_conjTranspose, conjTranspose_zero,
+      fromBlocks_multiply, Matrix.zero_mul, Matrix.mul_zero, add_zero, Matrix.mul_one, hX]
+    ext ((i | i) | i | i) ((j | j) | j | j) <;>
+      simp [Matrix.one_apply, Matrix.sub_apply, Matrix.add_apply]
+  have h1 : RCLike.re (Star.star v ⬝ᵥ v) = RCLike.re (Star.star v ⬝ᵥ
+      (fromBlocks 1 0 0 (fromBlocks 1 0 0 1) *ᵥ v)) := by
+    rw [fromBlocks_one, fromBlocks_one, one_mulVec]
+  have hle := landauPropagatorConst_le_inv ι one_pos
+  rw [inv_one] at hle
+  rw [hc, h1]
+  refine mul_re_fromBlocks_diag_right_le (a := ((ι → ZMod ℓ) × ι) ⊕ ((ι → ZMod ℓ) × Unit))
+    (b := ι) (c := Unit) (mul_re_star_dotProduct_one_mulVec_le hle) (fun w ↦ ?_)
+    (mul_re_star_dotProduct_one_mulVec_le hle) v
+  rw [one_mulVec]
+  exact landauPropagatorConst_mul_le_symbol_of_forall one_pos κ w
 
 end Coercive
 
