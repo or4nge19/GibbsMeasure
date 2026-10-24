@@ -34,7 +34,7 @@ at each step stays in this class, and so do Hermite insertions (`|x|^k ≤ k! e^
   Wick product identity for sources with all exponential moments** and a bounded weight, on a
   finite measure (envelope `S = ∑ᵢ |X i|`).
 * `HasSubgaussianMGF.of_lintegral_exp_mul_le`: `∫⁻ e^{t X} ≤ e^{c t²/2}` for all `t` gives
-  `HasSubgaussianMGF X c μ`.
+  `HasSubgaussianMGF X c μ`; `HasSubgaussianMGF.mono`: monotonicity in the parameter.
 * `integral_prod_pow_mul_scaledHermite_sub_eq_centeredMixedDeriv_of_hasSubgaussianMGF`: the
   Wick product identity for sub-Gaussian sources.
 
@@ -397,6 +397,11 @@ theorem HasSubgaussianMGF.of_lintegral_exp_mul_le {X : Ω → ℝ} {c : ℝ≥0}
   rw [mgf, integral_eq_lintegral_of_nonneg_ae
     (Filter.Eventually.of_forall fun ω ↦ (Real.exp_pos _).le) (hint t).aestronglyMeasurable]
   exact ENNReal.toReal_le_of_le_ofReal (Real.exp_pos _).le (h t)
+
+/-- **A larger parameter keeps a sub-Gaussian moment-generating function sub-Gaussian.** -/
+theorem HasSubgaussianMGF.mono {X : Ω → ℝ} {c c' : ℝ≥0} (h : HasSubgaussianMGF X c μ)
+    (hcc' : c ≤ c') : HasSubgaussianMGF X c' μ :=
+  ⟨h.integrable_exp_mul, fun t ↦ (h.mgf_le t).trans (Real.exp_le_exp.2 (by gcongr))⟩
 
 variable [DecidableEq ι] {X : ι → Ω → ℝ}
 

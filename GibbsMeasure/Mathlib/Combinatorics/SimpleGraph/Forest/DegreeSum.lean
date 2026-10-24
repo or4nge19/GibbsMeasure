@@ -27,7 +27,10 @@ degree sequences, with Cayley's count `(n - 2)! / ∏_v (d_v - 1)!` of the trees
 * `sum_Icc_pow_div_factorial_mul_factorial`: `∑_{k=1}^p g^{p-k} / ((k-1)! (p-k)!) =
   (1+g)^{p-1} / (p-1)!`, and `sum_Icc_degreeWeight_le`: the vertex weight `g^{p-k}/(p-k)!`
   (`k ≤ p`) has degree sum at most `(1+g)^{p-1} / (p-1)!`, the origin of the `(p - 1)!` of the tree
-  norms.
+  norms;
+* `norm_sum_treesOn_le_prod_pow_div_factorial` (**the tree bound with homogeneous vertex
+  weights**): tree terms bounded by `C ∏_v b_v g^{p_v - deg}/(p_v - deg)!` sum to at most
+  `C (n - 2)! ∏_v b_v (1 + g)^{p_v - 1} / (p_v - 1)!`.
 
 ## References
 
@@ -166,5 +169,30 @@ theorem sum_Icc_degreeWeight_le {g : ℝ} (hg : 0 ≤ g) {p : ℕ} (hp : 1 ≤ p
         refine sum_le_sum_of_subset_of_nonneg (fun k hk ↦ ?_) fun k _ _ ↦ by positivity
         rw [mem_filter, mem_Icc] at hk
         exact mem_Icc.2 ⟨hk.1.1, hk.2⟩
+
+/-- **The tree bound with homogeneous vertex weights** ([RRM1] `eq:interacting-tree-bound`): if
+each tree term is bounded by `C ∏_v b_v g^{p_v - deg_T v} / (p_v - deg_T v)!`, vanishing when
+`deg_T v > p_v`, with `p_v ≥ 1`, `b_v, g ≥ 0`, then the tree sum is at most
+`C (n - 2)! ∏_v b_v (1 + g)^{p_v - 1} / (p_v - 1)!`. -/
+theorem norm_sum_treesOn_le_prod_pow_div_factorial {E : Type*} [SeminormedAddCommGroup E]
+    (w : Finset (Sym2 V) → E) {g C : ℝ} (hg : 0 ≤ g) (hC : 0 ≤ C) (b : V → ℝ)
+    (hb : ∀ v, 0 ≤ b v) (p : V → ℕ) (hp : ∀ v, 1 ≤ p v) (hV : 2 ≤ Fintype.card V)
+    (hw : ∀ T ∈ treesOn (univ : Finset V), ‖w T‖ ≤ C * ∏ v, b v *
+      (if (ofEdges T).degree v ≤ p v then
+        g ^ (p v - (ofEdges T).degree v) / (p v - (ofEdges T).degree v).factorial else 0)) :
+    ‖∑ T ∈ treesOn (univ : Finset V), w T‖ ≤
+      C * ((Fintype.card V - 2).factorial *
+        ∏ v, b v * ((1 + g) ^ (p v - 1) / (p v - 1).factorial)) := by
+  refine (norm_sum_treesOn_le w (fun v k ↦ b v * (if k ≤ p v then g ^ (p v - k) /
+    (p v - k).factorial else 0)) (fun v k ↦ mul_nonneg (hb v) (by split_ifs <;> positivity))
+    hC hV hw).trans ?_
+  have hite : ∀ v k, 0 ≤ (if k ≤ p v then g ^ (p v - k) / ((p v - k).factorial : ℝ) else 0) :=
+    fun v k ↦ by split_ifs <;> positivity
+  refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+    (fun v _ ↦ Finset.sum_nonneg fun k _ ↦ div_nonneg (mul_nonneg (hb v) (hite v k))
+      (by positivity)) fun v _ ↦ ?_) (by positivity)) hC
+  simp_rw [mul_div_assoc]
+  rw [← Finset.mul_sum]
+  exact mul_le_mul_of_nonneg_left (sum_Icc_degreeWeight_le hg (hp v) _) (hb v)
 
 end SimpleGraph
