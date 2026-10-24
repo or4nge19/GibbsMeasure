@@ -30,20 +30,26 @@ identifies `crit` at the first step `k = 0` near the flat field (research note R
   the fields with small plaquettes and block average `exp (i X)`, every minimiser being a gauge
   transform of it (`eventually_selectedBackground_isMin`, CMP 102 Theorem 1 for `SU(n)`, the
   carrier's `IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn_gaugeTransform`).
+* **Critical configurations exist at every step** (`eventually_exists_isStepCritical`): the
+  contour gauge of `M^k U` for a minimal `U` is `M^k` of a minimal configuration, by gauge
+  invariance of the Wilson action and of the small-field set of every level
+  (`levelWilsonAction_gaugeTransform`, `gaugeTransform_mem_levelSmallFieldSet_iff`) and gauge
+  covariance of `M^k` along the iterated block centres (`levelAverage_gaugeTransform`,
+  `levelCenter`, lifted by `levelIndex`). The choice off the flat field is `Classical.choose`.
 * **The first step** (`eventually_isMinimalConfiguration_iff`): for `2 (d + 1)² ε₀ < 1`, near the
   flat field a field is a minimal configuration of `exp (i X)` on the small-field set (1.2) at
   spacing `L⁻¹`, in the contour gauge, iff it is the contour gauge of the selected background.
   On a level of the tower (`isMinimalConfiguration_levelAverage_zero_iff`: the normalised Wilson
   action is `n⁻¹` times the plaquette action) this gives **J2 at `k = 0`**
-  (`eventually_isStepCritical_zero`): critical configurations exist
-  (`eventually_exists_isStepCritical_zero`, by choice off the flat field), and on the open
+  (`eventually_isStepCritical_zero`): critical configurations exist, and on the open
   neighbourhood `A = {exp (i X) : ‖X‖ < δ}` of the flat coarse field every choice of them equals
   the measurable map `crit₀` (the contour gauge of the selected background read through a
   measurable logarithm, `eventually_exists_measurable_log`). The window is therefore Borel on
   `M⁻¹(A)`, whatever `crit` is chosen.
 
-**Not here.** For `k ≥ 1`, `crit W = M^k(U_{k+1}(W))` with the minimiser on `k + 1` levels: the
-multi-step background field (CMP 102b) is not in the carrier. Off `A` (large coarse fields, or
+**Not here.** For `k ≥ 1` the identification of `crit W = M^k(U_{k+1}(W))` near the flat field
+needs the minimiser on `k + 1` levels, the multi-step background field (CMP 102b), which is not in
+the carrier; only existence is proved. Off `A` (large coarse fields, or
 coarse fields with non-trivial holonomies) the minimisers are not identified; a Borel totalisation
 there needs a measurable selection theorem, not in Mathlib.
 -/
@@ -87,6 +93,40 @@ theorem levelWilsonAction_eq [Nonempty n] {m : ℕ} (U : LevelField ι n L N m) 
           Matrix n n ℂ).trace).re := rfl
   rw [h1]
   simp [traceCLM, Matrix.trace_sub, Matrix.trace_one]
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+/-- The image in `U(n)` of a gauge transform of a field of a level. -/
+theorem toUnitaryLevelField_gaugeTransform {j : ℕ}
+    (u : (ι → ZMod (towerSize L N j)) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N j) :
+    toUnitaryLevelField (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (Matrix.specialUnitaryGroup.toUnitary ∘ u) (toUnitaryLevelField U) := by
+  funext l
+  simp [toUnitaryLevelField, gaugeTransform_apply, map_mul, map_inv]
+
+omit [NeZero L] [NeZero N] in
+/-- **The small-field set of a level is gauge invariant.** -/
+theorem gaugeTransform_mem_levelSmallFieldSet_iff {ε₀ : ℝ} {p j : ℕ}
+    (u : (ι → ZMod (towerSize L N j)) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N j) :
+    gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈
+        levelSmallFieldSet L N ε₀ p ↔ U ∈ levelSmallFieldSet L N ε₀ p := by
+  simp only [levelSmallFieldSet, Set.mem_preimage, toUnitaryLevelField_gaugeTransform]
+  exact gaugeTransform_mem_smallFieldSet_iff Matrix.tracelessPartCLM_unitary_conj _ _
+
+/-- **The Wilson action of a level is gauge invariant.** -/
+theorem levelWilsonAction_gaugeTransform {j : ℕ}
+    (u : (ι → ZMod (towerSize L N j)) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N j) :
+    levelWilsonAction (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      levelWilsonAction U := by
+  simp only [levelWilsonAction, EffectiveActionData.plaquetteAction,
+    toUnitaryLevelField_gaugeTransform, plaquetteHolonomy_gaugeTransform]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  simp only [normalizedWilsonEnergy, Submonoid.coe_mul, Function.comp_apply]
+  rw [Matrix.trace_mul_comm, ← mul_assoc, ← Submonoid.coe_mul, inv_mul_cancel,
+    OneMemClass.coe_one, one_mul]
 
 end LatticeGauge
 
@@ -318,6 +358,104 @@ end Background
 
 
 
+/-! ### Critical configurations exist at every step -/
+
+section Tower
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+  {L N : ℕ} [NeZero L] [NeZero N]
+
+variable (L N) in
+/-- **The iterated block centre** from level `m` to level `m + k`. -/
+def levelCenter (m : ℕ) :
+    (k : ℕ) → (ι → ZMod (towerSize L N m)) → ι → ZMod (towerSize L N (m + k))
+  | 0 => id
+  | k + 1 => fun z ↦ torusBlockCenter L (towerSize L N (m + k)) (levelCenter m k z)
+
+variable (L N) in
+/-- **The iterated block index** from level `m + k` to level `m`. -/
+def levelIndex (m : ℕ) :
+    (k : ℕ) → (ι → ZMod (towerSize L N (m + k))) → ι → ZMod (towerSize L N m)
+  | 0 => id
+  | k + 1 => fun x ↦ levelIndex m k (torusBlockIndex L (towerSize L N (m + k)) x)
+
+omit [Fintype ι] [LinearOrder ι] in
+theorem levelIndex_levelCenter (m k : ℕ) (z : ι → ZMod (towerSize L N m)) :
+    levelIndex L N m k (levelCenter L N m k z) = z := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change levelIndex L N m k (torusBlockIndex L (towerSize L N (m + k))
+      (torusBlockCenter L (towerSize L N (m + k)) (levelCenter L N m k z))) = z
+    rw [torusBlockIndex_torusBlockCenter, ih]
+
+/-- **Gauge covariance of the iterated block average**. -/
+theorem levelAverage_gaugeTransform (m k : ℕ)
+    (u : (ι → ZMod (towerSize L N (m + k))) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N (m + k)) :
+    levelAverage L N m k
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (u ∘ levelCenter L N m k) (levelAverage L N m k U) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have h := torusSpecialUnitaryBlockAverageMap_gaugeTransform (L := L)
+      (N := towerSize L N (m + k)) u U
+    change levelAverage L N m k (torusSpecialUnitaryBlockAverageMap L (towerSize L N (m + k))
+      (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U)) = _
+    rw [h, ih]
+    rfl
+
+/-- **Critical configurations exist** (CMP 109 (2.2)–(2.3)) at every step `k`, for all small `r`,
+`ε`: whenever a coarse field has a minimal configuration `U`, the contour gauge of `M^k U` is
+`M^k` of the minimal configuration `w U`, `w` the contour gauge transformation of `M^k U` lifted
+along the block indices (`levelIndex`), by gauge invariance of the action and of the small-field
+set and gauge covariance of `M^k` (`levelAverage_gaugeTransform`). -/
+theorem eventually_exists_isStepCritical (ε₀ : ℝ) (m k : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∃ crit : LevelField ι n L N m → LevelField ι n L N (m + 1),
+        IsStepCritical L N r ε ε₀ m k crit := by
+  filter_upwards [eventually_contourBarycenter_contourGaugeFix (ι := ι) (n := n) (L := L)
+    (N := towerSize L N m)] with r hr
+  filter_upwards [hr] with ε hc
+  classical
+  refine ⟨fun W ↦ if h : ∃ U : LevelField ι n L N (m + 1 + k),
+      IsMinimalConfiguration levelWilsonAction
+        (fun U ↦ torusSpecialUnitaryBlockAverageMap L (towerSize L N m)
+          (levelAverage L N (m + 1) k U))
+        (levelSmallFieldSet L N ε₀ (k + 1)) W U
+    then contourGaugeFix L (towerSize L N m) r ε (levelAverage L N (m + 1) k h.choose) else 1,
+    fun W hW ↦ ?_⟩
+  obtain ⟨hUR, hUM, hUmin⟩ := hW.choose_spec
+  have hav : levelAverage L N (m + 1) k
+      (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (contourGauge L (towerSize L N m) r ε (levelAverage L N (m + 1) k hW.choose) ∘
+          levelIndex L N (m + 1) k) hW.choose) =
+      contourGaugeFix L (towerSize L N m) r ε (levelAverage L N (m + 1) k hW.choose) := by
+    rw [levelAverage_gaugeTransform]
+    congr 1
+    funext z
+    exact congrArg (contourGauge L (towerSize L N m) r ε (levelAverage L N (m + 1) k hW.choose))
+      (levelIndex_levelCenter (L := L) (N := N) (m + 1) k z)
+  refine ⟨gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+      (contourGauge L (towerSize L N m) r ε (levelAverage L N (m + 1) k hW.choose) ∘
+        levelIndex L N (m + 1) k) hW.choose,
+    ⟨(gaugeTransform_mem_levelSmallFieldSet_iff _ _).2 hUR, ?_, fun U' hU' hM' ↦ ?_⟩, ?_, ?_⟩
+  · beta_reduce
+    rw [hav]
+    exact (torusSpecialUnitaryBlockAverageMap_contourGaugeFix r ε _).trans hUM
+  · rw [levelWilsonAction_gaugeTransform]
+    exact hUmin U' hU' hM'
+  · exact hav.trans (dite_eq_left (t := fun h ↦ contourGaugeFix L (towerSize L N m) r ε
+      (levelAverage L N (m + 1) k h.choose))
+      (e := fun _ ↦ (1 : LevelField ι n L N (m + 1))) hW).symm
+  · intro x hx
+    exact (congrArg (fun V : LevelField ι n L N (m + 1) ↦ levelContourVariable L N r ε m V x = 1)
+      (dite_eq_left hW)).mpr (hc _ x hx)
+
+end Tower
+
 /-! ### The first step -/
 
 section StepZero
@@ -408,31 +546,6 @@ theorem eventually_isMinimalConfiguration_iff (ho : o.Nodup) (ho' : ∀ μ, μ �
       rw [plaquetteAction_contourGaugeFix]
       exact (hmin U' (hplaq hU') hM').1
 
-/-- **Minimality is gauge invariant**: the contour gauge of a minimal configuration of the first
-step is minimal. -/
-theorem isMinimalConfiguration_contourGaugeFix {ε₀ r ε : ℝ}
-    {W : LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
-    {U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ}
-    (hU : IsMinimalConfiguration (fun V ↦ plaquetteAction (Pi.single · 1)
-        (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField V))
-      (torusSpecialUnitaryBlockAverageMap L N)
-      (toUnitaryField ⁻¹' smallFieldSet (Pi.single · 1) (Matrix.tracelessPartCLM n) ε₀
-        (levelSpacing L 1)) W U) :
-    IsMinimalConfiguration (fun V ↦ plaquetteAction (Pi.single · 1)
-        (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField V))
-      (torusSpecialUnitaryBlockAverageMap L N)
-      (toUnitaryField ⁻¹' smallFieldSet (Pi.single · 1) (Matrix.tracelessPartCLM n) ε₀
-        (levelSpacing L 1)) W (contourGaugeFix L N r ε U) := by
-  obtain ⟨hUR, hUM, hUmin⟩ := hU
-  refine ⟨?_, ?_, fun U' hU' hM' ↦ ?_⟩
-  · rw [Set.mem_preimage, contourGaugeFix, toUnitaryField_gaugeTransform]
-    exact (gaugeTransform_mem_smallFieldSet_iff Matrix.tracelessPartCLM_unitary_conj _ _).2 hUR
-  · rw [torusSpecialUnitaryBlockAverageMap_contourGaugeFix]
-    exact hUM
-  · beta_reduce
-    rw [plaquetteAction_contourGaugeFix]
-    exact hUmin U' hU' hM'
-
 /-- The Wilson action of a level `m + 1` with the normalised trace is `n⁻¹` times the plaquette
 action `∑_p Re Tr (1 - U(∂p))` of the fields of the torus over level `m`. -/
 theorem levelWilsonAction_succ_eq [Nonempty n] {m : ℕ} (U : LevelField ι n L N (m + 1 + 0)) :
@@ -461,32 +574,6 @@ theorem isMinimalConfiguration_levelAverage_zero_iff [Nonempty n] {ε₀ : ℝ} 
     imp_congr_right fun _ ↦ ?_))
   rw [levelWilsonAction_succ_eq, levelWilsonAction_succ_eq]
   exact mul_le_mul_iff_right₀ hcard
-
-/-- **Critical configurations of the first step exist** (CMP 109 (2.2)–(2.3), `k = 0`), for all
-small `r`, `ε`: whenever a coarse field has a minimal configuration, the contour gauge of one of
-them (`Classical.choose`). -/
-theorem eventually_exists_isStepCritical_zero [Nonempty n] (ε₀ : ℝ) (m : ℕ) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∃ crit : LevelField ι n L N m → LevelField ι n L N (m + 1),
-        IsStepCritical L N r ε ε₀ m 0 crit := by
-  filter_upwards [eventually_contourBarycenter_contourGaugeFix (ι := ι) (n := n) (L := L)
-    (N := towerSize L N m)] with r hr
-  filter_upwards [hr] with ε hc
-  classical
-  refine ⟨fun W ↦ if h : ∃ U : LevelField ι n L N (m + 1 + 0),
-      IsMinimalConfiguration levelWilsonAction
-        (fun U ↦ torusSpecialUnitaryBlockAverageMap L (towerSize L N m)
-          (levelAverage L N (m + 1) 0 U))
-        (levelSmallFieldSet L N ε₀ (0 + 1)) W U
-    then contourGaugeFix L (towerSize L N m) r ε h.choose else 1, fun W hW ↦ ?_⟩
-  refine ⟨contourGaugeFix L (towerSize L N m) r ε hW.choose,
-    (isMinimalConfiguration_levelAverage_zero_iff _ _).2
-      (isMinimalConfiguration_contourGaugeFix
-        ((isMinimalConfiguration_levelAverage_zero_iff _ _).1 hW.choose_spec)),
-    (dite_eq_left (t := fun h ↦ contourGaugeFix L (towerSize L N m) r ε h.choose)
-      (e := fun _ ↦ (1 : LevelField ι n L N (m + 1))) hW).symm, fun x hx ↦ ?_⟩
-  exact (congrArg (fun V : LevelField ι n L N (m + 1) ↦ levelContourVariable L N r ε m V x = 1)
-    (dite_eq_left hW)).mpr (hc _ x hx)
 
 /-- **The critical configurations of the first step near the flat field** (J2 at `k = 0`): for
 all small `r`, `ε`, every choice of critical configurations (CMP 109 (2.2)–(2.3)) is, at the
@@ -595,7 +682,7 @@ theorem eventually_isStepCritical_zero [Nonempty n] (ho : o.Nodup) (ho' : ∀ μ
           ((fun X c ↦ expI (X c)) '' Set.pi univ fun _ ↦
             ball (0 : Matrix.tracelessSelfAdjoint n) δ : Set (LevelField ι n L N m)) := by
   filter_upwards [eventually_isStepCritical_zero_eq (n := n) (L := L) (N := N) ho ho' hε₀ hε₀' m,
-    eventually_exists_isStepCritical_zero (ι := ι) (n := n) (L := L) (N := N) ε₀ m,
+    eventually_exists_isStepCritical (ι := ι) (n := n) (L := L) (N := N) ε₀ m 0,
     eventually_exists_measurable_contourGaugeFix_selectedBackground (ι := ι) (n := n) (L := L)
       (N := towerSize L N m) ho ho'] with r h1 h2 h3
   filter_upwards [h1, h2, h3] with ε ⟨δ₁, hδ₁, hu⟩ hex hm
