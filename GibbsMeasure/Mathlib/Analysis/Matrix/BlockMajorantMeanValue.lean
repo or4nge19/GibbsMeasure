@@ -26,9 +26,10 @@ phases chosen at the increment, to which the mean value inequality applies
   `‖F 1 - F 0‖_w ≤ K` for the block majorant norm (`Matrix.blockMajorantNorm`).
 
 For a curve `G : ℂ → Matrix m n ℂ` differentiable at the real points of `[0, 1]` the same holds
-along the real segment (`Matrix.blockMajorantNorm_sub_le_of_hasDerivAt_ofReal`,
+for `G T - G 0`, `T ∈ [0, 1]` (`Matrix.blockMajorantNorm_sub_le_of_hasDerivAt_ofReal`,
 `Matrix.sum_sum_blockMajorant_sub_le_of_hasDerivAt_ofReal`), through
-`Matrix.hasDerivWithinAt_apply_ofReal` and `HasDerivAt.comp_ofReal`.
+`Matrix.hasDerivWithinAt_apply_ofReal`, `HasDerivAt.comp_ofReal` and the rescaled curve
+`u ↦ G (T u)` (`Matrix.hasDerivAt_comp_ofReal_mul`).
 
 These are the segment integrations of [TP1] §7.2 (the bounds for `F_*(A + A₁) - F_*(A)` and for
 `D_*(A + B) - D_*(A)`).
@@ -222,27 +223,59 @@ theorem hasDerivWithinAt_apply_ofReal [Finite m] [Finite n] {G : ℂ → Matrix 
   exact (HasDerivAt.comp_ofReal (e := fun s ↦ G s a b)
     (hasDerivAt_pi.1 (hasDerivAt_pi.1 (hG t ht) a) b)).hasDerivWithinAt
 
+omit [Fintype m] [Fintype n] in
+/-- A complex curve of matrices along the real segment `[0, T] ⊆ [0, 1]`, rescaled to `[0, 1]`:
+`u ↦ G (T u)` has derivative `T G' (T t)` at the real points of `[0, 1]`. -/
+theorem hasDerivAt_comp_ofReal_mul [Finite m] [Finite n] {G : ℂ → Matrix m n ℂ}
+    {G' : ℝ → Matrix m n ℂ} (hG : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt G (G' t) (t : ℂ)) {T : ℝ}
+    (hT : T ∈ Icc (0 : ℝ) 1) :
+    ∀ t ∈ Icc (0 : ℝ) 1,
+      HasDerivAt (fun u : ℂ ↦ G (T * u)) ((T : ℂ) • G' (T * t)) (t : ℂ) := fun t ht ↦ by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  have h1 := hG (T * t) ⟨mul_nonneg hT.1 ht.1, (mul_le_of_le_one_left ht.1 hT.2).trans ht.2⟩
+  rw [Complex.ofReal_mul] at h1
+  have h2 : HasDerivAt (fun u : ℂ ↦ (T : ℂ) * u) (T : ℂ) (t : ℂ) := by
+    simpa using (hasDerivAt_id (t : ℂ)).const_mul (T : ℂ)
+  refine hasDerivAt_pi.2 fun a ↦ hasDerivAt_pi.2 fun b ↦ ?_
+  have h3 := (hasDerivAt_pi.1 (hasDerivAt_pi.1 h1 a) b).comp (t : ℂ) h2
+  rw [mul_comm] at h3
+  exact h3
+
 /-- **Mean value bound for the block majorant norm along a real segment** of a complex curve:
-`‖G' t‖_w ≤ K` on `[0, 1)` gives `‖G 1 - G 0‖_w ≤ K`. -/
+`‖G' t‖_w ≤ K` on `[0, 1)` gives `‖G T - G 0‖_w ≤ K` for `T ∈ [0, 1]`. -/
 theorem blockMajorantNorm_sub_le_of_hasDerivAt_ofReal [Fintype Y] {w : Y → Y → ℝ≥0}
     (p : m → Y) (q : n → Y) {G : ℂ → Matrix m n ℂ} {G' : ℝ → Matrix m n ℂ}
     (hG : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt G (G' t) (t : ℂ)) {K : ℝ} (hK0 : 0 ≤ K)
-    (hK : ∀ t ∈ Ico (0 : ℝ) 1, (blockMajorantNorm w p q (G' t) : ℝ) ≤ K) :
-    (blockMajorantNorm w p q (G 1 - G 0) : ℝ) ≤ K := by
+    (hK : ∀ t ∈ Ico (0 : ℝ) 1, (blockMajorantNorm w p q (G' t) : ℝ) ≤ K) {T : ℝ}
+    (hT : T ∈ Icc (0 : ℝ) 1) :
+    (blockMajorantNorm w p q (G T - G 0) : ℝ) ≤ K := by
+  have hTn : ‖(T : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hT.1]; exact hT.2
   have h := blockMajorantNorm_sub_le_of_hasDerivWithinAt (w := w) p q
-    (F := fun t : ℝ ↦ G t) (hasDerivWithinAt_apply_ofReal hG) hK0 hK
-  simpa only [Complex.ofReal_one, Complex.ofReal_zero] using h
+    (F := fun t : ℝ ↦ G (T * t)) (hasDerivWithinAt_apply_ofReal (hasDerivAt_comp_ofReal_mul hG hT))
+    hK0 fun t ht ↦ (NNReal.coe_le_coe.2 (blockMajorantNorm_smul_le hTn _)).trans
+      (hK _ ⟨mul_nonneg hT.1 ht.1, (mul_le_of_le_one_left ht.1 hT.2).trans_lt ht.2⟩)
+  simpa only [Complex.ofReal_one, Complex.ofReal_zero, mul_one, mul_zero] using h
 
 /-- **Mean value bound for the total of the block majorant along a real segment** of a complex
-curve: `∑_{y, y'} |G' t|(y, y') ≤ K` on `[0, 1)` gives `∑_{y, y'} |G 1 - G 0|(y, y') ≤ K`. -/
+curve: `∑_{y, y'} |G' t|(y, y') ≤ K` on `[0, 1)` gives `∑_{y, y'} |G T - G 0|(y, y') ≤ K` for
+`T ∈ [0, 1]`. -/
 theorem sum_sum_blockMajorant_sub_le_of_hasDerivAt_ofReal [Fintype Y] (p : m → Y)
     (q : n → Y) {G : ℂ → Matrix m n ℂ} {G' : ℝ → Matrix m n ℂ}
     (hG : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt G (G' t) (t : ℂ)) {K : ℝ}
-    (hK : ∀ t ∈ Ico (0 : ℝ) 1, ∑ y, ∑ y', blockMajorant p q (G' t) y y' ≤ K) :
-    ∑ y, ∑ y', blockMajorant p q (G 1 - G 0) y y' ≤ K := by
+    (hK : ∀ t ∈ Ico (0 : ℝ) 1, ∑ y, ∑ y', blockMajorant p q (G' t) y y' ≤ K) {T : ℝ}
+    (hT : T ∈ Icc (0 : ℝ) 1) :
+    ∑ y, ∑ y', blockMajorant p q (G T - G 0) y y' ≤ K := by
+  have hTn : ‖(T : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hT.1]; exact hT.2
   have h := sum_sum_mul_blockMajorant_sub_le_of_hasDerivWithinAt p q
-    (F := fun t : ℝ ↦ G t) (hasDerivWithinAt_apply_ofReal hG) (fun _ _ ↦ 1)
-    (fun _ _ ↦ zero_le_one) (K := K) (fun t ht ↦ by simpa only [one_mul] using hK t ht)
-  simpa only [one_mul, Complex.ofReal_one, Complex.ofReal_zero] using h
+    (F := fun t : ℝ ↦ G (T * t)) (hasDerivWithinAt_apply_ofReal (hasDerivAt_comp_ofReal_mul hG hT))
+    (fun _ _ ↦ 1) (fun _ _ ↦ zero_le_one) (K := K) fun t ht ↦ by
+      simp only [one_mul]
+      exact (sum_sum_blockMajorant_smul_le p q _ _).trans ((mul_le_of_le_one_left
+        (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _) hTn).trans
+        (hK _ ⟨mul_nonneg hT.1 ht.1, (mul_le_of_le_one_left ht.1 hT.2).trans_lt ht.2⟩))
+  simpa only [one_mul, Complex.ofReal_one, Complex.ofReal_zero, mul_one, mul_zero] using h
 
 end Matrix

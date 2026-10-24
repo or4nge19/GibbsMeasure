@@ -623,6 +623,36 @@ theorem sum_blockMajorant_le_blockMajorantNorm' (hw : ∀ y y', 1 ≤ w y y') (A
     _ ≤ blockMajorantNorm w p q A := by
         exact_mod_cast (sum_le_weightedColNorm y').trans (le_max_right _ _)
 
+omit [Fintype l] in
+/-- **A block-diagonal majorant bounds the norm**: if `|A|(y, y') ≤ c [y = y']` and the diagonal
+weights are at most one, then `‖A‖_w ≤ c`. -/
+theorem blockMajorantNorm_le_of_diag (hwd : ∀ y, w y y ≤ 1) {c : ℝ} (hc : 0 ≤ c)
+    {A : Matrix m n R} (h : ∀ y y', blockMajorant p q A y y' ≤ c * (if y = y' then 1 else 0)) :
+    (blockMajorantNorm w p q A : ℝ) ≤ c := by
+  have hdiag : ∀ y y', (w y y' : ℝ) * ‖(of (blockMajorant p q A)) y y'‖ ≤
+      c * (if y = y' then 1 else 0) := fun y y' ↦ by
+    rw [of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+    by_cases hy : y = y'
+    · subst hy
+      rw [ite_eq_left rfl, mul_one]
+      have h1 := h y y
+      rw [ite_eq_left rfl, mul_one] at h1
+      exact (mul_le_of_le_one_left (blockMajorant_nonneg _ _ _ _ _)
+        (by exact_mod_cast hwd y)).trans h1
+    · have h1 := h y y'
+      rw [ite_eq_right hy, mul_zero] at h1 ⊢
+      rw [le_antisymm h1 (blockMajorant_nonneg _ _ _ _ _), mul_zero]
+  rw [blockMajorantNorm, ← Real.coe_toNNReal c hc, NNReal.coe_le_coe, weightedSchurNorm_le_iff]
+  refine ⟨weightedRowNorm_le_iff.2 fun y ↦ ?_, weightedColNorm_le_iff.2 fun y' ↦ ?_⟩
+  · rw [← NNReal.coe_le_coe, Real.coe_toNNReal c hc, NNReal.coe_sum]
+    push_cast
+    refine (sum_le_sum fun y' _ ↦ hdiag y y').trans (le_of_eq ?_)
+    rw [← mul_sum, sum_ite_eq univ y, ite_eq_left (mem_univ _), mul_one]
+  · rw [← NNReal.coe_le_coe, Real.coe_toNNReal c hc, NNReal.coe_sum]
+    push_cast
+    refine (sum_le_sum fun y _ ↦ hdiag y y').trans (le_of_eq ?_)
+    rw [← mul_sum, sum_ite_eq' univ y', ite_eq_left (mem_univ _), mul_one]
+
 end Seminormed
 
 section Ring

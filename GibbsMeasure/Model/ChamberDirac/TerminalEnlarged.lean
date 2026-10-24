@@ -37,11 +37,11 @@ majorant; [TP1]'s `‖·‖_{γ^F/2}` for `w = e^{(γ^F/2) d}`):
 `Mathlib/Analysis/Matrix/BlockMajorantMeanValue`:
 
 * `isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_le_of_segment`:
-  `‖F(1) - F(0)‖_w ≤ 146 ε` from `‖F_B‖_w ≤ 146 ε` on the segment, hence
-  (interacting-enlarged-inverse) at the end point;
+  `‖F(T) - F(0)‖_w ≤ 146 ε` for `T ∈ [0, 1]` from `‖F_B‖_w ≤ 146 ε` on the segment, hence
+  (interacting-enlarged-inverse) at every point of the segment;
 * `blockMajorantNorm_terminalCoarseMaps_sub_le_of_segment`,
   `sum_sum_blockMajorant_terminalCoarseMaps_sub_le_of_segment`: the same two bounds `C_K' ε` and
-  `C_K' ε |P_B|` for `D(1) - D(0)`.
+  `C_K' ε |P_B|` for `D(T) - D(0)`.
 
 The Gaussian and complex covariance bounds of [TP1] §7.2 are not proved here.
 
@@ -354,8 +354,8 @@ theorem sum_sum_blockMajorant_terminalCoarseMapsDeriv_le (hw1 : ∀ y y', 1 ≤ 
 omit [DecidableEq κ] in
 /-- **[TP1] (interacting-enlarged-inverse) along a segment**: if along the real segment of a curve
 `s ↦ (R, Q, Q')` the derivative of the fine operator has `‖F_B‖_w ≤ 146 ε`, then
-`‖F(1) - F(0)‖_w ≤ 146 ε` (`Matrix.blockMajorantNorm_sub_le_of_hasDerivAt_ofReal`); hence if
-`‖S(0)‖_w ≤ 𝒮` and `146 ε 𝒮 ≤ 1/2`, `F(1)` is invertible with `‖S(1)‖_w ≤ 2 𝒮`. -/
+`‖F(T) - F(0)‖_w ≤ 146 ε` for `T ∈ [0, 1]` (`Matrix.blockMajorantNorm_sub_le_of_hasDerivAt_ofReal`);
+hence if `‖S(0)‖_w ≤ 𝒮` and `146 ε 𝒮 ≤ 1/2`, `F(T)` is invertible with `‖S(T)‖_w ≤ 2 𝒮`. -/
 theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_le_of_segment
     (hw1 : ∀ y y', 1 ≤ w y y') (hwd : ∀ y, w y y ≤ 1) (hw : ∀ i j k, w i k ≤ w i j * w j k)
     {R : ℂ → Matrix ι ι ℂ} {Q : ℂ → Matrix κ ι ℂ} {Q' : ℂ → Matrix ι κ ℂ}
@@ -368,16 +368,16 @@ theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_le_of_segment
       (terminalFineMapsDeriv b (Q t) (Q' t) (R₁ t) (Q₁ t) (Q'₁ t)) : ℝ) ≤ 146 * ε)
     (hF : IsUnit (terminalFineMaps (R 0) (Q 0) (Q' 0) b).det)
     (hS : blockMajorantNorm w π π (terminalPropagatorMaps (R 0) (Q 0) (Q' 0) b) ≤ 𝒮)
-    (hsmall : 146 * ε * 𝒮 ≤ 1 / 2) :
-    IsUnit (terminalFineMaps (R 1) (Q 1) (Q' 1) b).det ∧
-      blockMajorantNorm w π π (terminalPropagatorMaps (R 1) (Q 1) (Q' 1) b) ≤ 2 * 𝒮 := by
+    (hsmall : 146 * ε * 𝒮 ≤ 1 / 2) {T : ℝ} (hT : T ∈ Set.Icc (0 : ℝ) 1) :
+    IsUnit (terminalFineMaps (R T) (Q T) (Q' T) b).det ∧
+      blockMajorantNorm w π π (terminalPropagatorMaps (R T) (Q T) (Q' T) b) ≤ 2 * 𝒮 := by
   have hdiff := blockMajorantNorm_sub_le_of_hasDerivAt_ofReal (w := w) π π
     (G := fun s ↦ terminalFineMaps (R s) (Q s) (Q' s) b)
     (fun t ht ↦ hasDerivAt_terminalFineMaps (b := b) (hR t ht) (hQ t ht) (hQ' t ht))
-    (by positivity) hFB
+    (by positivity) hFB hT
   refine isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_le π hw1 hwd hw hF hS ?_
   rw [← NNReal.coe_le_coe, NNReal.coe_mul]
-  calc (blockMajorantNorm w π π (terminalFineMaps (R 1) (Q 1) (Q' 1) b -
+  calc (blockMajorantNorm w π π (terminalFineMaps (R T) (Q T) (Q' T) b -
         terminalFineMaps (R 0) (Q 0) (Q' 0) b) : ℝ) * 𝒮 ≤ 146 * ε * 𝒮 :=
       mul_le_mul_of_nonneg_right hdiff (NNReal.coe_nonneg _)
     _ ≤ _ := by push_cast; exact hsmall
@@ -385,7 +385,7 @@ theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_le_of_segment
 /-- **[TP1] (interacting-enlarged-derivative) along a segment, the norm**: if along the real
 segment the fine operator stays invertible and the hypotheses of
 `blockMajorantNorm_terminalCoarseMapsDeriv_le` hold, then
-`‖D(1) - D(0)‖_w ≤ 1328 𝒮² ε = C_K' ε`. -/
+`‖D(T) - D(0)‖_w ≤ 1328 𝒮² ε = C_K' ε` for `T ∈ [0, 1]`. -/
 theorem blockMajorantNorm_terminalCoarseMaps_sub_le_of_segment
     (hw : ∀ i j k, w i k ≤ w i j * w j k)
     {R : ℂ → Matrix ι ι ℂ} {Q : ℂ → Matrix κ ι ℂ} {Q' : ℂ → Matrix ι κ ℂ}
@@ -402,18 +402,19 @@ theorem blockMajorantNorm_terminalCoarseMaps_sub_le_of_segment
     (hQn : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm w π' π (Q t) : ℝ) ≤ 3 / 2)
     (hQ'n : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm w π π' (Q' t) : ℝ) ≤ 3 / 2)
     (hQ₁n : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm w π' π (Q₁ t) : ℝ) ≤ 9 / 4 * ε)
-    (hQ'₁n : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm w π π' (Q'₁ t) : ℝ) ≤ 9 / 4 * ε) :
-    (blockMajorantNorm w π' π' (terminalCoarseMaps (R 1) (Q 1) (Q' 1) b -
+    (hQ'₁n : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm w π π' (Q'₁ t) : ℝ) ≤ 9 / 4 * ε)
+    {T : ℝ} (hT : T ∈ Set.Icc (0 : ℝ) 1) :
+    (blockMajorantNorm w π' π' (terminalCoarseMaps (R T) (Q T) (Q' T) b -
       terminalCoarseMaps (R 0) (Q 0) (Q' 0) b) : ℝ) ≤ 1328 * 𝒮 ^ 2 * ε :=
   blockMajorantNorm_sub_le_of_hasDerivAt_ofReal (w := w) π' π'
     (G := fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b)
     (fun t ht ↦ hasDerivAt_terminalCoarseMaps (b := b) (hR t ht) (hQ t ht) (hQ' t ht) (hF t ht))
-    (by positivity) fun t ht ↦ blockMajorantNorm_terminalCoarseMapsDeriv_le π π' hw hb0 hb1 h𝒮
-      hε (hS t ht) (hFB t ht) (hQn t ht) (hQ'n t ht) (hQ₁n t ht) (hQ'₁n t ht)
+    (by positivity) (fun t ht ↦ blockMajorantNorm_terminalCoarseMapsDeriv_le π π' hw hb0 hb1 h𝒮
+      hε (hS t ht) (hFB t ht) (hQn t ht) (hQ'n t ht) (hQ₁n t ht) (hQ'₁n t ht)) hT
 
 /-- **[TP1] (interacting-enlarged-derivative) along a segment, the total sum**: under the
 hypotheses of `sum_sum_blockMajorant_terminalCoarseMapsDeriv_le` along the real segment,
-`∑_{y, y'} |D(1) - D(0)|(y, y') ≤ 1328 𝒮² ε |P_B|`. -/
+`∑_{y, y'} |D(T) - D(0)|(y, y') ≤ 1328 𝒮² ε |P_B|` for `T ∈ [0, 1]`. -/
 theorem sum_sum_blockMajorant_terminalCoarseMaps_sub_le_of_segment
     (hw1 : ∀ y y', 1 ≤ w y y') (hw : ∀ i j k, w i k ≤ w i j * w j k)
     {R : ℂ → Matrix ι ι ℂ} {Q : ℂ → Matrix κ ι ℂ} {Q' : ℂ → Matrix ι κ ℂ}
@@ -431,14 +432,14 @@ theorem sum_sum_blockMajorant_terminalCoarseMaps_sub_le_of_segment
       (terminalFineMapsDeriv b (Q t) (Q' t) (R₁ t) (Q₁ t) (Q'₁ t)) z z' ≤ 146 * ε * #P)
     (hQ₁ : ∀ t ∈ Set.Ico (0 : ℝ) 1, ∑ y, ∑ z, blockMajorant π' π (Q₁ t) y z ≤ 9 / 4 * ε * #P)
     (hQ'₁ : ∀ t ∈ Set.Ico (0 : ℝ) 1, ∑ z, ∑ y, blockMajorant π π' (Q'₁ t) z y ≤
-      9 / 4 * ε * #P) :
-    ∑ y, ∑ y', blockMajorant π' π' (terminalCoarseMaps (R 1) (Q 1) (Q' 1) b -
+      9 / 4 * ε * #P) {T : ℝ} (hT : T ∈ Set.Icc (0 : ℝ) 1) :
+    ∑ y, ∑ y', blockMajorant π' π' (terminalCoarseMaps (R T) (Q T) (Q' T) b -
       terminalCoarseMaps (R 0) (Q 0) (Q' 0) b) y y' ≤ 1328 * 𝒮 ^ 2 * ε * #P :=
   sum_sum_blockMajorant_sub_le_of_hasDerivAt_ofReal π' π'
     (G := fun s ↦ terminalCoarseMaps (R s) (Q s) (Q' s) b)
     (fun t ht ↦ hasDerivAt_terminalCoarseMaps (b := b) (hR t ht) (hQ t ht) (hQ' t ht) (hF t ht))
-    fun t ht ↦ sum_sum_blockMajorant_terminalCoarseMapsDeriv_le π π' hw1 hw hb0 hb1 h𝒮 hε
-      (hS t ht) (hQn t ht) (hQ'n t ht) (hFB t ht) (hQ₁ t ht) (hQ'₁ t ht)
+    (fun t ht ↦ sum_sum_blockMajorant_terminalCoarseMapsDeriv_le π π' hw1 hw hb0 hb1 h𝒮 hε
+      (hS t ht) (hQn t ht) (hQ'n t ht) (hFB t ht) (hQ₁ t ht) (hQ'₁ t ht)) hT
 
 end Enlarged
 
