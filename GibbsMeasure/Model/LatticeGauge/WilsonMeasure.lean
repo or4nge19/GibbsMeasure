@@ -14,13 +14,14 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # The Gibbs measure of a plaquette action on a finite lattice
 
-On a lattice with finitely many sites `X`, directions `ι` and unit steps `e : ι → X`, a finite set
-`P` of plaquettes and a plaquette action `φ : G → ℝ`, the gauge field `U : LatticeLink X ι → G` has
-the weight `e^{-∑_{p ∈ P} φ(U_p)}` (`wilsonWeight`), `U_p` the holonomy of `p`; normalised against
-the product of a prior `ν` on the links it is a probability (`wilsonMeasure`,
+On a lattice with finitely many links (sites `X`, directions `ι`, unit steps `e : ι → X`), a finite
+set `P` of plaquettes and a plaquette action `φ : G → ℝ`, the gauge field `U : LatticeLink X ι → G`
+has the weight `e^{-∑_{p ∈ P} φ(U_p)}` (`wilsonWeight`), `U_p` the holonomy of `p`; normalised
+against the product of a prior `ν` on the links it is a probability (`wilsonMeasure`,
 `isProbabilityMeasure_wilsonMeasure`) when `φ` is measurable and bounded. The Wilson action is
-`φ = β (n - Re tr ρ)`; the sites may be any finite lattice (the cubic tori `(ℤ/N)ᵈ`, `(ℤ/2N)^{d+1}`)
-and `P` any set of plaquettes (all of them, or those of a region).
+`φ = β (n - Re tr ρ)`; the sites may be any lattice with finitely many links, the `Fintype`
+instance on the links being arbitrary (the cubic tori `(ℤ/N)ᵈ`, `(ℤ/2N)^{d+1}`), and `P` any set of
+plaquettes (all of them, or those of a region).
 
 * `wilsonMeasure_add_const`: an additive constant in `φ` does not change the measure, so
   `e^{-β ∑ (n - Re tr ρ)}` and `e^{β ∑ Re tr ρ}` define the same measure.
@@ -75,7 +76,7 @@ theorem measurable_wilsonWeight [MeasurableSpace G] [MeasurableMul₂ G] [Measur
   Real.measurable_exp.comp (Finset.measurable_sum _ fun p _ ↦
     hφ.comp (measurable_plaquetteHolonomy e p)).neg
 
-variable [Fintype X] [Fintype ι] [MeasurableSpace G]
+variable [Fintype (LatticeLink X ι)] [MeasurableSpace G]
 
 /-- **The partition function** `Z = ∫ e^{-∑_{p ∈ P} φ(U_p)}` against the product prior. -/
 def wilsonPartition (ν : Measure G) (e : ι → X) (φ : G → ℝ)

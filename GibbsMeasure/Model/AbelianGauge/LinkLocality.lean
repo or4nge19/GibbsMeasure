@@ -49,7 +49,14 @@ plane `j` and the temporal links from `j` to `j + 1`, i.e. the links based in pl
   step): the `2n + 2` upward maps of the thick layer `h` remove all its fields, create no field
   outside the allowed planes `W ∋ h, h + 1`, and read no link outside `Λ ⊇ {b | H b = h}`;
   `exists_chamberFunctional_thinLayer_down_eq`, `exists_chamberFunctional_thickLayer_down_eq`: the
-  downward maps, for the elimination of the highest plane.
+  downward maps, for the elimination of the highest plane;
+  `exists_chamberFunctional_thinLayers_up_eq` iterates the upward maps.
+* `downward_matching_below`, `exists_chamberFunctional_thinLayer_down_eq_of_below`,
+  `exists_chamberFunctional_thinLayers_down_eq_of_below`: the downward maps of the plane `h` keep
+  the fields of the plane `h - 1` in its last thin layer;
+  `exists_chamberFunctional_twoLayer_eq` ([LP1, proof of thm:diag-polynomial-reduction], the
+  final thin-layer recursions): an integrand over two planes `h, h + 1` becomes, exactly, an
+  integrand over the last thin layer of `h` and the first thin layer of `h + 1`.
 
 The photon side of the step (the contour shift and the cancellation of the plane exponent) is
 `AbelianGauge.chamberFunctional_outer` (`Model/AbelianGauge/OuterPlane`) and
@@ -445,6 +452,93 @@ theorem downward_matching_mem
       exact .inr (mem_of_siteLayer_eq_sub hN' hW hW' hx hs2
         (by rw [hv2]; split_ifs at hv1 <;> omega) le_rfl)
 
+/-- **The plane below is reached only at its last thin layer**: if `z` lies `k ∈ {1, 2}` layers
+below a site `x` of the plane `h` outside its first thin layer, then `z` lies below `x` in the plane
+`h`, or in the last thin layer of the plane below. -/
+theorem below_of_siteLayer_eq_sub {h : ZMod N} {x z : X × SignedPerm (Fin (n + 1))}
+    (hx : H x.1 = h) {k : ℕ} (hs : siteLayer H μ z + k = siteLayer H μ x)
+    (ht : (thinLayer μ (inr z.2) : ℕ) + k = thinLayer μ (inr x.2) ∨
+      (thinLayer μ (inr z.2) : ℕ) + k = thinLayer μ (inr x.2) + (2 * n + 2)) (hk : 1 ≤ k)
+    (hk2 : k ≤ 2) (hx1 : 1 ≤ (thinLayer μ (inr x.2) : ℕ)) :
+    (H z.1 = h ∧ (thinLayer μ (inr z.2) : ℕ) + 1 ≤ thinLayer μ (inr x.2)) ∨
+      (H z.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧ (thinLayer μ (inr z.2) : ℕ) = 2 * n + 1) := by
+  have hlt := (thinLayer μ (inr z.2)).isLt
+  simp only [siteLayer] at hs
+  rcases ht with ht | ht
+  · have hc : ((thinLayer μ (inr z.2) : ℕ) : ZMod N) + (k : ZMod N) =
+        ((thinLayer μ (inr x.2) : ℕ) : ZMod N) := by
+      rw [← Nat.cast_add, ht]
+    exact .inl ⟨by rw [← hx]; linear_combination hs - hc, by omega⟩
+  · have hc : ((thinLayer μ (inr z.2) : ℕ) : ZMod N) + (k : ZMod N) =
+        ((thinLayer μ (inr x.2) : ℕ) : ZMod N) + ((2 * n + 2 : ℕ) : ZMod N) := by
+      rw [← Nat.cast_add, ← Nat.cast_add, ht]
+    exact .inr ⟨by rw [← hx]; linear_combination hs - hc, by omega⟩
+
+/-- **The downward matching reaches the plane below only at its last thin layer**: for `x` in the
+plane `h` outside its first thin layer, its downward neighbour `x'` and every neighbour of `x'`
+other than `x` lie below `x` in the plane `h`, or in the last thin layer of the plane below. -/
+theorem downward_matching_below
+    (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N)) {h : ZMod N}
+    (x : X × SignedPerm (Fin (n + 1))) (hx : H x.1 = h)
+    (hx1 : 1 ≤ (thinLayer μ (inr x.2) : ℕ)) :
+    ((H (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).1 = h ∧
+        (thinLayer μ (inr (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2) : ℕ) +
+          1 ≤ thinLayer μ (inr x.2)) ∨
+      (H (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).1 =
+          h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+        (thinLayer μ (inr (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))).2) : ℕ) =
+          2 * n + 1)) ∧
+      ∀ i, chamberNeighbor p (chamberNeighbor p x (downwardType (thinLayer μ (inr x.2)))) i = x ∨
+        (H (chamberNeighbor p (chamberNeighbor p x
+            (downwardType (thinLayer μ (inr x.2)))) i).1 = h ∧
+          (thinLayer μ (inr (chamberNeighbor p (chamberNeighbor p x
+            (downwardType (thinLayer μ (inr x.2)))) i).2) : ℕ) + 1 ≤ thinLayer μ (inr x.2)) ∨
+        (H (chamberNeighbor p (chamberNeighbor p x
+            (downwardType (thinLayer μ (inr x.2)))) i).1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+          (thinLayer μ (inr (chamberNeighbor p (chamberNeighbor p x
+            (downwardType (thinLayer μ (inr x.2)))) i).2) : ℕ) = 2 * n + 1) := by
+  set m := chamberNeighbor p x (downwardType (thinLayer μ (inr x.2))) with hm
+  have hlt := (thinLayer μ (inr x.2)).isLt
+  have hs1 : siteLayer H μ m + ((1 : ℕ) : ZMod N) = siteLayer H μ x := by
+    rw [Nat.cast_one, hm, siteLayer_chamberNeighbor_downwardType hH x]
+    ring
+  have ht1 : thinLayer μ (inr m.2) = thinLayer μ (inr x.2) - 1 :=
+    thinLayer_mul_wallReflection_downwardType μ (inr x.2)
+  have hv1 : (thinLayer μ (inr m.2) : ℕ) = if (thinLayer μ (inr x.2) : ℕ) = 0 then 2 * n + 1
+      else (thinLayer μ (inr x.2) : ℕ) - 1 := by
+    rw [ht1, Fin.coe_sub_one]
+    simp only [Fin.ext_iff, Fin.val_zero]
+  refine ⟨below_of_siteLayer_eq_sub hx hs1 (by split_ifs at hv1 <;> omega) le_rfl (by norm_num)
+    hx1, fun i ↦ ?_⟩
+  have hltm := (thinLayer μ (inr m.2)).isLt
+  by_cases hd : i = downwardType (thinLayer μ (inr m.2))
+  · subst hd
+    have hs2 : siteLayer H μ (chamberNeighbor p m (downwardType (thinLayer μ (inr m.2)))) +
+        ((2 : ℕ) : ZMod N) = siteLayer H μ x := by
+      rw [siteLayer_chamberNeighbor_downwardType hH m, ← hs1]
+      push_cast
+      ring
+    have hv2 : (thinLayer μ (inr (chamberNeighbor p m
+        (downwardType (thinLayer μ (inr m.2)))).2) : ℕ) =
+        if (thinLayer μ (inr m.2) : ℕ) = 0 then 2 * n + 1
+          else (thinLayer μ (inr m.2) : ℕ) - 1 := by
+      rw [show thinLayer μ (inr (chamberNeighbor p m (downwardType (thinLayer μ (inr m.2)))).2) =
+        thinLayer μ (inr m.2) - 1 from thinLayer_mul_wallReflection_downwardType μ (inr m.2),
+        Fin.coe_sub_one]
+      simp only [Fin.ext_iff, Fin.val_zero]
+    exact .inr (below_of_siteLayer_eq_sub hx hs2
+      (by split_ifs at hv1 hv2 <;> omega) (by norm_num) le_rfl hx1)
+  · by_cases hu : i = upwardType (thinLayer μ (inr m.2))
+    · left
+      rw [hu, ht1, upwardType_sub_one, hm, chamberNeighbor_chamberNeighbor]
+    · have hs2 : siteLayer H μ (chamberNeighbor p m i) + ((1 : ℕ) : ZMod N) =
+          siteLayer H μ x := by
+        rw [siteLayer_chamberNeighbor hH, ite_eq_right hu, ite_eq_right hd, add_zero, hs1]
+      have hv2 : thinLayer μ (inr (chamberNeighbor p m i).2) = thinLayer μ (inr m.2) :=
+        thinLayer_mul_wallReflection_of_ne μ (inr m.2) hu hd
+      exact .inr (below_of_siteLayer_eq_sub hx hs2
+        (by rw [hv2]; split_ifs at hv1 <;> omega) le_rfl (by norm_num) hx1)
+
 end BondLink
 
 end AffineSignedPerm
@@ -816,6 +910,41 @@ theorem exists_chamberFunctional_thinLayer_up_eq
   intro q hq
   exact (Finset.mem_filter.1 hq).2
 
+/-- **The first `a` upward thin-layer maps of the thick layer `h`**: an integrand over the planes
+`W ∋ h, h + 1` has, with the same link coefficients, an equivalent integrand over `W` whose fields
+in the plane `h` lie in the thin layers `≥ a`. -/
+theorem exists_chamberFunctional_thinLayers_up_eq
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
+    (hW' : h + ((2 * n + 2 : ℕ) : ZMod N) ∈ W) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell X (Fin (n + 1)) 1, H b.site = h → b ∈ Λ)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 | H (ofLex q).1.1.1 ∈ W})) (a : ℕ) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 | H (ofLex q).1.1.1 ∈ W ∧
+          (H (ofLex q).1.1.1 = h → a ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ))}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) := by
+  induction a with
+  | zero =>
+    refine ⟨y, Algebra.adjoin_mono (Set.image_mono ?_) hy, fun _ ↦ rfl⟩
+    exact fun q hq ↦ ⟨hq, fun _ ↦ Nat.zero_le _⟩
+  | succ a ih =>
+    exact ih.elim fun y₁ hy₁ ↦ (exists_chamberFunctional_thinLayer_up_eq p M τ r h𝒜 hγ hw hρ
+      hN H μ hH hN' W h hW hW' Λ hΛ a hy₁.1).imp fun y₂ hy₂ ↦
+        ⟨hy₂.1, fun Φ ↦ (hy₁.2 Φ).trans (hy₂.2 Φ)⟩
+
 /-- **The fermion side of the lowest-plane step** ([LP1, §8.3], before
 eq:diag-lowest-plane-charge): let the integrand `y` have fields only over the planes `W` of the
 height `H` (`H (p v) = (2n + 2) v_μ`, modulo `N ≥ 3` with `2n + 2 ≠ 0`), and coefficients
@@ -847,24 +976,8 @@ theorem exists_chamberFunctional_thickLayer_eq
             mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
           chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
             mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) := by
-  have key (a : ℕ) : ∃ y' ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
-      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
-        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 | H (ofLex q).1.1.1 ∈ W ∧
-          (H (ofLex q).1.1.1 = h → a ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ))}),
-      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
-        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
-            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
-          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
-            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) := by
-    induction a with
-    | zero =>
-      refine ⟨y, Algebra.adjoin_mono (Set.image_mono ?_) hy, fun _ ↦ rfl⟩
-      exact fun q hq ↦ ⟨hq, fun _ ↦ Nat.zero_le _⟩
-    | succ a ih =>
-      exact ih.elim fun y₁ hy₁ ↦ (exists_chamberFunctional_thinLayer_up_eq p M τ r h𝒜 hγ hw hρ
-        hN H μ hH hN' W h hW hW' Λ hΛ a hy₁.1).imp fun y₂ hy₂ ↦
-          ⟨hy₂.1, fun Φ ↦ (hy₁.2 Φ).trans (hy₂.2 Φ)⟩
-  refine (key (2 * n + 2)).imp fun y' hy' ↦ ⟨Algebra.adjoin_mono (Set.image_mono ?_) hy'.1,
+  refine (exists_chamberFunctional_thinLayers_up_eq p M τ r h𝒜 hγ hw hρ hN H μ hH hN' W h hW hW'
+    Λ hΛ hy (2 * n + 2)).imp fun y' hy' ↦ ⟨Algebra.adjoin_mono (Set.image_mono ?_) hy'.1,
     hy'.2⟩
   intro q hq
   refine ⟨hq.1, fun h' ↦ ?_⟩
@@ -943,6 +1056,81 @@ theorem exists_chamberFunctional_thinLayer_down_eq
   intro q hq
   exact (Finset.mem_filter.1 hq).2
 
+/-- **One downward thin-layer map keeping the plane below at its last thin layer**: for `a ≥ 1`,
+an integrand whose fields lie in the thin layers `≤ a` of the plane `h` and in the last thin layer
+of the plane `h - 1` has, with the same link coefficients, an equivalent integrand whose fields lie
+in the thin layers `< a` of the plane `h` and in the last thin layer of the plane `h - 1`. -/
+theorem exists_chamberFunctional_thinLayer_down_eq_of_below
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (h : ZMod N) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
+    (a : ℕ) (ha : 1 ≤ a)
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        (H (ofLex q).1.1.1 = h ∧ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a + 1) ∨
+          (H (ofLex q).1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+            (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)})) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          (H (ofLex q).1.1.1 = h ∧ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a) ∨
+            (H (ofLex q).1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+              (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) := by
+  classical
+  have hmatch (x : X × SignedPerm (Fin (n + 1))) :=
+    siteLayer_matching_downwardType (p := p) hN hH x
+  refine (exists_chamberFunctional_layer_eq_linkSubring p M τ r h𝒜 hγ hw hρ Λ
+    (Finset.univ.filter fun z ↦ H z.1 = h ∧ (thinLayer μ (inr z.2) : ℕ) = a)
+    (Finset.univ.filter fun z ↦ (H z.1 = h ∧ (thinLayer μ (inr z.2) : ℕ) < a) ∨
+      (H z.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧ (thinLayer μ (inr z.2) : ℕ) = 2 * n + 1))
+    (Finset.disjoint_left.2 fun z hzL hzT ↦ by
+      have h1 := (Finset.mem_filter.1 hzL).2
+      rcases (Finset.mem_filter.1 hzT).2 with h2 | h2
+      · omega
+      · exact hN' (by linear_combination h1.1.symm.trans h2.1))
+    (fun x ↦ downwardType (thinLayer μ (inr x.2)))
+    (fun x _ hx ↦ (hmatch x).1 (congrArg (siteLayer H μ) hx))
+    (fun x _ ↦ (hmatch x).2.1)
+    (fun x _ i hi ↦ (hmatch x).2.2 i (congrArg (siteLayer H μ) hi))
+    (fun x hx ↦ by
+      have hxL := (Finset.mem_filter.1 hx).2
+      have hdn := downward_matching_below p hH x hxL.1 (by omega)
+      rw [hxL.2] at hdn
+      exact ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hdn.1.imp (fun h' ↦ ⟨h'.1, by omega⟩) id⟩,
+        fun i ↦ (hdn.2 i).imp_right fun hi ↦
+          Finset.mem_filter.2 ⟨Finset.mem_univ _, hi.imp (fun h' ↦ ⟨h'.1, by omega⟩) id⟩⟩)
+    (fun x hx ↦ by
+      have hxh := (Finset.mem_filter.1 hx).2.1
+      rw [bondLink_eq_linkEquiv_site]
+      rcases bondLink_downward_mem p hH x with ⟨hb, hdir⟩ | ⟨hb, hdir⟩
+      · exact hΛ _ _ (hb.trans hxh) hdir
+      · rw [hdir]
+        exact hΛ' _ (hb.trans (by rw [hxh])))
+    (Algebra.adjoin_mono (Set.image_mono fun q hq ↦ by
+      change (ofLex q).1.1 ∈ Finset.univ.filter _ ∪ Finset.univ.filter _
+      rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+      rcases hq with hq | hq
+      · by_cases hqa : (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = a
+        · exact .inl ⟨Finset.mem_univ _, hq.1, hqa⟩
+        · exact .inr ⟨Finset.mem_univ _, .inl ⟨hq.1, by omega⟩⟩
+      · exact .inr ⟨Finset.mem_univ _, .inr hq⟩) hy)).imp
+    fun y' hy' ↦ ⟨Algebra.adjoin_mono (Set.image_mono ?_) hy'.1, hy'.2⟩
+  intro q hq
+  exact (Finset.mem_filter.1 hq).2
+
 /-- **The fermion side of the highest-plane step** ([LP1, §8.3], the elimination of the highest
 plane): the `2n + 2` downward thin-layer maps of the thick layer `h` remove all its fields from an
 integrand over the planes `W ∋ h, h - 1`, add no field outside `W`, and keep the coefficients
@@ -1004,6 +1192,117 @@ theorem exists_chamberFunctional_thickLayer_down_eq
     ⟨Algebra.adjoin_mono (Set.image_mono ?_) hy'.1, hy'.2⟩
   intro q hq
   exact ⟨hq.1, fun h' ↦ by have := hq.2 h'; omega⟩
+
+/-- **The downward thin-layer maps of the thick layer `h` keeping the plane below at its last thin
+layer**: an integrand whose fields lie in the plane `h` and in the last thin layer of the plane
+`h - 1` has, for `d ≤ 2n + 1`, an equivalent integrand whose fields in the plane `h` lie in the
+thin layers `< 2n + 2 - d`, the others staying in the last thin layer of the plane `h - 1`. -/
+theorem exists_chamberFunctional_thinLayers_down_eq_of_below
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (h : ZMod N) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 | H (ofLex q).1.1.1 = h ∨
+        (H (ofLex q).1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+          (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)})) (d : ℕ) (hd : d ≤ 2 * n + 1) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          (H (ofLex q).1.1.1 = h ∧ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) + d < 2 * n + 2) ∨
+            (H (ofLex q).1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+              (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) := by
+  induction d with
+  | zero =>
+    refine ⟨y, Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy, fun _ ↦ rfl⟩
+    exact hq.imp_left fun h' ↦ ⟨h', by simp⟩
+  | succ d ih =>
+    refine (ih (by omega)).elim fun y₁ hy₁ ↦ ?_
+    have hy₁' : y₁ ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          (H (ofLex q).1.1.1 = h ∧
+            (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < (2 * n + 1 - d) + 1) ∨
+            (H (ofLex q).1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+              (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)}) := by
+      refine Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy₁.1
+      exact hq.imp_left fun h' ↦ ⟨h'.1, by omega⟩
+    refine (exists_chamberFunctional_thinLayer_down_eq_of_below p M τ r h𝒜 hγ hw hρ hN H μ hH hN'
+      h Λ hΛ hΛ' (2 * n + 1 - d) (by omega) hy₁').imp fun y₂ hy₂ ↦
+        ⟨Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy₂.1,
+          fun Φ ↦ (hy₁.2 Φ).trans (hy₂.2 Φ)⟩
+    exact hq.imp_left fun h' ↦ ⟨h'.1, by omega⟩
+
+/-- **The final thin-layer recursions** ([LP1, proof of thm:diag-polynomial-reduction]): an
+integrand over the two planes `h, h + 1`, with coefficients polynomials in links of `Λ` containing
+the links based in the plane `h` and the spatial links of the plane `h + 1`, has, with the same
+link coefficients, an equivalent integrand whose fields lie only in the last thin layer of the
+plane `h` and the first thin layer of the plane `h + 1`: the upward maps in the thin layers
+`0, …, 2n` of the plane `h`, then the downward maps in the thin layers `2n + 1, …, 1` of the plane
+`h + 1`. -/
+theorem exists_chamberFunctional_twoLayer_eq
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (h : ZMod N) (Λ : Set (CubicalCell X (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell X (Fin (n + 1)) 1, H b.site = h → b ∈ Λ)
+    (hΛ' : ∀ x ν, H x = h + ((2 * n + 2 : ℕ) : ZMod N) → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 Λ)
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        H (ofLex q).1.1.1 = h ∨ H (ofLex q).1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N)})) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          (H (ofLex q).1.1.1 = h ∧ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1) ∨
+            (H (ofLex q).1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N) ∧
+              (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 0)}),
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y)) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c •
+            mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜 Λ).subtype y')) := by
+  have hup := exists_chamberFunctional_thinLayers_up_eq p M τ r h𝒜 hγ hw hρ hN H μ hH hN'
+    {h' | h' = h ∨ h' = h + ((2 * n + 2 : ℕ) : ZMod N)} h (.inl rfl) (.inr rfl) Λ hΛ hy
+    (2 * n + 1)
+  refine hup.elim fun y₁ hy₁ ↦ ?_
+  have hy₁' : y₁ ∈ Algebra.adjoin (linkSubring p r 𝒜 Λ) ((fun q ↦ ι (linkSubring p r 𝒜 Λ)
+      (Pi.basisFun (linkSubring p r 𝒜 Λ) (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        H (ofLex q).1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N) ∨
+          (H (ofLex q).1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N) - ((2 * n + 2 : ℕ) : ZMod N) ∧
+            (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)}) := by
+    refine Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy₁.1
+    rw [add_sub_cancel_right]
+    rcases hq.1 with hq' | hq'
+    · have := hq.2 hq'
+      have := (thinLayer μ (inr (ofLex q).1.1.2)).isLt
+      exact .inr ⟨hq', by omega⟩
+    · exact .inl hq'
+  refine (exists_chamberFunctional_thinLayers_down_eq_of_below p M τ r h𝒜 hγ hw hρ hN H μ hH hN'
+    (h + ((2 * n + 2 : ℕ) : ZMod N)) Λ hΛ' (fun x hx ↦ hΛ _ ?_) hy₁' (2 * n + 1) le_rfl).imp
+    fun y₂ hy₂ ↦ ⟨Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy₂.1,
+      fun Φ ↦ (hy₁.2 Φ).trans (hy₂.2 Φ)⟩
+  · rw [add_sub_cancel_right] at hx
+    exact hx
+  · rw [add_sub_cancel_right] at hq
+    exact (hq.imp (fun h' ↦ ⟨h'.1, by omega⟩) id).symm
 
 end Layer
 

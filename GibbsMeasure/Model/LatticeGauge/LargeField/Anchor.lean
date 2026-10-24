@@ -31,7 +31,8 @@ The repair (RS1 §§5–6) charges every term to an **active anchor** `A` and le
   `norm_le_of_connector_half`): `d(A_y) ≤ d(A_F) + c_ℓ q` and
   `‖F_y‖ ≤ B e^{-ρ d(A_F)} e^{-λ q}` with `λ ≥ ρ′ c_ℓ` give `‖F_y‖ ≤ B e^{-ρ′ d(A_y)}`.
 * **An iterable weighted transition** (RS1 Lemma 5.3, `sum_mul_exp_le_of_transition`).
-* **The finite-assignment transfer** (RS1 Theorem 6.1, `norm_sum_le_of_transfer`).
+* The finite-assignment transfer (RS1 Theorem 6.1) is the carrier's `norm_sum_le_of_transfer`
+  (`GibbsMeasure.Mathlib.Analysis.Normed.Group.PaidCertificate`).
 * **Multilevel pockets on one scale** (RS8 §5.1): the common refinement of the cell maps of
   several levels represents every multilevel region exactly (`preimage_commonRefinement`); for
   nested cell maps the finest level does (`preimage_refineTo`), and the levels of the tower are
@@ -160,65 +161,6 @@ theorem sum_mul_exp_le_of_transition {U : Type*} (s : Finset U) {Ft ρ c lam dt 
     _ ≤ Ft * Real.exp (ρ * dt) * C :=
         mul_le_mul_of_nonneg_left hC (mul_nonneg hFt (Real.exp_pos _).le)
     _ = C * (Ft * Real.exp (ρ * dt)) := mul_comm _ _
-
-/-! ### The finite-assignment transfer -/
-
-/-- **The finite-assignment transfer** (RS1 Theorem 6.1, (6.5)): for elements `T_a` of a normed
-space with `‖T_a‖ ≤ C_re B₀ e^{-κ D_a} e^{-κ_m m_a}`, `D_min ≤ D_a`, `B₀ e^{-(κ/2) D_min} ≤ 1`,
-`D₊ ≤ D_a / L + C_d m_a` and the entropy bound
-`∑_a e^{-(κ/2 - κ₊/L) D_a - (κ_m - κ₊ C_d) m_a} ≤ K_ent`, one has
-`‖∑_a T_a‖ ≤ C_re K_ent e^{-κ₊ D₊}`. -/
-theorem norm_sum_le_of_transfer {E I : Type*} [SeminormedAddCommGroup E] (s : Finset I)
-    (T : I → E) (D m : I → ℝ) {L Cre B₀ κ κp κm Dmin Dp Cd Kent : ℝ} (hL : 0 < L)
-    (hCre : 0 ≤ Cre) (hB₀ : 0 ≤ B₀) (hκ : 0 ≤ κ) (hκp : 0 ≤ κp)
-    (hT : ∀ a ∈ s, ‖T a‖ ≤ Cre * B₀ * Real.exp (-κ * D a) * Real.exp (-κm * m a))
-    (hmin : ∀ a ∈ s, Dmin ≤ D a) (hB : B₀ * Real.exp (-(κ / 2) * Dmin) ≤ 1)
-    (hDp : ∀ a ∈ s, Dp ≤ D a / L + Cd * m a)
-    (hent : ∑ a ∈ s, Real.exp (-(κ / 2 - κp / L) * D a - (κm - κp * Cd) * m a) ≤ Kent) :
-    ‖∑ a ∈ s, T a‖ ≤ Cre * Kent * Real.exp (-κp * Dp) := by
-  have hterm : ∀ a ∈ s, ‖T a‖ ≤ Cre * Real.exp (-κp * Dp) *
-      Real.exp (-(κ / 2 - κp / L) * D a - (κm - κp * Cd) * m a) := by
-    intro a ha
-    have hBa : B₀ * Real.exp (-(κ / 2) * D a) ≤ 1 := by
-      refine le_trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hB₀) hB
-      have := hmin a ha
-      nlinarith
-    have hsplit : Real.exp (-κ * D a) =
-        Real.exp (-(κ / 2) * D a) * Real.exp (-(κ / 2) * D a) := by
-      rw [← Real.exp_add]; ring_nf
-    have h1 : ‖T a‖ ≤ Cre * Real.exp (-(κ / 2) * D a) * Real.exp (-κm * m a) := by
-      refine (hT a ha).trans ?_
-      rw [hsplit]
-      have he := (Real.exp_pos (-(κ / 2) * D a)).le
-      have he' := (Real.exp_pos (-κm * m a)).le
-      calc Cre * B₀ * (Real.exp (-(κ / 2) * D a) * Real.exp (-(κ / 2) * D a)) *
-            Real.exp (-κm * m a)
-          = Cre * (B₀ * Real.exp (-(κ / 2) * D a)) * Real.exp (-(κ / 2) * D a) *
-            Real.exp (-κm * m a) := by ring
-        _ ≤ Cre * 1 * Real.exp (-(κ / 2) * D a) * Real.exp (-κm * m a) := by gcongr
-        _ = Cre * Real.exp (-(κ / 2) * D a) * Real.exp (-κm * m a) := by ring
-    have h69 : κp * Dp ≤ κp / L * D a + κp * Cd * m a := by
-      have := mul_le_mul_of_nonneg_left (hDp a ha) hκp
-      have e : κp * (D a / L + Cd * m a) = κp / L * D a + κp * Cd * m a := by
-        field_simp
-      linarith
-    calc ‖T a‖ ≤ Cre * Real.exp (-(κ / 2) * D a) * Real.exp (-κm * m a) := h1
-      _ = Cre * Real.exp (-(κ / 2) * D a + -κm * m a) := by rw [Real.exp_add]; ring
-      _ ≤ Cre * Real.exp (-κp * Dp + (-(κ / 2 - κp / L) * D a - (κm - κp * Cd) * m a)) := by
-          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hCre
-          linarith
-      _ = Cre * Real.exp (-κp * Dp) *
-          Real.exp (-(κ / 2 - κp / L) * D a - (κm - κp * Cd) * m a) := by
-          rw [Real.exp_add]; ring
-  calc ‖∑ a ∈ s, T a‖ ≤ ∑ a ∈ s, ‖T a‖ := norm_sum_le _ _
-    _ ≤ ∑ a ∈ s, Cre * Real.exp (-κp * Dp) *
-          Real.exp (-(κ / 2 - κp / L) * D a - (κm - κp * Cd) * m a) := Finset.sum_le_sum hterm
-    _ = Cre * Real.exp (-κp * Dp) *
-          ∑ a ∈ s, Real.exp (-(κ / 2 - κp / L) * D a - (κm - κp * Cd) * m a) :=
-        (Finset.mul_sum _ _ _).symm
-    _ ≤ Cre * Real.exp (-κp * Dp) * Kent :=
-        mul_le_mul_of_nonneg_left hent (mul_nonneg hCre (Real.exp_pos _).le)
-    _ = Cre * Kent * Real.exp (-κp * Dp) := by ring
 
 /-! ### Multilevel pockets on one scale -/
 

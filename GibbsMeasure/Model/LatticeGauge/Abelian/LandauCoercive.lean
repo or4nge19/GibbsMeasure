@@ -7,7 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauBloch
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauFibre
-public import GibbsMeasure.Model.LatticeGauge.Abelian.LineIterate
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineCompose
 
 /-!
 # The Landau form of block means is uniformly coercive
@@ -24,8 +24,9 @@ with `a' = a ℓ^{d-4}` and `γ = landauCoercivityConst ι a > 0` depending only
 units of the fine lattice: with the lattice spacing `η = ℓ⁻¹` of the coarse units, the form
 `⟨A, B A⟩_η = η^d ∑ A B A` and the `η`-lattice operators `∂^η = η⁻¹ ∂`, `Q^η = η Q`, the
 inequality for `x = A` is `η^{2-d}` times `γ ⟨A, (1 + Δ_v^η) A⟩_η ≤ ⟨A, 𝒜_a^η A⟩_η`, uniformly in
-`ℓ` and `N`. For odd `L` the `k`-step averages are the one-step averages of side `ℓ = L^k`
-(`LatticeGauge.Abelian.iterLineAverage_eq_torusLineAverage`), so the same holds for Bałaban's
+`ℓ` and `N`. For every `L ≥ 1` the `k`-step averages are the one-step averages of side
+`ℓ = L^k` (`LatticeGauge.Abelian.iterLineAverage_eq_torusLineAverage_pow`), so the same holds for
+Bałaban's
 `k`-step Landau form on `(ℤ/L^k N)^ι`, uniformly in `k` and `N`
 (`landauCoercivityConst_mul_le_landauFormOf_iter`).
 
@@ -497,11 +498,11 @@ theorem landauCoercivityConst_mul_le_landauFormOf {a : ℝ} (ha : 0 < a)
     _ = _ := by ring
 
 /-- **The `k`-step block-mean Landau form is uniformly coercive** (T. Bałaban, CMP 95 (1984), 17,
-Proposition 1.1, (1.90), at `U = 1`, `k` steps of odd side `L`, in the units of the finest
+Proposition 1.1, (1.90), at `U = 1`, `k` steps of side `L`, in the units of the finest
 lattice): on `(ℤ/L^k N)^ι` (`torusSize L N k`) with the `k`-step straight-line average and block
 mean, `γ (L^{-2k} ‖x‖² + ⟨x, Δ_v x⟩) ≤ ⟨x, 𝒜 x⟩`, `𝒜 = ∂*∂ + ∂ R ∂* + a L^{k(d-4)} Q_k*Q_k`,
 with `γ = landauCoercivityConst ι a` independent of `k` and `N`. -/
-theorem landauCoercivityConst_mul_le_landauFormOf_iter {L : ℕ} [NeZero L] (hL : Odd L) (k : ℕ)
+theorem landauCoercivityConst_mul_le_landauFormOf_iter {L : ℕ} [NeZero L] (k : ℕ)
     {a : ℝ} (ha : 0 < a) (x : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
     landauCoercivityConst ι a * (((((L ^ k : ℕ) : ℝ)) ^ 2)⁻¹ * (x ⬝ᵥ x) +
       x ⬝ᵥ (laplacianFormOf (curlMatrix ι (torusSize L N k))
@@ -517,11 +518,11 @@ theorem landauCoercivityConst_mul_le_landauFormOf_iter {L : ℕ} [NeZero L] (hL 
   have hQ : LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusLineAverage (ι := ι) (L ^ k) N).comp
         (linkTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
-    congrArg _ (LinearMap.ext fun A ↦ iterLineAverage_eq_torusLineAverage hL k A)
+    congrArg _ (LinearMap.ext fun A ↦ iterLineAverage_eq_torusLineAverage_pow k A)
   have hQ' : LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusSiteAverage (ι := ι) (L ^ k) N).comp
         (siteTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
-    congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage hL k χ)
+    congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ)
   rw [hQ, hQ']
   have key : ∀ (M : ℕ) [NeZero M] (h : M = L ^ k * N) (x : LatticeLink (ι → ZMod M) ι → ℝ),
       landauCoercivityConst ι a * (((((L ^ k : ℕ) : ℝ)) ^ 2)⁻¹ * (x ⬝ᵥ x) +

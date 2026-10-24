@@ -16,7 +16,8 @@ Let `f` be complex analytic on the ball of radius `R` about `0` of a complex nor
 value inequality, with constants depending only on `M` and `R` (not on the dimension):
 
 * `norm_fderiv_le_of_ball_zero`: `‖f′(w)‖ ≤ 2 M / R` for `‖w‖ ≤ R / 2`;
-* `norm_fderiv_fderiv_le_of_ball_zero`: `‖f″(w)‖ ≤ 8 M / R²` for `‖w‖ ≤ R / 4`;
+* `norm_fderiv_fderiv_le_of_ball_zero`: `‖f″(w)‖ ≤ 8 M / R²` for `‖w‖ ≤ R / 4`, and at the
+  centre `norm_fderiv_fderiv_zero_apply_apply_le`: `‖f″(0) u v‖ ≤ 4 M / R²` for `‖u‖, ‖v‖ ≤ 1`;
 * `norm_fderiv_sub_fderiv_le_of_ball_zero`: `‖f′(x) - f′(y)‖ ≤ 8 M / R² ‖x - y‖` for
   `‖x‖, ‖y‖ ≤ R / 4`;
 * `norm_sub_sub_fderiv_zero_le`: `‖f x - f y - f′(0) (x - y)‖ ≤ 8 M / R² ρ ‖x - y‖` for
@@ -69,6 +70,47 @@ theorem norm_fderiv_fderiv_le_of_ball_zero (hR : 0 < R) (hf : AnalyticOnNhd ℂ 
   calc 2 * M / R * R ^ 2 = 2 * M * R := by field_simp
     _ = 8 * M * (R / 4) := by ring
     _ ≤ 8 * M * (R / 2 - ‖w‖) := by gcongr
+
+/-- **The sharp second-order Cauchy estimate at the centre**: `‖f″(0) u v‖ ≤ 4 M / R²` for
+`‖u‖, ‖v‖ ≤ 1` (two circles of radius `R / 2`, one in each direction). -/
+theorem norm_fderiv_fderiv_zero_apply_apply_le (hR : 0 < R) (hf : AnalyticOnNhd ℂ f (ball 0 R))
+    (hM : ∀ z ∈ ball (0 : E) R, ‖f z‖ ≤ M) {u v : E} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
+    ‖fderiv ℂ (fderiv ℂ f) 0 u v‖ ≤ 4 * M / R ^ 2 := by
+  have hR2 : 0 < R / 2 := half_pos hR
+  have hline : ∀ (y w : E), ‖w‖ ≤ 1 → ‖y‖ < R / 2 → ∀ l : ℂ, ‖l‖ < R / 2 →
+      y + l • w ∈ ball (0 : E) R := fun y w hw hy l hl ↦ by
+    rw [mem_ball_zero_iff]
+    calc ‖y + l • w‖ ≤ ‖y‖ + ‖l‖ * ‖w‖ := (norm_add_le _ _).trans (by rw [norm_smul])
+      _ < R / 2 + R / 2 * 1 := by
+          have := mul_le_mul_of_nonneg_left hw (norm_nonneg l)
+          nlinarith [norm_nonneg w]
+      _ = R := by ring
+  set G : E → F := fun y ↦ fderiv ℂ f y v
+  have hGd : ∀ y ∈ ball (0 : E) R, DifferentiableAt ℂ G y := fun y hy ↦
+    (ContinuousLinearMap.apply ℂ F v).differentiableAt.comp y (hf y hy).fderiv.differentiableAt
+  have hGb : ∀ y : E, ‖y‖ < R / 2 → ‖G y‖ ≤ M / (R / 2) := fun y hy ↦
+    norm_fderiv_apply_le_of_line hR2
+      (fun l hl ↦ (hf _ (hline y v hv hy l hl)).differentiableAt)
+      (fun l hl ↦ hM _ (hline y v hv hy l hl))
+  have h0 : ‖(0 : E)‖ < R / 2 := by simpa using hR2
+  have hG := norm_fderiv_apply_le_of_line (f := G) (w := 0) (v := u) hR2
+    (fun l hl ↦ hGd _ (hline 0 u hu h0 l hl))
+    (fun l hl ↦ hGb _ (by
+      have := hline 0 u hu h0 l hl
+      rw [zero_add, norm_smul]
+      calc ‖l‖ * ‖u‖ ≤ ‖l‖ * 1 := mul_le_mul_of_nonneg_left hu (norm_nonneg _)
+        _ < R / 2 := by simpa using hl))
+  have he : fderiv ℂ G 0 u = fderiv ℂ (fderiv ℂ f) 0 u v := by
+    have hd := ((hf 0 (mem_ball_self hR)).fderiv).differentiableAt
+    have := fderiv_clm_apply (c := fderiv ℂ f) (u := fun _ : E ↦ v) hd
+      (differentiableAt_const v)
+    simp only [G]
+    rw [this]
+    simp
+  rw [← he]
+  refine hG.trans (le_of_eq ?_)
+  field_simp
+  ring
 
 /-- **The derivative is Lipschitz on the quarter ball**:
 `‖f′(x) - f′(y)‖ ≤ 8 M / R² ‖x - y‖` for `‖x‖, ‖y‖ ≤ R / 4`. -/
