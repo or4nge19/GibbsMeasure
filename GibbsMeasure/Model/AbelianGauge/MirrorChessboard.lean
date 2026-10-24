@@ -373,6 +373,71 @@ theorem norm_chamberFunctional_split_reflect_mul_sq_le
   exact C.norm_chamberFunctional_reflect_mul_sq_le_of_mem γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
     (fun q ↦ supportAlg_mono hU (hs' q)) (fun q ↦ supportAlg_mono hU (hs q)) he' he hm' hm hb' hb
 
+variable (γ w ρ) in
+/-- **Cauchy–Schwarz at a chamber mirror for the geometric reflection, with invariant insertions**:
+for a background `τ₀ · seam · dλ`, even insertions of the closed-upper data supported on the upper
+chamber sites, invariant (with their reflections) under the gauge substitution of `λ⁻¹`, and on
+which the adapted reflection is the geometric one,
+`‖Z[Θ(Φ'(θ c)) Φ(c)]‖² ≤ ‖Z[Θ(Φ(θ c)) Φ(c)]‖ ‖Z[Θ(Φ'(θ c)) Φ'(c)]‖`. -/
+theorem norm_chamberFunctional_split_reflect_mul_sq_le_of_inv
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r) (lam : X → Circle)
+    {Φ' Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hs' : ∀ q, Φ' q ∈ supportAlg ℂ C.upperComps) (hs : ∀ q, Φ q ∈ supportAlg ℂ C.upperComps)
+    (he' : ∀ q, Φ' q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (he : ∀ q, Φ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (hm' : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S)
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K' K : ℝ}
+    (hb' : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S‖ ≤ K')
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K)
+    (hi' : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (Φ' q) = Φ' q)
+    (hi : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (Φ q) = Φ q)
+    (hiR' : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (C.split.reflect γ (Φ' q)) =
+      C.split.reflect γ (Φ' q))
+    (hiR : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (C.split.reflect γ (Φ q)) =
+      C.split.reflect γ (Φ q))
+    (hC' : ∀ q, C.reflect γ (Φ' q) = C.split.reflect γ (Φ' q))
+    (hC : ∀ q, C.reflect γ (Φ q) = C.split.reflect γ (Φ q)) :
+    ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ ^ 2 ≤
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Φ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ *
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) *
+        Φ' (AbelianGauge.upperData C.photon c))‖ := by
+  have hZ {Ψ' Ψ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+      (hi : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (Ψ q) = Ψ q)
+      (hiR : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (C.split.reflect γ (Ψ' q)) =
+        C.split.reflect γ (Ψ' q))
+      (hC : ∀ q, C.reflect γ (Ψ' q) = C.split.reflect γ (Ψ' q)) :
+      AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) * Ψ (AbelianGauge.upperData C.photon c)) =
+      AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r
+        (fun c ↦ C.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+            Ψ (AbelianGauge.upperData C.photon c)) := by
+    rw [AbelianGauge.chamberFunctional_mul_gaugeLinkField, C.photon_eq]
+    congr 1
+    funext c
+    rw [map_mul, hi, hiR, hC]
+  rw [hZ hi hiR' hC', hZ hi hiR hC, hZ hi' hiR' hC']
+  exact C.norm_chamberFunctional_reflect_mul_sq_le_of_mem γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
+    hs' hs he' he hm' hm hb' hb
+
 end ChamberMirror
 
 end AffineSignedPerm
