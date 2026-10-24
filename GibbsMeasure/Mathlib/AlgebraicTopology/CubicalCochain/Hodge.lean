@@ -24,7 +24,9 @@ On `k`-cochains `codiff e k : C^{k+1} → C^k` is the transpose of `coboundary e
 (`hodgeLaplacian_zero`, `hodgeLaplacian_succ`); it is the componentwise lattice Laplacian
 (`hodgeLaplacian_apply`), symmetric (`sum_hodgeLaplacian_mul_comm`), and its bilinear form is
 `⟨d u, d v⟩ + ⟨d* u, d* v⟩` (`sum_hodgeLaplacian_mul_succ`, `sum_hodgeLaplacian_mul_zero`), so it
-is nonnegative (`sum_hodgeLaplacian_mul_self_nonneg`).
+is nonnegative (`sum_hodgeLaplacian_mul_self_nonneg`). Along a map `φ` sending the steps to steps,
+`d*` commutes with the composition on cells (`codiff_comp`, as `coboundary_comp` for `d`): the
+descent of a periodic cochain to a torus commutes with `d*`.
 -/
 
 @[expose] public section
@@ -280,5 +282,17 @@ theorem sum_hodgeLaplacian_mul_self_nonneg {R : Type*} [CommRing R] [LinearOrder
     rw [sum_hodgeLaplacian_mul_succ]
     exact add_nonneg (sum_nonneg fun _ _ ↦ mul_self_nonneg _)
       (sum_nonneg fun _ _ ↦ mul_self_nonneg _)
+
+/-- Along a map sending steps to steps (`φ (x - e i) = φ x - e' i`), the adjoint coboundary
+commutes with the composition on cells: `d* (u ∘ φ) = (d* u) ∘ φ`, as `coboundary_comp` for `d`. -/
+theorem codiff_comp {Y : Type*} [AddCommGroup Y] {e' : ι → Y} {φ : X → Y}
+    (hφ : ∀ x i, φ (x - e i) = φ x - e' i) (u : CubicalCell Y ι (k + 1) → R) :
+    codiff e k (fun c ↦ u ⟨φ c.site, c.dirs⟩) = fun c ↦ codiff e' k u ⟨φ c.site, c.dirs⟩ := by
+  funext c
+  change totalCodiff e (extend (k + 1) fun c ↦ u ⟨φ c.site, c.dirs⟩) c.site c.dirs =
+    totalCodiff e' (extend (k + 1) u) (φ c.site) c.dirs
+  rw [totalCodiff_apply, totalCodiff_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [extend_apply, hφ]
 
 end CubicalCochain
