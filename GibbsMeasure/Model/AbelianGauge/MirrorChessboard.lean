@@ -244,4 +244,135 @@ theorem chamberFunctional_shiftAut (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fi
     isometrySubst_translate]
   rfl
 
+/-! ### Insertions supported on a set of chamber sites -/
+
+/-- The spinor components of a set of chamber sites. -/
+def siteComps (U : Set (X × SignedPerm (Fin (n + 1)))) : Set ((X × SignedPerm (Fin (n + 1))) × s) :=
+  {a | a.1 ∈ U}
+
+omit [AddCommGroup X] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The Grassmann reflection moves the support by the reflection of the sites.** -/
+theorem grassmannReflection_mem_supportSpan {θ : X × SignedPerm (Fin (n + 1)) →
+    X × SignedPerm (Fin (n + 1))} (hθ : Function.Involutive θ) (J : Matrix s s ℂ)
+    {U : Set (X × SignedPerm (Fin (n + 1)))}
+    {v : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ}
+    (hv : v ∈ supportSpan ℂ (siteComps (s := s) U)) :
+    grassmannReflection θ J v ∈ supportSpan ℂ (siteComps (s := s) {x | θ x ∈ U}) := by
+  refine mem_supportSpan.2 fun q hq ↦ ?_
+  obtain ⟨⟨a, c⟩, rfl⟩ := toLex.surjective q
+  have hq' : θ a.1 ∉ U := by simpa [siteComps] using hq
+  have h0 (α : s) (c' : Fin 2) : v (toLex ((θ a.1, α), c')) = 0 :=
+    mem_supportSpan.1 hv _ (by simpa [siteComps] using hq')
+  fin_cases c
+  · simp [grassmannReflection_apply_zero hθ, h0]
+  · simp [grassmannReflection_apply_one hθ, h0]
+
+namespace ChamberSplit
+
+variable (S : ChamberSplit p)
+
+omit [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The Grassmann reflection maps the algebra of `U` to that of its reflection.** -/
+theorem reflect_mem_supportAlg (γ : Fin (n + 1) → Matrix s s ℂ)
+    {U : Set (X × SignedPerm (Fin (n + 1)))}
+    {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hx : x ∈ supportAlg ℂ (siteComps (s := s) U)) :
+    S.reflect γ x ∈ supportAlg ℂ (siteComps (s := s) {y | chamberReflect S.refl y ∈ U}) :=
+  reverse_mem_supportAlg (mapSemilinear_mem_supportAlg _
+    (fun _ hv ↦ grassmannReflection_mem_supportSpan (chamberReflect_involutive S.refl) _ hv)
+    hx)
+
+end ChamberSplit
+
+namespace ChamberMirror
+
+variable (C : ChamberMirror p) {γ : Fin (n + 1) → Matrix s s ℂ} {w : Fin (n + 2) → ℝ} {ρ : ℝ}
+  (M : ℝ)
+
+/-- **The adapted reflection is the geometric one** on even insertions supported where the gauge
+of the seam is a sign, constant on the sites and on their reflection. -/
+theorem reflect_eq_split_reflect {U : Set (X × SignedPerm (Fin (n + 1)))} {ε₃ ε₄ : Circle}
+    (h₃ : ε₃ * ε₃ = 1) (hgU : ∀ x ∈ U, C.gauge x = ε₃) (h₄ : ε₄ * ε₄ = 1)
+    (hgV : ∀ x, chamberReflect C.split.refl x ∈ U → C.gauge x = ε₄)
+    {y : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hy : y ∈ supportAlg ℂ (siteComps (s := s) U))
+    (he : y ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) :
+    C.reflect γ y = C.split.reflect γ y := by
+  have h₄' : ε₄⁻¹ * ε₄⁻¹ = 1 := by rw [← mul_inv, h₄, inv_one]
+  rw [ChamberMirror.reflect, map_gaugeSubst_eq_self_of_mem_even h₃ (fun a ha ↦ hgU a.1 ha) hy he,
+    map_gaugeSubst_eq_self_of_mem_even h₄' (fun a ha ↦ by
+      simp only [Pi.inv_apply, hgV a.1 ha]) (C.split.reflect_mem_supportAlg γ hy)
+      (C.split.reflect_mem_even γ he)]
+
+variable (γ w ρ) in
+/-- **Cauchy–Schwarz at a chamber mirror for the geometric reflection**: for a background
+`τ₀ · seam · dλ` and even insertions of the closed-upper data supported on a set `U` of upper
+chamber sites, on which (and on whose reflection) `λ` and the gauge of the seam are signs,
+`‖Z[Θ(Φ'(θ c)) Φ(c)]‖² ≤ ‖Z[Θ(Φ(θ c)) Φ(c)]‖ ‖Z[Θ(Φ'(θ c)) Φ'(c)]‖`, `Θ` the Grassmann
+reflection of the split ([LP1] `eq:reg-grassmann-reflection`). -/
+theorem norm_chamberFunctional_split_reflect_mul_sq_le
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r) (lam : X → Circle)
+    {U : Set (X × SignedPerm (Fin (n + 1)))} (hU : siteComps (s := s) U ⊆ C.upperComps)
+    {ε₁ ε₂ ε₃ ε₄ : Circle} (h₁ : ε₁ * ε₁ = 1) (hlU : ∀ x ∈ U, (lam x.1)⁻¹ = ε₁)
+    (h₂ : ε₂ * ε₂ = 1) (hlV : ∀ x, chamberReflect C.split.refl x ∈ U → (lam x.1)⁻¹ = ε₂)
+    (h₃ : ε₃ * ε₃ = 1) (hgU : ∀ x ∈ U, C.gauge x = ε₃) (h₄ : ε₄ * ε₄ = 1)
+    (hgV : ∀ x, chamberReflect C.split.refl x ∈ U → C.gauge x = ε₄)
+    {Φ' Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hs' : ∀ q, Φ' q ∈ supportAlg ℂ (siteComps (s := s) U))
+    (hs : ∀ q, Φ q ∈ supportAlg ℂ (siteComps (s := s) U))
+    (he' : ∀ q, Φ' q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (he : ∀ q, Φ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (hm' : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S)
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K' K : ℝ}
+    (hb' : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S‖ ≤ K')
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K) :
+    ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ ^ 2 ≤
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Φ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ *
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) *
+        Φ' (AbelianGauge.upperData C.photon c))‖ := by
+  have hZ {Ψ' Ψ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+      (hs' : ∀ q, Ψ' q ∈ supportAlg ℂ (siteComps (s := s) U))
+      (hs : ∀ q, Ψ q ∈ supportAlg ℂ (siteComps (s := s) U))
+      (he' : ∀ q, Ψ' q ∈ CliffordAlgebra.even
+        (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+      (he : ∀ q, Ψ q ∈ CliffordAlgebra.even
+        (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) :
+      AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
+        (fun c ↦ C.split.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.split.refl r 1 c))) * Ψ (AbelianGauge.upperData C.photon c)) =
+      AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r
+        (fun c ↦ C.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+            Ψ (AbelianGauge.upperData C.photon c)) := by
+    rw [AbelianGauge.chamberFunctional_mul_gaugeLinkField, C.photon_eq]
+    congr 1
+    funext c
+    rw [map_mul, map_gaugeSubst_eq_self_of_mem_even h₁ (fun a ha ↦ hlU a.1 ha) (hs _) (he _),
+      map_gaugeSubst_eq_self_of_mem_even h₂ (fun a ha ↦ hlV a.1 ha)
+        (C.split.reflect_mem_supportAlg γ (hs' _)) (C.split.reflect_mem_even γ (he' _)),
+      C.reflect_eq_split_reflect h₃ hgU h₄ hgV (hs' _) (he' _)]
+  rw [hZ hs' hs he' he, hZ hs hs he he, hZ hs' hs' he' he']
+  exact C.norm_chamberFunctional_reflect_mul_sq_le_of_mem γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
+    (fun q ↦ supportAlg_mono hU (hs' q)) (fun q ↦ supportAlg_mono hU (hs q)) he' he hm' hm hb' hb
+
+end ChamberMirror
+
 end AffineSignedPerm
