@@ -1239,3 +1239,4 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WickDeterminant
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.PfaffianBlock
 public import GibbsMeasure.Mathlib.MeasureTheory.Integral.CubeIntegral
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.OrderedChoice
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Quaternion
