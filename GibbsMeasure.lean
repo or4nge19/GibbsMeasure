@@ -1283,3 +1283,9 @@ public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreenDual
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GeneratorSupport
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberChessboard
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberThickInsertion
+public import GibbsMeasure.Mathlib.Analysis.Matrix.HolderQuotient
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix.Left
+public import GibbsMeasure.Model.ChamberDirac.BlockedLeftWalk
+public import GibbsMeasure.Model.ChamberDirac.BlockedSmallHolder
+public import GibbsMeasure.Model.ChamberDirac.BlockedWalkHolder
+public import GibbsMeasure.Model.ChamberDirac.TerminalLegs
