@@ -40,6 +40,13 @@ equivariant changes of variables (`IsSchwarzOn.ofReal_mul`, `IsSchwarzOn.comp`,
 recursion every exponent is Schwarz-symmetric (`IsSchwarzOn.of_recursion`) and real at the
 fixed points. The step constructors themselves are not formalized (the construction is not in
 Lean); a constructor built from these operations preserves `IsSchwarzAt`.
+
+**`IsSchwarzAt` is not implied by the inductive class**: the analytic extensions of the local
+terms off the physical pairs are arbitrary, and a term can vanish on the physical graph and be
+imaginary at `(U, 0)` (research notes RS4 §1.2, RS12 `notes_schwarz.md` §0). The hypothesis `hD`
+of `isSchwarzOn_pairAction` is discharged by completing the data
+(`EffectiveActionData.isSchwarzAt_schwarzCompletion` in `LargeField.SchwarzCompletion`), which
+keeps the class, its constants and the physical action.
 -/
 
 @[expose] public section

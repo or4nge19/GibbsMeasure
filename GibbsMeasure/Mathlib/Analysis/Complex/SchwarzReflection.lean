@@ -34,6 +34,12 @@ The class is closed under every operation from which the renormalisation step is
 
 Along a recursion whose every step preserves the class, every exponent is Schwarz-symmetric
 and real at the fixed points (`IsSchwarzOn.of_recursion`).
+
+**The Schwarz completion** `(f z + conj (f (Θ z))) / 2` (`schwarzCompletion`; research note
+RS12 `notes_schwarz.md` (0.2)) makes any function Schwarz-symmetric for an involution `Θ`, is
+its real part at the fixed points, leaves Schwarz-symmetric functions unchanged and keeps their
+bounds with the same constants. An input which is not Schwarz-symmetric (an arbitrary analytic
+extension) is completed rather than assumed symmetric.
 -/
 
 @[expose] public section
@@ -205,3 +211,82 @@ theorem log_integral_mul_exp_div {X : Type*} [MeasurableSpace X] (μ : MeasureTh
     fun _ _ _ ↦ rfl).div (isSchwarzOn_const c)).clog hslit
 
 end IsSchwarzOn
+
+/-! ### The Schwarz completion -/
+
+/-- **The Schwarz completion** `(f z + conj (f (Θ z))) / 2` of a function (research note RS12
+`notes_schwarz.md` (0.2)): for an involution `Θ` it is Schwarz-symmetric on every set
+(`isSchwarzOn_schwarzCompletion`), it is the real part of `f` at the fixed points of `Θ`
+(`schwarzCompletion_apply_of_apply_eq`), it does not change a Schwarz-symmetric function
+(`IsSchwarzOn.schwarzCompletion_apply`), and it keeps every bound of `f`
+(`norm_schwarzCompletion_le`, `norm_schwarzCompletion_sub_le`). It replaces an arbitrary analytic
+extension, which need not be real at the fixed points, by one which is. -/
+noncomputable def schwarzCompletion (Θ : Z → Z) (f : Z → ℂ) (z : Z) : ℂ :=
+  (f z + conj (f (Θ z))) / 2
+
+section Completion
+
+variable {Θ : Z → Z} {f g : Z → ℂ}
+
+/-- **The Schwarz completion is Schwarz-symmetric**, on every set. -/
+theorem isSchwarzOn_schwarzCompletion (hΘ : Function.Involutive Θ) (S : Set Z) (f : Z → ℂ) :
+    IsSchwarzOn Θ S (schwarzCompletion Θ f) := fun z _ _ ↦ by
+  simp only [schwarzCompletion, hΘ z, map_div₀, map_add, conj_conj, map_ofNat]
+  ring
+
+/-- **At a fixed point of `Θ` the Schwarz completion is the real part.** -/
+theorem schwarzCompletion_apply_of_apply_eq {z : Z} (hz : Θ z = z) :
+    schwarzCompletion Θ f z = ((f z).re : ℂ) := by
+  rw [schwarzCompletion, hz, add_conj]
+  push_cast
+  ring
+
+/-- **The Schwarz completion does not change a Schwarz-symmetric function.** -/
+theorem IsSchwarzOn.schwarzCompletion_apply {S : Set Z} (hf : IsSchwarzOn Θ S f) {z : Z}
+    (hz : z ∈ S) (hΘz : Θ z ∈ S) : schwarzCompletion Θ f z = f z := by
+  rw [schwarzCompletion, hf z hz hΘz, conj_conj]
+  ring
+
+theorem schwarzCompletion_congr {z w : Z} (h : f z = g w) (h' : f (Θ z) = g (Θ w)) :
+    schwarzCompletion Θ f z = schwarzCompletion Θ g w := by
+  rw [schwarzCompletion, schwarzCompletion, h, h']
+
+/-- **The Schwarz completion keeps a bound** of `f` at `z` and `Θ z`, with the same constant. -/
+theorem norm_schwarzCompletion_le {z : Z} {B : ℝ} (h₁ : ‖f z‖ ≤ B) (h₂ : ‖f (Θ z)‖ ≤ B) :
+    ‖schwarzCompletion Θ f z‖ ≤ B := by
+  have h : ‖f z + conj (f (Θ z))‖ ≤ ‖f z‖ + ‖f (Θ z)‖ :=
+    (norm_add_le _ _).trans_eq (by rw [Complex.norm_conj])
+  rw [schwarzCompletion, norm_div, Complex.norm_two]
+  linarith
+
+/-- **The Schwarz completion keeps difference bounds** (RS12 `notes_schwarz.md` (4.2)). -/
+theorem norm_schwarzCompletion_sub_le (z w : Z) :
+    ‖schwarzCompletion Θ f z - schwarzCompletion Θ f w‖ ≤
+      (‖f z - f w‖ + ‖f (Θ z) - f (Θ w)‖) / 2 := by
+  have h : schwarzCompletion Θ f z - schwarzCompletion Θ f w =
+      ((f z - f w) + conj (f (Θ z) - f (Θ w))) / 2 := by
+    simp only [schwarzCompletion, map_sub]
+    ring
+  rw [h, norm_div, Complex.norm_two]
+  gcongr
+  exact (norm_add_le _ _).trans_eq (by rw [Complex.norm_conj])
+
+/-- **The Schwarz completion commutes with finite sums.** -/
+theorem schwarzCompletion_finsum {I : Type*} [Finite I] (F : I → Z → ℂ) (z : Z) :
+    schwarzCompletion Θ (fun z ↦ ∑ᶠ i, F i z) z = ∑ᶠ i, schwarzCompletion Θ (F i) z := by
+  have := Fintype.ofFinite I
+  simp only [schwarzCompletion, finsum_eq_sum_of_fintype, map_sum, ← Finset.sum_add_distrib,
+    Finset.sum_div]
+
+/-- **The Schwarz completion commutes with a guard** `∑ᶠ (_ : p)`. -/
+theorem schwarzCompletion_finsum_prop (p : Prop) (F : Z → ℂ) (z : Z) :
+    schwarzCompletion Θ (fun z ↦ ∑ᶠ (_ : p), F z) z = ∑ᶠ (_ : p), schwarzCompletion Θ F z := by
+  by_cases hp : p <;> simp [schwarzCompletion, hp]
+
+end Completion
+
+/-- **At a fixed point, a finite sum of Schwarz completions is the real part of the sum.** -/
+theorem finsum_schwarzCompletion_of_apply_eq {Θ : Z → Z} {I : Type*} [Finite I]
+    (F : I → Z → ℂ) {z : Z} (hz : Θ z = z) :
+    ∑ᶠ i, schwarzCompletion Θ (F i) z = ((∑ᶠ i, F i z).re : ℂ) := by
+  rw [← schwarzCompletion_finsum, schwarzCompletion_apply_of_apply_eq hz]
