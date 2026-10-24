@@ -1342,3 +1342,10 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GramProjectionWeight
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KernelDeterminant
 public import GibbsMeasure.Model.LatticeGauge.AveragingKernel
 public import GibbsMeasure.Model.LatticeGauge.FlatAveragingData
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.JacobianChart
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.ChartDensity
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitaryPi
+public import GibbsMeasure.Model.LatticeGauge.AveragePlaquetteSpecialUnitary
+public import GibbsMeasure.Model.LatticeGauge.BlockAverageSupport
+public import GibbsMeasure.Model.LatticeGauge.LargeField.BlockAverageChart
+public import GibbsMeasure.Model.LatticeGauge.LargeField.StepCritical
