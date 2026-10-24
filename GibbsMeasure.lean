@@ -1349,3 +1349,11 @@ public import GibbsMeasure.Model.LatticeGauge.AveragePlaquetteSpecialUnitary
 public import GibbsMeasure.Model.LatticeGauge.BlockAverageSupport
 public import GibbsMeasure.Model.LatticeGauge.LargeField.BlockAverageChart
 public import GibbsMeasure.Model.LatticeGauge.LargeField.StepCritical
+public import GibbsMeasure.Mathlib.Analysis.Analytic.ConstrainedResponseKernel
+public import GibbsMeasure.Mathlib.Analysis.Analytic.ConstrainedSolution
+public import GibbsMeasure.Mathlib.Analysis.Analytic.QuadraticFixedPoint
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.KernelCoercive
+public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasuredKernelOf
+public import GibbsMeasure.Mathlib.Analysis.Matrix.ResponseKernel
+public import GibbsMeasure.Mathlib.Analysis.Normed.Module.ScaledSup
+public import GibbsMeasure.Model.LatticeGauge.TruncatedResponseScaled
