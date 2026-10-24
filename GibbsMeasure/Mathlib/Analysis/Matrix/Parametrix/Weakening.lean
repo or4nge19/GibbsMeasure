@@ -128,6 +128,42 @@ theorem weightedColNorm_sum_map_norm_smul_le [Fintype ι] [Fintype m] [Fintype n
     _ ≤ ρ * weightedColNorm w (∑ c, (M c).map (‖·‖)) :=
         mul_le_mul_right (sum_le_weightedColNorm j) _
 
+section Shell
+
+variable [Fintype m] [Fintype n] [NormedField 𝕜] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
+  [CompleteSpace R] {γ : ℕ → Type*} [∀ k, Fintype (γ k)] {w : m → n → ℝ≥0} {C q a ρ : ℝ≥0}
+
+/-- **Weighted shell sums converge with the same bounds**: if the majorant of the `k`-th shell
+of `f` has weighted row norm at most `C qᵏ` and the weights satisfy `‖σ ω‖ ≤ a ρ^{|ω|}` with
+`ρ q < 1`, then `∑_ω σ ω f ω` converges absolutely and its weighted row norm is at most
+`a C / (1 - ρ q)`. -/
+theorem summable_and_weightedRowNorm_tsum_smul_le_of_shell (hw0 : ∀ i j, w i j ≠ 0)
+    {f : (k : ℕ) × γ k → Matrix m n R}
+    (hf : ∀ k, weightedRowNorm w (∑ c, (f ⟨k, c⟩).map (‖·‖)) ≤ C * q ^ k)
+    {σ : (k : ℕ) × γ k → 𝕜} (hσ : ∀ ω, ‖σ ω‖₊ ≤ a * ρ ^ ω.1) (hρq : ρ * q < 1) :
+    Summable (fun ω ↦ σ ω • f ω) ∧ weightedRowNorm w (∑' ω, σ ω • f ω) ≤ a * C / (1 - ρ * q) := by
+  have hshell : ∀ k, weightedRowNorm w (∑ c, (σ ⟨k, c⟩ • f ⟨k, c⟩).map (‖·‖)) ≤
+      a * C * (ρ * q) ^ k := fun k ↦
+    (weightedRowNorm_sum_map_norm_smul_le (fun c ↦ hσ ⟨k, c⟩) _).trans (by
+      calc a * ρ ^ k * weightedRowNorm w (∑ c, (f ⟨k, c⟩).map (‖·‖))
+          ≤ a * ρ ^ k * (C * q ^ k) := mul_le_mul_of_nonneg_left (hf k) zero_le
+        _ = a * C * (ρ * q) ^ k := by ring)
+  have hs : Summable fun ω ↦ σ ω • f ω :=
+    summable_sigma_of_sum_norm_apply_le (fun k i j ↦ ((a * C * (ρ * q) ^ k / w i j : ℝ≥0) : ℝ))
+      (fun k i j ↦ by
+        have h := (nnnorm_le_weightedRowNorm_div i j (hw0 i j)).trans
+          (div_le_div_of_nonneg_right (hshell k) zero_le)
+        rw [nnnorm_sum_map_norm_apply] at h
+        have h' := NNReal.coe_le_coe.2 h
+        push_cast at h'
+        exact h')
+      fun i j ↦ NNReal.summable_coe.2 (by
+        simp_rw [div_eq_mul_inv]
+        exact ((NNReal.summable_geometric hρq).mul_left _).mul_right _)
+  exact ⟨hs, weightedRowNorm_le_of_hasSum_sigma hw0 hs.hasSum hρq hshell⟩
+
+end Shell
+
 section Weakened
 
 variable [Fintype ι] [Fintype X] [DecidableEq X] [Fintype Y] [NormedField 𝕜] [NormedRing R]
@@ -190,15 +226,11 @@ theorem summable_and_weightedRowNorm_tsum_smul_mul_walkProd_le (hw0' : ∀ y x, 
     Summable (fun ω : (k : ℕ) × (Fin (k + 1) → ι) ↦ σ ω • (D * walkProd P T ω.2)) ∧
       weightedRowNorm w' (∑' ω : (k : ℕ) × (Fin (k + 1) → ι), σ ω • (D * walkProd P T ω.2)) ≤
         C / (1 - ρ * q) := by
-  have hs : Summable (fun ω : (k : ℕ) × (Fin (k + 1) → ι) ↦ σ ω • (D * walkProd P T ω.2)) :=
-    summable_sigma_of_sum_norm_apply_le (fun k y x ↦ ((C * (ρ * q) ^ k / w' y x : ℝ≥0) : ℝ))
-      (fun k y x ↦ sum_norm_smul_mul_walkProd_apply_le hw0' hw' D P T hD hT
-        (fun c ↦ hσ ⟨k, c⟩) y x)
-      fun y x ↦ NNReal.summable_coe.2 (by
-        simp_rw [div_eq_mul_inv]
-        exact ((NNReal.summable_geometric hρq).mul_left C).mul_right _)
-  exact ⟨hs, weightedRowNorm_le_of_hasSum_sigma hw0' hs.hasSum hρq fun k ↦
-    weightedRowNorm_sum_map_norm_smul_mul_walkProd_le hw' D P T hD hT fun c ↦ hσ ⟨k, c⟩⟩
+  have h := summable_and_weightedRowNorm_tsum_smul_le_of_shell hw0' (a := 1)
+    (f := fun ω : (k : ℕ) × (Fin (k + 1) → ι) ↦ D * walkProd P T ω.2)
+    (fun k ↦ (weightedRowNorm_sum_map_norm_mul_walkProd_le hw' D P T k).trans
+      (mul_le_mul' hD (pow_le_pow_left₀ zero_le hT k))) (fun ω ↦ by rw [one_mul]; exact hσ ω) hρq
+  rwa [one_mul] at h
 
 /-- **The weakened walk expansion converges absolutely, with the same bounds**, column form. -/
 theorem summable_and_weightedColNorm_tsum_smul_mul_walkProd_le (hw0' : ∀ y x, w' y x ≠ 0)

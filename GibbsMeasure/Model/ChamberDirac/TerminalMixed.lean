@@ -42,8 +42,9 @@ above, so
 * `blockMajorant_deriv_deriv_terminalCoarseMaps_le` ([TP1] (interacting-coarse-mixed)):
   `|∂_{B'} ∂_B D| ≤ C_H² ε ε' ∑ (⋯)`.
 
-The vanishing of the mixed derivatives is a hypothesis on the family; the leg bounds are not
-proved here.
+The vanishing of the mixed derivatives is a hypothesis on the family. The first factor `S` of the
+mixed field derivative may be any `S₀` with `|S₀| ≤ C E` (the Hölder quotient `δ_U S`); the leg
+bounds are in `Model/ChamberDirac/TerminalLegs`.
 
 ## References
 
@@ -201,16 +202,19 @@ theorem mul_blockMajorant_mul_blockMajorant_mul_apply_le (hE0 : ∀ y y', 0 ≤ 
 /-- **The mixed derivative of the blocked field** ([TP1] proof of Proposition 7.1): when the mixed
 derivatives of the fine operator and of the reverse average vanish,
 `∂_B ∂_{B'} H = S F_B S F_{B'} H + S F_{B'} S F_B H - b S F_B S ∂_{B'} Q' - b S F_{B'} S ∂_B Q'`;
-with `|S|, |H| ≤ C E`, the insertions `F_B`, `F_{B'}` as in `sum_mul_blockMajorant_mul_le` on
-`P`, `P'`, `|∂_B Q'| ≤ (9/4) ε`, `|∂_{B'} Q'| ≤ (9/4) ε'` on the diagonals of `P`, `P'`,
-`0 ≤ b ≤ 1` and `C ≥ 1`, its block majorant is at most
+with `|S|, |H| ≤ C E` and the first factor `S` replaced by any `S₀` with `|S₀| ≤ C E` from rows
+grouped by `π₀` (the Hölder quotient `δ_U S` on short pairs), the insertions `F_B`, `F_{B'}` as in
+`sum_mul_blockMajorant_mul_le` on `P`, `P'`, `|∂_B Q'| ≤ (9/4) ε`, `|∂_{B'} Q'| ≤ (9/4) ε'` on the
+diagonals of `P`, `P'`, `0 ≤ b ≤ 1` and `C ≥ 1`, its block majorant is at most
 `21645 C³ ε ε' ∑_{z ∈ P, z' ∈ P'} (E(y, z) E(z, z') E(z', y') + E(y, z') E(z', z) E(z, y'))`. -/
-theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
+theorem blockMajorant_terminalFieldMixedDeriv_le {ι₀ : Type*} [Fintype ι₀] (π₀ : ι₀ → Y)
+    (hE0 : ∀ y y', 0 ≤ E y y')
     (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
     (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
     (hEn : ∀ z z' y', nbr z z' → E z' y' ≤ Real.exp 1 * E z y') {P P' : Finset Y} {ε ε' : ℝ}
     (hε : 0 ≤ ε) (hε' : 0 ≤ ε') {C b : ℝ} (hC : 1 ≤ C) (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
-    {S FB FB' : Matrix ι ι ℂ} {H Q'B Q'B' : Matrix ι κ ℂ}
+    {S₀ : Matrix ι₀ ι ℂ} {S FB FB' : Matrix ι ι ℂ} {H Q'B Q'B' : Matrix ι κ ℂ}
+    (hS₀ : ∀ y y', blockMajorant π₀ π S₀ y y' ≤ C * E y y')
     (hS : ∀ y y', blockMajorant π π S y y' ≤ C * E y y')
     (hH : ∀ y y', blockMajorant π π' H y y' ≤ C * E y y')
     (hFB : ∀ z z', blockMajorant π π FB z z' ≤
@@ -222,8 +226,8 @@ theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
     (hQ'B : ∀ z y', blockMajorant π π' Q'B z y' ≤ 9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
     (hQ'B' : ∀ z y', blockMajorant π π' Q'B' z y' ≤
       9 / 4 * ε' * (if z = y' ∧ y' ∈ P' then 1 else 0)) (y y' : Y) :
-    blockMajorant π π' (S * FB * S * FB' * H + S * FB' * S * FB * H -
-        (b : ℂ) • (S * FB * S * Q'B') - (b : ℂ) • (S * FB' * S * Q'B)) y y' ≤
+    blockMajorant π₀ π' (S₀ * FB * S * FB' * H + S₀ * FB' * S * FB * H -
+        (b : ℂ) • (S₀ * FB * S * Q'B') - (b : ℂ) • (S₀ * FB' * S * Q'B)) y y' ≤
       21645 * C ^ 3 * ε * ε' * ∑ z ∈ P, ∑ z' ∈ P',
         (E y z * E z z' * E z' y' + E y z' * E z' z * E z y') := by
   have hC0 : 0 ≤ C := zero_le_one.trans hC
@@ -233,6 +237,8 @@ theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
     rw [Matrix.smul_apply, smul_eq_mul, of_apply]; exact mul_nonneg hC0 (hE0 i j)
   have hS' : ∀ i j, blockMajorant π π S i j ≤ (C • (of E : Matrix Y Y ℝ)) i j := fun i j ↦ by
     rw [Matrix.smul_apply, smul_eq_mul, of_apply]; exact hS i j
+  have hS₀' : ∀ i j, blockMajorant π₀ π S₀ i j ≤ (C • (of E : Matrix Y Y ℝ)) i j := fun i j ↦ by
+    rw [Matrix.smul_apply, smul_eq_mul, of_apply]; exact hS₀ i j
   have hH' : ∀ i j, blockMajorant π π' H i j ≤ (C • (of E : Matrix Y Y ℝ)) i j := fun i j ↦ by
     rw [Matrix.smul_apply, smul_eq_mul, of_apply]; exact hH i j
   have hrefl : ∀ (A : Matrix ι ι ℂ) i j, blockMajorant π π A i j ≤
@@ -253,15 +259,15 @@ theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
       (∀ z z', blockMajorant π π F₂ z z' ≤
         e₂ * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
           (if z ∈ Q₂ ∧ z' ∈ Q₂ then 1 else 0)) →
-      blockMajorant π π' (S * F₁ * S * F₂ * H) y y' ≤
+      blockMajorant π₀ π' (S₀ * F₁ * S * F₂ * H) y y' ≤
         C ^ 3 * (146 * e₁ * (146 * e₂) *
           (of E * siteIndicator Q₁ * of E * siteIndicator Q₂ * of E) y y') := by
     intro F₁ F₂ Q₁ Q₂ e₁ e₂ he₁ he₂ hF₁ hF₂
-    have ha := blockMajorant_mul_le_of_le π π π hS' (hrefl F₁) hCE0
-    have hb := blockMajorant_mul_le_of_le π π π ha hS' (mul_apply_nonneg hCE0 (hM0 F₁))
-    have hc := blockMajorant_mul_le_of_le π π π hb (hrefl F₂)
+    have ha := blockMajorant_mul_le_of_le π₀ π π hS₀' (hrefl F₁) hCE0
+    have hb := blockMajorant_mul_le_of_le π₀ π π ha hS' (mul_apply_nonneg hCE0 (hM0 F₁))
+    have hc := blockMajorant_mul_le_of_le π₀ π π hb (hrefl F₂)
       (mul_apply_nonneg (mul_apply_nonneg hCE0 (hM0 F₁)) hCE0)
-    have hd := blockMajorant_mul_le_of_le π π π' hc hH'
+    have hd := blockMajorant_mul_le_of_le π₀ π π' hc hH'
       (mul_apply_nonneg (mul_apply_nonneg (mul_apply_nonneg hCE0 (hM0 F₁)) hCE0) (hM0 F₂)) y y'
     refine hd.trans (le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left
       (mul_blockMajorant_mul_blockMajorant_mul_apply_le π hE0 hnbr hEn he₁ he₂ hF₁ hF₂ y y')
@@ -275,15 +281,15 @@ theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
         e₁ * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
           (if z ∈ Q₁ ∧ z' ∈ Q₁ then 1 else 0)) →
       (∀ z y', blockMajorant π π' Q'₂ z y' ≤ 9 / 4 * e₂ * (if z = y' ∧ y' ∈ Q₂ then 1 else 0)) →
-      blockMajorant π π' (S * F₁ * S * Q'₂) y y' ≤
+      blockMajorant π₀ π' (S₀ * F₁ * S * Q'₂) y y' ≤
         C ^ 2 * (146 * e₁ * (9 / 4 * e₂)) *
           (of E * siteIndicator Q₁ * of E * siteIndicator Q₂ * of E) y y' := by
     intro F₁ Q'₂ Q₁ Q₂ e₁ e₂ he₁ he₂ hF₁ hQ₂
     have hQ₂' : ∀ i j, blockMajorant π π' Q'₂ i j ≤ ((9 / 4 * e₂) • siteIndicator Q₂) i j :=
       fun i j ↦ by rw [Matrix.smul_apply, smul_eq_mul, siteIndicator_apply]; exact hQ₂ i j
-    have ha := blockMajorant_mul_le_of_le π π π hS' (hrefl F₁) hCE0
-    have hb := blockMajorant_mul_le_of_le π π π ha hS' (mul_apply_nonneg hCE0 (hM0 F₁))
-    have hd := blockMajorant_mul_le_of_le π π π' hb hQ₂'
+    have ha := blockMajorant_mul_le_of_le π₀ π π hS₀' (hrefl F₁) hCE0
+    have hb := blockMajorant_mul_le_of_le π₀ π π ha hS' (mul_apply_nonneg hCE0 (hM0 F₁))
+    have hd := blockMajorant_mul_le_of_le π₀ π π' hb hQ₂'
       (mul_apply_nonneg (mul_apply_nonneg hCE0 (hM0 F₁)) hCE0) y y'
     have he : (C • (of E : Matrix Y Y ℝ) * of (blockMajorant π π F₁) * C • of E *
         (9 / 4 * e₂) • siteIndicator Q₂) y y' =
@@ -304,7 +310,7 @@ theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
       (X := of E * siteIndicator Q₁ * of E) (mul_apply_nonneg (mul_apply_nonneg hE0
         (siteIndicator_nonneg Q₁)) hE0) Q₂ y y'
     rw [Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul] at h2
-    calc blockMajorant π π' (S * F₁ * S * Q'₂) y y'
+    calc blockMajorant π₀ π' (S₀ * F₁ * S * Q'₂) y y'
         ≤ C ^ 2 * (9 / 4 * e₂) *
             (of E * of (blockMajorant π π F₁) * of E * siteIndicator Q₂) y y' := hd.trans he.le
       _ ≤ C ^ 2 * (9 / 4 * e₂) *
@@ -322,16 +328,16 @@ theorem blockMajorant_terminalFieldMixedDeriv_le (hE0 : ∀ y y', 0 ≤ E y y')
     exact sum_congr rfl fun z _ ↦ by rw [← sum_add_distrib]
   rw [hsum]
   have hbn : ‖(b : ℂ)‖ = b := by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hb0]
-  have hT3 := (blockMajorant_smul_le π π' (b : ℂ) (S * FB * S * Q'B') y y').trans
+  have hT3 := (blockMajorant_smul_le π₀ π' (b : ℂ) (S₀ * FB * S * Q'B') y y').trans
     (mul_le_mul_of_nonneg_left h3 (norm_nonneg _))
-  have hT4 := (blockMajorant_smul_le π π' (b : ℂ) (S * FB' * S * Q'B) y y').trans
+  have hT4 := (blockMajorant_smul_le π₀ π' (b : ℂ) (S₀ * FB' * S * Q'B) y y').trans
     (mul_le_mul_of_nonneg_left h4 (norm_nonneg _))
   rw [hbn] at hT3 hT4
-  have hsub := (blockMajorant_sub_le π π' (S * FB * S * FB' * H + S * FB' * S * FB * H -
-      (b : ℂ) • (S * FB * S * Q'B')) ((b : ℂ) • (S * FB' * S * Q'B)) y y').trans
-    (add_le_add ((blockMajorant_sub_le π π' (S * FB * S * FB' * H + S * FB' * S * FB * H)
-      ((b : ℂ) • (S * FB * S * Q'B')) y y').trans (add_le_add
-        (blockMajorant_add_le π π' (S * FB * S * FB' * H) (S * FB' * S * FB * H) y y') le_rfl))
+  have hsub := (blockMajorant_sub_le π₀ π' (S₀ * FB * S * FB' * H + S₀ * FB' * S * FB * H -
+      (b : ℂ) • (S₀ * FB * S * Q'B')) ((b : ℂ) • (S₀ * FB' * S * Q'B)) y y').trans
+    (add_le_add ((blockMajorant_sub_le π₀ π' (S₀ * FB * S * FB' * H + S₀ * FB' * S * FB * H)
+      ((b : ℂ) • (S₀ * FB * S * Q'B')) y y').trans (add_le_add
+        (blockMajorant_add_le π₀ π' (S₀ * FB * S * FB' * H) (S₀ * FB' * S * FB * H) y y') le_rfl))
       le_rfl)
   refine hsub.trans ?_
   rw [← hc₁] at h1 h3 hT3
@@ -691,8 +697,8 @@ theorem blockMajorant_deriv_deriv_terminalFieldMaps_le
         (E y z * E z z' * E z' y' + E y z' * E z' z * E z y') := by
   open scoped Matrix.Norms.Elementwise in
   erw [(hasDerivAt_deriv_terminalFieldMaps h1R h1Q h1Q' h2R h2Q h2Q' h12F h12Q' hF).deriv]
-  convert blockMajorant_terminalFieldMixedDeriv_le π π' hE0 hEd hnbr hEn hε hε' hC hb0 hb1 hS hH
-    hFB hFB' hQ'B hQ'B' y y' using 2
+  convert blockMajorant_terminalFieldMixedDeriv_le π π' π hE0 hEd hnbr hEn hε hε' hC hb0 hb1 hS hS
+    hH hFB hFB' hQ'B hQ'B' y y' using 2
   simp only [terminalFieldMapsDeriv, Matrix.mul_zero, add_zero, Matrix.mul_add, Matrix.mul_neg,
     Matrix.neg_mul, Matrix.mul_smul, Matrix.mul_assoc, neg_neg, smul_neg, neg_add_rev]
   abel
@@ -730,8 +736,8 @@ theorem blockMajorant_deriv_terminalFieldMapsDeriv_le (h2R : HasDerivAt (R 0) R�
         (E y z * E z z' * E z' y' + E y z' * E z' z * E z y') := by
   open scoped Matrix.Norms.Elementwise in
   erw [(hasDerivAt_terminalFieldMapsDeriv h2R h2Q h2Q' h12F h12Q' hF).deriv]
-  convert blockMajorant_terminalFieldMixedDeriv_le π π' hE0 hEd hnbr hEn hε hε' hC hb0 hb1 hS hH
-    hFB hFB' hQ'B hQ'B' y y' using 2
+  convert blockMajorant_terminalFieldMixedDeriv_le π π' π hE0 hEd hnbr hEn hε hε' hC hb0 hb1 hS hS
+    hH hFB hFB' hQ'B hQ'B' y y' using 2
   simp only [terminalFieldMapsDeriv, Matrix.mul_zero, add_zero, Matrix.mul_add, Matrix.mul_neg,
     Matrix.neg_mul, Matrix.mul_smul, Matrix.mul_assoc, neg_neg, smul_neg, neg_add_rev]
   abel
