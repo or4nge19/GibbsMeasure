@@ -34,7 +34,8 @@ decide when its fibres are usable (research note RS5 §2, `kernels.md` §4).
   `μ|_Ω = Θ_*((ν|_A ⊗ λ).withDensity J)` and `M ∘ Θ = fst` on `A`, the constrained kernel at every
   `y ∈ A` is `(λ.withDensity J(y, ·)).map Θ(y, ·)`, carried by the fibre `M⁻¹{y}`, over the fixed
   skeleton `λ`; and `ν|_A ≪ M_* μ` when `J ≠ 0` a.e. and `λ ≠ 0`
-  (`restrict_absolutelyContinuous_map_of_chart`). This is the form in which the actual
+  (`restrict_absolutelyContinuous_map_of_chart`); the hypotheses together are
+  `IsLocalFibreChart`. This is the form in which the actual
   `SU(n)` block average has a chart (research note RS12 `notes_measure_bridge.md`): no chart into
   the small-plaquette support is global in `y` and reverse absolute continuity fails globally
   (Theorem 2.1), while one regular step has a local chart with a positive Jacobian
@@ -203,6 +204,38 @@ theorem restrict_absolutelyContinuous_map_of_chart {Θ : Y × F → X} (hΘ : Me
   rcases h3 with h3 | h3
   · rwa [restrict_apply (hB.inter hA), inter_assoc, inter_self, ← restrict_apply hB] at h3
   · exact absurd (measure_univ_eq_zero.1 h3) hlam
+
+/-- **A local common-fibre chart** of `M : X → Y` for the measures `μ` on `X` and `ν` on `Y`
+(research note RS12 `notes_measure_bridge.md` (1.5)–(1.6)): over the coarse region `A` and on the
+fine region `Ω`, a measurable chart `Θ : Y × F → X` solving the constraint (`M ∘ Θ = fst` on
+`A`), with a fixed skeleton `λ` and an a.e. nonzero measurable Jacobian `J`, such that
+`μ|_Ω = Θ_*((ν|_A ⊗ λ).withDensity J)`. This is the consumer form of a one-step chart of the block
+average; it is local in `y`, never global (RS12 Theorem 2.1). -/
+def IsLocalFibreChart (M : X → Y) (μ : Measure X) (ν : Measure Y) (A : Set Y) (Ω : Set X)
+    (Θ : Y × F → X) (lam : Measure F) (J : Y × F → ℝ≥0∞) : Prop :=
+  Measurable Θ ∧ Measurable J ∧ μ.restrict Ω = (((ν.restrict A).prod lam).withDensity J).map Θ ∧
+    (∀ y ∈ A, ∀ ξ, M (Θ (y, ξ)) = y) ∧ ∀ᵐ p ∂(ν.restrict A).prod lam, J p ≠ 0
+
+namespace IsLocalFibreChart
+
+variable {M : X → Y} {μ : Measure X} {ν : Measure Y} [SFinite ν] {A : Set Y} {Ω : Set X}
+  {Θ : Y × F → X} {lam : Measure F} [SFinite lam] {J : Y × F → ℝ≥0∞}
+
+/-- **The constrained kernel of a local chart at every coarse point** (RS12
+`notes_measure_bridge.md` (3.40)). -/
+theorem setLIntegral_mul_comp_eq (hc : IsLocalFibreChart M μ ν A Ω Θ lam J)
+    (hA : MeasurableSet A) (hM : Measurable M) {f : X → ℝ≥0∞} (hf : Measurable f)
+    {g : Y → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ x in Ω, f x * g (M x) ∂μ = ∫⁻ y in A, g y * ∫⁻ ξ, f (Θ (y, ξ)) * J (y, ξ) ∂lam ∂ν :=
+  setLIntegral_mul_comp_eq_of_chart hc.1 hA hc.2.1 hc.2.2.1 hc.2.2.2.1 hf hg hM
+
+/-- **Local reverse absolute continuity** (RS12 Theorem 4.1): `ν|_A ≪ M_* μ`. -/
+theorem restrict_absolutelyContinuous_map (hc : IsLocalFibreChart M μ ν A Ω Θ lam J)
+    (hA : MeasurableSet A) (hM : Measurable M) (hlam : lam ≠ 0) : ν.restrict A ≪ μ.map M :=
+  restrict_absolutelyContinuous_map_of_chart hc.1 hlam hA hc.2.1 hc.2.2.2.2 hc.2.2.1 hM
+    hc.2.2.2.1
+
+end IsLocalFibreChart
 
 /-! ### Resampling with a product kernel -/
 
