@@ -9,13 +9,14 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Forest.Interpolatio
 public import GibbsMeasure.Mathlib.Order.Partition.Mobius
 public import Mathlib.Data.Finset.Sym
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CayleyTree
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CayleyFormula
 
 /-!
 # Components of forests and the exponential formula for forests
 
 For a finite set `S` of vertices, `forestsOn S` are the acyclic sets of pairs of distinct vertices
 of `S`, `treesOn S` those joining all of `S` (the spanning trees of `S`), and
-`components S F : Finpartition S` the partition of `S` into the components of `F`
+`componentPartition S F : Finpartition S` the partition of `S` into the components of `F`
 (`Finpartition.ofSetSetoid` of reachability).
 
 * `restrictEdges_mem_treesOn`: the edges of a forest inside one of its components form a spanning
@@ -31,7 +32,13 @@ of `S`, `treesOn S` those joining all of `S` (the spanning trees of `S`), and
   partition lattice, is the sum over the spanning trees of `s`
   (`Finpartition.cumulant_eq_of_forall_eq_sum_prod`).
 * `forestsAbove_empty_eq_forestsOn_univ`: the forests of the forest formula
-  (`eq_sum_forest_setIntegral_iteratedFDeriv`) are the forests on the whole vertex set.
+  (`eq_sum_forest_setIntegral_iteratedFDeriv`) are the forests on the whole vertex set;
+  `eq_sum_finpartition_prod_sum_treesOn` (**the connected tree expansion**): if the forest
+  integrands of a smooth `f` with values in a commutative Banach algebra factor over the components
+  of the forest, `f 1 = ∑_π ∏_{B ∈ π} ∑_{T spanning tree of B} w(B, T)`;
+* `card_treesOn_univ_degree_eq`: Cayley's formula with degrees
+  (`SimpleGraph.card_isTree_degree_eq`) for the edge-set trees `treesOn univ`, through
+  `mem_treesOn_univ_iff` and the bijection `T ↦ ofEdges T`, `G ↦ G.edgeFinset`.
 
 With the forest formula, a function whose forest integrands factor over the components of the
 forest (as a Gaussian integral of a product of local factors with an interpolated covariance
@@ -91,12 +98,12 @@ theorem mem_restrictEdges {F : Finset (Sym2 V)} {B : Finset V} {e : Sym2 V} :
 
 open Classical in
 /-- The components of a set of pairs `F` on `S`, as a partition of `S`. -/
-noncomputable def components (S : Finset V) (F : Finset (Sym2 V)) : Finpartition S :=
+noncomputable def componentPartition (S : Finset V) (F : Finset (Sym2 V)) : Finpartition S :=
   Finpartition.ofSetSetoid (ofEdges F).reachableSetoid S
 
 open Classical in
 theorem mem_part_components_iff {S : Finset V} {F : Finset (Sym2 V)} {a b : V} :
-    b ∈ (components S F).part a ↔ a ∈ S ∧ b ∈ S ∧ (ofEdges F).Reachable a b :=
+    b ∈ (componentPartition S F).part a ↔ a ∈ S ∧ b ∈ S ∧ (ofEdges F).Reachable a b :=
   Finpartition.mem_part_ofSetSetoid_iff_rel S
 
 theorem adj_mem_of_mem_pairsIn {S : Finset V} {F : Finset (Sym2 V)} (hF : F ⊆ pairsIn S)
@@ -121,12 +128,12 @@ theorem reachable_restrictEdges {F : Finset (Sym2 V)} {B : Finset V}
 
 open Classical in
 theorem components_parts (S : Finset V) (F : Finset (Sym2 V)) :
-    (components S F).parts = S.image fun a ↦ S.filter fun b ↦ (ofEdges F).Reachable a b :=
+    (componentPartition S F).parts = S.image fun a ↦ S.filter fun b ↦ (ofEdges F).Reachable a b :=
   Finpartition.ofSetSetoid_parts _ _
 
 /-- **The edges of a forest inside one of its components form a spanning tree of it.** -/
 theorem restrictEdges_mem_treesOn {S : Finset V} {F : Finset (Sym2 V)} (hF : F ∈ forestsOn S)
-    {B : Finset V} (hB : B ∈ (components S F).parts) : restrictEdges F B ∈ treesOn B := by
+    {B : Finset V} (hB : B ∈ (componentPartition S F).parts) : restrictEdges F B ∈ treesOn B := by
   classical
   obtain ⟨hFS, hac⟩ := mem_forestsOn.1 hF
   rw [components_parts, Finset.mem_image] at hB
@@ -235,7 +242,7 @@ theorem isAcyclic_unionEdges : (ofEdges (unionEdges π T)).IsAcyclic := by
 theorem unionEdges_mem_forestsOn : unionEdges π T ∈ forestsOn S :=
   mem_forestsOn.2 ⟨unionEdges_subset_pairsIn hT, isAcyclic_unionEdges hT⟩
 
-theorem components_unionEdges : components S (unionEdges π T) = π := by
+theorem components_unionEdges : componentPartition S (unionEdges π T) = π := by
   classical
   ext t
   rw [components_parts, Finset.mem_image]
@@ -256,7 +263,7 @@ end Union
 
 theorem biUnion_restrictEdges_components {S : Finset V} {F : Finset (Sym2 V)}
     (hF : F ∈ forestsOn S) :
-    unionEdges (components S F) (fun B ↦ restrictEdges F B) = F := by
+    unionEdges (componentPartition S F) (fun B ↦ restrictEdges F B) = F := by
   classical
   ext e
   rw [mem_unionEdges]
@@ -270,10 +277,10 @@ theorem biUnion_restrictEdges_components {S : Finset V} {F : Finset (Sym2 V)}
     have hxy : (ofEdges F).Adj x y :=
       (fromEdgeSet_adj _).2 ⟨he, fun h ↦ (mem_pairsIn.1 (hFS he)).2 (Sym2.mk_isDiag_iff.2 h)⟩
     obtain ⟨hx, hy⟩ := adj_mem_of_mem_pairsIn hFS hxy
-    refine ⟨⟨(components S F).part x, (components S F).part_mem.2 hx⟩, ?_⟩
+    refine ⟨⟨(componentPartition S F).part x, (componentPartition S F).part_mem.2 hx⟩, ?_⟩
     refine mem_restrictEdges.2 ⟨he, fun v hv ↦ ?_⟩
     rcases Sym2.mem_iff.1 hv with rfl | rfl
-    · exact (components S F).mem_part hx
+    · exact (componentPartition S F).mem_part hx
     · exact mem_part_components_iff.2 ⟨hx, hy, hxy.reachable⟩
 
 variable {R : Type*} [CommSemiring R]
@@ -281,7 +288,7 @@ variable {R : Type*} [CommSemiring R]
 /-- The forests on `S` with components `π` are the unions of spanning trees of the parts. -/
 theorem sum_forestsOn_components_eq (S : Finset V) (π : Finpartition S)
     (w : Finset V → Finset (Sym2 V) → R) :
-    ∑ F ∈ (forestsOn S).filter (fun F ↦ components S F = π),
+    ∑ F ∈ (forestsOn S).filter (fun F ↦ componentPartition S F = π),
         ∏ B ∈ π.parts, w B (restrictEdges F B) =
       ∏ B ∈ π.parts, ∑ T ∈ treesOn B, w B T := by
   classical
@@ -309,10 +316,10 @@ theorem sum_forestsOn_components_eq (S : Finset V) (π : Finpartition S)
 `∑_F ∏_{B component of F} w(B, F|_B) = ∑_π ∏_{B ∈ π} ∑_{T spanning tree of B} w(B, T)`, the sum
 over the partitions `π` of `S`. -/
 theorem sum_forestsOn_prod_components (S : Finset V) (w : Finset V → Finset (Sym2 V) → R) :
-    ∑ F ∈ forestsOn S, ∏ B ∈ (components S F).parts, w B (restrictEdges F B) =
+    ∑ F ∈ forestsOn S, ∏ B ∈ (componentPartition S F).parts, w B (restrictEdges F B) =
       ∑ π : Finpartition S, ∏ B ∈ π.parts, ∑ T ∈ treesOn B, w B T := by
   classical
-  rw [← Finset.sum_fiberwise (forestsOn S) (components S)]
+  rw [← Finset.sum_fiberwise (forestsOn S) (componentPartition S)]
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   rw [← sum_forestsOn_components_eq S π w]
   refine Finset.sum_congr rfl fun F hF ↦ ?_
@@ -324,7 +331,7 @@ part) of `m` at `s` is the sum over the spanning trees of `s`. -/
 theorem sum_treesOn_eq_cumulant {R : Type*} [CommRing R] {s : Finset V} (hs : s.Nonempty)
     (m : Finset V → R) (w : Finset V → Finset (Sym2 V) → R)
     (h : ∀ t ⊆ s, t.Nonempty →
-      m t = ∑ F ∈ forestsOn t, ∏ B ∈ (components t F).parts, w B (restrictEdges F B)) :
+      m t = ∑ F ∈ forestsOn t, ∏ B ∈ (componentPartition t F).parts, w B (restrictEdges F B)) :
     ∑ T ∈ treesOn s, w s T = Finpartition.cumulant m s :=
   Finpartition.cumulant_eq_of_forall_eq_sum_prod (κ := fun B ↦ ∑ T ∈ treesOn B, w B T) hs
     fun t hts ht ↦ (h t hts ht).trans (sum_forestsOn_prod_components t w)
@@ -338,5 +345,81 @@ theorem forestsAbove_empty_eq_forestsOn_univ [Fintype V] :
     exact ⟨fun e he ↦ mem_pairsIn.2 ⟨fun v _ ↦ Finset.mem_univ v, hd e he⟩, hac⟩
   · rintro ⟨hF, hac⟩
     exact ⟨fun e he ↦ (mem_pairsIn.1 (hF he)).2, Finset.empty_subset _, hac⟩
+
+section Fintype
+
+variable [Fintype V]
+
+open MeasureTheory Set
+open scoped ContDiff
+
+/-- **The connected tree expansion**: if the forest integrands of the forest formula for a smooth
+`f` with values in a commutative Banach algebra factor over the components of the forest, with
+factors `w B (F|_B)`, then `f 1 = ∑_π ∏_{B ∈ π} ∑_{T spanning tree of B} w(B, T)`. -/
+theorem eq_sum_finpartition_prod_sum_treesOn {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸]
+    [CompleteSpace 𝔸] {f : (Sym2 V → ℝ) → 𝔸} (hf : ContDiff ℝ ∞ f)
+    (e : ∀ σ : Finset (Sym2 V), Fin #σ ≃ σ) (w : Finset V → Finset (Sym2 V) → 𝔸)
+    (hw : ∀ F ∈ forestsOn univ, ∫ h in Icc (0 : F → ℝ) 1,
+        iteratedFDeriv ℝ #F f (forestInterpolation F (updateFinset 0 F h) 0)
+          (fun l ↦ Pi.single (e F l : Sym2 V) 1) =
+        ∏ B ∈ (componentPartition univ F).parts, w B (restrictEdges F B)) :
+    f 1 = ∑ π : Finpartition (univ : Finset V), ∏ B ∈ π.parts, ∑ T ∈ treesOn B, w B T := by
+  rw [eq_sum_forest_setIntegral_iteratedFDeriv hf e, forestsAbove_empty_eq_forestsOn_univ,
+    ← sum_forestsOn_prod_components]
+  exact Finset.sum_congr rfl hw
+
+omit [DecidableEq V] [Fintype V] in
+theorem ofEdges_edgeFinset (G : SimpleGraph V) [Fintype G.edgeSet] :
+    ofEdges G.edgeFinset = G := by
+  rw [ofEdges, coe_edgeFinset, fromEdgeSet_edgeSet]
+
+omit [DecidableEq V] [Fintype V] in
+theorem edgeFinset_ofEdges {T : Finset (Sym2 V)} (hT : ∀ e ∈ T, ¬ e.IsDiag)
+    [Fintype (ofEdges T).edgeSet] : (ofEdges T).edgeFinset = T := by
+  ext e
+  rw [mem_edgeFinset, ofEdges, edgeSet_fromEdgeSet]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hT e h⟩⟩
+
+theorem mem_treesOn_univ_iff [Nonempty V] {T : Finset (Sym2 V)} :
+    T ∈ treesOn univ ↔ (∀ e ∈ T, ¬ e.IsDiag) ∧ (ofEdges T).IsTree := by
+  rw [mem_treesOn, mem_forestsOn]
+  constructor
+  · rintro ⟨⟨hT, hac⟩, hr⟩
+    exact ⟨fun e he ↦ (mem_pairsIn.1 (hT he)).2,
+      ⟨(connected_iff_exists_forall_reachable _).2 ⟨Classical.arbitrary V,
+        fun b ↦ hr _ (mem_univ _) b (mem_univ _)⟩, hac⟩⟩
+  · rintro ⟨hd, htree⟩
+    exact ⟨⟨fun e he ↦ mem_pairsIn.2 ⟨fun v _ ↦ mem_univ v, hd e he⟩, htree.isAcyclic⟩,
+      fun a _ b _ ↦ htree.connected.preconnected a b⟩
+
+open Classical in
+/-- **Cayley's formula with degrees for the spanning trees of `univ`**, in the edge-set form of the
+forest formula. -/
+theorem card_treesOn_univ_degree_eq (d : V → ℕ) (hV : 2 ≤ Fintype.card V) (hd : ∀ v, 1 ≤ d v)
+    (hsum : ∑ v, d v = 2 * Fintype.card V - 2) :
+    #{T ∈ treesOn (univ : Finset V) | ∀ v, (ofEdges T).degree v = d v} * ∏ v, (d v - 1).factorial =
+      (Fintype.card V - 2).factorial := by
+  have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
+  rw [← card_isTree_degree_eq d hV hd hsum]
+  congr 1
+  refine Finset.card_nbij' (fun T ↦ ofEdges T) (fun G ↦ G.edgeFinset) ?_ ?_ ?_ ?_
+  · intro T hT
+    rw [Finset.mem_coe, Finset.mem_filter] at hT ⊢
+    exact ⟨Finset.mem_univ _, (mem_treesOn_univ_iff.1 hT.1).2, fun v ↦ by convert hT.2 v⟩
+  · intro G hG
+    rw [Finset.mem_coe, Finset.mem_filter] at hG ⊢
+    refine ⟨mem_treesOn_univ_iff.2 ⟨fun e he ↦ ?_, by rw [ofEdges_edgeFinset]; exact hG.2.1⟩,
+      ?_⟩
+    · exact G.not_isDiag_of_mem_edgeSet ((mem_edgeFinset).1 he)
+    · intro v
+      convert hG.2.2 v using 2
+      exact ofEdges_edgeFinset G
+  · intro T hT
+    rw [Finset.mem_coe, Finset.mem_filter] at hT
+    convert edgeFinset_ofEdges (mem_treesOn_univ_iff.1 hT.1).1
+  · intro G _
+    exact ofEdges_edgeFinset G
+
+end Fintype
 
 end SimpleGraph
