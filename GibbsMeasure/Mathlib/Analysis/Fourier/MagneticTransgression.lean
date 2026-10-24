@@ -23,6 +23,11 @@ change of a logarithmic determinant is the integral of `Tr_□ (G_t ⋆ (W₁ - 
 * `norm_regulatorTransgression_le`: **the regulator transgression estimate**
   `|𝒯₂| ≤ 6 C_G C₁ F²`, `C_G = invConst d γ⁻¹ (C_H + C_v)`, for quasi-periodic smooth jets.
 
+* `coarseLogDetTransgression`, `norm_coarseLogDetTransgression_le`: **the coarse determinant
+  transgression** `𝔏₂ = ∫₀¹ Tr_□ ((B⁰ + tD)⁻¹_⋆ ⋆ D)₂ dt` from the degree-zero part `B⁰` of a
+  jet `B` to `B` (`D` its part of positive degree), bounded by `2 ‖p‖₁ C_M C_B F²` when `D` factors
+  through the coarse projection `p` (RS10 (4.14), the coarse determinant of `CMP-WB`).
+
 `𝒯₂` is an integral of jets. That it is the difference of the determinant coefficients of two
 realised operator families (Jacobi's formula along a realised path and the per-cell limit) is a
 separate statement, owed with the identification of Bałaban's Gaussian normaliser (assumption
@@ -257,5 +262,133 @@ theorem norm_regulatorTransgression_le (hθ : ∀ a b, θ b a = -θ a b) {F : �
     · simpa using hW₁.traceNorm_c₀
     · simpa using hW₁.traceNorm_c₁
     · simpa using hW₁.traceNorm_c₂
+
+/-! ### The coarse determinant transgression -/
+
+/-- The part of degree zero `⟨B₀, 0, 0⟩` of a jet. -/
+def Jet.degreeZeroPart {A : Type*} [Zero A] (B : Jet ι A) : Jet ι A :=
+  ⟨B.c₀, fun _ ↦ 0, fun _ ↦ 0⟩
+
+/-- The part of positive degree `⟨0, B₁, B₂⟩` of a jet. -/
+def Jet.positiveDegreePart {A : Type*} [Zero A] (B : Jet ι A) : Jet ι A :=
+  ⟨fun _ ↦ 0, B.c₁, B.c₂⟩
+
+/-- **The coarse determinant transgression** (RS10 (4.14)):
+`∫₀¹ Tr_□ ((B⁰ + t D)⁻¹_⋆ ⋆ D)₂ dt`, `B⁰ = degreeZeroPart B`, `D = positiveDegreePart B`: the
+jet integral of the change of `log det` from `B⁰` to `B`. Its identification with a difference
+of determinant coefficients of realised operator families is `ID-REAL` (register §11). -/
+noncomputable def coarseLogDetTransgression (θ : ι → ι → ℝ) (B : Jet ι (Matrix n n ℂ)) : ℂ :=
+  ∫ t in (0 : ℝ)..1, traceCell (star θ (starInv θ (B.degreeZeroPart +
+    ((t : ℝ) : ℂ) • B.positiveDegreePart)) B.positiveDegreePart).c₂
+
+omit [DecidableEq ι] in
+theorem Jet.Smooth.degreeZeroPart {B : Jet ι (Matrix n n ℂ)} (hB : B.Smooth) :
+    B.degreeZeroPart.Smooth :=
+  ⟨hB.1, contDiff_const, contDiff_const⟩
+
+omit [DecidableEq ι] in
+theorem Jet.Smooth.positiveDegreePart {B : Jet ι (Matrix n n ℂ)} (hB : B.Smooth) :
+    B.positiveDegreePart.Smooth :=
+  ⟨contDiff_const, hB.2.1, hB.2.2⟩
+
+/-- `|tr X| ≤ ‖P‖₁ ‖X‖` when `X = X P`. -/
+theorem norm_trace_le_traceNorm_mul_of_mul_eq {X P : Matrix n n ℂ} (h : X * P = X) :
+    ‖Matrix.trace X‖ ≤ Matrix.traceNorm P * ‖X‖ := by
+  calc ‖Matrix.trace X‖ = ‖Matrix.trace (P * X)‖ := by
+        rw [Matrix.trace_mul_comm, h]
+    _ ≤ Matrix.traceNorm P * ‖X‖ := Matrix.norm_trace_mul_le_traceNorm_mul P X
+
+/-- **The coarse determinant transgression estimate** (RS10 (4.14)): if `B₀ ≥ γ₃`, `B` is bounded
+(between `1` and `1`) with constant `C_B` at field strength `F ≥ 0`, and the part of positive
+degree factors on the right through the projection `p`, then for antisymmetric `θ`, `|θ_{ab}| ≤ F`
+and periodic smooth `B`, `|𝔏₂| ≤ 2 ‖p‖₁ C_M C_B F²`, `C_M = invConst d γ₃⁻¹ C_B`. -/
+theorem norm_coarseLogDetTransgression_le (hθ : ∀ a b, θ b a = -θ a b) {F : ℝ} (hF : 0 ≤ F)
+    (hθF : ∀ a b, |θ a b| ≤ F) {B : Jet ι (Matrix n n ℂ)} (hBs : B.Smooth) (hBp : B.Periodic)
+    {γ₃ CB : ℝ} (hγ : 0 < γ₃)
+    (hgap : ∀ κ (v : n → ℂ), γ₃ * RCLike.re (Star.star v ⬝ᵥ v) ≤
+      RCLike.re (Star.star v ⬝ᵥ (B.c₀ κ *ᵥ v)))
+    (hB : B.SandwichBounded 1 1 F CB) {p : Matrix n n ℂ}
+    (hp₁ : ∀ κ, B.c₁ κ * p = B.c₁ κ) (hp₂ : ∀ κ, B.c₂ κ * p = B.c₂ κ) :
+    ‖coarseLogDetTransgression θ B‖ ≤
+      2 * Matrix.traceNorm p * invConst (Fintype.card ι) γ₃⁻¹ CB * CB * F ^ 2 := by
+  have hCB : 0 ≤ CB := hB.1.nonneg
+  set CM := invConst (Fintype.card ι) γ₃⁻¹ CB
+  have hD := hBs.positiveDegreePart
+  have hDp : B.positiveDegreePart.Periodic :=
+    ⟨fun _ _ ↦ rfl, hBp.2.1, hBp.2.2⟩
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
+    (C := 2 * Matrix.traceNorm p * CM * CB * F ^ 2)
+    (f := fun t : ℝ ↦ traceCell (star θ (starInv θ (B.degreeZeroPart +
+      ((t : ℝ) : ℂ) • B.positiveDegreePart)) B.positiveDegreePart).c₂) (fun t ht ↦ ?_)
+  · simpa [coarseLogDetTransgression] using h
+  rw [Set.uIoc_of_le zero_le_one] at ht
+  obtain ⟨ht0, ht1⟩ := ht
+  set Bt := B.degreeZeroPart + ((t : ℝ) : ℂ) • B.positiveDegreePart
+  have hBts : Bt.Smooth := hBs.degreeZeroPart.add (hD.smul _)
+  have hBtp : Bt.Periodic := Jet.Periodic.add
+    (⟨hBp.1, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ : B.degreeZeroPart.Periodic)
+    ⟨fun _ _ ↦ by simp [Jet.positiveDegreePart],
+      fun a κ ↦ by simp only [Jet.smul_c₁, Jet.positiveDegreePart, hBp.2.1 a κ],
+      fun a κ ↦ by simp only [Jet.smul_c₂, Jet.positiveDegreePart, hBp.2.2 a κ]⟩
+  have hc₀ (κ : ι → ℝ) : Bt.c₀ κ = B.c₀ κ := by
+    simp [Bt, Jet.degreeZeroPart, Jet.positiveDegreePart]
+  have hu (κ : ι → ℝ) : IsUnit (Bt.c₀ κ) := by
+    rw [hc₀]
+    exact Matrix.isUnit_of_mul_re_dotProduct_le hγ (hgap κ)
+  have hinv : SandwichBound (fun _ ↦ (1 : Matrix n n ℂ)) (fun _ ↦ 1) 0 γ₃⁻¹ (invC₀ Bt) :=
+    fun κ ↦ by
+      have := Matrix.norm_mul_ringInverse_mul_le_of_mul_re_dotProduct_le
+        (Matrix.isHermitian_one) hγ (A := B.c₀ κ) (fun v ↦ by simpa using hgap κ v)
+      simpa [invC₀, hc₀] using this
+  -- the bound of `B_t`
+  have ht' : ‖((t : ℝ) : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_of_nonneg ht0.le]
+    exact ht1
+  have e₀ : Bt.c₀ = B.c₀ := funext hc₀
+  have e₁ : Bt.c₁ = fun κ ↦ ((t : ℝ) : ℂ) • B.c₁ κ := by
+    funext κ
+    simp [Bt, Jet.degreeZeroPart, Jet.positiveDegreePart]
+  have e₂ : Bt.c₂ = fun κ ↦ ((t : ℝ) : ℂ) • B.c₂ κ := by
+    funext κ
+    simp [Bt, Jet.degreeZeroPart, Jet.positiveDegreePart]
+  have hCBF : 0 ≤ CB * F := mul_nonneg hCB hF
+  have hBtb : Bt.SandwichBounded 1 1 F CB := by
+    refine ⟨?_, ?_, ?_⟩
+    · rw [e₀]
+      exact hB.1
+    · rw [e₁]
+      exact (hB.2.1.smul hBs.2.1 _).mono
+        ((mul_le_of_le_one_left hCBF ht'))
+    · rw [e₂]
+      exact (hB.2.2.smul hBs.2.2 _).mono
+        ((mul_le_of_le_one_left (mul_nonneg hCB (sq_nonneg F)) ht'))
+  have hN := Jet.SandwichBounded.starInv (θ := θ) (J := fun _ ↦ (1 : Matrix n n ℂ))
+    (Ji := fun _ ↦ 1) (fun _ ↦ mul_one 1) (fun _ ↦ mul_one 1) hF hθF hBts hu hinv hBtb
+  have hNs : (starInv θ Bt).Smooth := hBts.starInv hu
+  have hNp : (starInv θ Bt).Periodic := hBtp.starInv
+  rw [traceCell_star_c₂ hθ hNs hD hNp hDp]
+  set N := starInv θ Bt
+  have hr : 0 ≤ Matrix.traceNorm p := Matrix.traceNorm_nonneg p
+  have hN₀ (κ : ι → ℝ) : ‖N.c₀ κ‖ ≤ CM := by simpa using hN.1.le κ
+  have hN₁ (κ : ι → ℝ) : ‖N.c₁ κ‖ ≤ CM * F := by simpa using hN.2.1.le κ
+  have hB₁ (κ : ι → ℝ) : ‖B.c₁ κ‖ ≤ CB * F := by simpa using hB.2.1.le κ
+  have hB₂ (κ : ι → ℝ) : ‖B.c₂ κ‖ ≤ CB * F ^ 2 := by simpa using hB.2.2.le κ
+  refine norm_traceCell_le fun κ ↦ ?_
+  have e : N.c₀ κ * B.positiveDegreePart.c₂ κ + N.c₁ κ * B.positiveDegreePart.c₁ κ +
+      N.c₂ κ * B.positiveDegreePart.c₀ κ = N.c₀ κ * B.c₂ κ + N.c₁ κ * B.c₁ κ := by
+    simp [Jet.positiveDegreePart]
+  rw [e, Matrix.trace_add]
+  have t₂ : ‖Matrix.trace (N.c₀ κ * B.c₂ κ)‖ ≤ Matrix.traceNorm p * (CM * (CB * F ^ 2)) := by
+    refine (norm_trace_le_traceNorm_mul_of_mul_eq (P := p) (by rw [Matrix.mul_assoc, hp₂])).trans
+      (mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans (mul_le_mul (hN₀ κ) (hB₂ κ)
+        (norm_nonneg _) ((norm_nonneg _).trans (hN₀ κ)))) hr)
+  have t₁ : ‖Matrix.trace (N.c₁ κ * B.c₁ κ)‖ ≤ Matrix.traceNorm p * (CM * F * (CB * F)) := by
+    refine (norm_trace_le_traceNorm_mul_of_mul_eq (P := p) (by rw [Matrix.mul_assoc, hp₁])).trans
+      (mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans (mul_le_mul (hN₁ κ) (hB₁ κ)
+        (norm_nonneg _) ((norm_nonneg _).trans (hN₁ κ)))) hr)
+  calc ‖Matrix.trace (N.c₀ κ * B.c₂ κ) + Matrix.trace (N.c₁ κ * B.c₁ κ)‖
+      ≤ Matrix.traceNorm p * (CM * (CB * F ^ 2)) + Matrix.traceNorm p * (CM * F * (CB * F)) :=
+        (norm_add_le _ _).trans (add_le_add t₂ t₁)
+    _ = 2 * Matrix.traceNorm p * CM * CB * F ^ 2 := by ring
 
 end MagneticSymbol
