@@ -120,6 +120,29 @@ theorem map_extendByZero_gaussianForm (hg : Function.Injective g) (D : Matrix κ
     refine Finset.sum_eq_zero fun b' _ ↦ ?_
     rw [show D' a' b' = 0 from by_contra fun h ↦ ha' (hD' _ _ h).1, zero_smul]
 
+/-- **A finite exponential series of a nilpotent Gaussian form** with coefficients in a ring `S`
+carrying the complex constants (`L`) maps, under a homomorphism `σ` to `ℂ` fixing the constants,
+to the exponential of the Gaussian form of the image matrix. -/
+theorem mapRingHom_sum_smul_pow_gaussianForm {S : Type*} [CommRing S] (L : ℂ →+* S)
+    (σ : S →+* ℂ) (hσ : σ.comp L = RingHom.id ℂ) (D : Matrix κ κ S) {K : ℕ}
+    (hK : (-gaussianForm D) ^ K = 0) :
+    mapRingHom σ (∑ i ∈ Finset.range K, L ((i.factorial : ℂ)⁻¹) • (-gaussianForm D) ^ i) =
+      IsNilpotent.exp (-gaussianForm (D.map σ)) := by
+  have hY : mapRingHom σ (-gaussianForm D) = -gaussianForm (D.map σ) := by
+    rw [map_neg, mapRingHom_gaussianForm]
+  have hK' : (-gaussianForm (D.map σ)) ^ K = 0 := by
+    have h0 := (congrArg (mapRingHom σ) hK).trans (map_zero _)
+    rw [map_pow, hY] at h0
+    exact h0
+  rw [map_sum]
+  refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_) (IsNilpotent.exp_eq_sum hK').symm
+  refine (mapRingHom_smul _ _ _).trans ?_
+  refine Eq.trans ?_ (Rat.cast_smul_eq_qsmul ℂ _ _)
+  refine congrArg₂ (· • ·) ?_ ((map_pow _ _ _).trans (congrArg (· ^ i) hY))
+  rw [← RingHom.comp_apply, hσ, RingHom.id_apply]
+  push_cast
+  rfl
+
 end Gaussian
 
 end ExteriorAlgebra
