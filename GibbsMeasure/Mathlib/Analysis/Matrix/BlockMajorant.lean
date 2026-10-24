@@ -218,6 +218,78 @@ theorem blockMajorant_smul_le [NormOneClass R] (p : m → Y) (q : n → Y) (c : 
       rw [← mul_sum]
       exact mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') (norm_nonneg _))
 
+omit [Fintype l] [Fintype n] in
+/-- **The identity has block majorant at most one on the diagonal.** -/
+theorem blockMajorant_one_le [NormOneClass R] [DecidableEq m] (p : m → Y) (y y' : Y) :
+    blockMajorant p p (1 : Matrix m m R) y y' ≤ if y = y' then 1 else 0 :=
+  blockMajorant_le (by split_ifs <;> norm_num) fun a ha ↦ by
+    by_cases hay : p a = y'
+    · rw [Finset.sum_eq_single a (fun b _ hb ↦ by rw [one_apply_ne' hb, norm_zero])
+        (fun h ↦ absurd (mem_filter.2 ⟨mem_univ a, hay⟩) h), one_apply_eq, norm_one,
+        ite_eq_left (ha.symm.trans hay)]
+    · rw [sum_eq_zero fun b hb ↦ by
+        have hab : a ≠ b := fun h ↦ hay (by rw [h]; exact (mem_filter.1 hb).2)
+        rw [one_apply_ne hab, norm_zero]]
+      split_ifs <;> norm_num
+
+/-- **A local sandwich keeps exponential block decay** (FBM1, the bound of
+`𝓑_{k,0} G 𝓑_{k,0}`): if the block majorants of `A` and `B` vanish beyond distances `R₁` and
+`R₂`, have row sums at most `a₁` and column sums at most `a₂`, and `|G|(y, y') ≤ K e^{-γ d(y, y')}`
+for a `d` with the triangle inequality, then
+`|A G B|(y, y') ≤ a₁ a₂ K e^{γ (R₁ + R₂)} e^{-γ d(y, y')}`. -/
+theorem blockMajorant_mul_mul_le_of_local [Fintype Y] {o : Type*} [Fintype o] (p : l → Y)
+    (q : m → Y) (r : n → Y) (t : o → Y) {d : Y → Y → ℝ}
+    (htri : ∀ x y z, d x z ≤ d x y + d y z) {γ R₁ R₂ a₁ a₂ K : ℝ} (hγ : 0 ≤ γ) (hK : 0 ≤ K)
+    {A : Matrix l m R} {G : Matrix m n R} {B : Matrix n o R}
+    (hA : ∀ y y', blockMajorant p q A y y' ≠ 0 → d y y' ≤ R₁)
+    (hB : ∀ y y', blockMajorant r t B y y' ≠ 0 → d y y' ≤ R₂)
+    (hArow : ∀ y, ∑ y', blockMajorant p q A y y' ≤ a₁)
+    (hBcol : ∀ y', ∑ y, blockMajorant r t B y y' ≤ a₂)
+    (hG : ∀ y y', blockMajorant q r G y y' ≤ K * Real.exp (-(γ * d y y'))) (y y' : Y) :
+    blockMajorant p t (A * G * B) y y' ≤
+      a₁ * a₂ * K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) := by
+  set E := K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) with hE
+  have hE0 : 0 ≤ E := by positivity
+  have hterm : ∀ y₁ y₂, blockMajorant p q A y y₁ * blockMajorant q r G y₁ y₂ *
+      blockMajorant r t B y₂ y' ≤ blockMajorant p q A y y₁ * E * blockMajorant r t B y₂ y' := by
+    intro y₁ y₂
+    by_cases h1 : blockMajorant p q A y y₁ = 0
+    · simp [h1]
+    by_cases h2 : blockMajorant r t B y₂ y' = 0
+    · simp [h2]
+    refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ((hG y₁ y₂).trans ?_)
+      (blockMajorant_nonneg _ _ _ _ _)) (blockMajorant_nonneg _ _ _ _ _)
+    rw [hE, mul_assoc, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK
+    have key : d y y' ≤ R₁ + d y₁ y₂ + R₂ := by
+      linarith [hA y y₁ h1, hB y₂ y' h2, htri y y₁ y', htri y₁ y₂ y']
+    have := mul_le_mul_of_nonneg_left key hγ
+    linarith
+  have hA0 : 0 ≤ ∑ y₁, blockMajorant p q A y y₁ :=
+    sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _
+  have hB0 : 0 ≤ ∑ y₂, blockMajorant r t B y₂ y' :=
+    sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _
+  calc blockMajorant p t (A * G * B) y y'
+      ≤ ∑ y₂, blockMajorant p r (A * G) y y₂ * blockMajorant r t B y₂ y' :=
+        blockMajorant_mul_le p r t (A * G) B y y'
+    _ ≤ ∑ y₂, (∑ y₁, blockMajorant p q A y y₁ * blockMajorant q r G y₁ y₂) *
+          blockMajorant r t B y₂ y' :=
+        sum_le_sum fun y₂ _ ↦ mul_le_mul_of_nonneg_right (blockMajorant_mul_le p q r A G y y₂)
+          (blockMajorant_nonneg _ _ _ _ _)
+    _ = ∑ y₂, ∑ y₁, blockMajorant p q A y y₁ * blockMajorant q r G y₁ y₂ *
+          blockMajorant r t B y₂ y' := by simp_rw [sum_mul]
+    _ ≤ ∑ y₂, ∑ y₁, blockMajorant p q A y y₁ * E * blockMajorant r t B y₂ y' :=
+        sum_le_sum fun y₂ _ ↦ sum_le_sum fun y₁ _ ↦ hterm y₁ y₂
+    _ = (∑ y₁, blockMajorant p q A y y₁) * E * ∑ y₂, blockMajorant r t B y₂ y' := by
+        rw [mul_sum]
+        refine sum_congr rfl fun y₂ _ ↦ ?_
+        rw [sum_mul, sum_mul]
+    _ ≤ a₁ * E * a₂ := mul_le_mul (mul_le_mul_of_nonneg_right (hArow y) hE0) (hBcol y') hB0
+        (mul_nonneg (hA0.trans (hArow y)) hE0)
+    _ = a₁ * a₂ * K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) := by
+        rw [hE]
+        ring
+
 end Ring
 
 /-! ### Products of nonnegative real matrices -/
@@ -463,15 +535,7 @@ theorem blockMajorantNorm_smul_le [NormOneClass R] {p : m → Y} {q : n → Y} {
 theorem blockMajorantNorm_one_le [NormOneClass R] [DecidableEq m] (hw : ∀ y, w y y ≤ 1)
     (p : m → Y) : blockMajorantNorm w p p (1 : Matrix m m R) ≤ 1 := by
   have h1 : ∀ y y', blockMajorant p p (1 : Matrix m m R) y y' ≤ if y = y' then 1 else 0 :=
-    fun y y' ↦ blockMajorant_le (by split_ifs <;> norm_num) fun a ha ↦ by
-      by_cases hay : p a = y'
-      · rw [Finset.sum_eq_single a (fun b _ hb ↦ by rw [one_apply_ne' hb, norm_zero])
-          (fun h ↦ absurd (mem_filter.2 ⟨mem_univ a, hay⟩) h), one_apply_eq, norm_one,
-          ite_eq_left (ha.symm.trans hay)]
-      · rw [sum_eq_zero fun b hb ↦ by
-          have hab : a ≠ b := fun h ↦ hay (by rw [h]; exact (mem_filter.1 hb).2)
-          rw [one_apply_ne hab, norm_zero]]
-        split_ifs <;> norm_num
+    blockMajorant_one_le p
   have hdiag : ∀ y y', ‖(of (blockMajorant p p (1 : Matrix m m R))) y y'‖₊ ≤
       if y = y' then 1 else 0 := fun y y' ↦ by
     rw [← NNReal.coe_le_coe, coe_nnnorm, of_apply,

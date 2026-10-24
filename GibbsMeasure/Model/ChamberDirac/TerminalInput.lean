@@ -155,8 +155,8 @@ theorem blockMajorant_blockAverage_mul_mul_blockLift_le (O : Matrix (V × s) (V 
 /-- **The rows of `O Q♯` are summed by the rows of `O`**: `∑_e ‖(O Q♯)(a, e)‖ ≤ ∑_{a'} ‖O(a, a')‖`
 (the reverse average extends a coarse spinor constantly on the blocks, with unimodular phases); so
 `‖b S Q♯‖_{∞ → ∞} ≤ b ‖S‖_{∞ → ∞}` (FBM1 (weakened-H-bound) at real connections). -/
-theorem sum_norm_mul_blockLift_apply_le (O : Matrix (V × s) (V × s) ℂ)
-    (a : V × s) : ∑ e, ‖(O * blockLift (s := s) β φ) a e‖ ≤ ∑ a', ‖O a a'‖ := by
+theorem sum_norm_mul_blockLift_apply_le {m : Type*} (O : Matrix m (V × s) ℂ) (a : m) :
+    ∑ e, ‖(O * blockLift (s := s) β φ) a e‖ ≤ ∑ a', ‖O a a'‖ := by
   calc ∑ e, ‖(O * blockLift (s := s) β φ) a e‖
       ≤ ∑ e, ∑ a', ‖O a a'‖ * ‖blockLift (s := s) β φ a' e‖ :=
         sum_le_sum fun e _ ↦ by
@@ -177,6 +177,45 @@ theorem sum_norm_mul_blockLift_apply_le (O : Matrix (V × s) (V × s) ℂ)
                 norm_zero]
           _ ≤ 1 := h.trans h2) (norm_nonneg _)
     _ = ∑ a', ‖O a a'‖ := by simp
+
+omit [Fintype B] in
+/-- **The block mean has block majorant the uniform average over the block**:
+`|Π|(y, y') ≤ |E|⁻¹ 1[β y = β y']`, `E = β⁻¹(β y)`. -/
+theorem blockMajorant_blockMean_le [DecidableEq V] (y y' : V) :
+    blockMajorant Prod.fst Prod.fst (blockMean (s := s) β φ) y y' ≤
+      if β y = β y' then ((#{v | β v = β y} : ℕ) : ℝ)⁻¹ else 0 := by
+  refine blockMajorant_le (by split_ifs <;> positivity) fun a ha ↦ ?_
+  have h : ∀ b : V × s, ‖blockMean (s := s) β φ a b‖ =
+      if β a.1 = β b.1 ∧ a.2 = b.2 then ((#{v | β v = β a.1} : ℕ) : ℝ)⁻¹ else 0 := fun b ↦ by
+    rw [blockMean_apply]
+    split_ifs
+    · rw [norm_mul, norm_mul, RCLike.norm_conj, Circle.norm_coe, Circle.norm_coe, one_mul,
+        one_mul, norm_inv, Complex.norm_natCast]
+    · exact norm_zero
+  simp only [h]
+  rw [Finset.sum_eq_single (y', a.2) (fun b hb hne ↦ ite_eq_right fun h' ↦ hne (Prod.ext
+    (mem_filter.1 hb).2 h'.2.symm)) (fun h' ↦ by simp at h'), ha]
+  simp only [and_true]
+  rfl
+
+omit [Fintype B] [DecidableEq s] [Fintype s] in
+/-- The uniform averages over the blocks have row sums one. -/
+theorem sum_ite_card_inv_eq_one (y : V) :
+    ∑ y', (if β y = β y' then ((#{v | β v = β y} : ℕ) : ℝ)⁻¹ else 0) = 1 := by
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  have e : #{y' | β y = β y'} = #{v | β v = β y} := by
+    congr 1
+    ext v
+    simp [eq_comm]
+  rw [e, mul_inv_cancel₀ (by exact_mod_cast (card_filter_pos β y).ne')]
+
+omit [Fintype B] [DecidableEq s] [Fintype s] in
+/-- The uniform averages over the blocks have column sums one. -/
+theorem sum_ite_card_inv_eq_one' (y' : V) :
+    ∑ y, (if β y = β y' then ((#{v | β v = β y} : ℕ) : ℝ)⁻¹ else 0) = 1 := by
+  rw [← Finset.sum_filter, Finset.sum_congr rfl fun y hy ↦ by rw [(mem_filter.1 hy).2],
+    Finset.sum_const, nsmul_eq_mul,
+    mul_inv_cancel₀ (by exact_mod_cast (card_filter_pos β y').ne')]
 
 end BlockMaps
 

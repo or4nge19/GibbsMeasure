@@ -135,6 +135,12 @@ theorem mul_nnnorm_le_weightedColNorm (i : m) (j : n) : w i j * ‖A i j‖₊ �
   (Finset.single_le_sum (f := fun i ↦ w i j * ‖A i j‖₊) (fun _ _ ↦ zero_le)
     (Finset.mem_univ i)).trans (sum_le_weightedColNorm j)
 
+/-- **The row sums are at most the weighted row norm** for weights at least one. -/
+theorem sum_nnnorm_le_weightedRowNorm (hw : ∀ i j, 1 ≤ w i j) (i : m) :
+    ∑ j, ‖A i j‖₊ ≤ weightedRowNorm w A :=
+  (Finset.sum_le_sum fun j _ ↦ le_mul_of_one_le_left zero_le (hw i j)).trans
+    (sum_le_weightedRowNorm i)
+
 /-- **Entries decay like the inverse weight**: `‖A i j‖ ≤ ‖A‖_{w,row} / w i j`. -/
 theorem nnnorm_le_weightedRowNorm_div (i : m) (j : n) (h : w i j ≠ 0) :
     ‖A i j‖₊ ≤ weightedRowNorm w A / w i j := by
