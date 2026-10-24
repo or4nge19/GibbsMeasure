@@ -1304,3 +1304,7 @@ public import GibbsMeasure.Model.AbelianGauge.ProbeSource
 public import GibbsMeasure.Model.AbelianGauge.ProbeVariance
 public import GibbsMeasure.Model.AbelianGauge.ProbeWick
 public import GibbsMeasure.Model.AbelianGauge.ZeroFluxWick
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffBound
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberBosonic
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberBosonicChessboard
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberScalarChessboard
