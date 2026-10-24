@@ -16,7 +16,7 @@ operator `G′ = (Δ + a Q′*Q′)⁻¹` on the lattice of spacing `η = ℓ⁻
 
   `γ₄ ‖ψ‖² ≤ ⟨ψ, Q′ G′² Q′* ψ⟩`, `γ₄ = blockMeanPropagatorConst ι a`,
 
-uniformly in `ℓ` and `N` (`blockMeanPropagatorConst_mul_le`); for odd `L` the same holds for
+uniformly in `ℓ` and `N` (`blockMeanPropagatorConst_mul_le`); for every `L ≥ 1` the same holds for
 the `k`-step block mean on `(ℤ/L^k N)^ι`, uniformly in `k`
 (`blockMeanPropagatorConst_mul_le_iter`).
 
@@ -267,11 +267,11 @@ section Iterate
 variable {N : ℕ} [NeZero N] {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 /-- **The `k`-step block-mean propagator is uniformly bounded below** (T. Bałaban, CMP 95 (1984),
-17, (1.42)–(1.45), at `U = 1`, `k` steps of odd side `L`): on `(ℤ/L^k N)^ι` with the `k`-step
+17, (1.42)–(1.45), at `U = 1`, `k` steps of side `L`): on `(ℤ/L^k N)^ι` with the `k`-step
 block mean `Q′_k`, `ℓ = L^k`, `γ₄ ‖ψ‖² ≤ ℓ^d ⟨ψ, Q′_k B⁻¹ B⁻¹ Q′_kᵀ ψ⟩`,
 `B = (ℓ ∂)ᵀ (ℓ ∂) + a ℓ^d Q′_kᵀ Q′_k`, `γ₄ = blockMeanPropagatorConst ι a` independent of `k` and
 `N`. -/
-theorem blockMeanPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (hL : Odd L) (k : ℕ) {a : ℝ}
+theorem blockMeanPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a : ℝ}
     (ha : 0 < a) (ψ : (ι → ZMod N) → ℝ) :
     blockMeanPropagatorConst ι a * (ψ ⬝ᵥ ψ) ≤
       ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι *
@@ -294,7 +294,7 @@ theorem blockMeanPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (hL : Odd L) (
   have hQ' : LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusSiteAverage (ι := ι) (L ^ k) N).comp
         (siteTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
-    congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage hL k χ)
+    congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ)
   rw [hQ']
   have key : ∀ (M : ℕ) [NeZero M] (h : M = L ^ k * N),
       blockMeanPropagatorConst ι a * (ψ ⬝ᵥ ψ) ≤
