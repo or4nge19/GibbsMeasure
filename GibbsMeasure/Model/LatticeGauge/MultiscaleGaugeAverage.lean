@@ -60,10 +60,9 @@ Corollaries 3.5–3.6). For odd `L ≥ 3` and `a > 0` there are `B`, `δ' > 0`, 
 `ε₁ > 0` such that on the finest torus `(ℤ/L^K N)^ι` of the tower, `2 ((2 d + 3) L + 1) ≤ L N`,
 for every multiscale geometry of depth `k ≤ K` separated by `ϱ₀` and every gauge field whose
 plaquettes within `4 (d + 1) L ℓ(c)` of each corner `c` are within `ε₀ ℓ(c)^{-2}` of `1`,
-`ε₀ ≤ ε₁`, and which near each site `x`, in some gauge, has its links within `3 R₀ ℓ(x)` within `α ℓ(x)⁻¹` of
-`1` and its divergence there within `α ℓ(x)⁻²` of `0`, `α + C_d ε₀ ≤ α₀`, the operator `G'(U)`
-with the gauge average
-satisfies `‖(G'(U) f)(x)‖ ≤ B ℓ(x)² e^{-δ' ρ(x)} m₀` and
+`ε₀ ≤ ε₁`, and which near each site `x`, in some gauge, has its links within `3 R₀ ℓ(x)` within
+`α ℓ(x)⁻¹` of `1` and its divergence there within `α ℓ(x)⁻²` of `0`, `α + C_d ε₀ ≤ α₀`, the
+operator `G'(U)` with the gauge average satisfies `‖(G'(U) f)(x)‖ ≤ B ℓ(x)² e^{-δ' ρ(x)} m₀` and
 `‖(D_U G'(U) f)(x, μ)‖ ≤ B ℓ(x) e^{-δ' ρ(x)} m₀` for `f` on the cell of a corner `c`,
 `‖f‖ ≤ m₀`. -/
 theorem exists_norm_inv_multiscaleOperator_gaugeAverage_le [Nonempty ι] {L : ℕ} [NeZero L]
