@@ -30,6 +30,15 @@ of the mesh and `b = b_phys / ℓ₁`, so `H` is the physical blocked field. The
 majorants `|Q|, |Q♯| ≤ 1` on the diagonal (`blockMajorant_blockAverage_le`,
 `blockMajorant_blockLift_le`).
 
+FBM1 Proposition 4.3 (`prop:coarse-local-family-bounds`) at real connections rests on two
+compressions: `|Q O Q♯| ≤ |O|` blockwise (`blockMajorant_blockAverage_mul_mul_blockLift_le`,
+FBM1 (block-compression-bound)), which with the polymer propagators
+(`AffineSignedPerm.exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le`) and
+`Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le` bounds the coarse polymers
+`M(X) = b² Q S(X) Q♯`, and `∑_e |(O Q♯)(a, e)| ≤ ∑_{a'} |O(a, a')|`
+(`sum_norm_mul_blockLift_apply_le`), which bounds `H(s) = b S(s) Q♯` in the `ℓ^∞` operator norm.
+The coarse covariance `Γ(s)` and the Hölder bound of `H(s)` are not proved here.
+
 The bounds on the derivatives of `R`, `Q`, `Q♯` in a complex direction, the other inputs of
 `ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_le`, need complex link fields and are not
 proved here, nor is the Hölder part of (interacting-terminal-input) away from zero field.
@@ -117,6 +126,57 @@ theorem blockMajorant_blockAverage_le (y y' : B) :
   · rw [ite_eq_right hy]
     refine le_of_eq (sum_eq_zero fun b hb ↦ ite_eq_right fun h' ↦ hy ?_)
     rw [← ha, ← h'.1, (mem_filter.1 hb).2]
+
+
+/-- **Block compression** (FBM1 (block-compression-bound) at real connections): the compression
+`Q O Q♯` of a fine operator to the unit blocks has block majorant at most that of `O`. -/
+theorem blockMajorant_blockAverage_mul_mul_blockLift_le (O : Matrix (V × s) (V × s) ℂ) (z z' : B) :
+    blockMajorant Prod.fst Prod.fst (blockAverage (s := s) β φ * O * blockLift β φ) z z' ≤
+      blockMajorant (fun a : V × s ↦ β a.1) (fun a ↦ β a.1) O z z' := by
+  calc blockMajorant Prod.fst Prod.fst (blockAverage (s := s) β φ * O * blockLift β φ) z z'
+      ≤ ∑ y', blockMajorant Prod.fst (fun a : V × s ↦ β a.1) (blockAverage (s := s) β φ * O) z y' *
+          blockMajorant (fun a : V × s ↦ β a.1) Prod.fst (blockLift (s := s) β φ) y' z' :=
+        blockMajorant_mul_le _ _ _ _ _ z z'
+    _ ≤ ∑ y', blockMajorant Prod.fst (fun a : V × s ↦ β a.1) (blockAverage (s := s) β φ * O) z y' *
+          (if y' = z' then 1 else 0) :=
+        sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_left (blockMajorant_blockLift_le β φ y' z')
+          (blockMajorant_nonneg _ _ _ _ _)
+    _ = blockMajorant Prod.fst (fun a : V × s ↦ β a.1) (blockAverage (s := s) β φ * O) z z' := by
+        simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ite_true]
+    _ ≤ ∑ y, blockMajorant Prod.fst (fun a : V × s ↦ β a.1) (blockAverage (s := s) β φ) z y *
+          blockMajorant (fun a : V × s ↦ β a.1) (fun a ↦ β a.1) O y z' :=
+        blockMajorant_mul_le _ _ _ _ _ z z'
+    _ ≤ ∑ y, (if z = y then 1 else 0) *
+          blockMajorant (fun a : V × s ↦ β a.1) (fun a ↦ β a.1) O y z' :=
+        sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_right (blockMajorant_blockAverage_le β φ z y)
+          (blockMajorant_nonneg _ _ _ _ _)
+    _ = _ := by simp only [ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
+
+/-- **The rows of `O Q♯` are summed by the rows of `O`**: `∑_e ‖(O Q♯)(a, e)‖ ≤ ∑_{a'} ‖O(a, a')‖`
+(the reverse average extends a coarse spinor constantly on the blocks, with unimodular phases); so
+`‖b S Q♯‖_{∞ → ∞} ≤ b ‖S‖_{∞ → ∞}` (FBM1 (weakened-H-bound) at real connections). -/
+theorem sum_norm_mul_blockLift_apply_le (O : Matrix (V × s) (V × s) ℂ)
+    (a : V × s) : ∑ e, ‖(O * blockLift (s := s) β φ) a e‖ ≤ ∑ a', ‖O a a'‖ := by
+  calc ∑ e, ‖(O * blockLift (s := s) β φ) a e‖
+      ≤ ∑ e, ∑ a', ‖O a a'‖ * ‖blockLift (s := s) β φ a' e‖ :=
+        sum_le_sum fun e _ ↦ by
+          rw [mul_apply]
+          exact (norm_sum_le _ _).trans (sum_le_sum fun a' _ ↦ norm_mul_le _ _)
+    _ = ∑ a', ‖O a a'‖ * ∑ e, ‖blockLift (s := s) β φ a' e‖ := by
+        rw [sum_comm]
+        exact sum_congr rfl fun a' _ ↦ by rw [mul_sum]
+    _ ≤ ∑ a', ‖O a a'‖ * 1 := sum_le_sum fun a' _ ↦ mul_le_mul_of_nonneg_left (by
+        have h := sum_norm_le_blockMajorant (fun c : V × s ↦ β c.1) (Prod.fst : B × s → B)
+          (blockLift (s := s) β φ) (a := a') rfl (β a'.1)
+        have h2 := blockMajorant_blockLift_le (s := s) β φ (β a'.1) (β a'.1)
+        rw [ite_eq_left rfl] at h2
+        calc ∑ e, ‖blockLift (s := s) β φ a' e‖
+            = ∑ e ∈ univ.filter (fun e : B × s ↦ e.1 = β a'.1), ‖blockLift (s := s) β φ a' e‖ := by
+              refine (sum_subset (filter_subset _ _) fun e _ he ↦ ?_).symm
+              rw [blockLift_apply, ite_eq_right fun h ↦ he (mem_filter.2 ⟨mem_univ _, h.1.symm⟩),
+                norm_zero]
+          _ ≤ 1 := h.trans h2) (norm_nonneg _)
+    _ = ∑ a', ‖O a a'‖ := by simp
 
 end BlockMaps
 
