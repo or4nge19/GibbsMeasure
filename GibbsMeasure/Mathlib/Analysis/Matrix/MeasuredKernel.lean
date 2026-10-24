@@ -38,7 +38,9 @@ kernel are at most `c`. Then:
 * `Matrix.IsKernelBounded.of_measuredMul_one_add_eq`: the solution of `(𝟙 + K) ⋆ X = Y` is bounded
   by `(1 - q)⁻¹` times the bound of `Y` (the step of RS6 (4.8) for every derivative of the
   linearising change, `GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeHigher`);
-* `Matrix.norm_forwardKernel_apply_le`: extraction of one entry (RS6 (3.7));
+* `Matrix.norm_forwardKernel_apply_le`: extraction of one entry (RS6 (3.7)); conversely
+  `Matrix.IsKernelBounded.of_norm_apply_le`: pointwise decay of the two normalized kernels with
+  summable tails gives two-sided boundedness;
 * `Matrix.weightedRowNorm_forwardKernel_contractKernel_le`: **contraction of an unmarked input**
   against a field bounded in its scaled supremum norm (the step of RS6 Lemma 3, marked-source
   contraction): the contracted kernel is bounded by the field norm times the row norm of the
@@ -273,6 +275,21 @@ theorem norm_forwardKernel_apply_le [Fintype I] {ρ : ℝ} {pI : I → P} {pJ : 
   rw [NNReal.coe_div, coe_expWeight, coe_nnnorm] at h3
   rw [exp_neg, ← div_eq_mul_inv]
   exact h3
+
+omit [Fintype K] [Fintype J'] in
+/-- **Pointwise decay gives two-sided boundedness** (the source factor of CMP 99b (3.133) as the
+measure, RS6 (3.7) read backwards): if the forward and the paired kernels decay pointwise,
+`‖T^±(x, z)‖ ≤ c e^{-a d(x, z)}`, and the tails `∑ e^{-(a - ρ) d}` along rows and columns are at
+most `κ`, then `T` is two-sided bounded by `c κ` at rate `ρ`. -/
+theorem IsKernelBounded.of_norm_apply_le {ρ a : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ}
+    {μJ : J → ℝ} {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c κ : ℝ≥0}
+    (hF : ∀ x z, ‖forwardKernel μJ WI WJ T x z‖ ≤ c * exp (-(a * dist (pI x) (pJ z))))
+    (hP : ∀ x z, ‖pairedKernel μI WIs WJs T x z‖ ≤ c * exp (-(a * dist (pI x) (pJ z))))
+    (hrow : ∀ x, ∑ z, exp (-((a - ρ) * dist (pI x) (pJ z))) ≤ κ)
+    (hcol : ∀ z, ∑ x, exp (-((a - ρ) * dist (pI x) (pJ z))) ≤ κ) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T (c * κ) :=
+  ⟨weightedRowNorm_expWeight_le_of_norm_apply_le hF hrow,
+    weightedColNorm_expWeight_le_of_norm_apply_le hP hcol⟩
 
 /-! ### The Neumann bound -/
 

@@ -54,6 +54,16 @@ theorem tracelessPartCLM_of_trace_eq_zero {a : Matrix n n ℂ} (h : a.trace = 0)
     tracelessPartCLM n a = a := by
   rw [tracelessPartCLM_apply, h, zero_div, zero_smul, sub_zero]
 
+/-- **The traceless part of a self-adjoint matrix is self-adjoint** (`tr a` is real). -/
+theorem isSelfAdjoint_tracelessPartCLM {a : Matrix n n ℂ} (ha : IsSelfAdjoint a) :
+    IsSelfAdjoint (tracelessPartCLM n a) := by
+  rw [tracelessPartCLM_apply]
+  have htr : star a.trace = a.trace := by
+    rw [← Matrix.trace_conjTranspose, ← Matrix.star_eq_conjTranspose, ha.star_eq]
+  refine ha.sub (IsSelfAdjoint.smul ?_ (IsSelfAdjoint.one _))
+  rw [IsSelfAdjoint, star_div₀, htr]
+  simp
+
 open scoped ComplexOrder in
 /-- **A matrix has zero traceless part iff it is trace-orthogonal to the traceless matrices**:
 `tr (g v) = 0` for every traceless `v`. -/
