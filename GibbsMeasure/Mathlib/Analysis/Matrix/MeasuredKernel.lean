@@ -168,8 +168,9 @@ def IsKernelBounded (ρ : ℝ) (pI : I → P) (pJ : J → P) (μI : I → ℝ) (
     weightedColNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) (pairedKernel μI WIs WJs T) ≤ c
 
 omit [NormedRing R] [NormedAlgebra ℝ R] [Fintype I] [Fintype J] [Fintype K] [Fintype J'] in
-/-- The weight `e^{ρ d}` is submultiplicative along a middle index for `ρ ≥ 0`. -/
-theorem expWeight_dist_le_mul {ρ : ℝ} (hρ : 0 ≤ ρ) (pI : I → P) (pJ : J → P) (pK : K → P)
+/-- The weight `e^{ρ d(p x, p z)}` of positions is submultiplicative along a middle index for
+`ρ ≥ 0` (the rectangular form of `Matrix.expWeight_le_mul`). -/
+theorem expWeight_dist_comp_le_mul {ρ : ℝ} (hρ : 0 ≤ ρ) (pI : I → P) (pJ : J → P) (pK : K → P)
     (x : I) (z : J) (w : K) :
     expWeight ρ (fun x w ↦ dist (pI x) (pK w)) x w ≤
       expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z *
@@ -188,10 +189,10 @@ theorem IsKernelBounded.mul [DecidableEq J] {ρ : ℝ} (hρ : 0 ≤ ρ) {pI : I 
     IsKernelBounded ρ pI pK μI μK WI WIs WK WKs (measuredMul μJ S T) (c₁ * c₂) := by
   constructor
   · rw [forwardKernel_measuredMul hWJ]
-    exact (weightedRowNorm_mul_le (expWeight_dist_le_mul hρ pI pJ pK) _ _).trans
+    exact (weightedRowNorm_mul_le (expWeight_dist_comp_le_mul hρ pI pJ pK) _ _).trans
       (mul_le_mul' hS.1 hT.1)
   · rw [pairedKernel_measuredMul hWJs]
-    exact (weightedColNorm_mul_le (expWeight_dist_le_mul hρ pI pJ pK) _ _).trans
+    exact (weightedColNorm_mul_le (expWeight_dist_comp_le_mul hρ pI pJ pK) _ _).trans
       (mul_le_mul' hS.2 hT.2)
 
 omit [Fintype K] [Fintype J'] in
@@ -264,7 +265,7 @@ theorem IsKernelBounded.exists_measuredInverse [DecidableEq I] [NormOneClass R] 
   have hdiag : ∀ i, w i i ≤ 1 := fun i ↦ by
     rw [← NNReal.coe_le_coe]
     simp [w, coe_expWeight, dist_self]
-  have hwm : ∀ i j k, w i k ≤ w i j * w j k := fun i j k ↦ expWeight_dist_le_mul hρ p p p i j k
+  have hwm : ∀ i j k, w i k ≤ w i j * w j k := fun i j k ↦ expWeight_dist_comp_le_mul hρ p p p i j k
   have hdiag' : ∀ i, (fun j i ↦ w i j) i i ≤ 1 := hdiag
   set F := forwardKernel μ W W Kr
   set Pk := pairedKernel μ Ws Ws Kr
