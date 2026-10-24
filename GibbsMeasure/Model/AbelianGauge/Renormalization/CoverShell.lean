@@ -652,6 +652,7 @@ theorem size_image_siteProj_le {X : Finset (Fin 3 → ZMod (J * N))}
   ENNReal.toReal_mono (EuclideanSpace.torusTreeLength_ne_top hX)
     (torusTreeLength_image_siteProj_le J N X)
 
+omit [NeZero J] [NeZero N] in
 /-- **The polymer image sum** ([CV1, eq:rgcov-polymer-image-sum]): the wall-connected polymers
 `X' ∋ □` of the cover whose projection is `X` satisfy
 `∑ e^{-(κ_w + κ₀) d_M(X')} ≤ K₀ e^{-κ_w d_M(X)}` for `κ₀ ≥ 54 log 72`, `κ_w ≥ 0`: the factor of
