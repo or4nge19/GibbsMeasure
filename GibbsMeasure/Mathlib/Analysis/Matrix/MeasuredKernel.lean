@@ -295,6 +295,18 @@ theorem IsKernelBounded.sub {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I �
     exact weightedColNorm_sub_le.trans (add_le_add hS.2 hT.2)
 
 omit [Fintype K] [Fintype J'] in
+/-- Negation preserves two-sided bounds. -/
+theorem IsKernelBounded.neg {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c : ℝ≥0}
+    (h : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs (-T) c := by
+  have hf : forwardKernel μJ WI WJ (-T) = -forwardKernel μJ WI WJ T := by
+    ext x z; simp [forwardKernel, smul_neg]
+  have hp : pairedKernel μI WIs WJs (-T) = -pairedKernel μI WIs WJs T := by
+    ext x z; simp [pairedKernel, smul_neg]
+  exact ⟨by rw [hf, weightedRowNorm_neg]; exact h.1, by rw [hp, weightedColNorm_neg]; exact h.2⟩
+
+omit [Fintype K] [Fintype J'] in
 theorem IsKernelBounded.mono {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
     {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c c' : ℝ≥0}
     (h : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c) (hc : c ≤ c') :

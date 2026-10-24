@@ -177,3 +177,37 @@ theorem exists_analyticOnNhd_constrainedSolution_of_small (Q : X →L[ℂ] C) (H
     (by positivity) (by rw [hβε]; linarith) (by rw [hβε]; nlinarith) (by rw [hβε]; linarith)
     (by rw [hβε]; linarith)
   exact h
+
+omit [CompleteSpace X] [CompleteSpace C] in
+/-- **The linearised variational equation** (T. Bałaban, CMP 102 (1985), 277, (183)–(184) for
+`Δ^{(2)} = 0`): if `A₁` is differentiable on an open set `U` and solves
+`A₁ B = j - 𝔊 W(A₁ B + H₁ B)` there, then at `Z = A₁ B + H₁ B`,
+`(1 + 𝔊 W′(Z)) A₁′(B) = -𝔊 W′(Z) H₁`. -/
+theorem one_add_comp_comp_fderiv_eq_of_eq_sub (𝔊 : Y →L[ℂ] X) (H₁ : C →L[ℂ] X) (j : X)
+    {W : X → Y} {A₁ : C → X} {U : Set C} (hU : IsOpen U) (hA₁ : DifferentiableOn ℂ A₁ U)
+    (heq : ∀ B ∈ U, A₁ B = j - 𝔊 (W (A₁ B + H₁ B))) {B : C} (hB : B ∈ U)
+    (hW : DifferentiableAt ℂ W (A₁ B + H₁ B)) :
+    (1 + 𝔊 ∘L fderiv ℂ W (A₁ B + H₁ B)) ∘L fderiv ℂ A₁ B =
+      -(𝔊 ∘L fderiv ℂ W (A₁ B + H₁ B) ∘L H₁) := by
+  have hAB : DifferentiableAt ℂ A₁ B := (hA₁ B hB).differentiableAt (hU.mem_nhds hB)
+  have hZ : HasFDerivAt (fun B ↦ A₁ B + H₁ B) (fderiv ℂ A₁ B + H₁) B :=
+    hAB.hasFDerivAt.add H₁.hasFDerivAt
+  have hR : HasFDerivAt (fun B ↦ j - 𝔊 (W (A₁ B + H₁ B)))
+      (-(𝔊 ∘L fderiv ℂ W (A₁ B + H₁ B) ∘L (fderiv ℂ A₁ B + H₁))) B := by
+    have := (𝔊.hasFDerivAt.comp B (hW.hasFDerivAt.comp B hZ)).const_sub j
+    simpa [ContinuousLinearMap.comp_assoc] using this
+  have hev : A₁ =ᶠ[nhds B] fun B ↦ j - 𝔊 (W (A₁ B + H₁ B)) := by
+    filter_upwards [hU.mem_nhds hB] with B' hB'
+    exact heq B' hB'
+  have hfd : fderiv ℂ A₁ B = -(𝔊 ∘L fderiv ℂ W (A₁ B + H₁ B) ∘L (fderiv ℂ A₁ B + H₁)) :=
+    hev.fderiv_eq.trans hR.fderiv
+  ext1 v
+  have hv := congrArg (fun T : C →L[ℂ] X ↦ T v) hfd
+  set a := fderiv ℂ A₁ B v with ha
+  set b := 𝔊 (fderiv ℂ W (A₁ B + H₁ B) a) with hb
+  set c := 𝔊 (fderiv ℂ W (A₁ B + H₁ B) (H₁ v)) with hc
+  have hv' : a = -(b + c) := by
+    simpa only [neg_apply, ContinuousLinearMap.comp_apply, add_apply, map_add] using hv
+  change a + b = -c
+  rw [hv']
+  abel
