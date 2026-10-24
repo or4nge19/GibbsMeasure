@@ -1262,3 +1262,10 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.Filing
 public import GibbsMeasure.Model.LatticeGauge.LargeField.SchwarzCompletion
 public import GibbsMeasure.Model.LatticeGauge.LargeField.SchwarzExponent
 public import GibbsMeasure.Model.LatticeGauge.LargeField.StepTheorem
+public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeHigher
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.MinimalRightInverse
+public import GibbsMeasure.Mathlib.Analysis.Normed.Operator.DiscreteConvolution
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.MulExpNeg
+public import GibbsMeasure.Model.LatticeGauge.TruncatedResponseTower
+public import GibbsMeasure.Model.LatticeGauge.UniformIncrement
+public import GibbsMeasure.Model.LatticeGauge.WalkHessianDecay
