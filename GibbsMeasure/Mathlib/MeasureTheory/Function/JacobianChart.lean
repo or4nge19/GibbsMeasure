@@ -45,6 +45,13 @@ theorem ContinuousLinearMap.det_ne_zero_of_injective {E : Type*} [NormedAddCommG
   ((LinearMap.isUnit_iff_isUnit_det _).1
     ((LinearMap.isUnit_iff_ker_eq_bot _).2 (LinearMap.ker_eq_bot.2 hf))).ne_zero
 
+/-- **An endomorphism with nonzero determinant is injective.** -/
+theorem ContinuousLinearMap.injective_of_det_ne_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {f : E →L[ℝ] E} (hf : f.det ≠ 0) :
+    Function.Injective f :=
+  LinearMap.ker_eq_bot.1 ((LinearMap.isUnit_iff_ker_eq_bot _).1
+    ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hf)))
+
 namespace MeasureTheory
 
 /-! ### Change of variables between spaces of the same dimension -/

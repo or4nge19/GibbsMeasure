@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitaryMini
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingBackground
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitaryPi
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.JacobianChart
+public import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # The local fibre chart of the special unitary block average
@@ -374,6 +375,108 @@ theorem chartDeriv_injective (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
       sub_zero]
   rw [← hD, hX']
 
+theorem chartMap_zero (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) : chartMap n L N o 0 = 0 := by
+  simp [chartMap, chartRel_zero ho ho']
+
 end Chart
+
+/-! ### Reality near the flat field and the fibre relation -/
+
+section Reality
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+  {L N : ℕ} [NeZero L] [NeZero N]
+
+open Matrix.specialUnitaryGroup in
+theorem expI_comp_eq_specialUnitaryField {Y : Type*} (X : Y → Matrix.tracelessSelfAdjoint n) :
+    (fun l ↦ expI (X l)) =
+      specialUnitaryField (lieIncl n Y X) (fieldStar_lieIncl X) (lieIncl_mem_tracelessFields X) :=
+  funext fun _ ↦ Subtype.ext rfl
+
+omit [DecidableEq n] in
+theorem tendsto_lieIncl_zero {Y : Type*} [Fintype Y] :
+    Tendsto (lieIncl n Y) (𝓝 0) (𝓝 0) := by
+  simpa using (lieIncl n Y).continuous.tendsto 0
+
+/-- **Near the flat field the block average of an `𝔰𝔲(n)` field is Hermitian and traceless.** -/
+theorem eventually_lieIncl_lieProj_coarseLogC :
+    ∀ᶠ X in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n),
+      lieIncl n _ (lieProj n _ (coarseLogC L N (lieIncl n _ X))) =
+        coarseLogC L N (lieIncl n _ X) := by
+  filter_upwards [tendsto_lieIncl_zero.eventually (eventually_coarseLogC_star (A := Matrix n n ℂ)
+      (ι := ι) (L := L) (N := N)),
+    tendsto_lieIncl_zero.eventually (eventually_coarseLogC_mem_tracelessFields (n := n) (ι := ι)
+      (L := L) (N := N))] with X h1 h2
+  refine lieIncl_lieProj ?_ (h2 (lieIncl_mem_tracelessFields X))
+  have hs : (fun l ↦ star (lieIncl n _ X l)) = lieIncl n _ X := fieldStar_lieIncl X
+  rw [hs] at h1
+  funext c
+  exact (congrFun h1 c).symm
+
+open Matrix.specialUnitaryGroup in
+/-- **The block average in exponential coordinates** near the flat field:
+`M(exp (i X)) = exp (i Re(-i log M(exp (i X))))`. -/
+theorem eventually_blockAverage_expI :
+    ∀ᶠ X in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n),
+      torusSpecialUnitaryBlockAverageMap L N (fun l ↦ expI (X l)) =
+        fun c ↦ expI (lieProj n _ (coarseLogC L N (lieIncl n _ X)) c) := by
+  filter_upwards [tendsto_lieIncl_zero.eventually
+      (eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField (n := n) (ι := ι)
+        (L := L) (N := N)), eventually_lieIncl_lieProj_coarseLogC] with X hM hre
+  rw [expI_comp_eq_specialUnitaryField, expI_comp_eq_specialUnitaryField]
+  exact hM (fieldStar_lieIncl X) (lieIncl_mem_tracelessFields X) _ (fieldStar_lieIncl _)
+    (lieIncl_mem_tracelessFields _) hre.symm
+
+end Reality
+
+/-! ### The splitting `(b, ξ) ↦ ξ + h b` -/
+
+section Split
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] (n : Type*) [Fintype n] [DecidableEq n]
+  (L N : ℕ) [NeZero L] [NeZero N]
+
+/-- **The free fields** `ker Q`, the fibre coordinates of the chart. -/
+noncomputable abbrev freeFields : Submodule ℝ (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+  LinearMap.ker (lieQ (ι := ι) n L N).toLinearMap
+
+/-- **The splitting** `F × ker Q → E`, `(b, ξ) ↦ h b + ξ`, a linear isomorphism. -/
+noncomputable def chartSplit :
+    ((LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) × freeFields (ι := ι) n L N)
+      →L[ℝ] (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+  (lieH n L N).coprod (freeFields (ι := ι) n L N).subtypeL
+
+variable {n L N}
+
+theorem chartSplit_apply (p : (LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) ×
+    freeFields (ι := ι) n L N) :
+    chartSplit n L N p = lieH n L N p.1 + (p.2 : LatticeLink _ ι → _) :=
+  rfl
+
+theorem lieQ_chartSplit (p : (LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) ×
+    freeFields (ι := ι) n L N) : lieQ n L N (chartSplit n L N p) = p.1 := by
+  have h : lieQ n L N (p.2 : LatticeLink _ ι → _) = 0 := LinearMap.mem_ker.1 p.2.2
+  rw [chartSplit_apply, map_add, lieQ_lieH, h, add_zero]
+
+theorem chartSplit_injective : Function.Injective (chartSplit (ι := ι) n L N) := by
+  intro p q h
+  have h1 : p.1 = q.1 := by rw [← lieQ_chartSplit p, ← lieQ_chartSplit q, h]
+  refine Prod.ext h1 (Subtype.ext ?_)
+  have h2 := h
+  rw [chartSplit_apply, chartSplit_apply, h1] at h2
+  exact add_left_cancel h2
+
+theorem finrank_prod_freeFields :
+    Module.finrank ℝ ((LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) ×
+      freeFields (ι := ι) n L N) =
+    Module.finrank ℝ (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) := by
+  have hsurj : LinearMap.range (lieQ (ι := ι) n L N).toLinearMap = ⊤ :=
+    LinearMap.range_eq_top.2 fun b ↦ ⟨lieH n L N b, lieQ_lieH b⟩
+  have : Module.Free ℝ (freeFields (ι := ι) n L N) :=
+    Module.Free.of_divisionRing ℝ (freeFields (ι := ι) n L N)
+  rw [Module.finrank_prod, ← LinearMap.finrank_range_add_finrank_ker
+    (lieQ (ι := ι) n L N).toLinearMap, hsurj, finrank_top]
+
+end Split
 
 end LatticeGauge
