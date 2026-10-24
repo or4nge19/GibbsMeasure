@@ -32,6 +32,10 @@ The thick slab fermion matrices of even elements conserve the parity of the cros
 (`thickSlabMatrix_eq_zero_of_odd`, `commute_fockParity_thickSlabMatrix`), and the reflection
 `Θ x = reverse (pairConj x)` with the blocks in the reverse order (`thickReflect`)
 conjugate-transposes them (`thickSlabMatrix_thickReflect`, [LP] `eq:slab-matrix-adjoint`).
+An antiperiodic seam at the last inner cut of a thick block is the substitution `ψ ↦ -ψ` on its
+last block (`lastSign`): `𝔗[e^{G(C_seam)} x] = 𝔗[e^{G(C)} σ x] P` with the closing parity `P`
+(`thickSlabMatrix_exp_gaussianForm_seam`), so the seam joins the closing parity when the
+insertion does not involve the last block.
 
 ## References
 
@@ -213,6 +217,178 @@ theorem thickSlabMatrix_apply (x : ExteriorAlgebra R ((Fin (H + 1) ×ₗ κ) ×�
         CliffordAlgebra.reverse
           ((I'.sort.map fun m ↦ ι R (blockEmb (Fin.last H) (loGenerator m))).prod)) :=
   rfl
+
+/-! ### The antiperiodic seam inside a thick block -/
+
+section Seam
+
+variable (R) in
+/-- The sign of the block `i` of `H + 2` blocks: `-1` on the last block. -/
+def blockSgn (i : Fin (H + 1 + 1)) : R := if i = Fin.last (H + 1) then -1 else 1
+
+theorem blockSgn_mul_self (i : Fin (H + 1 + 1)) : blockSgn R i * blockSgn R i = 1 := by
+  rw [blockSgn]
+  split_ifs <;> simp
+
+variable (R κ H) in
+/-- **The sign of the generators of the last block** of a thick block of `H + 2` blocks. -/
+noncomputable def lastSign : Matrix (Fin (H + 1 + 1) ×ₗ κ) (Fin (H + 1 + 1) ×ₗ κ) R :=
+  diagonal fun x ↦ blockSgn R (ofLex x).1
+
+theorem lastSign_mul_self : lastSign R κ H * lastSign R κ H = 1 := by
+  rw [lastSign, diagonal_mul_diagonal, ← diagonal_one]
+  exact congrArg diagonal (funext fun x ↦ blockSgn_mul_self _)
+
+theorem det_lastSign_mul_det_lastSign :
+    (lastSign R κ H).det * (lastSign R κ H).det = 1 := by
+  rw [← det_mul, lastSign_mul_self, det_one]
+
+omit [Fintype κ] in
+theorem lastSign_transpose : (lastSign R κ H)ᵀ = lastSign R κ H :=
+  diagonal_transpose _
+
+omit [Fintype κ] in
+theorem diagonal_mul_single_mul_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (d : ι → R)
+    (i j : ι) (x : R) : diagonal d * single i j x * diagonal d = single i j (d i * x * d j) := by
+  ext p q
+  simp only [mul_diagonal, diagonal_mul, single_apply]
+  split_ifs with h
+  · obtain ⟨rfl, rfl⟩ := h
+    ring
+  · simp
+
+/-- **The sign of the last block scales the crossings at a cut** by the product of the signs of
+the two blocks of the cut. -/
+theorem lastSign_mul_crossMatrix_mul (j : Fin (H + 1 + 1)) (c : κ ×ₗ Fin 2 → R) :
+    lastSign R κ H * crossMatrix j c * (lastSign R κ H)ᵀ =
+      crossMatrix j (fun m ↦ blockSgn R j * blockSgn R (finRotate (H + 1 + 1) j) * c m) := by
+  rw [lastSign_transpose, lastSign]
+  simp only [crossMatrix, Finset.mul_sum, Finset.sum_mul, Matrix.add_mul, Matrix.mul_add,
+    Matrix.mul_smul, Matrix.smul_mul, diagonal_mul_single_mul_diagonal, ofLex_toLex]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  simp only [smul_single]
+  congr 2 <;> ring
+
+theorem lastSign_mul_blockMatrix_mul (A : Fin (H + 1 + 1) → Matrix κ κ R) :
+    lastSign R κ H * blockMatrix A * (lastSign R κ H)ᵀ = blockMatrix A := by
+  rw [lastSign_transpose, lastSign]
+  simp only [blockMatrix, Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
+    diagonal_mul_single_mul_diagonal, ofLex_toLex, mul_one, blockSgn_mul_self]
+
+/-- **The antiperiodic seam at the last inner cut of a chain**: conjugating by the sign of the
+last block negates the crossings at the cut before it. -/
+theorem lastSign_mul_chainMatrix_mul (A : Fin (H + 1 + 1) → Matrix κ κ R)
+    (c : Fin (H + 1 + 1) → κ ×ₗ Fin 2 → R) :
+    lastSign R κ H * chainMatrix A c * (lastSign R κ H)ᵀ =
+      chainMatrix A (Function.update c (Fin.last H).castSucc (-c (Fin.last H).castSucc)) := by
+  have hlast (i : Fin (H + 1 + 1)) : finRotate (H + 1 + 1) i = Fin.last (H + 1) ↔
+      i = (Fin.last H).castSucc := by
+    rw [finRotate_apply, Fin.ext_iff, Fin.ext_iff, Fin.val_add_one]
+    split_ifs with hi
+    · simp only [Fin.val_last, Fin.val_castSucc]
+      rw [Fin.ext_iff, Fin.val_last] at hi
+      omega
+    · simp only [Fin.val_last, Fin.val_castSucc]
+      omega
+  rw [chainMatrix, chainMatrix, Matrix.mul_add, Matrix.add_mul, lastSign_mul_blockMatrix_mul,
+    Finset.mul_sum, Finset.sum_mul]
+  simp only [lastSign_mul_crossMatrix_mul]
+  congr 1
+  refine Finset.sum_congr rfl fun b _ ↦ congrArg _ (funext fun m ↦ ?_)
+  by_cases hb : b = Fin.last (H + 1)
+  · simp [hb]
+  · by_cases hc : b = (Fin.last H).castSucc
+    · subst hc
+      simp [blockSgn, hb, (hlast _).2 rfl]
+    · have h' := (hlast b).not.2 hc
+      rw [finRotate_apply] at h'
+      simp [blockSgn, hb, h', Function.update_of_ne hc]
+
+theorem pairMap_lastSign_blockEmb (b : Fin (H + 1 + 1)) (v : κ ×ₗ Fin 2 → R) :
+    pairMap (lastSign R κ H) (lastSign R κ H) (blockEmb b v) = blockSgn R b • blockEmb b v := by
+  have : Finite (κ ×ₗ Fin 2) := inferInstanceAs (Finite (κ × Fin 2))
+  have h : pairMap (lastSign R κ H) (lastSign R κ H) ∘ₗ blockEmb b =
+      blockSgn R b • blockEmb (R := R) (κ := κ) b := by
+    refine LinearMap.pi_ext fun q r ↦ ?_
+    obtain ⟨⟨a, ε⟩, rfl⟩ := toLex.surjective q
+    have hs : (Pi.single (toLex (toLex (b, a), ε)) r : (Fin (H + 1 + 1) ×ₗ κ) ×ₗ Fin 2 → R) =
+        r • Pi.single (toLex (toLex (b, a), ε)) 1 := by
+      ext p
+      simp [Pi.single_apply]
+    simp only [LinearMap.comp_apply, blockEmb_single, ofLex_toLex, LinearMap.smul_apply, hs,
+      map_smul]
+    fin_cases ε
+    · simp [pairMap_single_zero, lastSign, diagonal_apply, smul_smul, mul_comm]
+    · simp [pairMap_single_one, lastSign, diagonal_apply, smul_smul, mul_comm]
+  exact LinearMap.congr_fun h v
+
+variable [Algebra ℚ R] in
+/-- **The antiperiodic seam inside a thick block**: negating the crossings at the cut before the
+last block of the chain is the substitution `ψ ↦ -ψ` on the last block, which leaves the upper
+boundary modes and negates the lower boundary modes: `𝔗[e^{G(C_seam)} x] = 𝔗[e^{G(C)} σ x] P`. -/
+theorem thickSlabMatrix_exp_gaussianForm_seam (A : Fin (H + 1 + 1) → Matrix κ κ R)
+    (c : Fin (H + 1 + 1) → κ ×ₗ Fin 2 → R)
+    (x : ExteriorAlgebra R ((Fin (H + 1 + 1) ×ₗ κ) ×ₗ Fin 2 → R)) :
+    thickSlabMatrix (IsNilpotent.exp (gaussianForm (chainMatrix A
+        (Function.update c (Fin.last H).castSucc (-c (Fin.last H).castSucc)))) * x) =
+      thickSlabMatrix (IsNilpotent.exp (gaussianForm (chainMatrix A c)) *
+        map (pairMap (lastSign R κ H) (lastSign R κ H)) x) * fockParity := by
+  set φ := pairMap (lastSign R κ H) (lastSign R κ H)
+  have hφφ (y : ExteriorAlgebra R ((Fin (H + 1 + 1) ×ₗ κ) ×ₗ Fin 2 → R)) :
+      map φ (map φ y) = y := by
+    rw [← AlgHom.comp_apply, map_comp_map, pairMap_comp_pairMap, lastSign_mul_self,
+      pairMap_one_one, map_id, AlgHom.id_apply]
+  have hnil : IsNilpotent (gaussianForm (chainMatrix A c)) :=
+    isNilpotent_of_mem_exteriorPower (Pi.basisFun R _) two_ne_zero
+      (gaussianForm_mem_exteriorPower _)
+  have hG : gaussianForm (chainMatrix A
+      (Function.update c (Fin.last H).castSucc (-c (Fin.last H).castSucc))) =
+        map φ (gaussianForm (chainMatrix A c)) := by
+    rw [map_pairMap_gaussianForm, lastSign_mul_chainMatrix_mul]
+  have h0 : blockSgn R (0 : Fin (H + 1 + 1)) = 1 := by
+    rw [blockSgn, ite_eq_right (Fin.ext_iff.not.2 (by simp))]
+  have hL : blockSgn R (Fin.last (H + 1)) = -1 := by rw [blockSgn, ite_eq_left rfl]
+  have hφb (b : Fin (H + 1 + 1)) (v : κ ×ₗ Fin 2 → R) :
+      φ (blockEmb b v) = blockSgn R b • blockEmb b v := pairMap_lastSign_blockEmb b v
+  have hu (I : Finset (κ ×ₗ Fin 2)) : map φ ((I.sort.map fun m ↦
+      ι R (blockEmb (N := H + 1) (κ := κ) 0 (upGenerator (R := R) m))).prod) =
+        (I.sort.map fun m ↦ ι R (blockEmb (N := H + 1) (κ := κ) 0 (upGenerator m))).prod := by
+    simp only [map_list_prod, List.map_map, Function.comp_def, map_apply_ι, hφb, h0, one_smul]
+  have hl (I : Finset (κ ×ₗ Fin 2)) : map φ ((I.sort.map fun m ↦
+      ι R (blockEmb (N := H + 1) (κ := κ) (Fin.last (H + 1)) (loGenerator (R := R) m))).prod) =
+        (-1 : R) ^ I.card • (I.sort.map fun m ↦
+          ι R (blockEmb (N := H + 1) (κ := κ) (Fin.last (H + 1)) (loGenerator m))).prod := by
+    simp only [map_list_prod, List.map_map, Function.comp_def, map_apply_ι, hφb, hL,
+      neg_one_smul, map_neg]
+    rw [← Finset.length_sort (· ≤ ·)]
+    generalize I.sort (· ≤ ·) = l
+    induction l with
+    | nil => simp
+    | cons a l ih =>
+      rw [List.map_cons, List.prod_cons, ih, List.map_cons, List.prod_cons, List.length_cons,
+        mul_smul_comm, neg_mul, smul_neg, ← neg_smul, pow_succ, mul_neg_one]
+  ext I I'
+  rw [Matrix.mul_apply]
+  simp only [fockParity, diagonal_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+    ite_true]
+  rw [thickSlabMatrix_apply, thickSlabMatrix_apply, hG, ← IsNilpotent.map_exp hnil]
+  set u := (I.sort.map fun m ↦
+    ι R (blockEmb (N := H + 1) (κ := κ) 0 (upGenerator (R := R) m))).prod
+  set v := (I'.sort.map fun m ↦
+    ι R (blockEmb (N := H + 1) (κ := κ) (Fin.last (H + 1)) (loGenerator (R := R) m))).prod
+  set E := IsNilpotent.exp (gaussianForm (chainMatrix A c))
+  have key : map φ (u * (E * map φ x) * CliffordAlgebra.reverse v) =
+      (-1 : R) ^ I'.card • (u * (map φ E * x) * CliffordAlgebra.reverse v) := by
+    rw [map_mul, map_mul, map_mul, hu, hφφ, map_reverse, hl, map_smul, mul_smul_comm]
+  have hpow : ((-1 : R) ^ I'.card) * (-1) ^ I'.card = 1 := by
+    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  have h2 : u * (map φ E * x) * CliffordAlgebra.reverse v =
+      (-1 : R) ^ I'.card • map φ (u * (E * map φ x) * CliffordAlgebra.reverse v) := by
+    rw [key, smul_smul, hpow, one_smul]
+  rw [h2, map_smul, berezin_map_pairMap, det_lastSign_mul_det_lastSign, one_mul, smul_eq_mul,
+    mul_comm]
+
+end Seam
 
 variable [Algebra ℚ R]
 
@@ -427,5 +603,6 @@ theorem thickSlabMatrix_thickReflect (x : ExteriorAlgebra R ((Fin (H + 1) ×ₗ 
   rw [← hΦ, berezin_map_relabel, berezin_reverse_mapSemilinear_pairConj]
 
 end Star
+
 
 end ExteriorAlgebra
