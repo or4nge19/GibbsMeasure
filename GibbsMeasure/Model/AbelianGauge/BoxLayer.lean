@@ -16,7 +16,16 @@ The thin-layer recursions of [LP1, §8.3] on the integrands of a box `B` of `ℤ
 
 * `exists_boxEquiv_layer_linkSubring`: the elimination of a matched layer of box chamber sites,
   with the matching data read on `ℤ^{n+1}` and coefficients tracked in the link polynomials of a
-  set of links `Λ` (the box form of `AbelianGauge.exists_chamberFunctional_layer_eq_linkSubring`).
+  set of links `Λ` (the box form of `AbelianGauge.exists_chamberFunctional_layer_eq_linkSubring`);
+* `IsInnerIn B d x` (the cube of radius `d` about `x` lies in `B`): each recursion moves the fields
+  by at most two chamber steps, so it costs two units of depth;
+* `exists_boxEquiv_thinLayer_up`, `exists_boxEquiv_thinLayer_down`,
+  `exists_boxEquiv_thinLayer_down_of_below`: one upward or downward map of a thin layer, with the
+  heights of `ℤ^{n+1}` taken modulo `N` (`H v = (2n + 2) v_μ`);
+* `exists_boxEquiv_thinLayers_up`, `exists_boxEquiv_thinLayers_down_of_below`, and
+  `exists_boxEquiv_twoLayer` ([LP1, proof of thm:diag-polynomial-reduction], the final thin-layer
+  recursions): a box integrand over two planes becomes one over the last thin layer of the lower
+  plane and the first thin layer of the upper one, with the same functional on every torus.
 
 ## References
 
@@ -488,6 +497,155 @@ theorem exists_boxEquiv_thinLayer_down_of_below
       · exact .inr ⟨Finset.mem_univ _, .inl ⟨hq'.1, by omega⟩, hq.2.mono (by omega)⟩
     · exact .inr ⟨Finset.mem_univ _, .inr hq', hq.2.mono (by omega)⟩
   · exact (Finset.mem_filter.1 hq).2
+
+/-- **The first `a` upward thin-layer maps of the plane `h` in the box**, on every torus at
+once: a box integrand over the planes `W ∋ h, h + 1` at depth `d + 2a + 1` has a box integrand
+over `W` whose fields in the plane `h` lie in the thin layers `≥ a`, at depth `d + 1`, with the
+same functional on every torus. -/
+theorem exists_boxEquiv_thinLayers_up
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
+    (hW' : h + ((2 * n + 2 : ℕ) : ZMod N) ∈ W)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, H b.site = h → b ∈ Λ) (a : ℕ) :
+    ∀ (d : ℕ) {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)},
+      y ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+        IsInnerIn B (d + 2 * a + 1) (ofLex q).1.1.1.1} →
+      ∃ y' ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+          (H (ofLex q).1.1.1.1 = h → a ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ)) ∧
+          IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
+        BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+          (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  induction a with
+  | zero =>
+    intro d y hy
+    refine ⟨y, boxFields_mono (fun q hq ↦ ?_) hy, BoxEquiv.refl γ w ρ M τ₀ _⟩
+    exact ⟨hq.1, fun _ ↦ Nat.zero_le _, hq.2.mono (by omega)⟩
+  | succ a ih =>
+    intro d y hy
+    have hy' : y ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+        IsInnerIn B (d + 2 + 2 * a + 1) (ofLex q).1.1.1.1} :=
+      boxFields_mono (fun q hq ↦ by exact ⟨hq.1, hq.2.mono (by omega)⟩) hy
+    refine (ih (d + 2) hy').elim fun y₁ hy₁ ↦ ?_
+    have hy₁' : y₁ ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+        (H (ofLex q).1.1.1.1 = h → a ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ)) ∧
+        IsInnerIn B (d + 3) (ofLex q).1.1.1.1} :=
+      boxFields_mono (fun q hq ↦ by exact ⟨hq.1, hq.2.1, hq.2.2.mono (by omega)⟩) hy₁.1
+    have key := exists_boxEquiv_thinLayer_up M τ₀ hγ hw hρ hN H μ hH hN' W h hW hW' Λ hΛ d a
+      hy₁'
+    exact key.elim fun y₂ hy₂ ↦ ⟨y₂, hy₂.1, BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2⟩
+
+/-- **The downward thin-layer maps of the plane `h` in the box keeping the plane below at its
+last thin layer**, on every torus at once: for `k ≤ 2n + 1`, a box integrand whose fields lie in
+the plane `h` and in the last thin layer of the plane `h - 1`, at depth `d + 2k + 1`, has a box
+integrand whose fields in the plane `h` lie in the thin layers `< 2n + 2 - k`, at depth `d + 1`,
+with the same functional on every torus. -/
+theorem exists_boxEquiv_thinLayers_down_of_below
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (h : ZMod N)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ) (k : ℕ) :
+    k ≤ 2 * n + 1 →
+    ∀ (d : ℕ) {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)},
+      y ∈ boxFields B s Λ {q | (H (ofLex q).1.1.1.1 = h ∨
+        (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+          (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+        IsInnerIn B (d + 2 * k + 1) (ofLex q).1.1.1.1} →
+      ∃ y' ∈ boxFields B s Λ {q | ((H (ofLex q).1.1.1.1 = h ∧
+          (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) + k < 2 * n + 2) ∨
+          (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+            (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+          IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
+        BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+          (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  induction k with
+  | zero =>
+    intro _ d y hy
+    refine ⟨y, boxFields_mono (fun q hq ↦ ?_) hy, BoxEquiv.refl γ w ρ M τ₀ _⟩
+    refine ⟨hq.1.imp_left fun h' ↦ ⟨h', ?_⟩, hq.2.mono (by omega)⟩
+    have := (thinLayer μ (inr (ofLex q).1.1.2)).isLt
+    omega
+  | succ k ih =>
+    intro hk d y hy
+    have hy' : y ∈ boxFields B s Λ {q | (H (ofLex q).1.1.1.1 = h ∨
+        (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+          (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+        IsInnerIn B (d + 2 + 2 * k + 1) (ofLex q).1.1.1.1} :=
+      boxFields_mono (fun q hq ↦ by exact ⟨hq.1, hq.2.mono (by omega)⟩) hy
+    refine (ih (by omega) (d + 2) hy').elim fun y₁ hy₁ ↦ ?_
+    have hy₁' : y₁ ∈ boxFields B s Λ {q | ((H (ofLex q).1.1.1.1 = h ∧
+        (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < (2 * n + 1 - k) + 1) ∨
+        (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+          (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+        IsInnerIn B (d + 3) (ofLex q).1.1.1.1} :=
+      boxFields_mono (fun q hq ↦ by exact ⟨hq.1.imp_left fun h' ↦ ⟨h'.1, by omega⟩, hq.2⟩) hy₁.1
+    have key := exists_boxEquiv_thinLayer_down_of_below M τ₀ hγ hw hρ hN H μ hH hN' h Λ hΛ hΛ'
+      d (2 * n + 1 - k) (by omega) hy₁'
+    exact key.elim fun y₂ hy₂ ↦ ⟨y₂, boxFields_mono (fun q hq ↦ by
+      exact ⟨hq.1.imp_left fun h' ↦ ⟨h'.1, by omega⟩, hq.2⟩) hy₂.1,
+        BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2⟩
+
+/-- **The final thin-layer recursions in the box** ([LP1, proof of
+thm:diag-polynomial-reduction]), on every torus at once: a box integrand over the two planes
+`h, h + 1` at depth `d + 4 (2n + 1) + 1` has a box integrand with the same link coefficients whose
+fields lie only in the last thin layer of the plane `h` and the first thin layer of the plane
+`h + 1`, at depth `d + 1`, with the same functional on every torus, when `Λ` contains the links
+based in the plane `h` and the spatial links of the plane `h + 1`. -/
+theorem exists_boxEquiv_twoLayer
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (h : ZMod N)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, H b.site = h → b ∈ Λ)
+    (hΛ' : ∀ x ν, H x = h + ((2 * n + 2 : ℕ) : ZMod N) → ν ≠ μ → linkEquiv (x, ν) ∈ Λ) (d : ℕ)
+    {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
+    (hy : y ∈ boxFields B s Λ {q | (H (ofLex q).1.1.1.1 = h ∨
+      H (ofLex q).1.1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N)) ∧
+      IsInnerIn B (d + 4 * (2 * n + 1) + 1) (ofLex q).1.1.1.1}) :
+    ∃ y' ∈ boxFields B s Λ {q | ((H (ofLex q).1.1.1.1 = h ∧
+        (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1) ∨
+        (H (ofLex q).1.1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N) ∧
+          (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 0)) ∧
+        IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
+      BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+        (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  have hy' : y ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈
+      {h' | h' = h ∨ h' = h + ((2 * n + 2 : ℕ) : ZMod N)} ∧
+      IsInnerIn B (d + 2 * (2 * n + 1) + 2 * (2 * n + 1) + 1) (ofLex q).1.1.1.1} :=
+    boxFields_mono (fun q hq ↦ by exact ⟨hq.1, hq.2.mono (by omega)⟩) hy
+  have key₁ := exists_boxEquiv_thinLayers_up M τ₀ hγ hw hρ hN H μ hH hN'
+    {h' | h' = h ∨ h' = h + ((2 * n + 2 : ℕ) : ZMod N)} h (.inl rfl) (.inr rfl) Λ hΛ
+    (2 * n + 1) (d + 2 * (2 * n + 1)) hy'
+  refine key₁.elim fun y₁ hy₁ ↦ ?_
+  have hy₁' : y₁ ∈ boxFields B s Λ {q | (H (ofLex q).1.1.1.1 =
+      h + ((2 * n + 2 : ℕ) : ZMod N) ∨
+      (H (ofLex q).1.1.1.1 = h + ((2 * n + 2 : ℕ) : ZMod N) - ((2 * n + 2 : ℕ) : ZMod N) ∧
+        (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+      IsInnerIn B (d + 2 * (2 * n + 1) + 1) (ofLex q).1.1.1.1} := by
+    refine boxFields_mono (fun q hq ↦ ?_) hy₁.1
+    obtain ⟨hq1, hq2, hq3⟩ := hq
+    refine ⟨?_, hq3⟩
+    rw [add_sub_cancel_right]
+    rcases hq1 with hq' | hq'
+    · have := hq2 hq'
+      have := (thinLayer μ (inr (ofLex q).1.1.2)).isLt
+      exact .inr ⟨hq', by omega⟩
+    · exact .inl hq'
+  have key₂ := exists_boxEquiv_thinLayers_down_of_below M τ₀ hγ hw hρ hN H μ hH hN'
+    (h + ((2 * n + 2 : ℕ) : ZMod N)) Λ hΛ'
+    (fun x hx ↦ hΛ _ (by rw [add_sub_cancel_right] at hx; exact hx)) (2 * n + 1) le_rfl d hy₁'
+  refine key₂.elim fun y₂ hy₂ ↦ ⟨y₂, boxFields_mono (fun q hq ↦ ?_) hy₂.1,
+    BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2⟩
+  refine ⟨?_, hq.2⟩
+  have hq1 := hq.1
+  rw [add_sub_cancel_right] at hq1
+  exact (hq1.imp (fun h' ↦ ⟨h'.1, by omega⟩) id).symm
 
 end Thin
 
