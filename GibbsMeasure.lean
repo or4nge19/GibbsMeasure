@@ -1331,3 +1331,5 @@ public import GibbsMeasure.Mathlib.Analysis.Matrix.BlockMajorantMeanValue
 public import GibbsMeasure.Model.ChamberDirac.BlockedSymmetrized
 public import GibbsMeasure.Model.ChamberDirac.CoarseFamilies
 public import GibbsMeasure.Model.ChamberDirac.TerminalLocal
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.SymmetricMatrix
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.KulkarniNomizu
