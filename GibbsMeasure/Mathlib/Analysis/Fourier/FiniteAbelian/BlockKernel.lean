@@ -267,4 +267,41 @@ theorem blockKernelSymbol_apply (G : (ι → ℤ) →₀ Matrix m κ ℂ) (K : �
     simp only [dotInt, intCast_val_sub_mul_ediv, Int.cast_neg, mul_neg, Finset.sum_neg_distrib,
       Complex.ofReal_neg, neg_mul]
 
+/-- The symbol of a block kernel is `2π`-periodic in each coordinate. -/
+theorem blockKernelSymbol_add_single_two_pi [DecidableEq ι] (G : (ι → ℤ) →₀ Matrix m κ ℂ)
+    (a : ι) (K : ι → ℝ) :
+    blockKernelSymbol ℓ G (K + Pi.single a (2 * Real.pi)) = blockKernelSymbol ℓ G K :=
+  sum_congr rfl fun v _ ↦ monoSymbol_add_single_two_pi v _ a K
+
+theorem continuous_blockKernelSymbol (G : (ι → ℤ) →₀ Matrix m κ ℂ) :
+    Continuous (blockKernelSymbol ℓ G) := by
+  unfold blockKernelSymbol monoSymbol dotInt
+  fun_prop
+
 end MagneticKernel
+
+namespace Matrix
+
+variable {α : Type*} [Fintype α]
+
+/-- **A real matrix on complex vectors**: `Re ⟨ψ, S ψ⟩ = ⟨Re ψ, S Re ψ⟩ + ⟨Im ψ, S Im ψ⟩`. -/
+theorem re_star_dotProduct_map_ofReal_mulVec (S : Matrix α α ℝ) (ψ : α → ℂ) :
+    RCLike.re (star ψ ⬝ᵥ (S.map Complex.ofRealHom *ᵥ ψ)) =
+      (fun i ↦ (ψ i).re) ⬝ᵥ (S *ᵥ fun i ↦ (ψ i).re) +
+        (fun i ↦ (ψ i).im) ⬝ᵥ (S *ᵥ fun i ↦ (ψ i).im) := by
+  simp only [dotProduct, mulVec, map_apply, Pi.star_apply, RCLike.star_def, Finset.mul_sum,
+    RCLike.re_to_complex, Complex.re_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [Complex.ofRealHom_eq_coe, Complex.mul_re, Complex.conj_re, Complex.conj_im,
+    Complex.ofReal_re, Complex.ofReal_im, Complex.mul_im]
+  ring
+
+/-- **Real quadratic-form inequalities hold on complex vectors.** -/
+theorem mul_re_star_dotProduct_map_ofReal_mulVec_le {S T : Matrix α α ℝ} {γ : ℝ}
+    (h : ∀ x : α → ℝ, γ * (x ⬝ᵥ (S *ᵥ x)) ≤ x ⬝ᵥ (T *ᵥ x)) (ψ : α → ℂ) :
+    γ * RCLike.re (star ψ ⬝ᵥ (S.map Complex.ofRealHom *ᵥ ψ)) ≤
+      RCLike.re (star ψ ⬝ᵥ (T.map Complex.ofRealHom *ᵥ ψ)) := by
+  rw [re_star_dotProduct_map_ofReal_mulVec, re_star_dotProduct_map_ofReal_mulVec, mul_add]
+  exact add_le_add (h _) (h _)
+
+end Matrix

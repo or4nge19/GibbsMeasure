@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauBloch
+public import GibbsMeasure.Model.LatticeGauge.Abelian.BlockMeanPropagator
 public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.BlockKernel
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.BoxPoincare
 
@@ -31,6 +32,13 @@ degree-zero coefficients of the averaging jets `Q`, `Q′`, `D` of
   symbol**, `‖c‖² ≤ max(d/2, 1) (ℓ² ‖∇̂ c‖² + ℓ^d |Q̂′ c|²)` and
   `(ℓ∇)*(ℓ∇) + ℓ^d Q′*Q′ ≥ (2 max(d/2, 1))⁻¹ (1 + (ℓ∇)*(ℓ∇))` at every coarse momentum, uniformly
   in `ℓ`, from the Poincaré inequality on the box (`sum_norm_sub_mean_sq_le_boxEnergy`).
+* `blockMeanFormSymbol`, `blochSymbol_chartBlockMeanForm`: the symbol of
+  `B = (ℓ∇)*(ℓ∇) + a ℓ^d Q′*Q′` (`blockMeanForm`); `mul_norm_sq_le_re_blockMeanFormSymbol`: it is
+  uniformly positive definite.
+* `blockMeanPropagatorSymbol`, `blockMeanPropagatorConst_mul_le_symbol_of_forall`: **WB-2 in the
+  symbol**, `ℓ^d Q̂′ B̂⁻² Q̂′* ≥ γ₄` at every coarse momentum, uniformly in `ℓ`, from the torus
+  bound `blockMeanPropagatorConst_mul_le` at the torus momenta
+  (`blockMeanPropagatorConst_mul_le_symbol`, through the Bloch symbols) and continuity.
 
 These are the averaging data at `U = 1`. Their coefficients of degree one and two in the
 curvature are those of the averages at the constant-curvature background, which are not
@@ -471,5 +479,256 @@ theorem gradient_siteAverage_coercive (K : ι → ℝ) (c : (ι → ZMod ℓ) ×
   nlinarith
 
 end Explicit
+
+/-! ### The block-mean propagator in the symbol (WB-2) -/
+
+section BlockMean
+
+variable [LinearOrder ι] {ℓ N : ℕ} [NeZero ℓ] [NeZero N]
+
+variable (ℓ) in
+/-- **The symbol of `B = (ℓ∇)*(ℓ∇) + a ℓ^d Q′*Q′`** (`blockMeanForm`) at the coarse momentum
+`K`, on the fibre of the fine sites of a block. -/
+noncomputable def blockMeanFormSymbol (a : ℝ) (K : ι → ℝ) :
+    Matrix ((ι → ZMod ℓ) × Unit) ((ι → ZMod ℓ) × Unit) ℂ :=
+  (((ℓ : ℝ) : ℂ) • blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ *
+      (((ℓ : ℝ) : ℂ) • blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K) +
+    ((a * (ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ) •
+      ((blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ *
+        blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)
+
+/-- The block-mean form on the block chart. -/
+theorem chartMatrix_blockMeanForm (a : ℝ) :
+    chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) (blockMeanForm ℓ N ι a) =
+      (((ℓ : ℝ) : ℂ) • chartMatrix (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι)
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1))))ᴴ *
+        (((ℓ : ℝ) : ℂ) • chartMatrix (blockLinkChart ℓ N ι) (blockSiteChart ℓ N ι)
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (ℓ * N)) (ι := ι) (Pi.single · 1)))) +
+      ((a * (ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ) •
+        ((chartMatrix (coarseSiteChart N ι) (blockSiteChart ℓ N ι)
+          (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N)))ᴴ *
+        chartMatrix (coarseSiteChart N ι) (blockSiteChart ℓ N ι)
+          (LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N))) := by
+  rw [blockMeanForm, chartMatrix_add, chartMatrix_smul,
+    chartMatrix_mul (blockSiteChart ℓ N ι) (blockLinkChart ℓ N ι),
+    chartMatrix_mul (blockSiteChart ℓ N ι) (coarseSiteChart N ι), chartMatrix_transpose,
+    chartMatrix_transpose, chartMatrix_smul]
+
+/-- **The Bloch symbol of the block-mean form** is `blockMeanFormSymbol` at `2π p / N`. -/
+theorem blochSymbol_chartBlockMeanForm (a : ℝ) (p : ι → ZMod N) :
+    (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι)
+      (blockMeanForm ℓ N ι a)).blochSymbol p =
+      blockMeanFormSymbol ℓ a (fun b ↦ 2 * Real.pi * (p b).val / N) := by
+  have hG := (isTorusInvariant_chartGradient (ℓ := ℓ) (N := N) (ι := ι)).smul (((ℓ : ℝ) : ℂ))
+  have hQ := isTorusInvariant_chartSiteAverage (ℓ := ℓ) (N := N) (ι := ι)
+  rw [chartMatrix_blockMeanForm, blochSymbol_add, blochSymbol_smul,
+    hG.conjTranspose.blochSymbol_mul, hQ.conjTranspose.blochSymbol_mul,
+    hG.blochSymbol_conjTranspose, hQ.blochSymbol_conjTranspose, blochSymbol_smul,
+    blochSymbol_chartGradient, blochSymbol_chartSiteAverage]
+  rfl
+
+variable (ℓ) in
+/-- **The symbol of the block-mean propagator** `ℓ^d Q′ B⁻² Q′*` at the coarse momentum `K`. -/
+noncomputable def blockMeanPropagatorSymbol (a : ℝ) (K : ι → ℝ) : Matrix Unit Unit ℂ :=
+  (((ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ) •
+    (blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K * (blockMeanFormSymbol ℓ a K)⁻¹ *
+      (blockMeanFormSymbol ℓ a K)⁻¹ *
+        (blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ)
+
+/-- **WB-2 at the torus momenta**: `γ₄ |c|² ≤ Re ⟨c, ℓ^d Q̂′ B̂⁻² Q̂′* c⟩` at `K = 2π p / N`,
+from the uniform bound of the block-mean propagator on the torus
+(`blockMeanPropagatorConst_mul_le`). -/
+theorem blockMeanPropagatorConst_mul_le_symbol {a : ℝ} (ha : 0 < a) (p : ι → ZMod N)
+    (c : Unit → ℂ) :
+    blockMeanPropagatorConst ι a * RCLike.re (star c ⬝ᵥ c) ≤
+      RCLike.re (star c ⬝ᵥ (blockMeanPropagatorSymbol ℓ a
+        (fun b ↦ 2 * Real.pi * (p b).val / N) *ᵥ c)) := by
+  set B := blockMeanForm ℓ N ι a
+  set Q := LinearMap.toMatrix' (torusSiteAverage (ι := ι) ℓ N)
+  set P : Matrix (ι → ZMod N) (ι → ZMod N) ℝ := ((ℓ : ℝ) ^ Fintype.card ι) • (Q * B⁻¹ * B⁻¹ * Qᵀ)
+  have hdet : IsUnit B.det :=
+    (posDef_blockMeanForm (ℓ := ℓ) (N := N) (ι := ι) ha).det_pos.ne'.isUnit
+  -- the torus inequality on complex fields
+  have hreal (x : (ι → ZMod N) → ℝ) :
+      blockMeanPropagatorConst ι a * (x ⬝ᵥ ((1 : Matrix _ _ ℝ) *ᵥ x)) ≤ x ⬝ᵥ (P *ᵥ x) := by
+    rw [one_mulVec, smul_mulVec, dotProduct_smul, smul_eq_mul]
+    exact blockMeanPropagatorConst_mul_le ha x
+  have hcx := Matrix.mul_re_star_dotProduct_map_ofReal_mulVec_le hreal
+  -- on the coarse chart
+  have hT : ∀ v : (ι → ZMod N) × Unit → ℂ,
+      blockMeanPropagatorConst ι a * RCLike.re (star v ⬝ᵥ ((1 : Matrix _ _ ℂ) *ᵥ v)) ≤
+        RCLike.re (star v ⬝ᵥ
+          (chartMatrix (coarseSiteChart N ι) (coarseSiteChart N ι) P *ᵥ v)) := by
+    intro v
+    have h := hcx (v ∘ coarseSiteChart N ι)
+    rw [Matrix.map_one _ (map_zero _) (map_one _), one_mulVec] at h
+    rw [one_mulVec, chartMatrix, submatrix_mulVec_equiv, Equiv.symm_symm]
+    have e1 : star v ⬝ᵥ v = star (v ∘ coarseSiteChart N ι) ⬝ᵥ (v ∘ coarseSiteChart N ι) := by
+      simp only [dotProduct, Pi.star_apply, Function.comp_apply]
+      exact ((coarseSiteChart N ι).sum_comp (fun x ↦ star (v x) * v x)).symm
+    have e2 : star v ⬝ᵥ ((P.map Complex.ofRealHom *ᵥ (v ∘ coarseSiteChart N ι)) ∘
+        (coarseSiteChart N ι).symm) = star (v ∘ coarseSiteChart N ι) ⬝ᵥ
+          (P.map Complex.ofRealHom *ᵥ (v ∘ coarseSiteChart N ι)) := by
+      simp only [dotProduct, Pi.star_apply, Function.comp_apply]
+      rw [← (coarseSiteChart N ι).sum_comp]
+      simp
+    rw [e1, e2]
+    exact h
+  -- the Bloch symbols
+  have hQi := isTorusInvariant_chartSiteAverage (ℓ := ℓ) (N := N) (ι := ι)
+  have hBi : (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) B).IsTorusInvariant := by
+    rw [chartMatrix_blockMeanForm]
+    exact ((isTorusInvariant_chartGradient.smul _).conjTranspose.mul
+      (isTorusInvariant_chartGradient.smul _)).add
+      ((hQi.conjTranspose.mul hQi).smul _)
+  have hBdet : IsUnit (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) B).det := by
+    rw [det_chartMatrix]
+    exact hdet.map Complex.ofRealHom
+  have hP : chartMatrix (coarseSiteChart N ι) (coarseSiteChart N ι) P =
+      (((ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ) •
+        (chartMatrix (coarseSiteChart N ι) (blockSiteChart ℓ N ι) Q *
+          (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) B)⁻¹ *
+          (chartMatrix (blockSiteChart ℓ N ι) (blockSiteChart ℓ N ι) B)⁻¹ *
+          (chartMatrix (coarseSiteChart N ι) (blockSiteChart ℓ N ι) Q)ᴴ) := by
+    rw [chartMatrix_smul, chartMatrix_mul (coarseSiteChart N ι) (blockSiteChart ℓ N ι),
+      chartMatrix_mul (coarseSiteChart N ι) (blockSiteChart ℓ N ι),
+      chartMatrix_mul (coarseSiteChart N ι) (blockSiteChart ℓ N ι), chartMatrix_transpose,
+      chartMatrix_inv _ _ hdet]
+  have hPi : (chartMatrix (coarseSiteChart N ι) (coarseSiteChart N ι) P).IsTorusInvariant := by
+    rw [hP]
+    exact (((hQi.mul hBi.inv).mul hBi.inv).mul hQi.conjTranspose).smul _
+  have h := isTorusInvariant_one.mul_re_dotProduct_blochSymbol_mulVec_le hPi hT p c
+  rw [blochSymbol_one, one_mulVec, hP, blochSymbol_smul,
+    ((hQi.mul hBi.inv).mul hBi.inv).blochSymbol_mul,
+    (hQi.mul hBi.inv).blochSymbol_mul, hQi.blochSymbol_mul, hQi.blochSymbol_conjTranspose,
+    hBi.blochSymbol_inv hBdet, blochSymbol_chartBlockMeanForm, blochSymbol_chartSiteAverage] at h
+  exact h
+
+/-- `Re ⟨c, B̂ c⟩ = ℓ² ‖∇̂ c‖² + a ℓ^d |Q̂′ c|²`. -/
+theorem re_star_dotProduct_blockMeanFormSymbol_mulVec (a : ℝ) (K : ι → ℝ)
+    (c : (ι → ZMod ℓ) × Unit → ℂ) :
+    RCLike.re (star c ⬝ᵥ (blockMeanFormSymbol ℓ a K *ᵥ c)) =
+      (ℓ : ℝ) ^ 2 * ∑ b, ‖(blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *ᵥ c) b‖ ^ 2 +
+        a * (ℓ : ℝ) ^ Fintype.card ι *
+          ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2 := by
+  have h1 : RCLike.re (star c ⬝ᵥ (((((ℓ : ℝ) : ℂ) •
+      blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)ᴴ * (((ℓ : ℝ) : ℂ) •
+        blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K)) *ᵥ c)) =
+      (ℓ : ℝ) ^ 2 * ∑ b, ‖(blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *ᵥ c) b‖ ^ 2 := by
+    rw [re_star_dotProduct_conjTranspose_mul_mulVec, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [smul_mulVec, Pi.smul_apply, norm_smul, mul_pow, Complex.norm_real, Real.norm_eq_abs,
+      sq_abs]
+  have h2 : RCLike.re (star c ⬝ᵥ ((((a * (ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ) •
+      ((blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ *
+        blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)) *ᵥ c)) =
+      a * (ℓ : ℝ) ^ Fintype.card ι *
+        ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2 := by
+    rw [smul_mulVec, dotProduct_smul, smul_eq_mul, RCLike.re_to_complex, Complex.re_ofReal_mul,
+      ← RCLike.re_to_complex, re_star_dotProduct_conjTranspose_mul_mulVec, Fintype.univ_unit,
+      Finset.sum_singleton]
+  rw [blockMeanFormSymbol, add_mulVec, dotProduct_add, map_add, h1, h2]
+
+/-- **`B̂` is uniformly positive definite** at every coarse momentum, for `a > 0`. -/
+theorem mul_norm_sq_le_re_blockMeanFormSymbol {a : ℝ} (ha : 0 < a) (K : ι → ℝ)
+    (c : (ι → ZMod ℓ) × Unit → ℂ) :
+    (min a 1 / max ((Fintype.card ι : ℝ) / 2) 1) * ∑ x, ‖c x‖ ^ 2 ≤
+      RCLike.re (star c ⬝ᵥ (blockMeanFormSymbol ℓ a K *ᵥ c)) := by
+  rw [re_star_dotProduct_blockMeanFormSymbol_mulVec]
+  have h := sum_norm_sq_le_gradient_siteAverage K c
+  have hM : 0 < max ((Fintype.card ι : ℝ) / 2) 1 := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hm : 0 < min a 1 := lt_min ha one_pos
+  have hD : 0 ≤ (ℓ : ℝ) ^ 2 *
+      ∑ b, ‖(blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *ᵥ c) b‖ ^ 2 := by positivity
+  have hQ : 0 ≤ (ℓ : ℝ) ^ Fintype.card ι *
+      ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2 := by positivity
+  generalize ∑ x, ‖c x‖ ^ 2 = S at h ⊢
+  generalize (ℓ : ℝ) ^ 2 * ∑ b, ‖(blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K *ᵥ c) b‖ ^ 2
+    = D at h hD ⊢
+  have e : a * (ℓ : ℝ) ^ Fintype.card ι *
+      ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2 =
+      a * ((ℓ : ℝ) ^ Fintype.card ι *
+        ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2) := by ring
+  rw [e]
+  generalize (ℓ : ℝ) ^ Fintype.card ι *
+      ‖(blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K *ᵥ c) ()‖ ^ 2 = Q at h hQ ⊢
+  rw [div_mul_eq_mul_div, div_le_iff₀ hM]
+  have h1 : min a 1 * (D + Q) ≤ D + a * Q := by
+    have := min_le_left a 1
+    have := min_le_right a 1
+    nlinarith
+  calc min a 1 * S ≤ min a 1 * (max ((Fintype.card ι : ℝ) / 2) 1 * (D + Q)) :=
+        mul_le_mul_of_nonneg_left h hm.le
+    _ = max ((Fintype.card ι : ℝ) / 2) 1 * (min a 1 * (D + Q)) := by ring
+    _ ≤ max ((Fintype.card ι : ℝ) / 2) 1 * (D + a * Q) := mul_le_mul_of_nonneg_left h1 hM.le
+    _ = (D + a * Q) * max ((Fintype.card ι : ℝ) / 2) 1 := by ring
+
+theorem det_blockMeanFormSymbol_ne_zero {a : ℝ} (ha : 0 < a) (K : ι → ℝ) :
+    (blockMeanFormSymbol ℓ a K).det ≠ 0 := by
+  intro h0
+  obtain ⟨c, hc, hBc⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+  have h := mul_norm_sq_le_re_blockMeanFormSymbol (ℓ := ℓ) ha K c
+  rw [hBc, dotProduct_zero, map_zero] at h
+  have hpos : 0 < min a 1 / max ((Fintype.card ι : ℝ) / 2) 1 :=
+    div_pos (lt_min ha one_pos) (lt_of_lt_of_le one_pos (le_max_right _ _))
+  have hs : ∑ x, ‖c x‖ ^ 2 ≤ 0 := le_of_mul_le_mul_left (by rwa [mul_zero]) hpos
+  apply hc
+  funext x
+  have := (Finset.sum_eq_zero_iff_of_nonneg fun x _ ↦ sq_nonneg ‖c x‖).1
+    (le_antisymm hs (Finset.sum_nonneg fun x _ ↦ sq_nonneg _)) x (mem_univ x)
+  simpa using this
+
+theorem continuous_blockMeanFormSymbol (a : ℝ) :
+    Continuous (blockMeanFormSymbol (ι := ι) ℓ a) := by
+  have hG := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (gradientStencil (ι := ι) ℓ)
+  have hQ := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (siteAverageStencil (ι := ι) ℓ)
+  have h1 : Continuous fun K ↦ ((ℓ : ℝ) : ℂ) • blockKernelSymbol ℓ (gradientStencil (ι := ι) ℓ) K :=
+    (continuous_const : Continuous fun _ : ι → ℝ ↦ ((ℓ : ℝ) : ℂ)).smul hG
+  have h3 : Continuous fun K ↦ (blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K)ᴴ *
+      blockKernelSymbol ℓ (siteAverageStencil (ι := ι) ℓ) K :=
+    hQ.matrix_conjTranspose.matrix_mul hQ
+  exact (h1.matrix_conjTranspose.matrix_mul h1).add
+    ((continuous_const : Continuous fun _ : ι → ℝ ↦
+      ((a * (ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ)).smul h3)
+
+theorem continuous_inv_blockMeanFormSymbol {a : ℝ} (ha : 0 < a) :
+    Continuous fun K ↦ (blockMeanFormSymbol (ι := ι) ℓ a K)⁻¹ := by
+  refine continuous_iff_continuousAt.2 fun K ↦ ?_
+  refine ContinuousAt.comp (g := Inv.inv) ?_ (continuous_blockMeanFormSymbol a).continuousAt
+  refine continuousAt_matrix_inv _ ?_
+  rw [Ring.inverse_eq_inv']
+  exact continuousAt_inv₀ (det_blockMeanFormSymbol_ne_zero ha K)
+
+theorem continuous_blockMeanPropagatorSymbol {a : ℝ} (ha : 0 < a) :
+    Continuous (blockMeanPropagatorSymbol (ι := ι) ℓ a) := by
+  have hQ := continuous_blockKernelSymbol (ι := ι) (ℓ := ℓ) (siteAverageStencil (ι := ι) ℓ)
+  have hB := continuous_inv_blockMeanFormSymbol (ι := ι) (ℓ := ℓ) ha
+  exact (continuous_const : Continuous fun _ : ι → ℝ ↦
+    (((ℓ : ℝ) ^ Fintype.card ι : ℝ) : ℂ)).smul
+      (((hQ.matrix_mul hB).matrix_mul hB).matrix_mul hQ.matrix_conjTranspose)
+
+theorem blockMeanFormSymbol_add_single_two_pi (a : ℝ) (b : ι) (K : ι → ℝ) :
+    blockMeanFormSymbol ℓ a (K + Pi.single b (2 * Real.pi)) = blockMeanFormSymbol ℓ a K := by
+  simp only [blockMeanFormSymbol, blockKernelSymbol_add_single_two_pi]
+
+/-- **WB-2 in the symbol**: `ℓ^d Q̂′ B̂⁻² Q̂′* ≥ γ₄` at every coarse momentum, uniformly in `ℓ`,
+`γ₄ = blockMeanPropagatorConst ι a` (T. Bałaban, CMP 95 (1984), (1.42)–(1.45), `U = 1`): from
+the torus momenta (`blockMeanPropagatorConst_mul_le_symbol`) by density and continuity. -/
+theorem blockMeanPropagatorConst_mul_le_symbol_of_forall {a : ℝ} (ha : 0 < a) (K : ι → ℝ)
+    (c : Unit → ℂ) :
+    blockMeanPropagatorConst ι a * RCLike.re (star c ⬝ᵥ c) ≤
+      RCLike.re (star c ⬝ᵥ (blockMeanPropagatorSymbol ℓ a K *ᵥ c)) := by
+  have hA := continuous_blockMeanPropagatorSymbol (ι := ι) (ℓ := ℓ) ha
+  have h := Matrix.mul_re_dotProduct_mulVec_le_of_forall_torusMomentum
+    (A := blockMeanPropagatorSymbol (ι := ι) ℓ a) (B := fun _ ↦ (1 : Matrix Unit Unit ℂ))
+    (γ := blockMeanPropagatorConst ι a)
+    (fun c ↦ by fun_prop) (fun c ↦ by fun_prop)
+    (fun b K ↦ by simp only [blockMeanPropagatorSymbol, blockKernelSymbol_add_single_two_pi,
+      blockMeanFormSymbol_add_single_two_pi])
+    (fun _ _ ↦ rfl)
+    (fun N _ p c ↦ by rw [one_mulVec]; exact blockMeanPropagatorConst_mul_le_symbol ha p c) K c
+  rwa [one_mulVec] at h
+
+end BlockMean
 
 end LatticeGauge.Abelian
