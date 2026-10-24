@@ -1270,3 +1270,13 @@ public import GibbsMeasure.Model.LatticeGauge.TruncatedResponseTower
 public import GibbsMeasure.Model.LatticeGauge.UniformIncrement
 public import GibbsMeasure.Model.LatticeGauge.WalkHessianDecay
 public import GibbsMeasure.Model.AbelianGauge.ChamberExtension
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AverageComposition
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineCompose
+public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanGreen
+public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanMinimizer
+public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanScale
+public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanScaleDiff
+public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanScaleKernel
+public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanSymbol
+public import GibbsMeasure.Model.LatticeGauge.LinearisedAverageKernel
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreenDual
