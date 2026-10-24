@@ -30,7 +30,8 @@ recursion of the `k`-step propagators `G_{k+1} = G_k + 𝓗_k C_k 𝓗_kᵀ` wit
 `a_{k+1} = a a_k / (a L^{-2} + a_k)` (T. Bałaban, CMP 89 (1983); J. Dimock, *The renormalization
 group according to Balaban I*, Rev. Math. Phys. 25 (2013), (334), (373)).
 
-The intermediate covariance is itself a composite (`inv_sub_mul_inv_mul_transpose_eq`):
+The intermediate covariance is itself a composite (`inv_sub_mul_inv_mul_transpose_eq`; the
+intermediate form is invertible, `isUnit_det_sub_mul_inv_mul_transpose`):
 `C₁ = Aᵢ + w₁² Aᵢ Q₁ G Q₁ᵀ Aᵢ`, `Aᵢ = (w₁ + w₂ Q₂ᵀ Q₂)⁻¹`, `G = (A + w Qᵀ Q)⁻¹`
 (Dimock, (362)).
 
@@ -106,21 +107,21 @@ theorem inv_add_smul_transpose_mul_comp_eq (A : Matrix V V K) (Q₁ : Matrix Y V
         abel
     _ = 1 := by rw [key2, sub_self, add_zero]
 
-/-- **The intermediate covariance through the composite propagator**: for `Q₂ Q₂ᵀ = c • 1`,
+/-- **A right inverse of the intermediate form**: for `Q₂ Q₂ᵀ = c • 1`,
 `w (w₁ + w₂ c) = w₁ w₂`, with `X = A + w₁ Q₁ᵀ Q₁`, `B = w₁ + w₂ Q₂ᵀ Q₂` and
 `M = A + w (Q₂ Q₁)ᵀ (Q₂ Q₁)` invertible,
-`(B - w₁² Q₁ X⁻¹ Q₁ᵀ)⁻¹ = B⁻¹ + w₁² B⁻¹ Q₁ M⁻¹ Q₁ᵀ B⁻¹`. -/
-theorem inv_sub_mul_inv_mul_transpose_eq (A : Matrix V V K) (Q₁ : Matrix Y V K)
+`(B - w₁² Q₁ X⁻¹ Q₁ᵀ) (B⁻¹ + w₁² B⁻¹ Q₁ M⁻¹ Q₁ᵀ B⁻¹) = 1`. -/
+theorem sub_mul_inv_mul_transpose_mul_eq_one (A : Matrix V V K) (Q₁ : Matrix Y V K)
     (Q₂ : Matrix Z Y K) {w₁ w₂ w c : K} (hQ : Q₂ * Q₂ᵀ = c • 1)
     (hw : w * (w₁ + w₂ * c) = w₁ * w₂) (hX : IsUnit (A + w₁ • (Q₁ᵀ * Q₁)).det)
     (hB : IsUnit (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂)).det)
     (hM : IsUnit (A + w • ((Q₂ * Q₁)ᵀ * (Q₂ * Q₁))).det) :
     (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂) -
-        w₁ ^ 2 • (Q₁ * (A + w₁ • (Q₁ᵀ * Q₁))⁻¹ * Q₁ᵀ))⁻¹ =
-      (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹ +
+        w₁ ^ 2 • (Q₁ * (A + w₁ • (Q₁ᵀ * Q₁))⁻¹ * Q₁ᵀ)) *
+      ((w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹ +
         w₁ ^ 2 • ((w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹ * Q₁ *
           (A + w • ((Q₂ * Q₁)ᵀ * (Q₂ * Q₁)))⁻¹ * Q₁ᵀ *
-            (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹) := by
+            (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹)) = 1 := by
   set X := A + w₁ • (Q₁ᵀ * Q₁) with hX_def
   set P := Q₂ᵀ * Q₂ with hP
   set B := w₁ • (1 : Matrix Y Y K) + w₂ • P with hB_def
@@ -153,7 +154,6 @@ theorem inv_sub_mul_inv_mul_transpose_eq (A : Matrix V V K) (Q₁ : Matrix Y V K
       abel
     rw [this, hkey, hM_def, transpose_mul, Matrix.mul_smul, Matrix.smul_mul, hP]
     simp only [Matrix.mul_assoc]
-  refine inv_eq_right_inv ?_
   have hR : Q₁ * X⁻¹ * Q₁ᵀ * (Ai * Q₁ * M⁻¹ * Q₁ᵀ * Ai) =
       Q₁ * X⁻¹ * (Q₁ᵀ * Ai * Q₁) * M⁻¹ * Q₁ᵀ * Ai := by
     simp only [Matrix.mul_assoc]
@@ -177,5 +177,32 @@ theorem inv_sub_mul_inv_mul_transpose_eq (A : Matrix V V K) (Q₁ : Matrix Y V K
         simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.mul_smul,
           Matrix.smul_mul, smul_add, smul_smul, Matrix.mul_assoc]
         abel
+
+/-- **The intermediate covariance through the composite propagator**: under the hypotheses of
+`sub_mul_inv_mul_transpose_mul_eq_one`,
+`(B - w₁² Q₁ X⁻¹ Q₁ᵀ)⁻¹ = B⁻¹ + w₁² B⁻¹ Q₁ M⁻¹ Q₁ᵀ B⁻¹`. -/
+theorem inv_sub_mul_inv_mul_transpose_eq (A : Matrix V V K) (Q₁ : Matrix Y V K)
+    (Q₂ : Matrix Z Y K) {w₁ w₂ w c : K} (hQ : Q₂ * Q₂ᵀ = c • 1)
+    (hw : w * (w₁ + w₂ * c) = w₁ * w₂) (hX : IsUnit (A + w₁ • (Q₁ᵀ * Q₁)).det)
+    (hB : IsUnit (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂)).det)
+    (hM : IsUnit (A + w • ((Q₂ * Q₁)ᵀ * (Q₂ * Q₁))).det) :
+    (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂) -
+        w₁ ^ 2 • (Q₁ * (A + w₁ • (Q₁ᵀ * Q₁))⁻¹ * Q₁ᵀ))⁻¹ =
+      (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹ +
+        w₁ ^ 2 • ((w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹ * Q₁ *
+          (A + w • ((Q₂ * Q₁)ᵀ * (Q₂ * Q₁)))⁻¹ * Q₁ᵀ *
+            (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂))⁻¹) :=
+  inv_eq_right_inv (sub_mul_inv_mul_transpose_mul_eq_one A Q₁ Q₂ hQ hw hX hB hM)
+
+/-- **The intermediate form is invertible** under the hypotheses of
+`sub_mul_inv_mul_transpose_mul_eq_one`. -/
+theorem isUnit_det_sub_mul_inv_mul_transpose (A : Matrix V V K) (Q₁ : Matrix Y V K)
+    (Q₂ : Matrix Z Y K) {w₁ w₂ w c : K} (hQ : Q₂ * Q₂ᵀ = c • 1)
+    (hw : w * (w₁ + w₂ * c) = w₁ * w₂) (hX : IsUnit (A + w₁ • (Q₁ᵀ * Q₁)).det)
+    (hB : IsUnit (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂)).det)
+    (hM : IsUnit (A + w • ((Q₂ * Q₁)ᵀ * (Q₂ * Q₁))).det) :
+    IsUnit (w₁ • (1 : Matrix Y Y K) + w₂ • (Q₂ᵀ * Q₂) -
+        w₁ ^ 2 • (Q₁ * (A + w₁ • (Q₁ᵀ * Q₁))⁻¹ * Q₁ᵀ)).det :=
+  isUnit_det_of_right_inverse (sub_mul_inv_mul_transpose_mul_eq_one A Q₁ Q₂ hQ hw hX hB hM)
 
 end Matrix

@@ -239,12 +239,11 @@ theorem exists_pos_combesThomasError_lt (d : ℕ) {a₂ c : ℝ} (hc : 0 < c) :
 
 variable (ι) in
 /-- **`L²` decay of the block-mean Green function, uniformly in the block side, the torus and the
-coupling** (T. Bałaban, CMP 89 (1983), Corollary 2.3, at `U = 1`): for `0 < a₁ ≤ a₂` there are
+coupling** (T. Bałaban, CMP 89 (1983), Corollary 2.3, at `U = 1`): for `0 < a₁` and `a₂` there are
 `C` and `ε₀ > 0` such that for `a ∈ [a₁, a₂]`, every `n`, `N` and real `f`, `g` whose supports are
 at `ℓ¹` distance at least `D`,
 `|⟨g, (meanForm n N ι (a n^d / n²))⁻¹ f⟩| ≤ C n² e^{-ε₀ D / n} ‖g‖ ‖f‖`. -/
-theorem exists_abs_dotProduct_inv_meanForm_mulVec_le [Nonempty ι] {a₁ a₂ : ℝ} (ha₁ : 0 < a₁)
-    (ha₁₂ : a₁ ≤ a₂) :
+theorem exists_abs_dotProduct_inv_meanForm_mulVec_le [Nonempty ι] {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) :
     ∃ C ε₀ : ℝ, 0 < ε₀ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N]
       (f g : (ι → ZMod (n * N)) → ℝ) (D : ℝ),
       (∀ x y, g x ≠ 0 → f y ≠ 0 → D ≤ torusDist x y) →
