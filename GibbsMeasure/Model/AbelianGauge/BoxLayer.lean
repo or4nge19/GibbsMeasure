@@ -28,7 +28,7 @@ The thin-layer recursions of [LP1, §8.3] on the integrands of a box `B` of `ℤ
 
 noncomputable section
 
-open CubicalCell ExteriorAlgebra AffineSignedPerm MeasureTheory
+open CubicalCell ExteriorAlgebra AffineSignedPerm MeasureTheory SemidirectProduct
 
 namespace AbelianGauge
 
@@ -145,5 +145,156 @@ theorem exists_boxEquiv_layer_linkSubring
       (fun _ ↦ hΛ x hx) α β⟩
 
 end Layer
+
+/-! ### Depth in the box -/
+
+section Depth
+
+variable (B) in
+/-- **The box contains the cube of radius `d` about `x`.** -/
+def IsInnerIn (d : ℕ) (x : Fin (n + 1) → ℤ) : Prop :=
+  ∀ v : Fin (n + 1) → ℤ, (∀ μ, |v μ| ≤ d) → x + v ∈ B
+
+theorem IsInnerIn.mem {d : ℕ} {x : Fin (n + 1) → ℤ} (hx : IsInnerIn B d x) : x ∈ B := by
+  simpa using hx 0 fun μ ↦ by simp
+
+theorem IsInnerIn.mono {d d' : ℕ} {x : Fin (n + 1) → ℤ} (hx : IsInnerIn B d x) (h : d' ≤ d) :
+    IsInnerIn B d' x :=
+  fun v hv ↦ hx v fun μ ↦ (hv μ).trans (by exact_mod_cast h)
+
+theorem IsInnerIn.isDeepIn {d : ℕ} {x : Fin (n + 1) → ℤ} (hx : IsInnerIn B d x) (h : 2 ≤ d) :
+    IsDeepIn B x :=
+  fun v hv ↦ hx v fun μ ↦ (hv μ).trans (by exact_mod_cast h)
+
+/-- **One chamber step costs one unit of depth.** -/
+theorem IsInnerIn.chamberNeighbor {d : ℕ} {x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))}
+    (hx : IsInnerIn B (d + 1) x.1) (j : Fin (n + 2)) :
+    IsInnerIn B d (chamberNeighbor (AddMonoidHom.id _) x j).1 := by
+  obtain ⟨e, he, h⟩ := exists_chamberNeighbor_fst_eq_add x j
+  rw [h]
+  intro v hv
+  rw [add_assoc]
+  refine hx (e + v) fun μ ↦ ?_
+  have h1 := he μ
+  have h2 := hv μ
+  rw [Pi.add_apply, Nat.cast_add, Nat.cast_one]
+  exact (abs_add_le _ _).trans (by linarith)
+
+/-- **A box chamber site of a chamber site of `ℤ^{n+1}` over the box.** -/
+def BoxSite.ofMem (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) (hx : x.1 ∈ B) :
+    BoxSite B :=
+  (⟨x.1, hx⟩, x.2)
+
+@[simp]
+theorem BoxSite.incl_ofMem (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) (hx : x.1 ∈ B) :
+    (BoxSite.ofMem x hx).incl = x :=
+  rfl
+
+end Depth
+
+/-! ### The upward thin-layer map in the box -/
+
+section Thin
+
+variable [Fintype s] [DecidableEq s] [LinearOrder (BoxSpinor B s)] {r : ℝ}
+  {γ : Fin (n + 1) → Matrix s s ℂ} {w : Fin (n + 2) → ℝ} {ρ : ℝ} (M : ℝ)
+  (τ₀ : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → Circle)
+
+/-- **One upward thin-layer map in the box, on every torus at once** (`R^+_𝕃` of
+[LP1, eq:diag-thin-layer-identity], `𝕃` the thin layer `a` of the plane `h`): a box integrand over
+the planes `W ∋ h, h + 1` whose fields in the plane `h` lie in the thin layers `≥ a`, at depth
+`d + 3` in the box, has a box integrand of the same kind with the fields of the plane `h` in the
+thin layers `≥ a + 1`, at depth `d + 1`, with the same functional on every torus. -/
+theorem exists_boxEquiv_thinLayer_up
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
+    (hW' : h + ((2 * n + 2 : ℕ) : ZMod N) ∈ W)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, H b.site = h → b ∈ Λ)
+    (d a : ℕ)
+    {y : ExteriorAlgebra (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+      (BoxSpinor B s ×ₗ Fin 2 → linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+      ((fun q ↦ ι (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        (Pi.basisFun (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+          (BoxSpinor B s ×ₗ Fin 2) q)) ''
+        {q | H (ofLex q).1.1.1.1 ∈ W ∧
+          (H (ofLex q).1.1.1.1 = h → a ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ)) ∧
+          IsInnerIn B (d + 3) (ofLex q).1.1.1.1})) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        ((fun q ↦ ι (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+          (Pi.basisFun (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+            (BoxSpinor B s ×ₗ Fin 2) q)) ''
+          {q | H (ofLex q).1.1.1.1 ∈ W ∧
+            (H (ofLex q).1.1.1.1 = h → a + 1 ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ)) ∧
+            IsInnerIn B (d + 1) (ofLex q).1.1.1.1}),
+      BoxEquiv.{u} γ w ρ M τ₀
+        (mapRingHom (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ).subtype y)
+        (mapRingHom (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ).subtype y') := by
+  classical
+  have hH' : ∀ v, H ((AddMonoidHom.id (Fin (n + 1) → ℤ)) v) =
+      (((2 * n + 2) * v μ : ℤ) : ZMod N) := hH
+  have hmatch (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) :=
+    siteLayer_matching_upwardType (p := AddMonoidHom.id _) hN hH' x
+  have hnb (z : BoxSite B) (hz : IsInnerIn B (d + 3) z.1.1) :
+      IsInnerIn B (d + 2) (chamberNeighbor (AddMonoidHom.id _) z.incl
+        (upwardType (thinLayer μ (inr z.2)))).1 :=
+    IsInnerIn.chamberNeighbor (x := z.incl) hz _
+  refine (exists_boxEquiv_layer_linkSubring M τ₀ hγ hw hρ Λ
+    (Finset.univ.filter fun z : BoxSite B ↦ H z.1.1 = h ∧
+      (thinLayer μ (inr z.2) : ℕ) = a ∧ IsInnerIn B (d + 3) z.1.1)
+    (Finset.univ.filter fun z : BoxSite B ↦ H z.1.1 ∈ W ∧
+      (H z.1.1 = h → a + 1 ≤ (thinLayer μ (inr z.2) : ℕ)) ∧ IsInnerIn B (d + 1) z.1.1)
+    (Finset.disjoint_left.2 fun z hzL hzT ↦ by
+      have h1 := (Finset.mem_filter.1 hzL).2
+      have h2 := (Finset.mem_filter.1 hzT).2.2.1 h1.1
+      omega)
+    (fun z ↦ upwardType (thinLayer μ (inr z.2)))
+    (fun z ↦ if hz : (chamberNeighbor (AddMonoidHom.id _) z.incl
+        (upwardType (thinLayer μ (inr z.2)))).1 ∈ B then BoxSite.ofMem _ hz else z)
+    (fun z hz ↦ by
+      rw [dite_eq_left ((hnb z (Finset.mem_filter.1 hz).2.2.2).mem)]
+      rfl)
+    (fun z _ hx ↦ (hmatch z.incl).1 (congrArg (siteLayer H μ) hx))
+    (fun z _ ↦ (hmatch z.incl).2.1)
+    (fun z _ i hi ↦ (hmatch z.incl).2.2 i (congrArg (siteLayer H μ) hi))
+    (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+    (Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy)).imp
+    fun y' hy' ↦ ⟨Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy'.1, hy'.2⟩
+  · -- the matching site and its neighbours
+    have hzL := (Finset.mem_filter.1 hz).2
+    have hm := (hnb z hzL.2.2).mem
+    rw [dite_eq_left hm]
+    have hup := upward_matching_mem (AddMonoidHom.id _) hH' hN' hW hW' z.incl hzL.1
+    rw [show (thinLayer μ (inr z.incl.2) : ℕ) = a from hzL.2.1] at hup
+    refine ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hup.1.1, hup.1.2,
+      (hnb z hzL.2.2).mono (by omega)⟩, fun i ↦ ?_⟩
+    rcases hup.2 i with h1 | h1
+    · exact .inl h1
+    · have hd := IsInnerIn.chamberNeighbor (x := chamberNeighbor (AddMonoidHom.id _) z.incl
+        (upwardType (thinLayer μ (inr z.2)))) (hnb z hzL.2.2) i
+      exact .inr ⟨BoxSite.ofMem _ hd.mem, Finset.mem_filter.2 ⟨Finset.mem_univ _, h1.1,
+        h1.2, hd⟩, rfl⟩
+  · have hzL := (Finset.mem_filter.1 hz).2
+    rw [dite_eq_left (hnb z hzL.2.2).mem]
+    refine hΛ _ ?_
+    rw [BoxSite.incl_ofMem]
+    exact (height_site_bondLink_upward (AddMonoidHom.id _) hH' z.incl).trans hzL.1
+  · have hzL := (Finset.mem_filter.1 hz).2
+    rw [dite_eq_left (hnb z hzL.2.2).mem]
+    exact (hnb z hzL.2.2).isDeepIn (by omega)
+  · change (ofLex q).1.1 ∈ Finset.univ.filter _ ∪ Finset.univ.filter _
+    rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+    by_cases hq' : H (ofLex q).1.1.1.1 = h
+    · have := hq.2.1 hq'
+      by_cases hqa : (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = a
+      · exact .inl ⟨Finset.mem_univ _, hq', hqa, hq.2.2⟩
+      · exact .inr ⟨Finset.mem_univ _, hq.1, fun _ ↦ by omega, hq.2.2.mono (by omega)⟩
+    · exact .inr ⟨Finset.mem_univ _, hq.1, fun h' ↦ absurd h' hq', hq.2.2.mono (by omega)⟩
+  · exact (Finset.mem_filter.1 hq).2
+
+end Thin
 
 end AbelianGauge
