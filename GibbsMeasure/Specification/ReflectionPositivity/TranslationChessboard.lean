@@ -11,13 +11,14 @@ public import GibbsMeasure.Specification.ReflectionPositivity
 # The chessboard estimate from reflection positivity and a translation
 
 Let `Z : 𝒜 → E` be a functional on a commutative monoid, `T` a multiplicative automorphism (the
-translation by one slab) with `T^{2N} = 1` and `Z ∘ T = Z`, and `Θ` a multiplicative involution
+translation by one slab) with `T^{2N} = 1`, and `Θ` a multiplicative involution
 (the reflection in the walls between the slabs `-1, 0` and `N - 1, N`) with `Θ T Θ = T⁻¹`. The
 content `Y` of the slab `0` is **placed** in the slab `z` as `T^{-z} Y`, and its reflected copy as
 `T^{-z-1} Θ Y`; the **fold** of `Y` places `Y` in the even slabs and `Θ Y` in the odd ones
 (`slabFold`). If `Z` satisfies the Cauchy–Schwarz inequality
 `‖Z(Θ y · x)‖² ≤ ‖Z(Θ x · x)‖ ‖Z(Θ y · y)‖` for the products `x, y` of placed contents in the upper
-half `{0, …, N - 1}` (reflection positivity at the walls), then for contents `Y_z` of the slab `0`
+half `{0, …, N - 1}` (reflection positivity at the walls), and `Z ∘ T = Z` on the products of
+placed contents, then for contents `Y_z` of the slab `0`
 
   `‖Z(∏_z T^{-z} Y_z)‖^{2N} ≤ ∏_z ‖Z(Fold Y_z)‖`
 
@@ -125,11 +126,13 @@ theorem slabPlace_sub_one (Y : ZMod (2 * N) → 𝒜) (z : ZMod (2 * N)) (a : ZM
     simpa only [MulAut.mul_apply] using this
 
 /-- **The chessboard estimate in one direction** ([FILS78, §4], [LP1] `thm:slab-chessboard` on a
-torus rectangular in the frame): for a functional invariant under the translation and satisfying
-the Cauchy–Schwarz inequality at the walls on the products of placed contents of the upper half,
+torus rectangular in the frame): for a functional invariant under the translation of the products
+of placed contents and satisfying the Cauchy–Schwarz inequality at the walls on the products of
+placed contents of the upper half,
 `‖Z(∏_z T^{-z} Y_z)‖^{2N} ≤ ∏_z ‖Z(Fold Y_z)‖`. -/
-theorem norm_pow_prod_le_prod_slabFold (Z : 𝒜 → E) (hZT : ∀ x, Z (T x) = Z x)
-    (Y : ZMod (2 * N) → 𝒜)
+theorem norm_pow_prod_le_prod_slabFold (Z : 𝒜 → E) (Y : ZMod (2 * N) → 𝒜)
+    (hZT : ∀ α : ZMod (2 * N) → ZMod (2 * N) × Bool,
+      Z (T (∏ z, slabPlace T Θ Y z (α z))) = Z (∏ z, slabPlace T Θ Y z (α z)))
     (hCS : ∀ a b : ZMod (2 * N) → ZMod (2 * N) × Bool,
       ‖Z (Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (b z)) *
           ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (a z))‖ ^ 2 ≤
