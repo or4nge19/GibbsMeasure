@@ -571,4 +571,67 @@ theorem cellLinearSize_core_le [Fintype ι] {R : ℕ} {Cs Y : Set (ι → ℤ)}
   have e : ((2 * R + 1 : ℕ) : ℝ) + 1 = 2 * R + 2 := by push_cast; ring
   rwa [e] at h
 
+/-- **The unconstrained linear size of a finite set of cells is finite**: the star of segments
+from one point to a point of every cube is an admissible network. -/
+theorem cellLinearSize_ne_top_of_finset [Fintype ι] (A : Finset (ι → ℤ)) :
+    cellLinearSize A ≠ ⊤ := by
+  classical
+  set p₀ : EuclideanSpace ℝ ι := 0
+  set c : (ι → ℤ) → EuclideanSpace ℝ ι := fun a ↦ WithLp.toLp 2 (fun i ↦ (a i : ℝ))
+  set T : Finset (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :=
+    insert (p₀, p₀) (A.image fun a ↦ (p₀, c a))
+  have hfst : ∀ e ∈ T, e.1 = p₀ := by
+    intro e he
+    rcases Finset.mem_insert.1 he with rfl | he'
+    · rfl
+    · obtain ⟨a, _, rfl⟩ := Finset.mem_image.1 he'
+      rfl
+  have hconn : IsConnected (⋃ e ∈ T, segment ℝ e.1 e.2) := by
+    refine ⟨⟨p₀, Set.mem_iUnion₂.2 ⟨(p₀, p₀), Finset.mem_insert_self _ _,
+      left_mem_segment ℝ _ _⟩⟩, ?_⟩
+    refine isPreconnected_of_forall p₀ fun y hy ↦ ?_
+    obtain ⟨e, he, hye⟩ := Set.mem_iUnion₂.1 hy
+    refine ⟨segment ℝ e.1 e.2, Set.subset_biUnion_of_mem (u := fun e ↦ segment ℝ e.1 e.2) he,
+      ?_, hye, (convex_segment _ _).isPreconnected⟩
+    rw [← hfst e he]
+    exact left_mem_segment ℝ _ _
+  have hmeet : ∀ Q ∈ EuclideanSpace.unitCube '' (A : Set (ι → ℤ)),
+      (Q ∩ ⋃ e ∈ T, segment ℝ e.1 e.2).Nonempty := by
+    rintro _ ⟨a, ha, rfl⟩
+    exact ⟨c a, EuclideanSpace.toLp_mem_unitCube a, Set.mem_iUnion₂.2 ⟨(p₀, c a),
+      Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ ha), right_mem_segment ℝ _ _⟩⟩
+  exact ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 fun e _ ↦ edist_ne_top _ _)
+    (treeLength_le hconn (subset_univ _) hmeet)
+
+/-- **The connector inequality in real numbers** ((b-iii) in the form used by the pre-payment
+induction, `hcore_join` of `prepayment_induction`): under the hypotheses of
+`cellLinearSize_core_le`, `d′(𝒞) + 1 ≤ ∑_a (d′(𝒞_a) + 1) + (N - 1) √d (2R + 2)`. -/
+theorem toReal_cellLinearSize_core_add_one_le [Fintype ι] {R : ℕ} {Cs Y : Set (ι → ℤ)}
+    (hY : IsAnchored R Cs Y) {k : ι → ℤ} (hk : k ∈ Y) {I : Type*}
+    (s : Finset I) (C : I → Finset (ι → ℤ))
+    (hC : Cs ∩ cellComponent Y k = ⋃ a ∈ s, (C a : Set (ι → ℤ)))
+    (hne : ∀ a ∈ s, (C a).Nonempty) (hs : s.Nonempty) :
+    (cellLinearSize (s.biUnion C)).toReal + 1 ≤
+      ∑ a ∈ s, ((cellLinearSize (C a)).toReal + 1) +
+        ((s.card : ℝ) - 1) * (√(Fintype.card ι) * (2 * R + 2)) := by
+  classical
+  have h := cellLinearSize_core_le hY hk s C hC hne hs
+  have hσ : 0 ≤ √(Fintype.card ι) * (2 * R + 2) := by positivity
+  have hfin : ∑ a ∈ s, cellLinearSize (C a) +
+      ((s.card - 1 : ℕ) : ENNReal) * ENNReal.ofReal (√(Fintype.card ι) * (2 * R + 2)) ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨ENNReal.sum_ne_top.2 fun a _ ↦ cellLinearSize_ne_top_of_finset _,
+      ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top⟩
+  have h' := ENNReal.toReal_mono hfin h
+  rw [ENNReal.toReal_add (ENNReal.sum_ne_top.2 fun a _ ↦ cellLinearSize_ne_top_of_finset _)
+    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top),
+    ENNReal.toReal_sum fun a _ ↦ cellLinearSize_ne_top_of_finset _, ENNReal.toReal_mul,
+    ENNReal.toReal_natCast, ENNReal.toReal_ofReal hσ] at h'
+  have hcard : 1 ≤ s.card := hs.card_pos
+  have hcast : ((s.card - 1 : ℕ) : ℝ) = (s.card : ℝ) - 1 := by
+    rw [Nat.cast_sub hcard, Nat.cast_one]
+  rw [hcast] at h'
+  rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
+  have : (1 : ℝ) ≤ s.card := by exact_mod_cast hcard
+  linarith
+
 end LatticeGauge.LargeField
