@@ -37,6 +37,13 @@ Jacobi's identity applies to `M = Uᵀ A U`, `M₁₁ = Fᵀ A F`.
   invertible, `det (A + σᵀ σ) det (Dᵀ D) det (Fᵀ F) = det (σ D)² det (Fᵀ A F)`; the gauge-fixed
   determinant over the square of the Faddeev–Popov determinant is independent of `σ` (Schur
   complement in the block `(σ D)ᵀ (σ D)` of `[F | D]ᵀ (A + σᵀ σ) [F | D]`).
+* `Matrix.det_mul_det_mul_sq_eq_of_gauge`: **the constrained Faddeev–Popov identity**: for a
+  gauge map `D` tangent to the constraint (`Q D = 0`) and two gauge conditions `σ₁`, `σ₂`,
+  `det (A_σ) det (Q A_σ⁻¹ Qᵀ) / det (σ D)²`, `A_σ = A + σᵀ σ`, is the same for both: the
+  determinant-line isomorphism between two gauge slices of the constrained Gaussian
+  normaliser (the two identities above, applied on `ker Q` in the coordinates of `F`).
+* `Matrix.mul_inv_transpose_mul_mul_transpose_eq_one`, `Matrix.mul_inv_mul_transpose_add_eq_one`:
+  `U (Uᵀ U)⁻¹ Uᵀ = 1` for a square reindexing and `F (Fᵀ F)⁻¹ Fᵀ + Qᵀ (Q Qᵀ)⁻¹ Q = 1`.
 
 Searched: Mathlib at the pin (`Mathlib/LinearAlgebra/Matrix/SchurComplement.lean`: the Schur
 determinant formulas `det_fromBlocks₁₁`, `det_fromBlocks₂₂`, the block inverses; no complementary
@@ -95,6 +102,52 @@ theorem det_transpose_mul_mul_eq {p : Type*} [Fintype p] [DecidableEq p] (e : p 
   rw [h1, h2, det_mul, det_mul, det_mul, det_submatrix_equiv_self]
   ring
 
+/-- **A square reindexing has a two-sided Gram inverse**: for `U : Matrix n p`, `p ≃ n`, with
+`Uᵀ U` invertible, `U (Uᵀ U)⁻¹ Uᵀ = 1`. -/
+theorem mul_inv_transpose_mul_mul_transpose_eq_one {p : Type*} [Fintype p] [DecidableEq p]
+    (e : p ≃ n) (U : Matrix n p α) (hU : IsUnit (Uᵀ * U).det) : U * (Uᵀ * U)⁻¹ * Uᵀ = 1 := by
+  set V := U.submatrix e id
+  have hV : Vᵀ * V = Uᵀ * U := by
+    simp only [V, transpose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+  have hVdet : IsUnit V.det := by
+    have h := hU
+    rw [← hV, det_mul, det_transpose] at h
+    exact isUnit_of_mul_isUnit_left h
+  have hWU : U * (Uᵀ * U)⁻¹ * Uᵀ * U = U := by
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, nonsing_inv_mul _ hU, Matrix.mul_one]
+  have hWV : (U * (Uᵀ * U)⁻¹ * Uᵀ).submatrix e e * V = V := by
+    have := congrArg (fun X ↦ X.submatrix e id) hWU
+    rwa [submatrix_mul _ _ e e id e.bijective] at this
+  have hW1 : (U * (Uᵀ * U)⁻¹ * Uᵀ).submatrix e e = 1 := by
+    have := congrArg (· * V⁻¹) hWV
+    simpa only [Matrix.mul_assoc, mul_nonsing_inv _ hVdet, Matrix.mul_one] using this
+  have := congrArg (fun X ↦ X.submatrix e.symm e.symm) hW1
+  simp only [submatrix_submatrix, Function.comp_def, Equiv.apply_symm_apply,
+    submatrix_one_equiv] at this
+  exact this
+
+/-- **The orthogonal decomposition along a constraint**: if `Q F = 0`, `Fᵀ F` and `Q Qᵀ` are
+invertible and `k ⊕ m ≃ n`, then `F (Fᵀ F)⁻¹ Fᵀ + Qᵀ (Q Qᵀ)⁻¹ Q = 1`. -/
+theorem mul_inv_mul_transpose_add_eq_one (e : k ⊕ m ≃ n) {F : Matrix n k α}
+    {Q : Matrix m n α} (hQF : Q * F = 0) (hF : IsUnit (Fᵀ * F).det) (hQ : IsUnit (Q * Qᵀ).det) :
+    F * (Fᵀ * F)⁻¹ * Fᵀ + Qᵀ * (Q * Qᵀ)⁻¹ * Q = 1 := by
+  set U : Matrix n (k ⊕ m) α := fromCols F Qᵀ
+  have hFQ : Fᵀ * Qᵀ = 0 := by rw [← transpose_mul, hQF, transpose_zero]
+  have hUU : Uᵀ * U = fromBlocks (Fᵀ * F) 0 0 (Q * Qᵀ) := by
+    rw [transpose_fromCols, transpose_transpose, fromRows_mul_fromCols, hFQ, hQF]
+  have hdetUU : IsUnit (Uᵀ * U).det := by
+    rw [hUU, det_fromBlocks_zero₂₁]
+    exact hF.mul hQ
+  have hP : (Uᵀ * U)⁻¹ = fromBlocks (Fᵀ * F)⁻¹ 0 0 (Q * Qᵀ)⁻¹ := by
+    refine inv_eq_right_inv ?_
+    rw [hUU, fromBlocks_multiply]
+    simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
+      mul_nonsing_inv _ hF, mul_nonsing_inv _ hQ, fromBlocks_one]
+  have h := mul_inv_transpose_mul_mul_transpose_eq_one e U hdetUU
+  rw [hP, transpose_fromCols, transpose_transpose, fromCols_mul_fromBlocks,
+    fromCols_mul_fromRows] at h
+  simpa only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add] using h
+
 /-- **The restriction of a form to the kernel of a constraint.** Let `F : Matrix n k` and
 `Q : Matrix m n` with `Q F = 0`, `Fᵀ F` and `Q Qᵀ` invertible and `k ⊕ m ≃ n` (the columns of `F`
 span `ker Q`). For invertible `A`,
@@ -112,26 +165,7 @@ theorem det_transpose_mul_mul_mul_det_eq (e : k ⊕ m ≃ n) {F : Matrix n k α}
     exact hF.mul hQ
   -- `U P Uᵀ = 1`, `P = (Uᵀ U)⁻¹`
   set P := (Uᵀ * U)⁻¹
-  have hUP : U * P * Uᵀ = 1 := by
-    set V := U.submatrix e id
-    have hV : Vᵀ * V = Uᵀ * U := by
-      simp only [V, transpose_submatrix, submatrix_mul_equiv, submatrix_id_id]
-    have hVdet : IsUnit V.det := by
-      have h := hdetUU
-      rw [← hV, det_mul, det_transpose] at h
-      exact isUnit_of_mul_isUnit_left h
-    have hWU : U * P * Uᵀ * U = U := by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, nonsing_inv_mul _ hdetUU, Matrix.mul_one]
-    have hWV : (U * P * Uᵀ).submatrix e e * V = V := by
-      have := congrArg (fun X ↦ X.submatrix e id) hWU
-      rwa [submatrix_mul _ _ e e id e.bijective] at this
-    have hW1 : (U * P * Uᵀ).submatrix e e = 1 := by
-      have := congrArg (· * V⁻¹) hWV
-      simpa only [Matrix.mul_assoc, mul_nonsing_inv _ hVdet, Matrix.mul_one] using this
-    have := congrArg (fun X ↦ X.submatrix e.symm e.symm) hW1
-    simp only [submatrix_submatrix, Function.comp_def, Equiv.apply_symm_apply,
-      submatrix_one_equiv] at this
-    exact this
+  have hUP : U * P * Uᵀ = 1 := mul_inv_transpose_mul_mul_transpose_eq_one e U hdetUU
   -- the blocks
   have hP : P = fromBlocks (Fᵀ * F)⁻¹ 0 0 (Q * Qᵀ)⁻¹ := by
     refine inv_eq_right_inv ?_
@@ -202,6 +236,65 @@ theorem det_add_transpose_mul_self_mul_det_eq {g : Type*} [Fintype g] [Decidable
   rw [hblock, det_fromBlocks₂₂, hS, hUU, det_fromBlocks_zero₂₁, det_mul, det_transpose] at h1
   rw [sq, h1]
   ring
+
+/-- **The constrained Faddeev–Popov identity: changing the gauge condition on the constraint
+surface.** Let `Q` be a constraint and `D` a gauge map tangent to it (`Q D = 0`, the based gauge
+directions), `A` symmetric with `A D = 0`, and let `F` be a basis of `ker Q` and `F′` a basis of
+the orthogonal complement, inside the coordinates of `F`, of the coordinates
+`D′ = (Fᵀ F)⁻¹ Fᵀ D` of `D`. Then for two gauge conditions `σ₁`, `σ₂` with `σᵢ D` and
+`A + σᵢᵀ σᵢ` invertible, the constrained Gaussian determinant
+`det (A + σᵀ σ) det (Q (A + σᵀ σ)⁻¹ Qᵀ)` divided by the square of the Faddeev–Popov
+determinant `det (σ D)` is the same for `σ₁` and `σ₂`. -/
+theorem det_mul_det_mul_sq_eq_of_gauge {k' g : Type*} [Fintype k'] [Fintype g] [DecidableEq k']
+    [DecidableEq g] (e : k ⊕ m ≃ n) (e' : k' ⊕ g ≃ k) {F : Matrix n k α} {Q : Matrix m n α}
+    (hQF : Q * F = 0) (hF : IsUnit (Fᵀ * F).det) (hQ : IsUnit (Q * Qᵀ).det) {D : Matrix n g α}
+    (hQD : Q * D = 0) {F' : Matrix k k' α} (hDF' : ((Fᵀ * F)⁻¹ * Fᵀ * D)ᵀ * F' = 0)
+    (hD' : IsUnit (((Fᵀ * F)⁻¹ * Fᵀ * D)ᵀ * ((Fᵀ * F)⁻¹ * Fᵀ * D)).det)
+    (hF' : IsUnit (F'ᵀ * F').det) {A : Matrix n n α} (hA : Aᵀ = A) (hAD : A * D = 0)
+    {σ₁ σ₂ : Matrix g n α} (hσ₁ : IsUnit (σ₁ * D).det) (hσ₂ : IsUnit (σ₂ * D).det)
+    (hA₁ : IsUnit (A + σ₁ᵀ * σ₁).det) (hA₂ : IsUnit (A + σ₂ᵀ * σ₂).det) :
+    (A + σ₁ᵀ * σ₁).det * (Q * (A + σ₁ᵀ * σ₁)⁻¹ * Qᵀ).det * (σ₂ * D).det ^ 2 =
+      (A + σ₂ᵀ * σ₂).det * (Q * (A + σ₂ᵀ * σ₂)⁻¹ * Qᵀ).det * (σ₁ * D).det ^ 2 := by
+  set D' := (Fᵀ * F)⁻¹ * Fᵀ * D
+  have hFD' : F * D' = D := by
+    have h := mul_inv_mul_transpose_add_eq_one e hQF hF hQ
+    have h2 := congrArg (· * D) h
+    simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc Qᵀ, Matrix.mul_assoc (Q * Qᵀ)⁻¹,
+      hQD, Matrix.mul_zero, add_zero] at h2
+    simpa only [D', Matrix.mul_assoc] using h2
+  have hA' : (Fᵀ * A * F)ᵀ = Fᵀ * A * F := by
+    rw [transpose_mul, transpose_mul, transpose_transpose, hA, Matrix.mul_assoc]
+  have hA'D' : Fᵀ * A * F * D' = 0 := by
+    rw [Matrix.mul_assoc, hFD', Matrix.mul_assoc, hAD, Matrix.mul_zero]
+  have key (σ : Matrix g n α) (hσ : IsUnit (σ * D).det) (hAσ : IsUnit (A + σᵀ * σ).det) :
+      (A + σᵀ * σ).det * (Fᵀ * F).det * (Q * (A + σᵀ * σ)⁻¹ * Qᵀ).det *
+        ((D'ᵀ * D').det * (F'ᵀ * F').det) =
+      (σ * D).det ^ 2 * (F'ᵀ * (Fᵀ * A * F) * F').det * (Q * Qᵀ).det := by
+    have h1 := det_transpose_mul_mul_mul_det_eq e hQF hF hQ hAσ
+    have hσ' : IsUnit ((σ * F) * D').det := by rwa [Matrix.mul_assoc, hFD']
+    have h2 := det_add_transpose_mul_self_mul_det_eq e' hDF' hA' hA'D' hσ'
+    have hsplit : Fᵀ * (A + σᵀ * σ) * F = Fᵀ * A * F + (σ * F)ᵀ * (σ * F) := by
+      rw [transpose_mul, Matrix.mul_add, Matrix.add_mul]
+      simp only [Matrix.mul_assoc]
+    rw [← hsplit, Matrix.mul_assoc σ F D', hFD'] at h2
+    rw [← h1]
+    calc (Fᵀ * (A + σᵀ * σ) * F).det * (Q * Qᵀ).det * ((D'ᵀ * D').det * (F'ᵀ * F').det)
+        = (Fᵀ * (A + σᵀ * σ) * F).det * (D'ᵀ * D').det * (F'ᵀ * F').det * (Q * Qᵀ).det := by
+          ring
+      _ = _ := by rw [h2]
+  have k1 := key σ₁ hσ₁ hA₁
+  have k2 := key σ₂ hσ₂ hA₂
+  have hc : (Fᵀ * F).det * ((D'ᵀ * D').det * (F'ᵀ * F').det) ≠ 0 :=
+    mul_ne_zero hF.ne_zero (mul_ne_zero hD'.ne_zero hF'.ne_zero)
+  apply mul_right_cancel₀ hc
+  calc (A + σ₁ᵀ * σ₁).det * (Q * (A + σ₁ᵀ * σ₁)⁻¹ * Qᵀ).det * (σ₂ * D).det ^ 2 *
+        ((Fᵀ * F).det * ((D'ᵀ * D').det * (F'ᵀ * F').det))
+      = (σ₂ * D).det ^ 2 * ((A + σ₁ᵀ * σ₁).det * (Fᵀ * F).det *
+          (Q * (A + σ₁ᵀ * σ₁)⁻¹ * Qᵀ).det * ((D'ᵀ * D').det * (F'ᵀ * F').det)) := by ring
+    _ = (σ₁ * D).det ^ 2 * ((A + σ₂ᵀ * σ₂).det * (Fᵀ * F).det *
+          (Q * (A + σ₂ᵀ * σ₂)⁻¹ * Qᵀ).det * ((D'ᵀ * D').det * (F'ᵀ * F').det)) := by
+        rw [k1, k2]; ring
+    _ = _ := by ring
 
 end Kernel
 
