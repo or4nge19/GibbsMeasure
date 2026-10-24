@@ -1308,3 +1308,7 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffBound
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberBosonic
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberBosonicChessboard
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberScalarChessboard
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ContractionNatural
+public import GibbsMeasure.Model.AbelianGauge.BoxTransport
+public import GibbsMeasure.Model.AbelianGauge.ChamberTransport
+public import GibbsMeasure.Model.AbelianGauge.ConfigurationComap
