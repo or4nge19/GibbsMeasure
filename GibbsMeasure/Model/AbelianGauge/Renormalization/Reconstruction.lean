@@ -28,10 +28,18 @@ connection), the chamber Dirac operator of mesh `η` written as `η⁻¹ ∑ᵢ 
   ([RN1, eq:rg-reconstruction-two-pieces]) and the local identity
   `T_Y^{(1)} + T_Y^{(2)} δ_α = T_k` (`reconstructionIn_add_reconstructionOut_mul`,
   [RN1, eq:rg-reconstruction-local-identity]);
-* `blockedOperator`, `meanField`, the invertibility of `F_∞` (`isUnit_det_blockedOperator`, FBM1
-  Theorem A at real connections) and the recovery `T_k H_k = 1`
-  (`reconstruction_mul_meanField`, [RN1, thm:reconstruction (iv)], from the generic
-  `Matrix.recovery_mul_eq_one` and `blockAverage_mul_blockLift`);
+* `blockedOperator`, `meanField` (the terminal operators `ChamberDirac.terminalFineMaps`,
+  `ChamberDirac.terminalFieldMaps` of `D + μ` and the block maps), the invertibility of `F_∞`
+  (`isUnit_det_blockedOperator`, FBM1 Theorem A at real connections) and the recovery
+  `T_k H_k = 1` (`reconstruction_mul_meanField`, [RN1, thm:reconstruction (iv)], from the generic
+  `Matrix.recovery_mul_eq_one` and `blockAverageUnits_mul_blockLiftUnits`);
+* **complex connections**: all rows are defined at a complex link field `z` (`bondDifferenceC`,
+  `chamberDiracC_eq_sum_bondDifferenceC`) with complex phases `ψ : X → ℂˣ`
+  (`blockAverageUnits`, `blockLiftUnits`): `reconstructionC`, `reconstructionInC`,
+  `reconstructionOutC`, `holderQuotientC`, `blockedOperatorC`, `meanFieldC`, with the local
+  identity (`reconstructionInC_add_reconstructionOutC_mul`), the recovery
+  (`reconstructionC_mul_meanFieldC`) and the perturbative invertibility of `F_∞`
+  (`isUnit_det_blockedOperatorC`); the real rows are their specializations;
 * the cancellation of the stencil under the average (`blockAverage_mul_sum_bondDifference_apply`):
   for balanced weights the inner differences cancel and `(Q ∑ᵢ Δᵢ)(e, x)` is
   `|E_e|⁻¹ ([x ∈ E_e] φ(x) - [x^{(l)} ∈ E_e] φ(x^{(l)}) U) w(x^{(l)}, x)`;
@@ -56,8 +64,7 @@ a block has `|SignedPerm| Lⁿ⁺¹` chamber sites (`card_filter_torusCoarse_fst
 a fraction at most `L⁻¹` (`card_exit_div_card_block_le`, [RN1, eq:rg-reconstruction-face-count]).
 
 Not formalized here: the curvature bound of the phase defect for the nested phases (hence the
-explicit constant `C_T`), complex connections (the block average has unimodular
-phases), the barred rows, and the covariance identities.
+explicit constant `C_T`), and the row bounds at complex connections.
 
 ## References
 
@@ -469,6 +476,25 @@ theorem isUnit_det_blockedOperator [Fintype B] (hγ : ∀ ν, (γ ν).IsHermitia
   rw [blockedOperator_eq, ← chamberDirac_eq_sum_bondDifference p γ w ρ u hw]
   exact isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean p hγ hρ hw0 u _ _ hη
     hμ hb
+
+/-- **The blocked operator at a complex connection is invertible** (perturbative FBM1 Theorem A,
+`isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean_add`): if its difference `V` from
+the blocked operator of a real connection `u` with unimodular phases `φ` has numerical range at
+most `ε < μ`, `|⟨v, V v⟩| ≤ ε ‖v‖²`. -/
+theorem isUnit_det_blockedOperatorC [Fintype B] (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw0 : ∀ i, 0 ≤ w i) (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η) (hb : 0 ≤ b)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (ψ : X → ℂˣ) {ε : ℝ} (hεμ : ε < μ)
+    (hV : ∀ v, ‖star v ⬝ᵥ ((blockedOperatorC p γ w ρ β η b μ z ψ -
+      blockedOperator p γ w ρ u β φ η b μ) *ᵥ v)‖ ≤ ε * (star v ⬝ᵥ v).re) :
+    IsUnit (blockedOperatorC p γ w ρ β η b μ z ψ).det := by
+  have h := isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean_add p hγ hρ hw0 u
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) hη hb hεμ _ hV
+  have heq : (η : ℂ)⁻¹ • chamberDirac p γ w ρ (ρ / 2 * ∑ i, w i) u + (μ : ℂ) • 1 +
+      (b : ℂ) • blockMean (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
+        (fun v ↦ φ v.1) + (blockedOperatorC p γ w ρ β η b μ z ψ -
+          blockedOperator p γ w ρ u β φ η b μ) = blockedOperatorC p γ w ρ β η b μ z ψ := by
+    rw [chamberDirac_eq_sum_bondDifference p γ w ρ u hw, ← blockedOperator_eq, add_sub_cancel]
+  rwa [heq] at h
 
 /-- **The recovery identity** `T_k H_k = 1` ([RN1, thm:reconstruction (iv)]), every block
 nonempty, for Hermitian `γ`, `ρ ≥ 0`, nonnegative balanced weights, `η > 0`, `μ > 0` and `b > 0`
