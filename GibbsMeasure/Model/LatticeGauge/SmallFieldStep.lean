@@ -91,6 +91,23 @@ def tracelessSubmodule : Submodule ℂ (Matrix n n ℂ) :=
 def specialLinearUnits : Subgroup (Matrix n n ℂ)ˣ :=
   (Matrix.SpecialLinearGroup.toGL (n := n) (R := ℂ)).range
 
+variable {n} in
+/-- `𝔰𝔩(n, ℂ)` is closed under the adjoint: `tr x^⋆ = conj (tr x)`. -/
+theorem star_mem_tracelessSubmodule {x : Matrix n n ℂ} (hx : x ∈ tracelessSubmodule n) :
+    star x ∈ tracelessSubmodule n := by
+  simp only [tracelessSubmodule, LinearMap.mem_ker, Matrix.traceLinearMap_apply] at hx ⊢
+  rw [Matrix.star_eq_conjTranspose, Matrix.trace_conjTranspose, hx, star_zero]
+
+variable {n} in
+/-- A unit is in `SL(n, ℂ)` iff its determinant is `1`. -/
+theorem mem_specialLinearUnits_iff (u : (Matrix n n ℂ)ˣ) :
+    u ∈ specialLinearUnits n ↔ (u : Matrix n n ℂ).det = 1 := by
+  constructor
+  · rintro ⟨A, rfl⟩
+    exact A.2
+  · intro h
+    exact ⟨⟨u, h⟩, Units.ext rfl⟩
+
 /-- `SU(n)` in `U(n)`. -/
 noncomputable def specialUnitarySubgroup : Subgroup (unitary (Matrix n n ℂ)) :=
   (Matrix.specialUnitaryGroup.toUnitary (n := n)).range

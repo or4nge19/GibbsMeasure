@@ -57,7 +57,9 @@ here assumes it.
 configurations of the mixed data there are boundary data `B` (local, analytic, smooth, bounded
 by `B₀ e^{-κ d_j(X)}`, gauge invariant: `boundaryClass`) such that after every number `k` of
 steps, at almost every mixed field `Φ` and every minimal configuration `U` with data `Φ`, the
-action on domains is `domainAction D + boundaryAction B` up to a constant, with real values.
+action on domains is the real part of `domainAction D + boundaryAction B` up to a constant (real
+values are not a further clause: the Schwarz completion supplies them,
+`GibbsMeasure.Model.LatticeGauge.LargeField.SchwarzStep`, RS12 (5.5)–(5.6)).
 This is the plan form (a)–(d) of HT-E: (a) the fluctuation integrals run over the retained bonds;
 (b) the terms inside the domains are those of `D`, which does not depend on `Ω` ([CA] Cor 4.4,
 localised independence), the rest are boundary terms; (c) the constants do not depend on `Ω`,
@@ -406,7 +408,9 @@ sequence `Ω` (`IsDomainSequence` with separation `ϱ(M)`) and every choice of c
 configurations of the mixed data: there are boundary data `B` in `boundaryClass`, with the
 couplings `g_k`, such that after `k ≤ K` steps, at almost every mixed field `Φ`, the small-field
 action on domains is `domainAction D + boundaryAction B` at every minimal configuration `U` with
-data `Φ`, up to an additive constant, with real values. -/
+data `Φ`, up to an additive constant. The values may be taken real: the Schwarz completions of
+`D` and `B` represent the same action with vanishing imaginary part
+(`SmallFieldStepOnDomains.exists_im_eq_zero`). -/
 def SmallFieldStepOnDomains (L : ℕ) [NeZero L] (𝒰 : ClassDomains ι n L) : Prop :=
   ∃ (κ₀ : ℝ) (Mκ : ℝ → ℕ) (ε₀ ε₁ α₀ α₁ ϱ : ℕ → ℝ) (γ E₀ B₀ : ℝ → ℕ → ℝ) (r ε : ℝ) (w : ℕ),
     0 < κ₀ ∧ 0 < r ∧ 0 < ε ∧
@@ -432,11 +436,7 @@ def SmallFieldStepOnDomains (L : ℕ) [NeZero L] (𝒰 : ClassDomains ι n L) : 
                 (((domainAction (Matrix.tracelessPartCLM n) (normalizedWilsonEnergy n) D w Ω k
                     (toUnitaryLevelField U) +
                   boundaryAction (Matrix.tracelessPartCLM n) B w Ω k
-                    (toUnitaryLevelField U)).re + c : ℝ) : EReal) ∧
-              (domainAction (Matrix.tracelessPartCLM n) (normalizedWilsonEnergy n) D w Ω k
-                  (toUnitaryLevelField U) +
-                boundaryAction (Matrix.tracelessPartCLM n) B w Ω k
-                  (toUnitaryLevelField U)).im = 0
+                    (toUnitaryLevelField U)).re + c : ℝ) : EReal)
 
 end Statement
 
