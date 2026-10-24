@@ -624,6 +624,7 @@ theorem exists_lowestPlane_step (hr : 0 < r)
       (∀ a x ν, H x = j → k a (linkEquiv (x, ν)) + codiff (fun ν ↦ p (Pi.single ν 1)) 1
         (coboundary (fun ν ↦ p (Pi.single ν 1)) 1 (κ a)) (linkEquiv (x, ν)) = 0) ∧
       (∀ a, ∀ b ∉ planeLinks H μ (j + 1), κ a b = 0) ∧
+      (∀ a, κ a = planeShift (fun ν ↦ p (Pi.single ν 1)) H μ j (k a)) ∧
       ∀ (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) {t : ℝ}, 0 ≤ t →
         ∀ B : Fin m → ℝ, (∀ a, ∀ β ∈ AddSubmonoid.closure ((shift (fun β ↦ RandomField.pairing β
           (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (intShift r (κ a)))) cV - cV).coeff.support :
@@ -670,7 +671,7 @@ theorem exists_lowestPlane_step (hr : 0 < r)
     fun i x ν hx ↦ add_codiff_coboundary_planeShift_eq_zero
       (e := fun ν ↦ p (Pi.single ν 1)) (μ₀ := μ) hH0 hHs h2
       (fun x' hx' ↦ h.1 i _ (hΛ' x' hx')) (fun x' hx' ↦ h.2.2.1 i x' hx') hx ν,
-    fun i b hb ↦ planeShift_eq_zero_of_notMem p H μ _ hb, fun cV t ht B hB ↦ ?_⟩
+    fun i b hb ↦ planeShift_eq_zero_of_notMem p H μ _ hb, fun _ ↦ rfl, fun cV t ht B hB ↦ ?_⟩
   have hΦm : Measurable fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
       NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
         (fieldStrength _ r 1 c) :=
@@ -818,6 +819,7 @@ theorem exists_highestPlane_step (hr : 0 < r)
         codiff (fun ν ↦ p (Pi.single ν 1)) 1
           (coboundary (fun ν ↦ p (Pi.single ν 1)) 1 (κ a)) (linkEquiv (x, ν)) = 0) ∧
       (∀ a, ∀ b ∉ planeLinks H μ (j - 1), κ a b = 0) ∧
+      (∀ a, κ a = planeShiftDown (fun ν ↦ p (Pi.single ν 1)) H μ j (k a)) ∧
       ∀ (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) {t : ℝ}, 0 ≤ t →
         ∀ B : Fin m → ℝ, (∀ a, ∀ β ∈ AddSubmonoid.closure ((shift (fun β ↦ RandomField.pairing β
           (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (intShift r (κ a)))) cV - cV).coeff.support :
@@ -864,7 +866,8 @@ theorem exists_highestPlane_step (hr : 0 < r)
     fun i x ν hx ↦ add_codiff_coboundary_planeShiftDown_eq_zero
       (e := fun ν ↦ p (Pi.single ν 1)) (μ₀ := μ) hH0 hHs h2
       (fun x' hx' ↦ h.1 i _ (hΛ'' x' hx')) (fun x' hx' ↦ h.2.2.1 i x' hx') ν hx,
-    fun i b hb ↦ planeShiftDown_eq_zero_of_notMem p H μ _ hb, fun cV t ht B hB ↦ ?_⟩
+    fun i b hb ↦ planeShiftDown_eq_zero_of_notMem p H μ _ hb, fun _ ↦ rfl,
+    fun cV t ht B hB ↦ ?_⟩
   have hΦm : Measurable fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
       NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
         (fieldStrength _ r 1 c) :=
