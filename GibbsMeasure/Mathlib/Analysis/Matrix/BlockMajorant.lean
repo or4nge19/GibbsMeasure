@@ -46,6 +46,12 @@ for submultiplicative weights (`Matrix.blockMajorantNorm_add_le`,
 `‖(F + V)⁻¹‖_w ≤ 2 ‖F⁻¹‖_w` (`Matrix.isUnit_det_one_add_of_blockMajorantNorm_lt_one`,
 `Matrix.blockMajorantNorm_inv_one_add_le`,
 `Matrix.isUnit_det_add_and_blockMajorantNorm_inv_add_le`).
+For singleton blocks it is `Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
+
+**Not `Matrix.IsKernelBounded`** (one line): that two-sided norm keeps the entries, normalizes the
+two lines by different scales and uses the measured product `S * diagonal μ * T`
+(`GibbsMeasure.Mathlib.Analysis.Matrix.MeasuredKernel`); this one takes the `ℓ^∞ → ℓ^∞` norm of
+each block, one weight and the plain product.
 
 Searched (pin `d13f23b7`): `Matrix.linfty_opNorm` is the row-sum norm of the whole matrix; there
 is no blockwise version.
@@ -368,6 +374,22 @@ omit [Fintype l] [Fintype m] [Fintype n] [DecidableEq Y] in
 theorem weightedSchurNorm_mono_of_nnnorm_le {A B : Matrix Y Y ℝ}
     (h : ∀ i j, ‖A i j‖₊ ≤ ‖B i j‖₊) : weightedSchurNorm w A ≤ weightedSchurNorm w B :=
   max_le_max (weightedRowNorm_mono (fun _ _ ↦ le_rfl) h) (weightedColNorm_mono (fun _ _ ↦ le_rfl) h)
+
+omit [Fintype l] [Fintype m] [Fintype n] in
+/-- **Singleton blocks**: the block majorant of `p = q = id` is the entrywise norm. -/
+theorem blockMajorant_id [SeminormedAddCommGroup R] (A : Matrix Y Y R) (y y' : Y) :
+    blockMajorant id id A y y' = ‖A y y'‖ := by
+  simp [blockMajorant, Finset.filter_eq']
+
+omit [Fintype l] [Fintype m] [Fintype n] in
+/-- **Singleton blocks**: the block majorant norm of `p = q = id` is the weighted Schur norm. -/
+theorem blockMajorantNorm_id [SeminormedAddCommGroup R] (A : Matrix Y Y R) :
+    blockMajorantNorm w id id A = weightedSchurNorm w A := by
+  have h : (of (blockMajorant id id A) : Matrix Y Y ℝ) = A.map (‖·‖) := by
+    ext y y'
+    simp [blockMajorant_id]
+  rw [blockMajorantNorm, h, weightedSchurNorm, weightedSchurNorm, weightedRowNorm_map_norm,
+    weightedColNorm_map_norm]
 
 section Seminormed
 

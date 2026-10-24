@@ -42,6 +42,14 @@ kernel are at most `c`. Then:
   vertex on the product index, the decay kept only towards the marked input. Paired lines are the
   same statement for transposed expressions (`Matrix.IsKernelBounded.transpose`).
 
+With unit measures and normalizers the two-sided bound is the bound on
+`Matrix.weightedSchurNorm` (`Matrix.isKernelBounded_one_iff`, `Matrix.measuredMul_one`).
+
+**Not `Matrix.blockMajorantNorm`** (one line): that norm takes the `ℓ^∞ → ℓ^∞` norm of each block
+of entries, one weight and the plain product; this one keeps the entries, normalizes the two lines
+by different scales and uses the measured product; for singleton blocks, unit measures and unit
+normalizers both are `Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
+
 Operator-valued blocks (RS6 (1.4)) are entries in an endomorphism algebra `R`; the scalar case is
 `R = 𝕜`. This is the depth-free kernel calculus of the research note RS6 §3.1 (the depth-free
 differentiated response kernel, [CA] HT-D / CMP 102b (189)); the norm is two-sided because a
@@ -166,6 +174,23 @@ def IsKernelBounded (ρ : ℝ) (pI : I → P) (pJ : J → P) (μI : I → ℝ) (
     (WI WIs : I → ℝ) (WJ WJs : J → ℝ) (T : Matrix I J R) (c : ℝ≥0) : Prop :=
   weightedRowNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) (forwardKernel μJ WI WJ T) ≤ c ∧
     weightedColNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) (pairedKernel μI WIs WJs T) ≤ c
+
+omit [Fintype I] [Fintype K] [Fintype J'] in
+/-- With the unit measure the measured product is the matrix product. -/
+theorem measuredMul_one [DecidableEq J] (S : Matrix I J R) (T : Matrix J K R) :
+    measuredMul 1 S T = S * T := by
+  simp [measuredMul]
+
+omit [Fintype K] [Fintype J'] in
+/-- **Unit measures and normalizers**: two-sided boundedness is the bound on the weighted Schur
+norm (`Matrix.weightedSchurNorm`). -/
+theorem isKernelBounded_one_iff {ρ : ℝ} {pI : I → P} {pJ : J → P} {T : Matrix I J R} {c : ℝ≥0} :
+    IsKernelBounded ρ pI pJ 1 1 1 1 1 1 T c ↔
+      weightedSchurNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) T ≤ c := by
+  have hf : forwardKernel (1 : J → ℝ) (1 : I → ℝ) 1 T = T := by ext; simp [forwardKernel]
+  have hp : pairedKernel (1 : I → ℝ) (1 : I → ℝ) (1 : J → ℝ) T = T := by
+    ext; simp [pairedKernel]
+  rw [IsKernelBounded, hf, hp, weightedSchurNorm, max_le_iff]
 
 omit [NormedRing R] [NormedAlgebra ℝ R] [Fintype I] [Fintype J] [Fintype K] [Fintype J'] in
 /-- The weight `e^{ρ d(p x, p z)}` of positions is submultiplicative along a middle index for
