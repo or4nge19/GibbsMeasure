@@ -33,8 +33,10 @@ momenta `2π p / M`.
   invariant matrix is determined by its Bloch symbols.
 * `Matrix.IsTorusInvariant.mulVec_blochWave`: `T w_p(c) = w_p(T̂_p c)`;
   `Matrix.IsTorusInvariant.blochCoeff_mulVec`: `(T v)^_p = T̂_p v̂_p` for the Bloch coefficients
-  `v̂_p = ∑_x \bar e_p(x) v(x, ·)` (`ZMod.blochCoeff`); `ZMod.sum_blochWave_blochCoeff` (Fourier
-  inversion) and `ZMod.sum_star_blochCoeff_dotProduct` (Plancherel);
+  `v̂_p = ∑_x \bar e_p(x) v(x, ·)` (`ZMod.blochCoeff`, linear: `ZMod.blochCoeff_add`, `_sub`,
+  `_smul`, `_sum`); `ZMod.sum_blochWave_blochCoeff` (Fourier inversion),
+  `ZMod.sum_star_blochCoeff_dotProduct` (Plancherel) and `ZMod.sum_sum_norm_blochCoeff_sq`
+  (Parseval);
   `ZMod.star_blochWave_dotProduct_blochWave`: Bloch waves of distinct momenta are orthogonal.
 * `Matrix.IsTorusInvariant.forall_mul_re_dotProduct_mulVec_le_iff` (**the Bloch transfer of
   quadratic-form inequalities**): for invariant `S`, `T`,
@@ -190,6 +192,37 @@ noncomputable def blochCoeff (v : (ι → ZMod M) × m → ℂ) (p : ι → ZMod
 theorem blochCoeff_apply (v : (ι → ZMod M) × m → ℂ) (p : ι → ZMod M) (i : m) :
     blochCoeff v p i = ∑ x, star (torusChar M p x) * v (x, i) :=
   rfl
+
+theorem blochCoeff_add (v w : (ι → ZMod M) × m → ℂ) (p : ι → ZMod M) :
+    blochCoeff (v + w) p = blochCoeff v p + blochCoeff w p := by
+  funext i
+  simp only [blochCoeff_apply, Pi.add_apply, mul_add, sum_add_distrib]
+
+theorem blochCoeff_sub (v w : (ι → ZMod M) × m → ℂ) (p : ι → ZMod M) :
+    blochCoeff (v - w) p = blochCoeff v p - blochCoeff w p := by
+  funext i
+  simp only [blochCoeff_apply, Pi.sub_apply, mul_sub, sum_sub_distrib]
+
+theorem blochCoeff_smul (c : ℂ) (v : (ι → ZMod M) × m → ℂ) (p : ι → ZMod M) :
+    blochCoeff (c • v) p = c • blochCoeff v p := by
+  funext i
+  simp only [blochCoeff_apply, Pi.smul_apply, smul_eq_mul, mul_sum]
+  exact sum_congr rfl fun x _ ↦ by ring
+
+theorem blochCoeff_sum {β : Type*} (t : Finset β) (v : β → (ι → ZMod M) × m → ℂ)
+    (p : ι → ZMod M) : blochCoeff (∑ j ∈ t, v j) p = ∑ j ∈ t, blochCoeff (v j) p := by
+  funext i
+  simp only [blochCoeff_apply, Finset.sum_apply, mul_sum]
+  exact sum_comm
+
+/-- **Parseval for fields**: `∑_p ‖v̂_p‖² = M^d ‖v‖²`. -/
+theorem sum_sum_norm_blochCoeff_sq [Fintype m] (v : (ι → ZMod M) × m → ℂ) :
+    ∑ p, ∑ i, ‖blochCoeff v p i‖ ^ 2 = (M : ℝ) ^ Fintype.card ι * ∑ a, ‖v a‖ ^ 2 := by
+  have h (i : m) := sum_norm_sq_fourierCoeff (fun x ↦ v (x, i))
+  simp only [blochCoeff_apply]
+  rw [Finset.sum_comm]
+  simp only [h]
+  rw [← Finset.mul_sum, Fintype.sum_prod_type, Finset.sum_comm]
 
 /-- **Orthogonality of Bloch waves**: `⟨w_p(c), w_q(d)⟩ = M^d ⟨c, d⟩` if `p = q`, and `0`
 otherwise. -/

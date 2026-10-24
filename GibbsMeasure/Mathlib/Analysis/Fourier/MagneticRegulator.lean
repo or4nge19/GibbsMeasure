@@ -31,6 +31,11 @@ of a truncated product.
   the Brillouin zone kills the bidifferential terms of periodic symbols for antisymmetric `θ`;
   `traceCell`, `traceCell_star_c₂`, `traceCell_star_comm`: **the trace per cell of a truncated
   product is that of the pointwise product, and is cyclic**.
+* `IsQPeriodic`, `Jet.QPeriodic`: **quasi-periodic symbols** `f(κ + 2π e_a) = U_a f(κ) V_a`, the
+  Bloch symbols of an operator with every cell at its own position. For `V U = 1` the trace is
+  periodic, so `integral_trace_bidiff₁`, `traceCell_star_c₂_of_qPeriodic`,
+  `traceCell_star_comm_of_qPeriodic` and `regulatedTrace_sub_eq_of_qPeriodic` hold; the periodic
+  statements are the case `U = V = 1`.
 * `DerivBound`, `Jet.Bounded`: bounds `C w^k` of the coefficients and their partial derivatives
   with a scalar weight `w`; `DerivBound.mul`: the Leibniz rule; `starConst`, `invConst₀`,
   `invConst`: the constants of `⋆` and of `⋆`-inversion.
@@ -864,6 +869,31 @@ theorem IsPeriodic.bidiff₂ {f g : (ι → ℝ) → A} (hf : IsPeriodic f) (hg 
   simp only [MagneticSymbol.bidiff₂, fun b c ↦ (hf.pderiv b).pderiv c a κ,
     fun b c ↦ (hg.pderiv b).pderiv c a κ]
 
+/-- `B₁(f, g) = ∑_a ∂_a Ψ_a`, `Ψ_a = -i θ_{ab} f ∂_b g`, for antisymmetric `θ`
+(`θ_{ab} ∂_a ∂_b g = 0`). -/
+theorem bidiff₁_eq_sum_pderiv (hθ : ∀ a b, θ b a = -θ a b) {f g : (ι → ℝ) → A}
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (κ : ι → ℝ) :
+    bidiff₁ θ f g κ =
+      ∑ a, pderiv a (fun κ ↦ -(I • ∑ b, (θ a b : ℂ) • (f κ * pderiv b g κ))) κ := by
+  have e (a : ι) : pderiv a (fun κ ↦ -(I • ∑ b, (θ a b : ℂ) • (f κ * pderiv b g κ))) κ =
+      -(I • ∑ b, (θ a b : ℂ) •
+        (pderiv a f κ * pderiv b g κ + f κ * pderiv a (pderiv b g) κ)) := by
+    rw [pderiv_neg (by fun_prop) a, pderiv_const_smul (by fun_prop) I a,
+      pderiv_sum _ (fun b _ ↦ by fun_prop) a]
+    congr 2
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [pderiv_const_smul (by fun_prop) _ a, pderiv_mul (by fun_prop) (by fun_prop) a]
+  have h0 : ∑ a, ∑ b, (θ a b : ℂ) • (f κ * pderiv a (pderiv b g) κ) = 0 := by
+    simp_rw [← mul_smul_comm, ← Finset.mul_sum]
+    rw [sum_antisymm_pderiv_pderiv hθ hg κ, mul_zero]
+  rw [Finset.sum_congr rfl fun a _ ↦ e a]
+  calc bidiff₁ θ f g κ = bidiff₁ θ f g κ +
+        -(I • ∑ a, ∑ b, (θ a b : ℂ) • (f κ * pderiv a (pderiv b g) κ)) := by
+        rw [h0, smul_zero, neg_zero, add_zero]
+    _ = _ := by
+        simp only [bidiff₁, smul_add, Finset.sum_add_distrib, Finset.smul_sum, neg_add,
+          Finset.sum_neg_distrib]
+
 /-- **`∫ B₁(f, g) = 0`** over the Brillouin zone, for periodic smooth `f, g` and antisymmetric
 `θ`: integration by parts moves `∂_a` onto `θ_{ab} ∂_b g`, and `θ_{ab} ∂_a ∂_b g = 0`. -/
 theorem integral_bidiff₁ [CompleteSpace A] (hθ : ∀ a b, θ b a = -θ a b) {f g : (ι → ℝ) → A}
@@ -875,23 +905,8 @@ theorem integral_bidiff₁ [CompleteSpace A] (hθ : ∀ a b, θ b a = -θ a b) {
     fun_prop
   have hΨp (a : ι) : IsPeriodic (Ψ a) := fun c κ ↦ by
     simp only [hΨ, hfp c κ, fun b ↦ hgp.pderiv b c κ]
-  have key (κ : ι → ℝ) : bidiff₁ θ f g κ = ∑ a, pderiv a (Ψ a) κ := by
-    have e (a : ι) : pderiv a (Ψ a) κ = -(I • ∑ b, (θ a b : ℂ) •
-        (pderiv a f κ * pderiv b g κ + f κ * pderiv a (pderiv b g) κ)) := by
-      rw [hΨ, pderiv_neg (by fun_prop) a, pderiv_const_smul (by fun_prop) I a,
-        pderiv_sum _ (fun b _ ↦ by fun_prop) a]
-      congr 2
-      refine Finset.sum_congr rfl fun b _ ↦ ?_
-      rw [pderiv_const_smul (by fun_prop) _ a, pderiv_mul (by fun_prop) (by fun_prop) a]
-    have h0 : ∑ a, ∑ b, (θ a b : ℂ) • (f κ * pderiv a (pderiv b g) κ) = 0 := by
-      simp_rw [← mul_smul_comm, ← Finset.mul_sum]
-      rw [sum_antisymm_pderiv_pderiv hθ hg κ, mul_zero]
-    calc bidiff₁ θ f g κ = bidiff₁ θ f g κ +
-          -(I • ∑ a, ∑ b, (θ a b : ℂ) • (f κ * pderiv a (pderiv b g) κ)) := by
-          rw [h0, smul_zero, neg_zero, add_zero]
-      _ = ∑ a, pderiv a (Ψ a) κ := by
-          simp only [e, bidiff₁, smul_add, Finset.sum_add_distrib, Finset.smul_sum, neg_add,
-            Finset.sum_neg_distrib]
+  have key (κ : ι → ℝ) : bidiff₁ θ f g κ = ∑ a, pderiv a (Ψ a) κ :=
+    bidiff₁_eq_sum_pderiv hθ hf hg κ
   simp_rw [key]
   rw [integral_finsetSum _ fun a _ ↦
     integrableOn_brillouinZone (contDiff_pderiv (hΨs a) a).continuous]
@@ -993,6 +1008,182 @@ theorem Jet.Periodic.starInv {a : Jet ι A} (ha : a.Periodic) : (starInv θ a).P
 
 end Integral
 
+/-! ### Quasi-periodic symbols -/
+
+section QPeriodic
+
+open scoped Matrix.Norms.L2Operator
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {θ : ι → ι → ℝ}
+
+/-- A matrix symbol is **quasi-periodic** with the multipliers `U`, `V`:
+`f(κ + 2π e_a) = V_a f(κ) W_a`. The Bloch symbols of an operator invariant under a sublattice,
+with every cell at its own position, are quasi-periodic; periodic symbols are quasi-periodic
+with `U = V = 1`. -/
+def IsQPeriodic (U V : ι → Matrix n n ℂ) (f : (ι → ℝ) → Matrix n n ℂ) : Prop :=
+  ∀ a κ, f (κ + Pi.single a (2 * Real.pi)) = U a * f κ * V a
+
+/-- A jet is **quasi-periodic** when its three coefficients are. -/
+def Jet.QPeriodic (U V : ι → Matrix n n ℂ) (t : Jet ι (Matrix n n ℂ)) : Prop :=
+  IsQPeriodic U V t.c₀ ∧ IsQPeriodic U V t.c₁ ∧ IsQPeriodic U V t.c₂
+
+variable {U V : ι → Matrix n n ℂ}
+
+omit [Fintype ι] in
+theorem IsPeriodic.isQPeriodic {f : (ι → ℝ) → Matrix n n ℂ} (hf : IsPeriodic f) :
+    IsQPeriodic 1 1 f := fun a κ ↦ by
+  rw [hf a κ]
+  simp
+
+omit [Fintype ι] in
+theorem Jet.Periodic.qPeriodic {t : Jet ι (Matrix n n ℂ)} (ht : t.Periodic) :
+    t.QPeriodic 1 1 :=
+  ⟨ht.1.isQPeriodic, ht.2.1.isQPeriodic, ht.2.2.isQPeriodic⟩
+
+omit [Fintype ι] in
+theorem IsQPeriodic.mul (hVU : ∀ a, V a * U a = 1) {f g : (ι → ℝ) → Matrix n n ℂ}
+    (hf : IsQPeriodic U V f) (hg : IsQPeriodic U V g) :
+    IsQPeriodic U V fun κ ↦ f κ * g κ := fun a κ ↦ by
+  simp only
+  rw [hf a κ, hg a κ]
+  calc U a * f κ * V a * (U a * g κ * V a) = U a * f κ * (V a * U a) * g κ * V a := by
+        simp only [Matrix.mul_assoc]
+    _ = U a * (f κ * g κ) * V a := by rw [hVU a, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+
+omit [Fintype ι] [DecidableEq n] in
+theorem IsQPeriodic.add {f g : (ι → ℝ) → Matrix n n ℂ} (hf : IsQPeriodic U V f)
+    (hg : IsQPeriodic U V g) : IsQPeriodic U V fun κ ↦ f κ + g κ := fun a κ ↦ by
+  simp only
+  rw [hf a κ, hg a κ, Matrix.mul_add, Matrix.add_mul]
+
+omit [Fintype ι] [DecidableEq n] in
+theorem IsQPeriodic.sub {f g : (ι → ℝ) → Matrix n n ℂ} (hf : IsQPeriodic U V f)
+    (hg : IsQPeriodic U V g) : IsQPeriodic U V fun κ ↦ f κ - g κ := fun a κ ↦ by
+  simp only
+  rw [hf a κ, hg a κ, Matrix.mul_sub, Matrix.sub_mul]
+
+omit [Fintype ι] [DecidableEq n] in
+theorem IsQPeriodic.neg {f : (ι → ℝ) → Matrix n n ℂ} (hf : IsQPeriodic U V f) :
+    IsQPeriodic U V fun κ ↦ -f κ := fun a κ ↦ by
+  simp only
+  rw [hf a κ, Matrix.mul_neg, Matrix.neg_mul]
+
+omit [Fintype ι] [DecidableEq n] in
+theorem IsQPeriodic.const_smul {f : (ι → ℝ) → Matrix n n ℂ} (hf : IsQPeriodic U V f) (c : ℂ) :
+    IsQPeriodic U V fun κ ↦ c • f κ := fun a κ ↦ by
+  simp only
+  rw [hf a κ, Matrix.mul_smul, Matrix.smul_mul]
+
+omit [Fintype ι] [DecidableEq n] in
+theorem IsQPeriodic.sum {β : Type*} (s : Finset β) {f : β → (ι → ℝ) → Matrix n n ℂ}
+    (hf : ∀ i ∈ s, IsQPeriodic U V (f i)) : IsQPeriodic U V fun κ ↦ ∑ i ∈ s, f i κ :=
+  fun a κ ↦ by
+    rw [Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i hi ↦ hf i hi a κ
+
+omit [Fintype ι] in
+/-- **The trace of a quasi-periodic symbol is periodic**, for `V U = 1`. -/
+theorem IsQPeriodic.trace (hVU : ∀ a, V a * U a = 1) {f : (ι → ℝ) → Matrix n n ℂ}
+    (hf : IsQPeriodic U V f) : IsPeriodic fun κ ↦ (f κ).trace := fun a κ ↦ by
+  simp only
+  rw [hf a κ, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hVU a, Matrix.one_mul]
+
+/-- The partial derivatives of a smooth quasi-periodic symbol are quasi-periodic. -/
+theorem IsQPeriodic.pderiv {f : (ι → ℝ) → Matrix n n ℂ} (hf : ContDiff ℝ ∞ f)
+    (hq : IsQPeriodic U V f) (b : ι) : IsQPeriodic U V (MagneticSymbol.pderiv b f) :=
+    fun a κ ↦ by
+  have hd : Differentiable ℝ f := hf.differentiable (by simp)
+  have htr : MagneticSymbol.pderiv b f (κ + Pi.single a (2 * Real.pi)) =
+      MagneticSymbol.pderiv b (fun κ' ↦ f (κ' + Pi.single a (2 * Real.pi))) κ := by
+    simp only [MagneticSymbol.pderiv, lineDeriv]
+    congr 1
+    funext t
+    rw [add_right_comm]
+  rw [htr, show (fun κ' ↦ f (κ' + Pi.single a (2 * Real.pi))) = fun κ' ↦ U a * f κ' * V a from
+    funext (hq a), MagneticSymbol.pderiv_mul (f := fun κ' ↦ U a * f κ') (g := fun _ ↦ V a)
+      (by fun_prop) (by fun_prop) b, pderiv_const, Matrix.mul_zero, add_zero,
+    MagneticSymbol.pderiv_mul (f := fun _ ↦ U a) (g := f) (by fun_prop) (by fun_prop) b,
+    pderiv_const, Matrix.zero_mul, zero_add]
+
+omit [DecidableEq ι] in
+/-- The trace of a smooth matrix symbol is smooth. -/
+theorem contDiff_trace {f : (ι → ℝ) → Matrix n n ℂ} (hf : ContDiff ℝ ∞ f) :
+    ContDiff ℝ ∞ fun κ ↦ (f κ).trace :=
+  (Matrix.traceLinearMap n ℝ ℂ).toContinuousLinearMap.contDiff.comp hf
+
+theorem pderiv_trace {f : (ι → ℝ) → Matrix n n ℂ} (hf : ContDiff ℝ ∞ f) (a : ι) (κ : ι → ℝ) :
+    MagneticSymbol.pderiv a (fun κ ↦ (f κ).trace) κ = (MagneticSymbol.pderiv a f κ).trace := by
+  set L : Matrix n n ℂ →L[ℝ] ℂ := (Matrix.traceLinearMap n ℝ ℂ).toContinuousLinearMap
+  have hd := differentiableAt_of_contDiff hf κ
+  have hL : HasFDerivAt (fun κ ↦ (f κ).trace) (L.comp (fderiv ℝ f κ)) κ :=
+    L.hasFDerivAt.comp κ hd.hasFDerivAt
+  rw [pderiv_eq_fderiv hL.differentiableAt, hL.fderiv, pderiv_eq_fderiv hd]
+  rfl
+
+omit [Fintype ι] in
+/-- The pointwise inverse of a quasi-periodic matrix symbol is quasi-periodic, for
+`V U = 1 = U V`. -/
+theorem IsQPeriodic.ringInverse (hVU : ∀ a, V a * U a = 1) (hUV : ∀ a, U a * V a = 1)
+    {f : (ι → ℝ) → Matrix n n ℂ} (hf : IsQPeriodic U V f) :
+    IsQPeriodic U V fun κ ↦ Ring.inverse (f κ) := fun a κ ↦ by
+  simp only
+  rw [hf a κ, ← Matrix.nonsing_inv_eq_ringInverse, ← Matrix.nonsing_inv_eq_ringInverse,
+    Matrix.mul_inv_rev, Matrix.mul_inv_rev, Matrix.inv_eq_left_inv (hUV a),
+    Matrix.inv_eq_left_inv (hVU a), Matrix.mul_assoc]
+
+theorem IsQPeriodic.bidiff₁ (hVU : ∀ a, V a * U a = 1) {f g : (ι → ℝ) → Matrix n n ℂ}
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hfq : IsQPeriodic U V f)
+    (hgq : IsQPeriodic U V g) : IsQPeriodic U V (bidiff₁ θ f g) :=
+  ((IsQPeriodic.sum _ fun a _ ↦ IsQPeriodic.sum _ fun b _ ↦
+    ((hfq.pderiv hf a).mul hVU (hgq.pderiv hg b)).const_smul _).const_smul I).neg
+
+theorem IsQPeriodic.bidiff₂ (hVU : ∀ a, V a * U a = 1) {f g : (ι → ℝ) → Matrix n n ℂ}
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hfq : IsQPeriodic U V f)
+    (hgq : IsQPeriodic U V g) : IsQPeriodic U V (bidiff₂ θ f g) :=
+  ((IsQPeriodic.sum _ fun a _ ↦ IsQPeriodic.sum _ fun b _ ↦ IsQPeriodic.sum _ fun c _ ↦
+    IsQPeriodic.sum _ fun d _ ↦
+      (((hfq.pderiv hf a).pderiv (contDiff_pderiv hf a) c).mul hVU
+        ((hgq.pderiv hg b).pderiv (contDiff_pderiv hg b) d)).const_smul _).const_smul _).neg
+
+omit [Fintype ι] [DecidableEq n] in
+theorem Jet.QPeriodic.add {t s : Jet ι (Matrix n n ℂ)} (ht : t.QPeriodic U V)
+    (hs : s.QPeriodic U V) : (t + s).QPeriodic U V :=
+  ⟨ht.1.add hs.1, ht.2.1.add hs.2.1, ht.2.2.add hs.2.2⟩
+
+omit [Fintype ι] [DecidableEq n] in
+theorem Jet.QPeriodic.sub {t s : Jet ι (Matrix n n ℂ)} (ht : t.QPeriodic U V)
+    (hs : s.QPeriodic U V) : (t - s).QPeriodic U V :=
+  ⟨ht.1.sub hs.1, ht.2.1.sub hs.2.1, ht.2.2.sub hs.2.2⟩
+
+theorem Jet.QPeriodic.star (hVU : ∀ a, V a * U a = 1) {t s : Jet ι (Matrix n n ℂ)}
+    (hts : t.Smooth) (hss : s.Smooth) (ht : t.QPeriodic U V) (hs : s.QPeriodic U V) :
+    (star θ t s).QPeriodic U V := by
+  obtain ⟨ht₀, ht₁, ht₂⟩ := hts
+  obtain ⟨hs₀, hs₁, hs₂⟩ := hss
+  refine ⟨ht.1.mul hVU hs.1, ?_, ?_⟩
+  · rw [star_c₁_eq]
+    exact ((ht.1.mul hVU hs.2.1).add (ht.2.1.mul hVU hs.1)).add
+      (ht.1.bidiff₁ hVU ht₀ hs₀ hs.1)
+  · rw [star_c₂_eq]
+    exact (((((ht.1.mul hVU hs.2.2).add (ht.2.1.mul hVU hs.2.1)).add
+      (ht.2.2.mul hVU hs.1)).add (ht.1.bidiff₁ hVU ht₀ hs₁ hs.2.1)).add
+      (ht.2.1.bidiff₁ hVU ht₁ hs₀ hs.1)).add (ht.1.bidiff₂ hVU ht₀ hs₀ hs.1)
+
+theorem Jet.QPeriodic.starInv (hVU : ∀ a, V a * U a = 1) (hUV : ∀ a, U a * V a = 1)
+    {t : Jet ι (Matrix n n ℂ)} (hts : t.Smooth) (hu : ∀ κ, IsUnit (t.c₀ κ))
+    (ht : t.QPeriodic U V) : (starInv θ t).QPeriodic U V := by
+  obtain ⟨g₀, g₁, g₂⟩ := hts.starInv (θ := θ) hu
+  obtain ⟨ht₀, ht₁, ht₂⟩ := hts
+  have h₀ : IsQPeriodic U V (invC₀ t) := ht.1.ringInverse hVU hUV
+  have h₁ : IsQPeriodic U V (invC₁ θ t) :=
+    (h₀.mul hVU ((ht.2.1.mul hVU h₀).add (ht.1.bidiff₁ hVU ht₀ g₀ h₀))).neg
+  refine ⟨h₀, h₁, ?_⟩
+  exact (h₀.mul hVU (((((ht.2.1.mul hVU h₁).add (ht.2.2.mul hVU h₀)).add
+    (ht.1.bidiff₁ hVU ht₀ g₁ h₁)).add (ht.2.1.bidiff₁ hVU ht₁ g₀ h₀)).add
+    (ht.1.bidiff₂ hVU ht₀ g₀ h₀))).neg
+
+end QPeriodic
+
 /-! ### The trace per cell of matrix symbols -/
 
 section TraceCell
@@ -1000,6 +1191,8 @@ section TraceCell
 open scoped Matrix.Norms.L2Operator
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {θ : ι → ι → ℝ}
+
+variable {U V : ι → Matrix n n ℂ}
 
 /-- **The trace per cell** of a matrix symbol, `Tr_□ F = (2π)^{-d} ∫_{[-π,π]^ι} tr F(κ) dκ`. -/
 noncomputable def traceCell (F : (ι → ℝ) → Matrix n n ℂ) : ℂ :=
@@ -1046,33 +1239,111 @@ theorem traceCell_sub {F G : (ι → ℝ) → Matrix n n ℂ} (hF : Continuous F
   · exact integrableOn_brillouinZone (hF.matrix_trace)
   · exact integrableOn_brillouinZone (hG.matrix_trace)
 
-/-- **The trace per cell of a truncated product** is that of the pointwise product of its
-coefficients, `Tr_□ (t ⋆ s)₂ = Tr_□ (t₀ s₂ + t₁ s₁ + t₂ s₀)`, for periodic smooth jets and
+/-- **`∫ tr B₁(f, g) = 0`** for quasi-periodic smooth `f, g` (with `V U = 1`) and antisymmetric
+`θ`: the trace of `Ψ_a` is periodic. -/
+theorem integral_trace_bidiff₁ (hθ : ∀ a b, θ b a = -θ a b) (hVU : ∀ a, V a * U a = 1)
+    {f g : (ι → ℝ) → Matrix n n ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
+    (hfq : IsQPeriodic U V f) (hgq : IsQPeriodic U V g) :
+    ∫ κ in brillouinZone ι, (bidiff₁ θ f g κ).trace = 0 := by
+  set Ψ : ι → (ι → ℝ) → Matrix n n ℂ :=
+    fun a κ ↦ -(I • ∑ b, (θ a b : ℂ) • (f κ * pderiv b g κ))
+  have hΨs (a : ι) : ContDiff ℝ ∞ (Ψ a) := by
+    simp only [Ψ]
+    fun_prop
+  have hΨq (a : ι) : IsQPeriodic U V (Ψ a) :=
+    ((IsQPeriodic.sum _ fun b _ ↦ (hfq.mul hVU (hgq.pderiv hg b)).const_smul _).const_smul
+      I).neg
+  have key (κ : ι → ℝ) : (bidiff₁ θ f g κ).trace = ∑ a, pderiv a (fun κ ↦ (Ψ a κ).trace) κ := by
+    rw [bidiff₁_eq_sum_pderiv hθ hf hg κ, Matrix.trace_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ (pderiv_trace (hΨs a) a κ).symm
+  calc ∫ κ in brillouinZone ι, (bidiff₁ θ f g κ).trace
+      = ∫ κ in brillouinZone ι, ∑ a, pderiv a (fun κ ↦ (Ψ a κ).trace) κ := by
+        congr 1
+        funext κ
+        exact key κ
+    _ = ∑ a, ∫ κ in brillouinZone ι, pderiv a (fun κ ↦ (Ψ a κ).trace) κ :=
+        integral_finsetSum _ fun a _ ↦ integrableOn_brillouinZone
+          (contDiff_pderiv (contDiff_trace (hΨs a)) a).continuous
+    _ = 0 := Finset.sum_eq_zero fun a _ ↦
+        integral_brillouinZone_pderiv (contDiff_trace (hΨs a)) ((hΨq a).trace hVU) a
+
+/-- **`∫ tr B₂(f, g) = 0`** for quasi-periodic smooth `f, g` and antisymmetric `θ`. -/
+theorem integral_trace_bidiff₂ (hθ : ∀ a b, θ b a = -θ a b) (hVU : ∀ a, V a * U a = 1)
+    {f g : (ι → ℝ) → Matrix n n ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
+    (hfq : IsQPeriodic U V f) (hgq : IsQPeriodic U V g) :
+    ∫ κ in brillouinZone ι, (bidiff₂ θ f g κ).trace = 0 := by
+  have hc (a b : ι) : Continuous fun κ ↦ (bidiff₁ θ (pderiv a f) (pderiv b g) κ).trace :=
+    (contDiff_bidiff₁ (contDiff_pderiv hf a) (contDiff_pderiv hg b)).continuous.matrix_trace
+  simp_rw [bidiff₂_eq_sum_bidiff₁ f g, Matrix.trace_neg, Matrix.trace_smul, Matrix.trace_sum,
+    Matrix.trace_smul, smul_eq_mul]
+  rw [integral_neg, integral_const_mul, integral_finsetSum _ fun a _ ↦ ?_]
+  · rw [Finset.sum_eq_zero fun a _ ↦ ?_, mul_zero, neg_zero]
+    rw [integral_finsetSum _ fun b _ ↦ ?_]
+    · refine Finset.sum_eq_zero fun b _ ↦ ?_
+      rw [integral_const_mul, integral_const_mul, integral_trace_bidiff₁ hθ hVU
+        (contDiff_pderiv hf a) (contDiff_pderiv hg b) (hfq.pderiv hf a) (hgq.pderiv hg b),
+        mul_zero, mul_zero]
+    · exact integrableOn_brillouinZone ((continuous_const.mul (hc a b)).const_mul _)
+  · exact integrableOn_brillouinZone (continuous_finsetSum _ fun b _ ↦
+      (continuous_const.mul (hc a b)).const_mul _)
+
+/-- **The trace per cell of a truncated product of quasi-periodic jets** is that of the
+pointwise product, `Tr_□ (t ⋆ s)₂ = Tr_□ (t₀ s₂ + t₁ s₁ + t₂ s₀)`, for `V U = 1` and
 antisymmetric `θ`. -/
-theorem traceCell_star_c₂ (hθ : ∀ a b, θ b a = -θ a b) {t s : Jet ι (Matrix n n ℂ)}
-    (ht : t.Smooth) (hs : s.Smooth) (htp : t.Periodic) (hsp : s.Periodic) :
+theorem traceCell_star_c₂_of_qPeriodic (hθ : ∀ a b, θ b a = -θ a b)
+    (hVU : ∀ a, V a * U a = 1) {t s : Jet ι (Matrix n n ℂ)} (ht : t.Smooth) (hs : s.Smooth)
+    (htq : t.QPeriodic U V) (hsq : s.QPeriodic U V) :
     traceCell (star θ t s).c₂ =
       traceCell fun κ ↦ t.c₀ κ * s.c₂ κ + t.c₁ κ * s.c₁ κ + t.c₂ κ * s.c₀ κ := by
-  have hc : Continuous (star θ t s).c₂ := (ht.star hs).2.2.continuous
+  obtain ⟨ht₀, ht₁, ht₂⟩ := ht
+  obtain ⟨hs₀, hs₁, hs₂⟩ := hs
   have hP : Continuous fun κ ↦ t.c₀ κ * s.c₂ κ + t.c₁ κ * s.c₁ κ + t.c₂ κ * s.c₀ κ := by
-    obtain ⟨ht₀, ht₁, ht₂⟩ := ht
-    obtain ⟨hs₀, hs₁, hs₂⟩ := hs
     fun_prop
-  simp only [traceCell]
-  rw [integral_trace (integrableOn_brillouinZone hc),
-    integral_trace (integrableOn_brillouinZone hP), integral_star_c₂ hθ ht hs htp hsp]
+  have h₁ := (contDiff_bidiff₁ (θ := θ) ht₀ hs₁).continuous
+  have h₁' := (contDiff_bidiff₁ (θ := θ) ht₁ hs₀).continuous
+  have h₂ := (contDiff_bidiff₂ (θ := θ) ht₀ hs₀).continuous
+  unfold traceCell
+  congr 1
+  rw [star_c₂_eq]
+  simp only [Matrix.trace_add]
+  rw [integral_add (integrableOn_brillouinZone (by fun_prop))
+      (integrableOn_brillouinZone h₂.matrix_trace),
+    integral_add (integrableOn_brillouinZone (by fun_prop))
+      (integrableOn_brillouinZone h₁'.matrix_trace),
+    integral_add (integrableOn_brillouinZone (by fun_prop))
+      (integrableOn_brillouinZone h₁.matrix_trace),
+    integral_trace_bidiff₁ hθ hVU ht₀ hs₁ htq.1 hsq.2.1,
+    integral_trace_bidiff₁ hθ hVU ht₁ hs₀ htq.2.1 hsq.1,
+    integral_trace_bidiff₂ hθ hVU ht₀ hs₀ htq.1 hsq.1, add_zero, add_zero, add_zero]
 
-/-- **Cyclicity of the trace per cell**: `Tr_□ (t ⋆ s)₂ = Tr_□ (s ⋆ t)₂`. -/
-theorem traceCell_star_comm (hθ : ∀ a b, θ b a = -θ a b) {t s : Jet ι (Matrix n n ℂ)}
-    (ht : t.Smooth) (hs : s.Smooth) (htp : t.Periodic) (hsp : s.Periodic) :
+/-- **Cyclicity of the trace per cell** for quasi-periodic jets: `Tr_□ (t ⋆ s)₂ = Tr_□ (s ⋆ t)₂`. -/
+theorem traceCell_star_comm_of_qPeriodic (hθ : ∀ a b, θ b a = -θ a b)
+    (hVU : ∀ a, V a * U a = 1) {t s : Jet ι (Matrix n n ℂ)} (ht : t.Smooth) (hs : s.Smooth)
+    (htq : t.QPeriodic U V) (hsq : s.QPeriodic U V) :
     traceCell (star θ t s).c₂ = traceCell (star θ s t).c₂ := by
-  rw [traceCell_star_c₂ hθ ht hs htp hsp, traceCell_star_c₂ hθ hs ht hsp htp]
+  rw [traceCell_star_c₂_of_qPeriodic hθ hVU ht hs htq hsq,
+    traceCell_star_c₂_of_qPeriodic hθ hVU hs ht hsq htq]
   unfold traceCell
   congr 2
   funext κ
   simp only [Matrix.trace_add, Matrix.trace_mul_comm (t.c₀ κ), Matrix.trace_mul_comm (t.c₁ κ),
     Matrix.trace_mul_comm (t.c₂ κ)]
   ring
+
+/-- **The trace per cell of a truncated product** is that of the pointwise product of its
+coefficients, `Tr_□ (t ⋆ s)₂ = Tr_□ (t₀ s₂ + t₁ s₁ + t₂ s₀)`, for periodic smooth jets and
+antisymmetric `θ`. -/
+theorem traceCell_star_c₂ (hθ : ∀ a b, θ b a = -θ a b) {t s : Jet ι (Matrix n n ℂ)}
+    (ht : t.Smooth) (hs : s.Smooth) (htp : t.Periodic) (hsp : s.Periodic) :
+    traceCell (star θ t s).c₂ =
+      traceCell fun κ ↦ t.c₀ κ * s.c₂ κ + t.c₁ κ * s.c₁ κ + t.c₂ κ * s.c₀ κ :=
+  traceCell_star_c₂_of_qPeriodic hθ (fun _ ↦ mul_one _) ht hs htp.qPeriodic hsp.qPeriodic
+
+/-- **Cyclicity of the trace per cell**: `Tr_□ (t ⋆ s)₂ = Tr_□ (s ⋆ t)₂`. -/
+theorem traceCell_star_comm (hθ : ∀ a b, θ b a = -θ a b) {t s : Jet ι (Matrix n n ℂ)}
+    (ht : t.Smooth) (hs : s.Smooth) (htp : t.Periodic) (hsp : s.Periodic) :
+    traceCell (star θ t s).c₂ = traceCell (star θ s t).c₂ :=
+  traceCell_star_comm_of_qPeriodic hθ (fun _ ↦ mul_one _) ht hs htp.qPeriodic hsp.qPeriodic
 
 end TraceCell
 
@@ -1331,12 +1602,60 @@ section Regulator
 
 open scoped Matrix Matrix.Norms.L2Operator
 
-variable {n : Type*} [Fintype n] [DecidableEq n] {θ : ι → ι → ℝ}
+variable {n : Type*} [Fintype n] [DecidableEq n] {θ : ι → ι → ℝ} {U V : ι → Matrix n n ℂ}
 
 /-- **The regulated half-trace** `τ[W] = ½ Tr_□ ((H + W)⁻¹ ⋆ O)₂`: the coefficient of degree two
 of the trace per cell of the `⋆`-resolvent of `H + W` against `O`. -/
 noncomputable def regulatedTrace (θ : ι → ι → ℝ) (H O W : Jet ι (Matrix n n ℂ)) : ℂ :=
   (1 / 2 : ℂ) * traceCell (star θ (starInv θ (H + W)) O).c₂
+
+/-- **The change of regulator as one trace**, for quasi-periodic smooth jets (`V U = 1 = U V`),
+antisymmetric `θ` and pointwise invertible `H + W₀`, `H + W₁`. -/
+theorem regulatedTrace_sub_eq_of_qPeriodic (hθ : ∀ a b, θ b a = -θ a b)
+    (hVU : ∀ a, V a * U a = 1) (hUV : ∀ a, U a * V a = 1) {H O W₀ W₁ : Jet ι (Matrix n n ℂ)}
+    (hHs : H.Smooth) (hOs : O.Smooth) (hW₀s : W₀.Smooth) (hW₁s : W₁.Smooth)
+    (hHq : H.QPeriodic U V) (hOq : O.QPeriodic U V) (hW₀q : W₀.QPeriodic U V)
+    (hW₁q : W₁.QPeriodic U V) (hu₀ : ∀ κ, IsUnit (H.c₀ κ + W₀.c₀ κ))
+    (hu₁ : ∀ κ, IsUnit (H.c₀ κ + W₁.c₀ κ)) :
+    regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀ = (1 / 2 : ℂ) * traceCell fun κ ↦
+      (W₀.c₀ κ - W₁.c₀ κ) * (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).c₂ κ +
+      (W₀.c₁ κ - W₁.c₁ κ) * (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).c₁ κ +
+      (W₀.c₂ κ - W₁.c₂ κ) * (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).c₀ κ
+      := by
+  set a₀ := H + W₀
+  set a₁ := H + W₁
+  have ha₀ : a₀.Smooth := hHs.add hW₀s
+  have ha₁ : a₁.Smooth := hHs.add hW₁s
+  set G₀ := starInv θ a₀
+  set G₁ := starInv θ a₁
+  have hG₀ : G₀.Smooth := ha₀.starInv hu₀
+  have hG₁ : G₁.Smooth := ha₁.starInv hu₁
+  have hq₀ : G₀.QPeriodic U V := (hHq.add hW₀q).starInv hVU hUV ha₀ hu₀
+  have hq₁ : G₁.QPeriodic U V := (hHq.add hW₁q).starInv hVU hUV ha₁ hu₁
+  have hD : (a₀ - a₁).Smooth := ha₀.sub ha₁
+  have hDq : (a₀ - a₁).QPeriodic U V := (hHq.add hW₀q).sub (hHq.add hW₁q)
+  calc regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀
+      = (1 / 2 : ℂ) * (traceCell (star θ G₁ O).c₂ - traceCell (star θ G₀ O).c₂) := by
+        simp only [regulatedTrace]
+        ring
+    _ = (1 / 2 : ℂ) * traceCell (star θ (G₁ - G₀) O).c₂ := by
+        rw [sub_star hG₁ hG₀]
+        congr 1
+        exact (traceCell_sub (hG₁.star hOs).2.2.continuous (hG₀.star hOs).2.2.continuous).symm
+    _ = (1 / 2 : ℂ) * traceCell (star θ G₁ (star θ (a₀ - a₁) (star θ G₀ O))).c₂ := by
+        rw [starInv_sub_starInv ha₀ ha₁ hu₀ hu₁, star_assoc (hG₁.star hD) hG₀ hOs,
+          star_assoc hG₁ hD (hG₀.star hOs)]
+    _ = (1 / 2 : ℂ) * traceCell (star θ (a₀ - a₁) (star θ (star θ G₀ O) G₁)).c₂ := by
+        rw [traceCell_star_comm_of_qPeriodic hθ hVU hG₁ (hD.star (hG₀.star hOs)) hq₁
+          (hDq.star hVU hD (hG₀.star hOs) (hq₀.star hVU hG₀ hOs hOq)),
+          star_assoc hD (hG₀.star hOs) hG₁]
+    _ = _ := by
+        rw [traceCell_star_c₂_of_qPeriodic hθ hVU hD ((hG₀.star hOs).star hG₁) hDq
+          ((hq₀.star hVU hG₀ hOs hOq).star hVU (hG₀.star hOs) hG₁ hq₁)]
+        congr 2
+        funext κ
+        simp only [a₀, a₁, Jet.sub_c₀, Jet.sub_c₁, Jet.sub_c₂, Jet.add_c₀, Jet.add_c₁,
+          Jet.add_c₂, add_sub_add_left_eq_sub]
 
 /-- **The change of regulator as one trace.** For periodic smooth jets, antisymmetric `θ` and
 pointwise invertible `H + W₀`, `H + W₁`,
@@ -1351,41 +1670,9 @@ theorem regulatedTrace_sub_eq (hθ : ∀ a b, θ b a = -θ a b) {H O W₀ W₁ :
       (W₀.c₀ κ - W₁.c₀ κ) * (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).c₂ κ +
       (W₀.c₁ κ - W₁.c₁ κ) * (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).c₁ κ +
       (W₀.c₂ κ - W₁.c₂ κ) * (star θ (star θ (starInv θ (H + W₀)) O) (starInv θ (H + W₁))).c₀ κ
-      := by
-  set a₀ := H + W₀
-  set a₁ := H + W₁
-  have ha₀ : a₀.Smooth := hHs.add hW₀s
-  have ha₁ : a₁.Smooth := hHs.add hW₁s
-  have hp₀ : a₀.Periodic := hHp.add hW₀p
-  have hp₁ : a₁.Periodic := hHp.add hW₁p
-  set G₀ := starInv θ a₀
-  set G₁ := starInv θ a₁
-  have hG₀ : G₀.Smooth := ha₀.starInv hu₀
-  have hG₁ : G₁.Smooth := ha₁.starInv hu₁
-  have hq₀ : G₀.Periodic := hp₀.starInv
-  have hq₁ : G₁.Periodic := hp₁.starInv
-  have hD : (a₀ - a₁).Smooth := ha₀.sub ha₁
-  have hDp : (a₀ - a₁).Periodic := hp₀.sub hp₁
-  calc regulatedTrace θ H O W₁ - regulatedTrace θ H O W₀
-      = (1 / 2 : ℂ) * (traceCell (star θ G₁ O).c₂ - traceCell (star θ G₀ O).c₂) := by
-        simp only [regulatedTrace]
-        ring
-    _ = (1 / 2 : ℂ) * traceCell (star θ (G₁ - G₀) O).c₂ := by
-        rw [sub_star hG₁ hG₀]
-        congr 1
-        exact (traceCell_sub (hG₁.star hOs).2.2.continuous (hG₀.star hOs).2.2.continuous).symm
-    _ = (1 / 2 : ℂ) * traceCell (star θ G₁ (star θ (a₀ - a₁) (star θ G₀ O))).c₂ := by
-        rw [starInv_sub_starInv ha₀ ha₁ hu₀ hu₁, star_assoc (hG₁.star hD) hG₀ hOs,
-          star_assoc hG₁ hD (hG₀.star hOs)]
-    _ = (1 / 2 : ℂ) * traceCell (star θ (a₀ - a₁) (star θ (star θ G₀ O) G₁)).c₂ := by
-        rw [traceCell_star_comm hθ hG₁ (hD.star (hG₀.star hOs)) hq₁
-          (hDp.star (hq₀.star hOp)), star_assoc hD (hG₀.star hOs) hG₁]
-    _ = _ := by
-        rw [traceCell_star_c₂ hθ hD ((hG₀.star hOs).star hG₁) hDp ((hq₀.star hOp).star hq₁)]
-        congr 2
-        funext κ
-        simp only [a₀, a₁, Jet.sub_c₀, Jet.sub_c₁, Jet.sub_c₂, Jet.add_c₀, Jet.add_c₁,
-          Jet.add_c₂, add_sub_add_left_eq_sub]
+      :=
+  regulatedTrace_sub_eq_of_qPeriodic hθ (fun _ ↦ mul_one _) (fun _ ↦ mul_one _) hHs hOs hW₀s hW₁s
+    hHp.qPeriodic hOp.qPeriodic hW₀p.qPeriodic hW₁p.qPeriodic hu₀ hu₁
 
 /-- An **admissible infrared family** `W` for the background `H`, with constants
 `(γ, C_v, C₁)` at field strength `F` and weight `w = 1 + ε` (`J² = w`):

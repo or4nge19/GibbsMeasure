@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.Torus
+public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.Bloch
 public import GibbsMeasure.Model.ChamberDirac.FreeCoercivity
 
 /-!
@@ -18,7 +18,9 @@ momenta `P ∈ (ℤ/M)^(n+1)`,
 
   `f̂_P (g, α) = ∑_x \bar e_P(x) f ((x, g), α)`,
 
-turn it into the free symbol at the momentum `φ + 2π P / M` (`blochMomentum`):
+are the Bloch coefficients `ZMod.blochCoeff` of the torus with fibre `SignedPerm × s`, read on the
+one-site quotient `Unit × SignedPerm` on which the fibre operator acts. They turn the operator into
+the free symbol at the momentum `φ + 2π P / M` (`blochMomentum`):
 `(𝒟 f)^_P = 𝒟_m(φ + 2πP/M) f̂_P` (`blochCoeff_chamberDirac_mulVec`), and likewise the bond
 transports and the chamber energy (`pow_mul_chamberEnergy_eq_sum_blochCoeff`). With Parseval
 (`sum_sum_norm_blochCoeff_sq`) the fibre bounds pass to the torus.
@@ -49,11 +51,19 @@ namespace AffineSignedPerm
 variable {n M : ℕ} [NeZero M] {s : Type*}
 
 /-- The **Bloch coefficient** `f̂_P (g, α) = ∑_x \bar e_P(x) f ((x, g), α)` of a chamber field on
-the torus `(ℤ/M)^(n+1)` at the momentum `P`, a field on the one-site quotient. -/
+the torus `(ℤ/M)^(n+1)` at the momentum `P`: the Bloch coefficient `ZMod.blochCoeff` of the torus
+with the fibre `SignedPerm × s`, a field on the one-site quotient `Unit × SignedPerm`, the sites
+of the fibre operator `chamberDirac 0`. -/
 noncomputable def blochCoeff (P : Fin (n + 1) → ZMod M)
     (f : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ) :
     (Unit × SignedPerm (Fin (n + 1))) × s → ℂ :=
-  fun a ↦ ∑ x, star (ZMod.torusChar M P x) * f ((x, a.1.2), a.2)
+  fun a ↦ ZMod.blochCoeff (f ∘ (Equiv.prodAssoc _ _ _).symm) P (a.1.2, a.2)
+
+theorem blochCoeff_apply (P : Fin (n + 1) → ZMod M)
+    (f : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ)
+    (a : (Unit × SignedPerm (Fin (n + 1))) × s) :
+    blochCoeff P f a = ∑ x, star (ZMod.torusChar M P x) * f ((x, a.1.2), a.2) :=
+  rfl
 
 /-- The **momentum of the fibre** `P` under the constant link field `e^{i φ}`: `φ + 2π P / M`. -/
 noncomputable def blochMomentum (φ : Fin (n + 1) → ℝ) (P : Fin (n + 1) → ZMod M) :
@@ -64,53 +74,44 @@ theorem blochCoeff_add (P : Fin (n + 1) → ZMod M)
     (f f' : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ) :
     blochCoeff P (f + f') = blochCoeff P f + blochCoeff P f' := by
   funext a
-  simp [blochCoeff, mul_add, sum_add_distrib]
+  exact congrFun (ZMod.blochCoeff_add _ _ P) (a.1.2, a.2)
 
 theorem blochCoeff_sub (P : Fin (n + 1) → ZMod M)
     (f f' : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ) :
     blochCoeff P (f - f') = blochCoeff P f - blochCoeff P f' := by
   funext a
-  simp [blochCoeff, mul_sub, sum_sub_distrib]
+  exact congrFun (ZMod.blochCoeff_sub _ _ P) (a.1.2, a.2)
 
 theorem blochCoeff_smul (P : Fin (n + 1) → ZMod M) (c : ℂ)
     (f : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ) :
     blochCoeff P (c • f) = c • blochCoeff P f := by
   funext a
-  simp only [blochCoeff, Pi.smul_apply, smul_eq_mul, mul_sum]
-  exact sum_congr rfl fun x _ ↦ by ring
+  exact congrFun (ZMod.blochCoeff_smul c _ P) (a.1.2, a.2)
 
 theorem blochCoeff_sum {ι : Type*} (t : Finset ι) (P : Fin (n + 1) → ZMod M)
     (f : ι → ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ) :
     blochCoeff P (∑ i ∈ t, f i) = ∑ i ∈ t, blochCoeff P (f i) := by
+  have h : (∑ i ∈ t, f i) ∘ (Equiv.prodAssoc _ _ _).symm =
+      ∑ i ∈ t, f i ∘ (Equiv.prodAssoc _ _ _).symm := by
+    funext y
+    simp only [Function.comp_apply, Finset.sum_apply]
   funext a
-  simp only [blochCoeff, Finset.sum_apply, mul_sum]
-  exact sum_comm
+  simp only [blochCoeff, h, ZMod.blochCoeff_sum, Finset.sum_apply]
 
 variable [Fintype s]
 
-/-- **Parseval for the Bloch coefficients**: `∑_P ‖f̂_P‖² = M^(n+1) ‖f‖²`. -/
+/-- **Parseval for the Bloch coefficients**: `∑_P ‖f̂_P‖² = M^(n+1) ‖f‖²`
+(`ZMod.sum_sum_norm_blochCoeff_sq` with the fibre `SignedPerm × s`). -/
 theorem sum_sum_norm_blochCoeff_sq
     (f : ((Fin (n + 1) → ZMod M) × SignedPerm (Fin (n + 1))) × s → ℂ) :
     ∑ P, ∑ a, ‖blochCoeff P f a‖ ^ 2 = (M : ℝ) ^ (n + 1) * ∑ a, ‖f a‖ ^ 2 := by
-  have h : ∀ (g : SignedPerm (Fin (n + 1))) (α : s),
-      ∑ P : Fin (n + 1) → ZMod M, ‖blochCoeff P f (((), g), α)‖ ^ 2 =
-        (M : ℝ) ^ (n + 1) * ∑ x, ‖f ((x, g), α)‖ ^ 2 := fun g α ↦ by
-    have := ZMod.sum_norm_sq_fourierCoeff (ι := Fin (n + 1)) (M := M) fun x ↦ f ((x, g), α)
-    rw [Fintype.card_fin] at this
-    exact this
-  calc ∑ P, ∑ a, ‖blochCoeff P f a‖ ^ 2
-      = ∑ g : SignedPerm (Fin (n + 1)), ∑ α : s, ∑ P, ‖blochCoeff P f (((), g), α)‖ ^ 2 := by
-        rw [sum_comm]
-        simp only [Fintype.sum_prod_type, Fintype.univ_unit, sum_singleton]
-    _ = ∑ g : SignedPerm (Fin (n + 1)), ∑ α : s,
-        (M : ℝ) ^ (n + 1) * ∑ x, ‖f ((x, g), α)‖ ^ 2 := by
-        simp only [h]
-    _ = (M : ℝ) ^ (n + 1) * ∑ a, ‖f a‖ ^ 2 := by
-        simp only [← mul_sum, Fintype.sum_prod_type]
-        congr 1
-        symm
-        rw [sum_comm]
-        exact sum_congr rfl fun g _ ↦ sum_comm
+  have h := ZMod.sum_sum_norm_blochCoeff_sq (f ∘ (Equiv.prodAssoc _ _ _).symm)
+  rw [Fintype.card_fin] at h
+  simp only [Function.comp_apply] at h
+  rw [Equiv.sum_comp (Equiv.prodAssoc _ _ _).symm (fun a ↦ ‖f a‖ ^ 2)] at h
+  rw [← h]
+  refine sum_congr rfl fun P _ ↦ ?_
+  exact Fintype.sum_equiv ((Equiv.punitProd _).prodCongr (Equiv.refl s)) _ _ fun _ ↦ rfl
 
 /-! ### The character of a bond of type `n + 1` -/
 
@@ -230,9 +231,8 @@ theorem blochCoeff_hoppingMatrix_mulVec
   have hL : blochCoeff P (hoppingMatrix (chamberNeighbor p · i)
       (fun x ↦ (bondPhase p (constantLink φ) x i : ℂ) • B x.2) *ᵥ f) (((), g), α) =
       c * (B g *ᵥ ∑ x, star (ZMod.torusChar M P x) • fun β ↦ f ((x + δ, g'), β)) α := by
-    unfold blochCoeff
-    simp only [key, mulVec_sum, mulVec_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-      Finset.mul_sum]
+    simp only [blochCoeff_apply, key, mulVec_sum, mulVec_smul, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, Finset.mul_sum]
     exact sum_congr rfl fun x _ ↦ by ring
   have hsum : (∑ x, star (ZMod.torusChar M P x) • fun β ↦ f ((x + δ, g'), β)) =
       ZMod.torusChar M P δ • fun β ↦ blochCoeff P f (((), g'), β) := by

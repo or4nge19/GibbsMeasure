@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.GluonSymbol
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticDeterminant
+public import GibbsMeasure.Model.LatticeGauge.OneLoop
 
 /-!
 # The heat coefficient of the reference determinants
@@ -29,6 +30,12 @@ The coefficient of `f²` of the trace per cell of the logarithm is `MagneticSymb
   `C_det`, independent of `η` and of `f`, with
   `|referenceCoeff τ f η - 11 C_𝔤 / (24π²) · log (1/η)| ≤ C_det` for `0 < η ≤ 1`, `f ≠ 0`
   antisymmetric, `C_𝔤 = ∑_{j,k} (τ_j - τ_k)² = tr (ad t₀)²` (`casimirConstant`).
+* `exists_abs_sum_sub_le_of_telescope`: **the one-loop law from the telescope and the
+  comparison** ([CA] Lemma 4.2 (b)): if the partial sums of the increments `β_l` are the composite
+  coefficients `B_k` (`TEL`) and `|B_k - referenceCoeff τ f L^{-k}| ≤ C_cmp / 2` (`CMP`), then
+  `|∑_{l ≤ k} β_l - k c₀| ≤ C_det + C_cmp / 2` for every `k`, `c₀ = (11 C_𝔤/24π²) log L`
+  (`oneLoopConstant`), and every window obeys `abs_sum_Ico_sub_le`. `TEL` and `CMP` are owed
+  (assumption register, Wave 2B: `RESP-AFF`, `GN-WALK`; `CMP-ID`, `CMP-WB`, `CMP-REF`).
 
 The coefficient is derived: in a sector of charge `q` the gluon determinant carries
 `(n/3 · q²/4 - ½ · 4 q²) ‖f‖² = -(5/3) q² ‖f‖²` per `16π² log η⁻²` (the paramagnetic `-2` from
@@ -197,5 +204,35 @@ theorem exists_abs_referenceCoeff_sub_le (hd : Fintype.card ι = 4) (τ : N → 
         mul_le_mul_of_nonneg_left hsum (by positivity)
     _ = 4 * ∑ j, ∑ k, |C j k| := by
         field_simp
+
+/-- **The one-loop law from the telescope and the comparison** ([CA] Lemma 4.2 (b), (P1)): in four
+dimensions, for `L > 1`, a fixed generator `t₀ = diag τ` and a fixed nonzero antisymmetric `f`, if
+the partial sums of the increments are the composite coefficients, `∑_{l < k} β_{l+1} = B_k`
+(`TEL`), and `|B_k - referenceCoeff τ f L^{-k}| ≤ C_cmp / 2` (`CMP`), then there is `c₂`,
+independent of `k`, with `|∑_{l < k} β_{l+1} - k c₀| ≤ c₂`, `c₀ = oneLoopConstant C_𝔤 L`. -/
+theorem exists_abs_sum_sub_le_of_telescope (hd : Fintype.card ι = 4) (τ : N → ℝ)
+    {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (hf0 : f ≠ 0) {L : ℝ} (hL : 1 < L)
+    {β B : ℕ → ℝ} {Ccmp : ℝ} (htel : ∀ k, ∑ l ∈ Finset.range k, β (l + 1) = B k)
+    (hcmp : ∀ k : ℕ, |B k - referenceCoeff τ f (L ^ k)⁻¹| ≤ Ccmp / 2) :
+    ∃ c₂, ∀ k : ℕ,
+      |∑ l ∈ Finset.range k, β (l + 1) - k * oneLoopConstant (casimirConstant τ) L| ≤ c₂ := by
+  obtain ⟨C, hC⟩ := exists_abs_referenceCoeff_sub_le hd τ
+  refine ⟨C + Ccmp / 2, fun k ↦ ?_⟩
+  have hLk : 0 < L ^ k := pow_pos (zero_lt_one.trans hL) k
+  have hη1 : (L ^ k)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hL.le)
+  have hdet := hC f hf hf0 (L ^ k)⁻¹ (inv_pos.2 hLk) hη1
+  rw [inv_inv, Real.log_pow] at hdet
+  have e : 11 * casimirConstant τ / (24 * π ^ 2) * ((k : ℝ) * Real.log L) =
+      k * oneLoopConstant (casimirConstant τ) L := by
+    unfold oneLoopConstant
+    ring
+  rw [e] at hdet
+  rw [htel k]
+  calc |B k - k * oneLoopConstant (casimirConstant τ) L|
+      ≤ |B k - referenceCoeff τ f (L ^ k)⁻¹| +
+        |referenceCoeff τ f (L ^ k)⁻¹ - k * oneLoopConstant (casimirConstant τ) L| :=
+        abs_sub_le _ _ _
+    _ ≤ Ccmp / 2 + C := add_le_add (hcmp k) hdet
+    _ = C + Ccmp / 2 := add_comm _ _
 
 end LatticeGauge

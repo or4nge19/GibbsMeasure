@@ -789,6 +789,24 @@ theorem star_properTimePropagator (hθ : ∀ a b, θ b a = -θ a b) (hε : ContD
       rw [mul_comm]
       exact one x
 
+/-- **`H₀ + W̄₀ = ε + w(ε)` is invertible**: it is a positive multiple of the identity. -/
+theorem isUnit_ofScalar_add_properTimeRegulator (hε0 : ∀ κ, 0 ≤ ε κ) (κ : ι → ℝ) :
+    IsUnit ((ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂ : Jet ι A).c₀ κ) := by
+  have hpos : 0 < ε κ + Real.expRegulator (ε κ) := by
+    linarith [Real.half_one_add_le_add_expRegulator (hε0 κ), hε0 κ]
+  have hc : ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 hpos.ne'
+  have e : (ofScalar ε H₁ H₂ + properTimeRegulator θ ε H₁ H₂ : Jet ι A).c₀ κ =
+      ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) • (1 : A) := by
+    simp only [Jet.add_c₀, ofScalar, properTimeRegulator, funCalc, Jet3.ofFun]
+    push_cast
+    rw [add_smul]
+  rw [e]
+  refine ⟨⟨_, ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ)⁻¹ • (1 : A), ?_, ?_⟩, rfl⟩ <;>
+    rw [smul_mul_smul_comm, one_mul]
+  · rw [mul_inv_cancel₀ hc, one_smul]
+  · rw [inv_mul_cancel₀ hc, one_smul]
+
 /-- **The proper-time propagator is the `⋆`-inverse of `H + W̄`** ([CA] Lemma proper-time (i)):
 `G̃ = (H + W̄)⁻¹_⋆`, since `H₀ + W̄₀ = ε + w(ε) ≥ ½` is invertible. -/
 theorem starInv_ofScalar_add_properTimeRegulator [CompleteSpace A]
@@ -804,20 +822,7 @@ theorem starInv_ofScalar_add_properTimeRegulator [CompleteSpace A]
     ⟨(hof hε).smul contDiff_const, hH₁, hH₂⟩
   have has : a.Smooth := hs.add (smooth_properTimeRegulator hε hH₁ hH₂)
   have hgs : g.Smooth := smooth_properTimePropagator hε hH₁ hH₂
-  have hu (κ : ι → ℝ) : IsUnit (a.c₀ κ) := by
-    have hpos : 0 < ε κ + Real.expRegulator (ε κ) := by
-      linarith [Real.half_one_add_le_add_expRegulator (hε0 κ), hε0 κ]
-    have hc : ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.2 hpos.ne'
-    have e : a.c₀ κ = ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ) • (1 : A) := by
-      simp only [a, Jet.add_c₀, ofScalar, properTimeRegulator, funCalc, Jet3.ofFun]
-      push_cast
-      rw [add_smul]
-    rw [e]
-    refine ⟨⟨_, ((ε κ + Real.expRegulator (ε κ) : ℝ) : ℂ)⁻¹ • (1 : A), ?_, ?_⟩, rfl⟩ <;>
-      rw [smul_mul_smul_comm, one_mul]
-    · rw [mul_inv_cancel₀ hc, one_smul]
-    · rw [inv_mul_cancel₀ hc, one_smul]
+  have hu := isUnit_ofScalar_add_properTimeRegulator (θ := θ) (H₁ := H₁) (H₂ := H₂) hε0
   have h1 := (star_properTimePropagator (H₂ := H₂) hθ hε hH₁).1
   calc starInv θ a = star θ (starInv θ a) Jet.one := (star_one _).symm
     _ = star θ (starInv θ a) (star θ a g) := by rw [h1]
