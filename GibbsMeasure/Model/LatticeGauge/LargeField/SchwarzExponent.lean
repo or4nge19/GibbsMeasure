@@ -195,6 +195,7 @@ theorem isSchwarzOn_const_of_im_eq_zero {Z : Type*} {Θ : Z → Z} {S : Set Z} {
     (hc : c.im = 0) : IsSchwarzOn Θ S (fun _ ↦ c) := fun _ _ _ ↦ by
   rw [conj_eq_iff_im.2 hc]
 
+omit [LinearOrder ι] [NeZero n] in
 /-- **The term sum of a level is Schwarz-symmetric** on the multi-level pairs in the domains. -/
 theorem isSchwarzOn_termSum {k j : ℕ} (hj1 : 1 ≤ j) (hjk : j ≤ k) (hD : D.IsSchwarzAt 𝒰 γ j)
     {g : ℝ} (hg : g ∈ Set.Icc (0 : ℝ) γ) :
