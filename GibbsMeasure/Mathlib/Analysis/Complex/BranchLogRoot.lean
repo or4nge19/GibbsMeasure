@@ -36,7 +36,8 @@ normalized at a point.
   `Complex.exists_analyticOnNhd_eqOn_exp_comp_of_convex`: for `f` analytic and nonvanishing on an
   open simply connected (convex) set `U` of a complex normed space with `f x₀ = 1`, there is a
   continuous logarithm `g` with `g x₀ = 0`; it is analytic on `U` and every continuous logarithm
-  vanishing at `x₀` equals it on `U`.
+  vanishing at `x₀` equals it on `U`; `Complex.exists_analyticOnNhd_eqOn_exp_comp_ball` on a ball
+  (a polydisc in the sup norm of `ι → ℂ`).
 
 Searched (pin d13f23b7): `IsSimplyConnected` occurs only in
 `Mathlib/AlgebraicTopology/FundamentalGroupoid/SimplyConnected.lean`,
@@ -190,6 +191,20 @@ theorem exists_analyticOnNhd_eqOn_exp_comp_of_convex (hUc : Convex ℝ U) (hUo :
       ∀ g' : E → ℂ, ContinuousOn g' U → EqOn (exp ∘ g') f U → g' x₀ = 0 → EqOn g' g U :=
   exists_analyticOnNhd_eqOn_exp_comp_of_isSimplyConnected (hUc.isSimplyConnected ⟨x₀, hx₀⟩) hUo
     hf hf₀ hx₀ hf₁
+
+/-- **The logarithm normalized at the centre of a ball** (e.g. a polydisc `|t_c| < r` of
+`ι → ℂ` in the sup norm): a function analytic and nonvanishing on the ball `‖x - x₀‖ < r`, equal
+to `1` at `x₀`, has a unique continuous logarithm on the ball vanishing at `x₀`, and it is
+analytic. -/
+theorem exists_analyticOnNhd_eqOn_exp_comp_ball {x₀ : E} {r : ℝ}
+    (hf : AnalyticOnNhd ℂ f (Metric.ball x₀ r)) (hf₀ : ∀ x ∈ Metric.ball x₀ r, f x ≠ 0)
+    (hr : 0 < r) (hf₁ : f x₀ = 1) :
+    ∃ g : E → ℂ, ContinuousOn g (Metric.ball x₀ r) ∧ AnalyticOnNhd ℂ g (Metric.ball x₀ r) ∧
+      EqOn (exp ∘ g) f (Metric.ball x₀ r) ∧ g x₀ = 0 ∧
+      ∀ g' : E → ℂ, ContinuousOn g' (Metric.ball x₀ r) → EqOn (exp ∘ g') f (Metric.ball x₀ r) →
+        g' x₀ = 0 → EqOn g' g (Metric.ball x₀ r) :=
+  exists_analyticOnNhd_eqOn_exp_comp_of_convex (convex_ball x₀ r) Metric.isOpen_ball hf hf₀
+    (Metric.mem_ball_self hr) hf₁
 
 end Normed
 

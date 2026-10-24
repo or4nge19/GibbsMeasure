@@ -38,6 +38,8 @@ The series is indexed by `k : ℕ`; the term `k = 0` is `tr 1 / 0 = 0`, as in Ma
   `∑ i, log (1 + μ i)` and **its exponential is `det (1 + X)`**.
 * `Matrix.continuousOn_tsum_trace_log`: the sum is continuous on the open unit ball (with
   `Complex.analyticOnNhd_of_exp_comp_eqOn` it is then analytic there).
+* `Matrix.exp_tsum_trace_log_inv_mul`: `exp (tr log (1 + D⁻¹ K)) = det (D + K) / det D` for
+  `‖D⁻¹ K‖ < 1`.
 * `Matrix.norm_tsum_trace_log_le_tsum`: `‖∑ ...‖ ≤ ∑_k ‖X‖₁ ‖X‖^k / (k + 1)`; hence
   `Matrix.norm_tsum_trace_log_le`: `≤ ‖X‖₁ (1 - ‖X‖)⁻¹` and
   `Matrix.norm_tsum_trace_log_le_of_le_half`: **`≤ 2 log 2 · ‖X‖₁` if `‖X‖ ≤ 1/2`**.
@@ -248,5 +250,14 @@ theorem norm_tsum_trace_log_le_of_le_half {X : Matrix n n ℂ} (hX : ‖X‖ ≤
   refine (norm_tsum_trace_log_le_tsum hX1).trans ?_
   rw [show 2 * Real.log 2 * traceNorm X = traceNorm X * (2 * Real.log 2) by ring, ← hb.tsum_eq]
   exact (hb.summable.of_nonneg_of_le (fun k ↦ by positivity) hle).tsum_le_tsum hle hb.summable
+
+/-- **The determinant ratio as `exp tr log`** (RRM1 (interacting-free-coarse-log)): for an
+invertible `D` with `‖D⁻¹ K‖ < 1`, the logarithmic series of `X = D⁻¹ K` exponentiates to
+`det (D + K) / det D`. -/
+theorem exp_tsum_trace_log_inv_mul {D K : Matrix n n ℂ} (hD : IsUnit D.det)
+    (hX : ‖D⁻¹ * K‖ < 1) :
+    exp (∑' k : ℕ, (-1) ^ (k + 1) * ((D⁻¹ * K) ^ k).trace / k) = (D + K).det / D.det := by
+  rw [exp_tsum_trace_log hX, eq_div_iff (isUnit_iff_ne_zero.1 hD), mul_comm, ← det_mul,
+    Matrix.mul_add, Matrix.mul_one, ← Matrix.mul_assoc, mul_nonsing_inv D hD, Matrix.one_mul]
 
 end Matrix
