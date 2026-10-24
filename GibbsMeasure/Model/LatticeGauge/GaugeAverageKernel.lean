@@ -8,7 +8,6 @@ module
 public import GibbsMeasure.Model.LatticeGauge.TowerLevelBound
 public import GibbsMeasure.Model.LatticeGauge.CellPathAverage
 public import GibbsMeasure.Model.LatticeGauge.AxialEstimate
-public import GibbsMeasure.Model.LatticeGauge.LargeField.Anchor
 
 /-!
 # The average of gauge transformations as an averaging kernel
