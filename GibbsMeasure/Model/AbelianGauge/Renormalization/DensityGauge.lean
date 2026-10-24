@@ -90,11 +90,6 @@ theorem linkPhaseC_sub_gradient (q : ℝ) (B : LatticeGauge.LatticeLink X (Fin (
 
 /-! ### Gauge covariance at complex connections -/
 
-theorem bondPhase_one (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
-    bondPhase p (1 : CubicalCell X (Fin (n + 1)) 1 → Circle) x i = 1 := by
-  unfold bondPhase
-  split_ifs <;> simp
-
 /-- **The bond phases of a gauged complex link field**: multiplying `z` by the link field of the
 gauge `g` conjugates every bond phase by `g` at its two photon sites. -/
 theorem bondPhaseC_mul_gaugeLinkField (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (g : X → Circle)
@@ -102,8 +97,11 @@ theorem bondPhaseC_mul_gaugeLinkField (z : CubicalCell X (Fin (n + 1)) 1 → ℂ
     bondPhaseC p (z * fun b ↦ (gaugeLinkField p g b : ℂ)) x i =
       (((Circle.toUnits (g x.1))⁻¹ : ℂˣ) : ℂ) * bondPhaseC p z x i *
         (Circle.toUnits (g (chamberNeighbor p x i).1) : ℂ) := by
+  have h1 : bondPhase p (1 : CubicalCell X (Fin (n + 1)) 1 → Circle) x i = 1 := by
+    unfold bondPhase
+    split_ifs <;> simp
   have h := bondPhase_mul_gaugeLinkField p 1 g x i
-  rw [one_mul, bondPhase_one, mul_one] at h
+  rw [one_mul, h1, mul_one] at h
   rw [bondPhaseC_mul, bondPhaseC_coe, h, ← map_inv, coe_toUnits, coe_toUnits, Circle.coe_mul]
   ring
 
