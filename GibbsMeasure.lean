@@ -1220,3 +1220,5 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.CoreMinimizer
 public import GibbsMeasure.Model.LatticeGauge.LargeField.IntegratedStability
 public import GibbsMeasure.Model.LatticeGauge.LargeField.Reality
 public import GibbsMeasure.Model.LatticeGauge.LargeField.Representation
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticRegulatedLogDet
+public import GibbsMeasure.Model.LatticeGauge.RegulatedReference
