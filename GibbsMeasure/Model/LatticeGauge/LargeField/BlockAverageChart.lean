@@ -1,0 +1,377 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitaryMinimum
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LinearizingBackground
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.SpecialUnitaryPi
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.JacobianChart
+
+/-!
+# The local fibre chart of the special unitary block average
+
+One averaging step `M = torusSpecialUnitaryBlockAverageMap L N` from the fine torus
+`(ℤ/LN)^ι` to the coarse torus `(ℤ/N)^ι`, gauge group `SU(n)` (research note RS12
+`notes_measure_bridge.md` §3, leaf J1).
+
+**Real fields.** The fields `Y → 𝔰𝔲(n)`, `𝔰𝔲(n) = tracelessSelfAdjoint n` in the convention
+`U = exp (i X)`, sit in the matrix fields by `lieIncl`, with the projection `lieProj` (the traceless
+part of the Hermitian part) as a left inverse (`lieProj_lieIncl`) and a right inverse on the
+Hermitian traceless fields (`lieIncl_lieProj`). The linearised average `Q` and Bałaban's right
+inverse `h` restrict to them (`lieQ`, `lieH`, `lieQ_lieH`).
+-/
+
+@[expose] public section
+
+open Complex Filter Topology Metric Set
+open scoped Matrix.Norms.L2Operator
+
+namespace LatticeGauge
+
+/-! ### `𝔰𝔲(n)`-valued fields -/
+
+section LieFields
+
+variable (n : Type*) [Fintype n] (Y : Type*)
+
+/-- **The inclusion of `𝔰𝔲(n)`-valued fields** into the matrix fields. -/
+noncomputable def lieIncl : (Y → Matrix.tracelessSelfAdjoint n) →L[ℝ] (Y → Matrix n n ℂ) :=
+  ContinuousLinearMap.pi fun l ↦ (Matrix.tracelessSelfAdjoint n).subtypeL ∘L
+    ContinuousLinearMap.proj l
+
+variable {n Y} in
+@[simp]
+theorem lieIncl_apply (X : Y → Matrix.tracelessSelfAdjoint n) (l : Y) :
+    lieIncl n Y X l = (X l : Matrix n n ℂ) :=
+  rfl
+
+variable {n Y} in
+theorem lieIncl_mem_tracelessFields (X : Y → Matrix.tracelessSelfAdjoint n) :
+    lieIncl n Y X ∈ tracelessFields n Y :=
+  fun l ↦ (X l).2.2
+
+variable {n Y} in
+theorem lieIncl_injective : Function.Injective (lieIncl n Y) := fun _ _ h ↦
+  funext fun l ↦ Subtype.ext (congrFun h l)
+
+variable [DecidableEq n]
+
+/-- **The projection onto the `𝔰𝔲(n)`-valued fields**: linkwise the traceless part of the
+Hermitian part. -/
+noncomputable def lieProj : (Y → Matrix n n ℂ) →L[ℝ] (Y → Matrix.tracelessSelfAdjoint n) :=
+  ContinuousLinearMap.pi fun l ↦ (Matrix.tracelessPart n ∘L
+    LinearMap.toContinuousLinearMap (realPart : Matrix n n ℂ →ₗ[ℝ] selfAdjoint (Matrix n n ℂ)))
+      ∘L ContinuousLinearMap.proj l
+
+variable {n Y}
+
+theorem fieldStar_lieIncl (X : Y → Matrix.tracelessSelfAdjoint n) :
+    fieldStar (lieIncl n Y X) = lieIncl n Y X :=
+  funext fun l ↦ (X l).2.1
+
+theorem coe_lieProj_apply (Z : Y → Matrix n n ℂ) (l : Y) :
+    (lieProj n Y Z l : Matrix n n ℂ) = Matrix.tracelessPart n (realPart (Z l)) :=
+  rfl
+
+/-- **`lieProj` is a left inverse of `lieIncl`.** -/
+theorem lieProj_lieIncl (X : Y → Matrix.tracelessSelfAdjoint n) :
+    lieProj n Y (lieIncl n Y X) = X := by
+  funext l
+  have h : (realPart ((X l : Matrix n n ℂ)) : selfAdjoint (Matrix n n ℂ)) =
+      Matrix.tracelessToSelfAdjoint n (X l) :=
+    selfAdjoint.realPart_coe (x := Matrix.tracelessToSelfAdjoint n (X l))
+  change Matrix.tracelessPart n (realPart (X l : Matrix n n ℂ)) = X l
+  rw [h, Matrix.tracelessPart_tracelessToSelfAdjoint]
+
+/-- **`lieIncl` is a right inverse of `lieProj` on the Hermitian traceless fields.** -/
+theorem lieIncl_lieProj {Z : Y → Matrix n n ℂ} (hZ : fieldStar Z = Z)
+    (htr : Z ∈ tracelessFields n Y) : lieIncl n Y (lieProj n Y Z) = Z := by
+  funext l
+  have hl : star (Z l) = Z l := congrFun hZ l
+  have hre : ((realPart (Z l) : selfAdjoint (Matrix n n ℂ)) : Matrix n n ℂ) = Z l := by
+    rw [realPart_apply_coe, hl, ← two_smul ℝ (Z l), smul_smul, inv_mul_cancel₀ two_ne_zero,
+      one_smul]
+  rw [lieIncl_apply, coe_lieProj_apply, Matrix.coe_tracelessPart, hre, htr l, Complex.zero_re,
+    zero_div, zero_smul, sub_zero]
+
+end LieFields
+
+/-! ### The linearised average and its right inverse on `𝔰𝔲(n)`-valued fields -/
+
+section Linear
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] (n : Type*) [Fintype n] [DecidableEq n]
+  (L N : ℕ) [NeZero L] [NeZero N]
+
+/-- **The linearised block average** `Q` on `𝔰𝔲(n)`-valued fields. -/
+noncomputable def lieQ : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) →L[ℝ]
+    (LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) :=
+  lieProj n _ ∘L ((fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0).restrictScalars ℝ)
+    ∘L lieIncl n _
+
+/-- **Bałaban's right inverse** `h` on `𝔰𝔲(n)`-valued fields. -/
+noncomputable def lieH : (LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) →L[ℝ]
+    (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+  lieProj n _ ∘L ((axialBondFieldCLM (Matrix n n ℂ) L N).restrictScalars ℝ) ∘L lieIncl n _
+
+variable {n L N}
+
+theorem lieIncl_lieQ (X : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :
+    lieIncl n _ (lieQ (ι := ι) n L N X) = linearAverageC L N (lieIncl n _ X) := by
+  have hQ : fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 (lieIncl n _ X) =
+      linearAverageC L N (lieIncl n _ X) := fderiv_coarseLogC_zero_apply _
+  simp only [lieQ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars', hQ]
+  refine lieIncl_lieProj ?_ (linearAverageC_mem_tracelessFields (lieIncl_mem_tracelessFields X))
+  have h := linearAverageC_star (L := L) (N := N) (lieIncl n _ X)
+  rw [show (fun l ↦ star (lieIncl n _ X l)) = lieIncl n _ X from fieldStar_lieIncl X] at h
+  funext c
+  exact (congrFun h c).symm
+
+theorem lieIncl_lieH (B : LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) :
+    lieIncl n _ (lieH (ι := ι) n L N B) = axialBondFieldC L N (lieIncl n _ B) := by
+  simp only [lieH, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    axialBondFieldCLM_apply]
+  refine lieIncl_lieProj ?_ (axialBondFieldC_mem_tracelessFields (lieIncl_mem_tracelessFields B))
+  rw [← axialBondFieldC_fieldStar, fieldStar_lieIncl]
+
+/-- **`h` is a right inverse of `Q`** on `𝔰𝔲(n)`-valued fields. -/
+theorem lieQ_lieH (B : LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) :
+    lieQ (ι := ι) n L N (lieH n L N B) = B := by
+  refine lieIncl_injective ?_
+  rw [lieIncl_lieQ, lieIncl_lieH, linearAverageC_axialBondFieldC]
+
+/-- **`h` vanishes off the axial bonds.** -/
+theorem lieH_apply_eq_zero (B : LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n)
+    {l : LatticeLink (ι → ZMod (L * N)) ι} (hl : l ∉ Set.range (axialBondLink L N)) :
+    lieH (ι := ι) n L N B l = 0 := by
+  have h := congrFun (lieIncl_lieH (L := L) (N := N) B) l
+  rw [lieIncl_apply, axialBondFieldC_eq_zero _ hl] at h
+  exact Subtype.ext h
+
+end Linear
+
+/-! ### The chart map -/
+
+section MulChart
+
+variable {Y A : Type*} [Fintype Y] [CStarAlgebra A]
+
+/-- **Bałaban's multiplicative chart is analytic at the flat field**, jointly in the background
+and the field. -/
+theorem analyticAt_mulChart_zero :
+    AnalyticAt ℂ (fun q : (Y → A) × (Y → A) ↦ mulChart q.1 q.2) 0 := by
+  obtain ⟨ρ, hρ, han, -⟩ := NormedSpace.exists_ball_localLog A
+  refine analyticAt_mulChart han fun l ↦ ?_
+  simp [hρ]
+
+/-- **The multiplicative chart has derivative `id` in the field at the flat background.** -/
+theorem fderiv_mulChart_zero_inr (Z : Y → A) :
+    fderiv ℂ (fun q : (Y → A) × (Y → A) ↦ mulChart q.1 q.2) 0 (0, Z) = Z := by
+  have hm := (analyticAt_mulChart_zero (Y := Y) (A := A)).differentiableAt.hasFDerivAt
+  have h1 : HasFDerivAt (fun B : Y → A ↦ mulChart 0 B)
+      ((fderiv ℂ (fun q : (Y → A) × (Y → A) ↦ mulChart q.1 q.2) 0).comp
+        (ContinuousLinearMap.inr ℂ (Y → A) (Y → A))) 0 := by
+    have hin : HasFDerivAt (fun B : Y → A ↦ ((0 : Y → A), B))
+        (ContinuousLinearMap.inr ℂ (Y → A) (Y → A)) 0 :=
+      (hasFDerivAt_const _ _).prodMk (hasFDerivAt_id _)
+    have := hm.comp (0 : Y → A) (by simpa using hin)
+    simpa using this
+  have h2 : HasFDerivAt (fun B : Y → A ↦ mulChart 0 B) (ContinuousLinearMap.id ℂ _) 0 :=
+    (hasFDerivAt_id _).congr_of_eventuallyEq (eventually_mulChart_zero.mono fun B hB ↦ hB)
+  have := congrArg (fun T : (Y → A) →L[ℂ] (Y → A) ↦ T Z) (h1.unique h2)
+  simpa using this
+
+end MulChart
+
+section Chart
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+  {L N : ℕ} [NeZero L] [NeZero N] (o : List ι)
+
+variable (n L N) in
+/-- **The background field** `Z(b)` of a coarse field `b`: the axial-gauge constrained critical
+field of the `SU(n)` problem (`specialUnitaryBackgroundField`), as a matrix field. -/
+noncomputable def chartBackground (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) :
+    LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ :=
+  ((specialUnitaryBackgroundField n L N o (tracelessProj n _ b)).1 :
+    LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)
+
+variable (n L N) in
+/-- **The relative coordinate** `-i log (exp (i Z) exp (-i Z(b)))` of a fine field `Z` with respect
+to the background field of its block average `b = -i log M(exp (i Z))`. -/
+noncomputable def chartRel (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) :
+    LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ :=
+  mulChart (-chartBackground n L N o (coarseLogC L N Z)) Z
+
+variable (n L N) in
+/-- **The free projection** `1 - h Q` onto the kernel of `Q`. -/
+noncomputable def lieFreeProj :
+    (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) →L[ℝ]
+      (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+  ContinuousLinearMap.id ℝ _ - lieH n L N ∘L lieQ n L N
+
+variable (n L N) in
+/-- **The chart map** on `𝔰𝔲(n)`-valued fine fields:
+`Ψ(X) = (1 - h Q) Re(rel(X)) + h Re(-i log M(exp (i X)))`. Its free-link part is the relative
+coordinate, its coarse part (`lieQ ∘ Ψ`) the block average. -/
+noncomputable def chartMap
+    (X : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :
+    LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n :=
+  lieFreeProj n L N (lieProj n _ (chartRel n L N o (lieIncl n _ X))) +
+    lieH n L N (lieProj n _ (coarseLogC L N (lieIncl n _ X)))
+
+variable {o}
+
+theorem chartBackground_zero (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    chartBackground n L N o 0 = 0 := by
+  have h := (isSpecialUnitaryBackgroundFieldChart_specialUnitaryBackgroundField (n := n)
+    (L := L) (N := N) ho ho').1
+  simp [chartBackground, h]
+
+theorem analyticAt_chartBackground (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    AnalyticAt ℂ (chartBackground n L N o) 0 := by
+  have hψ := (isSpecialUnitaryBackgroundFieldChart_specialUnitaryBackgroundField (n := n)
+    (L := L) (N := N) ho ho').2.1
+  rw [← map_zero (tracelessProj n (LatticeLink (ι → ZMod N) ι))] at hψ
+  have h1 := hψ.comp ((tracelessProj n (LatticeLink (ι → ZMod N) ι)).analyticAt 0)
+  have h2 := ((ContinuousLinearMap.fst ℂ (tracelessAxialFields n L N o)
+    (StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)))).analyticAt _).comp h1
+  exact ((tracelessAxialFields n L N o).subtypeL.analyticAt _).comp h2
+
+theorem chartRel_zero (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) : chartRel n L N o 0 = 0 := by
+  simp only [chartRel, coarseLogC_zero, chartBackground_zero ho ho', neg_zero]
+  funext l
+  simp [mulChart, (NormedSpace.localLog_spec ℂ (Matrix n n ℂ)).2.1]
+
+theorem analyticAt_chartRel (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    AnalyticAt ℂ (chartRel n L N o) 0 := by
+  have hB : AnalyticAt ℂ (fun Z ↦ chartBackground n L N o (coarseLogC L N Z)) 0 := by
+    have h := analyticAt_chartBackground (n := n) (L := L) (N := N) ho ho'
+    rw [← coarseLogC_zero (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)] at h
+    exact h.comp analyticAt_coarseLogC_zero
+  have hp : AnalyticAt ℂ (fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+      (-chartBackground n L N o (coarseLogC L N Z), Z)) 0 := hB.neg.prod analyticAt_id
+  have hp0 : ((fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+      (-chartBackground n L N o (coarseLogC L N Z), Z)) 0) = 0 := by
+    simp [chartBackground_zero ho ho']
+  have hm : AnalyticAt ℂ (fun q : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ×
+      (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ↦ mulChart q.1 q.2)
+      ((fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+        (-chartBackground n L N o (coarseLogC L N Z), Z)) 0) := by
+    rw [hp0]
+    exact analyticAt_mulChart_zero
+  exact AnalyticAt.comp (f := fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+    (-chartBackground n L N o (coarseLogC L N Z), Z)) hm hp
+
+/-- **The derivative of the relative coordinate is `id` on the kernel of `Q`.** -/
+theorem fderiv_chartRel_of_eq_zero (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    {Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ}
+    (hZ : fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 Z = 0) :
+    fderiv ℂ (chartRel n L N o) 0 Z = Z := by
+  have hC := analyticAt_coarseLogC_zero (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)
+  have hB := analyticAt_chartBackground (n := n) (L := L) (N := N) ho ho'
+  rw [← coarseLogC_zero (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)] at hB
+  have hBC := hB.differentiableAt.hasFDerivAt.comp (0 : LatticeLink _ ι → Matrix n n ℂ)
+    hC.differentiableAt.hasFDerivAt
+  have hp := hBC.neg.prodMk (hasFDerivAt_id (𝕜 := ℂ)
+    (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ))
+  have hp0 : ((fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+      (-chartBackground n L N o (coarseLogC L N Z), Z)) 0) = 0 := by
+    simp [chartBackground_zero ho ho']
+  set m := fun q : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ×
+    (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ↦ mulChart q.1 q.2
+  have hm : HasFDerivAt m (fderiv ℂ m 0) ((fun Z : LatticeLink (ι → ZMod (L * N)) ι →
+      Matrix n n ℂ ↦ (-chartBackground n L N o (coarseLogC L N Z), Z)) 0) := by
+    rw [hp0]
+    exact analyticAt_mulChart_zero.differentiableAt.hasFDerivAt
+  have hR := HasFDerivAt.comp (f := fun Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ ↦
+    (-chartBackground n L N o (coarseLogC L N Z), Z))
+    (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) hm hp
+  have hR' : fderiv ℂ (chartRel n L N o) 0 = _ := hR.fderiv
+  rw [hR']
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    neg_apply, hZ, map_zero, neg_zero, ContinuousLinearMap.id_apply]
+  exact fderiv_mulChart_zero_inr Z
+
+/-! ### The derivative of the chart map at the flat field -/
+
+variable (n L N o) in
+/-- **The derivative of the chart map at the flat field**:
+`D₀ = (1 - h Q) Re(rel′(0)) + h Q`. -/
+noncomputable def chartDeriv :
+    (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) →L[ℝ]
+      (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+  (lieFreeProj n L N ∘L lieProj n _) ∘L
+      (((fderiv ℂ (chartRel n L N o) 0).restrictScalars ℝ) ∘L lieIncl n _) +
+    (lieH n L N ∘L lieProj n _) ∘L
+      (((fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0).restrictScalars ℝ) ∘L
+        lieIncl n _)
+
+theorem lieQ_lieFreeProj (Y : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :
+    lieQ n L N (lieFreeProj n L N Y) = 0 := by
+  simp [lieFreeProj, lieQ_lieH]
+
+/-- **The coarse part of the chart map is the block average**: `Q Ψ(X) = Re(-i log M(exp i X))`. -/
+theorem lieQ_chartMap (X : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :
+    lieQ n L N (chartMap n L N o X) = lieProj n _ (coarseLogC L N (lieIncl n _ X)) := by
+  rw [chartMap, map_add, lieQ_lieFreeProj, zero_add, lieQ_lieH]
+
+theorem analyticAt_chartMap (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    AnalyticAt ℝ (chartMap n L N o) 0 := by
+  have hR := (analyticAt_chartRel (n := n) (L := L) (N := N) ho ho').restrictScalars (𝕜 := ℝ)
+  have hC := (analyticAt_coarseLogC_zero (A := Matrix n n ℂ) (ι := ι) (L := L)
+    (N := N)).restrictScalars (𝕜 := ℝ)
+  rw [← map_zero (lieIncl n (LatticeLink (ι → ZMod (L * N)) ι))] at hR hC
+  have hI := (lieIncl n (LatticeLink (ι → ZMod (L * N)) ι)).analyticAt
+    (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n)
+  have h1 := ((lieFreeProj n L N ∘L lieProj n (LatticeLink (ι → ZMod (L * N)) ι)).analyticAt
+    _).comp (hR.comp hI)
+  have h2 := ((lieH n L N ∘L lieProj n (LatticeLink (ι → ZMod N) ι)).analyticAt _).comp
+    (hC.comp hI)
+  exact h1.add h2
+
+theorem hasFDerivAt_chartMap (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    HasFDerivAt (chartMap n L N o) (chartDeriv n L N o) 0 := by
+  have hR := ((analyticAt_chartRel (n := n) (L := L) (N := N) ho
+    ho').differentiableAt.hasFDerivAt).restrictScalars ℝ
+  have hC := ((analyticAt_coarseLogC_zero (A := Matrix n n ℂ) (ι := ι) (L := L)
+    (N := N)).differentiableAt.hasFDerivAt).restrictScalars ℝ
+  rw [← map_zero (lieIncl n (LatticeLink (ι → ZMod (L * N)) ι))] at hR hC
+  have hI := (lieIncl n (LatticeLink (ι → ZMod (L * N)) ι)).hasFDerivAt
+    (x := (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n))
+  have h1 := (lieFreeProj n L N ∘L lieProj n (LatticeLink (ι → ZMod (L * N)) ι)).hasFDerivAt.comp
+    (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n)
+    (hR.comp (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) hI)
+  have h2 := (lieH n L N ∘L lieProj n (LatticeLink (ι → ZMod N) ι)).hasFDerivAt.comp
+    (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n)
+    (hC.comp (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) hI)
+  exact h1.add h2
+
+/-- **The derivative of the chart map at the flat field is injective**: on the kernel of `Q` it
+is the identity (`fderiv_chartRel_of_eq_zero`), and `Q D₀ = Q`. -/
+theorem chartDeriv_injective (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    Function.Injective (chartDeriv n L N o) := by
+  refine (injective_iff_map_eq_zero (chartDeriv n L N o)).2 fun X hX' ↦ ?_
+  have hQX : fderiv ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 (lieIncl n _ X) =
+      lieIncl n _ (lieQ n L N X) := by
+    rw [lieIncl_lieQ, fderiv_coarseLogC_zero_apply]
+  have hQ : lieQ n L N (chartDeriv n L N o X) = lieQ n L N X := by
+    simp only [chartDeriv, add_apply, ContinuousLinearMap.comp_apply,
+      map_add, lieQ_lieFreeProj, zero_add, lieQ_lieH, ContinuousLinearMap.coe_restrictScalars']
+    rfl
+  have hQ0 : lieQ n L N X = 0 := by rw [← hQ, hX', map_zero]
+  have hR := fderiv_chartRel_of_eq_zero (n := n) (L := L) (N := N) ho ho'
+    (Z := lieIncl n _ X) (by rw [hQX, hQ0, map_zero])
+  have hD : chartDeriv n L N o X = X := by
+    simp only [chartDeriv, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars', hR, lieProj_lieIncl, hQX, hQ0, map_zero,
+      add_zero, lieFreeProj, sub_apply, ContinuousLinearMap.id_apply,
+      sub_zero]
+  rw [← hD, hX']
+
+end Chart
+
+end LatticeGauge
