@@ -786,8 +786,9 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
   -- the local inverses
   have hloc : ∀ k, IsUnit (Fk k) ∧ (weightedRowNorm ω (Fk k)⁻¹ : ℝ) ≤ 2 * (C * ℓ₁) := fun k ↦
     isUnit_and_weightedRowNorm_inv_localBlockedChamberDirac_le p γ w ρ (fun v ↦ β v.1)
-      (fun v ↦ β₁ v.1) Mm Γ φ₁ c ω (fun v ψ₁ ψL hv hψ₁ hψL ↦ hsf N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁
-        hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 v ψ₁ ψL δ hδ hv hψ₁ hψL hsmall) hδ _ u φ₁'
+      (fun v ↦ β₁ v.1) Mm Γ φ₁ c ω (fun v ψ₁ ψL hv hψ₁ hψL ↦ (hsf N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁
+        hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 v ψ₁ ψL δ hδ hv hψ₁ hψL hsmall).imp_right
+          And.left) hδ _ u φ₁'
       φL (g k) (fun x μ hx ↦ hu k x μ hx) (fun v hv ↦ hφ₁ k v hv) (fun v hv ↦ hφL k v hv)
   have hG : ∀ k, (weightedRowNorm ω (Ring.inverse (Fk k)) : ℝ) ≤ 2 * (C * ℓ₁) := fun k ↦ by
     rw [← nonsing_inv_eq_ringInverse]

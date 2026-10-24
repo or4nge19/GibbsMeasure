@@ -27,6 +27,14 @@ each walk `ω` a finite set `supp ω` of cubes `κ` (in the sources `X_ω = ⋃ 
   (polymer-propagator-bound) with `p = e^{κ'}`; since `d_M(X) ≤ |X|_M - 1`, the decay in the number
   of cubes implies FBM1's decay in `d_M`.
 
+* `Matrix.polymerKernel_congr`: `S(Z)` only reads the factors of the corners `k` whose cubes
+  `X'_k` lie in `Z`, when every step of a walk weakens cubes of its support
+  (`Parametrix.subset_union_walkSupport`, `Parametrix.walkProd_congr`).
+* `Matrix.exists_apply_ne_zero_of_polymerKernel_apply_ne_zero`: a nonzero entry of `S(Z)` is a
+  nonzero entry of a walk term supported on `Z`; with
+  `Matrix.exists_mem_cons_apply_ne_zero_of_mul_prod_apply_ne_zero` this locates the rows and
+  columns of `S(Z)` in the first and last factors.
+
 ## References
 
 * FBM1: *Chamber fermion locality and local integration*, §4.1,
@@ -40,9 +48,48 @@ each walk `ω` a finite set `supp ω` of cubes `κ` (in the sources `X_ω = ⋃ 
 open Finset Parametrix
 open scoped NNReal
 
+namespace Parametrix
+
+variable {ι κ 𝒜 : Type*}
+
+/-- Every cube weakened by a step of a walk is in its support `X'_{ω₀} ∪ walkSupport X' ω`. -/
+theorem subset_union_walkSupport [DecidableEq κ] (X' : ι → Finset κ) {n : ℕ}
+    (ω : Fin (n + 1) → ι) (i : Fin (n + 1)) : X' (ω i) ⊆ X' (ω 0) ∪ walkSupport X' ω := by
+  cases i using Fin.cases with
+  | zero => exact subset_union_left
+  | succ j => exact fun x hx ↦ mem_union_right _ (mem_biUnion.2 ⟨j, mem_univ j, hx⟩)
+
+/-- **A walk term only reads its factors along the walk.** -/
+theorem walkProd_congr [Monoid 𝒜] {P T P' T' : ι → 𝒜} {n : ℕ} {ω : Fin (n + 1) → ι}
+    (h : ∀ i, P (ω i) = P' (ω i) ∧ T (ω i) = T' (ω i)) : walkProd P T ω = walkProd P' T' ω := by
+  unfold walkProd
+  rw [(h 0).1]
+  congr 2
+  exact List.ofFn_inj.2 (funext fun k ↦ (h k.succ).2)
+
+end Parametrix
+
 namespace Matrix
 
 variable {ι κ m n X Y R 𝕜 : Type*}
+
+/-- The rows of a product with a list of factors on the right: a nonzero column `b` of
+`A * (M₁ ⋯ Mₖ)` is a nonzero column of `A` or of some `Mᵢ`. -/
+theorem exists_mem_cons_apply_ne_zero_of_mul_prod_apply_ne_zero [Fintype X] [Semiring R]
+    {A : Matrix Y X R} {l : List (Matrix X X R)} [DecidableEq X] {c : Y} {b : X}
+    (h : (A * l.prod) c b ≠ 0) :
+    (∃ d, A d b ≠ 0) ∨ ∃ M ∈ l, ∃ d, M d b ≠ 0 := by
+  induction l generalizing A with
+  | nil =>
+    rw [List.prod_nil, Matrix.mul_one] at h
+    exact Or.inl ⟨c, h⟩
+  | cons M l ih =>
+    rw [List.prod_cons, ← Matrix.mul_assoc] at h
+    rcases ih h with ⟨d, hd⟩ | ⟨M', hM', d, hd⟩
+    · rw [mul_apply] at hd
+      obtain ⟨e, -, he⟩ := exists_ne_zero_of_sum_ne_zero hd
+      exact Or.inr ⟨M, List.mem_cons_self, e, right_ne_zero_of_mul he⟩
+    · exact Or.inr ⟨M', List.mem_cons_of_mem _ hM', d, hd⟩
 
 /-- **A multiple has weighted row norm at most `‖c‖` times.** -/
 theorem weightedRowNorm_smul_le [Fintype m] [Fintype n] [NormedField 𝕜]
@@ -141,5 +188,41 @@ theorem weightedRowNorm_polymerKernel_le (hw0' : ∀ y x, w' y x ≠ 0)
   exact div_le_div_of_nonneg_right (by
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_left hN zero_le) zero_le
+
+omit [Fintype ι] [Fintype Y] [NormedSpace ℝ R] [CompleteSpace R] in
+/-- **The polymer kernel only reads the factors of the cubes it contains**: if every step of a
+walk weakens cubes of its support, `X' (ω i) ⊆ supp ω`, then `S(Z)` is unchanged by changing
+`P k`, `T k` for the corners `k` with `X' k ⊄ Z`. -/
+theorem polymerKernel_congr {supp : (k : ℕ) × (Fin (k + 1) → ι) → Finset κ}
+    {X' : ι → Finset κ} (hX' : ∀ ω i, X' (ω.2 i) ⊆ supp ω) (D : Matrix Y X R)
+    {P T P' T' : ι → Matrix X X R} {Z : Finset κ}
+    (h : ∀ i, X' i ⊆ Z → P i = P' i ∧ T i = T' i) :
+    polymerKernel supp D P T Z = polymerKernel supp D P' T' Z := by
+  unfold polymerKernel
+  refine tsum_congr fun ω ↦ ?_
+  split_ifs with hω
+  · rw [walkProd_congr fun i ↦ h _ (hω ▸ hX' ω i)]
+  · rfl
+
+omit [Fintype ι] [Fintype Y] [NormedSpace ℝ R] [CompleteSpace R] in
+/-- A nonzero entry of a polymer kernel is a nonzero entry of one of its walk terms. -/
+theorem exists_apply_ne_zero_of_polymerKernel_apply_ne_zero
+    {supp : (k : ℕ) × (Fin (k + 1) → ι) → Finset κ} {D : Matrix Y X R}
+    {P T : ι → Matrix X X R} {Z : Finset κ} {a : Y} {b : X}
+    (h : polymerKernel supp D P T Z a b ≠ 0) :
+    ∃ ω : (k : ℕ) × (Fin (k + 1) → ι), supp ω = Z ∧ (D * walkProd P T ω.2) a b ≠ 0 := by
+  by_contra hall
+  push Not at hall
+  refine h ?_
+  unfold polymerKernel
+  by_cases hs : Summable fun ω : (k : ℕ) × (Fin (k + 1) → ι) ↦
+      if supp ω = Z then D * walkProd P T ω.2 else 0
+  · rw [← (Pi.hasSum.1 (Pi.hasSum.1 hs.hasSum a) b).tsum_eq]
+    refine (tsum_congr fun ω ↦ ?_).trans tsum_zero
+    split_ifs with hω
+    · exact hall ω hω
+    · rfl
+  · rw [tsum_eq_zero_of_not_summable hs]
+    rfl
 
 end Matrix

@@ -12,6 +12,7 @@ public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChainAdjustment
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
+public import GibbsMeasure.Mathlib.Analysis.Matrix.HolderQuotient
 
 /-!
 # Local reconstruction of the mean field
@@ -24,7 +25,8 @@ over a union `Y` of cubes into the ordinary legs over `Y` and the Hölder legs o
 connection), the chamber Dirac operator of mesh `η` written as `η⁻¹ ∑ᵢ Δᵢ`
 (`bondDifference`, `chamberDirac_eq_sum_bondDifference`), and proves:
 
-* `reconstruction`, `reconstructionIn`, `reconstructionOut`, `holderQuotient`
+* `reconstruction`, `reconstructionIn`, `reconstructionOut`, `holderQuotient` (the Hölder quotient
+  `Matrix.holderQuotient` of the last bond)
   ([RN1, eq:rg-reconstruction-two-pieces]) and the local identity
   `T_Y^{(1)} + T_Y^{(2)} δ_α = T_k` (`reconstructionIn_add_reconstructionOut_mul`,
   [RN1, eq:rg-reconstruction-local-identity]);
@@ -322,17 +324,53 @@ def reconstructionOutC : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) 
         hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)))
 
 /-- **The covariant Hölder quotient at a complex connection**,
-`h⁻¹ (z(x, x^{(l)}) ψ(x^{(l)}) - ψ(x))`. -/
+`h⁻¹ (z(x, x^{(l)}) ψ(x^{(l)}) - ψ(x))`: the Hölder quotient `Matrix.holderQuotient` along the
+pairs `(x, x^{(l)})` with the scale `h`. -/
 def holderQuotientC :
     Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
-  (h : ℂ)⁻¹ • (hoppingMatrix (chamberNeighbor p · (Fin.last (n + 1)))
-    (fun x ↦ bondPhaseC p z x (Fin.last (n + 1)) • (1 : Matrix s s ℂ)) - 1)
+  Matrix.holderQuotient id (chamberNeighbor p · (Fin.last (n + 1))) (fun _ ↦ h)
+    fun x ↦ bondPhaseC p z x (Fin.last (n + 1))
+
+omit [Fintype X] [Fintype s] in
+/-- The Hölder quotient of the last bond as a hopping matrix. -/
+theorem holderQuotientC_eq_smul :
+    holderQuotientC (s := s) p h z = (h : ℂ)⁻¹ •
+      (hoppingMatrix (chamberNeighbor p · (Fin.last (n + 1)))
+        (fun x ↦ bondPhaseC p z x (Fin.last (n + 1)) • (1 : Matrix s s ℂ)) - 1) := by
+  ext a b
+  change ((if b = (chamberNeighbor p a.1 (Fin.last (n + 1)), a.2) then
+      bondPhaseC p z a.1 (Fin.last (n + 1)) else 0) - (if b = (a.1, a.2) then 1 else 0)) /
+        (h : ℂ) = _
+  simp only [Matrix.smul_apply, Matrix.sub_apply, hoppingMatrix_apply, Matrix.smul_apply,
+    one_apply, smul_eq_mul]
+  have h1 : (b = (chamberNeighbor p a.1 (Fin.last (n + 1)), a.2)) ↔
+      (chamberNeighbor p a.1 (Fin.last (n + 1)) = b.1 ∧ a.2 = b.2) := by
+    constructor
+    · rintro rfl
+      exact ⟨rfl, rfl⟩
+    · rintro ⟨h1, h2⟩
+      exact Prod.ext h1.symm h2.symm
+  have h2 : (b = (a.1, a.2)) ↔ a = b := ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
+  have e1 : (if b = (chamberNeighbor p a.1 (Fin.last (n + 1)), a.2) then
+      bondPhaseC p z a.1 (Fin.last (n + 1)) else 0) =
+      if chamberNeighbor p a.1 (Fin.last (n + 1)) = b.1 then
+        bondPhaseC p z a.1 (Fin.last (n + 1)) * (if a.2 = b.2 then 1 else 0) else 0 := by
+    by_cases hN : chamberNeighbor p a.1 (Fin.last (n + 1)) = b.1
+    · by_cases hs : a.2 = b.2
+      · rw [ite_eq_left (h1.2 ⟨hN, hs⟩), ite_eq_left hN, ite_eq_left hs, mul_one]
+      · rw [ite_eq_right (fun h ↦ hs (h1.1 h).2), ite_eq_left hN, ite_eq_right hs, mul_zero]
+    · rw [ite_eq_right (fun h ↦ hN (h1.1 h).1), ite_eq_right hN]
+  have e2 : (if b = (a.1, a.2) then (1 : ℂ) else 0) = if a = b then 1 else 0 := by
+    by_cases hab : a = b
+    · rw [ite_eq_left (h2.2 hab), ite_eq_left hab]
+    · rw [ite_eq_right (fun h ↦ hab (h2.1 h)), ite_eq_right hab]
+  rw [e1, e2, div_eq_inv_mul]
 
 omit [DecidableEq B] in
 theorem hoppingMatrix_mul_holderQuotientC :
     (hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1))) *
         holderQuotientC p h z = -((h : ℂ)⁻¹ • bondDifferenceC p γ w ρ z (Fin.last (n + 1))) := by
-  rw [holderQuotientC, Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one,
+  rw [holderQuotientC_eq_smul, Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one,
     hoppingMatrix_mul_hoppingMatrix, Function.comp_id, bondDifferenceC, ← smul_neg, neg_sub]
   have hB : (fun x : X × SignedPerm (Fin (n + 1)) ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)) *
       (bondPhaseC p z (id x) (Fin.last (n + 1)) • (1 : Matrix s s ℂ))) =
@@ -441,7 +479,8 @@ omit [Fintype X] [Fintype s] in
 theorem holderQuotient_eq : holderQuotient (s := s) p u h =
     (h : ℂ)⁻¹ • (hoppingMatrix (chamberNeighbor p · (Fin.last (n + 1)))
       (fun x ↦ (bondPhase p u x (Fin.last (n + 1)) : ℂ) • (1 : Matrix s s ℂ)) - 1) := by
-  simp only [holderQuotient, holderQuotientC, bondPhaseC_coe]
+  rw [holderQuotient, holderQuotientC_eq_smul]
+  simp only [bondPhaseC_coe]
 
 /-- **The local identity** ([RN1, eq:rg-reconstruction-local-identity]): on the Hölder legs of the
 evaluated field, `T_Y^{(1)} + T_Y^{(2)} δ = T_k`. -/
