@@ -1314,3 +1314,8 @@ public import GibbsMeasure.Model.AbelianGauge.ChamberTransport
 public import GibbsMeasure.Model.AbelianGauge.ConfigurationComap
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Lambda2Pair
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Components
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusLift
+public import GibbsMeasure.Mathlib.Data.ZMod.TorusSupDist
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverLift
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverShell
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.StepComparison
