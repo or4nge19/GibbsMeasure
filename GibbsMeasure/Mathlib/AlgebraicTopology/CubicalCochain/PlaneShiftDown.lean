@@ -17,7 +17,9 @@ the plane `j` (a gauge invariant exponent with no charge on the plane and nothin
 `δ + d* d u`, `u` the downward plane shift, vanishes on every link of the plane `j` and on the links
 `x → x + e μ₀` entering it from the plane `j - 1` (`add_codiff_coboundary_planeShiftDown_eq_zero`).
 This is the cancellation for the elimination of the highest plane in [LP1, §8.3], whose incoming
-temporal exponent is `-d_s^* δ_j`.
+temporal exponent is `-d_s^* δ_j`; the correction lives on the planes `j - 2, j - 1, j`
+(`codiff_coboundary_planeShiftDown_eq_zero`). For the upward shift, the correction has no
+temporal component leaving the plane `j + 2` (`codiff_coboundary_planeShift_top_eq_zero`).
 
 ## References
 
@@ -145,6 +147,65 @@ theorem add_codiff_coboundary_planeShiftDown_eq_zero (h2 : (2 : G) ≠ 0)
     rw [hΔ, codiff_planeShiftDown_eq_zero (y := x + e μ) hHs (by rw [hup]; exact hj1), hdu]
     ring
 
+include hH0 hHs in
+/-- **The downward plane shift changes `δ + d*d u` only on the planes `j - 2`, `j - 1`, `j`.** -/
+theorem codiff_coboundary_planeShiftDown_eq_zero {x : X} (h0 : H x ≠ j) (h1 : H x ≠ j - 1)
+    (h2 : H x ≠ j - 2) (μ : ι) :
+    codiff e 1 (coboundary e 1 (planeShiftDown e H μ₀ j δ)) (linkEquiv (x, μ)) = 0 := by
+  rw [codiff_coboundary_one, Pi.sub_apply, hodgeLaplacian_one_apply, coboundary_zero_apply,
+    codiff_planeShiftDown_eq_zero (y := x) hHs h1,
+    codiff_planeShiftDown_eq_zero (y := x + e μ) hHs ?_, sub_zero, sub_zero]
+  · refine sum_eq_zero fun ν _ ↦ ?_
+    rw [planeShiftDown_apply, planeShiftDown_apply, planeShiftDown_apply, map_add, map_sub]
+    have hp : H x + H (e ν) ≠ j - 1 := by
+      by_cases hν : ν = μ₀
+      · rw [hν, hH0]
+        intro h
+        exact h2 (by rw [← add_sub_cancel_right (H x) 1, h, sub_sub, one_add_one_eq_two])
+      · rwa [hHs ν hν, add_zero]
+    have hm : H x - H (e ν) ≠ j - 1 := by
+      by_cases hν : ν = μ₀
+      · rw [hν, hH0]
+        intro h
+        exact h0 (by rw [← sub_add_cancel (H x) 1, h, sub_add_cancel])
+      · rwa [hHs ν hν, sub_zero]
+    simp [h1, hp, hm]
+  · rw [map_add]
+    by_cases hμ : μ = μ₀
+    · rw [hμ, hH0]
+      intro h
+      exact h2 (by rw [← add_sub_cancel_right (H x) 1, h, sub_sub, one_add_one_eq_two])
+    · rwa [hHs μ hμ, add_zero]
+
 end PlaneShiftDown
+
+section PlaneShiftTop
+
+variable {G : Type*} [AddCommGroupWithOne G] [DecidableEq G] {H : X →+ G} {μ₀ : ι}
+  (hH0 : H (e μ₀) = 1) (hHs : ∀ μ, μ ≠ μ₀ → H (e μ) = 0) {j : G} {δ : CubicalCell X ι 1 → R}
+
+include hH0 hHs in
+/-- **The plane shift has no temporal correction leaving the plane `j + 2`**: `d*d u` vanishes on
+the links `x → x + e μ₀` from the plane `H = j + 2`. -/
+theorem codiff_coboundary_planeShift_top_eq_zero (h2 : (2 : G) ≠ 0) {x : X} (hx : H x = j + 2) :
+    codiff e 1 (coboundary e 1 (planeShift e H μ₀ j δ)) (linkEquiv (x, μ₀)) = 0 := by
+  have h1' : (1 : G) ≠ 0 := fun h ↦ h2 (by rw [← one_add_one_eq_two, h, add_zero])
+  have hne1 : H x ≠ j + 1 := by
+    rw [hx, ← one_add_one_eq_two]
+    intro h
+    exact h1' (add_eq_left.1 (add_left_cancel h))
+  have hne2 : H (x + e μ₀) ≠ j + 1 := by
+    rw [map_add, hx, hH0, add_assoc]
+    intro h
+    exact h2 (add_eq_right.1 (add_left_cancel h))
+  rw [codiff_coboundary_one, Pi.sub_apply, hodgeLaplacian_one_apply, coboundary_zero_apply,
+    codiff_planeShift_eq_zero (y := x) hHs hne1, codiff_planeShift_eq_zero (y := x + e μ₀) hHs hne2,
+    sub_zero, sub_zero]
+  refine sum_eq_zero fun ν _ ↦ ?_
+  simp only [planeShift_apply, ne_eq, not_true_eq_false, and_false, ↓reduceIte, mul_zero,
+    sub_zero]
+
+end PlaneShiftTop
+
 
 end CubicalCochain

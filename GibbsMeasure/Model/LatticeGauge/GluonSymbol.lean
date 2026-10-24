@@ -34,6 +34,8 @@ Along `f ↦ s f`:
   one and two;
 * `gluonH1_zero`: **at zero momentum `H⁽¹⁾(0) = -2iq f`**: `3/2` from the plaquettes and `1/2`
   from the gauge fixing.
+* `hasDerivAt_offPlaneTerm`, `hasDerivAt_offGaugeTerm`, `offTermDeriv_eq_deriv_add_deriv`: the
+  split of the off-diagonal derivative `offTermDeriv` into its plaquette and gauge-fixing parts.
 -/
 
 @[expose] public section
@@ -150,6 +152,46 @@ theorem hasDerivAt_offTerm (κρ κσ s : ℝ) :
   simp only [offTermDeriv, Pi.sub_apply, Pi.add_apply, a]
   push_cast
   ring_nf
+
+/-- **The gauge-fixing part of `offTermDeriv`**: the `s`-derivative of `offGaugeTerm q (s F)` is
+`e^{i(κ_ρ - κ_σ)} (-i qF/2) e^{-isqF/2}`. -/
+theorem hasDerivAt_offGaugeTerm (κρ κσ s : ℝ) :
+    HasDerivAt (fun t ↦ offGaugeTerm q (t * F) κρ κσ)
+      (exp (((κρ - κσ : ℝ) : ℂ) * I) *
+        (-((q * F / 2 : ℝ) : ℂ) * I * exp (-((s * (q * F / 2) : ℝ) : ℂ) * I))) s := by
+  set a := q * F / 2
+  have hfun : (fun t ↦ offGaugeTerm q (t * F) κρ κσ) = fun t ↦
+      (1 - exp (-(κσ : ℂ) * I) - exp ((κρ : ℂ) * I)) +
+        exp (((κρ - κσ : ℝ) : ℂ) * I) * exp (((t * (-a) : ℝ) : ℂ) * I) := by
+    funext t
+    simp only [offGaugeTerm, a]
+    push_cast
+    ring_nf
+  rw [hfun]
+  have h := ((hasDerivAt_cexp_mul_I (-a) s).const_mul (exp (((κρ - κσ : ℝ) : ℂ) * I))).const_add
+    (1 - exp (-(κσ : ℂ) * I) - exp ((κρ : ℂ) * I))
+  refine h.congr_deriv ?_
+  simp only [a]
+  push_cast
+  ring_nf
+
+/-- **The plaquette part of `offTermDeriv`**: the `s`-derivative of `offPlaneTerm q c (s F)` is
+`offTermDeriv` less the gauge-fixing part (`hasDerivAt_offGaugeTerm`). -/
+theorem hasDerivAt_offPlaneTerm (κρ κσ s : ℝ) :
+    HasDerivAt (fun t ↦ offPlaneTerm q c (t * F) κρ κσ)
+      (offTermDeriv q c F κρ κσ s - exp (((κρ - κσ : ℝ) : ℂ) * I) *
+        (-((q * F / 2 : ℝ) : ℂ) * I * exp (-((s * (q * F / 2) : ℝ) : ℂ) * I))) s := by
+  have h := (hasDerivAt_offTerm q c F κρ κσ s).sub (hasDerivAt_offGaugeTerm q F κρ κσ s)
+  refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t ↦ ?_)
+  simp only [Pi.sub_apply, add_sub_cancel_right]
+
+/-- **The split of `offTermDeriv`** into its plaquette and gauge-fixing parts: the derivatives of
+`offPlaneTerm q c (s F)` and of `offGaugeTerm q (s F)` add up to `offTermDeriv q c F`. -/
+theorem offTermDeriv_eq_deriv_add_deriv (κρ κσ s : ℝ) :
+    offTermDeriv q c F κρ κσ s = deriv (fun t ↦ offPlaneTerm q c (t * F) κρ κσ) s +
+      deriv (fun t ↦ offGaugeTerm q (t * F) κρ κσ) s := by
+  rw [(hasDerivAt_offPlaneTerm q c F κρ κσ s).deriv, (hasDerivAt_offGaugeTerm q F κρ κσ s).deriv,
+    sub_add_cancel]
 
 /-- The second derivative at `0` of a diagonal plane term:
 `-2 (c² + q²/4) F² (1 - cos κ')`. -/
