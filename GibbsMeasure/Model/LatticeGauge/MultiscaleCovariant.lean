@@ -211,7 +211,9 @@ theorem norm_le_of_comparison_covariant (hgeom : IsMultiscaleGeometry L k Ω)
     (hM : IsAveragingKernel o L k Ω U M δ) (hδ : 0 ≤ δ) {c : ι → ZMod n}
     (hc : layerCorner L k Ω c = c) {u f : (ι → ZMod n) × κ → ℂ} {m₀ : ℝ}
     (hfc : ∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) (hm : ∀ y, ‖euclideanField f y‖ ≤ m₀)
-    (hu : multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u = f)
+    (x : ι → ZMod n)
+    (hu : ∀ z, comparisonCutoff L x (layer k Ω x) z ≠ 0 → ∀ i,
+      (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u) (z, i) = f (z, i))
     (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) × κ → ℂ),
       (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω (cellSites L k Ω c)
         (cellSites_nonempty hc) y.1) →
@@ -223,7 +225,7 @@ theorem norm_le_of_comparison_covariant (hgeom : IsMultiscaleGeometry L k Ω)
         (cellSites_nonempty hc) b.1.1) →
       ‖star h ⬝ᵥ (torusDiffMatrix U *ᵥ u)‖ ≤ C * Real.exp (-D₀) *
         (Real.sqrt (∑ b, ‖h b‖ ^ 2) * Real.sqrt (∑ y, ‖f y‖ ^ 2 * layerScale L k Ω y.1 ^ 2)))
-    (x : ι → ZMod n) {N : ℕ} [NeZero N] (hN : n = L ^ layer k Ω x * N)
+    {N : ℕ} [NeZero N] (hN : n = L ^ layer k Ω x * N)
     {K : (ι → ZMod n) → ℝ} {A : ℝ} {p : ℕ} (hA : 0 ≤ A)
     (hKsum : ∑ z, |K z| ≤ A * ((L : ℝ) ^ layer k Ω x) ^ p)
     (hKfar : ∀ z, (L : ℝ) ^ layer k Ω x ≤ torusDist x z →
@@ -252,7 +254,7 @@ theorem norm_le_of_comparison_covariant (hgeom : IsMultiscaleGeometry L k Ω)
       fun z ↦ (comparisonCutoff L x (layer k Ω x) z : ℂ) * u (z, j)) z‖
   set P := perturbConst (Fintype.card ι) L a * (α + δ) * A * ((L : ℝ) ^ layer k Ω x) ^ p * Y
   have hcore := norm_sum_layerForm_mulVec_covariant_le hgeom hsep hϱ ha hε hC
-    (cellSites_nonempty hc) ho U hM hδ hu hR1 hR2 x hN hA hKsum hKfar hα hα1 hY hUreg hUdiv huY
+    (cellSites_nonempty hc) ho U hM hδ x hu hR1 hR2 hN hA hKsum hKfar hα hα1 hY hUreg hUdiv huY
     hDuY j
   set Fn : (ι → ZMod n) → ℝ := fun y ↦ ‖euclideanField f y‖
   have hFn0 : ∀ y, 0 ≤ Fn y := fun y ↦ norm_nonneg _
@@ -468,7 +470,9 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
     (hM : IsAveragingKernel o L k Ω U M δ) (hδ : 0 ≤ δ) {c : ι → ZMod n}
     (hc : layerCorner L k Ω c = c) {u f : (ι → ZMod n) × κ → ℂ} {m₀ : ℝ}
     (hfc : ∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) (hm : ∀ y, ‖euclideanField f y‖ ≤ m₀)
-    (hu : multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u = f)
+    (x : ι → ZMod n)
+    (hu : ∀ z, comparisonCutoff L x (layer k Ω x) z ≠ 0 → ∀ i,
+      (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u) (z, i) = f (z, i))
     (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) × κ → ℂ),
       (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω (cellSites L k Ω c)
         (cellSites_nonempty hc) y.1) →
@@ -487,7 +491,7 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
     (hA₂ : 2 * K₂ * (Fintype.card ι).factorial / γ₂ ^ Fintype.card ι ≤ A)
     (hA₃ : 2 * K₁ * (2 * (1 + γ₁) / γ₁) ^ Fintype.card ι ≤ A)
     (hA₄ : 2 * K₁ * (Fintype.card ι).factorial / γ₁ ^ Fintype.card ι ≤ A)
-    {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1) (x : ι → ZMod n)
+    {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1)
     (hUreg : ∀ l : LatticeLink (ι → ZMod n) ι, torusDist x l.site ≤
       3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
         ‖(U l : 𝔼 →L[ℂ] 𝔼) - 1‖ ≤ α / (L : ℝ) ^ layer k Ω x)
@@ -542,7 +546,7 @@ theorem localNorm_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
   obtain ⟨hKs₂, hKf₂⟩ := layerGreen_row_bounds (h := hN') hL (hb₂ m) hK₂ hγ₂ hA₁ hA₂ x
   have hcomp := fun (K : (ι → ZMod n) → ℝ) (p : ℕ) hKsum hKfar (j : κ) ↦
     norm_le_of_comparison_covariant (K := K) (p := p) hgeom hsep hϱ' hϱ1 ha hε hC hϱε ho U hM hδ
-      hc hfc hm hu hR1 hR2 x hN' hA hKsum hKfar hα hα1 hY hUreg hUdiv huY hDuY j
+      hc hfc hm x hu hR1 hR2 hN' hA hKsum hKfar hα hα1 hY hUreg hUdiv huY hDuY j
   -- the field at `x`
   have hu1 : ∀ j, ‖u (x, j)‖ ≤ A * s * ℓ ^ 2 * Real.exp (-(ε / 2 * ρ x)) * m₀ +
       P * (α + δ) * A * ℓ ^ 2 * Y := fun j ↦ by

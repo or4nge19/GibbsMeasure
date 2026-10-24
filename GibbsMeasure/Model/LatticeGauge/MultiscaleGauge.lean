@@ -448,10 +448,11 @@ theorem exists_norm_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ}
     have hN' : ∀ z, localNorm L k Ω U' ρ (ε / 2) (gaugeField g u) z ≤ N := fun z ↦ by
       rw [localNorm_gaugeTransform]; exact hN z
     have h := localNorm_le_of_comparison hgeom hsep hϱ hϱ1 hL ha hε.le hC hϱε ho U'
-      hM' hδ hc hfc' hm' hu' hR1' hR2' (fun m ↦ hb₂ m) hK₂ hγ₂ (fun m ↦ hb₁ m) hK₁ hγ₁ hA
+      hM' hδ hc hfc' hm' y (fun z _ i ↦ by rw [hu']) hR1' hR2' (fun m ↦ hb₂ m) hK₂ hγ₂
+      (fun m ↦ hb₁ m) hK₁ hγ₁ hA
       ((le_max_left _ _).trans (le_max_left _ _)) ((le_max_right _ _).trans (le_max_left _ _))
       ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
-      hα hα1 y hgreg hgdiv hN'
+      hα hα1 hgreg hgdiv hN'
     rw [localNorm_gaugeTransform] at h
     calc localNorm L k Ω U ρ (ε / 2) u y ≤ _ := h
       _ = c₁ * m₀ + θ * N := by simp only [c₁, θ]; ring

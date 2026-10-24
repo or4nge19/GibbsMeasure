@@ -1016,7 +1016,9 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
     (ho : o.Nodup) (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
     {M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼} {δ : ℝ}
     (hM : IsAveragingKernel o L k Ω U M δ) (hδ : 0 ≤ δ) {u f : (ι → ZMod n) × κ → ℂ}
-    (hu : multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u = f)
+    (x : ι → ZMod n)
+    (hu : ∀ z, comparisonCutoff L x (layer k Ω x) z ≠ 0 → ∀ i,
+      (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u) (z, i) = f (z, i))
     (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) × κ → ℂ),
       (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF y.1) →
       ‖star g ⬝ᵥ u‖ ≤ C * Real.exp (-D₀) *
@@ -1026,7 +1028,7 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
       (∀ b, h b ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF b.1.1) →
       ‖star h ⬝ᵥ (torusDiffMatrix U *ᵥ u)‖ ≤ C * Real.exp (-D₀) *
         (Real.sqrt (∑ b, ‖h b‖ ^ 2) * Real.sqrt (∑ y, ‖f y‖ ^ 2 * layerScale L k Ω y.1 ^ 2)))
-    (x : ι → ZMod n) {N : ℕ} [NeZero N] (hN : n = L ^ layer k Ω x * N)
+    {N : ℕ} [NeZero N] (hN : n = L ^ layer k Ω x * N)
     {K : (ι → ZMod n) → ℝ} {A : ℝ} {p : ℕ} (hA : 0 ≤ A)
     (hKsum : ∑ z, |K z| ≤ A * ((L : ℝ) ^ layer k Ω x) ^ p)
     (hKfar : ∀ z, (L : ℝ) ^ layer k Ω x ≤ torusDist x z →
@@ -1113,7 +1115,13 @@ theorem norm_sum_layerForm_mulVec_covariant_le (hgeom : IsMultiscaleGeometry L k
   have hflat := sum_mul_flatMultiscaleOperator_mulVec (L := L) (k := k) (Ω := Ω) a c
     fun z ↦ u (z, j)
   have hform := star_dotProduct_multiscaleOperator_mulVec (L := L) (k := k) (Ω := Ω) U Q a w u
-  rw [hu] at hform
+  have hwB : star w ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ u) = star w ⬝ᵥ f := by
+    rw [star_colourField_dotProduct, star_colourField_dotProduct]
+    refine sum_congr rfl fun z _ ↦ ?_
+    by_cases hz : c z = 0
+    · rw [hz, Complex.ofReal_zero, zero_mul, zero_mul]
+    · rw [hu z (left_ne_zero_of_mul hz) j]
+  rw [hwB] at hform
   have hwf : star w ⬝ᵥ f = ∑ z, (c z : ℂ) * f (z, j) := star_colourField_dotProduct c j f
   set E₁ := star (torusDiffMatrix U *ᵥ w) ⬝ᵥ (torusDiffMatrix U *ᵥ u) - flatLinkPairing c j u
   set E₂ := ∑ b, (cellWeight L k Ω a b.1 : ℂ) * (star ((Q *ᵥ w) b) * (Q *ᵥ u) b) -
