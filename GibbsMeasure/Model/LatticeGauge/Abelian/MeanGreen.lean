@@ -114,13 +114,14 @@ variable (ι) in
 def linkUnitChart (X : Type*) : LatticeLink X ι ≃ (X × ι) × Unit :=
   LatticeLink.equivProd.trans (Equiv.prodPUnit (X × ι)).symm
 
-/-- **The flat covariant difference is the gradient**. -/
-theorem covariantDiffMatrix_one_eq :
-    covariantDiffMatrix (n := Unit) (Pi.single · 1) (fun (_ : ι → ZMod (n * N)) (_ : ι) ↦ True)
-      (1 : LatticeLink (ι → ZMod (n * N)) ι →
+omit [LinearOrder ι] in
+/-- **The flat covariant difference is the gradient**, on every torus `(ℤ/M)^ι`. -/
+theorem covariantDiffMatrix_one_eq [DecidableEq ι] {M : ℕ} [NeZero M] :
+    covariantDiffMatrix (n := Unit) (Pi.single · 1) (fun (_ : ι → ZMod M) (_ : ι) ↦ True)
+      (1 : LatticeLink (ι → ZMod M) ι →
         unitary (EuclideanSpace ℂ Unit →L[ℂ] EuclideanSpace ℂ Unit)) =
-      chartMatrix (linkUnitChart ι (ι → ZMod (n * N))) (siteUnitChart (ι → ZMod (n * N)))
-        (LinearMap.toMatrix' (gradient (X := ι → ZMod (n * N)) (ι := ι) (Pi.single · 1))) := by
+      chartMatrix (linkUnitChart ι (ι → ZMod M)) (siteUnitChart (ι → ZMod M))
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod M) (ι := ι) (Pi.single · 1))) := by
   ext b y
   obtain ⟨⟨x, μ⟩, ⟨⟩⟩ := b
   obtain ⟨y, ⟨⟩⟩ := y
@@ -128,11 +129,11 @@ theorem covariantDiffMatrix_one_eq :
     gradient_apply, linkUnitChart, siteUnitChart, Equiv.symm_symm, Equiv.prodPUnit_apply,
     Equiv.symm_trans_apply, LatticeLink.equivProd_symm_apply, LatticeLink.target, Pi.one_apply,
     Prod.mk.injEq, and_true]
-  have e1 : (Pi.single y (1 : ℝ) : (ι → ZMod (n * N)) → ℝ) (x + Pi.single μ 1) =
+  have e1 : (Pi.single y (1 : ℝ) : (ι → ZMod M) → ℝ) (x + Pi.single μ 1) =
       if y = x + Pi.single μ 1 then 1 else 0 := by
     rw [Pi.single_apply]
     exact if_congr eq_comm rfl rfl
-  have e2 : (Pi.single y (1 : ℝ) : (ι → ZMod (n * N)) → ℝ) x = if y = x then 1 else 0 := by
+  have e2 : (Pi.single y (1 : ℝ) : (ι → ZMod M) → ℝ) x = if y = x then 1 else 0 := by
     rw [Pi.single_apply]
     exact if_congr eq_comm rfl rfl
   simp only [↓reduceIte]
