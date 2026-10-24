@@ -43,8 +43,9 @@ The coarse covariance `Γ(s)` and the Hölder bound of `H(s)` are in
 `Model/ChamberDirac/CoarseFamilies`.
 
 The bounds on the derivatives of `R`, `Q`, `Q♯` in a complex direction, the other inputs of
-`ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_le`, need complex link fields and are not
-proved here, nor is the Hölder part of (interacting-terminal-input) away from zero field.
+`ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_le`, are in
+`Model/ChamberDirac/TerminalLocal`; the Hölder part of (interacting-terminal-input) away from
+zero field is not proved here.
 
 ## References
 

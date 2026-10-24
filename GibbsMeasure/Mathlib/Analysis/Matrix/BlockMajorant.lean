@@ -308,6 +308,35 @@ theorem blockMajorant_mul_mul_le_of_local [Fintype Y] {o : Type*} [Fintype o] (p
         rw [hE]
         ring
 
+/-- **A diagonal on the right scales the columns**: if `‖d b‖ ≤ δ` on the column block `y'`, then
+`|A diag(d)|(y, y') ≤ δ |A|(y, y')`. -/
+theorem blockMajorant_mul_diagonal_le [DecidableEq n] (p : m → Y) (q : n → Y) (A : Matrix m n R)
+    {d : n → R} {δ : ℝ} (hδ : 0 ≤ δ) {y y' : Y} (hd : ∀ b, q b = y' → ‖d b‖ ≤ δ) :
+    blockMajorant p q (A * diagonal d) y y' ≤ δ * blockMajorant p q A y y' :=
+  blockMajorant_le (mul_nonneg hδ (blockMajorant_nonneg _ _ _ _ _)) fun a ha ↦ by
+    calc ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖(A * diagonal d) a b‖
+        ≤ ∑ b ∈ univ.filter (fun b ↦ q b = y'), δ * ‖A a b‖ := sum_le_sum fun b hb ↦ by
+          rw [mul_diagonal, mul_comm δ]
+          exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (hd b (mem_filter.1 hb).2)
+            (norm_nonneg _))
+      _ = δ * ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖A a b‖ := (mul_sum _ _ _).symm
+      _ ≤ δ * blockMajorant p q A y y' :=
+          mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') hδ
+
+/-- **A diagonal on the left scales the rows**: if `‖d a‖ ≤ δ` on the row block `y`, then
+`|diag(d) A|(y, y') ≤ δ |A|(y, y')`. -/
+theorem blockMajorant_diagonal_mul_le [DecidableEq m] (p : m → Y) (q : n → Y) (A : Matrix m n R)
+    {d : m → R} {δ : ℝ} (hδ : 0 ≤ δ) {y y' : Y} (hd : ∀ a, p a = y → ‖d a‖ ≤ δ) :
+    blockMajorant p q (diagonal d * A) y y' ≤ δ * blockMajorant p q A y y' :=
+  blockMajorant_le (mul_nonneg hδ (blockMajorant_nonneg _ _ _ _ _)) fun a ha ↦ by
+    calc ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖(diagonal d * A) a b‖
+        ≤ ∑ b ∈ univ.filter (fun b ↦ q b = y'), δ * ‖A a b‖ := sum_le_sum fun b _ ↦ by
+          rw [diagonal_mul]
+          exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hd a ha) (norm_nonneg _))
+      _ = δ * ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖A a b‖ := (mul_sum _ _ _).symm
+      _ ≤ δ * blockMajorant p q A y y' :=
+          mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') hδ
+
 /-- **The total sum of a product, column sums on the left**: if the block majorant of `A` has
 column sums at most `a`, then `∑_{y, y''} |A B|(y, y'') ≤ a ∑_{y', y''} |B|(y', y'')`. -/
 theorem sum_sum_blockMajorant_mul_le_left [Fintype Y] (p : l → Y) (q : m → Y) (r : n → Y)
