@@ -233,4 +233,76 @@ theorem IsSkeletonRepresentation.largeFieldStep [∀ h, SFinite (κ h)]
     exact Measure.bind_map_withDensity_eq _ (lam o) (hw h hh z) (hπ' h hh) (hr o z) (hθ o) _
       fun y ↦ productKernel_apply (lam o) (hr o z) (hθ o) y
 
+/-! ### The small-field half -/
+
+section SmallField
+
+variable {ι n : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι] [Fintype n] [DecidableEq n]
+
+open scoped Matrix.Norms.L2Operator
+
+/-- **A log-density gives the density**: if `log (dμ/dν) = t` with `t` real, then
+`dμ/dν = e^t`. -/
+theorem rnDeriv_eq_ofReal_exp_of_log_eq {μ ν : Measure Y} {y : Y} {t : ℝ}
+    (h : ENNReal.log (μ.rnDeriv ν y) = (t : EReal)) :
+    μ.rnDeriv ν y = ENNReal.ofReal (Real.exp t) := by
+  rw [← ENNReal.exp_log (μ.rnDeriv ν y), h, EReal.exp_coe]
+
+variable (ι n) in
+/-- **The small-field half in representation form**: the statement of `SmallFieldStepOnDomains`
+with its conclusion read as a density. For the same constants, data `D` and boundary data `B`,
+after `k ≤ K` steps the absolutely continuous part of the small-field measure on domains is
+`mixedHaar.withDensity (exp (Re (domainAction D + boundaryAction B)(U(Φ)) + c))` for every
+selection `U(Φ)` of minimal configurations: a fixed-skeleton representation with the skeleton
+`mixedHaar` and a positive weight. -/
+def SmallFieldDensityOnDomains (L : ℕ) [NeZero L] (𝒰 : ClassDomains ι n L) : Prop :=
+  ∃ (κ₀ : ℝ) (Mκ : ℝ → ℕ) (ε₀ ε₁ α₀ α₁ ϱ : ℕ → ℝ) (γ E₀ B₀ : ℝ → ℕ → ℝ) (r ε : ℝ) (w : ℕ),
+    0 < κ₀ ∧ 0 < r ∧ 0 < ε ∧
+    (∀ M, 0 < ε₀ M ∧ 0 < ε₁ M ∧ 0 < α₀ M ∧ 0 < α₁ M ∧ 0 ≤ ϱ M) ∧ (∀ κ M, 0 < γ κ M) ∧
+    ∀ κ ≥ κ₀, ∀ M ≥ Mκ κ, ∀ (N : ℕ) [NeZero N] (K : ℕ) (g : ℕ → ℝ),
+      (∀ k ≤ K, 0 < g k ∧ g k ≤ γ κ M) →
+      ∃ D ∈ inductiveClass (specialLinearUnits n) (tracelessSubmodule n)
+          (Matrix.tracelessPartCLM n) (𝒰 N K M (α₀ M) (α₁ M)) κ (E₀ κ M) (γ κ M) K,
+        (∀ k ≤ K, D.coupling k = g k) ∧
+        (∀ k < K, (g k ^ 2)⁻¹ = (g (k + 1) ^ 2)⁻¹ + D.beta (k + 1) (g k)) ∧
+        ∀ Ω : ℕ → Finset (ι → ZMod (towerSize L N K)), IsDomainSequence L N K M (ϱ M) Ω →
+        ∀ crit : (m : ℕ) → MixedField ι n L N K (truncatedDomains Ω (K - m)) →
+            LevelField ι n L N (m + 1),
+          (∀ m < K, IsDomainStepCritical r ε (ε₀ M) Ω m (crit m)) →
+        ∃ B ∈ boundaryClass (specialLinearUnits n) (tracelessSubmodule n)
+            (𝒰 N K M (α₀ M) (α₁ M)) κ (B₀ κ M) (γ κ M) K,
+          (∀ k ≤ K, B.coupling k = g k) ∧
+          ∀ k ≤ K, ∃ c : ℝ, ∀ U : MixedField ι n L N K (truncatedDomains Ω k) →
+              LevelField ι n L N K,
+            (∀ᵐ Φ ∂(mixedHaar ι n L N K (truncatedDomains Ω k)),
+              IsMinimalConfiguration levelWilsonAction (mixedData (truncatedDomains Ω k))
+                (domainSmallFieldSet (ε₀ M) (truncatedDomains Ω k) k) Φ (U Φ)) →
+            (mixedHaar ι n L N K (truncatedDomains Ω k)).withDensity
+                ((domainSmallFieldMeasure r ε (ε₀ M) (ε₁ M) g Ω crit k).rnDeriv
+                  (mixedHaar ι n L N K (truncatedDomains Ω k))) =
+              (mixedHaar ι n L N K (truncatedDomains Ω k)).withDensity fun Φ ↦
+                ENNReal.ofReal (Real.exp ((domainAction (Matrix.tracelessPartCLM n)
+                    (normalizedWilsonEnergy n) D w Ω k (toUnitaryLevelField (U Φ)) +
+                  boundaryAction (Matrix.tracelessPartCLM n) B w Ω k
+                    (toUnitaryLevelField (U Φ))).re + c))
+
+/-- **The small-field half of the step** (HT-E from HT-D): W94's `SmallFieldStepOnDomains`
+gives the density form `SmallFieldDensityOnDomains`. -/
+theorem SmallFieldStepOnDomains.smallFieldDensity {L : ℕ} [NeZero L] {𝒰 : ClassDomains ι n L}
+    (h𝒮 : SmallFieldStepOnDomains ι n L 𝒰) : SmallFieldDensityOnDomains ι n L 𝒰 := by
+  obtain ⟨κ₀, Mκ, ε₀, ε₁, α₀, α₁, ϱ, γ, E₀, B₀, r, ε, w, h1, h2, h3, h4, h5, h⟩ := h𝒮
+  refine ⟨κ₀, Mκ, ε₀, ε₁, α₀, α₁, ϱ, γ, E₀, B₀, r, ε, w, h1, h2, h3, h4, h5, ?_⟩
+  intro κ hκ M hM N _ K g hg
+  obtain ⟨D, hD, hDg, hβ, hΩ⟩ := h κ hκ M hM N K g hg
+  refine ⟨D, hD, hDg, hβ, fun Ω hΩs crit hcrit ↦ ?_⟩
+  obtain ⟨B, hB, hBg, hk⟩ := hΩ Ω hΩs crit hcrit
+  refine ⟨B, hB, hBg, fun k hkK ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hk k hkK
+  refine ⟨c, fun U hU ↦ ?_⟩
+  refine withDensity_congr_ae ?_
+  filter_upwards [hc, hU] with Φ hΦ hUΦ
+  exact rnDeriv_eq_ofReal_exp_of_log_eq (hΦ (U Φ) hUΦ).1
+
+end SmallField
+
 end LatticeGauge.LargeField
