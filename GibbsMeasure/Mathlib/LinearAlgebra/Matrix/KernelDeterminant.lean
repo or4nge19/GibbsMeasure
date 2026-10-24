@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+
+/-!
+# The determinant of a form restricted to the kernel of a constraint
+
+Let `F : Matrix n k α` and `Q : Matrix m n α` with `Q F = 0`, `Fᵀ F` and `Q Qᵀ` invertible and
+`k ⊕ m ≃ n`: the columns of `F` span the kernel of the constraint `Q`. For an invertible `A`,
+
+  `det (Fᵀ A F) · det (Q Qᵀ) = det A · det (Fᵀ F) · det (Q A⁻¹ Qᵀ)`
+
+(`Matrix.det_transpose_mul_mul_mul_det_eq`): the determinant of the form restricted to `ker Q` is
+`det A det (Q A⁻¹ Q*)` up to the Gram factors of the parametrization and of the constraint. This
+is the determinant identity behind the constrained Gaussian integral
+`∫ δ(Q x) e^{-⟨x, A x⟩/2} dx = (2π)^{(n-m)/2} (det A)^{-1/2} (det Q A⁻¹ Q*)^{-1/2}`.
+
+* `Matrix.det_toBlocks₁₁_eq_det_mul_det_inv_toBlocks₂₂`: **Jacobi's complementary minor**,
+  `det M₁₁ = det M · det (M⁻¹)₂₂` for invertible `M`, from
+  `M · [[1, N₁₂], [0, N₂₂]] = [[M₁₁, 0], [M₂₁, 1]]`, `N = M⁻¹`.
+* `Matrix.det_transpose_mul_mul_eq`: `det (Uᵀ A U) = det (Uᵀ U) det A` for `U : Matrix n p`,
+  `p ≃ n`.
+
+The proof takes `U = [F | Qᵀ]`: `Uᵀ U = diag (Fᵀ F, Q Qᵀ)` since `Q F = 0`, `U (Uᵀ U)⁻¹ Uᵀ = 1`,
+so `(Uᵀ A U)⁻¹ = (Uᵀ U)⁻¹ Uᵀ A⁻¹ U (Uᵀ U)⁻¹` has the corner `(Q Qᵀ)⁻¹ Q A⁻¹ Qᵀ (Q Qᵀ)⁻¹`, and
+Jacobi's identity applies to `M = Uᵀ A U`, `M₁₁ = Fᵀ A F`.
+
+Searched: Mathlib at the pin (`Mathlib/LinearAlgebra/Matrix/SchurComplement.lean`: the Schur
+determinant formulas `det_fromBlocks₁₁`, `det_fromBlocks₂₂`, the block inverses; no complementary
+minor identity and no restriction to a kernel).
+-/
+
+@[expose] public section
+
+open Matrix
+
+namespace Matrix
+
+variable {α : Type*} [Field α]
+
+section Jacobi
+
+variable {k m : Type*} [Fintype k] [Fintype m] [DecidableEq k] [DecidableEq m]
+
+/-- **Jacobi's complementary minor**: for an invertible block matrix `M`,
+`det M₁₁ = det M · det (M⁻¹)₂₂`. -/
+theorem det_toBlocks₁₁_eq_det_mul_det_inv_toBlocks₂₂ (M : Matrix (k ⊕ m) (k ⊕ m) α)
+    (hM : IsUnit M.det) : M.toBlocks₁₁.det = M.det * (M⁻¹.toBlocks₂₂).det := by
+  have hMN : M * M⁻¹ = 1 := mul_nonsing_inv M hM
+  set N := M⁻¹
+  have e : M * fromBlocks 1 N.toBlocks₁₂ 0 N.toBlocks₂₂ = fromBlocks M.toBlocks₁₁ 0
+      M.toBlocks₂₁ 1 := by
+    rw [← fromBlocks_one] at hMN
+    have hb := congrArg toBlocks₁₂ hMN
+    have hd := congrArg toBlocks₂₂ hMN
+    rw [← fromBlocks_toBlocks M, ← fromBlocks_toBlocks N, fromBlocks_multiply] at hb hd
+    simp only [toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₂] at hb hd
+    conv_lhs => rw [← fromBlocks_toBlocks M]
+    rw [fromBlocks_multiply, hb, hd]
+    simp
+  have h := congrArg det e
+  rw [det_mul, det_fromBlocks_zero₂₁, det_fromBlocks_zero₁₂, det_one, one_mul, det_one,
+    mul_one] at h
+  exact h.symm
+
+end Jacobi
+
+section Kernel
+
+variable {n k m : Type*} [Fintype n] [Fintype k] [Fintype m] [DecidableEq n] [DecidableEq k]
+  [DecidableEq m]
+
+/-- A square reindexing of `U : Matrix n p` along `p ≃ n`: `det (Uᵀ A U) = det (Uᵀ U) det A`. -/
+theorem det_transpose_mul_mul_eq {p : Type*} [Fintype p] [DecidableEq p] (e : p ≃ n)
+    (U : Matrix n p α) (A : Matrix n n α) :
+    (Uᵀ * A * U).det = (Uᵀ * U).det * A.det := by
+  set V := U.submatrix e id
+  have h1 : Uᵀ * A * U = Vᵀ * A.submatrix e e * V := by
+    simp only [V, transpose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+  have h2 : Uᵀ * U = Vᵀ * V := by
+    simp only [V, transpose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+  rw [h1, h2, det_mul, det_mul, det_mul, det_submatrix_equiv_self]
+  ring
+
+/-- **The restriction of a form to the kernel of a constraint.** Let `F : Matrix n k` and
+`Q : Matrix m n` with `Q F = 0`, `Fᵀ F` and `Q Qᵀ` invertible and `k ⊕ m ≃ n` (the columns of `F`
+span `ker Q`). For invertible `A`,
+`det (Fᵀ A F) · det (Q Qᵀ) = det A · det (Fᵀ F) · det (Q A⁻¹ Qᵀ)`. -/
+theorem det_transpose_mul_mul_mul_det_eq (e : k ⊕ m ≃ n) {F : Matrix n k α} {Q : Matrix m n α}
+    (hQF : Q * F = 0) (hF : IsUnit (Fᵀ * F).det) (hQ : IsUnit (Q * Qᵀ).det) {A : Matrix n n α}
+    (hA : IsUnit A.det) :
+    (Fᵀ * A * F).det * (Q * Qᵀ).det = A.det * (Fᵀ * F).det * (Q * A⁻¹ * Qᵀ).det := by
+  set U : Matrix n (k ⊕ m) α := fromCols F Qᵀ
+  have hFQ : Fᵀ * Qᵀ = 0 := by rw [← transpose_mul, hQF, transpose_zero]
+  have hUU : Uᵀ * U = fromBlocks (Fᵀ * F) 0 0 (Q * Qᵀ) := by
+    rw [transpose_fromCols, transpose_transpose, fromRows_mul_fromCols, hFQ, hQF]
+  have hdetUU : IsUnit (Uᵀ * U).det := by
+    rw [hUU, det_fromBlocks_zero₂₁]
+    exact hF.mul hQ
+  -- `U P Uᵀ = 1`, `P = (Uᵀ U)⁻¹`
+  set P := (Uᵀ * U)⁻¹
+  have hUP : U * P * Uᵀ = 1 := by
+    set V := U.submatrix e id
+    have hV : Vᵀ * V = Uᵀ * U := by
+      simp only [V, transpose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+    have hVdet : IsUnit V.det := by
+      have h := hdetUU
+      rw [← hV, det_mul, det_transpose] at h
+      exact isUnit_of_mul_isUnit_left h
+    have hWU : U * P * Uᵀ * U = U := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, nonsing_inv_mul _ hdetUU, Matrix.mul_one]
+    have hWV : (U * P * Uᵀ).submatrix e e * V = V := by
+      have := congrArg (fun X ↦ X.submatrix e id) hWU
+      rwa [submatrix_mul _ _ e e id e.bijective] at this
+    have hW1 : (U * P * Uᵀ).submatrix e e = 1 := by
+      have := congrArg (· * V⁻¹) hWV
+      simpa only [Matrix.mul_assoc, mul_nonsing_inv _ hVdet, Matrix.mul_one] using this
+    have := congrArg (fun X ↦ X.submatrix e.symm e.symm) hW1
+    simp only [submatrix_submatrix, Function.comp_def, Equiv.apply_symm_apply,
+      submatrix_one_equiv] at this
+    exact this
+  -- the blocks
+  have hP : P = fromBlocks (Fᵀ * F)⁻¹ 0 0 (Q * Qᵀ)⁻¹ := by
+    refine inv_eq_right_inv ?_
+    rw [hUU, fromBlocks_multiply]
+    simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
+      mul_nonsing_inv _ hF, mul_nonsing_inv _ hQ, fromBlocks_one]
+  have hblock (B : Matrix n n α) : Uᵀ * B * U =
+      fromBlocks (Fᵀ * B * F) (Fᵀ * B * Qᵀ) (Q * B * F) (Q * B * Qᵀ) := by
+    rw [transpose_fromCols, transpose_transpose, fromRows_mul, fromRows_mul_fromCols]
+  set M := Uᵀ * A * U
+  have hdetM : M.det = (Uᵀ * U).det * A.det := det_transpose_mul_mul_eq e U A
+  have hMu : IsUnit M.det := by rw [hdetM]; exact hdetUU.mul hA
+  have hMinv : M⁻¹ = P * (Uᵀ * A⁻¹ * U) * P := by
+    refine inv_eq_right_inv ?_
+    calc M * (P * (Uᵀ * A⁻¹ * U) * P) = Uᵀ * A * (U * P * Uᵀ) * A⁻¹ * U * P := by
+          simp only [M, Matrix.mul_assoc]
+      _ = 1 := by
+          rw [hUP, Matrix.mul_one, Matrix.mul_assoc Uᵀ, mul_nonsing_inv _ hA, Matrix.mul_one,
+            mul_nonsing_inv _ hdetUU]
+  have h22 : (M⁻¹).toBlocks₂₂ = (Q * Qᵀ)⁻¹ * (Q * A⁻¹ * Qᵀ) * (Q * Qᵀ)⁻¹ := by
+    rw [hMinv, hP, hblock, fromBlocks_multiply, fromBlocks_multiply, toBlocks_fromBlocks₂₂]
+    simp only [Matrix.mul_zero, Matrix.zero_mul, zero_add]
+  have h11 : M.toBlocks₁₁ = Fᵀ * A * F := by
+    simp only [M]
+    rw [hblock, toBlocks_fromBlocks₁₁]
+  have hJ := det_toBlocks₁₁_eq_det_mul_det_inv_toBlocks₂₂ M hMu
+  rw [h11, h22, hdetM, hUU, det_fromBlocks_zero₂₁, det_mul, det_mul, det_nonsing_inv] at hJ
+  have hq : (Q * Qᵀ).det ≠ 0 := hQ.ne_zero
+  rw [hJ, Ring.inverse_eq_inv']
+  field_simp
+
+end Kernel
+
+end Matrix
