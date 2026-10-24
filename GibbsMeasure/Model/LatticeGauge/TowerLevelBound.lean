@@ -7,7 +7,6 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.TowerLevelField
 public import GibbsMeasure.Model.LatticeGauge.LocalAverageBound
-public import GibbsMeasure.Model.LatticeGauge.LargeField.Anchor
 
 /-!
 # Local bounds on the averaged fields of the levels of the tower

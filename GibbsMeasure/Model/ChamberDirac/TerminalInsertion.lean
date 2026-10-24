@@ -54,8 +54,9 @@ The inputs `|S|, |H| ≤ C E` are hypotheses on the curve's value at `t` (they a
 (interacting-terminal-input)); a weighted row norm bound on `S`, such as those of
 `Model/ChamberDirac/BlockedParametrix` for the blocked chamber operator, gives block decay through
 `Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le`. The mixed second
-derivatives are `Model/ChamberDirac/TerminalMixed`; the leg bounds `C_H` and the enlarged
-neighbourhood `C_K'` are not proved here.
+derivatives are `Model/ChamberDirac/TerminalMixed`, the leg bounds `C_H` are
+`Model/ChamberDirac/TerminalLegs`, and the enlarged neighbourhood `C_K'` is
+`Model/ChamberDirac/TerminalEnlarged`.
 
 ## References
 

@@ -36,7 +36,7 @@ The repair (RS1 §§5–6) charges every term to an **active anchor** `A` and le
 * **Multilevel pockets on one scale** (RS8 §5.1): the common refinement of the cell maps of
   several levels represents every multilevel region exactly (`preimage_commonRefinement`); for
   nested cell maps the finest level does (`preimage_refineTo`), and the levels of the tower are
-  nested (`towerIndex_towerIndex`, the alignment of the cells of the levels).
+  nested (`towerIndex_towerIndex` in `DomainSequence.lean`, the alignment of the cells).
 * **Same-lift relative torus length** (RS8 §5.2, `torusRelativeTreeLength`): the infimum over
   lifts `Z` of `X` of the tree length inside the cubes of `Z` meeting the lifted cubes over `B`;
   `torusRelativeTreeLength_self` (`B = X` gives the carrier's `torusTreeLength`) and the paid
@@ -201,20 +201,6 @@ theorem preimage_refineTo {Ci Cs : Type*} {ci : T → Ci} {cs : T → Cs}
   · exact fun hx ↦ ⟨x, hx, rfl⟩
 
 end Refinement
-
-omit [Fintype ι] in
-/-- **The levels of the tower are nested** (RS8 (5.6)): the site of level `i` of a fine site is
-the site of level `i` of its site of level `j`, for `i ≤ j ≤ k`. -/
-theorem towerIndex_towerIndex {L N k i j : ℕ} [NeZero L] [NeZero N] (hij : i ≤ j) (hjk : j ≤ k)
-    (x : ι → ZMod (towerSize L N k)) :
-    towerIndex L N j i (towerIndex L N k j x) = towerIndex L N k i x := by
-  funext μ
-  have h := val_towerIndex (L := L) (N := N) hjk x μ
-  change (((towerIndex L N k j x μ).val / L ^ (j - i) : ℕ) : ZMod (towerSize L N i)) =
-    (((x μ).val / L ^ (k - i) : ℕ) : ZMod (towerSize L N i))
-  rw [h, Nat.div_div_eq_div_mul, ← pow_add]
-  congr 3
-  omega
 
 /-! ### Same-lift relative torus length -/
 
