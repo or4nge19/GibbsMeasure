@@ -506,7 +506,7 @@ theorem lintegral_slabAbsKernel_thickSymIntegrand_const_sq_ne_top (hr : 0 < r)
     rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
     congr 2
     ring
-  exact lintegral_slabAbsKernel_sq_ne_top_of_le_steps hr ENNReal.ofReal_ne_top (hmeas 4)
+  exact lintegral_slabAbsKernel_sq_ne_top_of_le_steps_maxwell hr ENNReal.ofReal_ne_top (hmeas 4)
     (by simp only [hsq]; exact hint) (hmeas 2) hint fun D I' I ↦
       enorm_thickSymIntegrand_const_le τ e' γ w ρ M ev bgs X hK D I' I
 

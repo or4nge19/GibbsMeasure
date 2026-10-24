@@ -13,16 +13,18 @@ public import GibbsMeasure.Model.AbelianGauge.SlabFold
 
 For a slab of `L + 1` steps the interior variables are the step variables `(aₗ, kₗ)` and the `L`
 interior slices `yₗ` (`slabVarSplit`). If a slab integrand is dominated by a weight `ω` of its
-lower slice, weights `g` of its interior slices and the Maxwell weights of its electric fields,
+lower slice, weights `g` of its interior slices and weights `h` of its electric fields (the
+Maxwell weight `e^{-‖v‖²/2}`, or a weaker Gaussian `gaussWeight`),
 
-`‖G(D)_{I' I}‖ ≤ C ω(x) ∏ₗ g(yₗ) ∏ₗ e^{-‖F^el_l‖²/2}`,
+`‖G(D)_{I' I}‖ ≤ C ω(x) ∏ₗ g(yₗ) ∏ₗ h(F^el_l)`,
 
 then, integrating the step variables at fixed slices, its absolute slab kernel is at most
 `C ω(x) Φ(x, x')` with the **heat chain** `Φ(x, x') = ∫_y ∏ₗ g(yₗ) ∏ₗ h^♯(zₗ, zₗ₊₁)` through the
-slices `z = (x, y, x')` (`slabAbsKernel_le_steps`, the step heats `h^♯ = stepHeat` as the integrals
-of the Gaussians of the closed steps, `lintegral_stepGauss`). The heat chain is bounded and of
-finite mass in `x'` (`heatChain_le`, `lintegral_heatChain_le`), so the absolute kernel is square
-integrable (`lintegral_slabAbsKernel_sq_ne_top_of_le_steps`, through
+slices `z = (x, y, x')` (`slabAbsKernel_le_steps`, the step heats `h^♯ = stepHeat h` as the
+integrals of the electric weights of the closed steps, `lintegral_stepGauss`). The heat chain is
+bounded and of finite mass in `x'` (`heatChain_le`, `lintegral_heatChain_le`), so the absolute
+kernel is square integrable (`lintegral_slabAbsKernel_sq_ne_top_of_le_steps`; for the Maxwell weight
+`lintegral_slabAbsKernel_sq_ne_top_of_le_steps_maxwell`; through
 `lintegral_sq_ne_top_of_le_heat`): [LP] `eq:slab-kernel-bound` for slabs of several steps, the
 composition bound of the absolute kernels of the steps. The slab operator is then
 Hilbert–Schmidt (`hasL2Kernel_slabOp`).
@@ -43,35 +45,35 @@ namespace AbelianGauge
 
 variable {Y : Type*} [AddCommGroup Y] [Fintype Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
 
+variable {h : (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞}
+
+variable (h) in
 open Classical in
-/-- **The Gaussian weight of the electric field of a step**, on the closed steps. -/
+/-- **The weight `h` of the electric field of a step**, on the closed steps. -/
 noncomputable def stepGauss (x x' : Configuration e' r 1)
     (u : (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) : ℝ≥0∞ :=
-  if IsStep e' r x x' u.2 then
-    ENNReal.ofReal (Real.exp (-(∑ b, stepField e' r x x' u.1 u.2 b ^ 2) / 2)) else 0
+  if IsStep e' r x x' u.2 then h (stepField e' r x x' u.1 u.2) else 0
 
-theorem measurable_stepGauss (hr : 0 < r) :
+omit [Fintype Y] in
+theorem measurable_stepGauss [Finite Y] (hr : 0 < r) (hh : Measurable h) :
     Measurable fun q : (Configuration e' r 1 × Configuration e' r 1) ×
         ((CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) ↦
-      stepGauss q.1.1 q.1.2 q.2 := by
+      stepGauss h q.1.1 q.1.2 q.2 := by
   classical
-  have hh : Measurable fun v : CubicalCell Y (Fin n) 1 → ℝ ↦
-      ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) :=
-    ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
-      ((Finset.measurable_sum _ fun b _ ↦ (measurable_pi_apply b).pow_const 2).neg.div_const 2))
+  have := Fintype.ofFinite Y
   refine Measurable.ite ?_ (hh.comp (measurable_stepField (e' := e') hr.ne')) measurable_const
   exact (measurableSet_isStep (e' := e') hr.ne').preimage
     (f := fun q : (Configuration e' r 1 × Configuration e' r 1) ×
       ((CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) ↦ (q.1, q.2.2))
     (by fun_prop)
 
-/-- **The step heat as the integral of the Gaussian of the closed steps.** -/
-theorem lintegral_stepGauss (hr : 0 < r) (x x' : Configuration e' r 1) :
-    ∫⁻ u, stepGauss x x' u ∂stepMeasure Y n r = stepHeat x x' := by
+/-- **The step heat as the integral of the electric weight of the closed steps.** -/
+theorem lintegral_stepGauss (hr : 0 < r) (hh : Measurable h) (x x' : Configuration e' r 1) :
+    ∫⁻ u, stepGauss h x x' u ∂stepMeasure Y n r = stepHeat h x x' := by
   classical
   have hm : Measurable fun u : (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) ↦
-      stepGauss x x' u :=
-    (measurable_stepGauss (e' := e') hr).comp
+      stepGauss h x x' u :=
+    (measurable_stepGauss (e' := e') hr hh).comp
       (f := fun u ↦ ((x, x'), u)) (by fun_prop)
   rw [lintegral_prod _ hm.aemeasurable, stepHeat]
   refine lintegral_congr fun a ↦ ?_
@@ -118,24 +120,24 @@ variable {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J]
 
 omit [MeasurableSpace J] [MeasurableSingletonClass J] in
 /-- **The absolute slab kernel of a slab of `L + 1` steps** dominated by a weight `ω` of its lower
-slice, weights `g` of its interior slices and the Maxwell weights of its electric fields:
+slice, weights `g` of its interior slices and weights `h` of its electric fields:
 `∫_{w closed} ‖G_{I' I}‖ ≤ C ω(x) ∫_y ∏ₗ g(yₗ) ∏ₗ h^♯(zₗ, zₗ₊₁)`, the integral over the interior
 slices `y` of the product of the step heats `h^♯` (`stepHeat`) along the slices `z = (x, y, x')`. -/
 theorem slabAbsKernel_le_steps (hr : 0 < r) {G : SlabData e' r L → Matrix J J ℂ} {C : ℝ≥0∞}
-    {ω g : Configuration e' r 1 → ℝ≥0∞} (hg : Measurable g)
+    {ω g : Configuration e' r 1 → ℝ≥0∞} (hg : Measurable g) (hh : Measurable h)
     (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤ C * ω (D.1 0) * (∏ l : Fin L, g (D.1 l.succ.castSucc)) *
-      ∏ l : Fin (L + 1), ENNReal.ofReal (Real.exp (-(∑ b, D.2.2 l b ^ 2) / 2)))
+      ∏ l : Fin (L + 1), h (D.2.2 l))
     (p : (Configuration e' r 1 × J) × (Configuration e' r 1 × J)) :
     slabAbsKernel G p ≤ C * ω p.2.1 * ∫⁻ y : Fin L → Configuration e' r 1,
       (∏ l, g (y l)) * ∏ l : Fin (L + 1),
-        stepHeat (slabSlicesOf p.2.1 y p.1.1 l.castSucc) (slabSlicesOf p.2.1 y p.1.1 l.succ) := by
+        stepHeat h (slabSlicesOf p.2.1 y p.1.1 l.castSucc) (slabSlicesOf p.2.1 y p.1.1 l.succ) := by
   classical
   have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
   have := sigmaFinite_timeMeasure (e' := e') hr
   obtain ⟨⟨x', I'⟩, ⟨x, I⟩⟩ := p
   set B : (Fin (L + 1) → (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) ×
       (Fin L → Configuration e' r 1) → ℝ≥0∞ := fun q ↦ (∏ l, g (q.2 l)) *
-    ∏ l : Fin (L + 1), stepGauss (slabSlicesOf x q.2 x' l.castSucc) (slabSlicesOf x q.2 x' l.succ)
+    ∏ l : Fin (L + 1), stepGauss h (slabSlicesOf x q.2 x' l.castSucc) (slabSlicesOf x q.2 x' l.succ)
       (q.1 l) with hB
   have hz (m : Fin (L + 2)) : Measurable fun y : Fin L → Configuration e' r 1 ↦
       slabSlicesOf x y x' m :=
@@ -153,7 +155,7 @@ theorem slabAbsKernel_le_steps (hr : 0 < r) {G : SlabData e' r L → Matrix J J 
         ((slabSlicesOf x q.2 x' l.castSucc, slabSlicesOf x q.2 x' l.succ), q.1 l) :=
       (((hz l.castSucc).comp hsnd).prodMk ((hz l.succ).comp hsnd)).prodMk
         ((measurable_pi_apply l).comp hfst)
-    have := (measurable_stepGauss (e' := e') hr).comp hf
+    have := (measurable_stepGauss (e' := e') hr hh).comp hf
     exact this
   calc slabAbsKernel G ((x', I'), (x, I))
       ≤ ∫⁻ w, C * ω x * B (slabVarSplit e' r L w) ∂slabMeasure e' r L := lintegral_mono fun w ↦ by
@@ -165,8 +167,8 @@ theorem slabAbsKernel_le_steps (hr : 0 < r) {G : SlabData e' r L → Matrix J J 
             change slabSlices x w x' l.succ.castSucc = _
             rw [slabSlices_eq_slabSlicesOf, slabSlicesOf, Fin.snoc_castSucc, Fin.cons_succ]
           have h3 (l : Fin (L + 1)) :
-              ENNReal.ofReal (Real.exp (-(∑ b, (slabData x w x').2.2 l b ^ 2) / 2)) =
-                stepGauss (slabSlicesOf x (fun l ↦ (w.2 l).1) x' l.castSucc)
+              h ((slabData x w x').2.2 l) =
+                stepGauss h (slabSlicesOf x (fun l ↦ (w.2 l).1) x' l.castSucc)
                   (slabSlicesOf x (fun l ↦ (w.2 l).1) x' l.succ) (stepVars w l) := by
             have hs := hw l
             rw [slabSlices_eq_slabSlicesOf, snd_slabPath] at hs
@@ -189,28 +191,29 @@ theorem slabAbsKernel_le_steps (hr : 0 < r) {G : SlabData e' r L → Matrix J J 
         congr 1
         refine lintegral_congr fun y ↦ ?_
         simp only [hB]
-        have hm (l : Fin (L + 1)) : Measurable fun u ↦ stepGauss (slabSlicesOf x y x' l.castSucc)
+        have hm (l : Fin (L + 1)) : Measurable fun u ↦ stepGauss h (slabSlicesOf x y x' l.castSucc)
             (slabSlicesOf x y x' l.succ) u := by
-          have := (measurable_stepGauss (e' := e') hr).comp
+          have := (measurable_stepGauss (e' := e') hr hh).comp
             (f := fun u ↦ ((slabSlicesOf x y x' l.castSucc, slabSlicesOf x y x' l.succ), u))
             (by fun_prop)
           exact this
         have hmeas : Measurable fun σ : Fin (L + 1) → (CubicalCell Y (Fin n) 0 → ℝ) ×
-            (CubicalCell Y (Fin n) 1 → ℤ) ↦ ∏ l, stepGauss (slabSlicesOf x y x' l.castSucc)
+            (CubicalCell Y (Fin n) 1 → ℤ) ↦ ∏ l, stepGauss h (slabSlicesOf x y x' l.castSucc)
               (slabSlicesOf x y x' l.succ) (σ l) :=
           Finset.measurable_prod _ fun l _ ↦ (hm l).comp (measurable_pi_apply l)
         rw [lintegral_const_mul _ hmeas, lintegral_pi_prod (fun _ ↦ stepMeasure Y n r) hm]
-        simp only [lintegral_stepGauss hr]
+        simp only [lintegral_stepGauss hr hh]
 
 /-- **The heat chain through the interior slices** of a slab of `L + 1` steps:
 `Φ(x, x') = ∫_y ∏ₗ g(yₗ) ∏ₗ h^♯(zₗ, zₗ₊₁)`, `z = (x, y, x')`. -/
-noncomputable def heatChain (g : Configuration e' r 1 → ℝ≥0∞) (x x' : Configuration e' r 1) :
-    ℝ≥0∞ :=
+noncomputable def heatChain (h : (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞)
+    (g : Configuration e' r 1 → ℝ≥0∞) (x x' : Configuration e' r 1) : ℝ≥0∞ :=
   ∫⁻ y : Fin L → Configuration e' r 1, (∏ l, g (y l)) * ∏ l : Fin (L + 1),
-    stepHeat (slabSlicesOf x y x' l.castSucc) (slabSlicesOf x y x' l.succ)
+    stepHeat h (slabSlicesOf x y x' l.castSucc) (slabSlicesOf x y x' l.succ)
 
-theorem measurable_heatChain (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥0∞} (hg : Measurable g) :
-    Measurable (Function.uncurry (heatChain (L := L) g)) := by
+theorem measurable_heatChain (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥0∞} (hg : Measurable g)
+    (hh : Measurable h) :
+    Measurable (Function.uncurry (heatChain (L := L) h g)) := by
   have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
   have hz (m : Fin (L + 2)) : Measurable fun q : (Configuration e' r 1 × Configuration e' r 1) ×
       (Fin L → Configuration e' r 1) ↦ slabSlicesOf q.1.1 q.2 q.1.2 m :=
@@ -219,30 +222,27 @@ theorem measurable_heatChain (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥0�
         (Fin L → Configuration e' r 1) ↦ ((q.1.1, q.2), q.1.2)) (by fun_prop))
   have hF : Measurable fun q : (Configuration e' r 1 × Configuration e' r 1) ×
       (Fin L → Configuration e' r 1) ↦ (∏ l, g (q.2 l)) * ∏ l : Fin (L + 1),
-        stepHeat (slabSlicesOf q.1.1 q.2 q.1.2 l.castSucc)
+        stepHeat h (slabSlicesOf q.1.1 q.2 q.1.2 l.castSucc)
           (slabSlicesOf q.1.1 q.2 q.1.2 l.succ) := by
     refine (Finset.measurable_prod _ fun l _ ↦ hg.comp ((measurable_pi_apply l).comp
       measurable_snd)).mul (Finset.measurable_prod _ fun l _ ↦ ?_)
-    have := (measurable_stepHeat (e' := e') hr).comp ((hz l.castSucc).prodMk (hz l.succ))
+    have := (measurable_stepHeat (e' := e') hr hh).comp ((hz l.castSucc).prodMk (hz l.succ))
     exact this
   exact hF.lintegral_prod_right'
 
 theorem heatChain_le (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥0∞} (hg : Measurable g)
-    (x x' : Configuration e' r 1) :
-    heatChain (L := L) g x x' ≤ (ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-        Fintype.card (CubicalCell Y (Fin n) 1) *
-      (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ) ^ (L + 1) *
+    {A : ℝ≥0∞} (hA : ∀ c, fibreDensity e' r 1 h c ≤ A) (x x' : Configuration e' r 1) :
+    heatChain (L := L) h g x x' ≤
+      (A * (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ) ^ (L + 1) *
         (∫⁻ x, g x) ^ L := by
   have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
-  set Mh := ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-      Fintype.card (CubicalCell Y (Fin n) 1) *
-    (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ
-  calc heatChain g x x' ≤ ∫⁻ y : Fin L → Configuration e' r 1, (∏ l, g (y l)) * Mh ^ (L + 1) :=
+  set Mh := A * (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ
+  calc heatChain h g x x' ≤ ∫⁻ y : Fin L → Configuration e' r 1, (∏ l, g (y l)) * Mh ^ (L + 1) :=
         lintegral_mono fun y ↦ by
           gcongr
-          calc ∏ l : Fin (L + 1), stepHeat (slabSlicesOf x y x' l.castSucc)
+          calc ∏ l : Fin (L + 1), stepHeat h (slabSlicesOf x y x' l.castSucc)
                 (slabSlicesOf x y x' l.succ) ≤ ∏ _l : Fin (L + 1), Mh :=
-                Finset.prod_le_prod fun l _ ↦ stepHeat_le hr _ _
+                Finset.prod_le_prod fun l _ ↦ stepHeat_le hA _ _
             _ = Mh ^ (L + 1) := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     _ = Mh ^ (L + 1) * (∫⁻ x, g x) ^ L := by
         rw [lintegral_mul_const _ (f := fun y : Fin L → Configuration e' r 1 ↦ ∏ l, g (y l))
@@ -252,19 +252,16 @@ theorem heatChain_le (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥0∞} (hg 
           Finset.card_univ, Fintype.card_fin]
 
 theorem lintegral_heatChain_le (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥0∞} (hg : Measurable g)
+    (hh : Measurable h) {A : ℝ≥0∞} (hA : ∀ c, fibreDensity e' r 1 h c ≤ A)
     (x : Configuration e' r 1) :
-    ∫⁻ x', heatChain (L := L) g x x' ≤ (ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-        Fintype.card (CubicalCell Y (Fin n) 1) *
-      (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ) ^ L *
+    ∫⁻ x', heatChain (L := L) h g x x' ≤
+      (A * (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ) ^ L *
         ((Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
-          ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2))) *
-        (∫⁻ x, g x) ^ L := by
+          ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, h v) * (∫⁻ x, g x) ^ L := by
   have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
-  set Mh := ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-      Fintype.card (CubicalCell Y (Fin n) 1) *
-    (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ
+  set Mh := A * (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ
   set S := (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
-    ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2))
+    ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, h v
   set c : (Fin L → Configuration e' r 1) → Configuration e' r 1 := fun y ↦
     (Fin.cons x y : Fin (L + 1) → Configuration e' r 1) (Fin.last L)
   have hc : Measurable c := by
@@ -275,36 +272,36 @@ theorem lintegral_heatChain_le (hr : 0 < r) {g : Configuration e' r 1 → ℝ≥
     funext y
     simp [c, slabSlicesOf, Fin.snoc_castSucc]
   have hprod (y : Fin L → Configuration e' r 1) (x' : Configuration e' r 1) :
-      ∏ l : Fin (L + 1), stepHeat (slabSlicesOf x y x' l.castSucc) (slabSlicesOf x y x' l.succ) ≤
-        Mh ^ L * stepHeat (c y) x' := by
+      ∏ l : Fin (L + 1), stepHeat h (slabSlicesOf x y x' l.castSucc)
+          (slabSlicesOf x y x' l.succ) ≤ Mh ^ L * stepHeat h (c y) x' := by
     rw [Fin.prod_univ_castSucc]
     gcongr
-    · calc ∏ l : Fin L, stepHeat (slabSlicesOf x y x' l.castSucc.castSucc)
+    · calc ∏ l : Fin L, stepHeat h (slabSlicesOf x y x' l.castSucc.castSucc)
             (slabSlicesOf x y x' l.castSucc.succ) ≤ ∏ _l : Fin L, Mh :=
-            Finset.prod_le_prod fun l _ ↦ stepHeat_le hr _ _
+            Finset.prod_le_prod fun l _ ↦ stepHeat_le hA _ _
         _ = Mh ^ L := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     · simp [c, slabSlicesOf, Fin.snoc_castSucc]
   have hG : Measurable fun q : Configuration e' r 1 × (Fin L → Configuration e' r 1) ↦
-      (∏ l, g (q.2 l)) * (Mh ^ L * stepHeat (c q.2) q.1) := by
+      (∏ l, g (q.2 l)) * (Mh ^ L * stepHeat h (c q.2) q.1) := by
     refine (Finset.measurable_prod _ fun l _ ↦ hg.comp ((measurable_pi_apply l).comp
       measurable_snd)).mul (measurable_const.mul ?_)
-    have := (measurable_stepHeat (e' := e') hr).comp ((hc.comp measurable_snd).prodMk
+    have := (measurable_stepHeat (e' := e') hr hh).comp ((hc.comp measurable_snd).prodMk
       measurable_fst)
     exact this
-  calc ∫⁻ x', heatChain g x x'
+  calc ∫⁻ x', heatChain h g x x'
       ≤ ∫⁻ x', ∫⁻ y : Fin L → Configuration e' r 1, (∏ l, g (y l)) *
-          (Mh ^ L * stepHeat (c y) x') :=
+          (Mh ^ L * stepHeat h (c y) x') :=
         lintegral_mono fun x' ↦ lintegral_mono fun y ↦ by gcongr; exact hprod y x'
     _ = ∫⁻ y : Fin L → Configuration e' r 1, ∫⁻ x', (∏ l, g (y l)) *
-          (Mh ^ L * stepHeat (c y) x') :=
+          (Mh ^ L * stepHeat h (c y) x') :=
         lintegral_lintegral_swap hG.aemeasurable
     _ = ∫⁻ y : Fin L → Configuration e' r 1, (∏ l, g (y l)) * (Mh ^ L * S) := by
         refine lintegral_congr fun y ↦ ?_
-        have hm : Measurable fun x' : Configuration e' r 1 ↦ stepHeat (c y) x' :=
-          (measurable_stepHeat (e' := e') hr).comp
+        have hm : Measurable fun x' : Configuration e' r 1 ↦ stepHeat h (c y) x' :=
+          (measurable_stepHeat (e' := e') hr hh).comp
             (f := fun x' : Configuration e' r 1 ↦ (c y, x')) (by fun_prop)
         rw [lintegral_const_mul _ (hm.const_mul _), lintegral_const_mul _ hm,
-          lintegral_stepHeat hr]
+          lintegral_stepHeat hr hh]
     _ = _ := by
         rw [lintegral_mul_const _ (f := fun y : Fin L → Configuration e' r 1 ↦ ∏ l, g (y l))
           (Finset.measurable_prod _ fun l _ ↦ hg.comp (measurable_pi_apply l)), volume_pi,
@@ -316,32 +313,46 @@ variable [Finite J]
 
 /-- **The slab operator of a dominated slab integrand of `L + 1` steps is Hilbert–Schmidt**
 ([LP] `eq:slab-kernel-bound` for slabs of several steps): if
-`‖G(D)_{I' I}‖ ≤ C ω(x) ∏ₗ g(yₗ) ∏ₗ e^{-‖F^el_l‖²/2}` with `C < ∞`, `x` the lower slice, `yₗ` the
-interior slices, `ω` square integrable and `g` integrable, the absolute slab kernel is square
+`‖G(D)_{I' I}‖ ≤ C ω(x) ∏ₗ g(yₗ) ∏ₗ h(F^el_l)` with `C < ∞`, `x` the lower slice, `yₗ` the
+interior slices, `ω` square integrable, `g` integrable and the electric weight `h` integrable
+with bounded fibre density (the Maxwell weight `e^{-‖v‖²/2}`, or a Gaussian `gaussWeight` with
+smaller coefficients for integrands of polynomial growth), the absolute slab kernel is square
 integrable: the step heats are bounded and of finite mass, and the interior slices carry their
 weights. -/
 theorem lintegral_slabAbsKernel_sq_ne_top_of_le_steps (hr : 0 < r)
     {G : SlabData e' r L → Matrix J J ℂ} {C : ℝ≥0∞} (hC : C ≠ ⊤)
     {ω g : Configuration e' r 1 → ℝ≥0∞} (hω : Measurable ω) (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤)
+    (hg : Measurable g) (hgi : ∫⁻ x, g x ≠ ⊤) (hh : Measurable h) {A : ℝ≥0∞} (hAt : A ≠ ⊤)
+    (hA : ∀ c, fibreDensity e' r 1 h c ≤ A) (hhi : ∫⁻ v, h v ≠ ⊤)
+    (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤ C * ω (D.1 0) * (∏ l : Fin L, g (D.1 l.succ.castSucc)) *
+      ∏ l : Fin (L + 1), h (D.2.2 l)) :
+    ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
+  have hvol : (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ ≠ ⊤ := by
+    rw [Measure.pi_univ]
+    exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁]
+  have hMh := ENNReal.mul_ne_top hAt hvol
+  exact lintegral_sq_ne_top_of_le_heat hr hC hω hωi (measurable_heatChain hr hg hh)
+    (ENNReal.mul_ne_top (ENNReal.pow_ne_top hMh) (ENNReal.pow_ne_top hgi))
+    (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top hMh)
+      (ENNReal.mul_ne_top hvol hhi)) (ENNReal.pow_ne_top hgi))
+    (heatChain_le hr hg hA) (lintegral_heatChain_le hr hg hh hA)
+    (slabAbsKernel_le_steps hr hg hh hle)
+
+/-- **The slab operator of a Gaussian-dominated slab integrand of `L + 1` steps is
+Hilbert–Schmidt**: `lintegral_slabAbsKernel_sq_ne_top_of_le_steps` for the Maxwell weight
+`e^{-‖F^el_l‖²/2}` of the electric fields. -/
+theorem lintegral_slabAbsKernel_sq_ne_top_of_le_steps_maxwell (hr : 0 < r)
+    {G : SlabData e' r L → Matrix J J ℂ} {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    {ω g : Configuration e' r 1 → ℝ≥0∞} (hω : Measurable ω) (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤)
     (hg : Measurable g) (hgi : ∫⁻ x, g x ≠ ⊤)
     (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤ C * ω (D.1 0) * (∏ l : Fin L, g (D.1 l.succ.castSucc)) *
       ∏ l : Fin (L + 1), ENNReal.ofReal (Real.exp (-(∑ b, D.2.2 l b ^ 2) / 2))) :
-    ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
-  have hMh : ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-      Fintype.card (CubicalCell Y (Fin n) 1) *
-        (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-      (by rw [Measure.pi_univ]; exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
-  have hS : (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
-      ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) ≠ ⊤ :=
-    ENNReal.mul_ne_top (by
-      rw [Measure.pi_univ]
-      exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
-      (lintegral_ofReal_exp_neg_sum_sq_lt_top (X := Y) (ι := Fin n) (k := 1)).ne
-  exact lintegral_sq_ne_top_of_le_heat hr hC hω hωi (measurable_heatChain hr hg)
-    (ENNReal.mul_ne_top (ENNReal.pow_ne_top hMh) (ENNReal.pow_ne_top hgi))
-    (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top hMh) hS)
-      (ENNReal.pow_ne_top hgi))
-    (heatChain_le hr hg) (lintegral_heatChain_le hr hg) (slabAbsKernel_le_steps hr hg hle)
+    ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ :=
+  lintegral_slabAbsKernel_sq_ne_top_of_le_steps hr hC hω hωi hg hgi
+    (h := fun v ↦ ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)))
+    (ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp ((Finset.measurable_sum _
+      fun b _ ↦ (measurable_pi_apply b).pow_const 2).neg.div_const 2)))
+    (ENNReal.pow_ne_top ENNReal.ofReal_ne_top) (fibreDensity_gaussian_le hr)
+    (lintegral_ofReal_exp_neg_sum_sq_lt_top (X := Y) (ι := Fin n) (k := 1)).ne hle
 
 end AbelianGauge

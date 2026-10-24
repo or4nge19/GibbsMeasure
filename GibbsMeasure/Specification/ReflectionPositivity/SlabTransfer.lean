@@ -27,7 +27,10 @@ pressure of a model whose partition functions are traces of powers.
 * The Hölder inequality with a closing twist ([M] (8.3)) is the operator inequality
   `ContinuousLinearMap.norm_tsum_inner_unitary_mul_prod_ofFn_comp_pow_le`: with the closing trace
   (7.21) and the fold identity (8.2) it reads `|Z_𝕋[G₁ ⋯ G_{2k}]| ≤ ∏ⱼ Z_{𝕋⁰}[fold Gⱼ]^{1/(2k)}`.
-* `norm_pow_prod_le_prod_cellFold` ([LP] Proposition `thm:slab-chessboard`, the iteration;
+* `norm_pow_prod_le_prod_cellMove` ([LP] Proposition `thm:slab-chessboard`, the iteration, for a
+  class of arrays closed under the moves `layerMove` of the layers, with transformations depending
+  on the source and the target layer; the full fold of a cell is `cellMove`), and its case
+  `norm_pow_prod_le_prod_cellFold` ([LP] Proposition `thm:slab-chessboard`, the iteration;
   [M] Theorem 8.7, in any number of directions): on cell arrays, the one-direction comparisons
   `‖Z_a(𝔊)‖^{N_a} ≤ ∏ⱼ ‖Z_{a+1}(R_a^j 𝔊)‖` at the layer copies `R_a^j = layerCopy θ a j` iterate
   to `‖Z_0(𝔊)‖^{N_0 ⋯ N_{d-1}} ≤ ∏_κ ‖Z_d(Fold 𝔊_κ)‖`, the full folds `cellFold θ` of the cell
@@ -74,11 +77,12 @@ integrand (`AbelianGauge.chamberFunctional_halfSlab_eq_integral_trace_sym`,
 `AbelianGauge.reflectIntegrand_chamberSymSlabIntegrand`), and the fold inequality of the chamber
 functional in the time direction is
 `AbelianGauge.norm_chamberFunctional_halfSlab_pow_le_prod_fold`.
-Still owed for [LP] Proposition 4.3 on a rectangular torus `∏ᵢ ℤ/mᵢ`: the layered slab-trace
-representation in every coordinate direction `μ` (the pullback by
-`AbelianGauge.sliceIsometry` with a spin intertwiner of the direction permutation and a spin frame
-diagonalizing `γ_μ`, `AbelianGauge.chamberFunctional_pullbackConfig`), the cross-section
-placement of the cell contents into the half-slab insertions of each direction, and, for cells of
+On a rectangular torus `∏ᵢ ℤ/mᵢ` the iteration is [LP] `eq:slab-chessboard-rectangular` for even
+fermion fields of the open cells of thick slabs in every coordinate direction
+(`AbelianGauge.norm_cellArrayFunctional_pow_le_prod_cellMove`, `Model/AbelianGauge/
+SlabChamberChessboard`): each direction is a time direction through `AbelianGauge.sliceIsometry`
+and the cell contents are placed in the thick slab coordinates of each direction. Still owed for
+[LP] Proposition 4.3 on `∏ᵢ ℤ/mᵢ`: bosonic factors of the cell integrands, and, for cells of
 half-integer width, slabs between coordinate link planes. Owed for [LP] Proposition 4.1
 `thm:slab-operators` (= [M] Theorem 7.17): the mirror spaces `𝓗(c) = L²(Y_c, μ_c)` of the
 diagonal mirror families (cut cells, the photon gluing `eq:slab-photon-gluing`); the
@@ -154,65 +158,90 @@ section CellArray
 
 variable {d : ℕ} {N : Fin d → ℕ} {A : Type*}
 
-/-- **The copy of a layer** of a cell array in the direction `a`: every cell `κ` receives the
-content of the cell of the layer `j` in its column, transformed by `θ a (κ a)` (for slabs: the
-reflection in the even layers, `AbelianGauge.foldLayer`). -/
+/-- **The move of a layer** of a cell array in the direction `a`: every cell `κ` receives the
+content of the cell of the layer `j` in its column, transformed by `θ a j (κ a)` (the copy from the
+layer `j` to the layer `κ a`: for slabs a translation, composed with the reflection on the even
+layers). -/
+def layerMove (θ : (a : Fin d) → Fin (N a) → Fin (N a) → A → A) (a : Fin d) (j : Fin (N a))
+    (G : (∀ a, Fin (N a)) → A) : (∀ a, Fin (N a)) → A :=
+  fun κ ↦ θ a j (κ a) (G (Function.update κ a j))
+
+/-- **The fold of the content of the cell `κ₀`** through a frame: the array whose cell `κ` carries
+`g` moved by `θ 0 (κ₀ 0) (κ 0)`, then by `θ 1 (κ₀ 1) (κ 1)`, and so on ([LP]
+`eq:slab-chessboard-norm`, `Fold_𝕋 G`). -/
+def cellMove (θ : (a : Fin d) → Fin (N a) → Fin (N a) → A → A) (κ₀ : ∀ a, Fin (N a)) (g : A)
+    (κ : ∀ a, Fin (N a)) : A :=
+  Fin.foldl d (fun x a ↦ θ a (κ₀ a) (κ a) x) g
+
+/-- **The copy of a layer** with a transformation depending only on the target layer
+(`layerMove` with `θ a j i = θ a i`). -/
 def layerCopy (θ : (a : Fin d) → Fin (N a) → A → A) (a : Fin d) (j : Fin (N a))
     (G : (∀ a, Fin (N a)) → A) : (∀ a, Fin (N a)) → A :=
-  fun κ ↦ θ a (κ a) (G (Function.update κ a j))
+  layerMove (fun a _ ↦ θ a) a j G
 
-/-- **The fold of a cell content** through a frame: the array whose cell `κ` carries `g`
-transformed by `θ 0 (κ 0)`, then by `θ 1 (κ 1)`, and so on ([LP] `eq:slab-chessboard-norm`,
-`Fold_𝕋 G`). -/
+/-- **The fold of a cell content** with a transformation depending only on the target layer
+(`cellMove` with `θ a j i = θ a i`). -/
 def cellFold (θ : (a : Fin d) → Fin (N a) → A → A) (g : A) (κ : ∀ a, Fin (N a)) : A :=
   Fin.foldl d (fun x a ↦ θ a (κ a) x) g
 
 /-- **The chessboard estimate through the directions of a frame** ([LP] Proposition
-`thm:slab-chessboard`, the iteration; [M] Theorem 8.7): if in each direction `a` the comparison
-`‖Z_a(𝔊)‖^{N_a} ≤ ∏ⱼ ‖Z_{a+1}(R_a^j 𝔊)‖` holds at the copies `R_a^j = layerCopy θ a j` of the
-layers perpendicular to `a` (the Hölder inequality with a closing twist, `Z_{a+1}` the functional
-of the straightened torus), then
+`thm:slab-chessboard`, the iteration; [M] Theorem 8.7), for the arrays of a class `P` closed under
+the moves of the layers: if in each direction `a` the comparison
+`‖Z_a(𝔊)‖^{N_a} ≤ ∏ⱼ ‖Z_{a+1}(R_a^j 𝔊)‖` holds on `P` at the moves `R_a^j = layerMove θ a j` of
+the layers perpendicular to `a` (the Hölder inequality with a closing twist, `Z_{a+1}` the
+functional of the straightened torus), then
 
-`‖Z_0(𝔊)‖^{N_0 ⋯ N_{d-1}} ≤ ∏_κ ‖Z_d(Fold 𝔊_κ)‖`:
+`‖Z_0(𝔊)‖^{N_0 ⋯ N_{d-1}} ≤ ∏_κ ‖Z_d(Fold_κ 𝔊_κ)‖`:
 
-after all directions each array is the full fold `cellFold θ` of the content of one original
+after all directions each array is the full fold `cellMove θ κ` of the content of one original
 cell. -/
-theorem norm_pow_prod_le_prod_cellFold {E : Type*} [SeminormedAddCommGroup E] :
-    ∀ {d : ℕ} {N : Fin d → ℕ} {A : Type*} (θ : (a : Fin d) → Fin (N a) → A → A)
-      (Z : Fin (d + 1) → ((∀ a, Fin (N a)) → A) → E),
-      (∀ a G, ‖Z a.castSucc G‖ ^ N a ≤ ∏ j, ‖Z a.succ (layerCopy θ a j G)‖) →
-      ∀ G : (∀ a, Fin (N a)) → A, ‖Z 0 G‖ ^ ∏ a, N a ≤ ∏ κ, ‖Z (Fin.last d) (cellFold θ (G κ))‖
-  | 0, N, A, θ, Z, _, G => by
+theorem norm_pow_prod_le_prod_cellMove {E : Type*} [SeminormedAddCommGroup E] :
+    ∀ {d : ℕ} {N : Fin d → ℕ} {A : Type*} (θ : (a : Fin d) → Fin (N a) → Fin (N a) → A → A)
+      (P : ((∀ a, Fin (N a)) → A) → Prop) (Z : Fin (d + 1) → ((∀ a, Fin (N a)) → A) → E),
+      (∀ a j G, P G → P (layerMove θ a j G)) →
+      (∀ a G, P G → ‖Z a.castSucc G‖ ^ N a ≤ ∏ j, ‖Z a.succ (layerMove θ a j G)‖) →
+      ∀ G : (∀ a, Fin (N a)) → A, P G →
+        ‖Z 0 G‖ ^ ∏ a, N a ≤ ∏ κ, ‖Z (Fin.last d) (cellMove θ κ (G κ))‖
+  | 0, N, A, θ, P, Z, _, _, G, _ => by
     have : Unique (∀ a : Fin 0, Fin (N a)) := Pi.uniqueOfIsEmpty _
     rw [Fin.prod_univ_zero, pow_one, Fintype.prod_unique]
     refine le_of_eq (congrArg (fun G ↦ ‖Z 0 G‖) (funext fun κ ↦ ?_))
-    rw [cellFold, Fin.foldl_zero, Subsingleton.elim κ default]
-  | d + 1, N, A, θ, Z, hstep, G => by
+    rw [cellMove, Fin.foldl_zero, Subsingleton.elim κ default]
+  | d + 1, N, A, θ, P, Z, hP, hstep, G, hG => by
     -- the arrays of the columns in the direction `0`
     let N' : Fin d → ℕ := fun b ↦ N b.succ
-    let θ' : (b : Fin d) → Fin (N' b) → (Fin (N 0) → A) → Fin (N 0) → A :=
-      fun b i x k ↦ θ b.succ i (x k)
+    let θ' : (b : Fin d) → Fin (N' b) → Fin (N' b) → (Fin (N 0) → A) → Fin (N 0) → A :=
+      fun b j i x k ↦ θ b.succ j i (x k)
     let unc : ((∀ b, Fin (N' b)) → Fin (N 0) → A) → (∀ a, Fin (N a)) → A :=
       fun G' κ ↦ G' (Fin.tail κ) (κ 0)
+    let P' : ((∀ b, Fin (N' b)) → Fin (N 0) → A) → Prop := fun G' ↦ P (unc G')
     let Z' : Fin (d + 1) → ((∀ b, Fin (N' b)) → Fin (N 0) → A) → E :=
       fun b G' ↦ Z b.succ (unc G')
     have hunc (b : Fin d) (j : Fin (N' b)) (G' : (∀ b, Fin (N' b)) → Fin (N 0) → A) :
-        unc (layerCopy θ' b j G') = layerCopy θ b.succ j (unc G') := by
+        unc (layerMove θ' b j G') = layerMove θ b.succ j (unc G') := by
       funext κ
-      simp only [unc, layerCopy, θ', Fin.tail_update_succ,
+      simp only [unc, layerMove, θ', Fin.tail_update_succ,
         Function.update_of_ne (Fin.succ_ne_zero b).symm]
       rfl
-    have hstep' : ∀ b G', ‖Z' b.castSucc G'‖ ^ N' b ≤ ∏ j, ‖Z' b.succ (layerCopy θ' b j G')‖ := by
-      intro b G'
+    have hP' : ∀ b j G', P' G' → P' (layerMove θ' b j G') := fun b j G' h ↦ by
+      simp only [P', hunc]
+      exact hP b.succ j _ h
+    have hstep' : ∀ b G', P' G' →
+        ‖Z' b.castSucc G'‖ ^ N' b ≤ ∏ j, ‖Z' b.succ (layerMove θ' b j G')‖ := by
+      intro b G' h
       simp only [Z', hunc]
       rw [Fin.succ_castSucc]
-      exact hstep b.succ (unc G')
-    -- the copies of the layers in the direction `0`, as arrays of columns
+      exact hstep b.succ (unc G') h
+    -- the moves of the layers in the direction `0`, as arrays of columns
     let C : Fin (N 0) → (∀ b, Fin (N' b)) → Fin (N 0) → A :=
-      fun j κ' k ↦ layerCopy θ 0 j G (Fin.cons k κ')
-    have hC (j : Fin (N 0)) : unc (C j) = layerCopy θ 0 j G := by
+      fun j κ' k ↦ layerMove θ 0 j G (Fin.cons k κ')
+    have hC (j : Fin (N 0)) : unc (C j) = layerMove θ 0 j G := by
       funext κ
       simp only [unc, C, Fin.cons_self_tail]
+    have hPC (j : Fin (N 0)) : P' (C j) := by
+      change P (unc (C j))
+      rw [hC]
+      exact hP 0 j G hG
     have hpi : ∀ {n : ℕ} (f : Fin n → A → A) (x : Fin (N 0) → A) (k : Fin (N 0)),
         Fin.foldl n (fun y a c ↦ f a (y c)) x k = Fin.foldl n (fun y a ↦ f a y) (x k) := by
       intro n
@@ -220,23 +249,33 @@ theorem norm_pow_prod_le_prod_cellFold {E : Type*} [SeminormedAddCommGroup E] :
       | zero => simp
       | succ n ih => intro f x k; simp only [Fin.foldl_succ_last, ih fun a ↦ f a.castSucc]
     have hfold (j : Fin (N 0)) (κ' : ∀ b, Fin (N' b)) :
-        unc (cellFold θ' (C j κ')) = cellFold θ (G (Fin.cons j κ')) := by
+        unc (cellMove θ' κ' (C j κ')) = cellMove θ (Fin.cons j κ') (G (Fin.cons j κ')) := by
       funext κ
-      simp only [unc, cellFold, θ', C, layerCopy, hpi, Fin.update_cons_zero, Fin.foldl_succ]
+      simp only [unc, cellMove, θ', C, layerMove, hpi, Fin.update_cons_zero, Fin.foldl_succ]
       rfl
-    have hih (j : Fin (N 0)) := norm_pow_prod_le_prod_cellFold θ' Z' hstep' (C j)
+    have hih (j : Fin (N 0)) := norm_pow_prod_le_prod_cellMove θ' P' Z' hP' hstep' (C j) (hPC j)
     simp only [Z', hC, hfold, Fin.succ_zero_eq_one, Fin.succ_last] at hih
     calc ‖Z 0 G‖ ^ ∏ a, N a = (‖Z 0 G‖ ^ N 0) ^ ∏ b, N' b := by
           rw [Fin.prod_univ_succ, pow_mul]
-      _ ≤ (∏ j, ‖Z 1 (layerCopy θ 0 j G)‖) ^ ∏ b, N' b :=
-          pow_le_pow_left₀ (pow_nonneg (norm_nonneg _) _) (hstep 0 G) _
-      _ = ∏ j, ‖Z 1 (layerCopy θ 0 j G)‖ ^ ∏ b, N' b := (Finset.prod_pow _ _ _).symm
+      _ ≤ (∏ j, ‖Z 1 (layerMove θ 0 j G)‖) ^ ∏ b, N' b :=
+          pow_le_pow_left₀ (pow_nonneg (norm_nonneg _) _) (hstep 0 G hG) _
+      _ = ∏ j, ‖Z 1 (layerMove θ 0 j G)‖ ^ ∏ b, N' b := (Finset.prod_pow _ _ _).symm
       _ ≤ ∏ j, ∏ κ' : ∀ b, Fin (N' b), ‖Z (Fin.last (d + 1))
-            (cellFold θ (G (Fin.cons j κ')))‖ :=
+            (cellMove θ (Fin.cons j κ') (G (Fin.cons j κ')))‖ :=
           Finset.prod_le_prod₀ (fun j _ ↦ pow_nonneg (norm_nonneg _) _) fun j _ ↦ hih j
-      _ = ∏ κ, ‖Z (Fin.last (d + 1)) (cellFold θ (G κ))‖ := by
+      _ = ∏ κ, ‖Z (Fin.last (d + 1)) (cellMove θ κ (G κ))‖ := by
           rw [← Fintype.prod_prod_type']
           exact Fintype.prod_equiv (Fin.consEquiv fun a ↦ Fin (N a)) _ _ fun _ ↦ rfl
+
+/-- **The chessboard estimate through the directions of a frame** with transformations depending
+only on the target layer (`norm_pow_prod_le_prod_cellMove` for all arrays). -/
+theorem norm_pow_prod_le_prod_cellFold {E : Type*} [SeminormedAddCommGroup E]
+    (θ : (a : Fin d) → Fin (N a) → A → A) (Z : Fin (d + 1) → ((∀ a, Fin (N a)) → A) → E)
+    (hstep : ∀ a G, ‖Z a.castSucc G‖ ^ N a ≤ ∏ j, ‖Z a.succ (layerCopy θ a j G)‖)
+    (G : (∀ a, Fin (N a)) → A) :
+    ‖Z 0 G‖ ^ ∏ a, N a ≤ ∏ κ, ‖Z (Fin.last d) (cellFold θ (G κ))‖ :=
+  norm_pow_prod_le_prod_cellMove (fun a _ ↦ θ a) (fun _ ↦ True) Z (fun _ _ _ _ ↦ trivial)
+    (fun a G _ ↦ hstep a G) G trivial
 
 /-- **The chessboard estimate on a rectangular torus** ([LP] `eq:slab-chessboard-rectangular`,
 in the power form): every straightening leaves a rectangular torus unchanged, so one functional
