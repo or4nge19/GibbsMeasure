@@ -26,8 +26,9 @@ blocks of their own size (`Multiscale.layer_eq_of_blockCorner_eq`).
 **The sets `Λ_j`** ((1.5), `levelSites`). The sites of the torus of level `i` whose block (of side
 `L^{k - i}`) lies in `Ω` at layer exactly `k - i`, i.e.
 `Λ_{k - i} = Ω_{k-i}^{(k-i)} ∖ Ω_{k-i+1}^{(k-i)}`; `towerIndex` maps a fine site to its site of
-level `i`. The decomposition (1.6), `Ω₀ = ⋃_j B^j(Λ_j)`: a fine site is in `Ω 0` iff its site of
-level `k - j(x)` is in `Λ_{j(x)}`, and the blocks of the `Λ_j` are disjoint
+level `i`, and the levels nest (`LargeField.towerIndex_towerIndex`). The decomposition (1.6),
+`Ω₀ = ⋃_j B^j(Λ_j)`: a fine site is in `Ω 0` iff its site of level `k - j(x)` is in `Λ_{j(x)}`,
+and the blocks of the `Λ_j` are disjoint
 (`mem_levelSites_towerIndex_iff`, `mem_domain_zero_iff`, `eq_of_towerIndex_mem_levelSites`).
 
 **The retained bonds** ((1.12)–(1.13), `retainedBonds`). At level `i`, the bonds of the torus of
@@ -92,6 +93,20 @@ theorem towerIndex_self {L N k : ℕ} [NeZero L] [NeZero N] (x : ι → ZMod (to
     towerIndex L N k k x = x := by
   funext μ
   simp [towerIndex]
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- **The levels of the tower are nested** (RS8 (5.6)): the site of level `i` of a fine site is
+the site of level `i` of its site of level `j`, for `i ≤ j ≤ k`. -/
+theorem LargeField.towerIndex_towerIndex {L N k i j : ℕ} [NeZero L] [NeZero N] (hij : i ≤ j)
+    (hjk : j ≤ k) (x : ι → ZMod (towerSize L N k)) :
+    towerIndex L N j i (towerIndex L N k j x) = towerIndex L N k i x := by
+  funext μ
+  have h := val_towerIndex (L := L) (N := N) hjk x μ
+  change (((towerIndex L N k j x μ).val / L ^ (j - i) : ℕ) : ZMod (towerSize L N i)) =
+    (((x μ).val / L ^ (k - i) : ℕ) : ZMod (towerSize L N i))
+  rw [h, Nat.div_div_eq_div_mul, ← pow_add]
+  congr 3
+  omega
 
 end TowerIndex
 
