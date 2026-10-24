@@ -436,6 +436,13 @@ section Split
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] (n : Type*) [Fintype n] [DecidableEq n]
   (L N : ℕ) [NeZero L] [NeZero N]
 
+omit [Fintype ι] [DecidableEq n] in
+/-- The Borel structure of the `𝔰𝔲(n)`-valued fields of a torus (registered explicitly: the
+search through the metric topology of the product does not find it). -/
+instance instBorelSpaceLieFields [Finite ι] {M : ℕ} [NeZero M] :
+    BorelSpace (LatticeLink (ι → ZMod M) ι → Matrix.tracelessSelfAdjoint n) :=
+  Pi.borelSpace
+
 /-- **The free fields** `ker Q`, the fibre coordinates of the chart. -/
 noncomputable abbrev freeFields :
     Submodule ℝ (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
