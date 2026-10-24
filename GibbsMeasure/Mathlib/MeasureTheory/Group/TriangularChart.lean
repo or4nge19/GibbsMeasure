@@ -119,13 +119,14 @@ omit [Fintype C] in
 /-- **The constrained kernel of a triangular average has full mass on every fibre**: at every
 coarse field `V`, the kernel `λ.map (Θ (V, ·))` gives the exact fibre `M⁻¹{V}` the mass
 `λ(univ)`. -/
-theorem fibreKernel_triangularChart_apply_preimage_singleton [MeasurableSingletonClass G]
-    {A B : C → (Fr → G) → G} (hA : ∀ c, Measurable (A c)) (hB : ∀ c, Measurable (B c))
+theorem fibreKernel_triangularChart_apply_preimage_singleton [Countable C]
+    [MeasurableSingletonClass G] {A B : C → (Fr → G) → G} (hA : ∀ c, Measurable (A c)) (hB : ∀ c, Measurable (B c))
     (lam : Measure (Fr → G)) [SFinite lam] (V : C → G) :
     Measure.fibreKernel (triangularChart A B) lam V (triangularAverage A B ⁻¹' {V}) =
       lam univ :=
   Measure.fibreKernel_apply_preimage_singleton (measurable_triangularChart hA hB) lam
-    (measurable_triangularAverage hA hB) (fun V f ↦ triangularAverage_triangularChart A B (V, f)) V
+    (measurable_triangularAverage hA hB)
+    (fun V f ↦ triangularAverage_triangularChart A B (V, f)) V
 
 /-- **Constrained integrals of a triangular average over the common skeleton**: for the product
 measure `ν^C ⊗ λ` of the fine fields, `∫ h = ∫ ν^C(dV) ∫ λ(df) h(Θ(V, f))`. -/
