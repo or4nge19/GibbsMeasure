@@ -394,46 +394,50 @@ end OddCover
 
 /-! ### Site supports of the native indices -/
 
-/-- **The site support of a native index** of the torus `(ℤ/n)^ι`: the photon sites it meets.
-The primitive kernels of [CV1, §4.2] decay in the distance of the supports of their row and
-column indices. -/
-class SiteSupport (I : Type*) (ι : outParam Type*) (n : outParam ℕ) where
+/-- **The site support of a native index**: the photon sites (of a torus `(ℤ/n)^ι` or of the
+covering lattice `ℤ^ι`) it meets. The primitive kernels of [CV1, §4.2] decay in the distance of
+the supports of their row and column indices, and the common lifts of [CV1, Proposition 5.1] are
+the indices supported in a comparison neighbourhood. -/
+class SiteSupport (I : Type*) (X : outParam Type*) where
   /-- The photon sites of the index. -/
-  siteSupport : I → Finset (ι → ZMod n)
+  siteSupport : I → Finset X
 
 export SiteSupport (siteSupport)
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ}
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq R]
 
 /-- A photon site is its own support. -/
-instance : SiteSupport (ι → ZMod n) ι n := ⟨fun x ↦ {x}⟩
+instance : SiteSupport (ι → R) (ι → R) := ⟨fun x ↦ {x}⟩
 
 /-- A link meets its two endpoints. -/
-instance : SiteSupport (LatticeGauge.LatticeLink (ι → ZMod n) ι) ι n :=
+instance [AddMonoidWithOne R] : SiteSupport (LatticeGauge.LatticeLink (ι → R) ι) (ι → R) :=
   ⟨fun l ↦ {l.site, l.site + Pi.single l.dir 1}⟩
 
 /-- A chamber index `((x, g), α)` sits at its photon site `x`. -/
-instance {s : Type*} : SiteSupport (((ι → ZMod n) × SignedPerm ι) × s) ι n :=
+instance {s : Type*} : SiteSupport (((ι → R) × SignedPerm ι) × s) (ι → R) :=
   ⟨fun a ↦ {a.1.1}⟩
 
-theorem siteSupport_link (l : LatticeGauge.LatticeLink (ι → ZMod n) ι) :
+theorem siteSupport_link [AddMonoidWithOne R] (l : LatticeGauge.LatticeLink (ι → R) ι) :
     siteSupport l = {l.site, l.site + Pi.single l.dir 1} :=
   rfl
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem siteSupport_chamber {s : Type*} (a : ((ι → ZMod n) × SignedPerm ι) × s) :
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+theorem siteSupport_chamber {s : Type*} (a : ((ι → R) × SignedPerm ι) × s) :
     siteSupport a = {a.1.1} :=
   rfl
 
+variable {n : ℕ}
+
 /-- The distance `d(t, t')` of two indices: the sup-norm distance of their site supports. -/
-def indexDist {I K : Type*} [SiteSupport I ι n] [SiteSupport K ι n] (i : I) (k : K) : ℕ :=
+def indexDist {I K : Type*} [SiteSupport I (ι → ZMod n)] [SiteSupport K (ι → ZMod n)] (i : I)
+    (k : K) : ℕ :=
   setTorusSupDist (siteSupport i) (siteSupport k)
 
 /-- **A primitive kernel** ([CV1, §4.2]): `‖O(t, t')‖ ≤ C e^{-γ d(t, t')}` for the distance of the
 site supports of the native row and column indices. A parameter family `O(s, A)` is primitive
 when every `O(s, A)` is, with common constants. -/
-def IsPrimitiveKernel {I K R : Type*} [SiteSupport I ι n] [SiteSupport K ι n] [Norm R]
-    (O : Matrix I K R) (C γ : ℝ) : Prop :=
+def IsPrimitiveKernel {I K 𝕜 : Type*} [SiteSupport I (ι → ZMod n)]
+    [SiteSupport K (ι → ZMod n)] [Norm 𝕜] (O : Matrix I K 𝕜) (C γ : ℝ) : Prop :=
   ∀ i k, ‖O i k‖ ≤ C * Real.exp (-γ * indexDist i k)
 
 theorem torusSupDist_add_single_le [NeZero n] (x : ι → ZMod n) (μ : ι) :
