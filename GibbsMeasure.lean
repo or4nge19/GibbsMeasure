@@ -1245,3 +1245,6 @@ public import GibbsMeasure.Model.AbelianGauge.SlabChamberCubic
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberThick
 public import GibbsMeasure.Model.AbelianGauge.SlabChamberThickFold
 public import GibbsMeasure.Model.AbelianGauge.SlabKernelSteps
+public import GibbsMeasure.Mathlib.Analysis.Matrix.FromBlocks
+public import GibbsMeasure.Model.LatticeGauge.GradientBound
+public import GibbsMeasure.Model.LatticeGauge.WeightedHessian
