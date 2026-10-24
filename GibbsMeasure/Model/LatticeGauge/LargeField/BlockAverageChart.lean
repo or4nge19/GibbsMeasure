@@ -401,6 +401,15 @@ theorem chartDeriv_injective (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
 theorem chartMap_zero (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) : chartMap n L N o 0 = 0 := by
   simp [chartMap, chartRel_zero ho ho']
 
+/-- **Off the axial bonds the chart map is the relative coordinate.** -/
+theorem chartMap_apply_of_not_mem
+    (X : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n)
+    {l : LatticeLink (ι → ZMod (L * N)) ι} (hl : l ∉ Set.range (axialBondLink L N)) :
+    chartMap n L N o X l = lieProj n _ (chartRel n L N o (lieIncl n _ X)) l := by
+  rw [chartMap, Pi.add_apply, lieH_apply_eq_zero _ hl, add_zero, lieFreeProj, sub_apply,
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.comp_apply, Pi.sub_apply,
+    lieH_apply_eq_zero _ hl, sub_zero]
+
 end Chart
 
 /-! ### Reality near the flat field and the fibre relation -/
@@ -449,6 +458,123 @@ theorem eventually_blockAverage_expI :
   rw [expI_comp_eq_specialUnitaryField, expI_comp_eq_specialUnitaryField]
   exact hM (fieldStar_lieIncl X) (lieIncl_mem_tracelessFields X) _ (fieldStar_lieIncl _)
     (lieIncl_mem_tracelessFields _) hre.symm
+
+/-- The local logarithm near `1` commutes with `⋆`, takes inverses to opposites, takes
+determinant-one matrices to traceless ones and inverts `exp`. -/
+theorem exists_ball_localLog_matrix : ∃ ρ > 0, ∀ a : Matrix n n ℂ, ‖a - 1‖ < ρ →
+    (NormedSpace.localLog ℂ (Matrix n n ℂ) (star a) =
+        star (NormedSpace.localLog ℂ (Matrix n n ℂ) a) ∧
+      ∀ u : (Matrix n n ℂ)ˣ, (u : Matrix n n ℂ) = a →
+        NormedSpace.localLog ℂ (Matrix n n ℂ) ((u⁻¹ : (Matrix n n ℂ)ˣ) : Matrix n n ℂ) =
+          -NormedSpace.localLog ℂ (Matrix n n ℂ) a) ∧
+    (a.det = 1 → (NormedSpace.localLog ℂ (Matrix n n ℂ) a).trace = 0) ∧
+    NormedSpace.exp (NormedSpace.localLog ℂ (Matrix n n ℂ) a) = a := by
+  have h := ((NormedSpace.eventually_localLog_star ℂ (Matrix n n ℂ)).and
+    (NormedSpace.eventually_localLog_inv ℂ (Matrix n n ℂ))).and
+    (eventually_trace_localLog_eq_zero.and (NormedSpace.localLog_spec ℂ (Matrix n n ℂ)).2.2.2.2)
+  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 h
+  exact ⟨ρ, hρ, fun a ha ↦ hball (by rwa [dist_eq_norm])⟩
+
+/-- **The relative coordinate near the flat field**: for `X` near `0`, `rel(X)` is Hermitian and
+traceless, and `exp (i rel(X)) = exp (i X) exp (-i Z(b(X)))` linkwise. -/
+theorem eventually_chartRel_spec {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+    ∀ᶠ X in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n),
+      lieIncl n _ (lieProj n _ (chartRel n L N o (lieIncl n _ X))) =
+        chartRel n L N o (lieIncl n _ X) ∧
+      ∀ l, NormedSpace.exp (I • chartRel n L N o (lieIncl n _ X) l) =
+        NormedSpace.exp (I • (X l : Matrix n n ℂ)) *
+          NormedSpace.exp (I • -chartBackground n L N o (coarseLogC L N (lieIncl n _ X)) l) := by
+  let +nondep : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ _
+  obtain ⟨ρ, hρ, hlog⟩ := exists_ball_localLog_matrix (n := n)
+  have hψ := isSpecialUnitaryBackgroundFieldChart_specialUnitaryBackgroundField (n := n)
+    (L := L) (N := N) ho ho'
+  -- the coarse field and the background tend to `0`
+  have hC : ContinuousAt (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+      Matrix.tracelessSelfAdjoint n ↦ coarseLogC (A := Matrix n n ℂ) L N (lieIncl n _ X)) 0 :=
+    analyticAt_coarseLogC_zero.continuousAt.comp_of_eq (lieIncl n _).continuous.continuousAt
+      (map_zero _)
+  have hC0 : coarseLogC (A := Matrix n n ℂ) (ι := ι) L N (lieIncl n _ 0) = 0 := by
+    rw [map_zero, coarseLogC_zero]
+  have hB : ContinuousAt (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+      Matrix.tracelessSelfAdjoint n ↦ chartBackground n L N o
+        (coarseLogC L N (lieIncl n _ X))) 0 :=
+    (analyticAt_chartBackground ho ho').continuousAt.comp_of_eq hC hC0
+  have hB0 : chartBackground n L N o (coarseLogC L N (lieIncl n _
+      (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n))) = 0 := by
+    rw [hC0, chartBackground_zero ho ho']
+  -- the products `exp (i X) exp (-i Z)` are near `1`
+  have hP : ∀ᶠ X in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n),
+      ∀ l, ‖NormedSpace.exp (I • (X l : Matrix n n ℂ)) *
+        NormedSpace.exp (I • -chartBackground n L N o (coarseLogC L N (lieIncl n _ X)) l) -
+          1‖ < ρ := by
+    refine Filter.eventually_all.2 fun l ↦ ?_
+    have h1 : Tendsto (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+        Matrix.tracelessSelfAdjoint n ↦ NormedSpace.exp (I • (X l : Matrix n n ℂ)) *
+          NormedSpace.exp (I • -chartBackground n L N o (coarseLogC L N (lieIncl n _ X)) l))
+        (𝓝 0) (𝓝 1) := by
+      have hx : Tendsto (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+          Matrix.tracelessSelfAdjoint n ↦ (X l : Matrix n n ℂ)) (𝓝 0) (𝓝 0) :=
+        (continuous_subtype_val.comp (continuous_apply l)).tendsto' _ _ (by simp)
+      have hz : Tendsto (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+          Matrix.tracelessSelfAdjoint n ↦
+            -chartBackground n L N o (coarseLogC L N (lieIncl n _ X)) l) (𝓝 0) (𝓝 0) := by
+        have h : ContinuousAt (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+            Matrix.tracelessSelfAdjoint n ↦
+              -chartBackground n L N o (coarseLogC L N (lieIncl n _ X)) l) 0 :=
+          ((continuous_apply l).continuousAt.comp hB).neg
+        have h0 : -chartBackground n L N o (coarseLogC L N (lieIncl n _
+            (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n))) l = 0 := by
+          rw [hB0]
+          simp
+        exact h0 ▸ h.tendsto
+      have := ((NormedSpace.exp_continuous.tendsto _).comp (hx.const_smul I)).mul
+        ((NormedSpace.exp_continuous.tendsto _).comp (hz.const_smul I))
+      simpa using this
+    exact (h1.sub_const 1).norm.eventually (gt_mem_nhds (by simpa using hρ))
+  -- the background is Hermitian
+  have hb : Tendsto (fun X : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n ↦
+      tracelessProj n _ (coarseLogC (A := Matrix n n ℂ) L N (lieIncl n _ X))) (𝓝 0) (𝓝 0) := by
+    have h : ContinuousAt (fun X : LatticeLink (ι → ZMod (L * N)) ι →
+        Matrix.tracelessSelfAdjoint n ↦
+          tracelessProj n _ (coarseLogC (A := Matrix n n ℂ) L N (lieIncl n _ X))) 0 :=
+      (tracelessProj n (LatticeLink (ι → ZMod N) ι)).continuous.continuousAt.comp hC
+    have h0 : tracelessProj n _ (coarseLogC (A := Matrix n n ℂ) L N (lieIncl n _
+        (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n))) = 0 := by
+      rw [hC0, map_zero]
+    exact h0 ▸ h.tendsto
+  filter_upwards [hP, eventually_lieIncl_lieProj_coarseLogC,
+    hb.eventually hψ.eventually_tracelessAxialStar] with X hPX hre hstar
+  set c := coarseLogC (A := Matrix n n ℂ) (ι := ι) L N (lieIncl n _ X) with hc_def
+  have hcmem : c ∈ tracelessFields n _ := by
+    rw [← hre]
+    exact lieIncl_mem_tracelessFields _
+  have hcstar : fieldStar c = c := by
+    rw [← hre]
+    exact fieldStar_lieIncl _
+  have hbstar : tracelessStar n _ (tracelessProj n _ c) = tracelessProj n _ c := by
+    rw [tracelessProj_of_mem hcmem]
+    exact Subtype.ext hcstar
+  have hZstar : fieldStar (chartBackground n L N o c) = chartBackground n L N o c :=
+    congrArg Subtype.val (hstar hbstar).1
+  have hZ0 : fieldStar (-chartBackground n L N o c) = -chartBackground n L N o c := by
+    rw [map_neg, hZstar]
+  have hZtr : -chartBackground n L N o c ∈ tracelessFields n _ :=
+    neg_mem (coe_mem_tracelessFields o _)
+  have hXstar : ∀ l, star (lieIncl n _ X l) = lieIncl n _ X l := fun l ↦
+    congrFun (fieldStar_lieIncl X) l
+  have hrelStar : fieldStar (chartRel n L N o (lieIncl n _ X)) =
+      chartRel n L N o (lieIncl n _ X) := by
+    have h := mulChart_fieldStar (fun a ha ↦ (hlog a ha).1) hZ0 hPX
+      (fun l ↦ by rw [show star ((X l : Matrix n n ℂ)) = X l from (X l).2.1]; exact hPX l)
+    have hfs : fieldStar (fun l ↦ (X l : Matrix n n ℂ)) = fun l ↦ (X l : Matrix n n ℂ) :=
+      fieldStar_lieIncl X
+    rw [hfs] at h
+    exact h.symm
+  have hrelTr : chartRel n L N o (lieIncl n _ X) ∈ tracelessFields n _ :=
+    mulChart_mem_tracelessFields (fun a ha ↦ (hlog a ha).2.1) hZtr
+      (lieIncl_mem_tracelessFields X) hPX
+  exact ⟨lieIncl_lieProj hrelStar hrelTr, fun l ↦ exp_I_smul_mulChart (hlog _ (hPX l)).2.2⟩
+
 
 end Reality
 
