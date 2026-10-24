@@ -705,6 +705,137 @@ theorem exists_lowestPlane_next (hr : 0 < r)
     mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜
       (slabLinks H μ lo (ℓ + 2))).subtype y)) - z‖) h1)).trans (hstep.trans (le_of_eq hErr.symm))
 
+/-- **One highest-plane elimination between slabs** ([LP1, §8.3]): an integrand over the planes
+`lo, …, lo + ℓ + 2` with coefficients in the links of that slab is, in every tilted law and up to
+the accumulated outer error of finitely many outer polynomials, an integrand over the planes
+`lo, …, lo + ℓ + 1` with coefficients in the links of that slab (`ℓ + 4 ≤ N`). -/
+theorem exists_highestPlane_next (hr : 0 < r)
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) {N : ℕ} (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (v μ : ZMod N)) (lo : ZMod N) (ℓ : ℕ) (hℓN : ℓ + 4 ≤ N)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 →
+        linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+      ((fun q ↦ ι (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+        (Pi.basisFun (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+          (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        H (ofLex q).1.1.1 ∈ slabPlanes lo (ℓ + 2)})) :
+    ∃ y' : ExteriorAlgebra (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1)))
+        (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 →
+          linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1))),
+      y' ∈ Algebra.adjoin (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1)))
+        ((fun q ↦ ι (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1)))
+          (Pi.basisFun (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1)))
+            (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          H (ofLex q).1.1.1 ∈ slabPlanes lo (ℓ + 1)}) ∧
+      ∃ L, ∀ (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) (t : ℝ), 0 ≤ t →
+        ∀ B, AprioriBound p γ w ρ M τ r cV t B L →
+          ‖tiltedValue p γ w ρ M τ r cV t (fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+              (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2))).subtype y)) -
+            tiltedValue p γ w ρ M τ r cV t (fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+              (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1))).subtype y'))‖ ≤
+            outerError p r cV t B L := by
+  classical
+  have hN0 : NeZero N := ⟨by omega⟩
+  have h2 : (2 : ZMod N) ≠ 0 := by
+    rw [ne_eq, show (2 : ZMod N) = ((2 : ℕ) : ZMod N) by norm_cast, ZMod.natCast_eq_zero_iff]
+    intro h
+    have := Nat.le_of_dvd (by omega) h
+    omega
+  have hH0 : H (p (Pi.single μ 1)) = 1 := by rw [hH]; simp
+  have hHs : ∀ ν, ν ≠ μ → H (p (Pi.single ν 1)) = 0 := fun ν hν ↦ by
+    rw [hH, Pi.single_apply, ite_eq_right hν.symm]
+    simp
+  refine (⟨_, rfl⟩ : ∃ j : ZMod N, j = lo + ((ℓ + 2 : ℕ) : ZMod N)).elim fun j hj ↦ ?_
+  have hj1 : j - 1 = lo + ((ℓ + 1 : ℕ) : ZMod N) := by rw [hj]; push_cast; ring
+  have hj2 : j - 2 = lo + (ℓ : ZMod N) := by rw [hj]; push_cast; ring
+  have hjW : j ∈ slabPlanes lo (ℓ + 2) := ⟨ℓ + 2, le_rfl, hj⟩
+  have hj1W : j - 1 ∈ slabPlanes lo (ℓ + 2) := ⟨ℓ + 1, by omega, hj1⟩
+  have hΛ : ∀ x ν, H x = j → ν ≠ μ → linkEquiv (x, ν) ∈ slabLinks H μ lo (ℓ + 2) :=
+    fun x ν hx hν ↦ linkEquiv_mem_slabLinks.2 ⟨ℓ + 2, le_rfl, hx.trans hj, fun _ ↦ hν⟩
+  have hΛ' : ∀ x, H x = j - 1 → linkEquiv (x, μ) ∈ slabLinks H μ lo (ℓ + 2) :=
+    fun x hx ↦ linkEquiv_mem_slabLinks.2 ⟨ℓ + 1, by omega, hx.trans hj1, fun h ↦ by omega⟩
+  have hΛ'' : ∀ x, H x = j → linkEquiv (x, μ) ∉ slabLinks H μ lo (ℓ + 2) := by
+    intro x hx hm
+    obtain ⟨i, hi, hxi, htop⟩ := linkEquiv_mem_slabLinks.1 hm
+    have := natCast_add_inj (by omega) (by omega) (hxi.symm.trans (hx.trans hj))
+    exact htop this rfl
+  refine (exists_highestPlane_step p γ w ρ M τ hr h𝒜 hγ hw hρ hn (by omega) H μ hH
+    (slabPlanes lo (ℓ + 2)) j hjW hj1W (slabLinks H μ lo (ℓ + 2)) hΛ hΛ' hΛ'' hy).elim
+    fun m h ↦ h.elim fun k h ↦ h.elim fun κ h ↦ h.elim fun Ψ h ↦ ?_
+  have hκ' (a : Fin m) : κ a ∈ supportedIn (slabLinks H μ lo (ℓ + 1)) := fun b hb ↦
+    h.2.2.2.1 a b fun hb' ↦ hb (by
+      have hm := (Finset.mem_filter.1 hb').2
+      exact ⟨ℓ + 1, le_rfl, hm.1.trans hj1, fun _ ↦ hm.2⟩)
+  have hkκ' (a : Fin m) : k a + codiff (fun μ ↦ p (Pi.single μ 1)) 1
+      (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (κ a)) ∈
+        supportedIn (slabLinks H μ lo (ℓ + 1)) := by
+    intro b hb
+    obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective b
+    rw [Pi.add_apply]
+    by_cases hc : H x = j ∨ H x = j - 1 ∧ ν = μ
+    · exact h.2.2.1 a x ν hc
+    push Not at hc
+    by_cases h1 : H x = j - 1
+    · exact absurd (linkEquiv_mem_slabLinks.2 ⟨ℓ + 1, le_rfl, h1.trans hj1,
+        fun _ ↦ hc.2 h1⟩) hb
+    by_cases h2' : H x = j - 2
+    · exact absurd (linkEquiv_mem_slabLinks.2 ⟨ℓ, by omega, h2'.trans hj2,
+        fun h ↦ by omega⟩) hb
+    have hk0 : k a (linkEquiv (x, ν)) = 0 := h.1 a _ fun hm ↦ hb (by
+      obtain ⟨i, hi, hxi, -⟩ := linkEquiv_mem_slabLinks.1 hm
+      refine linkEquiv_mem_slabLinks.2 ⟨i, ?_, hxi, fun hi' ↦ ?_⟩
+      · by_contra hi'
+        exact hc.1 (hxi.trans (by rw [show i = ℓ + 2 by omega, hj]))
+      · exact absurd (hxi.trans (by rw [hi', ← hj1])) h1)
+    rw [hk0, zero_add, h.2.2.2.2.1 a]
+    exact codiff_coboundary_planeShiftDown_eq_zero (e := fun ν ↦ p (Pi.single ν 1)) (μ₀ := μ)
+      hH0 hHs hc.1 h1 h2' ν
+  have hQ (a : Fin m) : {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+      H (ofLex q).1.1.1 ∈ slabPlanes lo (ℓ + 2) ∧ H (ofLex q).1.1.1 ≠ j} ∪
+        {q | κ a (bondLink p (ofLex q).1.1) ≠ 0} ⊆
+      {q | H (ofLex q).1.1.1 ∈ slabPlanes lo (ℓ + 1)} := by
+    rintro q (⟨⟨i, hi, hqi⟩, hne⟩ | hq)
+    · refine ⟨i, ?_, hqi⟩
+      by_contra hi'
+      exact hne (hqi.trans (by rw [show i = ℓ + 2 by omega, hj]))
+    · have hb : bondLink p (ofLex q).1.1 ∈ planeLinks H μ (j - 1) := by
+        by_contra hb
+        exact hq (h.2.2.2.1 a _ hb)
+      exact ⟨ℓ + 1, le_rfl, (height_of_bondLink_mem_planeLinks p hH hb).trans hj1⟩
+  have hlift (a : Fin m) := (exists_lift_outerPolynomial p γ w ρ τ h𝒜
+    (slabLinks H μ lo (ℓ + 1)) hr.ne' (k a) (κ a) (h.2.1 a) (hkκ' a) (hκ' a))
+  refine ⟨∑ a, Classical.choose (hlift a), Subalgebra.sum_mem _ fun a _ ↦
+    Algebra.adjoin_mono (Set.image_mono (hQ a)) (Classical.choose_spec (hlift a)).1,
+    List.ofFn fun a ↦ (outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a)),
+      intShift r (κ a)), fun cV t ht B hB ↦ ?_⟩
+  have hstep := h.2.2.2.2.2 cV ht (fun a ↦ B (outerPolynomial p γ w ρ τ (k a) (Ψ a)
+    (intShift r (κ a)))) fun a β hβ ↦ hB _ (List.mem_ofFn.2 ⟨a, rfl⟩) β hβ
+  have heval : (fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+      (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 1))).subtype
+        (∑ a, Classical.choose (hlift a)))) =
+      fun c ↦ ∑ a, outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a)) c := by
+    funext c
+    rw [map_sum, map_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ (Classical.choose_spec (hlift a)).2 c
+  have hErr : outerError p r cV t B (List.ofFn fun a ↦ (outerPolynomial p γ w ρ τ (k a) (Ψ a)
+      (intShift r (κ a)), intShift r (κ a))) =
+      ∑ a, (Real.exp (t * l1Norm (shift (fun β ↦ RandomField.pairing β
+        (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (intShift r (κ a)))) cV - cV)) - 1) *
+          B (outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a))) := by
+    rw [outerError, List.map_ofFn, List.sum_ofFn]
+    rfl
+  have h1 := (congrArg (tiltedValue p γ w ρ M τ r cV t) heval).trans
+    (tiltedValue_sum_outerPolynomial p γ w ρ M τ r hr cV t k Ψ fun a ↦ intShift r (κ a))
+  refine (le_of_eq (congrArg (fun z ↦ ‖tiltedValue p γ w ρ M τ r cV t (fun c ↦
+    mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜
+      (slabLinks H μ lo (ℓ + 2))).subtype y)) - z‖) h1)).trans (hstep.trans (le_of_eq hErr.symm))
+
 end Steps
 
 end AbelianGauge
