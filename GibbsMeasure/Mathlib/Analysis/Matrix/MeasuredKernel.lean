@@ -106,6 +106,16 @@ theorem pairedKernel_add (μ : I → ℝ) (WIs : I → ℝ) (WJs : J → ℝ) (S
   ext x z
   simp [pairedKernel, smul_add]
 
+theorem forwardKernel_sub (μ : J → ℝ) (WI : I → ℝ) (WJ : J → ℝ) (S T : Matrix I J R) :
+    forwardKernel μ WI WJ (S - T) = forwardKernel μ WI WJ S - forwardKernel μ WI WJ T := by
+  ext x z
+  simp [forwardKernel, smul_sub]
+
+theorem pairedKernel_sub (μ : I → ℝ) (WIs : I → ℝ) (WJs : J → ℝ) (S T : Matrix I J R) :
+    pairedKernel μ WIs WJs (S - T) = pairedKernel μ WIs WJs S - pairedKernel μ WIs WJs T := by
+  ext x z
+  simp [pairedKernel, smul_sub]
+
 theorem measuredMul_apply [Fintype J] [DecidableEq J] (μ : J → ℝ) (S : Matrix I J R)
     (T : Matrix J K R) (x : I) (w : K) :
     measuredMul μ S T x w = ∑ z, μ z • (S x z * T z w) := by
@@ -257,6 +267,39 @@ theorem IsKernelBounded.transpose {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI 
       simp only [coe_expWeight, dist_comm]
     rw [hw']
     exact h.1
+
+omit [Fintype K] [Fintype J'] in
+/-- Two-sided bounds add. -/
+theorem IsKernelBounded.add {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {S T : Matrix I J R} {c₁ c₂ : ℝ≥0}
+    (hS : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs S c₁)
+    (hT : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c₂) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs (S + T) (c₁ + c₂) := by
+  constructor
+  · rw [forwardKernel_add]
+    exact weightedRowNorm_add_le.trans (add_le_add hS.1 hT.1)
+  · rw [pairedKernel_add]
+    exact weightedColNorm_add_le.trans (add_le_add hS.2 hT.2)
+
+omit [Fintype K] [Fintype J'] in
+/-- Two-sided bounds of a difference add. -/
+theorem IsKernelBounded.sub {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {S T : Matrix I J R} {c₁ c₂ : ℝ≥0}
+    (hS : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs S c₁)
+    (hT : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c₂) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs (S - T) (c₁ + c₂) := by
+  constructor
+  · rw [forwardKernel_sub]
+    exact weightedRowNorm_sub_le.trans (add_le_add hS.1 hT.1)
+  · rw [pairedKernel_sub]
+    exact weightedColNorm_sub_le.trans (add_le_add hS.2 hT.2)
+
+omit [Fintype K] [Fintype J'] in
+theorem IsKernelBounded.mono {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c c' : ℝ≥0}
+    (h : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c) (hc : c ≤ c') :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c' :=
+  ⟨h.1.trans hc, h.2.trans hc⟩
 
 omit [Fintype I] [Fintype K] [Fintype J'] in
 /-- **Extraction of one entry** (RS6 (3.7)): a kernel whose forward kernel has row norm at most
