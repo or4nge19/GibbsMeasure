@@ -28,7 +28,9 @@ blocks of side `ℓ₁` of a torus, `D = d (ℓ₁ - 1)`: `LatticeGauge.mul_toru
 fields that are locally within `δ` of a pure gauge. In lattice units `S` carries the factor `ℓ₁`
 of the mesh and `b = b_phys / ℓ₁`, so `H` is the physical blocked field. The block maps have
 majorants `|Q|, |Q♯| ≤ 1` on the diagonal (`blockMajorant_blockAverage_le`,
-`blockMajorant_blockLift_le`).
+`blockMajorant_blockLift_le`), and a block mean has majorant the uniform average over its block
+(`blockMajorant_blockMean_le`), with row and column sums one (`sum_ite_card_inv_eq_one`,
+`sum_ite_card_inv_eq_one'`).
 
 FBM1 Proposition 4.3 (`prop:coarse-local-family-bounds`) at real connections rests on two
 compressions: `|Q O Q♯| ≤ |O|` blockwise (`blockMajorant_blockAverage_mul_mul_blockLift_le`,
@@ -37,7 +39,8 @@ FBM1 (block-compression-bound)), which with the polymer propagators
 `Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le` bounds the coarse polymers
 `M(X) = b² Q S(X) Q♯`, and `∑_e |(O Q♯)(a, e)| ≤ ∑_{a'} |O(a, a')|`
 (`sum_norm_mul_blockLift_apply_le`), which bounds `H(s) = b S(s) Q♯` in the `ℓ^∞` operator norm.
-The coarse covariance `Γ(s)` and the Hölder bound of `H(s)` are not proved here.
+The coarse covariance `Γ(s)` and the Hölder bound of `H(s)` are in
+`Model/ChamberDirac/CoarseFamilies`.
 
 The bounds on the derivatives of `R`, `Q`, `Q♯` in a complex direction, the other inputs of
 `ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_le`, need complex link fields and are not
