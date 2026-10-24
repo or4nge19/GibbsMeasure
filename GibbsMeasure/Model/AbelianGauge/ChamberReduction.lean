@@ -33,14 +33,20 @@ links `slabLinks` based in the slab except the temporal links leaving its top pl
   length `ℓ + 2` to that of length `ℓ + 1`, up to the outer error (`outerError`) of finitely many
   outer polynomials in every tilted law (`tiltedValue`), under the a priori bounds
   (`AprioriBound`);
-* `IsSlabIntegrand`, `ReducesTo` (with `ReducesTo.refl`, `ReducesTo.trans`) and
-  `IsSlabIntegrand.exists_reducesTo_twoLayer` ([LP1, thm:diag-polynomial-reduction], the outer
-  phase): an integrand of a slab reduces to an integrand of two adjacent planes `lo + d, lo + d + 1`
-  and their connecting links, for every `d + 1 ≤ ℓ`, `ℓ + 2 ≤ N`.
+* `IsSlabIntegrand`, `ReducesTo` (with `ReducesTo.refl`, `ReducesTo.trans`, `ReducesTo.of_eq`)
+  and `IsSlabIntegrand.exists_reducesTo_twoPlane` (the outer phase): an integrand of a slab
+  reduces to an integrand of two adjacent planes `lo + d, lo + d + 1` and their connecting links,
+  for every `d + 1 ≤ ℓ`, `ℓ + 2 ≤ N`;
+* `IsTwoLayerIntegrand` (the class `𝒫₁(c)` of [LP1, subsec:diag-two-layers]),
+  `IsSlabIntegrand.exists_twoLayer_eq` (the final thin-layer recursions, exact) and
+  `IsSlabIntegrand.exists_reducesTo_twoLayer` ([LP1, thm:diag-polynomial-reduction] on one torus):
+  an integrand of a slab reduces to a two-layer integrand at the link plane between
+  `lo + d` and `lo + d + 1`.
 
-Not done here: the final exact thin-layer recursions of the proof of
-[LP1, thm:diag-polynomial-reduction] (the fields moved to the two thin layers next to the plane
-`c`), and the transport to the torus volumes of `RandomField.exists_reductionStep_of_le`.
+Not done here: the transport to the torus volumes of `RandomField.exists_reductionStep_of_le`
+(one infinite-lattice reduction whose images on all large tori are the chamber-level reductions
+above, with the a priori bound [LP1, eq:diag-polynomial-apriori] uniform in the volume and
+`0 ≤ t ≤ 1`).
 
 ## References
 
