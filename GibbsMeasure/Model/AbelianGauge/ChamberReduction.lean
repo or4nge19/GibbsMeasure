@@ -910,6 +910,42 @@ theorem ReducesTo.trans {G G' G'' : Configuration (fun μ ↦ p (Pi.single μ 1)
     (hL cV t ht B fun x hx ↦ hB x (List.mem_append_left _ hx))
     (hL' cV t ht B fun x hx ↦ hB x (List.mem_append_right _ hx)))
 
+/-- **An exact identity is a reduction**: if `G` and `G'` have the same chamber functional with
+every bosonic factor, `G` reduces to `G'` with no outer polynomial. -/
+theorem ReducesTo.of_eq {G G' : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+    ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (h : ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+      chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • G c) =
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • G' c)) :
+    ReducesTo p γ w ρ M τ r G G' :=
+  ⟨[], fun cV t _ _ _ ↦ by
+    rw [tiltedValue, tiltedValue, h fun c ↦ NormedSpace.exp
+      ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV) (fieldStrength _ r 1 c), sub_self,
+      norm_zero]
+    simp [outerError]⟩
+
+/-- **A two-layer integrand at the link plane between `lo` and `lo + 1`** ([LP1,
+subsec:diag-two-layers], the class `𝒫₁(c)`): coefficients polynomials in the links of the slab
+`lo, lo + 1` (the spatial links of both planes and the temporal links between them), fields only
+at the two ends of the bonds crossing the link plane: the last thin layer of the plane `lo` and
+the first thin layer of the plane `lo + 1`. -/
+def IsTwoLayerIntegrand (lo : ZMod N)
+    (G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) : Prop :=
+  ∃ y : ExteriorAlgebra (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → linkSubring p r 𝒜 (slabLinks H μ lo 1)),
+    y ∈ Algebra.adjoin (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+      ((fun q ↦ ι (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+        (Pi.basisFun (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+          (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        (H (ofLex q).1.1.1 = lo ∧
+          (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1) ∨
+        (H (ofLex q).1.1.1 = lo + 1 ∧
+          (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) = 0)}) ∧
+    G = fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+      (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ lo 1)).subtype y)
+
 variable {p γ w ρ M τ r 𝒜 H μ}
 
 /-- **One lowest-plane elimination** on slab integrands. -/
@@ -938,12 +974,12 @@ theorem IsSlabIntegrand.exists_highestPlane (hr : 0 < r) (h𝒜 : linkPolynomial
       rw [hy.2]
       exact hL cV t ht B hB⟩⟩
 
-/-- **The reduction to two layers** ([LP1, thm:diag-polynomial-reduction], at chamber level): an
-integrand of the slab `lo, …, lo + ℓ` reduces, up to the outer errors of finitely many outer
-polynomials, to an integrand of the two planes `lo + d, lo + d + 1` and their connecting links,
-for every `d + 1 ≤ ℓ` with `ℓ + 2 ≤ N`: first `d` lowest-plane eliminations, then `ℓ - d - 1`
-highest-plane eliminations. -/
-theorem IsSlabIntegrand.exists_reducesTo_twoLayer (hr : 0 < r) (h𝒜 : linkPolynomials p r ≤ 𝒜)
+/-- **The reduction to two planes** (the outer phase of [LP1, thm:diag-polynomial-reduction], at
+chamber level): an integrand of the slab `lo, …, lo + ℓ` reduces, up to the outer errors of
+finitely many outer polynomials, to an integrand of the two planes `lo + d, lo + d + 1` and their
+connecting links, for every `d + 1 ≤ ℓ` with `ℓ + 2 ≤ N`: first `d` lowest-plane eliminations,
+then `ℓ - d - 1` highest-plane eliminations. -/
+theorem IsSlabIntegrand.exists_reducesTo_twoPlane (hr : 0 < r) (h𝒜 : linkPolynomials p r ≤ 𝒜)
     (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
     (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) (hH : ∀ v, H (p v) = (v μ : ZMod N)) {lo : ZMod N} {ℓ : ℕ}
     (d : ℕ) (hd : d + 1 ≤ ℓ) (hℓN : ℓ + 2 ≤ N)
@@ -991,6 +1027,75 @@ theorem IsSlabIntegrand.exists_reducesTo_twoLayer (hr : 0 < r) (h𝒜 : linkPoly
   rw [show ℓ - d = 1 + (ℓ - d - 1) by omega] at hG₁
   exact (hhigh (ℓ - d - 1) G₁ (lo + d) (by omega) hG₁.1).imp fun Y hY ↦
     ⟨hY.1, hG₁.2.trans p γ w ρ M τ r hY.2⟩
+
+
+/-- **The final thin-layer recursions** ([LP1, proof of thm:diag-polynomial-reduction]): an
+integrand of the two planes `lo, lo + 1` equals, in the chamber functional with every bosonic
+factor, a two-layer integrand at the link plane between them: the upward recursions in the thin
+layers `0, …, 2n` of the plane `lo`, then the downward recursions in the thin layers `2n + 1, …, 1`
+of the plane `lo + 1` (`exists_chamberFunctional_twoLayer_eq`, at the layer height
+`layerHeight n H`). -/
+theorem IsSlabIntegrand.exists_twoLayer_eq (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hH : ∀ v, H (p v) = (v μ : ZMod N)) (hN : 2 ≤ N) {lo : ZMod N}
+    {G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hG : IsSlabIntegrand p r 𝒜 H μ lo 1 G) :
+    ∃ Y, IsTwoLayerIntegrand p r 𝒜 H μ lo Y ∧
+      ∀ Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ,
+        chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • G c) =
+          chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • Y c) := by
+  classical
+  have : NeZero N := ⟨by omega⟩
+  have hι : Function.Injective (planeEmbedding (2 * n + 2) N) :=
+    planeEmbedding_injective (by omega)
+  refine hG.elim fun y hy ↦ ?_
+  have hy' : y ∈ Algebra.adjoin (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+      ((fun q ↦ ι (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+        (Pi.basisFun (linkSubring p r 𝒜 (slabLinks H μ lo 1))
+          (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        layerHeight n H (ofLex q).1.1.1 = planeEmbedding (2 * n + 2) N lo ∨
+          layerHeight n H (ofLex q).1.1.1 =
+            planeEmbedding (2 * n + 2) N lo + ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * N))}) := by
+    refine Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy.1
+    obtain ⟨i, hi, hq⟩ := hq
+    change layerHeight n H _ = _ ∨ layerHeight n H _ = _
+    rw [layerHeight_apply, hq]
+    interval_cases i
+    · exact .inl (by rw [Nat.cast_zero, add_zero])
+    · exact .inr (by rw [Nat.cast_one, planeEmbedding_add_one])
+  refine (exists_chamberFunctional_twoLayer_eq p M τ r h𝒜 hγ hw hρ (by nlinarith) (layerHeight n H)
+    μ (layerHeight_apply_eq hH) (natCast_ne_zero_of_two_le hN) (planeEmbedding (2 * n + 2) N lo)
+    (slabLinks H μ lo 1) (fun b hb ↦ ?_) (fun x ν hx hν ↦ ?_) hy').elim fun y' hy'' ↦
+      ⟨_, ⟨y', Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy''.1, rfl⟩, fun Φ ↦ by
+        rw [hy.2]
+        exact hy''.2 Φ⟩
+  · exact ⟨0, Nat.zero_le _, by rw [Nat.cast_zero, add_zero]; exact hι hb, fun h ↦ by omega⟩
+  · rw [layerHeight_apply, ← planeEmbedding_add_one] at hx
+    exact linkEquiv_mem_slabLinks.2 ⟨1, le_rfl, by rw [Nat.cast_one]; exact hι hx, fun _ ↦ hν⟩
+  · rcases hq with hq | hq
+    · exact .inl ⟨hι hq.1, hq.2⟩
+    · rw [layerHeight_apply, ← planeEmbedding_add_one] at hq
+      exact .inr ⟨hι hq.1, hq.2⟩
+
+/-- **The reduction to two layers** ([LP1, thm:diag-polynomial-reduction], at chamber level, on
+one torus): an integrand of the slab `lo, …, lo + ℓ` reduces, up to the outer errors of finitely
+many outer polynomials, to a two-layer integrand (`𝒫₁(c)`) at the link plane between
+`lo + d` and `lo + d + 1`, for every `d + 1 ≤ ℓ` with `ℓ + 2 ≤ N`: the outer-plane eliminations
+(`exists_reducesTo_twoPlane`), then the exact final thin-layer recursions
+(`exists_twoLayer_eq`), which add no outer polynomial. -/
+theorem IsSlabIntegrand.exists_reducesTo_twoLayer (hr : 0 < r) (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) (hH : ∀ v, H (p v) = (v μ : ZMod N)) {lo : ZMod N} {ℓ : ℕ}
+    (d : ℕ) (hd : d + 1 ≤ ℓ) (hℓN : ℓ + 2 ≤ N)
+    {G : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
+      ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hG : IsSlabIntegrand p r 𝒜 H μ lo ℓ G) :
+    ∃ Y, IsTwoLayerIntegrand p r 𝒜 H μ (lo + d) Y ∧ ReducesTo p γ w ρ M τ r G Y :=
+  (hG.exists_reducesTo_twoPlane (M := M) (τ := τ) hr h𝒜 hγ hw hρ hn hH d hd hℓN).elim
+    fun Y₁ hY₁ ↦ (hY₁.1.exists_twoLayer_eq (M := M) (τ := τ) h𝒜 hγ hw hρ hH (by omega)).imp
+      fun Y hY ↦ ⟨hY.1, hY₁.2.trans p γ w ρ M τ r (ReducesTo.of_eq p γ w ρ M τ r hY.2)⟩
 
 end Reduction
 
