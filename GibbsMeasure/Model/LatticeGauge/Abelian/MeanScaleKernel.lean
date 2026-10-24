@@ -491,11 +491,12 @@ section Pointwise
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 variable (ι) in
-/-- **The multiscale bound** `∑_{j ≤ k} K (L^j)^{2-d} e^{-γ t / L^j}`: the kernel of the Green
-function of blocks of side `L^k` is bounded by the sum of the smooth parts of the scales `L^j`,
-`j ≤ k`, each of amplitude `(L^j)^{2-d}` and range `L^j`. -/
-noncomputable def scaleSumBound (L : ℕ) (K γ : ℝ) (k : ℕ) (t : ℝ) : ℝ :=
-  ∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+/-- **The multiscale bound** `∑_{j ≤ k} K (L^j)^{p-d} e^{-γ t / L^j}`: the kernel of the Green
+function of blocks of side `L^k` (`p = 2`) and its fine difference (`p = 1`) are bounded by the sum
+of the smooth parts of the scales `L^j`, `j ≤ k`, each of amplitude `(L^j)^{p-d}` and range
+`L^j`. -/
+noncomputable def scaleSumBound (L p : ℕ) (K γ : ℝ) (k : ℕ) (t : ℝ) : ℝ :=
+  ∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι) *
     Real.exp (-(γ / (L : ℝ) ^ j * t))
 
 variable (ι) in
@@ -503,7 +504,7 @@ variable (ι) in
 level `k`, on every torus. -/
 def IsScaleBounded (a K γ : ℝ) (L n k : ℕ) : Prop :=
   ∀ [NeZero n] (N : ℕ) [NeZero N] (x x' : ι → ZMod (n * N)),
-    |(meanForm n N ι (meanWeight ι a n))⁻¹ x x'| ≤ scaleSumBound ι L K γ k (torusDist x x')
+    |(meanForm n N ι (meanWeight ι a n))⁻¹ x x'| ≤ scaleSumBound ι L 2 K γ k (torusDist x x')
 
 theorem single_dotProduct_mulVec_single {X : Type*} [Fintype X] [DecidableEq X]
     (G : Matrix X X ℝ) (x x' : X) :
@@ -636,36 +637,44 @@ theorem sum_exp_neg_div_mul_torusDist_le {M : ℕ} [NeZero M] (x : ι → ZMod M
   rw [this]
   nlinarith
 
-variable (ι) in
-/-- **(3.42) at `U = 1` for one layer**: for odd `L ≥ 3` and `a > 0` there are `B` and `δ > 0`
-such that for every level `k`, every torus `(ℤ/L^k N)^ι`, every fine site `x` and every `f`
-supported on the block `z'` of side `L^k` with `|f| ≤ m`,
-`|(G_k f)(x)| ≤ B (L^k)² e^{-δ d(⌊x⌋, z')} m`. In the physical units of the lattice of spacing
-`η` (`G' = η² G_k` acting by `η^d ∑`) this is `|(G' λ)(x)| ≤ B (L^k η)² e^{-δ d(y, y')} |λ|`. -/
-theorem exists_abs_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L)
-    (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
-    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
-      (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
-      (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
-      |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
-        B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) *
-          m := by
-  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleBounded ι hL hLo ha
+/-- `∑_{j ≤ k} (L^j)^p ≤ 2 (L^k)^p` for `L^p ≥ 2`. -/
+theorem sum_range_pow_pow_le {L : ℝ} (hL0 : 0 ≤ L) {p : ℕ} (hLp : 2 ≤ L ^ p) (k : ℕ) :
+    ∑ j ∈ range (k + 1), (L ^ j) ^ p ≤ 2 * (L ^ k) ^ p := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [sum_range_succ]
+    have : (L ^ (k + 1)) ^ p = L ^ p * (L ^ k) ^ p := by ring
+    rw [this]
+    have hk : 0 ≤ (L ^ k) ^ p := by positivity
+    nlinarith
+
+/-- **The block form of a multiscale bound**: if every entry of the row `x` of `F` is bounded by
+`scaleSumBound ι L p K γ k`, `p ≥ 1`, then for every `f` supported on the block `z'` of side
+`L^k` with `|f| ≤ m`, `|(F f)(x)| ≤ B (L^k)^p e^{-(γ/2) d(⌊x⌋, z')} m`,
+`B = 2 K (2 (1 + γ/2) / (γ/2))^d e^{γ d / 2}`. -/
+theorem abs_mulVec_le_of_scaleSumBound {L : ℕ} [NeZero L] (hL : 2 ≤ L) {p : ℕ} (hp : 1 ≤ p)
+    {K γ : ℝ} (hK : 0 ≤ K) (hγ : 0 < γ) {k N : ℕ} [NeZero N]
+    (F : Matrix (ι → ZMod (L ^ k * N)) (ι → ZMod (L ^ k * N)) ℝ) (x : ι → ZMod (L ^ k * N))
+    (hF : ∀ x', |F x x'| ≤ scaleSumBound ι L p K γ k (torusDist x x'))
+    (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) {m : ℝ}
+    (hf : ∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') (hm : ∀ x', |f x'| ≤ m) :
+    |(F *ᵥ f) x| ≤ K * (2 * (1 + γ / 2) / (γ / 2)) ^ Fintype.card ι *
+        Real.exp (γ / 2 * Fintype.card ι) * 2 * ((L : ℝ) ^ k) ^ p *
+          Real.exp (-(γ / 2 * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
   set d : ℝ := (Fintype.card ι : ℝ)
   set c : ℝ := γ / 2
   have hc : 0 < c := half_pos hγ
   set E : ℝ := (2 * (1 + c) / c) ^ Fintype.card ι
   have hL0 : (0 : ℝ) < L := Nat.cast_pos.2 (NeZero.pos L)
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.pos L
-  have hL4 : (4 : ℝ) ≤ (L : ℝ) ^ 2 := by
+  have hLp : (2 : ℝ) ≤ (L : ℝ) ^ p := by
     have h : (2 : ℝ) ≤ L := by exact_mod_cast hL
-    nlinarith
-  refine ⟨K * E * Real.exp (c * d) * 2, c, by positivity, hc,
-    fun k N _ x z' f m hf hm ↦ ?_⟩
+    calc (2 : ℝ) ≤ L := h
+      _ = (L : ℝ) ^ 1 := (pow_one _).symm
+      _ ≤ (L : ℝ) ^ p := pow_le_pow_right₀ hL1 hp
   have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm x)
   set D : ℝ := torusDist (torusBlockIndex (L ^ k) N x) z'
-  have hLk : (1 : ℝ) ≤ (L : ℝ) ^ k := one_le_pow₀ hL1
-  -- the sum of the kernel over the block
   have hrow : ∀ x', f x' ≠ 0 → ∀ j ∈ range (k + 1),
       Real.exp (-(γ / (L : ℝ) ^ j * torusDist x x')) ≤
         Real.exp (-(c * (D - d))) * Real.exp (-(c / (L : ℝ) ^ j * torusDist x x')) := by
@@ -694,22 +703,22 @@ theorem exists_abs_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZe
     have : c / (L : ℝ) ^ j * torusDist x x' = c * (torusDist x x' / (L : ℝ) ^ j) := by ring
     rw [this]
     nlinarith
-  calc |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x|
-      ≤ ∑ x', |(meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ x x'| * |f x'| := by
+  calc |(F *ᵥ f) x|
+      ≤ ∑ x', |F x x'| * |f x'| := by
         rw [mulVec, dotProduct]
         refine (abs_sum_le_sum_abs _ _).trans_eq ?_
         exact sum_congr rfl fun x' _ ↦ abs_mul _ _
-    _ ≤ ∑ x', (∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+    _ ≤ ∑ x', (∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι) *
           (Real.exp (-(c * (D - d))) * Real.exp (-(c / (L : ℝ) ^ j * torusDist x x')))) * m := by
         refine sum_le_sum fun x' _ ↦ ?_
         by_cases hx' : f x' = 0
         · rw [hx', abs_zero, mul_zero]
           refine mul_nonneg (sum_nonneg fun j _ ↦ by positivity) hm0
         refine mul_le_mul ?_ (hm x') (abs_nonneg _) (sum_nonneg fun j _ ↦ by positivity)
-        refine (hbound k N x x').trans ?_
+        refine (hF x').trans ?_
         rw [scaleSumBound]
         exact sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left (hrow x' hx' j hj) (by positivity)
-    _ = (∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+    _ = (∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι) *
           Real.exp (-(c * (D - d))) *
             ∑ x', Real.exp (-(c / (L : ℝ) ^ j * torusDist x x'))) * m := by
         rw [← sum_mul, sum_comm]
@@ -718,40 +727,48 @@ theorem exists_abs_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZe
         rw [mul_sum]
         exact sum_congr rfl fun x' _ ↦ by ring
     _ ≤ (∑ j ∈ range (k + 1), K * E * Real.exp (c * d) * Real.exp (-(c * D)) *
-          ((L : ℝ) ^ j) ^ 2) * m := by
+          ((L : ℝ) ^ j) ^ p) * m := by
         refine mul_le_mul_of_nonneg_right (sum_le_sum fun j _ ↦ ?_) hm0
         have hLj : (1 : ℝ) ≤ (L : ℝ) ^ j := one_le_pow₀ hL1
         have hsum := sum_exp_neg_div_mul_torusDist_le x hc hLj
         have hLjd : (0 : ℝ) < ((L : ℝ) ^ j) ^ Fintype.card ι := by positivity
         have he : Real.exp (-(c * (D - d))) = Real.exp (c * d) * Real.exp (-(c * D)) := by
           rw [← Real.exp_add]; ring_nf
-        have hr : ((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι *
-            ((L : ℝ) ^ j) ^ Fintype.card ι = ((L : ℝ) ^ j) ^ 2 := by field_simp
-        calc K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+        have hr : ((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι *
+            ((L : ℝ) ^ j) ^ Fintype.card ι = ((L : ℝ) ^ j) ^ p := by field_simp
+        calc K * (((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι) *
               Real.exp (-(c * (D - d))) * ∑ x', Real.exp (-(c / (L : ℝ) ^ j * torusDist x x'))
-            ≤ K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+            ≤ K * (((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι) *
               Real.exp (-(c * (D - d))) * (E * ((L : ℝ) ^ j) ^ Fintype.card ι) := by gcongr
           _ = K * E * (Real.exp (c * d) * Real.exp (-(c * D))) *
-              (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι *
+              (((L : ℝ) ^ j) ^ p / ((L : ℝ) ^ j) ^ Fintype.card ι *
                 ((L : ℝ) ^ j) ^ Fintype.card ι) := by rw [he]; ring
           _ = _ := by rw [hr]; ring
-    _ ≤ (K * E * Real.exp (c * d) * Real.exp (-(c * D)) * (2 * ((L : ℝ) ^ k) ^ 2)) * m := by
+    _ ≤ (K * E * Real.exp (c * d) * Real.exp (-(c * D)) * (2 * ((L : ℝ) ^ k) ^ p)) * m := by
         refine mul_le_mul_of_nonneg_right ?_ hm0
         rw [← mul_sum]
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        -- `∑_{j ≤ k} L^{2j} ≤ 2 L^{2k}`
-        have hgeom : ∀ k : ℕ, ∑ j ∈ range (k + 1), ((L : ℝ) ^ j) ^ 2 ≤ 2 * ((L : ℝ) ^ k) ^ 2 := by
-          intro k
-          induction k with
-          | zero => simp
-          | succ k ih =>
-            rw [sum_range_succ]
-            have : ((L : ℝ) ^ (k + 1)) ^ 2 = (L : ℝ) ^ 2 * ((L : ℝ) ^ k) ^ 2 := by ring
-            rw [this]
-            have hk : 0 ≤ ((L : ℝ) ^ k) ^ 2 := by positivity
-            nlinarith
-        exact hgeom k
+        exact mul_le_mul_of_nonneg_left (sum_range_pow_pow_le hL0.le hLp k) (by positivity)
     _ = _ := by ring
+
+variable (ι) in
+/-- **(3.42) at `U = 1` for one layer**: for odd `L ≥ 3` and `a > 0` there are `B` and `δ > 0`
+such that for every level `k`, every torus `(ℤ/L^k N)^ι`, every fine site `x` and every `f`
+supported on the block `z'` of side `L^k` with `|f| ≤ m`,
+`|(G_k f)(x)| ≤ B (L^k)² e^{-δ d(⌊x⌋, z')} m`. In the physical units of the lattice of spacing
+`η` (`G' = η² G_k` acting by `η^d ∑`) this is `|(G' λ)(x)| ≤ B (L^k η)² e^{-δ d(y, y')} |λ|`. -/
+theorem exists_abs_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L)
+    (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
+      (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
+      (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
+      |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
+        B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) *
+          m := by
+  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleBounded ι hL hLo ha
+  refine ⟨K * (2 * (1 + γ / 2) / (γ / 2)) ^ Fintype.card ι *
+    Real.exp (γ / 2 * Fintype.card ι) * 2, γ / 2, by positivity, half_pos hγ,
+    fun k N _ x z' f m hf hm ↦ ?_⟩
+  exact abs_mulVec_le_of_scaleSumBound hL one_le_two hK hγ _ x (hbound k N x) z' f hf hm
 
 end Block42
 
