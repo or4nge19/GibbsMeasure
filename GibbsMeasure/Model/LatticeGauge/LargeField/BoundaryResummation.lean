@@ -28,12 +28,16 @@ the same final domain `Y` are summed into `V(Y)` (`boundaryResum`), with the bou
 * `norm_boundaryResum_le_relative`: charged to an active anchor `A` (RS1 §5), the bound holds for
   the relative linear size `d_{k,Z}(A ∪ W)` of (1.67); the printed persistence of the bound in the
   completed support itself is false (RS1 §3).
+* `norm_boundaryResum_le_card`: the bound (1.69) for a component of `Z̃`, `‖V(Y)‖ ≤ B |Γ|`, when
+  the terms are charged to the points `Γ` of the old determining set in `Y` with total norm at
+  most `B` per point.
 * `boundaryResum_congr`, `analyticOnNhd_boundaryResum`: `V(Y)` reads what its terms read, and is
   analytic where they are.
 
 **Owed** (not proved here): the three localizations producing the terms with the bound (1.66),
-the geometric certificate (1.8a) for the source-anchored labels, and the assignment entropy
-`E₀`; these are the physical transitions of RS1 §9.3 and the old-term constructors of RS11 §6.
+the geometric certificate (1.8a) for the source-anchored labels, the assignment entropy `E₀`, and
+the per-point bound `B` of (1.69); these are the physical transitions of RS1 §9.3 and the
+old-term constructors of RS11 §6.
 -/
 
 @[expose] public section
@@ -116,6 +120,25 @@ theorem norm_boundaryResum_le_relative {ι : Type*} [Fintype ι] [DecidableEq ι
   have hE₀ : 0 ≤ E₀ := le_trans (Finset.sum_nonneg fun _ _ ↦ by positivity) hent
   exact le_exp_relativeLinearSize_of_le hA hρ'
     (norm_boundaryResum_le hB hρ' hρρ' hres hq hdpar hterm hgeom hent) (mul_nonneg hB hE₀)
+
+/-- **The bound (1.69) of a component of `Z̃`** (CMP 122b (1.69), generic form): if every term filed
+at `y` is charged to a point of the finite set `Γ` (the points of the old determining set in the
+component, `Γ = ⋃_j Γ_j⁰ ∩ Y` as a sigma set) and the terms charged to each point have total norm
+at most `B`, then `‖V(Y)‖ ≤ B |Γ|`. -/
+theorem norm_boundaryResum_le_card {S : Type*} [DecidableEq S] {s : Finset I} {out : I → Y}
+    {F : I → E} {y : Y} {Γ : Finset S} {site : I → S} {B : ℝ}
+    (hsite : ∀ r ∈ s, out r = y → site r ∈ Γ)
+    (hB : ∀ x ∈ Γ, ∑ r ∈ s with out r = y ∧ site r = x, ‖F r‖ ≤ B) :
+    ‖boundaryResum s out F y‖ ≤ B * Γ.card := by
+  calc ‖boundaryResum s out F y‖
+      ≤ ∑ r ∈ s with out r = y, ‖F r‖ := norm_sum_le _ _
+    _ = ∑ x ∈ Γ, ∑ r ∈ s with out r = y ∧ site r = x, ‖F r‖ := by
+        rw [← Finset.sum_fiberwise_of_maps_to (g := site) fun r hr ↦
+          hsite r (Finset.mem_filter.1 hr).1 (Finset.mem_filter.1 hr).2]
+        refine Finset.sum_congr rfl fun x _ ↦ ?_
+        rw [Finset.filter_filter]
+    _ ≤ ∑ _x ∈ Γ, B := Finset.sum_le_sum hB
+    _ = B * Γ.card := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
 
 /-- **A boundary term reads what its terms read.** -/
 theorem boundaryResum_congr {s : Finset I} {out : I → Y} {F G : I → E} {y : Y}

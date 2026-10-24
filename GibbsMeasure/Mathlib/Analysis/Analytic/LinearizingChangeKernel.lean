@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeHigher
+public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasuredKernelOf
 
 /-!
 # Kernel decay of the linearising change in base-point weighted norms
@@ -587,3 +588,39 @@ theorem norm_baseWeighted_fderiv_fderiv_fderiv_linearizingChange_le (hs : IsOpen
   ring
 
 end Linearizing
+
+/-! ### The two-sided kernel of the derivative -/
+
+section TwoSided
+
+open scoped NNReal
+
+variable {F B P : Type*} [Fintype F] [Fintype B] [DecidableEq F] [DecidableEq B]
+  [PseudoMetricSpace P]
+
+/-- **The two-sided kernel bound of the derivative of the linearising change** (RS6 (4.8), first
+member, in the two-sided norm of RS6 (3.4)): from `(1 + C′(B′) h) D′(B) = C′(B′)`
+(`one_add_comp_comp_fderiv_linearizingChange`), if the measured kernels of `C′(B′)` and of `h` are
+two-sided bounded by `c` and `b` with `c b < 1`, then the measured kernel of `D′(B)` is two-sided
+bounded by `c / (1 - c b)` (`Matrix.IsKernelBounded.of_measuredMul_one_add_eq`). -/
+theorem isKernelBounded_measuredKernelOf_fderiv_linearizingChange
+    (h : (B → ℂ) →L[ℂ] (F → ℂ)) {C D : (F → ℂ) → (B → ℂ)} {s : Set (F → ℂ)} (hs : IsOpen s)
+    (hD : DifferentiableOn ℂ D s) (hfix : ∀ A ∈ s, D A = C (A - h (D A))) {A : F → ℂ}
+    (hA : A ∈ s) (hC : DifferentiableAt ℂ C (A - h (D A))) {ρ : ℝ} (hρ : 0 ≤ ρ)
+    {pF : F → P} {pB : B → P} {μF : F → ℝ} {μB : B → ℝ} {WF WFs : F → ℝ} {WB WBs : B → ℝ}
+    (hμF : ∀ x, μF x ≠ 0) (hμB : ∀ c, μB c ≠ 0) (hWF : ∀ x, WF x ≠ 0) (hWFs : ∀ x, WFs x ≠ 0)
+    (hWB : ∀ c, WB c ≠ 0) (hWBs : ∀ c, WBs c ≠ 0) {c b : ℝ≥0}
+    (hC' : Matrix.IsKernelBounded ρ pB pF μB μF WB WBs WF WFs
+      (Matrix.measuredKernelOf μF (fderiv ℂ C (A - h (D A)))) c)
+    (hh : Matrix.IsKernelBounded ρ pF pB μF μB WF WFs WB WBs (Matrix.measuredKernelOf μB h) b)
+    (hq : c * b < 1) :
+    Matrix.IsKernelBounded ρ pB pF μB μF WB WBs WF WFs
+      (Matrix.measuredKernelOf μF (fderiv ℂ D A)) (1 / (1 - c * b) * c) := by
+  have e := one_add_comp_comp_fderiv_linearizingChange h hs hD hfix hA hC
+  have hK := congrArg (Matrix.measuredKernelOf μF) e
+  rw [Matrix.measuredKernelOf_comp hμB, Matrix.measuredKernelOf_add,
+    ContinuousLinearMap.one_def, Matrix.measuredKernelOf_id,
+    Matrix.measuredKernelOf_comp hμF] at hK
+  exact (hC'.mul hρ hWF hWFs hh).of_measuredMul_one_add_eq hρ hμB hWB hWBs hq hC' hK
+
+end TwoSided
