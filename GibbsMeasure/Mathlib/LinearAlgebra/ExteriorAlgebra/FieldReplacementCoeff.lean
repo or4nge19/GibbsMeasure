@@ -92,6 +92,14 @@ section Motion
 variable {R : Type*} [CommRing R] {κ : Type*} [Fintype κ] [LinearOrder κ] {A : Type*}
   [AddCommGroup A]
 
+/-- **The column `(ψ̄ D)_a` of the action**: `∑ᵢ D_{i a} ψ̄_i`. -/
+noncomputable def motionColumn (D : Matrix κ κ R) (a : κ) : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) :=
+  ∑ i, D i a • ι R (Pi.basisFun R (κ ×ₗ Fin 2) (toLex (i, 1)))
+
+/-- **The row `(D ψ)_a` of the action**: `∑ⱼ D_{a j} ψ_j`. -/
+noncomputable def motionRow (D : Matrix κ κ R) (a : κ) : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) :=
+  ∑ j, D a j • ι R (Pi.basisFun R (κ ×ₗ Fin 2) (toLex (j, 0)))
+
 /-- **A functional with the equations of motion** of `D` at the fields `S`
 ([LP1, eq:diag-equations-of-motion]): for every `a ∈ S`, inserting the column `(ψ̄ D)_a` of the
 action in front of `y` is `-∂_{ψ_a} y`, and inserting the row `(D ψ)_a` is `∂_{ψ̄_a} y`. The
@@ -99,10 +107,9 @@ Gaussian integral `ω_D` is one at every field (`isMotionFunctional_berezin`). -
 def IsMotionFunctional (D : Matrix κ κ R) (S : Set κ)
     (ω : ExteriorAlgebra R (κ ×ₗ Fin 2 → R) →+ A) : Prop :=
   ∀ a ∈ S, ∀ y : ExteriorAlgebra R (κ ×ₗ Fin 2 → R),
-    ω ((∑ i, D i a • ι R (Pi.basisFun R (κ ×ₗ Fin 2) (toLex (i, 1)))) * y) =
+    ω (motionColumn D a * y) =
         -ω (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 0))) y) ∧
-      ω ((∑ j, D a j • ι R (Pi.basisFun R (κ ×ₗ Fin 2) (toLex (j, 0)))) * y) =
-        ω (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 1))) y)
+      ω (motionRow D a * y) = ω (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 1))) y)
 
 /-- **The Gaussian integral has the equations of motion** at every field. -/
 theorem isMotionFunctional_berezin [Algebra ℚ R] (D : Matrix κ κ R) (S : Set κ) :
@@ -159,8 +166,10 @@ theorem IsMotionFunctional.psiBar_mul {D : Matrix κ κ R} {S : Set κ}
   have hc : CliffordAlgebra.contractLeft (LinearMap.proj (toLex (e' β, 0))) (Wi β γ • y) =
       Wi β γ • CliffordAlgebra.contractLeft (LinearMap.proj (toLex (e' β, 0))) y :=
     map_smul _ _ _
-  rw [smul_mul_assoc, sub_mul, smul_sub, map_sub, smul_sub, map_sub, ← mul_smul_comm,
-    (h _ (he' β) (Wi β γ • y)).1, hc, smul_neg, map_neg]
+  have h1 := (h _ (he' β) (Wi β γ • y)).1
+  rw [motionColumn] at h1
+  rw [smul_mul_assoc, sub_mul, smul_sub, map_sub, smul_sub, map_sub, ← mul_smul_comm, h1, hc,
+    smul_neg, map_neg]
 
 /-- **Replacement of `ψ` under a functional with the equations of motion**
 ([LP1, eq:diag-field-replacement]): if `W = D(e', e)` has a left inverse `Wi` and `ω` has the
@@ -193,8 +202,9 @@ theorem IsMotionFunctional.psi_mul {D : Matrix κ κ R} {S : Set κ}
   have hc : CliffordAlgebra.contractLeft (LinearMap.proj (toLex (e' β, 1))) (Wi γ β • y) =
       Wi γ β • CliffordAlgebra.contractLeft (LinearMap.proj (toLex (e' β, 1))) y :=
     map_smul _ _ _
-  rw [smul_mul_assoc, sub_mul, smul_sub, map_sub, smul_sub, map_sub, ← mul_smul_comm,
-    (h _ (he' β) (Wi γ β • y)).2, hc]
+  have h2 := (h _ (he' β) (Wi γ β • y)).2
+  rw [motionRow] at h2
+  rw [smul_mul_assoc, sub_mul, smul_sub, map_sub, smul_sub, map_sub, ← mul_smul_comm, h2, hc]
 
 end Motion
 

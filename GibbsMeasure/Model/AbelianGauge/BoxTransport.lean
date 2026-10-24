@@ -24,6 +24,19 @@ functional of the integrands (`boxFunctional`).
 
 * `boxIntegrand_eq_sum`: on the torus the integrand is a finite sum of link characters times
   fixed Grassmann elements; hence `integrable_boxIntegrand` and `boxFunctional`.
+* `boxDirac`: the chamber Dirac matrix of `ℤ^{n+1}` restricted to the box, over its link
+  polynomials, in a background `τ₀`.
+* `isMotionFunctional_boxFunctional`: **on every torus injective on the box whose background
+  agrees with `τ₀` on the links based in the box, the box functional has the equations of motion
+  of `boxDirac` at the box spinors deep in the box** (`IsDeepIn`, the cube of radius `2` about the
+  photon site lies in the box). The column and the row of the torus Dirac matrix at a deep box
+  spinor are the images of those of the box (`motionColumn_chamberDirac_toTorus`,
+  `motionRow_chamberDirac_toTorus`, from `chamberDirac_toTorus_left`,
+  `chamberDirac_toTorus_right`, `chamberDirac_left_eq_zero`, `chamberDirac_right_eq_zero`), and
+  the contraction commutes with reading on the torus (`contractLeft_boxIntegrand`).
+
+With `ExteriorAlgebra.exists_mapRingHom_forall_motion_eq_of_mem_adjoin` this makes one
+elimination of the fields of a layer inside the box valid on all such tori at once.
 
 ## References
 
@@ -280,7 +293,7 @@ theorem IsDeepIn.sub_single_mem {x : Fin (n + 1) → ℤ} (hx : IsDeepIn B x) (�
 
 variable {p τ₀}
 
-omit [Fintype X] [Fintype s] in
+omit [Fintype X] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
 /-- **The torus entries in the column of a deep box spinor** are the box entries, read on the
 pulled-back configuration, when the torus is injective on the box and its background agrees with
 `τ₀` on the links based in the box. -/
@@ -328,7 +341,7 @@ theorem chamberDirac_toTorus_left (hp : Set.InjOn p B)
     simp only [Pi.mul_apply, linkField_comapConfig]
     rw [hτ _ hm']
 
-omit [Fintype X] [Fintype s] in
+omit [Fintype X] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
 /-- **The torus entries in the row of a deep box spinor** are the box entries, read on the
 pulled-back configuration. -/
 theorem chamberDirac_toTorus_right (hp : Set.InjOn p B)
@@ -373,8 +386,8 @@ theorem chamberDirac_left_eq_zero {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
     (u : CubicalCell X (Fin (n + 1)) 1 → Circle) {i' : (X × SignedPerm (Fin (n + 1))) × s}
     (hi' : i' ∉ Set.range (BoxSpinor.toTorus (B := B) (s := s) p)) :
     chamberDirac p γ w ρ M u i' (a.toTorus p) = 0 := by
-  rw [chamberDirac_apply, ite_eq_right_iff.2 fun h ↦ absurd ⟨a, h.symm⟩ hi', Finset.sum_eq_zero fun j _ ↦ ?_,
-    sub_zero]
+  rw [chamberDirac_apply, ite_eq_right_iff.2 fun h ↦ absurd ⟨a, h.symm⟩ hi',
+    Finset.sum_eq_zero fun j _ ↦ ?_, sub_zero]
   refine ite_eq_right_iff.2 fun h ↦ absurd ?_ hi'
   have h' : i'.1 = chamberNeighbor p (a.toTorus p).1 j := by
     rw [← h, chamberNeighbor_chamberNeighbor]
@@ -387,10 +400,129 @@ theorem chamberDirac_right_eq_zero {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
     (u : CubicalCell X (Fin (n + 1)) 1 → Circle) {j' : (X × SignedPerm (Fin (n + 1))) × s}
     (hj' : j' ∉ Set.range (BoxSpinor.toTorus (B := B) (s := s) p)) :
     chamberDirac p γ w ρ M u (a.toTorus p) j' = 0 := by
-  rw [chamberDirac_apply, ite_eq_right_iff.2 fun h ↦ absurd ⟨a, h⟩ hj', Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
+  rw [chamberDirac_apply, ite_eq_right_iff.2 fun h ↦ absurd ⟨a, h⟩ hj',
+    Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
   refine ite_eq_right_iff.2 fun h ↦ absurd ?_ hj'
   have := chamberNeighbor_toTorus_mem_range (p := p) ha k j'.2
   rwa [h] at this
+
+omit [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The column of the torus Dirac matrix at a deep box spinor is the image of the box column.** -/
+theorem motionColumn_chamberDirac_toTorus (hp : Set.InjOn p B)
+    (hτ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site ∈ B →
+      τ ⟨p b.site, b.dirs⟩ = τ₀ b)
+    {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    motionColumn (chamberDirac p γ w ρ M (τ * linkField c)) (a.toTorus p) =
+      map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+        (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))
+          (motionColumn (boxDirac r γ w ρ M τ₀) a)) := by
+  classical
+  rw [motionColumn, motionColumn, map_sum, map_sum]
+  symm
+  refine Fintype.sum_of_injective (BoxSpinor.toTorus p) (BoxSpinor.toTorus_injective p hp) _ _
+    (fun i' hi' ↦ ?_) (fun i ↦ ?_)
+  · rw [chamberDirac_left_eq_zero γ w ρ M ha _ hi', zero_smul]
+  · rw [mapRingHom_smul, mapRingHom_ι_basisFun, map_smul, map_apply_ι, Pi.basisFun_apply,
+      extendByZero_single (boxGen_injective p hp),
+      chamberDirac_toTorus_left γ w ρ M τ hp hτ ha i c, Pi.basisFun_apply]
+    rfl
+
+omit [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The row of the torus Dirac matrix at a deep box spinor is the image of the box row.** -/
+theorem motionRow_chamberDirac_toTorus (hp : Set.InjOn p B)
+    (hτ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site ∈ B →
+      τ ⟨p b.site, b.dirs⟩ = τ₀ b)
+    {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    motionRow (chamberDirac p γ w ρ M (τ * linkField c)) (a.toTorus p) =
+      map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+        (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))
+          (motionRow (boxDirac r γ w ρ M τ₀) a)) := by
+  classical
+  rw [motionRow, motionRow, map_sum, map_sum]
+  symm
+  refine Fintype.sum_of_injective (BoxSpinor.toTorus p) (BoxSpinor.toTorus_injective p hp) _ _
+    (fun j' hj' ↦ ?_) (fun j ↦ ?_)
+  · rw [chamberDirac_right_eq_zero γ w ρ M ha _ hj', zero_smul]
+  · rw [mapRingHom_smul, mapRingHom_ι_basisFun, map_smul, map_apply_ι, Pi.basisFun_apply,
+      extendByZero_single (boxGen_injective p hp),
+      chamberDirac_toTorus_right γ w ρ M τ hp hτ ha j c, Pi.basisFun_apply]
+    rfl
+
+omit [Fintype X] [DecidableEq X] [DecidableEq s] [Fintype s]
+  [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The contraction commutes with reading a box integrand on the torus.** -/
+theorem contractLeft_boxIntegrand (hp : Set.InjOn p B) (q : BoxSpinor B s ×ₗ Fin 2)
+    (y : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r))
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    CliffordAlgebra.contractLeft (LinearMap.proj (boxGen p q)) (boxIntegrand p y c) =
+      boxIntegrand p (CliffordAlgebra.contractLeft (LinearMap.proj q) y) c := by
+  have h1 := contractLeft_map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+    (LinearMap.proj (boxGen p q))
+    (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)) y)
+  rw [proj_comp_extendByZero (boxGen_injective p hp)] at h1
+  exact h1.trans (congrArg _ (mapRingHom_contractLeft_proj _ q y).symm)
+
+variable (p τ₀) in
+/-- **The box functional has the equations of motion of the box Dirac matrix at the deep box
+spinors**, on every torus injective on the box whose background agrees with `τ₀` on the links
+based in the box. -/
+theorem isMotionFunctional_boxFunctional (hr : 0 < r) (hp : Set.InjOn p B)
+    (hτ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site ∈ B →
+      τ ⟨p b.site, b.dirs⟩ = τ₀ b)
+    {Φ : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ} (hΦ : Measurable Φ) {C : ℝ}
+    (hC : ∀ c, ‖Φ c‖ ≤ C) :
+    IsMotionFunctional (boxDirac r γ w ρ M τ₀) {a : BoxSpinor B s | IsDeepIn B a.1.1.1}
+      (boxFunctional p γ w ρ M τ hr hΦ hC) := by
+  intro a ha y
+  refine ⟨?_, ?_⟩
+  · change chamberFunctional p γ w ρ M τ r
+        (fun c ↦ Φ c • boxIntegrand p (motionColumn (boxDirac r γ w ρ M τ₀) a * y) c) =
+      -chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • boxIntegrand p
+        (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 0))) y) c)
+    have h1 : (fun c ↦ Φ c • boxIntegrand p (motionColumn (boxDirac r γ w ρ M τ₀) a * y) c) =
+        fun c ↦ Φ c • ((∑ i, chamberDirac p γ w ρ M (τ * linkField c) i (a.toTorus p) •
+          ι ℂ (Pi.basisFun ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) (toLex (i, 1)))) *
+            boxIntegrand p y c) := by
+      funext c
+      rw [boxIntegrand_mul]
+      congr 2
+      exact (motionColumn_chamberDirac_toTorus γ w ρ M τ hp hτ ha c).symm
+    have h2 : (fun c ↦ Φ c • boxIntegrand p
+        (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 0))) y) c) =
+          fun c ↦ Φ c • CliffordAlgebra.contractLeft
+            (LinearMap.proj (toLex (a.toTorus p, 0))) (boxIntegrand p y c) := by
+      funext c
+      rw [← contractLeft_boxIntegrand hp]
+      rfl
+    refine (congrArg (chamberFunctional p γ w ρ M τ r) h1).trans ?_
+    refine (chamberFunctional_sum_psiBar_mul p γ w ρ M τ r (a.toTorus p) Φ
+      (boxIntegrand p y)).trans ?_
+    exact congrArg (fun G ↦ -chamberFunctional p γ w ρ M τ r G) h2.symm
+  · change chamberFunctional p γ w ρ M τ r
+        (fun c ↦ Φ c • boxIntegrand p (motionRow (boxDirac r γ w ρ M τ₀) a * y) c) =
+      chamberFunctional p γ w ρ M τ r (fun c ↦ Φ c • boxIntegrand p
+        (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 1))) y) c)
+    have h1 : (fun c ↦ Φ c • boxIntegrand p (motionRow (boxDirac r γ w ρ M τ₀) a * y) c) =
+        fun c ↦ Φ c • ((∑ j, chamberDirac p γ w ρ M (τ * linkField c) (a.toTorus p) j •
+          ι ℂ (Pi.basisFun ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) (toLex (j, 0)))) *
+            boxIntegrand p y c) := by
+      funext c
+      rw [boxIntegrand_mul]
+      congr 2
+      exact (motionRow_chamberDirac_toTorus γ w ρ M τ hp hτ ha c).symm
+    have h2 : (fun c ↦ Φ c • boxIntegrand p
+        (CliffordAlgebra.contractLeft (LinearMap.proj (toLex (a, 1))) y) c) =
+          fun c ↦ Φ c • CliffordAlgebra.contractLeft
+            (LinearMap.proj (toLex (a.toTorus p, 1))) (boxIntegrand p y c) := by
+      funext c
+      rw [← contractLeft_boxIntegrand hp]
+      rfl
+    refine (congrArg (chamberFunctional p γ w ρ M τ r) h1).trans ?_
+    refine (chamberFunctional_sum_psi_mul p γ w ρ M τ r (a.toTorus p) Φ
+      (boxIntegrand p y)).trans ?_
+    exact congrArg (chamberFunctional p γ w ρ M τ r) h2.symm
 
 end Motion
 
