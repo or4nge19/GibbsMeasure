@@ -394,7 +394,7 @@ theorem expI_comp_eq_specialUnitaryField {Y : Type*} (X : Y → Matrix.traceless
   funext fun _ ↦ Subtype.ext rfl
 
 omit [DecidableEq n] in
-theorem tendsto_lieIncl_zero {Y : Type*} [Fintype Y] :
+theorem tendsto_lieIncl_zero {Y : Type*} :
     Tendsto (lieIncl n Y) (𝓝 0) (𝓝 0) := by
   simpa using (lieIncl n Y).continuous.tendsto 0
 
@@ -437,7 +437,8 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] (n : Type*) [Fintype n] [Dec
   (L N : ℕ) [NeZero L] [NeZero N]
 
 /-- **The free fields** `ker Q`, the fibre coordinates of the chart. -/
-noncomputable abbrev freeFields : Submodule ℝ (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+noncomputable abbrev freeFields :
+    Submodule ℝ (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
   LinearMap.ker (lieQ (ι := ι) n L N).toLinearMap
 
 /-- **The splitting** `F × ker Q → E`, `(b, ξ) ↦ h b + ξ`, a linear isomorphism. -/
