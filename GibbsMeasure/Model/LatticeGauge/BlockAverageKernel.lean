@@ -65,7 +65,7 @@ noncomputable def blockAverageKernel :
       (LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) :=
   Kernel.deterministic (totalBlockAverageMap ι n L N) measurable_totalBlockAverageMap
 
-instance : IsMarkovKernel (blockAverageKernel ι n L N) := by
+instance isMarkovKernel_blockAverageKernel : IsMarkovKernel (blockAverageKernel ι n L N) := by
   unfold blockAverageKernel
   infer_instance
 
