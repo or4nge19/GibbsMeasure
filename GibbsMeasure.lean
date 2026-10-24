@@ -1319,3 +1319,11 @@ public import GibbsMeasure.Mathlib.Data.ZMod.TorusSupDist
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverLift
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverShell
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.StepComparison
+public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeKernel
+public import GibbsMeasure.Mathlib.Analysis.Normed.Group.CoerciveTransport
+public import GibbsMeasure.Model.LatticeGauge.GaugeAverageKernel
+public import GibbsMeasure.Model.LatticeGauge.LandauKernelCoercive
+public import GibbsMeasure.Model.LatticeGauge.LargeField.SchwarzStep
+public import GibbsMeasure.Model.LatticeGauge.LocalAverageBound
+public import GibbsMeasure.Model.LatticeGauge.TowerLevelBound
+public import GibbsMeasure.Model.LatticeGauge.TowerLevelField
