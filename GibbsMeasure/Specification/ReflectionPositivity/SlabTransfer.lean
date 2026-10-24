@@ -77,11 +77,12 @@ integrand (`AbelianGauge.chamberFunctional_halfSlab_eq_integral_trace_sym`,
 `AbelianGauge.reflectIntegrand_chamberSymSlabIntegrand`), and the fold inequality of the chamber
 functional in the time direction is
 `AbelianGauge.norm_chamberFunctional_halfSlab_pow_le_prod_fold`.
-Still owed for [LP] Proposition 4.3 on a rectangular torus `∏ᵢ ℤ/mᵢ`: the layered slab-trace
-representation in every coordinate direction `μ` (the pullback by
-`AbelianGauge.sliceIsometry` with a spin intertwiner of the direction permutation and a spin frame
-diagonalizing `γ_μ`, `AbelianGauge.chamberFunctional_pullbackConfig`), the cross-section
-placement of the cell contents into the half-slab insertions of each direction, and, for cells of
+On a rectangular torus `∏ᵢ ℤ/mᵢ` the iteration is [LP] `eq:slab-chessboard-rectangular` for even
+fermion fields of the open cells of thick slabs in every coordinate direction
+(`AbelianGauge.norm_cellArrayFunctional_pow_le_prod_cellMove`, `Model/AbelianGauge/
+SlabChamberChessboard`): each direction is a time direction through `AbelianGauge.sliceIsometry`
+and the cell contents are placed in the thick slab coordinates of each direction. Still owed for
+[LP] Proposition 4.3 on `∏ᵢ ℤ/mᵢ`: bosonic factors of the cell integrands, and, for cells of
 half-integer width, slabs between coordinate link planes. Owed for [LP] Proposition 4.1
 `thm:slab-operators` (= [M] Theorem 7.17): the mirror spaces `𝓗(c) = L²(Y_c, μ_c)` of the
 diagonal mirror families (cut cells, the photon gluing `eq:slab-photon-gluing`); the
