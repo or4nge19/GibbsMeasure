@@ -167,6 +167,15 @@ theorem blockMajorant_sub_le (p : m → Y) (q : n → Y) (A B : Matrix m n R) (y
   rw [sub_eq_add_neg]
   exact (blockMajorant_add_le p q A (-B) y y').trans (by rw [blockMajorant_neg])
 
+/-- **The total of the block majorant is subadditive.** -/
+theorem sum_sum_blockMajorant_add_le [Fintype Y] (p : m → Y) (q : n → Y) (A B : Matrix m n R) :
+    ∑ y, ∑ y', blockMajorant p q (A + B) y y' ≤
+      ∑ y, ∑ y', blockMajorant p q A y y' + ∑ y, ∑ y', blockMajorant p q B y y' := by
+  rw [← sum_add_distrib]
+  exact sum_le_sum fun y _ ↦ by
+    rw [← sum_add_distrib]
+    exact sum_le_sum fun y' _ ↦ blockMajorant_add_le _ _ _ _ _ _
+
 end Def
 
 section Ring
@@ -217,6 +226,15 @@ theorem blockMajorant_smul_le [NormOneClass R] (p : m → Y) (q : n → Y) (c : 
       rw [smul_apply, smul_eq_mul]; exact norm_mul_le _ _)).trans (by
       rw [← mul_sum]
       exact mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') (norm_nonneg _))
+
+/-- **The total of the block majorant is homogeneous.** -/
+theorem sum_sum_blockMajorant_smul_le [Fintype Y] [NormOneClass R] (p : m → Y) (q : n → Y)
+    (c : R) (A : Matrix m n R) :
+    ∑ y, ∑ y', blockMajorant p q (c • A) y y' ≤ ‖c‖ * ∑ y, ∑ y', blockMajorant p q A y y' := by
+  rw [mul_sum]
+  exact sum_le_sum fun y _ ↦ by
+    rw [mul_sum]
+    exact sum_le_sum fun y' _ ↦ blockMajorant_smul_le _ _ _ _ _ _
 
 omit [Fintype l] [Fintype n] in
 /-- **The identity has block majorant at most one on the diagonal.** -/
@@ -289,6 +307,41 @@ theorem blockMajorant_mul_mul_le_of_local [Fintype Y] {o : Type*} [Fintype o] (p
     _ = a₁ * a₂ * K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) := by
         rw [hE]
         ring
+
+/-- **The total sum of a product, column sums on the left**: if the block majorant of `A` has
+column sums at most `a`, then `∑_{y, y''} |A B|(y, y'') ≤ a ∑_{y', y''} |B|(y', y'')`. -/
+theorem sum_sum_blockMajorant_mul_le_left [Fintype Y] (p : l → Y) (q : m → Y) (r : n → Y)
+    {A : Matrix l m R} {B : Matrix m n R} {a : ℝ} (hA : ∀ y', ∑ y, blockMajorant p q A y y' ≤ a) :
+    ∑ y, ∑ y'', blockMajorant p r (A * B) y y'' ≤ a * ∑ y', ∑ y'', blockMajorant q r B y' y'' := by
+  calc ∑ y, ∑ y'', blockMajorant p r (A * B) y y''
+      ≤ ∑ y, ∑ y'', ∑ y', blockMajorant p q A y y' * blockMajorant q r B y' y'' :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y'' _ ↦ blockMajorant_mul_le p q r A B y y''
+    _ = ∑ y', (∑ y, blockMajorant p q A y y') * ∑ y'', blockMajorant q r B y' y'' := by
+        simp_rw [sum_mul, mul_sum]
+        conv_rhs => rw [sum_comm]
+        exact sum_congr rfl fun y _ ↦ sum_comm
+    _ ≤ ∑ y', a * ∑ y'', blockMajorant q r B y' y'' :=
+        sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_right (hA y')
+          (sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _)
+    _ = a * ∑ y', ∑ y'', blockMajorant q r B y' y'' := (mul_sum _ _ _).symm
+
+/-- **The total sum of a product, row sums on the right**: if the block majorant of `B` has row
+sums at most `c`, then `∑_{y, y''} |A B|(y, y'') ≤ (∑_{y, y'} |A|(y, y')) c`. -/
+theorem sum_sum_blockMajorant_mul_le_right [Fintype Y] (p : l → Y) (q : m → Y) (r : n → Y)
+    {A : Matrix l m R} {B : Matrix m n R} {c : ℝ}
+    (hB : ∀ y', ∑ y'', blockMajorant q r B y' y'' ≤ c) :
+    ∑ y, ∑ y'', blockMajorant p r (A * B) y y'' ≤ (∑ y, ∑ y', blockMajorant p q A y y') * c := by
+  calc ∑ y, ∑ y'', blockMajorant p r (A * B) y y''
+      ≤ ∑ y, ∑ y'', ∑ y', blockMajorant p q A y y' * blockMajorant q r B y' y'' :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y'' _ ↦ blockMajorant_mul_le p q r A B y y''
+    _ = ∑ y, ∑ y', blockMajorant p q A y y' * ∑ y'', blockMajorant q r B y' y'' := by
+        refine sum_congr rfl fun y _ ↦ ?_
+        rw [sum_comm]
+        exact sum_congr rfl fun y' _ ↦ (mul_sum _ _ _).symm
+    _ ≤ ∑ y, ∑ y', blockMajorant p q A y y' * c :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_left (hB y')
+          (blockMajorant_nonneg _ _ _ _ _)
+    _ = (∑ y, ∑ y', blockMajorant p q A y y') * c := by simp_rw [sum_mul]
 
 end Ring
 
@@ -508,6 +561,38 @@ theorem sum_norm_le_blockMajorantNorm (hw : ∀ y y', 1 ≤ w y y') (A : Matrix 
         push_cast; rfl
     _ ≤ blockMajorantNorm w p q A := by
         exact_mod_cast (sum_le_weightedRowNorm (p a)).trans (le_max_left _ _)
+
+omit [Fintype l] in
+/-- **The rows of the block majorant** are at most the block majorant norm, for weights at least
+one. -/
+theorem sum_blockMajorant_le_blockMajorantNorm (hw : ∀ y y', 1 ≤ w y y') (A : Matrix m n R)
+    (y : Y) : ∑ y', blockMajorant p q A y y' ≤ blockMajorantNorm w p q A := by
+  calc ∑ y', blockMajorant p q A y y'
+      ≤ ∑ y', (w y y' : ℝ) * ‖(of (blockMajorant p q A)) y y'‖₊ :=
+        sum_le_sum fun y' _ ↦ by
+          rw [coe_nnnorm, of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+          exact le_mul_of_one_le_left (blockMajorant_nonneg _ _ _ _ _)
+            (by exact_mod_cast hw _ _)
+    _ = ((∑ y', w y y' * ‖(of (blockMajorant p q A)) y y'‖₊ : ℝ≥0) : ℝ) := by
+        push_cast; rfl
+    _ ≤ blockMajorantNorm w p q A := by
+        exact_mod_cast (sum_le_weightedRowNorm y).trans (le_max_left _ _)
+
+omit [Fintype l] in
+/-- **The columns of the block majorant** are at most the block majorant norm, for weights at
+least one. -/
+theorem sum_blockMajorant_le_blockMajorantNorm' (hw : ∀ y y', 1 ≤ w y y') (A : Matrix m n R)
+    (y' : Y) : ∑ y, blockMajorant p q A y y' ≤ blockMajorantNorm w p q A := by
+  calc ∑ y, blockMajorant p q A y y'
+      ≤ ∑ y, (w y y' : ℝ) * ‖(of (blockMajorant p q A)) y y'‖₊ :=
+        sum_le_sum fun y _ ↦ by
+          rw [coe_nnnorm, of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+          exact le_mul_of_one_le_left (blockMajorant_nonneg _ _ _ _ _)
+            (by exact_mod_cast hw _ _)
+    _ = ((∑ y, w y y' * ‖(of (blockMajorant p q A)) y y'‖₊ : ℝ≥0) : ℝ) := by
+        push_cast; rfl
+    _ ≤ blockMajorantNorm w p q A := by
+        exact_mod_cast (sum_le_weightedColNorm y').trans (le_max_right _ _)
 
 end Seminormed
 
