@@ -1333,3 +1333,12 @@ public import GibbsMeasure.Model.ChamberDirac.CoarseFamilies
 public import GibbsMeasure.Model.ChamberDirac.TerminalLocal
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.SymmetricMatrix
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.KulkarniNomizu
+public import GibbsMeasure.Mathlib.Analysis.Fourier.FiniteAbelian.BlockKernel
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticInverseKernel
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTwistedInverse
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTwistedJacobi
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Constrained
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GramProjectionWeight
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KernelDeterminant
+public import GibbsMeasure.Model.LatticeGauge.AveragingKernel
+public import GibbsMeasure.Model.LatticeGauge.FlatAveragingData
