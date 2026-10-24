@@ -16,7 +16,8 @@ FBM1 (zero-row-bounds), second half, and Proposition 3.2 (`prop:small-connection
 Hölder bound, in three dimensions and lattice units at mesh `1/ℓ₁`. The short pairs are any
 family `Q` of pairs of chamber sites at torus distance at most `ℓ₁` (one unit block), with the
 physical separation `d_X(q) = max(d, 1)/ℓ₁` and the Hölder quotient
-`(δ_U v)(q) = (U q v(snd q) - v(fst q)) / d_X(q)^α` (`Matrix.holderQuotient`).
+`(δ_U v)(q) = (U q v(snd q) - v(fst q)) / d_X(q)^α` (`Matrix.holderQuotient` with scales
+`D = d_X^α`).
 
 * `exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le` (FBM1
   (zero-row-bounds), `N_γ(δ_{α,0} F_y(0)⁻¹) ≤ a'`): at zero field the row norm of `δ_1 F⁻¹`, from
@@ -88,8 +89,9 @@ theorem exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le
       (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun r x' ↦ torusDist (fst (r : Q × s).1).1 (x' : ((Fin 3 → ZMod N) ×
             SignedPerm (Fin 3)) × s).1.1))
-          (holderQuotient (s := s) fst snd (fun q ↦ max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁)
-            α 1 * (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)
+          (holderQuotient (s := s) fst snd
+            (fun q ↦ (max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁) ^ α) 1 *
+              (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)
               (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c)⁻¹) : ℝ) ≤
         C * ℓ₁ := by
   obtain ⟨a₀, ha₀, C₀, hC₀, hhol⟩ := exists_norm_blockedChamberDirac_inv_mulVec_sub_le_holder γ w ρ
@@ -107,7 +109,7 @@ theorem exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le
       (∀ x μ, |ψ (x + Pi.single μ 1) - ψ x| ≤ a₀ / ((L : ℝ) * ℓ₁)) →
       ∀ (e : B₁) (f : ((Fin 3 → ZMod N) × SignedPerm (Fin 3)) × s → ℂ),
       (∀ z, β₁ z.1.1 ≠ e → f z = 0) → ∀ S : ℝ, (∀ z, Real.exp (ψ z.1.1) * ‖f z‖ ≤ S) →
-      ∀ r : Q × s, ‖((holderQuotient (s := s) fst snd d α 1 * F⁻¹) *ᵥ f) r‖ ≤
+      ∀ r : Q × s, ‖((holderQuotient (s := s) fst snd (fun q ↦ d q ^ α) 1 * F⁻¹) *ᵥ f) r‖ ≤
         C₀ * ℓ₁ * Real.exp (-ψ (fst r.1).1) * S := by
     intro ψ hψ e f hf S hS r
     have h := hhol N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ
@@ -169,8 +171,9 @@ theorem exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le_of_
       (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun r x' ↦ torusDist (fst (r : Q × s).1).1 (x' : ((Fin 3 → ZMod N) ×
             SignedPerm (Fin 3)) × s).1.1))
-          (holderQuotient (s := s) fst snd (fun q ↦ max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁)
-            α U * (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+          (holderQuotient (s := s) fst snd
+            (fun q ↦ (max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁) ^ α) U *
+              (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
               (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁻¹) : ℝ) ≤
         (2 + 2 * θ * Real.exp ϑ) * (C * ℓ₁) := by
   obtain ⟨ϑ₀, hϑ₀, C₀, hC₀, hrow⟩ := exists_weightedRowNorm_blockedChamberDirac_inv_le γ w ρ
@@ -216,7 +219,7 @@ theorem exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le_of_
     (NNReal.coe_le_coe.2 (weightedRowNorm_expWeight_le_of_le
       (hrate _ ((min_le_right _ _).trans (min_le_left _ _))) (fun _ _ ↦ hdist0 _ _) _)).trans hV₁
   have hδ₁ : (weightedRowNorm ω' (holderQuotient (s := s) fst snd
-      (fun q ↦ max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁) α 1 * F₀⁻¹) : ℝ) ≤ C * ℓ₁ :=
+      (fun q ↦ (max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁) ^ α) 1 * F₀⁻¹) : ℝ) ≤ C * ℓ₁ :=
     (NNReal.coe_le_coe.2 (weightedRowNorm_expWeight_le_of_le
       (hrate _ ((min_le_right _ _).trans (min_le_right _ _))) (fun _ _ ↦ hdist0 _ _) _)).trans
       ((hhol N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 Q fst snd
@@ -249,8 +252,8 @@ theorem exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le_of_
     calc (weightedRowNorm ω (F' - F₀) : ℝ) * weightedRowNorm ω F₀⁻¹ ≤ CV * δ * (C * ℓ₁) :=
           mul_le_mul hV hF₀ (NNReal.coe_nonneg _) (by positivity)
       _ ≤ 1 / 2 := hsmall
-  have hdpos : ∀ q, 0 < max (torusDist (fst q).1 (snd q).1) 1 / (ℓ₁ : ℝ) := fun q ↦
-    max_torusDist_one_div_pos ℓ₁ _ _
+  have hdpos : ∀ q, 0 < (max (torusDist (fst q).1 (snd q).1) 1 / (ℓ₁ : ℝ)) ^ α := fun q ↦
+    Real.rpow_pos_of_pos (max_torusDist_one_div_pos ℓ₁ _ _) α
   obtain ⟨hunit, hN⟩ := weightedRowNorm_holderQuotient_mul_inv_add_le hω0 hωm hω'm hdpos hU hK
     hF₀u hVF
   rw [add_sub_cancel] at hunit hN

@@ -160,32 +160,34 @@ theorem le_sum_mul_of_mem_left {E : Y → Y → ℝ} (hE0 : ∀ y y', 0 ≤ E y 
 /-- **The derivative of the blocked field** ([TP1] (interacting-H-first)): for the derivative
 `∂_B H = -S F_B H + b S ∂_B Q'` of `H = b S Q'`, with `|S|, |H| ≤ C E`, the insertion `F_B` as in
 `sum_mul_blockMajorant_mul_le`, `|∂_B Q'| ≤ (9/4) ε` on the diagonal of `P_B`, `0 ≤ b ≤ 1` and
-`C ≥ 1`: `|∂_B H|(y, y') ≤ 149 C² ε ∑_{z ∈ P_B} E(y, z) E(z, y')`. -/
-theorem blockMajorant_terminalFieldDeriv_le {E : Y → Y → ℝ} (hE0 : ∀ y y', 0 ≤ E y y')
+`C ≥ 1`: `|∂_B H|(y, y') ≤ 149 C² ε ∑_{z ∈ P_B} E(y, z) E(z, y')`. The first factor `S` may have
+rows of any type with their own blocks `π₀` ([TP1]: the Hölder quotient `δ S` of a leg). -/
+theorem blockMajorant_terminalFieldDeriv_le {ι₀ : Type*} [Fintype ι₀] (π₀ : ι₀ → Y)
+    {E : Y → Y → ℝ} (hE0 : ∀ y y', 0 ≤ E y y')
     (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
     (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
     (hEn : ∀ z z' y', nbr z z' → E z' y' ≤ Real.exp 1 * E z y') {P : Finset Y} {ε : ℝ}
     (hε : 0 ≤ ε) {C b : ℝ} (hC : 1 ≤ C) (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
-    {S FB : Matrix ι ι ℂ} {H Q'B : Matrix ι κ ℂ}
-    (hS : ∀ y y', blockMajorant π π S y y' ≤ C * E y y')
+    {S : Matrix ι₀ ι ℂ} {FB : Matrix ι ι ℂ} {H Q'B : Matrix ι κ ℂ}
+    (hS : ∀ y y', blockMajorant π₀ π S y y' ≤ C * E y y')
     (hH : ∀ y y', blockMajorant π π' H y y' ≤ C * E y y')
     (hFB : ∀ z z', blockMajorant π π FB z z' ≤
       ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
         (if z ∈ P ∧ z' ∈ P then 1 else 0))
     (hQ'B : ∀ z y', blockMajorant π π' Q'B z y' ≤ 9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
     (y y' : Y) :
-    blockMajorant π π' (-(S * FB * H) + (b : ℂ) • (S * Q'B)) y y' ≤
+    blockMajorant π₀ π' (-(S * FB * H) + (b : ℂ) • (S * Q'B)) y y' ≤
       149 * C ^ 2 * ε * ∑ z ∈ P, E y z * E z y' := by
   set SP := ∑ z ∈ P, E y z * E z y' with hSP
   have hSP0 : 0 ≤ SP := sum_nonneg fun z _ ↦ mul_nonneg (hE0 _ _) (hE0 _ _)
   have hC0 : 0 ≤ C := zero_le_one.trans hC
   -- the propagator insertion
-  have h1 : blockMajorant π π' (S * FB * H) y y' ≤ C ^ 2 * (146 * ε * SP) := by
-    calc blockMajorant π π' (S * FB * H) y y'
-        ≤ ∑ z', blockMajorant π π (S * FB) y z' * blockMajorant π π' H z' y' :=
-          blockMajorant_mul_le π π π' _ _ y y'
-      _ ≤ ∑ z', (∑ z, blockMajorant π π S y z * blockMajorant π π FB z z') * (C * E z' y') :=
-          sum_le_sum fun z' _ ↦ mul_le_mul (blockMajorant_mul_le π π π _ _ y z') (hH z' y')
+  have h1 : blockMajorant π₀ π' (S * FB * H) y y' ≤ C ^ 2 * (146 * ε * SP) := by
+    calc blockMajorant π₀ π' (S * FB * H) y y'
+        ≤ ∑ z', blockMajorant π₀ π (S * FB) y z' * blockMajorant π π' H z' y' :=
+          blockMajorant_mul_le π₀ π π' _ _ y y'
+      _ ≤ ∑ z', (∑ z, blockMajorant π₀ π S y z * blockMajorant π π FB z z') * (C * E z' y') :=
+          sum_le_sum fun z' _ ↦ mul_le_mul (blockMajorant_mul_le π₀ π π _ _ y z') (hH z' y')
             (blockMajorant_nonneg _ _ _ _ _) (sum_nonneg fun z _ ↦ mul_nonneg
               (blockMajorant_nonneg _ _ _ _ _) (blockMajorant_nonneg _ _ _ _ _))
       _ ≤ ∑ z', (∑ z, C * E y z * blockMajorant π π FB z z') * (C * E z' y') :=
@@ -201,10 +203,10 @@ theorem blockMajorant_terminalFieldDeriv_le {E : Y → Y → ℝ} (hE0 : ∀ y y
       _ ≤ C ^ 2 * (146 * ε * SP) := mul_le_mul_of_nonneg_left
           (sum_mul_blockMajorant_mul_le π hE0 hnbr hEn hε hFB y y') (sq_nonneg C)
   -- the differentiated reverse average
-  have h2 : blockMajorant π π' (S * Q'B) y y' ≤ C * (9 / 4 * ε * SP) := by
-    calc blockMajorant π π' (S * Q'B) y y'
-        ≤ ∑ z, blockMajorant π π S y z * blockMajorant π π' Q'B z y' :=
-          blockMajorant_mul_le π π π' _ _ y y'
+  have h2 : blockMajorant π₀ π' (S * Q'B) y y' ≤ C * (9 / 4 * ε * SP) := by
+    calc blockMajorant π₀ π' (S * Q'B) y y'
+        ≤ ∑ z, blockMajorant π₀ π S y z * blockMajorant π π' Q'B z y' :=
+          blockMajorant_mul_le π₀ π π' _ _ y y'
       _ ≤ ∑ z, C * E y z * (9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0)) :=
           sum_le_sum fun z _ ↦ mul_le_mul (hS y z) (hQ'B z y') (blockMajorant_nonneg _ _ _ _ _)
             (mul_nonneg hC0 (hE0 _ _))
@@ -220,8 +222,8 @@ theorem blockMajorant_terminalFieldDeriv_le {E : Y → Y → ℝ} (hE0 : ∀ y y
           · exact le_sum_mul_of_mem_right hE0 hEd hy'
           · exact hSP0
       _ = C * (9 / 4 * ε * SP) := by ring
-  calc blockMajorant π π' (-(S * FB * H) + (b : ℂ) • (S * Q'B)) y y'
-      ≤ blockMajorant π π' (S * FB * H) y y' + ‖(b : ℂ)‖ * blockMajorant π π' (S * Q'B) y y' :=
+  calc blockMajorant π₀ π' (-(S * FB * H) + (b : ℂ) • (S * Q'B)) y y'
+      ≤ blockMajorant π₀ π' (S * FB * H) y y' + ‖(b : ℂ)‖ * blockMajorant π₀ π' (S * Q'B) y y' :=
         (blockMajorant_add_le _ _ _ _ _ _).trans (by
           rw [blockMajorant_neg]
           exact add_le_add le_rfl (blockMajorant_smul_le _ _ _ _ _ _))
@@ -417,7 +419,7 @@ theorem blockMajorant_deriv_terminalCoarseMaps_le (hR : HasDerivAt R R₁ t)
     exact (hasDerivAt_terminalCoarseMaps hR hQ hQ' hF).deriv
   rw [hd]
   exact blockMajorant_terminalCoarseDeriv_le π π' hE0 hEd hε hC hb0 hb1 hH
-    (blockMajorant_terminalFieldDeriv_le π π' hE0 hEd hnbr hEn hε hC hb0 hb1 hS hH hFB hQ'₁) hQt
+    (blockMajorant_terminalFieldDeriv_le π π' π hE0 hEd hnbr hEn hε hC hb0 hb1 hS hH hFB hQ'₁) hQt
     hQ₁ y y'
 
 /-- **[TP1] (interacting-coarse-first), the norms**: in the setting of
