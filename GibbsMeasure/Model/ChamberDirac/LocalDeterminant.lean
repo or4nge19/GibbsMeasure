@@ -43,7 +43,8 @@ With `𝓑_y = coarsePenaltyInverse` (FBM1's `𝓑_{k,y}`), `𝒬`, `𝒬♯` an
   `|X|_M ≤ c_X e^{d_M}` turns it into `C_d M³ e^{-(κ+1) d_M(X)}`.
 * `sum_localDeterminant`, `det_coarse_eq_mul_exp_sum_localDeterminant` (local-determinant-quotient,
   first identity): for polymer propagators adding up to `F_y⁻¹`,
-  `δZ = det (b + b_L P_L) · exp (∑_X Ẽ(X))`.
+  `δZ = det (b + b_L P_L) · exp (∑_X Ẽ(X))`. The instance with the polymer propagators of
+  `Model/ChamberDirac/BlockedPolymer` is `Model/ChamberDirac/LocalDeterminantPolymer`.
 
 ## The first level
 
