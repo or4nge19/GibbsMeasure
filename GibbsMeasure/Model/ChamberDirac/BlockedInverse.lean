@@ -137,7 +137,8 @@ theorem sum_norm_sub_blockMean_mulVec_sq_le (hw0 : ∀ i, 0 < w i) {B : Type*} [
         refine Finset.sum_le_sum fun e he ↦ ?_
         obtain ⟨x, -, rfl⟩ := mem_image.1 he
         obtain ⟨k₀, hinj, hE⟩ := hβ x
-        have h := sum_norm_sub_mean_sq_le_mul_sq_mul_chamberEnergyOn_photonCube p hw0 k₀ hinj f
+        have h := sum_norm_sub_mean_sq_le_mul_sq_mul_chamberEnergyOn_photonCube p hw0
+          (fun _ ↦ 1) k₀ hinj (fun _ _ _ ↦ rfl) f
         rw [← hE] at h
         refine le_of_eq_of_le ?_ h
         refine Finset.sum_congr rfl fun k hk ↦ ?_
