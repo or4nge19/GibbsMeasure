@@ -25,9 +25,10 @@ sum of the mixed second derivatives of the traces of the powers,
 `log det (c + X) = n log c + ∑_N (-1)^{N+1} tr X^N / (N c^N)` differentiated term by term at the
 point, without any bound away from it.
 
-* `HasDerivAt.matrix_trace`, `HasDerivAt.matrix_mul`, `HasDerivAt.matrix_pow`,
-  `HasDerivAt.matrix_trace_pow`: derivatives of traces, products and powers of matrix curves
-  (`(T^N)' = ∑_i T^i T' T^{N-1-i}`, `(tr T^N)' = N tr (T^{N-1} T')`).
+* `HasDerivAt.matrix_trace`, `HasDerivAt.matrix_mul`, `HasDerivAt.matrix_inv`,
+  `HasDerivAt.matrix_pow`, `HasDerivAt.matrix_trace_pow`: derivatives of traces, (rectangular)
+  products, inverses and powers of matrix curves (`(T⁻¹)' = -T⁻¹ T' T⁻¹`,
+  `(T^N)' = ∑_i T^i T' T^{N-1-i}`, `(tr T^N)' = N tr (T^{N-1} T')`).
 * `hasDerivAt_deriv_matrix_trace_pow`: the mixed second derivative of `tr X^N`.
 * `Matrix.hasSum_logDet_hessian`: **the series of these second derivatives sums to the
   resolvent expression** (Neumann series and their Cauchy product).
@@ -64,14 +65,30 @@ theorem HasDerivAt.matrix_trace (hT : HasDerivAt T T' z) :
   simp only [Matrix.trace, Matrix.diag]
   exact HasDerivAt.fun_sum fun i _ ↦ hasDerivAt_pi.1 (hasDerivAt_pi.1 hT i) i
 
-omit [DecidableEq n] in
-/-- **The product rule for matrix curves**: `(A B)' = A' B + A B'`. -/
-theorem HasDerivAt.matrix_mul (hA : HasDerivAt A A' z) (hB : HasDerivAt B B' z) :
+omit [Fintype n] [DecidableEq n] in
+/-- **The product rule for matrix curves**: `(A B)' = A' B + A B'`, for rectangular matrices. -/
+theorem HasDerivAt.matrix_mul {l m p : Type*} [Finite l] [Fintype m] [Finite p]
+    {A : 𝕜 → Matrix l m 𝕜} {B : 𝕜 → Matrix m p 𝕜} {A' : Matrix l m 𝕜} {B' : Matrix m p 𝕜}
+    (hA : HasDerivAt A A' z) (hB : HasDerivAt B B' z) :
     HasDerivAt (fun w ↦ A w * B w) (A' * B z + A z * B') z := by
-  classical
+  have := Fintype.ofFinite l
+  have := Fintype.ofFinite p
+  refine hasDerivAt_pi.2 fun i ↦ hasDerivAt_pi.2 fun k ↦ ?_
+  simp only [Matrix.add_apply, Matrix.mul_apply, ← Finset.sum_add_distrib]
+  exact HasDerivAt.fun_sum fun j _ ↦
+    (hasDerivAt_pi.1 (hasDerivAt_pi.1 hA i) j).mul (hasDerivAt_pi.1 (hasDerivAt_pi.1 hB j) k)
+
+/-- **The derivative of the inverse of a matrix curve**: `(T⁻¹)' = -T⁻¹ T' T⁻¹` where `det T`
+is a unit. -/
+theorem HasDerivAt.matrix_inv [CompleteSpace 𝕜] (hT : HasDerivAt T T' z)
+    (hz : IsUnit (T z).det) :
+    HasDerivAt (fun w ↦ (T w)⁻¹) (-((T z)⁻¹ * T' * (T z)⁻¹)) z := by
   let _ := Matrix.linftyOpNormedRing (n := n) (α := 𝕜)
   let _ := Matrix.linftyOpNormedAlgebra (n := n) (α := 𝕜) (R := 𝕜)
-  exact hA.mul hB
+  have _ : CompleteSpace (Matrix n n 𝕜) := inferInstanceAs (CompleteSpace (n → n → 𝕜))
+  have h := hT.ringInverse ((Matrix.isUnit_iff_isUnit_det _).2 hz)
+  simp only [← Matrix.nonsing_inv_eq_ringInverse] at h
+  exact h
 
 omit [DecidableEq n] in
 /-- A constant matrix added to a matrix curve. -/
