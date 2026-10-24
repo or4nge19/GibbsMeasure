@@ -99,8 +99,9 @@ theorem norm_gradEntry_sq (η x : ℝ) :
       rw [Complex.sub_im, Complex.one_im, Complex.exp_ofReal_mul_I_im, zero_sub]
     rw [hre, him]
     have e₁ : Real.cos (η * x) = 1 - 2 * Real.sin (η * x / 2) ^ 2 := by
-      rw [show η * x = 2 * (η * x / 2) by ring, Real.cos_two_mul, Real.cos_sq']
-      ring
+      have h := Real.cos_two_mul (η * x / 2)
+      rw [show 2 * (η * x / 2) = η * x by ring, Real.cos_sq'] at h
+      linarith
     have e₂ : Real.sin (η * x) = 2 * Real.sin (η * x / 2) * Real.cos (η * x / 2) := by
       rw [← Real.sin_two_mul]
       ring_nf
@@ -208,10 +209,12 @@ theorem pderiv_pderiv_gradJet_c₀ {η : ℝ} (hη : η ≠ 0) (a b : ι) (k : �
   exact pderiv_apply_comp ((hasDerivAt_gradEntryDeriv η (k a)).smul_const _) b
 
 
+omit [Fintype ι] in
 /-- `∂_a (Yᴴ) = (∂_a Y)ᴴ`: the adjoint is a continuous real-linear map. -/
-theorem pderiv_conjTranspose {n : Type*} [Fintype n] [DecidableEq n]
+theorem pderiv_conjTranspose [Finite ι] {n : Type*} [Fintype n] [DecidableEq n]
     {Y : (ι → ℝ) → Matrix n n ℂ} {κ : ι → ℝ} (hY : DifferentiableAt ℝ Y κ) (a : ι) :
     pderiv a (fun κ ↦ (Y κ)ᴴ) κ = (pderiv a Y κ)ᴴ := by
+  have := Fintype.ofFinite ι
   set L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ :=
     ((starL' ℝ : Matrix n n ℂ ≃L[ℝ] Matrix n n ℂ) : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
   have hL : HasFDerivAt (fun κ ↦ (Y κ)ᴴ) (L.comp (fderiv ℝ Y κ)) κ :=

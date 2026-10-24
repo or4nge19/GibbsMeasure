@@ -27,8 +27,9 @@ coefficients (`isPeriodic_gluonH1Coeff`, `isPeriodic_gluonH2Coeff`, `contDiff_gl
   independent of `0 < η ≤ 1` and of the curvature. With `Jet.Bounded.sandwichBounded` this is the
   hypothesis `hH` of the comparison theorems in the natural norm, `J = (1 + ε_η)^{1/2}`.
 
-The weighted Hessian `O = ∑_{μ<ν} (h_μ + h_ν) H_{μν}` and the gradient `D₀` are not defined here
-as jets; their bounds are owed with them.
+The weighted Hessian `O = ∑_{μ<ν} (h_μ + h_ν) H_{μν}` and the gradient `D₀` are the jets
+`weightedHessianJet` (`LatticeGauge.WeightedHessian`) and `gradJet` (`LatticeGauge.GradientBound`),
+with their natural bounds there.
 
 ## References
 

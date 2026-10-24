@@ -15,7 +15,7 @@ operator norm: `‖[[0, 0], [B, 0]]‖ = ‖B‖` (`Matrix.l2_opNorm_fromBlocks_
 likewise in the upper-right block (`Matrix.l2_opNorm_fromBlocks_zero_zero_zero'`). This is the
 square encoding of maps between different fibres in the truncated magnetic calculus, with
 constant `1` in both directions. `Matrix.l2_opNorm_col_le`: a column has at most its Euclidean
-length as operator norm.
+length as operator norm; `Matrix.l2_opNorm_single_le`: `‖single i j c‖ ≤ ‖c‖`.
 -/
 
 @[expose] public section
@@ -67,5 +67,20 @@ theorem l2_opNorm_col_le (B : Matrix m Unit 𝕜) :
   simp only [mulVec, dotProduct, Fintype.univ_unit, Finset.sum_singleton, norm_mul, mul_pow,
     ← Finset.sum_mul]
   rfl
+
+/-- **A single-entry matrix** has at most the norm of its entry as `L²` operator norm. -/
+theorem l2_opNorm_single_le (i : m) (j : n) (c : 𝕜) : ‖single i j c‖ ≤ ‖c‖ := by
+  refine l2_opNorm_le_of_sum_norm_mulVec_sq_le (norm_nonneg c) fun v ↦ ?_
+  have e (r : m) : (single i j c *ᵥ v) r = if r = i then c * v j else 0 := by
+    simp only [mulVec, dotProduct, single_apply]
+    by_cases hr : r = i
+    · simp [hr]
+    · simp [hr, Ne.symm hr]
+  simp only [e]
+  rw [Finset.sum_eq_single i (fun r _ hr ↦ by simp [hr]) (by simp)]
+  simp only [↓reduceIte, norm_mul, mul_pow]
+  gcongr
+  exact Finset.single_le_sum (f := fun k ↦ ‖v k‖ ^ 2) (fun k _ ↦ by positivity)
+    (Finset.mem_univ j)
 
 end Matrix
