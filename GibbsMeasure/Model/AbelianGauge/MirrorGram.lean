@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.SplitGram
 public import GibbsMeasure.Model.AbelianGauge.ChamberReflectionPositivity
 public import GibbsMeasure.Model.AbelianGauge.ChamberFunctional
 public import GibbsMeasure.Mathlib.Analysis.Complex.SesquilinearCauchySchwarz
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffBound
 
 /-!
 # Reflection positivity of the chamber functional with Grassmann insertions
@@ -634,6 +635,160 @@ theorem norm_chamberFunctional_reflect_mul_sq_le
     hrep hge' hge' hgm' hgm' hgb' hgb']
   refine hcs.trans (mul_le_mul (Complex.re_le_norm _) (Complex.re_le_norm _)
     (hpos g' hge' hgm' hgb') (norm_nonneg _))
+
+/-! ### Insertions supported on the upper chamber sites -/
+
+/-- The spinor components of the upper chamber sites. -/
+def upperComps : Set ((X × SignedPerm (Fin (n + 1))) × s) := {a | a.1 ∈ C.split.upper}
+
+/-- **The projection onto the generators of the upper chamber sites**, in the enumeration of the
+upper components: a left inverse of `upperEmb`. -/
+def upperProj : (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ) →ₗ[ℂ]
+    (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ) :=
+  LinearMap.funLeft ℂ ℂ (fun q : Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 ↦
+    toLex (toLex (Sum.inr (ofLex q).1), (ofLex q).2)) ∘ₗ
+      (relabel C.split.blockEquiv).toLinearMap
+
+omit [DecidableEq s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+theorem upperEmb_upperProj {v : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ}
+    (hv : v ∈ supportSpan ℂ C.upperComps) : C.split.upperEmb (C.upperProj v) = v := by
+  ext q
+  obtain ⟨⟨a, c⟩, rfl⟩ := toLex.surjective q
+  rw [ChamberSplit.upperEmb_apply]
+  by_cases h : a.1 ∈ C.split.upper
+  · rw [dite_eq_left_of_eq_true (eq_true h)]
+    simp only [upperProj, LinearMap.comp_apply, LinearMap.funLeft_apply, ofLex_toLex,
+      LinearEquiv.coe_coe, relabel_apply, ChamberSplit.blockEquiv_symm_inr,
+      Equiv.symm_apply_apply]
+  · rw [dite_eq_right_of_eq_false (eq_false h)]
+    exact (mem_supportSpan.1 hv _ (by simpa [upperComps] using h)).symm
+
+omit [DecidableEq s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+theorem map_upperEmb_map_upperProj
+    {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hx : x ∈ supportAlg ℂ C.upperComps) :
+    map C.split.upperEmb (map C.upperProj x) = x := by
+  rw [← AlgHom.comp_apply, map_comp_map]
+  exact map_eq_self_of_mem_supportAlg _ (fun v hv ↦ C.upperEmb_upperProj hv) hx
+
+theorem map_gaugeSubst_mem_supportAlg (g : X × SignedPerm (Fin (n + 1)) → Circle)
+    {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hx : x ∈ supportAlg ℂ C.upperComps) :
+    map (gaugeSubst g) x ∈ supportAlg ℂ C.upperComps :=
+  map_mem_supportAlg _ (fun v hv ↦ pairMap_mem_supportSpan _ _ (fun j hj k hk ↦ by
+    by_cases hkj : k = j
+    · exact hkj ▸ hj
+    · exfalso
+      rcases hk with hk | hk <;> exact hk (by simp [Matrix.diagonal, hkj])) hv) hx
+
+/-- **An insertion supported on the upper chamber sites is an upper insertion**: `U` of the
+projection of its gauge transform. -/
+theorem upperIns_map_upperProj
+    {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hx : x ∈ supportAlg ℂ C.upperComps) :
+    C.upperIns (map C.upperProj (map (gaugeSubst C.gauge) x)) = x := by
+  rw [upperIns, C.map_upperEmb_map_upperProj (C.map_gaugeSubst_mem_supportAlg _ hx)]
+  have h := map_gaugeSubst_map_gaugeSubst_inv (s := s) C.gauge⁻¹ x
+  rwa [inv_inv] at h
+
+omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s]
+  [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **Coefficients after a linear substitution**: measurable and bounded if those before are. -/
+theorem measurable_bounded_repr_map {I J α : Type*} [Fintype I] [LinearOrder I] [Fintype J]
+    [LinearOrder J] [MeasurableSpace α] (f : (I → ℂ) →ₗ[ℂ] (J → ℂ))
+    {Φ : α → ExteriorAlgebra ℂ (I → ℂ)}
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ I).ExteriorAlgebra.repr (Φ q) S) {K : ℝ}
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ I).ExteriorAlgebra.repr (Φ q) S‖ ≤ K) :
+    (∀ T, Measurable fun q ↦ (Pi.basisFun ℂ J).ExteriorAlgebra.repr (map f (Φ q)) T) ∧
+      ∃ K', ∀ q T, ‖(Pi.basisFun ℂ J).ExteriorAlgebra.repr (map f (Φ q)) T‖ ≤ K' := by
+  have hF : ∀ x : ExteriorAlgebra ℂ (I → ℂ), map f x = ∑ S,
+      id ((Pi.basisFun ℂ I).ExteriorAlgebra.repr x S) •
+        map f ((Pi.basisFun ℂ I).ExteriorAlgebra S) := fun x ↦ map_eq_sum_repr_smul f x
+  refine ⟨fun T ↦ measurable_repr_of_expansion (F := map f) measurable_id hF hm T,
+    K * ∑ S, ∑ T, ‖(Pi.basisFun ℂ J).ExteriorAlgebra.repr
+      (map f ((Pi.basisFun ℂ I).ExteriorAlgebra S)) T‖, fun q T ↦ ?_⟩
+  rw [repr_eq_sum_of_expansion (F := map f) hF, Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun S _ ↦ ?_)
+  rw [norm_mul, id]
+  refine mul_le_mul (hb q S) (Finset.single_le_sum (f := fun T ↦
+    ‖(Pi.basisFun ℂ J).ExteriorAlgebra.repr (map f ((Pi.basisFun ℂ I).ExteriorAlgebra S)) T‖)
+      (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ T)) (norm_nonneg _)
+      ((norm_nonneg _).trans (hb q S))
+
+variable (γ w ρ) in
+/-- **Reflection positivity with Grassmann insertions supported on the upper chamber sites**
+([M] Theorem 4.10 in full, [LP1] `thm:reg-adapted-positivity`): for an even insertion `Φ` of the
+closed-upper data with values in the Grassmann algebra of the upper chamber sites and measurable
+bounded coefficients, `0 ≤ Z[Θ(Φ(θ c)) Φ(c)]`, `Θ` the reflection adapted to the seam. -/
+theorem chamberFunctional_reflect_mul_nonneg_of_mem
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r)
+    {Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hs : ∀ q, Φ q ∈ supportAlg ℂ C.upperComps)
+    (he : ∀ q, Φ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K : ℝ}
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K) :
+    0 ≤ AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c)) := by
+  set f := C.upperProj ∘ₗ gaugeSubst (s := s) C.gauge
+  have hU (q) : C.upperIns (map f (Φ q)) = Φ q := by
+    rw [← map_comp_map, AlgHom.comp_apply, C.upperIns_map_upperProj (hs q)]
+  obtain ⟨hgm, K', hgb⟩ := measurable_bounded_repr_map f hm hb
+  have h := C.chamberFunctional_reflect_mul_nonneg γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
+    (g := fun q ↦ map f (Φ q)) (fun q ↦ map_mem_even _ (he q)) hgm hgb
+  simpa only [hU] using h
+
+variable (γ w ρ) in
+/-- **Cauchy–Schwarz with Grassmann insertions supported on the upper chamber sites**:
+`‖Z[Θ(Φ'(θ c)) Φ(c)]‖² ≤ ‖Z[Θ(Φ(θ c)) Φ(c)]‖ ‖Z[Θ(Φ'(θ c)) Φ'(c)]‖`. -/
+theorem norm_chamberFunctional_reflect_mul_sq_le_of_mem
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r)
+    {Φ' Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hs' : ∀ q, Φ' q ∈ supportAlg ℂ C.upperComps) (hs : ∀ q, Φ q ∈ supportAlg ℂ C.upperComps)
+    (he' : ∀ q, Φ' q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (he : ∀ q, Φ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (hm' : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S)
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K' K : ℝ}
+    (hb' : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S‖ ≤ K')
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K) :
+    ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ ^ 2 ≤
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ *
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ' (AbelianGauge.upperData C.photon c))‖ := by
+  set f := C.upperProj ∘ₗ gaugeSubst (s := s) C.gauge
+  have hU {Ψ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+      (h : ∀ q, Ψ q ∈ supportAlg ℂ C.upperComps) (q) : C.upperIns (map f (Ψ q)) = Ψ q := by
+    rw [← map_comp_map, AlgHom.comp_apply, C.upperIns_map_upperProj (h q)]
+  obtain ⟨hgm', K₁, hgb'⟩ := measurable_bounded_repr_map f hm' hb'
+  obtain ⟨hgm, K₂, hgb⟩ := measurable_bounded_repr_map f hm hb
+  have h := C.norm_chamberFunctional_reflect_mul_sq_le γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
+    (g' := fun q ↦ map f (Φ' q)) (g := fun q ↦ map f (Φ q)) (fun q ↦ map_mem_even _ (he' q))
+    (fun q ↦ map_mem_even _ (he q)) hgm' hgm hgb' hgb
+  simpa only [hU hs', hU hs] using h
 
 end ChamberMirror
 
