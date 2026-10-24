@@ -97,6 +97,31 @@ theorem map_monomialSubst_basis (σ : I ≃ J) (lam : I → R) (S : Finset I) :
     simp only [smul_smul]
     ring_nf
 
+/-- **A diagonal substitution scales each basis monomial by the product of its factors**:
+`e_i ↦ λ_i e_i` sends `e_S` to `(∏_{i ∈ S} λ_i) e_S`. -/
+theorem map_monomialSubst_refl_basis (lam : I → R) (S : Finset I) :
+    map (monomialSubst (Equiv.refl I) lam) ((Pi.basisFun R I).ExteriorAlgebra S) =
+      (∏ i ∈ S, lam i) • (Pi.basisFun R I).ExteriorAlgebra S := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp [basis_empty]
+  | insert k S hk ih =>
+    have hdisj : Disjoint ({k} : Finset I) S := Finset.disjoint_singleton_left.2 hk
+    obtain ⟨s₁, hs₁⟩ : ∃ s₁ : ℤˣ, (Pi.basisFun R I).ExteriorAlgebra {k} *
+        (Pi.basisFun R I).ExteriorAlgebra S =
+          s₁ • (Pi.basisFun R I).ExteriorAlgebra (({k} : Finset I).disjUnion S hdisj) :=
+      ⟨_, basis_mul_of_disjoint _ (Set.powersetCard.ofCard (rfl : ({k} : Finset I).card = _))
+        (Set.powersetCard.ofCard (rfl : S.card = S.card)) hdisj⟩
+    rw [Finset.disjUnion_eq_union, Finset.singleton_union] at hs₁
+    have hs₁' : (Pi.basisFun R I).ExteriorAlgebra (insert k S) =
+        ((s₁ : ℤ) : R) • ((Pi.basisFun R I).ExteriorAlgebra {k} *
+          (Pi.basisFun R I).ExteriorAlgebra S) := by
+      rw [hs₁, Units.smul_def, ← Int.cast_smul_eq_zsmul R, smul_smul, ← Int.cast_mul,
+        ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one, one_smul]
+    rw [hs₁', map_smul, map_mul, ih, ← ι_eq_basis_singleton, map_apply_ι,
+      monomialSubst_basisFun, map_smul, Equiv.refl_apply, smul_mul_smul_comm,
+      Finset.prod_insert hk, smul_comm]
+
 /-- **The coefficients of the image of a monomial substitution**: there are scalars `c S` with
 `(map f x)_{σ S} = c S · x_S` for every `x`. -/
 theorem exists_repr_map_monomialSubst (σ : I ≃ J) (lam : I → R) :
