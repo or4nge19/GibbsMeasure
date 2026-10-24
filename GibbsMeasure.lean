@@ -1197,3 +1197,11 @@ public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticSpacing
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTransgression
 public import GibbsMeasure.Mathlib.Analysis.Matrix.ContDiff
 public import GibbsMeasure.Model.LatticeGauge.GluonBound
+public import GibbsMeasure.Mathlib.Analysis.Calculus.FDeriv.BilinearHessian
+public import GibbsMeasure.Mathlib.Analysis.Matrix.CommonRate
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Localization
+public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasuredKernel
+public import GibbsMeasure.Mathlib.Analysis.Normed.Group.PaidCertificate
+public import GibbsMeasure.Mathlib.Analysis.Normed.Operator.BilinearTsum
+public import GibbsMeasure.Mathlib.Probability.Moments.LogIntegralReadout
+public import GibbsMeasure.Model.LatticeGauge.HalfTraceReading
