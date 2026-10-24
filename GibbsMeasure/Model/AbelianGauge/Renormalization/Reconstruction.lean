@@ -7,6 +7,8 @@ module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockMean
 public import GibbsMeasure.Model.ChamberDirac.BlockedAccretive
+public import GibbsMeasure.Model.ChamberDirac.BlockOperator
+public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.AccretiveInverse
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChainAdjustment
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
@@ -26,10 +28,18 @@ connection), the chamber Dirac operator of mesh `η` written as `η⁻¹ ∑ᵢ 
   ([RN1, eq:rg-reconstruction-two-pieces]) and the local identity
   `T_Y^{(1)} + T_Y^{(2)} δ_α = T_k` (`reconstructionIn_add_reconstructionOut_mul`,
   [RN1, eq:rg-reconstruction-local-identity]);
-* `blockedOperator`, `meanField`, the invertibility of `F_∞` (`isUnit_det_blockedOperator`, FBM1
-  Theorem A at real connections) and the recovery `T_k H_k = 1`
-  (`reconstruction_mul_meanField`, [RN1, thm:reconstruction (iv)], from the generic
-  `Matrix.recovery_mul_eq_one` and `blockAverage_mul_blockLift`);
+* `blockedOperator`, `meanField` (the terminal operators `ChamberDirac.terminalFineMaps`,
+  `ChamberDirac.terminalFieldMaps` of `D + μ` and the block maps), the invertibility of `F_∞`
+  (`isUnit_det_blockedOperator`, FBM1 Theorem A at real connections) and the recovery
+  `T_k H_k = 1` (`reconstruction_mul_meanField`, [RN1, thm:reconstruction (iv)], from the generic
+  `Matrix.recovery_mul_eq_one` and `blockAverageUnits_mul_blockLiftUnits`);
+* **complex connections**: all rows are defined at a complex link field `z` (`bondDifferenceC`,
+  `chamberDiracC_eq_sum_bondDifferenceC`) with complex phases `ψ : X → ℂˣ`
+  (`blockAverageUnits`, `blockLiftUnits`): `reconstructionC`, `reconstructionInC`,
+  `reconstructionOutC`, `holderQuotientC`, `blockedOperatorC`, `meanFieldC`, with the local
+  identity (`reconstructionInC_add_reconstructionOutC_mul`), the recovery
+  (`reconstructionC_mul_meanFieldC`) and the perturbative invertibility of `F_∞`
+  (`isUnit_det_blockedOperatorC`); the real rows are their specializations;
 * the cancellation of the stencil under the average (`blockAverage_mul_sum_bondDifference_apply`):
   for balanced weights the inner differences cancel and `(Q ∑ᵢ Δᵢ)(e, x)` is
   `|E_e|⁻¹ ([x ∈ E_e] φ(x) - [x^{(l)} ∈ E_e] φ(x^{(l)}) U) w(x^{(l)}, x)`;
@@ -54,8 +64,7 @@ a block has `|SignedPerm| Lⁿ⁺¹` chamber sites (`card_filter_torusCoarse_fst
 a fraction at most `L⁻¹` (`card_exit_div_card_block_le`, [RN1, eq:rg-reconstruction-face-count]).
 
 Not formalized here: the curvature bound of the phase defect for the nested phases (hence the
-explicit constant `C_T`), complex connections (the block average has unimodular
-phases), the barred rows, and the covariance identities.
+explicit constant `C_T`), and the row bounds at complex connections.
 
 ## References
 
@@ -123,18 +132,39 @@ variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] {s : Type*} [Dec
   (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
   (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
 
-/-- **The difference of type `i`** of the chamber stencil:
-`(Δᵢ ψ)(x) = w(x, x^{(i)}) (ψ(x) - U(x, x^{(i)}) ψ(x^{(i)}))`. -/
-def bondDifference (i : Fin (n + 2)) :
+/-- **The difference of type `i`** of the chamber stencil in a complex link field `z`:
+`(Δᵢ ψ)(x) = w(x, x^{(i)}) (ψ(x) - z(x, x^{(i)}) ψ(x^{(i)}))`, `z(x, x')` the complex bond phase
+(`bondPhaseC`). -/
+def bondDifferenceC (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (i : Fin (n + 2)) :
     Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
   hoppingMatrix id (fun x ↦ bondHopping γ w ρ x.2 i) -
-    hoppingMatrix (chamberNeighbor p · i) fun x ↦ (bondPhase p u x i : ℂ) • bondHopping γ w ρ x.2 i
+    hoppingMatrix (chamberNeighbor p · i) fun x ↦ bondPhaseC p z x i • bondHopping γ w ρ x.2 i
+
+/-- **The difference of type `i`** in a `U(1)` link field `u`: `bondDifferenceC` of `u`. -/
+def bondDifference (i : Fin (n + 2)) :
+    Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  bondDifferenceC p γ w ρ (fun b ↦ (u b : ℂ)) i
+
+theorem bondDifference_eq (i : Fin (n + 2)) :
+    bondDifference p γ w ρ u i = hoppingMatrix id (fun x ↦ bondHopping γ w ρ x.2 i) -
+      hoppingMatrix (chamberNeighbor p · i) fun x ↦
+        (bondPhase p u x i : ℂ) • bondHopping γ w ρ x.2 i := by
+  simp only [bondDifference, bondDifferenceC, bondPhaseC_coe]
+
+/-- **The massless chamber Dirac matrix of a complex link field is the sum of the differences**
+for balanced weights. -/
+theorem chamberDiracC_eq_sum_bondDifferenceC (hw : ∀ r, ∑ i, w i • bondDirection r i = 0)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) :
+    chamberDiracC p γ w ρ (ρ / 2 * ∑ i, w i) z = ∑ i, bondDifferenceC p γ w ρ z i := by
+  simp only [bondDifferenceC]
+  rw [Finset.sum_sub_distrib, sum_hoppingMatrix]
+  simp only [sum_bondHopping γ hw ρ]
+  rw [← smul_hoppingMatrix, hoppingMatrix_id_one, chamberDiracC]
 
 /-- **The massless chamber Dirac matrix is the sum of the differences** for balanced weights. -/
 theorem chamberDirac_eq_sum_bondDifference (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) :
     chamberDirac p γ w ρ (ρ / 2 * ∑ i, w i) u = ∑ i, bondDifference p γ w ρ u i := by
-  rw [chamberDirac_eq_smul_one_add_sum (p := p) (γ := γ) (ρ := ρ) (M := ρ / 2 * ∑ i, w i)
-    (u := u) hw, sub_self, Complex.ofReal_zero, zero_smul, zero_add]
+  rw [← chamberDiracC_coe, chamberDiracC_eq_sum_bondDifferenceC p γ w ρ hw]
   rfl
 
 /-- **Reversing a bond reverses the spin part of its hopping block.** -/
@@ -188,7 +218,7 @@ theorem blockAverage_mul_bondDifference_apply (i : Fin (n + 2))
           (if β (chamberNeighbor p b.1 i).1 = a.1 then (φ (chamberNeighbor p b.1 i).1 : ℂ) *
             bondPhase p u (chamberNeighbor p b.1 i) i *
               bondHopping γ w ρ (chamberNeighbor p b.1 i).2 i a.2 b.2 else 0)) := by
-  rw [bondDifference, Matrix.mul_sub, Matrix.sub_apply,
+  rw [bondDifference_eq, Matrix.mul_sub, Matrix.sub_apply,
     blockAverage_mul_hoppingMatrix_apply _ _
       (fun _ ↦ rfl : Involutive (id : X × SignedPerm (Fin (n + 1)) → _)),
     blockAverage_mul_hoppingMatrix_apply _ _ (chamberNeighbor_involutive p i)]
@@ -265,106 +295,222 @@ variable (Y : Set X) [DecidablePred (· ∈ Y)] (η b μ h : ℝ)
 def outDiag : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
   diagonal fun v ↦ if (chamberNeighbor p v.1 (Fin.last (n + 1))).1 ∈ Y then 0 else 1
 
-/-- **The reconstruction map** `T_k = Q (b⁻¹ D_A + 1 + μ/b)`
-([RN1, eq:rg-reconstruction-definition]) with `D_A = η⁻¹ ∑ᵢ Δᵢ` the chamber Dirac operator of
-mesh `η` (`Q` the chamber block average). -/
-def reconstruction : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
-  blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
-    ((b : ℂ)⁻¹ • ((η : ℂ)⁻¹ • ∑ i, bondDifference p γ w ρ u i) + (1 + (μ : ℂ) / b) • 1)
+/-! #### At complex connections and complex phases -/
 
-/-- **The first row** `T_Y^{(1)}` ([RN1, eq:rg-reconstruction-two-pieces]): the differences of the
-last type leaving `Y` removed. -/
-def reconstructionIn : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
-  blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
-    ((b : ℂ)⁻¹ • ((η : ℂ)⁻¹ • (∑ i, bondDifference p γ w ρ u i -
-      outDiag p Y * bondDifference p γ w ρ u (Fin.last (n + 1)))) + (1 + (μ : ℂ) / b) • 1)
+section Complex
 
-/-- **The second row** `T_Y^{(2)}` ([RN1, eq:rg-reconstruction-two-pieces]) on the Hölder legs of
-the leaving bonds, `h = η^α` their Hölder scale: `-b⁻¹ η^{α-1} Q 1_{out} w(·, ·^{(l)})`. -/
-def reconstructionOut : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+variable (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (ψ : X → ℂˣ)
+
+/-- **The reconstruction map at a complex connection** `T_k = Q (b⁻¹ D_B + 1 + μ/b)`
+([RN1, eq:rg-reconstruction-definition]): `D_B = η⁻¹ ∑ᵢ Δᵢ(z)` the chamber Dirac operator of the
+complex link field `z`, `Q` the block average with complex phases `ψ` (`blockAverageUnits`). -/
+def reconstructionC : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1) *
+    ((b : ℂ)⁻¹ • ((η : ℂ)⁻¹ • ∑ i, bondDifferenceC p γ w ρ z i) + (1 + (μ : ℂ) / b) • 1)
+
+/-- **The first row at a complex connection** ([RN1, eq:rg-reconstruction-two-pieces]). -/
+def reconstructionInC : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1) *
+    ((b : ℂ)⁻¹ • ((η : ℂ)⁻¹ • (∑ i, bondDifferenceC p γ w ρ z i -
+      outDiag p Y * bondDifferenceC p γ w ρ z (Fin.last (n + 1)))) + (1 + (μ : ℂ) / b) • 1)
+
+/-- **The second row with complex phases** ([RN1, eq:rg-reconstruction-two-pieces]). -/
+def reconstructionOutC : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
   -((b : ℂ)⁻¹ * (η : ℂ)⁻¹ * h) •
-    (blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
-      outDiag p Y * hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)))
+    (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
+      (fun v ↦ ψ v.1) * outDiag p Y *
+        hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)))
 
-/-- **The covariant Hölder quotient** of the last bond, `h⁻¹ (U(x, x^{(l)}) ψ(x^{(l)}) - ψ(x))`. -/
-def holderQuotient :
+/-- **The covariant Hölder quotient at a complex connection**,
+`h⁻¹ (z(x, x^{(l)}) ψ(x^{(l)}) - ψ(x))`. -/
+def holderQuotientC :
     Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
   (h : ℂ)⁻¹ • (hoppingMatrix (chamberNeighbor p · (Fin.last (n + 1)))
-    (fun x ↦ (bondPhase p u x (Fin.last (n + 1)) : ℂ) • (1 : Matrix s s ℂ)) - 1)
+    (fun x ↦ bondPhaseC p z x (Fin.last (n + 1)) • (1 : Matrix s s ℂ)) - 1)
 
 omit [DecidableEq B] in
-theorem hoppingMatrix_mul_holderQuotient :
+theorem hoppingMatrix_mul_holderQuotientC :
     (hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1))) *
-        holderQuotient p u h = -((h : ℂ)⁻¹ • bondDifference p γ w ρ u (Fin.last (n + 1))) := by
-  rw [holderQuotient, Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one,
-    hoppingMatrix_mul_hoppingMatrix, Function.comp_id, bondDifference, ← smul_neg, neg_sub]
+        holderQuotientC p h z = -((h : ℂ)⁻¹ • bondDifferenceC p γ w ρ z (Fin.last (n + 1))) := by
+  rw [holderQuotientC, Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one,
+    hoppingMatrix_mul_hoppingMatrix, Function.comp_id, bondDifferenceC, ← smul_neg, neg_sub]
   have hB : (fun x : X × SignedPerm (Fin (n + 1)) ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1)) *
-      ((bondPhase p u (id x) (Fin.last (n + 1)) : ℂ) • (1 : Matrix s s ℂ))) =
-      fun x ↦ (bondPhase p u x (Fin.last (n + 1)) : ℂ) • bondHopping γ w ρ x.2 (Fin.last (n + 1)) :=
+      (bondPhaseC p z (id x) (Fin.last (n + 1)) • (1 : Matrix s s ℂ))) =
+      fun x ↦ bondPhaseC p z x (Fin.last (n + 1)) • bondHopping γ w ρ x.2 (Fin.last (n + 1)) :=
     funext fun x ↦ by rw [Matrix.mul_smul, Matrix.mul_one, id]
   rw [hB]
 
-/-- **The local identity** ([RN1, eq:rg-reconstruction-local-identity]): on the Hölder legs of the
-evaluated field, `T_Y^{(1)} + T_Y^{(2)} δ = T_k`. -/
-theorem reconstructionIn_add_reconstructionOut_mul (hh : h ≠ 0) :
-    reconstructionIn p γ w ρ u β φ Y η b μ +
-        reconstructionOut p γ w ρ β φ Y η b h * holderQuotient p u h =
-      reconstruction p γ w ρ u β φ η b μ := by
-  rw [reconstructionOut, Matrix.smul_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-    hoppingMatrix_mul_holderQuotient p γ w ρ u h,
+/-- **The local identity at a complex connection** ([RN1, eq:rg-reconstruction-local-identity]):
+`T_Y^{(1)} + T_Y^{(2)} δ = T_k`. -/
+theorem reconstructionInC_add_reconstructionOutC_mul (hh : h ≠ 0) :
+    reconstructionInC p γ w ρ β Y η b μ z ψ +
+        reconstructionOutC p γ w ρ β Y η b h ψ * holderQuotientC p h z =
+      reconstructionC p γ w ρ β η b μ z ψ := by
+  rw [reconstructionOutC, Matrix.smul_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    hoppingMatrix_mul_holderQuotientC p γ w ρ h z,
     Matrix.mul_neg, Matrix.mul_neg, Matrix.mul_smul, Matrix.mul_smul, smul_neg, neg_smul, neg_neg,
-    smul_smul, reconstructionIn, reconstruction]
+    smul_smul, reconstructionInC, reconstructionC]
   have hh' : (h : ℂ) ≠ 0 := by exact_mod_cast hh
   rw [show (b : ℂ)⁻¹ * (η : ℂ)⁻¹ * h * (h : ℂ)⁻¹ = (b : ℂ)⁻¹ * (η : ℂ)⁻¹ by field_simp]
   simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_sub, smul_sub, ← Matrix.mul_assoc,
     smul_smul]
   abel
 
-/-- **The blocked operator** `F_∞ = D_A + μ + b Q♯Q` ([RN1, §7]). -/
-def blockedOperator :
+/-- **The blocked operator at a complex connection** `F_∞ = D_B + μ + b Q♯Q` ([RN1, §7]), the
+terminal fine operator `ChamberDirac.terminalFineMaps` of `D_B + μ` with the forward and reverse
+block maps of the complex phases. -/
+def blockedOperatorC [Fintype B] :
     Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
-  (η : ℂ)⁻¹ • ∑ i, bondDifference p γ w ρ u i + (μ : ℂ) • 1 +
-    (b : ℂ) • blockMean (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1)
+  ChamberDirac.terminalFineMaps ((η : ℂ)⁻¹ • ∑ i, bondDifferenceC p γ w ρ z i + (μ : ℂ) • 1)
+    (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1))
+    (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1)) b
+
+/-- **The mean-field map at a complex connection** `H_k = b F_∞⁻¹ Q♯`, the terminal field
+`ChamberDirac.terminalFieldMaps`. -/
+def meanFieldC [Fintype B] : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ :=
+  ChamberDirac.terminalFieldMaps ((η : ℂ)⁻¹ • ∑ i, bondDifferenceC p γ w ρ z i + (μ : ℂ) • 1)
+    (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1))
+    (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1)) b
+
+/-- **The recovery identity at a complex connection** `T_k H_k = 1` ([RN1, thm:reconstruction
+(iv)]) where `F_∞` is invertible, every block nonempty. -/
+theorem reconstructionC_mul_meanFieldC [Fintype B] (hβ : Surjective β) (hb : b ≠ 0)
+    (hF : IsUnit (blockedOperatorC p γ w ρ β η b μ z ψ).det) :
+    reconstructionC p γ w ρ β η b μ z ψ * meanFieldC p γ w ρ β η b μ z ψ = 1 := by
+  have hβ' : Surjective fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1 := fun e ↦ by
+    obtain ⟨c, hc⟩ := hβ e
+    exact ⟨(c, 1), hc⟩
+  have hQQ := blockAverageUnits_mul_blockLiftUnits (s := s) _
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ ψ v.1) hβ'
+  have h := recovery_mul_eq_one (b := (b : ℂ)) (μ := (μ : ℂ)) (by exact_mod_cast hb) hQQ hF
+  exact h
+
+/-- **The two rows recover the mean field at a complex connection** ([RN1, thm:reconstruction
+(iv)]): `(T_Y^{(1)} + T_Y^{(2)} δ) H_k = 1`. -/
+theorem reconstructionInC_add_reconstructionOutC_mul_meanFieldC [Fintype B] (hβ : Surjective β)
+    (hb : b ≠ 0) (hh : h ≠ 0) (hF : IsUnit (blockedOperatorC p γ w ρ β η b μ z ψ).det) :
+    (reconstructionInC p γ w ρ β Y η b μ z ψ +
+        reconstructionOutC p γ w ρ β Y η b h ψ * holderQuotientC p h z) *
+      meanFieldC p γ w ρ β η b μ z ψ = 1 := by
+  rw [reconstructionInC_add_reconstructionOutC_mul p γ w ρ β Y η b μ h z ψ hh]
+  exact reconstructionC_mul_meanFieldC p γ w ρ β η b μ z ψ hβ hb hF
+
+end Complex
+
+/-! #### At real connections and unimodular phases -/
+
+/-- **The reconstruction map** `T_k = Q (b⁻¹ D_A + 1 + μ/b)`
+([RN1, eq:rg-reconstruction-definition]) at a real connection `u` with unimodular phases `φ`:
+`reconstructionC` of the link field and the phases. -/
+def reconstruction : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  reconstructionC p γ w ρ β η b μ (fun b ↦ (u b : ℂ)) fun x ↦ Circle.toUnits (φ x)
+
+theorem reconstruction_eq : reconstruction p γ w ρ u β φ η b μ =
+    blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
+      ((b : ℂ)⁻¹ • ((η : ℂ)⁻¹ • ∑ i, bondDifference p γ w ρ u i) + (1 + (μ : ℂ) / b) • 1) :=
+  rfl
+
+/-- **The first row** `T_Y^{(1)}` ([RN1, eq:rg-reconstruction-two-pieces]): the differences of the
+last type leaving `Y` removed. -/
+def reconstructionIn : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  reconstructionInC p γ w ρ β Y η b μ (fun b ↦ (u b : ℂ)) fun x ↦ Circle.toUnits (φ x)
+
+theorem reconstructionIn_eq : reconstructionIn p γ w ρ u β φ Y η b μ =
+    blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
+      ((b : ℂ)⁻¹ • ((η : ℂ)⁻¹ • (∑ i, bondDifference p γ w ρ u i -
+        outDiag p Y * bondDifference p γ w ρ u (Fin.last (n + 1)))) + (1 + (μ : ℂ) / b) • 1) :=
+  rfl
+
+/-- **The second row** `T_Y^{(2)}` ([RN1, eq:rg-reconstruction-two-pieces]) on the Hölder legs of
+the leaving bonds, `h = η^α` their Hölder scale: `-b⁻¹ η^{α-1} Q 1_{out} w(·, ·^{(l)})`. -/
+def reconstructionOut : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  reconstructionOutC p γ w ρ β Y η b h fun x ↦ Circle.toUnits (φ x)
+
+theorem reconstructionOut_eq : reconstructionOut p γ w ρ β φ Y η b h =
+    -((b : ℂ)⁻¹ * (η : ℂ)⁻¹ * h) •
+      (blockAverage (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) *
+        outDiag p Y * hoppingMatrix id fun x ↦ bondHopping γ w ρ x.2 (Fin.last (n + 1))) :=
+  rfl
+
+/-- **The covariant Hölder quotient** of the last bond, `h⁻¹ (U(x, x^{(l)}) ψ(x^{(l)}) - ψ(x))`. -/
+def holderQuotient :
+    Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  holderQuotientC p h fun b ↦ (u b : ℂ)
+
+omit [Fintype X] [Fintype s] in
+theorem holderQuotient_eq : holderQuotient (s := s) p u h =
+    (h : ℂ)⁻¹ • (hoppingMatrix (chamberNeighbor p · (Fin.last (n + 1)))
+      (fun x ↦ (bondPhase p u x (Fin.last (n + 1)) : ℂ) • (1 : Matrix s s ℂ)) - 1) := by
+  simp only [holderQuotient, holderQuotientC, bondPhaseC_coe]
+
+/-- **The local identity** ([RN1, eq:rg-reconstruction-local-identity]): on the Hölder legs of the
+evaluated field, `T_Y^{(1)} + T_Y^{(2)} δ = T_k`. -/
+theorem reconstructionIn_add_reconstructionOut_mul (hh : h ≠ 0) :
+    reconstructionIn p γ w ρ u β φ Y η b μ +
+        reconstructionOut p γ w ρ β φ Y η b h * holderQuotient p u h =
+      reconstruction p γ w ρ u β φ η b μ :=
+  reconstructionInC_add_reconstructionOutC_mul p γ w ρ β Y η b μ h _ _ hh
+
+/-- **The blocked operator** `F_∞ = D_A + μ + b Q♯Q` ([RN1, §7]) at a real connection. -/
+def blockedOperator [Fintype B] :
+    Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  blockedOperatorC p γ w ρ β η b μ (fun b ↦ (u b : ℂ)) fun x ↦ Circle.toUnits (φ x)
+
+theorem blockedOperator_eq [Fintype B] : blockedOperator p γ w ρ u β φ η b μ =
+    (η : ℂ)⁻¹ • ∑ i, bondDifference p γ w ρ u i + (μ : ℂ) • 1 +
+      (b : ℂ) • blockMean (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) := by
+  rw [blockedOperator, blockedOperatorC, ChamberDirac.terminalFineMaps,
+    ← blockLift_mul_blockAverage]
+  rfl
 
 /-- **The mean-field map** `H_k = b F_∞⁻¹ Q♯`. -/
-def meanField : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ :=
-  (b : ℂ) • ((blockedOperator p γ w ρ u β φ η b μ)⁻¹ *
-    blockLift (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1))
+def meanField [Fintype B] : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ :=
+  meanFieldC p γ w ρ β η b μ (fun b ↦ (u b : ℂ)) fun x ↦ Circle.toUnits (φ x)
 
 /-- **The blocked operator is invertible** (FBM1 Theorem A at real connections,
 `isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean`): for Hermitian `γ`, `ρ ≥ 0`,
 nonnegative balanced weights, `η > 0`, `μ > 0` and `b ≥ 0`. -/
-theorem isUnit_det_blockedOperator (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ)
+theorem isUnit_det_blockedOperator [Fintype B] (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ)
     (hw0 : ∀ i, 0 ≤ w i) (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η)
     (hμ : 0 < μ) (hb : 0 ≤ b) : IsUnit (blockedOperator p γ w ρ u β φ η b μ).det := by
-  rw [blockedOperator, ← chamberDirac_eq_sum_bondDifference p γ w ρ u hw]
+  rw [blockedOperator_eq, ← chamberDirac_eq_sum_bondDifference p γ w ρ u hw]
   exact isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean p hγ hρ hw0 u _ _ hη
     hμ hb
+
+/-- **The blocked operator at a complex connection is invertible** (perturbative FBM1 Theorem A,
+`isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean_add`): if its difference `V` from
+the blocked operator of a real connection `u` with unimodular phases `φ` has numerical range at
+most `ε < μ`, `|⟨v, V v⟩| ≤ ε ‖v‖²`. -/
+theorem isUnit_det_blockedOperatorC [Fintype B] (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ)
+    (hw0 : ∀ i, 0 ≤ w i) (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η) (hb : 0 ≤ b)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (ψ : X → ℂˣ) {ε : ℝ} (hεμ : ε < μ)
+    (hV : ∀ v, ‖star v ⬝ᵥ ((blockedOperatorC p γ w ρ β η b μ z ψ -
+      blockedOperator p γ w ρ u β φ η b μ) *ᵥ v)‖ ≤ ε * (star v ⬝ᵥ v).re) :
+    IsUnit (blockedOperatorC p γ w ρ β η b μ z ψ).det := by
+  have h := isUnit_det_inv_smul_chamberDirac_add_smul_one_add_smul_blockMean_add p hγ hρ hw0 u
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ φ v.1) hη hb hεμ _ hV
+  have heq : (η : ℂ)⁻¹ • chamberDirac p γ w ρ (ρ / 2 * ∑ i, w i) u + (μ : ℂ) • 1 +
+      (b : ℂ) • blockMean (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
+        (fun v ↦ φ v.1) + (blockedOperatorC p γ w ρ β η b μ z ψ -
+          blockedOperator p γ w ρ u β φ η b μ) = blockedOperatorC p γ w ρ β η b μ z ψ := by
+    rw [chamberDirac_eq_sum_bondDifference p γ w ρ u hw, ← blockedOperator_eq, add_sub_cancel]
+  rwa [heq] at h
 
 /-- **The recovery identity** `T_k H_k = 1` ([RN1, thm:reconstruction (iv)]), every block
 nonempty, for Hermitian `γ`, `ρ ≥ 0`, nonnegative balanced weights, `η > 0`, `μ > 0` and `b > 0`
 (`F_∞` invertible by `isUnit_det_blockedOperator`). -/
-theorem reconstruction_mul_meanField [Finite B] (hβ : Surjective β)
+theorem reconstruction_mul_meanField [Fintype B] (hβ : Surjective β)
     (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η) (hμ : 0 < μ) (hb : 0 < b) :
     reconstruction p γ w ρ u β φ η b μ * meanField p γ w ρ u β φ η b μ = 1 := by
-  have := Fintype.ofFinite B
-  have hF := isUnit_det_blockedOperator p γ w ρ u β φ η b μ hγ hρ hw0 hw hη hμ hb.le
-  have hβ' : Surjective fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1 := fun e ↦ by
-    obtain ⟨c, hc⟩ := hβ e
-    exact ⟨(c, 1), hc⟩
-  have hQQ := blockAverage_mul_blockLift (s := s) _ (fun v : X × SignedPerm (Fin (n + 1)) ↦ φ v.1)
-    hβ'
-  rw [blockedOperator, ← blockLift_mul_blockAverage] at hF
-  have h := recovery_mul_eq_one (b := (b : ℂ)) (μ := (μ : ℂ)) (by exact_mod_cast hb.ne') hQQ hF
-  rw [reconstruction, meanField, blockedOperator, ← blockLift_mul_blockAverage]
-  exact h
+  exact reconstructionC_mul_meanFieldC p γ w ρ β η b μ _ _ hβ hb.ne'
+    (isUnit_det_blockedOperator p γ w ρ u β φ η b μ hγ hρ hw0 hw hη hμ hb.le)
 
 /-- **The two rows recover the mean field** ([RN1, thm:reconstruction (iv)]):
 `(T_Y^{(1)} + T_Y^{(2)} δ) H_k = 1`, under the hypotheses of `reconstruction_mul_meanField`; with
 `Extraction.map_ι_rowVector` the local substitution returns the unit generators on evaluation at
 `ψ = H_k Φ` and its Hölder quotients. -/
-theorem reconstructionIn_add_reconstructionOut_mul_meanField [Finite B] (hβ : Surjective β)
+theorem reconstructionIn_add_reconstructionOut_mul_meanField [Fintype B] (hβ : Surjective β)
     (hγ : ∀ ν, (γ ν).IsHermitian) (hρ : 0 ≤ ρ) (hw0 : ∀ i, 0 ≤ w i)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hη : 0 < η) (hμ : 0 < μ) (hb : 0 < b)
     (hh : h ≠ 0) :
@@ -399,7 +545,7 @@ theorem blockAverage_mul_stencilIn_apply (hw : ∀ r, ∑ i, w i • bondDirecti
         (if β x.1 = a.1 ∧ (chamberNeighbor p x (Fin.last (n + 1))).1 ∉ Y then (φ x.1 : ℂ)
           else 0) * bondHopping γ w ρ x.2 (Fin.last (n + 1)) a.2 β') := by
   rw [Matrix.mul_sub, Matrix.sub_apply, blockAverage_mul_sum_bondDifference_apply p γ w ρ u β φ hw,
-    ← Matrix.mul_assoc, bondDifference, Matrix.mul_sub, Matrix.sub_apply, outDiag,
+    ← Matrix.mul_assoc, bondDifference_eq, Matrix.mul_sub, Matrix.sub_apply, outDiag,
     blockAverage_mul_diagonal_mul_hoppingMatrix_apply _ _
       (fun v ↦ if (chamberNeighbor p v (Fin.last (n + 1))).1 ∈ Y then (0 : ℂ) else 1)
       (fun _ ↦ rfl : Involutive (id : X × SignedPerm (Fin (n + 1)) → _)),
@@ -558,7 +704,7 @@ theorem sum_norm_reconstructionIn_le (hw : ∀ r, ∑ i, w i • bondDirection r
       outDiag (s := s) p Y * bondDifference p γ w ρ u (Fin.last (n + 1))
   have hT : reconstructionIn p γ w ρ u β φ Y η b μ =
       ((b : ℂ)⁻¹ * (η : ℂ)⁻¹) • (Q * S) + (1 + (μ : ℂ) / b) • Q := by
-    rw [reconstructionIn, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_smul,
+    rw [reconstructionIn_eq, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_smul,
       Matrix.mul_one, smul_smul]
   have hsite (x : X × SignedPerm (Fin (n + 1))) := sum_norm_blockAverage_mul_stencilIn_apply_le
     p γ w ρ u β φ Y hw hK a hEY x
@@ -621,7 +767,7 @@ theorem sum_norm_reconstructionOut_le {K : ℝ}
       ∑ β', ‖reconstructionOut p γ w ρ β φ Y η b h a (x, β')‖ ≤
         ‖(b : ℂ)⁻¹ * (η : ℂ)⁻¹ * h‖ * (N * K *
           (if β x.1 = a.1 ∧ (chamberNeighbor p x (Fin.last (n + 1))).1 ∉ Y then 1 else 0)) := by
-    simp only [reconstructionOut, Matrix.smul_apply, smul_eq_mul, norm_mul, norm_neg, hentry]
+    simp only [reconstructionOut_eq, Matrix.smul_apply, smul_eq_mul, norm_mul, norm_neg, hentry]
     rw [← Finset.mul_sum]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     by_cases h1 : β x.1 = a.1 <;> by_cases h2 : (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ Y
@@ -858,7 +1004,7 @@ theorem bondDifference_gauge
     (i : Fin (n + 2)) :
     bondDifference p γ w ρ u' i = diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
       bondDifference p γ w ρ u i * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
-  rw [bondDifference, bondDifference, Matrix.mul_sub, Matrix.sub_mul,
+  rw [bondDifference_eq, bondDifference_eq, Matrix.mul_sub, Matrix.sub_mul,
     diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
       (((c x.1)⁻¹ : Circle) : ℂ)) (fun x ↦ (c x.1 : ℂ)),
     diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
@@ -914,7 +1060,7 @@ theorem reconstruction_gauge
       ℂ) : diagonal (fun a ↦ (c a.1.1 : ℂ)) *
         (diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) * Z) = Z := by
     rw [← Matrix.mul_assoc, hcc, Matrix.one_mul]
-  rw [reconstruction, reconstruction, hS, blockAverage_gauge β φ c κ]
+  rw [reconstruction_eq, reconstruction_eq, hS, blockAverage_gauge β φ c κ]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
     Matrix.mul_assoc, hcc']
 
@@ -933,7 +1079,7 @@ theorem holderQuotient_gauge
     (hu : ∀ x i, bondPhase p u' x i = (c x.1)⁻¹ * bondPhase p u x i * c (chamberNeighbor p x i).1) :
     holderQuotient (s := s) p u' h = diagonal (fun a ↦ (((c a.1.1)⁻¹ : Circle) : ℂ)) *
       holderQuotient (s := s) p u h * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
-  rw [holderQuotient, holderQuotient, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
+  rw [holderQuotient_eq, holderQuotient_eq, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
     Matrix.sub_mul, Matrix.mul_one, diagonal_mul_diagonal,
     diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
       (((c x.1)⁻¹ : Circle) : ℂ)) (fun x ↦ (c x.1 : ℂ))]
@@ -975,7 +1121,7 @@ theorem reconstructionIn_gauge
     rw [bondDifference_gauge p γ w ρ c hu, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
       ← diagonal_mul_outDiag]
     simp only [Matrix.mul_assoc]
-  rw [reconstructionIn, reconstructionIn, hS, hO, blockAverage_gauge β φ c κ]
+  rw [reconstructionIn_eq, reconstructionIn_eq, hS, hO, blockAverage_gauge β φ c κ]
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, smul_sub,
     Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.mul_assoc, hcc']
 
@@ -995,7 +1141,7 @@ theorem reconstructionOut_gauge :
     simp only [mul_one, diagonal_one] at h1
     simp only [one_mul, id, diagonal_one] at h2
     rw [h1, h2]
-  rw [reconstructionOut, reconstructionOut, blockAverage_gauge β φ c κ, Matrix.mul_smul,
+  rw [reconstructionOut_eq, reconstructionOut_eq, blockAverage_gauge β φ c κ, Matrix.mul_smul,
     Matrix.smul_mul]
   congr 1
   simp only [Matrix.mul_assoc]

@@ -38,6 +38,12 @@ is the *first* level at which (i)–(iii) hold, and condition (iii), only restri
 action further, and no argument uses them ([CA] proof of Def `4.15:def-no-creation`, last
 paragraph); they are not imposed.
 
+**The cell partitions are data.** Admissibility does not relate `cell i` and `cell j`: an
+admissible history can have two partitions neither of which refines the other (research note
+RS11 `solution.md` Proposition 5.1). The alignment of the levels is `IsCellTower`
+(`LargeField.CellTower`), which holds for the physical partitions `physicalCell` into the cubes of
+side `M L^j` (`isCellTower_physicalCell`), with one-sided neighbourhood comparisons.
+
 **Proved**: the creation set of a level is the union of `P′`, `Q′`, `R′` and the tested cubes
 (`creationRegion_eq`); `Z_j` contains `(Ω_jᶜ)̃²` (`cubeNbhd_two_subset_largeFieldRegion`), hence
 the enlargements of `Q′` and of the incoming hull; an acted component misses the creation set
