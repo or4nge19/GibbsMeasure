@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import GibbsMeasure.Mathlib.Probability.Moments.LogIntegralReadout
 
 /-!
 # The expectation of a quadratic form, and the half trace of a second-order vertex
@@ -132,5 +133,19 @@ theorem integral_vertex_add_covariance_eq [IsProbabilityMeasure μ] (hμ : MemLp
   rw [integral_sub (hHC.const_mul _) (hq.const_inner g), integral_const_mul,
     integral_inner_apply_comp_eq_trace hμ C H, integral_inner hq, hS1, hS1V]
   ring
+
+/-- **The Gaussian response jet of a second-order vertex** (RS7 (8.8), [CA] Lemma half-trace
+(a) in the form read by the cut-free number): the response jet of `S¹ = ⟪g, C z⟫`,
+`S² = ½ ⟪H (C z), C z⟫ - ⟪g, q (C z)⟫` and `V` is `½ Tr (H 𝒢) - ⟪g, w₁⟩ + ⟪g, w₂⟩`. -/
+theorem responseJet_vertex_eq [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ)
+    (hc : ∫ z, z ∂μ = 0) (C : E →L[ℝ] F) (g : F) (H : F →L[ℝ] F) {q : F → F}
+    (hq : Integrable (fun z ↦ q (C z)) μ) {V : E → ℝ}
+    (hVC : Integrable (fun z ↦ V z • C z) μ) :
+    MeasureTheory.responseJet μ (fun z ↦ ⟪g, C z⟫) (fun z ↦ 2⁻¹ * ⟪H (C z), C z⟫ - ⟪g, q (C z)⟫) V =
+      2⁻¹ * LinearMap.trace ℝ F
+          (H ∘L (C ∘L covarianceOperator μ ∘L ContinuousLinearMap.adjoint C)).toLinearMap -
+        ⟪g, ∫ z, q (C z) ∂μ⟫ + ⟪g, ∫ z, V z • C z ∂μ⟫ := by
+  rw [MeasureTheory.responseJet]
+  exact integral_vertex_add_covariance_eq hμ hc C g H hq hVC
 
 end ProbabilityTheory
