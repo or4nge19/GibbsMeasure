@@ -120,8 +120,8 @@ omit [Fintype C] in
 coarse field `V`, the kernel `λ.map (Θ (V, ·))` gives the exact fibre `M⁻¹{V}` the mass
 `λ(univ)`. -/
 theorem fibreKernel_triangularChart_apply_preimage_singleton [Countable C]
-    [MeasurableSingletonClass G] {A B : C → (Fr → G) → G} (hA : ∀ c, Measurable (A c)) (hB : ∀ c, Measurable (B c))
-    (lam : Measure (Fr → G)) [SFinite lam] (V : C → G) :
+    [MeasurableSingletonClass G] {A B : C → (Fr → G) → G} (hA : ∀ c, Measurable (A c))
+    (hB : ∀ c, Measurable (B c)) (lam : Measure (Fr → G)) [SFinite lam] (V : C → G) :
     Measure.fibreKernel (triangularChart A B) lam V (triangularAverage A B ⁻¹' {V}) =
       lam univ :=
   Measure.fibreKernel_apply_preimage_singleton (measurable_triangularChart hA hB) lam
