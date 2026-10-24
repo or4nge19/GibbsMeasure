@@ -406,7 +406,7 @@ def slabLinks (H : X →+ ZMod N) (μ : Fin (n + 1)) (lo : ZMod N) (ℓ : ℕ) :
 theorem linkEquiv_mem_slabLinks {H : X →+ ZMod N} {μ : Fin (n + 1)} {lo : ZMod N} {ℓ : ℕ}
     {x : X} {ν : Fin (n + 1)} :
     linkEquiv (x, ν) ∈ slabLinks H μ lo ℓ ↔ ∃ i ≤ ℓ, H x = lo + i ∧ (i = ℓ → ν ≠ μ) := by
-  simp only [slabLinks, Set.mem_setOf_eq, Equiv.symm_apply_apply]
+  simp only [slabLinks, Set.mem_ofPred_eq, Equiv.symm_apply_apply]
   rfl
 
 /-- The offsets of distinct planes in a slab shorter than the torus are distinct. -/
@@ -499,7 +499,8 @@ def AprioriBound (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →�
         NormedSpace.exp ((t : ℂ) • lift ℂ _ _ RandomField.charMonoidHom cV)
           (fieldStrength _ r 1 c) • 1)‖ ≤ B x.1
 
-omit [DecidableEq X] [DecidableEq s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s]
+  [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
 theorem outerError_append (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ))
     (t : ℝ) (B : (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
       ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) → ℝ)
@@ -552,5 +553,158 @@ theorem tiltedValue_sum_outerPolynomial (hr : 0 < r)
     (Filter.Eventually.of_forall fun c ↦ BoundedContinuousFunction.norm_coe_le_norm _ _)
 
 end Tilted
+
+/-! ### One elimination step between slabs -/
+
+section Steps
+
+open AddMonoidAlgebra
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] {s : Type*}
+  [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+  (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
+  (ρ M : ℝ) (τ : CubicalCell X (Fin (n + 1)) 1 → Circle) {r : ℝ}
+
+omit [DecidableEq X] [Fintype X] in
+/-- A link of a slab that is not based in its bottom plane is a link of the slab above it. -/
+theorem mem_slabLinks_succ {N : ℕ} {H : X →+ ZMod N} {μ : Fin (n + 1)} {lo : ZMod N} {ℓ : ℕ}
+    {x : X} {ν : Fin (n + 1)} (hb : linkEquiv (x, ν) ∈ slabLinks H μ lo (ℓ + 1))
+    (hx : H x ≠ lo) : linkEquiv (x, ν) ∈ slabLinks H μ (lo + 1) ℓ := by
+  obtain ⟨i, hi, hxi, htop⟩ := linkEquiv_mem_slabLinks.1 hb
+  rcases i with _ | i
+  · exact absurd (by simpa using hxi) hx
+  · exact linkEquiv_mem_slabLinks.2 ⟨i, by omega, by rw [hxi, add_natCast_succ],
+      fun h ↦ htop (by omega)⟩
+
+/-- **One lowest-plane elimination between slabs** ([LP1, §8.3]): an integrand over the planes
+`lo, …, lo + ℓ + 2` with coefficients in the links of that slab is, in every tilted law and up to
+the accumulated outer error of finitely many outer polynomials, an integrand over the planes
+`lo + 1, …, lo + ℓ + 2` with coefficients in the links of that slab (`ℓ + 4 ≤ N`). -/
+theorem exists_lowestPlane_next (hr : 0 < r)
+    {𝒜 : Subalgebra ℚ (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 → ℂ)}
+    (h𝒜 : linkPolynomials p r ≤ 𝒜)
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) {N : ℕ} (H : X →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H (p v) = (v μ : ZMod N)) (lo : ZMod N) (ℓ : ℕ) (hℓN : ℓ + 4 ≤ N)
+    {y : ExteriorAlgebra (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+      (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 →
+        linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))}
+    (hy : y ∈ Algebra.adjoin (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+      ((fun q ↦ ι (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+        (Pi.basisFun (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2)))
+          (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+      {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+        H (ofLex q).1.1.1 ∈ slabPlanes lo (ℓ + 2)})) :
+    ∃ y' : ExteriorAlgebra (linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1)))
+        (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 →
+          linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1))),
+      y' ∈ Algebra.adjoin (linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1)))
+        ((fun q ↦ ι (linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1)))
+          (Pi.basisFun (linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1)))
+            (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2) q)) ''
+        {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+          H (ofLex q).1.1.1 ∈ slabPlanes (lo + 1) (ℓ + 1)}) ∧
+      ∃ L, ∀ (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) (t : ℝ), 0 ≤ t →
+        ∀ B, AprioriBound p γ w ρ M τ r cV t B L →
+          ‖tiltedValue p γ w ρ M τ r cV t (fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+              (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ lo (ℓ + 2))).subtype y)) -
+            tiltedValue p γ w ρ M τ r cV t (fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+              (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1))).subtype y'))‖ ≤
+            outerError p r cV t B L := by
+  classical
+  have hN0 : NeZero N := ⟨by omega⟩
+  have h2 : (2 : ZMod N) ≠ 0 := by
+    rw [ne_eq, show (2 : ZMod N) = ((2 : ℕ) : ZMod N) by norm_cast, ZMod.natCast_eq_zero_iff]
+    intro h
+    have := Nat.le_of_dvd (by omega) h
+    omega
+  have hH0 : H (p (Pi.single μ 1)) = 1 := by rw [hH]; simp
+  have hHs : ∀ ν, ν ≠ μ → H (p (Pi.single ν 1)) = 0 := fun ν hν ↦ by
+    rw [hH, Pi.single_apply, ite_eq_right hν.symm]
+    simp
+  have hlo : lo ∈ slabPlanes lo (ℓ + 2) := ⟨0, by omega, by simp⟩
+  have hlo1 : lo + 1 ∈ slabPlanes lo (ℓ + 2) := ⟨1, by omega, by simp⟩
+  have hΛ : ∀ b : CubicalCell X (Fin (n + 1)) 1, H b.site = lo → b ∈ slabLinks H μ lo (ℓ + 2) :=
+    fun b hb ↦ ⟨0, by omega, by rw [hb]; simp, fun h ↦ by omega⟩
+  have hΛ' : ∀ x, H x = lo - 1 → linkEquiv (x, μ) ∉ slabLinks H μ lo (ℓ + 2) := by
+    intro x hx hm
+    obtain ⟨i, hi, hxi, -⟩ := linkEquiv_mem_slabLinks.1 hm
+    have h' : lo + ((N - 1 : ℕ) : ZMod N) = lo + i := by
+      rw [← hxi, hx, Nat.cast_sub (by omega), ZMod.natCast_self]
+      ring
+    have := natCast_add_inj (by omega) (by omega) h'
+    omega
+  refine (exists_lowestPlane_step p γ w ρ M τ hr h𝒜 hγ hw hρ hn (by omega) H μ hH
+    (slabPlanes lo (ℓ + 2)) lo hlo hlo1 (slabLinks H μ lo (ℓ + 2)) hΛ hΛ' hy).elim
+    fun m h ↦ h.elim fun k h ↦ h.elim fun κ h ↦ h.elim fun Ψ h ↦ ?_
+  have hκ' (a : Fin m) : κ a ∈ supportedIn (slabLinks H μ (lo + 1) (ℓ + 1)) := fun b hb ↦
+    h.2.2.2.1 a b fun hb' ↦ hb (planeLinks_subset_slabLinks (by omega) hb')
+  have hkκ' (a : Fin m) : k a + codiff (fun μ ↦ p (Pi.single μ 1)) 1
+      (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (κ a)) ∈
+        supportedIn (slabLinks H μ (lo + 1) (ℓ + 1)) := by
+    intro b hb
+    obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective b
+    rw [Pi.add_apply]
+    by_cases h0 : H x = lo
+    · exact h.2.2.1 a x ν h0
+    have hk0 : k a (linkEquiv (x, ν)) = 0 :=
+      h.1 a _ fun hm ↦ hb (mem_slabLinks_succ hm h0)
+    rw [hk0, zero_add]
+    by_cases h1 : H x = lo + 1
+    · exact absurd (linkEquiv_mem_slabLinks.2 ⟨0, by omega, by simp [h1], fun h ↦ by omega⟩) hb
+    by_cases h2' : H x = lo + 2
+    · rw [h.2.2.2.2.1 a]
+      by_cases hν : ν = μ
+      · rw [hν]
+        exact codiff_coboundary_planeShift_top_eq_zero (e := fun ν ↦ p (Pi.single ν 1))
+          (μ₀ := μ) hH0 hHs h2 h2'
+      · exact absurd (linkEquiv_mem_slabLinks.2 ⟨1, by omega, by
+          rw [h2']
+          push_cast
+          ring, fun _ ↦ hν⟩) hb
+    · rw [h.2.2.2.2.1 a]
+      exact codiff_coboundary_planeShift_eq_zero (e := fun ν ↦ p (Pi.single ν 1)) (μ₀ := μ)
+        hH0 hHs h0 h1 h2' ν
+  have hQ (a : Fin m) : {q : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 |
+      H (ofLex q).1.1.1 ∈ slabPlanes lo (ℓ + 2) ∧ H (ofLex q).1.1.1 ≠ lo} ∪
+        {q | κ a (bondLink p (ofLex q).1.1) ≠ 0} ⊆
+      {q | H (ofLex q).1.1.1 ∈ slabPlanes (lo + 1) (ℓ + 1)} := by
+    rintro q (⟨⟨i, hi, hqi⟩, hne⟩ | hq)
+    · rcases i with _ | i
+      · exact absurd (by simpa using hqi) hne
+      · exact ⟨i, by omega, by rw [hqi, add_natCast_succ]⟩
+    · have hb : bondLink p (ofLex q).1.1 ∈ planeLinks H μ (lo + 1) := by
+        by_contra hb
+        exact hq (h.2.2.2.1 a _ hb)
+      exact ⟨0, by omega, by rw [height_of_bondLink_mem_planeLinks p hH hb]; simp⟩
+  have hlift (a : Fin m) := (exists_lift_outerPolynomial p γ w ρ τ h𝒜
+    (slabLinks H μ (lo + 1) (ℓ + 1)) hr.ne' (k a) (κ a) (h.2.1 a) (hkκ' a) (hκ' a))
+  refine ⟨∑ a, Classical.choose (hlift a), Subalgebra.sum_mem _ fun a _ ↦
+    Algebra.adjoin_mono (Set.image_mono (hQ a)) (Classical.choose_spec (hlift a)).1,
+    List.ofFn fun a ↦ (outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a)),
+      intShift r (κ a)), fun cV t ht B hB ↦ ?_⟩
+  have hstep := h.2.2.2.2.2 cV ht (fun a ↦ B (outerPolynomial p γ w ρ τ (k a) (Ψ a)
+    (intShift r (κ a)))) fun a β hβ ↦ hB _ (List.mem_ofFn.2 ⟨a, rfl⟩) β hβ
+  have heval : (fun c ↦ mapRingHom (coeffEval p r 𝒜 c)
+      (mapRingHom (linkSubring p r 𝒜 (slabLinks H μ (lo + 1) (ℓ + 1))).subtype
+        (∑ a, Classical.choose (hlift a)))) =
+      fun c ↦ ∑ a, outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a)) c := by
+    funext c
+    rw [map_sum, map_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ (Classical.choose_spec (hlift a)).2 c
+  have hErr : outerError p r cV t B (List.ofFn fun a ↦ (outerPolynomial p γ w ρ τ (k a) (Ψ a)
+      (intShift r (κ a)), intShift r (κ a))) =
+      ∑ a, (Real.exp (t * l1Norm (shift (fun β ↦ RandomField.pairing β
+        (coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (intShift r (κ a)))) cV - cV)) - 1) *
+          B (outerPolynomial p γ w ρ τ (k a) (Ψ a) (intShift r (κ a))) := by
+    rw [outerError, List.map_ofFn, List.sum_ofFn]
+    rfl
+  have h1 := (congrArg (tiltedValue p γ w ρ M τ r cV t) heval).trans
+    (tiltedValue_sum_outerPolynomial p γ w ρ M τ r hr cV t k Ψ fun a ↦ intShift r (κ a))
+  refine (le_of_eq (congrArg (fun z ↦ ‖tiltedValue p γ w ρ M τ r cV t (fun c ↦
+    mapRingHom (coeffEval p r 𝒜 c) (mapRingHom (linkSubring p r 𝒜
+      (slabLinks H μ lo (ℓ + 2))).subtype y)) - z‖) h1)).trans (hstep.trans (le_of_eq hErr.symm))
+
+end Steps
 
 end AbelianGauge
