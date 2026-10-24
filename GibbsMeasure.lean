@@ -1280,3 +1280,6 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanScaleKernel
 public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanSymbol
 public import GibbsMeasure.Model.LatticeGauge.LinearisedAverageKernel
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleGreenDual
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GeneratorSupport
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberChessboard
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberThickInsertion
