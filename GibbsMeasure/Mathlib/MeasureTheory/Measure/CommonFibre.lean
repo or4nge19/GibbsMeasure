@@ -27,6 +27,11 @@ decide when its fibres are usable (research note RS5 §2, `kernels.md` §4).
   the common skeleton `(F, λ)` (`lintegral_eq_lintegral_fibreKernel`). A fixed cutoff `S ⊆ F`
   replaces `λ` by `λ|_S`, a fixed skeleton in the sense of the positivity dichotomy
   (`MeasureTheory.Measure.sum_withDensity_apply_univ_pos_or_forall_eq_zero`).
+* **Resampling a weighted push-forward with a product kernel**
+  (`bind_map_withDensity_eq`): binding `(κ.withDensity w).map π` with the kernel
+  `y ↦ (λ.withDensity (r y)).map (θ y)` gives `((κ ⊗ λ).withDensity (w ⊗ r)).map θ`: the skeleton
+  becomes the product `κ ⊗ λ`, the weights multiply. This is how the operation `𝐑` acts on a
+  fixed-skeleton representation.
 -/
 
 @[expose] public section
@@ -103,5 +108,38 @@ theorem lintegral_eq_lintegral_fibreKernel {Θ : Y × F → X} (hΘ : Measurable
   refine ⟨h2.trans (lintegral_congr fun y ↦ ?_), h2⟩
   have hm : Measurable fun ξ ↦ Θ (y, ξ) := hΘ.comp measurable_prodMk_left
   rw [fibreKernel_apply hΘ, lintegral_map hh hm]
+
+/-! ### Resampling with a product kernel -/
+
+/-- **Resampling a weighted push-forward with a product kernel**: if `K y = (λ.withDensity
+(r y)).map (θ y)`, then `((κ.withDensity w).map π).bind K` is the push-forward under
+`(x, ξ) ↦ θ (π x) ξ` of `(κ ⊗ λ).withDensity (w(x) r(π x, ξ))`. -/
+theorem bind_map_withDensity_eq {Ξ : Type*} [MeasurableSpace Ξ] (κ : Measure Ξ) [SFinite κ]
+    (lam : Measure F) [SFinite lam] {w : Ξ → ℝ≥0∞} (hw : Measurable w) {π : Ξ → Y}
+    (hπ : Measurable π) {r : Y → F → ℝ≥0∞} (hr : Measurable (Function.uncurry r))
+    {θ : Y → F → X} (hθ : Measurable (Function.uncurry θ)) (K : Kernel Y X)
+    (hK : ∀ y, K y = (lam.withDensity (r y)).map (θ y)) :
+    ((κ.withDensity w).map π).bind K =
+      ((κ.prod lam).withDensity fun p ↦ w p.1 * r (π p.1) p.2).map fun p ↦ θ (π p.1) p.2 := by
+  have hθy (y : Y) : Measurable (θ y) := hθ.comp measurable_prodMk_left
+  have hry (y : Y) : Measurable (r y) := hr.comp measurable_prodMk_left
+  have hΦ : Measurable fun p : Ξ × F ↦ θ (π p.1) p.2 :=
+    hθ.comp ((hπ.comp measurable_fst).prodMk measurable_snd)
+  have hR : Measurable fun p : Ξ × F ↦ w p.1 * r (π p.1) p.2 :=
+    (hw.comp measurable_fst).mul (hr.comp ((hπ.comp measurable_fst).prodMk measurable_snd))
+  ext A hA
+  rw [bind_apply hA K.measurable.aemeasurable, lintegral_map (K.measurable_coe hA) hπ,
+    lintegral_withDensity_eq_lintegral_mul _ hw (g := fun a ↦ K (π a) A)
+      ((K.measurable_coe hA).comp hπ),
+    map_apply hΦ hA, withDensity_apply _ (hΦ hA), ← lintegral_indicator (hΦ hA),
+    lintegral_prod _ ((hR.indicator (hΦ hA))).aemeasurable]
+  refine lintegral_congr fun x ↦ ?_
+  simp only [Pi.mul_apply]
+  rw [hK, map_apply (hθy _) hA, withDensity_apply _ (hθy _ hA), ← lintegral_indicator (hθy _ hA),
+    ← lintegral_const_mul _ ((hry _).indicator (hθy _ hA))]
+  refine lintegral_congr fun ξ ↦ ?_
+  by_cases hmem : θ (π x) ξ ∈ A
+  · simp [Set.indicator_of_mem, hmem]
+  · simp [Set.indicator_of_notMem, hmem]
 
 end MeasureTheory.Measure
