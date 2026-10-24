@@ -31,6 +31,13 @@ The proof takes `U = [F | Qᵀ]`: `Uᵀ U = diag (Fᵀ F, Q Qᵀ)` since `Q F = 
 so `(Uᵀ A U)⁻¹ = (Uᵀ U)⁻¹ Uᵀ A⁻¹ U (Uᵀ U)⁻¹` has the corner `(Q Qᵀ)⁻¹ Q A⁻¹ Qᵀ (Q Qᵀ)⁻¹`, and
 Jacobi's identity applies to `M = Uᵀ A U`, `M₁₁ = Fᵀ A F`.
 
+* `Matrix.det_add_transpose_mul_self_mul_det_eq`: **the Faddeev–Popov determinant identity**:
+  for a symmetric `A` with `A D = 0` (invariance under the range of a gauge map `D`), a basis `F`
+  of the orthogonal complement of the range of `D` and a gauge condition `σ` with `σ D`
+  invertible, `det (A + σᵀ σ) det (Dᵀ D) det (Fᵀ F) = det (σ D)² det (Fᵀ A F)`; the gauge-fixed
+  determinant over the square of the Faddeev–Popov determinant is independent of `σ` (Schur
+  complement in the block `(σ D)ᵀ (σ D)` of `[F | D]ᵀ (A + σᵀ σ) [F | D]`).
+
 Searched: Mathlib at the pin (`Mathlib/LinearAlgebra/Matrix/SchurComplement.lean`: the Schur
 determinant formulas `det_fromBlocks₁₁`, `det_fromBlocks₂₂`, the block inverses; no complementary
 minor identity and no restriction to a kernel).
@@ -155,6 +162,46 @@ theorem det_transpose_mul_mul_mul_det_eq (e : k ⊕ m ≃ n) {F : Matrix n k α}
   have hq : (Q * Qᵀ).det ≠ 0 := hQ.ne_zero
   rw [hJ, Ring.inverse_eq_inv']
   field_simp
+
+/-- **The Faddeev–Popov determinant identity.** Let `A` be symmetric with `A D = 0` (the form is
+invariant under the translations by the range of the gauge map `D : Matrix n g`), let the columns
+of `F : Matrix n k` span the orthogonal complement of the range of `D` (`Dᵀ F = 0`,
+`k ⊕ g ≃ n`), and let `σ : Matrix g n` be a gauge condition with `σ D` invertible. Then
+`det (A + σᵀ σ) · det (Dᵀ D) · det (Fᵀ F) = det (σ D)² · det (Fᵀ A F)`: the gauge-fixed
+determinant divided by the square of the Faddeev–Popov determinant `det (σ D)` does not depend
+on the gauge condition. -/
+theorem det_add_transpose_mul_self_mul_det_eq {g : Type*} [Fintype g] [DecidableEq g]
+    (e : k ⊕ g ≃ n) {F : Matrix n k α} {D : Matrix n g α} (hDF : Dᵀ * F = 0) {A : Matrix n n α}
+    (hA : Aᵀ = A) (hAD : A * D = 0) {σ : Matrix g n α} (hσ : IsUnit (σ * D).det) :
+    (A + σᵀ * σ).det * (Dᵀ * D).det * (Fᵀ * F).det = (σ * D).det ^ 2 * (Fᵀ * A * F).det := by
+  set U : Matrix n (k ⊕ g) α := fromCols F D
+  have hFD : Fᵀ * D = 0 := by rw [← transpose_transpose (Fᵀ * D), transpose_mul,
+    transpose_transpose, hDF, transpose_zero]
+  have hDA : Dᵀ * A = 0 := by rw [← hA, ← transpose_mul, hAD, transpose_zero]
+  have hUU : Uᵀ * U = fromBlocks (Fᵀ * F) 0 0 (Dᵀ * D) := by
+    rw [transpose_fromCols, fromRows_mul_fromCols, hFD, hDF]
+  have hblock : Uᵀ * (A + σᵀ * σ) * U = fromBlocks (Fᵀ * A * F + (σ * F)ᵀ * (σ * F))
+      ((σ * F)ᵀ * (σ * D)) ((σ * D)ᵀ * (σ * F)) ((σ * D)ᵀ * (σ * D)) := by
+    rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
+    simp only [Matrix.mul_add, Matrix.add_mul, transpose_mul, Matrix.mul_assoc, hAD,
+      Matrix.mul_zero, zero_add]
+    rw [← Matrix.mul_assoc Dᵀ A F, hDA, Matrix.zero_mul, zero_add]
+  have hσσ : IsUnit ((σ * D)ᵀ * (σ * D)).det := by
+    rw [det_mul, det_transpose]; exact hσ.mul hσ
+  let := invertibleOfIsUnitDet _ hσσ
+  have hS : Fᵀ * A * F + (σ * F)ᵀ * (σ * F) -
+      (σ * F)ᵀ * (σ * D) * ⅟((σ * D)ᵀ * (σ * D)) * ((σ * D)ᵀ * (σ * F)) = Fᵀ * A * F := by
+    have hP : (σ * D) * ⅟((σ * D)ᵀ * (σ * D)) * (σ * D)ᵀ = 1 := by
+      rw [invOf_eq_nonsing_inv, mul_inv_rev, ← Matrix.mul_assoc, mul_nonsing_inv _ hσ,
+        Matrix.one_mul, nonsing_inv_mul _ (by rwa [det_transpose])]
+    have : (σ * F)ᵀ * (σ * D) * ⅟((σ * D)ᵀ * (σ * D)) * ((σ * D)ᵀ * (σ * F)) =
+        (σ * F)ᵀ * ((σ * D) * ⅟((σ * D)ᵀ * (σ * D)) * (σ * D)ᵀ) * (σ * F) := by
+      simp only [Matrix.mul_assoc]
+    rw [this, hP, Matrix.mul_one, add_sub_cancel_right]
+  have h1 := det_transpose_mul_mul_eq e U (A + σᵀ * σ)
+  rw [hblock, det_fromBlocks₂₂, hS, hUU, det_fromBlocks_zero₂₁, det_mul, det_transpose] at h1
+  rw [sq, h1]
+  ring
 
 end Kernel
 
