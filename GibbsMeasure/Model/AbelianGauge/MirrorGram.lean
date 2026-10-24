@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.SplitGram
 public import GibbsMeasure.Model.AbelianGauge.ChamberReflectionPositivity
 public import GibbsMeasure.Model.AbelianGauge.ChamberFunctional
+public import GibbsMeasure.Mathlib.Analysis.Complex.SesquilinearCauchySchwarz
 
 /-!
 # Reflection positivity of the chamber functional with Grassmann insertions
@@ -464,6 +465,175 @@ theorem chamberFunctional_reflect_mul_nonneg
   obtain ⟨L, hL⟩ := C.exists_norm_momentOfData_le γ w ρ M hr τ₀ hgb t
   exact AbelianGauge.integral_rpIntegrand_nonneg C.photon hr
     (C.measurable_momentOfData γ w ρ M τ₀ hgm t) hL _
+
+omit [DecidableEq s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The mixed integrand is sesquilinear**: the expansion of `Φ + λ Φ'` in both slots. -/
+theorem mixedIntegrand_add_smul
+    (Φ Φ' : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) → ℂ) (l : ℂ) (q : C.photon.Ct 1 → ℤ)
+    (c : AbelianGauge.Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    C.mixedIntegrand (fun x ↦ Φ x + l * Φ' x) (fun x ↦ Φ x + l * Φ' x) q c =
+      C.mixedIntegrand Φ Φ q c + l * C.mixedIntegrand Φ Φ' q c +
+        (starRingEnd ℂ) l * C.mixedIntegrand Φ' Φ q c +
+          (Complex.normSq l : ℂ) * C.mixedIntegrand Φ' Φ' q c := by
+  simp only [mixedIntegrand, map_add, map_mul, Complex.normSq_eq_conj_mul_self]
+  ring
+
+omit [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+variable (γ w ρ) in
+theorem momentOfData_add_smul (τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle)
+    (g g' : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)) (l : ℂ)
+    (t : Finset (Fin (Fintype.card (C.split.Up × Fin (n + 2) × s)) ⊕ₗ
+      Fin (Fintype.card (C.split.Up × Fin (n + 2) × s)))) :
+    C.momentOfData γ w ρ M τ₀ (fun q ↦ g q + l • g' q) t =
+      fun q ↦ C.momentOfData γ w ρ M τ₀ g t q + l * C.momentOfData γ w ρ M τ₀ g' t q := by
+  funext q
+  simp only [momentOfData, insertionMoment_add, insertionMoment_smul]
+
+variable (γ w ρ) in
+/-- **Cauchy–Schwarz for the reflected chamber functional** ([LP1] `eq:slab-fold-holder`, the
+reflection-positive form): for even insertions `g', g` of the closed-upper data with measurable
+bounded coefficients,
+`‖Z[Θ(U g'(θ c)) U g(c)]‖² ≤ ‖Z[Θ(U g(θ c)) U g(c)]‖ ‖Z[Θ(U g'(θ c)) U g'(c)]‖`. Nonnegativity of
+the sesquilinear form forces its Hermitian symmetry
+(`Complex.norm_sq_le_re_mul_re_of_forall_nonneg`). -/
+theorem norm_chamberFunctional_reflect_mul_sq_le
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r)
+    {g' g : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)}
+    (hge' : ∀ q, g' q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)))
+    (hge : ∀ q, g q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)))
+    (hgm' : ∀ S, Measurable fun q ↦
+      (Pi.basisFun ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2)).ExteriorAlgebra.repr
+        (g' q) S)
+    (hgm : ∀ S, Measurable fun q ↦
+      (Pi.basisFun ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2)).ExteriorAlgebra.repr
+        (g q) S)
+    {K' K : ℝ} (hgb' : ∀ q S,
+      ‖(Pi.basisFun ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2)).ExteriorAlgebra.repr
+        (g' q) S‖ ≤ K')
+    (hgb : ∀ q S,
+      ‖(Pi.basisFun ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2)).ExteriorAlgebra.repr
+        (g q) S‖ ≤ K) :
+    ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (C.upperIns (g' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c)))) *
+        C.upperIns (g (AbelianGauge.upperData C.photon c)))‖ ^ 2 ≤
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (C.upperIns (g (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c)))) *
+        C.upperIns (g (AbelianGauge.upperData C.photon c)))‖ *
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (C.upperIns (g' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c)))) *
+        C.upperIns (g' (AbelianGauge.upperData C.photon c)))‖ := by
+  set b := (Pi.basisFun ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2)).ExteriorAlgebra
+  set F := fun g₁ g₂ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ) ↦
+    ∑ t, ∫ c, C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g₁ t)
+      (C.momentOfData γ w ρ M τ₀ g₂ t) (C.pairCharge (t, ∅)) c with hF
+  have hrep := fun {g₁ g₂} h₁ h₂ hm₁ hm₂ {K₁ K₂} hb₁ hb₂ ↦
+    C.chamberFunctional_reflect_mul_eq_sum γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr (g' := g₁)
+      (g := g₂) h₁ h₂ hm₁ hm₂ (K' := K₁) (K := K₂) hb₁ hb₂
+  have hint {g₁ g₂ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)}
+      (hm₁ : ∀ S, Measurable fun q ↦ b.repr (g₁ q) S)
+      (hm₂ : ∀ S, Measurable fun q ↦ b.repr (g₂ q) S) {K₁ K₂ : ℝ}
+      (hb₁ : ∀ q S, ‖b.repr (g₁ q) S‖ ≤ K₁) (hb₂ : ∀ q S, ‖b.repr (g₂ q) S‖ ≤ K₂) (t) :
+      Integrable (C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g₁ t)
+        (C.momentOfData γ w ρ M τ₀ g₂ t) (C.pairCharge (t, ∅))) := by
+    obtain ⟨L₁, hL₁⟩ := C.exists_norm_momentOfData_le γ w ρ M hr τ₀ hb₁ t
+    obtain ⟨L₂, hL₂⟩ := C.exists_norm_momentOfData_le γ w ρ M hr τ₀ hb₂ t
+    exact C.integrable_mixedIntegrand hr (C.measurable_momentOfData γ w ρ M τ₀ hm₁ t)
+      (C.measurable_momentOfData γ w ρ M τ₀ hm₂ t) hL₁ hL₂ _
+  have hquad (l : ℂ) : 0 ≤ F g g + l * F g g' + (starRingEnd ℂ) l * F g' g +
+      (Complex.normSq l : ℂ) * F g' g' := by
+    set gl := fun q ↦ g q + l • g' q with hgl
+    have hle : ∀ q, gl q ∈ CliffordAlgebra.even
+        (0 : QuadraticForm ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)) :=
+      fun q ↦ add_mem (hge q) (Subalgebra.smul_mem _ (hge' q) l)
+    have hrepr (q) (S) : b.repr (gl q) S = b.repr (g q) S + l * b.repr (g' q) S := by
+      simp [hgl, b]
+    have hlm : ∀ S, Measurable fun q ↦ b.repr (gl q) S := fun S ↦ by
+      simp only [hrepr]
+      exact (hgm S).add (measurable_const.mul (hgm' S))
+    have hlb : ∀ q S, ‖b.repr (gl q) S‖ ≤ K + ‖l‖ * K' := fun q S ↦ by
+      rw [hrepr]
+      refine (norm_add_le _ _).trans (add_le_add (hgb q S) ?_)
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left (hgb' q S) (norm_nonneg _)
+    have h0 := C.chamberFunctional_reflect_mul_nonneg γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr hle hlm
+      hlb
+    rw [C.chamberFunctional_reflect_mul_eq_sum γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr hle hle hlm
+      hlm hlb hlb] at h0
+    convert h0 using 1
+    simp only [hF, hgl, C.momentOfData_add_smul γ w ρ M τ₀, C.mixedIntegrand_add_smul]
+    have ht (t : Finset (Fin (Fintype.card (C.split.Up × Fin (n + 2) × s)) ⊕ₗ
+        Fin (Fintype.card (C.split.Up × Fin (n + 2) × s)))) :
+        ∫ c, (C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g t)
+          (C.momentOfData γ w ρ M τ₀ g t) (C.pairCharge (t, ∅)) c +
+          l * C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g t)
+            (C.momentOfData γ w ρ M τ₀ g' t) (C.pairCharge (t, ∅)) c +
+          (starRingEnd ℂ) l * C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g' t)
+            (C.momentOfData γ w ρ M τ₀ g t) (C.pairCharge (t, ∅)) c +
+          (Complex.normSq l : ℂ) * C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g' t)
+            (C.momentOfData γ w ρ M τ₀ g' t) (C.pairCharge (t, ∅)) c) =
+        (∫ c, C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g t)
+          (C.momentOfData γ w ρ M τ₀ g t) (C.pairCharge (t, ∅)) c) +
+          l * (∫ c, C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g t)
+            (C.momentOfData γ w ρ M τ₀ g' t) (C.pairCharge (t, ∅)) c) +
+          (starRingEnd ℂ) l * (∫ c, C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g' t)
+            (C.momentOfData γ w ρ M τ₀ g t) (C.pairCharge (t, ∅)) c) +
+          (Complex.normSq l : ℂ) * (∫ c, C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g' t)
+            (C.momentOfData γ w ρ M τ₀ g' t) (C.pairCharge (t, ∅)) c) := by
+      have I1 := hint hgm hgm hgb hgb t
+      have I2 := hint hgm hgm' hgb hgb' t
+      have I3 := hint hgm' hgm hgb' hgb t
+      have I4 := hint hgm' hgm' hgb' hgb' t
+      set A := C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g t)
+        (C.momentOfData γ w ρ M τ₀ g t) (C.pairCharge (t, ∅))
+      set B := C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g t)
+        (C.momentOfData γ w ρ M τ₀ g' t) (C.pairCharge (t, ∅))
+      set D₁ := C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g' t)
+        (C.momentOfData γ w ρ M τ₀ g t) (C.pairCharge (t, ∅))
+      set D₂ := C.mixedIntegrand (C.momentOfData γ w ρ M τ₀ g' t)
+        (C.momentOfData γ w ρ M τ₀ g' t) (C.pairCharge (t, ∅))
+      have e1 : ∫ c, (A c + l * B c + (starRingEnd ℂ) l * D₁ c +
+          (Complex.normSq l : ℂ) * D₂ c) = (∫ c, (A c + l * B c + (starRingEnd ℂ) l * D₁ c)) +
+            ∫ c, (Complex.normSq l : ℂ) * D₂ c :=
+        integral_add ((I1.add (I2.const_mul l)).add (I3.const_mul _)) (I4.const_mul _)
+      have e2 : ∫ c, (A c + l * B c + (starRingEnd ℂ) l * D₁ c) =
+          (∫ c, (A c + l * B c)) + ∫ c, (starRingEnd ℂ) l * D₁ c :=
+        integral_add (I1.add (I2.const_mul l)) (I3.const_mul _)
+      have e3 : ∫ c, (A c + l * B c) = (∫ c, A c) + ∫ c, l * B c :=
+        integral_add I1 (I2.const_mul l)
+      rw [e1, e2, e3, integral_const_mul, integral_const_mul, integral_const_mul]
+    rw [Finset.sum_congr rfl fun t _ ↦ ht t]
+    simp only [Finset.sum_add_distrib, Finset.mul_sum]
+  have hcs := Complex.norm_sq_le_re_mul_re_of_forall_nonneg hquad
+  have hpos (g₁) (h₁ : ∀ q, g₁ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (Fin (Fintype.card (C.split.Up × s)) ×ₗ Fin 2 → ℂ)))
+      (hm₁ : ∀ S, Measurable fun q ↦ b.repr (g₁ q) S) {K₁ : ℝ}
+      (hb₁ : ∀ q S, ‖b.repr (g₁ q) S‖ ≤ K₁) : 0 ≤ (F g₁ g₁).re := by
+    have h := C.chamberFunctional_reflect_mul_nonneg γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr h₁ hm₁
+      hb₁
+    rw [C.chamberFunctional_reflect_mul_eq_sum γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr h₁ h₁ hm₁ hm₁
+      hb₁ hb₁] at h
+    exact (Complex.nonneg_iff.1 h).1
+  rw [hrep hge' hge hgm' hgm hgb' hgb, hrep hge hge hgm hgm hgb hgb,
+    hrep hge' hge' hgm' hgm' hgb' hgb']
+  refine hcs.trans (mul_le_mul (Complex.re_le_norm _) (Complex.re_le_norm _)
+    (hpos g' hge' hgm' hgb') (norm_nonneg _))
 
 end ChamberMirror
 
