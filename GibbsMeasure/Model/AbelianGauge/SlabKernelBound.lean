@@ -269,35 +269,30 @@ theorem lintegral_sliceMeasure_fst (hr : 0 < r) {f : Configuration e' r 1 → �
   simp only [mul_one, lintegral_const, one_mul] at h
   exact h
 
-/-- **The slab operator of a dominated one-step slab integrand is Hilbert–Schmidt**: if
-`‖G(D)_{I' I}‖ ≤ C ω(x) e^{-‖F^el‖²/2}` with `C < ∞`, `x` the lower slice, and the weight `ω` of the
-slices is square integrable, the absolute slab kernel is square integrable. -/
-theorem lintegral_slabAbsKernel_sq_ne_top_of_le (hr : 0 < r) {G : SlabData e' r 0 → Matrix J J ℂ}
-    {C : ℝ≥0∞} (hC : C ≠ ⊤) {ω : Configuration e' r 1 → ℝ≥0∞} (hω : Measurable ω)
-    (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤)
-    (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤
-      C * ω (D.1 0) * ENNReal.ofReal (Real.exp (-(∑ b, D.2.2 0 b ^ 2) / 2))) :
-    ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
+/-- **A kernel dominated by a weight of the lower slice times a bounded heat kernel of finite
+mass is square integrable**: if `K((x', I'), (x, I)) ≤ C ω(x) φ(x, x')` with `φ ≤ A` and
+`∫ φ(x, x') dx' ≤ B` for every `x`, and `ω` is square integrable, then `∫ K² < ∞`. -/
+theorem lintegral_sq_ne_top_of_le_heat (hr : 0 < r)
+    {K : (Configuration e' r 1 × J) × (Configuration e' r 1 × J) → ℝ≥0∞} {C : ℝ≥0∞}
+    (hC : C ≠ ⊤) {ω : Configuration e' r 1 → ℝ≥0∞} (hω : Measurable ω)
+    (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤) {φ : Configuration e' r 1 → Configuration e' r 1 → ℝ≥0∞}
+    (hφ : Measurable (Function.uncurry φ)) {A B : ℝ≥0∞} (hA : A ≠ ⊤) (hB : B ≠ ⊤)
+    (hφA : ∀ x x', φ x x' ≤ A) (hφB : ∀ x, ∫⁻ x', φ x x' ≤ B)
+    (hK : ∀ p, K p ≤ C * ω p.2.1 * φ p.2.1 p.1.1) :
+    ∫⁻ p, K p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
   have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
   have := sigmaFinite_sliceMeasure (e := e') (k := 1) (I := J) hr
   set g : Configuration e' r 1 → ℝ≥0∞ := fun x ↦ ω x ^ 2 with hgdef
   have hg : Measurable g := hω.pow_const 2
   have hgi : ∫⁻ x, g x ≠ ⊤ := hωi
-  set Mh := ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-      Fintype.card (CubicalCell Y (Fin n) 1) *
-    (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ
-  have hMh : Mh ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-    (by rw [Measure.pi_univ]; exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
-  set Ih := ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2))
-  have hIh : Ih ≠ ⊤ := (lintegral_ofReal_exp_neg_sum_sq_lt_top (X := Y) (ι := Fin n) (k := 1)).ne
   set cJ := Measure.count (univ : Set J)
   have hcJ : cJ ≠ ⊤ := by
     have := Fintype.ofFinite J
     simp [cJ, Measure.count_univ]
   set ψ : Configuration e' r 1 → Configuration e' r 1 → ℝ≥0∞ := fun x x' ↦
-    C ^ 2 * Mh * (g x * stepHeat x x')
+    C ^ 2 * A * (g x * φ x x')
   have hψ : Measurable (Function.uncurry ψ) :=
-    measurable_const.mul ((hg.comp measurable_fst).mul (measurable_stepHeat hr))
+    measurable_const.mul ((hg.comp measurable_fst).mul hφ)
   have hfin : (∫⁻ x', (∫⁻ x, ψ x x') * cJ) * cJ ≠ ⊤ := by
       refine ENNReal.mul_ne_top ?_ hcJ
       have hm : Measurable fun x' : Configuration e' r 1 ↦ ∫⁻ x, ψ x x' :=
@@ -306,33 +301,27 @@ theorem lintegral_slabAbsKernel_sq_ne_top_of_le (hr : 0 < r) {G : SlabData e' r 
       refine ENNReal.mul_ne_top ?_ hcJ
       rw [← lintegral_lintegral_swap (μ := (volume : Measure (Configuration e' r 1)))
         (ν := (volume : Measure (Configuration e' r 1))) (f := ψ) hψ.aemeasurable]
-      refine ne_top_of_le_ne_top (b := C ^ 2 * Mh * ((Measure.pi fun _ :
-        CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ * Ih) * ∫⁻ x, g x) ?_ ?_
-      · refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top
-          (ENNReal.pow_ne_top hC) hMh) (ENNReal.mul_ne_top ?_ hIh)) hgi
-        rw [Measure.pi_univ]
-        exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁]
-      · rw [← lintegral_const_mul _ hg]
-        refine lintegral_mono fun x ↦ ?_
-        simp only [ψ]
-        have hm2 : Measurable fun y : Configuration e' r 1 ↦ stepHeat x y :=
-          (measurable_stepHeat (e' := e') hr).comp
-            (f := fun x' : Configuration e' r 1 ↦ (x, x')) (by fun_prop)
-        rw [lintegral_const_mul (C ^ 2 * Mh) (f := fun y ↦ g x * stepHeat x y)
-          (hm2.const_mul _), lintegral_const_mul (g x) hm2, lintegral_stepHeat hr x]
-        exact le_of_eq (by ring)
+      refine ne_top_of_le_ne_top (b := C ^ 2 * A * B * ∫⁻ x, g x) (ENNReal.mul_ne_top
+        (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top hC) hA) hB) hgi) ?_
+      rw [← lintegral_const_mul _ hg]
+      refine lintegral_mono fun x ↦ ?_
+      simp only [ψ]
+      have hm2 : Measurable fun y : Configuration e' r 1 ↦ φ x y :=
+        hφ.comp (f := fun x' : Configuration e' r 1 ↦ (x, x')) (by fun_prop)
+      rw [lintegral_const_mul (C ^ 2 * A) (f := fun y ↦ g x * φ x y) (hm2.const_mul _),
+        lintegral_const_mul (g x) hm2]
+      calc C ^ 2 * A * (g x * ∫⁻ y, φ x y) ≤ C ^ 2 * A * (g x * B) := by gcongr; exact hφB x
+        _ = _ := by ring
   refine ne_top_of_le_ne_top hfin ?_
-  calc ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J))
+  calc ∫⁻ p, K p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J))
       ≤ ∫⁻ p, ψ p.2.1 p.1.1 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) :=
         lintegral_mono fun p ↦ by
-          have h1 := slabAbsKernel_le hr hle p
-          have h2 : stepHeat p.2.1 p.1.1 ^ 2 ≤ Mh * stepHeat p.2.1 p.1.1 := by
+          have h2 : φ p.2.1 p.1.1 ^ 2 ≤ A * φ p.2.1 p.1.1 := by
             rw [sq]
-            exact mul_le_mul_left (stepHeat_le hr _ _) _
-          calc slabAbsKernel G p ^ 2 ≤ (C * ω p.2.1 * stepHeat p.2.1 p.1.1) ^ 2 :=
-                pow_le_pow_left₀ zero_le h1 2
-            _ = C ^ 2 * g p.2.1 * stepHeat p.2.1 p.1.1 ^ 2 := by simp only [g]; ring
-            _ ≤ C ^ 2 * g p.2.1 * (Mh * stepHeat p.2.1 p.1.1) := mul_le_mul_right h2 _
+            exact mul_le_mul_left (hφA _ _) _
+          calc K p ^ 2 ≤ (C * ω p.2.1 * φ p.2.1 p.1.1) ^ 2 := pow_le_pow_left₀ zero_le (hK p) 2
+            _ = C ^ 2 * g p.2.1 * φ p.2.1 p.1.1 ^ 2 := by simp only [g]; ring
+            _ ≤ C ^ 2 * g p.2.1 * (A * φ p.2.1 p.1.1) := mul_le_mul_right h2 _
             _ = ψ p.2.1 p.1.1 := by simp only [ψ]; ring
     _ = ∫⁻ q', ∫⁻ q, ψ q.1 q'.1 ∂sliceMeasure e' r 1 J ∂sliceMeasure e' r 1 J :=
         lintegral_prod _ (hψ.comp (f := fun p : (Configuration e' r 1 × J) ×
@@ -342,6 +331,29 @@ theorem lintegral_slabAbsKernel_sq_ne_top_of_le (hr : 0 < r) {G : SlabData e' r 
           (by fun_prop))
     _ = (∫⁻ x', (∫⁻ x, ψ x x') * cJ) * cJ := lintegral_sliceMeasure_fst hr
         ((hψ.lintegral_prod_left').mul_const _)
+
+/-- **The slab operator of a dominated one-step slab integrand is Hilbert–Schmidt**: if
+`‖G(D)_{I' I}‖ ≤ C ω(x) e^{-‖F^el‖²/2}` with `C < ∞`, `x` the lower slice, and the weight `ω` of the
+slices is square integrable, the absolute slab kernel is square integrable. -/
+theorem lintegral_slabAbsKernel_sq_ne_top_of_le (hr : 0 < r) {G : SlabData e' r 0 → Matrix J J ℂ}
+    {C : ℝ≥0∞} (hC : C ≠ ⊤) {ω : Configuration e' r 1 → ℝ≥0∞} (hω : Measurable ω)
+    (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤)
+    (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤
+      C * ω (D.1 0) * ENNReal.ofReal (Real.exp (-(∑ b, D.2.2 0 b ^ 2) / 2))) :
+    ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
+  have hMh : ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
+      Fintype.card (CubicalCell Y (Fin n) 1) *
+        (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
+      (by rw [Measure.pi_univ]; exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
+  have hIh : (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
+      ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) ≠ ⊤ :=
+    ENNReal.mul_ne_top (by
+      rw [Measure.pi_univ]
+      exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
+      (lintegral_ofReal_exp_neg_sum_sq_lt_top (X := Y) (ι := Fin n) (k := 1)).ne
+  exact lintegral_sq_ne_top_of_le_heat hr hC hω hωi (measurable_stepHeat hr) hMh hIh
+    (stepHeat_le hr) (fun x ↦ (lintegral_stepHeat hr x).le) (slabAbsKernel_le hr hle)
 
 /-- **The slab operator of a Gaussian-dominated one-step slab integrand is Hilbert–Schmidt**
 ([LP] `eq:slab-kernel-bound`, coordinate case): if
