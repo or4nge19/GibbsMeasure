@@ -1327,3 +1327,7 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.SchwarzStep
 public import GibbsMeasure.Model.LatticeGauge.LocalAverageBound
 public import GibbsMeasure.Model.LatticeGauge.TowerLevelBound
 public import GibbsMeasure.Model.LatticeGauge.TowerLevelField
+public import GibbsMeasure.Mathlib.Analysis.Matrix.BlockMajorantMeanValue
+public import GibbsMeasure.Model.ChamberDirac.BlockedSymmetrized
+public import GibbsMeasure.Model.ChamberDirac.CoarseFamilies
+public import GibbsMeasure.Model.ChamberDirac.TerminalLocal
