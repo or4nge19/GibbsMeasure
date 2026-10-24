@@ -35,6 +35,9 @@ kernel are at most `c`. Then:
 * `Matrix.IsKernelBounded.exists_measuredInverse`: **the Neumann bound** (RS6 (3.6)): if
   `‖K‖ ≤ q < 1`, then `𝟙 + K` has a two-sided measured inverse of norm at most `1 / (1 - q)`, from
   `Matrix.isUnit_and_weightedRowNorm_ringInverse_le` and its column form;
+* `Matrix.IsKernelBounded.of_measuredMul_one_add_eq`: the solution of `(𝟙 + K) ⋆ X = Y` is bounded
+  by `(1 - q)⁻¹` times the bound of `Y` (the step of RS6 (4.8) for every derivative of the
+  linearising change, `GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeHigher`);
 * `Matrix.norm_forwardKernel_apply_le`: extraction of one entry (RS6 (3.7));
 * `Matrix.weightedRowNorm_forwardKernel_contractKernel_le`: **contraction of an unmarked input**
   against a field bounded in its scaled supremum norm (the step of RS6 Lemma 3, marked-source
@@ -336,6 +339,40 @@ theorem IsKernelBounded.exists_measuredInverse [DecidableEq I] [NormOneClass R] 
       (by rw [weightedColNorm_neg]; exact hK.2) hq
     rw [hinv]
     simpa using hbdc
+
+omit [Fintype I] [Fintype J] [Fintype K] [Fintype J'] in
+theorem measuredMul_assoc [Fintype J] [Fintype K] [DecidableEq J] [DecidableEq K] {μJ : J → ℝ}
+    {μK : K → ℝ} (S : Matrix I J R) (T : Matrix J K R) (U : Matrix K J' R) :
+    measuredMul μK (measuredMul μJ S T) U = measuredMul μJ S (measuredMul μK T U) := by
+  simp only [measuredMul, Matrix.mul_assoc]
+
+omit [Fintype J] [Fintype K] [Fintype J'] in
+/-- The measured unit is a left unit of the measured product. -/
+theorem measuredOne_measuredMul [DecidableEq I] {μ : I → ℝ} (hμ : ∀ x, μ x ≠ 0)
+    (T : Matrix I J R) : measuredMul μ (measuredOne μ) T = T := by
+  rw [measuredMul, measuredOne, diagonal_mul_diagonal]
+  have : (fun x ↦ algebraMap ℝ R (μ x)⁻¹ * algebraMap ℝ R (μ x)) = fun _ ↦ 1 := by
+    funext x
+    rw [← map_mul, inv_mul_cancel₀ (hμ x), map_one]
+  rw [this, diagonal_one, Matrix.one_mul]
+
+omit [Fintype K] [Fintype J'] in
+/-- **Solving the linearised equation in the two-sided norm** (the step of RS6 (4.8)): if
+`(𝟙 + K) ⋆ X = Y` with `K` two-sided bounded by `q < 1` (equal normalizers on both sides), then
+`X` is two-sided bounded by `(1 - q)⁻¹` times the bound of `Y`. -/
+theorem IsKernelBounded.of_measuredMul_one_add_eq [DecidableEq I] [NormOneClass R]
+    [CompleteSpace R] [IsStablyFiniteRing R] {ρ : ℝ} (hρ : 0 ≤ ρ) {p : I → P} {pJ : J → P}
+    {μ W Ws : I → ℝ} {μJ : J → ℝ} {WJ WJs : J → ℝ} (hμ : ∀ x, μ x ≠ 0) (hW : ∀ x, W x ≠ 0)
+    (hWs : ∀ x, Ws x ≠ 0) {Kr : Matrix I I R} {q c : ℝ≥0}
+    (hK : IsKernelBounded ρ p p μ μ W Ws W Ws Kr q) (hq : q < 1) {X Y : Matrix I J R}
+    (hY : IsKernelBounded ρ p pJ μ μJ W Ws WJ WJs Y c)
+    (hXY : measuredMul μ (measuredOne μ + Kr) X = Y) :
+    IsKernelBounded ρ p pJ μ μJ W Ws WJ WJs X (1 / (1 - q) * c) := by
+  obtain ⟨S, hS, -, hSb⟩ := hK.exists_measuredInverse hρ hμ hW hWs hq
+  have hX : X = measuredMul μ S Y := by
+    rw [← hXY, ← measuredMul_assoc, hS, measuredOne_measuredMul hμ]
+  rw [hX]
+  exact hSb.mul hρ hW hWs hY
 
 /-! ### Contraction of an unmarked input -/
 
