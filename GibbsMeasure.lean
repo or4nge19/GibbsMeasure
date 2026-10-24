@@ -1239,3 +1239,9 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.WickDeterminant
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.PfaffianBlock
 public import GibbsMeasure.Mathlib.MeasureTheory.Integral.CubeIntegral
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.OrderedChoice
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Quaternion
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ThickBlock
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberCubic
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberThick
+public import GibbsMeasure.Model.AbelianGauge.SlabChamberThickFold
+public import GibbsMeasure.Model.AbelianGauge.SlabKernelSteps
