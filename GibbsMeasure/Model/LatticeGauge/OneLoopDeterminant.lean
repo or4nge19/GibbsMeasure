@@ -205,6 +205,7 @@ theorem exists_abs_referenceCoeff_sub_le (hd : Fintype.card ι = 4) (τ : N → 
     _ = 4 * ∑ j, ∑ k, |C j k| := by
         field_simp
 
+omit [DecidableEq N] in
 /-- **The one-loop law from the telescope and the comparison** ([CA] Lemma 4.2 (b), (P1)): in four
 dimensions, for `L > 1`, a fixed generator `t₀ = diag τ` and a fixed nonzero antisymmetric `f`, if
 the partial sums of the increments are the composite coefficients, `∑_{l < k} β_{l+1} = B_k`
