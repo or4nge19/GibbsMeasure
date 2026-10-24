@@ -36,6 +36,9 @@ fields*, Rev. Math. Phys. 25 (2013), Appendix D, Lemmas 29–33.
   (`exists_abs_meanMinimizer_apply_le`).
 * **Induction on the level** with the scale decomposition `G_{Lb} = G_b + H_b C H_bᵀ`
   (`inv_meanForm_mul_eq`); at the bottom `G_1 = (∇ᵀ∇ + a)⁻¹` decays exponentially.
+* **The block form** (`exists_abs_inv_meanForm_mulVec_le_of_block`): for `f` supported on the
+  block `z'` of side `L^k` with `|f| ≤ m`, `|(G_k f)(x)| ≤ B (L^k)² e^{-δ d(⌊x⌋, z')} m`, which is
+  the first bound of (3.42), `|(G' λ)(x)| ≤ B (L^k η)² e^{-δ d(y, y')} |λ|`, in lattice units.
 
 Not treated here: the derivative and Hölder bounds of (3.42)–(3.45) (they follow the same scheme
 with `∂H_b` in place of `H_b`), several layers, cubes crossing layers, and `U ≠ 1`.
@@ -585,5 +588,171 @@ theorem exists_isScaleBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) 
       (by positivity)
 
 end Pointwise
+
+/-! ### The block form of (3.42) -/
+
+section Block42
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι]
+
+omit [LinearOrder ι] in
+/-- `2 / (1 - e^{-s}) ≤ 2 (1 + s) / s` for `s > 0`. -/
+theorem two_div_one_sub_exp_neg_le {s : ℝ} (hs : 0 < s) :
+    2 / (1 - Real.exp (-s)) ≤ 2 * (1 + s) / s := by
+  have h1 : 1 + s ≤ Real.exp s := by linarith [Real.add_one_le_exp s]
+  have hpos : 0 < 1 - Real.exp (-s) := by
+    have := Real.exp_lt_one_iff.2 (neg_lt_zero.2 hs)
+    linarith
+  have h2 : s / (1 + s) ≤ 1 - Real.exp (-s) := by
+    rw [Real.exp_neg, div_le_iff₀ (by positivity)]
+    have he := Real.exp_pos s
+    have : (1 - (Real.exp s)⁻¹) * (1 + s) = (1 + s) - (1 + s) / Real.exp s := by
+      field_simp
+    rw [this]
+    have h3 : (1 + s) / Real.exp s ≤ 1 := by rw [div_le_one he]; exact h1
+    linarith
+  calc 2 / (1 - Real.exp (-s)) ≤ 2 / (s / (1 + s)) :=
+        div_le_div_of_nonneg_left (by norm_num) (by positivity) h2
+    _ = 2 * (1 + s) / s := by field_simp
+
+/-- **Exponential sums at the range `R ≥ 1`**: `∑_y e^{-(c / R) d(x, y)} ≤ (2 (1 + c) / c)^d R^d`
+for `0 < c`. -/
+theorem sum_exp_neg_div_mul_torusDist_le {M : ℕ} [NeZero M] (x : ι → ZMod M) {c R : ℝ}
+    (hc : 0 < c) (hR : 1 ≤ R) :
+    ∑ y, Real.exp (-(c / R * torusDist x y)) ≤
+      (2 * (1 + c) / c) ^ Fintype.card ι * R ^ Fintype.card ι := by
+  have hR0 : 0 < R := by linarith
+  have hs : 0 < c / R := div_pos hc hR0
+  refine (sum_exp_neg_mul_torusDist_le x hs).trans ?_
+  rw [← mul_pow]
+  have hpos : 0 < 1 - Real.exp (-(c / R)) := by
+    have := Real.exp_lt_one_iff.2 (neg_lt_zero.2 hs)
+    linarith
+  refine pow_le_pow_left₀ (div_pos two_pos hpos).le ?_ _
+  refine (two_div_one_sub_exp_neg_le hs).trans ?_
+  rw [div_le_iff₀ hs]
+  have h1 : c / R ≤ c := div_le_self hc.le hR
+  have : 2 * (1 + c) / c * R * (c / R) = 2 * (1 + c) := by field_simp
+  rw [this]
+  nlinarith
+
+variable (ι) in
+/-- **(3.42) at `U = 1` for one layer**: for odd `L ≥ 3` and `a > 0` there are `B` and `δ > 0`
+such that for every level `k`, every torus `(ℤ/L^k N)^ι`, every fine site `x` and every `f`
+supported on the block `z'` of side `L^k` with `|f| ≤ m`,
+`|(G_k f)(x)| ≤ B (L^k)² e^{-δ d(⌊x⌋, z')} m`. In the physical units of the lattice of spacing
+`η` (`G' = η² G_k` acting by `η^d ∑`) this is `|(G' λ)(x)| ≤ B (L^k η)² e^{-δ d(y, y')} |λ|`. -/
+theorem exists_abs_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L)
+    (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
+      (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
+      (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
+      |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
+        B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) *
+          m := by
+  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleBounded ι hL hLo ha
+  set d : ℝ := (Fintype.card ι : ℝ)
+  set c : ℝ := γ / 2
+  have hc : 0 < c := half_pos hγ
+  set E : ℝ := (2 * (1 + c) / c) ^ Fintype.card ι
+  have hL0 : (0 : ℝ) < L := Nat.cast_pos.2 (NeZero.pos L)
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.pos L
+  have hL4 : (4 : ℝ) ≤ (L : ℝ) ^ 2 := by
+    have h : (2 : ℝ) ≤ L := by exact_mod_cast hL
+    nlinarith
+  refine ⟨K * E * Real.exp (c * d) * 2, c, by positivity, hc,
+    fun k N _ x z' f m hf hm ↦ ?_⟩
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm x)
+  set D : ℝ := torusDist (torusBlockIndex (L ^ k) N x) z'
+  have hLk : (1 : ℝ) ≤ (L : ℝ) ^ k := one_le_pow₀ hL1
+  -- the sum of the kernel over the block
+  have hrow : ∀ x', f x' ≠ 0 → ∀ j ∈ range (k + 1),
+      Real.exp (-(γ / (L : ℝ) ^ j * torusDist x x')) ≤
+        Real.exp (-(c * (D - d))) * Real.exp (-(c / (L : ℝ) ^ j * torusDist x x')) := by
+    intro x' hx' j hj
+    have hjk : j ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hj)
+    have hLj : (0 : ℝ) < (L : ℝ) ^ j := pow_pos hL0 j
+    have hLjk : (L : ℝ) ^ j ≤ (L : ℝ) ^ k := pow_le_pow_right₀ hL1 hjk
+    have hb := mul_torusDist_torusBlockIndex_le (n := L ^ k) (N := N) x x'
+    rw [hf x' hx'] at hb
+    have ht := torusDist_nonneg' x x'
+    have hD0 : 0 ≤ D := torusDist_nonneg' _ _
+    have key : D - d ≤ torusDist x x' / (L : ℝ) ^ j := by
+      rcases le_or_gt D d with h | h
+      · exact (sub_nonpos.2 h).trans (by positivity)
+      · rw [le_div_iff₀ hLj]
+        push_cast at hb
+        have h1 : (D - d) * (L : ℝ) ^ j ≤ (D - d) * (L : ℝ) ^ k :=
+          mul_le_mul_of_nonneg_left hLjk (by linarith)
+        have h2 : (L : ℝ) ^ k * D ≤ torusDist x x' + d * ((L : ℝ) ^ k - 1) := hb
+        nlinarith
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    have : γ / (L : ℝ) ^ j * torusDist x x' = 2 * c * (torusDist x x' / (L : ℝ) ^ j) := by
+      simp only [c]; ring
+    rw [this]
+    have : c / (L : ℝ) ^ j * torusDist x x' = c * (torusDist x x' / (L : ℝ) ^ j) := by ring
+    rw [this]
+    nlinarith
+  calc |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x|
+      ≤ ∑ x', |(meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ x x'| * |f x'| := by
+        rw [mulVec, dotProduct]
+        refine (abs_sum_le_sum_abs _ _).trans_eq ?_
+        exact sum_congr rfl fun x' _ ↦ abs_mul _ _
+    _ ≤ ∑ x', (∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+          (Real.exp (-(c * (D - d))) * Real.exp (-(c / (L : ℝ) ^ j * torusDist x x')))) * m := by
+        refine sum_le_sum fun x' _ ↦ ?_
+        by_cases hx' : f x' = 0
+        · rw [hx', abs_zero, mul_zero]
+          refine mul_nonneg (sum_nonneg fun j _ ↦ by positivity) hm0
+        refine mul_le_mul ?_ (hm x') (abs_nonneg _) (sum_nonneg fun j _ ↦ by positivity)
+        refine (hbound k N x x').trans ?_
+        rw [scaleSumBound]
+        exact sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left (hrow x' hx' j hj) (by positivity)
+    _ = (∑ j ∈ range (k + 1), K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+          Real.exp (-(c * (D - d))) *
+            ∑ x', Real.exp (-(c / (L : ℝ) ^ j * torusDist x x'))) * m := by
+        rw [← sum_mul, sum_comm]
+        congr 1
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [mul_sum]
+        exact sum_congr rfl fun x' _ ↦ by ring
+    _ ≤ (∑ j ∈ range (k + 1), K * E * Real.exp (c * d) * Real.exp (-(c * D)) *
+          ((L : ℝ) ^ j) ^ 2) * m := by
+        refine mul_le_mul_of_nonneg_right (sum_le_sum fun j _ ↦ ?_) hm0
+        have hLj : (1 : ℝ) ≤ (L : ℝ) ^ j := one_le_pow₀ hL1
+        have hsum := sum_exp_neg_div_mul_torusDist_le x hc hLj
+        have hLjd : (0 : ℝ) < ((L : ℝ) ^ j) ^ Fintype.card ι := by positivity
+        have he : Real.exp (-(c * (D - d))) = Real.exp (c * d) * Real.exp (-(c * D)) := by
+          rw [← Real.exp_add]; ring_nf
+        have hr : ((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι *
+            ((L : ℝ) ^ j) ^ Fintype.card ι = ((L : ℝ) ^ j) ^ 2 := by field_simp
+        calc K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+              Real.exp (-(c * (D - d))) * ∑ x', Real.exp (-(c / (L : ℝ) ^ j * torusDist x x'))
+            ≤ K * (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι) *
+              Real.exp (-(c * (D - d))) * (E * ((L : ℝ) ^ j) ^ Fintype.card ι) := by gcongr
+          _ = K * E * (Real.exp (c * d) * Real.exp (-(c * D))) *
+              (((L : ℝ) ^ j) ^ 2 / ((L : ℝ) ^ j) ^ Fintype.card ι *
+                ((L : ℝ) ^ j) ^ Fintype.card ι) := by rw [he]; ring
+          _ = _ := by rw [hr]; ring
+    _ ≤ (K * E * Real.exp (c * d) * Real.exp (-(c * D)) * (2 * ((L : ℝ) ^ k) ^ 2)) * m := by
+        refine mul_le_mul_of_nonneg_right ?_ hm0
+        rw [← mul_sum]
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        -- `∑_{j ≤ k} L^{2j} ≤ 2 L^{2k}`
+        have hgeom : ∀ k : ℕ, ∑ j ∈ range (k + 1), ((L : ℝ) ^ j) ^ 2 ≤ 2 * ((L : ℝ) ^ k) ^ 2 := by
+          intro k
+          induction k with
+          | zero => simp
+          | succ k ih =>
+            rw [sum_range_succ]
+            have : ((L : ℝ) ^ (k + 1)) ^ 2 = (L : ℝ) ^ 2 * ((L : ℝ) ^ k) ^ 2 := by ring
+            rw [this]
+            have hk : 0 ≤ ((L : ℝ) ^ k) ^ 2 := by positivity
+            nlinarith
+        exact hgeom k
+    _ = _ := by ring
+
+end Block42
 
 end LatticeGauge.Abelian
