@@ -167,9 +167,11 @@ theorem analyticAt_mulChart_zero :
   refine analyticAt_mulChart han fun l ↦ ?_
   simp [hρ]
 
+omit [Fintype Y] in
 /-- **The multiplicative chart has derivative `id` in the field at the flat background.** -/
-theorem fderiv_mulChart_zero_inr (Z : Y → A) :
+theorem fderiv_mulChart_zero_inr [Finite Y] (Z : Y → A) :
     fderiv ℂ (fun q : (Y → A) × (Y → A) ↦ mulChart q.1 q.2) 0 (0, Z) = Z := by
+  have := Fintype.ofFinite Y
   have hm := (analyticAt_mulChart_zero (Y := Y) (A := A)).differentiableAt.hasFDerivAt
   have h1 : HasFDerivAt (fun B : Y → A ↦ mulChart 0 B)
       ((fderiv ℂ (fun q : (Y → A) × (Y → A) ↦ mulChart q.1 q.2) 0).comp
