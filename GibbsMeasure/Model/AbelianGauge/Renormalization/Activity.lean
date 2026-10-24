@@ -28,11 +28,18 @@ zero connection lies in the domain. The connection
 domain of [RN1, eq:connection-domains] is `connectionDomain`: the first connection in the gauge
 domain `R̃_k` of the straight-line block step (`LatticeGauge.Abelian.IsLocallyGaugeRegular`, closed
 bounds) and the second in the domain `𝔛_k` of supremum and difference bounds
-(`IsDifferenceBounded`); it contains the zero connection (`zero_mem_connectionDomain`).
+(`IsDifferenceBounded`); it contains the zero connection (`zero_mem_connectionDomain`). The
+global domains `R_k × 𝔛_k` are `globalDomain`, contained in it
+(`globalDomain_subset_connectionDomain`); `𝔛_k` is monotone and homogeneous
+(`IsDifferenceBounded.mono`, `IsDifferenceBounded.smul`), and scaled global fields stay in the
+global domains under the bounds of [RN1, eq:rg-small-polymer-analytic-disk]
+(`smul_mem_globalDomain`).
 
 Not formalized here: the lattice, gauge, charge and reality covariance requirements as conditions
 on the family (their consequences for the extracted coefficients are in
-`Renormalization/Covariance.lean`), and the openness of the strict-inequality domains.
+`Renormalization/Covariance.lean`), the openness of the strict-inequality domains, and the
+construction of the global representatives on a small polymer with their bounds
+([RN1, prop:rg-small-polymer-representatives]).
 
 ## References
 
@@ -268,6 +275,28 @@ def IsDifferenceBounded (n : ℕ) (t₁ t₂ : ℝ) (C : LatticeLink (ι → ZMo
   (∀ y μ, (n : ℝ) * ‖C ⟨y, μ⟩‖ ≤ t₁) ∧
     ∀ y α μ, (n : ℝ) * ‖(n : ℂ) * (C ⟨y + Pi.single α 1, μ⟩ - C ⟨y, μ⟩)‖ ≤ t₂
 
+omit [Fintype ι] in
+/-- **`𝔛_k` is monotone in its bounds.** -/
+theorem IsDifferenceBounded.mono {n : ℕ} {t₁ t₂ t₁' t₂' : ℝ}
+    {C : LatticeLink (ι → ZMod m) ι → ℂ} (h : IsDifferenceBounded n t₁ t₂ C) (h₁ : t₁ ≤ t₁')
+    (h₂ : t₂ ≤ t₂') : IsDifferenceBounded n t₁' t₂' C :=
+  ⟨fun y μ ↦ (h.1 y μ).trans h₁, fun y α μ ↦ (h.2 y α μ).trans h₂⟩
+
+omit [Fintype ι] in
+/-- **`𝔛_k` is homogeneous**: `c C` has the bounds `‖c‖ t₁`, `‖c‖ t₂`. -/
+theorem IsDifferenceBounded.smul {n : ℕ} {t₁ t₂ : ℝ} {C : LatticeLink (ι → ZMod m) ι → ℂ}
+    (h : IsDifferenceBounded n t₁ t₂ C) (c : ℂ) :
+    IsDifferenceBounded n (‖c‖ * t₁) (‖c‖ * t₂) (c • C) := by
+  refine ⟨fun y μ ↦ ?_, fun y α μ ↦ ?_⟩
+  · rw [Pi.smul_apply, smul_eq_mul, norm_mul, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (h.1 y μ) (norm_nonneg _)
+  · have e : (n : ℂ) * ((c • C) ⟨y + Pi.single α 1, μ⟩ - (c • C) ⟨y, μ⟩) =
+        c * ((n : ℂ) * (C ⟨y + Pi.single α 1, μ⟩ - C ⟨y, μ⟩)) := by
+      simp only [Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [e, norm_mul, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (h.2 y α μ) (norm_nonneg _)
+
 variable (n N : ℕ)
 
 /-- **The connection domain** `R̃_k × 𝔛_k` ([RN1, eq:connection-domains], closed bounds): the
@@ -275,6 +304,39 @@ first connection in the gauge domain of the straight-line block step, the second
 def connectionDomain (R θ θ₁ θ₂ θ₃ t₁ t₂ : ℝ) :
     Set ((LatticeLink (ι → ZMod (n * N)) ι → ℂ) × (LatticeLink (ι → ZMod (n * N)) ι → ℂ)) :=
   {p | IsLocallyGaugeRegular n N R θ θ₁ θ₂ θ₃ p.1 ∧ IsDifferenceBounded n t₁ t₂ p.2}
+
+/-- **The global domains** `R_k × 𝔛_k` ([RN1, eq:connection-domains], closed bounds): the first
+connection regular on the whole torus, the second in `𝔛_k`. -/
+def globalDomain (θ θ₁ θ₂ θ₃ t₁ t₂ : ℝ) :
+    Set ((LatticeLink (ι → ZMod (n * N)) ι → ℂ) × (LatticeLink (ι → ZMod (n * N)) ι → ℂ)) :=
+  {p | IsLocallyRegular n Set.univ θ θ₁ θ₂ θ₃ p.1 ∧ IsDifferenceBounded n t₁ t₂ p.2}
+
+/-- **`R_k × 𝔛_k ⊆ R̃_k × 𝔛_k`**: a globally regular connection is in the gauge domain, with the
+zero real part. -/
+theorem globalDomain_subset_connectionDomain {R θ θ₁ θ₂ θ₃ t₁ t₂ : ℝ} (h₁ : 0 ≤ θ₁)
+    (h₂ : 0 ≤ θ₂) (h₃ : 0 ≤ θ₃) :
+    globalDomain (ι := ι) n N θ θ₁ θ₂ θ₃ t₁ t₂ ⊆
+      connectionDomain (ι := ι) n N R θ θ₁ θ₂ θ₃ t₁ t₂ := by
+  intro q hq
+  refine ⟨⟨0, q.1, (zero_add _).symm, fun l ↦ by simp, hq.1, fun z₀ ↦ ⟨0, ?_⟩⟩, hq.2⟩
+  have h0 : (fun l ↦ (0 : LatticeLink (ι → ZMod (n * N)) ι → ℂ) l -
+      ((gradient (Pi.single · 1) (0 : (ι → ZMod (n * N)) → ℝ) l : ℝ) : ℂ)) = 0 := by
+    funext l
+    simp
+  rw [h0]
+  exact isLocallyRegular_zero h₁ h₂ h₃
+
+/-- **The analytic disk of global fields** ([RN1, eq:rg-small-polymer-analytic-disk], the
+implication from the global bounds): if `A` is regular with bounds `a₁, a₂, a₃` and `C ∈ 𝔛_k`
+with bounds `c₁, c₂`, then `(t A, t C)` lies in the global domains with bounds `θᵢ, tᵢ` for every
+`t` with `‖t‖ aᵢ ≤ θᵢ` and `‖t‖ cᵢ ≤ tᵢ`. -/
+theorem smul_mem_globalDomain {θ θ₁ θ₂ θ₃ t₁ t₂ a₁ a₂ a₃ c₁ c₂ : ℝ}
+    {A C : LatticeLink (ι → ZMod (n * N)) ι → ℂ}
+    (hA : IsLocallyRegular n Set.univ θ a₁ a₂ a₃ A) (hC : IsDifferenceBounded n c₁ c₂ C)
+    {t : ℂ} (ha₁ : ‖t‖ * a₁ ≤ θ₁) (ha₂ : ‖t‖ * a₂ ≤ θ₂) (ha₃ : ‖t‖ * a₃ ≤ θ₃)
+    (hc₁ : ‖t‖ * c₁ ≤ t₁) (hc₂ : ‖t‖ * c₂ ≤ t₂) :
+    (t • A, t • C) ∈ globalDomain (ι := ι) n N θ θ₁ θ₂ θ₃ t₁ t₂ :=
+  ⟨(hA.smul t).mono subset_rfl ha₁ ha₂ ha₃, (hC.smul t).mono hc₁ hc₂⟩
 
 /-- **The zero connection lies in the domain.** -/
 theorem zero_mem_connectionDomain {R θ θ₁ θ₂ θ₃ t₁ t₂ : ℝ} (h₁ : 0 ≤ θ₁) (h₂ : 0 ≤ θ₂)

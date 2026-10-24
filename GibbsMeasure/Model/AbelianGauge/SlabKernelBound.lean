@@ -26,6 +26,13 @@ the fibre density of the electric Gaussian (`slabAbsKernel_le`), and it is squar
 all the flux sectors of the slice. This is [LP] `eq:slab-kernel-bound` in the coordinate case:
 `𝔖[G]` is Hilbert–Schmidt (`hasL2Kernel_slabOp`).
 
+The electric weight may be any integrable weight `h` with bounded fibre density (`stepHeat h`,
+`lintegral_slabAbsKernel_sq_ne_top_of_le`), in particular a Gaussian `e^{-∑_b a_b v_b²}` with
+coefficients `a_b ≥ a₀ > 0` (`gaussWeight`, `fibreDensity_gaussWeight_le`,
+`lintegral_gaussWeight_lt_top`): with the magnetic Gaussian `e^{-ε ‖F‖²}` of any width, integrable
+over all flux sectors (`lintegral_exp_neg_mul_sum_sq_fieldStrength_le`), these weaker Gaussians
+absorb integrands of polynomial growth in the field strength.
+
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
@@ -88,26 +95,21 @@ variable {J : Type*} [MeasurableSpace J] [MeasurableSingletonClass J]
 
 omit [MeasurableSpace J] [MeasurableSingletonClass J] in
 /-- **The absolute slab kernel of a slab integrand of one step dominated by a weight `ω` of its
-lower slice and the Maxwell weight of its electric field**:
-`∫_{(a, k) closed} ‖G_{I' I}‖ ≤ C ω(x) ∫_a g^♯(x' - x - [d a, 0]) da`. -/
+lower slice and a weight `h` of its electric field** (the Maxwell weight
+`h(v) = e^{-‖v‖²/2}`, or a weaker Gaussian for integrands of polynomial growth):
+`∫_{(a, k) closed} ‖G_{I' I}‖ ≤ C ω(x) ∫_a h^♯(x' - x - [d a, 0]) da`. -/
 theorem slabAbsKernel_le (hr : 0 < r) {G : SlabData e' r 0 → Matrix J J ℂ} {C : ℝ≥0∞}
-    {ω : Configuration e' r 1 → ℝ≥0∞}
-    (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤
-      C * ω (D.1 0) * ENNReal.ofReal (Real.exp (-(∑ b, D.2.2 0 b ^ 2) / 2)))
+    {ω : Configuration e' r 1 → ℝ≥0∞} {h : (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞}
+    (hh : Measurable h) (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤ C * ω (D.1 0) * h (D.2.2 0))
     (p : (Configuration e' r 1 × J) × (Configuration e' r 1 × J)) :
     slabAbsKernel G p ≤
       C * ω p.2.1 *
-        ∫⁻ a, fibreDensity e' r 1 (fun v ↦ ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)))
-          (p.1.1 - p.2.1 - realShift e' r 1 (coboundary e' 0 a))
+        ∫⁻ a, fibreDensity e' r 1 h (p.1.1 - p.2.1 - realShift e' r 1 (coboundary e' 0 a))
           ∂(Measure.pi fun _ ↦ boxMeasure₁ r) := by
   classical
   have := sigmaFinite_timeMeasure (e' := e') hr
   obtain ⟨⟨x', I'⟩, ⟨x, I⟩⟩ := p
   set g := ω x
-  set h : (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞ := fun v ↦
-    ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2))
-  have hh : Measurable h := ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
-    ((Finset.measurable_sum _ fun b _ ↦ (measurable_pi_apply b).pow_const 2).neg.div_const 2))
   set F : (CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ) → ℝ≥0∞ := fun u ↦
     if IsStep e' r x x' u.2 then h (stepField e' r x x' u.1 u.2) else 0
   have hF : Measurable F := by
@@ -183,6 +185,57 @@ theorem lintegral_ofReal_exp_neg_sum_sq_lt_top :
   exact ENNReal.prod_lt_top fun _ _ ↦
     (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2)).lintegral_lt_top
 
+/-- **The Gaussian weight with coefficients `a`**: `v ↦ e^{-∑_b a_b v_b²}`. -/
+noncomputable def gaussWeight (a : CubicalCell X ι k → ℝ) (v : CubicalCell X ι k → ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.exp (-∑ b, a b * v b ^ 2))
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem gaussWeight_eq_prod (a v : CubicalCell X ι k → ℝ) :
+    gaussWeight a v = ∏ b, ENNReal.ofReal (Real.exp (-(a b) * v b ^ 2)) := by
+  rw [gaussWeight, ← ENNReal.ofReal_prod_of_nonneg fun b _ ↦ (Real.exp_pos _).le, ← Real.exp_sum]
+  congr 2
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun b _ ↦ by ring
+
+omit [AddCommGroup X] [LinearOrder ι] in
+/-- The Maxwell weight is the Gaussian weight with coefficients `1/2`. -/
+theorem gaussWeight_half (v : CubicalCell X ι k → ℝ) :
+    gaussWeight (fun _ ↦ 1 / 2) v = ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) := by
+  rw [gaussWeight, neg_div, Finset.sum_div]
+  congr 3
+  exact Finset.sum_congr rfl fun b _ ↦ by ring
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem measurable_gaussWeight (a : CubicalCell X ι k → ℝ) : Measurable (gaussWeight a) :=
+  ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp (Finset.measurable_sum _ fun b _ ↦
+    measurable_const.mul ((measurable_pi_apply b).pow_const 2)).neg)
+
+/-- **The fibre density of a Gaussian weight is bounded**: for coefficients `a_b ≥ a₀ > 0`,
+`(e^{-∑ a_b v_b²})^♯ ≤ (2 + √(π/a₀)/r)^{#cells}`. -/
+theorem fibreDensity_gaussWeight_le (hr : 0 < r) {a : CubicalCell X ι k → ℝ} {a₀ : ℝ}
+    (ha₀ : 0 < a₀) (ha : ∀ b, a₀ ≤ a b) (c : Configuration e r k) :
+    fibreDensity e r k (gaussWeight a) c ≤
+      ENNReal.ofReal (2 + √(Real.pi / a₀) / r) ^ Fintype.card (CubicalCell X ι k) := by
+  rw [show gaussWeight a = fun v ↦ ∏ b, ENNReal.ofReal (Real.exp (-(a b) * v b ^ 2)) from
+    funext (gaussWeight_eq_prod a)]
+  refine fibreDensity_le_prod hr.ne' (fun b y ↦ ENNReal.ofReal (Real.exp (-(a b) * y ^ 2)))
+    (fun b y ↦ ?_) c
+  refine (ENNReal.tsum_le_tsum fun j ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)).trans
+    (ENNReal.tsum_ofReal_exp_neg_mul_add_mul_intCast_sq_le ha₀ hr y)
+  have := ha b
+  nlinarith [sq_nonneg (y + r * j)]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+/-- **A Gaussian weight with positive coefficients has finite integral.** -/
+theorem lintegral_gaussWeight_lt_top {a : CubicalCell X ι k → ℝ} (ha : ∀ b, 0 < a b) :
+    ∫⁻ v : CubicalCell X ι k → ℝ, gaussWeight a v < ⊤ := by
+  simp only [gaussWeight_eq_prod]
+  rw [volume_pi, lintegral_pi_prod (fun _ ↦ volume)
+    (g := fun b y ↦ ENNReal.ofReal (Real.exp (-(a b) * y ^ 2))) fun _ ↦
+      ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
+        (measurable_const.mul (measurable_id.pow_const 2)))]
+  exact ENNReal.prod_lt_top fun b _ ↦ (integrable_exp_neg_mul_sq (ha b)).lintegral_lt_top
+
 end Gaussian
 
 /-! ### The Hilbert–Schmidt bound -/
@@ -191,20 +244,19 @@ section HilbertSchmidt
 
 variable {J : Type*} [Finite J] [MeasurableSpace J] [MeasurableSingletonClass J]
 
-/-- The electric heat integral of a step from `x` to `x'`: `∫_a g^♯(x' - x - [d a, 0]) da`. -/
-noncomputable def stepHeat (x x' : Configuration e' r 1) : ℝ≥0∞ :=
-  ∫⁻ a, fibreDensity e' r 1 (fun v ↦ ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)))
-    (x' - x - realShift e' r 1 (coboundary e' 0 a)) ∂(Measure.pi fun _ ↦ boxMeasure₁ r)
+variable {h : (CubicalCell Y (Fin n) 1 → ℝ) → ℝ≥0∞}
 
-theorem measurable_stepHeat_integrand (hr : 0 < r) :
+variable (h) in
+/-- The electric heat integral of a step from `x` to `x'` for the electric weight `h`:
+`∫_a h^♯(x' - x - [d a, 0]) da`. -/
+noncomputable def stepHeat (x x' : Configuration e' r 1) : ℝ≥0∞ :=
+  ∫⁻ a, fibreDensity e' r 1 h (x' - x - realShift e' r 1 (coboundary e' 0 a))
+    ∂(Measure.pi fun _ ↦ boxMeasure₁ r)
+
+theorem measurable_stepHeat_integrand (hr : 0 < r) (hh : Measurable h) :
     Measurable fun q : (Configuration e' r 1 × Configuration e' r 1) ×
         (CubicalCell Y (Fin n) 0 → ℝ) ↦
-      fibreDensity e' r 1 (fun v ↦ ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)))
-        (q.1.2 - q.1.1 - realShift e' r 1 (coboundary e' 0 q.2)) := by
-  have hh : Measurable fun v : CubicalCell Y (Fin n) 1 → ℝ ↦
-      ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) :=
-    ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
-      ((Finset.measurable_sum _ fun b _ ↦ (measurable_pi_apply b).pow_const 2).neg.div_const 2))
+      fibreDensity e' r 1 h (q.1.2 - q.1.1 - realShift e' r 1 (coboundary e' 0 q.2)) := by
   have hsub := measurable_sub_configuration (e := e') (k := 1) hr.ne'
   have hcob : Measurable (coboundary (R := ℝ) e' 0) :=
     (coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
@@ -217,28 +269,22 @@ theorem measurable_stepHeat_integrand (hr : 0 < r) :
     (measurable_realShift (e := e') (r := r) (k := 1)).comp (hcob.comp measurable_snd)
   exact (measurable_fibreDensity hh).comp (hsub.comp (h1.prodMk h2))
 
-/-- The step heat integral is bounded: `∫_a g^♯ ≤ (2 + √(2π)/r)^{#Y¹} r^{#Y⁰}`. -/
-theorem stepHeat_le (hr : 0 < r) (x x' : Configuration e' r 1) :
-    stepHeat x x' ≤ ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-        Fintype.card (CubicalCell Y (Fin n) 1) *
-      (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ := by
+/-- The step heat integral is bounded: `∫_a h^♯ ≤ A r^{#Y⁰}` if `h^♯ ≤ A`. -/
+theorem stepHeat_le {A : ℝ≥0∞} (hA : ∀ c, fibreDensity e' r 1 h c ≤ A)
+    (x x' : Configuration e' r 1) :
+    stepHeat h x x' ≤ A * (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ := by
   rw [stepHeat, ← lintegral_const]
-  exact lintegral_mono fun a ↦ fibreDensity_gaussian_le hr _
+  exact lintegral_mono fun a ↦ hA _
 
 /-- **The step heat integral over the upper slice** is `r^{#Y⁰} ∫ g`, for every lower slice. -/
-theorem lintegral_stepHeat (hr : 0 < r) (x : Configuration e' r 1) :
-    ∫⁻ x', stepHeat x x' = (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
-      ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) := by
+theorem lintegral_stepHeat (hr : 0 < r) (hh : Measurable h) (x : Configuration e' r 1) :
+    ∫⁻ x', stepHeat h x x' = (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
+      ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, h v := by
   have := sigmaFinite_volume_configuration (e := e') (k := 1) hr
-  have hh : Measurable fun v : CubicalCell Y (Fin n) 1 → ℝ ↦
-      ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) :=
-    ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
-      ((Finset.measurable_sum _ fun b _ ↦ (measurable_pi_apply b).pow_const 2).neg.div_const 2))
-  have hm := measurable_stepHeat_integrand (e' := e') hr
+  have hm := measurable_stepHeat_integrand (e' := e') hr hh
   simp only [stepHeat]
   have hm' : AEMeasurable (Function.uncurry fun (x' : Configuration e' r 1)
-      (a : CubicalCell Y (Fin n) 0 → ℝ) ↦ fibreDensity e' r 1
-        (fun v ↦ ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)))
+      (a : CubicalCell Y (Fin n) 0 → ℝ) ↦ fibreDensity e' r 1 h
         (x' - x - realShift e' r 1 (coboundary e' 0 a)))
       ((volume : Measure (Configuration e' r 1)).prod
         (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r)) :=
@@ -254,9 +300,9 @@ theorem lintegral_stepHeat (hr : 0 < r) (x : Configuration e' r 1) :
   rw [hmp.lintegral_comp (f := fibreDensity e' r 1 _) (measurable_fibreDensity hh),
     lintegral_fibreDensity hr hh]
 
-theorem measurable_stepHeat (hr : 0 < r) :
-    Measurable fun q : Configuration e' r 1 × Configuration e' r 1 ↦ stepHeat q.1 q.2 :=
-  (measurable_stepHeat_integrand (e' := e') hr).lintegral_prod_right'
+theorem measurable_stepHeat (hr : 0 < r) (hh : Measurable h) :
+    Measurable fun q : Configuration e' r 1 × Configuration e' r 1 ↦ stepHeat h q.1 q.2 :=
+  (measurable_stepHeat_integrand (e' := e') hr hh).lintegral_prod_right'
 
 omit [MeasurableSingletonClass J] in
 /-- An integral over the slice space of a function of the configuration alone. -/
@@ -333,27 +379,21 @@ theorem lintegral_sq_ne_top_of_le_heat (hr : 0 < r)
         ((hψ.lintegral_prod_left').mul_const _)
 
 /-- **The slab operator of a dominated one-step slab integrand is Hilbert–Schmidt**: if
-`‖G(D)_{I' I}‖ ≤ C ω(x) e^{-‖F^el‖²/2}` with `C < ∞`, `x` the lower slice, and the weight `ω` of the
-slices is square integrable, the absolute slab kernel is square integrable. -/
+`‖G(D)_{I' I}‖ ≤ C ω(x) h(F^el)` with `C < ∞`, `x` the lower slice, the weight `ω` of the slices
+square integrable, and the electric weight `h` integrable with bounded fibre density, the
+absolute slab kernel is square integrable. -/
 theorem lintegral_slabAbsKernel_sq_ne_top_of_le (hr : 0 < r) {G : SlabData e' r 0 → Matrix J J ℂ}
     {C : ℝ≥0∞} (hC : C ≠ ⊤) {ω : Configuration e' r 1 → ℝ≥0∞} (hω : Measurable ω)
-    (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤)
-    (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤
-      C * ω (D.1 0) * ENNReal.ofReal (Real.exp (-(∑ b, D.2.2 0 b ^ 2) / 2))) :
+    (hωi : ∫⁻ x, ω x ^ 2 ≠ ⊤) (hh : Measurable h) {A : ℝ≥0∞} (hAt : A ≠ ⊤)
+    (hA : ∀ c, fibreDensity e' r 1 h c ≤ A) (hhi : ∫⁻ v, h v ≠ ⊤)
+    (hle : ∀ D I' I, ‖G D I' I‖ₑ ≤ C * ω (D.1 0) * h (D.2.2 0)) :
     ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠ ⊤ := by
-  have hMh : ENNReal.ofReal (2 + √(Real.pi / (1 / 2)) / r) ^
-      Fintype.card (CubicalCell Y (Fin n) 1) *
-        (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-      (by rw [Measure.pi_univ]; exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
-  have hIh : (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ *
-      ∫⁻ v : CubicalCell Y (Fin n) 1 → ℝ, ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)) ≠ ⊤ :=
-    ENNReal.mul_ne_top (by
-      rw [Measure.pi_univ]
-      exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁])
-      (lintegral_ofReal_exp_neg_sum_sq_lt_top (X := Y) (ι := Fin n) (k := 1)).ne
-  exact lintegral_sq_ne_top_of_le_heat hr hC hω hωi (measurable_stepHeat hr) hMh hIh
-    (stepHeat_le hr) (fun x ↦ (lintegral_stepHeat hr x).le) (slabAbsKernel_le hr hle)
+  have hvol : (Measure.pi fun _ : CubicalCell Y (Fin n) 0 ↦ boxMeasure₁ r) univ ≠ ⊤ := by
+    rw [Measure.pi_univ]
+    exact ENNReal.prod_ne_top fun _ _ ↦ by simp [boxMeasure₁]
+  exact lintegral_sq_ne_top_of_le_heat hr hC hω hωi (measurable_stepHeat hr hh)
+    (ENNReal.mul_ne_top hAt hvol) (ENNReal.mul_ne_top hvol hhi) (stepHeat_le hA)
+    (fun x ↦ (lintegral_stepHeat hr hh x).le) (slabAbsKernel_le hr hh hle)
 
 /-- **The slab operator of a Gaussian-dominated one-step slab integrand is Hilbert–Schmidt**
 ([LP] `eq:slab-kernel-bound`, coordinate case): if
@@ -374,7 +414,12 @@ theorem lintegral_slabAbsKernel_sq_ne_top (hr : 0 < r) {G : SlabData e' r 0 → 
     congr 2
     ring
   refine lintegral_slabAbsKernel_sq_ne_top_of_le hr hC
-    (ω := fun x ↦ ENNReal.ofReal (Real.exp (-(∑ q, fieldStrength e' r 1 x q ^ 2) / 4))) ?_ ?_ hle
+    (ω := fun x ↦ ENNReal.ofReal (Real.exp (-(∑ q, fieldStrength e' r 1 x q ^ 2) / 4))) ?_ ?_
+    (h := fun v ↦ ENNReal.ofReal (Real.exp (-(∑ b, v b ^ 2) / 2)))
+    (ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp ((Finset.measurable_sum _
+      fun b _ ↦ (measurable_pi_apply b).pow_const 2).neg.div_const 2)))
+    (ENNReal.pow_ne_top ENNReal.ofReal_ne_top) (fibreDensity_gaussian_le hr)
+    (lintegral_ofReal_exp_neg_sum_sq_lt_top (X := Y) (ι := Fin n) (k := 1)).ne hle
   · exact ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp ((Finset.measurable_sum _
       fun q _ ↦ ((measurable_pi_apply q).comp measurable_fieldStrength).pow_const 2).neg.div_const
         4))

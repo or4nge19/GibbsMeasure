@@ -569,6 +569,15 @@ theorem expWeight_le_mul {α : ℝ} (hα : 0 ≤ α) {d : m → m → ℝ}
     ← Real.exp_add, Real.exp_le_exp, ← mul_add]
   exact mul_le_mul_of_nonneg_left (hd x y z) hα
 
+/-- **A smaller rate gives a smaller exponentially weighted row norm** for a nonnegative
+distance. -/
+theorem weightedRowNorm_expWeight_le_of_le [Fintype m] [Fintype n] [SeminormedAddCommGroup R]
+    {α α' : ℝ} (h : α ≤ α') {d : m → n → ℝ} (hd : ∀ i j, 0 ≤ d i j) (A : Matrix m n R) :
+    weightedRowNorm (expWeight α d) A ≤ weightedRowNorm (expWeight α' d) A :=
+  weightedRowNorm_mono (fun i j ↦ by
+    rw [← NNReal.coe_le_coe, coe_expWeight, coe_expWeight, Real.exp_le_exp]
+    exact mul_le_mul_of_nonneg_right h (hd i j)) fun _ _ ↦ le_rfl
+
 /-- **Exponential decay of the inverse kernel** (Research Audit Lemma 10.1, entrywise). If
 `A * S = 1 - T` on a finite pseudometric space with `‖S‖_α ≤ C` and `‖T‖_α ≤ q < 1` in the
 row norm weighted by `exp (α d(x, y))`, `α ≥ 0`, then `‖A⁻¹ x y‖ ≤ C / (1 - q) · exp (-α d(x, y))`.

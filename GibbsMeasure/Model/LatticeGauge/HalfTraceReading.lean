@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.SecondMomentDecay
 public import GibbsMeasure.Mathlib.Analysis.Normed.Operator.BilinearTsum
 public import Mathlib.Analysis.Normed.Group.Tannery
+public import GibbsMeasure.Mathlib.Analysis.Normed.Operator.DiscreteConvolution
 
 /-!
 # The typed reading of the half trace ([CA] §10.6 Lemma half-trace (c))
@@ -31,6 +32,12 @@ Kernels on the links of `ℤ^ι` (the Hessians at `U = 1` of local terms, in the
   annihilates the gradients of finitely supported functions annihilates the constant link
   fields** (RS7 §8.4, by compact cutoffs of the linear functions and dominated convergence; on
   `ZMod N` no linear gauge exists, hence the infinite lattice).
+* `moments_eq_zero_of_double_factor`: **the double zero** (AFF-INF as repaired by the research
+  note RS10 §7): a translation-covariant link kernel `S(b, c) = Θ(Ŝ(c - b))` with
+  `Ŝ = B ⋆ (c A) ⋆ R`, `∑' B = ∑' A = 0` and summable first absolute moments has vanishing zeroth
+  and first moments in every direction (`ContinuousLinearMap.discreteConv`, the Leibniz rule
+  `ContinuousLinearMap.tsum_smul_discreteConv`); `tsum_ite_dir_translation`,
+  `tsum_ite_dir_smul_translation` read the moments of `S` off those of `Ŝ`.
 * `neg_mul_typedCurvatureForm_eq_neg_cfCoeffD`: **half-trace (c)**: if the response kernel is
   the half-trace kernel minus the first and plus the second gradient kernel, the gradient kernels
   have vanishing second moments, and the response has typed moments with coefficient `β`
@@ -43,11 +50,12 @@ second coefficient of a logarithmic integral, the response jet `MeasureTheory.re
 
 **Not in this file** (the concrete leaves of RS7 §8.7): the identification of Bałaban's
 fluctuation objects (`OBJ-CARRIER`: `C`, `C^{(j)}`, `V^{(j)}`, the chart, `h C̃^{(2)}`), the
-infinite-volume extension of the iterated minimal response to affine fields (`AFF-INF`, which gives
-the zeroth and first moments of `S`), the gauge covariance of `w₁`, `w₂` (`W-EQV`, which gives the
-gradient annihilation of their kernels), and the concrete local Hessians with their decay and
-signed-permutation equivariance (`RW2-EQV`, which gives the moment summability and the typed
-form of the moments).
+factorization `Ds(1) = (d H_j)† c_h (d H_j) D V^{(j)}(1)` of the response kernel with
+`∑' d H_j = 0` and the first moments of its factors (the premises of
+`moments_eq_zero_of_double_factor`; no affine reproduction is needed), the gauge covariance of
+`w₁`, `w₂` (`W-EQV`, which gives the gradient annihilation of their kernels), and the concrete
+local Hessians with their decay and signed-permutation equivariance (`RW2-EQV`, which gives the
+moment summability and the typed form of the moments).
 
 ## References
 
@@ -356,6 +364,143 @@ theorem tsum_apply_constant_eq_zero_of_gradient (K : LatticeLink (ι → ℤ) ι
   exact tendsto_nhds_unique ht tendsto_const_nhds
 
 end Gradient
+
+/-! ### Translation-covariant kernels and the double zero -/
+
+section Translation
+
+omit [Fintype ι] in
+/-- Sums over the links of one direction are sums over the sites. -/
+theorem tsum_ite_dir_eq {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    (F : LatticeLink (ι → ℤ) ι → α) (μ : ι) :
+    ∑' c, (if c.dir = μ then F c else 0) = ∑' x, F ⟨x, μ⟩ := by
+  have hinj : Function.Injective fun x : ι → ℤ ↦ (⟨x, μ⟩ : LatticeLink (ι → ℤ) ι) :=
+    fun x y h ↦ (LatticeLink.mk.inj h).1
+  rw [← hinj.tsum_eq]
+  · simp
+  · intro c hc
+    have h : c.dir = μ := by
+      by_contra h
+      exact hc (by simp [h])
+    exact ⟨c.site, by rw [← h]⟩
+
+variable {M U Y : Type*} [NormedAddCommGroup M] [NormedSpace ℝ M] [NormedAddCommGroup U]
+  [NormedSpace ℝ U] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+
+omit [Fintype ι] in
+/-- **The zeroth moment of a translation-covariant link kernel**
+`S(b, c) = Θ_{b.dir, c.dir}(Ŝ(c.site - b.site))`: in each direction it is `Θ` of the total mass
+`∑' Ŝ`. -/
+theorem tsum_ite_dir_translation (Θ : ι → ι → (U →L[ℝ] Y) →L[ℝ] M) {Ŝ : (ι → ℤ) → U →L[ℝ] Y}
+    (hŜ : Summable fun z ↦ ‖Ŝ z‖) (b : LatticeLink (ι → ℤ) ι) (μ : ι) :
+    ∑' c : LatticeLink (ι → ℤ) ι, (if c.dir = μ then Θ b.dir c.dir (Ŝ (c.site - b.site))
+      else 0) = Θ b.dir μ (∑' z, Ŝ z) := by
+  rw [tsum_ite_dir_eq]
+  have hs : Summable fun x ↦ Ŝ (x - b.site) :=
+    ((Equiv.subRight b.site).summable_iff.2 hŜ.of_norm)
+  rw [← (Θ b.dir μ).map_tsum hs]
+  congr 1
+  exact (Equiv.subRight b.site).tsum_eq Ŝ
+
+omit [Fintype ι] in
+/-- **The first moment of a translation-covariant link kernel**: in each direction,
+`∑' c, (c_ρ - b_ρ) S(b, c) = Θ_{b.dir, μ}(∑' z, z_ρ Ŝ(z))`. -/
+theorem tsum_ite_dir_smul_translation (Θ : ι → ι → (U →L[ℝ] Y) →L[ℝ] M)
+    {Ŝ : (ι → ℤ) → U →L[ℝ] Y} (ρ : ι) (hŜ : Summable fun z ↦ ‖((z ρ : ℤ) : ℝ) • Ŝ z‖)
+    (b : LatticeLink (ι → ℤ) ι) (μ : ι) :
+    ∑' c : LatticeLink (ι → ℤ) ι, (if c.dir = μ then
+      ((c.site ρ : ℝ) - b.site ρ) • Θ b.dir c.dir (Ŝ (c.site - b.site)) else 0) =
+        Θ b.dir μ (∑' z, ((z ρ : ℤ) : ℝ) • Ŝ z) := by
+  rw [tsum_ite_dir_eq]
+  have hs : Summable fun x ↦ (((x - b.site) ρ : ℤ) : ℝ) • Ŝ (x - b.site) :=
+    ((Equiv.subRight b.site).summable_iff.2 hŜ.of_norm)
+  have e : ∀ x : ι → ℤ, ((x ρ : ℝ) - b.site ρ) • Θ b.dir μ (Ŝ (x - b.site)) =
+      Θ b.dir μ ((((x - b.site) ρ : ℤ) : ℝ) • Ŝ (x - b.site)) := fun x ↦ by
+    rw [map_smul, Pi.sub_apply, Int.cast_sub]
+  simp_rw [e]
+  rw [← (Θ b.dir μ).map_tsum hs]
+  congr 1
+  exact (Equiv.subRight b.site).tsum_eq (fun z ↦ ((z ρ : ℤ) : ℝ) • Ŝ z)
+
+/-- The coordinate `z ↦ z_ρ` of `ℤ^ι` as an additive weight. -/
+noncomputable def coordWeight (ρ : ι) : (ι → ℤ) →+ ℝ :=
+  (Int.castAddHom ℝ).comp (Pi.evalAddMonoidHom (fun _ : ι ↦ ℤ) ρ)
+
+omit [Fintype ι] [DecidableEq ι] in
+@[simp]
+theorem coordWeight_apply (ρ : ι) (z : ι → ℤ) : coordWeight ρ z = (z ρ : ℝ) :=
+  rfl
+
+omit [DecidableEq ι] in
+theorem summable_coordWeight_of_oneNorm {α : Type*} [SeminormedAddCommGroup α] {K : (ι → ℤ) → α}
+    (hK : Summable fun z ↦ (1 + oneNorm z) * ‖K z‖) (ρ : ι) :
+    Summable fun z ↦ (1 + ‖coordWeight ρ z‖) * ‖K z‖ :=
+  Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun z ↦ mul_le_mul_of_nonneg_right
+    (by simpa [Real.norm_eq_abs] using abs_le_oneNorm z ρ) (norm_nonneg _)) hK
+
+variable {V X X' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] [NormedAddCommGroup X']
+  [NormedSpace ℝ X'] [CompleteSpace X'] [CompleteSpace U]
+
+/-- **The double zero gives the moments of the response** (AFF-INF as repaired in the research
+note RS10 §7): for `Ŝ = B ⋆ (c A) ⋆ R` with `∑' B = 0` and `∑' A = 0` (`A = d H_j` annihilates
+the direction-constant fields; `B = A†`, `ContinuousLinearMap.tsum_adjoint_neg`) and summable
+first absolute moments, the link kernel `S(b, c) = Θ_{b.dir, c.dir}(Ŝ(c.site - b.site))` has
+vanishing zeroth and first moments in every direction: the hypotheses `hS₀`, `hS₁` of
+`secondMomentD_gradientKernel_eq_zero`. No affine reproduction on a torus is used. -/
+theorem moments_eq_zero_of_double_factor (Θ : ι → ι → (U →L[ℝ] Y) →L[ℝ] M) (c : X →L[ℝ] X')
+    {B : (ι → ℤ) → X' →L[ℝ] Y} {A : (ι → ℤ) → V →L[ℝ] X} {R : (ι → ℤ) → U →L[ℝ] V}
+    (hB : Summable fun z ↦ (1 + oneNorm z) * ‖B z‖)
+    (hA : Summable fun z ↦ (1 + oneNorm z) * ‖A z‖)
+    (hR : Summable fun z ↦ (1 + oneNorm z) * ‖R z‖) (hB0 : ∑' z, B z = 0) (hA0 : ∑' z, A z = 0)
+    (b : LatticeLink (ι → ℤ) ι) :
+    (∀ μ, ∑' c' : LatticeLink (ι → ℤ) ι, (if c'.dir = μ then
+      Θ b.dir c'.dir (ContinuousLinearMap.discreteConv (ContinuousLinearMap.compL ℝ U X' Y) B
+        (ContinuousLinearMap.discreteConv (ContinuousLinearMap.compL ℝ U V X')
+          (fun z ↦ c ∘L A z) R) (c'.site - b.site)) else 0) = 0) ∧
+    (∀ μ ρ, ∑' c' : LatticeLink (ι → ℤ) ι, (if c'.dir = μ then ((c'.site ρ : ℝ) - b.site ρ) •
+      Θ b.dir c'.dir (ContinuousLinearMap.discreteConv (ContinuousLinearMap.compL ℝ U X' Y) B
+        (ContinuousLinearMap.discreteConv (ContinuousLinearMap.compL ℝ U V X')
+          (fun z ↦ c ∘L A z) R) (c'.site - b.site)) else 0) = 0) := by
+  set K := ContinuousLinearMap.discreteConv (ContinuousLinearMap.compL ℝ U V X')
+    (fun z ↦ c ∘L A z) R
+  set S := ContinuousLinearMap.discreteConv (ContinuousLinearMap.compL ℝ U X' Y) B K
+  -- the weights `1 + |z_ρ|`
+  have hw (ρ : ι) := ContinuousLinearMap.tsum_eq_zero_and_tsum_smul_eq_zero_of_double_factor
+    (coordWeight ρ) c (summable_coordWeight_of_oneNorm hB ρ)
+    (summable_coordWeight_of_oneNorm hA ρ) (summable_coordWeight_of_oneNorm hR ρ) hB0 hA0
+  have hcA := ContinuousLinearMap.summable_one_add_mul_norm_comp (0 : (ι → ℤ) →+ ℝ) c
+    (by simpa using (Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun z ↦
+      le_mul_of_one_le_left (norm_nonneg _) (by linarith [oneNorm_nonneg z])) hA))
+  have hR₀ : Summable fun z ↦ (1 + ‖(0 : (ι → ℤ) →+ ℝ) z‖) * ‖R z‖ := by
+    simpa using (Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun z ↦
+      le_mul_of_one_le_left (norm_nonneg _) (by linarith [oneNorm_nonneg z])) hR)
+  have hB₀ : Summable fun z ↦ (1 + ‖(0 : (ι → ℤ) →+ ℝ) z‖) * ‖B z‖ := by
+    simpa using (Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun z ↦
+      le_mul_of_one_le_left (norm_nonneg _) (by linarith [oneNorm_nonneg z])) hB)
+  have hK := (ContinuousLinearMap.compL ℝ U V X').summable_one_add_mul_norm_discreteConv 0 hcA hR₀
+  have hS := (ContinuousLinearMap.compL ℝ U X' Y).summable_one_add_mul_norm_discreteConv 0 hB₀ hK
+  have hS₀ : Summable fun z ↦ ‖S z‖ := by simpa using hS
+  have hzero := (ContinuousLinearMap.tsum_eq_zero_and_tsum_smul_eq_zero_of_double_factor
+    (0 : (ι → ℤ) →+ ℝ) c hB₀ (by simpa using (Summable.of_nonneg_of_le (fun _ ↦ by positivity)
+      (fun z ↦ le_mul_of_one_le_left (norm_nonneg _) (by linarith [oneNorm_nonneg z])) hA))
+    hR₀ hB0 hA0).1
+  refine ⟨fun μ ↦ ?_, fun μ ρ ↦ ?_⟩
+  · rw [tsum_ite_dir_translation Θ hS₀ b μ, hzero, map_zero]
+  · have hSρ : Summable fun z ↦ ‖((z ρ : ℤ) : ℝ) • S z‖ := by
+      have h := (ContinuousLinearMap.compL ℝ U X' Y).summable_one_add_mul_norm_discreteConv
+        (coordWeight ρ) (summable_coordWeight_of_oneNorm hB ρ)
+        ((ContinuousLinearMap.compL ℝ U V X').summable_one_add_mul_norm_discreteConv
+          (coordWeight ρ) (ContinuousLinearMap.summable_one_add_mul_norm_comp (coordWeight ρ) c
+            (summable_coordWeight_of_oneNorm hA ρ)) (summable_coordWeight_of_oneNorm hR ρ))
+      have := ContinuousLinearMap.summable_norm_smul (coordWeight ρ) h
+      simpa using this
+    rw [tsum_ite_dir_smul_translation Θ ρ hSρ b μ]
+    have := (hw ρ).2
+    simp only [coordWeight_apply] at this
+    rw [this, map_zero]
+
+end Translation
 
 /-! ### Half-trace (c) -/
 

@@ -5,32 +5,56 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.Matrix.WeightedNorm
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The two-sided scale-normalized Schur norm of measured kernels
 
-Kernels `T : Matrix I J 𝕜` between measured index sets act by `(T f)(x) = ∑_z μ_J(z) T(x,z) f(z)`,
-so the product of `S : I → J` and `T : J → K` is `S * diagonal μ_J * T`. Each index set carries
-a forward normalizer `W` and the normalizer `W⋆` of its paired object (the scales of a value and of
-the force it pairs with differ: in `d = 4`, `s A` pairs with `s³ f`), and positions in a common
-pseudometric space. The **forward line** of `T` at `x` is
-`∑_z μ_J(z) e^{ρ d(x,z)} |W_I(x)| ‖T(x,z)‖ |W_J(z)|⁻¹` (`Matrix.kernelRowWeight`); `T` is
-**two-sided bounded** by `c` if its forward lines and the forward lines of its transpose for the
-paired normalizers are at most `c` (`Matrix.IsKernelBounded`). Then:
+Kernels `T : Matrix I J R` between measured index sets act by `(T f)(x) = ∑_z μ_J(z) T(x,z) f(z)`,
+so the product of `S : I → J` and `T : J → K` is the **measured product**
+`S ⋆ T = S * diagonal μ_J * T` (`Matrix.measuredMul`) and the unit is `diagonal μ⁻¹`
+(`Matrix.measuredOne`). The entries lie in a normed algebra `R` over `ℝ` (scalars, or operator
+blocks embedded in one endomorphism algebra). Each index set carries a forward normalizer `W`, the
+normalizer `W⋆` of its paired object (the scales of a value and of the force it pairs with
+differ: in `d = 4`, `s A` pairs with `s³ f`), and positions in a pseudometric space.
 
-* `Matrix.kernelRowWeight_mul_diagonal_mul_le`, `Matrix.IsKernelBounded.mul`: the norm is
-  submultiplicative (RS6 Lemma 2 (3.5), first part): the triangle inequality
-  `d(x,w) ≤ d(x,z) + d(z,w)` and the telescoping of the normalizers;
-* `Matrix.IsKernelBounded.transpose`: transposition exchanges the two lines without identifying
-  the scale diagonals (RS6 (3.5), second part);
-* `Matrix.norm_apply_le_of_kernelRowWeight_le`: extraction of one entry,
-  `|W_I(x)| ‖T(x,z)‖ |W_J(z)|⁻¹ ≤ c μ_J(z)⁻¹ e^{-ρ d(x,z)}` (RS6 (3.7)).
+The **forward kernel** `W_I(x) μ_J(z) W_J(z)⁻¹ T(x,z)` (`Matrix.forwardKernel`) and the
+**paired kernel** `μ_I(x) W_I⋆(x)⁻¹ W_J⋆(z) T(x,z)` (`Matrix.pairedKernel`) are multiplicative
+for the measured product (`Matrix.forwardKernel_measuredMul`, `Matrix.pairedKernel_measuredMul`),
+so their weighted row and column norms (`Matrix.weightedRowNorm`, `Matrix.weightedColNorm`, with
+the weight `e^{ρ d}`) form the two-sided norm of RS6 (3.4): `T` is **two-sided bounded** by `c`
+(`Matrix.IsKernelBounded`) if the row norm of its forward kernel and the column norm of its paired
+kernel are at most `c`. Then:
 
-This is the depth-free kernel calculus of the research note RS6 §3.1 (the depth-free
+* `Matrix.IsKernelBounded.mul`: submultiplicativity (RS6 Lemma 2 (3.5)), from
+  `Matrix.weightedRowNorm_mul_le` and `Matrix.weightedColNorm_mul_le`;
+* `Matrix.IsKernelBounded.transpose`: transposition exchanges the two lines without identifying the
+  scale diagonals (RS6 (3.5));
+* `Matrix.IsKernelBounded.exists_measuredInverse`: **the Neumann bound** (RS6 (3.6)): if
+  `‖K‖ ≤ q < 1`, then `𝟙 + K` has a two-sided measured inverse of norm at most `1 / (1 - q)`, from
+  `Matrix.isUnit_and_weightedRowNorm_ringInverse_le` and its column form;
+* `Matrix.IsKernelBounded.of_measuredMul_one_add_eq`: the solution of `(𝟙 + K) ⋆ X = Y` is bounded
+  by `(1 - q)⁻¹` times the bound of `Y` (the step of RS6 (4.8) for every derivative of the
+  linearising change, `GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeHigher`);
+* `Matrix.norm_forwardKernel_apply_le`: extraction of one entry (RS6 (3.7));
+* `Matrix.weightedRowNorm_forwardKernel_contractKernel_le`: **contraction of an unmarked input**
+  against a field bounded in its scaled supremum norm (the step of RS6 Lemma 3, marked-source
+  contraction): the contracted kernel is bounded by the field norm times the row norm of the
+  vertex on the product index, the decay kept only towards the marked input. Paired lines are the
+  same statement for transposed expressions (`Matrix.IsKernelBounded.transpose`).
+
+With unit measures and normalizers the two-sided bound is the bound on
+`Matrix.weightedSchurNorm` (`Matrix.isKernelBounded_one_iff`, `Matrix.measuredMul_one`).
+
+**Not `Matrix.blockMajorantNorm`** (one line): that norm takes the `ℓ^∞ → ℓ^∞` norm of each block
+of entries, one weight and the plain product; this one keeps the entries, normalizes the two lines
+by different scales and uses the measured product; for singleton blocks, unit measures and unit
+normalizers both are `Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
+
+Operator-valued blocks (RS6 (1.4)) are entries in an endomorphism algebra `R`; the scalar case is
+`R = 𝕜`. This is the depth-free kernel calculus of the research note RS6 §3.1 (the depth-free
 differentiated response kernel, [CA] HT-D / CMP 102b (189)); the norm is two-sided because a
 one-sided bound does not control the transposes of CMP 102b (88)–(90).
 
@@ -42,138 +66,376 @@ one-sided bound does not control the transposes of CMP 102b (88)–(90).
 @[expose] public section
 
 open Finset Real
+open scoped NNReal
 
 namespace Matrix
 
-variable {I J K P 𝕜 : Type*} [Fintype I] [Fintype J] [Fintype K] [DecidableEq J]
-  [PseudoMetricSpace P] [RCLike 𝕜]
+variable {I J K J' P R : Type*} [PseudoMetricSpace P] [NormedRing R] [NormedAlgebra ℝ R]
 
-/-- **The forward line of a measured kernel** at `x`:
-`∑_z μ_J(z) e^{ρ d(x,z)} |W_I(x)| ‖T(x,z)‖ |W_J(z)|⁻¹`. -/
-noncomputable def kernelRowWeight (ρ : ℝ) (μ : J → ℝ) (WI : I → ℝ) (WJ : J → ℝ) (pI : I → P)
-    (pJ : J → P) (T : Matrix I J 𝕜) (x : I) : ℝ :=
-  ∑ z, μ z * exp (ρ * dist (pI x) (pJ z)) * (|WI x| * ‖T x z‖ * |WJ z|⁻¹)
+/-! ### Measured products and normalized kernels -/
 
-omit [Fintype I] in
-/-- **Submultiplicativity of the forward lines** (RS6 (3.5)): if the forward lines of `S` are at
-most `c₁` and those of `T` at most `c₂`, those of the measured product `S * diagonal μ_J * T`
-are at most `c₁ c₂`. -/
-theorem kernelRowWeight_mul_diagonal_mul_le {ρ : ℝ} (hρ : 0 ≤ ρ) {μJ : J → ℝ} {μK : K → ℝ}
-    (hμJ : ∀ z, 0 ≤ μJ z) (hμK : ∀ w, 0 ≤ μK w) {WI : I → ℝ} {WJ : J → ℝ} {WK : K → ℝ}
-    (hWJ : ∀ z, WJ z ≠ 0) {pI : I → P} {pJ : J → P} {pK : K → P} {S : Matrix I J 𝕜}
-    {T : Matrix J K 𝕜} {c₁ c₂ : ℝ} (hc₂ : 0 ≤ c₂)
-    (hS : ∀ x, kernelRowWeight ρ μJ WI WJ pI pJ S x ≤ c₁)
-    (hT : ∀ z, kernelRowWeight ρ μK WJ WK pJ pK T z ≤ c₂) (x : I) :
-    kernelRowWeight ρ μK WI WK pI pK (S * diagonal (fun z ↦ (μJ z : 𝕜)) * T) x ≤ c₁ * c₂ := by
-  -- the normalized forward kernels
-  set s : J → ℝ := fun z ↦ exp (ρ * dist (pI x) (pJ z)) * (|WI x| * ‖S x z‖ * |WJ z|⁻¹)
-  set t : J → K → ℝ := fun z w ↦ exp (ρ * dist (pJ z) (pK w)) * (|WJ z| * ‖T z w‖ * |WK w|⁻¹)
-  have hs0 (z : J) : 0 ≤ s z := by simp only [s]; positivity
-  have hentry (w : K) : exp (ρ * dist (pI x) (pK w)) *
-      (|WI x| * ‖(S * diagonal (fun z ↦ (μJ z : 𝕜)) * T) x w‖ * |WK w|⁻¹) ≤
-      ∑ z, μJ z * (s z * t z w) := by
-    have hn : ‖(S * diagonal (fun z ↦ (μJ z : 𝕜)) * T) x w‖ ≤ ∑ z, μJ z * (‖S x z‖ * ‖T z w‖) := by
-      rw [mul_apply]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun z _ ↦ ?_)
-      rw [mul_diagonal, norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hμJ z)]
-      exact le_of_eq (by ring)
-    have hexp (z : J) : exp (ρ * dist (pI x) (pK w)) ≤
-        exp (ρ * dist (pI x) (pJ z)) * exp (ρ * dist (pJ z) (pK w)) := by
-      rw [← exp_add, ← mul_add]
-      exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (dist_triangle _ _ _) hρ)
-    have hW (z : J) : |WI x| * |WK w|⁻¹ = (|WI x| * |WJ z|⁻¹) * (|WJ z| * |WK w|⁻¹) := by
-      have : |WJ z| ≠ 0 := abs_ne_zero.2 (hWJ z)
-      field_simp
-    calc exp (ρ * dist (pI x) (pK w)) *
-          (|WI x| * ‖(S * diagonal (fun z ↦ (μJ z : 𝕜)) * T) x w‖ * |WK w|⁻¹)
-        ≤ exp (ρ * dist (pI x) (pK w)) *
-            (|WI x| * (∑ z, μJ z * (‖S x z‖ * ‖T z w‖)) * |WK w|⁻¹) := by gcongr
-      _ = ∑ z, μJ z * (exp (ρ * dist (pI x) (pK w)) * ((|WI x| * |WK w|⁻¹) *
-            (‖S x z‖ * ‖T z w‖))) := by
-          rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
-          exact Finset.sum_congr rfl fun z _ ↦ by ring
-      _ ≤ ∑ z, μJ z * (s z * t z w) := by
-          refine Finset.sum_le_sum fun z _ ↦ mul_le_mul_of_nonneg_left ?_ (hμJ z)
-          rw [hW z]
-          calc exp (ρ * dist (pI x) (pK w)) * (|WI x| * |WJ z|⁻¹ * (|WJ z| * |WK w|⁻¹) *
-                (‖S x z‖ * ‖T z w‖))
-              ≤ exp (ρ * dist (pI x) (pJ z)) * exp (ρ * dist (pJ z) (pK w)) *
-                (|WI x| * |WJ z|⁻¹ * (|WJ z| * |WK w|⁻¹) * (‖S x z‖ * ‖T z w‖)) := by
-                gcongr
-                exact hexp z
-            _ = s z * t z w := by simp only [s, t]; ring
-  calc kernelRowWeight ρ μK WI WK pI pK (S * diagonal (fun z ↦ (μJ z : 𝕜)) * T) x
-      ≤ ∑ w, μK w * ∑ z, μJ z * (s z * t z w) := by
-        refine Finset.sum_le_sum fun w _ ↦ ?_
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left (hentry w) (hμK w)
-    _ = ∑ z, μJ z * s z * ∑ w, μK w * t z w := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun z _ ↦ Finset.sum_congr rfl fun w _ ↦ by ring
-    _ ≤ ∑ z, μJ z * s z * c₂ := by
-        refine Finset.sum_le_sum fun z _ ↦ mul_le_mul_of_nonneg_left ?_
-          (mul_nonneg (hμJ z) (hs0 z))
-        have := hT z
-        simp only [kernelRowWeight] at this
-        refine le_trans (le_of_eq ?_) this
-        exact Finset.sum_congr rfl fun w _ ↦ by simp only [t]; ring
-    _ = (∑ z, μJ z * s z) * c₂ := by rw [Finset.sum_mul]
-    _ ≤ c₁ * c₂ := by
-        refine mul_le_mul_of_nonneg_right ?_ hc₂
-        have := hS x
-        simp only [kernelRowWeight] at this
-        refine le_trans (le_of_eq ?_) this
-        exact Finset.sum_congr rfl fun z _ ↦ by simp only [s]; ring
+/-- **The measured product** `S ⋆ T = S * diagonal μ_J * T` of kernels acting by
+`(T f)(x) = ∑_z μ(z) T(x,z) f(z)`. -/
+noncomputable def measuredMul [Fintype J] [DecidableEq J] (μ : J → ℝ) (S : Matrix I J R)
+    (T : Matrix J K R) : Matrix I K R :=
+  S * diagonal (fun z ↦ algebraMap ℝ R (μ z)) * T
 
-/-- **A two-sided bounded measured kernel** (RS6 (3.4)): the forward lines of `T` with the
-forward normalizers `W_I`, `W_J`, and the forward lines of its transpose with the paired
-normalizers `W_J⋆`, `W_I⋆`, are at most `c`. -/
-def IsKernelBounded (ρ : ℝ) (μI : I → ℝ) (μJ : J → ℝ) (WI WIs : I → ℝ) (WJ WJs : J → ℝ)
-    (pI : I → P) (pJ : J → P) (T : Matrix I J 𝕜) (c : ℝ) : Prop :=
-  (∀ x, kernelRowWeight ρ μJ WI WJ pI pJ T x ≤ c) ∧
-    ∀ z, kernelRowWeight ρ μI WJs WIs pJ pI Tᵀ z ≤ c
+/-- **The measured unit** `diagonal μ⁻¹`. -/
+noncomputable def measuredOne [DecidableEq I] (μ : I → ℝ) : Matrix I I R :=
+  diagonal fun x ↦ algebraMap ℝ R (μ x)⁻¹
 
-omit [DecidableEq J] in
-/-- **Transposition exchanges the two lines** (RS6 (3.5)). -/
-theorem IsKernelBounded.transpose {ρ : ℝ} {μI : I → ℝ} {μJ : J → ℝ} {WI WIs : I → ℝ}
-    {WJ WJs : J → ℝ} {pI : I → P} {pJ : J → P} {T : Matrix I J 𝕜} {c : ℝ}
-    (h : IsKernelBounded ρ μI μJ WI WIs WJ WJs pI pJ T c) :
-    IsKernelBounded ρ μJ μI WJs WJ WIs WI pJ pI Tᵀ c :=
-  ⟨h.2, by simpa only [transpose_transpose] using h.1⟩
+/-- **The forward kernel** `W_I(x) μ_J(z) W_J(z)⁻¹ T(x,z)`. -/
+noncomputable def forwardKernel (μ : J → ℝ) (WI : I → ℝ) (WJ : J → ℝ) (T : Matrix I J R) :
+    Matrix I J R :=
+  of fun x z ↦ (WI x * μ z / WJ z) • T x z
 
+/-- **The paired kernel** `μ_I(x) W_I⋆(x)⁻¹ W_J⋆(z) T(x,z)`. -/
+noncomputable def pairedKernel (μ : I → ℝ) (WIs : I → ℝ) (WJs : J → ℝ) (T : Matrix I J R) :
+    Matrix I J R :=
+  of fun x z ↦ (μ x / WIs x * WJs z) • T x z
+
+theorem forwardKernel_add (μ : J → ℝ) (WI : I → ℝ) (WJ : J → ℝ) (S T : Matrix I J R) :
+    forwardKernel μ WI WJ (S + T) = forwardKernel μ WI WJ S + forwardKernel μ WI WJ T := by
+  ext x z
+  simp [forwardKernel, smul_add]
+
+theorem pairedKernel_add (μ : I → ℝ) (WIs : I → ℝ) (WJs : J → ℝ) (S T : Matrix I J R) :
+    pairedKernel μ WIs WJs (S + T) = pairedKernel μ WIs WJs S + pairedKernel μ WIs WJs T := by
+  ext x z
+  simp [pairedKernel, smul_add]
+
+theorem measuredMul_apply [Fintype J] [DecidableEq J] (μ : J → ℝ) (S : Matrix I J R)
+    (T : Matrix J K R) (x : I) (w : K) :
+    measuredMul μ S T x w = ∑ z, μ z • (S x z * T z w) := by
+  rw [measuredMul, mul_apply]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [mul_diagonal, ← Algebra.commutes, ← Algebra.smul_def, smul_mul_assoc]
+
+/-- The forward kernel is multiplicative for the measured product. -/
+theorem forwardKernel_measuredMul [Fintype J] [DecidableEq J] {μJ : J → ℝ} {μK : K → ℝ}
+    {WI : I → ℝ} {WJ : J → ℝ} {WK : K → ℝ} (hWJ : ∀ z, WJ z ≠ 0) (S : Matrix I J R)
+    (T : Matrix J K R) :
+    forwardKernel μK WI WK (measuredMul μJ S T) =
+      forwardKernel μJ WI WJ S * forwardKernel μK WJ WK T := by
+  ext x w
+  simp only [forwardKernel, measuredMul_apply, of_apply, mul_apply, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [smul_mul_smul_comm, smul_smul]
+  congr 1
+  field_simp [hWJ z]
+
+/-- The paired kernel is multiplicative for the measured product. -/
+theorem pairedKernel_measuredMul [Fintype J] [DecidableEq J] {μI : I → ℝ} {μJ : J → ℝ}
+    {WIs : I → ℝ} {WJs : J → ℝ} {WKs : K → ℝ} (hWJs : ∀ z, WJs z ≠ 0) (S : Matrix I J R)
+    (T : Matrix J K R) :
+    pairedKernel μI WIs WKs (measuredMul μJ S T) =
+      pairedKernel μI WIs WJs S * pairedKernel μJ WJs WKs T := by
+  ext x w
+  simp only [pairedKernel, measuredMul_apply, of_apply, mul_apply, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [smul_mul_smul_comm, smul_smul]
+  congr 1
+  field_simp [hWJs z]
+
+theorem forwardKernel_measuredOne [DecidableEq I] {μ : I → ℝ} {W : I → ℝ} (hμ : ∀ x, μ x ≠ 0)
+    (hW : ∀ x, W x ≠ 0) : forwardKernel μ W W (measuredOne μ : Matrix I I R) = 1 := by
+  ext x z
+  by_cases h : x = z
+  · subst h
+    simp only [forwardKernel, measuredOne, of_apply, diagonal_apply_eq, one_apply_eq,
+      Algebra.algebraMap_eq_smul_one, smul_smul]
+    rw [show W x * μ x / W x * (μ x)⁻¹ = 1 by field_simp [hW x, hμ x], one_smul]
+  · simp [forwardKernel, measuredOne, one_apply_ne h, h]
+
+theorem pairedKernel_measuredOne [DecidableEq I] {μ : I → ℝ} {Ws : I → ℝ} (hμ : ∀ x, μ x ≠ 0)
+    (hWs : ∀ x, Ws x ≠ 0) : pairedKernel μ Ws Ws (measuredOne μ : Matrix I I R) = 1 := by
+  ext x z
+  by_cases h : x = z
+  · subst h
+    simp only [pairedKernel, measuredOne, of_apply, diagonal_apply_eq, one_apply_eq,
+      Algebra.algebraMap_eq_smul_one, smul_smul]
+    rw [show μ x / Ws x * Ws x * (μ x)⁻¹ = 1 by field_simp [hWs x, hμ x], one_smul]
+  · simp [pairedKernel, measuredOne, one_apply_ne h, h]
+
+theorem forwardKernel_injective {μ : J → ℝ} {WI : I → ℝ} {WJ : J → ℝ} (hμ : ∀ z, μ z ≠ 0)
+    (hWI : ∀ x, WI x ≠ 0) (hWJ : ∀ z, WJ z ≠ 0) :
+    Function.Injective (forwardKernel μ WI WJ : Matrix I J R → Matrix I J R) := by
+  intro S T h
+  ext x z
+  have h' := congrFun (congrFun h x) z
+  simp only [forwardKernel, of_apply] at h'
+  have hc : WI x * μ z / WJ z ≠ 0 := div_ne_zero (mul_ne_zero (hWI x) (hμ z)) (hWJ z)
+  exact smul_right_injective R hc h'
+
+/-! ### The two-sided norm -/
+
+variable [Fintype I] [Fintype J] [Fintype K] [Fintype J']
+
+/-- **A two-sided bounded measured kernel** (RS6 (3.4)): the forward kernel has weighted row norm
+at most `c` and the paired kernel weighted column norm at most `c`, for the weight `e^{ρ d}`. -/
+def IsKernelBounded (ρ : ℝ) (pI : I → P) (pJ : J → P) (μI : I → ℝ) (μJ : J → ℝ)
+    (WI WIs : I → ℝ) (WJ WJs : J → ℝ) (T : Matrix I J R) (c : ℝ≥0) : Prop :=
+  weightedRowNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) (forwardKernel μJ WI WJ T) ≤ c ∧
+    weightedColNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) (pairedKernel μI WIs WJs T) ≤ c
+
+omit [Fintype I] [Fintype K] [Fintype J'] in
+/-- With the unit measure the measured product is the matrix product. -/
+theorem measuredMul_one [DecidableEq J] (S : Matrix I J R) (T : Matrix J K R) :
+    measuredMul 1 S T = S * T := by
+  simp [measuredMul]
+
+omit [Fintype K] [Fintype J'] in
+/-- **Unit measures and normalizers**: two-sided boundedness is the bound on the weighted Schur
+norm (`Matrix.weightedSchurNorm`). -/
+theorem isKernelBounded_one_iff {ρ : ℝ} {pI : I → P} {pJ : J → P} {T : Matrix I J R} {c : ℝ≥0} :
+    IsKernelBounded ρ pI pJ 1 1 1 1 1 1 T c ↔
+      weightedSchurNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) T ≤ c := by
+  have hf : forwardKernel (1 : J → ℝ) (1 : I → ℝ) 1 T = T := by ext; simp [forwardKernel]
+  have hp : pairedKernel (1 : I → ℝ) (1 : I → ℝ) (1 : J → ℝ) T = T := by
+    ext; simp [pairedKernel]
+  rw [IsKernelBounded, hf, hp, weightedSchurNorm, max_le_iff]
+
+omit [NormedRing R] [NormedAlgebra ℝ R] [Fintype I] [Fintype J] [Fintype K] [Fintype J'] in
+/-- The weight `e^{ρ d(p x, p z)}` of positions is submultiplicative along a middle index for
+`ρ ≥ 0` (the rectangular form of `Matrix.expWeight_le_mul`). -/
+theorem expWeight_dist_comp_le_mul {ρ : ℝ} (hρ : 0 ≤ ρ) (pI : I → P) (pJ : J → P) (pK : K → P)
+    (x : I) (z : J) (w : K) :
+    expWeight ρ (fun x w ↦ dist (pI x) (pK w)) x w ≤
+      expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z *
+        expWeight ρ (fun z w ↦ dist (pJ z) (pK w)) z w := by
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_expWeight, coe_expWeight, coe_expWeight,
+    ← exp_add, ← mul_add]
+  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (dist_triangle _ _ _) hρ)
+
+omit [Fintype J'] in
 /-- **Submultiplicativity of the two-sided norm** (RS6 Lemma 2 (3.5)). -/
-theorem IsKernelBounded.mul {ρ : ℝ} (hρ : 0 ≤ ρ) {μI : I → ℝ} {μJ : J → ℝ} {μK : K → ℝ}
-    (hμI : ∀ x, 0 ≤ μI x) (hμJ : ∀ z, 0 ≤ μJ z) (hμK : ∀ w, 0 ≤ μK w) {WI WIs : I → ℝ}
-    {WJ WJs : J → ℝ} {WK WKs : K → ℝ} (hWJ : ∀ z, WJ z ≠ 0) (hWJs : ∀ z, WJs z ≠ 0)
-    {pI : I → P} {pJ : J → P} {pK : K → P} {S : Matrix I J 𝕜} {T : Matrix J K 𝕜}
-    {c₁ c₂ : ℝ} (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
-    (hS : IsKernelBounded ρ μI μJ WI WIs WJ WJs pI pJ S c₁)
-    (hT : IsKernelBounded ρ μJ μK WJ WJs WK WKs pJ pK T c₂) :
-    IsKernelBounded ρ μI μK WI WIs WK WKs pI pK (S * diagonal (fun z ↦ (μJ z : 𝕜)) * T)
-      (c₁ * c₂) := by
-  refine ⟨kernelRowWeight_mul_diagonal_mul_le hρ hμJ hμK hWJ hc₂ hS.1 hT.1, fun w ↦ ?_⟩
-  have e : (S * diagonal (fun z ↦ (μJ z : 𝕜)) * T)ᵀ =
-      Tᵀ * diagonal (fun z ↦ (μJ z : 𝕜)) * Sᵀ := by
-    rw [transpose_mul, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
-  rw [e, mul_comm c₁]
-  exact kernelRowWeight_mul_diagonal_mul_le hρ hμJ hμI hWJs hc₁ hT.2 hS.2 w
+theorem IsKernelBounded.mul [DecidableEq J] {ρ : ℝ} (hρ : 0 ≤ ρ) {pI : I → P} {pJ : J → P}
+    {pK : K → P} {μI : I → ℝ} {μJ : J → ℝ} {μK : K → ℝ} {WI WIs : I → ℝ} {WJ WJs : J → ℝ}
+    {WK WKs : K → ℝ} (hWJ : ∀ z, WJ z ≠ 0) (hWJs : ∀ z, WJs z ≠ 0) {S : Matrix I J R}
+    {T : Matrix J K R} {c₁ c₂ : ℝ≥0} (hS : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs S c₁)
+    (hT : IsKernelBounded ρ pJ pK μJ μK WJ WJs WK WKs T c₂) :
+    IsKernelBounded ρ pI pK μI μK WI WIs WK WKs (measuredMul μJ S T) (c₁ * c₂) := by
+  constructor
+  · rw [forwardKernel_measuredMul hWJ]
+    exact (weightedRowNorm_mul_le (expWeight_dist_comp_le_mul hρ pI pJ pK) _ _).trans
+      (mul_le_mul' hS.1 hT.1)
+  · rw [pairedKernel_measuredMul hWJs]
+    exact (weightedColNorm_mul_le (expWeight_dist_comp_le_mul hρ pI pJ pK) _ _).trans
+      (mul_le_mul' hS.2 hT.2)
 
-omit [Fintype I] [DecidableEq J] in
-/-- **Extraction of one entry** (RS6 (3.7)): a kernel with forward lines at most `c` has
-`|W_I(x)| ‖T(x,z)‖ |W_J(z)|⁻¹ ≤ c μ_J(z)⁻¹ e^{-ρ d(x,z)}` wherever `μ_J(z) > 0`. -/
-theorem norm_apply_le_of_kernelRowWeight_le {ρ : ℝ} {μ : J → ℝ} (hμ : ∀ z, 0 ≤ μ z)
-    {WI : I → ℝ} {WJ : J → ℝ} {pI : I → P} {pJ : J → P} {T : Matrix I J 𝕜} {c : ℝ} {x : I}
-    (h : kernelRowWeight ρ μ WI WJ pI pJ T x ≤ c) {z : J} (hz : 0 < μ z) :
-    |WI x| * ‖T x z‖ * |WJ z|⁻¹ ≤ c * (μ z)⁻¹ * exp (-(ρ * dist (pI x) (pJ z))) := by
-  have hle : μ z * exp (ρ * dist (pI x) (pJ z)) * (|WI x| * ‖T x z‖ * |WJ z|⁻¹) ≤ c :=
-    (Finset.single_le_sum (f := fun z ↦ μ z * exp (ρ * dist (pI x) (pJ z)) *
-      (|WI x| * ‖T x z‖ * |WJ z|⁻¹)) (fun z _ ↦ by have := hμ z; positivity)
-      (Finset.mem_univ z)).trans h
-  have hpos : 0 < μ z * exp (ρ * dist (pI x) (pJ z)) := mul_pos hz (exp_pos _)
-  rw [← le_div_iff₀' hpos] at hle
-  refine hle.trans_eq ?_
-  rw [exp_neg]
-  field_simp
+omit [Fintype K] [Fintype J'] in
+/-- **Transposition exchanges the two lines** (RS6 (3.5)). -/
+theorem IsKernelBounded.transpose {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c : ℝ≥0}
+    (h : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c) :
+    IsKernelBounded ρ pJ pI μJ μI WJs WJ WIs WI Tᵀ c := by
+  have e1 : forwardKernel μI WJs WIs Tᵀ = (pairedKernel μI WIs WJs T)ᵀ := by
+    ext z x
+    simp only [forwardKernel, pairedKernel, of_apply, transpose_apply]
+    congr 1
+    ring
+  have e2 : pairedKernel μJ WJ WI Tᵀ = (forwardKernel μJ WI WJ T)ᵀ := by
+    ext z x
+    simp only [forwardKernel, pairedKernel, of_apply, transpose_apply]
+    congr 1
+    ring
+  have hw : (expWeight ρ fun z x ↦ dist (pJ z) (pI x)) =
+      fun z x ↦ (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) x z := by
+    funext z x
+    ext
+    simp only [coe_expWeight, dist_comm]
+  refine ⟨?_, ?_⟩
+  · rw [e1, hw, ← weightedColNorm_eq_weightedRowNorm_transpose]
+    exact h.2
+  · rw [e2, weightedColNorm_eq_weightedRowNorm_transpose, transpose_transpose]
+    have hw' : (fun x z ↦ (expWeight ρ fun z x ↦ dist (pJ z) (pI x)) z x) =
+        expWeight ρ fun x z ↦ dist (pI x) (pJ z) := by
+      funext x z
+      ext
+      simp only [coe_expWeight, dist_comm]
+    rw [hw']
+    exact h.1
+
+omit [Fintype I] [Fintype K] [Fintype J'] in
+/-- **Extraction of one entry** (RS6 (3.7)): a kernel whose forward kernel has row norm at most
+`c` has `‖W_I(x) μ_J(z) W_J(z)⁻¹ T(x,z)‖ ≤ c e^{-ρ d(x,z)}`. -/
+theorem norm_forwardKernel_apply_le [Fintype I] {ρ : ℝ} {pI : I → P} {pJ : J → P} {μJ : J → ℝ}
+    {WI : I → ℝ} {WJ : J → ℝ} {T : Matrix I J R} {c : ℝ≥0}
+    (h : weightedRowNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z)) (forwardKernel μJ WI WJ T) ≤ c)
+    (x : I) (z : J) :
+    ‖forwardKernel μJ WI WJ T x z‖ ≤ c * exp (-(ρ * dist (pI x) (pJ z))) := by
+  have h1 := nnnorm_le_weightedRowNorm_div (w := expWeight ρ fun x z ↦ dist (pI x) (pJ z))
+    (A := forwardKernel μJ WI WJ T) x z (expWeight_ne_zero _ _ _ _)
+  have h2 : ‖forwardKernel μJ WI WJ T x z‖₊ ≤
+      c / expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z :=
+    h1.trans (by gcongr)
+  have h3 := NNReal.coe_le_coe.2 h2
+  rw [NNReal.coe_div, coe_expWeight, coe_nnnorm] at h3
+  rw [exp_neg, ← div_eq_mul_inv]
+  exact h3
+
+/-! ### The Neumann bound -/
+
+omit [Fintype J] [Fintype K] [Fintype J'] in
+/-- **The Neumann bound** (RS6 (3.6)): if a square kernel `K` with equal normalizers on both sides
+is two-sided bounded by `q < 1`, then `𝟙 + K` (`𝟙 = measuredOne μ` the measured unit) has a
+two-sided measured inverse `S`, `S ⋆ (𝟙 + K) = 𝟙 = (𝟙 + K) ⋆ S`, two-sided bounded by
+`1 / (1 - q)`. -/
+theorem IsKernelBounded.exists_measuredInverse [DecidableEq I] [NormOneClass R] [CompleteSpace R]
+    [IsStablyFiniteRing R] {ρ : ℝ} (hρ : 0 ≤ ρ) {p : I → P} {μ W Ws : I → ℝ} (hμ : ∀ x, μ x ≠ 0)
+    (hW : ∀ x, W x ≠ 0) (hWs : ∀ x, Ws x ≠ 0) {Kr : Matrix I I R} {q : ℝ≥0}
+    (hK : IsKernelBounded ρ p p μ μ W Ws W Ws Kr q) (hq : q < 1) :
+    ∃ S : Matrix I I R, measuredMul μ S (measuredOne μ + Kr) = measuredOne μ ∧
+      measuredMul μ (measuredOne μ + Kr) S = measuredOne μ ∧
+      IsKernelBounded ρ p p μ μ W Ws W Ws S (1 / (1 - q)) := by
+  set w := expWeight ρ fun x z ↦ dist (p x) (p z) with hwdef
+  have hw0 : ∀ i j, w i j ≠ 0 := fun i j ↦ expWeight_ne_zero _ _ _ _
+  have hdiag : ∀ i, w i i ≤ 1 := fun i ↦ by
+    rw [← NNReal.coe_le_coe]
+    simp [w, coe_expWeight, dist_self]
+  have hwm : ∀ i j k, w i k ≤ w i j * w j k := fun i j k ↦ expWeight_dist_comp_le_mul hρ p p p i j k
+  have hdiag' : ∀ i, (fun j i ↦ w i j) i i ≤ 1 := hdiag
+  set F := forwardKernel μ W W Kr
+  set Pk := pairedKernel μ Ws Ws Kr
+  -- the forward inverse
+  obtain ⟨hu, -, hbd⟩ := isUnit_and_weightedRowNorm_ringInverse_le (A := 1 + F) (S := 1) (T := -F)
+    hw0 hwm (by rw [mul_one, sub_neg_eq_add]) (weightedRowNorm_one_le hdiag)
+    (by rw [weightedRowNorm_neg]; exact hK.1) hq
+  set G := Ring.inverse (1 + F)
+  set S : Matrix I I R := of fun x z ↦ (W x * μ z / W z)⁻¹ • G x z
+  have hFS : forwardKernel μ W W S = G := by
+    ext x z
+    simp only [forwardKernel, S, of_apply, smul_smul]
+    rw [mul_inv_cancel₀ (div_ne_zero (mul_ne_zero (hW x) (hμ z)) (hW z)), one_smul]
+  have hF1 : forwardKernel μ W W (measuredOne μ + Kr) = 1 + F := by
+    rw [forwardKernel_add, forwardKernel_measuredOne hμ hW]
+  have hinj := forwardKernel_injective (R := R) hμ hW hW
+  have hleft : measuredMul μ S (measuredOne μ + Kr) = measuredOne μ := by
+    refine hinj ?_
+    rw [forwardKernel_measuredMul hW, hFS, hF1, forwardKernel_measuredOne hμ hW]
+    exact Ring.inverse_mul_cancel _ hu
+  have hright : measuredMul μ (measuredOne μ + Kr) S = measuredOne μ := by
+    refine hinj ?_
+    rw [forwardKernel_measuredMul hW, hFS, hF1, forwardKernel_measuredOne hμ hW]
+    exact Ring.mul_inverse_cancel _ hu
+  refine ⟨S, hleft, hright, ?_, ?_⟩
+  · rw [hFS]
+    simpa using hbd
+  · -- the paired kernel of `S` inverts `1 + Pk`
+    have hP1 : pairedKernel μ Ws Ws (measuredOne μ + Kr) = 1 + Pk := by
+      rw [pairedKernel_add, pairedKernel_measuredOne hμ hWs]
+    have hl : pairedKernel μ Ws Ws S * (1 + Pk) = 1 := by
+      rw [← hP1, ← pairedKernel_measuredMul hWs, hleft, pairedKernel_measuredOne hμ hWs]
+    have hr : (1 + Pk) * pairedKernel μ Ws Ws S = 1 := by
+      rw [← hP1, ← pairedKernel_measuredMul hWs, hright, pairedKernel_measuredOne hμ hWs]
+    have hinv : pairedKernel μ Ws Ws S = Ring.inverse (1 + Pk) := by
+      have := Ring.inverse_unit (⟨1 + Pk, pairedKernel μ Ws Ws S, hr, hl⟩ : (Matrix I I R)ˣ)
+      exact this.symm
+    have hone : weightedColNorm w (1 : Matrix I I R) ≤ 1 := by
+      rw [weightedColNorm_eq_weightedRowNorm_transpose, transpose_one]
+      exact weightedRowNorm_one_le hdiag'
+    obtain ⟨-, -, hbdc⟩ := isUnit_and_weightedColNorm_ringInverse_le (A := 1 + Pk) (S := 1)
+      (T := -Pk) hw0 hwm (by rw [mul_one, sub_neg_eq_add]) hone
+      (by rw [weightedColNorm_neg]; exact hK.2) hq
+    rw [hinv]
+    simpa using hbdc
+
+omit [Fintype I] [Fintype J] [Fintype K] [Fintype J'] in
+theorem measuredMul_assoc [Fintype J] [Fintype K] [DecidableEq J] [DecidableEq K] {μJ : J → ℝ}
+    {μK : K → ℝ} (S : Matrix I J R) (T : Matrix J K R) (U : Matrix K J' R) :
+    measuredMul μK (measuredMul μJ S T) U = measuredMul μJ S (measuredMul μK T U) := by
+  simp only [measuredMul, Matrix.mul_assoc]
+
+omit [Fintype J] [Fintype K] [Fintype J'] in
+/-- The measured unit is a left unit of the measured product. -/
+theorem measuredOne_measuredMul [DecidableEq I] {μ : I → ℝ} (hμ : ∀ x, μ x ≠ 0)
+    (T : Matrix I J R) : measuredMul μ (measuredOne μ) T = T := by
+  rw [measuredMul, measuredOne, diagonal_mul_diagonal]
+  have : (fun x ↦ algebraMap ℝ R (μ x)⁻¹ * algebraMap ℝ R (μ x)) = fun _ ↦ 1 := by
+    funext x
+    rw [← map_mul, inv_mul_cancel₀ (hμ x), map_one]
+  rw [this, diagonal_one, Matrix.one_mul]
+
+omit [Fintype K] [Fintype J'] in
+/-- **Solving the linearised equation in the two-sided norm** (the step of RS6 (4.8)): if
+`(𝟙 + K) ⋆ X = Y` with `K` two-sided bounded by `q < 1` (equal normalizers on both sides), then
+`X` is two-sided bounded by `(1 - q)⁻¹` times the bound of `Y`. -/
+theorem IsKernelBounded.of_measuredMul_one_add_eq [DecidableEq I] [NormOneClass R]
+    [CompleteSpace R] [IsStablyFiniteRing R] {ρ : ℝ} (hρ : 0 ≤ ρ) {p : I → P} {pJ : J → P}
+    {μ W Ws : I → ℝ} {μJ : J → ℝ} {WJ WJs : J → ℝ} (hμ : ∀ x, μ x ≠ 0) (hW : ∀ x, W x ≠ 0)
+    (hWs : ∀ x, Ws x ≠ 0) {Kr : Matrix I I R} {q c : ℝ≥0}
+    (hK : IsKernelBounded ρ p p μ μ W Ws W Ws Kr q) (hq : q < 1) {X Y : Matrix I J R}
+    (hY : IsKernelBounded ρ p pJ μ μJ W Ws WJ WJs Y c)
+    (hXY : measuredMul μ (measuredOne μ + Kr) X = Y) :
+    IsKernelBounded ρ p pJ μ μJ W Ws WJ WJs X (1 / (1 - q) * c) := by
+  obtain ⟨S, hS, -, hSb⟩ := hK.exists_measuredInverse hρ hμ hW hWs hq
+  have hX : X = measuredMul μ S Y := by
+    rw [← hXY, ← measuredMul_assoc, hS, measuredOne_measuredMul hμ]
+  rw [hX]
+  exact hSb.mul hρ hW hWs hY
+
+/-! ### Contraction of an unmarked input -/
+
+/-- **The contraction of the second input** of a vertex `T₃ : I → J × J'` against a field `f` on
+`J'`: `(x, z) ↦ ∑_{z'} μ'(z') T₃(x, (z, z')) f(z')`. -/
+noncomputable def contractKernel (μ' : J' → ℝ) (T₃ : Matrix I (J × J') R) (f : J' → R) :
+    Matrix I J R :=
+  of fun x z ↦ ∑ z', μ' z' • (T₃ x (z, z') * f z')
+
+omit [Fintype I] [Fintype K] in
+/-- **Contraction of an unmarked input** (the elimination step of RS6 Lemma 3): if the field obeys
+the scaled supremum bound `W'(z') ‖f(z')‖ ≤ F` and the vertex has forward row norm at most `c` on
+the product index (measure `μ μ'`, normalizer `W_J W'`), with the decay towards the marked input
+only, then the contracted kernel has forward row norm at most `F c`. -/
+theorem weightedRowNorm_forwardKernel_contractKernel_le [Fintype I] {ρ : ℝ} {pI : I → P}
+    {pJ : J → P} {μ : J → ℝ} {μ' : J' → ℝ} (hμ' : ∀ z', 0 ≤ μ' z')
+    {WI : I → ℝ} {WJ : J → ℝ} {W' : J' → ℝ} (hW' : ∀ z', 0 < W' z')
+    (T₃ : Matrix I (J × J') R) (f : J' → R) {F c : ℝ≥0}
+    (hf : ∀ z', W' z' * ‖f z'‖ ≤ F)
+    (hT : weightedRowNorm (expWeight ρ fun x zz ↦ dist (pI x) (pJ zz.1))
+      (forwardKernel (fun zz : J × J' ↦ μ zz.1 * μ' zz.2) WI (fun zz ↦ WJ zz.1 * W' zz.2) T₃) ≤
+        c) :
+    weightedRowNorm (expWeight ρ fun x z ↦ dist (pI x) (pJ z))
+      (forwardKernel μ WI WJ (contractKernel μ' T₃ f)) ≤ F * c := by
+  refine weightedRowNorm_le_iff.2 fun x ↦ ?_
+  have hrow := (weightedRowNorm_le_iff.1 hT) x
+  rw [← NNReal.coe_le_coe] at hrow ⊢
+  push_cast at hrow ⊢
+  have hpt (z : J) (z' : J') : |WI x * μ z / WJ z| * ‖μ' z' • (T₃ x (z, z') * f z')‖ ≤
+      F * (|WI x * (μ z * μ' z') / (WJ z * W' z')| * ‖T₃ x (z, z')‖) := by
+    have hW0 := hW' z'
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hμ' z')]
+    have h1 : ‖T₃ x (z, z') * f z'‖ ≤ ‖T₃ x (z, z')‖ * ‖f z'‖ := norm_mul_le _ _
+    have h2 : ‖f z'‖ ≤ F / W' z' := by rw [le_div_iff₀ hW0]; linarith [hf z']
+    have e : |WI x * (μ z * μ' z') / (WJ z * W' z')| = |WI x * μ z / WJ z| * μ' z' / W' z' := by
+      rw [show WI x * (μ z * μ' z') / (WJ z * W' z') = WI x * μ z / WJ z * μ' z' / W' z' by
+        field_simp, abs_div, abs_mul, abs_of_nonneg (hμ' z'), abs_of_pos hW0]
+    rw [e]
+    have hF0 : (0 : ℝ) ≤ F := F.2
+    calc |WI x * μ z / WJ z| * (μ' z' * ‖T₃ x (z, z') * f z'‖)
+        ≤ |WI x * μ z / WJ z| * (μ' z' * (‖T₃ x (z, z')‖ * (F / W' z'))) := by
+          gcongr
+          · exact hμ' z'
+          · exact h1.trans (mul_le_mul_of_nonneg_left h2 (norm_nonneg _))
+      _ = F * (|WI x * μ z / WJ z| * μ' z' / W' z' * ‖T₃ x (z, z')‖) := by
+          field_simp
+  calc ∑ z, exp (ρ * dist (pI x) (pJ z)) * ‖forwardKernel μ WI WJ (contractKernel μ' T₃ f) x z‖
+      ≤ ∑ z, exp (ρ * dist (pI x) (pJ z)) * ∑ z', F * (|WI x * (μ z * μ' z') / (WJ z * W' z')| *
+          ‖T₃ x (z, z')‖) := by
+        refine Finset.sum_le_sum fun z _ ↦ mul_le_mul_of_nonneg_left ?_ (exp_pos _).le
+        simp only [forwardKernel, contractKernel, of_apply, norm_smul, Real.norm_eq_abs]
+        refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (abs_nonneg _)).trans ?_
+        rw [Finset.mul_sum]
+        exact Finset.sum_le_sum fun z' _ ↦ hpt z z'
+    _ = F * ∑ zz : J × J', exp (ρ * dist (pI x) (pJ zz.1)) *
+          ‖forwardKernel (fun zz : J × J' ↦ μ zz.1 * μ' zz.2) WI (fun zz ↦ WJ zz.1 * W' zz.2) T₃
+            x zz‖ := by
+        rw [Fintype.sum_prod_type, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun z _ ↦ ?_
+        rw [Finset.mul_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun z' _ ↦ ?_
+        simp only [forwardKernel, of_apply, norm_smul, Real.norm_eq_abs]
+        ring
+    _ ≤ F * c := mul_le_mul_of_nonneg_left hrow F.2
 
 end Matrix
