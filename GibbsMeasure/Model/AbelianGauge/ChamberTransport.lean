@@ -58,13 +58,14 @@ variable [DecidableEq X] {s : Type*} [DecidableEq s] (γ : Fin (n + 1) → Matri
 
 /-- **The chamber Dirac matrix is natural in the lattice**: between the images of two chamber
 spinors of `ℤ^{n+1}`, the entry over `X` is the entry over `ℤ^{n+1}` of the pulled-back link field,
-when `p` separates the photon site of the column from that of the row and from those of its
-neighbours. -/
+when `p` separates the photon site of the column from that of the row and from those of the
+neighbours of the row with the linear part of the column. -/
 theorem chamberDirac_map_apply (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
     (a b : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s)
     (hab : p a.1.1 = p b.1.1 → a.1.1 = b.1.1)
     (hnb : ∀ i, p (chamberNeighbor (AddMonoidHom.id _) a.1 i).1 = p b.1.1 →
-      (chamberNeighbor (AddMonoidHom.id _) a.1 i).1 = b.1.1) :
+      (chamberNeighbor (AddMonoidHom.id _) a.1 i).2 = b.1.2 →
+        (chamberNeighbor (AddMonoidHom.id _) a.1 i).1 = b.1.1) :
     chamberDirac p γ w ρ M u ((p a.1.1, a.1.2), a.2) ((p b.1.1, b.1.2), b.2) =
       chamberDirac (AddMonoidHom.id _) γ w ρ M (fun c ↦ u ⟨p c.site, c.dirs⟩) a b := by
   rw [chamberDirac_apply, chamberDirac_apply]
@@ -76,7 +77,7 @@ theorem chamberDirac_map_apply (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
     rw [chamberNeighbor_map, bondPhase_map]
     refine if_congr ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩ rfl rfl
     simp only [Prod.mk.injEq] at h
-    exact Prod.ext (hnb i h.1) h.2
+    exact Prod.ext (hnb i h.1 h.2) h.2
 
 end AffineSignedPerm
 
