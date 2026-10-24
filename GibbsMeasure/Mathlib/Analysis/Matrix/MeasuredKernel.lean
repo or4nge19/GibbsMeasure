@@ -38,6 +38,10 @@ kernel are at most `c`. Then:
 * `Matrix.IsKernelBounded.of_measuredMul_one_add_eq`: the solution of `(𝟙 + K) ⋆ X = Y` is bounded
   by `(1 - q)⁻¹` times the bound of `Y` (the step of RS6 (4.8) for every derivative of the
   linearising change, `GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChangeHigher`);
+* `Matrix.IsKernelBounded.add`, `.sub`, `.neg`, `.mono`; **local kernels**
+  (`Matrix.IsKernelBounded.of_local`): support within `r`, at most `m` entries per row and
+  column and normalized entries at most `M` give the bound `m M e^{ρ r}` (the local averagings
+  of CMP 98 (141)–(142), (149));
 * `Matrix.norm_forwardKernel_apply_le`: extraction of one entry (RS6 (3.7)); conversely
   `Matrix.IsKernelBounded.of_norm_apply_le`: pointwise decay of the two normalized kernels with
   summable tails gives two-sided boundedness;
@@ -105,6 +109,16 @@ theorem pairedKernel_add (μ : I → ℝ) (WIs : I → ℝ) (WJs : J → ℝ) (S
     pairedKernel μ WIs WJs (S + T) = pairedKernel μ WIs WJs S + pairedKernel μ WIs WJs T := by
   ext x z
   simp [pairedKernel, smul_add]
+
+theorem forwardKernel_sub (μ : J → ℝ) (WI : I → ℝ) (WJ : J → ℝ) (S T : Matrix I J R) :
+    forwardKernel μ WI WJ (S - T) = forwardKernel μ WI WJ S - forwardKernel μ WI WJ T := by
+  ext x z
+  simp [forwardKernel, smul_sub]
+
+theorem pairedKernel_sub (μ : I → ℝ) (WIs : I → ℝ) (WJs : J → ℝ) (S T : Matrix I J R) :
+    pairedKernel μ WIs WJs (S - T) = pairedKernel μ WIs WJs S - pairedKernel μ WIs WJs T := by
+  ext x z
+  simp [pairedKernel, smul_sub]
 
 theorem measuredMul_apply [Fintype J] [DecidableEq J] (μ : J → ℝ) (S : Matrix I J R)
     (T : Matrix J K R) (x : I) (w : K) :
@@ -257,6 +271,111 @@ theorem IsKernelBounded.transpose {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI 
       simp only [coe_expWeight, dist_comm]
     rw [hw']
     exact h.1
+
+omit [Fintype K] [Fintype J'] in
+/-- Two-sided bounds add. -/
+theorem IsKernelBounded.add {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {S T : Matrix I J R} {c₁ c₂ : ℝ≥0}
+    (hS : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs S c₁)
+    (hT : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c₂) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs (S + T) (c₁ + c₂) := by
+  constructor
+  · rw [forwardKernel_add]
+    exact weightedRowNorm_add_le.trans (add_le_add hS.1 hT.1)
+  · rw [pairedKernel_add]
+    exact weightedColNorm_add_le.trans (add_le_add hS.2 hT.2)
+
+omit [Fintype K] [Fintype J'] in
+/-- Two-sided bounds of a difference add. -/
+theorem IsKernelBounded.sub {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {S T : Matrix I J R} {c₁ c₂ : ℝ≥0}
+    (hS : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs S c₁)
+    (hT : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c₂) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs (S - T) (c₁ + c₂) := by
+  constructor
+  · rw [forwardKernel_sub]
+    exact weightedRowNorm_sub_le.trans (add_le_add hS.1 hT.1)
+  · rw [pairedKernel_sub]
+    exact weightedColNorm_sub_le.trans (add_le_add hS.2 hT.2)
+
+omit [Fintype K] [Fintype J'] in
+/-- Negation preserves two-sided bounds. -/
+theorem IsKernelBounded.neg {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c : ℝ≥0}
+    (h : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs (-T) c := by
+  have hf : forwardKernel μJ WI WJ (-T) = -forwardKernel μJ WI WJ T := by
+    ext x z; simp [forwardKernel, smul_neg]
+  have hp : pairedKernel μI WIs WJs (-T) = -pairedKernel μI WIs WJs T := by
+    ext x z; simp [pairedKernel, smul_neg]
+  exact ⟨by rw [hf, weightedRowNorm_neg]; exact h.1, by rw [hp, weightedColNorm_neg]; exact h.2⟩
+
+omit [Fintype K] [Fintype J'] in
+theorem IsKernelBounded.mono {ρ : ℝ} {pI : I → P} {pJ : J → P} {μI : I → ℝ} {μJ : J → ℝ}
+    {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {c c' : ℝ≥0}
+    (h : IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c) (hc : c ≤ c') :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T c' :=
+  ⟨h.1.trans hc, h.2.trans hc⟩
+
+open Classical in
+omit [Fintype K] [Fintype J'] in
+/-- **A local kernel is two-sided bounded** (the local averagings of CMP 98 (141)–(142) and (149),
+the local vertices of RS6 Lemma 3): if `T x z ≠ 0` only for `d(x, z) ≤ r`, every row and every
+column has at most `m` nonzero entries, and the two normalized kernels are bounded by `M`
+entrywise, then `T` is two-sided bounded by `m M e^{ρ r}` at every rate `ρ ≥ 0`. -/
+theorem IsKernelBounded.of_local {ρ : ℝ} (hρ : 0 ≤ ρ) {pI : I → P} {pJ : J → P}
+    {μI : I → ℝ} {μJ : J → ℝ} {WI WIs : I → ℝ} {WJ WJs : J → ℝ} {T : Matrix I J R} {r : ℝ}
+    {m : ℕ} {M : ℝ≥0} (hloc : ∀ x z, T x z ≠ 0 → dist (pI x) (pJ z) ≤ r)
+    (hrow : ∀ x, (Finset.univ.filter fun z ↦ T x z ≠ 0).card ≤ m)
+    (hcol : ∀ z, (Finset.univ.filter fun x ↦ T x z ≠ 0).card ≤ m)
+    (hF : ∀ x z, ‖forwardKernel μJ WI WJ T x z‖₊ ≤ M)
+    (hP : ∀ x z, ‖pairedKernel μI WIs WJs T x z‖₊ ≤ M) :
+    IsKernelBounded ρ pI pJ μI μJ WI WIs WJ WJs T (m * M * (Real.exp (ρ * r)).toNNReal) := by
+  set E : ℝ≥0 := (Real.exp (ρ * r)).toNNReal
+  have hw : ∀ x z, T x z ≠ 0 →
+      expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z ≤ E := fun x z hxz ↦ by
+    rw [← NNReal.coe_le_coe, coe_expWeight, Real.coe_toNNReal _ (Real.exp_pos _).le]
+    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hloc x z hxz) hρ)
+  have hFz : ∀ x z, T x z = 0 → forwardKernel μJ WI WJ T x z = 0 := fun x z h ↦ by
+    simp [forwardKernel, h]
+  have hPz : ∀ x z, T x z = 0 → pairedKernel μI WIs WJs T x z = 0 := fun x z h ↦ by
+    simp [pairedKernel, h]
+  constructor
+  · refine weightedRowNorm_le_iff.2 fun x ↦ ?_
+    calc ∑ z, expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z * ‖forwardKernel μJ WI WJ T x z‖₊
+        = ∑ z ∈ Finset.univ.filter (fun z ↦ T x z ≠ 0),
+            expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z * ‖forwardKernel μJ WI WJ T x z‖₊ := by
+          rw [Finset.sum_filter]
+          refine Finset.sum_congr rfl fun z _ ↦ ?_
+          split_ifs with h
+          · rfl
+          · rw [not_not] at h
+            rw [hFz x z h, nnnorm_zero, mul_zero]
+      _ ≤ ∑ _z ∈ Finset.univ.filter (fun z ↦ T x z ≠ 0), E * M :=
+          Finset.sum_le_sum fun z hz ↦ mul_le_mul' (hw x z (Finset.mem_filter.1 hz).2) (hF x z)
+      _ ≤ m * M * E := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+          calc ((Finset.univ.filter (fun z ↦ T x z ≠ 0)).card : ℝ≥0) * (E * M)
+              ≤ (m : ℝ≥0) * (E * M) := by gcongr; exact_mod_cast hrow x
+            _ = m * M * E := by ring
+  · refine weightedColNorm_le_iff.2 fun z ↦ ?_
+    calc ∑ x, expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z * ‖pairedKernel μI WIs WJs T x z‖₊
+        = ∑ x ∈ Finset.univ.filter (fun x ↦ T x z ≠ 0),
+            expWeight ρ (fun x z ↦ dist (pI x) (pJ z)) x z *
+              ‖pairedKernel μI WIs WJs T x z‖₊ := by
+          rw [Finset.sum_filter]
+          refine Finset.sum_congr rfl fun x _ ↦ ?_
+          split_ifs with h
+          · rfl
+          · rw [not_not] at h
+            rw [hPz x z h, nnnorm_zero, mul_zero]
+      _ ≤ ∑ _x ∈ Finset.univ.filter (fun x ↦ T x z ≠ 0), E * M :=
+          Finset.sum_le_sum fun x hx ↦ mul_le_mul' (hw x z (Finset.mem_filter.1 hx).2) (hP x z)
+      _ ≤ m * M * E := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+          calc ((Finset.univ.filter (fun x ↦ T x z ≠ 0)).card : ℝ≥0) * (E * M)
+              ≤ (m : ℝ≥0) * (E * M) := by gcongr; exact_mod_cast hcol z
+            _ = m * M * E := by ring
 
 omit [Fintype I] [Fintype K] [Fintype J'] in
 /-- **Extraction of one entry** (RS6 (3.7)): a kernel whose forward kernel has row norm at most
