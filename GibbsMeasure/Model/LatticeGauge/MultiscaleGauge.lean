@@ -275,6 +275,125 @@ theorem localNorm_gaugeTransform (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ
 
 end Lattice
 
+/-! ### The bootstrap step in a local gauge -/
+
+section GaugeStep
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : ℕ} [NeZero n] {κ : Type*} [Fintype κ]
+  [DecidableEq κ] {L k : ℕ} {Ω : ℕ → Finset (ι → ZMod n)} {ϱ : ℝ}
+
+/-- The colour space. -/
+local notation "𝔼" => EuclideanSpace ℂ κ
+
+/-- The nearest-neighbour graph of the discrete torus `(ℤ/n)^ι`. -/
+local notation "𝕋" => addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))
+
+/-- **The bootstrap step at one site in a local gauge**: `localNorm_le_of_comparison` for the field,
+the source, the gauge field and the kernel transformed by a gauge `g` in which the field is regular
+near the site. -/
+theorem localNorm_le_of_comparison_gauge (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    (hϱ : 2 * (3 * comparisonRadius (Fintype.card ι) L) * L ≤ ϱ) (hϱ1 : 1 < ϱ) (hL : 2 ≤ L)
+    {a : ℝ} (ha : 0 < a) {ε C : ℝ} (hε : 0 ≤ ε) (hC : 0 ≤ C)
+    (hϱε : (Fintype.card ι + 2) * Real.log L ≤ ε / 2 * (ϱ - 1)) {o : List ι} (ho : o.Nodup)
+    (ho' : ∀ μ, μ ∈ o) (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    {M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼} {δ : ℝ}
+    (hM : IsAveragingKernel o L k Ω U M δ) (hδ : 0 ≤ δ) {c : ι → ZMod n}
+    (hc : layerCorner L k Ω c = c) {u f : (ι → ZMod n) × κ → ℂ} {m₀ : ℝ}
+    (hfc : ∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) (hm : ∀ y, ‖euclideanField f y‖ ≤ m₀)
+    (x : ι → ZMod n)
+    (hu : ∀ z, comparisonCutoff L x (layer k Ω x) z ≠ 0 → ∀ i,
+      (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u) (z, i) = f (z, i))
+    (hR1 : ∀ (D₀ : ℝ) (g : (ι → ZMod n) × κ → ℂ),
+      (∀ y, g y ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω (cellSites L k Ω c)
+        (cellSites_nonempty hc) y.1) →
+      ‖star g ⬝ᵥ u‖ ≤ C * Real.exp (-D₀) *
+        (Real.sqrt (∑ y, ‖g y‖ ^ 2 * layerScale L k Ω y.1 ^ 2) *
+          Real.sqrt (∑ y, ‖f y‖ ^ 2 * layerScale L k Ω y.1 ^ 2)))
+    (hR2 : ∀ (D₀ : ℝ) (h : ((ι → ZMod n) × ι) × κ → ℂ),
+      (∀ b, h b ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω (cellSites L k Ω c)
+        (cellSites_nonempty hc) b.1.1) →
+      ‖star h ⬝ᵥ (torusDiffMatrix U *ᵥ u)‖ ≤ C * Real.exp (-D₀) *
+        (Real.sqrt (∑ b, ‖h b‖ ^ 2) * Real.sqrt (∑ y, ‖f y‖ ^ 2 * layerScale L k Ω y.1 ^ 2)))
+    {K₂ γ₂ K₁ γ₁ A : ℝ} (hb₂ : ∀ m, IsScaleBounded ι a K₂ γ₂ L (L ^ m) m) (hK₂ : 0 ≤ K₂)
+    (hγ₂ : 0 < γ₂) (hb₁ : ∀ m, IsScaleDiffBounded ι a K₁ γ₁ L (L ^ m) m) (hK₁ : 0 ≤ K₁)
+    (hγ₁ : 0 < γ₁) (hA : 0 ≤ A)
+    (hA₁ : 2 * K₂ * (2 * (1 + γ₂) / γ₂) ^ Fintype.card ι ≤ A)
+    (hA₂ : 2 * K₂ * (Fintype.card ι).factorial / γ₂ ^ Fintype.card ι ≤ A)
+    (hA₃ : 2 * K₁ * (2 * (1 + γ₁) / γ₁) ^ Fintype.card ι ≤ A)
+    (hA₄ : 2 * K₁ * (Fintype.card ι).factorial / γ₁ ^ Fintype.card ι ≤ A)
+    {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1) (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
+    (hgreg : ∀ l : LatticeLink (ι → ZMod n) ι, torusDist x l.site ≤
+      3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
+        ‖(gaugeLink g U l : 𝔼 →L[ℂ] 𝔼) - 1‖ ≤ α / (L : ℝ) ^ layer k Ω x)
+    (hgdiv : ∀ z, torusDist x z ≤ 3 * comparisonRadius (Fintype.card ι) L *
+      (L : ℝ) ^ layer k Ω x → ‖linkDivergence (gaugeLink g U) z‖ ≤
+        α / ((L : ℝ) ^ layer k Ω x) ^ 2)
+    {N : ℝ} (hN : ∀ y, localNorm L k Ω U (infLayerDist L k Ω (cellSites L k Ω c)
+      (cellSites_nonempty hc)) (ε / 2) u y ≤ N) :
+    localNorm L k Ω U (infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc)) (ε / 2)
+        u x ≤
+      (1 + Fintype.card ι) * Fintype.card κ * (A * sourceConst (Fintype.card ι) L a ε C) * m₀ +
+        ((1 + Fintype.card ι) * Fintype.card κ * perturbConst (Fintype.card ι) L a * A +
+          Fintype.card ι) * (α + δ) *
+          (Real.exp (ε / 2 * (3 * comparisonRadius (Fintype.card ι) L * L)) * (L : ℝ) ^ 2) *
+            N := by
+  set F := cellSites L k Ω c
+  set hF := cellSites_nonempty hc
+  set ρ := infLayerDist L k Ω F hF
+  set U' := gaugeLink g U
+  have hM' := hM.gaugeKernel ho ho' g
+  have hfc' : ∀ p, gaugeField g f p ≠ 0 → layerCorner L k Ω p.1 = c := fun p hp ↦ by
+    obtain ⟨j, hj⟩ := exists_ne_zero_of_gaugeField_ne_zero g hp
+    exact hfc (p.1, j) hj
+  have hm' : ∀ z, ‖euclideanField (gaugeField g f) z‖ ≤ m₀ := fun z ↦ by
+    rw [norm_euclideanField_gaugeField]; exact hm z
+  have hu' : ∀ z, comparisonCutoff L x (layer k Ω x) z ≠ 0 → ∀ i,
+      (multiscaleOperator L k Ω U' (cellKernelMatrix L k Ω (gaugeKernel g M)) a *ᵥ
+        gaugeField g u) (z, i) = gaugeField g f (z, i) := fun z hz i ↦ by
+    rw [multiscaleOperator_gaugeTransform_mulVec]
+    have : euclideanField (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u) z =
+        euclideanField f z := by
+      ext j; exact hu z hz j
+    simp only [gaugeField, this]
+  have hfs : ∑ p, ‖gaugeField g f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2 =
+      ∑ p, ‖f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2 :=
+    sum_norm_gaugeField_sq_mul g f fun z ↦ layerScale L k Ω z ^ 2
+  have hR1' : ∀ (D₀ : ℝ) (w : (ι → ZMod n) × κ → ℂ),
+      (∀ p, w p ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF p.1) →
+      ‖star w ⬝ᵥ gaugeField g u‖ ≤ C * Real.exp (-D₀) *
+        (Real.sqrt (∑ p, ‖w p‖ ^ 2 * layerScale L k Ω p.1 ^ 2) *
+          Real.sqrt (∑ p, ‖gaugeField g f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2)) :=
+    fun D₀ w hw ↦ by
+      rw [star_dotProduct_gaugeField, hfs]
+      refine (hR1 D₀ (gaugeField g⁻¹ w) fun p hp ↦ ?_).trans (le_of_eq ?_)
+      · obtain ⟨j, hj⟩ := exists_ne_zero_of_gaugeField_ne_zero g⁻¹ hp
+        exact hw (p.1, j) hj
+      · rw [sum_norm_gaugeField_sq_mul g⁻¹ w fun z ↦ layerScale L k Ω z ^ 2]
+  have hR2' : ∀ (D₀ : ℝ) (h : ((ι → ZMod n) × ι) × κ → ℂ),
+      (∀ b, h b ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF b.1.1) →
+      ‖star h ⬝ᵥ (torusDiffMatrix U' *ᵥ gaugeField g u)‖ ≤ C * Real.exp (-D₀) *
+        (Real.sqrt (∑ b, ‖h b‖ ^ 2) *
+          Real.sqrt (∑ p, ‖gaugeField g f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2)) :=
+    fun D₀ h hh ↦ by
+      rw [torusDiffMatrix_gaugeTransform_mulVec, star_dotProduct_gaugeField, hfs]
+      refine (hR2 D₀ _ fun b hb ↦ ?_).trans (le_of_eq ?_)
+      · obtain ⟨j, hj⟩ := exists_ne_zero_of_gaugeField_ne_zero _ hb
+        exact hh (b.1, j) hj
+      · have e := sum_norm_gaugeField_sq_mul (fun b : (ι → ZMod n) × ι ↦ g b.1)⁻¹ h
+          fun _ ↦ (1 : ℝ)
+        simp only [mul_one] at e
+        rw [e]
+  have hN' : ∀ z, localNorm L k Ω U' ρ (ε / 2) (gaugeField g u) z ≤ N := fun z ↦ by
+    rw [localNorm_gaugeTransform]; exact hN z
+  have h := localNorm_le_of_comparison hgeom hsep hϱ hϱ1 hL ha hε hC hϱε ho U'
+    hM' hδ hc hfc' hm' x hu' hR1' hR2' hb₂ hK₂ hγ₂ hb₁ hK₁ hγ₁ hA hA₁ hA₂ hA₃ hA₄
+    hα hα1 hgreg hgdiv hN'
+  rwa [localNorm_gaugeTransform] at h
+
+end GaugeStep
+
 /-! ### (3.42) near the trivial field -/
 
 section Main
@@ -407,57 +526,17 @@ theorem exists_norm_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ}
   have hstep : ∀ N, (∀ y, localNorm L k Ω U ρ (ε / 2) u y ≤ N) →
       ∀ y, localNorm L k Ω U ρ (ε / 2) u y ≤ c₁ * m₀ + θ * N := fun N hN y ↦ by
     obtain ⟨g, hgreg, hgdiv⟩ := hloc y
-    set U' := gaugeLink g U
-    have hM' := hM.gaugeKernel ho ho' g
-    have hu' : multiscaleOperator L k Ω U' (cellKernelMatrix L k Ω (gaugeKernel g M)) a *ᵥ
-        gaugeField g u = gaugeField g f := by
-      rw [multiscaleOperator_gaugeTransform_mulVec, hu]
-    have hfc' : ∀ p, gaugeField g f p ≠ 0 → layerCorner L k Ω p.1 = c := fun p hp ↦ by
-      obtain ⟨j, hj⟩ := exists_ne_zero_of_gaugeField_ne_zero g hp
-      exact hfc (p.1, j) hj
-    have hm' : ∀ z, ‖euclideanField (gaugeField g f) z‖ ≤ m₀ := fun z ↦ by
-      rw [norm_euclideanField_gaugeField]; exact hm z
-    have hfs : ∑ p, ‖gaugeField g f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2 =
-        ∑ p, ‖f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2 :=
-      sum_norm_gaugeField_sq_mul g f fun z ↦ layerScale L k Ω z ^ 2
-    have hR1' : ∀ (D₀ : ℝ) (w : (ι → ZMod n) × κ → ℂ),
-        (∀ p, w p ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF p.1) →
-        ‖star w ⬝ᵥ gaugeField g u‖ ≤ C * Real.exp (-D₀) *
-          (Real.sqrt (∑ p, ‖w p‖ ^ 2 * layerScale L k Ω p.1 ^ 2) *
-            Real.sqrt (∑ p, ‖gaugeField g f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2)) :=
-      fun D₀ w hw ↦ by
-        rw [star_dotProduct_gaugeField, hfs]
-        refine (hR1 D₀ (gaugeField g⁻¹ w) fun p hp ↦ ?_).trans (le_of_eq ?_)
-        · obtain ⟨j, hj⟩ := exists_ne_zero_of_gaugeField_ne_zero g⁻¹ hp
-          exact hw (p.1, j) hj
-        · rw [sum_norm_gaugeField_sq_mul g⁻¹ w fun z ↦ layerScale L k Ω z ^ 2]
-    have hR2' : ∀ (D₀ : ℝ) (h : ((ι → ZMod n) × ι) × κ → ℂ),
-        (∀ b, h b ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF b.1.1) →
-        ‖star h ⬝ᵥ (torusDiffMatrix U' *ᵥ gaugeField g u)‖ ≤ C * Real.exp (-D₀) *
-          (Real.sqrt (∑ b, ‖h b‖ ^ 2) *
-            Real.sqrt (∑ p, ‖gaugeField g f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2)) :=
-      fun D₀ h hh ↦ by
-        rw [torusDiffMatrix_gaugeTransform_mulVec, star_dotProduct_gaugeField, hfs]
-        refine (hR2 D₀ _ fun b hb ↦ ?_).trans (le_of_eq ?_)
-        · obtain ⟨j, hj⟩ := exists_ne_zero_of_gaugeField_ne_zero _ hb
-          exact hh (b.1, j) hj
-        · have e := sum_norm_gaugeField_sq_mul (fun b : (ι → ZMod n) × ι ↦ g b.1)⁻¹ h
-            fun _ ↦ (1 : ℝ)
-          simp only [mul_one] at e
-          rw [e]
-    have hN' : ∀ z, localNorm L k Ω U' ρ (ε / 2) (gaugeField g u) z ≤ N := fun z ↦ by
-      rw [localNorm_gaugeTransform]; exact hN z
-    have h := localNorm_le_of_comparison hgeom hsep hϱ hϱ1 hL ha hε.le hC hϱε ho U'
-      hM' hδ hc hfc' hm' y (fun z _ i ↦ by rw [hu']) hR1' hR2' (fun m ↦ hb₂ m) hK₂ hγ₂
+    have h := localNorm_le_of_comparison_gauge hgeom hsep hϱ hϱ1 hL ha hε.le hC hϱε ho ho' U
+      hM hδ hc hfc hm y (fun z _ i ↦ congrFun hu (z, i)) hR1 hR2 (fun m ↦ hb₂ m) hK₂ hγ₂
       (fun m ↦ hb₁ m) hK₁ hγ₁ hA
       ((le_max_left _ _).trans (le_max_left _ _)) ((le_max_right _ _).trans (le_max_left _ _))
       ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
-      hα hα1 hgreg hgdiv hN'
-    rw [localNorm_gaugeTransform] at h
+      hα hα1 g hgreg hgdiv hN
     calc localNorm L k Ω U ρ (ε / 2) u y ≤ _ := h
       _ = c₁ * m₀ + θ * N := by simp only [c₁, θ]; ring
   obtain ⟨h1, h2⟩ := bounds_of_localNorm_step hgeom.one_le U ρ (ε / 2) u hθ hstep x
   refine ⟨h1.trans (le_of_eq ?_), fun μ ↦ (h2 μ).trans (le_of_eq ?_)⟩ <;> simp only [B, c₁] <;> ring
+
 /-- **The first two bounds of (3.42) near the trivial field in the gauge of the field**
 (T. Bałaban, CMP 99 (1985) Corollary 3.5): the case `g_x = 1` of
 `exists_norm_inv_multiscaleOperator_cellKernel_le`. -/
