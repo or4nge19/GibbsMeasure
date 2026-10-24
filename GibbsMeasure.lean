@@ -1312,3 +1312,5 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ContractionNatu
 public import GibbsMeasure.Model.AbelianGauge.BoxTransport
 public import GibbsMeasure.Model.AbelianGauge.ChamberTransport
 public import GibbsMeasure.Model.AbelianGauge.ConfigurationComap
+public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Lambda2Pair
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Components
