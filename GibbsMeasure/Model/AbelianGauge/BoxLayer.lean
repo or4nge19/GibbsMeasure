@@ -295,6 +295,209 @@ theorem exists_boxEquiv_thinLayer_up
     · exact .inr ⟨Finset.mem_univ _, hq.1, fun h' ↦ absurd h' hq', hq.2.2.mono (by omega)⟩
   · exact (Finset.mem_filter.1 hq).2
 
+/-- **One downward thin-layer map in the box, on every torus at once** (`R^-_𝕃`, `𝕃` the thin
+layer `a` of the plane `h`): a box integrand over the planes `W ∋ h, h - 1` whose fields in the
+plane `h` lie in the thin layers `≤ a`, at depth `d + 3`, has a box integrand of the same kind with
+the fields of the plane `h` in the thin layers `< a`, at depth `d + 1`, with the same functional on
+every torus, when `Λ` contains the spatial links of the plane `h` and the temporal links entering
+it. -/
+theorem exists_boxEquiv_thinLayer_down
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
+    (hW' : h - ((2 * n + 2 : ℕ) : ZMod N) ∈ W)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ)
+    (d a : ℕ)
+    {y : ExteriorAlgebra (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+      (BoxSpinor B s ×ₗ Fin 2 → linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+      ((fun q ↦ ι (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        (Pi.basisFun (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+          (BoxSpinor B s ×ₗ Fin 2) q)) ''
+        {q | H (ofLex q).1.1.1.1 ∈ W ∧
+          (H (ofLex q).1.1.1.1 = h → (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a + 1) ∧
+          IsInnerIn B (d + 3) (ofLex q).1.1.1.1})) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        ((fun q ↦ ι (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        (Pi.basisFun (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+          (BoxSpinor B s ×ₗ Fin 2) q)) ''
+          {q | H (ofLex q).1.1.1.1 ∈ W ∧
+            (H (ofLex q).1.1.1.1 = h → (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a) ∧
+            IsInnerIn B (d + 1) (ofLex q).1.1.1.1}),
+      BoxEquiv.{u} γ w ρ M τ₀
+        (mapRingHom (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ).subtype y)
+        (mapRingHom (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ).subtype y') := by
+  classical
+  have hH' : ∀ v, H ((AddMonoidHom.id (Fin (n + 1) → ℤ)) v) =
+      (((2 * n + 2) * v μ : ℤ) : ZMod N) := hH
+  have hmatch (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) :=
+    siteLayer_matching_downwardType (p := AddMonoidHom.id _) hN hH' x
+  have hnb (z : BoxSite B) (hz : IsInnerIn B (d + 3) z.1.1) :
+      IsInnerIn B (d + 2) (chamberNeighbor (AddMonoidHom.id _) z.incl
+        (downwardType (thinLayer μ (inr z.2)))).1 :=
+    IsInnerIn.chamberNeighbor (x := z.incl) hz _
+  refine (exists_boxEquiv_layer_linkSubring M τ₀ hγ hw hρ Λ
+    (Finset.univ.filter fun z : BoxSite B ↦ H z.1.1 = h ∧
+      (thinLayer μ (inr z.2) : ℕ) = a ∧ IsInnerIn B (d + 3) z.1.1)
+    (Finset.univ.filter fun z : BoxSite B ↦ H z.1.1 ∈ W ∧
+      (H z.1.1 = h → (thinLayer μ (inr z.2) : ℕ) < a) ∧ IsInnerIn B (d + 1) z.1.1)
+    (Finset.disjoint_left.2 fun z hzL hzT ↦ by
+      have h1 := (Finset.mem_filter.1 hzL).2
+      have h2 := (Finset.mem_filter.1 hzT).2.2.1 h1.1
+      omega)
+    (fun z ↦ downwardType (thinLayer μ (inr z.2)))
+    (fun z ↦ if hz : (chamberNeighbor (AddMonoidHom.id _) z.incl
+        (downwardType (thinLayer μ (inr z.2)))).1 ∈ B then BoxSite.ofMem _ hz else z)
+    (fun z hz ↦ by
+      rw [dite_eq_left ((hnb z (Finset.mem_filter.1 hz).2.2.2).mem)]
+      rfl)
+    (fun z _ hx ↦ (hmatch z.incl).1 (congrArg (siteLayer H μ) hx))
+    (fun z _ ↦ (hmatch z.incl).2.1)
+    (fun z _ i hi ↦ (hmatch z.incl).2.2 i (congrArg (siteLayer H μ) hi))
+    (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+    (Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy)).imp
+    fun y' hy' ↦ ⟨Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy'.1, hy'.2⟩
+  · -- the matching site and its neighbours
+    have hzL := (Finset.mem_filter.1 hz).2
+    have hm := (hnb z hzL.2.2).mem
+    rw [dite_eq_left hm]
+    have hdn := downward_matching_mem (AddMonoidHom.id _) hH' hN' hW hW' z.incl hzL.1
+    rw [show (thinLayer μ (inr z.incl.2) : ℕ) = a from hzL.2.1] at hdn
+    refine ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hdn.1.1, fun h' ↦ hdn.1.2 h',
+      (hnb z hzL.2.2).mono (by omega)⟩, fun i ↦ ?_⟩
+    rcases hdn.2 i with h1 | h1
+    · exact .inl h1
+    · have hd := IsInnerIn.chamberNeighbor (x := chamberNeighbor (AddMonoidHom.id _) z.incl
+        (downwardType (thinLayer μ (inr z.2)))) (hnb z hzL.2.2) i
+      exact .inr ⟨BoxSite.ofMem _ hd.mem, Finset.mem_filter.2 ⟨Finset.mem_univ _, h1.1,
+        fun h' ↦ h1.2 h', hd⟩, rfl⟩
+  · have hzL := (Finset.mem_filter.1 hz).2
+    rw [dite_eq_left (hnb z hzL.2.2).mem, BoxSite.incl_ofMem, bondLink_eq_linkEquiv_site]
+    rcases bondLink_downward_mem (AddMonoidHom.id _) hH' z.incl with ⟨hb, hdir⟩ | ⟨hb, hdir⟩
+    · exact hΛ _ _ (hb.trans hzL.1) hdir
+    · have hdir' : (chamberNeighbor (AddMonoidHom.id _) z.incl
+          (downwardType (thinLayer μ (inr z.2)))).2.right 0 = μ := hdir
+      rw [hdir']
+      exact hΛ' _ (hb.trans (by rw [show H z.incl.1 = h from hzL.1]))
+  · have hzL := (Finset.mem_filter.1 hz).2
+    rw [dite_eq_left (hnb z hzL.2.2).mem]
+    exact (hnb z hzL.2.2).isDeepIn (by omega)
+  · change (ofLex q).1.1 ∈ Finset.univ.filter _ ∪ Finset.univ.filter _
+    rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+    by_cases hq' : H (ofLex q).1.1.1.1 = h
+    · have := hq.2.1 hq'
+      by_cases hqa : (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = a
+      · exact .inl ⟨Finset.mem_univ _, hq', hqa, hq.2.2⟩
+      · exact .inr ⟨Finset.mem_univ _, hq.1, fun _ ↦ by omega, hq.2.2.mono (by omega)⟩
+    · exact .inr ⟨Finset.mem_univ _, hq.1, fun h' ↦ absurd h' hq', hq.2.2.mono (by omega)⟩
+  · exact (Finset.mem_filter.1 hq).2
+
+/-- **One downward thin-layer map in the box keeping the plane below at its last thin
+layer**, on every torus at once: for `a ≥ 1`, a box integrand whose fields lie in the thin layers
+`≤ a` of the plane `h` and in the last thin layer of the plane `h - 1`, at depth `d + 3`, has a box
+integrand of the same kind with the fields of the plane `h` in the thin layers `< a`, at depth
+`d + 1`, with the same functional on every torus. -/
+theorem exists_boxEquiv_thinLayer_down_of_below
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (h : ZMod N)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → linkEquiv (x, μ) ∈ Λ)
+    (d a : ℕ) (ha : 1 ≤ a)
+    {y : ExteriorAlgebra (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+      (BoxSpinor B s ×ₗ Fin 2 → linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)}
+    (hy : y ∈ Algebra.adjoin (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+      ((fun q ↦ ι (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        (Pi.basisFun (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+          (BoxSpinor B s ×ₗ Fin 2) q)) ''
+        {q | ((H (ofLex q).1.1.1.1 = h ∧ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a + 1) ∨
+          (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+            (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+          IsInnerIn B (d + 3) (ofLex q).1.1.1.1})) :
+    ∃ y' ∈ Algebra.adjoin (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        ((fun q ↦ ι (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+        (Pi.basisFun (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ)
+          (BoxSpinor B s ×ₗ Fin 2) q)) ''
+          {q | ((H (ofLex q).1.1.1.1 = h ∧ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a) ∨
+            (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
+              (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
+            IsInnerIn B (d + 1) (ofLex q).1.1.1.1}),
+      BoxEquiv.{u} γ w ρ M τ₀
+        (mapRingHom (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ).subtype y)
+        (mapRingHom (linkSubring (AddMonoidHom.id _) r (BoxCoeff n r) Λ).subtype y') := by
+  classical
+  have hH' : ∀ v, H ((AddMonoidHom.id (Fin (n + 1) → ℤ)) v) =
+      (((2 * n + 2) * v μ : ℤ) : ZMod N) := hH
+  have hmatch (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) :=
+    siteLayer_matching_downwardType (p := AddMonoidHom.id _) hN hH' x
+  have hnb (z : BoxSite B) (hz : IsInnerIn B (d + 3) z.1.1) :
+      IsInnerIn B (d + 2) (chamberNeighbor (AddMonoidHom.id _) z.incl
+        (downwardType (thinLayer μ (inr z.2)))).1 :=
+    IsInnerIn.chamberNeighbor (x := z.incl) hz _
+  refine (exists_boxEquiv_layer_linkSubring M τ₀ hγ hw hρ Λ
+    (Finset.univ.filter fun z : BoxSite B ↦ H z.1.1 = h ∧
+      (thinLayer μ (inr z.2) : ℕ) = a ∧ IsInnerIn B (d + 3) z.1.1)
+    (Finset.univ.filter fun z : BoxSite B ↦ ((H z.1.1 = h ∧ (thinLayer μ (inr z.2) : ℕ) < a) ∨
+      (H z.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧ (thinLayer μ (inr z.2) : ℕ) = 2 * n + 1)) ∧
+      IsInnerIn B (d + 1) z.1.1)
+    (Finset.disjoint_left.2 fun z hzL hzT ↦ by
+      have h1 := (Finset.mem_filter.1 hzL).2
+      rcases (Finset.mem_filter.1 hzT).2.1 with h2 | h2
+      · omega
+      · exact hN' (by linear_combination h1.1.symm.trans h2.1))
+    (fun z ↦ downwardType (thinLayer μ (inr z.2)))
+    (fun z ↦ if hz : (chamberNeighbor (AddMonoidHom.id _) z.incl
+        (downwardType (thinLayer μ (inr z.2)))).1 ∈ B then BoxSite.ofMem _ hz else z)
+    (fun z hz ↦ by
+      rw [dite_eq_left ((hnb z (Finset.mem_filter.1 hz).2.2.2).mem)]
+      rfl)
+    (fun z _ hx ↦ (hmatch z.incl).1 (congrArg (siteLayer H μ) hx))
+    (fun z _ ↦ (hmatch z.incl).2.1)
+    (fun z _ i hi ↦ (hmatch z.incl).2.2 i (congrArg (siteLayer H μ) hi))
+    (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+    (Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy)).imp
+    fun y' hy' ↦ ⟨Algebra.adjoin_mono (Set.image_mono fun q hq ↦ ?_) hy'.1, hy'.2⟩
+  · -- the matching site and its neighbours
+    have hzL := (Finset.mem_filter.1 hz).2
+    have hm := (hnb z hzL.2.2).mem
+    rw [dite_eq_left hm]
+    have hza : (thinLayer μ (inr z.incl.2) : ℕ) = a := hzL.2.1
+    have hdn := downward_matching_below (AddMonoidHom.id _) hH' z.incl hzL.1 (hza ▸ ha)
+    rw [hza] at hdn
+    refine ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      hdn.1.imp (fun h' ↦ ⟨h'.1, Nat.lt_of_succ_le h'.2⟩) id, (hnb z hzL.2.2).mono (by omega)⟩,
+      fun i ↦ ?_⟩
+    rcases hdn.2 i with h1 | h1
+    · exact .inl h1
+    · have hd := IsInnerIn.chamberNeighbor (x := chamberNeighbor (AddMonoidHom.id _) z.incl
+        (downwardType (thinLayer μ (inr z.2)))) (hnb z hzL.2.2) i
+      exact .inr ⟨BoxSite.ofMem _ hd.mem, Finset.mem_filter.2 ⟨Finset.mem_univ _,
+        h1.imp (fun h' ↦ ⟨h'.1, Nat.lt_of_succ_le h'.2⟩) id, hd⟩, rfl⟩
+  · have hzL := (Finset.mem_filter.1 hz).2
+    rw [dite_eq_left (hnb z hzL.2.2).mem, BoxSite.incl_ofMem, bondLink_eq_linkEquiv_site]
+    rcases bondLink_downward_mem (AddMonoidHom.id _) hH' z.incl with ⟨hb, hdir⟩ | ⟨hb, hdir⟩
+    · exact hΛ _ _ (hb.trans hzL.1) hdir
+    · have hdir' : (chamberNeighbor (AddMonoidHom.id _) z.incl
+          (downwardType (thinLayer μ (inr z.2)))).2.right 0 = μ := hdir
+      rw [hdir']
+      exact hΛ' _ (hb.trans (by rw [show H z.incl.1 = h from hzL.1]))
+  · have hzL := (Finset.mem_filter.1 hz).2
+    rw [dite_eq_left (hnb z hzL.2.2).mem]
+    exact (hnb z hzL.2.2).isDeepIn (by omega)
+  · change (ofLex q).1.1 ∈ Finset.univ.filter _ ∪ Finset.univ.filter _
+    rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
+    rcases hq.1 with hq' | hq'
+    · by_cases hqa : (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = a
+      · exact .inl ⟨Finset.mem_univ _, hq'.1, hqa, hq.2⟩
+      · exact .inr ⟨Finset.mem_univ _, .inl ⟨hq'.1, by omega⟩, hq.2.mono (by omega)⟩
+    · exact .inr ⟨Finset.mem_univ _, .inr hq', hq.2.mono (by omega)⟩
+  · exact (Finset.mem_filter.1 hq).2
+
 end Thin
 
 end AbelianGauge
