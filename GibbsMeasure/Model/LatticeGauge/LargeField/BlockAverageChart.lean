@@ -22,7 +22,30 @@ One averaging step `M = torusSpecialUnitaryBlockAverageMap L N` from the fine to
 `U = exp (i X)`, sit in the matrix fields by `lieIncl`, with the projection `lieProj` (the traceless
 part of the Hermitian part) as a left inverse (`lieProj_lieIncl`) and a right inverse on the
 Hermitian traceless fields (`lieIncl_lieProj`). The linearised average `Q` and Bałaban's right
-inverse `h` restrict to them (`lieQ`, `lieH`, `lieQ_lieH`).
+inverse `h` restrict to them (`lieQ`, `lieH`, `lieQ_lieH`); `h` vanishes off the axial bonds.
+
+**The chart map** (`chartMap`): `Ψ(X) = (1 - h Q) Re(rel(X)) + h Re(b(X))`, with
+`b(X) = -i log M(exp i X)` (`coarseLogC`) and `rel(X) = -i log(exp (i X) exp (-i Z(b(X))))`
+(`chartRel`, Bałaban's `mulChart` at the background `Z(b)` of `specialUnitaryBackgroundField`).
+It is real-analytic at `0` (`analyticAt_chartMap`), `Q Ψ(X) = Re b(X)` (`lieQ_chartMap`), and its
+derivative at `0` is injective (`chartDeriv_injective`): it is the identity on `ker Q`, because the
+relative coordinate has derivative `id` there (`fderiv_chartRel_of_eq_zero`), and `Q D₀ = Q`. No
+knowledge of the derivative of the background is needed. Near `0` the block average is
+`M(exp i X) = exp (i Re b(X))` (`eventually_blockAverage_expI`).
+
+**The chart** (RS12 `notes_measure_bridge.md` Theorem 3.2, (3.35)). By the inverse function theorem
+`Ψ` is a local homeomorphism (`exists_localInverse_chartMap`). With the splitting
+`F × ker Q ≃ E`, `(b, ξ) ↦ h b + ξ` (`chartSplitEquiv`), the inverse chart
+`G(b, ξ) = Ψ⁻¹(h b + ξ)` on a product of balls solves the constraint
+`M(exp i G(b, ξ)) = exp i b` and changes Lebesgue measure with an a.e. nonzero Jacobian
+(`exists_chartInverse`). Composed with Haar measure in exponential coordinates on the fine and the
+coarse fields (`Matrix.specialUnitaryGroup.eventually_exists_pi_density`), this is a local fibre
+chart of the special unitary block average for Haar measure, over a coarse region of positive
+measure and with a skeleton of positive measure in the free fields `ker Q`
+(`exists_isLocalFibreChart_blockAverage`). The chart is local; no chart into the small-plaquette
+support is global (RS12 Theorem 2.1). The inverse function theorem replaces the jointly
+holomorphic Picard solution of RS12 (3.6)–(3.12): `Ψ` is explicit and analytic, and its inverse is
+not needed in closed form.
 -/
 
 @[expose] public section
@@ -429,6 +452,13 @@ theorem eventually_blockAverage_expI :
 
 end Reality
 
+/-- The Borel structure of the `𝔰𝔲(n)`-valued fields of a torus (registered explicitly: the
+search through the metric topology of the product does not find it). -/
+instance instBorelSpaceLieFields {ι n : Type*} [Finite ι] [Fintype n] {M : ℕ} [NeZero M] :
+    BorelSpace (LatticeLink (ι → ZMod M) ι → Matrix.tracelessSelfAdjoint n) := by
+  classical
+  exact Pi.borelSpace
+
 /-! ### The splitting `(b, ξ) ↦ ξ + h b` -/
 
 section Split
@@ -436,12 +466,6 @@ section Split
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] (n : Type*) [Fintype n] [DecidableEq n]
   (L N : ℕ) [NeZero L] [NeZero N]
 
-omit [Fintype ι] [DecidableEq n] in
-/-- The Borel structure of the `𝔰𝔲(n)`-valued fields of a torus (registered explicitly: the
-search through the metric topology of the product does not find it). -/
-instance instBorelSpaceLieFields [Finite ι] {M : ℕ} [NeZero M] :
-    BorelSpace (LatticeLink (ι → ZMod M) ι → Matrix.tracelessSelfAdjoint n) :=
-  Pi.borelSpace
 
 /-- **The free fields** `ker Q`, the fibre coordinates of the chart. -/
 noncomputable abbrev freeFields :
@@ -485,6 +509,365 @@ theorem finrank_prod_freeFields :
   rw [Module.finrank_prod, ← LinearMap.finrank_range_add_finrank_ker
     (lieQ (ι := ι) n L N).toLinearMap, hsurj, finrank_top]
 
+variable (n L N) in
+/-- **The inverse of the splitting**: `Y ↦ (Q Y, (1 - h Q) Y)`. -/
+noncomputable def chartUnsplit :
+    (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) →L[ℝ]
+      ((LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) ×
+        freeFields (ι := ι) n L N) :=
+  (lieQ n L N).prod ((lieFreeProj n L N).codRestrict (freeFields (ι := ι) n L N)
+    fun Y ↦ LinearMap.mem_ker.2 (lieQ_lieFreeProj Y))
+
+variable (n L N) in
+/-- **The splitting as a continuous linear equivalence** `F × ker Q ≃ E`. -/
+noncomputable def chartSplitEquiv :
+    ((LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n) × freeFields (ι := ι) n L N)
+      ≃L[ℝ] (LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n) :=
+  ContinuousLinearEquiv.equivOfInverse (chartSplit (ι := ι) n L N) (chartUnsplit n L N)
+    (fun p ↦ by
+      refine Prod.ext (lieQ_chartSplit p) (Subtype.ext ?_)
+      change lieFreeProj n L N (chartSplit n L N p) = (p.2 : LatticeLink _ ι → _)
+      rw [lieFreeProj, sub_apply, ContinuousLinearMap.comp_apply, lieQ_chartSplit,
+        ContinuousLinearMap.id_apply, chartSplit_apply, add_sub_cancel_left])
+    (fun Y ↦ by
+      change lieH n L N (lieQ n L N Y) + lieFreeProj n L N Y = Y
+      rw [lieFreeProj, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        add_sub_cancel])
+
+theorem coe_chartSplitEquiv :
+    ⇑(chartSplitEquiv (ι := ι) n L N) = chartSplit (ι := ι) n L N :=
+  rfl
+
 end Split
+
+/-! ### The local fibre chart -/
+
+section FibreChart
+
+open MeasureTheory Measure
+open scoped ENNReal
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
+  {L N : ℕ} [NeZero L] [NeZero N] {o : List ι}
+
+local notation "𝔈" => LatticeLink (ι → ZMod (L * N)) ι → Matrix.tracelessSelfAdjoint n
+local notation "𝔉" => LatticeLink (ι → ZMod N) ι → Matrix.tracelessSelfAdjoint n
+local notation "𝔎" => freeFields (ι := ι) n L N
+local notation "𝔛" => LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ
+local notation "𝔜" => LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ
+
+open Matrix.specialUnitaryGroup in
+/-- **The local inverse of the chart map** and a good neighbourhood of the flat field: the chart
+map is a local homeomorphism `Φ` at `0` (inverse function theorem, `chartDeriv_injective`), and on
+a ball about `0` it is differentiable with injective derivative, the block average is
+`exp (i Re(-i log M(exp i X)))`, and the ball lies in a prescribed ball. -/
+theorem exists_localInverse_chartMap (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {r : ℝ} (hr : 0 < r) :
+    ∃ (Φ : OpenPartialHomeomorph 𝔈 𝔈) (δ : ℝ), 0 < δ ∧ (Φ : 𝔈 → 𝔈) = chartMap n L N o ∧
+      (0 : 𝔈) ∈ Φ.source ∧ ∀ X ∈ ball (0 : 𝔈) δ, X ∈ Φ.source ∧
+        HasFDerivAt (chartMap n L N o) (fderiv ℝ (chartMap n L N o) X) X ∧
+        Function.Injective (fderiv ℝ (chartMap n L N o) X) ∧
+        torusSpecialUnitaryBlockAverageMap L N (fun l ↦ expI (X l)) =
+          (fun c ↦ expI (lieProj n _ (coarseLogC L N (lieIncl n _ X)) c)) ∧
+        X ∈ ball (0 : 𝔈) r := by
+  have hinj := chartDeriv_injective (n := n) (L := L) (N := N) ho ho'
+  set D : 𝔈 ≃L[ℝ] 𝔈 :=
+    (LinearEquiv.ofInjectiveEndo (chartDeriv n L N o).toLinearMap hinj).toContinuousLinearEquiv
+  have hDcoe : (D : 𝔈 →L[ℝ] 𝔈) = chartDeriv n L N o := by
+    ext X
+    rfl
+  have hA := analyticAt_chartMap (n := n) (L := L) (N := N) ho ho'
+  have hstrict : HasStrictFDerivAt (chartMap n L N o) (D : 𝔈 →L[ℝ] 𝔈) 0 := by
+    rw [hDcoe, ← (hasFDerivAt_chartMap ho ho').fderiv]
+    exact hA.hasStrictFDerivAt
+  obtain ⟨Φ, hΦ, h0src⟩ : ∃ Φ : OpenPartialHomeomorph 𝔈 𝔈,
+      (Φ : 𝔈 → 𝔈) = chartMap n L N o ∧ (0 : 𝔈) ∈ Φ.source :=
+    ⟨hstrict.toOpenPartialHomeomorph (chartMap n L N o), hstrict.toOpenPartialHomeomorph_coe,
+      hstrict.mem_toOpenPartialHomeomorph_source⟩
+  -- a good neighbourhood of the flat field
+  have hdet0 : (fderiv ℝ (chartMap n L N o) 0).det ≠ 0 := by
+    rw [(hasFDerivAt_chartMap ho ho').fderiv]
+    exact ContinuousLinearMap.det_ne_zero_of_injective hinj
+  have hdet : ∀ᶠ X in 𝓝 (0 : 𝔈), (fderiv ℝ (chartMap n L N o) X).det ≠ 0 :=
+    (ContinuousLinearMap.continuous_det.continuousAt.comp hA.fderiv.continuousAt).eventually_ne
+      hdet0
+  have hgood : ∀ᶠ X in 𝓝 (0 : 𝔈), X ∈ Φ.source ∧ AnalyticAt ℝ (chartMap n L N o) X ∧
+      (fderiv ℝ (chartMap n L N o) X).det ≠ 0 ∧
+      torusSpecialUnitaryBlockAverageMap L N (fun l ↦ expI (X l)) =
+        (fun c ↦ expI (lieProj n _ (coarseLogC L N (lieIncl n _ X)) c)) ∧
+      X ∈ ball (0 : 𝔈) r :=
+    Filter.Eventually.and (Φ.open_source.mem_nhds h0src : ∀ᶠ X in 𝓝 (0 : 𝔈), X ∈ Φ.source)
+      (hA.eventually_analyticAt.and (hdet.and (eventually_blockAverage_expI.and
+        (ball_mem_nhds (0 : 𝔈) hr : ∀ᶠ X in 𝓝 (0 : 𝔈), X ∈ ball (0 : 𝔈) r))))
+  obtain ⟨δ, hδ, hgoodδ⟩ := Metric.eventually_nhds_iff_ball.1 hgood
+  refine ⟨Φ, δ, hδ, hΦ, h0src, fun X hX ↦ ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hgoodδ X hX
+  exact ⟨h1, h2.differentiableAt.hasFDerivAt, ContinuousLinearMap.injective_of_det_ne_zero h3,
+    h4, h5⟩
+
+open Matrix.specialUnitaryGroup in
+/-- **The inverse chart on a product of balls** `ball 0 a × ball 0 ε ⊆ F × ker Q`:
+`G(b, ξ) = Φ⁻¹(h b + ξ)` is measurable and injective, lands in a prescribed ball, solves the
+constraint `M(exp i G(b, ξ)) = exp i b`, and pushes `(λ_F ⊗ λ_K)` with a Jacobian `j ≠ 0` a.e. to
+Lebesgue measure on its image (`exists_restrict_image_eq_map_withDensity`). -/
+theorem exists_chartInverse (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (ν : Measure (Matrix.tracelessSelfAdjoint n)) [ν.IsAddHaarMeasure] {r rY : ℝ} (hr : 0 < r)
+    (hrY : 0 < rY) :
+    ∃ (G : 𝔉 × 𝔎 → 𝔈) (a ε : ℝ) (j : 𝔉 × 𝔎 → ℝ≥0∞), 0 < a ∧ a ≤ rY ∧ 0 < ε ∧
+      Measurable G ∧
+      (∀ p ∈ ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε, G p ∈ ball (0 : 𝔈) r ∧
+        torusSpecialUnitaryBlockAverageMap L N (fun l ↦ expI (G p l)) =
+          fun c ↦ expI (p.1 c)) ∧
+      InjOn G (ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε) ∧
+      MeasurableSet (G '' (ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε)) ∧ Measurable j ∧
+      (∀ᵐ p ∂((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).prod
+        (Measure.addHaar : Measure 𝔎)).restrict (ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε), j p ≠ 0) ∧
+      (Measure.pi fun _ : LatticeLink (ι → ZMod (L * N)) ι ↦ ν).restrict
+          (G '' (ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε)) =
+        ((((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).prod
+          (Measure.addHaar : Measure 𝔎)).restrict
+            (ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε)).withDensity j).map G := by
+  classical
+  obtain ⟨Φ, δ, hδ, hΦ, h0src, hgoodδ⟩ := exists_localInverse_chartMap (n := n) (L := L)
+    (N := N) ho ho' hr
+  have hΦ0 : Φ 0 = 0 := by rw [hΦ]; exact chartMap_zero ho ho'
+  have hΦs0 : Φ.symm 0 = 0 := by
+    have := Φ.left_inv h0src
+    rwa [hΦ0] at this
+  obtain ⟨V, hV_def⟩ : ∃ V : Set 𝔈, V = Φ.target ∩ Φ.symm ⁻¹' ball 0 δ := ⟨_, rfl⟩
+  have hVo : IsOpen V := hV_def ▸ Φ.isOpen_inter_preimage_symm isOpen_ball
+  have h0V : (0 : 𝔈) ∈ V := by
+    rw [hV_def]
+    refine ⟨hΦ0 ▸ Φ.map_source h0src, ?_⟩
+    rw [Set.mem_preimage, hΦs0]
+    exact mem_ball_self hδ
+  have hLV : chartSplit (ι := ι) n L N ⁻¹' V ∈ 𝓝 (0 : 𝔉 × 𝔎) := by
+    refine (chartSplit (ι := ι) n L N).continuous.continuousAt.preimage_mem_nhds ?_
+    rw [map_zero]
+    exact hVo.mem_nhds h0V
+  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hLV
+  obtain ⟨a, ha, haε, harY⟩ : ∃ a, 0 < a ∧ a ≤ ε ∧ a ≤ rY :=
+    ⟨min ε rY, lt_min hε hrY, min_le_left _ _, min_le_right _ _⟩
+  obtain ⟨s, hs_def⟩ : ∃ s : Set (𝔉 × 𝔎), s = ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε := ⟨_, rfl⟩
+  have hsV : ∀ p ∈ s, chartSplit (ι := ι) n L N p ∈ Φ.target ∧
+      Φ.symm (chartSplit (ι := ι) n L N p) ∈ ball (0 : 𝔈) δ := fun p hp ↦ by
+    rw [hs_def] at hp
+    have h := hεV (by
+      rw [show (0 : 𝔉 × 𝔎) = ((0 : 𝔉), (0 : 𝔎)) from rfl, ← ball_prod_same]
+      exact ⟨ball_subset_ball haε hp.1, hp.2⟩)
+    rw [Set.mem_preimage, hV_def] at h
+    exact h
+  have hsm : MeasurableSet s := by
+    rw [hs_def]
+    exact isOpen_ball.measurableSet.prod isOpen_ball.measurableSet
+  obtain ⟨G, hG_def⟩ : ∃ G : 𝔉 × 𝔎 → 𝔈, G = fun p ↦ Φ.symm (chartSplit (ι := ι) n L N p) :=
+    ⟨_, rfl⟩
+  have hGp : ∀ p, G p = Φ.symm (chartSplit (ι := ι) n L N p) := fun p ↦ by rw [hG_def]
+  obtain ⟨W, hW_def⟩ : ∃ W : Set (𝔉 × 𝔎), W = chartSplit (ι := ι) n L N ⁻¹' Φ.target :=
+    ⟨_, rfl⟩
+  have hWo : IsOpen W := hW_def ▸ Φ.open_target.preimage (chartSplit (ι := ι) n L N).continuous
+  have hsW : s ⊆ W := fun p hp ↦ by rw [hW_def]; exact (hsV p hp).1
+  have hGcont : ContinuousOn G W := by
+    rw [hG_def, hW_def]
+    exact Φ.continuousOn_symm.comp (chartSplit (ι := ι) n L N).continuous.continuousOn
+      fun p hp ↦ hp
+  obtain ⟨Gm, hGm, hGmG⟩ : ∃ Gm : 𝔉 × 𝔎 → 𝔈, Measurable Gm ∧ ∀ p ∈ s, Gm p = G p :=
+    ⟨W.piecewise G 0, hGcont.measurable_piecewise continuousOn_const hWo.measurableSet,
+      fun p hp ↦ Set.piecewise_eq_of_mem _ _ _ (hsW hp)⟩
+  -- derivatives
+  have hderiv : ∀ p ∈ s, ∃ g' : (𝔉 × 𝔎) →L[ℝ] 𝔈, HasFDerivAt G g' p ∧ Function.Injective g' := by
+    intro p hp
+    obtain ⟨-, hdX, hinjX, -, -⟩ := hgoodδ _ (hsV p hp).2
+    set DX : 𝔈 ≃L[ℝ] 𝔈 := (LinearEquiv.ofInjectiveEndo
+      (fderiv ℝ (chartMap n L N o) (Φ.symm (chartSplit (ι := ι) n L N p))).toLinearMap
+        hinjX).toContinuousLinearEquiv
+    have hΦX : HasFDerivAt Φ (DX : 𝔈 →L[ℝ] 𝔈) (Φ.symm (chartSplit (ι := ι) n L N p)) := by
+      rw [hΦ]
+      exact hdX
+    have hsymm := Φ.hasFDerivAt_symm (hsV p hp).1 hΦX
+    refine ⟨(DX.symm : 𝔈 →L[ℝ] 𝔈).comp (chartSplit (ι := ι) n L N), ?_,
+      DX.symm.injective.comp chartSplit_injective⟩
+    rw [hG_def]
+    exact hsymm.comp p ((chartSplit (ι := ι) n L N).hasFDerivAt (x := p))
+  choose! g' hg'G hg'inj using hderiv
+  have hg' : ∀ p ∈ s, HasFDerivWithinAt Gm (g' p) s p := fun p hp ↦
+    (hg'G p hp).hasFDerivWithinAt.congr (fun q hq ↦ hGmG q hq) (hGmG p hp)
+  have hinjGm : InjOn Gm s := by
+    intro p hp q hq h
+    rw [hGmG p hp, hGmG q hq, hGp, hGp] at h
+    exact chartSplit_injective (Φ.symm.injOn (hsV p hp).1 (hsV q hq).1 h)
+  -- the change of variables
+  have hlamE : (Measure.pi fun _ : LatticeLink (ι → ZMod (L * N)) ι ↦ ν).IsAddHaarMeasure :=
+    Measure.pi.isAddHaarMeasure _
+  have hlamF : (Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).IsAddHaarMeasure :=
+    Measure.pi.isAddHaarMeasure _
+  have hlamP : ((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).prod
+      (Measure.addHaar : Measure 𝔎)).IsAddHaarMeasure :=
+    Measure.prod.instIsAddHaarMeasure _ _
+  obtain ⟨j, hj, hj0, hcv⟩ := exists_restrict_image_eq_map_withDensity
+    (Measure.pi fun _ : LatticeLink (ι → ZMod (L * N)) ι ↦ ν)
+    ((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).prod (Measure.addHaar : Measure 𝔎))
+    finrank_prod_freeFields hGm hsm hg' hinjGm hg'inj
+  -- measurability of the image
+  have hUm : Measurable (chartUnsplit (ι := ι) n L N) :=
+    ((lieQ n L N).continuous.measurable).prodMk
+      ((lieFreeProj n L N).continuous.measurable.subtype_mk)
+  have hLs : MeasurableSet (chartSplit (ι := ι) n L N '' s) := by
+    have h : chartSplit (ι := ι) n L N '' s = chartUnsplit (ι := ι) n L N ⁻¹' s := by
+      rw [← coe_chartSplitEquiv, ContinuousLinearEquiv.image_eq_preimage_symm]
+      rfl
+    rw [h]
+    exact hUm hsm
+  have hGsEq : Gm '' s = Φ.source ∩ Φ ⁻¹' (chartSplit (ι := ι) n L N '' s) := by
+    rw [Set.image_congr hGmG, hG_def, ← Set.image_image,
+      Φ.symm_image_eq_source_inter_preimage (by rintro _ ⟨p, hp, rfl⟩; exact (hsV p hp).1)]
+  have hGsm : MeasurableSet (Gm '' s) := hGsEq ▸ Φ.measurableSet_source_inter_preimage hLs
+  -- the fibre relation
+  have hfib : ∀ p ∈ s, Gm p ∈ ball (0 : 𝔈) r ∧
+      torusSpecialUnitaryBlockAverageMap L N (fun l ↦ expI (Gm p l)) =
+        fun c ↦ expI (p.1 c) := by
+    intro p hp
+    obtain ⟨-, -, -, hM, hX⟩ := hgoodδ _ (hsV p hp).2
+    have hΨ : chartMap n L N o (Φ.symm (chartSplit (ι := ι) n L N p)) =
+        chartSplit (ι := ι) n L N p := by
+      rw [← hΦ]
+      exact Φ.right_inv (hsV p hp).1
+    have hb' : lieProj n _ (coarseLogC L N (lieIncl n _ (Φ.symm (chartSplit (ι := ι) n L N p)))) =
+        p.1 := by
+      rw [← lieQ_chartMap, hΨ, lieQ_chartSplit]
+    rw [hGmG p hp, hGp]
+    refine ⟨hX, ?_⟩
+    rw [hM, hb']
+  rw [hs_def] at hsm hj0 hcv hGsm hinjGm hfib
+  exact ⟨Gm, a, ε, j, ha, harY, hε, hGm, hfib, hinjGm, hGsm, hj, hj0, hcv⟩
+
+open Matrix.specialUnitaryGroup in
+/-- **The local fibre chart of the special unitary block average** (research note RS12
+`notes_measure_bridge.md` Theorem 3.2 and (3.35), leaf J1): for Haar measures on `SU(n)` and on
+`𝔰𝔲(n)`, there are a coarse region `A` of positive Haar measure, a fine region `Ω`, a ball `S` of
+free fields `ker Q` of positive measure and a chart `Θ` with Jacobian `J` such that the fine Haar
+measure on `Ω` is `Θ_*((ν|_A ⊗ λ|_S).withDensity J)`, `M ∘ Θ = fst` on `A`, and `J ≠ 0` a.e.:
+`IsLocalFibreChart`. -/
+theorem exists_isLocalFibreChart_blockAverage (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (μ : Measure (Matrix.specialUnitaryGroup n ℂ)) [IsFiniteMeasure μ] [μ.IsMulLeftInvariant]
+    [μ.IsOpenPosMeasure] (ν : Measure (Matrix.tracelessSelfAdjoint n)) [ν.IsAddHaarMeasure] :
+    ∃ (A : Set 𝔜) (Ω : Set 𝔛) (S : Set 𝔎) (Θ : 𝔜 × 𝔎 → 𝔛) (J : 𝔜 × 𝔎 → ℝ≥0∞),
+      Measure.IsLocalFibreChart (torusSpecialUnitaryBlockAverageMap L N)
+        (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) A Ω Θ
+        ((Measure.addHaar : Measure 𝔎).restrict S) J ∧
+      0 < (Measure.pi fun _ ↦ μ) A ∧ 0 < (Measure.addHaar : Measure 𝔎) S := by
+  classical
+  -- exponential coordinates on the fine and coarse fields
+  obtain ⟨rX, ⟨ρX, lgX, hρX, hρX0, hlgX, hlgXe, hexXTm, hμX⟩, hrX⟩ :=
+    ((eventually_exists_pi_density (ι := LatticeLink (ι → ZMod (L * N)) ι) μ ν).and
+      self_mem_nhdsWithin).exists
+  obtain ⟨rY, ⟨ρY, lgY, hρY, hρY0, hlgY, hlgYe, hexYTm, hμY⟩, hrY⟩ :=
+    ((eventually_exists_pi_density (ι := LatticeLink (ι → ZMod N) ι) μ ν).and
+      self_mem_nhdsWithin).exists
+  -- the inverse chart
+  obtain ⟨G, a, ε, j, ha, harY, hε, hG, hfib, -, hGsm, hj, hj0, hcv⟩ :=
+    exists_chartInverse (n := n) (L := L) (N := N) ho ho' ν hrX hrY
+  obtain ⟨s, hs_def⟩ : ∃ s : Set (𝔉 × 𝔎), s = ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε := ⟨_, rfl⟩
+  rw [← hs_def] at hfib hGsm hj0 hcv
+  -- fine exponential coordinates composed with the inverse chart
+  obtain ⟨exX, hexX_def⟩ : ∃ f : 𝔈 → 𝔛, f = fun x l ↦ expI (x l) := ⟨_, rfl⟩
+  have hexX : Measurable exX := by
+    rw [hexX_def]
+    exact Measurable.of_eval fun l ↦ continuous_expI.measurable.comp (measurable_pi_apply l)
+  obtain ⟨TX, hTX_def⟩ : ∃ T : Set 𝔈, T = Set.pi univ fun _ ↦
+    ball (0 : Matrix.tracelessSelfAdjoint n) rX := ⟨_, rfl⟩
+  rw [← hexX_def, ← hTX_def] at hμX hexXTm
+  rw [← hTX_def] at hρX0
+  have hlgXe' : ∀ x ∈ TX, lgX (exX x) = x := fun x hx ↦ by
+    rw [hexX_def]; exact hlgXe x (hTX_def ▸ hx)
+  have hexXT : InjOn exX TX := fun x hx y hy h ↦ by
+    rw [← hlgXe' x hx, ← hlgXe' y hy, h]
+  have hballX : ball (0 : 𝔈) rX = TX := by
+    ext x
+    rw [hTX_def, mem_ball_zero_iff, pi_norm_lt_iff hrX]
+    simp only [Set.mem_pi, Set.mem_univ, true_implies, mem_ball_zero_iff]
+  have hGs : G '' s ⊆ TX := by
+    rintro _ ⟨p, hp, rfl⟩
+    rw [← hballX]
+    exact (hfib p hp).1
+  have hmeasΓ : MeasurableSet (exX '' (G '' s)) :=
+    MeasurableSet.image_of_leftInvOn hexXTm hlgX hGsm hGs hlgXe'
+  have hμΓ := restrict_image_comp_eq_map_withDensity hexX hexXT hρX hμX hG hGs hmeasΓ hj hcv
+  -- coarse exponential coordinates
+  obtain ⟨exY, hexY_def⟩ : ∃ f : 𝔉 → 𝔜, f = fun x l ↦ expI (x l) := ⟨_, rfl⟩
+  have hexY : Measurable exY := by
+    rw [hexY_def]
+    exact Measurable.of_eval fun l ↦ continuous_expI.measurable.comp (measurable_pi_apply l)
+  obtain ⟨TY, hTY_def⟩ : ∃ T : Set 𝔉, T = Set.pi univ fun _ ↦
+    ball (0 : Matrix.tracelessSelfAdjoint n) rY := ⟨_, rfl⟩
+  rw [← hexY_def, ← hTY_def] at hμY hexYTm
+  rw [← hTY_def] at hρY0
+  have hlgYe' : ∀ x ∈ TY, lgY (exY x) = x := fun x hx ↦ by
+    rw [hexY_def]; exact hlgYe x (hTY_def ▸ hx)
+  have hexYT : InjOn exY TY := fun x hx y hy h ↦ by
+    rw [← hlgYe' x hx, ← hlgYe' y hy, h]
+  have hballY : ball (0 : 𝔉) rY = TY := by
+    ext x
+    rw [hTY_def, mem_ball_zero_iff, pi_norm_lt_iff hrY]
+    simp only [Set.mem_pi, Set.mem_univ, true_implies, mem_ball_zero_iff]
+  have hA'T : ball (0 : 𝔉) a ⊆ TY := by
+    rw [← hballY]
+    exact ball_subset_ball harY
+  have hmeasA : MeasurableSet (exY '' ball (0 : 𝔉) a) :=
+    MeasurableSet.image_of_leftInvOn hexYTm hlgY isOpen_ball.measurableSet hA'T hlgYe'
+  have hνA : (Measure.pi fun _ ↦ μ).restrict (exY '' ball (0 : 𝔉) a) =
+      (((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).restrict (ball (0 : 𝔉) a)).withDensity
+        ρY).map exY := by
+    have h := restrict_image_comp_eq_map_withDensity
+      (lamP := Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν) hexY hexYT hρY hμY
+      measurable_id (s := ball (0 : 𝔉) a) (by simpa using hA'T) (by simpa using hmeasA)
+      measurable_const (j := 1) (by simp)
+    simpa using h
+  have hρY0' : ∀ᵐ b ∂(Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).restrict
+      (ball (0 : 𝔉) a), ρY b ≠ 0 :=
+    (ae_restrict_of_ae_restrict_of_subset hA'T hρY0).mono fun b hb ↦ hb.1
+  have hρYtop' : ∀ᵐ b ∂(Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).restrict
+      (ball (0 : 𝔉) a), ρY b ≠ ∞ :=
+    (ae_restrict_of_ae_restrict_of_subset hA'T hρY0).mono fun b hb ↦ hb.2
+  -- the Jacobian is a.e. nonzero
+  have hρXG : ∀ᵐ p ∂((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).prod
+      (Measure.addHaar : Measure 𝔎)).restrict s, ρX (G p) ≠ 0 := by
+    have h1 : ∀ᵐ x ∂(Measure.pi fun _ : LatticeLink (ι → ZMod (L * N)) ι ↦ ν).restrict
+        (G '' s), ρX x ≠ 0 :=
+      (ae_restrict_of_ae_restrict_of_subset hGs hρX0).mono fun x hx ↦ hx.1
+    rw [hcv] at h1
+    have h2 := (ae_map_iff hG.aemeasurable (hρX (measurableSet_singleton 0).compl)).1 h1
+    exact (withDensity_absolutelyContinuous' hj.aemeasurable hj0).ae_le h2
+  have hjΓ0 : ∀ᵐ p ∂((Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).prod
+      (Measure.addHaar : Measure 𝔎)).restrict s, j p * ρX (G p) ≠ 0 := by
+    filter_upwards [hj0, hρXG] with p h1 h2
+    exact (ENNReal.mul_pos h1 h2).ne'
+  -- the fibre relation
+  have hfibY : ∀ b ∈ ball (0 : 𝔉) a, ∀ ξ ∈ ball (0 : 𝔎) ε,
+      torusSpecialUnitaryBlockAverageMap L N ((exX ∘ G) (b, ξ)) = exY b := by
+    intro b hb ξ hξ
+    have h := (hfib (b, ξ) (hs_def ▸ ⟨hb, hξ⟩)).2
+    rw [Function.comp_apply, hexX_def, hexY_def]
+    exact h
+  rw [hs_def] at hμΓ hjΓ0
+  have hσF : SigmaFinite (Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν) :=
+    Measure.pi.sigmaFinite _
+  refine ⟨exY '' ball (0 : 𝔉) a, (exX ∘ G) '' (ball (0 : 𝔉) a ×ˢ ball (0 : 𝔎) ε),
+    ball (0 : 𝔎) ε, _, _,
+    isLocalFibreChart_of_density (hexX.comp hG) (hj.mul (hρX.comp hG))
+      isOpen_ball.measurableSet isOpen_ball.measurableSet (mem_ball_self hε)
+      (by rw [Set.image_comp]; exact hμΓ) hjΓ0 hexY hlgY (fun b hb ↦ hlgYe' b (hA'T hb)) hρY
+      hνA hρY0' hρYtop' hfibY, ?_, Metric.measure_ball_pos _ _ hε⟩
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  have h1 : (Measure.pi fun _ ↦ μ).restrict (exY '' ball (0 : 𝔉) a) = 0 :=
+    Measure.restrict_eq_zero.2 h0
+  rw [hνA, Measure.map_eq_zero_iff hexY.aemeasurable,
+    withDensity_eq_zero_iff hρY.aemeasurable] at h1
+  have h2 : ∀ᵐ b ∂(Measure.pi fun _ : LatticeLink (ι → ZMod N) ι ↦ ν).restrict
+      (ball (0 : 𝔉) a), False := by
+    filter_upwards [h1, hρY0'] with b hb hb' using hb' hb
+  rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at h2
+  exact (Metric.measure_ball_pos _ _ ha).ne' h2
+
+end FibreChart
 
 end LatticeGauge

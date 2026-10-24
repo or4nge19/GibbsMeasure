@@ -49,7 +49,7 @@ theorem continuous_expI : Continuous (expI (n := n)) := by
 /-- **Haar measure on `SU(n)^ι` in exponential coordinates**: for all small `r`, on the image of
 the polydisc `ball 0 r ^ ι` under `x ↦ (exp (i x_i))_i`, Haar measure is the image of Lebesgue
 measure with a density `0 < ρ < ∞` a.e., and the exponential has a measurable left inverse
-there. -/
+there, and the image is measurable. -/
 theorem eventually_exists_pi_density {ι : Type*} [Fintype ι]
     (μ : Measure (specialUnitaryGroup n ℂ)) [IsFiniteMeasure μ] [μ.IsMulLeftInvariant]
     [μ.IsOpenPosMeasure]
@@ -60,6 +60,8 @@ theorem eventually_exists_pi_density {ι : Type*} [Fintype ι]
         ρ x ≠ 0 ∧ ρ x ≠ ∞) ∧ Measurable lg ∧
       (∀ x ∈ Set.pi univ (fun _ : ι ↦ ball (0 : tracelessSelfAdjoint n) r),
         lg (fun i ↦ expI (x i)) = x) ∧
+      MeasurableSet ((fun x i ↦ expI (x i)) '' Set.pi univ fun _ : ι ↦
+        ball (0 : tracelessSelfAdjoint n) r) ∧
       (Measure.pi fun _ : ι ↦ μ).restrict
           ((fun x i ↦ expI (x i)) '' Set.pi univ fun _ ↦ ball 0 r) =
         (((Measure.pi fun _ : ι ↦ ν).restrict (Set.pi univ fun _ ↦ ball 0 r)).withDensity
@@ -88,7 +90,7 @@ theorem eventually_exists_pi_density {ι : Type*} [Fintype ι]
       exact e.left_inv (hu i trivial)
   classical
   refine ⟨fun x ↦ ∏ i, ρ (x i), fun u i ↦ e.source.piecewise e 0 (u i),
-    Finset.measurable_prod _ fun i _ ↦ hρ.comp (measurable_pi_apply i), ?_, ?_, ?_, ?_⟩
+    Finset.measurable_prod _ fun i _ ↦ hρ.comp (measurable_pi_apply i), ?_, ?_, ?_, ?_, ?_⟩
   · rw [Measure.restrict_pi_pi]
     rw [htgt] at hρ0 this
     exact Measure.ae_pi_prod_ne_zero_ne_top hρ0
@@ -102,6 +104,8 @@ theorem eventually_exists_pi_density {ι : Type*} [Fintype ι]
     change e.source.piecewise e 0 (expI (x i)) = x i
     rw [Set.piecewise_eq_of_mem _ _ _ hsrc, ← hes]
     exact e.right_inv hxi
+  · rw [himage]
+    exact MeasurableSet.univ_pi fun _ ↦ e.open_source.measurableSet
   · rw [himage]
     exact hpi
 

@@ -32,10 +32,50 @@ unitary groups and Haar measure,
 open MeasureTheory Measure Set
 open scoped ENNReal
 
+/-- **An image cut out by a left inverse**: if `g ∘ f = id` on `T` and `A ⊆ T`, then
+`f '' A = f '' T ∩ g ⁻¹' A`. -/
+theorem Set.image_eq_image_inter_preimage_of_leftInvOn {α β : Type*} {f : α → β} {g : β → α}
+    {T A : Set α} (hA : A ⊆ T) (h : ∀ x ∈ T, g (f x) = x) : f '' A = f '' T ∩ g ⁻¹' A := by
+  ext u
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, hA hx, rfl⟩, by rw [Set.mem_preimage, h x (hA hx)]; exact hx⟩
+  · rintro ⟨⟨x, hx, rfl⟩, hu⟩
+    rw [Set.mem_preimage, h x hx] at hu
+    exact ⟨x, hu, rfl⟩
+
+/-- **The image of a measurable set under a map with a measurable left inverse** is measurable,
+inside a measurable image. -/
+theorem MeasurableSet.image_of_leftInvOn {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {f : α → β} {g : β → α} {T A : Set α} (hT : MeasurableSet (f '' T)) (hg : Measurable g)
+    (hAm : MeasurableSet A) (hA : A ⊆ T) (h : ∀ x ∈ T, g (f x) = x) :
+    MeasurableSet (f '' A) := by
+  rw [Set.image_eq_image_inter_preimage_of_leftInvOn hA h]
+  exact hT.inter (hg hAm)
+
 namespace OpenPartialHomeomorph
 
 variable {G V : Type*} [TopologicalSpace G] [MeasurableSpace G] [TopologicalSpace V]
   [MeasurableSpace V] (e : OpenPartialHomeomorph G V) {μ : Measure G} {ν : Measure V}
+
+/-- **The part of the source mapped into a measurable set is measurable.** -/
+theorem measurableSet_source_inter_preimage [OpensMeasurableSpace G] [BorelSpace V]
+    {B : Set V} (hB : MeasurableSet B) : MeasurableSet (e.source ∩ e ⁻¹' B) := by
+  classical
+  rcases isEmpty_or_nonempty G with hG | ⟨⟨x₀⟩⟩
+  · rw [Set.eq_empty_of_isEmpty (e.source ∩ e ⁻¹' B)]
+    exact MeasurableSet.empty
+  have hm : Measurable (e.source.piecewise e fun _ ↦ e x₀) :=
+    e.continuousOn.measurable_piecewise continuousOn_const e.open_source.measurableSet
+  have h : e.source ∩ e ⁻¹' B = e.source ∩ (e.source.piecewise e fun _ ↦ e x₀) ⁻¹' B := by
+    ext x
+    constructor
+    · rintro ⟨hx, hxB⟩
+      exact ⟨hx, by rwa [Set.mem_preimage, Set.piecewise_eq_of_mem _ _ _ hx]⟩
+    · rintro ⟨hx, hxB⟩
+      exact ⟨hx, by rwa [Set.mem_preimage, Set.piecewise_eq_of_mem _ _ _ hx] at hxB⟩
+  rw [h]
+  exact e.open_source.measurableSet.inter (hm hB)
 
 /-- **The measure on the source is absolutely continuous with respect to the image of the chart
 measure** when they have the same null sets. -/
