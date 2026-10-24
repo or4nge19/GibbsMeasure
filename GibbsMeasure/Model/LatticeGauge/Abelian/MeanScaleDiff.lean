@@ -21,8 +21,13 @@ by the scale decomposition (`inv_meanForm_mul_eq`): the fine difference of the s
 (`exists_abs_meanSmooth_sub_le`), from the kernel decay of the fine difference of the minimiser
 (`exists_abs_mul_sub_meanMinimizer_apply_le`). The block form
 (`exists_abs_inv_meanForm_mulVec_sub_le_of_block`) is the second bound of T. Bałaban,
-CMP 99 (1985), 389, (3.42) at `U = 1` for one layer, `|(∇ G' λ)(x)| ≤ B (L^k η) e^{-δ d} |λ|`;
-the third, `G' ∇*`, follows by the symmetry of `G_k` (`inv_meanForm_apply_comm`).
+CMP 99 (1985), 389, (3.42) at `U = 1` for one layer, `|(∇ G' λ)(x)| ≤ B (L^k η) e^{-δ d} |λ|`.
+The third, `|(G' ∇* λ)(x)| ≤ B (L^k η) e^{-δ d} |λ|`, follows by the symmetry of `G_k`
+(`inv_meanForm_apply_comm`, `exists_abs_inv_meanForm_mul_transpose_gradient_mulVec_le_of_block`),
+and the fourth, `|(Δ G' λ)(x)| ≤ B e^{-δ d} |λ|`, from `∇ᵀ∇ G_k = 1 - w Q′ᵀ Q′ G_k`
+(`exists_abs_gradientGram_inv_meanForm_mulVec_le_of_block`). With
+`exists_abs_inv_meanForm_mulVec_le_of_block` these are the four bounds of (3.42) at `U = 1` for
+one layer.
 -/
 
 @[expose] public section
@@ -295,5 +300,158 @@ theorem exists_abs_inv_meanForm_mulVec_sub_le_of_block [Nonempty ι] {L : ℕ} [
   exact h
 
 end Pointwise
+
+/-! ### The third and fourth bounds of (3.42) -/
+
+section Entries
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι]
+
+/-- `G ∇ᵀ` read through the symmetry of `G`: `(G ∇ᵀ)(x, (x', μ)) = G(x' + e_μ, x) - G(x', x)`. -/
+theorem inv_meanForm_mul_transpose_gradient_apply {n N : ℕ} [NeZero n] [NeZero N] {a : ℝ}
+    (ha : 0 < a) (x : ι → ZMod (n * N)) (l : LatticeLink (ι → ZMod (n * N)) ι) :
+    ((meanForm n N ι (meanWeight ι a n))⁻¹ *
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (n * N)) (ι := ι) (Pi.single · 1)))ᵀ) x l =
+      (meanForm n N ι (meanWeight ι a n))⁻¹ (l.site + Pi.single l.dir 1) x -
+        (meanForm n N ι (meanWeight ι a n))⁻¹ l.site x := by
+  rw [mul_apply]
+  simp only [transpose_apply, LinearMap.toMatrix'_apply, gradient_apply, LatticeLink.target,
+    mul_sub, sum_sub_distrib]
+  rw [inv_meanForm_apply_comm ha, inv_meanForm_apply_comm ha l.site]
+  simp [Pi.single_apply]
+
+variable (ι) in
+/-- **The third bound of (3.42) at `U = 1` for one layer**: for link fields `λ` supported on the
+links of the block `z'` with `|λ| ≤ m`, `|(G_k ∇ᵀ λ)(x)| ≤ B L^k e^{-δ d(⌊x⌋, z')} m`; in physical
+units `|(G' ∇* λ)(x)| ≤ B (L^k η) e^{-δ d(y, y')} |λ|`. -/
+theorem exists_abs_inv_meanForm_mul_transpose_gradient_mulVec_le_of_block [Nonempty ι] {L : ℕ}
+    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
+      (z' : ι → ZMod N) (lam : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
+      (∀ l, lam l ≠ 0 → torusBlockIndex (L ^ k) N l.site = z') → (∀ l, |lam l| ≤ m) →
+      |(((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
+            (Pi.single · 1)))ᵀ) *ᵥ lam) x| ≤
+        B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
+  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleDiffBounded ι hL hLo ha
+  set B₀ : ℝ := K * (2 * (1 + γ / 2) / (γ / 2)) ^ Fintype.card ι *
+    Real.exp (γ / 2 * Fintype.card ι) * 2
+  refine ⟨Fintype.card ι * B₀, γ / 2, by positivity, half_pos hγ,
+    fun k N _ x z' lam m hlam hm ↦ ?_⟩
+  set G := (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹
+  have hsplit : ((G * (LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
+      (Pi.single · 1)))ᵀ) *ᵥ lam) x = ∑ μ, ((of fun y x' ↦ G (x' + Pi.single μ 1) y - G x' y) *ᵥ
+        fun x' ↦ lam ⟨x', μ⟩) x := by
+    rw [mulVec, dotProduct, sum_latticeLink_eq]
+    refine sum_congr rfl fun μ _ ↦ ?_
+    simp only [mulVec, dotProduct, of_apply, G]
+    exact sum_congr rfl fun x' _ ↦ by rw [inv_meanForm_mul_transpose_gradient_apply ha]
+  rw [hsplit]
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  have hterm : ∀ μ : ι, |((of fun y x' ↦ G (x' + Pi.single μ 1) y - G x' y) *ᵥ
+      fun x' ↦ lam ⟨x', μ⟩) x| ≤ B₀ * (L : ℝ) ^ k *
+        Real.exp (-(γ / 2 * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
+    intro μ
+    have h := abs_mulVec_le_of_scaleSumBound hL le_rfl hK hγ
+      (of fun y x' ↦ G (x' + Pi.single μ 1) y - G x' y) x
+      (fun x' ↦ by
+        rw [of_apply, torusDist_comm]
+        exact hbound k N x' x μ) z' (fun x' ↦ lam ⟨x', μ⟩) (fun x' hx' ↦ hlam _ hx')
+      (fun x' ↦ hm _)
+    rw [pow_one] at h
+    exact h
+  refine (sum_le_sum fun μ _ ↦ hterm μ).trans_eq ?_
+  rw [sum_const, card_univ, nsmul_eq_mul]
+  ring
+
+variable (ι) in
+/-- **The fourth bound of (3.42) at `U = 1` for one layer**: for `f` supported on the block `z'`
+with `|f| ≤ m`, `|(∇ᵀ∇ G_k f)(x)| ≤ B e^{-δ d(⌊x⌋, z')} m`; in physical units
+`|(Δ G' λ)(x)| ≤ B e^{-δ d(y, y')} |λ|`. From `∇ᵀ∇ G_k = 1 - w Q′ᵀ Q′ G_k`. -/
+theorem exists_abs_gradientGram_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
+    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
+      (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
+      (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
+      |(((LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
+          (Pi.single · 1)))ᵀ * LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N))
+            (ι := ι) (Pi.single · 1))) *ᵥ
+          ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f)) x| ≤
+        B * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
+  obtain ⟨B₀, δ, hB₀, hδ, h0⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  refine ⟨1 + a * B₀, δ, by positivity, hδ, fun k N _ x z' f m hf hm ↦ ?_⟩
+  set w := meanWeight ι a (L ^ k)
+  set G := (meanForm (L ^ k) N ι w)⁻¹
+  set A := (LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
+    (Pi.single · 1)))ᵀ * LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
+      (Pi.single · 1))
+  set Q := meanMatrix (L ^ k) N ι
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm x)
+  have hdet : IsUnit (meanForm (L ^ k) N ι w).det :=
+    (isUnit_iff_isUnit_det _).1 (posDef_meanForm ha).isUnit
+  have hAG : A *ᵥ (G *ᵥ f) = f - w • (Qᵀ *ᵥ (Q *ᵥ (G *ᵥ f))) := by
+    have h1 : meanForm (L ^ k) N ι w *ᵥ (G *ᵥ f) = f := by
+      rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
+    rw [meanForm, add_mulVec] at h1
+    rw [eq_sub_of_add_eq h1, smul_mulVec, ← mulVec_mulVec]
+  rw [hAG, Pi.sub_apply]
+  set D := torusDist (torusBlockIndex (L ^ k) N x) z'
+  have hD0 : 0 ≤ D := torusDist_nonneg' _ _
+  have hfx : |f x| ≤ Real.exp (-(δ * D)) * m := by
+    by_cases hx : f x = 0
+    · rw [hx, abs_zero]; positivity
+    · have : D = 0 := by simp only [D, hf x hx, torusDist_self]
+      rw [this, mul_zero, neg_zero, Real.exp_zero, one_mul]
+      exact hm x
+  -- the averaged term
+  have hn0 : (0 : ℝ) < ((L ^ k : ℕ) : ℝ) := by
+    have := NeZero.pos (L ^ k)
+    exact_mod_cast this
+  have hnd : (0 : ℝ) < ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι := pow_pos hn0 _
+  have hQt : (Qᵀ *ᵥ (Q *ᵥ (G *ᵥ f))) x = (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ *
+      (Q *ᵥ (G *ᵥ f)) (torusBlockIndex (L ^ k) N x) := by
+    rw [transpose_toMatrix'_torusSiteAverage_mulVec]
+  have hmean : |(Q *ᵥ (G *ᵥ f)) (torusBlockIndex (L ^ k) N x)| ≤
+      B₀ * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * D)) * m := by
+    rw [LinearMap.toMatrix'_mulVec, torusSiteAverage_apply]
+    refine (abs_sum_le_sum_abs _ _).trans ?_
+    have hr : ∀ r ∈ blockOffsets (ι := ι) (L ^ k), |(((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ *
+        (G *ᵥ f) (torusBlockCenter (L ^ k) N (torusBlockIndex (L ^ k) N x) +
+          ∑ ν, r ν • Pi.single ν 1)| ≤
+        (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ *
+          (B₀ * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * D)) * m) := by
+      intro r hr
+      rw [abs_mul, abs_of_pos (inv_pos.2 hnd)]
+      refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hnd.le)
+      have hblk := (torusBlockIndex_torusBlockOffset_torusBlockCenter_add
+        (torusBlockIndex (L ^ k) N x) (mem_blockOffsets.1 hr)).1
+      rw [sum_zsmul_single_one]
+      have := h0 k N (torusBlockCenter (L ^ k) N (torusBlockIndex (L ^ k) N x) +
+        fun ν ↦ (r ν : ZMod (L ^ k * N))) z' f m hf hm
+      rwa [hblk] at this
+    refine (sum_le_sum hr).trans_eq ?_
+    exact sum_blockOffsets_inv_pow _
+  have hw : w * (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ * ((L : ℝ) ^ k) ^ 2 = a := by
+    simp only [w, meanWeight]
+    push_cast
+    field_simp
+  calc |f x - (w • (Qᵀ *ᵥ (Q *ᵥ (G *ᵥ f)))) x|
+      ≤ |f x| + |w * (Qᵀ *ᵥ (Q *ᵥ (G *ᵥ f))) x| := by
+        rw [Pi.smul_apply, smul_eq_mul]; exact abs_sub _ _
+    _ ≤ Real.exp (-(δ * D)) * m +
+          w * (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ *
+            (B₀ * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * D)) * m) := by
+        refine add_le_add hfx ?_
+        have hw0 : 0 < w := by simp only [w, meanWeight]; positivity
+        rw [hQt, abs_mul, abs_mul, abs_of_pos hw0, abs_of_pos (inv_pos.2 hnd), mul_assoc]
+        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hmean (by positivity))
+          hw0.le
+    _ = (1 + a * B₀) * Real.exp (-(δ * D)) * m := by
+        rw [show w * (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ * (B₀ * ((L : ℝ) ^ k) ^ 2 *
+          Real.exp (-(δ * D)) * m) = (w * (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ *
+            ((L : ℝ) ^ k) ^ 2) * B₀ * Real.exp (-(δ * D)) * m by ring, hw]
+        ring
+
+end Entries
 
 end LatticeGauge.Abelian
