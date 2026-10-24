@@ -42,6 +42,8 @@ Jacobi's identity applies to `M = Uᵀ A U`, `M₁₁ = Fᵀ A F`.
   `det (A_σ) det (Q A_σ⁻¹ Qᵀ) / det (σ D)²`, `A_σ = A + σᵀ σ`, is the same for both: the
   determinant-line isomorphism between two gauge slices of the constrained Gaussian
   normaliser (the two identities above, applied on `ker Q` in the coordinates of `F`).
+* `Matrix.det_mul_det_mul_det_mul_det_comp`: the constrained determinants of a tower of
+  constraints telescope to the one-shot constrained determinant of the composed constraint.
 * `Matrix.mul_inv_transpose_mul_mul_transpose_eq_one`, `Matrix.mul_inv_mul_transpose_add_eq_one`:
   `U (Uᵀ U)⁻¹ Uᵀ = 1` for a square reindexing and `F (Fᵀ F)⁻¹ Fᵀ + Qᵀ (Q Qᵀ)⁻¹ Q = 1`.
 
@@ -295,6 +297,22 @@ theorem det_mul_det_mul_sq_eq_of_gauge {k' g : Type*} [Fintype k'] [Fintype g] [
           (Q * (A + σ₂ᵀ * σ₂)⁻¹ * Qᵀ).det * ((D'ᵀ * D').det * (F'ᵀ * F').det)) := by
         rw [k1, k2]; ring
     _ = _ := by ring
+
+omit [Fintype k] [DecidableEq k] in
+/-- **Composition of constrained normalisers telescopes**: integrating out the constraint `Q`
+leaves the effective form `A₁ = (Q A⁻¹ Qᵀ)⁻¹` on the coarse variables, and the constrained
+determinants of `(A, Q)` and `(A₁, Q′)` multiply to that of `(A, Q′ Q)`:
+`det A · det (Q A⁻¹ Qᵀ) · det A₁ · det (Q′ A₁⁻¹ Q′ᵀ) = det A · det ((Q′ Q) A⁻¹ (Q′ Q)ᵀ)`. -/
+theorem det_mul_det_mul_det_mul_det_comp {m' : Type*} [Fintype m'] [DecidableEq m']
+    {A : Matrix n n α} {Q : Matrix m n α} (Q' : Matrix m' m α) (hS : IsUnit (Q * A⁻¹ * Qᵀ).det) :
+    A.det * (Q * A⁻¹ * Qᵀ).det * ((Q * A⁻¹ * Qᵀ)⁻¹.det * (Q' * (Q * A⁻¹ * Qᵀ)⁻¹⁻¹ * Q'ᵀ).det) =
+      A.det * ((Q' * Q) * A⁻¹ * (Q' * Q)ᵀ).det := by
+  rw [nonsing_inv_nonsing_inv _ hS, det_nonsing_inv, Ring.inverse_eq_inv', transpose_mul]
+  have h0 : (Q * A⁻¹ * Qᵀ).det ≠ 0 := hS.ne_zero
+  have e : Q' * (Q * A⁻¹ * Qᵀ) * Q'ᵀ = Q' * Q * A⁻¹ * (Qᵀ * Q'ᵀ) := by
+    simp only [Matrix.mul_assoc]
+  rw [e]
+  field_simp
 
 end Kernel
 
