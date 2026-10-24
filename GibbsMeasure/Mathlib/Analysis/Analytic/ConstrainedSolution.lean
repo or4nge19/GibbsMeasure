@@ -1,0 +1,179 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Mathlib.Analysis.Analytic.QuadraticFixedPoint
+public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChange
+
+/-!
+# Solutions of a constrained variational equation by a linearising change
+
+Let `Q : X →L[ℂ] C` be a linear constraint with two right inverses `H`, `H₁` (`Q H = Q H₁ = 1`),
+`𝔊 : Y →L[ℂ] X` a Green operator with values in `ker Q` (`Q 𝔊 = 0`), `Cnl : X → C` a remainder of
+the constraint, analytic, bounded by `M` on the ball of radius `ρ`, of second order at `0`, and
+`W : X → Y` a nonlinearity, analytic with `‖W z‖ ≤ C₄ ‖z‖²` on the ball of radius `a`. For a
+source `J : Y` and every `B` in the ball of radius `β` of `C`,
+
+* `A₁(B)` is the unique solution with `‖A₁(B)‖ ≤ ε` of `A₁ = -𝔊 J - 𝔊 W(A₁ + H₁ B)`
+  (`exists_analyticOnNhd_eq_sub_comp_add`), and `Q (A₁(B) + H₁ B) = B`;
+* `D` is the linearising change of `Cnl` with right inverse `H` (`exists_linearizingChange`);
+* the configuration `ℋ(B) = A₁(B) + H₁ B - H D(A₁(B) + H₁ B)` satisfies the nonlinear constraint
+  `Q ℋ(B) + Cnl(ℋ(B)) = B`,
+
+and `A₁`, `ℋ` are analytic on the ball of radius `β`, under explicit smallness conditions on
+`ε`, `β` in terms of `‖H‖, ‖H₁‖, ‖𝔊‖ ≤ B₀`, `C₄`, `M`, `ρ`, `a`
+(`exists_analyticOnNhd_constrainedSolution`). Nothing depends on the spaces beyond these
+constants: with scaled supremum norms on lattice fields they are independent of the volume and of
+the depth.
+
+This is the construction of T. Bałaban, CMP 102 (1985), 277, Sects. C–E and G: the linearising
+transformation (47)–(55) (Proposition 3), the variational equation (111) and its solution
+(Proposition 6), and the representation (174)–(175) of the critical configuration in the Landau
+gauge, `ℋ = 𝒜₁ + H₁ B - H D(𝒜₁ + H₁ B)`, with `Cnl` the remainder `C_j` of the averaged
+constraint and `W` the functional derivative `δV/δA′` of the nonlinear part of the action.
+
+Intended home: `Mathlib/Analysis/Analytic/`.
+-/
+
+@[expose] public section
+
+open Metric Set
+
+variable {X Y C : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y] [NormedAddCommGroup C] [NormedSpace ℂ C]
+  [CompleteSpace C]
+
+/-- **The solution of a constrained variational equation by a linearising change**: see the
+module documentation. The conclusion lists, for `B` in the ball of radius `β`: the equation and
+the bound of `A₁(B)` and its uniqueness, the linear constraint of `A₁(B) + H₁ B`, the equation of
+`D`, the nonlinear constraint of `ℋ(B)`, and the quadratic bound of `D`. -/
+theorem exists_analyticOnNhd_constrainedSolution (Q : X →L[ℂ] C) (H H₁ : C →L[ℂ] X)
+    (𝔊 : Y →L[ℂ] X) (hQH : ∀ q, Q (H q) = q) (hQH₁ : ∀ q, Q (H₁ q) = q)
+    (hQ𝔊 : ∀ f, Q (𝔊 f) = 0) {Cnl : X → C} {ρ M : ℝ} (hρ : 0 < ρ)
+    (hCan : AnalyticOnNhd ℂ Cnl (ball 0 ρ)) (hCM : ∀ z ∈ ball (0 : X) ρ, ‖Cnl z‖ ≤ M)
+    (hC0 : Cnl 0 = 0) (hC1 : fderiv ℂ Cnl 0 = 0) {W : X → Y} {a C₄ : ℝ} (hC₄ : 0 ≤ C₄)
+    (hWan : AnalyticOnNhd ℂ W (ball 0 a)) (hWb : ∀ z ∈ ball (0 : X) a, ‖W z‖ ≤ C₄ * ‖z‖ ^ 2)
+    (J : Y) {B₀ ε β : ℝ} (hB₀ : 0 < B₀) (hH : ‖H‖ ≤ B₀) (hH₁ : ‖H₁‖ ≤ B₀) (h𝔊 : ‖𝔊‖ ≤ B₀)
+    (hε : 0 ≤ ε) (hβ : 0 < β) (ha : 2 * (ε + B₀ * β) < a)
+    (hmaps : B₀ * ‖J‖ + B₀ * C₄ * (ε + B₀ * β) ^ 2 ≤ ε)
+    (hlip : 4 * B₀ * C₄ * (ε + B₀ * β) ≤ 1 / 2)
+    (hρD : ε + B₀ * β < min (ρ / 8) (1 / (4 * (8 * M / ρ ^ 2) * B₀ + 1))) :
+    ∃ (A₁ : C → X) (D : X → C), AnalyticOnNhd ℂ A₁ (ball 0 β) ∧
+      AnalyticOnNhd ℂ (fun B ↦ A₁ B + H₁ B - H (D (A₁ B + H₁ B))) (ball 0 β) ∧
+      ∀ B ∈ ball (0 : C) β,
+        A₁ B = -𝔊 J - 𝔊 (W (A₁ B + H₁ B)) ∧ ‖A₁ B‖ ≤ ε ∧
+        (∀ A' : X, ‖A'‖ ≤ ε → A' = -𝔊 J - 𝔊 (W (A' + H₁ B)) → A' = A₁ B) ∧
+        Q (A₁ B + H₁ B) = B ∧
+        D (A₁ B + H₁ B) = Cnl (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) ∧
+        Q (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) +
+          Cnl (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) = B ∧
+        ‖A₁ B + H₁ B‖ ≤ ε + B₀ * ‖B‖ ∧
+        ‖D (A₁ B + H₁ B)‖ ≤ 2 * (8 * M / ρ ^ 2) * ‖A₁ B + H₁ B‖ ^ 2 := by
+  have hB₀β : 0 < B₀ * β := mul_pos hB₀ hβ
+  -- the variational equation
+  have hK : ‖𝔊‖ * C₄ ≤ B₀ * C₄ := mul_le_mul_of_nonneg_right h𝔊 hC₄
+  have hj : ‖-𝔊 J‖ ≤ B₀ * ‖J‖ := by
+    rw [norm_neg]
+    exact (𝔊.le_opNorm J).trans (mul_le_mul_of_nonneg_right h𝔊 (norm_nonneg J))
+  have hsq : 0 ≤ (ε + B₀ * β) ^ 2 := sq_nonneg _
+  obtain ⟨ξ, hξan, hξ⟩ := exists_analyticOnNhd_eq_sub_comp_add 𝔊 (-𝔊 J) hε hB₀β hC₄ hWan hWb
+    ha (by nlinarith) (by nlinarith)
+  -- the linearising change
+  obtain ⟨D, hDan, hD⟩ := exists_linearizingChange Q H hQH hρ hCan hCM hC0 hC1 hH
+  have hH₁B : ∀ B ∈ ball (0 : C) β, H₁ B ∈ ball (0 : X) (B₀ * β) := fun B hB ↦ by
+    rw [mem_ball_zero_iff] at hB ⊢
+    calc ‖H₁ B‖ ≤ ‖H₁‖ * ‖B‖ := H₁.le_opNorm B
+      _ ≤ B₀ * ‖B‖ := mul_le_mul_of_nonneg_right hH₁ (norm_nonneg B)
+      _ < B₀ * β := mul_lt_mul_of_pos_left hB hB₀
+  set A₁ : C → X := fun B ↦ ξ (H₁ B) with hA₁
+  have hA₁an : AnalyticOnNhd ℂ A₁ (ball 0 β) :=
+    hξan.comp (H₁.analyticOnNhd _) fun B hB ↦ hH₁B B hB
+  have hA'norm : ∀ B ∈ ball (0 : C) β, ‖A₁ B + H₁ B‖ ≤ ε + B₀ * ‖B‖ := fun B hB ↦ by
+    have h1 := (hξ (H₁ B) (hH₁B B hB)).1
+    calc ‖A₁ B + H₁ B‖ ≤ ‖A₁ B‖ + ‖H₁ B‖ := norm_add_le _ _
+      _ ≤ ε + B₀ * ‖B‖ := add_le_add h1
+          ((H₁.le_opNorm B).trans (mul_le_mul_of_nonneg_right hH₁ (norm_nonneg B)))
+  have hA'mem : ∀ B ∈ ball (0 : C) β,
+      A₁ B + H₁ B ∈ ball (0 : X) (min (ρ / 8) (1 / (4 * (8 * M / ρ ^ 2) * B₀ + 1))) :=
+    fun B hB ↦ by
+      rw [mem_ball_zero_iff]
+      have h1 := hA'norm B hB
+      have h2 : B₀ * ‖B‖ < B₀ * β := mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hB) hB₀
+      linarith
+  have hA'an : AnalyticOnNhd ℂ (fun B ↦ A₁ B + H₁ B) (ball 0 β) :=
+    hA₁an.add (H₁.analyticOnNhd _)
+  refine ⟨A₁, D, hA₁an, ?_, fun B hB ↦ ?_⟩
+  · refine hA'an.sub ?_
+    exact (H.analyticOnNhd _).comp (hDan.comp hA'an hA'mem) (fun _ _ ↦ mem_univ _)
+  · obtain ⟨hξb, hξeq, hξu⟩ := hξ (H₁ B) (hH₁B B hB)
+    obtain ⟨hDeq, hDlin, hDb, -, -⟩ := hD _ (hA'mem B hB)
+    have hQA : Q (A₁ B + H₁ B) = B := by
+      rw [map_add, hQH₁]
+      change Q (ξ (H₁ B)) + B = B
+      rw [hξeq, map_sub, map_neg, hQ𝔊, hQ𝔊, neg_zero, sub_zero, zero_add]
+    refine ⟨hξeq, hξb, fun A' hA' heq ↦ hξu A' hA' heq, hQA, hDeq, ?_, hA'norm B hB, hDb⟩
+    rw [hDlin, hQA]
+
+/-- **The radius of the constrained solution**:
+`t = min (a / 4) (min (1 / (8 B₀ C₄ + 1)) (r_D / 2))`, with
+`r_D = min (ρ / 8) (1 / (4 (8 M / ρ²) B₀ + 1))` the radius of the linearising change. It depends
+only on the constants of the data. -/
+noncomputable def constrainedRadius (B₀ C₄ ρ M a : ℝ) : ℝ :=
+  min (a / 4) (min (1 / (8 * B₀ * C₄ + 1)) (min (ρ / 8) (1 / (4 * (8 * M / ρ ^ 2) * B₀ + 1)) / 2))
+
+theorem constrainedRadius_pos {B₀ C₄ ρ M a : ℝ} (hB₀ : 0 ≤ B₀) (hC₄ : 0 ≤ C₄) (hρ : 0 < ρ)
+    (hM : 0 ≤ M) (ha : 0 < a) : 0 < constrainedRadius B₀ C₄ ρ M a := by
+  unfold constrainedRadius
+  refine lt_min (by positivity) (lt_min (by positivity) (half_pos (lt_min (by positivity) ?_)))
+  positivity
+
+/-- **The constrained solution with constants chosen first** (the quantifier order of
+T. Bałaban, CMP 102 (1985), 277, Theorem 1): with `t = constrainedRadius B₀ C₄ ρ M a`, if
+`B₀ ‖J‖ ≤ t / 4` then on the ball of radius `β = t / (4 B₀)` the solution of
+`exists_analyticOnNhd_constrainedSolution` exists with `‖A₁(B)‖ ≤ 3 t / 4`; the radius depends
+only on `B₀, C₄, ρ, M, a`, not on the spaces. -/
+theorem exists_analyticOnNhd_constrainedSolution_of_small (Q : X →L[ℂ] C) (H H₁ : C →L[ℂ] X)
+    (𝔊 : Y →L[ℂ] X) (hQH : ∀ q, Q (H q) = q) (hQH₁ : ∀ q, Q (H₁ q) = q)
+    (hQ𝔊 : ∀ f, Q (𝔊 f) = 0) {Cnl : X → C} {ρ M : ℝ} (hρ : 0 < ρ)
+    (hCan : AnalyticOnNhd ℂ Cnl (ball 0 ρ)) (hCM : ∀ z ∈ ball (0 : X) ρ, ‖Cnl z‖ ≤ M)
+    (hC0 : Cnl 0 = 0) (hC1 : fderiv ℂ Cnl 0 = 0) {W : X → Y} {a C₄ : ℝ} (hC₄ : 0 ≤ C₄)
+    (ha : 0 < a) (hWan : AnalyticOnNhd ℂ W (ball 0 a))
+    (hWb : ∀ z ∈ ball (0 : X) a, ‖W z‖ ≤ C₄ * ‖z‖ ^ 2) (J : Y) {B₀ : ℝ} (hB₀ : 0 < B₀)
+    (hH : ‖H‖ ≤ B₀) (hH₁ : ‖H₁‖ ≤ B₀) (h𝔊 : ‖𝔊‖ ≤ B₀)
+    (hJ : B₀ * ‖J‖ ≤ constrainedRadius B₀ C₄ ρ M a / 4) :
+    ∃ (A₁ : C → X) (D : X → C),
+      AnalyticOnNhd ℂ A₁ (ball 0 (constrainedRadius B₀ C₄ ρ M a / (4 * B₀))) ∧
+      AnalyticOnNhd ℂ (fun B ↦ A₁ B + H₁ B - H (D (A₁ B + H₁ B)))
+        (ball 0 (constrainedRadius B₀ C₄ ρ M a / (4 * B₀))) ∧
+      ∀ B ∈ ball (0 : C) (constrainedRadius B₀ C₄ ρ M a / (4 * B₀)),
+        A₁ B = -𝔊 J - 𝔊 (W (A₁ B + H₁ B)) ∧ ‖A₁ B‖ ≤ 3 * constrainedRadius B₀ C₄ ρ M a / 4 ∧
+        (∀ A' : X, ‖A'‖ ≤ 3 * constrainedRadius B₀ C₄ ρ M a / 4 →
+          A' = -𝔊 J - 𝔊 (W (A' + H₁ B)) → A' = A₁ B) ∧
+        Q (A₁ B + H₁ B) = B ∧
+        D (A₁ B + H₁ B) = Cnl (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) ∧
+        Q (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) +
+          Cnl (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) = B ∧
+        ‖A₁ B + H₁ B‖ ≤ 3 * constrainedRadius B₀ C₄ ρ M a / 4 + B₀ * ‖B‖ ∧
+        ‖D (A₁ B + H₁ B)‖ ≤ 2 * (8 * M / ρ ^ 2) * ‖A₁ B + H₁ B‖ ^ 2 := by
+  have hM : 0 ≤ M := nonneg_of_forall_mem_ball_zero hρ hCM
+  set t := constrainedRadius B₀ C₄ ρ M a with ht
+  have ht0 : 0 < t := constrainedRadius_pos hB₀.le hC₄ hρ hM ha
+  have hta : t ≤ a / 4 := min_le_left _ _
+  have htC : t ≤ 1 / (8 * B₀ * C₄ + 1) := (min_le_right _ _).trans (min_le_left _ _)
+  have htD : t ≤ min (ρ / 8) (1 / (4 * (8 * M / ρ ^ 2) * B₀ + 1)) / 2 :=
+    (min_le_right _ _).trans (min_le_right _ _)
+  have hD0 : 0 < min (ρ / 8) (1 / (4 * (8 * M / ρ ^ 2) * B₀ + 1)) :=
+    lt_min (by positivity) (by positivity)
+  have hBC : B₀ * C₄ * t ≤ 1 / 8 := by
+    have h1 : t * (8 * B₀ * C₄ + 1) ≤ 1 := by
+      rwa [le_div_iff₀ (by positivity)] at htC
+    nlinarith [mul_nonneg (mul_nonneg hB₀.le hC₄) ht0.le]
+  have hβε : 3 * t / 4 + B₀ * (t / (4 * B₀)) = t := by field_simp; ring
+  have h := exists_analyticOnNhd_constrainedSolution Q H H₁ 𝔊 hQH hQH₁ hQ𝔊 hρ hCan hCM hC0 hC1
+    hC₄ hWan hWb J (ε := 3 * t / 4) (β := t / (4 * B₀)) hB₀ hH hH₁ h𝔊 (by positivity)
+    (by positivity) (by rw [hβε]; linarith) (by rw [hβε]; nlinarith) (by rw [hβε]; linarith)
+    (by rw [hβε]; linarith)
+  exact h
