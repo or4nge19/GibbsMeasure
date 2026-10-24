@@ -530,8 +530,6 @@ end Motion
 
 section Layer
 
-universe u
-
 variable (τ₀ : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → Circle)
   [LinearOrder (BoxSpinor B s)]
 
@@ -544,7 +542,7 @@ on the box whose background agrees with `τ₀` on the links based in the box, `
 every bounded measurable bosonic factor `Φ`. -/
 def BoxEquiv (y y' : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r)) :
     Prop :=
-  ∀ (X : Type u) [AddCommGroup X] [Fintype X] [DecidableEq X]
+  ∀ (X : Type) [AddCommGroup X] [Fintype X] [DecidableEq X]
     [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] (p : (Fin (n + 1) → ℤ) →+ X)
     (τ : CubicalCell X (Fin (n + 1)) 1 → Circle), Set.InjOn p B →
     (∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site ∈ B →
@@ -556,14 +554,14 @@ def BoxEquiv (y y' : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 �
 
 omit [LinearOrder (BoxSpinor B s)] in
 theorem BoxEquiv.refl (y : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r)) :
-    BoxEquiv.{u} γ w ρ M τ₀ y y :=
+    BoxEquiv γ w ρ M τ₀ y y :=
   fun _ _ _ _ _ _ _ _ _ _ _ _ _ ↦ rfl
 
 omit [LinearOrder (BoxSpinor B s)] in
 theorem BoxEquiv.trans
     {y y' y'' : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r)}
-    (h : BoxEquiv.{u} γ w ρ M τ₀ y y') (h' : BoxEquiv.{u} γ w ρ M τ₀ y' y'') :
-    BoxEquiv.{u} γ w ρ M τ₀ y y'' :=
+    (h : BoxEquiv γ w ρ M τ₀ y y') (h' : BoxEquiv γ w ρ M τ₀ y' y'') :
+    BoxEquiv γ w ρ M τ₀ y y'' :=
   fun X _ _ _ _ p τ hp hτ hr Φ hΦ hC ↦
     (h X p τ hp hτ hr Φ hΦ hC).trans (h' X p τ hp hτ hr Φ hΦ hC)
 
@@ -595,7 +593,7 @@ theorem exists_boxIntegrand_layer_eq (R₀ : Subring (BoxCoeff n r))
       {q | (ofLex q).1.1 ∈ L ∪ T'})) :
     ∃ y' ∈ Algebra.adjoin R₀ ((fun q ↦ ι R₀ (Pi.basisFun R₀ (BoxSpinor B s ×ₗ Fin 2) q)) ''
         {q | (ofLex q).1.1 ∈ T'}),
-      BoxEquiv.{u} γ w ρ M τ₀ (mapRingHom R₀.subtype y) (mapRingHom R₀.subtype y') := by
+      BoxEquiv γ w ρ M τ₀ (mapRingHom R₀.subtype y) (mapRingHom R₀.subtype y') := by
   classical
   exact (exists_mapRingHom_forall_motion_eq_of_mem_adjoin (A := ℂ) R₀ Prod.fst
     boxFiber (fun i ↦ ⟨i.2, rfl⟩) (boxDirac r γ w ρ M τ₀) L T' m hLT hD hW hW' hDR hWR hy).elim

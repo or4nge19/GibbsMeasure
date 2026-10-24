@@ -32,8 +32,6 @@ open CubicalCell ExteriorAlgebra AffineSignedPerm MeasureTheory SemidirectProduc
 
 namespace AbelianGauge
 
-universe u
-
 variable {n : ℕ} {B : Finset (Fin (n + 1) → ℤ)} {s : Type*}
 
 variable (B) in
@@ -105,7 +103,7 @@ theorem exists_boxEquiv_layer_linkSubring
       (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
     (hy : y ∈ boxFields B s Λ {q | (ofLex q).1.1 ∈ L ∪ T'}) :
     ∃ y' ∈ boxFields B s Λ {q | (ofLex q).1.1 ∈ T'},
-      BoxEquiv.{u} γ w ρ M τ₀
+      BoxEquiv γ w ρ M τ₀
         (mapRingHom (BoxLinks n r Λ).subtype y)
         (mapRingHom (BoxLinks n r Λ).subtype y') := by
   classical
@@ -237,7 +235,7 @@ theorem exists_boxEquiv_thinLayer_up
     ∃ y' ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
             (H (ofLex q).1.1.1.1 = h → a + 1 ≤ (thinLayer μ (inr (ofLex q).1.1.2) : ℕ)) ∧
             IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
-      BoxEquiv.{u} γ w ρ M τ₀
+      BoxEquiv γ w ρ M τ₀
         (mapRingHom (BoxLinks n r Λ).subtype y)
         (mapRingHom (BoxLinks n r Λ).subtype y') := by
   classical
@@ -326,7 +324,7 @@ theorem exists_boxEquiv_thinLayer_down
     ∃ y' ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
             (H (ofLex q).1.1.1.1 = h → (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) < a) ∧
             IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
-      BoxEquiv.{u} γ w ρ M τ₀
+      BoxEquiv γ w ρ M τ₀
         (mapRingHom (BoxLinks n r Λ).subtype y)
         (mapRingHom (BoxLinks n r Λ).subtype y') := by
   classical
@@ -420,7 +418,7 @@ theorem exists_boxEquiv_thinLayer_down_of_below
             (H (ofLex q).1.1.1.1 = h - ((2 * n + 2 : ℕ) : ZMod N) ∧
               (thinLayer μ (inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1)) ∧
             IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
-      BoxEquiv.{u} γ w ρ M τ₀
+      BoxEquiv γ w ρ M τ₀
         (mapRingHom (BoxLinks n r Λ).subtype y)
         (mapRingHom (BoxLinks n r Λ).subtype y') := by
   classical
