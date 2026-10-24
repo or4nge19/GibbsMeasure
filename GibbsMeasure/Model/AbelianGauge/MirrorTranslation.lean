@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.AbelianGauge.FunctionalGauge
+public import GibbsMeasure.Model.LatticeGauge.LatticeIsometry
 
 /-!
 # Relabelings of the chamber sites and the Grassmann reflection
@@ -190,4 +191,162 @@ theorem reflect_reflect (hγ : ∀ μ, (γ μ).IsHermitian)
 
 end ChamberSplit
 
+/-! ### Translations of the chamber sites -/
+
+section Shift
+
+variable [AddCommGroup X]
+
+/-- **The translation of the chamber sites** by `a`: `(x, r) ↦ (x + a, r)`. -/
+def siteShift (a : X) : Equiv.Perm (X × SignedPerm (Fin (n + 1))) :=
+  (Equiv.addRight a).prodCongr (Equiv.refl _)
+
+omit [DecidableEq X] [Fintype X] in
+@[simp]
+theorem siteShift_apply (a : X) (x : X × SignedPerm (Fin (n + 1))) :
+    siteShift a x = (x.1 + a, x.2) :=
+  rfl
+
+omit [DecidableEq X] [Fintype X] in
+theorem siteShift_trans (a b : X) :
+    (siteShift (n := n) a).trans (siteShift b) = siteShift (a + b) :=
+  Equiv.ext fun x ↦ by simp [add_assoc]
+
+omit [DecidableEq X] [Fintype X] in
+theorem siteShift_zero : siteShift (n := n) (0 : X) = Equiv.refl _ :=
+  Equiv.ext fun x ↦ by simp
+
+omit [DecidableEq X] [Fintype X] in
+/-- **The reflection conjugates a translation to the reflected translation**:
+`θ (θ x + p v) = x + p (R v)`. -/
+theorem chamberReflect_siteShift_chamberReflect {p : (Fin (n + 1) → ℤ) →+ X}
+    (θ : CubicalCochain.LatticeReflection fun μ ↦ p (Pi.single μ 1)) (v : Fin (n + 1) → ℤ)
+    (x : X × SignedPerm (Fin (n + 1))) :
+    chamberReflect θ (siteShift (p v) (chamberReflect θ x)) =
+      siteShift (p (θ.signedPerm • v)) x := by
+  obtain ⟨y, r⟩ := x
+  simp only [siteShift_apply, chamberReflect, θ.toFun_add, θ.toFun_toFun, ← mul_assoc,
+    θ.signedPerm_mul_self, one_mul]
+
+end Shift
+
 end AffineSignedPerm
+
+/-! ### Translations and reflections of the configurations -/
+
+namespace AbelianGauge
+
+open CubicalCochain
+
+variable {n : ℕ} {X : Type*} [AddCommGroup X] {p : (Fin (n + 1) → ℤ) →+ X} {r : ℝ} {k : ℕ}
+
+/-- The cells translated by `a`. -/
+theorem cellMap_translate (a : X) (c : CubicalCell X (Fin (n + 1)) k) :
+    (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).cellMap c =
+      ⟨c.site + a, c.dirs⟩ := by
+  refine CubicalCell.ext ?_ ?_
+  · simp [LatticeIsometry.cellMap_site]
+  · ext1
+    rw [LatticeIsometry.coe_cellMap_dirs]
+    exact Finset.map_refl
+
+/-- The pullback by a translation: `(τ_a* u)(c) = u(c + a)`. -/
+theorem pullback_translate {R : Type*} [CommRing R] (a : X) (u : CubicalCell X (Fin (n + 1)) k → R)
+    (c : CubicalCell X (Fin (n + 1)) k) :
+    pullback (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).toFun
+      (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).dirs
+      (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).sign
+      (fun μ ↦ p (Pi.single μ 1)) k u c = u ⟨c.site + a, c.dirs⟩ := by
+  rw [LatticeIsometry.pullback_eq, cellMap_translate]
+  convert one_mul _
+  have hd : (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a).dirs = Equiv.refl _ := rfl
+  simp only [orientation, hd, Equiv.refl_apply, LatticeIsometry.translate_sign, Units.val_one,
+    Int.cast_one, Finset.prod_const_one, one_mul]
+  exact Finset.prod_eq_one fun i _ ↦ Finset.prod_eq_one fun j _ ↦
+    ite_eq_right fun h ↦ absurd h.1 (not_lt.2 h.2.le)
+
+/-- The cells moved by a reflection after a translation: `θ (d + p v) = θ d + p (R v)`. -/
+theorem cellMap_add (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1)) (v : Fin (n + 1) → ℤ)
+    (d : CubicalCell X (Fin (n + 1)) k) :
+    θ.cellMap ⟨d.site + p v, d.dirs⟩ =
+      ⟨(θ.cellMap d).site + p (θ.signedPerm • v), (θ.cellMap d).dirs⟩ := by
+  refine CubicalCell.ext ?_ rfl
+  simp only [LatticeReflection.cellMap_site, θ.toFun_add]
+  abel
+
+/-- **Reflection conjugates the pullback by a translation to the pullback by the reflected
+translation**, on cochains. -/
+theorem pullback_reflect_translate_reflect {R : Type*} [CommRing R]
+    (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1)) (v : Fin (n + 1) → ℤ)
+    (u : CubicalCell X (Fin (n + 1)) k → R) :
+    pullback θ.toFun θ.dirs θ.sign (fun μ ↦ p (Pi.single μ 1)) k
+      (pullback (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p v)).toFun
+        (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p v)).dirs
+        (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p v)).sign
+        (fun μ ↦ p (Pi.single μ 1)) k
+        (pullback θ.toFun θ.dirs θ.sign (fun μ ↦ p (Pi.single μ 1)) k u)) =
+      pullback (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1))
+          (p (θ.signedPerm • v))).toFun
+        (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p (θ.signedPerm • v))).dirs
+        (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p (θ.signedPerm • v))).sign
+        (fun μ ↦ p (Pi.single μ 1)) k u := by
+  ext c
+  rw [θ.pullback_eq, pullback_translate, θ.pullback_eq, pullback_translate]
+  have hc : θ.cellMap ⟨(θ.cellMap c).site + p v, (θ.cellMap c).dirs⟩ =
+      ⟨c.site + p (θ.signedPerm • v), c.dirs⟩ := by
+    rw [cellMap_add, θ.cellMap_cellMap]
+  have ho : orientation (R := R) θ.dirs θ.sign ((⟨(θ.cellMap c).site + p v, (θ.cellMap c).dirs⟩ :
+      CubicalCell X (Fin (n + 1)) k).dirs : Finset (Fin (n + 1))) =
+      orientation θ.dirs θ.sign (c.dirs : Finset (Fin (n + 1))) :=
+    θ.orientation_cellMap R c
+  rw [hc, ho, ← mul_assoc, orientation_mul_orientation, one_mul]
+
+/-- **Reflection conjugates the translation of the configurations** to the reflected
+translation: `θ* τ_{p v}* θ* = τ_{p (R v)}*`. -/
+theorem reflect_pullbackConfig_translate_reflect [Fintype X]
+    (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1)) (v : Fin (n + 1) → ℤ)
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r k) :
+    reflect θ r k (pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p v))
+        r k (reflect θ r k c)) =
+      pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1))
+        (p (θ.signedPerm • v))) r k c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H q =>
+    rw [reflect_mk, pullbackConfig_mk, reflect_mk, pullbackConfig_mk]
+    congr 1
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · exact pullback_reflect_translate_reflect θ v q.1
+    · exact pullback_reflect_translate_reflect θ v (q.2 : CubicalCell X (Fin (n + 1)) (k + 1) → ℤ)
+
+/-- **Translations of the configurations compose**: `τ_b* τ_a* = τ_{a + b}*`. -/
+theorem pullbackConfig_translate_translate [Fintype X] (a b : X)
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r k) :
+    pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) b) r k
+        (pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a) r k c) =
+      pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (a + b)) r k c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H q =>
+    rw [pullbackConfig_mk, pullbackConfig_mk, pullbackConfig_mk]
+    congr 1
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · ext d
+      simp only [pullbackRep_apply, pullback_translate, add_assoc, add_comm b a]
+    · ext d
+      simp only [pullbackRep_apply, pullback_translate, add_assoc,
+        add_comm b a]
+
+/-- The translation by `0` is the identity of the configurations. -/
+theorem pullbackConfig_translate_zero [Fintype X]
+    (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r k) :
+    pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) 0) r k c = c := by
+  induction c using QuotientAddGroup.induction_on with
+  | H q =>
+    rw [pullbackConfig_mk]
+    congr 1
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · ext d
+      simp only [pullbackRep_apply, pullback_translate, add_zero]
+    · ext d
+      simp only [pullbackRep_apply, pullback_translate, add_zero]
+
+end AbelianGauge
