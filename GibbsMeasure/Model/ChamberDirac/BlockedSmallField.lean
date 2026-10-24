@@ -22,8 +22,8 @@ spin projections of the penalty (`coe_weightedRowNorm_spinProjection_le`). For
 
 The phases of the means enter as arbitrary `U(1)`-valued functions within `δ` of the zero-field
 ones; FBM1's covariant phases (`φ_A` of the nested path means `τA`) satisfy this with
-`δ = O(e_k η ‖B‖_∞)`, which is not formalized here. The Hölder bound of Proposition 3.2 is not
-proved here.
+`δ = O(e_k η ‖B‖_∞)`, which is not formalized here. The Hölder bound of Proposition 3.2 is
+`Model/ChamberDirac/BlockedSmallHolder`.
 
 The norms are the row norms weighted by `exp ((ϑ/ℓ₁) d(x, x'))`, `d` the `ℓ¹` distance of the
 torus between the photon sites, of `Model/ChamberDirac/BlockedRowNorm`.
@@ -297,7 +297,8 @@ the link field `u` and the phases `φ₁'`, `φ_L` of the unit and `L`-block mea
 the zero-field ones (`1`, `φ₁`, `1`). If `C_V δ · C ℓ₁ ≤ 1/2`, the blocked operator `F'` built
 from them is invertible and its inverse has weighted row norm at most `2 C ℓ₁` (FBM1's
 `N_γ(F_y(B)⁻¹) ≤ 2 a' w_k(y)` in lattice units at mesh `1/ℓ₁`), with `C_V` depending only on
-the dimension, the spins, the weights, `ρ`, `L` and `b`. -/
+the dimension, the spins, the weights, `ρ`, `L` and `b`; the perturbation itself has
+`N(F' - F₀) ≤ C_V δ`. -/
 theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
@@ -333,7 +334,14 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
             torusDist x.1.1 x'.1.1))
           (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
             (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁻¹ : ℝ) ≤
-        2 * (C * ℓ₁) := by
+        2 * (C * ℓ₁) ∧
+        (weightedRowNorm (expWeight (ϑ / ℓ₁)
+          (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+            torusDist x.1.1 x'.1.1))
+          (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c -
+          blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)
+            (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c) : ℝ) ≤ CV * δ := by
   obtain ⟨ϑ, hϑ, C, hC, hrow⟩ := exists_weightedRowNorm_blockedChamberDirac_inv_le γ w ρ hn hγ
     hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
   obtain ⟨cb', -, hL2⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B)
@@ -482,7 +490,7 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
       push_cast
       linarith)
   rw [← hF'eq] at hU' hN'
-  refine ⟨hU', ?_⟩
+  refine ⟨hU', ?_, hV⟩
   rw [nonsing_inv_eq_ringInverse]
   calc (weightedRowNorm ω (Ring.inverse F') : ℝ) ≤ ((2 * (C * ℓ₁).toNNReal : ℝ≥0) : ℝ) :=
         NNReal.coe_le_coe.2 hN'
