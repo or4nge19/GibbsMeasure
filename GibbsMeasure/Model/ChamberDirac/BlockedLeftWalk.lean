@@ -24,7 +24,8 @@ FBM1 §4.1, the left parametrix `S'_{y,ω} = (h_n S_n)(-C_n h_{n-1} S_{n-1}) ⋯
   (`Parametrix.walkProdLeft`), and `N(F⁻¹) ≤ 2^(n+3) C ℓ₁`
   (`Matrix.isUnit_and_hasSum_walkProdLeft_of_weightedRowNorm`).
 
-The weakened left families and their symmetrization are not formalized here.
+The left polymer propagators, the weakened left family and the symmetrized family are in
+`Model/ChamberDirac/BlockedSymmetrized`.
 
 ## References
 

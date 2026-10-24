@@ -15,7 +15,8 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 along the scalars, as a continuous linear map for the `L²` operator norm
 (`Matrix.Norms.L2Operator`). It is traceless (`trace_tracelessPartCLM`), fixes
 the traceless matrices (`tracelessPartCLM_of_trace_eq_zero`), and vanishes exactly on the matrices
-trace-orthogonal to `𝔰𝔩(n, ℂ)` (`tracelessPartCLM_eq_zero_iff`).
+trace-orthogonal to `𝔰𝔩(n, ℂ)` (`tracelessPartCLM_eq_zero_iff`), and commutes with unitary
+conjugation (`tracelessPartCLM_unitary_conj`).
 -/
 
 @[expose] public section
@@ -82,5 +83,15 @@ theorem tracelessPartCLM_eq_zero_iff (g : Matrix n n ℂ) :
       rw [sub_mul, trace_sub, smul_mul_assoc, one_mul, trace_smul, hpH, smul_zero, sub_zero]
       exact h _ hpH
     exact trace_mul_conjTranspose_self_eq_zero_iff.1 h0
+
+/-- **The traceless part commutes with unitary conjugation**: `tr (v a v⋆) = tr a` and
+`v 1 v⋆ = 1`. -/
+theorem tracelessPartCLM_unitary_conj (v : unitary (Matrix n n ℂ)) (a : Matrix n n ℂ) :
+    tracelessPartCLM n ((v : Matrix n n ℂ) * a * star (v : Matrix n n ℂ)) =
+      (v : Matrix n n ℂ) * tracelessPartCLM n a * star (v : Matrix n n ℂ) := by
+  have htr : ((v : Matrix n n ℂ) * a * star (v : Matrix n n ℂ)).trace = a.trace := by
+    rw [trace_mul_comm, ← mul_assoc, Unitary.coe_star_mul_self, one_mul]
+  rw [tracelessPartCLM_apply, tracelessPartCLM_apply, htr, mul_sub, sub_mul, mul_smul_comm,
+    mul_one, smul_mul_assoc, Unitary.mul_star_self_of_mem v.2]
 
 end Matrix

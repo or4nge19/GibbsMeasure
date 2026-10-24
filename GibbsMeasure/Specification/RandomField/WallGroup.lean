@@ -26,7 +26,7 @@ and the wall groups to the group.
   `AffineSignedPerm.ofIsometry`, `ofIsometry_smul`, `ofIsometry_dirs_signs`.
 * `AffineSignedPerm.cellEquiv`, `cellEquiv_mul`: the action on the cubical cells of `ℤⁱ`, a left
   action; `AffineSignedPerm.fieldPull`, `fieldPull_mul`, `fieldPull_one`: the oriented pullback of
-  cochain fields, a right action.
+  cochain fields with values in any commutative ring, a right action.
 * `IsWallElement.inv`: the inverse of a wall element is a wall element.
 * `AffineSignedPerm.wallGroup n A W`: **the wall group of a cell structure as a subgroup**,
   `mem_wallGroup_iff`; `exists_mapsTo_cellEquiv_frameCell`: its elements carry open cells to open
@@ -217,12 +217,13 @@ theorem cellEquiv_one (k : ℕ) (c : CubicalCell (ι → ℤ) ι k) : cellEquiv 
   · simp [cellEquiv, cubicalCellEquiv_apply, Set.powersetCard.val_map]
 
 /-- **The oriented pullback of a cochain field** by `g`: `(g* F)(c) = ± F (g c)`. -/
-noncomputable def fieldPull (g : AffineSignedPerm ι) (k : ℕ)
-    (F : CubicalCell (ι → ℤ) ι k → ℝ) : CubicalCell (ι → ℤ) ι k → ℝ :=
-  pullback (R := ℝ) (isometry (dirs g) (signs g) (translationPart g)) (dirs g) (signs g)
+noncomputable def fieldPull {R : Type*} [CommRing R] (g : AffineSignedPerm ι) (k : ℕ)
+    (F : CubicalCell (ι → ℤ) ι k → R) : CubicalCell (ι → ℤ) ι k → R :=
+  pullback (R := R) (isometry (dirs g) (signs g) (translationPart g)) (dirs g) (signs g)
     (unitStep ι) k F
 
-theorem fieldPull_apply (g : AffineSignedPerm ι) (k : ℕ) (F : CubicalCell (ι → ℤ) ι k → ℝ)
+theorem fieldPull_apply {R : Type*} [CommRing R] (g : AffineSignedPerm ι) (k : ℕ)
+    (F : CubicalCell (ι → ℤ) ι k → R)
     (c : CubicalCell (ι → ℤ) ι k) :
     fieldPull g k F c =
       orientation (dirs g) (signs g) (c.dirs : Finset ι) * F (cellEquiv g k c) := by
@@ -230,7 +231,8 @@ theorem fieldPull_apply (g : AffineSignedPerm ι) (k : ℕ) (F : CubicalCell (ι
   rfl
 
 /-- **The field action is a right action**: `(g h)* = h* ∘ g*`. -/
-theorem fieldPull_mul (g h : AffineSignedPerm ι) (k : ℕ) (F : CubicalCell (ι → ℤ) ι k → ℝ) :
+theorem fieldPull_mul {R : Type*} [CommRing R] (g h : AffineSignedPerm ι) (k : ℕ)
+    (F : CubicalCell (ι → ℤ) ι k → R) :
     fieldPull (g * h) k F = fieldPull h k (fieldPull g k F) := by
   have hcomp : (⇑(isometry (dirs g) (signs g) (translationPart g)) ∘
       ⇑(isometry (dirs h) (signs h) (translationPart h))) =
@@ -242,13 +244,14 @@ theorem fieldPull_mul (g h : AffineSignedPerm ι) (k : ℕ) (F : CubicalCell (ι
     dirs_mul, signs_mul]
 
 @[simp]
-theorem fieldPull_one (k : ℕ) (F : CubicalCell (ι → ℤ) ι k → ℝ) : fieldPull 1 k F = F := by
+theorem fieldPull_one {R : Type*} [CommRing R] (k : ℕ) (F : CubicalCell (ι → ℤ) ι k → R) :
+    fieldPull 1 k F = F := by
   funext c
   rw [fieldPull_apply, cellEquiv_one, dirs_one, signs_one]
   rw [show (1 : ι → ℤˣ) = fun _ ↦ 1 from rfl, orientation_refl_one, one_mul]
 
 theorem continuous_fieldPull (g : AffineSignedPerm ι) (k : ℕ) :
-    Continuous (fieldPull g k) :=
+    Continuous (fieldPull (R := ℝ) g k) :=
   continuous_pullback _ _ _ k
 
 end AffineSignedPerm
