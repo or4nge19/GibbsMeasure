@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Probability.Moments.CovarianceBilin
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import GibbsMeasure.Mathlib.Probability.Moments.LogIntegralReadout
 
@@ -29,6 +30,12 @@ generality of any centred measure with second moments: there `μ` is Bałaban's 
 `dμ_{C^{(j)}}` of covariance `C^{(j)} = (C† Δ^{(j)} C)⁻¹` (T. Bałaban, CMP 109 (1987), (2.5),
 (1.5)), `𝒢 = 𝒢_P^{(j+1)}(W)`, `g = ∇𝒮_j`, `H = ∇²𝒮_j` at the critical point `V^{(j)}(W)` of
 CMP 109 (2.2)–(2.3), `q = h C̃^{(2)}` and `V = V_rem^{[1]}`.
+
+**The integrability premises** (the research note RS10 §6.2): a map of quadratic growth
+(`integrable_of_norm_le_mul_norm_sq`, (6.7)) and `V • C` for `V` of cubic growth
+(`integrable_smul_of_abs_le`, (6.8)–(6.10)) are integrable; for a centred Gaussian
+(`IsGaussian.memLp_id`) the response jet is then `responseJet_vertex_eq_of_isGaussian`.
+`integral_map_eq_of_intertwine` is the change of variables of RS10 (8.12).
 
 Searched (pin `d13f23b7`): Mathlib has `ProbabilityTheory.covarianceOperator` with
 `covarianceOperator_inner` and `LinearMap.trace_eq_sum_inner`, but not the trace form of the
@@ -147,5 +154,75 @@ theorem responseJet_vertex_eq [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ)
         ⟪g, ∫ z, q (C z) ∂μ⟫ + ⟪g, ∫ z, V z • C z ∂μ⟫ := by
   rw [MeasureTheory.responseJet]
   exact integral_vertex_add_covariance_eq hμ hc C g H hq hVC
+
+/-! ### The integrability premises (research note RS10 (6.7), (6.10)) -/
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- **A map of quadratic growth is integrable** against a measure with finite second moments
+(RS10 (6.7): `q = h C̃^{(2)}` is homogeneous quadratic). -/
+theorem integrable_of_norm_le_mul_norm_sq {G : Type*} [NormedAddCommGroup G]
+    (hμ : MemLp id 2 μ) {f : E → G} (hf : AEStronglyMeasurable f μ) {K : ℝ}
+    (hK : ∀ z, ‖f z‖ ≤ K * ‖z‖ ^ 2) : Integrable f μ := by
+  have h2 : Integrable (fun z : E ↦ ‖id z‖ ^ 2) μ := hμ.integrable_norm_pow (p := 2) (by norm_num)
+  exact (h2.const_mul K).mono' hf (ae_of_all _ fun z ↦ by simpa using hK z)
+
+/-- **A vertex of cubic growth paired with a linear map is integrable** against a finite measure
+with finite fourth moments (RS10 (6.8)–(6.10): `|V₁(B)| ≤ K₁ ‖B‖ + K₃ ‖B‖³`, the cubic part
+coming from the cubic action coefficient). -/
+theorem integrable_smul_of_abs_le [IsFiniteMeasure μ] (hμ : MemLp id 4 μ) {V : E → ℝ}
+    (hV : AEStronglyMeasurable V μ) {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (C : E →L[ℝ] F') {K₁ K₃ : ℝ} (hK : ∀ z, |V z| ≤ K₁ * ‖z‖ + K₃ * ‖z‖ ^ 3) :
+    Integrable (fun z ↦ V z • C z) μ := by
+  have h2 : Integrable (fun z : E ↦ ‖id z‖ ^ 2) μ :=
+    (hμ.mono_exponent (p := 2) (by norm_num)).integrable_norm_pow (p := 2) (by norm_num)
+  have h4 : Integrable (fun z : E ↦ ‖id z‖ ^ 4) μ := hμ.integrable_norm_pow (p := 4) (by norm_num)
+  refine ((h2.const_mul (‖C‖ * K₁)).add (h4.const_mul (‖C‖ * K₃))).mono'
+    (hV.smul (C.continuous.comp_aestronglyMeasurable aestronglyMeasurable_id))
+    (ae_of_all _ fun z ↦ ?_)
+  have hpos : 0 ≤ K₁ * ‖z‖ + K₃ * ‖z‖ ^ 3 := (abs_nonneg _).trans (hK z)
+  simp only [id, norm_smul, Real.norm_eq_abs]
+  calc |V z| * ‖C z‖ ≤ (K₁ * ‖z‖ + K₃ * ‖z‖ ^ 3) * (‖C‖ * ‖z‖) :=
+        mul_le_mul (hK z) (C.le_opNorm z) (norm_nonneg _) hpos
+    _ = ‖C‖ * K₁ * ‖z‖ ^ 2 + ‖C‖ * K₃ * ‖z‖ ^ 4 := by ring
+
+/-- **The Gaussian response jet of a second-order vertex** (RS10 §6.2): for a centred Gaussian
+measure (finite moments of every order, `IsGaussian.memLp_id`), a continuous `q` of quadratic
+growth and a measurable `V` of cubic growth, the integrability premises of
+`ProbabilityTheory.responseJet_vertex_eq` hold, and the response jet is
+`½ Tr (H 𝒢) - ⟪g, w₁⟫ + ⟪g, w₂⟫`. -/
+theorem responseJet_vertex_eq_of_isGaussian [IsGaussian μ] (hc : ∫ z, z ∂μ = 0)
+    (C : E →L[ℝ] F) (g : F) (H : F →L[ℝ] F) {q : F → F} (hqc : Continuous q) {K : ℝ}
+    (hqK : ∀ w, ‖q w‖ ≤ K * ‖w‖ ^ 2) {V : E → ℝ} (hV : AEStronglyMeasurable V μ) {K₁ K₃ : ℝ}
+    (hVK : ∀ z, |V z| ≤ K₁ * ‖z‖ + K₃ * ‖z‖ ^ 3) :
+    MeasureTheory.responseJet μ (fun z ↦ ⟪g, C z⟫) (fun z ↦ 2⁻¹ * ⟪H (C z), C z⟫ - ⟪g, q (C z)⟫) V =
+      2⁻¹ * LinearMap.trace ℝ F
+          (H ∘L (C ∘L covarianceOperator μ ∘L ContinuousLinearMap.adjoint C)).toLinearMap -
+        ⟪g, ∫ z, q (C z) ∂μ⟫ + ⟪g, ∫ z, V z • C z ∂μ⟫ := by
+  have h2 := IsGaussian.memLp_two_id (μ := μ)
+  have hq : Integrable (fun z ↦ q (C z)) μ :=
+    integrable_of_norm_le_mul_norm_sq h2 (hqc.comp C.continuous).aestronglyMeasurable
+      (K := max K 0 * ‖C‖ ^ 2) fun z ↦ by
+        calc ‖q (C z)‖ ≤ K * ‖C z‖ ^ 2 := hqK _
+          _ ≤ max K 0 * ‖C z‖ ^ 2 :=
+              mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
+          _ ≤ max K 0 * (‖C‖ * ‖z‖) ^ 2 := mul_le_mul_of_nonneg_left
+              (pow_le_pow_left₀ (norm_nonneg _) (C.le_opNorm z) 2) (le_max_right _ _)
+          _ = max K 0 * ‖C‖ ^ 2 * ‖z‖ ^ 2 := by ring
+  exact responseJet_vertex_eq h2 hc C g H hq
+    (integrable_smul_of_abs_le (IsGaussian.memLp_id μ 4 (by norm_num)) hV C hVK)
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- **Covariance of an expectation under an intertwined change of variables** (RS10 (8.12)): if
+`f'(r B) = R (f B)`, then `∫ f' d(r_* μ) = R ∫ f dμ`; with `(r_u)_* μ_W = μ_{W^u}` this is the
+gauge covariance `w_i(W^u) = R_u w_i(W)` of the two gradient vectors. -/
+theorem integral_map_eq_of_intertwine {E' G G' : Type*} [MeasurableSpace E']
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [NormedAddCommGroup G']
+    [NormedSpace ℝ G'] [CompleteSpace G'] {r : E → E'} (hr : AEMeasurable r μ) {f : E → G}
+    {f' : E' → G'} (R : G →L[ℝ] G') (hf : Integrable f μ)
+    (hf' : AEStronglyMeasurable f' (μ.map r)) (hff : ∀ B, f' (r B) = R (f B)) :
+    ∫ B', f' B' ∂(μ.map r) = R (∫ B, f B ∂μ) := by
+  rw [integral_map hr hf']
+  simp_rw [hff]
+  exact R.integral_comp_comm hf
 
 end ProbabilityTheory

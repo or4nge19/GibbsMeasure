@@ -786,9 +786,9 @@ theorem blockMajorant_deriv_deriv_terminalCoarseMaps_le
       |>.hasDerivAt
   open scoped Matrix.Norms.Elementwise in
   erw [(hasDerivAt_deriv_terminalCoarseMaps h1R h1Q h1Q' h2R h2Q h2Q' h12Q hH₁₂ hF).deriv]
-  have hHB := blockMajorant_terminalFieldDeriv_le π π' hE0 hEd hnbr hEn hε hC hb0 hb1 hS hH hFB
+  have hHB := blockMajorant_terminalFieldDeriv_le π π' π hE0 hEd hnbr hEn hε hC hb0 hb1 hS hH hFB
     hQ'B
-  have hHB' := blockMajorant_terminalFieldDeriv_le π π' hE0 hEd hnbr hEn hε' hC hb0 hb1 hS hH
+  have hHB' := blockMajorant_terminalFieldDeriv_le π π' π hE0 hEd hnbr hEn hε' hC hb0 hb1 hS hH
     hFB' hQ'B'
   have hHBB' := blockMajorant_deriv_terminalFieldMapsDeriv_le π π' h2R h2Q h2Q' h12F h12Q' hF hE0
     hEd hnbr hEn hε hε' hC hb0 hb1 hS hH hFB hFB' hQ'B hQ'B'

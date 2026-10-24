@@ -307,7 +307,8 @@ theorem norm_pow_le_prod_layerCopy (hr : 0 < r) (hm : m + 2 = (2 * M + 2) * H)
         foldLayer (fun l ↦ Λ (fun κ ↦ 𝔊 (Function.update κ a (Fin.cast hN.symm i))) l) := by
     intro 𝔊 i
     funext j l
-    simp only [GibbsMeasure.layerCopy, Function.update_self, Function.update_idem, hθ,
+    simp only [GibbsMeasure.layerCopy, GibbsMeasure.layerMove, Function.update_self,
+      Function.update_idem, hθ,
       slabFoldPattern, foldLayer, Fin.val_cast]
     split_ifs
     · exact hΛ _ l

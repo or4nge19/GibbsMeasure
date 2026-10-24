@@ -17,7 +17,7 @@ Landau form `𝒜 = ∂*∂ + ∂ R ∂* + a' Q*Q`, `a' = a ℓ^{d-4}`, has
   `γ ‖b‖² ≤ ℓ^{d-4} ⟨b, Q 𝒜⁻¹ Q* b⟩` (`landauPropagatorConst_mul_le`),
 
 with `γ = landauPropagatorConst ι a = (d π² / ((2/π)^{2d} (2/π)²) + a)⁻¹` independent of `ℓ` and
-`N`; for odd `L` the same holds for the `k`-step form on `(ℤ/L^k N)^ι`, uniformly in `k`
+`N`; for every `L ≥ 1` the same holds for the `k`-step form on `(ℤ/L^k N)^ι`, uniformly in `k`
 (`landauPropagatorConst_mul_le_iter`). In the units of the coarse lattice
 (`Q^η = η Q`, `G^η = η² 𝒜⁻¹`, `(Q^η)* = η^{1-d} Qᵀ`, `η = ℓ⁻¹`) the right side is
 `⟨b, Q^η G^η (Q^η)* b⟩`, so this is the lower bound `Q G Q* ≥ γ` of (1.100)–(1.101), uniform in
@@ -465,11 +465,11 @@ theorem landauPropagatorConst_mul_le {a : ℝ} (ha : 0 < a) (b : LatticeLink (ι
   linarith
 
 /-- **The `k`-step block-averaged Landau propagator is uniformly bounded below** (T. Bałaban,
-CMP 95 (1984), 17, (1.99)–(1.101), at `U = 1`, `k` steps of odd side `L`): on `(ℤ/L^k N)^ι` with
+CMP 95 (1984), 17, (1.99)–(1.101), at `U = 1`, `k` steps of side `L`): on `(ℤ/L^k N)^ι` with
 the `k`-step straight-line average `Q_k` and block mean,
 `γ ‖b‖² ≤ L^{k(d-4)} ⟨b, Q_k 𝒜⁻¹ Q_k* b⟩`, `𝒜 = ∂*∂ + ∂ R ∂* + a L^{k(d-4)} Q_k*Q_k`,
 `γ = landauPropagatorConst ι a` independent of `k` and `N`. -/
-theorem landauPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (hL : Odd L) (k : ℕ) {a : ℝ}
+theorem landauPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a : ℝ}
     (ha : 0 < a) (b : LatticeLink (ι → ZMod N) ι → ℝ) :
     landauPropagatorConst ι a * (b ⬝ᵥ b) ≤
       ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι / ((L ^ k : ℕ) : ℝ) ^ 4 *
@@ -484,11 +484,11 @@ theorem landauPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (hL : Odd L) (k :
   have hQ : LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusLineAverage (ι := ι) (L ^ k) N).comp
         (linkTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
-    congrArg _ (LinearMap.ext fun A ↦ iterLineAverage_eq_torusLineAverage hL k A)
+    congrArg _ (LinearMap.ext fun A ↦ iterLineAverage_eq_torusLineAverage_pow k A)
   have hQ' : LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusSiteAverage (ι := ι) (L ^ k) N).comp
         (siteTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
-    congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage hL k χ)
+    congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ)
   rw [hQ, hQ']
   have key : ∀ (M : ℕ) [NeZero M] (h : M = L ^ k * N),
       landauPropagatorConst ι a * (b ⬝ᵥ b) ≤
