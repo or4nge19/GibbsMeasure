@@ -145,6 +145,16 @@ theorem sum_coarsePenaltyCoeff_smul (b c y : ℝ) :
   push_cast
   module
 
+/-- **`𝓑_{k,0}`**: at `y = 0` the spin involution drops out,
+`𝓑_{k,0} = b⁻¹ (1 - P_L) + (b + b_L)⁻¹ P_L`. -/
+theorem coarsePenaltyInverse_zero (S P : Matrix ι ι ℂ) (b c : ℝ) :
+    coarsePenaltyInverse S P b c 0 = (b : ℂ)⁻¹ • (1 - P) + ((b + c : ℝ) : ℂ)⁻¹ • P := by
+  simp only [coarsePenaltyInverse, coarsePenaltyCoeff, penaltyPiece, Fintype.sum_prod_type,
+    Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, neg_zero, ofReal_zero, zero_mul,
+    add_zero, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul, one_smul]
+  push_cast
+  module
+
 theorem penaltyPiece_one_spec (hS : S.IsHermitian) (hSS : S * S = 1) (hP : P.IsHermitian)
     (hPP : P * P = P) (hSP : S * P = P * S) :
     ∀ x y, penaltyPiece S 1 P x * penaltyPiece S 1 P y =

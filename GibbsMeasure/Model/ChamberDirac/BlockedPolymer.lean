@@ -17,11 +17,12 @@ setting of the walk expansion of `Model/ChamberDirac/BlockedParametrix`, with th
 propagators** `S(Z) = ∑_{X_ω = Z} (h F_k⁻¹ h)_{ω₀} (⁅h, F⁆ F_k⁻¹ h)_{ω₁} ⋯`
 (`Matrix.polymerKernel`) satisfy, for `r ≥ 1` with `2^(n+3) C_C C ℓ₁ r^{K_c} ≤ s`,
 
-  `N(S(Z)) ≤ 2^(n+3) r^{K_c} C ℓ₁ r^{-#Z}`,  `∑_Z S(Z) = F⁻¹`
+  `N(S(Z)) ≤ 2^(n+3) r^{K_c} C ℓ₁ r^{-#Z}`,  `∑_Z S(Z) = F⁻¹`,  `N(S(s)) ≤ 2^(n+3) r^{K_c} C ℓ₁`
 
-(`exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le`): FBM1
-(polymer-propagator-bound) with `r = e^{κ'}`, `K_c = 27`, and (polymer-propagator-sum). The decay
-is in the number `#Z` of cubes, which bounds FBM1's `d_M(Z) + 1`.
+for the weakened family `S(s) = ∑_Z s^Z S(Z)` with `|s_□| ≤ r` (`Parametrix.weakenedSum`)
+(`exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le`): FBM1 (polymer-propagator-bound)
+with `r = e^{κ'}`, `K_c = 27`, (polymer-propagator-sum), and (weakened-propagator-bound) with
+`r = M^{α₀}`. The decay is in the number `#Z` of cubes, which bounds FBM1's `d_M(Z) + 1`.
 
 **Locality.** For any local inverses and operator, a nonzero entry `S(Z)(a, b)` has `h_k(a) ≠ 0`
 and `h_{k'}(b) ≠ 0` for corners with `X'_k, X'_{k'} ⊆ Z`
@@ -32,7 +33,8 @@ field and the phases only on the enlarged cubes `W_k`, `X'_k ⊆ Z`
 (`localBlockedChamberDirac_congr`), and so do the defect commutators `⁅h_k, F⁆`
 (`lie_cutoffMatrix_blockedChamberDirac_congr`).
 
-The left and symmetrized families of FBM1 are not formalized here.
+The left and symmetrized families are in `Model/ChamberDirac/BlockedSymmetrized`; the Hölder
+bound of the weakened family is in `Model/ChamberDirac/BlockedWalkHolder`.
 
 ## References
 
@@ -121,7 +123,22 @@ theorem exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le (hn : 1 ≤ 
                 (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c) *
                 cutoffMatrix sc k) Z =
         Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
-            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) := by
+            (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) ∧
+      ∀ t : κ' → ℂ, (∀ a, ‖t a‖ ≤ r) → (weightedRowNorm (expWeight (ϑ / ℓ₁)
+          (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+            torusDist x.1.1 x'.1.1))
+          (weakenedSum (polymerKernel (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
+              X' (ω.2 0) ∪ walkSupport X' ω.2) 1
+            (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
+              (fun v ↦ β v.1) (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁'
+                φ₁ φL c) * cutoffMatrix sc k)
+            (fun k ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
+              blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
+                (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
+              Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
+                (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c) *
+                cutoffMatrix sc k)) t) : ℝ) ≤
+          2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
     hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
@@ -169,7 +186,10 @@ theorem exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le (hn : 1 ≤ 
     rw [← NNReal.coe_lt_coe, NNReal.coe_mul, NNReal.coe_pow, Real.coe_toNNReal _ (by linarith),
       Real.coe_toNNReal _ hq0, NNReal.coe_one]
     linarith
-  refine ⟨fun Z ↦ ?_, ?_⟩
+  have hr' : 1 ≤ r.toNNReal := by
+    rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (by linarith)]
+    exact hr
+  refine ⟨fun Z ↦ ?_, ?_, fun t ht ↦ ?_⟩
   · have hN := weightedRowNorm_polymerKernel_le hω0 hωm hsupp 1 _ _ hP1 hT'
       (p := r.toNNReal) (by rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (by linarith)]; exact hr)
       hpq Z
@@ -185,6 +205,18 @@ theorem exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le (hn : 1 ≤ 
       _ = 2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) := by ring
   · rw [sum_polymerKernel hω0 hωm _ 1 _ _ hP1 hT' hq1]
     simpa only [Matrix.one_mul] using hsum.tsum_eq
+  · have hN := weightedRowNorm_weakenedSum_polymerKernel_le hω0 hωm hsupp 1 _ _ hP1 hT' hr' hpq
+      (s := t) fun a ↦ by
+        rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal _ (by linarith)]
+        exact ht a
+    refine (NNReal.coe_le_coe.2 hN).trans ?_
+    rw [NNReal.coe_div, NNReal.coe_mul, NNReal.coe_sub hpq.le, NNReal.coe_pow, NNReal.coe_mul,
+      NNReal.coe_pow, Real.coe_toNNReal _ (by linarith), Real.coe_toNNReal _ (by positivity),
+      Real.coe_toNNReal _ hq0, NNReal.coe_one, div_le_iff₀ (by linarith only [hρq])]
+    calc r ^ Kc * (2 ^ (n + 1) * (2 * (C * ℓ₁))) =
+          2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) * (1 / 2) := by ring
+      _ ≤ 2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) * (1 - r ^ Kc * q) :=
+          mul_le_mul_of_nonneg_left (by linarith only [hρq]) (by positivity)
 
 /-! ### Locality of the polymer propagators -/
 
