@@ -51,7 +51,8 @@ the polydisc `ball 0 r ^ ι` under `x ↦ (exp (i x_i))_i`, Haar measure is the 
 measure with a density `0 < ρ < ∞` a.e., and the exponential has a measurable left inverse
 there. -/
 theorem eventually_exists_pi_density {ι : Type*} [Fintype ι]
-    (μ : Measure (specialUnitaryGroup n ℂ)) [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure]
+    (μ : Measure (specialUnitaryGroup n ℂ)) [IsFiniteMeasure μ] [μ.IsMulLeftInvariant]
+    [μ.IsOpenPosMeasure]
     (ν : Measure (tracelessSelfAdjoint n)) [ν.IsAddHaarMeasure] :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∃ (ρ : (ι → tracelessSelfAdjoint n) → ℝ≥0∞)
       (lg : (ι → specialUnitaryGroup n ℂ) → ι → tracelessSelfAdjoint n), Measurable ρ ∧
