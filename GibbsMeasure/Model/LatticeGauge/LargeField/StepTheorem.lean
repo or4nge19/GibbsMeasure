@@ -301,7 +301,7 @@ theorem SmallFieldStepOnDomains.smallFieldDensity {L : ℕ} [NeZero L] {𝒰 : C
   refine ⟨c, fun U hU ↦ ?_⟩
   refine withDensity_congr_ae ?_
   filter_upwards [hc, hU] with Φ hΦ hUΦ
-  exact rnDeriv_eq_ofReal_exp_of_log_eq (hΦ (U Φ) hUΦ).1
+  exact rnDeriv_eq_ofReal_exp_of_log_eq (hΦ (U Φ) hUΦ)
 
 end SmallField
 
