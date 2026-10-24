@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Reflection
+public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Lattice isometries between cubical lattices
@@ -17,7 +18,8 @@ equivalence cubical along a bijection of directions `σ : ι ≃ ι'` and signs 
 `φ* = pullback φ σ s e' k` is a linear equivalence of cochains (`pullbackEquiv`) commuting with
 the coboundary (`coboundary_pullback`, `coboundary_pullbackEquiv_symm`) and preserving the pairing
 (`sum_pullback_mul_pullback`). A lattice reflection is a lattice isometry of a lattice to itself
-(`LatticeReflection.toLatticeIsometry`).
+(`LatticeReflection.toLatticeIsometry`), and its pullback preserves the counting norm
+`∑' c, u c ^ 2` on an infinite lattice (`LatticeReflection.tsum_pullback_sq`).
 
 ## Main definitions
 
@@ -221,6 +223,18 @@ theorem toLatticeIsometry_sign : θ.toLatticeIsometry.sign = θ.sign :=
 theorem toLatticeIsometry_cellMap {k : ℕ} (c : CubicalCell X ι k) :
     θ.toLatticeIsometry.cellMap c = θ.cellMap c :=
   rfl
+
+/-- **The pullback by a lattice reflection preserves the counting norm** `∑' c, u c ^ 2`, on any
+lattice: `θ* u = orientation • u ∘ θ` with `orientation² = 1`, and `θ` permutes the cells. -/
+theorem tsum_pullback_sq [LinearOrder ι] {R : Type*} [CommRing R]
+    [TopologicalSpace R] {k : ℕ} (u : CubicalCell X ι k → R) :
+    ∑' c, pullback θ.toFun θ.dirs θ.sign e k u c ^ 2 = ∑' c, u c ^ 2 := by
+  simp only [θ.pullback_eq, mul_pow]
+  have ho : ∀ c : CubicalCell X ι k,
+      orientation (R := R) θ.dirs θ.sign (c.dirs : Finset ι) ^ 2 = 1 :=
+    fun c ↦ by rw [sq, orientation_mul_orientation]
+  simp only [ho, one_mul]
+  exact (Function.Involutive.toPerm _ θ.cellMap_cellMap).tsum_eq (fun c ↦ u c ^ 2)
 
 end LatticeReflection
 
