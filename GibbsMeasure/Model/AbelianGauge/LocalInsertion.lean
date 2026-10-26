@@ -51,9 +51,10 @@ abbrev CellData := (CubicalCell X (Fin (n + 1)) 1 → AddCircle r) ×
 def cellData (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) : CellData n X r :=
   (phase _ r 1 c, fieldStrength _ r 1 c)
 
-theorem measurable_cellData [Fintype X] :
-    Measurable (cellData (p := p) (r := r)) :=
-  measurable_phase.prodMk measurable_fieldStrength
+theorem measurable_cellData [Finite X] :
+    Measurable (cellData (p := p) (r := r)) := by
+  have := Fintype.ofFinite X
+  exact measurable_phase.prodMk measurable_fieldStrength
 
 /-- Two cell data agree on the links `R₁` and the plaquettes `R₂`. -/
 def AgreeOn (R₁ : Set (CubicalCell X (Fin (n + 1)) 1))
@@ -86,10 +87,11 @@ theorem orientation_translate (R : Type*) [CommRing R] (a : X) (I : Finset (Fin 
     ite_eq_right fun h ↦ absurd h.1 (not_lt.2 h.2.le)
 
 /-- **The cell data of the translated configuration** are the translated cell data. -/
-theorem cellData_pullbackConfig_translate [Fintype X] (a : X)
+theorem cellData_pullbackConfig_translate [Finite X] (a : X)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     cellData (pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a) r 1 c) =
       shiftData a (cellData c) := by
+  have := Fintype.ofFinite X
   refine Prod.ext (funext fun b ↦ ?_) (funext fun σ ↦ ?_)
   · simp only [cellData, shiftData, phase_pullbackConfig, orientation_translate, one_smul,
       cellMap_translate]
@@ -110,9 +112,10 @@ theorem measurable_reflData (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1
   · exact measurable_const.mul ((measurable_pi_apply _).comp measurable_snd)
 
 /-- **The cell data of the reflected configuration** are the reflected cell data. -/
-theorem cellData_reflect [Fintype X] (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1))
+theorem cellData_reflect [Finite X] (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1))
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     cellData (reflect θ r 1 c) = reflData θ (cellData c) := by
+  have := Fintype.ofFinite X
   refine Prod.ext (funext fun b ↦ ?_) (funext fun σ ↦ ?_)
   · simp only [cellData, reflData, phase_reflect]
   · simp only [cellData, reflData, fieldStrength_reflect, θ.pullback_eq]

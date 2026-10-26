@@ -303,13 +303,14 @@ theorem pullback_reflect_translate_reflect {R : Type*} [CommRing R]
 
 /-- **Reflection conjugates the translation of the configurations** to the reflected
 translation: `θ* τ_{p v}* θ* = τ_{p (R v)}*`. -/
-theorem reflect_pullbackConfig_translate_reflect [Fintype X]
+theorem reflect_pullbackConfig_translate_reflect [Finite X]
     (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1)) (v : Fin (n + 1) → ℤ)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r k) :
     reflect θ r k (pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (p v))
         r k (reflect θ r k c)) =
       pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1))
         (p (θ.signedPerm • v))) r k c := by
+  have := Fintype.ofFinite X
   induction c using QuotientAddGroup.induction_on with
   | H q =>
     rw [reflect_mk, pullbackConfig_mk, reflect_mk, pullbackConfig_mk]
@@ -319,11 +320,12 @@ theorem reflect_pullbackConfig_translate_reflect [Fintype X]
     · exact pullback_reflect_translate_reflect θ v (q.2 : CubicalCell X (Fin (n + 1)) (k + 1) → ℤ)
 
 /-- **Translations of the configurations compose**: `τ_b* τ_a* = τ_{a + b}*`. -/
-theorem pullbackConfig_translate_translate [Fintype X] (a b : X)
+theorem pullbackConfig_translate_translate [Finite X] (a b : X)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r k) :
     pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) b) r k
         (pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) a) r k c) =
       pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) (a + b)) r k c := by
+  have := Fintype.ofFinite X
   induction c using QuotientAddGroup.induction_on with
   | H q =>
     rw [pullbackConfig_mk, pullbackConfig_mk, pullbackConfig_mk]
@@ -336,9 +338,10 @@ theorem pullbackConfig_translate_translate [Fintype X] (a b : X)
         add_comm b a]
 
 /-- The translation by `0` is the identity of the configurations. -/
-theorem pullbackConfig_translate_zero [Fintype X]
+theorem pullbackConfig_translate_zero [Finite X]
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r k) :
     pullbackConfig (LatticeIsometry.translate (fun μ ↦ p (Pi.single μ 1)) 0) r k c = c := by
+  have := Fintype.ofFinite X
   induction c using QuotientAddGroup.induction_on with
   | H q =>
     rw [pullbackConfig_mk]

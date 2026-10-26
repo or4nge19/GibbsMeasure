@@ -109,16 +109,18 @@ theorem map_siteRelabel_map_siteRelabel (P Q : X × SignedPerm (Fin (n + 1)) ≃
     map (siteRelabel P) (map (siteRelabel Q) x) = map (siteRelabel (Q.trans P)) x := by
   rw [← AlgHom.comp_apply, map_comp_map, siteRelabel_comp]
 
-omit [DecidableEq X] [DecidableEq s] [Fintype s] in
-theorem shiftFun_shiftFun (a b : X) (G : ConfigEven s p r) :
+omit [Fintype X] [DecidableEq X] [DecidableEq s] [Fintype s] in
+theorem shiftFun_shiftFun [Finite X] (a b : X) (G : ConfigEven s p r) :
     shiftFun a (shiftFun b G) = shiftFun (a + b) G := by
+  have := Fintype.ofFinite X
   funext c
   refine Subtype.ext ?_
   simp only [shiftFun, map_siteRelabel_map_siteRelabel, siteShift_trans,
     AbelianGauge.pullbackConfig_translate_translate, add_comm b a]
 
-omit [DecidableEq X] [DecidableEq s] [Fintype s] in
-theorem shiftFun_zero (G : ConfigEven s p r) : shiftFun 0 G = G := by
+omit [Fintype X] [DecidableEq X] [DecidableEq s] [Fintype s] in
+theorem shiftFun_zero [Finite X] (G : ConfigEven s p r) : shiftFun 0 G = G := by
+  have := Fintype.ofFinite X
   funext c
   refine Subtype.ext ?_
   simp only [shiftFun, siteShift_zero, siteRelabel_refl, ExteriorAlgebra.map_id,

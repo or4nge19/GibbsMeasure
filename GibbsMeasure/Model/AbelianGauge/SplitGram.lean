@@ -104,7 +104,11 @@ theorem grassmannReflection_apply_zero (hθ : Function.Involutive θ) (J : Matri
     Pi.smul_apply, smul_eq_mul, reflImage]
   rw [← Equiv.sum_comp toLex]
   simp only [ofLex_toLex, Fintype.sum_prod_type, Fin.sum_univ_two]
-  simp [fieldPsi, fieldPsiBar, Finset.sum_apply, Pi.single_apply]
+  simp only [fieldPsi, fieldPsiBar, Pi.single_apply, Fin.isValue, RCLike.star_def, ↓reduceIte,
+    Pi.neg_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_neg, one_ne_zero,
+    EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, and_true, and_false, mul_ite, mul_one, mul_zero,
+    Finset.sum_neg_distrib, neg_inj, zero_ne_one, Finset.sum_const_zero, zero_add,
+    neg_zero]
   have key (y : X × SignedPerm (Fin (n + 1))) (x2 : s) :
       (∑ x3, if a = (θ y, x3) then J x2 x3 else 0) = if y = θ a.1 then J x2 a.2 else 0 := by
     by_cases hy : y = θ a.1
@@ -133,7 +137,11 @@ theorem grassmannReflection_apply_one (hθ : Function.Involutive θ) (J : Matrix
     Pi.smul_apply, smul_eq_mul, reflImage]
   rw [← Equiv.sum_comp toLex]
   simp only [ofLex_toLex, Fintype.sum_prod_type, Fin.sum_univ_two]
-  simp [fieldPsi, fieldPsiBar, Finset.sum_apply, Pi.single_apply]
+  simp only [fieldPsi, fieldPsiBar, Pi.single_apply, Fin.isValue, RCLike.star_def, ↓reduceIte,
+    Pi.neg_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_neg, one_ne_zero,
+    EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, and_true, and_false, mul_ite, mul_one, mul_zero,
+    Finset.sum_neg_distrib, neg_inj, Finset.sum_const_zero, add_zero,
+    neg_zero]
   have key (y : X × SignedPerm (Fin (n + 1))) (x2 : s) :
       (∑ x3, if a = (θ y, x3) then J x3 x2 else 0) = if y = θ a.1 then J a.2 x2 else 0 := by
     by_cases hy : y = θ a.1

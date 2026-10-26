@@ -671,22 +671,26 @@ theorem map_upperEmb_map_upperProj
   rw [← AlgHom.comp_apply, map_comp_map]
   exact map_eq_self_of_mem_supportAlg _ (fun v hv ↦ C.upperEmb_upperProj hv) hx
 
+omit [DecidableEq s] in
 theorem map_gaugeSubst_mem_supportAlg (g : X × SignedPerm (Fin (n + 1)) → Circle)
     {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
     (hx : x ∈ supportAlg ℂ C.upperComps) :
-    map (gaugeSubst g) x ∈ supportAlg ℂ C.upperComps :=
-  map_mem_supportAlg _ (fun v hv ↦ pairMap_mem_supportSpan _ _ (fun j hj k hk ↦ by
+    map (gaugeSubst g) x ∈ supportAlg ℂ C.upperComps := by
+  classical
+  exact map_mem_supportAlg _ (fun v hv ↦ pairMap_mem_supportSpan _ _ (fun j hj k hk ↦ by
     by_cases hkj : k = j
     · exact hkj ▸ hj
     · exfalso
       rcases hk with hk | hk <;> exact hk (by simp [Matrix.diagonal, hkj])) hv) hx
 
+omit [DecidableEq s] in
 /-- **An insertion supported on the upper chamber sites is an upper insertion**: `U` of the
 projection of its gauge transform. -/
 theorem upperIns_map_upperProj
     {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
     (hx : x ∈ supportAlg ℂ C.upperComps) :
     C.upperIns (map C.upperProj (map (gaugeSubst C.gauge) x)) = x := by
+  classical
   rw [upperIns, C.map_upperEmb_map_upperProj (C.map_gaugeSubst_mem_supportAlg _ hx)]
   have h := map_gaugeSubst_map_gaugeSubst_inv (s := s) C.gauge⁻¹ x
   rwa [inv_inv] at h
@@ -694,13 +698,15 @@ theorem upperIns_map_upperProj
 omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s]
   [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
 /-- **Coefficients after a linear substitution**: measurable and bounded if those before are. -/
-theorem measurable_bounded_repr_map {I J α : Type*} [Fintype I] [LinearOrder I] [Fintype J]
+theorem measurable_bounded_repr_map {I J α : Type*} [Finite I] [LinearOrder I] [Finite J]
     [LinearOrder J] [MeasurableSpace α] (f : (I → ℂ) →ₗ[ℂ] (J → ℂ))
     {Φ : α → ExteriorAlgebra ℂ (I → ℂ)}
     (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ I).ExteriorAlgebra.repr (Φ q) S) {K : ℝ}
     (hb : ∀ q S, ‖(Pi.basisFun ℂ I).ExteriorAlgebra.repr (Φ q) S‖ ≤ K) :
     (∀ T, Measurable fun q ↦ (Pi.basisFun ℂ J).ExteriorAlgebra.repr (map f (Φ q)) T) ∧
       ∃ K', ∀ q T, ‖(Pi.basisFun ℂ J).ExteriorAlgebra.repr (map f (Φ q)) T‖ ≤ K' := by
+  have := Fintype.ofFinite I
+  have := Fintype.ofFinite J
   have hF : ∀ x : ExteriorAlgebra ℂ (I → ℂ), map f x = ∑ S,
       id ((Pi.basisFun ℂ I).ExteriorAlgebra.repr x S) •
         map f ((Pi.basisFun ℂ I).ExteriorAlgebra S) := fun x ↦ map_eq_sum_repr_smul f x

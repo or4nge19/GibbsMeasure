@@ -280,21 +280,22 @@ open LatticeGauge AbelianGauge
 
 section Local
 
-open Classical
-
 variable {n : ℕ} {Γ : AddSubgroup (Fin (n + 1) → ℤ)} [Fintype ((Fin (n + 1) → ℤ) ⧸ Γ)]
   {τ σ : Fin (n + 1)} {m : ℕ} (hdvd : ∀ γ ∈ Γ, (2 * m : ℤ) ∣ γ τ - γ σ)
   {s : Type*} [Fintype s]
   [LinearOrder ((((Fin (n + 1) → ℤ) ⧸ Γ) × SignedPerm (Fin (n + 1))) × s)] {r : ℝ}
 
+variable (s r) in
+open Classical in
 /-- **An insertion local in the open diagonal slab `j`**: its cells and its chamber sites are in
 the slab. -/
 def SlabLocal (h j : ℕ) (G : ConfigEven s (QuotientAddGroup.mk' Γ) r) : Prop :=
   IsLocalIns (diagSlabCells hdvd h j) (diagSlabCells hdvd h j) (diagSlabSites hdvd h j) G
 
+open Classical in
 theorem SlabLocal.shiftAut (hτσ : τ ≠ σ) {g j : ℕ} {G : ConfigEven s (QuotientAddGroup.mk' Γ) r}
-    (hG : SlabLocal hdvd (2 * g) j G) (k : ℕ) :
-    SlabLocal hdvd (2 * g) (j + k)
+    (hG : SlabLocal hdvd s r (2 * g) j G) (k : ℕ) :
+    SlabLocal hdvd s r (2 * g) (j + k)
       (shiftAut (k • QuotientAddGroup.mk' Γ (diagStep (τ := τ) (σ := σ) g)) G) := by
   have ha : k • QuotientAddGroup.mk' Γ (diagStep (τ := τ) (σ := σ) g) =
       (((k • diagStep (τ := τ) (σ := σ) g : Fin (n + 1) → ℤ)) : (Fin (n + 1) → ℤ) ⧸ Γ) :=
