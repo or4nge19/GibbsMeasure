@@ -32,7 +32,8 @@ and with it the projection estimate of [CV1, Proposition 4.2] with no image-sum 
   eq:rgcov-exponential-image-sum]**): `∑_w e^{-γ d(A, B + N w)} ≤ 64 e^{-γ d₁}` for `γ ≥ 0`,
   `γ (N - 2L) ≥ 6`.
 * `SiteSupport`: the site support of the native index types of a torus — photon sites, links
-  (`{x, x + e_μ}`, diameter `1`) and chamber indices `((x, g), α)` (`{x}`) — and `indexDist`, the
+  (`{x, x + e_μ}`, diameter `1`), chamber indices `((x, g), α)` (`{x}`) and unit-lattice spinor
+  indices `(z, α)` (`{z}`) — and `indexDist`, the
   sup-norm distance of the supports. `IsPrimitiveKernel O C γ`: `‖O(t, t')‖ ≤ C e^{-γ d(t, t')}`
   on the native matrices; a parameter family is primitive when each of its members is.
 * `OddCover.torusTreeLength_image_siteProj_le`, `OddCover.size_image_siteProj_le`
@@ -421,6 +422,10 @@ instance [AddMonoidWithOne R] : SiteSupport (LatticeGauge.LatticeLink (ι → R)
 instance {s : Type*} : SiteSupport (((ι → R) × SignedPerm ι) × s) (ι → R) :=
   ⟨fun a ↦ {a.1.1}⟩
 
+/-- A unit-lattice spinor index `(z, α)` sits at its unit site `z`. -/
+instance {s : Type*} : SiteSupport ((ι → R) × s) (ι → R) :=
+  ⟨fun a ↦ {a.1}⟩
+
 theorem siteSupport_link [AddMonoidWithOne R] (l : LatticeGauge.LatticeLink (ι → R) ι) :
     siteSupport l = {l.site, l.site + Pi.single l.dir 1} :=
   rfl
@@ -428,6 +433,10 @@ theorem siteSupport_link [AddMonoidWithOne R] (l : LatticeGauge.LatticeLink (ι 
 omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
 theorem siteSupport_chamber {s : Type*} (a : ((ι → R) × SignedPerm ι) × s) :
     siteSupport a = {a.1.1} :=
+  rfl
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+theorem siteSupport_spinor {s : Type*} (a : (ι → R) × s) : siteSupport a = {a.1} :=
   rfl
 
 variable {n : ℕ}
