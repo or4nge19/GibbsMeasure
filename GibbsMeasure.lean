@@ -1432,3 +1432,6 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.MatrixLowerBound
 public import GibbsMeasure.Model.ChamberDirac.CellInverse
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineGlobalGauge
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.TerminalBackground
+public import GibbsMeasure.Mathlib.Analysis.Fourier.SampledDecay
+public import GibbsMeasure.Mathlib.Analysis.PSeries.LatticeScaled
+public import GibbsMeasure.Model.AbelianGauge.ProbeTransform
