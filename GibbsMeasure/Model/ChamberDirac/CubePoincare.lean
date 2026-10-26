@@ -13,10 +13,11 @@ public import GibbsMeasure.Model.ChamberDirac.FreeCoercivity
 
 Over a quotient `p : ℤ^(n+1) →+ X` of photon sites, the **cube of side `ℓ` at `k₀`** is the
 image of the box `Fin ℓ ^ (n + 1)` under `x ↦ k₀ + p x` (`photonCube`). This file owns the
-cubes and FBM1's chamber Poincaré inequality on them at zero field: for chamber fields `f`, with
-`P_E f` the mean over `E × O` (spin by spin),
+cubes and FBM1's chamber Poincaré inequality on them, for a link field `u` trivial on the bonds
+of the box (in particular at zero field): for chamber fields `f`, with `P_E f` the mean over
+`E × O` (spin by spin),
 
-  `‖f - P_E f‖²_E ≤ C_P ℓ² (f, 𝓛₀ f)_E`,  `C_P = 1/(8 c_*) + 1/λ_int`,
+  `‖f - P_E f‖²_E ≤ C_P ℓ² (f, 𝓛_u f)_E`,  `C_P = 1/(8 c_*) + 1/λ_int`,
 
 `c_* = min(w_{n+1}, λ_int) / (6 (n + 1))`, in lattice units and counting measure, whenever the box
 embeds (`Function.Injective (photonCubeSite p k₀ ℓ)`).
@@ -26,9 +27,9 @@ embeds (`Function.Injective (photonCubeSite p k₀ ℓ)`).
 * `photonCubeSite_update`: the bond `x → x + e_μ` of the box maps to the link `k → k + p e_μ`.
 * `injective_photonCubeSite`: the box embeds when no nonzero vector of `ker p` has all its
   coordinates in `(-ℓ, ℓ)`.
-* `sum_norm_sub_mean_sq_le_photonCube`: the photon Poincaré inequality on an embedded cube at
-  zero field, `‖ξ - ⟨ξ⟩_E‖²_E ≤ (ℓ² / 8) ‖∇₀ ξ‖²_E`, the differences along the links in `E`. It
-  is the box inequality with the constant `ℓ² / 8`
+* `sum_norm_sub_mean_sq_le_photonCube`: the photon Poincaré inequality on an embedded cube for
+  a link field trivial on the bonds of the box, `‖ξ - ⟨ξ⟩_E‖²_E ≤ (ℓ² / 8) ‖∇_u ξ‖²_E`, the
+  differences along the links in `E`. It is the box inequality with the constant `ℓ² / 8`
   (`sum_norm_sub_mean_sq_le_div_eight_mul_boxEnergy`): the bonds of the box are links in `E`,
   and the other links in `E` only enlarge the right side.
 * `sum_norm_sub_mean_sq_le_mul_sq_mul_chamberEnergyOn_photonCube`: FBM1 (chamber-poincare), from
@@ -48,7 +49,7 @@ does not depend on the tori of `Model/AbelianGauge`.
 
 @[expose] public section
 
-open Finset Function
+open Finset Function CubicalCell
 
 namespace AffineSignedPerm
 
@@ -96,19 +97,22 @@ theorem injective_photonCubeSite (k₀ : X) {ℓ : ℕ}
 
 variable [DecidableEq X] [Fintype X] {s : Type*} [Fintype s]
 
-/-- **The photon Poincaré inequality on a cube at zero field** (FBM1 Prop 2.4, proof): on an
-embedded cube `E` of side `ℓ`, `‖ξ - ⟨ξ⟩_E‖²_E ≤ (ℓ² / 8) ‖∇₀ ξ‖²_E`, `⟨ξ⟩_E` the mean over `E`
-spin by spin and the differences along the links with both ends in `E`. -/
-theorem sum_norm_sub_mean_sq_le_photonCube (k₀ : X) {ℓ : ℕ} [NeZero ℓ]
-    (hinj : Injective (photonCubeSite p k₀ ℓ)) (ξ : X × s → ℂ) :
+/-- **The photon Poincaré inequality on a cube with a link field trivial on its bonds** (FBM1
+Prop 2.4, proof): on an embedded cube `E` of side `ℓ`, for a link field `u` equal to `1` on the
+bonds of the box, `‖ξ - ⟨ξ⟩_E‖²_E ≤ (ℓ² / 8) ‖∇_u ξ‖²_E`, `⟨ξ⟩_E` the mean over `E` spin by spin
+and the differences along the links with both ends in `E`. At zero field `u = 1`. -/
+theorem sum_norm_sub_mean_sq_le_photonCube (u : CubicalCell X (Fin (n + 1)) 1 → Circle) (k₀ : X)
+    {ℓ : ℕ} [NeZero ℓ] (hinj : Injective (photonCubeSite p k₀ ℓ))
+    (hu : ∀ (x : Fin (n + 1) → Fin ℓ) (μ : Fin (n + 1)), (x μ : ℕ) + 1 < ℓ →
+      u (linkEquiv (photonCubeSite p k₀ ℓ x, μ)) = 1) (ξ : X × s → ℂ) :
     ∑ k ∈ photonCube p k₀ ℓ, ∑ α, ‖ξ (k, α) - ((photonCube p k₀ ℓ).card : ℂ)⁻¹ *
         ∑ k' ∈ photonCube p k₀ ℓ, ξ (k', α)‖ ^ 2 ≤
       ℓ ^ 2 / 8 * ∑ l with l.1 ∈ photonCube p k₀ ℓ ∧
         l.1 + p (Pi.single l.2 1) ∈ photonCube p k₀ ℓ,
-          ∑ α, ‖photonDiff p (fun _ ↦ 1) ξ l α‖ ^ 2 := by
+          ∑ α, ‖photonDiff p u ξ l α‖ ^ 2 := by
   set c : ℝ := (Fintype.card (Fin (n + 1) → Fin ℓ) : ℝ) with hc
   set F : s → (Fin (n + 1) → Fin ℓ) → ℂ := fun α x ↦ ξ (photonCubeSite p k₀ ℓ x, α) with hF
-  set H : X × Fin (n + 1) → ℝ := fun l ↦ ∑ α, ‖photonDiff p (fun _ ↦ 1) ξ l α‖ ^ 2 with hH
+  set H : X × Fin (n + 1) → ℝ := fun l ↦ ∑ α, ‖photonDiff p u ξ l α‖ ^ 2 with hH
   have hE : photonCube p k₀ ℓ = univ.image (photonCubeSite p k₀ ℓ) := rfl
   have hφ : ∀ x ∈ (univ : Finset (Fin (n + 1) → Fin ℓ)), ∀ y ∈ univ,
       photonCubeSite p k₀ ℓ x = photonCubeSite p k₀ ℓ y → x = y :=
@@ -126,12 +130,12 @@ theorem sum_norm_sub_mean_sq_le_photonCube (k₀ : X) {ℓ : ℕ} [NeZero ℓ]
     rw [Complex.real_smul, Complex.ofReal_inv]
   -- the energy of the box is that of the photon differences along its bonds
   have hbond : ∀ α μ, boxEnergy μ (F α) = ∑ x, if (x μ : ℕ) + 1 < ℓ then
-      ‖photonDiff p (fun _ ↦ 1) ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0 := by
+      ‖photonDiff p u ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0 := by
     intro α μ
     refine sum_congr rfl fun x _ ↦ ?_
     by_cases hx : (x μ : ℕ) + 1 < ℓ
     · simp only [hx, dite_true, ite_true, hF, photonCubeSite_update p k₀ x μ hx, photonDiff,
-        Circle.coe_one, one_mul]
+        hu x μ hx, Circle.coe_one, one_mul]
     · simp only [hx, dite_false, ite_false]
   set C : (Fin (n + 1) → Fin ℓ) × Fin (n + 1) → Prop := fun q ↦ (q.1 q.2 : ℕ) + 1 < ℓ with hC
   set ψ : (Fin (n + 1) → Fin ℓ) × Fin (n + 1) → X × Fin (n + 1) :=
@@ -140,13 +144,13 @@ theorem sum_norm_sub_mean_sq_le_photonCube (k₀ : X) {ℓ : ℕ} [NeZero ℓ]
     simp only [hbond]
     rw [sum_filter, Fintype.sum_prod_type]
     calc ∑ α, ∑ μ, ∑ x, (if (x μ : ℕ) + 1 < ℓ then
-          ‖photonDiff p (fun _ ↦ 1) ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0)
+          ‖photonDiff p u ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0)
         = ∑ μ, ∑ x, ∑ α, (if (x μ : ℕ) + 1 < ℓ then
-          ‖photonDiff p (fun _ ↦ 1) ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0) := by
+          ‖photonDiff p u ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0) := by
           rw [sum_comm]
           exact sum_congr rfl fun μ _ ↦ sum_comm
       _ = ∑ x, ∑ μ, ∑ α, (if (x μ : ℕ) + 1 < ℓ then
-          ‖photonDiff p (fun _ ↦ 1) ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0) := sum_comm
+          ‖photonDiff p u ξ (photonCubeSite p k₀ ℓ x, μ) α‖ ^ 2 else 0) := sum_comm
       _ = _ := by
           refine sum_congr rfl fun x _ ↦ sum_congr rfl fun μ _ ↦ ?_
           by_cases hx : (x μ : ℕ) + 1 < ℓ
@@ -178,25 +182,29 @@ theorem sum_norm_sub_mean_sq_le_photonCube (k₀ : X) {ℓ : ℕ} [NeZero ℓ]
 
 variable [DecidableEq s] {w : Fin (n + 2) → ℝ}
 
-/-- **FBM1 Proposition 2.4, (chamber-poincare)**: on an embedded cube `E` of side `ℓ`, at zero
-field, `‖f - P_E f‖²_E ≤ C_P ℓ² (f, 𝓛₀ f)_E` with `C_P = 1/(8 c_*) + 1/λ_int` and
+/-- **FBM1 Proposition 2.4, (chamber-poincare)**: on an embedded cube `E` of side `ℓ`, for a link
+field `u` equal to `1` on the bonds of the box (at zero field `u = 1`),
+`‖f - P_E f‖²_E ≤ C_P ℓ² (f, 𝓛_u f)_E` with `C_P = 1/(8 c_*) + 1/λ_int` and
 `c_* = min(w_{n+1}, λ_int) / (6 (n + 1))`, `P_E f` the mean over `E × O` (spin by spin). -/
 theorem sum_norm_sub_mean_sq_le_mul_sq_mul_chamberEnergyOn_photonCube (hw0 : ∀ i, 0 < w i)
-    (k₀ : X) {ℓ : ℕ} [NeZero ℓ] (hinj : Injective (photonCubeSite p k₀ ℓ))
+    (u : CubicalCell X (Fin (n + 1)) 1 → Circle) (k₀ : X) {ℓ : ℕ} [NeZero ℓ]
+    (hinj : Injective (photonCubeSite p k₀ ℓ))
+    (hu : ∀ (x : Fin (n + 1) → Fin ℓ) (μ : Fin (n + 1)), (x μ : ℕ) + 1 < ℓ →
+      u (linkEquiv (photonCubeSite p k₀ ℓ x, μ)) = 1)
     (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) :
     ∑ k ∈ photonCube p k₀ ℓ, ∑ g, ∑ α, ‖f ((k, g), α) - ((photonCube p k₀ ℓ).card : ℂ)⁻¹ *
         ∑ k' ∈ photonCube p k₀ ℓ, clusterMean f (k', α)‖ ^ 2 ≤
       (1 / (8 * (min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1)))) +
-        (internalGap w)⁻¹) * ℓ ^ 2 * chamberEnergyOn p (fun _ ↦ 1) w (photonCube p k₀ ℓ) f := by
+        (internalGap w)⁻¹) * ℓ ^ 2 * chamberEnergyOn p u w (photonCube p k₀ ℓ) f := by
   have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
   set cs := min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))
   have hcs : 0 < cs := div_pos (lt_min (hw0 _) hlam) (by positivity)
   set E := photonCube p k₀ ℓ
-  set En := chamberEnergyOn p (fun _ ↦ 1) w E f
-  have h := sum_norm_sub_mean_sq_le_chamberEnergyOn p (fun _ ↦ 1) hw0 E
-    (by positivity : (0 : ℝ) ≤ ℓ ^ 2 / 8) (sum_norm_sub_mean_sq_le_photonCube p k₀ hinj) f
+  set En := chamberEnergyOn p u w E f
+  have h := sum_norm_sub_mean_sq_le_chamberEnergyOn p u hw0 E
+    (by positivity : (0 : ℝ) ≤ ℓ ^ 2 / 8) (sum_norm_sub_mean_sq_le_photonCube p u k₀ hinj hu) f
   have hEn : 0 ≤ En := by
-    have h1 := internalGap_mul_sum_norm_clusterRemainder_le_chamberEnergyOn p (fun _ ↦ 1)
+    have h1 := internalGap_mul_sum_norm_clusterRemainder_le_chamberEnergyOn p u
       (fun i ↦ (hw0 i).le) E f
     have h0 : 0 ≤ ∑ k ∈ E, ∑ g, ∑ α, ‖clusterRemainder f ((k, g), α)‖ ^ 2 :=
       sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by positivity

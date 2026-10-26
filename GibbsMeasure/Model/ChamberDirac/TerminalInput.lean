@@ -249,14 +249,15 @@ theorem blockedChamberDirac_const_eq_terminalFineMaps {X B₁ : Type*} [AddCommG
 the unit-block maps is invertible, and for every distance `d_Y` of the unit blocks with
 `ℓ₁ d_Y(β₁ x, β₁ x') ≤ d(x, x') + D'` the propagator and the blocked field decay:
 `|S|(y, y') ≤ 2^(n+3) C ℓ₁ e^{ϑ D'/ℓ₁} e^{-ϑ d_Y(y, y')}` and
-`|H|(y, y') ≤ b' 2^(n+3) C ℓ₁ e^{ϑ D'/ℓ₁} e^{-ϑ d_Y(y, y')}`. -/
+`|H|(y, y') ≤ b' 2^(n+3) C ℓ₁ e^{ϑ D'/ℓ₁} e^{-ϑ d_Y(y, y')}`.
+All constants are chosen before the block index types, uniformly over the torus sizes. -/
 theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] [Fintype B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -304,9 +305,10 @@ theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
         b' * (2 ^ (n + 3) * (C * ℓ₁) * Real.exp (ϑ / ℓ₁ * D')) * Real.exp (-(ϑ * dY y y'))) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hwalk⟩ :=
     exists_isUnit_and_hasSum_walkProd_blockedChamberDirac γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
-      (s := s) (B := B) (B₁ := B₁)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ
-    b' hb'κ hb'b m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall dY D' hd ↦ ?_⟩
+      (s := s)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
+    hΓ hΓΓ b' hb'κ hb'b m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall dY D' hd ↦
+    ?_⟩
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hb'0 : 0 ≤ b' := (div_nonneg hκ.le hℓ₁0.le).trans hb'κ
   have hc : ∀ a : Bool × Bool, ‖(b' : ℂ)‖ ^ 2 ≤ b / ℓ₁ * ((b' : ℂ)).re := fun _ ↦ by
