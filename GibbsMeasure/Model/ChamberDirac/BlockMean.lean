@@ -131,6 +131,35 @@ theorem blockMean_apply (a b : V × s) :
       (starRingEnd ℂ (φ a.1) * φ b.1) * ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ else 0 := by
   rw [blockMean, blockMeanUnits_apply, coe_toUnits_inv, coe_toUnits]
 
+/-- Transposing the complex block projection inverts its phases, for any partition. -/
+theorem transpose_blockMeanUnits (ψ : V → ℂˣ) :
+    (blockMeanUnits (s := s) β ψ)ᵀ = blockMeanUnits β (fun v ↦ (ψ v)⁻¹) := by
+  ext a b
+  simp only [transpose_apply, blockMeanUnits_apply, inv_inv]
+  by_cases h : β a.1 = β b.1 ∧ a.2 = b.2
+  · rw [ite_eq_left ⟨h.1.symm, h.2.symm⟩, ite_eq_left h, h.1]
+    ring
+  · rw [ite_eq_right h, ite_eq_right (fun h' ↦ h ⟨h'.1.symm, h'.2.symm⟩)]
+
+/-- Changing the averaging frame by a unit on each block leaves the fine projection unchanged. -/
+theorem blockMeanUnits_mul_comp (ψ : V → ℂˣ) (χ : B → ℂˣ) :
+    blockMeanUnits (s := s) β (fun v ↦ ψ v * χ (β v)) = blockMeanUnits β ψ := by
+  ext a b
+  simp only [blockMeanUnits_apply]
+  split_ifs with h
+  · rw [h.1]
+    congr 1
+    simp only [Units.val_inv_eq_inv_val, Units.val_mul]
+    field_simp
+  · rfl
+
+/-- Blockwise circle phases cancel from the fine projection. -/
+theorem blockMean_mul_comp (χ : B → Circle) :
+    blockMean (s := s) β (fun v ↦ φ v * χ (β v)) = blockMean β φ := by
+  simpa only [blockMean, map_mul] using
+    blockMeanUnits_mul_comp (s := s) β (fun v ↦ Circle.toUnits (φ v))
+      (fun e ↦ Circle.toUnits (χ e))
+
 @[simp]
 theorem blockMeanUnits_one_apply (a b : V × s) :
     blockMeanUnits (s := s) β 1 a b =
@@ -445,6 +474,31 @@ omit [Fintype V] [Fintype s] [DecidableEq V] in
 theorem blockLift_apply (a : V × s) (b : B × s) :
     blockLift (s := s) β φ a b = if β a.1 = b.1 ∧ a.2 = b.2 then starRingEnd ℂ (φ a.1) else 0 := by
   rw [blockLift, blockLiftUnits_apply, coe_toUnits_inv]
+
+omit [DecidableEq V] in
+/-- A blockwise change of frame multiplies the average on the coarse side. -/
+theorem blockAverageUnits_mul_comp [Fintype B]
+    (ψ : V → ℂˣ) (χ : B → ℂˣ) :
+    blockAverageUnits (s := s) β (fun v ↦ ψ v * χ (β v)) =
+      diagonal (fun e : B × s ↦ (χ e.1 : ℂ)) * blockAverageUnits β ψ := by
+  ext a b
+  rw [diagonal_mul, blockAverageUnits_apply, blockAverageUnits_apply]
+  split_ifs with h
+  · simp only [Units.val_mul, h.1]
+    ring
+  · simp
+
+omit [Fintype V] [DecidableEq V] in
+/-- The reverse average transforms by the inverse coarse frame. -/
+theorem blockLiftUnits_mul_comp [Fintype B]
+    (ψ : V → ℂˣ) (χ : B → ℂˣ) :
+    blockLiftUnits (s := s) β (fun v ↦ ψ v * χ (β v)) =
+      blockLiftUnits β ψ * diagonal (fun e : B × s ↦ (((χ e.1)⁻¹ : ℂˣ) : ℂ)) := by
+  ext a b
+  rw [mul_diagonal, blockLiftUnits_apply, blockLiftUnits_apply]
+  split_ifs with h
+  · simp only [_root_.mul_inv_rev, Units.val_mul, h.1, mul_comm]
+  · simp
 
 omit [DecidableEq V] in
 /-- **`Q Q♯ = 1`** (FBM1 (block-algebra)) on the blocks met by the partition, for complex

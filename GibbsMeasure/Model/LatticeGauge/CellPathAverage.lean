@@ -564,11 +564,8 @@ theorem contourFamily_nonempty (m : ι → ℤ) : (contourFamily m).Nonempty :=
 omit [NeZero n] in
 /-- The words of a contour family have `∑ |m μ|` steps. -/
 theorem length_of_mem_contourFamily {m : ι → ℤ} {w : List (ι × Bool)}
-    (hw : w ∈ contourFamily m) : w.length = ∑ μ, (m μ).natAbs := by
-  obtain ⟨o, ho, ho', rfl⟩ := mem_contourFamily.1 hw
-  have hp : o.Perm (univ : Finset ι).toList :=
-    (List.perm_ext_iff_of_nodup ho (nodup_toList _)).2 fun μ ↦ by simp [ho' μ]
-  rw [length_axialWord, (hp.map _).sum_eq, sum_map_toList]
+    (hw : w ∈ contourFamily m) : w.length = ∑ μ, (m μ).natAbs :=
+  LatticeGauge.length_of_mem_contourFamily hw
 
 omit [DecidableEq ι] in
 /-- The offset of a site of the cell of `c` from the corner is less than `ℓ(c)`; the site has the

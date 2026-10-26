@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.ChamberDirac.TerminalInsertion
+public import GibbsMeasure.Model.ChamberDirac.TerminalEnlarged
 public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
 public import GibbsMeasure.Model.ChamberDirac.BlockMean
 
@@ -42,12 +42,46 @@ by units `e^{r d}` is a diagonal factor (`AffineSignedPerm.blockAverageUnits_mul
 `|d| ≤ δ` on the blocks of `P_B` (zero elsewhere) their block majorants are at most
 `c δ [y = y' ∈ P_B]` (`AffineSignedPerm.blockMajorant_blockAverageUnits_mul_diagonal_le`,
 `AffineSignedPerm.blockMajorant_diagonal_mul_blockLiftUnits_le`), which is [TP1]'s `(9/4) ε`
-for `c ≤ 3/2`, `δ ≤ (3/2) ε`.
+for `c ≤ 3/2`, `δ ≤ (3/2) ε`; for diagonal weights at most one the same bounds hold in the block
+majorant norm (`AffineSignedPerm.blockMajorantNorm_blockAverageUnits_le`,
+`AffineSignedPerm.blockMajorantNorm_blockLiftUnits_le`,
+`AffineSignedPerm.blockMajorantNorm_blockAverageUnits_mul_diagonal_le`,
+`AffineSignedPerm.blockMajorantNorm_neg_diagonal_mul_blockLiftUnits_le`).
+
+**Assembly at a complex connection.** Along the curve
+`u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))` with photon bonds joining equal or
+neighbouring unit blocks, charges `|c| ≤ ε` on the bonds over `P_B`, `|z e^{u c}| ≤ θ` on the
+charged bonds, photon hop row sums `≤ h` with `θ h ≤ 8`, phases `|ψ e^{u d}|^{±1} ≤ e^{3𝔦/2}` with
+`𝔦 ≤ 1/4` (so at most `3/2`, `ChamberDirac.exp_three_mul_div_two_le`) and `|d| ≤ (3/2) ε` on the
+blocks of `P_B`:
+
+* `ChamberDirac.blockMajorant_terminalFineMapsDeriv_chamberDiracC_le`:
+  `|F_B|(z, z') ≤ ε (15 [z = z'] + 8 [z ~ z'])` on `P_B × P_B`;
+  `ChamberDirac.blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le`: `‖F_B‖_w ≤ 146 ε`
+  for at most six neighbours and `w ≤ e` across a neighbour;
+* `ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_chamberDiracC_le` ([TP1] Proposition 7.1,
+  (interacting-coarse-first), first line): given the terminal inputs `|S|, |H| ≤ C E` at the
+  point, `|∂_B D|(y, y') ≤ 226 C² ε ∑_{z ∈ P_B} E(y, z) E(z, y')`;
+  `ChamberDirac.weightedSchurNorm_deriv_terminalCoarseMaps_chamberDiracC_le`: for
+  `E = e^{-g dY}` and `∑_{y'} e^{-(g/2) dY(y, y')} ≤ κ`, `‖∂_B D‖_{g/2} ≤ 226 C² κ² ε` and
+  `∑ |∂_B D| ≤ 226 C² κ² ε |P_B|` (the second and third lines, `C_K = 226 𝒮²` for
+  `κ ≤ (24/γ^F)³`);
+* `ChamberDirac.isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le`
+  ([TP1] (interacting-enlarged-inverse)): from `‖S(0)‖_w ≤ 𝒮` and `146 ε 𝒮 ≤ 1/2`, the fine
+  operator is invertible with `‖S(T)‖_w ≤ 2 𝒮` for every `T ∈ [0, 1]`;
+* `ChamberDirac.blockMajorantNorm_deriv_terminalCoarseMaps_chamberDiracC_le` ([TP1]
+  (interacting-enlarged-derivative)): where `‖S‖_w ≤ 2 𝒮`, `‖∂_B D‖_w ≤ C_K' ε` and
+  `∑ |∂_B D| ≤ C_K' ε |P_B|`, `C_K' = 1328 𝒮²`;
+* `ChamberDirac.blockMajorantNorm_terminalCoarseMaps_chamberDiracC_sub_le` ([TP1] §7.2, the
+  segment): the same two bounds for `D(T) - D(0)` from the data at `u = 0`.
+
+The terminal inputs `|S|, |H| ≤ C E` and `‖S(0)‖_w ≤ 𝒮` ([TP1] (interacting-terminal-input)) and
+the lattice geometry (neighbours, hop sums, the size of the links on the segment) are hypotheses.
 
 ## References
 
 * [TP1] *Terminal measure and pressure* (`QED3/Submanuscripts/Terminal measure and pressure
-  (TP1)/TPM1.tex`), §7.1, proof of Proposition 7.1.
+  (TP1)/TPM1.tex`), §7.1, Proposition 7.1 and its proof; §7.2.
 -/
 
 @[expose] public section
@@ -55,6 +89,7 @@ for `c ≤ 3/2`, `δ ≤ (3/2) ε`.
 noncomputable section
 
 open Finset Matrix CubicalCell
+open scoped NNReal
 
 /-! ### The fine operator derivative from its pieces -/
 
@@ -526,6 +561,738 @@ theorem blockMajorant_diagonal_mul_blockLiftUnits_le [Fintype B] (ψ : V → ℂ
           ring
         · simp [hy]
 
+omit [DecidableEq V] in
+/-- The block majorant norm of the block average with phases of modulus at most `c`, for
+diagonal weights at most one, is at most `c`. -/
+theorem blockMajorantNorm_blockAverageUnits_le [Fintype B] {ω : B → B → ℝ≥0}
+    (hωd : ∀ y, ω y y ≤ 1) (ψ : V → ℂˣ) {c : ℝ} (hc : 0 ≤ c) (hψ : ∀ v, ‖(ψ v : ℂ)‖ ≤ c) :
+    (blockMajorantNorm ω Prod.fst (fun b : V × s ↦ β b.1) (blockAverageUnits (s := s) β ψ) :
+      ℝ) ≤ c :=
+  blockMajorantNorm_le_of_diag hωd hc (blockMajorant_blockAverageUnits_le β ψ hc hψ)
+
+omit [DecidableEq V] in
+/-- The block majorant norm of the reverse average with inverse phases of modulus at most `c`,
+for diagonal weights at most one, is at most `c`. -/
+theorem blockMajorantNorm_blockLiftUnits_le [Fintype B] {ω : B → B → ℝ≥0}
+    (hωd : ∀ y, ω y y ≤ 1) (ψ : V → ℂˣ) {c : ℝ} (hc : 0 ≤ c)
+    (hψ : ∀ v, ‖(((ψ v)⁻¹ : ℂˣ) : ℂ)‖ ≤ c) :
+    (blockMajorantNorm ω (fun a : V × s ↦ β a.1) Prod.fst (blockLiftUnits (s := s) β ψ) : ℝ) ≤
+      c :=
+  blockMajorantNorm_le_of_diag hωd hc (blockMajorant_blockLiftUnits_le β ψ hc hψ)
+
+/-- The block majorant norm of the derivative `Q diag(d)` of the block average, for phases of
+modulus at most `c`, `|d| ≤ δ` on the blocks of `P` and diagonal weights at most one, is at most
+`c δ`. -/
+theorem blockMajorantNorm_blockAverageUnits_mul_diagonal_le [Fintype B] {ω : B → B → ℝ≥0}
+    (hωd : ∀ y, ω y y ≤ 1) (ψ : V → ℂˣ) (d : V → ℂ) {c δ : ℝ} (hc : 0 ≤ c) (hδ : 0 ≤ δ)
+    (hψ : ∀ v, ‖(ψ v : ℂ)‖ ≤ c) {P : Finset B}
+    (hd : ∀ v, ‖d v‖ ≤ δ * (if β v ∈ P then 1 else 0)) :
+    (blockMajorantNorm ω Prod.fst (fun b : V × s ↦ β b.1)
+      (blockAverageUnits (s := s) β ψ * diagonal fun b : V × s ↦ d b.1) : ℝ) ≤ c * δ :=
+  blockMajorantNorm_le_of_diag hωd (mul_nonneg hc hδ) fun y y' ↦
+    (blockMajorant_blockAverageUnits_mul_diagonal_le β ψ d hc hδ hψ hd y y').trans
+      (mul_le_mul_of_nonneg_left (by split_ifs <;> simp_all) (mul_nonneg hc hδ))
+
+/-- The block majorant norm of the derivative `-diag(d) Q'` of the reverse average, for inverse
+phases of modulus at most `c`, `|d| ≤ δ` on the blocks of `P` and diagonal weights at most one, is
+at most `c δ`. -/
+theorem blockMajorantNorm_neg_diagonal_mul_blockLiftUnits_le [Fintype B] {ω : B → B → ℝ≥0}
+    (hωd : ∀ y, ω y y ≤ 1) (ψ : V → ℂˣ) (d : V → ℂ) {c δ : ℝ} (hc : 0 ≤ c) (hδ : 0 ≤ δ)
+    (hψ : ∀ v, ‖(((ψ v)⁻¹ : ℂˣ) : ℂ)‖ ≤ c) {P : Finset B}
+    (hd : ∀ v, ‖d v‖ ≤ δ * (if β v ∈ P then 1 else 0)) :
+    (blockMajorantNorm ω (fun a : V × s ↦ β a.1) Prod.fst
+      (-((diagonal fun a : V × s ↦ d a.1) * blockLiftUnits (s := s) β ψ)) : ℝ) ≤ c * δ := by
+  rw [blockMajorantNorm_neg]
+  exact blockMajorantNorm_le_of_diag hωd (mul_nonneg hc hδ) fun y y' ↦
+    (blockMajorant_diagonal_mul_blockLiftUnits_le β ψ d hc hδ hψ hd y y').trans
+      (mul_le_mul_of_nonneg_left (by split_ifs <;> simp_all) (mul_nonneg hc hδ))
+
 end AffineSignedPerm
+
+/-! ### The terminal coarse operator along a complex connection -/
+
+namespace ChamberDirac
+
+/-- **The complex-connection phase factor** ([TP1] (interacting-phase-bounds)): for
+`𝔦(A) ≤ 1/4`, `e^{3 𝔦(A)/2} ≤ 3/2`. -/
+theorem exp_three_mul_div_two_le {𝔦 : ℝ} (h : 𝔦 ≤ 1 / 4) : Real.exp (3 * 𝔦 / 2) ≤ 3 / 2 := by
+  refine (Real.exp_le_exp.2 (show 3 * 𝔦 / 2 ≤ 3 / 8 by linarith)).trans ?_
+  have hb := Real.exp_bound' (x := 3 / 8) (by norm_num) (by norm_num) (n := 3) (by norm_num)
+  norm_num [Finset.sum_range_succ, Nat.factorial] at hb
+  linarith
+
+open AffineSignedPerm
+
+/-- **[TP1] proof of Proposition 7.1, the local insertion at a complex connection**: along the
+curve `u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))` of the chamber Dirac matrix and the
+unit-block maps, at `t`, with charges `|c| ≤ ε` on the photon bonds over `P` (`hcP`, `hcε`), the
+photon bond joining equal or neighbouring unit blocks (`hnbr`), `|z e^{tc}| ≤ θ` on the charged
+bonds, photon hop row sums `≤ h` with `θ h ≤ 8`, phases `|ψ e^{td}|^{±1} ≤ e^{3𝔦/2}` with
+`𝔦 ≤ 1/4`, and phase derivatives `|d| ≤ (3/2) ε` on the blocks of `P`, the derivative
+`F_B = R_B + b (Q'_B Q + Q' Q_B)` of the fine operator has
+`|F_B|(z, z') ≤ ε (15 [z = z'] + 8 [z ~ z'])` on `P × P`. -/
+theorem blockMajorant_terminalFineMapsDeriv_chamberDiracC_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} (t : ℂ) {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hz : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ)
+    (hψ : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    (y y' : B₁) :
+    blockMajorant (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) (fun a ↦ β₁ a.1.1)
+      (terminalFineMapsDeriv b
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+        (chamberDiracDerivC p γ w ρ (fun l ↦ z l * Complex.exp (t * c l)) c)
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) *
+          diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1)
+        (-((diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1) *
+          blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))))
+        y y' ≤
+      ε * ((if y = y' then 15 else 0) + (if nbr y y' then 8 else 0)) *
+        (if y ∈ P ∧ y' ∈ P then 1 else 0) := by
+  have h32 := exp_three_mul_div_two_le h𝔦
+  have hψ32 : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ 3 / 2 := fun v ↦ (hψ v).trans h32
+  have hψ32' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ 3 / 2 := fun v ↦ (hψ' v).trans h32
+  refine blockMajorant_terminalFineMapsDeriv_le (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦
+    β₁ a.1.1) Prod.fst hb0 hb1 hε (fun z' z'' ↦ ?_) (fun y z' ↦ ?_) (fun z' y ↦ ?_)
+    (fun y z' ↦ ?_) (fun z' y ↦ ?_) y y'
+  · refine (blockMajorant_chamberDiracDerivC_le p γ w ρ β₁ hnbr hε hθ hh hcP hcε hz hhop
+      z' z'').trans ?_
+    have hind : (0 : ℝ) ≤ if (z' = z'' ∨ nbr z' z'') ∧ z' ∈ P ∧ z'' ∈ P then 1 else 0 := by
+      split_ifs <;> norm_num
+    calc θ * ε * h * (if (z' = z'' ∨ nbr z' z'') ∧ z' ∈ P ∧ z'' ∈ P then 1 else 0)
+        = θ * h * (ε * (if (z' = z'' ∨ nbr z' z'') ∧ z' ∈ P ∧ z'' ∈ P then 1 else 0)) := by
+          ring
+      _ ≤ 8 * (ε * (if (z' = z'' ∨ nbr z' z'') ∧ z' ∈ P ∧ z'' ∈ P then 1 else 0)) :=
+          mul_le_mul_of_nonneg_right hθh (mul_nonneg hε hind)
+      _ = _ := by ring
+  · exact blockMajorant_blockAverageUnits_le (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      (ψ * U t) (by norm_num) hψ32 y z'
+  · exact blockMajorant_blockLiftUnits_le (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      (ψ * U t) (by norm_num) hψ32' z' y
+  · have h' := blockMajorant_blockAverageUnits_mul_diagonal_le
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+      (by positivity : 0 ≤ 3 / 2 * ε) hψ32 hd y z' (s := s)
+    calc _ ≤ 3 / 2 * (3 / 2 * ε) * (if y = z' ∧ y ∈ P then 1 else 0) := h'
+      _ = _ := by ring
+  · rw [blockMajorant_neg]
+    have h' := blockMajorant_diagonal_mul_blockLiftUnits_le
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+      (by positivity : 0 ≤ 3 / 2 * ε) hψ32' hd z' y (s := s)
+    calc _ ≤ 3 / 2 * (3 / 2 * ε) * (if z' = y ∧ z' ∈ P then 1 else 0) := h'
+      _ = _ := by
+          by_cases hzy : z' = y
+          · subst hzy
+            ring
+          · simp [hzy]
+
+/-- **[TP1] Proposition 7.1, (interacting-coarse-first), first line, at a complex connection**:
+along the curve `u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))` with the local hypotheses of
+`blockMajorant_terminalFineMapsDeriv_chamberDiracC_le`, if at `t` the fine operator is invertible
+and the terminal inputs satisfy `|S|, |H| ≤ C E` (with `E(z, z) = 1`, `E(z', y') ≤ e E(z, y')`
+across a neighbour, at most six neighbours), then
+`|∂_B D|(y, y') ≤ 226 C² ε ∑_{z ∈ P} E(y, z) E(z, y')`. -/
+theorem blockMajorant_deriv_terminalCoarseMaps_chamberDiracC_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} (t : ℂ) {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hz : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ) (hU : ∀ r v, (U r v : ℂ) = Complex.exp (r * d v))
+    (hψ : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    (M : ℝ) {E : B₁ → B₁ → ℝ} (hE0 : ∀ y y', 0 ≤ E y y') (hEd : ∀ y, E y y = 1)
+    (hnbr6 : ∀ z, #{z' | nbr z z'} ≤ 6)
+    (hEn : ∀ z z' y', nbr z z' → E z' y' ≤ Real.exp 1 * E z y') {C : ℝ} (hC : 1 ≤ C)
+    (hF : IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+      b).det)
+    (hS : ∀ y y', blockMajorant (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a ↦ β₁ a.1.1) (terminalPropagatorMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t)) b)
+        y y' ≤ C * E y y')
+    (hH : ∀ y y', blockMajorant (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      Prod.fst (terminalFieldMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t)) b)
+        y y' ≤ C * E y y')
+    (y y' : B₁) :
+    blockMajorant Prod.fst Prod.fst (deriv (fun u ↦ terminalCoarseMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U u))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U u)) b) t)
+        y y' ≤ 226 * C ^ 2 * ε * ∑ z ∈ P, E y z * E z y' := by
+  have h32 := exp_three_mul_div_two_le h𝔦
+  have hψ32 : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ 3 / 2 := fun v ↦ (hψ v).trans h32
+  have hψ32' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ 3 / 2 := fun v ↦ (hψ' v).trans h32
+  refine blockMajorant_deriv_terminalCoarseMaps_le
+    (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) Prod.fst
+    (hasDerivAt_chamberDiracC_mul_exp p γ w ρ M z c t)
+    (hasDerivAt_blockAverageUnits_mul_exp (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      ψ d hU t)
+    (hasDerivAt_blockLiftUnits_mul_exp (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      ψ d hU t) hF hE0 hEd hnbr6 hEn hε hC hb0 hb1 hS hH
+    (blockMajorant_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr t hε hθ hh hθh h𝔦 hb0
+      hb1 hcP hcε hz hhop ψ d hψ hψ' hd)
+    (fun y z' ↦ blockMajorant_blockAverageUnits_le (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      (ψ * U t) (by norm_num) hψ32 y z') (fun y z' ↦ ?_) (fun z' y ↦ ?_) y y'
+  · have h' := blockMajorant_blockAverageUnits_mul_diagonal_le
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+      (by positivity : 0 ≤ 3 / 2 * ε) hψ32 hd y z' (s := s)
+    calc _ ≤ 3 / 2 * (3 / 2 * ε) * (if y = z' ∧ y ∈ P then 1 else 0) := h'
+      _ = _ := by ring
+  · rw [blockMajorant_neg]
+    have h' := blockMajorant_diagonal_mul_blockLiftUnits_le
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+      (by positivity : 0 ≤ 3 / 2 * ε) hψ32' hd z' y (s := s)
+    calc _ ≤ 3 / 2 * (3 / 2 * ε) * (if z' = y ∧ z' ∈ P then 1 else 0) := h'
+      _ = _ := by
+          by_cases hzy : z' = y
+          · subst hzy
+            ring
+          · simp [hzy]
+
+/-- **The norm of the local insertion at a complex connection** ([TP1] proof of Proposition 7.1,
+`‖F_B‖_γ ≤ 146 ε`): in the setting of `blockMajorant_terminalFineMapsDeriv_chamberDiracC_le`, at
+most six neighbours on each side and block weights `w ≤ 1` on the diagonal, `w ≤ e` across a
+neighbour, the derivative of the fine operator has `‖F_B‖_w ≤ 146 ε`. Only the weighted phase
+bound `b * ‖d‖ ≤ 3 ε / 2` is required; there is no upper bound on the nonnegative penalty.
+This follows by moving `b` into the averaging derivatives and using the unit-penalty estimate. -/
+theorem blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    (hnbr6 : ∀ z, #{z' | nbr z z'} ≤ 6) (hnbr6' : ∀ z', #{z | nbr z z'} ≤ 6)
+    {ω : B₁ → B₁ → ℝ≥0} (hwd : ∀ y, ω y y ≤ 1)
+    (hwn : ∀ z z', nbr z z' → (ω z z' : ℝ) ≤ Real.exp 1)
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (t : ℂ) (hz : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ)
+    (hψ : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hd : ∀ v, b * ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    :
+    (blockMajorantNorm ω (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) (terminalFineMapsDeriv b
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+        (chamberDiracDerivC p γ w ρ (fun l ↦ z l * Complex.exp (t * c l)) c)
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) *
+          diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1)
+        (-((diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1) *
+          blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))))
+      : ℝ) ≤ 146 * ε := by
+  have hbd (v) : ‖(b : ℂ) * d v‖ ≤
+      3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0) := by
+    simpa only [norm_mul, Complex.norm_real, Real.norm_of_nonneg hb0] using hd v
+  have hdiag : (diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦
+      (b : ℂ) * d a.1) = (b : ℂ) • diagonal (fun a ↦ d a.1) :=
+    diagonal_smul (b : ℂ) _
+  have hbound := blockMajorantNorm_le_of_local
+    (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+    hnbr6 hnbr6' hwd hwn hε fun y y' ↦
+      (blockMajorant_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr t
+        hε hθ hh hθh h𝔦 (b := 1) (by norm_num) (by norm_num) hcP hcε hz hhop ψ
+        (fun v ↦ (b : ℂ) * d v) hψ hψ' hbd y y').trans
+          (mul_le_of_le_one_right (by positivity) (by split_ifs <;> norm_num))
+  simpa only [hdiag, Matrix.mul_smul, Matrix.smul_mul, ← smul_neg,
+    ← terminalFineMapsDeriv_mul, mul_one] using hbound
+
+/-- **[TP1] (interacting-enlarged-inverse) at a complex connection**: along the segment
+`u ∈ [0, 1]` of the curve `u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))`, with the local
+bond and phase bounds of `blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le` on the
+whole segment, including `b * ‖d‖ ≤ 3 ε / 2`, if at `u = 0` the fine operator is invertible
+with `‖S‖_w ≤ 𝒮` and `146 ε 𝒮 ≤ 1/2`, then at every
+`u = T ∈ [0, 1]` it is invertible with `‖S‖_w ≤ 2 𝒮`. -/
+theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    (hnbr6 : ∀ z, #{z' | nbr z z'} ≤ 6) (hnbr6' : ∀ z', #{z | nbr z z'} ≤ 6)
+    {ω : B₁ → B₁ → ℝ≥0} (hw1 : ∀ y y', 1 ≤ ω y y') (hwd : ∀ y, ω y y ≤ 1)
+    (hw : ∀ i j k, ω i k ≤ ω i j * ω j k) (hwn : ∀ z z', nbr z z' → (ω z z' : ℝ) ≤ Real.exp 1)
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (hz : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ) (hU : ∀ r v, (U r v : ℂ) = Complex.exp (r * d v))
+    (hψ : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v,
+      ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hd : ∀ v, b * ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    {𝒮 : ℝ≥0} (hF : IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M z)
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0)) b).det)
+    (hS : blockMajorantNorm ω (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (terminalPropagatorMaps (chamberDiracC p γ w ρ M z)
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0)) b) ≤ 𝒮)
+    (hsmall : 146 * ε * 𝒮 ≤ 1 / 2) {T : ℝ} (hT : T ∈ Set.Icc (0 : ℝ) 1) :
+    IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M (fun l ↦ z l * Complex.exp (T * c l)))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U T))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U T)) b).det ∧
+    blockMajorantNorm ω (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (terminalPropagatorMaps (chamberDiracC p γ w ρ M (fun l ↦ z l * Complex.exp (T * c l)))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U T))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U T)) b) ≤ 2 * 𝒮 := by
+  have hz0 : (fun l ↦ z l * Complex.exp (0 * c l)) = z := funext fun l ↦ by simp
+  have h := isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_le_of_segment
+    (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) hw1 hwd hw
+    (R := fun u ↦ chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+    (Q := fun u ↦ blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      (ψ * U u))
+    (Q' := fun u ↦ blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+      (ψ * U u))
+    (fun t _ ↦ hasDerivAt_chamberDiracC_mul_exp p γ w ρ M z c t)
+    (fun t _ ↦ hasDerivAt_blockAverageUnits_mul_exp (s := s)
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t)
+    (fun t _ ↦ hasDerivAt_blockLiftUnits_mul_exp (s := s)
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t) hε
+    (fun t ht ↦ blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr hnbr6
+      hnbr6' hwd hwn hε hθ hh hθh h𝔦 hb0 hcP hcε hhop ψ (t : ℂ)
+      (hz t (Set.Ico_subset_Icc_self ht)) d (hψ t (Set.Ico_subset_Icc_self ht))
+      (hψ' t (Set.Ico_subset_Icc_self ht)) hd)
+    (by simpa only [hz0] using hF) (by simpa only [hz0] using hS) hsmall hT
+  exact h
+
+/-- **[TP1] Proposition 7.1, (interacting-coarse-first), the norms, at a complex connection**: in
+the setting of `blockMajorant_deriv_terminalCoarseMaps_chamberDiracC_le` with the decay profile
+`E = e^{-g dY}` of a symmetric `dY ≥ 0` with the triangle inequality and
+`∑_{y'} e^{-(g/2) dY(y, y')} ≤ κ`, the derivative of the coarse operator has
+`‖∂_B D‖_{g/2} ≤ 226 C² κ² ε` (the block majorant in the Schur norm weighted by `e^{(g/2) dY}`) and
+`∑_{y, y'} |∂_B D|(y, y') ≤ 226 C² κ² ε |P_B|`. [TP1]'s `C_K = 226 𝒮²`, `𝒮 = C (24/γ^F)³`, is
+this constant for `κ ≤ (24/γ^F)³`. -/
+theorem weightedSchurNorm_deriv_terminalCoarseMaps_chamberDiracC_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} (t : ℂ) {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hz : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ) (hU : ∀ r v, (U r v : ℂ) = Complex.exp (r * d v))
+    (hψ : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    (M : ℝ) {dY : B₁ → B₁ → ℝ} (hd0 : ∀ y y', 0 ≤ dY y y') (hdd : ∀ y, dY y y = 0)
+    (hsymm : ∀ y y', dY y y' = dY y' y) (htri : ∀ x y z, dY x z ≤ dY x y + dY y z) {g κ : ℝ}
+    (hg : 0 ≤ g) (hκ : ∀ y, ∑ y', Real.exp (-(g / 2 * dY y y')) ≤ κ)
+    (hnbr6 : ∀ z, #{z' | nbr z z'} ≤ 6)
+    (hEn : ∀ z z' y', nbr z z' →
+      Real.exp (-(g * dY z' y')) ≤ Real.exp 1 * Real.exp (-(g * dY z y'))) {C : ℝ} (hC : 1 ≤ C)
+    (hF : IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t)) b).det)
+    (hS : ∀ y y', blockMajorant (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a ↦ β₁ a.1.1) (terminalPropagatorMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U t)) b)
+        y y' ≤ C * Real.exp (-(g * dY y y')))
+    (hH : ∀ y y', blockMajorant (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      Prod.fst (terminalFieldMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U t)) b)
+        y y' ≤ C * Real.exp (-(g * dY y y'))) :
+    (weightedSchurNorm (expWeight (g / 2) dY) (of (blockMajorant Prod.fst Prod.fst
+      (deriv (fun u ↦ terminalCoarseMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u)) b) t))) : ℝ) ≤ 226 * C ^ 2 * κ ^ 2 * ε ∧
+    ∑ y, ∑ y', blockMajorant Prod.fst Prod.fst (deriv (fun u ↦ terminalCoarseMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u)) b) t) y y' ≤
+      226 * C ^ 2 * κ ^ 2 * ε * #P := by
+  have hpt := blockMajorant_deriv_terminalCoarseMaps_chamberDiracC_le p γ w ρ β₁ hnbr t hε hθ hh
+    hθh h𝔦 hb0 hb1 hcP hcε hz hhop ψ d hU hψ hψ' hd M
+    (E := fun y y' ↦ Real.exp (-(g * dY y y'))) (fun _ _ ↦ (Real.exp_pos _).le)
+    (fun y ↦ by simp [hdd]) hnbr6 hEn hC hF hS hH
+  have hK : 0 ≤ 226 * C ^ 2 * ε := by positivity
+  have hκ' : ∀ y', ∑ y, Real.exp (-(g / 2 * dY y y')) ≤ κ := fun y' ↦ by
+    simpa only [hsymm _ y'] using hκ y'
+  constructor
+  · have h := weightedSchurNorm_expWeight_le_of_le_chain hsymm htri hg hK hκ
+      (O := of (blockMajorant Prod.fst Prod.fst _)) (fun y y' ↦ blockMajorant_nonneg _ _ _ _ _)
+      (fun y y' ↦ hpt y y')
+    linarith
+  · have h := sum_sum_le_of_le_chain hd0 hg hK hκ hκ' (fun y y' ↦ hpt y y')
+    linarith
+
+/-- **[TP1] (interacting-enlarged-derivative) at a complex connection**: along the curve
+`u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))`, with the local hypotheses of
+`blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le` at `t`, at a point where the fine
+operator is invertible with `‖S‖_w ≤ 2 𝒮`, `𝒮 ≥ 1`, for submultiplicative weights at least one,
+the derivative of the coarse operator has `‖∂_B D‖_w ≤ 1328 𝒮² ε = C_K' ε` and
+`∑_{y, y'} |∂_B D|(y, y') ≤ C_K' ε |P_B|`. -/
+theorem blockMajorantNorm_deriv_terminalCoarseMaps_chamberDiracC_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    (hnbr6 : ∀ z, #{z' | nbr z z'} ≤ 6) (hnbr6' : ∀ z', #{z | nbr z z'} ≤ 6)
+    {ω : B₁ → B₁ → ℝ≥0} (hw1 : ∀ y y', 1 ≤ ω y y') (hwd : ∀ y, ω y y ≤ 1)
+    (hw : ∀ i j k, ω i k ≤ ω i j * ω j k) (hwn : ∀ z z', nbr z z' → (ω z z' : ℝ) ≤ Real.exp 1)
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ) (hU : ∀ r v, (U r v : ℂ) = Complex.exp (r * d v))
+    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    (t : ℂ) (hz : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (hψ : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2)) {𝒮 : ℝ} (h𝒮 : 1 ≤ 𝒮)
+    (hF : IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t)) b).det)
+    (hS : (blockMajorantNorm ω (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (terminalPropagatorMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U t)) b) : ℝ) ≤ 2 * 𝒮) :
+    (blockMajorantNorm ω Prod.fst Prod.fst (deriv (fun u ↦ terminalCoarseMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u)) b) t) : ℝ) ≤ 1328 * 𝒮 ^ 2 * ε ∧
+    ∑ y, ∑ y', blockMajorant Prod.fst Prod.fst (deriv (fun u ↦ terminalCoarseMaps
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+          (ψ * U u)) b) t) y y' ≤
+      1328 * 𝒮 ^ 2 * ε * #P := by
+  have h32 := exp_three_mul_div_two_le h𝔦
+  have hψ32 : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ 3 / 2 := fun v ↦ (hψ v).trans h32
+  have hψ32' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ 3 / 2 := fun v ↦ (hψ' v).trans h32
+  have hpt := blockMajorant_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr t hε hθ hh
+    hθh h𝔦 hb0 hb1 hcP hcε hz hhop ψ d hψ hψ' hd
+  have hder := hasDerivAt_terminalCoarseMaps (b := b)
+    (hasDerivAt_chamberDiracC_mul_exp p γ w ρ M z c t)
+    (hasDerivAt_blockAverageUnits_mul_exp (s := s)
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t)
+    (hasDerivAt_blockLiftUnits_mul_exp (s := s)
+      (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t) hF
+  have hdt : deriv (fun u ↦ terminalCoarseMaps
+      (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U u))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U u)) b) t =
+      terminalCoarseMapsDeriv b
+        (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+        (chamberDiracDerivC p γ w ρ (fun l ↦ z l * Complex.exp (t * c l)) c)
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) *
+          diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1)
+        (-((diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1) *
+          blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))) := by
+    open scoped Matrix.Norms.Elementwise in
+    exact hder.deriv
+  rw [hdt]
+  have hQ := blockMajorantNorm_blockAverageUnits_le
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) (by norm_num) hψ32 (s := s)
+  have hQ' := blockMajorantNorm_blockLiftUnits_le
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) (by norm_num) hψ32' (s := s)
+  have hQ₁ := blockMajorantNorm_blockAverageUnits_mul_diagonal_le
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) d (by norm_num)
+    (by positivity : 0 ≤ 3 / 2 * ε) hψ32 hd (s := s)
+  have hQ'₁ := blockMajorantNorm_neg_diagonal_mul_blockLiftUnits_le
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) d (by norm_num)
+    (by positivity : 0 ≤ 3 / 2 * ε) hψ32' hd (s := s)
+  have h94 : 3 / 2 * (3 / 2 * ε) = 9 / 4 * ε := by ring
+  rw [h94] at hQ₁ hQ'₁
+  constructor
+  · exact blockMajorantNorm_terminalCoarseMapsDeriv_le
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) Prod.fst hw hb0 hb1 h𝒮 hε hS
+      (blockMajorantNorm_le_of_local
+        (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+        hnbr6 hnbr6' hwd hwn hε fun y y' ↦
+        (hpt y y').trans (mul_le_of_le_one_right (by positivity) (by split_ifs <;> norm_num)))
+      hQ hQ' hQ₁ hQ'₁
+  · refine sum_sum_blockMajorant_terminalCoarseMapsDeriv_le
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) Prod.fst
+      hw1 hw hb0 hb1 h𝒮 hε hS hQ hQ'
+      (sum_sum_blockMajorant_le_of_local
+        (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) hnbr6 hε hpt)
+      (sum_sum_blockMajorant_le_of_diag fun y z' ↦ ?_)
+      (sum_sum_blockMajorant_le_of_diag fun z' y ↦ ?_)
+    · rw [← h94]
+      exact blockMajorant_blockAverageUnits_mul_diagonal_le
+        (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+        (by positivity : 0 ≤ 3 / 2 * ε) hψ32 hd y z' (s := s)
+    · rw [blockMajorant_neg, ← h94]
+      exact blockMajorant_diagonal_mul_blockLiftUnits_le
+        (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+        (by positivity : 0 ≤ 3 / 2 * ε) hψ32' hd z' y (s := s)
+
+/-- **[TP1] §7.2, the coarse operator along a segment at complex connections**: along the segment
+`u ∈ [0, 1]` of the curve `u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))`, with the local
+hypotheses of `blockMajorant_terminalFineMapsDeriv_chamberDiracC_le` on the whole segment, if at
+`u = 0` the fine operator is invertible with `‖S‖_w ≤ 𝒮`, `𝒮 ≥ 1` and `146 ε 𝒮 ≤ 1/2`, then for
+`T ∈ [0, 1]`, `‖D(T) - D(0)‖_w ≤ 1328 𝒮² ε = C_K' ε` and
+`∑_{y, y'} |D(T) - D(0)|(y, y') ≤ C_K' ε |P_B|`: the fine operator stays invertible with
+`‖S‖_w ≤ 2 𝒮` on the segment
+(`isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le`)
+and the derivative bounds of `blockMajorantNorm_deriv_terminalCoarseMaps_chamberDiracC_le`
+integrate (`blockMajorantNorm_terminalCoarseMaps_sub_le_of_segment`,
+`sum_sum_blockMajorant_terminalCoarseMaps_sub_le_of_segment`). -/
+theorem blockMajorantNorm_terminalCoarseMaps_chamberDiracC_sub_le
+    {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+    (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
+    (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ) {B₁ : Type*}
+    [DecidableEq B₁] [Fintype B₁] (β₁ : X → B₁) {nbr : B₁ → B₁ → Prop} [DecidableRel nbr]
+    (hnbr : ∀ x : X × SignedPerm (Fin (n + 1)),
+      β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 = β₁ x.1 ∨
+        nbr (β₁ x.1) (β₁ (chamberNeighbor p x (Fin.last (n + 1))).1))
+    (hnbr6 : ∀ z, #{z' | nbr z z'} ≤ 6) (hnbr6' : ∀ z', #{z | nbr z z'} ≤ 6)
+    {ω : B₁ → B₁ → ℝ≥0} (hw1 : ∀ y y', 1 ≤ ω y y') (hwd : ∀ y, ω y y ≤ 1)
+    (hw : ∀ i j k, ω i k ≤ ω i j * ω j k) (hwn : ∀ z z', nbr z z' → (ω z z' : ℝ) ≤ Real.exp 1)
+    {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
+    (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
+    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
+    (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (α : s),
+      ∑ α', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α α'‖ ≤ h)
+    (ψ : X × SignedPerm (Fin (n + 1)) → ℂˣ) {U : ℂ → X × SignedPerm (Fin (n + 1)) → ℂˣ}
+    (hz : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
+      ‖bondPhaseC p (fun l ↦ z l * Complex.exp (t * c l)) x (Fin.last (n + 1))‖ ≤ θ)
+    (d : X × SignedPerm (Fin (n + 1)) → ℂ) (hU : ∀ r v, (U r v : ℂ) = Complex.exp (r * d v))
+    (hψ : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hψ' : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v,
+      ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
+    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    {𝒮 : ℝ≥0} (hF : IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M z)
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0)) b).det)
+    (hS : blockMajorantNorm ω (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (terminalPropagatorMaps (chamberDiracC p γ w ρ M z)
+      (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0))
+      (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U 0)) b) ≤ 𝒮)
+    (hsmall : 146 * ε * 𝒮 ≤ 1 / 2) (h𝒮 : 1 ≤ (𝒮 : ℝ)) {T : ℝ}
+    (hT : T ∈ Set.Icc (0 : ℝ) 1) :
+    (blockMajorantNorm ω Prod.fst Prod.fst
+      (terminalCoarseMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (T * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U T))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U T)) b -
+      terminalCoarseMaps (chamberDiracC p γ w ρ M z)
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U 0))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U 0))
+          b) : ℝ) ≤
+      1328 * (𝒮 : ℝ) ^ 2 * ε ∧
+    ∑ y, ∑ y', blockMajorant Prod.fst Prod.fst
+      (terminalCoarseMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (T * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U T))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U T)) b -
+      terminalCoarseMaps (chamberDiracC p γ w ρ M z)
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U 0))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U 0))
+          b) y y' ≤
+      1328 * (𝒮 : ℝ) ^ 2 * ε * #P := by
+  have h32 := exp_three_mul_div_two_le h𝔦
+  have hψ32 : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ 3 / 2 :=
+    fun t ht v ↦ (hψ t ht v).trans h32
+  have hψ32' : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ 3 / 2 :=
+    fun t ht v ↦ (hψ' t ht v).trans h32
+  have hinv := fun (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) ↦
+    isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le p γ w ρ M β₁ hnbr
+      hnbr6 hnbr6' hw1 hwd hw hwn hε hθ hh hθh h𝔦 hb0 hcP hcε hhop ψ hz d hU hψ hψ'
+      (fun v ↦ (mul_le_mul_of_nonneg_right hb1 (norm_nonneg (d v))).trans
+        (by simpa only [one_mul] using hd v)) hF hS
+      hsmall ht
+  have hS2 : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm ω
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      (terminalPropagatorMaps (chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (t * c l))
+        (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+        (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))
+          b) : ℝ) ≤
+      2 * 𝒮 := fun t ht ↦ by
+    have h := NNReal.coe_le_coe.2 (hinv t (Set.Ico_subset_Icc_self ht)).2
+    push_cast at h
+    exact h
+  have hpt := fun (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) ↦
+    blockMajorant_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr (t : ℂ) hε hθ hh hθh h𝔦
+      hb0 hb1 hcP hcε (hz t (Set.Ico_subset_Icc_self ht)) hhop ψ d
+      (hψ t (Set.Ico_subset_Icc_self ht)) (hψ' t (Set.Ico_subset_Icc_self ht)) hd
+  have h94 : 3 / 2 * (3 / 2 * ε) = 9 / 4 * ε := by ring
+  have hQ := fun (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) ↦ blockMajorantNorm_blockAverageUnits_le
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) (by norm_num)
+    (hψ32 t (Set.Ico_subset_Icc_self ht)) (s := s)
+  have hQ' := fun (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) ↦ blockMajorantNorm_blockLiftUnits_le
+    (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) (by norm_num)
+    (hψ32' t (Set.Ico_subset_Icc_self ht)) (s := s)
+  have hz0 : (fun l ↦ z l * Complex.exp (0 * c l)) = z := funext fun l ↦ by simp
+  have hR := fun (t : ℝ) (_ : t ∈ Set.Icc (0 : ℝ) 1) ↦
+    hasDerivAt_chamberDiracC_mul_exp p γ w ρ M z c t
+  have hQd := fun (t : ℝ) (_ : t ∈ Set.Icc (0 : ℝ) 1) ↦ hasDerivAt_blockAverageUnits_mul_exp
+    (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t
+  have hQ'd := fun (t : ℝ) (_ : t ∈ Set.Icc (0 : ℝ) 1) ↦ hasDerivAt_blockLiftUnits_mul_exp
+    (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t
+  constructor
+  · have h := blockMajorantNorm_terminalCoarseMaps_sub_le_of_segment
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) Prod.fst hw
+      (R := fun u ↦ chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+      (Q := fun u ↦ blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U u))
+      (Q' := fun u ↦ blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U u))
+      hR hQd hQ'd hb0 hb1 h𝒮 hε (fun t ht ↦ (hinv t ht).1) hS2
+      (fun t ht ↦ blockMajorantNorm_le_of_local
+        (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) hnbr6 hnbr6' hwd hwn hε fun y y' ↦
+        (hpt t ht y y').trans (mul_le_of_le_one_right (by positivity) (by split_ifs <;> norm_num)))
+      hQ hQ'
+      (fun t ht ↦ (blockMajorantNorm_blockAverageUnits_mul_diagonal_le
+        (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) d (by norm_num)
+        (by positivity : 0 ≤ 3 / 2 * ε) (hψ32 t (Set.Ico_subset_Icc_self ht)) hd (s := s)).trans
+        h94.le)
+      (fun t ht ↦ (blockMajorantNorm_neg_diagonal_mul_blockLiftUnits_le
+        (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) hwd (ψ * U t) d (by norm_num)
+        (by positivity : 0 ≤ 3 / 2 * ε) (hψ32' t (Set.Ico_subset_Icc_self ht)) hd (s := s)).trans
+        h94.le) hT
+    simpa only [hz0] using h
+  · have h := sum_sum_blockMajorant_terminalCoarseMaps_sub_le_of_segment
+      (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) Prod.fst hw1 hw
+      (R := fun u ↦ chamberDiracC p γ w ρ M fun l ↦ z l * Complex.exp (u * c l))
+      (Q := fun u ↦ blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U u))
+      (Q' := fun u ↦ blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
+        (ψ * U u))
+      hR hQd hQ'd hb0 hb1 h𝒮 hε (fun t ht ↦ (hinv t ht).1) hS2 hQ hQ'
+      (fun t ht ↦ sum_sum_blockMajorant_le_of_local
+        (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) hnbr6 hε (hpt t ht))
+      (fun t ht ↦ sum_sum_blockMajorant_le_of_diag fun y z' ↦ by
+        rw [← h94]
+        exact blockMajorant_blockAverageUnits_mul_diagonal_le
+          (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+          (by positivity : 0 ≤ 3 / 2 * ε) (hψ32 t (Set.Ico_subset_Icc_self ht)) hd y z' (s := s))
+      (fun t ht ↦ sum_sum_blockMajorant_le_of_diag fun z' y ↦ by
+        rw [blockMajorant_neg, ← h94]
+        exact blockMajorant_diagonal_mul_blockLiftUnits_le
+          (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t) d (by norm_num)
+          (by positivity : 0 ≤ 3 / 2 * ε) (hψ32' t (Set.Ico_subset_Icc_self ht)) hd z' y (s := s))
+      hT
+    simpa only [hz0] using h
+
+end ChamberDirac
 
 end

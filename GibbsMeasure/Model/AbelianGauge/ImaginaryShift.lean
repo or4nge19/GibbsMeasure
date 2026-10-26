@@ -83,6 +83,27 @@ theorem bondPhaseC_mul (p : (Fin (n + 1) → ℤ) →+ X)
   unfold bondPhaseC
   split_ifs <;> simp [Pi.mul_apply, mul_comm]
 
+/-- Inverting the complex link field inverts every bond phase, including zero-valued links. -/
+theorem bondPhaseC_inv (p : (Fin (n + 1) → ℤ) →+ X)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (x : X × SignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : bondPhaseC p z⁻¹ x i = (bondPhaseC p z x i)⁻¹ := by
+  unfold bondPhaseC
+  split_ifs <;> simp
+
+/-- Reversing a chamber bond inverts its complex phase. -/
+theorem bondPhaseC_chamberNeighbor (p : (Fin (n + 1) → ℤ) →+ X)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (x : X × SignedPerm (Fin (n + 1)))
+    (i : Fin (n + 2)) : bondPhaseC p z (chamberNeighbor p x i) i = (bondPhaseC p z x i)⁻¹ := by
+  by_cases hi : i = Fin.last (n + 1)
+  · subst hi
+    have hr := right_mul_wallReflection_last_right x.2
+    have hl := left_mul_wallReflection_last_right x.2
+    simp only [bondPhaseC, ite_true, chamberNeighbor_last_fst, chamberNeighbor_snd, hr, hl]
+    rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h <;> rw [h]
+    · simp [show (-1 : ℤˣ) ≠ 1 by decide]
+    · simp [show (-1 : ℤˣ) ≠ 1 by decide, sub_eq_add_neg]
+  · simp [bondPhaseC, hi]
+
 variable [DecidableEq X] {s : Type*} [DecidableEq s] (p : (Fin (n + 1) → ℤ) →+ X)
   (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
 
@@ -92,6 +113,15 @@ noncomputable def chamberDiracC (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) :
     Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
   (M : ℂ) • 1 - ∑ i, hoppingMatrix (chamberNeighbor p · i) fun x ↦
     bondPhaseC p z x i • bondHopping γ w ρ x.2 i
+
+/-- The complex Dirac transpose reverses the connection and negates the transposed spin
+matrices. This is an algebraic identity, without Hermitian or invertibility hypotheses. -/
+theorem transpose_chamberDiracC (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) :
+    (chamberDiracC p γ w ρ M z)ᵀ =
+      chamberDiracC p (fun ν ↦ -(γ ν)ᵀ) w ρ M z⁻¹ := by
+  simp only [chamberDiracC, transpose_sub, transpose_smul, transpose_one, transpose_sum,
+    transpose_hoppingMatrix (chamberNeighbor_involutive p _), bondPhaseC_chamberNeighbor,
+    chamberNeighbor_snd, transpose_bondHopping, bondPhaseC_inv]
 
 /-- For a `U(1)` link field the complex chamber Dirac matrix is `chamberDirac`. -/
 theorem chamberDiracC_coe (u : CubicalCell X (Fin (n + 1)) 1 → Circle) :

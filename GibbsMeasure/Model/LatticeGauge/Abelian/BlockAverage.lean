@@ -88,6 +88,21 @@ theorem pathSum_cons (A : LatticeLink X ι → ℝ) (x : X) (s : ι × Bool) (w 
       pathSum e A (stepTarget e x s) w :=
   rfl
 
+/-- A bound on the traversed links bounds the path sum by the number of steps. -/
+theorem norm_pathSum_le {A : LatticeLink X ι → ℝ} {x : X} {w : List (ι × Bool)}
+    {ε : ℝ} (hA : ∀ l ∈ pathLinks e x w, ‖A l‖ ≤ ε) :
+    ‖pathSum e A x w‖ ≤ w.length * ε := by
+  induction w generalizing x with
+  | nil => simp
+  | cons s w ih =>
+    simp only [pathLinks_cons, List.mem_cons, forall_eq_or_imp] at hA
+    rw [pathSum_cons]
+    have hs : ‖if s.2 then A ⟨x, s.1⟩ else -A ⟨x - e s.1, s.1⟩‖ ≤ ε := by
+      simpa only [stepLink, apply_ite, norm_neg] using hA.1
+    have := (norm_add_le _ _).trans (add_le_add hs (ih hA.2))
+    simpa only [List.length_cons, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+      add_comm] using this
+
 /-- The path sum is the additive form of the transport of the field `ofAdd ∘ A`. -/
 theorem pathSum_eq_toAdd_pathHolonomy (A : LatticeLink X ι → ℝ) (x : X) (w : List (ι × Bool)) :
     pathSum e A x w =
