@@ -39,11 +39,13 @@ chamber operator.
   The decay is in the number `#Z` of cubes, which bounds FBM1's `d_M(Z) + 1`; `#rows(Z)` is
   FBM1's `M³ |X|_M` times the components.
 
+FBM1 uses the unprimed (right) propagators `S_{k,y}(X)` in the determinant integral, as here.
+
 ## Not covered
 
-The left and symmetrized propagators (FBM1's `S'`, `S^sy`) and complex connections are not in
-`Model/ChamberDirac`; see `Model/ChamberDirac/LocalDeterminant` for what this leaves of
-Propositions 6.1 and 6.2.
+Complex connections are not in `Model/ChamberDirac` (the link fields and phases are
+`U(1)`-valued); see `Model/ChamberDirac/LocalDeterminant` for what this leaves of Propositions 6.1
+and 6.2.
 
 ## References
 
