@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Complex.BranchLogRoot
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Complex.ExpCompJet
 
 /-!
 # The logarithm of the terminal ratio
@@ -26,6 +27,9 @@ one. On a ball (a polydisc of the probe parameters in the sup norm) this file gi
   vanishing at the centre and `|f - 1| ≤ ε ≤ 1/2`, then
   `G - (𝔓 + g⁰) = (g^θ - g⁰) + log f(t) - log f(0)` and
   `|G - (𝔓 + g⁰)| ≤ |g^θ - g⁰| + 3 ε` (principal logarithms, `|log (1 + z)| ≤ (3/2) |z|`).
+* `AbelianGauge.TerminalLog.freeJet_bounds` (RRM1 (interacting-free-jet)): Cauchy's estimate for
+  `N₀` with `|N₀ - 1| ≤ 1/2` on `|t| = 4r`; with `Complex.iteratedDeriv_four_eq_of_even`
+  (`ℓ₀^{(4)}(0) = c₄ - 3 c₂²` for `N₀ = exp ℓ₀`, `ℓ₀` even) this is the free jet of the response.
 
 The one-cell free logarithm `ℓ₀ = 𝔓 + g⁰` and its twisted counterpart `g^θ` are the
 determinant activities (`Model/AbelianGauge/Renormalization/DeterminantFlow`) and the trace of the
@@ -130,5 +134,57 @@ theorem norm_log_terminalRatio_sub_le {G 𝔓 gθ g₀ f : E → ℂ} {ε : ℝ}
         · exact hlog x hx
         · exact hlog x₀ hx₀
     _ = ‖gθ x - g₀ x‖ + 3 * ε := by ring
+
+/-- **The free jet** (RRM1 (interacting-free-jet)): if `N` is holomorphic on the disc
+`|t| < 4r`, continuous on its closure and `|N - 1| ≤ 1/2` on its boundary, then the coefficients
+`c₂ = N''(0)`, `c₄ = N^{(4)}(0)` obey `|c₂| ≤ r⁻²/16`, `|c₄| ≤ r⁻⁴/16`, and the even jet
+`φ(t) = 1 + c₂ t²/2 + c₄ t⁴/24` has `|φ(t) - 1| ≤ 1/6` and `|φ(t)| ≤ 2` for `|t| ≤ r`. -/
+theorem freeJet_bounds {N : ℂ → ℂ} (hr : 0 < r) (hN : DiffContOnCl ℂ N (Metric.ball 0 (4 * r)))
+    (hC : ∀ z ∈ Metric.sphere (0 : ℂ) (4 * r), ‖N z - 1‖ ≤ 1 / 2) :
+    ‖iteratedDeriv 2 N 0‖ ≤ (r ^ 2)⁻¹ / 16 ∧ ‖iteratedDeriv 4 N 0‖ ≤ (r ^ 4)⁻¹ / 16 ∧
+      ∀ t : ℂ, ‖t‖ ≤ r →
+        ‖iteratedDeriv 2 N 0 * t ^ 2 / 2 + iteratedDeriv 4 N 0 * t ^ 4 / 24‖ ≤ 1 / 6 ∧
+        ‖1 + iteratedDeriv 2 N 0 * t ^ 2 / 2 + iteratedDeriv 4 N 0 * t ^ 4 / 24‖ ≤ 2 := by
+  have h4r : 0 < 4 * r := by linarith
+  have h2 := norm_iteratedDeriv_le_of_norm_sub_one_le h4r hN hC (n := 2) two_ne_zero
+  have h4 := norm_iteratedDeriv_le_of_norm_sub_one_le h4r hN hC (n := 4) four_ne_zero
+  have hr2 : 0 < r ^ 2 := by positivity
+  have hr4 : 0 < r ^ 4 := by positivity
+  have hc2 : ‖iteratedDeriv 2 N 0‖ ≤ (r ^ 2)⁻¹ / 16 := by
+    refine h2.trans (le_of_eq ?_)
+    simp only [Nat.factorial]
+    field_simp
+    norm_num
+  have hc4 : ‖iteratedDeriv 4 N 0‖ ≤ (r ^ 4)⁻¹ / 16 := by
+    refine h4.trans ?_
+    simp only [Nat.factorial, Nat.cast_ofNat, Nat.succ_eq_add_one, Nat.reduceAdd, Nat.cast_mul]
+    rw [div_le_div_iff₀ (by positivity) (by norm_num), mul_pow]
+    rw [show (4 : ℝ) ^ 4 = 256 by norm_num]
+    push_cast
+    field_simp
+    nlinarith
+  refine ⟨hc2, hc4, fun t ht ↦ ?_⟩
+  have ht0 := norm_nonneg t
+  have hjet : ‖iteratedDeriv 2 N 0 * t ^ 2 / 2 + iteratedDeriv 4 N 0 * t ^ 4 / 24‖ ≤ 1 / 6 := by
+    have e2 : ‖iteratedDeriv 2 N 0 * t ^ 2 / 2‖ ≤ 1 / 32 := by
+      rw [norm_div, norm_mul, norm_pow, RCLike.norm_ofNat]
+      have : ‖t‖ ^ 2 ≤ r ^ 2 := pow_le_pow_left₀ ht0 ht 2
+      calc ‖iteratedDeriv 2 N 0‖ * ‖t‖ ^ 2 / 2 ≤ (r ^ 2)⁻¹ / 16 * r ^ 2 / 2 := by gcongr
+        _ = 1 / 32 := by field_simp; norm_num
+    have e4 : ‖iteratedDeriv 4 N 0 * t ^ 4 / 24‖ ≤ 1 / 384 := by
+      rw [norm_div, norm_mul, norm_pow, RCLike.norm_ofNat]
+      have : ‖t‖ ^ 4 ≤ r ^ 4 := pow_le_pow_left₀ ht0 ht 4
+      calc ‖iteratedDeriv 4 N 0‖ * ‖t‖ ^ 4 / 24 ≤ (r ^ 4)⁻¹ / 16 * r ^ 4 / 24 := by gcongr
+        _ = 1 / 384 := by field_simp; norm_num
+    calc _ ≤ ‖iteratedDeriv 2 N 0 * t ^ 2 / 2‖ + ‖iteratedDeriv 4 N 0 * t ^ 4 / 24‖ :=
+          norm_add_le _ _
+      _ ≤ 1 / 32 + 1 / 384 := add_le_add e2 e4
+      _ ≤ 1 / 6 := by norm_num
+  refine ⟨hjet, ?_⟩
+  rw [add_assoc]
+  calc _ ≤ ‖(1 : ℂ)‖ + ‖iteratedDeriv 2 N 0 * t ^ 2 / 2 + iteratedDeriv 4 N 0 * t ^ 4 / 24‖ :=
+        norm_add_le _ _
+    _ ≤ 1 + 1 / 6 := by rw [norm_one]; linarith
+    _ ≤ 2 := by norm_num
 
 end AbelianGauge.TerminalLog
