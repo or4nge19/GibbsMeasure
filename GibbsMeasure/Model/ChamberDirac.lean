@@ -384,6 +384,13 @@ noncomputable def bondHopping (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n 
     (r : SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) : Matrix s s ℂ :=
   ((w i / 2 : ℝ) : ℂ) • ((ρ : ℂ) • 1 - ∑ μ, (bondDirection r i μ : ℂ) • γ μ)
 
+/-- The hopping matrix is linear under a common rescaling of the weights. -/
+theorem bondHopping_smul_weights (γ : Fin (n + 1) → Matrix s s ℂ)
+    (w : Fin (n + 2) → ℝ) (ρ c : ℝ) (r : SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    bondHopping γ (c • w) ρ r i = (c : ℂ) • bondHopping γ w ρ r i := by
+  simp only [bondHopping, Pi.smul_apply, smul_eq_mul, mul_div_assoc,
+    Complex.ofReal_mul, mul_smul]
+
 /-- **Balanced weights cancel the Clifford parts at each site**: if `∑ᵢ wᵢ dᵢ = 0` at every
 linear part (e.g. the standard weights, `sum_smul_bondDirection`), then
 `∑ᵢ w(x, x^{(i)}) = (ρ/2) ∑ᵢ wᵢ`. -/
@@ -403,6 +410,15 @@ theorem sum_bondHopping (γ : Fin (n + 1) → Matrix s s ℂ) {w : Fin (n + 2) �
   push_cast
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- Transposing a reversed bond replaces each spin matrix by its negative transpose. -/
+theorem transpose_bondHopping (γ : Fin (n + 1) → Matrix s s ℂ)
+    (w : Fin (n + 2) → ℝ) (ρ : ℝ) (r : SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
+    (bondHopping γ w ρ (r * (wallReflection i).right) i)ᵀ =
+      bondHopping (fun μ ↦ -(γ μ)ᵀ) w ρ r i := by
+  simp only [bondHopping, transpose_smul, transpose_sub, transpose_one, transpose_sum,
+    bondDirection_mul_wallReflection_right, Pi.neg_apply, Complex.ofReal_neg,
+    neg_smul, smul_neg, transpose_neg]
 
 /-- **The reversed hopping block is the adjoint with the opposite spin matrices**: for Hermitian
 `γ`, `w(x', x)ᴴ` is the block of `x → x'` for `-γ`. -/
@@ -446,6 +462,24 @@ theorem chamberDirac_apply (a b : (X × SignedPerm (Fin (n + 1))) × s) :
       ∑ i, if chamberNeighbor p a.1 i = b.1 then
         (bondPhase p u a.1 i : ℂ) * bondHopping γ w ρ a.1.2 i a.2 b.2 else 0 := by
   simp [chamberDirac, one_apply, hoppingMatrix_apply, Matrix.sum_apply]
+
+/-- Rescaling the hopping weights and shifting the mass rescales the chamber matrix and adds
+that mass shift to its diagonal. -/
+theorem chamberDirac_smul_weights_add_mass (c μ : ℝ) :
+    chamberDirac p γ (c • w) ρ (c * M + μ) u =
+      (c : ℂ) • chamberDirac p γ w ρ M u + (μ : ℂ) • 1 := by
+  have hmat (i : Fin (n + 2)) :
+      hoppingMatrix (chamberNeighbor p · i)
+        (fun x ↦ (bondPhase p u x i : ℂ) • bondHopping γ (c • w) ρ x.2 i) =
+      (c : ℂ) • hoppingMatrix (chamberNeighbor p · i)
+        (fun x ↦ (bondPhase p u x i : ℂ) • bondHopping γ w ρ x.2 i) := by
+    rw [smul_hoppingMatrix]
+    congr 1
+    funext x
+    rw [bondHopping_smul_weights, smul_comm]
+  simp only [chamberDirac, hmat, Complex.ofReal_add, Complex.ofReal_mul, add_smul,
+    mul_smul, smul_sub, Finset.smul_sum]
+  abel
 
 /-- **Each row of `𝒟` is finite**, over any quotient `X`, also infinite (`X = ℤ^(n+1)`): it is
 supported on the site and its neighbours. -/

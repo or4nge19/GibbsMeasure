@@ -137,7 +137,8 @@ theorem sum_norm_sub_blockMean_mulVec_sq_le (hw0 : ∀ i, 0 < w i) {B : Type*} [
         refine Finset.sum_le_sum fun e he ↦ ?_
         obtain ⟨x, -, rfl⟩ := mem_image.1 he
         obtain ⟨k₀, hinj, hE⟩ := hβ x
-        have h := sum_norm_sub_mean_sq_le_mul_sq_mul_chamberEnergyOn_photonCube p hw0 k₀ hinj f
+        have h := sum_norm_sub_mean_sq_le_mul_sq_mul_chamberEnergyOn_photonCube p hw0
+          (fun _ ↦ 1) k₀ hinj (fun _ _ _ ↦ rfl) f
         rw [← hE] at h
         refine le_of_eq_of_le ?_ h
         refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -249,12 +250,12 @@ of side `ℓ` of a partition `β` (`Π_L` their mean), a fine mean `Π₁ ≥ Π
 `Re c_{σ,coarse} ≥ κ > 0`, the blocked operator is invertible and
 `‖F⁻¹‖ ≤ A + √B`, `A = κ⁻¹ + 2 C_P ℓ² (√m + √b)² / c_b`, `B = 2 C_P ℓ² / c_b`, with
 `C_P = 1/(8 c_*) + 1/λ_int` and `c_b > 0` the free coercivity constant, independent of `N`,
-the blocks, `m` and the penalty. -/
+the block index type, the blocks, `m` and the penalty. -/
 theorem exists_isUnit_and_l2_opNorm_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
-    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    {B : Type*} [DecidableEq B] :
-    ∃ cb > 0, ∀ (N : ℕ) [NeZero N] (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ cb > 0, ∀ {B : Type*} [DecidableEq B] (N : ℕ) [NeZero N]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (β : (Fin (n + 1) → ZMod N) → B) (ℓ : ℕ) [NeZero ℓ],
       (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ) ∧
@@ -280,7 +281,7 @@ theorem exists_isUnit_and_l2_opNorm_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
           ≤ blockedInverseConst w ℓ m b κ cb := by
   obtain ⟨cb, hcb, hcoer⟩ :=
     exists_pos_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq hγ hγγ hw hρ hw0
-  refine ⟨cb, hcb, fun N _ p hp β ℓ _ hβ Γ hΓ hΓΓ P₁ hP₁ hP₁₁ hL₁ hS₁ c b κ hb hκ hdisk hfine
+  refine ⟨cb, hcb, fun {B} _ N _ p hp β ℓ _ hβ Γ hΓ hΓΓ P₁ hP₁ hP₁₁ hL₁ hS₁ c b κ hb hκ hdisk hfine
     hcoarse m hm ↦ ?_⟩
   set PL := blockMean (s := s) (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦
     β v.1) 1

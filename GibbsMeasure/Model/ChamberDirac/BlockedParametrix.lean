@@ -666,9 +666,9 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -741,15 +741,14 @@ theorem exists_parametrix_blockedChamberDirac (hn : 1 ≤ n)
             cutoffMatrix sc k).map (‖·‖)) : ℝ) ≤
         2 ^ (n + 1) * (CC / sc * (2 * (C * ℓ₁))) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, hsf⟩ := exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small
-    γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+    γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s)
   set cw := |w (Fin.last (n + 1))| / 2 * (|ρ| + 1) with hcwdef
   set K' := (1 + (Fintype.card s : ℝ)) / 2 * (2 * Real.exp (ϑ * (n + 1) * L)) with hK'def
   have hcw : 0 ≤ cw := by positivity
   have hK' : 0 ≤ K' := by positivity
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, Real.pi * (Real.exp ϑ * (Fintype.card s * cw) +
-    4 * (b * (((n : ℝ) + 1) * L * K'))), by positivity, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁
-    hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL
-    hsmall ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, Real.pi * (Real.exp ϑ * (Fintype.card s * cw) + 4 * (b * (((n : ℝ)
+    + 1) * L * K'))), by positivity, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ
+    c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   set CC := Real.pi * (Real.exp ϑ * (Fintype.card s * cw) + 4 * (b * (((n : ℝ) + 1) * L * K')))
     with hCCdef
   have hℓ₁1 : (1 : ℝ) ≤ ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
@@ -946,9 +945,9 @@ theorem exists_isUnit_and_hasSum_walkProd_blockedChamberDirac (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -1000,9 +999,9 @@ theorem exists_isUnit_and_hasSum_walkProd_blockedChamberDirac (hn : 1 ≤ n)
             (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)) : ℝ) ≤
         2 ^ (n + 3) * (C * ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
-    hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
+    hγ hγγ hw hρ hw0 L hb hκ (s := s)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ
+    hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   obtain ⟨-, -, hAS, hP, hT⟩ := hcore N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine
     hcoarse m hm0 hm1 sc K hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
   have hsc0 : (0 : ℝ) < sc := by
@@ -1127,7 +1126,7 @@ theorem exists_summable_and_weightedRowNorm_tsum_weakened_blockedChamberDirac_le
         Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
             (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
-    hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+    hγ hγγ hw hρ hw0 L hb hκ (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall ↦ ?_⟩

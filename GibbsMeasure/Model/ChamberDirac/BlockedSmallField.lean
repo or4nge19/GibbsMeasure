@@ -303,9 +303,9 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ > 0, ∃ C, 0 ≤ C ∧ ∃ CV, 0 ≤ CV ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ > 0, ∃ C, 0 ≤ C ∧ ∃ CV, 0 ≤ CV ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -343,14 +343,14 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
           blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)
             (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c) : ℝ) ≤ CV * δ := by
   obtain ⟨ϑ, hϑ, C, hC, hrow⟩ := exists_weightedRowNorm_blockedChamberDirac_inv_le γ w ρ hn hγ
-    hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
-  obtain ⟨cb', -, hL2⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B)
+    hγγ hw hρ hw0 L hb hκ (s := s)
+  obtain ⟨cb', -, hL2⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0
   set cw := |w (Fin.last (n + 1))| / 2 * (|ρ| + 1) with hcwdef
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
   set CV := Real.exp ϑ * (Fintype.card s * cw) +
     4 * b * ((1 + Fintype.card s) / 2) * (4 * Real.exp (ϑ * (n + 1) * L)) with hCVdef
-  refine ⟨ϑ, hϑ, C, hC, CV, by positivity, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 u φ₁' φL δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, by positivity, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
+    hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 u φ₁' φL δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   have hℓ₁1 : (1 : ℝ) ≤ ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   set ω := expWeight (ϑ / ℓ₁)
     (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦

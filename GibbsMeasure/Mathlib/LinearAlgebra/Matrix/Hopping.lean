@@ -119,6 +119,17 @@ theorem hoppingMatrix_mul_hoppingMatrix [Fintype S] [DecidableEq S] [Fintype s]
     simp [hoppingMatrix_apply, Ne.symm hy]
   · simp
 
+/-- Transposing a hopping matrix along an involution reverses each block and its endpoint. -/
+theorem transpose_hoppingMatrix [DecidableEq S] [Zero R]
+    {N : S → S} (hN : Function.Involutive N) (B : S → Matrix s s R) :
+    (hoppingMatrix N B)ᵀ = hoppingMatrix N fun x ↦ (B (N x))ᵀ := by
+  ext a b
+  have h : N b.1 = a.1 ↔ N a.1 = b.1 := ⟨fun h ↦ h ▸ hN b.1, fun h ↦ h ▸ hN a.1⟩
+  rw [transpose_apply, hoppingMatrix_apply, hoppingMatrix_apply]
+  by_cases hab : N a.1 = b.1
+  · rw [ite_eq_left (h.2 hab), ite_eq_left hab, transpose_apply, ← hab]
+  · rw [ite_eq_right (mt h.1 hab), ite_eq_right hab]
+
 /-- **The adjoint of a hopping matrix along an involution** hops back along the same bonds with
 the adjoint blocks of the far ends. -/
 theorem conjTranspose_hoppingMatrix [DecidableEq S] [AddMonoid R] [StarAddMonoid R]

@@ -96,7 +96,33 @@ theorem reflectLinkField_gaugeLinkField (θ : LatticeReflection fun μ ↦ p (Pi
     simp only [Units.val_neg, Units.val_one, neg_smul, one_smul, ← sub_eq_add_neg,
       sub_add_cancel, _root_.zpow_neg_one, _root_.mul_inv_rev, inv_inv]
 
-variable [DecidableEq X] [Fintype X] {s : Type*} [Fintype s] [DecidableEq s]
+variable [DecidableEq X] {s : Type*} [Fintype s] [DecidableEq s]
+
+omit [Fintype s] in
+/-- Gauge covariance of the action on fields, including infinite lattices. Each Dirac row has
+finite support, so the field needs no support or summability assumption. -/
+theorem finsum_chamberDirac_mul_gauge [Finite s] (γ : Fin (n + 1) → Matrix s s ℂ)
+    (w : Fin (n + 2) → ℝ) (ρ M : ℝ) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+    (g : X → Circle) (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ)
+    (x : (X × SignedPerm (Fin (n + 1))) × s) :
+    ∑ᶠ y, chamberDirac p γ w ρ M u x y * ((g y.1.1 : ℂ) * f y) =
+      (g x.1.1 : ℂ) * ∑ᶠ y, chamberDirac p γ w ρ M (u * gaugeLinkField p g) x y * f y := by
+  classical
+  let := Fintype.ofFinite s
+  rw [finsum_chamberDirac_mul, finsum_chamberDirac_mul, mul_sub,
+    Finset.mul_sum]
+  congr 1
+  · ring
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro β _
+  rw [bondPhase_mul_gaugeLinkField]
+  simp only [Circle.coe_mul, Circle.coe_inv]
+  field_simp
+
+variable [Fintype X]
 
 /-- **Gauge invariance of the chamber determinant**: `det 𝒟(u · dg) = det 𝒟(u)`. -/
 theorem det_chamberDirac_mul_gaugeLinkField (γ : Fin (n + 1) → Matrix s s ℂ)

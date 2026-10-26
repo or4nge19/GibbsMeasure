@@ -500,6 +500,85 @@ theorem sum_eq_sum_bulk_add_sum_face {N : ℕ} [NeZero N] {A : ℝ} (hA : 0 < A)
   rw [hbulk, add_comm, Finset.sum_filter_add_sum_filter_not]
 
 
+/-! ### Bałaban's outputs at the sources of [Y] Theorem 6.13 (register Y-2…Y-7) -/
+
+section BalabanOutputs
+
+variable {𝔇 : Type*} {N r n : ℕ}
+
+/-- **The source polydisc** `𝔻_𝔯 = {z : ∑ᵢ aᵢ ‖zᵢ‖ < 1/𝔯}` of [Y] §6.1 (`aᵢ = ‖Fᵢ‖♯ / ϱ`). -/
+def sourcePolydisc (a : Fin n → ℝ) (𝔯 : ℝ) : Set (Fin n → ℂ) :=
+  {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯}
+
+/-- **The placed weight** `p ↦ w_z(x_p)`: the source `w_z = ∑ᵢ zᵢ Fᵢ` of the cell `0` (placed there
+by Step 0 of [Y] Theorem 6.13) read at the barycentres of the torus `(ℤ/2N(r+1))^{d+1}`. -/
+def placedWeight (ε : ℝ) (N r : ℕ) (F : Fin n → (Fin (d + 1) → ℝ) → ℝ) (z : Fin n → ℂ)
+    (p : LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1))) : ℂ :=
+  sourceOf F z (rectBarycentre (𝔫 := fun _ ↦ 2 * (N * (r + 1))) ε p)
+
+/-- **Bałaban's locality, register Y-2** ([Y] Proposition 6.1 (L), Theorem 3.1 (d1)): every local
+term `e X v` depends on the weight `v` only on the plaquettes meeting the hull `X⁺`, and
+`e X 0 = 0`. -/
+def IsBalabanLocal (ε : ℝ) (Xplus : 𝔇 → Set (EuclideanSpace ℝ (Fin (d + 1))))
+    (e : 𝔇 → (LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ) → ℂ) :
+    Prop :=
+  (∀ X v v', (∀ p ∈ plaquettesMeeting (N := N) (ℓ := r + 1) ε (Xplus X), v p = v' p) →
+    e X v = e X v') ∧ ∀ X, e X 0 = 0
+
+/-- **Bałaban's analyticity, register Y-3** ([Y] Proposition 6.1 (A), Theorem 3.1 (d2)): along the
+weights `w z` of a source family, `z ↦ e X (w z)` is holomorphic on `B` for every domain `X`.
+[Y] Theorem 6.13 uses it at the placed weight (`placedWeight`) and at its cell copies
+(`cellSourceCopy`), on the source polydisc (`sourcePolydisc`). -/
+def IsBalabanAnalytic
+    (e : 𝔇 → (LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ) → ℂ)
+    (w : (Fin n → ℂ) → LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ)
+    (B : Set (Fin n → ℂ)) : Prop :=
+  ∀ X, AnalyticOnNhd ℂ (fun z ↦ e X (w z)) B
+
+/-- **Bałaban's decay, register Y-4** ([Y] Proposition 6.1 (B), Theorem 3.1 (d3)): along the
+weights `w z`, `z ∈ B`, `|e X (w z)| ≤ C_e e^{-(1-δ) κ d(X)}`, `d(X)` Bałaban's linear size.
+[Y] Theorem 6.13 uses it at the placed weight and at the periodised one, the mirror periodisation
+`W_z` of `w_z` read at the barycentres (the lattice `periodisedWeight` of [Y] Lemma 3.12 (ii),
+`periodisedWeight_rectBarycentre`). -/
+def IsBalabanDecay
+    (e : 𝔇 → (LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ) → ℂ)
+    (len : 𝔇 → ℝ) (Ce κ δ : ℝ)
+    (w : (Fin n → ℂ) → LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ)
+    (B : Set (Fin n → ℂ)) : Prop :=
+  ∀ z ∈ B, ∀ X, ‖e X (w z)‖ ≤ Ce * Real.exp (-((1 - δ) * κ) * len X)
+
+variable [MeasurableSpace G]
+
+/-- **Bałaban's stability, register Y-5** ([Y] Proposition 6.1 (S), from Theorem 3.1 (d4) and the
+stability bounds of clause (i-b)): at the mirror-periodised weight `W_z` (6.13), `z ∈ B`, on the
+torus `T = (ℤ/2N(r+1))^{d+1}` of volume `|T| = (ε (r + 1))^{d+1} (2N)^{d+1}`,
+`|e^{-E - ℰ(W_z)} Z_T(W_z)| ≤ e^{Eₛ |T|}`, `ℰ = ∑_X e X`. -/
+def IsBalabanStable [Fintype 𝔇] [NeZero N] (ν : Measure G) (ε : ℝ)
+    (e : 𝔇 → (LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ) → ℂ)
+    (F : Fin n → (Fin (d + 1) → ℝ) → ℝ) (B : Set (Fin n → ℂ)) (E Eₛ : ℝ) : Prop :=
+  ∀ z ∈ B, ‖Complex.exp (-(E : ℂ) - ∑ X, e X (fun p ↦ mirrorPeriodise (ε * (r + 1))
+      (sourceOf F z) (rectBarycentre (𝔫 := fun _ ↦ 2 * (N * (r + 1))) ε p))) *
+    torusPartition ρ β ε (mirrorPeriodise (ε * (r + 1)) (sourceOf F z)) ν
+      (fun _ : Fin (d + 1) ↦ 2 * (N * (r + 1)))‖ ≤
+    Real.exp (Eₛ * ((ε * (r + 1)) ^ (d + 1) * (((2 * N) ^ (d + 1) : ℕ) : ℝ)))
+
+variable (d) in
+/-- **Bałaban's lower free energy, register Y-6** ([Y] Proposition 6.1 (F), from clause (i-b)):
+on the torus `(ℤ/2M(r+1))^{d+1}` of volume `|T| = (ε (r + 1))^{d+1} (2M)^{d+1}`,
+`e^{-E} Z_T(0) ≥ e^{-C_low |T|}`. -/
+def IsBalabanFreeLower (ν : Measure G) (ε : ℝ) (M r : ℕ) [NeZero M] (E Cl : ℝ) : Prop :=
+  Real.exp (-Cl * ((ε * (r + 1)) ^ (d + 1) * (((2 * M) ^ (d + 1) : ℕ) : ℝ))) ≤
+    Real.exp (-E) * (torusPartition ρ β ε 0 ν (fun _ : Fin (d + 1) ↦ 2 * (M * (r + 1)))).re
+
+variable (d) in
+/-- **The vacuum-energy comparison, register Y-7** ([Y] Lemma 6.8, (6.9)): between the tori of
+sides `2N(r+1)` and `2qN(r+1)`, `E_{m'}/|T_{m'}| - E_m/|T_m| ≤ δ̄`. -/
+def IsVacuumIncrementBound (ε : ℝ) (N q r : ℕ) (E₁ E₂ δ : ℝ) : Prop :=
+  E₂ / ((ε * (r + 1)) ^ (d + 1) * (((2 * N) ^ (d + 1) : ℕ) : ℝ)) -
+    E₁ / ((ε * (r + 1)) ^ (d + 1) * (((2 * (q * N)) ^ (d + 1) : ℕ) : ℝ)) ≤ δ
+
+end BalabanOutputs
+
 section VolumeTransfer
 
 variable [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
@@ -518,23 +597,27 @@ periodisation (6.13), and `Z(v)` the sourced Wilson partition function (`torusPa
 `ν` a Haar probability on `G`). Let Bałaban's local terms `e X`, `X ∈ 𝔇`, on `T_{m'}`, with hulls
 `X⁺ ≠ ∅`, satisfy
 
-* (L), [Y] Theorem 3.1 (d1), Proposition 6.1 (L): `e X v` depends on `v` only on `plaq(X⁺)`;
-  and `e X 0 = 0`;
-* (A), [Y] Theorem 3.1 (d2), Proposition 6.1 (A): `z ↦ e X (w_z)` and `z ↦ e X (w_z ∘ ω_c⁻¹)`
-  (the copies, which have the same `♯`-norms, [Y] Lemma 3.12 (iii)) are holomorphic on the ball
-  `B = {∑ᵢ aᵢ ‖zᵢ‖ < 1/𝔯}`;
-* (S), [Y] Proposition 6.1 (S) (from (d4) and clause (i-b)): on `B`,
-  `|e^{-E_{m'} - ℰ_{m'}(W_z)} Z_{m'}(W_z)| ≤ e^{E^♯ |T_{m'}|}`, `ℰ_{m'} = ∑_X e X`;
-* (F), [Y] Proposition 6.1 (F): `e^{-E_{m''}} Z_{m''}(0) ≥ e^{-C_low |T_{m''}|}` on both tori;
-* [Y] Lemma 6.8, (6.9): `E_{m'}/|T_{m'}| - E_m/|T_m| ≤ δ̄`, `δ̄ ≥ 0`;
+* `hY2 : IsBalabanLocal` (register Y-2; [Y] Theorem 3.1 (d1), Proposition 6.1 (L)): `e X v`
+  depends on `v` only on `plaq(X⁺)`, and `e X 0 = 0`;
+* `hY3 : IsBalabanAnalytic` (Y-3; [Y] Theorem 3.1 (d2), Proposition 6.1 (A)): `z ↦ e X (w_z)` at
+  the placed weight (`placedWeight`) and at its copies `w_z ∘ ω_c⁻¹` (`cellSourceCopy`, which have
+  the same `♯`-norms, [Y] Lemma 3.12 (iii)) are holomorphic on `B = {∑ᵢ aᵢ ‖zᵢ‖ < 1/𝔯}`
+  (`sourcePolydisc`);
+* `hY5 : IsBalabanStable` (Y-5; [Y] Proposition 6.1 (S), from (d4) and clause (i-b)): on `B`,
+  `|e^{-E_{m'} - ℰ_{m'}(W_z)} Z_{m'}(W_z)| ≤ e^{E^♯ |T_{m'}|}`, `ℰ_{m'} = ∑_X e X`, at the
+  mirror-periodised weight `W_z`;
+* `hY6 : IsBalabanFreeLower` (Y-6; [Y] Proposition 6.1 (F)):
+  `e^{-E_{m''}} Z_{m''}(0) ≥ e^{-C_low |T_{m''}|}` on both tori;
+* `hY7 : IsVacuumIncrementBound` (Y-7; [Y] Lemma 6.8, (6.9)):
+  `E_{m'}/|T_{m'}| - E_m/|T_m| ≤ δ̄`, `δ̄ ≥ 0`;
 * [Y] Proposition 6.2 (ii), the face bound (from (L), (d3) and the length of the domains that
   meet a face hyperplane): `∑_{X ∈ 𝒳_∂} |e X (W_z)| ≤ |𝒞_{m'}| C_face` and
   `∑_{X ∈ 𝒳_∂} |e X (w_z)| ≤ C_face` on `B`, `𝒳_∂` the domains whose hull lies in no open cell.
 
 Except the face bound, a theorem from (L) and (d3) in four dimensions, these hypotheses are
-Bałaban's outputs, owed theorems (register Y-2…Y-7): [Y] Proposition 6.1 and Lemma 6.8 at the
-sources used here, discharged where clause (0) fixes `e` and the vacuum constants; they are not
-taken as asserted.
+Bałaban's outputs, owed theorems (register Y-2, Y-3, Y-5, Y-6, Y-7): [Y] Proposition 6.1 and
+Lemma 6.8 at the sources used here, discharged where clause (0) fixes `e` and the vacuum
+constants; they are not taken as asserted.
 
 Then the mixed logarithmic derivatives of the two generating functions differ by at most
 `2 log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`, `Q = e^{(E^♯ + C_low + δ̄) ℓ₄ + 2 C_face}`; for `n = 2` and
@@ -548,28 +631,13 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le (hβ : 0 ≤ β) {ε : ℝ
     {𝔇 : Type*} [Fintype 𝔇] (Xplus : 𝔇 → Set (EuclideanSpace ℝ (Fin (d + 1))))
     (hXplus : ∀ X, (Xplus X).Nonempty)
     (e : 𝔇 → (LatticePlaquette (Fin (d + 1) → ZMod (2 * (N * (r + 1)))) (Fin (d + 1)) → ℂ) → ℂ)
-    (hL : ∀ X v v', (∀ p ∈ plaquettesMeeting (N := N) (ℓ := r + 1) ε (Xplus X), v p = v' p) →
-      e X v = e X v')
-    (he0 : ∀ X, e X 0 = 0)
-    (hA : ∀ X c, AnalyticOnNhd ℂ (fun z ↦ e X (cellSourceCopy ε r F c z))
-      {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
-    (hA₀ : ∀ X, AnalyticOnNhd ℂ (fun z ↦ e X (fun p ↦
-      sourceOf F z (rectBarycentre (𝔫 := fun _ ↦ 2 * (N * (r + 1))) ε p)))
-      {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
+    (hY2 : IsBalabanLocal ε Xplus e)
+    (hY3 : (∀ c, IsBalabanAnalytic e (cellSourceCopy ε r F c) (sourcePolydisc a 𝔯)) ∧
+      IsBalabanAnalytic e (placedWeight ε N r F) (sourcePolydisc a 𝔯))
     {E₁ E₂ Eₛ Cl δ Cf : ℝ} (hδ : 0 ≤ δ)
-    (hS : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 →
-      ‖Complex.exp (-(E₂ : ℂ) - ∑ X, e X (fun p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf F z)
-          (rectBarycentre (𝔫 := fun _ ↦ 2 * (N * (r + 1))) ε p))) *
-        torusPartition ρ β ε (mirrorPeriodise (ε * (r + 1)) (sourceOf F z)) ν
-          (fun _ : Fin (d + 1) ↦ 2 * (N * (r + 1)))‖ ≤
-        Real.exp (Eₛ * ((ε * (r + 1)) ^ (d + 1) * (((2 * N) ^ (d + 1) : ℕ) : ℝ))))
-    (hF₁ : Real.exp (-Cl * ((ε * (r + 1)) ^ (d + 1) * (((2 * (q * N)) ^ (d + 1) : ℕ) : ℝ))) ≤
-      Real.exp (-E₁) *
-        (torusPartition ρ β ε 0 ν (fun _ : Fin (d + 1) ↦ 2 * (q * N * (r + 1)))).re)
-    (hF₂ : Real.exp (-Cl * ((ε * (r + 1)) ^ (d + 1) * (((2 * N) ^ (d + 1) : ℕ) : ℝ))) ≤
-      Real.exp (-E₂) * (torusPartition ρ β ε 0 ν (fun _ : Fin (d + 1) ↦ 2 * (N * (r + 1)))).re)
-    (hvac : E₂ / ((ε * (r + 1)) ^ (d + 1) * (((2 * N) ^ (d + 1) : ℕ) : ℝ)) -
-      E₁ / ((ε * (r + 1)) ^ (d + 1) * (((2 * (q * N)) ^ (d + 1) : ℕ) : ℝ)) ≤ δ)
+    (hY5 : IsBalabanStable ρ β ν ε e F (sourcePolydisc a 𝔯) E₂ Eₛ)
+    (hY6 : IsBalabanFreeLower ρ β d ν ε (q * N) r E₁ Cl ∧ IsBalabanFreeLower ρ β d ν ε N r E₂ Cl)
+    (hY7 : IsVacuumIncrementBound d ε N q r E₁ E₂ δ)
     (hface : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 →
       ∑ X ∈ Finset.univ.filter (fun X ↦ ∀ c : Fin (d + 1) → ZMod (2 * N),
           ¬ Xplus X ⊆ EuclideanSpace.gridOpenCell (ε * (r + 1)) c),
@@ -587,6 +655,11 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le (hβ : 0 ≤ β) {ε : ℝ
           (fun _ : Fin (d + 1) ↦ 2 * (N * (r + 1))))) 0 (fun l ↦ Pi.single l 1)‖ ≤
       2 * (Real.log 2 * (2 * (Real.exp ((Eₛ + Cl + δ) * (ε * (r + 1)) ^ (d + 1) + 2 * Cf) + 1) *
         𝔯 * n) ^ n * ∏ i, a i) := by
+  obtain ⟨hL, he0⟩ := hY2
+  obtain ⟨hA, hA₀⟩ := hY3
+  obtain ⟨hF₁, hF₂⟩ := hY6
+  have hS := hY5
+  have hvac := hY7
   have hℓ : (0 : ℝ) < r + 1 := by positivity
   have hεℓ : 0 < ε * (r + 1) := mul_pos hε hℓ
   have hcast : ((r + 1 : ℕ) : ℝ) = r + 1 := by push_cast; ring
@@ -695,7 +768,7 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le (hβ : 0 ≤ β) {ε : ℝ
     rw [h𝓔eq]
     refine (analyticOnNhd_const.mul (Finset.analyticOnNhd_fun_sum _ fun c _ ↦ ?_)).add
       (Finset.analyticOnNhd_fun_sum _ fun X _ ↦ hA₀ X)
-    have hΦan : AnalyticOnNhd ℂ (Φ c) B := Finset.analyticOnNhd_fun_sum _ fun X _ ↦ hA X c
+    have hΦan : AnalyticOnNhd ℂ (Φ c) B := Finset.analyticOnNhd_fun_sum _ fun X _ ↦ hA c X
     by_cases hc : Even (∑ k, (c k - (0 : Fin (d + 1) → ZMod (2 * N)) k).val)
     · simp only [hc, ite_true]
       exact hΦan
