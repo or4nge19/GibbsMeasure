@@ -345,9 +345,9 @@ weight `ψ` of the photon sites changing by at most `δ` along the external bond
 `‖e^ψ F⁻¹ f‖ ≤ 2 K ‖e^ψ f‖`. -/
 theorem exists_weighted_blockedChamberDirac_inv_le (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
-    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] :
-    ∃ cb > 0, ∀ (N : ℕ) [NeZero N] (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ cb > 0, ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (β : (Fin (n + 1) → ZMod N) → B) (ℓ : ℕ) [NeZero ℓ],
       (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ) ∧
@@ -374,9 +374,9 @@ theorem exists_weighted_blockedChamberDirac_inv_le (hγ : ∀ μ, (γ μ).IsHerm
         2 * blockedInverseConst w ℓ m b κ cb *
           √(∑ z, ‖(diagonal (fun z : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
             (Real.exp (ψ z.1.1) : ℂ)) *ᵥ f) z‖ ^ 2) := by
-  obtain ⟨cb, hcb, hmain⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B)
-  refine ⟨cb, hcb, fun N _ p hp β ℓ _ hβ Γ hΓ hΓΓ β₁ φ₁ hL₁ c b κ hb hκ hdisk hfine hcoarse m hm
-    ψ δ δE hδ0 hδE0 hδ hδ₁ hδL hsmall f ↦ ?_⟩
+  obtain ⟨cb, hcb, hmain⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0
+  refine ⟨cb, hcb, fun {B B₁} _ _ N _ p hp β ℓ _ hβ Γ hΓ hΓΓ β₁ φ₁ hL₁ c b κ hb hκ hdisk hfine
+    hcoarse m hm ψ δ δE hδ0 hδE0 hδ hδ₁ hδL hsmall f ↦ ?_⟩
   set P₁ := blockMean (s := s) (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦
     β₁ v.1) φ₁
   set PL := blockMean (s := s) (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦

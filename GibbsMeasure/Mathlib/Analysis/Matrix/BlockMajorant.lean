@@ -46,7 +46,9 @@ for submultiplicative weights (`Matrix.blockMajorantNorm_add_le`,
 `‖(F + V)⁻¹‖_w ≤ 2 ‖F⁻¹‖_w` (`Matrix.isUnit_det_one_add_of_blockMajorantNorm_lt_one`,
 `Matrix.blockMajorantNorm_inv_one_add_le`,
 `Matrix.isUnit_det_add_and_blockMajorantNorm_inv_add_le`).
-For singleton blocks it is `Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
+Pointwise exponential decay with summable tails bounds this norm at any smaller rate
+(`Matrix.blockMajorantNorm_expWeight_le_of_le`). For singleton blocks it is
+`Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
 
 **Not `Matrix.IsKernelBounded`** (one line): that two-sided norm keeps the entries, normalizes the
 two lines by different scales and uses the measured product `S * diagonal μ * T`
@@ -83,6 +85,15 @@ noncomputable def blockMajorant (p : m → Y) (q : n → Y) (A : Matrix m n R) (
 theorem blockMajorant_nonneg (p : m → Y) (q : n → Y) (A : Matrix m n R) (y y' : Y) :
     0 ≤ blockMajorant p q A y y' :=
   NNReal.coe_nonneg _
+
+omit [Fintype l] in
+/-- The block majorant is exactly homogeneous when the entry norm is. -/
+@[simp]
+theorem blockMajorant_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (p : m → Y) (q : n → Y) (c : 𝕜) (A : Matrix m n R)
+    (y y' : Y) : blockMajorant p q (c • A) y y' = ‖c‖ * blockMajorant p q A y y' := by
+  simp only [blockMajorant, smul_apply, nnnorm_smul, ← Finset.mul_sum,
+    ← NNReal.mul_finset_sup, NNReal.coe_mul, coe_nnnorm]
 
 /-- A row sum over a block is at most the block majorant. -/
 theorem sum_norm_le_blockMajorant (p : m → Y) (q : n → Y) (A : Matrix m n R) {a : m} {y : Y}
@@ -517,6 +528,24 @@ noncomputable def blockMajorantNorm [SeminormedAddCommGroup R] (w : Y → Y → 
     (q : n → Y) (A : Matrix m n R) : ℝ≥0 :=
   weightedSchurNorm w (of (blockMajorant p q A))
 
+omit [Fintype l] in
+/-- Exponential block decay with summable tails controls both rows and columns of the
+weighted block majorant, with the decay rate reduced from `a` to `b`. -/
+theorem blockMajorantNorm_expWeight_le_of_le [SeminormedAddCommGroup R]
+    {p : m → Y} {q : n → Y} {A : Matrix m n R} {d : Y → Y → ℝ}
+    {a b : ℝ} {c κ : ℝ≥0}
+    (hA : ∀ y y', blockMajorant p q A y y' ≤ c * Real.exp (-(a * d y y')))
+    (hrow : ∀ y, ∑ y', Real.exp (-((a - b) * d y y')) ≤ κ)
+    (hcol : ∀ y', ∑ y, Real.exp (-((a - b) * d y y')) ≤ κ) :
+    blockMajorantNorm (expWeight b d) p q A ≤ c * κ := by
+  have hnorm (y y') : ‖(of (blockMajorant p q A)) y y'‖ ≤
+      c * Real.exp (-(a * d y y')) := by
+    rw [of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+    exact hA y y'
+  exact weightedSchurNorm_le_iff.2
+    ⟨weightedRowNorm_expWeight_le_of_norm_apply_le hnorm hrow,
+      weightedColNorm_expWeight_le_of_norm_apply_le hnorm hcol⟩
+
 omit [Fintype l] [Fintype m] [Fintype n] [DecidableEq Y] in
 theorem nnnorm_le_nnnorm_of_nonneg_of_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : ‖a‖₊ ≤ ‖b‖₊ := by
   rw [← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_of_nonneg ha,
@@ -548,6 +577,17 @@ theorem blockMajorantNorm_id [SeminormedAddCommGroup R] (A : Matrix Y Y R) :
 section Seminormed
 
 variable [SeminormedAddCommGroup R] {p : m → Y} {q : n → Y}
+
+omit [Fintype l] in
+/-- Homogeneity of the weighted block-majorant norm, for arbitrary scalar norm actions. -/
+@[simp]
+theorem blockMajorantNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (c : 𝕜) (A : Matrix m n R) :
+    blockMajorantNorm w p q (c • A) = ‖c‖₊ * blockMajorantNorm w p q A := by
+  have h : of (blockMajorant p q (c • A)) = ‖c‖ • of (blockMajorant p q A) := by
+    ext i j
+    exact blockMajorant_smul p q c A i j
+  simp only [blockMajorantNorm, h, weightedSchurNorm_smul, nnnorm_norm]
 
 /-- **The block majorant norm is subadditive.** -/
 theorem blockMajorantNorm_add_le (A B : Matrix m n R) :

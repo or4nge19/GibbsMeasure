@@ -86,6 +86,14 @@ theorem cexpCurve_eq_sum (a : m → ℂ) (b : n → ℂ) (C : Matrix m n ℂ) (j
   refine sum_congr rfl fun k _ ↦ ?_
   ring
 
+/-- The next derivative is obtained by multiplying by the two diagonal rate matrices. -/
+theorem cexpCurve_succ (a : m → ℂ) (b : n → ℂ) (C : Matrix m n ℂ) (j : ℕ) (z : ℂ) :
+    cexpCurve a b C (j + 1) z =
+      diagonal a * cexpCurve a b C j z + cexpCurve a b C j z * diagonal b := by
+  ext i l
+  simp only [cexpCurve_apply, add_apply, diagonal_mul, mul_diagonal, pow_succ]
+  ring
+
 open scoped Matrix.Norms.L2Operator
 
 omit [DecidableEq m] in
@@ -152,5 +160,66 @@ theorem l2_opNorm_cexpCurve_zero_le (a : m → ℂ) (b : n → ℂ) (ha : ∀ i,
         ‖(diagonal fun l ↦ cexp (b l * z) : Matrix n n ℂ)‖
       ≤ Real.exp (‖a‖ * |z.im|) * ‖C‖ * Real.exp (‖b‖ * |z.im|) := by gcongr
     _ = _ := by ring
+
+/-- **The curve is a flow**: `T(x + y) = diag(e^{a y}) T(x) diag(e^{b y})`. -/
+theorem cexpCurve_zero_add (a : m → ℂ) (b : n → ℂ) (C : Matrix m n ℂ) (x y : ℂ) :
+    cexpCurve a b C 0 (x + y) =
+      diagonal (fun i ↦ cexp (a i * y)) * cexpCurve a b C 0 x *
+        diagonal fun l ↦ cexp (b l * y) := by
+  ext i l
+  simp only [cexpCurve_apply, pow_zero, one_mul, mul_diagonal, diagonal_mul, mul_add, add_mul,
+    exp_add]
+  ring
+
+omit [Fintype n] [DecidableEq n] in
+/-- A diagonal exponential differs from the identity by at most twice the size of its exponent
+when that size is at most one. -/
+theorem l2_opNorm_diagonal_cexp_sub_one_le (a : m → ℂ) (z : ℂ)
+    (ha : ‖a‖ * ‖z‖ ≤ 1) :
+    ‖(diagonal fun i ↦ cexp (a i * z)) - 1‖ ≤ 2 * ‖a‖ * ‖z‖ := by
+  rw [← diagonal_one, diagonal_sub, l2_opNorm_diagonal]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  have hi : ‖a i * z‖ ≤ ‖a‖ * ‖z‖ := by
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (norm_le_pi_norm a i) (norm_nonneg _)
+  exact (Complex.norm_exp_sub_one_le (hi.trans ha)).trans (by linarith)
+
+omit [DecidableEq m] in
+/-- **The increment of the curve**: for `‖a‖ ‖y‖, ‖b‖ ‖y‖ ≤ 1`,
+`‖T(x + y) - T(x)‖ ≤ 2 (‖a‖ + ‖b‖) ‖y‖ e^{‖b‖ ‖y‖} ‖T(x)‖`. -/
+theorem l2_opNorm_cexpCurve_zero_add_sub_le (a : m → ℂ) (b : n → ℂ) (C : Matrix m n ℂ)
+    (x y : ℂ) (ha : ‖a‖ * ‖y‖ ≤ 1) (hb : ‖b‖ * ‖y‖ ≤ 1) :
+    ‖cexpCurve a b C 0 (x + y) - cexpCurve a b C 0 x‖ ≤
+      2 * (‖a‖ + ‖b‖) * ‖y‖ * Real.exp (‖b‖ * ‖y‖) * ‖cexpCurve a b C 0 x‖ := by
+  classical
+  set T := cexpCurve a b C 0 x
+  set Da : Matrix m m ℂ := diagonal fun i ↦ cexp (a i * y)
+  set Db : Matrix n n ℂ := diagonal fun l ↦ cexp (b l * y)
+  have hDb : ‖Db‖ ≤ Real.exp (‖b‖ * ‖y‖) := by
+    rw [l2_opNorm_diagonal]
+    refine (pi_norm_le_iff_of_nonneg (Real.exp_pos _).le).2 fun l ↦ ?_
+    refine (Complex.norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 ?_)
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (norm_le_pi_norm b l) (norm_nonneg _)
+  have hsplit : cexpCurve a b C 0 (x + y) - T = (Da - 1) * T * Db + T * (Db - 1) := by
+    rw [cexpCurve_zero_add]
+    change Da * T * Db - T = (Da - 1) * T * Db + T * (Db - 1)
+    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one]
+    abel
+  rw [hsplit]
+  have h1 := l2_opNorm_diagonal_cexp_sub_one_le a y ha
+  have h2 := l2_opNorm_diagonal_cexp_sub_one_le b y hb
+  have he : 1 ≤ Real.exp (‖b‖ * ‖y‖) := Real.one_le_exp (by positivity)
+  calc ‖(Da - 1) * T * Db + T * (Db - 1)‖ ≤ ‖Da - 1‖ * ‖T‖ * ‖Db‖ + ‖T‖ * ‖Db - 1‖ :=
+        (norm_add_le _ _).trans (add_le_add ((l2_opNorm_mul _ _).trans
+          (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)))
+          (l2_opNorm_mul _ _))
+    _ ≤ 2 * ‖a‖ * ‖y‖ * ‖T‖ * Real.exp (‖b‖ * ‖y‖) + ‖T‖ * (2 * ‖b‖ * ‖y‖) := by
+        gcongr
+    _ ≤ _ := by
+        have hT := norm_nonneg T
+        have : ‖T‖ * (2 * ‖b‖ * ‖y‖) ≤ ‖T‖ * (2 * ‖b‖ * ‖y‖) * Real.exp (‖b‖ * ‖y‖) :=
+          le_mul_of_one_le_right (by positivity) he
+        nlinarith
 
 end Matrix

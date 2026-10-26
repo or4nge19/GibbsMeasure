@@ -313,14 +313,15 @@ variable {n : ℕ} {s : Type*} [DecidableEq s] [Fintype s]
 `exists_norm_blockedChamberDirac_inv_mulVec_le`, the row norm of `F⁻¹` weighted by
 `exp ((ϑ/ℓ₁) d(x, x'))`, `d` the `ℓ¹` distance of the torus between the photon sites, is at most
 `C ℓ₁` (`N_γ(F_phys⁻¹) ≤ C` in physical units), with `ϑ > 0` and `C` depending only on the
-dimension, the spin matrices, the weights, `ρ`, `L`, `b` and `κ`. -/
+dimension, the spin matrices, the weights, `ρ`, `L`, `b` and `κ`. In particular the same
+constants work as the block index types and the torus size vary. -/
 theorem exists_weightedRowNorm_blockedChamberDirac_inv_le (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ > 0, ∃ C, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ > 0, ∃ C, 0 ≤ C ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -345,14 +346,14 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le (hn : 1 ≤ n)
             (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c)⁻¹ : ℝ) ≤
         C * ℓ₁ := by
   obtain ⟨a₀, ha₀, C₀, hC₀, hsup⟩ := exists_norm_blockedChamberDirac_inv_mulVec_le γ w ρ hn hγ
-    hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+    hγγ hw hρ hw0 L hb hκ (s := s)
   set a₁ := min a₀ 1 with ha₁def
   have ha₁0 : 0 < a₁ := lt_min ha₀ one_pos
   have hL0 : (0 : ℝ) < L := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne L)
   set C := C₀ * Real.exp (2 * (n + 1)) * (8 * L / a₁) ^ (n + 1) with hCdef
   have hC : 0 ≤ C := by positivity
-  refine ⟨a₁ / (2 * L), by positivity, C, hC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ
-    c hdisk hfine hcoarse m hm0 hm1 ↦ ?_⟩
+  refine ⟨a₁ / (2 * L), by positivity, C, hC, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁
+    Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ↦ ?_⟩
   have h := weightedRowNorm_le_of_norm_mulVec_le hp L ℓ₁ hβ₁
     (fun x : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦ x.1.1) _ ha₀
     (by positivity : (0 : ℝ) ≤ C₀ * ℓ₁) fun ψ hψ e f hf S hS x ↦

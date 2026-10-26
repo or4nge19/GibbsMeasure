@@ -15,6 +15,8 @@ A square matrix with `‖v‖ ≤ K ‖A v‖` for every `v` (in the `L²` norms
 inverse has `L²` operator norm at most `K` (`Matrix.isUnit_and_l2_opNorm_inv_le_of_sum_norm_sq_le`);
 a perturbation `B` of such a matrix with `‖B - A‖ K ≤ 1/2` has `‖B⁻¹‖ ≤ 2 K`
 (`Matrix.isUnit_and_l2_opNorm_inv_le_of_l2_opNorm_sub_le`).
+Strict accretivity with constant `c > 0` gives the inverse bound `c⁻¹`
+(`Matrix.l2_opNorm_inv_le_of_mul_re_dotProduct_le`).
 
 Searched: Mathlib `d13f23b7` has `Matrix.mulVec_injective_iff_isUnit` and the Neumann series in
 complete normed rings (`Units.add`), but no operator-norm bound for the inverse of a matrix
@@ -89,5 +91,16 @@ theorem isUnit_and_l2_opNorm_inv_le_of_l2_opNorm_sub_le {A B : Matrix n n 𝕜} 
     linarith
   rw [hx, hz, ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) hkey 2
+
+/-- Strict accretivity controls the inverse in the `L²` operator norm. -/
+theorem l2_opNorm_inv_le_of_mul_re_dotProduct_le {A : Matrix n n 𝕜} {c : ℝ} (hc : 0 < c)
+    (hA : ∀ v, c * ∑ i, ‖v i‖ ^ 2 ≤ RCLike.re (star v ⬝ᵥ (A *ᵥ v))) :
+    ‖A⁻¹‖ ≤ c⁻¹ := by
+  refine (isUnit_and_l2_opNorm_inv_le_of_sum_norm_sq_le (inv_nonneg.mpr hc.le)
+    fun v ↦ ?_).2
+  have h := sq_mul_sum_norm_sq_le_sum_norm_mulVec_sq hc.le v (hA v)
+  have hc2 : 0 < c ^ 2 := sq_pos_of_pos hc
+  rw [inv_pow, ← div_eq_inv_mul, le_div_iff₀ hc2]
+  simpa only [mul_comm] using h
 
 end Matrix

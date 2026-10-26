@@ -253,7 +253,6 @@ theorem exists_holderParametrix_blockedChamberDirac
           cutoffMatrix sc k)).map (‖·‖)) : ℝ) ≤ 8 * ((2 + 2 * θ + Real.pi) * (C * ℓ₁)) := by
   obtain ⟨ϑP, hϑP, CP, hCP, CVP, hCVP, CC, hCC, hcore⟩ :=
     exists_parametrix_blockedChamberDirac γ w ρ (by norm_num) hγ hγγ hw hρ hw0 L hb hκ (s := s)
-      (B := B) (B₁ := B₁)
   obtain ⟨ϑH, hϑH, CH, hCH, CVH, hCVH, hH⟩ :=
     exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le_of_small γ w ρ hγ hγγ hw
       hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁) hα0 hα1

@@ -797,7 +797,9 @@ theorem blockMajorant_deriv_terminalCoarseMaps_chamberDiracC_le
 /-- **The norm of the local insertion at a complex connection** ([TP1] proof of Proposition 7.1,
 `‖F_B‖_γ ≤ 146 ε`): in the setting of `blockMajorant_terminalFineMapsDeriv_chamberDiracC_le`, at
 most six neighbours on each side and block weights `w ≤ 1` on the diagonal, `w ≤ e` across a
-neighbour, the derivative of the fine operator has `‖F_B‖_w ≤ 146 ε`. -/
+neighbour, the derivative of the fine operator has `‖F_B‖_w ≤ 146 ε`. Only the weighted phase
+bound `b * ‖d‖ ≤ 3 ε / 2` is required; there is no upper bound on the nonnegative penalty.
+This follows by moving `b` into the averaging derivatives and using the unit-penalty estimate. -/
 theorem blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le
     {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
     (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
@@ -811,7 +813,7 @@ theorem blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le
     (hwn : ∀ z z', nbr z z' → (ω z z' : ℝ) ≤ Real.exp 1)
     {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
     (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
-    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hb0 : 0 ≤ b)
     (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
       β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
     (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
@@ -823,7 +825,7 @@ theorem blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le
     (d : X × SignedPerm (Fin (n + 1)) → ℂ)
     (hψ : ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
     (hψ' : ∀ v, ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
-    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    (hd : ∀ v, b * ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
     :
     (blockMajorantNorm ω (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
       (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1) (terminalFineMapsDeriv b
@@ -835,17 +837,28 @@ theorem blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le
           diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1)
         (-((diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ d a.1) *
           blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) (ψ * U t))))
-      : ℝ) ≤ 146 * ε :=
-  blockMajorantNorm_le_of_local (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
+      : ℝ) ≤ 146 * ε := by
+  have hbd (v) : ‖(b : ℂ) * d v‖ ≤
+      3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0) := by
+    simpa only [norm_mul, Complex.norm_real, Real.norm_of_nonneg hb0] using hd v
+  have hdiag : (diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦
+      (b : ℂ) * d a.1) = (b : ℂ) • diagonal (fun a ↦ d a.1) :=
+    diagonal_smul (b : ℂ) _
+  have hbound := blockMajorantNorm_le_of_local
+    (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)
     hnbr6 hnbr6' hwd hwn hε fun y y' ↦
-    (blockMajorant_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr t hε hθ hh hθh h𝔦 hb0
-      hb1 hcP hcε hz hhop ψ d hψ hψ' hd y y').trans (mul_le_of_le_one_right (by positivity)
-        (by split_ifs <;> norm_num))
+      (blockMajorant_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr t
+        hε hθ hh hθh h𝔦 (b := 1) (by norm_num) (by norm_num) hcP hcε hz hhop ψ
+        (fun v ↦ (b : ℂ) * d v) hψ hψ' hbd y y').trans
+          (mul_le_of_le_one_right (by positivity) (by split_ifs <;> norm_num))
+  simpa only [hdiag, Matrix.mul_smul, Matrix.smul_mul, ← smul_neg,
+    ← terminalFineMapsDeriv_mul, mul_one] using hbound
 
 /-- **[TP1] (interacting-enlarged-inverse) at a complex connection**: along the segment
 `u ∈ [0, 1]` of the curve `u ↦ (𝒟(z e^{u c}), Q(ψ e^{u d}), Q♯(ψ e^{u d}))`, with the local
-hypotheses of `blockMajorant_terminalFineMapsDeriv_chamberDiracC_le` on the whole segment, if at
-`u = 0` the fine operator is invertible with `‖S‖_w ≤ 𝒮` and `146 ε 𝒮 ≤ 1/2`, then at every
+bond and phase bounds of `blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le` on the
+whole segment, including `b * ‖d‖ ≤ 3 ε / 2`, if at `u = 0` the fine operator is invertible
+with `‖S‖_w ≤ 𝒮` and `146 ε 𝒮 ≤ 1/2`, then at every
 `u = T ∈ [0, 1]` it is invertible with `‖S‖_w ≤ 2 𝒮`. -/
 theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le
     {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
@@ -860,7 +873,7 @@ theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le
     (hw : ∀ i j k, ω i k ≤ ω i j * ω j k) (hwn : ∀ z z', nbr z z' → (ω z z' : ℝ) ≤ Real.exp 1)
     {z c : CubicalCell X (Fin (n + 1)) 1 → ℂ} {P : Finset B₁} {ε θ h 𝔦 b : ℝ}
     (hε : 0 ≤ ε) (hθ : 0 ≤ θ) (hh : 0 ≤ h) (hθh : θ * h ≤ 8) (h𝔦 : 𝔦 ≤ 1 / 4)
-    (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    (hb0 : 0 ≤ b)
     (hcP : ∀ x, bondChargeC p c x (Fin.last (n + 1)) ≠ 0 →
       β₁ x.1 ∈ P ∧ β₁ (chamberNeighbor p x (Fin.last (n + 1))).1 ∈ P)
     (hcε : ∀ x, ‖bondChargeC p c x (Fin.last (n + 1))‖ ≤ ε)
@@ -873,7 +886,7 @@ theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le
     (hψ : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v, ‖((ψ * U t) v : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
     (hψ' : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ v,
       ‖((((ψ * U t) v)⁻¹ : ℂˣ) : ℂ)‖ ≤ Real.exp (3 * 𝔦 / 2))
-    (hd : ∀ v, ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
+    (hd : ∀ v, b * ‖d v‖ ≤ 3 / 2 * ε * (if β₁ v.1 ∈ P then 1 else 0))
     {𝒮 : ℝ≥0} (hF : IsUnit (terminalFineMaps (chamberDiracC p γ w ρ M z)
       (blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1)
         (ψ * U 0))
@@ -913,7 +926,7 @@ theorem isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le
     (fun t _ ↦ hasDerivAt_blockLiftUnits_mul_exp (s := s)
       (fun v : X × SignedPerm (Fin (n + 1)) ↦ β₁ v.1) ψ d hU t) hε
     (fun t ht ↦ blockMajorantNorm_terminalFineMapsDeriv_chamberDiracC_le p γ w ρ β₁ hnbr hnbr6
-      hnbr6' hwd hwn hε hθ hh hθh h𝔦 hb0 hb1 hcP hcε hhop ψ (t : ℂ)
+      hnbr6' hwd hwn hε hθ hh hθh h𝔦 hb0 hcP hcε hhop ψ (t : ℂ)
       (hz t (Set.Ico_subset_Icc_self ht)) d (hψ t (Set.Ico_subset_Icc_self ht))
       (hψ' t (Set.Ico_subset_Icc_self ht)) hd)
     (by simpa only [hz0] using hF) (by simpa only [hz0] using hS) hsmall hT
@@ -1202,7 +1215,9 @@ theorem blockMajorantNorm_terminalCoarseMaps_chamberDiracC_sub_le
     fun t ht v ↦ (hψ' t ht v).trans h32
   have hinv := fun (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) ↦
     isUnit_det_and_blockMajorantNorm_terminalPropagatorMaps_chamberDiracC_le p γ w ρ M β₁ hnbr
-      hnbr6 hnbr6' hw1 hwd hw hwn hε hθ hh hθh h𝔦 hb0 hb1 hcP hcε hhop ψ hz d hU hψ hψ' hd hF hS
+      hnbr6 hnbr6' hw1 hwd hw hwn hε hθ hh hθh h𝔦 hb0 hcP hcε hhop ψ hz d hU hψ hψ'
+      (fun v ↦ (mul_le_mul_of_nonneg_right hb1 (norm_nonneg (d v))).trans
+        (by simpa only [one_mul] using hd v)) hF hS
       hsmall ht
   have hS2 : ∀ t ∈ Set.Ico (0 : ℝ) 1, (blockMajorantNorm ω
       (fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ β₁ a.1.1)

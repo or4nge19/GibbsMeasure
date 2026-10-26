@@ -237,6 +237,36 @@ theorem cellPhase_update (p : Fin (n + 1) → ℂ) (ν : Fin (n + 1)) (z : ℂ)
   rw [sum_congr rfl h, cellBlockRate]
   ring
 
+/-- **The external hop along the coordinate `ν`** is the hop curve:
+`diag(e^{i σ p_μ/N}) H = T^{hop}(p_ν)`. -/
+theorem diagonal_momentumPhase_mul_chamberHopLast_update (p : Fin (n + 1) → ℂ)
+    (ν : Fin (n + 1)) (z : ℂ) :
+    diagonal (fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+      momentumPhase (fun μ ↦ update p ν z μ / N) a.1.2) * chamberHopLast pN γ w ρ =
+      cexpCurve (cellHopRate N ν) 0 (cellHopCoeff pN γ w ρ p ν) 0 z := by
+  rw [cexpCurve_zero, cellHopCoeff]
+  simp only [Pi.zero_apply, zero_mul, Complex.exp_zero, diagonal_one, mul_one, ← mul_assoc,
+    diagonal_mul_diagonal]
+  congr 2
+  funext a
+  exact momentumPhase_update_div p ν z a
+
+omit [Fintype s] in
+/-- **The cell mean along the coordinate `ν`** is the block curve:
+`Π(p) = diag(e^{-λ p_ν}) Π_0 diag(e^{λ p_ν}) = T^{Π}(p_ν)`. -/
+theorem blockMeanUnits_cellPhase_update (p : Fin (n + 1) → ℂ) (ν : Fin (n + 1)) (z : ℂ) :
+    blockMeanUnits (s := s) (fun _ ↦ ()) (cellPhase N (update p ν z)) =
+      cexpCurve (-cellBlockRate N ν) (cellBlockRate N ν) (cellBlockCoeff (s := s) N p ν) 0 z := by
+  ext i l
+  rw [cexpCurve_apply, cellBlockCoeff, blockMeanUnits_apply, blockMeanUnits_apply,
+    Units.val_inv_eq_inv_val, Units.val_inv_eq_inv_val, cellPhase_update p ν z i.1 i.2,
+    cellPhase_update p ν z l.1 l.2]
+  simp only [Pi.neg_apply, pow_zero, one_mul, mul_inv, ← Complex.exp_neg, Prod.mk.eta]
+  split_ifs
+  · rw [add_mul, Complex.exp_add, neg_mul]
+    ring
+  · simp
+
 /-- **The cell operator along the coordinate `ν`**: a constant plus the hop curve and the block
 curve, `𝒯(p + (z - p_ν) e_ν) = N 𝒟_int + μ - N T^{hop}(z) + b T^{Π}(z)`. -/
 theorem cellOperator_update_eq (μ b : ℝ) (p : Fin (n + 1) → ℂ) (ν : Fin (n + 1)) (z : ℂ) :
@@ -245,31 +275,45 @@ theorem cellOperator_update_eq (μ b : ℝ) (p : Fin (n + 1) → ℂ) (ν : Fin 
         (N : ℂ) • cexpCurve (cellHopRate N ν) 0 (cellHopCoeff pN γ w ρ p ν) 0 z +
         (b : ℂ) • cexpCurve (-cellBlockRate N ν) (cellBlockRate N ν)
           (cellBlockCoeff (s := s) N p ν) 0 z := by
-  have hhop : diagonal (fun a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
-      momentumPhase (fun μ ↦ update p ν z μ / N) a.1.2) * chamberHopLast pN γ w ρ =
-      cexpCurve (cellHopRate N ν) 0 (cellHopCoeff pN γ w ρ p ν) 0 z := by
-    rw [cexpCurve_zero, cellHopCoeff]
-    simp only [Pi.zero_apply, zero_mul, Complex.exp_zero, diagonal_one, mul_one, ← mul_assoc,
-      diagonal_mul_diagonal]
-    congr 2
-    funext a
-    exact momentumPhase_update_div p ν z a
-  have hblock : blockMeanUnits (s := s) (fun _ ↦ ()) (cellPhase N (update p ν z)) =
-      cexpCurve (-cellBlockRate N ν) (cellBlockRate N ν) (cellBlockCoeff (s := s) N p ν) 0 z := by
-    ext i l
-    rw [cexpCurve_apply, cellBlockCoeff, blockMeanUnits_apply, blockMeanUnits_apply,
-      Units.val_inv_eq_inv_val, Units.val_inv_eq_inv_val, cellPhase_update p ν z i.1 i.2,
-      cellPhase_update p ν z l.1 l.2]
-    simp only [Pi.neg_apply, pow_zero, one_mul, mul_inv, ← Complex.exp_neg, Prod.mk.eta]
-    split_ifs
-    · rw [add_mul, Complex.exp_add, neg_mul]
-      ring
-    · simp
-  rw [cellOperator, chamberDiracC_constantLinkC, hblock]
-  have hφ : (fun μ ↦ update p ν z μ / (N : ℂ)) = fun μ ↦ update p ν z μ / N := rfl
-  rw [← hhop]
+  rw [cellOperator, chamberDiracC_constantLinkC, blockMeanUnits_cellPhase_update,
+    ← diagonal_momentumPhase_mul_chamberHopLast_update]
   simp only [smul_sub]
   abel
+
+/-! ### The rates -/
+
+omit [NeZero N] [DecidableEq s] [Fintype s] in
+theorem re_cellHopRate (ν : Fin (n + 1))
+    (a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) :
+    (cellHopRate N ν a).re = 0 := by
+  unfold cellHopRate
+  split_ifs <;> simp [Complex.div_re]
+
+omit [NeZero N] [DecidableEq s] [Fintype s] in
+theorem re_cellBlockRate (ν : Fin (n + 1))
+    (a : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) :
+    (cellBlockRate N ν a).re = 0 := by
+  simp [cellBlockRate, Complex.div_re]
+
+omit [DecidableEq s] in
+/-- The hop rate is at most `1/N`. -/
+theorem norm_cellHopRate_le (ν : Fin (n + 1)) :
+    ‖(cellHopRate (s := s) N ν)‖ ≤ (N : ℝ)⁻¹ := by
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun a ↦ ?_
+  unfold cellHopRate
+  split_ifs
+  · rw [norm_div, norm_mul, Complex.norm_I, mul_one, Complex.norm_natCast]
+    rcases Int.units_eq_one_or (a.1.2.left (a.1.2.right 0)) with h | h <;> simp [h]
+  · simp
+
+omit [DecidableEq s] in
+/-- The block rate is at most `1`: the box coordinates are below `N`. -/
+theorem norm_cellBlockRate_le (ν : Fin (n + 1)) : ‖(cellBlockRate (s := s) N ν)‖ ≤ 1 := by
+  refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun a ↦ ?_
+  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
+  rw [cellBlockRate, norm_div, norm_mul, Complex.norm_I, mul_one, Complex.norm_natCast,
+    Complex.norm_natCast, div_le_one hN]
+  exact_mod_cast (ZMod.val_lt (a.1.1 ν)).le
 
 /-- **The `j`-th derivative of the cell operator in `p_ν`** (`j ≥ 1`):
 `𝒯_j(p) = -N T^{hop}_j(p_ν) + b T^{Π}_j(p_ν)`. -/

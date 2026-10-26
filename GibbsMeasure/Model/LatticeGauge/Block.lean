@@ -23,7 +23,9 @@ the centre of its block plus its offset (`blockCenter_blockIndex_add_blockOffset
 in its own block (`blockIndex_blockCenter`) with offset `0` (`blockOffset_blockCenter`). For odd
 `L`, the blocking factor of a renormalization group, the centre is the site at the centre of the
 cube, and every offset coordinate has absolute value at most `(L - 1) / 2`
-(`abs_blockOffset_le`). On the torus `(ℤ/LN)^ι` the same formulas in the coordinates
+(`abs_blockOffset_le`). Nested indices and odd-sided centres compose by multiplying sides;
+the accumulated centre displacement in one coordinate is at most `(L^k - 1) / 2`
+(`two_mul_sum_abs_blockCenter_sub_le`). On the torus `(ℤ/LN)^ι` the same formulas in the coordinates
 `0 ≤ x < LN` give the coarse-graining `(ℤ/LN)^ι → (ℤ/N)^ι` (`torusBlockIndex`), with the same
 properties (`torusBlockCenter_torusBlockIndex_add_torusBlockOffset`,
 `torusBlockIndex_torusBlockCenter`, `torusBlockOffset_torusBlockCenter`,
@@ -127,6 +129,61 @@ theorem abs_blockOffset_le {L : ℕ} (hL : Odd L) (x : ι → ℤ) (μ : ι) :
   rw [h2]
   push_cast at h₁ ⊢
   constructor <;> omega
+
+/-- Successive block indices compose by multiplying the block sides. -/
+theorem blockIndex_mul (a b : ℕ) (x : ι → ℤ) :
+    blockIndex (a * b) x = blockIndex b (blockIndex a x) := by
+  funext μ
+  simp only [blockIndex, Nat.cast_mul]
+  exact (Int.ediv_ediv_of_nonneg (by positivity)).symm
+
+/-- For odd sides, the centre of a composite block is the centre of its central subblock. -/
+theorem blockCenter_mul {a b : ℕ} (ha : Odd a) (hb : Odd b) (z : ι → ℤ) :
+    blockCenter (a * b) z = blockCenter a (blockCenter b z) := by
+  have ha' : (2 : ℤ) * (a / 2 : ℕ) + 1 = a := by
+    exact_mod_cast Nat.two_mul_div_two_add_one_of_odd ha
+  have hb' : (2 : ℤ) * (b / 2 : ℕ) + 1 = b := by
+    exact_mod_cast Nat.two_mul_div_two_add_one_of_odd hb
+  have hab : (2 : ℤ) * (a * b / 2 : ℕ) + 1 = (a : ℤ) * b := by
+    exact_mod_cast Nat.two_mul_div_two_add_one_of_odd (ha.mul hb)
+  funext μ
+  simp only [blockCenter, Nat.cast_mul]
+  nlinarith
+
+/-- The displacement between nested block centres is the finer side times the coarse offset. -/
+theorem blockCenter_blockIndex_sub_mul {a b : ℕ} (ha : Odd a) (hb : Odd b) (x : ι → ℤ) :
+    blockCenter a (blockIndex a x) - blockCenter (a * b) (blockIndex (a * b) x) =
+      (a : ℤ) • blockOffset b (blockIndex a x) := by
+  rw [blockIndex_mul, blockCenter_mul ha hb]
+  have h := blockCenter_blockIndex_add_blockOffset b (blockIndex a x)
+  funext μ
+  have hμ := congrFun h μ
+  simp only [Pi.add_apply] at hμ
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, blockCenter]
+  rw [← hμ]
+  simp only [blockCenter]
+  ring
+
+/-- The total variation of nested block centres in one coordinate is at most half the final
+side minus one. This is the accumulated length, so it also controls nonconstant connections. -/
+theorem two_mul_sum_abs_blockCenter_sub_le {L : ℕ} (hL : Odd L) (k : ℕ)
+    (x : ι → ℤ) (μ : ι) :
+    2 * ∑ j ∈ range k, |blockCenter (L ^ j) (blockIndex (L ^ j) x) μ -
+        blockCenter (L ^ (j + 1)) (blockIndex (L ^ (j + 1)) x) μ| ≤ (L : ℤ) ^ k - 1 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have heq := congrFun (blockCenter_blockIndex_sub_mul (hL.pow (n := k)) hL x) μ
+    rw [← pow_succ] at heq
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Nat.cast_pow] at heq
+    have hoff := abs_blockOffset_le hL (blockIndex (L ^ k) x) μ
+    have hhalf : (2 : ℤ) * (L / 2 : ℕ) + 1 = L := by
+      exact_mod_cast Nat.two_mul_div_two_add_one_of_odd hL
+    rw [sum_range_succ, heq, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (L : ℤ) ^ k)]
+    have hm := mul_le_mul_of_nonneg_left hoff (by positivity : 0 ≤ (L : ℤ) ^ k)
+    have hhalf' := congrArg (fun z : ℤ ↦ (L : ℤ) ^ k * z) hhalf
+    rw [pow_succ]
+    nlinarith
 
 /-- **Distance compression by blocking**, along one direction: the blocks of side `L` of two sites
 are at most `(|x μ - y μ| + L - 1) / L` apart, `|⌊x/L⌋ - ⌊y/L⌋| ≤ |x - y| / L + (L - 1) / L`. -/
@@ -450,6 +507,14 @@ theorem mem_contourFamily {n : ι → ℤ} {w : List (ι × Bool)} :
   · rintro ⟨o, ho, ho', rfl⟩
     exact ⟨o, (List.perm_ext_iff_of_nodup ho (Finset.nodup_toList _)).2 fun μ ↦ by simp [ho' μ],
       rfl⟩
+
+/-- Every coordinate-order contour has the Manhattan length of its offset. -/
+theorem length_of_mem_contourFamily {m : ι → ℤ} {w : List (ι × Bool)}
+    (hw : w ∈ contourFamily m) : w.length = ∑ μ, (m μ).natAbs := by
+  obtain ⟨o, ho, ho', rfl⟩ := mem_contourFamily.1 hw
+  have hp : o.Perm (univ : Finset ι).toList :=
+    (List.perm_ext_iff_of_nodup ho (nodup_toList _)).2 fun μ ↦ by simp [ho' μ]
+  rw [length_axialWord, (hp.map _).sum_eq, sum_map_toList]
 
 theorem pathEnd_of_mem_contourFamily {n : ι → ℤ} {w : List (ι × Bool)}
     (hw : w ∈ contourFamily n) (x : X) : pathEnd e x w = x + ∑ μ, n μ • e μ := by
