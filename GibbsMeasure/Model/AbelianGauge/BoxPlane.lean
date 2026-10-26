@@ -19,7 +19,18 @@ the links based in the box):
   bounds hold for them (`BoxReducesTo.refl`, `BoxReducesTo.trans`, `BoxReducesTo.of_boxEquiv`);
 * `exists_boxSelected` ([LP1, §8.2, eq:diag-lowest-plane-charge]): the character expansion of a
   box integrand and its gauge selection, on `ℤ^{n+1}`: on every torus only the selected terms
-  contribute, and their photon exponents have the divergence of their fermion charge.
+  contribute, and their photon exponents have the divergence of their fermion charge;
+* `boxLayerHeight`, `boxPeriod`, `eq_of_layerHeight_eq`: the layer heights of `ℤ^{n+1}` modulo a
+  period larger than the box do not wrap;
+* `exists_plaquette_boxLinks`: the electric plaquettes of the torus image of spatial box links;
+* `boxSlabFields`, `boxSlabLinks`: the fields and the coefficient links of a slab of planes at a
+  depth; `exists_boxFields_of_subset`: enlarging the coefficient links;
+* `exists_boxEquiv_thinLayers_down` (the downward maps of a whole plane), and
+  `exists_boxEquiv_planeUp`, `exists_boxEquiv_planeDown`: the thick layer of the lowest (highest)
+  plane of a slab removed in the box, with the same functional on every torus.
+
+The eliminations of the outer planes are `exists_boxReducesTo_lowestPlane` and
+`exists_boxReducesTo_highestPlane` (`Model/AbelianGauge/BoxPlaneStep`).
 
 ## References
 
