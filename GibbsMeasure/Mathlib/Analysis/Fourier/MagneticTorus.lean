@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTwistedJacobi
 public import GibbsMeasure.Mathlib.Analysis.Calculus.Deriv.Det
+public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
 
 /-!
 # The magnetic torus
@@ -83,19 +84,10 @@ theorem toTorus_zero : toTorus N (0 : ι → ℤ) = 0 := by
   funext a
   simp [toTorus]
 
-/-- The lift of a point of the torus to its representative in `[0, N)^ι`. -/
-def torusLift (x : ι → ZMod N) : ι → ℤ :=
-  fun a ↦ ((x a).val : ℤ)
-
 omit [Fintype ι] in
-theorem toTorus_torusLift [NeZero N] (x : ι → ZMod N) : toTorus N (torusLift x) = x := by
-  funext a
-  simp [toTorus, torusLift]
-
-omit [Fintype ι] in
-theorem torusLift_zero : torusLift (0 : ι → ZMod N) = 0 := by
-  funext a
-  simp [torusLift]
+/-- The integer lift `ZMod.torusLift` is a section of the reduction `toTorus`. -/
+theorem toTorus_torusLift [NeZero N] (x : ι → ZMod N) : toTorus N (ZMod.torusLift x) = x :=
+  ZMod.intCast_comp_torusLift x
 
 omit [Fintype ι] in
 theorem exists_eq_add_smul_of_toTorus_eq {v v' : ι → ℤ} (h : toTorus N v = toTorus N v') :
@@ -196,7 +188,7 @@ theorem isTorusQuantized_smul_intPhase_iff {s : ℝ} {Θ : ι → ι → ℝ} :
 
 /-- **The phase on the torus** `e^{iθ(x̃, ỹ)}`, `x̃, ỹ` the representatives in `[0, N)^ι`. -/
 noncomputable def torusPhase (N : ℕ) (θ : (ι → ℤ) →+ (ι → ℤ) →+ ℝ) (x y : ι → ZMod N) : ℂ :=
-  phase θ (torusLift x) (torusLift y)
+  phase θ (ZMod.torusLift x) (ZMod.torusLift y)
 
 variable [NeZero N]
 
@@ -207,7 +199,7 @@ theorem IsTorusQuantized.torusPhase_toTorus (hq : IsTorusQuantized N θ) (v w : 
 
 omit [Fintype ι] [NeZero N] in
 theorem torusPhase_zero_left (y : ι → ZMod N) : torusPhase N θ 0 y = 1 := by
-  rw [torusPhase, torusLift_zero, phase_zero_left]
+  rw [torusPhase, ZMod.torusLift_zero, phase_zero_left]
 
 omit [Fintype ι] in
 theorem IsTorusQuantized.torusPhase_add_left (hq : IsTorusQuantized N θ) (x x' y : ι → ZMod N) :
