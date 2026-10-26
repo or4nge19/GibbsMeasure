@@ -218,4 +218,22 @@ theorem norm_trace_prod_ofFn_mul_add_le_of_scaled {k : ℕ} (G : Matrix n n ℂ)
         a ^ (k + 1) := by ring
     _ ≤ K * a ^ (k + 1) := mul_le_mul_of_nonneg_right hS (pow_nonneg ha _)
 
+/-- `‖X P Y‖₁ ≤ ‖X‖ ‖P‖₁ ‖Y‖`. -/
+theorem traceNorm_mul_mul_le (X P Y : Matrix n n ℂ) :
+    traceNorm (X * P * Y) ≤ ‖X‖ * traceNorm P * ‖Y‖ :=
+  (traceNorm_mul_le_mul_norm _ _).trans (mul_le_mul_of_nonneg_right
+    (traceNorm_mul_le_norm_mul _ _) (norm_nonneg _))
+
+theorem traceNorm_sum_le {β : Type*} (s : Finset β) (X : β → Matrix n n ℂ) :
+    traceNorm (∑ i ∈ s, X i) ≤ ∑ i ∈ s, traceNorm (X i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    unfold traceNorm
+    rw [map_zero, LinearMap.schattenNorm_zero one_ne_zero]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (traceNorm_add_le _ _).trans (add_le_add le_rfl ih)
+
 end Matrix
