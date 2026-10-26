@@ -1430,3 +1430,5 @@ public import GibbsMeasure.Model.ChamberDirac.BlockSupBound
 public import GibbsMeasure.Model.ChamberDirac.BlockHolderBound
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.MatrixLowerBound
 public import GibbsMeasure.Model.ChamberDirac.CellInverse
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineGlobalGauge
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.TerminalBackground
