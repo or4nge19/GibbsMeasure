@@ -1438,3 +1438,16 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GaussianTower
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GaugeSlice
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.TowerNormaliser
 public import GibbsMeasure.Model.LatticeGauge.TowerGaugeFixing
+public import GibbsMeasure.Mathlib.Analysis.Complex.BranchLogRoot
+public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.PolystripOscillation
+public import GibbsMeasure.Mathlib.Analysis.Matrix.DetResolvent
+public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasurableMul
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix.PolymerMeasurable
+public import GibbsMeasure.Mathlib.Analysis.Matrix.TraceLog
+public import GibbsMeasure.Mathlib.Analysis.Matrix.TraceLogAnalytic
+public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Complex.ExpCompJet
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.DeterminantFlow
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.PrimitiveChamber
+public import GibbsMeasure.Model.AbelianGauge.TerminalLogarithm
+public import GibbsMeasure.Model.ChamberDirac.LocalDeterminant
+public import GibbsMeasure.Model.ChamberDirac.LocalDeterminantPolymer
