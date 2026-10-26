@@ -797,7 +797,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [Dec
 for two families with jets as in `HasTwistedJet.exists_jacobi_expansion`, for `|s| ≤ s₀` and
 every `N` for which the phase `s Θ` is quantized (`IsTorusQuantized`,
 `isTorusQuantized_smul_intPhase_iff`),
-`det T_N(h₁(s)) = det T_N(h₀(s)) · exp (N^d (Λ(s) + W_N(s)))`, `|W_N(s)| ≤ K e^{-ε' N}`, where
+`det T_N(h₁(s)) = det T_N(h₀(s)) · exp (N^d (Λ(s) + W_N(s)))` with `det T_N(h₀(s)) ≠ 0`,
+`|W_N(s)| ≤ K e^{-ε' N}`, where
 `Λ(s)` is the Jacobi integral, and
 `Λ(s) = ∑_{j ≤ 2} s^j ∫₀¹ Tr_□ (starInv Θ (J_t) ⋆ (J₁ - J₀))_j dt + O(|s|³)` with the regulator
 transgression as coefficient of `s²`. -/
@@ -820,6 +821,7 @@ theorem HasTwistedJet.exists_torus_det_expansion (Θ : ι → ι → ℝ) (hε :
         C * |s| ^ 3 ∧
       ∃ K, ∀ (N : ℕ) [NeZero N], IsTorusQuantized N (s • intPhase Θ) →
         ∃ W : ℂ, ‖W‖ ≤ K * Real.exp (-(ε' * N)) ∧
+          (magneticPeriodize N (s • intPhase Θ) (h₀ s)).det ≠ 0 ∧
           (magneticPeriodize N (s • intPhase Θ) (h₁ s)).det =
             (magneticPeriodize N (s • intPhase Θ) (h₀ s)).det *
               Complex.exp ((N : ℂ) ^ Fintype.card ι * ((∫ t in (0 : ℝ)..1, ((Ring.inverse
@@ -852,7 +854,11 @@ theorem HasTwistedJet.exists_torus_det_expansion (Θ : ι → ι → ℝ) (hε :
     (TwistedL1.continuousOn_segment_inverse_mul (z := x₁ - x₀) hu')
   refine ⟨Fintype.card n * Y, fun N _ hq ↦ ?_⟩
   obtain ⟨W, hWb, hdet⟩ := TwistedL1.det_torusHom_eq hq hu' hY
-  refine ⟨W, hWb.trans (le_of_eq (by ring)), ?_⟩
+  refine ⟨W, hWb.trans (le_of_eq (by ring)), ?_, ?_⟩
+  · have hu₀ : IsUnit x₀ := by simpa using hu' 0 ⟨le_rfl, zero_le_one⟩
+    have h := (TwistedL1.torusHom_ringInverse hq hu₀).1
+    rw [hx₀, TwistedL1.torusHom_ofKernel hq hw₀, Matrix.isUnit_iff_isUnit_det] at h
+    exact h.ne_zero
   simp only [hx, hD]
   rw [← TwistedL1.torusHom_ofKernel hq hw₁, ← TwistedL1.torusHom_ofKernel hq hw₀, ← hx₀, ← hx₁]
   exact hdet
