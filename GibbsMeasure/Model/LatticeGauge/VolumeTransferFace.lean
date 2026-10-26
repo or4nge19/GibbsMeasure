@@ -154,6 +154,34 @@ def faceConstant (L M C κ R D : ℝ) : ℝ :=
     ∑' i : ℕ, (2 * (R + 2) * L ^ i / M + 6) ^ 4 *
       Real.exp (-(κ / 4) * max 0 (D * L ^ i / (4 * M) - 4))
 
+/-! ### Bałaban's domains of all levels as one family -/
+
+section Levels
+
+variable {Ns : ℕ → ℕ}
+
+/-- **Bałaban's domains of the levels `i ∈ I`**: the pairs `(i, X)`, `X ∈ 𝒴 i` a set of cubes of
+side `M / Lⁱ` on the scale torus `(ℤ/Nᵢ)⁴`. -/
+abbrev LevelDomain (I : Finset ℕ) (𝒴 : ∀ i, Finset (Finset (Fin 4 → ZMod (Ns i)))) : Type :=
+  (i : I) × {X // X ∈ 𝒴 i}
+
+variable {I : Finset ℕ} {𝒴 : ∀ i, Finset (Finset (Fin 4 → ZMod (Ns i)))}
+
+/-- The hull `X⁺ = cubeHull (M / Lⁱ) X` of a domain of level `i`. -/
+abbrev levelHull (L M : ℝ) (x : LevelDomain I 𝒴) : Set (EuclideanSpace ℝ (Fin 4)) :=
+  cubeHull (M / L ^ x.1.1) x.2.1
+
+/-- Bałaban's linear size `d(X)` of a domain of level `i`, on its scale torus. -/
+abbrev levelLength (x : LevelDomain I 𝒴) : ℝ :=
+  (torusTreeLength (Ns x.1.1) x.2.1).toReal
+
+/-- The local terms `e i X` of the domains of all levels as one family. -/
+abbrev levelTerm {W : Type*} (e : ∀ i, Finset (Fin 4 → ZMod (Ns i)) → W → ℂ)
+    (x : LevelDomain I 𝒴) : W → ℂ :=
+  e x.1.1 x.2.1
+
+end Levels
+
 section Face
 
 variable {N r : ℕ} [NeZero N] {ε : ℝ} {I : Finset ℕ} {L M : ℝ} {Ns : ℕ → ℕ} [∀ i, NeZero (Ns i)]
@@ -174,9 +202,8 @@ theorem sum_norm_face_le (hε : 0 < ε) (hε₁ : ε ≤ 1) (hL : 2 ≤ L) (hM :
     (h𝒴 : ∀ i ∈ I, ∀ X ∈ 𝒴 i,
       ((addCayley (Set.range fun k : Fin 4 => Pi.single k (1 : ZMod (Ns i)))).induce
         (X : Set (Fin 4 → ZMod (Ns i)))).Connected)
-    (hL' : ∀ i X v v', (∀ p ∈ plaquettesMeeting (N := N) (ℓ := r + 1) ε
-      (cubeHull (M / L ^ i) X), v p = v' p) → e i X v = e i X v')
-    (he0 : ∀ i X, e i X 0 = 0)
+    (hY2 : IsBalabanLocal ε (levelHull (I := I) (𝒴 := 𝒴) L M)
+      (levelTerm (I := I) (𝒴 := 𝒴) e))
     {v : LatticePlaquette (Fin 4 → ZMod (2 * (N * (r + 1)))) (Fin 4) → ℂ}
     {C κ δ : ℝ} (hC : 0 ≤ C) (hκ : 0 < κ)
     (hκδ : 5 ^ 4 * (2 * Real.log 8 + 1) ≤ (3 / 4 - δ) * κ)
@@ -254,8 +281,11 @@ theorem sum_norm_face_le (hε : 0 < ε) (hε₁ : ε ≤ 1) (hL : 2 ≤ L) (hM :
           rectBarycentre (𝔫 := fun _ ↦ 2 * (N * (r + 1))) ε q μ +
             2 * N * ((r + 1 : ℕ) : ℝ) * ε * k μ))
         linarith
-      rw [hL' i X v 0 fun q hq ↦ by rw [h0 q hq, Pi.zero_apply]]
-      exact he0 i X)
+      have hX' := (Finset.mem_filter.1 hX).1
+      obtain ⟨hYL, hY0⟩ := hY2
+      rw [show e i X v = e i X 0 from hYL ⟨⟨i, hi⟩, ⟨X, hX'⟩⟩ v 0
+        fun q hq ↦ by rw [h0 q hq, Pi.zero_apply]]
+      exact hY0 ⟨⟨i, hi⟩, ⟨X, hX'⟩⟩)
   refine h.trans (le_of_eq ?_)
   rw [faceConstant, mul_assoc]
 
@@ -427,20 +457,25 @@ wall-connected sets `X ∈ 𝒴ᵢ` of the cubes of side `M / Lⁱ` of the scale
 (`(M / Lⁱ) Nᵢ = 2N a`; CMP 109 p. 257, `EuclideanSpace.addCayley_adj_iff_inter_eq_facet`), with
 hulls `X⁺ = cubeHull` and local terms `e i X` such that
 
-* (L), [Y] Theorem 3.1 (d1): `e i X v` depends on `v` only on `plaq(X⁺)`, and `e i X 0 = 0`;
-* (A), [Y] Theorem 3.1 (d2): `z ↦ e i X (w_z)` and `z ↦ e i X (w_z ∘ ω_c⁻¹)` are holomorphic on
-  `B = {∑ᵢ aᵢ ‖zᵢ‖ < 1/𝔯}`;
-* (B), [Y] Theorem 3.1 (d3), Proposition 6.1 (B): `|e i X (v)| ≤ C_e e^{-(1-δ) κ d(X)}` at
-  `v = w_z, W_z`, `z ∈ B`, `d` Bałaban's linear size on the torus, with
-  `5⁴ (2 log 8 + 1) ≤ (3/4 - δ) κ` (Bałaban's `κ ≥ 2 κ(d)`, [Y] (g1));
-* (S), [Y] Proposition 6.1 (S): `|e^{-E_{m'} - ℰ_{m'}(W_z)} Z_{m'}(W_z)| ≤ e^{E^♯ |T_{m'}|}` on
-  `B`, `ℰ_{m'} = ∑_i ∑_X e i X`;
-* (F), [Y] Proposition 6.1 (F): `e^{-E_{m''}} Z_{m''}(0) ≥ e^{-C_low |T_{m''}|}` on both tori;
-* [Y] Lemma 6.8, (6.9): `E_{m'}/|T_{m'}| - E_m/|T_m| ≤ δ̄`, `δ̄ ≥ 0`.
+* `hY2 : IsBalabanLocal` (register Y-2; (L), [Y] Theorem 3.1 (d1)): `e i X v` depends on `v`
+  only on `plaq(X⁺)`, and `e i X 0 = 0`;
+* `hY3 : IsBalabanAnalytic` (Y-3; (A), [Y] Theorem 3.1 (d2)): `z ↦ e i X (w_z)` at the placed
+  weight (`placedWeight`) and at its cell copies (`cellSourceCopy`) are holomorphic on the source
+  polydisc `B = {∑ᵢ aᵢ ‖zᵢ‖ < 1/𝔯}` (`sourcePolydisc`);
+* `hY4 : IsBalabanDecay` (Y-4; (B), [Y] Theorem 3.1 (d3)): `|e i X (v)| ≤ C_e e^{-(1-δ) κ d(X)}`
+  at the mirror-periodised weight `W_z` and the placed weight (`placedWeight`), `z ∈ B`, `d`
+  Bałaban's linear size on the torus (`levelLength`), with `5⁴ (2 log 8 + 1) ≤ (3/4 - δ) κ`
+  (Bałaban's `κ ≥ 2 κ(d)`, [Y] (g1));
+* `hY5 : IsBalabanStable` (Y-5; (S)): `|e^{-E_{m'} - ℰ_{m'}(W_z)} Z_{m'}(W_z)| ≤ e^{E^♯ |T_{m'}|}`
+  on `B`, `ℰ_{m'} = ∑_i ∑_X e i X`;
+* `hY6 : IsBalabanFreeLower` (Y-6; (F)): `e^{-E_{m''}} Z_{m''}(0) ≥ e^{-C_low |T_{m''}|}` on both
+  tori;
+* `hY7 : IsVacuumIncrementBound` (Y-7; [Y] Lemma 6.8, (6.9)):
+  `E_{m'}/|T_{m'}| - E_m/|T_m| ≤ δ̄`, `δ̄ ≥ 0`.
 
-These hypotheses are Bałaban's outputs, owed theorems (register Y-2…Y-7): [Y] Proposition 6.1
-and Lemma 6.8 at the sources used here, discharged where clause (0) fixes `e` and the vacuum
-constants; they are not taken as asserted.
+These are Bałaban's outputs, owed theorems: [Y] Proposition 6.1 and Lemma 6.8 at the sources used
+here, discharged where clause (0) fixes `e` and the vacuum constants; they are not taken as
+asserted.
 
 Then the mixed logarithmic derivatives of the generating functions of the two tori differ by at
 most `2 log 2 · (2 (Q + 1) 𝔯 n)ⁿ ∏ᵢ aᵢ`, `Q = e^{(E^♯ + C_low + δ̄) a⁴ + 2 C_face}`, `C_face` the
@@ -463,36 +498,23 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban (hβ : 0 ≤ β
         (X : Set (Fin 4 → ZMod (Ns i)))).Connected)
     {e : ∀ i, Finset (Fin 4 → ZMod (Ns i)) →
       (LatticePlaquette (Fin 4 → ZMod (2 * (N * (r + 1)))) (Fin 4) → ℂ) → ℂ}
-    (hLoc : ∀ i X v v', (∀ p ∈ plaquettesMeeting (N := N) (ℓ := r + 1) ε
-      (cubeHull (M / L ^ i) X), v p = v' p) → e i X v = e i X v')
-    (he0 : ∀ i X, e i X 0 = 0)
-    (hA : ∀ i ∈ I, ∀ X ∈ 𝒴 i, ∀ c, AnalyticOnNhd ℂ (fun z ↦ e i X (cellSourceCopy ε r F c z))
-      {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
-    (hA₀ : ∀ i ∈ I, ∀ X ∈ 𝒴 i, AnalyticOnNhd ℂ (fun z ↦ e i X (fun p ↦
-      sourceOf F z (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p)))
-      {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
+    (hY2 : IsBalabanLocal ε (levelHull (I := I) (𝒴 := 𝒴) L M)
+      (levelTerm (I := I) (𝒴 := 𝒴) e))
+    (hY3 : (∀ c, IsBalabanAnalytic (levelTerm (I := I) (𝒴 := 𝒴) e) (cellSourceCopy ε r F c)
+        (sourcePolydisc a 𝔯)) ∧
+      IsBalabanAnalytic (levelTerm (I := I) (𝒴 := 𝒴) e) (placedWeight ε N r F)
+        (sourcePolydisc a 𝔯))
     {Ce κ δ₀ : ℝ} (hCe : 0 ≤ Ce) (hκ : 0 < κ)
     (hκδ : 5 ^ 4 * (2 * Real.log 8 + 1) ≤ (3 / 4 - δ₀) * κ)
-    (hB : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 → ∀ i ∈ I, ∀ X ∈ 𝒴 i,
-      ‖e i X (fun p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf F z)
-          (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))‖ ≤
-        Ce * Real.exp (-((1 - δ₀) * κ) * (torusTreeLength (Ns i) X).toReal) ∧
-      ‖e i X (fun p ↦ sourceOf F z (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))‖
-        ≤ Ce * Real.exp (-((1 - δ₀) * κ) * (torusTreeLength (Ns i) X).toReal))
+    (hY4 : IsBalabanDecay (levelTerm (I := I) (𝒴 := 𝒴) e) levelLength Ce κ δ₀
+        (fun z p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf F z)
+          (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p)) (sourcePolydisc a 𝔯) ∧
+      IsBalabanDecay (levelTerm (I := I) (𝒴 := 𝒴) e) levelLength Ce κ δ₀
+        (placedWeight ε N r F) (sourcePolydisc a 𝔯))
     {E₁ E₂ Eₛ Cl δ : ℝ} (hδ : 0 ≤ δ)
-    (hS : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 →
-      ‖Complex.exp (-(E₂ : ℂ) - ∑ i ∈ I, ∑ X ∈ 𝒴 i, e i X (fun p ↦
-          mirrorPeriodise (ε * (r + 1)) (sourceOf F z)
-            (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))) *
-        torusPartition ρ β ε (mirrorPeriodise (ε * (r + 1)) (sourceOf F z)) ν
-          (fun _ : Fin 4 ↦ 2 * (N * (r + 1)))‖ ≤
-        Real.exp (Eₛ * ((ε * (r + 1)) ^ 4 * (((2 * N) ^ 4 : ℕ) : ℝ))))
-    (hF₁ : Real.exp (-Cl * ((ε * (r + 1)) ^ 4 * (((2 * (q * N)) ^ 4 : ℕ) : ℝ))) ≤
-      Real.exp (-E₁) * (torusPartition ρ β ε 0 ν (fun _ : Fin 4 ↦ 2 * (q * N * (r + 1)))).re)
-    (hF₂ : Real.exp (-Cl * ((ε * (r + 1)) ^ 4 * (((2 * N) ^ 4 : ℕ) : ℝ))) ≤
-      Real.exp (-E₂) * (torusPartition ρ β ε 0 ν (fun _ : Fin 4 ↦ 2 * (N * (r + 1)))).re)
-    (hvac : E₂ / ((ε * (r + 1)) ^ 4 * (((2 * N) ^ 4 : ℕ) : ℝ)) -
-      E₁ / ((ε * (r + 1)) ^ 4 * (((2 * (q * N)) ^ 4 : ℕ) : ℝ)) ≤ δ) :
+    (hY5 : IsBalabanStable ρ β ν ε (levelTerm (I := I) (𝒴 := 𝒴) e) F (sourcePolydisc a 𝔯) E₂ Eₛ)
+    (hY6 : IsBalabanFreeLower ρ β 3 ν ε (q * N) r E₁ Cl ∧ IsBalabanFreeLower ρ β 3 ν ε N r E₂ Cl)
+    (hY7 : IsVacuumIncrementBound 3 ε N q r E₁ E₂ δ) :
     ‖iteratedFDeriv ℂ n (fun z ↦ Complex.log (torusPartition ρ β ε (sourceOf F z) ν
           (fun _ : Fin 4 ↦ 2 * (q * N * (r + 1))))) 0 (fun l ↦ Pi.single l 1) -
         iteratedFDeriv ℂ n (fun z ↦ Complex.log (torusPartition ρ β ε (sourceOf F z) ν
@@ -513,8 +535,10 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban (hβ : 0 ≤ β
         ‖e i X (fun p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf F z)
           (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))‖ ≤
         (((2 * N) ^ 4 : ℕ) : ℝ) * faceConstant L M Ce κ R D := fun z hz ↦ by
-    have h := sum_norm_face_le (N := N) (r := r) (e := e) hε hε₁ hL hM hεs hper h𝒴 hLoc he0
-      hCe hκ hκδ (fun i hi X hX ↦ (hB z hz i hi X hX).1) (H := Finset.univ)
+    have h := sum_norm_face_le (N := N) (r := r) (e := e) hε hε₁ hL hM hεs hper h𝒴 hY2
+      hCe hκ hκδ (v := fun p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf F z)
+        (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))
+      (fun i hi X hX ↦ hY4.1 z hz ⟨⟨i, hi⟩, ⟨X, hX⟩⟩) (H := Finset.univ)
       (B := copySupport (N := N) (ε * (r + 1)) (sourceOf F z))
       (x := fun c ↦ gridCellMap (ε * (r + 1)) 0 c x₀) hR hD
       (fun c _ p hp m ↦ by
@@ -540,8 +564,9 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban (hβ : 0 ≤ β
         ‖e i X (fun p ↦ sourceOf F z
           (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))‖ ≤
         faceConstant L M Ce κ R D := fun z hz ↦ by
-    have h := sum_norm_face_le (N := N) (r := r) (e := e) hε hε₁ hL hM hεs hper h𝒴 hLoc he0
-      hCe hκ hκδ (fun i hi X hX ↦ (hB z hz i hi X hX).2) (H := ({()} : Finset Unit))
+    have h := sum_norm_face_le (N := N) (r := r) (e := e) hε hε₁ hL hM hεs hper h𝒴 hY2
+      hCe hκ hκδ (v := placedWeight ε N r F z)
+      (fun i hi X hX ↦ hY4.2 z hz ⟨⟨i, hi⟩, ⟨X, hX⟩⟩) (H := ({()} : Finset Unit))
       (B := fun _ ↦ periodicSupport N (ε * (r + 1)) (sourceOf F z)) (x := fun _ ↦ x₀) hR hD
       (fun _ _ p hp m ↦ by
         obtain ⟨y, hy, m', rfl⟩ := hp
@@ -562,13 +587,7 @@ theorem norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban (hβ : 0 ≤ β
       obtain ⟨⟨y, hy⟩⟩ := (h𝒴 x.1.1 x.1.2 x.2.1 x.2.2).nonempty
       exact cubeHull_nonempty _ ⟨y, hy⟩
   have h := norm_iteratedFDeriv_log_torusPartition_sub_le ρ β hρ ν (d := 3) hβ hε hn hF ha h𝔯
-    (𝔇 := (i : I) × {X // X ∈ 𝒴 i}) (fun x ↦ cubeHull (M / L ^ x.1.1) x.2.1) hXne
-    (fun x ↦ e x.1.1 x.2.1) (fun x v v' hv ↦ hLoc _ _ v v' hv) (fun x ↦ he0 _ _)
-    (fun x c ↦ hA x.1.1 x.1.2 x.2.1 x.2.2 c) (fun x ↦ hA₀ x.1.1 x.1.2 x.2.1 x.2.2) hδ
-    (fun z hz ↦ by
-      rw [sum_sigma_eq (𝒴 := 𝒴) (fun i X ↦ e i X (fun p ↦ mirrorPeriodise (ε * (r + 1))
-        (sourceOf F z) (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p)))]
-      exact hS z hz) hF₁ hF₂ hvac
+    (𝔇 := LevelDomain I 𝒴) (levelHull L M) hXne (levelTerm e) hY2 hY3 hδ hY5 hY6 hY7
     (fun z hz ↦ by
       rw [sum_sigma_filter_eq (𝒴 := 𝒴) (fun i X ↦ ∀ c : Fin 4 → ZMod (2 * N),
         ¬ cubeHull (M / L ^ i) X ⊆ gridOpenCell (ε * (r + 1)) c) (fun i X ↦
