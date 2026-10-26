@@ -1428,3 +1428,5 @@ public import GibbsMeasure.Model.ChamberDirac.TerminalTorus
 public import GibbsMeasure.Model.ChamberDirac.ConstantGauge
 public import GibbsMeasure.Model.ChamberDirac.BlockSupBound
 public import GibbsMeasure.Model.ChamberDirac.BlockHolderBound
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.MatrixLowerBound
+public import GibbsMeasure.Model.ChamberDirac.CellInverse
