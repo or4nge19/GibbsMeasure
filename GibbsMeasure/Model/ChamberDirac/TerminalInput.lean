@@ -28,7 +28,9 @@ blocks of side `ℓ₁` of a torus, `D = d (ℓ₁ - 1)`: `LatticeGauge.mul_toru
 fields that are locally within `δ` of a pure gauge. In lattice units `S` carries the factor `ℓ₁`
 of the mesh and `b = b_phys / ℓ₁`, so `H` is the physical blocked field. The block maps have
 majorants `|Q|, |Q♯| ≤ 1` on the diagonal (`blockMajorant_blockAverage_le`,
-`blockMajorant_blockLift_le`).
+`blockMajorant_blockLift_le`), and a block mean has majorant the uniform average over its block
+(`blockMajorant_blockMean_le`), with row and column sums one (`sum_ite_card_inv_eq_one`,
+`sum_ite_card_inv_eq_one'`).
 
 FBM1 Proposition 4.3 (`prop:coarse-local-family-bounds`) at real connections rests on two
 compressions: `|Q O Q♯| ≤ |O|` blockwise (`blockMajorant_blockAverage_mul_mul_blockLift_le`,
@@ -37,11 +39,13 @@ FBM1 (block-compression-bound)), which with the polymer propagators
 `Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le` bounds the coarse polymers
 `M(X) = b² Q S(X) Q♯`, and `∑_e |(O Q♯)(a, e)| ≤ ∑_{a'} |O(a, a')|`
 (`sum_norm_mul_blockLift_apply_le`), which bounds `H(s) = b S(s) Q♯` in the `ℓ^∞` operator norm.
-The coarse covariance `Γ(s)` and the Hölder bound of `H(s)` are not proved here.
+The coarse covariance `Γ(s)` and the Hölder bound of `H(s)` are in
+`Model/ChamberDirac/CoarseFamilies`.
 
 The bounds on the derivatives of `R`, `Q`, `Q♯` in a complex direction, the other inputs of
-`ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_le`, need complex link fields and are not
-proved here, nor is the Hölder part of (interacting-terminal-input) away from zero field.
+`ChamberDirac.blockMajorant_deriv_terminalCoarseMaps_le`, are in
+`Model/ChamberDirac/TerminalLocal`; the Hölder part of (interacting-terminal-input) away from
+zero field is not proved here.
 
 ## References
 
@@ -155,8 +159,8 @@ theorem blockMajorant_blockAverage_mul_mul_blockLift_le (O : Matrix (V × s) (V 
 /-- **The rows of `O Q♯` are summed by the rows of `O`**: `∑_e ‖(O Q♯)(a, e)‖ ≤ ∑_{a'} ‖O(a, a')‖`
 (the reverse average extends a coarse spinor constantly on the blocks, with unimodular phases); so
 `‖b S Q♯‖_{∞ → ∞} ≤ b ‖S‖_{∞ → ∞}` (FBM1 (weakened-H-bound) at real connections). -/
-theorem sum_norm_mul_blockLift_apply_le (O : Matrix (V × s) (V × s) ℂ)
-    (a : V × s) : ∑ e, ‖(O * blockLift (s := s) β φ) a e‖ ≤ ∑ a', ‖O a a'‖ := by
+theorem sum_norm_mul_blockLift_apply_le {m : Type*} (O : Matrix m (V × s) ℂ) (a : m) :
+    ∑ e, ‖(O * blockLift (s := s) β φ) a e‖ ≤ ∑ a', ‖O a a'‖ := by
   calc ∑ e, ‖(O * blockLift (s := s) β φ) a e‖
       ≤ ∑ e, ∑ a', ‖O a a'‖ * ‖blockLift (s := s) β φ a' e‖ :=
         sum_le_sum fun e _ ↦ by
@@ -177,6 +181,45 @@ theorem sum_norm_mul_blockLift_apply_le (O : Matrix (V × s) (V × s) ℂ)
                 norm_zero]
           _ ≤ 1 := h.trans h2) (norm_nonneg _)
     _ = ∑ a', ‖O a a'‖ := by simp
+
+omit [Fintype B] in
+/-- **The block mean has block majorant the uniform average over the block**:
+`|Π|(y, y') ≤ |E|⁻¹ 1[β y = β y']`, `E = β⁻¹(β y)`. -/
+theorem blockMajorant_blockMean_le [DecidableEq V] (y y' : V) :
+    blockMajorant Prod.fst Prod.fst (blockMean (s := s) β φ) y y' ≤
+      if β y = β y' then ((#{v | β v = β y} : ℕ) : ℝ)⁻¹ else 0 := by
+  refine blockMajorant_le (by split_ifs <;> positivity) fun a ha ↦ ?_
+  have h : ∀ b : V × s, ‖blockMean (s := s) β φ a b‖ =
+      if β a.1 = β b.1 ∧ a.2 = b.2 then ((#{v | β v = β a.1} : ℕ) : ℝ)⁻¹ else 0 := fun b ↦ by
+    rw [blockMean_apply]
+    split_ifs
+    · rw [norm_mul, norm_mul, RCLike.norm_conj, Circle.norm_coe, Circle.norm_coe, one_mul,
+        one_mul, norm_inv, Complex.norm_natCast]
+    · exact norm_zero
+  simp only [h]
+  rw [Finset.sum_eq_single (y', a.2) (fun b hb hne ↦ ite_eq_right fun h' ↦ hne (Prod.ext
+    (mem_filter.1 hb).2 h'.2.symm)) (fun h' ↦ by simp at h'), ha]
+  simp only [and_true]
+  rfl
+
+omit [Fintype B] [DecidableEq s] [Fintype s] in
+/-- The uniform averages over the blocks have row sums one. -/
+theorem sum_ite_card_inv_eq_one (y : V) :
+    ∑ y', (if β y = β y' then ((#{v | β v = β y} : ℕ) : ℝ)⁻¹ else 0) = 1 := by
+  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  have e : #{y' | β y = β y'} = #{v | β v = β y} := by
+    congr 1
+    ext v
+    simp [eq_comm]
+  rw [e, mul_inv_cancel₀ (by exact_mod_cast (card_filter_pos β y).ne')]
+
+omit [Fintype B] [DecidableEq s] [Fintype s] in
+/-- The uniform averages over the blocks have column sums one. -/
+theorem sum_ite_card_inv_eq_one' (y' : V) :
+    ∑ y, (if β y = β y' then ((#{v | β v = β y} : ℕ) : ℝ)⁻¹ else 0) = 1 := by
+  rw [← Finset.sum_filter, Finset.sum_congr rfl fun y hy ↦ by rw [(mem_filter.1 hy).2],
+    Finset.sum_const, nsmul_eq_mul,
+    mul_inv_cancel₀ (by exact_mod_cast (card_filter_pos β y').ne')]
 
 end BlockMaps
 
@@ -206,14 +249,15 @@ theorem blockedChamberDirac_const_eq_terminalFineMaps {X B₁ : Type*} [AddCommG
 the unit-block maps is invertible, and for every distance `d_Y` of the unit blocks with
 `ℓ₁ d_Y(β₁ x, β₁ x') ≤ d(x, x') + D'` the propagator and the blocked field decay:
 `|S|(y, y') ≤ 2^(n+3) C ℓ₁ e^{ϑ D'/ℓ₁} e^{-ϑ d_Y(y, y')}` and
-`|H|(y, y') ≤ b' 2^(n+3) C ℓ₁ e^{ϑ D'/ℓ₁} e^{-ϑ d_Y(y, y')}`. -/
+`|H|(y, y') ≤ b' 2^(n+3) C ℓ₁ e^{ϑ D'/ℓ₁} e^{-ϑ d_Y(y, y')}`.
+All constants are chosen before the block index types, uniformly over the torus sizes. -/
 theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] [Fintype B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -261,9 +305,10 @@ theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
         b' * (2 ^ (n + 3) * (C * ℓ₁) * Real.exp (ϑ / ℓ₁ * D')) * Real.exp (-(ϑ * dY y y'))) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hwalk⟩ :=
     exists_isUnit_and_hasSum_walkProd_blockedChamberDirac γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
-      (s := s) (B := B) (B₁ := B₁)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ
-    b' hb'κ hb'b m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall dY D' hd ↦ ?_⟩
+      (s := s)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
+    hΓ hΓΓ b' hb'κ hb'b m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall dY D' hd ↦
+    ?_⟩
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hb'0 : 0 ≤ b' := (div_nonneg hκ.le hℓ₁0.le).trans hb'κ
   have hc : ∀ a : Bool × Bool, ‖(b' : ℂ)‖ ^ 2 ≤ b / ℓ₁ * ((b' : ℂ)).re := fun _ ↦ by

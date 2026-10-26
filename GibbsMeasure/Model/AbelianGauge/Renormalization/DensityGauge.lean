@@ -8,7 +8,7 @@ module
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.BlockGauge
 public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
 public import GibbsMeasure.Model.ChamberDirac.BlockMean
-public import GibbsMeasure.Model.ChamberDirac.Gauge
+public import GibbsMeasure.Model.ChamberDirac.ComplexGauge
 public import GibbsMeasure.Model.LatticeGauge.Abelian.BlockAverage
 
 /-!
@@ -25,7 +25,7 @@ connections and on C9's averages with complex phases (`blockAverageUnits`):
   `linkPhaseC_sub_gradient`: a real gauge `ω` of the photon sites,
   `e^{iq(B - ∇ω)} = e^{iqB} · d(e^{-iqω})` (`gaugeLinkField`);
 * `bondPhaseC_mul_gaugeLinkField`: the bond phases of a gauged complex link field are conjugated
-  by the gauge at the two photon sites;
+  by the gauge at the two photon sites (from `ChamberDirac.ComplexGauge`);
 * `chamberDiracC_eq_diagonal_mul_mul_diagonal`: the chamber Dirac matrix of a complex link field
   with conjugated bond phases is conjugate by the site diagonal (`c : X → ℂˣ`);
 * `blockAverageUnits_gauge`: the average with phases `φ c / κ(block)` is `κ⁻¹ Q_φ c`;
@@ -88,50 +88,10 @@ theorem linkPhaseC_sub_gradient (q : ℝ) (B : LatticeGauge.LatticeLink X (Fin (
   push_cast
   ring
 
-/-! ### Gauge covariance at complex connections -/
-
-/-- **The bond phases of a gauged complex link field**: multiplying `z` by the link field of the
-gauge `g` conjugates every bond phase by `g` at its two photon sites. -/
-theorem bondPhaseC_mul_gaugeLinkField (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (g : X → Circle)
-    (x : X × SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
-    bondPhaseC p (z * fun b ↦ (gaugeLinkField p g b : ℂ)) x i =
-      (((Circle.toUnits (g x.1))⁻¹ : ℂˣ) : ℂ) * bondPhaseC p z x i *
-        (Circle.toUnits (g (chamberNeighbor p x i).1) : ℂ) := by
-  have h1 : bondPhase p (1 : CubicalCell X (Fin (n + 1)) 1 → Circle) x i = 1 := by
-    unfold bondPhase
-    split_ifs <;> simp
-  have h := bondPhase_mul_gaugeLinkField p 1 g x i
-  rw [one_mul, h1, mul_one] at h
-  rw [bondPhaseC_mul, bondPhaseC_coe, h, ← map_inv, coe_toUnits, coe_toUnits, Circle.coe_mul]
-  ring
+/-! ### Gauge covariance of the block integration -/
 
 variable [DecidableEq X] {s : Type*} [DecidableEq s] (γ : Fin (n + 1) → Matrix s s ℂ)
   (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
-
-/-- **Gauge covariance of the complex chamber Dirac matrix**: if the bond phases of `z'` are those
-of `z` conjugated by `c : X → ℂˣ` at the photon sites of the two ends, the chamber Dirac matrices
-are conjugate by the site diagonal `c ∘ π`. -/
-theorem chamberDiracC_eq_diagonal_mul_mul_diagonal [Fintype X] [Fintype s]
-    {z z' : CubicalCell X (Fin (n + 1)) 1 → ℂ} (c : X → ℂˣ)
-    (h : ∀ x i, bondPhaseC p z' x i =
-      (((c x.1)⁻¹ : ℂˣ) : ℂ) * bondPhaseC p z x i * c (chamberNeighbor p x i).1) :
-    chamberDiracC p γ w ρ M z' = diagonal (fun a ↦ (((c a.1.1)⁻¹ : ℂˣ) : ℂ)) *
-      chamberDiracC p γ w ρ M z * diagonal (fun a ↦ (c a.1.1 : ℂ)) := by
-  rw [chamberDiracC, chamberDiracC, Matrix.mul_sub, Matrix.sub_mul, Finset.mul_sum,
-    Finset.sum_mul]
-  congr 1
-  · rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, diagonal_mul_diagonal, ← diagonal_one]
-    congr 2
-    funext a
-    exact (Units.inv_mul (c a.1.1)).symm
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [diagonal_mul_hoppingMatrix_mul_diagonal (fun x : X × SignedPerm (Fin (n + 1)) ↦
-      (((c x.1)⁻¹ : ℂˣ) : ℂ)) (fun x ↦ (c x.1 : ℂ))]
-    congr 1
-    funext x
-    rw [h, smul_smul]
-    congr 1
-    ring
 
 variable {B : Type*} [DecidableEq B]
 

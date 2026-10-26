@@ -23,7 +23,9 @@ torus `(ℤ/M)^(n+1)`,
 
 `p⁰(m) = ∫ log 𝔡_m(2πx) dx` the free chamber pressure (`freeChamberPressure`), with `C`, `κ`
 depending only on the spin matrices, the weights and `ρ` (`exists_abs_log_det_chamberDirac_sub_le`).
-This is `ε₅(mM)` of [TP1] (term-epsilon-five).
+This is `ε₅(mM)` of [TP1] (term-epsilon-five). Comparing two constant connections cancels the
+pressure term and bounds their real log-determinant ratio by twice this error
+(`exists_abs_log_det_chamberDirac_div_le`).
 
 The proof is [TP1]'s:
 
@@ -598,6 +600,41 @@ theorem exists_abs_log_det_chamberDirac_sub_le (hn : 1 ≤ n) (hσ : ∀ μ, (σ
     _ = C * K * -Real.log (1 - Real.exp (-(κ * m * M))) := by
         rw [hKdef, Nat.add_sub_cancel]
         ring
+
+/-- The free determinant ratio between any two constant connections is controlled by twice the
+finite-volume pressure error. Its bound depends on the torus size only through `m * M`. -/
+theorem exists_abs_log_det_chamberDirac_div_le (hn : 1 ≤ n) (hσ : ∀ ν, (σ ν).IsHermitian)
+    (hσσ : ∀ ν ξ, σ ν * σ ξ + σ ξ * σ ν = if ν = ξ then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ κ > 0, ∃ C ≥ 0, ∀ m : ℝ, 0 < m → m ≤ 1 → ∀ (M : ℕ) [NeZero M]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod M)),
+      (∀ ν, p (Pi.single ν 1) = Pi.single ν 1) → ∀ φ φ' : Fin (n + 1) → ℝ,
+      |Real.log
+        ((chamberDirac p (fun ν ↦ fromBlocks (σ ν) 0 0 (-σ ν)) w ρ
+          (m + ρ / 2 * ∑ i, w i) (constantLink φ)).det.re /
+          (chamberDirac p (fun ν ↦ fromBlocks (σ ν) 0 0 (-σ ν)) w ρ
+            (m + ρ / 2 * ∑ i, w i) (constantLink φ')).det.re)| ≤
+        C * -Real.log (1 - Real.exp (-(κ * m * M))) := by
+  obtain ⟨κ, hκ, C, hC, hbound⟩ :=
+    exists_abs_log_det_chamberDirac_sub_le hn hσ hσσ hw hρ hw0
+  refine ⟨κ, hκ, 2 * C, mul_nonneg (by norm_num) hC, ?_⟩
+  intro m hm hm1 M _ p hp φ φ'
+  have hpos (φ) := Complex.pos_iff.mp (det_chamberDirac_fromBlocks_neg_pos p w ρ
+    (m + ρ / 2 * ∑ i, w i) hσ hρ.le (fun i ↦ (hw0 i).le) (by simpa using hm) (constantLink φ)) |>.1
+  rw [Real.log_div (hpos φ).ne' (hpos φ').ne']
+  let P := (M : ℝ) ^ (n + 1) *
+    freeChamberPressure (fun ν ↦ fromBlocks (σ ν) 0 0 (-σ ν)) w ρ m
+  calc
+    _ ≤ |Real.log (chamberDirac p (fun ν ↦ fromBlocks (σ ν) 0 0 (-σ ν)) w ρ
+          (m + ρ / 2 * ∑ i, w i) (constantLink φ)).det.re - P| +
+        |P - Real.log (chamberDirac p (fun ν ↦ fromBlocks (σ ν) 0 0 (-σ ν)) w ρ
+          (m + ρ / 2 * ∑ i, w i) (constantLink φ')).det.re| := abs_sub_le _ P _
+    _ ≤ C * -Real.log (1 - Real.exp (-(κ * m * M))) +
+        C * -Real.log (1 - Real.exp (-(κ * m * M))) := by
+      apply add_le_add (hbound m hm hm1 M p hp φ)
+      rw [abs_sub_comm]
+      exact hbound m hm hm1 M p hp φ'
+    _ = _ := by ring
 
 end Error
 

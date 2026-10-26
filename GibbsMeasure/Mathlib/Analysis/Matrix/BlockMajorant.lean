@@ -46,7 +46,9 @@ for submultiplicative weights (`Matrix.blockMajorantNorm_add_le`,
 `‖(F + V)⁻¹‖_w ≤ 2 ‖F⁻¹‖_w` (`Matrix.isUnit_det_one_add_of_blockMajorantNorm_lt_one`,
 `Matrix.blockMajorantNorm_inv_one_add_le`,
 `Matrix.isUnit_det_add_and_blockMajorantNorm_inv_add_le`).
-For singleton blocks it is `Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
+Pointwise exponential decay with summable tails bounds this norm at any smaller rate
+(`Matrix.blockMajorantNorm_expWeight_le_of_le`). For singleton blocks it is
+`Matrix.weightedSchurNorm` (`Matrix.blockMajorantNorm_id`).
 
 **Not `Matrix.IsKernelBounded`** (one line): that two-sided norm keeps the entries, normalizes the
 two lines by different scales and uses the measured product `S * diagonal μ * T`
@@ -83,6 +85,15 @@ noncomputable def blockMajorant (p : m → Y) (q : n → Y) (A : Matrix m n R) (
 theorem blockMajorant_nonneg (p : m → Y) (q : n → Y) (A : Matrix m n R) (y y' : Y) :
     0 ≤ blockMajorant p q A y y' :=
   NNReal.coe_nonneg _
+
+omit [Fintype l] in
+/-- The block majorant is exactly homogeneous when the entry norm is. -/
+@[simp]
+theorem blockMajorant_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (p : m → Y) (q : n → Y) (c : 𝕜) (A : Matrix m n R)
+    (y y' : Y) : blockMajorant p q (c • A) y y' = ‖c‖ * blockMajorant p q A y y' := by
+  simp only [blockMajorant, smul_apply, nnnorm_smul, ← Finset.mul_sum,
+    ← NNReal.mul_finset_sup, NNReal.coe_mul, coe_nnnorm]
 
 /-- A row sum over a block is at most the block majorant. -/
 theorem sum_norm_le_blockMajorant (p : m → Y) (q : n → Y) (A : Matrix m n R) {a : m} {y : Y}
@@ -167,6 +178,15 @@ theorem blockMajorant_sub_le (p : m → Y) (q : n → Y) (A B : Matrix m n R) (y
   rw [sub_eq_add_neg]
   exact (blockMajorant_add_le p q A (-B) y y').trans (by rw [blockMajorant_neg])
 
+/-- **The total of the block majorant is subadditive.** -/
+theorem sum_sum_blockMajorant_add_le [Fintype Y] (p : m → Y) (q : n → Y) (A B : Matrix m n R) :
+    ∑ y, ∑ y', blockMajorant p q (A + B) y y' ≤
+      ∑ y, ∑ y', blockMajorant p q A y y' + ∑ y, ∑ y', blockMajorant p q B y y' := by
+  rw [← sum_add_distrib]
+  exact sum_le_sum fun y _ ↦ by
+    rw [← sum_add_distrib]
+    exact sum_le_sum fun y' _ ↦ blockMajorant_add_le _ _ _ _ _ _
+
 end Def
 
 section Ring
@@ -217,6 +237,151 @@ theorem blockMajorant_smul_le [NormOneClass R] (p : m → Y) (q : n → Y) (c : 
       rw [smul_apply, smul_eq_mul]; exact norm_mul_le _ _)).trans (by
       rw [← mul_sum]
       exact mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') (norm_nonneg _))
+
+/-- **The total of the block majorant is homogeneous.** -/
+theorem sum_sum_blockMajorant_smul_le [Fintype Y] [NormOneClass R] (p : m → Y) (q : n → Y)
+    (c : R) (A : Matrix m n R) :
+    ∑ y, ∑ y', blockMajorant p q (c • A) y y' ≤ ‖c‖ * ∑ y, ∑ y', blockMajorant p q A y y' := by
+  rw [mul_sum]
+  exact sum_le_sum fun y _ ↦ by
+    rw [mul_sum]
+    exact sum_le_sum fun y' _ ↦ blockMajorant_smul_le _ _ _ _ _ _
+
+omit [Fintype l] [Fintype n] in
+/-- **The identity has block majorant at most one on the diagonal.** -/
+theorem blockMajorant_one_le [NormOneClass R] [DecidableEq m] (p : m → Y) (y y' : Y) :
+    blockMajorant p p (1 : Matrix m m R) y y' ≤ if y = y' then 1 else 0 :=
+  blockMajorant_le (by split_ifs <;> norm_num) fun a ha ↦ by
+    by_cases hay : p a = y'
+    · rw [Finset.sum_eq_single a (fun b _ hb ↦ by rw [one_apply_ne' hb, norm_zero])
+        (fun h ↦ absurd (mem_filter.2 ⟨mem_univ a, hay⟩) h), one_apply_eq, norm_one,
+        ite_eq_left (ha.symm.trans hay)]
+    · rw [sum_eq_zero fun b hb ↦ by
+        have hab : a ≠ b := fun h ↦ hay (by rw [h]; exact (mem_filter.1 hb).2)
+        rw [one_apply_ne hab, norm_zero]]
+      split_ifs <;> norm_num
+
+/-- **A local sandwich keeps exponential block decay** (FBM1, the bound of
+`𝓑_{k,0} G 𝓑_{k,0}`): if the block majorants of `A` and `B` vanish beyond distances `R₁` and
+`R₂`, have row sums at most `a₁` and column sums at most `a₂`, and `|G|(y, y') ≤ K e^{-γ d(y, y')}`
+for a `d` with the triangle inequality, then
+`|A G B|(y, y') ≤ a₁ a₂ K e^{γ (R₁ + R₂)} e^{-γ d(y, y')}`. -/
+theorem blockMajorant_mul_mul_le_of_local [Fintype Y] {o : Type*} [Fintype o] (p : l → Y)
+    (q : m → Y) (r : n → Y) (t : o → Y) {d : Y → Y → ℝ}
+    (htri : ∀ x y z, d x z ≤ d x y + d y z) {γ R₁ R₂ a₁ a₂ K : ℝ} (hγ : 0 ≤ γ) (hK : 0 ≤ K)
+    {A : Matrix l m R} {G : Matrix m n R} {B : Matrix n o R}
+    (hA : ∀ y y', blockMajorant p q A y y' ≠ 0 → d y y' ≤ R₁)
+    (hB : ∀ y y', blockMajorant r t B y y' ≠ 0 → d y y' ≤ R₂)
+    (hArow : ∀ y, ∑ y', blockMajorant p q A y y' ≤ a₁)
+    (hBcol : ∀ y', ∑ y, blockMajorant r t B y y' ≤ a₂)
+    (hG : ∀ y y', blockMajorant q r G y y' ≤ K * Real.exp (-(γ * d y y'))) (y y' : Y) :
+    blockMajorant p t (A * G * B) y y' ≤
+      a₁ * a₂ * K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) := by
+  set E := K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) with hE
+  have hE0 : 0 ≤ E := by positivity
+  have hterm : ∀ y₁ y₂, blockMajorant p q A y y₁ * blockMajorant q r G y₁ y₂ *
+      blockMajorant r t B y₂ y' ≤ blockMajorant p q A y y₁ * E * blockMajorant r t B y₂ y' := by
+    intro y₁ y₂
+    by_cases h1 : blockMajorant p q A y y₁ = 0
+    · simp [h1]
+    by_cases h2 : blockMajorant r t B y₂ y' = 0
+    · simp [h2]
+    refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ((hG y₁ y₂).trans ?_)
+      (blockMajorant_nonneg _ _ _ _ _)) (blockMajorant_nonneg _ _ _ _ _)
+    rw [hE, mul_assoc, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK
+    have key : d y y' ≤ R₁ + d y₁ y₂ + R₂ := by
+      linarith [hA y y₁ h1, hB y₂ y' h2, htri y y₁ y', htri y₁ y₂ y']
+    have := mul_le_mul_of_nonneg_left key hγ
+    linarith
+  have hA0 : 0 ≤ ∑ y₁, blockMajorant p q A y y₁ :=
+    sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _
+  have hB0 : 0 ≤ ∑ y₂, blockMajorant r t B y₂ y' :=
+    sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _
+  calc blockMajorant p t (A * G * B) y y'
+      ≤ ∑ y₂, blockMajorant p r (A * G) y y₂ * blockMajorant r t B y₂ y' :=
+        blockMajorant_mul_le p r t (A * G) B y y'
+    _ ≤ ∑ y₂, (∑ y₁, blockMajorant p q A y y₁ * blockMajorant q r G y₁ y₂) *
+          blockMajorant r t B y₂ y' :=
+        sum_le_sum fun y₂ _ ↦ mul_le_mul_of_nonneg_right (blockMajorant_mul_le p q r A G y y₂)
+          (blockMajorant_nonneg _ _ _ _ _)
+    _ = ∑ y₂, ∑ y₁, blockMajorant p q A y y₁ * blockMajorant q r G y₁ y₂ *
+          blockMajorant r t B y₂ y' := by simp_rw [sum_mul]
+    _ ≤ ∑ y₂, ∑ y₁, blockMajorant p q A y y₁ * E * blockMajorant r t B y₂ y' :=
+        sum_le_sum fun y₂ _ ↦ sum_le_sum fun y₁ _ ↦ hterm y₁ y₂
+    _ = (∑ y₁, blockMajorant p q A y y₁) * E * ∑ y₂, blockMajorant r t B y₂ y' := by
+        rw [mul_sum]
+        refine sum_congr rfl fun y₂ _ ↦ ?_
+        rw [sum_mul, sum_mul]
+    _ ≤ a₁ * E * a₂ := mul_le_mul (mul_le_mul_of_nonneg_right (hArow y) hE0) (hBcol y') hB0
+        (mul_nonneg (hA0.trans (hArow y)) hE0)
+    _ = a₁ * a₂ * K * Real.exp (γ * (R₁ + R₂)) * Real.exp (-(γ * d y y')) := by
+        rw [hE]
+        ring
+
+/-- **A diagonal on the right scales the columns**: if `‖d b‖ ≤ δ` on the column block `y'`, then
+`|A diag(d)|(y, y') ≤ δ |A|(y, y')`. -/
+theorem blockMajorant_mul_diagonal_le [DecidableEq n] (p : m → Y) (q : n → Y) (A : Matrix m n R)
+    {d : n → R} {δ : ℝ} (hδ : 0 ≤ δ) {y y' : Y} (hd : ∀ b, q b = y' → ‖d b‖ ≤ δ) :
+    blockMajorant p q (A * diagonal d) y y' ≤ δ * blockMajorant p q A y y' :=
+  blockMajorant_le (mul_nonneg hδ (blockMajorant_nonneg _ _ _ _ _)) fun a ha ↦ by
+    calc ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖(A * diagonal d) a b‖
+        ≤ ∑ b ∈ univ.filter (fun b ↦ q b = y'), δ * ‖A a b‖ := sum_le_sum fun b hb ↦ by
+          rw [mul_diagonal, mul_comm δ]
+          exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (hd b (mem_filter.1 hb).2)
+            (norm_nonneg _))
+      _ = δ * ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖A a b‖ := (mul_sum _ _ _).symm
+      _ ≤ δ * blockMajorant p q A y y' :=
+          mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') hδ
+
+/-- **A diagonal on the left scales the rows**: if `‖d a‖ ≤ δ` on the row block `y`, then
+`|diag(d) A|(y, y') ≤ δ |A|(y, y')`. -/
+theorem blockMajorant_diagonal_mul_le [DecidableEq m] (p : m → Y) (q : n → Y) (A : Matrix m n R)
+    {d : m → R} {δ : ℝ} (hδ : 0 ≤ δ) {y y' : Y} (hd : ∀ a, p a = y → ‖d a‖ ≤ δ) :
+    blockMajorant p q (diagonal d * A) y y' ≤ δ * blockMajorant p q A y y' :=
+  blockMajorant_le (mul_nonneg hδ (blockMajorant_nonneg _ _ _ _ _)) fun a ha ↦ by
+    calc ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖(diagonal d * A) a b‖
+        ≤ ∑ b ∈ univ.filter (fun b ↦ q b = y'), δ * ‖A a b‖ := sum_le_sum fun b _ ↦ by
+          rw [diagonal_mul]
+          exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hd a ha) (norm_nonneg _))
+      _ = δ * ∑ b ∈ univ.filter (fun b ↦ q b = y'), ‖A a b‖ := (mul_sum _ _ _).symm
+      _ ≤ δ * blockMajorant p q A y y' :=
+          mul_le_mul_of_nonneg_left (sum_norm_le_blockMajorant p q A ha y') hδ
+
+/-- **The total sum of a product, column sums on the left**: if the block majorant of `A` has
+column sums at most `a`, then `∑_{y, y''} |A B|(y, y'') ≤ a ∑_{y', y''} |B|(y', y'')`. -/
+theorem sum_sum_blockMajorant_mul_le_left [Fintype Y] (p : l → Y) (q : m → Y) (r : n → Y)
+    {A : Matrix l m R} {B : Matrix m n R} {a : ℝ} (hA : ∀ y', ∑ y, blockMajorant p q A y y' ≤ a) :
+    ∑ y, ∑ y'', blockMajorant p r (A * B) y y'' ≤ a * ∑ y', ∑ y'', blockMajorant q r B y' y'' := by
+  calc ∑ y, ∑ y'', blockMajorant p r (A * B) y y''
+      ≤ ∑ y, ∑ y'', ∑ y', blockMajorant p q A y y' * blockMajorant q r B y' y'' :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y'' _ ↦ blockMajorant_mul_le p q r A B y y''
+    _ = ∑ y', (∑ y, blockMajorant p q A y y') * ∑ y'', blockMajorant q r B y' y'' := by
+        simp_rw [sum_mul, mul_sum]
+        conv_rhs => rw [sum_comm]
+        exact sum_congr rfl fun y _ ↦ sum_comm
+    _ ≤ ∑ y', a * ∑ y'', blockMajorant q r B y' y'' :=
+        sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_right (hA y')
+          (sum_nonneg fun _ _ ↦ blockMajorant_nonneg _ _ _ _ _)
+    _ = a * ∑ y', ∑ y'', blockMajorant q r B y' y'' := (mul_sum _ _ _).symm
+
+/-- **The total sum of a product, row sums on the right**: if the block majorant of `B` has row
+sums at most `c`, then `∑_{y, y''} |A B|(y, y'') ≤ (∑_{y, y'} |A|(y, y')) c`. -/
+theorem sum_sum_blockMajorant_mul_le_right [Fintype Y] (p : l → Y) (q : m → Y) (r : n → Y)
+    {A : Matrix l m R} {B : Matrix m n R} {c : ℝ}
+    (hB : ∀ y', ∑ y'', blockMajorant q r B y' y'' ≤ c) :
+    ∑ y, ∑ y'', blockMajorant p r (A * B) y y'' ≤ (∑ y, ∑ y', blockMajorant p q A y y') * c := by
+  calc ∑ y, ∑ y'', blockMajorant p r (A * B) y y''
+      ≤ ∑ y, ∑ y'', ∑ y', blockMajorant p q A y y' * blockMajorant q r B y' y'' :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y'' _ ↦ blockMajorant_mul_le p q r A B y y''
+    _ = ∑ y, ∑ y', blockMajorant p q A y y' * ∑ y'', blockMajorant q r B y' y'' := by
+        refine sum_congr rfl fun y _ ↦ ?_
+        rw [sum_comm]
+        exact sum_congr rfl fun y' _ ↦ (mul_sum _ _ _).symm
+    _ ≤ ∑ y, ∑ y', blockMajorant p q A y y' * c :=
+        sum_le_sum fun y _ ↦ sum_le_sum fun y' _ ↦ mul_le_mul_of_nonneg_left (hB y')
+          (blockMajorant_nonneg _ _ _ _ _)
+    _ = (∑ y, ∑ y', blockMajorant p q A y y') * c := by simp_rw [sum_mul]
 
 end Ring
 
@@ -363,6 +528,24 @@ noncomputable def blockMajorantNorm [SeminormedAddCommGroup R] (w : Y → Y → 
     (q : n → Y) (A : Matrix m n R) : ℝ≥0 :=
   weightedSchurNorm w (of (blockMajorant p q A))
 
+omit [Fintype l] in
+/-- Exponential block decay with summable tails controls both rows and columns of the
+weighted block majorant, with the decay rate reduced from `a` to `b`. -/
+theorem blockMajorantNorm_expWeight_le_of_le [SeminormedAddCommGroup R]
+    {p : m → Y} {q : n → Y} {A : Matrix m n R} {d : Y → Y → ℝ}
+    {a b : ℝ} {c κ : ℝ≥0}
+    (hA : ∀ y y', blockMajorant p q A y y' ≤ c * Real.exp (-(a * d y y')))
+    (hrow : ∀ y, ∑ y', Real.exp (-((a - b) * d y y')) ≤ κ)
+    (hcol : ∀ y', ∑ y, Real.exp (-((a - b) * d y y')) ≤ κ) :
+    blockMajorantNorm (expWeight b d) p q A ≤ c * κ := by
+  have hnorm (y y') : ‖(of (blockMajorant p q A)) y y'‖ ≤
+      c * Real.exp (-(a * d y y')) := by
+    rw [of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+    exact hA y y'
+  exact weightedSchurNorm_le_iff.2
+    ⟨weightedRowNorm_expWeight_le_of_norm_apply_le hnorm hrow,
+      weightedColNorm_expWeight_le_of_norm_apply_le hnorm hcol⟩
+
 omit [Fintype l] [Fintype m] [Fintype n] [DecidableEq Y] in
 theorem nnnorm_le_nnnorm_of_nonneg_of_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : ‖a‖₊ ≤ ‖b‖₊ := by
   rw [← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_of_nonneg ha,
@@ -394,6 +577,17 @@ theorem blockMajorantNorm_id [SeminormedAddCommGroup R] (A : Matrix Y Y R) :
 section Seminormed
 
 variable [SeminormedAddCommGroup R] {p : m → Y} {q : n → Y}
+
+omit [Fintype l] in
+/-- Homogeneity of the weighted block-majorant norm, for arbitrary scalar norm actions. -/
+@[simp]
+theorem blockMajorantNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (c : 𝕜) (A : Matrix m n R) :
+    blockMajorantNorm w p q (c • A) = ‖c‖₊ * blockMajorantNorm w p q A := by
+  have h : of (blockMajorant p q (c • A)) = ‖c‖ • of (blockMajorant p q A) := by
+    ext i j
+    exact blockMajorant_smul p q c A i j
+  simp only [blockMajorantNorm, h, weightedSchurNorm_smul, nnnorm_norm]
 
 /-- **The block majorant norm is subadditive.** -/
 theorem blockMajorantNorm_add_le (A B : Matrix m n R) :
@@ -437,6 +631,68 @@ theorem sum_norm_le_blockMajorantNorm (hw : ∀ y y', 1 ≤ w y y') (A : Matrix 
     _ ≤ blockMajorantNorm w p q A := by
         exact_mod_cast (sum_le_weightedRowNorm (p a)).trans (le_max_left _ _)
 
+omit [Fintype l] in
+/-- **The rows of the block majorant** are at most the block majorant norm, for weights at least
+one. -/
+theorem sum_blockMajorant_le_blockMajorantNorm (hw : ∀ y y', 1 ≤ w y y') (A : Matrix m n R)
+    (y : Y) : ∑ y', blockMajorant p q A y y' ≤ blockMajorantNorm w p q A := by
+  calc ∑ y', blockMajorant p q A y y'
+      ≤ ∑ y', (w y y' : ℝ) * ‖(of (blockMajorant p q A)) y y'‖₊ :=
+        sum_le_sum fun y' _ ↦ by
+          rw [coe_nnnorm, of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+          exact le_mul_of_one_le_left (blockMajorant_nonneg _ _ _ _ _)
+            (by exact_mod_cast hw _ _)
+    _ = ((∑ y', w y y' * ‖(of (blockMajorant p q A)) y y'‖₊ : ℝ≥0) : ℝ) := by
+        push_cast; rfl
+    _ ≤ blockMajorantNorm w p q A := by
+        exact_mod_cast (sum_le_weightedRowNorm y).trans (le_max_left _ _)
+
+omit [Fintype l] in
+/-- **The columns of the block majorant** are at most the block majorant norm, for weights at
+least one. -/
+theorem sum_blockMajorant_le_blockMajorantNorm' (hw : ∀ y y', 1 ≤ w y y') (A : Matrix m n R)
+    (y' : Y) : ∑ y, blockMajorant p q A y y' ≤ blockMajorantNorm w p q A := by
+  calc ∑ y, blockMajorant p q A y y'
+      ≤ ∑ y, (w y y' : ℝ) * ‖(of (blockMajorant p q A)) y y'‖₊ :=
+        sum_le_sum fun y _ ↦ by
+          rw [coe_nnnorm, of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+          exact le_mul_of_one_le_left (blockMajorant_nonneg _ _ _ _ _)
+            (by exact_mod_cast hw _ _)
+    _ = ((∑ y, w y y' * ‖(of (blockMajorant p q A)) y y'‖₊ : ℝ≥0) : ℝ) := by
+        push_cast; rfl
+    _ ≤ blockMajorantNorm w p q A := by
+        exact_mod_cast (sum_le_weightedColNorm y').trans (le_max_right _ _)
+
+omit [Fintype l] in
+/-- **A block-diagonal majorant bounds the norm**: if `|A|(y, y') ≤ c [y = y']` and the diagonal
+weights are at most one, then `‖A‖_w ≤ c`. -/
+theorem blockMajorantNorm_le_of_diag (hwd : ∀ y, w y y ≤ 1) {c : ℝ} (hc : 0 ≤ c)
+    {A : Matrix m n R} (h : ∀ y y', blockMajorant p q A y y' ≤ c * (if y = y' then 1 else 0)) :
+    (blockMajorantNorm w p q A : ℝ) ≤ c := by
+  have hdiag : ∀ y y', (w y y' : ℝ) * ‖(of (blockMajorant p q A)) y y'‖ ≤
+      c * (if y = y' then 1 else 0) := fun y y' ↦ by
+    rw [of_apply, Real.norm_of_nonneg (blockMajorant_nonneg _ _ _ _ _)]
+    by_cases hy : y = y'
+    · subst hy
+      rw [ite_eq_left rfl, mul_one]
+      have h1 := h y y
+      rw [ite_eq_left rfl, mul_one] at h1
+      exact (mul_le_of_le_one_left (blockMajorant_nonneg _ _ _ _ _)
+        (by exact_mod_cast hwd y)).trans h1
+    · have h1 := h y y'
+      rw [ite_eq_right hy, mul_zero] at h1 ⊢
+      rw [le_antisymm h1 (blockMajorant_nonneg _ _ _ _ _), mul_zero]
+  rw [blockMajorantNorm, ← Real.coe_toNNReal c hc, NNReal.coe_le_coe, weightedSchurNorm_le_iff]
+  refine ⟨weightedRowNorm_le_iff.2 fun y ↦ ?_, weightedColNorm_le_iff.2 fun y' ↦ ?_⟩
+  · rw [← NNReal.coe_le_coe, Real.coe_toNNReal c hc, NNReal.coe_sum]
+    push_cast
+    refine (sum_le_sum fun y' _ ↦ hdiag y y').trans (le_of_eq ?_)
+    rw [← mul_sum, sum_ite_eq univ y, ite_eq_left (mem_univ _), mul_one]
+  · rw [← NNReal.coe_le_coe, Real.coe_toNNReal c hc, NNReal.coe_sum]
+    push_cast
+    refine (sum_le_sum fun y _ ↦ hdiag y y').trans (le_of_eq ?_)
+    rw [← mul_sum, sum_ite_eq' univ y', ite_eq_left (mem_univ _), mul_one]
+
 end Seminormed
 
 section Ring
@@ -463,15 +719,7 @@ theorem blockMajorantNorm_smul_le [NormOneClass R] {p : m → Y} {q : n → Y} {
 theorem blockMajorantNorm_one_le [NormOneClass R] [DecidableEq m] (hw : ∀ y, w y y ≤ 1)
     (p : m → Y) : blockMajorantNorm w p p (1 : Matrix m m R) ≤ 1 := by
   have h1 : ∀ y y', blockMajorant p p (1 : Matrix m m R) y y' ≤ if y = y' then 1 else 0 :=
-    fun y y' ↦ blockMajorant_le (by split_ifs <;> norm_num) fun a ha ↦ by
-      by_cases hay : p a = y'
-      · rw [Finset.sum_eq_single a (fun b _ hb ↦ by rw [one_apply_ne' hb, norm_zero])
-          (fun h ↦ absurd (mem_filter.2 ⟨mem_univ a, hay⟩) h), one_apply_eq, norm_one,
-          ite_eq_left (ha.symm.trans hay)]
-      · rw [sum_eq_zero fun b hb ↦ by
-          have hab : a ≠ b := fun h ↦ hay (by rw [h]; exact (mem_filter.1 hb).2)
-          rw [one_apply_ne hab, norm_zero]]
-        split_ifs <;> norm_num
+    blockMajorant_one_le p
   have hdiag : ∀ y y', ‖(of (blockMajorant p p (1 : Matrix m m R))) y y'‖₊ ≤
       if y = y' then 1 else 0 := fun y y' ↦ by
     rw [← NNReal.coe_le_coe, coe_nnnorm, of_apply,

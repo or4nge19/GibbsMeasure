@@ -54,8 +54,9 @@ The inputs `|S|, |H| ≤ C E` are hypotheses on the curve's value at `t` (they a
 (interacting-terminal-input)); a weighted row norm bound on `S`, such as those of
 `Model/ChamberDirac/BlockedParametrix` for the blocked chamber operator, gives block decay through
 `Matrix.blockMajorant_le_of_weightedRowNorm_expWeight_le`. The mixed second
-derivatives are `Model/ChamberDirac/TerminalMixed`; the leg bounds `C_H` and the enlarged
-neighbourhood `C_K'` are not proved here.
+derivatives are `Model/ChamberDirac/TerminalMixed`, the leg bounds `C_H` are
+`Model/ChamberDirac/TerminalLegs`, and the enlarged neighbourhood `C_K'` is
+`Model/ChamberDirac/TerminalEnlarged`.
 
 ## References
 
@@ -321,6 +322,16 @@ direction `(R_B, Q_B, Q'_B)`. -/
 def terminalFineMapsDeriv (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ) (R₁ : Matrix ι ι ℂ)
     (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) : Matrix ι ι ℂ :=
   R₁ + (b : ℂ) • (Q'₁ * Q + Q' * Q₁)
+
+omit [Fintype Y] [DecidableEq Y] [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
+/-- A factor in the penalty can instead scale both averaging derivatives. The free derivative
+is unchanged, so bond and averaging variations can retain their different scales. -/
+theorem terminalFineMapsDeriv_mul (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ)
+    (R₁ : Matrix ι ι ℂ) (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) (b c : ℝ) :
+    terminalFineMapsDeriv (c * b) Q Q' R₁ Q₁ Q'₁ =
+      terminalFineMapsDeriv b Q Q' R₁ ((c : ℂ) • Q₁) ((c : ℂ) • Q'₁) := by
+  simp only [terminalFineMapsDeriv, Complex.ofReal_mul, Matrix.smul_mul, Matrix.mul_smul,
+    ← smul_add, smul_smul, mul_comm (c : ℂ)]
 
 omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
 variable (b) in

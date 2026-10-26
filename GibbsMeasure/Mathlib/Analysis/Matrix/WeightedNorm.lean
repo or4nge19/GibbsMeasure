@@ -99,6 +99,28 @@ def weightedColNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
 def weightedSchurNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
   max (weightedRowNorm w A) (weightedColNorm w A)
 
+/-- Scalar multiplication is homogeneous for the weighted row norm, including empty indices. -/
+@[simp]
+theorem weightedRowNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
+    weightedRowNorm w (c • A) = ‖c‖₊ * weightedRowNorm w A := by
+  simp only [weightedRowNorm, smul_apply, nnnorm_smul, mul_left_comm _ ‖c‖₊,
+    ← Finset.mul_sum, ← NNReal.mul_finset_sup]
+
+@[simp]
+theorem weightedColNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
+    weightedColNorm w (c • A) = ‖c‖₊ * weightedColNorm w A := by
+  simp only [weightedColNorm, smul_apply, nnnorm_smul, mul_left_comm _ ‖c‖₊,
+    ← Finset.mul_sum, ← NNReal.mul_finset_sup]
+
+@[simp]
+theorem weightedSchurNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
+    weightedSchurNorm w (c • A) = ‖c‖₊ * weightedSchurNorm w A := by
+  simp only [weightedSchurNorm, weightedRowNorm_smul, weightedColNorm_smul]
+  exact (NNReal.mul_sup _ _ _).symm
+
 variable {w w' : m → n → ℝ≥0} {A B : Matrix m n R} {c : ℝ≥0}
 
 theorem weightedColNorm_eq_weightedRowNorm_transpose :
@@ -134,6 +156,12 @@ theorem mul_nnnorm_le_weightedRowNorm (i : m) (j : n) : w i j * ‖A i j‖₊ �
 theorem mul_nnnorm_le_weightedColNorm (i : m) (j : n) : w i j * ‖A i j‖₊ ≤ weightedColNorm w A :=
   (Finset.single_le_sum (f := fun i ↦ w i j * ‖A i j‖₊) (fun _ _ ↦ zero_le)
     (Finset.mem_univ i)).trans (sum_le_weightedColNorm j)
+
+/-- **The row sums are at most the weighted row norm** for weights at least one. -/
+theorem sum_nnnorm_le_weightedRowNorm (hw : ∀ i j, 1 ≤ w i j) (i : m) :
+    ∑ j, ‖A i j‖₊ ≤ weightedRowNorm w A :=
+  (Finset.sum_le_sum fun j _ ↦ le_mul_of_one_le_left zero_le (hw i j)).trans
+    (sum_le_weightedRowNorm i)
 
 /-- **Entries decay like the inverse weight**: `‖A i j‖ ≤ ‖A‖_{w,row} / w i j`. -/
 theorem nnnorm_le_weightedRowNorm_div (i : m) (j : n) (h : w i j ≠ 0) :
@@ -326,6 +354,16 @@ theorem weightedColNorm_mul_pow_le (hw : ∀ i j k, w₀ i k ≤ w₀ i j * w j 
   | succ k ih =>
     rw [pow_succ, ← Matrix.mul_assoc, pow_succ, ← mul_assoc]
     exact (weightedColNorm_mul_le hw _ _).trans (mul_le_mul_left ih _)
+
+/-- `‖Tᵏ S‖_{w₁} ≤ ‖T‖_wᵏ ‖S‖_{w₁}` for a rectangular `S`, when `w₁ i k ≤ w i j * w₁ j k`. -/
+theorem weightedRowNorm_pow_mul_le {w₁ : m → l → ℝ≥0} (hw : ∀ i j k, w₁ i k ≤ w i j * w₁ j k)
+    (T : Matrix m m R) (S : Matrix m l R) (k : ℕ) :
+    weightedRowNorm w₁ (T ^ k * S) ≤ weightedRowNorm w T ^ k * weightedRowNorm w₁ S := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', Matrix.mul_assoc, pow_succ', mul_assoc]
+    exact (weightedRowNorm_mul_le hw _ _).trans (mul_le_mul_of_nonneg_left ih zero_le)
 
 omit [Fintype l] in
 /-- `‖Tᵏ‖_w ≤ ‖T‖_wᵏ` for a submultiplicative weight at most one on the diagonal. -/

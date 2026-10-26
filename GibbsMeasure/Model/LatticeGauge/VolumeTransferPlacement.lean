@@ -206,10 +206,12 @@ radius `R` about `y`, with `2R + 2D + ε ≤ ε (r + 1)`, and periodise them (`p
 `F_c = Fᵢ(· + ε k)` be the sources placed by the lattice translation `k = centreShift` in the
 cell `0`, at distance `≥ D` from its faces. Then the connected correlations of the periodised
 sources on the two tori satisfy (6.12), with exactly the hypotheses of
-`norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban` for `F_c`: Bałaban's locality (d1),
-analyticity (d2), decay (d3) with `(3/4 - δ₀)κ ≥ 5⁴(2 log 8 + 1)`, the stability bound (S) (from
-(d4)), the free-energy bounds (F) and the vacuum-energy comparison Lemma 6.8: Bałaban's outputs,
-owed theorems (register Y-2…Y-7), not taken as asserted. -/
+`norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban` for `F_c`, Bałaban's outputs at the
+placed, cell-copied and periodised weights of `F_c`, each a named binder with its register row:
+locality (d1) `IsBalabanLocal` (Y-2), analyticity (d2) `IsBalabanAnalytic` (Y-3), decay (d3)
+`IsBalabanDecay` with `(3/4 - δ₀)κ ≥ 5⁴(2 log 8 + 1)` (Y-4), stability (S) `IsBalabanStable` (Y-5),
+the free-energy bounds (F) `IsBalabanFreeLower` (Y-6) and the vacuum-energy comparison Lemma 6.8
+`IsVacuumIncrementBound` (Y-7): owed theorems, not taken as asserted. -/
 theorem norm_iteratedFDeriv_log_torusPartition_periodise_sub_le (hβ : 0 ≤ β) {ε : ℝ}
     (hε : 0 < ε) (hε₁ : ε ≤ 1) {r N q : ℕ} [NeZero N] [NeZero q] {n : ℕ} (hn : n ≠ 0)
     {F Fc : Fin n → (Fin 4 → ℝ) → ℝ} {y : Fin 4 → ℝ} {R D : ℝ} (hR : 0 ≤ R) (hD : 0 < D)
@@ -226,36 +228,24 @@ theorem norm_iteratedFDeriv_log_torusPartition_periodise_sub_le (hβ : 0 ≤ β)
         (X : Set (Fin 4 → ZMod (Ns i)))).Connected)
     {e : ∀ i, Finset (Fin 4 → ZMod (Ns i)) →
       (LatticePlaquette (Fin 4 → ZMod (2 * (N * (r + 1)))) (Fin 4) → ℂ) → ℂ}
-    (hLoc : ∀ i X v v', (∀ p ∈ plaquettesMeeting (N := N) (ℓ := r + 1) ε
-      (cubeHull (M / L ^ i) X), v p = v' p) → e i X v = e i X v')
-    (he0 : ∀ i X, e i X 0 = 0)
-    (hA : ∀ i ∈ I, ∀ X ∈ 𝒴 i, ∀ c, AnalyticOnNhd ℂ (fun z ↦ e i X (cellSourceCopy ε r Fc c z))
-      {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
-    (hA₀ : ∀ i ∈ I, ∀ X ∈ 𝒴 i, AnalyticOnNhd ℂ (fun z ↦ e i X (fun p ↦
-      sourceOf Fc z (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p)))
-      {z | ∑ i, a i * ‖z i‖ < 1 / 𝔯})
+    (hY2 : IsBalabanLocal ε (levelHull (I := I) (𝒴 := 𝒴) L M)
+      (levelTerm (I := I) (𝒴 := 𝒴) e))
+    (hY3 : (∀ c, IsBalabanAnalytic (levelTerm (I := I) (𝒴 := 𝒴) e) (cellSourceCopy ε r Fc c)
+        (sourcePolydisc a 𝔯)) ∧
+      IsBalabanAnalytic (levelTerm (I := I) (𝒴 := 𝒴) e) (placedWeight ε N r Fc)
+        (sourcePolydisc a 𝔯))
     {Ce κ δ₀ : ℝ} (hCe : 0 ≤ Ce) (hκ : 0 < κ)
     (hκδ : 5 ^ 4 * (2 * Real.log 8 + 1) ≤ (3 / 4 - δ₀) * κ)
-    (hB : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 → ∀ i ∈ I, ∀ X ∈ 𝒴 i,
-      ‖e i X (fun p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf Fc z)
-          (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))‖ ≤
-        Ce * Real.exp (-((1 - δ₀) * κ) * (torusTreeLength (Ns i) X).toReal) ∧
-      ‖e i X (fun p ↦ sourceOf Fc z (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))‖
-        ≤ Ce * Real.exp (-((1 - δ₀) * κ) * (torusTreeLength (Ns i) X).toReal))
+    (hY4 : IsBalabanDecay (levelTerm (I := I) (𝒴 := 𝒴) e) levelLength Ce κ δ₀
+        (fun z p ↦ mirrorPeriodise (ε * (r + 1)) (sourceOf Fc z)
+          (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p)) (sourcePolydisc a 𝔯) ∧
+      IsBalabanDecay (levelTerm (I := I) (𝒴 := 𝒴) e) levelLength Ce κ δ₀
+        (placedWeight ε N r Fc) (sourcePolydisc a 𝔯))
     {E₁ E₂ Eₛ Cl δ : ℝ} (hδ : 0 ≤ δ)
-    (hS : ∀ z, ∑ i, a i * ‖z i‖ < 1 / 𝔯 →
-      ‖Complex.exp (-(E₂ : ℂ) - ∑ i ∈ I, ∑ X ∈ 𝒴 i, e i X (fun p ↦
-          mirrorPeriodise (ε * (r + 1)) (sourceOf Fc z)
-            (rectBarycentre (𝔫 := fun _ : Fin 4 ↦ 2 * (N * (r + 1))) ε p))) *
-        torusPartition ρ β ε (mirrorPeriodise (ε * (r + 1)) (sourceOf Fc z)) ν
-          (fun _ : Fin 4 ↦ 2 * (N * (r + 1)))‖ ≤
-        Real.exp (Eₛ * ((ε * (r + 1)) ^ 4 * (((2 * N) ^ 4 : ℕ) : ℝ))))
-    (hF₁ : Real.exp (-Cl * ((ε * (r + 1)) ^ 4 * (((2 * (q * N)) ^ 4 : ℕ) : ℝ))) ≤
-      Real.exp (-E₁) * (torusPartition ρ β ε 0 ν (fun _ : Fin 4 ↦ 2 * (q * N * (r + 1)))).re)
-    (hF₂ : Real.exp (-Cl * ((ε * (r + 1)) ^ 4 * (((2 * N) ^ 4 : ℕ) : ℝ))) ≤
-      Real.exp (-E₂) * (torusPartition ρ β ε 0 ν (fun _ : Fin 4 ↦ 2 * (N * (r + 1)))).re)
-    (hvac : E₂ / ((ε * (r + 1)) ^ 4 * (((2 * N) ^ 4 : ℕ) : ℝ)) -
-      E₁ / ((ε * (r + 1)) ^ 4 * (((2 * (q * N)) ^ 4 : ℕ) : ℝ)) ≤ δ) :
+    (hY5 : IsBalabanStable ρ β ν ε (levelTerm (I := I) (𝒴 := 𝒴) e) Fc (sourcePolydisc a 𝔯) E₂
+      Eₛ)
+    (hY6 : IsBalabanFreeLower ρ β 3 ν ε (q * N) r E₁ Cl ∧ IsBalabanFreeLower ρ β 3 ν ε N r E₂ Cl)
+    (hY7 : IsVacuumIncrementBound 3 ε N q r E₁ E₂ δ) :
     ‖iteratedFDeriv ℂ n (fun z ↦ Complex.log (torusPartition ρ β ε
           (sourceOf (fun i ↦ periodise (ε * ((2 * (q * N * (r + 1)) : ℕ) : ℝ)) (F i)) z) ν
           (fun _ : Fin 4 ↦ 2 * (q * N * (r + 1))))) 0 (fun l ↦ Pi.single l 1) -
@@ -297,8 +287,8 @@ theorem norm_iteratedFDeriv_log_torusPartition_periodise_sub_le (hβ : 0 ≤ β)
   rw [hlarge, hsmall]
   refine norm_iteratedFDeriv_log_torusPartition_sub_le_of_balaban ρ β hρ ν hβ hε hε₁ hn
     (fun i x hx μ ↦ (hplaced i x hx μ).1) (x₀ := WithLp.toLp 2 fun μ ↦ y μ - ε * k μ) hR hD
-    (fun i x hx ↦ ?_) (fun i x hx μ ↦ (hplaced i x hx μ).2) ha h𝔯 hL hM hεs hper h𝒴 hLoc he0 hA
-    hA₀ hCe hκ hκδ hB hδ hS hF₁ hF₂ hvac
+    (fun i x hx ↦ ?_) (fun i x hx μ ↦ (hplaced i x hx μ).2) ha h𝔯 hL hM hεs hper h𝒴 hY2 hY3
+    hCe hκ hκδ hY4 hδ hY5 hY6 hY7
   rw [hFc] at hx
   refine le_of_eq_of_le ?_ (hFy i _ hx)
   simp only [EuclideanSpace.dist_eq, Real.dist_eq]

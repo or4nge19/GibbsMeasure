@@ -25,6 +25,10 @@ The main theorem is the exact covariance identity
 extends `BlockPenalty.blockPenaltyDirac` from the free chamber operator to an arbitrary
 interacting fine operator; no additional carrier or invertibility proof is stored in the
 definitions.
+
+The coarse determinant is `b^dim * det R / det terminalFineMaps`. Comparing two blockings
+allows different fine spaces and forward/reverse maps, while keeping the coarse space and
+penalty fixed. The log-norm correction is the negative penalized determinant ratio.
 -/
 
 @[expose] public section
@@ -67,6 +71,57 @@ theorem terminalCoarseMaps_eq (R : Matrix ι ι ℂ) (Q : Matrix κ ι ℂ)
       (b : ℂ) ^ 2 • (Q * (terminalFineMaps R Q Q' b)⁻¹ * Q') := by
   simp only [terminalCoarseMaps, terminalFieldMaps, terminalPropagatorMaps, Matrix.mul_smul,
     smul_smul, sq, Matrix.mul_assoc]
+
+/-- The coarse determinant is the fine determinant divided by the penalized one.
+The forward and reverse block maps are independent. -/
+theorem det_terminalCoarseMaps {R : Matrix ι ι ℂ} {Q : Matrix κ ι ℂ}
+    {Q' : Matrix ι κ ℂ} {b : ℝ} (hF : IsUnit (terminalFineMaps R Q Q' b).det) :
+    (terminalCoarseMaps R Q Q' b).det =
+      (b : ℂ) ^ Fintype.card κ * R.det / (terminalFineMaps R Q Q' b).det := by
+  rw [terminalCoarseMaps_eq]
+  exact Matrix.det_coarse_eq hF
+
+/-- For a nonzero penalty and invertible penalized operator, blocking preserves invertibility. -/
+theorem isUnit_terminalCoarseMaps_iff {R : Matrix ι ι ℂ} {Q : Matrix κ ι ℂ}
+    {Q' : Matrix ι κ ℂ} {b : ℝ} (hb : b ≠ 0)
+    (hF : IsUnit (terminalFineMaps R Q Q' b).det) :
+    IsUnit (terminalCoarseMaps R Q Q' b) ↔ IsUnit R := by
+  rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, det_terminalCoarseMaps hF]
+  simp [hb, hF.ne_zero]
+
+/-- The coarse determinant ratio allows different fine spaces and block maps, with the same
+coarse space and penalty. -/
+theorem det_terminalCoarseMaps_div {ι₀ : Type*} [Fintype ι₀] [DecidableEq ι₀]
+    {R : Matrix ι ι ℂ} {R₀ : Matrix ι₀ ι₀ ℂ} {Q : Matrix κ ι ℂ} {Q₀ : Matrix κ ι₀ ℂ}
+    {Q' : Matrix ι κ ℂ} {Q₀' : Matrix ι₀ κ ℂ} {b : ℝ} (hb : b ≠ 0)
+    (hF : IsUnit (terminalFineMaps R Q Q' b).det)
+    (hF₀ : IsUnit (terminalFineMaps R₀ Q₀ Q₀' b).det) :
+    (terminalCoarseMaps R Q Q' b).det / (terminalCoarseMaps R₀ Q₀ Q₀' b).det =
+      R.det / R₀.det *
+        ((terminalFineMaps R₀ Q₀ Q₀' b).det / (terminalFineMaps R Q Q' b).det) := by
+  have hb' : (b : ℂ) ^ Fintype.card κ ≠ 0 :=
+    pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hb)
+  rw [det_terminalCoarseMaps hF, det_terminalCoarseMaps hF₀,
+    div_div_div_comm, mul_div_mul_left _ _ hb', div_div_eq_mul_div, mul_div_assoc]
+
+/-- The logarithmic correction introduced by blocking is exactly the negative penalized
+log-norm determinant ratio. -/
+theorem log_norm_det_terminalCoarseMaps_div {ι₀ : Type*} [Fintype ι₀] [DecidableEq ι₀]
+    {R : Matrix ι ι ℂ} {R₀ : Matrix ι₀ ι₀ ℂ} {Q : Matrix κ ι ℂ} {Q₀ : Matrix κ ι₀ ℂ}
+    {Q' : Matrix ι κ ℂ} {Q₀' : Matrix ι₀ κ ℂ} {b : ℝ} (hb : b ≠ 0)
+    (hR : IsUnit R.det) (hR₀ : IsUnit R₀.det)
+    (hF : IsUnit (terminalFineMaps R Q Q' b).det)
+    (hF₀ : IsUnit (terminalFineMaps R₀ Q₀ Q₀' b).det) :
+    Real.log ‖(terminalCoarseMaps R Q Q' b).det / (terminalCoarseMaps R₀ Q₀ Q₀' b).det‖ =
+      Real.log ‖R.det / R₀.det‖ -
+        Real.log ‖(terminalFineMaps R Q Q' b).det / (terminalFineMaps R₀ Q₀ Q₀' b).det‖ := by
+  rw [det_terminalCoarseMaps_div hb hF hF₀, norm_mul,
+    Real.log_mul (norm_ne_zero_iff.mpr (div_ne_zero hR.ne_zero hR₀.ne_zero))
+      (norm_ne_zero_iff.mpr (div_ne_zero hF₀.ne_zero hF.ne_zero))]
+  simp only [norm_div, Real.log_div (norm_ne_zero_iff.mpr hF.ne_zero)
+    (norm_ne_zero_iff.mpr hF₀.ne_zero), Real.log_div (norm_ne_zero_iff.mpr hF₀.ne_zero)
+    (norm_ne_zero_iff.mpr hF.ne_zero)]
+  ring
 
 /-- **Complex-connection terminal covariance identity.**  No adjoint relation between the two
 block maps is needed for the Woodbury identity. -/
