@@ -117,7 +117,7 @@ theorem exists_left_parametrix_blockedChamberDirac (hn : 1 ≤ n)
           cutoffMatrix sc k).map (‖·‖)) : ℝ) ≤
         2 ^ (n + 1) * (2 * (C * ℓ₁)) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
-    hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+    hγ hγγ hw hρ hw0 L hb hκ (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   have hsc4 : 4 * ((n + 1) * (L * ℓ₁)) ≤ sc := by omega

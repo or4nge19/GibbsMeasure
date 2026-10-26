@@ -114,10 +114,10 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_sub_le_holder
             (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c)⁻¹ *ᵥ f) (x', σ)‖ ≤
         C * ℓ₁ * (max (torusDist x.1 x'.1) 1 / ℓ₁) ^ α * Real.exp (-ψ x.1) * S := by
   obtain ⟨a₁, ha₁, Cs, hCs0, hsup⟩ := exists_norm_blockedChamberDirac_inv_mulVec_le (n := 2)
-    γ w ρ (by norm_num) hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+    γ w ρ (by norm_num) hγ hγγ hw hρ hw0 L hb hκ (s := s)
   obtain ⟨a₂, ha₂, CA, KH, KB, hCA, hKH, hKB, hcov⟩ :=
     exists_blockedChamberDirac_inv_cover_bounds (n := 2) γ w ρ hγ hγγ hw hρ hw0 L hb hκ
-      (s := s) (B := B) (B₁ := B₁)
+      (s := s)
   obtain ⟨Ch, hCh0, hhol⟩ := exists_norm_sub_le_interior_holder γ w ρ hγ hγγ hw hρ hw0 hα0 hα1
   set C := 64 * Real.exp 1 * Cs + 8 * Ch * ((L / 4) * KH + 8 ^ ((((2 : ℕ) : ℝ) + 1) / 2) * KB)
     with hCdef

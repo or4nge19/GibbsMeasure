@@ -99,6 +99,28 @@ def weightedColNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
 def weightedSchurNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
   max (weightedRowNorm w A) (weightedColNorm w A)
 
+/-- Scalar multiplication is homogeneous for the weighted row norm, including empty indices. -/
+@[simp]
+theorem weightedRowNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
+    weightedRowNorm w (c • A) = ‖c‖₊ * weightedRowNorm w A := by
+  simp only [weightedRowNorm, smul_apply, nnnorm_smul, mul_left_comm _ ‖c‖₊,
+    ← Finset.mul_sum, ← NNReal.mul_finset_sup]
+
+@[simp]
+theorem weightedColNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
+    weightedColNorm w (c • A) = ‖c‖₊ * weightedColNorm w A := by
+  simp only [weightedColNorm, smul_apply, nnnorm_smul, mul_left_comm _ ‖c‖₊,
+    ← Finset.mul_sum, ← NNReal.mul_finset_sup]
+
+@[simp]
+theorem weightedSchurNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
+    [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
+    weightedSchurNorm w (c • A) = ‖c‖₊ * weightedSchurNorm w A := by
+  simp only [weightedSchurNorm, weightedRowNorm_smul, weightedColNorm_smul]
+  exact (NNReal.mul_sup _ _ _).symm
+
 variable {w w' : m → n → ℝ≥0} {A B : Matrix m n R} {c : ℝ≥0}
 
 theorem weightedColNorm_eq_weightedRowNorm_transpose :

@@ -31,6 +31,10 @@ difference at the two points (`exists_norm_freeKernelBlock_sub_le_holder`): the 
   `lt_norm_sub_of_interiorComm_ne_zero`, `sum_norm_interiorComm_le`: its bounds and support.
 * `sum_mul_add_rpow_neg_le`, `rpow_mul_rpow_le_three_mul`: the source sum `O(r (d/r)^α)`.
 * `exists_norm_sub_le_interior_holder`: the Hölder bound.
+* `exists_norm_sub_le_holder_gauge_of_bounded`: the global covariant bound from sup bounds on
+  the field and source, at any integer scale.
+* `exists_norm_sub_le_holder_constant_mul_comp_of_bounded`: descent to finite quotients, with
+  the phase between integer lifts retaining arbitrary real holonomy.
 
 ## References
 
@@ -451,5 +455,162 @@ theorem exists_norm_sub_le_interior_holder (hγ : ∀ μ, (γ μ).IsHermitian)
     _ ≤ (A₁ + A₂) * (d / r) ^ α * (r * H + (r : ℝ) ^ (-((2 : ℝ) + 1) / 2) * L) := by
         nlinarith [mul_nonneg (mul_nonneg hA₂ hdr0) (mul_nonneg hr0.le hH0),
           mul_nonneg (mul_nonneg hA₁ hdr0) hp0]
+
+omit [DecidableEq s] in
+/-- A component sup bound controls the scale-normalized local `L²` term in the interior
+estimate. The volume factor cancels the negative power of the radius in every dimension. -/
+theorem rpow_mul_sqrt_sum_norm_sq_chamberBox_le {n : ℕ}
+    (c₀ : Fin (n + 1) → ℤ) {r : ℕ} (hr : 5 ≤ r)
+    (u : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s → ℂ)
+    {S : ℝ} (hS : 0 ≤ S) (hu : ∀ z ∈ chamberBox s c₀ (r + 2), ‖u z‖ ≤ S) :
+    (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
+        √(∑ z ∈ chamberBox s c₀ (r + 2), ‖u z‖ ^ 2) ≤
+      √(3 ^ (n + 1) * (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ) *
+        Fintype.card s) * S := by
+  have hr0 : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by omega)
+  have hr5 : (5 : ℝ) ≤ r := by exact_mod_cast hr
+  let C : ℝ := 3 ^ (n + 1) * Fintype.card (SignedPerm (Fin (n + 1))) * Fintype.card s
+  have hcard : (#(chamberBox s c₀ (r + 2)) : ℝ) ≤ (r : ℝ) ^ (n + 1) * C := by
+    rw [card_chamberBox]
+    push_cast
+    have hp := pow_le_pow_left₀ (by positivity : (0 : ℝ) ≤ 2 * (r + 2) + 1)
+      (by linarith : 2 * ((r : ℝ) + 2) + 1 ≤ 3 * r) (n + 1)
+    dsimp [C]
+    rw [mul_pow] at hp
+    nlinarith [mul_le_mul_of_nonneg_right hp (show
+      0 ≤ (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ) * Fintype.card s by positivity)]
+  have hsum : ∑ z ∈ chamberBox s c₀ (r + 2), ‖u z‖ ^ 2 ≤
+      (r : ℝ) ^ (n + 1) * C * S ^ 2 := by
+    calc _ ≤ ∑ _z ∈ chamberBox s c₀ (r + 2), S ^ 2 :=
+          sum_le_sum fun z hz ↦ pow_le_pow_left₀ (norm_nonneg _) (hu z hz) 2
+      _ = #(chamberBox s c₀ (r + 2)) * S ^ 2 := by simp
+      _ ≤ _ := mul_le_mul_of_nonneg_right hcard (sq_nonneg _)
+  have hsqrt : √((r : ℝ) ^ (n + 1)) = (r : ℝ) ^ (((n : ℝ) + 1) / 2) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hr0.le]
+    congr 1
+    push_cast
+    ring
+  calc _ ≤ (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
+        √((r : ℝ) ^ (n + 1) * C * S ^ 2) := by gcongr
+    _ = (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
+        ((r : ℝ) ^ (((n : ℝ) + 1) / 2) * √C * S) := by
+      rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
+        Real.sqrt_sq hS, hsqrt]
+    _ = _ := by
+      rw [← mul_assoc, ← mul_assoc, ← Real.rpow_add hr0]
+      simp only [neg_div, neg_add_cancel, Real.rpow_zero, one_mul, C]
+
+/-- Bounded fields with bounded Dirac source have a global covariant Hölder bound at any
+integer scale. The gauge is arbitrary, and pairs in one photon cluster are included. -/
+theorem exists_norm_sub_le_holder_gauge_of_bounded
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ)
+    (hw0 : ∀ i, 0 < w i) {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
+    ∃ C ≥ 0, ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ (ℓ : ℕ), 0 < ℓ →
+      ∀ (g : (Fin 3 → ℤ) → Circle)
+      (u : ((Fin 3 → ℤ) × SignedPerm (Fin 3)) × s → ℂ) (H S : ℝ), 0 ≤ H → 0 ≤ S →
+      (∀ z, ‖u z‖ ≤ S) →
+      (∀ y, ‖∑ᶠ z, chamberDirac (AddMonoidHom.id _) γ w ρ
+        (m + ρ / 2 * ∑ i, w i) (gaugeLinkField (AddMonoidHom.id _) g) y z * u z‖ ≤ H) →
+      ∀ (x x' : (Fin 3 → ℤ) × SignedPerm (Fin 3)) (σ : s),
+        ‖(g x'.1 : ℂ) * u (x', σ) - (g x.1 : ℂ) * u (x, σ)‖ ≤
+          C * (max ‖x.1 - x'.1‖ 1 / ℓ) ^ α * (ℓ * H + S) := by
+  obtain ⟨C₀, hC₀, hint⟩ := exists_norm_sub_le_interior_holder γ w ρ
+    hγ hγγ hw hρ hw0 hα0 hα1
+  let B : ℝ := √(3 ^ 3 * (Fintype.card (SignedPerm (Fin 3)) : ℝ) * Fintype.card s)
+  have hB : 0 ≤ B := Real.sqrt_nonneg _
+  refine ⟨2 * (8 : ℝ) ^ α + C₀ * (1 + B), by positivity, ?_⟩
+  intro m hm hm1 ℓ hℓ g u H S hH0 hS0 hu hH x x' σ
+  have hℓ0 : (0 : ℝ) < ℓ := by exact_mod_cast hℓ
+  let d : ℝ := max ‖x.1 - x'.1‖ 1
+  have hd : 0 < d := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  have hsup : ∀ z, ‖(g z.1.1 : ℂ) * u z‖ ≤ S := fun z ↦ by
+    simpa only [norm_mul, Circle.norm_coe, one_mul] using hu z
+  by_cases hnear : 8 ≤ ℓ ∧ ‖x.1 - x'.1‖ ≤ (ℓ : ℝ) / 4
+  · have hsource : ∀ y, ‖∑ᶠ z, chamberDirac (AddMonoidHom.id _) γ w ρ
+        (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) y z * ((g z.1.1 : ℂ) * u z)‖ ≤ H := by
+      intro y
+      rw [finsum_chamberDirac_mul_gauge]
+      simpa only [show (fun _ ↦ (1 : Circle)) = 1 from rfl, one_mul, norm_mul,
+        Circle.norm_coe] using hH y
+    have hi := hint m hm hm1 x.1 ℓ hnear.1 (fun z ↦ (g z.1.1 : ℂ) * u z) H
+      (fun y _ ↦ hsource y) x x' σ (by simp only [sub_self, norm_zero]; positivity)
+      (by simpa only [norm_sub_rev] using hnear.2)
+    rw [norm_sub_rev] at hi
+    have hlocal := rpow_mul_sqrt_sum_norm_sq_chamberBox_le x.1 (by omega : 5 ≤ ℓ)
+      (fun z ↦ (g z.1.1 : ℂ) * u z) hS0 (fun z _ ↦ hsup z)
+    have htotal : (ℓ : ℝ) * H + B * S ≤ (1 + B) * (ℓ * H + S) := by
+      nlinarith [mul_nonneg hB (mul_nonneg hℓ0.le hH0)]
+    calc _ ≤ C₀ * (d / ℓ) ^ α * ((ℓ : ℝ) * H + B * S) := by
+          exact hi.trans (mul_le_mul_of_nonneg_left
+            (add_le_add le_rfl hlocal) (by positivity))
+      _ ≤ C₀ * (d / ℓ) ^ α * ((1 + B) * (ℓ * H + S)) := by gcongr
+      _ ≤ _ := by
+        have hnonneg : 0 ≤ 2 * (8 : ℝ) ^ α * (d / ℓ) ^ α * (ℓ * H + S) := by positivity
+        nlinarith only [hnonneg]
+  · have hℓd : (ℓ : ℝ) ≤ 8 * d := by
+      by_cases h8 : 8 ≤ ℓ
+      · have hfar : (ℓ : ℝ) / 4 < ‖x.1 - x'.1‖ := lt_of_not_ge (fun h ↦ hnear ⟨h8, h⟩)
+        have := le_max_left ‖x.1 - x'.1‖ (1 : ℝ)
+        dsimp [d]
+        linarith
+      · have hsmall : (ℓ : ℝ) ≤ 8 := by exact_mod_cast (by omega : ℓ ≤ 8)
+        have := le_max_right ‖x.1 - x'.1‖ (1 : ℝ)
+        dsimp [d]
+        linarith
+    have hpow : 1 ≤ (8 : ℝ) ^ α * (d / ℓ) ^ α := by
+      rw [← Real.mul_rpow (by norm_num) (div_nonneg hd.le hℓ0.le)]
+      apply Real.one_le_rpow (by rw [← mul_div_assoc, le_div_iff₀ hℓ0]; linarith) hα0
+    have hdiff := (norm_sub_le ((g x'.1 : ℂ) * u (x', σ))
+      ((g x.1 : ℂ) * u (x, σ))).trans (add_le_add (hsup (x', σ)) (hsup (x, σ)))
+    have hSH : S ≤ (ℓ : ℝ) * H + S := le_add_of_nonneg_left (by positivity)
+    calc _ ≤ 2 * S := by linarith only [hdiff]
+      _ ≤ (2 * ((8 : ℝ) ^ α * (d / ℓ) ^ α)) * (ℓ * H + S) := by
+        gcongr
+        linarith only [hpow]
+      _ ≤ _ := by
+        have hnonneg : 0 ≤ C₀ * (1 + B) * (d / ℓ) ^ α * (ℓ * H + S) := by positivity
+        nlinarith only [hnonneg]
+
+/-- The global covariant Hölder estimate descends to every finite quotient. Integer lifts
+retain winding, so its constant is independent of the real connection and its holonomy. -/
+theorem exists_norm_sub_le_holder_constant_mul_comp_of_bounded
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ)
+    (hw0 : ∀ i, 0 < w i) {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
+    ∃ C ≥ 0, ∀ {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+      (p : (Fin 3 → ℤ) →+ X) (φ : Fin 3 → ℝ) (m : ℝ), 0 ≤ m → m ≤ 1 →
+      ∀ (ℓ : ℕ), 0 < ℓ → ∀ (v : (X × SignedPerm (Fin 3)) × s → ℂ)
+      (H S : ℝ), 0 ≤ H → 0 ≤ S → (∀ z, ‖v z‖ ≤ S) →
+      (∀ z, ‖(chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i)
+        (constantLink φ) *ᵥ v) z‖ ≤ H) →
+      ∀ (x x' : (Fin 3 → ℤ) × SignedPerm (Fin 3)) (σ : s),
+        ‖(Circle.exp (∑ ν, φ ν * (x'.1 ν - x.1 ν)) : ℂ) *
+          v ((p x'.1, x'.2), σ) - v ((p x.1, x.2), σ)‖ ≤
+            C * (max ‖x.1 - x'.1‖ 1 / ℓ) ^ α * (ℓ * H + S) := by
+  obtain ⟨C, hC, hbound⟩ := exists_norm_sub_le_holder_gauge_of_bounded γ w ρ
+    hγ hγγ hw hρ hw0 hα0 hα1
+  refine ⟨C, hC, fun {X} _ _ _ p φ m hm hm1 ℓ hℓ v H S hH hS hv hD x x' σ ↦ ?_⟩
+  have h := hbound m hm hm1 ℓ hℓ (fun z ↦ Circle.exp (∑ ν, φ ν * z ν))
+    (fun z ↦ v ((p z.1.1, z.1.2), z.2)) H S hH hS (fun z ↦ hv _)
+    (fun y ↦ by rw [gaugeLinkField_exp_sum, finsum_chamberDirac_constant_mul_comp]; exact hD _)
+    x x' σ
+  have hphase : Circle.exp (∑ ν, φ ν * (x'.1 ν - x.1 ν)) =
+      (Circle.exp (∑ ν, φ ν * x.1 ν))⁻¹ * Circle.exp (∑ ν, φ ν * x'.1 ν) := by
+    simp only [mul_sub, sum_sub_distrib, Circle.exp_sub, div_eq_mul_inv, mul_comm]
+  rw [hphase, Circle.coe_mul]
+  have hc := congrArg (fun a : Circle ↦ (a : ℂ))
+    (inv_mul_cancel (Circle.exp (∑ ν, φ ν * x.1 ν)))
+  simp only [Circle.coe_mul, Circle.coe_one] at hc
+  have heq : (↑((Circle.exp (∑ ν, φ ν * x.1 ν))⁻¹) : ℂ) *
+      ((Circle.exp (∑ ν, φ ν * x'.1 ν) : ℂ) * v ((p x'.1, x'.2), σ) -
+        (Circle.exp (∑ ν, φ ν * x.1 ν) : ℂ) * v ((p x.1, x.2), σ)) =
+      ↑((Circle.exp (∑ ν, φ ν * x.1 ν))⁻¹) * ↑(Circle.exp (∑ ν, φ ν * x'.1 ν)) *
+        v ((p x'.1, x'.2), σ) - v ((p x.1, x.2), σ) := by
+    rw [mul_sub, ← mul_assoc, ← mul_assoc, hc, one_mul]
+  rw [← heq, norm_mul, Circle.norm_coe, one_mul]
+  exact h
 
 end AffineSignedPerm

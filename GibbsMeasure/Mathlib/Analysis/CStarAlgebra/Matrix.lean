@@ -164,6 +164,14 @@ theorem l2_opNorm_submatrix_le {m m' n' : Type*} [Fintype m] [Fintype m'] [Finty
     _ ≤ ‖A‖ ^ 2 * ∑ k, ‖v' k‖ ^ 2 := sum_norm_mulVec_sq_le A v'
     _ = ‖A‖ ^ 2 * ∑ j, ‖v j‖ ^ 2 := by rw [hnorm]
 
+/-- Relabeling the rows and columns preserves the `L²` operator norm. -/
+theorem l2_opNorm_submatrix_equiv {m m' n' : Type*} [Fintype m] [Fintype m'] [Fintype n']
+    [DecidableEq n'] (A : Matrix m n 𝕜) (e : m' ≃ m) (f : n' ≃ n) :
+    ‖A.submatrix e f‖ = ‖A‖ := by
+  refine le_antisymm (l2_opNorm_submatrix_le A e.injective f.injective) ?_
+  have h := l2_opNorm_submatrix_le (A.submatrix e f) e.symm.injective f.symm.injective
+  simpa only [submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] using h
+
 theorem l2_opNorm_one_le : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := by
   rw [← diagonal_one, l2_opNorm_diagonal]
   exact (pi_norm_le_iff_of_nonneg zero_le_one).2 fun _ ↦ by simp
