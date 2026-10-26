@@ -1432,3 +1432,9 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.MatrixLowerBound
 public import GibbsMeasure.Model.ChamberDirac.CellInverse
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineGlobalGauge
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.TerminalBackground
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTorus
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.MarginalPrecision
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GaussianTower
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.GaugeSlice
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.TowerNormaliser
+public import GibbsMeasure.Model.LatticeGauge.TowerGaugeFixing
