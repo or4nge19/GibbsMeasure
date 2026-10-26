@@ -55,10 +55,9 @@ abstract block distance `d_Y`; `isPrimitiveKernel_coarseCovariance` takes a site
 `{z}` (`CoverShell`), `d_Y` is the `ℓ¹` distance of `(ℤ/J)^{n+1}`
 (`indexDist_spinor_le_torusDist`), the fibres are photon cubes
 (`exists_photonCube_torusBlockIndex`) and blocking compresses distances with
-`D = (n + 1)(ℓ₁ - 1)` (`LatticeGauge.Abelian.mul_torusDist_torusBlockIndex_le`). Its constants are
-chosen after the coarse torus size `J`, because the block types of
-`exists_blockMajorant_coarseCovariance_le` and `exists_weightedRowNorm_polymerKernelSym_...` are
-quantified before their constants. FBM1's `H_k(s)` is bounded in `‖·‖_{∞→∞}` only
+`D = (n + 1)(ℓ₁ - 1)` (`LatticeGauge.Abelian.mul_torusDist_torusBlockIndex_le`). As in
+`Model/ChamberDirac`, the block types are quantified after the constants, so every constant here
+is uniform in the block types and in the coarse torus size `J`. FBM1's `H_k(s)` is bounded in `‖·‖_{∞→∞}` only
 (`exists_sum_norm_blockedField_le`), not entrywise with exponential decay, so it is not a primitive
 kernel instance here. The level-zero polymer family `S_{0,y}(X, A)` at nonzero connection is not
 in `Model/ChamberDirac`.
@@ -209,9 +208,9 @@ theorem isPrimitiveKernel_polymerKernel_blockedChamberDirac (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -263,9 +262,9 @@ theorem isPrimitiveKernel_polymerKernel_blockedChamberDirac (hn : 1 ≤ n)
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
       (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
-    hφ₁ hφL hsmall Z ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁
+    Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL
+    g δ hδ hu hφ₁ hφL hsmall Z ↦ ?_⟩
   exact IsPrimitiveKernel.of_weightedRowNorm_torusDist (div_nonneg hϑ.le (Nat.cast_nonneg _))
     ((h N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K hNK hK
       hsc κ' X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu hφ₁ hφL hsmall).1 Z)
@@ -352,9 +351,9 @@ theorem isPrimitiveKernel_weakenedSum_polymerKernel_blockedChamberDirac (hn : 1 
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -406,9 +405,9 @@ theorem isPrimitiveKernel_weakenedSum_polymerKernel_blockedChamberDirac (hn : 1 
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
       (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
-    hφ₁ hφL hsmall t ht ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁
+    Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL
+    g δ hδ hu hφ₁ hφL hsmall t ht ↦ ?_⟩
   exact IsPrimitiveKernel.of_weightedRowNorm_torusDist (div_nonneg hϑ.le (Nat.cast_nonneg _))
     ((h N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K hNK hK
       hsc κ' X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu hφ₁ hφL hsmall).2.2 t ht)
@@ -421,9 +420,9 @@ theorem isPrimitiveKernel_polymerKernelSym_blockedChamberDirac (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -474,9 +473,9 @@ theorem isPrimitiveKernel_polymerKernelSym_blockedChamberDirac (hn : 1 ≤ n)
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb
       hκ (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
-    hφ₁ hφL hsmall ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁
+    Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL
+    g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   dsimp only
   obtain ⟨h1, -, h3⟩ := h N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0
     hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
@@ -493,10 +492,10 @@ theorem isPrimitiveKernel_coarseCovariance (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ Bc : Type*} [DecidableEq B]
-    [DecidableEq B₁] [Fintype B₁] [DecidableEq Bc] {nU : ℕ}
-    [SiteSupport (B₁ × s) (Fin (n + 1) → ZMod nU)] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ Bc : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] [DecidableEq Bc] {nU : ℕ}
+      [SiteSupport (B₁ × s) (Fin (n + 1) → ZMod nU)] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -559,9 +558,9 @@ theorem isPrimitiveKernel_coarseCovariance (hn : 1 ≤ n)
           (b' ^ 2 * (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) / r ^ #Z) * Real.exp (ϑ / ℓ₁ * D)) ϑ := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_blockMajorant_coarseCovariance_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
-    hφ₁ hφL hsmall t ht dY D hd htri π ψ R hπ Su a b' c' hb' hc' hdist ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁ Bc} _ _ _ _ {nU} _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁
+    hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr
+    hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall t ht dY D hd htri π ψ R hπ Su a b' c' hb' hc' hdist ↦ ?_⟩
   dsimp only
   obtain ⟨h1, h2⟩ := h N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0
     hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall t ht dY D hd htri
@@ -573,15 +572,15 @@ theorem isPrimitiveKernel_coarseCovariance (hn : 1 ≤ n)
 (`torusBlockIndex ℓ₁ J`, unit sites `(ℤ/J)^{n+1}` with the `ℓ¹` distance), the weakened coarse
 covariance and the coarse polymers of `isPrimitiveKernel_coarseCovariance` are primitive kernels
 on the unit-lattice spinor indices; the fibre, compression (`D = (n + 1)(ℓ₁ - 1)`), triangle and
-index-distance hypotheses are discharged. The constants are chosen after `J`: uniformity in `J`
-needs the block types of `exists_blockMajorant_coarseCovariance_le` inside its quantifier. -/
+index-distance hypotheses are discharged. The constants are uniform in `J` and in the block
+types. -/
 theorem isPrimitiveKernel_coarseCovariance_torus (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) (J : ℕ) [NeZero J]
-    {B Bc : Type*} [DecidableEq B] [DecidableEq Bc] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (ℓ₁ : ℕ) [NeZero ℓ₁]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B Bc : Type*} [DecidableEq B] [DecidableEq Bc] (J : ℕ) [NeZero J] (ℓ₁ : ℕ) [NeZero ℓ₁]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod (ℓ₁ * J))),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (β : (Fin (n + 1) → ZMod (ℓ₁ * J)) → B),
@@ -643,9 +642,8 @@ theorem isPrimitiveKernel_coarseCovariance_torus (hn : 1 ≤ n)
           (b' ^ 2 * (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) / r ^ #Z) *
             Real.exp (ϑ / ℓ₁ * ((n + 1) * ((ℓ₁ : ℝ) - 1)))) ϑ := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
-    isPrimitiveKernel_coarseCovariance γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B)
-      (B₁ := Fin (n + 1) → ZMod J) (Bc := Bc) (nU := J)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun ℓ₁ _ p hp β hβ hnest φ₁ hL₁ Γ hΓ hΓΓ c
+    isPrimitiveKernel_coarseCovariance γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B Bc} _ _ J _ ℓ₁ _ p hp β hβ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall t ht π ψ R hπ Su a b' c' hb' hc' ↦ ?_⟩
   have hD : ∀ x x' : Fin (n + 1) → ZMod (ℓ₁ * J), (ℓ₁ : ℝ) *
@@ -653,7 +651,7 @@ theorem isPrimitiveKernel_coarseCovariance_torus (hn : 1 ≤ n)
         torusDist x x' + (n + 1) * ((ℓ₁ : ℝ) - 1) := fun x x' ↦ by
     have := LatticeGauge.Abelian.mul_torusDist_torusBlockIndex_le (n := ℓ₁) (N := J) x x'
     simpa using this
-  exact h (ℓ₁ * J) p hp ℓ₁ β hβ (torusBlockIndex ℓ₁ J)
+  exact h (B₁ := Fin (n + 1) → ZMod J) (nU := J) (ℓ₁ * J) p hp ℓ₁ β hβ (torusBlockIndex ℓ₁ J)
     (fun x ↦ exists_photonCube_torusBlockIndex hp x) hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine
     hcoarse m hm0 hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall t
     ht torusDist _ hD torusDist_triangle π ψ R hπ Su a b' c' hb' hc'
