@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.SymmetricMatrix
 public import GibbsMeasure.Mathlib.GroupTheory.SignedPerm.Lambda2Pair
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KulkarniNomizu
 
 /-!
 # Equivariant maps `Sym² V → Sym² Λ²` under the signed permutations
@@ -15,10 +16,11 @@ The signed permutations act on 4-tensors `Q_{αβγδ}` by `tensorAct4` (a sign 
 the permutation of all four). `Sym² Λ²` is the space of tensors antisymmetric in `(α, β)` and in
 `(γ, δ)` and symmetric under `(αβ) ↔ (γδ)` (`IsSymSqLambda2`). The **Kulkarni–Nomizu product with
 the identity**, `(A ⊙ δ)_{αβγδ} = A_{αγ} δ_{βδ} − A_{αδ} δ_{βγ} − A_{βγ} δ_{αδ} + A_{βδ} δ_{αγ}`
-(`kulkarniNomizu`), is an equivariant map `Sym² V → Sym² Λ²` (`kulkarniNomizu_congrAct`,
-`isSymSqLambda2_kulkarniNomizu`). On the three pieces of `Sym² V` it is [CA]'s
-`𝖳¹(δ) = ∑_{μ<ν} E_{μν}^{⊙2}` (twice), `𝖳³(h) = ∑_{μ<ν} (h_μ + h_ν) E_{μν}^{⊙2}` and
-`𝖳⁶(e_σ ⊙ e_ρ) = ∑_κ E_{σκ} ⊙ E_{ρκ}`, and it spans each `Hom_W(𝖵_r, Sym² Λ²)`:
+(`kulkarniNomizu`, the linear map of `Matrix.deltaKulkarniNomizu`), is an equivariant map
+`Sym² V → Sym² Λ²` (`kulkarniNomizu_congrAct`, `isSymSqLambda2_kulkarniNomizu`). On the three
+pieces of `Sym² V` it is [CA]'s `𝖳¹(δ) = ∑_{μ<ν} E_{μν}^{⊙2}` (twice),
+`𝖳³(h) = ∑_{μ<ν} (h_μ + h_ν) E_{μν}^{⊙2}` and `𝖳⁶(e_σ ⊙ e_ρ) = ∑_κ E_{σκ} ⊙ E_{ρκ}`, and it
+spans each `Hom_W(𝖵_r, Sym² Λ²)`:
 
 * `exists_eq_smul_kulkarniNomizu_one`: `(Sym² Λ²)^W = R (δ ⊙ δ)`;
 * `exists_eq_smul_kulkarniNomizu_tracelessDiagonal`,
@@ -58,23 +60,25 @@ def IsSymSqLambda2 (Q : ι → ι → ι → ι → R) : Prop :=
   (∀ α β γ δ, Q β α γ δ = -Q α β γ δ) ∧ (∀ α β γ δ, Q α β δ γ = -Q α β γ δ) ∧
     ∀ α β γ δ, Q γ δ α β = Q α β γ δ
 
-/-- **The Kulkarni–Nomizu product with the identity**,
-`(A ⊙ δ)_{αβγδ} = A_{αγ} δ_{βδ} − A_{αδ} δ_{βγ} − A_{βγ} δ_{αδ} + A_{βδ} δ_{αγ}`. -/
+/-- **The Kulkarni–Nomizu product with the identity** as a linear map,
+`(A ⊙ δ)_{αβγδ} = A_{αγ} δ_{βδ} − A_{αδ} δ_{βγ} − A_{βγ} δ_{αδ} + A_{βδ} δ_{αγ}`
+(`Matrix.deltaKulkarniNomizu`). -/
 def kulkarniNomizu : Matrix ι ι R →ₗ[R] ι → ι → ι → ι → R where
-  toFun A α β γ δ := A α γ * (if β = δ then 1 else 0) - A α δ * (if β = γ then 1 else 0) -
-    A β γ * (if α = δ then 1 else 0) + A β δ * (if α = γ then 1 else 0)
-  map_add' A B := by funext α β γ δ; simp only [Matrix.add_apply, Pi.add_apply]; ring
-  map_smul' c A := by
-    funext α β γ δ
-    simp only [Matrix.smul_apply, smul_eq_mul, RingHom.id_apply, Pi.smul_apply]
-    ring
+  toFun A := Matrix.deltaKulkarniNomizu A
+  map_add' := Matrix.deltaKulkarniNomizu_add
+  map_smul' c A := Matrix.deltaKulkarniNomizu_smul c A
+
+omit [Fintype ι] in
+theorem kulkarniNomizu_eq_deltaKulkarniNomizu (A : Matrix ι ι R) :
+    kulkarniNomizu A = Matrix.deltaKulkarniNomizu A :=
+  rfl
 
 omit [Fintype ι] in
 theorem kulkarniNomizu_apply (A : Matrix ι ι R) (α β γ δ : ι) :
     kulkarniNomizu A α β γ δ = A α γ * (if β = δ then 1 else 0) -
       A α δ * (if β = γ then 1 else 0) - A β γ * (if α = δ then 1 else 0) +
         A β δ * (if α = γ then 1 else 0) :=
-  rfl
+  Matrix.deltaKulkarniNomizu_apply_eq_mul A α β γ δ
 
 omit [Fintype ι] in
 theorem isSymSqLambda2_kulkarniNomizu {A : Matrix ι ι R} (hA : ∀ μ ν, A ν μ = A μ ν) :
