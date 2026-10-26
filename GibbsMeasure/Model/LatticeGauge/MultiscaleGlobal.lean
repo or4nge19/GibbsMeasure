@@ -32,6 +32,18 @@ torus `(ℤ/n)^ι` with nested domains of blocks and the weighted supremum norms
 In Bałaban's notation `|A|_{(α)} = sup ℓ^{-α} |A|`, these are (3.47) with `γ = -(m + 2)`; in the
 scaled norms of `LatticeGauge.TruncatedResponseTower.scaledData` they are the bounds
 `|G' f|_{(-m)}, |∇ G' f|_{(-(m+1))} ≤ B |f|_{(-(m+2))}` (`ScaledSup.norm_le_iff`).
+
+Also:
+
+* `exists_norm_laplacian_inv_multiscaleOperator_cellKernel_le`: **the fourth bound of (3.42)**,
+  `‖(D_U* D_U G'(U) f)(x)‖ ≤ B e^{-δ' ρ(x)} m₀`, from the equation
+  (`norm_laplacian_le_of_mulVec_eq`) and the locality of the averaging term
+  (`norm_averagingTerm_le`).
+* `exists_norm_inv_cornerGreenSq_apply_le`: **Theorem 3.2 pointwise**, (3.48) with the scale
+  factors split symmetrically, from the weighted `L²` form by testing against point sources.
+
+Not here: the third bound of (3.42) (`G' D_U*`, which needs the summation by parts in the source
+term of the comparison), (3.43)–(3.45) and the 1-form propagator `G(U)` of Theorem 3.3.
 -/
 
 @[expose] public section
@@ -238,6 +250,155 @@ theorem norm_apply_le_of_forall_cell {E Z : Type*} [NormedAddCommGroup E] [Norme
     _ = _ := by ring
 
 end Global
+
+/-! ### The Laplacian bound of (3.42) -/
+
+section Laplacian
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : ℕ} [NeZero n] {κ : Type*} [Fintype κ]
+  [DecidableEq κ] {L k : ℕ} {Ω : ℕ → Finset (ι → ZMod n)}
+
+/-- **The averaging term is local**: for an averaging `Q` reading each cell only on its sites,
+with entries at most `1`, `‖(Q* W Q u)(x)‖ ≤ a |κ|³ ℓ(x)⁻² N` whenever `‖u‖ ≤ N` on the cell of
+`x` (`W` the weights `a ℓ^{-(d+2)}` of `multiscaleOperator`). -/
+theorem norm_averagingTerm_le (hgeom : IsMultiscaleGeometry L k Ω)
+    {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ}
+    (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hent : ∀ b y, ‖Q b y‖ ≤ 1)
+    {a : ℝ} (ha : 0 ≤ a) (u : (ι → ZMod n) × κ → ℂ) {N : ℝ} (x : ι → ZMod n)
+    (hN : ∀ y, layerCorner L k Ω y = layerCorner L k Ω x → ‖euclideanField u y‖ ≤ N) :
+    ‖euclideanField ((Qᴴ * diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q) *ᵥ u)
+        x‖ ≤ a * Fintype.card κ ^ 3 * N / layerScale L k Ω x ^ 2 := by
+  classical
+  set d := Fintype.card ι
+  set κc := Fintype.card κ
+  have hL0 : 0 < L := hgeom.one_le
+  set c := layerCorner L k Ω x
+  have hc : layerCorner L k Ω c = c := layerCorner_layerCorner hL0 hgeom.nested hgeom.block x
+  set ℓ := layerScale L k Ω x
+  have hℓ0 : 0 < ℓ := layerScale_pos hL0 x
+  have hℓc : layerScale L k Ω c = ℓ := by
+    simp only [layerScale, ℓ, c]
+    rw [layer_layerCorner hL0 hgeom.nested hgeom.block x]
+  have hN0 : 0 ≤ N := (norm_nonneg _).trans (hN x rfl)
+  have hcomp : ∀ y, ‖u y‖ ≤ ‖euclideanField u y.1‖ := fun y ↦ by
+    have := PiLp.norm_apply_le (euclideanField u y.1) y.2
+    simpa [euclideanField] using this
+  -- the coarse values on the cell of `x`
+  have hQu : ∀ i', ‖(Q *ᵥ u) (c, i')‖ ≤ κc * ℓ ^ d * N := fun i' ↦ by
+    have h1 : ∀ y, ‖Q (c, i') y * u y‖ ≤ if layerCorner L k Ω y.1 = c then N else 0 :=
+      fun y ↦ by
+        by_cases hy : Q (c, i') y = 0
+        · rw [hy, zero_mul, norm_zero]
+          split_ifs <;> simp [hN0]
+        · have hyc := hsupp (c, i') y hy
+          rw [ite_eq_left_iff.2 fun h ↦ absurd hyc h, norm_mul]
+          calc ‖Q (c, i') y‖ * ‖u y‖ ≤ 1 * N :=
+                mul_le_mul (hent _ _) ((hcomp y).trans (hN y.1 hyc)) (norm_nonneg _)
+                  zero_le_one
+            _ = N := one_mul N
+    have h2 : ∑ y : (ι → ZMod n) × κ, (if layerCorner L k Ω y.1 = c then N else 0) =
+        κc * ℓ ^ d * N := by
+      calc ∑ y : (ι → ZMod n) × κ, (if layerCorner L k Ω y.1 = c then N else 0)
+          = ∑ y₁ : ι → ZMod n, ∑ _j : κ, (if layerCorner L k Ω y₁ = c then N else 0) :=
+            Fintype.sum_prod_type _
+        _ = ∑ y₁ : ι → ZMod n, (κc : ℝ) * (if layerCorner L k Ω y₁ = c then N else 0) :=
+            sum_congr rfl fun y₁ _ ↦ by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        _ = κc * ∑ y₁ : ι → ZMod n, (if layerCorner L k Ω y₁ = c then N else 0) :=
+            (mul_sum _ _ _).symm
+        _ = κc * (((univ.filter fun y₁ ↦ layerCorner L k Ω y₁ = c).card : ℝ) * N) := by
+            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+        _ = κc * ℓ ^ d * N := by
+            rw [card_filter_layerCorner_eq hL0 hgeom.pow_dvd hgeom.nested hgeom.block hc, hℓc]
+            ring
+    calc ‖(Q *ᵥ u) (c, i')‖ = ‖∑ y, Q (c, i') y * u y‖ := by
+          simp only [mulVec, dotProduct]
+      _ ≤ ∑ y, ‖Q (c, i') y * u y‖ := norm_sum_le _ _
+      _ ≤ _ := sum_le_sum fun y _ ↦ h1 y
+      _ = _ := h2
+  -- one colour
+  have hW : (cellWeight L k Ω a c : ℝ) = a / ℓ ^ (2 + d) := by
+    rw [cellWeight, hℓc]
+  have hcol : ∀ i, ‖((Qᴴ * diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q) *ᵥ u)
+      (x, i)‖ ≤ a * κc ^ 2 * N / ℓ ^ 2 := fun i ↦ by
+    rw [← mulVec_mulVec, ← mulVec_mulVec]
+    have h1 : ∀ b : (ι → ZMod n) × κ, ‖Qᴴ (x, i) b *
+        (diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) *ᵥ (Q *ᵥ u)) b‖ ≤
+        if b.1 = c then a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N) else 0 := fun b ↦ by
+      by_cases hb : Q b (x, i) = 0
+      · have : Qᴴ (x, i) b = 0 := by simp [conjTranspose_apply, hb]
+        rw [this, zero_mul, norm_zero]
+        split_ifs <;> positivity
+      · have hbc : b.1 = c := (hsupp b (x, i) hb).symm
+        rw [ite_eq_left_iff.2 fun h ↦ absurd hbc h, mulVec_diagonal, norm_mul, norm_mul,
+          conjTranspose_apply, norm_star, hbc, Complex.norm_real,
+          Real.norm_of_nonneg (by rw [hW]; positivity), hW]
+        have hb' : b = (c, b.2) := Prod.ext hbc rfl
+        rw [hb']
+        calc ‖Q (c, b.2) (x, i)‖ * (a / ℓ ^ (2 + d) * ‖(Q *ᵥ u) (c, b.2)‖)
+            ≤ 1 * (a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N)) :=
+              mul_le_mul (hent _ _) (mul_le_mul_of_nonneg_left (hQu b.2) (by positivity))
+                (by positivity) zero_le_one
+          _ = _ := one_mul _
+    have h2 : ∑ b : (ι → ZMod n) × κ,
+        (if b.1 = c then a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N) else 0) =
+        a * κc ^ 2 * N / ℓ ^ 2 := by
+      calc ∑ b : (ι → ZMod n) × κ,
+            (if b.1 = c then a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N) else 0)
+          = ∑ y₁ : ι → ZMod n, ∑ _j : κ,
+              (if y₁ = c then a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N) else 0) :=
+            Fintype.sum_prod_type _
+        _ = ∑ y₁ : ι → ZMod n, (κc : ℝ) *
+              (if y₁ = c then a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N) else 0) :=
+            sum_congr rfl fun y₁ _ ↦ by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        _ = (κc : ℝ) * (a / ℓ ^ (2 + d) * (κc * ℓ ^ d * N)) := by
+            rw [← mul_sum, Finset.sum_ite_eq' univ c]
+            simp
+        _ = a * κc ^ 2 * N / ℓ ^ 2 := by
+            field_simp
+            ring
+    calc ‖(Qᴴ *ᵥ (diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) *ᵥ (Q *ᵥ u))) (x, i)‖
+        = ‖∑ b, Qᴴ (x, i) b *
+            (diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) *ᵥ (Q *ᵥ u)) b‖ := by
+          simp only [mulVec, dotProduct]
+      _ ≤ ∑ b, ‖Qᴴ (x, i) b *
+            (diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) *ᵥ (Q *ᵥ u)) b‖ :=
+          norm_sum_le _ _
+      _ ≤ _ := sum_le_sum fun b _ ↦ h1 b
+      _ = _ := h2
+  have hE : ∀ v : (ι → ZMod n) × κ → ℂ, ‖euclideanField v x‖ ≤ ∑ i, ‖v (x, i)‖ := fun v ↦ by
+    refine (norm_le_sum_norm_apply _).trans (le_of_eq ?_)
+    simp [euclideanField]
+  refine (hE _).trans ((sum_le_sum fun i _ ↦ hcol i).trans (le_of_eq ?_))
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  ring
+
+/-- **The Laplacian through the equation**: if `(B u)(x) = f(x)` for the multiscale operator `B`
+of an averaging `Q` reading each cell only on its sites with entries at most `1`, then
+`‖(D_U* D_U u)(x)‖ ≤ ‖f(x)‖ + a |κ|³ ℓ(x)⁻² N` whenever `‖u‖ ≤ N` on the cell of `x`. -/
+theorem norm_laplacian_le_of_mulVec_eq (hgeom : IsMultiscaleGeometry L k Ω)
+    {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ}
+    (hsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hent : ∀ b y, ‖Q b y‖ ≤ 1)
+    {a : ℝ} (ha : 0 ≤ a)
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    {u f : (ι → ZMod n) × κ → ℂ} (x : ι → ZMod n)
+    (hu : ∀ i, (multiscaleOperator L k Ω U Q a *ᵥ u) (x, i) = f (x, i)) {N : ℝ}
+    (hN : ∀ y, layerCorner L k Ω y = layerCorner L k Ω x → ‖euclideanField u y‖ ≤ N) :
+    ‖euclideanField ((torusDiffMatrix U)ᴴ *ᵥ (torusDiffMatrix U *ᵥ u)) x‖ ≤
+      ‖euclideanField f x‖ + a * Fintype.card κ ^ 3 * N / layerScale L k Ω x ^ 2 := by
+  set W := Qᴴ * diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q
+  have h : euclideanField ((torusDiffMatrix U)ᴴ *ᵥ (torusDiffMatrix U *ᵥ u)) x =
+      euclideanField f x - euclideanField (W *ᵥ u) x := by
+    ext i
+    have := hu i
+    rw [multiscaleOperator, add_mulVec, Pi.add_apply] at this
+    simp only [euclideanField, PiLp.toLp_apply, PiLp.sub_apply, mulVec_mulVec]
+    rw [← this]
+    simp [W]
+  rw [h]
+  exact (norm_sub_le _ _).trans (add_le_add le_rfl
+    (norm_averagingTerm_le hgeom hsupp hent ha u x hN))
+
+end Laplacian
 
 /-! ### (3.47) for `G'(U)` -/
 
@@ -465,7 +626,114 @@ theorem exists_norm_dirichletSolution_cellKernel_weighted_le [Nonempty ι] {L : 
     (fun c hc f m₀ hfc hm b ↦ by
       rw [pow_one]; exact (hcell c hc f m₀ hfc hm b.1).2 b.2) (m + 1) hq' hsum f hf' (x, μ)
 
+/-- **The fourth bound of (3.42)** (T. Bałaban, CMP 99 (1985) (3.42), `Δ_U G'(U)`; Corollaries
+3.5–3.6): under the hypotheses of `exists_norm_inv_multiscaleOperator_cellKernel_le`, for `f`
+supported on the cell of a corner `c` with `‖f‖ ≤ m₀`,
+`‖(D_U* D_U G'(U) f)(x)‖ ≤ B e^{-δ' ρ(x)} m₀`, by the equation `D_U* D_U G' f = f - Q* W Q G' f`
+and the first bound on the cell of `x`. -/
+theorem exists_norm_laplacian_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ}
+    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
+    ∃ B δ' ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < δ' ∧ 0 < α₀ ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
+      IsMultiscaleGeometry L k Ω →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ₀ * (L : ℝ) ^ j <
+        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ (o : List ι), o.Nodup → (∀ μ, μ ∈ o) →
+      ∀ (U : LatticeLink (ι → ZMod n) ι →
+          unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+        (M : (ι → ZMod n) → (ι → ZMod n) → EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+        (δ : ℝ), IsAveragingKernel o L k Ω U M δ → 0 ≤ δ →
+      IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a γ →
+      ∀ α : ℝ, 0 ≤ α → α + δ ≤ α₀ →
+      (∀ x : ι → ZMod n, ∃ g : (ι → ZMod n) → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ),
+        (∀ l : LatticeLink (ι → ZMod n) ι, torusDist x l.site ≤
+          3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
+          ‖(gaugeLink g U l : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤
+            α / (L : ℝ) ^ layer k Ω x) ∧
+        ∀ z, torusDist x z ≤ 3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
+          ‖linkDivergence (gaugeLink g U) z‖ ≤ α / ((L : ℝ) ^ layer k Ω x) ^ 2) →
+      ∀ (c : ι → ZMod n) (hc : layerCorner L k Ω c = c) (f : (ι → ZMod n) × κ → ℂ) (m₀ : ℝ),
+      (∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) → (∀ y, ‖euclideanField f y‖ ≤ m₀) →
+      ∀ x : ι → ZMod n,
+      ‖euclideanField ((torusDiffMatrix U)ᴴ *ᵥ (torusDiffMatrix U *ᵥ
+          ((multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a)⁻¹ *ᵥ f))) x‖ ≤
+        B * Real.exp (-(δ' * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
+          m₀ := by
+  classical
+  obtain ⟨B₀, δ', ϱ₀, α₀, hB₀, hδ', hα₀, h⟩ :=
+    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL hLo ha hγ
+  set d := Fintype.card ι
+  set κc := Fintype.card κ
+  refine ⟨1 + a * κc ^ 3 * (B₀ * Real.exp (δ' * (2 * d))), δ', ϱ₀, α₀, by positivity, hδ', hα₀,
+    fun n _ k Ω hgeom hsep o ho ho' U M δ hM hδ hQ α hα hαδ hloc c hc f m₀ hfc hm x ↦ ?_⟩
+  have hL0 : 0 < L := hgeom.one_le
+  set F := cellSites L k Ω c
+  set ρ := infLayerDist L k Ω F (cellSites_nonempty hc)
+  set Bm := multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a
+  have hunit : IsUnit Bm :=
+    isUnit_of_sum_mul_norm_sq_le (Γ := fun b ↦ γ / layerScale L k Ω b.1 ^ 2)
+      (fun b ↦ by have := layerScale_pos (k := k) (Ω := Ω) hL0 b.1; positivity)
+      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hgeom.nested
+        hgeom.block ha.le hQ.cell)
+  set u := Bm⁻¹ *ᵥ f
+  have hu : Bm *ᵥ u = f := by
+    simp only [u, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hunit),
+      one_mulVec]
+  have hm0 : 0 ≤ m₀ := (norm_nonneg _).trans (hm x)
+  have hρ0 : 0 ≤ ρ x := infLayerDist_nonneg _ x
+  set ℓ := layerScale L k Ω x
+  have hℓ0 : 0 < ℓ := layerScale_pos hL0 x
+  set N := B₀ * ℓ ^ 2 * (Real.exp (δ' * (2 * d)) * Real.exp (-(δ' * ρ x))) * m₀
+  have hN : ∀ y, layerCorner L k Ω y = layerCorner L k Ω x → ‖euclideanField u y‖ ≤ N := by
+    intro y hy
+    have h1 := (h n k Ω hgeom hsep o ho ho' U M δ hM hδ hQ α hα hαδ hloc c hc f m₀ hfc hm y).1
+    have hℓy : layerScale L k Ω y = ℓ := by
+      simp only [layerScale, ℓ]
+      rw [← layer_layerCorner hL0 hgeom.nested hgeom.block y, hy,
+        layer_layerCorner hL0 hgeom.nested hgeom.block x]
+    have hd := layerDist_le_of_layerCorner_eq hgeom.one_le hgeom.nested hgeom.block hy.symm
+    have hlip := abs_infLayerDist_sub_infLayerDist_le (k := k) (Ω := Ω) (L := L)
+      (cellSites_nonempty hc) x y
+    have hexp : Real.exp (-(δ' * ρ y)) ≤ Real.exp (δ' * (2 * d)) * Real.exp (-(δ' * ρ x)) := by
+      rw [← Real.exp_add]
+      refine Real.exp_le_exp.2 ?_
+      have : ρ x - ρ y ≤ 2 * d := (le_abs_self _).trans (hlip.trans hd)
+      nlinarith
+    rw [hℓy] at h1
+    calc ‖euclideanField u y‖ ≤ B₀ * ℓ ^ 2 * Real.exp (-(δ' * ρ y)) * m₀ := h1
+      _ ≤ N := by
+          simp only [N]
+          gcongr
+  have hlap := norm_laplacian_le_of_mulVec_eq hgeom hQ.supp hQ.norm_apply_le ha.le U x
+    (fun i ↦ congrFun hu (x, i)) hN
+  have hf : ‖euclideanField f x‖ ≤ Real.exp (-(δ' * ρ x)) * m₀ := by
+    by_cases hx : layerCorner L k Ω x = c
+    · have hxF : x ∈ cellSites L k Ω c := mem_filter.2 ⟨mem_univ x, hx⟩
+      have hle : ρ x ≤ layerDist (addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω x x :=
+        inf'_le (fun z ↦ layerDist (addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω z x) hxF
+      rw [layerDist_self (Nat.cast_nonneg L)] at hle
+      have hρx : ρ x = 0 := le_antisymm hle hρ0
+      rw [hρx, mul_zero, neg_zero, Real.exp_zero, one_mul]
+      exact hm x
+    · have : euclideanField f x = 0 := by
+        ext i
+        simp only [euclideanField, PiLp.toLp_apply, PiLp.zero_apply]
+        by_contra hfi
+        exact hx (hfc (x, i) hfi)
+      rw [this, norm_zero]
+      positivity
+  refine hlap.trans ?_
+  have hlast : a * κc ^ 3 * N / ℓ ^ 2 =
+      a * κc ^ 3 * (B₀ * Real.exp (δ' * (2 * d))) * Real.exp (-(δ' * ρ x)) * m₀ := by
+    simp only [N]
+    field_simp
+  rw [hlast]
+  nlinarith [Real.exp_pos (-(δ' * ρ x))]
+
 end Main
+
 
 /-! ### Theorem 3.2 pointwise -/
 
