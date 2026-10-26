@@ -435,9 +435,9 @@ K_B ℓ₁ ℓ₁^{(n+1)/2} e^{-ψ(x)} S`. -/
 theorem exists_blockedChamberDirac_inv_cover_bounds (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ a₀ > 0, ∃ CA KH KB, 0 ≤ CA ∧ 0 ≤ KH ∧ 0 ≤ KB ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ a₀ > 0, ∃ CA KH KB, 0 ≤ CA ∧ 0 ≤ KH ∧ 0 ≤ KB ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -476,8 +476,8 @@ theorem exists_blockedChamberDirac_inv_cover_bounds (hγ : ∀ μ, (γ μ).IsHer
               ((p z.1.1, z.1.2), z.2)‖ ^ 2) ≤
           KB * ℓ₁ * √((ℓ₁ : ℝ) ^ (n + 1)) * Real.exp (-ψ x.1.1) * S) := by
   obtain ⟨cb, hcb, hweighted⟩ :=
-    exists_weighted_blockedChamberDirac_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B) (B₁ := B₁)
-  obtain ⟨cb', -, hL2⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0 (B := B)
+    exists_weighted_blockedChamberDirac_inv_le γ w ρ hγ hγγ hw hρ hw0
+  obtain ⟨cb', -, hL2⟩ := exists_isUnit_and_l2_opNorm_inv_le γ w ρ hγ hγγ hw hρ hw0
   have hCP := chamberPoincareConst_nonneg w hw0
   have hBIC : ∀ ℓ m b κ : ℝ, 0 ≤ κ → 0 ≤ blockedInverseConst w ℓ m b κ cb := fun ℓ m b κ hκ ↦
     add_nonneg (add_nonneg (inv_nonneg.2 hκ) (div_nonneg (mul_nonneg (mul_nonneg zero_le_two
@@ -518,8 +518,8 @@ theorem exists_blockedChamberDirac_inv_cover_bounds (hγ : ∀ μ, (γ μ).IsHer
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
     have h3 := mul_le_mul_of_nonneg_right h1 (Real.exp_pos y).le
     nlinarith
-  refine ⟨a₀, ha₀0, CA, KH, KB, hCA, hKH, hKB, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
-    hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x ↦ ?_⟩
+  refine ⟨a₀, ha₀0, CA, KH, KB, hCA, hKH, hKB, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁
+    Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x ↦ ?_⟩
   -- the scales
   set ℓ : ℕ := L * ℓ₁ with hℓdef
   have : NeZero ℓ := ⟨Nat.mul_ne_zero (NeZero.ne L) (NeZero.ne ℓ₁)⟩
@@ -864,9 +864,9 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_le (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ a₀ > 0, ∃ C, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ a₀ > 0, ∃ C, 0 ≤ C ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -892,13 +892,12 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_le (hn : 1 ≤ n)
           (blockMean (fun v ↦ β₁ v.1) φ₁) (blockMean (fun v ↦ β v.1) 1) c)⁻¹ *ᵥ f) x‖ ≤
         C * ℓ₁ * Real.exp (-ψ x.1.1) * S := by
   obtain ⟨a₀, ha₀0, CA, KH, KB, hCA, hKH, hKB, hcov⟩ :=
-    exists_blockedChamberDirac_inv_cover_bounds γ w ρ hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B)
-      (B₁ := B₁)
+    exists_blockedChamberDirac_inv_cover_bounds γ w ρ hγ hγγ hw hρ hw0 L hb hκ (s := s)
   obtain ⟨Cint, hCint0, hint⟩ := exists_norm_le_interior γ w ρ hn hγ hγγ hw hρ hw0
   set CB := Cint * ((L / 4) * KH + 8 ^ (((n : ℝ) + 1) / 2) * KB) with hCBdef
   have hCB : 0 ≤ CB := by positivity
-  refine ⟨a₀, ha₀0, CA + CB, add_nonneg hCA hCB, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
-    hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x ↦ ?_⟩
+  refine ⟨a₀, ha₀0, CA + CB, add_nonneg hCA hCB, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁
+    hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x ↦ ?_⟩
   obtain ⟨hA, hB⟩ := hcov N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
     hm0 hm1 ψ hψ e f hf S hS x
   set F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) (1 ⊗ₖ Γ)

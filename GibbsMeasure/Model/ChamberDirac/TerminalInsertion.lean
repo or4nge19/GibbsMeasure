@@ -323,6 +323,16 @@ def terminalFineMapsDeriv (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ) (R₁ :
     (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) : Matrix ι ι ℂ :=
   R₁ + (b : ℂ) • (Q'₁ * Q + Q' * Q₁)
 
+omit [Fintype Y] [DecidableEq Y] [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
+/-- A factor in the penalty can instead scale both averaging derivatives. The free derivative
+is unchanged, so bond and averaging variations can retain their different scales. -/
+theorem terminalFineMapsDeriv_mul (Q : Matrix κ ι ℂ) (Q' : Matrix ι κ ℂ)
+    (R₁ : Matrix ι ι ℂ) (Q₁ : Matrix κ ι ℂ) (Q'₁ : Matrix ι κ ℂ) (b c : ℝ) :
+    terminalFineMapsDeriv (c * b) Q Q' R₁ Q₁ Q'₁ =
+      terminalFineMapsDeriv b Q Q' R₁ ((c : ℂ) • Q₁) ((c : ℂ) • Q'₁) := by
+  simp only [terminalFineMapsDeriv, Complex.ofReal_mul, Matrix.smul_mul, Matrix.mul_smul,
+    ← smul_add, smul_smul, mul_comm (c : ℂ)]
+
 omit [Fintype Y] [DecidableEq Y] [DecidableEq κ] in
 variable (b) in
 /-- The derivative `∂_B H = -S F_B H + b S ∂_B Q'` of the blocked field `H = b S Q'`. -/

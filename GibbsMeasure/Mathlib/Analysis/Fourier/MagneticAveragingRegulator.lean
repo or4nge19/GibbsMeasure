@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticNaturalNorm
+public import GibbsMeasure.Mathlib.Analysis.Matrix.TraceNormChain
 
 /-!
 # The averaging regulator and the block-mass term
@@ -52,55 +53,6 @@ momenta; their finite-volume forms are related to them by the Bloch decompositio
 open Complex Finset MeasureTheory
 open scoped ContDiff Matrix
 
-namespace Matrix
-
-open scoped Matrix.Norms.L2Operator
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- `‖X Y‖₁ ≤ ‖X‖ ‖Y‖₁`. -/
-theorem traceNorm_mul_le_norm_mul (X Y : Matrix n n ℂ) :
-    traceNorm (X * Y) ≤ ‖X‖ * traceNorm Y := by
-  unfold traceNorm
-  rw [← coe_toEuclideanCLM_eq_toEuclideanLin, map_mul]
-  exact LinearMap.schattenNorm_comp_le_norm_mul one_pos _ _
-
-/-- `‖X Y‖₁ ≤ ‖X‖₁ ‖Y‖`. -/
-theorem traceNorm_mul_le_mul_norm (X Y : Matrix n n ℂ) :
-    traceNorm (X * Y) ≤ traceNorm X * ‖Y‖ := by
-  unfold traceNorm
-  rw [← coe_toEuclideanCLM_eq_toEuclideanLin, map_mul]
-  exact LinearMap.schattenNorm_comp_le_mul_norm one_pos _ _
-
-/-- `‖X P Y‖₁ ≤ ‖X‖ ‖P‖₁ ‖Y‖`. -/
-theorem traceNorm_mul_mul_le (X P Y : Matrix n n ℂ) :
-    traceNorm (X * P * Y) ≤ ‖X‖ * traceNorm P * ‖Y‖ :=
-  (traceNorm_mul_le_mul_norm _ _).trans (mul_le_mul_of_nonneg_right
-    (traceNorm_mul_le_norm_mul _ _) (norm_nonneg _))
-
-theorem traceNorm_add_le (X Y : Matrix n n ℂ) :
-    traceNorm (X + Y) ≤ traceNorm X + traceNorm Y := by
-  have h := traceNorm_sub_le X (-Y)
-  rwa [sub_neg_eq_add, traceNorm_neg] at h
-
-theorem traceNorm_sum_le {β : Type*} (s : Finset β) (X : β → Matrix n n ℂ) :
-    traceNorm (∑ i ∈ s, X i) ≤ ∑ i ∈ s, traceNorm (X i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    unfold traceNorm
-    rw [map_zero, LinearMap.schattenNorm_zero one_ne_zero]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (traceNorm_add_le _ _).trans (add_le_add le_rfl ih)
-
-theorem norm_trace_le_traceNorm (X : Matrix n n ℂ) : ‖X.trace‖ ≤ traceNorm X := by
-  have h := norm_trace_mul_le_traceNorm_mul X 1
-  rw [mul_one] at h
-  exact h.trans (mul_le_of_le_one_right (traceNorm_nonneg _) l2_opNorm_one_le)
-
-end Matrix
 
 namespace MagneticSymbol
 

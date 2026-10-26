@@ -177,10 +177,10 @@ theorem exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le_of_
               (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c)⁻¹) : ℝ) ≤
         (2 + 2 * θ * Real.exp ϑ) * (C * ℓ₁) := by
   obtain ⟨ϑ₀, hϑ₀, C₀, hC₀, hrow⟩ := exists_weightedRowNorm_blockedChamberDirac_inv_le γ w ρ
-    (by norm_num) hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁)
+    (by norm_num) hγ hγγ hw hρ hw0 L hb hκ (s := s)
   obtain ⟨ϑ₁, hϑ₁, C₁, hC₁, CV, hCV, hsf⟩ :=
     exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small γ w ρ (by norm_num) hγ hγγ hw hρ hw0
-      L hb hκ (s := s) (B := B) (B₁ := B₁)
+      L hb hκ (s := s)
   obtain ⟨ϑ₂, hϑ₂, C₂, hC₂, hhol⟩ :=
     exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le γ w ρ hγ hγγ hw hρ hw0 L
       hb hκ (s := s) (B := B) (B₁ := B₁) hα0 hα1
