@@ -1462,3 +1462,4 @@ public import GibbsMeasure.Model.LatticeGauge.MultiscaleGauge
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleGaugeAverage
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleDirichlet
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleGlobal
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.StoppingScale
