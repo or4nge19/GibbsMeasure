@@ -29,8 +29,8 @@ with phases `φ`, the block mean `Π = Q♯ Q` (`blockMean`, `blockAverage`, `bl
 * the twist ratio `det D^bl(u) / det D^bl(u₀) = (det 𝒟(u) / det 𝒟(u₀)) (det T(u₀) / det T(u))`
   (`det_blockPenaltyDirac_div`, eq:term-twist-determinant-identity).
 
-The twist bound `|log (det T_θ / det T₀)| ≤ C_Σ ℓ⁻¹ e^{-γ_Σ ℓ}` of the same proposition is not
-proved here.
+The mesh-uniform twist bound `|log (det T_θ / det T₀)| ≤ C_Σ ℓ⁻¹ e^{-γ_Σ ℓ}` is proved in
+`BlockTwist`, using the exact block Bloch decomposition and the cell Fourier estimate.
 
 ## References
 

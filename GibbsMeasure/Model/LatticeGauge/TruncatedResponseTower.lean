@@ -32,8 +32,15 @@ and the domains; this is the multiscale sum of RS6 §3.2 that the kernel calculu
 `GibbsMeasure.Mathlib.Analysis.Matrix.MeasuredKernel` uses.
 
 **Not in this file:** the analytic data of RS6 §9.1 (the real minimizer base, the polydiscs, the
-Landau and axial minimizers of CMP 102b and the observables `Ψ_{i,o}`), which are CMP 102b
-Theorem 1 on nested domains and are owed.
+Landau and axial minimizers of CMP 102b and the observables `Ψ_{i,o}`). Their analytic core is
+proved abstractly in the scaled norms of the tower (`TruncatedResponseTower.scaledData`): the
+constrained solution `ℋ(B)` on the polydisc with constants chosen before the depth
+(`exists_analyticOnNhd_constrainedSolution_of_small`), its response kernel
+(`isKernelBounded_measuredKernelOf_fderiv_constrainedSolution`) and the kernel of a local
+observable (`Matrix.exists_observable_kernel_of_weightedRowNorm`). Owed: the scaled bounds of the
+nonlinearity `δV/δA′` (CMP 102b Proposition 4) and of the constraint remainder (CMP 98
+Proposition 4 on nested domains), the gauge reduction (CMP 102b Proposition 2) and the
+identification with the minimiser (Proposition 7).
 
 ## References
 

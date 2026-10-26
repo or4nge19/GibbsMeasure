@@ -27,6 +27,8 @@ with `c_b > 0` depending only on the dimension, the weights and `ρ`.
 * `clusterRemainder_eq_and_chamberSchurSymbol_mulVec_eq`: the fibre equations of FBM1's proof,
   `h = H_m (f - D J v)` and `B_m v = J* f - J* D H_m f` for `u = J v + h`, `f = 𝒟_m(q) u`.
 * `exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq`: the fibre coercivity.
+* `exists_pos_mul_sum_sq_mul_le_sum_norm_chamberSymbol_mulVec_sq` ([TP1] (term-symbol-nozero)):
+  `‖𝒟_m(q) u‖² ≥ c_nz² |q|² ‖u‖²` on the momentum cube `[-π, π]^(n+1)`, `m ≥ 0`.
 * `sum_norm_sub_mean_sq_le_chamberEnergyOn` (chamber-poincare): on a set `E` of photon sites,
   `‖f - P_E f‖²_E ≤ (c_E / c_* + 1/λ_int) (f, 𝓛_A f)_E` from a photon Poincaré constant `c_E`.
 
@@ -40,6 +42,8 @@ the fibres to the torus is `Model/ChamberDirac/Bloch`.
 
 * FBM1: *Chamber fermion locality and local integration*, §2.3, Proposition 2.4
   (`prop:free-coercivity`).
+* [TP1] *Terminal measure and pressure* (`QED3/Submanuscripts/Terminal measure and pressure
+  (TP1)/TPM1.tex`), proof of Proposition 4.2, (term-symbol-nozero).
 -/
 
 @[expose] public section
@@ -363,6 +367,79 @@ theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq
           ch * ((2 + 4 * c2 * β2 / cl2) * F / g ^ 2) := by gcongr
       _ = _ := by ring
   linarith
+
+/-- **[TP1] (term-symbol-nozero)**: the free chamber symbol has no zero off the origin of the
+momentum cube, `‖𝒟_m(q) u‖² ≥ c_nz² |q|² ‖u‖²` for `q ∈ [-π, π]^(n+1)`, `m ≥ 0`, with
+`c_nz > 0` depending only on the dimension, the weights and `ρ`. From the fibre coercivity
+(`exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq`): the chamber energy bounds
+`λ_int ‖Q u‖²` (`internalGap_mul_sum_norm_clusterRemainder_le_chamberEnergy`) and
+`2 c_* |O| t(q) ‖J* u‖²` (`mul_sum_norm_photonDiff_sq_le_chamberEnergy`,
+`sum_norm_photonDiff_momentumLink_sq`), and `|q|² ≤ (π²/2) t(q)`, `t(q) ≤ 2 (n + 1)`. -/
+theorem exists_pos_mul_sum_sq_mul_le_sum_norm_chamberSymbol_mulVec_sq
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ c > 0, ∀ m : ℝ, 0 ≤ m → ∀ q : Fin (n + 1) → ℝ, (∀ μ, |q μ| ≤ Real.pi) →
+      ∀ u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ,
+        c * (∑ μ, q μ ^ 2) * ∑ a, ‖u a‖ ^ 2 ≤ ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 := by
+  obtain ⟨C, hC, hcoer⟩ :=
+    exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq hγ hγγ hw hρ hw0
+  have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
+  set cs := min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1)) with hcs_def
+  have hcs : 0 < cs := div_pos (lt_min (hw0 _) hlam) (by positivity)
+  set K := Real.pi ^ 2 / 2 * (1 / (2 * cs) + 2 * (n + 1) / internalGap w) with hK_def
+  have hK : 0 < K := by positivity
+  refine ⟨C / K, div_pos hC hK, fun m hm q hq u ↦ ?_⟩
+  set E := chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) w u
+  set N : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)
+  have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
+  set V := ∑ b, ‖clusterMean u b‖ ^ 2
+  set H := ∑ a, ‖clusterRemainder u a‖ ^ 2
+  set t := wilsonT q
+  have hV : 0 ≤ V := sum_nonneg fun _ _ ↦ by positivity
+  have hH : 0 ≤ H := sum_nonneg fun _ _ ↦ by positivity
+  have ht0 : 0 ≤ t := wilsonT_nonneg q
+  have htn : t ≤ 2 * (n + 1) := wilsonT_le q
+  have hq2 : ∑ μ, q μ ^ 2 ≤ Real.pi ^ 2 / 2 * t := by
+    have h := two_div_pi_sq_mul_sum_sq_le_wilsonT hq
+    have hpi : 0 < Real.pi ^ 2 := by positivity
+    rw [div_mul_eq_mul_div, div_le_iff₀ hpi] at h
+    linarith
+  have hEH : internalGap w * H ≤ E :=
+    internalGap_mul_sum_norm_clusterRemainder_le_chamberEnergy _ _ (fun i ↦ (hw0 i).le) u
+  have hEV : cs * (2 * t * V) ≤ N⁻¹ * E := by
+    have h := mul_sum_norm_photonDiff_sq_le_chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit)
+      (momentumLink q) (fun i ↦ (hw0 i).le) u
+    rwa [sum_norm_photonDiff_momentumLink_sq] at h
+  have hu : ∑ a, ‖u a‖ ^ 2 = N * V + H := sum_norm_sq_eq_card_mul_add u
+  have hE0 : 0 ≤ E := (mul_nonneg hlam.le hH).trans hEH
+  -- `t ‖u‖² ≤ (1/(2 c_*) + 2 (n + 1)/λ_int) E`
+  have htu : t * ∑ a, ‖u a‖ ^ 2 ≤ (1 / (2 * cs) + 2 * (n + 1) / internalGap w) * E := by
+    rw [hu, mul_add]
+    have h1 : t * (N * V) ≤ 1 / (2 * cs) * E := by
+      have h' : 2 * cs * (t * (N * V)) ≤ E := by
+        have := mul_le_mul_of_nonneg_left hEV hN.le
+        rw [← mul_assoc N N⁻¹, mul_inv_cancel₀ hN.ne', one_mul] at this
+        nlinarith
+      rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)]
+      linarith
+    have h2 : t * H ≤ 2 * (n + 1) / internalGap w * E := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hlam]
+      calc t * H * internalGap w ≤ 2 * (n + 1) * H * internalGap w := by gcongr
+        _ = 2 * (n + 1) * (internalGap w * H) := by ring
+        _ ≤ 2 * (n + 1) * E := by gcongr
+    linarith
+  have hfin : (∑ μ, q μ ^ 2) * ∑ a, ‖u a‖ ^ 2 ≤ K * E := by
+    have hu0 : 0 ≤ ∑ a, ‖u a‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
+    calc (∑ μ, q μ ^ 2) * ∑ a, ‖u a‖ ^ 2 ≤ Real.pi ^ 2 / 2 * t * ∑ a, ‖u a‖ ^ 2 := by gcongr
+      _ = Real.pi ^ 2 / 2 * (t * ∑ a, ‖u a‖ ^ 2) := by ring
+      _ ≤ Real.pi ^ 2 / 2 * ((1 / (2 * cs) + 2 * (n + 1) / internalGap w) * E) := by gcongr
+      _ = K * E := by rw [hK_def]; ring
+  calc C / K * (∑ μ, q μ ^ 2) * ∑ a, ‖u a‖ ^ 2
+      = C / K * ((∑ μ, q μ ^ 2) * ∑ a, ‖u a‖ ^ 2) := by ring
+    _ ≤ C / K * (K * E) := by gcongr
+    _ = C * E := by field_simp
+    _ ≤ _ := hcoer m hm q u
 
 /-! ### The chamber Poincaré inequality on a set of photon sites -/
 

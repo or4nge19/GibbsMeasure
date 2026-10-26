@@ -369,6 +369,26 @@ theorem constrainedMinimizer_inv_add_smul {M : Matrix ι ι K} (a : K) (hM : IsU
   conv_lhs => rw [constrainedMinimizer]
   rw [inv_mul_inv_add_smul_mul_transpose_eq a hM hS hM', Matrix.mul_assoc]
 
+/-- **The form applied to its constrained minimiser**: `M H = Qᵀ (Q M⁻¹ Qᵀ)⁻¹` for
+`H = constrainedMinimizer M⁻¹ Q`. -/
+theorem mul_constrainedMinimizer_inv {M : Matrix ι ι K} (hM : IsUnit M.det) :
+    M * constrainedMinimizer M⁻¹ Q = Qᵀ * (Q * M⁻¹ * Qᵀ)⁻¹ := by
+  rw [constrainedMinimizer]
+  simp only [Matrix.mul_assoc]
+  rw [mul_nonsing_inv_cancel_left _ _ hM]
+
+/-- **A part of the form on the constrained minimiser** (T. Bałaban, CMP 102 (1985), 277, (87),
+(137); the research note RS6 (4.11)): if `M = Δ + K + a QᵀQ` and the gauge-fixing part vanishes
+on the minimiser, `K H = 0`, then `Δ H = Qᵀ (Q M⁻¹ Qᵀ)⁻¹ - a Qᵀ`. So `Δ H` is the coarse kernel
+`(Q M⁻¹ Qᵀ)⁻¹` read back by `Qᵀ`: it needs no estimate of `Δ` applied to `M⁻¹`. -/
+theorem mul_constrainedMinimizer_inv_eq_of_eq_add {Δ Kg M : Matrix ι ι K} (a : K)
+    (hM : IsUnit M.det) (hS : IsUnit (Q * M⁻¹ * Qᵀ).det) (hMeq : M = Δ + Kg + a • (Qᵀ * Q))
+    (hK : Kg * constrainedMinimizer M⁻¹ Q = 0) :
+    Δ * constrainedMinimizer M⁻¹ Q = Qᵀ * (Q * M⁻¹ * Qᵀ)⁻¹ - a • Qᵀ := by
+  have e : Δ = M - Kg - a • (Qᵀ * Q) := by rw [hMeq]; abel
+  rw [e, Matrix.sub_mul, Matrix.sub_mul, hK, sub_zero, mul_constrainedMinimizer_inv hM,
+    Matrix.smul_mul, Matrix.mul_assoc Qᵀ Q, mul_constrainedMinimizer hS, Matrix.mul_one]
+
 end CommRing
 
 section Real

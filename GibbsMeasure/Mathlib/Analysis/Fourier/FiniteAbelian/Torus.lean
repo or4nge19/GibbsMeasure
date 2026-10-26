@@ -54,6 +54,20 @@ variable (M) in
 noncomputable def torusChar (p x : ι → ZMod M) : ℂ :=
   ∏ μ, ((AddChar.zmod M (p μ) (x μ) : Circle) : ℂ)
 
+/-- The exponential formula for a torus character with integer frequency representatives. -/
+theorem torusChar_intCast (k : ι → ℤ) (x : ι → ZMod M) :
+    torusChar M (fun μ ↦ (k μ : ZMod M)) x =
+      exp ((∑ μ, 2 * Real.pi * (k μ : ℂ) * ((x μ).val : ℂ)) / M * I) := by
+  have h (μ : ι) : ((AddChar.zmod M (k μ) (x μ) : Circle) : ℂ) =
+      exp (2 * Real.pi * (k μ : ℂ) * ((x μ).val : ℂ) / M * I) := by
+    rw [show x μ = (((x μ).val : ℤ) : ZMod M) from by simp,
+      AddChar.zmod_intCast, Circle.coe_exp]
+    congr 1
+    push_cast
+    simp only [ZMod.natCast_val, ZMod.cast_id', id_eq]
+    ring
+  simp only [torusChar, h, ← exp_sum, Finset.sum_mul, Finset.sum_div]
+
 theorem torusChar_add_right (p x y : ι → ZMod M) :
     torusChar M p (x + y) = torusChar M p x * torusChar M p y := by
   simp only [torusChar, ← prod_mul_distrib, Pi.add_apply, AddChar.map_add_eq_mul,

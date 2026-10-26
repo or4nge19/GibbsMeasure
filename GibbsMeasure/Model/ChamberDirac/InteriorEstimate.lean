@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Model.ChamberDirac.ConstantGauge
 public import GibbsMeasure.Model.ChamberDirac.FreeKernelInverse
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Pow.LatticeSum
 public import Mathlib.Algebra.Order.Chebyshev
@@ -492,5 +493,58 @@ theorem exists_norm_le_interior (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsHermitia
   calc ‖u x‖ ≤ 3 * C₁ * r * H + K₂ * ((r : ℝ) ^ (-((n : ℝ) + 1) / 2) * L) := hmain
     _ ≤ (3 * C₁ + K₂) * (r * H + (r : ℝ) ^ (-((n : ℝ) + 1) / 2) * L) := by
         nlinarith [mul_nonneg hK₂ (mul_nonneg hr0.le hH0), mul_nonneg hC₁0 hp0]
+
+/-- Pure gauges preserve the interior estimate, with the same constant for every gauge. -/
+theorem exists_norm_le_interior_gauge (hn : 1 ≤ n) (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ C, 0 ≤ C ∧ ∀ m : ℝ, 0 ≤ m → m ≤ 1 → ∀ (c₀ : Fin (n + 1) → ℤ) (r : ℕ), 8 ≤ r →
+      ∀ (g : (Fin (n + 1) → ℤ) → Circle)
+      (u : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s → ℂ) (H : ℝ),
+      (∀ y : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s, ‖y.1.1 - c₀‖ < r →
+        ‖∑ᶠ z, chamberDirac (AddMonoidHom.id _) γ w ρ (m + ρ / 2 * ∑ i, w i)
+          (gaugeLinkField (AddMonoidHom.id _) g) y z * u z‖ ≤ H) →
+      ∀ x : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s, ‖x.1.1 - c₀‖ ≤ r / 4 →
+        ‖u x‖ ≤ C * (r * H + (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
+          √(∑ z ∈ chamberBox s c₀ (r + 2), ‖u z‖ ^ 2)) := by
+  obtain ⟨C, hC, hI⟩ := exists_norm_le_interior γ w ρ hn hγ hγγ hw hρ hw0
+  refine ⟨C, hC, fun m hm0 hm1 c₀ r hr g u H hH x hx ↦ ?_⟩
+  have hD : ∀ y : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s,
+      ‖∑ᶠ z, chamberDirac (AddMonoidHom.id _) γ w ρ (m + ρ / 2 * ∑ i, w i) (fun _ ↦ 1) y z *
+          ((g z.1.1 : ℂ) * u z)‖ =
+        ‖∑ᶠ z, chamberDirac (AddMonoidHom.id _) γ w ρ (m + ρ / 2 * ∑ i, w i)
+          (gaugeLinkField (AddMonoidHom.id _) g) y z * u z‖ := by
+    intro y
+    rw [finsum_chamberDirac_mul_gauge]
+    simp only [show (fun _ ↦ (1 : Circle)) = 1 from rfl, one_mul, norm_mul,
+      Circle.norm_coe, one_mul]
+  have h := hI m hm0 hm1 c₀ r hr (fun z ↦ (g z.1.1 : ℂ) * u z) H
+    (fun y hy ↦ (hD y).le.trans (hH y hy)) x hx
+  simpa only [norm_mul, Circle.norm_coe, one_mul] using h
+
+/-- Interior smoothing for a constant connection on any finite quotient. The bound uses a box
+in the covering lattice and is uniform in the connection, including its boundary holonomy. -/
+theorem exists_norm_le_interior_constant_mul_comp (hn : 1 ≤ n)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ C, 0 ≤ C ∧ ∀ {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+      (p : (Fin (n + 1) → ℤ) →+ X) (φ : Fin (n + 1) → ℝ)
+      (m : ℝ), 0 ≤ m → m ≤ 1 → ∀ (c₀ : Fin (n + 1) → ℤ) (r : ℕ), 8 ≤ r →
+      ∀ (v : (X × SignedPerm (Fin (n + 1))) × s → ℂ) (H : ℝ),
+      (∀ y : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s, ‖y.1.1 - c₀‖ < r →
+        ‖(chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) (constantLink φ) *ᵥ v)
+          ((p y.1.1, y.1.2), y.2)‖ ≤ H) →
+      ∀ x : ((Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) × s, ‖x.1.1 - c₀‖ ≤ r / 4 →
+        ‖v ((p x.1.1, x.1.2), x.2)‖ ≤
+          C * (r * H + (r : ℝ) ^ (-((n : ℝ) + 1) / 2) *
+            √(∑ z ∈ chamberBox s c₀ (r + 2), ‖v ((p z.1.1, z.1.2), z.2)‖ ^ 2)) := by
+  obtain ⟨C, hC, hI⟩ := exists_norm_le_interior_gauge γ w ρ hn hγ hγγ hw hρ hw0
+  refine ⟨C, hC, fun {X} _ _ _ p φ m hm0 hm1 c₀ r hr v H hH ↦ ?_⟩
+  apply hI m hm0 hm1 c₀ r hr (fun z ↦ Circle.exp (∑ μ, φ μ * z μ))
+    (fun z ↦ v ((p z.1.1, z.1.2), z.2)) H
+  intro y hy
+  rw [gaugeLinkField_exp_sum, finsum_chamberDirac_constant_mul_comp]
+  exact hH y hy
 
 end AffineSignedPerm
