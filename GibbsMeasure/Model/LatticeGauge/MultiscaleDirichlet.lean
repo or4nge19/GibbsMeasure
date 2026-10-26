@@ -82,18 +82,16 @@ theorem sum_norm_sq_mul_layerScale_sq_le_of_cell (hgeom : IsMultiscaleGeometry L
   rw [hcard]
   ring
 
-/-- **Crossing layers costs the decay**: `L^{(d+2) |j(c) - j(x)|} ≤ L^{d+2} e^{ε ρ(x)/2}` for
-`(d + 2) log L ≤ (ε/2)(ϱ - 1)`, `ρ` the layer distance to the cell of `c`. -/
+/-- **Crossing layers costs the decay**: `L^{q |j(c) - j(x)|} ≤ L^q e^{b ρ(x)}` for
+`q log L ≤ b (ϱ - 1)`, `ρ` the layer distance to the cell of `c`. -/
 theorem pow_mul_natDist_le_exp (hgeom : IsMultiscaleGeometry L k Ω)
     (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
       ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
-    (hϱ1 : 1 < ϱ) {ε : ℝ} (hε : 0 ≤ ε)
-    (hϱε : (Fintype.card ι + 2) * Real.log L ≤ ε / 2 * (ϱ - 1)) {c : ι → ZMod n}
-    (hc : layerCorner L k Ω c = c) (x : ι → ZMod n) :
-    (L : ℝ) ^ ((Fintype.card ι + 2) * Nat.dist (layer k Ω c) (layer k Ω x)) ≤
-      (L : ℝ) ^ (Fintype.card ι + 2) *
-        Real.exp (ε / 2 * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x) := by
-  set d := Fintype.card ι
+    (hϱ1 : 1 < ϱ) {b : ℝ} (hb : 0 ≤ b) (q : ℕ) (hq : q * Real.log L ≤ b * (ϱ - 1))
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (x : ι → ZMod n) :
+    (L : ℝ) ^ (q * Nat.dist (layer k Ω c) (layer k Ω x)) ≤
+      (L : ℝ) ^ q *
+        Real.exp (b * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x) := by
   set ρ := infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x
   have hL0 : 0 < L := hgeom.one_le
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
@@ -107,21 +105,40 @@ theorem pow_mul_natDist_le_exp (hgeom : IsMultiscaleGeometry L k Ω)
   have hnd := mul_sub_one_le_layerDist torus_connected hL1 hϱ1.le hgeom.nested hsep y' x
   rw [hly', ← hρeq] at hnd
   have h1 : nd ≤ 1 + (nd - 1) := by omega
-  calc (L : ℝ) ^ ((d + 2) * nd) ≤ (L : ℝ) ^ ((d + 2) * (1 + (nd - 1))) :=
+  calc (L : ℝ) ^ (q * nd) ≤ (L : ℝ) ^ (q * (1 + (nd - 1))) :=
         pow_le_pow_right₀ hL1 (Nat.mul_le_mul_left _ h1)
-    _ = (L : ℝ) ^ (d + 2) * (L : ℝ) ^ ((d + 2) * (nd - 1)) := by
+    _ = (L : ℝ) ^ q * (L : ℝ) ^ (q * (nd - 1)) := by
         rw [mul_add, mul_one, pow_add]
-    _ ≤ (L : ℝ) ^ (d + 2) * Real.exp (ε / 2 * ρ) := by
+    _ ≤ (L : ℝ) ^ q * Real.exp (b * ρ) := by
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         rw [← Real.rpow_natCast, Real.rpow_def_of_pos hLr0]
         refine Real.exp_le_exp.2 ?_
         push_cast
         have hk : (0 : ℝ) ≤ ((nd - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-        calc Real.log L * (((d : ℝ) + 2) * ((nd - 1 : ℕ) : ℝ))
-            = ((d : ℝ) + 2) * Real.log L * ((nd - 1 : ℕ) : ℝ) := by ring
-          _ ≤ ε / 2 * (ϱ - 1) * ((nd - 1 : ℕ) : ℝ) := mul_le_mul_of_nonneg_right hϱε hk
-          _ = ε / 2 * ((ϱ - 1) * ((nd - 1 : ℕ) : ℝ)) := by ring
-          _ ≤ ε / 2 * ρ := mul_le_mul_of_nonneg_left hnd (by positivity)
+        calc Real.log L * ((q : ℝ) * ((nd - 1 : ℕ) : ℝ))
+            = (q : ℝ) * Real.log L * ((nd - 1 : ℕ) : ℝ) := by ring
+          _ ≤ b * (ϱ - 1) * ((nd - 1 : ℕ) : ℝ) := mul_le_mul_of_nonneg_right hq hk
+          _ = b * ((ϱ - 1) * ((nd - 1 : ℕ) : ℝ)) := by ring
+          _ ≤ b * ρ := mul_le_mul_of_nonneg_left hnd hb
+
+/-- **Scales across layers**: `ℓ(x)^q ≤ ℓ(c)^q L^q e^{b ρ(x)}` for `q log L ≤ b (ϱ - 1)`, `ρ` the
+layer distance to the cell of `c`. -/
+theorem layerScale_pow_le_mul_exp (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    (hϱ1 : 1 < ϱ) {b : ℝ} (hb : 0 ≤ b) (q : ℕ) (hq : q * Real.log L ≤ b * (ϱ - 1))
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (x : ι → ZMod n) :
+    layerScale L k Ω x ^ q ≤ layerScale L k Ω c ^ q * ((L : ℝ) ^ q *
+      Real.exp (b * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) := by
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  have h := pow_mul_natDist_le_exp hgeom hsep hϱ1 hb q hq hc x
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left h (by
+    have := layerScale_pos (k := k) (Ω := Ω) hgeom.one_le c; positivity))
+  simp only [layerScale, ← pow_mul, ← pow_add]
+  refine pow_le_pow_right₀ hL1 ?_
+  have : layer k Ω x ≤ layer k Ω c + Nat.dist (layer k Ω c) (layer k Ω x) := by
+    unfold Nat.dist; omega
+  nlinarith
 
 end Source
 
@@ -371,7 +388,8 @@ theorem localNorm_le_of_layer_eq_zero (hgeom : IsMultiscaleGeometry L k Ω)
     (Real.one_le_exp (by positivity))
   have hW : W ≤ m₀ * X := by
     have h1 := sum_norm_sq_mul_layerScale_sq_le_of_cell hgeom hc hfc hm
-    have h2 := pow_mul_natDist_le_exp hgeom hsep hϱ1 hε hϱε hc x
+    have h2 := pow_mul_natDist_le_exp hgeom hsep hϱ1 (by positivity : 0 ≤ ε / 2) (d + 2)
+      (by push_cast; exact hϱε) hc x
     rw [hx, Nat.dist_zero_right] at h2
     have h3 : ((L : ℝ) ^ layer k Ω c) ^ (d + 2) ≤ X := by rw [← pow_mul, mul_comm]; exact h2
     calc W ≤ Real.sqrt (m₀ ^ 2 * X) :=
