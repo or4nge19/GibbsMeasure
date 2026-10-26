@@ -411,4 +411,217 @@ theorem exists_plaquette_boxLinks (hp : Set.InjOn p B) (hn : 0 < n) (μ : Fin (n
 
 end Plaquettes
 
+/-! ### Slabs of a box -/
+
+section Slab
+
+variable (B s) in
+/-- **The box fields of the slab `lo, …, lo + ℓ`** at depth `D`. -/
+def boxSlabFields (μ : Fin (n + 1)) (lo : ℤ) (ℓ D : ℕ) : Set (BoxSpinor B s ×ₗ Fin 2) :=
+  {q | lo ≤ (ofLex q).1.1.1.1 μ ∧ (ofLex q).1.1.1.1 μ ≤ lo + ℓ ∧
+    IsInnerIn B D (ofLex q).1.1.1.1}
+
+variable (B) in
+/-- **The box links of the slab `lo, …, lo + ℓ`** at depth `D`: the links based at depth `D` in
+the planes of the slab, except the temporal links leaving its top plane. -/
+def boxSlabLinks (μ : Fin (n + 1)) (lo : ℤ) (ℓ D : ℕ) :
+    Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1) :=
+  {b | lo ≤ b.site μ ∧ b.site μ ≤ lo + ℓ ∧ (b.site μ = lo + ℓ → (linkEquiv.symm b).2 ≠ μ) ∧
+    IsInnerIn B D b.site}
+
+omit [Fintype s] [DecidableEq s] in
+theorem boxSlabLinks_mono {μ : Fin (n + 1)} {lo : ℤ} {ℓ D D' : ℕ} (h : D' ≤ D) :
+    boxSlabLinks B μ lo ℓ D ⊆ boxSlabLinks B μ lo ℓ D' :=
+  fun _ hb ↦ ⟨hb.1, hb.2.1, hb.2.2.1, hb.2.2.2.mono h⟩
+
+omit [Fintype s] [DecidableEq s] in
+theorem boxLinks_mono {Λ Λ' : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)}
+    (h : Λ ⊆ Λ') : BoxLinks n r Λ ≤ BoxLinks n r Λ' :=
+  fun _ hf ↦ linkPolynomialsOn_mono _ r h hf
+
+/-- **Relaxing the coefficient links** of a box integrand to a larger set of links. -/
+theorem exists_boxFields_of_subset {Λ Λ' : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)}
+    (h : Λ ⊆ Λ') {Q : Set (BoxSpinor B s ×ₗ Fin 2)}
+    {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
+    (hy : y ∈ boxFields B s Λ Q) :
+    ∃ y' ∈ boxFields B s Λ' Q, mapRingHom (BoxLinks n r Λ').subtype y' =
+      mapRingHom (BoxLinks n r Λ).subtype y := by
+  have hc : (BoxLinks n r Λ').subtype.comp (Subring.inclusion (boxLinks_mono (r := r) h)) =
+      (BoxLinks n r Λ).subtype :=
+    RingHom.ext fun x ↦ Subring.coe_inclusion (boxLinks_mono (r := r) h) x
+  exact ⟨mapRingHom (Subring.inclusion (boxLinks_mono (r := r) h)) y,
+    mapRingHom_mem_adjoin _ hy, (mapRingHom_mapRingHom _ _ y).trans
+      (congrArg (fun σ ↦ mapRingHom σ y) hc)⟩
+
+variable [LinearOrder (BoxSpinor B s)] {M} {τ₀} {γ w ρ}
+
+/-- **The upward maps of the thick layer of the lowest plane of a slab in the box**, on every
+torus at once ([LP1, §8.3], step 1 of the lowest-plane elimination): a box integrand of the slab
+`lo, …, lo + ℓ + 1` at depth `d + 4n + 5` whose coefficient links contain those of the plane `lo`
+at depth `D ≤ d + 1` has a box integrand of the slab `lo + 1, …, lo + ℓ + 1` at depth `d + 1`
+with the same coefficient links and the same functional on every torus. -/
+theorem exists_boxEquiv_planeUp
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (μ : Fin (n + 1)) (lo : ℤ) (ℓ : ℕ)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)) (D : ℕ)
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, b.site μ = lo →
+      IsInnerIn B D b.site → b ∈ Λ) (d : ℕ) (hD : D ≤ d + 1)
+    {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
+    (hy : y ∈ boxFields B s Λ (boxSlabFields B s μ lo (ℓ + 1) (d + 4 * n + 5))) :
+    ∃ y' ∈ boxFields B s Λ (boxSlabFields B s μ (lo + 1) ℓ (d + 1)),
+      BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+        (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  have hP := two_le_boxPeriod (B := B) μ lo (ℓ + 1)
+  have hN : 3 ≤ (2 * n + 2) * boxPeriod B μ lo (ℓ + 1) := by nlinarith
+  have hnw : ∀ x ∈ B, ∀ i : ℤ, lo ≤ i → i ≤ lo + (ℓ + 1 : ℕ) →
+      boxLayerHeight n ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)) μ x =
+        (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) → x μ = i := by
+    intro x hx i hi hi' he
+    rw [boxLayerHeight_apply] at he
+    exact eq_of_layerHeight_eq (by
+      rw [abs_sub_comm]
+      exact abs_sub_lt_boxPeriod μ lo (ℓ + 1) hx hi hi') he
+  have hW : (((2 * n + 2) * lo : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) ∈
+      {w | ∃ i : ℤ, lo ≤ i ∧ i ≤ lo + (ℓ + 1 : ℕ) ∧
+        w = (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)))} :=
+    ⟨lo, le_rfl, by omega, rfl⟩
+  have hW' : (((2 * n + 2) * lo : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) +
+      ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) ∈
+      {w | ∃ i : ℤ, lo ≤ i ∧ i ≤ lo + (ℓ + 1 : ℕ) ∧
+        w = (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)))} :=
+    ⟨lo + 1, by omega, by omega, by push_cast; ring⟩
+  have hy' : y ∈ boxFields B s Λ {q | boxLayerHeight n ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)) μ
+      (ofLex q).1.1.1.1 ∈ {w | ∃ i : ℤ, lo ≤ i ∧ i ≤ lo + (ℓ + 1 : ℕ) ∧
+        w = (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)))} ∧
+      IsInnerIn B (d + 2 * (2 * n + 2) + 1) (ofLex q).1.1.1.1} :=
+    boxFields_mono (fun q hq ↦ by exact ⟨⟨_, hq.1, hq.2.1, boxLayerHeight_apply _ μ _⟩,
+      hq.2.2.mono (by omega)⟩) hy
+  refine (exists_boxEquiv_thinLayers_up M τ₀ hγ hw hρ hN _ μ (boxLayerHeight_apply _ μ)
+    (natCast_ne_zero_of_two_le hP) _ _ hW hW' Λ D (fun b hb hb' ↦ hΛ b
+      (hnw _ hb'.mem lo le_rfl (by omega) hb) hb') (2 * n + 2) d hD hy').elim fun y' hy'' ↦
+    ⟨y', boxFields_mono (fun q hq ↦ ?_) hy''.1, hy''.2⟩
+  obtain ⟨⟨i, hi, hi', he⟩, hthin, hin⟩ := hq
+  have hxi := hnw _ hin.mem i hi hi' he
+  have hne : (ofLex q).1.1.1.1 μ ≠ lo := fun h ↦ by
+    have := hthin (by rw [boxLayerHeight_apply, h])
+    have := (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2)).isLt
+    omega
+  exact ⟨by omega, by push_cast at hi' ⊢; omega, hin⟩
+
+/-- **The first `k` downward thin-layer maps of the plane `h` in the box**, on every torus at
+once: a box integrand over the planes `W ∋ h, h - 1` at depth `d + 2k + 1` has a box integrand
+over `W` whose fields in the plane `h` lie in the thin layers `< 2n + 2 - k`, at depth `d + 1`,
+with the same functional on every torus. -/
+theorem exists_boxEquiv_thinLayers_down
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) {N : ℕ} (hN : 3 ≤ N) (H : (Fin (n + 1) → ℤ) →+ ZMod N) (μ : Fin (n + 1))
+    (hH : ∀ v, H v = (((2 * n + 2) * v μ : ℤ) : ZMod N))
+    (hN' : ((2 * n + 2 : ℕ) : ZMod N) ≠ 0) (W : Set (ZMod N)) (h : ZMod N) (hW : h ∈ W)
+    (hW' : h - ((2 * n + 2 : ℕ) : ZMod N) ∈ W)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)) (D : ℕ)
+    (hΛ : ∀ x ν, H x = h → ν ≠ μ → IsInnerIn B D x → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, H x = h - ((2 * n + 2 : ℕ) : ZMod N) → IsInnerIn B D x → linkEquiv (x, μ) ∈ Λ)
+    (k : ℕ) : k ≤ 2 * n + 2 → ∀ (d : ℕ), D ≤ d + 1 →
+      ∀ {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)},
+      y ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+        IsInnerIn B (d + 2 * k + 1) (ofLex q).1.1.1.1} →
+      ∃ y' ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+          (H (ofLex q).1.1.1.1 = h →
+            (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) + k < 2 * n + 2) ∧
+          IsInnerIn B (d + 1) (ofLex q).1.1.1.1},
+        BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+          (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  induction k with
+  | zero =>
+    intro _ d _ y hy
+    refine ⟨y, boxFields_mono (fun q hq ↦ ?_) hy, BoxEquiv.refl γ w ρ M τ₀ _⟩
+    refine ⟨hq.1, fun _ ↦ ?_, hq.2.mono (by omega)⟩
+    have := (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2)).isLt
+    omega
+  | succ k ih =>
+    intro hk d hD y hy
+    have hy' : y ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+        IsInnerIn B (d + 2 + 2 * k + 1) (ofLex q).1.1.1.1} :=
+      boxFields_mono (fun q hq ↦ by exact ⟨hq.1, hq.2.mono (by omega)⟩) hy
+    refine (ih (by omega) (d + 2) (by omega) hy').elim fun y₁ hy₁ ↦ ?_
+    have hy₁' : y₁ ∈ boxFields B s Λ {q | H (ofLex q).1.1.1.1 ∈ W ∧
+        (H (ofLex q).1.1.1.1 = h →
+          (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) < (2 * n + 1 - k) + 1) ∧
+        IsInnerIn B (d + 3) (ofLex q).1.1.1.1} :=
+      boxFields_mono (fun q hq ↦ by
+        exact ⟨hq.1, fun h' ↦ by have := hq.2.1 h'; omega, hq.2.2.mono (by omega)⟩) hy₁.1
+    have key := exists_boxEquiv_thinLayer_down M τ₀ hγ hw hρ hN H μ hH hN' W h hW hW' Λ d
+      (fun x ν hx hν hx' ↦ hΛ x ν hx hν (hx'.mono hD))
+      (fun x hx hx' ↦ hΛ' x hx (hx'.mono hD)) (2 * n + 1 - k) hy₁'
+    exact key.elim fun y₂ hy₂ ↦ ⟨y₂, boxFields_mono (fun q hq ↦ by
+      exact ⟨hq.1, fun h' ↦ by have := hq.2.1 h'; omega, hq.2.2⟩) hy₂.1,
+        BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2⟩
+
+/-- **The downward maps of the thick layer of the highest plane of a slab in the box**, on every
+torus at once ([LP1, §8.3], step 1 of the highest-plane elimination): a box integrand of the slab
+`lo, …, lo + ℓ + 1` at depth `d + 4n + 5` whose coefficient links contain the spatial links of the
+plane `lo + ℓ + 1` and the temporal links entering it at depth `D ≤ d + 1` has a box integrand of
+the slab `lo, …, lo + ℓ` at depth `d + 1` with the same coefficient links and the same functional
+on every torus. -/
+theorem exists_boxEquiv_planeDown
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (μ : Fin (n + 1)) (lo : ℤ) (ℓ : ℕ)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)) (D : ℕ)
+    (hΛ : ∀ x ν, x μ = lo + (ℓ + 1 : ℕ) → ν ≠ μ → IsInnerIn B D x → linkEquiv (x, ν) ∈ Λ)
+    (hΛ' : ∀ x, x μ = lo + ℓ → IsInnerIn B D x → linkEquiv (x, μ) ∈ Λ) (d : ℕ) (hD : D ≤ d + 1)
+    {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
+    (hy : y ∈ boxFields B s Λ (boxSlabFields B s μ lo (ℓ + 1) (d + 4 * n + 5))) :
+    ∃ y' ∈ boxFields B s Λ (boxSlabFields B s μ lo ℓ (d + 1)),
+      BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+        (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  have hP := two_le_boxPeriod (B := B) μ lo (ℓ + 1)
+  have hN : 3 ≤ (2 * n + 2) * boxPeriod B μ lo (ℓ + 1) := by nlinarith
+  have hnw : ∀ x ∈ B, ∀ i : ℤ, lo ≤ i → i ≤ lo + (ℓ + 1 : ℕ) →
+      boxLayerHeight n ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)) μ x =
+        (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) → x μ = i := by
+    intro x hx i hi hi' he
+    rw [boxLayerHeight_apply] at he
+    exact eq_of_layerHeight_eq (by
+      rw [abs_sub_comm]
+      exact abs_sub_lt_boxPeriod μ lo (ℓ + 1) hx hi hi') he
+  have hW : (((2 * n + 2) * (lo + (ℓ + 1 : ℕ)) : ℤ) :
+      ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) ∈
+      {w | ∃ i : ℤ, lo ≤ i ∧ i ≤ lo + (ℓ + 1 : ℕ) ∧
+        w = (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)))} :=
+    ⟨lo + (ℓ + 1 : ℕ), by omega, le_rfl, rfl⟩
+  have hW' : (((2 * n + 2) * (lo + (ℓ + 1 : ℕ)) : ℤ) :
+      ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) -
+      ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) ∈
+      {w | ∃ i : ℤ, lo ≤ i ∧ i ≤ lo + (ℓ + 1 : ℕ) ∧
+        w = (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)))} :=
+    ⟨lo + ℓ, by omega, by omega, by push_cast; ring⟩
+  have hy' : y ∈ boxFields B s Λ {q | boxLayerHeight n ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)) μ
+      (ofLex q).1.1.1.1 ∈ {w | ∃ i : ℤ, lo ≤ i ∧ i ≤ lo + (ℓ + 1 : ℕ) ∧
+        w = (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)))} ∧
+      IsInnerIn B (d + 2 * (2 * n + 2) + 1) (ofLex q).1.1.1.1} :=
+    boxFields_mono (fun q hq ↦ by exact ⟨⟨_, hq.1, hq.2.1, boxLayerHeight_apply _ μ _⟩,
+      hq.2.2.mono (by omega)⟩) hy
+  have hΛ₂ : ∀ x, boxLayerHeight n ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1)) μ x =
+      (((2 * n + 2) * (lo + (ℓ + 1 : ℕ)) : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) -
+        ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * boxPeriod B μ lo (ℓ + 1))) →
+      IsInnerIn B D x → linkEquiv (x, μ) ∈ Λ := by
+    intro x hx hx'
+    refine hΛ' x (hnw _ hx'.mem (lo + ℓ) (by omega) (by omega) ?_) hx'
+    rw [hx]
+    push_cast
+    ring
+  refine (exists_boxEquiv_thinLayers_down hγ hw hρ hN _ μ (boxLayerHeight_apply _ μ)
+    (natCast_ne_zero_of_two_le hP) _ _ hW hW' Λ D (fun x ν hx hν hx' ↦ hΛ x ν
+      (hnw _ hx'.mem _ (by omega) le_rfl (by rw [hx])) hν hx')
+    hΛ₂ (2 * n + 2) le_rfl d hD hy').elim fun y' hy'' ↦
+    ⟨y', boxFields_mono (fun q hq ↦ ?_) hy''.1, hy''.2⟩
+  obtain ⟨⟨i, hi, hi', he⟩, hthin, hin⟩ := hq
+  have hxi := hnw _ hin.mem i hi hi' he
+  have hne : (ofLex q).1.1.1.1 μ ≠ lo + (ℓ + 1 : ℕ) := fun h ↦ by
+    have := hthin (by rw [boxLayerHeight_apply, h])
+    omega
+  exact ⟨by omega, by push_cast at hi' hne ⊢; omega, hin⟩
+
+end Slab
+
 end AbelianGauge
