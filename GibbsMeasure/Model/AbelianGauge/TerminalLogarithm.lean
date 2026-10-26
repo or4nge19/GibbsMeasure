@@ -34,8 +34,10 @@ one. On a ball (a polydisc of the probe parameters in the sup norm) this file gi
 The one-cell free logarithm `ℓ₀ = 𝔓 + g⁰` and its twisted counterpart `g^θ` are the
 determinant activities (`Model/AbelianGauge/Renormalization/DeterminantFlow`) and the trace of the
 matrix logarithm (`Matrix.exp_tsum_trace_log_inv_mul`); the size of `|g^θ - g⁰|` is the twist
-suppression of RRM1 (interacting-twist-suppression), and that of `|f - 1|` the crude Gaussian
-bound (`ExteriorAlgebra.norm_inv_det_mul_berezin_exp_gaussianForm_mul_exp_sub_one_le`).
+suppression of RRM1 (interacting-twist-suppression)
+(`Complex.norm_sub_le_of_two_pi_polystrip_three`), and that of `|f - 1|` the crude Gaussian
+bound (`ExteriorAlgebra.WeightedEven.norm_berezin_exp_gaussianForm_mul_exp_div_det_sub_one_le`,
+and at the terminal scale `AffineSignedPerm.exists_constant_contour_terminal_interaction_bounds`).
 
 ## References
 
