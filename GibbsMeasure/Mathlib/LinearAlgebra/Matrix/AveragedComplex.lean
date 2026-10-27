@@ -50,7 +50,9 @@ For an averaged complex:
   (`IsAveragedComplex.eq_landauMinimizer_iff_forall`); with `ran Aᵀ = (ker A)ᗮ`
   (`Matrix.exists_transpose_mulVec_eq_iff`), if `Q'` also has independent rows this is
   `Q x = b`, `Dᵀ D x ∈ ran Qᵀ`, `Gᵀ G Gᵀ x ∈ ran Q'ᵀ`
-  (`IsAveragedComplex.eq_landauMinimizer_iff_euler`).
+  (`IsAveragedComplex.eq_landauMinimizer_iff_euler`); with zero multiplier, a field in the Landau
+  gauge with `Dᵀ D x = 0` is `H (Q x)`
+  (`IsAveragedComplex.eq_landauMinimizer_of_transpose_mulVec_eq_zero`).
 
 Composition and the block step, for a second averaged complex `(Du, Gu, P, P')` on the coarse
 side with `Q G = Gu Q'`, `Q` closed-preserving and `Q'` onto:
@@ -480,6 +482,15 @@ theorem eq_landauMinimizer_iff_euler [Fintype ζ] (hQ' : Injective Q'.vecMul) (b
     simp only [e]
   rw [hD, hG]
   exact h.eq_landauMinimizer_iff_forall b x
+
+/-- **Zero multiplier**: a field in the Landau gauge annihilated by `Dᵀ D` is the minimiser of
+its own averages, `x = H (Q x)`. -/
+theorem eq_landauMinimizer_of_transpose_mulVec_eq_zero {x : β → ℝ}
+    (hD : Dᵀ *ᵥ (D *ᵥ x) = 0)
+    (hL : ∀ χ, Q' *ᵥ χ = 0 → (Gᵀ *ᵥ x) ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ χ)) = 0) :
+    x = landauMinimizer D G Q Q' *ᵥ (Q *ᵥ x) := by
+  refine (h.eq_landauMinimizer_iff_forall _ x).2 ⟨rfl, fun y _ ↦ ?_, hL⟩
+  rw [dotProduct_mulVec, ← mulVec_transpose, hD, zero_dotProduct]
 
 end IsAveragedComplex
 
