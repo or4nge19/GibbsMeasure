@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Hodge
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Pullback
+public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -269,26 +270,19 @@ variable (m : Fin 3 → ℕ)
 /-- The steps of the torus `∏ᵢ ℤ/mᵢ`. -/
 abbrev torusStep (ν : Fin 3) : ∀ i, ZMod (m i) := cubicProjHom m (Pi.single ν 1)
 
-/-- The lift of a torus site to the fundamental domain `∏ᵢ [0, mᵢ)`. -/
-def torusLift (t : ∀ i, ZMod (m i)) : ProbeLattice := fun i ↦ ((t i).val : ℤ)
-
 /-- The displacement `(mᵢ zᵢ)ᵢ` of a period. -/
 def periodVec (z : ProbeLattice) : ProbeLattice := fun i ↦ m i * z i
 
 variable {m}
 
 theorem cubicProjHom_torusLift [∀ i, NeZero (m i)] (t : ∀ i, ZMod (m i)) :
-    cubicProjHom m (torusLift m t) = t := by
+    cubicProjHom m (ZMod.torusLift t) = t := by
   funext i
-  simp [torusLift]
+  simp
 
 theorem torusLift_cubicProjHom [∀ i, NeZero (m i)] (x : ProbeLattice) :
-    ∃ z, x = torusLift m (cubicProjHom m x) + periodVec m z := by
-  refine ⟨fun i ↦ x i / m i, ?_⟩
-  funext i
-  simp only [Pi.add_apply, torusLift, cubicProjHom_apply, periodVec, ZMod.val_intCast]
-  have := Int.mul_ediv_add_emod (x i) (m i)
-  linarith
+    ∃ z, x = ZMod.torusLift (cubicProjHom m x) + periodVec m z :=
+  ⟨fun i ↦ x i / m i, ZMod.eq_torusLift_add_mul x⟩
 
 /-- A cochain on `ℤ³` invariant under the periods `(mᵢ zᵢ)` of the torus. -/
 def IsPeriodicCochain {R : Type*} {k : ℕ} (u : CubicalCell ProbeLattice (Fin 3) k → R) : Prop :=
@@ -296,7 +290,7 @@ def IsPeriodicCochain {R : Type*} {k : ℕ} (u : CubicalCell ProbeLattice (Fin 3
 
 /-- The cochain on the torus of a periodic cochain on `ℤ³`. -/
 def descend {R : Type*} {k : ℕ} (u : CubicalCell ProbeLattice (Fin 3) k → R) :
-    CubicalCell (∀ i, ZMod (m i)) (Fin 3) k → R := fun c ↦ u ⟨torusLift m c.site, c.dirs⟩
+    CubicalCell (∀ i, ZMod (m i)) (Fin 3) k → R := fun c ↦ u ⟨ZMod.torusLift c.site, c.dirs⟩
 
 theorem descend_apply_cubicProjHom [∀ i, NeZero (m i)] {R : Type*} {k : ℕ}
     {u : CubicalCell ProbeLattice (Fin 3) k → R} (hu : IsPeriodicCochain (m := m) u)
@@ -333,7 +327,7 @@ theorem coboundary_descend [∀ i, NeZero (m i)] {R : Type*} [CommRing R] {k : �
     funext fun c ↦ descend_apply_cubicProjHom hu c.site c.dirs
   rw [hu'] at h
   funext c
-  have := congrFun h ⟨torusLift m c.site, c.dirs⟩
+  have := congrFun h ⟨ZMod.torusLift c.site, c.dirs⟩
   simp only [cubicProjHom_torusLift] at this
   exact this.symm
 
