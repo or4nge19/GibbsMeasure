@@ -94,6 +94,28 @@ theorem inv_mulVec_apply_eq_add_add_dotProduct {A G : Matrix ι ι ℝ} (hA : Is
     ← mulVec_mulVec (M := G⁻¹ - A) (N := G)]
   rfl
 
+/-- **A derivative of the inverse through a comparison operator**: for invertible real `A`, `G`,
+`Y = G⁻¹ - A` and any `D`,
+`(D A⁻¹ f)(i) = (D G f)(i) + (D G Y G f)(i) + ⟨(D G Y)(i, ·), A⁻¹ (Y G f)⟩`. -/
+theorem mul_inv_mulVec_apply_eq_add_add_dotProduct {κ : Type*} {A G : Matrix ι ι ℝ}
+    (hA : IsUnit A.det) (hG : IsUnit G.det) (D : Matrix κ ι ℝ) (f : ι → ℝ) (i : κ) :
+    ((D * A⁻¹) *ᵥ f) i = ((D * G) *ᵥ f) i + ((D * G) *ᵥ ((G⁻¹ - A) *ᵥ (G *ᵥ f))) i +
+      (fun l ↦ (D * G * (G⁻¹ - A)) i l) ⬝ᵥ (A⁻¹ *ᵥ ((G⁻¹ - A) *ᵥ (G *ᵥ f))) := by
+  have e : G * (G⁻¹ - A) * A⁻¹ * (G⁻¹ - A) * G =
+      G * (G⁻¹ - A) * A⁻¹ * ((G⁻¹ - A) * G) := by
+    simp only [Matrix.mul_assoc]
+  have hL : ((D * A⁻¹) *ᵥ f) i = ((D * G + D * G * (G⁻¹ - A) * G +
+      D * G * (G⁻¹ - A) * A⁻¹ * ((G⁻¹ - A) * G)) *ᵥ f) i := by
+    conv_lhs => rw [inv_eq_add_add_mul_inv_mul hA hG]
+    rw [e]
+    simp only [Matrix.mul_add, Matrix.mul_assoc]
+  rw [hL, add_mulVec, add_mulVec, Pi.add_apply, Pi.add_apply,
+    ← mulVec_mulVec (M := D * G * (G⁻¹ - A)) (N := G), ← mulVec_mulVec (M := D * G) (N := G⁻¹ - A),
+    ← mulVec_mulVec (M := D * G * (G⁻¹ - A) * A⁻¹),
+    ← mulVec_mulVec (M := D * G * (G⁻¹ - A)) (N := A⁻¹),
+    ← mulVec_mulVec (M := G⁻¹ - A) (N := G)]
+  rfl
+
 omit [DecidableEq ι] in
 /-- **Bounds through a partition**: if `G` maps every `f` supported on one fibre `π⁻¹ z'` with
 `|f| ≤ m` to `|G f| ≤ E(·, z') m`, then `|(G h)(i)| ≤ ∑_z E(i, z) H(z)` whenever

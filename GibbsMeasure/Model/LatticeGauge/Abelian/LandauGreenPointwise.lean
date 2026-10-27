@@ -31,7 +31,16 @@ Proposition 1.2, (1.127), uniformly in `k`.
 `G Y G f` and `Y G f` decay from the block `z'` and the rows of `G Y` decay with amplitude
 `ℓ^{-d}` (`abs_mulVec_le_of_coarse`, `abs_mulVec_le_of_block_of_coarse`, through
 `Matrix.abs_mulVec_le_sum_of_fibre`); the last pairing is the weighted `L²` estimate
-`exists_abs_dotProduct_inv_lineLandauForm_mulVec_le` with the weight `-(ε / ℓ) d(·, l)`.
+`exists_abs_dotProduct_inv_lineLandauForm_mulVec_le` with the weight `-(ε / ℓ) d(·, l)`
+(`sum_sq_exp_mul_abs_div_le_of_row`, `sum_sq_exp_mul_abs_div_le_of_coarse`).
+
+The proof runs for any `D 𝒜⁻¹` whose comparison `D linkDiag G′` has the block form of order `p`
+(`exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block`, with
+`Matrix.mul_inv_mulVec_apply_eq_add_add_dotProduct`): `D = 1`, `p = 2` gives the bound above, and
+the componentwise difference `D = linkDiag N_ν` (`linkDiag_diffMatrix_mulVec_apply`), `p = 1`,
+with the difference bound of `G′` (`exists_abs_inv_meanForm_mulVec_sub_le_of_block`), gives the
+second bound of (3.42), `|(𝒜⁻¹ f)(l + e_ν) - (𝒜⁻¹ f)(l)| ≤ B ℓ e^{-δ d(⌊l⌋, z')} m`
+(`exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block`).
 -/
 
 @[expose] public section
@@ -180,6 +189,139 @@ theorem abs_mulVec_le_of_block_of_coarse {G : Matrix (LatticeLink (ι → ZMod (
         exact sum_exp_mul_exp_le hδ _ _
     _ = _ := by ring
 
+/-- **The weighted norm of a row decaying at the block scale**: if
+`|r(j)| ≤ C n^{p-2-d} e^{-δ₂ d(⌊j⌋, ⌊l⌋)}` and `w = -(ε₁ / n) d(·, l)` with `ε₁ ≤ δ₂ / 2`, then
+`∑_j (e^{-w(j)} |r(j)|)² / (γ n⁻²) ≤ e^{2 ε₁ d} C² d T(δ₂) γ⁻¹ n^{2p-2-d}`. -/
+theorem sum_sq_exp_mul_abs_div_le_of_row {γ ε₁ δ₂ C : ℝ} (hγ : 0 < γ) (hε₁ : 0 < ε₁)
+    (hδ₂ : 0 < δ₂) (hεδ : ε₁ ≤ δ₂ / 2) (hC : 0 ≤ C) (p : ℕ)
+    (l : LatticeLink (ι → ZMod (n * N)) ι) (r w : LatticeLink (ι → ZMod (n * N)) ι → ℝ)
+    (hw : ∀ j, w j = -(ε₁ / n * torusDist j.site l.site))
+    (hr : ∀ j, |r j| ≤ C * (n : ℝ) ^ p / ((n : ℝ) ^ 2 * (n : ℝ) ^ Fintype.card ι) *
+      Real.exp (-(δ₂ * torusDist (linkBlock n N j) (linkBlock n N l)))) :
+    ∑ j, (Real.exp (-w j) * |r j|) ^ 2 / (γ / (n : ℝ) ^ 2) ≤
+      Real.exp (2 * (ε₁ * Fintype.card ι)) * C ^ 2 * Fintype.card ι *
+        (2 / (1 - Real.exp (-δ₂))) ^ Fintype.card ι / γ *
+        (n : ℝ) ^ (2 * p) / ((n : ℝ) ^ 2 * (n : ℝ) ^ Fintype.card ι) := by
+  set d : ℝ := (Fintype.card ι : ℝ)
+  have hd : 0 ≤ d := Nat.cast_nonneg _
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  set T₃ := (2 / (1 - Real.exp (-δ₂))) ^ Fintype.card ι
+  have hT₃ : 0 ≤ T₃ := (torusExpSum_pos _ hδ₂).le
+  have hterm : ∀ j, (Real.exp (-w j) * |r j|) ^ 2 / (γ / (n : ℝ) ^ 2) ≤
+      (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C ^ 2 * (n : ℝ) ^ (2 * p) /
+        ((n : ℝ) ^ 4 * (n : ℝ) ^ (2 * Fintype.card ι))) *
+        Real.exp (-(δ₂ * torusDist (linkBlock n N j) (linkBlock n N l))) := by
+    intro j
+    have hw' : Real.exp (-w j) ≤ Real.exp (ε₁ * d) *
+        Real.exp (ε₁ * torusDist (linkBlock n N j) (linkBlock n N l)) := by
+      rw [hw j, neg_neg]
+      exact exp_div_mul_torusDist_le (n := n) (N := N) j.site l.site hε₁.le
+    have hprod : Real.exp (-w j) * |r j| ≤ Real.exp (ε₁ * d) *
+        (C * (n : ℝ) ^ p / ((n : ℝ) ^ 2 * (n : ℝ) ^ Fintype.card ι)) *
+        Real.exp (-(δ₂ / 2 * torusDist (linkBlock n N j) (linkBlock n N l))) := by
+      calc Real.exp (-w j) * |r j|
+          ≤ (Real.exp (ε₁ * d) * Real.exp (ε₁ * torusDist (linkBlock n N j) (linkBlock n N l))) *
+            (C * (n : ℝ) ^ p / ((n : ℝ) ^ 2 * (n : ℝ) ^ Fintype.card ι) *
+              Real.exp (-(δ₂ * torusDist (linkBlock n N j) (linkBlock n N l)))) :=
+            mul_le_mul hw' (hr j) (abs_nonneg _) (by positivity)
+        _ = Real.exp (ε₁ * d) * (C * (n : ℝ) ^ p / ((n : ℝ) ^ 2 * (n : ℝ) ^ Fintype.card ι)) *
+            Real.exp ((ε₁ - δ₂) * torusDist (linkBlock n N j) (linkBlock n N l)) := by
+            rw [mul_mul_mul_comm, ← Real.exp_add]
+            ring_nf
+        _ ≤ _ := by
+            gcongr
+            nlinarith [torusDist_nonneg' (linkBlock n N j) (linkBlock n N l)]
+    have hsq := pow_le_pow_left₀ (by positivity) hprod 2
+    rw [div_le_iff₀ (by positivity)]
+    refine hsq.trans (le_of_eq ?_)
+    simp only [mul_pow, div_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, ← pow_mul]
+    field_simp
+    ring_nf
+  calc ∑ j, (Real.exp (-w j) * |r j|) ^ 2 / (γ / (n : ℝ) ^ 2)
+      ≤ ∑ j, (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C ^ 2 * (n : ℝ) ^ (2 * p) /
+          ((n : ℝ) ^ 4 * (n : ℝ) ^ (2 * Fintype.card ι))) *
+          Real.exp (-(δ₂ * torusDist (linkBlock n N j) (linkBlock n N l))) :=
+        sum_le_sum fun j _ ↦ hterm j
+    _ = (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C ^ 2 * (n : ℝ) ^ (2 * p) /
+          ((n : ℝ) ^ 4 * (n : ℝ) ^ (2 * Fintype.card ι))) *
+          ((d * (n : ℝ) ^ Fintype.card ι) * ∑ z, Real.exp (-(δ₂ * torusDist z
+            (linkBlock n N l)))) := by
+        rw [← mul_sum, ← sum_comp_linkBlock (n := n)
+          (fun z ↦ Real.exp (-(δ₂ * torusDist z (linkBlock n N l))))]
+    _ ≤ (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C ^ 2 * (n : ℝ) ^ (2 * p) /
+          ((n : ℝ) ^ 4 * (n : ℝ) ^ (2 * Fintype.card ι))) *
+          ((d * (n : ℝ) ^ Fintype.card ι) * T₃) := by
+        gcongr
+        refine le_trans (le_of_eq (sum_congr rfl fun z _ ↦ by rw [torusDist_comm]))
+          (sum_exp_neg_mul_torusDist_le _ hδ₂)
+    _ = _ := by
+        field_simp
+        ring
+
+/-- **The weighted norm of a vector decaying from a block**: if
+`|h(j)| ≤ C₂ m e^{-δ₂ d(⌊j⌋, z')}` and `w = -(ε₁ / n) d(·, l)` with `ε₁ ≤ δ₂`, then
+`∑_j (e^{w(j)} |h(j)|)² / (γ n⁻²) ≤ e^{2 ε₁ d} C₂² d T(ε₁) γ⁻¹ n^{2+d} m² e^{-ε₁ d(⌊l⌋, z')}`. -/
+theorem sum_sq_exp_mul_abs_div_le_of_coarse {γ ε₁ δ₂ C₂ m : ℝ} (hγ : 0 < γ) (hε₁ : 0 < ε₁)
+    (hεδ : ε₁ ≤ δ₂) (hC₂ : 0 ≤ C₂) (hm : 0 ≤ m) (l : LatticeLink (ι → ZMod (n * N)) ι)
+    (z' : ι → ZMod N) (h w : LatticeLink (ι → ZMod (n * N)) ι → ℝ)
+    (hw : ∀ j, w j = -(ε₁ / n * torusDist j.site l.site))
+    (hh : ∀ j, |h j| ≤ C₂ * m * Real.exp (-(δ₂ * torusDist (linkBlock n N j) z'))) :
+    ∑ j, (Real.exp (w j) * |h j|) ^ 2 / (γ / (n : ℝ) ^ 2) ≤
+      Real.exp (2 * (ε₁ * Fintype.card ι)) * C₂ ^ 2 * Fintype.card ι *
+        (2 / (1 - Real.exp (-(2 * ε₁ / 2)))) ^ Fintype.card ι / γ *
+        (n : ℝ) ^ 2 * (n : ℝ) ^ Fintype.card ι * m ^ 2 *
+        Real.exp (-(ε₁ * torusDist (linkBlock n N l) z')) := by
+  set d : ℝ := (Fintype.card ι : ℝ)
+  have hd : 0 ≤ d := Nat.cast_nonneg _
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  set T₄ := (2 / (1 - Real.exp (-(2 * ε₁ / 2)))) ^ Fintype.card ι
+  have hT₄ : 0 ≤ T₄ := (torusExpSum_pos _ (by positivity)).le
+  have hterm : ∀ j, (Real.exp (w j) * |h j|) ^ 2 / (γ / (n : ℝ) ^ 2) ≤
+      (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
+        (Real.exp (-(2 * ε₁ * torusDist (linkBlock n N l) (linkBlock n N j))) *
+          Real.exp (-(2 * ε₁ * torusDist (linkBlock n N j) z'))) := by
+    intro j
+    have hw' : Real.exp (w j) ≤ Real.exp (ε₁ * d) *
+        Real.exp (-(ε₁ * torusDist (linkBlock n N j) (linkBlock n N l))) := by
+      rw [hw j]
+      exact exp_neg_div_mul_torusDist_le (n := n) (N := N) j.site l.site hε₁.le
+    have hδε : Real.exp (-(δ₂ * torusDist (linkBlock n N j) z')) ≤
+        Real.exp (-(ε₁ * torusDist (linkBlock n N j) z')) :=
+      Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hεδ (torusDist_nonneg' _ _)))
+    have hprod : Real.exp (w j) * |h j| ≤ Real.exp (ε₁ * d) * (C₂ * m) *
+        (Real.exp (-(ε₁ * torusDist (linkBlock n N l) (linkBlock n N j))) *
+          Real.exp (-(ε₁ * torusDist (linkBlock n N j) z'))) := by
+      rw [torusDist_comm (linkBlock n N l)]
+      calc Real.exp (w j) * |h j|
+          ≤ (Real.exp (ε₁ * d) *
+              Real.exp (-(ε₁ * torusDist (linkBlock n N j) (linkBlock n N l)))) *
+            (C₂ * m * Real.exp (-(ε₁ * torusDist (linkBlock n N j) z'))) :=
+            mul_le_mul hw' ((hh j).trans (by gcongr)) (abs_nonneg _) (by positivity)
+        _ = _ := by ring
+    have hsq := pow_le_pow_left₀ (by positivity) hprod 2
+    rw [div_le_iff₀ (by positivity)]
+    refine hsq.trans (le_of_eq ?_)
+    simp only [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
+    field_simp
+  calc ∑ j, (Real.exp (w j) * |h j|) ^ 2 / (γ / (n : ℝ) ^ 2)
+      ≤ ∑ j, (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
+          (Real.exp (-(2 * ε₁ * torusDist (linkBlock n N l) (linkBlock n N j))) *
+            Real.exp (-(2 * ε₁ * torusDist (linkBlock n N j) z'))) :=
+        sum_le_sum fun j _ ↦ hterm j
+    _ = (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
+          ((d * (n : ℝ) ^ Fintype.card ι) * ∑ z, Real.exp (-(2 * ε₁ * torusDist
+            (linkBlock n N l) z)) * Real.exp (-(2 * ε₁ * torusDist z z'))) := by
+        rw [← mul_sum, ← sum_comp_linkBlock (n := n)
+          (fun z ↦ Real.exp (-(2 * ε₁ * torusDist (linkBlock n N l) z)) *
+            Real.exp (-(2 * ε₁ * torusDist z z')))]
+    _ ≤ (n : ℝ) ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
+          ((d * (n : ℝ) ^ Fintype.card ι) * (T₄ *
+            Real.exp (-(2 * ε₁ / 2 * torusDist (linkBlock n N l) z')))) := by
+        gcongr
+        exact sum_exp_mul_exp_le (by positivity) _ _
+    _ = _ := by
+        field_simp
+
 end Coarse
 
 /-! ### The componentwise block-mean Green function -/
@@ -223,18 +365,27 @@ theorem sqrt_mul_sqrt_le_of_le {P Q p q s : ℝ} (hP : P ≤ p) (hQ : Q ≤ q) (
     _ = s := Real.sqrt_sq hs
 
 variable (ι) in
-/-- **The Landau propagator of block means has the block form** (CMP 99 (1985), (3.42), first
-bound, on `1`-forms at `U = 1`; CMP 95 (1.127), uniformly in the level): for odd `L ≥ 3` and
-`a > 0` there are `B`, `δ > 0` such that for every `k`, `N`, every `f` supported on the links based
-in the block `z'` with `|f| ≤ m` and every link `l`,
-`|(𝒜⁻¹ f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m`, `ℓ = L^k`. -/
-theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
-    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z' : ι → ZMod N)
-      (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
+/-- **A derivative of the Landau propagator of block means has the block form of its comparison
+operator**: if `D linkDiag G′` maps `g` supported on the links based in the block `z` with
+`|g| ≤ m'` to `|D linkDiag G′ g| ≤ B_D ℓ^p e^{-δ_D d(⌊·⌋, z)} m'`, then
+`|(D 𝒜⁻¹ f)(l)| ≤ B ℓ^p e^{-δ d(⌊l⌋, z')} m` for `f` supported on the block `z'` with `|f| ≤ m`,
+with `B`, `δ` depending on `d`, `L`, `a`, `p`, `B_D`, `δ_D` only. With `D = 1`, `p = 2` this is the
+first bound of CMP 99 (3.42) on `1`-forms at `U = 1`; with `D` a difference, `p = 1`, the
+second. -/
+theorem exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
+    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) (p : ℕ) {BD δD : ℝ} (hBD : 0 ≤ BD)
+    (hδD : 0 < δD) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
+      (D : Matrix (LatticeLink (ι → ZMod (L ^ k * N)) ι) (LatticeLink (ι → ZMod (L ^ k * N)) ι) ℝ),
+      (∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
+        (∀ j, g j ≠ 0 → linkBlock (L ^ k) N j = z) → (∀ j, |g j| ≤ m') →
+        ∀ i, |((D * linkDiag ι (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹) *ᵥ g) i| ≤
+          BD * ((L : ℝ) ^ k) ^ p * Real.exp (-(δD * torusDist (linkBlock (L ^ k) N i) z)) *
+            m') →
+      ∀ (z' : ι → ZMod N) (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
-      ∀ l, |((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) l| ≤
-        B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
+      ∀ l, |((D * (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) l| ≤
+        B * ((L : ℝ) ^ k) ^ p * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
   classical
   obtain ⟨B₁, δ₁, hB₁, hδ₁, hG⟩ := exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block ι hL hLo ha
   obtain ⟨CY, δY, hCY, hδY, hY⟩ :=
@@ -242,8 +393,8 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
   obtain ⟨γ, ε, hγ, hε, hD⟩ := exists_abs_dotProduct_inv_lineLandauForm_mulVec_le ι hL hLo ha
   set d : ℝ := (Fintype.card ι : ℝ)
   have hd : 0 ≤ d := Nat.cast_nonneg _
-  set δ₀ := min δ₁ δY
-  have hδ₀ : 0 < δ₀ := lt_min hδ₁ hδY
+  set δ₀ := min (min δ₁ δY) δD
+  have hδ₀ : 0 < δ₀ := lt_min (lt_min hδ₁ hδY) hδD
   set δ₂ := δ₀ / 2
   have hδ₂ : 0 < δ₂ := half_pos hδ₀
   set ε₁ := min ε (δ₂ / 2)
@@ -258,13 +409,13 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
   have hT₄ : 0 ≤ T₄ := (torusExpSum_pos _ (by positivity)).le
   set CY' := CY * Real.exp (δY * d)
   set C₂ := CY' * B₁ * d * T₀
-  set C₄ := B₁ * CY' * T₀
+  set C₄ := BD * CY' * T₀
   set Cg := Real.exp (2 * (ε₁ * d)) * C₄ ^ 2 * d * T₃ / γ
   set Cf := Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * d * T₄ / γ
-  set δf := min (min δ₁ (δ₂ / 2)) (ε₁ / 2)
-  have hδf : 0 < δf := lt_min (lt_min hδ₁ (half_pos hδ₂)) (half_pos hε₁)
-  refine ⟨B₁ + B₁ * C₂ * T₂ + 2 * Real.sqrt (Cg * Cf), δf, by positivity, hδf,
-    fun k N _ z' f m hf hm l ↦ ?_⟩
+  set δf := min (min δD (δ₂ / 2)) (ε₁ / 2)
+  have hδf : 0 < δf := lt_min (lt_min hδD (half_pos hδ₂)) (half_pos hε₁)
+  refine ⟨BD + BD * C₂ * T₂ + 2 * Real.sqrt (Cg * Cf), δf, by positivity, hδf,
+    fun k N _ D hDG z' f m hf hm l ↦ ?_⟩
   -- the scale
   set ℓ : ℝ := (L : ℝ) ^ k
   have hℓ : 0 < ℓ := by positivity
@@ -295,7 +446,15 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
         m' := fun z g m' hg hg' i ↦ by
     have hm' : 0 ≤ m' := (abs_nonneg _).trans (hg' i)
     exact (hG k N z g m' hg hg' i).trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (hexp _ (torusDist_nonneg' _ _) (min_le_left δ₁ δY))
+      (mul_le_mul_of_nonneg_left (hexp _ (torusDist_nonneg' _ _)
+        ((min_le_left (min δ₁ δY) δD).trans (min_le_left δ₁ δY))) (by positivity)) hm')
+  have hDGb : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
+      (∀ j, g j ≠ 0 → linkBlock (L ^ k) N j = z) → (∀ j, |g j| ≤ m') →
+      ∀ i, |((D * G) *ᵥ g) i| ≤ (BD * ℓ ^ p) *
+        Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N i) z)) * m' := fun z g m' hg hg' i ↦ by
+    have hm' : 0 ≤ m' := (abs_nonneg _).trans (hg' i)
+    exact (hDG z g m' hg hg' i).trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (hexp _ (torusDist_nonneg' _ _) (min_le_right _ _))
         (by positivity)) hm')
   -- the entries of `Y`, coarse
   have hYc : ∀ j j', |Y j j'| ≤ CY' / (ℓ ^ 2 * ℓ ^ Fintype.card ι) *
@@ -306,8 +465,8 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
     rw [hcast] at h2
     have h3 : Real.exp (-(δY * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N j'))) ≤
         Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N j'))) :=
-      Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_right _ _)
-        (torusDist_nonneg' _ _)))
+      Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right
+        ((min_le_left _ _).trans (min_le_right _ _)) (torusDist_nonneg' _ _)))
     calc CY / (ℓ ^ 2 * ℓ ^ Fintype.card ι) * Real.exp (-(δY / ℓ * torusDist j.site j'.site))
         ≤ CY / (ℓ ^ 2 * ℓ ^ Fintype.card ι) * (Real.exp (δY * d) *
             Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N j')))) := by
@@ -329,32 +488,32 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
     simp only [C₂, T₀, δ₂, d]
     field_simp
   -- the second term
-  have hGYGf : |(G *ᵥ (Y *ᵥ (G *ᵥ f))) l| ≤
-      B₁ * C₂ * T₂ * ℓ ^ 2 * m * Real.exp (-(δ₂ / 2 * torusDist (linkBlock (L ^ k) N l) z')) := by
-    have hGb' : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
+  have hGYGf : |((D * G) *ᵥ (Y *ᵥ (G *ᵥ f))) l| ≤
+      BD * C₂ * T₂ * ℓ ^ p * m * Real.exp (-(δ₂ / 2 * torusDist (linkBlock (L ^ k) N l) z')) := by
+    have hDGb' : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
         (∀ j, g j ≠ 0 → linkBlock (L ^ k) N j = z) → (∀ j, |g j| ≤ m') →
-        ∀ i, |(G *ᵥ g) i| ≤ (B₁ * ℓ ^ 2) *
+        ∀ i, |((D * G) *ᵥ g) i| ≤ (BD * ℓ ^ p) *
           Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N i) z)) * m' :=
       fun z g m' hg hg' i ↦ by
         have hm' : 0 ≤ m' := (abs_nonneg _).trans (hg' i)
-        exact (hGb z g m' hg hg' i).trans (mul_le_mul_of_nonneg_right
+        exact (hDGb z g m' hg hg' i).trans (mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left (hexp _ (torusDist_nonneg' _ _) (half_le_self hδ₀.le))
             (by positivity)) hm')
-    have h := abs_mulVec_le_of_block_of_coarse hδ₂ (by positivity) (by positivity) hGb' z' _
+    have h := abs_mulVec_le_of_block_of_coarse hδ₂ (by positivity) (by positivity) hDGb' z' _
       hYGf l
     refine h.trans (le_of_eq ?_)
     simp only [T₂]
     ring
-  -- the rows of `G Y`
-  have hrow : ∀ j, |(G * Y) l j| ≤
-      C₄ / ℓ ^ Fintype.card ι * Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N l)
+  -- the rows of `D G Y`
+  have hrow : ∀ j, |(D * G * Y) l j| ≤
+      C₄ * ℓ ^ p / (ℓ ^ 2 * ℓ ^ Fintype.card ι) * Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N l)
         (linkBlock (L ^ k) N j))) := fun j ↦ by
-    have hcol : (G * Y) l j = (G *ᵥ fun j' ↦ Y j' j) l := by
+    have hcol : (D * G * Y) l j = ((D * G) *ᵥ fun j' ↦ Y j' j) l := by
       rw [mul_apply, mulVec, dotProduct]
     have hYcol : ∀ j', |Y j' j| ≤ CY' / (ℓ ^ 2 * ℓ ^ Fintype.card ι) *
         Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N j') (linkBlock (L ^ k) N j))) :=
       fun j' ↦ hYc j' j
-    have h := abs_mulVec_le_of_block_of_coarse hδ₀ (by positivity) (by positivity) hGb
+    have h := abs_mulVec_le_of_block_of_coarse hδ₀ (by positivity) (by positivity) hDGb
       (linkBlock (L ^ k) N j) _ hYcol l
     rw [hcol]
     refine h.trans (le_of_eq ?_)
@@ -378,149 +537,54 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
           gcongr
           · exact min_le_left _ _
     _ = _ := rfl
-  have hthird := hD k N w hw (Y *ᵥ (G *ᵥ f)) (fun j ↦ (G * Y) l j)
+  have hthird := hD k N w hw (Y *ᵥ (G *ᵥ f)) (fun j ↦ (D * G * Y) l j)
   -- the `g`-norm
-  have hgnorm : ∑ j, (Real.exp (-w j) * |(G * Y) l j|) ^ 2 / (γ / ℓ ^ 2) ≤
-      Cg * ℓ ^ 2 / ℓ ^ Fintype.card ι := by
-    have hterm : ∀ j, (Real.exp (-w j) * |(G * Y) l j|) ^ 2 / (γ / ℓ ^ 2) ≤
-        ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₄ ^ 2 / ℓ ^ (2 * Fintype.card ι)) *
-          Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l))) := by
-      intro j
-      have he := exp_div_mul_torusDist_le (n := L ^ k) (N := N) j.site l.site hε₁.le
-      rw [hcast] at he
-      have hw' : Real.exp (-w j) ≤ Real.exp (ε₁ * d) *
-          Real.exp (ε₁ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l)) := by
-        simp only [w, neg_neg]
-        exact he
-      have hr := hrow j
-      rw [torusDist_comm (linkBlock (L ^ k) N l)] at hr
-      have hprod : Real.exp (-w j) * |(G * Y) l j| ≤ Real.exp (ε₁ * d) * (C₄ / ℓ ^ Fintype.card ι) *
-          Real.exp (-(δ₂ / 2 * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l))) := by
-        calc Real.exp (-w j) * |(G * Y) l j|
-            ≤ (Real.exp (ε₁ * d) *
-                Real.exp (ε₁ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l))) *
-              (C₄ / ℓ ^ Fintype.card ι * Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N j)
-                (linkBlock (L ^ k) N l)))) :=
-              mul_le_mul hw' hr (abs_nonneg _) (by positivity)
-          _ = Real.exp (ε₁ * d) * (C₄ / ℓ ^ Fintype.card ι) *
-              Real.exp ((ε₁ - δ₂) * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l)) := by
-              rw [mul_mul_mul_comm, ← Real.exp_add]
-              ring_nf
-          _ ≤ _ := by
-              gcongr
-              have : ε₁ ≤ δ₂ / 2 := min_le_right _ _
-              nlinarith [torusDist_nonneg' (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l)]
-      have hsq : (Real.exp (-w j) * |(G * Y) l j|) ^ 2 ≤ (Real.exp (ε₁ * d) *
-          (C₄ / ℓ ^ Fintype.card ι) * Real.exp (-(δ₂ / 2 * torusDist (linkBlock (L ^ k) N j)
-            (linkBlock (L ^ k) N l)))) ^ 2 :=
-        pow_le_pow_left₀ (by positivity) hprod 2
-      rw [div_le_iff₀ (by positivity)]
-      refine hsq.trans (le_of_eq ?_)
-      simp only [mul_pow, div_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, ← pow_mul]
-      field_simp
-      ring_nf
-    calc ∑ j, (Real.exp (-w j) * |(G * Y) l j|) ^ 2 / (γ / ℓ ^ 2)
-        ≤ ∑ j, ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₄ ^ 2 / ℓ ^ (2 * Fintype.card ι)) *
-            Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l))) :=
-          sum_le_sum fun j _ ↦ hterm j
-      _ = ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₄ ^ 2 / ℓ ^ (2 * Fintype.card ι)) *
-            ((d * ℓ ^ Fintype.card ι) * ∑ z, Real.exp (-(δ₂ * torusDist z
-              (linkBlock (L ^ k) N l)))) := by
-          rw [← mul_sum, ← hcast, ← sum_comp_linkBlock (n := L ^ k)
-            (fun z ↦ Real.exp (-(δ₂ * torusDist z (linkBlock (L ^ k) N l))))]
-      _ ≤ ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₄ ^ 2 / ℓ ^ (2 * Fintype.card ι)) *
-            ((d * ℓ ^ Fintype.card ι) * T₃) := by
-          gcongr
-          refine le_trans (le_of_eq (sum_congr rfl fun z _ ↦ by rw [torusDist_comm]))
-            (sum_exp_neg_mul_torusDist_le _ hδ₂)
-      _ = Cg * ℓ ^ 2 / ℓ ^ Fintype.card ι := by
-          simp only [Cg]
-          rw [pow_mul]
-          field_simp
-          ring
+  have hgnorm : ∑ j, (Real.exp (-w j) * |(D * G * Y) l j|) ^ 2 / (γ / ℓ ^ 2) ≤
+      Cg * ℓ ^ (2 * p) / (ℓ ^ 2 * ℓ ^ Fintype.card ι) := by
+    have h := sum_sq_exp_mul_abs_div_le_of_row (n := L ^ k) (N := N) hγ hε₁ hδ₂
+      (min_le_right _ _) (by positivity : 0 ≤ C₄) p l (fun j ↦ (D * G * Y) l j) w
+      (fun j ↦ by simp only [w, hcast])
+      (fun j ↦ by rw [hcast, torusDist_comm (linkBlock (L ^ k) N j)]; exact hrow j)
+    rw [hcast] at h
+    exact h
   -- the `f`-norm
   have hfnorm : ∑ j, (Real.exp (w j) * |(Y *ᵥ (G *ᵥ f)) j|) ^ 2 / (γ / ℓ ^ 2) ≤
       Cf * ℓ ^ 2 * ℓ ^ Fintype.card ι * m ^ 2 *
         Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N l) z')) := by
-    have hterm : ∀ j, (Real.exp (w j) * |(Y *ᵥ (G *ᵥ f)) j|) ^ 2 / (γ / ℓ ^ 2) ≤
-        ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
-          (Real.exp (-(2 * ε₁ * torusDist (linkBlock (L ^ k) N l) (linkBlock (L ^ k) N j))) *
-            Real.exp (-(2 * ε₁ * torusDist (linkBlock (L ^ k) N j) z'))) := by
-      intro j
-      have he := exp_neg_div_mul_torusDist_le (n := L ^ k) (N := N) j.site l.site hε₁.le
-      rw [hcast] at he
-      have hw' : Real.exp (w j) ≤ Real.exp (ε₁ * d) *
-          Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l))) := he
-      have hv := hYGf j
-      have hδε : Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N j) z')) ≤
-          Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N j) z')) := by
-        refine Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right ?_
-          (torusDist_nonneg' _ _)))
-        exact (min_le_right _ _).trans (half_le_self hδ₂.le)
-      have hprod : Real.exp (w j) * |(Y *ᵥ (G *ᵥ f)) j| ≤ Real.exp (ε₁ * d) * (C₂ * m) *
-          (Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N l) (linkBlock (L ^ k) N j))) *
-            Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N j) z'))) := by
-        rw [torusDist_comm (linkBlock (L ^ k) N l)]
-        calc Real.exp (w j) * |(Y *ᵥ (G *ᵥ f)) j|
-            ≤ (Real.exp (ε₁ * d) *
-                Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N j) (linkBlock (L ^ k) N l)))) *
-              (C₂ * m * Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N j) z'))) :=
-              mul_le_mul hw' (hv.trans (by gcongr)) (abs_nonneg _) (by positivity)
-          _ = _ := by ring
-      have hsq := pow_le_pow_left₀ (by positivity) hprod 2
-      rw [div_le_iff₀ (by positivity)]
-      refine hsq.trans (le_of_eq ?_)
-      simp only [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
-      field_simp
-    calc ∑ j, (Real.exp (w j) * |(Y *ᵥ (G *ᵥ f)) j|) ^ 2 / (γ / ℓ ^ 2)
-        ≤ ∑ j, ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
-            (Real.exp (-(2 * ε₁ * torusDist (linkBlock (L ^ k) N l) (linkBlock (L ^ k) N j))) *
-              Real.exp (-(2 * ε₁ * torusDist (linkBlock (L ^ k) N j) z'))) :=
-          sum_le_sum fun j _ ↦ hterm j
-      _ = ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
-            ((d * ℓ ^ Fintype.card ι) * ∑ z, Real.exp (-(2 * ε₁ * torusDist
-              (linkBlock (L ^ k) N l) z)) * Real.exp (-(2 * ε₁ * torusDist z z'))) := by
-          rw [← mul_sum, ← hcast, ← sum_comp_linkBlock (n := L ^ k)
-            (fun z ↦ Real.exp (-(2 * ε₁ * torusDist (linkBlock (L ^ k) N l) z)) *
-              Real.exp (-(2 * ε₁ * torusDist z z')))]
-      _ ≤ ℓ ^ 2 / γ * (Real.exp (2 * (ε₁ * d)) * C₂ ^ 2 * m ^ 2) *
-            ((d * ℓ ^ Fintype.card ι) * (T₄ *
-              Real.exp (-(2 * ε₁ / 2 * torusDist (linkBlock (L ^ k) N l) z')))) := by
-          gcongr
-          exact sum_exp_mul_exp_le (by positivity) _ _
-      _ = Cf * ℓ ^ 2 * ℓ ^ Fintype.card ι * m ^ 2 *
-            Real.exp (-(ε₁ * torusDist (linkBlock (L ^ k) N l) z')) := by
-          simp only [Cf]
-          field_simp
+    have h := sum_sq_exp_mul_abs_div_le_of_coarse (n := L ^ k) (N := N) hγ hε₁
+      ((min_le_right _ _).trans (half_le_self hδ₂.le)) (by positivity : 0 ≤ C₂) hm0 l z'
+      (Y *ᵥ (G *ᵥ f)) w (fun j ↦ by simp only [w, hcast]) hYGf
+    rw [hcast] at h
+    exact h
   -- the product of the norms
   set D₀ := torusDist (linkBlock (L ^ k) N l) z'
   have hD₀ : 0 ≤ D₀ := torusDist_nonneg' _ _
-  have hprod : Real.sqrt (∑ j, (Real.exp (-w j) * |(G * Y) l j|) ^ 2 / (γ / ℓ ^ 2)) *
+  have hprod : Real.sqrt (∑ j, (Real.exp (-w j) * |(D * G * Y) l j|) ^ 2 / (γ / ℓ ^ 2)) *
       Real.sqrt (∑ j, (Real.exp (w j) * |(Y *ᵥ (G *ᵥ f)) j|) ^ 2 / (γ / ℓ ^ 2)) ≤
-      Real.sqrt (Cg * Cf) * ℓ ^ 2 * m * Real.exp (-(ε₁ / 2 * D₀)) := by
+      Real.sqrt (Cg * Cf) * ℓ ^ p * m * Real.exp (-(ε₁ / 2 * D₀)) := by
     refine sqrt_mul_sqrt_le_of_le hgnorm hfnorm (by positivity) (by positivity) (le_of_eq ?_)
     rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
     field_simp
     ring_nf
   -- assembly
-  rw [Matrix.inv_mulVec_apply_eq_add_add_dotProduct h𝒜 hGdet f l]
-  have hthird' : |(fun j ↦ (G * Y) l j) ⬝ᵥ (𝒜⁻¹ *ᵥ (Y *ᵥ (G *ᵥ f)))| ≤
-      2 * (Real.sqrt (Cg * Cf) * ℓ ^ 2 * m * Real.exp (-(ε₁ / 2 * D₀))) :=
+  rw [Matrix.mul_inv_mulVec_apply_eq_add_add_dotProduct h𝒜 hGdet D f l]
+  have hthird' : |(fun j ↦ (D * G * Y) l j) ⬝ᵥ (𝒜⁻¹ *ᵥ (Y *ᵥ (G *ᵥ f)))| ≤
+      2 * (Real.sqrt (Cg * Cf) * ℓ ^ p * m * Real.exp (-(ε₁ / 2 * D₀))) :=
     hthird.trans (mul_le_mul_of_nonneg_left hprod (by norm_num))
   have hmono : ∀ r, δf ≤ r → Real.exp (-(r * D₀)) ≤ Real.exp (-(δf * D₀)) := fun r hr ↦
     Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hr hD₀))
-  have h1 : δf ≤ δ₁ := (min_le_left _ _).trans (min_le_left _ _)
+  have h1 : δf ≤ δD := (min_le_left _ _).trans (min_le_left _ _)
   have h2 : δf ≤ δ₂ / 2 := (min_le_left _ _).trans (min_le_right _ _)
   have h3 : δf ≤ ε₁ / 2 := min_le_right _ _
-  have hfirst := hG k N z' f m hf hm l
+  have hfirst := hDG z' f m hf hm l
   rw [hYG]
-  calc |(G *ᵥ f) l + (G *ᵥ (Y *ᵥ (G *ᵥ f))) l +
-        (fun j ↦ (G * Y) l j) ⬝ᵥ (𝒜⁻¹ *ᵥ (Y *ᵥ (G *ᵥ f)))|
-      ≤ |(G *ᵥ f) l| + |(G *ᵥ (Y *ᵥ (G *ᵥ f))) l| +
-          |(fun j ↦ (G * Y) l j) ⬝ᵥ (𝒜⁻¹ *ᵥ (Y *ᵥ (G *ᵥ f)))| := abs_add_three _ _ _
-    _ ≤ B₁ * ℓ ^ 2 * Real.exp (-(δf * D₀)) * m +
-          B₁ * C₂ * T₂ * ℓ ^ 2 * m * Real.exp (-(δf * D₀)) +
-          2 * (Real.sqrt (Cg * Cf) * ℓ ^ 2 * m * Real.exp (-(δf * D₀))) := by
+  calc |((D * G) *ᵥ f) l + ((D * G) *ᵥ (Y *ᵥ (G *ᵥ f))) l +
+        (fun j ↦ (D * G * Y) l j) ⬝ᵥ (𝒜⁻¹ *ᵥ (Y *ᵥ (G *ᵥ f)))|
+      ≤ |((D * G) *ᵥ f) l| + |((D * G) *ᵥ (Y *ᵥ (G *ᵥ f))) l| +
+          |(fun j ↦ (D * G * Y) l j) ⬝ᵥ (𝒜⁻¹ *ᵥ (Y *ᵥ (G *ᵥ f)))| := abs_add_three _ _ _
+    _ ≤ BD * ℓ ^ p * Real.exp (-(δf * D₀)) * m +
+          BD * C₂ * T₂ * ℓ ^ p * m * Real.exp (-(δf * D₀)) +
+          2 * (Real.sqrt (Cg * Cf) * ℓ ^ p * m * Real.exp (-(δf * D₀))) := by
         refine add_le_add (add_le_add (hfirst.trans ?_) (hGYGf.trans ?_)) (hthird'.trans ?_)
         · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hmono _ h1)
             (by positivity)) hm0
@@ -528,6 +592,80 @@ theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
         · exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hmono _ h3)
             (by positivity)) (by norm_num)
     _ = _ := by ring
+
+variable (ι) in
+/-- **The Landau propagator of block means has the block form** (CMP 99 (1985), (3.42), first
+bound, on `1`-forms at `U = 1`; CMP 95 (1.127), uniformly in the level): for odd `L ≥ 3` and
+`a > 0` there are `B`, `δ > 0` such that for every `k`, `N`, every `f` supported on the links based
+in the block `z'` with `|f| ≤ m` and every link `l`,
+`|(𝒜⁻¹ f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m`, `ℓ = L^k`. -/
+theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
+    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z' : ι → ZMod N)
+      (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
+      (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
+      ∀ l, |((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) l| ≤
+        B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, hG⟩ := exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ :=
+    exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha 2 hB₁ hδ₁
+  refine ⟨B, δ, hB, hδ, fun k N _ z' f m hf hm l ↦ ?_⟩
+  have h1 := h k N 1 (fun z g m' hg hg' i ↦ by
+    rw [Matrix.one_mul]
+    exact hG k N z g m' hg hg' i) z' f m hf hm l
+  rwa [Matrix.one_mul] at h1
+
+omit [LinearOrder ι] in
+/-- The componentwise difference in the direction `ν`:
+`(linkDiag N_ν u)(l) = u(l.site + e_ν, l.dir) - u(l)`. -/
+theorem linkDiag_diffMatrix_mulVec_apply [DecidableEq ι] {M : ℕ} [NeZero M] (ν : ι)
+    (u : LatticeLink (ι → ZMod M) ι → ℝ) (l : LatticeLink (ι → ZMod M) ι) :
+    (linkDiag ι (diffMatrix (X := ι → ZMod M) (Pi.single · 1) ν) *ᵥ u) l =
+      u ⟨l.site + Pi.single ν 1, l.dir⟩ - u l := by
+  rw [linkDiag_mulVec, diffMatrix_mulVec, gradient_apply]
+  rfl
+
+variable (ι) in
+/-- **The differences of the Landau propagator of block means have the block form** (CMP 99
+(1985), (3.42), second bound, on `1`-forms at `U = 1`, uniformly in the level): for `f` supported
+on the links based in the block `z'` with `|f| ≤ m`, every direction `ν` and link `l`,
+`|(𝒜⁻¹ f)(l + e_ν) - (𝒜⁻¹ f)(l)| ≤ B ℓ e^{-δ d(⌊l⌋, z')} m`, `ℓ = L^k`. -/
+theorem exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
+    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (ν : ι) (z' : ι → ZMod N)
+      (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
+      (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
+      ∀ l : LatticeLink (ι → ZMod (L ^ k * N)) ι,
+        |((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) ⟨l.site + Pi.single ν 1, l.dir⟩ -
+          ((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) l| ≤
+        B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
+  classical
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ :=
+    exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha 1 hB₁ hδ₁
+  refine ⟨B, δ, hB, hδ, fun k N _ ν z' f m hf hm l ↦ ?_⟩
+  set Dν := linkDiag ι (diffMatrix (X := ι → ZMod (L ^ k * N)) (Pi.single · 1) ν)
+  have hD : ∀ (M : Matrix (ι → ZMod (L ^ k * N)) (ι → ZMod (L ^ k * N)) ℝ)
+      (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (i : LatticeLink (ι → ZMod (L ^ k * N)) ι),
+      ((Dν * linkDiag ι M) *ᵥ g) i =
+        (M *ᵥ fun x ↦ g ⟨x, i.dir⟩) (i.site + Pi.single ν 1) -
+          (M *ᵥ fun x ↦ g ⟨x, i.dir⟩) i.site := fun M g i ↦ by
+    rw [linkDiag_mul, linkDiag_mulVec, ← mulVec_mulVec, diffMatrix_mulVec, gradient_apply]
+    rfl
+  have hDG : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
+      (∀ j, g j ≠ 0 → linkBlock (L ^ k) N j = z) → (∀ j, |g j| ≤ m') →
+      ∀ i, |((Dν * linkDiag ι (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹) *ᵥ g) i| ≤
+        B₁ * ((L : ℝ) ^ k) ^ 1 * Real.exp (-(δ₁ * torusDist (linkBlock (L ^ k) N i) z)) * m' :=
+    fun z g m' hg hg' i ↦ by
+      rw [hD, pow_one]
+      exact h₁ k N i.site ν z (fun x ↦ g ⟨x, i.dir⟩) m' (fun x hx ↦ hg _ hx) (fun x ↦ hg' _)
+  have h2 := h k N Dν hDG z' f m hf hm l
+  have hl : ((Dν * (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) l =
+      ((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) ⟨l.site + Pi.single ν 1, l.dir⟩ -
+        ((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) l := by
+    rw [← mulVec_mulVec, linkDiag_diffMatrix_mulVec_apply]
+  rw [hl, pow_one] at h2
+  exact h2
 
 end Pointwise
 

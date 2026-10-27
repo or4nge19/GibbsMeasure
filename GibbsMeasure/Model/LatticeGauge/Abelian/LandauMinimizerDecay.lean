@@ -37,9 +37,19 @@ Then `Q H = 1` (`mul_constrainedMinimizer_inv_lineLandauForm`), `Q 𝔊 = 0`
 These are the bounds of the operators `H` and `𝔊` of CMP 99 (3.126) and (3.153) at `U = 1` for
 one layer of blocks, in the units of the fine lattice.
 
-**Not here:** the derivative bounds (`|∇ H B|`, `|∇ 𝔊 f|`, the curl-aware norm), several layers
-(CMP 96 (1984), 223, Sect. A: local inverses on cubes of side `4M` meeting at most two layers),
-and `U ≠ 1`.
+**Differences** (the second bounds of (3.42), on links `l` and `l + e_ν`):
+`exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le`,
+`|H(l + e_ν, c) - H(l, c)| ≤ B ℓ^{-2} e^{-δ d(⌊l⌋, c)}`, and
+`exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_sub_le_of_block`,
+`|(𝔊 f)(l + e_ν) - (𝔊 f)(l)| ≤ B ℓ e^{-δ d(⌊l⌋, z')} m`, from the block form of the differences
+of `𝒜⁻¹` (`exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block`), the columns of the lines under a
+block operator (`abs_mul_transpose_torusLineAverage_apply_le_of_block`) and a coarse convolution
+(`abs_mul_apply_le_of_coarse`). The curl of a field,
+`(A(x + e_μ, ν) - A(x, ν)) - (A(x + e_ν, μ) - A(x, μ))`, is a difference of two such differences
+(the second component of the curl-aware norm `LatticeGauge.curlScaling`).
+
+**Not here:** several layers (CMP 96 (1984), 223, Sect. A: local inverses on cubes of side `4M`
+meeting at most two layers, (2.70)–(2.81)) and `U ≠ 1`.
 -/
 
 @[expose] public section
@@ -122,6 +132,41 @@ theorem sum_latticeLink_site (F : (ι → ZMod N) → ℝ) :
     ∑ c : LatticeLink (ι → ZMod N) ι, F c.site = Fintype.card ι * ∑ z, F z := by
   rw [sum_latticeLink_eq]
   simp only [sum_const, card_univ, nsmul_eq_mul]
+
+/-- **The average of a vector decaying from a block**: if `|u(l)| ≤ c e^{-δ d(⌊l⌋, z')}`, then
+`|(Q u)(c)| ≤ n c e^{δ (2d + 1)} e^{-δ d(c, z')}`. -/
+theorem abs_toMatrix'_mulVec_le_of_coarse {δ c : ℝ} (hδ : 0 < δ) (hc : 0 ≤ c) (z' : ι → ZMod N)
+    {u : LatticeLink (ι → ZMod (n * N)) ι → ℝ}
+    (hu : ∀ l, |u l| ≤ c * Real.exp (-(δ * torusDist (linkBlock n N l) z')))
+    (b : LatticeLink (ι → ZMod N) ι) :
+    |(LinearMap.toMatrix' (torusLineAverage (ι := ι) n N) *ᵥ u) b| ≤
+      n * (c * Real.exp (δ * (2 * Fintype.card ι + 1))) *
+        Real.exp (-(δ * torusDist b.site z')) := by
+  set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) n N)
+  have hterm : ∀ l, |Q b l * u l| ≤ Q b l * (c * Real.exp (δ * (2 * Fintype.card ι + 1)) *
+      Real.exp (-(δ * torusDist b.site z'))) := fun l ↦ by
+    by_cases h0 : Q b l = 0
+    · simp [h0]
+    rw [abs_mul, abs_of_nonneg (toMatrix'_torusLineAverage_apply_nonneg b l)]
+    refine mul_le_mul_of_nonneg_left ((hu l).trans ?_)
+      (toMatrix'_torusLineAverage_apply_nonneg b l)
+    have hd := torusDist_linkBlock_le_of_toMatrix'_torusLineAverage_apply_ne_zero h0
+    have htri : torusDist b.site z' ≤
+        torusDist (linkBlock n N l) b.site + torusDist (linkBlock n N l) z' := by
+      have := torusDist_triangle b.site (linkBlock n N l) z'
+      rwa [torusDist_comm b.site (linkBlock n N l)] at this
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ hc
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    nlinarith [mul_le_mul_of_nonneg_left htri hδ.le, mul_le_mul_of_nonneg_left hd hδ.le]
+  rw [mulVec, dotProduct]
+  calc |∑ l, Q b l * u l| ≤ ∑ l, |Q b l * u l| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ l, Q b l * (c * Real.exp (δ * (2 * Fintype.card ι + 1)) *
+          Real.exp (-(δ * torusDist b.site z'))) := sum_le_sum fun l _ ↦ hterm l
+    _ = _ := by
+        rw [← sum_mul, sum_toMatrix'_torusLineAverage_apply_row]
+        ring
 
 end LineRows
 
@@ -519,5 +564,259 @@ theorem exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_le
     _ = _ := by ring
 
 end Minimizer
+
+/-! ### Differences -/
+
+section Differences
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι]
+
+/-- **Columns of the lines under a block operator**: if `M` has the block form
+`|M g| ≤ B e^{-δ d(⌊·⌋, z)} m'`, then
+`|(M Qᵀ)(l, c)| ≤ B n^{1-d} e^{δ (2d + 1)} T(δ/2) e^{-(δ/2) d(⌊l⌋, c)}`. -/
+theorem abs_mul_transpose_torusLineAverage_apply_le_of_block {n N : ℕ} [NeZero n] [NeZero N]
+    {M : Matrix (LatticeLink (ι → ZMod (n * N)) ι) (LatticeLink (ι → ZMod (n * N)) ι) ℝ}
+    {B δ : ℝ} (hB : 0 ≤ B) (hδ : 0 < δ)
+    (hM : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (n * N)) ι → ℝ) (m' : ℝ),
+      (∀ j, g j ≠ 0 → linkBlock n N j = z) → (∀ j, |g j| ≤ m') →
+      ∀ i, |(M *ᵥ g) i| ≤ B * Real.exp (-(δ * torusDist (linkBlock n N i) z)) * m')
+    (l : LatticeLink (ι → ZMod (n * N)) ι) (c : LatticeLink (ι → ZMod N) ι) :
+    |(M * (LinearMap.toMatrix' (torusLineAverage (ι := ι) n N))ᵀ) l c| ≤
+      B * ((n : ℝ) / (n : ℝ) ^ Fintype.card ι * Real.exp (δ * (2 * Fintype.card ι + 1))) *
+        (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
+        Real.exp (-(δ / 2 * torusDist (linkBlock n N l) c.site)) := by
+  have hcol : (M * (LinearMap.toMatrix' (torusLineAverage (ι := ι) n N))ᵀ) l c =
+      (M *ᵥ fun l' ↦ LinearMap.toMatrix' (torusLineAverage (ι := ι) n N) c l') l := by
+    rw [mul_apply, mulVec, dotProduct]
+    rfl
+  rw [hcol]
+  exact abs_mulVec_le_of_block_of_coarse hδ hB (by positivity) hM c.site _
+    (fun l' ↦ abs_toMatrix'_torusLineAverage_apply_le_exp hδ.le c l') l
+
+/-- **A coarse convolution**: `|X(l, c')| ≤ A e^{-δ d(⌊l⌋, c')}` and
+`|Y(c', c)| ≤ A' e^{-δ d(c', c)}` give `|(X Y)(l, c)| ≤ A A' d T(δ/2) e^{-(δ/2) d(⌊l⌋, c)}`. -/
+theorem abs_mul_apply_le_of_coarse {n N : ℕ} [NeZero n] [NeZero N]
+    {X : Matrix (LatticeLink (ι → ZMod (n * N)) ι) (LatticeLink (ι → ZMod N) ι) ℝ}
+    {Y : Matrix (LatticeLink (ι → ZMod N) ι) (LatticeLink (ι → ZMod N) ι) ℝ} {A A' δ : ℝ}
+    (hA : 0 ≤ A) (hA' : 0 ≤ A') (hδ : 0 < δ) (l : LatticeLink (ι → ZMod (n * N)) ι)
+    (hX : ∀ c', |X l c'| ≤ A * Real.exp (-(δ * torusDist (linkBlock n N l) c'.site)))
+    (hY : ∀ c' c : LatticeLink (ι → ZMod N) ι, |Y c' c| ≤
+      A' * Real.exp (-(δ * torusDist c'.site c.site)))
+    (c : LatticeLink (ι → ZMod N) ι) :
+    |(X * Y) l c| ≤ A * A' * Fintype.card ι * (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
+      Real.exp (-(δ / 2 * torusDist (linkBlock n N l) c.site)) := by
+  rw [mul_apply]
+  calc |∑ c', X l c' * Y c' c| ≤ ∑ c', |X l c' * Y c' c| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ c' : LatticeLink (ι → ZMod N) ι, A * A' *
+          (Real.exp (-(δ * torusDist (linkBlock n N l) c'.site)) *
+            Real.exp (-(δ * torusDist c'.site c.site))) := by
+        refine sum_le_sum fun c' _ ↦ ?_
+        rw [abs_mul]
+        calc |X l c'| * |Y c' c| ≤ (A * Real.exp (-(δ * torusDist (linkBlock n N l) c'.site))) *
+              (A' * Real.exp (-(δ * torusDist c'.site c.site))) :=
+              mul_le_mul (hX c') (hY c' c) (abs_nonneg _) (by positivity)
+          _ = _ := by ring
+    _ = A * A' * (Fintype.card ι * ∑ z, Real.exp (-(δ * torusDist (linkBlock n N l) z)) *
+          Real.exp (-(δ * torusDist z c.site))) := by
+        rw [← mul_sum, sum_latticeLink_site (fun z ↦
+          Real.exp (-(δ * torusDist (linkBlock n N l) z)) * Real.exp (-(δ * torusDist z c.site)))]
+    _ ≤ A * A' * (Fintype.card ι * ((2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
+          Real.exp (-(δ / 2 * torusDist (linkBlock n N l) c.site)))) := by
+        gcongr
+        exact sum_exp_mul_exp_le hδ _ _
+    _ = _ := by ring
+
+variable (ι) in
+/-- **The differences of the Landau minimiser** (CMP 99 (3.126) at `U = 1`, one layer):
+`|H(l + e_ν, c) - H(l, c)| ≤ B ℓ^{-2} e^{-δ d(⌊l⌋, c)}`, uniformly in `k` and `N`. -/
+theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le [Nonempty ι] {L : ℕ}
+    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (ν : ι)
+      (l : LatticeLink (ι → ZMod (L ^ k * N)) ι) (c : LatticeLink (ι → ZMod N) ι),
+      |constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹
+          (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N))
+          ⟨l.site + Pi.single ν 1, l.dir⟩ c -
+        constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹
+          (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) l c| ≤
+        B / ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) c.site)) := by
+  classical
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block ι hL hLo ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauCoarse_apply_le ι hL hLo ha
+  set δ₀ := min (δ₁ / 2) δ₃
+  have hδ₀ : 0 < δ₀ := lt_min (half_pos hδ₁) hδ₃
+  set E := Real.exp (δ₁ * (2 * Fintype.card ι + 1))
+  set T₁ := (2 / (1 - Real.exp (-(δ₁ / 2)))) ^ Fintype.card ι
+  set T := (2 / (1 - Real.exp (-(δ₀ / 2)))) ^ Fintype.card ι
+  have hT₁ : 0 ≤ T₁ := (torusExpSum_pos _ (half_pos hδ₁)).le
+  have hT : 0 ≤ T := (torusExpSum_pos _ (half_pos hδ₀)).le
+  refine ⟨B₁ * E * T₁ * B₃ * Fintype.card ι * T, δ₀ / 2, by positivity, half_pos hδ₀,
+    fun k N _ ν l c ↦ ?_⟩
+  set ℓ : ℝ := (L : ℝ) ^ k
+  have hℓ : 0 < ℓ := by positivity
+  have hcast : ((L ^ k : ℕ) : ℝ) = ℓ := by push_cast; rfl
+  set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)
+  set A := (lineLandauForm ι (L ^ k) N a)⁻¹
+  set Dν := linkDiag ι (diffMatrix (X := ι → ZMod (L ^ k * N)) (Pi.single · 1) ν)
+  have hexp : ∀ {r r' : ℝ} (t : ℝ), 0 ≤ t → r' ≤ r → Real.exp (-(r * t)) ≤ Real.exp (-(r' * t)) :=
+    fun t ht h ↦ Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right h ht))
+  have hrow : ∀ (X : Matrix (LatticeLink (ι → ZMod (L ^ k * N)) ι) (LatticeLink (ι → ZMod N) ι) ℝ)
+      (c' : LatticeLink (ι → ZMod N) ι),
+      (Dν * X) l c' = X ⟨l.site + Pi.single ν 1, l.dir⟩ c' - X l c' := fun X c' ↦ by
+    have h := linkDiag_diffMatrix_mulVec_apply (M := L ^ k * N) ν (fun j ↦ X j c') l
+    rw [← h, mul_apply, mulVec, dotProduct]
+  -- the block form of `D_ν 𝒜⁻¹`
+  have hM : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
+      (∀ j, g j ≠ 0 → linkBlock (L ^ k) N j = z) → (∀ j, |g j| ≤ m') →
+      ∀ i, |((Dν * A) *ᵥ g) i| ≤ (B₁ * ℓ) * Real.exp (-(δ₁ * torusDist (linkBlock (L ^ k) N i) z)) *
+        m' := fun z g m' hg hg' i ↦ by
+    rw [← mulVec_mulVec, linkDiag_diffMatrix_mulVec_apply]
+    exact h₁ k N ν z g m' hg hg' i
+  have hX : ∀ c', |(Dν * A * Q.transpose) l c'| ≤ B₁ * E * T₁ / ℓ ^ Fintype.card ι * ℓ ^ 2 *
+      Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) c'.site)) := fun c' ↦ by
+    have h := abs_mul_transpose_torusLineAverage_apply_le_of_block (n := L ^ k) (N := N)
+      (M := Dν * A) (by positivity) hδ₁ hM l c'
+    rw [hcast] at h
+    refine h.trans ?_
+    calc B₁ * ℓ * (ℓ / ℓ ^ Fintype.card ι * E) * T₁ *
+          Real.exp (-(δ₁ / 2 * torusDist (linkBlock (L ^ k) N l) c'.site))
+        ≤ B₁ * ℓ * (ℓ / ℓ ^ Fintype.card ι * E) * T₁ *
+          Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) c'.site)) :=
+          mul_le_mul_of_nonneg_left (hexp _ (torusDist_nonneg' _ _) (min_le_left _ _))
+            (by positivity)
+      _ = _ := by ring
+  have hY : ∀ c' c'' : LatticeLink (ι → ZMod N) ι, |(Q * A * Q.transpose)⁻¹ c' c''| ≤
+      B₃ * ℓ ^ Fintype.card ι / ℓ ^ 4 * Real.exp (-(δ₀ * torusDist c'.site c''.site)) :=
+    fun c' c'' ↦ (h₃ k N c' c'').trans (mul_le_mul_of_nonneg_left
+      (hexp _ (torusDist_nonneg' _ _) (min_le_right _ _)) (by positivity))
+  have h := abs_mul_apply_le_of_coarse (n := L ^ k) (N := N) (by positivity) (by positivity) hδ₀ l
+    hX hY c
+  have he : (Dν * constrainedMinimizer A Q) l c =
+      ((Dν * A * Q.transpose) * (Q * A * Q.transpose)⁻¹) l c := by
+    rw [constrainedMinimizer]
+    simp only [Matrix.mul_assoc]
+  rw [hrow] at he
+  rw [he]
+  refine h.trans (le_of_eq ?_)
+  simp only [T, ℓ]
+  field_simp
+
+variable (ι) in
+/-- **The differences of the constrained Green function** (CMP 99 (3.153) at `U = 1`, one layer):
+`|(𝔊 f)(l + e_ν) - (𝔊 f)(l)| ≤ B ℓ e^{-δ d(⌊l⌋, z')} m` for `f` supported on the links based in
+the block `z'` with `|f| ≤ m`, `𝔊 = (1 - H Q) 𝒜⁻¹`, uniformly in `k` and `N`. -/
+theorem exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_sub_le_of_block
+    [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (ν : ι) (z' : ι → ZMod N)
+      (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
+      (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
+      ∀ l : LatticeLink (ι → ZMod (L ^ k * N)) ι,
+        |(((1 - constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹
+            (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) *
+              LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) *
+              (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) ⟨l.site + Pi.single ν 1, l.dir⟩ -
+          (((1 - constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹
+            (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) *
+              LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) *
+              (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) l| ≤
+        B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
+  classical
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block ι hL hLo ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨BH, δH, hBH, hδH, hH⟩ :=
+    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le ι hL hLo ha
+  set δ₀ := min δ₃ δH
+  have hδ₀ : 0 < δ₀ := lt_min hδ₃ hδH
+  set E := Real.exp (δ₀ * (2 * Fintype.card ι + 1))
+  set T := (2 / (1 - Real.exp (-(δ₀ / 2)))) ^ Fintype.card ι
+  have hT : 0 ≤ T := (torusExpSum_pos _ (half_pos hδ₀)).le
+  set δf := min δ₁ (δ₀ / 2)
+  refine ⟨B₁ + BH * B₃ * E * Fintype.card ι * T, δf, by positivity,
+    lt_min hδ₁ (half_pos hδ₀), fun k N _ ν z' f m hf hm l ↦ ?_⟩
+  set ℓ : ℝ := (L : ℝ) ^ k
+  have hℓ : 0 < ℓ := by positivity
+  have hcast : ((L ^ k : ℕ) : ℝ) = ℓ := by push_cast; rfl
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm l)
+  have hexp : ∀ {r r' : ℝ} (t : ℝ), 0 ≤ t → r' ≤ r → Real.exp (-(r * t)) ≤ Real.exp (-(r' * t)) :=
+    fun t ht h ↦ Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right h ht))
+  set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)
+  set A := (lineLandauForm ι (L ^ k) N a)⁻¹
+  set H := constrainedMinimizer A Q
+  set u := A *ᵥ f
+  have hu : ∀ l', |u l'| ≤ B₃ * ℓ ^ 2 * m *
+      Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l') z')) := fun l' ↦ by
+    refine (h₃ k N z' f m hf hm l').trans ?_
+    calc B₃ * ℓ ^ 2 * Real.exp (-(δ₃ * torusDist (linkBlock (L ^ k) N l') z')) * m
+        ≤ B₃ * ℓ ^ 2 * Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l') z')) * m :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+            (hexp _ (torusDist_nonneg' _ _) (min_le_left _ _)) (by positivity)) hm0
+      _ = _ := by ring
+  -- the coarse vector `Q 𝒜⁻¹ f`
+  have hQu : ∀ c, |(Q *ᵥ u) c| ≤ ℓ * (B₃ * ℓ ^ 2 * m * E) *
+      Real.exp (-(δ₀ * torusDist c.site z')) := fun c ↦ by
+    have h := abs_toMatrix'_mulVec_le_of_coarse (n := L ^ k) (N := N) hδ₀
+      (by positivity : 0 ≤ B₃ * ℓ ^ 2 * m) z' hu c
+    rw [hcast] at h
+    exact h
+  -- the differences of the minimiser on it
+  have hHQu : |(H *ᵥ (Q *ᵥ u)) ⟨l.site + Pi.single ν 1, l.dir⟩ - (H *ᵥ (Q *ᵥ u)) l| ≤
+      BH * B₃ * E * Fintype.card ι * T * ℓ * m *
+        Real.exp (-(δ₀ / 2 * torusDist (linkBlock (L ^ k) N l) z')) := by
+    have hsub : (H *ᵥ (Q *ᵥ u)) ⟨l.site + Pi.single ν 1, l.dir⟩ - (H *ᵥ (Q *ᵥ u)) l =
+        ∑ c, (H ⟨l.site + Pi.single ν 1, l.dir⟩ c - H l c) * (Q *ᵥ u) c := by
+      simp only [mulVec, dotProduct, ← sum_sub_distrib, sub_mul]
+    have hterm : ∀ c : LatticeLink (ι → ZMod N) ι,
+        |(H ⟨l.site + Pi.single ν 1, l.dir⟩ c - H l c) * (Q *ᵥ u) c| ≤
+        BH * B₃ * E * ℓ * m * (Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) c.site)) *
+          Real.exp (-(δ₀ * torusDist c.site z'))) := fun c ↦ by
+      rw [abs_mul]
+      calc |H ⟨l.site + Pi.single ν 1, l.dir⟩ c - H l c| * |(Q *ᵥ u) c|
+          ≤ (BH / ℓ ^ 2 * Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) c.site))) *
+            (ℓ * (B₃ * ℓ ^ 2 * m * E) * Real.exp (-(δ₀ * torusDist c.site z'))) := by
+            refine mul_le_mul ((hH k N ν l c).trans ?_) (hQu c) (abs_nonneg _) (by positivity)
+            exact mul_le_mul_of_nonneg_left (hexp _ (torusDist_nonneg' _ _) (min_le_right _ _))
+              (by positivity)
+        _ = _ := by field_simp
+    rw [hsub]
+    calc |∑ c, (H ⟨l.site + Pi.single ν 1, l.dir⟩ c - H l c) * (Q *ᵥ u) c|
+        ≤ ∑ c, |(H ⟨l.site + Pi.single ν 1, l.dir⟩ c - H l c) * (Q *ᵥ u) c| :=
+          abs_sum_le_sum_abs _ _
+      _ ≤ ∑ c : LatticeLink (ι → ZMod N) ι, BH * B₃ * E * ℓ * m *
+            (Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) c.site)) *
+              Real.exp (-(δ₀ * torusDist c.site z'))) := sum_le_sum fun c _ ↦ hterm c
+      _ = BH * B₃ * E * ℓ * m * (Fintype.card ι * ∑ z,
+            Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) z)) *
+              Real.exp (-(δ₀ * torusDist z z'))) := by
+          rw [← mul_sum, sum_latticeLink_site (fun z ↦
+            Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N l) z)) *
+              Real.exp (-(δ₀ * torusDist z z')))]
+      _ ≤ BH * B₃ * E * ℓ * m * (Fintype.card ι * (T *
+            Real.exp (-(δ₀ / 2 * torusDist (linkBlock (L ^ k) N l) z')))) := by
+          gcongr
+          exact sum_exp_mul_exp_le hδ₀ _ _
+      _ = _ := by ring
+  -- assembly
+  have hsplit : ∀ i, (((1 - H * Q) * A) *ᵥ f) i = u i - (H *ᵥ (Q *ᵥ u)) i := fun i ↦ by
+    simp only [u, Matrix.sub_mul, Matrix.one_mul, sub_mulVec, mulVec_mulVec, Matrix.mul_assoc,
+      Pi.sub_apply]
+  rw [hsplit, hsplit]
+  set D₀ := torusDist (linkBlock (L ^ k) N l) z'
+  have hD₀ : 0 ≤ D₀ := torusDist_nonneg' _ _
+  have hfirst := h₁ k N ν z' f m hf hm l
+  calc |u ⟨l.site + Pi.single ν 1, l.dir⟩ - (H *ᵥ (Q *ᵥ u)) ⟨l.site + Pi.single ν 1, l.dir⟩ -
+        (u l - (H *ᵥ (Q *ᵥ u)) l)|
+      = |(u ⟨l.site + Pi.single ν 1, l.dir⟩ - u l) -
+          ((H *ᵥ (Q *ᵥ u)) ⟨l.site + Pi.single ν 1, l.dir⟩ - (H *ᵥ (Q *ᵥ u)) l)| := by
+        ring_nf
+    _ ≤ |u ⟨l.site + Pi.single ν 1, l.dir⟩ - u l| +
+          |(H *ᵥ (Q *ᵥ u)) ⟨l.site + Pi.single ν 1, l.dir⟩ - (H *ᵥ (Q *ᵥ u)) l| := abs_sub _ _
+    _ ≤ B₁ * ℓ * Real.exp (-(δf * D₀)) * m +
+          BH * B₃ * E * Fintype.card ι * T * ℓ * m * Real.exp (-(δf * D₀)) := by
+        refine add_le_add (hfirst.trans ?_) (hHQu.trans ?_)
+        · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+            (hexp _ hD₀ (min_le_left _ _)) (by positivity)) hm0
+        · exact mul_le_mul_of_nonneg_left (hexp _ hD₀ (min_le_right _ _)) (by positivity)
+    _ = _ := by ring
+
+end Differences
 
 end LatticeGauge.Abelian
