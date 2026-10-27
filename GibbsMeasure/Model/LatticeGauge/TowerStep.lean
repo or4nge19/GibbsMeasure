@@ -26,8 +26,13 @@ and the **one-step linearised average** `q(W) = stepAverageDeriv L M W` its deri
   constraint of the Gaussian tower (`Matrix.towerConstraint`) at the actual background, as linear
   maps.
 * `coe_stepAverageDeriv_one`: **at the flat field `q(1)` is W94's linear block average**
-  `linearAverageC` (`BackgroundField`), whose tower is W94's `iterLinearAverageC` with the
-  nondegeneracy `eq_zero_of_mem_towerAxialFields`.
+  `linearAverageC` (`BackgroundField`); `linearAverageC_coe_towerAverageDeriv_one`: the averaged
+  linearised fields of the flat field are W94's linear averages level by level.
+* `eq_zero_of_towerAverageDeriv_one`: **ID-DL2 leaf (iv) at the flat field, in the tower axial
+  gauge**: a closed fluctuation whose averaged fields lie in the axial gauge of every level and
+  whose coarsest average vanishes is `0` (W94's `eq_zero_of_curlC_eq_zero` at every level).
+* `levelFieldN_one`, `averageFrame_one`, `towerLoopsNear_one`: the flat field is fixed by the
+  averages and has trivial loops.
 
 Searched: carrier: `levelFieldN_succ` (`TowerLevelBound`), `levelCoord`, `towerAverageDeriv`,
 `analyticAt_coe_blockAverage_of_arg`, `analyticAt_levelCoord` (`TowerFluctuation`),
@@ -178,6 +183,52 @@ theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
 end Chain
 
 
+/-! ### The flat field -/
+
+section One
+
+variable {L N K : ℕ} [NeZero L] [NeZero N]
+
+omit [NeZero L] [NeZero N] in
+theorem torusBlockAverageMap_one (M : ℕ) :
+    torusBlockAverageMap (A := A) (ι := ι) L M 1 = 1 := by
+  funext c
+  simp [torusBlockAverageMap, blockAverage_eq_expUnitary_sum, pathHolonomy_one,
+    Unitary.argSelfAdjoint_one]
+
+omit [NeZero L] [NeZero N] in
+theorem levelFieldN_one (i : ℕ) :
+    levelFieldN A L N K (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) i = 1 := by
+  by_cases hi : i ≤ K
+  · induction hi using Nat.decreasingInduction with
+    | self => exact levelFieldN_self _
+    | of_succ i hiK ih =>
+      rw [levelFieldN_succ _ hiK, ih]
+      exact torusBlockAverageMap_one _
+  · funext c
+    simp [levelFieldN, show ¬ i < K + 1 by omega]
+
+omit [NeZero L] [NeZero N] in
+theorem averageFrame_one (o : List ι) (m : ℕ) (x : ι → ZMod (towerSize L N K)) :
+    averageFrame A L N K o 1 m x = 1 := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [averageFrame_succ, ih, mul_one, averageStep, levelFieldN_one]
+    exact pathHolonomy_one _ _ _
+
+omit [NeZero L] [NeZero N] in
+theorem towerLoopsNear_one {r : ℝ} (hr : 0 < r) :
+    TowerLoopsNear A L N K r (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) := by
+  intro i _ c t _
+  rw [levelFieldN_one]
+  calc _ = ‖((1 : unitary A) : A) - 1‖ := by
+        congr 3
+        exact pathHolonomy_one _ _ _
+    _ < r := by simpa using hr
+
+end One
+
 /-! ### The one-step linearised average at the flat field -/
 
 section Flat
@@ -262,5 +313,87 @@ theorem coe_stepAverageDeriv_one (L M : ℕ) [NeZero L] [NeZero M]
   · rfl
 
 end Flat
+
+
+/-! ### Leaf (iv) of ID-DL2 at the flat field -/
+
+section LeafFlat
+
+variable {L N K : ℕ} [NeZero L] [NeZero N]
+
+/-- The averaged linearised fields `Z_i = Q_i(1) Y` at the flat field, in `A`: the linear block
+average of `Z_{i+1}` is `Z_i`. -/
+theorem linearAverageC_coe_towerAverageDeriv_one {i : ℕ} (hi : i < K)
+    (Y : FineField ι A L N K) :
+    linearAverageC L (towerSize L N i)
+        (fun l ↦ (towerAverageDeriv (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A)
+          (i + 1) Y l : A)) =
+      fun l ↦ (towerAverageDeriv (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A)
+        i Y l : A) := by
+  obtain ⟨r, hr, H⟩ := exists_towerAverageDeriv_eq_comp (ι := ι) (A := A) (L := L) (N := N)
+    (K := K)
+  rw [H 1 (towerLoopsNear_one hr) hi]
+  funext c
+  have hW : (levelFieldN A L N K 1 (i + 1) : LatticeLink (ι → ZMod (L * towerSize L N i)) ι →
+      unitary A) = 1 := levelFieldN_one _
+  change _ = ((stepAverageDeriv L (towerSize L N i) (levelFieldN A L N K 1 (i + 1))
+    (towerAverageDeriv (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) (i + 1) Y)
+      c : selfAdjoint A) : A)
+  rw [hW]
+  exact (coe_stepAverageDeriv_one L (towerSize L N i) _ c).symm
+
+/-- **ID-DL2 leaf (iv) at the flat field, in the tower axial gauge**: a fluctuation `Y` of the
+finest torus whose curl vanishes, whose averaged fields `Q_{i+1}(1) Y` vanish on the axial trees of
+the blocks of every level (`axialFields`) and whose average to the coarsest level vanishes, is `0`:
+the constrained flat Hessian `∑_p |curl Y(p)|²` is nondegenerate on `ker Q_0(1)` in the tower axial
+gauge (W94's `eq_zero_of_curlC_eq_zero` at every level, through `coe_stepAverageDeriv_one` and the
+chain rule). -/
+theorem eq_zero_of_towerAverageDeriv_one {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (Y : FineField ι A L N K) (hcurl : ∀ p, curlC (Pi.single · 1) (fun l ↦ (Y l : A)) p = 0)
+    (haxial : ∀ i < K, (fun l ↦ (towerAverageDeriv
+      (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) (i + 1) Y l : A)) ∈
+        axialFields A L (towerSize L N i) o)
+    (hQ : towerAverageDeriv (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) 0 Y = 0) :
+    Y = 0 := by
+  set Z : (i : ℕ) → LatticeLink (ι → ZMod (towerSize L N i)) ι → A := fun i l ↦
+    (towerAverageDeriv (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) i Y l : A)
+    with hZ
+  have hK : Z K = fun l ↦ (Y l : A) := by
+    funext l
+    simp [hZ, towerAverageDeriv_self]
+  -- the averaged fields are closed
+  have hclosed : ∀ i ≤ K, ∀ p, curlC (Pi.single · 1) (Z i) p = 0 := by
+    intro i hi
+    induction hi using Nat.decreasingInduction with
+    | self => rw [hK]; exact hcurl
+    | of_succ i hiK ih =>
+      intro p
+      have h := curlC_linearAverageC_eq_zero (L := L) (N := towerSize L N i) ih p
+      have e : linearAverageC L (towerSize L N i) (Z (i + 1)) = Z i :=
+        linearAverageC_coe_towerAverageDeriv_one hiK Y
+      rwa [e] at h
+  -- they vanish level by level from the coarsest
+  have hzero : ∀ i ≤ K, Z i = 0 := by
+    intro i hi
+    induction i with
+    | zero =>
+      funext l
+      change ((towerAverageDeriv (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) 0 Y
+        l : selfAdjoint A) : A) = 0
+      rw [hQ]
+      rfl
+    | succ i ih =>
+      have hlin : linearAverageC L (towerSize L N i) (Z (i + 1)) = 0 := by
+        have e : linearAverageC L (towerSize L N i) (Z (i + 1)) = Z i :=
+          linearAverageC_coe_towerAverageDeriv_one (by omega) Y
+        rw [e]
+        exact ih (by omega)
+      exact eq_zero_of_curlC_eq_zero ho ho' (haxial i (by omega)) (hclosed (i + 1) hi) hlin
+  have h := hzero K le_rfl
+  rw [hK] at h
+  funext l
+  exact Subtype.ext (congrFun h l)
+
+end LeafFlat
 
 end LatticeGauge

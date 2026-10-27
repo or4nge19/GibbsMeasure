@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.LatticeGauge.TowerFluctuation
+public import GibbsMeasure.Model.LatticeGauge.TowerStep
 public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
 public import GibbsMeasure.Mathlib.Topology.Algebra.Star.SelfAdjoint
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTorus
@@ -492,44 +492,6 @@ section Jets
 
 variable {A : Type*} [CStarAlgebra A] {ι : Type*} [Fintype ι] [LinearOrder ι] {L N K : ℕ}
   [NeZero L] [NeZero N]
-
-omit [NeZero L] [NeZero N] in
-theorem torusBlockAverageMap_one (M : ℕ) :
-    torusBlockAverageMap (A := A) (ι := ι) L M 1 = 1 := by
-  funext c
-  simp [torusBlockAverageMap, blockAverage_eq_expUnitary_sum, pathHolonomy_one,
-    Unitary.argSelfAdjoint_one]
-
-omit [NeZero L] [NeZero N] in
-theorem levelFieldN_one (i : ℕ) :
-    levelFieldN A L N K (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) i = 1 := by
-  by_cases hi : i ≤ K
-  · induction hi using Nat.decreasingInduction with
-    | self => exact levelFieldN_self _
-    | of_succ i hiK ih =>
-      rw [levelFieldN_succ _ hiK, ih]
-      exact torusBlockAverageMap_one _
-  · funext c
-    simp [levelFieldN, show ¬ i < K + 1 by omega]
-
-omit [NeZero L] [NeZero N] in
-theorem averageFrame_one (o : List ι) (m : ℕ) (x : ι → ZMod (towerSize L N K)) :
-    averageFrame A L N K o 1 m x = 1 := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    rw [averageFrame_succ, ih, mul_one, averageStep, levelFieldN_one]
-    exact pathHolonomy_one _ _ _
-
-omit [NeZero L] [NeZero N] in
-theorem towerLoopsNear_one {r : ℝ} (hr : 0 < r) :
-    TowerLoopsNear A L N K r (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) := by
-  intro i _ c t _
-  rw [levelFieldN_one]
-  calc _ = ‖((1 : unitary A) : A) - 1‖ := by
-        congr 3
-        exact pathHolonomy_one _ _ _
-    _ < r := by simpa using hr
 
 variable (L N K) in
 /-- **The constant curvature background of curvature `s θ` and twist `s c`** on the finest torus
