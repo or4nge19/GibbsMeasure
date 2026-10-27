@@ -1495,3 +1495,7 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Module.LocalSchur
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.WilsonRemainder
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.RightInverseL2
 public import GibbsMeasure.Model.LatticeGauge.BackgroundHessianClose
+public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticPerSite
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Unitary.ArgAnalytic
+public import GibbsMeasure.Model.LatticeGauge.TowerFluctuation
