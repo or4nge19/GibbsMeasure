@@ -57,10 +57,10 @@ abstract block distance `d_Y`; `isPrimitiveKernel_coarseCovariance` takes a site
 (`exists_photonCube_torusBlockIndex`) and blocking compresses distances with
 `D = (n + 1)(ℓ₁ - 1)` (`LatticeGauge.Abelian.mul_torusDist_torusBlockIndex_le`). As in
 `Model/ChamberDirac`, the block types are quantified after the constants, so every constant here
-is uniform in the block types and in the coarse torus size `J`. FBM1's `H_k(s)` is bounded in `‖·‖_{∞→∞}` only
-(`exists_sum_norm_blockedField_le`), not entrywise with exponential decay, so it is not a primitive
-kernel instance here. The level-zero polymer family `S_{0,y}(X, A)` at nonzero connection is not
-in `Model/ChamberDirac`.
+is uniform in the block types and in the coarse torus size `J`. FBM1's `H_k(s)` is bounded in
+`‖·‖_{∞→∞}` only (`exists_sum_norm_blockedField_le`), not entrywise with exponential decay, so it
+is not a primitive kernel instance here. The level-zero polymer family `S_{0,y}(X, A)` at nonzero
+connection is not in `Model/ChamberDirac`.
 
 ## References
 
