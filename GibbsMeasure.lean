@@ -1524,3 +1524,12 @@ public import GibbsMeasure.Model.ChamberDirac.SymmetrizedDeterminant
 public import GibbsMeasure.Model.LatticeGauge.BoxCollarTree
 public import GibbsMeasure.Model.LatticeGauge.LargeField.BoxCollar
 public import GibbsMeasure.Model.LatticeGauge.LargeField.PreparedDomains
+public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMulti.Quadrature
+public import GibbsMeasure.Model.ChamberDirac.FreePolarization
+public import GibbsMeasure.Model.ChamberDirac.FreeResponsePlacement
+public import GibbsMeasure.Model.ChamberDirac.SecondCoefficient
+public import GibbsMeasure.Model.AbelianGauge.ArrayTiltedLaw
+public import GibbsMeasure.Model.AbelianGauge.BoxArrayTilt
+public import GibbsMeasure.Model.AbelianGauge.BoxIsometry
+public import GibbsMeasure.Model.AbelianGauge.SpatialBlock
+public import GibbsMeasure.Specification.RandomField.ArrayTilt
