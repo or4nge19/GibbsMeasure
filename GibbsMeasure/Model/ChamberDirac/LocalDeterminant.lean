@@ -27,7 +27,8 @@ With `𝓑_y = coarsePenaltyInverse` (FBM1's `𝓑_{k,y}`), `𝒬`, `𝒬♯` an
     det (b + b_L P_L) · exp (-i a b² ∫₀^∞ Tr [γ₅ 𝓑_y 𝒬 F_y⁻¹ 𝒬♯ 𝓑_y] dy)`
   whenever `F_∞` and every `F_y`, `y ≥ 0`, are invertible. Neither reality of the connection nor
   a spectral hypothesis is used (`Matrix.exp_neg_I_mul_integral_trace_mul_inv_sub`), so FBM1's
-  analytic continuation from real connections is not needed for this identity.
+  analytic continuation from real connections is not needed for this identity, which holds at
+  complex connections (`det_coarse_eq_mul_exp_integralC`).
   `Matrix.IsHermitian.det_smul_one_add_smul_of_mul_self` gives
   `det (b + b_L P_L) = b^(N - r) (b + b_L)^r`, `r` the rank of `P_L` (FBM1's `exp (c_k^d n_k)`).
 * `localDeterminant` (local-determinant-definition): `Ẽ = -i a b² ∫₀^∞ Tr [γ₅ 𝓑 𝒬 G_y 𝒬♯ 𝓑] dy`
@@ -72,12 +73,18 @@ in the form `(R + g) T log 2` for any family with that bound.
 `fourTermMean` is FBM1's `E^d = ¼ (Ẽ(A) + Ẽ(-A) + conj Ẽ(Ā) + conj Ẽ(-Ā))`;
 `norm_fourTermMean_le` keeps the bound; at real connections it is real
 (`fourTermMean_self_self`) and `exp_two_mul_sum_fourTermMean` gives
-`exp (2 ∑_X E^d(X)) = |δZ(A)| |δZ(-A)| / |det (b + b_L P_L)|²`. FBM1's signed quotient
-`δZ(A)/δZ(0) = exp ∑ E^det` also needs `δZ(-A) = δZ(A)` (charge conjugation; `Model/ChamberDirac`
-has it for `𝒟` alone, `det_chamberDirac_inv`) and `δZ(A)/δZ(0) > 0`, which FBM1 derives by
-analytic continuation in the complex connection: the link fields of `Model/ChamberDirac` are
-`U(1)`-valued, so complex connections, and with them the analyticity, gauge invariance and
-evenness of `E^d` in `A`, are not available.
+`exp (2 ∑_X E^d(X)) = |δZ(A)| |δZ(-A)| / |det (b + b_L P_L)|²`.
+
+**Complex connections.** The determinant identities hold at a complex link field `z`
+(`det_coarse_eq_mul_exp_integralC`, `det_coarse_eq_mul_exp_sum_localDeterminantC`, for the
+blocked operator `blockedChamberDiracC` of `Model/ChamberDirac/CoarseResolvent`); the real
+statements are their case `z = u`. The analyticity of `Ẽ` along curves of complex connections near
+a real one is `Model/ChamberDirac/BlockedComplex`; the evenness and reality of `E^d`, its
+analyticity along curves, FBM1's signed quotient `δZ(A)/δZ(0) = exp ∑ E^det` from the
+determinant symmetries `δZ(-A) = δZ(A) = conj δZ(Ā)`, and Proposition 6.2 for `E^d` are
+`Model/ChamberDirac/SymmetrizedDeterminant`. Those determinant symmetries of the blocked operator
+at complex connections (charge conjugation of the whole coarse operator; `Model/ChamberDirac`
+has it for `𝒟` alone, `det_chamberDirac_inv`) are not proved here.
 
 ## The small-field gain
 
@@ -85,7 +92,8 @@ evenness of `E^d` in `A`, are not available.
 and bounded by `S` on `|t| < e^{-1/4}/4` has `|f 1 - f 0| ≤ 8 e^{1/4} S`;
 `norm_sub_le_eight_mul_rpow_quarter_mul_exp` is Proposition 6.2 for any `f` with FBM1's bounds
 (`|E^d(X, 𝒜 + 𝒞) - E^d(X, 𝒞)| ≤ 8 C_d M³ e_k^{1/4} e^{-κ d_M(X)}` is its case
-`f(t) = E^d(X, t B + 𝒞)`, which needs the complex connections above).
+`f(t) = E^d(X, t B + 𝒞)`, `norm_symmetrizedTerm_add_sub_le` of
+`Model/ChamberDirac/SymmetrizedDeterminant`).
 
 ## References
 
@@ -487,16 +495,17 @@ variable {n : ℕ} {X B s : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X] 
   [DecidableEq B] [Fintype s] [DecidableEq s]
   (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
   (p : (Fin (n + 1) → ℤ) →+ X) (M : ℝ) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+  (z : CubicalCell X (Fin (n + 1)) 1 → ℂ)
 
 /-- **FBM1 (determinant-integral-positive-level)**: the determinant of the coarse operator
 `K = b + b_L P_L - a b² 𝒬 F_∞⁻¹ 𝒬♯` (FBM1's `δZ_k = det (D_k + b_L P_L)`) is
 
   `det K = det (b + b_L P_L) · exp (-i a b² ∫₀^∞ Tr [γ₅ 𝓑_y 𝒬 F_y⁻¹ 𝒬♯ 𝓑_y] dy)`,
 
-whenever the fine operators `F_∞` and `F_y`, `y ≥ 0`, are invertible; no reality of the
-connection and no spectral hypothesis is used (`Matrix.exp_neg_I_mul_integral_trace_mul_inv_sub`
-through `coarseResolvent`). -/
-theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
+whenever the fine operators `F_∞` and `F_y`, `y ≥ 0`, are invertible, at any complex connection
+`z`; no reality of the connection and no spectral hypothesis is used
+(`Matrix.exp_neg_I_mul_integral_trace_mul_inv_sub` through `coarseResolventC`). -/
+theorem det_coarse_eq_mul_exp_integralC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
     {Q : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
@@ -504,19 +513,19 @@ theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (
     (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
     {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
     (hSP : Su * P = P * Su)
-    (hFinf : IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+    (hFinf : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
-    (hFy : ∀ y : ℝ, 0 ≤ y → IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+    (hFy : ∀ y : ℝ, 0 ≤ y → IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
       (blockPenaltyCoeffs a b c y)).det) :
-    ((b : ℂ) • 1 + (c : ℂ) • P - Q * (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+    ((b : ℂ) • 1 + (c : ℂ) • P - Q * (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
         (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')).det =
       ((b : ℂ) • 1 + (c : ℂ) • P).det * exp (-I * ((a * b ^ 2 : ℝ) : ℂ) *
         ∫ y in Ioi (0 : ℝ), (Su * (coarsePenaltyInverse Su P b c y * Q *
-          (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+          (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
             (blockPenaltyCoeffs a b c y))⁻¹ * Q' * coarsePenaltyInverse Su P b c y)).trace) := by
-  set Finf := blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+  set Finf := blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
     (fun _ ↦ ((a * b : ℝ) : ℂ))
-  set F : ℝ → Matrix _ _ ℂ := fun y ↦ blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+  set F : ℝ → Matrix _ _ ℂ := fun y ↦ blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
     (blockPenaltyCoeffs a b c y) with hFdef
   set K := (b : ℂ) • (1 : Matrix (B × s) (B × s) ℂ) + (c : ℂ) • P -
     Q * Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')
@@ -525,7 +534,7 @@ theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (
   have hcr : ∀ y : ℝ, 0 ≤ y → (K + ((y : ℂ) * I) • Su) *
       (𝓑 y + 𝓑 y * Q * (F y)⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') * 𝓑 y) = 1 := by
     intro y hy
-    have h := (coarseResolvent γ w ρ p M u hb hc a y hS hSu hSuSu hP hPP hSP hFinf (hFy y hy)).1
+    have h := (coarseResolventC γ w ρ p M z hb hc a y hS hSu hSuSu hP hPP hSP hFinf (hFy y hy)).1
     have hD : K + ((y : ℂ) * I) • Su = (b : ℂ) • 1 + (c : ℂ) • P + ((y : ℂ) * I) • Su -
         Q * Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') := by
       simp only [K]
@@ -551,11 +560,78 @@ theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (
   have h0 : K₀.det ≠ 0 := by simpa using hdet (hK₀ 0)
   rw [he, mul_div_cancel₀ _ h0]
 
+/-- **FBM1 (determinant-integral-positive-level)**: the determinant of the coarse operator
+`K = b + b_L P_L - a b² 𝒬 F_∞⁻¹ 𝒬♯` (FBM1's `δZ_k = det (D_k + b_L P_L)`) is
+
+  `det K = det (b + b_L P_L) · exp (-i a b² ∫₀^∞ Tr [γ₅ 𝓑_y 𝒬 F_y⁻¹ 𝒬♯ 𝓑_y] dy)`,
+
+whenever the fine operators `F_∞` and `F_y`, `y ≥ 0`, are invertible (the case of a `U(1)` link
+field of `det_coarse_eq_mul_exp_integralC`). -/
+theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
+    {Q : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
+    {Su : Matrix (B × s) (B × s) ℂ}
+    {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hSP : Su * P = P * Su)
+    (hFinf : IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+      (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
+    (hFy : ∀ y : ℝ, 0 ≤ y → IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+      (blockPenaltyCoeffs a b c y)).det) :
+    ((b : ℂ) • 1 + (c : ℂ) • P - Q * (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+        (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')).det =
+      ((b : ℂ) • 1 + (c : ℂ) • P).det * exp (-I * ((a * b ^ 2 : ℝ) : ℂ) *
+        ∫ y in Ioi (0 : ℝ), (Su * (coarsePenaltyInverse Su P b c y * Q *
+          (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
+            (blockPenaltyCoeffs a b c y))⁻¹ * Q' * coarsePenaltyInverse Su P b c y)).trace) := by
+  have h := det_coarse_eq_mul_exp_integralC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a hS hSu hSuSu
+    hP hPP hSP (by rwa [blockedChamberDiracC_coe])
+    (fun y hy ↦ by rw [blockedChamberDiracC_coe]; exact hFy y hy)
+  simp only [blockedChamberDiracC_coe] at h
+  exact h
+
+/-- **FBM1 (local-determinant-quotient), first identity, `k ≥ 1`**: for polymer propagators
+`G_Z` adding up to `F_y⁻¹` for `y > 0`, measurable in `y`, with `∑ᵢⱼ |G_Z(y)(i, j)| ≤ T_Z` and the
+compressed penalty pieces bounded by `q`, at any complex connection `z`,
+
+  `δZ = det (b + b_L P_L - a b² 𝒬 F_∞⁻¹ 𝒬♯) = det (b + b_L P_L) · exp (∑_Z Ẽ(Z))`. -/
+theorem det_coarse_eq_mul_exp_sum_localDeterminantC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c)
+    (a : ℝ) {Q : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
+    {Su : Matrix (B × s) (B × s) ℂ}
+    {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hSP : Su * P = P * Su)
+    (hFinf : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+      (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
+    (hFy : ∀ y : ℝ, 0 ≤ y → IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+      (blockPenaltyCoeffs a b c y)).det)
+    {q : ℝ} (hq0 : 0 ≤ q) (hq : ∀ x i j, ‖(Q' * penaltyPiece Su 1 P x * Q) i j‖ ≤ q)
+    {κ : Type*} (Zs : Finset κ)
+    {G : κ → ℝ → Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hsum : ∀ y : ℝ, 0 < y → ∑ Z ∈ Zs, G Z y = (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q)
+      (Q' * P * Q) (blockPenaltyCoeffs a b c y))⁻¹)
+    (hG : ∀ Z ∈ Zs, Measurable (G Z)) (T : κ → ℝ)
+    (hT : ∀ Z ∈ Zs, ∀ y, 0 < y → ∑ i, ∑ j, ‖G Z y i j‖ ≤ T Z) :
+    ((b : ℂ) • 1 + (c : ℂ) • P - Q * (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+        (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')).det =
+      ((b : ℂ) • 1 + (c : ℂ) • P).det *
+        exp (∑ Z ∈ Zs, localDeterminant Su P b c (a * b ^ 2) Q Q' (G Z)) := by
+  rw [det_coarse_eq_mul_exp_integralC γ w ρ p M z hb hc a hS hSu hSuSu hP hPP hSP hFinf hFy,
+    sum_localDeterminant hSu hSuSu hP hPP hSP _ hb hc hq0 hq Zs hG T hT]
+  congr 3
+  refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
+  rw [hsum y hy]
+
 /-- **FBM1 (local-determinant-quotient), first identity, `k ≥ 1`**: for polymer propagators
 `G_Z` adding up to `F_y⁻¹` for `y > 0`, measurable in `y`, with `∑ᵢⱼ |G_Z(y)(i, j)| ≤ T_Z` and the
 compressed penalty pieces bounded by `q`,
 
-  `δZ = det (b + b_L P_L - a b² 𝒬 F_∞⁻¹ 𝒬♯) = det (b + b_L P_L) · exp (∑_Z Ẽ(Z))`. -/
+  `δZ = det (b + b_L P_L - a b² 𝒬 F_∞⁻¹ 𝒬♯) = det (b + b_L P_L) · exp (∑_Z Ẽ(Z))`
+
+(the case of a `U(1)` link field of `det_coarse_eq_mul_exp_sum_localDeterminantC`). -/
 theorem det_coarse_eq_mul_exp_sum_localDeterminant {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c)
     (a : ℝ) {Q : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
@@ -579,11 +655,12 @@ theorem det_coarse_eq_mul_exp_sum_localDeterminant {b c : ℝ} (hb : 0 < b) (hc 
         (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')).det =
       ((b : ℂ) • 1 + (c : ℂ) • P).det *
         exp (∑ Z ∈ Zs, localDeterminant Su P b c (a * b ^ 2) Q Q' (G Z)) := by
-  rw [det_coarse_eq_mul_exp_integral γ w ρ p M u hb hc a hS hSu hSuSu hP hPP hSP hFinf hFy,
-    sum_localDeterminant hSu hSuSu hP hPP hSP _ hb hc hq0 hq Zs hG T hT]
-  congr 3
-  refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
-  rw [hsum y hy]
+  have h := det_coarse_eq_mul_exp_sum_localDeterminantC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a hS
+    hSu hSuSu hP hPP hSP (by rwa [blockedChamberDiracC_coe])
+    (fun y hy ↦ by rw [blockedChamberDiracC_coe]; exact hFy y hy) hq0 hq Zs
+    (fun y hy ↦ by rw [blockedChamberDiracC_coe]; exact hsum y hy) hG T hT
+  rw [blockedChamberDiracC_coe] at h
+  exact h
 
 end Coarse
 

@@ -28,10 +28,10 @@ continuation.
   `h_k F'_k⁻¹ h_k`, the defects `⁅h_k, F'⁆ F'_k⁻¹ h_k` and the polymer propagators `S'(Z)`.
 * `exists_perturbedPolymerKernel_spec`: with the constants of
   `exists_parametrix_blockedChamberDirac`, if `‖F' - F‖ ≤ v` with `2 v C ℓ₁ ≤ 1/2`, `F'` has
-  range `(n + 1) L ℓ₁`, and `2^(n+3) r^{K_c} (C_C / s + v) C ℓ₁ ≤ 1/2`, then `F'` is invertible,
-  the majorants of the pieces and of the defects are at most `2^(n+3) C ℓ₁` and
-  `2^(n+3) (C_C / s + v) C ℓ₁`, `N(S'(Z)) ≤ 2^(n+4) r^{K_c} C ℓ₁ / r^{#Z}`, and
-  `∑_Z S'(Z) = F'⁻¹`.
+  range `(n + 1) L ℓ₁`, and `2^(n+3) r^{K_c} (C_C / s + v) C ℓ₁ ≤ 1/2`, then `F'` and its local
+  operators are invertible, the majorants of the pieces and of the defects are at most
+  `2^(n+3) C ℓ₁` and `2^(n+3) (C_C / s + v) C ℓ₁`, `N(S'(Z)) ≤ 2^(n+4) r^{K_c} C ℓ₁ / r^{#Z}`,
+  and `∑_Z S'(Z) = F'⁻¹`.
 
 The rows of `F` and `F_k` agree on the support of `h_k`
 (`localBlockedChamberDirac_row_eq`), so `F'_k - F_k` is the restriction of `F' - F` to those rows;
@@ -115,7 +115,8 @@ end Defs
 4.1 off the real connections). In the setting of `exists_parametrix_blockedChamberDirac` (with
 its constants), let `F'` be within `v` of the blocked operator `F` in the weighted row norm and
 of range `(n + 1) L ℓ₁`. If `2 v C ℓ₁ ≤ 1/2` and `2^(n+3) r^{K_c} (C_C / s + v) C ℓ₁ ≤ 1/2`, then
-`F'` is invertible, the majorants of its local pieces and defects are at most `2^(n+3) C ℓ₁` and
+`F'` and its local operators are invertible, the majorants of its local pieces and defects are
+at most `2^(n+3) C ℓ₁` and
 `2^(n+3) (C_C / s + v) C ℓ₁`, its polymer propagators obey
 `N(S'(Z)) ≤ 2^(n+4) r^{K_c} C ℓ₁ / r^{#Z}`, and they add up to `F'⁻¹`. -/
 theorem exists_perturbedPolymerKernel_spec (hn : 1 ≤ n)
@@ -168,6 +169,8 @@ theorem exists_perturbedPolymerKernel_spec (hn : 1 ≤ n)
       v * (2 * (C * ℓ₁)) ≤ 1 / 2 →
       (2 : ℝ) ^ (n + 3) * r ^ Kc * (CC / sc + v) * (C * ℓ₁) ≤ 1 / 2 →
       IsUnit F' ∧
+      (∀ k, IsUnit (perturbedLocalOperator γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL c
+        F' k)) ∧
       (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
             torusDist x.1.1 x'.1.1))
@@ -327,7 +330,7 @@ theorem exists_perturbedPolymerKernel_spec (hn : 1 ≤ n)
         = (2 : ℝ) ^ (n + 3) * r ^ Kc * (CC / sc + v) * (C * ℓ₁) := by ring
       _ ≤ 1 / 2 := hrq
   have hSk : ∀ k a, f k a ≠ 0 → a ∈ Sk k := fun k a ha ↦ by simp [hSkdef, ha]
-  obtain ⟨-, -, hPm, hTm⟩ := parametrix_of_rowRestrict hω0 hωm hωd f
+  obtain ⟨hlocU, -, hPm, hTm⟩ := parametrix_of_rowRestrict hω0 hωm hωd f
     (fun k a ↦ cosCubePartition_nonneg sc k a.1.1) (fun k a ↦ cosCubePartition_le_one sc k a.1.1)
     (fun a ↦ sum_cosCubePartition_sq_eq_one hNK hsc0 hK a.1.1) F' Fk (fun k ↦ (hloc k).1) hRG Sk
     hSk hVk hvG' hc hNP hNT
@@ -337,7 +340,7 @@ theorem exists_perturbedPolymerKernel_spec (hn : 1 ≤ n)
     hSk hVk hvG' hc hNP hNT (supp := fun ω' ↦ X' (ω'.2 0) ∪ walkSupport X' ω'.2) hsuppω hr' hrq'
   have hr0 : 0 ≤ r := by linarith
   have hcv : 0 ≤ CC / sc + v := by positivity
-  refine ⟨hU, ?_, ?_, fun Z ↦ ?_, hsum⟩
+  refine ⟨hU, fun k ↦ (hlocU k).1, ?_, ?_, fun Z ↦ ?_, hsum⟩
   · refine (NNReal.coe_le_coe.2 hPm).trans (le_of_eq ?_)
     push_cast
     rw [Real.coe_toNNReal _ (by positivity)]

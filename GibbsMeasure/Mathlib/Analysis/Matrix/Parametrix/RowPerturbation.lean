@@ -60,6 +60,14 @@ theorem rowRestrict_apply [DecidableEq m] [Zero R] (S : Finset m) (M : Matrix m 
     rowRestrict S M i j = if i ∈ S then M i j else 0 :=
   rfl
 
+/-- Restricting to the rows of `S` is multiplication by the diagonal indicator of `S`. -/
+theorem rowRestrict_eq_diagonal_mul [DecidableEq m] [Fintype m] [NonAssocSemiring R]
+    (S : Finset m) (M : Matrix m n R) :
+    rowRestrict S M = diagonal (fun i ↦ if i ∈ S then (1 : R) else 0) * M := by
+  ext i j
+  rw [rowRestrict_apply, diagonal_mul]
+  split_ifs <;> simp
+
 /-- The cutoff matrix `diag (f x)` of a real function. -/
 def cutoffDiagonal [DecidableEq m] (f : m → ℝ) : Matrix m m ℂ :=
   diagonal fun x ↦ (f x : ℂ)
