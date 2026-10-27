@@ -304,6 +304,34 @@ theorem div_cubeSide_eq_of_le {j : ℕ} (hj : j ≤ k) {a b : ℕ}
     rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' hj]
   rw [this, ← Nat.div_div_eq_div_mul a, ← Nat.div_div_eq_div_mul b, hab]
 
+omit [NeZero L] [NeZero N] in
+/-- **Separation up to a near replacement**: if every site outside `P_j` is within graph distance
+`d (M L^j (r + 1) - 1)` of a site outside `Ω_j`, and `P_{j+1} ⊆ Ω_{j+1}`, then the sites outside
+`P_j` are farther than `(ϱ - d (r + 1) M) L^j` from those of `P_{j+1}`. -/
+theorem _root_.LatticeGauge.IsDomainSequence.sub_lt_dist_of_near
+    (hΩ : IsDomainSequence L N k M ϱ Ω) {P : ℕ → Finset (ι → ZMod (towerSize L N k))} {j : ℕ}
+    (hj : j < k) (hP : P (j + 1) ⊆ Ω (j + 1))
+    (hnear : ∀ x ∉ P j, ∃ x' ∉ Ω j, (𝕋 (towerSize L N k)).dist x x' ≤
+      Fintype.card ι * (M * L ^ j * (r + 1) - 1))
+    {x y : ι → ZMod (towerSize L N k)} (hx : x ∉ P j) (hy : y ∈ P (j + 1)) :
+    (ϱ - Fintype.card ι * (r + 1) * M) * L ^ j < (𝕋 (towerSize L N k)).dist x y := by
+  obtain ⟨x', hx', hd⟩ := hnear x hx
+  have hsep := hΩ.separated j hj x' hx' y (hP hy)
+  have htri := (Multiscale.torus_connected (ι := ι) (n := towerSize L N k)).dist_triangle
+    (u := x') (v := x) (w := y)
+  rw [dist_comm (u := x') (v := x)] at htri
+  have hd' : ((𝕋 (towerSize L N k)).dist x x' : ℝ) ≤
+      Fintype.card ι * (r + 1) * M * L ^ j := by
+    have : (𝕋 (towerSize L N k)).dist x x' ≤ Fintype.card ι * (M * L ^ j * (r + 1)) :=
+      hd.trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
+    calc ((𝕋 (towerSize L N k)).dist x x' : ℝ)
+        ≤ ((Fintype.card ι * (M * L ^ j * (r + 1)) : ℕ) : ℝ) := by exact_mod_cast this
+      _ = Fintype.card ι * (r + 1) * M * L ^ j := by push_cast; ring
+  have htri' : ((𝕋 (towerSize L N k)).dist x' y : ℝ) ≤
+      (𝕋 (towerSize L N k)).dist x x' + (𝕋 (towerSize L N k)).dist x y := by
+    exact_mod_cast htri
+  linarith
+
 /-- **The prepared domains form a domain sequence with separation `ϱ - d (r + 1) M`** (CMP 122
 (1989) 175, (1.12), with the separation repaired; see the module docstring). -/
 theorem isDomainSequence_preparedDomains (hΩ : IsDomainSequence L N k M ϱ Ω) (hdvd : M ∣ N)
@@ -363,23 +391,9 @@ theorem isDomainSequence_preparedDomains (hΩ : IsDomainSequence L N k M ϱ Ω) 
       rw [hq] at hxI
       exact mem_union_right _ (mem_inter.2 ⟨mem_cubeShrink.2 ⟨hΩ.cubes j hj x y hxy hxΩ,
         hxI⟩, hZxy.1 hxZ⟩)
-  separated j hj x hx y hy := by
-    obtain ⟨x', hx', hd⟩ := exists_notMem_of_notMem_preparedDomains hdvd hj.le hx
-    have hsep := hΩ.separated j hj x' hx' y (preparedDomains_subset (j + 1) hy)
-    have htri := (Multiscale.torus_connected (ι := ι) (n := towerSize L N k)).dist_triangle
-      (u := x') (v := x) (w := y)
-    rw [dist_comm (u := x') (v := x)] at htri
-    have hd' : ((𝕋 (towerSize L N k)).dist x x' : ℝ) ≤
-        Fintype.card ι * (r + 1) * M * L ^ j := by
-      have : (𝕋 (towerSize L N k)).dist x x' ≤ Fintype.card ι * (M * L ^ j * (r + 1)) :=
-        hd.trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
-      calc ((𝕋 (towerSize L N k)).dist x x' : ℝ)
-          ≤ ((Fintype.card ι * (M * L ^ j * (r + 1)) : ℕ) : ℝ) := by exact_mod_cast this
-        _ = Fintype.card ι * (r + 1) * M * L ^ j := by push_cast; ring
-    have htri' : ((𝕋 (towerSize L N k)).dist x' y : ℝ) ≤
-        (𝕋 (towerSize L N k)).dist x x' + (𝕋 (towerSize L N k)).dist x y := by
-      exact_mod_cast htri
-    linarith
+  separated j hj x hx y hy :=
+    hΩ.sub_lt_dist_of_near hj (preparedDomains_subset (j + 1))
+      (fun _ hx ↦ exists_notMem_of_notMem_preparedDomains hdvd hj.le hx) hx hy
 
 /-- **Below the top level the prepared domains keep the separation `ϱ L^j`** (CMP 122 (1989) 175,
 (1.12)), when `Z` is a union of components of the large-field region (every site outside `Z`
@@ -471,6 +485,175 @@ theorem preparedDomains_separated (hΩ : IsDomainSequence L N k M ϱ Ω) (hdvd :
     linarith [htri d.snd]
 
 end Prepared
+
+/-! ### Adjoining the region, and the intermediate domains -/
+
+section Intermediate
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι]
+variable {L N k M : ℕ} [NeZero L] [NeZero N] {ϱ : ℝ}
+  {Ω : ℕ → Finset (ι → ZMod (towerSize L N k))} {Z : Finset (ι → ZMod (towerSize L N k))}
+  {h r : ℕ}
+
+local notation "𝕋 " n => addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))
+
+omit [NeZero L] [NeZero N] in
+/-- **Adjoining a union of components of the large-field region** keeps a domain sequence: the
+domains `Ω_j ∪ Z` (the region `Z` taken at every level, as in the determining set `𝔅_k(Z)` of
+CMP 122 (1989) 175, (1.19)–(1.20), and in the healed domain `Ω′_k = Ω_k ∪ Z`) are a domain
+sequence with the same separation, when `Z` is a union of cubes of level `k` and every site
+outside `Z` adjacent to `Z` is in `Ω_k`: a geodesic entering `Z` leaves `Ω_{j+1}` first. -/
+theorem isDomainSequence_union (hΩ : IsDomainSequence L N k M ϱ Ω)
+    (hZ : ∀ x y : ι → ZMod (towerSize L N k),
+      (∀ μ, (x μ).val / (M * L ^ k) = (y μ).val / (M * L ^ k)) → x ∈ Z → y ∈ Z)
+    (hexit : ∀ z ∈ Z, ∀ w ∉ Z, (𝕋 (towerSize L N k)).Adj z w → w ∈ Ω k) :
+    IsDomainSequence L N k M ϱ (fun j ↦ Ω j ∪ Z) where
+  antitone j hj := union_subset_union (hΩ.antitone j hj) le_rfl
+  cubes j hj x y hxy hx := by
+    rcases mem_union.1 hx with hx | hx
+    · exact mem_union_left _ (hΩ.cubes j hj x y hxy hx)
+    · exact mem_union_right _ (hZ x y (fun μ ↦ div_cubeSide_eq_of_le hj (hxy μ)) hx)
+  separated j hj x hx y hy := by
+    classical
+    have hxΩ : x ∉ Ω j := fun h ↦ hx (mem_union_left _ h)
+    have hxZ : x ∉ Z := fun h ↦ hx (mem_union_right _ h)
+    rcases mem_union.1 hy with hy | hyZ
+    · exact hΩ.separated j hj x hxΩ y hy
+    have hconn := Multiscale.torus_connected (ι := ι) (n := towerSize L N k)
+    obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist x y
+    obtain ⟨d, hd, hd1, hd2⟩ := p.exists_boundary_dart
+      ((Z : Set (ι → ZMod (towerSize L N k)))ᶜ) (by simpa using hxZ) (by simpa using hyZ)
+    have hw : d.fst ∈ Ω (j + 1) :=
+      hΩ.antitone_le (by omega) le_rfl
+        (hexit _ (by simpa using hd2) _ (by simpa using hd1) d.adj.symm)
+    have hsupp := p.dart_fst_mem_support_of_mem_darts hd
+    have hle : (𝕋 (towerSize L N k)).dist x d.fst ≤ (𝕋 (towerSize L N k)).dist x y :=
+      (dist_le _).trans ((p.length_takeUntil_le_length hsupp).trans hp.le)
+    have := hΩ.separated j hj x hxΩ _ hw
+    have hle' : ((𝕋 (towerSize L N k)).dist x d.fst : ℝ) ≤ (𝕋 (towerSize L N k)).dist x y := by
+      exact_mod_cast hle
+    linarith
+
+variable (L N k M h r) in
+/-- **The domains after `n` integrations** (CMP 122 (1989) 175, (1.14)–(1.17)): the prepared
+domains at the levels `j ≤ h + n`, the old domains above. Their retained bonds are the
+determining sets `𝔅_k^{(n)}`: `𝔅_k^{(0)} = 𝔅_k` (`retainedBonds_intermediateDomains_zero`) and
+`𝔅_k^{(k - h)} = 𝔅″_k` (`retainedBonds_intermediateDomains_sub`, (1.17)). -/
+noncomputable def intermediateDomains (n : ℕ) (Ω : ℕ → Finset (ι → ZMod (towerSize L N k)))
+    (Z : Finset (ι → ZMod (towerSize L N k))) (j : ℕ) : Finset (ι → ZMod (towerSize L N k)) :=
+  if j ≤ h + n then preparedDomains L N k M h r Ω Z j else Ω j
+
+omit [LinearOrder ι] [NeZero L] [NeZero N] in
+theorem intermediateDomains_zero : intermediateDomains L N k M h r 0 Ω Z = Ω := by
+  funext j
+  unfold intermediateDomains
+  split_ifs with hj
+  · exact preparedDomains_of_le hj
+  · rfl
+
+omit [LinearOrder ι] [NeZero L] [NeZero N] in
+theorem intermediateDomains_subset (n j : ℕ) : intermediateDomains L N k M h r n Ω Z j ⊆ Ω j := by
+  unfold intermediateDomains
+  split_ifs
+  · exact preparedDomains_subset j
+  · exact le_rfl
+
+omit [LinearOrder ι] [NeZero L] [NeZero N] in
+/-- **The layers only read the domains of the levels `j ≤ k`.** -/
+theorem layer_congr {Ω Ω' : ℕ → Finset (ι → ZMod (towerSize L N k))}
+    (hΩ : ∀ j ≤ k, Ω j = Ω' j) (x : ι → ZMod (towerSize L N k)) :
+    Multiscale.layer k Ω x = Multiscale.layer k Ω' x := by
+  unfold Multiscale.layer
+  suffices key : ∀ n ≤ k, Nat.findGreatest (fun j ↦ x ∈ Ω j) n =
+      Nat.findGreatest (fun j ↦ x ∈ Ω' j) n from key k le_rfl
+  intro n hn
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [Nat.findGreatest_succ, hΩ (n + 1) hn, ih (by omega)]
+
+/-- **The retained bonds only read the domains of the levels `j ≤ k`.** -/
+theorem retainedBonds_congr {Ω Ω' : ℕ → Finset (ι → ZMod (towerSize L N k))}
+    (hΩ : ∀ j ≤ k, Ω j = Ω' j) : retainedBonds L N k Ω = retainedBonds L N k Ω' := by
+  have hs : ∀ i, levelSites L N k Ω i = levelSites L N k Ω' i := fun i ↦ by
+    simp only [levelSites, hΩ 0 (Nat.zero_le _), layer_congr hΩ]
+  funext i
+  simp only [retainedBonds, hs]
+
+theorem retainedBonds_intermediateDomains_zero :
+    retainedBonds L N k (intermediateDomains L N k M h r 0 Ω Z) = retainedBonds L N k Ω := by
+  rw [intermediateDomains_zero]
+
+/-- **The last determining set is that of the prepared domains** (CMP 122 (1989) 175, (1.17):
+`𝔅_k^{(k - h)} = 𝔅″_k`). -/
+theorem retainedBonds_intermediateDomains_sub :
+    retainedBonds L N k (intermediateDomains L N k M h r (k - h) Ω Z) =
+      retainedBonds L N k (preparedDomains L N k M h r Ω Z) :=
+  retainedBonds_congr fun j hj ↦ by
+    unfold intermediateDomains
+    split_ifs with hjh
+    · rfl
+    · rw [preparedDomains_of_le (by omega)]
+
+/-- **The intermediate domains are a domain sequence with separation `ϱ - d (r + 1) M`**
+(CMP 122 (1989) 175, (1.14)–(1.16)), if moreover `d (r + 1) M ≤ ϱ` (then the old domain
+`Ω_{h+n+1}` lies `r` layers deep in `Ω_{h+n}`). -/
+theorem isDomainSequence_intermediateDomains (hΩ : IsDomainSequence L N k M ϱ Ω) (hdvd : M ∣ N)
+    (hZ : ∀ x y : ι → ZMod (towerSize L N k),
+      (∀ μ, (x μ).val / (M * L ^ k) = (y μ).val / (M * L ^ k)) → x ∈ Z → y ∈ Z)
+    (hL : r + 1 ≤ r * L) (hϱ : Fintype.card ι * (r + 1) * M ≤ ϱ) (n : ℕ) :
+    IsDomainSequence L N k M (ϱ - Fintype.card ι * (r + 1) * M)
+      (intermediateDomains L N k M h r n Ω Z) where
+  antitone j hj := by
+    have hP := isDomainSequence_preparedDomains (h := h) hΩ hdvd hZ hL
+    unfold intermediateDomains
+    by_cases hj1 : j + 1 ≤ h + n
+    · rw [ite_eq_left hj1, ite_eq_left (by omega : j ≤ h + n)]
+      exact hP.antitone j hj
+    rw [ite_eq_right hj1]
+    by_cases hj0 : j ≤ h + n
+    swap
+    · rw [ite_eq_right hj0]
+      exact hΩ.antitone j hj
+    rw [ite_eq_left hj0]
+    intro y hy
+    by_cases hjh : j ≤ h
+    · rw [preparedDomains_of_le hjh]
+      exact hΩ.antitone j hj hy
+    unfold preparedDomains
+    rw [ite_eq_right hjh]
+    by_cases hyZ : y ∈ Z
+    swap
+    · exact mem_union_left _ (mem_sdiff.2 ⟨hΩ.antitone j hj hy, hyZ⟩)
+    refine mem_union_right _ (mem_inter.2 ⟨?_, hyZ⟩)
+    by_contra hyD
+    obtain ⟨x', hx', t, ht, hyt⟩ :=
+      exists_notMem_of_notMem_cubeShrink (towerSize_eq_mul_cubeCount hdvd hj.le) hyD
+    have hd := dist_le_of_add_eq ht hyt
+    have hsep := hΩ.separated j hj x' hx' y hy
+    rw [dist_comm] at hsep
+    have hb : ((𝕋 (towerSize L N k)).dist y x' : ℝ) ≤ Fintype.card ι * (r + 1) * M * L ^ j := by
+      have : (𝕋 (towerSize L N k)).dist y x' ≤ Fintype.card ι * (M * L ^ j * (r + 1)) :=
+        hd.trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
+      calc ((𝕋 (towerSize L N k)).dist y x' : ℝ)
+          ≤ ((Fintype.card ι * (M * L ^ j * (r + 1)) : ℕ) : ℝ) := by exact_mod_cast this
+        _ = Fintype.card ι * (r + 1) * M * L ^ j := by push_cast; ring
+    have : (Fintype.card ι * (r + 1) * M * L ^ j : ℝ) ≤ ϱ * L ^ j :=
+      mul_le_mul_of_nonneg_right hϱ (by positivity)
+    linarith
+  cubes j hj x y hxy hx := by
+    have hP := isDomainSequence_preparedDomains (h := h) hΩ hdvd hZ hL
+    unfold intermediateDomains at hx ⊢
+    split_ifs at hx ⊢
+    · exact hP.cubes j hj x y hxy hx
+    · exact hΩ.cubes j hj x y hxy hx
+  separated j hj x hx y hy :=
+    hΩ.sub_lt_dist_of_near hj (intermediateDomains_subset n (j + 1)) (fun x hx ↦ by
+      unfold intermediateDomains at hx
+      split_ifs at hx
+      · exact exists_notMem_of_notMem_preparedDomains hdvd hj.le hx
+      · exact ⟨x, hx, by simp⟩) hx hy
+
+end Intermediate
 
 /-! ### The top transition -/
 
