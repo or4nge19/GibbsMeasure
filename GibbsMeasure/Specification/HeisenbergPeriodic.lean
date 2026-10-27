@@ -9,6 +9,7 @@ public import GibbsMeasure.Mathlib.Analysis.PSeries.Euclidean
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ExpNegAbs
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import GibbsMeasure.Mathlib.Data.Fintype.Fiber
+public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.PosSemidefFactor
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.DotProductReal
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
@@ -277,9 +278,6 @@ section Periodize
 
 variable {d : ℕ}
 
-/-- The canonical lift of a torus site to `ℤ^d`, with coordinates in `{0, …, 2N-1}`. -/
-def torusLift (N : ℕ) (z : Fin d → ZMod (2 * N)) : Fin d → ℤ := fun c ↦ ((z c).val : ℤ)
-
 variable {N : ℕ} {J : (Fin d → ℤ) → ℝ}
 
 /-- Translating the base point of the sum `∑_ℓ J(m + 2Nℓ)` by a multiple of `2N` does not change
@@ -297,7 +295,7 @@ lemma tsum_add_zsmul_left (J : (Fin d → ℤ) → ℝ) (N : ℕ) (m t : Fin d �
 function on the torus `Λ = (ℤ/2N)^d`.  It is defined through the canonical lift, and
 `periodizedCoupling_eq_tsum` shows that any other lift gives the same value. -/
 def periodizedCoupling (N : ℕ) (J : (Fin d → ℤ) → ℝ) (z : Fin d → ZMod (2 * N)) : ℝ :=
-  ∑' ℓ : Fin d → ℤ, J (torusLift N z + (2 * N : ℤ) • ℓ)
+  ∑' ℓ : Fin d → ℤ, J (ZMod.torusLift z + (2 * N : ℤ) • ℓ)
 
 variable [NeZero N]
 
@@ -305,39 +303,35 @@ variable [NeZero N]
 lemma periodizedCoupling_eq_tsum {m : Fin d → ℤ} {z : Fin d → ZMod (2 * N)}
     (hm : ∀ c, ((m c : ℤ) : ZMod (2 * N)) = z c) :
     periodizedCoupling N J z = ∑' ℓ : Fin d → ℤ, J (m + (2 * N : ℤ) • ℓ) := by
-  have hdvd : ∀ c, ((2 * N : ℕ) : ℤ) ∣ (m c - torusLift N z c) := by
+  have hdvd : ∀ c, ((2 * N : ℕ) : ℤ) ∣ (m c - ZMod.torusLift z c) := by
     intro c
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast [torusLift, hm c]
+    push_cast [ZMod.torusLift, hm c]
     simp [ZMod.natCast_val, ZMod.intCast_cast]
   choose t ht using fun c ↦ (hdvd c)
-  have hmt : m = torusLift N z + (2 * N : ℤ) • t := by
+  have hmt : m = ZMod.torusLift z + (2 * N : ℤ) • t := by
     funext c
     have := ht c
     push_cast at this ⊢
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     omega
-  rw [periodizedCoupling, ← tsum_add_zsmul_left J N (torusLift N z) t, ← hmt]
+  rw [periodizedCoupling, ← tsum_add_zsmul_left J N (ZMod.torusLift z) t, ← hmt]
 
 variable [NeZero N]
-
-@[simp] lemma intCast_torusLift (z : Fin d → ZMod (2 * N)) (c : Fin d) :
-    ((torusLift N z c : ℤ) : ZMod (2 * N)) = z c := by
-  simp [torusLift, ZMod.natCast_val, ZMod.intCast_cast]
 
 /-- **`J_Λ` is even when `J` is** (Georgii's standing hypothesis (17.23)). -/
 lemma periodizedCoupling_neg (heven : ∀ m, J (-m) = J m) (z : Fin d → ZMod (2 * N)) :
     periodizedCoupling N J (-z) = periodizedCoupling N J z := by
-  rw [periodizedCoupling_eq_tsum (J := J) (m := -(torusLift N z)) (z := -z) (by intro c; simp),
+  rw [periodizedCoupling_eq_tsum (J := J) (m := -(ZMod.torusLift z)) (z := -z) (by intro c; simp),
     periodizedCoupling]
-  have key : ∀ ℓ : Fin d → ℤ, J (-torusLift N z + (2 * N : ℤ) • ℓ)
-      = J (torusLift N z + (2 * N : ℤ) • (-ℓ)) := by
+  have key : ∀ ℓ : Fin d → ℤ, J (-ZMod.torusLift z + (2 * N : ℤ) • ℓ)
+      = J (ZMod.torusLift z + (2 * N : ℤ) • (-ℓ)) := by
     intro ℓ
-    rw [← heven (torusLift N z + (2 * N : ℤ) • (-ℓ))]
+    rw [← heven (ZMod.torusLift z + (2 * N : ℤ) • (-ℓ))]
     congr 1
     simp only [smul_neg, neg_add, neg_neg]
   simp only [key]
-  exact Equiv.tsum_eq (Equiv.neg _) fun ℓ ↦ J (torusLift N z + (2 * N : ℤ) • ℓ)
+  exact Equiv.tsum_eq (Equiv.neg _) fun ℓ ↦ J (ZMod.torusLift z + (2 * N : ℤ) • ℓ)
 
 /-- **The periodised coupling as a sum over the fibre of the projection `ℤ^d → (ℤ/2N)^d`.**
 `J_Λ(z) = ∑_{m ∈ ℤ^d, m ≡ z} J(m)`: the lift `ℓ ↦ lift z + 2Nℓ` is a bijection of `ℤ^d` onto the
@@ -346,7 +340,7 @@ lemma periodizedCoupling_eq_tsum_ite (z : Fin d → ZMod (2 * N)) :
     periodizedCoupling N J z
       = ∑' m : Fin d → ℤ, if (fun c ↦ ((m c : ℤ) : ZMod (2 * N))) = z then J m else 0 := by
   classical
-  set g : (Fin d → ℤ) → (Fin d → ℤ) := fun ℓ ↦ torusLift N z + (2 * N : ℤ) • ℓ with hg
+  set g : (Fin d → ℤ) → (Fin d → ℤ) := fun ℓ ↦ ZMod.torusLift z + (2 * N : ℤ) • ℓ with hg
   have h2N : (2 * N : ℤ) ≠ 0 := by have := NeZero.ne N; omega
   have hinj : Function.Injective g := by
     intro ℓ ℓ' h
@@ -361,7 +355,7 @@ lemma periodizedCoupling_eq_tsum_ite (z : Fin d → ZMod (2 * N)) :
       have h := ZMod.natCast_self (2 * N)
       exact_mod_cast h
     simp only [hg, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Int.cast_add, Int.cast_mul,
-      intCast_torusLift, h0, zero_mul, add_zero]
+      ZMod.intCast_torusLift, h0, zero_mul, add_zero]
   have hsupp : Function.support
       (fun m : Fin d → ℤ ↦ if (fun c ↦ ((m c : ℤ) : ZMod (2 * N))) = z then J m else 0)
         ⊆ Set.range g := by
@@ -369,10 +363,10 @@ lemma periodizedCoupling_eq_tsum_ite (z : Fin d → ZMod (2 * N)) :
     have hmz : (fun c ↦ ((m c : ℤ) : ZMod (2 * N))) = z := by
       by_contra h
       exact hm (by simp [h])
-    have hdvd : ∀ c, ((2 * N : ℕ) : ℤ) ∣ (m c - torusLift N z c) := by
+    have hdvd : ∀ c, ((2 * N : ℕ) : ℤ) ∣ (m c - ZMod.torusLift z c) := by
       intro c
       rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      push_cast [torusLift, congrFun hmz c]
+      push_cast [ZMod.torusLift, congrFun hmz c]
       simp [ZMod.natCast_val]
     choose t ht using fun c ↦ (hdvd c)
     refine ⟨t, ?_⟩
@@ -584,20 +578,20 @@ variable {N : ℕ} {J : (Fin d → ℤ) → ℝ} [NeZero N]
 lemma periodizedCoupling_flipTorus (hflip : ∀ m, J (flipCoord k m) = J m)
     (z : Fin d → ZMod (2 * N)) :
     periodizedCoupling N J (flipTorus k z) = periodizedCoupling N J z := by
-  have hlift : ∀ c, ((flipCoord k (torusLift N z) c : ℤ) : ZMod (2 * N)) = flipTorus k z c := by
+  have hlift : ∀ c, ((flipCoord k (ZMod.torusLift z) c : ℤ) : ZMod (2 * N)) = flipTorus k z c := by
     intro c
     by_cases h : c = k
     · subst h; simp [flipTorus]
     · simp [flipTorus, Function.update_of_ne h, h]
-  rw [periodizedCoupling_eq_tsum (J := J) (m := flipCoord k (torusLift N z)) hlift,
+  rw [periodizedCoupling_eq_tsum (J := J) (m := flipCoord k (ZMod.torusLift z)) hlift,
     periodizedCoupling]
-  have key : ∀ ℓ : Fin d → ℤ, J (flipCoord k (torusLift N z) + (2 * N : ℤ) • ℓ)
-      = J (torusLift N z + (2 * N : ℤ) • flipCoord k ℓ) := by
+  have key : ∀ ℓ : Fin d → ℤ, J (flipCoord k (ZMod.torusLift z) + (2 * N : ℤ) • ℓ)
+      = J (ZMod.torusLift z + (2 * N : ℤ) • flipCoord k ℓ) := by
     intro ℓ
-    rw [← hflip (torusLift N z + (2 * N : ℤ) • flipCoord k ℓ), flipCoord_add,
+    rw [← hflip (ZMod.torusLift z + (2 * N : ℤ) • flipCoord k ℓ), flipCoord_add,
       flipCoord_zsmul, flipCoord_flipCoord]
   simp only [key]
-  exact Equiv.tsum_eq (flipCoordEquiv k) fun ℓ ↦ J (torusLift N z + (2 * N : ℤ) • ℓ)
+  exact Equiv.tsum_eq (flipCoordEquiv k) fun ℓ ↦ J (ZMod.torusLift z + (2 * N : ℤ) • ℓ)
 
 end Flip
 
@@ -2439,7 +2433,7 @@ variable (N k) in
 noncomputable def heisVecPos (i : Fin d → ZMod (2 * N)) (ℓ : {c : Fin d // c ≠ k} → ℤ)
     (p : ℝ × (Fin d → ℝ)) : ℂ :=
   (p.1 : ℂ) ^ (N - 1 - (i k).val) *
-    transCharacter k (torusLift N i + (2 * N : ℤ) • splitIndex k 0 ℓ) p
+    transCharacter k (ZMod.torusLift i + (2 * N : ℤ) • splitIndex k 0 ℓ) p
 
 variable (N k) in
 /-- Georgii's `h_{(1,x,z)}` at a single site: `x^{N - u_i} z̄^{v_i + 2Nℓ}`, where `N - u_i` is
@@ -2447,18 +2441,18 @@ variable (N k) in
 noncomputable def heisVecNeg (i : Fin d → ZMod (2 * N)) (ℓ : {c : Fin d // c ≠ k} → ℤ)
     (p : ℝ × (Fin d → ℝ)) : ℂ :=
   (p.1 : ℂ) ^ ((i k).val) *
-    (starRingEnd ℂ) (transCharacter k (torusLift N i + (2 * N : ℤ) • splitIndex k 0 ℓ) p)
+    (starRingEnd ℂ) (transCharacter k (ZMod.torusLift i + (2 * N : ℤ) • splitIndex k 0 ℓ) p)
 
 /-- **The transverse character of the crossing index factorises.**  This is what makes the
 crossing interaction a Gram form in Georgii's vectors. -/
 lemma transCharacter_crossing (i j : Fin d → ZMod (2 * N))
     (ℓ ℓ' : {c : Fin d // c ≠ k} → ℤ) (t : ℤ) (p : ℝ × (Fin d → ℝ)) :
-    transCharacter k (torusLift N i + (2 * N : ℤ) • splitIndex k 0 ℓ) p
-        * (starRingEnd ℂ) (transCharacter k (torusLift N j + (2 * N : ℤ) • splitIndex k 0 ℓ') p)
+    transCharacter k (ZMod.torusLift i + (2 * N : ℤ) • splitIndex k 0 ℓ) p
+        * (starRingEnd ℂ) (transCharacter k (ZMod.torusLift j + (2 * N : ℤ) • splitIndex k 0 ℓ') p)
       = transCharacter k (crossingIndex N k i j + (2 * N : ℤ) • splitIndex k t (ℓ - ℓ')) p := by
   rw [← transCharacter_neg, ← transCharacter_add]
   refine transCharacter_congr (fun c hc ↦ ?_) p
-  simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, torusLift,
+  simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, ZMod.torusLift,
     splitIndex_of_ne hc, Pi.sub_apply]
   rw [crossingIndex_of_ne hc]
   ring

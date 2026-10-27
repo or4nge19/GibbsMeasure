@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.OneLoopDeterminant
 public import GibbsMeasure.Model.LatticeGauge.GluonBound
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticRegulatedLogDet
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticPerSite
 
 /-!
 # The proper-time regulated reference coefficient (CMP-REF)
@@ -29,6 +30,12 @@ infinity (`MagneticSymbol.exists_abs_funCoeff_sub_le`, `Jet3.exists_abs_regLog_s
 * `exists_abs_sum_sub_le_of_telescope_regulated`: the one-loop law (P1) from the telescope and
   the comparison of the composite Gaussian normaliser with the *regulated* reference: `CMP` is
   reduced to `CMP-ID` and `CMP-WB` (assumption register §11.2), which are not proved here.
+* `normalisedCurvatureCoeff`: **`B_k` as a number**, `4 / ∑ f² · ∑_i c_i [s²] P_i`, the
+  coefficients of `s²` of per-site log-determinant differences on the quantized tori
+  (`MagneticKernel.curvatureCoeff`); `normalisedCurvatureCoeff_eq`: for families with jets it is
+  the normalised real part of their regulator transgressions;
+  `exists_abs_sum_sub_le_of_telescope_curvatureCoeff`: (P1) with this `B_k`, from `TEL` and the
+  comparison of the jets with the regulated reference.
 
 The regulated sector determinant is the functional calculus of `λ ↦ log (λ + t w(λ/t))`, the
 logarithm of the symbol of `H + W̄_t`; its identification with a determinant of realised operator
@@ -293,5 +300,77 @@ theorem exists_abs_sum_sub_le_of_telescope_regulated (hd : Fintype.card ι = 4) 
         abs_sub_le _ _ _
     _ ≤ C' + C := add_le_add (hreg k) (hC f hf0 _ (inv_pos.2 hLk) hη1)
     _ = 2 * (C' + C) / 2 := by ring
+
+/-! ### `B_k` as the per-site coefficient on the quantized tori -/
+
+section PerSite
+
+open Filter Topology
+open scoped NNReal
+
+/-- **The normalised constant-curvature coefficient** of a weighted family of per-site
+log-determinant differences: `B = 4 / ∑_{a,b} f_{ab}² · ∑_i c_i [s²] P_i`, `[s²] P_i` the
+coefficient of `s²` of the per-site log-determinant difference of the families `h₀ᵢ`, `h₁ᵢ` along
+the quantized fluxes (`MagneticKernel.curvatureCoeff`), with the normalisation of
+`referenceCoeff` and `regulatedReferenceCoeff`. -/
+noncomputable def normalisedCurvatureCoeff {S : Type*} [Fintype S] {n : S → Type*}
+    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] (f : ι → ι → ℝ) (c : S → ℝ)
+    (Θ : S → ι → ι → ℝ) (h₀ h₁ : ∀ i, ℝ → (ι → ℤ) → Matrix (n i) (n i) ℂ) : ℝ :=
+  4 / (∑ a, ∑ b, f a b ^ 2) * ∑ i, c i * MagneticKernel.curvatureCoeff (Θ i) (h₀ i) (h₁ i)
+
+/-- **The normalised coefficient is the normalised regulator transgression**: for families with
+jets as in `MagneticKernel.HasTwistedJet.curvatureCoeff_eq` whose quantized fluxes accumulate at
+`0`, `B = 4 / ∑ f² · ∑_i c_i Re 𝒯₂,ᵢ`. -/
+theorem normalisedCurvatureCoeff_eq {S : Type*} [Fintype S] {n : S → Type*}
+    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] (f : ι → ι → ℝ) (c : S → ℝ)
+    {Θ : S → ι → ι → ℝ} {h₀ h₁ : ∀ i, ℝ → (ι → ℤ) → Matrix (n i) (n i) ℂ}
+    {J₀ J₁ : ∀ i, MagneticKernel.TJet ι (n i)} {ε : S → ℝ≥0} {B₀ B₁ : S → ℝ}
+    (hε : ∀ i, 0 < ε i) (hh₀ : ∀ i, MagneticKernel.HasTwistedJet (ε i) (h₀ i) (J₀ i) (B₀ i))
+    (hh₁ : ∀ i, MagneticKernel.HasTwistedJet (ε i) (h₁ i) (J₁ i) (B₁ i))
+    (hu : ∀ i, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ κ,
+      IsUnit (MagneticKernel.symbT (MagneticKernel.TJet.segment (J₀ i) (J₁ i) t).k₀ κ))
+    (hacc : ∀ i, (𝓝[MagneticKernel.quantizedFluxes ι (Θ i)] (0 : ℝ)).NeBot) :
+    normalisedCurvatureCoeff f c Θ h₀ h₁ = 4 / (∑ a, ∑ b, f a b ^ 2) *
+      ∑ i, c i * (regulatorTransgression (Θ i) 0 (J₀ i).symb (J₁ i).symb).re := by
+  unfold normalisedCurvatureCoeff
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have := hacc i
+  rw [(hh₀ i).curvatureCoeff_eq (hε i) (hh₁ i) (hu i)]
+
+omit [DecidableEq N] in
+/-- **The one-loop law with `B_k` the normalised constant-curvature coefficient** ([CA]
+Lemma 4.2 (b), (P1)): let `B_k` be the normalised coefficient of `s²` of a weighted family of
+per-site log-determinant differences on the quantized tori (`normalisedCurvatureCoeff`), for
+families with jets whose quantized fluxes accumulate at `0`. If the partial sums of the
+increments are the `B_k` (`TEL`) and the normalised regulator transgressions of the jets are within
+`C'` of the regulated reference at the scale `L^{-k}`, then `(P1)` holds. The identification of
+`B_k` with the jet quantity is `normalisedCurvatureCoeff_eq`; the comparison of the jets with the
+regulated reference (`CMP-WB`) and the realisation of Bałaban's normaliser by such families
+(`ID-REAL`) are not proved here. -/
+theorem exists_abs_sum_sub_le_of_telescope_curvatureCoeff (hd : Fintype.card ι = 4)
+    (τ : N → ℝ) {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (hf0 : f ≠ 0) {L : ℝ} (hL : 1 < L)
+    {S : Type*} [Fintype S] {n : S → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    (c : S → ℝ) {Θ : ℕ → S → ι → ι → ℝ} {h₀ h₁ : ℕ → ∀ i, ℝ → (ι → ℤ) → Matrix (n i) (n i) ℂ}
+    {J₀ J₁ : ℕ → ∀ i, MagneticKernel.TJet ι (n i)} {ε : ℕ → S → ℝ≥0} {B₀ B₁ : ℕ → S → ℝ}
+    (hε : ∀ k i, 0 < ε k i)
+    (hh₀ : ∀ k i, MagneticKernel.HasTwistedJet (ε k i) (h₀ k i) (J₀ k i) (B₀ k i))
+    (hh₁ : ∀ k i, MagneticKernel.HasTwistedJet (ε k i) (h₁ k i) (J₁ k i) (B₁ k i))
+    (hu : ∀ k i, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ κ,
+      IsUnit (MagneticKernel.symbT (MagneticKernel.TJet.segment (J₀ k i) (J₁ k i) t).k₀ κ))
+    (hacc : ∀ k i, (𝓝[MagneticKernel.quantizedFluxes ι (Θ k i)] (0 : ℝ)).NeBot)
+    {β : ℕ → ℝ} {C' : ℝ}
+    (htel : ∀ k, ∑ l ∈ Finset.range k, β (l + 1) =
+      normalisedCurvatureCoeff f c (Θ k) (h₀ k) (h₁ k))
+    (hreg : ∀ k : ℕ, |4 / (∑ a, ∑ b, f a b ^ 2) *
+        ∑ i, c i * (regulatorTransgression (Θ k i) 0 (J₀ k i).symb (J₁ k i).symb).re -
+      regulatedReferenceCoeff τ f (L ^ k)⁻¹| ≤ C') :
+    ∃ c₂, ∀ k : ℕ,
+      |∑ l ∈ Finset.range k, β (l + 1) - k * oneLoopConstant (casimirConstant τ) L| ≤ c₂ :=
+  exists_abs_sum_sub_le_of_telescope_regulated hd τ hf hf0 hL htel fun k ↦ by
+    rw [normalisedCurvatureCoeff_eq f c (hε k) (hh₀ k) (hh₁ k) (hu k) (hacc k)]
+    exact hreg k
+
+end PerSite
 
 end LatticeGauge
