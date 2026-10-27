@@ -38,7 +38,9 @@ their linear size `d_M(X)` is the torus tree length `EuclideanSpace.torusTreeLen
 * `dist_add_three_le` ([RN1, eq:rg-chain-length]): a shortest face chain of a small polymer
   has `dist + 3 ≤ 3 c_X L`.
 
-The nonwrapping lifts of [RN1, §B] are not formalized here.
+The nonwrapping lifts of [RN1, §B] are `torusCoveringEquiv` and
+`exists_image_eq_treeLength_eq_torusTreeLength`
+(`Mathlib/Analysis/InnerProductSpace/TreeLength/TorusLift`).
 -/
 
 @[expose] public section
