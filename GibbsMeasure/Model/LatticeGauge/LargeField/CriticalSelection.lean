@@ -38,6 +38,15 @@ Mathlib) is needed.
   uniqueness clause of CMP 102b (1985) Theorem 1 at `k = 0`, p. 279.
 * `eventually_exists_measurable_isStepCritical_zero_of_orbit_unique`: hence, under that clause
   for every coarse field, `IsStepCritical` at `k = 0` has a Borel solution.
+
+**Every level** (J2 at `k ≥ 1`, the part not using the uniqueness clause). For any measurable map
+`M` continuous on an open admissible set `R` of a compact perfectly normal space,
+the minimal-configuration pairs are Borel
+(`measurableSet_setOf_isMinimalConfiguration_of_continuousOn`), and uniqueness in a Borel gauge
+gives a Borel choice (`exists_measurable_isMinimalConfiguration_of_subsingleton`). At level
+`m + 1 + k` the map is `M ∘ M^k`; its continuity on the small-field set (the iterated averages
+stay in the domains of the block averages) and the uniqueness (CMP 102b Theorem 1 on the tower)
+are the remaining inputs.
 -/
 
 @[expose] public section
@@ -271,5 +280,66 @@ theorem eventually_exists_measurable_isStepCritical_zero_of_orbit_unique [Nonemp
   refine ⟨crit₀, hmeas, fun W ⟨U, hU⟩ ↦ ?_⟩
   obtain ⟨hmin, hgauge⟩ := hcrit W ⟨U, (isMinimalConfiguration_levelAverage_zero_iff _ _).1 hU⟩
   exact ⟨crit₀ W, (isMinimalConfiguration_levelAverage_zero_iff _ _).2 hmin, rfl, hgauge⟩
+
+/-! ### The generic form, for every level -/
+
+section Generic
+
+variable {X Y : Type*} [TopologicalSpace X] [CompactSpace X] [PerfectlyNormalSpace X]
+  [MeasurableSpace X] [BorelSpace X] [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y]
+  [OpensMeasurableSpace Y] [MeasurableEq Y]
+
+/-- **The pairs (coarse field, minimal configuration) form a Borel set** for any measurable map
+`M` continuous on an open admissible set `R` of a compact perfectly normal space and a continuous
+action `S`. At the level `m + 1 + k` of the tower this is the case of `M = M ∘ M^k`
+(`levelAverage`), once `M ∘ M^k` is continuous on the small-field set: this part of the Borel
+choice of the critical configurations of `IsStepCritical` at `k ≥ 1` does not use the uniqueness
+clause of CMP 102b Theorem 1. -/
+theorem measurableSet_setOf_isMinimalConfiguration_of_continuousOn {R : Set X} (hR : IsOpen R)
+    {M : X → Y} (hM : ContinuousOn M R) (hMm : Measurable M) {S : X → ℝ} (hS : Continuous S) :
+    MeasurableSet {p : Y × X | IsMinimalConfiguration S M R p.1 p.2} := by
+  set m := fun W : Y ↦ ⨅ x ∈ R ∩ M ⁻¹' {W}, (S x : EReal) with hm_def
+  have hm : Measurable m := measurable_iInf_inter_preimage_singleton hR hM hS
+  have hset : {p : Y × X | IsMinimalConfiguration S M R p.1 p.2} =
+      Prod.snd ⁻¹' R ∩ {p | M p.2 = p.1} ∩ {p | (S p.2 : EReal) ≤ m p.1} := by
+    ext ⟨W, U⟩
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, IsMinimalConfiguration, hm_def,
+      le_iInf_iff, mem_singleton_iff]
+    constructor
+    · rintro ⟨hUR, hUM, hmin⟩
+      exact ⟨⟨hUR, hUM⟩, fun x ⟨hxR, hxM⟩ ↦ EReal.coe_le_coe_iff.2 (hmin x hxR hxM)⟩
+    · rintro ⟨⟨hUR, hT⟩, hle⟩
+      exact ⟨hUR, hT, fun U' hU' hM' ↦ EReal.coe_le_coe_iff.1 (hle U' ⟨hU', hM'⟩)⟩
+  rw [hset]
+  refine ((measurable_snd hR.measurableSet).inter ?_).inter ?_
+  · exact measurableSet_eq_fun (hMm.comp measurable_snd) measurable_fst
+  · exact measurableSet_le ((measurable_coe_real_ereal.comp hS.measurable).comp measurable_snd)
+      (hm.comp measurable_fst)
+
+/-- **A Borel choice of minimal configurations from uniqueness in a Borel gauge** (the generic form
+of `exists_measurable_critical_of_subsingleton`, for every level): if a Borel gauge condition `G`
+is reached from every minimal configuration by a map `fix` keeping minimality, and singles out at
+most one minimal configuration of each `W`, a Borel map chooses one for every `W` that has a
+minimal configuration. -/
+theorem exists_measurable_isMinimalConfiguration_of_subsingleton [StandardBorelSpace Y]
+    [StandardBorelSpace X] [Nonempty X] {R : Set X} (hR : IsOpen R) {M : X → Y}
+    (hM : ContinuousOn M R) (hMm : Measurable M) {S : X → ℝ} (hS : Continuous S)
+    {G : Set X} (hG : MeasurableSet G) (fix : X → X) (hfixG : ∀ U, fix U ∈ G)
+    (hfix : ∀ W U, IsMinimalConfiguration S M R W U → IsMinimalConfiguration S M R W (fix U))
+    (huniq : ∀ W, {U | IsMinimalConfiguration S M R W U ∧ U ∈ G}.Subsingleton) :
+    ∃ crit : Y → X, Measurable crit ∧
+      ∀ W, (∃ U, IsMinimalConfiguration S M R W U) →
+        IsMinimalConfiguration S M R W (crit W) ∧ crit W ∈ G := by
+  have hs := (measurableSet_setOf_isMinimalConfiguration_of_continuousOn hR hM hMm hS).inter
+    (measurable_snd hG)
+  obtain ⟨-, f, hf, hfs⟩ := hs.exists_measurable_eq_of_injOn_fst
+    fun p hp q hq hpq ↦ Prod.ext hpq (huniq q.1 ⟨hpq ▸ hp.1, hp.2⟩ hq)
+  refine ⟨f, hf, fun W ⟨U₀, hU₀⟩ ↦ ?_⟩
+  have hmem : (W, fix U₀) ∈ {p : Y × X | IsMinimalConfiguration S M R p.1 p.2} ∩
+      Prod.snd ⁻¹' G := ⟨hfix W U₀ hU₀, hfixG U₀⟩
+  rw [hfs _ hmem]
+  exact hmem
+
+end Generic
 
 end LatticeGauge.LargeField
