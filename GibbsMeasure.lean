@@ -1484,3 +1484,14 @@ public import GibbsMeasure.Model.AbelianGauge.BoxReduction
 public import GibbsMeasure.Model.LatticeGauge.BoxTreeGauge
 public import GibbsMeasure.Model.LatticeGauge.LargeField.BoxRegion
 public import GibbsMeasure.Model.LatticeGauge.LargeField.FrozenExterior
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.GaussianCompletion
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.TerminalDensity
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.TerminalDensityRemainder
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.TerminalPrefactor
+public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasuredAction
+public import GibbsMeasure.Mathlib.Analysis.Matrix.ConstrainedGradient
+public import GibbsMeasure.Mathlib.Analysis.Matrix.ConstrainedHessian
+public import GibbsMeasure.Mathlib.Analysis.Normed.Module.LocalSchur
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.WilsonRemainder
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField.RightInverseL2
+public import GibbsMeasure.Model.LatticeGauge.BackgroundHessianClose
