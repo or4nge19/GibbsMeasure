@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Analytic.QuadraticFixedPoint
 public import GibbsMeasure.Mathlib.Analysis.Analytic.LinearizingChange
+public import GibbsMeasure.Mathlib.Analysis.Analytic.ScaledComposition
 
 /-!
 # Solutions of a constrained variational equation by a linearising change
@@ -28,6 +29,14 @@ and `A₁`, `ℋ` are analytic on the ball of radius `β`, under explicit smalln
 (`exists_analyticOnNhd_constrainedSolution`). Nothing depends on the spaces beyond these
 constants: with scaled supremum norms on lattice fields they are independent of the volume and of
 the depth.
+
+**The constraint remainder** (`constraintRemainder_of_norm_le`). For a constraint map `F`
+analytic and bounded by `Λ ‖x‖` on the ball of radius `ρ`, the remainder `Cnl = F - F′(0)` has all
+the properties required of it, with `M = 3 Λ ρ`, and is quadratic, `‖Cnl z‖ ≤ 8 Λ / ρ ‖z‖²`
+(CMP 98 (1985), 17, Proposition 4, (134)–(135)); then the configuration `ℋ(B)` satisfies
+`F(ℋ(B)) = B` (`exists_analyticOnNhd_constrainedSolution_of_constraint`). For the averages of
+all levels on nested domains, the linear bound of `F` with constants uniform in the depth is
+`analyticOnNhd_pi_iterSteps`, from one-step bounds with summable defects.
 
 This is the construction of T. Bałaban, CMP 102 (1985), 277, Sects. C–E and G: the linearising
 transformation (47)–(55) (Proposition 3), the variational equation (111) and its solution
@@ -177,6 +186,84 @@ theorem exists_analyticOnNhd_constrainedSolution_of_small (Q : X →L[ℂ] C) (H
     (by positivity) (by rw [hβε]; linarith) (by rw [hβε]; nlinarith) (by rw [hβε]; linarith)
     (by rw [hβε]; linarith)
   exact h
+
+omit [CompleteSpace X] in
+/-- **The remainder of a linearly bounded analytic constraint** (T. Bałaban, CMP 98 (1985), 17,
+Proposition 4, (134)–(135), for any constraint map): if `F` is analytic on the ball of radius `ρ`
+with `‖F x‖ ≤ B ‖x‖` there, its remainder `C_F = F - F′(0)` is analytic on the ball, bounded there
+by `3 B ρ`, vanishes with its derivative at `0`, and is quadratic,
+`‖C_F z‖ ≤ 8 B / ρ ‖z‖²` for `‖z‖ ≤ ρ / 4`. These are the hypotheses on `Cnl` of
+`exists_analyticOnNhd_constrainedSolution`, with `Q = F′(0)`. -/
+theorem constraintRemainder_of_norm_le {F : X → C} {ρ B : ℝ} (hρ : 0 < ρ) (hB : 0 ≤ B)
+    (hF : AnalyticOnNhd ℂ F (ball 0 ρ)) (hFb : ∀ x ∈ ball (0 : X) ρ, ‖F x‖ ≤ B * ‖x‖) :
+    AnalyticOnNhd ℂ (fun x ↦ F x - fderiv ℂ F 0 x) (ball 0 ρ) ∧
+      (∀ z ∈ ball (0 : X) ρ, ‖F z - fderiv ℂ F 0 z‖ ≤ 3 * B * ρ) ∧
+      F 0 - fderiv ℂ F 0 0 = 0 ∧
+      fderiv ℂ (fun x ↦ F x - fderiv ℂ F 0 x) 0 = 0 ∧
+      ∀ z : X, ‖z‖ ≤ ρ / 4 → ‖F z - fderiv ℂ F 0 z‖ ≤ 8 * B / ρ * ‖z‖ ^ 2 := by
+  have h0 : F 0 = 0 := by
+    have h := hFb 0 (mem_ball_self hρ)
+    rw [norm_zero, mul_zero] at h
+    exact norm_le_zero_iff.1 h
+  have hM : ∀ z ∈ ball (0 : X) ρ, ‖F z‖ ≤ B * ρ := fun z hz ↦
+    (hFb z hz).trans (mul_le_mul_of_nonneg_left (mem_ball_zero_iff.1 hz).le hB)
+  have hd : ‖fderiv ℂ F 0‖ ≤ 2 * B := by
+    have h := norm_fderiv_le_of_ball_zero hρ hF.differentiableOn hM
+      (by rw [norm_zero]; linarith : ‖(0 : X)‖ ≤ ρ / 2)
+    rwa [mul_div_assoc, mul_div_cancel_right₀ _ hρ.ne'] at h
+  refine ⟨hF.sub ((fderiv ℂ F 0).analyticOnNhd _), fun z hz ↦ ?_, by rw [h0, map_zero, sub_zero],
+    ?_, fun z hz ↦ ?_⟩
+  · have hz' := (mem_ball_zero_iff.1 hz).le
+    calc ‖F z - fderiv ℂ F 0 z‖ ≤ ‖F z‖ + ‖fderiv ℂ F 0‖ * ‖z‖ :=
+          (norm_sub_le _ _).trans (add_le_add le_rfl ((fderiv ℂ F 0).le_opNorm z))
+      _ ≤ B * ρ + 2 * B * ρ := add_le_add (hM z hz) (mul_le_mul hd hz' (norm_nonneg _)
+          (by positivity))
+      _ = 3 * B * ρ := by ring
+  · have h : HasFDerivAt (fun x ↦ F x - fderiv ℂ F 0 x) (fderiv ℂ F 0 - fderiv ℂ F 0) 0 :=
+      ((hF 0 (mem_ball_self hρ)).differentiableAt.hasFDerivAt).sub (fderiv ℂ F 0).hasFDerivAt
+    rw [h.fderiv, sub_self]
+  · have h := norm_sub_sub_fderiv_zero_le hρ hF hM (ρ := ‖z‖) hz le_rfl
+      (by rw [norm_zero]; exact norm_nonneg z)
+    rw [h0, sub_zero, sub_zero] at h
+    refine h.trans (le_of_eq ?_)
+    field_simp
+
+/-- **The constrained solution for an analytic constraint map** (T. Bałaban, CMP 102 (1985), 277,
+Theorem 1, with the constraint of CMP 98 Proposition 4): for a constraint map `F`, analytic and
+bounded by `Λ ‖x‖` on the ball of radius `ρ` (for the averages of all levels on nested domains:
+`analyticOnNhd_pi_iterSteps`), with linear part `Q = F′(0)` and remainder `F - Q`
+(`constraintRemainder_of_norm_le`), the conclusion of
+`exists_analyticOnNhd_constrainedSolution_of_small` holds with `M = 3 Λ ρ`, and the configuration
+`ℋ(B)` satisfies the constraint `F(ℋ(B)) = B`. -/
+theorem exists_analyticOnNhd_constrainedSolution_of_constraint {F : X → C} {ρ Λ : ℝ}
+    (hρ : 0 < ρ) (hΛ : 0 ≤ Λ) (hF : AnalyticOnNhd ℂ F (ball 0 ρ))
+    (hFb : ∀ x ∈ ball (0 : X) ρ, ‖F x‖ ≤ Λ * ‖x‖) (H H₁ : C →L[ℂ] X) (𝔊 : Y →L[ℂ] X)
+    (hQH : ∀ q, fderiv ℂ F 0 (H q) = q) (hQH₁ : ∀ q, fderiv ℂ F 0 (H₁ q) = q)
+    (hQ𝔊 : ∀ f, fderiv ℂ F 0 (𝔊 f) = 0) {W : X → Y} {a C₄ : ℝ} (hC₄ : 0 ≤ C₄) (ha : 0 < a)
+    (hWan : AnalyticOnNhd ℂ W (ball 0 a)) (hWb : ∀ z ∈ ball (0 : X) a, ‖W z‖ ≤ C₄ * ‖z‖ ^ 2)
+    (J : Y) {B₀ : ℝ} (hB₀ : 0 < B₀) (hH : ‖H‖ ≤ B₀) (hH₁ : ‖H₁‖ ≤ B₀) (h𝔊 : ‖𝔊‖ ≤ B₀)
+    (hJ : B₀ * ‖J‖ ≤ constrainedRadius B₀ C₄ ρ (3 * Λ * ρ) a / 4) :
+    ∃ (A₁ : C → X) (D : X → C),
+      AnalyticOnNhd ℂ A₁ (ball 0 (constrainedRadius B₀ C₄ ρ (3 * Λ * ρ) a / (4 * B₀))) ∧
+      AnalyticOnNhd ℂ (fun B ↦ A₁ B + H₁ B - H (D (A₁ B + H₁ B)))
+        (ball 0 (constrainedRadius B₀ C₄ ρ (3 * Λ * ρ) a / (4 * B₀))) ∧
+      ∀ B ∈ ball (0 : C) (constrainedRadius B₀ C₄ ρ (3 * Λ * ρ) a / (4 * B₀)),
+        A₁ B = -𝔊 J - 𝔊 (W (A₁ B + H₁ B)) ∧
+        ‖A₁ B‖ ≤ 3 * constrainedRadius B₀ C₄ ρ (3 * Λ * ρ) a / 4 ∧
+        (∀ A' : X, ‖A'‖ ≤ 3 * constrainedRadius B₀ C₄ ρ (3 * Λ * ρ) a / 4 →
+          A' = -𝔊 J - 𝔊 (W (A' + H₁ B)) → A' = A₁ B) ∧
+        F (A₁ B + H₁ B - H (D (A₁ B + H₁ B))) = B := by
+  obtain ⟨hCan, hCM, -, hC1, -⟩ := constraintRemainder_of_norm_le hρ hΛ hF hFb
+  have hC0 : F 0 - fderiv ℂ F 0 0 = 0 := by
+    have h := hFb 0 (mem_ball_self hρ)
+    rw [norm_zero, mul_zero] at h
+    rw [norm_le_zero_iff.1 h, map_zero, sub_zero]
+  obtain ⟨A₁, D, hA₁, hℋ, hsol⟩ := exists_analyticOnNhd_constrainedSolution_of_small
+    (fderiv ℂ F 0) H H₁ 𝔊 hQH hQH₁ hQ𝔊 (Cnl := fun x ↦ F x - fderiv ℂ F 0 x) hρ hCan hCM hC0 hC1
+    hC₄ ha hWan hWb J hB₀ hH hH₁ h𝔊 hJ
+  refine ⟨A₁, D, hA₁, hℋ, fun B hB ↦ ?_⟩
+  obtain ⟨h1, h2, h3, -, -, h6, -⟩ := hsol B hB
+  exact ⟨h1, h2, h3, (add_sub_cancel _ _).symm.trans h6⟩
 
 omit [CompleteSpace X] [CompleteSpace C] in
 /-- **The linearised variational equation** (T. Bałaban, CMP 102 (1985), 277, (183)–(184) for
