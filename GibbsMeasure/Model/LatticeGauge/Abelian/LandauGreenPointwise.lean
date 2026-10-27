@@ -160,8 +160,34 @@ theorem abs_mulVec_le_of_coarse {Y : Matrix (LatticeLink (ι → ZMod (n * N)) �
         exact sum_exp_mul_exp_le hδ _ _
     _ = _ := by ring
 
-/-- **A block operator on a coarse decay**: if `G` maps `f` supported on the block `z` with
-`|f| ≤ m` to `|G f| ≤ B e^{-δ d(⌊·⌋, z)} m`, and `|h(j)| ≤ c e^{-δ d(⌊j⌋, z')}`, then
+/-- **An operator with the block form, on a coarse decay**: for any index `J` blocked by
+`π : J → (ℤ/N)^ι`, if `G` maps `f` supported on `π⁻¹ z` with `|f| ≤ m` to
+`|G f| ≤ B e^{-δ d(π ·, z)} m`, and `|h(j)| ≤ c e^{-δ d(π j, z')}`, then
+`|(G h)(i)| ≤ B c T(δ/2) e^{-(δ/2) d(π i, z')}`. -/
+theorem abs_mulVec_le_of_fibre_of_coarse {J : Type*} [Fintype J] (π : J → ι → ZMod N)
+    {G : Matrix J J ℝ} {B δ c : ℝ} (hδ : 0 < δ) (hB : 0 ≤ B) (hc : 0 ≤ c)
+    (hG : ∀ (z : ι → ZMod N) (f : J → ℝ) (m : ℝ), (∀ j, f j ≠ 0 → π j = z) → (∀ j, |f j| ≤ m) →
+      ∀ i, |(G *ᵥ f) i| ≤ B * Real.exp (-(δ * torusDist (π i) z)) * m)
+    (z' : ι → ZMod N) (h : J → ℝ) (hh : ∀ j, |h j| ≤ c * Real.exp (-(δ * torusDist (π j) z')))
+    (i : J) :
+    |(G *ᵥ h) i| ≤ B * c * (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
+      Real.exp (-(δ / 2 * torusDist (π i) z')) := by
+  have h1 := Matrix.abs_mulVec_le_sum_of_fibre π G
+    (fun i z ↦ B * Real.exp (-(δ * torusDist (π i) z))) hG h
+    (fun z ↦ c * Real.exp (-(δ * torusDist z z'))) (fun z ↦ by positivity) hh i
+  refine h1.trans ?_
+  calc ∑ z, B * Real.exp (-(δ * torusDist (π i) z)) * (c * Real.exp (-(δ * torusDist z z')))
+      = B * c * ∑ z, Real.exp (-(δ * torusDist (π i) z)) * Real.exp (-(δ * torusDist z z')) := by
+        rw [mul_sum]
+        exact sum_congr rfl fun z _ ↦ by ring
+    _ ≤ B * c * ((2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
+          Real.exp (-(δ / 2 * torusDist (π i) z'))) := by
+        gcongr
+        exact sum_exp_mul_exp_le hδ _ _
+    _ = _ := by ring
+
+/-- **A block operator on a coarse decay**, on the links: if `G` maps `f` supported on the block
+`z` with `|f| ≤ m` to `|G f| ≤ B e^{-δ d(⌊·⌋, z)} m`, and `|h(j)| ≤ c e^{-δ d(⌊j⌋, z')}`, then
 `|(G h)(i)| ≤ B c T(δ/2) e^{-(δ/2) d(⌊i⌋, z')}`. -/
 theorem abs_mulVec_le_of_block_of_coarse {G : Matrix (LatticeLink (ι → ZMod (n * N)) ι)
     (LatticeLink (ι → ZMod (n * N)) ι) ℝ} {B δ c : ℝ} (hδ : 0 < δ) (hB : 0 ≤ B) (hc : 0 ≤ c)
@@ -172,22 +198,8 @@ theorem abs_mulVec_le_of_block_of_coarse {G : Matrix (LatticeLink (ι → ZMod (
     (hh : ∀ j, |h j| ≤ c * Real.exp (-(δ * torusDist (linkBlock n N j) z')))
     (i : LatticeLink (ι → ZMod (n * N)) ι) :
     |(G *ᵥ h) i| ≤ B * c * (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
-      Real.exp (-(δ / 2 * torusDist (linkBlock n N i) z')) := by
-  have h1 := Matrix.abs_mulVec_le_sum_of_fibre (linkBlock n N) G
-    (fun i z ↦ B * Real.exp (-(δ * torusDist (linkBlock n N i) z))) hG h
-    (fun z ↦ c * Real.exp (-(δ * torusDist z z'))) (fun z ↦ by positivity) hh i
-  refine h1.trans ?_
-  calc ∑ z, B * Real.exp (-(δ * torusDist (linkBlock n N i) z)) *
-        (c * Real.exp (-(δ * torusDist z z')))
-      = B * c * ∑ z, Real.exp (-(δ * torusDist (linkBlock n N i) z)) *
-          Real.exp (-(δ * torusDist z z')) := by
-        rw [mul_sum]
-        exact sum_congr rfl fun z _ ↦ by ring
-    _ ≤ B * c * ((2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
-          Real.exp (-(δ / 2 * torusDist (linkBlock n N i) z'))) := by
-        gcongr
-        exact sum_exp_mul_exp_le hδ _ _
-    _ = _ := by ring
+      Real.exp (-(δ / 2 * torusDist (linkBlock n N i) z')) :=
+  abs_mulVec_le_of_fibre_of_coarse (linkBlock n N) hδ hB hc hG z' h hh i
 
 /-- **The weighted norm of a row decaying at the block scale**: if
 `|r(j)| ≤ C n^{p-2-d} e^{-δ₂ d(⌊j⌋, ⌊l⌋)}` and `w = -(ε₁ / n) d(·, l)` with `ε₁ ≤ δ₂ / 2`, then
