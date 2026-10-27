@@ -23,12 +23,15 @@ vertices in the box is at most `m² δ`: rearranging a word of length `m` costs 
 extended by `0` off the links of the box (`fieldBoxExtend`) has every curl a curl of the box or
 `0`.
 
-**The axial slice** (`axialSlice`): the fields vanishing on the links of the words, the range of
-the coordinate projection `axialSliceProj` (`P₀`, `|P₀ A| ≤ |A|` on every link). On the slice the
+**The axial slice** (`axialSlice E`): the fields with values in `E` vanishing on the links of the
+words, the range of the coordinate projection `axialSliceProj` (`P₀`, `‖P₀ A‖ ≤ ‖A‖` on every
+link). On the slice the
 frame potential vanishes, a link of the box is the path sum around the loop of its two words, and
 
 * `abs_le_of_mem_axialSlice`: `|A l| ≤ (2 R + 1)² δ`;
 * `sum_sq_le_of_mem_axialSlice` (the Poincaré inequality): `∑_S A² ≤ #S (2 R + 1)⁴ ∑_P (curl A)²`
+  for real fields, and `sum_norm_sq_le_of_mem_axialSlice` for fields with values in a
+  finite-dimensional real inner product space (the Lie-algebra-valued fields of (H), `linkCurl`),
   for every set `S` of links of the box and every set `P` of plaquettes containing those of the
   box. RS11 (3.1a) states `d D⁵` for its axial tree; the constant here is that of the loop
   estimate along the words.
@@ -266,43 +269,47 @@ end Box
 
 section Slice
 
+variable (E : Type*) [AddCommGroup E] [Module ℝ E]
+
 variable {a b r : ι → ℤ} {tw : (ι → ℤ) → List (ι × Bool)} {R : ℕ}
 
 variable (a b r tw) in
-/-- **The axial slice of a frame family** (RS11 Definition 3.1, clause 5): the real fields
-vanishing on the links traversed by the words of the sites of the box. -/
-def axialSlice : Submodule ℝ (LatticeLink (ι → ℤ) ι → ℝ) where
+/-- **The axial slice of a frame family** (RS11 Definition 3.1, clause 5): the fields with values
+in `E` vanishing on the links traversed by the words of the sites of the box. -/
+def axialSlice : Submodule ℝ (LatticeLink (ι → ℤ) ι → E) where
   carrier := {A | ∀ x ∈ integerBox a b, ∀ l ∈ pathLinks (Pi.single · 1) r (tw x), A l = 0}
   add_mem' hA hB x hx l hl := by simp [hA x hx l hl, hB x hx l hl]
   zero_mem' _ _ _ _ := rfl
   smul_mem' c A hA x hx l hl := by simp [hA x hx l hl]
 
-theorem mem_axialSlice {A : LatticeLink (ι → ℤ) ι → ℝ} :
-    A ∈ axialSlice a b r tw ↔
+variable {E}
+
+theorem mem_axialSlice {A : LatticeLink (ι → ℤ) ι → E} :
+    A ∈ axialSlice E a b r tw ↔
       ∀ x ∈ integerBox a b, ∀ l ∈ pathLinks (Pi.single · 1) r (tw x), A l = 0 :=
   Iff.rfl
 
 open Classical in
-variable (a b r tw) in
+variable (E a b r tw) in
 /-- **The axial projection** `P₀`: the coordinate projection onto the axial slice, setting the
 field to `0` on the links of the words. -/
 noncomputable def axialSliceProj :
-    (LatticeLink (ι → ℤ) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ℤ) ι → ℝ where
+    (LatticeLink (ι → ℤ) ι → E) →ₗ[ℝ] LatticeLink (ι → ℤ) ι → E where
   toFun A l := if ∃ x ∈ integerBox a b, l ∈ pathLinks (Pi.single · 1) r (tw x) then 0 else A l
   map_add' A B := by ext l; simp only [Pi.add_apply]; split_ifs <;> simp
   map_smul' c A := by
     ext l
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    simp only [Pi.smul_apply, RingHom.id_apply]
     split_ifs <;> simp
 
-theorem axialSliceProj_mem (A : LatticeLink (ι → ℤ) ι → ℝ) :
-    axialSliceProj a b r tw A ∈ axialSlice a b r tw :=
+theorem axialSliceProj_mem (A : LatticeLink (ι → ℤ) ι → E) :
+    axialSliceProj E a b r tw A ∈ axialSlice E a b r tw :=
   fun x hx l hl ↦ by
     simp only [axialSliceProj, LinearMap.coe_mk, AddHom.coe_mk]
     rw [ite_eq_left ⟨x, hx, hl⟩]
 
-theorem axialSliceProj_of_mem {A : LatticeLink (ι → ℤ) ι → ℝ} (hA : A ∈ axialSlice a b r tw) :
-    axialSliceProj a b r tw A = A := by
+theorem axialSliceProj_of_mem {A : LatticeLink (ι → ℤ) ι → E}
+    (hA : A ∈ axialSlice E a b r tw) : axialSliceProj E a b r tw A = A := by
   ext l
   simp only [axialSliceProj, LinearMap.coe_mk, AddHom.coe_mk]
   split_ifs with h
@@ -311,8 +318,9 @@ theorem axialSliceProj_of_mem {A : LatticeLink (ι → ℤ) ι → ℝ} (hA : A 
   · rfl
 
 /-- **The axial projection is a contraction on every link.** -/
-theorem abs_axialSliceProj_apply_le (A : LatticeLink (ι → ℤ) ι → ℝ) (l : LatticeLink (ι → ℤ) ι) :
-    |axialSliceProj a b r tw A l| ≤ |A l| := by
+theorem norm_axialSliceProj_apply_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    (A : LatticeLink (ι → ℤ) ι → F) (l : LatticeLink (ι → ℤ) ι) :
+    ‖axialSliceProj F a b r tw A l‖ ≤ ‖A l‖ := by
   simp only [axialSliceProj, LinearMap.coe_mk, AddHom.coe_mk]
   split_ifs
   · simp
@@ -321,7 +329,7 @@ theorem abs_axialSliceProj_apply_le (A : LatticeLink (ι → ℤ) ι → ℝ) (l
 /-- **On the slice a link of the box is bounded by the curls of the box** (the abelian loop half
 of RS11 Lemma 3.3): `|A l| ≤ (2 R + 1)² δ`. -/
 theorem abs_le_of_mem_axialSlice (hab : a ≤ b) (hT : IsBoxPathFamily a b r tw R)
-    {A : LatticeLink (ι → ℤ) ι → ℝ} (hA : A ∈ axialSlice a b r tw) {δ : ℝ} (hδ : 0 ≤ δ)
+    {A : LatticeLink (ι → ℤ) ι → ℝ} (hA : A ∈ axialSlice ℝ a b r tw) {δ : ℝ} (hδ : 0 ≤ δ)
     (hc : ∀ p : LatticePlaquette (ι → ℤ) ι, p.site ∈ integerBox a b →
       p.site + Pi.single p.dir1 1 + Pi.single p.dir2 1 ∈ integerBox a b →
         |curl (Pi.single · 1) A p| ≤ δ)
@@ -366,7 +374,7 @@ theorem abs_le_of_mem_axialSlice (hab : a ≤ b) (hT : IsBoxPathFamily a b r tw 
 estimate along the words): for a set `S` of links of the box and a set `P` of plaquettes
 containing those of the box, `∑_S A² ≤ #S (2 R + 1)⁴ ∑_P (curl A)²` on the slice. -/
 theorem sum_sq_le_of_mem_axialSlice (hab : a ≤ b) (hT : IsBoxPathFamily a b r tw R)
-    {A : LatticeLink (ι → ℤ) ι → ℝ} (hA : A ∈ axialSlice a b r tw)
+    {A : LatticeLink (ι → ℤ) ι → ℝ} (hA : A ∈ axialSlice ℝ a b r tw)
     (S : Finset (LatticeLink (ι → ℤ) ι))
     (hS : ∀ l ∈ S, l.site ∈ integerBox a b ∧ l.site + Pi.single l.dir 1 ∈ integerBox a b)
     (P : Finset (LatticePlaquette (ι → ℤ) ι))
@@ -390,6 +398,51 @@ theorem sum_sq_le_of_mem_axialSlice (hab : a ≤ b) (hT : IsBoxPathFamily a b r 
   calc ∑ l ∈ S, A l ^ 2 ≤ ∑ _l ∈ S, ((2 * R + 1 : ℕ) : ℝ) ^ 4 * Q := sum_le_sum hl
     _ = #S * ((2 * R + 1 : ℕ) : ℝ) ^ 4 * Q := by rw [sum_const, nsmul_eq_mul]; ring
 
+/-! ### Vector-valued fields -/
+
+/-- **The curl of a field with values in an additive group**:
+`A(x, μ) + A(x + e μ, ν) - A(x + e ν, μ) - A(x, ν)` on the plaquette `(x; μ < ν)`. -/
+def linkCurl {F : Type*} [AddCommGroup F] (A : LatticeLink (ι → ℤ) ι → F)
+    (p : LatticePlaquette (ι → ℤ) ι) : F :=
+  A ⟨p.site, p.dir1⟩ + A ⟨p.site + Pi.single p.dir1 1, p.dir2⟩ -
+    A ⟨p.site + Pi.single p.dir2 1, p.dir1⟩ - A ⟨p.site, p.dir2⟩
+
+open scoped RealInnerProductSpace in
+/-- The curl of a coordinate of a field is the coordinate of its curl. -/
+theorem curl_inner_eq_inner_linkCurl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (v : F) (A : LatticeLink (ι → ℤ) ι → F) (p : LatticePlaquette (ι → ℤ) ι) :
+    curl (Pi.single · 1) (fun l ↦ ⟪v, A l⟫) p = ⟪v, linkCurl A p⟫ := by
+  simp only [curl_apply, linkCurl, inner_add_right, inner_sub_right]
+
+open scoped RealInnerProductSpace in
+/-- **The Poincaré inequality of the axial slice for fields with values in a finite-dimensional
+real inner product space** (the Lie-algebra-valued fields of RS11 (H), (3.1a)):
+`∑_S ‖A‖² ≤ #S (2 R + 1)⁴ ∑_P ‖curl A‖²`, coordinatewise in an orthonormal basis. -/
+theorem sum_norm_sq_le_of_mem_axialSlice {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (hab : a ≤ b)
+    (hT : IsBoxPathFamily a b r tw R) {A : LatticeLink (ι → ℤ) ι → F}
+    (hA : A ∈ axialSlice F a b r tw) (S : Finset (LatticeLink (ι → ℤ) ι))
+    (hS : ∀ l ∈ S, l.site ∈ integerBox a b ∧ l.site + Pi.single l.dir 1 ∈ integerBox a b)
+    (P : Finset (LatticePlaquette (ι → ℤ) ι))
+    (hP : ∀ p : LatticePlaquette (ι → ℤ) ι, p.site ∈ integerBox a b →
+      p.site + Pi.single p.dir1 1 + Pi.single p.dir2 1 ∈ integerBox a b → p ∈ P) :
+    ∑ l ∈ S, ‖A l‖ ^ 2 ≤ #S * ((2 * R + 1 : ℕ) : ℝ) ^ 4 * ∑ p ∈ P, ‖linkCurl A p‖ ^ 2 := by
+  set B := stdOrthonormalBasis ℝ F
+  have hnorm : ∀ v : F, ‖v‖ ^ 2 = ∑ i, ⟪B i, v⟫ ^ 2 := fun v ↦ by
+    rw [← B.repr.norm_map v, EuclideanSpace.norm_sq_eq]
+    simp only [B.repr_apply_apply, Real.norm_eq_abs, sq_abs]
+  have hcoord : ∀ i, (fun l ↦ ⟪B i, A l⟫) ∈ axialSlice ℝ a b r tw := fun i x hx l hl ↦ by
+    simp only [hA x hx l hl, inner_zero_right]
+  calc ∑ l ∈ S, ‖A l‖ ^ 2 = ∑ i, ∑ l ∈ S, ⟪B i, A l⟫ ^ 2 := by
+        simp_rw [hnorm]
+        exact sum_comm
+    _ ≤ ∑ i, #S * ((2 * R + 1 : ℕ) : ℝ) ^ 4 *
+          ∑ p ∈ P, curl (Pi.single · 1) (fun l ↦ ⟪B i, A l⟫) p ^ 2 :=
+        sum_le_sum fun i _ ↦ sum_sq_le_of_mem_axialSlice hab hT (hcoord i) S hS P hP
+    _ = #S * ((2 * R + 1 : ℕ) : ℝ) ^ 4 * ∑ p ∈ P, ‖linkCurl A p‖ ^ 2 := by
+        rw [← mul_sum, sum_comm]
+        simp_rw [curl_inner_eq_inner_linkCurl, hnorm]
+
 /-! ### Gauge fixing to the slice -/
 
 /-- The path sum along one step is the field on its link, with the sign of the step. -/
@@ -403,7 +456,7 @@ theorem pathSum_singleton (A : LatticeLink (ι → ℤ) ι → ℝ) (x : ι → 
 theorem gradient_add_mem_axialSlice (hT : IsBoxTree a b r tw R)
     (A : LatticeLink (ι → ℤ) ι → ℝ) :
     A + gradient (Pi.single · 1) (fun y ↦ -pathSum (Pi.single · 1) A r (tw y)) ∈
-      axialSlice a b r tw := by
+      axialSlice ℝ a b r tw := by
   intro x hx
   suffices key : ∀ j ≤ (tw x).length, ∀ l ∈ pathLinks (Pi.single · 1) r ((tw x).take j),
       (A + gradient (Pi.single · 1) (fun y ↦ -pathSum (Pi.single · 1) A r (tw y))) l = 0 by
@@ -441,7 +494,7 @@ theorem gradient_add_mem_axialSlice (hT : IsBoxTree a b r tw R)
 /-- **The slice fixes the gauge**: a gradient in the slice of a frame tree, vanishing at the
 root, vanishes on the box. -/
 theorem eq_zero_of_gradient_mem_axialSlice (hT : IsBoxPathFamily a b r tw R) {χ : (ι → ℤ) → ℝ}
-    (hχ : gradient (Pi.single · 1) χ ∈ axialSlice a b r tw) (hr : χ r = 0) {x : ι → ℤ}
+    (hχ : gradient (Pi.single · 1) χ ∈ axialSlice ℝ a b r tw) (hr : χ r = 0) {x : ι → ℤ}
     (hx : x ∈ integerBox a b) : χ x = 0 := by
   have h := pathSum_gradient (e := fun μ : ι ↦ (Pi.single μ (1 : ℤ) : ι → ℤ)) χ r (tw x)
   rw [pathSum_congr (B := 0) fun l hl ↦ hχ x hx l hl, pathSum_zero, hT.end_eq x hx, hr,
