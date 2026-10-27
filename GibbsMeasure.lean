@@ -1499,3 +1499,5 @@ public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticPerSite
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Unitary.ArgAnalytic
 public import GibbsMeasure.Model.LatticeGauge.TowerFluctuation
+public import GibbsMeasure.Model.LatticeGauge.CurlNorm
+public import GibbsMeasure.Model.LatticeGauge.ComplexTransport
