@@ -22,6 +22,10 @@ entries of `Y` give pointwise bounds of `A⁻¹`, from the `L²` theory of `A` a
 (`Matrix.inv_apply_eq_add_add_dotProduct`: the entries of the last term are the pairings of a row
 of `G Y` and a column of `Y G` through `A⁻¹`).
 
+The pointwise decay of the inverse of a coercive matrix with decaying entries is
+`Matrix.abs_inv_apply_le_of_decay`, with a rate depending on the entries only through their ratio
+to the lower bound.
+
 For a nearest-neighbour Gram matrix `Mᵀ M` (a lattice Laplacian) the conjugation cost of the
 Combes–Thomas estimate is read off the rows and columns of `M`
 (`Matrix.sum_cosh_sub_one_mul_abs_transpose_mul_le`).
@@ -205,5 +209,90 @@ theorem sum_cosh_sub_one_mul_abs_transpose_mul_le {β σ : Type*} [Fintype β] [
     _ ≤ (Real.cosh c - 1) * R * C := by
         gcongr
         exact hC x
+
+/-- **Pointwise decay of the inverse of a coercive matrix with decaying entries** (Combes–Thomas).
+Let `K` be real symmetric with `c₀ ‖v‖² ≤ ⟨v, K v⟩`, entries `|K x y| ≤ R c₀ e^{-ε δ(x, y)}` for a
+pseudometric `δ`, and `∑_y e^{-(ε/2) δ(x, y)} ≤ S₀`. Then
+`|K⁻¹ x y| ≤ (2 / c₀) e^{-ε' δ(x, y)}`, `ε' = (ε / 4) min 1 (2 (R S₀ + 1))⁻¹`: the rate depends on
+the entries only through the ratio `R`. -/
+theorem abs_inv_apply_le_of_decay {J : Type*} [Fintype J] [DecidableEq J] {K : Matrix J J ℝ}
+    (hK : K.IsSymm) {δ : J → J → ℝ} (hδ0 : ∀ x y, 0 ≤ δ x y) (hδs : ∀ x y, δ x y = δ y x)
+    (hδt : ∀ x y z, δ x z ≤ δ x y + δ y z) (hδx : ∀ x, δ x x = 0) {c₀ R ε S₀ : ℝ}
+    (hc₀ : 0 < c₀) (hR : 0 ≤ R) (hε : 0 < ε) (hS₀ : 0 ≤ S₀)
+    (hlow : ∀ v, c₀ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (K *ᵥ v))
+    (hent : ∀ x y, |K x y| ≤ R * c₀ * Real.exp (-(ε * δ x y)))
+    (hsum : ∀ x, ∑ y, Real.exp (-(ε / 2 * δ x y)) ≤ S₀) (x y : J) :
+    |K⁻¹ x y| ≤ 2 / c₀ * Real.exp (-(ε / 4 * min 1 (2 * (R * S₀ + 1))⁻¹ * δ x y)) := by
+  set η := ε / 4
+  have hη : 0 < η := by positivity
+  set t := min 1 (2 * (R * S₀ + 1))⁻¹
+  have ht0 : 0 < t := lt_min one_pos (by positivity)
+  have ht1 : t ≤ 1 := min_le_left _ _
+  set ε' := η * t
+  have hε' : 0 < ε' := mul_pos hη ht0
+  have hε'η : ε' ≤ η := mul_le_of_le_one_right hη.le ht1
+  have hs : (ε' / η) ^ 2 * (R * c₀) * 1 * S₀ / c₀ ≤ 1 / 2 := by
+    have h1 : ε' / η = t := by simp only [ε']; field_simp
+    rw [h1]
+    have h2 : t ^ 2 ≤ t := by nlinarith
+    have h3 : t ≤ (2 * (R * S₀ + 1))⁻¹ := min_le_right _ _
+    have h4 : 0 ≤ R * S₀ := by positivity
+    calc t ^ 2 * (R * c₀) * 1 * S₀ / c₀ = t ^ 2 * (R * S₀) := by field_simp
+      _ ≤ t * (R * S₀) := by gcongr
+      _ ≤ (2 * (R * S₀ + 1))⁻¹ * (R * S₀) := by gcongr
+      _ ≤ 1 / 2 := by
+          rw [inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith
+  have hH : K.IsHermitian := by
+    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
+    exact hK
+  have hlow' : ∀ v : J → ℝ, ∑ x, c₀ * 1 ^ 2 * ‖v x‖ ^ 2 ≤ re (star v ⬝ᵥ (K *ᵥ v)) := fun v ↦ by
+    simp only [one_pow, mul_one, Real.norm_eq_abs, sq_abs, star_trivial, RCLike.re_to_real]
+    rw [← mul_sum]
+    have hvv : v ⬝ᵥ v = ∑ x, v x ^ 2 := by simp [dotProduct, sq]
+    rw [← hvv]
+    exact hlow v
+  have hdecay := norm_star_dotProduct_inv_mulVec_le_of_decay (𝕜 := ℝ) hH (μ := fun _ ↦ 1)
+    (δ := δ) (w := fun z ↦ ε' * δ z y) (C := R * c₀) (A := 1) (ε := ε) (κ := 0) (ε' := ε')
+    (η := η) (S₀ := S₀) (c₀ := c₀) (fun _ ↦ one_pos) hc₀ hlow' hδ0 (by positivity) hη
+    (fun a b ↦ by rw [Real.norm_eq_abs, mul_one, mul_one]; exact hent a b)
+    (fun a b ↦ by simp)
+    (fun a b ↦ by
+      rw [← mul_sub, abs_mul, abs_of_pos hε']
+      refine mul_le_mul_of_nonneg_left ?_ hε'.le
+      rw [abs_sub_le_iff]
+      constructor
+      · linarith [hδt a b y]
+      · linarith [hδt b a y, hδs a b])
+    (fun a ↦ by
+      refine le_trans (sum_le_sum fun b _ ↦ Real.exp_le_exp.2 ?_) (hsum a)
+      have h0 := hδ0 a b
+      have : ε / 2 ≤ ε - 0 - ε' - η := by simp only [η] at hε'η ⊢; linarith
+      nlinarith)
+    (by linarith)
+    (f := Pi.single y 1) (g := Pi.single x 1) (D₀ := ε' * δ x y)
+    (fun z hz ↦ by
+      have : z = y := by by_contra h; exact hz (by simp [h])
+      simp [this, hδx])
+    (fun z hz ↦ by
+      have : z = x := by by_contra h; exact hz (by simp [h])
+      simp [this])
+  have hdot : star (Pi.single x (1 : ℝ)) ⬝ᵥ (K⁻¹ *ᵥ Pi.single y 1) = K⁻¹ x y := by
+    simp [star_trivial]
+  have hsums : ∀ z : J, ∑ w, ‖(Pi.single z (1 : ℝ) : J → ℝ) w‖ ^ 2 / (c₀ * 1 ^ 2) = 1 / c₀ :=
+    fun z ↦ by
+      rw [sum_eq_single z (fun w _ hw ↦ by simp [hw]) (by simp)]
+      simp
+  rw [hdot, hsums, hsums, Real.norm_eq_abs] at hdecay
+  have hinv : (1 - (ε' / η) ^ 2 * (R * c₀) * 1 * S₀ / c₀)⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (by linarith) two_pos]
+    linarith
+  have hsq : Real.sqrt (1 / c₀) * Real.sqrt (1 / c₀) = 1 / c₀ :=
+    Real.mul_self_sqrt (by positivity)
+  refine hdecay.trans ?_
+  rw [hsq]
+  calc (1 - (ε' / η) ^ 2 * (R * c₀) * 1 * S₀ / c₀)⁻¹ * Real.exp (-(ε' * δ x y)) * (1 / c₀)
+      ≤ 2 * Real.exp (-(ε' * δ x y)) * (1 / c₀) := by gcongr
+    _ = _ := by simp only [ε', η, t]; ring
 
 end Matrix
