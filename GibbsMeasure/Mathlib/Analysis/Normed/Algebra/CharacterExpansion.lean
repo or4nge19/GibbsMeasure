@@ -34,6 +34,9 @@ Summing the exponential series:
   then `‖Λ (exp (t R)) - Λ 1‖ ≤ (exp (t ‖c‖₁) - 1) M`.
 * `BoundedContinuousFunction.exp_apply`: in the bounded continuous functions, where the
   characters live, the exponential is evaluated pointwise.
+* `coeff_shift`, `shift_single`, `shift_add`, `shift_finsetSum`: the shift multiplies the
+  coefficients by their weights; `shift_mapDomainAddEquiv`, `l1Norm_mapDomainAddEquiv`: it commutes
+  with relabelling the exponents, which preserves the coefficient sum.
 
 In [LP1, §8.3], `R = O^{[η]} - O` is the change of the folded source under an imaginary shift, `Λ`
 is `Φ ↦ μ(Φ P_a)`, and `M` is the supremum of `|μ(φ_β P_a)|` over sources supported in a fixed
@@ -150,6 +153,54 @@ theorem support_coeff_pow_subset_closure (c : AddMonoidAlgebra ℂ V) (n : ℕ) 
 `O(F - iη)` ([LP1, §8.3]). -/
 noncomputable def shift (κ : V → ℝ) (c : AddMonoidAlgebra ℂ V) : AddMonoidAlgebra ℂ V :=
   ∑ v ∈ c.coeff.support, single v (c.coeff v * Real.exp (κ v))
+
+omit [AddMonoid V] in
+/-- The shift multiplies each coefficient by its weight: `c^{[κ]} v = c v · exp (κ v)`. -/
+theorem coeff_shift (κ : V → ℝ) (c : AddMonoidAlgebra ℂ V) (v : V) :
+    (shift κ c).coeff v = c.coeff v * Real.exp (κ v) := by
+  classical
+  rw [shift, coeff_sum]
+  simp only [coeff_single, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply]
+  rw [Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [Finsupp.notMem_support_iff.1 h, zero_mul]
+
+omit [AddMonoid V] in
+theorem shift_single (κ : V → ℝ) (v : V) (z : ℂ) :
+    shift κ (single v z) = single v (z * Real.exp (κ v)) := by
+  classical
+  refine coeff_injective (Finsupp.ext fun w ↦ ?_)
+  rw [coeff_shift, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
+  split_ifs with h
+  · rw [h]
+  · rw [zero_mul]
+
+theorem shift_add (κ : V → ℝ) (c d : AddMonoidAlgebra ℂ V) :
+    shift κ (c + d) = shift κ c + shift κ d :=
+  coeff_injective (Finsupp.ext fun w ↦ by
+    rw [coeff_shift, coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply, coeff_shift,
+      coeff_shift, add_mul])
+
+theorem shift_finsetSum {ι : Type*} (κ : V → ℝ) (s : Finset ι) (c : ι → AddMonoidAlgebra ℂ V) :
+    shift κ (∑ i ∈ s, c i) = ∑ i ∈ s, shift κ (c i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact coeff_injective (Finsupp.ext fun w ↦ by simp [coeff_shift])
+  | insert a s ha ih => rw [sum_insert ha, sum_insert ha, shift_add, ih]
+
+/-- **Shifting commutes with relabelling the exponents.** -/
+theorem shift_mapDomainAddEquiv {W : Type*} [AddMonoid W] (f : V ≃ W) (κ : W → ℝ)
+    (c : AddMonoidAlgebra ℂ V) :
+    shift κ (mapDomainAddEquiv ℂ f c) = mapDomainAddEquiv ℂ f (shift (κ ∘ f) c) := by
+  refine coeff_injective (Finsupp.ext fun w ↦ ?_)
+  rw [coeff_shift, coeff_mapDomainAddEquiv, coeff_mapDomainAddEquiv, Finsupp.equivMapDomain_apply,
+    Finsupp.equivMapDomain_apply, coeff_shift, Function.comp_apply, Equiv.apply_symm_apply]
+
+theorem l1Norm_mapDomainAddEquiv {W : Type*} [AddMonoid W] (f : V ≃ W)
+    (c : AddMonoidAlgebra ℂ V) : l1Norm (mapDomainAddEquiv ℂ f c) = l1Norm c := by
+  rw [l1Norm, coeff_mapDomainAddEquiv, Finsupp.sum_equivMapDomain]
+  rfl
 
 theorem shift_sub_eq (κ : V → ℝ) (c : AddMonoidAlgebra ℂ V) :
     shift κ c - c = ∑ v ∈ c.coeff.support, single v (c.coeff v * (Real.exp (κ v) - 1)) := by
