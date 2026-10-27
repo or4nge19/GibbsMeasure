@@ -1546,3 +1546,8 @@ public import GibbsMeasure.Model.LatticeGauge.ComplexPlaquetteStep
 public import GibbsMeasure.Model.LatticeGauge.ComplexLinkStep
 public import GibbsMeasure.Model.LatticeGauge.ComplexTower
 public import GibbsMeasure.Model.LatticeGauge.ComplexTowerRemainder
+public import GibbsMeasure.Model.LatticeGauge.Abelian.AffineAverage
+public import GibbsMeasure.Model.LatticeGauge.TowerStep
+public import GibbsMeasure.Model.LatticeGauge.ConstantCurvatureTower
+public import GibbsMeasure.Model.LatticeGauge.Abelian.BoxPoincare
+public import GibbsMeasure.Model.LatticeGauge.LargeField.OldTerms
