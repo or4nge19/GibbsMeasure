@@ -37,6 +37,8 @@ part `G_m^h = G_m - G_m^l` (`freeHeavyKernel`), and their decay (FBM1 Propositio
 * `exists_norm_iteratedFDeriv_complexHeavyRemainder_le`,
   `exists_norm_iteratedFDeriv_bond_inverse_le`: the heavy remainder and `(e^{iσz_μ} - 1) B⁻¹` have
   order `0` on the strip `|Im z_μ| ≤ κ m`, `‖Dᵏ‖ ≤ C (|Re z|² + m²)^{-k/2}`.
+* `exists_norm_iteratedFDeriv_inverse_complexChamberSymbol_le`: the full inverse symbol has order
+  `-1` on the strip, including all derivatives through any fixed order.
 * `exists_norm_mFourierCoeff_le_of_order`: a holomorphic symbol of order `α` at real momenta
   gives Fourier coefficients `O((1 + |c|)^{-(n+1+α)})` on the torus, uniformly in `m`;
   `exists_norm_mFourierCoeff_le_exp_of_order`: with the order bound on the strip
@@ -703,6 +705,83 @@ theorem exists_norm_iteratedFDeriv_complexHeavyRemainder_le (hγ : ∀ μ, (γ �
         = 2 ^ k * (2 ^ N * (CR * CL) * CR) * t * τ := by ring
       _ ≤ 2 ^ N * (2 ^ N * (CR * CL) * CR) * T₀ * τ := by gcongr
   linarith
+
+/-- **The full inverse chamber symbol has order `-1` on the strip**: for every derivative order
+`N`, `‖Dᵏ 𝒟_m(z)⁻¹‖ ≤ C t⁻¹⁻ᵏ`, `k ≤ N`, where
+`t = (|Re z|² + m²)¹ᐟ²`. This is the native resolvent bound obtained by adding the order `-1`
+light inverse and the order `0` heavy remainder. -/
+theorem exists_norm_iteratedFDeriv_inverse_complexChamberSymbol_le
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ)
+    (hw0 : ∀ i, 0 < w i) :
+    ∃ κ > 0, κ ≤ heavyStripWidth w ρ ∧
+      ∀ N : ℕ, ∃ C, ∀ m : ℝ, 0 ≤ m → m ≤ 1 →
+      ∀ z : Fin (n + 1) → ℂ,
+      (∀ μ, |(z μ).re| ≤ 3 * Real.pi / 2) →
+      (∀ μ, |(z μ).im| ≤ κ * m) → 0 < ∑ μ, (z μ).re ^ 2 + m ^ 2 →
+      ((m : ℂ), z) ∈ complexInvertibleDomain γ w ρ ∧ ∀ k ≤ N,
+        ‖iteratedFDeriv ℂ k (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
+          Ring.inverse (complexChamberSymbol γ w ρ p.1 p.2)) ((m : ℂ), z)‖ ≤
+            C * √(∑ μ, (z μ).re ^ 2 + m ^ 2) ^ ((-1 : ℤ) - k) := by
+  obtain ⟨κ₁, hκ₁, hκ₁θ, hfac⟩ :=
+    exists_complexHeavyRemainder_factor_bounds γ w ρ hγ hγγ hw hρ hw0
+  obtain ⟨κ₂, hκ₂, -, hrem⟩ :=
+    exists_norm_iteratedFDeriv_complexHeavyRemainder_le γ w ρ hγ hγγ hw hρ hw0
+  set κ := min κ₁ κ₂
+  refine ⟨κ, lt_min hκ₁ hκ₂, (min_le_left _ _).trans hκ₁θ, fun N ↦ ?_⟩
+  obtain ⟨CL, CR, CH, T₀, hCL, hCR, hT₀, hb⟩ := hfac N
+  obtain ⟨Cr, hCr⟩ := hrem N
+  set C := CL + max Cr 0 * T₀
+  refine ⟨C, fun m hm0 hm1 z hre him ht ↦ ?_⟩
+  have him₁ : ∀ μ, |(z μ).im| ≤ κ₁ * m := fun μ ↦
+    (him μ).trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hm0)
+  have him₂ : ∀ μ, |(z μ).im| ≤ κ₂ * m := fun μ ↦
+    (him μ).trans (mul_le_mul_of_nonneg_right (min_le_right _ _) hm0)
+  obtain ⟨hS0, htT, hbd⟩ := hb m hm0 hm1 z hre him₁ ht
+  obtain ⟨-, hRb⟩ := hCr m hm0 hm1 z hre him₂ ht
+  refine ⟨hS0, fun k hk ↦ ?_⟩
+  set t := √(∑ μ, (z μ).re ^ 2 + m ^ 2)
+  have htpos : 0 < t := Real.sqrt_pos.2 ht
+  have hS := isOpen_complexInvertibleDomain γ w ρ
+  have hle : (k : WithTop ℕ∞) ≤ ⊤ := by exact_mod_cast le_top
+  have hLc := (contDiffOn_complexLightInverse (n := n) γ w ρ (N := ⊤)).contDiffAt
+    (hS.mem_nhds hS0)
+  have hInvC : ContDiffOn ℂ ⊤ (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
+      Ring.inverse (complexChamberSymbol (s := s) γ w ρ p.1 p.2))
+      (complexInvertibleDomain γ w ρ) :=
+    ((contDiff_complexChamberSymbol γ w ρ).contDiffOn).ringInverse
+      fun _ hp ↦ isUnit_complexChamberSymbol_of_mem γ w ρ hp
+  have hRc := (hInvC.sub (contDiffOn_complexLightInverse (n := n) γ w ρ (N := ⊤))).contDiffAt
+    (hS.mem_nhds hS0)
+  have hInvEq : (fun p : ℂ × (Fin (n + 1) → ℂ) ↦
+      Ring.inverse (complexChamberSymbol (s := s) γ w ρ p.1 p.2)) =
+      fun p ↦ complexLightInverse γ w ρ p + complexHeavyRemainder γ w ρ p := by
+    funext p
+    rw [complexHeavyRemainder]
+    abel
+  rw [hInvEq]
+  refine (norm_iteratedFDeriv_add_le (hLc.of_le hle) (hRc.of_le hle)).trans ?_
+  have h1 := (hbd k hk).1
+  have h2 := hRb k hk
+  have e : t ^ (-(k : ℤ)) = t * t ^ ((-1 : ℤ) - k) := by
+    rw [show (-(k : ℤ)) = 1 + ((-1 : ℤ) - k) by ring, zpow_add₀ htpos.ne', zpow_one]
+  have h3 : Cr * t ^ (-(k : ℤ)) ≤
+      max Cr 0 * T₀ * t ^ ((-1 : ℤ) - k) := by
+    rw [e]
+    have hz : 0 ≤ t ^ ((-1 : ℤ) - k) := by positivity
+    calc Cr * (t * t ^ ((-1 : ℤ) - k))
+        ≤ max Cr 0 * (t * t ^ ((-1 : ℤ) - k)) :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
+      _ ≤ max Cr 0 * (T₀ * t ^ ((-1 : ℤ) - k)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right htT hz)
+            (le_max_right _ _)
+      _ = max Cr 0 * T₀ * t ^ ((-1 : ℤ) - k) := by ring
+  calc
+    _ ≤ CL * t ^ ((-1 : ℤ) - k) + Cr * t ^ (-(k : ℤ)) := add_le_add h1 h2
+    _ ≤ CL * t ^ ((-1 : ℤ) - k) + max Cr 0 * T₀ * t ^ ((-1 : ℤ) - k) :=
+      add_le_add le_rfl h3
+    _ = C * t ^ ((-1 : ℤ) - k) := by simp only [C]; ring
 
 omit [DecidableEq s] [Fintype s] in
 /-- `|e^{iσw} - 1| ≤ |Re w| + (e^{|Im w|} - 1)` for `σ = ±1`. -/
