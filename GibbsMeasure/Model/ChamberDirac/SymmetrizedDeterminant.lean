@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.ChamberDirac.LocalDeterminant
+public import Mathlib.Analysis.Calculus.Deriv.Star
+public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+
+/-!
+# The symmetrized determinant terms at complex connections
+
+FBM1 Propositions 6.1 and 6.2 for the symmetrized terms
+`E^d(A) = ¼ (Ẽ(A) + Ẽ(-A) + conj Ẽ(Ā) + conj Ẽ(-Ā))` of a function `Ẽ` of complex connections
+`A : E → ℂ` (`symmetrizedTerm`, through `fourTermMean`):
+
+* `symmetrizedTerm_neg`, `conj_symmetrizedTerm_star`: `E^d` is even, `E^d(-A) = E^d(A)`, and real
+  in the analytic sense, `conj E^d(Ā) = E^d(A)`; at a real connection it is real
+  (`symmetrizedTerm_of_star_eq`).
+* `differentiableOn_symmetrizedTerm`: along a holomorphic curve `t ↦ A(t)` on a conjugation
+  invariant open set, `E^d(A(t))` is holomorphic if `Ẽ` is along the four curves `±A(t)`,
+  `±conj A(conj t)` (`conj ∘ f ∘ conj` is holomorphic, `differentiableAt_conj_conj_iff`).
+* `norm_symmetrizedTerm_add_sub_le`: FBM1 Proposition 6.2 for `f(t) = E^d(t B + 𝒞)`: if
+  `|E^d(𝒞)|, |E^d(B + 𝒞)| ≤ C e^{-(κ+1) d}` and, when `d ≤ v/4`, `Ẽ` is holomorphic and bounded by
+  `C e^{-(κ+1) d}` along the four curves `±(t B + 𝒞)`, `±(t B̄ + 𝒞̄)` on the disc
+  `|t| < e^{-1/4}/4`, then `|E^d(B + 𝒞) - E^d(𝒞)| ≤ 8 C e^{1/4} e^{-κ d}`
+  (`norm_sub_le_eight_mul_rpow_quarter_mul_exp`).
+* `symmetrizedTerm_sub_symmetrizedTerm_zero`, `div_eq_exp_sum_symmetrizedTerm_sub`: FBM1's signed
+  quotient (local-determinant-quotient, second identity). If `δZ(A) = c₀ exp L(A)` on a
+  preconnected set `V ∋ 0` closed under `A ↦ -A`, `A ↦ Ā`, with `c₀ ≠ 0` real, `L` continuous on
+  `V`, `δZ(-A) = δZ(A)` and `conj δZ(Ā) = δZ(A)`, then
+  `δZ(A)/δZ(0) = exp (∑_X (E^d(X, A) - E^d(X, 0)))` for `L = ∑_X Ẽ(X, ·)`: the differences
+  `L(-A) - L(A)`, `conj L(Ā) - L(A)` are continuous with values in `2πiℤ`
+  (`Complex.exp_eq_one_iff`), hence constant (`IsPreconnected.constant_of_mapsTo`), and cancel.
+  No branch of the logarithm of the complex determinant is chosen.
+
+The chamber instances of the hypotheses are `Model/ChamberDirac/BlockedComplex` (holomorphy and
+the bound along curves of complex connections near a real one) and
+`det_coarse_eq_mul_exp_sum_localDeterminantC` (the first identity at complex connections).
+
+## References
+
+* FBM1: *Chamber fermion locality and local integration*, §6, Propositions 6.1 and 6.2.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Finset Complex Metric Set Filter
+
+namespace AffineSignedPerm
+
+variable {E : Type*}
+
+/-- **FBM1's symmetrized term** `E^d(A) = ¼ (Ẽ(A) + Ẽ(-A) + conj Ẽ(Ā) + conj Ẽ(-Ā))` of a function
+`Ẽ` of complex connections `A : E → ℂ`. -/
+def symmetrizedTerm (e : (E → ℂ) → ℂ) (A : E → ℂ) : ℂ :=
+  fourTermMean (e A) (e (-A)) (e (star A)) (e (-star A))
+
+/-- **`E^d` is even** (FBM1 Proposition 6.1). -/
+theorem symmetrizedTerm_neg (e : (E → ℂ) → ℂ) (A : E → ℂ) :
+    symmetrizedTerm e (-A) = symmetrizedTerm e A := by
+  simp only [symmetrizedTerm, fourTermMean, neg_neg, star_neg]
+  ring
+
+/-- **`E^d` is real in the analytic sense** (FBM1 Proposition 6.1): `conj E^d(Ā) = E^d(A)`. -/
+theorem conj_symmetrizedTerm_star (e : (E → ℂ) → ℂ) (A : E → ℂ) :
+    starRingEnd ℂ (symmetrizedTerm e (star A)) = symmetrizedTerm e A := by
+  simp only [symmetrizedTerm, fourTermMean, star_star, map_div₀, map_add, Complex.conj_conj,
+    map_ofNat]
+  ring
+
+/-- At a real connection (`Ā = A`) `E^d` is real. -/
+theorem symmetrizedTerm_of_star_eq (e : (E → ℂ) → ℂ) {A : E → ℂ} (hA : star A = A) :
+    symmetrizedTerm e A = (((e A).re + (e (-A)).re) / 2 : ℝ) := by
+  rw [symmetrizedTerm, hA]
+  exact fourTermMean_self_self _ _
+
+/-- **`E^d` is additive** in `Ẽ`: the symmetrized term of `∑_X Ẽ(X, ·)` is `∑_X E^d(X, ·)`. -/
+theorem symmetrizedTerm_sum {ι : Type*} (s : Finset ι) (e : ι → (E → ℂ) → ℂ) (A : E → ℂ) :
+    symmetrizedTerm (fun A ↦ ∑ X ∈ s, e X A) A = ∑ X ∈ s, symmetrizedTerm (e X) A := by
+  simp only [symmetrizedTerm, fourTermMean, map_sum, ← Finset.sum_add_distrib,
+    Finset.sum_div]
+
+/-! ### Holomorphy and the small-field gain -/
+
+/-- **`E^d` is holomorphic along holomorphic curves** (FBM1 Proposition 6.1): on a conjugation
+invariant open set `U`, if `Ẽ` is holomorphic along the curves `t ↦ ±A(t)` and
+`t ↦ ±conj A(conj t)`, then `t ↦ E^d(A(t))` is holomorphic. -/
+theorem differentiableOn_symmetrizedTerm {e : (E → ℂ) → ℂ} {U : Set ℂ} (hU : IsOpen U)
+    (hUc : ∀ t ∈ U, starRingEnd ℂ t ∈ U) {A : ℂ → E → ℂ}
+    (h₁ : DifferentiableOn ℂ (fun t ↦ e (A t)) U) (h₂ : DifferentiableOn ℂ (fun t ↦ e (-A t)) U)
+    (h₃ : DifferentiableOn ℂ (fun t ↦ e (star (A (starRingEnd ℂ t)))) U)
+    (h₄ : DifferentiableOn ℂ (fun t ↦ e (-star (A (starRingEnd ℂ t)))) U) :
+    DifferentiableOn ℂ (fun t ↦ symmetrizedTerm e (A t)) U := by
+  have hcc : ∀ {g : ℂ → ℂ}, DifferentiableOn ℂ g U →
+      DifferentiableOn ℂ (fun t ↦ starRingEnd ℂ (g (starRingEnd ℂ t))) U := fun {g} hg t ht ↦ by
+    have h := (hg _ (hUc t ht)).differentiableAt (hU.mem_nhds (hUc t ht))
+    exact (differentiableAt_conj_conj_iff.2 h).differentiableWithinAt
+  have h₃' := hcc h₃
+  have h₄' := hcc h₄
+  simp only [Complex.conj_conj] at h₃' h₄'
+  simp only [symmetrizedTerm, fourTermMean]
+  exact (((h₁.add h₂).add h₃').add h₄').div_const 4
+
+/-- **FBM1 Proposition 6.2 for the symmetrized term**: let `0 < ε`, `256 ε < 1`, `0 ≤ d` and
+`|E^d(𝒞)|, |E^d(B + 𝒞)| ≤ C e^{-(κ+1) d}`. If, when `d ≤ -log ε / 4`, `Ẽ` is holomorphic and
+bounded by `C e^{-(κ+1) d}` along the four curves `t ↦ ±(t B + 𝒞)`, `t ↦ ±(t B̄ + 𝒞̄)` on the
+disc `|t| < e^{-1/4}/4`, then `|E^d(B + 𝒞) - E^d(𝒞)| ≤ 8 C ε^{1/4} e^{-κ d}`: the case
+`f(t) = E^d(t B + 𝒞)` of `norm_sub_le_eight_mul_rpow_quarter_mul_exp`. -/
+theorem norm_symmetrizedTerm_add_sub_le {e : (E → ℂ) → ℂ} {B 𝒞 : E → ℂ} {ε C κ d : ℝ}
+    (hε : 0 < ε) (hε1 : 256 * ε < 1) (hC : 0 ≤ C) (hd : 0 ≤ d)
+    (h0 : ‖symmetrizedTerm e 𝒞‖ ≤ C * Real.exp (-((κ + 1) * d)))
+    (h1 : ‖symmetrizedTerm e (B + 𝒞)‖ ≤ C * Real.exp (-((κ + 1) * d)))
+    (hsmall : d ≤ -Real.log ε / 4 →
+      (DifferentiableOn ℂ (fun t : ℂ ↦ e (t • B + 𝒞)) (ball 0 (4 * ε ^ (1 / 4 : ℝ))⁻¹) ∧
+        DifferentiableOn ℂ (fun t : ℂ ↦ e (-(t • B + 𝒞))) (ball 0 (4 * ε ^ (1 / 4 : ℝ))⁻¹) ∧
+        DifferentiableOn ℂ (fun t : ℂ ↦ e (t • star B + star 𝒞))
+          (ball 0 (4 * ε ^ (1 / 4 : ℝ))⁻¹) ∧
+        DifferentiableOn ℂ (fun t : ℂ ↦ e (-(t • star B + star 𝒞)))
+          (ball 0 (4 * ε ^ (1 / 4 : ℝ))⁻¹)) ∧
+      ∀ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹,
+        ‖e (t • B + 𝒞)‖ ≤ C * Real.exp (-((κ + 1) * d)) ∧
+        ‖e (-(t • B + 𝒞))‖ ≤ C * Real.exp (-((κ + 1) * d)) ∧
+        ‖e (t • star B + star 𝒞)‖ ≤ C * Real.exp (-((κ + 1) * d)) ∧
+        ‖e (-(t • star B + star 𝒞))‖ ≤ C * Real.exp (-((κ + 1) * d))) :
+    ‖symmetrizedTerm e (B + 𝒞) - symmetrizedTerm e 𝒞‖ ≤
+      8 * C * ε ^ (1 / 4 : ℝ) * Real.exp (-(κ * d)) := by
+  have hstar : ∀ t : ℂ, star ((starRingEnd ℂ t) • B + 𝒞) = t • star B + star 𝒞 := fun t ↦ by
+    rw [star_add, star_smul]
+    simp
+  have h := norm_sub_le_eight_mul_rpow_quarter_mul_exp (f := fun t : ℂ ↦
+    symmetrizedTerm e (t • B + 𝒞)) hε hε1 hC hd (by simpa using h0) (by simpa using h1)
+    fun hdv ↦ ?_
+  · simpa using h
+  obtain ⟨⟨hd₁, hd₂, hd₃, hd₄⟩, hb⟩ := hsmall hdv
+  have hball : ∀ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹,
+      starRingEnd ℂ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹ := fun t ht ↦ by
+    simpa only [mem_ball, dist_zero_right, Complex.norm_conj] using ht
+  refine ⟨differentiableOn_symmetrizedTerm isOpen_ball hball hd₁ hd₂ ?_ ?_, fun t ht ↦ ?_⟩
+  · simpa only [hstar] using hd₃
+  · simpa only [hstar] using hd₄
+  · obtain ⟨b₁, b₂, -, -⟩ := hb t ht
+    obtain ⟨-, -, b₃, b₄⟩ := hb (starRingEnd ℂ t) (hball t ht)
+    have e₃ : star (t • B + 𝒞) = (starRingEnd ℂ t) • star B + star 𝒞 := by
+      rw [← hstar, Complex.conj_conj]
+    refine norm_fourTermMean_le b₁ b₂ ?_ ?_
+    · rw [e₃]
+      exact b₃
+    · rw [e₃]
+      exact b₄
+
+/-! ### The signed quotient -/
+
+section Quotient
+
+/-- A continuous function on a preconnected set whose exponential is `1` is constant. -/
+theorem eq_of_exp_eq_one {V : Set (E → ℂ)} (hV : IsPreconnected V) {k : (E → ℂ) → ℂ}
+    (hk : ContinuousOn k V) (hk1 : ∀ A ∈ V, exp (k A) = 1) {A A' : E → ℂ} (hA : A ∈ V)
+    (hA' : A' ∈ V) : k A = k A' := by
+  refine hV.constant_of_mapsTo (T := (AddSubgroup.zmultiples (2 * Real.pi * I) : Set ℂ))
+    (isDiscrete_iff_discreteTopology.2 (NormedSpace.discreteTopology_zmultiples _)) hk
+    (fun A hA ↦ ?_) hA hA'
+  obtain ⟨n, hn⟩ := exp_eq_one_iff.1 (hk1 A hA)
+  exact AddSubgroup.mem_zmultiples_iff.2 ⟨n, by rw [hn, zsmul_eq_mul]⟩
+
+/-- **The symmetrized sum differs from `L` by a constant** (FBM1, proof of Proposition 6.1): on a
+preconnected set `V ∋ 0` closed under `A ↦ -A` and `A ↦ Ā`, if `L` is continuous on `V` with
+`exp L(-A) = exp L(A)` and `exp (conj L(Ā)) = exp L(A)`, then
+`E^d_L(A) - E^d_L(0) = L(A) - L(0)`. -/
+theorem symmetrizedTerm_sub_symmetrizedTerm_zero {V : Set (E → ℂ)} (hV : IsPreconnected V)
+    (h0 : 0 ∈ V) (hVneg : ∀ A ∈ V, -A ∈ V) (hVstar : ∀ A ∈ V, star A ∈ V)
+    {L : (E → ℂ) → ℂ} (hL : ContinuousOn L V) (hneg : ∀ A ∈ V, exp (L (-A)) = exp (L A))
+    (hstar : ∀ A ∈ V, exp (starRingEnd ℂ (L (star A))) = exp (L A)) {A : E → ℂ} (hA : A ∈ V) :
+    symmetrizedTerm L A - symmetrizedTerm L 0 = L A - L 0 := by
+  have hLn : ContinuousOn (fun A ↦ L (-A)) V := hL.comp continuous_neg.continuousOn hVneg
+  have hLs : ContinuousOn (fun A ↦ starRingEnd ℂ (L (star A))) V :=
+    Complex.continuous_conj.comp_continuousOn (hL.comp continuous_star.continuousOn hVstar)
+  have hLns : ContinuousOn (fun A ↦ starRingEnd ℂ (L (-star A))) V :=
+    Complex.continuous_conj.comp_continuousOn (hL.comp
+      (continuous_neg.comp continuous_star).continuousOn fun A hA ↦ hVneg _ (hVstar A hA))
+  have hexp : ∀ {a b : ℂ}, exp a = exp b → exp (a - b) = 1 := fun h ↦ by
+    rw [exp_sub, h, div_self (exp_ne_zero _)]
+  have k₁ := eq_of_exp_eq_one hV (hLn.sub hL) (fun A hA ↦ hexp (hneg A hA)) hA h0
+  have k₂ := eq_of_exp_eq_one hV (hLs.sub hL) (fun A hA ↦ hexp (hstar A hA)) hA h0
+  have k₃ := eq_of_exp_eq_one hV (hLns.sub hL) (fun A hA ↦ hexp (by
+    change exp (starRingEnd ℂ (L (-star A))) = exp (L A)
+    rw [← star_neg, hstar _ (hVneg A hA), hneg A hA])) hA h0
+  simp only [Pi.sub_apply, neg_zero, star_zero] at k₁ k₂ k₃
+  simp only [symmetrizedTerm, fourTermMean, neg_zero, star_zero]
+  linear_combination (k₁ + k₂ + k₃) / 4
+
+/-- **FBM1 (local-determinant-quotient), the signed quotient**: if `δZ(A) = c₀ exp (∑_X Ẽ(X, A))`
+on a preconnected set `V ∋ 0` closed under `A ↦ -A`, `A ↦ Ā`, with `c₀ ≠ 0` real, the local
+terms continuous on `V`, `δZ(-A) = δZ(A)` and `conj δZ(Ā) = δZ(A)`, then
+`δZ(A) / δZ(0) = exp (∑_X (E^d(X, A) - E^d(X, 0)))`. -/
+theorem div_eq_exp_sum_symmetrizedTerm_sub {V : Set (E → ℂ)} (hV : IsPreconnected V)
+    (h0 : 0 ∈ V) (hVneg : ∀ A ∈ V, -A ∈ V) (hVstar : ∀ A ∈ V, star A ∈ V) {ι : Type*}
+    (s : Finset ι) {e : ι → (E → ℂ) → ℂ} (he : ∀ X ∈ s, ContinuousOn (e X) V)
+    {δZ : (E → ℂ) → ℂ} {c₀ : ℂ} (hc₀ : c₀ ≠ 0) (hc₀r : starRingEnd ℂ c₀ = c₀)
+    (hδZ : ∀ A ∈ V, δZ A = c₀ * exp (∑ X ∈ s, e X A))
+    (hneg : ∀ A ∈ V, δZ (-A) = δZ A) (hstar : ∀ A ∈ V, starRingEnd ℂ (δZ (star A)) = δZ A)
+    {A : E → ℂ} (hA : A ∈ V) :
+    δZ A / δZ 0 = exp (∑ X ∈ s, (symmetrizedTerm (e X) A - symmetrizedTerm (e X) 0)) := by
+  set L : (E → ℂ) → ℂ := fun A ↦ ∑ X ∈ s, e X A with hLdef
+  have hL : ContinuousOn L V := continuousOn_finsetSum _ he
+  have hexpL : ∀ A ∈ V, exp (L A) = δZ A / c₀ := fun A hA ↦ by
+    rw [hδZ A hA, mul_div_cancel_left₀ _ hc₀]
+  have hq := symmetrizedTerm_sub_symmetrizedTerm_zero hV h0 hVneg hVstar hL
+    (fun A hA ↦ by rw [hexpL _ (hVneg A hA), hexpL A hA, hneg A hA])
+    (fun A hA ↦ by
+      rw [exp_conj, hexpL _ (hVstar A hA), map_div₀, hc₀r, hstar A hA, hexpL A hA]) hA
+  rw [Finset.sum_sub_distrib, ← symmetrizedTerm_sum, ← symmetrizedTerm_sum, hq, exp_sub,
+    hexpL A hA, hexpL 0 h0, div_div_div_cancel_right₀ hc₀]
+
+end Quotient
+
+end AffineSignedPerm

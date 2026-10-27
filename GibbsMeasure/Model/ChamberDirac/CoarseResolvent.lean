@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockedInverse
+public import GibbsMeasure.Model.AbelianGauge.ImaginaryShift
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.ResolventWoodbury
 
 /-!
@@ -210,6 +211,44 @@ theorem ofReal_mul_sub_blockPenaltyCoeffs {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c
 variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
   (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
   (p : (Fin (n + 1) → ℤ) →+ X) (M : ℝ) (u : CubicalCell X (Fin (n + 1)) 1 → Circle)
+  (z : CubicalCell X (Fin (n + 1)) 1 → ℂ)
+
+/-- **The blocked chamber operator at a complex connection** `z` (FBM1's `F_y(A)` at complex
+`A`): the complex chamber Dirac matrix `chamberDiracC` plus the averaging penalty
+`∑_{σ, c} c_{σ c} Q_{σ c}` of the fine means `P₁`, `P_L` (`penaltyPiece`). At a `U(1)` link field
+it is `blockedChamberDirac` (`blockedChamberDiracC_coe`). -/
+def blockedChamberDiracC
+    (S P₁ P_L : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ)
+    (c : Bool × Bool → ℂ) :
+    Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
+  chamberDiracC p γ w ρ M z + ∑ a, c a • penaltyPiece S P₁ P_L a
+
+theorem blockedChamberDiracC_coe
+    (S P₁ P_L : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ)
+    (c : Bool × Bool → ℂ) :
+    blockedChamberDiracC γ w ρ p M (fun b ↦ (u b : ℂ)) S P₁ P_L c =
+      blockedChamberDirac γ w ρ p M u S P₁ P_L c := by
+  rw [blockedChamberDiracC, chamberDiracC_coe]
+  rfl
+
+/-- **FBM1 (fine-resolvent-perturbation)** at a complex connection:
+`F_∞ - F_y = a b² 𝒬♯ 𝓑_{k,y} 𝒬`, for fine means `Π₁ = 𝒬♯ 𝒬`, `Π_L = 𝒬♯ P_L 𝒬` and `𝒬♯`
+intertwining the spin involutions. -/
+theorem blockedChamberDiracC_sub_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
+    {Q : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
+    {Su : Matrix (B × s) (B × s) ℂ}
+    {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hS : Sf * Q' = Q' * Su) (P : Matrix (B × s) (B × s) ℂ) :
+    blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q) (fun _ ↦ ((a * b : ℝ) : ℂ)) -
+        blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q) (blockPenaltyCoeffs a b c y) =
+      ((a * b ^ 2 : ℝ) : ℂ) • (Q' * coarsePenaltyInverse Su P b c y * Q) := by
+  rw [blockedChamberDiracC, blockedChamberDiracC, add_sub_add_left_eq_sub,
+    ← Finset.sum_sub_distrib, coarsePenaltyInverse, Matrix.mul_sum, Matrix.sum_mul,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [← sub_smul, ofReal_mul_sub_blockPenaltyCoeffs hb hc, Matrix.mul_smul, Matrix.smul_mul,
+    blockLift_mul_penaltyPiece_mul_blockAverage hS, smul_smul]
 
 /-- **FBM1 (fine-resolvent-perturbation)**: `F_∞ - F_y = a b² 𝒬♯ 𝓑_{k,y} 𝒬`, for fine means
 `Π₁ = 𝒬♯ 𝒬`, `Π_L = 𝒬♯ P_L 𝒬` and `𝒬♯` intertwining the spin involutions. -/
@@ -222,12 +261,52 @@ theorem blockedChamberDirac_sub_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y 
     blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q) (fun _ ↦ ((a * b : ℝ) : ℂ)) -
         blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q) (blockPenaltyCoeffs a b c y) =
       ((a * b ^ 2 : ℝ) : ℂ) • (Q' * coarsePenaltyInverse Su P b c y * Q) := by
-  rw [blockedChamberDirac, blockedChamberDirac, add_sub_add_left_eq_sub,
-    ← Finset.sum_sub_distrib, coarsePenaltyInverse, Matrix.mul_sum, Matrix.sum_mul,
-    Finset.smul_sum]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [← sub_smul, ofReal_mul_sub_blockPenaltyCoeffs hb hc, Matrix.mul_smul, Matrix.smul_mul,
-    blockLift_mul_penaltyPiece_mul_blockAverage hS, smul_smul]
+  rw [← blockedChamberDiracC_coe, ← blockedChamberDiracC_coe]
+  exact blockedChamberDiracC_sub_eq γ w ρ p M _ hb hc a y hS P
+
+/-- **FBM1 Proposition 4.2** (`prop:fine-coarse-resolvents`), given the two fine inverses: the
+coarse operator `D_{k,y} = b + b_L P_L + i γ₅ y - a b² 𝒬 F_∞⁻¹ 𝒬♯` has the two-sided inverse
+`Γ_{k,y} = 𝓑 + a b² 𝓑 𝒬 F_y⁻¹ 𝒬♯ 𝓑`, and `F_y⁻¹ = F_∞⁻¹ + a b² F_∞⁻¹ 𝒬♯ Γ_{k,y} 𝒬 F_∞⁻¹`
+(resolved-fine-covariance), with `F_∞`, `F_y` the blocked operators of coefficients `a b` and
+`a v₁(σ y)`, `a v₂(σ y)`, at a complex connection `z`. No invertibility of the coarse operator
+is assumed. -/
+theorem coarseResolventC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
+    {Q : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
+    {Su : Matrix (B × s) (B × s) ℂ}
+    {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hSP : Su * P = P * Su)
+    (hFinf : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+      (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
+    (hFy : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+      (blockPenaltyCoeffs a b c y)).det) :
+    let Finf := blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+      (fun _ ↦ ((a * b : ℝ) : ℂ))
+    let Fy := blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
+      (blockPenaltyCoeffs a b c y)
+    let 𝓑 := coarsePenaltyInverse Su P b c y
+    let Γ := 𝓑 + 𝓑 * Q * Fy⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') * 𝓑
+    let D := ((b : ℂ) • 1 + (c : ℂ) • P + ((y : ℂ) * I) • Su) -
+      Q * Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')
+    D * Γ = 1 ∧ Γ * D = 1 ∧ Fy⁻¹ = Finf⁻¹ + Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') * Γ * Q * Finf⁻¹
+      := by
+  intro Finf Fy 𝓑 Γ D
+  have hy : Fy = Finf - (((a * b ^ 2 : ℝ) : ℂ) • Q') * 𝓑 * Q := by
+    have hsub : Finf - Fy = ((a * b ^ 2 : ℝ) : ℂ) • (Q' * 𝓑 * Q) :=
+      blockedChamberDiracC_sub_eq γ w ρ p M z hb hc a y hS P
+    rw [Matrix.smul_mul, Matrix.smul_mul, ← hsub]
+    abel
+  have hA := nonsing_inv_mul Finf hFinf
+  have hA' := mul_nonsing_inv Finf hFinf
+  have hAy := mul_nonsing_inv Fy hFy
+  have hAy' := nonsing_inv_mul Fy hFy
+  have hC := coarsePenaltyInverse_mul hSu hSuSu hP hPP hSP hb hc y
+  have hC' := mul_coarsePenaltyInverse hSu hSuSu hP hPP hSP hb hc y
+  exact ⟨Matrix.coarse_mul_resolvent_eq_one hA hA' hAy hAy' hy hC',
+    Matrix.resolvent_mul_coarse_eq_one hA hA' hAy hAy' hy hC,
+    Matrix.resolvent_eq_add hA hA' hAy hAy' hy⟩
 
 /-- **FBM1 Proposition 4.2** (`prop:fine-coarse-resolvents`), given the two fine inverses: the
 coarse operator `D_{k,y} = b + b_L P_L + i γ₅ y - a b² 𝒬 F_∞⁻¹ 𝒬♯` has the two-sided inverse
@@ -256,20 +335,9 @@ theorem coarseResolvent {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
       Q * Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')
     D * Γ = 1 ∧ Γ * D = 1 ∧ Fy⁻¹ = Finf⁻¹ + Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') * Γ * Q * Finf⁻¹
       := by
-  intro Finf Fy 𝓑 Γ D
-  have hy : Fy = Finf - (((a * b ^ 2 : ℝ) : ℂ) • Q') * 𝓑 * Q := by
-    have hsub : Finf - Fy = ((a * b ^ 2 : ℝ) : ℂ) • (Q' * 𝓑 * Q) :=
-      blockedChamberDirac_sub_eq γ w ρ p M u hb hc a y hS P
-    rw [Matrix.smul_mul, Matrix.smul_mul, ← hsub]
-    abel
-  have hA := nonsing_inv_mul Finf hFinf
-  have hA' := mul_nonsing_inv Finf hFinf
-  have hAy := mul_nonsing_inv Fy hFy
-  have hAy' := nonsing_inv_mul Fy hFy
-  have hC := coarsePenaltyInverse_mul hSu hSuSu hP hPP hSP hb hc y
-  have hC' := mul_coarsePenaltyInverse hSu hSuSu hP hPP hSP hb hc y
-  exact ⟨Matrix.coarse_mul_resolvent_eq_one hA hA' hAy hAy' hy hC',
-    Matrix.resolvent_mul_coarse_eq_one hA hA' hAy hAy' hy hC,
-    Matrix.resolvent_eq_add hA hA' hAy hAy' hy⟩
+  have h := coarseResolventC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a y hS hSu hSuSu hP hPP hSP
+    (by rwa [blockedChamberDiracC_coe]) (by rwa [blockedChamberDiracC_coe])
+  rw [blockedChamberDiracC_coe, blockedChamberDiracC_coe] at h
+  exact h
 
 end AffineSignedPerm
