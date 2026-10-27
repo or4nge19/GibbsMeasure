@@ -35,6 +35,11 @@ FBM1 Propositions 6.1 and 6.2 for the symmetrized terms
   `L(-A) - L(A)`, `conj L(Ā) - L(A)` are continuous with values in `2πiℤ`
   (`Complex.exp_eq_one_iff`), hence constant (`IsPreconnected.constant_of_mapsTo`), and cancel.
   No branch of the logarithm of the complex determinant is chosen.
+  `symmetrizedTerm_sub_symmetrizedTerm_zero_of_segment`,
+  `div_eq_exp_sum_symmetrizedTerm_sub_of_segment`: the same on a star-shaped set with
+  continuity of `L` only along the rays `t ↦ L(t A)`, `t ∈ [0, 1]` (the differences are
+  constant on the segment); the chamber instance is `coarseDetC_div_eq_exp` of
+  `Model/ChamberDirac/ConnectionMap`.
 
 The chamber instances of the hypotheses are `Model/ChamberDirac/BlockedComplex` (holomorphy and
 the bound along curves of complex connections near a real one) and
@@ -210,6 +215,86 @@ theorem div_eq_exp_sum_symmetrizedTerm_sub {V : Set (E → ℂ)} (hV : IsPreconn
   have hexpL : ∀ A ∈ V, exp (L A) = δZ A / c₀ := fun A hA ↦ by
     rw [hδZ A hA, mul_div_cancel_left₀ _ hc₀]
   have hq := symmetrizedTerm_sub_symmetrizedTerm_zero hV h0 hVneg hVstar hL
+    (fun A hA ↦ by rw [hexpL _ (hVneg A hA), hexpL A hA, hneg A hA])
+    (fun A hA ↦ by
+      rw [exp_conj, hexpL _ (hVstar A hA), map_div₀, hc₀r, hstar A hA, hexpL A hA]) hA
+  rw [Finset.sum_sub_distrib, ← symmetrizedTerm_sum, ← symmetrizedTerm_sum, hq, exp_sub,
+    hexpL A hA, hexpL 0 h0, div_div_div_cancel_right₀ hc₀]
+
+/-- A function on `[0, 1]`, continuous, with values in `2πiℤ` where `exp = 1`, is constant. -/
+theorem eq_of_exp_eq_one_Icc {k : ℝ → ℂ} (hk : ContinuousOn k (Icc 0 1))
+    (hk1 : ∀ t ∈ Icc (0 : ℝ) 1, exp (k t) = 1) : k 1 = k 0 := by
+  refine isPreconnected_Icc.constant_of_mapsTo
+    (T := (AddSubgroup.zmultiples (2 * Real.pi * I) : Set ℂ))
+    (isDiscrete_iff_discreteTopology.2 (NormedSpace.discreteTopology_zmultiples _)) hk
+    (fun t ht ↦ ?_) (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)
+  obtain ⟨n, hn⟩ := exp_eq_one_iff.1 (hk1 t ht)
+  exact AddSubgroup.mem_zmultiples_iff.2 ⟨n, by rw [hn, zsmul_eq_mul]⟩
+
+/-- **The symmetrized sum differs from `L` by a constant, along segments**: on a set `V`
+star-shaped at `0` (`t A ∈ V` for `A ∈ V`, `t ∈ [0, 1]`) and closed under `A ↦ -A`, `A ↦ Ā`, if
+`L` is continuous along the segments `t ↦ L(t A)` with `exp L(-A) = exp L(A)` and
+`exp (conj L(Ā)) = exp L(A)`, then `E^d_L(A) - E^d_L(0) = L(A) - L(0)`. Only continuity along the
+rays through `0` is used (FBM1's analytic dependence on one complex parameter). -/
+theorem symmetrizedTerm_sub_symmetrizedTerm_zero_of_segment {V : Set (E → ℂ)}
+    (hVseg : ∀ A ∈ V, ∀ t ∈ Icc (0 : ℝ) 1, t • A ∈ V) (hVneg : ∀ A ∈ V, -A ∈ V)
+    (hVstar : ∀ A ∈ V, star A ∈ V) {L : (E → ℂ) → ℂ}
+    (hL : ∀ A ∈ V, ContinuousOn (fun t : ℝ ↦ L (t • A)) (Icc 0 1))
+    (hneg : ∀ A ∈ V, exp (L (-A)) = exp (L A))
+    (hstar : ∀ A ∈ V, exp (starRingEnd ℂ (L (star A))) = exp (L A)) {A : E → ℂ} (hA : A ∈ V) :
+    symmetrizedTerm L A - symmetrizedTerm L 0 = L A - L 0 := by
+  have hexp : ∀ {a b : ℂ}, exp a = exp b → exp (a - b) = 1 := fun h ↦ by
+    rw [exp_sub, h, div_self (exp_ne_zero _)]
+  have hsmul_neg : ∀ t : ℝ, -(t • A) = t • (-A) := fun t ↦ (smul_neg t A).symm
+  have hsmul_star : ∀ t : ℝ, star (t • A) = t • star A := fun t ↦ by
+    rw [star_smul, star_trivial]
+  have hA0 : (0 : ℝ) • A = 0 := zero_smul ℝ A
+  have hA1 : (1 : ℝ) • A = A := one_smul ℝ A
+  have c₀ := hL A hA
+  have c₁ := hL (-A) (hVneg A hA)
+  have c₂ := hL (star A) (hVstar A hA)
+  have c₃ := hL (-star A) (hVneg _ (hVstar A hA))
+  have d₁ : ContinuousOn (fun t : ℝ ↦ L (-(t • A)) - L (t • A)) (Icc 0 1) := by
+    simp only [hsmul_neg]
+    exact c₁.sub c₀
+  have d₂ : ContinuousOn (fun t : ℝ ↦ starRingEnd ℂ (L (star (t • A))) - L (t • A))
+      (Icc 0 1) := by
+    simp only [hsmul_star]
+    exact (Complex.continuous_conj.comp_continuousOn c₂).sub c₀
+  have d₃ : ContinuousOn (fun t : ℝ ↦ starRingEnd ℂ (L (-star (t • A))) - L (t • A))
+      (Icc 0 1) := by
+    simp only [hsmul_star, ← smul_neg]
+    exact (Complex.continuous_conj.comp_continuousOn c₃).sub c₀
+  have k₁ := eq_of_exp_eq_one_Icc d₁ (fun t ht ↦ hexp (hneg _ (hVseg A hA t ht)))
+  have k₂ := eq_of_exp_eq_one_Icc d₂ (fun t ht ↦ hexp (hstar _ (hVseg A hA t ht)))
+  have k₃ := eq_of_exp_eq_one_Icc d₃
+    (fun t ht ↦ hexp (by
+      have h := hVseg A hA t ht
+      change exp (starRingEnd ℂ (L (-star (t • A)))) = exp (L (t • A))
+      rw [← star_neg, hstar _ (hVneg _ h), hneg _ h]))
+  simp only [hA0, hA1, neg_zero, star_zero] at k₁ k₂ k₃
+  simp only [symmetrizedTerm, fourTermMean, neg_zero, star_zero]
+  linear_combination (k₁ + k₂ + k₃) / 4
+
+/-- **FBM1 (local-determinant-quotient), the signed quotient, along segments**: as
+`div_eq_exp_sum_symmetrizedTerm_sub` with continuity of the local terms only along the rays
+`t ↦ Ẽ(X, t A)`, `t ∈ [0, 1]`, on a star-shaped set. -/
+theorem div_eq_exp_sum_symmetrizedTerm_sub_of_segment {V : Set (E → ℂ)}
+    (hVseg : ∀ A ∈ V, ∀ t ∈ Icc (0 : ℝ) 1, t • A ∈ V) (hVneg : ∀ A ∈ V, -A ∈ V)
+    (hVstar : ∀ A ∈ V, star A ∈ V) {ι : Type*} (s : Finset ι) {e : ι → (E → ℂ) → ℂ}
+    (he : ∀ X ∈ s, ∀ A ∈ V, ContinuousOn (fun t : ℝ ↦ e X (t • A)) (Icc 0 1))
+    {δZ : (E → ℂ) → ℂ} {c₀ : ℂ} (hc₀ : c₀ ≠ 0) (hc₀r : starRingEnd ℂ c₀ = c₀)
+    (hδZ : ∀ A ∈ V, δZ A = c₀ * exp (∑ X ∈ s, e X A))
+    (hneg : ∀ A ∈ V, δZ (-A) = δZ A) (hstar : ∀ A ∈ V, starRingEnd ℂ (δZ (star A)) = δZ A)
+    {A : E → ℂ} (hA : A ∈ V) :
+    δZ A / δZ 0 = exp (∑ X ∈ s, (symmetrizedTerm (e X) A - symmetrizedTerm (e X) 0)) := by
+  have h0 : (0 : E → ℂ) ∈ V := by simpa using hVseg A hA 0 (left_mem_Icc.2 zero_le_one)
+  set L : (E → ℂ) → ℂ := fun A ↦ ∑ X ∈ s, e X A with hLdef
+  have hL : ∀ A ∈ V, ContinuousOn (fun t : ℝ ↦ L (t • A)) (Icc 0 1) := fun A hA ↦
+    continuousOn_finsetSum _ fun X hX ↦ he X hX A hA
+  have hexpL : ∀ A ∈ V, exp (L A) = δZ A / c₀ := fun A hA ↦ by
+    rw [hδZ A hA, mul_div_cancel_left₀ _ hc₀]
+  have hq := symmetrizedTerm_sub_symmetrizedTerm_zero_of_segment hVseg hVneg hVstar hL
     (fun A hA ↦ by rw [hexpL _ (hVneg A hA), hexpL A hA, hneg A hA])
     (fun A hA ↦ by
       rw [exp_conj, hexpL _ (hVstar A hA), map_div₀, hc₀r, hstar A hA, hexpL A hA]) hA
