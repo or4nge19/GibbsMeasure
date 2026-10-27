@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverShell
 public import GibbsMeasure.Model.ChamberDirac.BlockedPolymer
 public import GibbsMeasure.Model.ChamberDirac.BlockedLevelZero
+public import GibbsMeasure.Model.ChamberDirac.LevelZeroPolymer
 public import GibbsMeasure.Model.ChamberDirac.CoarseFamilies
 public import GibbsMeasure.Model.ChamberDirac.TerminalTorus
 
@@ -42,9 +43,12 @@ This file bridges the two.
   `AbelianGauge.isPrimitiveKernel_blockedChamberDirac_inv_of_small` (FBM1 Proposition 3.2, the
   blocked inverse at small connections, constants `2 C ℓ₁` and `ϑ / ℓ₁`),
   `AbelianGauge.isPrimitiveKernel_levelZeroDirac_inv` (FBM1 (level-zero-kernel), constants
-  `C₀₀ (1 + |y|)⁻¹` and `a_z`), and `AbelianGauge.isPrimitiveKernel_coarseCovariance` (FBM1
-  Proposition 4.3, the weakened coarse covariance `Γ(s)` and the coarse polymers `M(X)`, rate `ϑ`)
-  with its torus form `AbelianGauge.isPrimitiveKernel_coarseCovariance_torus`.
+  `C₀₀ (1 + |y|)⁻¹` and `a_z`), `AbelianGauge.isPrimitiveKernel_levelZeroPolymerKernel` (the
+  level-zero polymer propagators `S_{0,y}(Z, A)` at nonzero connection,
+  `2^(n+3) r^{K_c} G₀ (1 + |y|)⁻¹ / r^{#Z}` and `α`), and
+  `AbelianGauge.isPrimitiveKernel_coarseCovariance` (FBM1 Proposition 4.3, the weakened coarse
+  covariance `Γ(s)` and the coarse polymers `M(X)`, rate `ϑ`) with its torus form
+  `AbelianGauge.isPrimitiveKernel_coarseCovariance_torus`.
 
 ## The coarse instances
 
@@ -59,8 +63,7 @@ abstract block distance `d_Y`; `isPrimitiveKernel_coarseCovariance` takes a site
 `Model/ChamberDirac`, the block types are quantified after the constants, so every constant here
 is uniform in the block types and in the coarse torus size `J`. FBM1's `H_k(s)` is bounded in
 `‖·‖_{∞→∞}` only (`exists_sum_norm_blockedField_le`), not entrywise with exponential decay, so it
-is not a primitive kernel instance here. The level-zero polymer family `S_{0,y}(X, A)` at nonzero
-connection is not in `Model/ChamberDirac`.
+is not a primitive kernel instance here.
 
 ## References
 
@@ -343,6 +346,45 @@ theorem isPrimitiveKernel_levelZeroDirac_inv (hγ : ∀ μ, (γ μ).IsHermitian)
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
   rw [neg_mul, neg_le_neg_iff]
   exact mul_le_mul_of_nonneg_left (indexDist_chamber_le_torusDist x x') haz.le
+
+/-- **The level-zero polymer propagators at nonzero connection as a primitive system**: the
+propagators `S_{0,y}(Z, A)` of `AffineSignedPerm.exists_levelZeroPolymerKernel_spec` are primitive
+kernels with constants `2^(n+3) r^{K_c} G₀ (1 + |y|)⁻¹ / r^{#Z}` and rate `α`, uniformly in the
+torus, the mass and `y`. -/
+theorem isPrimitiveKernel_levelZeroPolymerKernel (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hρ : 0 < ρ)
+    (hw0 : ∀ i, 0 < w i) {Γ : Matrix s s ℂ} (hΓ : Γ.IsHermitian) (hΓΓ : Γ * Γ = 1)
+    (hanti : ∀ μ, Γ * γ μ * Γ = -γ μ) (ℓ : ℕ) [NeZero ℓ] {bL : ℝ} (hbL : 0 < bL)
+    {B : Type*} [DecidableEq B] :
+    ∃ G₀, 0 ≤ G₀ ∧ ∃ α > 0, ∃ CV, 0 ≤ CV ∧ ∃ CC, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+      (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
+      (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) → ∀ (β : (Fin (n + 1) → ZMod N) → B),
+      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ) ∧
+        ({x' | β x' = β x} : Finset _) = photonCube p k₀ ℓ) →
+      ∀ m : ℝ, 0 ≤ m →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((n + 1) * ℓ) ≤ sc →
+      ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
+        (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
+      (2 : ℝ) ^ (n + 3) * r ^ Kc * CC * G₀ ≤ sc →
+      ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
+        (φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
+        (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
+      (∀ k x μ, nbhdCube sc k x →
+        ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
+      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
+        nbhdCube sc k v.1 → ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      CV * δ * G₀ ≤ 1 / 2 →
+      ∀ (y : ℝ) (Z : Finset κ'),
+      IsPrimitiveKernel
+        (levelZeroPolymerKernel γ w ρ p β (m + ρ / 2 * ∑ i, w i) Γ bL sc u φL g X' Z y)
+        (2 ^ (n + 3) * r ^ Kc * G₀ * (1 + |y|)⁻¹ / r ^ #Z) α := by
+  obtain ⟨G₀, hG₀, α, hα, CV, hCV, CC, hCC, h⟩ := exists_levelZeroPolymerKernel_spec γ w ρ hγ hγγ
+    hρ hw0 hΓ hΓΓ hanti ℓ hbL (B := B)
+  refine ⟨G₀, hG₀, α, hα, CV, hCV, CC, hCC, fun N _ p hp β hβ m hm sc K _ hNK hK hsc κ' _ _ X'
+    Kc hX' r hr hM u φL g δ hδ hu hφL hsmall y Z ↦ ?_⟩
+  exact IsPrimitiveKernel.of_weightedRowNorm_torusDist hα.le
+    ((h N p hp β hβ m hm sc K hNK hK hsc κ' X' Kc hX' r hr hM u φL g δ hδ hu hφL hsmall y).2.2.1
+      Z)
 
 /-- **FBM1 Proposition 4.1, the weakened family, as a primitive kernel**: for `|s_□| ≤ r` the
 weakened sum `S(s) = ∑_Z s^Z S(Z)` of `exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le`

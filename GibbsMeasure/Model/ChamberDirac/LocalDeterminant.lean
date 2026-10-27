@@ -62,11 +62,11 @@ components of the chamber spinors (192 per photon site in three dimensions), whe
 normalized chamber trace absorbs the factor 48 of the chamber measure. FBM1's bound at `k = 0`
 is `(R + 1) T log 2` with `R = R_F = 58 e + 1 + b e` a row bound of `F₀` and `T` the level-zero
 analogue of the trace bound, giving the second entry `2 + 58 e + b e` of FBM1's `C_d`. The
-level-zero polymer family `S_{0,y}(X, A)` at nonzero connection, with FBM1's kernel bound
-`C_w (1 + y)⁻¹ e^{-γ_w d - κ_w d_M(X)}`, is not constructed in `Model/ChamberDirac` (only the
-zero-field inverse kernel `exists_norm_levelZeroDirac_inv_apply_le` is), so the level-zero
-activity bound with FBM1's `C_w` (the "same constants" of RRM1 L2058–2061) is proved here only
-in the form `(R + g) T log 2` for any family with that bound.
+level-zero polymer family `S_{0,y}(X, A)` at nonzero connection is
+`Model/ChamberDirac/LevelZeroPolymer` (`exists_levelZeroPolymerKernel_spec`: the bound
+`2^(n+3) r^{K_c} G₀ (1 + |y|)⁻¹ r^{-#Z}` in the row norm weighted by `e^{α d}`, decaying in the
+number of cubes of `Z`), and the identity and the activity bound of its terms are
+`exists_levelZero_localDeterminantZero`.
 
 ## The symmetrized terms
 
