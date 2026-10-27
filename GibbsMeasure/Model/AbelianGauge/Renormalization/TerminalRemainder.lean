@@ -20,11 +20,13 @@ arbitrary normed field: `terminalRemainder Y a = Y / a - 1`, so
 `Y = a * (1 + terminalRemainder Y a)`.  A relative error estimate for `Y - a` becomes the same
 bound on the normalized remainder.
 
-The actual fermionic integral is the native weighted-even Gaussian integral of `exp V`, exposed
-by `WeightedEven.gaussianIntegralExp`; it is continuous in `V` and its normalized remainder is
-at most `2 ‖V‖` on the unit ball.  Finally, `terminalSmallFieldMass` integrates a bounded real
-remainder against the small-field cutoff and gives the two-sided bounds used after the terminal
-Grassmann integration.
+After the substitution `Ψ ↦ C Ψ` the Gaussian of covariance `C` becomes the unit-covariance
+partial integral `WeightedEven.gaussianIntegralExp` of `exp V` (`terminalIntegral`); it is
+continuous in `V` and its normalized remainder is at most `2 ‖V‖` on the unit ball. The terminal
+function `Y_*` itself, with the actual coarse operator and its Gaussian completion, is
+`AffineSignedPerm.terminalDensity` (`TerminalDensity.lean`). Finally, `terminalSmallFieldMass`
+integrates a bounded real remainder against the small-field cutoff and gives the two-sided
+bounds used after the terminal Grassmann integration.
 -/
 
 @[expose] public section
@@ -63,8 +65,9 @@ variable {κ N J : Type*} [Fintype κ] [LinearOrder κ] [AddCommGroup N] [Module
   (ν : κ → ℂˣ) [Fact (∀ j, 0 < w j)]
   [Fact (∀ q, 0 < Sum.elim (fun _ ↦ wW) w (ofLex q : (κ ×ₗ Fin 2) ⊕ J))]
 
-/-- The terminal Grassmann integral `Y_*`: its scalar free/vacuum prefactor times the normalized
-Gaussian integral of the terminal interaction. -/
+/-- A scalar prefactor times the unit-covariance Gaussian partial integral of `exp V` (the form of
+the terminal integral after the covariance substitution; `Y_*` itself is
+`AffineSignedPerm.terminalDensity`). -/
 def terminalIntegral (prefactor : ℂ)
     (V : WeightedEven (((Pi.basisFun ℂ (κ ×ₗ Fin 2)).prod b₂).reindex toLex)
       (fun q ↦ Sum.elim (fun _ ↦ wW) w (ofLex q))) : WeightedEven b₂ w :=
