@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.LargeField.DomainStep
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.Animal
+public import GibbsMeasure.Model.LatticeGauge.LargeField.Regions
 
 /-!
 # The stored old terms of the effective action: domains, levels, read sets, readers
@@ -44,6 +45,15 @@ the interior of `Y`). The readers of a cube are the localization domains contain
 (`IsCubeReader`); there are at most `(2 d)^{2 (n - 1)}` of `n` cubes
 (`ncard_isCubeReader_le`, by the lattice-animal bound `SimpleGraph.card_animals_le`): the
 complete-atom count of the old-term resummation.
+
+**The localizations of the background presentations** (CMP 122 (1989) 355, (1.61)–(1.64),
+pp. 373–375). A term with domain `X` is re-expanded through the three representations of the
+background fields, each followed by a localization over domains `Y′_{i+1}` whose components are
+localization domains containing a component of `Λ` and meeting the boundary layer of `Y_i`
+(`LocalizationChain`, `LocalizationChain.IsAdmissible`); the term then reads `U_k` on
+`Y₄ = Y₁ ∪ Y′₂ ∪ Y′₃ ∪ Y′₄` (`LocalizationChain.final`). Its label grows by at most `c` per cube of
+the localizations (`LocalizationChain.torusTreeLength_final_le`, from
+`torusTreeLength_union_biUnion_le`): the label-length field of the (R) old-term link.
 
 What is **not** here: the pieces of the re-expansions of the old terms around a new background
 (RS11 (2.1)), their bounds (2.2), the chart loss and the pocket life. They read the background
@@ -256,5 +266,142 @@ theorem ncard_isCubeReader_le [NeZero Nc] (c : ι → ZMod Nc) (n : ℕ) :
   exact SimpleGraph.card_animals_le (fun v ↦ SimpleGraph.degree_addCayley_range_single_le v) c n
 
 end Readers
+
+/-! ### The localizations of the background presentations -/
+
+section Localization
+
+variable {Nc : ℕ}
+
+omit [LinearOrder ι] in
+open scoped ENNReal in
+/-- **Attaching localization domains to a set of cubes lengthens it little** (the label growth of
+the localizations of CMP 122 (1989) 355, (1.61)–(1.64), RS11 `old_terms.md` (2.2)): if every
+piece of `P` is a localization domain meeting `A`, then `d(A ∪ ⋃ P) ≤ d(A) + c ∑_{C ∈ P} #C` for
+every natural `c ≥ max (1, √(d + 3))`, with `d` the torus tree length. -/
+theorem torusTreeLength_union_biUnion_le {A : Finset (ι → ZMod Nc)}
+    {P : Finset (Finset (ι → ZMod Nc))}
+    (hP : ∀ C ∈ P, IsLocalizationDomain Nc C ∧ (C ∩ A).Nonempty) {c : ℕ}
+    (hc : ENNReal.ofReal √(Fintype.card ι + 3) ≤ c) (hc1 : 1 ≤ c) :
+    EuclideanSpace.torusTreeLength Nc (A ∪ P.biUnion id) ≤
+      EuclideanSpace.torusTreeLength Nc A + c * ∑ C ∈ P, (#C : ℝ≥0∞) := by
+  classical
+  induction P using Finset.induction_on with
+  | empty => simp
+  | insert C P hCP ih =>
+    have hC := hP C (mem_insert_self C P)
+    have ih' := ih fun C' hC' ↦ hP C' (mem_insert_of_mem hC')
+    obtain ⟨z, hz⟩ := hC.2
+    obtain ⟨hzC, hzA⟩ := mem_inter.1 hz
+    have hU : A ∪ (insert C P).biUnion id = (A ∪ P.biUnion id) ∪ C := by
+      rw [biUnion_insert, id]
+      ext x
+      simp only [mem_union]
+      tauto
+    have h1 := EuclideanSpace.torusTreeLength_union_le (N := Nc) (A := A ∪ P.biUnion id) (B := C)
+      (mem_union_left _ hzA) hzC (Or.inl rfl) hc
+    have h2 := EuclideanSpace.torusTreeLength_add_one_le_card hC.1
+    obtain ⟨c', rfl⟩ : ∃ c', c = c' + 1 := ⟨c - 1, by omega⟩
+    have hcard : 1 ≤ #C := card_pos.2 ⟨z, hzC⟩
+    have h3 : (#C : ℝ≥0∞) + c' ≤ ((c' + 1 : ℕ) : ℝ≥0∞) * #C := by
+      have : #C + c' ≤ (c' + 1) * #C := by nlinarith
+      exact_mod_cast this
+    have h4 : EuclideanSpace.torusTreeLength Nc C + ((c' + 1 : ℕ) : ℝ≥0∞) ≤
+        ((c' + 1 : ℕ) : ℝ≥0∞) * #C := by
+      calc EuclideanSpace.torusTreeLength Nc C + ((c' + 1 : ℕ) : ℝ≥0∞)
+          = (EuclideanSpace.torusTreeLength Nc C + 1) + c' := by push_cast; ring
+        _ ≤ #C + c' := by gcongr
+        _ ≤ _ := h3
+    rw [hU, sum_insert hCP]
+    calc EuclideanSpace.torusTreeLength Nc (A ∪ P.biUnion id ∪ C)
+        ≤ EuclideanSpace.torusTreeLength Nc (A ∪ P.biUnion id) +
+            EuclideanSpace.torusTreeLength Nc C + ((c' + 1 : ℕ) : ℝ≥0∞) := h1
+      _ ≤ EuclideanSpace.torusTreeLength Nc A + ((c' + 1 : ℕ) : ℝ≥0∞) * ∑ C ∈ P, (#C : ℝ≥0∞) +
+            ((c' + 1 : ℕ) : ℝ≥0∞) * #C := by
+          rw [add_assoc]
+          exact add_le_add ih' h4
+      _ = _ := by ring
+
+variable (Nc) in
+/-- **The localization chain of a term** (CMP 122 (1989) 355, (1.61)–(1.64), pp. 373–375): the
+domain `Y₁` of the term and the components of the three localization domains `Y′₂, Y′₃, Y′₄` of
+the expansions of the background fields `U″_k = U(𝐁″_k(Y₁), ·)`, `U₁ = U(𝐁₁(Y₂), ·)`,
+`U_{k,Λ} = U(𝐁_k(Y₃), ·)`; `Y_{i+1} = Y_i ∪ Y′_{i+1}`. -/
+structure LocalizationChain where
+  /-- The domain `Y₁`. -/
+  base : Finset (ι → ZMod Nc)
+  /-- The components of `Y′₂`. -/
+  piece₂ : Finset (Finset (ι → ZMod Nc))
+  /-- The components of `Y′₃`. -/
+  piece₃ : Finset (Finset (ι → ZMod Nc))
+  /-- The components of `Y′₄`. -/
+  piece₄ : Finset (Finset (ι → ZMod Nc))
+
+namespace LocalizationChain
+
+variable (Y : LocalizationChain (ι := ι) Nc)
+
+/-- `Y₂ = Y₁ ∪ Y′₂`. -/
+def stage₂ : Finset (ι → ZMod Nc) := Y.base ∪ Y.piece₂.biUnion id
+
+/-- `Y₃ = Y₂ ∪ Y′₃`. -/
+def stage₃ : Finset (ι → ZMod Nc) := Y.stage₂ ∪ Y.piece₃.biUnion id
+
+/-- **The localization domain** `Y₄ = Y₁ ∪ Y′₂ ∪ Y′₃ ∪ Y′₄` of the term after the three
+expansions: it depends on the background field `U_k` restricted to `Y₄` (p. 375). -/
+def final : Finset (ι → ZMod Nc) := Y.stage₃ ∪ Y.piece₄.biUnion id
+
+/-- **The number of cubes of the localizations** `|Y′₂| + |Y′₃| + |Y′₄|` (counted per component),
+whose factor `exp(-(κ₁ - 1) M^{-d} |Y′_i|)` in (1.66) pays the label growth. -/
+def pieceCount : ℕ :=
+  ∑ C ∈ Y.piece₂, #C + ∑ C ∈ Y.piece₃, #C + ∑ C ∈ Y.piece₄, #C
+
+/-- **An admissible chain** (CMP 122 (1989) 355, pp. 373–375): every component of `Y′_{i+1}` is a
+localization domain containing a component of `Λ` (cells `regionComponent Λ x`) and meeting the
+boundary layer of `Y_i`, a set of cubes `layer i ⊆ Y_i` (the layer `Y_i ∖ Y_i^0` where the
+determining sets of the two representations differ). -/
+def IsAdmissible (Λ : Set (ι → ZMod Nc)) (layer : ℕ → Finset (ι → ZMod Nc)) : Prop :=
+  layer 1 ⊆ Y.base ∧ layer 2 ⊆ Y.stage₂ ∧ layer 3 ⊆ Y.stage₃ ∧
+    (∀ C ∈ Y.piece₂, IsLocalizationDomain Nc C ∧ (∃ x ∈ Λ, regionComponent Λ x ⊆ C) ∧
+      (C ∩ layer 1).Nonempty) ∧
+    (∀ C ∈ Y.piece₃, IsLocalizationDomain Nc C ∧ (∃ x ∈ Λ, regionComponent Λ x ⊆ C) ∧
+      (C ∩ layer 2).Nonempty) ∧
+    (∀ C ∈ Y.piece₄, IsLocalizationDomain Nc C ∧ (∃ x ∈ Λ, regionComponent Λ x ⊆ C) ∧
+      (C ∩ layer 3).Nonempty)
+
+omit [LinearOrder ι] in
+open scoped ENNReal in
+/-- **The label length of an admissible chain** (RS11 (2.2), `d(A_y) ≤ d(A_F) + c_ℓ q(y)` for the
+(R) old-term link): `d(Y₄) ≤ d(Y₁) + c (|Y′₂| + |Y′₃| + |Y′₄|)`. -/
+theorem torusTreeLength_final_le {Λ : Set (ι → ZMod Nc)} {layer : ℕ → Finset (ι → ZMod Nc)}
+    (hY : Y.IsAdmissible Λ layer) {c : ℕ}
+    (hc : ENNReal.ofReal √(Fintype.card ι + 3) ≤ c) (hc1 : 1 ≤ c) :
+    EuclideanSpace.torusTreeLength Nc Y.final ≤
+      EuclideanSpace.torusTreeLength Nc Y.base + c * Y.pieceCount := by
+  obtain ⟨h1, h2, h3, hp₂, hp₃, hp₄⟩ := hY
+  have meet : ∀ {S T : Finset (ι → ZMod Nc)}, T ⊆ S → ∀ C : Finset (ι → ZMod Nc),
+      (C ∩ T).Nonempty → (C ∩ S).Nonempty := fun hTS C ⟨z, hz⟩ ↦
+    ⟨z, mem_inter.2 ⟨(mem_inter.1 hz).1, hTS (mem_inter.1 hz).2⟩⟩
+  have e₂ := torusTreeLength_union_biUnion_le (A := Y.base) (P := Y.piece₂)
+    (fun C hC ↦ ⟨(hp₂ C hC).1, meet h1 C (hp₂ C hC).2.2⟩) hc hc1
+  have e₃ := torusTreeLength_union_biUnion_le (A := Y.stage₂) (P := Y.piece₃)
+    (fun C hC ↦ ⟨(hp₃ C hC).1, meet h2 C (hp₃ C hC).2.2⟩) hc hc1
+  have e₄ := torusTreeLength_union_biUnion_le (A := Y.stage₃) (P := Y.piece₄)
+    (fun C hC ↦ ⟨(hp₄ C hC).1, meet h3 C (hp₄ C hC).2.2⟩) hc hc1
+  calc EuclideanSpace.torusTreeLength Nc Y.final
+      ≤ EuclideanSpace.torusTreeLength Nc Y.stage₃ + c * ∑ C ∈ Y.piece₄, (#C : ℝ≥0∞) := e₄
+    _ ≤ (EuclideanSpace.torusTreeLength Nc Y.stage₂ + c * ∑ C ∈ Y.piece₃, (#C : ℝ≥0∞)) +
+          c * ∑ C ∈ Y.piece₄, (#C : ℝ≥0∞) := add_le_add e₃ le_rfl
+    _ ≤ ((EuclideanSpace.torusTreeLength Nc Y.base + c * ∑ C ∈ Y.piece₂, (#C : ℝ≥0∞)) +
+          c * ∑ C ∈ Y.piece₃, (#C : ℝ≥0∞)) + c * ∑ C ∈ Y.piece₄, (#C : ℝ≥0∞) :=
+          add_le_add (add_le_add e₂ le_rfl) le_rfl
+    _ = EuclideanSpace.torusTreeLength Nc Y.base + c * Y.pieceCount := by
+        simp only [pieceCount]
+        push_cast
+        ring
+
+end LocalizationChain
+
+end Localization
 
 end LatticeGauge.LargeField
