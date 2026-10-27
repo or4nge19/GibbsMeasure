@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.TowerFluctuation
 public import GibbsMeasure.Model.LatticeGauge.LinearisedAverageKernel
+public import GibbsMeasure.Model.LatticeGauge.BackgroundField
 
 /-!
 # The one-step linearised averages of the tower and the chain rule
@@ -24,9 +25,14 @@ and the **one-step linearised average** `q(W) = stepAverageDeriv L M W` its deri
   With `Q_K = id` (`towerAverageDeriv_self`), `Q_{K-m}(U) = q_{K-m} ∘ ⋯ ∘ q_{K-1}`: the composed
   constraint of the Gaussian tower (`Matrix.towerConstraint`) at the actual background, as linear
   maps.
+* `coe_stepAverageDeriv_one`: **at the flat field `q(1)` is W94's linear block average**
+  `linearAverageC` (`BackgroundField`), whose tower is W94's `iterLinearAverageC` with the
+  nondegeneracy `eq_zero_of_mem_towerAxialFields`.
 
 Searched: carrier: `levelFieldN_succ` (`TowerLevelBound`), `levelCoord`, `towerAverageDeriv`,
-`analyticAt_coe_blockAverage_of_arg`, `analyticAt_levelCoord` (`TowerFluctuation`).
+`analyticAt_coe_blockAverage_of_arg`, `analyticAt_levelCoord` (`TowerFluctuation`),
+`hasDerivAt_argSelfAdjoint_blockAverage_twistField` (`LinearisedAverage`), `linearAverageC`,
+`pathGens` (`BackgroundField`), `gaugeGenerator` (`LinearisedAverageKernel`).
 -/
 
 @[expose] public section
@@ -170,5 +176,91 @@ theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
       hev).fderiv
 
 end Chain
+
+
+/-! ### The one-step linearised average at the flat field -/
+
+section Flat
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- At the flat field the step generators of a self-adjoint field are `i` times its linearised
+transport: `∑ pathGens Y = i h_w(Y)`. -/
+theorem sum_pathGens_eq_I_smul_pathHolonomyDeriv_one {X : Type*} [AddCommGroup X] (e : ι → X)
+    (Y : LatticeLink X ι → selfAdjoint A) (x : X) (w : List (ι × Bool)) :
+    (pathGens e (fun l ↦ (Y l : A)) x w).sum = I • pathHolonomyDeriv 1 e Y x w := by
+  induction w generalizing x with
+  | nil => simp [pathHolonomyDeriv]
+  | cons s w ih =>
+    have h1 : stepTransport e (1 : LatticeLink X ι → unitary A) x s = 1 := by
+      obtain ⟨μ, _ | _⟩ := s <;> simp [stepTransport]
+    have hc (a : A) : unitaryConj (1 : unitary A) a = a := by simp [unitaryConj_apply]
+    rw [pathGens_cons, List.sum_cons, ih, pathHolonomyDeriv, h1, hc, smul_add]
+    congr 1
+    obtain ⟨μ, _ | _⟩ := s <;> simp [stepGen, stepTransportDeriv, hc]
+
+/-- **At the flat field the one-step linearised average is W94's linear block average**:
+`q(1) Y = linearAverageC (Y)` on every coarse link (`BackgroundField`), the flat linearisation of
+the double-contour average in every real coordinate. -/
+theorem coe_stepAverageDeriv_one (L M : ℕ) [NeZero L] [NeZero M]
+    (Y : LatticeLink (ι → ZMod (L * M)) ι → selfAdjoint A) (c : LatticeLink (ι → ZMod M) ι) :
+    (stepAverageDeriv L M (1 : LatticeLink (ι → ZMod (L * M)) ι → unitary A) Y c : A) =
+      linearAverageC L M (fun l ↦ (Y l : A)) c := by
+  obtain ⟨r, hr, H⟩ := Unitary.exists_forall_analyticAt_coe_argSelfAdjoint (A := A)
+  obtain ⟨ℓ, r', C, hr', hℓ, hℓ1, harg⟩ := exists_log_fderiv (A := A)
+  set W : LatticeLink (ι → ZMod (L * M)) ι → unitary A := 1 with hW
+  set y := torusBlockCenter L M c.site
+  have hpath (x : ι → ZMod (L * M)) (w : List (ι × Bool)) :
+      pathHolonomy (Pi.single · 1) W x w = 1 := pathHolonomy_one _ _ _
+  -- the one-step coordinate is analytic at `0`
+  have hS : AnalyticAt ℝ (stepCoord L M W) 0 := by
+    change AnalyticAt ℝ (fun Y : LatticeLink (ι → ZMod (L * M)) ι → selfAdjoint A ↦
+      fun c ↦ Unitary.argSelfAdjoint (torusBlockAverageMap L M (twistField W Y) c *
+        (torusBlockAverageMap L M W c)⁻¹)) 0
+    refine analyticAt_pi_iff.2 fun c ↦ AnalyticAt.of_coe_selfAdjoint ?_
+    refine H (f := fun Y ↦ torusBlockAverageMap L M (twistField W Y) c *
+      (torusBlockAverageMap L M W c)⁻¹) ?_ ?_
+    · simp only [Submonoid.coe_mul]
+      refine AnalyticAt.mul ?_ analyticAt_const
+      exact analyticAt_coe_blockAverage_of_arg (Pi.single · 1) (fun hf h₀ ↦ H hf h₀) L
+        (fun l ↦ analyticAt_coe_twistField W l 0) _ _ (fun t _ ↦ by
+          rw [twistField_zero, hpath]
+          simpa using hr)
+    · have h0 : twistField W 0 = W := twistField_zero W
+      change ‖((torusBlockAverageMap L M (twistField W 0) c *
+        (torusBlockAverageMap L M W c)⁻¹ : unitary A) : A) - 1‖ < r
+      rw [h0, mul_inv_cancel]
+      simpa using hr
+  -- the derivative along the line `τ ↦ τ Y`, read in `A`
+  have hline : HasDerivAt (fun τ : ℝ ↦ ((stepCoord L M W (τ • Y) c : selfAdjoint A) : A))
+      ((stepAverageDeriv L M W Y c : selfAdjoint A) : A) 0 := by
+    have hs : HasDerivAt (fun τ : ℝ ↦ τ • Y) Y 0 := by
+      simpa using (hasDerivAt_id (0 : ℝ)).smul_const Y
+    have hB : HasFDerivAt (stepCoord L M W) (stepAverageDeriv L M W) ((0 : ℝ) • Y) := by
+      rw [zero_smul]
+      exact hS.differentiableAt.hasFDerivAt
+    have hc := HasFDerivAt.comp_hasDerivAt (𝕜 := ℝ)
+      (F := LatticeLink (ι → ZMod (L * M)) ι → selfAdjoint A)
+      (E := LatticeLink (ι → ZMod M) ι → selfAdjoint A) (0 : ℝ) hB hs
+    exact (coordL A c).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hc
+  -- the exact derivative of the block average at the flat field
+  have hex := hasDerivAt_argSelfAdjoint_blockAverage_twistField (Pi.single · 1) W hℓ hℓ1 harg
+    hr' L y c.dir Y (fun t _ ↦ by rw [hpath]; simpa using hr')
+  have hM : blockAverage (Pi.single · 1) L W y c.dir = 1 := by
+    simp [blockAverage_eq_expUnitary_sum, hpath, Unitary.argSelfAdjoint_one]
+  have hgen : blockAverageGenerator (Pi.single · 1) L W y c.dir = 0 := by
+    simp [blockAverageGenerator_eq_sum, hpath, Unitary.argSelfAdjoint_one]
+  have hexp : fderiv ℝ NormedSpace.exp (I • (0 : A)) = ContinuousLinearMap.id ℝ A := by
+    rw [smul_zero]
+    exact (hasFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := A)).fderiv
+  have heq := hline.unique (hex.congr_of_eventuallyEq (Eventually.of_forall fun τ ↦ ?_))
+  · rw [heq, hgen, hexp, hM]
+    simp only [hpath, OneMemClass.coe_one, hℓ1, ContinuousLinearMap.id_apply, mul_one,
+      NormedSpace.exp_zero, one_mul, smul_zero, star_one]
+    rw [linearAverageC]
+    simp only [sum_pathGens_eq_I_smul_pathHolonomyDeriv_one, Complex.coe_smul]
+    rfl
+  · rfl
+
+end Flat
 
 end LatticeGauge
