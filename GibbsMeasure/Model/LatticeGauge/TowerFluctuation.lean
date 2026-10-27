@@ -636,8 +636,7 @@ noncomputable def levelCoord (i : ℕ) (Y : FineField ι A L N K) :
 
 /-- **The linearised average of level `i` at the background `U`**: the derivative of
 `levelCoord U i` at `Y = 0`. -/
-noncomputable def towerAverageDeriv (i : ℕ) :
-    FineField ι A L N K →L[ℝ] LatticeLink (ι → ZMod (towerSize L N i)) ι → selfAdjoint A :=
+noncomputable def towerAverageDeriv (i : ℕ) :=
   fderiv ℝ (levelCoord U i) 0
 
 /-- **The left-trivialised contour variables of depth `m`** of the twisted field:
@@ -649,8 +648,7 @@ noncomputable def contourCoord (m : ℕ) (Y : FineField ι A L N K) :
 
 /-- **The linearised contour gauge of depth `m` at the background `U`**: the derivative of
 `contourCoord o U m` at `Y = 0`. -/
-noncomputable def contourSliceDeriv (m : ℕ) :
-    FineField ι A L N K →L[ℝ] (ι → ZMod (towerSize L N K)) → selfAdjoint A :=
+noncomputable def contourSliceDeriv (m : ℕ) :=
   fderiv ℝ (contourCoord o U m) 0
 
 /-- **The coordinates of the averaged fields are analytic** at a background whose loops of every
