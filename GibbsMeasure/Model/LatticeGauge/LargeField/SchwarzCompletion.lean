@@ -353,8 +353,8 @@ theorem domainAction_add_boundaryAction_schwarzCompletion {t : ℕ} [NeZero t]
     rfl
   have hW : LargeField.layerWilsonAction f D.schwarzCompletion Ω k U =
       LargeField.layerWilsonAction f D Ω k U := rfl
-  rw [LargeField.domainAction, LargeField.domainAction, LargeField.boundaryAction,
-    LargeField.boundaryAction, hW]
+  rw [LargeField.domainAction, LargeField.domainAction, LargeField.boundaryAction_eq_sum,
+    LargeField.boundaryAction_eq_sum, hW]
   simp only [schwarzCompletion_coupling]
   rw [Finset.sum_congr rfl fun j hj ↦ by rw [hI j hj U, hI j hj 1], Finset.sum_congr rfl hB]
   simp only [add_re, ofReal_re, re_sum, sub_re]

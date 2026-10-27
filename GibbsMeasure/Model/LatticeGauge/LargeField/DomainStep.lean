@@ -46,7 +46,10 @@ here assumes it.
   `g_j⁻² + ∑_{i < j} β_{i+1}(g_i)` (`layerCoupling`, `layerWilsonAction`) and the terms
   `E^{(j+1)}(X)` of the localisation domains `X` lying with `w` layers of cubes inside `Ω_{j+1}`
   (`IsDomainInterior`, `interiorTermSum`); `boundaryAction B` sums boundary terms `𝐁^{(j+1)}(X)`
-  over the other domains meeting `Ω_{j+1}`. On the whole torus `domainAction D` is
+  over the domains meeting `Ω_{j+1}` and the large-field region `Z_{j+1}` (CMP 119 (2.41),
+  `boundaryActionOn`), here the cubes outside the `w`-layer interior of `Ω_{j+1}`
+  (`largeFieldCubes`): the other domains meeting `Ω_{j+1}` (`boundaryAction_eq_sum`). On the whole
+  torus `domainAction D` is
   `D.action` and there are no boundary terms (`domainAction_univ`, `boundaryAction_univ`).
 * **Locality** (register row W118-2): the current reads the staples through a link
   (`stapleLinks`, `current_congr`), so a term of data local at level `j` reads the field only
@@ -296,14 +299,68 @@ noncomputable def domainAction (D : EffectiveActionData ι A t M L) (w : ℕ)
     (interiorTermSum D w Ω (j + 1) (D.coupling j) (realPair t L proj (j + 1) U) -
       interiorTermSum D w Ω (j + 1) (D.coupling j) (realPair t L proj (j + 1) 1))
 
-/-- **The boundary terms** after `k` steps (CMP 119 (2.42)): `∑ 𝐁^{(j+1)}(X)` over the
-localisation domains meeting `Ω_{j+1}` without lying `w` layers inside it. -/
+/-- **The large-field cubes of level `j` beside the interior terms**: the cubes within `w` layers of
+a cube meeting `Ω_jᶜ`, i.e. outside the `w`-layer interior `Λ_j` of `Ω_j` on which `domainAction`
+keeps the terms. This is the large-field region `Z_j = Λ_jᶜ` of CMP 119 (1988) 243, (2.3). -/
+def largeFieldCubes (w j : ℕ) (Ω : ℕ → Finset (ι → ZMod t)) :
+    Set (ι → ZMod (cubeCount t M L j)) :=
+  {c | ¬ IsDomainInterior w j Ω {c}}
+
+/-- **The boundary terms of given large-field regions** after `k` steps (CMP 119 (1988) 243,
+(2.40)–(2.41), p. 261): `∑_{j ≤ k} ∑ 𝐁^{(j)}(X)` over the localization domains `X ∈ 𝒟_j` with
+`X ∩ Ω_j ≠ ∅` and `X ∩ Z_j ≠ ∅`, for large-field regions `Z_j` given as sets of cubes of
+level `j`. -/
+noncomputable def boundaryActionOn (B : EffectiveActionData ι A t M L)
+    (Ω : ℕ → Finset (ι → ZMod t)) (Z : (j : ℕ) → Set (ι → ZMod (cubeCount t M L j))) (k : ℕ)
+    (U : LatticeLink (ι → ZMod t) ι → unitary A) : ℂ :=
+  ∑ j ∈ range k, ∑ᶠ (Xc : Finset (ι → ZMod (cubeCount t M L (j + 1))))
+    (_ : IsLocalizationDomain _ Xc)
+    (_ : (domainSites t M L (j + 1) Xc ∩ (Ω (j + 1) : Set (ι → ZMod t))).Nonempty)
+    (_ : ((Xc : Set (ι → ZMod (cubeCount t M L (j + 1)))) ∩ Z (j + 1)).Nonempty),
+    B.term (j + 1) Xc (B.coupling j) (realPair t L proj (j + 1) U)
+
+/-- **The boundary terms** after `k` steps (CMP 119 (1988) 243, (2.40)–(2.41)): the boundary terms
+of `boundaryActionOn` with the large-field regions `Z_j = largeFieldCubes w j Ω`, the cubes
+outside the `w`-layer interior of `Ω_j`. These are the localization domains meeting `Ω_j`
+without lying `w` layers inside it (`boundaryAction_eq_sum`), the complement in the domains
+meeting `Ω_j` of those of `interiorTermSum`. -/
 noncomputable def boundaryAction (B : EffectiveActionData ι A t M L) (w : ℕ)
     (Ω : ℕ → Finset (ι → ZMod t)) (k : ℕ) (U : LatticeLink (ι → ZMod t) ι → unitary A) : ℂ :=
-  ∑ j ∈ range k, ∑ᶠ (Xc : Finset (ι → ZMod (cubeCount t M L (j + 1))))
-    (_ : IsLocalizationDomain _ Xc) (_ : ¬ IsDomainInterior w (j + 1) Ω Xc)
-    (_ : (domainSites t M L (j + 1) Xc ∩ (Ω (j + 1) : Set (ι → ZMod t))).Nonempty),
-    B.term (j + 1) Xc (B.coupling j) (realPair t L proj (j + 1) U)
+  boundaryActionOn proj B Ω (fun j ↦ largeFieldCubes w j Ω) k U
+
+omit [Fintype ι] [DecidableEq ι] [LinearOrder ι] [NeZero t] [CStarAlgebra A] in
+/-- **A domain lies `w` layers inside `Ω_j` iff it meets no large-field cube.** -/
+theorem not_isDomainInterior_iff {w j : ℕ} {Ω : ℕ → Finset (ι → ZMod t)}
+    {Xc : Finset (ι → ZMod (cubeCount t M L j))} :
+    ¬ IsDomainInterior w j Ω Xc ↔
+      ((Xc : Set (ι → ZMod (cubeCount t M L j))) ∩ largeFieldCubes w j Ω).Nonempty := by
+  constructor
+  · intro h
+    simp only [IsDomainInterior, Set.not_subset] at h
+    obtain ⟨x, ⟨u, hu, hxu⟩, hxΩ⟩ := h
+    refine ⟨_, hxu, fun hc ↦ hxΩ (hc ⟨u, hu, ?_⟩)⟩
+    simp
+  · rintro ⟨c, hcX, hc⟩ hX
+    refine hc (le_trans ?_ hX)
+    exact cubeSites_mono _ _ (cubeNbhd_mono _ (by simpa using hcX))
+
+omit [LinearOrder ι] [NeZero t] in
+/-- **The boundary terms are those of the domains meeting `Ω_j` but not lying `w` layers inside
+it.** -/
+theorem boundaryAction_eq_sum (B : EffectiveActionData ι A t M L) (w : ℕ)
+    (Ω : ℕ → Finset (ι → ZMod t)) (k : ℕ) (U : LatticeLink (ι → ZMod t) ι → unitary A) :
+    boundaryAction proj B w Ω k U =
+      ∑ j ∈ range k, ∑ᶠ (Xc : Finset (ι → ZMod (cubeCount t M L (j + 1))))
+        (_ : IsLocalizationDomain _ Xc) (_ : ¬ IsDomainInterior w (j + 1) Ω Xc)
+        (_ : (domainSites t M L (j + 1) Xc ∩ (Ω (j + 1) : Set (ι → ZMod t))).Nonempty),
+        B.term (j + 1) Xc (B.coupling j) (realPair t L proj (j + 1) U) := by
+  classical
+  rw [boundaryAction, boundaryActionOn]
+  refine sum_congr rfl fun j _ ↦ finsum_congr fun Xc ↦ finsum_congr fun _ ↦ ?_
+  simp only [finsum_eq_if, not_isDomainInterior_iff]
+  by_cases h₁ : (domainSites t M L (j + 1) Xc ∩ (Ω (j + 1) : Set (ι → ZMod t))).Nonempty <;>
+    by_cases h₂ : ((Xc : Set (ι → ZMod (cubeCount t M L (j + 1)))) ∩
+      largeFieldCubes w (j + 1) Ω).Nonempty <;> simp [h₁, h₂]
 
 omit [LinearOrder ι] in
 theorem layer_univ (k : ℕ) (x : ι → ZMod t) :
@@ -334,6 +391,7 @@ theorem boundaryAction_univ (B : EffectiveActionData ι A t M L) (w k : ℕ)
     (U : LatticeLink (ι → ZMod t) ι → unitary A) :
     boundaryAction proj B w (fun _ ↦ univ) k U = 0 := by
   classical
+  rw [boundaryAction_eq_sum]
   refine sum_eq_zero fun j _ ↦ ?_
   refine finsum_eq_zero_of_forall_eq_zero fun Xc ↦ ?_
   rw [finsum_eq_if]
@@ -381,8 +439,8 @@ section Class
 
 variable {A : Type*} [CStarAlgebra A] {t M L : ℕ} [NeZero t]
 
-/-- **The class of the boundary terms** (CMP 119 (2.42)) at step `k`: at every level `1 ≤ j ≤ k`
-the terms are local, analytic on the domains `𝒰_j(X)`, `C^∞` in the coupling, bounded by
+/-- **The class of the boundary terms** (CMP 119 (2.41)–(2.42)) at step `k`: at every level
+`1 ≤ j ≤ k` the terms are local, analytic on the domains `𝒰_j(X)`, `C^∞` in the coupling, bounded by
 `B₀ exp (-κ d_j(X))` and gauge invariant; unlike the terms of `inductiveClass` they are not
 lattice symmetric. -/
 def boundaryClass (Gc : Subgroup Aˣ) (𝔤c : Submodule ℂ A)
