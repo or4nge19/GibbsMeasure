@@ -27,7 +27,8 @@ curl of the linear block average is the average of the curls over the `L × L` s
 `curlC_linearAverageC`), while the full gradient is not controlled by them (the contour terms of
 the double-contour average).
 
-* `curlLinear`: the curl as a `ℂ`-linear map of the fields.
+* `curlLinear`, `curlCLM`: the curl as a `ℂ`-linear map of the fields, continuous for the
+  supremum norms (`‖curl Z‖ ≤ 4 ‖Z‖`).
 * `curlScaling`, `CurlNorm.norm_le_iff`: `‖Z‖_X ≤ r` iff `‖Z(l)‖ ≤ r sc(l)` on every link and
   `‖curl Z(p)‖ ≤ r sc(p)²` on every plaquette.
 -/
@@ -52,6 +53,24 @@ noncomputable def curlLinear : (LatticeLink X ι → A) →ₗ[ℂ] (LatticePlaq
 @[simp]
 theorem curlLinear_apply (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
     curlLinear e h p = curlC e h p :=
+  rfl
+
+/-- **The curl as a continuous linear map** for the supremum norms: `‖curl Z‖ ≤ 4 ‖Z‖`. -/
+noncomputable def curlCLM [Fintype X] [Fintype ι] :
+    (LatticeLink X ι → A) →L[ℂ] (LatticePlaquette X ι → A) :=
+  (curlLinear e).mkContinuous 4 fun h ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 fun p ↦ by
+    rw [curlLinear_apply, curlC_eq_sub]
+    have h₁ := norm_sub_le (h ⟨p.site, p.dir1⟩ + h ⟨p.site + e p.dir1, p.dir2⟩ -
+      h ⟨p.site + e p.dir2, p.dir1⟩) (h ⟨p.site, p.dir2⟩)
+    have h₂ := norm_sub_le (h ⟨p.site, p.dir1⟩ + h ⟨p.site + e p.dir1, p.dir2⟩)
+      (h ⟨p.site + e p.dir2, p.dir1⟩)
+    have h₃ := norm_add_le (h ⟨p.site, p.dir1⟩) (h ⟨p.site + e p.dir1, p.dir2⟩)
+    linarith [norm_le_pi_norm h ⟨p.site, p.dir1⟩, norm_le_pi_norm h ⟨p.site + e p.dir1, p.dir2⟩,
+      norm_le_pi_norm h ⟨p.site + e p.dir2, p.dir1⟩, norm_le_pi_norm h ⟨p.site, p.dir2⟩]
+
+@[simp]
+theorem curlCLM_apply [Fintype X] [Fintype ι] (h : LatticeLink X ι → A)
+    (p : LatticePlaquette X ι) : curlCLM e h p = curlC e h p :=
   rfl
 
 /-- **The curl-aware scaling** of a positive scale function `sc` on the sites: weights `sc⁻¹` on
