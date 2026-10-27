@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.TorusReference
 public import GibbsMeasure.Model.LatticeGauge.HeatHessianUniform
+public import GibbsMeasure.Mathlib.Data.ZMod.TorusLift
 
 /-!
 # Local families on the torus: the method of images and the torus Hessian
@@ -85,13 +86,10 @@ theorem torusLinkAt_linkTranslate (y : ι → ZMod M) (u : ι → ℤ) (l : Latt
   congr 1
   abel
 
-/-- The integer lift `y ↦ (val y_μ)_μ` of a site of the torus. -/
-def torusLift (M : ℕ) (y : ι → ZMod M) : ι → ℤ := fun μ ↦ ((y μ).val : ℤ)
-
 omit [Fintype ι] [DecidableEq ι] in
-theorem torusProj_torusLift [NeZero M] (y : ι → ZMod M) : torusProj M (torusLift M y) = y := by
-  funext μ
-  simp [torusProj, torusLift]
+theorem torusProj_torusLift [NeZero M] (y : ι → ZMod M) :
+    torusProj M (ZMod.torusLift y) = y :=
+  ZMod.intCast_comp_torusLift y
 
 omit [DecidableEq ι] in
 /-- **A reduced displacement shorter than `M` vanishes**: `π u = 0` and `|u|₁ < M` force

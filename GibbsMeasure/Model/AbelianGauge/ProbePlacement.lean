@@ -472,7 +472,7 @@ theorem codiff_descend [∀ i, NeZero (m i)] {R : Type*} [CommRing R] {k : ℕ}
     funext fun c ↦ descend_apply_cubicProjHom hu c.site c.dirs
   rw [hu'] at h
   funext c
-  have := congrFun h ⟨torusLift m c.site, c.dirs⟩
+  have := congrFun h ⟨ZMod.torusLift c.site, c.dirs⟩
   simp only [cubicProjHom_torusLift] at this
   exact this.symm
 
