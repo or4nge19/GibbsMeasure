@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTwistedInverse
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticTransgression
+public import GibbsMeasure.Mathlib.Analysis.Complex.TrigonometricBounds
 
 /-!
 # Magnetic inverses of summable families and the Jacobi integral
@@ -1625,21 +1626,6 @@ end Inverse
 
 section ZeroField
 
-/-- `|e^x - 1| ≤ |x| e^{|x|}`. -/
-theorem abs_exp_sub_one_le_mul_exp (x : ℝ) : |Real.exp x - 1| ≤ |x| * Real.exp |x| := by
-  have hp := Real.exp_pos |x|
-  have h1 : Real.exp |x| - 1 ≤ |x| * Real.exp |x| := by
-    have h := Real.add_one_le_exp (-|x|)
-    have he : Real.exp (-|x|) * Real.exp |x| = 1 := by rw [← Real.exp_add]; simp
-    nlinarith [mul_le_mul_of_nonneg_right h hp.le]
-  refine le_trans ?_ h1
-  rcases le_total 0 x with hx | hx
-  · rw [abs_of_nonneg hx, abs_of_nonneg (by linarith [Real.add_one_le_exp x])]
-  · have h2 := Real.add_one_le_exp x
-    have h3 := Real.add_one_le_exp (-x)
-    rw [abs_of_nonpos hx, abs_of_nonpos (by linarith [Real.exp_le_one_iff.2 hx])]
-    linarith
-
 variable {ι : Type*} [Fintype ι] {n : Type*} [Fintype n] [DecidableEq n] {ε : ℝ≥0}
   {k : (ι → ℤ) → Matrix n n ℂ}
 
@@ -1666,9 +1652,11 @@ theorem tsum_abs_exp_dotInt_sub_one_mul_le {l : (ι → ℤ) → Matrix n n ℂ}
     have hg0 : 0 ≤ g v := (norm_nonneg _).trans (hl v)
     have hxy : 0 ≤ δ * ∑ a, |(v a : ℝ)| := mul_nonneg hδ0 hy0
     have h1 : |Real.exp (dotInt s v) - 1| ≤
-        δ * (∑ a, |(v a : ℝ)|) * Real.exp (δ * ∑ a, |(v a : ℝ)|) :=
-      (abs_exp_sub_one_le_mul_exp _).trans
-        (mul_le_mul hx (Real.exp_le_exp.2 hx) (Real.exp_pos _).le hxy)
+        δ * (∑ a, |(v a : ℝ)|) * Real.exp (δ * ∑ a, |(v a : ℝ)|) := by
+      have hc := Complex.norm_exp_sub_one_le_mul_exp (dotInt s v : ℂ)
+      rw [← Complex.ofReal_exp, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+        Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs] at hc
+      exact hc.trans (mul_le_mul hx (Real.exp_le_exp.2 hx) (Real.exp_pos _).le hxy)
     have h2 : δ * (∑ a, |(v a : ℝ)|) * Real.exp (δ * ∑ a, |(v a : ℝ)|) ≤
         δ * SubmulWeight.expPoly ε 1 v := by
       rw [SubmulWeight.expPoly_apply, pow_one, mul_assoc]

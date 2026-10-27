@@ -26,7 +26,9 @@ the torus `(ℤ/L^m N)^ι`, the finest level `K` is Bałaban's `T_ε`, and the e
   `levelWilsonAction`: the Wilson action (0.2) with the normalised trace
   (`normalizedWilsonEnergy`);
   `levelSmallFieldSet`: the small-field set (1.2) `U_k(ε₀)` at spacing `η = L^{-p}`, with the
-  current of the traceless projection (`Matrix.tracelessPartCLM`).
+  current of the traceless projection (`Matrix.tracelessPartCLM`). The action is `n⁻¹` times the
+  plaquette action `∑_p Re Tr (1 - U(∂p))` (`levelWilsonAction_eq`); both are gauge invariant
+  (`levelWilsonAction_gaugeTransform`, `gaugeTransform_mem_levelSmallFieldSet_iff`).
 * `IsMinimalConfiguration`: (1.1), `U` minimises the action among the regular fields of the fibre
   of `V` (Bałaban's `U_k(V)`, a configuration in the unique regular critical orbit).
 * The step (0.19)/(2.1) from level `m + 1` to level `m`: the averaged contour variables
@@ -192,6 +194,65 @@ def IsMinimalConfiguration {C D : Type*} (S : C → ℝ) (M : C → D) (R : Set 
   U ∈ R ∧ M U = V ∧ ∀ U' ∈ R, M U' = V → S U ≤ S U'
 
 end Levels
+
+/-! ### The Wilson action and the small-field set of a level -/
+
+section LevelGauge
+
+variable {ι n : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι] [Fintype n] [DecidableEq n]
+  {L N : ℕ} [NeZero L] [NeZero N]
+
+/-- **The Wilson action with the normalised trace** (CMP 109 (0.2)) of a level is `n⁻¹` times the
+plaquette action `∑_p Re Tr (1 - U(∂p))`. -/
+theorem levelWilsonAction_eq [Nonempty n] {m : ℕ} (U : LevelField ι n L N m) :
+    levelWilsonAction U = (Fintype.card n : ℝ)⁻¹ * plaquetteAction (Pi.single · 1)
+      (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryLevelField U) := by
+  rw [levelWilsonAction, EffectiveActionData.plaquetteAction, plaquetteAction, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [normalizedWilsonEnergy_eq]
+  congr 1
+  have h1 : wilsonEnergy (ContinuousMonoidHom.id (Matrix.unitaryGroup n ℂ))
+      (plaquetteHolonomy (Pi.single · 1) (toUnitaryLevelField U) p) = (Fintype.card n : ℝ) -
+        (((plaquetteHolonomy (Pi.single · 1) (toUnitaryLevelField U) p : unitary (Matrix n n ℂ)) :
+          Matrix n n ℂ).trace).re := rfl
+  rw [h1]
+  simp [traceCLM, Matrix.trace_sub, Matrix.trace_one]
+
+omit [Fintype ι] [NeZero L] [NeZero N] in
+/-- The image in `U(n)` of a gauge transform of a field of a level. -/
+theorem toUnitaryLevelField_gaugeTransform {j : ℕ}
+    (u : (ι → ZMod (towerSize L N j)) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N j) :
+    toUnitaryLevelField (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (Matrix.specialUnitaryGroup.toUnitary ∘ u) (toUnitaryLevelField U) := by
+  funext l
+  simp [toUnitaryLevelField, gaugeTransform_apply, map_mul, map_inv]
+
+omit [NeZero L] [NeZero N] in
+/-- **The small-field set of a level is gauge invariant.** -/
+theorem gaugeTransform_mem_levelSmallFieldSet_iff {ε₀ : ℝ} {p j : ℕ}
+    (u : (ι → ZMod (towerSize L N j)) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N j) :
+    gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U ∈
+        levelSmallFieldSet L N ε₀ p ↔ U ∈ levelSmallFieldSet L N ε₀ p := by
+  simp only [levelSmallFieldSet, Set.mem_preimage, toUnitaryLevelField_gaugeTransform]
+  exact gaugeTransform_mem_smallFieldSet_iff Matrix.tracelessPartCLM_unitary_conj _ _
+
+/-- **The Wilson action of a level is gauge invariant.** -/
+theorem levelWilsonAction_gaugeTransform {j : ℕ}
+    (u : (ι → ZMod (towerSize L N j)) → Matrix.specialUnitaryGroup n ℂ)
+    (U : LevelField ι n L N j) :
+    levelWilsonAction (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      levelWilsonAction U := by
+  simp only [levelWilsonAction, EffectiveActionData.plaquetteAction,
+    toUnitaryLevelField_gaugeTransform, plaquetteHolonomy_gaugeTransform]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  simp only [normalizedWilsonEnergy, Submonoid.coe_mul, Function.comp_apply]
+  rw [Matrix.trace_mul_comm, ← mul_assoc, ← Submonoid.coe_mul, inv_mul_cancel,
+    OneMemClass.coe_one, one_mul]
+
+end LevelGauge
 
 /-! ### The small-field step -/
 
