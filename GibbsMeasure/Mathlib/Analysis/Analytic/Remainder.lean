@@ -22,7 +22,9 @@ value inequality, with constants depending only on `M` and `R` (not on the dimen
   `‖x‖, ‖y‖ ≤ R / 4`;
 * `norm_sub_sub_fderiv_zero_le`: `‖f x - f y - f′(0) (x - y)‖ ≤ 8 M / R² ρ ‖x - y‖` for
   `‖x‖, ‖y‖ ≤ ρ ≤ R / 4`;
-* `norm_sub_le_of_ball_zero`: `‖f x - f y‖ ≤ 2 M / R ‖x - y‖` for `‖x‖, ‖y‖ ≤ R / 2`.
+* `norm_sub_le_of_ball_zero`: `‖f x - f y‖ ≤ 2 M / R ‖x - y‖` for `‖x‖, ‖y‖ ≤ R / 2`;
+* `norm_fderiv_fderiv_sub_fderiv_fderiv_zero_le`: `‖f″(x) - f″(0)‖ ≤ 64 M / R³ ‖x‖` for
+  `‖x‖ ≤ R / 8` (the Hessian of the cubic Taylor remainder is linear).
 
 These are the dimension-free remainder estimates of a quantitative implicit function theorem: on
 a lattice, applied to the components of a local map in the supremum norm, they give constants
@@ -163,3 +165,21 @@ theorem norm_sub_le_of_ball_zero (hR : 0 < R) (hf : AnalyticOnNhd ℂ f (ball 0 
     norm_fderiv_le_of_ball_zero hR hf.differentiableOn hM (mem_closedBall_zero_iff.1 hz)
   exact (convex_closedBall (0 : E) (R / 2)).norm_image_sub_le_of_norm_fderiv_le hdiff hbound
     (mem_closedBall_zero_iff.2 hy) (mem_closedBall_zero_iff.2 hx)
+
+/-- **The second derivative is Lipschitz at the centre**:
+`‖f″(x) - f″(0)‖ ≤ 64 M / R³ ‖x‖` for `‖x‖ ≤ R / 8`. -/
+theorem norm_fderiv_fderiv_sub_fderiv_fderiv_zero_le (hR : 0 < R)
+    (hf : AnalyticOnNhd ℂ f (ball 0 R)) (hM : ∀ z ∈ ball (0 : E) R, ‖f z‖ ≤ M) {x : E}
+    (hx : ‖x‖ ≤ R / 8) :
+    ‖fderiv ℂ (fderiv ℂ f) x - fderiv ℂ (fderiv ℂ f) 0‖ ≤ 64 * M / R ^ 3 * ‖x‖ := by
+  have hR2 : 0 < R / 2 := half_pos hR
+  have hφ : AnalyticOnNhd ℂ (fderiv ℂ f) (ball 0 (R / 2)) :=
+    hf.fderiv.mono (ball_subset_ball (by linarith))
+  have hφM : ∀ z ∈ ball (0 : E) (R / 2), ‖fderiv ℂ f z‖ ≤ 2 * M / R := fun z hz ↦
+    norm_fderiv_le_of_ball_zero hR hf.differentiableOn hM (mem_ball_zero_iff.1 hz).le
+  have h := norm_fderiv_sub_fderiv_le_of_ball_zero hR2 hφ hφM (x := x) (y := 0) (by linarith)
+    (by rw [norm_zero]; linarith)
+  rw [sub_zero] at h
+  refine h.trans (le_of_eq ?_)
+  field_simp
+  ring

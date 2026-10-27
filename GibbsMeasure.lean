@@ -1481,3 +1481,6 @@ public import GibbsMeasure.Model.AbelianGauge.BoxPlane
 public import GibbsMeasure.Model.AbelianGauge.BoxPlaneStep
 public import GibbsMeasure.Model.AbelianGauge.BoxPush
 public import GibbsMeasure.Model.AbelianGauge.BoxReduction
+public import GibbsMeasure.Model.LatticeGauge.BoxTreeGauge
+public import GibbsMeasure.Model.LatticeGauge.LargeField.BoxRegion
+public import GibbsMeasure.Model.LatticeGauge.LargeField.FrozenExterior
