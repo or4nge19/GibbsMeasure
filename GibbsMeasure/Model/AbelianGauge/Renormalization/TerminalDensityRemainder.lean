@@ -17,13 +17,16 @@ operator `D(t)` at the connection `t 𝒜 + c_θ` with physical background `|�
 substituted mass form and activities `V`, both Clifford legs), the terminal function
 `Y_* = AffineSignedPerm.terminalDensity` at zero external slot is
 
-  `Y_* = e^{-ε^v ℓ³} R^tw (1 + r_*)`,  `R^tw = det D(0) / det D_k(0)`,
+  `Y_* = e^{-ε^v ℓ³} R^tw_θ (1 + r_*)`,  `R^tw_θ = det D_k(c_θ) / det D_k(0)`,
   `‖r_*‖ ≤ e^{-(1/4 - 9ε) v} / 2 ≤ 1/16`
 
-(`exists_terminalDensity_eq_mul_one_add_remainder`): the Gaussian completion
-`AffineSignedPerm.terminalDensity_eq_mul_one_add` against the twisted reference `D(0) = D_k(c_θ)`
+(`exists_terminalDensity_eq_mul_one_add_remainder`), where `D_k(c_θ)` is the coarse operator at the
+constant twist `θ / L^k` with the nested contour block phases, the reference `D(0)` of the
+contour. The Gaussian completion `AffineSignedPerm.terminalDensity_eq_mul_one_add` against it
 identifies `r_*` with the normalized Berezin remainder that the interaction theorem bounds, and
-that bound forces `det D(0) ≠ 0`. With `v = v_*` this is `|r_*| ≤ ε₁ = ½ e_*^{1/4 - 9ε}`.
+that bound forces `det D_k(c_θ) ≠ 0`. With `v = v_*` this is `|r_*| ≤ ε₁ = ½ e_*^{1/4 - 9ε}`.
+For doubled spins and the running penalty, `R^tw_θ > 0` with its twist bound is
+`AffineSignedPerm.exists_twistPrefactor_bounds`.
 
 The gauge step of the paper (`Y_*(A + c_θ) = Y_*(A^g + c_θ)`) and the derivation of the activity
 and mass bounds from the controlled trajectory are not part of this statement: the activity, the
@@ -46,8 +49,8 @@ open AbelianGauge AbelianGauge.Extraction
 namespace AffineSignedPerm
 
 /-- **The terminal remainder** ([TP1] Proposition 5.1): below one charge ceiling, at the actual
-contour connection, `Y_* = e^{-ε^v ℓ³} R^tw (1 + r_*)` with `‖r_*‖ ≤ e^{-(1/4 - 9ε) v}/2` and
-`‖r_*‖ ≤ 1/16`; `R^tw = det D(0) / det D_k(0)` is the twisted reference ratio. -/
+contour connection, `Y_* = e^{-ε^v ℓ³} R^tw_θ (1 + r_*)` with `‖r_*‖ ≤ e^{-(1/4 - 9ε) v}/2` and
+`‖r_*‖ ≤ 1/16`; `R^tw_θ = det D_k(c_θ) / det D_k(0)` is the twist ratio. -/
 theorem exists_terminalDensity_eq_mul_one_add_remainder
     {s : Type*} [DecidableEq s] [Fintype s]
     {γ : Fin 2 → Fin 3 → Matrix s s ℂ} {w : Fin 4 → ℝ} {ρ α : ℝ}
@@ -82,11 +85,6 @@ theorem exists_terminalDensity_eq_mul_one_add_remainder
           (Complex.exp_ne_zero _)
       let H := fun q u ↦ meanFieldC p (γ q) w ρ β η b μ
         (fun l ↦ z q l * Complex.exp (u * c q l)) (ψ q * U q u)
-      let D := fun u ↦ (b : ℂ) •
-        (1 : Matrix ((Fin 3 → ZMod J) × s) ((Fin 3 → ZMod J) × s) ℂ) -
-        (b : ℂ) • (blockAverageUnits (s := s)
-          (fun v : (Fin 3 → ZMod (L ^ k * J)) × SignedPerm (Fin 3) ↦ β v.1)
-          (fun v ↦ (ψ 0 * U 0 u) v.1) * H 0 u)
       ∀ (Q : Type*) [Fintype Q]
       [LinearOrder ((((Fin 3 → ZMod (L ^ k * J)) × SignedPerm (Fin 3)) × s) ⊕ (Q × s))]
       (fst snd : Q → (Fin 3 → ℤ) × SignedPerm (Fin 3)),
@@ -125,7 +123,8 @@ theorem exists_terminalDensity_eq_mul_one_add_remainder
       ∃ r : ℂ, terminalDensity p (γ 0) w ρ β η b μ εv J 0
           (fun l ↦ z 0 l * Complex.exp (t * c 0 l)) (ψ 0 * U 0 t) Vint =
         Real.exp (-(εv * (J : ℝ) ^ 3)) *
-          ((D 0).det / (coarseOperatorC p (γ 0) w ρ β η b μ (fun _ ↦ 1) 1).det) * (1 + r) ∧
+          ((coarseOperatorC p (γ 0) w ρ β η b μ (z 0) (ψ 0)).det /
+            (coarseOperatorC p (γ 0) w ρ β η b μ (fun _ ↦ 1) 1).det) * (1 + r) ∧
         ‖r‖ ≤ Real.exp (-(1 / 4 - 9 * ε) * v) / 2 ∧ ‖r‖ ≤ 1 / 16 := by
   obtain ⟨D₀, hD, h⟩ := exists_constant_contour_terminal_interaction_bounds hγ hγγ hw hρ hw0
     hbl hα0 hα1 hε hεmax
@@ -133,9 +132,26 @@ theorem exists_terminalDensity_eq_mul_one_add_remainder
   obtain ⟨V₀, hV₀, h'⟩ := h L hL M hM
   refine ⟨V₀, hV₀, ?_⟩
   intro v hv k J _ _ _ p hp θ μ b hμ hμ1 hb hb1 hJv hμv 𝒜 h𝒜 A t ht
-    β η z c ψ U H D Q _ _ fst snd hshort δ P Y 𝒮 h𝒮 Ω dom E κ hκ hψ hχ B hE ζ hζ m hm hEven εv
+    β η z c ψ U H Q _ _ fst snd hshort δ P Y 𝒮 h𝒮 Ω dom E κ hκ hψ hχ B hE ζ hζ m hm hEven εv
     Vint
   set a : ℝ := D₀⁻¹ * Real.exp ((1 / 4 - ε) * v)
+  let D := fun u ↦ (b : ℂ) •
+    (1 : Matrix ((Fin 3 → ZMod J) × s) ((Fin 3 → ZMod J) × s) ℂ) -
+    (b : ℂ) • (blockAverageUnits (s := s)
+      (fun v : (Fin 3 → ZMod (L ^ k * J)) × SignedPerm (Fin 3) ↦ β v.1)
+      (fun v ↦ (ψ 0 * U 0 u) v.1) * H 0 u)
+  have hD0 : D 0 = coarseOperatorC p (γ 0) w ρ β η b μ (z 0) (ψ 0) := by
+    have hz0 : (fun l ↦ z 0 l * Complex.exp (0 * c 0 l)) = z 0 := by
+      funext l
+      simp
+    have hψ0 : ψ 0 * U 0 0 = ψ 0 := by
+      funext x
+      ext
+      simp [U]
+    change coarseOperatorC p (γ 0) w ρ β η b μ (fun l ↦ z 0 l * Complex.exp (0 * c 0 l))
+      (ψ 0 * U 0 0) = _
+    rw [hz0, hψ0]
+  rw [← hD0]
   have hc := (h' v hv k J p hp θ μ b hμ hμ1 hb hb1 hJv hμv 𝒜 h𝒜 t ht Q fst snd hshort Y 𝒮 h𝒮
     Ω dom E κ hκ hE ζ hζ m hm).2 hEven
   dsimp only at hc
