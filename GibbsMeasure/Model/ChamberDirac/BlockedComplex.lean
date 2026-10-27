@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.ChamberDirac.BlockedPerturbation
 public import GibbsMeasure.Model.ChamberDirac.LocalDeterminantHolomorphic
 public import GibbsMeasure.Model.ChamberDirac.LocalDeterminantPolymer
+public import GibbsMeasure.Model.ChamberDirac.ComplexNorm
 
 /-!
 # The blocked chamber operator at complex connections
@@ -19,7 +20,10 @@ holomorphy, and the holomorphy of its polymer propagators.
 ## Main results
 
 * `chamberDiracC_apply`, `torusDist_le_one_of_chamberDiracC_apply_ne_zero`: the complex chamber
-  Dirac matrix has range one on the torus.
+  Dirac matrix has range one on the torus; `coe_weightedRowNorm_chamberDiracC_sub_le`: a change
+  of the last-bond phases by at most `ε` changes it by at most `e^α ε h` in the weighted row
+  norm (the distance `v₁` to a real link field); `coe_weightedRowNorm_blockMeanUnits_sub_le`: a
+  change of the complex block phase ratios by at most `δ` changes a block mean by at most `K δ`.
 * `differentiableOn_chamberDiracC_apply`, `differentiableOn_blockedChamberDiracC_apply`: along a
   holomorphic, nowhere vanishing curve `t ↦ z(t)` of complex link fields and holomorphic fine
   means `P₁(t)`, `P_L(t)`, the entries of the blocked operator are holomorphic.
@@ -124,7 +128,98 @@ theorem torusDist_le_one_of_chamberDiracC_apply_ne_zero
   · rw [chamberNeighbor_fst_of_ne p a.1 hil, torusDist_self]
     exact zero_le_one
 
+/-- **The change of the complex chamber Dirac matrix with the link field** in a weighted row
+norm: if the phases of the last bond differ by at most `ε` and the hops have row sums at most `h`,
+`‖𝒟(z) - 𝒟(z')‖_w ≤ e^α ε h` for the weight `e^{α d}` (only the last bond changes, and it moves
+the photon site by at most one; `sum_norm_chamberDiracC_sub_le`). With `z' = u` a `U(1)` link
+field (`chamberDiracC_coe`) this is the distance `v₁` of
+`exists_localDeterminant_blockedPropagatorC`. -/
+theorem coe_weightedRowNorm_chamberDiracC_sub_le [Fintype s] [Nonempty s]
+    (hp : ∀ μ, p (Pi.single μ 1) = Pi.single μ 1) {α : ℝ} (hα : 0 ≤ α)
+    {z z' : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → ℂ} {ε h : ℝ} (hε : 0 ≤ ε)
+    (hz : ∀ x, ‖bondPhaseC p z x (Fin.last (n + 1)) - bondPhaseC p z' x (Fin.last (n + 1))‖ ≤ ε)
+    (hhop : ∀ (r : SignedPerm (Fin (n + 1))) (σ : s),
+      ∑ τ, ‖bondHopping γ w ρ r (Fin.last (n + 1)) σ τ‖ ≤ h) :
+    (weightedRowNorm (expWeight α
+        (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+          torusDist x.1.1 x'.1.1))
+        (chamberDiracC p γ w ρ M z - chamberDiracC p γ w ρ M z') : ℝ) ≤
+      Real.exp α * (ε * h) := by
+  have hh : 0 ≤ h := (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _).trans
+    (hhop (1 : SignedPerm (Fin (n + 1))) (Classical.arbitrary s))
+  refine coe_weightedRowNorm_le (by positivity) fun a ↦ ?_
+  calc ∑ b, (expWeight α
+        (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
+          torusDist x.1.1 x'.1.1) a b : ℝ) *
+        ‖(chamberDiracC p γ w ρ M z - chamberDiracC p γ w ρ M z') a b‖
+      ≤ ∑ b, Real.exp α * ‖(chamberDiracC p γ w ρ M z - chamberDiracC p γ w ρ M z') a b‖ :=
+        Finset.sum_le_sum fun b _ ↦ by
+          by_cases h0 : (chamberDiracC p γ w ρ M z - chamberDiracC p γ w ρ M z') a b = 0
+          · rw [h0, norm_zero, mul_zero, mul_zero]
+          · refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+            have hd : torusDist a.1.1 b.1.1 ≤ 1 := by
+              rw [Matrix.sub_apply] at h0
+              by_cases h1 : chamberDiracC p γ w ρ M z a b = 0
+              · rw [h1, zero_sub] at h0
+                exact torusDist_le_one_of_chamberDiracC_apply_ne_zero γ w ρ M hp
+                  (fun h2 ↦ h0 (by rw [h2, neg_zero]))
+              · exact torusDist_le_one_of_chamberDiracC_apply_ne_zero γ w ρ M hp h1
+            rw [coe_expWeight, Real.exp_le_exp]
+            exact mul_le_of_le_one_right hα hd
+    _ = Real.exp α * ∑ b, ‖(chamberDiracC p γ w ρ M z - chamberDiracC p γ w ρ M z') a b‖ := by
+        rw [Finset.mul_sum]
+    _ ≤ Real.exp α * (ε * h) := mul_le_mul_of_nonneg_left
+        (sum_norm_chamberDiracC_sub_le p γ w ρ M hε hz hhop a) (Real.exp_pos _).le
+
 end Torus
+
+/-! ### Block means at complex phases -/
+
+/-- **The change of a block mean with complex phases**: if the phase ratios
+`ψ(v)⁻¹ ψ(v')` change by at most `δ` within each block and the weight is at most `K` on the
+blocks, `‖Π(ψ') - Π(ψ)‖_w ≤ K δ` (the distance of the penalty pieces at complex phases, the
+`v₂` of `exists_localDeterminant_blockedPropagatorC`, through `penaltyPiece`). -/
+theorem coe_weightedRowNorm_blockMeanUnits_sub_le {V B s : Type*} [Fintype V] [DecidableEq B]
+    [DecidableEq s] [Fintype s] (β : V → B) (ψ ψ' : V → ℂˣ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hψ : ∀ v v', β v = β v' →
+      ‖(((ψ' v)⁻¹ : ℂˣ) : ℂ) * ψ' v' - (((ψ v)⁻¹ : ℂˣ) : ℂ) * ψ v'‖ ≤ δ)
+    (ω : V × s → V × s → ℝ≥0) {K : ℝ} (hK : 0 ≤ K)
+    (hω : ∀ a b : V × s, β a.1 = β b.1 → (ω a b : ℝ) ≤ K) :
+    (weightedRowNorm ω (blockMeanUnits (s := s) β ψ' - blockMeanUnits β ψ) : ℝ) ≤ K * δ := by
+  refine coe_weightedRowNorm_le (by positivity) fun a ↦ ?_
+  set Na := (#({v | β v = β a.1} : Finset V) : ℝ) with hNadef
+  have hNa : 0 < Na := by
+    rw [hNadef]
+    exact_mod_cast card_filter_pos β a.1
+  have hentry : ∀ b : V × s, β a.1 = β b.1 ∧ a.2 = b.2 →
+      ‖(blockMeanUnits (s := s) β ψ' - blockMeanUnits β ψ : Matrix (V × s) (V × s) ℂ) a b‖ ≤
+        δ * Na⁻¹ := by
+    intro b h
+    rw [Matrix.sub_apply, blockMeanUnits_apply, blockMeanUnits_apply, ite_eq_left h,
+      ite_eq_left h, ← sub_mul, norm_mul, norm_inv, Complex.norm_natCast]
+    exact mul_le_mul_of_nonneg_right (hψ _ _ h.1) (by positivity)
+  have hzero : ∀ b : V × s, ¬ (β a.1 = β b.1 ∧ a.2 = b.2) →
+      (blockMeanUnits (s := s) β ψ' - blockMeanUnits β ψ : Matrix (V × s) (V × s) ℂ) a b = 0 :=
+    fun b h ↦ by
+      rw [Matrix.sub_apply, blockMeanUnits_apply, blockMeanUnits_apply, ite_eq_right h,
+        ite_eq_right h, sub_zero]
+  calc ∑ b, (ω a b : ℝ) *
+        ‖(blockMeanUnits (s := s) β ψ' - blockMeanUnits β ψ : Matrix (V × s) (V × s) ℂ) a b‖
+      ≤ ∑ b ∈ ({b : V × s | β b.1 = β a.1 ∧ b.2 = a.2} : Finset _), K * (δ * Na⁻¹) := by
+        rw [← sum_filter_add_sum_filter_not univ (fun b : V × s ↦ β b.1 = β a.1 ∧ b.2 = a.2)]
+        have h2 : ∑ b ∈ ({b : V × s | ¬ (β b.1 = β a.1 ∧ b.2 = a.2)} : Finset _),
+            (ω a b : ℝ) * ‖(blockMeanUnits (s := s) β ψ' - blockMeanUnits β ψ :
+              Matrix (V × s) (V × s) ℂ) a b‖ = 0 :=
+          sum_eq_zero fun b hb ↦ by
+            simp only [mem_filter, mem_univ, true_and] at hb
+            rw [hzero b fun h ↦ hb ⟨h.1.symm, h.2.symm⟩, norm_zero, mul_zero]
+        rw [h2, add_zero]
+        refine sum_le_sum fun b hb ↦ ?_
+        simp only [mem_filter, mem_univ, true_and] at hb
+        exact mul_le_mul (hω a b hb.1.symm) (hentry b ⟨hb.1.symm, hb.2.symm⟩) (norm_nonneg _) hK
+    _ = K * δ := by
+        rw [sum_const, card_filter_fst, nsmul_eq_mul, ← hNadef]
+        field_simp
 
 /-! ### The blocked operator at complex connections -/
 
