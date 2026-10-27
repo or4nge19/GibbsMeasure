@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.Multivariate
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.KernelDeterminant
+public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.MarginalPrecision
 
 /-!
 # The Gaussian integral over the kernel of a constraint
@@ -23,6 +24,13 @@ logarithm of a constrained Gaussian normaliser is `-½ log det A - ½ log det (Q
 constant. It is the Gaussian integral of `Fᵀ A F`
 (`Matrix.PosDef.integral_exp_neg_half_dotProduct_mulVec`) and the determinant identity
 `Matrix.det_transpose_mul_mul_mul_det_eq`.
+
+`Matrix.exp_logConstrainedGaussian_eq_integral`: **the constrained normaliser
+`Matrix.logConstrainedGaussian` is the logarithm of the Gaussian integral** for every form `P`
+positive definite on `ker Q` (not necessarily on `ℝ^n`), in the coordinates of any basis `F` of
+`ker Q`: `exp (log Z(P, Q)) = √(det (Fᵀ F) / det (Q Qᵀ)) ∫ e^{-(F y)ᵀ P (F y) / 2} dy`, the factor
+`√(det (Fᵀ F))` being the volume of the parametrization and `√(det (Q Qᵀ))⁻¹` the coarea
+normalization of `δ(Q x)`.
 -/
 
 @[expose] public section
@@ -69,3 +77,50 @@ theorem integral_exp_neg_half_kernel (hA : A.PosDef) (e : k ⊕ m ≃ n) {F : Ma
   field_simp
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {n k m : Type*} [Fintype n] [Fintype k] [Fintype m] [DecidableEq n] [DecidableEq k]
+  [DecidableEq m]
+
+/-- **The constrained normaliser is the Gaussian integral over the kernel**: for `P` positive
+definite on `ker Q`, in the coordinates of a basis `F` of `ker Q`,
+`exp (log Z(P, Q)) = √(det (Fᵀ F) / det (Q Qᵀ)) · ∫ e^{-(F y)ᵀ P (F y) / 2} dy`. -/
+theorem exp_logConstrainedGaussian_eq_integral (e : k ⊕ m ≃ n) {F : Matrix n k ℝ}
+    {Q : Matrix m n ℝ} (hQF : Q * F = 0) (hF : IsUnit (Fᵀ * F).det) (hQ : IsUnit (Q * Qᵀ).det)
+    {P : Matrix n n ℝ} (hP : (Fᵀ * P * F).PosDef) :
+    Real.exp (logConstrainedGaussian P Q) = Real.sqrt ((Fᵀ * F).det / (Q * Qᵀ).det) *
+      ∫ y : k → ℝ, Real.exp (-(1 / 2) * ((F *ᵥ y) ⬝ᵥ (P *ᵥ (F *ᵥ y)))) := by
+  have e1 (y : k → ℝ) : (F *ᵥ y) ⬝ᵥ (P *ᵥ (F *ᵥ y)) = y ⬝ᵥ ((Fᵀ * P * F) *ᵥ y) := by
+    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec y Fᵀ, vecMul_transpose]
+  simp only [e1]
+  rw [hP.integral_exp_neg_half_dotProduct_mulVec]
+  have hFinj : Function.Injective F.mulVec := fun x y h ↦ by
+    have h' := congrArg (((Fᵀ * F)⁻¹ * Fᵀ) *ᵥ ·) h
+    simpa only [mulVec_mulVec, Matrix.mul_assoc, nonsing_inv_mul _ hF, one_mulVec] using h'
+  have hf : 0 < (Fᵀ * F).det := by
+    have := (PosDef.one : (1 : Matrix n n ℝ).PosDef).conjTranspose_mul_mul_same hFinj
+    rw [conjTranspose_eq_transpose_of_trivial, Matrix.mul_one] at this
+    exact this.det_pos
+  have hq : 0 < (Q * Qᵀ).det := (posDef_mul_transpose hQ).det_pos
+  have hFPF : 0 < (Fᵀ * P * F).det := hP.det_pos
+  have hc : (compression (kernelProj Q) P).det = (Fᵀ * P * F).det / (Fᵀ * F).det := by
+    rw [← det_compression_kernelProj_mul e hQF hQ, mul_div_cancel_right₀ _ hf.ne']
+  have hcpos : 0 < (compression (kernelProj Q) P).det := by rw [hc]; positivity
+  have hcard : ((Fintype.card n : ℝ) - Fintype.card m) = Fintype.card k := by
+    rw [← Fintype.card_congr e, Fintype.card_sum]
+    push_cast
+    ring
+  have hlog : logConstrainedGaussian P Q =
+      Real.log ((2 * π) ^ Fintype.card k / ((Q * Qᵀ).det *
+        (compression (kernelProj Q) P).det)) * (1 / 2) := by
+    have h2π : (2 * π) ^ Fintype.card k ≠ 0 := pow_ne_zero _ (by positivity)
+    rw [logConstrainedGaussian, hcard, Real.log_div h2π (mul_pos hq hcpos).ne',
+      Real.log_mul hq.ne' hcpos.ne', Real.log_pow]
+    ring
+  rw [hlog, ← Real.rpow_def_of_pos (by positivity), ← Real.sqrt_eq_rpow,
+    ← Real.sqrt_mul (by positivity), hc]
+  congr 1
+  field_simp
+
+end Matrix

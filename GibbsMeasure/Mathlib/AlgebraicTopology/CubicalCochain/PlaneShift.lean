@@ -31,7 +31,8 @@ eliminations in [LP1, thm:diag-polynomial-reduction] on the photon exponent.
 ## Main results
 
 * `codiff_zero_apply` (the divergence), `hodgeLaplacian_one_apply`, `codiff_coboundary_one`
-  (`d* d = Δ - d d*` on 1-cochains), `codiff_codiff`.
+  (`d* d = Δ - d d*` on 1-cochains), `codiff_coboundary_one_apply` (componentwise),
+  `codiff_codiff`.
 * `planeShift`, `planeShift_apply`, `codiff_planeShift_eq_zero`.
 * `add_codiff_coboundary_planeShift_eq_zero`, `codiff_coboundary_planeShift_eq_zero`,
   `exists_add_codiff_coboundary_eq_zero`.
@@ -86,6 +87,16 @@ theorem codiff_coboundary_one (u : CubicalCell X ι 1 → R) :
     codiff e 1 (coboundary e 1 u) = hodgeLaplacian e 1 u - coboundary e 0 (codiff e 0 u) := by
   rw [hodgeLaplacian_succ]
   simp
+
+/-- **`d* d` on a link**, componentwise: `Δ u - d d* u` (`codiff_coboundary_one`) with the
+lattice Laplacian and the divergences at the two ends. -/
+theorem codiff_coboundary_one_apply (u : CubicalCell X ι 1 → R) (x : X) (μ : ι) :
+    codiff e 1 (coboundary e 1 u) (linkEquiv (x, μ)) =
+      ∑ ν, (2 * u (linkEquiv (x, μ)) - u (linkEquiv (x + e ν, μ)) - u (linkEquiv (x - e ν, μ))) -
+        (∑ ν, (u (linkEquiv (x + e μ - e ν, ν)) - u (linkEquiv (x + e μ, ν))) -
+          ∑ ν, (u (linkEquiv (x - e ν, ν)) - u (linkEquiv (x, ν)))) := by
+  rw [codiff_coboundary_one, Pi.sub_apply, hodgeLaplacian_one_apply, coboundary_zero_apply,
+    codiff_zero_apply, codiff_zero_apply]
 
 /-! ### The plane shift -/
 

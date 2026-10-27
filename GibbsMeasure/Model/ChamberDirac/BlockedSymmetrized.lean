@@ -55,9 +55,9 @@ theorem exists_weightedRowNorm_polymerKernelLeft_blockedChamberDirac_le (hn : 1 
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -107,8 +107,8 @@ theorem exists_weightedRowNorm_polymerKernelLeft_blockedChamberDirac_le (hn : 1 
           (weightedRowNorm wt (weakenedSum S' t) : ℝ) ≤ 2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ :=
     exists_left_parametrix_blockedChamberDirac γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s)
-      (B := B) (B₁ := B₁)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC,
+    fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall ↦ ?_⟩
   intro wt F G S'
@@ -297,9 +297,9 @@ theorem exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le (hn : 1 �
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
@@ -353,12 +353,13 @@ theorem exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le (hn : 1 �
           (weightedRowNorm wt (weakenedSum Ssy t) : ℝ) ≤ 2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) := by
   obtain ⟨ϑ₁, hϑ₁, C₁, hC₁, CV₁, hCV₁, CC₁, hCC₁, hR⟩ :=
     exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
-      (s := s) (B := B) (B₁ := B₁)
+      (s := s)
   obtain ⟨ϑ₂, hϑ₂, C₂, hC₂, CV₂, hCV₂, CC₂, hCC₂, hL⟩ :=
     exists_weightedRowNorm_polymerKernelLeft_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L
-      hb hκ (s := s) (B := B) (B₁ := B₁)
+      hb hκ (s := s)
   refine ⟨min ϑ₁ ϑ₂, lt_min hϑ₁ hϑ₂, max C₁ C₂, le_max_of_le_left hC₁, max CV₁ CV₂,
-    le_max_of_le_left hCV₁, max CC₁ CC₂, le_max_of_le_left hCC₁, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁
+    le_max_of_le_left hCV₁, max CC₁ CC₂, le_max_of_le_left hCC₁,
+      fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁
       hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r
       hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   intro wt F G supp Ssy

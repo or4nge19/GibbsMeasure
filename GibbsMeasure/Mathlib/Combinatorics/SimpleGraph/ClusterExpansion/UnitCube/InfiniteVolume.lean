@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.InfiniteVolume
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Pressure
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.UnitCube
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusLift
 
 /-!
 # Bałaban's polymer gas of localization domains on `ℤᵈ`, in infinite volume
@@ -52,8 +53,9 @@ with union `X` (`SimpleGraph.infiniteLocalClusterSum`). With
   (`EuclideanSpace.localClusterSum_torus_eq_infiniteLocalClusterSum` for any finite family of torus
   polymers containing the active ones), and by [CA] I (g3) (`torusTreeLength_eq_of_two_mul_le`)
   the torus size of the reduction is `d(X)`. The reduction is injective on `X` and an isomorphism
-  of wall graphs there (`EuclideanSpace.injOn_intCast_of_two_mul_abs_sub_le`,
-  `EuclideanSpace.addCayley_adj_intCast_iff`), since coordinates of `X` spread by at most
+  of wall graphs there (`EuclideanSpace.injOn_intCast_of_abs_sub_lt`,
+  `EuclideanSpace.cubeWallGraph_adj_intCast_iff_of_two_mul_abs_sub_le`), since coordinates of `X`
+  spread by at most
   `d(X) + 1 ≤ N / 2` ([CA] I (g2), `ofReal_abs_sub_le_treeLength_add_one`).
 
 The activities are data; the bound on them is the hypothesis. That Bałaban's activities satisfy it
@@ -505,103 +507,6 @@ theorem two_mul_abs_sub_le_of_two_mul_treeLength_add_one_le {X : Finset (ι → 
   have h2 : ((2 * |y i - z i| : ℤ) : ℝ) ≤ ((N : ℤ) : ℝ) := by push_cast; exact h1
   exact_mod_cast h2
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- **Reduction mod `N` is injective on a set of coordinate spread at most `N / 2`.** -/
-theorem injOn_intCast_of_two_mul_abs_sub_le {s : Set (ι → ℤ)} (hN : 2 ≤ N)
-    (hs : ∀ y ∈ s, ∀ z ∈ s, ∀ i, 2 * |y i - z i| ≤ N) :
-    Set.InjOn (fun (n : ι → ℤ) (i : ι) => (n i : ZMod N)) s := by
-  intro y hy z hz h
-  funext i
-  have hdvd : (N : ℤ) ∣ z i - y i :=
-    (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 (congrFun h i)
-  have hb := abs_le.1 (show |2 * (z i - y i)| ≤ N by rw [abs_mul, abs_two]; exact hs z hz y hy i)
-  have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 ⟨by omega, by omega⟩)
-  omega
-
-omit [Fintype ι] in
-/-- A step `π(z) - π(y) = eₗ` of the torus between the reductions of two points of a set of
-coordinate spread at most `N / 2` is a step of `ℤ^ι` (possibly `-eₗ`, when `N = 2`). -/
-theorem addCayley_adj_of_neg_add_intCast_eq_single {s : Set (ι → ℤ)} (hN : 2 ≤ N)
-    (hs : ∀ y ∈ s, ∀ z ∈ s, ∀ i, 2 * |y i - z i| ≤ N) {y z : ι → ℤ} (hy : y ∈ s) (hz : z ∈ s)
-    {l : ι} (hl : -(fun i => (y i : ZMod N)) + (fun i => (z i : ZMod N)) = Pi.single l 1) :
-    (addCayley (Set.range fun i : ι => Pi.single i (1 : ℤ))).Adj y z := by
-  have hoff : ∀ i, i ≠ l → z i = y i := by
-    intro i hi
-    have h1 := congrFun hl i
-    simp only [Pi.add_apply, Pi.neg_apply, Pi.single_eq_of_ne hi] at h1
-    have hdvd : (N : ℤ) ∣ z i - y i :=
-      (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 (neg_add_eq_zero.1 h1)
-    have hb := abs_le.1 (show |2 * (z i - y i)| ≤ N by rw [abs_mul, abs_two]; exact hs z hz y hy i)
-    have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 ⟨by omega, by omega⟩)
-    omega
-  have hzl : z l = y l + 1 ∨ z l = y l - 1 := by
-    have h1 := congrFun hl l
-    simp only [Pi.add_apply, Pi.neg_apply, Pi.single_eq_same] at h1
-    have h2 : ((y l + 1 : ℤ) : ZMod N) = ((z l : ℤ) : ZMod N) := by
-      push_cast
-      linear_combination -h1
-    have hdvd : (N : ℤ) ∣ z l - (y l + 1) := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 h2
-    have hb := abs_le.1 (show |2 * (z l - y l)| ≤ N by rw [abs_mul, abs_two]; exact hs z hz y hy l)
-    by_cases hu : -(N : ℤ) < z l - (y l + 1) ∧ z l - (y l + 1) < N
-    · have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 hu)
-      omega
-    · omega
-  rw [addCayley_adj_iff_neg_add_mem]
-  refine ⟨fun h => ?_, ?_⟩
-  · have := congrFun h l
-    omega
-  rcases hzl with hzl | hzl
-  · refine Or.inl ⟨l, funext fun i => ?_⟩
-    by_cases hi : i = l
-    · subst hi
-      simp only [Pi.single_eq_same, Pi.add_apply, Pi.neg_apply]
-      omega
-    · simp only [Pi.single_eq_of_ne hi, Pi.add_apply, Pi.neg_apply, hoff i hi]
-      omega
-  · refine Or.inr ⟨l, funext fun i => ?_⟩
-    by_cases hi : i = l
-    · subst hi
-      simp only [Pi.single_eq_same, Pi.neg_apply, Pi.add_apply]
-      omega
-    · simp only [Pi.single_eq_of_ne hi, Pi.neg_apply, Pi.add_apply, hoff i hi]
-      omega
-
-omit [Fintype ι] in
-/-- **Reduction mod `N` is an isomorphism of wall graphs on a set of coordinate spread at most
-`N / 2`.** -/
-theorem addCayley_adj_intCast_iff {s : Set (ι → ℤ)} (hN : 2 ≤ N)
-    (hs : ∀ y ∈ s, ∀ z ∈ s, ∀ i, 2 * |y i - z i| ≤ N) {y z : ι → ℤ} (hy : y ∈ s) (hz : z ∈ s) :
-    (addCayley (Set.range fun i : ι => Pi.single i (1 : ZMod N))).Adj
-        (fun i => (y i : ZMod N)) (fun i => (z i : ZMod N)) ↔
-      (addCayley (Set.range fun i : ι => Pi.single i (1 : ℤ))).Adj y z := by
-  have hπ : -(fun i => (y i : ZMod N)) + (fun i => (z i : ZMod N)) =
-      fun i => (((-y + z) i : ℤ) : ZMod N) := by
-    funext i
-    simp
-  constructor
-  · intro h
-    obtain ⟨-, hmem⟩ := (addCayley_adj_iff_neg_add_mem _).1 h
-    rcases hmem with ⟨l, hl⟩ | ⟨l, hl⟩
-    · exact addCayley_adj_of_neg_add_intCast_eq_single hN hs hy hz hl.symm
-    · refine (addCayley_adj_of_neg_add_intCast_eq_single hN hs hz hy (l := l) ?_).symm
-      have hl' : (Pi.single l (1 : ZMod N) : ι → ZMod N) =
-          -(-(fun i => (y i : ZMod N)) + fun i => (z i : ZMod N)) := hl
-      rw [hl']
-      abel
-  · intro h
-    obtain ⟨hne, hmem⟩ := (addCayley_adj_iff_neg_add_mem _).1 h
-    refine (addCayley_adj_iff_neg_add_mem _).2
-      ⟨fun h' => hne (injOn_intCast_of_two_mul_abs_sub_le hN hs hz hy h'), ?_⟩
-    rw [hπ]
-    rcases hmem with ⟨l, hl⟩ | ⟨l, hl⟩
-    · exact Or.inl ⟨l, by rw [← hl, intCast_single_one]⟩
-    · refine Or.inr ⟨l, ?_⟩
-      have hl' : (Pi.single l (1 : ℤ) : ι → ℤ) = -(-y + z) := hl
-      change (Pi.single l (1 : ZMod N) : ι → ZMod N) = _
-      rw [← intCast_single_one (N := N) l, hl']
-      funext i
-      simp
-
 /-- **Torus agreement of the local terms** ([CA] I (g3) for the cluster expansion). If a set `X`
 of cubes of `ℤᵈ` has `2 (d(X) + 1) ≤ N` and the torus activities of the reductions mod `N` of the
 subsets of `X` are those of `ℤᵈ`, then the infinite-volume local term of the gas of `(ℤ/N)ᵈ` at
@@ -618,7 +523,9 @@ theorem infiniteLocalClusterSum_torus_image_eq {d : ℕ} {X : Finset (Fin d → 
   have hs : ∀ y ∈ (X : Set (Fin d → ℤ)), ∀ z ∈ (X : Set (Fin d → ℤ)), ∀ i, 2 * |y i - z i| ≤ N :=
     fun y hy z hz i => two_mul_abs_sub_le_of_two_mul_treeLength_add_one_le hN hy hz i
   have hN2 := two_le_of_two_mul_treeLength_add_one_le hN
-  have hinj := injOn_intCast_of_two_mul_abs_sub_le hN2 hs
+  have hinj : Set.InjOn (fun (n : Fin d → ℤ) (i : Fin d) => (n i : ZMod N)) X :=
+    injOn_intCast_of_abs_sub_lt fun y hy z hz i => by
+      linarith [hs y hy z hz i, abs_nonneg (y i - z i)]
   rw [infiniteLocalClusterSum_eq_localClusterSum (supp := id) (Λ := X.powerset)
       fun Z hZ _ => mem_powerset.2 hZ,
     infiniteLocalClusterSum_eq_localClusterSum (supp := id)
@@ -633,7 +540,7 @@ theorem infiniteLocalClusterSum_torus_image_eq {d : ℕ} {X : Finset (Fin d → 
     exact (hinj.image_eq_image_iff (coe_subset.2 (mem_powerset.1 hA))
       (coe_subset.2 (mem_powerset.1 hB))).1 h
   · exact overlapGraph_adj_image_iff hinj
-      (fun y hy z hz => addCayley_adj_intCast_iff hN2 hs hy hz)
+      (fun y hy z hz => cubeWallGraph_adj_intCast_iff_of_two_mul_abs_sub_le hN2 (hs y hy z hz))
       (coe_subset.2 (mem_powerset.1 hA)) (coe_subset.2 (mem_powerset.1 hB))
   · exact coe_subset.2 (union_subset subset_rfl (biUnion_subset.2 fun Z hZ => mem_powerset.1 hZ))
 
