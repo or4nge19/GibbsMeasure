@@ -30,8 +30,9 @@ and valid on every torus injective on the box:
 * `IsBoxSlab.exists_twoLayer_norm_sub_le_mul` ([LP1, thm:diag-polynomial-reduction] on the volume
   sequence): `|μᵢᵗ(Y) - μᵢᵗ(Y_P)| ≤ C' t`.
 
-The transport of the reduction by the lattice isometries `g` of [LP1, thm:diag-polynomial-reduction]
-is not done here.
+The transport by the lattice isometries `g` of [LP1, thm:diag-polynomial-reduction] is
+`BoxReducesTo.eventually_norm_sub_le_mul_isometry` and `IsBoxSlab.exists_twoLayer_forall_isometry`
+(`AbelianGauge/BoxIsometry`).
 
 ## References
 
