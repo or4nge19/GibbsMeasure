@@ -158,6 +158,49 @@ theorem norm_symmetrizedTerm_add_sub_le {e : (E → ℂ) → ℂ} {B 𝒞 : E �
     · rw [e₃]
       exact b₄
 
+/-- **The Cauchy step for the symmetrized term**: if `Ẽ` is holomorphic and bounded by `S` along
+the four curves `t ↦ ±(t B + 𝒞)`, `t ↦ ±(t B̄ + 𝒞̄)` on the disc `|t| < e^{-1/4}/4`
+(`0 < ε`, `256 ε < 1`), then `|E^d(B + 𝒞) - E^d(𝒞)| ≤ 8 ε^{1/4} S`
+(`norm_sub_le_eight_mul_rpow_quarter`). -/
+theorem norm_symmetrizedTerm_add_sub_le_of_bound {e : (E → ℂ) → ℂ} {B 𝒞 : E → ℂ} {ε S : ℝ}
+    (hε : 0 < ε) (hε1 : 256 * ε < 1)
+    (hd : ∀ B₀ C₀ : E → ℂ, (B₀ = B ∧ C₀ = 𝒞) ∨ (B₀ = -B ∧ C₀ = -𝒞) ∨
+        (B₀ = star B ∧ C₀ = star 𝒞) ∨ (B₀ = -star B ∧ C₀ = -star 𝒞) →
+      DifferentiableOn ℂ (fun t : ℂ ↦ e (t • B₀ + C₀)) (ball 0 (4 * ε ^ (1 / 4 : ℝ))⁻¹) ∧
+        ∀ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹, ‖e (t • B₀ + C₀)‖ ≤ S) :
+    ‖symmetrizedTerm e (B + 𝒞) - symmetrizedTerm e 𝒞‖ ≤ 8 * ε ^ (1 / 4 : ℝ) * S := by
+  have hball : ∀ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹,
+      starRingEnd ℂ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹ := fun t ht ↦ by
+    simpa only [mem_ball, dist_zero_right, Complex.norm_conj] using ht
+  have hneg : ∀ (t : ℂ) (B₀ C₀ : E → ℂ), -(t • B₀ + C₀) = t • (-B₀) + -C₀ := fun t B₀ C₀ ↦ by
+    rw [neg_add, smul_neg]
+  have hstar : ∀ t : ℂ, star ((starRingEnd ℂ t) • B + 𝒞) = t • star B + star 𝒞 := fun t ↦ by
+    rw [star_add, star_smul]
+    simp
+  obtain ⟨d₁, b₁⟩ := hd B 𝒞 (Or.inl ⟨rfl, rfl⟩)
+  obtain ⟨d₂, b₂⟩ := hd (-B) (-𝒞) (Or.inr (Or.inl ⟨rfl, rfl⟩))
+  obtain ⟨d₃, b₃⟩ := hd (star B) (star 𝒞) (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+  obtain ⟨d₄, b₄⟩ := hd (-star B) (-star 𝒞) (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+  have hf : DifferentiableOn ℂ (fun t : ℂ ↦ symmetrizedTerm e (t • B + 𝒞))
+      (ball 0 (4 * ε ^ (1 / 4 : ℝ))⁻¹) := by
+    refine differentiableOn_symmetrizedTerm isOpen_ball hball d₁ ?_ ?_ ?_
+    · simpa only [hneg] using d₂
+    · simpa only [hstar] using d₃
+    · simpa only [hstar, hneg] using d₄
+  have hS : ∀ t ∈ ball (0 : ℂ) (4 * ε ^ (1 / 4 : ℝ))⁻¹,
+      ‖symmetrizedTerm e (t • B + 𝒞)‖ ≤ S := fun t ht ↦ by
+    have e₃ : star (t • B + 𝒞) = (starRingEnd ℂ t) • star B + star 𝒞 := by
+      rw [← hstar, Complex.conj_conj]
+    refine norm_fourTermMean_le (b₁ t ht) ?_ ?_ ?_
+    · rw [hneg]
+      exact b₂ t ht
+    · rw [e₃]
+      exact b₃ _ (hball t ht)
+    · rw [e₃, hneg]
+      exact b₄ _ (hball t ht)
+  have h := norm_sub_le_eight_mul_rpow_quarter hε hε1 hf hS
+  simpa using h
+
 /-! ### The signed quotient -/
 
 section Quotient
