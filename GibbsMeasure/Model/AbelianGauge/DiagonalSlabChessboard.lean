@@ -50,6 +50,10 @@ mode.
 * `AffineSignedPerm.ChamberMirror.norm_chamberFunctional_reflectAut_mul_sq_le`.
 * `AffineSignedPerm.norm_chamberFunctional_diagReflectAut_mul_sq_le`.
 * `AffineSignedPerm.norm_chamberFunctional_prod_pow_le_prod_slabFold`.
+* `AbelianGauge.norm_chamberFunctional_diagTorus_prod_pow_le_prod_slabFold`: the direction `ℓ₋`
+  of `D(a, b, c)` with the antiperiodic background `diagTorusBackground a b c 1 1 1`, which is the
+  diagonal seam times a background invariant under the reflection in `ℓ₋ = 0` and the translations
+  along `e₋` (`pullbackLinkField_translate_diagTorusBackground`).
 
 ## References
 
@@ -503,3 +507,110 @@ theorem norm_chamberFunctional_prod_pow_le_prod_slabFold {g N : ℕ} [NeZero N]
 end Chessboard
 
 end AffineSignedPerm
+
+/-! ### The direction `ℓ₋` of the rectangular diagonal torus `D(a, b, c)` -/
+
+namespace AbelianGauge
+
+open AffineSignedPerm AffineSignedPerm.MirrorHeight LatticeGauge
+
+section DiagonalTorus
+
+variable {n : ℕ} {Γ : AddSubgroup (Fin (n + 1) → ℤ)} {τ σ : Fin (n + 1)}
+
+/-- The translation by `g (e_τ - e_σ)` preserves the antidiagonal seam. -/
+theorem pullbackLinkField_translate_antidiagCoordSeam (hτσ : τ ≠ σ) {m' : ℕ}
+    (hadd : ∀ γ ∈ Γ, (2 * m' : ℤ) ∣ γ τ + γ σ) (g : ℕ) :
+    pullbackLinkField (p := QuotientAddGroup.mk' Γ) (p' := QuotientAddGroup.mk' Γ)
+        (LatticeIsometry.translate _ (QuotientAddGroup.mk' Γ (diagStep (τ := τ) (σ := σ) g)))
+        (antidiagCoordSeam τ σ hadd) = antidiagCoordSeam τ σ hadd := by
+  funext l
+  obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective l
+  rw [pullbackLinkField_translate_linkEquiv, antidiagCoordSeam_linkEquiv,
+    antidiagCoordSeam_linkEquiv, QuotientAddGroup.mk'_apply, antidiagCoord_add_mk]
+  simp [diagStep, hτσ, hτσ.symm]
+
+/-- The translation by `g (e_τ - e_σ)` preserves the seam of a transverse coordinate. -/
+theorem pullbackLinkField_translate_axisCoordSeam {μ : Fin (n + 1)} (hμτ : μ ≠ τ) (hμσ : μ ≠ σ)
+    {c : ℕ} (hΓ : ∀ γ ∈ Γ, (c : ℤ) ∣ γ μ) (g : ℕ) :
+    pullbackLinkField (p := QuotientAddGroup.mk' Γ) (p' := QuotientAddGroup.mk' Γ)
+        (LatticeIsometry.translate _ (QuotientAddGroup.mk' Γ (diagStep (τ := τ) (σ := σ) g)))
+        (axisCoordSeam μ hΓ) = axisCoordSeam μ hΓ := by
+  funext l
+  obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective l
+  rw [pullbackLinkField_translate_linkEquiv, axisCoordSeam_linkEquiv, axisCoordSeam_linkEquiv]
+  induction x using QuotientAddGroup.induction_on with
+  | H y =>
+    rw [QuotientAddGroup.mk'_apply, ← QuotientAddGroup.mk_add, axisCoord_mk, axisCoord_mk]
+    simp [diagStep, hμτ, hμσ]
+
+variable (a b c : ℕ)
+
+/-- The seam background of `D(a, b, c)` is the background with `ea` lowered by one times the
+diagonal seam. -/
+theorem diagTorusBackground_eq_mul_diagCoordSeam (ea eb ec : ℤ) :
+    diagTorusBackground a b c ea eb ec = diagTorusBackground a b c (ea - 1) eb ec *
+      diagCoordSeam 0 1 (dvd_sub_of_mem_diagTorus a b c) := by
+  simp only [diagTorusBackground]
+  rw [mul_right_comm _ _ (diagCoordSeam _ _ _), mul_right_comm _ _ (diagCoordSeam _ _ _),
+    ← _root_.zpow_add_one, sub_add_cancel]
+
+/-- The seam background of `D(a, b, c)` with `ea = 0` is invariant under the translations by
+`g e₋`. -/
+theorem pullbackLinkField_translate_diagTorusBackground (eb ec : ℤ) (g : ℕ) :
+    pullbackLinkField (p := QuotientAddGroup.mk' (diagTorus a b c))
+        (p' := QuotientAddGroup.mk' (diagTorus a b c))
+        (LatticeIsometry.translate _ (QuotientAddGroup.mk' (diagTorus a b c)
+          (diagStep (τ := 0) (σ := 1) g))) (diagTorusBackground a b c 0 eb ec) =
+      diagTorusBackground a b c 0 eb ec := by
+  have hz {u : CubicalCell ((Fin 3 → ℤ) ⧸ diagTorus a b c) (Fin 3) 1 → Circle} {e : ℤ}
+      (hu : pullbackLinkField (p := QuotientAddGroup.mk' (diagTorus a b c))
+        (p' := QuotientAddGroup.mk' (diagTorus a b c))
+        (LatticeIsometry.translate _ (QuotientAddGroup.mk' (diagTorus a b c)
+          (diagStep (τ := 0) (σ := 1) g))) u = u) :
+      pullbackLinkField (p := QuotientAddGroup.mk' (diagTorus a b c))
+        (p' := QuotientAddGroup.mk' (diagTorus a b c))
+        (LatticeIsometry.translate _ (QuotientAddGroup.mk' (diagTorus a b c)
+          (diagStep (τ := 0) (σ := 1) g))) (u ^ e) = u ^ e := by
+    funext l
+    have h := congrFun hu l
+    rw [pullbackLinkField] at h ⊢
+    rw [Pi.pow_apply, Pi.pow_apply, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, h]
+  simp only [diagTorusBackground, zpow_zero, one_mul]
+  rw [pullbackLinkField_mul,
+    hz (pullbackLinkField_translate_antidiagCoordSeam (by decide) _ g),
+    hz (pullbackLinkField_translate_axisCoordSeam (by decide) (by decide) _ g)]
+
+open Classical in
+/-- **The chessboard estimate in the direction `ℓ₋` of `D(a, b, c)`** with the antiperiodic
+background (the boundary character `-1` on the three periods `a e₋`, `b e₊`, `c e₃`), for
+`a = N · 2g` and even insertions `Y_z` local in the open slab `0 < x₀ - x₁ < 2g`:
+`‖Z(∏_z T^{-z} Y_z)‖^{2N} ≤ ∏_z ‖Z(Fold Y_z)‖`. -/
+theorem norm_chamberFunctional_diagTorus_prod_pow_le_prod_slabFold [NeZero a] {g N : ℕ}
+    [NeZero N] (ha : a = N * (2 * g)) [Fintype ((Fin 3 → ℤ) ⧸ diagTorus a b c)]
+    {s : Type*} [Fintype s] [DecidableEq s]
+    [LinearOrder ((((Fin 3 → ℤ) ⧸ diagTorus a b c) × SignedPerm (Fin 3)) × s)] {r : ℝ}
+    {γ : Fin 3 → Matrix s s ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) {w : Fin 4 → ℝ} {ρ : ℝ}
+    (hw : ∀ i, 0 ≤ w i) (hρ : |ρ| ≤ 1) (M : ℝ) (hr : 0 < r)
+    {Y : ZMod (2 * N) → ConfigEven s (QuotientAddGroup.mk' (diagTorus a b c)) r}
+    (hY : ∀ j, SlabLocal (dvd_sub_of_mem_diagTorus a b c) s r (2 * g) 0 (Y j)) :
+    ‖chamberFunctional (QuotientAddGroup.mk' (diagTorus a b c)) γ w ρ M
+        (diagTorusBackground a b c 1 1 1) r
+        (fun q ↦ ((∏ z : ZMod (2 * N), ((diagShiftAut (s := s) (r := r) (τ := 0) (σ := 1)
+          g)⁻¹ ^ z.val) (Y z)) q : _))‖ ^ (2 * N) ≤
+      ∏ z : ZMod (2 * N), ‖chamberFunctional (QuotientAddGroup.mk' (diagTorus a b c)) γ w ρ M
+        (diagTorusBackground a b c 1 1 1) r (fun q ↦ (slabFold
+          (𝒜 := ConfigEven s (QuotientAddGroup.mk' (diagTorus a b c)) r) N
+          (diagShiftAut (s := s) (r := r) (τ := 0) (σ := 1) g)
+          (diagReflectAut (by decide) (smul_diagonal_mem_diagTorus a b c)
+            (dvd_sub_of_mem_diagTorus a b c) hγ hγγ) (Y z) q : _))‖ := by
+  rw [diagTorusBackground_eq_mul_diagCoordSeam, sub_self]
+  exact norm_chamberFunctional_prod_pow_le_prod_slabFold (by decide)
+    (smul_diagonal_mem_diagTorus a b c) (dvd_sub_of_mem_diagTorus a b c) hγ hγγ ha hw hρ M
+    (reflectLinkField_diagTorusBackground a b c 0 0 1 1 ⟨0, (add_zero 0).symm⟩)
+    (pullbackLinkField_translate_diagTorusBackground a b c 1 1 g) hr hY
+
+end DiagonalTorus
+
+end AbelianGauge
