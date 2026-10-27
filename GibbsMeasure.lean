@@ -1540,3 +1540,9 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineTower
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineTowerGaussian
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineTowerComplement
 public import GibbsMeasure.Model.AbelianGauge.TowerZeroFlux
+public import GibbsMeasure.Mathlib.Analysis.Analytic.LineRemainder
+public import GibbsMeasure.Model.LatticeGauge.ComplexAveragePlaquette
+public import GibbsMeasure.Model.LatticeGauge.ComplexPlaquetteStep
+public import GibbsMeasure.Model.LatticeGauge.ComplexLinkStep
+public import GibbsMeasure.Model.LatticeGauge.ComplexTower
+public import GibbsMeasure.Model.LatticeGauge.ComplexTowerRemainder
