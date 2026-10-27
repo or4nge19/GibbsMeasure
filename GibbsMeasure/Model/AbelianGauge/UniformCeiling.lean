@@ -32,8 +32,10 @@ for arbitrary sides (`Specification.RandomField.AnySide`).
 * `AbelianGauge.log_integral_photonFermionWeight_div_le` (its consequence `f(a, b, c) ≤ f̄`): the
   finite-volume pressure `log Z_𝕋[1] / |𝕋|` is at most `f̄`.
 
-The other half of the consequence, `f_∞ ≤ f(a, b, c)`, is [LP1, prop:slab-pressure] and is not
-stated here.
+The other half of the consequence, `f_∞ ≤ f(a, b, c)`, is [LP1, prop:slab-pressure]: the
+pressure is non-increasing in each side and converges to its infimum
+(`AbelianGauge.cubicPressure_antitone`, `AbelianGauge.tendsto_cubicPressure`,
+`Model/AbelianGauge/SlabPressure`).
 
 ## References
 

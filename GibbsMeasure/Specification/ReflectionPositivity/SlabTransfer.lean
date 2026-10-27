@@ -48,7 +48,9 @@ pressure of a model whose partition functions are traces of powers.
   (`mul_log_trace_pow_le`, `HasAntitoneRatioOn`) and is convex in each side
   (`mul_log_trace_pow_le_add`, `IsSeparatelyConvexOn`); the pressure `u / (n₁ n₂ n₃)` is then
   non-increasing in each side (`div_prod_le_div_prod`) and converges to its finite infimum as
-  all sides tend to infinity (`tendsto_div_prod_add_atTop`).
+  all sides tend to infinity (`tendsto_div_prod_add_atTop`). The lattice instance on `∏ᵢ ℤ/mᵢ`
+  is `AbelianGauge.cubicPressure_antitone`, `AbelianGauge.tendsto_cubicPressure`
+  (`Model/AbelianGauge/SlabPressure`).
 
 ## Owed for the lattice instances
 

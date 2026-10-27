@@ -60,8 +60,10 @@ numbers of copies.
 
 The finite-volume inputs of [LP1, prop:fold-any-side] are the transfer representation of the
 partition functions by slab operators (`thm:slab-operators`, `eq:slab-fold-holder`, giving
-`eq:sides-slab-norm` and so eq:sides-step), the reflected arrays of the three folds, and the
-pressure `f(m/2, 2m, m) → f_∞` (`prop:slab-pressure`). The uniform ceiling
+`eq:sides-slab-norm` and so eq:sides-step) and the reflected arrays of the three folds. The
+pressure `f(m/2, 2m, m) → f_∞` (`prop:slab-pressure`) is
+`AbelianGauge.tendsto_cubicPressure_of_tendsto` (`Model/AbelianGauge/SlabPressure`). The uniform
+ceiling
 `Z_𝕋[1] ≤ e^{f̄ |𝕋|}` of the exceptional tori ([LP1, lem:uniform-ceiling]) is
 `AbelianGauge.integral_photonFermionWeight_le_exp` (`Model/AbelianGauge/UniformCeiling`).
 

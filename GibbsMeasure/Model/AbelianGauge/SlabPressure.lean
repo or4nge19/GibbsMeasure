@@ -35,7 +35,8 @@ tend to infinity.
 * `hasAntitoneRatioOn_cubicPressureLog`, `isSeparatelyConvexOn_cubicPressureLog`: the ratio and
   convexity properties of `log Z` in each side, on the sides `≥ 2`;
 * `cubicPressure_antitone`, `tendsto_cubicPressure` ([LP1, prop:slab-pressure], first part): the
-  pressure is non-increasing in each side and converges to its infimum;
+  pressure is non-increasing in each side and converges to its infimum, along every family of
+  sides all tending to infinity (`tendsto_cubicPressure_of_tendsto`);
   `cubicPressureError_le` (the upper bound of eq:slab-pressure-error):
   `f(N/2, 2N, N) - f(N, N, N) ≤ f(N/2, N/2, N/2) - f_∞`.
 
@@ -435,6 +436,32 @@ theorem tendsto_cubicPressure (hσ : ∀ μ, (σ μ).IsHermitian)
   tendsto_div_prod_add_atTop (fun _ ↦ two_pos)
     (isSeparatelyConvexOn_cubicPressureLog hσ hσσ hw hw0 hwl hρ hr)
     (hasAntitoneRatioOn_cubicPressureLog hσ hσσ hw hw0 hwl hρ hr)
+
+/-- **The pressure converges to `f_∞` along every family of sides all tending to infinity**
+([LP1, prop:slab-pressure]: "convergence in any manner with all sides tending to infinity"). -/
+theorem tendsto_cubicPressure_of_tendsto (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r)
+    {ι : Type*} {l : Filter ι} {m : ι → Fin (n + 1) → ℕ}
+    (hm : ∀ j, Filter.Tendsto (fun i ↦ m i j) l Filter.atTop) :
+    Filter.Tendsto (fun i ↦ cubicPressureLog σ w ρ M r (m i) / ∏ j, (m i j : ℝ)) l
+      (nhds (⨅ k : Fin (n + 1) → ℕ,
+        cubicPressureLog σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) /
+          ∏ i, (((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) i : ℝ))) := by
+  have hk : Filter.Tendsto (fun i ↦ fun j ↦ m i j - 2) l Filter.atTop :=
+    Filter.tendsto_atTop.2 fun b ↦ Filter.eventually_all.2 fun j ↦
+      (Filter.tendsto_atTop.1 (hm j) (b j + 2)).mono fun i hi ↦ by
+        change b j ≤ m i j - 2
+        omega
+  have h2 : ∀ᶠ i in l, (fun _ : Fin (n + 1) ↦ (2 : ℕ)) + (fun j ↦ m i j - 2) = m i :=
+    (Filter.eventually_all.2 fun j ↦ Filter.tendsto_atTop.1 (hm j) 2).mono fun i hi ↦
+      funext fun j ↦ by
+        change 2 + (m i j - 2) = m i j
+        have := hi j
+        omega
+  refine ((tendsto_cubicPressure (M := M) hσ hσσ hw hw0 hwl hρ hr).comp hk).congr' ?_
+  filter_upwards [h2] with i hi
+  simp only [Function.comp_apply, hi]
 
 /-- **The pressure error is at most the pressure excess** ([LP1, eq:slab-pressure-error], the
 upper bound): `f(N/2, 2N, N) - f(N, N, N) ≤ f(N/2, N/2, N/2) - f_∞` for `N ≥ 4`, `f_∞` the
