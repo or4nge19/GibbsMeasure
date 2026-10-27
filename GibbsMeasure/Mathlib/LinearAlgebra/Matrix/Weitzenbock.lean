@@ -30,6 +30,9 @@ shifts) the commutators are `[S_ν, S_μᴴ]`, which vanish for a flat field and
 defects `U(∂p) - 1` in general: the lattice form of the Weitzenböck formula
 `d⋆d + d d⋆ = ∇⋆∇ + F` on `1`-forms.
 
+The curl of a lattice `1`-form lives on the plaquettes `μ < ν`; the sum over them is half the
+double sum (`Fintype.sum_subtype_lt_eq_half`).
+
 Intended home: `Mathlib/LinearAlgebra/Matrix/`.
 
 ## Searches
@@ -101,3 +104,32 @@ theorem weitzenbock_mulVec (N : ι → Matrix m m 𝕜) (A : ι → m → 𝕜) 
   abel
 
 end Matrix
+
+/-! ### Half of a symmetric double sum -/
+
+namespace Fintype
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι]
+
+/-- For `f` symmetric and zero on the diagonal, the sum over `μ < ν` is half the double sum. -/
+theorem sum_subtype_lt_eq_half {f : ι → ι → ℝ} (hsymm : ∀ μ ν, f μ ν = f ν μ)
+    (hdiag : ∀ μ, f μ μ = 0) :
+    ∑ q : {q : ι × ι // q.1 < q.2}, f q.1.1 q.1.2 = (∑ μ, ∑ ν, f μ ν) / 2 := by
+  have hsub : ∑ q : {q : ι × ι // q.1 < q.2}, f q.1.1 q.1.2 =
+      ∑ μ, ∑ ν, if μ < ν then f μ ν else 0 := by
+    rw [← Finset.sum_subtype (univ.filter fun q : ι × ι ↦ q.1 < q.2) (by simp)
+      (fun q : ι × ι ↦ f q.1 q.2), Finset.sum_filter, ← Fintype.sum_prod_type']
+  have hsplit : ∀ μ ν, f μ ν = (if μ < ν then f μ ν else 0) + (if ν < μ then f ν μ else 0) :=
+    fun μ ν ↦ by
+      rcases lt_trichotomy μ ν with h | h | h
+      · simp [h, not_lt.2 h.le]
+      · subst h; simp [hdiag]
+      · simp [h, not_lt.2 h.le, hsymm μ ν]
+  have htot : ∑ μ, ∑ ν, f μ ν = 2 * ∑ μ, ∑ ν, if μ < ν then f μ ν else 0 := by
+    rw [Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun ν _ ↦ hsplit μ ν]
+    simp only [Finset.sum_add_distrib]
+    rw [two_mul, Finset.sum_comm (f := fun μ ν ↦ if ν < μ then f ν μ else 0)]
+  rw [hsub, htot]
+  ring
+
+end Fintype
