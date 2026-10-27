@@ -140,16 +140,16 @@ variable [Fintype ι] [LinearOrder ι] {A : Type*} [CStarAlgebra A] {M : ℕ} [N
 
 /-- The frame of the axial gauge from `y`: the transport of `U` from `y` to `x` along the axial
 word (directions in the order of `Finset.univ.toList`) of the offset `Abelian.torusOffset y x`. -/
-noncomputable def baseFrame (U : LatticeLink (ι → ZMod M) ι → unitary A) (y x : ι → ZMod M) :
-    unitary A :=
+noncomputable def baseFrame {G : Type*} [Group G] (U : LatticeLink (ι → ZMod M) ι → G)
+    (y x : ι → ZMod M) : G :=
   pathHolonomy (Pi.single · 1) U y
     (axialWord (Finset.univ : Finset ι).toList (Abelian.torusOffset y x))
 
 /-- **The axial gauge from the site `y`** (T. Bałaban, CMP 98 (1985), 17, the gauge `V₀ = V^{v₀}`
 of the proof of Proposition 1): the gauge transform of `U` by the frames `baseFrame`, after which
 the transport along every axial word from `y` is `1` (`pathHolonomy_baseAxial`). -/
-noncomputable def baseAxial (U : LatticeLink (ι → ZMod M) ι → unitary A) (y : ι → ZMod M) :
-    LatticeLink (ι → ZMod M) ι → unitary A :=
+noncomputable def baseAxial {G : Type*} [Group G] (U : LatticeLink (ι → ZMod M) ι → G)
+    (y : ι → ZMod M) : LatticeLink (ι → ZMod M) ι → G :=
   gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (baseFrame U y) U
 
 omit [Fintype ι] [LinearOrder ι] [NeZero M] in
@@ -158,7 +158,8 @@ theorem Abelian.torusOffset_self (y : ι → ZMod M) : Abelian.torusOffset y y =
   simp [Abelian.torusOffset, ZMod.valMinAbs_zero]
 
 omit [NeZero M] in
-theorem pathHolonomy_baseAxial (U : LatticeLink (ι → ZMod M) ι → unitary A) (y x : ι → ZMod M) :
+theorem pathHolonomy_baseAxial {G : Type*} [Group G] (U : LatticeLink (ι → ZMod M) ι → G)
+    (y x : ι → ZMod M) :
     pathHolonomy (Pi.single · 1) (baseAxial U y) y
       (axialWord (Finset.univ : Finset ι).toList (Abelian.torusOffset y x)) = 1 := by
   rw [baseAxial, pathHolonomy_gaugeTransform, Abelian.pathEnd_axialWord_torusOffset, baseFrame,
