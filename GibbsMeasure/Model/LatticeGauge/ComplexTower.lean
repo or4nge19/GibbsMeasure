@@ -162,20 +162,24 @@ section Tower
 variable {ι A : Type*} [CStarAlgebra A] [Fintype ι] [LinearOrder ι] {L : ℕ} [NeZero L]
 
 variable (A L) in
-/-- **One step of the tower, scaled**: at spacing `η ≤ 1`, with `‖Z‖ ≤ η a`, `a ≤ a₀`, and every
-plaquette within `η² b`, `b ≤ b₀`, the average is analytic at `Z`, its links are at most
-`L η (a + κ_a η)` and its plaquettes within `(L η)² b e^{κ_b η}` of `1`; `a₀ ≤ 1 / 4` and
+/-- **One step of the tower, scaled**: at spacing `η ≤ 1`, with `‖Z‖ ≤ η a`, `a ≤ a₀`, and the
+plaquettes within `R + 1` of the centre of the block of a coarse site `x` within `η² b` of `1`,
+`b ≤ b₀`, the average is analytic at `Z`, its links at `x` are at most `L η (a + κ_a η)` and its
+plaquettes at `x` within `(L η)² b e^{κ_b η}` of `1`; `a₀ ≤ 1 / 4` and
 `κ_a ≤ a₀ / 2`. From `exists_norm_coarseLogC_le` and
 `exists_norm_plaquetteHolonomy_coarseLogC_sub_one_le` (`tower_link_le`, `tower_plaquette_le`). -/
 theorem exists_towerStep :
     ∃ a₀ > 0, a₀ ≤ 1 / 4 ∧ ∃ b₀ > 0, ∃ κa ≥ 0, κa ≤ a₀ / 2 ∧ ∃ κb ≥ 0,
       ∀ (N : ℕ) [NeZero N] (Z : LatticeLink (ι → ZMod (L * N)) ι → A) (η a b : ℝ),
       2 * (coarsePlaquetteRadius ι L + 1) ≤ L * N → 0 ≤ η → η ≤ 1 → 0 ≤ a → a ≤ a₀ → 0 ≤ b →
-      b ≤ b₀ → (∀ l, ‖Z l‖ ≤ η * a) →
-      (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) (expField Z) p : Aˣ) : A) - 1‖ ≤ η ^ 2 * b) →
-      AnalyticAt ℂ (coarseLogC L N) Z ∧ (∀ c, ‖coarseLogC L N Z c‖ ≤ L * η * (a + κa * η)) ∧
-      ∀ P, ‖((plaquetteHolonomy (Pi.single · 1) (expField (coarseLogC L N Z)) P : Aˣ) : A) - 1‖ ≤
-        (L * η) ^ 2 * (b * Real.exp (κb * η)) := by
+      b ≤ b₀ → (∀ l, ‖Z l‖ ≤ η * a) → ∀ x : ι → ZMod N,
+      (∀ p : LatticePlaquette (ι → ZMod (L * N)) ι,
+        torusDist p.site (torusBlockCenter L N x) ≤ coarsePlaquetteRadius ι L + 1 →
+        ‖((plaquetteHolonomy (Pi.single · 1) (expField Z) p : Aˣ) : A) - 1‖ ≤ η ^ 2 * b) →
+      AnalyticAt ℂ (coarseLogC L N) Z ∧
+      (∀ μ, ‖coarseLogC L N Z ⟨x, μ⟩‖ ≤ L * η * (a + κa * η)) ∧
+      ∀ μ ν (h : μ < ν), ‖((plaquetteHolonomy (Pi.single · 1) (expField (coarseLogC L N Z))
+        ⟨x, μ, ν, h⟩ : Aˣ) : A) - 1‖ ≤ (L * η) ^ 2 * (b * Real.exp (κb * η)) := by
   obtain ⟨ρ₀, hρ₀, δ₀, hδ₀, C, hC, hP⟩ :=
     exists_norm_plaquetteHolonomy_coarseLogC_sub_one_le (ι := ι) A L
   obtain ⟨ρ₁, hρ₁, C', hC', hQ⟩ := exists_norm_coarseLogC_le (ι := ι) A L
@@ -222,7 +226,7 @@ theorem exists_towerStep :
     add_nonneg (mul_nonneg (mul_nonneg zero_le_two hR0) ha₀0.le)
       (div_nonneg (mul_nonneg hC hb₀0.le) (sq_nonneg _))
   refine ⟨a₀, ha₀0, ha₀4, b₀, hb₀0, (CS * b₀ + C' * a₀ ^ 2) / L, hκa, hκa2,
-    2 * R * a₀ + C * b₀ / L ^ 2, hκb, fun N _ Z η a b hN hη0 hη1 ha0 haa hb0 hbb hZ hp ↦ ?_⟩
+    2 * R * a₀ + C * b₀ / L ^ 2, hκb, fun N _ Z η a b hN hη0 hη1 ha0 haa hb0 hbb hZ x hp ↦ ?_⟩
   have hηa : η * a ≤ a := by nlinarith
   have hρ : η * a ≤ ρ₀ := by linarith
   have hρ' : η * a ≤ ρ₁ := by linarith
@@ -232,23 +236,31 @@ theorem exists_towerStep :
   have hZn : ‖Z‖ < Rb := by
     refine lt_of_le_of_lt ((pi_norm_le_iff_of_nonneg (mul_nonneg hη0 ha0)).2 hZ) ?_
     linarith
+  have hKR : (2 * Fintype.card ι * L + 2 * L + 2 : ℝ) ≤ coarsePlaquetteRadius ι L + 1 := by
+    simp only [coarsePlaquetteRadius]
+    push_cast
+    have : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.one_le
+    linarith
   refine ⟨analyticAt_pi_iff.2 fun c ↦ (hball N c).1 Z (mem_ball_zero_iff.2 hZn),
-    fun c ↦ (hQ N Z c (η * a) (η ^ 2 * b) (by positivity) hρ' (by positivity) hZ
-      fun p _ ↦ hp p).trans (tower_link_le hL0 hCS hC' ha0 haa hbb), fun P ↦ ?_⟩
-  obtain ⟨z, μ, ν, hμν⟩ := P
-  exact (hP N Z z μ ν hμν (η * a) (η ^ 2 * b) hN (by positivity) (by positivity) hρ hδ hZ
-    fun p _ ↦ hp p).trans (tower_plaquette_le hL0 hR0 hC hη0 hη1 ha0 haa hb0 hbb)
+    fun μ ↦ (hQ N Z ⟨x, μ⟩ (η * a) (η ^ 2 * b) (by positivity) hρ' (by positivity) hZ
+      fun p hp' ↦ hp p (hp'.trans hKR)).trans (tower_link_le hL0 hCS hC' ha0 haa hbb),
+    fun μ ν hμν ↦ ?_⟩
+  exact (hP N Z x μ ν hμν (η * a) (η ^ 2 * b) hN (by positivity) (by positivity) hρ hδ hZ
+    hp).trans (tower_plaquette_le hL0 hR0 hC hη0 hη1 ha0 haa hb0 hbb)
 
 /-- **The tower from its steps**: the induction on the number of steps behind
 `exists_norm_iterCoarseLogC_le`, for any scaled one-step bound `hstep`. -/
 theorem iterCoarseLogC_le_of_towerStep {a₀ b₀ κa κb : ℝ} (hκa : 0 ≤ κa) (hκb : 0 ≤ κb)
     (hstep : ∀ (N : ℕ) [NeZero N] (Z : LatticeLink (ι → ZMod (L * N)) ι → A) (η a b : ℝ),
       2 * (coarsePlaquetteRadius ι L + 1) ≤ L * N → 0 ≤ η → η ≤ 1 → 0 ≤ a → a ≤ a₀ → 0 ≤ b →
-      b ≤ b₀ → (∀ l, ‖Z l‖ ≤ η * a) →
-      (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) (expField Z) p : Aˣ) : A) - 1‖ ≤ η ^ 2 * b) →
-      AnalyticAt ℂ (coarseLogC L N) Z ∧ (∀ c, ‖coarseLogC L N Z c‖ ≤ L * η * (a + κa * η)) ∧
-      ∀ P, ‖((plaquetteHolonomy (Pi.single · 1) (expField (coarseLogC L N Z)) P : Aˣ) : A) - 1‖ ≤
-        (L * η) ^ 2 * (b * Real.exp (κb * η)))
+      b ≤ b₀ → (∀ l, ‖Z l‖ ≤ η * a) → ∀ x : ι → ZMod N,
+      (∀ p : LatticePlaquette (ι → ZMod (L * N)) ι,
+        torusDist p.site (torusBlockCenter L N x) ≤ coarsePlaquetteRadius ι L + 1 →
+        ‖((plaquetteHolonomy (Pi.single · 1) (expField Z) p : Aˣ) : A) - 1‖ ≤ η ^ 2 * b) →
+      AnalyticAt ℂ (coarseLogC L N) Z ∧
+      (∀ μ, ‖coarseLogC L N Z ⟨x, μ⟩‖ ≤ L * η * (a + κa * η)) ∧
+      ∀ μ ν (h : μ < ν), ‖((plaquetteHolonomy (Pi.single · 1) (expField (coarseLogC L N Z))
+        ⟨x, μ, ν, h⟩ : Aˣ) : A) - 1‖ ≤ (L * η) ^ 2 * (b * Real.exp (κb * η)))
     (N : ℕ) [NeZero N] (hN : 2 * (coarsePlaquetteRadius ι L + 1) ≤ L * N) (k : ℕ) :
     ∀ (Z : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) (η a b : ℝ),
       0 ≤ η → (L : ℝ) ^ k * η ≤ 1 → 0 ≤ a → 0 ≤ b → a + κa * towerSpacingSum L k η ≤ a₀ →
@@ -283,8 +295,17 @@ theorem iterCoarseLogC_le_of_towerStep {a₀ b₀ κa κb : ℝ} (hκa : 0 ≤ �
       refine hN.trans (Nat.mul_le_mul_left L ?_)
       rw [towerSize_eq]
       exact Nat.le_mul_of_pos_left N (pow_pos (NeZero.pos L) k)
-    obtain ⟨han, hlink, hplaq⟩ :=
-      hstep (towerSize L N k) Z η a b hNk hη0 hη1' ha0 haa hb0 hbb hZ hp
+    have hstepx (x : ι → ZMod (towerSize L N k)) :=
+      hstep (towerSize L N k) Z η a b hNk hη0 hη1' ha0 haa hb0 hbb hZ x fun p _ ↦ hp p
+    have han := (hstepx 0).1
+    have hlink (c : LatticeLink (ι → ZMod (towerSize L N k)) ι) :
+        ‖coarseLogC L (towerSize L N k) Z c‖ ≤ L * η * (a + κa * η) :=
+      (hstepx c.site).2.1 c.dir
+    have hplaq (P : LatticePlaquette (ι → ZMod (towerSize L N k)) ι) :
+        ‖((plaquetteHolonomy (Pi.single · 1) (expField (coarseLogC L (towerSize L N k) Z)) P :
+          Aˣ) : A) - 1‖ ≤ (L * η) ^ 2 * (b * Real.exp (κb * η)) := by
+      obtain ⟨x, μ, ν, hμν⟩ := P
+      exact (hstepx x).2.2 μ ν hμν
     have hη1'' : (L : ℝ) ^ k * (L * η) ≤ 1 := by rw [← mul_assoc, ← pow_succ]; exact hη1
     have e₁ : (L : ℝ) ^ k * (L * η) = (L : ℝ) ^ (k + 1) * η := by ring
     have e₂ : a + κa * η + κa * towerSpacingSum L k (L * η) =
