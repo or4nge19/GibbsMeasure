@@ -28,7 +28,8 @@ fine lattice in the units of level `j`).
   continuous (`continuous_current`).
 * **The small-field set** (1.2) `U_k(ε₀)`: `|∂U - 1| < ε₀ η²`, `|J| < ε₀` (`smallFieldSet`);
   gauge invariant (`gaugeTransform_mem_smallFieldSet_iff`), open on a finite lattice
-  (`isOpen_smallFieldSet`), monotone in `ε₀`, inside the small plaquette set.
+  (`isOpen_smallFieldSet`), monotone in `ε₀`, inside the small plaquette set, containing the flat
+  field (`one_mem_smallFieldSet`).
 * **The regularity class of a domain sequence** `𝔘_k({Ω_j}, α₀)` of CMP 99 (1985), 75,
   (1.7)–(1.9), with the current for `D⋆ ∂U` (`domainRegularSet`): plaquettes on `Ω_j` within
   `α₀ L^{-2j}` of `1`, current below `α₀ (L^j η)⁻³`; gauge invariant
@@ -265,6 +266,25 @@ theorem isOpen_smallFieldSet [Finite X] (ε₀ η : ℝ) : IsOpen (smallFieldSet
     exact isOpen_iInter_of_finite fun l ↦
       isOpen_lt (continuous_current proj η l).norm continuous_const
   exact h₁.inter h₂
+
+/-- **The flat field is small**: for `0 < ε₀` and `0 < η` the field `1` lies in the small-field
+set. -/
+theorem one_mem_smallFieldSet (e : ι → X) (proj : A →L[ℂ] A) {ε₀ η : ℝ} (hε₀ : 0 < ε₀)
+    (hη : 0 < η) :
+    (1 : LatticeLink X ι → unitary A) ∈ smallFieldSet e proj ε₀ η := by
+  have h0 : imaginaryPart (1 : A) = 0 := imaginaryPart_eq_zero_iff.2 (IsSelfAdjoint.one A)
+  have hp (x : X) (w : List (ι × Bool)) :
+      pathHolonomy e (1 : LatticeLink X ι → unitary A) x w = 1 := by
+    induction w generalizing x with
+    | nil => rfl
+    | cons s w ih =>
+      rw [pathHolonomy_cons, ih]
+      obtain ⟨μ, _ | _⟩ := s <;> simp [stepTransport]
+  refine ⟨fun q ↦ ?_, fun l ↦ ?_⟩
+  · simp only [plaquetteHolonomy, squareHolonomy, Pi.one_apply, mul_one, inv_one,
+      OneMemClass.coe_one, sub_self, norm_zero]
+    positivity
+  · simp [current, hp, h0, hε₀]
 
 end SmallField
 
