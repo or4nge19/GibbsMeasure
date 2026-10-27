@@ -245,7 +245,7 @@ theorem isPrimitiveKernel_polymerKernel_blockedChamberDirac (hn : 1 ≤ n)
           (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) / r ^ #Z) (ϑ / ℓ₁):= by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
-      (s := s) (B := B) (B₁ := B₁)
+      (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall Z ↦ ?_⟩
@@ -388,7 +388,7 @@ theorem isPrimitiveKernel_weakenedSum_polymerKernel_blockedChamberDirac (hn : 1 
           (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁)) (ϑ / ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
-      (s := s) (B := B) (B₁ := B₁)
+      (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall t ht ↦ ?_⟩
@@ -456,7 +456,7 @@ theorem isPrimitiveKernel_polymerKernelSym_blockedChamberDirac (hn : 1 ≤ n)
           IsPrimitiveKernel (weakenedSum Ssy t) (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁)) (ϑ / ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
     exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb
-      hκ (s := s) (B := B) (B₁ := B₁)
+      hκ (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall ↦ ?_⟩
@@ -541,8 +541,7 @@ theorem isPrimitiveKernel_coarseCovariance (hn : 1 ≤ n)
         ∀ Z, IsPrimitiveKernel (((b' ^ 2 : ℝ) : ℂ) • (Q * Ssy Z * Q'))
           (b' ^ 2 * (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) / r ^ #Z) * Real.exp (ϑ / ℓ₁ * D)) ϑ := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, h⟩ :=
-    exists_blockMajorant_coarseCovariance_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s) (B := B)
-      (B₁ := B₁) (Bc := Bc)
+    exists_blockMajorant_coarseCovariance_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
     hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
     hφ₁ hφL hsmall t ht dY D hd htri π ψ R hπ Su a b' c' hb' hc' hdist ↦ ?_⟩

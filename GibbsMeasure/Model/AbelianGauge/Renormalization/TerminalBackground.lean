@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineGlobalGauge
 public import GibbsMeasure.Mathlib.Analysis.Asymptotics.PolynomialExponential
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.StoppingScale
 
 /-!
 # The physical photon background below the terminal charge ceiling
@@ -24,6 +25,12 @@ The bound is `C J^(d+3) p` (`LatticeGauge.Abelian.exists_physical_lineLandauMini
 polynomial in `v` on the stopping half-line, and the exponential `e^{ε v}` dominates it beyond a
 threshold chosen before `k`, `J`, `A` and `p` (`Real.exists_forall_ge_mul_rpow_mul_exp_neg_le`).
 [TP1] has the sharper `2 C₀ ℓ_*² p_*`; only the polynomial growth is used.
+
+At the stop (`exists_forall_ge_abs_physical_lineLandauMinimizer_le_stop`) neither ceiling is a
+hypothesis: the terminal side `ℓ_* = L^{T+s_*}` satisfies `ℓ_* < L M v_*²`
+(`AbelianGauge.stopSide_bounds`, exponent `r = 2`), the curvature ceiling is `p_* = v_*^p`, and
+below a charge ceiling `v_K ≥ V` the scale condition of the stop holds
+(`AbelianGauge.exists_forall_ge_one_add_three_mul_log_div_pow_lt`) and `v_* ≥ v_K ≥ V`.
 
 ## References
 
@@ -106,5 +113,48 @@ theorem exists_forall_ge_abs_physical_lineLandauMinimizer_le {ε : ℝ} (hε : 0
     rw [h3]
     exact mul_le_mul_of_nonneg_right hexp hE.le
   exact hpoly.trans hkey
+
+variable (ι) in
+/-- **The physical photon background at the stop** ([TP1] proof of Proposition 5.1): for `ε > 0`,
+odd `L > 1`, `M = L^m` and curvature exponent `p`, there is `V > 0` such that for every top log
+charge `v_K ≥ V` and every torus side `h L^T ≤ h M r_K`, at the stopping depth `s_*` with
+`v_* = v̂_{s_*}` and terminal side `ℓ_* = L^{T+s_*}`, every real field `A` of mean zero on
+`(ℤ/ℓ_*)^ι` with `|curl A| ≤ p_* = v_*^p` has a real gauge `λ` with
+`H_k (A - ∇λ) = H_k A - ∇ψ` and `|L^k H_k (A - ∇λ)| ≤ e^{ε v_*}/2` on `(ℤ/L^k ℓ_*)^ι`. -/
+theorem exists_forall_ge_abs_physical_lineLandauMinimizer_le_stop {ε : ℝ} (hε : 0 < ε)
+    (L : ℕ) [NeZero L] (hL : Odd L) (hL1 : 1 < L) (m p : ℕ) :
+    ∃ V > 0, ∀ vK ≥ V, ∀ T : ℕ, AbelianGauge.depthSizeIndex L m 2 T vK 0 ≤ 0 →
+      ∀ (k : ℕ) (A : LatticeLink (ι → ZMod (L ^ (T + AbelianGauge.stopDepth L m 2 T vK))) ι → ℝ),
+      (∀ P, |curl (Pi.single · 1) A P| ≤
+        AbelianGauge.depthLogCharge L vK (AbelianGauge.stopDepth L m 2 T vK) ^ p) →
+      (∀ μ, ∑ z, A ⟨z, μ⟩ = 0) →
+      ∃ (lam : (ι → ZMod (L ^ (T + AbelianGauge.stopDepth L m 2 T vK))) → ℝ)
+        (ψ : (ι → ZMod (torusSize L (L ^ (T + AbelianGauge.stopDepth L m 2 T vK)) k)) → ℝ),
+        lineLandauMinimizer L _ k (A - gradient (Pi.single · 1) lam) =
+          lineLandauMinimizer L _ k A - gradient (Pi.single · 1) ψ ∧
+        ∀ l, |(L : ℝ) ^ k * linkTransport (torusSize_eq k)
+          (lineLandauMinimizer L _ k (A - gradient (Pi.single · 1) lam)) l| ≤
+            1 / 2 * Real.exp (ε * AbelianGauge.depthLogCharge L vK
+              (AbelianGauge.stopDepth L m 2 T vK)) := by
+  have hL0 : (0 : ℝ) < L := by exact_mod_cast zero_lt_one.trans hL1
+  obtain ⟨V₁, hV₁, hbg⟩ := exists_forall_ge_abs_physical_lineLandauMinimizer_le ι hε L hL
+    ((L : ℝ) ^ m) (by positivity) 1 p zero_le_one
+  obtain ⟨V₂, hV₂, hscale⟩ := AbelianGauge.exists_forall_ge_one_add_three_mul_log_div_pow_lt hL1 2
+  refine ⟨max V₁ (max V₂ 1), by positivity, fun vK hvK T hT k A hcurl hA ↦ ?_⟩
+  have hvK₁ : V₁ ≤ vK := (le_max_left _ _).trans hvK
+  have hvK₂ : V₂ ≤ vK := ((le_max_left _ _).trans (le_max_right _ _)).trans hvK
+  have hvK1 : 1 ≤ vK := ((le_max_right _ _).trans (le_max_right _ _)).trans hvK
+  have hscale' : ∀ v ≥ vK, (1 + 3 * Real.log L / (2 * v)) ^ 2 < L :=
+    fun v hv ↦ hscale v (hvK₂.trans hv)
+  have hv : vK ≤ AbelianGauge.depthLogCharge L vK (AbelianGauge.stopDepth L m 2 T vK) :=
+    AbelianGauge.le_depthLogCharge hL1.le _
+  have hside := (AbelianGauge.stopSide_bounds hL1 hvK1 hscale' hT).2
+  have hJ : ((L ^ (T + AbelianGauge.stopDepth L m 2 T vK) : ℕ) : ℝ) ≤
+      L * (L : ℝ) ^ m * AbelianGauge.depthLogCharge L vK (AbelianGauge.stopDepth L m 2 T vK) ^ 2 :=
+    by rw [Nat.cast_pow]; exact hside.le
+  have hv0 : 0 < AbelianGauge.depthLogCharge L vK (AbelianGauge.stopDepth L m 2 T vK) :=
+    zero_lt_one.trans_le (hvK1.trans hv)
+  exact hbg _ (hvK₁.trans hv) k _ hJ A _ (by positivity)
+    (by rw [one_mul, Real.rpow_natCast]) hcurl hA
 
 end LatticeGauge.Abelian
