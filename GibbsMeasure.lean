@@ -1576,3 +1576,4 @@ public import GibbsMeasure.Model.LatticeGauge.BlockCoercive
 public import GibbsMeasure.Model.LatticeGauge.ComplexTowerLocal
 public import GibbsMeasure.Model.LatticeGauge.LargeField.LevelDomain
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleOneForm
+public import GibbsMeasure.Model.AbelianGauge.SlabPressure
