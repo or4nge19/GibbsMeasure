@@ -10,6 +10,7 @@ public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import GibbsMeasure.Mathlib.Topology.Algebra.Star.SpecialUnitary
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
 # Haar measure on `SU(n)` in exponential coordinates
@@ -31,7 +32,8 @@ projection `Matrix.tracelessPart n : X ↦ X - (tr X / n) 1` back, a left invers
   (`Matrix.specialUnitaryGroup.expTracelessPart_of_coe_eq_mul_mul_star`).
 * Conversely, the argument of a special unitary matrix near `1` is traceless
   (`Matrix.exists_trace_argSelfAdjoint_eq_zero`): `exp (i tr (arg U)) = det U = 1`, and for small
-  `arg U` the trace `i tr (arg U)` lies in the strip `|im| < π`, where `exp` is injective.
+  `arg U` the trace `i tr (arg U)` lies in the strip `|im| < π`, where `exp` is injective;
+  quantitatively, within `2 / n` of `1` (`Matrix.trace_argSelfAdjoint_eq_zero_of_norm_sub_one_lt`).
 * Hence `Matrix.specialUnitaryGroup.toUnitary : SU(n) →* U(n)`, a topological embedding, with the
   Lie algebra `tracelessSelfAdjoint n` satisfies the hypotheses of
   `GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.UnitarySubgroup`, and
@@ -173,6 +175,56 @@ theorem exists_trace_argSelfAdjoint_eq_zero : ∃ r > 0, ∀ u : unitary (Matrix
       rw [dist_zero_right, norm_smul, norm_I, one_mul]
       exact hX)
     simpa using this
+  have hexp : NormedSpace.exp (I • (X : Matrix n n ℂ)) = u := by
+    have := congrArg Subtype.val (expUnitary_argSelfAdjoint h2)
+    rwa [selfAdjoint.expUnitary_coe] at this
+  have hdet : Complex.exp (I • (X : Matrix n n ℂ)).trace = Complex.exp 0 := by
+    have h := (mem_specialUnitaryGroup_iff.1 hu).2
+    rw [← hexp, det_exp, ← Complex.exp_eq_exp_ℂ] at h
+    rw [h, Complex.exp_zero]
+  have him : |((I • (X : Matrix n n ℂ)).trace).im| < π :=
+    (Complex.abs_im_le_norm _).trans_lt hsmall
+  have h0 : (I • (X : Matrix n n ℂ)).trace = 0 :=
+    Complex.exp_inj_of_neg_pi_lt_of_le_pi (by linarith [(abs_lt.1 him).1])
+      ((le_abs_self _).trans him.le) (by simpa using Real.pi_pos) (by simpa using Real.pi_pos.le)
+      hdet
+  rw [trace_smul, smul_eq_mul] at h0
+  exact (mul_eq_zero.1 h0).resolve_left I_ne_zero
+
+/-- **The argument of a special unitary matrix within `2 / n` of `1` is traceless** (the
+quantitative form of `exists_trace_argSelfAdjoint_eq_zero`): `‖arg U‖ ≤ π / 2 ‖U - 1‖ < π / n`,
+so `|tr (arg U)| ≤ n ‖arg U‖ < π`, while `exp (i tr (arg U)) = det U = 1`. -/
+theorem trace_argSelfAdjoint_eq_zero_of_norm_sub_one_lt {u : unitary (Matrix n n ℂ)}
+    (hu : (u : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ)
+    (hu1 : ‖(u : Matrix n n ℂ) - 1‖ < 2 / Fintype.card n) :
+    (Unitary.argSelfAdjoint u : Matrix n n ℂ).trace = 0 := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [Matrix.trace]
+  have hc : (0 : ℝ) < Fintype.card n := by exact_mod_cast Fintype.card_pos
+  have hc1 : (1 : ℝ) ≤ Fintype.card n := by exact_mod_cast Fintype.card_pos
+  have h2 : ‖(u : Matrix n n ℂ) - 1‖ < 2 :=
+    hu1.trans_le (div_le_self zero_le_two hc1)
+  set X := Unitary.argSelfAdjoint u
+  have hX : ‖(X : Matrix n n ℂ)‖ < Real.pi / Fintype.card n := by
+    have h := Unitary.norm_argSelfAdjoint_le_mul_norm_sub_one u
+    calc ‖(X : Matrix n n ℂ)‖ = ‖X‖ := rfl
+      _ ≤ Real.pi / 2 * ‖(u : Matrix n n ℂ) - 1‖ := h
+      _ < Real.pi / 2 * (2 / Fintype.card n) := by gcongr
+      _ = Real.pi / Fintype.card n := by field_simp
+  have htr : ‖(X : Matrix n n ℂ).trace‖ < Real.pi := by
+    have h : ‖(X : Matrix n n ℂ).trace‖ ≤ Fintype.card n * ‖(X : Matrix n n ℂ)‖ := by
+      rw [Matrix.trace]
+      refine (norm_sum_le _ _).trans ?_
+      calc ∑ i, ‖Matrix.diag (X : Matrix n n ℂ) i‖ ≤ ∑ _i : n, ‖(X : Matrix n n ℂ)‖ :=
+            Finset.sum_le_sum fun i _ ↦ Matrix.norm_apply_le_l2_opNorm _ i i
+        _ = Fintype.card n * ‖(X : Matrix n n ℂ)‖ := by
+            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    calc ‖(X : Matrix n n ℂ).trace‖ ≤ Fintype.card n * ‖(X : Matrix n n ℂ)‖ := h
+      _ < Fintype.card n * (Real.pi / Fintype.card n) := by gcongr
+      _ = Real.pi := by field_simp
+  have hsmall : ‖(I • (X : Matrix n n ℂ)).trace‖ < π := by
+    rw [trace_smul, smul_eq_mul, norm_mul, norm_I, one_mul]
+    exact htr
   have hexp : NormedSpace.exp (I • (X : Matrix n n ℂ)) = u := by
     have := congrArg Subtype.val (expUnitary_argSelfAdjoint h2)
     rwa [selfAdjoint.expUnitary_coe] at this

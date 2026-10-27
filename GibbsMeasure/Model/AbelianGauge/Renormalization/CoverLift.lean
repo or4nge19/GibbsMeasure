@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverShell
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.PolymerGeometry
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.InfiniteCluster
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCoarse
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusLift
 
 /-!
 # Common lifts on a comparison neighbourhood
@@ -85,15 +86,6 @@ theorem latticeProj_add (n : ℕ) (x y : ι → ℤ) :
   funext μ
   simp [latticeProj]
 
-/-- Two lattice points with the same reduction and coordinates closer than the side are equal. -/
-theorem eq_of_latticeProj_eq {n : ℕ} {x y : ι → ℤ} (h : latticeProj n x = latticeProj n y)
-    (hlt : ∀ μ, |x μ - y μ| < n) : x = y := by
-  funext μ
-  have hcast : (y μ : ZMod n) = x μ := (congrFun h μ).symm
-  have hdvd := (ZMod.intCast_eq_intCast_iff_dvd_sub (y μ) (x μ) n).1 hcast
-  have := Int.eq_zero_of_abs_lt_dvd hdvd (hlt μ)
-  omega
-
 /-- **The representative lemma** ([CV1, eq:rgcov-lift-separation]): if the coordinate spans of
 `S` leave a margin `r` below the side, a lattice point within `r` of a point of `S` whose
 reduction lies in the reduction of `S` belongs to `S`. -/
@@ -101,7 +93,7 @@ theorem mem_of_latticeProj_mem {n : ℕ} {S : Set (ι → ℤ)} {r : ℤ}
     (hspan : ∀ x ∈ S, ∀ y ∈ S, ∀ μ, |x μ - y μ| + r < n) {x z : ι → ℤ} (hx : x ∈ S)
     (hz : ∀ μ, |z μ - x μ| ≤ r) (hzS : latticeProj n z ∈ latticeProj n '' S) : z ∈ S := by
   obtain ⟨s, hs, hsz⟩ := hzS
-  have hzs : z = s := eq_of_latticeProj_eq hsz.symm fun μ ↦ by
+  have hzs : z = s := EuclideanSpace.eq_of_intCast_eq_of_abs_sub_lt hsz.symm fun μ ↦ by
     have h1 := hz μ
     have h2 := hspan x hx s hs μ
     calc |z μ - s μ| = |(z μ - x μ) + (x μ - s μ)| := by ring_nf
@@ -140,7 +132,7 @@ theorem eq_of_latticeProj_eq_of_mem_comparisonNeighborhood {ℓ dU M : ℕ} {a b
     (hadm : IsAdmissibleComparisonBox ℓ dU M a b) (hx : x ∈ comparisonNeighborhood a b dU M)
     (hy : y ∈ comparisonNeighborhood a b dU M) (h : latticeProj ℓ x = latticeProj ℓ y) :
     x = y :=
-  eq_of_latticeProj_eq h fun μ ↦ by
+  EuclideanSpace.eq_of_intCast_eq_of_abs_sub_lt h fun μ ↦ by
     have := abs_sub_add_lt_of_mem_comparisonNeighborhood hadm hx hy μ
     have : (0 : ℤ) ≤ 2 * dU * M := by positivity
     linarith
@@ -403,7 +395,7 @@ theorem reblockLift_latticeProj [Finite ι] (hspan : ∀ y ∈ Yc, ∀ y' ∈ Yc
     rw [torusCoarse_latticeProj]
     exact mem_image_of_mem _ hz
   obtain ⟨h1, h2⟩ := reblockLift_spec hx
-  exact eq_of_latticeProj_eq h2 fun μ ↦ by
+  exact EuclideanSpace.eq_of_intCast_eq_of_abs_sub_lt h2 fun μ ↦ by
     have := abs_sub_add_one_lt_of_latticeCoarse_mem hspan h1 hz μ
     have h0 := abs_nonneg (reblockLift L N' Yc (latticeProj (L * N') z) μ - z μ)
     omega
@@ -436,8 +428,10 @@ theorem reblockLift_adj (hspan : ∀ y ∈ Yc, ∀ y' ∈ Yc, ∀ μ, |y μ - y'
   have hne : z ≠ z' := fun hzz ↦ h.ne (by rw [← hpz, ← hpz', hzz])
   rw [SimpleGraph.cubeWallGraph_adj_iff] at h ⊢
   obtain ⟨-, μ, hμ | hμ⟩ := h
-  · refine ⟨hne, μ, Or.inl (eq_of_latticeProj_eq (n := L * N') ?_ fun ν ↦ ?_)⟩
-    · rw [latticeProj_add, latticeProj_single, hpz, hpz', hμ]
+  · refine ⟨hne, μ, Or.inl (EuclideanSpace.eq_of_intCast_eq_of_abs_sub_lt (N := L * N') ?_
+      fun ν ↦ ?_)⟩
+    · change latticeProj _ _ = latticeProj _ _
+      rw [latticeProj_add, latticeProj_single, hpz, hpz', hμ]
     · have h1 := abs_sub_add_one_lt_of_latticeCoarse_mem hspan hz hz' ν
       by_cases hν : ν = μ
       · subst hν
@@ -446,8 +440,10 @@ theorem reblockLift_adj (hspan : ∀ y ∈ Yc, ∀ y' ∈ Yc, ∀ μ, |y μ - y'
         constructor <;> cases abs_cases (z ν - z' ν) <;> omega
       · simp only [Pi.add_apply, Pi.single_eq_of_ne hν, add_zero]
         omega
-  · refine ⟨hne, μ, Or.inr (eq_of_latticeProj_eq (n := L * N') ?_ fun ν ↦ ?_)⟩
-    · rw [latticeProj_add, latticeProj_single, hpz, hpz', hμ]
+  · refine ⟨hne, μ, Or.inr (EuclideanSpace.eq_of_intCast_eq_of_abs_sub_lt (N := L * N') ?_
+      fun ν ↦ ?_)⟩
+    · change latticeProj _ _ = latticeProj _ _
+      rw [latticeProj_add, latticeProj_single, hpz, hpz', hμ]
     · have h1 := abs_sub_add_one_lt_of_latticeCoarse_mem hspan hz hz' ν
       by_cases hν : ν = μ
       · subst hν
@@ -487,8 +483,9 @@ noncomputable def reblockingEquiv (hspan : ∀ y ∈ Yc, ∀ y' ∈ Yc, ∀ μ, 
         obtain ⟨x, hx, hxy⟩ := mem_image.1 hpy
         obtain ⟨h1, h2⟩ := reblockLift_spec (hX x hx)
         refine mem_image.2 ⟨reblockLift L N' Yc x, mem_image_of_mem _ hx, ?_⟩
-        refine eq_of_latticeProj_eq (n := N') ?_ fun μ ↦ ?_
-        · rw [← torusCoarse_latticeProj, h2, hxy]
+        refine EuclideanSpace.eq_of_intCast_eq_of_abs_sub_lt (N := N') ?_ fun μ ↦ ?_
+        · change latticeProj _ _ = latticeProj _ _
+          rw [← torusCoarse_latticeProj, h2, hxy]
         · have := hspan _ h1 _ hy μ
           have h0 := abs_nonneg (latticeCoarse L (reblockLift L N' Yc x) μ - y μ)
           omega

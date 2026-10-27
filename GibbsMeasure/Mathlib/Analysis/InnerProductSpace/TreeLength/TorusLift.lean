@@ -30,7 +30,9 @@ Write `π : ℤ^ι → (ℤ/N)^ι`, `π(n)ᵢ = nᵢ mod N`, for the covering ma
   `card_image_intCast_of_treeLength_add_one_lt` (`d(Z) + 1 < N`);
 * **walls** `intCast_eq_or_adj_of_adj` (a wall of `ℤ^ι` reduces to a wall or a point, for every
   `N`) and `cubeWallGraph_adj_intCast_iff` (a wall between reductions lifts, when
-  `|yᵢ - zᵢ| + 1 < N`); hence **connectedness** `connected_induce_image_intCast` (every `N`) and
+  `|yᵢ - zᵢ| + 1 < N`), `cubeWallGraph_adj_intCast_iff_of_two_mul_abs_sub_le` (when
+  `2 |yᵢ - zᵢ| ≤ N`, `N ≥ 2`, including `N = 2` where `±eₗ` coincide); hence
+  **connectedness** `connected_induce_image_intCast` (every `N`) and
   `connected_induce_image_intCast_iff`,
   `connected_induce_image_intCast_iff_of_treeLength_add_two_lt` (`d(Z) + 2 < N`);
 * **the bijection** `torusCoveringEquiv`: for `L : ℝ≥0∞` with `2 (L + 1) < N` and `q ∈ ℤ^ι`, the
@@ -63,10 +65,9 @@ consumed with `Function.invFunOn`, `Set.InjOn.leftInvOn_invFunOn`, `Finset.exist
 `exists_lift_adj`, `intCast_single_one`, `image_image_add_of_intCast_eq_zero`,
 `torusTreeLength_eq_of_two_mul_le`), `TreeLength.lean` (`ofReal_abs_sub_le_treeLength_add_one`,
 `treeLength_image_add`), `InfiniteCluster.lean` (`Connected.induce_image_of_forall_adj`).
-`ClusterExpansion/UnitCube/InfiniteVolume.lean` has `injOn_intCast_of_two_mul_abs_sub_le` and
-`addCayley_adj_intCast_iff` under the spread bound `2 |yᵢ - zᵢ| ≤ N`, `2 ≤ N`; for `N ≥ 3` they are
-the cases of `injOn_intCast_of_abs_sub_lt` and `cubeWallGraph_adj_intCast_iff` here (that file
-sits above the cluster expansion, so it is not imported). `Model/LatticeGauge/TorusFamily.lean`
+`ClusterExpansion/UnitCube/InfiniteVolume.lean` consumes `injOn_intCast_of_abs_sub_lt` and
+`cubeWallGraph_adj_intCast_iff_of_two_mul_abs_sub_le` under its spread bound `2 |yᵢ - zᵢ| ≤ N`,
+`2 ≤ N` (its former copies were collapsed here). `Model/LatticeGauge/TorusFamily.lean`
 (`torusProj`, `eq_zero_of_torusProj_eq_zero`) and `Model/AbelianGauge/Renormalization/OddCover.lean`
 (`existsUnique_lift_of_injOn`) are model layers. No attainment of `torusTreeLength`, no uniqueness
 of lifts through a point and no transfer of wall-connectedness was found.
@@ -168,6 +169,65 @@ theorem cubeWallGraph_adj_intCast_iff {y z : ι → ℤ} (hyz : ∀ i, |y i - z 
   ⟨fun h => cubeWallGraph_adj_of_adj_intCast h hyz, fun h =>
     (intCast_eq_or_adj_of_adj h).resolve_left fun he =>
       h.ne (eq_of_intCast_eq_of_abs_sub_lt he fun i => by linarith [hyz i])⟩
+
+/-- **A torus step between reductions at spread at most `N / 2` is a step of `ℤ^ι`** (`N ≥ 2`;
+for `N = 2` the step `+eₗ` of the torus may lift to `-eₗ`): if `π(y) + eₗ = π(z)` and
+`2 |yᵢ - zᵢ| ≤ N`, then `y` and `z` share a wall. -/
+theorem cubeWallGraph_adj_of_intCast_add_single_eq (hN : 2 ≤ N) {y z : ι → ℤ}
+    (hyz : ∀ i, 2 * |y i - z i| ≤ N) {l : ι}
+    (hl : (fun i => (y i : ZMod N)) + Pi.single l 1 = fun i => (z i : ZMod N)) :
+    (cubeWallGraph ι ℤ).Adj y z := by
+  have hb : ∀ i, -(N : ℤ) ≤ 2 * (z i - y i) ∧ 2 * (z i - y i) ≤ N := fun i =>
+    abs_le.1 (by rw [abs_mul, abs_two, abs_sub_comm]; exact hyz i)
+  have hoff : ∀ i, i ≠ l → z i = y i := by
+    intro i hi
+    have h1 := congrFun hl i
+    simp only [Pi.add_apply, Pi.single_eq_of_ne hi, add_zero] at h1
+    have hdvd : (N : ℤ) ∣ z i - y i := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 h1
+    have hbi := hb i
+    have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 ⟨by omega, by omega⟩)
+    omega
+  have hzl : z l = y l + 1 ∨ z l = y l - 1 := by
+    have h1 := congrFun hl l
+    simp only [Pi.add_apply, Pi.single_eq_same] at h1
+    have h2 : ((y l + 1 : ℤ) : ZMod N) = ((z l : ℤ) : ZMod N) := by
+      push_cast
+      exact h1
+    have hdvd : (N : ℤ) ∣ z l - (y l + 1) := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 h2
+    have hbl := hb l
+    by_cases hu : -(N : ℤ) < z l - (y l + 1) ∧ z l - (y l + 1) < N
+    · have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 hu)
+      omega
+    · omega
+  refine cubeWallGraph_adj_iff.2 ⟨fun h => ?_, l, ?_⟩
+  · have := congrFun h l
+    omega
+  rcases hzl with hzl | hzl
+  · refine Or.inl (funext fun i => ?_)
+    by_cases hi : i = l
+    · subst hi
+      simp only [Pi.add_apply, Pi.single_eq_same]
+      omega
+    · simp only [Pi.add_apply, Pi.single_eq_of_ne hi, add_zero, hoff i hi]
+  · refine Or.inr (funext fun i => ?_)
+    by_cases hi : i = l
+    · subst hi
+      simp only [Pi.add_apply, Pi.single_eq_same]
+      omega
+    · simp only [Pi.add_apply, Pi.single_eq_of_ne hi, add_zero, hoff i hi]
+
+/-- **Reduction mod `N` is an isomorphism of wall graphs at spread at most `N / 2`**, `N ≥ 2`: if
+`2 |yᵢ - zᵢ| ≤ N` in every coordinate, `π(y) ~ π(z)` iff `y ~ z`. -/
+theorem cubeWallGraph_adj_intCast_iff_of_two_mul_abs_sub_le (hN : 2 ≤ N) {y z : ι → ℤ}
+    (hyz : ∀ i, 2 * |y i - z i| ≤ N) :
+    (cubeWallGraph ι (ZMod N)).Adj (fun i => (y i : ZMod N)) (fun i => (z i : ZMod N)) ↔
+      (cubeWallGraph ι ℤ).Adj y z := by
+  refine ⟨fun h => ?_, fun h => (intCast_eq_or_adj_of_adj h).resolve_left fun he =>
+    h.ne (eq_of_intCast_eq_of_abs_sub_lt he fun i => by linarith [hyz i, abs_nonneg (y i - z i)])⟩
+  obtain ⟨-, l, hl | hl⟩ := cubeWallGraph_adj_iff.1 h
+  · exact cubeWallGraph_adj_of_intCast_add_single_eq hN hyz hl
+  · exact (cubeWallGraph_adj_of_intCast_add_single_eq hN
+      (fun i => by rw [abs_sub_comm]; exact hyz i) hl.symm).symm
 
 end Reduction
 
