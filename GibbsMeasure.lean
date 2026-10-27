@@ -1474,3 +1474,10 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.CriticalSelection
 public import GibbsMeasure.Mathlib.Analysis.Fourier.SampledDecay
 public import GibbsMeasure.Mathlib.Analysis.PSeries.LatticeScaled
 public import GibbsMeasure.Model.AbelianGauge.ProbeTransform
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ExtendByZero
+public import GibbsMeasure.Model.AbelianGauge.BoxLayer
+public import GibbsMeasure.Model.AbelianGauge.BoxOuter
+public import GibbsMeasure.Model.AbelianGauge.BoxPlane
+public import GibbsMeasure.Model.AbelianGauge.BoxPlaneStep
+public import GibbsMeasure.Model.AbelianGauge.BoxPush
+public import GibbsMeasure.Model.AbelianGauge.BoxReduction
