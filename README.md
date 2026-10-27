@@ -3,6 +3,20 @@
 [![.github/workflows/push.yml](https://github.com/or4nge19/GibbsMeasure/actions/workflows/push.yml/badge.svg)](https://github.com/or4nge19/GibbsMeasure/actions/workflows/push.yml)
 [![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-ready--to--code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/or4nge19/GibbsMeasure)
 
+## The `carrier` branch
+
+This branch is the host of [lgt](https://github.com/or4nge19/lgt)'s Euclidean QFT work. On top of
+the Gibbs-measure library it contains:
+- lattice gauge theory on tori: the Wilson measure, reflection positivity and chessboard bounds,
+  volume transfer;
+- Bałaban's renormalization group for SU(N): averaging, background fields, multiscale propagators,
+  the small- and large-field steps;
+- the QED₃ chamber construction: chamber Dirac operators, Gaussian domination, the RG of the QED₃
+  manuscripts.
+
+Lean `v4.34.1`, `module` throughout. No `sorry` and no project axiom. Author of this branch's
+additions: Matteo Cipollina.
+
 The purpose of this repository is to *digitise* some mathematical definitions, theorem statements
 and theorem proofs. Digitisation, or formalisation, is a process where the source material,
 typically a mathematical textbook or a pdf file or website or video, is transformed into definitions
