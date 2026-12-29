@@ -782,7 +782,7 @@ theorem rightDirDeriv_pressure_neg_selfPotential (lam : Measure E) [IsProbabilit
   have hslope : Tendsto (fun t : ℝ ↦ ProbabilityTheory.cgf f lam t / t) (𝓝[>] (0 : ℝ))
       (𝓝 (∫ x, f x ∂lam)) := by
     have h := (hasDerivAt_iff_tendsto_slope.1 hderiv).mono_left
-      (nhdsWithin_mono 0 (fun x hx ↦ ne_of_gt hx))
+      (nhdsWithin_mono 0 (show Set.Ioi (0 : ℝ) ⊆ {0}ᶜ from fun _ hx ↦ ne_of_gt hx))
     refine h.congr fun t ↦ ?_
     rw [slope_def_field, hcgf0]
     simp [div_eq_inv_mul]

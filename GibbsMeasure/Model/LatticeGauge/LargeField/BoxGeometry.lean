@@ -32,7 +32,8 @@ of sites; their instantiation needs the physical regions `Λ`, `Ω′_k` of CMP 
   block centre of a link of `T` lies in a set `G` and `ρ ≤ (M - 2) (L - 1)`, the read cone lies in
   `G`. The numerical condition alone does not suffice (RS11 §4, the empty guard).
 * **The links of a plaquette are retained** (`corePlaquetteLinks_mem_retainedBonds` in generic
-  form, `mem_retainedBonds_of_mem_links`): if two diagonal corners of a plaquette of level `i`
+  form, `mem_retainedBonds_of_mem_links`): if no corner lies inside `Ω_{k-i+1}` and two diagonal
+  corners of a plaquette of level `i`
   lie in `Λ_{k-i}` (`levelSites`), its four links are retained bonds (CMP 99 (1.12)–(1.13)).
 -/
 
@@ -138,23 +139,31 @@ section Retained
 
 variable {L N k : ℕ} [NeZero L] [NeZero N]
 
-/-- **The links of a plaquette with two diagonal corners in `Λ_{k-i}` are retained** (the generic
-form of `corePlaquetteLinks_mem_retainedBonds`): every link of the plaquette has its source at the
-base or its target at the opposite corner. -/
+/-- **The links of a plaquette with two diagonal corners in `Λ_{k-i}` and no corner inside
+`Ω_{k-i+1}` are retained** (the generic form of `corePlaquetteLinks_mem_retainedBonds`): every link
+of the plaquette has its source at the base or its target at the opposite corner, and its end
+points are corners. -/
 theorem mem_retainedBonds_of_mem_links {Ω : ℕ → Finset (ι → ZMod (towerSize L N k))}
     {i : Fin (k + 1)} {p : LatticePlaquette (ι → ZMod (towerSize L N i)) ι}
     (h₀ : p.site ∈ levelSites L N k Ω i)
     (h₁ : p.site + Pi.single p.dir1 1 + Pi.single p.dir2 1 ∈ levelSites L N k Ω i)
+    (hin : ∀ q, (q = p.site ∨ q = p.site + Pi.single p.dir1 1 ∨ q = p.site + Pi.single p.dir2 1 ∨
+      q = p.site + Pi.single p.dir1 1 + Pi.single p.dir2 1) → q ∉ levelInnerSites L N k Ω i)
     {b : LatticeLink (ι → ZMod (towerSize L N i)) ι} (hb : b ∈ p.links (Pi.single · 1)) :
     b ∈ retainedBonds L N k Ω i := by
   rw [mem_retainedBonds]
   rcases LatticePlaquette.mem_links.1 hb with rfl | rfl | rfl | rfl
-  · exact Or.inl h₀
-  · exact Or.inr h₁
-  · right
+  · refine ⟨Or.inl h₀, hin _ (Or.inl rfl), hin _ (Or.inr (Or.inl ?_))⟩
     simp only [LatticeLink.target_mk]
-    rwa [add_right_comm]
-  · exact Or.inl h₀
+  · refine ⟨Or.inr h₁, hin _ (Or.inr (Or.inl rfl)), hin _ (Or.inr (Or.inr (Or.inr ?_)))⟩
+    simp only [LatticeLink.target_mk]
+  · refine ⟨Or.inr ?_, hin _ (Or.inr (Or.inr (Or.inl rfl))), hin _ (Or.inr (Or.inr (Or.inr ?_)))⟩
+    · simp only [LatticeLink.target_mk]
+      rwa [add_right_comm]
+    · simp only [LatticeLink.target_mk]
+      rw [add_right_comm]
+  · refine ⟨Or.inl h₀, hin _ (Or.inl rfl), hin _ (Or.inr (Or.inr (Or.inl ?_)))⟩
+    simp only [LatticeLink.target_mk]
 
 end Retained
 

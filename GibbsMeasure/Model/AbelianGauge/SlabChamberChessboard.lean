@@ -241,9 +241,12 @@ theorem thickCubicEmb_mem_supportSpan (J : Fin (2 * N + 2)) {U : Set (∀ i, ZMo
       by_contra h'
       rcases hjk with hjk | hjk <;> exact hjk (by rw [slabTwist, diagonal_apply_ne _ h'])
     rwa [hkj]
-  refine relabel_mem_supportSpan _ (fun c hc ↦ hc) ?_
-  refine relabel_mem_supportSpan _ (fun c hc ↦ hc) ?_
-  exact blockEmb_mem_supportSpan J (fun c hc ↦ hc) hv
+  refine relabel_mem_supportSpan _ (A := (slabBlockEquiv 1 s e) ⁻¹'
+    {c | (sliceIsometry m μ).toFun c.1.1 ∈ U}) (fun _ hc ↦ hc) ?_
+  refine relabel_mem_supportSpan _ (A := (thickEquiv (SlabIndex s n (SliceSpace m μ))
+    (two_mul_add_eq_of_eq hk)) ⁻¹' ((slabBlockEquiv 1 s e) ⁻¹' {c | (sliceIsometry m μ).toFun c.1.1 ∈ U}))
+    (fun _ hc ↦ hc) ?_
+  exact blockEmb_mem_supportSpan J (by exact fun _ hc ↦ hc) hv
 
 /-- **The coordinates in the thick slabs carry the sites of the chambers**: `thickCubicFrame`
 carries the span of the chamber generators at the sites of `U` into the span of the labels with

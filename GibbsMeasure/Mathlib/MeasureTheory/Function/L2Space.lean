@@ -93,7 +93,7 @@ theorem PosSemidef.integral_prod {Y : Type*} [MeasurableSpace Y] {ν : Measure Y
     convert (hM.submatrix fun q : s × t ↦ ((q.1 : V), (q.2 : Y))).conjTranspose_mul_mul_same B
       using 1
     ext a b
-    simp only [K, B, submatrix_apply, of_apply, mul_apply, conjTranspose_apply,
+    simp only [K, B, submatrix_apply, of_apply, Matrix.mul_apply, conjTranspose_apply,
       Fintype.sum_prod_type, apply_ite star, star_zero, ite_mul, zero_mul, mul_ite, mul_zero]
     simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_mul]
     rw [Finset.sum_comm]

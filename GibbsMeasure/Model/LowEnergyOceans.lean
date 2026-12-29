@@ -191,7 +191,7 @@ variable (E) in
 /-- **Georgii (18.7)** for `d = 2`, where the plane `P` of (18.5) is the whole lattice:
 `ξ⁰_P(G, ω)` is the union of the infinite clusters of `V(G, ω)` when that union is an ocean, and
 `∅` otherwise. -/
-def latticeOceanPart (G : Set ((Fin 2 → Fin 2) → E)) (ω : (Fin 2 → ℤ) → E) : Set Peierls.Site :=
+noncomputable def latticeOceanPart (G : Set ((Fin 2 → Fin 2) → E)) (ω : (Fin 2 → ℤ) → E) : Set Peierls.Site :=
   SimpleGraph.oceanPart (latticeGraph 2) (starLatticeGraph 2) Set.univ (latticePattern E G ω)
 
 /-- **Georgii, the display after (18.7)**: `ξ⁰_P(G, ω) ≠ ∅` exactly when `V(G, ω)` contains an
@@ -860,8 +860,8 @@ lemma measurableSet_crossEvent (hG : MeasurableSet G') (hGsym : IsRSymmetric E G
     · intro h s₁ s₂ hs₁ hs₂
       exact h s₁ hs₁ s₂ hs₂
   rw [hrw]
-  refine MeasurableSet.biInter (Set.Finite.countable (Set.toFinite _)) fun s₁ _ ↦ ?_
-  exact MeasurableSet.biInter (Set.Finite.countable (Set.toFinite _)) fun s₂ _ ↦
+  refine MeasurableSet.biInter (by simpa only [Set.setOf_mem_eq] using (Set.countable_singleton (-1 : ℤ)).insert 1) fun s₁ _ ↦ ?_
+  exact MeasurableSet.biInter (by simpa only [Set.setOf_mem_eq] using (Set.countable_singleton (-1 : ℤ)).insert 1) fun s₂ _ ↦
     measurableSet_setOf_mem_infiniteClusters hG hGsym _ _
 
 end CrossEvent
@@ -1218,8 +1218,8 @@ theorem ae_mem_latticeOceanPart_of_cubeMeasure_compl_eq_zero (hG : MeasurableSet
     have hpre : (shift E i).toFun ⁻¹' {ω : (Fin 2 → ℤ) → E | i ∉ latticePattern E G' ω}
         = {ω : (Fin 2 → ℤ) → E | (0 : Fin 2 → ℤ) ∉ latticePattern E G' ω} := by
       ext ω
-      rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-        mem_latticePattern_shift_iff hGsym, sub_self]
+      change i ∉ latticePattern E G' ((shift E i).toFun ω) ↔ 0 ∉ latticePattern E G' ω
+      rw [mem_latticePattern_shift_iff hGsym, sub_self]
     have hmp := (hshift i).measure_preimage (hmeas i).nullMeasurableSet
     rw [hpre, h0] at hmp
     exact hmp.symm

@@ -105,7 +105,7 @@ theorem weightedColNorm_diagonal_le {μ : ℝ} (hμ : 0 < μ) (α : ℝ) :
   rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [diagonal_apply_ne _ hij]) (by simp),
     Real.le_toNNReal_iff_coe_le (inv_pos.2 hμ).le]
   simp only [NNReal.coe_mul, coe_expWeight, dist_self, CharP.cast_eq_zero, mul_zero,
-    Real.exp_zero, one_mul, coe_nnnorm, diagonal_apply_eq]
+    Real.exp_zero, one_mul, coe_nnNorm, diagonal_apply_eq]
   rw [Real.norm_of_nonneg (by positivity)]
   exact inv_anti₀ hμ (le_add_of_nonneg_left (Nat.cast_nonneg _))
 
@@ -157,7 +157,7 @@ theorem abs_inv_lapMatrix_add_smul_one_apply_le (hG : G.Connected) {Δ : ℕ}
     (weightedColNorm_diagonal_le hμ α) (weightedColNorm_adjMatrix_mul_diagonal_le hΔ hμ α) hq1
   have he := (nnnorm_le_weightedColNorm_div x y (expWeight_ne_zero α _ x y)
     (A := Ring.inverse (G.lapMatrix ℝ + μ • 1))).trans (div_le_div_of_nonneg_right hbd zero_le)
-  rw [← NNReal.coe_le_coe, coe_nnnorm, NNReal.coe_div, NNReal.coe_div, coe_expWeight,
+  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_div, NNReal.coe_div, coe_expWeight,
     NNReal.coe_sub hq1.le, NNReal.coe_one, Real.coe_toNNReal _ (inv_pos.2 hμ).le,
     Real.coe_toNNReal _ (by positivity)] at he
   rw [nonsing_inv_eq_ringInverse, ← Real.norm_eq_abs]

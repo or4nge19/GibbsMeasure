@@ -383,7 +383,7 @@ lemma isClosed_atMostOneTrue : IsClosed atMostOneTrue := by
   · simp [hij]
   · have : {x : ℕ → Bool | x i = true → x j = true → i = j}
         = ((fun x : ℕ → Bool ↦ x i) ⁻¹' {true} ∩ (fun x : ℕ → Bool ↦ x j) ⁻¹' {true})ᶜ := by
-      ext x; simp [hij]
+      ext x; cases hi : x i <;> simp [hij, hi]
     rw [this]
     exact (((isClopen_discrete {true}).preimage (continuous_apply i)).inter
       ((isClopen_discrete {true}).preimage (continuous_apply j))).isOpen.isClosed_compl

@@ -121,7 +121,8 @@ theorem integral_conj_mul_mul_nonneg_of_posSemidef {ν : Measure X} [SigmaFinite
   · simp
   have hc0 : ν Set.univ ≠ 0 := Measure.measure_univ_ne_zero.2 (NeZero.ne ν)
   have hc : (ν Set.univ)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hc0
-  have : IsProbabilityMeasure ((ν Set.univ)⁻¹ • ν) := ⟨by simp⟩
+  have : IsProbabilityMeasure ((ν Set.univ)⁻¹ • ν) :=
+    ⟨by simp [ENNReal.inv_mul_cancel hc0 (measure_ne_top ν _)]⟩
   rw [← one_smul ℝ≥0∞ ν, ← ENNReal.mul_inv_cancel hc0 (measure_ne_top ν _), ← smul_smul,
     Measure.prod_smul_left, Measure.prod_smul_right, integral_smul_measure,
     integral_smul_measure]

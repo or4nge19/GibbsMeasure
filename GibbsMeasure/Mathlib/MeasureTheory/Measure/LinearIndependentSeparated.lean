@@ -36,10 +36,10 @@ theorem linearIndependent_of_measure_eq_one_of_measure_eq_zero {ρ : ι → Meas
   intro c d hcd i
   have key : ∀ e : ι → ℝ≥0∞, (∑ l, e l • ρ l) (A i) = e i := by
     intro e
-    rw [Measure.finsetSum_apply,
+    rw [sum_apply,
       Finset.sum_eq_single i (fun l _ hl ↦ ?_) fun h ↦ absurd (Finset.mem_univ i) h]
-    · rw [Measure.smul_apply, hself i, smul_eq_mul, mul_one]
-    · rw [Measure.smul_apply, hother i l (Ne.symm hl), smul_eq_mul, mul_zero]
+    · rw [smul_apply, hself i, smul_eq_mul, mul_one]
+    · rw [smul_apply, hother i l (Ne.symm hl), smul_eq_mul, mul_zero]
   have h2 : (∑ l, c l • ρ l) (A i) = (∑ l, d l • ρ l) (A i) :=
     congrArg (fun r : Measure Ω ↦ r (A i)) hcd
   rwa [key c, key d] at h2

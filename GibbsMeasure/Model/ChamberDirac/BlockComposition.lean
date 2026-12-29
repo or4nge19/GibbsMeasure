@@ -6,6 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockOperator
+public import GibbsMeasure.Model.ChamberDirac.BlockMean
+public import GibbsMeasure.Model.ChamberDirac.BlockScaling
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.CoarseComposition
 
 /-!
@@ -26,6 +28,13 @@ complex connections, for a first step `(Q₁, Q₁', a)` followed by a second st
   second is the composed field map, `H_k (b_L Γ_k 𝒜♯) = b̄ Σ⁺ Q⁺♯`;
 * `blockPenalty_comp`: the penalties of the chamber flow, `b_k = (1 - L⁻¹)/(1 - L^{-k})`,
   `b_L = L⁻¹`, compose to `b_k b_L / (b_k + b_L) = b_{k+1} / L`.
+* `terminalCoarseMaps_blockAverageUnits_step`, `terminalFieldMaps_blockAverageUnits_step`,
+  `isUnit_det_terminalFineMaps_blockAverageUnits_step`: for the block averages with complex phases
+  of a partition `β` into blocks of `N` sites followed by a partition `π`, the two steps are one
+  step of the composed partition `π ∘ β` with the composed phases `(χ ∘ β) ψ`, written at the
+  fine operator `L R` and the penalty `L ā`: the coarse operator is `L⁻¹` times its coarse
+  operator and the field map is its field map (the next level of the chamber flow, any fine
+  operator `R`).
 
 No invertibility of the fine operator `R` is used.
 
@@ -115,5 +124,83 @@ theorem blockPenalty_comp {L : ℝ} (hL : 1 < L) {k : ℕ} (hk : 1 ≤ k) :
     field_simp; ring
   rw [e1, e2, e3, e4]
   field_simp
+
+/-! ### Two block steps of block averages -/
+
+section Step
+
+open scoped Finset
+open AffineSignedPerm
+
+variable {V B B' s : Type*} [Fintype V] [DecidableEq V] [Fintype B] [DecidableEq B]
+  [Fintype B'] [DecidableEq B'] [Fintype s] [DecidableEq s] {β : V → B} {π : B → B'}
+  {ψ : V → ℂˣ} {χ : B → ℂˣ} {R : Matrix (V × s) (V × s) ℂ} {a b L : ℝ}
+
+omit [DecidableEq V] in
+/-- **The outgoing fine operator of two block steps**: `L` times the composed one. -/
+theorem terminalFineMaps_blockAverageUnits_step {N : ℕ} (hN : ∀ e, #{v | β v = e} = N) :
+    terminalFineMaps ((L : ℂ) • R) (blockAverageUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v)
+        (blockLiftUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v) (L * (a * b / (a + b))) =
+      (L : ℂ) • terminalFineMaps R (blockAverageUnits (s := s) π χ * blockAverageUnits β ψ)
+        (blockLiftUnits (s := s) β ψ * blockLiftUnits π χ) (a * b / (a + b)) := by
+  rw [blockAverageUnits_mul_blockAverageUnits β ψ hN π χ, blockLiftUnits_mul_blockLiftUnits,
+    terminalFineMaps_smul]
+
+/-- **The outgoing fine operator is invertible** whenever the two propagators exist. -/
+theorem isUnit_det_terminalFineMaps_blockAverageUnits_step (hL : L ≠ 0) (ha : a ≠ 0)
+    (hab : a + b ≠ 0) {N : ℕ} (hN : ∀ e, #{v | β v = e} = N) (hπ : Function.Surjective π)
+    (hF : IsUnit (terminalFineMaps R (blockAverageUnits (s := s) β ψ)
+      (blockLiftUnits (s := s) β ψ) a).det)
+    (hK : IsUnit (terminalFineMaps (terminalCoarseMaps R (blockAverageUnits (s := s) β ψ)
+      (blockLiftUnits (s := s) β ψ) a) (blockAverageUnits (s := s) π χ)
+      (blockLiftUnits (s := s) π χ) b).det) :
+    IsUnit (terminalFineMaps ((L : ℂ) • R)
+      (blockAverageUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v)
+      (blockLiftUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v) (L * (a * b / (a + b)))).det := by
+  rw [terminalFineMaps_blockAverageUnits_step hN, det_smul]
+  exact (IsUnit.pow _ (Complex.ofReal_ne_zero.2 hL).isUnit).mul
+    (isUnit_det_terminalFineMaps_comp ha hab (blockAverageUnits_mul_blockLiftUnits π χ hπ) hF hK)
+
+/-- **The coarse operators of two block steps**: `L⁻¹` times the coarse operator of the composed
+step at the fine operator `L R` and the penalty `L ā`. -/
+theorem terminalCoarseMaps_blockAverageUnits_step (hL : L ≠ 0) (ha : a ≠ 0) (hab : a + b ≠ 0)
+    {N : ℕ} (hN : ∀ e, #{v | β v = e} = N) (hπ : Function.Surjective π)
+    (hF : IsUnit (terminalFineMaps R (blockAverageUnits (s := s) β ψ)
+      (blockLiftUnits (s := s) β ψ) a).det)
+    (hK : IsUnit (terminalFineMaps (terminalCoarseMaps R (blockAverageUnits (s := s) β ψ)
+      (blockLiftUnits (s := s) β ψ) a) (blockAverageUnits (s := s) π χ)
+      (blockLiftUnits (s := s) π χ) b).det) :
+    terminalCoarseMaps (terminalCoarseMaps R (blockAverageUnits (s := s) β ψ)
+        (blockLiftUnits (s := s) β ψ) a) (blockAverageUnits (s := s) π χ)
+        (blockLiftUnits (s := s) π χ) b =
+      (L : ℂ)⁻¹ • terminalCoarseMaps ((L : ℂ) • R)
+        (blockAverageUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v)
+        (blockLiftUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v) (L * (a * b / (a + b))) := by
+  have hL' : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hL
+  rw [terminalCoarseMaps_terminalCoarseMaps ha hab (blockAverageUnits_mul_blockLiftUnits π χ hπ)
+    hF hK, terminalCoarseMaps_smul _ _ _ _ _ hL, ← blockAverageUnits_mul_blockAverageUnits β ψ hN,
+    ← blockLiftUnits_mul_blockLiftUnits, smul_smul, inv_mul_cancel₀ hL', one_smul]
+
+/-- **The field maps of two block steps**: the field map of the first step at the mean field of the
+second is the field map of the composed step at the fine operator `L R` and the penalty `L ā`. -/
+theorem terminalFieldMaps_blockAverageUnits_step (hL : L ≠ 0) (ha : a ≠ 0) (hab : a + b ≠ 0)
+    {N : ℕ} (hN : ∀ e, #{v | β v = e} = N) (hπ : Function.Surjective π)
+    (hF : IsUnit (terminalFineMaps R (blockAverageUnits (s := s) β ψ)
+      (blockLiftUnits (s := s) β ψ) a).det)
+    (hK : IsUnit (terminalFineMaps (terminalCoarseMaps R (blockAverageUnits (s := s) β ψ)
+      (blockLiftUnits (s := s) β ψ) a) (blockAverageUnits (s := s) π χ)
+      (blockLiftUnits (s := s) π χ) b).det) :
+    terminalFieldMaps R (blockAverageUnits (s := s) β ψ) (blockLiftUnits (s := s) β ψ) a *
+        terminalFieldMaps (terminalCoarseMaps R (blockAverageUnits (s := s) β ψ)
+          (blockLiftUnits (s := s) β ψ) a) (blockAverageUnits (s := s) π χ)
+          (blockLiftUnits (s := s) π χ) b =
+      terminalFieldMaps ((L : ℂ) • R)
+        (blockAverageUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v)
+        (blockLiftUnits (s := s) (π ∘ β) fun v ↦ χ (β v) * ψ v) (L * (a * b / (a + b))) := by
+  rw [terminalFieldMaps_mul_terminalFieldMaps ha hab (blockAverageUnits_mul_blockLiftUnits π χ hπ)
+    hF hK, terminalFieldMaps_smul _ _ _ _ _ hL, ← blockAverageUnits_mul_blockAverageUnits β ψ hN,
+    ← blockLiftUnits_mul_blockLiftUnits]
+
+end Step
 
 end ChamberDirac

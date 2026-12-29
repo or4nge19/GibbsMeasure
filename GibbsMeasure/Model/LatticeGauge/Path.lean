@@ -238,6 +238,16 @@ theorem pathLinks_append (x : X) (w₁ w₂ : List (ι × Bool)) :
   | nil => simp
   | cons s w ih => simp [ih]
 
+/-- The links of a prefix of a path are a prefix of its links. -/
+theorem pathLinks_take (x : X) (w : List (ι × Bool)) (k : ℕ) :
+    pathLinks e x (w.take k) = (pathLinks e x w).take k := by
+  induction w generalizing x k with
+  | nil => simp
+  | cons s w ih =>
+    cases k with
+    | zero => simp
+    | succ k => simp [pathLinks_cons, ih]
+
 theorem stepTransport_congr {U V : LatticeLink X ι → G} {x : X} {s : ι × Bool}
     (h : U (stepLink e x s) = V (stepLink e x s)) :
     stepTransport e U x s = stepTransport e V x s := by

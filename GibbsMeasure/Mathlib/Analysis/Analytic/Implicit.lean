@@ -79,7 +79,7 @@ theorem analyticAt_implicitFunction (cdf : ContDiffAt 𝕜 n f u) (pn : n ≠ 0)
     (if₂ : (fderiv 𝕜 f u ∘L .inr 𝕜 E₁ E₂).IsInvertible) (hf : AnalyticAt 𝕜 f u) :
     AnalyticAt 𝕜 (cdf.implicitFunction pn if₂) u.1 := by
   rw [cdf.implicitFunction_def]
-  exact (cdf.hasStrictFDerivAt pn).analyticAt_implicitFunctionOfProdDomain if₂ hf
+  exact (cdf.hasStrictFDerivAt_fderiv pn).analyticAt_implicitFunctionOfProdDomain if₂ hf
 
 end ContDiffAt
 

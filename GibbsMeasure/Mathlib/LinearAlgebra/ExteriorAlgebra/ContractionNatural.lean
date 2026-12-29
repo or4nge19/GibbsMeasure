@@ -84,7 +84,7 @@ variable {R : Type*} [CommRing R] {I J : Type*} [DecidableEq I] [DecidableEq J] 
 /-- **The extension by zero of a coordinate vector** along an injection is the coordinate vector
 of the image. -/
 theorem extendByZero_single (hj : Function.Injective j) (q : I) (a : R) :
-    Function.ExtendByZero.linearMap R j (Pi.single q a) = Pi.single (j q) a := by
+    Function.ExtendByZero.linearMap R R j (Pi.single q a) = Pi.single (j q) a := by
   funext q'
   simp only [Function.ExtendByZero.linearMap_apply]
   by_cases hq : ∃ q₀, j q₀ = q'
@@ -100,7 +100,7 @@ theorem extendByZero_single (hj : Function.Injective j) (q : I) (a : R) :
 omit [DecidableEq I] [DecidableEq J] in
 /-- **The coordinate dual at `j q` restricts to the coordinate dual at `q`.** -/
 theorem proj_comp_extendByZero (hj : Function.Injective j) (q : I) :
-    (LinearMap.proj (j q) : (J → R) →ₗ[R] R) ∘ₗ Function.ExtendByZero.linearMap R j =
+    (LinearMap.proj (j q) : (J → R) →ₗ[R] R) ∘ₗ Function.ExtendByZero.linearMap R R j =
       LinearMap.proj q := by
   ext v
   simp [Function.ExtendByZero.linearMap_apply, hj.extend_apply]

@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.PoissonSummation.EuclideanSpace
+public import GibbsMeasure.Mathlib.Analysis.Normed.QuadraticForm
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 
@@ -19,7 +20,9 @@ Gaussian integral to Mathlib's product formula `GaussianFourier.integral_cexp_ne
   `∫ G_{A,z} = (det A)^{-1/2} exp (π zᵀ A⁻¹ z)`   (`Matrix.PosDef.integral_cexp_neg_quadratic`).
 
 The Fourier transform of `G_{A,w}` at `ξ` is the integral of `G_{A, w - iξ}`, and both decay
-faster than any power, so Poisson summation on `ℝ^ι`
+faster than any power (the coercivity `μ ‖x‖² ≤ xᵀ A x` is that of a positive definite quadratic
+form in finite dimension, `QuadraticMap.PosDef.exists_pos_mul_norm_sq_le`), so Poisson summation
+on `ℝ^ι`
 (`EuclideanSpace.tsum_eq_tsum_fourier_of_rpow_decay`) gives the **theta inversion formula**
 
   `∑' n, exp (-π nᵀ A n + 2π wᵀ n) = (det A)^{-1/2} ∑' k, exp (π (w - ik)ᵀ A⁻¹ (w - ik))`
@@ -116,8 +119,8 @@ theorem sum_sum_mul_inv_mul (hA' : A.PosDef) (z : ι → ℂ) :
   set U : Matrix ι ι ℝ := (hA.eigenvectorUnitary : Matrix ι ι ℝ)
   set l := hA.eigenvalues
   have hinv : ∀ i j, A⁻¹ i j = ∑ k, U i k * (l k)⁻¹ * U j k := fun i j ↦ by
-    rw [inv_eq_eigenvectorUnitary_mul_diagonal_mul_transpose hA hA', mul_apply]
-    simp [mul_apply, diagonal, U, l]
+    rw [inv_eq_eigenvectorUnitary_mul_diagonal_mul_transpose hA hA', Matrix.mul_apply]
+    simp [Matrix.mul_apply, diagonal, U, l]
   calc ∑ i, ∑ j, z i * ((A⁻¹ i j : ℝ) : ℂ) * z j
       = ∑ i, ∑ k, ∑ j, (U i k : ℂ) * z i * ((U j k : ℂ) * z j) * ((l k : ℂ))⁻¹ := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -204,41 +207,17 @@ theorem integral_cexp_neg_quadratic (hA : A.PosDef) (z : ι → ℂ) :
     ring
 
 omit [DecidableEq ι] in
-/-- A positive definite `A` dominates a positive multiple of the identity:
-`μ ‖x‖² ≤ xᵀ A x`. -/
-theorem exists_pos_mul_norm_sq_le (hA : A.PosDef) :
-    ∃ μ > 0, ∀ x : EuclideanSpace ℝ ι, μ * ‖x‖ ^ 2 ≤ x.ofLp ⬝ᵥ (A *ᵥ x.ofLp) := by
-  classical
-  have hH := hA.isHermitian
-  have hl : ∀ k, 0 < hH.eigenvalues k := hA.eigenvalues_pos
-  set μ := (1 + ∑ k, (hH.eigenvalues k)⁻¹)⁻¹
-  have hS : 0 ≤ ∑ k, (hH.eigenvalues k)⁻¹ := Finset.sum_nonneg fun k _ ↦ (inv_pos.2 (hl k)).le
-  have hμ : 0 < μ := inv_pos.2 (by linarith)
-  have hμl : ∀ k, μ ≤ hH.eigenvalues k := fun k ↦ by
-    rw [inv_le_comm₀ (by linarith) (hl k)]
-    have := Finset.single_le_sum (fun k _ ↦ (inv_pos.2 (hl k)).le) (Finset.mem_univ k)
-      (f := fun k ↦ (hH.eigenvalues k)⁻¹)
-    linarith
-  refine ⟨μ, hμ, fun x ↦ ?_⟩
-  set y := hH.eigenvectorBasis.repr x
-  have hx : x = hH.eigenvectorBasis.repr.symm y := by simp [y]
-  have hcoord : x.ofLp = (hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y.ofLp := by
-    rw [hx, ← hH.eigenvectorBasis.sum_repr_symm]
-    ext i
-    simp [mulVec, dotProduct, mul_comm]
-  have hnorm : ‖x‖ = ‖y‖ := by simp [y]
-  rw [hcoord, dotProduct_mulVec_eigenvectorUnitary_mulVec hH, hnorm,
-    EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-  exact Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (hμl k) (sq_nonneg _)
-
-omit [DecidableEq ι] in
 /-- `exp (-π xᵀ A x + 2π zᵀ x)` decays faster than every power of `‖x‖`. -/
 theorem isBigO_cexp_neg_quadratic (hA : A.PosDef) (z : ι → ℂ) (s : ℝ) :
     (fun x : EuclideanSpace ℝ ι ↦ cexp (-(π : ℂ) *
         (∑ i, ∑ j, (x i : ℂ) * (A i j : ℂ) * (x j : ℂ)) + 2 * π * ∑ i, z i * (x i : ℂ)))
       =O[cocompact _] fun x ↦ ‖x‖ ^ s := by
   classical
-  obtain ⟨μ, hμ, hQ⟩ := exists_pos_mul_norm_sq_le hA
+  have hpd : (A.toQuadraticForm'.comp (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap).PosDef :=
+    fun v hv ↦ hA.toQuadraticForm' _ ((WithLp.linearEquiv 2 ℝ (ι → ℝ)).map_ne_zero_iff.2 hv)
+  obtain ⟨μ, hμ, h⟩ := QuadraticMap.PosDef.exists_pos_mul_norm_sq_le hpd
+  have hQ : ∀ x : EuclideanSpace ℝ ι, μ * ‖x‖ ^ 2 ≤ x.ofLp ⬝ᵥ (A *ᵥ x.ofLp) := fun x ↦ by
+    simpa [Matrix.toQuadraticForm', toLinearMap₂'_apply', WithLp.coe_linearEquiv] using h x
   set C := ∑ i, ‖z i‖
   have hbound : ∀ x : EuclideanSpace ℝ ι, ‖cexp (-(π : ℂ) *
       (∑ i, ∑ j, (x i : ℂ) * (A i j : ℂ) * (x j : ℂ)) + 2 * π * ∑ i, z i * (x i : ℂ))‖ ≤

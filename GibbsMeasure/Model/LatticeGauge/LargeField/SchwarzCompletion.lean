@@ -29,12 +29,17 @@ proves that nothing is lost (RS12 Propositions 5.1, 5.2).
   `𝒰^♯_j(X) = {P ∈ 𝒰_j(X) | Θ P ∈ 𝒰_j(X)}` of the domains (`schwarzCoreDomains`; RS12 (5.2)),
   which contain every physical pair of `𝒰_j(X)`. Analyticity uses
   `AnalyticAt.conj_comp_of_norm_map` through the conjugate-linear isometry
-  `(B, K) ↦ (B^⋆, K^⋆)` of the coordinates (`coordStar`, `configPairConj_pairTwist`); gauge
-  invariance uses `Θ(P^u) = (Θ P)^{θ u}` (`configPairConj_pairGaugeTransform`).
+  `(B, K) ↦ (B^⋆, K^⋆)` of the coordinates (`coordStar`, `configPairConj_pairTwist`), as
+  `𝔤^c = Unitary.complexLieAlgebra G hG` is star-closed (`Unitary.star_mem_complexLieAlgebra`);
+  gauge invariance uses `Θ(P^u) = (Θ P)^{θ u}` (`configPairConj_pairGaugeTransform`) and the
+  stability of `G^c` under `θ u = (u^⋆)⁻¹` (`unitsConjHom_mem_complexification`).
 * `action_schwarzCompletion`, `domainAction_add_boundaryAction_schwarzCompletion`: the physical
   actions of the completed data are the real parts of the old ones. The conclusion of
-  `LargeField.SmallFieldStepOnDomains` reads the real part of `domainAction D + boundaryAction B`,
-  so the completed data represent the same small-field action, now with vanishing imaginary part.
+  `LargeField.SmallFieldStepOnDomains` reads the real part of
+  `domainAction (D.mergeRemainder Rm) + boundaryAction B`; the completion of the merged family is
+  the merged family of the completions (`schwarzCompletion_mergeRemainder`) and the completed
+  `𝐑`-made terms keep their class (`schwarzCompletion_mem_remainderClass`), so the completed data
+  represent the same small-field action, now with vanishing imaginary part.
 
 The finite sums need the cubes of each level to be finitely many: `cubeCount n M L j ≠ 0`.
 -/
@@ -161,7 +166,8 @@ def schwarzCoreDomains
   fun j Xc ↦ {P | P ∈ 𝒰 j Xc ∧ configPairConj P ∈ 𝒰 j Xc}
 
 variable {𝒰 : (j : ℕ) → Finset (ι → ZMod (cubeCount n M L j)) →
-    Set (ConfigPair (ι → ZMod n) ι A)} {γ : ℝ}
+    Set (ConfigPair (ι → ZMod n) ι A)} {γ : ℝ} {G : Subgroup (unitary A)}
+  {hG : IsClosed (G : Set (unitary A))}
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem schwarzCoreDomains_subset (j : ℕ) (Xc : Finset (ι → ZMod (cubeCount n M L j))) :
@@ -189,19 +195,23 @@ theorem IsLocalAt.schwarzCompletion {j : ℕ} (h : D.IsLocalAt j) :
   obtain ⟨h1, h2⟩ := hPP' l hl
   exact ⟨by simp [configPairConj, h1], by simp [configPairConj, h2]⟩
 
-theorem IsAnalyticAt.schwarzCompletion [NeZero n] {𝔤c : Submodule ℂ A}
-    (h𝔤 : ∀ x ∈ 𝔤c, star x ∈ 𝔤c) {j : ℕ} (h : D.IsAnalyticAt 𝔤c 𝒰 γ j) :
-    D.schwarzCompletion.IsAnalyticAt 𝔤c (schwarzCoreDomains 𝒰) γ j :=
+attribute [local instance 100] LieRing.ofAssociativeRing in
+theorem IsAnalyticAt.schwarzCompletion [NeZero n] {j : ℕ}
+    (h : D.IsAnalyticAt G hG 𝒰 γ j) :
+    D.schwarzCompletion.IsAnalyticAt G hG (schwarzCoreDomains 𝒰) γ j :=
   fun Xc hX g hg P hP ↦ by
+    have h𝔤 : ∀ x ∈ (Unitary.complexLieAlgebra G hG).toSubmodule,
+        star x ∈ (Unitary.complexLieAlgebra G hG).toSubmodule :=
+      fun _ hx ↦ Unitary.star_mem_complexLieAlgebra hx
     have h1 := h Xc hX g hg P hP.1
-    have h2 : AnalyticAt ℂ (fun q ↦ D.term j Xc g (pairTwist 𝔤c q (configPairConj P)))
-        (coordStar 𝔤c h𝔤 0) := by
+    have h2 : AnalyticAt ℂ (fun q ↦ D.term j Xc g (pairTwist _ q (configPairConj P)))
+        (coordStar _ h𝔤 0) := by
       rw [coordStar_zero]
       exact h Xc hX g hg _ hP.2
-    have h3 := (h1.add (AnalyticAt.conj_comp_of_norm_map (coordStar_add 𝔤c h𝔤)
-      (coordStar_smul 𝔤c h𝔤) (norm_coordStar 𝔤c h𝔤) h2)).div_const (c := (2 : ℂ))
+    have h3 := (h1.add (AnalyticAt.conj_comp_of_norm_map (coordStar_add _ h𝔤)
+      (coordStar_smul _ h𝔤) (norm_coordStar _ h𝔤) h2)).div_const (c := (2 : ℂ))
     refine h3.congr (Filter.Eventually.of_forall fun q ↦ ?_)
-    simp only [schwarzCompletion_term, configPairConj_pairTwist 𝔤c h𝔤, Pi.add_apply]
+    simp only [schwarzCompletion_term, configPairConj_pairTwist _ h𝔤, Pi.add_apply]
 
 theorem IsSmoothAt.schwarzCompletion {j : ℕ} (h : D.IsSmoothAt 𝒰 γ j) :
     D.schwarzCompletion.IsSmoothAt (schwarzCoreDomains 𝒰) γ j := fun Xc hX P hP ↦ by
@@ -214,13 +224,13 @@ theorem IsBoundedAt.schwarzCompletion {κ E₀ : ℝ} {j : ℕ}
     D.schwarzCompletion.IsBoundedAt (schwarzCoreDomains 𝒰) κ E₀ γ j := fun Xc hX g hg P hP ↦
   norm_schwarzCompletion_le (h Xc hX g hg P hP.1) (h Xc hX g hg _ hP.2)
 
-theorem IsGaugeInvariantAt.schwarzCompletion [NeZero n] {Gc : Subgroup Aˣ}
-    (hGc : ∀ u ∈ Gc, unitsConjHom u ∈ Gc) {j : ℕ} (h : D.IsGaugeInvariantAt Gc 𝒰 γ j) :
-    D.schwarzCompletion.IsGaugeInvariantAt Gc (schwarzCoreDomains 𝒰) γ j :=
+theorem IsGaugeInvariantAt.schwarzCompletion [NeZero n] {j : ℕ}
+    (h : D.IsGaugeInvariantAt G hG 𝒰 γ j) :
+    D.schwarzCompletion.IsGaugeInvariantAt G hG (schwarzCoreDomains 𝒰) γ j :=
   fun Xc hX g hg P hP u hu ↦ by
     refine schwarzCompletion_congr (h Xc hX g hg P hP.1 u hu) ?_
     rw [configPairConj_pairGaugeTransform]
-    exact h Xc hX g hg _ hP.2 _ fun x ↦ hGc _ (hu x)
+    exact h Xc hX g hg _ hP.2 _ fun x ↦ unitsConjHom_mem_complexification (hu x)
 
 /-! ### Finite sums at the physical pairs -/
 
@@ -253,33 +263,58 @@ theorem IsSymmetricAt.schwarzCompletion [NeZero n] {proj : A →L[ℂ] A}
 
 /-- **No-loss class theorem** (RS12 `notes_schwarz.md` Proposition 5.1): the completed data of
 data in the inductive class are in the inductive class with the same constants, on the `Θ`-cores
-of the domains, for a star-closed `𝔤^c`, a group `G^c` stable under `u ↦ (u^⋆)⁻¹`, and a
-projection preserving self-adjoint elements. -/
-theorem schwarzCompletion_mem_inductiveClass [NeZero n] {Gc : Subgroup Aˣ}
-    {𝔤c : Submodule ℂ A} {proj : A →L[ℂ] A} {κ E₀ : ℝ} {k : ℕ}
-    (h𝔤 : ∀ x ∈ 𝔤c, star x ∈ 𝔤c) (hGc : ∀ u ∈ Gc, unitsConjHom u ∈ Gc)
+of the domains, for a projection preserving self-adjoint elements. -/
+theorem schwarzCompletion_mem_inductiveClass [NeZero n]
+    {proj : A →L[ℂ] A} {κ E₀ : ℝ} {k : ℕ}
     (hproj : ∀ a, IsSelfAdjoint a → IsSelfAdjoint (proj a))
     (hc : ∀ j, 1 ≤ j → j ≤ k → cubeCount n M L j ≠ 0)
-    (hD : D ∈ inductiveClass Gc 𝔤c proj 𝒰 κ E₀ γ k) :
-    D.schwarzCompletion ∈ inductiveClass Gc 𝔤c proj (schwarzCoreDomains 𝒰) κ E₀ γ k := by
+    (hD : D ∈ inductiveClass G hG proj 𝒰 κ E₀ γ k) :
+    D.schwarzCompletion ∈ inductiveClass G hG proj (schwarzCoreDomains 𝒰) κ E₀ γ k := by
   obtain ⟨hg, hD⟩ := hD
   refine ⟨hg, fun j hj hjk ↦ ?_⟩
   obtain ⟨hloc, han, hsm, hbd, hgauge, hsym, hβ⟩ := hD j hj hjk
-  exact ⟨hloc.schwarzCompletion, han.schwarzCompletion h𝔤, hsm.schwarzCompletion,
-    hbd.schwarzCompletion, hgauge.schwarzCompletion hGc,
+  exact ⟨hloc.schwarzCompletion, han.schwarzCompletion, hsm.schwarzCompletion,
+    hbd.schwarzCompletion, hgauge.schwarzCompletion,
     hsym.schwarzCompletion hproj (hc j hj hjk), hβ⟩
 
 /-- **The completed boundary data are boundary data** with the same constants, on the `Θ`-cores
 of the domains. -/
-theorem schwarzCompletion_mem_boundaryClass [LinearOrder ι] [NeZero n] {Gc : Subgroup Aˣ}
-    {𝔤c : Submodule ℂ A} {κ B₀ : ℝ} {k : ℕ} (h𝔤 : ∀ x ∈ 𝔤c, star x ∈ 𝔤c)
-    (hGc : ∀ u ∈ Gc, unitsConjHom u ∈ Gc) {B : EffectiveActionData ι A n M L}
-    (hB : B ∈ LargeField.boundaryClass Gc 𝔤c 𝒰 κ B₀ γ k) :
-    B.schwarzCompletion ∈ LargeField.boundaryClass Gc 𝔤c (schwarzCoreDomains 𝒰) κ B₀ γ k :=
+theorem schwarzCompletion_mem_boundaryClass [LinearOrder ι] [NeZero n]
+    {κ B₀ : ℝ} {k : ℕ} {B : EffectiveActionData ι A n M L}
+    (hB : B ∈ LargeField.boundaryClass G hG 𝒰 κ B₀ γ k) :
+    B.schwarzCompletion ∈ LargeField.boundaryClass G hG (schwarzCoreDomains 𝒰) κ B₀ γ k :=
   fun j hj hjk ↦ by
     obtain ⟨hloc, han, hsm, hbd, hgauge⟩ := hB j hj hjk
-    exact ⟨hloc.schwarzCompletion, han.schwarzCompletion h𝔤, hsm.schwarzCompletion,
-      hbd.schwarzCompletion, hgauge.schwarzCompletion hGc⟩
+    exact ⟨hloc.schwarzCompletion, han.schwarzCompletion, hsm.schwarzCompletion,
+      hbd.schwarzCompletion, hgauge.schwarzCompletion⟩
+
+omit [DecidableEq ι] in
+/-- **The completion of the merged family** is the merged family of the completions: the
+completion of `E + 𝐑` is the completion of `E` plus that of `𝐑`. -/
+theorem schwarzCompletion_mergeRemainder (D : EffectiveActionData ι A n M L)
+    (Rm : RemainderTerms ι A n M L) :
+    (D.mergeRemainder Rm).schwarzCompletion =
+      D.schwarzCompletion.mergeRemainder (D.withTerm Rm).schwarzCompletion.term := by
+  simp only [schwarzCompletion, mergeRemainder, withTerm, mk.injEq, true_and]
+  funext j Xc g P
+  simp only [_root_.schwarzCompletion, map_add]
+  ring
+
+/-- **The completed `𝐑`-made terms are `𝐑`-made terms** with the same constants, on the `Θ`-cores
+of the domains. -/
+theorem schwarzCompletion_mem_remainderClass [LinearOrder ι] [NeZero n]
+    {κR κ : ℝ} {k w : ℕ} {Ω : ℕ → Finset (ι → ZMod n)}
+    {D : EffectiveActionData ι A n M L} {Rm : RemainderTerms ι A n M L}
+    (hR : Rm ∈ LargeField.remainderClass G hG 𝒰 κR κ γ k w Ω D) :
+    (D.withTerm Rm).schwarzCompletion.term ∈
+      LargeField.remainderClass G hG (schwarzCoreDomains 𝒰) κR κ γ k w Ω D.schwarzCompletion :=
+  fun j hj hjk ↦ by
+    obtain ⟨hloc, han, hgauge, hbd, hsupp⟩ := hR j hj hjk
+    refine ⟨hloc.schwarzCompletion, han.schwarzCompletion, hgauge.schwarzCompletion,
+      fun Xc hX g hg P hP ↦ norm_schwarzCompletion_le (hbd Xc hX g hg P hP.1)
+        (hbd Xc hX g hg _ hP.2), fun Xc hXc ↦ ?_⟩
+    funext g P
+    simp [schwarzCompletion_term, hsupp Xc hXc]
 
 /-! ### The physical actions -/
 

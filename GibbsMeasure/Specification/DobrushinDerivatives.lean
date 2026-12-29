@@ -1178,7 +1178,7 @@ lemma tsum_indicator_pair_le {S E : Type*} [DecidableEq S] (Φ : Finset S → (S
       _ ≤ 2 * ⨆ η, ‖Φ A η‖ₑ := osc_le_two_mul_iSup _
   · have hpt : ∀ j : S, {B : Finset S | k ∈ B ∧ j ∈ B}.indicator
         (fun B ↦ ((B.card : ℝ≥0∞))⁻¹ * osc (Φ B)) A = 0 := fun j ↦
-      Set.indicator_of_notMem (fun h ↦ hk h.1) _
+      Set.indicator_of_notMem (show A ∉ {B : Finset S | k ∈ B ∧ j ∈ B} from fun h ↦ hk h.1) _
     rw [tsum_congr hpt, tsum_zero]
     exact bot_le
 

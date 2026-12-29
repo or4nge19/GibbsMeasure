@@ -6,7 +6,9 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticMajorant
+public import GibbsMeasure.Mathlib.Analysis.Normed.Ring.Units
 public import GibbsMeasure.Mathlib.Analysis.PSeries.LatticeExp
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The inverse of a reduced kernel with invertible symbol
@@ -26,8 +28,8 @@ kernel and its decay.
   `∑_w k(w) k⁻¹(u - w) = δ_{u,0} = ∑_w k⁻¹(u - w) k(w)`.
 * `exists_norm_inverse_symb_le`: the inverse symbol is bounded on all of `ℝ^ι`
   (`exists_mem_brillouinZone_symb_eq`: every momentum is congruent to one in the zone).
-* `isUnit_and_norm_ringInverse_le`: a perturbation `B` of an invertible `A` in a complete normed
-  ring with `M ‖B - A‖ ≤ 1/2`, `‖A⁻¹‖ ≤ M`, is invertible with `‖B⁻¹‖ ≤ 2M`.
+* `isUnit_and_norm_ringInverse_le` (in `GibbsMeasure.Mathlib.Analysis.Normed.Ring.Units`): a
+  perturbation `B` of an invertible `A` with `M ‖B - A‖ ≤ 1/2`, `‖A⁻¹‖ ≤ M`, has `‖B⁻¹‖ ≤ 2M`.
 * `complexSymb`, `exists_isUnit_complexSymb`: the symbol at the complex momentum `κ + is`
   (`complexMomentum`) is invertible, with a uniform bound, for `‖s‖ < δ`.
 * `integral_invKernelIntegrand_shift`: **the contour shift** `∫ e^{iz·v} (symb k z)⁻¹ dκ` over
@@ -221,34 +223,6 @@ theorem exists_norm_inverse_symb_le {k : (ι → ℤ) →₀ Matrix n n ℂ}
   rw [he]
   exact (hC κ' hκ').trans (le_max_left _ _)
 
-omit [Fintype n] [DecidableEq n] in
-/-- **The inverse of a perturbation**: in a complete normed ring, if `A` is invertible with
-`‖A⁻¹‖ ≤ M` and `M ‖B - A‖ ≤ 1/2`, then `B` is invertible with `‖B⁻¹‖ ≤ 2M`. -/
-theorem isUnit_and_norm_ringInverse_le {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
-    {A B : R} (hA : IsUnit A) {M : ℝ} (hM : ‖Ring.inverse A‖ ≤ M) (hBA : M * ‖B - A‖ ≤ 1 / 2) :
-    IsUnit B ∧ ‖Ring.inverse B‖ ≤ 2 * M := by
-  set X := Ring.inverse A * (B - A) with hXdef
-  have hX : ‖X‖ ≤ 1 / 2 :=
-    (norm_mul_le _ _).trans ((mul_le_mul_of_nonneg_right hM (norm_nonneg _)).trans hBA)
-  have hB : B = A * (1 - -X) := by
-    rw [sub_neg_eq_add, mul_add, mul_one, hXdef, ← mul_assoc, Ring.mul_inverse_cancel A hA,
-      one_mul, add_sub_cancel]
-  have h1 : IsUnit (1 - -X) := by
-    have := (Units.oneSub (-X) (by rw [norm_neg]; linarith)).isUnit
-    rwa [Units.val_oneSub] at this
-  have hBu : IsUnit B := hB ▸ hA.mul h1
-  refine ⟨hBu, ?_⟩
-  have hid : Ring.inverse B = Ring.inverse A - X * Ring.inverse B := by
-    rw [hXdef, mul_sub, sub_mul, mul_assoc (Ring.inverse A) B (Ring.inverse B),
-      Ring.mul_inverse_cancel B hBu, Ring.inverse_mul_cancel A hA, mul_one, one_mul,
-      sub_sub_cancel]
-  have h2 : ‖Ring.inverse B‖ ≤ M + 1 / 2 * ‖Ring.inverse B‖ := by
-    calc ‖Ring.inverse B‖ = ‖Ring.inverse A - X * Ring.inverse B‖ := by rw [← hid]
-      _ ≤ ‖Ring.inverse A‖ + ‖X * Ring.inverse B‖ := norm_sub_le _ _
-      _ ≤ M + ‖X‖ * ‖Ring.inverse B‖ := add_le_add hM (norm_mul_le _ _)
-      _ ≤ M + 1 / 2 * ‖Ring.inverse B‖ := by gcongr
-  linarith
-
 end Bound
 
 /-! ### The symbol at complex momenta -/
@@ -429,7 +403,7 @@ theorem continuous_complexMomentum_smul (s : ι → ℝ) :
 theorem contDiff_complexMomentum (s : ι → ℝ) :
     ContDiff ℝ ∞ fun κ : ι → ℝ ↦ complexMomentum κ s := by
   refine contDiff_pi.2 fun a ↦ ?_
-  exact (ofRealCLM.contDiff.comp (contDiff_apply ℝ ℝ a)).add contDiff_const
+  exact (ofRealCLM.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℝ) a)).add contDiff_const
 
 theorem norm_invKernelIntegrand_complexMomentum (k : (ι → ℤ) →₀ Matrix n n ℂ) (v : ι → ℤ)
     (κ s : ι → ℝ) : ‖invKernelIntegrand k v (complexMomentum κ s)‖ =

@@ -94,8 +94,10 @@ symmetries of the laws of the cubic tori in `Model/AbelianGauge/CubicSymmetry`.
 
 * The explicit lower bound `r_q^{3V} e^{-6 r_q² V} C_*^V ≤ Z_𝕋[1]` of (2.22): it needs the extreme
   Laurent coefficient (2.21) and `|P̂(λ)| ≤ ∫ P` on the phase torus; `Z > 0` itself is proved.
-* The curvature law `μ_𝕋` on `Ω ⊆ C²(ℤ³)` (the periodic extension `F̃`) and the Grassmann
-  functional `Z_𝕋[G]` for non-scalar `G` (after the Berezin integral) are not formalized here.
+* The curvature law on `C²(ℤ³)` (the periodic extension `F̃`) is
+  `AbelianGauge.chamberExtensionLaw` (`Model/AbelianGauge/ChamberExtension`, the cubic tori), and
+  the Grassmann functional `Z_𝕋[G]` for non-scalar `G` is `AbelianGauge.chamberFunctional`
+  (`Model/AbelianGauge/ChamberFunctional`).
 
 ## Not a Gibbs specification
 
@@ -305,7 +307,7 @@ theorem integral_photonFermionWeight_pos (hr : 0 < r)
       fieldStrength _ r 1 ((A, (0 : cocycles ℤ (fun μ ↦ p (Pi.single μ 1)) (1 + 1))) :
         Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) := by
     simp only [fieldStrength_mk]
-    exact (coboundary (R := ℝ) _ 1).continuous_of_finiteDimensional.add continuous_const
+    exact (coboundaryₗ ℝ (R := ℝ) _ 1).continuous_of_finiteDimensional.add continuous_const
   have hf : Continuous f :=
     (continuous_exp.comp ((continuous_finsetSum _ fun b _ ↦
       ((continuous_apply b).comp hF).pow 2).neg.div_const 2)).mul

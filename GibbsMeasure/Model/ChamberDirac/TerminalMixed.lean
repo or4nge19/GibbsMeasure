@@ -99,12 +99,12 @@ theorem mul_siteIndicator_apply_le_mul_apply (hE0 : ∀ y y', 0 ≤ E y y') (hEd
     (fun j _ ↦ mul_nonneg (mul_apply_nonneg hX (siteIndicator_nonneg P) y j) (hE0 _ _))
     (mem_univ y')
   rw [of_apply, hEd, mul_one] at h
-  rwa [mul_apply]
+  rwa [Matrix.mul_apply]
 
 /-- `(E 1_P E)(y, y') = ∑_{z ∈ P} E(y, z) E(z, y')`. -/
 theorem chain_apply (P : Finset Y) (y y' : Y) :
     (of E * siteIndicator P * of E) y y' = ∑ z ∈ P, E y z * E z y' := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [siteIndicator, mul_diagonal, of_apply, mul_ite, mul_one, mul_zero, ite_mul,
     zero_mul]
   rw [← sum_filter, filter_mem_eq_inter, univ_inter]
@@ -113,7 +113,7 @@ theorem chain_apply (P : Finset Y) (y y' : Y) :
 theorem chain₂_apply (P P' : Finset Y) (y y' : Y) :
     (of E * siteIndicator P * of E * siteIndicator P' * of E) y y' =
       ∑ z ∈ P, ∑ z' ∈ P', E y z * E z z' * E z' y' := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   calc ∑ j, (of E * siteIndicator P * of E * siteIndicator P') y j * of E j y'
       = ∑ j, (∑ z ∈ P, E y z * E z j) * (if j ∈ P' then 1 else 0) * E j y' :=
         sum_congr rfl fun j _ ↦ by rw [mul_siteIndicator_apply, chain_apply, of_apply]
@@ -143,8 +143,8 @@ theorem mul_blockMajorant_mul_apply_le (hE0 : ∀ y y', 0 ≤ E y y')
       146 * ε * (of E * siteIndicator P * of E) y y' := by
   rw [chain_apply]
   refine le_of_eq_of_le ?_ (sum_mul_blockMajorant_mul_le π hE0 hnbr hEn hε hFB y y')
-  rw [mul_apply]
-  simp only [mul_apply, of_apply, sum_mul]
+  rw [Matrix.mul_apply]
+  simp only [Matrix.mul_apply, of_apply, sum_mul]
   exact sum_comm
 
 

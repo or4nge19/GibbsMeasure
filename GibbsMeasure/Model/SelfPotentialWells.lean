@@ -474,7 +474,7 @@ lemma sum_univ_corner {M : Type*} [AddCommMonoid M] (f : (Fin 2 → Fin 2) → M
     congr 1
     funext i
     fin_cases i <;> rfl
-  rw [Fintype.sum_equiv (Equiv.piFinTwoEquiv fun _ : Fin 2 ↦ Fin 2) f
+  rw [Fintype.sum_equiv (finTwoArrowEquiv (Fin 2)) f
     (fun x ↦ f ![x.1, x.2]) hrep, Fintype.sum_prod_type]
   simp [Fin.sum_univ_two]
 
@@ -504,12 +504,12 @@ lemma wellCube_eq (r δ κ : ℝ) (ζ : (Fin 2 → Fin 2) → EuclideanSpace ℝ
         + wellPair r (ζ ![1, 1]) (ζ ![0, 1]) + wellPair r (ζ ![0, 1]) (ζ ![0, 0])
         + (wellSelf r δ κ (ζ ![0, 0]) + wellSelf r δ κ (ζ ![0, 1])
           + (wellSelf r δ κ (ζ ![1, 0]) + wellSelf r δ κ (ζ ![1, 1]))) := by
-  rw [wellCube, sum_univ_corner (fun c ↦ ∑ k : Fin 2, wellPair r (ζ c) (ζ (c + Pi.single k 1))),
-    sum_univ_corner (fun c ↦ wellSelf r δ κ (ζ c))]
+  simp only [wellCube, sum_univ_corner]
   simp only [Fin.sum_univ_two, corner_add_single_zero, corner_add_single_one]
   norm_num
   rw [wellPair_comm r (ζ ![0, 1]) (ζ ![1, 1]), wellPair_comm r (ζ ![1, 0]) (ζ ![0, 0]),
-    wellPair_comm r (ζ ![1, 1]) (ζ ![0, 1]), wellPair_comm r (ζ ![1, 1]) (ζ ![1, 0])]
+    wellPair_comm r (ζ ![1, 1]) (ζ ![0, 1]), wellPair_comm r (ζ ![1, 1]) (ζ ![1, 0]),
+    wellPair_comm r (ζ ![0, 0]) (ζ ![0, 1])]
   ring
 
 /-- **The barrier estimate, combinatorial half**: a non-constant two-colouring of a `4`-cycle

@@ -34,15 +34,18 @@ tend to infinity.
   c₀^{m_μ} Tr (X X⋆)^{m_μ}` for `m_μ ≥ 2`;
 * `hasAntitoneRatioOn_cubicPressureLog`, `isSeparatelyConvexOn_cubicPressureLog`: the ratio and
   convexity properties of `log Z` in each side, on the sides `≥ 2`;
-* `cubicPressure_antitone`, `tendsto_cubicPressure` ([LP1, prop:slab-pressure], first part): the
-  pressure is non-increasing in each side and converges to its infimum, along every family of
-  sides all tending to infinity (`tendsto_cubicPressure_of_tendsto`);
-  `cubicPressureError_le` (the upper bound of eq:slab-pressure-error):
-  `f(N/2, 2N, N) - f(N, N, N) ≤ f(N/2, N/2, N/2) - f_∞`.
+* `cubicPressure_antitone`, `tendsto_cubicPressure_atTop`, `tendsto_cubicPressure_of_tendsto`
+  ([LP1, prop:slab-pressure], first part): the pressure `f = cubicPressure` is non-increasing in
+  each side and converges, as all sides tend to infinity, to its infimum `f_∞ = cubicPressureInf`
+  over the tori of [LP1] (sides `≥ 4`), which is finite (`bddBelow_cubicPressure`) and is also the
+  infimum over the sides `≥ 2` (`iInf_cubicPressure_add_two`); `cubicPressureError_le` (the upper
+  bound of eq:slab-pressure-error): `f(N/2, 2N, N) - f(N, N, N) ≤ f(N/2, N/2, N/2) - f_∞`.
 
-The partition chain `Z_{C(n)} ≤ Z_{D'} ≤ Z_D ≤ Z_{C(n/2, 2n, n)}` (eq:slab-partition-chain), hence
-`Δ ≥ 0` and the bound of the logarithmic ratios, uses the fold inequality at the diagonal mirrors
-and is not proved here.
+The partition chain `Z_{C(n)} ≤ Z_{D'} ≤ Z_D ≤ Z_{C(n/2, 2n, n)}` (eq:slab-partition-chain, every
+even `n ≥ 8`) is `AbelianGauge.integral_photonFermionWeight_untwisting_chain`, and the whole of
+prop:slab-pressure, with `Δ(n) ≥ 0` and the bound `n³ Δ(n)` of the logarithmic ratios, is
+`AbelianGauge.cubicPressure_untwisting_chain` (both in `DiagonalMinusHolder`, which identifies the
+coordinate tori of the chain with those of `cubicPressureLog`).
 
 ## References
 
@@ -188,9 +191,83 @@ theorem tsum_inner_mul_star_ne_zero (b : HilbertBasis ι ℂ E) {X : E →L[ℂ]
   rw [h0, zero_pow two_ne_zero] at h2
   exact h (le_antisymm h2 bot_le)
 
+/-- Replacing a constant word by a power identifies its real partition function. -/
+theorem eq_mul_trace_of_const_word (b : HilbertBasis ι ℂ E) {X Y : E →L[ℂ] E}
+    {N : ℕ} {Z c t : ℝ}
+    (hXY : X = Y)
+    (ht : ∑' i, ⟪b i, ((Y * star Y) ^ N) (b i)⟫_ℂ = (t : ℂ))
+    (hZ : (Z : ℂ) = (c : ℂ) * ∑' i, ⟪b i,
+      (List.ofFn fun _ : Fin N ↦ X ∘L ContinuousLinearMap.adjoint X).prod (b i)⟫_ℂ) :
+    Z = c * t := by
+  subst X
+  apply Complex.ofReal_injective
+  rw [hZ, Complex.ofReal_mul, ← ht, list_prod_ofFn_const]
+  rfl
+
+/-- Positivity from the second power onwards suffices for all positive powers. -/
+theorem tsum_inner_pow_mul_star_ne_zero_ne_top (b : HilbertBasis ι ℂ E) {X : E →L[ℂ] E}
+    (hX : ∑' i, ‖X (b i)‖ₑ ^ 2 ≠ ⊤)
+    (hpos : ∀ k : ℕ, 2 ≤ k →
+      0 < (∑' i, ‖⟪b i, ((X * star X) ^ k) (b i)⟫_ℂ‖ₑ).toReal)
+    {q : ℕ} (hq : 1 ≤ q) :
+    ∑' i, ‖⟪b i, ((X * star X) ^ q) (b i)⟫_ℂ‖ₑ ≠ 0 ∧
+    ∑' i, ‖⟪b i, ((X * star X) ^ q) (b i)⟫_ℂ‖ₑ ≠ ⊤ := by
+  refine ⟨?_, (tsum_inner_pow_mul_star_eq b hX (by omega)).1⟩
+  rcases hq.eq_or_lt with h | h
+  · subst q
+    exact tsum_inner_mul_star_ne_zero b (ENNReal.toReal_pos_iff.mp (hpos 2 le_rfl)).1.ne'
+  exact (ENNReal.toReal_pos_iff.mp (hpos q h)).1.ne'
+
+/-- Adding a linear term to the log trace preserves both the ratio and convexity bounds. -/
+theorem tracePressure_bounds (b : HilbertBasis ι ℂ E) {T : E →L[ℂ] E} (hT : 0 ≤ T)
+    (h : ∀ k : ℕ, 1 ≤ k → (∑' i, ‖⟪b i, (T ^ k) (b i)⟫_ℂ‖ₑ) ≠ 0 ∧
+      (∑' i, ‖⟪b i, (T ^ k) (b i)⟫_ℂ‖ₑ) ≠ ⊤)
+    (c : ℝ) {p q : ℕ} (hp : 1 ≤ p) (hpq : p ≤ q) :
+    let u := fun k : ℕ ↦ k * c + Real.log (∑' i, ‖⟪b i, (T ^ k) (b i)⟫_ℂ‖ₑ).toReal
+    p * u q ≤ q * u p ∧ ∀ k : ℕ, p ≤ k → k ≤ q →
+      ((q : ℝ) - p) * u k ≤ ((q : ℝ) - k) * u p + ((k : ℝ) - p) * u q := by
+  dsimp only
+  constructor
+  · linarith only [MeasureTheory.GibbsMeasure.mul_log_trace_pow_le b hT hp hpq
+      (fun k hk ↦ (h k hk).2) (fun k hk ↦ (h k hk).1)]
+  intro k hpk hkq
+  linarith only [MeasureTheory.GibbsMeasure.mul_log_trace_pow_le_add b hT hp hpk hkq
+    (fun j hj ↦ (h j hj).2) (fun j hj ↦ (h j hj).1)]
+
 end Gram
 
 /-! ### The pressure trace -/
+
+section TraceBounds
+
+variable {n : ℕ} (k : Fin n → ℕ) [∀ j, NeZero (k j)]
+  {s : Type*} [Fintype s] [DecidableEq s] (σ : Fin (n + 1) → Matrix s s ℂ)
+  (w : Fin (n + 2) → ℝ) (ρ M : ℝ) {r : ℝ} (V : unitaryGroup (s ⊕ s) ℂ)
+  (ev : s ⊕ s → ℝ) (hr : 0 < r)
+  (hpos : ∀ j : ℕ, 2 ≤ j → 0 < crossTrace k σ w ρ M r V ev j)
+
+include hr hpos
+
+/-- The nonzero finite range of the extended trace, for any cross-section. -/
+theorem crossTrace_tsum_ne_zero_ne_top (j : ℕ) (hj : 1 ≤ j) :
+    (∑' i, ‖⟪crossBasis k s r i, ((crossX k σ w ρ M r V ev *
+      star (crossX k σ w ρ M r V ev)) ^ j) (crossBasis k s r i)⟫_ℂ‖ₑ) ≠ 0 ∧
+    (∑' i, ‖⟪crossBasis k s r i, ((crossX k σ w ρ M r V ev *
+      star (crossX k σ w ρ M r V ev)) ^ j) (crossBasis k s r i)⟫_ℂ‖ₑ) ≠ ⊤ := by
+  unfold crossTrace at hpos
+  exact tsum_inner_pow_mul_star_ne_zero_ne_top (crossBasis k s r)
+    (tsum_enorm_crossX_apply_sq_ne_top k σ w ρ M V ev hr _) hpos hj
+
+/-- The pressure bounds for a fixed cross-section with positive trace from power two. -/
+theorem crossTrace_pressure_bounds {p q : ℕ} (hp : 1 ≤ p) (hpq : p ≤ q) :
+    let u := fun j : ℕ ↦ j * Real.log (crossConst k r) + Real.log (crossTrace k σ w ρ M r V ev j)
+    p * u q ≤ q * u p ∧ ∀ j : ℕ, p ≤ j → j ≤ q →
+      ((q : ℝ) - p) * u j ≤ ((q : ℝ) - j) * u p + ((j : ℝ) - p) * u q := by
+  unfold crossTrace
+  exact tracePressure_bounds (crossBasis k s r) (mul_star_self_nonneg (crossX k σ w ρ M r V ev))
+    (crossTrace_tsum_ne_zero_ne_top k σ w ρ M V ev hr hpos) (Real.log (crossConst k r)) hp hpq
+
+end TraceBounds
 
 section Trace
 
@@ -203,6 +280,30 @@ theorem crossTrace_eq_tsum (k : Fin n → ℕ) [∀ j, NeZero (k j)] (hr : 0 < r
       star (crossX k σ w ρ M r V ev)) ^ q) (crossBasis k s r j)⟫_ℂ =
         (crossTrace k σ w ρ M r V ev q : ℂ) :=
   (tsum_inner_pow_mul_star_eq _ (tsum_enorm_crossX_apply_sq_ne_top k σ w ρ M V ev hr _) hq).2
+
+/-- The source-free slice in direction `μ` is the operator of its transverse torus.
+Its length in direction `μ` does not enter the operator. -/
+theorem sliceX_zero_eq_crossX {m : Fin (n + 1) → ℕ} [∀ i, NeZero (m i)]
+    (μ : Fin (n + 1)) :
+    sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s)) 0 (spatialSlice 0 (slicePullback m μ 0))
+      (slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+        (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+          (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ)) =
+      crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev := by
+  have hS : slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
+      (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+        (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ) =
+      slabMatrix (r := r) (1 : ZMod 2) (sliceSteps m μ)
+        (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
+          (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ) :=
+    funext fun u ↦ slabMatrix_eq _ _ _ _ _ _ _ _ u
+  have h0 : spatialSlice 0 (slicePullback m μ 0) = 0 := by
+    rw [show slicePullback m μ 0 = 0 from map_zero _]
+    rfl
+  have hX1 := congrArg₂ (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s)) 0) h0 hS
+  refine hX1.trans ?_
+  unfold crossX
+  rfl
 
 /-- **The pressure trace** ([LP1, eq:slab-pressure-trace]): on the rectangular torus `∏ᵢ ℤ/mᵢ`
 with the antiperiodic background and `m_μ ≥ 2`, `Z = c₀^{m_μ} Tr (X X⋆)^{m_μ}` with the
@@ -220,30 +321,20 @@ theorem toReal_shiftedPartition_zero_eq_crossTrace {m : Fin (n + 1) → ℕ} [�
         (chamberWeight (cubicProjHom m) σ w ρ M (cubicBackground m 1) (r := r)) 0).toReal =
       crossConst (fun j ↦ m (μ.succAbove j)) r ^ m μ *
         crossTrace (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev (m μ) := by
-  have hS : slabMatrix (1 : ZMod (m μ)) (sliceSteps m μ)
-      (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
-        (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ) =
-      slabMatrix (r := r) (1 : ZMod 2) (sliceSteps m μ)
-        (fun ν ↦ star (V : Matrix (s ⊕ s) (s ⊕ s) ℂ) * fromBlocks (σ ν) 0 0 (-σ ν) *
-          (V : Matrix (s ⊕ s) (s ⊕ s) ℂ)) w ρ M ev (sliceBackground m μ) :=
-    funext fun u ↦ slabMatrix_eq _ _ _ _ _ _ _ _ u
-  have h0 : spatialSlice 0 (slicePullback m μ 0) = 0 := by
-    rw [show slicePullback m μ 0 = 0 from map_zero _]
-    rfl
-  have hX1 := congrArg₂ (sliceX (sliceSteps m μ) r 0 (slabCharge (s ⊕ s)) 0) h0 hS
-  refine Complex.ofReal_injective ((toReal_shiftedPartition_zero_eq_trace hσ hσσ hw0 hwl hρ M hr
-    μ hm V hV hev (crossBasis (fun j ↦ m (μ.succAbove j)) s r)).trans ?_)
-  refine Eq.trans ?_ (Complex.ofReal_mul _ _).symm
-  refine congrArg₂ (· * ·) rfl ((tsum_congr fun j ↦ congrArg
-    (fun A : Lp ℂ 2 (sliceMeasure (crossSteps (fun j ↦ m (μ.succAbove j))) r (0 + 1)
-        (CrossModes (fun j ↦ m (μ.succAbove j)) s)) →L[ℂ]
-      Lp ℂ 2 (sliceMeasure (crossSteps (fun j ↦ m (μ.succAbove j))) r (0 + 1)
-        (CrossModes (fun j ↦ m (μ.succAbove j)) s)) ↦
-      ⟪crossBasis (fun j ↦ m (μ.succAbove j)) s r j,
-        A (crossBasis (fun j ↦ m (μ.succAbove j)) s r j)⟫_ℂ) ?_).trans
-          (crossTrace_eq_tsum M _ hr (q := m μ) (by omega)))
-  refine (list_prod_ofFn_const _ _).trans (congrArg (· ^ m μ) ?_)
-  exact congrArg (fun X ↦ X ∘L ContinuousLinearMap.adjoint X) hX1
+  have hz := toReal_shiftedPartition_zero_eq_trace hσ hσσ hw0 hwl hρ M hr μ hm V hV hev
+    (crossBasis (fun j ↦ m (μ.succAbove j)) s r)
+  have ht := crossTrace_eq_tsum M (fun j ↦ m (μ.succAbove j)) hr (σ := σ) (w := w)
+    (ρ := ρ) (V := V) (ev := ev) (q := m μ) (by omega)
+  have hX := sliceX_zero_eq_crossX M (m := m) (r := r) (V := V) (ev := ev)
+    (σ := σ) (w := w) (ρ := ρ) μ
+  apply Complex.ofReal_injective
+  refine hz.trans (Eq.trans ?_ (Complex.ofReal_mul _ _).symm)
+  refine congrArg₂ (· * ·) rfl (Eq.trans ?_ ht)
+  refine tsum_congr fun j ↦ ?_
+  simp only [hX, list_prod_ofFn_const, ContinuousLinearMap.star_eq_adjoint,
+    ContinuousLinearMap.mul_def]
+  unfold sliceSteps crossSteps
+  with_reducible_and_instances rfl
 
 end Trace
 
@@ -269,6 +360,16 @@ theorem cubicPressureLog_eq {m : Fin (n + 1) → ℕ} [∀ i, NeZero (m i)] :
       (fieldStrength (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1)
       (chamberWeight (cubicProjHom m) σ w ρ M (cubicBackground m 1) (r := r)) 0).toReal := by
   rw [cubicPressureLog, dite_eq_left fun i ↦ Nat.pos_of_ne_zero (NeZero.ne (m i))]
+
+/-- **The pressure** `f(m) = log Z(m) / ∏ᵢ mᵢ` of the rectangular torus `∏ᵢ ℤ/mᵢ` with the
+antiperiodic background ([LP1, §4.4]). -/
+def cubicPressure (m : Fin (n + 1) → ℕ) : ℝ :=
+  cubicPressureLog σ w ρ M r m / ∏ i, (m i : ℝ)
+
+/-- **The infinite-volume pressure** `f_∞ = inf f` ([LP1, prop:slab-pressure]), the infimum over
+the tori of [LP1]: the sides `≥ 4`, i.e. the period lattices of systole `≥ 4` of [LP1, §2.1]. -/
+def cubicPressureInf : ℝ :=
+  ⨅ m : {m : Fin (n + 1) → ℕ // ∀ i, 4 ≤ m i}, cubicPressure σ w ρ M r m
 
 variable {σ w ρ M r}
 
@@ -334,25 +435,9 @@ theorem crossTrace_ne_zero_ne_top (hσ : ∀ μ, (σ μ).IsHermitian)
         ((crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev *
           star (crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev)) ^ q)
             (crossBasis (fun j ↦ m (μ.succAbove j)) s r j)⟫_ℂ‖ₑ ≠ ⊤ := by
-  have hX := tsum_enorm_crossX_apply_sq_ne_top (fun j ↦ m (μ.succAbove j)) σ w ρ M V ev hr
-    (crossBasis (fun j ↦ m (μ.succAbove j)) s r)
-  have hfin : ∀ q, 1 ≤ q → ∑' j, ‖⟪crossBasis (fun j ↦ m (μ.succAbove j)) s r j,
-      ((crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev *
-        star (crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev)) ^ q)
-          (crossBasis (fun j ↦ m (μ.succAbove j)) s r j)⟫_ℂ‖ₑ ≠ ⊤ := fun q hq ↦
-    (tsum_inner_pow_mul_star_eq _ hX (by omega)).1
-  have hpos2 : ∀ q, 2 ≤ q → ∑' j, ‖⟪crossBasis (fun j ↦ m (μ.succAbove j)) s r j,
-      ((crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev *
-        star (crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev)) ^ q)
-          (crossBasis (fun j ↦ m (μ.succAbove j)) s r j)⟫_ℂ‖ₑ ≠ 0 := fun q hq ↦
-    (ENNReal.toReal_pos_iff.1
-      (cubicPressureLog_update (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm μ hq).2).1.ne'
-  refine ⟨?_, hfin q hq⟩
-  by_cases hq1 : q = 1
-  · subst hq1
-    have h2 := hpos2 2 le_rfl
-    exact tsum_inner_mul_star_ne_zero (crossBasis (fun j ↦ m (μ.succAbove j)) s r) h2
-  · exact hpos2 q (by omega)
+  exact crossTrace_tsum_ne_zero_ne_top (fun j ↦ m (μ.succAbove j)) σ w ρ M V ev hr
+    (fun _ hk ↦ (cubicPressureLog_update (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm μ hk).2)
+    q hq
 
 /-- **`p log Z(m^{μ ↦ q}) ≤ q log Z(m^{μ ↦ p})`** for `2 ≤ p ≤ q` on the sides `≥ 2`
 ([LP1, prop:slab-pressure]: Schatten norms decrease as the exponent increases). -/
@@ -371,15 +456,9 @@ theorem hasAntitoneRatioOn_cubicPressureLog (hσ : ∀ μ, (σ μ).IsHermitian)
     (hp'.trans hpq)
   obtain ⟨hp_eq, -⟩ := cubicPressureLog_update (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hp'
   rw [hq_eq, hp_eq]
-  have key := MeasureTheory.GibbsMeasure.mul_log_trace_pow_le
-    (crossBasis (fun j ↦ m (μ.succAbove j)) s r)
-    (mul_star_self_nonneg (crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev))
-    (by omega : 1 ≤ p) hpq
-    (fun k hk ↦ (crossTrace_ne_zero_ne_top (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hk).2)
-    (fun k hk ↦ (crossTrace_ne_zero_ne_top (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hk).1)
-  change (p : ℝ) * Real.log (crossTrace (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev q) ≤
-    q * Real.log (crossTrace (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev p) at key
-  nlinarith [key]
+  exact (crossTrace_pressure_bounds (fun j ↦ m (μ.succAbove j)) σ w ρ M V ev hr
+    (fun _ hk ↦ (cubicPressureLog_update (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hk).2)
+    (by omega : 1 ≤ p) hpq).1
 
 /-- **`log Z` is convex in each side** on the sides `≥ 2` ([LP1, prop:slab-pressure]: Hölder's
 inequality for the traces of powers). -/
@@ -400,16 +479,9 @@ theorem isSeparatelyConvexOn_cubicPressureLog (hσ : ∀ μ, (σ μ).IsHermitian
   obtain ⟨hq_eq, -⟩ := cubicPressureLog_update (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ
     ((hp'.trans hpk).trans hkq)
   rw [hk_eq, hp_eq, hq_eq]
-  have key := MeasureTheory.GibbsMeasure.mul_log_trace_pow_le_add
-    (crossBasis (fun j ↦ m (μ.succAbove j)) s r)
-    (mul_star_self_nonneg (crossX (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev))
-    (by omega : 1 ≤ p) hpk hkq
-    (fun k hk ↦ (crossTrace_ne_zero_ne_top (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hk).2)
-    (fun k hk ↦ (crossTrace_ne_zero_ne_top (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hk).1)
-  change ((q : ℝ) - p) * Real.log (crossTrace (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev k) ≤
-    ((q : ℝ) - k) * Real.log (crossTrace (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev p) +
-      ((k : ℝ) - p) * Real.log (crossTrace (fun j ↦ m (μ.succAbove j)) σ w ρ M r V ev q) at key
-  nlinarith [key]
+  exact (crossTrace_pressure_bounds (fun j ↦ m (μ.succAbove j)) σ w ρ M V ev hr
+    (fun _ hk ↦ (cubicPressureLog_update (M := M) hσ hσσ hw hw0 hwl hρ hr hV hev hm' μ hk).2)
+    (by omega : 1 ≤ p) (hpk.trans hkq)).2 k hpk hkq
 
 /-- **[LP1, prop:slab-pressure], first part: the pressure is non-increasing in each side**:
 `f(m') ≤ f(m)` for `2 ≤ m ≤ m'` sidewise, `f(m) = log Z(m) / ∏ᵢ mᵢ`. -/
@@ -417,8 +489,7 @@ theorem cubicPressure_antitone (hσ : ∀ μ, (σ μ).IsHermitian)
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
     (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r)
     {m m' : Fin (n + 1) → ℕ} (hm : ∀ i, 2 ≤ m i) (hmm' : m ≤ m') :
-    cubicPressureLog σ w ρ M r m' / ∏ i, (m' i : ℝ) ≤
-      cubicPressureLog σ w ρ M r m / ∏ i, (m i : ℝ) :=
+    cubicPressure σ w ρ M r m' ≤ cubicPressure σ w ρ M r m :=
   div_prod_le_div_prod (fun _ ↦ two_pos)
     (hasAntitoneRatioOn_cubicPressureLog hσ hσσ hw hw0 hwl hρ hr) hm hmm'
 
@@ -428,14 +499,68 @@ theorem tendsto_cubicPressure (hσ : ∀ μ, (σ μ).IsHermitian)
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
     (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r) :
     Filter.Tendsto (fun k : Fin (n + 1) → ℕ ↦
-        cubicPressureLog σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) /
-          ∏ i, (((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) i : ℝ)) Filter.atTop
+        cubicPressure σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k)) Filter.atTop
       (nhds (⨅ k : Fin (n + 1) → ℕ,
-        cubicPressureLog σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) /
-          ∏ i, (((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) i : ℝ))) :=
+        cubicPressure σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k))) :=
   tendsto_div_prod_add_atTop (fun _ ↦ two_pos)
     (isSeparatelyConvexOn_cubicPressureLog hσ hσσ hw hw0 hwl hρ hr)
     (hasAntitoneRatioOn_cubicPressureLog hσ hσσ hw hw0 hwl hρ hr)
+
+/-- **The pressure is bounded below** on the sides `≥ 2`, uniformly in the volume
+([LP1, prop:slab-pressure]: `f_∞ ∈ ℝ`). -/
+theorem exists_le_cubicPressure (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r) :
+    ∃ C, ∀ m : Fin (n + 1) → ℕ, (∀ i, 2 ≤ m i) → C ≤ cubicPressure σ w ρ M r m := by
+  obtain ⟨C, hC⟩ := exists_le_div_prod (fun _ ↦ two_pos)
+    (isSeparatelyConvexOn_cubicPressureLog (M := M) hσ hσσ hw hw0 hwl hρ hr)
+    (hasAntitoneRatioOn_cubicPressureLog (M := M) hσ hσσ hw hw0 hwl hρ hr)
+  exact ⟨C, fun m hm ↦ hC m hm⟩
+
+/-- **`f_∞` is finite**: the pressure is bounded below on the sides `≥ 4`. -/
+theorem bddBelow_cubicPressure (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r) :
+    BddBelow (Set.range fun m : {m : Fin (n + 1) → ℕ // ∀ i, 4 ≤ m i} ↦
+      cubicPressure σ w ρ M r m) := by
+  obtain ⟨C, hC⟩ := exists_le_cubicPressure (M := M) hσ hσσ hw hw0 hwl hρ hr
+  refine ⟨C, ?_⟩
+  rintro _ ⟨⟨m, hm⟩, rfl⟩
+  exact hC m fun i ↦ (hm i).trans' (by norm_num)
+
+theorem cubicPressureInf_le (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r)
+    {m : Fin (n + 1) → ℕ} (hm : ∀ i, 4 ≤ m i) :
+    cubicPressureInf σ w ρ M r ≤ cubicPressure σ w ρ M r m :=
+  ciInf_le (bddBelow_cubicPressure (M := M) hσ hσσ hw hw0 hwl hρ hr) ⟨m, hm⟩
+
+/-- **The infimum over the sides `≥ 2` is `f_∞`**: by the monotonicity in each side, a torus with
+a side `< 4` is beaten by the torus with that side raised to `4`. -/
+theorem iInf_cubicPressure_add_two (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r) :
+    ⨅ k : Fin (n + 1) → ℕ, cubicPressure σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) =
+      cubicPressureInf σ w ρ M r := by
+  obtain ⟨C, hC⟩ := exists_le_cubicPressure (M := M) hσ hσσ hw hw0 hwl hρ hr
+  have hbdd : BddBelow (Set.range fun k : Fin (n + 1) → ℕ ↦
+      cubicPressure σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k)) := by
+    refine ⟨C, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    exact hC _ fun i ↦ Nat.le_add_right _ _
+  have : Nonempty {m : Fin (n + 1) → ℕ // ∀ i, 4 ≤ m i} := ⟨⟨fun _ ↦ 4, fun _ ↦ le_rfl⟩⟩
+  refine le_antisymm (le_ciInf fun m ↦ ?_) (le_ciInf fun k ↦ ?_)
+  · obtain ⟨m, hm⟩ := m
+    have h := ciInf_le hbdd fun i ↦ m i - 2
+    have hm2 : (fun _ : Fin (n + 1) ↦ (2 : ℕ)) + (fun i ↦ m i - 2) = m := funext fun i ↦ by
+      change 2 + (m i - 2) = m i
+      have := hm i
+      omega
+    rwa [hm2] at h
+  · refine (cubicPressureInf_le (M := M) hσ hσσ hw hw0 hwl hρ hr
+      (m := fun i ↦ max (2 + k i) 4) fun i ↦ le_max_right _ _).trans ?_
+    exact cubicPressure_antitone (M := M) hσ hσσ hw hw0 hwl hρ hr
+      (fun i ↦ Nat.le_add_right _ _) fun i ↦ le_max_left _ _
 
 /-- **The pressure converges to `f_∞` along every family of sides all tending to infinity**
 ([LP1, prop:slab-pressure]: "convergence in any manner with all sides tending to infinity"). -/
@@ -444,10 +569,8 @@ theorem tendsto_cubicPressure_of_tendsto (hσ : ∀ μ, (σ μ).IsHermitian)
     (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r)
     {ι : Type*} {l : Filter ι} {m : ι → Fin (n + 1) → ℕ}
     (hm : ∀ j, Filter.Tendsto (fun i ↦ m i j) l Filter.atTop) :
-    Filter.Tendsto (fun i ↦ cubicPressureLog σ w ρ M r (m i) / ∏ j, (m i j : ℝ)) l
-      (nhds (⨅ k : Fin (n + 1) → ℕ,
-        cubicPressureLog σ w ρ M r ((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) /
-          ∏ i, (((fun _ : Fin (n + 1) ↦ (2 : ℕ)) + k) i : ℝ))) := by
+    Filter.Tendsto (fun i ↦ cubicPressure σ w ρ M r (m i)) l
+      (nhds (cubicPressureInf σ w ρ M r)) := by
   have hk : Filter.Tendsto (fun i ↦ fun j ↦ m i j - 2) l Filter.atTop :=
     Filter.tendsto_atTop.2 fun b ↦ Filter.eventually_all.2 fun j ↦
       (Filter.tendsto_atTop.1 (hm j) (b j + 2)).mono fun i hi ↦ by
@@ -459,43 +582,67 @@ theorem tendsto_cubicPressure_of_tendsto (hσ : ∀ μ, (σ μ).IsHermitian)
         change 2 + (m i j - 2) = m i j
         have := hi j
         omega
+  rw [← iInf_cubicPressure_add_two (M := M) hσ hσσ hw hw0 hwl hρ hr]
   refine ((tendsto_cubicPressure (M := M) hσ hσσ hw hw0 hwl hρ hr).comp hk).congr' ?_
   filter_upwards [h2] with i hi
   simp only [Function.comp_apply, hi]
 
+/-- **[LP1, prop:slab-pressure]: `f(n₁, …) → f_∞` as `min_μ n_μ → ∞`** (`atTop` on the sides: all
+of them tend to infinity). -/
+theorem tendsto_cubicPressure_atTop (hσ : ∀ μ, (σ μ).IsHermitian)
+    (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) (hρ : |ρ| < 1) (hr : 0 < r) :
+    Filter.Tendsto (cubicPressure σ w ρ M r) Filter.atTop (nhds (cubicPressureInf σ w ρ M r)) :=
+  tendsto_cubicPressure_of_tendsto (M := M) hσ hσσ hw hw0 hwl hρ hr (m := id) fun j ↦
+    Filter.tendsto_atTop_atTop_of_monotone (fun _ _ h ↦ h j) fun b ↦ ⟨fun _ ↦ b, le_rfl⟩
+
 /-- **The pressure error is at most the pressure excess** ([LP1, eq:slab-pressure-error], the
-upper bound): `f(N/2, 2N, N) - f(N, N, N) ≤ f(N/2, N/2, N/2) - f_∞` for `N ≥ 4`, `f_∞` the
-infimum of the pressure on the sides `≥ 2`. It needs only the monotonicity in each side. -/
+upper bound): `f(N/2, 2N, N) - f(N, N, N) ≤ f(N/2, N/2, N/2) - f_∞` for `N ≥ 4`. It needs only the
+monotonicity in each side. -/
 theorem cubicPressureError_le {σ : Fin 3 → Matrix s s ℂ} {w : Fin 4 → ℝ}
     (hσ : ∀ μ, (σ μ).IsHermitian)
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
     (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last 3)) (hρ : |ρ| < 1) (hr : 0 < r) {N : ℕ}
     (hN : 4 ≤ N) :
-    cubicPressureLog σ w ρ M r ![N / 2, 2 * N, N] / ∏ i, ((![N / 2, 2 * N, N] : Fin 3 → ℕ) i : ℝ) -
-        cubicPressureLog σ w ρ M r ![N, N, N] / ∏ i, ((![N, N, N] : Fin 3 → ℕ) i : ℝ) ≤
-      cubicPressureLog σ w ρ M r ![N / 2, N / 2, N / 2] /
-          ∏ i, ((![N / 2, N / 2, N / 2] : Fin 3 → ℕ) i : ℝ) -
-        ⨅ k : Fin 3 → ℕ, cubicPressureLog σ w ρ M r ((fun _ : Fin 3 ↦ (2 : ℕ)) + k) /
-          ∏ i, (((fun _ : Fin 3 ↦ (2 : ℕ)) + k) i : ℝ) := by
+    cubicPressure σ w ρ M r ![N / 2, 2 * N, N] - cubicPressure σ w ρ M r ![N, N, N] ≤
+      cubicPressure σ w ρ M r ![N / 2, N / 2, N / 2] - cubicPressureInf σ w ρ M r := by
   have h1 := cubicPressure_antitone (M := M) hσ hσσ hw hw0 hwl hρ hr
     (m := ![N / 2, N / 2, N / 2]) (m' := ![N / 2, 2 * N, N])
     (fun i ↦ by fin_cases i <;> simp <;> omega) (fun i ↦ by fin_cases i <;> simp <;> omega)
-  obtain ⟨C, hC⟩ := exists_le_div_prod (fun _ ↦ two_pos)
-    (isSeparatelyConvexOn_cubicPressureLog (M := M) hσ hσσ hw hw0 hwl hρ hr)
-    (hasAntitoneRatioOn_cubicPressureLog (M := M) hσ hσσ hw hw0 hwl hρ hr)
-  have hbdd : BddBelow (Set.range fun k : Fin 3 → ℕ ↦
-      cubicPressureLog σ w ρ M r ((fun _ : Fin 3 ↦ (2 : ℕ)) + k) /
-        ∏ i, (((fun _ : Fin 3 ↦ (2 : ℕ)) + k) i : ℝ)) :=
-    ⟨C, by
-      rintro _ ⟨k, rfl⟩
-      exact hC _ fun i ↦ Nat.le_add_right _ _⟩
-  have h2 := ciInf_le hbdd (fun _ ↦ N - 2)
-  have hNN : (fun _ : Fin 3 ↦ (2 : ℕ)) + (fun _ ↦ N - 2) = ![N, N, N] := by
-    funext i
-    fin_cases i <;> simp <;> omega
-  rw [hNN] at h2
+  have h2 := cubicPressureInf_le (M := M) hσ hσσ hw hw0 hwl hρ hr (m := ![N, N, N])
+    (fun i ↦ by fin_cases i <;> simp <;> omega)
   linarith
 
 end Pressure
 
 end AbelianGauge
+
+/-- info: 'AbelianGauge.eq_mul_trace_of_const_word' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AbelianGauge.eq_mul_trace_of_const_word
+
+/-- info: 'AbelianGauge.tsum_inner_pow_mul_star_ne_zero_ne_top' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AbelianGauge.tsum_inner_pow_mul_star_ne_zero_ne_top
+
+/-- info: 'AbelianGauge.tracePressure_bounds' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AbelianGauge.tracePressure_bounds
+
+/-- info: 'AbelianGauge.crossTrace_tsum_ne_zero_ne_top' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AbelianGauge.crossTrace_tsum_ne_zero_ne_top
+
+/-- info: 'AbelianGauge.crossTrace_pressure_bounds' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AbelianGauge.crossTrace_pressure_bounds
+
+/-- info: 'AbelianGauge.sliceX_zero_eq_crossX' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AbelianGauge.sliceX_zero_eq_crossX

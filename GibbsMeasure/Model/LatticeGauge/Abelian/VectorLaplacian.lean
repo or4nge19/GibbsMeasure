@@ -127,7 +127,7 @@ def shiftMatrix (μ : ι) : Matrix X X ℝ :=
 theorem diffMatrix_eq (μ : ι) : diffMatrix e μ = shiftMatrix e μ - 1 := by
   ext y x
   simp only [diffMatrix, shiftMatrix, of_apply, LinearMap.toMatrix'_apply, gradient_apply,
-    LatticeLink.target, Pi.single_apply, Matrix.sub_apply, one_apply]
+    LatticeLink.target, Pi.single_apply, Matrix.sub_apply, Matrix.one_apply]
 
 theorem diffMatrix_mulVec (μ : ι) (χ : X → ℝ) (y : X) :
     (diffMatrix e μ *ᵥ χ) y = gradient e χ ⟨y, μ⟩ := by
@@ -139,7 +139,7 @@ theorem diffMatrix_mulVec (μ : ι) (χ : X → ℝ) (y : X) :
 theorem shiftMatrix_mul_transpose_comm (μ ν : ι) :
     shiftMatrix e ν * (shiftMatrix e μ)ᵀ = (shiftMatrix e μ)ᵀ * shiftMatrix e ν := by
   ext y x
-  simp only [mul_apply, transpose_apply, shiftMatrix, of_apply, ite_mul, one_mul, zero_mul]
+  simp only [Matrix.mul_apply, transpose_apply, shiftMatrix, of_apply, ite_mul, one_mul, zero_mul]
   rw [sum_ite_eq]
   simp only [mem_univ, ↓reduceIte]
   rw [sum_eq_single (y - e μ)

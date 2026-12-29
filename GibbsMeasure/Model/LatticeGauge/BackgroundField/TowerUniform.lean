@@ -209,6 +209,31 @@ theorem towerRadius_nonneg (d K : ℕ) : 0 ≤ towerRadius L d K := by
   | zero => simp only [towerRadius]; positivity
   | succ K ih => simp only [towerRadius]; positivity
 
+omit [NeZero L] in
+/-- **The range of the tower in closed form**: `(L - 1) ρ_K = (2 d + 2) L (L^{K+1} - 1)`, i.e.
+`ρ_K = (2 d + 2) L (1 + L + ⋯ + L^K)`. -/
+theorem sub_one_mul_towerRadius (d K : ℕ) :
+    ((L : ℝ) - 1) * towerRadius L d K = (2 * d + 2) * L * ((L : ℝ) ^ (K + 1) - 1) := by
+  induction K with
+  | zero => simp only [towerRadius]; ring
+  | succ K ih =>
+    simp only [towerRadius]
+    linear_combination (L : ℝ) * ih
+
+omit [NeZero L] in
+/-- **The range of the tower in coarse units is bounded uniformly in the depth**: for `L ≥ 2`,
+`ρ_K ≤ (2 d + 2) L / (L - 1) · L^{K+1}` (`sub_one_mul_towerRadius`), so `ρ_K / L^{K+1}`, the range
+in units of the coarsest lattice, is at most `(2 d + 2) L / (L - 1)` for every `K`. -/
+theorem towerRadius_le (hL : 2 ≤ L) (d K : ℕ) :
+    towerRadius L d K ≤ (2 * d + 2) * L / (L - 1) * (L : ℝ) ^ (K + 1) := by
+  have hL1 : (0 : ℝ) < L - 1 := by
+    have : (2 : ℝ) ≤ L := by exact_mod_cast hL
+    linarith
+  have h := sub_one_mul_towerRadius (L := L) d K
+  rw [div_mul_eq_mul_div, le_div_iff₀ hL1, mul_comm, h]
+  have : (0 : ℝ) ≤ (2 * d + 2) * L := by positivity
+  nlinarith
+
 /-- **The constraint of the tower has finite range** `ρ_K` about the positions of its rows. -/
 theorem towerRowMatrix_eq_zero_of_lt (K : ℕ) (r : towerRows L N o K)
     (l : LatticeLink (ι → ZMod (towerSize L N (K + 1))) ι)
@@ -464,7 +489,7 @@ theorem exists_norm_towerSaddleInv_le (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (K
       ∑ r, Real.exp (-(ε * torusDist s (towerRowPos L N o K r))) ≤ κY := fun s ↦
     (sum_towerRowPos_le K (fun y ↦ Real.exp (-(ε * torusDist s y)))
       fun _ ↦ (Real.exp_pos _).le).trans
-      (mul_le_mul_of_nonneg_left (sum_exp_neg_mul_torusDist_le' s hε) (by positivity))
+      (mul_le_mul_of_nonneg_left (sum_exp_neg_mul_torusDist_le s hε) (by positivity))
   set E := (axialCurlMatrix L (towerSize L N K) o)ᵀ * axialCurlMatrix L (towerSize L N K) o
   set C := towerConstraintMatrix L N o K
   have rH : ∀ a, ∑ r, |saddleMinimizer E C a r| ≤ Kc * κY :=

@@ -180,9 +180,7 @@ theorem ae_eq_const_of_measurable {X : Type*} [MeasurableSpace X]
     · right
       have : (∀ᵐ ω ∂(μ : Measure (S → E)), ¬ f ω ∈ U) := by
         have : (μ : Measure (S → E)) {ω | ¬ (¬ f ω ∈ U)} = 0 := by
-          convert h0
-          ext ω
-          simp [Set.mem_preimage]
+          simpa only [not_not, Set.preimage] using h0
         simpa [ae_iff] using this
       exact this
     · left

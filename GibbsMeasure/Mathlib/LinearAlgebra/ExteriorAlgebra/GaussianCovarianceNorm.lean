@@ -200,7 +200,7 @@ theorem val_exp_of_isNilpotent {M I : Type*} [AddCommGroup M] [Module ℂ M]
     obtain ⟨n, hn⟩ := hV
     refine ⟨n, val_injective b w ?_⟩
     simpa only [map_pow, map_zero] using hn
-  rw [← hn.exp_eq_normedSpace_exp, IsNilpotent.map_exp hn]
+  rw [NormedSpace.exp_eq_isNilpotent_exp hn, IsNilpotent.map_exp hn]
 
 variable {κ : Type*} [Fintype κ] [LinearOrder κ] {w : κ ×ₗ Fin 2 → ℝ}
   [Fact (∀ q, 0 < w q)]

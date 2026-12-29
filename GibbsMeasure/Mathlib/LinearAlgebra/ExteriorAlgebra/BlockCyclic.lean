@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Cycle
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.HalfSlab
+public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Insertion
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.TraceListProd
 
 /-!
@@ -213,21 +214,6 @@ theorem det_blockMatrix_add_crossMatrix_eq_sum (A : Fin (N + 1) → Matrix κ κ
 /-- The closing parity `P = diag((-1)^{|I|})` of the Fock space of the crossing modes. -/
 noncomputable def fockParity : Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R :=
   diagonal fun I ↦ (-1) ^ I.card
-
-/-- The diagonal crossing weights `c_I = ∏_{m ∈ I} c m` on the Fock space of the crossing
-modes. -/
-noncomputable def fockWeight (c : κ ×ₗ Fin 2 → R) :
-    Matrix (Finset (κ ×ₗ Fin 2)) (Finset (κ ×ₗ Fin 2)) R :=
-  diagonal fun I ↦ ∏ m ∈ I, c m
-
-omit [Algebra ℚ R] in
-theorem fockWeight_mul (c d : κ ×ₗ Fin 2 → R) :
-    fockWeight c * fockWeight d = fockWeight (c * d) := by
-  simp [fockWeight, diagonal_mul_diagonal, Finset.prod_mul_distrib]
-
-omit [Fintype κ] [Algebra ℚ R] in
-theorem fockWeight_one : fockWeight (fun _ ↦ (1 : R) : κ ×ₗ Fin 2 → R) = 1 := by
-  simp [fockWeight]
 
 omit [Fintype κ] [Algebra ℚ R] in
 theorem fockWeight_neg_one : fockWeight (fun _ ↦ (-1 : R) : κ ×ₗ Fin 2 → R) = fockParity := by

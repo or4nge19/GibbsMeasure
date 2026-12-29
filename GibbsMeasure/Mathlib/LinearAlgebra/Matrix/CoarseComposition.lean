@@ -24,23 +24,18 @@ The two steps compose to one step with the composed averages `Q₂ Q₁`, `Q₁'
 
 * `isUnit_det_coarseComposition`: if `F` and `K` are invertible, so is `F⁺`
   (`det_penalty_mul_det_coarseComposition`: `det (a + bP) det F⁺ = det F det K`);
-* `inv_coarseComposition_eq`, `inv_coarse_add_eq` ([NL1, eq:rg-step-block-inverse-identities]):
+* `inv_coarseComposition_eq`, `inv_coarse_add_eq`:
   `F⁺⁻¹ = S + a² S Q₁' Γ Q₁ S` and `Γ = 𝓑 + a² 𝓑 Q₁ F⁺⁻¹ Q₁' 𝓑`;
-* `coarse_coarse_eq` ([NL1, eq:rg-step-compressed-identities]): the coarse operators compose,
+* `coarse_coarse_eq`: the coarse operators compose,
   `b - b² Q₂ Γ Q₂' = ā - ā² (Q₂ Q₁) F⁺⁻¹ (Q₁' Q₂')`;
-* `field_mul_field_eq` ([NL1, eq:rg-step-compressed-identities], the mean field of
-  eq:rg-step-mean-fields and eq:rg-step-induced-fields): so do the field maps,
-  `(a S Q₁') (b Γ Q₂') = ā F⁺⁻¹ (Q₁' Q₂')`.
+* `field_mul_field_eq`: so do the field maps,
+  `(a S Q₁') (b Γ Q₂') = ā F⁺⁻¹ (Q₁' Q₂')`, and the left field maps (`field_mul_field_eq'`),
+  `(b Q₂ Γ) (a Q₁ S) = ā (Q₂ Q₁) F⁺⁻¹`.
 
-No invertibility of `G` is assumed: the identities hold on the domain of the two propagators, as
-in [NL1, §3.2]. The algebra of the two Schur complements, for abstract matrices, is
-`mul_mul_eq_mul_mul_of_schur`, `mul_eq_mul_of_schur`, `mul_add_eq_one_of_schur` and
-`mul_add_eq_one_of_schur'`.
-
-## References
-
-* [NL1] *Nonlinear renormalization step* (`NLM1.tex` of the paper host), §3.2,
-  eq:rg-step-block-inverse-identities and eq:rg-step-compressed-identities.
+No invertibility of `G` is assumed: the identities hold on the domain of the two propagators.
+The algebra of the two Schur complements, for abstract matrices, is
+`mul_mul_eq_mul_mul_of_schur`, `mul_eq_mul_of_schur` (and their left forms),
+`mul_add_eq_one_of_schur` and `mul_add_eq_one_of_schur'`.
 -/
 
 @[expose] public section
@@ -120,6 +115,26 @@ theorem mul_add_eq_one_of_schur' (hc : c ≠ 0) (hK : K = Bi - c • (Q * S * Q'
     Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc (Q * S) Q' B, e3]
   simp only [smul_sub, smul_smul, Matrix.mul_assoc, mul_inv_cancel₀ hc, mul_one]
   abel
+
+/-- The first Schur complement maps the left field of the second: `Q S F' = K B Q`. -/
+theorem mul_mul_eq_mul_mul_of_schur' (hK : K = Bi - c • (Q * S * Q'))
+    (hF' : F' = F - c • (Q' * B * Q)) (hSF : S * F = 1) (hB : Bi * B = 1) :
+    Q * S * F' = K * B * Q := by
+  have h : Bi * B * Q = Q := by rw [hB, Matrix.one_mul]
+  rw [hK, hF', Matrix.mul_sub, Matrix.mul_assoc Q S F, hSF, Matrix.mul_one, Matrix.sub_mul,
+    Matrix.sub_mul, h]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
+
+/-- **The left field identity of two Schur complements**: `Γ Q S = B Q Sg`. -/
+theorem mul_eq_mul_of_schur' (hK : K = Bi - c • (Q * S * Q'))
+    (hF' : F' = F - c • (Q' * B * Q)) (hSF : S * F = 1) (hB : Bi * B = 1)
+    (hSg : F' * Sg = 1) (hΓ : Γ * K = 1) :
+    Γ * Q * S = B * Q * Sg := by
+  have h := mul_mul_eq_mul_mul_of_schur' hK hF' hSF hB
+  calc Γ * Q * S = Γ * (Q * S * F') * Sg := by
+        simp only [Matrix.mul_assoc]; rw [hSg, Matrix.mul_one]
+    _ = B * Q * Sg := by
+        rw [h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hΓ, Matrix.one_mul]
 
 end Schur
 
@@ -233,7 +248,7 @@ theorem isUnit_det_coarseComposition (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q�
   rw [h0, mul_zero] at h
   exact mul_ne_zero hF hK h.symm
 
-/-- **The composed propagator** ([NL1, eq:rg-step-block-inverse-identities]):
+/-- **The composed propagator**:
 `F⁺⁻¹ = S + a² S Q₁' Γ Q₁ S`. -/
 theorem inv_coarseComposition_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' = 1)
     (hF : IsUnit (G + a • (Q₁' * Q₁)).det)
@@ -247,7 +262,7 @@ theorem inv_coarseComposition_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ *
     (sub_smul_penaltyInverse_eq ha hab).symm (mul_nonsing_inv _ hF)
     (penaltyInverse_mul ha hab hQ) (mul_nonsing_inv _ hK))
 
-/-- **The second-step propagator** ([NL1, eq:rg-step-block-inverse-identities]):
+/-- **The second-step propagator**:
 `Γ = 𝓑 + a² 𝓑 Q₁ F⁺⁻¹ Q₁' 𝓑`. -/
 theorem inv_coarse_add_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' = 1)
     (hF : IsUnit (G + a • (Q₁' * Q₁)).det)
@@ -263,7 +278,7 @@ theorem inv_coarse_add_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' 
     (mul_penaltyInverse ha hab hQ)
     (mul_nonsing_inv _ (isUnit_det_coarseComposition ha hab hQ hF hK)))
 
-/-- **Two coarse steps compose** ([NL1, eq:rg-step-compressed-identities]):
+/-- **Two coarse steps compose**:
 `b - b² Q₂ Γ Q₂' = ā - ā² (Q₂ Q₁) F⁺⁻¹ (Q₁' Q₂')`, `ā = a b / (a + b)`. -/
 theorem coarse_coarse_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' = 1)
     (hF : IsUnit (G + a • (Q₁' * Q₁)).det)
@@ -289,7 +304,7 @@ theorem coarse_coarse_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' =
   simp only [smul_add, smul_smul]
   match_scalars <;> (field_simp; try ring)
 
-/-- **The field maps compose** ([NL1, eq:rg-step-compressed-identities]):
+/-- **The field maps compose**:
 `(a S Q₁') (b Γ Q₂') = ā F⁺⁻¹ (Q₁' Q₂')`. -/
 theorem field_mul_field_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' = 1)
     (hF : IsUnit (G + a • (Q₁' * Q₁)).det)
@@ -313,6 +328,32 @@ theorem field_mul_field_eq (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂'
     _ = _ := by
         rw [penaltyInverse_mul_eq hQ, Matrix.mul_smul, smul_smul, div_eq_mul_inv,
           Matrix.mul_assoc]
+
+/-- **The left field maps compose**: `(b Q₂ Γ) (a Q₁ S) = ā (Q₂ Q₁) F⁺⁻¹`, the transposed form of
+`field_mul_field_eq` (the reconstruction rows of the barred fields). -/
+theorem field_mul_field_eq' (ha : a ≠ 0) (hab : a + b ≠ 0) (hQ : Q₂ * Q₂' = 1)
+    (hF : IsUnit (G + a • (Q₁' * Q₁)).det)
+    (hK : IsUnit (a • (1 : Matrix m m 𝕜) - a ^ 2 • (Q₁ * (G + a • (Q₁' * Q₁))⁻¹ * Q₁') +
+      b • (Q₂' * Q₂)).det) :
+    (b • (Q₂ * (a • (1 : Matrix m m 𝕜) - a ^ 2 • (Q₁ * (G + a • (Q₁' * Q₁))⁻¹ * Q₁') +
+        b • (Q₂' * Q₂))⁻¹)) * (a • (Q₁ * (G + a • (Q₁' * Q₁))⁻¹)) =
+      (a * b / (a + b)) • (Q₂ * Q₁ * (G + (a * b / (a + b)) • (Q₁' * Q₂' * (Q₂ * Q₁)))⁻¹) := by
+  have hSg := isUnit_det_coarseComposition ha hab hQ hF hK
+  have h := mul_eq_mul_of_schur' coarse_add_smul_eq (sub_smul_penaltyInverse_eq ha hab).symm
+    (nonsing_inv_mul _ hF) (mul_penaltyInverse ha hab hQ) (mul_nonsing_inv _ hSg)
+    (nonsing_inv_mul _ hK)
+  calc (b • (Q₂ * (a • (1 : Matrix m m 𝕜) - a ^ 2 • (Q₁ * (G + a • (Q₁' * Q₁))⁻¹ * Q₁') +
+        b • (Q₂' * Q₂))⁻¹)) * (a • (Q₁ * (G + a • (Q₁' * Q₁))⁻¹)) =
+      (a * b) • (Q₂ * ((a • (1 : Matrix m m 𝕜) - a ^ 2 • (Q₁ * (G + a • (Q₁' * Q₁))⁻¹ * Q₁') +
+        b • (Q₂' * Q₂))⁻¹ * Q₁ * (G + a • (Q₁' * Q₁))⁻¹)) := by
+        simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
+    _ = (a * b) • (Q₂ * penaltyInverse Q₂ Q₂' a b * Q₁ *
+          (G + (a * b / (a + b)) • (Q₁' * Q₂' * (Q₂ * Q₁)))⁻¹) := by
+        rw [h]
+        simp only [Matrix.mul_assoc]
+    _ = _ := by
+        rw [mul_penaltyInverse_eq hQ, Matrix.smul_mul, Matrix.smul_mul, smul_smul,
+          div_eq_mul_inv]
 
 end Composition
 

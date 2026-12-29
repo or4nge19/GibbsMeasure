@@ -88,7 +88,7 @@ theorem schattenNorm_four_pow_eq_sum (T : Matrix m n 𝕜) :
   refine sum_congr rfl fun j _ ↦ ?_
   rw [EuclideanSpace.norm_sq_eq]
   refine sum_congr rfl fun i _ ↦ ?_
-  simp [toEuclideanLin, mulVec_single, mulVec, dotProduct, Matrix.col, mul_apply]
+  simp [toEuclideanLin, mulVec_single, mulVec, dotProduct, Matrix.col, Matrix.mul_apply]
 
 /-- The squared entries of a matrix are at most its dimension times its squared norm. -/
 theorem sum_sum_norm_sq_le_card_mul (K : Matrix m m 𝕜) :

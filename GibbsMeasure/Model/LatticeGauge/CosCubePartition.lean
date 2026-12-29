@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Model.LatticeGauge.Block
 public import GibbsMeasure.Model.LatticeGauge.CubePartition
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -20,14 +21,21 @@ FBM1 §3.3 (the parametrix cutoffs): the one-dimensional cutoff
 satisfies `h₀(t)² + h₀(t - 1)² = 1` on `[0, 1]` (`cosCutoff_sq_add_cosCutoff_sub_one_sq`): on the
 overlap the two values are `cos θ` and `sin θ`.
 
-On the fine torus `(ℤ/n)^ι`, `n = s N`, the product cutoffs of the corners `c ∈ (ℤ/N)^ι`,
-`h_c(x) = ∏_μ h₀(|x_μ - s c_μ| / s)` (`cosCubePartition`), form a **quadratic** partition of
+On the fine torus `(ℤ/n)^ι`, `n = s N`, the cube `c ∈ (ℤ/N)^ι` is `s c + [0, s)^ι` and its
+centre is `z_c = s c + ⌊s/2⌋` (FBM1's `z_□`; on `(ℤ/sN)^ι` it is `torusBlockCenter s N c`,
+`cubeCorner_add_eq_torusBlockCenter`). The product cutoffs centred there,
+`h_c(x) = ∏_μ h₀(|x_μ - z_{c,μ}| / s)` (`cosCubePartition`), form a **quadratic** partition of
 unity, `∑_c h_c(x)² = 1` (`sum_cosCubePartition_sq_eq_one`), the hypothesis of the parametrix
 identity (`Parametrix.mul_sum_eq_one_sub`). The cutoff `h_c` vanishes at distance at least
-`3s/4` from the corner in some direction (`cosCubePartition_eq_zero_of_le`), changes by at most
-`#ι π d / s` over distance `d` (`abs_cosCubePartition_sub_le`), and at most `2^#ι` corners have a
+`3s/4` from the centre in some direction (`cosCubePartition_eq_zero_of_le`), changes by at most
+`#ι π d / s` over distance `d` (`abs_cosCubePartition_sub_le`), and at most `2^#ι` cubes have a
 cutoff not vanishing within `s/4` of a site (`exists_card_le_cosCubePartition_eq_zero`). The
-neighbouring corners `□^{~1}` of a corner number at most `3^#ι` (`card_cubeNeighbours_le`).
+neighbouring cubes `□^{~1}` of a cube number at most `3^#ι` (`card_cubeNeighbours_le`); a site
+within `3s/2` of the centre of `c` lies in one of them (`val_div_mem_of_circleDist_add_lt`). Their
+sites `cubeSites s N □^{~1}` (FBM1's enlarged cube `W_□`) contain the sites within `3s/2` of the
+centre (`mem_cubeSites_cubeNeighbours_of_circleDist_lt`) and lie within `s + ⌊s/2⌋` of it
+(`circleDist_sub_le_of_mem_cubeSites_cubeNeighbours`); they are the sites with lifts in
+`[s k - s, s k + 2 s)` (`mem_cubeSites_cubeNeighbours_of_le_of_lt`).
 
 ## References
 
@@ -122,10 +130,20 @@ section Torus
 
 variable {ι : Type*} [Fintype ι] {n : ℕ}
 
-/-- **The cutoff of the corner `c`** on the fine torus `(ℤ/n)^ι` with cubes of side `s`:
-`h_c(x) = ∏_μ h₀(|x_μ - s c_μ| / s)`, torus distances (FBM1 §3.3). -/
+/-- **The cutoff of the cube `c`** on the fine torus `(ℤ/n)^ι` with cubes of side `s`, centred
+at the centre `z_c = s c + ⌊s/2⌋` of the cube (FBM1 §3.3, "the product cutoff `h_□` with center
+`z_□`"): `h_c(x) = ∏_μ h₀(|x_μ - z_{c,μ}| / s)`, torus distances. -/
 noncomputable def cosCubePartition (s : ℕ) {N : ℕ} (c : ι → ZMod N) (x : ι → ZMod n) : ℝ :=
-  ∏ μ, cosCutoff ((circleDist (x μ - cubeCorner s n (c μ)) : ℝ) / s)
+  ∏ μ, cosCutoff ((circleDist (x μ - (cubeCorner s n (c μ) + ((s / 2 : ℕ) : ZMod n))) : ℝ) / s)
+
+omit [Fintype ι] in
+/-- **The centre of the cutoff is the block centre**: on `ℤ/sN` the centre `s c + ⌊s/2⌋` of the
+cutoff of the cube `c` is `torusBlockCenter s N c`. -/
+theorem cubeCorner_add_eq_torusBlockCenter (s : ℕ) {N : ℕ} (c : ι → ZMod N) (μ : ι) :
+    cubeCorner s (s * N) (c μ) + ((s / 2 : ℕ) : ZMod (s * N)) = torusBlockCenter s N c μ := by
+  simp only [cubeCorner, torusBlockCenter]
+  push_cast
+  rfl
 
 theorem cosCubePartition_nonneg (s : ℕ) {N : ℕ} (c : ι → ZMod N) (x : ι → ZMod n) :
     0 ≤ cosCubePartition s c x :=
@@ -136,9 +154,10 @@ theorem cosCubePartition_le_one (s : ℕ) {N : ℕ} (c : ι → ZMod N) (x : ι 
   prod_le_one₀ (fun _ _ ↦ cosCutoff_nonneg _) fun _ _ ↦ cosCutoff_le_one _
 
 /-- **The support of `h_c`**: it vanishes at the sites at distance at least `3 s / 4` from the
-corner in some direction. -/
+centre in some direction. -/
 theorem cosCubePartition_eq_zero_of_le (s : ℕ) (hs : 0 < s) {N : ℕ} (c : ι → ZMod N)
-    {x : ι → ZMod n} {μ : ι} (h : 3 * (s : ℝ) / 4 ≤ circleDist (x μ - cubeCorner s n (c μ))) :
+    {x : ι → ZMod n} {μ : ι}
+    (h : 3 * (s : ℝ) / 4 ≤ circleDist (x μ - (cubeCorner s n (c μ) + ((s / 2 : ℕ) : ZMod n)))) :
     cosCubePartition s c x = 0 := by
   have hsR : (0 : ℝ) < s := by exact_mod_cast hs
   refine prod_eq_zero (mem_univ μ) (cosCutoff_eq_zero ?_)
@@ -147,14 +166,17 @@ theorem cosCubePartition_eq_zero_of_le (s : ℕ) (hs : 0 < s) {N : ℕ} (c : ι 
 
 theorem lt_of_cosCubePartition_ne_zero (s : ℕ) (hs : 0 < s) {N : ℕ} (c : ι → ZMod N)
     {x : ι → ZMod n} (h : cosCubePartition s c x ≠ 0) (μ : ι) :
-    (circleDist (x μ - cubeCorner s n (c μ)) : ℝ) < 3 * s / 4 :=
+    (circleDist (x μ - (cubeCorner s n (c μ) + ((s / 2 : ℕ) : ZMod n))) : ℝ) < 3 * s / 4 :=
   not_le.1 fun h' ↦ h (cosCubePartition_eq_zero_of_le s hs c h')
 
-/-- **The squares of the cutoffs of the corners sum to `1` on the circle** `ℤ/n`, `n = s N`,
-`N ≥ 2`. -/
+/-- **The squares of the translated cutoffs of the cubes sum to `1` on the circle** `ℤ/n`,
+`n = s N`, `N ≥ 2`: for every translation `t` of the corners `s c` (the cutoffs of
+`cosCubePartition` have `t = ⌊s/2⌋`). -/
 theorem sum_cosCutoff_circleDist_sq_eq_one {s N : ℕ} (hn : s * N = n) (hs : 0 < s) (hN : 2 ≤ N)
-    [NeZero n] [NeZero N] (x : ZMod n) :
-    ∑ c : ZMod N, cosCutoff ((circleDist (x - cubeCorner s n c) : ℝ) / s) ^ 2 = 1 := by
+    [NeZero n] [NeZero N] (x t : ZMod n) :
+    ∑ c : ZMod N, cosCutoff ((circleDist (x - (cubeCorner s n c + t)) : ℝ) / s) ^ 2 = 1 := by
+  simp only [sub_add_eq_sub_sub_swap x]
+  generalize x - t = x
   obtain ⟨ha, hb, hc⟩ := circleDist_sub_cubeCorner hn hs hN x
   have hab : ((x.val / s : ℕ) : ZMod N) ≠ ((x.val / s : ℕ) + 1 : ZMod N) := by
     intro h
@@ -181,16 +203,17 @@ theorem sum_cosCutoff_circleDist_sq_eq_one {s N : ℕ} (hn : s * N = n) (hs : 0 
     linarith
 
 /-- **The quadratic partition of unity** (FBM1 §3.3, `∑_□ h_□² = 1`): on the fine torus
-`(ℤ/n)^ι`, `n = s N`, `N ≥ 2`, the squares of the cutoffs of the corners sum to `1`. -/
+`(ℤ/n)^ι`, `n = s N`, `N ≥ 2`, the squares of the cutoffs of the cubes sum to `1`. -/
 theorem sum_cosCubePartition_sq_eq_one [DecidableEq ι] [NeZero n] {s N : ℕ} [NeZero N]
     (hn : s * N = n) (hs : 0 < s) (hN : 2 ≤ N) (x : ι → ZMod n) :
     ∑ c : ι → ZMod N, cosCubePartition s c x ^ 2 = 1 := by
   have h := sum_prod_piFinset (ι := ι) (univ : Finset (ZMod N))
-    (fun μ c ↦ cosCutoff ((circleDist (x μ - cubeCorner s n c) : ℝ) / s) ^ 2)
+    (fun μ c ↦ cosCutoff ((circleDist (x μ - (cubeCorner s n c + ((s / 2 : ℕ) : ZMod n))) : ℝ) /
+      s) ^ 2)
   rw [Fintype.piFinset_univ] at h
   simp only [cosCubePartition, ← prod_pow]
   rw [h]
-  exact prod_eq_one fun μ _ ↦ sum_cosCutoff_circleDist_sq_eq_one hn hs hN (x μ)
+  exact prod_eq_one fun μ _ ↦ sum_cosCutoff_circleDist_sq_eq_one hn hs hN (x μ) _
 
 /-- The circle distance satisfies the triangle inequality. -/
 theorem circleDist_sub_le (a b c : ZMod n) :
@@ -198,6 +221,93 @@ theorem circleDist_sub_le (a b c : ZMod n) :
   have h := ZMod.natAbs_valMinAbs_add_le (a - b) (b - c)
   rw [sub_add_sub_cancel] at h
   exact h.trans (Int.natAbs_add_le _ _)
+
+/-- **The centre of the cube of a site is within half a side of it**: on `ℤ/n`, `n = s N`,
+`|x - (s q + ⌊s/2⌋)| ≤ ⌊s/2⌋` for the cube `q = ⌊x / s⌋` of `x`. -/
+theorem circleDist_sub_cubeCorner_add_le {s N : ℕ} [NeZero n] (hn : s * N = n) (hs : 0 < s)
+    (x : ZMod n) :
+    circleDist (x - (cubeCorner s n ((x.val / s : ℕ) : ZMod N) + ((s / 2 : ℕ) : ZMod n))) ≤
+      s / 2 := by
+  have hxn : x.val < n := ZMod.val_lt x
+  have hq : x.val / s < N := by
+    rw [Nat.div_lt_iff_lt_mul hs, mul_comm, hn]
+    exact hxn
+  have hρ : x.val % s < s := Nat.mod_lt _ hs
+  have h2 : 2 * (s / 2) ≤ n := by
+    rw [← hn]
+    have : 0 < N := lt_of_le_of_lt (Nat.zero_le _) hq
+    calc 2 * (s / 2) ≤ s := Nat.mul_div_le s 2
+      _ ≤ s * N := Nat.le_mul_of_pos_right s this
+  have e : x - (cubeCorner s n ((x.val / s : ℕ) : ZMod N) + ((s / 2 : ℕ) : ZMod n)) =
+      ((((x.val % s : ℕ) : ℤ) - ((s / 2 : ℕ) : ℤ) : ℤ) : ZMod n) := by
+    rw [cubeCorner, ZMod.val_natCast, Nat.mod_eq_of_lt hq, sub_eq_iff_eq_add]
+    conv_lhs => rw [← ZMod.natCast_zmod_val x, ← Nat.div_add_mod x.val s]
+    simp only [Int.cast_sub, Int.cast_natCast, Nat.cast_add]
+    ring
+  rw [e]
+  rcases le_total (s / 2) (x.val % s) with h | h
+  · rw [circleDist_intCast_of_le (by omega) (by omega)]
+    omega
+  · rw [← circleDist_neg, ← Int.cast_neg, circleDist_intCast_of_le (by omega) (by omega)]
+    omega
+
+/-- **Corners closer than two sides are neighbours**: on `ℤ/n`, `n = s N`, if the corners `s a`
+and `s b` are at circle distance less than `2 s`, then `b ∈ {a - 1, a, a + 1}`. -/
+theorem mem_triple_of_circleDist_cubeCorner_sub_lt {s N : ℕ} [NeZero N] (hn : s * N = n)
+    (hs : 0 < s) {a b : ZMod N} (h : circleDist (cubeCorner s n a - cubeCorner s n b) < 2 * s) :
+    b ∈ ({a - 1, a, a + 1} : Finset (ZMod N)) := by
+  have : NeZero n := ⟨by rw [← hn]; exact mul_ne_zero hs.ne' (NeZero.ne N)⟩
+  by_contra hb
+  refine absurd h (not_lt.2 ?_)
+  have hcast : cubeCorner s n a - cubeCorner s n b =
+      ((((s : ℤ) * ((a.val : ℤ) - b.val)) : ℤ) : ZMod n) := by
+    simp only [cubeCorner]
+    push_cast
+    ring
+  rw [hcast]
+  refine le_circleDist_intCast fun k ↦ ?_
+  have hnk : (s : ℤ) * ((a.val : ℤ) - b.val) + n * k = s * ((a.val : ℤ) - b.val + N * k) := by
+    rw [← hn]
+    push_cast
+    ring
+  have hs' : (0 : ℤ) < s := by exact_mod_cast hs
+  rw [hnk, abs_mul, abs_of_pos hs']
+  have hd : 2 ≤ |(a.val : ℤ) - b.val + N * k| := by
+    by_contra hlt
+    rw [not_le] at hlt
+    have hZ : ((((a.val : ℤ) - b.val + N * k) : ℤ) : ZMod N) = a - b := by
+      push_cast
+      rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, ZMod.natCast_self]
+      ring
+    have hcases : (a.val : ℤ) - b.val + N * k = -1 ∨ (a.val : ℤ) - b.val + N * k = 0 ∨
+        (a.val : ℤ) - b.val + N * k = 1 := by
+      rcases abs_lt.1 hlt with ⟨h1, h2⟩
+      omega
+    apply hb
+    simp only [mem_insert, mem_singleton]
+    rcases hcases with h | h | h <;> rw [h] at hZ <;> push_cast at hZ
+    · exact Or.inr (Or.inr (by linear_combination hZ))
+    · exact Or.inr (Or.inl (by linear_combination hZ))
+    · exact Or.inl (by linear_combination hZ)
+  push_cast
+  nlinarith
+
+/-- **A site within `3s/2` of the centre of the cube `k` lies in a neighbouring cube**: on `ℤ/n`,
+`n = s N`, if `|x - (s k + ⌊s/2⌋)| + ⌊s/2⌋ < 2 s`, the cube `⌊x / s⌋` of `x` is one of
+`k - 1, k, k + 1`. -/
+theorem val_div_mem_of_circleDist_add_lt {s N : ℕ} [NeZero n] [NeZero N] (hn : s * N = n)
+    (hs : 0 < s) {x : ZMod n} {k : ZMod N}
+    (h : circleDist (x - (cubeCorner s n k + ((s / 2 : ℕ) : ZMod n))) + s / 2 < 2 * s) :
+    ((x.val / s : ℕ) : ZMod N) ∈ ({k - 1, k, k + 1} : Finset (ZMod N)) := by
+  refine mem_triple_of_circleDist_cubeCorner_sub_lt hn hs ?_
+  have h1 := circleDist_sub_cubeCorner_add_le (N := N) hn hs x
+  have h2 := circleDist_sub_le (cubeCorner s n k + ((s / 2 : ℕ) : ZMod n)) x
+    (cubeCorner s n ((x.val / s : ℕ) : ZMod N) + ((s / 2 : ℕ) : ZMod n))
+  rw [add_sub_add_right_eq_sub] at h2
+  have h3 : circleDist ((cubeCorner s n k + ((s / 2 : ℕ) : ZMod n)) - x) =
+      circleDist (x - (cubeCorner s n k + ((s / 2 : ℕ) : ZMod n))) := by
+    rw [← circleDist_neg, neg_sub]
+  omega
 
 /-- **Telescoping a product of numbers in `[0, 1]`**: `|∏ a - ∏ b| ≤ ∑ |a - b|`. -/
 theorem abs_prod_sub_prod_le_sum {κ : Type*} (t : Finset κ) {a b : κ → ℝ}
@@ -241,20 +351,21 @@ theorem abs_cosCubePartition_sub_le (s : ℕ) {N : ℕ} (c : ι → ZMod N) (x y
   rw [← sub_div, abs_div, abs_of_pos hsR, ← mul_div_assoc, div_mul_eq_mul_div]
   refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ Real.pi_pos.le) hsR.le
   rw [abs_le]
-  have h1 := circleDist_sub_le (x μ) (y μ) (cubeCorner s n (c μ))
-  have h2 := circleDist_sub_le (y μ) (x μ) (cubeCorner s n (c μ))
+  set z := cubeCorner s n (c μ) + ((s / 2 : ℕ) : ZMod n)
+  have h1 := circleDist_sub_le (x μ) (y μ) z
+  have h2 := circleDist_sub_le (y μ) (x μ) z
   have h3 : circleDist (y μ - x μ) = circleDist (x μ - y μ) := by
     rw [← neg_sub, circleDist_neg]
   rw [h3] at h2
   constructor
-  · have : (circleDist (y μ - cubeCorner s n (c μ)) : ℝ) ≤
-        circleDist (x μ - y μ) + circleDist (x μ - cubeCorner s n (c μ)) := by exact_mod_cast h2
+  · have : (circleDist (y μ - z) : ℝ) ≤
+        circleDist (x μ - y μ) + circleDist (x μ - z) := by exact_mod_cast h2
     linarith
-  · have : (circleDist (x μ - cubeCorner s n (c μ)) : ℝ) ≤
-        circleDist (x μ - y μ) + circleDist (y μ - cubeCorner s n (c μ)) := by exact_mod_cast h1
+  · have : (circleDist (x μ - z) : ℝ) ≤
+        circleDist (x μ - y μ) + circleDist (y μ - z) := by exact_mod_cast h1
     linarith
 
-/-- **Finite overlap**: for `R ≤ s/4`, at most `2^#ι` corners have a cutoff that does not vanish
+/-- **Finite overlap**: for `R ≤ s/4`, at most `2^#ι` cubes have a cutoff that does not vanish
 at some site within `R` of `x` in every direction. -/
 theorem exists_card_le_cosCubePartition_eq_zero [NeZero n] {s N : ℕ}
     [NeZero N] (hn : s * N = n) (hs : 0 < s) (hN : 2 ≤ N) (x : ι → ZMod n) {R : ℝ}
@@ -262,11 +373,10 @@ theorem exists_card_le_cosCubePartition_eq_zero [NeZero n] {s N : ℕ}
     ∃ S : Finset (ι → ZMod N), S.card ≤ 2 ^ Fintype.card ι ∧ ∀ c ∉ S, ∀ y : ι → ZMod n,
       (∀ μ, (circleDist (x μ - y μ) : ℝ) ≤ R) → cosCubePartition s c y = 0 := by
   classical
-  refine ⟨Fintype.piFinset fun μ ↦
-    {(((x μ).val / s : ℕ) : ZMod N), (((x μ).val / s : ℕ) : ZMod N) + 1}, ?_, ?_⟩
+  let q : ι → ZMod N := fun μ ↦ (((x μ - ((s / 2 : ℕ) : ZMod n)).val / s : ℕ) : ZMod N)
+  refine ⟨Fintype.piFinset fun μ ↦ {q μ, q μ + 1}, ?_, ?_⟩
   · rw [Fintype.card_piFinset]
-    calc ∏ μ, ({(((x μ).val / s : ℕ) : ZMod N), (((x μ).val / s : ℕ) : ZMod N) + 1} :
-          Finset (ZMod N)).card ≤ ∏ _μ : ι, 2 :=
+    calc ∏ μ, ({q μ, q μ + 1} : Finset (ZMod N)).card ≤ ∏ _μ : ι, 2 :=
           prod_le_prod fun μ _ ↦ card_le_two
       _ = 2 ^ Fintype.card ι := by rw [prod_const, card_univ]
   · intro c hc y hy
@@ -274,20 +384,22 @@ theorem exists_card_le_cosCubePartition_eq_zero [NeZero n] {s N : ℕ}
     rw [Fintype.mem_piFinset, not_forall] at hc
     obtain ⟨μ, hμ⟩ := hc
     simp only [mem_insert, mem_singleton, not_or] at hμ
-    have hfar := (circleDist_sub_cubeCorner hn hs hN (x μ)).2.2 (c μ) hμ.1 hμ.2
+    have hfar := (circleDist_sub_cubeCorner hn hs hN (x μ - ((s / 2 : ℕ) : ZMod n))).2.2 (c μ)
+      hμ.1 hμ.2
+    rw [← sub_add_eq_sub_sub_swap] at hfar
+    set z := cubeCorner s n (c μ) + ((s / 2 : ℕ) : ZMod n)
     have hnear := lt_of_cosCubePartition_ne_zero s hs c h0 μ
-    have htri : (circleDist (x μ - cubeCorner s n (c μ)) : ℝ) ≤
-        circleDist (x μ - y μ) + circleDist (y μ - cubeCorner s n (c μ)) := by
-      exact_mod_cast circleDist_sub_le (x μ) (y μ) (cubeCorner s n (c μ))
-    have hfar' : (s : ℝ) ≤ circleDist (x μ - cubeCorner s n (c μ)) := by exact_mod_cast hfar
+    have htri : (circleDist (x μ - z) : ℝ) ≤ circleDist (x μ - y μ) + circleDist (y μ - z) := by
+      exact_mod_cast circleDist_sub_le (x μ) (y μ) z
+    have hfar' : (s : ℝ) ≤ circleDist (x μ - z) := by exact_mod_cast hfar
     linarith [hy μ]
 
-/-- **The neighbouring corners** `□^{~1}` of the corner `k`: those within one step in every
+/-- **The neighbouring cubes** `□^{~1}` of the cube `k`: those within one step in every
 direction (FBM1 §4.1, the cubes weakened along a walk through `k`). -/
 def cubeNeighbours [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) : Finset (ι → ZMod N) :=
   Fintype.piFinset fun μ ↦ {k μ - 1, k μ, k μ + 1}
 
-/-- **At most `3^d` neighbouring corners.** -/
+/-- **At most `3^d` neighbouring cubes.** -/
 theorem card_cubeNeighbours_le [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) :
     #(cubeNeighbours k) ≤ 3 ^ Fintype.card ι := by
   rw [cubeNeighbours, Fintype.card_piFinset]
@@ -298,6 +410,113 @@ theorem card_cubeNeighbours_le [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) :
 theorem self_mem_cubeNeighbours [DecidableEq ι] {N : ℕ} (k : ι → ZMod N) :
     k ∈ cubeNeighbours k := by
   simp [cubeNeighbours, Fintype.mem_piFinset]
+
+/-- **The sites of the neighbouring cubes** `□^{~1}` of `k`: `x` lies in `cubeSites s N □^{~1}`
+iff in every direction its cube `⌊x_μ / s⌋` is one of `k_μ - 1, k_μ, k_μ + 1`. -/
+theorem mem_cubeSites_cubeNeighbours_iff [DecidableEq ι] {s N : ℕ} {k : ι → ZMod N}
+    {x : ι → ZMod n} :
+    x ∈ cubeSites s N (cubeNeighbours k) ↔
+      ∀ μ, (((x μ).val / s : ℕ) : ZMod N) ∈ ({k μ - 1, k μ, k μ + 1} : Finset (ZMod N)) := by
+  simp only [cubeSites, Set.mem_preimage, mem_coe, cubeNeighbours, Fintype.mem_piFinset,
+    cubeIndex]
+
+/-- **A site of a neighbouring cube is within `3s/2` of the centre**: on `ℤ/n`, `n = s N`, if the
+cube `⌊x / s⌋` of `x` is one of `k - 1, k, k + 1`, then `|x - (s k + ⌊s/2⌋)| ≤ s + ⌊s/2⌋`. -/
+theorem circleDist_sub_le_of_val_div_mem {s N : ℕ} [NeZero n] (hn : s * N = n) {x : ZMod n}
+    {k : ZMod N} (h : ((x.val / s : ℕ) : ZMod N) ∈ ({k - 1, k, k + 1} : Finset (ZMod N))) :
+    circleDist (x - (cubeCorner s n k + ((s / 2 : ℕ) : ZMod n))) ≤ s + s / 2 := by
+  have : NeZero N := ⟨by rintro rfl; rw [mul_zero] at hn; exact NeZero.ne n hn.symm⟩
+  have hs : 0 < s :=
+    Nat.pos_of_ne_zero (by rintro rfl; rw [zero_mul] at hn; exact NeZero.ne n hn.symm)
+  obtain ⟨e, he, hq⟩ : ∃ e : ℤ, (-1 ≤ e ∧ e ≤ 1) ∧
+      ((((x.val / s : ℕ) : ℤ) : ZMod N) = (((k.val : ℤ) + e : ℤ) : ZMod N)) := by
+    simp only [mem_insert, mem_singleton] at h
+    rcases h with h | h | h
+    · exact ⟨-1, by norm_num, by
+        rw [Int.cast_natCast, h]; push_cast; rw [ZMod.natCast_zmod_val]; ring⟩
+    · exact ⟨0, by norm_num, by
+        rw [Int.cast_natCast, h]; push_cast; rw [ZMod.natCast_zmod_val]; ring⟩
+    · exact ⟨1, by norm_num, by
+        rw [Int.cast_natCast, h]; push_cast; rw [ZMod.natCast_zmod_val]⟩
+  obtain ⟨m, hm⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 hq
+  have hx : x - (cubeCorner s n k + ((s / 2 : ℕ) : ZMod n)) =
+      (((s : ℤ) * e + ((x.val % s : ℕ) : ℤ) - ((s / 2 : ℕ) : ℤ) : ℤ) : ZMod n) := by
+    have e1 : x = (((x.val : ℕ) : ℤ) : ZMod n) := by rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+    have e2 : cubeCorner s n k = (((s * k.val : ℕ) : ℤ) : ZMod n) := by
+      rw [cubeCorner, Int.cast_natCast]
+    conv_lhs => rw [e1, e2]
+    rw [← Int.cast_natCast (R := ZMod n) (s / 2), ← Int.cast_add, ← Int.cast_sub,
+      ZMod.intCast_eq_intCast_iff_dvd_sub]
+    refine ⟨m, ?_⟩
+    have hd : ((x.val : ℕ) : ℤ) = s * ((x.val / s : ℕ) : ℤ) + ((x.val % s : ℕ) : ℤ) := by
+      exact_mod_cast (Nat.div_add_mod x.val s).symm
+    have hn' : (n : ℤ) = s * N := by rw [← hn]; push_cast; ring
+    rw [hd, hn', Nat.cast_mul]
+    generalize x.val / s = q at hm ⊢
+    linear_combination (s : ℤ) * hm
+  rw [hx, circleDist]
+  refine (ZMod.natAbs_min_of_le_div_two n _ _ (ZMod.coe_valMinAbs _)
+    (ZMod.natAbs_valMinAbs_le _)).trans ?_
+  have hρ : x.val % s < s := Nat.mod_lt _ hs
+  obtain rfl | rfl | rfl : e = -1 ∨ e = 0 ∨ e = 1 := by omega
+  all_goals omega
+
+/-- **A site within `3s/2` of the centre lies over the neighbouring cubes** (FBM1's enlarged cube
+`W_□ = {|c - z_□|_∞ < 3M/2}`): on `(ℤ/n)^ι`, `n = s N`, `2 |x_μ - (s k_μ + ⌊s/2⌋)| < 3 s` in every
+direction gives `x ∈ cubeSites s N □^{~1}`. -/
+theorem mem_cubeSites_cubeNeighbours_of_circleDist_lt [DecidableEq ι] [NeZero n] {s N : ℕ}
+    (hn : s * N = n) {k : ι → ZMod N} {x : ι → ZMod n}
+    (h : ∀ μ, 2 * circleDist (x μ - (cubeCorner s n (k μ) + ((s / 2 : ℕ) : ZMod n))) < 3 * s) :
+    x ∈ cubeSites s N (cubeNeighbours k) := by
+  have : NeZero N := ⟨by rintro rfl; rw [mul_zero] at hn; exact NeZero.ne n hn.symm⟩
+  have hs : 0 < s :=
+    Nat.pos_of_ne_zero (by rintro rfl; rw [zero_mul] at hn; exact NeZero.ne n hn.symm)
+  exact mem_cubeSites_cubeNeighbours_iff.2 fun μ ↦
+    val_div_mem_of_circleDist_add_lt hn hs (by have := h μ; omega)
+
+/-- **The sites of the neighbouring cubes are within `3s/2` of the centre**: on `(ℤ/n)^ι`,
+`n = s N`, `x ∈ cubeSites s N □^{~1}` gives `|x_μ - (s k_μ + ⌊s/2⌋)| ≤ s + ⌊s/2⌋`. -/
+theorem circleDist_sub_le_of_mem_cubeSites_cubeNeighbours [DecidableEq ι] [NeZero n] {s N : ℕ}
+    (hn : s * N = n) {k : ι → ZMod N} {x : ι → ZMod n}
+    (hx : x ∈ cubeSites s N (cubeNeighbours k)) (μ : ι) :
+    circleDist (x μ - (cubeCorner s n (k μ) + ((s / 2 : ℕ) : ZMod n))) ≤ s + s / 2 :=
+  circleDist_sub_le_of_val_div_mem hn (mem_cubeSites_cubeNeighbours_iff.1 hx μ)
+
+/-- **A site with a lift in the three cubes around `k` lies in a neighbouring cube**: on `ℤ/n`,
+`n = s N`, an integer `t` with `s k - s ≤ t < s k + 2 s` (`k` lifted to `[0, N)`) lies in one of
+the cubes `k - 1, k, k + 1`. -/
+theorem val_intCast_div_mem_of_le_of_lt {s N : ℕ} [NeZero n] (hn : s * N = n) {k : ZMod N} {t : ℤ}
+    (h1 : (s : ℤ) * k.val - s ≤ t) (h2 : t < (s : ℤ) * k.val + 2 * s) :
+    ((((t : ZMod n)).val / s : ℕ) : ZMod N) ∈ ({k - 1, k, k + 1} : Finset (ZMod N)) := by
+  have : NeZero N := ⟨by rintro rfl; rw [mul_zero] at hn; exact NeZero.ne n hn.symm⟩
+  have hs : 0 < s :=
+    Nat.pos_of_ne_zero (by rintro rfl; rw [zero_mul] at hn; exact NeZero.ne n hn.symm)
+  have hs' : (0 : ℤ) < s := by exact_mod_cast hs
+  have hn' : (n : ℤ) = s * N := by rw [← hn]; push_cast; ring
+  have hq : ((((t : ZMod n)).val / s : ℕ) : ℤ) = t / s + N * (-(t / n)) := by
+    rw [Int.natCast_div, ZMod.val_intCast, Int.emod_def, hn',
+      show t - s * N * (t / (s * N)) = t + s * (N * (-(t / (s * N)))) by ring,
+      Int.add_mul_ediv_left _ _ hs'.ne']
+  have hc : ((((t : ZMod n)).val / s : ℕ) : ZMod N) = ((t / s : ℤ) : ZMod N) := by
+    rw [← Int.cast_natCast, hq, Int.cast_add, Int.cast_mul, Int.cast_natCast, ZMod.natCast_self,
+      zero_mul, add_zero]
+  have hlo : (k.val : ℤ) - 1 ≤ t / s := Int.le_ediv_of_mul_le hs' (by linarith)
+  have hhi : t / s < (k.val : ℤ) + 2 := Int.ediv_lt_of_lt_mul hs' (by linarith)
+  rw [hc]
+  simp only [mem_insert, mem_singleton]
+  rcases (show t / s = k.val - 1 ∨ t / s = k.val ∨ t / s = k.val + 1 by omega) with h | h | h <;>
+    rw [h] <;> push_cast <;> rw [ZMod.natCast_zmod_val] <;> simp
+
+/-- **Sites with lifts in the three cubes around `k`** lie over the neighbouring cubes: on
+`(ℤ/n)^ι`, `n = s N`, if `x_μ = t_μ` with `s k_μ - s ≤ t_μ < s k_μ + 2 s`, then
+`x ∈ cubeSites s N □^{~1}`. -/
+theorem mem_cubeSites_cubeNeighbours_of_le_of_lt [DecidableEq ι] [NeZero n] {s N : ℕ}
+    (hn : s * N = n) {k : ι → ZMod N} {x : ι → ZMod n} {t : ι → ℤ}
+    (hx : ∀ μ, x μ = (t μ : ZMod n)) (h1 : ∀ μ, (s : ℤ) * (k μ).val - s ≤ t μ)
+    (h2 : ∀ μ, t μ < (s : ℤ) * (k μ).val + 2 * s) :
+    x ∈ cubeSites s N (cubeNeighbours k) :=
+  mem_cubeSites_cubeNeighbours_iff.2 fun μ ↦ by
+    rw [hx]; exact val_intCast_div_mem_of_le_of_lt hn (h1 μ) (h2 μ)
 
 end Torus
 

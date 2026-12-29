@@ -18,7 +18,7 @@ FBM1 §3.1, the first level: on the torus at unit mesh, with `L`-blocks of side 
 
   `|F_y(0)⁻¹(x, x')| ≤ C₀₀ (1 + |y|)⁻¹ e^{-a_z d(x, x')}`
 
-(`exists_norm_levelZeroDirac_inv_apply_le`), uniformly in the torus, the mass `μ ≥ 0` and `y`.
+(`exists_norm_levelZeroDirac_inv_apply_le`), uniformly in the torus, the mass `μ ≥ 0`, `y` and `γ₅`.
 
 ## The proof
 
@@ -220,16 +220,16 @@ section Kernel
 variable (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
 
 /-- **FBM1 (level-zero-kernel)**: on the torus at unit mesh with `L`-blocks the embedded cubes
-of side `ℓ`, for `μ ≥ 0` and every real `y`, the level-zero operator is invertible and
+of side `ℓ`, for `μ ≥ 0`, every real `y` and every `γ₅ = Γ` (Hermitian, `Γ² = 1`,
+anticommuting with the `γ_μ`), the level-zero operator is invertible and
 `|F_y(0)⁻¹(x, x')| ≤ C₀₀ (1 + |y|)⁻¹ e^{-a_z d(x, x')}`, `d` the `ℓ¹` distance of the torus
 between the photon sites, with `C₀₀` and `a_z > 0` depending only on the dimension, the spins,
-the weights, `ρ`, `ℓ` and `b_L`. -/
+the weights, `ρ`, `ℓ` and `b_L` (not on `Γ`). -/
 theorem exists_norm_levelZeroDirac_inv_apply_le (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hρ : 0 < ρ)
-    (hw0 : ∀ i, 0 < w i) {Γ : Matrix s s ℂ} (hΓ : Γ.IsHermitian) (hΓΓ : Γ * Γ = 1)
-    (hanti : ∀ μ, Γ * γ μ * Γ = -γ μ) (ℓ : ℕ) [NeZero ℓ] {bL : ℝ} (hbL : 0 < bL)
-    {B : Type*} [DecidableEq B] :
-    ∃ C₀₀, 0 ≤ C₀₀ ∧ ∃ az > 0, ∀ (N : ℕ) [NeZero N]
+    (hw0 : ∀ i, 0 < w i) (ℓ : ℕ) [NeZero ℓ] {bL : ℝ} (hbL : 0 < bL) :
+    ∃ C₀₀, 0 ≤ C₀₀ ∧ ∃ az > 0, ∀ (Γ : Matrix s s ℂ), Γ.IsHermitian → Γ * Γ = 1 →
+      (∀ μ, Γ * γ μ * Γ = -γ μ) → ∀ {B : Type*} [DecidableEq B] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) → ∀ (β : (Fin (n + 1) → ZMod N) → B),
       (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ) ∧
@@ -263,7 +263,8 @@ theorem exists_norm_levelZeroDirac_inv_apply_le (hγ : ∀ μ, (γ μ).IsHermiti
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
     have h3 := mul_le_mul_of_nonneg_right h1 (Real.exp_pos t).le
     nlinarith
-  refine ⟨2 * (1 + M), by positivity, az, haz0, fun N _ p hp β hβ m hm y ↦ ?_⟩
+  refine ⟨2 * (1 + M), by positivity, az, haz0, fun Γ hΓ hΓΓ hanti {B} _ N _ p hp β hβ m hm
+    y ↦ ?_⟩
   set PL := blockMean (s := s)
     (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 with hPLdef
   set F := levelZeroDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) Γ PL bL y with hFdef

@@ -249,7 +249,9 @@ theorem posDef_landauFormOf {a : ℝ} (ha : 0 < a) : (landauFormOf D G Q Q' a).P
   · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, landauFormOf, transpose_add,
       transpose_add, transpose_smul, transpose_mul, transpose_mul, transpose_mul,
       transpose_transpose, transpose_transpose, transpose_transpose]
-  rw [star_trivial, landauFormOf, dotProduct_gaugeFixed_mulVec]
+  simp only [landauFormOf, ← conjTranspose_eq_transpose_of_trivial]
+  rw [dotProduct_gaugeFixed_mulVec]
+  simp only [star_trivial]
   have h₁ : 0 ≤ (D *ᵥ x) ⬝ᵥ (D *ᵥ x) := by simpa using dotProduct_star_self_nonneg (D *ᵥ x)
   have h₂ : 0 ≤ (landauGaugeOf G Q' *ᵥ x) ⬝ᵥ (landauGaugeOf G Q' *ᵥ x) := by
     simpa using dotProduct_star_self_nonneg (landauGaugeOf G Q' *ᵥ x)
@@ -343,23 +345,23 @@ average, `Q′` the block mean, `R = Matrix.landauProjectionOf ∂ Q′`):
 theorem lineLandau_bounds (k : ℕ) {a : ℝ} (ha : 0 < a) :
     (a⁻¹ • (1 : Matrix (LatticeLink (ι → ZMod N) ι) (LatticeLink (ι → ZMod N) ι) ℝ) -
       LinearMap.toMatrix' (iterLineAverage L N k) *
-        (Matrix.landauFormOf (curlMatrix ι (torusSize L N k))
-          (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+        (Matrix.landauFormOf (curlMatrix ι (towerSize L N k))
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
           (LinearMap.toMatrix' (iterLineAverage L N k))
           (LinearMap.toMatrix' (iterSiteAverage L N k)) a)⁻¹ *
         (LinearMap.toMatrix' (iterLineAverage L N k))ᵀ).PosSemidef ∧
-    (Matrix.laplacianFormOf (curlMatrix ι (torusSize L N k))
-      (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+    (Matrix.laplacianFormOf (curlMatrix ι (towerSize L N k))
+      (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
       (LinearMap.toMatrix' (iterLineAverage L N k)) a).PosDef ∧
     (LinearMap.toMatrix' (iterLineAverage L N k) *
-        (Matrix.landauFormOf (curlMatrix ι (torusSize L N k))
-          (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+        (Matrix.landauFormOf (curlMatrix ι (towerSize L N k))
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
           (LinearMap.toMatrix' (iterLineAverage L N k))
           (LinearMap.toMatrix' (iterSiteAverage L N k)) a)⁻¹ *
         (LinearMap.toMatrix' (iterLineAverage L N k))ᵀ -
       LinearMap.toMatrix' (iterLineAverage L N k) *
-        (Matrix.laplacianFormOf (curlMatrix ι (torusSize L N k))
-          (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+        (Matrix.laplacianFormOf (curlMatrix ι (towerSize L N k))
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
           (LinearMap.toMatrix' (iterLineAverage L N k)) a)⁻¹ *
         (LinearMap.toMatrix' (iterLineAverage L N k))ᵀ).PosSemidef :=
   (isAveragedComplex_iterLineAverage k).landau_bounds ha
@@ -369,26 +371,26 @@ theorem lineLandau_bounds (k : ℕ) {a : ℝ} (ha : 0 < a) :
 `G′ = (Δ + a Q′ᵀ Q′)⁻¹`, `Q′` the block mean, for every `a > 0`. -/
 theorem landauProjectionOf_iterSiteAverage_eq (k : ℕ) {a : ℝ} (ha : 0 < a) :
     Matrix.landauProjectionOf
-        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
         (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)) =
-      1 - ((LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *
-            LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) +
+      1 - ((LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ *
+            LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)) +
           a • ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
             LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)))⁻¹ *
           (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
         (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) *
-          ((LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *
-            LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) +
+          ((LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ *
+            LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)) +
           a • ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
             LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)))⁻¹ *
-          ((LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *
-            LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) +
+          ((LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ *
+            LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)) +
           a • ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
             LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)))⁻¹ *
           (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ)⁻¹ *
         (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) *
-          ((LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *
-            LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) +
+          ((LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ *
+            LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)) +
           a • ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
             LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)))⁻¹) :=
   Matrix.landauProjectionOf_eq_one_sub _ _ (isAveragedComplex_iterLineAverage k).eq_zero

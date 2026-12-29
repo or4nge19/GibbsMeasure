@@ -134,7 +134,7 @@ theorem sum_norm_sub_mean_sq_le_photonCube (u : CubicalCell X (Fin (n + 1)) 1 �
     intro α μ
     refine sum_congr rfl fun x _ ↦ ?_
     by_cases hx : (x μ : ℕ) + 1 < ℓ
-    · simp only [hx, dite_true, ite_true, hF, photonCubeSite_update p k₀ x μ hx, photonDiff,
+    · simp only [hx, dite_true, ite_true, hF, photonCubeSite_update p k₀ x μ hx, photonDiff_apply,
         hu x μ hx, Circle.coe_one, one_mul]
     · simp only [hx, dite_false, ite_false]
   set C : (Fin (n + 1) → Fin ℓ) × Fin (n + 1) → Prop := fun q ↦ (q.1 q.2 : ℕ) + 1 < ℓ with hC

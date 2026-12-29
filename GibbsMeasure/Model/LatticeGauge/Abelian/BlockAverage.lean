@@ -18,9 +18,11 @@ corresponding `Multiplicative ℝ`-valued field of `GibbsMeasure.Model.LatticeGa
 every statement below is the additive reading of a statement about transports.
 
 * `pathSum e A x w`: the sum of `A` along the path with word `w` from `x`
-  (`pathSum_eq_toAdd_pathHolonomy`); `gradient e` and `curl e` are the cubical coboundaries in
-  degrees `0` and `1` (`gradient_apply_eq_coboundary`, `curl_apply_eq_coboundary`), with
-  `pathSum_gradient` (telescoping) and `curl_gradient`.
+  (`pathSum_eq_toAdd_pathHolonomy`), for a field `A` with values in any additive commutative
+  group `M` (`pathSumₗ R e x w`: the `R`-linear map, `M` an `R`-module; the path-sum section and
+  `pathSum_replicate` hold at every `M`, the statements below them at `M = ℝ`); `gradient e` and
+  `curl e` are the cubical coboundaries in degrees `0` and `1` (`gradient_apply_eq_coboundary`,
+  `curl_apply_eq_coboundary`), with `pathSum_gradient` (telescoping) and `curl_gradient`.
 * **Closed fields** (`curl e A = 0`) have zero sum along every word closing in `ℤ^ι`
   (`pathSum_eq_zero_of_curl_eq_zero`, from `pathHolonomy_eq_one_of_flat`), hence equal sums along
   paths with the same ends in `ℤ^ι` and in `X` (`pathSum_eq_of_pathEnd_eq_of_curl_eq_zero`); on a
@@ -68,11 +70,13 @@ variable {X ι : Type*}
 
 section PathSum
 
-variable [AddGroup X] (e : ι → X)
+variable [AddGroup X] (e : ι → X) {M : Type*} [AddCommGroup M]
 
-/-- The sum of a real field on the links along the path with word `w` from `x`: `A` along the
-links traversed forward and `-A` along those traversed backward. -/
-def pathSum (A : LatticeLink X ι → ℝ) : X → List (ι × Bool) → ℝ
+/-- The sum of a field with values in an additive commutative group `M` on the links along the
+path with word `w` from `x`: `A` along the links traversed forward and `-A` along those traversed
+backward. At `M = ℝ` it is the real abelian path sum; at `M = 𝔤ᶜ` (a complex matrix algebra) it
+is the oriented sum `a(Γ)` of a Lie-algebra-valued field along a path. -/
+def pathSum (A : LatticeLink X ι → M) : X → List (ι × Bool) → M
   | _, [] => 0
   | x, s :: w => (if s.2 then A ⟨x, s.1⟩ else -A ⟨x - e s.1, s.1⟩) +
       pathSum A (stepTarget e x s) w
@@ -80,17 +84,17 @@ def pathSum (A : LatticeLink X ι → ℝ) : X → List (ι × Bool) → ℝ
 variable {e}
 
 @[simp]
-theorem pathSum_nil (A : LatticeLink X ι → ℝ) (x : X) : pathSum e A x [] = 0 :=
+theorem pathSum_nil (A : LatticeLink X ι → M) (x : X) : pathSum e A x [] = 0 :=
   rfl
 
-theorem pathSum_cons (A : LatticeLink X ι → ℝ) (x : X) (s : ι × Bool) (w : List (ι × Bool)) :
+theorem pathSum_cons (A : LatticeLink X ι → M) (x : X) (s : ι × Bool) (w : List (ι × Bool)) :
     pathSum e A x (s :: w) = (if s.2 then A ⟨x, s.1⟩ else -A ⟨x - e s.1, s.1⟩) +
       pathSum e A (stepTarget e x s) w :=
   rfl
 
 /-- A bound on the traversed links bounds the path sum by the number of steps. -/
-theorem norm_pathSum_le {A : LatticeLink X ι → ℝ} {x : X} {w : List (ι × Bool)}
-    {ε : ℝ} (hA : ∀ l ∈ pathLinks e x w, ‖A l‖ ≤ ε) :
+theorem norm_pathSum_le {E : Type*} [SeminormedAddCommGroup E] {A : LatticeLink X ι → E} {x : X}
+    {w : List (ι × Bool)} {ε : ℝ} (hA : ∀ l ∈ pathLinks e x w, ‖A l‖ ≤ ε) :
     ‖pathSum e A x w‖ ≤ w.length * ε := by
   induction w generalizing x with
   | nil => simp
@@ -104,7 +108,7 @@ theorem norm_pathSum_le {A : LatticeLink X ι → ℝ} {x : X} {w : List (ι × 
       add_comm] using this
 
 /-- The path sum is the additive form of the transport of the field `ofAdd ∘ A`. -/
-theorem pathSum_eq_toAdd_pathHolonomy (A : LatticeLink X ι → ℝ) (x : X) (w : List (ι × Bool)) :
+theorem pathSum_eq_toAdd_pathHolonomy (A : LatticeLink X ι → M) (x : X) (w : List (ι × Bool)) :
     pathSum e A x w =
       Multiplicative.toAdd (pathHolonomy e (fun l ↦ Multiplicative.ofAdd (A l)) x w) := by
   induction w generalizing x with
@@ -113,43 +117,52 @@ theorem pathSum_eq_toAdd_pathHolonomy (A : LatticeLink X ι → ℝ) (x : X) (w 
     rw [pathSum_cons, ih, pathHolonomy_cons, toAdd_mul]
     rfl
 
-theorem pathSum_add (A B : LatticeLink X ι → ℝ) (x : X) (w : List (ι × Bool)) :
+theorem pathSum_add (A B : LatticeLink X ι → M) (x : X) (w : List (ι × Bool)) :
     pathSum e (A + B) x w = pathSum e A x w + pathSum e B x w := by
   induction w generalizing x with
   | nil => simp
   | cons s w ih =>
     simp only [pathSum_cons, ih, Pi.add_apply]
-    split_ifs <;> ring
+    split_ifs <;> abel
 
-theorem pathSum_smul (c : ℝ) (A : LatticeLink X ι → ℝ) (x : X) (w : List (ι × Bool)) :
-    pathSum e (c • A) x w = c * pathSum e A x w := by
+theorem pathSum_smul {R : Type*} [Monoid R] [DistribMulAction R M] (c : R)
+    (A : LatticeLink X ι → M) (x : X) (w : List (ι × Bool)) :
+    pathSum e (c • A) x w = c • pathSum e A x w := by
   induction w generalizing x with
   | nil => simp
   | cons s w ih =>
-    simp only [pathSum_cons, ih, Pi.smul_apply, smul_eq_mul]
-    split_ifs <;> ring
+    simp only [pathSum_cons, ih, Pi.smul_apply, smul_add]
+    split_ifs <;> simp [smul_neg]
 
 @[simp]
-theorem pathSum_zero (x : X) (w : List (ι × Bool)) : pathSum e 0 x w = 0 := by
-  simpa using pathSum_smul (e := e) 0 0 x w
+theorem pathSum_zero (x : X) (w : List (ι × Bool)) :
+    pathSum e (0 : LatticeLink X ι → M) x w = 0 := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons s w ih => simp [pathSum_cons, ih]
 
-variable (e) in
-/-- The path sum as a linear functional of the field. -/
-def pathSumₗ (x : X) (w : List (ι × Bool)) : (LatticeLink X ι → ℝ) →ₗ[ℝ] ℝ where
+/-- The path sum as an `R`-linear map of the field, for an `R`-module `M`. -/
+def pathSumₗ (R : Type*) [Semiring R] [Module R M] (e : ι → X) (x : X) (w : List (ι × Bool)) :
+    (LatticeLink X ι → M) →ₗ[R] M where
   toFun A := pathSum e A x w
   map_add' A B := pathSum_add A B x w
   map_smul' c A := pathSum_smul c A x w
 
-theorem pathSum_append (A : LatticeLink X ι → ℝ) (x : X) (w₁ w₂ : List (ι × Bool)) :
+@[simp]
+theorem pathSumₗ_apply (R : Type*) [Semiring R] [Module R M] (e : ι → X) (x : X)
+    (w : List (ι × Bool)) (A : LatticeLink X ι → M) : pathSumₗ R e x w A = pathSum e A x w :=
+  rfl
+
+theorem pathSum_append (A : LatticeLink X ι → M) (x : X) (w₁ w₂ : List (ι × Bool)) :
     pathSum e A x (w₁ ++ w₂) = pathSum e A x w₁ + pathSum e A (pathEnd e x w₁) w₂ := by
   simp only [pathSum_eq_toAdd_pathHolonomy, pathHolonomy_append, toAdd_mul]
 
-theorem pathSum_invRev (A : LatticeLink X ι → ℝ) (x : X) (w : List (ι × Bool)) :
+theorem pathSum_invRev (A : LatticeLink X ι → M) (x : X) (w : List (ι × Bool)) :
     pathSum e A (pathEnd e x w) (FreeGroup.invRev w) = -pathSum e A x w := by
   simp only [pathSum_eq_toAdd_pathHolonomy, pathHolonomy_invRev, toAdd_inv]
 
 /-- The links traversed, with signs: a path sum depends on the field only on `pathLinks`. -/
-theorem pathSum_congr {A B : LatticeLink X ι → ℝ} {x : X} {w : List (ι × Bool)}
+theorem pathSum_congr {A B : LatticeLink X ι → M} {x : X} {w : List (ι × Bool)}
     (h : ∀ l ∈ pathLinks e x w, A l = B l) : pathSum e A x w = pathSum e B x w := by
   simp only [pathSum_eq_toAdd_pathHolonomy]
   rw [pathHolonomy_congr (V := fun l ↦ Multiplicative.ofAdd (B l)) fun l hl ↦ by rw [h l hl]]
@@ -165,9 +178,9 @@ variable [AddCommGroup X] {e : ι → X}
 variable (e) in
 /-- The lattice gradient of a function on the sites: `(∇λ)(x → x + e μ) = λ (x + e μ) - λ x`. -/
 def gradient : (X → ℝ) →ₗ[ℝ] LatticeLink X ι → ℝ where
-  toFun χ l := χ (l.target e) - χ l.site
-  map_add' χ ψ := by ext l; simp; ring
-  map_smul' c χ := by ext l; simp; ring
+  toFun χ l := fwdDiff (e l.dir) χ l.site
+  map_add' χ ψ := by ext l; simp [fwdDiff, add_sub_add_comm]
+  map_smul' c χ := by ext l; simp [fwdDiff, mul_sub]
 
 theorem gradient_apply (χ : X → ℝ) (l : LatticeLink X ι) :
     gradient e χ l = χ (l.target e) - χ l.site :=
@@ -184,7 +197,8 @@ theorem pathSum_gradient (χ : X → ℝ) (x : X) (w : List (ι × Bool)) :
       simp [gradient_apply, LatticeLink.target, stepTarget, sub_add_cancel]
 
 /-- The sum along the straight path of `k` steps along `μ` from `y`. -/
-theorem pathSum_replicate (A : LatticeLink X ι → ℝ) (y : X) (μ : ι) (k : ℕ) :
+theorem pathSum_replicate {M : Type*} [AddCommGroup M] (A : LatticeLink X ι → M) (y : X) (μ : ι)
+    (k : ℕ) :
     pathSum e A y (List.replicate k (μ, true)) = ∑ j ∈ range k, A ⟨y + j • e μ, μ⟩ := by
   induction k generalizing y with
   | zero => simp
@@ -192,23 +206,20 @@ theorem pathSum_replicate (A : LatticeLink X ι → ℝ) (y : X) (μ : ι) (k : 
     have h (j : ℕ) : y + e μ + j • e μ = y + (j + 1) • e μ := by rw [succ_nsmul]; abel
     rw [List.replicate_succ, pathSum_cons, ih, Finset.sum_range_succ']
     simp only [stepTarget, ite_true, h, zero_smul, add_zero]
-    ring
+    exact add_comm _ _
 
 variable [LinearOrder ι]
 
 variable (e) in
 /-- The lattice curl of a field on the links, on the plaquettes:
 `(curl A)(x; μ < ν) = A(x, μ) + A(x + e μ, ν) - A(x + e ν, μ) - A(x, ν)`. -/
-def curl : (LatticeLink X ι → ℝ) →ₗ[ℝ] LatticePlaquette X ι → ℝ where
-  toFun A p := A ⟨p.site, p.dir1⟩ + A ⟨p.site + e p.dir1, p.dir2⟩ -
-    A ⟨p.site + e p.dir2, p.dir1⟩ - A ⟨p.site, p.dir2⟩
-  map_add' A B := by ext p; simp; ring
-  map_smul' c A := by ext p; simp; ring
+noncomputable def curl : (LatticeLink X ι → ℝ) →ₗ[ℝ] LatticePlaquette X ι → ℝ :=
+  LatticeGauge.curlₗ ℝ e
 
 theorem curl_apply (A : LatticeLink X ι → ℝ) (p : LatticePlaquette X ι) :
     curl e A p = A ⟨p.site, p.dir1⟩ + A ⟨p.site + e p.dir1, p.dir2⟩ -
       A ⟨p.site + e p.dir2, p.dir1⟩ - A ⟨p.site, p.dir2⟩ :=
-  rfl
+  LatticeGauge.curl_apply e A p
 
 /-- The curl is the additive form of the plaquette holonomy of `ofAdd ∘ A`. -/
 theorem curl_eq_toAdd_plaquetteHolonomy (A : LatticeLink X ι → ℝ) (p : LatticePlaquette X ι) :
@@ -327,7 +338,7 @@ theorem blockAverage_add (L : ℕ) (A B : LatticeLink X ι → ℝ) (y : X) (μ 
 
 theorem blockAverage_smul (L : ℕ) (c : ℝ) (A : LatticeLink X ι → ℝ) (y : X) (μ : ι) :
     blockAverage e L (c • A) y μ = c * blockAverage e L A y μ := by
-  simp only [blockAverage, pathSum_smul, mul_add, mul_sum, mul_left_comm c]
+  simp only [blockAverage, pathSum_smul, smul_eq_mul, mul_add, mul_sum, mul_left_comm c]
 
 /-- The sum around the loop of the double-contour average: along `Γ` to `y + n`, straight along
 `μ`, back along `Γ'` from `y + L e μ`, and back along the coarse link. -/

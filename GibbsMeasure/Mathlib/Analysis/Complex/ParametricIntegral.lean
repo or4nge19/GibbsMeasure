@@ -34,16 +34,18 @@ open MeasureTheory Metric Filter Topology
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedSpace ℂ E]
 
-/-- **A dominated integral of holomorphic functions is holomorphic**: if `F t` is a.e. strongly
+/-- **Differentiation under a dominated holomorphic integral**: if `F t` is a.e. strongly
 measurable for `t ∈ U`, `F · x` is holomorphic on the open set `U` for a.e. `x`, and
-`‖F t x‖ ≤ bound x` for `t ∈ U` with `bound` integrable, then `t ↦ ∫ F t x ∂μ` is holomorphic
-on `U`. -/
-theorem differentiableOn_integral_of_dominated {F : ℂ → α → E} {U : Set ℂ} (hU : IsOpen U)
+`‖F t x‖ ≤ bound x` for `t ∈ U` with `bound` integrable, the derivative is integrable and may be
+passed under the integral. -/
+theorem integrable_deriv_and_hasDerivAt_integral_of_dominated
+    {F : ℂ → α → E} {U : Set ℂ} (hU : IsOpen U)
     {bound : α → ℝ} (hF_meas : ∀ t ∈ U, AEStronglyMeasurable (F t) μ)
     (hF_diff : ∀ᵐ x ∂μ, DifferentiableOn ℂ (F · x) U)
-    (h_bound : ∀ᵐ x ∂μ, ∀ t ∈ U, ‖F t x‖ ≤ bound x) (hbound : Integrable bound μ) :
-    DifferentiableOn ℂ (fun t ↦ ∫ x, F t x ∂μ) U := by
-  intro t₀ ht₀
+    (h_bound : ∀ᵐ x ∂μ, ∀ t ∈ U, ‖F t x‖ ≤ bound x) (hbound : Integrable bound μ)
+    {t₀ : ℂ} (ht₀ : t₀ ∈ U) :
+    Integrable (fun x ↦ deriv (F · x) t₀) μ ∧
+      HasDerivAt (fun t ↦ ∫ x, F t x ∂μ) (∫ x, deriv (F · x) t₀ ∂μ) t₀ := by
   obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 hU t₀ ht₀
   set ε := r / 3 with hεdef
   have hε : 0 < ε := by positivity
@@ -85,4 +87,55 @@ theorem differentiableOn_integral_of_dominated {F : ℂ → α → E} {U : Set �
   have hmeas : ∀ᶠ t in 𝓝 t₀, AEStronglyMeasurable (F t) μ :=
     Filter.mem_of_superset (hU.mem_nhds ht₀) fun t ht ↦ hF_meas t ht
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds t₀ hε) hmeas hF_int
-    hF'_meas h_bound' (hbound.div_const ε) h_diff).2.differentiableAt.differentiableWithinAt
+    hF'_meas h_bound' (hbound.div_const ε) h_diff)
+
+/-- A dominated integral of holomorphic functions is holomorphic. Cauchy's estimate supplies
+an integrable derivative bound on each smaller disc. -/
+theorem differentiableOn_integral_of_dominated {F : ℂ → α → E} {U : Set ℂ} (hU : IsOpen U)
+    {bound : α → ℝ} (hF_meas : ∀ t ∈ U, AEStronglyMeasurable (F t) μ)
+    (hF_diff : ∀ᵐ x ∂μ, DifferentiableOn ℂ (F · x) U)
+    (h_bound : ∀ᵐ x ∂μ, ∀ t ∈ U, ‖F t x‖ ≤ bound x) (hbound : Integrable bound μ) :
+    DifferentiableOn ℂ (fun t ↦ ∫ x, F t x ∂μ) U := fun _ ht ↦
+  (integrable_deriv_and_hasDerivAt_integral_of_dominated hU hF_meas hF_diff
+    h_bound hbound ht).2.differentiableAt.differentiableWithinAt
+
+/-- Every derivative can be passed under a locally dominated entire integral. Cauchy's
+estimate on the larger disc supplies local integrable bounds for the derivative family,
+so the first-derivative theorem can be iterated without assuming derivative bounds. -/
+theorem Complex.integrable_iteratedDeriv_and_iteratedDeriv_integral_of_locally_dominated
+    [CompleteSpace E] {F : ℂ → α → E}
+    (hm : ∀ z, AEStronglyMeasurable (F z) μ)
+    (hd : ∀ᵐ x ∂μ, Differentiable ℂ (F · x))
+    (hb : ∀ z, ∃ r > 0, ∃ bound : α → ℝ, Integrable bound μ ∧
+      ∀ᵐ x ∂μ, ∀ w ∈ ball z r, ‖F w x‖ ≤ bound x) (n : ℕ) (z : ℂ) :
+    Integrable (fun x ↦ iteratedDeriv n (F · x) z) μ ∧
+      iteratedDeriv n (fun w ↦ ∫ x, F w x ∂μ) z =
+        ∫ x, iteratedDeriv n (F · x) z ∂μ := by
+  induction n generalizing F z with
+  | zero =>
+    obtain ⟨r, hr, bound, hi, hb⟩ := hb z
+    exact ⟨hi.mono' (hm z) (hb.mono fun x hx ↦ hx z (mem_ball_self hr)), rfl⟩
+  | succ n ih =>
+    have hfirst (w : ℂ) : Integrable (fun x ↦ deriv (F · x) w) μ ∧
+        HasDerivAt (fun w ↦ ∫ x, F w x ∂μ) (∫ x, deriv (F · x) w ∂μ) w := by
+      obtain ⟨r, hr, bound, hi, hb⟩ := hb w
+      exact integrable_deriv_and_hasDerivAt_integral_of_dominated isOpen_ball
+        (fun t _ ↦ hm t) (hd.mono fun x hx ↦ hx.differentiableOn) hb hi (mem_ball_self hr)
+    have hgd : ∀ᵐ x ∂μ, Differentiable ℂ (fun w ↦ deriv (F · x) w) :=
+      hd.mono fun x hx ↦ hx.deriv
+    have hgb (w : ℂ) : ∃ r > 0, ∃ bound : α → ℝ, Integrable bound μ ∧
+        ∀ᵐ x ∂μ, ∀ t ∈ ball w r, ‖deriv (F · x) t‖ ≤ bound x := by
+      obtain ⟨r, hr, bound, hi, hb⟩ := hb w
+      refine ⟨r / 2, by positivity, fun x ↦ bound x / (r / 2), hi.div_const _, ?_⟩
+      filter_upwards [hd, hb] with x hx hxb t ht
+      refine norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
+        (hx.differentiableOn.diffContOnCl_ball (Set.subset_univ _)) fun u hu ↦ hxb u ?_
+      rw [mem_ball] at ht ⊢
+      rw [mem_sphere] at hu
+      linarith [dist_triangle u t w]
+    have h := ih (fun w ↦ (hfirst w).1.aestronglyMeasurable) hgd hgb z
+    refine ⟨by simpa only [iteratedDeriv_succ'] using h.1, ?_⟩
+    have heq : deriv (fun w ↦ ∫ x, F w x ∂μ) = fun w ↦ ∫ x, deriv (F · x) w ∂μ :=
+      funext fun w ↦ (hfirst w).2.deriv
+    rw [iteratedDeriv_succ', heq, h.2]
+    simp only [iteratedDeriv_succ']

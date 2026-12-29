@@ -119,10 +119,11 @@ def reindex (e : S ≃ S') (γ : Specification S E) : Specification S' E where
             (MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl E)) :=
       (Measure.measurable_map _ (MeasurableEquiv.measurable _)).comp
         ((γ.measurable_kernel_toMeasure _).comp (MeasurableEquiv.measurable _))
-    rw [Measure.bind_map (MeasurableEquiv.measurable _) hf]
+    rw [Measure.bind_map (MeasurableEquiv.measurable _).aemeasurable hf.aemeasurable]
     simp only [Function.comp_def, MeasurableEquiv.symm_apply_apply]
-    rw [← Measure.map_bind (γ.measurable_kernel_toMeasure (Λ₁.map e.symm.toEmbedding))
-      (MeasurableEquiv.measurable _), Specification.bind (γ := γ) (Finset.map_subset_map.2 h)]
+    rw [← Measure.map_bind (γ.measurable_kernel_toMeasure (Λ₁.map e.symm.toEmbedding)).aemeasurable
+      (MeasurableEquiv.measurable _).aemeasurable, Specification.bind (γ :=
+        γ) (Finset.map_subset_map.2 h)]
   isMarkovKernel' Λ := Kernel.IsMarkovKernel.map _ (MeasurableEquiv.measurable _)
   isProper' Λ := by
     rw [Kernel.isProper_iff_inter_eq_indicator_mul cylinderEvents_le_pi]
@@ -446,15 +447,17 @@ theorem IsGibbsMeasure.reindex {μ : Measure (S → E)} [IsFiniteMeasure μ]
       (μ.map (MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl E))) := by
   rw [isGibbsMeasure_iff_forall_bind_eq] at hμ ⊢
   intro Λ
-  rw [Measure.bind_map (MeasurableEquiv.measurable _)
-    ((γ.reindex e).measurable_kernel_toMeasure Λ)]
+  rw [Measure.bind_map (MeasurableEquiv.measurable _).aemeasurable
+    ((γ.reindex e).measurable_kernel_toMeasure Λ).aemeasurable]
   have hfun : ⇑((γ.reindex e) Λ) ∘ MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl E) =
       fun ω ↦ ((γ (Λ.map e.symm.toEmbedding)) ω).map
         (MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl E)) := by
     funext ω
     rw [Function.comp_apply, reindex_apply, MeasurableEquiv.symm_apply_apply]
-  rw [hfun, ← Measure.map_bind (γ.measurable_kernel_toMeasure (Λ.map e.symm.toEmbedding))
-    (MeasurableEquiv.measurable _), hμ]
+  simp only [Function.comp_def] at hfun
+  rw [hfun, ← Measure.map_bind
+    (γ.measurable_kernel_toMeasure (Λ.map e.symm.toEmbedding)).aemeasurable
+    (MeasurableEquiv.measurable _).aemeasurable, hμ]
 
 /-- **Georgii (5.10)** for a reindexing is an equivalence: `μ ∈ 𝒢(γ)` iff
 `μ ∘ (· ∘ e.symm)⁻¹ ∈ 𝒢(γ.reindex e)`. -/

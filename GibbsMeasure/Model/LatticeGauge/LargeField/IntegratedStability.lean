@@ -8,13 +8,14 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.Pi.NullGraph
+public import GibbsMeasure.Model.LatticeGauge.LargeField.Step
 
 /-!
 # Integrated stability of a finite history expansion
 
-The upper stability bound of T. Bałaban, CMP 119 (1988) 243, (2.50) (review E8; the paper is not
-on disk), restated as CMP 122 (1989) 355, (0.1), is printed pointwise,
-`ρ_k(V) ≤ exp (E₊ N_k)`. **It is false as printed** (RS4 §2.1): a live second-class term carries
+The upper stability bound of T. Bałaban, CMP 119 (1988) 243, Corollary 3, (2.50), restated as
+CMP 122 (1989) 355, (0.1), is printed pointwise, `ρ_k(V) ≤ exp (E₊ N_k)`. **It is false as
+printed** (RS4 §2.1, RS15 §4.1): a live second-class term carries
 a gauge-fixing delta, a positive measure on a graph of one coordinate, which is null for product
 Haar measure (`MeasureTheory.Measure.pi_eq_zero_of_subset_graph`); a measure with such a summand
 is not absolutely continuous with respect to product Haar measure
@@ -30,10 +31,27 @@ bounded integrand then has `|∫ F dμ_k| ≤ ‖F‖_∞ exp ((C_Γ + C_maj + c
 level with fewer cells (`exp_mul_le_exp_mul_of_le`, RS4 (2.18)) uses `E₊ ≥ 0`. The lower member
 of (2.50) is a measure inequality (`withDensity_le_of_neverLarge`, RS5 (4.2)).
 
-**Owed for the actual histories** (register rows): the hypotheses of the theorem are [CA] Thm
-4.33 (h1) (finite positive decomposition), (h3) (perturbative range), (h4)(a), (h4)(c) (vacuum
-energy), (h5) (fibre majorant), (h6) (history summability), (h7) (unit block fibres); RS4 §2.3
-derives the two displayed hypotheses from them. None is assumed here.
+**The assembly** (RS15 §3, [CA] Thm 4.33 from its inputs, Bałaban-free):
+* `sum_apply_univ_le_exp_of_vacuum`: (i-b), upper member. The label-wise vacuum bound (h4c)
+  `-E(S) ≤ C_Γ |Γ_k(S)| + z(S)`, the fibre majorant (h5)
+  `τ_S(univ) ≤ M(S) exp (-E(S) + C_maj ∑_{n ≤ k} |Γ_n(S)|)` and the history sum (h6)
+  `∑_S M(S) exp q(S) ≤ exp (c_M N)` give `μ_k(univ) ≤ exp ((C_Γ + C_maj + c_M) N)` (RS15
+  (3.14)–(3.17)); with a disintegration over a probability law of the exterior variables, (h5)
+  is the fibre bound (`bind_apply_univ_le_of_isProbabilityMeasure`, RS15 (3.14)).
+* `sum_apply_univ_le_exp_of_vacuum_log`: the same with
+  `C_Γ(g_k) = (3/2)(N_g² - 1)(ℓ_k + B♯ γ²) + C_𝔯` (RS15 (3.5)), i.e.
+  `E₊(g_k) = (3/2)(N_g² - 1)(log g_k⁻² + B♯ γ²) + C_𝔯 + C_maj + c_M` (RS15 (3.18)).
+* `withDensity_le_of_neverLarge_of_vacuum`: (i-b), lower member, from (h2) and the never-large
+  vacuum decomposition (h4a) `-E∅ = 𝔩 - 𝔯`, `𝔩 ≥ 0`, `|𝔯| ≤ C_𝔯 N`: `E₋ = C_E + C_𝔯` (RS15
+  (3.9)–(3.13)).
+* `apply_univ_le_exp_of_apply_univ_eq`: (i-c) with the comparison of levels (RS15 (3.22)):
+  equal masses (`apply_univ_eq_of_step`) and fewer cells at the top give
+  `∫ρ_j ≤ exp (E₊ N_j)` for every `j ≤ K`.
+
+**Owed for the actual histories** (register rows): the hypotheses are [CA] Thm 4.33 (h1) (finite
+positive decomposition), (h2), (h3) (perturbative range), (h4)(a), (h4)(c) (vacuum energy), (h5)
+(fibre majorant), (h6) (history summability), (h7) (unit block fibres) for the physical
+histories. None is assumed here.
 -/
 
 @[expose] public section
@@ -151,5 +169,77 @@ theorem withDensity_le_of_neverLarge {m μ : Measure Ω} {χ : Ω → ℝ≥0∞
   have h2 := neg_abs_le (R x)
   have h3 := hER x
   nlinarith
+
+/-! ### The assembly from the inputs of [CA] Thm 4.33 (RS15 §3) -/
+
+/-- **A disintegrated history term with a uniform fibre bound** (RS15 (3.14)): binding a
+probability law of the exterior variables with fibre measures of mass at most `m` gives mass at
+most `m`. -/
+theorem bind_apply_univ_le_of_isProbabilityMeasure {Ω' : Type*} [MeasurableSpace Ω']
+    {P : Measure Ω'} [IsProbabilityMeasure P] {κ : Ω' → Measure Ω} (hκ : AEMeasurable κ P)
+    {m : ℝ≥0∞} (hm : ∀ V, κ V univ ≤ m) : P.bind κ univ ≤ m := by
+  simpa using bind_apply_univ_le hκ hm
+
+/-- **Integrated upper stability from the label-wise inputs** (RS15 §3.2, (3.14)–(3.17); [CA]
+Thm 4.33 (i-b) from (h4c), (h5), (h6)). For a finite history sum `∑_S τ_S` on a torus of `N`
+cells, write `a(S) = |Γ_k(S)| ≤ N` for the top shell, `b(S) = ∑_{n<k} |Γ_n(S)|` for the lower
+shells and `z(S) = ∑_j (C_log ℓ_{j-1} + C_loc) |Z_j^+(S)|_j`. If the vacuum term obeys (h4c)
+`-E(S) ≤ C_Γ a(S) + z(S)`, the histories obey (h5) `τ_S(univ) ≤ M(S) e^{-E(S) + C_maj (b + a)(S)}`
+and (h6) `∑_S M(S) e^{q(S)} ≤ e^{c_M N}`, `q = C_maj b + z`, and `C_Γ + C_maj ≥ 0`, then
+`(∑_S τ_S)(univ) ≤ exp ((C_Γ + C_maj + c_M) N)`. -/
+theorem sum_apply_univ_le_exp_of_vacuum (s : Finset H) (τ : H → Measure Ω) (M E a b z : H → ℝ)
+    {N CΓ Cmaj cM : ℝ} (hM : ∀ h ∈ s, 0 ≤ M h) (hC : 0 ≤ CΓ + Cmaj) (ha : ∀ h ∈ s, a h ≤ N)
+    (hvac : ∀ h ∈ s, -E h ≤ CΓ * a h + z h)
+    (hmaj : ∀ h ∈ s, τ h univ ≤ ENNReal.ofReal (M h * Real.exp (-E h + Cmaj * (b h + a h))))
+    (hsum : ∑ h ∈ s, M h * Real.exp (Cmaj * b h + z h) ≤ Real.exp (cM * N)) :
+    (∑ h ∈ s, τ h) univ ≤ ENNReal.ofReal (Real.exp ((CΓ + Cmaj + cM) * N)) := by
+  refine sum_apply_univ_le_exp s τ M (fun h ↦ Cmaj * b h + z h) hM (fun h hh ↦ ?_) hsum
+  refine (hmaj h hh).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.2 ?_) (hM h hh)))
+  have h1 := hvac h hh
+  have h2 : (CΓ + Cmaj) * a h ≤ (CΓ + Cmaj) * N := mul_le_mul_of_nonneg_left (ha h hh) hC
+  linarith
+
+/-- **The explicit upper constant** (RS15 (3.5), (3.18)): `sum_apply_univ_le_exp_of_vacuum` with
+`C_Γ(g_k) = (3/2)(N_g² - 1)(ℓ_k + B♯ γ²) + C_𝔯`, `ℓ_k = log g_k⁻² > 0`, `N_g ≥ 1`, `B♯ ≥ 0`,
+`C_𝔯, C_maj ≥ 0`: the total mass is at most `exp (E₊ N)` with
+`E₊ = (3/2)(N_g² - 1)(ℓ_k + B♯ γ²) + C_𝔯 + C_maj + c_M`. -/
+theorem sum_apply_univ_le_exp_of_vacuum_log (s : Finset H) (τ : H → Measure Ω)
+    (M E a b z : H → ℝ) {N Ng ℓ B γ Cr Cmaj cM : ℝ} (hNg : 1 ≤ Ng) (hℓ : 0 < ℓ) (hB : 0 ≤ B)
+    (hCr : 0 ≤ Cr) (hCmaj : 0 ≤ Cmaj) (hM : ∀ h ∈ s, 0 ≤ M h) (ha : ∀ h ∈ s, a h ≤ N)
+    (hvac : ∀ h ∈ s, -E h ≤ (3 / 2 * (Ng ^ 2 - 1) * (ℓ + B * γ ^ 2) + Cr) * a h + z h)
+    (hmaj : ∀ h ∈ s, τ h univ ≤ ENNReal.ofReal (M h * Real.exp (-E h + Cmaj * (b h + a h))))
+    (hsum : ∑ h ∈ s, M h * Real.exp (Cmaj * b h + z h) ≤ Real.exp (cM * N)) :
+    (∑ h ∈ s, τ h) univ ≤
+      ENNReal.ofReal
+        (Real.exp ((3 / 2 * (Ng ^ 2 - 1) * (ℓ + B * γ ^ 2) + Cr + Cmaj + cM) * N)) := by
+  have hC : 0 ≤ 3 / 2 * (Ng ^ 2 - 1) * (ℓ + B * γ ^ 2) + Cr + Cmaj := by
+    have : 0 ≤ Ng ^ 2 - 1 := by nlinarith
+    positivity
+  exact sum_apply_univ_le_exp_of_vacuum s τ M E a b z hM hC ha hvac hmaj hsum
+
+/-- **The lower member from the never-large vacuum decomposition** (RS15 (3.9)–(3.13); [CA] Thm
+4.33 (i-b) from (h2), (h4a)): if the never-large history `χ e^{-g⁻²A + 𝐄 + 𝐑 - E∅} dm` is part of
+`μ`, `|𝐄| + |𝐑| ≤ C_E N` and `-E∅ = 𝔩 - 𝔯` with `𝔩 ≥ 0`, `|𝔯| ≤ C_𝔯 N`, then
+`χ e^{-g⁻²A - E₋ N} dm ≤ μ` with `E₋ = C_E + C_𝔯`. -/
+theorem withDensity_le_of_neverLarge_of_vacuum {m μ : Measure Ω} {χ : Ω → ℝ≥0∞}
+    {A E R : Ω → ℝ} {g2inv Eempty CE Cr N l r : ℝ}
+    (hle : m.withDensity (fun x ↦ χ x * ENNReal.ofReal
+      (Real.exp (-(g2inv * A x) + E x + R x - Eempty))) ≤ μ)
+    (hER : ∀ x, |E x| + |R x| ≤ CE * N) (hdec : -Eempty = l - r) (hl : 0 ≤ l)
+    (hr : |r| ≤ Cr * N) :
+    m.withDensity (fun x ↦ χ x * ENNReal.ofReal
+      (Real.exp (-(g2inv * A x) - (CE + Cr) * N))) ≤ μ :=
+  withDensity_le_of_neverLarge hle hER (by linarith [le_abs_self r])
+
+/-- **(i-c) with the comparison of levels** (RS15 (3.22)): if every level has the mass of the
+level `0` (`apply_univ_eq_of_step`), the top level `K` has mass at most `exp (E₊ N_K)`, `E₊ ≥ 0`
+and `N_K ≤ N_j`, then the level `j` has mass at most `exp (E₊ N_j)`. -/
+theorem apply_univ_le_exp_of_apply_univ_eq {Y : ℕ → Type*} [∀ k, MeasurableSpace (Y k)]
+    {ρ : ∀ k, Measure (Y k)} (hρ : ∀ k, ρ k univ = ρ 0 univ) {K j : ℕ} {E : ℝ} {Nc : ℕ → ℝ}
+    (hK : ρ K univ ≤ ENNReal.ofReal (Real.exp (E * Nc K))) (hE : 0 ≤ E) (hN : Nc K ≤ Nc j) :
+    ρ j univ ≤ ENNReal.ofReal (Real.exp (E * Nc j)) := by
+  rw [hρ j, ← hρ K]
+  exact hK.trans (ENNReal.ofReal_le_ofReal (exp_mul_le_exp_mul_of_le hE hN))
 
 end LatticeGauge.LargeField

@@ -107,7 +107,7 @@ lemma bddAbove_setOf_le_notMem (Λ : Finset ℤ) (j : ℤ) : BddAbove {i : ℤ |
 lemma runStart_spec (Λ : Finset ℤ) (j : ℤ) :
     (runStart Λ j ≤ j ∧ runStart Λ j ∉ Λ) ∧
       ∀ z : ℤ, (z ≤ j ∧ z ∉ Λ) → z ≤ runStart Λ j :=
-  ⟨Int.csSup_mem (exists_le_notMem Λ j) (bddAbove_setOf_le_notMem Λ j),
+  ⟨Int.csSup_mem (s := {i : ℤ | i ≤ j ∧ i ∉ Λ}) (exists_le_notMem Λ j) (bddAbove_setOf_le_notMem Λ j),
     fun _ hz ↦ le_csSup (bddAbove_setOf_le_notMem Λ j) hz⟩
 
 lemma runStart_le (Λ : Finset ℤ) (j : ℤ) : runStart Λ j ≤ j := (runStart_spec Λ j).1.1

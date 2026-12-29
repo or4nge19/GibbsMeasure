@@ -125,7 +125,7 @@ instance normOneClass : NormOneClass (WeightedEven b w) :=
   ⟨by rw [norm_def, map_one, weightedCoeffNorm_one]⟩
 
 instance completeSpace : CompleteSpace (WeightedEven b w) :=
-  FiniteDimensional.complete ℂ _
+  FiniteDimensional.completeSpace ℂ _
 
 end WeightedEven
 

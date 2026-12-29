@@ -46,14 +46,14 @@ theorem deltaKulkarniNomizu_apply_eq_mul [Ring R] (H : Matrix ι ι R) (μ ν ρ
 theorem deltaKulkarniNomizu_add [AddCommGroup R] (H K : Matrix ι ι R) :
     deltaKulkarniNomizu (H + K) = deltaKulkarniNomizu H + deltaKulkarniNomizu K := by
   funext μ ν ρ σ
-  simp only [deltaKulkarniNomizu, add_apply, Pi.add_apply]
+  simp only [deltaKulkarniNomizu, Matrix.add_apply, Pi.add_apply]
   split_ifs <;> abel
 
 theorem deltaKulkarniNomizu_smul {S : Type*} [Monoid S] [AddGroup R] [DistribMulAction S R]
     (c : S) (H : Matrix ι ι R) :
     deltaKulkarniNomizu (c • H) = c • deltaKulkarniNomizu H := by
   funext μ ν ρ σ
-  simp only [deltaKulkarniNomizu, smul_apply, Pi.smul_apply]
+  simp only [deltaKulkarniNomizu, Matrix.smul_apply, Pi.smul_apply]
   split_ifs <;> simp [smul_sub, smul_add]
 
 /-- **The squared norm of `δ ⊙ H` over the planes**: for any `H` on `ℝ⁴`,

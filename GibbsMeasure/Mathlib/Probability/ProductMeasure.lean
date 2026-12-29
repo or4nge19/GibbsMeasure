@@ -38,7 +38,7 @@ lemma infinitePi_of_not_forall_isProbabilityMeasure {μ : (i : ι) → Measure (
     (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : infinitePi μ = 0 := by
   classical
   rw [infinitePi]
-  exact dif_neg h
+  exact dite_eq_right h
 
 /-- **Measurability of the product measure in its parameters.** If each coordinate measure
 depends measurably on a parameter, so does the infinite product measure. -/

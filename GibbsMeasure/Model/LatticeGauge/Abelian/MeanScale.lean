@@ -112,7 +112,7 @@ theorem meanMatrix_mul_transpose :
         (torusBlockIndex_torusBlockOffset_torusBlockCenter_add z (mem_blockOffsets.1 hr)).1]
     rw [sum_congr rfl h, sum_blockOffsets_inv_pow]
   ext z z'
-  rw [Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  rw [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
   have := congrFun (hv (Pi.single z' 1)) z
   rw [mulVec_single_one, col_apply] at this
   rw [this, Pi.smul_apply, Pi.single_apply, smul_eq_mul]

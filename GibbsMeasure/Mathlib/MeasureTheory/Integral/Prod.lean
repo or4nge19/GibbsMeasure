@@ -76,8 +76,8 @@ theorem integral_smul_eq_of_integral_comp_eq_one [SFinite P] [IsProbabilityMeasu
   have hgT (ω : Ω) : Integrable (fun k ↦ g (T k ω)) ν :=
     Integrable.of_integral_ne_zero (by rw [hg₁]; exact one_ne_zero)
   have hnorm : ∫⁻ ω, ‖g ω • F ω‖ₑ ∂P = ∫⁻ ω, ‖F ω‖ₑ ∂P := by
-    simp_rw [enorm_smul, Real.enorm_of_nonneg (hg₀ _)]
-    refine lintegral_mul_eq_of_lintegral_comp_eq_one (ν := ν) hT hTP hF.enorm
+    simp_rw [eNorm_smul, Real.eNorm_of_nonneg (hg₀ _)]
+    refine lintegral_mul_eq_of_lintegral_comp_eq_one (ν := ν) hT hTP hF.eNorm
       (ENNReal.measurable_ofReal.comp hg) (fun k ω ↦ by rw [hFT]) fun ω ↦ ?_
     rw [← ofReal_integral_eq_lintegral_ofReal (hgT ω) (ae_of_all _ fun k ↦ hg₀ _), hg₁,
       ENNReal.ofReal_one]

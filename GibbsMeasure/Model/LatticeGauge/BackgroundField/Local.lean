@@ -346,8 +346,8 @@ theorem analyticAt_localWilson (l : LatticeLink X ι) (Z₀ : LatticeLink X ι �
   exact Finset.analyticAt_fun_sum _ fun p _ ↦ analyticAt_plaquetteTerm e τ p Z₀
 
 theorem wilsonActionC_eq_sum_plaquetteTerm (Z : LatticeLink X ι → A) :
-    wilsonActionC e τ Z = ∑ p, plaquetteTerm e τ p Z :=
-  rfl
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z = ∑ p, plaquetteTerm e τ p Z :=
+  wilsonActionC_one e τ Z
 
 omit [Fintype X] [Fintype ι] in
 /-- A Wilson term is bounded by `‖τ‖ (1 + e^{4 r})` if every `‖Z(l)‖ ≤ r`. -/
@@ -433,10 +433,12 @@ theorem plaquetteTerm_add_single (p : LatticePlaquette X ι) (Z : LatticeLink X 
 /-- **The Wilson action along a link is the local Wilson action**:
 `f′(Z) ∘ δ_l = f_l′(Z) ∘ δ_l`, `f_l` the sum over the plaquettes through `l`. -/
 theorem fderiv_wilsonActionC_comp_single (Z : LatticeLink X ι → A) (l : LatticeLink X ι) :
-    fderiv ℂ (wilsonActionC e τ) Z ∘L ContinuousLinearMap.single ℂ (fun _ ↦ A) l =
+    fderiv ℂ (wilsonActionC e τ
+        (1 : LatticeLink X ι → unitary A)) Z ∘L ContinuousLinearMap.single ℂ (fun _ ↦ A) l =
       fderiv ℂ (localWilson e τ l) Z ∘L ContinuousLinearMap.single ℂ (fun _ ↦ A) l := by
   classical
-  set g : (LatticeLink X ι → A) → ℂ := fun W ↦ wilsonActionC e τ W - localWilson e τ l W
+  set g : (LatticeLink X ι → A) → ℂ := fun W ↦
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) W - localWilson e τ l W
   have hsplit (W : LatticeLink X ι → A) : g W =
       ∑ p ∈ Finset.univ \ plaquettesAt ι e l, plaquetteTerm e τ p W := by
     have h := Finset.sum_sdiff (f := fun p ↦ plaquetteTerm e τ p W)
@@ -450,10 +452,13 @@ theorem fderiv_wilsonActionC_comp_single (Z : LatticeLink X ι → A) (l : Latti
       Finset.mem_filter] at hp
     exact hp
   have hdiff : DifferentiableAt ℂ g Z :=
-    ((analyticAt_wilsonActionC e τ Z).sub (analyticAt_localWilson e τ l Z)).differentiableAt
+    ((analyticAt_wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z).sub
+        (analyticAt_localWilson e τ l Z)).differentiableAt
   have h0 := fderiv_comp_single_eq_zero hdiff hg
-  have hfd : fderiv ℂ g Z = fderiv ℂ (wilsonActionC e τ) Z - fderiv ℂ (localWilson e τ l) Z :=
-    fderiv_sub (analyticAt_wilsonActionC e τ Z).differentiableAt
+  have hfd : fderiv ℂ g Z =
+      fderiv ℂ (wilsonActionC e τ
+          (1 : LatticeLink X ι → unitary A)) Z - fderiv ℂ (localWilson e τ l) Z :=
+    fderiv_sub (analyticAt_wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z).differentiableAt
       (analyticAt_localWilson e τ l Z).differentiableAt
   rw [hfd, ContinuousLinearMap.sub_comp, sub_eq_zero] at h0
   exact h0
@@ -461,7 +466,7 @@ theorem fderiv_wilsonActionC_comp_single (Z : LatticeLink X ι → A) (l : Latti
 /-- The second derivative along a link is that of the local Wilson action. -/
 theorem fderiv_fderiv_wilsonActionC_apply_comp_single (W h : LatticeLink X ι → A)
     (l : LatticeLink X ι) :
-    fderiv ℂ (fderiv ℂ (wilsonActionC e τ)) W h ∘L
+    fderiv ℂ (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A))) W h ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) l =
       fderiv ℂ (fderiv ℂ (localWilson e τ l)) W h ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) l := by
@@ -469,13 +474,15 @@ theorem fderiv_fderiv_wilsonActionC_apply_comp_single (W h : LatticeLink X ι �
   set S := ContinuousLinearMap.single ℂ (fun _ : LatticeLink X ι ↦ A) l
   set Pre : ((LatticeLink X ι → A) →L[ℂ] ℂ) →L[ℂ] (A →L[ℂ] ℂ) :=
     (ContinuousLinearMap.compL ℂ A (LatticeLink X ι → A) ℂ).flip S
-  have hfun : (fun V ↦ Pre (fderiv ℂ (wilsonActionC e τ) V)) =
+  have hfun : (fun V ↦ Pre (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A)) V)) =
       fun V ↦ Pre (fderiv ℂ (localWilson e τ l) V) := by
     funext V
     exact fderiv_wilsonActionC_comp_single e τ V l
-  have h₁ : HasFDerivAt (fun V ↦ Pre (fderiv ℂ (wilsonActionC e τ) V))
-      (Pre ∘L fderiv ℂ (fderiv ℂ (wilsonActionC e τ)) W) W :=
-    Pre.hasFDerivAt.comp W (analyticAt_wilsonActionC e τ W).fderiv.differentiableAt.hasFDerivAt
+  have h₁ : HasFDerivAt (fun V ↦ Pre
+      (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A)) V))
+      (Pre ∘L fderiv ℂ (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A))) W) W :=
+    Pre.hasFDerivAt.comp W (analyticAt_wilsonActionC e τ
+        (1 : LatticeLink X ι → unitary A) W).fderiv.differentiableAt.hasFDerivAt
   have h₂ : HasFDerivAt (fun V ↦ Pre (fderiv ℂ (localWilson e τ l) V))
       (Pre ∘L fderiv ℂ (fderiv ℂ (localWilson e τ l)) W) W :=
     Pre.hasFDerivAt.comp W (analyticAt_localWilson e τ l W).fderiv.differentiableAt.hasFDerivAt

@@ -30,17 +30,17 @@ namespace MeasureTheory.GibbsMeasure
 
 section definition
 
-variable {α : Type*} {p : Set α → Prop} {C : ℕ → Set α}
+variable {α : Type*} {p : Set (Set α)} {C : ℕ → Set α}
 
 /-- In a compact system, given a countable family with empty intersection, we choose a finite
 subfamily with empty intersection. -/
 noncomputable
-def IsCompactSystem.support (hp : IsCompactSystem p) (hC : ∀ i, p (C i)) (hC_empty : ⋂ i, C i = ∅) :
+def IsCompactSystem.support (hp : IsCompactSystem p) (hC : ∀ i, C i ∈ p) (hC_empty : ⋂ i, C i = ∅) :
     ℕ := (hp C hC hC_empty).choose
 
 /-- For a countable family in a compact system with empty intersection, the finite subfamily
 selected by `IsCompactSystem.support` is already empty. -/
-lemma IsCompactSystem.dissipate_support_eq_empty (hp : IsCompactSystem p) (hC : ∀ i, p (C i))
+lemma IsCompactSystem.dissipate_support_eq_empty (hp : IsCompactSystem p) (hC : ∀ i, C i ∈ p)
     (hC_empty : ⋂ i, C i = ∅) :
     Set.dissipate C (IsCompactSystem.support hp hC hC_empty) = ∅ :=
   (hp C hC hC_empty).choose_spec
@@ -60,7 +60,7 @@ section AllProj
 
 /-- All indices in `ι` that are constrained by the condition `∀ n, s n ∈ closedCompactCylinders α`.
 That is, the union of all indices in the bases of the cylinders. -/
-def allProj (hs : ∀ n, s n ∈ closedCompactCylinders α) : Set ι := ⋃ n, Js (hs n)
+noncomputable def allProj (hs : ∀ n, s n ∈ closedCompactCylinders α) : Set ι := ⋃ n, Js (hs n)
 
 theorem subset_allProj (hs : ∀ n, s n ∈ closedCompactCylinders α) (n : ℕ) :
     ↑(Js (hs n)) ⊆ allProj hs :=
@@ -99,7 +99,7 @@ section projCylinder
 
 /-- Given a countable family of closed cylinders, consider one of them as depending only on
 the countably many coordinates that appear in all of them. -/
-def projCylinder (hs : ∀ n, s n ∈ closedCompactCylinders α) (n : ℕ) :
+noncomputable def projCylinder (hs : ∀ n, s n ∈ closedCompactCylinders α) (n : ℕ) :
     Set (Π i : allProj hs, α i) :=
   (fun (f : Π i : allProj hs, α i) (i : Js (hs n)) ↦ f ⟨i, subset_allProj hs _ i.2⟩) ⁻¹' (As (hs n))
 
@@ -224,7 +224,7 @@ theorem nonempty_iInter_projCylinder_inter_piCylinderSet (hs : ∀ n, s n ∈ cl
     rw [this]
     have hyi : y ∈ projCylinder hs i := by
       suffices ⋂ j ≤ n, projCylinder hs j ⊆ projCylinder hs i by exact this hy
-      exact biInter_subset_of_mem hi
+      exact iInter_subset_of_subset i (iInter_subset _ hi)
     rwa [mem_projCylinder] at hyi
   · rw [mem_piCylinderSet]
     intro i
@@ -232,7 +232,7 @@ theorem nonempty_iInter_projCylinder_inter_piCylinderSet (hs : ∀ n, s n ∈ cl
     · let m := indexProj hs i
       have hy' : y ∈ projCylinder hs m := by
         suffices ⋂ j ≤ n, projCylinder hs j ⊆ projCylinder hs m by exact this hy
-        exact biInter_subset_of_mem hi_le
+        exact iInter_subset_of_subset m (iInter_subset _ hi_le)
       rw [mem_projCylinder] at hy'
       refine ⟨fun j ↦ y ⟨j, subset_allProj hs _ j.2⟩, hy', ?_⟩
       simp_rw [z, ite_eq_left hi_le]
@@ -255,8 +255,8 @@ theorem nonempty_iInter_projCylinder (hs : ∀ n, s n ∈ closedCompactCylinders
     exact ⟨fun h i j _ ↦ h j, fun h i ↦ h i i le_rfl⟩
   rw [this, iInter_inter]
   have h_closed : ∀ n, IsClosed (⋂ i ≤ n, projCylinder hs i) :=
-    fun n ↦ isClosed_biInter (fun i _ ↦ isClosed_projCylinder hs
-      (fun n ↦ (closedCompactCylinders.isClosed (hs n))) i)
+    fun n ↦ isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ isClosed_projCylinder hs
+      (fun n ↦ (closedCompactCylinders.isClosed (hs n))) i
   refine IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
     (fun n ↦ (⋂ i ≤ n, projCylinder hs i) ∩ piCylinderSet hs) ?_ ?_ ?_ ?_
   · refine fun i ↦ inter_subset_inter ?_ subset_rfl

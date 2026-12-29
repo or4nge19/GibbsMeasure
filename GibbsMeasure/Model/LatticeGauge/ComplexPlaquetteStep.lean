@@ -148,11 +148,12 @@ theorem norm_coe_expField_le {X : Type*} (Z : LatticeLink X ι → A) {ρ : ℝ}
     ‖((expField Z l : Aˣ) : A)‖ ≤ Real.exp ρ ∧
       ‖(((expField Z l)⁻¹ : Aˣ) : A)‖ ≤ Real.exp ρ := by
   rw [coe_expField, coe_expField_inv]
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   constructor
-  · refine (norm_exp_le_exp_norm' _).trans (Real.exp_le_exp.2 ?_)
+  · refine (NormedSpace.norm_exp_le_exp_norm norm_one_le_one _).trans (Real.exp_le_exp.2 ?_)
     rw [norm_smul, Complex.norm_I, one_mul]
     exact hZ l
-  · refine (norm_exp_le_exp_norm' _).trans (Real.exp_le_exp.2 ?_)
+  · refine (NormedSpace.norm_exp_le_exp_norm norm_one_le_one _).trans (Real.exp_le_exp.2 ?_)
     rw [norm_neg, norm_smul, Complex.norm_I, one_mul]
     exact hZ l
 

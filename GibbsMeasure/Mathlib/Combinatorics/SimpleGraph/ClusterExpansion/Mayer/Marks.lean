@@ -215,7 +215,7 @@ theorem enorm_indicator_prod_le_marks (O : ∀ x, Set (Ω x)) (S : T → Finset 
     obtain ⟨htC, hdisj⟩ := mem_filter.1 ht
     refine hm.2 x (mem_coe.2 (mem_sdiff.2 ⟨mem_biUnion.2 ⟨t, htC, hx⟩, fun hxH => ?_⟩))
     exact Finset.disjoint_left.1 hdisj hx hxH
-  · rw [Set.indicator_of_notMem hm, Set.indicator_of_notMem hm, enorm_zero]
+  · rw [Set.indicator_of_notMem hm, Set.indicator_of_notMem hm, eNorm_zero]
     exact zero_le
 
 variable (ν : Measure (∀ x, Ω x))
@@ -233,16 +233,16 @@ theorem integrable_prod_of_marks (O : ∀ x, Set (Ω x)) (hO : ∀ x, Measurable
   set W := C.biUnion S
   have hFm : Measurable fun ω => ∏ t ∈ C, f t ω := Finset.measurable_prod _ fun t _ => hfm t
   refine ⟨hFm.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_enorm]
+  rw [hasFiniteIntegral_iff_eNorm]
   have hpt : ∀ ω, ‖∏ t ∈ C, f t ω‖ₑ ≤ ∑ H ∈ W.powerset,
       ‖((H : Set V).pi (fun x => (O x)ᶜ) ∩ ((W \ H : Finset V) : Set V).pi O).indicator
         (fun ω => ∏ t ∈ C, f t ω) ω‖ₑ := fun ω => by
     conv_lhs => rw [← sum_indicator_marks_eq O W (fun ω => ∏ t ∈ C, f t ω) ω]
-    exact enorm_sum_le _ _
+    exact eNorm_sum_le _ _
   have hm : ∀ H : Finset V, Measurable fun ω =>
       ‖((H : Set V).pi (fun x => (O x)ᶜ) ∩ ((W \ H : Finset V) : Set V).pi O).indicator
         (fun ω => ∏ t ∈ C, f t ω) ω‖ₑ := fun H =>
-    (hFm.indicator (measurableSet_marks hO W H)).enorm
+    (hFm.indicator (measurableSet_marks hO W H)).eNorm
   calc ∫⁻ ω, ‖∏ t ∈ C, f t ω‖ₑ ∂ν
       ≤ ∫⁻ ω, ∑ H ∈ W.powerset,
           ‖((H : Set V).pi (fun x => (O x)ᶜ) ∩ ((W \ H : Finset V) : Set V).pi O).indicator
@@ -295,14 +295,14 @@ theorem norm_integral_prod_le_marks (O : ∀ x, Set (Ω x)) (hO : ∀ x, Measura
     have hle : ‖∫ ω, ((H : Set V).pi (fun x => (O x)ᶜ) ∩
         ((W \ H : Finset V) : Set V).pi O).indicator (fun ω => ∏ t ∈ C, f t ω) ω ∂ν‖ₑ ≤
         ENNReal.ofReal (∏ t ∈ C with Disjoint (S t) H, ε t) * ENNReal.ofReal (θ ^ #H) := by
-      refine (enorm_integral_le_lintegral_enorm _).trans ((lintegral_mono fun ω =>
+      refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono fun ω =>
         enorm_indicator_prod_le_marks O S f C ε hε0 hord H ω).trans ?_)
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
         lintegral_indicator (measurableSet_marks hO W H)]
       exact mul_le_mul' le_rfl (hheavy H hH)
     rw [← ENNReal.ofReal_mul (prod_nonneg fun t _ => hε0 t)] at hle
-    have := (ENNReal.toReal_le_toReal enorm_ne_top ENNReal.ofReal_ne_top).2 hle
-    rw [toReal_enorm, ENNReal.toReal_ofReal (mul_nonneg (prod_nonneg fun t _ => hε0 t)
+    have := (ENNReal.toReal_le_toReal eNorm_ne_top ENNReal.ofReal_ne_top).2 hle
+    rw [toReal_eNorm, ENNReal.toReal_ofReal (mul_nonneg (prod_nonneg fun t _ => hε0 t)
       (pow_nonneg hθ0.le _))] at this
     linarith
   rw [hsplit]

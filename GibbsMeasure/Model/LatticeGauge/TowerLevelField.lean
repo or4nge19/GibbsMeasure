@@ -185,12 +185,12 @@ theorem exists_towerIndex_eq {k i : ℕ} (hik : i ≤ k) (z : ι → ZMod (tower
   refine (ZMod.val_injective _) ?_
   have hpos : 0 < L ^ (k - i) := pow_pos (NeZero.pos L) _
   have hlt : (z μ).val * L ^ (k - i) < towerSize L N k := by
-    have hz : (z μ).val < L ^ i * N := (z μ).val_lt.trans_eq (towerSize_eq L N i)
+    have hz : (z μ).val < L ^ i * N := (z μ).val_lt.trans_eq (towerSize_eq (L := L) (N := N) i)
     calc (z μ).val * L ^ (k - i) < L ^ i * N * L ^ (k - i) :=
           Nat.mul_lt_mul_of_pos_right hz hpos
       _ = L ^ k * N := by
           rw [mul_comm (L ^ i) N, mul_assoc, ← pow_add, Nat.add_sub_cancel' hik, mul_comm]
-      _ = towerSize L N k := (towerSize_eq L N k).symm
+      _ = towerSize L N k := (towerSize_eq (L := L) (N := N) k).symm
   rw [val_towerIndex hik, ZMod.val_natCast_of_lt hlt, Nat.mul_div_cancel _ hpos]
 
 omit [DecidableEq ι] in

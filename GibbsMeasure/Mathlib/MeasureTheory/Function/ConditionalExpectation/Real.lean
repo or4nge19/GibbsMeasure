@@ -23,9 +23,9 @@ theorem lintegral_ofReal_abs_condExp_le {Ω : Type*} {m m0 : MeasurableSpace Ω}
     (f : Ω → ℝ) :
     ∫⁻ x, ENNReal.ofReal |(w[f | m]) x| ∂w ≤ ∫⁻ x, ENNReal.ofReal |f x| ∂w := by
   by_cases hf : AEStronglyMeasurable f w
-  · simpa only [Real.enorm_eq_ofReal_abs] using lintegral_enorm_le_eLpNorm_one.trans
+  · simpa only [Real.eNorm_eq_ofReal_abs] using lintegral_eNorm_le_eLpNorm_one.trans
       ((eLpNorm_condExp_le_eLpNorm (m := m) (μ := w) f le_rfl).trans_eq
-        (eLpNorm_one_eq_lintegral_enorm hf))
+        (eLpNorm_one_eq_lintegral_eNorm hf))
   · simp [condExp_of_not_integrable fun h ↦ hf h.aestronglyMeasurable]
 
 end MeasureTheory

@@ -165,10 +165,11 @@ lemma map_transl_isssd (a : ℤ) (Λ : Finset ℤ) (ω : ℤ → E) :
       rw [Finset.image_empty, isssd_empty_apply, isssd_empty_apply, Measure.map_dirac' (measurable_transl a)]
   | insert j Λ hj ih =>
       rw [Finset.image_insert, isssd_insert, isssd_insert,
-        Measure.map_bind (measurable_isssd_coe _) (measurable_transl a)]
+        Measure.map_bind (measurable_isssd_coe _).aemeasurable (measurable_transl a).aemeasurable]
       have h1 : (fun σ : ℤ → E ↦ (isssd ν (Λ.image (· + a)) σ).map (transl E a))
           = ⇑(isssd ν Λ) ∘ transl E a := funext fun σ ↦ ih σ
-      rw [h1, ← Measure.bind_map (measurable_transl a) (measurable_isssd_coe Λ),
+      rw [h1, Function.comp_def, ← Measure.bind_map (measurable_transl a).aemeasurable
+        (measurable_isssd_coe Λ).aemeasurable,
         map_transl_isssd_singleton]
 
 open scoped Classical in
@@ -1311,8 +1312,8 @@ theorem setLIntegral_densityPow_inter [IsMarkovKernel Q]
         ← Kernel.pow_apply_eq_withDensity_densityPow hp hQ hn]
     · rw [Set.indicator_of_notMem hω]
       refine (lintegral_congr fun y ↦ ?_).trans lintegral_zero
-      exact Set.indicator_of_notMem
-        (fun hc ↦ hω ((update_mem_iff_of_measurableSet_cylinderEvents hB hn0 ω y).1 hc.1)) _
+      refine Set.indicator_of_notMem ?_ _
+      exact fun hc ↦ hω ((update_mem_iff_of_measurableSet_cylinderEvents hB hn0 ω y).1 hc.1)
   rw [lintegral_congr hstep, lintegral_indicator hBm]
   have hBIic : MeasurableSet[cylinderEvents (X := fun _ : ℤ ↦ E)
       (Set.Iic ((0 : ℤ) - (n : ℤ)))] B := by rwa [zero_sub]
@@ -1715,7 +1716,8 @@ theorem mul_le_stationaryDensity_of_irreducibility [IsProbabilityMeasure μ]
             simpa only [Set.mem_preimage, hy0] using hc.1)), Set.indicator_of_notMem hy]
       · rw [Set.indicator_of_notMem hω]
         refine (lintegral_congr fun y ↦ ?_).trans lintegral_zero
-        exact Set.indicator_of_notMem (fun hc ↦ hω ((hupd y).1 hc.2)) _
+        refine Set.indicator_of_notMem ?_ _
+        exact fun hc ↦ hω ((hupd y).1 hc.2)
     rw [lintegral_congr hstep, lintegral_indicator hBm, setLIntegral_const, mul_comm]
   calc ∫⁻ x in A, (2 * α C - 1) * h x ∂ν
       = (2 * α C - 1) * ∫⁻ x in A, h x ∂ν := lintegral_const_mul _ hhmeas
@@ -2442,7 +2444,7 @@ theorem measureReal_inter_sub_le_of_isMarkovOn [IsProbabilityMeasure μ] {m n : 
       linarith
     have hmono : ∫ σ in B ∩ Cp, (g σ - c) ∂μ ≤ ∫ σ in Cp, (g σ - c) ∂μ := by
       refine setIntegral_mono_set hsubint.integrableOn ?_
-        (LE.le.eventuallyLE Set.inter_subset_right)
+        (Filter.Eventually.of_forall fun _ h ↦ h.2)
       refine (ae_restrict_iff' hCpm).2 (Eventually.of_forall fun σ hσ ↦ ?_)
       simp only [hCp_def, Set.mem_ofPred_eq] at hσ
       simp only [Pi.zero_apply]
@@ -2463,7 +2465,7 @@ theorem measureReal_inter_sub_le_of_isMarkovOn [IsProbabilityMeasure μ] {m n : 
     have hmono : ∫ σ in Cpᶜ, (g σ - c) ∂μ ≤ ∫ σ in B ∩ Cpᶜ, (g σ - c) ∂μ := by
       have hle : ∫ σ in B ∩ Cpᶜ, (-(g σ - c)) ∂μ ≤ ∫ σ in Cpᶜ, (-(g σ - c)) ∂μ := by
         refine setIntegral_mono_set hsubint.neg.integrableOn ?_
-          (LE.le.eventuallyLE Set.inter_subset_right)
+          (Filter.Eventually.of_forall fun _ h ↦ h.2)
         refine (ae_restrict_iff' hCcm).2 (Eventually.of_forall fun σ hσ ↦ ?_)
         simp only [Set.mem_compl_iff, hCp_def, Set.mem_ofPred_eq, not_le] at hσ
         simp only [Pi.zero_apply]

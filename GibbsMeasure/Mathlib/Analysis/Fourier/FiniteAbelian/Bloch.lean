@@ -96,19 +96,19 @@ theorem apply_eq {T : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') α}
 
 theorem add [Add α] {T S : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') α}
     (hT : T.IsTorusInvariant) (hS : S.IsTorusInvariant) : (T + S).IsTorusInvariant :=
-  fun x y z i j ↦ by simp only [add_apply, hT x y z i j, hS x y z i j]
+  fun x y z i j ↦ by simp only [Matrix.add_apply, hT x y z i j, hS x y z i j]
 
 theorem sub [Sub α] {T S : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') α}
     (hT : T.IsTorusInvariant) (hS : S.IsTorusInvariant) : (T - S).IsTorusInvariant :=
-  fun x y z i j ↦ by simp only [sub_apply, hT x y z i j, hS x y z i j]
+  fun x y z i j ↦ by simp only [Matrix.sub_apply, hT x y z i j, hS x y z i j]
 
 theorem neg [Neg α] {T : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') α}
     (hT : T.IsTorusInvariant) : (-T).IsTorusInvariant :=
-  fun x y z i j ↦ by simp only [neg_apply, hT x y z i j]
+  fun x y z i j ↦ by simp only [Matrix.neg_apply, hT x y z i j]
 
 theorem smul {R : Type*} [SMul R α] {T : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') α}
     (hT : T.IsTorusInvariant) (r : R) : (r • T).IsTorusInvariant :=
-  fun x y z i j ↦ by simp only [smul_apply, hT x y z i j]
+  fun x y z i j ↦ by simp only [Matrix.smul_apply, hT x y z i j]
 
 theorem conjTranspose [Star α] {T : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') α}
     (hT : T.IsTorusInvariant) : Tᴴ.IsTorusInvariant :=
@@ -119,7 +119,7 @@ theorem mul [Fintype ι] [DecidableEq ι] [NeZero M] [Fintype m'] [NonUnitalNonA
     {S : Matrix ((ι → ZMod M) × m') ((ι → ZMod M) × m'') α}
     (hT : T.IsTorusInvariant) (hS : S.IsTorusInvariant) : (T * S).IsTorusInvariant := by
   intro x y z i j
-  simp only [mul_apply]
+  simp only [Matrix.mul_apply]
   refine (Fintype.sum_equiv ((Equiv.addRight z).prodCongr (Equiv.refl m')) _ _
     fun ⟨w, k⟩ ↦ ?_).symm
   change _ = T (x + z, i) (w + z, k) * S (w + z, k) (y + z, j)
@@ -134,7 +134,7 @@ theorem isTorusInvariant_zero [Zero α] :
 theorem isTorusInvariant_one [Fintype ι] [DecidableEq m] [Zero α] [One α] :
     (1 : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m) α).IsTorusInvariant := by
   intro x y z i j
-  simp only [one_apply, Prod.mk.injEq, add_left_inj]
+  simp only [Matrix.one_apply, Prod.mk.injEq, add_left_inj]
 
 /-- The translation `(x, i) ↦ (x + z, i)` of the sites, an equivalence. -/
 def torusShift (m : Type*) (z : ι → ZMod M) : (ι → ZMod M) × m ≃ (ι → ZMod M) × m :=
@@ -302,7 +302,7 @@ theorem blochSymbol_neg (T : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m
 theorem blochSymbol_smul (z : ℂ) (T : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m') ℂ)
     (p : ι → ZMod M) : (z • T).blochSymbol p = z • T.blochSymbol p := by
   ext i j
-  simp only [blochSymbol_apply, smul_apply, smul_eq_mul, mul_sum]
+  simp only [blochSymbol_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
   exact sum_congr rfl fun x _ ↦ by ring
 
 @[simp]
@@ -316,7 +316,7 @@ theorem blochSymbol_one [DecidableEq m] (p : ι → ZMod M) :
     (1 : Matrix ((ι → ZMod M) × m) ((ι → ZMod M) × m) ℂ).blochSymbol p = 1 := by
   ext i j
   rw [blochSymbol_apply, sum_eq_single 0 fun x _ hx ↦ by simp [hx]]
-  · simp [one_apply]
+  · simp [Matrix.one_apply]
   · simp
 
 namespace IsTorusInvariant
@@ -382,11 +382,11 @@ theorem blochSymbol_mul [Fintype m'] (hT : T.IsTorusInvariant)
   ext i j
   calc (T * S).blochSymbol p i j
       = ∑ y, ∑ k, (∑ x, star (torusChar M p x) * T (x, i) (y, k)) * S (y, k) (0, j) := by
-        simp only [blochSymbol_apply, mul_apply, Fintype.sum_prod_type, mul_sum, sum_mul]
+        simp only [blochSymbol_apply, Matrix.mul_apply, Fintype.sum_prod_type, mul_sum, sum_mul]
         exact sum_comm.trans (sum_congr rfl fun y _ ↦ sum_comm.trans
           (sum_congr rfl fun k _ ↦ sum_congr rfl fun x _ ↦ by ring))
     _ = (T.blochSymbol p * S.blochSymbol p) i j := by
-        simp only [hT.sum_star_torusChar_mul_apply, mul_apply, blochSymbol_apply S, mul_sum]
+        simp only [hT.sum_star_torusChar_mul_apply, Matrix.mul_apply, blochSymbol_apply S, mul_sum]
         exact sum_comm.trans (sum_congr rfl fun k _ ↦ sum_congr rfl fun y _ ↦ by ring)
 
 /-- **The Bloch symbol of the adjoint** of a torus-invariant matrix is the adjoint of the Bloch

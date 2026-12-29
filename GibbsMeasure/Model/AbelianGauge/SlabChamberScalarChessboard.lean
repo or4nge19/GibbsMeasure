@@ -70,15 +70,16 @@ structure IsScalarCellArray (O : (∀ ν, Fin (2 * N ν + 2)) → CubicField m �
     ‖O κ β‖ ≤ C * Real.exp ((1 / 2 - ε) * cellFieldSq hk e κ β)
 
 variable (s) in
-/-- A scalar cell integrand as an even Grassmann cell integrand. -/
-noncomputable def scalarCells (o : CubicField m → ℂ) : CubicField m → CubicEven m s :=
-  fun β ↦ algebraMap ℂ (CubicEven m s) (o β)
+/-- A scalar cell integrand as an even Grassmann cell integrand of the cell data: a function of
+the field strength. -/
+noncomputable def scalarCells (r : ℝ) (o : CubicField m → ℂ) : CubicData m r → CubicEven m s :=
+  fun d ↦ algebraMap ℂ (CubicEven m s) (o d.2)
 
-theorem fieldCellMoves_scalarCells (μ : Fin (n + 1)) (I J : Fin (2 * N μ + 2))
+theorem fieldCellMoves_scalarCells (r : ℝ) (μ : Fin (n + 1)) (I J : Fin (2 * N μ + 2))
     (o : CubicField m → ℂ) :
-    fieldCellMoves hk e ev S S' μ I J (scalarCells s o) =
-      scalarCells s (scalarCellMoves hk e μ I J o) :=
-  funext fun β ↦ Subtype.ext ((coe_fieldCellMoves hk e ev S S' μ I J _ β).trans
+    fieldCellMoves hk e ev S S' μ I J (scalarCells s r o) =
+      scalarCells s r (scalarCellMoves hk e μ I J o) :=
+  funext fun d ↦ Subtype.ext ((coe_fieldCellMoves hk e ev S S' μ I J _ d).trans
     (thickMove_algebraMap μ (hk μ) (e μ) ev (S μ) (S' μ) I J _))
 
 omit [∀ i, NeZero (m i)] [Fintype s] [DecidableEq s] in
@@ -92,25 +93,57 @@ theorem repr_algebraMap {I : Type*} [Finite I] [LinearOrder I] (c : ℂ) :
 variable [LinearOrder (((∀ i, ZMod (m i)) × SignedPerm (Fin (n + 1))) × s)]
 
 omit [DecidableEq s] in
-/-- **Scalar cell arrays are cell arrays.** -/
-theorem IsScalarCellArray.isCellArray {O : (∀ ν, Fin (2 * N ν + 2)) → CubicField m → ℂ}
-    (hO : IsScalarCellArray hk e O) : IsCellArray s hk e (fun κ ↦ scalarCells s (O κ)) where
-  mem_cellAlg κ β := Subalgebra.algebraMap_mem (cellAlg s hk e κ) (O κ β)
-  eq_of_eqOn κ β β' h := congrArg (algebraMap ℂ (CubicEven m s)) (hO.eq_of_eqOn κ β β' h)
+/-- **Scalar cell arrays are cell arrays**: the integrands of the field strength alone. -/
+theorem IsScalarCellArray.isCellArray {r : ℝ} {O : (∀ ν, Fin (2 * N ν + 2)) → CubicField m → ℂ}
+    (hO : IsScalarCellArray hk e O) : IsCellArray s hk e (fun κ ↦ scalarCells s r (O κ)) where
+  mem_cellAlg κ d := Subalgebra.algebraMap_mem (cellAlg s hk e κ) (O κ d.2)
+  eq_of_eqOn κ d d' _ h := congrArg (algebraMap ℂ (CubicEven m s)) (hO.eq_of_eqOn κ d.2 d'.2 h)
   measurable_repr κ T := by
-    change Measurable fun β ↦ (Pi.basisFun ℂ (CubicGen m s)).ExteriorAlgebra.repr
-      (algebraMap ℂ (ExteriorAlgebra ℂ (CubicGen m s → ℂ)) (O κ β)) T
+    change Measurable fun d : CubicData m r ↦ (Pi.basisFun ℂ (CubicGen m s)).ExteriorAlgebra.repr
+      (algebraMap ℂ (ExteriorAlgebra ℂ (CubicGen m s → ℂ)) (O κ d.2)) T
     simp only [repr_algebraMap, Finsupp.single_apply]
     split_ifs
-    · exact hO.measurable κ
+    · exact (hO.measurable κ).comp measurable_snd
     · exact measurable_const
   growth := by
     obtain ⟨C, ε, hC, hε, hε', hCO⟩ := hO.growth
-    refine ⟨C, ε, hC, hε, hε', fun κ β ↦ ?_⟩
+    refine ⟨C, ε, hC, hε, hε', fun κ d ↦ ?_⟩
     change weightedCoeffNorm (Pi.basisFun ℂ _) (fun _ ↦ 1)
-      (algebraMap ℂ (ExteriorAlgebra ℂ (CubicGen m s → ℂ)) (O κ β)) ≤ _
+      (algebraMap ℂ (ExteriorAlgebra ℂ (CubicGen m s → ℂ)) (O κ d.2)) ≤ _
     rw [weightedCoeffNorm_algebraMap]
-    exact hCO κ β
+    exact hCO κ d.2
+
+omit [DecidableEq s] in
+/-- **A cell array of a link phase** (witness of the phase dependence of `IsCellArray`): a
+bounded measurable function `f` of the phase on one link `b₀` of the open cell `κ₀` (e.g. a
+character of `AddCircle r`), and `1` on the other cells. -/
+theorem isCellArray_linkPhase {r : ℝ} {κ₀ : ∀ ν, Fin (2 * N ν + 2)}
+    {b₀ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1} (hb₀ : b₀ ∈ cellPlaquettes hk e κ₀)
+    {f : AddCircle r → ℂ} (hf : Measurable f) (hf1 : ∀ x, ‖f x‖ ≤ 1) :
+    IsCellArray s hk e (fun κ (d : CubicData m r) ↦
+      algebraMap ℂ (CubicEven m s) (if κ = κ₀ then f (d.1 b₀) else 1)) where
+  mem_cellAlg κ _ := Subalgebra.algebraMap_mem (cellAlg s hk e κ) _
+  eq_of_eqOn κ d d' h _ := by
+    change algebraMap ℂ (CubicEven m s) (if κ = κ₀ then f (d.1 b₀) else 1) =
+      algebraMap ℂ (CubicEven m s) (if κ = κ₀ then f (d'.1 b₀) else 1)
+    by_cases hκ : κ = κ₀
+    · subst hκ
+      rw [ite_eq_left rfl, ite_eq_left rfl, h b₀ hb₀]
+    · rw [ite_eq_right hκ, ite_eq_right hκ]
+  measurable_repr κ T := by
+    change Measurable fun d : CubicData m r ↦ (Pi.basisFun ℂ (CubicGen m s)).ExteriorAlgebra.repr
+      (algebraMap ℂ (ExteriorAlgebra ℂ (CubicGen m s → ℂ)) (if κ = κ₀ then f (d.1 b₀) else 1)) T
+    simp only [repr_algebraMap, Finsupp.single_apply]
+    split_ifs
+    · exact hf.comp ((measurable_pi_apply b₀).comp measurable_fst)
+    all_goals exact measurable_const
+  growth := ⟨1, 1 / 2, zero_le_one, one_half_pos, le_rfl, fun κ d ↦ by
+    change weightedCoeffNorm (Pi.basisFun ℂ _) (fun _ ↦ 1)
+      (algebraMap ℂ (ExteriorAlgebra ℂ (CubicGen m s → ℂ)) (if κ = κ₀ then f (d.1 b₀) else 1)) ≤ _
+    rw [weightedCoeffNorm_algebraMap, sub_self, zero_mul, Real.exp_zero, mul_one]
+    split_ifs
+    · exact hf1 _
+    · exact norm_one.le⟩
 
 variable (s) in
 /-- **The chamber functional of a scalar cell array**: `Z_𝕋[∏_κ O_κ(F)]`. -/
@@ -121,7 +154,7 @@ noncomputable def scalarFunctional (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fi
 
 theorem cellFieldFunctional_scalarCells (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ)
     (ρ M r : ℝ) (O : (∀ ν, Fin (2 * N ν + 2)) → CubicField m → ℂ) :
-    cellFieldFunctional s γ w ρ M r (fun κ ↦ scalarCells s (O κ)) =
+    cellFieldFunctional s γ w ρ M r (fun κ ↦ scalarCells s r (O κ)) =
       scalarFunctional s γ w ρ M r O := by
   unfold cellFieldFunctional scalarFunctional scalarCells
   congr 1
@@ -172,14 +205,14 @@ theorem norm_scalarFunctional_pow_le_prod_cellMove {r : ℝ} (hr : 0 < r)
       ∏ κ, ‖scalarFunctional s γ w ρ M r
         (GibbsMeasure.cellMove (scalarCellMoves hk e) κ (O κ))‖ := by
   have h := norm_cellFieldFunctional_pow_le_prod_cellMove hk e ev S S' hr he he' hγ hγγ hγ0 hev
-    hw0 hρ M hSS' hS (hO.isCellArray hk e (s := s))
+    hw0 hρ M hSS' hS (hO.isCellArray hk e (s := s) (r := r))
   rw [cellFieldFunctional_scalarCells] at h
   refine h.trans (le_of_eq (Finset.prod_congr rfl fun κ _ ↦ ?_))
   rw [← cellFieldFunctional_scalarCells]
   congr 3
   funext κ'
-  exact (map_cellMove (scalarCellMoves hk e) (fieldCellMoves hk e ev S S') (scalarCells s)
-    (fun a i j o ↦ (fieldCellMoves_scalarCells hk e ev S S' a i j o).symm) κ (O κ) κ').symm
+  exact (map_cellMove (scalarCellMoves hk e) (fieldCellMoves hk e ev S S') (scalarCells s r)
+    (fun a i j o ↦ (fieldCellMoves_scalarCells hk e ev S S' r a i j o).symm) κ (O κ) κ').symm
 
 /-- **The normalized chessboard estimate with scalar cell integrands** ([VT]
 `prop:transfer-general`, the "normalized rectangular chessboard estimate"): for every `z > 0`

@@ -142,7 +142,7 @@ theorem norm_det_mul_inner_le_of_posSemidef {V : Type*} [Finite V]
   classical
   obtain ⟨X, hX⟩ := hS.exists_eq_conjTranspose_mul_self
   have hS' : ∀ c d, S c d = ∑ k, X k c * X k d := fun c d ↦ by
-    rw [hX, mul_apply]
+    rw [hX, Matrix.mul_apply]
     simp [conjTranspose_apply]
   let F : Fin n → PiLp 2 fun _ : V ↦ E := fun i ↦ WithLp.toLp 2 fun k ↦ ((X k (a i) : ℝ) : 𝕜) • f i
   let G : Fin n → PiLp 2 fun _ : V ↦ E := fun j ↦ WithLp.toLp 2 fun k ↦ ((X k (b j) : ℝ) : 𝕜) • g j

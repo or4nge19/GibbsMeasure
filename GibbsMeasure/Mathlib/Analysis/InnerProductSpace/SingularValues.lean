@@ -207,7 +207,7 @@ theorem singularValues_add_le (S T : E →ₗ[𝕜] F) (i j : ℕ) :
   · have := Submodule.finrank_sup_add_finrank_inf_eq WS WT
     have := (WS ⊔ WT).finrank_le
     omega
-  · rw [add_apply, add_mul]
+  · rw [LinearMap.add_apply, add_mul]
     exact (norm_add_le _ _).trans (add_le_add (hS x hx.1) (hT x hx.2))
 
 /-- **Weyl's inequality** for products: `s_{i+j}(A ∘ B) ≤ sᵢ(A) s_j(B)`. -/

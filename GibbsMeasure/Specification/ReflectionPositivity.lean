@@ -10,6 +10,7 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.BilinearMap.CauchySchwarz
 public import GibbsMeasure.Mathlib.Data.ZMod.Basic
 public import GibbsMeasure.Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import GibbsMeasure.Prereqs.Transformation
+public import GibbsMeasure.Specification.ReflectionPositivity.Chessboard
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -31,7 +32,9 @@ the plane `x = -1/2`, which exchanges the halves `{0, …, N - 1}` and `{N, …,
   combinatorial chessboard estimate, in the root-free form
   `D α ^ (2N) ≤ ∏_z D (α z, t (α z), α z, t (α z), …)` for a nonnegative shift-invariant `D`
   satisfying `D α ^ 2 ≤ D (foldPos α) · D (foldNeg α)`.  The alphabet is finite, as Georgii's
-  `A(N) = {1, …, 2N} × {0, 1}` is.
+  `A(N) = {1, …, 2N} × {0, 1}` is.  It is the instance of the chessboard estimate for a family
+  of folds (`pow_card_le_prod_of_folds`, `ReflectionPositivity/Chessboard.lean`) at the cyclic
+  shift and the folding pair `(foldPos, foldNeg)`.
 * `MeasureTheory.GibbsMeasure.IsReflectionPositive`: **Georgii, Definition (17.7)**.  The
   generalized reflection `r̃_k` of (17.6) is `pureSpin S τ_k * siteEquiv E r_k`, and "depends only
   on the coordinates in `Λ_{+,k}`" is measurability for `cylinderEvents Λ_{+,k}`.
@@ -350,23 +353,38 @@ lemma prod_foldPos_mul_prod_foldNeg {Q : A → ℝ} (hQ : ∀ a, Q (t a) = Q a)
   rw [Finset.prod_congr rfl fun z _ ↦ h z, Finset.prod_mul_distrib,
     prod_neg_one_sub fun z ↦ Q (α z), sq]
 
+/-- **The folds of Georgii's Lemma (17.9)**: the alternating word of every letter of a word is
+reachable from the word by the cyclic shift (`false`) and the fold `foldPos` (`true`). -/
+theorem reflTransGen_altConfig (hN : 0 < N) (ht : ∀ a, t (t a) = a) (α : ZMod (2 * N) → A)
+    (z₀ : ZMod (2 * N)) :
+    Relation.ReflTransGen (fun β γ ↦ ∃ b : Bool,
+      γ = (bif b then foldPos N t else fun β z ↦ β (z + 1)) β) α (altConfig N t (α z₀)) :=
+  altConfig_of_shift_of_foldPos (P := Relation.ReflTransGen (fun β γ ↦ ∃ b : Bool,
+      γ = (bif b then foldPos N t else fun β z ↦ β (z + 1)) β) α) hN ht
+    (fun _ h ↦ h.tail ⟨false, rfl⟩) (fun _ h ↦ h.tail ⟨true, rfl⟩) .refl z₀
+
+omit [NeZero N] in
+/-- **Hypotheses (i) and (ii) of Georgii's Lemma (17.9) as the Cauchy–Schwarz inequality at the
+folding pairs** `(shift, shift)` (`false`) and `(foldPos, foldNeg)` (`true`). -/
+theorem sq_le_mul_of_shift_foldPos (hshift : ∀ α, D (fun z ↦ α (z + 1)) = D α)
+    (hCS : ∀ α, D α ^ 2 ≤ D (foldPos N t α) * D (foldNeg N t α)) (b : Bool)
+    (α : ZMod (2 * N) → A) :
+    D α ^ 2 ≤ D ((bif b then foldPos N t else fun β z ↦ β (z + 1)) α) *
+      D ((bif b then foldNeg N t else fun β z ↦ β (z + 1)) α) := by
+  cases b
+  · simp only [Bool.cond_false, hshift, sq, le_refl]
+  · exact hCS α
+
 /-- **Step 1 of Georgii's proof of (17.9).** If `D` is positive at a word then it is positive at
 the alternating word built from any of its letters: the set `{D > 0}` is shift invariant and, by
-hypothesis (ii), stable under `foldPos`. -/
+hypothesis (ii), stable under `foldPos` (`pos_of_reflTransGen_folds`). -/
 theorem pos_altConfig_of_pos (hN : 0 < N) (ht : ∀ a, t (t a) = a) (hD : ∀ α, 0 ≤ D α)
     (hshift : ∀ α, D (fun z ↦ α (z + 1)) = D α)
     (hCS : ∀ α, D α ^ 2 ≤ D (foldPos N t α) * D (foldNeg N t α))
     {α : ZMod (2 * N) → A} (hα : 0 < D α) (z₀ : ZMod (2 * N)) :
-    0 < D (altConfig N t (α z₀)) := by
-  refine altConfig_of_shift_of_foldPos (P := fun β ↦ 0 < D β) hN ht (fun β hβ ↦ ?_)
-    (fun β hβ ↦ ?_) hα z₀
-  · rwa [hshift]
-  · by_contra hcon
-    rw [not_lt] at hcon
-    have h0 : D (foldPos N t β) = 0 := le_antisymm hcon (hD _)
-    have h := hCS β
-    rw [h0, zero_mul] at h
-    nlinarith [hβ]
+    0 < D (altConfig N t (α z₀)) :=
+  pos_of_reflTransGen_folds _ (fun b : Bool ↦ bif b then foldNeg N t else fun β z ↦ β (z + 1))
+    hD (sq_le_mul_of_shift_foldPos hshift hCS) (reflTransGen_altConfig hN ht α z₀) hα
 
 /-- **Georgii, Lemma (17.9): the chessboard estimate.** Let `A` be a finite alphabet with an
 involution `t` (Georgii's `A(N) = {1, …, 2N} × {0, 1}` with the colour change `a ↦ ã`), and let
@@ -376,96 +394,29 @@ involution `t` (Georgii's `A(N) = {1, …, 2N} × {0, 1}` with the colour change
 * satisfies `D α ^ 2 ≤ D (foldPos N t α) * D (foldNeg N t α)` (his hypothesis (ii)).
 
 Then every word is dominated by the geometric mean of the alternating words built from its
-letters: `D α ^ (2 * N) ≤ ∏_z D (α z, t (α z), α z, t (α z), …)`. -/
+letters: `D α ^ (2 * N) ≤ ∏_z D (α z, t (α z), α z, t (α z), …)`. This is the chessboard
+estimate for a family of folds (`pow_card_le_prod_of_folds`) at the folding pairs
+`(shift, shift)` and `(foldPos, foldNeg)` with the reference words `altConfig`. -/
 theorem pow_le_prod_of_chessboard [Finite A] (hN : 0 < N) (ht : ∀ a, t (t a) = a)
     (hD : ∀ α, 0 ≤ D α) (hshift : ∀ α, D (fun z ↦ α (z + 1)) = D α)
     (hCS : ∀ α, D α ^ 2 ≤ D (foldPos N t α) * D (foldNeg N t α))
     (α : ZMod (2 * N) → A) :
     D α ^ (2 * N) ≤ ∏ z : ZMod (2 * N), D (altConfig N t (α z)) := by
-  classical
-  set Q : A → ℝ := fun a ↦ D (altConfig N t a) with hQdef
-  have hQ0 : ∀ a, 0 ≤ Q a := fun _ ↦ hD _
-  have hQt : ∀ a, Q (t a) = Q a := fun a ↦ altConfig_involute_value hN ht hshift a
-  -- Step 1: if some letter has reference value `0` then `D α = 0`.
-  by_cases hzero : ∃ z, Q (α z) = 0
-  · obtain ⟨z₀, hz₀⟩ := hzero
-    have hprod : ∏ z : ZMod (2 * N), Q (α z) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ z₀) hz₀
-    have hDα : D α = 0 := by
-      by_contra hne
-      exact absurd hz₀ (ne_of_gt (pos_altConfig_of_pos hN ht hD hshift hCS
-        (lt_of_le_of_ne (hD α) (Ne.symm hne)) z₀))
-    rw [hprod, hDα, zero_pow (by omega)]
-  -- Step 2: all letters have positive reference value; maximise the normalised functional.
-  simp only [not_exists] at hzero
-  have hQpos : ∀ z, 0 < Q (α z) := fun z ↦ lt_of_le_of_ne (hQ0 _) (Ne.symm (hzero z))
-  set Spos : Set (ZMod (2 * N) → A) := {β | ∀ z, 0 < Q (β z)} with hSdef
-  have hαS : α ∈ Spos := hQpos
-  have hprodpos : ∀ β ∈ Spos, 0 < ∏ z : ZMod (2 * N), Q (β z) :=
-    fun β hβ ↦ Finset.prod_pos fun z _ ↦ hβ z
-  set G : (ZMod (2 * N) → A) → ℝ := fun β ↦ D β ^ (2 * N) / ∏ z, Q (β z) with hGdef
-  rcases eq_or_lt_of_le (hD α) with hDα | hDα
-  · rw [← hDα, zero_pow (by omega)]
-    exact (hprodpos α hαS).le
-  obtain ⟨α₀, hα₀S, hα₀max⟩ := Set.exists_max_image Spos G (Set.toFinite _) ⟨α, hαS⟩
-  set c := G α₀ with hcdef
-  have hcpos : 0 < c :=
-    lt_of_lt_of_le (div_pos (pow_pos hDα _) (hprodpos α hαS)) (hα₀max α hαS)
-  -- both foldings preserve the set of words all of whose letters have positive reference value
-  have hfoldS : ∀ β ∈ Spos, foldPos N t β ∈ Spos ∧ foldNeg N t β ∈ Spos := by
-    intro β hβ
-    refine ⟨fun z ↦ ?_, fun z ↦ ?_⟩
-    · by_cases hz : z.val < N
-      · simpa [foldPos, hz] using hβ z
-      · simpa [foldPos, hz, hQt] using hβ (-1 - z)
-    · by_cases hz : z.val < N
-      · simpa [foldNeg, hz, hQt] using hβ (-1 - z)
-      · simpa [foldNeg, hz] using hβ z
-  -- hypothesis (ii) transfers to the normalised functional
-  have hkey : ∀ β ∈ Spos, G β ^ 2 ≤ G (foldPos N t β) * G (foldNeg N t β) := by
-    intro β hβ
-    obtain ⟨hfp, hfn⟩ := hfoldS β hβ
-    have hden : (∏ z : ZMod (2 * N), Q (foldPos N t β z))
-          * (∏ z : ZMod (2 * N), Q (foldNeg N t β z))
-        = (∏ z : ZMod (2 * N), Q (β z)) ^ 2 := prod_foldPos_mul_prod_foldNeg hQt β
-    have hnum : (D β ^ (2 * N)) ^ 2
-        ≤ D (foldPos N t β) ^ (2 * N) * D (foldNeg N t β) ^ (2 * N) := by
-      calc (D β ^ (2 * N)) ^ 2 = (D β ^ 2) ^ (2 * N) := by ring
-        _ ≤ (D (foldPos N t β) * D (foldNeg N t β)) ^ (2 * N) :=
-            pow_le_pow_left₀ (sq_nonneg _) (hCS β) _
-        _ = _ := mul_pow _ _ _
-    simp only [hGdef]
-    rw [div_pow, div_mul_div_comm, hden]
-    exact div_le_div_of_nonneg_right hnum (by positivity)
-  -- the maximum is attained at an alternating word, where the functional equals `1`
-  have hmax : ∀ β, (β ∈ Spos ∧ G β = c) → ((fun z ↦ β (z + 1)) ∈ Spos ∧
-      G (fun z ↦ β (z + 1)) = c) := by
-    rintro β ⟨hβS, hβc⟩
-    refine ⟨fun z ↦ hβS _, ?_⟩
-    simp only [hGdef] at hβc ⊢
-    rw [hshift, prod_add_one fun z ↦ Q (β z)]
-    exact hβc
-  have hfoldmax : ∀ β, (β ∈ Spos ∧ G β = c) → (foldPos N t β ∈ Spos ∧ G (foldPos N t β) = c) := by
-    rintro β ⟨hβS, hβc⟩
-    obtain ⟨hfp, hfn⟩ := hfoldS β hβS
-    refine ⟨hfp, le_antisymm (hα₀max _ hfp) ?_⟩
-    have h1 : c ^ 2 ≤ G (foldPos N t β) * G (foldNeg N t β) := hβc ▸ hkey β hβS
-    have h2 : G (foldNeg N t β) ≤ c := hα₀max _ hfn
-    have h3 : 0 ≤ G (foldPos N t β) :=
-      div_nonneg (pow_nonneg (hD _) _) (hprodpos _ hfp).le
-    nlinarith [h1, h2, h3, hcpos]
-  obtain ⟨hbS, hbc⟩ := altConfig_of_shift_of_foldPos
-    (P := fun β ↦ β ∈ Spos ∧ G β = c) hN ht hmax hfoldmax ⟨hα₀S, rfl⟩ 0
-  have hQa : 0 < Q (α₀ 0) := hα₀S 0
-  have hone : G (altConfig N t (α₀ 0)) = 1 := by
-    simp only [hGdef, hQdef]
-    rw [prod_altConfig_value hN ht hshift]
-    exact div_self (by positivity)
-  rw [hone] at hbc
-  have hfinal : G α ≤ 1 := hbc ▸ hα₀max α hαS
-  simp only [hGdef] at hfinal
-  rw [div_le_one (hprodpos α hαS)] at hfinal
-  exact hfinal
+  have hprod : ∀ (b : Bool) (β : ZMod (2 * N) → A),
+      (∏ z, D (altConfig N t ((bif b then foldPos N t else fun β z ↦ β (z + 1)) β z))) *
+        (∏ z, D (altConfig N t ((bif b then foldNeg N t else fun β z ↦ β (z + 1)) β z))) =
+      (∏ z, D (altConfig N t (β z))) ^ 2 := by
+    intro b β
+    cases b
+    · simp only [Bool.cond_false]
+      rw [prod_add_one fun z ↦ D (altConfig N t (β z)), sq]
+    · exact prod_foldPos_mul_prod_foldNeg (Q := fun a ↦ D (altConfig N t a))
+        (altConfig_involute_value hN ht hshift) β
+  have h := pow_card_le_prod_of_folds (altConfig N t) _
+    (fun b : Bool ↦ bif b then foldNeg N t else fun β z ↦ β (z + 1)) hD
+    (sq_le_mul_of_shift_foldPos hshift hCS) hprod
+    (fun a ↦ by rw [prod_altConfig_value hN ht hshift, ZMod.card]) (reflTransGen_altConfig hN ht) α
+  rwa [ZMod.card] at h
 
 end Chessboard
 

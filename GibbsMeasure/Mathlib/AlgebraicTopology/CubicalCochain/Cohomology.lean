@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.Group.Submonoid.BigOperators
 
 /-!
 # Cohomology of cubical cochains
@@ -67,7 +68,7 @@ theorem closure_range_single_one [Finite ι] [DecidableEq ι] {A : ι → Type*}
   have := Fintype.ofFinite ι
   refine eq_top_iff.2 fun x _ ↦ ?_
   rw [← univ_sum_single x]
-  refine AddSubgroup.sum_mem _ fun i _ ↦ ?_
+  refine sum_mem fun i _ ↦ ?_
   obtain ⟨n, hn⟩ := hA i (x i)
   rw [← hn, ← zsmul_one, ← AddMonoidHom.single_apply, map_zsmul]
   exact AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_range_self i)) n
@@ -131,13 +132,13 @@ theorem restrict_zero_totalCoboundary (V : X → Finset ι → R) :
 variable (R) in
 /-- The closed `k`-cochains, `ker (d : C^k → C^{k+1})`. -/
 def cocycles (e : ι → X) (k : ℕ) : Submodule R (CubicalCell X ι k → R) :=
-  LinearMap.ker (coboundary e k)
+  LinearMap.ker (coboundaryₗ R e k)
 
 variable (R) in
 /-- The exact `k`-cochains: `0` in degree `0` and `range (d : C^k → C^{k+1})` in degree `k + 1`. -/
 def coboundaries (e : ι → X) : (k : ℕ) → Submodule R (CubicalCell X ι k → R)
   | 0 => ⊥
-  | k + 1 => LinearMap.range (coboundary e k)
+  | k + 1 => LinearMap.range (coboundaryₗ R e k)
 
 theorem mem_cocycles_iff {u : CubicalCell X ι k → R} :
     u ∈ cocycles R e k ↔ coboundary e k u = 0 :=
@@ -147,13 +148,13 @@ theorem mem_cocycles_iff {u : CubicalCell X ι k → R} :
 theorem coboundaries_zero : coboundaries R e 0 = ⊥ :=
   rfl
 
-theorem coboundaries_succ : coboundaries R e (k + 1) = LinearMap.range (coboundary e k) :=
+theorem coboundaries_succ : coboundaries R e (k + 1) = LinearMap.range (coboundaryₗ R e k) :=
   rfl
 
 theorem coboundaries_le_cocycles : coboundaries R e k ≤ cocycles R e k := by
   cases k with
   | zero => exact bot_le
-  | succ k => exact LinearMap.range_le_ker_iff.2 coboundary_comp_coboundary
+  | succ k => exact LinearMap.range_le_ker_iff.2 coboundaryₗ_comp_coboundaryₗ
 
 variable (R) in
 /-- The cohomology `H^k = cocycles R e k ⧸ coboundaries R e k` of the cubical complex. -/
@@ -175,7 +176,7 @@ variable (R) in
 /-- The cubical cochain complex `C^0 → C^1 → C^2 → ⋯` in `ModuleCat R`. -/
 def cochainComplex (e : ι → X) : CochainComplex (ModuleCat R) ℕ :=
   CochainComplex.of (fun k ↦ ModuleCat.of R (CubicalCell X ι k → R))
-    (fun k ↦ ModuleCat.ofHom (coboundary e k))
+    (fun k ↦ ModuleCat.ofHom (coboundaryₗ R e k))
     (fun k ↦ by ext u : 2; simp)
 
 /-- The cochain complex is exact at `k + 1` exactly when every closed `(k + 1)`-cochain is
@@ -282,13 +283,13 @@ theorem totalCoboundary_contract_add_contract_totalCoboundary (j : ι)
       U - fun x ↦ contract j (wedge j (P U x)) + wedge j (contract j (Q U x)) := by
   ext x : 1
   have h₁ : ∀ i, fwdDiff (e i) (fun x ↦ contract j (S U x)) x =
-      contract j (fwdDiff (e i) (S U) x) := fun i ↦ (map_sub (contract j) _ _).symm
+      contract j (fwdDiff (e i) (S U) x) := fun i ↦ (map_sub (contract (R := R) j) _ _).symm
   have h₂ : S (totalCoboundary e U) x = ∑ i, wedge i (S (fwdDiff (e i) U) x) := by
-    have hD : totalCoboundary e U = ∑ i, fun y ↦ wedge i (fwdDiff (e i) U y) := by
+    have hD : totalCoboundary e U = ∑ i, fun y ↦ wedgeₗ R i (fwdDiff (e i) U y) := by
       ext y : 1
-      rw [totalCoboundary_apply', Finset.sum_apply]
+      simp only [totalCoboundary_apply', Finset.sum_apply, wedgeₗ_apply]
     rw [hD, map_sum, Finset.sum_apply]
-    simp only [hS]
+    exact sum_congr rfl fun i _ ↦ congrFun (hS (wedgeₗ R i) (fwdDiff (e i) U)) x
   simp only [Pi.add_apply, Pi.sub_apply, totalCoboundary_apply', h₁, h₂, map_sum,
     ← sum_add_distrib]
   rw [sum_eq_single j]

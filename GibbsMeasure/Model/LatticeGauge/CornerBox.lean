@@ -27,7 +27,11 @@ setting different boxes carry different plaquette bounds `δ`.
 
 **Results.**
 * `norm_pathHolonomy_sub_one_le`: a transport along `m` links each within `η` of `1` is within
-  `m η` of `1`.
+  `m η` of `1`; `norm_pathHolonomy_sub_one_le_sum`: within the sum of the link defects, and
+  for every representation into the unit ball of a normed ring
+  (`norm_map_pathHolonomy_sub_one_le_sum`); `norm_apply_pathEnd_sub_le`: the flat counterpart, a
+  function whose change across every traversed link is at most `η` changes by at most `|w| η`
+  along the path.
 * `norm_pathHolonomy_cons_sub_append_le_of_forall_take`: **localized discrete Stokes**. If
   exchanging a step `a` with the `k`-th letter of a word `w`, at the site reached by the first
   `k` letters, changes the transport by at most `δ` for every `k`, then moving `a` past `w`
@@ -147,6 +151,87 @@ theorem norm_pathHolonomy_sub_one_le {η : ℝ} {x : X} {w : List (ι × Bool)}
       _ = (s :: w).length * η := by simp only [List.length_cons]; push_cast; ring
 
 end Swap
+
+/-! ### Transport under a contractive representation -/
+
+section Representation
+
+variable {X ι G R : Type*} [AddGroup X] [Group G] [NormedRing R] {e : ι → X}
+
+/-- **Transport along a path under a contractive representation**: if `ρ : G →* R` takes values in
+the closed unit ball of a normed ring (an isometric representation on a Banach space, or the
+inclusion of the unitaries of a C⋆-algebra), then along every word `w` from `x`
+`‖ρ(transport) - 1‖ ≤ ∑_{l ∈ pathLinks e x w} ‖ρ(U l) - 1‖`. A backward step costs the same as a
+forward one: `ρ(g⁻¹) - 1 = ρ(g⁻¹) (1 - ρ g)`. -/
+theorem norm_map_pathHolonomy_sub_one_le_sum (ρ : G →* R) (hρ : ∀ g, ‖ρ g‖ ≤ 1)
+    (U : LatticeLink X ι → G) (x : X) (w : List (ι × Bool)) :
+    ‖ρ (pathHolonomy e U x w) - 1‖ ≤ ((pathLinks e x w).map fun l ↦ ‖ρ (U l) - 1‖).sum := by
+  have hstep (y : X) (s : ι × Bool) :
+      ‖ρ (stepTransport e U y s) - 1‖ ≤ ‖ρ (U (stepLink e y s)) - 1‖ := by
+    obtain ⟨μ, _ | _⟩ := s
+    · simp only [stepTransport, stepLink, Bool.false_eq_true, ite_false]
+      have hg : ρ (U ⟨y - e μ, μ⟩)⁻¹ - 1 =
+          ρ (U ⟨y - e μ, μ⟩)⁻¹ * (1 - ρ (U ⟨y - e μ, μ⟩)) := by
+        rw [mul_sub, mul_one, ← map_mul, inv_mul_cancel, map_one]
+      rw [hg, norm_sub_rev (ρ (U ⟨y - e μ, μ⟩)) 1]
+      exact (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (hρ _))
+    · simp [stepTransport, stepLink]
+  induction w generalizing x with
+  | nil => simp
+  | cons s w ih =>
+    rw [pathHolonomy_cons, pathLinks_cons, List.map_cons, List.sum_cons, map_mul]
+    have hsplit : ρ (stepTransport e U x s) * ρ (pathHolonomy e U (stepTarget e x s) w) - 1 =
+        ρ (stepTransport e U x s) * (ρ (pathHolonomy e U (stepTarget e x s) w) - 1) +
+          (ρ (stepTransport e U x s) - 1) := by
+      rw [mul_sub, mul_one, sub_add_sub_cancel]
+    have h1 := hstep x s
+    have h2 : ‖ρ (stepTransport e U x s) * (ρ (pathHolonomy e U (stepTarget e x s) w) - 1)‖ ≤
+        ((pathLinks e (stepTarget e x s) w).map fun l ↦ ‖ρ (U l) - 1‖).sum :=
+      (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) (hρ _)).trans (ih _))
+    rw [hsplit]
+    exact (norm_add_le _ _).trans (by linarith)
+
+/-- **A transport is within the sum of its link defects of `1`**: for a gauge field with values in
+the unitaries of a C⋆-algebra and every word `w` from `x`,
+`‖transport - 1‖ ≤ ∑_{l ∈ pathLinks e x w} ‖U l - 1‖` (`norm_map_pathHolonomy_sub_one_le_sum` at the
+inclusion of the unitaries). It refines `norm_pathHolonomy_sub_one_le`. -/
+theorem norm_pathHolonomy_sub_one_le_sum {A : Type*} [CStarAlgebra A]
+    (U : LatticeLink X ι → unitary A) (x : X) (w : List (ι × Bool)) :
+    ‖((pathHolonomy e U x w : unitary A) : A) - 1‖ ≤
+      ((pathLinks e x w).map fun l ↦ ‖((U l : unitary A) : A) - 1‖).sum :=
+  norm_map_pathHolonomy_sub_one_le_sum (unitary A).subtype (fun g ↦ by
+    change ‖(g : A)‖ ≤ 1
+    rcases subsingleton_or_nontrivial A with hA | hA
+    · rw [Subsingleton.elim (g : A) 0, norm_zero]
+      exact zero_le_one
+    · exact (CStarRing.norm_coe_unitary g).le) U x w
+
+/-- **A function changes along a path by at most its changes across the traversed links**: for
+`g : X → E` into a seminormed additive group, if `‖g (l.site + e l.dir) - g l.site‖ ≤ η` on every
+link `l` traversed by the word `w` from `x`, then `‖g (pathEnd e x w) - g x‖ ≤ |w| η`. Only the
+traversed links are read (a backward step reads its link in the forward direction); this is the
+flat counterpart of `norm_pathHolonomy_sub_one_le`. -/
+theorem norm_apply_pathEnd_sub_le {E : Type*} [SeminormedAddGroup E] {g : X → E} {η : ℝ}
+    {x : X} {w : List (ι × Bool)}
+    (h : ∀ l ∈ pathLinks e x w, ‖g (l.site + e l.dir) - g l.site‖ ≤ η) :
+    ‖g (pathEnd e x w) - g x‖ ≤ w.length * η := by
+  induction w generalizing x with
+  | nil => simp
+  | cons s w ih =>
+    simp only [pathLinks_cons, List.mem_cons, forall_eq_or_imp] at h
+    have h1 : ‖g (stepTarget e x s) - g x‖ ≤ η := by
+      obtain ⟨μ, _ | _⟩ := s
+      · simp only [stepTarget, stepLink, Bool.false_eq_true, ite_false, sub_add_cancel] at h ⊢
+        rw [norm_sub_rev]
+        exact h.1
+      · simpa [stepTarget, stepLink] using h.1
+    rw [pathEnd_cons, List.length_cons, Nat.cast_succ]
+    calc _ ≤ ‖g (pathEnd e (stepTarget e x s) w) - g (stepTarget e x s)‖ +
+          ‖g (stepTarget e x s) - g x‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+      _ ≤ w.length * η + η := add_le_add (ih h.2) h1
+      _ = _ := by ring
+
+end Representation
 
 /-! ### The box with a corner -/
 
@@ -609,3 +694,27 @@ theorem mul_sum_norm_sq_le_covariantCornerBoxEnergy {o : List ι} (ho : o.Nodup)
 end LowerBound
 
 end LatticeGauge
+
+/-- info:
+'LatticeGauge.norm_map_pathHolonomy_sub_one_le_sum'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms
+  LatticeGauge.norm_map_pathHolonomy_sub_one_le_sum
+
+/-- info:
+'LatticeGauge.norm_pathHolonomy_sub_one_le_sum'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms
+  LatticeGauge.norm_pathHolonomy_sub_one_le_sum
+
+/-- info:
+'LatticeGauge.norm_apply_pathEnd_sub_le'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms
+  LatticeGauge.norm_apply_pathEnd_sub_le

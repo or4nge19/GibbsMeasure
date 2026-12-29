@@ -306,9 +306,8 @@ theorem IsCliffordFamily.conj_quarticResponse_vertexField (hγ : IsCliffordFamil
   have h := MeasureTheory.Lp.conj_tsum_inner_diracResolvent_mul_mulL_pow_four hγ hM
     (vertexField γ a) hU2 hUγ (adjoint_vertexField_apply hγ.adjoint_eq a)
     (mul_vertexField_apply hUγ a)
-    (Classical.choose (Classical.choose_spec (exists_hilbertBasis ℂ
-      (Lp (α := EuclideanSpace ℝ (Fin 3)) F 2))))
-  rw [quarticResponse, map_mul, trace, traceOfBasis, h]
+    (traceBasis (Lp (α := EuclideanSpace ℝ (Fin 3)) F 2))
+  rw [quarticResponse, map_mul, trace_def, traceOfBasis_def, h]
   congr 1
   simp [map_ofNat]
 

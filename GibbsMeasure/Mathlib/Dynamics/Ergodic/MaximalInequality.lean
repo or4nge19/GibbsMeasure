@@ -418,14 +418,14 @@ theorem measure_exists_lt_abs_div_card_le
       hn.trans_le (Finset.abs_sum_le_sum_abs _ _)
     rw [ENNReal.lt_div_iff_mul_lt (Or.inl (by exact_mod_cast hcard.ne'))
       (Or.inl (ENNReal.natCast_ne_top _))]
-    simp_rw [Real.enorm_eq_ofReal_abs]
+    simp_rw [Real.eNorm_eq_ofReal_abs]
     rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _, ← ENNReal.ofReal_natCast,
       ← ENNReal.ofReal_mul hc.le]
     exact (ENNReal.ofReal_lt_ofReal_iff ((mul_pos hc hcard).trans hn')).2 hn'
   rw [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.2 hc).ne')
     (Or.inl ENNReal.ofReal_ne_top), mul_comm]
   exact (mul_le_mul_right (measure_mono hsub) _).trans
-    (mul_measure_lt_ergodicMaximalFunction_le hθ hE h0 hC hf.enorm _)
+    (mul_measure_lt_ergodicMaximalFunction_le hθ hE h0 hC hf.eNorm _)
 
 /-! ### Cubes in `ℤ^d`: Georgii's constant `3 ^ d` -/
 
@@ -502,14 +502,14 @@ theorem measure_exists_lt_abs_div_card_le_cube {Ω : Type*} [AddAction (ι → �
       hn.trans_le (Finset.abs_sum_le_sum_abs _ _)
     rw [ENNReal.lt_div_iff_mul_lt (Or.inl (by exact_mod_cast hcardpos.ne'))
       (Or.inl (ENNReal.natCast_ne_top _))]
-    simp_rw [Real.enorm_eq_ofReal_abs]
+    simp_rw [Real.eNorm_eq_ofReal_abs]
     rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _, ← ENNReal.ofReal_natCast,
       ← ENNReal.ofReal_mul hc.le]
     exact (ENNReal.ofReal_lt_ofReal_iff ((mul_pos hc hcardpos).trans hn')).2 hn'
   rw [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.2 hc).ne')
     (Or.inl ENNReal.ofReal_ne_top), mul_comm]
   exact (mul_le_mul_right (measure_mono hsub) _).trans
-    (mul_measure_lt_ergodicMaximalFunction_le_cube hθ x r hr hF hf.enorm _)
+    (mul_measure_lt_ergodicMaximalFunction_le_cube hθ x r hr hF hf.eNorm _)
 
 end Cube
 
@@ -533,7 +533,7 @@ lemma setOf_exists_lt_abs_div_card_subset (hne : ∀ n, (F n).Nonempty) (f : Ω 
     hn.trans_le (Finset.abs_sum_le_sum_abs _ _)
   rw [ENNReal.lt_div_iff_mul_lt (Or.inl (by exact_mod_cast hcard.ne'))
     (Or.inl (ENNReal.natCast_ne_top _))]
-  simp_rw [Real.enorm_eq_ofReal_abs]
+  simp_rw [Real.eNorm_eq_ofReal_abs]
   rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul hc.le]
   exact (ENNReal.ofReal_lt_ofReal_iff ((mul_pos hc hcard).trans hn')).2 hn'
@@ -553,7 +553,7 @@ theorem measure_exists_lt_abs_div_card_le_of_monotone
     (Or.inl ENNReal.ofReal_ne_top), mul_comm]
   exact (mul_le_mul_right (measure_mono
     (setOf_exists_lt_abs_div_card_subset (fun n ↦ hne.mono (hF (Nat.zero_le n))) f hc)) _).trans
-    (mul_measure_lt_ergodicMaximalFunction_le_of_monotone hθ hF hne hC hf.enorm _)
+    (mul_measure_lt_ergodicMaximalFunction_le_of_monotone hθ hF hne hC hf.eNorm _)
 
 end MaximalReal
 

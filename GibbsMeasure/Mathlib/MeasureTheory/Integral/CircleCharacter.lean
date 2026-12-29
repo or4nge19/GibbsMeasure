@@ -70,7 +70,7 @@ noncomputable def angleProbability : Measure ℝ :=
 instance : IsProbabilityMeasure angleProbability := by
   constructor
   have hpos : (0 : ℝ) < 2 * Real.pi := by positivity
-  rw [angleProbability, Measure.smul_apply, Measure.restrict_apply_univ, Real.volume_Ioc,
+  rw [angleProbability, smul_apply, Measure.restrict_apply_univ, Real.volume_Ioc,
     sub_zero, smul_eq_mul]
   refine ENNReal.inv_mul_cancel ?_ ENNReal.ofReal_ne_top
   simpa only [ne_eq, ENNReal.ofReal_eq_zero, not_le] using hpos

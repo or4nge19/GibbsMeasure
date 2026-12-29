@@ -52,7 +52,7 @@ theorem blockMeanUnits_fst [Fintype B] (ψ : V → ℂˣ) :
     rw [card_filter, Fintype.sum_prod_type, sum_comm]
     simp
   simp only [submatrix_apply, Equiv.prodAssoc_symm_apply, blockMeanUnits_apply, Function.comp_apply,
-    hc, kronecker_apply, one_apply, filter_true, card_univ, true_and]
+    hc, kronecker_apply, Matrix.one_apply, filter_true, card_univ, true_and]
   by_cases hab : a = b <;> by_cases hij : i = j <;> simp [hab, hij]
 
 end Means

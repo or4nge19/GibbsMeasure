@@ -11,7 +11,7 @@ public import GibbsMeasure.Specification.LambdaResample
 # The complete renormalization step on finite measures: conservation of mass
 
 T. Bałaban's effective densities are finite positive measures `ρ_k dV_k` produced by
-`ρ_{k+1} = 𝐑 𝐓 ρ_k` (CMP 119 (1988) 243, (0.1)–(0.2), from the review E8; [CA] Def 1.5):
+`ρ_{k+1} = 𝐑 𝐓 ρ_k` (CMP 119 (1988) 243, (0.1)–(0.2); [CA] Def 1.5):
 `𝐓` is the image measure under the block-averaging map, the creating step writes `𝐓 ρ_k` as a
 finite sum of terms over histories (exact decompositions of unity,
 `LargeField.sum_restrict_largeFieldEvent`), and `𝐑` replaces, term by term, the conditional law of

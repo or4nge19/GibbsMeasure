@@ -21,7 +21,8 @@ The torus `ℤᵈ ⧸ Γ` of a sublattice `Γ`, with the links `⟨x, μ⟩ : x 
 `R x = x ∘ swap τ σ + k (e_τ - e_σ)` across `x_τ - x_σ = k` acts on it when `Γ` is split along
 `e_τ - e_σ` with period `m`: `m (e_τ - e_σ) ∈ Γ` and `2m ∣ γ_τ - γ_σ` on `Γ`, e.g.
 `diagSplitLattice τ σ L`
-`= ⟨L (e_τ ± e_σ), L e_ρ⟩` (`diagSplitLattice_eq_closure`). Then `c = x_τ - x_σ - k` is defined
+`= ⟨L (e_τ ± e_σ), L e_ρ⟩` (`diagSplitLattice_eq_closure`), stable under the swap of `τ` and `σ`
+(`comp_swap_mem_diagSplitLattice`). Then `c = x_τ - x_σ - k` is defined
 mod `2m`, `R` negates it and moves `x` by `-c (e_τ - e_σ)`, so it fixes exactly the two planes
 `c ≡ 0` and `c ≡ m` (`diagRefl_eq_self_iff`). The closed halves `c ∈ {0, …, m}` and
 `-c ∈ {0, …, m}` are exchanged by `R`, cover the torus and meet in the two planes
@@ -561,7 +562,7 @@ theorem diagSplitLattice_eq_closure (hτσ : τ ≠ σ) (L : ℕ) :
       have h : Pi.single i (y i) = a • ((L : ℤ) • (Pi.single i 1 : Fin d → ℤ)) := by
         rw [ha, smul_smul, ← Pi.single_smul, smul_eq_mul, mul_one, mul_comm]
       rw [h]
-      exact AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (.inr ⟨i, ⟨hiτ, hiσ⟩, rfl⟩)) a
+      exact AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Or.inr ⟨i, ⟨hiτ, hiσ⟩, rfl⟩)) a
     rcases eq_or_ne L 0 with rfl | hL0
     · exact key x (by simpa using hL τ) (by simpa using hL σ) hL
     obtain ⟨a, ha⟩ := hL τ
@@ -591,8 +592,8 @@ theorem diagSplitLattice_eq_closure (hτσ : τ ≠ σ) (L : ℕ) :
       abel
     rw [hx']
     exact add_mem (add_mem (key y hyτ hyσ hyL) (AddSubgroup.zsmul_mem _
-      (AddSubgroup.subset_closure (.inl (.inl rfl))) _)) (AddSubgroup.zsmul_mem _
-        (AddSubgroup.subset_closure (.inl (.inr rfl))) _)
+      (AddSubgroup.subset_closure (Or.inl (Or.inl rfl))) _)) (AddSubgroup.zsmul_mem _
+        (AddSubgroup.subset_closure (Or.inl (Or.inr rfl))) _)
   · rintro _ ((rfl | rfl) | ⟨ρ, ⟨hρτ, hρσ⟩, rfl⟩) <;> refine mem_diagSplitLattice.2 ⟨fun i ↦ ?_, ?_⟩
     · exact ⟨_, smul_eq_mul _ _⟩
     · simp [hτσ, hτσ.symm]
@@ -616,6 +617,15 @@ theorem smul_single_sub_single_mem_diagSplitLattice (hτσ : τ ≠ σ) (L : ℕ
 theorem dvd_sub_of_mem_diagSplitLattice (L : ℕ) :
     ∀ γ ∈ diagSplitLattice τ σ L, (2 * L : ℤ) ∣ γ τ - γ σ :=
   fun _ h ↦ (mem_diagSplitLattice.1 h).2
+
+/-- The split lattice is stable under `x ↦ x ∘ swap τ σ`. -/
+theorem comp_swap_mem_diagSplitLattice (L : ℕ) :
+    ∀ γ ∈ diagSplitLattice τ σ L, γ ∘ Equiv.swap τ σ ∈ diagSplitLattice τ σ L := fun γ h ↦ by
+  obtain ⟨hL, hd⟩ := mem_diagSplitLattice.1 h
+  refine mem_diagSplitLattice.2 ⟨fun i ↦ hL _, ?_⟩
+  rw [Function.comp_apply, Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right,
+    ← neg_sub]
+  exact hd.neg_right
 
 /-- **No lattice is split along a coordinate axis and a diagonal.** If `Γ` is split along `e_τ`
 (`a e_τ ∈ Γ`, `a ∣ γ_τ` on `Γ`; e.g. `Γ = aℤᵈ`, the cubic torus) then `m (e_τ - e_σ) ∈ Γ` forces

@@ -285,6 +285,47 @@ end Fintype
 
 end Int
 
+/-! ### The tower of tori -/
+
+section TowerSize
+
+/-- **The tower of tori** `n₀ = N`, `n_{k+1} = L n_k`: the torus `(ℤ/n_{k+1})^ι` is blocked to
+`(ℤ/n_k)^ι` by blocks of side `L`, so that `(ℤ/n_k)^ι` lies `k` blockings above `(ℤ/N)^ι`. -/
+def towerSize (L N : ℕ) : ℕ → ℕ
+  | 0 => N
+  | k + 1 => L * towerSize L N k
+
+@[simp]
+theorem towerSize_zero (L N : ℕ) : towerSize L N 0 = N :=
+  rfl
+
+theorem towerSize_succ (L N k : ℕ) : towerSize L N (k + 1) = L * towerSize L N k :=
+  rfl
+
+/-- `L^{k+1} N = L^k (L N)`: the tower above `(ℤ/LN)^ι` is the tower above `(ℤ/N)^ι` shifted. -/
+theorem towerSize_succ' {L N : ℕ} (k : ℕ) : towerSize L N (k + 1) = towerSize L (L * N) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact congrArg (L * ·) ih
+
+theorem towerSize_eq {L N : ℕ} (k : ℕ) : towerSize L N k = L ^ k * N := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [towerSize_succ, ih, pow_succ]; ring
+
+/-- `towerSize L N k = towerSize (L^k) N 1`. -/
+theorem towerSize_eq_towerSize_pow {L N : ℕ} (k : ℕ) : towerSize L N k = towerSize (L ^ k) N 1 :=
+  towerSize_eq k
+
+theorem towerSize_pos {L N : ℕ} [NeZero L] [NeZero N] (k : ℕ) : 0 < towerSize L N k := by
+  rw [towerSize_eq]
+  exact Nat.mul_pos (pow_pos (NeZero.pos L) k) (NeZero.pos N)
+
+instance (L N : ℕ) [NeZero L] [NeZero N] (k : ℕ) : NeZero (towerSize L N k) :=
+  ⟨(towerSize_pos k).ne'⟩
+
+end TowerSize
+
 /-! ### Blocks of the torus `(ℤ/LN)^ι` -/
 
 section Torus
@@ -459,6 +500,19 @@ theorem axialWord_zero (o : List ι) : axialWord o 0 = [] := by
 theorem length_axialWord (o : List ι) (n : ι → ℤ) :
     (axialWord o n).length = (o.map fun μ ↦ (n μ).natAbs).sum := by
   simp [axialWord, List.length_flatMap]
+
+/-- An axial word of a duplicate-free ordering of the directions with coordinates at most `L` has
+at most `d L` steps. -/
+theorem length_axialWord_le [Fintype ι] {o : List ι} (ho : o.Nodup) {L : ℕ} {n : ι → ℤ}
+    (hn : ∀ ν, (n ν).natAbs ≤ L) : (axialWord o n).length ≤ Fintype.card ι * L := by
+  rw [length_axialWord]
+  calc (o.map fun μ ↦ (n μ).natAbs).sum ≤ (o.map fun μ ↦ (n μ).natAbs).length • L :=
+        List.sum_le_length_nsmul _ _ fun k hk ↦ by
+          obtain ⟨μ, -, rfl⟩ := List.mem_map.1 hk
+          exact hn μ
+    _ ≤ Fintype.card ι * L := by
+        rw [smul_eq_mul, List.length_map]
+        exact Nat.mul_le_mul_right _ ho.length_le_card
 
 variable {X : Type*} [AddCommGroup X] {e : ι → X}
 

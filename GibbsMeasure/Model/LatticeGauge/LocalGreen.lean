@@ -772,58 +772,101 @@ theorem torusDist_torusBlockSite_le (z : ι → ZMod N) (i j : ι → Fin L) :
     _ = Fintype.card ι * L := by simp
 
 omit [Fintype ι] [DecidableEq ι] [NeZero L] [NeZero N] in
-/-- `∑_{t ∈ ℤ/M} e^{-δ |t|} ≤ 2 / (1 - e^{-δ})`, `|t|` the periodic absolute value. -/
-theorem sum_exp_neg_mul_natAbs_valMinAbs_le [NeZero M] {δ : ℝ} (hδ : 0 < δ) :
-    ∑ t : ZMod M, Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ))) ≤ 2 / (1 - Real.exp (-δ)) := by
-  set r := Real.exp (-δ)
+/-- **The periodic exponential sum in one coordinate** (research note RS20 (24.30)):
+`∑_{t ∈ ℤ/M} e^{-α |t|} ≤ ∑_{k ∈ ℤ} e^{-α |k|} = (1 + e^{-α}) / (1 - e^{-α})`, `|t|` the periodic
+absolute value. -/
+theorem sum_exp_neg_mul_natAbs_valMinAbs_le_one_add_div [NeZero M] {α : ℝ} (hα : 0 < α) :
+    ∑ t : ZMod M, Real.exp (-(α * (t.valMinAbs.natAbs : ℝ))) ≤
+      (1 + Real.exp (-α)) / (1 - Real.exp (-α)) := by
+  set r := Real.exp (-α)
   have hr0 : 0 ≤ r := (Real.exp_pos _).le
   have hr1 : r < 1 := Real.exp_lt_one_iff.2 (by linarith)
-  have hterm : ∀ k : ℕ, Real.exp (-(δ * k)) = r ^ k := fun k ↦ by
+  have hterm : ∀ k : ℕ, Real.exp (-(α * k)) = r ^ k := fun k ↦ by
     rw [← Real.exp_nat_mul]
     ring_nf
   simp only [hterm]
   rw [Finset.sum_comp (fun j ↦ r ^ j) (fun t : ZMod M ↦ t.valMinAbs.natAbs)]
-  have hfib : ∀ j : ℕ, #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) ≤ 2 := by
+  set S := univ.image fun t : ZMod M ↦ t.valMinAbs.natAbs
+  have h0S : 0 ∈ S := mem_image.2 ⟨0, mem_univ _, by simp⟩
+  have hfib : ∀ j : ℕ, (#({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) : ℝ) ≤
+      2 - if j = 0 then 1 else 0 := by
     intro j
-    calc #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) ≤
-          #({(j : ℤ), -(j : ℤ)} : Finset ℤ) := by
-          refine card_le_card_of_injOn (fun t ↦ t.valMinAbs) (fun t ht ↦ ?_)
-            ZMod.injective_valMinAbs.injOn
-          simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht
-          simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
-          rcases Int.natAbs_eq t.valMinAbs with h | h <;> [left; right] <;> rw [h, ht]
-      _ ≤ 2 := card_le_two
-  calc ∑ j ∈ univ.image (fun t : ZMod M ↦ t.valMinAbs.natAbs),
-        #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) • r ^ j
-      ≤ ∑ j ∈ univ.image (fun t : ZMod M ↦ t.valMinAbs.natAbs), 2 * r ^ j :=
+    by_cases hj : j = 0
+    · subst hj
+      have : #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = 0}) ≤ 1 :=
+        card_le_one.2 fun a ha b hb ↦ by
+          simp only [mem_filter, mem_univ, true_and, Int.natAbs_eq_zero,
+            ZMod.valMinAbs_eq_zero] at ha hb
+          rw [ha, hb]
+      have h' : (#({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = 0}) : ℝ) ≤ 1 := by
+        exact_mod_cast this
+      simp only [↓reduceIte]
+      linarith
+    · have : #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) ≤ 2 :=
+        calc #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) ≤
+              #({(j : ℤ), -(j : ℤ)} : Finset ℤ) := by
+              refine card_le_card_of_injOn (fun t ↦ t.valMinAbs) (fun t ht ↦ ?_)
+                ZMod.injective_valMinAbs.injOn
+              simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht
+              simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
+              rcases Int.natAbs_eq t.valMinAbs with h | h <;> [left; right] <;> rw [h, ht]
+          _ ≤ 2 := card_le_two
+      simp only [hj, ite_false, sub_zero]
+      exact_mod_cast this
+  calc ∑ j ∈ S, #({t ∈ (univ : Finset (ZMod M)) | t.valMinAbs.natAbs = j}) • r ^ j
+      ≤ ∑ j ∈ S, (2 - if j = 0 then 1 else 0) * r ^ j :=
         sum_le_sum fun j _ ↦ by
           rw [nsmul_eq_mul]
-          gcongr
-          exact_mod_cast hfib j
-    _ ≤ 2 * ∑' j : ℕ, r ^ j := by
-        rw [← mul_sum]
+          exact mul_le_mul_of_nonneg_right (hfib j) (pow_nonneg hr0 j)
+    _ = 2 * ∑ j ∈ S, r ^ j - 1 := by
+        simp only [sub_mul, sum_sub_distrib, ite_mul, one_mul, zero_mul, mul_sum,
+          sum_ite_eq' S 0, h0S, ite_true, pow_zero]
+    _ ≤ 2 * ∑' j : ℕ, r ^ j - 1 := by
         gcongr
         exact Summable.sum_le_tsum _ (fun j _ ↦ by positivity)
           (summable_geometric_of_lt_one hr0 hr1)
-    _ = 2 / (1 - r) := by rw [tsum_geometric_of_lt_one hr0 hr1]; ring
+    _ = (1 + r) / (1 - r) := by
+        rw [tsum_geometric_of_lt_one hr0 hr1]
+        field_simp [(sub_pos.2 hr1).ne']
+        ring
+
+omit [Fintype ι] [DecidableEq ι] [NeZero L] [NeZero N] in
+/-- `∑_{t ∈ ℤ/M} e^{-δ |t|} ≤ 2 / (1 - e^{-δ})`, `|t|` the periodic absolute value: the bound
+`sum_exp_neg_mul_natAbs_valMinAbs_le_one_add_div` with `1 + e^{-δ} ≤ 2`. -/
+theorem sum_exp_neg_mul_natAbs_valMinAbs_le [NeZero M] {δ : ℝ} (hδ : 0 < δ) :
+    ∑ t : ZMod M, Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ))) ≤ 2 / (1 - Real.exp (-δ)) := by
+  have hr : Real.exp (-δ) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  exact (sum_exp_neg_mul_natAbs_valMinAbs_le_one_add_div hδ).trans
+    (div_le_div_of_nonneg_right (by linarith) (by linarith))
+
+omit [NeZero L] [NeZero N] in
+/-- **Exponential sums over the torus** (research note RS20 (24.30)): uniformly in its size,
+`∑_y e^{-α d(x, y)} ≤ K_d(α) = ((1 + e^{-α}) / (1 - e^{-α}))^d`. -/
+theorem sum_exp_neg_mul_torusDist_le_one_add_div [NeZero M] (x : ι → ZMod M) {α : ℝ} (hα : 0 < α) :
+    ∑ y, Real.exp (-(α * torusDist x y)) ≤
+      ((1 + Real.exp (-α)) / (1 - Real.exp (-α))) ^ Fintype.card ι := by
+  classical
+  have h1 : ∀ y : ι → ZMod M, Real.exp (-(α * torusDist x y)) =
+      ∏ ν, Real.exp (-(α * ((x ν - y ν).valMinAbs.natAbs : ℝ))) := fun y ↦ by
+    rw [← Real.exp_sum, torusDist, mul_sum, ← sum_neg_distrib]
+  simp only [h1]
+  rw [← Fintype.prod_sum (fun ν t ↦ Real.exp (-(α * ((x ν - t).valMinAbs.natAbs : ℝ)))),
+    ← card_univ, ← prod_const]
+  refine prod_le_prod₀ (fun ν _ ↦ sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) fun ν _ ↦ ?_
+  calc ∑ t, Real.exp (-(α * ((x ν - t).valMinAbs.natAbs : ℝ))) =
+        ∑ t : ZMod M, Real.exp (-(α * (t.valMinAbs.natAbs : ℝ))) :=
+        Equiv.sum_comp (Equiv.subLeft (x ν)) fun t ↦ Real.exp (-(α * (t.valMinAbs.natAbs : ℝ)))
+    _ ≤ _ := sum_exp_neg_mul_natAbs_valMinAbs_le_one_add_div hα
 
 omit [NeZero L] [NeZero N] in
 /-- **Exponential sums over the torus are bounded uniformly in its size**:
-`∑_y e^{-δ d(x, y)} ≤ (2 / (1 - e^{-δ}))^d`. -/
+`∑_y e^{-δ d(x, y)} ≤ (2 / (1 - e^{-δ}))^d` (`sum_exp_neg_mul_torusDist_le_one_add_div`). -/
 theorem sum_exp_neg_mul_torusDist_le [NeZero M] (x : ι → ZMod M) {δ : ℝ} (hδ : 0 < δ) :
     ∑ y, Real.exp (-(δ * torusDist x y)) ≤ (2 / (1 - Real.exp (-δ))) ^ Fintype.card ι := by
-  classical
-  have h1 : ∀ y : ι → ZMod M, Real.exp (-(δ * torusDist x y)) =
-      ∏ ν, Real.exp (-(δ * ((x ν - y ν).valMinAbs.natAbs : ℝ))) := fun y ↦ by
-    rw [← Real.exp_sum, torusDist, mul_sum, ← sum_neg_distrib]
-  simp only [h1]
-  rw [← Fintype.prod_sum (fun ν t ↦ Real.exp (-(δ * ((x ν - t).valMinAbs.natAbs : ℝ)))),
-    ← card_univ, ← prod_const]
-  refine prod_le_prod₀ (fun ν _ ↦ sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) fun ν _ ↦ ?_
-  calc ∑ t, Real.exp (-(δ * ((x ν - t).valMinAbs.natAbs : ℝ))) =
-        ∑ t : ZMod M, Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ))) :=
-        Equiv.sum_comp (Equiv.subLeft (x ν)) fun t ↦ Real.exp (-(δ * (t.valMinAbs.natAbs : ℝ)))
-    _ ≤ 2 / (1 - Real.exp (-δ)) := sum_exp_neg_mul_natAbs_valMinAbs_le hδ
+  have hr : Real.exp (-δ) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  refine (sum_exp_neg_mul_torusDist_le_one_add_div x hδ).trans (pow_le_pow_left₀ ?_ ?_ _)
+  · exact div_nonneg (by positivity) (by linarith)
+  · exact div_le_div_of_nonneg_right (by linarith) (by linarith)
 
 omit [NeZero L] [NeZero N] in
 /-- **The balls of the torus have volume bounded uniformly in its size**. -/

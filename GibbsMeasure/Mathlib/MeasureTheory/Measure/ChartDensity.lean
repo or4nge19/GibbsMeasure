@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.PiWithDensity
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Chart
 
 /-!
 # Measures in a chart with the same null sets have a density
@@ -19,8 +20,9 @@ unitary groups and Haar measure,
 `Matrix.specialUnitaryGroup.eventually_exists_expChart`). Then:
 
 * the two measures are mutually absolutely continuous in the chart
-  (`OpenPartialHomeomorph.restrict_source_absolutelyContinuous_map_symm`,
-  `OpenPartialHomeomorph.map_symm_absolutelyContinuous_restrict_source`);
+  (`OpenPartialHomeomorph.restrict_absolutelyContinuous_map_symm_of_null_iff`,
+  `OpenPartialHomeomorph.map_symm_restrict_absolutelyContinuous_of_null_iff`, in
+  `Haar/Chart`, of which the Haar statements are corollaries);
 * `μ|_{source} = e.symm_*((ν|_{target}).withDensity ρ)` with `ρ` measurable and `0 < ρ < ∞`
   `ν|_{target}`-a.e. (`OpenPartialHomeomorph.exists_restrict_source_eq_map_symm_withDensity`);
 * the same holds for finite products of the chart, with the product density
@@ -77,42 +79,17 @@ theorem measurableSet_source_inter_preimage [OpensMeasurableSpace G] [BorelSpace
   rw [h]
   exact e.open_source.measurableSet.inter (hm hB)
 
-/-- **The measure on the source is absolutely continuous with respect to the image of the chart
-measure** when they have the same null sets. -/
-theorem restrict_source_absolutelyContinuous_map_symm (he : Measurable e.symm)
-    (hnull : ∀ s, μ (e.source ∩ e ⁻¹' s) = 0 ↔ ν (e.target ∩ s) = 0) :
-    μ.restrict e.source ≪ (ν.restrict e.target).map e.symm := by
-  refine AbsolutelyContinuous.mk fun A hA h0 ↦ ?_
-  rw [Measure.map_apply he hA, Measure.restrict_apply (he hA), inter_comm] at h0
-  rw [Measure.restrict_apply hA]
-  have hsub : A ∩ e.source ⊆ e.source ∩ e ⁻¹' (e.symm ⁻¹' A) := fun g hg ↦
-    ⟨hg.2, by change e.symm (e g) ∈ A; rw [e.left_inv hg.2]; exact hg.1⟩
-  exact measure_mono_null hsub ((hnull _).2 h0)
-
-/-- **The image of the chart measure is absolutely continuous with respect to the measure on the
-source** when they have the same null sets. -/
-theorem map_symm_absolutelyContinuous_restrict_source (he : Measurable e.symm)
-    (hnull : ∀ s, μ (e.source ∩ e ⁻¹' s) = 0 ↔ ν (e.target ∩ s) = 0) :
-    (ν.restrict e.target).map e.symm ≪ μ.restrict e.source := by
-  refine AbsolutelyContinuous.mk fun A hA h0 ↦ ?_
-  rw [Measure.restrict_apply hA] at h0
-  rw [Measure.map_apply he hA, Measure.restrict_apply (he hA), inter_comm]
-  have hsub : e.source ∩ e ⁻¹' (e.target ∩ e.symm ⁻¹' A) ⊆ A ∩ e.source := fun g hg ↦
-    ⟨by have h := hg.2.2; change e.symm (e g) ∈ A at h; rwa [e.left_inv hg.1] at h, hg.1⟩
-  have h1 : μ (e.source ∩ e ⁻¹' (e.target ∩ e.symm ⁻¹' A)) = 0 := measure_mono_null hsub h0
-  have h2 := (hnull _).1 h1
-  rwa [← inter_assoc, inter_self] at h2
-
 /-- **A density in the chart**: if `μ` on the source and `ν` on the target have the same null
 sets, then `μ|_{source} = e.symm_*((ν|_{target}).withDensity ρ)` with `0 < ρ < ∞` a.e. -/
-theorem exists_restrict_source_eq_map_symm_withDensity [IsFiniteMeasure μ]
+theorem exists_restrict_source_eq_map_symm_withDensity [BorelSpace G] [BorelSpace V]
+    [IsFiniteMeasure μ]
     [IsFiniteMeasure (ν.restrict e.target)] (he : Measurable e.symm)
     (hnull : ∀ s, μ (e.source ∩ e ⁻¹' s) = 0 ↔ ν (e.target ∩ s) = 0) :
     ∃ ρ : V → ℝ≥0∞, Measurable ρ ∧ (∀ᵐ x ∂ν.restrict e.target, ρ x ≠ 0 ∧ ρ x ≠ ∞) ∧
       μ.restrict e.source = ((ν.restrict e.target).withDensity ρ).map e.symm := by
   set m := (ν.restrict e.target).map e.symm
-  have h1 := e.restrict_source_absolutelyContinuous_map_symm he hnull
-  have h2 := e.map_symm_absolutelyContinuous_restrict_source he hnull
+  have h1 := restrict_absolutelyContinuous_map_symm_of_null_iff hnull
+  have h2 := map_symm_restrict_absolutelyContinuous_of_null_iff hnull
   set f := (μ.restrict e.source).rnDeriv m
   have hf : Measurable f := Measure.measurable_rnDeriv _ _
   refine ⟨fun x ↦ f (e.symm x), hf.comp he, ?_, ?_⟩

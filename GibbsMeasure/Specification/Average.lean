@@ -84,10 +84,12 @@ lemma map_average {τ : Transformation S E} (hγ : IsInvariant τ γ)
   have hterm : ∀ Λ : Finset S,
       (ν.bind (γ Λ)).map τ.toFun = ν.bind (γ (Λ.map τ.sites.toEmbedding)) := by
     intro Λ
-    rw [Measure.map_bind (γ.measurable_kernel_toMeasure Λ) τ.measurable_toFun]
+    rw [Measure.map_bind (γ.measurable_kernel_toMeasure Λ).aemeasurable
+      τ.measurable_toFun.aemeasurable]
     have h : (fun ω ↦ (γ Λ ω).map τ.toFun) = ⇑(γ (Λ.map τ.sites.toEmbedding)) ∘ τ.toFun :=
       funext fun ω ↦ isInvariant_iff.1 hγ Λ ω
-    rw [h, ← Measure.bind_map τ.measurable_toFun (γ.measurable_kernel_toMeasure _), hν.map_eq]
+    rw [h, Function.comp_def, ← Measure.bind_map τ.measurable_toFun.aemeasurable
+      (γ.measurable_kernel_toMeasure _).aemeasurable, hν.map_eq]
   unfold average MeasureTheory.uniformAverage
   rw [Measure.map_smul _ τ.measurable_toFun.aemeasurable,
     Measure.map_finset_sum τ.measurable_toFun.aemeasurable, Finset.card_map,

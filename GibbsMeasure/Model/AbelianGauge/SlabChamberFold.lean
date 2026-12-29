@@ -327,11 +327,6 @@ theorem conj_slabModePhase (θ : CubicalCell Y (Fin n) 0 → AddCircle r)
     Circle.coe_inv_eq_conj, Complex.conj_conj]
 
 omit [Fintype T] [LinearOrder (((T × Y) × SignedPerm (Fin (n + 1))) × s)] in
-theorem conjTranspose_fockWeight {κ : Type*} [LinearOrder κ] (c : κ ×ₗ Fin 2 → ℂ) :
-    (fockWeight c)ᴴ = fockWeight fun m ↦ star (c m) := by
-  simp [fockWeight, diagonal_conjTranspose, star_prod]
-
-omit [Fintype T] [LinearOrder (((T × Y) × SignedPerm (Fin (n + 1))) × s)] in
 /-- **The adjoint of a weighted slab fermion matrix** ([LP] `eq:slab-matrix-adjoint`):
 `𝔑̂_{ω ω'}[e^{G(A)} x]ᴴ = 𝔑̂_{ω' ω}[e^{G(Aᴴ)} Θ x]`, `Θ x = reverse (pairConj x)`. -/
 theorem conjTranspose_weightedSlabFermionMatrix_exp_mul {κ : Type*} [Fintype κ] [LinearOrder κ]
@@ -339,7 +334,7 @@ theorem conjTranspose_weightedSlabFermionMatrix_exp_mul {κ : Type*} [Fintype κ
     (weightedSlabFermionMatrix ω ω' (IsNilpotent.exp (gaussianForm A) * x))ᴴ =
       weightedSlabFermionMatrix ω' ω (IsNilpotent.exp (gaussianForm Aᴴ) *
         CliffordAlgebra.reverse (mapSemilinear pairConj x)) := by
-  simp only [weightedSlabFermionMatrix, conjTranspose_mul, conjTranspose_fockWeight,
+  simp only [weightedSlabFermionMatrix, conjTranspose_mul, conjTranspose_fockWeight, Pi.star_def,
     ← slabFermionMatrix_exp_gaussianForm_conjTranspose_mul, Complex.star_def, Complex.conj_ofReal,
     Matrix.mul_assoc]
 
@@ -358,7 +353,8 @@ theorem reflectIntegrand_chamberSymSlabIntegrand (γ : Fin (n + 1) → Matrix s 
   funext D
   simp only [reflectIntegrand, chamberSymSlabIntegrand, chamberSymSlabMatrix,
     conjTranspose_smul, conjTranspose_mul, conjTranspose_weightedSlabFermionMatrix_exp_mul,
-    conjTranspose_conjTranspose, conjTranspose_fockWeight, Complex.star_def, Complex.conj_ofReal]
+    conjTranspose_conjTranspose, conjTranspose_fockWeight, Pi.star_def, Complex.star_def,
+    Complex.conj_ofReal]
   have h0 : (reflectSlabData D).1 0 = D.1 1 := rfl
   have h1 : (reflectSlabData D).1 1 = D.1 0 := rfl
   have hθ : (reflectSlabData D).2.1 0 = -D.2.1 0 := rfl
@@ -378,10 +374,7 @@ theorem continuous_chamberSymSlabMatrix (γ : Fin (n + 1) → Matrix s s ℂ) (w
     ((continuous_chamberDirac (timeHom τ e') γ w ρ M).comp
       continuous_extendSpatial).matrix_submatrix _ _
   have hphase : ∀ m, Continuous fun θ : CubicalCell Y (Fin n) 0 → AddCircle r ↦
-      slabModePhase s θ m := fun m ↦ by
-    unfold slabModePhase
-    exact continuous_subtype_val.comp ((continuous_zpow (G := Circle) _).comp
-      (AddCircle.continuous_toCircle.comp (continuous_apply _)))
+      slabModePhase s θ m := continuous_slabModePhase
   have h1 : Continuous fun z : (CubicalCell Y (Fin n) 1 → Circle) ×
       (CubicalCell Y (Fin n) 1 → Circle) × (CubicalCell Y (Fin n) 0 → AddCircle r) ↦
       slabFermionMatrix (IsNilpotent.exp (gaussianForm (spatialBlock τ e' γ w ρ M z.1)ᴴ) * Yu) :=

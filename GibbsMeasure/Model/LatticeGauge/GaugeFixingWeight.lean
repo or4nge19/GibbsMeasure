@@ -27,8 +27,9 @@ unitary matrices (`gaugeFixingWeight_le_one`), and for unitaries it is the Gauss
 **Normalisation** (0.15). For a finite measure `ν` positive on open sets (a Haar probability on
 `U(n)` or `SU(n)`, compact groups by `Matrix.isCompact_unitaryGroup` and
 `Matrix.isCompact_specialUnitaryGroup`) the weight restricted to `|g - 1| < ε₀` has positive
-integral `z` (`integral_indicator_norm_sub_one_lt_pos`, for any continuous positive bounded weight
-and any continuous map to an algebra taking the value `1`; `integral_gaugeFixing_pos`).
+integral `z` (`gaugeFixingNormalizer`, positive by `gaugeFixingNormalizer_pos` on every submonoid
+of `U(n)`, from `integral_indicator_norm_sub_one_lt_pos` for any continuous positive bounded
+weight and any continuous map to an algebra taking the value `1`).
 
 **Gauge fixing with the weight** (0.15)–(0.16). For `U(n)`-valued fields, the
 renormalization transformations with the block averages (0.4) and (0.12) are unchanged when the
@@ -161,28 +162,40 @@ theorem gaugeFixing_comp_eq_indicator {G : Type*} (φ : G → Matrix n n ℂ) (�
   ext g
   by_cases h : ‖φ g - 1‖ < ε₀ <;> simp [gaugeFixing, Set.indicator, h]
 
+variable (α ε₀ : ℝ) in
+/-- **The normalisation `z` of the gauge-fixing function** (CMP 109 (0.15)):
+`z = ∫ χ(|g - 1| < ε₀) exp (-(1 - Re tr g) / α) dν(g)` for a measure `ν` on a submonoid `S` of
+the matrices (the Haar probability of `U(n)` or `SU(n)`). The one-link normalisation `z_j` of
+rs20 (R8.22) is `gaugeFixingNormalizer ν (g_j ^ 2) ε₀`. -/
+noncomputable def gaugeFixingNormalizer {S : Submonoid (Matrix n n ℂ)} (ν : Measure S) : ℝ :=
+  ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν
+
+/-- **The normalisation `z` of the gauge-fixing function is positive** (CMP 109 (0.15)) for a
+finite measure positive on open sets on a submonoid of `U(n)`, such as the Haar probability of
+`U(n)` or `SU(n)`. -/
+theorem gaugeFixingNormalizer_pos {S : Submonoid (Matrix n n ℂ)}
+    (hS : S ≤ Matrix.unitaryGroup n ℂ) (ν : Measure S) [IsFiniteMeasure ν] [ν.IsOpenPosMeasure]
+    {α ε₀ : ℝ} (hα : 0 < α) (hε₀ : 0 < ε₀) : 0 < gaugeFixingNormalizer α ε₀ ν := by
+  rw [gaugeFixingNormalizer, gaugeFixing_comp_eq_indicator]
+  exact integral_indicator_norm_sub_one_lt_pos ν (continuous_subtype_val (p := (· ∈ S)))
+    (g₀ := 1) (OneMemClass.coe_one _)
+    ((continuous_gaugeFixingWeight α).comp (continuous_subtype_val (p := (· ∈ S))))
+    (fun _ ↦ gaugeFixingWeight_pos α _)
+    (fun g ↦ gaugeFixingWeight_le_one hα ⟨(g : Matrix n n ℂ), hS g.2⟩) hε₀
+
 /-- **The normalisation `z` of the gauge-fixing function is positive** (CMP 109 (0.15)) for a
 finite measure on `U(n)` positive on open sets, such as its Haar probability. -/
 theorem integral_gaugeFixing_pos (ν : Measure (Matrix.unitaryGroup n ℂ)) [IsFiniteMeasure ν]
     [ν.IsOpenPosMeasure] {α ε₀ : ℝ} (hα : 0 < α) (hε₀ : 0 < ε₀) :
-    0 < ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν := by
-  rw [gaugeFixing_comp_eq_indicator]
-  exact integral_indicator_norm_sub_one_lt_pos ν continuous_subtype_val (g₀ := 1) rfl
-    ((continuous_gaugeFixingWeight α).comp continuous_subtype_val)
-    (fun _ ↦ gaugeFixingWeight_pos α _) (fun g ↦ gaugeFixingWeight_le_one hα g) hε₀
+    0 < ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν :=
+  gaugeFixingNormalizer_pos le_rfl ν hα hε₀
 
 /-- **The normalisation on `SU(n)`** (CMP 109 (0.15)) for a finite measure on `SU(n)` positive
 on open sets, such as its Haar probability. -/
 theorem integral_gaugeFixing_specialUnitary_pos (ν : Measure (Matrix.specialUnitaryGroup n ℂ))
     [IsFiniteMeasure ν] [ν.IsOpenPosMeasure] {α ε₀ : ℝ} (hα : 0 < α) (hε₀ : 0 < ε₀) :
-    0 < ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν := by
-  rw [gaugeFixing_comp_eq_indicator]
-  exact integral_indicator_norm_sub_one_lt_pos ν
-    (continuous_subtype_val (p := (· ∈ Matrix.specialUnitaryGroup n ℂ))) (g₀ := 1)
-    (OneMemClass.coe_one _) ((continuous_gaugeFixingWeight α).comp continuous_subtype_val)
-    (fun _ ↦ gaugeFixingWeight_pos α _)
-    (fun g ↦ gaugeFixingWeight_le_one hα
-      ⟨(g : Matrix n n ℂ), (Matrix.mem_specialUnitaryGroup_iff.1 g.2).1⟩) hε₀
+    0 < ∫ g, gaugeFixing α ε₀ (g : Matrix n n ℂ) ∂ν :=
+  gaugeFixingNormalizer_pos Matrix.specialUnitaryGroup_le_unitaryGroup ν hα hε₀
 
 variable (ν : Measure (Matrix.unitaryGroup n ℂ)) [IsProbabilityMeasure ν] [ν.IsOpenPosMeasure]
   [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant]

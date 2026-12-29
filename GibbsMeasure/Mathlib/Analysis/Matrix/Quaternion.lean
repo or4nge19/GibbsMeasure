@@ -22,7 +22,9 @@ conjugate transpose, `2 re` to the trace and `normSq` to the determinant
 of `SU(2)` is the image of a unit quaternion (`quaternionToMatrix_toQuaternion_of_mem`,
 `normSq_toQuaternion_of_mem`), and `toQuaternion` is multiplicative and `star`-preserving on
 `SU(2)` (`toQuaternion_mul_of_mem`, `toQuaternion_star_of_mem`): `SU(2)` is the unit sphere of
-`ℍ`, and `Re tr (W W'⋆) = 2 ⟪W, W'⟫` (`re_trace_quaternionToMatrix_mul_star`).
+`ℍ`, and `Re tr (W W'⋆) = 2 ⟪W, W'⟫` (`re_trace_quaternionToMatrix_mul_star`). The
+quaternionic structure `M ↦ J M̄ J⋆`, `J = [[0, 1], [-1, 0]]`, is `M ↦ (adj M)⋆`
+(`fin_two_mul_map_star_mul_eq_star_adjugate`).
 -/
 
 @[expose] public section
@@ -43,9 +45,9 @@ def pauliQuaternionBasis :
   i_mul_i := by rw [I_smul_pauli_mul_self]; simp
   j_mul_j := by rw [I_smul_pauli_mul_self]; simp
   i_mul_j := by
-    ext a b; fin_cases a <;> fin_cases b <;> simp [pauli, mul_apply, Fin.sum_univ_two]
+    ext a b; fin_cases a <;> fin_cases b <;> simp [pauli, Matrix.mul_apply, Fin.sum_univ_two]
   j_mul_i := by
-    ext a b; fin_cases a <;> fin_cases b <;> simp [pauli, mul_apply, Fin.sum_univ_two]
+    ext a b; fin_cases a <;> fin_cases b <;> simp [pauli, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **The quaternions as `2 × 2` complex matrices**: the `ℝ`-algebra map
 `a + b i + c j + d k ↦ a + b iσ₃ + c iσ₂ + d iσ₁`. -/
@@ -144,5 +146,15 @@ theorem re_trace_quaternionToMatrix_mul_star (x y : ℍ[ℝ]) :
 theorem re_trace_quaternionToMatrix (x : ℍ[ℝ]) :
     (trace (quaternionToMatrix x)).re = 2 * x.re := by
   rw [trace_quaternionToMatrix, ofReal_re]
+
+/-- **The quaternionic structure of `ℂ²`**: `J M̄ J⋆ = (adj M)⋆` for `J = [[0, 1], [-1, 0]]`; on a
+unitary `V` this is `conj (det V) • V` (`star_adjugate_of_mem_unitaryGroup`), so it fixes
+`SU(2)`. -/
+theorem fin_two_mul_map_star_mul_eq_star_adjugate (M : Matrix (Fin 2) (Fin 2) ℂ) :
+    !![0, 1; -1, 0] * M.map star * !![0, -1; 1, 0] = star M.adjugate := by
+  rw [adjugate_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.vecMul, dotProduct]
 
 end Matrix

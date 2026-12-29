@@ -1445,8 +1445,8 @@ outside `Δ₂`, freezing the sites of `W` back to `ξ` before applying `γ_{Δ�
 lemma bind_comap_condCfg (γ : Specification S E) {Δ₁ Δ₂ W : Finset S} (hΔ : Δ₁ ⊆ Δ₂)
     (hdisj : Disjoint W Δ₂) (ξ : S → E) :
     (γ Δ₂ ξ).bind (fun η ↦ γ Δ₁ (condCfg W ξ η)) = γ Δ₂ ξ := by
-  have h1 : (fun η ↦ γ Δ₁ (condCfg W ξ η)) = (⇑(γ Δ₁)) ∘ (condCfg W ξ) := rfl
-  rw [h1, ← Measure.bind_map (measurable_condCfg W ξ) (γ.measurable_kernel_toMeasure Δ₁),
+  rw [← Measure.bind_map (measurable_condCfg W ξ).aemeasurable
+    (γ.measurable_kernel_toMeasure Δ₁).aemeasurable,
     map_condCfg_eq_self γ hdisj ξ]
   exact Specification.bind (γ := γ) hΔ ξ
 

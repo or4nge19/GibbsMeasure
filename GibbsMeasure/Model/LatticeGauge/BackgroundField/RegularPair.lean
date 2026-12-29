@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.SpecialUnitaryUniform
 public import GibbsMeasure.Mathlib.Analysis.Analytic.TaylorRemainder
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix.SpecialUnitaryLieAlgebra
 
 /-!
 # The background pair and the regularity class
@@ -15,12 +16,13 @@ T. Bałaban, *Renormalization group approach to lattice gauge field theories I*,
 §3: the analyticity (3.36) of the pair `(𝐔(b), 𝐉(𝐔(b)))` in the data `b`, its membership in the
 regularity class (Lemma 4) without the tower condition (iv), and the remainder bound (3.54).
 
-**The holomorphic current.** `currentC` continues the current (1.8) (`current`) to
-`G^c`-valued configurations, with `(W - W⁻¹) / 2i` (`unitsImPart`) in place of `Im W`. It is the
-current on unitary configurations (`currentC_toUnits`), covariant under `G^c`-valued gauge
-transformations (`currentC_gaugeTransform`, `pairGaugeTransform_currentC`), at most
-`|ξ|⁻³ 2 d ‖π‖ (e^{4 r} - 1)` on `exp (i Z)` with `‖Z‖ ≤ r` (`norm_currentC_expField_le`), and
-analytic in `Z` (`analyticAt_currentC_expField`).
+**The holomorphic current.** The current (1.8) (`current`) at `G^c`-valued configurations
+`𝐔 : link → Aˣ`, with `(W - W⁻¹) / 2i` (`unitsImPart`) in place of `Im W`: it is the current on
+unitary configurations (`current_toUnits`), the graph of the current is invariant under
+`G^c`-valued gauge transformations (`pairGaugeTransform_current`), and on `exp (i Z)` with
+`‖Z‖ ≤ r` it is at most `|ξ|⁻³ 2 d ‖π‖ (e^{4 r} - 1)` (`norm_current_expField_le`) and analytic
+in `Z` (`analyticAt_current_expField`; at a background `exp (i Z) W`,
+`analyticAt_current_expField_mul`).
 
 **(3.36).** In the coordinates `pairCoord` (`𝐔(l) ∈ A`), the pair
 `expPair Z = (exp (i Z), 𝐉(exp (i Z)))` is analytic in `Z` (`analyticAt_expPair`), hence along
@@ -66,6 +68,8 @@ small-field set in the regularity set (CMP 102b §F).
 
 open Complex Filter Topology NormedSpace Metric ComplexStarModule
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace LatticeGauge
 
 variable {ι A : Type*} [CStarAlgebra A]
@@ -74,90 +78,37 @@ variable {ι A : Type*} [CStarAlgebra A]
 
 section Current
 
-variable {X : Type*} [AddCommGroup X] (e : ι → X)
-
-/-- **The holomorphic imaginary part** `(W - W⁻¹) / 2i` of a unit. On a unitary it is the
-imaginary part `(W - W⋆) / 2i` (`unitsImPart_toUnits`). -/
-noncomputable def unitsImPart (W : Aˣ) : A :=
-  (2 * I)⁻¹ • ((W : A) - ((W⁻¹ : Aˣ) : A))
-
-theorem unitsImPart_toUnits (u : unitary A) :
-    unitsImPart (Unitary.toUnits u) = (ℑ (u : A) : A) := by
-  have h : (2 * I)⁻¹ = -I * ((2⁻¹ : ℝ) : ℂ) := by
-    rw [mul_inv, Complex.inv_I]
-    push_cast
-    ring
-  rw [unitsImPart, imaginaryPart_apply_coe, ← map_inv, Unitary.val_toUnits_apply,
-    Unitary.val_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star, h, mul_smul,
-    Complex.coe_smul]
-
-theorem unitsImPart_conj (g W : Aˣ) :
-    unitsImPart (g * W * g⁻¹) = (g : A) * unitsImPart W * ((g⁻¹ : Aˣ) : A) := by
-  simp only [unitsImPart, mul_inv_rev, inv_inv, Units.val_mul, mul_smul_comm, smul_mul_assoc,
-    mul_sub, sub_mul, mul_assoc]
-
-theorem norm_unitsImPart_le (W : Aˣ) :
-    ‖unitsImPart W‖ ≤ (‖(W : A) - 1‖ + ‖((W⁻¹ : Aˣ) : A) - 1‖) / 2 := by
-  have h : (W : A) - ((W⁻¹ : Aˣ) : A) = ((W : A) - 1) - (((W⁻¹ : Aˣ) : A) - 1) := by abel
-  rw [unitsImPart, h, norm_smul, norm_inv, norm_mul, Complex.norm_I, mul_one,
-    Complex.norm_two, inv_mul_eq_div]
-  gcongr
-  exact norm_sub_le _ _
-
-variable [Fintype ι]
-
-/-- **The holomorphic current** (T. Bałaban, CMP 109 (1987), (1.8), continued to `G^c`): for a
-configuration `𝐔 : link → Aˣ`, at the link `⟨x, μ⟩`, `ξ⁻³ ∑_{ν, ±} π ((W - W⁻¹) / 2i)`, `W = W^±_ν`
-the holonomies of the plaquettes through the link read from `x` along it first (`stapleWord`), as
-in `current`. It is the current on unitary configurations (`currentC_toUnits`), gauge covariant
-under `G^c` (`currentC_gaugeTransform`) and analytic in `Z` on `exp (i Z)`
-(`analyticAt_currentC_expField`). -/
-noncomputable def currentC (proj : A →L[ℂ] A) (ξ : ℝ) (V : LatticeLink X ι → Aˣ)
-    (l : LatticeLink X ι) : A :=
-  (ξ ^ 3)⁻¹ • ∑ ν, ∑ b : Bool,
-    proj (unitsImPart (pathHolonomy e V l.site (stapleWord l.dir ν b)))
-
-variable {e} (proj : A →L[ℂ] A) (ξ : ℝ)
-
-/-- **On unitary configurations the holomorphic current is the current.** -/
-theorem currentC_toUnits (U : LatticeLink X ι → unitary A) :
-    currentC e proj ξ (Unitary.toUnits ∘ U) = current e proj ξ U := by
-  funext l
-  simp only [currentC, current, ← map_pathHolonomy (φ := Unitary.toUnits), unitsImPart_toUnits]
-
-/-- **Gauge covariance of the holomorphic current** under `G^c`: for a projection `proj`
-commuting with conjugation by units, `𝐉(𝐔^u) = u 𝐉(𝐔) u⁻¹` at the start of every link. -/
-theorem currentC_gaugeTransform
-    (hproj : ∀ (g : Aˣ) (a : A), proj ((g : A) * a * ((g⁻¹ : Aˣ) : A)) =
-      g * proj a * ((g⁻¹ : Aˣ) : A))
-    (u : X → Aˣ) (V : LatticeLink X ι → Aˣ) (l : LatticeLink X ι) :
-    currentC e proj ξ (gaugeTransform LatticeLink.site (LatticeLink.target e) u V) l =
-      (u l.site : A) * currentC e proj ξ V l * ((u l.site)⁻¹ : Aˣ) := by
-  simp only [currentC, pathHolonomy_gaugeTransform, pathEnd_stapleWord, unitsImPart_conj, hproj,
-    Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc]
+variable {X : Type*} [AddCommGroup X] [Fintype ι] {e : ι → X} (proj : A →L[ℂ] A) (ξ : ℝ)
 
 /-- **The graph of the holomorphic current is gauge invariant**: the action (1.10) on pairs maps
 `(𝐔, 𝐉(𝐔))` to `(𝐔^u, 𝐉(𝐔^u))`. -/
-theorem pairGaugeTransform_currentC
+theorem pairGaugeTransform_current
     (hproj : ∀ (g : Aˣ) (a : A), proj ((g : A) * a * ((g⁻¹ : Aˣ) : A)) =
       g * proj a * ((g⁻¹ : Aˣ) : A))
     (u : X → Aˣ) (V : LatticeLink X ι → Aˣ) :
-    pairGaugeTransform e u (V, currentC e proj ξ V) =
+    pairGaugeTransform e u (V, current e proj ξ V) =
       (gaugeTransform LatticeLink.site (LatticeLink.target e) u V,
-        currentC e proj ξ (gaugeTransform LatticeLink.site (LatticeLink.target e) u V)) :=
-  Prod.ext rfl (funext fun l ↦ (currentC_gaugeTransform proj ξ hproj u V l).symm)
+        current e proj ξ (gaugeTransform LatticeLink.site (LatticeLink.target e) u V)) := by
+  refine Prod.ext rfl (funext fun l ↦ ?_)
+  have h := current_gaugeTransform_smul (e := e) proj ξ (fun g a ↦ by
+    simpa only [Units.smul_def, smul_eq_mul, mul_one] using hproj g a) u V l
+  simp only [Units.smul_def, smul_eq_mul, mul_one] at h
+  exact h.symm
 
 /-- **The holomorphic current of `exp (i Z)` is small**: if `‖Z(l)‖ ≤ r` on every link,
 `‖𝐉(l)‖ ≤ |ξ|⁻³ 2 d ‖π‖ (e^{4 r} - 1)`, `d = #ι`. -/
-theorem norm_currentC_expField_le {Z : LatticeLink X ι → A} {r : ℝ} (hr : ∀ l, ‖Z l‖ ≤ r)
+theorem norm_current_expField_le {Z : LatticeLink X ι → A} {r : ℝ} (hr : ∀ l, ‖Z l‖ ≤ r)
     (l : LatticeLink X ι) :
-    ‖currentC e proj ξ (expField Z) l‖ ≤
+    ‖current e proj ξ (expField Z) l‖ ≤
       (|ξ| ^ 3)⁻¹ * (Fintype.card ι * (2 * (‖proj‖ * (Real.exp (4 * r) - 1)))) := by
   have hW (ν : ι) (b : Bool) : ‖proj (unitsImPart
       (pathHolonomy e (expField Z) l.site (stapleWord l.dir ν b)))‖ ≤
         ‖proj‖ * (Real.exp (4 * r) - 1) := by
     refine (proj.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    refine (norm_unitsImPart_le _).trans ?_
+    have hn := norm_unitsImPart_le (A := A)
+      (pathHolonomy e (expField Z) l.site (stapleWord l.dir ν b))
+    simp only [Units.smul_def, smul_eq_mul, mul_one] at hn
+    refine hn.trans ?_
     have h₁ := norm_pathHolonomy_expField_sub_one_le e Z l.site (stapleWord l.dir ν b) hr
     have h₂ := norm_pathHolonomy_expField_sub_one_le e Z
       (pathEnd e l.site (stapleWord l.dir ν b)) (FreeGroup.invRev (stapleWord l.dir ν b)) hr
@@ -165,7 +116,7 @@ theorem norm_currentC_expField_le {Z : LatticeLink X ι → A} {r : ℝ} (hr : �
     have h4 : ((stapleWord l.dir ν b).length : ℝ) = 4 := by simp [stapleWord]
     rw [h4] at h₁ h₂
     linarith
-  rw [currentC, norm_smul, norm_inv, norm_pow, Real.norm_eq_abs]
+  rw [current, norm_smul, norm_inv, norm_pow, Real.norm_eq_abs]
   gcongr
   refine (norm_sum_le _ _).trans ?_
   calc ∑ ν, ‖∑ b : Bool, proj (unitsImPart
@@ -202,10 +153,10 @@ variable [AddCommGroup X] [Fintype ι] (e : ι → X) (proj : A →L[ℂ] A) (ξ
 in coordinates (`pairCoord`). -/
 noncomputable def expPair (Z : LatticeLink X ι → A) :
     (LatticeLink X ι → A) × (LatticeLink X ι → A) :=
-  (fun l ↦ (expField Z l : A), currentC e proj ξ (expField Z))
+  (fun l ↦ (expField Z l : A), current e proj ξ (expField Z))
 
 theorem pairCoord_expField (Z : LatticeLink X ι → A) :
-    pairCoord (expField Z, currentC e proj ξ (expField Z)) = expPair e proj ξ Z :=
+    pairCoord (expField Z, current e proj ξ (expField Z)) = expPair e proj ξ Z :=
   rfl
 
 variable [Fintype X]
@@ -216,18 +167,28 @@ theorem analyticAt_coe_pathHolonomy_expField_inv (x : X) (w : List (ι × Bool))
   simp only [← pathHolonomy_invRev]
   exact analyticAt_pathHolonomy_expField e _ _ Z₀
 
-/-- **The holomorphic current of `exp (i Z)` is analytic in `Z`.** -/
-theorem analyticAt_currentC_expField (l : LatticeLink X ι) (Z₀ : LatticeLink X ι → A) :
-    AnalyticAt ℂ (fun Z ↦ currentC e proj ξ (expField Z) l) Z₀ := by
-  simp only [currentC, unitsImPart]
+/-- **The holomorphic current of `exp (i Z) W` is analytic in `Z`**, at a background `W` in a
+group `Γ` acting on `A`. -/
+theorem analyticAt_current_expField_mul {Γ : Type*} [Group Γ] [MulAction Γ A]
+    [IsScalarTower Γ A A] (W : LatticeLink X ι → Γ) (l : LatticeLink X ι)
+    (Z₀ : LatticeLink X ι → A) :
+    AnalyticAt ℂ (fun Z ↦ current e proj ξ
+      (expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ W)) l) Z₀ := by
+  simp only [current, unitsImPart_units]
   refine AnalyticAt.fun_const_smul (Finset.analyticAt_fun_sum _ fun ν _ ↦
     Finset.analyticAt_fun_sum _ fun b _ ↦ (proj.analyticAt _).comp ?_)
-  exact AnalyticAt.fun_const_smul ((analyticAt_pathHolonomy_expField e _ _ Z₀).sub
-    (analyticAt_coe_pathHolonomy_expField_inv e _ _ Z₀))
+  refine AnalyticAt.fun_const_smul ((analyticAt_coe_pathHolonomy_expField_mul e W _ _ Z₀).sub ?_)
+  simp only [← pathHolonomy_invRev]
+  exact analyticAt_coe_pathHolonomy_expField_mul e W _ _ Z₀
+
+/-- **The holomorphic current of `exp (i Z)` is analytic in `Z`.** -/
+theorem analyticAt_current_expField (l : LatticeLink X ι) (Z₀ : LatticeLink X ι → A) :
+    AnalyticAt ℂ (fun Z ↦ current e proj ξ (expField Z) l) Z₀ := by
+  simpa using analyticAt_current_expField_mul e proj ξ (1 : LatticeLink X ι → Aˣ) l Z₀
 
 theorem analyticAt_expPair (Z₀ : LatticeLink X ι → A) : AnalyticAt ℂ (expPair e proj ξ) Z₀ := by
   refine AnalyticAt.prod (AnalyticAt.pi fun l ↦ ?_)
-    (AnalyticAt.pi fun l ↦ analyticAt_currentC_expField e proj ξ l Z₀)
+    (AnalyticAt.pi fun l ↦ analyticAt_current_expField e proj ξ l Z₀)
   simp only [coe_expField]
   exact AnalyticAt.comp (f := fun Z : LatticeLink X ι → A ↦ I • Z l) (exp_analytic (𝕂 := ℂ) _)
     ((I • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : LatticeLink X ι ↦ A) l).analyticAt Z₀)
@@ -321,12 +282,12 @@ variable (proj : A →L[ℂ] A)
 `regularPairRadius` (of order `ξ²` for (i)–(ii) and the plaquettes in (iii), and `ξ³` for the
 current in (iii)), gives a pair `(𝐔, 𝐉(𝐔))` in the regularity set of conditions (i)–(iii), with
 the representative `U = 1`, `A′ = ξ⁻¹ Z`. -/
-theorem expField_mem_regularSet {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ}
-    {𝔤c : Submodule ℂ A} {Ξ : Set X} {ξ α₀ α₁ γ₀ b r : ℝ} {side : ℕ}
-    {Z : LatticeLink X ι → A} (hr : ∀ l, ‖Z l‖ ≤ r) (hr0 : 0 ≤ r) (hZ : ∀ l, Z l ∈ 𝔤c)
-    (hproj : ∀ a, proj a ∈ 𝔤c) (hξ : 0 < ξ) (hb : 0 < b)
+theorem expField_mem_regularSet {G : Subgroup (unitary A)} {hG : IsClosed (G : Set (unitary A))}
+    {Ξ : Set X} {ξ α₀ α₁ γ₀ b r : ℝ} {side : ℕ} {Z : LatticeLink X ι → A} (hr : ∀ l, ‖Z l‖ ≤ r)
+    (hr0 : 0 ≤ r) (hZ : ∀ l, Z l ∈ Unitary.complexLieAlgebra G hG)
+    (hproj : ∀ a, proj a ∈ Unitary.complexLieAlgebra G hG) (hξ : 0 < ξ) (hb : 0 < b)
     (hrad : r < regularPairRadius (Fintype.card ι) ‖proj‖ ξ α₀ α₁ γ₀) :
-    (expField Z, currentC e proj ξ (expField Z)) ∈ regularSet e G Gc 𝔤c Ξ ξ α₀ α₁ γ₀ side b := by
+    (expField Z, current e proj ξ (expField Z)) ∈ regularSet e G hG Ξ ξ α₀ α₁ γ₀ side b := by
   unfold regularPairRadius at hrad
   have hr₄ : r ≤ 1 / 4 := (hrad.trans_le (min_le_left _ _)).le
   have h₀ : 8 * r < α₀ * ξ ^ 2 := by
@@ -349,7 +310,7 @@ theorem expField_mem_regularSet {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ}
     gcongr
     exact hr l
   refine mem_regularSet_of_isRegularRepresentative ⟨1, A', fun _ ↦ G.one_mem,
-    fun l _ ↦ ⟨𝔤c.smul_mem _ (hZ l), ?_⟩, ⟨plaquettesNearOne_one e (by nlinarith),
+    fun l _ ↦ ⟨LieSubalgebra.smul_mem _ _ (hZ l), ?_⟩, ⟨plaquettesNearOne_one e (by nlinarith),
       hasCubeGauge_one e hb⟩, ⟨fun l _ ↦ ?_, fun l ν _ ↦ ?_⟩, fun p _ ↦ ?_, fun l _ ↦ ⟨?_, ?_⟩⟩
   · ext
     simp only [twistedField, Pi.one_apply, map_one, mul_one, expField, A']
@@ -357,7 +318,7 @@ theorem expField_mem_regularSet {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ}
   · refine (hA'n l).trans_lt ?_
     rw [inv_mul_lt_iff₀ hξ, mul_comm]
     exact h₁
-  · rw [covariantGrad_one, latticeGrad, norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hξ,
+  · rw [covariantGrad_one, latticeGrad_apply, norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hξ,
       hA', ← smul_sub, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hξ,
       ← mul_assoc, ← mul_inv, ← sq]
     have hd : ‖Z ⟨l.site + e ν, l.dir⟩ - Z l‖ ≤ 2 * r :=
@@ -367,10 +328,11 @@ theorem expField_mem_regularSet {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ}
         rw [inv_mul_lt_iff₀ (by positivity)]
         linarith [mul_comm α₁ (ξ ^ 2)]
   · exact (norm_plaquetteHolonomy_expField_sub_one_le e hr hr0 hr₄ p).trans_lt h₀
-  · simp only [currentC]
+  · rw [← LieSubalgebra.mem_toSubmodule]
+    simp only [current]
     exact Submodule.smul_of_tower_mem _ _ (Submodule.sum_mem _ fun ν _ ↦
       Submodule.sum_mem _ fun b _ ↦ hproj _)
-  · refine (norm_currentC_expField_le proj ξ hr l).trans_lt ?_
+  · refine (norm_current_expField_le proj ξ hr l).trans_lt ?_
     have he : Real.exp (4 * r) - 1 ≤ 8 * r := by
       linarith [Real.exp_sub_one_le_two_mul (x := 4 * r) (by positivity) (by linarith)]
     rw [abs_of_pos hξ, inv_mul_lt_iff₀ (by positivity)]
@@ -423,7 +385,7 @@ theorem mul_norm_lt_of_mem_ball_min {B : Type*} [SeminormedAddCommGroup B] {ε C
 
 variable {X : Type*} [AddCommGroup X] [Fintype X] [Fintype ι] [LinearOrder ι] (e : ι → X)
   (proj : A →L[ℂ] A) {B : Type*} [NormedAddCommGroup B] [NormedSpace ℂ B]
-  {G : Subgroup (unitary A)} {Gc : Subgroup Aˣ} {𝔤c : Submodule ℂ A} {Ξ : Set X}
+  {G : Subgroup (unitary A)} {hG : IsClosed (G : Set (unitary A))} {Ξ : Set X}
   {ξ α₀ α₁ γ₀ bc : ℝ} {side : ℕ}
 
 omit [NormedSpace ℂ B] in
@@ -432,12 +394,13 @@ omit [NormedSpace ℂ B] in
 (i)–(iii) on the ball of radius `min ε (ρ₀ / (C + 1))`, `ρ₀ = regularPairRadius`. -/
 theorem expField_mem_regularSet_of_mem_ball {Z : B → LatticeLink X ι → A} {ε C : ℝ}
     (hC : 0 ≤ C) (hZ : ∀ b ∈ ball (0 : B) ε, ‖Z b‖ ≤ C * ‖b‖)
-    (h𝔤 : ∀ b ∈ ball (0 : B) ε, ∀ l, Z b l ∈ 𝔤c) (hproj : ∀ a, proj a ∈ 𝔤c) (hξ : 0 < ξ)
+    (h𝔤 : ∀ b ∈ ball (0 : B) ε, ∀ l, Z b l ∈ Unitary.complexLieAlgebra G hG)
+    (hproj : ∀ a, proj a ∈ Unitary.complexLieAlgebra G hG) (hξ : 0 < ξ)
     (hbc : 0 < bc) {b : B}
     (hb : b ∈ ball (0 : B) (min ε (regularPairRadius (Fintype.card ι) ‖proj‖ ξ α₀ α₁ γ₀ /
       (C + 1)))) :
-    (expField (Z b), currentC e proj ξ (expField (Z b))) ∈
-      regularSet e G Gc 𝔤c Ξ ξ α₀ α₁ γ₀ side bc := by
+    (expField (Z b), current e proj ξ (expField (Z b))) ∈
+      regularSet e G hG Ξ ξ α₀ α₁ γ₀ side bc := by
   obtain ⟨hbε, hbr⟩ := mul_norm_lt_of_mem_ball_min hC hb
   exact expField_mem_regularSet e proj (r := C * ‖b‖)
     (fun l ↦ (norm_le_pi_norm (Z b) l).trans (hZ b hbε)) (by positivity) (h𝔤 b hbε) hproj hξ
@@ -452,9 +415,10 @@ bound (1.18), `M = E₀ e^{-κ d(X)}`), the Taylor remainder of order `n` of
 theorem norm_sub_taylor_le_of_regularSet {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     [CompleteSpace F] {Z : B → LatticeLink X ι → A} {ε C M ρ : ℝ} (hC : 0 ≤ C)
     (hZan : AnalyticOnNhd ℂ Z (ball 0 ε)) (hZ : ∀ b ∈ ball (0 : B) ε, ‖Z b‖ ≤ C * ‖b‖)
-    (h𝔤 : ∀ b ∈ ball (0 : B) ε, ∀ l, Z b l ∈ 𝔤c) (hproj : ∀ a, proj a ∈ 𝔤c) (hξ : 0 < ξ)
+    (h𝔤 : ∀ b ∈ ball (0 : B) ε, ∀ l, Z b l ∈ Unitary.complexLieAlgebra G hG)
+    (hproj : ∀ a, proj a ∈ Unitary.complexLieAlgebra G hG) (hξ : 0 < ξ)
     (hbc : 0 < bc) {E : (LatticeLink X ι → A) × (LatticeLink X ι → A) → F}
-    (hE : ∀ P ∈ regularSet e G Gc 𝔤c Ξ ξ α₀ α₁ γ₀ side bc,
+    (hE : ∀ P ∈ regularSet e G hG Ξ ξ α₀ α₁ γ₀ side bc,
       AnalyticAt ℂ E (pairCoord P) ∧ ‖E (pairCoord P)‖ ≤ M)
     (hρ : ρ < min ε (regularPairRadius (Fintype.card ι) ‖proj‖ ξ α₀ α₁ γ₀ / (C + 1))) {b : B}
     (hb : ‖b‖ < ρ) (n : ℕ) :
@@ -475,7 +439,8 @@ section Uniform
 variable [Fintype ι] [LinearOrder ι] [FiniteDimensional ℂ A] {o : List ι}
 
 /-- **CMP 109 (3.36) and Lemma 4 without (iv) for the volume-uniform background field**
-(gauge group the unitaries of `A`, `𝔤^c = A`; `A = M_n(ℂ)`, `τ = Tr`: `U(n)`). There are
+(gauge group `G` the unitaries of `A`, `𝔤^c = A` (`Unitary.complexLieAlgebra_top`);
+`A = M_n(ℂ)`, `τ = Tr`: `U(n)`). There are
 `ε > 0` and `C ≥ 0`, depending on `d`, `L`, `A` and `τ` only, such that on every torus the
 background field `Ψ` of `exists_uniform_backgroundField` has, in field form `Z(b) = E Y(b)`,
 `‖Z(b)‖ ≤ C ‖b‖` on the ball of radius `ε`; the pair `(exp (i Z(b)), 𝐉)` is analytic there for
@@ -493,13 +458,13 @@ theorem exists_uniform_backgroundPair (L : ℕ) [NeZero L] (ho : o.Nodup) (ho' :
           IsBackgroundFieldEq A L N o τ b (Ψ b) ∧ ‖axialEmbed A L N o (Ψ b).1‖ ≤ C * ‖b‖) ∧
         (∀ (proj : A →L[ℂ] A) (ξ : ℝ), AnalyticOnNhd ℂ
           (fun b ↦ expPair (Pi.single · 1) proj ξ (axialEmbed A L N o (Ψ b).1)) (ball 0 ε)) ∧
-        ∀ (proj : A →L[ℂ] A) (G : Subgroup (unitary A)) (Gc : Subgroup Aˣ)
-          (Ξ : Set (ι → ZMod (L * N))) (ξ α₀ α₁ γ₀ bc : ℝ) (side : ℕ), 0 < ξ → 0 < bc →
-          ∀ b ∈ ball (0 : LatticeLink (ι → ZMod N) ι → A)
+        ∀ (proj : A →L[ℂ] A) (Ξ : Set (ι → ZMod (L * N))) (ξ α₀ α₁ γ₀ bc : ℝ) (side : ℕ),
+          0 < ξ → 0 < bc → ∀ b ∈ ball (0 : LatticeLink (ι → ZMod N) ι → A)
             (min ε (regularPairRadius (Fintype.card ι) ‖proj‖ ξ α₀ α₁ γ₀ / (C + 1))),
             (expField (axialEmbed A L N o (Ψ b).1),
-              currentC (Pi.single · 1) proj ξ (expField (axialEmbed A L N o (Ψ b).1))) ∈
-              regularSet (Pi.single · 1) G Gc ⊤ Ξ ξ α₀ α₁ γ₀ side bc := by
+              current (Pi.single · 1) proj ξ (expField (axialEmbed A L N o (Ψ b).1))) ∈
+              regularSet (Pi.single · 1) (⊤ : Subgroup (unitary A)) (by simp) Ξ ξ α₀ α₁ γ₀
+                side bc := by
   obtain ⟨ε, _r, C, hε, -, hC, h⟩ := exists_uniform_backgroundField L ho ho' τ hτ hfaith
   refine ⟨ε, C, hε, hC, fun N _ ↦ ?_⟩
   obtain ⟨Ψ, hΨan, hΨ⟩ := h N
@@ -512,9 +477,12 @@ theorem exists_uniform_backgroundPair (L : ℕ) [NeZero L] (ho : o.Nodup) (ho' :
       (analyticAt_fst.comp (hΨan b hb))
   refine ⟨Ψ, hΨan, fun b hb ↦ ⟨(hΨ b hb).1, hZ b hb⟩,
     fun proj ξ ↦ analyticOnNhd_expPair_comp _ proj ξ hZan,
-    fun proj G Gc Ξ ξ α₀ α₁ γ₀ bc side hξ hbc b hb ↦ ?_⟩
-  exact expField_mem_regularSet_of_mem_ball _ proj hC hZ (fun _ _ _ ↦ Submodule.mem_top)
-    (fun _ ↦ Submodule.mem_top) hξ hbc hb
+    fun proj Ξ ξ α₀ α₁ γ₀ bc side hξ hbc b hb ↦ ?_⟩
+  have htop (a : A) : a ∈ Unitary.complexLieAlgebra (⊤ : Subgroup (unitary A)) (by simp) := by
+    rw [Unitary.complexLieAlgebra_top]
+    exact LieSubalgebra.mem_top a
+  exact expField_mem_regularSet_of_mem_ball _ proj hC hZ (fun _ _ _ ↦ htop _) (fun _ ↦ htop _)
+    hξ hbc hb
 
 end Uniform
 /-! ### The volume-uniform `SU(n)` background field -/
@@ -532,7 +500,8 @@ of `exists_uniform_specialUnitaryBackgroundField` has `‖Z(b)‖ ≤ C ‖b‖`
 ball of radius `ε` (solving the `SU(n)` equations for traceless `b`); the pair
 `(exp (i Z(b)), 𝐉)` is analytic there; and for `ξ > 0` and traceless `b` with
 `‖b‖ < min ε (ρ₀ / (C + 1))`, `ρ₀ = regularPairRadius`, it lies in the regularity set
-(i)–(iii) with `𝔤^c = 𝔰𝔩(n)`. -/
+(i)–(iii) of `G = SU(n)`, whose `𝔤^c` is `𝔰𝔩(n)`
+(`Matrix.mem_complexLieAlgebra_range_toUnitary_iff`). -/
 theorem exists_uniform_specialUnitaryBackgroundPair (L : ℕ) [NeZero L] (ho : o.Nodup)
     (ho' : ∀ μ, μ ∈ o) :
     ∃ ε C : ℝ, 0 < ε ∧ 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N],
@@ -544,16 +513,15 @@ theorem exists_uniform_specialUnitaryBackgroundPair (L : ℕ) [NeZero L] (ho : o
           (b ∈ tracelessFields n _ → IsSpecialUnitaryBackgroundFieldEq n L N o b (Ψ b))) ∧
         (∀ ξ : ℝ, AnalyticOnNhd ℂ (fun b ↦ expPair (Pi.single · 1) (Matrix.tracelessPartCLM n) ξ
           (axialEmbed (Matrix n n ℂ) L N o (Ψ b).1)) (ball 0 ε)) ∧
-        ∀ (G : Subgroup (unitary (Matrix n n ℂ))) (Gc : Subgroup (Matrix n n ℂ)ˣ)
-          (Ξ : Set (ι → ZMod (L * N))) (ξ α₀ α₁ γ₀ bc : ℝ) (side : ℕ), 0 < ξ → 0 < bc →
+        ∀ (Ξ : Set (ι → ZMod (L * N))) (ξ α₀ α₁ γ₀ bc : ℝ) (side : ℕ), 0 < ξ → 0 < bc →
           ∀ b ∈ ball (0 : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)
             (min ε (regularPairRadius (Fintype.card ι) ‖Matrix.tracelessPartCLM n‖ ξ α₀ α₁ γ₀ /
               (C + 1))), b ∈ tracelessFields n _ →
             (expField (axialEmbed (Matrix n n ℂ) L N o (Ψ b).1),
-              currentC (Pi.single · 1) (Matrix.tracelessPartCLM n) ξ
+              current (Pi.single · 1) (Matrix.tracelessPartCLM n) ξ
                 (expField (axialEmbed (Matrix n n ℂ) L N o (Ψ b).1))) ∈
-              regularSet (Pi.single · 1) G Gc (LinearMap.ker (Matrix.traceLinearMap n ℂ ℂ)) Ξ ξ
-                α₀ α₁ γ₀ side bc := by
+              regularSet (Pi.single · 1) (Matrix.specialUnitaryGroup.toUnitary (n := n)).range
+                Matrix.isClosed_range_toUnitary Ξ ξ α₀ α₁ γ₀ side bc := by
   obtain ⟨ε, _r, C, hε, -, hC, h⟩ := exists_uniform_specialUnitaryBackgroundField (n := n) L ho ho'
   refine ⟨ε, C, hε, hC, fun N _ ↦ ?_⟩
   obtain ⟨Ψ, hΨan, hΨ⟩ := h N
@@ -565,13 +533,14 @@ theorem exists_uniform_specialUnitaryBackgroundPair (L : ℕ) [NeZero L] (ho : o
       ((axialEmbed (Matrix n n ℂ) L N o).analyticAt _) (analyticAt_fst.comp (hΨan b hb))
   refine ⟨Ψ, hΨan, fun b hb ↦ ⟨hZ b hb, fun hb' ↦ ((hΨ b hb).2.2 hb').2.2.1⟩,
     fun ξ ↦ analyticOnNhd_expPair_comp _ _ ξ hZan,
-    fun G Gc Ξ ξ α₀ α₁ γ₀ bc side hξ hbc b hb hbt ↦ ?_⟩
+    fun Ξ ξ α₀ α₁ γ₀ bc side hξ hbc b hb hbt ↦ ?_⟩
   obtain ⟨hbε, hbr⟩ := mul_norm_lt_of_mem_ball_min hC hb
   have htr := axialEmbed_mem_tracelessFields (L := L) (N := N) (o := o) ((hΨ b hbε).2.2 hbt).1
   exact expField_mem_regularSet _ (Matrix.tracelessPartCLM n) (r := C * ‖b‖)
     (fun l ↦ (norm_le_pi_norm _ l).trans (hZ b hbε)) (by positivity)
-    (fun l ↦ LinearMap.mem_ker.2 (by simpa using htr l))
-    (fun a ↦ LinearMap.mem_ker.2 (by simpa using Matrix.trace_tracelessPartCLM a)) hξ hbc hbr
+    (fun l ↦ Matrix.mem_complexLieAlgebra_range_toUnitary_iff.2 (by simpa using htr l))
+    (fun a ↦ Matrix.mem_complexLieAlgebra_range_toUnitary_iff.2
+      (by simpa using Matrix.trace_tracelessPartCLM a)) hξ hbc hbr
 
 end SpecialUnitary
 

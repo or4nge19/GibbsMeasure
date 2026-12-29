@@ -45,9 +45,9 @@ theorem tendsto_charFun_map_of_tendsto_eLpNorm_one [IsFiniteMeasure P] {X : ℕ 
     intro n
     rw [charFun_apply_real, charFun_apply_real, integral_map (hX n) (by fun_prop),
       integral_map hY (by fun_prop), ← integral_sub]
-    · refine (enorm_integral_le_lintegral_enorm _).trans ?_
-      rw [eLpNorm_one_eq_lintegral_enorm ((hX n).sub hY).aestronglyMeasurable,
-        ← lintegral_const_mul' _ _ enorm_ne_top]
+    · refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+      rw [eLpNorm_one_eq_lintegral_eNorm ((hX n).sub hY).aestronglyMeasurable,
+        ← lintegral_const_mul' _ _ eNorm_ne_top]
       refine lintegral_mono fun ω ↦ ?_
       have hfac : exp (t * X n ω * I) - exp (t * Y ω * I) =
           exp (t * Y ω * I) * (exp (I * ((t * (X n ω - Y ω) : ℝ) : ℂ)) - 1) := by
@@ -55,10 +55,10 @@ theorem tendsto_charFun_map_of_tendsto_eLpNorm_one [IsFiniteMeasure P] {X : ℕ 
         congr 2
         push_cast
         ring
-      rw [hfac, enorm_mul,
+      rw [hfac, eNorm_mul,
         show (t : ℂ) * (Y ω : ℂ) * I = ((t * Y ω : ℝ) : ℂ) * I by push_cast; ring,
-        enorm_exp_ofReal_mul_I, one_mul, ← enorm_mul, Pi.sub_apply]
-      exact Real.enorm_exp_I_mul_ofReal_sub_one_le
+        eNorm_exp_ofReal_mul_I, one_mul, ← eNorm_mul, Pi.sub_apply]
+      exact Real.eNorm_exp_I_mul_ofReal_sub_one_le
     · refine Integrable.of_bound (C := 1) ?_ (Filter.Eventually.of_forall fun ω ↦ ?_)
       · exact ((Complex.continuous_exp.comp
           (by fun_prop : Continuous fun x : ℝ ↦ (t * x * I : ℂ))).measurable.comp_aemeasurable
@@ -71,10 +71,10 @@ theorem tendsto_charFun_map_of_tendsto_eLpNorm_one [IsFiniteMeasure P] {X : ℕ 
             hY).aestronglyMeasurable
       · rw [show (t : ℂ) * (Y ω : ℂ) * I = ((t * Y ω : ℝ) : ℂ) * I by push_cast; ring,
           norm_exp_ofReal_mul_I]
-  rw [tendsto_iff_enorm_sub_tendsto_zero]
+  rw [tendsto_iff_eNorm_sub_tendsto_zero]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
     (fun n ↦ bot_le) hbound
-  simpa using ENNReal.Tendsto.const_mul h (Or.inr enorm_ne_top)
+  simpa using ENNReal.Tendsto.const_mul h (Or.inr eNorm_ne_top)
 
 /-- **An `L¹`-limit of real Gaussian random variables is Gaussian.** If `X n` has a Gaussian law
 for every `n` and `X n → Y` in `L¹(P)`, then `Y` has a Gaussian law. -/
@@ -100,12 +100,12 @@ theorem HasGaussianLaw.of_tendsto_eLpNorm_one {X : ℕ → Ω → ℝ} {Y : Ω �
       memLp_one_iff_integrable.1 hn
     simpa using (hX n).integrable.sub hXY
   have hm : Tendsto m atTop (𝓝 P[Y]) := by
-    rw [tendsto_iff_enorm_sub_tendsto_zero]
+    rw [tendsto_iff_eNorm_sub_tendsto_zero]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun n ↦ bot_le)
       fun n ↦ ?_
     rw [hm_def, ← integral_sub (hX n).integrable hYint,
-      eLpNorm_one_eq_lintegral_enorm ((hX n).integrable.sub hYint).aestronglyMeasurable]
-    exact enorm_integral_le_lintegral_enorm _
+      eLpNorm_one_eq_lintegral_eNorm ((hX n).integrable.sub hYint).aestronglyMeasurable]
+    exact eNorm_integral_le_lintegral_eNorm _
   -- The modulus of the limit characteristic function is positive at some `s ≠ 0`.
   have hnorm : ∀ n s, ‖charFun (P.map (X n)) s‖ = Real.exp (-(v n * s ^ 2 / 2)) := by
     intro n s
@@ -204,7 +204,7 @@ theorem IsGaussianProcess.of_tendsto_eLpNorm_one {T : Type*} {X : ℕ → T → 
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun n ↦ bot_le) hbound
     have := tendsto_finsetSum (Finset.univ : Finset I) fun k _ ↦
       ENNReal.Tendsto.const_mul (a := ‖L.comp (.single ℝ (fun _ : I ↦ ℝ) k)‖ₑ) (h k)
-        (Or.inr enorm_ne_top)
+        (Or.inr eNorm_ne_top)
     simpa using this
   exact (HasGaussianLaw.of_tendsto_eLpNorm_one hXn
     (L.continuous.measurable.comp_aemeasurable hYI) hlim).isGaussian_map

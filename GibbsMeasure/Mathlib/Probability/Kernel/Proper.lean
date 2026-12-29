@@ -198,8 +198,8 @@ lemma IsProper.ae_eq_const (hπ : IsProper π) (h𝓑𝓧 : 𝓑 ≤ 𝓧)
     rw [hπ.restrict_eq_indicator_smul h𝓑𝓧 hB x₀]
     simp [B]
   rw [ae_iff, ← hπB]
-  convert restrict_apply' π hB' x₀ hB'.compl
-  · ext a; simp [B]
-  · simp
+  change π.restrict hB' x₀ Bᶜ = 0
+  rw [restrict_apply' π hB' x₀ hB'.compl]
+  simp
 
 end ProbabilityTheory.Kernel

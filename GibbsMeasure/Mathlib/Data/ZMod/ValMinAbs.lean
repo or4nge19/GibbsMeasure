@@ -13,6 +13,8 @@ public import Mathlib.Data.ZMod.ValMinAbs
 The periodic distance of `x y : ZMod n` is `|(x - y).valMinAbs|`, the length of the shorter arc
 between them on the cycle of length `n`. In the coordinates `0 ≤ x.val, y.val < n` it is
 `min |x.val - y.val| (n - |x.val - y.val|)` (`ZMod.abs_valMinAbs_sub`).
+
+Also here (homes of inputs): `ZMod.valMinAbs_intCast_of_eq`.
 -/
 
 @[expose] public section
@@ -45,5 +47,11 @@ theorem abs_valMinAbs_sub (x y : ZMod n) :
     push_cast [h₁, h₂, h.le, Nat.sub_sub_self h₁]
     rw [min_comm]
     congr 1 <;> omega
+
+/-- The minimal absolute residue of an integer depends only on the value of the modulus. -/
+theorem valMinAbs_intCast_of_eq {m m' : ℕ} (h : m = m') (z : ℤ) :
+    ((z : ZMod m)).valMinAbs = ((z : ZMod m')).valMinAbs := by
+  subst h
+  rfl
 
 end ZMod

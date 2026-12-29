@@ -267,13 +267,14 @@ theorem fderiv_wilsonActionC_eq_zero_of_isLocalMin (hτstar : ∀ a, τ (star a)
     (hsurj : ∀ B, ∃ h ∈ axialFields A L N o, fderiv ℂ (coarseLogC L N) Z₀ h = B)
     (hmin : ∀ᶠ Z in 𝓝 Z₀, Z ∈ axialFields A L N o → fieldStar Z = Z →
       coarseLogC L N Z = coarseLogC L N Z₀ →
-        (wilsonActionC (Pi.single · 1) τ Z₀).re ≤ (wilsonActionC (Pi.single · 1) τ Z).re)
+        (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z₀).re ≤
+            (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re)
     {h : LatticeLink (ι → ZMod (L * N)) ι → A} (hh : h ∈ axialFields A L N o)
     (hg : fderiv ℂ (coarseLogC L N) Z₀ h = 0) :
-    fderiv ℂ (wilsonActionC (Pi.single · 1) τ) Z₀ h = 0 := by
+    fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) Z₀ h = 0 := by
   set E := axialExt A L N o with hE
   set Dg := fderiv ℂ (coarseLogC L N) Z₀ with hDg
-  set DW := fderiv ℂ (wilsonActionC (Pi.single · 1) τ) Z₀ with hDW
+  set DW := fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) Z₀ with hDW
   set R := reFieldCLM (A := A) (Y := offAxialLinks L N o) with hR
   set K := imFieldCLM (A := A) (Y := offAxialLinks L N o) with hK
   set Y₀ : offAxialLinks L N o → A := fun l ↦ Z₀ l.1 with hY₀
@@ -283,8 +284,8 @@ theorem fderiv_wilsonActionC_eq_zero_of_isLocalMin (hτstar : ∀ a, τ (star a)
     exact congrFun hσ l.1
   have hRY₀ : R Y₀ = Y₀ := reFieldCLM_of_fieldStar hY₀s
   have hKY₀ : K Y₀ = 0 := imFieldCLM_of_fieldStar hY₀s
-  have hWan : AnalyticAt ℂ (wilsonActionC (Pi.single · 1) τ) Z₀ :=
-    analyticAt_wilsonActionC _ τ _
+  have hWan : AnalyticAt ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) Z₀ :=
+    analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _
   have sW (k : LatticeLink (ι → ZMod (L * N)) ι → A) : DW (fieldStar k) = conj (DW k) := by
     have h₁ := fderiv_apply_map_of_eventually_eq_real fieldStar
       (Complex.conjCLE : ℂ →L[ℝ] ℂ) hWan.differentiableAt
@@ -302,19 +303,22 @@ theorem fderiv_wilsonActionC_eq_zero_of_isLocalMin (hτstar : ∀ a, τ (star a)
     rwa [hσ] at h₁
   -- the real problem in coordinates
   set φ : (offAxialLinks L N o → A) → ℝ :=
-    fun Y ↦ (wilsonActionC (Pi.single · 1) τ (E (R Y))).re with hφdef
+    fun Y ↦ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 (E (R Y))).re with hφdef
   set f : (offAxialLinks L N o → A) → (LatticeLink (ι → ZMod N) ι → A) :=
     fun Y ↦ coarseLogC L N (E (R Y)) + I • Dg (E (K Y)) with hfdef
-  have hW' : HasStrictFDerivAt (wilsonActionC (Pi.single · 1) τ) (DW.restrictScalars ℝ) Z₀ :=
+  have hW' : HasStrictFDerivAt (wilsonActionC (Γ := unitary A)
+      (Pi.single · 1) τ 1) (DW.restrictScalars ℝ) Z₀ :=
     hWan.hasStrictFDerivAt.restrictScalars ℝ
   have hg' : HasStrictFDerivAt (coarseLogC L N) (Dg.restrictScalars ℝ) Z₀ :=
     han.hasStrictFDerivAt.restrictScalars ℝ
   have hER : HasStrictFDerivAt (fun Y ↦ E (R Y)) (E ∘L R) Y₀ := (E ∘L R).hasStrictFDerivAt
   have hERY₀ : E (R Y₀) = Z₀ := by rw [hRY₀, hEY₀]
   have hφ' : HasStrictFDerivAt φ (Complex.reCLM ∘L ((DW.restrictScalars ℝ) ∘L (E ∘L R))) Y₀ := by
-    have h₁ : HasStrictFDerivAt (fun Y ↦ wilsonActionC (Pi.single · 1) τ (E (R Y)))
+    have h₁ : HasStrictFDerivAt (fun Y ↦ wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+        (E (R Y)))
         ((DW.restrictScalars ℝ) ∘L (E ∘L R)) Y₀ :=
-      HasStrictFDerivAt.comp (g := wilsonActionC (Pi.single · 1) τ) (f := fun Y ↦ E (R Y)) Y₀
+      HasStrictFDerivAt.comp (g := wilsonActionC (Γ := unitary A)
+          (Pi.single · 1) τ 1) (f := fun Y ↦ E (R Y)) Y₀
         (by rw [hERY₀]; exact hW') hER
     exact Complex.reCLM.hasStrictFDerivAt.comp Y₀ h₁
   set f' : (offAxialLinks L N o → A) →L[ℝ] (LatticeLink (ι → ZMod N) ι → A) :=
@@ -357,7 +361,8 @@ theorem fderiv_wilsonActionC_eq_zero_of_isLocalMin (hτstar : ∀ a, τ (star a)
       simp only [hfdef] at this
       rw [sub_add_eq_add_sub, this, sub_self]
     have hc := (eq_zero_of_add_I_smul_eq_zero hu hv h0).1
-    have hφY₀ : φ Y₀ = (wilsonActionC (Pi.single · 1) τ Z₀).re := by simp only [hφdef, hERY₀]
+    have hφY₀ : φ Y₀ =
+        (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z₀).re := by simp only [hφdef, hERY₀]
     rw [hφY₀]
     exact hYm (axialExt_mem_axialFields o _) hZs (sub_eq_zero.1 hc)
   obtain ⟨Λ, Λ₀, hne, hΛ⟩ := IsLocalExtrOn.exists_linear_map_of_hasStrictFDerivAt
@@ -488,16 +493,18 @@ variable (A L N o) in
 field (`constraintFace_zero`). -/
 noncomputable def constraintFace (Z : axialFields A L N o) :
     (LatticeLink (ι → ZMod N) ι → A) →L[ℂ] (LatticeLink (ι → ZMod N) ι → A) :=
-  fderiv ℂ (axialConstraint A L N o) Z ∘L faceFieldCLM A L N o
+  fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) Z ∘L faceFieldCLM A L N o
 
 theorem constraintFace_zero : constraintFace A L N o 0 = 1 := by
   ext1 B
-  rw [constraintFace, ContinuousLinearMap.comp_apply, fderiv_axialConstraint_zero_apply,
-    coe_faceFieldCLM, linearAverageC_faceFieldC]
+  rw [constraintFace, ContinuousLinearMap.comp_apply, fderiv_axialConstraint_zero_apply _
+    analyticAt_coarseLogC_zero hasDerivAt_coarseLogC_smul_zero, coe_faceFieldCLM,
+    linearAverageC_faceFieldC]
   rfl
 
 theorem continuousAt_constraintFace : ContinuousAt (constraintFace A L N o) 0 :=
-  (analyticAt_axialConstraint_zero o).fderiv.continuousAt.clm_comp continuousAt_const
+  (analyticAt_axialConstraint_zero o analyticAt_coarseLogC_zero).fderiv.continuousAt.clm_comp
+    continuousAt_const
 
 theorem eventually_isUnit_constraintFace :
     ∀ᶠ Z in 𝓝 (0 : axialFields A L N o), IsUnit (constraintFace A L N o Z) := by
@@ -518,12 +525,12 @@ noncomputable def multiplier (Z : axialFields A L N o) :
 multiplier, when `g′(Z) ∘ face` is invertible. -/
 theorem eq_multiplier_comp_of_isUnit {Z : axialFields A L N o}
     (hu : IsUnit (constraintFace A L N o Z))
-    (hker : ∀ k, fderiv ℂ (axialConstraint A L N o) Z k = 0 →
+    (hker : ∀ k, fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) Z k = 0 →
       fderiv ℂ (axialWilson A L N o τ) Z k = 0) :
     fderiv ℂ (axialWilson A L N o τ) Z =
-      multiplier A L N o τ Z ∘L fderiv ℂ (axialConstraint A L N o) Z := by
+      multiplier A L N o τ Z ∘L fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) Z := by
   ext1 k
-  set D := fderiv ℂ (axialConstraint A L N o) Z
+  set D := fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) Z
   set k' := faceFieldCLM A L N o (Ring.inverse (constraintFace A L N o Z) (D k))
   have hk' : D k' = D k := by
     have h := congrArg (fun T ↦ T (D k)) (Ring.mul_inverse_cancel _ hu)
@@ -556,9 +563,9 @@ fields, restricted. -/
 theorem fderiv_axialConstraint_apply {Z : axialFields A L N o}
     (hZ : DifferentiableAt ℂ (coarseLogC L N) (Z : LatticeLink (ι → ZMod (L * N)) ι → A))
     (k : axialFields A L N o) :
-    fderiv ℂ (axialConstraint A L N o) Z k =
+    fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) Z k =
       fderiv ℂ (coarseLogC L N) (Z : LatticeLink (ι → ZMod (L * N)) ι → A) k := by
-  have h : HasFDerivAt (axialConstraint A L N o)
+  have h : HasFDerivAt (axialConstraint A L N o (coarseLogC L N))
       (fderiv ℂ (coarseLogC L N) (Z : LatticeLink (ι → ZMod (L * N)) ι → A) ∘L
         (axialFields A L N o).subtypeL) Z :=
     hZ.hasFDerivAt.comp Z (axialFields A L N o).subtypeL.hasFDerivAt
@@ -569,12 +576,13 @@ omit [FiniteDimensional ℂ A] in
 /-- The derivative of the Wilson action on the axial fields is that on all fields, restricted. -/
 theorem fderiv_axialWilson_apply (Z : axialFields A L N o) (k : axialFields A L N o) :
     fderiv ℂ (axialWilson A L N o τ) Z k =
-      fderiv ℂ (wilsonActionC (Pi.single · 1) τ)
+      fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)
         (Z : LatticeLink (ι → ZMod (L * N)) ι → A) k := by
   have h : HasFDerivAt (axialWilson A L N o τ)
-      (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (Z : LatticeLink (ι → ZMod (L * N)) ι → A) ∘L
+      (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)
+          (Z : LatticeLink (ι → ZMod (L * N)) ι → A) ∘L
         (axialFields A L N o).subtypeL) Z :=
-    (analyticAt_wilsonActionC _ τ _).differentiableAt.hasFDerivAt.comp Z
+    (analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _).differentiableAt.hasFDerivAt.comp Z
       (axialFields A L N o).subtypeL.hasFDerivAt
   rw [h.fderiv]
   rfl
@@ -601,9 +609,10 @@ theorem IsBackgroundFieldChart.eventually_eq_of_isLocalMin
       (∀ᶠ W in 𝓝 (Z : LatticeLink (ι → ZMod (L * N)) ι → A), W ∈ axialFields A L N o →
         fieldStar W = W →
           coarseLogC L N W = coarseLogC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → A) →
-          (wilsonActionC (Pi.single · 1) τ (Z : LatticeLink (ι → ZMod (L * N)) ι → A)).re ≤
-            (wilsonActionC (Pi.single · 1) τ W).re) →
-      ψ (axialConstraint A L N o Z) = (Z, multiplier A L N o τ Z) := by
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+              (Z : LatticeLink (ι → ZMod (L * N)) ι → A)).re ≤
+            (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 W).re) →
+      ψ (axialConstraint A L N o (coarseLogC L N) Z) = (Z, multiplier A L N o τ Z) := by
   have hval : Tendsto (fun Z : axialFields A L N o ↦ (Z : LatticeLink (ι → ZMod (L * N)) ι → A))
       (𝓝 0) (𝓝 0) := by
     simpa using (axialFields A L N o).subtypeL.continuous.tendsto 0
@@ -617,9 +626,11 @@ theorem IsBackgroundFieldChart.eventually_eq_of_isLocalMin
     hval.eventually
       (analyticAt_coarseLogC_zero (A := A) (ι := ι) (L := L) (N := N)).eventually_analyticAt
   have hS : Tendsto (fun Z : axialFields A L N o ↦
-      (axialConstraint A L N o Z, (Z, multiplier A L N o τ Z))) (𝓝 0) (𝓝 (0, (0, 0))) := by
-    have h₁ : Tendsto (axialConstraint A L N o) (𝓝 0) (𝓝 0) := by
-      simpa using (analyticAt_axialConstraint_zero o).continuousAt.tendsto
+      (axialConstraint A L N o (coarseLogC L N) Z, (Z, multiplier A L N o τ Z))) (𝓝 0)
+        (𝓝 (0, (0, 0))) := by
+    have h₁ : Tendsto (axialConstraint A L N o (coarseLogC L N)) (𝓝 0) (𝓝 0) := by
+      simpa using
+        (analyticAt_axialConstraint_zero o analyticAt_coarseLogC_zero).continuousAt.tendsto
     exact h₁.prodMk_nhds (tendsto_id.prodMk_nhds (tendsto_multiplier τ))
   filter_upwards [hsym, han, eventually_isUnit_constraintFace, hS.eventually hψ.2.2.2] with
     Z hZs hZa hZu hZψ hσ hmin
@@ -792,8 +803,9 @@ theorem coe_plaquetteHolonomy_unitaryField (Z : LatticeLink (ι → ZMod (L * N)
     coe_pathHolonomy_unitaryField]
 
 theorem wilsonActionC_zero (τ : A →L[ℂ] ℂ) :
-    wilsonActionC (Pi.single · 1) τ (0 : LatticeLink (ι → ZMod (L * N)) ι → A) = 0 := by
-  simp only [wilsonActionC, expField_zero, plaquetteHolonomy_eq_pathHolonomy, pathHolonomy_one,
+    wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 (0 : LatticeLink (ι → ZMod (L * N)) ι → A) =
+        0 := by
+  simp only [wilsonActionC_one, expField_zero, plaquetteHolonomy_eq_pathHolonomy, pathHolonomy_one,
     Units.val_one, inv_one]
   simp
 
@@ -801,7 +813,7 @@ theorem wilsonActionC_zero (τ : A →L[ℂ] ℂ) :
 theorem plaquetteAction_unitaryField (hτstar : ∀ a, τ (star a) = conj (τ a))
     (Z : LatticeLink (ι → ZMod (L * N)) ι → A) (hZ : fieldStar Z = Z) :
     plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L τ.restrictScalars ℝ) Finset.univ
-      (unitaryField Z hZ) = (wilsonActionC (Pi.single · 1) τ Z).re := by
+      (unitaryField Z hZ) = (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re := by
   rw [wilsonActionC_eq_plaquetteAction _ τ hτstar Z hZ, Complex.ofReal_re]
 
 open scoped ComplexOrder Real in
@@ -852,8 +864,10 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
     (∀ hZ : Z ∈ axialFields A L N o, axialStar o ⟨Z, hZ⟩ = ⟨Z, hZ⟩ →
       (∀ᶠ W in 𝓝 Z, W ∈ axialFields A L N o → fieldStar W = W →
         coarseLogC L N W = coarseLogC L N Z →
-          (wilsonActionC (Pi.single · 1) τ Z).re ≤ (wilsonActionC (Pi.single · 1) τ W).re) →
-      ψ (axialConstraint A L N o ⟨Z, hZ⟩) = (⟨Z, hZ⟩, multiplier A L N o τ ⟨Z, hZ⟩)) with hPdef
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re ≤
+              (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 W).re) →
+      ψ (axialConstraint A L N o (coarseLogC L N) ⟨Z, hZ⟩) =
+        (⟨Z, hZ⟩, multiplier A L N o τ ⟨Z, hZ⟩)) with hPdef
   have hP : ∀ᶠ Z in 𝓝 0, P Z := by
     have h3 := hψ.eventually_eq_of_isLocalMin hτstar
     have h3' : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
@@ -861,14 +875,17 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
           axialStar o ⟨Z, hZ⟩ = ⟨Z, hZ⟩ →
           (∀ᶠ W in 𝓝 Z, W ∈ axialFields A L N o → fieldStar W = W →
             coarseLogC L N W = coarseLogC L N Z →
-              (wilsonActionC (Pi.single · 1) τ Z).re ≤ (wilsonActionC (Pi.single · 1) τ W).re) →
-          ψ (axialConstraint A L N o ⟨Z, hZ⟩) = (⟨Z, hZ⟩, multiplier A L N o τ ⟨Z, hZ⟩) := by
+              (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re ≤
+                  (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 W).re) →
+          ψ (axialConstraint A L N o (coarseLogC L N) ⟨Z, hZ⟩) =
+            (⟨Z, hZ⟩, multiplier A L N o τ ⟨Z, hZ⟩) := by
       have h := (eventually_nhds_subtype_iff (axialFields A L N o : Set _) 0
         (fun Z ↦ ∀ hZ : Z ∈ axialFields A L N o, axialStar o ⟨Z, hZ⟩ = ⟨Z, hZ⟩ →
           (∀ᶠ W in 𝓝 Z, W ∈ axialFields A L N o → fieldStar W = W →
             coarseLogC L N W = coarseLogC L N Z →
-              (wilsonActionC (Pi.single · 1) τ Z).re ≤ (wilsonActionC (Pi.single · 1) τ W).re) →
-          ψ (axialConstraint A L N o ⟨Z, hZ⟩) =
+              (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re ≤
+                  (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 W).re) →
+          ψ (axialConstraint A L N o (coarseLogC L N) ⟨Z, hZ⟩) =
             (⟨Z, hZ⟩, multiplier A L N o τ ⟨Z, hZ⟩))).1
         (h3.mono fun Z hZ
           (_ : (Z : LatticeLink (ι → ZMod (L * N)) ι → A) ∈ axialFields A L N o) ↦ hZ)
@@ -899,10 +916,11 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
       simpa using (continuous_norm.tendsto (0 : LatticeLink (ι → ZMod N) ι → A))
     exact h.eventually (gt_mem_nhds (lt_min (half_pos hlam0) Real.pi_pos))
   have hb₅ : ∀ᶠ b in 𝓝 0,
-      (wilsonActionC (Pi.single · 1) τ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re <
+      (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+          ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re <
         c * s ^ 2 / 2 := by
     have hW := (Complex.continuous_re.continuousAt.comp
-      (analyticAt_wilsonActionC (Pi.single · 1) τ
+      (analyticAt_wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
         (0 : LatticeLink (ι → ZMod (L * N)) ι → A)).continuousAt).tendsto
     have hZ : Tendsto (fun b ↦ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) (𝓝 0)
         (𝓝 0) := by
@@ -911,7 +929,8 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
     have h := hW.comp hZ
     simp only [Function.comp_def, wilsonActionC_zero, Complex.zero_re] at h
     exact h.eventually (gt_mem_nhds (by positivity))
-  filter_upwards [hψ.eventually_axialStar hτstar, hψ.2.2.1, hb₃, hb₄, hb₅] with
+  filter_upwards [hψ.eventually_axialStar hτstar analyticAt_coarseLogC_zero
+    eventually_coarseLogC_star, hψ.2.2.1, hb₃, hb₄, hb₅] with
     b hb₁ hb₂ hb₃ hb₄ hb₅ hb
   obtain ⟨hZb, -⟩ := hb₁ hb
   have hZbs : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ b).1 :=
@@ -920,7 +939,7 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
   set Zb := ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) with hZbdef
   set K := axialCompetitors A L N o ε (unitaryField b hb) with hK
   have hSU (Z : LatticeLink (ι → ZMod (L * N)) ι → A) (hZ : fieldStar Z = Z) :
-      S (unitaryField Z hZ) = (wilsonActionC (Pi.single · 1) τ Z).re :=
+      S (unitaryField Z hZ) = (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re :=
     plaquetteAction_unitaryField hτstar Z hZ
   have hplaq (U : LatticeLink (ι → ZMod (L * N)) ι → unitary A) (hU : S U < c * s ^ 2 / 2)
       (p : LatticePlaquette (ι → ZMod (L * N)) ι) :
@@ -981,7 +1000,8 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
       exact congrArg Subtype.val (argSelfAdjoint_expUnitary hbn)
     have hloc : ∀ᶠ W in 𝓝 Z, W ∈ axialFields A L N o → fieldStar W = W →
         coarseLogC L N W = coarseLogC L N Z →
-          (wilsonActionC (Pi.single · 1) τ Z).re ≤ (wilsonActionC (Pi.single · 1) τ W).re := by
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re ≤
+              (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 W).re := by
       have hball : ∀ᶠ W in 𝓝 Z, P W := by
         have h := Metric.isOpen_ball.mem_nhds (show Z ∈ Metric.ball 0 η by simpa using hZn)
         filter_upwards [h] with W hW
@@ -1008,7 +1028,7 @@ theorem IsBackgroundFieldChart.eventually_isMinOn [FiniteDimensional ℂ A]
       rw [← hUZ, hSU, hSU] at h
       exact h
     have hfst := hPZ.2.2 hZax (Subtype.ext hZs) hloc
-    have hb' : axialConstraint A L N o ⟨Z, hZax⟩ = b := hcoarse
+    have hb' : axialConstraint A L N o (coarseLogC L N) ⟨Z, hZax⟩ = b := hcoarse
     rw [hb'] at hfst
     have hZZ : Zb = Z := by rw [hZbdef, hfst]
     rw [← hUZ]

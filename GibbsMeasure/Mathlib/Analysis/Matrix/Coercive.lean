@@ -104,7 +104,7 @@ theorem norm_apply_le_inv_of_mul_eq_one {A B : Matrix ι ι 𝕜} {c : ℝ} (hc 
   have hAu : A *ᵥ u = Pi.single y 1 := by
     funext i
     have := congrFun (congrFun hAB i) y
-    rw [mul_apply, one_apply] at this
+    rw [Matrix.mul_apply, Matrix.one_apply] at this
     simp only [mulVec, dotProduct, hu, Pi.single_apply]
     exact this
   have h := hA u
@@ -160,8 +160,8 @@ theorem posSemidef_submatrix_add_conjTranspose_sub [DecidableEq ι'] {A : Matrix
     (A.submatrix e e + (A.submatrix e e)ᴴ - c • 1).PosSemidef := by
   have heq : (A + Aᴴ - c • 1).submatrix e e = A.submatrix e e + (A.submatrix e e)ᴴ - c • 1 := by
     ext a b
-    simp only [submatrix_apply, sub_apply, add_apply, conjTranspose_apply, smul_apply, one_apply,
-      he.eq_iff]
+    simp only [submatrix_apply, Matrix.sub_apply, Matrix.add_apply, conjTranspose_apply,
+      Matrix.smul_apply, Matrix.one_apply, he.eq_iff]
   rw [← heq]
   exact hA.submatrix e
 

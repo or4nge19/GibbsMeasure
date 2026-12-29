@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.SecondMoment
+public import Mathlib.Analysis.Normed.Group.Tannery
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.PiProd
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
@@ -40,6 +41,12 @@ renormalisation step, in the directions `𝔥 δ_x`, `𝔥 δ_y` of the linearis
   `HessianDecay.summable_couplingIncrement` (the three sums converge absolutely),
   `HessianDecay.abs_pointedKernel_le`, `HessianDecay.abs_hessianKernel_le`
   (`|Π(x, y)| ≤ C K_d S_{m/2} e^{-(m/2) |x - y|₁}`).
+* **Continuity in the family** (research note RS20 §25.3, (23.17)–(23.18)): for families
+  `Q_n → Q` pointwise with a common `HessianDecay` bound, `Q` has the same bound
+  (`HessianDecay.of_tendsto`), the kernels converge (`tendsto_pointedKernel`,
+  `tendsto_hessianKernel`), the weighted kernels converge in `ℓ¹`
+  (`tendsto_tsum_abs_mul_hessianKernel_sub`) and so do the coupling increments
+  (`tendsto_couplingIncrement`); the summand bound is `HessianDecay.abs_hessianKernel_mul_le`.
 * **Linearity in the family**: `pointedKernel_add`, `hessianKernel_add`, `couplingIncrement_add`
   (for decaying families), `pointedKernel_smul`, `hessianKernel_smul`, `couplingIncrement_smul`;
   `HessianDecay.add`, `HessianDecay.smul`, `HessianDecay.mono`.
@@ -402,30 +409,41 @@ theorem abs_hessianKernel_le (h : HessianDecay Q C κ m)
         rw [he]
         ring
 
-/-- **Existence of the coupling increment of a decaying family**: the sum
-`∑_u Π((u, μ), (0, ν)) u_μ u_ν` converges absolutely. -/
-theorem summable_couplingIncrement (h : HessianDecay Q C κ m)
+/-- **The summand of the coupling increment is dominated**:
+`|Π((u, μ), (0, ν)) u_μ u_ν| ≤ C K_d S_{m/2} (64/m²) e^{-(m/4) |u|₁}`. -/
+theorem abs_hessianKernel_mul_le (h : HessianDecay Q C κ m)
     (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) (hm : 0 < m)
-    (μ ν : ι) :
-    Summable fun u : ι → ℤ ↦ hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩ * ((u μ : ℝ) * (u ν : ℝ)) := by
+    (μ ν : ι) (u : ι → ℤ) :
+    |hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩ * ((u μ : ℝ) * (u ν : ℝ))| ≤
+      C * domainCountConst ι * (∑' w : ι → ℤ, exp (-(m / 2) * oneNorm w)) *
+        (64 / m ^ 2 * exp (-(m / 4) * oneNorm u)) := by
   set A : ℝ := C * domainCountConst ι * (∑' w : ι → ℤ, exp (-(m / 2) * oneNorm w)) with hA
   have hA₀ : 0 ≤ A := mul_nonneg (mul_nonneg h.nonneg domainCountConst_nonneg)
     (tsum_nonneg fun _ ↦ (exp_pos _).le)
-  refine Summable.of_norm_bounded (((summable_exp_neg_mul_oneNorm (ι := ι)
-    (m := m / 4) (by linarith)).mul_left (64 / m ^ 2)).mul_left A) fun u ↦ ?_
   have hK := h.abs_hessianKernel_le (M := M) hκ hm ⟨u, μ⟩ ⟨0, ν⟩
   simp only [sub_zero] at hK
   have hu : |(u μ : ℝ) * (u ν : ℝ)| ≤ oneNorm u ^ 2 := by
     rw [abs_mul, sq]
     exact mul_le_mul (abs_le_oneNorm u μ) (abs_le_oneNorm u ν) (abs_nonneg _)
       (oneNorm_nonneg u)
-  rw [Real.norm_eq_abs, abs_mul]
+  rw [abs_mul]
   calc |hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩| * |(u μ : ℝ) * (u ν : ℝ)|
       ≤ A * exp (-(m / 2) * oneNorm u) * oneNorm u ^ 2 :=
         mul_le_mul hK hu (abs_nonneg _) (mul_nonneg hA₀ (exp_pos _).le)
     _ = A * (oneNorm u ^ 2 * exp (-(m / 2) * oneNorm u)) := by ring
     _ ≤ A * (64 / m ^ 2 * exp (-(m / 4) * oneNorm u)) :=
         mul_le_mul_of_nonneg_left (sq_mul_exp_neg_le hm (oneNorm_nonneg u)) hA₀
+
+/-- **Existence of the coupling increment of a decaying family**: the sum
+`∑_u Π((u, μ), (0, ν)) u_μ u_ν` converges absolutely. -/
+theorem summable_couplingIncrement (h : HessianDecay Q C κ m)
+    (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) (hm : 0 < m)
+    (μ ν : ι) :
+    Summable fun u : ι → ℤ ↦ hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩ * ((u μ : ℝ) * (u ν : ℝ)) :=
+  Summable.of_norm_bounded (((summable_exp_neg_mul_oneNorm (ι := ι)
+    (m := m / 4) (by linarith)).mul_left (64 / m ^ 2)).mul_left _) fun u ↦ by
+    rw [Real.norm_eq_abs]
+    exact h.abs_hessianKernel_mul_le hκ hm μ ν u
 
 end HessianDecay
 
@@ -589,5 +607,100 @@ theorem of_cubeDist {M : ℕ} (hM : 0 < M) {Q : LocalHessian ι} {E κ δ m : �
 end HessianDecay
 
 end Spread
+
+/-! ### Continuity in the family -/
+
+section Limit
+
+open Filter Topology
+
+variable [Nonempty ι] {M : ℕ} {α : Type*} {l : Filter α} {Qn : α → LocalHessian ι}
+  {Q : LocalHessian ι} {C κ m : ℝ}
+
+omit [DecidableEq ι] [Nonempty ι] in
+/-- **A pointwise limit of uniformly decaying families decays** with the same constants (research
+note RS20 (23.17)). -/
+theorem HessianDecay.of_tendsto [l.NeBot] (h : ∀ n, HessianDecay (Qn n) C κ m)
+    (hQ : ∀ X z x y, Tendsto (fun n ↦ Qn n X z x y) l (𝓝 (Q X z x y))) :
+    HessianDecay Q C κ m := fun X z x y ↦
+  le_of_tendsto (hQ X z x y).abs (Eventually.of_forall fun n ↦ h n X z x y)
+
+/-- **The pointed kernels converge** along a pointwise convergent, uniformly decaying sequence of
+families. -/
+theorem tendsto_pointedKernel (h : ∀ n, HessianDecay (Qn n) C κ m)
+    (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ)
+    (hQ : ∀ X z x y, Tendsto (fun n ↦ Qn n X z x y) l (𝓝 (Q X z x y)))
+    (x y : LatticeLink (ι → ℤ) ι) (z : ι → ℤ) :
+    Tendsto (fun n ↦ pointedKernel M (Qn n) x y z) l (𝓝 (pointedKernel M Q x y z)) :=
+  tendsto_tsum_of_dominated_convergence
+    (((summable_exp_neg_mul_latticeLinearSize (cubeOf M z) hκ).mul_left C).mul_right
+      (exp (-m * (oneNorm (x.site - z) + oneNorm (y.site - z)))))
+    (fun X ↦ hQ X z x y) (Eventually.of_forall fun n X ↦ by
+      rw [Real.norm_eq_abs]
+      exact h n _ _ _ _)
+
+/-- **The Hessian kernels converge** (research note RS20 §25.3). -/
+theorem tendsto_hessianKernel (h : ∀ n, HessianDecay (Qn n) C κ m)
+    (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) (hm : 0 < m)
+    (hQ : ∀ X z x y, Tendsto (fun n ↦ Qn n X z x y) l (𝓝 (Q X z x y)))
+    (x y : LatticeLink (ι → ℤ) ι) :
+    Tendsto (fun n ↦ hessianKernel M (Qn n) x y) l (𝓝 (hessianKernel M Q x y)) := by
+  have hs : Summable fun z : ι → ℤ ↦ exp (-(m / 2) * oneNorm (x.site - z)) :=
+    (Equiv.subLeft x.site).summable_iff.2 (summable_exp_neg_mul_oneNorm (by linarith))
+  exact tendsto_tsum_of_dominated_convergence
+    ((hs.mul_left (exp (-(m / 2) * oneNorm (x.site - y.site)))).mul_left
+      (C * domainCountConst ι))
+    (fun z ↦ tendsto_pointedKernel h hκ hQ x y z) (Eventually.of_forall fun n z ↦ by
+      rw [Real.norm_eq_abs]
+      exact (h n).abs_pointedKernel_le' hκ hm.le x y z)
+
+/-- **The weighted kernels converge in `ℓ¹`** (research note RS20 (23.18)):
+`∑_u |u_μ u_ν| |Π_n((u, μ), (0, ν)) - Π((u, μ), (0, ν))| → 0`. -/
+theorem tendsto_tsum_abs_mul_hessianKernel_sub (h : ∀ n, HessianDecay (Qn n) C κ m)
+    (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) (hm : 0 < m)
+    (hQ : ∀ X z x y, Tendsto (fun n ↦ Qn n X z x y) l (𝓝 (Q X z x y))) (μ ν : ι) :
+    Tendsto (fun n ↦ ∑' u : ι → ℤ, |(u μ : ℝ) * (u ν : ℝ)| *
+      |hessianKernel M (Qn n) ⟨u, μ⟩ ⟨0, ν⟩ - hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩|) l (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hQd : HessianDecay Q C κ m := HessianDecay.of_tendsto h hQ
+  set A : ℝ := C * domainCountConst ι * (∑' w : ι → ℤ, exp (-(m / 2) * oneNorm w))
+  have hsum := ((summable_exp_neg_mul_oneNorm (ι := ι) (m := m / 4) (by linarith)).mul_left
+    (64 / m ^ 2)).mul_left (2 * A)
+  have key := tendsto_tsum_of_dominated_convergence (𝓕 := l) (g := fun _ : ι → ℤ ↦ (0 : ℝ))
+    (f := fun n u ↦ |(u μ : ℝ) * (u ν : ℝ)| *
+      |hessianKernel M (Qn n) ⟨u, μ⟩ ⟨0, ν⟩ - hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩|) hsum
+    (fun u ↦ by
+      have := ((tendsto_hessianKernel (M := M) h hκ hm hQ ⟨u, μ⟩ ⟨0, ν⟩).sub_const
+        (hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩)).abs.const_mul |(u μ : ℝ) * (u ν : ℝ)|
+      simpa using this)
+    (Eventually.of_forall fun n u ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      have h₁ := (h n).abs_hessianKernel_mul_le (M := M) hκ hm μ ν u
+      have h₂ := hQd.abs_hessianKernel_mul_le (M := M) hκ hm μ ν u
+      rw [abs_mul] at h₁ h₂
+      calc |(u μ : ℝ) * (u ν : ℝ)| *
+            |hessianKernel M (Qn n) ⟨u, μ⟩ ⟨0, ν⟩ - hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩|
+          ≤ |(u μ : ℝ) * (u ν : ℝ)| * (|hessianKernel M (Qn n) ⟨u, μ⟩ ⟨0, ν⟩| +
+              |hessianKernel M Q ⟨u, μ⟩ ⟨0, ν⟩|) :=
+            mul_le_mul_of_nonneg_left (abs_sub _ _) (abs_nonneg _)
+        _ ≤ 2 * A * (64 / m ^ 2 * exp (-(m / 4) * oneNorm u)) := by linarith)
+  simpa using key
+
+/-- **The coupling increments converge** along a pointwise convergent, uniformly decaying
+sequence of families (research note RS20 §25.3, from (23.17)). -/
+theorem tendsto_couplingIncrement (h : ∀ n, HessianDecay (Qn n) C κ m)
+    (hκ : 3 ^ Fintype.card ι * (2 * log (2 * Fintype.card ι) + 1) ≤ κ) (hm : 0 < m)
+    (hQ : ∀ X z x y, Tendsto (fun n ↦ Qn n X z x y) l (𝓝 (Q X z x y))) (μ ν : ι) :
+    Tendsto (fun n ↦ couplingIncrement M (Qn n) μ ν) l (𝓝 (couplingIncrement M Q μ ν)) :=
+  tendsto_tsum_of_dominated_convergence
+    ((((summable_exp_neg_mul_oneNorm (ι := ι) (m := m / 4) (by linarith)).mul_left
+      (64 / m ^ 2)).mul_left _))
+    (fun u ↦ (tendsto_hessianKernel h hκ hm hQ ⟨u, μ⟩ ⟨0, ν⟩).mul_const _)
+    (Eventually.of_forall fun n u ↦ by
+      rw [Real.norm_eq_abs]
+      exact (h n).abs_hessianKernel_mul_le hκ hm μ ν u)
+
+end Limit
 
 end LatticeGauge

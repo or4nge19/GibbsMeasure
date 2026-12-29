@@ -443,7 +443,7 @@ theorem localEven_mono : Monotone (localEven b₂ w wW blk) := fun _ _ h _ hx =>
 /-- **The local even subalgebras are closed.** -/
 theorem isClosed_localEven [Fact (∀ q, 0 < Sum.elim (fun _ ↦ wW) w (ofLex q : (κ ×ₗ Fin 2) ⊕ J))]
     (Y : Finset B) : IsClosed (SetLike.coe (localEven b₂ w wW blk Y)) :=
-  (localEven b₂ w wW blk Y).toSubmodule.closed_of_finiteDimensional
+  (localEven b₂ w wW blk Y).toSubmodule.isClosed_of_finiteDimensional
 
 omit [Fintype J] [LinearOrder J] in
 theorem gaussianIntegral_one : gaussianIntegral b₂ w wW ν 1 = 1 :=

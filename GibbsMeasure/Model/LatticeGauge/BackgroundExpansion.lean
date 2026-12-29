@@ -5,6 +5,9 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Covariant
+public import GibbsMeasure.Mathlib.Analysis.Normed.Group.List
+
 public import GibbsMeasure.Model.LatticeGauge.BackgroundHessian
 public import GibbsMeasure.Model.LatticeGauge.RegularClass
 
@@ -123,13 +126,6 @@ theorem expProdDeriv₂_map_I_smul (H : List A) :
     simp only [List.map_cons, List.expProdDeriv₂, ih, hs, smul_mul_smul_comm, I_mul_I, neg_smul,
       one_smul, neg_add]
 
-theorem norm_list_sum_le (H : List A) : ‖H.sum‖ ≤ (H.map (‖·‖)).sum := by
-  induction H with
-  | nil => simp
-  | cons h H ih =>
-    simp only [List.sum_cons, List.map_cons]
-    exact (norm_add_le _ _).trans (add_le_add le_rfl ih)
-
 /-- `‖exp x₁ ⋯ exp xₘ - 1‖ ≤ e^{σ} - 1`, `σ = ∑ ‖xᵢ‖`. -/
 theorem norm_prod_exp_sub_one_le (X : List A) :
     ‖(X.map NormedSpace.exp).prod - 1‖ ≤ Real.exp (X.map (‖·‖)).sum - 1 := by
@@ -137,7 +133,8 @@ theorem norm_prod_exp_sub_one_le (X : List A) :
         ‖((X.map NormedSpace.exp).prod - 1 - X.sum) + X.sum‖ := by rw [sub_add_cancel]
     _ ≤ ‖(X.map NormedSpace.exp).prod - 1 - X.sum‖ + ‖X.sum‖ := norm_add_le _ _
     _ ≤ (Real.exp (X.map (‖·‖)).sum - 1 - (X.map (‖·‖)).sum) + (X.map (‖·‖)).sum :=
-        add_le_add (NormedSpace.norm_prod_exp_sub_one_sub_sum_le X) (norm_list_sum_le X)
+        add_le_add (NormedSpace.norm_prod_exp_sub_one_sub_sum_le X)
+          (List.norm_sum_le_sum_map_norm X)
     _ = Real.exp (X.map (‖·‖)).sum - 1 := by ring
 
 /-- **The imaginary part of a twisted transport** (T. Bałaban, CMP 99 (1985), 75, (1.47)–(1.49)):
@@ -437,7 +434,7 @@ theorem smul_covariantGrad {ξ : ℝ} (hξ : ξ ≠ 0) (U : LatticeLink X ι →
     (Y : LatticeLink X ι → A) (ν : ι) (l : LatticeLink X ι) :
     ξ • covariantGrad e ξ U Y ν l =
       unitaryConj (U ⟨l.site, ν⟩) (Y ⟨l.site + e ν, l.dir⟩) - Y l := by
-  rw [covariantGrad, smul_smul, mul_inv_cancel₀ hξ, one_smul, unitaryConj_apply]
+  rw [covariantGrad_apply, smul_smul, mul_inv_cancel₀ hξ, one_smul, unitaryConj_apply]
 
 theorem isSelfAdjoint_smul_covariantGrad {ξ : ℝ} (hξ : ξ ≠ 0) (U : LatticeLink X ι → unitary A)
     (Y : LatticeLink X ι → selfAdjoint A) (ν : ι) (l : LatticeLink X ι) :
@@ -791,8 +788,8 @@ theorem norm_current_twistField_sub_sub_le (proj : A →L[ℂ] A) {ξ : ℝ} (h�
         ((ℑ ((pathHolonomy e (twistField W Y) l.site (stapleWord l.dir ν b) : unitary A) : A) :
           A) - ℑ ((pathHolonomy e W l.site (stapleWord l.dir ν b) : unitary A) : A) -
           pathHolonomyDeriv W e Y l.site (stapleWord l.dir ν b))) := by
-    simp only [current, covariantCurlCurl, ContinuousLinearMap.map_smul_of_tower, map_sum, map_sub,
-      Finset.sum_sub_distrib, smul_sub]
+    simp only [current_unitary, covariantCurlCurl, ContinuousLinearMap.map_smul_of_tower, map_sum,
+      map_sub, Finset.sum_sub_distrib, smul_sub]
   rw [key, norm_smul, norm_inv, Real.norm_eq_abs]
   gcongr
   refine (norm_sum_le _ _).trans ?_
@@ -862,14 +859,36 @@ theorem scaled_basicEstimate_le {α₀ α₂ q : ℝ} (hα₂ : 0 ≤ α₂) (h�
   have t₄ : 0 ≤ α₂ ^ 3 * q ^ 3 := by positivity
   nlinarith
 
+omit [Fintype ι] in
+/-- **The first three corners of a plaquette meeting `Ω`** lie in every set `Ξ` containing the
+end points and the staple sites `x ± e ν`, `x + e μ - e ν` of the links `⟨x, μ⟩` meeting `Ω`: a
+corner of the plaquette in `Ω` is an end point of one of its links. -/
+theorem LatticePlaquette.Meets.mem_of_staples {Ω Ξ : Set X}
+    (hΞ : ∀ l : LatticeLink X ι, l.Meets e Ω → ∀ ν, l.site ∈ Ξ ∧ l.site + e l.dir ∈ Ξ ∧
+      l.site + e ν ∈ Ξ ∧ l.site - e ν ∈ Ξ ∧ l.site + e l.dir - e ν ∈ Ξ)
+    {p : LatticePlaquette X ι} (hp : p.Meets e Ω) :
+    p.site ∈ Ξ ∧ p.site + e p.dir1 ∈ Ξ ∧ p.site + e p.dir2 ∈ Ξ := by
+  rcases hp with h | h | h | h
+  · obtain ⟨h₁, h₂, h₃, -, -⟩ := hΞ ⟨p.site, p.dir1⟩ (Or.inl h) p.dir2
+    exact ⟨h₁, h₂, h₃⟩
+  · obtain ⟨h₁, h₂, h₃, -, -⟩ := hΞ ⟨p.site, p.dir1⟩ (Or.inr h) p.dir2
+    exact ⟨h₁, h₂, h₃⟩
+  · obtain ⟨h₁, h₂, h₃, -, -⟩ := hΞ ⟨p.site, p.dir2⟩ (Or.inr h) p.dir1
+    exact ⟨h₁, h₃, h₂⟩
+  · obtain ⟨h₁, -, -, h₄, h₅⟩ := hΞ ⟨p.site + e p.dir1, p.dir2⟩ (Or.inr h) p.dir1
+    have s₁ : p.site + e p.dir1 - e p.dir1 = p.site := by abel
+    have s₂ : p.site + e p.dir1 + e p.dir2 - e p.dir1 = p.site + e p.dir2 := by abel
+    exact ⟨s₁ ▸ h₄, h₁, s₂ ▸ h₅⟩
+
 /-- **Proposition 7 of CMP 99 (1985), 75 (§G), the regularity half of (1.144)**: a background in
-the class `𝔘_k({Ω_j}, α₀)` twisted by a field `Y = η A` regular at the scales of the domains,
-(1.140), is in `𝔘_k({Ω_j}, α₀ + 3 α₂)`. Here the bounds on `W` and `Y` are taken on sets `Ξ_j`
-containing the staple sites of the links meeting `Ω_j` (`hΞ`): on `Ξ_j`, `‖Y‖ ≤ α₂ L^{-j}`
-(`L^j η |A| ≤ α₂`), `|η| ‖∇_W^η Y‖ ≤ α₂ L^{-2j}` (`(L^j η)² |∇ A| ≤ α₂`) and the plaquettes of `W`
-within `α₀ L^{-2j}` of `1`, and on the links meeting `Ω_j` the covariant curl-curl
-`‖π ξ⁻³ ∑ h(Y)‖ ≤ α₂ (L^j η)⁻³` (`(L^j η)³ |D⋆ D A| ≤ α₂`). The smallness conditions are
-`α₀ ≤ 1/2`, `4 α₀ + 12 α₂ ≤ 1` and `‖π‖ d (29 α₂² + 54 α₂ + 16 α₀) ≤ 1`.
+the class `𝔘_k({Ω_j}, α₀)` on a region `R ⊆ Ω_0` twisted by a field `Y = η A` regular at the
+scales of the domains, (1.140), is in `𝔘_k({Ω_j}, α₀ + 3 α₂)` on `R` (read in CMP 99's form "for
+every `j ≤ k`", `mem_domainRegularSet_iff`). Here the bounds on `W` and `Y` are taken on sets
+`Ξ_j` containing the staple sites of the links meeting `Ω_j` (`hΞ`): on `Ξ_j`,
+`‖Y‖ ≤ α₂ L^{-j}` (`L^j η |A| ≤ α₂`), `|η| ‖∇_W^η Y‖ ≤ α₂ L^{-2j}` (`(L^j η)² |∇ A| ≤ α₂`) and
+the plaquettes of `W` within `α₀ L^{-2j}` of `1`, and on the links meeting `Ω_j` the covariant
+curl-curl `‖π ξ⁻³ ∑ h(Y)‖ ≤ α₂ (L^j η)⁻³` (`(L^j η)³ |D⋆ D A| ≤ α₂`). The smallness conditions
+are `α₀ ≤ 1/2`, `4 α₀ + 12 α₂ ≤ 1` and `‖π‖ d (29 α₂² + 54 α₂ + 16 α₀) ≤ 1`.
 
 Proof: the plaquettes by (1.141) at the background (`norm_plaquetteHolonomy_twistField_sub_one_le`,
 `norm_pathHolonomyDeriv_squareWord_le`), `α₀ + 2 α₂ + 4 α₀ α₂ + 12 α₂²`; the current by the basic
@@ -877,35 +896,48 @@ estimate (1.54) (`norm_current_twistField_sub_sub_le`), `α₀ + 2 α₂`; Bała
 `α₀ + 2 α₂ + 8 α₂²` and `α₀ + α₂ + 36 d α₂² + 50 d α₂³ + 10 d α₀ α₂`, (1.141)–(1.142). The
 paper reads (1.139)–(1.140) on `Ω_j` itself; the staples of a link at the boundary of `Ω_j` reach
 outside it, which is why the bounds are asked on `Ξ_j`. -/
-theorem twistField_mem_domainRegularSet (proj : A →L[ℂ] A) {η : ℝ} (hη : 0 < η) {L k : ℕ}
-    (hL : 1 ≤ L) {Ω Ξ : ℕ → Set X}
-    (hΞ : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) → ∀ ν, l.site ∈ Ξ j ∧
+theorem twistField_mem_domainRegularSet [DecidableEq X] (proj : A →L[ℂ] A) {η : ℝ} (hη : 0 < η)
+    {L k : ℕ} (hL : 1 ≤ L) {Ω : ℕ → Finset X} {R : Set X} (hR : R ⊆ (Ω 0 : Set X))
+    {Ξ : ℕ → Set X}
+    (hΞ : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j : Set X) → ∀ ν, l.site ∈ Ξ j ∧
       l.site + e l.dir ∈ Ξ j ∧ l.site + e ν ∈ Ξ j ∧ l.site - e ν ∈ Ξ j ∧
       l.site + e l.dir - e ν ∈ Ξ j)
     {W : LatticeLink X ι → unitary A} {Y : LatticeLink X ι → selfAdjoint A} {α₀ α₂ : ℝ}
-    (hW : W ∈ domainRegularSet e proj η L k Ω α₀)
+    (hW : W ∈ domainRegularSet e (current e proj 1) L (fun _ ↦ α₀) (fun _ ↦ α₀) Ω k R)
     (hWΞ : ∀ j ≤ k, ∀ p : LatticePlaquette X ι, p.site ∈ Ξ j →
       ‖((plaquetteHolonomy e W p : unitary A) : A) - 1‖ ≤ α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2)
     (hY : ∀ j ≤ k, ∀ l' : LatticeLink X ι, l'.site ∈ Ξ j →
       ‖(Y l' : A)‖ ≤ α₂ * ((L : ℝ) ^ j)⁻¹)
     (hg : ∀ j ≤ k, ∀ (ν : ι) (l' : LatticeLink X ι), l'.site ∈ Ξ j →
       |η| * ‖covariantGrad e η W (fun l ↦ (Y l : A)) ν l'‖ ≤ α₂ * ((L : ℝ) ^ j)⁻¹ ^ 2)
-    (hc : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) →
+    (hc : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j : Set X) →
       ‖proj (covariantCurlCurl e η W Y l)‖ ≤ α₂ * ((L : ℝ) ^ j * η)⁻¹ ^ 3)
     (hα₀ : 0 ≤ α₀) (hα₀' : α₀ ≤ 1 / 2) (hα₂ : 0 < α₂) (h₁ : 4 * α₀ + 12 * α₂ ≤ 1)
     (h₂ : ‖proj‖ * Fintype.card ι * (29 * α₂ ^ 2 + 54 * α₂ + 16 * α₀) ≤ 1) :
-    twistField W Y ∈ domainRegularSet e proj η L k Ω (α₀ + 3 * α₂) := by
-  intro j hj
+    twistField W Y ∈ domainRegularSet e
+        (current e proj 1) L (fun _ ↦ α₀ + 3 * α₂) (fun _ ↦ α₀ + 3 * α₂) Ω k
+      R := by
+  have hL0 : 0 < L := hL
+  have hW' := (mem_domainRegularSet_iff
+    ((antitone_const_mul_levelSpacing_pow hL hα₀ 2).antitoneOn _)
+    ((antitone_const_mul_levelSpacing_pow hL hα₀ 3).antitoneOn _) W).1 hW
+  refine mem_domainRegularSet_of_forall fun j hj ↦ ?_
   set q : ℝ := ((L : ℝ) ^ j)⁻¹ with hq
   have hL1 : (1 : ℝ) ≤ (L : ℝ) ^ j := one_le_pow₀ (by exact_mod_cast hL)
   have hq0 : 0 < q := inv_pos.2 (lt_of_lt_of_le one_pos hL1)
   have hq1 : q ≤ 1 := inv_le_one_of_one_le₀ hL1
   have hr : 4 * (α₂ * q) ≤ 1 := by nlinarith
-  refine ⟨fun p hp ↦ ?_, fun l hl ↦ ?_⟩
+  refine ⟨fun p hpR hpj ↦ ?_, fun l hlR hlj ↦ ?_⟩
   · -- the plaquettes: (1.141) at the background
-    obtain ⟨hx, hx₁, hx₂, -, -⟩ := hΞ j hj _ hp.1 p.dir2
+    have hp : p.Meets e (Ω j : Set X) := by
+      rcases hpj with rfl | hpj
+      · exact hpR.mono hR
+      · exact hpj
+    change _ < (α₀ + 3 * α₂) * q ^ 2
+    obtain ⟨hx, hx₁, hx₂⟩ := LatticePlaquette.Meets.mem_of_staples e (hΞ j hj) hp
     have h₀ := norm_plaquetteHolonomy_twistField_sub_one_le e W Y p
-    have hW₀ := (hW j hj).1 p hp
+    have hW₀ : ‖((plaquetteHolonomy e W p : unitary A) : A) - 1‖ < α₀ * q ^ 2 :=
+      (hW' j hj).1 p hpR (Or.inr hp)
     have hcurl := norm_pathHolonomyDeriv_squareWord_le e hη.ne' W Y p hx hx₂ (hY j hj)
       (hg j hj) (hWΞ j hj p hx)
     have hs : ((pathLinks e p.site (squareWord p)).map fun l ↦ ‖(Y l : A)‖).sum ≤
@@ -914,7 +946,7 @@ theorem twistField_mem_domainRegularSet (proj : A →L[ℂ] A) {η : ℝ} (hη :
       have s₂ : p.site + e p.dir2 - e p.dir2 = p.site := by abel
       simp only [squareWord, pathLinks_cons, pathLinks_nil, stepLink, stepTarget, ↓reduceIte,
         Bool.false_eq_true, s₁, s₂, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-      linarith [hY j hj _ hx, hY j hj ⟨p.site + e p.dir1, p.dir2⟩ hx₁,
+      linarith [hY j hj ⟨p.site, p.dir1⟩ hx, hY j hj ⟨p.site + e p.dir1, p.dir2⟩ hx₁,
         hY j hj ⟨p.site + e p.dir2, p.dir1⟩ hx₂, hY j hj ⟨p.site, p.dir2⟩ hx]
     have hs0 : 0 ≤ ((pathLinks e p.site (squareWord p)).map fun l ↦ ‖(Y l : A)‖).sum :=
       List.sum_nonneg (by simp)
@@ -932,6 +964,11 @@ theorem twistField_mem_domainRegularSet (proj : A →L[ℂ] A) {η : ℝ} (hη :
         3 / 4 * (4 * (α₂ * q)) ^ 2 ≤ (α₀ + 3 * α₂) * q ^ 2 := by nlinarith
     linarith
   · -- the current: the basic estimate (1.54)
+    have hl : l.Meets e (Ω j : Set X) := by
+      rcases hlj with rfl | hlj
+      · exact hlR.mono hR
+      · exact hlj
+    refine (norm_current_levelSpacing_lt_iff hL0 e proj hη _ j _ l).2 ?_
     have hS : ∀ ν b, ‖((pathHolonomy e W l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤
         α₀ * q ^ 2 := fun ν b ↦
       norm_pathHolonomy_stapleWord_sub_one_le e W l.site l.dir ν (by positivity)
@@ -940,7 +977,8 @@ theorem twistField_mem_domainRegularSet (proj : A →L[ℂ] A) {η : ℝ} (hη :
           rcases hp with hp | hp <;> rw [hp] <;> assumption)) b
     have hb := norm_current_twistField_sub_sub_le e proj hη.ne' W Y l (Ξ := Ξ j)
       (hΞ j hj l hl) hr (hY j hj) (hg j hj) hS
-    have hJ := (hW j hj).2 l hl
+    have hJ := (norm_current_levelSpacing_lt_iff hL0 e proj hη α₀ j W l).1
+      ((hW' j hj).2 l hlR (Or.inr hl))
     have hcc := hc j hj l hl
     have hK := scaled_basicEstimate_le hα₂.le hα₀ hα₀' hq0.le hq1
     have hη3 : |η ^ 3|⁻¹ = (η⁻¹) ^ 3 := by
@@ -988,7 +1026,15 @@ difference `(D⋆_ν G)(x) = η⁻¹ (R(U(x, x - e ν)) G(x - e ν) - G(x))`,
 `U(x, x - e ν) = U(x - e ν, ν)⁻¹`. -/
 noncomputable def plaquetteDivergence (η : ℝ) (U : LatticeLink X ι → unitary A)
     (l : LatticeLink X ι) : A :=
-  η⁻¹ • ∑ ν, if ν < l.dir then
+  η⁻¹ • CubicalCochain.covariantCodiff e
+    (fun c ↦ (Unitary.conjStarAlgAut ℂ A
+      (U (LatticeLink.equivCubicalCell.symm c))).toAlgEquiv.toLinearEquiv) 1
+    (fun c ↦ ((plaquetteHolonomy e U (LatticePlaquette.equivCubicalCell.symm c) : unitary A) : A))
+    l.equivCubicalCell
+
+theorem plaquetteDivergence_apply (η : ℝ) (U : LatticeLink X ι → unitary A)
+    (l : LatticeLink X ι) :
+    plaquetteDivergence e η U l = η⁻¹ • ∑ ν, if ν < l.dir then
       (((U ⟨l.site - e ν, ν⟩)⁻¹ * squareHolonomy e U (l.site - e ν) ν l.dir *
         U ⟨l.site - e ν, ν⟩ : unitary A) : A) -
         ((squareHolonomy e U l.site ν l.dir : unitary A) : A)
@@ -996,7 +1042,19 @@ noncomputable def plaquetteDivergence (η : ℝ) (U : LatticeLink X ι → unita
       -((((U ⟨l.site - e ν, ν⟩)⁻¹ * squareHolonomy e U (l.site - e ν) l.dir ν *
         U ⟨l.site - e ν, ν⟩ : unitary A) : A) -
         ((squareHolonomy e U l.site l.dir ν : unitary A) : A))
-    else 0
+    else 0 := by
+  change η⁻¹ • CubicalCochain.covariantCodiff e _ 1 _ l.equivCubicalCell = _
+  congr 1
+  rw [LatticeLink.equivCubicalCell_apply, CubicalCochain.covariantCodiff_one_apply]
+  simp only [LatticePlaquette.equivCubicalCell_symm_plaquetteEquiv,
+    LatticeLink.equivCubicalCell_symm_linkEquiv, inv_conjStarAlgAut_smul, plaquetteHolonomy]
+  refine Finset.sum_congr rfl fun ν _ ↦ ?_
+  rcases lt_trichotomy ν l.dir with h | rfl | h
+  · simp [h, unitaryConj_apply, ← Unitary.star_eq_inv,
+      Submonoid.coe_mul, Unitary.coe_star]
+  · simp
+  · simp [h, h.not_gt, unitaryConj_apply, ← Unitary.star_eq_inv,
+      Submonoid.coe_mul, Unitary.coe_star]
 
 /-- **`D⋆ ∂U` through the staples**:
 `η D⋆ ∂U(⟨x, μ⟩) = ∑_{ν<μ} (S₋ - S₊⁻¹) + ∑_{ν>μ} (S₊ - S₋⁻¹)`, `S_±` the transports of `U`
@@ -1010,7 +1068,7 @@ theorem smul_plaquetteDivergence {η : ℝ} (hη : η ≠ 0) (U : LatticeLink X 
       ((pathHolonomy e U l.site (stapleWord l.dir ν true) : unitary A) : A) -
         (((pathHolonomy e U l.site (stapleWord l.dir ν false))⁻¹ : unitary A) : A)
     else 0 := by
-  rw [plaquetteDivergence, smul_smul, mul_inv_cancel₀ hη, one_smul]
+  rw [plaquetteDivergence_apply, smul_smul, mul_inv_cancel₀ hη, one_smul]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
   obtain ⟨ht, hf⟩ := pathHolonomy_stapleWord e U l.site l.dir ν
   have hsq : squareHolonomy e U l.site ν l.dir = (squareHolonomy e U l.site l.dir ν)⁻¹ := by
@@ -1027,9 +1085,9 @@ theorem smul_plaquetteDivergence {η : ℝ} (hη : η ≠ 0) (U : LatticeLink X 
   · rfl
 
 omit [Fintype ι] [LinearOrder ι] in
-/-- The staples of a link along its own direction are trivial. -/
-theorem pathHolonomy_stapleWord_self (U : LatticeLink X ι → unitary A) (x : X) (μ : ι)
-    (b : Bool) : pathHolonomy e U x (stapleWord μ μ b) = 1 := by
+/-- The staples of a link along its own direction are trivial, for a field in any group. -/
+theorem pathHolonomy_stapleWord_self {G : Type*} [Group G] (U : LatticeLink X ι → G) (x : X)
+    (μ : ι) (b : Bool) : pathHolonomy e U x (stapleWord μ μ b) = 1 := by
   obtain ⟨ht, hf⟩ := pathHolonomy_stapleWord e U x μ μ
   have h1 (y : X) : squareHolonomy e U y μ μ = 1 := by simp [squareHolonomy]
   cases b
@@ -1052,7 +1110,7 @@ theorem norm_smul_plaquetteDivergence_sub_le {η : ℝ} (hη : η ≠ 0)
   set T := η • plaquetteDivergence e η U l
   have hJ : η ^ 3 • current e (ContinuousLinearMap.id ℂ A) η U l =
       ∑ ν, ∑ b : Bool, (ℑ ((S ν b : unitary A) : A) : A) := by
-    rw [current, smul_smul, mul_inv_cancel₀ (pow_ne_zero 3 hη), one_smul]
+    rw [current_unitary, smul_smul, mul_inv_cancel₀ (pow_ne_zero 3 hη), one_smul]
     rfl
   -- the imaginary part
   have hinv (u : unitary A) : ((u⁻¹ : unitary A) : A) = star (u : A) := by
@@ -1123,31 +1181,44 @@ theorem norm_plaquetteDivergence_sub_le {η : ℝ} (hη : 0 < η)
   exact h
 
 /-- **The class with `D⋆ ∂U` is in the class with the current** (CMP 99 (1985), 75, (1.9)):
-under (1.9) for `α₀`, the current is below `α₀ (1 + d α₀) (L^j η)⁻³`. -/
-theorem mem_domainRegularSet_of_plaquetteDivergence {η : ℝ} (hη : 0 < η) {L k : ℕ} (hL : 1 ≤ L)
-    {Ω : ℕ → Set X} {α₀ : ℝ} (hα₀ : 0 ≤ α₀) {U : LatticeLink X ι → unitary A}
-    (hp : ∀ j ≤ k, ∀ p : LatticePlaquette X ι, p.IsOn e (Ω j) →
+under (1.9) for `α₀` on the plaquettes and links of a region `R ⊆ Ω_0` meeting `Ω_j`, the current
+is below `α₀ (1 + d α₀) (L^j η)⁻³`, i.e. at the spacing `L^{-j}` below `α₀ (1 + d α₀)`
+(`norm_current_levelSpacing_lt_iff`). -/
+theorem mem_domainRegularSet_of_plaquetteDivergence [DecidableEq X] {η : ℝ} (hη : 0 < η)
+    {L k : ℕ} (hL : 1 ≤ L) {Ω : ℕ → Finset X} {R : Set X} (hR : R ⊆ (Ω 0 : Set X)) {α₀ : ℝ}
+    (hα₀ : 0 ≤ α₀) {U : LatticeLink X ι → unitary A}
+    (hp : ∀ j ≤ k, ∀ p : LatticePlaquette X ι, p.Meets e (Ω j : Set X) →
       ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2)
-    (hD : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) →
+    (hD : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j : Set X) →
       ‖plaquetteDivergence e η U l‖ < α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2 * ((L : ℝ) ^ j * η)⁻¹)
-    (hS : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) → ∀ ν b,
+    (hS : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j : Set X) → ∀ ν b,
       ‖((pathHolonomy e U l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤
         α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2) :
-    U ∈ domainRegularSet e (ContinuousLinearMap.id ℂ A) η L k Ω
-      (α₀ * (1 + Fintype.card ι * α₀)) := by
-  intro j hj
+    U ∈ domainRegularSet e
+        (current e (ContinuousLinearMap.id ℂ A) 1) L (fun _ ↦ α₀ * (1 + Fintype.card ι * α₀))
+      (fun _ ↦ α₀ * (1 + Fintype.card ι * α₀)) Ω k R := by
+  have hL0 : 0 < L := hL
+  refine mem_domainRegularSet_of_forall fun j hj ↦ ?_
   set q : ℝ := ((L : ℝ) ^ j)⁻¹ with hq
   have hL1 : (1 : ℝ) ≤ (L : ℝ) ^ j := one_le_pow₀ (by exact_mod_cast hL)
   have hq0 : 0 < q := inv_pos.2 (lt_of_lt_of_le one_pos hL1)
   have hq1 : q ≤ 1 := inv_le_one_of_one_le₀ hL1
   have hd : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hdα : 0 ≤ (Fintype.card ι : ℝ) * α₀ := mul_nonneg hd hα₀
-  refine ⟨fun p hpj ↦ (hp j hj p hpj).trans_le ?_, fun l hl ↦ ?_⟩
+  refine ⟨fun p hpR hpj ↦ (hp j hj p ?_).trans_le ?_, fun l hlR hlj ↦ ?_⟩
+  · rcases hpj with rfl | hpj
+    · exact hpR.mono hR
+    · exact hpj
   · have : α₀ * q ^ 2 ≤ α₀ * (1 + Fintype.card ι * α₀) * q ^ 2 := by
       have h1 : α₀ ≤ α₀ * (1 + Fintype.card ι * α₀) := by nlinarith
       exact mul_le_mul_of_nonneg_right h1 (sq_nonneg q)
     exact this
-  · have hb := norm_plaquetteDivergence_sub_le e hη U l (hS j hj l hl)
+  · have hl : l.Meets e (Ω j : Set X) := by
+      rcases hlj with rfl | hlj
+      · exact hlR.mono hR
+      · exact hlj
+    refine (norm_current_levelSpacing_lt_iff hL0 e _ hη _ j U l).2 ?_
+    have hb := norm_plaquetteDivergence_sub_le e hη U l (hS j hj l hl)
     have hDl := hD j hj l hl
     rw [show ((L : ℝ) ^ j * η)⁻¹ = q * η⁻¹ by rw [mul_inv]] at hDl ⊢
     set J := current e (ContinuousLinearMap.id ℂ A) η U l
@@ -1181,14 +1252,18 @@ theorem mem_domainRegularSet_of_plaquetteDivergence {η : ℝ} (hη : 0 < η) {L
     nlinarith
 
 /-- **The class with the current is in the class with `D⋆ ∂U`** (CMP 99 (1985), 75, (1.9)): in
-`𝔘_k({Ω_j}, α₀)` with the current, `‖D⋆ ∂U‖ < α₀ (1 + d α₀) L^{-2j} (L^j η)⁻¹`. -/
-theorem norm_plaquetteDivergence_lt_of_mem_domainRegularSet {η : ℝ} (hη : 0 < η) {L k : ℕ}
-    (hL : 1 ≤ L) {Ω : ℕ → Set X} {α₀ : ℝ} {U : LatticeLink X ι → unitary A}
-    (hU : U ∈ domainRegularSet e (ContinuousLinearMap.id ℂ A) η L k Ω α₀)
-    (hS : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j) → ∀ ν b,
+`𝔘_k({Ω_j}, α₀)` with the current on a region `R`, `‖D⋆ ∂U‖ < α₀ (1 + d α₀) L^{-2j} (L^j η)⁻¹` on
+the links meeting `R` and `Ω_j` (the link's layer is at least `j`). -/
+theorem norm_plaquetteDivergence_lt_of_mem_domainRegularSet [DecidableEq X] {η : ℝ}
+    (hη : 0 < η) {L k : ℕ} (hL : 1 ≤ L) {Ω : ℕ → Finset X} {R : Set X} {α₀ : ℝ}
+    {U : LatticeLink X ι → unitary A}
+    (hU : U ∈ domainRegularSet e
+        (current e (ContinuousLinearMap.id ℂ A) 1) L (fun _ ↦ α₀) (fun _ ↦ α₀) Ω k R)
+    (hS : ∀ j ≤ k, ∀ l : LatticeLink X ι, l.Meets e (Ω j : Set X) → ∀ ν b,
       ‖((pathHolonomy e U l.site (stapleWord l.dir ν b) : unitary A) : A) - 1‖ ≤
         α₀ * ((L : ℝ) ^ j)⁻¹ ^ 2)
-    {j : ℕ} (hj : j ≤ k) {l : LatticeLink X ι} (hl : l.Meets e (Ω j)) :
+    {j : ℕ} (hj : j ≤ k) {l : LatticeLink X ι} (hlR : l.Meets e R)
+    (hl : l.Meets e (Ω j : Set X)) :
     ‖plaquetteDivergence e η U l‖ <
       α₀ * (1 + Fintype.card ι * α₀) * ((L : ℝ) ^ j)⁻¹ ^ 2 * ((L : ℝ) ^ j * η)⁻¹ := by
   set q : ℝ := ((L : ℝ) ^ j)⁻¹ with hq
@@ -1196,7 +1271,16 @@ theorem norm_plaquetteDivergence_lt_of_mem_domainRegularSet {η : ℝ} (hη : 0 
   have hq0 : 0 < q := inv_pos.2 (lt_of_lt_of_le one_pos hL1)
   have hq1 : q ≤ 1 := inv_le_one_of_one_le₀ hL1
   have hb := norm_plaquetteDivergence_sub_le e hη U l (hS j hj l hl)
-  have hJ := (hU j hj).2 l hl
+  have hL0 : 0 < L := hL
+  have hα₀ : 0 ≤ α₀ := by
+    by_contra h
+    have h1 := (norm_nonneg _).trans_lt (hU.2 l hlR)
+    have h2 : 0 < levelSpacing L (linkLayer e k Ω l) ^ 3 := pow_pos (levelSpacing_pos hL0 _) 3
+    simp only at h1
+    nlinarith
+  have hJ := (norm_current_levelSpacing_lt_iff hL0 e _ hη α₀ j U l).1
+    ((hU.2 l hlR).trans_le
+      (antitone_const_mul_levelSpacing_pow hL hα₀ 3 (le_linkLayer_of_mem e hj hl)))
   rw [show ((L : ℝ) ^ j * η)⁻¹ = q * η⁻¹ by rw [mul_inv]] at hJ ⊢
   set J := current e (ContinuousLinearMap.id ℂ A) η U l
   set D := plaquetteDivergence e η U l

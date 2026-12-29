@@ -237,7 +237,8 @@ theorem ae_exists_tendsto_condExp_of_antitone (hℱ : Antitone ℱ) (hle : ∀ n
     simp only [ae_all_iff, eventually_imp_distrib_left]
     intro a b hab
     exact ae_not_frequently_condExp_of_antitone hℱ hle g (Rat.cast_lt.2 hab)
-  filter_upwards [hfreq, ae_bdd_liminf_atTop_of_eLpNorm_bdd one_ne_zero hbdd] with ω h₁ h₂
+  filter_upwards [hfreq, ae_bdd_liminf_atTop_of_eLpNorm_bdd one_ne_zero
+    ((iSup_le hbdd).trans_lt ENNReal.coe_lt_top)] with ω h₁ h₂
   exact tendsto_of_not_frequently_lt_and_frequently_lt h₂ h₁
 
 /-- Almost everywhere, the reversed martingale `n ↦ μ[g | ℱ n]` converges to the (everywhere

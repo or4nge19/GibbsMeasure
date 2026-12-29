@@ -34,7 +34,7 @@ background `𝒜⁰ = H_k^{ph} A^g`):
 
 * `exists_physical_lineLandauMinimizer_gauge_le`: there is `C`, depending on `d` only, such that
   every coarse field of mean zero with `|curl A| ≤ p` has a real gauge `λ` with
-  `H_k (A - ∇λ) = H_k A - ∇ψ` and `L^k |H_k (A - ∇λ)| ≤ C N^(d + 3) p`, for all odd `L`, all `k`
+  `H_k (A - ∇λ) = H_k A - ∇ψ` and `L^k |H_k (A - ∇λ)| ≤ C N^(d + 3) p`, for all `L ≥ 1`, all `k`
   and `N`.
 
 ## References
@@ -167,10 +167,10 @@ theorem sum_exp_neg_mul_norm_valMinAbs_le {M : ℕ} [NeZero M] (x : ι → ZMod 
 
 variable (ι) in
 /-- **The photon minimiser is bounded in the physical normalisation**: there is `C`, depending
-only on `d`, with `L^k |H_k B| ≤ C ‖B‖_∞` for every coarse field `B`, all odd `L`, all `k` and
-`N`. -/
+only on `d`, with `L^k |H_k B| ≤ C ‖B‖_∞` for every coarse field `B`, all `L ≥ 1`, all `k`
+and `N`. -/
 theorem exists_mul_abs_lineLandauMinimizer_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (L : ℕ) [NeZero L], Odd L → ∀ (k N : ℕ) [NeZero N]
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (L : ℕ) [NeZero L] (k N : ℕ) [NeZero N]
       (B : LatticeLink (ι → ZMod N) ι → ℝ) (b : ℝ), (∀ c, |B c| ≤ b) →
       ∀ l, (L : ℝ) ^ k * |lineLandauMinimizer L N k B l| ≤ C * b := by
   obtain ⟨C₀, γ, hγ, hker⟩ := exists_abs_lineLandauMinimizer_single_le (ι := ι)
@@ -180,14 +180,14 @@ theorem exists_mul_abs_lineLandauMinimizer_le :
     have : Real.exp (-(γ / (Fintype.card ι + 1))) < 1 := Real.exp_lt_one_iff.2 (by linarith)
     have : 0 < 1 - Real.exp (-(γ / (Fintype.card ι + 1))) := by linarith
     positivity
-  refine ⟨max C₀ 0 * Fintype.card ι * T, by positivity, fun L _ hL k N _ B b hB l ↦ ?_⟩
+  refine ⟨max C₀ 0 * Fintype.card ι * T, by positivity, fun L _ k N _ B b hB l ↦ ?_⟩
   have : NeZero (L ^ k) := ⟨pow_ne_zero _ (NeZero.ne L)⟩
   have hLk : (0 : ℝ) < (L : ℝ) ^ k := pow_pos (Nat.cast_pos.2 (NeZero.pos L)) k
   have hb : 0 ≤ b := by
     obtain ⟨μ⟩ : Nonempty ι := ⟨l.dir⟩
     exact (abs_nonneg _).trans (hB ⟨0, μ⟩)
   obtain ⟨x, μ⟩ := l
-  set xt : ι → ZMod (L ^ k * N) := fun τ ↦ ZMod.ringEquivCongr (torusSize_eq_torusSize_pow k) (x τ)
+  set xt : ι → ZMod (L ^ k * N) := fun τ ↦ ZMod.ringEquivCongr (towerSize_eq_towerSize_pow k) (x τ)
   set z := torusBlockIndex (L ^ k) N xt
   rw [linearMap_apply_eq_sum, sum_latticeLink_eq]
   have hterm : ∀ ν (z' : ι → ZMod N),
@@ -195,7 +195,7 @@ theorem exists_mul_abs_lineLandauMinimizer_le :
         b * (max C₀ 0 * ((L : ℝ) ^ k)⁻¹ *
           Real.exp (-(γ * ‖fun σ ↦ (z σ - z' σ).valMinAbs‖))) := fun ν z' ↦ by
     rw [abs_mul]
-    refine mul_le_mul (hB _) ((hker L hL k N z' ν x μ).trans ?_) (abs_nonneg _) hb
+    refine mul_le_mul (hB _) ((hker L k N z' ν x μ).trans ?_) (abs_nonneg _) hb
     gcongr
     exact le_max_left _ _
   calc (L : ℝ) ^ k * |∑ ν, ∑ z', B ⟨z', ν⟩ *
@@ -218,15 +218,15 @@ theorem exists_mul_abs_lineLandauMinimizer_le :
 
 variable (ι) in
 /-- **The physical photon background** ([TP1] proof of Proposition 5.1, `𝒜⁰ = H_k^{ph} A^g`):
-there is `C`, depending only on `d`, such that for all odd `L`, all `k` and `N`, every coarse field
+there is `C`, depending only on `d`, such that for all `L ≥ 1`, all `k` and `N`, every coarse field
 `A` of mean zero in each direction with `|curl A| ≤ p` has a real gauge `λ` (the base-point gauge)
 for which `H_k (A - ∇λ)` differs from `H_k A` by a fine gradient and
 `L^k |H_k (A - ∇λ)| ≤ C N^(d + 3) p` on every fine link. -/
 theorem exists_physical_lineLandauMinimizer_gauge_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (L : ℕ) [NeZero L], Odd L → ∀ (k N : ℕ) [NeZero N]
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (L : ℕ) [NeZero L] (k N : ℕ) [NeZero N]
       (A : LatticeLink (ι → ZMod N) ι → ℝ) (p : ℝ), 0 ≤ p →
       (∀ P, |curl (Pi.single · 1) A P| ≤ p) → (∀ μ, ∑ z, A ⟨z, μ⟩ = 0) →
-      ∃ (lam : (ι → ZMod N) → ℝ) (ψ : (ι → ZMod (torusSize L N k)) → ℝ),
+      ∃ (lam : (ι → ZMod N) → ℝ) (ψ : (ι → ZMod (towerSize L N k)) → ℝ),
         lineLandauMinimizer L N k (A - gradient (Pi.single · 1) lam) =
           lineLandauMinimizer L N k A - gradient (Pi.single · 1) ψ ∧
         ∀ l, (L : ℝ) ^ k * |lineLandauMinimizer L N k (A - gradient (Pi.single · 1) lam) l| ≤
@@ -234,11 +234,11 @@ theorem exists_physical_lineLandauMinimizer_gauge_le :
   obtain ⟨C, hC, hH⟩ := exists_mul_abs_lineLandauMinimizer_le ι
   set K : ℝ := (Fintype.card ι : ℝ) + 4 * ((Fintype.card ι : ℝ) + 1) ^ 2 *
     (Fintype.card ι : ℝ) ^ 2
-  refine ⟨C * K, by positivity, fun L _ hL k N _ A p hp0 hp hA ↦ ?_⟩
+  refine ⟨C * K, by positivity, fun L _ k N _ A p hp0 hp hA ↦ ?_⟩
   set lam := basePointPotential A 0
   obtain ⟨ψ, hψ⟩ := exists_lineLandauMinimizer_gradient_eq (L := L) k lam
   refine ⟨lam, ψ, by rw [map_sub, hψ], fun l ↦ ?_⟩
-  have h := hH L hL k N (A - gradient (Pi.single · 1) lam)
+  have h := hH L k N (A - gradient (Pi.single · 1) lam)
     (K * (N : ℝ) ^ (Fintype.card ι + 3) * p)
     (fun c ↦ abs_sub_gradient_basePointPotential_le_pow A 0 hp hp0 hA c) l
   calc (L : ℝ) ^ k * |lineLandauMinimizer L N k (A - gradient (Pi.single · 1) lam) l|

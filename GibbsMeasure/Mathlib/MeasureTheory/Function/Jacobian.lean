@@ -38,7 +38,7 @@ theorem addHaar_inter_preimage_eq_zero_of_hasStrictFDerivAt {f : E → E} {s t :
     (f' : E → E ≃L[ℝ] E) (hf : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[ℝ] E) x)
     (ht : μ t = 0) :
     μ (s ∩ f ⁻¹' t) = 0 := by
-  have : CompleteSpace E := FiniteDimensional.complete ℝ E
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine measure_null_of_locally_null _ fun x hx ↦ ?_
   set e := (hf x hx.1).toOpenPartialHomeomorph f with he
   have hd : DifferentiableOn ℝ e.symm (e.target ∩ e.symm ⁻¹' s) := fun y hy ↦

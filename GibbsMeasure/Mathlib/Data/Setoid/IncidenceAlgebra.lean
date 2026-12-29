@@ -688,7 +688,7 @@ theorem eulerChar_setoid_eq_partitionMobiusFactor
         IncidenceAlgebra.eulerChar 𝕜 (Setoid β) = partitionMobiusFactor 𝕜 β := by
     intro n
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       intro β _ _ hβ
       exact eulerChar_setoid_eq_partitionMobiusFactor_of_finite (𝕜 := 𝕜) (α := β) (by
         intro γ _ _ hγ

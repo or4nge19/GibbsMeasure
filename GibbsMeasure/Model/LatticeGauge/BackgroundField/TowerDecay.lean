@@ -12,7 +12,8 @@ public import GibbsMeasure.Model.LatticeGauge.BackgroundField.LocalConstraintDec
 # Decay of the `k`-step background field
 
 T. Bałaban, CMP 102 (1985), Theorem 1 for the `(K + 1)`-fold block average `M^{K+1}` at the flat
-field, the decay part of the bounds (189)–(190): the derivative of the volume-uniform `(K + 1)`-step
+field, with the decay part of the first bound of (190) (Proposition 9, p. 308) at constants
+depending on `K`: the derivative of the volume-uniform `(K + 1)`-step
 background field (`exists_uniform_towerBackgroundField`, `BackgroundField/TowerUniform.lean`)
 decays exponentially at every data `B` in the ball, uniformly in the volume; the tower analogue of
 `exists_uniform_backgroundField_decay`, by the generic weighted argument for local constraints
@@ -40,7 +41,10 @@ ball of radius `R / 8` and `C_W C_N ‖ξ B‖ e^{δ (2 ρ_K + 5)} ≤ 1 / 2`
 from `towerRadius` (the range `ρ_K = 2 d L + 2 L + L ρ_{K-1}` in the distance of the finest torus,
 entering through the weight `e^{δ (2 ρ_K + 5)}` and the row count `e^{ρ_K}` in `C_N`), from the
 ball of `exists_ball_towerConstraintC`, and from the factor `K + 1` in `κ_Y` and in the row count.
-Constants uniform in `K` (Bałaban's scaled norms) are not proved here.
+In units of the coarsest lattice the range is uniform in `K` (`towerRadius_le`:
+`ρ_K ≤ (2 d + 2) L / (L - 1) · L^{K+1}`, `L ≥ 2`). Constants uniform in `K`, (190) in Bałaban's
+scaled sup norms, are owed (Divergences REG-X, TowerDecay in scaled weights): they need the
+pointwise flat endpoints of rs17 (27.12)–(27.13) and the second differences of (190).
 -/
 
 @[expose] public section
@@ -86,7 +90,7 @@ theorem exists_norm_towerWeightIn_saddleInv_le (ho : o.Nodup) (ho' : ∀ μ, μ 
     (fun s ↦ Abelian.sum_exp_neg_mul_torusDist_axialLink_le s hεδ)
     (fun s ↦ (sum_towerRowPos_le K (fun y ↦ Real.exp (-((ε - ε / 2) * torusDist s y)))
       fun _ ↦ (Real.exp_pos _).le).trans
-        (mul_le_mul_of_nonneg_left (sum_exp_neg_mul_torusDist_le' s hεδ) (by positivity)))
+        (mul_le_mul_of_nonneg_left (sum_exp_neg_mul_torusDist_le s hεδ) (by positivity)))
     y z
 
 variable [FiniteDimensional ℂ A]
@@ -136,7 +140,8 @@ variable {A : Type*} [CStarAlgebra A] [FiniteDimensional ℂ A] {L : ℕ} [NeZer
 
 variable (L) in
 /-- **The volume-uniform `(K + 1)`-step background field with decay** (T. Bałaban, CMP 102 (1985),
-Theorem 1 for `M^{K+1}` with the bounds (189)–(190), on the tower of tori). For a faithful trace
+Theorem 1 for `M^{K+1}` with the decay part of the first bound of (190), on the tower of tori, at
+constants depending on `K`; Divergences REG-X). For a faithful trace
 `τ` on a finite-dimensional C⋆-algebra `A`, an ordering `o` of all directions and `K` there are
 `ε, r, δ > 0` and `C ≥ 0`, depending on `d`, `L`, `K`, `A` and `τ` only, such that on every tower
 there is `ξ = (Y, μ)`, analytic on the ball of radius `ε` of the data `B` on the rows, with: `ξ B`

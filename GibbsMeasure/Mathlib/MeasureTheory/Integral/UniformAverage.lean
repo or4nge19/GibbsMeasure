@@ -43,8 +43,8 @@ theorem integral_uniformAverage_dirac (g : ι → Ω) (s : Finset ι)
       = (s.card : ℝ)⁻¹ • ∑ i ∈ s, f (g i) := by
   have hint : ∀ i ∈ s, Integrable f (Measure.dirac (g i)) := fun i _ ↦
     ⟨hf.aestronglyMeasurable, by
-      rw [HasFiniteIntegral, lintegral_dirac' _ hf.enorm]
-      exact enorm_lt_top⟩
+      rw [HasFiniteIntegral, lintegral_dirac' _ hf.eNorm]
+      exact eNorm_lt_top⟩
   rw [integral_uniformAverage _ _ hint]
   congr 1
   exact Finset.sum_congr rfl fun i _ ↦ integral_dirac' f (g i) hf

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # A continuous bilinear map applied to two absolutely summable families

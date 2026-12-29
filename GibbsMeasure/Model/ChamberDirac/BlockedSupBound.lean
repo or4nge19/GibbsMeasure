@@ -254,7 +254,7 @@ theorem norm_penaltyPiece_mulVec_apply_le {N : ℕ} [NeZero N] {B B₁ : Type*} 
   have hrow : ∀ z ∉ ({z | β z.1.1 = β t.1.1} : Finset _), Q t z = 0 := by
     intro z hz
     simp only [mem_filter, mem_univ, true_and] at hz
-    simp only [Q, penaltyPiece, mul_apply]
+    simp only [Q, penaltyPiece, Matrix.mul_apply]
     refine sum_eq_zero fun u _ ↦ ?_
     by_cases hu : u.1 = t.1
     · have hβu : β u.1.1 ≠ β z.1.1 := fun h ↦ hz (by rw [← h, hu])

@@ -25,7 +25,9 @@ placed contents, then for contents `Y_z` of the slab `0`
 (`norm_pow_prod_le_prod_slabFold`). This is the chessboard estimate in one direction of
 Fröhlich–Israel–Lieb–Simon ([FILS78, §4]), proved through Georgii's Lemma (17.9)
 (`pow_le_prod_of_chessboard`): the words over the finite alphabet of placed and reflected
-contents satisfy his hypotheses (i) (the shift is `T`) and (ii) (Cauchy–Schwarz at the wall).
+contents satisfy his hypotheses (i) (the shift is `T`) and (ii) (Cauchy–Schwarz at the wall:
+the Cauchy–Schwarz inequality at a reflection, `sq_le_mul_of_reflection_split`, for the placed
+letters, which `Θ` carries to the mirror slab, `reflect_slabPlace`).
 It is the one-direction comparison of [LP1] `thm:slab-chessboard` on a torus that is rectangular
 in the frame, `eq:slab-chessboard-rectangular`, without transfer operators.
 
@@ -36,7 +38,9 @@ in the frame, `eq:slab-chessboard-rectangular`, without transfer operators.
 
 ## Main results
 
-* `MeasureTheory.GibbsMeasure.norm_pow_prod_le_prod_slabFold`.
+* `MeasureTheory.GibbsMeasure.norm_pow_prod_le_prod_slabFold`; transported by an equivalence of
+  monoids, `MeasureTheory.GibbsMeasure.norm_pow_prod_le_prod_slabFold_mulAutConj` (the conjugated
+  automorphisms `mulAutConj`).
 
 ## References
 
@@ -146,15 +150,6 @@ theorem norm_pow_prod_le_prod_slabFold (Z : 𝒜 → E) (Y : ZMod (2 * N) → �
   set D : (ZMod (2 * N) → ZMod (2 * N) × Bool) → ℝ :=
     fun α ↦ ‖Z (∏ z, slabPlace T Θ Y z (α z))‖ with hD
   have htt : ∀ a, t (t a) = a := fun a ↦ by simp [ht]
-  have hΘΘ (x : 𝒜) : Θ (Θ x) = x := congrArg (· x) hΘ
-  -- the reflection of the placed letters of a half, reindexed by `z ↦ -1 - z`
-  have hrefl (α : ZMod (2 * N) → ZMod (2 * N) × Bool) :
-      Θ (∏ z ∈ (torusPosFinset N)ᶜ, slabPlace T Θ Y z (α z)) =
-        ∏ w ∈ torusPosFinset N, slabPlace T Θ Y w (t (α (-1 - w))) := by
-    rw [map_prod, compl_torusPosFinset_eq_image, Finset.prod_image fun a _ b _ h ↦
-      neg_one_sub_injective h]
-    refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [reflect_slabPlace hT hΘ hΘT, neg_one_sub_neg_one_sub]
   have hshift (α : ZMod (2 * N) → ZMod (2 * N) × Bool) : D (fun z ↦ α (z + 1)) = D α := by
     simp only [hD]
     have h : ∏ z, slabPlace T Θ Y z (α (z + 1)) = T (∏ z, slabPlace T Θ Y z (α z)) := by
@@ -163,47 +158,16 @@ theorem norm_pow_prod_le_prod_slabFold (Z : 𝒜 → E) (Y : ZMod (2 * N) → �
       refine Finset.prod_congr rfl fun z _ ↦ ?_
       rw [Equiv.coe_addRight, ← slabPlace_sub_one hT, add_sub_cancel_right]
     rw [h, hZT]
+  -- the Cauchy–Schwarz inequality at the walls for the folded words: the reflection split
   have hCS' (α : ZMod (2 * N) → ZMod (2 * N) × Bool) :
-      D α ^ 2 ≤ D (foldPos N t α) * D (foldNeg N t α) := by
-    have hpos (z) (hz : z ∈ torusPosFinset N) : z.val < N := mem_torusPosFinset.1 hz
-    have hneg (z) (hz : z ∈ (torusPosFinset N)ᶜ) : ¬z.val < N :=
-      fun h ↦ Finset.mem_compl.1 hz (mem_torusPosFinset.2 h)
-    have hy : Θ (∏ z ∈ (torusPosFinset N)ᶜ, slabPlace T Θ Y z (α z)) =
-        ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (t (α (-1 - z))) := hrefl α
-    have hx : Θ (∏ z ∈ (torusPosFinset N)ᶜ, slabPlace T Θ Y z (t (α (-1 - z)))) =
-        ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (α z) := by
-      rw [hrefl]
-      simp only [neg_one_sub_neg_one_sub, htt]
-    have h1 : ∏ z, slabPlace T Θ Y z (α z) =
-        Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (t (α (-1 - z)))) *
-          ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (α z) := by
-      rw [← Finset.prod_mul_prod_compl (torusPosFinset N), ← hy, hΘΘ, mul_comm]
-    have h2 : ∏ z, slabPlace T Θ Y z (foldPos N t α z) =
-        Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (α z)) *
-          ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (α z) := by
-      rw [← Finset.prod_mul_prod_compl (torusPosFinset N)]
-      have e1 : ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (foldPos N t α z) =
-          ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (α z) :=
-        Finset.prod_congr rfl fun z hz ↦ by simp only [foldPos, hpos z hz, ite_true]
-      have e2 : ∏ z ∈ (torusPosFinset N)ᶜ, slabPlace T Θ Y z (foldPos N t α z) =
-          Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (α z)) := by
-        rw [← hx, hΘΘ]
-        exact Finset.prod_congr rfl fun z hz ↦ by simp only [foldPos, hneg z hz, ite_false]
-      rw [e1, e2, mul_comm]
-    have h3 : ∏ z, slabPlace T Θ Y z (foldNeg N t α z) =
-        Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (t (α (-1 - z)))) *
-          ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (t (α (-1 - z))) := by
-      rw [← Finset.prod_mul_prod_compl (torusPosFinset N)]
-      have e1 : ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (foldNeg N t α z) =
-          ∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (t (α (-1 - z))) :=
-        Finset.prod_congr rfl fun z hz ↦ by simp only [foldNeg, hpos z hz, ite_true]
-      have e2 : ∏ z ∈ (torusPosFinset N)ᶜ, slabPlace T Θ Y z (foldNeg N t α z) =
-          Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ Y z (t (α (-1 - z)))) := by
-        rw [← hy, hΘΘ]
-        exact Finset.prod_congr rfl fun z hz ↦ by simp only [foldNeg, hneg z hz, ite_false]
-      rw [e1, e2, mul_comm]
-    simp only [hD, h1, h2, h3]
-    exact hCS α fun z ↦ t (α (-1 - z))
+      D α ^ 2 ≤ D (foldPos N t α) * D (foldNeg N t α) :=
+    sq_le_mul_of_reflection_split (fun x ↦ ‖Z x‖) (fun z : ZMod (2 * N) ↦ z.val < N)
+      (σ := fun z ↦ -1 - z) (t := t) (Θ := Θ) (P := slabPlace T Θ Y) neg_one_sub_neg_one_sub
+      (fun z ↦ show (-1 - z).val < N ↔ ¬z.val < N by
+        have := ZMod.val_lt z
+        rw [val_neg_one_sub]
+        omega)
+      htt (fun z a ↦ reflect_slabPlace hT hΘ hΘT Y z a) hCS α
   have hmain := pow_le_prod_of_chessboard (NeZero.pos N) htt (fun α ↦ norm_nonneg _) hshift hCS'
     fun z ↦ (z, false)
   have hl : D (fun z ↦ (z, false)) = ‖Z (∏ z : ZMod (2 * N), (T⁻¹ ^ z.val) (Y z))‖ := by
@@ -217,5 +181,86 @@ theorem norm_pow_prod_le_prod_slabFold (Z : 𝒜 → E) (Y : ZMod (2 * N) → �
       = D (fun z ↦ (z, false)) ^ (2 * N) := by rw [hl]
     _ ≤ ∏ z, D (altConfig N t (z, false)) := hmain
     _ = ∏ z : ZMod (2 * N), ‖Z (slabFold N T Θ (Y z))‖ := by simp only [hr]
+
+/-! ### Conjugation by an equivalence -/
+
+section Conj
+
+omit hT hΘ hΘT
+
+variable {ℬ : Type*} [CommMonoid ℬ]
+
+omit [SeminormedAddCommGroup E] in
+/-- **Conjugation of the automorphisms by an equivalence** `e : 𝒜 ≃* ℬ`: `T ↦ e⁻¹ T e`, a
+group homomorphism. -/
+def mulAutConj (e : 𝒜 ≃* ℬ) : MulAut ℬ →* MulAut 𝒜 where
+  toFun T := (e.trans T).trans e.symm
+  map_one' := MulEquiv.ext fun x ↦ e.symm_apply_apply x
+  map_mul' T T' := MulEquiv.ext fun x ↦ by
+    simp only [MulEquiv.trans_apply, MulAut.mul_apply, MulEquiv.apply_symm_apply]
+
+omit [SeminormedAddCommGroup E] [NeZero N] in
+theorem mulAutConj_apply (e : 𝒜 ≃* ℬ) (T : MulAut ℬ) (x : 𝒜) :
+    mulAutConj e T x = e.symm (T (e x)) :=
+  rfl
+
+omit [SeminormedAddCommGroup E] [NeZero N] in
+theorem mulAutConj_inv_apply (e : 𝒜 ≃* ℬ) (T : MulAut ℬ) (x : 𝒜) :
+    (mulAutConj e T)⁻¹ x = e.symm (T⁻¹ (e x)) := by
+  rw [← map_inv]
+  rfl
+
+omit [SeminormedAddCommGroup E] [NeZero N] in
+theorem mulAutConj_inv_pow_apply (e : 𝒜 ≃* ℬ) (T : MulAut ℬ) (k : ℕ) (x : 𝒜) :
+    ((mulAutConj e T)⁻¹ ^ k) x = e.symm ((T⁻¹ ^ k) (e x)) := by
+  rw [← map_inv, ← map_pow]
+  rfl
+
+omit [SeminormedAddCommGroup E] [NeZero N] in
+/-- **The placed letters of the conjugated automorphisms** are the preimages of the placed
+images. -/
+theorem map_slabPlace_mulAutConj (e : 𝒜 ≃* ℬ) (T Θ : MulAut ℬ) (Y : ZMod (2 * N) → 𝒜)
+    (z : ZMod (2 * N)) (a : ZMod (2 * N) × Bool) :
+    e (slabPlace (mulAutConj e T) (mulAutConj e Θ) Y z a) =
+      slabPlace T Θ (fun j ↦ e (Y j)) z a := by
+  unfold slabPlace
+  split_ifs <;> simp only [mulAutConj_inv_pow_apply, mulAutConj_apply, MulEquiv.apply_symm_apply]
+
+omit [SeminormedAddCommGroup E] in
+/-- **The fold of the conjugated automorphisms** is the preimage of the fold of the image. -/
+theorem map_slabFold_mulAutConj (e : 𝒜 ≃* ℬ) (T Θ : MulAut ℬ) (Y : 𝒜) :
+    e (slabFold N (mulAutConj e T) (mulAutConj e Θ) Y) = slabFold N T Θ (e Y) := by
+  unfold slabFold
+  rw [map_prod]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  split_ifs <;> simp only [mulAutConj_inv_pow_apply, mulAutConj_apply, MulEquiv.apply_symm_apply]
+
+/-- **The chessboard estimate transported by an equivalence**: the estimate of
+`norm_pow_prod_le_prod_slabFold` for `T`, `Θ` on `ℬ` and the images of the contents is the
+estimate for the conjugated automorphisms on `𝒜`, read through `e`. -/
+theorem norm_pow_prod_le_prod_slabFold_mulAutConj (e : 𝒜 ≃* ℬ) {T Θ : MulAut ℬ}
+    (hT : T ^ (2 * N) = 1) (hΘ : Θ * Θ = 1) (hΘT : Θ * T * Θ = T⁻¹) (Z : ℬ → E)
+    (Y : ZMod (2 * N) → 𝒜)
+    (hZT : ∀ α : ZMod (2 * N) → ZMod (2 * N) × Bool,
+      Z (T (∏ z, slabPlace T Θ (fun j ↦ e (Y j)) z (α z))) =
+        Z (∏ z, slabPlace T Θ (fun j ↦ e (Y j)) z (α z)))
+    (hCS : ∀ a b : ZMod (2 * N) → ZMod (2 * N) × Bool,
+      ‖Z (Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ (fun j ↦ e (Y j)) z (b z)) *
+          ∏ z ∈ torusPosFinset N, slabPlace T Θ (fun j ↦ e (Y j)) z (a z))‖ ^ 2 ≤
+        ‖Z (Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ (fun j ↦ e (Y j)) z (a z)) *
+          ∏ z ∈ torusPosFinset N, slabPlace T Θ (fun j ↦ e (Y j)) z (a z))‖ *
+        ‖Z (Θ (∏ z ∈ torusPosFinset N, slabPlace T Θ (fun j ↦ e (Y j)) z (b z)) *
+          ∏ z ∈ torusPosFinset N, slabPlace T Θ (fun j ↦ e (Y j)) z (b z))‖) :
+    ‖Z (e (∏ z : ZMod (2 * N), ((mulAutConj e T)⁻¹ ^ z.val) (Y z)))‖ ^ (2 * N) ≤
+      ∏ z : ZMod (2 * N), ‖Z (e (slabFold N (mulAutConj e T) (mulAutConj e Θ) (Y z)))‖ := by
+  have h1 : e (∏ z : ZMod (2 * N), ((mulAutConj e T)⁻¹ ^ z.val) (Y z)) =
+      ∏ z : ZMod (2 * N), (T⁻¹ ^ z.val) (e (Y z)) := by
+    rw [map_prod]
+    exact Finset.prod_congr rfl fun z _ ↦ by
+      rw [mulAutConj_inv_pow_apply, MulEquiv.apply_symm_apply]
+  simp only [h1, map_slabFold_mulAutConj]
+  exact norm_pow_prod_le_prod_slabFold hT hΘ hΘT Z (fun j ↦ e (Y j)) hZT hCS
+
+end Conj
 
 end MeasureTheory.GibbsMeasure

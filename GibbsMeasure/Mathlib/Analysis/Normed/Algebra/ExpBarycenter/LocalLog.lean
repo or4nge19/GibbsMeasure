@@ -20,9 +20,10 @@ near `1`: `log (exp x a exp (-x)) = exp x (log a) exp (-x)`
 `NormedSpace.eventually_localLog_units_conj`; the joint form is what a gauge transformation close
 to `1` needs, its frames varying from site to site.
 
-Over `ℂ`: the local logarithm is Lipschitz near `1` (`NormedSpace.exists_norm_localLog_le`) and
-inverts `exp` on a ball (`NormedSpace.exists_ball_localLog`), and
-`‖exp a exp b - 1‖ ≤ e^{‖a‖ + ‖b‖} - 1` (`NormedSpace.norm_exp_mul_exp_sub_one_le`).
+Over `ℝ` (so also over `ℂ`): `‖exp a exp b - 1‖ ≤ e^{‖a‖ + ‖b‖} - 1`
+(`NormedSpace.norm_exp_mul_exp_sub_one_le`). Over `ℂ`: the local logarithm is Lipschitz near `1`
+(`NormedSpace.exists_norm_localLog_le`) and inverts `exp` on a ball
+(`NormedSpace.exists_ball_localLog`).
 -/
 
 @[expose] public section
@@ -80,6 +81,26 @@ end NormedSpace
 
 namespace NormedSpace
 
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+
+/-- `‖exp a exp b - 1‖ ≤ e^{‖a‖ + ‖b‖} - 1`, in a complete normed algebra over `ℝ` (over `ℂ`
+through `NormedAlgebra.complexToReal`). The statement is QuantumlibCore's (HEAD `6a7a0222`,
+`QuantumlibCore/ToMathlib/Analysis/Normed/Algebra/LogOnePlus.lean`, Axiomatic AI), more general
+than the carrier's earlier one over `ℂ`; the proof is the carrier's. -/
+theorem norm_exp_mul_exp_sub_one_le (a b : A) :
+    ‖exp a * exp b - 1‖ ≤ Real.exp (‖a‖ + ‖b‖) - 1 := by
+  refine (norm_mul_sub_one_le _ _).trans ?_
+  have h₁ := norm_exp_sub_one_le a
+  have h₂ := norm_exp_sub_one_le b
+  have := mul_le_mul (show 1 + ‖exp a - 1‖ ≤ Real.exp ‖a‖ by linarith)
+    (show 1 + ‖exp b - 1‖ ≤ Real.exp ‖b‖ by linarith) (by positivity) (by positivity)
+  rw [Real.exp_add]
+  linarith
+
+end NormedSpace
+
+namespace NormedSpace
+
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 
 variable (A) in
@@ -113,17 +134,6 @@ theorem exists_norm_localLog_le : ∃ ρ > 0, AnalyticOnNhd ℂ (localLog ℂ A)
   have e2 : f 0 = 0 := by simp only [f, add_zero, h0]
   rw [e1, e2, sub_zero, sub_zero, mul_one] at h
   exact h
-
-/-- `‖exp a exp b - 1‖ ≤ e^{‖a‖ + ‖b‖} - 1`. -/
-theorem norm_exp_mul_exp_sub_one_le (a b : A) :
-    ‖exp a * exp b - 1‖ ≤ Real.exp (‖a‖ + ‖b‖) - 1 := by
-  refine (norm_mul_sub_one_le _ _).trans ?_
-  have h₁ := norm_exp_sub_one_le a
-  have h₂ := norm_exp_sub_one_le b
-  have := mul_le_mul (show 1 + ‖exp a - 1‖ ≤ Real.exp ‖a‖ by linarith)
-    (show 1 + ‖exp b - 1‖ ≤ Real.exp ‖b‖ by linarith) (by positivity) (by positivity)
-  rw [Real.exp_add]
-  linarith
 
 variable (A) in
 /-- **The local logarithm on a ball about `1`**: for some `ρ > 0` it is analytic on the ball of

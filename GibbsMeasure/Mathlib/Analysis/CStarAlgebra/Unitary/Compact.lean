@@ -11,28 +11,36 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Star.Unitary
 
 /-!
-# The unitary group of a finite-dimensional C⋆-algebra is compact
+# The unitary group of a proper C⋆-ring is compact
 
 The unitaries of a C⋆-ring lie in the closed unit ball and form a closed set
-(`isClosed_unitary`); in a finite-dimensional normed algebra over `ℂ` closed balls are compact,
-so the unitary group is compact (`isCompact_unitary`, `unitary.compactSpace`). For matrices this
-is `Matrix.isCompact_unitaryGroup`. Searched: Mathlib at the pin (`isClosed_unitary`,
-`Matrix.UnitaryGroup`; no compactness of `unitary A` for a finite-dimensional C⋆-algebra).
+(`isClosed_unitary`); in a proper C⋆-ring closed balls are compact, so the unitary group is
+compact (`isCompact_unitary`). A finite-dimensional normed algebra over `ℂ` is proper
+(`FiniteDimensional.proper`), so its unitary group is a compact space (`unitary.compactSpace`). For
+matrices this is `Matrix.isCompact_unitaryGroup`. Searched: Mathlib at the pin (`isClosed_unitary`,
+`Matrix.UnitaryGroup`; no compactness of `unitary A`).
+
+## Provenance
+
+`isCompact_unitary` has the statement of QuantumlibCore's (HEAD `6a7a0222`,
+`QuantumlibCore/ToMathlib/Analysis/InnerProductSpace/OrthogonalGroup.lean`, Axiomatic AI: a proper
+C⋆-ring), more general than the carrier's earlier finite-dimensional one; the proof is the
+carrier's.
 -/
 
 @[expose] public section
 
-variable {A : Type*} [NormedRing A] [StarRing A] [CStarRing A] [NormedAlgebra ℂ A]
-  [FiniteDimensional ℂ A]
+variable {A : Type*} [NormedRing A] [StarRing A] [CStarRing A]
 
-/-- **The unitary group of a finite-dimensional C⋆-algebra is compact.** -/
-theorem isCompact_unitary : IsCompact (unitary A : Set A) := by
-  have : ProperSpace A := FiniteDimensional.proper ℂ A
+/-- **The unitary group of a proper C⋆-ring is compact.** -/
+theorem isCompact_unitary [ProperSpace A] : IsCompact (unitary A : Set A) := by
   refine (isCompact_closedBall (0 : A) 1).of_isClosed_subset isClosed_unitary fun u hu ↦ ?_
   rw [mem_closedBall_zero_iff]
   rcases subsingleton_or_nontrivial A with h | h
   · simp [Subsingleton.elim u 0]
   · exact (CStarRing.norm_coe_unitary ⟨u, hu⟩).le
 
-instance unitary.compactSpace : CompactSpace (unitary A) :=
+instance unitary.compactSpace [NormedAlgebra ℂ A] [FiniteDimensional ℂ A] :
+    CompactSpace (unitary A) :=
+  have : ProperSpace A := FiniteDimensional.proper ℂ A
   isCompact_iff_compactSpace.mp isCompact_unitary

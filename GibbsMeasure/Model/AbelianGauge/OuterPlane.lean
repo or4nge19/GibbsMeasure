@@ -304,7 +304,7 @@ theorem cexp_I_mul_sum_coboundary_mul_fieldStrength (hr : r ≠ 0)
       ((2 * Real.pi / r * ∑ σ, coboundary (fun μ ↦ p (Pi.single μ 1)) 1 K σ *
         fieldStrength _ r 1 ((A, z) : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) σ :
           ℝ) : ℂ) * Complex.I := by
-    rw [hu, map_smul, mul_comm Complex.I]
+    rw [hu, coboundary_smul, mul_comm Complex.I]
     congr 1
     push_cast
     rw [Finset.mul_sum]
@@ -396,13 +396,13 @@ theorem exists_mapRingHom_coeffEval_eq_sum_linkChar {Q : Set I}
     · have h : (fun c ↦ mapRingHom (coeffEval p r (linkPolynomials p r) c) (x + x')) =
           (fun c ↦ mapRingHom (coeffEval p r (linkPolynomials p r) c) x) +
             fun c ↦ mapRingHom (coeffEval p r (linkPolynomials p r) c) x' :=
-        funext fun c ↦ map_add _ _ _
+        funext fun c ↦ (mapRingHom (coeffEval p r (linkPolynomials p r) c)).map_add x x'
       rw [h]
       exact add_mem hx hx'
     · have h : (fun c ↦ mapRingHom (coeffEval p r (linkPolynomials p r) c) (x * x')) =
           (fun c ↦ mapRingHom (coeffEval p r (linkPolynomials p r) c) x) *
             fun c ↦ mapRingHom (coeffEval p r (linkPolynomials p r) c) x' :=
-        funext fun c ↦ map_mul _ _ _
+        funext fun c ↦ (mapRingHom (coeffEval p r (linkPolynomials p r) c)).map_mul x x'
       rw [h]
       exact hmul _ hx _ hx'
   obtain ⟨N, a, g, hg⟩ := Submodule.mem_span_set'.1 hspan

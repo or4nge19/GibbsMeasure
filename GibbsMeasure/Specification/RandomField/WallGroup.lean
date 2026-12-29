@@ -25,7 +25,9 @@ and the wall groups to the group.
   permutations and pairs `(σ, s)` (`ofCubical_dirs_signs`, `dirs_ofCubical`, `signs_ofCubical`);
   `SignedPerm.smul_eq_signedPerm`: **the actions on `ℤⁱ` agree**; `dirs_mul`, `signs_mul`.
 * `AffineSignedPerm.smul_eq_isometry`: `g • x = isometry (dirs g) (signs g) (translationPart g) x`;
-  `AffineSignedPerm.ofIsometry`, `ofIsometry_smul`, `ofIsometry_dirs_signs`.
+  `AffineSignedPerm.ofIsometry`, `ofIsometry_smul`, `ofIsometry_dirs_signs`; the coordinate
+  mirrors `mirrorReflection (Pi.single μ 1) _ c₀` are `ofIsometry`
+  (`mirrorReflection_single_eq_ofIsometry`).
 * `AffineSignedPerm.cellEquiv`, `cellEquiv_mul`: the action on the cubical cells of `ℤⁱ`, a left
   action; `AffineSignedPerm.fieldPull`, `fieldPull_mul`, `fieldPull_one`: the oriented pullback of
   cochain fields with values in any commutative ring, a right action, linear
@@ -43,6 +45,8 @@ and the wall groups to the group.
   in it.
 * `AffineSignedPerm.coordSubgroup`: the elements with trivial permutation (the group `W_c` of [M]),
   `wallGroup_coordFrame_le_coordSubgroup`.
+* `CubicalCochain.diagFrame_dotProduct_self_dvd`: the normals of the diagonal frame are mirror
+  normals, so the reflections in its walls are `AffineSignedPerm.mirrorReflection (diagFrame c)`.
 
 ## References
 
@@ -152,6 +156,20 @@ theorem smul_eq_isometry (g : AffineSignedPerm ι) (x : ι → ℤ) :
 theorem ofIsometry_smul (σ : ι ≃ ι) (s : ι → ℤˣ) (v x : ι → ℤ) :
     ofIsometry σ s v • x = isometry σ s v x := by
   rw [smul_eq_isometry, dirs_ofIsometry, signs_ofIsometry, translationPart_ofIsometry]
+
+/-- **The reflection in the coordinate wall `x_μ = c₀/2` is an isometry with identity
+directions**: `mirrorReflection (Pi.single μ 1) _ c₀` (`x_μ ↦ c₀ - x_μ`) is `ofIsometry` with the
+sign `-1` at `μ` and the translation `c₀ e_μ` (`mirrorReflection_smul`). -/
+theorem mirrorReflection_single_eq_ofIsometry [Fintype ι] [DecidableEq ι] (μ : ι) (c₀ : ℤ) :
+    mirrorReflection (Pi.single μ 1) (by simp [dotProduct, Pi.single_apply]) c₀ =
+      ofIsometry (Equiv.refl ι) (fun i ↦ if i = μ then -1 else 1) (Pi.single μ c₀) := by
+  refine ext_smul (R := ℤ) fun x ↦ funext fun i ↦ ?_
+  rw [mirrorReflection_smul, ofIsometry_smul, isometry_apply, Pi.add_apply, signedPerm_apply]
+  by_cases hi : i = μ
+  · subst hi
+    simp [Pi.single_apply, dotProduct]
+    ring
+  · simp [hi, Pi.single_apply]
 
 theorem dirs_mul (g h : AffineSignedPerm ι) : dirs (g * h) = (dirs h).trans (dirs g) :=
   rfl
@@ -579,3 +597,17 @@ theorem wallGroup_coordFrame_le_coordSubgroup (A : ι → ℤ) (W : ℤ) :
   simp [coordFrame, hne'] at this
 
 end AffineSignedPerm
+
+/-! ### The mirrors of the diagonal frame -/
+
+namespace CubicalCochain
+
+/-- **The normals of the diagonal frame are mirror normals**: `n ⬝ᵥ n ∣ 2` for the normals
+`e₀ - e₁`, `e₀ + e₁`, `e₂` of `diagFrame`, so the reflections in the walls of the frame are the
+mirror reflections `AffineSignedPerm.mirrorReflection (diagFrame c) _ m`. -/
+theorem diagFrame_dotProduct_self_dvd (c : Fin 3) : diagFrame c ⬝ᵥ diagFrame c ∣ 2 := by
+  fin_cases c <;>
+    simp [diagFrame, diagonalNormal, antidiagonalNormal, dotProduct, Fin.sum_univ_three,
+      Pi.single_apply]
+
+end CubicalCochain

@@ -434,7 +434,12 @@ theorem landauCoercivityConst_mul_le_landauFormOf {a : ℝ} (ha : 0 < a)
       dotProduct_transpose_mul_mulVec]
     congr 1
     rw [← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose]
-  rw [hlap, landauFormOf, dotProduct_gaugeFixed_mulVec]
+  rw [hlap, landauFormOf]
+  conv_rhs =>
+    rw [← star_trivial x]
+    simp only [← conjTranspose_eq_transpose_of_trivial]
+    rw [dotProduct_gaugeFixed_mulVec]
+    simp only [star_trivial]
   -- the Bloch decomposition
   set v : (ι → ZMod N) × ((ι → ZMod ℓ) × ι) → ℂ :=
     fun j ↦ (x ((blockLinkChart ℓ N ι).symm j) : ℂ) with hv
@@ -499,29 +504,29 @@ theorem landauCoercivityConst_mul_le_landauFormOf {a : ℝ} (ha : 0 < a)
 
 /-- **The `k`-step block-mean Landau form is uniformly coercive** (T. Bałaban, CMP 95 (1984), 17,
 Proposition 1.1, (1.90), at `U = 1`, `k` steps of side `L`, in the units of the finest
-lattice): on `(ℤ/L^k N)^ι` (`torusSize L N k`) with the `k`-step straight-line average and block
+lattice): on `(ℤ/L^k N)^ι` (`towerSize L N k`) with the `k`-step straight-line average and block
 mean, `γ (L^{-2k} ‖x‖² + ⟨x, Δ_v x⟩) ≤ ⟨x, 𝒜 x⟩`, `𝒜 = ∂*∂ + ∂ R ∂* + a L^{k(d-4)} Q_k*Q_k`,
 with `γ = landauCoercivityConst ι a` independent of `k` and `N`. -/
 theorem landauCoercivityConst_mul_le_landauFormOf_iter {L : ℕ} [NeZero L] (k : ℕ)
-    {a : ℝ} (ha : 0 < a) (x : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    {a : ℝ} (ha : 0 < a) (x : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     landauCoercivityConst ι a * (((((L ^ k : ℕ) : ℝ)) ^ 2)⁻¹ * (x ⬝ᵥ x) +
-      x ⬝ᵥ (laplacianFormOf (curlMatrix ι (torusSize L N k))
-        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (ι := ι)
+      x ⬝ᵥ (laplacianFormOf (curlMatrix ι (towerSize L N k))
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (ι := ι)
           (Pi.single · 1)))
         (LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k)) 0 *ᵥ x)) ≤
-      x ⬝ᵥ (landauFormOf (curlMatrix ι (torusSize L N k))
-        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (ι := ι)
+      x ⬝ᵥ (landauFormOf (curlMatrix ι (towerSize L N k))
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (ι := ι)
           (Pi.single · 1)))
         (LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k))
         (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))
         (a * ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι / ((L ^ k : ℕ) : ℝ) ^ 4) *ᵥ x) := by
   have hQ : LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusLineAverage (ι := ι) (L ^ k) N).comp
-        (linkTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
+        (linkTransport (ι := ι) (towerSize_eq (L := L) (N := N) k)).toLinearMap) :=
     congrArg _ (LinearMap.ext fun A ↦ iterLineAverage_eq_torusLineAverage_pow k A)
   have hQ' : LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusSiteAverage (ι := ι) (L ^ k) N).comp
-        (siteTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
+        (siteTransport (ι := ι) (towerSize_eq (L := L) (N := N) k)).toLinearMap) :=
     congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ)
   rw [hQ, hQ']
   have key : ∀ (M : ℕ) [NeZero M] (h : M = L ^ k * N) (x : LatticeLink (ι → ZMod M) ι → ℝ),
@@ -549,7 +554,7 @@ theorem landauCoercivityConst_mul_le_landauFormOf_iter {L : ℕ} [NeZero L] (k :
       LinearMap.ext fun χ ↦ by simp [siteTransport_self]
     rw [e1, e2]
     exact landauCoercivityConst_mul_le_landauFormOf ha x
-  exact key _ (torusSize_eq k) x
+  exact key _ (towerSize_eq k) x
 
 end Main
 

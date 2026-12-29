@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.PlaneShift
+import Mathlib.Tactic.Abel
 
 /-!
 # Removing a 1-cochain from a plane by a downward coexact correction

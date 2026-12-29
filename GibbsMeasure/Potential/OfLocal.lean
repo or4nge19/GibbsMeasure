@@ -283,7 +283,8 @@ theorem pairStrength_ofLocal_le (hloc : ∀ i, {b | i ∈ supp b}.Finite) (i j :
 theorem pairStrength_ofLocal_eq_zero (hloc : ∀ i, {b | i ∈ supp b}.Finite) {i j : S}
     (hij : ∀ b, i ∈ supp b → j ∉ supp b) : pairStrength (ofLocal supp φ) i j = 0 := by
   refine le_antisymm ((pairStrength_ofLocal_le hloc i j).trans_eq ?_) bot_le
-  exact ENNReal.tsum_eq_zero.2 fun b ↦ Set.indicator_of_notMem (fun h ↦ hij b h.1 h.2) _
+  exact ENNReal.tsum_eq_zero.2 fun b ↦ Set.indicator_of_notMem
+    (show b ∉ {a | i ∈ supp a ∧ j ∈ supp a} from fun h ↦ hij b h.1 h.2) _
 
 /-- **Georgii (8.8) for `ofLocal`, the interaction strength**:
 `∑_{A ∋ i} (|A| − 1) δ(Φ_A) ≤ ∑_{b : i ∈ supp b} (|supp b| − 1) δ(φ_b)`. Each term enters at its

@@ -36,7 +36,8 @@ file owns that transport, its three properties, and the chamber instance of the 
   Grassmann reflection `Θ_Π` (`reverse ∘ Θ`).
 * `ExteriorAlgebra.map_modeEmb_crossingSum_phase` ([LP1, eq:reg-crossing-positive]): the crossing
   factor of `G[k]` is the crossing action at the temporal potentials `a`.
-* `ExteriorAlgebra.crossingInsKernel_heat` ([LP1, §7.2], `G₁ = 1`).
+* `ExteriorAlgebra.crossingInsKernel_smul_one`: scalar kernels insert to scalars;
+  `ExteriorAlgebra.crossingInsKernel_heat` ([LP1, §7.2], `G₁ = 1`).
 * `ExteriorAlgebra.reflection_crossingInsKernel` ([LP1, eq:diag-insertion-reflection]):
   `Θ_Π G[k](A, A', -a) = G[k*](A', A, a)` for a gauge covariant kernel.
 * `AffineSignedPerm.chamberCrossingAction_eq_crossingAction`,
@@ -98,6 +99,16 @@ noncomputable def crossingInsKernel {S P : Type*} [Fintype S] [AddCommGroup P] (
 
 variable {S P : Type*} [Fintype S] [AddCommGroup P]
 
+/-- **Scalar kernels insert to scalars on the crossing modes** (`insKernel_smul_one`). -/
+theorem crossingInsKernel_smul_one (lo up : I → N) {ω : I → ℝ} (hω : ∀ i, 0 ≤ ω i)
+    (φ : P → I → ℂ) (d : P →+ (S → ℝ)) (g : (S → ℝ) → (S → ℝ) → ℂ) (A' A : S → ℝ) (a : P) :
+    crossingInsKernel lo up ω φ d (fun A' A ↦ g A' A • 1) A' A a =
+      ((((∏ s, ProbabilityTheory.gaussianPDFReal 0 1 (A' s - A s - d a s))⁻¹ : ℝ) : ℂ) *
+        g A' (A + d a)) • 1 := by
+  rw [crossingInsKernel, insKernel_smul_one (b := Pi.basisFun ℂ (I ⊕ₗ I)) (f := modeSwap)
+    modeSwap_basisFun_inr hω, map_smul, map_one]
+  rfl
+
 /-- **`G₁ = 1` on the crossing modes** ([LP1, §7.2]). -/
 theorem crossingInsKernel_heat (lo up : I → N) {ω : I → ℝ} (hω : ∀ i, 0 ≤ ω i)
     (φ : P → I → ℂ) (d : P →+ (S → ℝ)) (A' A : S → ℝ) (a : P) :
@@ -117,7 +128,7 @@ theorem reflection_crossingInsKernel (Θ : N →ₛₗ[starRingEnd ℂ] N) {lo u
     (hlo : ∀ i, Θ (lo i) = up i) (hup : ∀ i, Θ (up i) = lo i) (ω : I → ℝ) {φ : P → I → ℂ}
     (hφ : ∀ a i, φ (-a) i = star (φ a i)) (hφ1 : ∀ a i, star (φ a i) * φ a i = 1)
     (d : P →+ (S → ℝ)) {k : (S → ℝ) → (S → ℝ) → Matrix (Finset I) (Finset I) ℂ}
-    (hk : ∀ A' A a, k (A' + d a) (A + d a) * subsetDiag (φ a) = subsetDiag (φ a) * k A' A)
+    (hk : ∀ A' A a, k (A' + d a) (A + d a) * fockWeight (φ a) = fockWeight (φ a) * k A' A)
     (A' A : S → ℝ) (a : P) :
     reflection Θ (crossingInsKernel lo up ω φ d k A A' (-a)) =
       crossingInsKernel lo up ω φ d (fun A' A ↦ (k A A')ᴴ) A' A a := by
@@ -386,8 +397,8 @@ theorem reflection_chamberInsKernel
     (hJV : Jn * V = V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) (w : Fin (n + 2) → ℝ) (ρ q : ℝ)
     (t : P →+ (J → ℝ)) (d : P →+ (S → ℝ))
     {k : (S → ℝ) → (S → ℝ) → Matrix (Finset (J × Fin 2 × s)) (Finset (J × Fin 2 × s)) ℂ}
-    (hk : ∀ A' A a, k (A' + d a) (A + d a) * subsetDiag (modePhase q t a) =
-      subsetDiag (modePhase q t a) * k A' A) (A' A : S → ℝ) (a : P) :
+    (hk : ∀ A' A a, k (A' + d a) (A + d a) * fockWeight (modePhase q t a) =
+      fockWeight (modePhase q t a) * k A' A) (A' A : S → ℝ) (a : P) :
     reflection (grassmannReflection θ Jn) (chamberInsKernel p x b V ε w ρ q t d k A A' (-a)) =
       chamberInsKernel p x b V ε w ρ q t d (fun A' A ↦ (k A A')ᴴ) A' A a := by
   refine reflection_crossingInsKernel (grassmannReflection θ Jn) ?_ ?_ _
@@ -471,8 +482,8 @@ theorem ChamberSplit.reflection_chamberInsKernel (hx : ∀ j, x j ∈ T.upper)
       V * diagonal (fun k ↦ ((ε k : ℤ) : ℂ))) (w : Fin (n + 2) → ℝ) (ρ q : ℝ)
     (t : P →+ (J → ℝ)) (d : P →+ (S → ℝ))
     {k : (S → ℝ) → (S → ℝ) → Matrix (Finset (J × Fin 2 × s)) (Finset (J × Fin 2 × s)) ℂ}
-    (hk : ∀ A' A a, k (A' + d a) (A + d a) * subsetDiag (modePhase q t a) =
-      subsetDiag (modePhase q t a) * k A' A) (A' A : S → ℝ) (a : P) :
+    (hk : ∀ A' A a, k (A' + d a) (A + d a) * fockWeight (modePhase q t a) =
+      fockWeight (modePhase q t a) * k A' A) (A' A : S → ℝ) (a : P) :
     reflection (grassmannReflection (chamberReflect T.refl)
         (spinMatrix γ (-(((σ : ℤˣ) : ℤ) : ℝ) • unitNormal T.normal)))
       (chamberInsKernel p x b V ε w ρ q t d k A A' (-a)) =

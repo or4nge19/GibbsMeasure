@@ -257,7 +257,7 @@ theorem lintegral_enorm_cyclicKernel_lt_top {n : ℕ} {k : Fin (n + 2) → X × 
       ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ norm_nonneg _]
     simp only [ofReal_norm]
   simp only [h]
-  exact lintegral_cyclicKernel_lt_top _ (fun i ↦ (hm i).measurable.enorm)
+  exact lintegral_cyclicKernel_lt_top _ (fun i ↦ (hm i).measurable.eNorm)
     fun i ↦ (lintegral_enorm_sq_lt_top (hk i)).ne
 
 theorem integrable_cyclicKernel {n : ℕ} {k : Fin (n + 2) → X × X → ℂ}
@@ -394,7 +394,7 @@ theorem memLp_mul_left {k : X × X → ℂ} (hk : MemLp k 2 (μ.prod μ)) {m : X
     (lintegral_enorm_sq_lt_top hk).ne) ?_
   rw [← lintegral_const_mul' _ _ (ENNReal.pow_ne_top (n := 2) (ENNReal.ofReal_ne_top (r := C)))]
   refine lintegral_mono fun p ↦ ?_
-  rw [enorm_mul, mul_pow]
+  rw [eNorm_mul, mul_pow]
   refine mul_le_mul_left (pow_le_pow_left' ?_ 2) _
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hC _)

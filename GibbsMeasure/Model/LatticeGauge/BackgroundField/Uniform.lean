@@ -274,11 +274,12 @@ theorem fderiv_coarseLogC_zero_apply (h : LatticeLink (ι → ZMod (L * N)) ι �
 theorem fderiv_fderiv_wilsonActionC_zero_apply_apply {X : Type*} [AddCommGroup X] [Fintype X]
     (e : ι → X) (τ : A →L[ℂ] ℂ) (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (h k : LatticeLink X ι → A) :
-    fderiv ℂ (fderiv ℂ (wilsonActionC e τ)) 0 h k =
+    fderiv ℂ (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A))) 0 h k =
       ∑ p : LatticePlaquette X ι, τ (curlC e h p * curlC e k p) := by
-  set B := fderiv ℂ (fderiv ℂ (wilsonActionC e τ)) 0
+  set B := fderiv ℂ (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A))) 0
   have hsym : B k h = B h k :=
-    ((analyticAt_wilsonActionC e τ 0).contDiffAt.isSymmSndFDerivAt_of_omega).eq k h
+    ((analyticAt_wilsonActionC e τ
+        (1 : LatticeLink X ι → unitary A) 0).contDiffAt.isSymmSndFDerivAt_of_omega).eq k h
   have hp := fderiv_fderiv_wilsonActionC_zero_apply e τ hτ (h + k)
   have hm := fderiv_fderiv_wilsonActionC_zero_apply e τ hτ (h - k)
   simp only [curlC_add, curlC_sub, map_add, map_sub, _root_.add_apply, _root_.sub_apply,
@@ -304,7 +305,7 @@ variable [FiniteDimensional ℂ A] {τ : A →L[ℂ] ℂ}
 theorem traceRiesz_hessian_axialEmbed (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (hfaith : ∀ a : A, τ (a * star a) = 0 → a = 0) (Y : Abelian.AxialLink L N o → A)
     (a : Abelian.AxialLink L N o) :
-    traceRiesz τ (fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0
+    traceRiesz τ (fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0
         (axialEmbed A L N o Y) ∘L ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1) =
       matrixAct ((axialCurlMatrix L N o)ᵀ * axialCurlMatrix L N o) Y a := by
   refine traceRiesz_eq_of_forall hfaith fun v ↦ ?_
@@ -435,8 +436,9 @@ noncomputable def backgroundRemainder (τ : A →L[ℂ] ℂ)
     (LatticeLink (ι → ZMod N) ι → A) × (Abelian.AxialLink L N o → A) :=
   (coarseLogC L N (axialEmbed A L N o x.1) - matrixAct (Abelian.axialBlockAverage L N o) x.1,
     fun a ↦ traceRiesz τ
-      ((fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) -
-          fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 (axialEmbed A L N o x.1)) ∘L
+      ((fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) -
+          fderiv ℂ (fderiv ℂ
+              (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 (axialEmbed A L N o x.1)) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 -
       pairing N τ x.2 ∘L (fderiv ℂ (coarseLogC L N) (axialEmbed A L N o x.1) -
           fderiv ℂ (coarseLogC L N) 0) ∘L ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1))
@@ -448,7 +450,7 @@ along every axial link with the multiplier pairing `m_μ`. -/
 def IsBackgroundFieldEq (τ : A →L[ℂ] ℂ) (b : LatticeLink (ι → ZMod N) ι → A)
     (x : (Abelian.AxialLink L N o → A) × (LatticeLink (ι → ZMod N) ι → A)) : Prop :=
   coarseLogC L N (axialEmbed A L N o x.1) = b ∧ ∀ a : Abelian.AxialLink L N o,
-    fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) ∘L
+    fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 =
       pairing N τ x.2 ∘L fderiv ℂ (coarseLogC L N) (axialEmbed A L N o x.1) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1
@@ -466,7 +468,7 @@ theorem borderedOp_add_backgroundRemainder_eq_iff (hτ : ∀ a b, τ (a * b) = �
     simp [borderedOp_apply, backgroundRemainder]
   have e₂ (a : Abelian.AxialLink L N o) :
       (borderedOp A L N o x + backgroundRemainder A L N o τ x).2 a = traceRiesz τ
-        (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) ∘L
+        (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) ∘L
             ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 -
           pairing N τ x.2 ∘L fderiv ℂ (coarseLogC L N) (axialEmbed A L N o x.1) ∘L
             ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1) := by
@@ -516,14 +518,15 @@ theorem analyticOnNhd_backgroundRemainder {R : ℝ}
   · set S := ContinuousLinearMap.single ℂ (fun _ : LatticeLink (ι → ZMod (L * N)) ι ↦ A) a.1
     have h₁ : AnalyticAt ℂ (fun x : (Abelian.AxialLink L N o → A) ×
         (LatticeLink (ι → ZMod N) ι → A) ↦
-          fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1)) x :=
-      AnalyticAt.comp (g := fderiv ℂ (wilsonActionC (Pi.single · 1) τ))
+          fderiv ℂ (wilsonActionC (Γ := unitary A)
+              (Pi.single · 1) τ 1) (axialEmbed A L N o x.1)) x :=
+      AnalyticAt.comp (g := fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1))
         (f := fun x : (Abelian.AxialLink L N o → A) × (LatticeLink (ι → ZMod N) ι → A) ↦
-          axialEmbed A L N o x.1) (analyticAt_wilsonActionC _ τ _).fderiv hEa
+          axialEmbed A L N o x.1) (analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _).fderiv hEa
     have h₂ : AnalyticAt ℂ (fun x : (Abelian.AxialLink L N o → A) ×
         (LatticeLink (ι → ZMod N) ι → A) ↦ fderiv ℂ (fderiv ℂ
-          (wilsonActionC (Pi.single · 1) τ)) 0 (axialEmbed A L N o x.1)) x :=
-      (fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 ∘L E).analyticAt x
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 (axialEmbed A L N o x.1)) x :=
+      (fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 ∘L E).analyticAt x
     have h₃ : AnalyticAt ℂ (fun x : (Abelian.AxialLink L N o → A) ×
         (LatticeLink (ι → ZMod N) ι → A) ↦ (fderiv ℂ (coarseLogC L N)
           (axialEmbed A L N o x.1) - fderiv ℂ (coarseLogC L N) 0) ∘L S) x :=
@@ -924,14 +927,15 @@ theorem axialEmbed_eq_sum (Y : Abelian.AxialLink L N o → A) :
 omit [FiniteDimensional ℂ A] in
 theorem fderiv_axialWilson_eq (Z : axialFields A L N o) :
     fderiv ℂ (axialWilson A L N o τ) Z =
-      fderiv ℂ (wilsonActionC (Pi.single · 1) τ) Z ∘L (axialFields A L N o).subtypeL :=
-  ((analyticAt_wilsonActionC _ τ _).differentiableAt.hasFDerivAt.comp Z
+      fderiv ℂ (wilsonActionC (Γ := unitary A)
+          (Pi.single · 1) τ 1) Z ∘L (axialFields A L N o).subtypeL :=
+  ((analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _).differentiableAt.hasFDerivAt.comp Z
     (axialFields A L N o).subtypeL.hasFDerivAt).fderiv
 
 omit [FiniteDimensional ℂ A] in
 theorem fderiv_axialConstraint_eq {Z : axialFields A L N o}
     (hZ : DifferentiableAt ℂ (coarseLogC (A := A) (ι := ι) L N) Z) :
-    fderiv ℂ (axialConstraint A L N o) Z =
+    fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) Z =
       fderiv ℂ (coarseLogC L N) Z ∘L (axialFields A L N o).subtypeL :=
   (hZ.hasFDerivAt.comp Z (axialFields A L N o).subtypeL.hasFDerivAt).fderiv
 
@@ -942,9 +946,10 @@ theorem isBackgroundFieldEq_iff_axial (b : LatticeLink (ι → ZMod N) ι → A)
     (x : (Abelian.AxialLink L N o → A) × (LatticeLink (ι → ZMod N) ι → A))
     (hx : DifferentiableAt ℂ (coarseLogC (A := A) (ι := ι) L N) (axialEmbed A L N o x.1)) :
     IsBackgroundFieldEq A L N o τ b x ↔
-      axialConstraint A L N o ⟨axialEmbed A L N o x.1, axialEmbed_mem_axialFields x.1⟩ = b ∧
+      axialConstraint A L N o (coarseLogC L N)
+          ⟨axialEmbed A L N o x.1, axialEmbed_mem_axialFields x.1⟩ = b ∧
         fderiv ℂ (axialWilson A L N o τ) ⟨axialEmbed A L N o x.1, axialEmbed_mem_axialFields x.1⟩ =
-          pairing N τ x.2 ∘L fderiv ℂ (axialConstraint A L N o)
+          pairing N τ x.2 ∘L fderiv ℂ (axialConstraint A L N o (coarseLogC L N))
             ⟨axialEmbed A L N o x.1, axialEmbed_mem_axialFields x.1⟩ := by
   rw [fderiv_axialWilson_eq, fderiv_axialConstraint_eq hx]
   refine and_congr Iff.rfl ⟨fun h ↦ ?_, fun h a ↦ ?_⟩

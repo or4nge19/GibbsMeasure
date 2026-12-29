@@ -55,7 +55,7 @@ lemma tendsto_zero_of_regular_addContent (hR : IsSetRing R) (m : AddContent ℝ�
     refine Set.subset_eq_empty ?_ hS
     simp only [Set.subset_iInter_iff]
     intro i hi
-    refine Set.biInter_subset_of_mem ?_
+    refine Set.iInter_subset_of_subset i (Set.iInter_subset _ ?_)
     exact (Finset.le_max' (Finset.Iic S) i (by simpa using hi)).trans hn
   refine ⟨N, fun n hn ↦ ?_⟩
   calc m (s n) = m (⋂ i ≤ n, s i) := by
@@ -72,7 +72,7 @@ lemma tendsto_zero_of_regular_addContent (hR : IsSetRing R) (m : AddContent ℝ�
           by_cases hin : i ≤ n
           · simp only [hin, Set.iInter_true, Set.iUnion_true]
             refine Set.sdiff_subset_sdiff ?_ subset_rfl
-            exact Set.biInter_subset_of_mem hin
+            exact Set.iInter_subset_of_subset i (Set.iInter_subset _ hin)
           · simp only [hin, Set.iInter_of_empty, Set.sdiff_univ, Set.iUnion_of_empty,
               Set.empty_subset]
     _ = m (⋃ i ∈ Finset.range (n + 1), (s i \ t i)) := by simp only [Finset.mem_range_succ_iff]

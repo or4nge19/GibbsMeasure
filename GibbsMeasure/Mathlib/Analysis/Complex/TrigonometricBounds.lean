@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Elementary bounds for the complex sine and exponential
@@ -19,7 +20,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
   `Complex.sin_sq_sub_sinh_sq_le_re_sin_sq`: `sin² (re z) - sinh² (im z) ≤ re (sin² z)`.
 * `Complex.norm_exp_sub_one_le_mul_exp`: `‖e^z - 1‖ ≤ ‖z‖ e^{‖z‖}`;
   `Complex.norm_exp_sub_one_le_rpow`: `‖e^z - 1‖ ≤ 2 e^{|re z|} ‖z‖^θ` for `0 ≤ θ ≤ 1`.
-* `Real.abs_sinh_le_two_mul_abs`: `|sinh y| ≤ 2 |y|` for `|y| ≤ 1`.
+* `Real.abs_sinh_le_two_mul_abs`: `|sinh y| ≤ 2 |y|` for `|y| ≤ 1`;
+  `Real.sinh_sq_le_sq_mul_one_add_sq`: `sinh² y ≤ y² (1 + y²)` for `|y| ≤ 1`.
 * `Real.div_mul_le_sin`: `(sin θ / θ) x ≤ sin x` on `[0, θ]` for `θ ≤ π`, by concavity.
 
 Searched (pin `d13f23b7`): Mathlib has `Real.mul_le_sin` (the case `θ = π / 2`),
@@ -55,6 +57,20 @@ theorem div_mul_le_sin {θ x : ℝ} (hθ : 0 < θ) (hθπ : θ ≤ π) (hx : 0 �
   rw [div_mul_cancel₀ x hθ.ne'] at h
   calc sin θ / θ * x = x / θ * sin θ := by ring
     _ ≤ sin x := h
+
+/-- `sinh² y ≤ y² (1 + y²)` for `|y| ≤ 1` (`cosh y ≤ e^{y²/2}` and `e^t - 1 - t ≤ t²`). -/
+theorem sinh_sq_le_sq_mul_one_add_sq {y : ℝ} (hy : |y| ≤ 1) :
+    sinh y ^ 2 ≤ y ^ 2 * (1 + y ^ 2) := by
+  have h1 : cosh y ^ 2 ≤ exp (y ^ 2) := by
+    calc cosh y ^ 2 ≤ exp (y ^ 2 / 2) ^ 2 :=
+          pow_le_pow_left₀ (cosh_pos y).le (cosh_le_exp_half_sq y) 2
+      _ = exp (y ^ 2) := by rw [← exp_nat_mul]; congr 1; push_cast; ring
+  have hy2 : |y ^ 2| ≤ 1 := by
+    rw [abs_of_nonneg (sq_nonneg y), ← sq_abs]
+    exact pow_le_one₀ (abs_nonneg y) hy
+  have h2 := (abs_le.1 (abs_exp_sub_one_sub_id_le hy2)).2
+  rw [sinh_sq]
+  nlinarith
 
 end Real
 

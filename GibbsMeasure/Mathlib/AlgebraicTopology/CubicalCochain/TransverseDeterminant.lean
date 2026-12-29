@@ -69,8 +69,8 @@ variable {R : Type*} [CommRing R] (e : ι → X)
 
 /-- The matrix of `d*` is the transpose of that of `d`. -/
 theorem toMatrix'_codiff (k : ℕ) :
-    LinearMap.toMatrix' (codiff (R := R) e k) =
-      (LinearMap.toMatrix' (coboundary (R := R) e k))ᵀ := by
+    LinearMap.toMatrix' (codiffₗ R e k) =
+      (LinearMap.toMatrix' (coboundaryₗ R e k))ᵀ := by
   ext i j
   rw [LinearMap.toMatrix'_apply, transpose_apply, LinearMap.toMatrix'_apply]
   have h := sum_coboundary_mul (e := e) (Pi.single i (1 : R)) (Pi.single j (1 : R))
@@ -99,53 +99,50 @@ theorem hodgeLaplacian_single_apply (k : ℕ) (c c' : CubicalCell X ι k) :
   · simp [h, CubicalCell.ext_iff]
 
 theorem reindex_toMatrix'_hodgeLaplacian (k : ℕ) :
-    reindex equivProd equivProd (LinearMap.toMatrix' (hodgeLaplacian (R := R) e k)) =
+    reindex equivProd equivProd (LinearMap.toMatrix' (hodgeLaplacianₗ R e k)) =
       blockDiagonal fun _ : Set.powersetCard ι k ↦ circulant (laplacianKernel R e) := by
   ext ⟨x, I⟩ ⟨y, J⟩
-  simp only [reindex_apply, submatrix_apply, LinearMap.toMatrix'_apply,
+  simp only [reindex_apply, submatrix_apply, LinearMap.toMatrix'_apply, hodgeLaplacianₗ_apply,
     hodgeLaplacian_single_apply, blockDiagonal_apply', circulant_apply, equivProd_symm_apply]
 
 /-- **The Hodge Laplacian on `k`-cochains is `d choose k` copies of the scalar Laplacian.** -/
 theorem charpoly_toMatrix'_hodgeLaplacian (k : ℕ) :
-    (LinearMap.toMatrix' (hodgeLaplacian (R := R) e k)).charpoly =
+    (LinearMap.toMatrix' (hodgeLaplacianₗ R e k)).charpoly =
       (circulant (laplacianKernel R e)).charpoly ^ (Fintype.card ι).choose k := by
   rw [← charpoly_reindex equivProd, reindex_toMatrix'_hodgeLaplacian, charpoly_blockDiagonal,
     prod_const, card_univ, Fintype.card_eq_nat_card, Set.powersetCard.card,
     Nat.card_eq_fintype_card]
 
 theorem toMatrix'_coboundary_one_mul_toMatrix'_coboundary_zero :
-    LinearMap.toMatrix' (coboundary (R := R) e 1) * LinearMap.toMatrix' (coboundary (R := R) e 0)
+    LinearMap.toMatrix' (coboundaryₗ R e 1) * LinearMap.toMatrix' (coboundaryₗ R e 0)
       = 0 := by
-  rw [← LinearMap.toMatrix'_comp]
-  have : coboundary (R := R) e 1 ∘ₗ coboundary e 0 = 0 :=
-    LinearMap.ext fun u ↦ coboundary_coboundary u
-  rw [this, map_zero]
+  rw [← LinearMap.toMatrix'_comp, coboundaryₗ_comp_coboundaryₗ, map_zero]
 
 theorem toMatrix'_hodgeLaplacian_zero :
-    LinearMap.toMatrix' (hodgeLaplacian (R := R) e 0) =
-      (LinearMap.toMatrix' (coboundary (R := R) e 0))ᵀ *
-        LinearMap.toMatrix' (coboundary (R := R) e 0) := by
-  rw [hodgeLaplacian_zero, LinearMap.toMatrix'_comp, toMatrix'_codiff]
+    LinearMap.toMatrix' (hodgeLaplacianₗ R e 0) =
+      (LinearMap.toMatrix' (coboundaryₗ R e 0))ᵀ *
+        LinearMap.toMatrix' (coboundaryₗ R e 0) := by
+  rw [hodgeLaplacianₗ_zero, LinearMap.toMatrix'_comp, toMatrix'_codiff]
 
 theorem toMatrix'_hodgeLaplacian_one :
-    LinearMap.toMatrix' (hodgeLaplacian (R := R) e 1) =
-      (LinearMap.toMatrix' (coboundary (R := R) e 1))ᵀ *
-          LinearMap.toMatrix' (coboundary (R := R) e 1) +
-        LinearMap.toMatrix' (coboundary (R := R) e 0) *
-          (LinearMap.toMatrix' (coboundary (R := R) e 0))ᵀ := by
-  rw [hodgeLaplacian_succ, map_add, LinearMap.toMatrix'_comp, LinearMap.toMatrix'_comp,
+    LinearMap.toMatrix' (hodgeLaplacianₗ R e 1) =
+      (LinearMap.toMatrix' (coboundaryₗ R e 1))ᵀ *
+          LinearMap.toMatrix' (coboundaryₗ R e 1) +
+        LinearMap.toMatrix' (coboundaryₗ R e 0) *
+          (LinearMap.toMatrix' (coboundaryₗ R e 0))ᵀ := by
+  rw [hodgeLaplacianₗ_succ, map_add, LinearMap.toMatrix'_comp, LinearMap.toMatrix'_comp,
     toMatrix'_codiff, toMatrix'_codiff]
 
 /-- **The characteristic polynomial of `d* d` on `1`-cochains**:
 `charpoly (D₁ᵀ D₁) = X^{|X|} p₀^{d-1}`, with `p₀` the characteristic polynomial of the scalar
 Laplacian, the circulant matrix of `laplacianKernel`. -/
 theorem charpoly_transpose_mul_toMatrix'_coboundary_one [Nonempty ι] :
-    ((LinearMap.toMatrix' (coboundary (R := R) e 1))ᵀ *
-        LinearMap.toMatrix' (coboundary (R := R) e 1)).charpoly =
+    ((LinearMap.toMatrix' (coboundaryₗ R e 1))ᵀ *
+        LinearMap.toMatrix' (coboundaryₗ R e 1)).charpoly =
       (Polynomial.X : Polynomial R) ^ Fintype.card X *
         (circulant (laplacianKernel R e)).charpoly ^ (Fintype.card ι - 1) := by
-  set D₀ := LinearMap.toMatrix' (coboundary (R := R) e 0)
-  set D₁ := LinearMap.toMatrix' (coboundary (R := R) e 1)
+  set D₀ := LinearMap.toMatrix' (coboundaryₗ R e 0)
+  set D₁ := LinearMap.toMatrix' (coboundaryₗ R e 1)
   have hAB : (D₁ᵀ * D₁) * (D₀ * D₀ᵀ) = 0 := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc D₁,
       toMatrix'_coboundary_one_mul_toMatrix'_coboundary_zero, Matrix.zero_mul, Matrix.mul_zero]
@@ -243,8 +240,8 @@ theorem scalarReducedDet_pos {e : ι → X} (he : AddSubgroup.closure (Set.range
 with product `(det′Δ₀)^{d-1}`, when the directions generate `X`. -/
 theorem prod_eigenvalues_transpose_mul_coboundary_one [Nonempty ι] {e : ι → X}
     (he : AddSubgroup.closure (Set.range e) = ⊤)
-    (hM : ((LinearMap.toMatrix' (coboundary (R := ℝ) e 1))ᵀ *
-      LinearMap.toMatrix' (coboundary (R := ℝ) e 1)).IsHermitian) :
+    (hM : ((LinearMap.toMatrix' (coboundaryₗ ℝ e 1))ᵀ *
+      LinearMap.toMatrix' (coboundaryₗ ℝ e 1)).IsHermitian) :
     #{i | hM.eigenvalues i ≠ 0} = (Fintype.card ι - 1) * (Fintype.card X - 1) ∧
       ∏ i ∈ univ.filter (fun i ↦ hM.eigenvalues i ≠ 0), hM.eigenvalues i =
         scalarReducedDet e ^ (Fintype.card ι - 1) := by
@@ -294,7 +291,7 @@ theorem integral_exp_neg_sum_coboundary_sq_div_two [Nonempty ι] {e : ι → X}
       √((2 * π) ^ ((Fintype.card ι - 1) * (Fintype.card X - 1)) /
         scalarReducedDet e ^ (Fintype.card ι - 1)) := by
   classical
-  set D₁ := LinearMap.toMatrix' (coboundary (R := ℝ) e 1)
+  set D₁ := LinearMap.toMatrix' (coboundaryₗ ℝ e 1)
   have hT : D₁ᴴ = D₁ᵀ := conjTranspose_eq_transpose_of_trivial D₁
   have hM : (D₁ᵀ * D₁).IsHermitian := hT ▸ isHermitian_conjTranspose_mul_self D₁
   have hpsd : (D₁ᵀ * D₁).PosSemidef := hT ▸ posSemidef_conjTranspose_mul_self D₁
@@ -312,7 +309,7 @@ theorem integral_exp_neg_sum_coboundary_sq_div_two [Nonempty ι] {e : ι → X}
       simp only [rank] at h1 h2
       rw [h1, h2]
   have hcodiff : ∀ w, codiff (R := ℝ) e 1 w = D₁ᵀ *ᵥ w := fun w ↦ by
-    rw [← toMatrix'_codiff, LinearMap.toMatrix'_mulVec]
+    rw [← toMatrix'_codiff, LinearMap.toMatrix'_mulVec, codiffₗ_apply]
   have hf' : ∀ x : EuclideanSpace ℝ (CubicalCell X ι 1),
       x ∈ Set.range f ↔ ∃ z, x.ofLp = (D₁ᵀ * D₁) *ᵥ z := fun x ↦ by
     rw [hf]

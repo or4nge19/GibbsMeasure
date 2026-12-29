@@ -147,15 +147,6 @@ end Antidiagonal
 
 /-! ### The split lattice -/
 
-/-- The split lattice is stable under `x ↦ x ∘ swap τ σ`. -/
-theorem comp_swap_mem_diagSplitLattice (L : ℕ) :
-    ∀ γ ∈ diagSplitLattice τ σ L, γ ∘ Equiv.swap τ σ ∈ diagSplitLattice τ σ L := fun γ h ↦ by
-  obtain ⟨hL, hd⟩ := mem_diagSplitLattice.1 h
-  refine mem_diagSplitLattice.2 ⟨fun i ↦ hL _, ?_⟩
-  rw [Function.comp_apply, Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right,
-    ← neg_sub]
-  exact hd.neg_right
-
 theorem dvd_add_of_mem_diagSplitLattice (L : ℕ) :
     ∀ γ ∈ diagSplitLattice τ σ L, (2 * L : ℤ) ∣ γ τ + γ σ := fun γ h ↦ by
   obtain ⟨hL, hd⟩ := mem_diagSplitLattice.1 h

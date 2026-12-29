@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.Normed.Group.Basic
+public import GibbsMeasure.Mathlib.Analysis.Fourier.AddCircleMultiSeries
 
 /-!
 # Fourier coefficients of functions holomorphic in a strip decay exponentially
@@ -101,12 +102,6 @@ theorem mFourier_insertNth {n : ℕ} (m : Fin (n + 1) → ℤ) (μ : Fin (n + 1)
   simp only [mFourier, ContinuousMap.coe_mk]
   rw [Fin.prod_univ_succAbove _ μ, Fin.insertNth_apply_same]
   simp [Fin.insertNth_apply_succAbove]
-
-theorem norm_mFourier_apply {ι : Type*} [Fintype ι] (m : ι → ℤ) (x : UnitAddTorus ι) :
-    ‖mFourier m x‖ = 1 := by
-  simp only [mFourier, ContinuousMap.coe_mk, norm_prod]
-  exact Finset.prod_eq_one fun i _ ↦ by
-    simp
 
 /-- **Fourier coefficients of a function holomorphic in a strip** (several variables): if the
 continuous `g` on `(ℝ/ℤ)^{n+1}` extends, in its `μ`-th variable, to `1`-periodic functions

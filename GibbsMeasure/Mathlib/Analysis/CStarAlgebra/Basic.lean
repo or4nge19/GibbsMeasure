@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Algebra.Star.BigOperators
 
 /-!
 # Distances between unitaries in a C⋆-ring
@@ -90,5 +91,45 @@ theorem norm_coe_unitary_mul_sub_mul_le (x x' y y' : unitary E) :
   rw [h]
   refine (norm_add_le _ _).trans_eq ?_
   rw [norm_mul_coe_unitary, norm_coe_unitary_mul]
+
+open Finset in
+/-- A sum of conjugations retains cancellation in the sum of its linear increments.
+Expanding at `1` leaves only quadratic errors, so a divergence of size `m⁻²`
+stays of that order when each increment is of size `m⁻¹`. -/
+theorem norm_sum_mul_mul_star_sub_le {A ι : Type*} [NormedRing A] [StarRing A]
+    [NormedStarGroup A] (s : Finset ι)
+    (u v : ι → A) (z : A) :
+    ‖∑ i ∈ s, (u i * z * star (u i) - v i * z * star (v i))‖ ≤
+      (2 * ‖∑ i ∈ s, (u i - v i)‖ +
+        ∑ i ∈ s, (‖u i - 1‖ ^ 2 + ‖v i - 1‖ ^ 2)) * ‖z‖ := by
+  let D := ∑ i ∈ s, (u i - v i)
+  let E w := (w - 1) * z * star (w - 1)
+  have hE w : ‖E w‖ ≤ ‖w - 1‖ ^ 2 * ‖z‖ := by
+    calc
+      _ ≤ ‖w - 1‖ * ‖z‖ * ‖star (w - 1)‖ :=
+        (norm_mul_le _ _).trans
+          (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
+      _ = _ := by rw [norm_star]; ring
+  have hsplit : ∑ i ∈ s, (u i * z * star (u i) -
+      v i * z * star (v i)) =
+      D * z + z * star D + ∑ i ∈ s, (E (u i) - E (v i)) := by
+    dsimp only [D]
+    rw [sum_mul, star_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun i _ ↦ ?_
+    dsimp only [E]
+    simp only [star_sub, star_one]
+    noncomm_ring
+  rw [hsplit]
+  have hlin : ‖D * z + z * star D‖ ≤ 2 * ‖D‖ * ‖z‖ := by
+    calc
+      _ ≤ ‖D‖ * ‖z‖ + ‖z‖ * ‖star D‖ :=
+        (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
+      _ = _ := by rw [norm_star]; ring
+  have hrem : ‖∑ i ∈ s, (E (u i) - E (v i))‖ ≤
+      (∑ i ∈ s, (‖u i - 1‖ ^ 2 + ‖v i - 1‖ ^ 2)) * ‖z‖ := by
+    rw [sum_mul]
+    refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
+    exact (norm_sub_le _ _).trans ((add_le_add (hE _) (hE _)).trans_eq (add_mul _ _ _).symm)
+  exact (norm_add_le _ _).trans ((add_le_add hlin hrem).trans_eq (add_mul _ _ _).symm)
 
 end CStarRing

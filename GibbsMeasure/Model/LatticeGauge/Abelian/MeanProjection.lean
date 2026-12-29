@@ -10,7 +10,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauGreenPointwise
 /-!
 # The block-mean Green function, Landau projection and minimiser in supremum norms
 
-On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L` odd, `L ≥ 3`) with blocks of side `ℓ = L^k`, the
+On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L ≥ 2`) with blocks of side `ℓ = L^k`, the
 block mean `Q′` (`torusSiteAverage`) and `G′ = (∇ᵀ∇ + a ℓ^{d-2} Q′ᵀ Q′)⁻¹`
 (`meanForm (L^k) N ι (meanWeight ι a (L^k))`, lattice units), the operators of T. Bałaban,
 CMP 99 (1985), 389, Theorems 3.1–3.2 at `U = 1`, for one layer (all of the torus), satisfy, with
@@ -54,12 +54,12 @@ section Green
 variable (ι) in
 /-- **(G′)**: `|G′ f| ≤ B ℓ² sup |f|`, uniformly in `k` and `N`. -/
 theorem exists_abs_inv_meanForm_mulVec_le_of_abs_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ (k N : ℕ) [NeZero N] (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
       (∀ y, |f y| ≤ m) → ∀ x,
         |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
           B * ((L : ℝ) ^ k) ^ 2 * m := by
-  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL ha
   set T := (2 / (1 - Real.exp (-δ))) ^ Fintype.card ι
   have hT : 0 ≤ T := (torusExpSum_pos _ hδ).le
   refine ⟨B * T, by positivity, fun k N _ f m hf x ↦ ?_⟩
@@ -83,14 +83,14 @@ variable (ι) in
 /-- **(G′), differences**: `|G′ f (x + e_α) - G′ f (x)| ≤ B ℓ sup |f|`, uniformly in `k` and
 `N`. -/
 theorem exists_abs_inv_meanForm_mulVec_sub_le_of_abs_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ (k N : ℕ) [NeZero N] (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
       (∀ y, |f y| ≤ m) → ∀ (x : ι → ZMod (L ^ k * N)) (α : ι),
         |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) (x + Pi.single α 1) -
           ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
         B * (L : ℝ) ^ k * m := by
   classical
-  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL ha
   set T := (2 / (1 - Real.exp (-δ))) ^ Fintype.card ι
   have hT : 0 ≤ T := (torusExpSum_pos _ hδ).le
   refine ⟨B * T, by positivity, fun k N _ f m hf x α ↦ ?_⟩
@@ -159,16 +159,16 @@ variable (ι) in
 /-- **The block-mean minimiser decays** (CMP 95 (1.92) at `U = 1`, uniformly in the level):
 `|H′(x, z)| ≤ B e^{-δ d(⌊x⌋, z)}`. -/
 theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
       (z : ι → ZMod N),
       |constrainedMinimizer ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
           (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹)
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N)) x z| ≤
         B * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z)) := by
-  obtain ⟨B₀, δ₀, hB₀, hδ₀, h₀⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL hLo ha
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL hLo ha
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL hLo ha
+  obtain ⟨B₀, δ₀, hB₀, hδ₀, h₀⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL ha
   set δ := min (min δ₀ δ₁) δ₃
   have hδ : 0 < δ := lt_min (lt_min hδ₀ hδ₁) hδ₃
   set T := (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι
@@ -187,7 +187,7 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_le [Nonempty ι] {
   have hcol : ∀ z', |(G * G * Qᵀ) x z'| ≤ B₀ * ℓ ^ 2 * (B₁ * ℓ ^ 2 / ℓ ^ Fintype.card ι) * T *
       Real.exp (-(δ / 2 * torusDist (torusBlockIndex (L ^ k) N x) z')) := fun z' ↦ by
     have he : (G * G * Qᵀ) x z' = (G *ᵥ fun y ↦ (G * Qᵀ) y z') x := by
-      rw [Matrix.mul_assoc, mul_apply, mulVec, dotProduct]
+      rw [Matrix.mul_assoc, Matrix.mul_apply, mulVec, dotProduct]
     rw [he]
     refine abs_mulVec_le_of_fibre_of_coarse (torusBlockIndex (L ^ k) N) hδ (by positivity)
       (by positivity) (fun z₀ g m' hg hg' i ↦ (h₀ k N i z₀ g m' hg hg').trans ?_) z' _
@@ -203,7 +203,7 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_le [Nonempty ι] {
         (by positivity)
   have he : constrainedMinimizer (G * G) Q x z =
       ∑ z', (G * G * Qᵀ) x z' * (Q * G * G * Qᵀ)⁻¹ z' z := by
-    rw [constrainedMinimizer, mul_apply]
+    rw [constrainedMinimizer_eq_transpose, Matrix.mul_apply]
     simp only [Matrix.mul_assoc]
   rw [he]
   calc |∑ z', (G * G * Qᵀ) x z' * (Q * G * G * Qᵀ)⁻¹ z' z|
@@ -234,7 +234,7 @@ variable (ι) in
 /-- **The differences of the block-mean minimiser** (CMP 95 (1.92) at `U = 1`, uniformly in the
 level): `|H′(x + e_α, z) - H′(x, z)| ≤ B ℓ⁻¹ e^{-δ d(⌊x⌋, z)}`. -/
 theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N)) (α : ι)
       (z : ι → ZMod N),
       |constrainedMinimizer ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
@@ -245,9 +245,9 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le [Nonempty �
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N)) x z| ≤
         B / (L : ℝ) ^ k * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z)) := by
   classical
-  obtain ⟨B₀, δ₀, hB₀, hδ₀, h₀⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL hLo ha
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL hLo ha
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL hLo ha
+  obtain ⟨B₀, δ₀, hB₀, hδ₀, h₀⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL ha
   set δ := min (min δ₀ δ₁) δ₃
   have hδ : 0 < δ := lt_min (lt_min hδ₀ hδ₁) hδ₃
   set T := (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι
@@ -267,7 +267,7 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le [Nonempty �
       (Dα * M) x c = M (x + Pi.single α 1) c - M x c := fun M c ↦ by
     have h := diffMatrix_mulVec (X := ι → ZMod (L ^ k * N)) (Pi.single · 1) α (fun y ↦ M y c) x
     rw [gradient_apply] at h
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     exact h
   have hDG : ∀ g : (ι → ZMod (L ^ k * N)) → ℝ, ∀ y, ((Dα * G) *ᵥ g) y =
       (G *ᵥ g) (y + Pi.single α 1) - (G *ᵥ g) y := fun g y ↦ by
@@ -277,7 +277,7 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le [Nonempty �
   have hcol : ∀ z', |(Dα * G * G * Qᵀ) x z'| ≤ B₀ * ℓ * (B₁ * ℓ ^ 2 / ℓ ^ Fintype.card ι) * T *
       Real.exp (-(δ / 2 * torusDist (torusBlockIndex (L ^ k) N x) z')) := fun z' ↦ by
     have he : (Dα * G * G * Qᵀ) x z' = ((Dα * G) *ᵥ fun y ↦ (G * Qᵀ) y z') x := by
-      rw [Matrix.mul_assoc (Dα * G), mul_apply, mulVec, dotProduct]
+      rw [Matrix.mul_assoc (Dα * G), Matrix.mul_apply, mulVec, dotProduct]
     rw [he]
     refine abs_mulVec_le_of_fibre_of_coarse (torusBlockIndex (L ^ k) N) hδ (by positivity)
       (by positivity) (fun z₀ g m' hg hg' i ↦ ?_) z' _ (fun y ↦ (h₁ k N y z').trans ?_) x
@@ -295,8 +295,8 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le [Nonempty �
   have he : constrainedMinimizer (G * G) Q (x + Pi.single α 1) z -
       constrainedMinimizer (G * G) Q x z =
       ∑ z', (Dα * G * G * Qᵀ) x z' * (Q * G * G * Qᵀ)⁻¹ z' z := by
-    rw [← hD (constrainedMinimizer (G * G) Q) z, ← mul_apply (M := Dα * G * G * Qᵀ)]
-    unfold constrainedMinimizer
+    rw [← hD (constrainedMinimizer (G * G) Q) z, ← Matrix.mul_apply (M := Dα * G * G * Qᵀ)]
+    rw [constrainedMinimizer_eq_transpose]
     simp only [Matrix.mul_assoc]
   rw [he]
   calc |∑ z', (Dα * G * G * Qᵀ) x z' * (Q * G * G * Qᵀ)⁻¹ z' z|
@@ -328,7 +328,7 @@ variable (ι) in
 /-- **(H′) in the supremum norm** (CMP 95 (1.92) at `U = 1`): `|H′ X| ≤ B sup |X|` and
 `ℓ |H′ X (x + e_α) - H′ X (x)| ≤ B sup |X|`, uniformly in the level. -/
 theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_mulVec_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ (k N : ℕ) [NeZero N] (X : (ι → ZMod N) → ℝ) (m : ℝ), (∀ z, |X z| ≤ m) →
       ∀ (x : ι → ZMod (L ^ k * N)) (α : ι),
         |(constrainedMinimizer ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
@@ -341,9 +341,9 @@ theorem exists_abs_constrainedMinimizer_inv_meanForm_sq_mulVec_le [Nonempty ι] 
           (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹)
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N)) *ᵥ X) x| ≤ B * m := by
   obtain ⟨B₀, δ₀, hB₀, hδ₀, h₀⟩ :=
-    exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_le ι hL hLo ha
+    exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_le ι hL ha
   obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ :=
-    exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le ι hL hLo ha
+    exists_abs_constrainedMinimizer_inv_meanForm_sq_apply_sub_le ι hL ha
   set T₀ := (2 / (1 - Real.exp (-δ₀))) ^ Fintype.card ι
   set T₁ := (2 / (1 - Real.exp (-δ₁))) ^ Fintype.card ι
   have hT₀ : 0 ≤ T₀ := (torusExpSum_pos _ hδ₀).le
@@ -398,7 +398,7 @@ variable (ι) in
 `U = 1`): `|(G′ Q′ᵀ (Q′ G′² Q′ᵀ)⁻¹ Q′ G′)(x, y)| ≤ B ℓ^{-d} e^{-δ d(⌊x⌋, ⌊y⌋)}`, uniformly in the
 level. -/
 theorem exists_abs_one_sub_landauProjectionOf_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x y : ι → ZMod (L ^ k * N)),
       |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N))ᵀ *
@@ -411,8 +411,8 @@ theorem exists_abs_one_sub_landauProjectionOf_apply_le [Nonempty ι] {L : ℕ} [
         B / ((L : ℝ) ^ k) ^ Fintype.card ι *
           Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) (torusBlockIndex (L ^ k) N y)))
       := by
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL hLo ha
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL ha
   set δ := min δ₁ δ₃
   have hδ : 0 < δ := lt_min hδ₁ hδ₃
   set T₁ := (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι
@@ -429,13 +429,13 @@ theorem exists_abs_one_sub_landauProjectionOf_apply_le [Nonempty ι] {L : ℕ} [
   set Kinv := (Q * G * G * Qᵀ)⁻¹
   have hG : ∀ x y, G x y = G y x := fun x y ↦ inv_meanForm_apply_comm ha x y
   have hQG : ∀ w x, (Q * G) w x = (G * Qᵀ) x w := fun w x ↦ by
-    simp only [mul_apply, transpose_apply]
+    simp only [Matrix.mul_apply, transpose_apply]
     exact sum_congr rfl fun y _ ↦ by rw [hG y x, mul_comm]
   have he : (G * Qᵀ * Kinv * (Q * G)) x y =
       ∑ z, ∑ z', (G * Qᵀ) x z * Kinv z z' * (G * Qᵀ) y z' := by
-    rw [mul_apply, sum_comm]
+    rw [Matrix.mul_apply, sum_comm]
     refine sum_congr rfl fun z' _ ↦ ?_
-    rw [mul_apply, sum_mul, hQG]
+    rw [Matrix.mul_apply, sum_mul, hQG]
   have hterm : ∀ z z', |(G * Qᵀ) x z * Kinv z z' * (G * Qᵀ) y z'| ≤
       B₁ ^ 2 * B₃ / ℓ ^ Fintype.card ι *
         (Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z)) *
@@ -482,13 +482,13 @@ variable (ι) in
 the Landau projection `R = landauProjectionOf ∇ Q′` of the block mean satisfies
 `|R f| ≤ B sup |f|`. -/
 theorem exists_abs_landauProjectionOf_mulVec_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) :
+    (hL : 2 ≤ L) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ (k N : ℕ) [NeZero N] (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
       (∀ y, |f y| ≤ m) → ∀ x,
         |(landauProjectionOf
           (LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι) (Pi.single · 1)))
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N)) *ᵥ f) x| ≤ B * m := by
-  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_one_sub_landauProjectionOf_apply_le ι hL hLo one_pos
+  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_one_sub_landauProjectionOf_apply_le ι hL one_pos
   set T := (2 / (1 - Real.exp (-δ))) ^ Fintype.card ι
   have hT : 0 ≤ T := (torusExpSum_pos _ hδ).le
   refine ⟨1 + B * T, by positivity, fun k N _ f m hf x ↦ ?_⟩

@@ -310,11 +310,6 @@ theorem sum_towerRowPos_le (K : ℕ) (f : (ι → ZMod (towerSize L N (K + 1))) 
   change _ + ∑ r, f (towerTreePos L N o K r) ≤ _
   nlinarith
 
-/-- The exponential sums of the torus. -/
-theorem sum_exp_neg_mul_torusDist_le' {M : ℕ} [NeZero M] (s : ι → ZMod M) {t : ℝ} (ht : 0 < t) :
-    ∑ y, Real.exp (-(t * torusDist s y)) ≤ (2 / (1 - Real.exp (-t))) ^ Fintype.card ι :=
-  sum_exp_neg_mul_torusDist_le s ht
-
 end Counting
 
 /-! ### The entries of the block average -/
@@ -328,7 +323,7 @@ omit [NeZero M] in
 theorem abs_torusBlockAverage_single_le (ℓ : LatticeLink (ι → ZMod (L * M)) ι)
     (c : LatticeLink (ι → ZMod M) ι) :
     |Abelian.torusBlockAverage L M (Pi.single ℓ 1) c| ≤ 2 * Fintype.card ι * L + 3 * L := by
-  have h := Abelian.abs_torusBlockAverage_sub_pathSum_le (Pi.single ℓ 1) c
+  have h := Abelian.abs_torusBlockAverage_sub_pathSum_le (Pi.single ℓ (1 : ℝ)) c
     (K := 2 * Fintype.card ι * L + 2 * L) fun m hm Γ hΓ Γ' hΓ' ↦
       (Abelian.abs_pathSum_single_le _ _ _).trans
         (by exact_mod_cast Abelian.length_blockLoopWord_le hm hΓ hΓ' _)
@@ -336,7 +331,7 @@ theorem abs_torusBlockAverage_single_le (ℓ : LatticeLink (ι → ZMod (L * M))
     (List.replicate L (c.dir, true))
   rw [List.length_replicate] at h2
   have h3 := abs_sub_abs_le_abs_sub (Abelian.torusBlockAverage L M (Pi.single ℓ 1) c)
-    (Abelian.pathSum (Pi.single · 1) (Pi.single ℓ 1) (torusBlockCenter L M c.site)
+    (Abelian.pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) (torusBlockCenter L M c.site)
       (List.replicate L (c.dir, true)))
   linarith
 
@@ -349,12 +344,12 @@ theorem torusDist_le_of_torusBlockAverage_single_ne_zero {ℓ : LatticeLink (ι 
   push Not at hfar
   apply h
   have hzero : ∀ w : List (ι × Bool), (w.length : ℝ) ≤ 2 * Fintype.card ι * L + 2 * L →
-      Abelian.pathSum (Pi.single · 1) (Pi.single ℓ 1) (torusBlockCenter L M c.site) w = 0 :=
+      Abelian.pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) (torusBlockCenter L M c.site) w = 0 :=
     fun w hw ↦ by
       by_contra hne
       have := Abelian.torusDist_le_of_pathSum_single_ne_zero hne
       linarith
-  have h := Abelian.abs_torusBlockAverage_sub_pathSum_le (Pi.single ℓ 1) c (K := 0)
+  have h := Abelian.abs_torusBlockAverage_sub_pathSum_le (Pi.single ℓ (1 : ℝ)) c (K := 0)
     fun m hm Γ hΓ Γ' hΓ' ↦ by
       rw [hzero _ (by exact_mod_cast Abelian.length_blockLoopWord_le hm hΓ hΓ' _), abs_zero]
   have hs := hzero (List.replicate L (c.dir, true)) (by

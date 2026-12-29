@@ -916,7 +916,7 @@ theorem map_groupAverage_eq_of_comp_eq (hmeas : Measurable fun g ↦ ν.map (Φ 
       ← Measure.map_map (Φ g).measurable_toFun σ.measurable_toFun, hνσ]
   calc (groupAverage Φ ν w).map τ.toFun
       = w.bind fun g ↦ (ν.map (Φ g).toFun).map τ.toFun :=
-        Measure.map_bind hmeas τ.measurable_toFun
+        Measure.map_bind hmeas.aemeasurable τ.measurable_toFun.aemeasurable
     _ = groupAverage Φ ν w := by rw [funext hstep]; rfl
 
 variable [MeasurableMul H]
@@ -933,10 +933,10 @@ theorem map_groupAverage_eq (hhom : ∀ g h : H, Φ (g * h) = Φ g * Φ h)
       (funext fun ω ↦ (Transformation.comp_toFun (Φ h) (Φ g) ω).symm)
   calc (groupAverage Φ ν w).map (Φ h).toFun
       = w.bind fun g ↦ (ν.map (Φ g).toFun).map (Φ h).toFun :=
-        Measure.map_bind hmeas (Φ h).measurable_toFun
+        Measure.map_bind hmeas.aemeasurable (Φ h).measurable_toFun.aemeasurable
     _ = w.bind fun g ↦ ν.map (Φ (h * g)).toFun := by rw [funext hstep]
     _ = (w.map (h * ·)).bind fun g ↦ ν.map (Φ g).toFun :=
-        (Measure.bind_map (measurable_const_mul h) hmeas).symm
+        (Measure.bind_map (measurable_const_mul h).aemeasurable hmeas.aemeasurable).symm
     _ = groupAverage Φ ν w := by rw [hw h]; rfl
 
 /-- **Georgii, Theorem (5.15)(i)**, at the hypothesis the proof uses. Let a group `H` act on

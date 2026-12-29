@@ -9,18 +9,17 @@ public import GibbsMeasure.Model.LatticeGauge.MultiscaleComparison
 public import GibbsMeasure.Model.LatticeGauge.TorusCutoff
 
 /-!
-# Pointwise bounds of the multiscale Green function at `U = 1`
+# Local comparison of the multiscale Green function at `U = 1`
 
-The first two bounds of T. Bałaban, CMP 99 (1985) (3.42) at the trivial gauge field, **for every
-sequence of domains**, including the sites whose neighbourhoods cross layers: for `λ` supported
-on a cell `Δ(y')` with `|λ| ≤ m₀` and `x` of layer `j`,
-
-  `|(G' λ)(x)| ≤ B (L^j)² e^{-δ ρ(x)} m₀`,  `|(∇ G' λ)(x)| ≤ B L^j e^{-δ ρ(x)} m₀`
-
-(`exists_abs_inv_flatMultiscaleOperator_mulVec_le`), `G' = B⁻¹` the inverse of the flat
-multiscale operator (`LatticeGauge.Multiscale.flatMultiscaleOperator`), `ρ` the layer distance to
-the cell, with `B`, `δ` and the separation `ϱ₀` of the domains depending on `d`, `L` and `a`
-only.
+The local comparison step of the first two bounds of T. Bałaban, CMP 99 (1985) (3.42) at the
+trivial gauge field (`abs_le_of_comparison`, consumed by the covariant comparison of
+`MultiscaleCovariant`), and the conversions of pointwise bounds to vector-valued sources
+(`exists_norm_sum_smul_le_dotProduct_mul`) and to corner distances
+(`exp_neg_mul_infLayerDist_cellSites_le`). The pointwise bounds themselves, for every `L ≥ 2` and
+every sequence of domains, are `exists_abs_inv_flatMultiscaleOperator_mulVec_le` and
+`exists_norm_sum_inv_flatMultiscaleOperator_smul_le` (rs17 (27.1)) in
+`MultiscaleOneFormPointwiseGreen`: the case `U = 1` of CMP 99 Corollaries 3.5–3.6
+(`exists_norm_inv_multiscaleOperator_cellKernel_le_of_global`).
 
 **Local comparison.** Near `x` of layer `m`, `ℓ = L^m`, compare `B` with the single-layer
 operator `B_m` of blocks of side `ℓ` (`LatticeGauge.Multiscale.layerForm`), whose Green function
@@ -122,7 +121,7 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : ℕ} [NeZero n]
 theorem gradientGram_mulVec_apply (w : (ι → ZMod n) → ℝ) (z : ι → ZMod n) :
     (((torusGradient ι n)ᵀ * torusGradient ι n) *ᵥ w) z =
       -∑ μ, (w (z + Pi.single μ 1) + w (z + Pi.single μ (-1)) - 2 * w z) := by
-  rw [← mulVec_mulVec, torusGradient, transpose_toMatrix'_gradient_mulVec, divergence_apply,
+  rw [← mulVec_mulVec, torusGradient, transpose_toMatrix'_gradient_mulVec, Abelian.divergence_apply,
     ← sum_neg_distrib]
   refine sum_congr rfl fun μ _ ↦ ?_
   rw [← torusGradient, torusGradient_mulVec, torusGradient_mulVec]
@@ -744,14 +743,6 @@ theorem cellSites_nonempty {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) :
     (cellSites L k Ω c).Nonempty :=
   ⟨c, mem_filter.2 ⟨mem_univ c, hc⟩⟩
 
-/-- A row of the comparison Green function inverts the comparison form. -/
-theorem dotProduct_layerGreen_row [NeZero L] {m N : ℕ} [NeZero N] {h : n = L ^ m * N} {a : ℝ}
-    (ha : 0 < a) (w : (ι → ZMod n) → ℝ) (y : ι → ZMod n) :
-    (fun z ↦ layerGreen ι L m N h a y z) ⬝ᵥ (layerForm ι L m N h a *ᵥ w) = w y := by
-  have := congrFun (congrArg (· *ᵥ w) (layerGreen_mul_layerForm (h := h) ha)) y
-  simp only [← mulVec_mulVec, one_mulVec] at this
-  exact this
-
 /-- **Assembly of the local estimate for a source on one cell**: if `|f| ≤ m₀` is supported on
 the cell of corner `c` and `Λ` obeys the bound of `abs_dotProduct_layerForm_mulVec_mul_le`, then
 `|Λ| ≤ A (e^{ε R₀ L / 2} + 2 C c^{1/2} L^{d+2} e^{ε R₀ L}) ℓ(x)^p e^{-ε ρ(x) / 2} m₀`, for a
@@ -935,132 +926,71 @@ theorem abs_le_of_comparison (hgeom : IsMultiscaleGeometry L k Ω)
 
 end Pointwise
 
-/-! ### (3.42) at `U = 1` -/
+/-! ### Corner distances and vector-valued sources -/
 
-section Main
+section Corner
 
-variable (ι : Type*) [Fintype ι] [LinearOrder ι]
+/-- **A real kernel against a vector-valued source on a set**: if `f` vanishes off `s` and
+`‖f‖ ≤ M`, there is a sign field `g` on `s` (`|g| ≤ 1`) with `‖∑ z, K z • f z‖ ≤ (K ⬝ᵥ g) M`. -/
+theorem exists_norm_sum_smul_le_dotProduct_mul {X E : Type*} [Fintype X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (K : X → ℝ) (s : X → Prop) (f : X → E) {M : ℝ}
+    (hf : ∀ z, f z ≠ 0 → s z) (hM : ∀ z, ‖f z‖ ≤ M) :
+    ∃ g : X → ℝ, (∀ z, g z ≠ 0 → s z) ∧ (∀ z, |g z| ≤ 1) ∧
+      ‖∑ z, K z • f z‖ ≤ (K ⬝ᵥ g) * M := by
+  classical
+  refine ⟨fun z ↦ if s z then (if 0 ≤ K z then 1 else -1) else 0, fun z hz ↦ ?_,
+    fun z ↦ ?_, ?_⟩
+  · by_contra h
+    simp [h] at hz
+  · dsimp only
+    split_ifs <;> norm_num
+  · refine (norm_sum_le _ _).trans ?_
+    rw [dotProduct, sum_mul]
+    refine sum_le_sum fun z _ ↦ ?_
+    rw [norm_smul, Real.norm_eq_abs]
+    by_cases hz : s z
+    · simp only [hz, ↓reduceIte]
+      have hKg : K z * (if 0 ≤ K z then 1 else -1) = |K z| := by
+        split_ifs with h
+        · rw [mul_one, abs_of_nonneg h]
+        · rw [mul_neg_one, abs_of_neg (not_le.1 h)]
+      rw [hKg]
+      exact mul_le_mul_of_nonneg_left (hM z) (abs_nonneg _)
+    · have h0 : f z = 0 := by
+        by_contra h
+        exact hz (hf z h)
+      simp [h0, hz]
 
-/-- **The first two bounds of (3.42) at `U = 1`, for every sequence of domains** (T. Bałaban,
-CMP 99 (1985) (3.42), first and second bounds, at the trivial gauge field; in units of the fine
-spacing): for odd `L ≥ 3` and `a > 0` there are `B`, `δ > 0` and a separation `ϱ₀` such that for
-every torus `(ℤ/n)^ι`, every multiscale geometry separated by `ϱ₀`, every `f` supported on the
-cell of a corner `c` with `|f| ≤ m₀` and every site `x` of scale `ℓ(x) = L^{j(x)}`,
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : ℕ} [NeZero n] {L k : ℕ}
+  {Ω : ℕ → Finset (ι → ZMod n)}
 
-  `|(B⁻¹ f)(x)| ≤ B ℓ(x)² e^{-δ ρ(x)} m₀`,
-  `|(B⁻¹ f)(x + e_μ) - (B⁻¹ f)(x)| ≤ B ℓ(x) e^{-δ ρ(x)} m₀`,
+/-- The nearest-neighbour graph of the discrete torus `(ℤ/n)^ι`. -/
+local notation "𝕋" => addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))
 
-`B` the flat multiscale operator and `ρ` the layer distance to the cell. The bounds hold at
-every site, including those whose neighbourhoods cross layers. -/
-theorem exists_abs_inv_flatMultiscaleOperator_mulVec_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
-    ∃ B δ ϱ₀ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
-      IsMultiscaleGeometry L k Ω →
-      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ₀ * (L : ℝ) ^ j <
-        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
-      ∀ (c : ι → ZMod n) (hc : layerCorner L k Ω c = c) (f : (ι → ZMod n) → ℝ) (m₀ : ℝ),
-      (∀ y, f y ≠ 0 → layerCorner L k Ω y = c) → (∀ y, |f y| ≤ m₀) → ∀ x : ι → ZMod n,
-      |((flatMultiscaleOperator L k Ω a)⁻¹ *ᵥ f) x| ≤ B * layerScale L k Ω x ^ 2 *
-          Real.exp (-(δ * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
-            m₀ ∧
-      ∀ μ : ι, |((flatMultiscaleOperator L k Ω a)⁻¹ *ᵥ f) (x + Pi.single μ 1) -
-          ((flatMultiscaleOperator L k Ω a)⁻¹ *ᵥ f) x| ≤ B * layerScale L k Ω x *
-          Real.exp (-(δ * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
-            m₀ := by
-  obtain ⟨ε, C, hε, hC, hflat⟩ := exists_abs_dotProduct_inv_flatMultiscaleOperator_mulVec_le ι ha
-  obtain ⟨K₂, γ₂, hK₂, hγ₂, hb₂⟩ := exists_isScaleBounded ι hL hLo ha
-  obtain ⟨K₁, γ₁, hK₁, hγ₁, hb₁⟩ := exists_isScaleDiffBounded ι hL hLo ha
-  set d := Fintype.card ι
-  set R := comparisonRadius d L
-  set cc := comparisonConst d L a
-  set A₂ := max (2 * K₂ * (2 * (1 + γ₂) / γ₂) ^ d) (2 * K₂ * d.factorial / γ₂ ^ d)
-  set A₁ := max (2 * K₁ * (2 * (1 + γ₁) / γ₁) ^ d) (2 * K₁ * d.factorial / γ₁ ^ d)
-  set A := max A₂ A₁
-  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast (by omega : 1 ≤ L)
-  have hlog : 0 ≤ Real.log L := Real.log_nonneg hL1
-  have hR := comparisonRadius_pos d L
-  set ϱ₀ := 2 * R * L + 2 * ((d + 2) * Real.log L) / ε + 2
-  have hA₂ : 0 ≤ A₂ := le_max_of_le_left (by positivity)
-  have hA : 0 ≤ A := le_max_of_le_left hA₂
-  have hϱ : 2 * R * L ≤ ϱ₀ := by
-    have : 0 ≤ 2 * ((d + 2) * Real.log L) / ε := by positivity
-    linarith
-  have hϱ1 : 1 < ϱ₀ := by
-    have : 0 ≤ 2 * R * L := by positivity
-    have : 0 ≤ 2 * ((d + 2) * Real.log L) / ε := by positivity
-    linarith
-  have hϱε : ((d : ℝ) + 2) * Real.log L ≤ ε / 2 * (ϱ₀ - 1) := by
-    have h1 : ε / 2 * (2 * ((d + 2) * Real.log L) / ε) = (d + 2) * Real.log L := by
-      field_simp
-    have h2 : 0 ≤ ε / 2 * (2 * R * L + 1) := by positivity
-    have : ε / 2 * (ϱ₀ - 1) = ε / 2 * (2 * ((d + 2) * Real.log L) / ε) +
-        ε / 2 * (2 * R * L + 1) := by simp only [ϱ₀]; ring
-    rw [this, h1]
-    linarith
-  refine ⟨A * (Real.exp (ε / 2 * (R * L)) + 2 * C * Real.sqrt cc * (L : ℝ) ^ (d + 2) *
-      Real.exp (ε * (R * L))), ε / 2, ϱ₀, by positivity, by positivity,
-    fun n _ k Ω hgeom hsep c hc f m₀ hfc hm x ↦ ?_⟩
-  set m := layer k Ω x
-  have hdvd : L ^ m ∣ n := (pow_dvd_pow L (layer_le k Ω x)).trans hgeom.pow_dvd
-  set N := n / L ^ m
-  have hN : n = L ^ m * N := (Nat.mul_div_cancel' hdvd).symm
-  have : NeZero N := ⟨fun h0 ↦ NeZero.ne n (by rw [hN, h0, mul_zero])⟩
-  set F := cellSites L k Ω c
-  have hF := cellSites_nonempty hc
-  have hfF : ∀ y, f y ≠ 0 → y ∈ F := fun y hy ↦ mem_filter.2 ⟨mem_univ y, hfc y hy⟩
-  set u := (flatMultiscaleOperator L k Ω a)⁻¹ *ᵥ f
-  have hu : flatMultiscaleOperator L k Ω a *ᵥ u = f := by
-    simp only [u, mulVec_mulVec,
-      mul_nonsing_inv _ (isUnit_det_flatMultiscaleOperator hgeom ha), one_mulVec]
-  have hR1 := fun D₀ ↦ (hflat n L k Ω hgeom F hF f hfF D₀).1
-  have hR2 := fun D₀ ↦ (hflat n L k Ω hgeom F hF f hfF D₀).2
-  set ℓ : ℝ := (L : ℝ) ^ m
-  have hℓ : layerScale L k Ω x = ℓ := rfl
-  have hχx : ∀ y, torusDist x y ≤ 1 → comparisonCutoff L x m y = 1 := fun y hy ↦
-    comparisonCutoff_eq_one (by omega)
-      (by linarith [show (0 : ℝ) ≤ 2 * (L : ℝ) ^ m by positivity])
-  have hx0 : torusDist x x ≤ 1 := by rw [torusDist_self]; norm_num
-  rw [hℓ]
-  constructor
-  · -- the Green function
-    set K := fun z ↦ layerGreen ι L m N hN a x z
-    have hK : ∀ z, |K z| ≤ scaleSumBound ι L 2 K₂ γ₂ m (torusDist x z) := fun z ↦
-      abs_layerGreen_le (hb₂ m) x z
-    have hKsum : ∑ z, |K z| ≤ A * ℓ ^ 2 :=
-      (sum_le_sum fun z _ ↦ hK z).trans ((sum_scaleSumBound_le hL one_le_two hK₂ hγ₂ m x).trans
-        (mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_left _ _)) (by positivity)))
-    have hKfar : ∀ z, ℓ ≤ torusDist x z → |K z| ≤ A * (ℓ ^ 2 / ℓ ^ d) := fun z hz ↦
-      (hK z).trans ((scaleSumBound_le_of_le hL one_le_two hK₂ hγ₂ m hz).trans
-        (mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_left _ _))
-          (by positivity)))
-    have hest := abs_dotProduct_layerForm_mulVec_mul_le hgeom hsep hϱ ha hε.le hC hF hu hR1 hR2
-      x hN hA hKsum hKfar
-    rw [dotProduct_layerGreen_row ha, hχx x hx0, one_mul] at hest
-    exact abs_le_of_comparison hgeom hsep hϱ hϱ1 hε.le hC hϱε hc hfc hm x hA hKsum hest
-  · -- its fine differences
-    intro μ
-    set K := fun z ↦ layerGreen ι L m N hN a (x + Pi.single μ 1) z - layerGreen ι L m N hN a x z
-    have hK : ∀ z, |K z| ≤ scaleSumBound ι L 1 K₁ γ₁ m (torusDist x z) := fun z ↦
-      abs_layerGreen_add_single_sub_le (hb₁ m) x z μ
-    have hKsum : ∑ z, |K z| ≤ A * ℓ ^ 1 :=
-      (sum_le_sum fun z _ ↦ hK z).trans ((sum_scaleSumBound_le hL le_rfl hK₁ hγ₁ m x).trans
-        (mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_right _ _)) (by positivity)))
-    have hKfar : ∀ z, ℓ ≤ torusDist x z → |K z| ≤ A * (ℓ ^ 1 / ℓ ^ d) := fun z hz ↦
-      (hK z).trans ((scaleSumBound_le_of_le hL le_rfl hK₁ hγ₁ m hz).trans
-        (mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_right _ _))
-          (by positivity)))
-    have hest := abs_dotProduct_layerForm_mulVec_mul_le hgeom hsep hϱ ha hε.le hC hF hu hR1 hR2
-      x hN hA hKsum hKfar
-    have hrow : K ⬝ᵥ (layerForm ι L m N hN a *ᵥ fun z ↦ comparisonCutoff L x m z * u z) =
-        u (x + Pi.single μ 1) - u x := by
-      have e : K = (fun z ↦ layerGreen ι L m N hN a (x + Pi.single μ 1) z) -
-          fun z ↦ layerGreen ι L m N hN a x z := rfl
-      rw [e, sub_dotProduct, dotProduct_layerGreen_row ha, dotProduct_layerGreen_row ha,
-        hχx x hx0, hχx _ (torusDist_add_single_le x μ), one_mul, one_mul]
-    rw [hrow] at hest
-    have := abs_le_of_comparison hgeom hsep hϱ hϱ1 hε.le hC hϱε hc hfc hm x hA hKsum hest
-    rwa [pow_one] at this
+/-- **From the distance to a cell to the distance between corners** (the corner conversion of
+rs17 (27.1)): for the cell of a corner `c` and a site `x` of corner `y`,
+`e^{-δ ρ(x)} ≤ e^{2 d δ} e^{-δ D(y, c)}`, `ρ` the layer distance to the cell, `δ ≥ 0`. -/
+theorem exp_neg_mul_infLayerDist_cellSites_le (hgeom : IsMultiscaleGeometry L k Ω)
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) {δ : ℝ} (hδ : 0 ≤ δ) (x : ι → ZMod n) :
+    Real.exp (-(δ * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) ≤
+      Real.exp (2 * Fintype.card ι * δ) *
+        Real.exp (-(δ * layerDist 𝕋 (L : ℝ) k Ω (layerCorner L k Ω x) c)) := by
+  have hL0 : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+  obtain ⟨z, hz, hzx⟩ := exists_mem_eq_inf' (cellSites_nonempty hc) fun z ↦
+    layerDist 𝕋 (L : ℝ) k Ω z x
+  have hzc : layerCorner L k Ω z = c := (mem_filter.1 hz).2
+  have h1 := layerDist_layerCorner_le hgeom.one_le hgeom.nested hgeom.block x
+  have h2 := layerDist_layerCorner_le hgeom.one_le hgeom.nested hgeom.block z
+  rw [hzc] at h2
+  have h3 := layerDist_triangle (k := k) (Ω := Ω) torus_connected hL0 (layerCorner L k Ω x) x c
+  have h4 := layerDist_triangle (k := k) (Ω := Ω) torus_connected hL0 x z c
+  rw [layerDist_comm hL0 x z, layerDist_comm hL0 z c] at h4
+  have hD : layerDist 𝕋 (L : ℝ) k Ω (layerCorner L k Ω x) c ≤
+      layerDist 𝕋 (L : ℝ) k Ω z x + 2 * Fintype.card ι := by linarith
+  rw [infLayerDist, hzx, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  nlinarith [mul_le_mul_of_nonneg_left hD hδ]
 
-end Main
+end Corner
 
 end LatticeGauge.Multiscale

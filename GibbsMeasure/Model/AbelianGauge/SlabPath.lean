@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.AbelianGauge.SlicePath
+public import GibbsMeasure.Mathlib.MeasureTheory.Constructions.PiSigma
 
 /-!
 # The configuration integral over the paths with electric integers
@@ -39,6 +40,12 @@ a slab integrand, which depends on all the electric fields of its slab at once.
 * `lintegral_eq_setLIntegral_closedPath`: the configuration integral as the integral over the
   closed paths, for measurable `Ψ ≥ 0`; `map_sliceData_eq`: the identity of measures;
   `integral_eq_setIntegral_closedPath`: for every measurable `Ψ` with values in a Banach space.
+* **Slabs of different heights**: the times cut into slabs `j` of `L j + 1` steps,
+  `e : (Σ j, Fin (L j + 1)) ≃ T` (`slabTimeSigma`, `restrictSlabSigma`; equal heights are
+  `slabTime`, `restrictSlab`, `slabTimeSigma_sigmaEquivProd`), and the configuration integral
+  grouped by slabs (`lintegral_eq_lintegral_slabsDataSigma`, `integral_eq_integral_slabsDataSigma`):
+  the integral over the closed families of slabs, each slab with its lower mirror and interior
+  variables (`slabAssembleSigmaEquiv`, measure preserving).
 
 ## References
 
@@ -106,7 +113,7 @@ theorem measurable_stepField [Finite Y] (hr : r ≠ 0) :
       stepField e' r q.1.1 q.1.2 q.2.1 q.2.2 := by
   have hb := measurable_boxRep (e := e') (k := 1) hr
   have hcob : Measurable (coboundary (R := ℝ) e' 0) :=
-    (coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
+    (coboundaryₗ ℝ (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
   refine Measurable.of_eval fun b ↦ ?_
   have h1 : Measurable fun q : (Configuration e' r 1 × Configuration e' r 1) ×
       ((CubicalCell Y (Fin n) 0 → ℝ) × (CubicalCell Y (Fin n) 1 → ℤ)) ↦
@@ -266,7 +273,7 @@ theorem lintegral_eq_setLIntegral_closedPath (hr : 0 < r) {Ψ : SliceData T e' r
   have hHm : ∀ q, Measurable fun p : (T → CubicalCell Y (Fin n) 1 → ℝ) ×
       (T → CubicalCell Y (Fin n) 0 → ℝ) ↦ H q p.1 p.2 := fun q ↦ by
     have hcob : Measurable (coboundary (R := ℝ) e' 0) :=
-      (coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
+      (coboundaryₗ ℝ (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
     refine hΨ.comp ((Measurable.of_eval fun t ↦ measurable_mk.comp
       (((measurable_pi_apply t).comp measurable_fst).prodMk measurable_const)).prodMk
       ((Measurable.of_eval fun t ↦ Measurable.of_eval fun v ↦ AddCircle.measurable_mk'.comp
@@ -553,73 +560,6 @@ def restrictSlab (e : Fin R × Fin (L + 1) ≃ T) (j : Fin R) (D : SliceData T e
     SlabData e' r L :=
   (fun l ↦ D.1 (slabTime τ e j l), fun l ↦ D.2.1 (e (j, l)), fun l ↦ D.2.2 (e (j, l)))
 
-/-- **The paths of the torus assembled from slabs**: the lower mirror and the interior variables
-of each slab `j`, placed at the times `e (j, ·)`. -/
-def slabAssemble (e : Fin R × Fin (L + 1) ≃ T)
-    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) : T → TimeVar e' r :=
-  fun t ↦ slabPath (q (e.symm t).1).1 (q (e.symm t).1).2 (e.symm t).2
-
-omit [AddCommGroup T] in
-theorem slabAssemble_apply (e : Fin R × Fin (L + 1) ≃ T)
-    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) (j : Fin R) (l : Fin (L + 1)) :
-    slabAssemble e q (e (j, l)) = slabPath (q j).1 (q j).2 l := by
-  simp [slabAssemble]
-
-/-- **The slices of an assembled path at the times of a slab** are the slices of the slab, with
-the lower mirror of the slab above as its upper mirror. -/
-theorem slabAssemble_slabTime {e : Fin R × Fin (L + 1) ≃ T}
-    (he : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
-    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) (j : Fin R) (m : Fin (L + 2)) :
-    (slabAssemble e q (slabTime τ e j m)).1 =
-      slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 m := by
-  induction m using Fin.lastCases with
-  | last =>
-    have h := he ((finRotate R).symm j)
-    rw [Equiv.apply_symm_apply] at h
-    simp only [slabTime, Fin.snoc_last, h, slabAssemble_apply, slabSlices]
-    rfl
-  | cast l =>
-    rw [slabTime_castSucc, slabAssemble_apply]
-    simp [slabSlices]
-
-/-- **The slab data of an assembled path** are the data of its slabs. -/
-theorem restrictSlab_pathData_slabAssemble {e : Fin R × Fin (L + 1) ≃ T}
-    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
-    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
-    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) (j : Fin R) :
-    restrictSlab τ e' r e j (pathData τ e' r (slabAssemble e q)) =
-      slabData (q j).1 (q j).2 (q ((finRotate R).symm j)).1 := by
-  have hs := slabAssemble_slabTime he₂ q j
-  refine Prod.ext (funext fun m ↦ hs m) (Prod.ext (funext fun l ↦ ?_) (funext fun l ↦ ?_))
-  · simp [restrictSlab, pathData, slabData, slabAssemble_apply]
-  · change stepField e' r (slabAssemble e q (e (j, l))).1 (slabAssemble e q (e (j, l) + τ)).1
-        (slabAssemble e q (e (j, l))).2.1 (slabAssemble e q (e (j, l))).2.2 = stepField e' r
-      (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.castSucc)
-      (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.succ)
-      (slabPath (q j).1 (q j).2 l).2.1 (slabPath (q j).1 (q j).2 l).2.2
-    rw [← hs l.succ, slabTime_succ he₁, ← hs l.castSucc, slabTime_castSucc, slabAssemble_apply]
-
-/-- **An assembled path is closed if and only if all its slabs are closed.** -/
-theorem isClosedPath_slabAssemble_iff {e : Fin R × Fin (L + 1) ≃ T}
-    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
-    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
-    (q : Fin R → Configuration e' r 1 × SlabVar e' r L) :
-    IsClosedPath τ e' r (slabAssemble e q) ↔
-      ∀ j, IsClosedSlab e' r (q j).1 (q j).2 (q ((finRotate R).symm j)).1 := by
-  have key : ∀ j l, IsStep e' r (slabAssemble e q (e (j, l))).1
-      (slabAssemble e q (e (j, l) + τ)).1 (slabAssemble e q (e (j, l))).2.2 ↔
-      IsStep e' r (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.castSucc)
-        (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.succ)
-        (slabPath (q j).1 (q j).2 l).2.2 := fun j l ↦ by
-    rw [← slabAssemble_slabTime he₂ q j l.succ, slabTime_succ he₁,
-      ← slabAssemble_slabTime he₂ q j l.castSucc, slabTime_castSucc, slabAssemble_apply]
-  constructor
-  · intro h j l
-    exact (key j l).1 (h (e (j, l)))
-  · intro h t
-    obtain ⟨⟨j, l⟩, rfl⟩ := e.surjective t
-    exact (key j l).2 (h j l)
-
 variable (e' r L) in
 /-- **A slab as a lower mirror and interior variables**:
 `(x, w) ↦ slabPath x w`. -/
@@ -645,55 +585,177 @@ theorem measurePreserving_slabVarEquiv [Fintype Y] (hr : 0 < r) :
   exact (measurePreserving_piFinSuccAbove (fun _ ↦ timeMeasure e' r) 0).symm.comp
     (measurePreserving_prodAssoc _ _ _).symm
 
+end Torus
+
+/-! ### Slabs of different heights -/
+
+section TorusSigma
+
+variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] {n : ℕ} {τ : T} {e' : Fin n → Y}
+  {r : ℝ} {R : ℕ} {L : Fin R → ℕ}
+
+variable (τ) in
+/-- **The times of the slab `j`** of `R` slabs of heights `L j + 1`: `e ⟨j, l⟩` for `l ≤ L j`,
+and its upper mirror `e ⟨j, L j⟩ + τ`. For equal heights this is `slabTime`
+(`slabTimeSigma_sigmaEquivProd`). -/
+def slabTimeSigma (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) (j : Fin R) : Fin (L j + 2) → T :=
+  Fin.snoc (α := fun _ ↦ T) (fun l ↦ e ⟨j, l⟩) (e ⟨j, Fin.last (L j)⟩ + τ)
+
+omit [AddCommGroup Y] in
+theorem slabTimeSigma_castSucc (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) (j : Fin R)
+    (l : Fin (L j + 1)) : slabTimeSigma τ e j l.castSucc = e ⟨j, l⟩ := by
+  simp [slabTimeSigma]
+
+omit [AddCommGroup Y] in
+/-- The steps of a slab go up by `τ`. -/
+theorem slabTimeSigma_succ {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he : ∀ j (l : Fin (L j)), e ⟨j, l.castSucc⟩ + τ = e ⟨j, l.succ⟩) (j : Fin R)
+    (l : Fin (L j + 1)) : slabTimeSigma τ e j l.succ = e ⟨j, l⟩ + τ := by
+  induction l using Fin.lastCases with
+  | last => simp [slabTimeSigma]
+  | cast l =>
+    rw [Fin.succ_castSucc, slabTimeSigma_castSucc, he]
+
+omit [AddCommGroup Y] in
+/-- **Equal heights**: the times of the slabs of `Fin R × Fin (L + 1) ≃ T`. -/
+theorem slabTimeSigma_sigmaEquivProd {L : ℕ} (e : Fin R × Fin (L + 1) ≃ T) (j : Fin R) :
+    slabTimeSigma (L := fun _ ↦ L) τ ((Equiv.sigmaEquivProd _ _).trans e) j = slabTime τ e j :=
+  rfl
+
+variable (τ e' r) in
+/-- **The restriction of slice data to the slab `j`** of slabs of different heights. -/
+def restrictSlabSigma (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) (j : Fin R) (D : SliceData T e' r) :
+    SlabData e' r (L j) :=
+  (fun l ↦ D.1 (slabTimeSigma τ e j l), fun l ↦ D.2.1 (e ⟨j, l⟩), fun l ↦ D.2.2 (e ⟨j, l⟩))
+
+/-- **Equal heights**: the restriction to the slabs of `Fin R × Fin (L + 1) ≃ T`. -/
+theorem restrictSlabSigma_sigmaEquivProd {L : ℕ} (e : Fin R × Fin (L + 1) ≃ T) (j : Fin R)
+    (D : SliceData T e' r) :
+    restrictSlabSigma (L := fun _ ↦ L) τ e' r ((Equiv.sigmaEquivProd _ _).trans e) j D =
+      restrictSlab τ e' r e j D :=
+  rfl
+
+/-- **The paths of the torus assembled from slabs of different heights**: the lower mirror and the
+interior variables of each slab `j`, placed at the times `e ⟨j, ·⟩`. -/
+def slabAssembleSigma (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T)
+    (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) : T → TimeVar e' r :=
+  fun t ↦ slabPath (q (e.symm t).1).1 (q (e.symm t).1).2 (e.symm t).2
+
+omit [AddCommGroup T] in
+theorem slabAssembleSigma_apply (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T)
+    (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) (j : Fin R)
+    (l : Fin (L j + 1)) : slabAssembleSigma e q (e ⟨j, l⟩) = slabPath (q j).1 (q j).2 l := by
+  unfold slabAssembleSigma
+  rw [Equiv.symm_apply_apply]
+
+/-- **The slices of an assembled path at the times of a slab** are the slices of the slab, with
+the lower mirror of the slab above as its upper mirror. -/
+theorem slabAssembleSigma_slabTime {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he : ∀ j, e ⟨j, Fin.last (L j)⟩ + τ = e ⟨(finRotate R).symm j, 0⟩)
+    (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) (j : Fin R)
+    (m : Fin (L j + 2)) :
+    (slabAssembleSigma e q (slabTimeSigma τ e j m)).1 =
+      slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 m := by
+  induction m using Fin.lastCases with
+  | last =>
+    simp only [slabTimeSigma, Fin.snoc_last, he, slabAssembleSigma_apply, slabSlices]
+    rfl
+  | cast l =>
+    rw [slabTimeSigma_castSucc, slabAssembleSigma_apply]
+    simp [slabSlices]
+
+/-- **The slab data of an assembled path** are the data of its slabs. -/
+theorem restrictSlabSigma_pathData_slabAssemble {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he₁ : ∀ j (l : Fin (L j)), e ⟨j, l.castSucc⟩ + τ = e ⟨j, l.succ⟩)
+    (he₂ : ∀ j, e ⟨j, Fin.last (L j)⟩ + τ = e ⟨(finRotate R).symm j, 0⟩)
+    (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) (j : Fin R) :
+    restrictSlabSigma τ e' r e j (pathData τ e' r (slabAssembleSigma e q)) =
+      slabData (q j).1 (q j).2 (q ((finRotate R).symm j)).1 := by
+  have hs := slabAssembleSigma_slabTime he₂ q j
+  refine Prod.ext (funext fun m ↦ hs m) (Prod.ext (funext fun l ↦ ?_) (funext fun l ↦ ?_))
+  · simp [restrictSlabSigma, pathData, slabData, slabAssembleSigma_apply]
+  · change stepField e' r (slabAssembleSigma e q (e ⟨j, l⟩)).1
+        (slabAssembleSigma e q (e ⟨j, l⟩ + τ)).1
+        (slabAssembleSigma e q (e ⟨j, l⟩)).2.1 (slabAssembleSigma e q (e ⟨j, l⟩)).2.2 =
+      stepField e' r (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.castSucc)
+        (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.succ)
+        (slabPath (q j).1 (q j).2 l).2.1 (slabPath (q j).1 (q j).2 l).2.2
+    rw [← hs l.succ, slabTimeSigma_succ he₁, ← hs l.castSucc, slabTimeSigma_castSucc,
+      slabAssembleSigma_apply]
+
+/-- **An assembled path is closed if and only if all its slabs are closed.** -/
+theorem isClosedPath_slabAssembleSigma_iff {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he₁ : ∀ j (l : Fin (L j)), e ⟨j, l.castSucc⟩ + τ = e ⟨j, l.succ⟩)
+    (he₂ : ∀ j, e ⟨j, Fin.last (L j)⟩ + τ = e ⟨(finRotate R).symm j, 0⟩)
+    (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) :
+    IsClosedPath τ e' r (slabAssembleSigma e q) ↔
+      ∀ j, IsClosedSlab e' r (q j).1 (q j).2 (q ((finRotate R).symm j)).1 := by
+  have key : ∀ j (l : Fin (L j + 1)), IsStep e' r (slabAssembleSigma e q (e ⟨j, l⟩)).1
+      (slabAssembleSigma e q (e ⟨j, l⟩ + τ)).1 (slabAssembleSigma e q (e ⟨j, l⟩)).2.2 ↔
+      IsStep e' r (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.castSucc)
+        (slabSlices (q j).1 (q j).2 (q ((finRotate R).symm j)).1 l.succ)
+        (slabPath (q j).1 (q j).2 l).2.2 := fun j l ↦ by
+    rw [← slabAssembleSigma_slabTime he₂ q j l.succ, slabTimeSigma_succ he₁,
+      ← slabAssembleSigma_slabTime he₂ q j l.castSucc, slabTimeSigma_castSucc,
+      slabAssembleSigma_apply]
+  constructor
+  · intro h j l
+    exact (key j l).1 (h (e ⟨j, l⟩))
+  · intro h t
+    obtain ⟨⟨j, l⟩, rfl⟩ := e.surjective t
+    exact (key j l).2 (h j l)
+
 variable (e' r) in
-/-- **The paths of the torus grouped by slabs**, as a measurable equivalence
-(`coe_slabAssembleEquiv`: it is `slabAssemble`). -/
-def slabAssembleEquiv (e : Fin R × Fin (L + 1) ≃ T) :
-    (Fin R → Configuration e' r 1 × SlabVar e' r L) ≃ᵐ (T → TimeVar e' r) :=
-  (MeasurableEquiv.piCongrRight fun _ ↦ slabVarEquiv e' r L).trans
-    ((MeasurableEquiv.curry (Fin R) (Fin (L + 1)) (TimeVar e' r)).symm.trans
+/-- **The paths of the torus grouped by slabs of different heights**, as a measurable equivalence
+(`coe_slabAssembleSigmaEquiv`: it is `slabAssembleSigma`). -/
+def slabAssembleSigmaEquiv (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) :
+    ((j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) ≃ᵐ (T → TimeVar e' r) :=
+  (MeasurableEquiv.piCongrRight fun j ↦ slabVarEquiv e' r (L j)).trans
+    ((MeasurableEquiv.piCurry fun j (_ : Fin (L j + 1)) ↦ TimeVar e' r).symm.trans
       (MeasurableEquiv.piCongrLeft (fun _ ↦ TimeVar e' r) e))
 
 omit [AddCommGroup T] in
-theorem coe_slabAssembleEquiv (e : Fin R × Fin (L + 1) ≃ T) :
-    ⇑(slabAssembleEquiv e' r e) = slabAssemble e := by
+theorem coe_slabAssembleSigmaEquiv (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) :
+    ⇑(slabAssembleSigmaEquiv e' r e) = slabAssembleSigma e := by
   funext q t
   obtain ⟨⟨j, l⟩, rfl⟩ := e.surjective t
-  rw [slabAssemble_apply]
-  simp only [slabAssembleEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
-    Equiv.piCongrLeft_apply_apply]
-  simp only [MeasurableEquiv.piCongrRight, MeasurableEquiv.curry]
+  rw [slabAssembleSigma_apply]
+  simp only [slabAssembleSigmaEquiv, MeasurableEquiv.trans_apply,
+    MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
+  simp only [MeasurableEquiv.piCongrRight, MeasurableEquiv.coe_piCurry_symm]
   exact congrFun (slabVarEquiv_apply (q j).1 (q j).2) l
 
 omit [AddCommGroup T] in
-theorem measurePreserving_slabAssembleEquiv [Fintype T] [Fintype Y] (hr : 0 < r)
-    (e : Fin R × Fin (L + 1) ≃ T) :
-    MeasurePreserving (slabAssembleEquiv e' r e)
-      (Measure.pi fun _ : Fin R ↦
-        (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
+theorem measurePreserving_slabAssembleSigmaEquiv [Fintype T] [Fintype Y] (hr : 0 < r)
+    (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) :
+    MeasurePreserving (slabAssembleSigmaEquiv e' r e)
+      (Measure.pi fun j : Fin R ↦
+        (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r (L j)))
       (Measure.pi fun _ : T ↦ timeMeasure e' r) := by
   have hσ := sigmaFinite_volume_configuration (e := e') (k := 1) hr
-  have h1 := measurePreserving_pi (fun _ : Fin R ↦
-    (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L))
-    (fun _ ↦ Measure.pi fun _ : Fin (L + 1) ↦ timeMeasure e' r)
+  have := sigmaFinite_timeMeasure (e' := e') hr
+  have h1 := measurePreserving_pi (fun j : Fin R ↦
+    (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r (L j)))
+    (fun j ↦ Measure.pi fun _ : Fin (L j + 1) ↦ timeMeasure e' r)
     (fun _ ↦ measurePreserving_slabVarEquiv hr)
-  have h2 := (measurePreserving_curry_pi (Fin R) (Fin (L + 1)) (timeMeasure e' r)).symm
+  have h2 := (measurePreserving_piCurry_pi (fun j : Fin R ↦ Fin (L j + 1))
+    (timeMeasure e' r)).symm
   have h3 := measurePreserving_piCongrLeft (fun _ : T ↦ timeMeasure e' r) e
   exact h3.comp (h2.comp h1)
 
-end Torus
+end TorusSigma
 
 /-! ### The configuration integral grouped by slabs -/
 
 section SlabIntegral
 
 variable {T Y : Type*} [AddCommGroup T] [AddCommGroup Y] [Fintype T] [Fintype Y] {n : ℕ}
-  {τ : T} {e' : Fin n → Y} {r : ℝ} {R L : ℕ}
+  {τ : T} {e' : Fin n → Y} {r : ℝ} {R : ℕ} {L : Fin R → ℕ}
 
 omit [Fintype T] [Fintype Y] in
-theorem measurable_restrictSlab (e : Fin R × Fin (L + 1) ≃ T) :
-    Measurable fun D : SliceData T e' r ↦ fun j ↦ restrictSlab τ e' r e j D := by
-  refine Measurable.of_eval fun j ↦ ?_
+theorem measurable_restrictSlabSigma (e : (Σ j : Fin R, Fin (L j + 1)) ≃ T) :
+    Measurable fun D : SliceData T e' r ↦ fun j ↦ restrictSlabSigma τ e' r e j D := by
+  refine measurable_pi_iff.2 fun j ↦ ?_
   exact (Measurable.of_eval fun l ↦ (measurable_pi_apply _).comp measurable_fst).prodMk
     ((Measurable.of_eval fun l ↦ (measurable_pi_apply _).comp measurable_snd.fst).prodMk
       (Measurable.of_eval fun l ↦ (measurable_pi_apply _).comp measurable_snd.snd))
@@ -701,70 +763,74 @@ theorem measurable_restrictSlab (e : Fin R × Fin (L + 1) ≃ T) :
 variable (e' r) in
 /-- **The closed families of slabs**: the slab `j` with the lower mirror `(q j).1`, the interior
 variables `(q j).2` and the lower mirror of the slab above as its upper mirror is closed. -/
-def ClosedSlabs (q : Fin R → Configuration e' r 1 × SlabVar e' r L) : Prop :=
+def ClosedSlabsSigma (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) : Prop :=
   ∀ j, IsClosedSlab e' r (q j).1 (q j).2 (q ((finRotate R).symm j)).1
 
 /-- The data of the slabs of a family of slabs. -/
-noncomputable def slabsData (q : Fin R → Configuration e' r 1 × SlabVar e' r L) :
-    Fin R → SlabData e' r L :=
+noncomputable def slabsDataSigma (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) :
+    (j : Fin R) → SlabData e' r (L j) :=
   fun j ↦ slabData (q j).1 (q j).2 (q ((finRotate R).symm j)).1
 
 omit [Fintype T] [Fintype Y] in
 /-- The assembled integrand: on a family of closed slabs, the integrand of the slab data. -/
-theorem indicator_closedPath_slabAssemble {e : Fin R × Fin (L + 1) ≃ T}
-    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
-    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0)) {E : Type*} [Zero E]
-    (F : (Fin R → SlabData e' r L) → E) (q : Fin R → Configuration e' r 1 × SlabVar e' r L) :
+theorem indicator_closedPath_slabAssembleSigma {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he₁ : ∀ j (l : Fin (L j)), e ⟨j, l.castSucc⟩ + τ = e ⟨j, l.succ⟩)
+    (he₂ : ∀ j, e ⟨j, Fin.last (L j)⟩ + τ = e ⟨(finRotate R).symm j, 0⟩) {E : Type*} [Zero E]
+    (F : ((j : Fin R) → SlabData e' r (L j)) → E)
+    (q : (j : Fin R) → Configuration e' r 1 × SlabVar e' r (L j)) :
     {p | IsClosedPath τ e' r p}.indicator
-        (fun p ↦ F fun j ↦ restrictSlab τ e' r e j (pathData τ e' r p)) (slabAssemble e q) =
-      {q | ClosedSlabs e' r q}.indicator (fun q ↦ F (slabsData q)) q := by
-  have hF : (F fun j ↦ restrictSlab τ e' r e j (pathData τ e' r (slabAssemble e q))) =
-      F (slabsData q) :=
-    congrArg F (funext fun j ↦ restrictSlab_pathData_slabAssemble he₁ he₂ q j)
-  by_cases h : ClosedSlabs e' r q
-  · rw [indicator_of_mem (show slabAssemble e q ∈ {p | IsClosedPath τ e' r p} from
-      (isClosedPath_slabAssemble_iff he₁ he₂ q).2 h),
-      indicator_of_mem (show q ∈ {q | ClosedSlabs e' r q} from h), hF]
-  · rw [indicator_of_notMem (show slabAssemble e q ∉ {p | IsClosedPath τ e' r p} from
-      mt (isClosedPath_slabAssemble_iff he₁ he₂ q).1 h),
-      indicator_of_notMem (show q ∉ {q | ClosedSlabs e' r q} from h)]
+        (fun p ↦ F fun j ↦ restrictSlabSigma τ e' r e j (pathData τ e' r p))
+        (slabAssembleSigma e q) =
+      {q | ClosedSlabsSigma e' r q}.indicator (fun q ↦ F (slabsDataSigma q)) q := by
+  have hF : (F fun j ↦ restrictSlabSigma τ e' r e j (pathData τ e' r (slabAssembleSigma e q))) =
+      F (slabsDataSigma q) :=
+    congrArg F (funext fun j ↦ restrictSlabSigma_pathData_slabAssemble he₁ he₂ q j)
+  by_cases h : ClosedSlabsSigma e' r q
+  · rw [indicator_of_mem (show slabAssembleSigma e q ∈ {p | IsClosedPath τ e' r p} from
+      (isClosedPath_slabAssembleSigma_iff he₁ he₂ q).2 h),
+      indicator_of_mem (show q ∈ {q | ClosedSlabsSigma e' r q} from h), hF]
+  · rw [indicator_of_notMem (show slabAssembleSigma e q ∉ {p | IsClosedPath τ e' r p} from
+      mt (isClosedPath_slabAssembleSigma_iff he₁ he₂ q).1 h),
+      indicator_of_notMem (show q ∉ {q | ClosedSlabsSigma e' r q} from h)]
 
-/-- **The configuration integral grouped by slabs**, for measurable `F ≥ 0` of the slab data:
-`∫ F(restrictions of the slice data) = ∫_{closed slabs} F(slab data)`, the slab `j` with the
-lower mirror of the slab `j - 1` above it as its upper mirror. -/
-theorem lintegral_eq_lintegral_slabsData (hr : 0 < r) {e : Fin R × Fin (L + 1) ≃ T}
-    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
-    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0))
-    {F : (Fin R → SlabData e' r L) → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ c, F (fun j ↦ restrictSlab τ e' r e j (sliceData τ e' r c)) =
-      ∫⁻ q, {q | ClosedSlabs e' r q}.indicator (fun q ↦ F (slabsData q)) q
-        ∂(Measure.pi fun _ : Fin R ↦
-          (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L)) := by
+/-- **The configuration integral grouped by slabs of different heights**, for measurable
+`F ≥ 0` of the slab data: `∫ F(restrictions of the slice data) = ∫_{closed slabs} F(slab data)`,
+the slab `j` with the lower mirror of the slab `j - 1` above it as its upper mirror. -/
+theorem lintegral_eq_lintegral_slabsDataSigma (hr : 0 < r)
+    {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he₁ : ∀ j (l : Fin (L j)), e ⟨j, l.castSucc⟩ + τ = e ⟨j, l.succ⟩)
+    (he₂ : ∀ j, e ⟨j, Fin.last (L j)⟩ + τ = e ⟨(finRotate R).symm j, 0⟩)
+    {F : ((j : Fin R) → SlabData e' r (L j)) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ c, F (fun j ↦ restrictSlabSigma τ e' r e j (sliceData τ e' r c)) =
+      ∫⁻ q, {q | ClosedSlabsSigma e' r q}.indicator (fun q ↦ F (slabsDataSigma q)) q
+        ∂(Measure.pi fun j : Fin R ↦
+          (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r (L j))) := by
   rw [lintegral_eq_setLIntegral_closedPath (τ := τ)
-      (Ψ := fun D ↦ F fun j ↦ restrictSlab τ e' r e j D) hr
-      (hF.comp (measurable_restrictSlab (τ := τ) e)),
+      (Ψ := fun D ↦ F fun j ↦ restrictSlabSigma τ e' r e j D) hr
+      (hF.comp (measurable_restrictSlabSigma (τ := τ) e)),
     ← lintegral_indicator (measurableSet_isClosedPath hr.ne'),
-    ← (measurePreserving_slabAssembleEquiv hr e).lintegral_comp_emb
-      (slabAssembleEquiv e' r e).measurableEmbedding, coe_slabAssembleEquiv]
-  exact lintegral_congr fun q ↦ indicator_closedPath_slabAssemble he₁ he₂ F q
+    ← (measurePreserving_slabAssembleSigmaEquiv hr e).lintegral_comp_emb
+      (slabAssembleSigmaEquiv e' r e).measurableEmbedding, coe_slabAssembleSigmaEquiv]
+  exact lintegral_congr fun q ↦ indicator_closedPath_slabAssembleSigma he₁ he₂ F q
 
-/-- **The configuration integral grouped by slabs**, for every strongly measurable `F` of the
-slab data with values in a Banach space. -/
-theorem integral_eq_integral_slabsData (hr : 0 < r) {e : Fin R × Fin (L + 1) ≃ T}
-    (he₁ : ∀ j (l : Fin L), e (j, l.castSucc) + τ = e (j, l.succ))
-    (he₂ : ∀ j, e (finRotate R j, Fin.last L) + τ = e (j, 0)) {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : (Fin R → SlabData e' r L) → E}
+/-- **The configuration integral grouped by slabs of different heights**, for every strongly
+measurable `F` of the slab data with values in a Banach space. -/
+theorem integral_eq_integral_slabsDataSigma (hr : 0 < r) {e : (Σ j : Fin R, Fin (L j + 1)) ≃ T}
+    (he₁ : ∀ j (l : Fin (L j)), e ⟨j, l.castSucc⟩ + τ = e ⟨j, l.succ⟩)
+    (he₂ : ∀ j, e ⟨j, Fin.last (L j)⟩ + τ = e ⟨(finRotate R).symm j, 0⟩) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {F : ((j : Fin R) → SlabData e' r (L j)) → E}
     (hF : StronglyMeasurable F) :
-    ∫ c, F (fun j ↦ restrictSlab τ e' r e j (sliceData τ e' r c)) =
-      ∫ q, {q | ClosedSlabs e' r q}.indicator (fun q ↦ F (slabsData q)) q
-        ∂(Measure.pi fun _ : Fin R ↦
-          (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r L)) := by
+    ∫ c, F (fun j ↦ restrictSlabSigma τ e' r e j (sliceData τ e' r c)) =
+      ∫ q, {q | ClosedSlabsSigma e' r q}.indicator (fun q ↦ F (slabsDataSigma q)) q
+        ∂(Measure.pi fun j : Fin R ↦
+          (volume : Measure (Configuration e' r 1)).prod (slabMeasure e' r (L j))) := by
   rw [integral_eq_setIntegral_closedPath (τ := τ)
-      (Ψ := fun D ↦ F fun j ↦ restrictSlab τ e' r e j D) hr
-      (hF.comp_measurable (measurable_restrictSlab (τ := τ) e)),
+      (Ψ := fun D ↦ F fun j ↦ restrictSlabSigma τ e' r e j D) hr
+      (hF.comp_measurable (measurable_restrictSlabSigma (τ := τ) e)),
     ← integral_indicator (measurableSet_isClosedPath hr.ne'),
-    ← (measurePreserving_slabAssembleEquiv hr e).integral_comp', coe_slabAssembleEquiv]
-  exact integral_congr_ae (ae_of_all _ fun q ↦ indicator_closedPath_slabAssemble he₁ he₂ F q)
+    ← (measurePreserving_slabAssembleSigmaEquiv hr e).integral_comp', coe_slabAssembleSigmaEquiv]
+  exact integral_congr_ae (ae_of_all _ fun q ↦
+    indicator_closedPath_slabAssembleSigma he₁ he₂ F q)
 
 end SlabIntegral
 

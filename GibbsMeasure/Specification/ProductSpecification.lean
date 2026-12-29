@@ -342,12 +342,13 @@ lemma bind_prodKernel_map_prod (Λ : Finset (S₁ ⊕ S₂)) (μ₁ : Measure (S
   simp only [hc₁, hc₂] at hfub
   calc (Measure.map φ (μ₁.prod μ₂)).bind (prodKernel γ₁ γ₂ Λ)
       = (μ₁.prod μ₂).bind ((fun ζ ↦ prodKernel γ₁ γ₂ Λ ζ) ∘ φ) :=
-        Measure.bind_map (MeasurableEquiv.measurable _) (measurable_prodKernel γ₁ γ₂ Λ)
+        Measure.bind_map (MeasurableEquiv.measurable _).aemeasurable
+          (measurable_prodKernel γ₁ γ₂ Λ).aemeasurable
     _ = (μ₁.prod μ₂).bind (fun p ↦ Measure.map φ ((γ₁ Λ.toLeft p.1).prod (γ₂ Λ.toRight p.2))) := by
         rw [hcongr]
     _ = Measure.map φ ((μ₁.prod μ₂).bind fun p ↦ (γ₁ Λ.toLeft p.1).prod (γ₂ Λ.toRight p.2)) :=
-        (Measure.map_bind (measurable_prodMeasure γ₁ γ₂ Λ.toLeft Λ.toRight)
-          (MeasurableEquiv.measurable _)).symm
+        (Measure.map_bind (measurable_prodMeasure γ₁ γ₂ Λ.toLeft Λ.toRight).aemeasurable
+          (MeasurableEquiv.measurable _).aemeasurable).symm
     _ = Measure.map φ ((μ₁.bind (γ₁ Λ.toLeft)).prod (μ₂.bind (γ₂ Λ.toRight))) := by rw [hfub]
 
 /-- Consistency of the product kernels, pointwise form. -/

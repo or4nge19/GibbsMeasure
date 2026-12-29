@@ -32,9 +32,11 @@ transports and the chamber energy (`pow_mul_chamberEnergy_eq_sum_blochCoeff`). W
 * `blochCoeff_chamberDirac_mulVec`, `blochCoeff_bondTransport_mulVec`.
 * `sum_sum_norm_blochCoeff_sq`: `∑_P ‖f̂_P‖² = M^(n+1) ‖f‖²`.
 * `pow_mul_chamberEnergy_eq_sum_blochCoeff`: `M^(n+1) (f, 𝓛 f) = ∑_P (f̂_P, 𝓛(q_P) f̂_P)`.
-* `exists_pos_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq`: **FBM1 Proposition 2.4
-  (free-coercivity) on the torus**, `‖𝒟 f‖² ≥ c_b (f, 𝓛 f)` for the free chamber operator with
-  any constant link field and mass `m ≥ 0`, with `c_b` independent of `M`, `φ` and `m`.
+* `freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq`: **FBM1
+  Proposition 2.4 (free-coercivity) on the torus**, `‖𝒟 f‖² ≥ c_b (f, 𝓛 f)` for the free chamber
+  operator with any constant link field and mass `m ≥ 0`, at FBM1's `c_b = freeCoercivityConst w ρ`,
+  independent of `M`, `φ` and `m`; `exists_pos_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq`
+  is the printed existential form.
 
 ## References
 
@@ -295,11 +297,38 @@ theorem pow_mul_chamberEnergy_eq_sum_blochCoeff
         exact sum_congr rfl fun P _ ↦ by rw [hT]
     _ = _ := Finset.sum_comm
 
-/-- **FBM1 Proposition 2.4 (free-coercivity) on the torus**: there is `c_b > 0`, depending only on
-the dimension, the weights and `ρ`, such that on every torus `(ℤ/M)^(n+1)`, for every constant link
-field `e^{iφ}` (every twist) and mass `m ≥ 0`, `c_b (f, 𝓛 f) ≤ ‖𝒟 f‖²`, `𝒟` the chamber operator of
-lattice mass `m`. In FBM1's units (`D₀ = a⁻¹ 𝒟`, measure `a³/|O|`) this is
-`‖D₀ f‖² ≥ c_b a⁻² (f, 𝓛₀ f)`. -/
+/-- **FBM1 Proposition 2.4 (free-coercivity) on the torus, at FBM1's constant**: on every torus
+`(ℤ/M)^(n+1)`, for every constant link field `e^{iφ}` (every twist) and mass `m ≥ 0`,
+`c_b (f, 𝓛 f) ≤ ‖𝒟 f‖²`, `𝒟` the chamber operator of lattice mass `m` and
+`c_b = freeCoercivityConst w ρ` (FBM1's `(3 A₁² + (30 + 24√2) A₂²)⁻¹` for the standard weights,
+`freeCoercivityConst_standard`), independent of `M`, `φ` and `m`. In FBM1's units
+(`D₀ = a⁻¹ 𝒟`, measure `a³/|O|`) this is `‖D₀ f‖² ≥ c_b a⁻² (f, 𝓛₀ f)`. -/
+theorem freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq
+    {γ : Fin (n + 1) → Matrix s s ℂ} {w : Fin (n + 2) → ℝ} {ρ : ℝ}
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) {m : ℝ}
+    (hm : 0 ≤ m) (M' : ℕ) [NeZero M'] (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod M'))
+    (hp : ∀ μ, p (Pi.single μ 1) = Pi.single μ 1) (φ : Fin (n + 1) → ℝ)
+    (f : ((Fin (n + 1) → ZMod M') × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    freeCoercivityConst w ρ * chamberEnergy p (constantLink φ) w f ≤
+      ∑ a, ‖(chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) (constantLink φ) *ᵥ f) a‖ ^ 2 := by
+  have hM : (0 : ℝ) < (M' : ℝ) ^ (n + 1) := by
+    have : (0 : ℝ) < M' := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne M'))
+    positivity
+  refine le_of_mul_le_mul_left ?_ hM
+  rw [mul_left_comm, pow_mul_chamberEnergy_eq_sum_blochCoeff hp w φ f,
+    ← sum_sum_norm_blochCoeff_sq, Finset.mul_sum]
+  refine sum_le_sum fun P _ ↦ ?_
+  rw [blochCoeff_chamberDirac_mulVec hp]
+  exact freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq hγ hγγ hw hρ
+    hw0 hm (blochMomentum φ P) (blochCoeff P f)
+
+/-- **FBM1 Proposition 2.4 (free-coercivity) on the torus, as printed**: there is `c_b > 0`,
+depending only on the dimension, the weights and `ρ`, such that on every torus `(ℤ/M)^(n+1)`, for
+every constant link field `e^{iφ}` and mass `m ≥ 0`, `c_b (f, 𝓛 f) ≤ ‖𝒟 f‖²`; `c_b` is
+`freeCoercivityConst w ρ`
+(`freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq`). -/
 theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq
     {γ : Fin (n + 1) → Matrix s s ℂ} {w : Fin (n + 2) → ℝ} {ρ : ℝ}
     (hγ : ∀ μ, (γ μ).IsHermitian)
@@ -310,18 +339,9 @@ theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) → ∀ (φ : Fin (n + 1) → ℝ)
       (f : ((Fin (n + 1) → ZMod M') × SignedPerm (Fin (n + 1))) × s → ℂ),
       C * chamberEnergy p (constantLink φ) w f ≤
-        ∑ a, ‖(chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) (constantLink φ) *ᵥ f) a‖ ^ 2 := by
-  obtain ⟨C, hC, hfib⟩ :=
-    exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq hγ hγγ hw hρ hw0
-  refine ⟨C, hC, fun m hm M' _ p hp φ f ↦ ?_⟩
-  have hM : (0 : ℝ) < (M' : ℝ) ^ (n + 1) := by
-    have : (0 : ℝ) < M' := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne M'))
-    positivity
-  refine le_of_mul_le_mul_left ?_ hM
-  rw [mul_left_comm, pow_mul_chamberEnergy_eq_sum_blochCoeff hp w φ f,
-    ← sum_sum_norm_blochCoeff_sq, Finset.mul_sum]
-  refine sum_le_sum fun P _ ↦ ?_
-  rw [blochCoeff_chamberDirac_mulVec hp]
-  exact hfib m hm (blochMomentum φ P) (blochCoeff P f)
+        ∑ a, ‖(chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) (constantLink φ) *ᵥ f) a‖ ^ 2 :=
+  ⟨freeCoercivityConst w ρ, freeCoercivityConst_pos hρ hw0, fun _ hm M' _ p hp φ f ↦
+    freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberDirac_mulVec_sq hγ hγγ hw hρ hw0 hm
+      M' p hp φ f⟩
 
 end AffineSignedPerm

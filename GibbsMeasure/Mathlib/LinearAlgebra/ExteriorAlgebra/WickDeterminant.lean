@@ -75,7 +75,7 @@ theorem gaussianMoment_one_map_pairMap_ofFn_append (C : Matrix κ κ R) {k : ℕ
       (-1) ^ k.choose 2 * (of fun a b ↦ C (x a) (y b)).det := by
   have hbar (t : κ) : pairMap Cᵀ 1 (Pi.single (toLex (t, 1)) 1) =
       (Pi.single (toLex (t, 1)) 1 : κ ×ₗ Fin 2 → R) := by
-    simp [pairMap_single_one, one_apply, ite_smul]
+    simp [pairMap_single_one, Matrix.one_apply, ite_smul]
   rw [← List.ofFn_fin_append, List.map_ofFn, gaussianMoment_one_ofFn,
     ← pfaffian_reindex_fromBlocks_zero_neg_transpose_zero]
   congr 1

@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The Schur complement relative to a splitting
@@ -27,6 +28,12 @@ idempotent and `R^ι = ran P ⊕ ran Q`, `Q = 1 - P`, with `ran P ≅ R^κ` thro
 If also `B` is invertible, then `A` is, with `A⁻¹ = (J - H A J) B⁻¹ (J' - J' A H) + H`
 (`mul_eq_one_of_splitSchur`); expanded with `L = J B⁻¹ J'`, `R = H A P`, `R' = P A H`:
 `A⁻¹ - L = -L R' - R L + R L R' + H` (`inv_sub_eq_of_splitSchur`).
+
+For invertible `K`, the inverse of its compression is the Schur complement of `K⁻¹`
+(`inv_compression_eq_splitSchur_inv`); its embedded inverse is the full covariance minus the
+complementary correction (`mul_inv_compression_eq_sub_splitHeavyInverse`). The coordinate
+corollary `inv_submatrix_eq_schur_inv` uses the inverse of the actual omitted covariance.
+Neither formula identifies compression of the inverse with inverse of the compression.
 
 For the block decomposition `A = [[A_ll, A_lh], [A_hl, A_hh]]` in a basis adapted to the splitting
 this is the usual Schur complement `A_ll - A_lh A_hh⁻¹ A_hl`.
@@ -204,5 +211,98 @@ theorem inv_sub_eq_of_splitSchur (hB : IsUnit (splitSchur J J' A).det) :
   abel
 
 end Split
+
+/-- Inverting a compression equals the Schur complement of the inverse.
+The complementary covariance is inverted on its range by `splitHeavyInverse`;
+no inverse of the compression is assumed. -/
+theorem inv_compression_eq_splitSchur_inv {K : Matrix ι ι R}
+    (hJ : J' * J = 1) (hK : IsUnit K.det)
+    (hG : IsUnit ((1 - J * J') * K⁻¹ * (1 - J * J') + J * J').det) :
+    (J' * K * J)⁻¹ = splitSchur J J' K⁻¹ := by
+  have h := mul_mul_sub_splitHeavyInverse_mul hJ hG
+  have hsolve : J - splitHeavyInverse J J' K⁻¹ * K⁻¹ * J =
+      K * J * splitSchur J J' K⁻¹ := by
+    calc J - splitHeavyInverse J J' K⁻¹ * K⁻¹ * J =
+        K * (K⁻¹ * (J - splitHeavyInverse J J' K⁻¹ * K⁻¹ * J)) := by
+          rw [← Matrix.mul_assoc, mul_nonsing_inv K hK, Matrix.one_mul]
+      _ = K * J * splitSchur J J' K⁻¹ := by rw [h, Matrix.mul_assoc]
+  apply inv_eq_right_inv
+  calc J' * K * J * splitSchur J J' K⁻¹ =
+      J' * (K * J * splitSchur J J' K⁻¹) := by simp only [Matrix.mul_assoc]
+    _ = J' * (J - splitHeavyInverse J J' K⁻¹ * K⁻¹ * J) := by rw [hsolve]
+    _ = 1 := by
+      rw [Matrix.mul_sub, hJ, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+        mul_splitHeavyInverse K⁻¹ hJ, Matrix.zero_mul, Matrix.zero_mul, sub_zero]
+
+/-- The exact zero-extended inverse of a compression. The subtraction cancels
+the complementary rows, so differences of the full output retain boundary reads. -/
+theorem mul_inv_compression_eq_sub_splitHeavyInverse {K : Matrix ι ι R}
+    (hJ : J' * J = 1) (hK : IsUnit K.det)
+    (hG : IsUnit ((1 - J * J') * K⁻¹ * (1 - J * J') + J * J').det) :
+    J * (J' * K * J)⁻¹ =
+      K⁻¹ * J - K⁻¹ * splitHeavyInverse J J' K⁻¹ * K⁻¹ * J := by
+  rw [inv_compression_eq_splitSchur_inv hJ hK hG,
+    ← mul_mul_sub_splitHeavyInverse_mul hJ hG, Matrix.mul_sub]
+  simp only [Matrix.mul_assoc]
+
+/-- A principal inverse is the Schur complement of the complementary covariance. -/
+theorem inv_toBlocks₁₁_eq_schur_inv {K : Matrix (ι ⊕ κ) (ι ⊕ κ) R}
+    (hK : IsUnit K) (hF : IsUnit K⁻¹.toBlocks₂₂) :
+    K.toBlocks₁₁⁻¹ = K⁻¹.toBlocks₁₁ - K⁻¹.toBlocks₁₂ * K⁻¹.toBlocks₂₂⁻¹ * K⁻¹.toBlocks₂₁ := by
+  have hG : IsUnit K⁻¹ := isUnit_nonsing_inv_iff.2 hK
+  have hM : IsUnit (fromBlocks K⁻¹.toBlocks₁₁ K⁻¹.toBlocks₁₂
+      K⁻¹.toBlocks₂₁ K⁻¹.toBlocks₂₂) := by
+    simpa only [fromBlocks_toBlocks] using hG
+  let := hF.nonempty_invertible.some
+  let := hM.nonempty_invertible.some
+  let := invertibleOfFromBlocks₂₂Invertible K⁻¹.toBlocks₁₁ K⁻¹.toBlocks₁₂
+    K⁻¹.toBlocks₂₁ K⁻¹.toBlocks₂₂
+  have h := invOf_fromBlocks₂₂_eq K⁻¹.toBlocks₁₁ K⁻¹.toBlocks₁₂
+    K⁻¹.toBlocks₂₁ K⁻¹.toBlocks₂₂
+  simp only [invOf_eq_nonsing_inv, fromBlocks_toBlocks] at h
+  rw [nonsing_inv_nonsing_inv K ((isUnit_iff_isUnit_det K).1 hK)] at h
+  have hA := congrArg (fun M : Matrix (ι ⊕ κ) (ι ⊕ κ) R ↦ M.toBlocks₁₁) h
+  simp only [toBlocks_fromBlocks₁₁] at hA
+  have hS := isUnit_fromBlocks_iff_of_invertible₂₂.1 hM
+  simp only [invOf_eq_nonsing_inv] at hS
+  rw [hA, nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hS)]
+
+/-- The exact inverse of a principal compression, obtained by eliminating the
+complementary block of the full covariance. Empty retained or omitted spaces are allowed. -/
+theorem inv_submatrix_eq_schur_inv {K : Matrix ι ι R} (p : ι → Prop) [DecidablePred p]
+    (hK : IsUnit K)
+    (hF : IsUnit (K⁻¹.submatrix
+      (Subtype.val : {x // ¬ p x} → ι) (Subtype.val : {x // ¬ p x} → ι))) :
+    (K.submatrix (Subtype.val : {x // p x} → ι) (Subtype.val : {x // p x} → ι))⁻¹ =
+      K⁻¹.submatrix (Subtype.val : {x // p x} → ι) (Subtype.val : {x // p x} → ι) -
+        K⁻¹.submatrix (Subtype.val : {x // p x} → ι) (Subtype.val : {x // ¬ p x} → ι) *
+          (K⁻¹.submatrix (Subtype.val : {x // ¬ p x} → ι)
+            (Subtype.val : {x // ¬ p x} → ι))⁻¹ *
+            K⁻¹.submatrix (Subtype.val : {x // ¬ p x} → ι) (Subtype.val : {x // p x} → ι) := by
+  let e := Equiv.sumCompl p
+  have h11 (M : Matrix ι ι R) : (M.submatrix e e).toBlocks₁₁ =
+      M.submatrix (Subtype.val : {x // p x} → ι) (Subtype.val : {x // p x} → ι) := by
+    ext x y
+    simp only [toBlocks₁₁, of_apply, submatrix_apply, e, Equiv.sumCompl_apply_inl]
+  have h12 (M : Matrix ι ι R) : (M.submatrix e e).toBlocks₁₂ =
+      M.submatrix (Subtype.val : {x // p x} → ι) (Subtype.val : {x // ¬ p x} → ι) := by
+    ext x y
+    simp only [toBlocks₁₂, of_apply, submatrix_apply, e, Equiv.sumCompl_apply_inl,
+      Equiv.sumCompl_apply_inr]
+  have h21 (M : Matrix ι ι R) : (M.submatrix e e).toBlocks₂₁ =
+      M.submatrix (Subtype.val : {x // ¬ p x} → ι) (Subtype.val : {x // p x} → ι) := by
+    ext x y
+    simp only [toBlocks₂₁, of_apply, submatrix_apply, e, Equiv.sumCompl_apply_inr,
+      Equiv.sumCompl_apply_inl]
+  have h22 (M : Matrix ι ι R) : (M.submatrix e e).toBlocks₂₂ =
+      M.submatrix (Subtype.val : {x // ¬ p x} → ι) (Subtype.val : {x // ¬ p x} → ι) := by
+    ext x y
+    simp only [toBlocks₂₂, of_apply, submatrix_apply, e, Equiv.sumCompl_apply_inr]
+  have hM : IsUnit (K.submatrix e e) := (isUnit_submatrix_equiv e e).2 hK
+  have hF' : IsUnit (K.submatrix e e)⁻¹.toBlocks₂₂ := by
+    rw [inv_submatrix_equiv, h22]
+    exact hF
+  have h := inv_toBlocks₁₁_eq_schur_inv hM hF'
+  simpa only [inv_submatrix_equiv, h11, h12, h21, h22] using h
 
 end Matrix

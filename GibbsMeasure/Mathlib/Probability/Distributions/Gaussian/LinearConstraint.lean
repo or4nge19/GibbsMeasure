@@ -210,7 +210,7 @@ theorem multivariateGaussian_map_prodMk_eq_compProd {μ : EuclideanSpace ℝ ι}
     abel
   have hcov : R * S * Rᵀ = S - S * Qᵀ * (Q * S * Qᵀ)⁻¹ * Q * S := by
     rw [hR, hH, one_sub_constrainedMinimizer_mul_mul_mul_transpose_one_sub hQS,
-      one_sub_constrainedMinimizer_mul_mul]
+      one_sub_constrainedMinimizer_mul_mul, conjTranspose_eq_transpose_of_trivial]
   rw [multivariateGaussianCondKernel_apply, ← hmean, ← hcov,
     ← multivariateGaussian_map_add_const, Measure.map_apply (measurable_add_const _)
       (measurable_prodMk_left hs)]

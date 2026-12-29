@@ -67,7 +67,8 @@ theorem smul_one_add_smul_I_smul_pauli_mem_specialUnitaryGroup (b : Fin 3) {c s 
       simp only [coe_smul, pauli, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
         cons_val, cons_val_zero, cons_val_one, cons_val', cons_val_fin_one, smul_of, smul_cons,
         smul_eq_mul, smul_empty, mul_zero, mul_one, mul_neg, I_mul_I, neg_neg, det_fin_two,
-        add_apply, smul_apply, one_apply_eq, one_apply_ne, real_smul, of_apply, add_zero, zero_add,
+        Matrix.add_apply, Matrix.smul_apply, one_apply_eq, one_apply_ne, real_smul, of_apply,
+        add_zero, zero_add,
         ne_eq, zero_ne_one, one_ne_zero, not_false_eq_true, smul_zero, sub_neg_eq_add,
         sub_zero] <;>
       first

@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracLoopMass
 public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracLoopFieldStrength
 public import GibbsMeasure.Mathlib.MeasureTheory.Group.LoopCoordinates
+import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The quartic moment of a vertex field and its large-mass expansion

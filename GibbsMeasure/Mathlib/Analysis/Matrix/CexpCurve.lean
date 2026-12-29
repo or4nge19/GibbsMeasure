@@ -80,7 +80,7 @@ theorem cexpCurve_eq_sum (a : m → ℂ) (b : n → ℂ) (C : Matrix m n ℂ) (j
       (diagonal (fun i ↦ a i ^ (j - k)) * cexpCurve a b C 0 z * diagonal fun l ↦ b l ^ k) := by
   ext i l
   rw [Matrix.sum_apply]
-  simp only [cexpCurve_apply, smul_apply, smul_eq_mul, mul_diagonal, diagonal_mul, pow_zero,
+  simp only [cexpCurve_apply, Matrix.smul_apply, smul_eq_mul, mul_diagonal, diagonal_mul, pow_zero,
     one_mul]
   rw [add_comm (a i) (b l), add_pow, sum_mul, sum_mul]
   refine sum_congr rfl fun k _ ↦ ?_
@@ -91,7 +91,7 @@ theorem cexpCurve_succ (a : m → ℂ) (b : n → ℂ) (C : Matrix m n ℂ) (j :
     cexpCurve a b C (j + 1) z =
       diagonal a * cexpCurve a b C j z + cexpCurve a b C j z * diagonal b := by
   ext i l
-  simp only [cexpCurve_apply, add_apply, diagonal_mul, mul_diagonal, pow_succ]
+  simp only [cexpCurve_apply, Matrix.add_apply, diagonal_mul, mul_diagonal, pow_succ]
   ring
 
 open scoped Matrix.Norms.L2Operator

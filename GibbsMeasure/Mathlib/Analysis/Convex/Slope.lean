@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Convex.Slope
+import Mathlib.Tactic.Linarith
 
 /-!
 # Chord bounds for `x ↦ x ϖ(x)` and their product over the coordinates

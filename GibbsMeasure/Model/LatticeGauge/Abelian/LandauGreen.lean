@@ -33,7 +33,7 @@ and `∇ (1 - R) ∇ᵀ = (∇ G′ Q′ᵀ) K⁻¹ (∇ G′ Q′ᵀ)ᵀ` (CMP 
 `U = 1`, with `G′` (whose pointwise bounds are `exists_isScaleBounded`) in place of `G₀`.
 
 **The entries of the difference** (`exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le`):
-for odd `L ≥ 3`, `n = ℓ = L^k`, `|(linkDiag (∇ᵀ∇ + w Q′ᵀQ′) - 𝒜)(l, l')| ≤ C ℓ^{-2-d}
+for every `L ≥ 2`, `n = ℓ = L^k`, `|(linkDiag (∇ᵀ∇ + w Q′ᵀQ′) - 𝒜)(l, l')| ≤ C ℓ^{-2-d}
 e^{-δ d(l, l') / ℓ}` with `C`, `δ` independent of `k` and `N`. The Landau term uses the bounds
 of `∇ G′ Q′ᵀ` and of `K⁻¹` of `GibbsMeasure.Model.LatticeGauge.Abelian.LandauScale` and a sum of
 three exponentials over the coarse torus (`sum_sum_exp_neg_mul_torusDist_le`); the averaging
@@ -148,7 +148,7 @@ theorem toMatrix'_torusLineAverage_transpose_mul_apply_le
       ((n : ℝ) / (n : ℝ) ^ Fintype.card ι) ^ 2 := by
   set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) n N)
   have h0 : ∀ c l, 0 ≤ Q c l := toMatrix'_torusLineAverage_apply_nonneg
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [transpose_apply]
   rw [abs_of_nonneg (sum_nonneg fun c _ ↦ mul_nonneg (h0 c l) (h0 c l')), sq]
   calc ∑ c, Q c l * Q c l' ≤ ∑ c, Q c l * ((n : ℝ) / (n : ℝ) ^ Fintype.card ι) :=
@@ -162,7 +162,7 @@ theorem torusDist_le_of_transpose_mul_torusLineAverage_ne_zero
     (h : ((LinearMap.toMatrix' (torusLineAverage (ι := ι) n N))ᵀ *
         LinearMap.toMatrix' (torusLineAverage (ι := ι) n N)) l l' ≠ 0) :
     torusDist l.site l'.site ≤ 2 * (Fintype.card ι * n + n) := by
-  rw [mul_apply] at h
+  rw [Matrix.mul_apply] at h
   obtain ⟨c, -, hc⟩ := exists_ne_zero_of_sum_ne_zero h
   rw [transpose_apply] at hc
   have h1 := torusDist_le_of_toMatrix'_torusLineAverage_apply_ne_zero (left_ne_zero_of_mul hc)
@@ -359,7 +359,7 @@ variable (ι) in
 with amplitude `ℓ^{-2-d}`, uniformly in the level: `|·(l, l')| ≤ C ℓ^{-2-d} e^{-δ d(l, l') / ℓ}`,
 `ℓ = L^k`. -/
 theorem exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ C δ : ℝ, 0 ≤ C ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (l l' : LatticeLink (ι → ZMod (L ^ k * N)) ι),
       |(linkDiag ι (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k))) -
@@ -367,8 +367,8 @@ theorem exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le [Nonempty ι] {
         C / (((L : ℝ) ^ k) ^ 2 * ((L : ℝ) ^ k) ^ Fintype.card ι) *
           Real.exp (-(δ / (L : ℝ) ^ k * torusDist l.site l'.site)) := by
   obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ :=
-    exists_abs_gradient_mul_inv_meanForm_mul_transpose_apply_le ι hL hLo ha
-  obtain ⟨B₂, δ₂, hB₂, hδ₂, h₂⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL hLo ha
+    exists_abs_gradient_mul_inv_meanForm_mul_transpose_apply_le ι hL ha
+  obtain ⟨B₂, δ₂, hB₂, hδ₂, h₂⟩ := exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le ι hL ha
   set δ₀ := min δ₁ δ₂
   have hδ₀ : 0 < δ₀ := lt_min hδ₁ hδ₂
   set T₁ := (2 / (1 - Real.exp (-(δ₀ / 2)))) ^ Fintype.card ι
@@ -430,7 +430,7 @@ theorem exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le [Nonempty ι] {
       exact mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hδ4 hℓ.le)
         (torusDist_nonneg' _ _)
     have hentry : (P * Kinv * Pᵀ) l l' = ∑ z', ∑ z, P l z * Kinv z z' * P l' z' := by
-      simp only [mul_apply, transpose_apply, sum_mul]
+      simp only [Matrix.mul_apply, transpose_apply, sum_mul]
     rw [hentry]
     calc |∑ z', ∑ z, P l z * Kinv z z' * P l' z'|
         ≤ ∑ z', ∑ z, |P l z| * |Kinv z z'| * |P l' z'| := by
@@ -495,7 +495,7 @@ variable (ι) in
 `|(𝒜 - linkDiag (∇ᵀ∇))(l, l')| ≤ C ℓ^{-2-d} e^{-δ d(l, l') / ℓ}`, `ℓ = L^k`, uniformly in the
 level. -/
 theorem exists_abs_lineLandauForm_sub_linkDiag_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ C δ : ℝ, 0 ≤ C ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (l l' : LatticeLink (ι → ZMod (L ^ k * N)) ι),
       |(lineLandauForm ι (L ^ k) N a - linkDiag ι
@@ -504,7 +504,7 @@ theorem exists_abs_lineLandauForm_sub_linkDiag_apply_le [Nonempty ι] {L : ℕ} 
               (Pi.single · 1)))) l l'| ≤
         C / (((L : ℝ) ^ k) ^ 2 * ((L : ℝ) ^ k) ^ Fintype.card ι) *
           Real.exp (-(δ / (L : ℝ) ^ k * torusDist l.site l'.site)) := by
-  obtain ⟨C, δ, hC, hδ, h⟩ := exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le ι hL hLo ha
+  obtain ⟨C, δ, hC, hδ, h⟩ := exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le ι hL ha
   refine ⟨C + a * Real.exp (δ * Fintype.card ι), δ, by positivity, hδ, fun k N _ l l' ↦ ?_⟩
   have hcast : ((L ^ k : ℕ) : ℝ) = (L : ℝ) ^ k := by push_cast; rfl
   set D := LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι) (Pi.single · 1))

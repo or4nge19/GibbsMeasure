@@ -175,13 +175,13 @@ variable {ι l m n X R : Type*}
 theorem norm_mul_apply_le_mul_map_norm [Fintype m] [NonUnitalSeminormedRing R]
     (M : Matrix l m R) (N : Matrix m n R) (i : l) (k : n) :
     ‖(M * N) i k‖ ≤ (M.map (‖·‖) * N.map (‖·‖)) i k := by
-  rw [mul_apply, mul_apply]
+  rw [Matrix.mul_apply, Matrix.mul_apply]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ norm_mul_le _ _)
 
 theorem nnnorm_sum_map_norm_apply [Fintype ι] [SeminormedAddCommGroup R] (M : ι → Matrix m n R)
     (i : m) (j : n) : ‖(∑ k, (M k).map (‖·‖)) i j‖₊ = ∑ k, ‖M k i j‖₊ := by
   ext
-  simp only [sum_apply, map_apply, coe_nnnorm, NNReal.coe_sum]
+  simp only [Matrix.sum_apply, map_apply, coe_nnNorm, NNReal.coe_sum]
   exact Real.norm_of_nonneg (Finset.sum_nonneg fun k _ ↦ norm_nonneg _)
 
 section UnitCube
@@ -193,14 +193,14 @@ variable [DecidableEq n] [Fintype n]
 theorem sum_map_norm_single_eq [SeminormedAddCommGroup R] (d : n → R) :
     ∑ x, (single x x (d x)).map (‖·‖) = (diagonal d).map (‖·‖) := by
   ext i j
-  rw [sum_apply, Finset.sum_eq_single i (fun x _ hx ↦ by simp [single, hx]) (by simp)]
+  rw [Matrix.sum_apply, Finset.sum_eq_single i (fun x _ hx ↦ by simp [single, hx]) (by simp)]
   by_cases h : i = j <;> simp [single, diagonal, h]
 
 /-- The majorant of the unit-cube defects: `∑ y, |M * single y y (d y)| = |M * diagonal d|`. -/
 theorem sum_map_norm_mul_single_eq [NonUnitalSeminormedRing R] (M : Matrix l n R) (d : n → R) :
     ∑ y, (M * single y y (d y)).map (‖·‖) = (M * diagonal d).map (‖·‖) := by
   ext i j
-  rw [sum_apply, Finset.sum_eq_single j
+  rw [Matrix.sum_apply, Finset.sum_eq_single j
     (fun y _ hy ↦ by simp [mul_single_apply_of_ne (hbj := Ne.symm hy)]) (by simp)]
   simp [mul_diagonal]
 
@@ -213,14 +213,14 @@ variable [Fintype ι] [Fintype m] [Fintype n] [SeminormedAddCommGroup R] {w : m 
 theorem weightedRowNorm_sum_le_sum_map_norm (M : ι → Matrix m n R) :
     weightedRowNorm w (∑ k, M k) ≤ weightedRowNorm w (∑ k, (M k).map (‖·‖)) :=
   weightedRowNorm_mono (fun _ _ ↦ le_rfl) fun i j ↦ by
-    rw [nnnorm_sum_map_norm_apply, sum_apply]
-    exact nnnorm_sum_le _ _
+    rw [nnnorm_sum_map_norm_apply, Matrix.sum_apply]
+    exact nnNorm_sum_le _ _
 
 theorem weightedColNorm_sum_le_sum_map_norm (M : ι → Matrix m n R) :
     weightedColNorm w (∑ k, M k) ≤ weightedColNorm w (∑ k, (M k).map (‖·‖)) :=
   weightedColNorm_mono (fun _ _ ↦ le_rfl) fun i j ↦ by
-    rw [nnnorm_sum_map_norm_apply, sum_apply]
-    exact nnnorm_sum_le _ _
+    rw [nnnorm_sum_map_norm_apply, Matrix.sum_apply]
+    exact nnNorm_sum_le _ _
 
 /-- **Finite overlap turns per-cube bounds into a majorant bound.** If the matrices meeting row
 `i` lie in a set of at most `N` indices and each has weighted row norm at most `ε`, the majorant
@@ -266,7 +266,7 @@ variable [Fintype m] [DecidableEq m] [NormedRing R] {w : m → m → ℝ≥0}
 /-- **The commutator with a diagonal**: `⁅diag d, A⁆ i j = d i A i j - A i j d j`. -/
 theorem lie_diagonal_apply (d : m → R) (A : Matrix m m R) (i j : m) :
     ⁅diagonal d, A⁆ i j = d i * A i j - A i j * d j := by
-  rw [Ring.lie_def, sub_apply, diagonal_mul, mul_diagonal]
+  rw [Ring.lie_def, Matrix.sub_apply, diagonal_mul, mul_diagonal]
 
 /-- **A cutoff varying little across the support of `A` has a small commutator with `A`**: if
 `‖d i - d j‖ ≤ ε` wherever `A i j ≠ 0` and `d` takes central values, then
@@ -281,7 +281,7 @@ theorem weightedRowNorm_lie_diagonal_le {d : m → R} (hd : ∀ i x, d i * x = x
           by_cases hA : A i j = 0
           · simp [hA]
           · calc w i j * ‖A i j * (d i - d j)‖₊ ≤ w i j * (‖A i j‖₊ * ‖d i - d j‖₊) :=
-                  mul_le_mul_right (nnnorm_mul_le _ _) _
+                  mul_le_mul_right (nnNorm_mul_le _ _) _
               _ ≤ w i j * (‖A i j‖₊ * ε) := mul_le_mul_right (mul_le_mul_right (hε i j hA) _) _
               _ = ε * (w i j * ‖A i j‖₊) := by ring
     _ = ε * ∑ j, w i j * ‖A i j‖₊ := by rw [Finset.mul_sum]
@@ -371,7 +371,7 @@ theorem sum_norm_walkProd_apply_le (P T : ι → Matrix X X R) (n : ℕ) (x y : 
   induction n generalizing P x with
   | zero =>
     refine le_of_eq ?_
-    rw [pow_zero, mul_one, sum_apply]
+    rw [pow_zero, mul_one, Matrix.sum_apply]
     exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) ι) _ _ fun ω ↦ by simp
   | succ n ih =>
     rw [← Fintype.sum_equiv (Fin.consEquiv fun _ ↦ ι)
@@ -390,9 +390,9 @@ theorem sum_norm_walkProd_apply_le (P T : ι → Matrix X X R) (n : ℕ) (x y : 
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun z _ ↦
             mul_le_mul_of_nonneg_left (ih T z) (norm_nonneg _)
       _ = ((∑ i, (P i).map (‖·‖)) * (∑ i, (T i).map (‖·‖)) ^ (n + 1)) x y := by
-          rw [pow_succ', mul_apply, Finset.sum_comm]
+          rw [pow_succ', Matrix.mul_apply, Finset.sum_comm]
           refine Finset.sum_congr rfl fun z _ ↦ ?_
-          rw [sum_apply]
+          rw [Matrix.sum_apply]
           exact (Finset.sum_mul _ _ _).symm
 
 /-- **A left factor acts on the first cube only** (Dimock I (85), II (115), QED3 (9.40)): for any
@@ -406,7 +406,7 @@ theorem sum_norm_mul_walkProd_apply_le {Y : Type*} (D : Matrix Y X R) (P T : ι 
   cases n with
   | zero =>
     refine le_of_eq ?_
-    rw [pow_zero, Matrix.mul_one, sum_apply]
+    rw [pow_zero, Matrix.mul_one, Matrix.sum_apply]
     exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) ι) _ _ fun ω ↦ by simp
   | succ n =>
     rw [← Fintype.sum_equiv (Fin.consEquiv fun _ ↦ ι)
@@ -426,9 +426,9 @@ theorem sum_norm_mul_walkProd_apply_le {Y : Type*} (D : Matrix Y X R) (P T : ι 
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun z _ ↦
             mul_le_mul_of_nonneg_left (sum_norm_walkProd_apply_le T T n z x) (norm_nonneg _)
       _ = ((∑ i, (D * P i).map (‖·‖)) * (∑ i, (T i).map (‖·‖)) ^ (n + 1)) y x := by
-          rw [pow_succ', mul_apply, Finset.sum_comm]
+          rw [pow_succ', Matrix.mul_apply, Finset.sum_comm]
           refine Finset.sum_congr rfl fun z _ ↦ ?_
-          rw [sum_apply]
+          rw [Matrix.sum_apply]
           exact (Finset.sum_mul _ _ _).symm
 
 /-- **The walk series converges absolutely**: if the entries of the majorants
@@ -520,7 +520,7 @@ theorem isUnit_and_hasSum_walkProd_of_weightedRowNorm (hw0 : ∀ x y, w x y ≠ 
   have hsum := summable_pow_of_weightedRowNorm_lt_one hw0 hw
     (((weightedRowNorm_sum_le_sum_map_norm T).trans hT).trans_lt hq)
   rw [hinv, ← hsum.tsum_mul_left]
-  refine hasSum_walkProd P T fun x y ↦ Summable.of_nnnorm_bounded
+  refine hasSum_walkProd P T fun x y ↦ Summable.of_nnNorm_bounded
     (g := fun k ↦ C * q ^ k * (w x y)⁻¹)
     (((NNReal.summable_geometric hq).mul_left C).mul_right _) fun k ↦ ?_
   rw [← div_eq_mul_inv]
@@ -541,7 +541,7 @@ theorem isUnit_and_hasSum_walkProd_of_weightedColNorm (hw0 : ∀ x y, w x y ≠ 
   have hsum := summable_pow_of_weightedColNorm_lt_one hw0 hw
     (((weightedColNorm_sum_le_sum_map_norm T).trans hT).trans_lt hq)
   rw [hinv, ← hsum.tsum_mul_left]
-  refine hasSum_walkProd P T fun x y ↦ Summable.of_nnnorm_bounded
+  refine hasSum_walkProd P T fun x y ↦ Summable.of_nnNorm_bounded
     (g := fun k ↦ C * q ^ k * (w x y)⁻¹)
     (((NNReal.summable_geometric hq).mul_left C).mul_right _) fun k ↦ ?_
   rw [← div_eq_mul_inv]

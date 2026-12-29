@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Specification.Ergodicity
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.CountablyGeneratedModNull
+public import GibbsMeasure.Mathlib.GroupTheory.GroupAction.Basic
 public import GibbsMeasure.Specification.Extremal
 public import GibbsMeasure.Topology.LocalConvergence
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
@@ -207,12 +208,19 @@ lemma disjoint_shift_sites_preimage_of_notMem [DecidableEq S] (Λ : Finset S) {j
 /-- The shift group of an **infinite** additive group of sites moves every finite volume off
 itself: for `Λ` finite there is `j` with `Λ ∩ (Λ + j) = ∅` — any `j ∉ -Λ + Λ`. This is the
 choice of `i(n)` in Georgii's proof of (14.9), and the form in which "`Θ` is infinite" enters.
-Commutativity of the site group is not needed. -/
+Commutativity of the site group is not needed. It is the instance of
+`AddAction.exists_vadd_disjoint_of_finite_stabilizer` at the right translations of the sites, the
+action of the opposite group `Sᵃᵒᵖ`, whose stabilisers are trivial. -/
 lemma shiftGroup_exists_disjoint_sites_preimage [Infinite S] (Λ : Finset S) :
     ∃ τ ∈ shiftGroup S E, Disjoint (τ.sites ⁻¹' (Λ : Set S)) (Λ : Set S) := by
-  classical
-  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset ((Λ ×ˢ Λ).image fun p : S × S ↦ -p.1 + p.2)
-  exact ⟨shift E j, shift_mem_shiftGroup j, disjoint_shift_sites_preimage_of_notMem Λ hj⟩
+  have : Infinite Sᵃᵒᵖ := Infinite.of_injective AddOpposite.op AddOpposite.op_injective
+  obtain ⟨j, hj⟩ := AddAction.exists_vadd_disjoint_of_finite_stabilizer
+    (fun i : S ↦ (Set.finite_singleton (0 : Sᵃᵒᵖ)).subset fun v hv ↦ by
+      have h : i + v.unop = i := AddAction.mem_stabilizer_iff.1 hv
+      exact Set.mem_singleton_iff.2 (AddOpposite.unop_injective (add_eq_left.1 h)))
+    Λ.finite_toSet Λ.finite_toSet
+  exact ⟨shift E j.unop, shift_mem_shiftGroup _, Set.disjoint_left.2 fun i hi hi' ↦
+    Set.disjoint_left.1 hj (Set.vadd_mem_vadd_set hi') (by simpa [shift] using hi)⟩
 
 /-- **Georgii (14.9) for the shift group** of an infinite countable site group: every
 shift-invariant event agrees almost surely, under any shift-invariant random field, with a tail

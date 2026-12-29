@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.ChamberDirac.BlockedParametrix
+public import GibbsMeasure.Model.ChamberDirac.BlockedLocalInverse
 public import GibbsMeasure.Model.ChamberDirac.TerminalInsertion
 
 /-!
@@ -164,7 +164,7 @@ theorem sum_norm_mul_blockLift_apply_le {m : Type*} (O : Matrix m (V × s) ℂ) 
   calc ∑ e, ‖(O * blockLift (s := s) β φ) a e‖
       ≤ ∑ e, ∑ a', ‖O a a'‖ * ‖blockLift (s := s) β φ a' e‖ :=
         sum_le_sum fun e _ ↦ by
-          rw [mul_apply]
+          rw [Matrix.mul_apply]
           exact (norm_sum_le _ _).trans (sum_le_sum fun a' _ ↦ norm_mul_le _ _)
     _ = ∑ a', ‖O a a'‖ * ∑ e, ‖blockLift (s := s) β φ a' e‖ := by
         rw [sum_comm]
@@ -260,13 +260,8 @@ theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
       ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -274,19 +269,20 @@ theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
       ∀ (Γ : Matrix s s ℂ), Γ.IsHermitian → Γ * Γ = 1 →
       ∀ b' : ℝ, κ / ℓ₁ ≤ b' → b' ≤ b / ℓ₁ →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       ∀ (dY : B₁ → B₁ → ℝ) (D' : ℝ), (∀ x x', ℓ₁ * dY (β₁ x) (β₁ x') ≤ torusDist x x' + D') →
       IsUnit (terminalFineMaps (chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) u)
@@ -306,17 +302,18 @@ theorem exists_blockMajorant_terminalPropagatorMaps_le (hn : 1 ≤ n)
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hwalk⟩ :=
     exists_isUnit_and_hasSum_walkProd_blockedChamberDirac γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
       (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
-    hΓ hΓΓ b' hb'κ hb'b m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall dY D' hd ↦
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ
+    hΓ hΓΓ b' hb'κ hb'b m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+      dY D' hd ↦
     ?_⟩
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hb'0 : 0 ≤ b' := (div_nonneg hκ.le hℓ₁0.le).trans hb'κ
   have hc : ∀ a : Bool × Bool, ‖(b' : ℂ)‖ ^ 2 ≤ b / ℓ₁ * ((b' : ℂ)).re := fun _ ↦ by
     rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.ofReal_re, sq]
     exact mul_le_mul_of_nonneg_right hb'b hb'0
-  obtain ⟨hunit, -, hnorm⟩ := hwalk N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ
+  obtain ⟨hunit, -, hnorm⟩ := hwalk N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ
     (fun _ ↦ (b' : ℂ)) hc (fun _ ↦ by simpa using hb'0) (fun _ ↦ by simpa using hb'κ) m hm0 hm1
-    sc K hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+    sc K hNK hdvd hodd hN3 hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
   rw [blockedChamberDirac_const_eq_terminalFineMaps] at hunit hnorm
   set F := terminalFineMaps (chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) u)
     (blockAverage (s := s) (fun v ↦ β₁ v.1) φ₁') (blockLift (fun v ↦ β₁ v.1) φ₁') b' with hF

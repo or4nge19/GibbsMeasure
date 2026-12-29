@@ -106,7 +106,7 @@ theorem star_dotProduct_multiscaleOperator_mulVec
     star w ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v) =
       star (torusDiffMatrix U *ᵥ w) ⬝ᵥ (torusDiffMatrix U *ᵥ v) +
         ∑ b, (cellWeight L k Ω a b.1 : ℂ) * (star ((Q *ᵥ w) b) * (Q *ᵥ v) b) := by
-  rw [multiscaleOperator, add_mulVec, dotProduct_add, ← mulVec_mulVec,
+  rw [multiscaleOperator, multiscaleOperatorW, add_mulVec, dotProduct_add, ← mulVec_mulVec,
     star_dotProduct_conjTranspose_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
     star_dotProduct_conjTranspose_mulVec]
   congr 1
@@ -178,7 +178,14 @@ theorem inner_link_sub_eq (V : 𝔼 →L[ℂ] 𝔼) (ct cs : ℝ) (j : κ) (φt 
 /-- The lattice divergence `∑_μ (U(z - e_μ, μ) - U(z, μ))` of a gauge field. -/
 noncomputable def linkDivergence (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
     (z : ι → ZMod n) : 𝔼 →L[ℂ] 𝔼 :=
-  ∑ μ, ((U ⟨z - Pi.single μ 1, μ⟩ : 𝔼 →L[ℂ] 𝔼) - U ⟨z, μ⟩)
+  LatticeGauge.divergence (Pi.single · 1) (fun l ↦ (U l : 𝔼 →L[ℂ] 𝔼)) z
+
+omit [NeZero n] [DecidableEq κ] in
+theorem linkDivergence_apply
+    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼)) (z : ι → ZMod n) :
+    linkDivergence U z =
+      ∑ μ, ((U ⟨z - Pi.single μ 1, μ⟩ : 𝔼 →L[ℂ] 𝔼) - U ⟨z, μ⟩) :=
+  LatticeGauge.divergence_apply (Pi.single · 1) _ z
 
 /-- The flat pairing `∑_{(y, μ)} (c(y + e_μ) - c(y)) (u_j(y + e_μ) - u_j(y))`. -/
 noncomputable def flatLinkPairing (c : (ι → ZMod n) → ℝ) (j : κ)
@@ -260,7 +267,7 @@ theorem norm_covariantDefect_le (U : LatticeLink (ι → ZMod n) ι → unitary 
     rw [sum_comm]
     refine sum_congr rfl fun z _ ↦ ?_
     simp only [← mul_sub]
-    rw [← mul_sum, linkDivergence]
+    rw [← mul_sum, linkDivergence_apply]
     congr 1
     rw [_root_.sum_apply, WithLp.ofLp_sum, Finset.sum_apply]
     refine sum_congr rfl fun μ _ ↦ ?_
@@ -597,7 +604,7 @@ theorem norm_layerTransport_sub_one_le (hgeom : IsMultiscaleGeometry L k Ω) {o 
     layer_layerCorner hL0 hgeom.nested hgeom.block y
   set w := axialWord o fun μ ↦ (((y μ - layerCorner L k Ω y μ).val : ℕ) : ℤ)
   have hlen : w.length ≤ Fintype.card ι * L ^ layer k Ω y := by
-    refine Abelian.length_axialWord_le ho fun ν ↦ ?_
+    refine length_axialWord_le ho fun ν ↦ ?_
     have := val_sub_lt_of_layerCorner_eq hgeom hc rfl ν
     rw [hly] at this
     simp only [Int.natAbs_natCast]

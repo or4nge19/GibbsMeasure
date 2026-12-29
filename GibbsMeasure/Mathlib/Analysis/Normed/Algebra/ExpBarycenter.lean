@@ -53,11 +53,14 @@ family, unique among the barycenters of small radius.
   `X j = i A j`, `Y = i B` this is `(1/i) log M({exp i A j}) = n⁻¹ ∑ A j + O(‖A‖²)`.
 * `NormedSpace.isExpBarycenter_comp_equiv`, `NormedSpace.expBarycenter_comp_equiv`: (0.7),
   invariance under permutations of the family.
-* `NormedSpace.IsExpBarycenter.mul_right`: covariance under right multiplication by any element.
+* `NormedSpace.IsExpBarycenter.mul_right`: covariance under right multiplication by any element;
+  `NormedSpace.IsExpBarycenter.units_conj`: conjugation by a unit `g`, within `(‖g‖ ‖g⁻¹‖ + 1) r`.
 * In a C⋆-algebra, for families of unitaries (`U(N)`: the matrices with the `L²` operator norm):
   `NormedSpace.IsExpBarycenter.unitary_mul_mul` (0.6, `M({u U j v}) = u M({U j}) v`),
   `NormedSpace.eventually_isExpBarycenter_mem_unitary` (0.9),
-  `NormedSpace.eventually_isExpBarycenter_star` (0.5; the inverse of a unitary is its adjoint),
+  `NormedSpace.eventually_isExpBarycenter_star` (0.5; the inverse of a unitary is its adjoint;
+  for units, `NormedSpace.IsExpBarycenter.star_ringInverse`: `(V⁻¹)⋆` is a barycenter of the
+  `(U j⁻¹)⋆`),
   and `NormedSpace.eventually_expBarycenter_unitary` (the three for `expBarycenter`).
 * `NormedSpace.unitaryExpBarycenter r ε U d`: the barycenter of a family of unitaries of diameter
   `< ε`, as a unitary, and the default `d` for larger families. For all small `r` and `ε` it is the
@@ -65,7 +68,9 @@ family, unique among the barycenters of small radius.
   it is two-sided covariant (`eventually_unitaryExpBarycenter_mul_mul`), commutes with adjoints
   (`eventually_unitaryExpBarycenter_star`), is continuous on the open set of families of diameter
   `< ε` (`eventually_continuousOn_unitaryExpBarycenter`) and measurable with a measurable default
-  (`eventually_measurable_unitaryExpBarycenter`).
+  (`eventually_measurable_unitaryExpBarycenter`). It does not depend on the tolerances: on a set
+  of pairs `(r, ε)` containing, for all small `r`, all small `ε`, any two pairs give the same
+  barycenter (`exists_unitaryExpBarycenter_eq`, by uniqueness within the larger radius).
 * The local logarithm near `1`: `log a⁻¹ = -log a` (`NormedSpace.eventually_localLog_inv`),
   `log a⋆ = (log a)⋆` (`NormedSpace.eventually_localLog_star`),
   `log (g a g⁻¹) = g (log a) g⁻¹` for a unit `g` (`NormedSpace.eventually_localLog_units_conj`),
@@ -668,6 +673,48 @@ theorem eventually_isExpBarycenter_star [Nonempty ι] :
   · simp only [← Finset.sum_mul, ← Finset.mul_sum, ← star_sum, hs, star_zero, mul_zero,
       zero_mul]
 
+/-- **The barycenter of the adjoint inverses**: if `V` is a unit and a barycenter within `r` of
+`U`, then `(V⁻¹)⋆` is a barycenter within `r` of the family `(U j⁻¹)⋆` (`Ring.inverse`), with
+the exponents `-(X j)⋆`. On unitaries this is (0.5) (`eventually_isExpBarycenter_star`); for
+`exp (i Z⋆) = (exp (i Z)⁻¹)⋆` it is the adjoint field. -/
+theorem IsExpBarycenter.star_ringInverse (h : IsExpBarycenter r U V) (hV : IsUnit V) :
+    IsExpBarycenter r (fun j ↦ star (Ring.inverse (U j))) (star (Ring.inverse V)) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  obtain ⟨X, hX, hUV, hs⟩ := h
+  obtain ⟨v, rfl⟩ := hV
+  refine ⟨fun j ↦ -star (X j), fun j ↦ by rw [norm_neg, norm_star]; exact hX j, fun j ↦ ?_, ?_⟩
+  · have h1 : NormedSpace.exp (-X j) * NormedSpace.exp (X j) = 1 := by
+      rw [← exp_add_of_commute (Commute.refl (X j)).neg_left, neg_add_cancel,
+        NormedSpace.exp_zero]
+    obtain ⟨u, hu⟩ := isUnit_exp (X j)
+    have hu' : ((u⁻¹ : Aˣ) : A) = NormedSpace.exp (-X j) :=
+      Units.inv_eq_of_mul_eq_one_left (by rw [hu, h1])
+    dsimp only
+    rw [hUV j, ← hu, ← Units.val_mul, Ring.inverse_unit, Ring.inverse_unit, mul_inv_rev,
+      Units.val_mul, star_mul, hu', star_exp, star_neg]
+  · rw [Finset.sum_neg_distrib, ← star_sum, hs, star_zero, neg_zero]
+
+/-- **Conjugation by a unit**: if `V` is a barycenter within `r` of `U`, then `g V g⁻¹` is a
+barycenter of the `g U j g⁻¹` within `(‖g‖ ‖g⁻¹‖ + 1) r`, with the exponents `g X j g⁻¹`
+(`exp_units_conj`). For a unitary `g` the radius is unchanged
+(`IsExpBarycenter.unitary_mul_mul`). -/
+theorem IsExpBarycenter.units_conj (h : IsExpBarycenter r U V) (g : Aˣ) :
+    IsExpBarycenter ((‖(g : A)‖ * ‖((g⁻¹ : Aˣ) : A)‖ + 1) * r) (fun j ↦ g * U j * ↑g⁻¹)
+      (g * V * ↑g⁻¹) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  obtain ⟨X, hX, hUV, hs⟩ := h
+  refine ⟨fun j ↦ g * X j * ↑g⁻¹, fun j ↦ ?_, fun j ↦ ?_, ?_⟩
+  · have hr : 0 < r := (norm_nonneg _).trans_lt (hX j)
+    have hC : 0 ≤ ‖(g : A)‖ * ‖((g⁻¹ : Aˣ) : A)‖ := by positivity
+    calc ‖g * X j * ↑g⁻¹‖ ≤ ‖(g : A)‖ * ‖X j‖ * ‖((g⁻¹ : Aˣ) : A)‖ := norm_mul₃_le
+      _ = ‖(g : A)‖ * ‖((g⁻¹ : Aˣ) : A)‖ * ‖X j‖ := by ring
+      _ ≤ ‖(g : A)‖ * ‖((g⁻¹ : Aˣ) : A)‖ * r := by gcongr; exact (hX j).le
+      _ < (‖(g : A)‖ * ‖((g⁻¹ : Aˣ) : A)‖ + 1) * r := by nlinarith
+  · change g * U j * ↑g⁻¹ = exp (g * X j * ↑g⁻¹) * (g * V * ↑g⁻¹)
+    rw [exp_units_conj, hUV j]
+    simp only [mul_assoc, Units.inv_mul_cancel_left]
+  · simp only [← Finset.sum_mul, ← Finset.mul_sum, hs, mul_zero, zero_mul]
+
 /-- For every sufficiently small `r`, a family of unitaries with a barycenter within `r` has a
 unique one; then `expBarycenter r` is **unitary** (0.9), commutes with **adjoints** (0.5) and is
 **two-sided covariant** under unitaries (0.6). -/
@@ -772,6 +819,32 @@ theorem eventually_unitaryExpBarycenter_default [Nonempty ι] :
   filter_upwards [eventually_unitaryExpBarycenter (A := A) (ι := ι)] with r h
   filter_upwards [h] with ε hε U d d' hU
   exact Subtype.ext ((hε U d hU).2.2.2.trans (hε U d' hU).2.2.2.symm)
+
+/-- **The unitary barycenter does not depend on the tolerances.** There is a set `G` of pairs
+`(r, ε)` containing, for all small `r`, all small `ε` (`G ∈ (𝓝[>] 0).curry (𝓝[>] 0)`,
+`Filter.mem_curry_iff`), such that for any two pairs `(r, ε)`, `(r', ε')` of `G` the unitary
+barycenters of a family of diameter `< ε` and `< ε'` agree, whatever the defaults: both are
+barycenters within `max r r'`, where a family of units has at most one
+(`eventually_isExpBarycenter_unique`). -/
+theorem exists_unitaryExpBarycenter_eq [Nonempty ι] :
+    ∃ G ∈ (𝓝[>] (0 : ℝ)).curry (𝓝[>] (0 : ℝ)), ∀ p ∈ G, ∀ p' ∈ G,
+      ∀ (U : ι → unitary A) (d d' : unitary A), (∀ j k, ‖(U j : A) - U k‖ < p.2) →
+        (∀ j k, ‖(U j : A) - U k‖ < p'.2) →
+          unitaryExpBarycenter p.1 p.2 U d = unitaryExpBarycenter p'.1 p'.2 U d' := by
+  obtain ⟨r₀, hr₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    (eventually_isExpBarycenter_unique ℂ (A := A) (ι := ι))
+  refine ⟨{p | p.1 ∈ Set.Ioo 0 r₀ ∧ ∀ (U : ι → unitary A) (d : unitary A),
+      (∀ j k, ‖(U j : A) - U k‖ < p.2) →
+        IsExpBarycenter p.1 (fun j ↦ (U j : A)) (unitaryExpBarycenter p.1 p.2 U d)}, ?_, ?_⟩
+  · refine Filter.mem_curry_iff.2 ?_
+    filter_upwards [Ioo_mem_nhdsGT hr₀, eventually_unitaryExpBarycenter (A := A) (ι := ι)]
+      with r hr h
+    filter_upwards [h] with ε hε
+    exact ⟨hr, fun U d hU ↦ (hε U d hU).1⟩
+  · rintro ⟨r, ε⟩ ⟨hr, hb⟩ ⟨r', ε'⟩ ⟨hr', hb'⟩ U d d' hU hU'
+    have hmax : max r r' ∈ Set.Ioo 0 r₀ := ⟨lt_max_of_lt_left hr.1, max_lt hr.2 hr'.2⟩
+    exact Subtype.ext (hsub hmax (fun j ↦ (U j : A)) _ _ (fun _ ↦ Unitary.isUnit_coe)
+      ((hb U d hU).mono (le_max_left _ _)) ((hb' U d' hU').mono (le_max_right _ _)))
 
 /-- **Two-sided covariance** of the unitary barycenter (0.6), with the default transformed. -/
 theorem eventually_unitaryExpBarycenter_mul_mul [Nonempty ι] :

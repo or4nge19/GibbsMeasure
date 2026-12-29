@@ -13,6 +13,7 @@ public import GibbsMeasure.Mathlib.Probability.Distributions.Poisson.Convergence
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib.Analysis.Real.Cardinality
 
 /-!
 # Georgii §11.2: the Spitzer–Cox example of phase transition

@@ -13,7 +13,7 @@ public import GibbsMeasure.Model.ChamberDirac.BlockedLeftWalk
 
 FBM1 Proposition 4.1 (`prop:weakened-polymer-propagators`) for the left family and for the
 symmetrized family, in the setting of the left walk expansion of
-`Model/ChamberDirac/BlockedLeftWalk` (margin `8 (n + 1) L ℓ₁ ≤ s`). The **left polymer
+`Model/ChamberDirac/BlockedLeftWalk` (FBM1's margin `4 L ℓ₁ < s`). The **left polymer
 propagators** collect the left walks by their support `X_ω = X'_{ω₀} ∪ ⋯ ∪ X'_{ω_j}`,
 
   `S'(Z) = ∑_{X_ω = Z} (h F_k⁻¹ ⁅F, h⁆)_{ω_j} ⋯ (h F_k⁻¹ ⁅F, h⁆)_{ω₁} (h F_k⁻¹ h)_{ω₀}`
@@ -60,13 +60,8 @@ theorem exists_weightedRowNorm_polymerKernelLeft_blockedChamberDirac_le (hn : 1 
       ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -75,29 +70,30 @@ theorem exists_weightedRowNorm_polymerKernelLeft_blockedChamberDirac_le (hn : 1 
       ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 8 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       let wt := expWeight (ϑ / ℓ₁)
         (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
           torusDist x.1.1 x'.1.1)
       let F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
         (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c
-      let G := fun k ↦ Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-        (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c)
+      let G := fun k : Fin (n + 1) → ZMod K ↦
+          blockedLocalInverse γ w ρ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc k u Γ φ₁' φL c
       let S' := polymerKernelLeft (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
           X' (ω.2 0) ∪ walkSupport X' ω.2) (fun k ↦ cutoffMatrix sc k * G k * cutoffMatrix sc k)
         (fun k ↦ cutoffMatrix sc k * G k * ⁅F, cutoffMatrix (s := s) (N := N) sc k⁆)
@@ -108,16 +104,14 @@ theorem exists_weightedRowNorm_polymerKernelLeft_blockedChamberDirac_le (hn : 1 
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ :=
     exists_left_parametrix_blockedChamberDirac γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC,
-    fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
+    fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c
+    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g
+      δ hδ hu
     hφ₁ hφL hsmall ↦ ?_⟩
   intro wt F G S'
-  obtain ⟨hSA, hT, hP⟩ := hcore N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
-    hm0 hm1 sc K hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
-  have hsc0 : (0 : ℝ) < sc := by
-    have : 1 ≤ (n + 1) * (L * ℓ₁) := Nat.one_le_iff_ne_zero.2
-      (mul_ne_zero (by omega) (mul_ne_zero (NeZero.ne L) (NeZero.ne ℓ₁)))
-    exact_mod_cast (by omega : 0 < sc)
+  obtain ⟨hSA, hT, hP⟩ := hcore N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
+    hm0 hm1 sc K hNK hdvd hodd hN3 hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+  have hsc0 : (0 : ℝ) < sc := by exact_mod_cast (by omega : 0 < sc)
   have hℓ₁0 : (0 : ℝ) ≤ ℓ₁ := Nat.cast_nonneg _
   have hrK : 1 ≤ r ^ Kc := one_le_pow₀ hr
   set q : ℝ := 2 ^ (n + 1) * (2 * (C * ℓ₁) * (CC / sc)) with hqdef
@@ -241,7 +235,7 @@ theorem polymerKernelLeft_cutoff_congr (X' : (Fin (n + 1) → ZMod K) → Finset
     ⟨by rw [(h k hk).1], by rw [(h k hk).1, (h k hk).2]⟩
 
 /-- **FBM1 Proposition 4.1, the locality of the left polymer propagators of the blocked
-inverse**: with `8 (n + 1) L ℓ₁ ≤ s`, the left polymer propagator `S'(Z)` reads the link field and
+inverse**: with FBM1's `4 L ℓ₁ < s`, the left polymer propagator `S'(Z)` reads the link field and
 the phases only on the enlarged cubes `W_k` of the corners `k` with `X'_k ⊆ Z`. -/
 theorem polymerKernelLeft_blockedChamberDirac_congr
     (hp : ∀ μ, p (Pi.single μ 1) = Pi.single μ 1) {L ℓ₁ : ℕ} [NeZero L] [NeZero ℓ₁]
@@ -249,37 +243,38 @@ theorem polymerKernelLeft_blockedChamberDirac_congr
     (hβ : ∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
       ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁))
     {β₁ : (Fin (n + 1) → ZMod N) → B₁} (hnest : ∀ x x', β₁ x = β₁ x' → β x = β x') (M : ℝ)
-    (Γ : Matrix s s ℂ) (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
-    (c : Bool × Bool → ℂ) (hsc : 8 * ((n + 1) * (L * ℓ₁)) ≤ sc)
+    (Γ : Matrix s s ℂ) (c : Bool × Bool → ℂ) (hsc : 4 * (L * ℓ₁) < sc)
+    (hNK : sc * K = N) (hdvd : L * ℓ₁ ∣ sc) (hodd : Odd (sc / (L * ℓ₁)))
     (X' : (Fin (n + 1) → ZMod K) → Finset κ')
-    (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle)
     {u u' : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle}
     {φ₁' ψ₁ φL ψL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle} (Z : Finset κ')
     (hagree : ∀ k, X' k ⊆ Z →
-      (∀ x μ, nbhdCube sc k x → u (linkEquiv (x, μ)) = u' (linkEquiv (x, μ))) ∧
-      (∀ v, nbhdCube sc k v.1 → φ₁' v = ψ₁ v) ∧ (∀ v, nbhdCube sc k v.1 → φL v = ψL v)) :
+      (∀ x μ, x ∈ cubeSites sc K (cubeNeighbours k) → u (linkEquiv (x, μ)) = u'
+          (linkEquiv (x, μ))) ∧
+      (∀ v, v.1 ∈ cubeSites sc K (cubeNeighbours k) → φ₁' v = ψ₁ v) ∧
+          (∀ v, v.1 ∈ cubeSites sc K (cubeNeighbours k) → φL v = ψL v)) :
     polymerKernelLeft (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
         X' (ω.2 0) ∪ walkSupport X' ω.2)
-      (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
-        (fun v ↦ β v.1) (fun v ↦ β₁ v.1) M (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c) *
+      (fun k ↦ cutoffMatrix sc k * blockedLocalInverse γ w ρ
+        L ℓ₁ M sc k u Γ φ₁' φL c *
           cutoffMatrix sc k)
-      (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
-        (fun v ↦ β v.1) (fun v ↦ β₁ v.1) M (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c) *
+      (fun k ↦ cutoffMatrix sc k * blockedLocalInverse γ w ρ
+        L ℓ₁ M sc k u Γ φ₁' φL c *
         ⁅blockedChamberDirac γ w ρ p M u (1 ⊗ₖ Γ) (blockMean (fun v ↦ β₁ v.1) φ₁')
           (blockMean (fun v ↦ β v.1) φL) c, cutoffMatrix (s := s) (N := N) sc k⁆) Z =
     polymerKernelLeft (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
         X' (ω.2 0) ∪ walkSupport X' ω.2)
-      (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
-        (fun v ↦ β v.1) (fun v ↦ β₁ v.1) M (nbhdCube sc k) u' (g k) Γ ψ₁ φ₁ ψL c) *
+      (fun k ↦ cutoffMatrix sc k * blockedLocalInverse γ w ρ
+        L ℓ₁ M sc k u' Γ ψ₁ ψL c *
           cutoffMatrix sc k)
-      (fun k ↦ cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ
-        (fun v ↦ β v.1) (fun v ↦ β₁ v.1) M (nbhdCube sc k) u' (g k) Γ ψ₁ φ₁ ψL c) *
+      (fun k ↦ cutoffMatrix sc k * blockedLocalInverse γ w ρ
+        L ℓ₁ M sc k u' Γ ψ₁ ψL c *
         ⁅blockedChamberDirac γ w ρ p M u' (1 ⊗ₖ Γ) (blockMean (fun v ↦ β₁ v.1) ψ₁)
           (blockMean (fun v ↦ β v.1) ψL) c, cutoffMatrix (s := s) (N := N) sc k⁆) Z :=
   polymerKernelLeft_cutoff_congr X' Z fun k hk ↦
-    ⟨by rw [localBlockedChamberDirac_congr γ w ρ _ _ M _ (g k) Γ φ₁ c (hagree k hk).1
-          (hagree k hk).2.1 (hagree k hk).2.2], by
-      have e := lie_cutoffMatrix_blockedChamberDirac_congr γ w ρ hp hβ hnest M Γ c hsc k
+    ⟨blockedLocalInverse_congr γ w ρ M sc k Γ c hNK hdvd hodd (hagree k hk).1 (hagree k hk).2.1
+      (hagree k hk).2.2, by
+      have e := lie_cutoffMatrix_blockedChamberDirac_congr γ w ρ hp hβ hnest M Γ c hsc hNK k
         (hagree k hk).1 (hagree k hk).2.1 (hagree k hk).2.2
       rw [Ring.lie_def, Ring.lie_def] at e
       rw [Ring.lie_def, Ring.lie_def, ← neg_sub, e, neg_sub]⟩
@@ -302,13 +297,8 @@ theorem exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le (hn : 1 �
       ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -317,29 +307,30 @@ theorem exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le (hn : 1 �
       ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 8 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       let wt := expWeight (ϑ / ℓ₁)
         (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
           torusDist x.1.1 x'.1.1)
       let F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
         (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c
-      let G := fun k ↦ Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-        (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c)
+      let G := fun k : Fin (n + 1) → ZMod K ↦
+          blockedLocalInverse γ w ρ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc k u Γ φ₁' φL c
       let supp := fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
         X' (ω.2 0) ∪ walkSupport X' ω.2
       let Ssy := fun Z ↦ (1 / 2 : ℂ) •
@@ -359,8 +350,9 @@ theorem exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le (hn : 1 �
       hb hκ (s := s)
   refine ⟨min ϑ₁ ϑ₂, lt_min hϑ₁ hϑ₂, max C₁ C₂, le_max_of_le_left hC₁, max CV₁ CV₂,
     le_max_of_le_left hCV₁, max CC₁ CC₂, le_max_of_le_left hCC₁,
-      fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁
-      hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r
+      fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t
+      φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX'
+        r
       hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   intro wt F G supp Ssy
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
@@ -379,10 +371,10 @@ theorem exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le (hn : 1 �
   have hs₂ : CV₂ * δ * (C₂ * ℓ₁) ≤ 1 / 2 := le_trans (by
     gcongr
     exact le_max_right _ _) hsmall
-  obtain ⟨hR1, hR2, hR3⟩ := hR N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
-    hm0 hm1 sc K hNK hK (by omega) κ' X' Kc hX' r hr hM₁ u φ₁' φL g δ hδ hu hφ₁ hφL hs₁
-  obtain ⟨hL1, hL2, hL3⟩ := hL N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
-    hm0 hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM₂ u φ₁' φL g δ hδ hu hφ₁ hφL hs₂
+  obtain ⟨hR1, hR2, hR3⟩ := hR N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
+    hm0 hm1 sc K hNK hdvd hodd hN3 (by omega) κ' X' Kc hX' r hr hM₁ u φ₁' φL g δ hδ hu hφ₁ hφL hs₁
+  obtain ⟨hL1, hL2, hL3⟩ := hL N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
+    hm0 hm1 sc K hNK hdvd hodd hN3 hsc κ' X' Kc hX' r hr hM₂ u φ₁' φL g δ hδ hu hφ₁ hφL hs₂
   have hdist0 : ∀ x y : Fin (n + 1) → ZMod N, 0 ≤ torusDist x y := fun x y ↦
     sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
   have hmono : ∀ ϑ' : ℝ, min ϑ₁ ϑ₂ ≤ ϑ' →

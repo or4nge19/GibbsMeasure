@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Pullback
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Logic.Function.DependsOn
+import Mathlib.Tactic.Abel
 
 /-!
 # Reflections of a cubical lattice
@@ -231,7 +232,7 @@ theorem coboundary_apply_eq_sum [Fintype X] {R : Type*} [CommRing R]
   conv_lhs => rw [hu]
   rw [map_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+  rw [coboundary_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
   congr 1
   have h := congrFun (coboundary_map (e := e) (Int.castRingHom R) (Pi.single c 1 :
     CubicalCell X ι k → ℤ)) σ
@@ -622,11 +623,12 @@ theorem coboundary_assemble_cut (p : M.Bd n → R) (x y : M.Up n → R) (ξ : M.
 
 /-- **The cut part acts through the incidence numbers among cut cells**:
 `d (assemble 0 0 0 ξ) σ = ∑_{b cut} [σ : b] ξ b`. -/
-theorem coboundary_assemble_cut_part [Fintype X] (ξ : M.Ct n → R) (σ : CubicalCell X ι (n + 1)) :
+theorem coboundary_assemble_cut_part (ξ : M.Ct n → R) (σ : CubicalCell X ι (n + 1)) :
     coboundary e n (M.assemble 0 0 0 ξ) σ =
       ∑ b : M.Ct n, ((coboundary e n (Pi.single (b : CubicalCell X ι n) 1 :
         CubicalCell X ι n → ℤ) σ : ℤ) : R) * ξ b := by
   classical
+  let := Fintype.ofFinite X
   rw [coboundary_apply_eq_sum]
   have h0 : ∀ c, M.assemble 0 0 0 ξ c = Function.extend Subtype.val ξ 0 c := fun c ↦ by
     simp [assemble]

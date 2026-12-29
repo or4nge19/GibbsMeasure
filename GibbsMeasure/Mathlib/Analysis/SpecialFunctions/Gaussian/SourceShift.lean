@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.MeasureTheory.Group.Integral
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Source shifts in Gaussian integrals
@@ -24,6 +25,21 @@ space, its curvature homomorphism, and a weight containing the chosen flux secto
 open MeasureTheory
 
 namespace MeasureTheory
+
+/-- A complex linear source preserves one quarter of a Gaussian's quadratic decay. The
+quadratic bound uses real parts because the integration variable remains real. -/
+theorem norm_exp_neg_sum_sq_div_two_mul_cexp_sum_mul_le {ι : Type*} [Fintype ι]
+    (a : ι → ℂ) (x : ι → ℝ) :
+    ‖(Real.exp (-(∑ i, x i ^ 2) / 2) : ℂ) * Complex.exp (∑ i, a i * (x i : ℂ))‖ ≤
+      Real.exp (∑ i, (a i).re ^ 2) * Real.exp (-(∑ i, x i ^ 2) / 4) := by
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Complex.norm_exp, ← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  have h : ∑ i, ((a i).re * x i - x i ^ 2 / 2) ≤
+      ∑ i, ((a i).re ^ 2 - x i ^ 2 / 4) :=
+    Finset.sum_le_sum fun i _ ↦ by nlinarith [sq_nonneg ((a i).re - x i / 2)]
+  simp only [Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+    mul_zero, sub_zero, Finset.sum_sub_distrib, ← Finset.sum_div] at h ⊢
+  linarith
 
 variable {G ι : Type*} [AddGroup G] [MeasureSpace G] [Fintype ι]
 

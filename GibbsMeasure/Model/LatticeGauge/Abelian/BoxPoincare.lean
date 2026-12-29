@@ -205,6 +205,7 @@ theorem abs_curl_fieldBoxExtend_le (hab : a ≤ b) {A : LatticeLink (ι → ℤ)
   · by_cases cν : a ν ≤ x ν ∧ x ν < b ν
     · simp only [cμ, cν, and_self, ↓reduceIte, boxClamp_add_single_of_lt cμ,
         boxClamp_add_single_of_lt cν]
+      rw [← curl_apply (e := (Pi.single · 1)) A ⟨boxClamp a b x, μ, ν, hμν⟩]
       refine hA ⟨boxClamp a b x, μ, ν, hμν⟩ (boxClamp_mem hab x) fun κ ↦ ?_
       have hκ := hab κ
       by_cases h1 : κ = μ
@@ -402,17 +403,22 @@ theorem sum_sq_le_of_mem_axialSlice (hab : a ≤ b) (hT : IsBoxPathFamily a b r 
 
 /-- **The curl of a field with values in an additive group**:
 `A(x, μ) + A(x + e μ, ν) - A(x + e ν, μ) - A(x, ν)` on the plaquette `(x; μ < ν)`. -/
-def linkCurl {F : Type*} [AddCommGroup F] (A : LatticeLink (ι → ℤ) ι → F)
-    (p : LatticePlaquette (ι → ℤ) ι) : F :=
-  A ⟨p.site, p.dir1⟩ + A ⟨p.site + Pi.single p.dir1 1, p.dir2⟩ -
-    A ⟨p.site + Pi.single p.dir2 1, p.dir1⟩ - A ⟨p.site, p.dir2⟩
+noncomputable def linkCurl {F : Type*} [AddCommGroup F]
+    (A : LatticeLink (ι → ℤ) ι → F) (p : LatticePlaquette (ι → ℤ) ι) : F :=
+  LatticeGauge.curl (Pi.single · 1) A p
+
+theorem linkCurl_apply {F : Type*} [AddCommGroup F]
+    (A : LatticeLink (ι → ℤ) ι → F) (p : LatticePlaquette (ι → ℤ) ι) :
+    linkCurl A p = A ⟨p.site, p.dir1⟩ + A ⟨p.site + Pi.single p.dir1 1, p.dir2⟩ -
+      A ⟨p.site + Pi.single p.dir2 1, p.dir1⟩ - A ⟨p.site, p.dir2⟩ :=
+  LatticeGauge.curl_apply (Pi.single · 1) A p
 
 open scoped RealInnerProductSpace in
 /-- The curl of a coordinate of a field is the coordinate of its curl. -/
 theorem curl_inner_eq_inner_linkCurl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (v : F) (A : LatticeLink (ι → ℤ) ι → F) (p : LatticePlaquette (ι → ℤ) ι) :
     curl (Pi.single · 1) (fun l ↦ ⟪v, A l⟫) p = ⟪v, linkCurl A p⟫ := by
-  simp only [curl_apply, linkCurl, inner_add_right, inner_sub_right]
+  simp only [curl_apply, linkCurl_apply, inner_add_right, inner_sub_right]
 
 open scoped RealInnerProductSpace in
 /-- **The Poincaré inequality of the axial slice for fields with values in a finite-dimensional

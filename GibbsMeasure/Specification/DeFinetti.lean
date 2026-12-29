@@ -684,9 +684,7 @@ theorem existsUnique_mixing_of_isExchangeable (hμ : IsExchangeable μ) :
     rintro m ⟨hmprob, hmcompl, hmbind⟩
     have hmae : ∀ᵐ lam ∂m, IsProbabilityMeasure lam := by
       rw [ae_iff]
-      convert hmcompl using 2
-      ext lam
-      simp
+      exact hmcompl
     -- `m.map iid` is a representing weight
     have hiidP : ∀ lam : Measure E, IsProbabilityMeasure lam →
         iid lam ∈ γ.invariant ∩ trivialOn γ.tail := fun lam hlam ↦ iid_mem_inter lam hlam
@@ -741,9 +739,7 @@ theorem existsUnique_mixing_of_isExchangeable (hμ : IsExchangeable μ) :
       have hcongr : (fun lam ↦ marg (iid lam)) =ᵐ[m'] id := by
         have hae' : ∀ᵐ lam ∂m', IsProbabilityMeasure lam := by
           rw [ae_iff]
-          convert hm' using 2
-          ext lam
-          simp
+          exact hm'
         filter_upwards [hae'] with lam hlam
         have := hlam
         change (Measure.infinitePi fun _ : ℕ ↦ lam).map (fun ω ↦ ω 0) = lam
@@ -773,9 +769,7 @@ theorem isExchangeable_bind_infinitePi {m : Measure (Measure E)}
   refine lintegral_congr_ae ?_
   have hae : ∀ᵐ lam ∂m, IsProbabilityMeasure lam := by
     rw [ae_iff]
-    convert hm using 2
-    ext lam
-    simp
+    exact hm
   filter_upwards [hae] with lam hlam
   have := hlam
   calc Measure.infinitePi (fun _ : ℕ ↦ lam) (permute σ ⁻¹' B)

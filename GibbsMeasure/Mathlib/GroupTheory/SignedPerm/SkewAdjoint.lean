@@ -69,10 +69,10 @@ theorem toMatrix_mul_mul_transpose_apply [CommRing R] (r : SignedPerm ι) (A : M
     (toMatrix R r * A * (toMatrix R r)ᵀ) μ ν =
       ((r.left μ : ℤ) : R) * ((r.left ν : ℤ) : R) * A (r.right⁻¹ μ) (r.right⁻¹ ν) := by
   have hrow : ∀ b, (toMatrix R r * A) μ b = ((r.left μ : ℤ) : R) * A (r.right⁻¹ μ) b := fun b ↦ by
-    rw [mul_apply, Fintype.sum_eq_single (r.right⁻¹ μ) fun a ha ↦ by
+    rw [Matrix.mul_apply, Fintype.sum_eq_single (r.right⁻¹ μ) fun a ha ↦ by
       rw [toMatrix_apply, ite_eq_right_iff.2 fun h ↦ (ha (by simp [← h])).elim, zero_mul]]
     simp [toMatrix_apply]
-  rw [mul_apply, Fintype.sum_eq_single (r.right⁻¹ ν) fun b hb ↦ by
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (r.right⁻¹ ν) fun b hb ↦ by
     rw [transpose_apply, toMatrix_apply, ite_eq_right_iff.2 fun h ↦ (hb (by simp [← h])).elim,
       mul_zero]]
   rw [hrow, transpose_apply, toMatrix_apply, ite_eq_left (by simp)]

@@ -255,7 +255,9 @@ theorem posDef_landauForm {a : ℝ} (ha : 0 < a) : (landauForm ι L N a).PosDef 
   · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, landauForm, transpose_add,
       transpose_add, transpose_smul, transpose_mul, transpose_mul, transpose_mul,
       transpose_transpose, transpose_transpose, transpose_transpose]
-  rw [star_trivial, landauForm, dotProduct_gaugeFixed_mulVec]
+  simp only [landauForm, ← conjTranspose_eq_transpose_of_trivial]
+  rw [dotProduct_gaugeFixed_mulVec]
+  simp only [star_trivial]
   have h₁ : 0 ≤ (curlMatrix ι (L * N) *ᵥ A) ⬝ᵥ (curlMatrix ι (L * N) *ᵥ A) := by
     simpa using dotProduct_star_self_nonneg (curlMatrix ι (L * N) *ᵥ A)
   have h₂ : 0 ≤ (landauGauge ι L N *ᵥ A) ⬝ᵥ (landauGauge ι L N *ᵥ A) := by
@@ -509,7 +511,7 @@ theorem constrainedMinimizer_landauForm_eq_landauMinimizer {a : ℝ} (ha : 0 < a
       (hM.isUnit_det_mul_inv_mul_transpose injective_vecMul_blockAverageMatrix) b
   · have hF : landauGauge ι L N *ᵥ (H *ᵥ b) = 0 := landauGauge_mulVec_minimizer ha b
     have hMH : M *ᵥ (H *ᵥ b) = Qᵀ *ᵥ ((Q * M⁻¹ * Qᵀ)⁻¹ *ᵥ b) := by
-      simp only [H, constrainedMinimizer, mulVec_mulVec, ← Matrix.mul_assoc,
+      simp only [H, constrainedMinimizer_eq_transpose, mulVec_mulVec, ← Matrix.mul_assoc,
         mul_nonsing_inv _ hMu, Matrix.one_mul]
     have h1 : y ⬝ᵥ (M *ᵥ (H *ᵥ b)) = (curlMatrix ι (L * N) *ᵥ y) ⬝ᵥ
         (curlMatrix ι (L * N) *ᵥ (H *ᵥ b)) + (landauGauge ι L N *ᵥ y) ⬝ᵥ

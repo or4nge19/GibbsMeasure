@@ -9,6 +9,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Exponential.Recursion
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.Coefficient
+public import Mathlib.Data.Nat.Choose.Cast
 
 /-!
 # The cluster expansion of a polymer gas (Kotecký–Preiss), with activities in a Banach algebra

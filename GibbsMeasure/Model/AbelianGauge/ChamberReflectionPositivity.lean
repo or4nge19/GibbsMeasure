@@ -42,8 +42,10 @@ charged photon measure with the observable `G P_{t t'}`, whose integral is nonne
 * `AffineSignedPerm.ChamberMirror.isReflectionPositiveOn_map_fieldStrength_chamberLaw`: the same
   for the field-strength law, in the vocabulary `RandomField.IsReflectionPositiveOn`.
 
-The Gram representation of the reflected Grassmann functional `Z_𝕋[Θ G' G]` for non-scalar
-insertions `G ∈ 𝒢⁺` ([M] Theorem 4.10 in full) is not stated. Invariance of the law under the
+Reflection positivity of the Grassmann functional for even insertions with bounded coefficients is
+`AffineSignedPerm.ChamberMirror.chamberFunctional_reflect_mul_nonneg` (`MirrorGram`); the Gram
+representation of `Z_𝕋[Θ G' G]` for `G, G' ∈ 𝒢⁺` ([LP1] `thm:reg-adapted-positivity`: growth
+`eq:reg-upper-growth`, odd and mixed parity) is owed (W103). Invariance of the law under the
 reflection is `MirrorHeight.measurePreserving_reflect_chamberLaw`
 (`Model/AbelianGauge/ChamberMirrorInvariance`).
 

@@ -28,7 +28,8 @@ of the crossing modes of [LP1, eq:reg-crossing-modes], positive for `w > 0`, `|�
 * `crossingWeight_pos`: the crossing weights `(w/2)(1 ± ρ)` are positive.
 
 The Grassmann crossing expansion `-S^×_Π(J) = ∑ᵢ ωᵢ uᵢ Θ_Π(ζᵢ) ζᵢ` with the modes of
-[LP1, eq:reg-crossing-modes] ([LP1, prop:reg-crossing-expansion]) is not stated here.
+[LP1, eq:reg-crossing-modes] ([LP1, prop:reg-crossing-expansion]) is
+`ExteriorAlgebra.crossingAction_eq_sum` (`Model/AbelianGauge/CrossingExpansion`).
 
 ## References
 

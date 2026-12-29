@@ -150,7 +150,134 @@ theorem translate_apply [AddGroup X] [LT ι] (a : X) (p : LatticePlaquette X ι)
     translate a p = ⟨p.site + a, p.dir1, p.dir2, p.dir1_lt_dir2⟩ :=
   rfl
 
+/-- A bijection of the sites acts on the plaquettes. -/
+def congrSite {Y : Type*} [LT ι] (f : X ≃ Y) : LatticePlaquette X ι ≃ LatticePlaquette Y ι where
+  toFun p := ⟨f p.site, p.dir1, p.dir2, p.dir1_lt_dir2⟩
+  invFun p := ⟨f.symm p.site, p.dir1, p.dir2, p.dir1_lt_dir2⟩
+  left_inv p := by simp
+  right_inv p := by simp
+
+@[simp]
+theorem congrSite_apply {Y : Type*} [LT ι] (f : X ≃ Y) (p : LatticePlaquette X ι) :
+    congrSite f p = ⟨f p.site, p.dir1, p.dir2, p.dir1_lt_dir2⟩ :=
+  rfl
+
 end LatticePlaquette
+
+
+section CellEquivalences
+
+variable {X ι : Type*} [LinearOrder ι]
+
+@[simp]
+theorem LatticeLink.equivCubicalCell_symm_linkEquiv (x : X) (j : ι) :
+    (LatticeLink.equivCubicalCell (X := X) (ι := ι)).symm
+      (CubicalCell.linkEquiv (x, j)) = ⟨x, j⟩ := by
+  rw [Equiv.symm_apply_eq, LatticeLink.equivCubicalCell_apply]
+
+@[simp]
+theorem LatticePlaquette.equivCubicalCell_symm_plaquetteEquiv (x : X) {i j : ι}
+    (h : i < j) :
+    (LatticePlaquette.equivCubicalCell (X := X) (ι := ι)).symm
+      (CubicalCell.plaquetteEquiv (x, ⟨(i, j), h⟩)) = ⟨x, i, j, h⟩ := by
+  rw [Equiv.symm_apply_eq, LatticePlaquette.equivCubicalCell_apply]
+
+end CellEquivalences
+
+section Cochains
+
+variable {X ι : Type*}
+
+
+/-- Link fields as cubical one-cochains, by the existing cell equivalence. -/
+noncomputable def linkCochainEquiv (R M : Type*) [Semiring R] [AddCommMonoid M]
+    [Module R M] [LinearOrder ι] :
+    (LatticeLink X ι → M) ≃ₗ[R] (CubicalCell X ι 1 → M) :=
+  LinearEquiv.funCongrLeft R M LatticeLink.equivCubicalCell.symm
+
+/-- Plaquette fields as cubical two-cochains, by the existing cell equivalence. -/
+def plaquetteCochainEquiv (R M : Type*) [Semiring R] [AddCommMonoid M]
+    [Module R M] [LinearOrder ι] :
+    (LatticePlaquette X ι → M) ≃ₗ[R] (CubicalCell X ι 2 → M) :=
+  LinearEquiv.funCongrLeft R M LatticePlaquette.equivCubicalCell.symm
+
+end Cochains
+
+section Curl
+
+variable {X ι M : Type*} [AddCommGroup X] [LinearOrder ι] [AddCommGroup M]
+
+/-- The cubical differential on link fields, transported to lattice plaquettes. -/
+noncomputable def curl (e : ι → X) :
+    (LatticeLink X ι → M) →+ LatticePlaquette X ι → M where
+  toFun u p := CubicalCochain.coboundary e 1
+    (u ∘ LatticeLink.equivCubicalCell.symm) p.equivCubicalCell
+  map_zero' := by ext p; exact congrFun (map_zero (CubicalCochain.coboundary e 1)) _
+  map_add' u v := by
+    ext p
+    exact congrFun (map_add (CubicalCochain.coboundary e 1)
+      (u ∘ LatticeLink.equivCubicalCell.symm) (v ∘ LatticeLink.equivCubicalCell.symm)) _
+
+/-- The four boundary values of the cubical differential. -/
+theorem curl_apply (e : ι → X) (u : LatticeLink X ι → M) (p : LatticePlaquette X ι) :
+    curl e u p = u ⟨p.site, p.dir1⟩ + u ⟨p.site + e p.dir1, p.dir2⟩ -
+      u ⟨p.site + e p.dir2, p.dir1⟩ - u ⟨p.site, p.dir2⟩ := by
+  change CubicalCochain.coboundary e 1 (u ∘ LatticeLink.equivCubicalCell.symm)
+    p.equivCubicalCell = _
+  rw [LatticePlaquette.equivCubicalCell_apply, CubicalCochain.coboundary_one_apply]
+  have h (x : X) (j : ι) :
+      LatticeLink.equivCubicalCell.symm (CubicalCell.linkEquiv (x, j)) = ⟨x, j⟩ := by
+    rw [Equiv.symm_apply_eq, LatticeLink.equivCubicalCell_apply]
+  simp only [Function.comp_apply, h]
+
+theorem curl_smul {R : Type*} [Semiring R] [Module R M]
+    (e : ι → X) (r : R) (u : LatticeLink X ι → M) : curl e (r • u) = r • curl e u := by
+  ext p
+  simp only [curl_apply, Pi.smul_apply, smul_sub, smul_add]
+
+/-- The scalar-linear view of the additive lattice curl. -/
+noncomputable def curlₗ (R : Type*) [Semiring R] [Module R M] (e : ι → X) :
+    (LatticeLink X ι → M) →ₗ[R] LatticePlaquette X ι → M :=
+  { curl e with map_smul' := curl_smul e }
+
+@[simp]
+theorem curlₗ_apply (R : Type*) [Semiring R] [Module R M] (e : ι → X)
+    (u : LatticeLink X ι → M) : curlₗ R e u = curl e u := rfl
+
+end Curl
+
+section Divergence
+
+variable {X ι M : Type*} [AddCommGroup X] [Fintype ι] [AddCommGroup M]
+
+/-- The adjoint of the lattice gradient, as the sum of backward differences. -/
+def divergence (e : ι → X) : (LatticeLink X ι → M) →+ X → M where
+  toFun u x := ∑ j, fwdDiff (-e j) (fun x ↦ u ⟨x, j⟩) x
+  map_zero' := by ext x; simp [fwdDiff]
+  map_add' u v := by
+    ext x
+    simp only [fwdDiff, Pi.add_apply, add_sub_add_comm, Finset.sum_add_distrib]
+
+theorem divergence_apply (e : ι → X) (u : LatticeLink X ι → M) (x : X) :
+    divergence e u x = ∑ j, (u ⟨x - e j, j⟩ - u ⟨x, j⟩) := by
+  simp only [divergence, fwdDiff, sub_eq_add_neg, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+
+theorem divergence_smul {R : Type*} [Semiring R] [Module R M]
+    (e : ι → X) (r : R) (u : LatticeLink X ι → M) :
+    divergence e (r • u) = r • divergence e u := by
+  ext x
+  simp only [divergence_apply, Pi.smul_apply, smul_sub, Finset.smul_sum]
+
+/-- The scalar-linear view of the additive lattice divergence. -/
+def divergenceₗ (R : Type*) [Semiring R] [Module R M] (e : ι → X) :
+    (LatticeLink X ι → M) →ₗ[R] X → M :=
+  { divergence e with map_smul' := divergence_smul e }
+
+@[simp]
+theorem divergenceₗ_apply (R : Type*) [Semiring R] [Module R M] (e : ι → X)
+    (u : LatticeLink X ι → M) : divergenceₗ R e u = divergence e u := rfl
+
+end Divergence
 
 /-! ### Holonomy -/
 

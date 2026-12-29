@@ -13,7 +13,9 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.Multiplication
 
 For an essentially bounded measurable `m : α → 𝕜` (`MemLp m ∞ μ`), multiplication by `m` is a
 bounded operator on `Lp 𝕜 p μ` (`MeasureTheory.Lp.mulOfMemLpTop`), with
-`(mulOfMemLpTop m hm f) x = m x * f x` almost everywhere (`coeFn_mulOfMemLpTop`). It is
+`(mulOfMemLpTop m hm f) x = m x * f x` almost everywhere (`coeFn_mulOfMemLpTop`); the operators
+multiply as their functions (`mulOfMemLpTop_comp`, `mulOfMemLpTop_eq_one`) and are bounded by an
+essential bound (`norm_mulOfMemLpTop_le`). It is
 `ContinuousLinearMap.holderL` for the Hölder triple `(∞, p, p)` and the multiplication of `𝕜`.
 
 On a bounded continuous function `f` it is the multiplication operator `Lp.mulL` of the
@@ -50,6 +52,34 @@ theorem coeFn_mulOfMemLpTop (m : α → 𝕜) (hm : MemLp m ∞ μ) (f : Lp 𝕜
 theorem memLp_top_of_norm_le {m : α → 𝕜} (hm : AEStronglyMeasurable m μ) {C : ℝ}
     (hC : ∀ x, ‖m x‖ ≤ C) : MemLp m ∞ μ :=
   memLp_top_of_bound hm C (ae_of_all _ hC)
+
+/-- **Multiplication operators multiply as their functions**: if `m'' = m m'` almost
+everywhere, then `M_m M_{m'} = M_{m''}`. -/
+theorem mulOfMemLpTop_comp {m m' m'' : α → 𝕜} (hm : MemLp m ∞ μ) (hm' : MemLp m' ∞ μ)
+    (hm'' : MemLp m'' ∞ μ) (h : ∀ᵐ x ∂μ, m'' x = m x * m' x) :
+    mulOfMemLpTop p μ m hm ∘L mulOfMemLpTop p μ m' hm' = mulOfMemLpTop p μ m'' hm'' := by
+  ext f : 1
+  refine Lp.ext ?_
+  filter_upwards [coeFn_mulOfMemLpTop m hm (mulOfMemLpTop p μ m' hm' f),
+    coeFn_mulOfMemLpTop m' hm' f, coeFn_mulOfMemLpTop _ hm'' f, h] with x h1 h2 h3 h4
+  rw [ContinuousLinearMap.comp_apply, h1, h2, h3, h4, mul_assoc]
+
+/-- **Multiplication by an a.e. unit function is the identity.** -/
+theorem mulOfMemLpTop_eq_one {m : α → 𝕜} (hm : MemLp m ∞ μ) (h : ∀ᵐ x ∂μ, m x = 1) :
+    mulOfMemLpTop p μ m hm = 1 := by
+  ext f : 1
+  refine Lp.ext ?_
+  filter_upwards [coeFn_mulOfMemLpTop _ hm f, h] with x h1 h2
+  rw [h1, h2, one_mul, one_apply_eq_self]
+
+/-- **The norm of a multiplication operator** is at most an essential bound of its function. -/
+theorem norm_mulOfMemLpTop_le {m : α → 𝕜} (hm : MemLp m ∞ μ) {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ᵐ x ∂μ, ‖m x‖ ≤ C) : ‖mulOfMemLpTop p μ m hm‖ ≤ C := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hC0 fun f ↦ ?_
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  filter_upwards [coeFn_mulOfMemLpTop m hm f, hC] with x h1 h2
+  rw [h1, norm_mul]
+  exact mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
 
 section Continuous
 

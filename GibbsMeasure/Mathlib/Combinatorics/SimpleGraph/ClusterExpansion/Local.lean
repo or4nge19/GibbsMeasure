@@ -491,27 +491,28 @@ theorem sum_norm_localClusterSum_mul_exp_le {κ₀ : α → ℝ} (g : Finset B �
     (norm_tsum_le_tsum_norm (h.summable_localClusterTerm supp hwκ Λ Y)) (Real.exp_pos _).le)
     (sum_tsum_norm_localClusterTerm_mul_exp_le supp g hc hg hG3 hκ h hw Λ b)
 
-/-- **The Kotecký–Preiss criterion from an entropy bound.** If incompatible polymers have
-overlapping supports and, for every block `b` and finite family `s`,
-`∑_{x ∈ s, b ∈ supp x} W x e^{A #supp x} ≤ A`, then the criterion holds for `W` with
-`a x = A #supp x`. -/
-theorem of_entropy (hne : ∀ x, (supp x).Nonempty)
-    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) {A : ℝ} (W : α → ℝ)
+/-- **The Kotecký–Preiss criterion from a weighted entropy bound.** Let every block `b` carry a
+budget `ω b`. If incompatible polymers have overlapping supports and, for every block `b` and
+finite family `s`, `∑_{x ∈ s, b ∈ supp x} W x e^{a x} ≤ ω b` with `a x = ∑_{b ∈ supp x} ω b`, then
+the criterion holds for `W` with the budget `a`. The constant budget `ω b = A` is
+`KoteckyPreissCriterion.of_entropy`; a block standing for a whole region (a contracted large-field
+region) carries a budget of its own. -/
+theorem of_weightedEntropy (hne : ∀ x, (supp x).Nonempty)
+    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (ω : B → ℝ) (W : α → ℝ)
     (hW : ∀ x, 0 ≤ W x)
     (hent : ∀ (b : B) (s : Finset α),
-      ∑ x ∈ s with b ∈ supp x, W x * Real.exp (A * (supp x).card) ≤ A) :
-    G.KoteckyPreissCriterion W (fun x => A * (supp x).card) where
+      ∑ x ∈ s with b ∈ supp x, W x * Real.exp (∑ b' ∈ supp x, ω b') ≤ ω b) :
+    G.KoteckyPreissCriterion W (fun x => ∑ b ∈ supp x, ω b) where
   budget_nonneg x := by
-    obtain ⟨b, hb⟩ := hne x
+    refine Finset.sum_nonneg fun b hb => ?_
     have h1 := hent b {x}
     simp only [Finset.filter_singleton, hb, ↓reduceIte, Finset.sum_singleton] at h1
-    have hA : 0 ≤ A := le_trans (mul_nonneg (hW x) (Real.exp_pos _).le) h1
-    positivity
+    exact le_trans (mul_nonneg (hW x) (Real.exp_pos _).le) h1
   neighborhood_budget v := by
     set N := G.closedNeighborFinset v
-    calc ∑ u ∈ N, |W u| * Real.exp (A * (supp u).card)
+    calc ∑ u ∈ N, |W u| * Real.exp (∑ b' ∈ supp u, ω b')
         ≤ ∑ u ∈ N, ∑ b ∈ supp v,
-            (if b ∈ supp u then W u * Real.exp (A * (supp u).card) else 0) := by
+            (if b ∈ supp u then W u * Real.exp (∑ b' ∈ supp u, ω b') else 0) := by
           refine Finset.sum_le_sum (fun u hu => ?_)
           rw [abs_of_nonneg (hW u)]
           obtain ⟨b, hbv, hbu⟩ : ∃ b, b ∈ supp v ∧ b ∈ supp u := by
@@ -521,20 +522,39 @@ theorem of_entropy (hne : ∀ x, (supp x).Nonempty)
               · exact hG v u hadj
             obtain ⟨b, hb⟩ := Finset.not_disjoint_iff.mp hov
             exact ⟨b, hb.1, hb.2⟩
-          calc W u * Real.exp (A * (supp u).card)
-              = (if b ∈ supp u then W u * Real.exp (A * (supp u).card) else 0) := by
+          calc W u * Real.exp (∑ b' ∈ supp u, ω b')
+              = (if b ∈ supp u then W u * Real.exp (∑ b' ∈ supp u, ω b') else 0) := by
                 rw [ite_eq_left_of_eq_true _ _ (eq_true hbu)]
             _ ≤ _ := Finset.single_le_sum (f := fun b => (if b ∈ supp u then
-                W u * Real.exp (A * (supp u).card) else 0))
+                W u * Real.exp (∑ b' ∈ supp u, ω b') else 0))
                 (fun _ _ => by
                   split_ifs
                   · exact mul_nonneg (hW _) (Real.exp_pos _).le
                   · exact le_rfl) hbv
-      _ = ∑ b ∈ supp v, ∑ u ∈ N with b ∈ supp u, W u * Real.exp (A * (supp u).card) := by
+      _ = ∑ b ∈ supp v, ∑ u ∈ N with b ∈ supp u, W u * Real.exp (∑ b' ∈ supp u, ω b') := by
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun b _ => (Finset.sum_filter _ _).symm
-      _ ≤ ∑ _b ∈ supp v, A := Finset.sum_le_sum (fun b _ => hent b N)
-      _ = A * (supp v).card := by rw [Finset.sum_const, nsmul_eq_mul]; ring
+      _ ≤ ∑ b ∈ supp v, ω b := Finset.sum_le_sum (fun b _ => hent b N)
+
+omit [DecidableEq α] [DecidableEq B] in
+/-- The constant block budget `A` gives the budget `A #supp x`. -/
+theorem sum_const_budget (A : ℝ) (x : α) : ∑ _b ∈ supp x, A = A * (supp x).card := by
+  rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+
+/-- **The Kotecký–Preiss criterion from an entropy bound.** If incompatible polymers have
+overlapping supports and, for every block `b` and finite family `s`,
+`∑_{x ∈ s, b ∈ supp x} W x e^{A #supp x} ≤ A`, then the criterion holds for `W` with
+`a x = A #supp x`: the weighted criterion `of_weightedEntropy` with the constant budget `A`. -/
+theorem of_entropy (hne : ∀ x, (supp x).Nonempty)
+    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) {A : ℝ} (W : α → ℝ)
+    (hW : ∀ x, 0 ≤ W x)
+    (hent : ∀ (b : B) (s : Finset α),
+      ∑ x ∈ s with b ∈ supp x, W x * Real.exp (A * (supp x).card) ≤ A) :
+    G.KoteckyPreissCriterion W (fun x => A * (supp x).card) := by
+  have h := of_weightedEntropy supp hne hG (fun _ => A) W hW fun b s => by
+    simpa only [sum_const_budget] using hent b s
+  simp only [sum_const_budget] at h
+  exact h
 
 end KoteckyPreissCriterion
 
@@ -638,25 +658,28 @@ theorem KoteckyPreissCriterion.of_size (hne : ∀ x, (supp x).Nonempty)
     (sum_sizeMajorant_mul_exp_le supp d hε hd hG1 hG2 hκ hA)
 
 omit [DecidableEq α] in
-/-- **The absolute local terms of polymers with a size, from the entropy estimate**: if
-`∑_{x ∈ s, b ∈ supp x} sizeMajorant x e^{A #supp x} ≤ A` for every block `b` and finite family `s`
-(as given by `sum_sizeMajorant_mul_exp_le` or `sum_sizeMajorant_mul_exp_le_of_mul_le`), then under
-(G3) the absolute local series of the majorant `ε e^{-κ d (supp x)}` containing a block `b` satisfy
-`∑_{Y ∋ b} (∑ₙ P_n^{abs}(Y)) e^{κ' d Y} ≤ A e^{-κ' c}`. -/
-theorem sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy (hne : ∀ x, (supp x).Nonempty)
+/-- **The absolute local terms of polymers with a size, from the weighted entropy estimate**: if
+`∑_{x ∈ s, b ∈ supp x} sizeMajorant x e^{∑_{b′ ∈ supp x} ω b′} ≤ ω b` for every block `b` and
+finite family `s`, then under (G3) the absolute local series of the majorant
+`ε e^{-κ d (supp x)}` containing a block `b` satisfy
+`∑_{Y ∋ b} (∑ₙ P_n^{abs}(Y)) e^{κ' d Y} ≤ ω b e^{-κ' c}`. -/
+theorem sum_tsum_localClusterTermAbs_mul_exp_le_of_weightedEntropy
+    (hne : ∀ x, (supp x).Nonempty)
     (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
     (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
     (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
-      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) {A : ℝ}
-    (hent : ∀ (b : B) (s : Finset α),
-      ∑ x ∈ s with b ∈ supp x, sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A)
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) (ω : B → ℝ)
+    (hent : ∀ (b : B) (s : Finset α), ∑ x ∈ s with b ∈ supp x,
+      sizeMajorant supp d ε κ κ' c x * Real.exp (∑ b' ∈ supp x, ω b') ≤ ω b)
     (Λ : Finset α) (b : B) :
     ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
         (∑' n, G.localClusterTermAbs supp (fun x => ε * Real.exp (-κ * d (supp x))) Λ Y n) *
           Real.exp (κ' * d Y) ≤
-      A * Real.exp (-(κ' * c)) := by
+      ω b * Real.exp (-(κ' * c)) := by
   classical
-  have hKP := KoteckyPreissCriterion.of_entropy supp hne hG _ (sizeMajorant_nonneg supp d hε) hent
+  have hKP := KoteckyPreissCriterion.of_weightedEntropy supp hne hG ω _
+    (sizeMajorant_nonneg supp d hε)
+    hent
   set g : Finset B → ℝ := fun Y => κ' * (d Y + c) with hg
   have hg0 : ∀ Y, 0 ≤ g Y := fun Y => by have := hd Y; positivity
   have hG3' : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
@@ -674,7 +697,7 @@ theorem sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy (hne : ∀ x, (supp x
     hG3' hmaj hKP (fun x => by positivity) Λ b
   have hle : ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
       (∑' n, G.localClusterTermAbs supp (fun x => ε * Real.exp (-κ * d (supp x))) Λ Y n) *
-        Real.exp (g Y) ≤ A := hbound.trans (hent b Λ)
+        Real.exp (g Y) ≤ ω b := hbound.trans (hent b Λ)
   have e : ∀ Y : Finset B, Real.exp (g Y) = Real.exp (κ' * d Y) * Real.exp (κ' * c) :=
     fun Y => by rw [hg, ← Real.exp_add]; congr 1; ring
   have hc' : 0 < Real.exp (κ' * c) := Real.exp_pos _
@@ -689,6 +712,66 @@ theorem sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy (hne : ∀ x, (supp x
   rw [this] at hle
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ hc']
   exact hle
+
+omit [DecidableEq α] in
+/-- **The absolute local terms of polymers with a size, from the entropy estimate**: if
+`∑_{x ∈ s, b ∈ supp x} sizeMajorant x e^{A #supp x} ≤ A` for every block `b` and finite family `s`
+(as given by `sum_sizeMajorant_mul_exp_le` or `sum_sizeMajorant_mul_exp_le_of_mul_le`), then under
+(G3) the absolute local series of the majorant `ε e^{-κ d (supp x)}` containing a block `b` satisfy
+`∑_{Y ∋ b} (∑ₙ P_n^{abs}(Y)) e^{κ' d Y} ≤ A e^{-κ' c}`. -/
+theorem sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy (hne : ∀ x, (supp x).Nonempty)
+    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
+    (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) {A : ℝ}
+    (hent : ∀ (b : B) (s : Finset α),
+      ∑ x ∈ s with b ∈ supp x, sizeMajorant supp d ε κ κ' c x * Real.exp (A * (supp x).card) ≤ A)
+    (Λ : Finset α) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        (∑' n, G.localClusterTermAbs supp (fun x => ε * Real.exp (-κ * d (supp x))) Λ Y n) *
+          Real.exp (κ' * d Y) ≤
+      A * Real.exp (-(κ' * c)) :=
+  sum_tsum_localClusterTermAbs_mul_exp_le_of_weightedEntropy supp d hne hG hε hκ' hc hd hG3
+    (fun _ => A)
+    (fun b s => by simpa only [KoteckyPreissCriterion.sum_const_budget] using hent b s) Λ b
+
+omit [DecidableEq α] in
+/-- **The localized cluster expansion for polymers with a size, from the weighted entropy
+estimate, absolutely**: under the weighted entropy estimate, (G3) and
+`‖w x‖ ≤ ε e^{-κ d (supp x)}`, the local series containing a block `b` satisfy
+`∑_{Y ∋ b} (∑ₙ ‖P_n(Y)‖) e^{κ' d Y} ≤ ω b e^{-κ' c}`. -/
+theorem sum_tsum_norm_localClusterTerm_mul_exp_le_of_weightedEntropy
+    (hne : ∀ x, (supp x).Nonempty)
+    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
+    (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) (ω : B → ℝ)
+    (hent : ∀ (b : B) (s : Finset α), ∑ x ∈ s with b ∈ supp x,
+      sizeMajorant supp d ε κ κ' c x * Real.exp (∑ b' ∈ supp x, ω b') ≤ ω b)
+    {𝔸 : Type*}
+    [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] {w : α → 𝔸}
+    (hw : ∀ x, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (Λ : Finset α) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (κ' * d Y) ≤
+      ω b * Real.exp (-(κ' * c)) := by
+  classical
+  have hKP := KoteckyPreissCriterion.of_weightedEntropy supp hne hG ω _
+    (sizeMajorant_nonneg supp d hε)
+    hent
+  have hm : ∀ x, ε * Real.exp (-κ * d (supp x)) ≤ sizeMajorant supp d ε κ κ' c x := fun x =>
+    le_mul_of_one_le_right (by positivity)
+      (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc)))
+  have hwκ : ∀ x, ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x := fun x => (hw x).trans (hm x)
+  refine le_trans (Finset.sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
+    (sum_tsum_localClusterTermAbs_mul_exp_le_of_weightedEntropy supp d hne hG hε hκ' hc hd hG3
+      ω hent Λ b)
+  refine Summable.tsum_le_tsum (fun n => norm_localClusterTerm_le_abs supp (fun x _ => hw x) Y n)
+    (hKP.summable_localClusterTerm supp hwκ Λ Y) ?_
+  exact Summable.of_nonneg_of_le (fun n => localClusterTermAbs_nonneg supp
+    (fun x _ => by positivity) Y n) (fun n => (localClusterTermAbs_mono supp
+      (fun x _ => by positivity) (fun x _ => hm x) Y n).trans
+        (localClusterTermAbs_le_clusterWeight supp (fun x _ => sizeMajorant_nonneg supp d hε x)
+          Y n)) (hKP.summable_clusterWeight (sizeMajorant_nonneg supp d hε) Λ Λ)
 
 omit [DecidableEq α] in
 /-- **The localized cluster expansion for polymers with a size, from the entropy estimate,
@@ -708,22 +791,41 @@ theorem sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy (hne : ∀ x, (supp
     (hw : ∀ x, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (Λ : Finset α) (b : B) :
     ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
         (∑' n, ‖G.localClusterTerm supp w Λ Y n‖) * Real.exp (κ' * d Y) ≤
-      A * Real.exp (-(κ' * c)) := by
+      A * Real.exp (-(κ' * c)) :=
+  sum_tsum_norm_localClusterTerm_mul_exp_le_of_weightedEntropy supp d hne hG hε hκ' hc hd hG3
+    (fun _ => A)
+    (fun b s => by simpa only [KoteckyPreissCriterion.sum_const_budget] using hent b s) hw Λ b
+
+omit [DecidableEq α] in
+/-- **The localized cluster expansion for polymers with a size, from the weighted entropy
+estimate**: under the hypotheses of
+`sum_tsum_norm_localClusterTerm_mul_exp_le_of_weightedEntropy`, the local terms containing a block
+`b` satisfy `∑_{Y ∋ b} ‖P(Y)‖ e^{κ' d Y} ≤ ω b e^{-κ' c}`. -/
+theorem sum_norm_localClusterSum_mul_exp_le_of_weightedEntropy
+    (hne : ∀ x, (supp x).Nonempty)
+    (hG : ∀ x y, G.Adj x y → ¬ Disjoint (supp x) (supp y)) (hε : 0 ≤ ε) (hκ' : 0 ≤ κ')
+    (hc : 0 ≤ c) (hd : ∀ Y, 0 ≤ d Y)
+    (hG3 : ∀ (n : ℕ) (X : Fin (n + 1) → α), (G.clusterGraph X).Connected →
+      d (Finset.univ.biUnion fun i => supp (X i)) ≤ ∑ i, d (supp (X i)) + c * n) (ω : B → ℝ)
+    (hent : ∀ (b : B) (s : Finset α), ∑ x ∈ s with b ∈ supp x,
+      sizeMajorant supp d ε κ κ' c x * Real.exp (∑ b' ∈ supp x, ω b') ≤ ω b)
+    {𝔸 : Type*}
+    [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] {w : α → 𝔸}
+    (hw : ∀ x, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (Λ : Finset α) (b : B) :
+    ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
+        ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤
+      ω b * Real.exp (-(κ' * c)) := by
   classical
-  have hKP := KoteckyPreissCriterion.of_entropy supp hne hG _ (sizeMajorant_nonneg supp d hε) hent
-  have hm : ∀ x, ε * Real.exp (-κ * d (supp x)) ≤ sizeMajorant supp d ε κ κ' c x := fun x =>
-    le_mul_of_one_le_right (by positivity)
-      (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc)))
-  have hwκ : ∀ x, ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x := fun x => (hw x).trans (hm x)
-  refine le_trans (Finset.sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
-    (sum_tsum_localClusterTermAbs_mul_exp_le_of_entropy supp d hne hG hε hκ' hc hd hG3 hent Λ b)
-  refine Summable.tsum_le_tsum (fun n => norm_localClusterTerm_le_abs supp (fun x _ => hw x) Y n)
-    (hKP.summable_localClusterTerm supp hwκ Λ Y) ?_
-  exact Summable.of_nonneg_of_le (fun n => localClusterTermAbs_nonneg supp
-    (fun x _ => by positivity) Y n) (fun n => (localClusterTermAbs_mono supp
-      (fun x _ => by positivity) (fun x _ => hm x) Y n).trans
-        (localClusterTermAbs_le_clusterWeight supp (fun x _ => sizeMajorant_nonneg supp d hε x)
-          Y n)) (hKP.summable_clusterWeight (sizeMajorant_nonneg supp d hε) Λ Λ)
+  have hKP := KoteckyPreissCriterion.of_weightedEntropy supp hne hG ω _
+    (sizeMajorant_nonneg supp d hε)
+    hent
+  have hwκ : ∀ x, ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x := fun x =>
+    (hw x).trans (le_mul_of_one_le_right (by positivity)
+      (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc))))
+  exact le_trans (Finset.sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right
+    (norm_tsum_le_tsum_norm (hKP.summable_localClusterTerm supp hwκ Λ Y)) (Real.exp_pos _).le)
+    (sum_tsum_norm_localClusterTerm_mul_exp_le_of_weightedEntropy supp d hne hG hε hκ' hc hd
+      hG3 ω hent hw Λ b)
 
 omit [DecidableEq α] in
 /-- **The localized cluster expansion for polymers with a size, from the entropy estimate**: under
@@ -741,16 +843,10 @@ theorem sum_norm_localClusterSum_mul_exp_le_of_entropy (hne : ∀ x, (supp x).No
     (hw : ∀ x, ‖w x‖ ≤ ε * Real.exp (-κ * d (supp x))) (Λ : Finset α) (b : B) :
     ∑ Y ∈ (Λ.biUnion supp).powerset with b ∈ Y,
         ‖G.localClusterSum supp w Λ Y‖ * Real.exp (κ' * d Y) ≤
-      A * Real.exp (-(κ' * c)) := by
-  classical
-  have hKP := KoteckyPreissCriterion.of_entropy supp hne hG _ (sizeMajorant_nonneg supp d hε) hent
-  have hwκ : ∀ x, ‖w x‖ ≤ sizeMajorant supp d ε κ κ' c x := fun x =>
-    (hw x).trans (le_mul_of_one_le_right (by positivity)
-      (Real.one_le_exp (mul_nonneg hκ' (add_nonneg (hd _) hc))))
-  exact le_trans (Finset.sum_le_sum fun Y _ => mul_le_mul_of_nonneg_right
-    (norm_tsum_le_tsum_norm (hKP.summable_localClusterTerm supp hwκ Λ Y)) (Real.exp_pos _).le)
-    (sum_tsum_norm_localClusterTerm_mul_exp_le_of_entropy supp d hne hG hε hκ' hc hd hG3 hent hw
-      Λ b)
+      A * Real.exp (-(κ' * c)) :=
+  sum_norm_localClusterSum_mul_exp_le_of_weightedEntropy supp d hne hG hε hκ' hc hd hG3
+    (fun _ => A)
+    (fun b s => by simpa only [KoteckyPreissCriterion.sum_const_budget] using hent b s) hw Λ b
 
 omit [DecidableEq α] in
 /-- **The localized cluster expansion for polymers with a size** (balaban-lean `pe_size`; the

@@ -240,7 +240,7 @@ variable (L N o) in
 the centre of the block of `x` to `x`. -/
 noncomputable def axialPotentialMatrix :
     Matrix (ι → ZMod (L * N)) (LatticeLink (ι → ZMod (L * N)) ι) ℝ :=
-  LinearMap.toMatrix' (LinearMap.pi fun x ↦ pathSumₗ (Pi.single · 1)
+  LinearMap.toMatrix' (LinearMap.pi fun x ↦ pathSumₗ ℝ (Pi.single · 1)
     (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x)))
 
 theorem axialPotentialMatrix_mulVec (A : LatticeLink (ι → ZMod (L * N)) ι → ℝ) :
@@ -249,7 +249,7 @@ theorem axialPotentialMatrix_mulVec (A : LatticeLink (ι → ZMod (L * N)) ι �
   rfl
 
 theorem axialPotentialMatrix_apply (x : ι → ZMod (L * N)) (l : LatticeLink (ι → ZMod (L * N)) ι) :
-    axialPotentialMatrix L N o x l = pathSum (Pi.single · 1) (Pi.single l 1)
+    axialPotentialMatrix L N o x l = pathSum (Pi.single · 1) (Pi.single l (1 : ℝ))
       (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x)) := by
   rw [axialPotentialMatrix, LinearMap.toMatrix'_apply]
   rfl
@@ -576,7 +576,7 @@ theorem add {F' : Matrix I J ℝ} (hF : IsExpLocal p q F a α) (hF' : IsExpLocal
 
 omit [LinearOrder ι] [NeZero L] [NeZero N] in
 theorem neg (hF : IsExpLocal p q F a α) : IsExpLocal p q (-F) a α := fun i j ↦ by
-  rw [neg_apply, abs_neg]
+  rw [Matrix.neg_apply, abs_neg]
   exact hF i j
 
 omit [LinearOrder ι] [NeZero L] [NeZero N] in

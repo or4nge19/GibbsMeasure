@@ -17,10 +17,14 @@ public import Mathlib.Analysis.Complex.Schwarz
 
 Let `F` be holomorphic on the polydisc `P = ∏ᵢ {|zᵢ| < rᵢ}` of `ι → ℂ` and bounded by `K` there.
 
-* `norm_mixedFwdDiff_le`: if `rᵢ > 1` for `i ∈ s`, the mixed difference of `F` over `s` with unit
-  steps, at a point of `P` vanishing on `s`, is at most `K ∏_{i ∈ s} 2 / rᵢ`. Each step is the
-  Schwarz lemma for the one-variable function `t ↦ Δ_{s'} F (z + t eᵢ)`, holomorphic on
-  `|t| < rᵢ` with values within `2 K ∏_{s'} 2 / r` of its value at `0`.
+* `norm_mixedFwdDiff_le_of_unitDiff`: if `rᵢ > 1` for `i ∈ s` and every function holomorphic on
+  `{|t| < rᵢ}` and bounded by `C` has `‖g 1 - g 0‖ ≤ C φᵢ`, the mixed difference of `F` over `s`
+  with unit steps, at a point of `P` vanishing on `s`, is at most `K ∏_{i ∈ s} φᵢ`; each step
+  applies this to the one-variable function `t ↦ Δ_{s'} F (z + t eᵢ)`. Two such `φ`:
+  `norm_sub_le_mul_two_div_of_ball` (`2 / R`, the Schwarz lemma) and
+  `norm_sub_le_mul_inv_sub_one_of_ball` (`(R - 1)⁻¹`, Cauchy's estimate on the unit disc and the
+  mean value inequality on `[0, 1]`); hence `norm_mixedFwdDiff_le` (`K ∏ 2 / rᵢ`) and
+  `norm_mixedFwdDiff_le_inv_sub_one` (`K ∏ (rᵢ - 1)⁻¹`, NLM1 Lemma 5.2).
 * `norm_mixedFwdDiff_le_exp`: on the polydisc of radius `e^{κ₁}`, the bound
   `K e^{-(κ₁ - 1) #s}`, Bałaban's factor `e^{-(κ₁-1)}` per cube (CMP 116 (1.23)–(1.24)).
 * `norm_deriv_mixedFwdDiff_le`: if `F` also depends holomorphically on `t ∈ {|t| < ρ}`, the
@@ -84,21 +88,86 @@ theorem DifferentiableOn.comp_update [Finite ι] {s : ι → Set ℂ} {F : (ι �
 
 variable [Finite ι]
 
-/-- **Cauchy bound for mixed differences** on a polydisc: if `F` is holomorphic on
-`P = ∏ᵢ {|zᵢ| < rᵢ}` and bounded by `K` there, and `rᵢ > 1` for `i ∈ s`, then at every point `y`
-of `P` vanishing on `s`, `‖Δ_s F (y)‖ ≤ K ∏_{i ∈ s} 2 / rᵢ` (unit steps). -/
-theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
-    (hF : DifferentiableOn ℂ F (univ.pi fun i => ball 0 (r i))) {K : ℝ}
+/-- **The unit difference on a disc, by the Schwarz lemma**: if `g` is holomorphic on the disc of
+radius `R > 1` and bounded by `C` there, `‖g 1 - g 0‖ ≤ C (2 / R)`. -/
+theorem norm_sub_le_mul_two_div_of_ball {g : ℂ → E} {R C : ℝ} (hR : 1 < R)
+    (hg : DifferentiableOn ℂ g (ball 0 R)) (hC : ∀ t ∈ ball (0 : ℂ) R, ‖g t‖ ≤ C) :
+    ‖g 1 - g 0‖ ≤ C * (2 / R) := by
+  have h0 : (0 : ℂ) ∈ ball (0 : ℂ) R := mem_ball_self (by linarith)
+  have hmaps : MapsTo g (ball 0 R) (closedBall (g 0) (2 * C)) := fun t ht => by
+    rw [mem_closedBall, dist_eq_norm]
+    calc ‖g t - g 0‖ ≤ ‖g t‖ + ‖g 0‖ := norm_sub_le _ _
+      _ ≤ C + C := add_le_add (hC t ht) (hC 0 h0)
+      _ = 2 * C := by ring
+  have hS := Complex.dist_le_div_mul_dist_of_mapsTo_ball hg hmaps
+    (show (1 : ℂ) ∈ ball 0 R by simpa using hR)
+  rw [dist_eq_norm, dist_zero_right, norm_one, mul_one] at hS
+  calc ‖g 1 - g 0‖ ≤ 2 * C / R := hS
+    _ = C * (2 / R) := by ring
+
+/-- **The unit difference on a disc, by Cauchy's estimate**: if `g` is holomorphic on the disc of
+radius `R > 1` and bounded by `C` there, `‖g 1 - g 0‖ ≤ C (R - 1)⁻¹`. On the unit disc the
+derivative is at most `C / (R - 1)` (Cauchy's estimate on the discs of radius `r < R - 1` about the
+point, then `r → R - 1`), and the mean value inequality on `[0, 1]` gives the bound. -/
+theorem norm_sub_le_mul_inv_sub_one_of_ball {g : ℂ → E} {R C : ℝ} (hR : 1 < R)
+    (hg : DifferentiableOn ℂ g (ball 0 R)) (hC : ∀ t ∈ ball (0 : ℂ) R, ‖g t‖ ≤ C) :
+    ‖g 1 - g 0‖ ≤ C * (R - 1)⁻¹ := by
+  have hR1 : 0 < R - 1 := by linarith
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_ball_self (by linarith)))
+  have hsub : ∀ z ∈ closedBall (0 : ℂ) 1, ∀ r, r < R - 1 → closedBall z r ⊆ ball (0 : ℂ) R := by
+    intro z hz r hrR w hw
+    rw [mem_closedBall, dist_eq_norm] at hw
+    have hz' : ‖z‖ ≤ 1 := by simpa using hz
+    rw [mem_ball_zero_iff]
+    calc ‖w‖ = ‖(w - z) + z‖ := by rw [sub_add_cancel]
+      _ ≤ ‖w - z‖ + ‖z‖ := norm_add_le _ _
+      _ < R := by linarith
+  have hderiv : ∀ z ∈ closedBall (0 : ℂ) 1, ‖deriv g z‖ ≤ C * (R - 1)⁻¹ := by
+    intro z hz
+    have hr : ∀ r, 0 < r → r < R - 1 → ‖deriv g z‖ * r ≤ C := by
+      intro r hr0 hrR
+      have hd : DiffContOnCl ℂ g (ball z r) :=
+        (hg.mono (by rw [closure_ball z hr0.ne']; exact hsub z hz r hrR)).diffContOnCl
+      have h := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr0 hd
+        fun w hw => hC w (hsub z hz r hrR (sphere_subset_closedBall hw))
+      rwa [le_div_iff₀ hr0] at h
+    rw [← div_eq_mul_inv]
+    by_contra hlt
+    push Not at hlt
+    have hx : 0 < ‖deriv g z‖ := lt_of_le_of_lt (by positivity) hlt
+    have h1 : C < ‖deriv g z‖ * (R - 1) := (div_lt_iff₀ hR1).1 hlt
+    have h2 : C / ‖deriv g z‖ < R - 1 := (div_lt_iff₀ hx).2 (by linarith)
+    have h3 : 0 ≤ C / ‖deriv g z‖ := by positivity
+    have h4 := hr ((C / ‖deriv g z‖ + (R - 1)) / 2) (by linarith) (by linarith)
+    have h5 : ‖deriv g z‖ * (C / ‖deriv g z‖) = C := by field_simp
+    nlinarith
+  have hdiff : ∀ z ∈ closedBall (0 : ℂ) 1, DifferentiableAt ℂ g z := fun z hz =>
+    hg.differentiableAt (isOpen_ball.mem_nhds (hsub z hz 0 hR1 (mem_closedBall_self le_rfl)))
+  have h := (convex_closedBall (0 : ℂ) 1).norm_image_sub_le_of_norm_deriv_le hdiff hderiv
+    (mem_closedBall_self zero_le_one) (show (1 : ℂ) ∈ closedBall 0 1 by simp)
+  simpa using h
+
+omit [Finite ι] in
+/-- **Mixed differences from unit differences**: let `F` be separately holomorphic on
+`P = ∏ᵢ {|zᵢ| < rᵢ}` (holomorphic in each coordinate through every point of `P`) and bounded by
+`K` there, with `rᵢ > 1` for `i ∈ s`. If for `i ∈ s` every
+function holomorphic on `{|t| < rᵢ}` and bounded by `C` there has `‖g 1 - g 0‖ ≤ C φᵢ`, then at
+every point `y` of `P` vanishing on `s`, `‖Δ_s F (y)‖ ≤ K ∏_{i ∈ s} φᵢ` (unit steps). Each step
+applies the hypothesis to `t ↦ Δ_{s'} F (y + t eᵢ)`. -/
+theorem norm_mixedFwdDiff_le_of_unitDiff {F : (ι → ℂ) → E} {r φ : ι → ℝ}
+    (hF : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), ∀ i,
+      DifferentiableOn ℂ (fun t => F (update z i t)) (ball 0 (r i))) {K : ℝ}
     (hK : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), ‖F z‖ ≤ K) (s : Finset ι)
-    (hs : ∀ i ∈ s, 1 < r i) {y : ι → ℂ} (hy : y ∈ univ.pi fun i => ball 0 (r i))
-    (hys : ∀ i ∈ s, y i = 0) :
-    ‖mixedFwdDiff (fun i => Pi.single i 1) s F y‖ ≤ K * ∏ i ∈ s, (2 / r i) := by
+    (hs : ∀ i ∈ s, 1 < r i)
+    (hφ : ∀ i ∈ s, ∀ (g : ℂ → E) (C : ℝ), DifferentiableOn ℂ g (ball 0 (r i)) →
+      (∀ t ∈ ball (0 : ℂ) (r i), ‖g t‖ ≤ C) → ‖g 1 - g 0‖ ≤ C * φ i)
+    {y : ι → ℂ} (hy : y ∈ univ.pi fun i => ball 0 (r i)) (hys : ∀ i ∈ s, y i = 0) :
+    ‖mixedFwdDiff (fun i => Pi.single i 1) s F y‖ ≤ K * ∏ i ∈ s, φ i := by
   induction s using Finset.induction_on generalizing y with
   | empty => simpa using hK y hy
   | insert i s hi ih =>
-    have hri : 1 < r i := hs i (mem_insert_self i s)
     have hyi : y i = 0 := hys i (mem_insert_self i s)
-    set C := K * ∏ j ∈ s, (2 / r j) with hC
+    set C := K * ∏ j ∈ s, φ j with hC
     set g : ℂ → E := fun t => mixedFwdDiff (fun i => Pi.single i 1) s F (update y i t) with hg
     -- the slices of `g` are slices of `F`
     have hgd : DifferentiableOn ℂ g (ball 0 (r i)) := by
@@ -111,7 +180,7 @@ theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
         rw [update_add_of_apply_eq_zero _ (by simp [Finset.sum_apply, Pi.single_apply, hiu])]
       rw [this]
       refine DifferentiableOn.fun_sum fun u hu => DifferentiableOn.fun_const_smul ?_ _
-      refine hF.comp_update (fun j _ => ?_) i
+      refine hF _ (fun j _ => ?_) i
       by_cases hj : j ∈ u
       · have hjs : j ∈ s := mem_powerset.1 hu hj
         have : (y + ∑ k ∈ u, Pi.single k (1 : ℂ)) j = 1 := by
@@ -123,27 +192,47 @@ theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
         rw [this]
         exact hy j (mem_univ j)
     have hgb : ∀ t ∈ ball (0 : ℂ) (r i), ‖g t‖ ≤ C := fun t ht =>
-      ih (fun j hj => hs j (mem_insert_of_mem hj)) ((Set.update_mem_pi_iff_of_mem hy).2 fun _ => ht)
+      ih (fun j hj => hs j (mem_insert_of_mem hj)) (fun j hj => hφ j (mem_insert_of_mem hj))
+        ((Set.update_mem_pi_iff_of_mem hy).2 fun _ => ht)
         fun j hj => by
           rw [update_of_ne (show j ≠ i from fun h => hi (h ▸ hj))]
           exact hys j (mem_insert_of_mem hj)
-    have h0 : (0 : ℂ) ∈ ball (0 : ℂ) (r i) := mem_ball_self (by linarith)
-    have hmaps : MapsTo g (ball 0 (r i)) (closedBall (g 0) (2 * C)) := fun t ht => by
-      rw [mem_closedBall, dist_eq_norm]
-      calc ‖g t - g 0‖ ≤ ‖g t‖ + ‖g 0‖ := norm_sub_le _ _
-        _ ≤ C + C := add_le_add (hgb t ht) (hgb 0 h0)
-        _ = 2 * C := by ring
-    have hS := Complex.dist_le_div_mul_dist_of_mapsTo_ball hgd hmaps
-      (show (1 : ℂ) ∈ ball 0 (r i) by simpa using hri)
     have e1 : g 1 = mixedFwdDiff (fun i => Pi.single i 1) s F (y + Pi.single i 1) := by
       change mixedFwdDiff _ s F (update y i 1) = _
       rw [update_eq_add_single hyi]
     have e0 : g 0 = mixedFwdDiff (fun i => Pi.single i 1) s F y := by
       change mixedFwdDiff _ s F (update y i 0) = _
       rw [update_eq_self_iff.2 hyi.symm]
-    rw [mixedFwdDiff_insert _ _ hi, fwdDiff, ← e1, ← e0, ← dist_eq_norm, prod_insert hi]
-    calc dist (g 1) (g 0) ≤ 2 * C / r i * dist (1 : ℂ) 0 := hS
-      _ = K * (2 / r i * ∏ j ∈ s, (2 / r j)) := by rw [hC, dist_zero_right, norm_one]; ring
+    rw [mixedFwdDiff_insert _ _ hi, fwdDiff, ← e1, ← e0, prod_insert hi]
+    calc ‖g 1 - g 0‖ ≤ C * φ i := hφ i (mem_insert_self i s) g C hgd hgb
+      _ = K * (φ i * ∏ j ∈ s, φ j) := by rw [hC]; ring
+
+/-- **Cauchy bound for mixed differences** on a polydisc (Schwarz form): if `F` is holomorphic
+on `P = ∏ᵢ {|zᵢ| < rᵢ}` and bounded by `K` there, and `rᵢ > 1` for `i ∈ s`, then at every point
+`y` of `P` vanishing on `s`, `‖Δ_s F (y)‖ ≤ K ∏_{i ∈ s} 2 / rᵢ` (unit steps). -/
+theorem norm_mixedFwdDiff_le {F : (ι → ℂ) → E} {r : ι → ℝ}
+    (hF : DifferentiableOn ℂ F (univ.pi fun i => ball 0 (r i))) {K : ℝ}
+    (hK : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), ‖F z‖ ≤ K) (s : Finset ι)
+    (hs : ∀ i ∈ s, 1 < r i) {y : ι → ℂ} (hy : y ∈ univ.pi fun i => ball 0 (r i))
+    (hys : ∀ i ∈ s, y i = 0) :
+    ‖mixedFwdDiff (fun i => Pi.single i 1) s F y‖ ≤ K * ∏ i ∈ s, (2 / r i) :=
+  norm_mixedFwdDiff_le_of_unitDiff (fun _ hz i => hF.comp_update hz i) hK s hs
+    (fun i hi _ _ hg hC => norm_sub_le_mul_two_div_of_ball (hs i hi) hg hC) hy hys
+
+omit [Finite ι] in
+/-- **Cauchy bound for mixed differences** on a polydisc (NLM1 Lemma 5.2): if `F` is
+separately holomorphic on `P = ∏ᵢ {|zᵢ| < rᵢ}` and bounded by `K` there, and `rᵢ > 1` for
+`i ∈ s`, then at every point `y` of `P` vanishing on `s`, `‖Δ_s F (y)‖ ≤ K ∏_{i ∈ s} (rᵢ - 1)⁻¹`
+(unit steps). -/
+theorem norm_mixedFwdDiff_le_inv_sub_one {F : (ι → ℂ) → E} {r : ι → ℝ}
+    (hF : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), ∀ i,
+      DifferentiableOn ℂ (fun t => F (update z i t)) (ball 0 (r i))) {K : ℝ}
+    (hK : ∀ z ∈ univ.pi (fun i => ball (0 : ℂ) (r i)), ‖F z‖ ≤ K) (s : Finset ι)
+    (hs : ∀ i ∈ s, 1 < r i) {y : ι → ℂ} (hy : y ∈ univ.pi fun i => ball 0 (r i))
+    (hys : ∀ i ∈ s, y i = 0) :
+    ‖mixedFwdDiff (fun i => Pi.single i 1) s F y‖ ≤ K * ∏ i ∈ s, (r i - 1)⁻¹ :=
+  norm_mixedFwdDiff_le_of_unitDiff hF hK s hs
+    (fun i hi _ _ hg hC => norm_sub_le_mul_inv_sub_one_of_ball (hs i hi) hg hC) hy hys
 
 /-- **Bałaban's Cauchy bound** (CMP 116 (1.23)–(1.24)): on the polydisc of radius `e^{κ₁}`,
 `κ₁ > 0`, the mixed difference over `s` at `0` of a holomorphic `F` bounded by `K` is at most

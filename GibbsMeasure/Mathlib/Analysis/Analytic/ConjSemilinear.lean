@@ -50,7 +50,7 @@ noncomputable def conjComp (σ : E →ₗᵢ⋆[ℂ] F)
       funext j
       exact Function.apply_update (fun _ ↦ σ) v i w j
     simp only [h, LinearIsometry.map_smulₛₗ, L.map_update_smul, smul_eq_mul, map_mul,
-      Complex.conj_conj]
+      Complex.conj_conj, RingHom.id_apply]
   cont := Complex.continuous_conj.comp
     (L.cont.comp (continuous_pi fun i ↦ σ.continuous.comp (continuous_apply i)))
 

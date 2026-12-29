@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.TowerGaugeFixing
+public import GibbsMeasure.Model.LatticeGauge.TowerMapLinearization.Basic
 public import GibbsMeasure.Model.LatticeGauge.LinearisedAverage
 public import GibbsMeasure.Model.LatticeGauge.AbsoluteContinuity
 public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Unitary.ArgAnalytic
@@ -21,8 +22,10 @@ double-contour averages of every level of `U` are near `1` (`TowerLoopsNear`), a
 derivatives at `Y = 0` are the linearised objects of the Gaussian tower
 (`Matrix.towerLogNormaliser_eq_regulated`):
 
-* `towerAverageDeriv U i`: **the linearised average of level `i`**, `Q_i(U)`, the derivative of
-  the right-trivialised averaged field `arg (Ū^i(exp (i Y) U) Ū^i(U)⁻¹)` (`levelCoord`);
+* `towerAverageDeriv U i`: **the linearised average of level `i`**, `Q_i(U)`, the derivatives
+  of the coordinates of the right-trivialised averaged field `arg (Ū^i(exp (i Y) U) Ū^i(U)⁻¹)`
+  (`levelCoord`), one row per link; where `levelCoord U i` is differentiable it is its derivative
+  (`hasFDerivAt_levelCoord`), and a row never reads another row's junk value;
 * `gaugeDirection e U`: **the gauge directions at `U`**, `D(U) ω = ω(x) - Ad(U(l)) ω(x′)` on the
   link `l` from `x` to `x′`, the derivative of the gauge orbit `t ↦ exp (i t ω) · U`
   (`hasDerivAt_gaugeCoord`, `eventually_twistField_gaugeCoord`);
@@ -629,15 +632,33 @@ abbrev FineField := LatticeLink (ι → ZMod (towerSize L N K)) ι → selfAdjoi
 
 /-- **The right-trivialised averaged field of level `i`** of the twisted field `exp (i Y) U`:
 `arg (Ū^i(exp (i Y) U) Ū^i(U)⁻¹)` on every link of level `i`. -/
-noncomputable def levelCoord (i : ℕ) (Y : FineField ι A L N K) :
+noncomputable abbrev levelCoord (i : ℕ) (Y : FineField ι A L N K) :
     LatticeLink (ι → ZMod (towerSize L N i)) ι → selfAdjoint A :=
-  fun c ↦ Unitary.argSelfAdjoint
-    (levelFieldN A L N K (twistField U Y) i c * (levelFieldN A L N K U i c)⁻¹)
+  levelCoordOfTower Unitary.openPartialHomeomorph (levelFieldN A L) U i Y
 
-/-- **The linearised average of level `i` at the background `U`**: the derivative of
-`levelCoord U i` at `Y = 0`. -/
-noncomputable def towerAverageDeriv (i : ℕ) :=
-  fderiv ℝ (levelCoord U i) 0
+/-- **The linearised average of level `i` at the background `U`**: the derivatives at `Y = 0` of
+the coordinates of the links of level `i`, one row `Q_i(U)(c) = d/dY (levelCoord U i Y c)|₀` per
+link `c`. Where `levelCoord U i` is differentiable at `0` this is its derivative
+(`hasFDerivAt_levelCoord`); a row reads only the coordinate of its own link, so a row is the
+derivative of that coordinate even where another row is not differentiable (as
+`stepAverageDeriv`). -/
+noncomputable abbrev towerAverageDeriv (i : ℕ) :
+    FineField ι A L N K →L[ℝ] LatticeLink (ι → ZMod (towerSize L N i)) ι → selfAdjoint A :=
+  towerAverageDerivOfTower Unitary.openPartialHomeomorph (levelFieldN A L) U i
+
+omit [NeZero L] [NeZero N] in
+/-- **The rows of the linearised average of level `i`**: `Q_i(U) Y (c)` is the derivative of the
+coordinate of `c` alone. -/
+theorem towerAverageDeriv_apply_eq_fderiv_apply (i : ℕ) (Y : FineField ι A L N K)
+    (c : LatticeLink (ι → ZMod (towerSize L N i)) ι) :
+    towerAverageDeriv U i Y c = fderiv ℝ (fun Y ↦ levelCoord U i Y c) 0 Y :=
+  rfl
+
+variable {U} in
+/-- **Where the coordinates of level `i` are differentiable, `Q_i(U)` is their derivative.** -/
+theorem hasFDerivAt_levelCoord {i : ℕ} (hU : DifferentiableAt ℝ (levelCoord U i) 0) :
+    HasFDerivAt (levelCoord U i) (towerAverageDeriv U i) 0 :=
+  hasFDerivAt_levelCoordOfTower Unitary.openPartialHomeomorph (levelFieldN A L) U i hU
 
 /-- **The left-trivialised contour variables of depth `m`** of the twisted field:
 `arg (W_m(U, x)⁻¹ W_m(exp (i Y) U, x))` at every site `x`. -/
@@ -785,14 +806,17 @@ theorem exists_towerAverageDeriv_gaugeDirection_and_contourSliceDeriv :
   refine ⟨?_, fun o ho ho' ↦ ?_⟩
   · -- (ii): the averaged field of level `K - m` does not move along the orbit
     have hQ : HasFDerivAt (levelCoord U (K - m)) (towerAverageDeriv U (K - m)) 0 :=
-      (analyticAt_levelCoord U hr harg hU (Nat.sub_le K m)).differentiableAt.hasFDerivAt
+      hasFDerivAt_levelCoord (analyticAt_levelCoord U hr harg hU (Nat.sub_le K m)).differentiableAt
     refine HasFDerivAt.apply_eq_zero_of_eventually_comp_eq_zero (E := FineField ι A L N K)
       (G := LatticeLink (ι → ZMod (towerSize L N (K - m))) ι → selfAdjoint A) hQ hD hγ0 ?_
     filter_upwards [eventually_twistField_gaugeCoord (Pi.single · 1) U ω] with t ht
     funext c
-    simp only [levelCoord, ht, levelFieldN_gaugeTransform _ U (Nat.sub_le K m),
+    change Unitary.argSelfAdjoint
+      (levelFieldN A L N K (twistField U (gaugeCoord (Pi.single · 1) U (t • ω)))
+        (K - m) c * (levelFieldN A L N K U (K - m) c)⁻¹) = 0
+    simp only [ht, levelFieldN_gaugeTransform _ U (Nat.sub_le K m),
       gaugeTransform_apply, levelGaugeN_eq_one_of_forall_towerRoots hm (hroot t), one_mul,
-      inv_one, mul_one, mul_inv_cancel, Unitary.argSelfAdjoint_one, Pi.zero_apply]
+      inv_one, mul_one, mul_inv_cancel, Unitary.argSelfAdjoint_one]
   · -- (iii): the contour variables move by the frame at `x` alone
     have hσ : HasFDerivAt (contourCoord o U m) (contourSliceDeriv o U m) 0 :=
       (analyticAt_contourCoord o U hr harg hU hm).differentiableAt.hasFDerivAt

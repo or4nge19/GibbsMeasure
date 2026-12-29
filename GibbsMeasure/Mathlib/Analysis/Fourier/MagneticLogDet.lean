@@ -1476,7 +1476,7 @@ theorem exists_abs_properTimeLogDet_sub_le (Θ : ι → ι → ℝ) (h : ℝ →
       continuous_const.mul (continuous_heatCoeff Θ J hJ j))
   have hcont (u : ℝ → ℝ) (hu : Continuous u) :
       ContinuousOn (fun σ ↦ σ⁻¹ * Real.exp (-(m * σ)) * u σ) (Ioi 0) :=
-    ((continuousOn_inv₀.mono fun σ (hσ : 0 < σ) ↦ hσ.ne').mul
+    ((continuousOn_inv₀.mono (show Ioi (0 : ℝ) ⊆ {0}ᶜ from fun _ hσ ↦ ne_of_gt hσ)).mul
       (Real.continuous_exp.comp (continuous_const.mul continuous_id).neg).continuousOn).mul
       hu.continuousOn
   -- bounds

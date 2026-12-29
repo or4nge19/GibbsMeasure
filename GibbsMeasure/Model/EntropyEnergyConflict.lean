@@ -921,9 +921,10 @@ theorem isPStablePartition_of_isCompetingWells (hA : IsCompetingWells Φ ν W V 
         refine absurd hr (ne_of_gt (lt_of_lt_of_le hA.measure_iUnion_pos (measure_mono ?_)))
         exact fun ζ hζ ↦ by simpa [hval ζ hζ] using hcon
       · intro hr
-        convert measure_empty (μ := cubeMeasure 2 ν)
-        exact Set.eq_empty_of_forall_notMem fun ζ hζ ↦
-          absurd (le_trans (hnonneg ζ) hζ) (not_le.2 hr)
+        have hzero : {ζ | φ₀ ζ ≤ r} = ∅ :=
+          Set.eq_empty_of_forall_notMem fun ζ hζ ↦
+            absurd (le_trans (hnonneg ζ) hζ) (not_le.2 hr)
+        rw [hzero, measure_empty]
     have hE0 : localGroundEnergy φ₀ ν = 0 := by
       rw [localGroundEnergy_eq_sSup (M := 0) hnonneg, hset]
       exact csSup_Iio

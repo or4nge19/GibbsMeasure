@@ -231,8 +231,8 @@ lemma cubeBondSum_eq_iff_forall_adj {ψ : E → E → ℝ} {m : ℝ} (hm : ∀ x
 
 lemma continuous_cubeBondSum [TopologicalSpace E] {ψ : E → E → ℝ}
     (hψ : Continuous (Function.uncurry ψ)) : Continuous (cubeBondSum d ψ) := by
-  refine continuous_const.mul (continuous_finset_sum _ fun c _ ↦
-    continuous_finset_sum _ fun c' _ ↦ ?_)
+  refine continuous_const.mul (continuous_finsetSum _ fun c _ ↦
+    continuous_finsetSum _ fun c' _ ↦ ?_)
   have h : Continuous fun ζ : (Fin d → Fin 2) → E ↦ (ζ c, ζ c') :=
     (continuous_apply c).prodMk (continuous_apply c')
   exact hψ.comp h

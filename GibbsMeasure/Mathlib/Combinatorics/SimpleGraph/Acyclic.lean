@@ -417,11 +417,6 @@ lemma Iso.dist_le {W : Type*} {H : SimpleGraph W} (φ : G ≃g H) (u v : V) :
     rw [dist_eq_zero_iff_eq_or_not_reachable.2 (Or.inr h),
       dist_eq_zero_iff_eq_or_not_reachable.2 (Or.inr h')]
 
-/-- A graph isomorphism preserves distances. -/
-lemma Iso.dist_eq {W : Type*} {H : SimpleGraph W} (φ : G ≃g H) (u v : V) :
-    H.dist (φ u) (φ v) = G.dist u v :=
-  le_antisymm (φ.dist_le u v) (by simpa using φ.symm.dist_le (φ u) (φ v))
-
 /-- A graph automorphism maps the side of `i` of the bond `ij` onto the side of `φ i` of the bond
 `φ i φ j`. -/
 lemma Iso.mem_past_iff (φ : G ≃g G) {i j k : V} :

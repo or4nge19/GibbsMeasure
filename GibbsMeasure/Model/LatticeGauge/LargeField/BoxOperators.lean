@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.LargeField.CoreMinimizer
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.BoxPoincareCombTree
 
 /-!
 # The box estimates (H), (J), (N) give the wide-chart hypotheses
@@ -26,6 +27,13 @@ sup Lipschitz bound `‖N x - N y‖_∞ ≤ C_P C_{H*} 4 C₄ r_A C_H ‖x - y�
 `norm_sub_le_of_norm_ofLp_sub_le_of_card_le` turns into the square-sum bound with the factor
 `8 D²`; (J) is the pointwise source bound. These are the hypotheses of the wide-chart theorem
 `exists_coreCritical_of_coercive_of_norm_apply_le`.
+
+**The Poincaré inequality of (H)** is CMP 122 (1989) 355, (1.8), on the axial slice of the box: the
+comb-tree inequality `sum_norm_sq_le_of_combTree` (`BoxPoincareCombTree`, constant
+`P = (d - 1) D² (D + 1)^{d - 2} ≤ d D^{d + 1}`). `coercive_of_hessian_of_combTree` composes it with
+`coercive_of_hessian_of_poincare` for a coordinate map `Φ` of the slice onto the `1`-forms of a
+rectangle vanishing on its comb tree, isometric for the square-sum norm of the links, and the
+curl `D` isometric for the square-sum norm of the plaquettes.
 
 **Owed (not assumed here):** the realization of (H), (J), (N) by the physical operators
 `H_{1,k,Z}`, `J_{k,Z}`, `Δ_{1,Z}` and the full remainder of the fixed-exterior box
@@ -60,6 +68,33 @@ theorem coercive_of_hessian_of_poincare {E F : Type*} [NormedAddCommGroup E]
     field_simp
     ring
   linarith [hH b]
+
+/-- **(H) and the comb-tree Poincaré inequality give the coercivity** (CMP 122 (1989) 355,
+(1.7)–(1.8)): if `b ↦ Φ b` maps `E` onto `1`-forms of the rectangle `x ≤ D` of the box vanishing
+on its comb tree, with `‖b‖² = ∑_links ‖Φ b‖²` and `‖D b‖² = ∑_plaquettes ‖curl Φ b‖²`, then (H)
+`⟨b, K b⟩ ≥ γ₀ ‖D b‖² - e_H ‖b‖²` and `e_H P ≤ γ₀ / 2`, `P = (d - 1) D₀² (D₀ + 1)^{d - 2}`, give
+`⟨b, K b⟩ ≥ γ₀ / (2 P) ‖b‖²`. -/
+theorem coercive_of_hessian_of_combTree {ι E' E F : Type*} [Fintype ι] [LinearOrder ι] {n : ℕ}
+    [NeZero n] [SeminormedAddCommGroup E'] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [SeminormedAddCommGroup F] {K : E →L[ℝ] E} {D : E → F} (Φ : E → ι → (ι → Fin n) → E')
+    {Dr : ι → ℕ} {D₀ : ℕ} (hD : ∀ κ, Dr κ ≤ D₀) (hDn : ∀ κ, Dr κ < n) (hD₀ : 1 ≤ D₀)
+    (hd : 2 ≤ Fintype.card ι)
+    (hΦ : ∀ b, ‖b‖ ^ 2 = ∑ μ, ∑ x ∈ rectLinks n Dr μ, ‖Φ b μ x‖ ^ 2)
+    (hD' : ∀ b, ‖D b‖ ^ 2 = ∑ μ, ∑ ν ∈ Finset.univ.filter (· < μ),
+      ∑ y ∈ rectPlaquettes n Dr ν μ, ‖boxCurl (Φ b) ν μ y‖ ^ 2)
+    (htree : ∀ b μ, ∀ x ∈ rectLinks n Dr μ, (∀ κ < μ, (x κ : ℕ) = 0) → Φ b μ x = 0)
+    {γ₀ eH : ℝ} (hγ₀ : 0 < γ₀) (hH : ∀ b, γ₀ * ‖D b‖ ^ 2 - eH * ‖b‖ ^ 2 ≤ ⟪b, K b⟫)
+    (he : eH * ((Fintype.card ι - 1 : ℕ) * D₀ ^ 2 * (D₀ + 1) ^ (Fintype.card ι - 2) : ℕ) ≤
+      γ₀ / 2) (b : E) :
+    γ₀ / (2 * ((Fintype.card ι - 1 : ℕ) * D₀ ^ 2 * (D₀ + 1) ^ (Fintype.card ι - 2) : ℕ)) *
+      ‖b‖ ^ 2 ≤ ⟪b, K b⟫ := by
+  have hP : (0 : ℝ) <
+      ((Fintype.card ι - 1 : ℕ) * D₀ ^ 2 * (D₀ + 1) ^ (Fintype.card ι - 2) : ℕ) := by
+    have h1 : 1 ≤ Fintype.card ι - 1 := by omega
+    exact_mod_cast Nat.mul_pos (Nat.mul_pos (by omega) (by positivity)) (by positivity)
+  refine coercive_of_hessian_of_poincare hγ₀ hP hH (fun b ↦ ?_) he b
+  rw [hΦ, hD']
+  exact sum_norm_sq_le_of_combTree hD hDn (htree b)
 
 /-- **(N) gives the Lipschitz bound** (RS8 (4.25)–(4.26)): for `N x = P (H* (G (H x)))` with `H`,
 `H*`, `P` bounded by `C_H`, `C_{H*}`, `C_P`, `G` Lipschitz with constant `C_G` on the ball of

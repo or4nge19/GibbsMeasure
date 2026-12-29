@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.FreeNet
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.InfiniteCluster
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
@@ -12,18 +13,19 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 /-!
 # Reblocking the cubes of a discrete torus
 
-Group the cubes of the torus `(ℤ/LN')^ι` into blocks of `Lᵈ` cubes, the cube `x` lying in the
-block `torusCoarse L N' x = ⌊x / L⌋` of the coarse torus `(ℤ/N')^ι`. Reduction mod `LN'` followed
-by blocking is blocking followed by reduction mod `N'` (`torusCoarse_intCast`), so the scaling of
-the linear size on `ℤ^ι` (`treeLength_coarse_le`) passes to the torus: the blocks `X'` met by `X`
-have `L d(X') ≤ d(X)` (`torusTreeLength_coarse_le`; [RN1, eq:polymer-reblock-tree], CMP 116
-(1.31)). Every block has `Lᵈ` cubes (`card_filter_torusCoarse_le`), so the cubes over `Y` number at
-most `Lᵈ |Y|` (`card_filter_torusCoarse_mem_le`); in fact every block has exactly `Lᵈ` cubes
+Group the cubes of the torus `(ℤ/LN')^ι` into blocks of `Lᵈ` cubes, the cube `x` lying in the block
+`torusCoarse L N' x = ⌊x / L⌋` of the coarse torus `(ℤ/N')^ι`. Reduction mod `LN'` followed by
+blocking is blocking followed by reduction mod `N'` (`torusCoarse_intCast`), so the scaling of the
+linear size on `ℤ^ι` (`treeLength_coarse_le`) passes to the torus: the blocks `X'` met by `X` have
+`L d(X') ≤ d(X)`, for networks inside the cubes (`torusTreeLength_coarse_le`, CMP 116 (1.31)) and
+for free networks (`torusFreeTreeLength_coarse_le`, [RN1, eq:polymer-reblock-tree]). Every block has
+`Lᵈ` cubes (`card_filter_torusCoarse_le`), so the cubes over `Y` number at most `Lᵈ |Y|`
+(`card_filter_torusCoarse_mem_le`); in fact every block has exactly `Lᵈ` cubes
 (`card_filter_torusCoarse_eq`), and a unit step leaves a block only from its last layer
-(`val_mod_eq_of_torusCoarse_add_single_ne`, `val_mod_eq_zero_of_torusCoarse_sub_single_ne`),
-which holds at most `L^{d-1}` cubes (`card_filter_torusCoarse_val_mod_eq_le`). A unit step moves
-the block by zero or one unit step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the
-blocks met by a wall-connected set are wall-connected (`connected_induce_image_torusCoarse`).
+(`val_mod_eq_of_torusCoarse_add_single_ne`, `val_mod_eq_zero_of_torusCoarse_sub_single_ne`), which
+holds at most `L^{d-1}` cubes (`card_filter_torusCoarse_val_mod_eq_le`). A unit step moves the block
+by zero or one unit step (`torusCoarse_add_single`, `torusCoarse_eq_or_adj`), so the blocks met by a
+wall-connected set are wall-connected (`connected_induce_image_torusCoarse`).
 
 ## References
 
@@ -164,6 +166,51 @@ theorem torusTreeLength_coarse_le [NeZero L] [NeZero N'] (X : Finset (ι → ZMo
   have hT : torusTreeLength (L * N') X = ⨅ (Z : Finset (ι → ℤ))
       (_ : Z.image (fun n i ↦ (n i : ZMod (L * N'))) = X),
       treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' (Z : Set (ι → ℤ))) := rfl
+  rw [hT, ENNReal.mul_iInf_of_ne h0 h1]
+  refine le_iInf fun Z ↦ ?_
+  rw [ENNReal.mul_iInf_of_ne h0 h1]
+  exact le_iInf fun hZ ↦ key Z hZ
+
+/-- **Reblocking for free networks** ([RN1, eq:polymer-reblock-tree]): the blocks met by `X` have
+`d_free(X') ≤ L⁻¹ d_free(X)`. A free network meeting the cubes of a lift of `X`, scaled by `L⁻¹`,
+meets the blocks of the corresponding lift of `X'`. -/
+theorem torusFreeTreeLength_coarse_le [NeZero L] [NeZero N'] (X : Finset (ι → ZMod (L * N'))) :
+    torusFreeTreeLength N' (X.image (torusCoarse L N')) ≤
+      (L : ℝ≥0∞)⁻¹ * torusFreeTreeLength (L * N') X := by
+  have hL : 0 < L := Nat.pos_of_ne_zero (NeZero.ne L)
+  have h0 : (L : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top L)
+  have h1 : (L : ℝ≥0∞)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (by exact_mod_cast NeZero.ne L)
+  have hL₀ : (L : ℝ≥0) ≠ 0 := by exact_mod_cast hL.ne'
+  let f : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι := (L : ℝ)⁻¹ • LinearMap.id
+  have hf_apply : ⇑f = ((L : ℝ)⁻¹ • ·) := rfl
+  have hf : LipschitzWith (L : ℝ≥0)⁻¹ f := by
+    have := lipschitzWith_smul (β := EuclideanSpace ℝ ι) ((L : ℝ)⁻¹)
+    rwa [nnnorm_inv, Real.nnnorm_natCast] at this
+  have key : ∀ Z : Finset (ι → ℤ), Z.image (fun n i ↦ (n i : ZMod (L * N'))) = X →
+      torusFreeTreeLength N' (X.image (torusCoarse L N')) ≤
+        (L : ℝ≥0∞)⁻¹ * treeLength univ (unitCube '' (Z : Set (ι → ℤ))) := by
+    intro Z hZ
+    have hZ' : (Z.image fun k i ↦ k i / (L : ℤ)).image (fun n i => (n i : ZMod N')) =
+        X.image (torusCoarse L N') := by
+      subst hZ
+      rw [Finset.image_image, Finset.image_image]
+      exact Finset.image_congr fun n _ ↦ (torusCoarse_intCast n).symm
+    refine (torusFreeTreeLength_le_treeLength hZ').trans ?_
+    calc treeLength univ (unitCube '' ((Z.image fun k i ↦ k i / (L : ℤ) : Finset (ι → ℤ)) :
+          Set (ι → ℤ)))
+        ≤ treeLength (f '' univ) ((f '' ·) '' (unitCube '' (Z : Set (ι → ℤ)))) := by
+          refine treeLength_le_treeLength (subset_univ _) ?_
+          rintro _ ⟨n, hn, rfl⟩
+          obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hn)
+          exact ⟨f '' unitCube k, mem_image_of_mem _ (mem_image_of_mem _ hk),
+            hf_apply ▸ image_inv_smul_unitCube_subset hL k⟩
+      _ ≤ ((L : ℝ≥0)⁻¹ : ℝ≥0) * treeLength univ (unitCube '' (Z : Set (ι → ℤ))) :=
+          treeLength_image_le f.toAffineMap (inv_ne_zero hL₀) hf
+      _ = (L : ℝ≥0∞)⁻¹ * treeLength univ (unitCube '' (Z : Set (ι → ℤ))) := by
+          rw [ENNReal.coe_inv hL₀, ENNReal.coe_natCast]
+  have hT : torusFreeTreeLength (L * N') X = ⨅ (Z : Finset (ι → ℤ))
+      (_ : Z.image (fun n i ↦ (n i : ZMod (L * N'))) = X),
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) := rfl
   rw [hT, ENNReal.mul_iInf_of_ne h0 h1]
   refine le_iInf fun Z ↦ ?_
   rw [ENNReal.mul_iInf_of_ne h0 h1]

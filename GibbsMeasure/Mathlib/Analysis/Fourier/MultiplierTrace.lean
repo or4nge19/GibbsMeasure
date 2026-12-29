@@ -17,7 +17,7 @@ public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 Let `V` be a finite-dimensional real inner product space, `F` a finite-dimensional complex inner
 product space, `g : V →ᵇ (F →L[ℂ] F)` a bounded continuous symbol with `∫ ‖g‖⁴ < ∞`, and `A` a
 Schwartz operator field with Fourier transform `Â = 𝓕 A`. For `T = g(D) A` on `L²(V; F)`, with
-`g(D) = 𝓕⁻ M_g 𝓕` (`MeasureTheory.Lp.fourierMultiplier`), `T⁴` is trace class
+`g(D) = 𝓕⁻ M_g 𝓕` (`MeasureTheory.Lp.fourierMultiplierStarAlgHom`), `T⁴` is trace class
 (`MeasureTheory.Lp.isSchatten_one_fourierMultiplier_mul_mulL_pow_four`) and its trace is the
 momentum-space loop integral
 
@@ -78,20 +78,20 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
 /-- **A Fourier multiplier times a multiplication operator in frequency**:
 `g(D) A = 𝓕⁻ ∘ (M_g ∘ (· ⋆ 𝓕 A)) ∘ 𝓕`. -/
 theorem fourierMultiplier_mul_mulL_eq_comp (g : V →ᵇ (F →L[ℂ] F)) (A : 𝓢(V, F →L[ℂ] F)) :
-    fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction =
+    fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction =
       ((fourierTransformₗᵢ V F).symm : Lp (α := V) F 2 →L[ℂ] Lp (α := V) F 2) ∘L
         (mulL 2 volume g ∘L convolutionL (ContinuousLinearMap.apply ℂ F)
           (𝓕 (A : V → F →L[ℂ] F)) (integrable_fourier_schwartz A)) ∘L
             (fourierTransformₗᵢ V F : Lp (α := V) F 2 →L[ℂ] Lp (α := V) F 2) := by
   ext1 f
-  simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, fourierMultiplier_apply]
+  simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, fourierMultiplierStarAlgHom_apply]
   rw [fourier_mulL_eq_convolutionL]
   rfl
 
 /-- `(g(D) A)⁴ = 𝓕⁻ ∘ (G C) (G C) ∘ 𝓕` with `C = (· ⋆ 𝓕 A)` and `G = M_g C M_g`
 (`MeasureTheory.Lp.sandwichFreq`). -/
 theorem fourierMultiplier_mul_mulL_pow_four_eq (g : V →ᵇ (F →L[ℂ] F)) (A : 𝓢(V, F →L[ℂ] F)) :
-    (fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4 =
+    (fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4 =
       ((fourierTransformₗᵢ V F).symm :
           Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)) ∘L
         ((sandwichFreq g g A ∘L convolutionL (μ := volume) (ContinuousLinearMap.apply ℂ F)
@@ -262,14 +262,15 @@ theorem integrable_trace_comp_fourier_sub_cycle (g : V →ᵇ (F →L[ℂ] F))
 `g(D) A g(D)` is Hilbert–Schmidt. -/
 theorem isSchatten_one_fourierMultiplier_mul_mulL_pow_four (g : V →ᵇ (F →L[ℂ] F))
     (hg : ∫⁻ x, ‖g x‖ₑ ^ 4 ≠ ∞) (A : 𝓢(V, F →L[ℂ] F)) :
-    ((fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4).IsSchatten 1 := by
+    ((fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4).IsSchatten
+      1 := by
   have hG := (isSchatten_two_fourierMultiplier_mul_mulL_mul g g A hg hg).comp_right two_pos
     (mulL 2 volume A.toBoundedContinuousFunction)
-  have h4 : (fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4 =
-      (fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction *
-          fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) *
-        (fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction *
-          fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) := by
+  have h4 : (fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4 =
+      (fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction *
+          fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) *
+        (fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction *
+          fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) := by
     noncomm_ring
   rw [h4, ContinuousLinearMap.mul_def]
   exact hG.comp Real.HolderConjugate.two_two hG
@@ -281,7 +282,8 @@ with `Â = 𝓕 A`. -/
 theorem tsum_inner_fourierMultiplier_mul_mulL_pow_four_eq_integral (g : V →ᵇ (F →L[ℂ] F))
     (hg : ∫⁻ x, ‖g x‖ₑ ^ 4 ≠ ∞) (A : 𝓢(V, F →L[ℂ] F)) {ι : Type*} [Countable ι]
     (b : HilbertBasis ι ℂ (Lp F 2 (volume : Measure V))) :
-    ∑' i, ⟪b i, ((fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4)
+    ∑' i,
+      ⟪b i, ((fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4)
       (b i)⟫_ℂ =
       ∫ ξ : V × V × V × V, LinearMap.trace ℂ F
         (g ξ.1 ∘L 𝓕 (A : V → F →L[ℂ] F) (ξ.1 - ξ.2.1) ∘L g ξ.2.1 ∘L
@@ -317,7 +319,8 @@ theorem tsum_inner_fourierMultiplier_mul_mulL_pow_four_eq_integral (g : V →ᵇ
     ae_eq_integral_comp_sub_apply_of_ae_eq hkGm (coeFn_sandwichFreq g g A) hÂi
   have hGC : (Gs ∘L C).IsSchatten 2 := isSchatten_two_of_ae_eq hKm hKT
   have hX : ((Gs ∘L C) ∘L (Gs ∘L C)).IsSchatten 1 := hGC.comp Real.HolderConjugate.two_two hGC
-  have htr : ∑' i, ⟪b i, ((fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction)
+  have htr : ∑' i,
+      ⟪b i, ((fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction)
       ^ 4) (b i)⟫_ℂ = ∑' i, ⟪b i, ((Gs ∘L C) ∘L (Gs ∘L C)) (b i)⟫_ℂ := by
     rw [fourierMultiplier_mul_mulL_pow_four_eq]
     have hc := ContinuousLinearMap.tsum_inner_comp_apply_comm_of_isSchatten_one
@@ -407,7 +410,7 @@ theorem tsum_inner_fourierMultiplier_mul_mulL_pow_four_eq_integral (g : V →ᵇ
 (`L²(V; F)` is separable, so it has a countable Hilbert basis). -/
 theorem trace_fourierMultiplier_mul_mulL_pow_four (g : V →ᵇ (F →L[ℂ] F))
     (hg : ∫⁻ x, ‖g x‖ₑ ^ 4 ≠ ∞) (A : 𝓢(V, F →L[ℂ] F)) :
-    ((fourierMultiplier F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4).trace =
+    ((fourierMultiplierStarAlgHom F g * mulL 2 volume A.toBoundedContinuousFunction) ^ 4).trace =
       ∫ ξ : V × V × V × V, LinearMap.trace ℂ F
         (g ξ.1 ∘L 𝓕 (A : V → F →L[ℂ] F) (ξ.1 - ξ.2.1) ∘L g ξ.2.1 ∘L
           𝓕 (A : V → F →L[ℂ] F) (ξ.2.1 - ξ.2.2.1) ∘L g ξ.2.2.1 ∘L

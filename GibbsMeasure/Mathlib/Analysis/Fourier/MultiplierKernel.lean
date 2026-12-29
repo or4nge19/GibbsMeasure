@@ -81,9 +81,10 @@ theorem integral_fourierChar_apply_fourier_eq {g : V → F →L[ℂ] F} (hgc : C
 `⟪φ, 𝓕⁻ M_g 𝓕 ψ⟫ = ∫ x, ⟪φ x, ∫ y, (𝓕⁻ g)(x - y) (ψ y)⟫`. -/
 theorem inner_toLp_fourierMultiplier_toLp (g : V →ᵇ (F →L[ℂ] F)) (hg : Integrable (⇑g))
     (φ ψ : 𝓢(V, F)) :
-    ⟪φ.toLp 2, fourierMultiplier F g (ψ.toLp 2)⟫ = ∫ x, ⟪φ x, ∫ y, 𝓕⁻ (⇑g) (x - y) (ψ y)⟫ := by
+    ⟪φ.toLp 2, fourierMultiplierStarAlgHom F g (ψ.toLp 2)⟫ = ∫ x,
+      ⟪φ x, ∫ y, 𝓕⁻ (⇑g) (x - y) (ψ y)⟫ := by
   -- Plancherel
-  rw [fourierMultiplier_apply, ← inner_fourier_eq, fourier_fourierInv_eq, toLp_fourier_eq,
+  rw [fourierMultiplierStarAlgHom_apply, ← inner_fourier_eq, fourier_fourierInv_eq, toLp_fourier_eq,
     toLp_fourier_eq, L2.inner_def]
   rw [integral_congr_ae (g := fun ξ ↦ ⟪𝓕 φ ξ, g ξ (𝓕 ψ ξ)⟫) ?hae]
   case hae =>
@@ -116,7 +117,8 @@ theorem inner_toLp_fourierMultiplier_toLp (g : V →ᵇ (F →L[ℂ] F)) (hg : I
   simp only [innerSL_apply_apply, h5]
 
 /-- **Adjoint kernels**: `𝓕⁻ (g⋆) w = (𝓕⁻ g (-w))⋆`. The multiplier of the adjoint field `g⋆` is
-the adjoint operator (`fourierMultiplier` is a star homomorphism), and its convolution kernel is
+the adjoint operator (`fourierMultiplierStarAlgHom` is a star homomorphism), and its convolution
+kernel is
 `(x, y) ↦ k(y, x)⋆` for the kernel `k(x, y) = 𝓕⁻ g (x - y)` of `g`. -/
 theorem fourierInv_star_apply {g : V → F →L[ℂ] F} (hg : Integrable g) (w : V) :
     𝓕⁻ (fun ξ ↦ star (g ξ)) w = star (𝓕⁻ g (-w)) := by

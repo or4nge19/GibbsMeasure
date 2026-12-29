@@ -72,7 +72,7 @@ theorem blockAction_eq (𝒟 : Matrix κ κ R) (𝒜 𝒜' : Matrix μ κ R) (b 
     simp only [map_neg, map_smul, map_sum, map_mul, map_apply_ι]
   have hBE : map L (gaussianForm (𝒜'ᵀ * 𝒜)) =
       -∑ z, ι R (L (∑ t, 𝒜' z t • e1 t)) * ι R (L (∑ t, 𝒜 z t • e0 t)) := by
-    simp only [gaussianForm, map_neg, map_sum, map_smul, map_mul, map_apply_ι, mul_apply,
+    simp only [gaussianForm, map_neg, map_sum, map_smul, map_mul, map_apply_ι, Matrix.mul_apply,
       transpose_apply, Finset.sum_smul, Finset.mul_sum, Finset.sum_mul, smul_mul_assoc,
       mul_smul_comm, Finset.smul_sum, smul_smul]
     congr 1
@@ -197,7 +197,8 @@ theorem blockIntegration_eq [DecidableEq μ] [Algebra ℚ R] [Module ℚ (Exteri
     congr 1
     simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc, sq]
   rw [hC]
-  simp only [E, Matrix.sub_apply, Matrix.smul_apply, one_apply, sub_smul, Finset.sum_sub_distrib,
+  simp only [E, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, sub_smul,
+    Finset.sum_sub_distrib,
     neg_sub, smul_eq_mul, mul_ite, mul_one, mul_zero, ite_smul, zero_smul, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, Finset.smul_sum]
   abel

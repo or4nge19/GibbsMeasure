@@ -687,9 +687,7 @@ private lemma ae_lintegral_indicator_eq_indicator_lintegral
     have h_aeB : ∀ᵐ x ∂(tailKernel (S := S) (E := E) μ ω), x ∉ B := by
       refine (MeasureTheory.ae_iff (μ := tailKernel (S := S) (E := E) μ ω) (p := fun x => x ∉
           B)).2 ?_
-      convert h_zero
-      ext a
-      simp [Set.mem_compl]
+      simpa only [not_not, Set.setOf_mem_eq] using h_zero
     have hind :
         (fun x => B.indicator g x) =ᵐ[(tailKernel (S := S) (E := E) μ ω)] 0 := by
       filter_upwards [h_aeB] with x hx

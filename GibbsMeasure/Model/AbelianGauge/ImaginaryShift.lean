@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.ChamberDirac
+public import GibbsMeasure.Model.ChamberDirac.ComplexLinkField
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.ReflectionPositivity
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.Exponential
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacement
@@ -15,8 +15,9 @@ public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.FieldReplacemen
 
 The contour shift of [LP1, §8.3] replaces the link potential `A` by `A - iη` on finitely many
 links. The `U(1)` link field `u_b = e^{iqA(b)}` of the chamber Dirac matrix becomes the complex
-field `u_b e^{qη_b}`, so the Dirac matrix must be taken with complex link weights. This file owns
-that complexification and the change of the fermion action:
+field `u_b e^{qη_b}`, so the Dirac matrix must be taken with complex link weights
+(`chamberDiracC`, `Model/ChamberDirac/ComplexLinkField`). This file owns the change of the fermion
+action:
 
   `S(A - iη) - S(A) = -Q_η`,  `e^{-S(A - iη)} = e^{-S(A)} V_η`,  `V_η = e^{Q_η}`,
 
@@ -26,9 +27,6 @@ with `Q_η = ∑_b ∑_{(x, x') over b} [(e^{qη_b} - 1) ψ̄(x) w(x, x') U(x, x
 
 ## Main definitions
 
-* `AffineSignedPerm.bondPhaseC`, `AffineSignedPerm.chamberDiracC`: the bond phases and the
-  chamber Dirac matrix of a complex link field `z` (`chamberDiracC_coe`: for a `U(1)` field they
-  are `bondPhase` and `chamberDirac`).
 * `AffineSignedPerm.shiftField q η = (b ↦ e^{q η_b})` and `AffineSignedPerm.shiftMatrix`: the
   matrix of `Q_η`, with entries `(e^{±qη_b} - 1) w U` on the bonds of type `n + 1` over links
   with `η_b ≠ 0` and zero elsewhere (`shiftMatrix_apply_eq_zero`).
@@ -59,74 +57,8 @@ section Complex
 
 variable {n : ℕ} {X : Type*} [AddCommGroup X]
 
-/-- The **phase of a bond in a complex link field** `z`: as `bondPhase`, with `z` in place of the
-`U(1)` field — `z (k, μ)` forward along the photon link, `z (k - e μ, μ)⁻¹` backward, and `1` for
-bonds of type `≠ n + 1`. -/
-noncomputable def bondPhaseC (p : (Fin (n + 1) → ℤ) →+ X)
-    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (x : X × SignedPerm (Fin (n + 1)))
-    (i : Fin (n + 2)) : ℂ :=
-  if i = Fin.last (n + 1) then
-    if x.2.left (x.2.right 0) = 1 then z (linkEquiv (x.1, x.2.right 0))
-    else (z (linkEquiv (x.1 - p (Pi.single (x.2.right 0) 1), x.2.right 0)))⁻¹
-  else 1
-
-theorem bondPhaseC_coe (p : (Fin (n + 1) → ℤ) →+ X)
-    (u : CubicalCell X (Fin (n + 1)) 1 → Circle) (x : X × SignedPerm (Fin (n + 1)))
-    (i : Fin (n + 2)) : bondPhaseC p (fun b ↦ (u b : ℂ)) x i = bondPhase p u x i := by
-  unfold bondPhaseC bondPhase
-  split_ifs <;> simp
-
-theorem bondPhaseC_mul (p : (Fin (n + 1) → ℤ) →+ X)
-    (z z' : CubicalCell X (Fin (n + 1)) 1 → ℂ) (x : X × SignedPerm (Fin (n + 1)))
-    (i : Fin (n + 2)) :
-    bondPhaseC p (z * z') x i = bondPhaseC p z x i * bondPhaseC p z' x i := by
-  unfold bondPhaseC
-  split_ifs <;> simp [Pi.mul_apply, mul_comm]
-
-/-- Inverting the complex link field inverts every bond phase, including zero-valued links. -/
-theorem bondPhaseC_inv (p : (Fin (n + 1) → ℤ) →+ X)
-    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (x : X × SignedPerm (Fin (n + 1)))
-    (i : Fin (n + 2)) : bondPhaseC p z⁻¹ x i = (bondPhaseC p z x i)⁻¹ := by
-  unfold bondPhaseC
-  split_ifs <;> simp
-
-/-- Reversing a chamber bond inverts its complex phase. -/
-theorem bondPhaseC_chamberNeighbor (p : (Fin (n + 1) → ℤ) →+ X)
-    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (x : X × SignedPerm (Fin (n + 1)))
-    (i : Fin (n + 2)) : bondPhaseC p z (chamberNeighbor p x i) i = (bondPhaseC p z x i)⁻¹ := by
-  by_cases hi : i = Fin.last (n + 1)
-  · subst hi
-    have hr := right_mul_wallReflection_last_right x.2
-    have hl := left_mul_wallReflection_last_right x.2
-    simp only [bondPhaseC, ite_true, chamberNeighbor_last_fst, chamberNeighbor_snd, hr, hl]
-    rcases Int.units_eq_one_or (x.2.left (x.2.right 0)) with h | h <;> rw [h]
-    · simp [show (-1 : ℤˣ) ≠ 1 by decide]
-    · simp [show (-1 : ℤˣ) ≠ 1 by decide, sub_eq_add_neg]
-  · simp [bondPhaseC, hi]
-
 variable [DecidableEq X] {s : Type*} [DecidableEq s] (p : (Fin (n + 1) → ℤ) →+ X)
   (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
-
-/-- **The chamber Dirac matrix of a complex link field** `z`:
-`(𝒟 ψ)(x) = M ψ(x) - ∑ᵢ w(x, x^{(i)}) z(x, x^{(i)}) ψ(x^{(i)})`. -/
-noncomputable def chamberDiracC (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) :
-    Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ :=
-  (M : ℂ) • 1 - ∑ i, hoppingMatrix (chamberNeighbor p · i) fun x ↦
-    bondPhaseC p z x i • bondHopping γ w ρ x.2 i
-
-/-- The complex Dirac transpose reverses the connection and negates the transposed spin
-matrices. This is an algebraic identity, without Hermitian or invertibility hypotheses. -/
-theorem transpose_chamberDiracC (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) :
-    (chamberDiracC p γ w ρ M z)ᵀ =
-      chamberDiracC p (fun ν ↦ -(γ ν)ᵀ) w ρ M z⁻¹ := by
-  simp only [chamberDiracC, transpose_sub, transpose_smul, transpose_one, transpose_sum,
-    transpose_hoppingMatrix (chamberNeighbor_involutive p _), bondPhaseC_chamberNeighbor,
-    chamberNeighbor_snd, transpose_bondHopping, bondPhaseC_inv]
-
-/-- For a `U(1)` link field the complex chamber Dirac matrix is `chamberDirac`. -/
-theorem chamberDiracC_coe (u : CubicalCell X (Fin (n + 1)) 1 → Circle) :
-    chamberDiracC p γ w ρ M (fun b ↦ (u b : ℂ)) = chamberDirac p γ w ρ M u := by
-  simp only [chamberDiracC, chamberDirac, bondPhaseC_coe]
 
 /-- **The imaginary shift field** `b ↦ e^{q η_b}`: the factor of the link field at `A - iη`,
 `e^{iq(A - iη)} = e^{iqA} e^{qη}`. -/

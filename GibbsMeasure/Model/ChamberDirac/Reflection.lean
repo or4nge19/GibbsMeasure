@@ -451,7 +451,7 @@ theorem submatrix_chamberDirac {X : Type*} [AddCommGroup X] [DecidableEq X]
   congr 1
   · by_cases hxy : x = y
     · subst hxy
-      simp [one_apply]
+      simp [Matrix.one_apply]
     · simp [hxy]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs <;> simp

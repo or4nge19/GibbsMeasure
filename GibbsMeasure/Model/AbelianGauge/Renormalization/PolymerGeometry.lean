@@ -10,14 +10,18 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusCo
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.CubeWallGraph
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.TorusLogarithm
+public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.ClusterExpansion.TorusFreeLogarithm
 
 /-!
 # Polymer geometry with the constants of the extraction step
 
 The polymers of [RN1, App. B] are wall-connected sets of the cubes of the torus `(ℤ/N)³`, and
-their linear size `d_M(X)` is the torus tree length `EuclideanSpace.torusTreeLength`
-(`AbelianGauge.Polymer.size`). With the constants `c_X = 54`, `κ₀ = 54 log 72`,
-`K₀ = e^{κ₀}/36` of [RN1]:
+their linear size `d_M(X)` is the least length of a connected net of the continuum torus meeting
+every closed cube of `X`, in units of the cube side. The net may leave the polymer: `d_M` is the
+free-net size `EuclideanSpace.torusFreeTreeLength` (`AbelianGauge.Polymer.size`), at most the
+length `torusTreeLength` of the networks inside the cubes. NLM1 (the activity norm, the
+resummation, the cluster logarithm, the scaled correction) and TPM1 use this `d_M`. With the
+constants `c_X = 54`, `κ₀ = 54 log 72`, `K₀ = e^{κ₀}/36` of [RN1]:
 
 * `size_le_card_sub_one`, `card_le_sizeConst_mul` ([RN1, eq:polymer-size-tree]):
   `d_M(X) ≤ |X|_M - 1`, `|X|_M ≤ c_X (d_M(X) + 1)`;
@@ -26,11 +30,11 @@ their linear size `d_M(X)` is the torus tree length `EuclideanSpace.torusTreeLen
   animal count `SimpleGraph.sum_exp_neg_mul_le_of_card_le_of_lt_one` with degree `6` and ratio
   `1/2`;
 * `mul_size_coarse_le` ([RN1, eq:polymer-reblock-tree]): `L d_M(X') ≤ d_M(X)` for the blocks of
-  side `L` met by `X` (`EuclideanSpace.torusTreeLength_coarse_le`);
+  side `L` met by `X` (`EuclideanSpace.torusFreeTreeLength_coarse_le`);
 * `sum_exp_neg_mul_size_coarse_le` ([RN1, eq:polymer-reblock-sum]): for `κ' ≥ κ₀`,
-  `∑_{X : X̄ᴸ = LY} e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-L(κ' - κ₀ - 1) d_M(Y)}`;
-* `freeSize_le_size_and_size_le` (the relation to the manuscripts' nets, which may leave the
-  polymer): `d_free ≤ d_M` and `d_M + 1 ≤ 27 (d_free + 1)`;
+  `∑_{X : X̄ᴸ = LY} e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-L(κ' - κ₀ - 1) d_M(Y)}`; it is derived from
+  `sum_exp_neg_mul_size_coarse_le_sub_one`, the rate `L(κ' - κ₀) - 1` of the proof of
+  [NL1, prop:rgnl-scaled-correction] (`|LY|_M ≤ L³ c_X (d_M(Y) + 1) ≤ c_X L³ e^{d_M(Y)}`);
 * `Extraction.norm_vacuumCounterterm_le_count₀`, `Extraction.sum_norm_massCounterterm_le_count₀`:
   the counterterm bounds of [RN1, prop:rg-scalar-counterterms] with the polymer count discharged,
   `|ε_v| ≤ K₀ B / V₀` and `∑ |M_{ββ'}| ≤ K₀ B / (V₀ h²)`.
@@ -38,9 +42,10 @@ their linear size `d_M(X)` is the torus tree length `EuclideanSpace.torusTreeLen
 * `dist_add_three_le` ([RN1, eq:rg-chain-length]): a shortest face chain of a small polymer
   has `dist + 3 ≤ 3 c_X L`.
 
-The nonwrapping lifts of [RN1, §B] are `torusCoveringEquiv` and
-`exists_image_eq_treeLength_eq_torusTreeLength`
-(`Mathlib/Analysis/InnerProductSpace/TreeLength/TorusLift`).
+The nonwrapping lifts `torusCoveringEquiv` and `exists_image_eq_treeLength_eq_torusFreeTreeLength`
+(`Mathlib/Analysis/InnerProductSpace/TreeLength/TorusLift`) are stated for `d_M` (free networks),
+as is the diameter bound of a small polymer
+(`EuclideanSpace.abs_valMinAbs_sub_le_of_torusFreeTreeLength_le`).
 -/
 
 @[expose] public section
@@ -60,10 +65,11 @@ noncomputable def count₀ : ℝ := Real.exp decay₀ / 36
 
 variable {N : ℕ}
 
-/-- **The linear size** `d_M(X)` of a set of cubes of the torus, in units of the cube side: the
-torus tree length (`EuclideanSpace.torusTreeLength`). -/
+/-- **The linear size** `d_M(X)` of a set of cubes of the torus ([RN1, App. B]), in units of the
+cube side: the least length of a connected net meeting every cube of a lift of `X`, anywhere
+(`EuclideanSpace.torusFreeTreeLength`). -/
 noncomputable def size (N : ℕ) (X : Finset (Fin 3 → ZMod N)) : ℝ :=
-  (torusTreeLength N X).toReal
+  (torusFreeTreeLength N X).toReal
 
 theorem size_nonneg (X : Finset (Fin 3 → ZMod N)) : 0 ≤ size N X :=
   ENNReal.toReal_nonneg
@@ -78,6 +84,7 @@ theorem size_le_card_sub_one {X : Finset (Fin 3 → ZMod N)}
   have h' := ENNReal.toReal_mono (ENNReal.natCast_ne_top _) h
   rw [ENNReal.toReal_add htop ENNReal.one_ne_top, ENNReal.toReal_natCast,
     ENNReal.toReal_one] at h'
+  have hle := ENNReal.toReal_mono htop (torusFreeTreeLength_le_torusTreeLength (N := N) X)
   rw [size]
   linarith
 
@@ -86,11 +93,11 @@ from `|X|_M ≤ 3³ (d_M(X) + 1)`. -/
 theorem card_le_sizeConst_mul {X : Finset (Fin 3 → ZMod N)}
     (hX : ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected) :
     (X.card : ℝ) ≤ sizeConst * (size N X + 1) := by
-  have h := card_le_three_pow_mul_toReal_torusTreeLength_add_one hX
+  have h := card_le_three_pow_mul_toReal_torusFreeTreeLength_add_one hX
   rw [Fintype.card_fin] at h
   refine h.trans ?_
   rw [sizeConst, size]
-  have := ENNReal.toReal_nonneg (a := torusTreeLength N X)
+  have := ENNReal.toReal_nonneg (a := torusFreeTreeLength N X)
   nlinarith
 
 /-- **The shortest face chains of a small polymer** ([RN1, eq:rg-chain-length]): in a
@@ -171,28 +178,29 @@ theorem mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N'] {X : Finset (Fin 
       (X : Set (Fin 3 → ZMod (L * N')))).Connected) :
     L * size N' (X.image (torusCoarse L N')) ≤ size (L * N') X := by
   have hL : (L : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne L
-  have htop := torusTreeLength_ne_top hX
+  have htop := torusFreeTreeLength_ne_top hX
   have hinv : (L : ENNReal)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (by exact_mod_cast NeZero.ne L)
   have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hinv htop)
-    (torusTreeLength_coarse_le (ι := Fin 3) X)
+    (torusFreeTreeLength_coarse_le (ι := Fin 3) X)
   rw [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast] at h
   rw [size, size]
-  calc (L : ℝ) * (torusTreeLength N' (X.image (torusCoarse L N'))).toReal
-      ≤ L * ((L : ℝ)⁻¹ * (torusTreeLength (L * N') X).toReal) :=
+  calc (L : ℝ) * (torusFreeTreeLength N' (X.image (torusCoarse L N'))).toReal
+      ≤ L * ((L : ℝ)⁻¹ * (torusFreeTreeLength (L * N') X).toReal) :=
         mul_le_mul_of_nonneg_left h (Nat.cast_nonneg L)
-    _ = (torusTreeLength (L * N') X).toReal := by field_simp
+    _ = (torusFreeTreeLength (L * N') X).toReal := by field_simp
 
-/-- **The reblocked sum** ([RN1, eq:polymer-reblock-sum]): the wall-connected polymers `X` of the
-fine torus whose blocks of side `L` form `Y` have, for `κ' ≥ κ₀`,
-`∑_X e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-L(κ' - κ₀ - 1) d_M(Y)}`. Split the decay at `κ₀`, use
-`L d_M(Y) ≤ d_M(X)` on the second factor and count the `X ⊆ LY` with the first. -/
-theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
+/-- **The reblock sum at the rate `L(κ' - κ₀) - 1`** (the proof of [NL1,
+prop:rgnl-scaled-correction]): for `κ' ≥ κ₀`,
+`∑_{X : X̄ᴸ = LY} e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-(L(κ' - κ₀) - 1) d_M(Y)}`, from
+`L d_M(Y) ≤ d_M(X)`, the count `∑_{X ⊆ LY} e^{-κ₀ d_M(X)} ≤ K₀ |LY|_M` and
+`|LY|_M ≤ L³ c_X (d_M(Y) + 1) ≤ c_X L³ e^{d_M(Y)}`. -/
+theorem sum_exp_neg_mul_size_coarse_le_sub_one {L N' : ℕ} [NeZero L] [NeZero N']
     (Y : Finset (Fin 3 → ZMod N')) (𝒮 : Finset (Finset (Fin 3 → ZMod (L * N'))))
     (h𝒮 : ∀ X ∈ 𝒮, X.image (torusCoarse L N') = Y ∧
       ((cubeWallGraph (Fin 3) (ZMod (L * N'))).induce (X : Set (Fin 3 → ZMod (L * N')))).Connected)
     {κ' : ℝ} (hκ' : decay₀ ≤ κ') :
     ∑ X ∈ 𝒮, Real.exp (-κ' * size (L * N') X) ≤
-      sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀ - 1)) * size N' Y) := by
+      sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀) - 1) * size N' Y) := by
   classical
   have hc : 0 ≤ sizeConst * count₀ * (L : ℝ) ^ 3 := by
     rw [sizeConst, count₀]
@@ -234,33 +242,31 @@ theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
     _ ≤ Real.exp (-(κ' - decay₀) * (L * size N' Y)) *
           (count₀ * (L ^ 3 * (sizeConst * Real.exp (size N' Y)))) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hLY hcount) (Real.exp_pos _).le
-    _ = sizeConst * count₀ * L ^ 3 * Real.exp (-(κ' - decay₀) * (L * size N' Y) + size N' Y) := by
-        rw [Real.exp_add]
+    _ = sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀) - 1) * size N' Y) := by
+        rw [show -(L * (κ' - decay₀) - 1) * size N' Y =
+          -(κ' - decay₀) * (L * size N' Y) + size N' Y by ring, Real.exp_add]
         ring
-    _ ≤ sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀ - 1)) * size N' Y) := by
-        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hc
-        nlinarith
 
-/-- **The relation to the manuscripts' free nets** ([RN1, App. B], where `M d_M(X)` is an infimum
-over nets that may leave the polymer): `d_free ≤ d_M ≤ 27 (d_free + 1) - 1` for a wall-connected
-polymer. -/
-theorem freeSize_le_size_and_size_le {X : Finset (Fin 3 → ZMod N)}
-    (hX : ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected) :
-    (torusFreeTreeLength N X).toReal ≤ size N X ∧
-      size N X + 1 ≤ 27 * ((torusFreeTreeLength N X).toReal + 1) := by
-  have htop := torusTreeLength_ne_top hX
-  have hle := torusFreeTreeLength_le_torusTreeLength (N := N) X
-  have hftop : torusFreeTreeLength N X ≠ ⊤ := ne_top_of_le_ne_top htop hle
-  refine ⟨ENNReal.toReal_mono htop hle, ?_⟩
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.pow_ne_top (by norm_num))
-    (ENNReal.add_ne_top.2 ⟨hftop, ENNReal.one_ne_top⟩))
-    (torusTreeLength_add_one_le_three_pow_mul_torusFreeTreeLength_add_one hX)
-  rw [ENNReal.toReal_add htop ENNReal.one_ne_top, ENNReal.toReal_mul,
-    ENNReal.toReal_add hftop ENNReal.one_ne_top, Fintype.card_fin] at h
-  simp only [ENNReal.toReal_pow, ENNReal.toReal_ofNat, ENNReal.toReal_one] at h
-  rw [size]
-  norm_num at h ⊢
-  linarith
+/-- **The reblocked sum** ([RN1, eq:polymer-reblock-sum]): the wall-connected polymers `X` of the
+fine torus whose blocks of side `L` form `Y` have, for `κ' ≥ κ₀`,
+`∑_X e^{-κ' d_M(X)} ≤ c_X K₀ L³ e^{-L(κ' - κ₀ - 1) d_M(Y)}`. Split the decay at `κ₀`, use
+`L d_M(Y) ≤ d_M(X)` on the second factor and count the `X ⊆ LY` with the first
+(`sum_exp_neg_mul_size_coarse_le_sub_one`; `L(κ' - κ₀) - 1 ≥ L(κ' - κ₀ - 1)` as `L ≥ 1`). -/
+theorem sum_exp_neg_mul_size_coarse_le {L N' : ℕ} [NeZero L] [NeZero N']
+    (Y : Finset (Fin 3 → ZMod N')) (𝒮 : Finset (Finset (Fin 3 → ZMod (L * N'))))
+    (h𝒮 : ∀ X ∈ 𝒮, X.image (torusCoarse L N') = Y ∧
+      ((cubeWallGraph (Fin 3) (ZMod (L * N'))).induce (X : Set (Fin 3 → ZMod (L * N')))).Connected)
+    {κ' : ℝ} (hκ' : decay₀ ≤ κ') :
+    ∑ X ∈ 𝒮, Real.exp (-κ' * size (L * N') X) ≤
+      sizeConst * count₀ * L ^ 3 * Real.exp (-(L * (κ' - decay₀ - 1)) * size N' Y) := by
+  have hc : 0 ≤ sizeConst * count₀ * (L : ℝ) ^ 3 := by
+    rw [sizeConst, count₀]
+    positivity
+  have hL : (1 : ℝ) ≤ L := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne L)
+  have hsY := size_nonneg (N := N') Y
+  refine (sum_exp_neg_mul_size_coarse_le_sub_one Y 𝒮 h𝒮 hκ').trans
+    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hc)
+  nlinarith
 
 end AbelianGauge.Polymer
 

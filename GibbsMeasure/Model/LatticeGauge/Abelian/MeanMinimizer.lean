@@ -13,7 +13,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialCoercive
 /-!
 # The block-mean minimiser and the exponential decay of its kernel
 
-On the fine torus `(ℤ/nN)^ι` blocked to `(ℤ/N)^ι` with blocks of odd side `n`, the block-mean
+On the fine torus `(ℤ/nN)^ι` blocked to `(ℤ/N)^ι` with blocks of side `n ≥ 1`, the block-mean
 form `B = (n∂)ᵀ(n∂) + a n^d Q′ᵀQ′` (`blockMeanForm`, `Q′ = torusSiteAverage`) is
 `Δ^η + a Q′*Q′` in the units of the fine lattice (`η = n⁻¹`). Its minimiser
 `H = a n^d B⁻¹ Q′ᵀ` (`meanMinimizer`) takes a coarse field `ψ` to the minimiser of
@@ -35,7 +35,7 @@ group in the units of the fine lattice.
 
 ## Main results
 
-Uniformly in odd `n`, in `N` and in `a ∈ [a₁, a₂]`, `0 < a₁ ≤ a₂`, with `z` the block of `y`:
+Uniformly in `n ≥ 1`, in `N` and in `a ∈ [a₁, a₂]`, `0 < a₁ ≤ a₂`, with `z` the block of `y`:
 
 * `exists_abs_meanMinimizer_apply_le`: `|H(y, z')| ≤ C e^{-γ |z - z'|}`;
 * `exists_abs_mul_sub_meanMinimizer_apply_le`: `|n (H(y + e_α, z') - H(y, z'))| ≤ C e^{-γ|z - z'|}`;
@@ -45,10 +45,10 @@ Uniformly in odd `n`, in `N` and in `a ∈ [a₁, a₂]`, `0 < a₁ ≤ a₂`, w
 In the physical normalisation (`∂ = n (fine difference)`, the physical length of `s` is `|s|₁ / n`)
 these are the bounds `|𝓗|, |∂𝓗|, |δ_θ ∂𝓗| ≤ C e^{-γ d}` of J. Dimock, *The renormalization group
 according to Balaban I*, Rev. Math. Phys. 25 (2013), Appendix D, Lemma 31 (there by Fourier series
-on the whole lattice), on the torus and uniformly in the coupling. They are the first input of the
-pointwise bounds on the Green function `G_k = (Δ + a_k Q_k* Q_k)⁻¹` (T. Bałaban, CMP 99 (1985),
-389, (3.42) at `U = 1`, via the scale decomposition `G_k = ∑_j L^{-2(k-j)} 𝓗_j C_j 𝓗_jᵀ`), which
-are not treated here.
+on the whole lattice, for odd `L`; here for every block side), on the torus and uniformly in the
+coupling. They are the first input of the pointwise bounds on the Green function
+`G_k = (Δ + a_k Q_k* Q_k)⁻¹` (T. Bałaban, CMP 99 (1985), 389, (3.42) at `U = 1`, via the scale
+decomposition `G_k = ∑_j L^{-2(k-j)} 𝓗_j C_j 𝓗_jᵀ`; `exists_isScaleBounded`).
 -/
 
 @[expose] public section
@@ -187,9 +187,9 @@ section PlaneWave
 
 variable {n N : ℕ} [NeZero n] [NeZero N] {ι : Type*} [Fintype ι] [LinearOrder ι]
 
-/-- **The block-mean minimiser of a coarse plane wave**: for odd `n`, `a > 0` and `p ≠ 0`,
+/-- **The block-mean minimiser of a coarse plane wave**: for every `n`, `a > 0` and `p ≠ 0`,
 `H (Re (c e_p)) = Re ∑_m c h(p̃, m) ẽ_m`, `p̃ = coarseAngle N p`. -/
-theorem meanMinimizer_mulVec_planeWave (hn : Odd n) {a : ℝ} (ha : 0 < a) {p : ι → ZMod N}
+theorem meanMinimizer_mulVec_planeWave {a : ℝ} (ha : 0 < a) {p : ι → ZMod N}
     (hp : p ≠ 0) (c : ℂ) :
     meanMinimizer n N ι a *ᵥ (fun z ↦ (c * torusChar N p z).re) =
       fun x ↦ (∑ m ∈ blockOffsets (ι := ι) n,
@@ -200,17 +200,17 @@ theorem meanMinimizer_mulVec_planeWave (hn : Odd n) {a : ℝ} (ha : 0 < a) {p : 
   have hpr : ∀ σ, |pr σ| ≤ π := fun σ ↦ abs_two_pi_mul_valMinAbs_div_le (p σ)
   have hP : coarseAngle N p = fun σ ↦ (pr σ : ℂ) := coarseAngle_eq_ofReal p
   have hD : fineLapSymbol n (coarseAngle N p) ≠ 0 := by
-    rw [hP]; exact (fineLapSymbol_ofReal_pos_of_ne_zero hn hpr
+    rw [hP]; exact (fineLapSymbol_ofReal_pos_of_ne_zero hn0 hpr
       (two_pi_mul_valMinAbs_div_ne_zero hp)).ne'
   have hDm : ∀ m ∈ blockOffsets (ι := ι) n,
       fineLapSymbol n (aliasPoint (coarseAngle N p) m) ≠ 0 := fun m hm ↦ by
     by_cases h0 : m = 0
     · rw [h0, aliasPoint_zero]; exact hD
-    · rw [hP]; exact (fineLapSymbol_aliasPoint_pos hn hpr (mem_erase.2 ⟨h0, hm⟩)).ne'
+    · rw [hP]; exact (fineLapSymbol_aliasPoint_pos hpr (mem_erase.2 ⟨h0, hm⟩)).ne'
   have hN : meanAliasN n a (coarseAngle N p) ≠ 0 := by
     rw [hP]
     exact (lt_of_lt_of_le (Complex.zero_lt_real.2 (by positivity))
-      (le_meanAliasN hn ha.le hpr)).ne'
+      (le_meanAliasN hn0 ha.le hpr)).ne'
   set P := coarseAngle N p with hP_def
   refine meanMinimizer_mulVec_eq_of_forall ha _ _ fun χ ↦ ?_
   set W : (ι → ℤ) → ℂ := fun m ↦ ∑ x, aliasWave n N p m x * χ x with hW
@@ -251,14 +251,14 @@ theorem meanMinimizer_mulVec_planeWave (hn : Odd n) {a : ℝ} (ha : 0 < a) {p : 
     rw [torusSiteAverage_re_sum_aliasWave, ← Complex.sub_re, hT]
     congr 1
     ring
-  have hpair := sum_sum_aliasWave_mul hn p χ
+  have hpair := sum_sum_aliasWave_mul (n := n) p χ
   have h2 : a * (n : ℝ) ^ Fintype.card ι * ∑ z, torusSiteAverage n N χ z *
       (torusSiteAverage n N (fun x ↦ (∑ m ∈ blockOffsets (ι := ι) n,
         c * meanMinimizerSymbol n a P m * aliasWave n N p m x).re) z -
           (c * torusChar N p z).re) =
-      (a * T * ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) * W m).re := by
+      (a * T * ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) * W m).re := by
     simp only [hS]
-    have e1 : ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) * W m =
+    have e1 : ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) * W m =
         (n : ℂ) ^ Fintype.card ι * ∑ z, torusChar N p z * torusSiteAverage n N χ z := by
       rw [← hpair]
       simp only [hW, mul_sum, sum_mul]
@@ -283,11 +283,11 @@ theorem meanMinimizer_mulVec_planeWave (hn : Odd n) {a : ℝ} (ha : 0 < a) {p : 
   rw [h1, h2, ← Complex.add_re]
   have hsum : ∑ m ∈ blockOffsets (ι := ι) n, c * meanMinimizerSymbol n a P m *
       fineLapSymbol n (aliasPoint P m) * W m +
-        a * T * ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) * W m =
+        a * T * ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) * W m =
       ∑ m ∈ blockOffsets (ι := ι) n, c * (fineLapSymbol n (aliasPoint P m) *
         meanMinimizerSymbol n a P m + a * (∑ m' ∈ blockOffsets (ι := ι) n,
           boxMeanSymbol n (aliasPoint P m') * meanMinimizerSymbol n a P m' - 1) *
-            boxMeanSymbol n (aliasPoint P m)) * W m := by
+            boxMeanSymbol n (-aliasPoint P m)) * W m := by
     rw [mul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun m _ ↦ ?_
     rw [hT']
@@ -322,7 +322,7 @@ theorem single_eq_sum_re_torusChar (z' : ι → ZMod N) :
   · simp [hz, Ne.symm hz]
 
 /-- The kernel of the block-mean minimiser at one momentum. -/
-theorem meanMinimizer_mulVec_planeWave_apply (hn : Odd n) {a : ℝ} (ha : 0 < a)
+theorem meanMinimizer_mulVec_planeWave_apply {a : ℝ} (ha : 0 < a)
     (p z' z : ι → ZMod N) (r : ι → ℤ) :
     (meanMinimizer n N ι a *ᵥ fun z ↦ (((N : ℂ) ^ Fintype.card ι)⁻¹ *
         star (torusChar N p z') * torusChar N p z).re)
@@ -344,7 +344,7 @@ theorem meanMinimizer_mulVec_planeWave_apply (hn : Odd n) {a : ℝ} (ha : 0 < a)
   rw [show (fun z : ι → ZMod N ↦ (((N : ℂ) ^ Fintype.card ι)⁻¹ * star (torusChar N p z') *
       torusChar N p z).re) = fun z ↦ ((((N : ℂ) ^ Fintype.card ι)⁻¹ *
         star (torusChar N p z')) * torusChar N p z).re from rfl,
-    meanMinimizer_mulVec_planeWave hn ha hp]
+    meanMinimizer_mulVec_planeWave ha hp]
   simp only [aliasWave_torusBlockCenter_add]
   congr 1
   rw [meanKernelSymbol, Finset.mul_sum (blockOffsets (ι := ι) n) _
@@ -359,9 +359,9 @@ theorem meanMinimizer_mulVec_planeWave_apply (hn : Odd n) {a : ℝ} (ha : 0 < a)
   rw [he, ← hstar]
   ring
 
-/-- **The kernel of the block-mean minimiser** (odd `n`): at the fine site `n z + ⌊n/2⌋ + r`,
+/-- **The kernel of the block-mean minimiser**: at the fine site `n z + ⌊n/2⌋ + r`,
 `H(·, z') = Re (N^{-d} ∑_p e_p(z - z') K(p̃; r / n))`, `p̃ = coarseAngle N p`. -/
-theorem meanMinimizer_apply (hn : Odd n) {a : ℝ} (ha : 0 < a) (z' z : ι → ZMod N)
+theorem meanMinimizer_apply {a : ℝ} (ha : 0 < a) (z' z : ι → ZMod N)
     (r : ι → ℤ) :
     meanMinimizer n N ι a (torusBlockCenter n N z + fun σ ↦ (r σ : ZMod (n * N))) z' =
       (((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
@@ -372,7 +372,7 @@ theorem meanMinimizer_apply (hn : Odd n) {a : ℝ} (ha : 0 < a) (z' z : ι → Z
     rw [mulVec_single_one]
     rfl
   rw [h1, single_eq_sum_re_torusChar, mulVec_sum, Finset.sum_apply]
-  simp only [meanMinimizer_mulVec_planeWave_apply hn ha]
+  simp only [meanMinimizer_mulVec_planeWave_apply ha]
   rw [← Complex.re_sum, Finset.mul_sum]
   congr 1
   exact sum_congr rfl fun p _ ↦ by ring
@@ -398,7 +398,7 @@ theorem meanKernelSymbol_add_single_sub {a : ℝ} (p : ι → ℂ) (r : ι → �
 /-- **The kernel of the fine difference** of the block-mean minimiser: for every integer offset
 `r` from the centre of the block `z`,
 `n (H(c(z) + r + e_α, z') - H(c(z) + r, z')) = Re (N^{-d} ∑_p e_p(z - z') K^α(p̃; r/n))`. -/
-theorem mul_sub_meanMinimizer_apply (hn : Odd n) {a : ℝ} (ha : 0 < a) (z' z : ι → ZMod N)
+theorem mul_sub_meanMinimizer_apply {a : ℝ} (ha : 0 < a) (z' z : ι → ZMod N)
     (r : ι → ℤ) (α : ι) :
     (n : ℝ) * (meanMinimizer n N ι a (torusBlockCenter n N z +
         (fun σ ↦ (r σ : ZMod (n * N))) + Pi.single α 1) z' -
@@ -419,7 +419,7 @@ theorem mul_sub_meanMinimizer_apply (hn : Odd n) {a : ℝ} (ha : 0 < a) (z' z : 
     by_cases hσ : σ = α
     · subst hσ; simp [add_div]
     · simp [Pi.single_eq_of_ne hσ]
-  rw [hy', meanMinimizer_apply hn ha, hr', meanMinimizer_apply hn ha, ← Complex.sub_re,
+  rw [hy', meanMinimizer_apply ha, hr', meanMinimizer_apply ha, ← Complex.sub_re,
     ← mul_sub, ← sum_sub_distrib]
   simp only [← mul_sub, meanKernelSymbol_add_single_sub]
   rw [← Complex.re_ofReal_mul]
@@ -437,30 +437,30 @@ section Decay
 
 variable (ι : Type*) [Fintype ι] [LinearOrder ι]
 
-/-- **The block-mean minimiser kernel decays exponentially, uniformly in the odd block side, the
+/-- **The block-mean minimiser kernel decays exponentially, uniformly in the block side, the
 torus and the coupling**: for `0 < a₁ ≤ a₂` there are `C` and `γ > 0` such that for every
-`a ∈ [a₁, a₂]`, odd `n`, `N`, fine site `y` and coarse site `z'`, with `z` the block of `y`,
+`a ∈ [a₁, a₂]`, `n ≥ 1`, `N`, fine site `y` and coarse site `z'`, with `z` the block of `y`,
 `|H(y, z')| ≤ C e^{-γ |z - z'|}`, `|·|` the sup distance on `(ℤ/N)^ι`. -/
 theorem exists_abs_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ : a₁ ≤ a₂) :
-    ∃ C γ : ℝ, 0 < γ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N], Odd n →
+    ∃ C γ : ℝ, 0 < γ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N],
       ∀ (y : ι → ZMod (n * N)) (z' : ι → ZMod N),
         |meanMinimizer n N ι a y z'| ≤
           C * Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex n N y σ - z' σ).valMinAbs‖)) := by
   obtain ⟨κ, hκ, δ, hδ, M, hK⟩ := exists_meanKernelSymbol_strip ι ha₁ ha₁₂
   refine ⟨M * (Real.exp (κ / 2) * ∑' l : ι → ℤ, Real.exp (-(κ / 2 * ‖l‖))), κ / 2,
-    half_pos hκ, fun a ha n N _ _ hn y z' ↦ ?_⟩
+    half_pos hκ, fun a ha n N _ _ y z' ↦ ?_⟩
   set z := torusBlockIndex n N y
   set r := torusBlockOffset n N y
   have hr : ∀ σ, |(r σ : ℝ) / n| ≤ 1 / 2 :=
-    abs_div_le_of_mem_blockOffsets hn (torusBlockOffset_mem_box y)
+    abs_div_le_of_mem_blockOffsets (torusBlockOffset_mem_box y)
   have hrZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((r σ : ℝ) / n) = k := fun σ ↦
     ⟨r σ, by field_simp [(Nat.cast_ne_zero.2 (NeZero.ne n) : (n : ℝ) ≠ 0)]⟩
   rw [← torusBlockCenter_torusBlockIndex_add_torusBlockOffset y,
-    meanMinimizer_apply hn (ha₁.trans_le ha.1)]
+    meanMinimizer_apply (ha₁.trans_le ha.1)]
   have hdec := norm_inv_pow_mul_sum_torusChar_mul_coarseAngle_le hκ hδ
     (F := fun p ↦ meanKernelSymbol n a p (fun σ ↦ (r σ : ℝ) / n))
     (fun p hpr hpi ↦ by
-      obtain ⟨h1, h2, h3⟩ := hK a ha n hn _ hr p hpr hpi
+      obtain ⟨h1, h2, h3⟩ := hK a ha n (NeZero.ne n) _ hr p hpr hpi
       exact ⟨h1, h2, h3 hrZ⟩) (z - z')
   refine (abs_re_le_norm _).trans (hdec.trans_eq ?_)
   simp only [Pi.sub_apply]
@@ -469,26 +469,26 @@ theorem exists_abs_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (
 `|n (H(y + e_α, z') - H(y, z'))| ≤ C e^{-γ |z - z'|}`, `z` the block of `y`. -/
 theorem exists_abs_mul_sub_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ : 0 < a₁)
     (ha₁₂ : a₁ ≤ a₂) :
-    ∃ C γ : ℝ, 0 < γ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N], Odd n →
+    ∃ C γ : ℝ, 0 < γ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N],
       ∀ (y : ι → ZMod (n * N)) (z' : ι → ZMod N) (α : ι),
         |(n : ℝ) * (meanMinimizer n N ι a (y + Pi.single α 1) z' - meanMinimizer n N ι a y z')| ≤
           C * Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex n N y σ - z' σ).valMinAbs‖)) := by
   obtain ⟨κ, hκ, δ, hδ, M, hK⟩ := exists_meanDiffKernelSymbol_strip ι ha₁ ha₁₂
   refine ⟨M * (Real.exp (κ / 2) * ∑' l : ι → ℤ, Real.exp (-(κ / 2 * ‖l‖))), κ / 2,
-    half_pos hκ, fun a ha n N _ _ hn y z' α ↦ ?_⟩
+    half_pos hκ, fun a ha n N _ _ y z' α ↦ ?_⟩
   set z := torusBlockIndex n N y
   set r := torusBlockOffset n N y
   have hr : ∀ σ, |(r σ : ℝ) / n| ≤ 1 / 2 :=
-    abs_div_le_of_mem_blockOffsets hn (torusBlockOffset_mem_box y)
+    abs_div_le_of_mem_blockOffsets (torusBlockOffset_mem_box y)
   have hrZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((r σ : ℝ) / n) = k := fun σ ↦
     ⟨r σ, by field_simp [(Nat.cast_ne_zero.2 (NeZero.ne n) : (n : ℝ) ≠ 0)]⟩
   have hy : y = torusBlockCenter n N z + fun σ ↦ (r σ : ZMod (n * N)) :=
     (torusBlockCenter_torusBlockIndex_add_torusBlockOffset y).symm
-  rw [hy, mul_sub_meanMinimizer_apply hn (ha₁.trans_le ha.1)]
+  rw [hy, mul_sub_meanMinimizer_apply (ha₁.trans_le ha.1)]
   have hdec := norm_inv_pow_mul_sum_torusChar_mul_coarseAngle_le hκ hδ
     (F := fun p ↦ meanDiffKernelSymbol n a p (fun σ ↦ (r σ : ℝ) / n) α)
     (fun p hpr hpi ↦ by
-      obtain ⟨h1, h2, h3⟩ := hK a ha n hn _ hr α p hpr hpi
+      obtain ⟨h1, h2, h3⟩ := hK a ha n (NeZero.ne n) _ hr α p hpr hpi
       exact ⟨h1, h2, h3 hrZ⟩) (z - z')
   refine (abs_re_le_norm _).trans (hdec.trans_eq ?_)
   simp only [Pi.sub_apply]
@@ -499,7 +499,7 @@ with `∂H(x) = n (H(x + e_α, z') - H(x, z'))`,
 `|∂H(y + s) - ∂H(y)| ≤ C (|s|₁ / n)^θ e^{-γ |z - z'|}`, `z` the block of `y`. -/
 theorem exists_abs_sub_mul_sub_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ : 0 < a₁)
     (ha₁₂ : a₁ ≤ a₂) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) :
-    ∃ C γ : ℝ, 0 < γ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N], Odd n →
+    ∃ C γ : ℝ, 0 < γ ∧ ∀ a ∈ Set.Icc a₁ a₂, ∀ (n N : ℕ) [NeZero n] [NeZero N],
       ∀ (y : ι → ZMod (n * N)) (z' : ι → ZMod N) (s : ι → ℤ), ∑ σ, |(s σ : ℝ)| ≤ n →
         ∀ α : ι,
         |(n : ℝ) * (meanMinimizer n N ι a (y + (fun σ ↦ (s σ : ZMod (n * N))) + Pi.single α 1) z' -
@@ -510,13 +510,13 @@ theorem exists_abs_sub_mul_sub_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ :
             Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex n N y σ - z' σ).valMinAbs‖)) := by
   obtain ⟨κ, hκ, δ, hδ, M, hK⟩ := exists_meanHolderKernelSymbol_strip ι ha₁ ha₁₂ hθ0 hθ1
   refine ⟨M * (Real.exp (κ / 2) * ∑' l : ι → ℤ, Real.exp (-(κ / 2 * ‖l‖))), κ / 2,
-    half_pos hκ, fun a ha n N _ _ hn y z' s hs α ↦ ?_⟩
+    half_pos hκ, fun a ha n N _ _ y z' s hs α ↦ ?_⟩
   set z := torusBlockIndex n N y
   set r := torusBlockOffset n N y
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
   have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   have hr : ∀ σ, |(r σ : ℝ) / n| ≤ 1 / 2 :=
-    abs_div_le_of_mem_blockOffsets hn (torusBlockOffset_mem_box y)
+    abs_div_le_of_mem_blockOffsets (torusBlockOffset_mem_box y)
   have hrZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((r σ : ℝ) / n) = k := fun σ ↦ ⟨r σ, by field_simp⟩
   have hsZ : ∀ σ, ∃ k : ℤ, (n : ℝ) * ((s σ : ℝ) / n) = k := fun σ ↦ ⟨s σ, by field_simp⟩
   have hs' : ∑ σ, |(s σ : ℝ) / n| = (∑ σ, |(s σ : ℝ)|) / n := by
@@ -536,7 +536,7 @@ theorem exists_abs_sub_mul_sub_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ :
     funext σ
     simp [add_div]
   have ha' : 0 < a := ha₁.trans_le ha.1
-  rw [hys, mul_sub_meanMinimizer_apply hn ha', hrs, hy, mul_sub_meanMinimizer_apply hn ha',
+  rw [hys, mul_sub_meanMinimizer_apply ha', hrs, hy, mul_sub_meanMinimizer_apply ha',
     ← Complex.sub_re, ← mul_sub, ← sum_sub_distrib]
   simp only [← mul_sub, ← meanHolderKernelSymbol_eq_sub]
   have hdec := norm_inv_pow_mul_sum_torusChar_mul_coarseAngle_le hκ hδ
@@ -544,7 +544,7 @@ theorem exists_abs_sub_mul_sub_meanMinimizer_apply_le {a₁ a₂ : ℝ} (ha₁ :
       (fun σ ↦ (s σ : ℝ) / n) α)
     (M := M * (∑ σ, |(s σ : ℝ) / n|) ^ θ)
     (fun p hpr hpi ↦ by
-      obtain ⟨h1, h2, h3⟩ := hK a ha n hn _ _ hr hs1 α p hpr hpi
+      obtain ⟨h1, h2, h3⟩ := hK a ha n (NeZero.ne n) _ _ hr hs1 α p hpr hpi
       exact ⟨h1, h2, h3 hrZ hsZ⟩) (z - z')
   refine (abs_re_le_norm _).trans (hdec.trans_eq ?_)
   rw [hs']

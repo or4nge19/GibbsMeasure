@@ -22,6 +22,9 @@ normalized weighted identity Gaussian, keeping external generators `N`:
 * `ExteriorAlgebra.berezinPartial_involute`: `∫_P ∘ involute = (-1)^{#gen} • involute ∘ ∫_P`, so
   `ExteriorAlgebra.berezinPartial_mem_even`: with an even number of integration generators the
   partial integral of an even element is even.
+* `ExteriorAlgebra.map_gaussianPartialIntegral`: naturality in the external generators,
+  `f_* ∫ dμ_ν x = ∫ dμ_ν (id × f)_* x` (the identification of two tori on the external legs
+  commutes with the fluctuation integral, [CV1, §5.4]).
 * `ExteriorAlgebra.WeightedEven.gaussianIntegral`: the partial Gaussian integral as a linear map
   between the even Grassmann Banach algebras `WeightedEven` (weight `w_W` on every integration
   generator, `w` on the external ones), and `ExteriorAlgebra.WeightedEven.norm_gaussianIntegral_le`:
@@ -148,6 +151,18 @@ theorem gaussianPartialIntegral_mem_even (ν : κ → ℂˣ)
   have hcard : Even (Fintype.card (κ ×ₗ Fin 2)) := ⟨Fintype.card κ, by simp; ring⟩
   rw [gaussianPartialIntegral_apply]
   exact Subalgebra.smul_mem _ (berezinPartial_mem_even _ hcard (Subalgebra.mul_mem _ hmap hx)) _
+
+/-- **Naturality of the Gaussian partial integral in the external generators**: for a linear map
+`f` of the external generators, `f_* ∫ dμ_ν x = ∫ dμ_ν (id × f)_* x`. -/
+theorem map_gaussianPartialIntegral {N' : Type*} [AddCommGroup N'] [Module ℂ N'] (ν : κ → ℂˣ)
+    (f : N →ₗ[ℂ] N') (x : ExteriorAlgebra ℂ ((κ ×ₗ Fin 2 → ℂ) × N)) :
+    map f (gaussianPartialIntegral ν x) =
+      gaussianPartialIntegral ν (map ((LinearMap.id : (κ ×ₗ Fin 2 → ℂ) →ₗ[ℂ] _).prodMap f) x) := by
+  have hl : (LinearMap.id : (κ ×ₗ Fin 2 → ℂ) →ₗ[ℂ] _).prodMap f ∘ₗ
+      LinearMap.inl ℂ (κ ×ₗ Fin 2 → ℂ) N = LinearMap.inl ℂ (κ ×ₗ Fin 2 → ℂ) N' :=
+    LinearMap.ext fun _ ↦ by simp
+  rw [gaussianPartialIntegral_apply, gaussianPartialIntegral_apply, map_smul, map_berezinPartial,
+    map_mul, ← AlgHom.comp_apply (map _) (map _), map_comp_map, hl]
 
 end Gaussian
 

@@ -25,7 +25,10 @@ in several variables, `Complex.differentiableOn_tsum_of_summable_norm` in one).
   `SimpleGraph.KoteckyPreissCriterion.analyticOnNhd_localClusterSum`: several parameters;
 * `SimpleGraph.KoteckyPreissCriterion.differentiableOn_tsum_clusterTerm`,
   `SimpleGraph.KoteckyPreissCriterion.differentiableOn_localClusterSum`: one parameter, for
-  activities only differentiable on `U ⊆ ℂ`;
+  activities only differentiable on `U ⊆ ℂ` (the local terms for activities in a complex Banach
+  algebra);
+* `SimpleGraph.differentiableOn_localClusterSum_of_summable`: one parameter, activities in a
+  complex Banach algebra, under any majorant whose absolute local terms are summable;
 * `SimpleGraph.norm_clusterTerm_le_clusterWeight`: the uniform domination of each order.
 
 This is Bałaban's analyticity of the effective activities on a complex parameter space
@@ -81,15 +84,30 @@ theorem differentiableOn_clusterTerm {U : Set ℂ} {w : α → ℂ → ℂ} {Λ 
 variable {B : Type*} [DecidableEq B] (supp : α → Finset B)
 
 omit [DecidableEq α] in
-theorem differentiableOn_localClusterTerm {U : Set ℂ} {w : α → ℂ → ℂ} {Λ : Finset α}
+theorem differentiableOn_localClusterTerm {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸]
+    {U : Set ℂ} {w : α → ℂ → 𝔸} {Λ : Finset α}
     (hdiff : ∀ x ∈ Λ, DifferentiableOn ℂ (w x) U) (Y : Finset B) (n : ℕ) :
     DifferentiableOn ℂ (fun u => G.localClusterTerm supp (fun x => w x u) Λ Y n) U := by
   unfold localClusterTerm
-  refine DifferentiableOn.const_mul ?_ _
+  refine DifferentiableOn.const_smul (c := ((n.factorial : ℂ)⁻¹)) ?_
   refine DifferentiableOn.fun_sum (fun X hX => ?_)
-  refine DifferentiableOn.const_mul ?_ _
-  exact DifferentiableOn.fun_finsetProd
-    (fun i _ => hdiff _ (Fintype.mem_piFinset.mp (Finset.mem_filter.mp hX).1 i))
+  exact (differentiableOn_const _).mul (DifferentiableOn.fun_finsetProd
+    (fun i _ => hdiff _ (Fintype.mem_piFinset.mp (Finset.mem_filter.mp hX).1 i)))
+
+omit [DecidableEq α] in
+/-- **Holomorphy of the local terms under a summable majorant**: if the activities of the
+polymers of `Λ` are holomorphic on an open `U ⊆ ℂ` with values in a complex Banach algebra and
+bounded there by `κ`, and the absolute local terms of `κ` are summable, then
+`u ↦ G.localClusterSum supp (w · u) Λ Y` is holomorphic on `U`. -/
+theorem differentiableOn_localClusterSum_of_summable {𝔸 : Type*} [NormedCommRing 𝔸]
+    [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CompleteSpace 𝔸] {U : Set ℂ} (hU : IsOpen U)
+    {w : α → ℂ → 𝔸} {Λ : Finset α} (hdiff : ∀ x ∈ Λ, DifferentiableOn ℂ (w x) U) {κ : α → ℝ}
+    (hw : ∀ x ∈ Λ, ∀ u ∈ U, ‖w x u‖ ≤ κ x) (Y : Finset B)
+    (hs : Summable (G.localClusterTermAbs supp κ Λ Y)) :
+    DifferentiableOn ℂ (fun u => G.localClusterSum supp (fun x => w x u) Λ Y) U :=
+  Complex.differentiableOn_tsum_of_summable_norm hs
+    (differentiableOn_localClusterTerm supp hdiff Y) hU
+    fun n u hu => G.norm_localClusterTerm_le_abs supp (fun x hx => hw x hx u hu) Y n
 
 namespace KoteckyPreissCriterion
 
@@ -110,8 +128,9 @@ theorem differentiableOn_tsum_clusterTerm (h : G.KoteckyPreissCriterion κ a) {U
     (fun n u hu => G.norm_clusterTerm_le_clusterWeight (fun x => hw x u hu) Λ n)
 
 /-- **Holomorphy of the local terms** in a complex parameter. -/
-theorem differentiableOn_localClusterSum (h : G.KoteckyPreissCriterion κ a) {U : Set ℂ}
-    (hU : IsOpen U) {w : α → ℂ → ℂ} {Λ : Finset α}
+theorem differentiableOn_localClusterSum {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℂ 𝔸]
+    [NormOneClass 𝔸] [CompleteSpace 𝔸] (h : G.KoteckyPreissCriterion κ a) {U : Set ℂ}
+    (hU : IsOpen U) {w : α → ℂ → 𝔸} {Λ : Finset α}
     (hdiff : ∀ x ∈ Λ, DifferentiableOn ℂ (w x) U) (hw : ∀ x, ∀ u ∈ U, ‖w x u‖ ≤ κ x)
     (Y : Finset B) :
     DifferentiableOn ℂ (fun u => G.localClusterSum supp (fun x => w x u) Λ Y) U := by

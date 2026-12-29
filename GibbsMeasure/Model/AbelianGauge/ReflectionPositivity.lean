@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.AbelianGauge.Crossing
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.CutBlocks
 public import GibbsMeasure.Model.AbelianGauge.Reflection
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Prod
 public import GibbsMeasure.Mathlib.MeasureTheory.ReflectionPositivity.Gram
@@ -382,10 +383,10 @@ theorem field_assemble_boundary (pA : M.Bd k → ℝ) (xA : M.Up k → ℝ)
   simp only [fieldUp, Pi.add_apply, M.coboundary_assemble_boundary pA xA 0 0 σ, h1,
     Prod.fst_zero, Prod.snd_zero]
 
-/-- The incidence matrix of the cut `(n + 1)`-cells on the cut `n`-cells. -/
+/-- The incidence matrix of the cut `(n + 1)`-cells on the cut `n`-cells
+(`CubicalCochain.cellIncidence`). -/
 noncomputable def cutIncidence (n : ℕ) : Matrix (M.Ct (n + 1)) (M.Ct n) ℤ :=
-  Matrix.of fun σ b ↦ coboundary e n (Pi.single (b : CubicalCell X ι n) 1 :
-    CubicalCell X ι n → ℤ) σ
+  cellIncidence e (Subtype.val : M.Ct (n + 1) → CubicalCell X ι (n + 1)) Subtype.val
 
 theorem field_assemble_cut (pA : M.Bd k → ℝ) (xA yA : M.Up k → ℝ) (ξA : M.Ct k → ℝ)
     (pz : M.Bd (k + 1) → ℤ) (xz yz : M.Up (k + 1) → ℤ) (ξz : M.Ct (k + 1) → ℤ)
@@ -396,7 +397,7 @@ theorem field_assemble_cut (pA : M.Bd k → ℝ) (xA yA : M.Up k → ℝ) (ξA :
         ((cutIncidence M k).map (Int.cast : ℤ → ℝ) *ᵥ ξA) σ + r * ξz σ := by
   simp only [Pi.add_apply, M.coboundary_assemble_cut pA xA yA ξA σ, M.assemble_cut,
     M.coboundary_assemble_cut_part, Matrix.mulVec, dotProduct, Matrix.map_apply, cutIncidence,
-    Matrix.of_apply]
+    cellIncidence, Matrix.of_apply]
 
 /-- The upper cubes of the closed upper half are closed. -/
 def ClosedUp (pz : M.Bd (k + 1) → ℤ) (xz : M.Up (k + 1) → ℤ) : Prop :=
@@ -426,7 +427,7 @@ theorem coboundary_assemble_eq_zero_iff (pz : M.Bd (k + 1) → ℤ) (xz yz : M.U
       (cutFlux M xz - cutFlux M yz + cutIncidence M (k + 1) *ᵥ ξz) Q := by
     simp only [M.coboundary_assemble_cut pz xz yz ξz Q, M.coboundary_assemble_cut_part,
       cutFlux, Pi.add_apply, Pi.sub_apply, Matrix.mulVec, dotProduct, cutIncidence,
-      Matrix.of_apply, Int.cast_id]
+      cellIncidence, Matrix.of_apply, Int.cast_id]
   constructor
   · intro h
     refine ⟨fun Q ↦ ?_, fun Q ↦ ?_, fun Q ↦ ?_, funext fun Q ↦ ?_⟩
@@ -565,17 +566,14 @@ noncomputable def weightUp (r : ℝ) (p : (M.Bd k → ℝ) × (M.Bd (k + 1) → 
     (x : (M.Up k → ℝ) × (M.Up (k + 1) → ℤ)) : ℝ :=
   exp (-(∑ σ : M.Up (k + 1), fieldUp M r p x σ ^ 2) / 2) * if ClosedUp M p.2 x.2 then 1 else 0
 
-open Classical in
 /-- **The weight of the cut cells**: the charge of the cut links, the closedness of the cut cubes
 and the Gaussian of the cut plaquettes, whose field strength is
-`h (x) - h (y) + D₁ a + r z` ([Q] (2.35)). -/
+`h (x) - h (y) + D₁ a + r z` ([Q] (2.35)); the weight `crossingIntegrand` of the cut cells at the
+differences of the data of the two halves. -/
 noncomputable def cutWeight (r : ℝ) (c : M.Ct k → ℤ) (x y : (M.Up k → ℝ) × (M.Up (k + 1) → ℤ))
     (ξ : (M.Ct k → ℝ) × (M.Ct (k + 1) → ℤ)) : ℂ :=
-  (Circle.exp (2 * π / r * ∑ b, c b * ξ.1 b) : ℂ) *
-    ((if cutFlux M x.2 - cutFlux M y.2 + cutIncidence M (k + 1) *ᵥ ξ.2 = 0 then
-      exp (-(∑ σ, (cutField M x.1 σ - cutField M y.1 σ +
-        ((cutIncidence M k).map (Int.cast : ℤ → ℝ) *ᵥ ξ.1) σ + r * ξ.2 σ) ^ 2) / 2) else 0 : ℝ) :
-      ℂ)
+  crossingIntegrand r (cutIncidence M k) (cutIncidence M (k + 1)) c
+    (cutField M x.1 - cutField M y.1) (cutFlux M x.2 - cutFlux M y.2) ξ
 
 /-- **The reflected integrand** of the photon measure with a charge on the cut links:
 `conj (G (θ c)) G (c) ∏_b u_b ^ c_b exp (-‖F‖² / 2)`, `G = Φ ∘ upperData`. -/
@@ -618,7 +616,8 @@ theorem indicator_rpIntegrand_splitRep_symm
       upperData_mk_assemble M pA xA yA ξA pz xz yz ξz hz,
       cutCharge_mk_assemble M c pA xA yA ξA pz xz yz ξz hz, hF,
       sum_sq_field_assemble M pA xA yA ξA pz xz yz ξz]
-    simp only [weightBd, weightUp, cutWeight, hb, hx, hy, hc, ite_true, mul_one]
+    simp only [weightBd, weightUp, cutWeight, crossingIntegrand, Pi.add_apply, Pi.sub_apply, hb,
+      hx, hy, hc, ite_true, mul_one]
     rw [show (-(∑ σ : M.Bd (k + 1), fieldUp M r (pA, pz) 0 σ ^ 2 +
         ∑ σ : M.Up (k + 1), fieldUp M r (pA, pz) (xA, xz) σ ^ 2 +
         ∑ σ : M.Up (k + 1), fieldUp M r (pA, pz) (yA, yz) σ ^ 2 +
@@ -637,7 +636,7 @@ theorem indicator_rpIntegrand_splitRep_symm
         coboundary e (k + 1) p.2 = 0} from hz)]
     have h := (coboundary_assemble_eq_zero_iff M pz xz yz ξz).not.1 hz
     simp only [not_and_or] at h
-    rcases h with h | h | h | h <;> simp [weightBd, weightUp, cutWeight, h]
+    rcases h with h | h | h | h <;> simp [weightBd, weightUp, cutWeight, crossingIntegrand, h]
 
 /-! ### Integrating out the cut cells -/
 
@@ -659,26 +658,6 @@ theorem cutIncidence_mul_cutIncidence (n : ℕ) :
     (by simp)]
   rfl
 
-/-- The weight of the cut cells as a real function of the cut variables, at fixed halves. -/
-theorem norm_cutWeight (c : M.Ct k → ℤ) (x y : (M.Up k → ℝ) × (M.Up (k + 1) → ℤ))
-    (ξ : (M.Ct k → ℝ) × (M.Ct (k + 1) → ℤ)) :
-    cutWeight M r c x y ξ = (Circle.exp (2 * π / r * ∑ b, c b * ξ.1 b) : ℂ) *
-      ((ENNReal.toReal (if cutFlux M x.2 - cutFlux M y.2 + cutIncidence M (k + 1) *ᵥ ξ.2 = 0
-        then ∏ σ, ENNReal.ofReal (exp (-((cutField M x.1 - cutField M y.1 +
-          (cutIncidence M k).map (Int.cast : ℤ → ℝ) *ᵥ ξ.1) σ + r * ξ.2 σ) ^ 2 / 2))
-        else 0) : ℝ) : ℂ) := by
-  classical
-  rw [cutWeight]
-  congr 2
-  split_ifs
-  · rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (exp_pos _).le, ← Real.exp_sum,
-      ENNReal.toReal_ofReal (exp_pos _).le]
-    congr 1
-    rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    simp only [Pi.add_apply, Pi.sub_apply, neg_div]
-  · simp
-
 theorem boxPi_eq (L : Type*) [Fintype L] :
     boxPi r L = volume.restrict (univ.pi fun _ : L ↦ Ioc (-(r / 2)) (-(r / 2) + r)) := by
   rw [show -(r / 2) + r = r / 2 by ring, volume_pi, Measure.restrict_pi_pi]
@@ -695,62 +674,8 @@ theorem integral_cutWeight (hr : 0 < r) (c : M.Ct k → ℤ)
     ∫ ξ, cutWeight M r c x y ξ ∂(blockMeasure r (M.Ct k) (M.Ct (k + 1))) =
       chargedCrossing r (cutIncidence M k) (cutIncidence M (k + 1)) c
         (cutField M x.1 - cutField M y.1) (cutFlux M x.2 - cutFlux M y.2) := by
-  classical
-  set D₁ := cutIncidence M k
-  set D₂ := cutIncidence M (k + 1)
-  set t := cutField M x.1 - cutField M y.1
-  set κ := cutFlux M x.2 - cutFlux M y.2
-  set χ : (M.Ct k → ℝ) → ℂ := fun a ↦ (Circle.exp (2 * π / r * ∑ b, c b * a b) : ℂ)
-  set g : (M.Ct k → ℝ) × (M.Ct (k + 1) → ℤ) → ℝ≥0∞ := fun ξ ↦
-    if κ + D₂ *ᵥ ξ.2 = 0 then ∏ σ, ENNReal.ofReal (exp (-((t + D₁.map (Int.cast : ℤ → ℝ) *ᵥ ξ.1) σ +
-      r * ξ.2 σ) ^ 2 / 2)) else 0 with hg
-  have hcw (ξ : (M.Ct k → ℝ) × (M.Ct (k + 1) → ℤ)) :
-      cutWeight M r c x y ξ = χ ξ.1 * ((g ξ).toReal : ℂ) :=
-    norm_cutWeight M c x y ξ
-  have hgm : Measurable g := by
-    refine measurable_from_prod_countable_left fun z ↦ ?_
-    simp only [hg]
-    refine Measurable.ite (MeasurableSet.const _) (Finset.measurable_prod _ fun σ _ ↦ ?_)
-      measurable_const
-    have hc : Continuous fun a : M.Ct k → ℝ ↦ (t + D₁.map (Int.cast : ℤ → ℝ) *ᵥ a) σ :=
-      (continuous_apply σ).comp (continuous_const.add (continuous_const.matrix_mulVec
-        continuous_id))
-    exact ENNReal.measurable_ofReal.comp (measurable_exp.comp
-      (((hc.measurable.add measurable_const).pow_const 2).neg.div_const 2))
-  have hsum (a : M.Ct k → ℝ) : ∑' z, g (a, z) =
-      crossingWeight r D₂ (t + D₁.map (Int.cast : ℤ → ℝ) *ᵥ a) κ := rfl
-  have hfin : ∫⁻ ξ, g ξ ∂(blockMeasure r (M.Ct k) (M.Ct (k + 1))) ≠ ∞ := by
-    rw [blockMeasure, lintegral_prod _ hgm.aemeasurable]
-    simp_rw [lintegral_count, hsum]
-    refine ne_top_of_le_ne_top (b := ENNReal.ofReal (2 + √(2 * π) / r) ^
-      Fintype.card (M.Ct (k + 1)) * boxPi r (M.Ct k) univ)
-      (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-        (boxPi_univ_lt_top (r := r) (M.Ct k)).ne) ?_
-    calc ∫⁻ a, crossingWeight r D₂ (t + D₁.map (Int.cast : ℤ → ℝ) *ᵥ a) κ ∂boxPi r (M.Ct k)
-        ≤ ∫⁻ _, ENNReal.ofReal (2 + √(2 * π) / r) ^ Fintype.card (M.Ct (k + 1))
-            ∂boxPi r (M.Ct k) := lintegral_mono fun a ↦ crossingWeight_le hr _ _ _
-      _ = _ := by rw [lintegral_const]
-  have hint : Integrable (fun ξ ↦ cutWeight M r c x y ξ)
-      (blockMeasure r (M.Ct k) (M.Ct (k + 1))) := by
-    refine (integrable_toReal_of_lintegral_ne_top hgm.aemeasurable hfin).mono'
-      ?_ (ae_of_all _ fun ξ ↦ ?_)
-    · simp_rw [hcw]
-      exact ((Continuous.measurable (by fun_prop : Continuous χ)).comp measurable_fst).mul
-        (Complex.measurable_ofReal.comp hgm.ennreal_toReal) |>.aestronglyMeasurable
-    · rw [hcw, norm_mul, Circle.norm_coe, one_mul, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg ENNReal.toReal_nonneg]
-  rw [blockMeasure, integral_prod _ hint]
-  have hin (a : M.Ct k → ℝ) : ∫ z, cutWeight M r c x y (a, z) ∂Measure.count =
-      χ a * ((crossingWeight r D₂ (t + D₁.map (Int.cast : ℤ → ℝ) *ᵥ a) κ).toReal : ℂ) := by
-    simp_rw [hcw]
-    rw [integral_const_mul, integral_complex_ofReal,
-      integral_toReal (f := fun z ↦ g (a, z)) (hgm.comp measurable_prodMk_left).aemeasurable
-        (ae_of_all _ fun z ↦ ?_), lintegral_count, hsum]
-    refine lt_of_le_of_lt (ENNReal.le_tsum (f := fun z ↦ g (a, z)) z) ?_
-    rw [hsum]
-    exact crossingWeight_lt_top hr _ _ _
-  simp_rw [hin]
-  rw [chargedCrossing, boxPi_eq]
+  rw [blockMeasure, boxPi_eq]
+  exact integral_crossingIntegrand hr _ (cutIncidence_mul_cutIncidence M k) c _ _
 
 /-! ### Measurability -/
 
@@ -850,7 +775,7 @@ omit [DecidableEq X] in
 theorem measurable_coboundary_apply {n : ℕ} (σ : CubicalCell X ι (n + 1)) :
     Measurable fun A : CubicalCell X ι n → ℝ ↦ coboundary e n A σ :=
   (measurable_pi_apply σ).comp
-    (coboundary (R := ℝ) e n).continuous_of_finiteDimensional.measurable
+    (coboundaryₗ ℝ (R := ℝ) e n).continuous_of_finiteDimensional.measurable
 
 theorem measurable_fieldUp_apply (σ : CubicalCell X ι (k + 1)) :
     Measurable fun q : ((M.Bd k → ℝ) × (M.Bd (k + 1) → ℤ)) ×

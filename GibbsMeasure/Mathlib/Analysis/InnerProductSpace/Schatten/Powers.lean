@@ -19,9 +19,10 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 * `sⱼ((R† R)^N) = sⱼ(R)^{2N}` for compact `R` on Hilbert spaces
   (`ContinuousLinearMap.approximationNumber_adjoint_comp_self_pow`), through finite-rank
   compressions.
-* **`tr ((R† R)^N) = ‖R‖_{2N}^{2N}`** for compact `R` on a complex Hilbert space, `N ≥ 1`, in
-  every Hilbert basis (`ContinuousLinearMap.tsum_enorm_inner_adjoint_mul_pow_apply_eq`). So the
-  trace Hölder inequality with equal even exponents of
+* **`tr ((R† R)^N) = ‖R‖_{2N}^{2N}`** for compact `R` between complex Hilbert spaces, `N ≥ 1`,
+  in every Hilbert basis of its domain
+  (`ContinuousLinearMap.tsum_enorm_inner_adjoint_comp_pow_apply_eq`). So the trace Hölder
+  inequality with equal even exponents of
   `Specification/ReflectionPositivity/TraceHolder.lean`,
   `|tr (Y₀ ⋯ Y_{2N-1})|^{2N} ≤ ∏ⱼ tr ((Yⱼ† Yⱼ)^N)`, is the case `pⱼ = 2N` of
   `ContinuousLinearMap.enorm_tsum_inner_prod_ofFn_le`
@@ -200,14 +201,15 @@ namespace ContinuousLinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
 
-/-- **`tr ((R† R)^N) = ‖R‖_{2N}^{2N}`** for compact `R` and `N ≥ 1`, in every Hilbert basis. -/
-theorem tsum_enorm_inner_adjoint_mul_pow_apply_eq {ι : Type*} (b : HilbertBasis ι ℂ E)
-    {R : E →L[ℂ] E} (hR : Tendsto R.approximationNumber atTop (𝓝 0)) {N : ℕ} (hN : N ≠ 0) :
-    ∑' i, ‖⟪b i, ((R† * R) ^ N) (b i)⟫_ℂ‖ₑ = R.eSchattenNorm (2 * N) ^ ((2 * N : ℕ) : ℝ) := by
-  have hpos : 0 ≤ (R† * R) ^ N := by
-    have h0 : 0 ≤ R† * R := by
-      rw [← star_eq_adjoint]
-      exact star_mul_self_nonneg R
+/-- **`tr ((R† R)^N) = ‖R‖_{2N}^{2N}`** for compact rectangular `R` and `N ≥ 1`,
+in every Hilbert basis of its domain. -/
+theorem tsum_enorm_inner_adjoint_comp_pow_apply_eq {ι : Type*} (b : HilbertBasis ι ℂ E)
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+    {R : E →L[ℂ] F} (hR : Tendsto R.approximationNumber atTop (𝓝 0)) {N : ℕ} (hN : N ≠ 0) :
+    ∑' i, ‖⟪b i, ((R† ∘L R) ^ N) (b i)⟫_ℂ‖ₑ = R.eSchattenNorm (2 * N) ^ ((2 * N : ℕ) : ℝ) := by
+  have hpos : 0 ≤ (R† ∘L R) ^ N := by
+    have h0 : 0 ≤ R† ∘L R :=
+      nonneg_iff_isPositive.mpr (isPositive_adjoint_comp_self R)
     exact CStarAlgebra.pow_nonneg _ N h0
   have h2N : (0 : ℝ) < ((2 * N : ℕ) : ℝ) := by
     have : 0 < 2 * N := by omega
@@ -218,10 +220,15 @@ theorem tsum_enorm_inner_adjoint_mul_pow_apply_eq {ι : Type*} (b : HilbertBasis
   simp only [eSchattenNorm, inv_one, ENNReal.rpow_one]
   refine tsum_congr fun j ↦ ?_
   have := approximationNumber_adjoint_comp_self_pow hR hN j
-  rw [← mul_def] at this
   rw [this, ENNReal.ofReal_pow (approximationNumber_nonneg _ j), ← ENNReal.rpow_natCast]
   push_cast
   ring_nf
+
+/-- Square-operator form of `tsum_enorm_inner_adjoint_comp_pow_apply_eq`. -/
+theorem tsum_enorm_inner_adjoint_mul_pow_apply_eq {ι : Type*} (b : HilbertBasis ι ℂ E)
+    {R : E →L[ℂ] E} (hR : Tendsto R.approximationNumber atTop (𝓝 0)) {N : ℕ} (hN : N ≠ 0) :
+    ∑' i, ‖⟪b i, ((R† * R) ^ N) (b i)⟫_ℂ‖ₑ = R.eSchattenNorm (2 * N) ^ ((2 * N : ℕ) : ℝ) :=
+  tsum_enorm_inner_adjoint_comp_pow_apply_eq b hR hN
 
 /-- **The trace Hölder inequality with equal even exponents**, from the Schatten Hölder
 inequality: for compact `Yⱼ`, `|tr (Y₀ ⋯ Y_{2N-1})|^{2N} ≤ ∏ⱼ tr ((Yⱼ† Yⱼ)^N)`, the inequality
@@ -235,7 +242,7 @@ theorem enorm_tsum_inner_prod_ofFn_pow_le {ι : Type*} (b : HilbertBasis ι ℂ 
   have h2N : (0 : ℝ) < ((2 * N : ℕ) : ℝ) := by
     have : 0 < 2 * N := by omega
     exact_mod_cast this
-  simp only [tsum_enorm_inner_adjoint_mul_pow_apply_eq b (hY _) hN]
+  simp only [mul_def, tsum_enorm_inner_adjoint_comp_pow_apply_eq b (hY _) hN]
   have hhold := enorm_tsum_inner_prod_ofFn_le b (k := k) (fun j ↦ Y (Fin.cast hk.symm j))
     (p := fun _ ↦ ((2 * N : ℕ) : ℝ)) (fun _ ↦ h2N) (by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← hk]

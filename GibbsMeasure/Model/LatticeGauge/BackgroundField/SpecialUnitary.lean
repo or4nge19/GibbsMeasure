@@ -21,8 +21,11 @@ axial gauge of an ordering `o` of all the directions.
 `tracelessProj_of_mem`); the traceless axial fields `E` (`tracelessAxialFields`, the axial fields
 with traceless values) and the traceless coarse fields `F`. The `SU(n)` problem on `E → F`: the
 objective is the holomorphic Wilson action of `Tr` on `E` (`tracelessAxialWilson`, the
-restriction of `axialWilson`), the constraint the traceless projection of `-i log M(exp (i Z))`
-(`tracelessAxialConstraint`).
+restriction of `axialWilson`), the constraint the traceless projection of `G Z` for a coarse
+constraint `G` (`tracelessAxialConstraint G`; here `G = coarseLogC`, `-i log M(exp (i Z))`; the
+constraint (0.12) in `BackgroundField/BarycentricConstraint.lean`). The constrained critical
+points continue analytically from the flat field for every `G` vanishing and analytic at `0` with
+linearisation `linearAverageC` (`exists_tracelessAxial_constrainedCritical`).
 
 **Near the flat field the constraint maps traceless fields to traceless fields**
 (`eventually_coarseLogC_mem_tracelessFields`), so there the projected constraint is
@@ -369,7 +372,8 @@ section Problem
 open scoped ComplexOrder
 
 variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] {L N : ℕ}
-  [NeZero L] [NeZero N] (o : List ι)
+  [NeZero L] [NeZero N] (o : List ι) {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
 
 variable (n L N) in
 /-- **The traceless axial fields**: the axial fields (`axialFields`) with traceless values, the
@@ -414,33 +418,39 @@ noncomputable def tracelessAxialWilson : tracelessAxialFields n L N o → ℂ :=
   axialWilson (Matrix n n ℂ) L N o (traceCLM n) ∘ tracelessAxialIncl n L N o
 
 variable (n L N) in
-/-- **The `SU(n)` constraint**: the traceless projection of `-i log M(exp (i Z))`
-(`axialConstraint`), which near the flat field is `-i log M(exp (i Z))` itself
-(`eventually_coarseLogC_mem_tracelessFields`). -/
-noncomputable def tracelessAxialConstraint (Z : tracelessAxialFields n L N o) :
+/-- **The `SU(n)` constraint** of a coarse constraint `G`: the traceless projection of `G Z`
+(`axialConstraint`), which near the flat field is `G Z` itself when `G` maps traceless fields to
+traceless fields near `0` (`eventually_coarseLogC_mem_tracelessFields`; at (0.12)
+`eventually_barycentricCoarseLogC_mem_tracelessFields`). -/
+noncomputable def tracelessAxialConstraint (G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+    LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)
+    (Z : tracelessAxialFields n L N o) :
     tracelessFields n (LatticeLink (ι → ZMod N) ι) :=
-  tracelessProj n _ (axialConstraint (Matrix n n ℂ) L N o (tracelessAxialIncl n L N o Z))
+  tracelessProj n _
+    (axialConstraint (Matrix n n ℂ) L N o G (tracelessAxialIncl n L N o Z))
 
-omit [NeZero L] [NeZero N] in
+omit [Fintype ι] [NeZero L] [NeZero N] in
 theorem tracelessAxialConstraint_apply (Z : tracelessAxialFields n L N o) :
-    tracelessAxialConstraint n L N o Z =
-      tracelessProj n _ (coarseLogC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)) :=
+    tracelessAxialConstraint n L N o G Z =
+      tracelessProj n _ (G (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)) :=
   rfl
 
 theorem analyticAt_tracelessAxialWilson (Z₀ : tracelessAxialFields n L N o) :
     AnalyticAt ℂ (tracelessAxialWilson n L N o) Z₀ :=
   (analyticAt_axialWilson o _ _).comp ((tracelessAxialIncl n L N o).analyticAt Z₀)
 
-theorem analyticAt_tracelessAxialConstraint_zero :
-    AnalyticAt ℂ (tracelessAxialConstraint n L N o) 0 := by
-  have h := analyticAt_axialConstraint_zero (A := Matrix n n ℂ) (L := L) (N := N) o
+theorem analyticAt_tracelessAxialConstraint_zero (hGa : AnalyticAt ℂ G 0) :
+    AnalyticAt ℂ (tracelessAxialConstraint n L N o G) 0 := by
+  have h := analyticAt_axialConstraint_zero (A := Matrix n n ℂ) (L := L) (N := N) o hGa
   rw [← map_zero (tracelessAxialIncl n L N o)] at h
   exact ((tracelessProj n _).analyticAt _).comp (h.comp ((tracelessAxialIncl n L N o).analyticAt 0))
 
-omit [NeZero L] [NeZero N] in
+omit [Fintype ι] [NeZero L] [NeZero N] in
 @[simp]
-theorem tracelessAxialConstraint_zero : tracelessAxialConstraint n L N o 0 = 0 := by
-  simp [tracelessAxialConstraint]
+theorem tracelessAxialConstraint_zero (G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+    LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) :
+    tracelessAxialConstraint n L N o G 0 = tracelessProj n _ (G 0) :=
+  rfl
 
 theorem fderiv_tracelessAxialWilson_zero : fderiv ℂ (tracelessAxialWilson n L N o) 0 = 0 := by
   rw [tracelessAxialWilson, fderiv_comp 0 (analyticAt_axialWilson o _ _).differentiableAt
@@ -449,18 +459,20 @@ theorem fderiv_tracelessAxialWilson_zero : fderiv ℂ (tracelessAxialWilson n L 
 
 /-- **The linearised `SU(n)` constraint** is the traceless projection of the linearised block
 average `Q`. -/
-theorem fderiv_tracelessAxialConstraint_zero_apply (Z : tracelessAxialFields n L N o) :
-    fderiv ℂ (tracelessAxialConstraint n L N o) 0 Z =
+theorem fderiv_tracelessAxialConstraint_zero_apply (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (Z : tracelessAxialFields n L N o) :
+    fderiv ℂ (tracelessAxialConstraint n L N o G) 0 Z =
       tracelessProj n _
         (linearAverageC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)) := by
-  have h₁ : HasFDerivAt (axialConstraint (Matrix n n ℂ) L N o)
-      (fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o) 0) (tracelessAxialIncl n L N o 0) := by
+  have h₁ : HasFDerivAt (axialConstraint (Matrix n n ℂ) L N o G)
+      (fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o G) 0) (tracelessAxialIncl n L N o 0) := by
     rw [map_zero]
-    exact (analyticAt_axialConstraint_zero o).differentiableAt.hasFDerivAt
-  have h₂ : HasFDerivAt (tracelessAxialConstraint n L N o) _ 0 :=
+    exact (analyticAt_axialConstraint_zero o hGa).differentiableAt.hasFDerivAt
+  have h₂ : HasFDerivAt (tracelessAxialConstraint n L N o G) _ 0 :=
     (tracelessProj n _).hasFDerivAt.comp 0 (h₁.comp 0 (tracelessAxialIncl n L N o).hasFDerivAt)
   rw [h₂.fderiv]
-  simp only [ContinuousLinearMap.comp_apply, fderiv_axialConstraint_zero_apply]
+  simp only [ContinuousLinearMap.comp_apply, fderiv_axialConstraint_zero_apply _ hGa hGd]
   rfl
 
 /-- **The Hessian of the `SU(n)` objective at the flat field** is the restriction of that of the
@@ -480,13 +492,14 @@ theorem fderiv_fderiv_tracelessAxialWilson_zero_apply_apply (Z W : tracelessAxia
 of the linearised constraint with `f″(0) Z W = 0` for every `W` in the kernel, `W = Z⋆` (traceless:
 `tr Z⋆ = conj (tr Z)`) gives `∑_p tr (curl Z (p) curl Z (p)⋆) = 0`, hence `curl Z = 0`, and
 `Q Z = 0` (`Q Z` is traceless), hence `Z = 0` (`eq_zero_of_curlC_eq_zero`). -/
-theorem tracelessAxial_nondegenerate (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+theorem tracelessAxial_nondegenerate (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
     (Z : tracelessAxialFields n L N o)
-    (hZ : fderiv ℂ (tracelessAxialConstraint n L N o) 0 Z = 0)
-    (hZW : ∀ W, fderiv ℂ (tracelessAxialConstraint n L N o) 0 W = 0 →
+    (hZ : fderiv ℂ (tracelessAxialConstraint n L N o G) 0 Z = 0)
+    (hZW : ∀ W, fderiv ℂ (tracelessAxialConstraint n L N o G) 0 W = 0 →
       fderiv ℂ (fderiv ℂ (tracelessAxialWilson n L N o)) 0 Z W = 0) : Z = 0 := by
   have hQ : linearAverageC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = 0 := by
-    rw [fderiv_tracelessAxialConstraint_zero_apply,
+    rw [fderiv_tracelessAxialConstraint_zero_apply o hGa hGd,
       tracelessProj_of_mem (linearAverageC_mem_tracelessFields (coe_mem_tracelessFields o Z))]
       at hZ
     exact congrArg Subtype.val hZ
@@ -494,8 +507,8 @@ theorem tracelessAxial_nondegenerate (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
     ⟨fieldStar (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
       (mem_tracelessAxialFields o).2 ⟨star_mem_axialFields o (coe_mem_axialFields o Z),
         fieldStar_mem_tracelessFields (coe_mem_tracelessFields o Z)⟩⟩ with hW
-  have hWQ : fderiv ℂ (tracelessAxialConstraint n L N o) 0 W = 0 := by
-    rw [fderiv_tracelessAxialConstraint_zero_apply]
+  have hWQ : fderiv ℂ (tracelessAxialConstraint n L N o G) 0 W = 0 := by
+    rw [fderiv_tracelessAxialConstraint_zero_apply o hGa hGd]
     change tracelessProj n _ (linearAverageC L N
       (fun l ↦ star ((Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) l))) = 0
     rw [linearAverageC_star, hQ]
@@ -513,36 +526,41 @@ theorem tracelessAxial_nondegenerate (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
 
 /-- **The linearised `SU(n)` constraint is onto**: the face field of a traceless coarse field is a
 traceless axial field with block average `B` (`faceFieldC`, `linearAverageC_faceFieldC`). -/
-theorem surjective_fderiv_tracelessAxialConstraint_zero :
-    Function.Surjective (fderiv ℂ (tracelessAxialConstraint n L N o) 0) := fun B ↦ by
+theorem surjective_fderiv_tracelessAxialConstraint_zero (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    Function.Surjective (fderiv ℂ (tracelessAxialConstraint n L N o G) 0) := fun B ↦ by
   refine ⟨⟨faceFieldC L N B, (mem_tracelessAxialFields o).2
     ⟨faceFieldC_mem_axialFields (A := Matrix n n ℂ) (L := L) (N := N) o (B : _),
       faceFieldC_mem_tracelessFields B.2⟩⟩, ?_⟩
-  rw [fderiv_tracelessAxialConstraint_zero_apply]
+  rw [fderiv_tracelessAxialConstraint_zero_apply o hGa hGd]
   simp [linearAverageC_faceFieldC]
 
 /-- **The constrained critical points of the `SU(n)` problem continue analytically from the flat
-field** (`AnalyticAt.exists_constrainedCritical` for the traceless axial fields and the traceless
-coarse fields). -/
-theorem exists_tracelessAxial_constrainedCritical (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
+field** for every coarse constraint `G` vanishing and analytic at `0` with linearisation
+`linearAverageC` (`AnalyticAt.exists_constrainedCritical` for the traceless axial fields and the
+traceless coarse fields). -/
+theorem exists_tracelessAxial_constrainedCritical (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
     ∃ ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
         tracelessAxialFields n L N o ×
           StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)),
       ψ 0 = (0, 0) ∧ AnalyticAt ℂ ψ 0 ∧
-      (∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o (ψ b).1 = b ∧
+      (∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o G (ψ b).1 = b ∧
         fderiv ℂ (tracelessAxialWilson n L N o) (ψ b).1 =
-          (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) (ψ b).1) ∧
+          (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) (ψ b).1) ∧
       ∀ᶠ p in 𝓝 ((0, (0, 0)) : tracelessFields n (LatticeLink (ι → ZMod N) ι) ×
           (tracelessAxialFields n L N o ×
             StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)))),
-        (tracelessAxialConstraint n L N o p.2.1 = p.1 ∧
+        (tracelessAxialConstraint n L N o G p.2.1 = p.1 ∧
           fderiv ℂ (tracelessAxialWilson n L N o) p.2.1 =
-            p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) p.2.1) ↔ ψ p.1 = p.2 := by
+            p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) p.2.1) ↔ ψ p.1 = p.2 := by
   have h := AnalyticAt.exists_constrainedCritical
     (analyticAt_tracelessAxialWilson (n := n) (L := L) (N := N) o 0)
-    (analyticAt_tracelessAxialConstraint_zero o) (fderiv_tracelessAxialWilson_zero o)
-    (surjective_fderiv_tracelessAxialConstraint_zero o) (tracelessAxial_nondegenerate o ho ho')
-  rw [tracelessAxialConstraint_zero] at h
+    (analyticAt_tracelessAxialConstraint_zero o hG.2.1) (fderiv_tracelessAxialWilson_zero o)
+    (surjective_fderiv_tracelessAxialConstraint_zero o hG.2.1 hG.2.2)
+    (tracelessAxial_nondegenerate o ho ho' hG.2.1 hG.2.2)
+  rw [tracelessAxialConstraint_zero, hG.1, map_zero] at h
   exact h
 
 end Problem
@@ -585,36 +603,48 @@ theorem tracelessAxialWilson_tracelessAxialStar (Z : tracelessAxialFields n L N 
   wilsonActionC_star _ (traceCLM n)
     (map_star_of_forall_mul_star_nonneg (traceCLM n) traceCLM_mul_star_nonneg) _
 
+omit [Fintype ι] [NeZero L] [NeZero N] in
 /-- **The `SU(n)` constraint of the adjoint** near the flat field is the adjoint of the
-constraint: the traceless projection commutes with the adjoint (`tracelessProj_fieldStar`). -/
-theorem eventually_tracelessAxialConstraint_tracelessAxialStar :
+constraint, for a constraint `G` that commutes with the adjoint near `0`: the traceless
+projection commutes with the adjoint (`tracelessProj_fieldStar`). -/
+theorem eventually_tracelessAxialConstraint_tracelessAxialStar
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+        LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c)) :
     ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o),
-      tracelessAxialConstraint n L N o (tracelessAxialStar n L N o Z) =
-        tracelessStar n _ (tracelessAxialConstraint n L N o Z) := by
+      tracelessAxialConstraint n L N o G (tracelessAxialStar n L N o Z) =
+        tracelessStar n _ (tracelessAxialConstraint n L N o G Z) := by
   have h := (tracelessAxialFields n L N o).subtypeL.continuous.tendsto 0
   rw [map_zero] at h
-  filter_upwards [h.eventually eventually_coarseLogC_star] with Z hZ
+  filter_upwards [h.eventually hGs] with Z hZ
   rw [tracelessAxialConstraint_apply, tracelessAxialConstraint_apply, ← tracelessProj_fieldStar]
   exact congrArg (tracelessProj n _) hZ
 
 /-- **The `SU(n)` background field of real data is Hermitian.** Let `ψ = (Z, λ)`, continuous at
 `0` with `ψ 0 = (0, 0)`, parametrise the constrained critical points of the `SU(n)` problem near
-`(0, 0, 0)` (`exists_tracelessAxial_constrainedCritical`). Then for Hermitian traceless coarse
-data `b` near `0` the background field `Z b` is Hermitian and the multiplier is real
+`(0, 0, 0)` (`exists_tracelessAxial_constrainedCritical`) of a constraint `G` analytic at `0`
+that commutes with the adjoint near `0`. Then for Hermitian traceless coarse data `b` near `0`
+the background field `Z b` is Hermitian and the multiplier is real
 (`tracelessConjDual (λ b) = λ b`). -/
 theorem eventually_tracelessAxialStar_backgroundField
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+        LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hGa : AnalyticAt ℂ G 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c))
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
     (h0 : ψ 0 = (0, 0)) (hc : ContinuousAt ψ 0)
-    (heq : ∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o (ψ b).1 = b ∧
+    (heq : ∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o G (ψ b).1 = b ∧
       fderiv ℂ (tracelessAxialWilson n L N o) (ψ b).1 =
-        (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) (ψ b).1)
+        (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) (ψ b).1)
     (huniq : ∀ᶠ p in 𝓝 ((0, (0, 0)) : tracelessFields n (LatticeLink (ι → ZMod N) ι) ×
         (tracelessAxialFields n L N o ×
           StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)))),
-      (tracelessAxialConstraint n L N o p.2.1 = p.1 ∧
+      (tracelessAxialConstraint n L N o G p.2.1 = p.1 ∧
         fderiv ℂ (tracelessAxialWilson n L N o) p.2.1 =
-          p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) p.2.1) ↔ ψ p.1 = p.2) :
+          p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) p.2.1) ↔ ψ p.1 = p.2) :
     ∀ᶠ b in 𝓝 0, tracelessStar n _ b = b →
       tracelessAxialStar n L N o (ψ b).1 = (ψ b).1 ∧ tracelessConjDual n _ (ψ b).2 = (ψ b).2 := by
   set σ := tracelessAxialStar n L N o
@@ -634,14 +664,14 @@ theorem eventually_tracelessAxialStar_backgroundField
     rw [tracelessConjDual_zero] at h₄
     exact tendsto_id.prodMk_nhds (h₃.prodMk_nhds h₄)
   have hg : ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o), ∀ᶠ W in 𝓝 Z,
-      tracelessAxialConstraint n L N o (σ W) =
-        tracelessStar n _ (tracelessAxialConstraint n L N o W) :=
-    (eventually_tracelessAxialConstraint_tracelessAxialStar o).eventually_nhds
+      tracelessAxialConstraint n L N o G (σ W) =
+        tracelessStar n _ (tracelessAxialConstraint n L N o G W) :=
+    (eventually_tracelessAxialConstraint_tracelessAxialStar o hGs).eventually_nhds
   have hga : ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o),
-      AnalyticAt ℂ (tracelessAxialConstraint n L N o) Z :=
-    (analyticAt_tracelessAxialConstraint_zero o).eventually_analyticAt
+      AnalyticAt ℂ (tracelessAxialConstraint n L N o G) Z :=
+    (analyticAt_tracelessAxialConstraint_zero o hGa).eventually_analyticAt
   have hga' : ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o),
-      AnalyticAt ℂ (tracelessAxialConstraint n L N o) (σ Z) := by
+      AnalyticAt ℂ (tracelessAxialConstraint n L N o G) (σ Z) := by
     have h := σ.continuous.tendsto 0
     rw [map_zero] at h
     exact h.eventually hga
@@ -655,7 +685,7 @@ theorem eventually_tracelessAxialStar_backgroundField
     refine hu.1 ⟨?_, ?_⟩
     · rw [hgZ.self_of_nhds, hb.1, hbs]
     · change fderiv ℂ (tracelessAxialWilson n L N o) (σ Z) =
-        tracelessConjDual n _ m ∘L fderiv ℂ (tracelessAxialConstraint n L N o) (σ Z)
+        tracelessConjDual n _ m ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) (σ Z)
       ext1 Y'
       obtain ⟨Y, rfl⟩ : ∃ Y, σ Y = Y' := ⟨σ Y', tracelessAxialStar_tracelessAxialStar o Y'⟩
       have hf : fderiv ℂ (tracelessAxialWilson n L N o) (σ Z) (σ Y) =
@@ -667,8 +697,8 @@ theorem eventually_tracelessAxialStar_backgroundField
             simp only [ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply]
             exact tracelessAxialWilson_tracelessAxialStar o W) Y
         simpa using h
-      have hgd : fderiv ℂ (tracelessAxialConstraint n L N o) (σ Z) (σ Y) =
-          tracelessStar n _ (fderiv ℂ (tracelessAxialConstraint n L N o) Z Y) :=
+      have hgd : fderiv ℂ (tracelessAxialConstraint n L N o G) (σ Z) (σ Y) =
+          tracelessStar n _ (fderiv ℂ (tracelessAxialConstraint n L N o G) Z Y) :=
         fderiv_apply_map_of_eventually_eq_real σ (tracelessStar n _) hgA.differentiableAt
           hgA'.differentiableAt (hgZ.mono fun W hW ↦ by exact hW) Y
       rw [ContinuousLinearMap.comp_apply, hf, hgd, tracelessConjDual_apply,
@@ -787,15 +817,16 @@ theorem exists_backgroundField_specialUnitary (ho : o.Nodup) (ho' : ∀ μ, μ �
         tracelessAxialFields n L N o ×
           StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)),
       ψ 0 = (0, 0) ∧ AnalyticAt ℂ ψ 0 ∧
-      (∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o (ψ b).1 = b ∧
+      (∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o (coarseLogC L N) (ψ b).1 = b ∧
         fderiv ℂ (tracelessAxialWilson n L N o) (ψ b).1 =
-          (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) (ψ b).1) ∧
+          (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o (coarseLogC L N)) (ψ b).1) ∧
       (∀ᶠ p in 𝓝 ((0, (0, 0)) : tracelessFields n (LatticeLink (ι → ZMod N) ι) ×
           (tracelessAxialFields n L N o ×
             StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)))),
-        (tracelessAxialConstraint n L N o p.2.1 = p.1 ∧
+        (tracelessAxialConstraint n L N o (coarseLogC L N) p.2.1 = p.1 ∧
           fderiv ℂ (tracelessAxialWilson n L N o) p.2.1 =
-            p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) p.2.1) ↔ ψ p.1 = p.2) ∧
+            p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o (coarseLogC L N)) p.2.1) ↔
+          ψ p.1 = p.2) ∧
       (∀ᶠ (b : tracelessFields n (LatticeLink (ι → ZMod N) ι)) in 𝓝 0, coarseLogC L N
         ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = b) ∧
       (fun b ↦ (ψ b).1) =O[𝓝 0] (fun b ↦ b) ∧
@@ -809,6 +840,7 @@ theorem exists_backgroundField_specialUnitary (ho : o.Nodup) (ho' : ∀ μ, μ �
               specialUnitaryField _ hb b.2 := by
   obtain ⟨ψ, h0, ha, heq, huniq⟩ :=
     exists_tracelessAxial_constrainedCritical (n := n) (L := L) (N := N) o ho ho'
+      ⟨coarseLogC_zero, analyticAt_coarseLogC_zero, hasDerivAt_coarseLogC_smul_zero⟩
   have hZ0 : Tendsto (fun b ↦ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ))
       (𝓝 0) (𝓝 0) := by
     have hcont : Continuous fun p : tracelessAxialFields n L N o ×
@@ -828,7 +860,9 @@ theorem exists_backgroundField_specialUnitary (ho : o.Nodup) (ho' : ∀ μ, μ �
   · have h := ha.differentiableAt.fst.hasFDerivAt.isBigO_sub
     rw [h0] at h
     exact (h.congr_left fun b ↦ sub_eq_self.2 rfl).congr_right fun b ↦ sub_zero b
-  · filter_upwards [eventually_tracelessAxialStar_backgroundField o h0 ha.continuousAt heq huniq,
+  · filter_upwards [eventually_tracelessAxialStar_backgroundField (n := n) (L := L) (N := N) o
+        (G := coarseLogC L N) analyticAt_coarseLogC_zero eventually_coarseLogC_star h0
+        ha.continuousAt heq huniq,
       hlog, hZ0.eventually eventually_torusBlockAverageMap_unitaryField,
       hZ0.eventually eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField]
       with b hherm hb hM hSU hbs

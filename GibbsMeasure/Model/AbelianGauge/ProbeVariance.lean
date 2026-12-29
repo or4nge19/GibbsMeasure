@@ -360,7 +360,7 @@ theorem cubeAverage_eq_zero_of_far {g : ProbeSpace → ℝ} {z : ProbeSpace} {r 
 def cellCenter (η : ℝ) (o : ProbeSpace) (x : ProbeLattice) : ProbeSpace := fun i ↦ η * (x i + o i)
 
 /-- The half-open mesh cell `∏ᵢ [η(xᵢ + oᵢ) - η/2, η(xᵢ + oᵢ) + η/2)`. -/
-def meshCell (η : ℝ) (o : ProbeSpace) (x : ProbeLattice) : Set ProbeSpace :=
+noncomputable def meshCell (η : ℝ) (o : ProbeSpace) (x : ProbeLattice) : Set ProbeSpace :=
   Set.univ.pi fun i ↦ Ico (cellCenter η o x i - η / 2) (cellCenter η o x i + η / 2)
 
 /-- The index of the mesh cell containing `y`. -/

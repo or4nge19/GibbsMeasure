@@ -129,6 +129,173 @@ theorem sqrt_sum_norm_cellKernelMatrix_mulVec_sq (v : (ι → ZMod n) × κ → 
   rw [EuclideanSpace.norm_eq]
   exact congrArg Real.sqrt (sum_congr rfl fun i _ ↦ by rw [cellKernelMatrix_mulVec])
 
+/-- The adjoint of a cell kernel reads only the corner of the output site's cell. -/
+theorem euclideanField_conjTranspose_cellKernelMatrix_mulVec
+    (v : (ι → ZMod n) × κ → ℂ) (x : ι → ZMod n) :
+    euclideanField ((cellKernelMatrix L k Ω M)ᴴ *ᵥ v) x =
+      star (M (layerCorner L k Ω x) x) (euclideanField v (layerCorner L k Ω x)) := by
+  ext i
+  change ((cellKernelMatrix L k Ω M)ᴴ *ᵥ v) (x, i) =
+    (star (M (layerCorner L k Ω x) x) (euclideanField v (layerCorner L k Ω x))) i
+  have hcoord : (star (M (layerCorner L k Ω x) x)
+      (euclideanField v (layerCorner L k Ω x))) i =
+      inner ℂ (EuclideanSpace.single i (1 : ℂ))
+        (star (M (layerCorner L k Ω x) x) (euclideanField v (layerCorner L k Ω x))) := by
+    simp only [EuclideanSpace.inner_single_left, map_one, one_mul]
+  rw [hcoord, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
+    PiLp.inner_apply]
+  simp only [RCLike.inner_apply]
+  simp only [mulVec, dotProduct, conjTranspose_apply, cellKernelMatrix, of_apply]
+  rw [Fintype.sum_prod_type, sum_eq_single (layerCorner L k Ω x)]
+  · simp [euclideanField, mul_comm]
+  · intro y _ hy
+    simp [Ne.symm hy]
+  · simp
+
+/-- A contracting cell kernel sends the cell's Euclidean norm to its volume square root
+times that norm. The estimate has no colour-dimension factor. -/
+theorem norm_euclideanField_cellKernelMatrix_mulVec_le
+    (hM : ∀ c x, ‖M c x‖ ≤ 1) (v : (ι → ZMod n) × κ → ℂ) (c : ι → ZMod n) :
+    ‖euclideanField (cellKernelMatrix L k Ω M *ᵥ v) c‖ ≤
+      Real.sqrt ((univ.filter (fun x ↦ layerCorner L k Ω x = c)).card : ℝ) *
+        Real.sqrt (∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c),
+          ‖euclideanField v x‖ ^ 2) := by
+  have heq : euclideanField (cellKernelMatrix L k Ω M *ᵥ v) c =
+      ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), M c x (euclideanField v x) := by
+    ext i
+    exact cellKernelMatrix_mulVec v c i
+  rw [heq]
+  calc
+    _ ≤ ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖M c x (euclideanField v x)‖ :=
+      norm_sum_le _ _
+    _ ≤ ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ := by
+      apply sum_le_sum
+      intro x _
+      exact (ContinuousLinearMap.le_opNorm _ _).trans
+        ((mul_le_mul_of_nonneg_right (hM c x) (norm_nonneg _)).trans_eq (one_mul _))
+    _ ≤ _ := by
+      simpa using Real.sum_mul_le_sqrt_mul_sqrt
+        (univ.filter (fun x ↦ layerCorner L k Ω x = c)) (fun _ ↦ (1 : ℝ))
+        (fun x ↦ ‖euclideanField v x‖)
+
+/-- The actual weighted mass `Qᴴ W Q` is bounded by the source-cell Euclidean norm.
+The volume square root cancels half the inverse volume in the multiscale cell weight. -/
+theorem norm_euclideanField_cellKernelMatrix_mass_mulVec_le
+    (hM : ∀ c x, ‖M c x‖ ≤ 1) (W : (ι → ZMod n) → ℝ)
+    (v : (ι → ZMod n) × κ → ℂ) (x : ι → ZMod n) :
+    let c := layerCorner L k Ω x
+    ‖euclideanField (((cellKernelMatrix L k Ω M)ᴴ *
+        diagonal (fun b ↦ (W b.1 : ℂ)) * cellKernelMatrix L k Ω M) *ᵥ v) x‖ ≤
+      |W c| * Real.sqrt ((univ.filter (fun y ↦ layerCorner L k Ω y = c)).card : ℝ) *
+        Real.sqrt (∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = c),
+          ‖euclideanField v y‖ ^ 2) := by
+  dsimp only
+  rw [← mulVec_mulVec, ← mulVec_mulVec,
+    euclideanField_conjTranspose_cellKernelMatrix_mulVec]
+  have heq : euclideanField
+      (diagonal (fun b : (ι → ZMod n) × κ ↦ (W b.1 : ℂ)) *ᵥ
+        (cellKernelMatrix L k Ω M *ᵥ v)) (layerCorner L k Ω x) =
+      W (layerCorner L k Ω x) •
+        euclideanField (cellKernelMatrix L k Ω M *ᵥ v) (layerCorner L k Ω x) := by
+    ext i
+    change (diagonal (fun b : (ι → ZMod n) × κ ↦ (W b.1 : ℂ)) *ᵥ
+      (cellKernelMatrix L k Ω M *ᵥ v)) (layerCorner L k Ω x, i) = _
+    simp only [mulVec_diagonal]
+    rfl
+  rw [heq]
+  calc
+    _ ≤ ‖star (M (layerCorner L k Ω x) x)‖ *
+        ‖W (layerCorner L k Ω x) •
+          euclideanField (cellKernelMatrix L k Ω M *ᵥ v) (layerCorner L k Ω x)‖ :=
+      ContinuousLinearMap.le_opNorm _ _
+    _ ≤ 1 * ‖W (layerCorner L k Ω x) •
+          euclideanField (cellKernelMatrix L k Ω M *ᵥ v) (layerCorner L k Ω x)‖ := by
+      gcongr
+      rw [ContinuousLinearMap.star_eq_adjoint, LinearIsometryEquiv.norm_map]
+      exact hM (layerCorner L k Ω x) x
+    _ = |W (layerCorner L k Ω x)| *
+        ‖euclideanField (cellKernelMatrix L k Ω M *ᵥ v) (layerCorner L k Ω x)‖ := by
+      rw [one_mul, norm_smul, Real.norm_eq_abs]
+    _ ≤ _ := by
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left
+        (norm_euclideanField_cellKernelMatrix_mulVec_le hM v (layerCorner L k Ω x)) (abs_nonneg _)
+
+/-- The difference of the actual cell masses reads the entire output cell. Both adjoint
+coefficients vary; contraction gives `2 δ`, with no factor from the colour dimension. -/
+theorem norm_euclideanField_cellKernelMatrix_mass_sub_le
+    {P : (ι → ZMod n) → (ι → ZMod n) →
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ}
+    (hM : ∀ c y, ‖M c y‖ ≤ 1) (hP : ∀ c y, ‖P c y‖ ≤ 1)
+    (W : (ι → ZMod n) → ℝ) (v : (ι → ZMod n) × κ → ℂ) (x : ι → ZMod n)
+    {δ : ℝ} (hδ : 0 ≤ δ)
+    (hMP : ∀ y, layerCorner L k Ω y = layerCorner L k Ω x →
+      ‖M (layerCorner L k Ω x) y - P (layerCorner L k Ω x) y‖ ≤ δ) :
+    ‖euclideanField (((cellKernelMatrix L k Ω M)ᴴ *
+        diagonal (fun b ↦ (W b.1 : ℂ)) * cellKernelMatrix L k Ω M) *ᵥ v) x -
+      euclideanField (((cellKernelMatrix L k Ω P)ᴴ *
+        diagonal (fun b ↦ (W b.1 : ℂ)) * cellKernelMatrix L k Ω P) *ᵥ v) x‖ ≤
+      2 * δ * |W (layerCorner L k Ω x)| *
+        ∑ y ∈ univ.filter (fun y ↦ layerCorner L k Ω y = layerCorner L k Ω x),
+          ‖euclideanField v y‖ := by
+  let c := layerCorner L k Ω x
+  let C := univ.filter (fun y ↦ layerCorner L k Ω y = c)
+  have hmass (N : (ι → ZMod n) → (ι → ZMod n) →
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) :
+      euclideanField (((cellKernelMatrix L k Ω N)ᴴ *
+          diagonal (fun b ↦ (W b.1 : ℂ)) * cellKernelMatrix L k Ω N) *ᵥ v) x =
+        (W c : ℂ) • ∑ y ∈ C, (star (N c x) * N c y) (euclideanField v y) := by
+    rw [← mulVec_mulVec, ← mulVec_mulVec,
+      euclideanField_conjTranspose_cellKernelMatrix_mulVec]
+    have hd : euclideanField (diagonal (fun b : (ι → ZMod n) × κ ↦ (W b.1 : ℂ)) *ᵥ
+        (cellKernelMatrix L k Ω N *ᵥ v)) c =
+        (W c : ℂ) • euclideanField (cellKernelMatrix L k Ω N *ᵥ v) c := by
+      ext i
+      simp only [euclideanField, mulVec_diagonal, PiLp.smul_apply]
+      rfl
+    have hf : euclideanField (cellKernelMatrix L k Ω N *ᵥ v) c =
+        ∑ y ∈ C, N c y (euclideanField v y) := by
+      ext i
+      exact cellKernelMatrix_mulVec v c i
+    rw [hd, hf, map_smul, map_sum]
+    rfl
+  have hpair (y : ι → ZMod n) (hy : y ∈ C) :
+      ‖star (M c x) * M c y - star (P c x) * P c y‖ ≤ 2 * δ := by
+    have hδx : ‖M c x - P c x‖ ≤ δ := hMP x rfl
+    have hδy : ‖M c y - P c y‖ ≤ δ := hMP y (mem_filter.1 hy).2
+    have hsx : ‖star (M c x - P c x)‖ ≤ δ := by
+      rw [ContinuousLinearMap.star_eq_adjoint, LinearIsometryEquiv.norm_map]
+      exact hδx
+    have hsp : ‖star (P c x)‖ ≤ 1 := by
+      rw [ContinuousLinearMap.star_eq_adjoint, LinearIsometryEquiv.norm_map]
+      exact hP c x
+    have heq : star (M c x) * M c y - star (P c x) * P c y =
+        star (M c x - P c x) * M c y + star (P c x) * (M c y - P c y) := by
+      simp only [ContinuousLinearMap.star_eq_adjoint, map_sub, sub_mul, mul_sub]
+      abel
+    rw [heq]
+    calc
+      _ ≤ ‖star (M c x - P c x) * M c y‖ +
+          ‖star (P c x) * (M c y - P c y)‖ := norm_add_le _ _
+      _ ≤ δ * 1 + 1 * δ := by
+        apply add_le_add
+        · exact (norm_mul_le _ _).trans
+            (mul_le_mul hsx (hM c y)
+              (norm_nonneg _) hδ)
+        · exact (norm_mul_le _ _).trans
+            (mul_le_mul hsp hδy
+              (norm_nonneg _) zero_le_one)
+      _ = 2 * δ := by ring
+  rw [hmass M, hmass P, ← smul_sub, ← sum_sub_distrib, norm_smul, Complex.norm_real,
+    Real.norm_eq_abs]
+  calc
+    _ ≤ |W c| * ∑ y ∈ C, 2 * δ * ‖euclideanField v y‖ := by
+      refine mul_le_mul_of_nonneg_left
+        ((norm_sum_le _ _).trans (sum_le_sum fun y hy ↦ ?_)) (abs_nonneg _)
+      rw [← _root_.sub_apply]
+      exact (ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul_of_nonneg_right (hpair y hy) (norm_nonneg _))
+    _ = _ := by rw [← mul_sum]; ring
+
 end Kernel
 
 /-! ### Averaged transports -/

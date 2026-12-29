@@ -369,7 +369,7 @@ theorem sum_smul_gauge_eq_coboundary (s : ({0}ᶜ : Finset (∀ i, ZMod (n i))) 
         (vertexIndicator ℝ (x : ∀ i, ZMod (n i))) =
       coboundary (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 0
         (∑ x, (s x * r) • vertexIndicator ℝ (x : ∀ i, ZMod (n i))) := by
-  simp only [map_sum, map_smul, smul_smul]
+  simp only [map_sum, coboundary_smul, smul_smul]
 
 /-- The frame consists of closed cochains. -/
 theorem zeroFluxFrame_mem_cocycles (i : ({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι) :
@@ -438,7 +438,7 @@ theorem exists_sum_smul_zeroFluxFrame_eq (hr : r ≠ 0) {a : CubicalCell (∀ i,
   obtain ⟨χ, rfl⟩ := LinearMap.mem_range.1 ha₁
   refine ⟨Sum.elim (fun x ↦ (χ (vertexEquiv (x : ∀ i, ZMod (n i))) - χ (vertexEquiv 0)) / r)
     fun μ ↦ c (Set.powersetCard.ofSingleton μ) * (2 * π * n μ) / r, ?_⟩
-  rw [sum_smul_zeroFluxFrame, coboundary_zero_eq_sum_vertexIndicator _ χ]
+  rw [sum_smul_zeroFluxFrame, coboundaryₗ_apply, coboundary_zero_eq_sum_vertexIndicator _ χ]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun x _ ↦ ?_) ?_
   · rw [Sum.elim_inl, smul_smul, div_mul_cancel₀ _ hr]
   · ext b
@@ -481,7 +481,7 @@ variable {g : F →ₗ[ℝ] CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ}
 /-- The parametrization is injective: `V_g`, `V_h` and `V_t` are independent. -/
 theorem injective_zeroFluxMap (hr : r ≠ 0)
     (hg : LinearMap.range g =
-      LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1))
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1))
     (hginj : Function.Injective g) : Function.Injective (zeroFluxMap n r g) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   rintro ⟨s, y⟩ h
@@ -489,7 +489,7 @@ theorem injective_zeroFluxMap (hr : r ≠ 0)
   have hdisj := (isCompl_cocycles_range_codiff (K := ℝ)
     (e := fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) (k := 1)).disjoint
   rw [Submodule.disjoint_def] at hdisj
-  have hb : g y ∈ LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) :=
+  have hb : g y ∈ LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) :=
     hg ▸ LinearMap.mem_range_self g y
   have hb0 : g y = 0 := by
     refine hdisj _ ?_ hb
@@ -503,13 +503,13 @@ theorem injective_zeroFluxMap (hr : r ≠ 0)
 /-- The parametrization is surjective: `C¹ = ker d ⊕ range d*`. -/
 theorem surjective_zeroFluxMap (hr : r ≠ 0)
     (hg : LinearMap.range g =
-      LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1)) :
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1)) :
     Function.Surjective (zeroFluxMap n r g) := by
   intro A
   have htop := (isCompl_cocycles_range_codiff (K := ℝ)
     (e := fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) (k := 1)).sup_eq_top
   have hA : A ∈ cocycles ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1 ⊔
-      LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) := by
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) := by
     rw [htop]
     exact Submodule.mem_top
   obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hA
@@ -523,7 +523,7 @@ variable (n r) in
 onto the transverse cochains `V_t = range d*`: `C¹ = V_g ⊕ V_h ⊕ V_t`. -/
 noncomputable def zeroFluxCoord (hr : r ≠ 0) (g : F →ₗ[ℝ] CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ)
     (hg : LinearMap.range g =
-      LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1))
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1))
     (hginj : Function.Injective g) :
     ((({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι → ℝ) × F) ≃ₗ[ℝ]
       CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ :=
@@ -569,7 +569,7 @@ theorem exists_zeroFluxMap_eq_intCast (hr : r ≠ 0) {m : CubicalCell (∀ i, ZM
           (vertexIndicator ℝ (x : ∀ i, ZMod (n i))) =
       (fun b ↦ r * (m b : ℝ)) - twistConnection n r
         (fun μ ↦ 2 * π * ((periods 0 m (Set.powersetCard.ofSingleton μ) : ℤ) : ℝ)) := by
-    rw [← hχ, coboundary_zero_eq_sum_vertexIndicator _ χ]
+    rw [← hχ, coboundaryₗ_apply, coboundary_zero_eq_sum_vertexIndicator _ χ]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [smul_smul, div_mul_cancel₀ _ hr]
   rw [h, sub_add_cancel]
@@ -602,20 +602,20 @@ def gaugeCell : Set (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ) :=
 
 variable (n r) in
 /-- The harmonic cell `ℱ_h = {H_θ : θ ∈ [-π, π)^ι}`. -/
-def twistCell : Set (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ) :=
+noncomputable def twistCell : Set (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ) :=
   twistConnection n r '' univ.pi fun _ ↦ Ico (-π) π
 
 variable (n r) in
 /-- **The zero-flux domain** `𝒟₂ = ℱ_g + ℱ_h + V_t` of [RR1, §3.3], `V_t = range d*` the
 transverse cochains. -/
-def zeroFluxDomain : Set (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ) :=
+noncomputable def zeroFluxDomain : Set (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ) :=
   gaugeCell n r + twistCell n r +
-    (LinearMap.range (codiff (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) :
+    (LinearMap.range (codiffₗ ℝ (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) :
       Set (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ))
 
 variable (n) in
 /-- The coordinate box `[0, 1)^{x ≠ 0} × [-π, π)^ι` of the zero-flux domain. -/
-def zeroFluxBox : Set (({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι → ℝ) :=
+noncomputable def zeroFluxBox : Set (({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι → ℝ) :=
   univ.pi (Sum.elim (fun _ ↦ Ico 0 1) fun _ ↦ Ico (-π) π)
 
 section Domain
@@ -627,7 +627,7 @@ variable {F : Type*} [AddCommGroup F] [Module ℝ F]
 coordinate box. -/
 theorem zeroFluxMap_mem_zeroFluxDomain_iff (hr : r ≠ 0)
     (hg : LinearMap.range g =
-      LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1))
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1))
     (hginj : Function.Injective g) (p : (({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι → ℝ) × F) :
     zeroFluxMap n r g p ∈ zeroFluxDomain n r ↔ p.1 ∈ zeroFluxBox n := by
   constructor
@@ -658,9 +658,9 @@ theorem isAddFundamentalDomain_zeroFluxDomain (hr : 0 < r) :
       (closedShiftLattice (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r 1)
       (zeroFluxDomain n r) := by
   set g := (LinearMap.range
-    (codiff (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1)).subtype
+    (codiffₗ ℝ (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1)).subtype
   have hg : LinearMap.range g =
-      LinearMap.range (codiff (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) :=
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) :=
     Submodule.range_subtype _
   have hginj : Function.Injective g := Subtype.val_injective
   set L := zeroFluxCoord n r hr.ne' g hg hginj
@@ -720,7 +720,7 @@ theorem isAddFundamentalDomain_zeroFluxDomain (hr : 0 < r) :
         (s, y)) ∈ zeroFluxDomain n r := by
       rw [map_add, hl]
       have := hmem'
-      rwa [← hmem, map_add, show L (Sum.elim σ fun μ ↦
+      rwa [← hmem, map_add, coboundaryₗ_apply, show L (Sum.elim σ fun μ ↦
         2 * π * ((periods 0 (coboundary (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 0 l)
           (Set.powersetCard.ofSingleton μ) : ℤ) : ℝ), 0) = _ from hσ] at this
     rw [← hL, hmem] at hmem''
@@ -997,7 +997,7 @@ theorem range_ofLp_comp_eq_range_codiff
       ∑ c, u c * x.ofLp c = 0) :
     LinearMap.range ((WithLp.linearEquiv 2 ℝ (CubicalCell (∀ i, ZMod (n i)) ι 1 → ℝ)).toLinearMap
       ∘ₗ f.toLinearMap) =
-      LinearMap.range (codiff (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) := by
+      LinearMap.range (codiffₗ ℝ (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1) := by
   ext A
   rw [mem_range_codiff_iff (e := fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i)))]
   constructor
@@ -1218,8 +1218,8 @@ theorem integrable_exp_neg_sum_coboundary_sq_div_four [MeasurableSpace F] [Borel
     exact (Real.sqrt_pos.2 (div_pos (by positivity) (pow_pos hD _))).ne'
   have hs : (√2)⁻¹ ≠ 0 := inv_ne_zero (Real.sqrt_ne_zero'.2 two_pos)
   refine (hint2.comp_smul hs).congr (ae_of_all _ fun y ↦ ?_)
-  simp only [map_smul, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum,
-    inv_pow, Real.sq_sqrt zero_le_two]
+  simp only [map_smul, coboundary_smul, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, mul_pow,
+    ← Finset.mul_sum, inv_pow, Real.sq_sqrt zero_le_two]
   congr 1
   ring
 
@@ -1291,7 +1291,7 @@ theorem integral_zeroFlux_eq_harmonicAverage_of_norm_le (hι : Fintype.card ι =
     ((PiLp.continuous_ofLp 2 _).comp (f.continuous.comp continuous_snd)).measurable
   have hd : Measurable fun p : (({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι → ℝ) × F ↦
       coboundary (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1 (f p.2).ofLp :=
-    (coboundary (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1
+    (coboundaryₗ ℝ (R := ℝ) (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1
       ).continuous_of_finiteDimensional.measurable.comp hmf
   have hθ : Continuous fun p : (({0}ᶜ : Finset (∀ i, ZMod (n i))) ⊕ ι → ℝ) × F ↦
       fun μ ↦ p.1 (.inr μ) :=

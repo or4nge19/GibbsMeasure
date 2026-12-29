@@ -208,7 +208,8 @@ theorem exists_isFixedPt_treeRecursion₂_ne (hJ : J < 0) (hw : 1 < (d : ℝ) * 
     have hev : ∀ᶠ y in 𝓝[≠] u, 0 < slope F u y :=
       htend.eventually (eventually_gt_nhds (by linarith))
     have hev' : ∀ᶠ y in 𝓝[>] u, 0 < slope F u y :=
-      hev.filter_mono (nhdsWithin_mono u fun x hx ↦ hx.ne')
+      hev.filter_mono (nhdsWithin_mono u (show Set.Ioi u ⊆ {u}ᶜ from
+        fun x hx ↦ ne_of_gt hx))
     obtain ⟨v, hvslope, hvmem⟩ := (hev'.and self_mem_nhdsWithin).exists
     have hvu : (0 : ℝ) < v - u := sub_pos.2 hvmem
     refine ⟨v, hvmem, ?_⟩

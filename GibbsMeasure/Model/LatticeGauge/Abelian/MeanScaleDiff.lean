@@ -10,7 +10,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanScaleKernel
 /-!
 # Pointwise bounds of the fine difference of the block-mean Green function
 
-For odd `L ≥ 3` and `a > 0`, the fine difference of the Green function
+For every `L ≥ 2` and `a > 0`, the fine difference of the Green function
 `G_k = (∇ᵀ∇ + a L^{k(d-2)} Q′_kᵀ Q′_k)⁻¹` of blocks of side `L^k` satisfies, uniformly in the level
 and the torus (`exists_isScaleDiffBounded`),
 
@@ -66,9 +66,9 @@ variable {L N : ℕ} [NeZero L] [NeZero N] {ι : Type*} [Fintype ι] [LinearOrde
 variable (L ι) in
 /-- **The fine difference of the smooth part of one step**: there are `K` and `γ > 0` with
 `|(H_b C H_bᵀ)(x + e_α, x') - (H_b C H_bᵀ)(x, x')| ≤ K b / b^d e^{-γ d(x, x') / b}`, uniformly in
-the odd block side `b` and the torus. -/
+the block side `b` and the torus. -/
 theorem exists_abs_meanSmooth_sub_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
-    ∃ K γ : ℝ, 0 ≤ K ∧ 0 < γ ∧ ∀ (b N : ℕ) [NeZero b] [NeZero N], Odd b →
+    ∃ K γ : ℝ, 0 ≤ K ∧ 0 < γ ∧ ∀ (b N : ℕ) [NeZero b] [NeZero N],
       ∀ (x x' : ι → ZMod (L * b * N)) (α : ι),
         |((meanMinimizer b (L * N) ι a).submatrix (fineCast L b N) id *
             meanStepCovariance L b N ι a *
@@ -97,7 +97,7 @@ theorem exists_abs_meanSmooth_sub_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (ha 
     fun u v γ' hγ' ↦ exp_neg_mul_norm_le_exp_neg_mul_torusDist hγ₁0.le
       (by rw [hγ₁, div_mul_cancel₀ _ (by positivity)]; exact hγ') u v
   refine ⟨max CD 0 * KC * T₁ * max CH 0 * T₂ * Real.exp (m₂ * d), m₂, by positivity, hm₂,
-    fun b N _ _ hb x x' α ↦ ?_⟩
+    fun b N _ _ x x' α ↦ ?_⟩
   set e := fineCast (ι := ι) L b N
   set H := (meanMinimizer b (L * N) ι a).submatrix e id
   set r : ℝ := (b : ℝ) ^ 2 / (b : ℝ) ^ Fintype.card ι with hr
@@ -107,14 +107,14 @@ theorem exists_abs_meanSmooth_sub_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (ha 
   set A : Matrix (ι → ZMod (L * b * N)) (ι → ZMod (L * N)) ℝ :=
     of fun x y ↦ H (x + Pi.single α 1) y - H x y with hA
   have hHe : IsExpLocal p id H (max CH 0) γ₁ := fun i j ↦ by
-    have h1 := hH a ⟨le_rfl, le_rfl⟩ b (L * N) hb (e i) j
+    have h1 := hH a ⟨le_rfl, le_rfl⟩ b (L * N) (e i) j
     calc |H i j| ≤ CH * Real.exp (-(γH * ‖fun σ ↦ (torusBlockIndex b (L * N) (e i) σ -
           j σ).valMinAbs‖)) := h1
       _ ≤ max CH 0 * Real.exp (-(γ₁ * torusDist (p i) (id j))) :=
           mul_le_mul (le_max_left _ _) (hexp_le _ _ _ (min_le_left _ _)) (Real.exp_pos _).le
             (le_max_right _ _)
   have hAe : IsExpLocal p id A (max CD 0 / b) γ₁ := fun i j ↦ by
-    have h1 := hD a ⟨le_rfl, le_rfl⟩ b (L * N) hb (e i) j α
+    have h1 := hD a ⟨le_rfl, le_rfl⟩ b (L * N) (e i) j α
     have hAij : A i j = meanMinimizer b (L * N) ι a (e i + Pi.single α 1) j -
         meanMinimizer b (L * N) ι a (e i) j := by
       simp only [hA, H, of_apply, submatrix_apply, id, e, siteCast_add_single]
@@ -142,7 +142,7 @@ theorem exists_abs_meanSmooth_sub_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (ha 
       (H * meanStepCovariance L b N ι a * Hᵀ) x x' =
       (A * meanStepCovariance L b N ι a * Hᵀ) x x' := by
     simp only [Matrix.mul_assoc]
-    rw [mul_apply, mul_apply, mul_apply, ← sum_sub_distrib]
+    rw [Matrix.mul_apply, Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib]
     refine sum_congr rfl fun j _ ↦ ?_
     simp only [hA, of_apply]
     ring
@@ -191,13 +191,13 @@ def IsScaleDiffBounded (a K γ : ℝ) (L n k : ℕ) : Prop :=
 
 variable (ι) in
 /-- **The fine difference of the block-mean Green function is bounded pointwise by the
-multiscale bound of exponent `1`, uniformly in the level and the torus**: for odd `L ≥ 3` and
+multiscale bound of exponent `1`, uniformly in the level and the torus**: for every `L ≥ 2` and
 `a > 0` there are `K` and `γ > 0` with
 `|G_k(x + e_α, x') - G_k(x, x')| ≤ ∑_{j ≤ k} K (L^j)^{1-d} e^{-γ d(x, x') / L^j}`. -/
-theorem exists_isScaleDiffBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) (hLo : Odd L)
+theorem exists_isScaleDiffBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L)
     {a : ℝ} (ha : 0 < a) :
     ∃ K γ : ℝ, 0 ≤ K ∧ 0 < γ ∧ ∀ k, IsScaleDiffBounded ι a K γ L (L ^ k) k := by
-  obtain ⟨K₀, γ₀, hK₀, hγ₀, h0⟩ := exists_isScaleBounded ι hL hLo ha
+  obtain ⟨K₀, γ₀, hK₀, hγ₀, h0⟩ := exists_isScaleBounded ι hL ha
   obtain ⟨KT, γT, hKT, hγT, hT⟩ := exists_abs_meanSmooth_sub_le L ι hL ha
   have hL0 : (0 : ℝ) < L := Nat.cast_pos.2 (NeZero.pos L)
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.pos L
@@ -238,7 +238,6 @@ theorem exists_isScaleDiffBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤
   | succ k ih =>
     rw [pow_succ']
     intro _ N _ x x' α
-    have hb : Odd (L ^ k) := hLo.pow
     rw [inv_meanForm_mul_eq hL ha, Matrix.add_apply, Matrix.add_apply, submatrix_apply,
       submatrix_apply, siteCast_add_single]
     have hsplit : ∀ u v w z : ℝ, u + v - (w + z) = (u - w) + (v - z) := fun _ _ _ _ ↦ by ring
@@ -246,7 +245,7 @@ theorem exists_isScaleDiffBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤
     refine (abs_add_le _ _).trans ?_
     have h1 := ih (L * N) (fineCast L (L ^ k) N x) (fineCast L (L ^ k) N x') α
     rw [torusDist_siteCast] at h1
-    have h2 := hT (L ^ k) N hb x x' α
+    have h2 := hT (L ^ k) N x x' α
     rw [scaleSumBound, sum_range_succ, ← scaleSumBound]
     refine add_le_add h1 (h2.trans ?_)
     have hd := torusDist_nonneg' x x'
@@ -272,19 +271,19 @@ theorem exists_isScaleDiffBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤
       (by positivity)
 
 variable (ι) in
-/-- **The second bound of (3.42) at `U = 1` for one layer**: for odd `L ≥ 3` and `a > 0` there
+/-- **The second bound of (3.42) at `U = 1` for one layer**: for every `L ≥ 2` and `a > 0` there
 are `B` and `δ > 0` such that for every `f` supported on the block `z'` of side `L^k` with
 `|f| ≤ m`, `|(G_k f)(x + e_α) - (G_k f)(x)| ≤ B L^k e^{-δ d(⌊x⌋, z')} m`; in physical units,
 `|(∇ G' λ)(x)| ≤ B (L^k η) e^{-δ d(y, y')} |λ|`. -/
 theorem exists_abs_inv_meanForm_mulVec_sub_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N)) (α : ι)
       (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
       (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
       |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) (x + Pi.single α 1) -
           ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
         B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
-  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleDiffBounded ι hL hLo ha
+  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleDiffBounded ι hL ha
   refine ⟨K * (2 * (1 + γ / 2) / (γ / 2)) ^ Fintype.card ι *
     Real.exp (γ / 2 * Fintype.card ι) * 2, γ / 2, by positivity, half_pos hγ,
     fun k N _ x α z' f m hf hm ↦ ?_⟩
@@ -314,7 +313,7 @@ theorem inv_meanForm_mul_transpose_gradient_apply {n N : ℕ} [NeZero n] [NeZero
         (LinearMap.toMatrix' (gradient (X := ι → ZMod (n * N)) (ι := ι) (Pi.single · 1)))ᵀ) x l =
       (meanForm n N ι (meanWeight ι a n))⁻¹ (l.site + Pi.single l.dir 1) x -
         (meanForm n N ι (meanWeight ι a n))⁻¹ l.site x := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [transpose_apply, LinearMap.toMatrix'_apply, gradient_apply, LatticeLink.target,
     mul_sub, sum_sub_distrib]
   rw [inv_meanForm_apply_comm ha, inv_meanForm_apply_comm ha l.site]
@@ -325,7 +324,7 @@ variable (ι) in
 links of the block `z'` with `|λ| ≤ m`, `|(G_k ∇ᵀ λ)(x)| ≤ B L^k e^{-δ d(⌊x⌋, z')} m`; in physical
 units `|(G' ∇* λ)(x)| ≤ B (L^k η) e^{-δ d(y, y')} |λ|`. -/
 theorem exists_abs_inv_meanForm_mul_transpose_gradient_mulVec_le_of_block [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
       (z' : ι → ZMod N) (lam : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, lam l ≠ 0 → torusBlockIndex (L ^ k) N l.site = z') → (∀ l, |lam l| ≤ m) →
@@ -333,7 +332,7 @@ theorem exists_abs_inv_meanForm_mul_transpose_gradient_mulVec_le_of_block [Nonem
           (LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
             (Pi.single · 1)))ᵀ) *ᵥ lam) x| ≤
         B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
-  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleDiffBounded ι hL hLo ha
+  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleDiffBounded ι hL ha
   set B₀ : ℝ := K * (2 * (1 + γ / 2) / (γ / 2)) ^ Fintype.card ι *
     Real.exp (γ / 2 * Fintype.card ι) * 2
   refine ⟨Fintype.card ι * B₀, γ / 2, by positivity, half_pos hγ,
@@ -369,7 +368,7 @@ variable (ι) in
 with `|f| ≤ m`, `|(∇ᵀ∇ G_k f)(x)| ≤ B e^{-δ d(⌊x⌋, z')} m`; in physical units
 `|(Δ G' λ)(x)| ≤ B e^{-δ d(y, y')} |λ|`. From `∇ᵀ∇ G_k = 1 - w Q′ᵀ Q′ G_k`. -/
 theorem exists_abs_gradientGram_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
       (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
       (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
@@ -378,7 +377,7 @@ theorem exists_abs_gradientGram_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L
             (ι := ι) (Pi.single · 1))) *ᵥ
           ((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f)) x| ≤
         B * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) * m := by
-  obtain ⟨B₀, δ, hB₀, hδ, h0⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B₀, δ, hB₀, hδ, h0⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL ha
   refine ⟨1 + a * B₀, δ, by positivity, hδ, fun k N _ x z' f m hf hm ↦ ?_⟩
   set w := meanWeight ι a (L ^ k)
   set G := (meanForm (L ^ k) N ι w)⁻¹

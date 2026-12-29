@@ -38,7 +38,7 @@ variable {m R : Type*} [Fintype m] [LinearOrder m]
 theorem diag_mul_of_isUpperTriangular [NonUnitalNonAssocSemiring R] {A B : Matrix m m R}
     (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) : (A * B).diag = A.diag * B.diag := by
   ext i
-  simp only [diag_apply, mul_apply, Pi.mul_apply]
+  simp only [diag_apply, Matrix.mul_apply, Pi.mul_apply]
   refine Finset.sum_eq_single i (fun j _ hji => ?_) (by simp)
   rcases lt_or_gt_of_ne hji with h | h
   · rw [hA h, zero_mul]

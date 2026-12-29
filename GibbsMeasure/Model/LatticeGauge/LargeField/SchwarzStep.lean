@@ -6,25 +6,29 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.LargeField.SchwarzCompletion
+public import GibbsMeasure.Model.LatticeGauge.LargeField.DomainStepStatement
 
 /-!
 # Real values of the small-field step on domains
 
 `LargeField.SmallFieldStepOnDomains` states that the small-field action on domains is the real
-part of `domainAction D + boundaryAction B` up to a constant. Real values are not a further
-clause: replacing `D` and `B` by their Schwarz completions (`EffectiveActionData.schwarzCompletion`,
-RS12 (5.1)) keeps the data in the same classes with the same constants, on the `Θ`-cores of the
-domains (`schwarzCompletion_mem_inductiveClass`, `schwarzCompletion_mem_boundaryClass`), and the
-completed action on domains is the real part of the old one
-(`domainAction_add_boundaryAction_schwarzCompletion`, RS12 (5.6)). Hence
-`SmallFieldStepOnDomains.exists_im_eq_zero`: the statement with real values, for the completed
-data on the `Θ`-cores `ClassDomains.schwarzCore 𝒰`, whenever the levels have cubes
-(`cubeCount ≠ 0`).
+part of `domainAction (D.mergeRemainder Rm) + boundaryAction B` plus the printed constant. Real
+values are not a further clause: replacing `D`, `B` and the `𝐑`-made terms `Rm` by their Schwarz
+completions (`EffectiveActionData.schwarzCompletion`, RS12 (5.1)) keeps the data in the same
+classes with the same constants, on the `Θ`-cores of the domains
+(`schwarzCompletion_mem_inductiveClass`, `schwarzCompletion_mem_boundaryClass`,
+`schwarzCompletion_mem_remainderClass`), the completion of the merged family is the merged family
+of the completions (`schwarzCompletion_mergeRemainder`), and the completed action on domains is
+the real part of the old one (`domainAction_add_boundaryAction_schwarzCompletion`, RS12
+(5.6)). Hence `SmallFieldStepOnDomains.exists_im_eq_zero`: the statement up to a constant with
+real values, for the completed data on the `Θ`-cores `ClassDomains.schwarzCore` of Bałaban's
+spaces, whenever the levels have cubes (`cubeCount ≠ 0`).
 
-The `SU(n)` hypotheses of the completion: `𝔰𝔩(n, ℂ)` is star-closed
-(`star_mem_tracelessSubmodule`), `SL(n, ℂ)` is stable under `u ↦ (u^⋆)⁻¹`
-(`unitsConjHom_mem_specialLinearUnits`), and the traceless part preserves self-adjoint matrices
-(`Matrix.isSelfAdjoint_tracelessPartCLM`).
+The classes are those of `G = SU(n)`; their completion needs `𝔤^c` star-closed and `G^c` stable
+under `u ↦ (u^⋆)⁻¹`, which hold for every closed subgroup of the unitary group
+(`Unitary.star_mem_complexLieAlgebra`, `unitsConjHom_mem_complexification`; for `SU(n)`:
+`star_mem_tracelessSubmodule`, `unitsConjHom_mem_specialLinearUnits`), and the traceless part
+preserves self-adjoint matrices (`Matrix.isSelfAdjoint_tracelessPartCLM`).
 -/
 
 @[expose] public section
@@ -52,68 +56,92 @@ namespace LargeField
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι]
 
 /-- **The `Θ`-cores of class domains** (RS12 `notes_schwarz.md` (5.2)), level by level. -/
-def ClassDomains.schwarzCore {L : ℕ} (𝒰 : ClassDomains ι n L) : ClassDomains ι n L :=
+noncomputable def ClassDomains.schwarzCore {L : ℕ} (𝒰 : ClassDomains ι n L) : ClassDomains ι n L :=
   fun N K M a b ↦ EffectiveActionData.schwarzCoreDomains (𝒰 N K M a b)
 
 /-- **Real values from the Schwarz completion** (RS12 (5.5)–(5.6)): under
-`SmallFieldStepOnDomains 𝒰`, with the same constants, for every tower whose levels have cubes,
-the Schwarz completions of the data and of the boundary data are in the classes on the `Θ`-cores
-`ClassDomains.schwarzCore 𝒰` and represent the small-field action on domains with vanishing
-imaginary part. -/
-theorem SmallFieldStepOnDomains.exists_im_eq_zero {L : ℕ} [NeZero L] {𝒰 : ClassDomains ι n L}
-    (h : SmallFieldStepOnDomains ι n L 𝒰) :
-    ∃ (κ₀ : ℝ) (Mκ : ℝ → ℕ) (ε₀ ε₁ α₀ α₁ ϱ : ℕ → ℝ) (γ E₀ B₀ : ℝ → ℕ → ℝ) (r ε : ℝ) (w : ℕ),
-      0 < κ₀ ∧ 0 < r ∧ 0 < ε ∧
-      (∀ M, 0 < ε₀ M ∧ 0 < ε₁ M ∧ 0 < α₀ M ∧ 0 < α₁ M ∧ 0 ≤ ϱ M) ∧ (∀ κ M, 0 < γ κ M) ∧
-      ∀ κ ≥ κ₀, ∀ M ≥ Mκ κ, ∀ (N : ℕ) [NeZero N] (K : ℕ) (g : ℕ → ℝ),
-        (∀ k ≤ K, 0 < g k ∧ g k ≤ γ κ M) →
+`SmallFieldStepOnDomains`, in its form up to a constant (`SmallFieldStepOnDomains.exists_const`),
+with the same constants, for every tower whose levels have cubes, the Schwarz completions of the
+data, of the boundary data and of the `𝐑`-made terms are in the classes on the `Θ`-cores
+`ClassDomains.schwarzCore` of Bałaban's spaces (for the `𝐑`-made terms, the cores of the spaces
+at the running radii, `runningBalabanDomains`) and represent the small-field action on domains
+with vanishing imaginary part, in the same order of choice (`p₀`, `q`, `κ_R`, then every odd
+`L ≥ L₀`). -/
+theorem SmallFieldStepOnDomains.exists_im_eq_zero [Nonempty n]
+    (h : SmallFieldStepOnDomains ι n) :
+    ∃ (p₀ q : ℕ) (κR : ℝ) (L₀ : ℕ), 0 < p₀ ∧ 1 < q ∧ 0 < κR ∧ ∀ L ≥ L₀, Odd L → ∀ [NeZero L],
+    ∃ r ε : ℝ, 0 < r ∧ 0 < ε ∧ (∃ ω, IsBarycentricThreshold ι n L r ε ω) ∧
+    ∀ ω, IsBarycentricThreshold ι n L r ε ω →
+    ∃ (ϱ : ℕ → ℝ) (w M₁ : ℕ) (R₁ κ₀ : ℝ) (Mκ : ℝ → ℕ),
+      (∀ M, 0 ≤ ϱ M) ∧ 0 < M₁ ∧ (L : ℝ) ≤ R₁ ∧ 0 < κ₀ ∧
+      ∀ κ ≥ κ₀, ∀ M ≥ Mκ κ, ∃ (cS : ℕ) (cG A₀ C₀ C₁ ε₀ ε₁ α₀ α₁ E₀ B₀ γ : ℝ), 0 < cS ∧
+        0 < cG ∧ 0 < A₀ ∧ 0 < C₀ ∧ 0 < C₁ ∧ 0 < ε₀ ∧ 0 < ε₁ ∧ 0 < α₀ ∧ 0 < α₁ ∧ 0 < γ ∧
+      ∀ (N : ℕ) [NeZero N] (K : ℕ) (g : ℕ → ℝ), (∀ k ≤ K, 0 < g k ∧ g k ≤ γ) →
         (∀ j, 1 ≤ j → j ≤ K → cubeCount (towerSize L N K) M L j ≠ 0) →
-        ∃ D ∈ inductiveClass (specialLinearUnits n) (tracelessSubmodule n)
-            (Matrix.tracelessPartCLM n) (ClassDomains.schwarzCore 𝒰 N K M (α₀ M) (α₁ M)) κ
-            (E₀ κ M) (γ κ M) K,
+        ∃ D ∈ inductiveClass (specialUnitarySubgroup n) (isClosed_specialUnitarySubgroup n)
+            (Matrix.tracelessPartCLM n)
+              (ClassDomains.schwarzCore (balabanDomains ι n L ε₀ R₁ M₁ cS cG) N K M α₀ α₁)
+              κ E₀ γ K,
           (∀ k ≤ K, D.coupling k = g k) ∧
           (∀ k < K, (g k ^ 2)⁻¹ = (g (k + 1) ^ 2)⁻¹ + D.beta (k + 1) (g k)) ∧
           ∀ Ω : ℕ → Finset (ι → ZMod (towerSize L N K)), IsDomainSequence L N K M (ϱ M) Ω →
-          ∀ crit : (m : ℕ) → MixedField ι n L N K (truncatedDomains Ω (K - m)) →
-              LevelField ι n L N (m + 1),
-            (∀ m < K, IsDomainStepCritical r ε (ε₀ M) Ω m (crit m)) →
-          ∃ B ∈ boundaryClass (specialLinearUnits n) (tracelessSubmodule n)
-              (ClassDomains.schwarzCore 𝒰 N K M (α₀ M) (α₁ M)) κ (B₀ κ M) (γ κ M) K,
+          ∃ B ∈ boundaryClass (specialUnitarySubgroup n) (isClosed_specialUnitarySubgroup n)
+              (ClassDomains.schwarzCore (balabanDomains ι n L ε₀ R₁ M₁ cS cG) N K M α₀ α₁)
+                κ B₀ γ K,
             (∀ k ≤ K, B.coupling k = g k) ∧
+            ∃ Rm ∈ remainderClass (specialUnitarySubgroup n) (isClosed_specialUnitarySubgroup n)
+              (EffectiveActionData.schwarzCoreDomains
+                (runningBalabanDomains ι n L ε₀ R₁ M₁ cS cG C₀ C₁ q g N K M)) κR κ γ K w Ω D,
             ∀ k ≤ K, ∃ c : ℝ, ∀ᵐ Φ ∂(mixedHaar ι n L N K (truncatedDomains Ω k)),
               ∀ U : LevelField ι n L N K, IsMinimalConfiguration levelWilsonAction
-                  (mixedData (truncatedDomains Ω k))
-                  (domainSmallFieldSet (ε₀ M) (truncatedDomains Ω k) k) Φ U →
-                domainSmallFieldAction r ε (ε₀ M) (ε₁ M) g Ω crit k Φ =
-                  (((domainAction (Matrix.tracelessPartCLM n) (normalizedWilsonEnergy n) D w Ω k
-                      (toUnitaryLevelField U) +
+                  (fun U i b ↦ mixedData (truncatedDomains Ω k) U i b
+                    fun j ↦ torusSpecialUnitaryExtendedBlockAverageMap r ε ω L (towerSize L N j))
+                  (((domainRegularSet (Pi.single · 1)
+                      (current (Pi.single · 1) (Matrix.tracelessPartCLM n) 1) L (fun _ ↦ ε₀)
+                      (fun _ ↦ ε₀) (truncatedDomains Ω k) k Set.univ).preimage toUnitaryLevelField))
+                      Φ U →
+                U ∈ ((domainRegularSet (Pi.single · 1)
+                    (current (Pi.single · 1) (Matrix.tracelessPartCLM n) 1) L (fun j ↦
+                    smallFieldThreshold A₀ p₀ (g j)) (fun _ ↦ ε₀) (truncatedDomains Ω k) k
+                    Set.univ).preimage toUnitaryLevelField)
+                    →
+                domainSmallFieldAction ε₀ (smallFieldThreshold A₀ p₀) ε₁ g Ω k Φ
+                  (fun j ↦ torusSpecialUnitaryExtendedBlockAverageMap r ε ω L (towerSize L N j)) =
+                  (((domainAction (Matrix.tracelessPartCLM n) (normalizedWilsonEnergy n)
+                      (D.mergeRemainder Rm) w Ω k (toUnitaryLevelField U) +
                     boundaryAction (Matrix.tracelessPartCLM n) B w Ω k
                       (toUnitaryLevelField U)).re + c : ℝ) : EReal) ∧
-                (domainAction (Matrix.tracelessPartCLM n) (normalizedWilsonEnergy n) D w Ω k
-                    (toUnitaryLevelField U) +
+                (domainAction (Matrix.tracelessPartCLM n) (normalizedWilsonEnergy n)
+                    (D.mergeRemainder Rm) w Ω k (toUnitaryLevelField U) +
                   boundaryAction (Matrix.tracelessPartCLM n) B w Ω k
                     (toUnitaryLevelField U)).im = 0 := by
-  obtain ⟨κ₀, Mκ, ε₀, ε₁, α₀, α₁, ϱ, γ, E₀, B₀, r, ε, w, h1, h2, h3, h4, h5, h⟩ := h
-  refine ⟨κ₀, Mκ, ε₀, ε₁, α₀, α₁, ϱ, γ, E₀, B₀, r, ε, w, h1, h2, h3, h4, h5, ?_⟩
-  intro κ hκ M hM N _ K g hg hcube
-  obtain ⟨D, hD, hDg, hβ, hΩ⟩ := h κ hκ M hM N K g hg
+  obtain ⟨p₀, q, κR, L₀, h1, hq, h2, h⟩ := h.exists_const
+  refine ⟨p₀, q, κR, L₀, h1, hq, h2, fun L hL hodd _ ↦ ?_⟩
+  obtain ⟨r, ε, h3, h4, hω, h⟩ := h L hL hodd
+  refine ⟨r, ε, h3, h4, hω, fun ω hω ↦ ?_⟩
+  obtain ⟨ϱ, w, M₁, R₁, κ₀, Mκ, h5, hM₁, hR₁, h6, h⟩ := h ω hω
+  refine ⟨ϱ, w, M₁, R₁, κ₀, Mκ, h5, hM₁, hR₁, h6, fun κ hκ M hM ↦ ?_⟩
+  obtain ⟨cS, cG, A₀, C₀, C₁, ε₀, ε₁, α₀, α₁, E₀, B₀, γ, hcS, hcG, hA, hC₀, hC₁, h1, h2, h3, h4,
+    h5, h⟩ := h κ hκ M hM
+  refine ⟨cS, cG, A₀, C₀, C₁, ε₀, ε₁, α₀, α₁, E₀, B₀, γ, hcS, hcG, hA, hC₀, hC₁, h1, h2, h3, h4,
+    h5, fun N _ K g hg hcube ↦ ?_⟩
+  obtain ⟨D, hD, hDg, hβ, hΩ⟩ := h N K g hg
   have hproj : ∀ a : Matrix n n ℂ, IsSelfAdjoint a → IsSelfAdjoint (Matrix.tracelessPartCLM n a) :=
     fun _ ha ↦ Matrix.isSelfAdjoint_tracelessPartCLM ha
   refine ⟨D.schwarzCompletion, EffectiveActionData.schwarzCompletion_mem_inductiveClass
-      (fun _ hx ↦ star_mem_tracelessSubmodule hx)
-      (fun _ hu ↦ unitsConjHom_mem_specialLinearUnits hu) hproj hcube hD,
-    hDg, hβ, fun Ω hΩs crit hcrit ↦ ?_⟩
-  obtain ⟨B, hB, hBg, hk⟩ := hΩ Ω hΩs crit hcrit
-  refine ⟨B.schwarzCompletion, EffectiveActionData.schwarzCompletion_mem_boundaryClass
-      (fun _ hx ↦ star_mem_tracelessSubmodule hx)
-      (fun _ hu ↦ unitsConjHom_mem_specialLinearUnits hu) hB, hBg, fun k hkK ↦ ?_⟩
+      hproj hcube hD, hDg, hβ, fun Ω hΩs ↦ ?_⟩
+  obtain ⟨B, hB, hBg, Rm, hRm, hk⟩ := hΩ Ω hΩs
+  refine ⟨B.schwarzCompletion, EffectiveActionData.schwarzCompletion_mem_boundaryClass hB,
+    hBg, (D.withTerm Rm).schwarzCompletion.term,
+    EffectiveActionData.schwarzCompletion_mem_remainderClass hRm, fun k hkK ↦ ?_⟩
   obtain ⟨c, hc⟩ := hk k hkK
-  refine ⟨c, hc.mono fun Φ hΦ U hU ↦ ?_⟩
+  refine ⟨c, hc.mono fun Φ hΦ U hU hS ↦ ?_⟩
   have e := EffectiveActionData.domainAction_add_boundaryAction_schwarzCompletion
-    (normalizedWilsonEnergy n) hproj (D := D) (B := B) w Ω
+    (normalizedWilsonEnergy n) hproj (D := D.mergeRemainder Rm) (B := B) w Ω
     (fun j hj hjk ↦ hcube j hj (hjk.trans hkK)) (toUnitaryLevelField U)
+  rw [EffectiveActionData.schwarzCompletion_mergeRemainder] at e
   rw [e, Complex.ofReal_re, Complex.ofReal_im]
-  exact ⟨hΦ U hU, rfl⟩
+  exact ⟨hΦ U hU hS, rfl⟩
 
 end LargeField
 

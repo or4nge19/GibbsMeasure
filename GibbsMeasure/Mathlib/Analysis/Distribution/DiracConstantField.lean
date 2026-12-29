@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Distribution.DiracWard
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 
 /-!
 # The constant-field jets of the Dirac symbol
@@ -91,7 +92,12 @@ theorem EuclideanSpace.differentiable_planarMonomial (j k : ℕ) :
   intro v
   have : DifferentiableAt ℝ (fun v : V ↦ ‖v‖ ^ 2) v :=
     (contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero v
-  fun_prop (disch := positivity)
+  have h₀ := (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 v (0 : Fin 3)).differentiableAt
+  have h₁ := (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 v (1 : Fin 3)).differentiableAt
+  have hd : DifferentiableAt ℝ (fun y : V ↦ (1 + 4 * π ^ 2 * ‖y‖ ^ 2) ^ k) v :=
+    ((this.const_mul (4 * π ^ 2)).const_add 1).pow k
+  simp only [div_eq_mul_inv]
+  exact (((h₀.pow 2).add (h₁.pow 2)).pow j).mul (hd.inv (by positivity))
 
 /-- **The planar gradient of a planar monomial**: for `w₂ = 0`, the derivative of
 `(v₀² + v₁²)ʲ / (1 + 4π² ‖v‖²)ᵏ` along `w` is `(v₀ w₀ + v₁ w₁)` times
@@ -598,7 +604,11 @@ theorem fderiv_smul_sub_mul_add_smul {φ ψ : V → ℝ} {v : V} (hφ : Differen
       Complex.ofRealCLM.differentiableAt.comp v hφ
     have h2 : DifferentiableAt ℝ (fun u ↦ (ψ u : ℂ)) v :=
       Complex.ofRealCLM.differentiableAt.comp v hψ
-    fun_prop
+    have hc (i : Fin 3) : DifferentiableAt ℝ (fun u : V ↦ (u i : ℂ)) v :=
+      Complex.ofRealCLM.differentiableAt.comp v
+        (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 v i).differentiableAt
+    exact (h1.smul ((((hX v).const_smul c).const_sub 1).mul_const A)).add
+        (h2.smul ((((hc 0).smul_const (γ 1)).sub ((hc 1).smul_const (γ 0))).mul_const B))
   rw [← hd.lineDeriv_eq_fderiv]
   apply HasLineDerivAt.lineDeriv
   have hl : HasDerivAt (fun t : ℝ ↦ v + t • w) w 0 := by

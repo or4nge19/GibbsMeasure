@@ -260,6 +260,26 @@ theorem torusAxialLink_torusBlockCenter (z : ι → ZMod N) :
   simp [torusAxialLink, torusAxialLastStep, torusBlockOffset_torusBlockCenter]
 
 omit [Fintype ι] in
+/-- **The sites that are not centres have an axial link**, for an ordering `o` of all the
+directions: a site with empty axial contour has offset `0`, so it is the centre of its block. -/
+theorem exists_torusAxialLink_eq_some {o : List ι} (ho' : ∀ μ, μ ∈ o) {x : ι → ZMod (L * N)}
+    (hx : ∀ z, torusBlockCenter L N z ≠ x) : ∃ l, torusAxialLink o x = some l := by
+  rcases h : torusAxialLink o x with _ | l
+  · refine absurd ?_ (hx (torusBlockIndex L N x))
+    have hw : axialWord o (torusBlockOffset L N x) = [] := by
+      simpa [torusAxialLink, torusAxialLastStep] using h
+    have h0 : (fun ν ↦ (torusBlockOffset L N x ν : ZMod (L * N))) = 0 := by
+      funext ν
+      by_cases hn : torusBlockOffset L N x ν = 0
+      · simp [hn]
+      · have hmem : (ν, decide (0 ≤ torusBlockOffset L N x ν)) ∈
+            axialWord o (torusBlockOffset L N x) := mem_axialWord.2 ⟨ho' ν, hn, rfl⟩
+        simp [hw] at hmem
+    have := torusBlockCenter_torusBlockIndex_add_torusBlockOffset (L := L) (N := N) x
+    rwa [h0, add_zero] at this
+  · exact ⟨l, rfl⟩
+
+omit [Fintype ι] in
 /-- **In the axial gauge the axial transports are trivial.** If every link of the axial trees
 carries `1`, the transport along the axial contour from the centre of each block to each of its
 sites is `1`. -/

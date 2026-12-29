@@ -58,7 +58,8 @@ mode.
 ## References
 
 * [LP1] *Reflection positivity for chamber QED on the infinite lattice* (`LPM1.tex` of the paper
-  host), `thm:reg-adapted-positivity`, `eq:slab-chessboard-diagonal`, `thm:diag-amplification`.
+  host), `thm:reg-adapted-positivity`, `eq:slab-chessboard-rectangular` (on a torus rectangular
+  in the diagonal frame), `thm:diag-amplification`.
 * [FILS78] J. Fröhlich, R. Israel, E. H. Lieb, B. Simon, *Phase transitions and reflection
   positivity. I*, Comm. Math. Phys. 62 (1978), §4.
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, Lemma (17.9).
@@ -107,11 +108,11 @@ theorem norm_chamberFunctional_reflectAut_mul_sq_le (hγ : ∀ μ, (γ μ).IsHer
     (hgV : ∀ x, chamberReflect C.split.refl x ∈ U → C.gauge x = ε₄)
     {x y : ConfigEven s p r} (hx : IsLocalIns R₁ R₂ U x) (hy : IsLocalIns R₁ R₂ U y) :
     ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ ((C.split.reflectAut hγ hγγ y * x) c : _))‖ ^ 2 ≤
+        (fun c ↦ ((C.split.refl.reflectAut C.split.normal_dvd hγ hγγ y * x) c : _))‖ ^ 2 ≤
       ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ ((C.split.reflectAut hγ hγγ x * x) c : _))‖ *
+        (fun c ↦ ((C.split.refl.reflectAut C.split.normal_dvd hγ hγγ x * x) c : _))‖ *
       ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ ((C.split.reflectAut hγ hγγ y * y) c : _))‖ := by
+        (fun c ↦ ((C.split.refl.reflectAut C.split.normal_dvd hγ hγγ y * y) c : _))‖ := by
   obtain ⟨Φ, hΦ, hs, he, hm, K, hb⟩ := C.exists_upperData_of_isLocalIns hR₁ hR₂ hx
   obtain ⟨Φ', hΦ', hs', he', hm', K', hb'⟩ := C.exists_upperData_of_isLocalIns hR₁ hR₂ hy
   have hZ (G G' : ConfigEven s p r)
@@ -120,12 +121,13 @@ theorem norm_chamberFunctional_reflectAut_mul_sq_le (hγ : ∀ μ, (γ μ).IsHer
           ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
       (hG : ∀ c, (G c : ExteriorAlgebra ℂ _) = Ψ (AbelianGauge.upperData C.photon c))
       (hG' : ∀ c, (G' c : ExteriorAlgebra ℂ _) = Ψ' (AbelianGauge.upperData C.photon c)) :
-      (fun c ↦ ((C.split.reflectAut hγ hγγ G' * G) c :
+      (fun c ↦ ((C.split.refl.reflectAut C.split.normal_dvd hγ hγγ G' * G) c :
         ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) =
-        fun c ↦ C.split.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+        fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Ψ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) * Ψ (AbelianGauge.upperData C.photon c) := by
     funext c
-    change C.split.reflect γ (G' (AbelianGauge.reflect C.split.refl r 1 c) :
+    change C.split.refl.grassmannReflect C.split.normal γ
+      (G' (AbelianGauge.reflect C.split.refl r 1 c) :
       ExteriorAlgebra ℂ _) * (G c : ExteriorAlgebra ℂ _) = _
     rw [hG, hG']
   rw [hZ x y hΦ hΦ', hZ x x hΦ hΦ, hZ y y hΦ' hΦ']
@@ -152,7 +154,8 @@ open Classical in
 abbrev diagReflectAut : @MulAut (ConfigEven s (QuotientAddGroup.mk' Γ) r)
     (@MulOne.toMul _ (@MulOneClass.toMulOne _ (@Monoid.toMulOneClass _
       (@CommMonoid.toMonoid _ inferInstance)))) :=
-  (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.reflectAut (r := r) hγ hγγ
+  (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl.reflectAut
+    (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.normal_dvd (r := r) hγ hγγ
 
 open Classical in
 /-- **The translation of the insertions down by one diagonal slab.** -/
@@ -175,7 +178,8 @@ open Classical in
 theorem SlabLocal.diagReflectAut {h N : ℕ} (hm : m = N * h) (hN : 0 < N)
     {G : ConfigEven s (QuotientAddGroup.mk' Γ) r} (hG : SlabLocal hdvd s r h 0 G) :
     SlabLocal hdvd s r h (2 * N - 1) (diagReflectAut hτσ hmem hdvd hγ hγγ G) := by
-  have h := IsLocalIns.reflectAut (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit
+  have h := IsLocalIns.reflectAut (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl
+    (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.normal_dvd
     hγ hγγ hG
   have e : 2 * N - 1 = 2 * N - 1 - 0 := rfl
   rw [e]
@@ -382,12 +386,16 @@ theorem diagReflectAut_mul_diagShiftAut_mul_diagReflectAut (g : ℕ) :
   have h4 : (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl.signedPerm •
       (-diagStep (τ := τ) (σ := σ) g) = diagStep (τ := τ) (σ := σ) g := by
     rw [smul_neg, signedPerm_diagonalOf_smul_diagStep hτσ hmem hdvd, neg_neg]
-  have h3 := ChamberSplit.reflectAut_mul_shiftAut_mul_reflectAut
-    (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit (r := r) (s := s) hγ hγγ
+  have h3 := LatticeReflection.reflectAut_mul_shiftAut_mul_reflectAut
+    (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl (r := r) (s := s)
+    (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.normal_dvd hγ hγγ
     (-diagStep (τ := τ) (σ := σ) g)
   -- term mode: rewriting inside the automorphisms of the insertions is slow
-  exact (congrArg (fun x ↦ (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.reflectAut
-    (r := r) hγ hγγ * x * (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.reflectAut
+  exact (congrArg (fun x ↦
+    (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl.reflectAut
+      (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.normal_dvd
+    (r := r) hγ hγγ * x * (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl.reflectAut
+      (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.normal_dvd
       (r := r) hγ hγγ) (eq_inv_of_mul_eq_one_left h1).symm).trans
         ((h3.trans (congrArg (shiftAut (s := s) (p := QuotientAddGroup.mk' Γ) (r := r))
           (congrArg (QuotientAddGroup.mk' Γ) h4))).trans (inv_inv _).symm)
@@ -463,8 +471,8 @@ theorem chamberFunctional_diagShiftAut_prod_slabPlace {g N : ℕ} [NeZero N]
               (r := r) (QuotientAddGroup.mk' Γ (diagStep (τ := τ) (σ := σ) g))) _))))
 
 open Classical in
-/-- **The chessboard estimate in a diagonal direction** ([LP1] `eq:slab-chessboard-diagonal` on a
-torus rectangular in the diagonal frame, [FILS78, §4]): on a lattice split along `e_τ - e_σ` with
+/-- **The chessboard estimate in a diagonal direction** ([LP1] `eq:slab-chessboard-rectangular` on
+a torus rectangular in the diagonal frame, [FILS78, §4]): on a lattice split along `e_τ - e_σ` with
 half period `m = N · 2g`, for a background `τ₀` invariant under the reflection in `ℓ = 0` and the
 translation by `g (e_τ - e_σ)`, and even insertions `Y_z` local in the open slab `0`,
 
@@ -495,7 +503,8 @@ theorem norm_chamberFunctional_prod_pow_le_prod_slabFold {g N : ℕ} [NeZero N]
           (diagShiftAut (s := s) (r := r) (τ := τ) (σ := σ) g)
           (diagReflectAut hτσ hmem hdvd hγ hγγ) (Y z) c : _))‖ :=
   norm_pow_prod_le_prod_slabFold (diagShiftAut_pow hmem hm)
-    ((MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.reflectAut_mul_self hγ hγγ)
+    ((MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.refl.reflectAut_mul_self
+      (MirrorHeight.diagonalOf hτσ m hmem hdvd 0).toChamberSplit.normal_dvd hγ hγγ)
     (diagReflectAut_mul_diagShiftAut_mul_diagReflectAut hτσ hmem hdvd hγ hγγ g)
     (fun G ↦ chamberFunctional (QuotientAddGroup.mk' Γ) γ w ρ M (τ₀ * diagCoordSeam τ σ hdvd) r
       (fun c ↦ (G c : _))) Y

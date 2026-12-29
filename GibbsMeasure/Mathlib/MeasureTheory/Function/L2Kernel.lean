@@ -28,6 +28,8 @@ square-integrable kernel this is the transfer-operator calculus of a transfer-ma
   `tr (T₂ T₁) = ∫∫ k₁(y, x) k₂(x, y)`, in every countable Hilbert basis.
 * `HasL2Kernel.comp`, `memLp_integral_mul_kernel`: **products of such operators are such
   operators**, with the kernel `∫ k₂(z, y) k₁(y, x) dν(y)` of norm at most `‖k₂‖ ‖k₁‖`.
+* `HasL2Kernel.finsetSum`: **finite sums of such operators have the summed kernel**, when the
+  rows of the kernels are square integrable.
 
 Together these are the word formula of a transfer-operator chain: the trace of a product of
 `r ≥ 2` operators with square-integrable kernels is the integral of the cyclic product of the
@@ -71,7 +73,7 @@ namespace L2Kernel
 
 /-- `‖f‖² = ∫ ‖f‖²` in `L²`, in `ℝ≥0∞`. -/
 theorem enorm_sq_eq_lintegral (f : Lp ℂ 2 μ) : ‖f‖ₑ ^ 2 = ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := by
-  rw [Lp.enorm_def]
+  rw [Lp.eNorm_def]
   have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (μ := μ) two_ne_zero
     (Lp.aestronglyMeasurable f)
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h
@@ -96,8 +98,8 @@ theorem ae_memLp_slice [SFinite μ] [SFinite ν] {k : Y × X → ℂ} (hk : MemL
     simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h2
     rw [← h2]
     exact ENNReal.pow_lt_top hk
-  rw [lintegral_prod _ (hk.aestronglyMeasurable.enorm.pow_const 2)] at hlt
-  filter_upwards [ae_lt_top' (hk.aestronglyMeasurable.enorm.pow_const 2).lintegral_prod_right'
+  rw [lintegral_prod _ (hk.aestronglyMeasurable.eNorm.pow_const 2)] at hlt
+  filter_upwards [ae_lt_top' (hk.aestronglyMeasurable.eNorm.pow_const 2).lintegral_prod_right'
     hlt.ne, hk.aestronglyMeasurable.prodMk_left] with y hy hmeas
   exact memLp_two_of_lintegral_ne_top hmeas hy.ne
 
@@ -123,9 +125,9 @@ theorem memLp_mul_prod [SFinite ν] {f : X → ℂ} {g : Y → ℂ} (hf : MemLp 
     (hg : MemLp g 2 ν) : MemLp (fun p : X × Y ↦ f p.1 * g p.2) 2 (μ.prod ν) := by
   refine memLp_two_of_lintegral_ne_top
     ((hf.aestronglyMeasurable.comp_fst).mul hg.aestronglyMeasurable.comp_snd) ?_
-  simp only [enorm_mul, mul_pow]
-  rw [lintegral_prod_mul (hf.aestronglyMeasurable.enorm.pow_const 2)
-    (hg.aestronglyMeasurable.enorm.pow_const 2)]
+  simp only [eNorm_mul, mul_pow]
+  rw [lintegral_prod_mul (hf.aestronglyMeasurable.eNorm.pow_const 2)
+    (hg.aestronglyMeasurable.eNorm.pow_const 2)]
   exact ENNReal.mul_ne_top (lintegral_enorm_sq_lt_top hf).ne (lintegral_enorm_sq_lt_top hg).ne
 
 /-- **The sandwich `f(x) K(x, y) g(y)` of an `L²` kernel is integrable** (Cauchy–Schwarz on the
@@ -144,7 +146,7 @@ theorem lintegral_enorm_sq_prod_le [SFinite μ] [SFinite ν] {K : Y × X → ℂ
     (hK : AEStronglyMeasurable K (ν.prod μ)) {f : X → ℝ≥0∞}
     (h : ∀ x, ∫⁻ y, ‖K (y, x)‖ₑ ^ 2 ∂ν ≤ f x) :
     ∫⁻ p, ‖K p‖ₑ ^ 2 ∂(ν.prod μ) ≤ ∫⁻ x, f x ∂μ := by
-  rw [lintegral_prod_symm _ (hK.enorm.pow_const 2)]
+  rw [lintegral_prod_symm _ (hK.eNorm.pow_const 2)]
   exact lintegral_mono h
 
 /-- **A kernel with square-integrable slices of integrable norms is an `L²` kernel**: if
@@ -183,7 +185,7 @@ theorem tsum_enorm_apply_sq_le_of_hasL2Kernel [SFinite μ] [SFinite ν]
         simp only [enorm_sq_eq_lintegral]
     _ = ∫⁻ y, ∑ i ∈ S, ‖(T (b i) : Y → ℂ) y‖ₑ ^ 2 ∂ν :=
         (lintegral_finsetSum' S fun i _ ↦
-          (Lp.aestronglyMeasurable (T (b i))).enorm.pow_const 2).symm
+          (Lp.aestronglyMeasurable (T (b i))).eNorm.pow_const 2).symm
     _ ≤ ∫⁻ y, ∫⁻ x, ‖k (y, x)‖ₑ ^ 2 ∂μ ∂ν := by
         refine lintegral_mono_ae ?_
         filter_upwards [hS, hslice] with y hy hmy
@@ -203,7 +205,7 @@ theorem tsum_enorm_apply_sq_le_of_hasL2Kernel [SFinite μ] [SFinite ν]
         refine ENNReal.ofReal_le_ofReal ?_
         simpa only [norm_inner_symm] using hbessel
     _ = ∫⁻ p, ‖k p‖ₑ ^ 2 ∂(ν.prod μ) :=
-        (lintegral_prod _ (hk.enorm.pow_const 2)).symm
+        (lintegral_prod _ (hk.eNorm.pow_const 2)).symm
 
 /-- An operator with a square-integrable kernel has a finite Hilbert–Schmidt sum, the hypothesis
 of the trace Hölder inequalities. -/
@@ -318,10 +320,10 @@ theorem tsum_inner_comp_apply_eq_integral_of_hasL2Kernel [SFinite μ] [SFinite �
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     norm_num
   have haGm : AEMeasurable aG ν :=
-    (hk₁.aestronglyMeasurable.enorm.pow_const 2).lintegral_prod_right'
+    (hk₁.aestronglyMeasurable.eNorm.pow_const 2).lintegral_prod_right'
   have haFm : AEMeasurable aF ν :=
     ((hk₂.aestronglyMeasurable.comp_measurePreserving
-      Measure.measurePreserving_swap).enorm.pow_const 2).lintegral_prod_right'
+      Measure.measurePreserving_swap).eNorm.pow_const 2).lintegral_prod_right'
   have hGm : AEMeasurable (fun y ↦ ‖G y‖ₑ) ν :=
     (haGm.pow_const (1 / 2 : ℝ)).congr (by
       filter_upwards [hGsq] with y hy
@@ -333,21 +335,21 @@ theorem tsum_inner_comp_apply_eq_integral_of_hasL2Kernel [SFinite μ] [SFinite �
   have hintG : ∫⁻ y, ‖G y‖ₑ ^ (2 : ℝ) ∂ν ≠ ∞ := by
     simp only [ENNReal.rpow_two]
     rw [lintegral_congr_ae hGsq, haG,
-      ← lintegral_prod _ (hk₁.aestronglyMeasurable.enorm.pow_const 2)]
+      ← lintegral_prod _ (hk₁.aestronglyMeasurable.eNorm.pow_const 2)]
     exact (lintegral_enorm_sq_lt_top hk₁).ne
   have hintF : ∫⁻ y, ‖F y‖ₑ ^ (2 : ℝ) ∂ν ≠ ∞ := by
     simp only [ENNReal.rpow_two]
     rw [lintegral_congr_ae hFsq, haF,
-      ← lintegral_prod_symm _ (hk₂.aestronglyMeasurable.enorm.pow_const 2)]
+      ← lintegral_prod_symm _ (hk₂.aestronglyMeasurable.eNorm.pow_const 2)]
     exact (lintegral_enorm_sq_lt_top hk₂).ne
   have hbound : ∑' i, ∫⁻ y, ‖⟪G y, b i⟫_ℂ * ⟪b i, F y⟫_ℂ‖ₑ ∂ν ≠ ∞ := by
     rw [← lintegral_tsum (f := fun i y ↦ ‖⟪G y, b i⟫_ℂ * ⟪b i, F y⟫_ℂ‖ₑ)
-      fun i ↦ ((hmeasG i).mul (hmeasF i)).enorm]
+      fun i ↦ ((hmeasG i).mul (hmeasF i)).eNorm]
     have hpt : ∀ y, ∑' i, ‖⟪G y, b i⟫_ℂ * ⟪b i, F y⟫_ℂ‖ₑ ≤ ‖G y‖ₑ * ‖F y‖ₑ := fun y ↦ by
-      simp only [enorm_mul]
+      simp only [eNorm_mul]
       refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_
       refine (ENNReal.tsum_mul_sq_le _ _).trans (le_of_eq ?_)
-      rw [mul_pow, ← b.tsum_enorm_inner_sq (G y), ← b.tsum_enorm_inner_sq (F y)]
+      rw [mul_pow, ← b.tsum_eNorm_inner_sq (G y), ← b.tsum_eNorm_inner_sq (F y)]
       simp only [enorm_inner_symm (G y)]
     refine ne_top_of_le_ne_top ?_ (lintegral_mono hpt)
     refine ne_top_of_le_ne_top ?_ (ENNReal.lintegral_mul_le_Lp_mul_Lq ν
@@ -383,6 +385,22 @@ theorem HasL2Kernel.comp {Z : Type*} [MeasurableSpace Z] {ρ : Measure Z} [SFini
     _ = ∫ x, (∫ y, k₂ (z, y) * k₁ (y, x) ∂ν) * (f : X → ℂ) x ∂μ := by
         simp only [integral_mul_const]
 
+/-- **Kernels of a finite sum add**: if `Tᵢ` has the kernel `kᵢ` with rows `kᵢ(y, ·) ∈ L²` for
+almost every `y`, then `∑ᵢ Tᵢ` has the kernel `∑ᵢ kᵢ`. -/
+theorem HasL2Kernel.finsetSum {ι : Type*} (s : Finset ι) {T : ι → Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν}
+    {k : ι → Y × X → ℂ} (h : ∀ i ∈ s, HasL2Kernel (T i) (k i))
+    (hk : ∀ i ∈ s, ∀ᵐ y ∂ν, MemLp (fun x ↦ k i (y, x)) 2 μ) :
+    HasL2Kernel (∑ i ∈ s, T i) fun p ↦ ∑ i ∈ s, k i p := by
+  intro f
+  filter_upwards [Lp.coeFn_fun_finsetSum s fun i ↦ T i f,
+    (Filter.eventually_all_finset s).2 fun i hi ↦ h i hi f,
+    (Filter.eventually_all_finset s).2 hk] with y h1 h2 h3
+  rw [sum_apply, h1]
+  refine (Finset.sum_congr rfl fun i hi ↦ h2 i hi).trans ?_
+  rw [← integral_finsetSum (f := fun i x ↦ k i (y, x) * f x) s fun i hi ↦
+    (h3 i hi).integrable_mul (p := 2) (q := 2) (Lp.memLp f)]
+  exact integral_congr_ae (ae_of_all _ fun x ↦ (Finset.sum_mul _ _ _).symm)
+
 /-- **The composed kernel is square-integrable**: by Cauchy–Schwarz in the intermediate variable,
 `|∫ k₂(z, y) k₁(y, x) dν(y)|² ≤ ∫ |k₂(z, ·)|² ∫ |k₁(·, x)|²`, so `‖k₂ ∘ k₁‖ ≤ ‖k₂‖ ‖k₁‖`. -/
 theorem memLp_integral_mul_kernel {Z : Type*} [MeasurableSpace Z] {ρ : Measure Z} [SFinite μ]
@@ -394,18 +412,18 @@ theorem memLp_integral_mul_kernel {Z : Type*} [MeasurableSpace Z] {ρ : Measure 
       (hm₁.comp_measurable (measurable_snd.prodMk measurable_fst.snd))
   set A : Z → ℝ≥0∞ := fun z ↦ ∫⁻ y, ‖k₂ (z, y)‖ₑ ^ 2 ∂ν with hA
   set B : X → ℝ≥0∞ := fun x ↦ ∫⁻ y, ‖k₁ (y, x)‖ₑ ^ 2 ∂ν with hB
-  have hAm : Measurable A := (hm₂.measurable.enorm.pow_const 2).lintegral_prod_right'
+  have hAm : Measurable A := (hm₂.measurable.eNorm.pow_const 2).lintegral_prod_right'
   have hBm : Measurable B :=
-    ((hm₁.measurable.comp measurable_swap).enorm.pow_const 2).lintegral_prod_right'
+    ((hm₁.measurable.comp measurable_swap).eNorm.pow_const 2).lintegral_prod_right'
   have hpt : ∀ p : Z × X, ‖∫ y, k₂ (p.1, y) * k₁ (y, p.2) ∂ν‖ₑ ^ 2 ≤ A p.1 * B p.2 := by
     intro p
-    have h1 := enorm_integral_le_lintegral_enorm (μ := ν) fun y ↦ k₂ (p.1, y) * k₁ (y, p.2)
+    have h1 := eNorm_integral_le_lintegral_eNorm (μ := ν) fun y ↦ k₂ (p.1, y) * k₁ (y, p.2)
     have h2 := ENNReal.lintegral_mul_le_Lp_mul_Lq ν Real.HolderConjugate.two_two
       (f := fun y ↦ ‖k₂ (p.1, y)‖ₑ) (g := fun y ↦ ‖k₁ (y, p.2)‖ₑ)
-      (hm₂.measurable.comp measurable_prodMk_left).enorm.aemeasurable
-      (hm₁.measurable.comp (measurable_id.prodMk measurable_const)).enorm.aemeasurable
+      (hm₂.measurable.comp measurable_prodMk_left).eNorm.aemeasurable
+      (hm₁.measurable.comp (measurable_id.prodMk measurable_const)).eNorm.aemeasurable
     simp only [Pi.mul_apply, ENNReal.rpow_two] at h2
-    simp only [enorm_mul] at h1
+    simp only [eNorm_mul] at h1
     calc ‖∫ y, k₂ (p.1, y) * k₁ (y, p.2) ∂ν‖ₑ ^ 2
         ≤ ((A p.1) ^ (1 / 2 : ℝ) * (B p.2) ^ (1 / 2 : ℝ)) ^ 2 :=
           pow_le_pow_left' (h1.trans h2) 2
@@ -417,9 +435,9 @@ theorem memLp_integral_mul_kernel {Z : Type*} [MeasurableSpace Z] {ρ : Measure 
   refine ne_top_of_le_ne_top ?_ (lintegral_mono hpt)
   rw [lintegral_prod_mul hAm.aemeasurable hBm.aemeasurable]
   refine ENNReal.mul_ne_top ?_ ?_
-  · rw [hA, ← lintegral_prod _ (hk₂.aestronglyMeasurable.enorm.pow_const 2)]
+  · rw [hA, ← lintegral_prod _ (hk₂.aestronglyMeasurable.eNorm.pow_const 2)]
     exact (lintegral_enorm_sq_lt_top hk₂).ne
-  · rw [hB, ← lintegral_prod_symm _ (hk₁.aestronglyMeasurable.enorm.pow_const 2)]
+  · rw [hB, ← lintegral_prod_symm _ (hk₁.aestronglyMeasurable.eNorm.pow_const 2)]
     exact (lintegral_enorm_sq_lt_top hk₁).ne
 
 /-! ### The integral operator of a square-integrable kernel -/
@@ -435,16 +453,16 @@ theorem lintegral_enorm_integral_mul_sq_le {k : Y × X → ℂ} (hk : MemLp k 2 
     (f : Lp ℂ 2 μ) :
     ∫⁻ y, ‖∫ x, k (y, x) * f x ∂μ‖ₑ ^ 2 ∂ν ≤
       (∫⁻ p, ‖k p‖ₑ ^ 2 ∂(ν.prod μ)) * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := by
-  rw [lintegral_prod _ (hk.aestronglyMeasurable.enorm.pow_const 2), ← lintegral_mul_const' _ _
+  rw [lintegral_prod _ (hk.aestronglyMeasurable.eNorm.pow_const 2), ← lintegral_mul_const' _ _
     (lintegral_enorm_sq_lt_top (Lp.memLp f)).ne]
   refine lintegral_mono_ae ?_
   filter_upwards [hk.aestronglyMeasurable.prodMk_left] with y hy
-  have h1 := enorm_integral_le_lintegral_enorm (μ := μ) fun x ↦ k (y, x) * f x
+  have h1 := eNorm_integral_le_lintegral_eNorm (μ := μ) fun x ↦ k (y, x) * f x
   have h2 := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
-    (f := fun x ↦ ‖k (y, x)‖ₑ) (g := fun x ↦ ‖f x‖ₑ) hy.enorm
-    (Lp.aestronglyMeasurable f).enorm
+    (f := fun x ↦ ‖k (y, x)‖ₑ) (g := fun x ↦ ‖f x‖ₑ) hy.eNorm
+    (Lp.aestronglyMeasurable f).eNorm
   simp only [Pi.mul_apply, ENNReal.rpow_two] at h2
-  simp only [enorm_mul] at h1
+  simp only [eNorm_mul] at h1
   calc ‖∫ x, k (y, x) * f x ∂μ‖ₑ ^ 2
       ≤ ((∫⁻ x, ‖k (y, x)‖ₑ ^ 2 ∂μ) ^ (1 / 2 : ℝ) *
           (∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ) ^ (1 / 2 : ℝ)) ^ 2 :=

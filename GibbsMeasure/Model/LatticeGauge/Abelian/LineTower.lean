@@ -141,7 +141,7 @@ variable (ι L) in
 /-- **The fluctuation coordinates of a `k`-level tower** above `(ℤ/N)^ι`: a field on the links of
 each unit torus `(ℤ/L^{i+1} N)^ι`, `i < k`; `i = 0` is the top step. -/
 abbrev TowerFluct (N k : ℕ) : Type _ :=
-  ∀ i : Fin k, LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι → ℝ
+  ∀ i : Fin k, LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι → ℝ
 
 /-- The fluctuation of the top step, on the links of `(ℤ/L N)^ι`. -/
 def TowerFluct.head {N k : ℕ} (ζ : TowerFluct ι L N (k + 1)) :
@@ -150,13 +150,13 @@ def TowerFluct.head {N k : ℕ} (ζ : TowerFluct ι L N (k + 1)) :
 
 /-- The fluctuations below the top step, on the tower above `(ℤ/L N)^ι`. -/
 def TowerFluct.tail {N k : ℕ} (ζ : TowerFluct ι L N (k + 1)) : TowerFluct ι L (L * N) k :=
-  fun i ↦ linkTransport (torusSize_succ (i + 1)) (ζ i.succ)
+  fun i ↦ linkTransport (towerSize_succ' (i + 1)) (ζ i.succ)
 
 /-- The tower fluctuations from a top field and the fluctuations below it. -/
 def TowerFluct.cons {N k : ℕ} (ζ₀ : LatticeLink (ι → ZMod (L * N)) ι → ℝ)
     (ζ : TowerFluct ι L (L * N) k) : TowerFluct ι L N (k + 1) :=
-  Fin.cons (α := fun i : Fin (k + 1) ↦ LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι → ℝ) ζ₀
-    fun i ↦ linkTransport (torusSize_succ (i + 1)).symm (ζ i)
+  Fin.cons (α := fun i : Fin (k + 1) ↦ LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι → ℝ) ζ₀
+    fun i ↦ linkTransport (towerSize_succ' (i + 1)).symm (ζ i)
 
 omit [Fintype ι] [LinearOrder ι] [NeZero L] in
 @[simp]
@@ -204,9 +204,9 @@ variable (ι L) in
 `A_0 = A_0^↓ (A, ζ)` of the terminal field `A` on `(ℤ/N)^ι` and the fluctuations `ζ`,
 `A_k = A`, `A_j = A^min_j (A_{j+1}) + Sq_j ζ_j`. -/
 def towerField : (k N : ℕ) → [NeZero N] → (LatticeLink (ι → ZMod N) ι → ℝ) →
-    TowerFluct ι L N k → LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ
+    TowerFluct ι L N k → LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ
   | 0, _, _, A, _ => A
-  | k + 1, N, _, A, ζ => linkTransport (torusSize_succ k).symm
+  | k + 1, N, _, A, ζ => linkTransport (towerSize_succ' k).symm
       (towerField k (L * N) (blockMinimizer L N k A + sliceSqrt ι L N k *ᵥ ζ.head) ζ.tail)
 
 omit [LinearOrder ι] in
@@ -217,7 +217,7 @@ theorem towerField_zero_levels [LinearOrder ι] {N : ℕ} [NeZero N]
 omit [LinearOrder ι] in
 theorem towerField_succ [LinearOrder ι] (k : ℕ) {N : ℕ} [NeZero N]
     (A : LatticeLink (ι → ZMod N) ι → ℝ) (ζ : TowerFluct ι L N (k + 1)) :
-    towerField ι L (k + 1) N A ζ = linkTransport (torusSize_succ k).symm
+    towerField ι L (k + 1) N A ζ = linkTransport (towerSize_succ' k).symm
       (towerField ι L k (L * N) (blockMinimizer L N k A + sliceSqrt ι L N k *ᵥ ζ.head) ζ.tail) :=
   rfl
 
@@ -259,8 +259,8 @@ variable (ι L) in
 /-- **The fluctuation energy** `∑ᵢ ‖Pᵢ ζᵢ‖²` of the tower, `Pᵢ` the orthogonal projection onto the
 coordinate space of the `i`-th step (`sliceProjection`). -/
 def towerEnergy (N k : ℕ) [NeZero N] (ζ : TowerFluct ι L N k) : ℝ :=
-  ∑ i : Fin k, (sliceProjection ι L (torusSize L N i) *ᵥ ζ i) ⬝ᵥ
-    (sliceProjection ι L (torusSize L N i) *ᵥ ζ i)
+  ∑ i : Fin k, (sliceProjection ι L (towerSize L N i) *ᵥ ζ i) ⬝ᵥ
+    (sliceProjection ι L (towerSize L N i) *ᵥ ζ i)
 
 theorem towerEnergy_succ {N : ℕ} [NeZero N] (k : ℕ) (ζ : TowerFluct ι L N (k + 1)) :
     towerEnergy ι L N (k + 1) ζ =
@@ -269,14 +269,14 @@ theorem towerEnergy_succ {N : ℕ} [NeZero N] (k : ℕ) (ζ : TowerFluct ι L N 
   rw [towerEnergy, Fin.sum_univ_succ, towerEnergy]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  exact (dotProduct_sliceProjection_linkTransport (torusSize_succ (N := N) i) _ _).symm
+  exact (dotProduct_sliceProjection_linkTransport (towerSize_succ' (N := N) i) _ _).symm
 
 omit [LinearOrder ι] in
 theorem towerEnergy_zero_fluct [LinearOrder ι] {N : ℕ} [NeZero N] (k : ℕ) :
     towerEnergy ι L N k 0 = 0 := by
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  change (sliceProjection ι L (torusSize L N i) *ᵥ 0) ⬝ᵥ
-    (sliceProjection ι L (torusSize L N i) *ᵥ 0) = 0
+  change (sliceProjection ι L (towerSize L N i) *ᵥ 0) ⬝ᵥ
+    (sliceProjection ι L (towerSize L N i) *ᵥ 0) = 0
   rw [mulVec_zero, dotProduct_zero]
 
 theorem towerEnergy_nonneg {N : ℕ} [NeZero N] (k : ℕ) (ζ : TowerFluct ι L N k) :
@@ -306,11 +306,11 @@ variable (ι L) in
 /-- **The tower gauge** `Ax_k` ([TP1] §3.1): the block fields of the fine field satisfy the
 averaged axial gauge `τ = 0` at every level below the top. -/
 def IsTowerGauge : (k N : ℕ) → [NeZero N] →
-    (LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) → Prop
+    (LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) → Prop
   | 0, _, _, _ => True
   | k + 1, N, _, A₀ =>
-    torusAxialAverage L N (iterLineAverage L (L * N) k (linkTransport (torusSize_succ k) A₀)) = 0 ∧
-      IsTowerGauge k (L * N) (linkTransport (torusSize_succ k) A₀)
+    torusAxialAverage L N (iterLineAverage L (L * N) k (linkTransport (towerSize_succ' k) A₀)) = 0 ∧
+      IsTowerGauge k (L * N) (linkTransport (towerSize_succ' k) A₀)
 
 /-- **The tower lies in the tower gauge.** -/
 theorem isTowerGauge_towerField (hL : Odd L) : ∀ (k N : ℕ) [NeZero N]
@@ -329,11 +329,11 @@ theorem isTowerGauge_towerField (hL : Odd L) : ∀ (k N : ℕ) [NeZero N]
 /-- **The tower is onto the tower gauge** ([TP1] Proposition 3.1, the first bijection): every
 fine field of `Ax_k` is the tower of its terminal field `Q_k A_0` and some fluctuations. -/
 theorem exists_eq_towerField (hL : Odd L) : ∀ (k N : ℕ) [NeZero N]
-    (A₀ : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ), IsTowerGauge ι L k N A₀ →
+    (A₀ : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ), IsTowerGauge ι L k N A₀ →
     ∃ ζ : TowerFluct ι L N k, A₀ = towerField ι L k N (iterLineAverage L N k A₀) ζ
   | 0, _, _, A₀, _ => ⟨fun i ↦ i.elim0, rfl⟩
   | k + 1, N, _, A₀, ⟨hτ, hY⟩ => by
-    set Y := linkTransport (torusSize_succ k) A₀
+    set Y := linkTransport (towerSize_succ' k) A₀
     obtain ⟨ζ', hζ'⟩ := exists_eq_towerField hL k (L * N) Y hY
     set B := iterLineAverage L (L * N) k Y
     set A := torusLineAverage L N B
@@ -349,25 +349,25 @@ theorem exists_eq_towerField (hL : Odd L) : ∀ (k N : ℕ) [NeZero N]
 /-- **Gauge fixing to the tower gauge**: every fine field is `∇χ` away from a field of `Ax_k`,
 with a potential `χ` of zero `k`-step average. -/
 theorem exists_isTowerGauge_sub_gradient : ∀ (k N : ℕ) [NeZero N]
-    (A₀ : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ),
+    (A₀ : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ),
     ∃ χ, iterSiteAverage L N k χ = 0 ∧
       IsTowerGauge ι L k N (A₀ - gradient (Pi.single · 1) χ)
   | 0, _, _, _ => ⟨0, rfl, trivial⟩
   | k + 1, N, _, A₀ => by
-    set Y := linkTransport (torusSize_succ k) A₀
+    set Y := linkTransport (towerSize_succ' k) A₀
     set B := iterLineAverage L (L * N) k Y
     set μ := axialGaugePotential L N B
     obtain ⟨χ₁, hχ₁⟩ := iterSiteAverage_surjective (ι := ι) (L := L) (N := L * N) k μ
     obtain ⟨χ₂, hχ₂, hY⟩ := exists_isTowerGauge_sub_gradient k (L * N)
       (Y - gradient (Pi.single · 1) χ₁)
-    refine ⟨siteTransport (torusSize_succ k).symm (χ₁ + χ₂), ?_, ?_⟩
+    refine ⟨siteTransport (towerSize_succ' k).symm (χ₁ + χ₂), ?_, ?_⟩
     · rw [iterSiteAverage_succ_eq]
-      have e : siteTransport (torusSize_succ (L := L) (N := N) k)
-          (siteTransport (torusSize_succ k).symm (χ₁ + χ₂)) = χ₁ + χ₂ := by
+      have e : siteTransport (towerSize_succ' (L := L) (N := N) k)
+          (siteTransport (towerSize_succ' k).symm (χ₁ + χ₂)) = χ₁ + χ₂ := by
         rw [siteTransport_siteTransport, siteTransport_self]
       rw [e, map_add, hχ₁, hχ₂, add_zero, torusSiteAverage_axialGaugePotential]
-    · have e : linkTransport (torusSize_succ k)
-          (A₀ - gradient (Pi.single · 1) (siteTransport (torusSize_succ k).symm (χ₁ + χ₂))) =
+    · have e : linkTransport (towerSize_succ' k)
+          (A₀ - gradient (Pi.single · 1) (siteTransport (towerSize_succ' k).symm (χ₁ + χ₂))) =
           Y - gradient (Pi.single · 1) χ₁ - gradient (Pi.single · 1) χ₂ := by
         rw [gradient_siteTransport, map_sub, linkTransport_linkTransport_symm, map_add,
           sub_add_eq_sub_sub]

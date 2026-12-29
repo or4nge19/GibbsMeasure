@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import GibbsMeasure.Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Finite measures on a countable space as sums of their real point masses

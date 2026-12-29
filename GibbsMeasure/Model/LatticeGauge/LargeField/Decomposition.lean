@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Restrict
 
 T. Bałaban's renormalization step for lattice gauge fields splits the field space, at each scale,
 according to the cubes on which a small-field condition fails (CMP 119 (1988) 243, (1.1), (1.4),
-(3.2)–(3.3), (3.16), from the review E8, the paper not being on disk; CMP 122 (1989) 175,
+(3.2)–(3.3), (3.16); CMP 122 (1989) 175,
 (1.22)–(1.24), (1.88), checked on the original). For a finite set `B` of cubes and small-field
 sets `S b` of fields (one per cube),
 

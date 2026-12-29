@@ -14,7 +14,7 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel.OperatorValue
 Let `V` be a finite-dimensional real inner product space and `F` a finite-dimensional complex
 inner product space. For bounded continuous operator fields `g, h : V → (F →L[ℂ] F)` and a
 Schwartz operator field `a`, the sandwich `g(D) a h(D)` on `L²(V; F)`, with
-`g(D) = 𝓕⁻ ∘ M_g ∘ 𝓕` (`MeasureTheory.Lp.fourierMultiplier`), satisfies
+`g(D) = 𝓕⁻ ∘ M_g ∘ 𝓕` (`MeasureTheory.Lp.fourierMultiplierStarAlgHom`), satisfies
 
   `2 ‖g(D) a h(D)‖₂² ≤ dim F · ∫ ‖𝓕 a‖² · (∫ ‖g‖⁴ + ∫ ‖h‖⁴)`
 
@@ -43,7 +43,7 @@ norm `(M² + |p|²)^{-1/2}` ([PR1] §2, `‖G‖_HS² ≤ ‖a‖₂²/(πM)`).
 
 Mathlib `d13f23b7` has no Schatten classes of Fourier multipliers or of their products with
 multiplication operators (no Kato–Seiler–Simon or Birman–Solomyak inequality). The carrier's
-`MeasureTheory.Lp.fourierMultiplier`, `MeasureTheory.Lp.mulL`, the Schatten classes of
+`MeasureTheory.Lp.fourierMultiplierStarAlgHom`, `MeasureTheory.Lp.mulL`, the Schatten classes of
 `Mathlib/Analysis/InnerProductSpace/SchattenClass.lean` and the operator-valued kernels of
 `Mathlib/MeasureTheory/Function/L2Kernel/OperatorValued.lean` are consumed.
 -/
@@ -126,12 +126,13 @@ noncomputable def sandwichFreq (g h : V →ᵇ (F →L[ℂ] F)) (a : 𝓢(V, F �
 frequency-side form by the Fourier transform. -/
 theorem fourierMultiplier_mul_mulL_mul_fourierMultiplier (g h : V →ᵇ (F →L[ℂ] F))
     (a : 𝓢(V, F →L[ℂ] F)) :
-    fourierMultiplier F g * mulL 2 volume a.toBoundedContinuousFunction * fourierMultiplier F h =
+    fourierMultiplierStarAlgHom F g * mulL 2 volume a.toBoundedContinuousFunction *
+      fourierMultiplierStarAlgHom F h =
       ((fourierTransformₗᵢ V F).symm : Lp (α := V) F 2 →L[ℂ] Lp (α := V) F 2) ∘L
         sandwichFreq g h a ∘L
           ((fourierTransformₗᵢ V F).symm.symm : Lp (α := V) F 2 →L[ℂ] Lp (α := V) F 2) := by
   ext1 f
-  simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, fourierMultiplier_apply,
+  simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, fourierMultiplierStarAlgHom_apply,
     sandwichFreq, LinearIsometryEquiv.symm_symm]
   rw [fourier_mulL_eq_convolutionL, fourier_fourierInv_eq]
   rfl
@@ -143,7 +144,7 @@ theorem coeFn_sandwichFreq (g h : V →ᵇ (F →L[ℂ] F)) (a : 𝓢(V, F →L[
     (sandwichFreq g h a ψ : V → F) =ᵐ[volume] fun p ↦
       ∫ q, (g p ∘L 𝓕 (a : V → F →L[ℂ] F) (p - q) ∘L h q) (ψ q) := by
   set â := 𝓕 (a : V → F →L[ℂ] F)
-  set L := ContinuousLinearMap.apply ℂ F (E := F)
+  set L := ContinuousLinearMap.apply ℂ F (E' := F)
   have hhψ : (mulL 2 volume h ψ : V → F) =ᵐ[volume] fun q ↦ h q (ψ q) := coeFn_mulL h ψ
   have hmem : MemLp (fun q ↦ h q (ψ q)) 2 volume := (Lp.memLp (mulL 2 volume h ψ)).ae_eq hhψ
   have hc : (⇑(mulL 2 volume h ψ) ⋆[L, volume] â) = ((fun q ↦ h q (ψ q)) ⋆[L, volume] â) :=
@@ -204,8 +205,8 @@ continuous operator fields `g`, `h` with `∫ ‖g‖⁴, ∫ ‖h‖⁴ < ∞` 
 `2 ‖g(D) a h(D)‖₂² ≤ dim F ∫ ‖𝓕 a‖² (∫ ‖g‖⁴ + ∫ ‖h‖⁴)`, where `g(D) = 𝓕⁻ g 𝓕`. -/
 theorem two_mul_eSchattenNorm_two_sq_fourierMultiplier_mul_mulL_mul_le
     (g h : V →ᵇ (F →L[ℂ] F)) (a : 𝓢(V, F →L[ℂ] F)) :
-    2 * (fourierMultiplier F g * mulL 2 volume a.toBoundedContinuousFunction *
-        fourierMultiplier F h).eSchattenNorm 2 ^ (2 : ℝ) ≤
+    2 * (fourierMultiplierStarAlgHom F g * mulL 2 volume a.toBoundedContinuousFunction *
+        fourierMultiplierStarAlgHom F h).eSchattenNorm 2 ^ (2 : ℝ) ≤
       Module.finrank ℂ F * ((∫⁻ x, ‖𝓕 (a : V → F →L[ℂ] F) x‖ₑ ^ 2) *
         ((∫⁻ x, ‖g x‖ₑ ^ 4) + ∫⁻ x, ‖h x‖ₑ ^ 4)) := by
   set â := 𝓕 (a : V → F →L[ℂ] F)
@@ -283,15 +284,15 @@ theorem lintegral_enorm_fourier_sq_ne_top (a : 𝓢(V, F →L[ℂ] F)) :
 -/
 theorem isSchatten_two_fourierMultiplier_mul_mulL_mul (g h : V →ᵇ (F →L[ℂ] F))
     (a : 𝓢(V, F →L[ℂ] F)) (hg : ∫⁻ x, ‖g x‖ₑ ^ 4 ≠ ∞) (hh : ∫⁻ x, ‖h x‖ₑ ^ 4 ≠ ∞) :
-    (fourierMultiplier F g * mulL 2 volume a.toBoundedContinuousFunction *
-      fourierMultiplier F h).IsSchatten 2 := by
+    (fourierMultiplierStarAlgHom F g * mulL 2 volume a.toBoundedContinuousFunction *
+      fourierMultiplierStarAlgHom F h).IsSchatten 2 := by
   have hb := two_mul_eSchattenNorm_two_sq_fourierMultiplier_mul_mulL_mul_le g h a
   have hfin : Module.finrank ℂ F * ((∫⁻ x, ‖𝓕 (a : V → F →L[ℂ] F) x‖ₑ ^ 2) *
       ((∫⁻ x, ‖g x‖ₑ ^ 4) + ∫⁻ x, ‖h x‖ₑ ^ 4)) ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.mul_ne_top
       (lintegral_enorm_fourier_sq_ne_top a) (ENNReal.add_ne_top.2 ⟨hg, hh⟩))
-  have h2 : (fourierMultiplier F g * mulL 2 volume a.toBoundedContinuousFunction *
-      fourierMultiplier F h).eSchattenNorm 2 ^ (2 : ℝ) ≠ ∞ := by
+  have h2 : (fourierMultiplierStarAlgHom F g * mulL 2 volume a.toBoundedContinuousFunction *
+      fourierMultiplierStarAlgHom F h).eSchattenNorm 2 ^ (2 : ℝ) ≠ ∞ := by
     intro htop
     rw [htop, ENNReal.mul_top two_ne_zero] at hb
     exact hfin (top_le_iff.1 hb)

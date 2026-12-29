@@ -121,7 +121,7 @@ theorem map_exp_mul_re (hA : A.PosSemidef) {β : ℝ} (hβ : 0 ≤ β) :
     (A.map fun z ↦ (Real.exp (β * RCLike.re z) : 𝕜)).PosSemidef := by
   convert (hA.map_re.smul hβ).map_exp using 1
   ext i j
-  simp only [map_apply, smul_apply, RCLike.real_smul_eq_coe_mul, Real.exp_eq_exp_ℝ,
+  simp only [map_apply, Matrix.smul_apply, RCLike.real_smul_eq_coe_mul, Real.exp_eq_exp_ℝ,
     ← RCLike.ofReal_mul]
   exact NormedSpace.map_exp (algebraMap ℝ 𝕜) RCLike.continuous_ofReal _
 
@@ -136,6 +136,6 @@ theorem posSemidef_exp_mul_re_sum_mul_conj {ι : Type*} [Fintype ι] (a : ι →
   convert (posSemidef_sum Finset.univ fun i _ ↦
     posSemidef_vecMulVec_self_star' (a i)).map_exp_mul_re hβ using 1
   ext x y
-  simp [vecMulVec_apply, sum_apply]
+  simp [vecMulVec_apply, Matrix.sum_apply]
 
 end Matrix

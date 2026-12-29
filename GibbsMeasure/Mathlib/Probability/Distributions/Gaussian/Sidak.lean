@@ -277,4 +277,88 @@ theorem HasGaussianLaw.prod_le_measure_forall_mem {Ω : Type*} {mΩ : Measurable
   simp only [← hset _ (hcm _)] at h
   exact h
 
+section Functionals
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **A functional of norm at most `c` stays in `[-c r, c r]` with probability at least
+`N(0, 1)[-r, r]`** under the standard Gaussian: its law is `N(0, ‖ℓ‖²)`, the image of `N(0, 1)`
+under `z ↦ ‖ℓ‖ z`. -/
+theorem gaussianReal_real_abs_le_le_stdGaussian (ℓ : StrongDual ℝ E) {c : ℝ} (hℓ : ‖ℓ‖ ≤ c)
+    (r : ℝ) :
+    (gaussianReal 0 1).real {z | |z| ≤ r} ≤ (stdGaussian E).real {x | |ℓ x| ≤ c * r} := by
+  have hmap : (stdGaussian E).map ℓ = (gaussianReal 0 1).map (‖ℓ‖ * ·) := by
+    rw [gaussianReal_map_const_mul, IsGaussian.map_eq_gaussianReal,
+      integral_strongDual_stdGaussian, variance_dual_stdGaussian, mul_zero, mul_one]
+    congr
+    exact Real.toNNReal_of_nonneg (by positivity)
+  have hset : {x : E | |ℓ x| ≤ c * r} = ℓ ⁻¹' {y : ℝ | |y| ≤ c * r} := rfl
+  have hm : MeasurableSet {y : ℝ | |y| ≤ c * r} :=
+    measurableSet_le continuous_abs.measurable measurable_const
+  rw [hset, ← map_measureReal_apply ℓ.continuous.measurable hm, hmap,
+    map_measureReal_apply (continuous_const_mul _).measurable hm]
+  refine measureReal_mono (fun z hz ↦ ?_) (measure_ne_top _ _)
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage] at hz ⊢
+  rw [abs_mul, abs_norm]
+  calc ‖ℓ‖ * |z| ≤ c * |z| := mul_le_mul_of_nonneg_right hℓ (abs_nonneg z)
+    _ ≤ c * r := mul_le_mul_of_nonneg_left hz ((norm_nonneg ℓ).trans hℓ)
+
+omit [DecidableEq ι] in
+/-- **Šidák's inequality for functionals of the standard Gaussian**: for finitely many linear
+functionals of norm at most `c` and every `r`,
+`N(0, 1)[-r, r] ^ #ι ≤ stdGaussian {x | ∀ i, |ℓ i x| ≤ c r}`. -/
+theorem pow_le_stdGaussian_real_setOf_forall_abs_le (ℓ : ι → StrongDual ℝ E) {c : ℝ}
+    (hℓ : ∀ i, ‖ℓ i‖ ≤ c) (r : ℝ) :
+    (gaussianReal 0 1).real {z | |z| ≤ r} ^ Fintype.card ι ≤
+      (stdGaussian E).real {x | ∀ i, |ℓ i x| ≤ c * r} := by
+  classical
+  have hX : HasGaussianLaw (fun x ↦ fun i ↦ ℓ i x) (stdGaussian E) :=
+    (IsGaussian.hasGaussianLaw_id (μ := stdGaussian E)).map_fun (ContinuousLinearMap.pi ℓ)
+  have h := hX.prod_le_measure_forall_mem (fun i ↦ integral_strongDual_stdGaussian (ℓ i))
+    (I := fun _ ↦ Set.Icc (-(c * r)) (c * r)) (fun _ ↦ measurableSet_Icc)
+    (fun _ ↦ Set.ordConnected_Icc) (fun _ t ht ↦ ⟨by linarith [ht.2], by linarith [ht.1]⟩)
+  simp only [Set.mem_Icc, ← abs_le] at h
+  calc (gaussianReal 0 1).real {z | |z| ≤ r} ^ Fintype.card ι
+      = ∏ _i : ι, (gaussianReal 0 1).real {z | |z| ≤ r} := by
+        rw [Finset.prod_const, Finset.card_univ]
+    _ ≤ ∏ i, (stdGaussian E).real {x | |ℓ i x| ≤ c * r} :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ measureReal_nonneg) fun i _ ↦
+          gaussianReal_real_abs_le_le_stdGaussian (ℓ i) (hℓ i) r
+    _ = (∏ i, (stdGaussian E) {x | |ℓ i x| ≤ c * r}).toReal := by
+        rw [ENNReal.toReal_prod]
+        rfl
+    _ ≤ ((stdGaussian E) {x | ∀ i, |ℓ i x| ≤ c * r}).toReal :=
+        ENNReal.toReal_mono (measure_ne_top _ _) h
+    _ = (stdGaussian E).real {x | ∀ i, |ℓ i x| ≤ c * r} := rfl
+
+end Functionals
+
+/-- **A symmetric interval of positive length has positive standard Gaussian measure**. -/
+theorem gaussianReal_real_abs_le_pos {r : ℝ} (hr : 0 < r) :
+    0 < (gaussianReal 0 1).real {z | |z| ≤ r} := by
+  have hS : {z : ℝ | |z| ≤ r} = Set.Icc (-r) r := by
+    ext z
+    simp [abs_le]
+  rw [hS, measureReal_def]
+  refine ENNReal.toReal_pos (fun h ↦ ?_) (measure_ne_top _ _)
+  have h0 := gaussianReal_absolutelyContinuous' 0 one_ne_zero h
+  rw [Real.volume_Icc, ENNReal.ofReal_eq_zero] at h0
+  linarith
+
 end ProbabilityTheory
+
+/-- info: 'ProbabilityTheory.gaussianReal_real_abs_le_le_stdGaussian'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProbabilityTheory.gaussianReal_real_abs_le_le_stdGaussian
+
+/-- info: 'ProbabilityTheory.pow_le_stdGaussian_real_setOf_forall_abs_le'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProbabilityTheory.pow_le_stdGaussian_real_setOf_forall_abs_le
+
+/-- info: 'ProbabilityTheory.gaussianReal_real_abs_le_pos'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ProbabilityTheory.gaussianReal_real_abs_le_pos

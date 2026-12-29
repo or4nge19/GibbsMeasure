@@ -19,8 +19,12 @@ near `0`, the second derivative at `0` is `T`-invariant:
 `f″(0) (T u) (T v) = f″(0) u v` (`fderiv_fderiv_apply_map_eq_of_eventually`). It is also
 symmetric (`fderiv_fderiv_apply_comm_of_analyticAt`, from Mathlib's
 `ContDiffAt.isSymmSndFDerivAt_of_omega`). The same holds for the first derivative
-(`fderiv_apply_map_eq_of_eventually`). The second derivative of a composite is
-`(f ∘ g)″(0) (u, v) = f″(g 0) (g′ u, g′ v) + f′(g 0) (g″(0) (u, v))` (`fderiv_fderiv_comp_apply`).
+(`fderiv_apply_map_eq_of_eventually`). For a continuous linear equivalence `T` with `f ∘ T = f`
+the invariance holds over any field and with no regularity
+(`fderiv_fderiv_apply_map_eq_of_comp_eq`). Functions agreeing on a line near `0` have the same
+derivative along it (`fderiv_apply_eq_of_eventually_smul`). The second derivative of a composite is
+`(f ∘ g)″(x) (u, v) = f″(g x) (g′ u, g′ v) + f′(g x) (g″(x) (u, v))` for `C²` maps over any field
+(`fderiv_fderiv_comp_apply_of_contDiffAt`; analytic at `0`: `fderiv_fderiv_comp_apply`).
 
 This is how a symmetry of a functional passes to its quadratic part at a critical point. In
 T. Bałaban, CMP 109 (1987), (1.20)–(1.21) it gives the vacuum polarisation tensor of a gauge
@@ -30,6 +34,40 @@ invariant term its invariance under global gauge transformations and lattice tra
 @[expose] public section
 
 open Filter Topology
+
+section General
+
+variable {𝕜 E' F' G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E']
+  [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedAddCommGroup G']
+  [NormedSpace 𝕜 G']
+
+/-- **The second-order chain rule**, at any point and over any field, for `C²` maps:
+`(f ∘ g)″(x) (u, v) = f″(g x) (g′(x) u, g′(x) v) + f′(g x) (g″(x) (u, v))`. -/
+theorem fderiv_fderiv_comp_apply_of_contDiffAt {f : F' → G'} {g : E' → F'} {x : E'}
+    (hf : ContDiffAt 𝕜 2 f (g x)) (hg : ContDiffAt 𝕜 2 g x) (u v : E') :
+    fderiv 𝕜 (fderiv 𝕜 (f ∘ g)) x u v =
+      fderiv 𝕜 (fderiv 𝕜 f) (g x) (fderiv 𝕜 g x u) (fderiv 𝕜 g x v) +
+        fderiv 𝕜 f (g x) (fderiv 𝕜 (fderiv 𝕜 g) x u v) := by
+  have hfg : ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f (g y) :=
+    hg.continuousAt.tendsto.eventually
+      ((hf.eventually (by simp)).mono fun _ hz ↦ hz.differentiableAt (by simp))
+  have hg1 : ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 g y :=
+    (hg.eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt (by simp)
+  have heq : fderiv 𝕜 (f ∘ g) =ᶠ[𝓝 x] fun y ↦ (fderiv 𝕜 f (g y)).comp (fderiv 𝕜 g y) := by
+    filter_upwards [hfg, hg1] with y h₁ h₂
+    exact fderiv_comp y h₁ h₂
+  have hc : HasFDerivAt (fun y ↦ fderiv 𝕜 f (g y))
+      ((fderiv 𝕜 (fderiv 𝕜 f) (g x)).comp (fderiv 𝕜 g x)) x :=
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)).hasFDerivAt.comp x
+      (hg.differentiableAt (by simp)).hasFDerivAt
+  have hd : HasFDerivAt (fun y ↦ fderiv 𝕜 g y) (fderiv 𝕜 (fderiv 𝕜 g) x) x :=
+    ((hg.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)).hasFDerivAt
+  rw [heq.fderiv_eq, (hc.clm_comp hd).fderiv]
+  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply]
+  rw [add_comm]
+
+end General
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F]
@@ -72,27 +110,14 @@ theorem fderiv_fderiv_apply_map_eq_of_eventually' [CompleteSpace F] {f : E → F
 
 /-- **The second derivative of a composite**:
 `(f ∘ g)″(0) (u, v) = f″(g 0) (g′(0) u, g′(0) v) + f′(g 0) (g″(0) (u, v))`, for `f` analytic at
-`g 0` and `g` analytic at `0`. -/
+`g 0` and `g` analytic at `0` (`fderiv_fderiv_comp_apply_of_contDiffAt`). -/
 theorem fderiv_fderiv_comp_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     [CompleteSpace F] [CompleteSpace G] {f : F → G} {g : E → F} (hf : AnalyticAt ℂ f (g 0))
     (hg : AnalyticAt ℂ g 0) (u v : E) :
     fderiv ℂ (fderiv ℂ (f ∘ g)) 0 u v =
       fderiv ℂ (fderiv ℂ f) (g 0) (fderiv ℂ g 0 u) (fderiv ℂ g 0 v) +
-        fderiv ℂ f (g 0) (fderiv ℂ (fderiv ℂ g) 0 u v) := by
-  have hfg : ∀ᶠ y in 𝓝 (0 : E), AnalyticAt ℂ f (g y) :=
-    hg.continuousAt.tendsto.eventually hf.eventually_analyticAt
-  have heq : fderiv ℂ (f ∘ g) =ᶠ[𝓝 0] fun y ↦ (fderiv ℂ f (g y)).comp (fderiv ℂ g y) := by
-    filter_upwards [hfg, hg.eventually_analyticAt] with y h₁ h₂
-    exact fderiv_comp y h₁.differentiableAt h₂.differentiableAt
-  have hc : HasFDerivAt (fun y ↦ fderiv ℂ f (g y))
-      ((fderiv ℂ (fderiv ℂ f) (g 0)).comp (fderiv ℂ g 0)) 0 :=
-    hf.fderiv.differentiableAt.hasFDerivAt.comp 0 hg.differentiableAt.hasFDerivAt
-  have hd : HasFDerivAt (fun y ↦ fderiv ℂ g y) (fderiv ℂ (fderiv ℂ g) 0) 0 :=
-    hg.fderiv.differentiableAt.hasFDerivAt
-  rw [heq.fderiv_eq, (hc.clm_comp hd).fderiv]
-  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply]
-  rw [add_comm]
+        fderiv ℂ f (g 0) (fderiv ℂ (fderiv ℂ g) 0 u v) :=
+  fderiv_fderiv_comp_apply_of_contDiffAt hf.contDiffAt hg.contDiffAt u v
 
 /-- **The first derivative of an invariant function is invariant**: if `f ∘ T = f` near `0` for a
 continuous linear map `T`, then `f′(0) (T u) = f′(0) u`. -/
@@ -105,3 +130,38 @@ theorem fderiv_apply_map_eq_of_eventually {f : E → F} (hf : DifferentiableAt �
   have h2 := fderiv_comp (0 : E) hf' T.differentiableAt
   rw [h1, T.fderiv, map_zero] at h2
   exact (congrArg (fun φ : E →L[ℂ] F ↦ φ u) h2).symm
+
+/-- **The second derivative of a function invariant under a continuous linear equivalence is
+invariant**, over any nontrivially normed field and with no regularity: if `f ∘ T = f`, then
+`f″(0) (T u) (T v) = f″(0) u v` (both sides are `0` where `f` is not twice differentiable). -/
+theorem fderiv_fderiv_apply_map_eq_of_comp_eq {𝕜 E' F' : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {f : E' → F'} (T : E' ≃L[𝕜] E') (hT : f ∘ T = f) (u v : E') :
+    fderiv 𝕜 (fderiv 𝕜 f) 0 (T u) (T v) = fderiv 𝕜 (fderiv 𝕜 f) 0 u v := by
+  set Φ := T.symm.arrowCongr (ContinuousLinearEquiv.refl 𝕜 F')
+  have h₁ : fderiv 𝕜 f = Φ ∘ fderiv 𝕜 f ∘ T := by
+    funext x
+    conv_lhs => rw [← hT]
+    rw [T.comp_right_fderiv]
+    ext w
+    simp [Φ]
+  conv_rhs => rw [h₁, Φ.comp_fderiv, T.comp_right_fderiv]
+  simp [Φ]
+
+/-- **Derivatives in the direction of a line agree for functions agreeing on the line near `0`**:
+if `f`, `g` are differentiable at `0` and `f (t v) = g (t v)` for `t` near `0`, then
+`f′(0) v = g′(0) v`. -/
+theorem fderiv_apply_eq_of_eventually_smul {𝕜 E' F' : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {f g : E' → F'} (hf : DifferentiableAt 𝕜 f 0) (hg : DifferentiableAt 𝕜 g 0) {v : E'}
+    (h : ∀ᶠ t in 𝓝 (0 : 𝕜), f (t • v) = g (t • v)) : fderiv 𝕜 f 0 v = fderiv 𝕜 g 0 v := by
+  have hl : HasDerivAt (fun t : 𝕜 ↦ t • v) v 0 := by
+    simpa using (hasDerivAt_id (0 : 𝕜)).smul_const v
+  have hf0 : HasFDerivAt f (fderiv 𝕜 f 0) ((0 : 𝕜) • v) := by
+    rw [zero_smul]
+    exact hf.hasFDerivAt
+  have hg0 : HasFDerivAt g (fderiv 𝕜 g 0) ((0 : 𝕜) • v) := by
+    rw [zero_smul]
+    exact hg.hasFDerivAt
+  exact (hf0.comp_hasDerivAt (0 : 𝕜) hl).unique
+    ((hg0.comp_hasDerivAt (0 : 𝕜) hl).congr_of_eventuallyEq h)

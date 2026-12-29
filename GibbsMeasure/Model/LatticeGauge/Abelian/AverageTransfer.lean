@@ -45,9 +45,10 @@ constrained Green function of the straight-line average transfer to the carrier'
 
 **Bounds.** The contour potential is local (`abs_contourPotential_le`: `|P A (z)| ≤ d n M` if
 `|A| ≤ M` within `d n` of the centre of `z`), and the tent has the Lipschitz constant `2 / R`,
-`R = ⌊n/2⌋ + 1` (`abs_centreInterp_add_single_sub_le`), so `T` keeps every coarse decay with a
-constant depending on `d` only (`abs_contourTransfer_apply_le`). Hence `T H` and `T 𝔊` have the
-bounds of `H` and `𝔊`, uniformly in the level:
+`R = ⌊n/2⌋ + 1` (`abs_centreInterp_add_single_sub_le`), so `u + ∇ E φ` decays as `u` when
+`|φ| ≤ n K e^{-δ d(·, w)}` (`abs_add_gradient_centreInterp_apply_le`) and `T` keeps every coarse
+decay with a constant depending on `d` only (`abs_contourTransfer_apply_le`). Hence `T H` and
+`T 𝔊` have the bounds of `H` and `𝔊`, uniformly in the level:
 `|(T H)(l, c)| ≤ B ℓ⁻¹ e^{-δ d(⌊l⌋, c)}`
 (`exists_abs_contourTransfer_mul_constrainedMinimizer_apply_le`) and the block form
 `|(T 𝔊 f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m`
@@ -450,18 +451,19 @@ theorem torusDist_torusBlockIndex_le_of_le {x y : ι → ZMod (n * N)} {r : ℝ}
   rw [div_add' _ _ _ hn.ne', le_div_iff₀ hn]
   nlinarith
 
-/-- **The transfer keeps a coarse decay**: if `|u(l)| ≤ C e^{-δ d(⌊l⌋, w)}` then
-`|(T u)(l)| ≤ C (1 + 4 d e^{2 d δ} (e^{(d+1) δ} + 1)) e^{-δ d(⌊l⌋, w)}`. -/
-theorem abs_contourTransfer_apply_le {u : LatticeLink (ι → ZMod (n * N)) ι → ℝ} {C δ : ℝ}
-    (hC : 0 ≤ C) (hδ : 0 ≤ δ) (w : ι → ZMod N)
+/-- **The gradient of an interpolated coarse potential keeps a coarse decay**: if
+`|u(l)| ≤ C e^{-δ d(⌊l⌋, w)}` and `|φ(z)| ≤ n K e^{-δ d(z, w)}`, then
+`|u(l) + ∇(E φ)(l)| ≤ (C + 4 K (e^{(d+1) δ} + 1)) e^{-δ d(⌊l⌋, w)}`. -/
+theorem abs_add_gradient_centreInterp_apply_le {u : LatticeLink (ι → ZMod (n * N)) ι → ℝ}
+    {φ : (ι → ZMod N) → ℝ} {C K δ : ℝ} (hK : 0 ≤ K) (hδ : 0 ≤ δ) (w : ι → ZMod N)
     (hu : ∀ l, |u l| ≤ C * Real.exp (-(δ * torusDist (linkBlock n N l) w)))
+    (hφ : ∀ z, |φ z| ≤ n * K * Real.exp (-(δ * torusDist z w)))
     (l : LatticeLink (ι → ZMod (n * N)) ι) :
-    |contourTransfer n N u l| ≤ C * (1 + 4 * Fintype.card ι * Real.exp (δ * (2 * Fintype.card ι)) *
-      (Real.exp (δ * (Fintype.card ι + 1)) + 1)) *
+    |u l + gradient (Pi.single · 1) (centreInterp n N φ) l| ≤
+      (C + 4 * K * (Real.exp (δ * (Fintype.card ι + 1)) + 1)) *
         Real.exp (-(δ * torusDist (linkBlock n N l) w)) := by
   classical
   set d : ℝ := (Fintype.card ι : ℝ)
-  have hd : 0 ≤ d := Nat.cast_nonneg _
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
   set R : ℝ := (n / 2 : ℕ) + 1
   have hR : 0 < R := by positivity
@@ -473,23 +475,6 @@ theorem abs_contourTransfer_apply_le {u : LatticeLink (ι → ZMod (n * N)) ι �
   set z₁ := linkBlock n N l
   set z₂ := torusBlockIndex n N (l.site + Pi.single l.dir 1)
   set D₁ := torusDist z₁ w
-  -- the contour potential near a block
-  have hP : ∀ z : ι → ZMod N, |contourPotential n N u z| ≤
-      d * n * (C * Real.exp (δ * (2 * d)) * Real.exp (-(δ * torusDist z w))) := fun z ↦ by
-    refine abs_contourPotential_le (by positivity) z fun l' hl' ↦ (hu l').trans ?_
-    have hz : torusDist z (linkBlock n N l') ≤ 2 * d := by
-      have h := torusDist_torusBlockIndex_le_of_le (n := n) (N := N)
-        (by rw [torusDist_comm]; exact hl' : torusDist (torusBlockCenter n N z) l'.site ≤ d * n)
-      rw [torusBlockIndex_torusBlockCenter] at h
-      have : d * n / n = d := by field_simp
-      simp only [linkBlock]
-      linarith
-    have htri := torusDist_triangle z (linkBlock n N l') w
-    rw [mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ hC
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.2 ?_
-    nlinarith [mul_le_mul_of_nonneg_left hz hδ, mul_le_mul_of_nonneg_left htri hδ]
   -- the two blocks of the link
   have hz₁₂ : torusDist z₂ z₁ ≤ d + 1 := by
     have h := torusDist_torusBlockIndex_le_of_le (n := n) (N := N)
@@ -506,36 +491,71 @@ theorem abs_contourTransfer_apply_le {u : LatticeLink (ι → ZMod (n * N)) ι �
     rw [← Real.exp_add]
     refine Real.exp_le_exp.2 ?_
     nlinarith [mul_le_mul_of_nonneg_left hz₁₂ hδ, mul_le_mul_of_nonneg_left htri hδ]
-  have hgrad : contourTransfer n N u l = u l +
-      (centreInterp n N (contourPotential n N u) (l.site + Pi.single l.dir 1) -
-        centreInterp n N (contourPotential n N u) l.site) := by
-    rw [contourTransfer_apply, Pi.add_apply, gradient_apply]
+  have hgrad : gradient (Pi.single · 1) (centreInterp n N φ) l =
+      centreInterp n N φ (l.site + Pi.single l.dir 1) - centreInterp n N φ l.site := by
+    rw [gradient_apply]
     rfl
-  have hE := abs_centreInterp_add_single_sub_le (n := n) (N := N) (contourPotential n N u) l.site
-    l.dir
-  set Q₁ := C * Real.exp (δ * (2 * d))
-  have hQ₁ : 0 ≤ Q₁ := by positivity
+  have hE := abs_centreInterp_add_single_sub_le (n := n) (N := N) φ l.site l.dir
   rw [hgrad]
-  calc |u l + (centreInterp n N (contourPotential n N u) (l.site + Pi.single l.dir 1) -
-        centreInterp n N (contourPotential n N u) l.site)|
-      ≤ |u l| + 2 / R * (|contourPotential n N u z₂| + |contourPotential n N u z₁|) :=
-        (abs_add_le _ _).trans (add_le_add_right hE _)
-    _ ≤ C * Real.exp (-(δ * D₁)) + 2 / R * (d * n * (Q₁ * Real.exp (-(δ * torusDist z₂ w))) +
-          d * n * (Q₁ * Real.exp (-(δ * D₁)))) := by
+  calc |u l + (centreInterp n N φ (l.site + Pi.single l.dir 1) - centreInterp n N φ l.site)|
+      ≤ |u l| + 2 / R * (|φ z₂| + |φ z₁|) := (abs_add_le _ _).trans (add_le_add_right hE _)
+    _ ≤ C * Real.exp (-(δ * D₁)) + 2 / R * (n * K * Real.exp (-(δ * torusDist z₂ w)) +
+          n * K * Real.exp (-(δ * D₁))) := by
         gcongr
         · exact hu l
-        · exact hP z₂
-        · exact hP z₁
-    _ ≤ C * Real.exp (-(δ * D₁)) + 2 / R * (d * n * (Q₁ * (Real.exp (δ * (d + 1)) *
-          Real.exp (-(δ * D₁)))) + d * n * (Q₁ * Real.exp (-(δ * D₁)))) := by gcongr
-    _ = C * Real.exp (-(δ * D₁)) + (2 * n / R) * d * Q₁ * (Real.exp (δ * (d + 1)) + 1) *
+        · exact hφ z₂
+        · exact hφ z₁
+    _ ≤ C * Real.exp (-(δ * D₁)) + 2 / R * (n * K * (Real.exp (δ * (d + 1)) *
+          Real.exp (-(δ * D₁))) + n * K * Real.exp (-(δ * D₁))) := by gcongr
+    _ = C * Real.exp (-(δ * D₁)) + (2 * n / R) * K * (Real.exp (δ * (d + 1)) + 1) *
           Real.exp (-(δ * D₁)) := by ring
-    _ ≤ C * Real.exp (-(δ * D₁)) + 4 * d * Q₁ * (Real.exp (δ * (d + 1)) + 1) *
+    _ ≤ C * Real.exp (-(δ * D₁)) + 4 * K * (Real.exp (δ * (d + 1)) + 1) *
           Real.exp (-(δ * D₁)) := by
         gcongr
         rw [div_le_iff₀ hR]
         linarith
-    _ = _ := by simp only [Q₁, d]; ring
+    _ = _ := by simp only [d]; ring
+
+/-- **The transfer keeps a coarse decay**: if `|u(l)| ≤ C e^{-δ d(⌊l⌋, w)}` then
+`|(T u)(l)| ≤ C (1 + 4 d e^{2 d δ} (e^{(d+1) δ} + 1)) e^{-δ d(⌊l⌋, w)}`. -/
+theorem abs_contourTransfer_apply_le {u : LatticeLink (ι → ZMod (n * N)) ι → ℝ} {C δ : ℝ}
+    (hC : 0 ≤ C) (hδ : 0 ≤ δ) (w : ι → ZMod N)
+    (hu : ∀ l, |u l| ≤ C * Real.exp (-(δ * torusDist (linkBlock n N l) w)))
+    (l : LatticeLink (ι → ZMod (n * N)) ι) :
+    |contourTransfer n N u l| ≤ C * (1 + 4 * Fintype.card ι * Real.exp (δ * (2 * Fintype.card ι)) *
+      (Real.exp (δ * (Fintype.card ι + 1)) + 1)) *
+        Real.exp (-(δ * torusDist (linkBlock n N l) w)) := by
+  set d : ℝ := (Fintype.card ι : ℝ)
+  have hd : 0 ≤ d := Nat.cast_nonneg _
+  -- the contour potential near a block
+  have hP : ∀ z : ι → ZMod N, |contourPotential n N u z| ≤
+      n * (d * (C * Real.exp (δ * (2 * d)))) * Real.exp (-(δ * torusDist z w)) := fun z ↦ by
+    refine (abs_contourPotential_le
+      (M := C * Real.exp (δ * (2 * d)) * Real.exp (-(δ * torusDist z w))) (by positivity) z
+      fun l' hl' ↦ (hu l').trans ?_).trans (le_of_eq (by ring))
+    have hz : torusDist z (linkBlock n N l') ≤ 2 * d := by
+      have h := torusDist_torusBlockIndex_le_of_le (n := n) (N := N)
+        (by rw [torusDist_comm]; exact hl' : torusDist (torusBlockCenter n N z) l'.site ≤ d * n)
+      rw [torusBlockIndex_torusBlockCenter] at h
+      have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+      have : d * n / n = d := by field_simp
+      simp only [linkBlock]
+      linarith
+    have htri := torusDist_triangle z (linkBlock n N l') w
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ hC
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    nlinarith [mul_le_mul_of_nonneg_left hz hδ, mul_le_mul_of_nonneg_left htri hδ]
+  have h := abs_add_gradient_centreInterp_apply_le (by positivity) hδ w hu hP l
+  have hT : contourTransfer n N u l =
+      u l + gradient (Pi.single · 1) (centreInterp n N (contourPotential n N u)) l := by
+    rw [contourTransfer_apply]
+    rfl
+  rw [hT]
+  refine h.trans (le_of_eq ?_)
+  simp only [d]
+  ring
 
 end Bounds
 
@@ -549,7 +569,7 @@ variable (ι) in
 /-- **The transferred Landau minimiser decays at the block scale**:
 `|(T H)(l, c)| ≤ B ℓ^{-1} e^{-δ d(⌊l⌋, c)}`, uniformly in `k` and `N`. -/
 theorem exists_abs_contourTransfer_mul_constrainedMinimizer_apply_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (l : LatticeLink (ι → ZMod (L ^ k * N)) ι) (c : LatticeLink (ι → ZMod N) ι),
       |(LinearMap.toMatrix' (contourTransfer (ι := ι) (L ^ k) N) *
@@ -557,7 +577,7 @@ theorem exists_abs_contourTransfer_mul_constrainedMinimizer_apply_le [Nonempty �
             (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N))) l c| ≤
         B / (L : ℝ) ^ k * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) c.site)) := by
   obtain ⟨BH, δH, hBH, hδH, hH⟩ :=
-    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_le ι hL hLo ha
+    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_le ι hL ha
   set d : ℝ := (Fintype.card ι : ℝ)
   set K := 1 + 4 * d * Real.exp (δH * (2 * d)) * (Real.exp (δH * (d + 1)) + 1)
   refine ⟨BH * K, δH, by positivity, hδH, fun k N _ l c ↦ ?_⟩
@@ -565,7 +585,7 @@ theorem exists_abs_contourTransfer_mul_constrainedMinimizer_apply_le [Nonempty �
     (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N))
   have hcol : (LinearMap.toMatrix' (contourTransfer (ι := ι) (L ^ k) N) * H) l c =
       contourTransfer (L ^ k) N (fun l' ↦ H l' c) l := by
-    rw [← LinearMap.toMatrix'_mulVec, mulVec, dotProduct, mul_apply]
+    rw [← LinearMap.toMatrix'_mulVec, mulVec, dotProduct, Matrix.mul_apply]
   rw [hcol]
   have h := abs_contourTransfer_apply_le (n := L ^ k) (N := N) (u := fun l' ↦ H l' c)
     (C := BH / (L : ℝ) ^ k) (by positivity) hδH.le c.site (fun l' ↦ hH k N l' c) l
@@ -578,7 +598,7 @@ variable (ι) in
 `|(T 𝔊 f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m` for `f` supported on the links based in the block `z'`
 with `|f| ≤ m`, uniformly in `k` and `N`. -/
 theorem exists_abs_contourTransfer_mul_one_sub_mulVec_le_of_block [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z' : ι → ZMod N)
       (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
@@ -589,7 +609,7 @@ theorem exists_abs_contourTransfer_mul_one_sub_mulVec_le_of_block [Nonempty ι] 
             (lineLandauForm ι (L ^ k) N a)⁻¹)) *ᵥ f) l| ≤
         B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
   obtain ⟨B𝔊, δ𝔊, hB𝔊, hδ𝔊, h𝔊⟩ :=
-    exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha
+    exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_le_of_block ι hL ha
   set d : ℝ := (Fintype.card ι : ℝ)
   set K := 1 + 4 * d * Real.exp (δ𝔊 * (2 * d)) * (Real.exp (δ𝔊 * (d + 1)) + 1)
   refine ⟨B𝔊 * K, δ𝔊, by positivity, hδ𝔊, fun k N _ z' f m hf hm l ↦ ?_⟩

@@ -4,6 +4,7 @@ public import GibbsMeasure.Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 public section
 

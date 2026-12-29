@@ -190,6 +190,47 @@ theorem measurable_slabFieldDataOf [Finite Y] :
 
 end FieldData
 
+/-! ### Slab phase data -/
+
+section PhaseData
+
+variable {Y : Type*} [AddCommGroup Y] [Fintype Y] {n : ℕ} {e' : Fin n → Y} {r : ℝ} {L : ℕ}
+
+variable (Y n r L) in
+/-- **The phase data of a slab of `L + 1` steps**: the link phases of its `L + 2` slices and the
+temporal phases of its `L + 1` steps. -/
+abbrev SlabPhaseData :=
+  (Fin (L + 2) → CubicalCell Y (Fin n) 1 → AddCircle r) ×
+    (Fin (L + 1) → CubicalCell Y (Fin n) 0 → AddCircle r)
+
+/-- **The phases of the slab data**: the phases of the slices and the temporal phases. -/
+noncomputable def slabPhaseDataOf (D : SlabData e' r L) : SlabPhaseData Y n r L :=
+  (fun i ↦ phase e' r 1 (D.1 i), D.2.1)
+
+/-- **The reflection of slab phase data**: the slices in the reverse order and the temporal
+phases reversed and negated. -/
+def reflectSlabPhaseData (a : SlabPhaseData Y n r L) : SlabPhaseData Y n r L :=
+  (fun i ↦ a.1 i.rev, fun l ↦ -a.2 l.rev)
+
+omit [Fintype Y] in
+theorem slabPhaseDataOf_reflectSlabData (D : SlabData e' r L) :
+    slabPhaseDataOf (reflectSlabData D) = reflectSlabPhaseData (slabPhaseDataOf D) :=
+  rfl
+
+omit [AddCommGroup Y] [Fintype Y] in
+theorem measurable_reflectSlabPhaseData :
+    Measurable (reflectSlabPhaseData (Y := Y) (n := n) (r := r) (L := L)) :=
+  Measurable.prodMk (measurable_pi_iff.2 fun i ↦ (measurable_pi_apply i.rev).comp measurable_fst)
+    (measurable_pi_iff.2 fun l ↦ ((measurable_pi_apply l.rev).comp measurable_snd).neg)
+
+omit [Fintype Y] in
+theorem measurable_slabPhaseDataOf [Finite Y] :
+    Measurable (slabPhaseDataOf (e' := e') (r := r) (L := L)) := by
+  refine Measurable.prodMk (measurable_pi_iff.2 fun i ↦ ?_) measurable_snd.fst
+  exact measurable_phase.comp ((measurable_pi_apply i).comp measurable_fst)
+
+end PhaseData
+
 /-! ### The plaquettes of the open thick slabs and cells -/
 
 section Plaquettes
@@ -231,17 +272,18 @@ theorem thickInterior_subset_stepTimes (J : Fin (K + 2)) :
 
 variable {n : ℕ} {m : Fin (n + 1) → ℕ}
 
-/-- **The plaquettes of the open thick slab `J` of the direction `μ`**: the temporal plaquettes
-of its steps and the spatial plaquettes at its interior times. -/
-def thickPlaquettes (μ : Fin (n + 1)) (hk : k + 2 = (K + 2) * (L + 1))
+/-- **The `d`-cells of the open thick slab `J` of the direction `μ`** (its plaquettes for
+`d = 2`, its links for `d = 1`): the temporal cells of its steps and the spatial cells at its
+interior times. -/
+def thickPlaquettes {d : ℕ} (μ : Fin (n + 1)) (hk : k + 2 = (K + 2) * (L + 1))
     (e : Fin (k + 2) ≃ ZMod (m μ)) (J : Fin (K + 2)) :
-    Set (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2) :=
+    Set (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) d) :=
   {σ | (μ ∈ (σ.dirs : Finset (Fin (n + 1))) → σ.site μ ∈ stepTimes hk e J) ∧
     (μ ∉ (σ.dirs : Finset (Fin (n + 1))) → σ.site μ ∈ thickInterior hk e J)}
 
-theorem thickPlaquettes_disjoint (μ : Fin (n + 1)) (hk : k + 2 = (K + 2) * (L + 1))
+theorem thickPlaquettes_disjoint {d : ℕ} (μ : Fin (n + 1)) (hk : k + 2 = (K + 2) * (L + 1))
     (e : Fin (k + 2) ≃ ZMod (m μ)) {J J' : Fin (K + 2)} {σ : CubicalCell (∀ i, ZMod (m i))
-      (Fin (n + 1)) 2} (h : σ ∈ thickPlaquettes μ hk e J) (h' : σ ∈ thickPlaquettes μ hk e J') :
+      (Fin (n + 1)) d} (h : σ ∈ thickPlaquettes μ hk e J) (h' : σ ∈ thickPlaquettes μ hk e J') :
     J = J' := by
   by_cases hμ : μ ∈ (σ.dirs : Finset (Fin (n + 1)))
   · exact ((mem_stepTimes_iff hk e).1 (h.1 hμ)).symm.trans ((mem_stepTimes_iff hk e).1 (h'.1 hμ))
@@ -304,7 +346,8 @@ theorem slabFieldCubic_cellMap (J : Fin (2 * N + 2)) (a : SlabFieldData (SliceSp
         * sliceFieldOf m μ hk e J a c := by
   rw [slabFieldCubic, LatticeIsometry.pullbackEquiv_symm_apply, LatticeIsometry.cellInv_cellMap]
 
-theorem site_cellMap_sliceIsometry (c : CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) 2) :
+theorem site_cellMap_sliceIsometry {d : ℕ}
+    (c : CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) d) :
     ((sliceIsometry m μ).cellMap c).site μ = c.site.1 := by
   rw [sliceIsometry_cellMap]
   change Fin.insertNth (α := fun i ↦ ZMod (m i)) μ c.site.1 c.site.2 μ = _
@@ -367,13 +410,15 @@ section SliceCells
 
 variable {n : ℕ} (m : Fin (n + 1) → ℕ) (μ : Fin (n + 1))
 
-theorem dirs_cellMap_spatialCell (t t' : ZMod (m μ)) (b : CubicalCell (SliceSpace m μ) (Fin n) 2) :
+theorem dirs_cellMap_spatialCell {d : ℕ} (t t' : ZMod (m μ))
+    (b : CubicalCell (SliceSpace m μ) (Fin n) d) :
     ((sliceIsometry m μ).cellMap (spatialCell t b)).dirs =
       ((sliceIsometry m μ).cellMap (spatialCell t' b)).dirs := by
   rw [sliceIsometry_cellMap, sliceIsometry_cellMap]
   rfl
 
-theorem dirs_cellMap_temporalCell (t t' : ZMod (m μ)) (b : CubicalCell (SliceSpace m μ) (Fin n) 1) :
+theorem dirs_cellMap_temporalCell {d : ℕ} (t t' : ZMod (m μ))
+    (b : CubicalCell (SliceSpace m μ) (Fin n) d) :
     ((sliceIsometry m μ).cellMap (temporalCell t b)).dirs =
       ((sliceIsometry m μ).cellMap (temporalCell t' b)).dirs := by
   rw [sliceIsometry_cellMap, sliceIsometry_cellMap]
@@ -390,22 +435,26 @@ theorem site_cellMap_of_ne {ν : Fin (n + 1)} (hν : ν ≠ μ) {k : ℕ}
 
 variable {k K L : ℕ}
 
-/-- Two plaquettes with the same coordinate `ν` and the same directions lie in the same open thick
+/-- Two cells with the same coordinate `ν` and the same directions lie in the same open thick
 slabs of the direction `ν`. -/
 theorem mem_thickPlaquettes_congr {ν : Fin (n + 1)} (hk : k + 2 = (K + 2) * (L + 1))
-    (e : Fin (k + 2) ≃ ZMod (m ν)) (J : Fin (K + 2))
-    {σ σ' : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2} (hs : σ.site ν = σ'.site ν)
+    (e : Fin (k + 2) ≃ ZMod (m ν)) (J : Fin (K + 2)) {d : ℕ}
+    {σ σ' : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) d} (hs : σ.site ν = σ'.site ν)
     (hd : σ.dirs = σ'.dirs) : σ ∈ thickPlaquettes ν hk e J ↔ σ' ∈ thickPlaquettes ν hk e J := by
   simp only [thickPlaquettes, Set.mem_ofPred_eq, hs, hd]
 
 theorem cellMap_spatialCell_mem_thickPlaquettes_iff (hk : k + 2 = (K + 2) * (L + 1))
-    (e : Fin (k + 2) ≃ ZMod (m μ)) (J : Fin (K + 2)) (t : ZMod (m μ))
-    (b : CubicalCell (SliceSpace m μ) (Fin n) 2) :
+    (e : Fin (k + 2) ≃ ZMod (m μ)) (J : Fin (K + 2)) (t : ZMod (m μ)) {d : ℕ}
+    (b : CubicalCell (SliceSpace m μ) (Fin n) d) :
     (sliceIsometry m μ).cellMap (spatialCell t b) ∈ thickPlaquettes μ hk e J ↔
       t ∈ thickInterior hk e J := by
   have hμ : μ ∉ (((sliceIsometry m μ).cellMap (spatialCell t b)).dirs : Finset (Fin (n + 1))) := by
     rw [sliceIsometry_cellMap]
-    exact notMem_map_spatialCell m μ t b
+    change μ ∉ Finset.map (sliceDirs μ).toEmbedding (Finset.map (Fin.succEmb n) _)
+    simp only [Finset.mem_map, Equiv.coe_toEmbedding, Fin.coe_succEmb, not_exists, not_and]
+    rintro _ ⟨j, -, rfl⟩
+    rw [sliceDirs_succ]
+    exact Fin.succAbove_ne μ j
   have hs := site_cellMap_sliceIsometry m μ (spatialCell t b)
   constructor
   · intro h
@@ -417,13 +466,14 @@ theorem cellMap_spatialCell_mem_thickPlaquettes_iff (hk : k + 2 = (K + 2) * (L +
     exact ht
 
 theorem cellMap_temporalCell_mem_thickPlaquettes_iff (hk : k + 2 = (K + 2) * (L + 1))
-    (e : Fin (k + 2) ≃ ZMod (m μ)) (J : Fin (K + 2)) (t : ZMod (m μ))
-    (b : CubicalCell (SliceSpace m μ) (Fin n) 1) :
+    (e : Fin (k + 2) ≃ ZMod (m μ)) (J : Fin (K + 2)) (t : ZMod (m μ)) {d : ℕ}
+    (b : CubicalCell (SliceSpace m μ) (Fin n) d) :
     (sliceIsometry m μ).cellMap (temporalCell t b) ∈ thickPlaquettes μ hk e J ↔
       t ∈ stepTimes hk e J := by
   have hμ : μ ∈ (((sliceIsometry m μ).cellMap (temporalCell t b)).dirs : Finset (Fin (n + 1))) := by
     rw [sliceIsometry_cellMap]
-    exact mem_map_temporalCell m μ t b
+    change μ ∈ Finset.map (sliceDirs μ).toEmbedding (insert 0 _)
+    exact Finset.mem_map.2 ⟨0, Finset.mem_insert_self _ _, sliceDirs_zero μ⟩
   have hs := site_cellMap_sliceIsometry m μ (temporalCell t b)
   constructor
   · intro h
@@ -541,6 +591,143 @@ theorem sum_sq_slabFieldCubic [∀ i, NeZero (m i)] (J : Fin (2 * N + 2))
 
 end SumSq
 
+/-! ### The slab phase data of a link phase field and its reconstruction -/
+
+section PhaseReconstruction
+
+variable {n : ℕ} (m : Fin (n + 1) → ℕ) (μ : Fin (n + 1)) {k N L : ℕ}
+  (hk : k + 2 = (2 * N + 2) * (L + 1)) (e : Fin (k + 2) ≃ ZMod (m μ)) {r : ℝ}
+
+/-- The pullback of a link phase field to the slices of the time direction `μ`. -/
+noncomputable def slicePhasePullback
+    (θ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r) :
+    CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) 1 → AddCircle r := fun c ↦
+  orientation (R := ℤ) (sliceIsometry m μ).dirs (sliceIsometry m μ).sign
+    (c.dirs : Finset (Fin (n + 1))) • θ ((sliceIsometry m μ).cellMap c)
+
+/-- **The slab phase data of the thick slab `J` of a link phase field `θ`** of `∏ᵢ ℤ/mᵢ`: the
+spatial slices of its pullback at the times of the slab and its temporal slices at the steps. -/
+noncomputable def cubicSlabPhase (J : Fin (2 * N + 2))
+    (θ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r) :
+    SlabPhaseData (SliceSpace m μ) n r L :=
+  (fun i ↦ spatialSlice (slabTime (1 : ZMod (m μ)) (thickTimes hk e) J i)
+      (slicePhasePullback m μ θ),
+    fun l ↦ temporalSlice (thickTimes hk e (J, l)) (slicePhasePullback m μ θ))
+
+/-- **The phases of the slab data of a configuration are the slab phase data of its phases.** -/
+theorem slabPhaseDataOf_cubicSlabData (J : Fin (2 * N + 2))
+    (c : Configuration (fun i ↦ cubicProjHom m (Pi.single i 1)) r 1) :
+    slabPhaseDataOf (cubicSlabData μ hk e J c) =
+      cubicSlabPhase m μ hk e J (phase _ r 1 c) := by
+  refine Prod.ext (funext fun i ↦ ?_) (funext fun l ↦ ?_)
+  · change phase _ r 1 (configurationSlice 1 (sliceSteps m μ) r 1 _ _) = _
+    rw [phase_configurationSlice, phase_configurationCongr]
+    exact funext fun b ↦ phase_pullbackConfig _ _ _
+  · change temporalSlice _ (phase _ r 1 (configurationCongr r 1 _ _)) = _
+    rw [phase_configurationCongr]
+    exact funext fun b ↦ phase_pullbackConfig _ _ _
+
+/-- **The link phases on the slice torus of the slab phase data of the thick slab `J`**: the
+phase of the slice at an interior time, the temporal phase at a step, `0` elsewhere. -/
+noncomputable def slicePhaseOf (J : Fin (2 * N + 2)) (a : SlabPhaseData (SliceSpace m μ) n r L) :
+    CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) 1 → AddCircle r := fun c ↦
+  Sum.elim
+    (fun p ↦ if ((thickTimes hk e).symm p.1).1 = J ∧ ((thickTimes hk e).symm p.1).2 ≠ 0 then
+      a.1 ((thickTimes hk e).symm p.1).2.castSucc p.2 else 0)
+    (fun p ↦ if ((thickTimes hk e).symm p.1).1 = J then
+      a.2 ((thickTimes hk e).symm p.1).2 p.2 else 0)
+    ((cellEquiv (T := ZMod (m μ)) (Y := SliceSpace m μ) (n := n) (k := 0)).symm c)
+
+/-- **The reconstruction of a link phase field from slab phase data** of the thick slab `J` of
+the direction `μ`: the phases on the slice torus pushed forward to `∏ᵢ ℤ/mᵢ`. -/
+noncomputable def slabPhaseCubic (J : Fin (2 * N + 2)) (a : SlabPhaseData (SliceSpace m μ) n r L) :
+    CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r := fun b ↦
+  orientation (R := ℤ) (sliceIsometry m μ).dirs (sliceIsometry m μ).sign
+    (((sliceIsometry m μ).cellInv b).dirs : Finset (Fin (n + 1))) •
+    slicePhaseOf m μ hk e J a ((sliceIsometry m μ).cellInv b)
+
+theorem slabPhaseCubic_cellMap (J : Fin (2 * N + 2)) (a : SlabPhaseData (SliceSpace m μ) n r L)
+    (c : CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) 1) :
+    slabPhaseCubic m μ hk e J a ((sliceIsometry m μ).cellMap c) =
+      orientation (R := ℤ) (sliceIsometry m μ).dirs (sliceIsometry m μ).sign
+        (c.dirs : Finset (Fin (n + 1))) • slicePhaseOf m μ hk e J a c := by
+  simp only [slabPhaseCubic, LatticeIsometry.cellInv_cellMap]
+
+theorem slicePhaseOf_spatialCell (J : Fin (2 * N + 2)) (a : SlabPhaseData (SliceSpace m μ) n r L)
+    (t : ZMod (m μ)) (b : CubicalCell (SliceSpace m μ) (Fin n) 1) :
+    slicePhaseOf m μ hk e J a (spatialCell t b) =
+      if ((thickTimes hk e).symm t).1 = J ∧ ((thickTimes hk e).symm t).2 ≠ 0 then
+        a.1 ((thickTimes hk e).symm t).2.castSucc b else 0 := by
+  unfold slicePhaseOf
+  rw [show spatialCell t b = cellEquiv (.inl (t, b)) from rfl, Equiv.symm_apply_apply]
+  rfl
+
+theorem slicePhaseOf_temporalCell (J : Fin (2 * N + 2)) (a : SlabPhaseData (SliceSpace m μ) n r L)
+    (t : ZMod (m μ)) (b : CubicalCell (SliceSpace m μ) (Fin n) 0) :
+    slicePhaseOf m μ hk e J a (temporalCell t b) =
+      if ((thickTimes hk e).symm t).1 = J then a.2 ((thickTimes hk e).symm t).2 b else 0 := by
+  unfold slicePhaseOf
+  rw [show temporalCell t b = cellEquiv (.inr (t, b)) from rfl, Equiv.symm_apply_apply]
+  rfl
+
+/-- **The reconstruction recovers a link phase field on the links of the open slab** from its
+slab phase data. -/
+theorem slabPhaseCubic_cubicSlabPhase (J : Fin (2 * N + 2))
+    (θ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r)
+    {b : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1}
+    (hb : b ∈ thickPlaquettes μ hk e J) :
+    slabPhaseCubic m μ hk e J (cubicSlabPhase m μ hk e J θ) b = θ b := by
+  obtain ⟨c, rfl⟩ := ((sliceIsometry m μ).cellEquiv 1).surjective b
+  rw [LatticeIsometry.cellEquiv_apply] at hb ⊢
+  rw [slabPhaseCubic_cellMap]
+  have hx : slicePhaseOf m μ hk e J (cubicSlabPhase m μ hk e J θ) c =
+      slicePhasePullback m μ θ c := by
+    obtain ⟨x, rfl⟩ :=
+      (cellEquiv (T := ZMod (m μ)) (Y := SliceSpace m μ) (n := n) (k := 0)).surjective c
+    rcases x with ⟨t, b⟩ | ⟨t, b⟩
+    · simp only [cellEquiv_inl] at hb ⊢
+      rw [cellMap_spatialCell_mem_thickPlaquettes_iff, mem_thickInterior_iff] at hb
+      rw [slicePhaseOf_spatialCell, ite_eq_left hb]
+      change slicePhasePullback m μ θ
+        (spatialCell (slabTime (1 : ZMod (m μ)) (thickTimes hk e) J _) b) = _
+      rw [slabTime_castSucc, ← hb.1, Prod.mk.eta, Equiv.apply_symm_apply]
+    · simp only [cellEquiv_inr] at hb ⊢
+      rw [cellMap_temporalCell_mem_thickPlaquettes_iff, mem_stepTimes_iff] at hb
+      rw [slicePhaseOf_temporalCell, ite_eq_left hb]
+      change slicePhasePullback m μ θ (temporalCell (thickTimes hk e (J, _)) b) = _
+      rw [← hb, Prod.mk.eta, Equiv.apply_symm_apply]
+  rw [hx, slicePhasePullback, smul_smul,
+    LatticeIsometry.orientation_mul_self (R := ℤ) (sliceIsometry m μ), one_smul]
+
+theorem measurable_slicePhaseOf_apply (J : Fin (2 * N + 2))
+    (c : CubicalCell (ZMod (m μ) × SliceSpace m μ) (Fin (n + 1)) 1) :
+    Measurable fun a : SlabPhaseData (SliceSpace m μ) n r L ↦ slicePhaseOf m μ hk e J a c := by
+  unfold slicePhaseOf
+  rcases (cellEquiv (T := ZMod (m μ)) (Y := SliceSpace m μ) (n := n) (k := 0)).symm c
+    with p | p
+  · simp only [Sum.elim_inl]
+    split_ifs
+    · exact (measurable_pi_apply _).comp ((measurable_pi_apply _).comp measurable_fst)
+    · exact measurable_const
+  · simp only [Sum.elim_inr]
+    split_ifs
+    · exact (measurable_pi_apply _).comp ((measurable_pi_apply _).comp measurable_snd)
+    · exact measurable_const
+
+theorem measurable_slabPhaseCubic (J : Fin (2 * N + 2)) :
+    Measurable (slabPhaseCubic (r := r) (L := L) m μ hk e J) :=
+  measurable_pi_iff.2 fun _ ↦
+    (continuous_zsmul _).measurable.comp (measurable_slicePhaseOf_apply m μ hk e J _)
+
+theorem measurable_cubicSlabPhase (J : Fin (2 * N + 2)) :
+    Measurable (cubicSlabPhase (r := r) (L := L) m μ hk e J) :=
+  (measurable_pi_iff.2 fun _ ↦ measurable_pi_iff.2 fun _ ↦
+      (continuous_zsmul _).measurable.comp (measurable_pi_apply _)).prodMk
+    (measurable_pi_iff.2 fun _ ↦ measurable_pi_iff.2 fun _ ↦
+      (continuous_zsmul _).measurable.comp (measurable_pi_apply _))
+
+end PhaseReconstruction
+
 /-! ### The plaquettes of the open cells and the moves of the plaquette fields -/
 
 section Cells
@@ -548,15 +735,15 @@ section Cells
 variable {n : ℕ} {m : Fin (n + 1) → ℕ} {k N L : Fin (n + 1) → ℕ}
   (hk : ∀ μ, k μ + 2 = (2 * N μ + 2) * (L μ + 1)) (e : ∀ μ, Fin (k μ + 2) ≃ ZMod (m μ))
 
-/-- **The plaquettes of the open cell `κ`** ([LP] `eq:slab-cells`): in every direction, the
-plaquettes of the open thick slab `κ μ`. -/
-def cellPlaquettes (κ : ∀ μ, Fin (2 * N μ + 2)) :
-    Set (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2) :=
+/-- **The `d`-cells of the open cell `κ`** ([LP] `eq:slab-cells`; its plaquettes for `d = 2`,
+its links for `d = 1`): in every direction, the `d`-cells of the open thick slab `κ μ`. -/
+def cellPlaquettes {d : ℕ} (κ : ∀ μ, Fin (2 * N μ + 2)) :
+    Set (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) d) :=
   {σ | ∀ μ, σ ∈ thickPlaquettes μ (hk μ) (e μ) (κ μ)}
 
 /-- The open cells have disjoint plaquettes. -/
-theorem eq_of_mem_cellPlaquettes {κ κ' : ∀ μ, Fin (2 * N μ + 2)}
-    {σ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2} (h : σ ∈ cellPlaquettes hk e κ)
+theorem eq_of_mem_cellPlaquettes {κ κ' : ∀ μ, Fin (2 * N μ + 2)} {d : ℕ}
+    {σ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) d} (h : σ ∈ cellPlaquettes hk e κ)
     (h' : σ ∈ cellPlaquettes hk e κ') : κ = κ' :=
   funext fun μ ↦ thickPlaquettes_disjoint μ (hk μ) (e μ) (h μ) (h' μ)
 
@@ -637,6 +824,90 @@ theorem moveField_eq_of_eqOn (μ : Fin (n + 1)) {κ : ∀ ν, Fin (2 * N ν + 2)
     · rw [ite_eq_left hc, ite_eq_left hc]
       split_ifs
       · simp only [reflectSlabFieldData, Pi.neg_apply, hA]
+      · exact hA _
+    · rw [ite_eq_right hc, ite_eq_right hc]
+
+/-- **The move of a link phase field from the thick slab `J` to the thick slab `I`** of the
+direction `μ`: the slab phase data of `J`, reflected for an even `J`, reconstructed in `I`. -/
+noncomputable def movePhase {r : ℝ} (μ : Fin (n + 1)) (I J : Fin (2 * N μ + 2))
+    (θ : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r) :
+    CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r :=
+  slabPhaseCubic m μ (hk μ) (e μ) I (if (J : ℕ) % 2 = 0 then
+    reflectSlabPhaseData (cubicSlabPhase m μ (hk μ) (e μ) J θ) else
+      cubicSlabPhase m μ (hk μ) (e μ) J θ)
+
+/-- **The moved phases on the links of the moved cell depend only on the phases on the links of
+the cell**: the move keeps the other coordinates of the links. -/
+theorem movePhase_eq_of_eqOn {r : ℝ} (μ : Fin (n + 1)) {κ : ∀ ν, Fin (2 * N ν + 2)}
+    (I : Fin (2 * N μ + 2)) {θ θ' : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1 → AddCircle r}
+    (h : ∀ b ∈ cellPlaquettes hk e κ, θ b = θ' b)
+    {b : CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 1}
+    (hb : b ∈ cellPlaquettes hk e (Function.update κ μ I)) :
+    movePhase hk e μ I (κ μ) θ b = movePhase hk e μ I (κ μ) θ' b := by
+  obtain ⟨c, rfl⟩ := ((sliceIsometry m μ).cellEquiv 1).surjective b
+  rw [LatticeIsometry.cellEquiv_apply] at hb ⊢
+  simp only [movePhase, slabPhaseCubic_cellMap]
+  congr 1
+  have hν : ∀ ν, ν ≠ μ → (sliceIsometry m μ).cellMap c ∈ thickPlaquettes ν (hk ν) (e ν) (κ ν) :=
+    fun ν hνμ ↦ by
+      have := hb ν
+      rwa [Function.update_of_ne hνμ] at this
+  obtain ⟨x, rfl⟩ :=
+    (cellEquiv (T := ZMod (m μ)) (Y := SliceSpace m μ) (n := n) (k := 0)).surjective c
+  rcases x with ⟨t, b⟩ | ⟨t, b⟩
+  · simp only [cellEquiv_inl] at hν ⊢
+    have hA (i : Fin (L μ + 2)) (h0 : i ≠ 0) (hl : i ≠ Fin.last _) :
+        (cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ).1 i b =
+          (cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ').1 i b := by
+      change slicePhasePullback m μ θ _ = slicePhasePullback m μ θ' _
+      unfold slicePhasePullback
+      rw [h]
+      intro ν
+      rcases eq_or_ne ν μ with rfl | hνμ
+      · rw [cellMap_spatialCell_mem_thickPlaquettes_iff]
+        exact slabTime_mem_thickInterior (hk ν) (e ν) 1 (κ ν) h0 hl
+      · exact (mem_thickPlaquettes_congr m (hk ν) (e ν) (κ ν)
+          (site_cellMap_of_ne m μ hνμ
+            (spatialCell (slabTime 1 (thickTimes (hk μ) (e μ)) (κ μ) i) b) (spatialCell t b) rfl)
+          (dirs_cellMap_spatialCell m μ _ t b)).2 (hν ν hνμ)
+    have hρ (i : Fin (L μ + 2)) (h0 : i ≠ 0) (hl : i ≠ Fin.last _) :
+        (if ((κ μ : Fin (2 * N μ + 2)) : ℕ) % 2 = 0 then
+          reflectSlabPhaseData (cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ) else
+            cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ).1 i b =
+        (if ((κ μ : Fin (2 * N μ + 2)) : ℕ) % 2 = 0 then
+          reflectSlabPhaseData (cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ') else
+            cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ').1 i b := by
+      split_ifs
+      · refine hA i.rev (fun h' ↦ hl ?_) (fun h' ↦ h0 ?_)
+        · rw [← Fin.rev_rev i, h', Fin.rev_zero]
+        · rw [← Fin.rev_rev i, h', Fin.rev_last]
+      · exact hA i h0 hl
+    rw [slicePhaseOf_spatialCell, slicePhaseOf_spatialCell]
+    by_cases hc : ((thickTimes (hk μ) (e μ)).symm t).1 = I ∧
+      ((thickTimes (hk μ) (e μ)).symm t).2 ≠ 0
+    · rw [ite_eq_left hc, ite_eq_left hc]
+      exact hρ _ (fun h' ↦ hc.2 (Fin.castSucc_eq_zero_iff.1 h')) (Fin.castSucc_lt_last _).ne
+    · rw [ite_eq_right hc, ite_eq_right hc]
+  · simp only [cellEquiv_inr] at hν ⊢
+    have hA (l : Fin (L μ + 1)) :
+        (cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ).2 l b =
+          (cubicSlabPhase m μ (hk μ) (e μ) (κ μ) θ').2 l b := by
+      change slicePhasePullback m μ θ _ = slicePhasePullback m μ θ' _
+      unfold slicePhasePullback
+      rw [h]
+      intro ν
+      rcases eq_or_ne ν μ with rfl | hνμ
+      · rw [cellMap_temporalCell_mem_thickPlaquettes_iff]
+        exact thickTimes_mem_stepTimes (hk ν) (e ν) (κ ν) l
+      · exact (mem_thickPlaquettes_congr m (hk ν) (e ν) (κ ν)
+          (site_cellMap_of_ne m μ hνμ (temporalCell (thickTimes (hk μ) (e μ) (κ μ, l)) b)
+            (temporalCell t b) rfl)
+          (dirs_cellMap_temporalCell m μ _ t b)).2 (hν ν hνμ)
+    rw [slicePhaseOf_temporalCell, slicePhaseOf_temporalCell]
+    by_cases hc : ((thickTimes (hk μ) (e μ)).symm t).1 = I
+    · rw [ite_eq_left hc, ite_eq_left hc]
+      split_ifs
+      · simp only [reflectSlabPhaseData, Pi.neg_apply, hA]
       · exact hA _
     · rw [ite_eq_right hc, ite_eq_right hc]
 
@@ -757,5 +1028,16 @@ theorem measurable_moveField {n : ℕ} {m : Fin (n + 1) → ℕ} {k N L : Fin (n
       (measurable_reflectSlabFieldData.comp (measurable_cubicSlabField m μ (hk μ) (e μ) J))
   · exact (measurable_slabFieldCubic m μ (hk μ) (e μ) I).comp
       (measurable_cubicSlabField m μ (hk μ) (e μ) J)
+
+theorem measurable_movePhase {n : ℕ} {m : Fin (n + 1) → ℕ} {k N L : Fin (n + 1) → ℕ}
+    (hk : ∀ μ, k μ + 2 = (2 * N μ + 2) * (L μ + 1)) (e : ∀ μ, Fin (k μ + 2) ≃ ZMod (m μ))
+    {r : ℝ} (μ : Fin (n + 1)) (I J : Fin (2 * N μ + 2)) :
+    Measurable (movePhase (r := r) hk e μ I J) := by
+  unfold movePhase
+  split_ifs
+  · exact (measurable_slabPhaseCubic m μ (hk μ) (e μ) I).comp
+      (measurable_reflectSlabPhaseData.comp (measurable_cubicSlabPhase m μ (hk μ) (e μ) J))
+  · exact (measurable_slabPhaseCubic m μ (hk μ) (e μ) I).comp
+      (measurable_cubicSlabPhase m μ (hk μ) (e μ) J)
 
 end AbelianGauge

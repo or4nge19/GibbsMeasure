@@ -72,7 +72,7 @@ theorem inv_apply_eq_add_add_dotProduct {A G : Matrix ι ι ℝ} (hA : IsUnit A.
   conv_lhs => rw [inv_eq_add_add_mul_inv_mul hA hG]
   have e : G * (G⁻¹ - A) * A⁻¹ * (G⁻¹ - A) * G = G * (G⁻¹ - A) * A⁻¹ * ((G⁻¹ - A) * G) := by
     simp only [Matrix.mul_assoc]
-  rw [add_apply, add_apply, e,
+  rw [Matrix.add_apply, Matrix.add_apply, e,
     mul_mul_apply_eq_dotProduct_mulVec (G * (G⁻¹ - A)) A⁻¹ ((G⁻¹ - A) * G)]
 
 /-- **The inverse applied to a vector through a comparison operator**: for invertible real `A`
@@ -210,7 +210,7 @@ theorem sum_cosh_sub_one_mul_abs_transpose_mul_le {β σ : Type*} [Fintype β] [
       ≤ ∑ x', (Real.cosh (b x - b x') - 1) * ∑ l, |M l x| * |M l x'| := by
         refine sum_le_sum fun x' _ ↦ mul_le_mul_of_nonneg_left ?_
           (by linarith [Real.one_le_cosh (b x - b x')])
-        rw [mul_apply]
+        rw [Matrix.mul_apply]
         refine (abs_sum_le_sum_abs _ _).trans (le_of_eq (sum_congr rfl fun l _ ↦ ?_))
         rw [transpose_apply, abs_mul]
     _ = ∑ l, ∑ x', (Real.cosh (b x - b x') - 1) * (|M l x| * |M l x'|) := by

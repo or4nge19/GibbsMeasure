@@ -362,7 +362,7 @@ theorem berezin_ιMulti_comp {n : ℕ} (e : Fin n ≃o I) (v : I → M) :
   let F : M [⋀^I]→ₗ[R] R :=
     (berezin b).compAlternatingMap ((ιMulti R n).domDomCongr e.toEquiv)
   have hF : ∀ w, F w = berezin b (ιMulti R n (w ∘ e)) := fun _ ↦ rfl
-  rw [← hF, AlternatingMap.eq_smul_basis_det b F, AlternatingMap.smul_apply, hF,
+  rw [← hF, AlternatingMap.eq_smul_basis_det b F, smul_apply, hF,
     ← basis_univ_eq_ιMulti, berezin_basis_univ, one_smul]
 
 /-- **Integration against a generator.** `∫ ψ_j x = (-1) ^ #{i | i < j} · x_{univ \ {j}}`: the

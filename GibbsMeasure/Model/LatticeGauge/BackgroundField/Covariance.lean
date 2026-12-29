@@ -157,10 +157,11 @@ of `exp (i Z)` by frames `u` in `G^c`, the actions agree, for a trace. -/
 theorem wilsonActionC_eq_of_expField_eq (e : ι → X) (τ : A →L[ℂ] ℂ)
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) {W Z : LatticeLink X ι → A} (u : X → Aˣ)
     (h : expField W = gaugeTransform LatticeLink.site (LatticeLink.target e) u (expField Z)) :
-    wilsonActionC e τ W = wilsonActionC e τ Z := by
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) W =
+        wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z := by
   have hc (g : Aˣ) (a : A) : τ (g * (a * ↑g⁻¹)) = τ a := by
     rw [hτ, mul_assoc, Units.inv_mul, mul_one]
-  simp only [wilsonActionC, h, plaquetteHolonomy_gaugeTransform, mul_inv_rev, inv_inv,
+  simp only [wilsonActionC_one, h, plaquetteHolonomy_gaugeTransform, mul_inv_rev, inv_inv,
     Units.val_mul, mul_assoc, hc]
 
 end Action
@@ -552,8 +553,8 @@ omit [FiniteDimensional ℂ A] in
 /-- The holomorphic Wilson action is invariant under the gauge chart near the flat field. -/
 theorem eventually_wilsonActionC_gaugeChart (hτ : ∀ a b, τ (a * b) = τ (b * a)) :
     ∀ᶠ q : ((ι → ZMod N) → A) × (LatticeLink (ι → ZMod (L * N)) ι → A) in 𝓝 0,
-      wilsonActionC (Pi.single · 1) τ (gaugeChart L N q.1 q.2) =
-        wilsonActionC (Pi.single · 1) τ q.2 := by
+      wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 (gaugeChart L N q.1 q.2) =
+        wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 q.2 := by
   filter_upwards [eventually_expField_gaugeChart] with q hq
   exact wilsonActionC_eq_of_expField_eq _ τ hτ _ hq
 
@@ -657,7 +658,7 @@ theorem IsBackgroundFieldChart.eventually_axialGaugeChart
   set Φc := fun c : LatticeLink (ι → ZMod N) ι → A ↦ coarseGaugeChart p.1 c with hΦc
   set Ψc := fun c : LatticeLink (ι → ZMod N) ι → A ↦ coarseGaugeChart (-p.1) c with hΨc
   set f := axialWilson A L N o τ with hf
-  set g := axialConstraint A L N o with hg
+  set g := axialConstraint A L N o (coarseLogC L N) with hg
   have hΦa : AnalyticAt ℂ Φ Zb := a1 Zb.2
   have hΨa : AnalyticAt ℂ Ψ Z' := a2 Z'.2
   have hfa (W : axialFields A L N o) : DifferentiableAt ℂ f W :=

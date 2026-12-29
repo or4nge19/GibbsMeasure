@@ -39,7 +39,7 @@ expansion is `ExteriorAlgebra.berezin_exp_fromBlocks_mul_eq_sum`.
 
 * `AffineSignedPerm.ChamberSplit.blockEquiv`, `blockSpin`, `splitSubst`: the transport.
 * `AffineSignedPerm.ChamberSplit.upperEmb`: the generators of the upper chamber sites, enumerated.
-* `AffineSignedPerm.ChamberSplit.reflect`: the Grassmann reflection `Θ`.
+* `CubicalCochain.LatticeReflection.grassmannReflect`: the Grassmann reflection `Θ`.
 * `AffineSignedPerm.ChamberSplit.blockMatrix`: the reflected block form of the twisted action.
 
 ## References
@@ -275,7 +275,7 @@ theorem splitSubst_upperEmb (x : Fin (Fintype.card (S.Up × s)) ×ₗ Fin 2 → 
     obtain ⟨⟨l, c'⟩, rfl⟩ := toLex.surjective q'
     fin_cases c <;> fin_cases c' <;> obtain ⟨l | l, rfl⟩ := toLex.surjective l <;>
       simp [pairMap_apply_toLex_zero, pairMap_apply_toLex_one, Pi.single_apply,
-        blockSpin_inl_inr, blockSpin_inr_inr, blockSpin_inr_inl, one_apply, eq_comm (a := l)]
+        blockSpin_inl_inr, blockSpin_inr_inr, blockSpin_inr_inl, Matrix.one_apply, eq_comm (a := l)]
   exact LinearMap.congr_fun h x
 
 variable {γ} in
@@ -304,7 +304,7 @@ theorem splitSubst_grassmannReflection_upperEmb
       congr 1
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       simp only [S.upperEmb_apply, Subtype.coe_prop, dite_true]
-    · simp only [spinReflUp, kroneckerMap_apply, one_apply, Fintype.sum_prod_type, ite_mul,
+    · simp only [spinReflUp, kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type, ite_mul,
         one_mul, zero_mul]
       rw [Finset.sum_eq_single (S.compEquiv.symm k).1 (fun b _ hb ↦ Finset.sum_eq_zero
         fun _ _ ↦ ite_eq_right hb) (by simp)]
@@ -314,9 +314,9 @@ theorem splitSubst_grassmannReflection_upperEmb
           (star (x (toLex (S.compEquiv ((S.compEquiv.symm k).1, α), 1))) * S.spinRefl γ α β) =
           star (x (toLex (S.compEquiv ((S.compEquiv.symm k).1, α), 1))) *
             (S.spinRefl γ * S.spinRefl γ) α (S.compEquiv.symm k).2 := by
-        rw [mul_apply, Finset.mul_sum]
+        rw [Matrix.mul_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun β _ ↦ by ring
-      simp only [h, hJJ, one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+      simp only [h, hJJ, Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
         Finset.mem_univ, ite_true, Prod.mk.eta, Equiv.apply_symm_apply, inlBlock_apply_inl]
       simp [pairConj]
   · simp only [Fin.mk_one, Fin.isValue, splitSubst, LinearMap.comp_apply, LinearEquiv.coe_coe,
@@ -331,7 +331,7 @@ theorem splitSubst_grassmannReflection_upperEmb
       congr 1
       refine Finset.sum_congr rfl fun β _ ↦ ?_
       simp only [S.upperEmb_apply, Subtype.coe_prop, dite_true]
-    · simp only [spinReflUp, kroneckerMap_apply, one_apply, Fintype.sum_prod_type, ite_mul,
+    · simp only [spinReflUp, kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type, ite_mul,
         one_mul, zero_mul]
       rw [Finset.sum_eq_single (S.compEquiv.symm k).1 (fun b _ hb ↦ Finset.sum_eq_zero
         fun _ _ ↦ ite_eq_right fun h ↦ hb h.symm) (by simp)]
@@ -341,9 +341,9 @@ theorem splitSubst_grassmannReflection_upperEmb
           (star (x (toLex (S.compEquiv ((S.compEquiv.symm k).1, β), 0))) * S.spinRefl γ α β) =
           star (x (toLex (S.compEquiv ((S.compEquiv.symm k).1, β), 0))) *
             (S.spinRefl γ * S.spinRefl γ) (S.compEquiv.symm k).2 β := by
-        rw [mul_apply, Finset.mul_sum]
+        rw [Matrix.mul_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun α _ ↦ by ring
-      simp only [h, hJJ, one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
+      simp only [h, hJJ, Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
         Finset.mem_univ, ite_true, Prod.mk.eta, Equiv.apply_symm_apply, inlBlock_apply_inl]
       simp [pairConj]
   · simp only [Fin.zero_eta, Fin.isValue, splitSubst, LinearMap.comp_apply, LinearEquiv.coe_coe,
@@ -351,25 +351,30 @@ theorem splitSubst_grassmannReflection_upperEmb
     rw [← Equiv.sum_comp toLex, Fintype.sum_sum_type]
     have hlow : chamberReflect S.refl (S.compEquiv.symm k).1.1 ∉ S.upper :=
       fun h ↦ (S.chamberReflect_mem_upper_iff _).1 h (S.compEquiv.symm k).1.2
-    simp [blockSpin_inl_inr, blockSpin_inr_inr, one_apply, blockEquiv_symm_inr,
+    simp [blockSpin_inl_inr, blockSpin_inr_inr, Matrix.one_apply, blockEquiv_symm_inr,
       grassmannReflection_apply_zero hθ, S.upperEmb_apply, hlow, inlBlock_apply_inr]
   · simp only [Fin.mk_one, Fin.isValue, splitSubst, LinearMap.comp_apply, LinearEquiv.coe_coe,
       pairMap_apply_toLex_one, relabel_apply]
     rw [← Equiv.sum_comp toLex, Fintype.sum_sum_type]
     have hlow : chamberReflect S.refl (S.compEquiv.symm k).1.1 ∉ S.upper :=
       fun h ↦ (S.chamberReflect_mem_upper_iff _).1 h (S.compEquiv.symm k).1.2
-    simp [blockSpin_inr_inl, blockSpin_inr_inr, one_apply, blockEquiv_symm_inr,
+    simp [blockSpin_inr_inl, blockSpin_inr_inr, Matrix.one_apply, blockEquiv_symm_inr,
       grassmannReflection_apply_one hθ, S.upperEmb_apply, hlow, inlBlock_apply_inr]
 
 /-! ### The Grassmann reflection -/
 
-/-- **The Grassmann reflection** `Θ ξ = reverse (Θ₀ ξ)` of the chamber fields at the split mirror
-([LP1] `eq:reg-grassmann-reflection`): antilinear, reversing products, with
-`Θ₀ ψ_α(y) = -∑_β ψ̄_β(θ y) J_{βα}` and `Θ₀ ψ̄_α(y) = -∑_β J_{αβ} ψ_β(θ y)`, `J = γ_{m̂}`. -/
-def reflect (ξ : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
+/-- **The Grassmann reflection** `Θ ξ = reverse (Θ₀ ξ)` of the chamber fields at the mirror of a
+lattice reflection `θ` with integer normal `m` ([LP1] `eq:reg-grassmann-reflection`): antilinear,
+reversing products, with `Θ₀ ψ_α(y) = -∑_β ψ̄_β(θ y) J_{βα}` and
+`Θ₀ ψ̄_α(y) = -∑_β J_{αβ} ψ_β(θ y)`, `J = γ_{m̂}`. It depends on the mirror only through
+`(θ, m)`; at a split `S` it is `S.refl.grassmannReflect S.normal γ`. -/
+def _root_.CubicalCochain.LatticeReflection.grassmannReflect
+    (θ : CubicalCochain.LatticeReflection fun μ ↦ p (Pi.single μ 1)) (m : Fin (n + 1) → ℤ)
+    (γ : Fin (n + 1) → Matrix s s ℂ)
+    (ξ : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
     ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ) :=
   CliffordAlgebra.reverse
-    (mapSemilinear (grassmannReflection (chamberReflect S.refl) (S.spinRefl γ)) ξ)
+    (mapSemilinear (grassmannReflection (chamberReflect θ) (spinMatrix γ (unitNormal m))) ξ)
 
 variable {γ} in
 /-- **The reflection of the upper algebra is the reflected lower copy**:
@@ -377,7 +382,7 @@ variable {γ} in
 theorem map_splitSubst_reflect_map_upperEmb
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (g : ExteriorAlgebra ℂ (Fin (Fintype.card (S.Up × s)) ×ₗ Fin 2 → ℂ)) :
-    map (S.splitSubst γ) (S.reflect γ (map S.upperEmb g)) =
+    map (S.splitSubst γ) (S.refl.grassmannReflect S.normal γ (map S.upperEmb g)) =
       map inlBlock (CliffordAlgebra.reverse (mapSemilinear pairConj g)) := by
   have h : ((ExteriorAlgebra.map (S.splitSubst γ)).toRingHom.comp
       (mapSemilinear (grassmannReflection (chamberReflect S.refl) (S.spinRefl γ)))).comp
@@ -389,7 +394,7 @@ theorem map_splitSubst_reflect_map_upperEmb
       simp
     · intro m
       simp [S.splitSubst_grassmannReflection_upperEmb hγγ]
-  rw [reflect, map_reverse, map_reverse]
+  rw [CubicalCochain.LatticeReflection.grassmannReflect, map_reverse, map_reverse]
   congr 1
   exact RingHom.congr_fun h g
 
@@ -456,7 +461,7 @@ theorem map_splitSubst_gaussianForm
   have hΛE : S.blockSpin γ = reindex E E Λ := by
     ext i j
     obtain ⟨i | i, rfl⟩ := toLex.surjective i <;> obtain ⟨j | j, rfl⟩ := toLex.surjective j <;>
-      simp [blockSpin, E, Λ, one_apply]
+      simp [blockSpin, E, Λ, Matrix.one_apply]
   have hT : reindex S.blockEquiv S.blockEquiv (S.twistedDirac γ w ρ M v) =
       reindex E E (reindex S.splitEquiv S.splitEquiv (S.twistedDirac γ w ρ M v)) := by
     ext i j
@@ -521,7 +526,8 @@ theorem berezin_exp_twistedDirac_mul_eq_sum
     (hg : g ∈ CliffordAlgebra.even
       (0 : QuadraticForm ℂ (Fin (Fintype.card (S.Up × s)) ×ₗ Fin 2 → ℂ))) :
     berezin (Pi.basisFun ℂ _) (IsNilpotent.exp (gaussianForm (S.twistedDirac γ w ρ M v)) *
-        (S.reflect γ (ExteriorAlgebra.map S.upperEmb g') * ExteriorAlgebra.map S.upperEmb g)) =
+        (S.refl.grassmannReflect S.normal γ (ExteriorAlgebra.map S.upperEmb g') *
+          ExteriorAlgebra.map S.upperEmb g)) =
       ∑ t, (∏ m ∈ t, S.crossCoeff v m) *
         star (insertionMoment (S.upperMatrix γ w ρ M (reflectLinkField S.refl v)) g'
           (S.crossModes γ w ρ t)) *

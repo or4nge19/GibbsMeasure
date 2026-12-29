@@ -9,7 +9,8 @@ The Pauli matrices are a complete orthogonal family for the trace form on `M₂(
 `∑_b tr(σ^b A) tr(σ^b B) = 2 tr(AB) − tr A tr B` (`Matrix.sum_trace_pauli_mul_mul_trace_pauli_mul`),
 so the colour contraction `∑_b Re tr(iσ^b A) Re tr(iσ^b B)` is invariant under simultaneous unitary
 conjugation of `A` and `B` (`Matrix.sum_re_trace_I_smul_pauli_mul_conj`). An element of `SU(n)`
-has `star W = adj W` (`Matrix.star_eq_adjugate_of_mem_specialUnitaryGroup`); for `n = 2` this is
+has `star W = adj W` (`Matrix.star_eq_adjugate_of_mem_specialUnitaryGroup`; for a unitary `V`,
+`(adj V)⋆ = conj (det V) • V`, `Matrix.star_adjugate_of_mem_unitaryGroup`); for `n = 2` this is
 the quaternion form `W = w⁰ + i w⃗·σ⃗`, `(w⁰)² + |w⃗|² = 1`, read through the traces:
 `∑_b (Re tr(iσ^b W))² + (Re tr W)² = 4` (`Matrix.sum_sq_re_trace_I_smul_pauli_mul_add_sq`).
 
@@ -28,6 +29,18 @@ open Complex
 
 namespace Matrix
 
+/-- **The adjugate of a unitary**: `(adj V)⋆ = conj (det V) • V`; at `det V = 1` this is
+`star_eq_adjugate_of_mem_specialUnitaryGroup`. -/
+theorem star_adjugate_of_mem_unitaryGroup {n α : Type*} [Fintype n] [DecidableEq n]
+    [CommRing α] [StarRing α] {V : Matrix n n α} (hV : V ∈ unitaryGroup n α) :
+    star V.adjugate = star V.det • V := by
+  have h1 : V.adjugate = V.det • star V := by
+    have hs : star V * V = 1 := (mem_unitaryGroup_iff').1 hV
+    calc V.adjugate = (star V * V) * V.adjugate := by rw [hs, one_mul]
+      _ = star V * (V * V.adjugate) := by rw [mul_assoc]
+      _ = V.det • star V := by rw [Matrix.mul_adjugate, mul_smul_comm, mul_one]
+  rw [h1, star_smul, star_star]
+
 /-- An element of `SU(n)` has `star W = adj W`: both are its inverse. -/
 theorem star_eq_adjugate_of_mem_specialUnitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
     {W : Matrix n n ℂ} (hW : W ∈ specialUnitaryGroup n ℂ) : star W = adjugate W := by
@@ -40,7 +53,7 @@ theorem star_eq_adjugate_of_mem_specialUnitaryGroup {n : Type*} [Fintype n] [Dec
 /-- **Completeness of the Pauli matrices**: `∑_b tr(σ^b A) tr(σ^b B) = 2 tr(AB) − tr A tr B`. -/
 theorem sum_trace_pauli_mul_mul_trace_pauli_mul (A B : Matrix (Fin 2) (Fin 2) ℂ) :
     ∑ b, trace (pauli b * A) * trace (pauli b * B) = 2 * trace (A * B) - trace A * trace B := by
-  simp only [Fin.sum_univ_three, trace, diag, mul_apply, Fin.sum_univ_two, pauli]
+  simp only [Fin.sum_univ_three, trace, diag, Matrix.mul_apply, Fin.sum_univ_two, pauli]
   simp
   ring_nf
   rw [I_sq]
@@ -62,11 +75,11 @@ theorem sum_sq_re_trace_I_smul_pauli_mul_add_sq {W : Matrix (Fin 2) (Fin 2) ℂ}
     rw [star_def, this, neg_neg]
   have hu : W * star W = 1 := mem_unitaryGroup_iff.1 (mem_specialUnitaryGroup_iff.1 hW).1
   have hn := congrArg (fun M ↦ M 0 0) hu
-  simp only [mul_apply, Fin.sum_univ_two, star_apply, one_apply_eq] at hn
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, star_apply, one_apply_eq] at hn
   have hn' := congrArg re hn
   simp only [add_re, mul_re, star_def, conj_re, conj_im, one_re] at hn'
-  simp only [Fin.sum_univ_three, trace, diag, Matrix.mul_apply, Fin.sum_univ_two, pauli, smul_apply,
-    smul_eq_mul, h11, h10]
+  simp only [Fin.sum_univ_three, trace, diag, Matrix.mul_apply, Fin.sum_univ_two, pauli,
+    Matrix.smul_apply, smul_eq_mul, h11, h10]
   simp
   nlinarith [hn']
 

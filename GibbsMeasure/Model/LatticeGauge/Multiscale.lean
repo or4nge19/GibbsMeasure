@@ -60,6 +60,10 @@ block labels of layer `j` being the representatives `layerCorner L k Ω y = y`. 
 distance `#ι` of its label (`layerDist_layerCorner_le`). Hence the block-label form of (2.61):
 `sum_exp_neg_layerDist_layerCorner_le`, `∑_{y label} exp (-a d(x, y)) ≤ e ^ (a #ι) C(#ι, L, a)`.
 
+**The finest scale** (research note rs100 §4.2a): every bond costs at least `L ^ -k`, so
+`L ^ -k d_G ≤ d` (`pow_mul_dist_le_layerDist`), and on block labels of the torus
+`L ^ -k d_𝕋(x, y) - 2 #ι ≤ d(r(x), r(y))` (`pow_mul_dist_sub_le_layerDist_layerCorner`, (4.5a)).
+
 Choices (where CMP 96 is not explicit, recorded): the contours of (2.46) are all
 nearest-neighbour walks of the fine lattice, and a bond between two layers costs the smaller of
 the two layer costs (`L ^ -max`); the distance lives on fine sites and the block labels are block
@@ -144,6 +148,17 @@ theorem layerDist_comm (hL : 0 ≤ L) (x y : V) :
 theorem layerDist_triangle (hG : G.Connected) (hL : 0 ≤ L) (x y z : V) :
     layerDist G L k Ω x z ≤ layerDist G L k Ω x y + layerDist G L k Ω y z :=
   hG.weightedDist_triangle (layerCost_nonneg hL) x y z
+
+/-- **The layer distance dominates the finest-scale graph distance**: for `L ≥ 1` every bond costs
+at least `L ^ -k`, so `L ^ -k d_G(x, y) ≤ d(x, y)`; with the fine mesh `ξ = L ^ -k` this is
+`d ≥ ξ d_G` (research note rs100 §4.2a). -/
+theorem pow_mul_dist_le_layerDist (hL : 1 ≤ L) (x y : V) :
+    L⁻¹ ^ k * G.dist x y ≤ layerDist G L k Ω x y := by
+  have hLi : 0 ≤ L⁻¹ := inv_nonneg.2 (by linarith)
+  refine mul_dist_le_weightedDist (c := layerCost L k Ω) (m := L⁻¹ ^ k) (pow_nonneg hLi k)
+    (fun u v _ ↦ ?_) x y
+  exact pow_le_pow_of_le_one hLi (inv_le_one_of_one_le₀ hL)
+    (max_le (layer_le k Ω u) (layer_le k Ω v))
 
 /-! ### Crossing layers -/
 
@@ -861,6 +876,28 @@ theorem layerDist_layerCorner_le {L : ℕ} (hL : 1 ≤ L)
         rw [inv_pow, ← div_eq_mul_inv, div_le_one (pow_pos hLr j)]
         exact this
     _ = Fintype.card ι := by simp
+
+/-- **The native metric bound on block labels** (research note rs100 (4.5a)): the labels of the
+blocks of `x` and `y` are at layer distance at least `L ^ -k d_𝕋(x, y) - 2 #ι`, `d_𝕋` the graph
+distance of the torus: the layer distance dominates `L ^ -k d_𝕋` (`pow_mul_dist_le_layerDist`)
+and each site is within `#ι` of its label (`layerDist_layerCorner_le`). -/
+theorem pow_mul_dist_sub_le_layerDist_layerCorner {L : ℕ} (hL : 1 ≤ L)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) (x y : ι → ZMod n) :
+    (L : ℝ)⁻¹ ^ k * (𝕋).dist x y - 2 * Fintype.card ι ≤
+      layerDist 𝕋 L k Ω (layerCorner L k Ω x) (layerCorner L k Ω y) := by
+  have hG := addCayley_connected (CubicalCochain.closure_range_single_zmod fun _ : ι ↦ n)
+  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have hL0 : (0 : ℝ) ≤ L := zero_le_one.trans hL'
+  have h1 := pow_mul_dist_le_layerDist (G := 𝕋) (Ω := Ω) (k := k) hL' x y
+  have hx := layerDist_layerCorner_le hL hΩ hblock x
+  have hy := layerDist_layerCorner_le hL hΩ hblock y
+  have t1 := layerDist_triangle (k := k) (Ω := Ω) hG hL0 x (layerCorner L k Ω x) y
+  have t2 := layerDist_triangle (k := k) (Ω := Ω) hG hL0 (layerCorner L k Ω x)
+    (layerCorner L k Ω y) y
+  rw [layerDist_comm hL0 (layerCorner L k Ω x) x] at hx
+  linarith
 
 /-- **The summation lemma over block labels** (CMP 96 Lemma 2.1, (2.61)). On the torus
 `(ℤ/n)^ι` with `L ^ k ∣ n`, let the domains be nested, separated, and let each `Ω j` be a union of

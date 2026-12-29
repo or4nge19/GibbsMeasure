@@ -11,6 +11,7 @@ public import GibbsMeasure.Specification.ZeroDirac
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Tsum
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import GibbsMeasure.Specification.CondExpGibbs
+import Mathlib.Analysis.Real.Cardinality
 
 /-!
 # Georgii §13.2: Gibbs measures for Gaussian specifications

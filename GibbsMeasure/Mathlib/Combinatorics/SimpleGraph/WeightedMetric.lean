@@ -29,7 +29,8 @@ For nonnegative costs:
   principle (McShane);
 * `weightedDist_le_weightedLength_of_mem_support`: every vertex of a walk from `u` is at weighted
   distance from `u` at most the weighted length of the walk;
-* `Walk.mul_length_le_weightedLength`: costs at least `m` give `m * length ≤ weightedLength`.
+* `Walk.mul_length_le_weightedLength`: costs at least `m` give `m * length ≤ weightedLength`;
+  `mul_dist_le_weightedDist`: costs at least `m ≥ 0` give `m * G.dist ≤ G.weightedDist c`.
 
 Searched (pin `d13f23b7`): `Mathlib/Combinatorics/SimpleGraph/{Metric,Walks,Paths}` (`dist`,
 `edist`, unweighted); GibbsMeasure `Combinatorics/SimpleGraph/Metric.lean` (integer Lipschitz
@@ -138,6 +139,21 @@ theorem weightedDist_one (u v : V) : G.weightedDist (fun _ _ ↦ 1) u v = G.dist
       exact_mod_cast dist_le p
   · have : IsEmpty (G.Walk u v) := ⟨fun p ↦ h ⟨p⟩⟩
     rw [weightedDist, Real.iInf_of_isEmpty, dist_eq_zero_of_not_reachable h, Nat.cast_zero]
+
+/-- **Costs at least `m` bound the weighted distance below by `m` times the graph distance**:
+if `0 ≤ m ≤ c u v` on every edge, `m * G.dist u v ≤ G.weightedDist c u v` (both sides vanish
+between unreachable vertices). -/
+theorem mul_dist_le_weightedDist {m : ℝ} (hm : 0 ≤ m) (hc : ∀ u v, G.Adj u v → m ≤ c u v)
+    (u v : V) : m * G.dist u v ≤ G.weightedDist c u v := by
+  by_cases h : G.Reachable u v
+  · have : Nonempty (G.Walk u v) := h
+    refine le_ciInf fun p ↦ ?_
+    calc m * G.dist u v ≤ m * p.length :=
+          mul_le_mul_of_nonneg_left (by exact_mod_cast dist_le p) hm
+      _ ≤ p.weightedLength c := p.mul_length_le_weightedLength fun d _ ↦ hc _ _ d.adj
+  · have : IsEmpty (G.Walk u v) := ⟨fun p ↦ h ⟨p⟩⟩
+    rw [weightedDist, Real.iInf_of_isEmpty, dist_eq_zero_of_not_reachable h, Nat.cast_zero,
+      mul_zero]
 
 theorem Reachable.exists_walk_weightedLength_lt {u v : V} (h : G.Reachable u v) {T : ℝ}
     (hT : G.weightedDist c u v < T) : ∃ p : G.Walk u v, p.weightedLength c < T :=

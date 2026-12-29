@@ -15,7 +15,8 @@ In a Hausdorff topological ring, if `x ^ n` is summable then `1 - x` is a unit w
 inverse** `a * s = 1 - x` then gives the exact right inverse `s * ∑' n, x ^ n`
 (`Summable.mul_mul_tsum_pow_eq_one`), and in a Dedekind-finite ring (`IsDedekindFiniteMonoid`,
 e.g. a square matrix ring over an `IsStablyFiniteRing`) `a` is a unit with
-`Ring.inverse a = s * ∑' n, x ^ n` (`Summable.ringInverse_eq_mul_tsum_pow`). The left versions are
+`Ring.inverse a = s * ∑' n, x ^ n` (`Summable.ringInverse_eq_mul_tsum_pow`), the sum of the series
+`∑ₙ s xⁿ` (`Summable.hasSum_mul_pow_ringInverse`). The left versions are
 `Summable.tsum_pow_mul_mul_eq_one` and `Summable.ringInverse_eq_tsum_pow_mul`.
 
 This is the algebra of a parametrix: `s` inverts `a` up to the defect `x`, and the Neumann series
@@ -66,6 +67,13 @@ theorem ringInverse_eq_mul_tsum_pow (h : Summable (x ^ ·)) (has : a * s = 1 - x
     Ring.inverse a = s * ∑' n, x ^ n :=
   Ring.inverse_unit
     ⟨a, _, h.mul_mul_tsum_pow_eq_one has, mul_eq_one_comm.1 (h.mul_mul_tsum_pow_eq_one has)⟩
+
+/-- **The parametrix series**: in a Dedekind-finite ring, `a * s = 1 - x` with `x ^ n` summable
+gives `a⁻¹ = ∑ₙ s xⁿ`. -/
+theorem hasSum_mul_pow_ringInverse (h : Summable (x ^ ·)) (has : a * s = 1 - x) :
+    HasSum (fun n ↦ s * x ^ n) (Ring.inverse a) := by
+  rw [h.ringInverse_eq_mul_tsum_pow has]
+  exact h.hasSum.mul_left s
 
 /-- **The left parametrix formula**: in a Dedekind-finite ring, `s * a = 1 - x` with `x ^ n`
 summable gives `a⁻¹ = (∑' n, x ^ n) * s`. -/

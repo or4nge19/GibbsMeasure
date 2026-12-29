@@ -15,9 +15,10 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 # Tree lengths of unions of lattice cubes
 
 `EuclideanSpace.unitCube n` is the closed unit cube `n + [0, 1]^ι` of the lattice `ℤ^ι` in
-Euclidean space. Two cubes share a wall iff their corners are adjacent in the nearest-neighbour
-graph `addCayley (range fun i => Pi.single i 1)` of `ι → ℤ` (the *wall graph*). For a finite set
-`X` of corners,
+Euclidean space, and `EuclideanSpace.cubeSkeleton n` its 1-skeleton (its closed edges). Two
+cubes share a wall iff their corners are adjacent in the nearest-neighbour graph
+`addCayley (range fun i => Pi.single i 1)` of `ι → ℤ` (the *wall graph*). For a finite set `X` of
+corners,
 
   `d(X) := treeLength (⋃ n ∈ X, unitCube n) (unitCube '' X)`
 
@@ -82,6 +83,20 @@ theorem mem_unitCube {n : ι → ℤ} {x : EuclideanSpace ℝ ι} :
 /-- The lattice point `n` is the lower corner of its cube. -/
 theorem toLp_mem_unitCube (n : ι → ℤ) : WithLp.toLp 2 (fun i => (n i : ℝ)) ∈ unitCube n :=
   fun i => by simp
+
+/-- The **1-skeleton** of the cube `n + [0, 1]^ι`: its closed edges, the points of the cube with at
+most one coordinate off the lattice. -/
+def cubeSkeleton (n : ι → ℤ) : Set (EuclideanSpace ℝ ι) :=
+  {x | x ∈ unitCube n ∧ ∀ i j, i ≠ j → (∃ k : ℤ, x i = k) ∨ ∃ k : ℤ, x j = k}
+
+theorem mem_cubeSkeleton {n : ι → ℤ} {x : EuclideanSpace ℝ ι} :
+    x ∈ cubeSkeleton n ↔
+      x ∈ unitCube n ∧ ∀ i j, i ≠ j → (∃ k : ℤ, x i = k) ∨ ∃ k : ℤ, x j = k :=
+  Iff.rfl
+
+/-- The 1-skeleton of a cube lies in the cube. -/
+theorem cubeSkeleton_subset_unitCube (n : ι → ℤ) : cubeSkeleton n ⊆ unitCube n :=
+  fun _ h => h.1
 
 /-- A cube of the lattice `ℤ^ι`, scaled by `L⁻¹`, lies in the cube of the coarse lattice whose
 corner is `⌊n / L⌋`. -/

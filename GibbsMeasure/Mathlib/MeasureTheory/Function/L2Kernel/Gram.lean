@@ -38,6 +38,16 @@ theorem HasL2Kernel.unique {T T' : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν} {k : Y × 
     (h' : HasL2Kernel T' k) : T = T' :=
   ContinuousLinearMap.ext fun f ↦ Lp.ext ((h f).trans (h' f).symm)
 
+/-- Taking the integral operator preserves finite sums of square-integrable kernels. -/
+theorem integralOperator_finsetSum [SFinite μ] [SFinite ν] {ι : Type*} (s : Finset ι)
+    (k : ι → Y × X → ℂ) (hk : ∀ i, MemLp (k i) 2 (ν.prod μ)) :
+    integralOperator (fun p ↦ ∑ i ∈ s, k i p)
+        (memLp_finsetSum s fun i _ ↦ hk i) =
+      ∑ i ∈ s, integralOperator (k i) (hk i) :=
+  (hasL2Kernel_integralOperator _ _).unique
+    (HasL2Kernel.finsetSum s (fun i _ ↦ hasL2Kernel_integralOperator _ (hk i))
+      fun i _ ↦ ae_memLp_slice (hk i))
+
 /-- **The adjoint kernel**: if `T` has the square-integrable kernel `k` and `S` has the kernel
 `(x, y) ↦ conj k(y, x)`, then `S = T⋆`. -/
 theorem HasL2Kernel.eq_adjoint [SFinite μ] [SFinite ν] {T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν}

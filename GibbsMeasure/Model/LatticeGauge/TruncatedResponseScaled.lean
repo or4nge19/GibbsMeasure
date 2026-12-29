@@ -6,7 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.TruncatedResponseTower
-public import GibbsMeasure.Mathlib.Analysis.Normed.Module.ScaledSup
+public import GibbsMeasure.Mathlib.Analysis.Normed.Module.ScaledSupScale
 public import GibbsMeasure.Mathlib.Analysis.Analytic.ConstrainedSolution
 
 /-!
@@ -25,7 +25,10 @@ CMP 102 (172)).
 
 * `TruncatedResponseTower.scaledData`: the scaling data on fields over an index type `I` placed
   at sites `pos i` (links or sites, with colours), with value weight `s^m` and a derivative `der`
-  with values placed at `posK`, weight `s^{m'}`; the spaces are `ScaledSup (T.scaledData …)`.
+  with values placed at `posK`, weight `s^{m'}`; the spaces are `ScaledSup (T.scaledData …)`. It
+  is the instance of the power weights of a scale `ScaledSupData.ofScale` at the placement scale
+  `s(i) = η L^{j(pos i)}` (`scaledData_eq_ofScale`); the region instance of YM3 is
+  `LargeField.regionJetData`.
 * `TruncatedResponseTower.scale_mul_norm_kernel_le`: **kernel decay gives the scaled bound**
   (the form (3.133) of CMP 99 (1985), 389, Theorem 3.12 gives the form (46) of CMP 102):
   if `‖k(i, y)‖ ≤ B s(i)^{-m} μ(y)^{-1} e^{-δ d(i, y)}` for the hierarchy measure `μ`, then
@@ -51,15 +54,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (T : TruncatedResponseTower 
 
 /-- **The scaling data on a tower**: fields over `I` placed at `pos`, value weight
 `(η L^{j(pos i)})^m`, and a derivative `der` with values placed at `posK`, weight
-`(η L^{j(posK k)})^{m'}`. -/
+`(η L^{j(posK k)})^{m'}`: the power weights `ScaledSupData.ofScale` of the placement scale
+`η L^{j(pos i)}` (`scaledData_eq_ofScale`). -/
 noncomputable def scaledData {I K : Type*} (hL : 0 < T.L) {η : ℝ} (hη : 0 < η)
     (pos : I → ι → ZMod T.n) (m : ℕ) (posK : K → ι → ZMod T.n) (m' : ℕ)
-    (der : (I → V) →ₗ[ℂ] (K → V)) : ScaledSupData ℂ I K V where
-  weight i := (η * T.srcScale (pos i)) ^ m
-  weight_pos _ := pow_pos (mul_pos hη (T.srcScale_pos hL _)) m
-  derWeight k := (η * T.srcScale (posK k)) ^ m'
-  derWeight_nonneg _ := (pow_pos (mul_pos hη (T.srcScale_pos hL _)) m').le
-  der := der
+    (der : (I → V) →ₗ[ℂ] (K → V)) : ScaledSupData ℂ I K V :=
+  ScaledSupData.ofScale (fun i ↦ η * T.srcScale (pos i))
+    (fun _ ↦ mul_pos hη (T.srcScale_pos hL _)) m (fun k ↦ η * T.srcScale (posK k))
+    (fun _ ↦ (mul_pos hη (T.srcScale_pos hL _)).le) m' der
+
+/-- **The tower scaling data are power weights of the placement scale** `η L^{j(pos i)}`. -/
+theorem scaledData_eq_ofScale {I K : Type*} (hL : 0 < T.L) {η : ℝ} (hη : 0 < η)
+    (pos : I → ι → ZMod T.n) (m : ℕ) (posK : K → ι → ZMod T.n) (m' : ℕ)
+    (der : (I → V) →ₗ[ℂ] (K → V)) :
+    T.scaledData hL hη pos m posK m' der =
+      ScaledSupData.ofScale (fun i ↦ η * T.srcScale (pos i))
+        (fun _ ↦ mul_pos hη (T.srcScale_pos hL _)) m (fun k ↦ η * T.srcScale (posK k))
+        (fun _ ↦ (mul_pos hη (T.srcScale_pos hL _)).le) m' der :=
+  rfl
 
 /-- **Kernel decay gives the scaled bound**: for an operator-valued kernel with
 `‖k(i, y)‖ ≤ B w⁻¹ μ(y)⁻¹ e^{-δ d(x, pos y)}` and the multiscale sum

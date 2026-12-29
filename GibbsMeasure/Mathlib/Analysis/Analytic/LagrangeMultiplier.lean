@@ -11,6 +11,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 
 /-!
 # Constrained critical points depending analytically on the constraint
@@ -39,6 +40,15 @@ real line `t ∈ ℝ` (`fderiv_apply_eq_of_hasDerivAt_real_line`,
 then `F′(σ Z) ∘ σ = ρ ∘ F′(Z)`, for linear `σ`, `ρ` (`fderiv_apply_map_of_eventually_eq`) and,
 for complex derivatives, real-linear ones such as complex conjugations
 (`fderiv_apply_map_of_eventually_eq_real`).
+
+**Invariance directions** (the Ward identity of research notes RS17 (45.11) and RS18 (R6.7), one
+lemma). If `F` is constant along a curve with velocity `v`, then `F′(x) v = 0`
+(`fderiv_apply_eq_zero_of_eventually_comp_curve_eq`). If `F′(y) (v y) = 0` near a critical point
+`x₀`, then `F″(x₀) w (v x₀) = 0` (`fderiv_fderiv_apply_eq_zero_of_eventually_fderiv_apply_eq_zero`;
+with a symmetric second derivative, `F″(x₀) (v x₀) = 0`,
+`fderiv_fderiv_eq_zero_of_eventually_fderiv_apply_eq_zero`). For the Lagrangian at a constrained
+critical point `f′(x₀) = ℓ ∘ g′(x₀)` with `f`, `g` infinitesimally invariant along `v`, the
+Lagrangian Hessian `K = f″ - ℓ ∘ g″` annihilates `v x₀` (`fderiv_fderiv_lagrangian_apply_eq_zero`).
 -/
 
 @[expose] public section
@@ -102,16 +112,17 @@ theorem lagrangianDeriv_eq_zero_iff {f : E → 𝕜} {g : E → F} {b : F} {y : 
 `((h′, μ′), (h, μ)) ↦ f″(z) h′ h - μ′ (g′(z) h) - μ (g′(z) h′)`. -/
 noncomputable def borderedHessian (f : E → 𝕜) (g : E → F) (z : E) :
     E × StrongDual 𝕜 F →L[𝕜] E × StrongDual 𝕜 F →L[𝕜] 𝕜 :=
-  ((ContinuousLinearMap.compL 𝕜 (E × StrongDual 𝕜 F) E 𝕜).flip
-      (ContinuousLinearMap.fst 𝕜 E _) ∘L fderiv 𝕜 (fderiv 𝕜 f) z) ∘L
-      ContinuousLinearMap.fst 𝕜 E _ -
-    ((ContinuousLinearMap.compL 𝕜 (E × StrongDual 𝕜 F) E 𝕜).flip
-      (ContinuousLinearMap.fst 𝕜 E _) ∘L
-        (ContinuousLinearMap.compL 𝕜 E F 𝕜).flip (fderiv 𝕜 g z)) ∘L
-      ContinuousLinearMap.snd 𝕜 E _ -
-    ((ContinuousLinearMap.compL 𝕜 (E × StrongDual 𝕜 F) (StrongDual 𝕜 F) 𝕜).flip
-      (ContinuousLinearMap.snd 𝕜 E _) ∘L ContinuousLinearMap.apply 𝕜 𝕜 ∘L fderiv 𝕜 g z) ∘L
-      ContinuousLinearMap.fst 𝕜 E _
+  let P := ContinuousLinearMap.fst 𝕜 E (StrongDual 𝕜 F)
+  let Q : E × StrongDual 𝕜 F →L[𝕜] F →L[𝕜] 𝕜 := ContinuousLinearMap.snd 𝕜 E (StrongDual 𝕜 F)
+  let mixed : E × StrongDual 𝕜 F →L[𝕜] E × StrongDual 𝕜 F →L[𝕜] 𝕜 :=
+    Q.bilinearComp (ContinuousLinearMap.id 𝕜 _) (fderiv 𝕜 g z ∘L P)
+  let H : E × StrongDual 𝕜 F →L[𝕜] E × StrongDual 𝕜 F →L[𝕜] 𝕜 :=
+    (fderiv 𝕜 (fderiv 𝕜 f) z).bilinearComp P P
+  let mixed' : E × StrongDual 𝕜 F →L[𝕜] E × StrongDual 𝕜 F →L[𝕜] 𝕜 := mixed.flip
+  letI : Sub (E × StrongDual 𝕜 F →L[𝕜] E × StrongDual 𝕜 F →L[𝕜] 𝕜) :=
+    ContinuousLinearMap.sub (M := E × StrongDual 𝕜 F) (M₂ := E × StrongDual 𝕜 F →L[𝕜] 𝕜)
+      (σ₁₂ := RingHom.id 𝕜)
+  H - mixed - mixed'
 
 @[simp]
 theorem borderedHessian_apply_apply (f : E → 𝕜) (g : E → F) (z : E)
@@ -136,9 +147,9 @@ theorem hasFDerivAt_lagrangianDeriv {f : E → 𝕜} {g : E → F} {b : F} {z : 
   have hu : HasFDerivAt (fun y : E × StrongDual 𝕜 F ↦ g y.1 - b)
       (fderiv 𝕜 g z ∘L ContinuousLinearMap.fst 𝕜 E (StrongDual 𝕜 F)) (z, 0) :=
     (hg.hasFDerivAt.comp ((z, 0) : E × StrongDual 𝕜 F) hasFDerivAt_fst).sub_const b
-  have hap : HasFDerivAt (fun v : F ↦ (ContinuousLinearMap.apply 𝕜 𝕜 v :
-      StrongDual 𝕜 F →L[𝕜] 𝕜)) (ContinuousLinearMap.apply 𝕜 (E := F) 𝕜) (g z - b) :=
-    (ContinuousLinearMap.apply 𝕜 (E := F) 𝕜).hasFDerivAt
+  let ev : F →L[𝕜] StrongDual 𝕜 F →L[𝕜] 𝕜 := NormedSpace.inclusionInDoubleDual 𝕜 F
+  have hap : HasFDerivAt ev ev (g z - b) := by
+    exact ContinuousLinearMap.hasFDerivAt (F := StrongDual 𝕜 F →L[𝕜] 𝕜) ev
   have h₅ := HasFDerivAt.comp (G := StrongDual 𝕜 F →L[𝕜] 𝕜) ((z, 0) : E × StrongDual 𝕜 F)
     hap hu
   have h₄ := h₅.clm_comp (hasFDerivAt_const (ContinuousLinearMap.snd 𝕜 E (StrongDual 𝕜 F))
@@ -146,7 +157,7 @@ theorem hasFDerivAt_lagrangianDeriv {f : E → 𝕜} {g : E → F} {b : F} {z : 
   refine (h₃.sub h₄).congr_fderiv ?_
   refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
   rw [borderedHessian_apply_apply]
-  simp
+  simp [ev]
 
 theorem finrank_strongDual [FiniteDimensional 𝕜 E] :
     Module.finrank 𝕜 (StrongDual 𝕜 E) = Module.finrank 𝕜 E := by
@@ -318,6 +329,71 @@ theorem fderiv_apply_map_of_eventually_eq_real [NormedSpace ℝ E] [IsScalarTowe
 
 end RealLine
 
+/-! ### Invariance directions at a critical point -/
+
+section Invariance
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **The derivative vanishes along an invariance curve**: if `F` is constant near `t = 0` along a
+curve `γ` through `x` with velocity `v`, then `F′(x) v = 0`. -/
+theorem fderiv_apply_eq_zero_of_eventually_comp_curve_eq {F : E → G} {x v : E} {γ : 𝕜 → E}
+    (hF : DifferentiableAt 𝕜 F x) (hγ : HasDerivAt γ v 0) (hγ0 : γ 0 = x)
+    (hc : ∀ᶠ t in 𝓝 (0 : 𝕜), F (γ t) = F x) : fderiv 𝕜 F x v = 0 := by
+  subst hγ0
+  have h₁ : HasDerivAt (F ∘ γ) (fderiv 𝕜 F (γ 0) v) 0 := hF.hasFDerivAt.comp_hasDerivAt 0 hγ
+  exact h₁.unique ((hasDerivAt_const 0 (F (γ 0))).congr_of_eventuallyEq hc)
+
+/-- **The second derivative annihilates an infinitesimal invariance at a critical point**
+(research notes RS17 (45.11) and RS18 (R6.7), one lemma): if `F′(y) (v y) = 0` for all `y` near
+a critical point `x₀` of `F`, with `F′` and the vector field `v` differentiable at `x₀`, then
+`F″(x₀) w (v x₀) = 0` for every `w`. -/
+theorem fderiv_fderiv_apply_eq_zero_of_eventually_fderiv_apply_eq_zero {F : E → G} {v : E → E}
+    {x₀ : E} (hF : DifferentiableAt 𝕜 (fderiv 𝕜 F) x₀) (hv : DifferentiableAt 𝕜 v x₀)
+    (h0 : fderiv 𝕜 F x₀ = 0) (hinv : ∀ᶠ y in 𝓝 x₀, fderiv 𝕜 F y (v y) = 0) (w : E) :
+    fderiv 𝕜 (fderiv 𝕜 F) x₀ w (v x₀) = 0 := by
+  have h₁ := fderiv_clm_apply hF hv
+  have h₂ : fderiv 𝕜 (fun y ↦ fderiv 𝕜 F y (v y)) x₀ = 0 := by
+    have hEq : (fun y ↦ fderiv 𝕜 F y (v y)) =ᶠ[𝓝 x₀] fun _ ↦ (0 : G) := hinv
+    rw [hEq.fderiv_eq, fderiv_const_apply]
+  have := congrArg (fun T : E →L[𝕜] G ↦ T w) (h₁.symm.trans h₂)
+  simpa [h0] using this
+
+/-- **The Hessian annihilates an infinitesimal invariance at a critical point**, as an operator:
+with symmetric second derivative, `F″(x₀) (v x₀) = 0`. -/
+theorem fderiv_fderiv_eq_zero_of_eventually_fderiv_apply_eq_zero {F : E → G} {v : E → E}
+    {x₀ : E} (hsymm : IsSymmSndFDerivAt 𝕜 F x₀) (hF : DifferentiableAt 𝕜 (fderiv 𝕜 F) x₀)
+    (hv : DifferentiableAt 𝕜 v x₀) (h0 : fderiv 𝕜 F x₀ = 0)
+    (hinv : ∀ᶠ y in 𝓝 x₀, fderiv 𝕜 F y (v y) = 0) :
+    fderiv 𝕜 (fderiv 𝕜 F) x₀ (v x₀) = 0 :=
+  ContinuousLinearMap.ext fun w ↦ by
+    rw [hsymm, fderiv_fderiv_apply_eq_zero_of_eventually_fderiv_apply_eq_zero hF hv h0 hinv w]
+    simp
+
+/-- **The Lagrangian Hessian annihilates the gauge directions at a constrained critical point**
+(research notes RS17 (45.9)–(45.11), RS18 (R6.7)): if `f` and `g` are differentiable near `x₀`
+and infinitesimally invariant along `v` (`f′(y) (v y) = 0`, `g′(y) (v y) = 0`), and
+`f′(x₀) = ℓ ∘ g′(x₀)`, then the second `z`-derivative `K` of the Lagrangian
+`z ↦ f z - ℓ (g z - b)` has `K w (v x₀) = 0` for every `w`. -/
+theorem fderiv_fderiv_lagrangian_apply_eq_zero {f : E → 𝕜} {g : E → F} {b : F}
+    {ℓ : StrongDual 𝕜 F} {v : E → E} {x₀ : E} (hf : ∀ᶠ y in 𝓝 x₀, DifferentiableAt 𝕜 f y)
+    (hg : ∀ᶠ y in 𝓝 x₀, DifferentiableAt 𝕜 g y)
+    (hK : DifferentiableAt 𝕜 (fderiv 𝕜 fun z ↦ lagrangian f g (b, z, ℓ)) x₀)
+    (hv : DifferentiableAt 𝕜 v x₀) (hcrit : fderiv 𝕜 f x₀ = ℓ ∘L fderiv 𝕜 g x₀)
+    (hfv : ∀ᶠ y in 𝓝 x₀, fderiv 𝕜 f y (v y) = 0) (hgv : ∀ᶠ y in 𝓝 x₀, fderiv 𝕜 g y (v y) = 0)
+    (w : E) : fderiv 𝕜 (fderiv 𝕜 fun z ↦ lagrangian f g (b, z, ℓ)) x₀ w (v x₀) = 0 := by
+  have hd : ∀ y, DifferentiableAt 𝕜 f y → DifferentiableAt 𝕜 g y →
+      fderiv 𝕜 (fun z ↦ lagrangian f g (b, z, ℓ)) y = fderiv 𝕜 f y - ℓ ∘L fderiv 𝕜 g y := by
+    intro y hfy hgy
+    have h := ((hfy.hasFDerivAt).sub ((ℓ.hasFDerivAt).comp y (hgy.hasFDerivAt.sub_const b)))
+    exact (h.congr_fderiv (by ext; simp)).fderiv
+  refine fderiv_fderiv_apply_eq_zero_of_eventually_fderiv_apply_eq_zero hK hv ?_ ?_ w
+  · rw [hd x₀ hf.self_of_nhds hg.self_of_nhds, hcrit, sub_self]
+  · filter_upwards [hf, hg, hfv, hgv] with y hfy hgy h₁ h₂
+    simp [hd y hfy hgy, h₁, h₂]
+
+end Invariance
+
 variable [CompleteSpace E] [CompleteSpace F] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
 
 /-- **Constrained critical points depend analytically on the constraint level** (the method of
@@ -364,4 +440,3 @@ theorem AnalyticAt.exists_constrainedCritical {f : E → 𝕜} {g : E → F} {z�
   · have hp : ∀ᶠ p in 𝓝 u, p.2 ∈ S := continuousAt_snd.preimage_mem_nhds hS
     filter_upwards [hψiff, hp] with p hp₁ hp₂
     rw [← hp₁, hD p.1 hp₂, lagrangianDeriv_eq_zero_iff, and_comm]
-

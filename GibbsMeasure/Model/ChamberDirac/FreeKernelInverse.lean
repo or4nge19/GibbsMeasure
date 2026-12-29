@@ -248,7 +248,7 @@ theorem symbolHopping_mul_apply (i : Fin (n + 2))
     (g : SignedPerm (Fin (n + 1))) (α : s) (b : (Unit × SignedPerm (Fin (n + 1))) × s) :
     (symbolHopping γ w ρ i * X) (((), g), α) b =
       ∑ β, bondHopping γ w ρ g i α β * X (((), g * (wallReflection i).right), β) b := by
-  rw [mul_apply, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_comm]
   simp only [symbolHopping, hoppingMatrix_apply, ite_mul, zero_mul, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true]
   rfl
@@ -259,7 +259,7 @@ theorem mul_symbolHopping_apply (i : Fin (n + 2))
     (X * symbolHopping γ w ρ i) a (((), g), β) =
       ∑ α, X a (((), g * (wallReflection i).right), α) *
         bondHopping γ w ρ (g * (wallReflection i).right) i α β := by
-  rw [mul_apply, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_comm]
   simp only [symbolHopping, hoppingMatrix_apply, mul_ite, mul_zero,
     (chamberNeighbor_involutive _ i).eq_iff, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rfl
@@ -296,7 +296,7 @@ theorem finsum_chamberDirac_mul_freeKernelBlock (hn : 1 ≤ n) (hγ : ∀ μ, (�
   rcases a with ⟨⟨c, g⟩, α⟩
   rcases a' with ⟨⟨c', g'⟩, β⟩
   by_cases hc : c - c' = 0
-  · simp [one_apply, sub_eq_zero.1 hc]
+  · simp [Matrix.one_apply, sub_eq_zero.1 hc]
   · rw [ite_eq_right hc, Matrix.zero_apply,
       ite_eq_right fun h' ↦ hc (sub_eq_zero.2 (congrArg (·.1.1) h'))]
 
@@ -329,7 +329,7 @@ theorem finsum_freeKernelBlock_mul_chamberDirac (hn : 1 ≤ n) (hγ : ∀ μ, (�
   rcases a with ⟨⟨c, g⟩, α⟩
   rcases a' with ⟨⟨c', g'⟩, β⟩
   by_cases hc : c - c' = 0
-  · simp [one_apply, sub_eq_zero.1 hc]
+  · simp [Matrix.one_apply, sub_eq_zero.1 hc]
   · rw [ite_eq_right hc, Matrix.zero_apply,
       ite_eq_right fun h' ↦ hc (sub_eq_zero.2 (congrArg (·.1.1) h'))]
 

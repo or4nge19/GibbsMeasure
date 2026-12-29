@@ -81,7 +81,7 @@ theorem hoppingMatrix_id_one [DecidableEq s] [One R] :
   ext ⟨x, α⟩ ⟨y, β⟩
   by_cases h : x = y
   · subst h
-    simp [hoppingMatrix_apply, one_apply]
+    simp [hoppingMatrix_apply, Matrix.one_apply]
   · simp [hoppingMatrix_apply, h]
 
 end Basic
@@ -90,7 +90,7 @@ theorem hoppingMatrix_add [DecidableEq S] [AddZeroClass R] (N : S → S)
     (B B' : S → Matrix s s R) :
     hoppingMatrix N B + hoppingMatrix N B' = hoppingMatrix N fun x ↦ B x + B' x := by
   ext a b
-  simp only [add_apply, hoppingMatrix_apply]
+  simp only [Matrix.add_apply, hoppingMatrix_apply]
   split_ifs <;> simp
 
 theorem sum_hoppingMatrix [DecidableEq S] [AddCommMonoid R] {ι : Type*} (t : Finset ι)
@@ -103,7 +103,7 @@ theorem smul_hoppingMatrix [DecidableEq S] {α : Type*} [Zero R] [SMulZeroClass 
     (N : S → S) (B : S → Matrix s s R) :
     c • hoppingMatrix N B = hoppingMatrix N fun x ↦ c • B x := by
   ext a b
-  simp only [smul_apply, hoppingMatrix_apply]
+  simp only [Matrix.smul_apply, hoppingMatrix_apply]
   split_ifs <;> simp
 
 /-- **Hopping twice**: the product of two hopping matrices hops along the composite map, with
@@ -112,8 +112,8 @@ theorem hoppingMatrix_mul_hoppingMatrix [Fintype S] [DecidableEq S] [Fintype s]
     [NonUnitalNonAssocSemiring R] (N N' : S → S) (B B' : S → Matrix s s R) :
     hoppingMatrix N B * hoppingMatrix N' B' = hoppingMatrix (N' ∘ N) fun x ↦ B x * B' (N x) := by
   ext a b
-  rw [mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single (N a.1)]
-  · simp only [hoppingMatrix_apply, ite_true, Function.comp_apply, mul_apply]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single (N a.1)]
+  · simp only [hoppingMatrix_apply, ite_true, Function.comp_apply, Matrix.mul_apply]
     split_ifs <;> simp
   · intro y _ hy
     simp [hoppingMatrix_apply, Ne.symm hy]
@@ -151,7 +151,7 @@ theorem diagonal_mul_hoppingMatrix_mul_diagonal [Fintype S] [DecidableEq S] [Fin
   ext a b
   rw [mul_diagonal, diagonal_mul, hoppingMatrix_apply, hoppingMatrix_apply]
   split_ifs with h
-  · rw [smul_apply, smul_eq_mul, ← h]
+  · rw [Matrix.smul_apply, smul_eq_mul, ← h]
     ring
   · rw [mul_zero, zero_mul]
 

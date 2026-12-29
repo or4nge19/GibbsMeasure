@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.AbelianGauge.BoxPlane
+public import GibbsMeasure.Model.AbelianGauge.BoxShift
 
 /-!
 # One outer-plane elimination in a box, on every torus
@@ -15,13 +15,15 @@ The elimination of the lowest and of the highest plane of a slab of a box `B` of
 
 * `planeShift_ne_zero`, `planeShiftDown_ne_zero`, `isInnerIn_of_codiff_coboundary_ne_zero`: the
   plane shifts of a box exponent and their `d* d` live one step inside its support;
-* `exists_boxReducesTo_lowestPlane`, `exists_boxReducesTo_highestPlane`: the thick-layer maps
+* `exists_boxShiftsTo_lowestPlane`, `exists_boxShiftsTo_highestPlane`: the thick-layer maps
   (`exists_boxEquiv_planeUp`, `exists_boxEquiv_planeDown`), the selected expansion
   (`exists_boxSelected`), the plane shift of each selected exponent, which cancels it on the
-  eliminated plane, and the contour shift on every torus (`norm_tilted_sub_sum_outer_le` with the
-  plaquettes `exists_plaquette_boxLinks`) reduce a box integrand of a slab to one of the slab
-  without its lowest (highest) plane, up to the outer errors of the box outer polynomials
-  (`boxOuter`).
+  eliminated plane, and the contour shift on every torus (`chamberFunctional_outer` with the
+  plaquettes `exists_plaquette_boxLinks`) expand a box integrand of a slab EXACTLY
+  (`BoxShiftsTo`, every factor entire and bounded on tubes) into box outer polynomials
+  (`boxOuter`) of the slab without its lowest (highest) plane, with their integer shifts;
+* `exists_boxReducesTo_lowestPlane`, `exists_boxReducesTo_highestPlane`: hence the reductions up
+  to the outer errors in every tilted law (`BoxShiftsTo.boxReducesTo_sum`).
 
 ## References
 
@@ -50,7 +52,8 @@ variable (μ : Fin (n + 1))
 omit [Fintype s] [DecidableEq s] in
 /-- **The plane shift of a box exponent lies on the spatial links of the next plane**, one step
 less deep. -/
-theorem planeShift_ne_zero {k : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℤ} {E : ℕ}
+theorem planeShift_ne_zero {R : Type*} [CommRing R]
+    {k : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → R} {E : ℕ}
     (hk : ∀ b, k b ≠ 0 → IsInnerIn B (E + 1) b.site) (lo : ℤ)
     (b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)
     (hb : planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
@@ -69,8 +72,8 @@ theorem planeShift_ne_zero {k : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 
 
 omit [Fintype s] [DecidableEq s] in
 /-- **`d* d` of a box cochain lives one step around its support.** -/
-theorem isInnerIn_of_codiff_coboundary_ne_zero
-    {κ : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℤ} {E : ℕ}
+theorem isInnerIn_of_codiff_coboundary_ne_zero {R : Type*} [CommRing R]
+    {κ : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → R} {E : ℕ}
     (hκ : ∀ b, κ b ≠ 0 → IsInnerIn B (E + 1) b.site)
     (b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)
     (hb : codiff (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1)) 1
@@ -112,7 +115,8 @@ theorem bondLink_site_apply_of_ne (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin 
 omit [Fintype s] [DecidableEq s] in
 /-- **The downward plane shift of a box exponent lies on the spatial links of the preceding
 plane**, one step less deep. -/
-theorem planeShiftDown_ne_zero {k : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℤ} {E : ℕ}
+theorem planeShiftDown_ne_zero {R : Type*} [CommRing R]
+    {k : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → R} {E : ℕ}
     (hk : ∀ b, k b ≠ 0 → IsInnerIn B (E + 1) b.site) (hi : ℤ)
     (b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1)
     (hb : planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
@@ -139,7 +143,7 @@ section OuterError
 
 omit [Fintype s] [DecidableEq s] in
 /-- **The outer error of the torus readings of finitely many box outer polynomials.** -/
-theorem outerError_ofFn_pushOuter {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
+theorem outerError_ofFn_pushOuter {X : Type*} [AddCommGroup X] [DecidableEq X]
     (p : (Fin (n + 1) → ℤ) →+ X)
     (cV : AddMonoidAlgebra ℂ (CubicalCell X (Fin (n + 1)) 2 →₀ ℝ)) (t : ℝ)
     (Bd : (Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 →
@@ -156,31 +160,45 @@ theorem outerError_ofFn_pushOuter {X : Type*} [AddCommGroup X] [DecidableEq X] [
 
 end OuterError
 
+/-- Changing the coefficient ring commutes with the finite sum of insertions. -/
+theorem _root_.ExteriorAlgebra.mapRingHom_sum {R S I α : Type*} [CommRing R] [CommRing S]
+    (σ : R →+* S) (f : α → ExteriorAlgebra R (I → R)) (s : Finset α) :
+    mapRingHom σ (∑ i ∈ s, f i) = ∑ i ∈ s, mapRingHom σ (f i) :=
+  map_sum (mapRingHom σ) f s
+
+/-- info: 'ExteriorAlgebra.mapRingHom_sum' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ExteriorAlgebra.mapRingHom_sum
+
 /-! ### The elimination of the lowest plane of a slab -/
 
 section Lowest
 
 variable [LinearOrder (BoxSpinor B s)]
 
-/-- **The elimination of the lowest plane of a slab in the box** ([LP1, §8.3]), chosen once on
-`ℤ^{n+1}` and valid on every torus injective on the box: a box integrand of the slab
-`lo, …, lo + ℓ + 2`, with coefficient links at depth `D + 3` and fields at depth `D + 4n + 7`,
-reduces, up to the outer errors of finitely many box outer polynomials, to a box integrand of the
-slab `lo + 1, …, lo + ℓ + 2` at depth `D`. -/
-theorem exists_boxReducesTo_lowestPlane
+/-- **The elimination of the lowest plane of a slab in the box, exact** ([LP1, §8.3],
+eq:diag-outer-identity), chosen once on `ℤ^{n+1}` and valid on every torus injective on the box: a
+box integrand of the slab `lo, …, lo + ℓ + 2`, with coefficient links at depth `D + 3` and fields
+at depth `D + 4n + 7`, expands exactly (`BoxShiftsTo`, every factor entire and bounded on tubes)
+into finitely many box outer polynomials of the slab `lo + 1, …, lo + ℓ + 2` at depth `D`, with
+their integer plane shifts. -/
+theorem exists_boxShiftsTo_lowestPlane
     (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
     (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) (μ : Fin (n + 1)) (lo : ℤ) (ℓ D : ℕ)
     {y : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))
       (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))}
     (hy : y ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 2) (D + 3))
       (boxSlabFields B s μ lo (ℓ + 2) (D + 4 * n + 7))) :
-    ∃ y' : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D))
-        (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)),
-      y' ∈ boxFields B s (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)
-        (boxSlabFields B s μ (lo + 1) (ℓ + 1) D) ∧
-      ∃ L, BoxReducesTo γ w ρ M τ₀
+    ∃ (m : ℕ) (y' : Fin m → ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D))
+        (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)))
+      (κ : Fin m → CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℤ),
+      (∀ a, y' a ∈ boxFields B s (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)
+        (boxSlabFields B s μ (lo + 1) (ℓ + 1) D)) ∧
+      BoxShiftsTo γ w ρ M τ₀
         (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3))).subtype y)
-        (mapRingHom (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype y') L := by
+        (List.ofFn fun a ↦ (mapRingHom (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype
+          (y' a), κ a)) := by
   classical
   have hH0 : (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ)
       ((fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1)) μ) = 1 := by simp
@@ -198,7 +216,8 @@ theorem exists_boxReducesTo_lowestPlane
   refine (exists_boxEquiv_planeUp (M := M) (τ₀ := τ₀) hγ hw hρ μ lo (ℓ + 1) _ (D + 3) hΛ₁
     (D + 2) le_rfl hy₀).elim fun y₁ hy₁ ↦ ?_
   -- 2. the selected expansion
-  refine (exists_boxSelected γ w ρ M (fun b hb ↦ hb.2.2.2.mono (by omega)) hy₁.1).elim
+  refine (exists_boxSelected γ w ρ M (Λ := boxSlabLinks B μ lo (ℓ + 2) (D + 3))
+    (fun b hb ↦ hb.2.2.2.mono (by omega)) hy₁.1).elim
     fun m h ↦ h.elim fun k h ↦ h.elim fun Ψ h ↦ ?_
   have hk := h.1
   have hΨ := h.2.1
@@ -301,17 +320,13 @@ theorem exists_boxReducesTo_lowestPlane
       (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a) b ≠ 0 →
         IsInnerIn B 2 b.site := fun b hb ↦ (hκs a b hb).1.mono (by omega)
   -- 4. the outer polynomials
-  refine ⟨∑ a, boxOuter γ w ρ τ₀ r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a)
+  refine ⟨m, fun a ↦ boxOuter γ w ρ τ₀ r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a)
       (planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
         (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)) (hkκ a) (hκΛ a) (Ψ a),
-    Subalgebra.sum_mem _ fun a _ ↦ boxFields_mono (fun q hq ↦ ?_)
-      (boxOuter_mem γ w ρ τ₀ _ _ (hkκ a) (hκΛ a) (hΨ a)),
-    List.ofFn fun a ↦ (mapRingHom (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype
-      (boxOuter γ w ρ τ₀ r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a)
-        (planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
-          (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)) (hkκ a) (hκΛ a) (Ψ a)),
-      planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
-        (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)), ?_⟩
+    fun a ↦ planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
+          (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a),
+    fun a ↦ boxFields_mono (fun q hq ↦ ?_)
+      (boxOuter_mem γ w ρ τ₀ _ _ (hkκ a) (hκΛ a) (hΨ a)), ?_⟩
   · rcases hq with hq | hq
     · exact ⟨hq.1, hq.2.1, hq.2.2.mono (by omega)⟩
     · have hne : planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
@@ -332,30 +347,27 @@ theorem exists_boxReducesTo_lowestPlane
           rw [Pi.sub_apply, abs_sub_comm]
           exact abs_bondLink_site_sub_le (BoxSpinor.incl (ofLex q).1).1 ν
       exact ⟨by omega, by push_cast; omega, hin'.mono (by omega)⟩
-  -- 5. on every torus
-  intro X _ _ _ _ p τ hp hτ hr cV t ht Bd hB
+  -- 5. on every torus, for every factor entire and bounded on tubes
+  refine BoxShiftsTo.ofFn _ _ fun X _ _ _ _ p τ hp hτ hr Φ hΦ hΦb ↦ ?_
   have hread (a : Fin m) (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
       boxIntegrand p (mapRingHom (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype
         (boxOuter γ w ρ τ₀ r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a)
           (planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
             (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)) (hkκ a) (hκΛ a) (Ψ a))) c =
         outerPolynomial p γ w ρ τ (boxPush B p (k a))
-          (map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a))
+          (map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (Ψ a))
           (intShift r (boxPush B p (planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
             (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)))) c :=
     boxIntegrand_boxOuter γ w ρ hr.ne' hp hτ (k a) _ (hkκ a) (hκΛ a) (hκ2 a) (Ψ a) c
   have hΦm : Measurable fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
-      NormedSpace.exp ((t : ℂ) • AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV)
-        (fieldStrength _ r 1 c) :=
-    (NormedSpace.exp ((t : ℂ) • AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom
-      cV)).continuous.measurable.comp measurable_fieldStrength
-  have hΦb : ∃ C, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
-      ‖NormedSpace.exp ((t : ℂ) • AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV)
-        (fieldStrength _ r 1 c)‖ ≤ C :=
-    ⟨_, fun c ↦ BoundedContinuousFunction.norm_coe_le_norm _ _⟩
-  have h1 := hy₁.2 X p τ hp hτ hr _ hΦm hΦb
-  have h2 := hsel X p τ hp hr (fun F ↦ NormedSpace.exp ((t : ℂ) •
-    AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV) F) hΦm hΦb
+      Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ)) :=
+    hΦ.continuous.measurable.comp (measurable_fieldStrength_complex p)
+  have hΦC : ∃ C, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+      ‖Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ))‖ ≤ C :=
+    (hΦb 0).elim fun C hC ↦ ⟨C, fun c ↦ hC _ fun σ ↦ by simp⟩
+  have h1 := hy₁.2 X p τ hp hτ hr (fun c ↦ Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ)))
+    hΦm hΦC
+  have h2 := hsel X p τ hp hr (fun F ↦ Φ (fun σ ↦ (F σ : ℂ))) hΦm hΦC
   -- the electric plaquettes of the shifted links
   have hS : ∀ b ∈ ((B ×ˢ (Finset.univ : Finset (Fin (n + 1)))).image linkEquiv).filter
       (fun b ↦ b.site μ = lo + 1 ∧ (linkEquiv.symm b).2 ≠ μ ∧ IsInnerIn B 1 b.site),
@@ -392,49 +404,39 @@ theorem exists_boxReducesTo_lowestPlane
       ⟨linkEquiv.symm ⟨x, b.dirs⟩, Finset.mem_product.2 ⟨hxB, Finset.mem_univ _⟩,
         linkEquiv.apply_symm_apply _⟩, hh, hdir, hin.mono (by omega)⟩, ?_⟩)
     exact CubicalCell.ext hxb rfl
-  have key := norm_tilted_sub_sum_outer_le p γ w ρ M τ hr (fun a ↦ boxPush B p (k a))
-    (fun a ↦ map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a)) (fun _ ↦ σS)
+  have key := chamberFunctional_outer p γ w ρ M τ hr (fun a ↦ boxPush B p (k a))
+    (fun a ↦ map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (Ψ a)) (fun _ ↦ σS)
     (fun _ ↦ sS) (fun _ ↦ hσS.1) (fun _ ↦ hσS.2)
     (fun a ↦ intShift r (boxPush B p (planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
-      (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)))) hu cV ht
-    (fun a ↦ Bd (boxIntegrand p (mapRingHom (BoxLinks n r
-      (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype (boxOuter γ w ρ τ₀ r
-        (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a) (planeShift (fun ν ↦ (AddMonoidHom.id
-          (Fin (n + 1) → ℤ)) (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a))
-            (hkκ a) (hκΛ a) (Ψ a))))) fun a β hβ ↦ by
-      have := hB _ (List.mem_map.2 ⟨_, List.mem_ofFn.2 ⟨a, rfl⟩, rfl⟩) β hβ
-      simpa only [pushOuter, hread a] using this
-  have hR : boxIntegrand p (mapRingHom (BoxLinks n r
-      (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype (∑ a, boxOuter γ w ρ τ₀ r
-        (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a) (planeShift (fun ν ↦ (AddMonoidHom.id
-          (Fin (n + 1) → ℤ)) (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a))
-            (hkκ a) (hκΛ a) (Ψ a))) = fun c ↦ ∑ a, outerPolynomial p γ w ρ τ (boxPush B p (k a))
-          (map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a))
-          (intShift r (boxPush B p (planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
-            (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)))) c := by
-    funext c
-    rw [map_sum]
-    simp only [boxIntegrand, map_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ hread a c
-  have e1 : tiltedValue p γ w ρ M τ r cV t (boxIntegrand p
-      (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3))).subtype y)) =
-      chamberFunctional p γ w ρ M τ r (fun c ↦ NormedSpace.exp ((t : ℂ) •
-        AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV) (fieldStrength _ r 1 c) •
-          ∑ a, linkChar p r (boxPush B p (k a)) c •
-            map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a)) /
-      chamberFunctional p γ w ρ M τ r (fun c ↦ NormedSpace.exp ((t : ℂ) •
-        AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV) (fieldStrength _ r 1 c) • 1) :=
-    congrArg (· / _) (h1.trans h2)
-  have e2 := (congrArg (tiltedValue p γ w ρ M τ r cV t) hR).trans
-    (tiltedValue_sum_outerPolynomial p γ w ρ M τ r hr cV t _ _ _)
-  have e3 := outerError_ofFn_pushOuter p cV t Bd fun a ↦ (mapRingHom (BoxLinks n r
-    (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype (boxOuter γ w ρ τ₀ r
-      (boxSlabLinks B μ (lo + 1) (ℓ + 1) D) (k a) (planeShift (fun ν ↦ (AddMonoidHom.id
-        (Fin (n + 1) → ℤ)) (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a))
-          (hkκ a) (hκΛ a) (Ψ a)), planeShift (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
-            (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a))
-  exact ((congrArg (fun z ↦ ‖z‖) (congrArg₂ (· - ·) e1 e2)).trans_le key).trans
-    (le_of_eq e3.symm)
+      (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ lo (k a)))) hu hΦ hΦb
+  refine (h1.trans (h2.trans key)).trans (Finset.sum_congr rfl fun a _ ↦ ?_)
+  exact congrArg (chamberFunctional p γ w ρ M τ r) (funext fun c ↦
+    congrArg (HSMul.hSMul _) (hread a c).symm)
+
+/-- **The elimination of the lowest plane of a slab in the box** ([LP1, §8.3]), chosen once on
+`ℤ^{n+1}` and valid on every torus injective on the box: a box integrand of the slab
+`lo, …, lo + ℓ + 2`, with coefficient links at depth `D + 3` and fields at depth `D + 4n + 7`,
+reduces, up to the outer errors of finitely many box outer polynomials, to a box integrand of the
+slab `lo + 1, …, lo + ℓ + 2` at depth `D`. -/
+theorem exists_boxReducesTo_lowestPlane
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) (μ : Fin (n + 1)) (lo : ℤ) (ℓ D : ℕ)
+    {y : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))
+      (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))}
+    (hy : y ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 2) (D + 3))
+      (boxSlabFields B s μ lo (ℓ + 2) (D + 4 * n + 7))) :
+    ∃ y' : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D))
+        (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)),
+      y' ∈ boxFields B s (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)
+        (boxSlabFields B s μ (lo + 1) (ℓ + 1) D) ∧
+      ∃ L, BoxReducesTo γ w ρ M τ₀
+        (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3))).subtype y)
+        (mapRingHom (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype y') L := by
+  exact (exists_boxShiftsTo_lowestPlane γ w ρ M τ₀ hγ hw hρ hn μ lo ℓ D hy).elim
+    fun m h ↦ h.elim fun y' h ↦ h.elim fun κ hκ ↦ ⟨∑ a, y' a,
+      Subalgebra.sum_mem _ fun a _ ↦ hκ.1 a, _, (congrArg (fun Z ↦ BoxReducesTo γ w ρ M τ₀ _ Z _)
+        (mapRingHom_sum (BoxLinks n r (boxSlabLinks B μ (lo + 1) (ℓ + 1) D)).subtype y'
+          Finset.univ)).mpr hκ.2.boxReducesTo_sum⟩
 
 end Lowest
 
@@ -444,25 +446,28 @@ section Highest
 
 variable [LinearOrder (BoxSpinor B s)]
 
-/-- **The elimination of the highest plane of a slab in the box** ([LP1, §8.3]), chosen once on
-`ℤ^{n+1}` and valid on every torus injective on the box: a box integrand of the slab
-`lo, …, lo + ℓ + 2`, with coefficient links at depth `D + 3` and fields at depth `D + 4n + 7`,
-reduces, up to the outer errors of finitely many box outer polynomials, to a box integrand of the
-slab `lo, …, lo + ℓ + 1` at depth `D`. -/
-theorem exists_boxReducesTo_highestPlane
+/-- **The elimination of the highest plane of a slab in the box, exact** ([LP1, §8.3],
+eq:diag-outer-identity), chosen once on `ℤ^{n+1}` and valid on every torus injective on the box: a
+box integrand of the slab `lo, …, lo + ℓ + 2`, with coefficient links at depth `D + 3` and fields
+at depth `D + 4n + 7`, expands exactly (`BoxShiftsTo`, every factor entire and bounded on tubes)
+into finitely many box outer polynomials of the slab `lo, …, lo + ℓ + 1` at depth `D`, with their
+integer plane shifts. -/
+theorem exists_boxShiftsTo_highestPlane
     (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
     (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) (μ : Fin (n + 1)) (lo : ℤ) (ℓ D : ℕ)
     {y : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))
       (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))}
     (hy : y ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 2) (D + 3))
       (boxSlabFields B s μ lo (ℓ + 2) (D + 4 * n + 7))) :
-    ∃ y' : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D))
-        (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)),
-      y' ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 1) D)
-        (boxSlabFields B s μ lo (ℓ + 1) D) ∧
-      ∃ L, BoxReducesTo γ w ρ M τ₀
+    ∃ (m : ℕ) (y' : Fin m → ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D))
+        (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)))
+      (κ : Fin m → CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℤ),
+      (∀ a, y' a ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 1) D)
+        (boxSlabFields B s μ lo (ℓ + 1) D)) ∧
+      BoxShiftsTo γ w ρ M τ₀
         (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3))).subtype y)
-        (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)).subtype y') L := by
+        (List.ofFn fun a ↦ (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)).subtype
+          (y' a), κ a)) := by
   classical
   have hH0 : (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ)
       ((fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1)) μ) = 1 := by simp
@@ -500,7 +505,8 @@ theorem exists_boxReducesTo_highestPlane
   refine (exists_boxEquiv_planeDown (M := M) (τ₀ := τ₀) hγ hw hρ μ lo (ℓ + 1) _ (D + 3) hΛa hΛb
     (D + 2) le_rfl hy₀).elim fun y₁ hy₁ ↦ ?_
   -- 2. the selected expansion
-  refine (exists_boxSelected γ w ρ M (fun b hb ↦ hb.2.2.2.mono (by omega)) hy₁.1).elim
+  refine (exists_boxSelected γ w ρ M (Λ := boxSlabLinks B μ lo (ℓ + 2) (D + 3))
+    (fun b hb ↦ hb.2.2.2.mono (by omega)) hy₁.1).elim
     fun m h ↦ h.elim fun k h ↦ h.elim fun Ψ h ↦ ?_
   have hk := h.1
   have hΨ := h.2.1
@@ -603,18 +609,13 @@ theorem exists_boxReducesTo_highestPlane
       (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k a) b ≠ 0 →
         IsInnerIn B 2 b.site := fun b hb ↦ (hκs a b hb).1.mono (by omega)
   -- 4. the outer polynomials
-  refine ⟨∑ a, boxOuter γ w ρ τ₀ r (boxSlabLinks B μ lo (ℓ + 1) D) (k a)
+  refine ⟨m, fun a ↦ boxOuter γ w ρ τ₀ r (boxSlabLinks B μ lo (ℓ + 1) D) (k a)
       (planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
         (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k a)) (hkκ a) (hκΛ a) (Ψ a),
-    Subalgebra.sum_mem _ fun a _ ↦ boxFields_mono (fun q hq ↦ ?_)
-      (boxOuter_mem γ w ρ τ₀ _ _ (hkκ a) (hκΛ a) (hΨ a)),
-    List.ofFn fun a ↦ (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)).subtype
-      (boxOuter γ w ρ τ₀ r (boxSlabLinks B μ lo (ℓ + 1) D) (k a)
-        (planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
-          (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k
-              a)) (hkκ a) (hκΛ a) (Ψ a)),
-      planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
-        (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k a)), ?_⟩
+    fun a ↦ planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
+          (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k a),
+    fun a ↦ boxFields_mono (fun q hq ↦ ?_)
+      (boxOuter_mem γ w ρ τ₀ _ _ (hkκ a) (hκΛ a) (hΨ a)), ?_⟩
   · rcases hq with hq | hq
     · exact ⟨hq.1, hq.2.1, hq.2.2.mono (by omega)⟩
     · have hne : planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ)) (Pi.single ν 1))
@@ -636,8 +637,8 @@ theorem exists_boxReducesTo_highestPlane
           exact abs_bondLink_site_sub_le (BoxSpinor.incl (ofLex q).1).1 ν
       push_cast at hx
       exact ⟨by omega, by push_cast; omega, hin'.mono (by omega)⟩
-  -- 5. on every torus
-  intro X _ _ _ _ p τ hp hτ hr cV t ht Bd hB
+  -- 5. on every torus, for every factor entire and bounded on tubes
+  refine BoxShiftsTo.ofFn _ _ fun X _ _ _ _ p τ hp hτ hr Φ hΦ hΦb ↦ ?_
   have hread (a : Fin m) (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
       boxIntegrand p (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)).subtype
         (boxOuter γ w ρ τ₀ r (boxSlabLinks B μ lo (ℓ + 1) D) (k a)
@@ -645,23 +646,20 @@ theorem exists_boxReducesTo_highestPlane
             (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k
                 a)) (hkκ a) (hκΛ a) (Ψ a))) c =
         outerPolynomial p γ w ρ τ (boxPush B p (k a))
-          (map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a))
+          (map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (Ψ a))
           (intShift r (boxPush B p (planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
             (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) :
                 ℤ)) (k a)))) c :=
     boxIntegrand_boxOuter γ w ρ hr.ne' hp hτ (k a) _ (hkκ a) (hκΛ a) (hκ2 a) (Ψ a) c
   have hΦm : Measurable fun c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1 ↦
-      NormedSpace.exp ((t : ℂ) • AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV)
-        (fieldStrength _ r 1 c) :=
-    (NormedSpace.exp ((t : ℂ) • AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom
-      cV)).continuous.measurable.comp measurable_fieldStrength
-  have hΦb : ∃ C, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
-      ‖NormedSpace.exp ((t : ℂ) • AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV)
-        (fieldStrength _ r 1 c)‖ ≤ C :=
-    ⟨_, fun c ↦ BoundedContinuousFunction.norm_coe_le_norm _ _⟩
-  have h1 := hy₁.2 X p τ hp hτ hr _ hΦm hΦb
-  have h2 := hsel X p τ hp hr (fun F ↦ NormedSpace.exp ((t : ℂ) •
-    AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV) F) hΦm hΦb
+      Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ)) :=
+    hΦ.continuous.measurable.comp (measurable_fieldStrength_complex p)
+  have hΦC : ∃ C, ∀ c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1,
+      ‖Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ))‖ ≤ C :=
+    (hΦb 0).elim fun C hC ↦ ⟨C, fun c ↦ hC _ fun σ ↦ by simp⟩
+  have h1 := hy₁.2 X p τ hp hτ hr (fun c ↦ Φ (fun σ ↦ (fieldStrength _ r 1 c σ : ℂ)))
+    hΦm hΦC
+  have h2 := hsel X p τ hp hr (fun F ↦ Φ (fun σ ↦ (F σ : ℂ))) hΦm hΦC
   -- the electric plaquettes of the shifted links
   have hS : ∀ b ∈ ((B ×ˢ (Finset.univ : Finset (Fin (n + 1)))).image linkEquiv).filter
       (fun b ↦ b.site μ = (lo + ((ℓ + 2 : ℕ) : ℤ)) - 1 ∧ (linkEquiv.symm b).2 ≠ μ ∧ IsInnerIn B 1
@@ -704,54 +702,40 @@ theorem exists_boxReducesTo_highestPlane
       ⟨linkEquiv.symm ⟨x, b.dirs⟩, Finset.mem_product.2 ⟨hxB, Finset.mem_univ _⟩,
         linkEquiv.apply_symm_apply _⟩, hh, hdir, hin.mono (by omega)⟩, ?_⟩)
     exact CubicalCell.ext hxb rfl
-  have key := norm_tilted_sub_sum_outer_le p γ w ρ M τ hr (fun a ↦ boxPush B p (k a))
-    (fun a ↦ map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a)) (fun _ ↦ σS)
+  have key := chamberFunctional_outer p γ w ρ M τ hr (fun a ↦ boxPush B p (k a))
+    (fun a ↦ map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (Ψ a)) (fun _ ↦ σS)
     (fun _ ↦ sS) (fun _ ↦ hσS.1) (fun _ ↦ hσS.2)
     (fun a ↦ intShift r (boxPush B p (planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
       (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) :
-          ℤ)) (k a)))) hu cV ht
-    (fun a ↦ Bd (boxIntegrand p (mapRingHom (BoxLinks n r
-      (boxSlabLinks B μ lo (ℓ + 1) D)).subtype (boxOuter γ w ρ τ₀ r
-        (boxSlabLinks B μ lo (ℓ + 1) D) (k a) (planeShiftDown (fun ν ↦ (AddMonoidHom.id
-          (Fin (n + 1) → ℤ)) (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 :
-              ℕ) : ℤ)) (k a))
-            (hkκ a) (hκΛ a) (Ψ a))))) fun a β hβ ↦ by
-      have := hB _ (List.mem_map.2 ⟨_, List.mem_ofFn.2 ⟨a, rfl⟩, rfl⟩) β hβ
-      simpa only [pushOuter, hread a] using this
-  have hR : boxIntegrand p (mapRingHom (BoxLinks n r
-      (boxSlabLinks B μ lo (ℓ + 1) D)).subtype (∑ a, boxOuter γ w ρ τ₀ r
-        (boxSlabLinks B μ lo (ℓ + 1) D) (k a) (planeShiftDown (fun ν ↦ (AddMonoidHom.id
-          (Fin (n + 1) → ℤ)) (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 :
-              ℕ) : ℤ)) (k a))
-            (hkκ a) (hκΛ a) (Ψ a))) = fun c ↦ ∑ a, outerPolynomial p γ w ρ τ (boxPush B p (k a))
-          (map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a))
-          (intShift r (boxPush B p (planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
-            (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) :
-                ℤ)) (k a)))) c := by
-    funext c
-    rw [map_sum]
-    simp only [boxIntegrand, map_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ hread a c
-  have e1 : tiltedValue p γ w ρ M τ r cV t (boxIntegrand p
-      (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3))).subtype y)) =
-      chamberFunctional p γ w ρ M τ r (fun c ↦ NormedSpace.exp ((t : ℂ) •
-        AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV) (fieldStrength _ r 1 c) •
-          ∑ a, linkChar p r (boxPush B p (k a)) c •
-            map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ a)) /
-      chamberFunctional p γ w ρ M τ r (fun c ↦ NormedSpace.exp ((t : ℂ) •
-        AddMonoidAlgebra.lift ℂ _ _ RandomField.charMonoidHom cV) (fieldStrength _ r 1 c) • 1) :=
-    congrArg (· / _) (h1.trans h2)
-  have e2 := (congrArg (tiltedValue p γ w ρ M τ r cV t) hR).trans
-    (tiltedValue_sum_outerPolynomial p γ w ρ M τ r hr cV t _ _ _)
-  have e3 := outerError_ofFn_pushOuter p cV t Bd fun a ↦ (mapRingHom (BoxLinks n r
-    (boxSlabLinks B μ lo (ℓ + 1) D)).subtype (boxOuter γ w ρ τ₀ r
-      (boxSlabLinks B μ lo (ℓ + 1) D) (k a) (planeShiftDown (fun ν ↦ (AddMonoidHom.id
-        (Fin (n + 1) → ℤ)) (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 :
-            ℕ) : ℤ)) (k a))
-          (hkκ a) (hκΛ a) (Ψ a)), planeShiftDown (fun ν ↦ (AddMonoidHom.id (Fin (n + 1) → ℤ))
-            (Pi.single ν 1)) (Pi.evalAddMonoidHom (fun _ ↦ ℤ) μ) μ (lo + ((ℓ + 2 : ℕ) : ℤ)) (k a))
-  exact ((congrArg (fun z ↦ ‖z‖) (congrArg₂ (· - ·) e1 e2)).trans_le key).trans
-    (le_of_eq e3.symm)
+          ℤ)) (k a)))) hu hΦ hΦb
+  refine (h1.trans (h2.trans key)).trans (Finset.sum_congr rfl fun a _ ↦ ?_)
+  exact congrArg (chamberFunctional p γ w ρ M τ r) (funext fun c ↦
+    congrArg (HSMul.hSMul _) (hread a c).symm)
+
+/-- **The elimination of the highest plane of a slab in the box** ([LP1, §8.3]), chosen once on
+`ℤ^{n+1}` and valid on every torus injective on the box: a box integrand of the slab
+`lo, …, lo + ℓ + 2`, with coefficient links at depth `D + 3` and fields at depth `D + 4n + 7`,
+reduces, up to the outer errors of finitely many box outer polynomials, to a box integrand of the
+slab `lo, …, lo + ℓ + 1` at depth `D`. -/
+theorem exists_boxReducesTo_highestPlane
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (hn : 0 < n) (μ : Fin (n + 1)) (lo : ℤ) (ℓ D : ℕ)
+    {y : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))
+      (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3)))}
+    (hy : y ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 2) (D + 3))
+      (boxSlabFields B s μ lo (ℓ + 2) (D + 4 * n + 7))) :
+    ∃ y' : ExteriorAlgebra (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D))
+        (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)),
+      y' ∈ boxFields B s (boxSlabLinks B μ lo (ℓ + 1) D)
+        (boxSlabFields B s μ lo (ℓ + 1) D) ∧
+      ∃ L, BoxReducesTo γ w ρ M τ₀
+        (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 2) (D + 3))).subtype y)
+        (mapRingHom (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)).subtype y') L := by
+  exact (exists_boxShiftsTo_highestPlane γ w ρ M τ₀ hγ hw hρ hn μ lo ℓ D hy).elim
+    fun m h ↦ h.elim fun y' h ↦ h.elim fun κ hκ ↦ ⟨∑ a, y' a,
+      Subalgebra.sum_mem _ fun a _ ↦ hκ.1 a, _, (congrArg (fun Z ↦ BoxReducesTo γ w ρ M τ₀ _ Z _)
+        (mapRingHom_sum (BoxLinks n r (boxSlabLinks B μ lo (ℓ + 1) D)).subtype y'
+          Finset.univ)).mpr hκ.2.boxReducesTo_sum⟩
 
 end Highest
 

@@ -19,6 +19,7 @@ Let `f : (L → ℝ) → E` be periodic of period `r` in every coordinate, `f (a
 invariance of the Haar measure of the torus gives:
 
 * `setIntegral_pi_Ioc_sub_of_periodic`: `∫_B f (a - b) da = ∫_B f`, for every `b`;
+* `setIntegral_pi_Ioc_eq_of_periodic`: the integral over a period box does not depend on the box;
 * `integral_prod_sub_of_periodic`: `∫_{B × B} f (a - b) = r^{#L} ∫_B f`.
 
 The second is the "midpoint split" of a lattice gauge field across a reflection plane: the
@@ -76,6 +77,37 @@ theorem setIntegral_pi_Ioc_sub_of_periodic (hr : 0 < r) (t : ℝ) {f : (L → �
         rw [← hmap, integral_map hπ.measurable.aemeasurable (by rw [hmap]; exact
           hF.aestronglyMeasurable)]
         simp_rw [hfF]
+
+/-- **A periodic function has the same integral over every period box**:
+`∫_{(t', t' + r]^L} f = ∫_{(t, t + r]^L} f`, translating by `t' - t` (`integral_add_right_eq_self`)
+and back (`setIntegral_pi_Ioc_sub_of_periodic`). -/
+theorem setIntegral_pi_Ioc_eq_of_periodic (hr : 0 < r) (t t' : ℝ) {f : (L → ℝ) → E}
+    (hfm : StronglyMeasurable f) (hf : ∀ a (n : L → ℤ), f (a + fun i ↦ r * n i) = f a) :
+    ∫ a in univ.pi fun _ ↦ Ioc t' (t' + r), f a = ∫ a in univ.pi fun _ ↦ Ioc t (t + r), f a := by
+  set c : L → ℝ := fun _ ↦ t' - t
+  have hB (u : ℝ) : MeasurableSet (univ.pi fun _ : L ↦ Ioc u (u + r)) :=
+    MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc
+  have hset (a : L → ℝ) : a + c ∈ univ.pi (fun _ : L ↦ Ioc t' (t' + r)) ↔
+      a ∈ univ.pi (fun _ : L ↦ Ioc t (t + r)) := by
+    simp only [mem_univ_pi, mem_Ioc, Pi.add_apply, c]
+    exact forall_congr' fun i ↦ ⟨fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩,
+      fun h ↦ ⟨by linarith [h.1], by linarith [h.2]⟩⟩
+  calc ∫ a in univ.pi fun _ ↦ Ioc t' (t' + r), f a
+      = ∫ a, (univ.pi fun _ : L ↦ Ioc t' (t' + r)).indicator f a :=
+        (integral_indicator (hB t')).symm
+    _ = ∫ a, (univ.pi fun _ : L ↦ Ioc t' (t' + r)).indicator f (a + c) :=
+        (integral_add_right_eq_self _ c).symm
+    _ = ∫ a, (univ.pi fun _ : L ↦ Ioc t (t + r)).indicator (fun a ↦ f (a + c)) a := by
+        congr 1
+        funext a
+        by_cases ha : a ∈ univ.pi fun _ : L ↦ Ioc t (t + r)
+        · rw [indicator_of_mem ((hset a).2 ha), indicator_of_mem ha]
+        · rw [indicator_of_notMem (mt (hset a).1 ha), indicator_of_notMem ha]
+    _ = ∫ a in univ.pi fun _ ↦ Ioc t (t + r), f (a - -c) := by
+        rw [integral_indicator (hB t)]
+        simp only [sub_neg_eq_add]
+    _ = ∫ a in univ.pi fun _ ↦ Ioc t (t + r), f a :=
+        setIntegral_pi_Ioc_sub_of_periodic hr t hfm hf _
 
 /-- **The midpoint split of a periodic function**: for `f` bounded, strongly measurable and
 periodic of period `r` in every coordinate, `∫_{B × B} f (a - b) = r^{#L} ∫_B f` on the period box

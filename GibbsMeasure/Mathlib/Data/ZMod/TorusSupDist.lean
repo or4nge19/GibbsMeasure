@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Tactic.LinearCombination
 
 /-!
 # The sup-norm distance of a discrete torus
@@ -37,6 +38,9 @@ Mathlib `d13f23b7` has `ZMod.valMinAbs` with `natAbs_valMinAbs_le`, `natAbs_min_
 the `ℓ¹` distance `LatticeGauge.torusDist` (`Model/LatticeGauge/LocalGreen.lean`) and the periodic
 distance of one coordinate in natural-number coordinates (`ZMod.abs_valMinAbs_sub`); no sup-norm
 distance (searched `supDist`, `torusSup`, `valMinAbs` with `sup` in `GibbsMeasure/`).
+
+Also here (homes of inputs): `ZMod.natAbs_valMinAbs_intCast_sub_mul_add_le` (a fine offset is
+bounded by its block offset).
 -/
 
 @[expose] public section
@@ -161,5 +165,34 @@ theorem le_setTorusSupDist {A B : Finset (ι → ZMod n)} {r : ℕ}
   obtain ⟨a, ha, b, hb, hab⟩ := exists_eq_setTorusSupDist hA hB
   rw [hab]
   exact h a ha b hb
+
+/-- **A fine offset from a block offset**: if the block `⌊Y / n⌋` of `Y` differs from `C` by `d`
+modulo `N`, then `Y - (n C + ⌊n/2⌋)` has periodic absolute value at most `n |d| + ⌊n/2⌋` modulo
+`n N`. -/
+theorem natAbs_valMinAbs_intCast_sub_mul_add_le {n N : ℕ} [NeZero n] [NeZero N] (Y : ℕ)
+    (C d : ℤ) (hd : (((Y / n : ℕ) : ℤ) : ZMod N) - (C : ZMod N) = (d : ZMod N)) :
+    ((((Y : ℤ) - ((n : ℤ) * C + ((n / 2 : ℕ) : ℤ)) : ℤ) : ZMod (n * N))).valMinAbs.natAbs ≤
+      n * d.natAbs + n / 2 := by
+  have hd' : ((((Y / n : ℕ) : ℤ) - C : ℤ) : ZMod N) = (d : ZMod N) := by
+    rw [Int.cast_sub]
+    exact hd
+  obtain ⟨j, hj⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub d (((Y / n : ℕ) : ℤ) - C) N).1 hd'.symm
+  have hY : (Y : ℤ) = (n : ℤ) * ((Y / n : ℕ) : ℤ) + ((Y % n : ℕ) : ℤ) := by
+    exact_mod_cast (Nat.div_add_mod Y n).symm
+  have hrep : (Y : ℤ) - ((n : ℤ) * C + ((n / 2 : ℕ) : ℤ)) =
+      ((n : ℤ) * d + (((Y % n : ℕ) : ℤ) - ((n / 2 : ℕ) : ℤ))) + ((n * N : ℕ) : ℤ) * j := by
+    rw [Nat.cast_mul]
+    linear_combination hY + (n : ℤ) * hj
+  have hcast : ((((n : ℤ) * d + (((Y % n : ℕ) : ℤ) - ((n / 2 : ℕ) : ℤ))) : ℤ) : ZMod (n * N)) =
+      (((Y : ℤ) - ((n : ℤ) * C + ((n / 2 : ℕ) : ℤ)) : ℤ) : ZMod (n * N)) :=
+    (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).2 ⟨j, by linear_combination hrep⟩
+  refine (ZMod.natAbs_valMinAbs_le_natAbs_of_intCast_eq hcast).trans ?_
+  have hr : Y % n < n := Nat.mod_lt _ (NeZero.pos n)
+  have hr' : (((Y % n : ℕ) : ℤ) - ((n / 2 : ℕ) : ℤ)).natAbs ≤ n / 2 := by
+    rw [← Int.ofNat_le, Int.natCast_natAbs, abs_le]
+    constructor <;> omega
+  refine (Int.natAbs_add_le _ _).trans ?_
+  rw [Int.natAbs_mul, Int.natAbs_natCast]
+  exact Nat.add_le_add_left hr' _
 
 end ZMod

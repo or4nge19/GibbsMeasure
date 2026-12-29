@@ -17,7 +17,7 @@ to `(ℤ/N)^ι`. With the Landau minimisers `H_k` (from the unit torus) and `H_{
 minimised in the averaged axial gauge, and the background `H_k A^min` is `H_{k+1} A'` up to a
 gradient.
 
-* Relabelling: `L^{k+1} N = L^k (L N)` (`torusSize_succ`), `linkTransport`, and
+* Relabelling: `L^{k+1} N = L^k (L N)` (`towerSize_succ'`), `linkTransport`, and
   `Q_{k+1} = Q Q_k` (`iterLineAverage_succ_eq`).
 * The one-step straight-line average is an averaged complex
   (`isAveragedComplex_torusLineAverage`).
@@ -82,25 +82,19 @@ theorem torusLineAverage_linkTransport {M M' : ℕ} [NeZero M] [NeZero M'] (h : 
 
 variable {N : ℕ} [NeZero N]
 
-omit [NeZero L] [NeZero N] in
-/-- `L^{k+1} N = L^k (L N)`, as `torusSize`. -/
-theorem torusSize_succ (k : ℕ) : torusSize L N (k + 1) = torusSize L (L * N) k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => exact congrArg (L * ·) ih
 
 /-- **`Q_{k+1} = Q Q_k`**: the `k + 1`-step straight-line average is the one-step average of the
 `k`-step average from the torus of side `L N`. -/
 theorem iterLineAverage_succ_eq (k : ℕ)
-    (A : LatticeLink (ι → ZMod (torusSize L N (k + 1))) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N (k + 1))) ι → ℝ) :
     iterLineAverage L N (k + 1) A =
-      torusLineAverage L N (iterLineAverage L (L * N) k (linkTransport (torusSize_succ k) A)) := by
+      torusLineAverage L N (iterLineAverage L (L * N) k (linkTransport (towerSize_succ' k) A)) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    have e := torusLineAverage_linkTransport (L := L) (torusSize_succ (L := L) (N := N) k)
-      (A : LatticeLink (ι → ZMod (L * torusSize L N (k + 1))) ι → ℝ)
-    change iterLineAverage L N (k + 1) (torusLineAverage L (torusSize L N (k + 1)) A) = _
+    have e := torusLineAverage_linkTransport (L := L) (towerSize_succ' (L := L) (N := N) k)
+      (A : LatticeLink (ι → ZMod (L * towerSize L N (k + 1))) ι → ℝ)
+    change iterLineAverage L N (k + 1) (torusLineAverage L (towerSize L N (k + 1)) A) = _
     rw [ih, ← e]
     rfl
 
@@ -298,7 +292,7 @@ variable {L N : ℕ} [NeZero L] [NeZero N]
 
 theorem toMatrix'_iterLineAverage_mul_toMatrix'_gradient {M : ℕ} [NeZero M] (k : ℕ) :
     LinearMap.toMatrix' (iterLineAverage L M k) *
-        LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L M k)) (Pi.single · 1)) =
+        LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L M k)) (Pi.single · 1)) =
       LinearMap.toMatrix' (gradient (X := ι → ZMod M) (Pi.single · 1)) *
         LinearMap.toMatrix' (iterSiteAverage L M k) := by
   rw [← LinearMap.toMatrix'_comp, ← LinearMap.toMatrix'_comp]
@@ -312,23 +306,23 @@ variable (L N) in
 noncomputable def blockMinimizer (k : ℕ) :
     (LatticeLink (ι → ZMod N) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod (L * N)) ι → ℝ :=
   (LinearMap.id - gradient (Pi.single · 1) ∘ₗ axialGaugePotential L N) ∘ₗ
-    iterLineAverage L (L * N) k ∘ₗ (linkTransport (torusSize_succ k)).toLinearMap ∘ₗ
+    iterLineAverage L (L * N) k ∘ₗ (linkTransport (towerSize_succ' k)).toLinearMap ∘ₗ
       lineLandauMinimizer L N (k + 1)
 
 /-- The relabelled `H_{k+1} A'` has `Q Q_k`-average `A'`. -/
 theorem torusLineAverage_iterLineAverage_linkTransport (k : ℕ)
     (A' : LatticeLink (ι → ZMod N) ι → ℝ) :
     torusLineAverage L N (iterLineAverage L (L * N) k
-      (linkTransport (torusSize_succ k) (lineLandauMinimizer L N (k + 1) A'))) = A' := by
+      (linkTransport (towerSize_succ' k) (lineLandauMinimizer L N (k + 1) A'))) = A' := by
   rw [← iterLineAverage_succ_eq, iterLineAverage_lineLandauMinimizer]
 
 /-- The relabelled `H_{k+1} A'` minimises `‖curl x‖²` on `{Q Q_k x = A'}`. -/
 theorem sum_sq_curl_linkTransport_le (k : ℕ) (A' : LatticeLink (ι → ZMod N) ι → ℝ)
-    {x : LatticeLink (ι → ZMod (torusSize L (L * N) k)) ι → ℝ}
+    {x : LatticeLink (ι → ZMod (towerSize L (L * N) k)) ι → ℝ}
     (hx : torusLineAverage L N (iterLineAverage L (L * N) k x) = A') :
     ∑ p, curl (Pi.single · 1) (lineLandauMinimizer L N (k + 1) A') p ^ 2 ≤
       ∑ p, curl (Pi.single · 1) x p ^ 2 := by
-  have hx' : iterLineAverage L N (k + 1) ((linkTransport (torusSize_succ k)).symm x) = A' := by
+  have hx' : iterLineAverage L N (k + 1) ((linkTransport (towerSize_succ' k)).symm x) = A' := by
     rw [iterLineAverage_succ_eq, LinearEquiv.apply_symm_apply, hx]
   have := (isLeast_lineLandauMinimizer (k + 1) A').2 ⟨_, hx', rfl⟩
   dsimp only at this
@@ -352,13 +346,13 @@ theorem sum_sq_curl_lineLandauMinimizer_blockMinimizer (k : ℕ)
   refine le_antisymm ?_ (sum_sq_curl_linkTransport_le k A' ?_)
   · have hgrad := curl_lineLandauMinimizer_eq_zero (L := L) (N := L * N) k
       (curl_gradient (axialGaugePotential L N (iterLineAverage L (L * N) k
-        (linkTransport (torusSize_succ k) (lineLandauMinimizer L N (k + 1) A')))))
+        (linkTransport (towerSize_succ' k) (lineLandauMinimizer L N (k + 1) A')))))
     have hle := (isLeast_lineLandauMinimizer (L := L) (N := L * N) k
       (iterLineAverage L (L * N) k
-        (linkTransport (torusSize_succ k) (lineLandauMinimizer L N (k + 1) A')))).2
+        (linkTransport (towerSize_succ' k) (lineLandauMinimizer L N (k + 1) A')))).2
       ⟨_, rfl, rfl⟩
     dsimp only at hle
-    rw [← sum_sq_curl_linkTransport (torusSize_succ k)]
+    rw [← sum_sq_curl_linkTransport (towerSize_succ' k)]
     simp only [blockMinimizer, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
       LinearEquiv.coe_coe, map_sub, hgrad, sub_zero]
     exact hle
@@ -385,11 +379,11 @@ theorem exists_lineLandauMinimizer_eq_add (k : ℕ) (A' : LatticeLink (ι → ZM
       ∑ p, curl (Pi.single · 1) (lineLandauMinimizer L N (k + 1) A') p ^ 2) :
     ∃ ω, torusSiteAverage L N (iterSiteAverage L (L * N) k ω) = 0 ∧
       lineLandauMinimizer L (L * N) k A =
-        linkTransport (torusSize_succ k) (lineLandauMinimizer L N (k + 1) A') +
+        linkTransport (towerSize_succ' k) (lineLandauMinimizer L N (k + 1) A') +
           gradient (Pi.single · 1) ω := by
   have h := isAveragedComplex_iterLineAverage (L := L) (N := L * N) (ι := ι) k
   have hu := isAveragedComplex_torusLineAverage (ι := ι) (L := L) (N := N)
-  set y := linkTransport (torusSize_succ k) (lineLandauMinimizer L N (k + 1) A')
+  set y := linkTransport (towerSize_succ' k) (lineLandauMinimizer L N (k + 1) A')
   have key := h.exists_landauMinimizer_eq_add hu
     (toMatrix'_iterLineAverage_mul_toMatrix'_gradient k)
     (fun x hx ↦ by
@@ -403,11 +397,11 @@ theorem exists_lineLandauMinimizer_eq_add (k : ℕ) (A' : LatticeLink (ι → ZM
     exact torusLineAverage_iterLineAverage_linkTransport k A'
   · intro x hx
     simp only [LinearMap.toMatrix'_mulVec] at hx
-    simp only [dotProduct_curlMatrix_mulVec, ← sq, y, sum_sq_curl_linkTransport]
+    simp only [star_trivial, dotProduct_curlMatrix_mulVec, ← sq, y, sum_sq_curl_linkTransport]
     exact sum_sq_curl_linkTransport_le k A' hx
   · simpa only [LinearMap.toMatrix'_mulVec] using hA
-  · simp only [dotProduct_curlMatrix_mulVec, ← sq, ← lineLandauMinimizer_apply, y,
-      sum_sq_curl_linkTransport]
+  · simp only [star_trivial, dotProduct_curlMatrix_mulVec, ← sq,
+      ← lineLandauMinimizer_apply, y, sum_sq_curl_linkTransport]
     exact hmin
 
 /-- **The block minimiser is unique**: a minimiser of `‖curl H_k A‖²` on `{Q A = A', τ A = 0}` is
@@ -438,14 +432,14 @@ theorem exists_lineLandauMinimizer_blockMinimizer_eq_add (k : ℕ)
     (A' : LatticeLink (ι → ZMod N) ι → ℝ) :
     ∃ ω, torusSiteAverage L N (iterSiteAverage L (L * N) k ω) = 0 ∧
       lineLandauMinimizer L (L * N) k (blockMinimizer L N k A') =
-        linkTransport (torusSize_succ k) (lineLandauMinimizer L N (k + 1) A') +
+        linkTransport (towerSize_succ' k) (lineLandauMinimizer L N (k + 1) A') +
           gradient (Pi.single · 1) ω :=
   exists_lineLandauMinimizer_eq_add k A' (torusLineAverage_blockMinimizer k A').1
     (sum_sq_curl_lineLandauMinimizer_blockMinimizer k A').le
 
 /-- The potential `ω` of the split is unique. -/
 theorem eq_of_gradient_eq_of_iterSiteAverage_eq_zero (k : ℕ)
-    {ω ω' : (ι → ZMod (torusSize L (L * N) k)) → ℝ}
+    {ω ω' : (ι → ZMod (towerSize L (L * N) k)) → ℝ}
     (hω : torusSiteAverage L N (iterSiteAverage L (L * N) k ω) = 0)
     (hω' : torusSiteAverage L N (iterSiteAverage L (L * N) k ω') = 0)
     (h : gradient (Pi.single · 1) ω = gradient (Pi.single · 1) ω') : ω = ω' := by

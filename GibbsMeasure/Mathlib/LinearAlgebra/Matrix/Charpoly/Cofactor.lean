@@ -73,7 +73,7 @@ theorem adjugate_apply_self (A : Matrix n n R) (i : n) :
   ext k l
   by_cases hk : k = i
   · subst hk
-    simp [Finset.piecewise, Pi.single_apply, one_apply, eq_comm]
+    simp [Finset.piecewise, Pi.single_apply, Matrix.one_apply, eq_comm]
   · simp [Finset.piecewise, hk]
 
 /-- **The determinant form of the matrix-tree theorem**: if all rows and columns of `A` sum to

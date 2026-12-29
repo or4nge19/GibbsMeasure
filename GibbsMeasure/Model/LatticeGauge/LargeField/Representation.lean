@@ -11,9 +11,9 @@ public import GibbsMeasure.Model.LatticeGauge.LargeField.History
 /-!
 # Fixed-skeleton representations of the effective densities
 
-The effective densities of T. Bałaban, CMP 119 (1988) 243, (2.18) (review E8; the paper is not on
-disk) are finite sums over histories of operations `𝐓_k(h)` (iterated constrained integrations
-with cutoffs and gauge-fixing deltas) applied to `exp A_k^h`. As measures, each history
+The effective densities of T. Bałaban, CMP 119 (1988) 243, (2.18), are finite sums over
+histories of operations `𝐓_k(h)` (iterated constrained integrations with cutoffs and gauge-fixing
+deltas) applied to `exp A_k^h`. As measures, each history
 contributes the push-forward of a weighted **skeleton** `κ_h`: the constrained integrations
 flattened into one measure (`MeasureTheory.Measure.compProd_restrict_apply_univ_le_mul`,
 `MeasureTheory.Measure.fibreKernel`), the deltas inside it, never as densities (research notes
@@ -33,8 +33,11 @@ RS4 §1.1, RS5 §2).
 `ρ_k` in this form. It needs the constrained kernels of CMP 119 (1.29)/(2.21) as kernels with a
 common-fibre chart and exterior-independent cutoffs (RS5 §2, reconstructed at the
 finite-matrix interface), the positivity of the real exponent at `(U, 0)` (Schwarz reflection,
-`EffectiveActionData.IsSchwarzAt`), and the small-field step on domains
-(`SmallFieldStepOnDomains`).
+`EffectiveActionData.IsSchwarzAt`), the small-field step on domains
+(`SmallFieldStepOnDomains`, whose measure carries no factor of (2.17)), and the characteristic
+functions of (2.18): `χ_k(Ω_k)` of (2.17) and the `χ_j` of CMP 122 (1989) 175, (1.3)–(1.4) on
+the annuli `Ω_j^{-4} ∖ Ω_{j+1}^∼`, carried as restrictions of the skeletons (the outcomes of the
+decompositions of unity, CMP 119 (3.2), `IsSkeletonRepresentation.restrict`), not as weights.
 -/
 
 @[expose] public section
@@ -83,7 +86,7 @@ theorem IsSkeletonRepresentation.pos_or_eq_zero (hρ : IsSkeletonRepresentation 
 
 /-- **A history representation**: a fixed-skeleton representation whose labels are admissible
 histories ([CA] I Def `4.15:def-histories`). -/
-def IsHistoryRepresentation {ι X : Type*} {Nc : ℕ → ℕ} [∀ j, NeZero (Nc j)]
+def IsHistoryRepresentation {ι X : Type*} {Nc : ℕ → ℕ}
     (cell : (j : ℕ) → X → (ι → ZMod (Nc j))) (Nwait : ℕ → ℕ) (k : ℕ)
     (hist : H → (j : ℕ) → HistoryStep (ι → ZMod (Nc j))) (s : Finset H) (κ : H → Measure Ξ)
     (w : H → Z → Ξ → ℝ≥0∞) (π : H → Ξ → Y) (ρ : Z → Measure Y) : Prop :=

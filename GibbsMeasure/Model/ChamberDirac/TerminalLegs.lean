@@ -53,6 +53,16 @@ phase derivative), through the mixed field derivative with an arbitrary first fa
 
 * [TP1] *Terminal measure and pressure* (`QED3/Submanuscripts/Terminal measure and pressure
   (TP1)/TPM1.tex`), §7.1, Proposition 7.1 and its proof.
+
+## Old forms
+
+Statements whose premises are jointly unsatisfiable at the stop (FINDING 1, ruling 446; FINDING 2,
+ruling 451; final twins named after ruling 472), each with the twin to use:
+
+* `blockMajorant_holderQuotient_terminalFieldDeriv_le`:
+  `blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd`.
+* `blockMajorant_holderQuotient_terminalFieldMixedDeriv_le`:
+  `blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd`.
 -/
 
 @[expose] public section
@@ -81,23 +91,30 @@ theorem hasDerivAt_holderQuotient [Finite V] [Finite s] (fst snd : Q → V) (D :
       (RCLike.ofReal (D r.1) : ℂ)
     convert hd using 1
     · funext t
-      simp only [holderQuotient, of_apply, h1, ite_true]
-    · simp only [holderQuotient, of_apply, Matrix.sub_apply, h1, ite_true, Pi.zero_apply,
+      simp only [holderQuotient_apply_of_scalar, h1, ite_true]
+    · simp only [holderQuotient_apply_of_scalar, Matrix.sub_apply, h1, ite_true, Pi.zero_apply,
         sub_div]
       ring
   · convert hasDerivAt_const t
       (-(if b = (fst r.1, r.2) then (1 : ℂ) else 0) / (RCLike.ofReal (D r.1) : ℂ)) using 1
     · funext t
-      simp only [holderQuotient, of_apply, h1, ite_false, zero_sub]
-    · simp only [holderQuotient, of_apply, Matrix.sub_apply, h1, ite_false, zero_sub, sub_self]
+      simp only [holderQuotient_apply_of_scalar, h1, ite_false, zero_sub]
+    · simp only [holderQuotient_apply_of_scalar, Matrix.sub_apply, h1, ite_false, zero_sub,
+        sub_self]
 
-/-- **[TP1] (interacting-leg-first), short pairs**: for the derivative of a Hölder leg,
-`(δ_{∂U} - δ_0) H + δ_U (-S F_B H + b S ∂_B Q')`, with `|δ_U S|, |H| ≤ C E`, the insertion `F_B`
-on `P ⊆ P⁺` (at most six neighbours, `E(z', y') ≤ e E(z, y')` across one), `|∂_B Q'| ≤ (9/4) ε`
-on the diagonal of `P`, second points in the block of the first or a neighbouring one, and
-`|∂U| ≤ 4 ε D` on the pairs whose first block lies in `P⁺` (zero elsewhere), the block majorant
-from the first points is at most `203 M C² ε ∑_{z ∈ P⁺} E(y, z) E(z, y')`. -/
-theorem blockMajorant_holderQuotient_terminalFieldDeriv_le (πV : V → Y) (π' : κ → Y)
+/-- **[TP1] (interacting-leg-first), short pairs, the second point of a short pair through its block
+distance**: for the derivative of a Hölder leg, `(δ_{∂U} - δ_0) H + δ_U (-S F_B H + b S ∂_B Q')`,
+with `|δ_U S|, |H| ≤ C E`, the insertion `F_B` on `P ⊆ P⁺` (at most six neighbours,
+`E(z', y') ≤ e E(z, y')` across one), `|∂_B Q'| ≤ (9/4) ε` on the diagonal of `P`, the decay from
+the block of a second point at most `e` times that from the block of the first, and `|∂U| ≤ 4 ε D`
+on the pairs whose first block lies in `P⁺` (zero elsewhere), the block majorant from the first
+points is at most `203 M C² ε ∑_{z ∈ P⁺} E(y, z) E(z, y')`. The second point of a pair is read
+through the decay only: `E(w', y') ≤ e E(w, y')` for the blocks `w`, `w'` of its first and second
+points (as for a pair across diagonally adjacent blocks at the sup distance, which is not a
+neighbour of the six-neighbour relation of the insertion);
+`blockMajorant_holderQuotient_terminalFieldDeriv_le` takes the second block equal to the first or a
+neighbour and is its corollary. -/
+theorem blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd (πV : V → Y) (π' : κ → Y)
     (fst snd : Q → V) {D : Q → ℝ} (hD : ∀ q, 0 < D q) {E : Y → Y → ℝ}
     (hE0 : ∀ y y', 0 ≤ E y y') (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
     (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
@@ -112,7 +129,7 @@ theorem blockMajorant_holderQuotient_terminalFieldDeriv_le (πV : V → Y) (π' 
         (if z ∈ P ∧ z' ∈ P then 1 else 0))
     (hQ'B : ∀ z y', blockMajorant (fun a : V × s ↦ πV a.1) π' Q'B z y' ≤
       9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
-    (hsnd : ∀ q, πV (snd q) = πV (fst q) ∨ nbr (πV (fst q)) (πV (snd q)))
+    (hsnd : ∀ q y', E (πV (snd q)) y' ≤ Real.exp 1 * E (πV (fst q)) y')
     (hU₁ : ∀ q, ‖U₁ q‖ ≤ 4 * ε * D q * (if πV (fst q) ∈ P' then 1 else 0)) (y y' : Y) :
     blockMajorant (fun r : Q × s ↦ πV (fst r.1)) π'
       ((holderQuotient (s := s) fst snd D U₁ - holderQuotient (s := s) fst snd D (0 : Q → ℂ)) * H +
@@ -160,10 +177,7 @@ theorem blockMajorant_holderQuotient_terminalFieldDeriv_le (πV : V → Y) (π' 
           refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ hC0)
             (by split_ifs <;> positivity)
           rw [← hr]
-          rcases hsnd r.1 with h | h
-          · rw [h]
-            exact le_mul_of_one_le_left (hE0 _ _) (Real.one_le_exp zero_le_one)
-          · exact hEn _ _ _ h
+          exact hsnd r.1 y'
       _ ≤ 4 * Real.exp 1 * C * ε * SP := by
           rw [← hr]
           by_cases hy : πV (fst r.1) ∈ P'
@@ -191,6 +205,45 @@ theorem blockMajorant_holderQuotient_terminalFieldDeriv_le (πV : V → Y) (π' 
     _ ≤ 203 * M * C ^ 2 * ε * SP := by
         gcongr
         exact terminalLegDerivativeShortConstant_le hM hC
+
+/-- PREMISES JOINTLY UNSATISFIABLE AT THE STOP (FINDING 2, ruling 451): use
+`blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd`.
+**[TP1] (interacting-leg-first), short pairs**: for the derivative of a Hölder leg,
+`(δ_{∂U} - δ_0) H + δ_U (-S F_B H + b S ∂_B Q')`, with `|δ_U S|, |H| ≤ C E`, the insertion `F_B`
+on `P ⊆ P⁺` (at most six neighbours, `E(z', y') ≤ e E(z, y')` across one), `|∂_B Q'| ≤ (9/4) ε`
+on the diagonal of `P`, second points in the block of the first or a neighbouring one, and
+`|∂U| ≤ 4 ε D` on the pairs whose first block lies in `P⁺` (zero elsewhere), the block majorant
+from the first points is at most `203 M C² ε ∑_{z ∈ P⁺} E(y, z) E(z, y')`. A corollary of
+`blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd`, which reads the second point of a
+short pair through its block only. -/
+theorem blockMajorant_holderQuotient_terminalFieldDeriv_le (πV : V → Y) (π' : κ → Y)
+    (fst snd : Q → V) {D : Q → ℝ} (hD : ∀ q, 0 < D q) {E : Y → Y → ℝ}
+    (hE0 : ∀ y y', 0 ≤ E y y') (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
+    (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
+    (hEn : ∀ z z' y', nbr z z' → E z' y' ≤ Real.exp 1 * E z y') {P P' : Finset Y} (hPP : P ⊆ P')
+    {ε : ℝ} (hε : 0 ≤ ε) {C b M : ℝ} (hC : 1 ≤ C) (hM : 1 ≤ M) (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
+    {U U₁ : Q → ℂ} {S FB : Matrix (V × s) (V × s) ℂ} {H Q'B : Matrix (V × s) κ ℂ}
+    (hS : ∀ y y', blockMajorant (fun r : Q × s ↦ πV (fst r.1)) (fun a : V × s ↦ πV a.1)
+      (holderQuotient (s := s) fst snd D U * S) y y' ≤ C * E y y')
+    (hH : ∀ y y', blockMajorant (fun a : V × s ↦ πV a.1) π' H y y' ≤ C * E y y')
+    (hFB : ∀ z z', blockMajorant (fun a : V × s ↦ πV a.1) (fun a : V × s ↦ πV a.1) FB z z' ≤
+      ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
+        (if z ∈ P ∧ z' ∈ P then 1 else 0))
+    (hQ'B : ∀ z y', blockMajorant (fun a : V × s ↦ πV a.1) π' Q'B z y' ≤
+      9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
+    (hsnd : ∀ q, πV (snd q) = πV (fst q) ∨ nbr (πV (fst q)) (πV (snd q)))
+    (hU₁ : ∀ q, ‖U₁ q‖ ≤ 4 * ε * D q * (if πV (fst q) ∈ P' then 1 else 0)) (y y' : Y) :
+    blockMajorant (fun r : Q × s ↦ πV (fst r.1)) π'
+      ((holderQuotient (s := s) fst snd D U₁ - holderQuotient (s := s) fst snd D (0 : Q → ℂ)) * H +
+        holderQuotient (s := s) fst snd D U * (-(S * FB * H) + (b : ℂ) • (S * Q'B))) y y' ≤
+      203 * M * C ^ 2 * ε * ∑ z ∈ P', E y z * E z y' := by
+  have hsnd' : ∀ q y', E (πV (snd q)) y' ≤ Real.exp 1 * E (πV (fst q)) y' := fun q y' ↦ by
+    rcases hsnd q with h | h
+    · rw [h]
+      exact le_mul_of_one_le_left (hE0 _ _) (Real.one_le_exp zero_le_one)
+    · exact hEn _ _ _ h
+  exact blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd πV π' fst snd hD hE0 hEd hnbr hEn
+    hPP hε hC hM hb0 hb1 hS hH hFB hQ'B hsnd' hU₁ y y'
 
 /-! ### The rows of a Hölder quotient -/
 
@@ -376,16 +429,21 @@ theorem sum_sum_chain_le_of_subset {P P' Pb Pb' : Finset Y} (hP : P ⊆ Pb) (hP'
   (sum_le_sum fun z _ ↦ sum_le_sum_of_subset_of_nonneg hP' fun z' _ _ ↦ hf z z').trans
     (sum_le_sum_of_subset_of_nonneg hP fun z _ _ ↦ sum_nonneg fun z' _ ↦ hf z z')
 
-/-- **[TP1] (interacting-leg-mixed), short pairs**: for the mixed derivative of a Hölder leg,
-`(δ_{∂_B U} - δ_0) ∂_{B'} H + (δ_{∂_{B'} U} - δ_0) ∂_B H + δ_U ∂_B ∂_{B'} H` (the second phase
-derivative vanishes for separated directions), with `|δ_U S|, |S|, |H| ≤ C E`, the insertions on
-`P ⊆ Pb`, `P' ⊆ Pb'` as in `blockMajorant_terminalFieldMixedDeriv_le`, second points in the block
-of the first or a neighbouring one, and `|∂_B U| ≤ 4 ε D`, `|∂_{B'} U| ≤ 4 ε' D` on the pairs whose
-first block lies in `Pb`, `Pb'` (zero elsewhere), the block majorant from the first points is at
-most `C_H² ε ε' ∑_{z ∈ Pb, z' ∈ Pb'} (E(y, z) E(z, z') E(z', y') + E(y, z') E(z', z) E(z, y'))`:
+/-- **[TP1] (interacting-leg-mixed), short pairs, the second point of a pair through the decay from
+its block**: for the mixed derivative of a Hölder leg, `(δ_{∂_B U} - δ_0) ∂_{B'} H + (δ_{∂_{B'} U} -
+δ_0) ∂_B H + δ_U ∂_B ∂_{B'} H` (the second phase derivative vanishes for separated directions), with
+`|δ_U S|, |S|, |H| ≤ C E`, the insertions on `P ⊆ Pb`, `P' ⊆ Pb'` as in
+`blockMajorant_terminalFieldMixedDeriv_le`, the decay from the block of a second point at most `e`
+times that from the block of the first, and `|∂_B U| ≤ 4 ε D`, `|∂_{B'} U| ≤ 4 ε' D` on the pairs
+whose first block lies in `Pb`, `Pb'` (zero elsewhere), the block majorant from the first points is
+at most `C_H² ε ε' ∑_{z ∈ Pb, z' ∈ Pb'} (E(y, z) E(z, z') E(z', y') + E(y, z') E(z', z) E(z, y'))`:
 each ordered chain has coefficient `4 e 149 C² + 21645 C³ ≤ C_H²`
-(`ChamberDirac.terminalLegMixedShortConstant_le`). -/
-theorem blockMajorant_holderQuotient_terminalFieldMixedDeriv_le (πV : V → Y) (π' : κ → Y)
+(`ChamberDirac.terminalLegMixedShortConstant_le`). The second point of a pair is read through the
+decay only: `E(w', y') ≤ e E(w, y')` for the blocks `w`, `w'` of its first and second points (as for
+a pair across diagonally adjacent blocks at the sup distance, which is not a neighbour of the
+six-neighbour relation of the insertion); `blockMajorant_holderQuotient_terminalFieldMixedDeriv_le`
+takes the second block equal to the first or a neighbour and is its corollary. -/
+theorem blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd (πV : V → Y) (π' : κ → Y)
     (fst snd : Q → V) {D : Q → ℝ} (hD : ∀ q, 0 < D q) {E : Y → Y → ℝ}
     (hE0 : ∀ y y', 0 ≤ E y y') (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
     (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
@@ -408,7 +466,7 @@ theorem blockMajorant_holderQuotient_terminalFieldMixedDeriv_le (πV : V → Y) 
       9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
     (hQ'B' : ∀ z y', blockMajorant (fun a : V × s ↦ πV a.1) π' Q'B' z y' ≤
       9 / 4 * ε' * (if z = y' ∧ y' ∈ P' then 1 else 0))
-    (hsnd : ∀ q, πV (snd q) = πV (fst q) ∨ nbr (πV (fst q)) (πV (snd q)))
+    (hsnd : ∀ q y', E (πV (snd q)) y' ≤ Real.exp 1 * E (πV (fst q)) y')
     (hUB : ∀ q, ‖UB q‖ ≤ 4 * ε * D q * (if πV (fst q) ∈ Pb then 1 else 0))
     (hUB' : ∀ q, ‖UB' q‖ ≤ 4 * ε' * D q * (if πV (fst q) ∈ Pb' then 1 else 0)) (y y' : Y) :
     blockMajorant (fun r : Q × s ↦ πV (fst r.1)) π'
@@ -435,11 +493,7 @@ theorem blockMajorant_holderQuotient_terminalFieldMixedDeriv_le (πV : V → Y) 
       Real.exp 1 * ∑ z ∈ R, E (πV (fst q)) z * E z y' := fun q R ↦ by
     rw [mul_sum]
     refine sum_le_sum fun z _ ↦ ?_
-    rcases hsnd q with h | h
-    · rw [h]
-      nlinarith [mul_nonneg (hE0 (πV (fst q)) z) (hE0 z y')]
-    · have := hEn _ _ z h
-      nlinarith [hE0 z y']
+    exact (mul_le_mul_of_nonneg_right (hsnd q z) (hE0 z y')).trans_eq (mul_assoc _ _ _)
   -- the phase-derivative terms
   have t1 : blockMajorant (fun r : Q × s ↦ πV (fst r.1)) π'
       ((holderQuotient (s := s) fst snd D UB - holderQuotient (s := s) fst snd D (0 : Q → ℂ)) *
@@ -550,6 +604,62 @@ theorem blockMajorant_holderQuotient_terminalFieldMixedDeriv_le (πV : V → Y) 
         gcongr
         exact terminalLegMixedShortConstant_le hM hC
     _ = (203 * M * C ^ 2) ^ 2 * ε * ε' * (c₁ + c₂) := by ring
+
+/-- PREMISES JOINTLY UNSATISFIABLE AT THE STOP (FINDING 2, ruling 451): use
+`blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd`.
+**[TP1] (interacting-leg-mixed), short pairs**: for the mixed derivative of a Hölder leg,
+`(δ_{∂_B U} - δ_0) ∂_{B'} H + (δ_{∂_{B'} U} - δ_0) ∂_B H + δ_U ∂_B ∂_{B'} H` (the second phase
+derivative vanishes for separated directions), with `|δ_U S|, |S|, |H| ≤ C E`, the insertions on
+`P ⊆ Pb`, `P' ⊆ Pb'` as in `blockMajorant_terminalFieldMixedDeriv_le`, second points in the block
+of the first or a neighbouring one, and `|∂_B U| ≤ 4 ε D`, `|∂_{B'} U| ≤ 4 ε' D` on the pairs whose
+first block lies in `Pb`, `Pb'` (zero elsewhere), the block majorant from the first points is at
+most `C_H² ε ε' ∑_{z ∈ Pb, z' ∈ Pb'} (E(y, z) E(z, z') E(z', y') + E(y, z') E(z', z) E(z, y'))`:
+each ordered chain has coefficient `4 e 149 C² + 21645 C³ ≤ C_H²`
+(`ChamberDirac.terminalLegMixedShortConstant_le`). A corollary of
+`blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd`, which reads the second point of a
+short pair through the decay from its block only. -/
+theorem blockMajorant_holderQuotient_terminalFieldMixedDeriv_le (πV : V → Y) (π' : κ → Y)
+    (fst snd : Q → V) {D : Q → ℝ} (hD : ∀ q, 0 < D q) {E : Y → Y → ℝ}
+    (hE0 : ∀ y y', 0 ≤ E y y') (hEd : ∀ y, E y y = 1) {nbr : Y → Y → Prop} [DecidableRel nbr]
+    (hnbr : ∀ z, #{z' | nbr z z'} ≤ 6)
+    (hEn : ∀ z z' y', nbr z z' → E z' y' ≤ Real.exp 1 * E z y') {P P' Pb Pb' : Finset Y}
+    (hP : P ⊆ Pb) (hP' : P' ⊆ Pb') {ε ε' : ℝ} (hε : 0 ≤ ε) (hε' : 0 ≤ ε') {C b M : ℝ}
+    (hC : 1 ≤ C) (hM : 1 ≤ M) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) {U UB UB' : Q → ℂ}
+    {S FB FB' : Matrix (V × s) (V × s) ℂ} {H Q'B Q'B' : Matrix (V × s) κ ℂ}
+    (hS₀ : ∀ y y', blockMajorant (fun r : Q × s ↦ πV (fst r.1)) (fun a : V × s ↦ πV a.1)
+      (holderQuotient (s := s) fst snd D U * S) y y' ≤ C * E y y')
+    (hS : ∀ y y', blockMajorant (fun a : V × s ↦ πV a.1) (fun a : V × s ↦ πV a.1) S y y' ≤
+      C * E y y')
+    (hH : ∀ y y', blockMajorant (fun a : V × s ↦ πV a.1) π' H y y' ≤ C * E y y')
+    (hFB : ∀ z z', blockMajorant (fun a : V × s ↦ πV a.1) (fun a : V × s ↦ πV a.1) FB z z' ≤
+      ε * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
+        (if z ∈ P ∧ z' ∈ P then 1 else 0))
+    (hFB' : ∀ z z', blockMajorant (fun a : V × s ↦ πV a.1) (fun a : V × s ↦ πV a.1) FB' z z' ≤
+      ε' * ((if z = z' then 15 else 0) + (if nbr z z' then 8 else 0)) *
+        (if z ∈ P' ∧ z' ∈ P' then 1 else 0))
+    (hQ'B : ∀ z y', blockMajorant (fun a : V × s ↦ πV a.1) π' Q'B z y' ≤
+      9 / 4 * ε * (if z = y' ∧ y' ∈ P then 1 else 0))
+    (hQ'B' : ∀ z y', blockMajorant (fun a : V × s ↦ πV a.1) π' Q'B' z y' ≤
+      9 / 4 * ε' * (if z = y' ∧ y' ∈ P' then 1 else 0))
+    (hsnd : ∀ q, πV (snd q) = πV (fst q) ∨ nbr (πV (fst q)) (πV (snd q)))
+    (hUB : ∀ q, ‖UB q‖ ≤ 4 * ε * D q * (if πV (fst q) ∈ Pb then 1 else 0))
+    (hUB' : ∀ q, ‖UB' q‖ ≤ 4 * ε' * D q * (if πV (fst q) ∈ Pb' then 1 else 0)) (y y' : Y) :
+    blockMajorant (fun r : Q × s ↦ πV (fst r.1)) π'
+      ((holderQuotient (s := s) fst snd D UB - holderQuotient (s := s) fst snd D (0 : Q → ℂ)) *
+          (-(S * FB' * H) + (b : ℂ) • (S * Q'B')) +
+        (holderQuotient (s := s) fst snd D UB' - holderQuotient (s := s) fst snd D (0 : Q → ℂ)) *
+          (-(S * FB * H) + (b : ℂ) • (S * Q'B)) +
+        holderQuotient (s := s) fst snd D U * (S * FB * S * FB' * H + S * FB' * S * FB * H -
+          (b : ℂ) • (S * FB * S * Q'B') - (b : ℂ) • (S * FB' * S * Q'B))) y y' ≤
+      (203 * M * C ^ 2) ^ 2 * ε * ε' * ∑ z ∈ Pb, ∑ z' ∈ Pb',
+        (E y z * E z z' * E z' y' + E y z' * E z' z * E z y') := by
+  have hsnd' : ∀ q y', E (πV (snd q)) y' ≤ Real.exp 1 * E (πV (fst q)) y' := fun q y' ↦ by
+    rcases hsnd q with h | h
+    · rw [h]
+      exact le_mul_of_one_le_left (hE0 _ _) (Real.one_le_exp zero_le_one)
+    · exact hEn _ _ _ h
+  exact blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd πV π' fst snd hD hE0 hEd
+    hnbr hEn hP hP' hε hε' hC hM hb0 hb1 hS₀ hS hH hFB hFB' hQ'B hQ'B' hsnd' hUB hUB' y y'
 
 omit [Fintype Q] in
 /-- **[TP1] (interacting-leg-mixed), long pairs**: for the mixed derivative of a Hölder leg on a
@@ -739,3 +849,17 @@ theorem sum_norm_holderQuotient_terminalFieldMixedDeriv_apply_le_of_long (πV : 
         ring
 
 end ChamberDirac
+
+/-- info:
+'ChamberDirac.blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ChamberDirac.blockMajorant_holderQuotient_terminalFieldDeriv_le_nearSnd
+
+/-- info:
+'ChamberDirac.blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd'
+depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ChamberDirac.blockMajorant_holderQuotient_terminalFieldMixedDeriv_le_nearSnd

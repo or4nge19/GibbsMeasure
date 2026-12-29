@@ -343,7 +343,7 @@ lemma iSup_klDiv_trim_eq_top_of_not_ac
         simp only [singleton_subset_iff]; exact ⟨0, @MeasurableSet.univ _ (ℱ 0)⟩, by simp⟩
       (MeasurableSpace.measurableSpace_iSup_eq ℱ) s hs ε hε
     refine ⟨n, t, ht, ?_⟩
-    rw [trim_measurableSet_eq hsup (((le_iSup ℱ n) _ ht).symmDiff hs), Measure.add_apply] at htε
+    rw [trim_measurableSet_eq hsup (((le_iSup ℱ n) _ ht).symmDiff hs), add_apply] at htε
     exact ⟨(le_self_add).trans_lt htε, (le_add_self).trans_lt htε⟩
   refine iSup_eq_top.mpr fun b hb ↦ ?_
   have hM : 0 ≤ μ.real univ := measureReal_nonneg
@@ -1219,7 +1219,7 @@ theorem smul_klDiv_add_smul_klDiv_le {α : Type*} {mα : MeasurableSpace α} {μ
     intro a ρ ρ' ha h
     refine Measure.AbsolutelyContinuous.mk fun A hA hν ↦ ?_
     have := h hν
-    rw [Measure.add_apply, Measure.smul_apply, add_eq_zero, smul_eq_zero] at this
+    rw [add_apply, smul_apply, add_eq_zero, smul_eq_zero] at this
     exact this.1.resolve_left (by exact_mod_cast ha.ne')
   have h₁ : μ₁ ≪ ν := hac' hs hac
   have h₂ : μ₂ ≪ ν := hac' ht (by rwa [add_comm] at hac)
@@ -1299,7 +1299,7 @@ lemma _root_.MeasureTheory.Measure.trim_finset_sum {m mα' : MeasurableSpace α}
     (ρ : ι → Measure α) (s : Finset ι) :
     (∑ i ∈ s, ρ i).trim hm = ∑ i ∈ s, (ρ i).trim hm :=
   @Measure.ext _ m _ _ fun t ht ↦ by
-    rw [trim_measurableSet_eq hm ht, Measure.finsetSum_apply, Measure.finsetSum_apply]
+    rw [trim_measurableSet_eq hm ht, sum_apply, sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ (trim_measurableSet_eq hm ht).symm
 
 /-- The Radon–Nikodym derivative of a finite sum of measures is the sum of the derivatives. -/
@@ -1400,9 +1400,9 @@ theorem finset_sum_smul_klDiv_le {a : ι → ℝ≥0} (ha : ∀ i ∈ s, 0 < a i
     intro i hi
     refine Measure.AbsolutelyContinuous.mk fun A _ hνA ↦ ?_
     have h := hac hνA
-    rw [Measure.finsetSum_apply] at h
+    rw [sum_apply] at h
     have h' := (Finset.sum_eq_zero_iff.1 h) i hi
-    simp only [Measure.smul_apply] at h'
+    simp only [smul_apply] at h'
     exact (mul_eq_zero.1 h').resolve_left (by exact_mod_cast (ha i hi).ne')
   have hmeas : ∀ i, Measurable fun x ↦ ENNReal.ofReal (klFun ((μ i).rnDeriv ν x).toReal) :=
     fun i ↦ ENNReal.measurable_ofReal.comp (measurable_klFun.comp

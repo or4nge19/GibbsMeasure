@@ -162,6 +162,15 @@ section Torus
 
 variable {L N : ℕ}
 
+/-- **The sites of a block**: the centre of the block `z` moved by an offset of the block lies in
+the block `z` (`torusBlockIndex_torusBlockOffset_torusBlockCenter_add`). -/
+theorem torusBlockIndex_torusBlockCenter_add_sum [NeZero L] [NeZero N] (z : ι → ZMod N)
+    {n : ι → ℤ} (hn : n ∈ blockOffsets L) :
+    torusBlockIndex L N (torusBlockCenter L N z +
+      ∑ ν, n ν • (Pi.single ν 1 : ι → ZMod (L * N))) = z := by
+  rw [sum_zsmul_single_one]
+  exact (torusBlockIndex_torusBlockOffset_torusBlockCenter_add z (mem_blockOffsets.1 hn)).1
+
 omit [Fintype ι] in
 theorem torusBlockCenter_add_single [NeZero L] [NeZero N] (z : ι → ZMod N) (μ : ι) :
     torusBlockCenter L N (z + Pi.single μ 1) =

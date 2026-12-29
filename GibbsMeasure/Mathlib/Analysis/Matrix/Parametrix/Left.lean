@@ -97,7 +97,7 @@ theorem exists_mem_apply_ne_zero_of_prod_mul_apply_ne_zero [Fintype X] [Semiring
     rw [List.prod_nil, Matrix.one_mul] at h
     exact Or.inl ⟨b, h⟩
   | cons M l =>
-    rw [List.prod_cons, Matrix.mul_assoc, mul_apply] at h
+    rw [List.prod_cons, Matrix.mul_assoc, Matrix.mul_apply] at h
     obtain ⟨e, -, he⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
     exact Or.inr ⟨M, List.mem_cons_self, e, left_ne_zero_of_mul he⟩
 
@@ -110,7 +110,7 @@ theorem sum_norm_walkProdLeft_apply_le (P T : ι → Matrix X X R) (n : ℕ) (x 
   induction n generalizing P x y with
   | zero =>
     refine le_of_eq ?_
-    rw [pow_zero, Matrix.one_mul, sum_apply]
+    rw [pow_zero, Matrix.one_mul, Matrix.sum_apply]
     exact Fintype.sum_equiv (Equiv.funUnique (Fin 1) ι) _ _ fun ω ↦ by simp
   | succ n ih =>
     rw [← Fintype.sum_equiv (Fin.consEquiv fun _ ↦ ι)
@@ -120,7 +120,7 @@ theorem sum_norm_walkProdLeft_apply_le (P T : ι → Matrix X X R) (n : ℕ) (x 
     calc ∑ i, ∑ ω : Fin (n + 1) → ι, ‖(walkProdLeft T T ω * P i) x y‖
         ≤ ∑ i, ∑ ω : Fin (n + 1) → ι, ∑ z, ‖walkProdLeft T T ω x z‖ * ‖P i z y‖ :=
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun ω _ ↦ by
-            rw [mul_apply]
+            rw [Matrix.mul_apply]
             exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun z _ ↦ norm_mul_le _ _)
       _ = ∑ i, ∑ z, (∑ ω : Fin (n + 1) → ι, ‖walkProdLeft T T ω x z‖) * ‖P i z y‖ := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -131,10 +131,10 @@ theorem sum_norm_walkProdLeft_apply_le (P T : ι → Matrix X X R) (n : ℕ) (x 
             mul_le_mul_of_nonneg_right (ih T x z) (norm_nonneg _)
       _ = ((∑ i, (T i).map (‖·‖)) ^ (n + 1) * ∑ i, (P i).map (‖·‖)) x y := by
           rw [pow_succ]
-          conv_rhs => rw [mul_apply]
+          conv_rhs => rw [Matrix.mul_apply]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun z _ ↦ ?_
-          rw [sum_apply]
+          rw [Matrix.sum_apply]
           exact (Finset.mul_sum _ _ _).symm
 
 /-- **The left walks of length `n` contribute at most `qⁿ C`** in a weighted row norm:

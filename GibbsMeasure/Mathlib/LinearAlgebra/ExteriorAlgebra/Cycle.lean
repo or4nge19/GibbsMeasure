@@ -145,11 +145,12 @@ theorem exp_sum_eq_prod_ofFn {A : Type*} [Ring A] [Module ℚ A] :
       List.prod_cons]
 
 /-- **Expansion of the exponential of square-zero crossing terms** in a commutative ring:
-`exp (∑ᵢ ∑ₖ pᵢₖ) = ∑_I ∏ᵢ ∏_{k ∈ Iᵢ} pᵢₖ`, summed over the families `I` of subsets. -/
-theorem exp_sum_sum {B ι K : Type*} [CommRing B] [Module ℚ B] [Fintype ι] [DecidableEq ι]
-    [Fintype K] (p : ι → K → B) (hp : ∀ i k, p i k ^ 2 = 0) :
-    exp (∑ i, ∑ k, p i k) = ∑ I : ι → Finset K, ∏ i, ∏ k ∈ I i, p i k := by
-  have h (i : ι) : exp (∑ k, p i k) = ∑ t : Finset K, ∏ k ∈ t, p i k := by
+`exp (∑ᵢ ∑ₖ pᵢₖ) = ∑_I ∏ᵢ ∏_{k ∈ Iᵢ} pᵢₖ`, summed over the families `I` of subsets, the terms
+of `i` indexed by a type `K i` depending on `i`. -/
+theorem exp_sum_sum {B ι : Type*} {K : ι → Type*} [CommRing B] [Module ℚ B] [Fintype ι]
+    [DecidableEq ι] [∀ i, Fintype (K i)] (p : (i : ι) → K i → B) (hp : ∀ i k, p i k ^ 2 = 0) :
+    exp (∑ i, ∑ k, p i k) = ∑ I : (i : ι) → Finset (K i), ∏ i, ∏ k ∈ I i, p i k := by
+  have h (i : ι) : exp (∑ k, p i k) = ∑ t : Finset (K i), ∏ k ∈ t, p i k := by
     rw [exp_sum_eq_sum_powerset _ _ fun k _ ↦ hp i k, Finset.powerset_univ]
   rw [exp_sum _ _ fun i _ ↦ isNilpotent_sum fun k _ ↦ ⟨2, hp i k⟩]
   simp only [h]

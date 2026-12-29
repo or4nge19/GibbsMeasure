@@ -123,21 +123,30 @@ theorem abs_exp_sub_one_le_exp_abs_sub_one (s : ℝ) : |exp s - 1| ≤ exp |s| -
   · rw [abs_of_nonpos h, abs_of_nonpos (by linarith [exp_le_one_iff.2 h])]
     linarith [add_one_le_exp s, add_one_le_exp (-s)]
 
-/-- For `0 ≤ ε < δ`: `exp (ε t) - 1 ≤ ε / (δ - ε) · exp (δ t)`. -/
-theorem exp_mul_sub_one_le_div_mul_exp {ε δ : ℝ} (hε : 0 ≤ ε) (hεδ : ε < δ) (t : ℝ) :
-    exp (ε * t) - 1 ≤ ε / (δ - ε) * exp (δ * t) := by
+/-- The tangent inequality at `1` gives the conjugation cost
+`exp (ε t) - 1 ≤ ε / (exp 1 * (δ - ε)) * exp (δ t)`. -/
+theorem exp_mul_sub_one_le_div_exp_one_mul_exp {ε δ : ℝ}
+    (hε : 0 ≤ ε) (hεδ : ε < δ) (t : ℝ) :
+    exp (ε * t) - 1 ≤ ε / (exp 1 * (δ - ε)) * exp (δ * t) := by
   have hd : 0 < δ - ε := by linarith
   have h1 : exp (ε * t) - 1 ≤ ε * t * exp (ε * t) := by
     have h2 : exp (-(ε * t)) * exp (ε * t) = 1 := by rw [← exp_add]; simp
     nlinarith [add_one_le_exp (-(ε * t)), exp_pos (ε * t)]
-  have h3 : t ≤ exp ((δ - ε) * t) / (δ - ε) := by
+  have h3 : t ≤ exp ((δ - ε) * t - 1) / (δ - ε) := by
     rw [le_div_iff₀ hd]
-    nlinarith [add_one_le_exp ((δ - ε) * t)]
+    linarith [add_one_le_exp ((δ - ε) * t - 1)]
   calc exp (ε * t) - 1 ≤ ε * t * exp (ε * t) := h1
-    _ ≤ ε * (exp ((δ - ε) * t) / (δ - ε)) * exp (ε * t) := by gcongr
-    _ = ε / (δ - ε) * exp (δ * t) := by
-        rw [show δ * t = (δ - ε) * t + ε * t by ring, exp_add]
+    _ ≤ ε * (exp ((δ - ε) * t - 1) / (δ - ε)) * exp (ε * t) := by gcongr
+    _ = ε / (exp 1 * (δ - ε)) * exp (δ * t) := by
+        rw [exp_sub, show δ * t = (δ - ε) * t + ε * t by ring, exp_add]
         field_simp
+
+/-- For `0 ≤ ε < δ`: `exp (ε t) - 1 ≤ ε / (δ - ε) · exp (δ t)`. -/
+theorem exp_mul_sub_one_le_div_mul_exp {ε δ : ℝ} (hε : 0 ≤ ε) (hεδ : ε < δ) (t : ℝ) :
+    exp (ε * t) - 1 ≤ ε / (δ - ε) * exp (δ * t) := by
+  refine (exp_mul_sub_one_le_div_exp_one_mul_exp hε hεδ t).trans ?_
+  gcongr
+  exact le_mul_of_one_le_left (sub_nonneg.2 hεδ.le) (one_le_exp (by norm_num))
 
 end Real
 
@@ -556,7 +565,7 @@ theorem mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec {A : Matrix ι ι �
     diagonal (fun x ↦ (Real.exp (-a x) : 𝕜)) - A with hD
   have hDapp : ∀ x y, D x y = ((Real.exp (a x - a y) - 1 : ℝ) : 𝕜) * A x y := by
     intro x y
-    rw [hD, sub_apply, mul_diagonal, diagonal_mul, sub_eq_add_neg (a x), Real.exp_add]
+    rw [hD, Matrix.sub_apply, mul_diagonal, diagonal_mul, sub_eq_add_neg (a x), Real.exp_add]
     push_cast
     ring
   have hDle : ∀ x y, ‖D x y‖ ≤ ε / (δ - ε) * (Real.exp (δ * dist x y) * ‖A x y‖) := by
@@ -782,8 +791,8 @@ theorem re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian
         ← sub_eq_add_neg]
       ring
     have hk := congrArg (fun r : ℝ ↦ (r : 𝕜) * A x y) key
-    simp only [M, D, add_apply, conjTranspose_apply, mul_diagonal, diagonal_mul, smul_apply,
-      of_apply, smul_eq_mul, star_mul', RCLike.star_def, conj_ofReal]
+    simp only [M, D, Matrix.add_apply, conjTranspose_apply, mul_diagonal, diagonal_mul,
+      Matrix.smul_apply, of_apply, smul_eq_mul, star_mul', RCLike.star_def, conj_ofReal]
     rw [← RCLike.star_def, hH.apply x y]
     push_cast at hk ⊢
     linear_combination hk
@@ -856,7 +865,7 @@ theorem sum_cosh_sub_one_mul_norm_conjTranspose_mul_self_apply_le {κ : Type*} [
   calc ∑ y, (Real.cosh (ε * dist x y) - 1) * ‖(Dᴴ * D) x y‖
       ≤ ∑ y, (Real.cosh (ε * dist x y) - 1) * ∑ b, ‖D b x‖ * ‖D b y‖ := by
         refine sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left ?_ (hw y)
-        rw [mul_apply]
+        rw [Matrix.mul_apply]
         refine (norm_sum_le _ _).trans (le_of_eq ?_)
         refine sum_congr rfl fun b _ ↦ ?_
         rw [conjTranspose_apply, norm_mul, norm_star]
@@ -1021,11 +1030,11 @@ theorem inv_submatrix_apply_eq {B : Matrix ι ι 𝕜} (s : Finset ι) (hB : IsU
   have hrow : ∀ z : ι, ∀ w : s, ∑ y, G z y * B y w = if z = (w : ι) then 1 else 0 := by
     intro z w
     have := congrFun (congrFun hGB z) w
-    rwa [mul_apply, one_apply] at this
+    rwa [Matrix.mul_apply, Matrix.one_apply] at this
   have hcol : ∀ z w : s, ∑ u : s, B z u * H u w = if z = w then 1 else 0 := by
     intro z w
     have := congrFun (congrFun hBH z) w
-    rw [mul_apply, one_apply] at this
+    rw [Matrix.mul_apply, Matrix.one_apply] at this
     simpa only [hBs_def, submatrix_apply] using this
   calc H x x' = ∑ w : s, (if (x : ι) = (w : ι) then 1 else 0) * H w x' := by
         simp only [Subtype.coe_inj, ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
@@ -1064,7 +1073,8 @@ theorem norm_inv_submatrix_apply_sub_inv_apply_le {A : Matrix ι ι 𝕜} {γ δ
   set B := A + t • (1 : Matrix ι ι 𝕜)
   have hBs : (B.submatrix (↑) (↑) : Matrix s s 𝕜) = A.submatrix (↑) (↑) + t • 1 := by
     ext a b
-    simp only [B, submatrix_apply, add_apply, smul_apply, one_apply, Subtype.coe_inj]
+    simp only [B, submatrix_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+        Subtype.coe_inj]
   have hBu : IsUnit B := isUnit_add_smul_one_of_posSemidef hA (by linarith)
   have hBsu : IsUnit (B.submatrix (↑) (↑) : Matrix s s 𝕜) := by
     rw [hBs]
@@ -1090,7 +1100,7 @@ theorem norm_inv_submatrix_apply_sub_inv_apply_le {A : Matrix ι ι 𝕜} {γ δ
       have hrowK := (sum_le_weightedRowNorm (w := expWeight δ dist) (A := A) z).trans
         (weightedRowNorm_le_weightedSchurNorm.trans hK)
       rw [← NNReal.coe_le_coe, NNReal.coe_sum] at hrowK
-      simp only [NNReal.coe_mul, coe_expWeight, coe_nnnorm] at hrowK
+      simp only [NNReal.coe_mul, coe_expWeight, coe_nnNorm] at hrowK
       refine le_trans (sum_le_sum fun w _ ↦ ?_) hrowK
       simp only [q, hz, not_false_eq_true, true_and]
       split_ifs with hw
@@ -1188,11 +1198,11 @@ theorem norm_inv_add_add_smul_one_apply_sub_le {A B : Matrix ι ι 𝕜} {γ γ'
     simpa [mul_comm] using h
   have hsum := sum_exp_mul_mul_exp_le hε hD0 hD (fun z w ↦ norm_nonneg (B z w)) hq hκ x x'
   rw [show (A + B + t • 1)⁻¹ x x' - (A + t • 1)⁻¹ x x' = (M'⁻¹ - M⁻¹) x x' from rfl, hid,
-    neg_apply, norm_neg, mul_apply]
+    Matrix.neg_apply, norm_neg, Matrix.mul_apply]
   calc ‖∑ w, (M⁻¹ * B) x w * M'⁻¹ w x'‖
       ≤ ∑ z, ∑ w, C * Real.exp (-(ε * dist x z)) * ‖B z w‖ *
           (C' * Real.exp (-(ε * dist w x'))) := by
-        simp only [mul_apply, sum_mul]
+        simp only [Matrix.mul_apply, sum_mul]
         rw [sum_comm]
         refine (norm_sum_le _ _).trans (sum_le_sum fun z _ ↦ ?_)
         refine (norm_sum_le _ _).trans (sum_le_sum fun w _ ↦ ?_)
@@ -1256,7 +1266,7 @@ theorem norm_mul_apply_le_of_exp {I J K X : Type*} [Fintype J] [PseudoMetricSpac
     ‖(F * G) i k‖ ≤ a * b * κ * Real.exp (-(min α β / 2 * dist (p i) (r k))) := by
   set m := min α β
   have hm : 0 ≤ m := le_min hα hβ
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   refine (norm_sum_le _ _).trans ?_
   have hterm : ∀ j, ‖F i j * G j k‖ ≤ a * b * Real.exp (-(m / 2 * dist (p i) (r k))) *
       Real.exp (-(m / 2 * dist (p i) (q j))) := fun j ↦ by

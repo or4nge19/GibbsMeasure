@@ -116,7 +116,6 @@ theorem sliceIsometry_cellMap {k : ℕ}
   refine CubicalCell.ext ?_ rfl
   rw [LatticeIsometry.cellMap_site]
   simp [sliceIsometry]
-  rfl
 
 theorem orientation_sliceIsometry_singleton (ν : Fin (n + 1)) :
     orientation (R := ℤ) (sliceIsometry m μ).dirs (sliceIsometry m μ).sign

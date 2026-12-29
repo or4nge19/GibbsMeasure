@@ -6,23 +6,24 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.SchattenClass
-public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Schatten.Trace
-public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Schatten.Polar
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Trace
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.Polar
 
 /-!
 # Trace-class operators on complex Hilbert spaces
 
-For bounded operators on complex Hilbert spaces, with the modulus `|T| = √(T† T)` and the polar
-decomposition `T = U |T|` of `Analysis/InnerProductSpace/Schatten/Polar.lean`:
+For bounded operators on complex Hilbert spaces, with the absolute value `|T| = T.abs = √(T† T)`
+(`ContinuousLinearMap.abs`, `Analysis/InnerProductSpace/Abs.lean`) and the polar decomposition
+`T = U |T|` (`ContinuousLinearMap.polar`, `Analysis/InnerProductSpace/Polar.lean`):
 
-* `sₙ(|T|) = sₙ(T)` (`approximationNumber_modulus`), so `‖ |T| ‖_p = ‖T‖_p`;
-* **the trace norm is the trace of the modulus**: for `K ≥ 0` and every Hilbert basis,
+* `sₙ(|T|) = sₙ(T)` (`approximationNumber_abs`), so `‖ |T| ‖_p = ‖T‖_p`;
+* **the trace norm is the trace of the absolute value**: for `K ≥ 0` and every Hilbert basis,
   `∑ᵢ ⟪eᵢ, K eᵢ⟫ = ‖K‖₁` (`tsum_enorm_inner_apply_eq_eSchattenNorm_one`), hence
-  `‖T‖₁ = Tr |T|` (`eSchattenNorm_one_eq_tsum_modulus`): with `R = √K`, `⟪eᵢ, K eᵢ⟫ = ‖R eᵢ‖²`,
+  `‖T‖₁ = Tr |T|` (`eSchattenNorm_one_eq_tsum_abs`): with `R = √K`, `⟪eᵢ, K eᵢ⟫ = ‖R eᵢ‖²`,
   the Hilbert–Schmidt sum of `R` is `∑ⱼ sⱼ(R)²`, and `sⱼ(R)² = sⱼ(R† R) = sⱼ(K)`;
 * **`S₁ = S₂ · S₂`** (`exists_isSchatten_two_comp_eq`): `T = (U √|T|) √|T|`;
 * on trace-class operators the trace `ContinuousLinearMap.trace` of
-  `Analysis/InnerProductSpace/Schatten/Trace.lean` is the diagonal sum in any Hilbert basis
+  `Analysis/InnerProductSpace/Trace.lean` is the diagonal sum in any Hilbert basis
   (`trace_eq_traceOfBasis_of_isSchatten_one`), and `|tr T| ≤ ‖T‖₁`
   (`enorm_trace_le_eSchattenNorm_one`).
 
@@ -43,21 +44,21 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [Complet
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- `sₙ(|T|) = sₙ(T)`. -/
-theorem approximationNumber_modulus (T : E →L[ℂ] F) (n : ℕ) :
-    (modulus T).approximationNumber n = T.approximationNumber n := by
+theorem approximationNumber_abs (T : E →L[ℂ] F) (n : ℕ) :
+    T.abs.approximationNumber n = T.approximationNumber n := by
   have hU : ‖T.polar‖ ≤ 1 := norm_polar_le_one T
   refine le_antisymm ?_ ?_
-  · rw [← polar_adjoint_comp_self_eq_modulus]
+  · rw [← polar_adjoint_comp_self_eq_abs]
     refine (approximationNumber_comp_le_norm_mul _ _ n).trans ?_
     rw [LinearIsometryEquiv.norm_map]
     exact mul_le_of_le_one_left (approximationNumber_nonneg _ n) hU
-  · conv_lhs => rw [← polar_comp_modulus T]
+  · conv_lhs => rw [← polar_comp_abs T]
     refine (approximationNumber_comp_le_norm_mul _ _ n).trans ?_
     exact mul_le_of_le_one_left (approximationNumber_nonneg _ n) hU
 
-theorem eSchattenNorm_modulus (T : E →L[ℂ] F) (p : ℝ) :
-    (modulus T).eSchattenNorm p = T.eSchattenNorm p := by
-  simp only [eSchattenNorm, approximationNumber_modulus]
+theorem eSchattenNorm_abs (T : E →L[ℂ] F) (p : ℝ) :
+    T.abs.eSchattenNorm p = T.eSchattenNorm p := by
+  simp only [eSchattenNorm, approximationNumber_abs]
 
 /-- `‖√K x‖² = ⟪x, K x⟫` for `K ≥ 0`. -/
 theorem enorm_sqrt_apply_sq {K : E →L[ℂ] E} (hK : 0 ≤ K) (x : E) :
@@ -103,9 +104,9 @@ theorem tsum_enorm_inner_apply_eq_eSchattenNorm_one {ι : Type*} (b : HilbertBas
     (approximationNumber_nonneg _ n) zero_le_two, Real.rpow_two]
 
 /-- **`‖T‖₁ = Tr |T|`**, in every Hilbert basis. -/
-theorem eSchattenNorm_one_eq_tsum_modulus {ι : Type*} (b : HilbertBasis ι ℂ E) (T : E →L[ℂ] F) :
-    T.eSchattenNorm 1 = ∑' i, ‖⟪b i, modulus T (b i)⟫_ℂ‖ₑ := by
-  rw [tsum_enorm_inner_apply_eq_eSchattenNorm_one b (modulus_nonneg T), eSchattenNorm_modulus]
+theorem eSchattenNorm_one_eq_tsum_abs {ι : Type*} (b : HilbertBasis ι ℂ E) (T : E →L[ℂ] F) :
+    T.eSchattenNorm 1 = ∑' i, ‖⟪b i, T.abs (b i)⟫_ℂ‖ₑ := by
+  rw [tsum_enorm_inner_apply_eq_eSchattenNorm_one b T.isPositive_abs.nonneg, eSchattenNorm_abs]
 
 /-! ### Trace-class operators -/
 
@@ -114,17 +115,17 @@ operators. -/
 theorem exists_isSchatten_two_comp_eq {T : E →L[ℂ] F} (hT : T.IsSchatten 1) :
     ∃ (X : E →L[ℂ] F) (Y : E →L[ℂ] E), X.IsSchatten 2 ∧ Y.IsSchatten 2 ∧ T = X ∘L Y := by
   obtain ⟨w, b, -⟩ := exists_hilbertBasis ℂ E
-  set Y := CFC.sqrt (modulus T)
+  set Y := CFC.sqrt T.abs
   have hY : Y.IsSchatten 2 := by
     rw [isSchatten_two_iff b]
     have h : ∑' i, ‖Y (b i)‖ₑ ^ 2 = T.eSchattenNorm 1 := by
-      simp only [Y, enorm_sqrt_apply_sq (modulus_nonneg T)]
-      rw [← eSchattenNorm_one_eq_tsum_modulus]
+      simp only [Y, enorm_sqrt_apply_sq T.isPositive_abs.nonneg]
+      rw [← eSchattenNorm_one_eq_tsum_abs]
     rw [h]
     exact hT
   refine ⟨T.polar ∘L Y, Y, hY.comp_left two_pos _, hY, ?_⟩
-  rw [comp_assoc, ← mul_def, CFC.sqrt_mul_sqrt_self (modulus T) (modulus_nonneg T),
-    polar_comp_modulus]
+  rw [comp_assoc, ← mul_def, CFC.sqrt_mul_sqrt_self T.abs T.isPositive_abs.nonneg,
+    polar_comp_abs]
 
 /-- On trace-class operators the trace `ContinuousLinearMap.trace` is the diagonal sum in any
 Hilbert basis. -/

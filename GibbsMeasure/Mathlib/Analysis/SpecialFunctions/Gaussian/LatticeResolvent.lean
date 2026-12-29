@@ -81,8 +81,9 @@ theorem abs_integral_Ioi_one_inv_mul_exp_sub_log_le {m : ℝ} (hm : 0 < m) (hm1 
       (hg.mono_set (Ioi_subset_Ioi zero_le_one))]
   have he : IntegrableOn (fun σ : ℝ ↦ σ⁻¹ * exp (-(1 * σ))) (Ioi 1) := by
     refine (exp_neg_integrableOn_Ioi 1 one_pos).mono' ?_ ?_
-    · exact (ContinuousOn.mul (continuousOn_inv₀.mono fun x (hx : 1 < x) ↦
-        (zero_lt_one.trans hx).ne') (by fun_prop)).aestronglyMeasurable measurableSet_Ioi
+    · exact (ContinuousOn.mul (continuousOn_inv₀.mono
+        (show Ioi (1 : ℝ) ⊆ {0}ᶜ from fun _ hx ↦ (zero_lt_one.trans hx).ne'))
+        (by fun_prop)).aestronglyMeasurable measurableSet_Ioi
     · refine ae_restrict_of_forall_mem measurableSet_Ioi fun σ (hσ : 1 < σ) ↦ ?_
       rw [norm_mul, norm_inv, Real.norm_of_nonneg (by linarith),
         Real.norm_of_nonneg (exp_pos _).le, neg_mul]
@@ -136,8 +137,9 @@ theorem abs_integral_Ioi_sub_mul_log_le {F : ℝ → ℝ} {G C₀ K m : ℝ} (hF
   set w : ℝ → ℝ := fun σ ↦ σ⁻¹ * exp (-(m * σ))
   have hw : IntegrableOn w (Ioi 1) := by
     refine (exp_neg_integrableOn_Ioi 1 hm).mono' ?_ ?_
-    · exact (ContinuousOn.mul (continuousOn_inv₀.mono fun x (hx : 1 < x) ↦
-        (zero_lt_one.trans hx).ne') (by fun_prop)).aestronglyMeasurable measurableSet_Ioi
+    · exact (ContinuousOn.mul (continuousOn_inv₀.mono
+        (show Ioi (1 : ℝ) ⊆ {0}ᶜ from fun _ hx ↦ (zero_lt_one.trans hx).ne'))
+        (by fun_prop)).aestronglyMeasurable measurableSet_Ioi
     · refine ae_restrict_of_forall_mem measurableSet_Ioi fun σ (hσ : 1 < σ) ↦ ?_
       simp only [w]
       rw [norm_mul, norm_inv, Real.norm_of_nonneg (by linarith),

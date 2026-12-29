@@ -61,7 +61,7 @@ theorem coboundary_zero_eq_sum_vertexIndicator (e : ι → X) (χ : CubicalCell 
     rw [← Finset.smul_sum, ← map_sum, h1, coboundary_zero_const, smul_zero]
   simp only [sub_smul, Finset.sum_sub_distrib, h0, sub_zero]
   conv_lhs => rw [hχ]
-  simp only [map_sum, map_smul]
+  simp only [map_sum, coboundary_smul]
 
 omit [Fintype ι] in
 /-- A combination of the vertex indicators `x ≠ 0` vanishes at the vertex `0`. -/

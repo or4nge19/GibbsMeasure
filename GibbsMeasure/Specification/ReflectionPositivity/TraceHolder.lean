@@ -310,7 +310,8 @@ variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [RCLike 𝕜]
 /-- The trace form `tr(A Aᴴ)` is the sum of the squared moduli of the entries. -/
 theorem trace_mul_conjTranspose_eq_sum (A : Matrix m n 𝕜) :
     trace (A * Aᴴ) = ∑ i, ∑ k, ((‖A i k‖ ^ 2 : ℝ) : 𝕜) := by
-  simp only [trace, diag_apply, mul_apply, conjTranspose_apply, RCLike.star_def, RCLike.mul_conj]
+  simp only [trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, RCLike.star_def,
+    RCLike.mul_conj]
   push_cast
   rfl
 
@@ -331,7 +332,7 @@ theorem norm_trace_mul_sq_le (A : Matrix m n 𝕜) (B : Matrix n m 𝕜) :
   have h1 : ‖trace (A * B)‖ ≤ ∑ p : m × n, ‖A p.1 p.2‖ * ‖B p.2 p.1‖ := by
     rw [Fintype.sum_prod_type]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    simp only [diag_apply, mul_apply]
+    simp only [diag_apply, Matrix.mul_apply]
     refine (norm_sum_le _ _).trans (le_of_eq ?_)
     simp
   have h2 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun p : m × n ↦ ‖A p.1 p.2‖)

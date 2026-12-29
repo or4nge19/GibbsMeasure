@@ -65,8 +65,8 @@ a block has `|SignedPerm| Lⁿ⁺¹` chamber sites (`card_filter_torusCoarse_fst
 `|SignedPerm| Lⁿ` leave it along their last bond (`card_filter_torusCoarse_chamberNeighbor_ne_le`),
 a fraction at most `L⁻¹` (`card_exit_div_card_block_le`, [RN1, eq:rg-reconstruction-face-count]).
 
-Not formalized here: the curvature bound of the phase defect for the nested phases (hence the
-explicit constant `C_T`), and the row bounds at complex connections.
+The curvature bound of the phase defect for the nested phases, the row bounds at complex
+connections and the explicit constant `C_T` are in `Renormalization/ReconstructionRows`.
 
 ## References
 
@@ -95,7 +95,7 @@ theorem blockAverage_mul_diagonal_mul_hoppingMatrix_apply (β : V → B) (φ : V
     (blockAverage (s := s) β φ * diagonal (fun v : V × s ↦ d v.1) * hoppingMatrix N Bm) a b =
       if β (N b.1) = a.1 then (φ (N b.1) : ℂ) * ((#{v | β v = a.1} : ℕ) : ℂ)⁻¹ *
         d (N b.1) * Bm (N b.1) a.2 b.2 else 0 := by
-  rw [Matrix.mul_assoc, mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single (N b.1)]
+  rw [Matrix.mul_assoc, Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single (N b.1)]
   · rw [Finset.sum_eq_single a.2]
     · rw [blockAverage_apply, diagonal_mul, hoppingMatrix_apply, ite_eq_left (hN b.1)]
       by_cases h : β (N b.1) = a.1
@@ -338,11 +338,12 @@ theorem holderQuotientC_eq_smul :
       (hoppingMatrix (chamberNeighbor p · (Fin.last (n + 1)))
         (fun x ↦ bondPhaseC p z x (Fin.last (n + 1)) • (1 : Matrix s s ℂ)) - 1) := by
   ext a b
+  rw [holderQuotientC, Matrix.holderQuotient_apply_of_scalar]
   change ((if b = (chamberNeighbor p a.1 (Fin.last (n + 1)), a.2) then
       bondPhaseC p z a.1 (Fin.last (n + 1)) else 0) - (if b = (a.1, a.2) then 1 else 0)) /
         (h : ℂ) = _
   simp only [Matrix.smul_apply, Matrix.sub_apply, hoppingMatrix_apply, Matrix.smul_apply,
-    one_apply, smul_eq_mul]
+    Matrix.one_apply, smul_eq_mul]
   have h1 : (b = (chamberNeighbor p a.1 (Fin.last (n + 1)), a.2)) ↔
       (chamberNeighbor p a.1 (Fin.last (n + 1)) = b.1 ∧ a.2 = b.2) := by
     constructor

@@ -52,8 +52,9 @@ printed proof bounds the links inside a block by `(d - 1)(L - 1) 2 α₀ L⁻²`
 discrete Stokes bound used here gives `((d + 1) L)² δ`, the same order `α₀` at `δ = α₀ L⁻²`. The
 case `V₀ = 1` is `norm_sub_one_le_of_torusAxial`, with `a + (π / 2 + 2) ((d + 1) L)² δ`.
 
-**Not proved here.** The locality remark after the proof (p. 80): the bound for a bond uses (1.7)
-and (1.24) only on the two blocks it meets. The discrete Stokes bound
+**Locality.** The remark after the proof (p. 80), that the bound for a bond uses (1.7) and (1.24)
+only on the two blocks it meets, is `AxialEstimateLocal`
+(`norm_sub_le_of_torusSpecialUnitaryRelativeAxial_of_blocks`); here the discrete Stokes bound
 `norm_pathHolonomy_sub_le_of_perm` and `norm_blockAverageGenerator_le` take the plaquette bound on
 the whole torus.
 -/

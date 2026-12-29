@@ -78,7 +78,7 @@ theorem map_gaugeSubst_gaussianForm_mul_gaugeLinkField (u : CubicalCell X (Fin (
       fun x i ↦ bondPhase_mul_gaugeLinkField p u g x i]
   congr 1
   ext a b
-  simp only [mul_apply, diagonal_apply, transpose_apply, Circle.coe_inv]
+  simp only [Matrix.mul_apply, diagonal_apply, transpose_apply, Circle.coe_inv]
   congr
   funext j
   by_cases h : j = b

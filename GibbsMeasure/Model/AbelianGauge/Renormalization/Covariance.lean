@@ -21,7 +21,8 @@ activity ([RN1, eq:rg-extraction-matrix-symmetries]), instead of assuming them:
 * `constCoeff_map_monomialSubst`, `pairCoeff_map_monomialSubst`
   (`(f x)_{σp, σq} = λ_p λ_q x_{pq}`), `constCoeff_mapRingHom`, `pairCoeff_mapRingHom`;
 * `massCoeff_eq_mul_massCoeff_map_mul`: a covariant zero-connection activity,
-  `f (E₀ (g X)) = E₀ X`, has `a₂(X) = A a₂(g X) B` with the monomial matrices of the substitution;
+  `f (E₀ (g X)) = E₀ X`, has `a₂(X) = A a₂(g X) B` with the monomial matrices of the substitution,
+  for lift signs transforming by the cancelling antiperiodic factor `ε(g x) ε(g x')`;
 * `commute_massCounterterm_of_covariant`: hence `M(q)` commutes with `B` for a symmetry fixing
   the cube `q` (the hypothesis of `commute_massCounterterm`, now derived); with the four Clifford
   generators, `exists_massCounterterm_eq_smul_one` makes it scalar;
@@ -123,18 +124,24 @@ theorem polymerVolume_map {gV : V ≃ V} {gC : C ≃ C} (hcube : ∀ x, cube (gV
 /-- **The covariance of the local mass matrix** ([RN1, eq:rg-extraction-matrix-symmetries], first
 line, derived from the activity symmetry): let a lattice symmetry act on the sites by `gV` and on
 the cubes by `gC`, and on the generators by the monomial substitution
-`ψ̄(g x, β) ↦ c̄_β ψ̄(x, π̄ β)`, `ψ(g x, β) ↦ c_β ψ(x, π β)` (`σ`, `λ`). If the zero-connection
-activity is covariant, `f (E₀ (g X)) = E₀ X`, and the lift signs are invariant, then
-`a₂(X) = A a₂(g X) B` with the monomial matrices `A_{γβ} = c̄_β [π̄ β = γ]`,
-`B_{β'γ'} = c_{β'} [π β' = γ']`. -/
+`ψ̄(g x, β) ↦ ε(g x) c̄_β ψ̄(x, π̄ β)`, `ψ(g x, β) ↦ ε(g x) c_β ψ(x, π β)` (`σ`, `λ`; `ε` the
+antiperiodic signs of the symmetry). If the zero-connection activity is covariant,
+`f (E₀ (g X)) = E₀ X`, and the lift signs transform by the cancelling factor `ε`,
+`σ_X(x) σ_X(x') ε(g x) ε(g x') = σ_{gX}(g x) σ_{gX}(g x')` for the sites over `X` ([RN1,
+eq:rg-local-extractions]: "simultaneous translation by a period multiplies its two arguments by
+the same antiperiodic sign, whose product is one"), then `a₂(X) = A a₂(g X) B` with the monomial
+matrices `A_{γβ} = c̄_β [π̄ β = γ]`, `B_{β'γ'} = c_{β'} [π β' = γ']`. Invariant lift signs are
+`ε = 1`. -/
 theorem massCoeff_eq_mul_massCoeff_map_mul (hdisj : ∀ a b, ψb a ≠ ψ b) {gV : V ≃ V}
     {gC : C ≃ C} (hcube : ∀ x, cube (gV x) = gC (cube x)) (σ : G ≃ G) (lam : G → ℂ)
-    (πb π : s ≃ s) (cb c : s → ℂ) (hσb : ∀ x β, σ (ψb (gV x, β)) = ψb (x, πb β))
-    (hσ : ∀ x β, σ (ψ (gV x, β)) = ψ (x, π β)) (hlb : ∀ x β, lam (ψb (x, β)) = cb β)
-    (hl : ∀ x β, lam (ψ (x, β)) = c β) (ν : ℝ) (σs : Finset C → V → ℂ)
+    (πb π : s ≃ s) (cb c : s → ℂ) (ε : V → ℂ) (hσb : ∀ x β, σ (ψb (gV x, β)) = ψb (x, πb β))
+    (hσ : ∀ x β, σ (ψ (gV x, β)) = ψ (x, π β)) (hlb : ∀ x β, lam (ψb (x, β)) = ε x * cb β)
+    (hl : ∀ x β, lam (ψ (x, β)) = ε x * c β) (ν : ℝ) (σs : Finset C → V → ℂ)
     (E₀ : Finset C → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C)
     (hcov : map (monomialSubst σ lam) (E₀ (X.map gC.toEmbedding)) = E₀ X)
-    (hsign : ∀ x, σs (X.map gC.toEmbedding) (gV x) = σs X x) :
+    (hsign : ∀ x ∈ sitesOver cube X, ∀ x' ∈ sitesOver cube X,
+      σs X x * σs X x' * (ε (gV x) * ε (gV x')) =
+        σs (X.map gC.toEmbedding) (gV x) * σs (X.map gC.toEmbedding) (gV x')) :
     massCoeff cube ψ ψb ν σs E₀ X =
       Matrix.of (fun γ β ↦ if πb β = γ then cb β else 0) *
         massCoeff cube ψ ψb ν σs E₀ (X.map gC.toEmbedding) *
@@ -142,8 +149,8 @@ theorem massCoeff_eq_mul_massCoeff_map_mul (hdisj : ∀ a b, ψb a ≠ ψ b) {gV
   ext γ γ'
   -- the kernel of `X` from the kernel of `g X`
   have hK (u u' : V) : pairCoeff (ψb (u, γ)) (ψ (u', γ')) (E₀ X) =
-      cb (πb.symm γ) * c (π.symm γ') * pairCoeff (ψb (gV u, πb.symm γ)) (ψ (gV u', π.symm γ'))
-        (E₀ (X.map gC.toEmbedding)) := by
+      ε (gV u) * cb (πb.symm γ) * (ε (gV u') * c (π.symm γ')) *
+        pairCoeff (ψb (gV u, πb.symm γ)) (ψ (gV u', π.symm γ')) (E₀ (X.map gC.toEmbedding)) := by
     have h1 : ψb (u, γ) = σ (ψb (gV u, πb.symm γ)) := by rw [hσb, πb.apply_symm_apply]
     have h2 : ψ (u', γ') = σ (ψ (gV u', π.symm γ')) := by rw [hσ, π.apply_symm_apply]
     rw [← hcov, h1, h2, pairCoeff_map_monomialSubst σ lam (hdisj _ _), hlb, hl]
@@ -155,20 +162,23 @@ theorem massCoeff_eq_mul_massCoeff_map_mul (hdisj : ∀ a b, ψb a ≠ ψ b) {gV
   simp only [Matrix.of_apply, Equiv.apply_symm_apply, ↓reduceIte]
   rw [massCoeff, massCoeff, Matrix.of_apply, Matrix.of_apply, polymerVolume_map hcube,
     sitesOver_map hcube, sum_map]
-  simp only [sum_map, Equiv.coe_toEmbedding, hsign, hK, Finset.mul_sum, Finset.sum_mul]
-  refine sum_congr rfl fun u _ ↦ sum_congr rfl fun u' _ ↦ ?_
+  simp only [sum_map, Equiv.coe_toEmbedding, hK, Finset.mul_sum, Finset.sum_mul]
+  refine sum_congr rfl fun u hu ↦ sum_congr rfl fun u' hu' ↦ ?_
+  rw [← hsign u hu u' hu']
   ring
 
 /-- **The mass counterterm commutes with the spin symmetry** ([RN1, proof of
 prop:rg-scalar-counterterms]), from the activity symmetry: if a lattice symmetry fixing the cube
 `q` preserves the small polymers, acts on the generators by a monomial substitution with monomial
-matrices `A`, `B` (`A B = B A = 1`), and the zero-connection activity and the lift signs are
-covariant, then `M(q)` commutes with `B`. -/
+matrices `A`, `B` (`A B = B A = 1`) and antiperiodic signs `ε`, the zero-connection activity is
+covariant and the lift signs transform by the cancelling factor `ε`
+(`massCoeff_eq_mul_massCoeff_map_mul`) on the small polymers containing `q`, then `M(q)` commutes
+with `B`. -/
 theorem commute_massCounterterm_of_covariant (hdisj : ∀ a b, ψb a ≠ ψ b) {gV : V ≃ V}
     {gC : C ≃ C} (hcube : ∀ x, cube (gV x) = gC (cube x)) (σ : G ≃ G) (lam : G → ℂ)
-    (πb π : s ≃ s) (cb c : s → ℂ) (hσb : ∀ x β, σ (ψb (gV x, β)) = ψb (x, πb β))
-    (hσ : ∀ x β, σ (ψ (gV x, β)) = ψ (x, π β)) (hlb : ∀ x β, lam (ψb (x, β)) = cb β)
-    (hl : ∀ x β, lam (ψ (x, β)) = c β)
+    (πb π : s ≃ s) (cb c : s → ℂ) (ε : V → ℂ) (hσb : ∀ x β, σ (ψb (gV x, β)) = ψb (x, πb β))
+    (hσ : ∀ x β, σ (ψ (gV x, β)) = ψ (x, π β)) (hlb : ∀ x β, lam (ψb (x, β)) = ε x * cb β)
+    (hl : ∀ x β, lam (ψ (x, β)) = ε x * c β)
     (hAB : Matrix.of (fun γ β ↦ if πb β = γ then cb β else 0) *
       Matrix.of (fun β' γ' ↦ if π β' = γ' then c β' else 0) = 1)
     (hBA : Matrix.of (fun β' γ' ↦ if π β' = γ' then c β' else 0) *
@@ -176,14 +186,16 @@ theorem commute_massCounterterm_of_covariant (hdisj : ∀ a b, ψb a ≠ ψ b) {
     {𝒮 : Finset (Finset C)} {ν : ℝ} (σs : Finset C → V → ℂ)
     (E₀ : Finset C → ExteriorAlgebra ℂ (G → ℂ)) {q : C} (hq : gC q = q)
     (h𝒮 : ∀ X, X ∈ 𝒮 ↔ X.map gC.toEmbedding ∈ 𝒮)
-    (hcov : ∀ X, map (monomialSubst σ lam) (E₀ (X.map gC.toEmbedding)) = E₀ X)
-    (hsign : ∀ X x, σs (X.map gC.toEmbedding) (gV x) = σs X x) :
+    (hcov : ∀ X ∈ 𝒮, q ∈ X → map (monomialSubst σ lam) (E₀ (X.map gC.toEmbedding)) = E₀ X)
+    (hsign : ∀ X ∈ 𝒮, q ∈ X → ∀ x ∈ sitesOver cube X, ∀ x' ∈ sitesOver cube X,
+      σs X x * σs X x' * (ε (gV x) * ε (gV x')) =
+        σs (X.map gC.toEmbedding) (gV x) * σs (X.map gC.toEmbedding) (gV x')) :
     Commute (massCounterterm cube ψ ψb 𝒮 ν σs E₀ q)
       (Matrix.of fun β' γ' ↦ if π β' = γ' then c β' else 0) := by
   set A : Matrix s s ℂ := Matrix.of fun γ β ↦ if πb β = γ then cb β else 0
   set B : Matrix s s ℂ := Matrix.of fun β' γ' ↦ if π β' = γ' then c β' else 0
   refine commute_massCounterterm (S := B) (S' := A) hAB (Equiv.finsetCongr gC)
-    (fun X ↦ ?_) fun X _ _ ↦ ?_
+    (fun X ↦ ?_) fun X hX hqX ↦ ?_
   · rw [Equiv.finsetCongr_apply, ← h𝒮]
     constructor
     · rintro ⟨hX, hqX⟩
@@ -192,8 +204,8 @@ theorem commute_massCounterterm_of_covariant (hdisj : ∀ a b, ψb a ≠ ψ b) {
       refine ⟨hX, ?_⟩
       rw [mem_map_equiv] at hqX
       rwa [← gC.symm_apply_eq.2 hq.symm]
-  · have h := massCoeff_eq_mul_massCoeff_map_mul hdisj hcube σ lam πb π cb c hσb hσ hlb hl ν σs
-      E₀ X (hcov X) (hsign X)
+  · have h := massCoeff_eq_mul_massCoeff_map_mul hdisj hcube σ lam πb π cb c ε hσb hσ hlb hl ν σs
+      E₀ X (hcov X hX hqX) (hsign X hX hqX)
     rw [Equiv.finsetCongr_apply, h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hBA,
       Matrix.one_mul, Matrix.mul_assoc, hBA, Matrix.mul_one]
 

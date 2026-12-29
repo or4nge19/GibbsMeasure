@@ -56,20 +56,20 @@ theorem trace_commutator_comp_commutator (x y : Matrix n n R) :
   classical
   rw [trace_eq_sum_apply_single, Fintype.sum_prod_type]
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.mulLeft_apply,
-    LinearMap.mulRight_apply, mul_sub, sub_mul, sub_apply]
+    LinearMap.mulRight_apply, mul_sub, sub_mul, Matrix.sub_apply]
   have h₁ (a b : n) : (x * (y * single a b (1 : R))) a b = (x * y) a a := by
     rw [← Matrix.mul_assoc, mul_single_apply_same, mul_one]
   have h₂ (a b : n) : (x * (single a b (1 : R) * y)) a b = x a a * y b b := by
-    rw [mul_apply, Finset.sum_eq_single a]
+    rw [Matrix.mul_apply, Finset.sum_eq_single a]
     · rw [single_mul_apply_same, one_mul]
     · intro c _ hc
-      simp [mul_apply, hc.symm]
+      simp [Matrix.mul_apply, hc.symm]
     · simp
   have h₃ (a b : n) : (y * single a b (1 : R) * x) a b = y a a * x b b := by
-    rw [mul_apply, Finset.sum_eq_single b]
+    rw [Matrix.mul_apply, Finset.sum_eq_single b]
     · rw [mul_single_apply_same, mul_one]
     · intro c _ hc
-      simp [mul_apply, hc.symm]
+      simp [Matrix.mul_apply, hc.symm]
     · simp
   have h₄ (a b : n) : (single a b (1 : R) * y * x) a b = (y * x) b b := by
     rw [Matrix.mul_assoc, single_mul_apply_same, one_mul]

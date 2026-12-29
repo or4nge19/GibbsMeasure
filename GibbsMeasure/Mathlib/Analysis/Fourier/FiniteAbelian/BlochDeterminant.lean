@@ -71,14 +71,14 @@ theorem isTorusInvariant_one_kronecker {ι m m' : Type*} {M : ℕ}
     [DecidableEq (ι → ZMod M)] (A : Matrix m m' ℂ) :
     ((1 : Matrix (ι → ZMod M) (ι → ZMod M) ℂ) ⊗ₖ A).IsTorusInvariant := by
   intro x y z i j
-  simp [one_apply]
+  simp [Matrix.one_apply]
 
 /-- The Bloch symbol of a constant matrix on each site is that matrix. -/
 theorem blochSymbol_one_kronecker {ι m m' : Type*} [Fintype ι] [DecidableEq ι]
     {M : ℕ} [NeZero M] (A : Matrix m m' ℂ) (p : ι → ZMod M) :
     ((1 : Matrix (ι → ZMod M) (ι → ZMod M) ℂ) ⊗ₖ A).blochSymbol p = A := by
   ext i j
-  simp [blochSymbol_apply, one_apply, torusChar_zero_right]
+  simp [blochSymbol_apply, Matrix.one_apply, torusChar_zero_right]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : ℕ} [NeZero M]
   {m : Type*} [Fintype m] [DecidableEq m]

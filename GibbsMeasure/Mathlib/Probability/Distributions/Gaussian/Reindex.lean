@@ -67,7 +67,7 @@ theorem map_comp_gaussianField (e : κ → ι) (hC : ∀ I : Finset ι, (covMatr
   have hgp : IsGaussianProcess (fun a (ω : ι → ℝ) ↦ ω (e a)) (gaussianField C hC) :=
     (isGaussianProcess_gaussianField hC).comp_right e
   refine eq_gaussianField _ ⟨fun J ↦ ?_⟩ (fun a ↦ ?_) (fun a b ↦ ?_)
-  · constructor
+  · refine ⟨(Finset.measurable_restrict J).aemeasurable, ?_⟩
     have hcomp : ((gaussianField C hC).map fun ω : ι → ℝ ↦ ω ∘ e).map
           (fun ω' : κ → ℝ ↦ J.restrict fun a ↦ ω' a)
         = (gaussianField C hC).map fun ω : ι → ℝ ↦ J.restrict fun a ↦ ω (e a) := by

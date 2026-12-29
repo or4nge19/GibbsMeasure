@@ -1050,7 +1050,7 @@ theorem exists_norm_mFourierCoeff_le_of_order {G : Type*} [NormedAddCommGroup G]
     have h1 : ContDiff ℝ ⊤ fun y : Fin (n + 1) → ℝ ↦
         ((m : ℂ), fun μ ↦ ((2 * Real.pi * y μ : ℝ) : ℂ)) := by
       refine contDiff_const.prodMk (contDiff_pi.2 fun μ ↦ ?_)
-      exact Complex.ofRealCLM.contDiff.comp (contDiff_const.mul (contDiff_apply ℝ ℝ μ))
+      exact Complex.ofRealCLM.contDiff.comp (contDiff_const.mul (contDiff_apply ℝ (fun _ ↦ ℝ) μ))
     exact ((hF.restrict_scalars ℝ).comp h1.contDiffOn hmaps).of_le (by exact_mod_cast le_top)
   have hcast : ∀ (x : ℝ) (j : ℤ), 0 < x → x ^ ((j : ℤ) : ℝ) = x ^ j := fun x j _ ↦
     Real.rpow_intCast x j

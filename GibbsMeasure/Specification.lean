@@ -437,9 +437,8 @@ lemma measurable_map_juxt_apply_squareCylinder_of_measure
   have hP : MeasurableSet[cylinderEvents (X := fun _ : S ↦ E) (Λ : Set S)ᶜ] {η | P η} := by
     simpa [P] using measurableSet_forall_mem_not_mem (S := S) (E := E) Λ s ht
   let : MeasurableSpace (S → E) := cylinderEvents (X := fun _ : S ↦ E) (Λ : Set S)ᶜ
-  have : DecidablePred P := fun η => Classical.propDecidable (P η)
-  simpa [h_eval] using
-    (Measurable.ite (p := P) (hp := by simpa using hP) measurable_const measurable_const)
+  rw [h_eval]
+  exact Measurable.ite (p := P) hP measurable_const measurable_const
 
 omit [IsProbabilityMeasure ν] in
 /-- Measurability, as a function of the boundary condition, of a `juxt`-mapped product measure

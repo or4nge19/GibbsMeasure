@@ -112,7 +112,7 @@ omit [Fintype ι] in
 theorem linkGrad_linkTranslate (lam : (ι → ℤ) → ℝ) (v : ι → ℤ) :
     (fun l ↦ linkGrad lam (linkTranslate v l)) = linkGrad fun x ↦ lam (x + v) := by
   funext l
-  simp only [linkGrad, linkTranslate_eq_mk]
+  simp only [linkGrad_apply, linkTranslate_eq_mk]
   congr 2
   abel
 
@@ -335,27 +335,28 @@ theorem chainPair_gaugeChain_mapDomain (a : ι × Bool) (x : ι → ℤ)
     rw [hneg, LinkFamily.chainPair_neg_left, chainPair_single_mapDomain_linkTranslate]
     simp [linkTranslate_eq_mk, sub_eq_add_neg, add_comm]
 
-/-- **The sector entries of the divergence at an abelian background are sums of link
-monomials** of the sector field, with the chains `(τ_j - τ_k) gaugeChain`. -/
+/-- The incoming adjoint at an abelian background is the negative of the link-monomial sum
+with rows `gaugeRow` and chains `(τ_j - τ_k) gaugeChain`. -/
 theorem backgroundDivergence_abelianField_apply (τ : n → ℝ) (B : LatticeLink (ι → ℤ) ι → ℝ)
     (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ)) (x : ι → ℤ) (j k : n) :
     (backgroundDivergence unitVec (abelianField τ B) Y x : Matrix n n ℂ) j k =
-      (∑ a, linkMono (gaugeShift a) ((τ j - τ k) • gaugeChain a) (gaugeRow a) B
-        (sectorField Y j k)) x () := by
+      -((∑ a, linkMono (gaugeShift a) ((τ j - τ k) • gaugeChain a) (gaugeRow a) B
+        (sectorField Y j k)) x ()) := by
   have hc (a : ι × Bool) : chainPair (((τ j - τ k) • gaugeChain a).mapDomain (linkTranslate x)) B =
       (τ j - τ k) * (if a.2 then -B ⟨x - unitVec a.1, a.1⟩ else 0) := by
     rw [Finsupp.mapDomain_smul, chainPair_smul_left, chainPair_gaugeChain_mapDomain]
-  simp only [backgroundDivergence, Matrix.sum_apply, Matrix.sub_apply, abelianField,
+  simp only [backgroundDivergence_apply, Matrix.sum_apply, Matrix.sub_apply, abelianField,
     diagPhase_inv, unitaryConj_diagPhase_apply, Finset.sum_apply, Fintype.sum_prod_type,
-    Fintype.sum_bool, linkMono, hc, Pi.smul_apply, smul_eq_mul]
+    Fintype.sum_bool, linkMono, hc, Pi.smul_apply, smul_eq_mul, Pi.neg_apply,
+    ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
   simp only [gaugeShift, gaugeRow, ↓reduceIte, Bool.false_eq_true, rowVec_mulVec, sub_zero,
-    sectorField, mul_zero, Complex.ofReal_zero, Complex.exp_zero, one_mul, Pi.neg_apply]
+    sectorField, mul_zero, Complex.ofReal_zero, Complex.exp_zero, one_mul]
   push_cast
   ring_nf
 
-/-- **The gauge-fixing family** of charge `q`: the sesquilinear family of the amplitudes of the
-divergence. -/
+/-- The gauge-fixing family of charge `q`, formed from the amplitudes of the negative adjoint.
+The common sign cancels in its sesquilinear form. -/
 noncomputable def gaugeFamily (q : ℝ) : LinkFamily ((ι × Bool) × (ι × Bool) × Unit) ι ι :=
   pairFamily gaugeShift (fun a ↦ q • gaugeChain a) gaugeRow (fun _ ↦ 1) (fun _ ↦ 0) fun _ _ ↦ 1
 
@@ -368,7 +369,7 @@ theorem isCovariant_gaugeFamily (q : ℝ) : (gaugeFamily (ι := ι) q).IsCovaria
   · simp [gaugeChain, gaugeShift]
   · simp only [gaugeChain, gaugeShift, ↓reduceIte]
     rw [LinkFamily.chainPair_neg_left, chainPair, Finsupp.sum_single_index (by simp)]
-    simp only [one_mul, linkGrad, unitVec, neg_add_cancel]
+    simp only [one_mul, linkGrad_apply, unitVec, neg_add_cancel]
     ring
 
 /-- **The gauge-fixing form at an abelian background is a sum over the charged sectors of the
@@ -398,14 +399,17 @@ theorem gaugeFixingForm_abelianField (τ : n → ℝ) (B : LatticeLink (ι → �
     rw [h1, pairing, tsum_eq_sum (s := S)]
     · refine Finset.sum_congr rfl fun x _ ↦ ?_
       simp only [D, backgroundDivergence_abelianField_apply τ B, w, dotProduct,
-        Finset.univ_unique, Finset.sum_singleton, Pi.star_apply, Finset.sum_apply]
+        Finset.univ_unique, Finset.sum_singleton, Pi.star_apply, Finset.sum_apply,
+        star_neg, neg_mul_neg]
     · intro x hx
       have h := backgroundDivergence_abelianField_apply τ B Y x j k
       have h0 : (backgroundDivergence unitVec (abelianField τ B) Y x : Matrix n n ℂ) = 0 :=
         hS x hx
       rw [h0] at h
+      have hz := congrArg Neg.neg h
+      simp only [Matrix.zero_apply, neg_zero, neg_neg] at hz
       simp only [w, dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.star_apply,
-        Finset.sum_apply, ← h, Matrix.zero_apply, mul_zero]
+        Finset.sum_apply, ← hz, mul_zero]
   have hsa (x : ι → ℤ) : IsSelfAdjoint (D x) :=
     isSelfAdjoint_backgroundDivergence (A := Matrix n n ℂ) unitVec (abelianField τ B) Y x
   rw [gaugeFixingForm, Finset.sum_congr rfl fun x _ ↦ reTrace_mul_self_of_isSelfAdjoint (hsa x)]
@@ -736,7 +740,7 @@ omit [LinearOrder ι] [Fintype ι] in
 theorem chainPair_linkGrad_single (l : LatticeLink (ι → ℤ) ι) (lam : (ι → ℤ) → ℝ) :
     chainPair (Finsupp.single l 1) (linkGrad lam) =
       lam (l.site + Pi.single l.dir 1) - lam l.site := by
-  rw [chainPair_single_left, one_mul, linkGrad]
+  rw [chainPair_single_left, one_mul, linkGrad_apply]
 
 omit [LinearOrder ι] [Fintype ι] in
 theorem chainPair_loopChain_linkGrad (μ ν : ι) (lam : (ι → ℤ) → ℝ) :

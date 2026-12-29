@@ -61,6 +61,16 @@ theorem exists_photonCube_torusBlockIndex
     · rintro ⟨i, rfl⟩
       exact torusBlockIndex_torusBlockSite _ _
 
+/-- **The blocks of `torusBlockIndex` are the aligned blocks** of side `ℓ` of `(ℤ/ℓJ)^ι`. -/
+theorem isTorusBlocks_torusBlockIndex {ι : Type*} (ℓ J : ℕ) [NeZero ℓ] [NeZero J] :
+    IsTorusBlocks ℓ (torusBlockIndex (ι := ι) ℓ J) := by
+  refine ⟨dvd_mul_right ℓ J, fun x x' ↦ ?_⟩
+  simp only [torusBlockIndex, funext_iff]
+  refine forall_congr' fun μ ↦ ?_
+  have h1 : (x μ).val / ℓ < J := Nat.div_lt_of_lt_mul (ZMod.val_lt (x μ))
+  have h2 : (x' μ).val / ℓ < J := Nat.div_lt_of_lt_mul (ZMod.val_lt (x' μ))
+  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]
+
 end AffineSignedPerm
 
 namespace ChamberDirac
@@ -82,10 +92,7 @@ theorem exists_smul_blockMajorantNorm_terminalPropagatorMaps_torus_le (hn : 1 �
       ∀ {J : ℕ} [NeZero J] {B : Type*} [DecidableEq B] (ℓ₁ : ℕ) [NeZero ℓ₁]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod (ℓ₁ * J))),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (β : (Fin (n + 1) → ZMod (ℓ₁ * J)) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      (∀ x x', torusBlockIndex ℓ₁ J x = torusBlockIndex ℓ₁ J x' → β x = β x') →
+      ∀ (β : (Fin (n + 1) → ZMod (ℓ₁ * J)) → B), IsTorusBlocks (L * ℓ₁) β →
       ∀ (φ₁ : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -93,19 +100,22 @@ theorem exists_smul_blockMajorantNorm_terminalPropagatorMaps_torus_le (hn : 1 �
       ∀ (Γ : Matrix s s ℂ), Γ.IsHermitian → Γ * Γ = 1 →
       ∀ b' : ℝ, κ / ℓ₁ ≤ b' → b' ≤ b / ℓ₁ →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = ℓ₁ * J → 2 ≤ K → 4 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = ℓ₁ * J → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ ℓ₁ * J → 4 * (L * ℓ₁) < sc →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod (ℓ₁ * J)) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod (ℓ₁ * J)) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : (Fin (n + 1) → ZMod J) → Circle,
+        ∀ v : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1)), v.1 ∈ cubeSites sc K
+            (cubeNeighbours k) →
+          ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 * c₁ (torusBlockIndex ℓ₁ J v.1) : Circle)‖ ≤
+            ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod (ℓ₁ * J)) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       IsUnit (terminalFineMaps (chamberDirac p γ w ρ (m + ρ / 2 * ∑ i, w i) u)
         (blockAverage (s := s) (fun v ↦ torusBlockIndex ℓ₁ J v.1) φ₁')
@@ -121,12 +131,12 @@ theorem exists_smul_blockMajorantNorm_terminalPropagatorMaps_torus_le (hn : 1 �
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, href⟩ :=
     exists_blockMajorant_terminalPropagatorMaps_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
       (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {J} _ {B} _ ℓ₁ _ p hp β hβ hnest φ₁ hL₁ Γ hΓ hΓΓ b'
-    hb'κ hb'b m hm0 hm1 sc K _ hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {J} _ {B} _ ℓ₁ _ p hp β hβt φ₁ hL₁ Γ hΓ hΓΓ b'
+    hb'κ hb'b m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall ↦ ?_⟩
   have hℓ : (0 : ℝ) < ℓ₁ := by exact_mod_cast NeZero.pos ℓ₁
-  obtain ⟨hF, hS, -⟩ := href (ℓ₁ * J) p hp ℓ₁ β hβ (torusBlockIndex ℓ₁ J)
-    (fun x ↦ exists_photonCube_torusBlockIndex hp x) hnest φ₁ hL₁ Γ hΓ hΓΓ
-    b' hb'κ hb'b m hm0 hm1 sc K hNK hK hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+  obtain ⟨hF, hS, -⟩ := href (ℓ₁ * J) p hp ℓ₁ β hβt (torusBlockIndex ℓ₁ J)
+    (isTorusBlocks_torusBlockIndex ℓ₁ J) φ₁ hL₁ Γ hΓ hΓΓ
+    b' hb'κ hb'b m hm0 hm1 sc K hNK hdvd hodd hN3 hsc hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
     torusDist ((n + 1) * (ℓ₁ - 1)) (fun x y ↦ by
       simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
         Abelian.mul_torusDist_torusBlockIndex_le x y)

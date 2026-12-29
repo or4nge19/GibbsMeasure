@@ -7,7 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.MeanInequalities.Tsum
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
 # Hilbert–Schmidt sums and the cyclicity of the trace
@@ -23,7 +23,8 @@ with no summability hypotheses.
 
 ## Main declarations
 
-* `HilbertBasis.tsum_enorm_inner_sq`: Parseval's identity in `ℝ≥0∞`.
+* Parseval's identity in `ℝ≥0∞` is Mathlib's `HilbertBasis.tsum_eNorm_inner_sq` (restaged in
+  `GibbsMeasure/Mathlib/Analysis/InnerProductSpace/l2Space.lean`).
 * `ContinuousLinearMap.tsum_enorm_apply_sq_eq_adjoint`,
   `ContinuousLinearMap.tsum_enorm_apply_sq_eq`: the Hilbert–Schmidt sums are adjoint-invariant and
   basis-independent; `tsum_enorm_comp_apply_sq_le`, `tsum_enorm_apply_comp_sq_le`: they form a
@@ -41,7 +42,12 @@ same staged Mathlib object, and both copies go when it is upstreamed. That appro
 mathlib4 PR #44525 by T. J. Heeringa (the Hilbert–Schmidt sums of `√A` and Parseval in a second
 basis). Added here: the trace Cauchy–Schwarz inequality and the diagonal of `S⋆ S`, the two
 properties of the trace used by the trace Hölder inequality
-(`Specification/ReflectionPositivity/TraceHolder.lean`).
+(`Specification/ReflectionPositivity/TraceHolder.lean`). Removed: the port's Parseval identities
+`HilbertBasis.hasSum_norm_inner_sq` and `HilbertBasis.tsum_enorm_inner_sq`, which Mathlib master
+has as `HilbertBasis.hasSum_norm_inner_sq` and `HilbertBasis.tsum_eNorm_inner_sq` (Mathlib
+PR #45852, restaged in `GibbsMeasure/Mathlib/Analysis/InnerProductSpace/l2Space.lean`); and the
+port's `enorm_inner_le`, which is the pinned Mathlib's `enorm_inner_le_enorm`
+(`Mathlib/Analysis/InnerProductSpace/Basic.lean`, same statement).
 -/
 
 open scoped ENNReal InnerProductSpace
@@ -52,35 +58,12 @@ section HilbertSchmidt
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*}
 
-theorem enorm_inner_le {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] (x y : E) :
-    ‖⟪x, y⟫_𝕜‖ₑ ≤ ‖x‖ₑ * ‖y‖ₑ := by
-  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (norm_inner_le_norm x y)
-
 theorem enorm_inner_symm {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
     (x y : E) : ‖⟪x, y⟫_𝕜‖ₑ = ‖⟪y, x⟫_𝕜‖ₑ := by
   rw [← ofReal_norm, ← ofReal_norm, norm_inner_symm]
 
 variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
-
-namespace HilbertBasis
-
-/-- **Parseval's identity** `∑ ‖⟪e i, x⟫‖² = ‖x‖²`. -/
-theorem hasSum_norm_inner_sq (b : HilbertBasis ι 𝕜 E) (x : E) :
-    HasSum (fun i => ‖⟪b i, x⟫_𝕜‖ ^ 2) (‖x‖ ^ 2) := by
-  have h := lp.hasSum_norm (p := 2) (by norm_num) (b.repr x)
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two, HilbertBasis.repr_apply_apply,
-    LinearIsometryEquiv.norm_map] using h
-
-/-- **Parseval's identity** in `ℝ≥0∞`. -/
-theorem tsum_enorm_inner_sq (b : HilbertBasis ι 𝕜 E) (x : E) :
-    ∑' i, ‖⟪b i, x⟫_𝕜‖ₑ ^ 2 = ‖x‖ₑ ^ 2 := by
-  have h := b.hasSum_norm_inner_sq x
-  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => by positivity) h.summable, h.tsum_eq]
-
-end HilbertBasis
 
 namespace ContinuousLinearMap
 
@@ -100,12 +83,12 @@ theorem tsum_enorm_apply_sq_eq_adjoint (S : E →L[𝕜] F) (b : HilbertBasis ι
     (c : HilbertBasis κ 𝕜 F) :
     ∑' i, ‖S (b i)‖ₑ ^ 2 = ∑' j, ‖adjoint S (c j)‖ₑ ^ 2 := by
   calc ∑' i, ‖S (b i)‖ₑ ^ 2 = ∑' i, ∑' j, ‖⟪c j, S (b i)⟫_𝕜‖ₑ ^ 2 := by
-        simp only [c.tsum_enorm_inner_sq]
+        simp only [c.tsum_eNorm_inner_sq]
     _ = ∑' j, ∑' i, ‖⟪b i, adjoint S (c j)⟫_𝕜‖ₑ ^ 2 := by
         rw [ENNReal.tsum_comm]
         refine tsum_congr fun j => tsum_congr fun i => ?_
         rw [← adjoint_inner_left, enorm_inner_symm]
-    _ = ∑' j, ‖adjoint S (c j)‖ₑ ^ 2 := by simp only [b.tsum_enorm_inner_sq]
+    _ = ∑' j, ‖adjoint S (c j)‖ₑ ^ 2 := by simp only [b.tsum_eNorm_inner_sq]
 
 /-- **The Hilbert–Schmidt sum does not depend on the Hilbert basis.** -/
 theorem tsum_enorm_apply_sq_eq (S : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
@@ -120,7 +103,7 @@ theorem tsum_enorm_apply_comp_sq_le (S : F →L[𝕜] G) (C : E →L[𝕜] F) (b
     ∑' i, ‖(S ∘L C) (b i)‖ₑ ^ 2 ≤ ‖C‖ₑ ^ 2 * ∑' j, ‖S (c j)‖ₑ ^ 2 := by
   obtain ⟨w, d, -⟩ := exists_hilbertBasis 𝕜 G
   rw [tsum_enorm_apply_sq_eq_adjoint _ b d, tsum_enorm_apply_sq_eq_adjoint S c d, adjoint_comp,
-    ← (adjoint (𝕜 := 𝕜) (E := E) (F := F)).enorm_map C]
+    ← (adjoint (𝕜 := 𝕜) (E := E) (F := F)).eNorm_map C]
   exact tsum_enorm_comp_apply_sq_le _ _ d
 
 /-- **The operator norm is at most the Hilbert–Schmidt norm**:
@@ -128,18 +111,18 @@ theorem tsum_enorm_apply_comp_sq_le (S : F →L[𝕜] G) (C : E →L[𝕜] F) (b
 theorem enorm_apply_sq_le_tsum (S : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) (x : E) :
     ‖S x‖ₑ ^ 2 ≤ (∑' i, ‖S (b i)‖ₑ ^ 2) * ‖x‖ₑ ^ 2 := by
   obtain ⟨w, c, -⟩ := exists_hilbertBasis 𝕜 F
-  rw [tsum_enorm_apply_sq_eq_adjoint S b c, ← c.tsum_enorm_inner_sq, ← ENNReal.tsum_mul_right]
+  rw [tsum_enorm_apply_sq_eq_adjoint S b c, ← c.tsum_eNorm_inner_sq, ← ENNReal.tsum_mul_right]
   refine ENNReal.tsum_le_tsum fun j => ?_
   rw [← adjoint_inner_left, ← mul_pow]
-  exact pow_le_pow_left' (enorm_inner_le _ _) 2
+  exact pow_le_pow_left' (eNorm_inner_le_eNorm _ _) 2
 
 /-- **`tr (X Y) = tr (Y X)` for Hilbert–Schmidt `X`, `Y`, summability**: the diagonal of `X Y`
 is absolutely summable, by Cauchy–Schwarz for `⟪X⋆ eᵢ, Y eᵢ⟫`. -/
 theorem summable_inner_comp_apply {X : G →L[𝕜] E} {Y : E →L[𝕜] G} (b : HilbertBasis ι 𝕜 E)
     (c : HilbertBasis κ 𝕜 G) (hX : ∑' k, ‖X (c k)‖ₑ ^ 2 ≠ ∞) (hY : ∑' i, ‖Y (b i)‖ₑ ^ 2 ≠ ∞) :
     Summable fun i => ⟪b i, (X ∘L Y) (b i)⟫_𝕜 := by
-  refine Summable.of_enorm (ne_top_of_le_ne_top ?_ (ENNReal.tsum_le_tsum fun i =>
-    (enorm_inner_le (𝕜 := 𝕜) (adjoint X (b i)) (Y (b i))).trans_eq' ?_))
+  refine Summable.of_eNorm (ne_top_of_le_ne_top ?_ (ENNReal.tsum_le_tsum fun i =>
+    (eNorm_inner_le_eNorm (𝕜 := 𝕜) (adjoint X (b i)) (Y (b i))).trans_eq' ?_))
   · refine fun h => ?_
     have h2 := (ENNReal.tsum_mul_sq_le (fun i => ‖adjoint X (b i)‖ₑ) fun i => ‖Y (b i)‖ₑ)
     rw [h, ENNReal.top_pow two_ne_zero, ← tsum_enorm_apply_sq_eq_adjoint X c b] at h2
@@ -161,20 +144,20 @@ theorem tsum_inner_comp_apply_comm {X : G →L[𝕜] E} {Y : E →L[𝕜] G} (b 
     rw [comp_apply, ← adjoint_inner_left, ← b.tsum_inner_mul_inner]
     exact tsum_congr fun i => mul_comm _ _
   have hf : Summable (Function.uncurry f) := by
-    refine Summable.of_enorm fun h => ?_
+    refine Summable.of_eNorm fun h => ?_
     have h2 := ENNReal.tsum_mul_sq_le (fun p : ι × κ => ‖⟪b p.1, X (c p.2)⟫_𝕜‖ₑ)
       fun p => ‖⟪b p.1, adjoint Y (c p.2)⟫_𝕜‖ₑ
     have hle : ∑' p : ι × κ, ‖Function.uncurry f p‖ₑ ≤ ∑' p : ι × κ,
         ‖⟪b p.1, X (c p.2)⟫_𝕜‖ₑ * ‖⟪b p.1, adjoint Y (c p.2)⟫_𝕜‖ₑ :=
       ENNReal.tsum_le_tsum fun p => by
-        rw [Function.uncurry_apply_pair, enorm_mul, enorm_inner_symm (adjoint Y (c p.2))]
+        rw [Function.uncurry_apply_pair, eNorm_mul, enorm_inner_symm (adjoint Y (c p.2))]
     have e1 : ∑' p : ι × κ, ‖⟪b p.1, X (c p.2)⟫_𝕜‖ₑ ^ 2 = ∑' k, ‖X (c k)‖ₑ ^ 2 := by
       rw [ENNReal.tsum_prod (f := fun i k => ‖⟪b i, X (c k)⟫_𝕜‖ₑ ^ 2), ENNReal.tsum_comm]
-      simp only [b.tsum_enorm_inner_sq]
+      simp only [b.tsum_eNorm_inner_sq]
     have e2 : ∑' p : ι × κ, ‖⟪b p.1, adjoint Y (c p.2)⟫_𝕜‖ₑ ^ 2 = ∑' i, ‖Y (b i)‖ₑ ^ 2 := by
       rw [ENNReal.tsum_prod (f := fun i k => ‖⟪b i, adjoint Y (c k)⟫_𝕜‖ₑ ^ 2),
         ENNReal.tsum_comm]
-      simp only [b.tsum_enorm_inner_sq]
+      simp only [b.tsum_eNorm_inner_sq]
       exact (tsum_enorm_apply_sq_eq_adjoint Y b c).symm
     rw [h, top_le_iff] at hle
     rw [hle, ENNReal.top_pow two_ne_zero, e1, e2] at h2
@@ -190,10 +173,10 @@ theorem enorm_tsum_inner_comp_apply_sq_le (X : G →L[𝕜] E) (Y : E →L[𝕜]
     (b : HilbertBasis ι 𝕜 E) :
     ‖∑' i, ⟪b i, (X ∘L Y) (b i)⟫_𝕜‖ₑ ^ 2 ≤
       (∑' i, ‖adjoint X (b i)‖ₑ ^ 2) * ∑' i, ‖Y (b i)‖ₑ ^ 2 := by
-  refine (pow_le_pow_left' (enorm_tsum_le_tsum_enorm.trans (ENNReal.tsum_le_tsum fun i => ?_))
+  refine (pow_le_pow_left' (eNorm_tsum_le_tsum_eNorm.trans (ENNReal.tsum_le_tsum fun i => ?_))
     2).trans (ENNReal.tsum_mul_sq_le (fun i => ‖adjoint X (b i)‖ₑ) fun i => ‖Y (b i)‖ₑ)
   rw [comp_apply, ← adjoint_inner_left]
-  exact enorm_inner_le _ _
+  exact eNorm_inner_le_eNorm _ _
 
 /-- **The diagonal of `S⋆ S` is `‖S eᵢ‖²`**: for Hilbert–Schmidt `S`, `tr (S⋆ S) = ∑ ‖S eᵢ‖²`. -/
 theorem enorm_tsum_inner_adjoint_comp_apply {S : E →L[𝕜] F} (b : HilbertBasis ι 𝕜 E)

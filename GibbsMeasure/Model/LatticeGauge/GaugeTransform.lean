@@ -58,6 +58,12 @@ theorem gaugeTransform_apply (u : S → G) (U : L → G) (l : L) :
     gaugeTransform src tgt u U l = u (src l) * U l * (u (tgt l))⁻¹ :=
   rfl
 
+/-- A group homomorphism intertwines gauge transformations on any graph. -/
+theorem map_gaugeTransform {H : Type*} [Group H] (f : G →* H) (u : S → G) (U : L → G) :
+    f ∘ gaugeTransform src tgt u U = gaugeTransform src tgt (f ∘ u) (f ∘ U) := by
+  funext l
+  simp only [Function.comp_apply, gaugeTransform_apply, map_mul, map_inv]
+
 @[simp]
 theorem gaugeTransform_one (U : L → G) : gaugeTransform src tgt 1 U = U := by
   ext l; simp

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Block
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.SchurTriangulation
+import Mathlib.Analysis.Matrix.Normed
+import Mathlib.Topology.UniformSpace.Matrix
 
 /-!
 # Lie's trace formula `det (exp A) = exp (trace A)`

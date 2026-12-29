@@ -10,6 +10,7 @@ public import GibbsMeasure.Mathlib.Probability.Kernel.CountableMatrix.FirstPassa
 public import GibbsMeasure.Mathlib.Probability.Distributions.Poisson.Convergence
 public import GibbsMeasure.Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.CompleteConvergence
+import Mathlib.Analysis.Real.Cardinality
 
 /-!
 # Georgii §11.4: Spitzer's example of totally broken shift-invariance

@@ -158,7 +158,7 @@ theorem nonempty_iInter_of_isClosed_of_stdSimplex_subset_iUnion {d : ℕ}
         φ y = ((h.choose : Fin (d + 1)) : ℕ) := by
       intro y h
       rw [hφdef]
-      simp only [dif_pos h]
+      simp only [dite_eq_left h]
     have hφadm : Sperner.IsAdmissible ℓ φ := by
       intro y hy
       rw [hval y (hex y hy)]

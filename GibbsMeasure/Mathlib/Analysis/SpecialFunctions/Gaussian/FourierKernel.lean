@@ -116,7 +116,7 @@ theorem inv_map_ofReal_smul (hB : B.PosDef) :
     fun M N ↦ (Matrix.map_mul (f := ofRealHom)).symm
   rw [hmul, smul_mul_smul_comm, hB1]
   ext i j
-  by_cases h : i = j <;> simp [h, one_apply]
+  by_cases h : i = j <;> simp [h, Matrix.one_apply]
 
 /-- The constant of the kernel: `(2π)^{-m} √((2π)^m / det(2B)) = (4π)^{-m/2} det(B)^{-1/2}`. -/
 theorem inv_two_pi_pow_mul_sqrt (hB : B.PosDef) :

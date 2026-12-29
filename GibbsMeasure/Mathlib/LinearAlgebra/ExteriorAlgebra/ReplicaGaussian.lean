@@ -213,7 +213,8 @@ theorem basis_mem_monomialSpan {M : Finset κ} {S : Finset (κ ×ₗ Fin 2)} (hS
   Submodule.subset_span ⟨S, hS, rfl⟩
 
 /-- **The monomials of the pairs of `M` span a subalgebra.** -/
-def monomialSubalgebra (M : Finset κ) : Subalgebra ℂ (ExteriorAlgebra ℂ (κ ×ₗ Fin 2 → ℂ)) where
+noncomputable def monomialSubalgebra (M : Finset κ) :
+    Subalgebra ℂ (ExteriorAlgebra ℂ (κ ×ₗ Fin 2 → ℂ)) where
   carrier := monomialSpan M
   add_mem' := Submodule.add_mem _
   zero_mem' := Submodule.zero_mem _
@@ -286,7 +287,7 @@ theorem map_pairMap_mem_modeSubalgebra {M : Finset κ} {C : Matrix κ κ ℂ}
         exact Subalgebra.zero_mem _
     · rw [pairMap_single_one, map_sum]
       refine Subalgebra.sum_mem _ fun l _ ↦ ?_
-      rw [map_smul, one_apply]
+      rw [map_smul, Matrix.one_apply]
       split_ifs with h
       · subst h
         rw [one_smul]
@@ -492,13 +493,13 @@ theorem replicaExpectation_eq_sum_finpartition_prod_sum_treesOn (r : κ → V) (
           (forestInterpolation T (Function.updateFinset 0 T h) 0)
           (fun l ↦ Pi.single (e T l : Sym2 V) 1) := by
   have hofReal : ContDiff ℝ ∞ fun s : Sym2 V → ℝ ↦ fun p ↦ (s p : ℂ) :=
-    contDiff_pi.2 fun p ↦ Complex.ofRealCLM.contDiff.comp (contDiff_apply ℝ ℝ p)
+    contDiff_pi.2 fun p ↦ Complex.ofRealCLM.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℝ) p)
   have hres : ∀ B : Finset V, ContDiff ℝ ∞ fun s : Sym2 V → ℝ ↦
       fun p ↦ if p ∈ B.sym2 then (s p : ℂ) else 0 := fun B ↦
     contDiff_pi.2 fun p ↦ by
       by_cases hp : p ∈ B.sym2
       · simp only [hp, ↓reduceIte]
-        exact Complex.ofRealCLM.contDiff.comp (contDiff_apply ℝ ℝ p)
+        exact Complex.ofRealCLM.contDiff.comp (contDiff_apply ℝ (fun _ ↦ ℝ) p)
       · simp only [hp, ↓reduceIte]
         exact contDiff_const
   have h := eq_sum_finpartition_prod_sum_treesOn_of_eq_prod

@@ -187,7 +187,7 @@ theorem cornerInvError_le {d m L : ℕ} {ε₀ a γ ε ϱ ε' η B₁ : ℝ}
     cornerInvError d m L ε₀ a γ ε ϱ ε' η ≤ (ε' / η) ^ 2 *
       ((1 - multiscaleError d m a γ ε)⁻¹ * Real.exp (4 * d * ε) * (m / γ)) *
         (L : ℝ) ^ (d + 2) * (m * B₁) / cornerLowerConst d ε₀ a := by
-  unfold cornerInvError
+  rw [cornerInvError_eq]
   refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
     (mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg m)) ?_) hclc
   have := sq_nonneg (ε' / η)
@@ -203,7 +203,7 @@ theorem cornerSqLowerInv_le {d m L : ℕ} {ε₀ a γ ε ϱ ε' η B₂ : ℝ}
     (hl : layerSumConst d L (ε' - Real.log L / (ϱ - 1)) ≤ B₂) :
     cornerSqLowerInv d m L ε₀ a γ ε ϱ ε' η ≤
       ((4 / 3) * L / cornerLowerConst d ε₀ a * (m * B₂)) ^ 2 * (m : ℝ) ^ 2 := by
-  unfold cornerSqLowerInv
+  rw [cornerSqLowerInv_eq]
   have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
   have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
   refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ?_ ?_ 2) (by positivity)
@@ -233,7 +233,7 @@ theorem cornerSqInvError_le {d m L : ℕ} {ε₀ a γ ε ϱ ε' η ε'' η'' E Y
       (d + 4) * (Real.log L / (ϱ - 1)) - ε'' - η'') ≤ B₄) :
     cornerSqInvError d m L ε₀ a γ ε ϱ ε' η ε'' η'' ≤
       (ε'' / η'') ^ 2 * E * (L : ℝ) ^ (d + 4) * (m * B₄) * Y := by
-  unfold cornerSqInvError
+  rw [cornerSqInvError_eq]
   rw [div_inv_eq_mul]
   have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
   have hq := sq_nonneg (ε'' / η'')
@@ -331,7 +331,7 @@ theorem exists_isCornerWindow (d m L : ℕ) (ε₀ : ℝ) {a γ : ℝ} (ha : 0 �
     exact cornerSqLowerInv_le hc0 hc1 hclc (layerSumConst_nonneg _ _ _)
       (layerSumConst_le_layerSumBound (by positivity : 0 < ε' / 2) hr₂ hr₂')
   have hY0' : 0 ≤ cornerSqLowerInv d m L ε₀ a γ ε (2 + Real.log L / θ₀) ε' (ε / 4) := by
-    unfold cornerSqLowerInv; positivity
+    rw [cornerSqLowerInv_eq]; positivity
   have hE : cornerSqEntryConst d m L a γ ε (2 + Real.log L / θ₀) ≤ E := by
     rw [hEdef]
     exact cornerSqEntryConst_le (layerSumConst_le_layerSumBound (by positivity) hr₃ hr₃')
@@ -392,7 +392,7 @@ theorem cornerSqLowerInv_pos {d m L : ℕ} (hm : 1 ≤ m) (hL : 1 ≤ L) {ε₀ 
     (ha : 0 < a) (h1 : cornerInvError d m L ε₀ a γ ε ϱ ε' η < 1)
     (h2 : 0 < ε' - Real.log L / (ϱ - 1)) :
     0 < cornerSqLowerInv d m L ε₀ a γ ε ϱ ε' η := by
-  unfold cornerSqLowerInv
+  rw [cornerSqLowerInv_eq]
   have hc : 0 < (1 - cornerInvError d m L ε₀ a γ ε ϱ ε' η)⁻¹ := inv_pos.2 (by linarith)
   have hclc : 0 < cornerLowerConst d ε₀ a := by unfold cornerLowerConst; positivity
   have hS := layerSumConst_pos d L hL h2
@@ -518,6 +518,46 @@ theorem exists_norm_star_dotProduct_inv_cornerGreenSq_mulVec_le [Nonempty ι] [N
   exact norm_star_dotProduct_inv_cornerGreenSq_mulVec_le_of_isCornerWindow hgeom ho ho' hε₀ hU
     ha hγ (isCellAverage_layerCellSumMatrix hgeom ho ho' hε₀ hU (by norm_num) (by norm_num) ha.le)
     S hS hw hsep hF hf hg
+
+omit [LinearOrder ι] in
+/-- The coarse entry estimate with its numerical window discharged, for any cell average
+with the stated lower bound. This is a reduction to the lower bound, not a source instance. -/
+theorem exists_norm_inv_cornerGreenSq_apply_le_of_lower [Nonempty ι] [Nonempty κ]
+    {L : ℕ} (hL : 1 ≤ L) {a γ : ℝ} (ha : 0 < a) (hγ : 0 < γ) (ε₀ : ℝ) :
+    ∃ C β ϱ : ℝ, 0 ≤ C ∧ 0 < β ∧
+    ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+      (U : LatticeLink (ι → ZMod n) ι →
+        unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+      (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ),
+      IsMultiscaleGeometry L k Ω → IsCellAverage L k Ω U Q a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ S : Finset (ι → ZMod n),
+      (∀ v : CornerIndex L k Ω S κ → ℂ,
+        ∑ i, cornerLowerConst (Fintype.card ι) ε₀ a *
+            layerScale L k Ω i.1.1 ^ (Fintype.card ι + 2) * ‖v i‖ ^ 2 ≤
+          RCLike.re (star v ⬝ᵥ (cornerGreen S L k Ω U Q a *ᵥ v))) →
+      ∀ i j : CornerIndex L k Ω S κ,
+      ‖(cornerGreenSq S L k Ω U Q a)⁻¹ i j‖ *
+          (Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+            Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4))) ≤
+        C * Real.exp (-(β * layerDist (addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω i.1.1 j.1.1)) := by
+  obtain ⟨ε, ϱ, ε', η, ε'', η'', -, hε'', hw⟩ :=
+    exists_isCornerWindow (Fintype.card ι) (Fintype.card κ) L ε₀ ha.le hγ
+  let c := cornerSqLowerInv (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η
+  let E := cornerSqInvError (Fintype.card ι) (Fintype.card κ) L ε₀ a γ ε ϱ ε' η ε'' η''
+  have hc : 0 < c := cornerSqLowerInv_pos Fintype.card_pos hL ha hw.invError_lt hw.rate₂
+  have hE : 0 ≤ (1 - E)⁻¹ := inv_nonneg.2 (by linarith only [hw.sqInvError_lt])
+  refine ⟨(1 - E)⁻¹ * c, ε'', ϱ, mul_nonneg hE hc.le, hε'',
+    fun n _ k Ω U Q hgeom hQ hsep S hlow i j ↦ ?_⟩
+  have hc₀ : 0 < cornerLowerConst (Fintype.card ι) ε₀ a := by
+    unfold cornerLowerConst
+    positivity
+  exact norm_inv_cornerGreenSq_apply_le_of_lower hgeom ha hγ hQ hc₀ S hlow
+    hw.rate_nonneg hw.error_lt hw.one_lt hsep hw.rate'_nonneg hw.η_pos hw.rate₁ hw.cond₁
+    hw.invError_lt hw.rate₂ hw.cond₂ hw.rate₃ hw.cond₃ hw.rate''_nonneg hw.η''_pos
+    hw.rate₄ hw.cond₄ hw.sqInvError_lt i j
 
 end Discharged
 

@@ -55,7 +55,7 @@ theorem mul_re_dotProduct_le_re_dotProduct_exp_conj_mulVec_of_sum_le {A : Matrix
     with hD
   have hDapp : ∀ x y, D x y = (exp (a x - a y) - 1) * A x y := by
     intro x y
-    rw [hD, sub_apply, mul_diagonal, diagonal_mul, sub_eq_add_neg (a x), exp_add]
+    rw [hD, Matrix.sub_apply, mul_diagonal, diagonal_mul, sub_eq_add_neg (a x), exp_add]
     ring
   have hrow' : ∀ x, ∑ y, ‖D x y‖ ≤ s := fun x ↦ by
     simpa [hDapp, abs_mul] using hrow x

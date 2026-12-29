@@ -41,6 +41,19 @@ namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℂ}
 
+/-- The precision density gives the test integral for every real normed target space. -/
+theorem integral_multivariateGaussianPi_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (K : Matrix ι ι ℝ) (F : (ι → ℝ) → E) :
+    ∫ x, F x ∂multivariateGaussianPi K 0 =
+      Real.sqrt (K.det / (2 * π) ^ Fintype.card ι) •
+        ∫ x, Real.exp (-(1 / 2) * (x ⬝ᵥ K *ᵥ x)) • F x := by
+  rw [multivariateGaussianPi, integral_withDensity_eq_integral_toReal_smul
+    (measurable_multivariateGaussianPDF K 0)
+    (ae_of_all _ (multivariateGaussianPDF_lt_top K 0)), ← integral_smul]
+  exact integral_congr_ae (ae_of_all _ fun x ↦ by
+    simp only [toReal_multivariateGaussianPDF, multivariateGaussianPDFReal, sub_zero,
+      smul_smul])
+
 /-- Integration against the centred Gaussian density measure with precision `B`. -/
 theorem integral_norm_multivariateGaussianPi_zero {E : Type*} [NormedAddCommGroup E]
     {B : Matrix ι ι ℝ} (F : (ι → ℝ) → E) :

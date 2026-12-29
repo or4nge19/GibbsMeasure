@@ -32,12 +32,20 @@ for `A = M_n(ℂ)`, `τ = Tr` (the gauge group `U(n)`) with no hypothesis left
 **Objects.** Complexified fields `exp (i Z)` (`expField`), `Z : link → A`; their transports along a
 real line `t ↦ exp (i t h)` are products of exponentials (`coe_pathHolonomy_expField_smul`,
 `List.expProd`, with the step generators `stepGen`, `pathGens`). The holomorphic Wilson action
-`∑_p (τ 1 - (τ U(∂p) + τ U(∂p)⁻¹) / 2)` (`wilsonActionC`), the analytic double-contour average
+`∑_p (τ 1 - (τ U(∂p) + τ U(∂p)⁻¹) / 2)` of `U = exp (i Z) W` at a background `W` in a group
+acting on `A` (`wilsonActionC`, the unit-weight instance of the weighted action
+`weightedWilsonActionC`; the flat field is `W = 1`, `wilsonActionC_one`; analytic at every
+background, `analyticAt_wilsonActionC`), the analytic double-contour average
 (0.4) `exp (∑ₜ wₜ log U(loopₜ)) U(straight)` with the analytic local logarithm
 (`blockAverageC`, `averageLogC`, `NormedSpace.localLog`), and the constraint
 `-i log M(exp (i Z))` on the coarse links of the torus (`coarseLogC`). The axial gauge: the fields
 vanishing on the links of the axial trees of the blocks (`axialFields`, `axialLinks`), on which
-the objective and the constraint are `axialWilson` and `axialConstraint`.
+the objective is `axialWilson` and the constraint of a coarse constraint `G` is
+`axialConstraint G`. The chart is built for every `G` vanishing and analytic at `0` with
+linearisation `Q = linearAverageC` (and, for real data and covariance, commuting with the
+adjoint and with conjugation near `0`): the double-contour constraint `coarseLogC`
+(CMP 109 (0.4)) here, the constraint (0.12) `barycentricCoarseLogC r` in
+`BackgroundField/BarycentricConstraint.lean`.
 
 **The flat field.** All are analytic at `Z = 0` (`analyticAt_wilsonActionC`,
 `analyticAt_coarseLogC_zero`). The flat field is a critical point of the action
@@ -200,38 +208,98 @@ section Analytic
 
 variable [AddCommGroup X] [Fintype X] [Fintype ι] (e : ι → X)
 
-/-- **The transports of `exp (i Z)` are analytic in `Z`.** -/
-theorem analyticAt_pathHolonomy_expField (x : X) (w : List (ι × Bool))
-    (Z₀ : LatticeLink X ι → A) :
-    AnalyticAt ℂ (fun Z ↦ ((pathHolonomy e (expField Z) x w : Aˣ) : A))
-      Z₀ := by
-  have hlin (l : LatticeLink X ι) : AnalyticAt ℂ (fun Z : LatticeLink X ι → A ↦
-      I • Z l) Z₀ :=
-    (I • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : LatticeLink X ι ↦ A)
-      l).analyticAt Z₀
+omit [AddCommGroup X] in
+theorem analyticAt_apply_link (l : LatticeLink X ι) (Z₀ : LatticeLink X ι → A) :
+    AnalyticAt ℂ (fun Z : LatticeLink X ι → A ↦ Z l) Z₀ :=
+  (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : LatticeLink X ι ↦ A) l).analyticAt Z₀
+
+variable {Γ : Type*} [Group Γ] [MulAction Γ A] [IsScalarTower Γ A A]
+
+omit [AddCommGroup X] [Fintype X] [Fintype ι] in
+/-- At the flat background `exp (i Z) W` is `exp (i Z)`. -/
+@[simp]
+theorem expField_mul_smulOneHom_one (Z : LatticeLink X ι → A) :
+    expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ (1 : LatticeLink X ι → Γ)) =
+      expField Z := by
+  funext l
+  simp
+
+/-- **The transports of `exp (i Z) W` are analytic in `Z`**, at a background `W` in a group `Γ`
+acting on `A` by left multiplication (`exp (i Z) W` read in the units through `g ↦ g • 1`). -/
+theorem analyticAt_coe_pathHolonomy_expField_mul (W : LatticeLink X ι → Γ) (x : X)
+    (w : List (ι × Bool)) (Z₀ : LatticeLink X ι → A) :
+    AnalyticAt ℂ (fun Z ↦ ((pathHolonomy e
+      (expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ W)) x w : Aˣ) : A)) Z₀ := by
   induction w generalizing x with
   | nil => simpa using analyticAt_const
   | cons s w ih =>
     simp only [pathHolonomy_cons, Units.val_mul]
     refine AnalyticAt.mul ?_ (ih _)
     obtain ⟨μ, _ | _⟩ := s
-    · simp only [stepTransport, Bool.false_eq_true, ↓reduceIte, coe_expField_inv]
-      exact AnalyticAt.comp (f := fun Z : LatticeLink X ι → A ↦ -(I • Z _))
-        (exp_analytic (𝕂 := ℂ) _) (hlin _).neg
-    · simp only [stepTransport, ↓reduceIte, coe_expField]
-      exact AnalyticAt.comp (f := fun Z : LatticeLink X ι → A ↦ I • Z _)
-        (exp_analytic (𝕂 := ℂ) _) (hlin _)
+    · simp only [stepTransport, Bool.false_eq_true, ↓reduceIte, Pi.mul_apply, mul_inv_rev,
+        Units.val_mul, coe_expField_inv]
+      exact analyticAt_const.mul (AnalyticAt.comp (exp_analytic (𝕂 := ℂ) _)
+        ((analyticAt_apply_link _ Z₀).fun_const_smul.neg))
+    · simp only [stepTransport, ↓reduceIte, Pi.mul_apply, Units.val_mul, coe_expField]
+      exact (AnalyticAt.comp (exp_analytic (𝕂 := ℂ) _)
+        (analyticAt_apply_link _ Z₀).fun_const_smul).mul analyticAt_const
+
+/-- **The transports of `exp (i Z)` are analytic in `Z`.** -/
+theorem analyticAt_pathHolonomy_expField (x : X) (w : List (ι × Bool))
+    (Z₀ : LatticeLink X ι → A) :
+    AnalyticAt ℂ (fun Z ↦ ((pathHolonomy e (expField Z) x w : Aˣ) : A))
+      Z₀ := by
+  simpa using analyticAt_coe_pathHolonomy_expField_mul e (1 : LatticeLink X ι → Aˣ) x w Z₀
 
 variable [LinearOrder ι]
 
-/-- **The holomorphic Wilson action** of the complexified configuration `exp (i Z)` for a trace
-`τ` (`τ = Tr` on `A = M_n(ℂ)`): `∑_p (τ 1 - (τ U(∂p) + τ U(∂p)⁻¹) / 2)`, which is
-`∑_p (τ 1 - Re τ U(∂p))` for unitary `U` and a trace with `τ (a⋆) = conj (τ a)`
-(`wilsonActionC_eq_plaquetteAction`; T. Bałaban, CMP 109 (1987), (0.2), with the trace not
-normalised). -/
-noncomputable def wilsonActionC (τ : A →L[ℂ] ℂ) (Z : LatticeLink X ι → A) : ℂ :=
-  ∑ p : LatticePlaquette X ι, (τ 1 - (τ ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) +
-    τ (((plaquetteHolonomy e (expField Z) p)⁻¹ : Aˣ) : A)) / 2)
+/-- **The weighted holomorphic Wilson action** at a background `W` (in a group `Γ` acting on `A` by
+left multiplication: the unitary group, or the units) of the complexified configuration
+`V = exp (i Z) W`, read in the units through `g ↦ g • 1`, for a trace `τ` (`τ = Tr` on
+`A = M_n(ℂ)`) and a plaquette weight `c`: `∑_p c(p) (τ 1 - (τ V(∂p) + τ V(∂p)⁻¹) / 2)`, the
+counterterm family `A³(c, U)` of [CA] Definition 10.4:def-typed-families in holomorphic form. The
+Wilson action `wilsonActionC` is its unit-weight instance. -/
+noncomputable def weightedWilsonActionC (τ : A →L[ℂ] ℂ) (c : LatticePlaquette X ι → ℂ)
+    (W : LatticeLink X ι → Γ) (Z : LatticeLink X ι → A) : ℂ :=
+  ∑ p : LatticePlaquette X ι, c p * (τ 1 - (τ ((plaquetteHolonomy e
+      (expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ W)) p : Aˣ) : A) +
+    τ (((plaquetteHolonomy e
+      (expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ W)) p)⁻¹ : Aˣ) : A)) / 2)
+
+/-- **The holomorphic Wilson action** at a background `W`: the unit-weight instance of
+`weightedWilsonActionC`, `∑_p (τ 1 - (τ V(∂p) + τ V(∂p)⁻¹) / 2)`, `V = exp (i Z) W` (rs19 (R5-1),
+with `η Z` read as `Z`). At the flat background it is the action of `exp (i Z)`
+(`wilsonActionC_one`), which is `∑_p (τ 1 - Re τ U(∂p))` for unitary `U` and a trace with
+`τ (a⋆) = conj (τ a)` (`wilsonActionC_eq_plaquetteAction`; T. Bałaban, CMP 109 (1987), (0.2), with
+the trace not normalised). -/
+noncomputable def wilsonActionC (τ : A →L[ℂ] ℂ) (W : LatticeLink X ι → Γ)
+    (Z : LatticeLink X ι → A) : ℂ :=
+  weightedWilsonActionC e τ 1 W Z
+
+/-- **The holomorphic Wilson action as a plaquette sum**, at any background. -/
+theorem wilsonActionC_eq (τ : A →L[ℂ] ℂ) (W : LatticeLink X ι → Γ) (Z : LatticeLink X ι → A) :
+    wilsonActionC e τ W Z = ∑ p : LatticePlaquette X ι, (τ 1 - (τ ((plaquetteHolonomy e
+      (expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ W)) p : Aˣ) : A) +
+    τ (((plaquetteHolonomy e
+      (expField Z * ((MonoidHom.smulOneHom : Γ →* A).toHomUnits ∘ W)) p)⁻¹ : Aˣ) : A)) / 2) := by
+  simp only [wilsonActionC, weightedWilsonActionC, Pi.one_apply, one_mul]
+
+/-- **The weighted holomorphic Wilson action at the flat background** is that of `exp (i Z)`, for
+any group `Γ`. -/
+theorem weightedWilsonActionC_flat (τ : A →L[ℂ] ℂ) (c : LatticePlaquette X ι → ℂ)
+    (Z : LatticeLink X ι → A) :
+    weightedWilsonActionC e τ c (1 : LatticeLink X ι → Γ) Z =
+      ∑ p : LatticePlaquette X ι, c p * (τ 1 - (τ ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) +
+        τ (((plaquetteHolonomy e (expField Z) p)⁻¹ : Aˣ) : A)) / 2) := by
+  rw [weightedWilsonActionC, expField_mul_smulOneHom_one]
+
+/-- **The holomorphic Wilson action at the flat background** is that of `exp (i Z)`, for any
+group `Γ`. -/
+theorem wilsonActionC_one (τ : A →L[ℂ] ℂ) (Z : LatticeLink X ι → A) :
+    wilsonActionC e τ (1 : LatticeLink X ι → Γ) Z =
+      ∑ p : LatticePlaquette X ι, (τ 1 - (τ ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) +
+        τ (((plaquetteHolonomy e (expField Z) p)⁻¹ : Aˣ) : A)) / 2) := by
+  simp only [wilsonActionC, weightedWilsonActionC_flat, Pi.one_apply, one_mul]
 
 /-- The word of the boundary of a plaquette. -/
 def plaquetteWord (p : LatticePlaquette X ι) : List (ι × Bool) :=
@@ -249,16 +317,22 @@ theorem plaquetteHolonomy_inv_eq_pathHolonomy {G : Type*} [Group G] (U : Lattice
     (plaquetteHolonomy e U p)⁻¹ = pathHolonomy e U p.site (FreeGroup.invRev (plaquetteWord p)) := by
   rw [plaquetteHolonomy_eq_pathHolonomy, ← pathHolonomy_invRev, plaquetteWord, pathEnd_square]
 
-/-- **The holomorphic Wilson action is analytic.** -/
-theorem analyticAt_wilsonActionC (τ : A →L[ℂ] ℂ) (Z₀ : LatticeLink X ι → A) :
-    AnalyticAt ℂ (wilsonActionC e τ) Z₀ := by
-  unfold wilsonActionC
+/-- **The weighted holomorphic Wilson action is analytic**, at any background. -/
+theorem analyticAt_weightedWilsonActionC (τ : A →L[ℂ] ℂ) (c : LatticePlaquette X ι → ℂ)
+    (W : LatticeLink X ι → Γ) (Z₀ : LatticeLink X ι → A) :
+    AnalyticAt ℂ (weightedWilsonActionC e τ c W) Z₀ := by
+  unfold weightedWilsonActionC
   refine Finset.analyticAt_fun_sum _ fun p _ ↦
-    analyticAt_const.sub ((AnalyticAt.add ?_ ?_).div_const)
+    analyticAt_const.mul (analyticAt_const.sub ((AnalyticAt.add ?_ ?_).div_const))
   · simp only [plaquetteHolonomy_eq_pathHolonomy]
-    exact (τ.analyticAt _).comp (analyticAt_pathHolonomy_expField e _ _ Z₀)
+    exact (τ.analyticAt _).comp (analyticAt_coe_pathHolonomy_expField_mul e W _ _ Z₀)
   · simp only [plaquetteHolonomy_inv_eq_pathHolonomy]
-    exact (τ.analyticAt _).comp (analyticAt_pathHolonomy_expField e _ _ Z₀)
+    exact (τ.analyticAt _).comp (analyticAt_coe_pathHolonomy_expField_mul e W _ _ Z₀)
+
+/-- **The holomorphic Wilson action is analytic**, at any background. -/
+theorem analyticAt_wilsonActionC (τ : A →L[ℂ] ℂ) (W : LatticeLink X ι → Γ)
+    (Z₀ : LatticeLink X ι → A) : AnalyticAt ℂ (wilsonActionC e τ W) Z₀ :=
+  analyticAt_weightedWilsonActionC e τ 1 W Z₀
 
 end Analytic
 
@@ -486,7 +560,19 @@ variable [AddCommGroup X] [Fintype X] [Fintype ι] [LinearOrder ι] (e : ι → 
 /-- **The curl** of a field at a plaquette, `h(l₁) + h(l₂) - h(l₃) - h(l₄)` around its boundary
 (`-i` times the sum of the step generators). -/
 noncomputable def curlC (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) : A :=
-  -(I • (pathGens e h p.site (plaquetteWord p)).sum)
+  LatticeGauge.curl e h p
+
+omit [Fintype X] [Fintype ι] in
+/-- The curl is `-i` times the sum of the step generators around the plaquette. -/
+theorem curlC_eq_pathGens (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
+    curlC e h p = -(I • (pathGens e h p.site (plaquetteWord p)).sum) := by
+  have h₁ : p.site + e p.dir1 + e p.dir2 - e p.dir1 = p.site + e p.dir2 := by abel
+  have h₂ : p.site + e p.dir2 - e p.dir2 = p.site := by abel
+  simp only [curlC, LatticeGauge.curl_apply, plaquetteWord, pathGens_cons, pathGens_nil,
+    stepGen, stepTarget, ite_true, Bool.false_eq_true, ite_false, h₁, h₂,
+    List.sum_cons, List.sum_nil, add_zero]
+  simp only [smul_add, smul_neg, smul_smul, I_mul_I, neg_one_smul, neg_neg]
+  abel
 
 omit [Fintype X] [Fintype ι] in
 theorem sum_pathGens_invRev_plaquetteWord (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
@@ -496,10 +582,11 @@ theorem sum_pathGens_invRev_plaquetteWord (h : LatticeLink X ι → A) (p : Latt
   rwa [plaquetteWord, pathEnd_square] at this
 
 theorem wilsonActionC_smul (h : LatticeLink X ι → A) (t : ℝ) :
-    wilsonActionC e τ (t • h) = ∑ p : LatticePlaquette X ι,
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) (t • h) =
+      ∑ p : LatticePlaquette X ι,
       (τ 1 - (τ (List.expProd (pathGens e h p.site (plaquetteWord p)) t) +
         τ (List.expProd (pathGens e h p.site (FreeGroup.invRev (plaquetteWord p))) t)) / 2) := by
-  simp only [wilsonActionC, plaquetteHolonomy_inv_eq_pathHolonomy]
+  simp only [wilsonActionC_one, plaquetteHolonomy_inv_eq_pathHolonomy]
   simp only [plaquetteHolonomy_eq_pathHolonomy, coe_pathHolonomy_expField_smul]
 
 /-- The derivative of the Wilson action along the line `t h`. -/
@@ -509,7 +596,8 @@ noncomputable def wilsonLineDeriv (h : LatticeLink X ι → A) (t : ℝ) : ℂ :
       τ (List.expProdDeriv (pathGens e h p.site (FreeGroup.invRev (plaquetteWord p))) t)) / 2)
 
 theorem hasDerivAt_wilsonActionC_smul (h : LatticeLink X ι → A) (t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ wilsonActionC e τ (t • h)) (wilsonLineDeriv e τ h t) t := by
+    HasDerivAt (fun t : ℝ ↦ wilsonActionC e τ (1 : LatticeLink X ι → unitary A) (t • h))
+      (wilsonLineDeriv e τ h t) t := by
   simp only [wilsonActionC_smul, wilsonLineDeriv]
   refine HasDerivAt.fun_sum fun p _ ↦ ?_
   have h₁ := (τ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
@@ -533,11 +621,12 @@ theorem hasDerivAt_wilsonLineDeriv_zero (h : LatticeLink X ι → A) :
   exact ((h₁.add h₂).div_const 2).neg
 
 /-- **The flat field is a critical point of the holomorphic Wilson action.** -/
-theorem fderiv_wilsonActionC_zero : fderiv ℂ (wilsonActionC e τ) 0 = 0 := by
+theorem fderiv_wilsonActionC_zero :
+    fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A)) 0 = 0 := by
   ext1 h
   rw [zero_apply]
   refine fderiv_apply_eq_of_hasDerivAt_real_line
-    (analyticAt_wilsonActionC e τ 0).differentiableAt ?_
+    (analyticAt_wilsonActionC e τ 1 0).differentiableAt ?_
   have h₁ := hasDerivAt_wilsonActionC_smul e τ h 0
   simp only [zero_add]
   refine h₁.congr_deriv ?_
@@ -562,7 +651,7 @@ theorem wilsonSecond_eq (hτ : ∀ a b, τ (a * b) = τ (b * a)) (h : LatticeLin
         τ (List.expProdDeriv₂ (pathGens e h p.site (FreeGroup.invRev (plaquetteWord p))))) / 2) =
       τ (curlC e h p * curlC e h p) := by
   rw [trace_expProdDeriv₂_complex τ hτ, trace_expProdDeriv₂_complex τ hτ,
-    sum_pathGens_invRev_plaquetteWord, neg_mul_neg, curlC]
+    sum_pathGens_invRev_plaquetteWord, neg_mul_neg, curlC_eq_pathGens]
   simp only [neg_mul_neg, smul_mul_smul_comm, I_mul_I, map_smul, smul_eq_mul]
   ring
 
@@ -570,9 +659,9 @@ theorem wilsonSecond_eq (hτ : ∀ a b, τ (a * b) = τ (b * a)) (h : LatticeLin
 of the curls: `f″(0) h h = ∑_p τ (curl h (p)²)`, for a trace `τ`. -/
 theorem fderiv_fderiv_wilsonActionC_zero_apply (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (h : LatticeLink X ι → A) :
-    fderiv ℂ (fderiv ℂ (wilsonActionC e τ)) 0 h h =
+    fderiv ℂ (fderiv ℂ (wilsonActionC e τ (1 : LatticeLink X ι → unitary A))) 0 h h =
       ∑ p : LatticePlaquette X ι, τ (curlC e h p * curlC e h p) := by
-  rw [fderiv_fderiv_apply_eq_of_hasDerivAt_real_line (analyticAt_wilsonActionC e τ 0)
+  rw [fderiv_fderiv_apply_eq_of_hasDerivAt_real_line (analyticAt_wilsonActionC e τ 1 0)
     (Eventually.of_forall fun t ↦ by simpa using hasDerivAt_wilsonActionC_smul e τ h t)
     (hasDerivAt_wilsonLineDeriv_zero e τ h)]
   exact Finset.sum_congr rfl fun p _ ↦ wilsonSecond_eq e τ hτ h p
@@ -597,7 +686,7 @@ theorem sum_pathGens_star (h : LatticeLink X ι → A) (x : X) (w : List (ι × 
 
 theorem curlC_star [LinearOrder ι] (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
     curlC e (fun l ↦ star (h l)) p = star (curlC e h p) := by
-  simp [curlC, sum_pathGens_star, star_smul, conj_I]
+  simp [curlC_eq_pathGens, sum_pathGens_star, star_smul, conj_I]
 
 variable [Fintype ι] [DecidableEq ι] {L N : ℕ}
 
@@ -638,12 +727,12 @@ variable [LinearOrder ι]
 
 theorem curlC_add (h h' : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
     curlC e (h + h') p = curlC e h p + curlC e h' p := by
-  simp only [curlC, sum_pathGens_add, smul_add, neg_add]
+  simp only [curlC_eq_pathGens, sum_pathGens_add, smul_add, neg_add]
 
 theorem curlC_sub (h h' : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
     curlC e (h - h') p = curlC e h p - curlC e h' p := by
   rw [sub_eq_add_neg, curlC_add, sub_eq_add_neg]
-  simp only [curlC, sum_pathGens_neg, smul_neg, neg_neg]
+  simp only [curlC_eq_pathGens, sum_pathGens_neg, smul_neg, neg_neg]
 
 end Curl
 
@@ -677,28 +766,35 @@ variable [LinearOrder ι] [NeZero L] [NeZero N] (τ : A →L[ℂ] ℂ)
 variable (A L N) in
 /-- The holomorphic Wilson action on the axial fields. -/
 noncomputable def axialWilson (Z : axialFields A L N o) : ℂ :=
-  wilsonActionC (Pi.single · 1) τ (Z : LatticeLink (ι → ZMod (L * N)) ι → A)
+  wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+    (Z : LatticeLink (ι → ZMod (L * N)) ι → A)
 
 variable (A L N) in
-/-- The constraint on the axial fields. -/
-noncomputable def axialConstraint (Z : axialFields A L N o) : LatticeLink (ι → ZMod N) ι → A :=
-  coarseLogC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → A)
+/-- **The constraint on the axial fields** of a coarse constraint `G` (the double-contour
+constraint `coarseLogC`, CMP 109 (0.4); the constraint (0.12) `barycentricCoarseLogC r`). -/
+noncomputable def axialConstraint
+    (G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A)
+    (Z : axialFields A L N o) : LatticeLink (ι → ZMod N) ι → A :=
+  G (Z : LatticeLink (ι → ZMod (L * N)) ι → A)
 
 theorem analyticAt_axialWilson (Z₀ : axialFields A L N o) :
     AnalyticAt ℂ (axialWilson A L N o τ) Z₀ :=
-  (analyticAt_wilsonActionC _ τ _).comp ((axialFields A L N o).subtypeL.analyticAt Z₀)
+  (analyticAt_wilsonActionC _ τ 1 _).comp ((axialFields A L N o).subtypeL.analyticAt Z₀)
 
 omit [LinearOrder ι] in
-theorem analyticAt_axialConstraint_zero : AnalyticAt ℂ (axialConstraint A L N o) 0 := by
-  have h := analyticAt_coarseLogC_zero (A := A) (ι := ι) (L := L) (N := N)
-  exact AnalyticAt.comp (f := fun Z : axialFields A L N o ↦
-    (Z : LatticeLink (ι → ZMod (L * N)) ι → A)) (by simpa using h)
+theorem analyticAt_axialConstraint_zero
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
+    (hG : AnalyticAt ℂ G 0) : AnalyticAt ℂ (axialConstraint A L N o G) 0 :=
+  AnalyticAt.comp (f := fun Z : axialFields A L N o ↦
+    (Z : LatticeLink (ι → ZMod (L * N)) ι → A)) (by simpa using hG)
     ((axialFields A L N o).subtypeL.analyticAt 0)
 
-omit [LinearOrder ι] [NeZero L] [NeZero N] in
+omit [Fintype ι] [LinearOrder ι] [NeZero L] [NeZero N] in
 @[simp]
-theorem axialConstraint_zero : axialConstraint A L N o 0 = 0 :=
-  coarseLogC_zero
+theorem axialConstraint_zero
+    (G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A) :
+    axialConstraint A L N o G 0 = G 0 :=
+  rfl
 
 theorem fderiv_axialWilson_zero : fderiv ℂ (axialWilson A L N o τ) 0 = 0 := by
   ext1 Z
@@ -712,13 +808,19 @@ theorem fderiv_axialWilson_zero : fderiv ℂ (axialWilson A L N o τ) 0 = 0 := b
   simp [wilsonLineDeriv, sum_pathGens_invRev_plaquetteWord]
 
 omit [LinearOrder ι] in
-theorem fderiv_axialConstraint_zero_apply (Z : axialFields A L N o) :
-    fderiv ℂ (axialConstraint A L N o) 0 Z =
+/-- **The derivative of the constraint at the flat field** is the linearised block average, for
+every constraint `G` analytic at `0` whose derivative along every line is `linearAverageC`
+(`hasDerivAt_coarseLogC_smul_zero`; at (0.12) `eventually_barycentricCoarseLogC`). -/
+theorem fderiv_axialConstraint_zero_apply
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
+    (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (Z : axialFields A L N o) :
+    fderiv ℂ (axialConstraint A L N o G) 0 Z =
       linearAverageC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → A) := by
   refine fderiv_apply_eq_of_hasDerivAt_real_line
-    (analyticAt_axialConstraint_zero o).differentiableAt ?_
-  simpa [axialConstraint] using hasDerivAt_coarseLogC_smul_zero (A := A) (L := L) (N := N)
-    (Z : LatticeLink (ι → ZMod (L * N)) ι → A)
+    (analyticAt_axialConstraint_zero o hGa).differentiableAt ?_
+  simpa [axialConstraint] using hGd (Z : LatticeLink (ι → ZMod (L * N)) ι → A)
 
 /-- The Hessian of the axial Wilson action at `0` on the diagonal. -/
 theorem fderiv_fderiv_axialWilson_zero_apply (hτ : ∀ a b, τ (a * b) = τ (b * a))
@@ -770,24 +872,28 @@ open scoped ComplexOrder
 
 variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N]
   (o : List ι) (τ : A →L[ℂ] ℂ)
+  {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
 
 /-- **Nondegeneracy of the constrained Hessian at the flat field.** For a faithful positive
-trace `τ`, if the closed axial fields with vanishing linearised block average vanish, then the
-Hessian of the Wilson action is nondegenerate on the kernel of the linearised constraint: for
-`Z` in the kernel with `f″(0) Z W = 0` for every `W` in the kernel, `W = Z⋆` gives
-`∑_p τ (curl Z (p) curl Z (p)⋆) = 0`, hence `curl Z = 0`, hence `Z = 0`. -/
+trace `τ` and a constraint `G` analytic at `0` with linearisation `Q = linearAverageC`, if the
+closed axial fields with `Q h = 0` vanish, then the Hessian of the Wilson action is nondegenerate
+on the kernel of the linearised constraint: for `Z` in the kernel with `f″(0) Z W = 0` for every
+`W` in the kernel, `W = Z⋆` gives `∑_p τ (curl Z (p) curl Z (p)⋆) = 0`, hence `curl Z = 0`,
+hence `Z = 0`. -/
 theorem axial_nondegenerate (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (hpos : ∀ a : A, 0 ≤ τ (a * star a)) (hfaith : ∀ a : A, τ (a * star a) = 0 → a = 0)
+    (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
     (hker : ∀ h ∈ axialFields A L N o, (∀ p, curlC (Pi.single · 1) h p = 0) →
       linearAverageC L N h = 0 → h = 0)
-    (Z : axialFields A L N o) (hZ : fderiv ℂ (axialConstraint A L N o) 0 Z = 0)
-    (hZW : ∀ W, fderiv ℂ (axialConstraint A L N o) 0 W = 0 →
+    (Z : axialFields A L N o) (hZ : fderiv ℂ (axialConstraint A L N o G) 0 Z = 0)
+    (hZW : ∀ W, fderiv ℂ (axialConstraint A L N o G) 0 W = 0 →
       fderiv ℂ (fderiv ℂ (axialWilson A L N o τ)) 0 Z W = 0) : Z = 0 := by
-  rw [fderiv_axialConstraint_zero_apply] at hZ
+  rw [fderiv_axialConstraint_zero_apply o hGa hGd] at hZ
   set W : axialFields A L N o := ⟨fun l ↦ star ((Z : LatticeLink (ι → ZMod (L * N)) ι → A) l),
     star_mem_axialFields o Z.2⟩ with hW
-  have hWQ : fderiv ℂ (axialConstraint A L N o) 0 W = 0 := by
-    rw [fderiv_axialConstraint_zero_apply]
+  have hWQ : fderiv ℂ (axialConstraint A L N o G) 0 W = 0 := by
+    rw [fderiv_axialConstraint_zero_apply o hGa hGd]
     change linearAverageC L N (fun l ↦ star ((Z : LatticeLink (ι → ZMod (L * N)) ι → A) l)) = 0
     rw [linearAverageC_star, hZ]
     funext c
@@ -801,18 +907,24 @@ theorem axial_nondegenerate (hτ : ∀ a b, τ (a * b) = τ (b * a))
   have h1 := (Finset.sum_eq_zero_iff_of_nonneg fun p _ ↦ hpos _).1 h0
   exact Subtype.ext (hker _ Z.2 (fun p ↦ hfaith _ (h1 p (Finset.mem_univ p))) hZ)
 
-/-- **The background field at the flat field** (T. Bałaban, CMP 102 (1985), Theorem 1 and
-Proposition 9, in exponential coordinates near the flat field, on the torus `(ℤ/LN)^ι` with one
-averaging step; the constants are not quantified). Let `τ` be a faithful positive trace on a
-finite-dimensional C⋆-algebra `A` (`A = M_n(ℂ)`, `τ = Tr`: the gauge group `U(n)`), and assume
-the linear input at the flat field: the linearised block average `Q` is onto from the axial
-fields, and the closed axial fields with `Q h = 0` vanish. Then there is `ψ = (Z, λ)`, analytic
-at `0` with `ψ 0 = (0, 0)`, such that for coarse data `b` near `0` (complex: `V = exp (i b)` in
-`G^c` near `1`) the axial field `Z b` satisfies the constraint `-i log M(exp (i Z b)) = b` and is
-a critical point of the holomorphic Wilson action on the constraint set, with Lagrange multiplier
-`λ b`; near `(0, 0, 0)` these are the only constrained critical points. -/
+/-- **The background field at the flat field**, reduction of T. Bałaban, CMP 102 (1985),
+Theorem 1 and Proposition 9 (in exponential coordinates near the flat field, on the torus
+`(ℤ/LN)^ι` with one averaging step; the constants are not quantified) to the linear input, for
+every coarse constraint `G` vanishing and analytic at `0` with linearisation
+`Q = linearAverageC` (the double-contour constraint `coarseLogC`, `exists_backgroundField`; the
+constraint (0.12) `barycentricCoarseLogC r` for small `r`,
+`eventually_isBackgroundFieldChart_backgroundField_barycentric`). Let `τ` be a faithful positive
+trace on a finite-dimensional C⋆-algebra `A` (`A = M_n(ℂ)`, `τ = Tr`: the gauge group `U(n)`),
+and assume the linear input at the flat field: `Q` is onto from the axial fields, and the closed
+axial fields with `Q h = 0` vanish. Then there is `ψ = (Z, λ)`, analytic at `0` with
+`ψ 0 = (0, 0)`, such that for coarse data `b` near `0` (complex: `V = exp (i b)` in `G^c` near
+`1`) the axial field `Z b` satisfies the constraint `G (Z b) = b` and is a critical point of the
+holomorphic Wilson action on the constraint set, with Lagrange multiplier `λ b`; near
+`(0, 0, 0)` these are the only constrained critical points. -/
 theorem exists_backgroundField_of_linear [FiniteDimensional ℂ A] (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (hpos : ∀ a : A, 0 ≤ τ (a * star a)) (hfaith : ∀ a : A, τ (a * star a) = 0 → a = 0)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
     (hsurj : ∀ B : LatticeLink (ι → ZMod N) ι → A, ∃ h ∈ axialFields A L N o,
       linearAverageC L N h = B)
     (hker : ∀ h ∈ axialFields A L N o, (∀ p, curlC (Pi.single · 1) h p = 0) →
@@ -820,20 +932,20 @@ theorem exists_backgroundField_of_linear [FiniteDimensional ℂ A] (hτ : ∀ a 
     ∃ ψ : (LatticeLink (ι → ZMod N) ι → A) →
         axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A),
       ψ 0 = (0, 0) ∧ AnalyticAt ℂ ψ 0 ∧
-      (∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
+      (∀ᶠ b in 𝓝 0, axialConstraint A L N o G (ψ b).1 = b ∧
         fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
-          (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1) ∧
+          (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o G) (ψ b).1) ∧
       ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
           (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
-        (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
-          p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2 := by
-  have hsurj' : Function.Surjective (fderiv ℂ (axialConstraint A L N o) 0) := fun B ↦ by
+        (axialConstraint A L N o G p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
+          p.2.2 ∘L fderiv ℂ (axialConstraint A L N o G) p.2.1) ↔ ψ p.1 = p.2 := by
+  have hsurj' : Function.Surjective (fderiv ℂ (axialConstraint A L N o G) 0) := fun B ↦ by
     obtain ⟨h, hh, hQ⟩ := hsurj B
-    exact ⟨⟨h, hh⟩, by rw [fderiv_axialConstraint_zero_apply]; exact hQ⟩
+    exact ⟨⟨h, hh⟩, by rw [fderiv_axialConstraint_zero_apply o hG.2.1 hG.2.2]; exact hQ⟩
   have h := AnalyticAt.exists_constrainedCritical (analyticAt_axialWilson (L := L) (N := N) o τ 0)
-    (analyticAt_axialConstraint_zero o) (fderiv_axialWilson_zero o τ) hsurj'
-    (axial_nondegenerate o τ hτ hpos hfaith hker)
-  rw [axialConstraint_zero] at h
+    (analyticAt_axialConstraint_zero o hG.2.1) (fderiv_axialWilson_zero o τ) hsurj'
+    (axial_nondegenerate o τ hτ hpos hfaith hG.2.1 hG.2.2 hker)
+  rw [axialConstraint_zero, hG.1] at h
   exact h
 
 end Main
@@ -918,7 +1030,7 @@ omit [Fintype ι] in
 theorem map_curlC [AddCommGroup X] (e : ι → X) (φ : A →L[ℝ] ℝ)
     (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
     φ (curlC e h p) = Abelian.curl e (fun l ↦ φ (h l)) p := by
-  rw [curlC, map_neg_I_smul_sum_pathGens, Abelian.curl_apply]
+  rw [curlC_eq_pathGens, map_neg_I_smul_sum_pathGens, Abelian.curl_apply]
   have h₁ : p.site + e p.dir1 + e p.dir2 - e p.dir1 = p.site + e p.dir2 := by abel
   have h₂ : p.site + e p.dir2 - e p.dir2 = p.site := by abel
   simp [plaquetteWord, Abelian.pathSum_cons, stepTarget, h₁, h₂]
@@ -985,9 +1097,10 @@ theorem coe_plaquetteHolonomy_expField_star_inv [LinearOrder ι] (Z : LatticeLin
 trace with `τ (a⋆) = conj (τ a)`. -/
 theorem wilsonActionC_star [Fintype X] [Fintype ι] [LinearOrder ι] (τ : A →L[ℂ] ℂ)
     (hτstar : ∀ a, τ (star a) = conj (τ a)) (Z : LatticeLink X ι → A) :
-    wilsonActionC e τ (fun l ↦ star (Z l)) = conj (wilsonActionC e τ Z) := by
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) (fun l ↦ star (Z l)) =
+      conj (wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z) := by
   have h1 : τ 1 = conj (τ 1) := by rw [← hτstar, star_one]
-  simp only [wilsonActionC, coe_plaquetteHolonomy_expField_star,
+  simp only [wilsonActionC_one, coe_plaquetteHolonomy_expField_star,
     coe_plaquetteHolonomy_expField_star_inv, hτstar, map_sum, map_sub, map_div₀, map_add,
     map_ofNat]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -1187,13 +1300,19 @@ theorem axialWilson_axialStar (τ : A →L[ℂ] ℂ) (hτstar : ∀ a, τ (star 
     axialWilson A L N o τ (axialStar o Z) = conj (axialWilson A L N o τ Z) :=
   wilsonActionC_star _ τ hτstar _
 
-/-- The constraint of the adjoint axial field near the flat field. -/
-theorem eventually_axialConstraint_axialStar :
+omit [Fintype ι] [NeZero L] [NeZero N] in
+/-- The constraint of the adjoint axial field near the flat field, for a constraint `G` that
+commutes with the adjoint near `0` (`eventually_coarseLogC_star`,
+`eventually_barycentricCoarseLogC_star`). -/
+theorem eventually_axialConstraint_axialStar
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c)) :
     ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      axialConstraint A L N o (axialStar o Z) = fieldStar (axialConstraint A L N o Z) := by
+      axialConstraint A L N o G (axialStar o Z) = fieldStar (axialConstraint A L N o G Z) := by
   have h := (axialFields A L N o).subtypeL.continuous.tendsto 0
   rw [map_zero] at h
-  filter_upwards [h.eventually eventually_coarseLogC_star] with Z hZ
+  filter_upwards [h.eventually hGs] with Z hZ
   exact hZ
 
 section Hermitian
@@ -1202,22 +1321,27 @@ variable (τ : A →L[ℂ] ℂ)
 
 /-- **The background field of real data is Hermitian.** Let `ψ = (Z, λ)`, continuous at `0` with
 `ψ 0 = (0, 0)`, parametrise the constrained critical points near `(0, 0, 0)` (the clauses of
-`exists_backgroundField`), for a trace with `τ (a⋆) = conj (τ a)`. Then for Hermitian coarse
-data `b` near `0` (`V = exp (i b)` unitary) the background field `Z b` is Hermitian
-(`exp (i Z b)` is unitary) and the multiplier is real (`conjDual (λ b) = λ b`): the adjoint maps
-the constrained critical points with data `b` to those with data `b⋆`, and near the flat field
-the constrained critical point is unique. -/
+`exists_backgroundField_of_linear`) of a constraint `G` analytic at `0` that commutes with the
+adjoint near `0`, for a trace with `τ (a⋆) = conj (τ a)`. Then for Hermitian coarse data `b` near
+`0` (`V = exp (i b)` unitary) the background field `Z b` is Hermitian (`exp (i Z b)` is unitary)
+and the multiplier is real (`conjDual (λ b) = λ b`): the adjoint maps the constrained critical
+points with data `b` to those with data `b⋆`, and near the flat field the constrained critical
+point is unique. -/
 theorem eventually_axialStar_backgroundField (hτstar : ∀ a, τ (star a) = conj (τ a))
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
+    (hGa : AnalyticAt ℂ G 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c))
     {ψ : (LatticeLink (ι → ZMod N) ι → A) →
       axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)}
     (h0 : ψ 0 = (0, 0)) (hc : ContinuousAt ψ 0)
-    (heq : ∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
+    (heq : ∀ᶠ b in 𝓝 0, axialConstraint A L N o G (ψ b).1 = b ∧
       fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
-        (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1)
+        (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o G) (ψ b).1)
     (huniq : ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
         (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
-      (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
-        p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2) :
+      (axialConstraint A L N o G p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
+        p.2.2 ∘L fderiv ℂ (axialConstraint A L N o G) p.2.1) ↔ ψ p.1 = p.2) :
     ∀ᶠ b in 𝓝 0, fieldStar b = b →
       axialStar o (ψ b).1 = (ψ b).1 ∧ conjDual (ψ b).2 = (ψ b).2 := by
   set S : (LatticeLink (ι → ZMod N) ι → A) → (LatticeLink (ι → ZMod N) ι → A) ×
@@ -1239,13 +1363,13 @@ theorem eventually_axialStar_backgroundField (hτstar : ∀ a, τ (star a) = con
     have := (continuous_fst.continuousAt (x := ψ 0)).comp hc
     simpa [ContinuousAt, Function.comp_def, h0] using this
   have hg : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o), ∀ᶠ W in 𝓝 Z,
-      axialConstraint A L N o (axialStar o W) = fieldStar (axialConstraint A L N o W) :=
-    eventually_axialConstraint_axialStar.eventually_nhds
+      axialConstraint A L N o G (axialStar o W) = fieldStar (axialConstraint A L N o G W) :=
+    (eventually_axialConstraint_axialStar hGs).eventually_nhds
   have hga : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      AnalyticAt ℂ (axialConstraint A L N o) Z :=
-    (analyticAt_axialConstraint_zero o).eventually_analyticAt
+      AnalyticAt ℂ (axialConstraint A L N o G) Z :=
+    (analyticAt_axialConstraint_zero o hGa).eventually_analyticAt
   have hga' : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      AnalyticAt ℂ (axialConstraint A L N o) (axialStar o Z) := by
+      AnalyticAt ℂ (axialConstraint A L N o G) (axialStar o Z) := by
     have h := (axialStar (A := A) (L := L) (N := N) o).continuous.tendsto 0
     rw [axialStar_zero] at h
     exact h.eventually hga
@@ -1258,10 +1382,10 @@ theorem eventually_axialStar_backgroundField (hτstar : ∀ a, τ (star a) = con
   have hgZ' := hgZ.self_of_nhds
   have hsol : ψ b = (axialStar o Z, conjDual m) := by
     refine hu.1 ⟨?_, ?_⟩
-    · change axialConstraint A L N o (axialStar o Z) = b
+    · change axialConstraint A L N o G (axialStar o Z) = b
       rw [hgZ', hb.1, hbs]
     · change fderiv ℂ (axialWilson A L N o τ) (axialStar o Z) =
-        conjDual m ∘L fderiv ℂ (axialConstraint A L N o) (axialStar o Z)
+        conjDual m ∘L fderiv ℂ (axialConstraint A L N o G) (axialStar o Z)
       ext1 Y'
       obtain ⟨Y, rfl⟩ : ∃ Y, axialStar o Y = Y' := ⟨axialStar o Y', axialStar_axialStar Y'⟩
       have hf : fderiv ℂ (axialWilson A L N o τ) (axialStar o Z) (axialStar o Y) =
@@ -1274,8 +1398,8 @@ theorem eventually_axialStar_backgroundField (hτstar : ∀ a, τ (star a) = con
             simp only [ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply]
             exact axialWilson_axialStar τ hτstar W) Y
         simpa using h
-      have hgd : fderiv ℂ (axialConstraint A L N o) (axialStar o Z) (axialStar o Y) =
-          fieldStar (fderiv ℂ (axialConstraint A L N o) Z Y) :=
+      have hgd : fderiv ℂ (axialConstraint A L N o G) (axialStar o Z) (axialStar o Y) =
+          fieldStar (fderiv ℂ (axialConstraint A L N o G) Z Y) :=
         fderiv_apply_map_of_eventually_eq_real (axialStar o) fieldStar hgA.differentiableAt
           hgA'.differentiableAt (hgZ.mono fun W hW ↦ by exact hW) Y
       rw [ContinuousLinearMap.comp_apply, hf, hgd, conjDual_apply, fieldStar_fieldStar,
@@ -1334,11 +1458,13 @@ theorem coe_pathHolonomy_expField_fieldConj [AddCommGroup X] (e : ι → X) (g :
 /-- **The holomorphic Wilson action is invariant under constant gauge transformations.** -/
 theorem wilsonActionC_fieldConj [AddCommGroup X] [Fintype X] [Fintype ι] [LinearOrder ι]
     (e : ι → X) (τ : A →L[ℂ] ℂ) (hτ : ∀ a b, τ (a * b) = τ (b * a)) (g : Aˣ)
-    (Z : LatticeLink X ι → A) : wilsonActionC e τ (fieldConj g Z) = wilsonActionC e τ Z := by
+    (Z : LatticeLink X ι → A) :
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) (fieldConj g Z) =
+      wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z := by
   have hc (h : A) : τ (g * (h * ↑g⁻¹)) = τ h := by
     rw [hτ, mul_assoc, Units.inv_mul, mul_one]
-  simp only [wilsonActionC, expField_fieldConj e, plaquetteHolonomy_gaugeTransform, mul_inv_rev,
-    inv_inv, Units.val_mul, mul_assoc, hc]
+  simp only [wilsonActionC_one, expField_fieldConj e, plaquetteHolonomy_gaugeTransform,
+    mul_inv_rev, inv_inv, Units.val_mul, mul_assoc, hc]
 
 section Log
 
@@ -1430,12 +1556,19 @@ theorem axialConj_axialConj_inv (g : Aˣ) (Z : axialFields A L N o) :
     axialConj o g (axialConj o g⁻¹ Z) = Z :=
   Subtype.ext (fieldConj_fieldConj_inv g _)
 
-theorem eventually_axialConstraint_axialConj (g : Aˣ) :
+omit [Fintype ι] [NeZero L] [NeZero N] in
+/-- The constraint of the conjugate axial field near the flat field, for a constraint `G`
+covariant near `0` (`eventually_coarseLogC_fieldConj`,
+`eventually_barycentricCoarseLogC_fieldConj`). -/
+theorem eventually_axialConstraint_axialConj (g : Aˣ)
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
+    (hGc : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      G (fieldConj g Z) = fieldConj g (G Z)) :
     ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      axialConstraint A L N o (axialConj o g Z) = fieldConj g (axialConstraint A L N o Z) := by
+      axialConstraint A L N o G (axialConj o g Z) = fieldConj g (axialConstraint A L N o G Z) := by
   have h := (axialFields A L N o).subtypeL.continuous.tendsto 0
   rw [map_zero] at h
-  filter_upwards [h.eventually (eventually_coarseLogC_fieldConj g)] with Z hZ
+  filter_upwards [h.eventually hGc] with Z hZ
   exact hZ
 
 variable (τ : A →L[ℂ] ℂ)
@@ -1449,21 +1582,26 @@ theorem axialWilson_axialConj (hτ : ∀ a b, τ (a * b) = τ (b * a)) (g : Aˣ)
 /-- **Covariance of the background field under constant gauge transformations** (CMP 102,
 (181), for a constant `v = g`). Let `ψ = (Z, λ)`, continuous at `0` with `ψ 0 = (0, 0)`,
 parametrise the constrained critical points near `(0, 0, 0)` (the clauses of
-`exists_backgroundField`), for a trace `τ`. Then for every unit `g` and coarse data `b` near `0`,
+`exists_backgroundField_of_linear`) of a constraint `G` analytic at `0` and covariant under `g`
+near `0`, for a trace `τ`. Then for the unit `g` and coarse data `b` near `0`,
 `Z (g b g⁻¹) = g Z(b) g⁻¹` and `λ (g b g⁻¹) = λ(b) ∘ (g⁻¹ · g)`: conjugation maps the
 constrained critical points with data `b` to those with data `g b g⁻¹`, and near the flat field
 the constrained critical point is unique. -/
-theorem eventually_axialConj_backgroundField (hτ : ∀ a b, τ (a * b) = τ (b * a))
+theorem eventually_axialConj_backgroundField (hτ : ∀ a b, τ (a * b) = τ (b * a)) (g : Aˣ)
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → A) → LatticeLink (ι → ZMod N) ι → A}
+    (hGa : AnalyticAt ℂ G 0)
+    (hGc : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A),
+      G (fieldConj g Z) = fieldConj g (G Z))
     {ψ : (LatticeLink (ι → ZMod N) ι → A) →
       axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)}
     (h0 : ψ 0 = (0, 0)) (hc : ContinuousAt ψ 0)
-    (heq : ∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
+    (heq : ∀ᶠ b in 𝓝 0, axialConstraint A L N o G (ψ b).1 = b ∧
       fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
-        (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1)
+        (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o G) (ψ b).1)
     (huniq : ∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
         (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
-      (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
-        p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2) (g : Aˣ) :
+      (axialConstraint A L N o G p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
+        p.2.2 ∘L fderiv ℂ (axialConstraint A L N o G) p.2.1) ↔ ψ p.1 = p.2) :
     ∀ᶠ b in 𝓝 0, ψ (fieldConj g b) = (axialConj o g (ψ b).1, (ψ b).2 ∘L fieldConj g⁻¹) := by
   set S : (LatticeLink (ι → ZMod N) ι → A) → (LatticeLink (ι → ZMod N) ι → A) ×
       (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A)) :=
@@ -1486,13 +1624,13 @@ theorem eventually_axialConj_backgroundField (hτ : ∀ a b, τ (a * b) = τ (b 
     simp only [map_zero] at h₀ h₃
     exact h₀.prodMk_nhds (h₃.prodMk_nhds h₄)
   have hg : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o), ∀ᶠ W in 𝓝 Z,
-      axialConstraint A L N o (axialConj o g W) = fieldConj g (axialConstraint A L N o W) :=
-    (eventually_axialConstraint_axialConj g).eventually_nhds
+      axialConstraint A L N o G (axialConj o g W) = fieldConj g (axialConstraint A L N o G W) :=
+    (eventually_axialConstraint_axialConj g hGc).eventually_nhds
   have hga : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      AnalyticAt ℂ (axialConstraint A L N o) Z :=
-    (analyticAt_axialConstraint_zero o).eventually_analyticAt
+      AnalyticAt ℂ (axialConstraint A L N o G) Z :=
+    (analyticAt_axialConstraint_zero o hGa).eventually_analyticAt
   have hga' : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      AnalyticAt ℂ (axialConstraint A L N o) (axialConj o g Z) := by
+      AnalyticAt ℂ (axialConstraint A L N o G) (axialConj o g Z) := by
     have h := (axialConj (A := A) (L := L) (N := N) o g).continuous.tendsto 0
     rw [map_zero] at h
     exact h.eventually hga
@@ -1500,10 +1638,10 @@ theorem eventually_axialConj_backgroundField (hτ : ∀ a b, τ (a * b) = τ (b 
     with b hu hb hgb
   obtain ⟨hgZ, hgA, hgA'⟩ := hgb
   refine hu.1 ⟨?_, ?_⟩
-  · change axialConstraint A L N o (axialConj o g (ψ b).1) = fieldConj g b
+  · change axialConstraint A L N o G (axialConj o g (ψ b).1) = fieldConj g b
     rw [hgZ.self_of_nhds, hb.1]
   · change fderiv ℂ (axialWilson A L N o τ) (axialConj o g (ψ b).1) =
-      ((ψ b).2 ∘L fieldConj g⁻¹) ∘L fderiv ℂ (axialConstraint A L N o) (axialConj o g (ψ b).1)
+      ((ψ b).2 ∘L fieldConj g⁻¹) ∘L fderiv ℂ (axialConstraint A L N o G) (axialConj o g (ψ b).1)
     ext1 Y'
     obtain ⟨Y, rfl⟩ : ∃ Y, axialConj o g Y = Y' :=
       ⟨axialConj o g⁻¹ Y', axialConj_axialConj_inv g Y'⟩
@@ -1513,8 +1651,8 @@ theorem eventually_axialConj_backgroundField (hτ : ∀ a b, τ (a * b) = τ (b 
       (Eventually.of_forall fun W ↦ by
         rw [ContinuousLinearMap.id_apply]
         exact axialWilson_axialConj τ hτ g W) Y
-    have hgd : fderiv ℂ (axialConstraint A L N o) (axialConj o g (ψ b).1) (axialConj o g Y) =
-        fieldConj g (fderiv ℂ (axialConstraint A L N o) (ψ b).1 Y) :=
+    have hgd : fderiv ℂ (axialConstraint A L N o G) (axialConj o g (ψ b).1) (axialConj o g Y) =
+        fieldConj g (fderiv ℂ (axialConstraint A L N o G) (ψ b).1 Y) :=
       fderiv_apply_map_of_eventually_eq (axialConj o g)
         (fieldConj (Y := LatticeLink (ι → ZMod N) ι) g) hgA.differentiableAt
         hgA'.differentiableAt (hgZ.mono fun W hW ↦ by exact hW) Y
@@ -1558,13 +1696,14 @@ field**: `∑_p (τ 1 - Re τ U(∂p))`, the plaquette action of the real part o
 theorem wilsonActionC_eq_plaquetteAction [AddCommGroup X] [Fintype X] [Fintype ι]
     [LinearOrder ι] (e : ι → X) (τ : A →L[ℂ] ℂ) (hτstar : ∀ a, τ (star a) = conj (τ a))
     (Z : LatticeLink X ι → A) (hZ : fieldStar Z = Z) :
-    wilsonActionC e τ Z = (plaquetteAction e (Complex.reCLM ∘L τ.restrictScalars ℝ)
-      Finset.univ (unitaryField Z hZ) : ℂ) := by
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z =
+      (plaquetteAction e (Complex.reCLM ∘L τ.restrictScalars ℝ) Finset.univ
+        (unitaryField Z hZ) : ℂ) := by
   have h1 : (τ 1).im = 0 := by
     have h := congrArg Complex.im (hτstar 1)
     rw [star_one, Complex.conj_im] at h
     linarith
-  rw [wilsonActionC, plaquetteAction, Complex.ofReal_sum]
+  rw [wilsonActionC_one, plaquetteAction, Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   have hu : ((plaquetteHolonomy e (expField Z) p : Aˣ) : A) =
       ((plaquetteHolonomy e (unitaryField Z hZ) p : unitary A) : A) := by
@@ -1674,9 +1813,10 @@ variable [Fintype ι] [LinearOrder ι] {L N : ℕ} [NeZero L] [NeZero N]
 
 /-- **The background field at the flat field** (T. Bałaban, CMP 102 (1985), Theorem 1 and
 Proposition 9, near the flat field, one averaging step on the torus `(ℤ/LN)^ι`, constants not
-quantified). For a faithful positive trace `τ` on a finite-dimensional C⋆-algebra `A`
-(`A = M_n(ℂ)`, `τ = Tr`: the gauge group `U(n)`) and the axial gauge of an ordering `o` of the
-directions, there is `ψ = (Z, λ)`, analytic at `0` with `ψ 0 = (0, 0)`, such that
+quantified, for the double-contour constraint `coarseLogC`). For a faithful positive trace `τ`
+on a finite-dimensional C⋆-algebra `A` (`A = M_n(ℂ)`, `τ = Tr`: the gauge group `U(n)`) and the
+axial gauge of an ordering `o` of the directions, there is `ψ = (Z, λ)`, analytic at `0` with
+`ψ 0 = (0, 0)`, such that
 * for coarse data `b` near `0` (complex: `V = exp (i b)` in `G^c` near `1`) the axial field
   `Z b` satisfies the constraint `-i log M(exp (i Z b)) = b` (`M(exp (i Z b)) = exp (i b)`,
   `eventually_exp_coarseLogC`) and is a critical point of the holomorphic Wilson action on the
@@ -1696,13 +1836,15 @@ theorem exists_backgroundField [FiniteDimensional ℂ A] (ho : o.Nodup) (ho' : �
     ∃ ψ : (LatticeLink (ι → ZMod N) ι → A) →
         axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A),
       ψ 0 = (0, 0) ∧ AnalyticAt ℂ ψ 0 ∧
-      (∀ᶠ b in 𝓝 0, axialConstraint A L N o (ψ b).1 = b ∧
+      (∀ᶠ b in 𝓝 0, axialConstraint A L N o (coarseLogC L N) (ψ b).1 = b ∧
         fderiv ℂ (axialWilson A L N o τ) (ψ b).1 =
-          (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1) ∧
+          (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) (ψ b).1) ∧
       (∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → A) ×
           (axialFields A L N o × StrongDual ℂ (LatticeLink (ι → ZMod N) ι → A))),
-        (axialConstraint A L N o p.2.1 = p.1 ∧ fderiv ℂ (axialWilson A L N o τ) p.2.1 =
-          p.2.2 ∘L fderiv ℂ (axialConstraint A L N o) p.2.1) ↔ ψ p.1 = p.2) ∧
+        (axialConstraint A L N o (coarseLogC L N) p.2.1 = p.1 ∧
+          fderiv ℂ (axialWilson A L N o τ) p.2.1 =
+            p.2.2 ∘L fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) p.2.1) ↔
+          ψ p.1 = p.2) ∧
       (fun b ↦ (ψ b).1) =O[𝓝 0] (fun b ↦ b) ∧
       (∀ᶠ b in 𝓝 0, ∀ hb : fieldStar b = b,
         ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ b).1,
@@ -1711,10 +1853,11 @@ theorem exists_backgroundField [FiniteDimensional ℂ A] (ho : o.Nodup) (ho' : �
       ∀ g : Aˣ, ∀ᶠ b in 𝓝 0,
         ψ (fieldConj g b) = (axialConj o g (ψ b).1, (ψ b).2 ∘L fieldConj g⁻¹) := by
   obtain ⟨ψ, h0, ha, heq, huniq⟩ := exists_backgroundField_of_linear o τ hτ hpos hfaith
+    ⟨coarseLogC_zero, analyticAt_coarseLogC_zero, hasDerivAt_coarseLogC_smul_zero⟩
     (fun B ↦ ⟨faceFieldC L N B, faceFieldC_mem_axialFields o B, linearAverageC_faceFieldC B⟩)
     (fun _ hh hc hQ ↦ eq_zero_of_curlC_eq_zero ho ho' hh hc hQ)
-  refine ⟨ψ, h0, ha, heq, huniq, ?_, ?_,
-    eventually_axialConj_backgroundField τ hτ h0 ha.continuousAt heq huniq⟩
+  refine ⟨ψ, h0, ha, heq, huniq, ?_, ?_, fun g ↦ eventually_axialConj_backgroundField τ hτ g
+    analyticAt_coarseLogC_zero (eventually_coarseLogC_fieldConj g) h0 ha.continuousAt heq huniq⟩
   · have h := ha.differentiableAt.hasFDerivAt.isBigO_sub
     simp only [h0, Prod.mk_zero_zero, sub_zero] at h
     exact Asymptotics.isBigO_fst_prod'.trans h
@@ -1726,7 +1869,8 @@ theorem exists_backgroundField [FiniteDimensional ℂ A] (ho : o.Nodup) (ho' : �
         continuous_subtype_val.comp continuous_fst
       simpa [h0, Function.comp_def] using (hcont.tendsto (ψ 0)).comp ha.continuousAt.tendsto
     filter_upwards [eventually_axialStar_backgroundField τ
-        (map_star_of_forall_mul_star_nonneg τ hpos) h0 ha.continuousAt heq huniq, heq,
+        (map_star_of_forall_mul_star_nonneg τ hpos) analyticAt_coarseLogC_zero
+        eventually_coarseLogC_star h0 ha.continuousAt heq huniq, heq,
       hZ0.eventually eventually_torusBlockAverageMap_unitaryField] with b hherm hb hM hbs
     obtain ⟨h₁, h₂⟩ := hherm hbs
     have hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ b).1 :=
@@ -1776,15 +1920,18 @@ theorem exists_backgroundField_matrix (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
         axialFields (Matrix n n ℂ) L N o ×
           StrongDual ℂ (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ),
       ψ 0 = (0, 0) ∧ AnalyticAt ℂ ψ 0 ∧
-      (∀ᶠ b in 𝓝 0, axialConstraint (Matrix n n ℂ) L N o (ψ b).1 = b ∧
+      (∀ᶠ b in 𝓝 0, axialConstraint (Matrix n n ℂ) L N o (coarseLogC L N) (ψ b).1 = b ∧
         fderiv ℂ (axialWilson (Matrix n n ℂ) L N o (traceCLM n)) (ψ b).1 =
-          (ψ b).2 ∘L fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o) (ψ b).1) ∧
+          (ψ b).2 ∘L
+            fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o (coarseLogC L N)) (ψ b).1) ∧
       (∀ᶠ p in 𝓝 ((0, (0, 0)) : (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) ×
           (axialFields (Matrix n n ℂ) L N o ×
             StrongDual ℂ (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ))),
-        (axialConstraint (Matrix n n ℂ) L N o p.2.1 = p.1 ∧
+        (axialConstraint (Matrix n n ℂ) L N o (coarseLogC L N) p.2.1 = p.1 ∧
           fderiv ℂ (axialWilson (Matrix n n ℂ) L N o (traceCLM n)) p.2.1 =
-            p.2.2 ∘L fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o) p.2.1) ↔ ψ p.1 = p.2) ∧
+            p.2.2 ∘L
+              fderiv ℂ (axialConstraint (Matrix n n ℂ) L N o (coarseLogC L N)) p.2.1) ↔
+          ψ p.1 = p.2) ∧
       (fun b ↦ (ψ b).1) =O[𝓝 0] (fun b ↦ b) ∧
       (∀ᶠ b in 𝓝 0, ∀ hb : fieldStar b = b,
         ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,

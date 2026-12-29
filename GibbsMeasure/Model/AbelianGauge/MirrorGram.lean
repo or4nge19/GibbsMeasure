@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.SplitGram
 public import GibbsMeasure.Model.AbelianGauge.ChamberReflectionPositivity
 public import GibbsMeasure.Model.AbelianGauge.ChamberFunctional
+public import GibbsMeasure.Model.AbelianGauge.ChamberFunctionalGrowth
 public import GibbsMeasure.Mathlib.Analysis.Complex.SesquilinearCauchySchwarz
 public import GibbsMeasure.Mathlib.LinearAlgebra.ExteriorAlgebra.CoeffBound
 
@@ -26,8 +27,8 @@ positive on even Grassmann insertions of the closed upper half**:
 `wᵢ ≥ 0`, `|ρ| ≤ 1`, every real mass, and every even-valued `g` of the closed-upper data with
 measurable and bounded coefficients. Here `U` embeds the upper chamber generators in the gauge of
 the seam (`upperIns`) and `Θ` is the Grassmann reflection of the split in that gauge
-(`reflect`, [LP1] `eq:reg-grassmann-reflection`). This is [M] Theorem 4.10 / [LP1]
-`thm:reg-adapted-positivity` for Grassmann insertions, the Gram representation of the reflected
+(`reflect`, [LP1] `eq:reg-grassmann-reflection`). This is the case of even insertions with bounded
+coefficients of [LP1] `thm:reg-adapted-positivity`, through a sum-of-moments form of the reflected
 Grassmann functional: by `ChamberSplit.berezin_exp_twistedDirac_mul_eq_sum`,
 
   `Z[Θ(G) G] = ∑ₜ ∫ e^{-‖F‖²/2} u^{qₜ} Φₜ(θ c)⋆ Φₜ(c)`,
@@ -35,6 +36,18 @@ Grassmann functional: by `ChamberSplit.berezin_exp_twistedDirac_mul_eq_sum`,
 `Φₜ` the insertion moments of the upper block (`ExteriorAlgebra.insertionMoment`) and `qₜ` the
 charges of the crossing modes on the cut links, each term nonnegative by the charged photon
 reflection positivity (`AbelianGauge.integral_rpIntegrand_nonneg`).
+
+**The growth class `𝒢⁺`** ([LP1] LPM1.tex L1189–1207, the growth `eq:reg-upper-growth`
+L1196–1199: `W₊ |Φ| ≤ C ∏_{σ ∈ P₊} e^{-ε F_σ²}`, `W₊ = ∏_{P₊} e^{-F²/2}` times the cube
+constraints, `eq:reg-half-photon-weights` L1075–1078, i.e.
+`|Φ| ≤ C e^{(1/2 - ε) ∑_{P₊} F²}`, no growth factor on the mirror plaquettes): the truncations
+`1{|F_σ| ≤ R} Φ` are bounded and converge in the functional by dominated convergence
+(`tendsto_chamberFunctional_reflect_mul_indicator`; `AbelianGauge.ChamberFunctionalGrowth`), so
+positivity and Cauchy–Schwarz hold for even insertions of `𝒢⁺` on the upper chamber sites
+(`chamberFunctional_reflect_mul_nonneg_of_growth`,
+`norm_chamberFunctional_reflect_mul_sq_le_of_growth`). Owed (W103, Divergences
+LP1-GRASSMANN-SLAB): odd and mixed parity, absolute convergence coefficient by coefficient, and the
+Gram representation `eq:reg-positive-representation` (L1213–1216) by a finite positive measure.
 
 ## Main definitions
 
@@ -47,6 +60,10 @@ reflection positivity (`AbelianGauge.integral_rpIntegrand_nonneg`).
 * `AffineSignedPerm.ChamberMirror.berezin_exp_chamberDirac_reflect_mul_eq_sum`: the Gram
   expansion at a fixed link field.
 * `AffineSignedPerm.ChamberMirror.chamberFunctional_reflect_mul_nonneg`: reflection positivity.
+* `AffineSignedPerm.ChamberMirror.chamberFunctional_reflect_mul_nonneg_of_growth`,
+  `norm_chamberFunctional_reflect_mul_sq_le_of_growth`: on the growth class `𝒢⁺`.
+* `CubicalCochain.SplitReflection.sum_indicator_upper_cellMap_add_le`: the open upper cells and
+  their mirror images are disjoint.
 
 ## References
 
@@ -62,6 +79,59 @@ noncomputable section
 
 open MeasureTheory CubicalCochain CubicalCell Matrix ExteriorAlgebra
 open scoped ComplexOrder
+
+namespace CubicalCochain.SplitReflection
+
+variable {X ι : Type*} [AddCommGroup X] [Fintype X] [DecidableEq X] [LinearOrder ι] [Fintype ι]
+  {e : ι → X} (M : SplitReflection e) {k : ℕ}
+
+/-- **The open upper cells and their mirror images are disjoint**: for real `F` on the `k`-cells,
+`∑_{σ ∈ P₊} F(θ σ)² + ∑_{σ ∈ P₊} F(σ)² ≤ ∑_σ F(σ)²`, `P₊` the open upper half. -/
+theorem sum_indicator_upper_cellMap_add_le (F : CubicalCell X ι k → ℝ) :
+    ∑ σ, (M.upper k).indicator (fun σ ↦ F (M.cellMap σ) ^ 2) σ +
+      ∑ σ, (M.upper k).indicator (fun σ ↦ F σ ^ 2) σ ≤ ∑ σ, F σ ^ 2 := by
+  have h1 : ∑ σ, (M.upper k).indicator (fun σ ↦ F (M.cellMap σ) ^ 2) σ =
+      ∑ σ, (M.cellMap ⁻¹' M.upper k).indicator (fun σ ↦ F σ ^ 2) σ :=
+    Fintype.sum_equiv (M.cellEquiv k) _ _ fun σ ↦ by
+      rw [LatticeReflection.cellEquiv_apply]
+      by_cases h : σ ∈ M.upper k
+      · have h' : M.cellMap σ ∈ M.cellMap ⁻¹' M.upper k := by
+          rw [Set.mem_preimage, LatticeReflection.cellMap_cellMap]
+          exact h
+        rw [Set.indicator_of_mem h, Set.indicator_of_mem h']
+      · have h' : M.cellMap σ ∉ M.cellMap ⁻¹' M.upper k := by
+          rw [Set.mem_preimage, LatticeReflection.cellMap_cellMap]
+          exact h
+        rw [Set.indicator_of_notMem h, Set.indicator_of_notMem h']
+  rw [h1, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun σ _ ↦ ?_
+  by_cases hσ : σ ∈ M.upper k
+  · have h' : σ ∉ M.cellMap ⁻¹' M.upper k := M.cellMap_not_mem_upper hσ
+    rw [Set.indicator_of_notMem h', Set.indicator_of_mem hσ, zero_add]
+  · rw [Set.indicator_of_notMem hσ, add_zero]
+    exact Set.indicator_le_self' (fun _ _ ↦ sq_nonneg _) σ
+
+/-- **The open upper half inside the closed upper half**: a sum over the closed upper cells of a
+nonnegative function on the open upper cells is at most its sum over all cells. -/
+theorem sum_closedUpper_indicator_le (f : CubicalCell X ι k → ℝ) (hf : ∀ σ, 0 ≤ f σ) :
+    ∑ σ : AbelianGauge.ClosedUpper M k,
+        {σ : AbelianGauge.ClosedUpper M k | σ.1 ∈ M.upper k}.indicator (fun σ ↦ f σ.1) σ ≤
+      ∑ σ, (M.upper k).indicator f σ := by
+  classical
+  have h (σ : AbelianGauge.ClosedUpper M k) :
+      {σ : AbelianGauge.ClosedUpper M k | σ.1 ∈ M.upper k}.indicator (fun σ ↦ f σ.1) σ =
+        (M.upper k).indicator f σ.1 := by
+    by_cases hσ : σ.1 ∈ M.upper k
+    · rw [Set.indicator_of_mem (s := {σ : AbelianGauge.ClosedUpper M k | σ.1 ∈ M.upper k}) hσ,
+        Set.indicator_of_mem hσ]
+    · rw [Set.indicator_of_notMem (s := {σ : AbelianGauge.ClosedUpper M k | σ.1 ∈ M.upper k})
+        hσ, Set.indicator_of_notMem hσ]
+  simp only [h]
+  rw [← Finset.sum_subtype (Finset.univ.filter fun c ↦ c ∈ M.upper k ∪ M.boundary k)
+    (fun c ↦ by simp) ((M.upper k).indicator f)]
+  exact Finset.sum_le_univ_sum_of_nonneg fun c ↦ Set.indicator_nonneg (fun c _ ↦ hf c) c
+
+end CubicalCochain.SplitReflection
 
 namespace AffineSignedPerm
 
@@ -139,7 +209,7 @@ theorem map_gaugeSubst_gaussianForm (τ v : CubicalCell X (Fin (n + 1)) 1 → Ci
     ← S.diagonal_mul_chamberDirac_mul_diagonal γ w ρ M τ v g hg]
   congr 1
   ext a b
-  simp only [mul_apply, diagonal_apply, transpose_apply]
+  simp only [Matrix.mul_apply, diagonal_apply, transpose_apply]
   congr
   funext j
   by_cases h : j = b
@@ -164,11 +234,13 @@ def upperIns (g : ExteriorAlgebra ℂ (Fin (Fintype.card (C.split.Up × s)) ×�
   map (gaugeSubst C.gauge⁻¹) (map C.split.upperEmb g)
 
 /-- **The Grassmann reflection adapted to the seam**: the reflection of the split
-(`ChamberSplit.reflect`, [LP1] `eq:reg-grassmann-reflection`) conjugated by the gauge carrying
+(`LatticeReflection.grassmannReflect`, [LP1] `eq:reg-grassmann-reflection`) conjugated by the gauge
+carrying
 the seam to the adapted twist. -/
 def reflect (ξ : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
     ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ) :=
-  map (gaugeSubst C.gauge⁻¹) (C.split.reflect γ (map (gaugeSubst C.gauge) ξ))
+  map (gaugeSubst C.gauge⁻¹)
+    (C.split.refl.grassmannReflect C.split.normal γ (map (gaugeSubst C.gauge) ξ))
 
 variable {γ} {w : Fin (n + 2) → ℝ} {ρ : ℝ} (M : ℝ)
 
@@ -367,8 +439,8 @@ theorem integrable_mixedIntegrand (hr : 0 < r)
     ((norm_nonneg _).trans (hL' (AbelianGauge.upperData C.photon c)))) (Real.exp_pos _).le
 
 variable (γ w ρ) in
-/-- **The Gram representation of the reflected chamber functional** ([M] Theorem 4.10, [LP1]
-`eq:reg-two-crossings`, `eq:reg-half-berezin`, Grassmann insertions): for a background `τ₀`
+/-- **The reflected chamber functional as a sum of moment pairings** (even insertions with bounded
+coefficients; [LP1] `eq:reg-two-crossings`, `eq:reg-half-berezin`): for a background `τ₀`
 invariant under the reflection and trivial on the cut links, and even insertions `g', g` of the
 closed-upper data with measurable bounded coefficients,
 `Z[Θ(U g'(θ c)) U g(c)] = ∑ₜ ∫ Φ'ₜ(θ c)⋆ Φₜ(c) u^{qₜ} e^{-‖F‖²/2}`, `Φₜ` the insertion moments
@@ -435,11 +507,14 @@ theorem chamberFunctional_reflect_mul_eq_sum
     (C.measurable_momentOfData γ w ρ M τ₀ hgm t) hL' hL _
 
 variable (γ w ρ) in
-/-- **Reflection positivity of the chamber functional with Grassmann insertions** ([M] Theorem
-4.10 in full, [LP1] `thm:reg-adapted-positivity`): for a Hermitian Clifford family `γ`,
+/-- **Reflection positivity of the chamber functional with even bounded Grassmann insertions**
+(the case `G = G'` even, with bounded coefficients, of the positivity consequence
+`Z[Θ(G) G] ≥ 0` of [LP1] `thm:reg-adapted-positivity`): for a Hermitian Clifford family `γ`,
 `wᵢ ≥ 0`, `|ρ| ≤ 1`, every real mass, a background `τ₀` invariant under the reflection and
 trivial on the cut links, and every even insertion `g` of the closed-upper data with measurable
-bounded coefficients, `0 ≤ Z[Θ(U g(θ c)) U g(c)]`. -/
+bounded coefficients, `0 ≤ Z[Θ(U g(θ c)) U g(c)]`. The even growth class `𝒢⁺` is
+`chamberFunctional_reflect_mul_nonneg_of_growth`; owed: odd and mixed parity and the Gram
+representation `eq:reg-positive-representation` (Divergences LP1-GRASSMANN-SLAB). -/
 theorem chamberFunctional_reflect_mul_nonneg
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
@@ -722,10 +797,12 @@ theorem measurable_bounded_repr_map {I J α : Type*} [Finite I] [LinearOrder I] 
       ((norm_nonneg _).trans (hb q S))
 
 variable (γ w ρ) in
-/-- **Reflection positivity with Grassmann insertions supported on the upper chamber sites**
-([M] Theorem 4.10 in full, [LP1] `thm:reg-adapted-positivity`): for an even insertion `Φ` of the
-closed-upper data with values in the Grassmann algebra of the upper chamber sites and measurable
-bounded coefficients, `0 ≤ Z[Θ(Φ(θ c)) Φ(c)]`, `Θ` the reflection adapted to the seam. -/
+/-- **Reflection positivity with even bounded Grassmann insertions supported on the upper chamber
+sites** (the case `G = G'` even, with bounded coefficients, of the positivity consequence of
+[LP1] `thm:reg-adapted-positivity`): for an even insertion `Φ` of the closed-upper data with
+values in the Grassmann algebra of the upper chamber sites and measurable bounded coefficients,
+`0 ≤ Z[Θ(Φ(θ c)) Φ(c)]`, `Θ` the reflection adapted to the seam. The growth class `𝒢⁺`:
+`chamberFunctional_reflect_mul_nonneg_of_growth`. -/
 theorem chamberFunctional_reflect_mul_nonneg_of_mem
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
@@ -795,6 +872,303 @@ theorem norm_chamberFunctional_reflect_mul_sq_le_of_mem
     (g' := fun q ↦ map f (Φ' q)) (g := fun q ↦ map f (Φ q)) (fun q ↦ map_mem_even _ (he' q))
     (fun q ↦ map_mem_even _ (he q)) hgm' hgm hgb' hgb
   simpa only [hU hs', hU hs] using h
+
+/-! ### Insertions of Gaussian growth -/
+
+/-- **The adapted reflection in the coefficients**: `Θ x = ∑_T conj(x_T) Θ ψ^T`. -/
+theorem reflect_eq_sum_repr
+    (x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
+    C.reflect γ x = ∑ T, (starRingEnd ℂ) ((Pi.basisFun ℂ _).ExteriorAlgebra.repr x T) •
+      C.reflect γ ((Pi.basisFun ℂ _).ExteriorAlgebra T) := by
+  conv_lhs => rw [← (Pi.basisFun ℂ _).ExteriorAlgebra.sum_repr x]
+  simp only [reflect, LatticeReflection.grassmannReflect, map_sum, mapSemilinear_smul, map_smul]
+
+/-- **The coefficient bound of a reflected product**: one constant `A` with
+`|(Θ(x') x)_T| ≤ A B' B` whenever `|x'_S| ≤ B'` and `|x_S| ≤ B`. -/
+theorem exists_norm_repr_reflect_mul_le :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ (x' x : ExteriorAlgebra ℂ
+        (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) {B' B : ℝ},
+      (∀ S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr x' S‖ ≤ B') →
+      (∀ S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr x S‖ ≤ B) → ∀ T,
+        ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (C.reflect γ x' * x) T‖ ≤ A * B' * B := by
+  set b := Pi.basisFun ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2)
+  have hw : (0 : ((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℝ) ≤ fun _ ↦ 1 :=
+    fun _ ↦ zero_le_one
+  set Aθ := ∑ S, weightedCoeffNorm b (fun _ ↦ 1) (C.reflect γ (b.ExteriorAlgebra S))
+  have hAθ : 0 ≤ Aθ := Finset.sum_nonneg fun _ _ ↦ weightedCoeffNorm_nonneg hw _
+  set N := (Fintype.card (Finset (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2)) : ℝ)
+  have hN : 0 ≤ N := Nat.cast_nonneg _
+  refine ⟨Aθ * N * N, mul_nonneg (mul_nonneg hAθ hN) hN, fun x' x B' B hx' hx T ↦ ?_⟩
+  have h1 := weightedCoeffNorm_le_card_mul hx'
+  have h2 := weightedCoeffNorm_le_card_mul hx
+  have h3 := weightedCoeffNorm_le_of_expansion (fun c ↦ (Complex.norm_conj c).le)
+    (C.reflect_eq_sum_repr (γ := γ)) x'
+  have hB' : 0 ≤ B' := (norm_nonneg _).trans (hx' ∅)
+  calc ‖b.ExteriorAlgebra.repr (C.reflect γ x' * x) T‖
+      ≤ weightedCoeffNorm b (fun _ ↦ 1) (C.reflect γ x' * x) :=
+        norm_repr_le_weightedCoeffNorm _ T
+    _ ≤ weightedCoeffNorm b (fun _ ↦ 1) (C.reflect γ x') * weightedCoeffNorm b (fun _ ↦ 1) x :=
+        weightedCoeffNorm_mul_le hw _ _
+    _ ≤ (Aθ * (N * B')) * (N * B) :=
+        mul_le_mul (h3.trans (mul_le_mul_of_nonneg_left h1 hAθ)) h2
+          (weightedCoeffNorm_nonneg hw _) (mul_nonneg hAθ (mul_nonneg hN hB'))
+    _ = Aθ * N * N * B' * B := by ring
+
+omit [DecidableEq s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The open upper plaquettes of `c` and of `θ c` carry disjoint fields**: in the closed-upper
+data, `∑_{P₊} F(θ c)² + ∑_{P₊} F(c)² ≤ ‖F(c)‖²`. -/
+theorem sum_indicator_upperData_reflect_add_le
+    (c : AbelianGauge.Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
+    ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c)).2 σ ^ 2) σ +
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ (AbelianGauge.upperData C.photon c).2 σ ^ 2) σ ≤
+      ∑ σ, AbelianGauge.fieldStrength _ r 1 c σ ^ 2 := by
+  have hθ (σ : CubicalCell X (Fin (n + 1)) (1 + 1)) : AbelianGauge.fieldStrength _ r 1
+      (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c) σ ^ 2 =
+      AbelianGauge.fieldStrength _ r 1 c (C.photon.cellMap σ) ^ 2 := by
+    have ho := orientation_mul_orientation (R := ℝ) C.photon.dirs C.photon.sign
+      (σ.dirs : Finset (Fin (n + 1)))
+    rw [AbelianGauge.fieldStrength_reflect, LatticeReflection.pullback_eq, mul_pow,
+      sq (orientation _ _ _), ho, one_mul]
+  refine (add_le_add (C.photon.sum_closedUpper_indicator_le (fun σ ↦ AbelianGauge.fieldStrength _
+    r 1 (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c) σ ^ 2) fun _ ↦ sq_nonneg _)
+    (C.photon.sum_closedUpper_indicator_le (fun σ ↦ AbelianGauge.fieldStrength _ r 1 c σ ^ 2)
+      fun _ ↦ sq_nonneg _)).trans ?_
+  simp only [hθ]
+  exact C.photon.sum_indicator_upper_cellMap_add_le _
+
+variable (γ w ρ) in
+/-- **The truncations of insertions of Gaussian growth converge in the reflected functional**
+([LP1] `eq:reg-upper-growth`, LPM1.tex L1196–1199: `|Φ_S(q)| ≤ K e^{(1/2 - ε) ∑_{P₊} F²}`,
+`ε > 0`, with no growth factor on the mirror plaquettes): for the truncations
+`Φ_R = 1{|F_σ| ≤ R on the closed upper half} Φ`,
+`Z[Θ(Φ'_R(θ c)) Φ_R(c)] → Z[Θ(Φ'(θ c)) Φ(c)]` as `R → ∞`, by dominated convergence
+(`AbelianGauge.tendsto_chamberFunctional_of_tendsto_repr`): the open upper plaquettes of `c` and of
+`θ c` carry disjoint fields (`sum_indicator_upperData_reflect_add_le`). -/
+theorem tendsto_chamberFunctional_reflect_mul_indicator (hr : 0 < r)
+    (τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle)
+    {Φ' Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hm' : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S)
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K' K ε : ℝ}
+    (hε : 0 < ε)
+    (hb' : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S‖ ≤ K' * Real.exp ((1 / 2 - ε) *
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ q.2 σ ^ 2) σ))
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K * Real.exp ((1 / 2 - ε) *
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ q.2 σ ^ 2) σ)) :
+    Filter.Tendsto (fun R : ℕ ↦ AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ ({q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+          (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R}.indicator Φ'
+            (AbelianGauge.upperData C.photon
+              (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+          {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+            (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R}.indicator Φ
+              (AbelianGauge.upperData C.photon c))) Filter.atTop
+      (nhds (AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c)))) := by
+  obtain ⟨A, hA, hAb⟩ := C.exists_norm_repr_reflect_mul_le (γ := γ)
+  have hK : 0 ≤ K := (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1
+    ((norm_nonneg _).trans (hb 0 ∅))
+  have hK' : 0 ≤ K' := (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1
+    ((norm_nonneg _).trans (hb' 0 ∅))
+  have hε₀ : 0 < min ε (1 / 2) := lt_min hε one_half_pos
+  have hgr {L : ℝ} (hL : 0 ≤ L) {x : ℝ} (hx : 0 ≤ x) :
+      L * Real.exp ((1 / 2 - ε) * x) ≤ L * Real.exp ((1 / 2 - min ε (1 / 2)) * x) :=
+    mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right
+      (by linarith [min_le_left ε (1 / 2)]) hx)) hL
+  have hS0 (q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ)) : 0 ≤ ∑ σ,
+        {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+          (fun σ ↦ q.2 σ ^ 2) σ :=
+    Finset.sum_nonneg fun σ _ ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) σ
+  have hθm := (AbelianGauge.measurePreserving_reflect C.photon.toLatticeReflection (k := 1)
+    hr).measurable
+  have hum := AbelianGauge.measurable_upperData C.photon (r := r) (k := 1)
+  have hT (R : ℕ) : MeasurableSet {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R} :=
+    AbelianGauge.measurableSet_forall_abs_le (fun σ ↦ (measurable_pi_apply σ).comp measurable_snd) _
+  refine AbelianGauge.tendsto_chamberFunctional_of_tendsto_repr p γ w ρ M (τ₀ * C.seam) hr
+    (C := A * K' * K) (Filter.Eventually.of_forall fun R T ↦ ?_) hε₀
+    (Filter.Eventually.of_forall fun R c T ↦ ?_) fun c T ↦ ?_
+  · exact measurable_repr_mul (fun S ↦ measurable_repr_of_expansion
+      Complex.continuous_conj.measurable (C.reflect_eq_sum_repr (γ := γ))
+      (fun S' ↦ (measurable_repr_indicator (hT R) hm' S').comp (hum.comp hθm)) S)
+      (fun S ↦ (measurable_repr_indicator (hT R) hm S).comp hum) T
+  · refine (hAb _ _ (fun S ↦ (norm_repr_indicator_le _ _ _ S).trans ((hb' _ S).trans
+      (hgr hK' (hS0 _)))) (fun S ↦ (norm_repr_indicator_le _ _ _ S).trans ((hb _ S).trans
+        (hgr hK (hS0 _)))) T).trans ?_
+    have hsum := C.sum_indicator_upperData_reflect_add_le c
+    rw [mul_assoc A, mul_assoc A, mul_mul_mul_comm, ← Real.exp_add, ← mul_add, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hsum
+      (by linarith [min_le_right ε (1 / 2)]))) (mul_nonneg hA (mul_nonneg hK' hK))
+  · have e1 := AbelianGauge.eventually_forall_abs_le
+      (fun q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+        (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) ↦ q.2)
+      (AbelianGauge.upperData C.photon (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))
+    have e2 := AbelianGauge.eventually_forall_abs_le
+      (fun q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+        (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) ↦ q.2) (AbelianGauge.upperData C.photon c)
+    refine tendsto_const_nhds.congr' ((e1.and e2).mono fun R hR ↦ ?_)
+    dsimp only
+    rw [Set.indicator_of_mem (show AbelianGauge.upperData C.photon
+      (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c) ∈ {q : (AbelianGauge.ClosedUpper
+        C.photon 1 → AddCircle r) × (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) |
+          ∀ σ, |q.2 σ| ≤ R} from hR.1), Set.indicator_of_mem (show AbelianGauge.upperData C.photon
+      c ∈ {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+        (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R} from hR.2)]
+
+omit [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The truncations of an insertion of Gaussian growth are bounded**: on
+`{|F_σ| ≤ R on the closed upper half}`, `K e^{(1/2 - ε) ∑_{P₊} F²} ≤ K e^{|1/2 - ε| N R²}`, `N` the
+number of closed upper plaquettes. -/
+theorem norm_repr_indicator_forall_abs_le_le {I : Type*} [LinearOrder I] [Finite I]
+    {Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) → ExteriorAlgebra ℂ (I → ℂ)} {K ε : ℝ}
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ I).ExteriorAlgebra.repr (Φ q) S‖ ≤ K * Real.exp ((1 / 2 - ε) *
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ q.2 σ ^ 2) σ)) (R : ℕ)
+    (q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ)) (S : Finset I) :
+    ‖(Pi.basisFun ℂ I).ExteriorAlgebra.repr ({q : (AbelianGauge.ClosedUpper C.photon 1 →
+      AddCircle r) × (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R}.indicator
+        Φ q) S‖ ≤ K * Real.exp (|1 / 2 - ε| *
+          (Fintype.card (AbelianGauge.ClosedUpper C.photon (1 + 1)) * R ^ 2)) := by
+  have hK : 0 ≤ K := (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1
+    ((norm_nonneg _).trans (hb 0 ∅))
+  rw [repr_indicator_apply]
+  by_cases h : q ∈ {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R}
+  · rw [Set.indicator_of_mem h]
+    have hS0 : 0 ≤ ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) |
+        σ.1 ∈ C.photon.upper (1 + 1)}.indicator (fun σ ↦ q.2 σ ^ 2) σ :=
+      Finset.sum_nonneg fun σ _ ↦ Set.indicator_nonneg (fun _ _ ↦ sq_nonneg _) σ
+    have hTR : ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) |
+        σ.1 ∈ C.photon.upper (1 + 1)}.indicator (fun σ ↦ q.2 σ ^ 2) σ ≤
+        Fintype.card (AbelianGauge.ClosedUpper C.photon (1 + 1)) * (R : ℝ) ^ 2 := by
+      refine (Finset.sum_le_sum fun σ _ ↦ (Set.indicator_le_self' (fun _ _ ↦ sq_nonneg _) σ).trans
+        (sq_le_sq.2 ((h σ).trans (le_abs_self _)))).trans ?_
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    refine (hb q S).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK)
+    exact (mul_le_mul_of_nonneg_right (le_abs_self _) hS0).trans
+      (mul_le_mul_of_nonneg_left hTR (abs_nonneg _))
+  · rw [Set.indicator_of_notMem h, norm_zero]
+    exact mul_nonneg hK (Real.exp_pos _).le
+
+omit [Fintype X] [DecidableEq s] [Fintype s] [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
+  in
+/-- The truncations keep every property of the values that `0` has. -/
+theorem indicator_forall_abs_le_mem {I : Type*} [LinearOrder I]
+    {Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) → ExteriorAlgebra ℂ (I → ℂ)}
+    {A : Subalgebra ℂ (ExteriorAlgebra ℂ (I → ℂ))} (h : ∀ q, Φ q ∈ A) (R : ℕ)
+    (q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ)) :
+    {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R}.indicator Φ q ∈ A := by
+  classical
+  rw [Set.indicator_apply]
+  split_ifs
+  exacts [h q, A.zero_mem]
+
+variable (γ w ρ) in
+/-- **Reflection positivity on the upper class `𝒢⁺`** ([LP1] Proposition
+`thm:reg-adapted-positivity`, QED3/OLD/Submanuscripts LPM1.tex L1209–1222, its consequence
+`0 ≤ Z_𝕋[Θ(G) G]` for even `G ∈ 𝒢⁺`; the growth `eq:reg-upper-growth` L1196–1199; NOT the trace
+identity `eq:slab-adapted-reflection-form` of QED3.tex 31a47c5 L1990–2002): for an even
+insertion `Φ` of the closed-upper data with values in the Grassmann algebra of the upper chamber
+sites, measurable coefficients and growth
+`|Φ_S(q)| ≤ K e^{(1/2 - ε) ∑_{σ ∈ P₊} F_σ²}`, `ε > 0` (`P₊` the open upper plaquettes; no growth
+factor on the mirror plaquettes), `0 ≤ Z[Θ(Φ(θ c)) Φ(c)]`. The truncations `1{|F_σ| ≤ R} Φ` are
+bounded (`chamberFunctional_reflect_mul_nonneg_of_mem`) and converge
+(`tendsto_chamberFunctional_reflect_mul_indicator`). -/
+theorem chamberFunctional_reflect_mul_nonneg_of_growth
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r)
+    {Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hs : ∀ q, Φ q ∈ supportAlg ℂ C.upperComps)
+    (he : ∀ q, Φ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K ε : ℝ}
+    (hε : 0 < ε)
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K * Real.exp ((1 / 2 - ε) *
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ q.2 σ ^ 2) σ)) :
+    0 ≤ AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c)) := by
+  have hT (R : ℕ) : MeasurableSet {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R} :=
+    AbelianGauge.measurableSet_forall_abs_le (fun σ ↦ (measurable_pi_apply σ).comp measurable_snd) _
+  refine ge_of_tendsto' (C.tendsto_chamberFunctional_reflect_mul_indicator γ w ρ M hr τ₀ hm hm hε
+    hb hb) fun R ↦ ?_
+  exact C.chamberFunctional_reflect_mul_nonneg_of_mem γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
+    (C.indicator_forall_abs_le_mem hs R) (C.indicator_forall_abs_le_mem he R)
+    (measurable_repr_indicator (hT R) hm) (C.norm_repr_indicator_forall_abs_le_le hb R)
+
+variable (γ w ρ) in
+/-- **Cauchy–Schwarz on the upper class `𝒢⁺`** (the reflection-positive form of [LP1]
+`thm:reg-adapted-positivity`, LPM1.tex L1209–1222, on insertions of growth `eq:reg-upper-growth`):
+`‖Z[Θ(Φ'(θ c)) Φ(c)]‖² ≤ ‖Z[Θ(Φ(θ c)) Φ(c)]‖ ‖Z[Θ(Φ'(θ c)) Φ'(c)]‖`, the limit of the bounded
+case (`norm_chamberFunctional_reflect_mul_sq_le_of_mem`) along the truncations. -/
+theorem norm_chamberFunctional_reflect_mul_sq_le_of_growth
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hγ : ∀ μ, (γ μ).IsHermitian) (hρ : |ρ| ≤ 1) (hw : ∀ i, 0 ≤ w i)
+    {τ₀ : CubicalCell X (Fin (n + 1)) 1 → Circle} (hτ₀ : reflectLinkField C.split.refl τ₀ = τ₀)
+    (hτ₀cut : ∀ b ∈ C.photon.toLatticeReflection.cut 1, τ₀ b = 1) (hr : 0 < r)
+    {Φ' Φ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
+        ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+    (hs' : ∀ q, Φ' q ∈ supportAlg ℂ C.upperComps) (hs : ∀ q, Φ q ∈ supportAlg ℂ C.upperComps)
+    (he' : ∀ q, Φ' q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (he : ∀ q, Φ q ∈ CliffordAlgebra.even
+      (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)))
+    (hm' : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S)
+    (hm : ∀ S, Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S) {K' K ε : ℝ}
+    (hε : 0 < ε)
+    (hb' : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S‖ ≤ K' * Real.exp ((1 / 2 - ε) *
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ q.2 σ ^ 2) σ))
+    (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K * Real.exp ((1 / 2 - ε) *
+      ∑ σ, {σ : AbelianGauge.ClosedUpper C.photon (1 + 1) | σ.1 ∈ C.photon.upper (1 + 1)}.indicator
+        (fun σ ↦ q.2 σ ^ 2) σ)) :
+    ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ ^ 2 ≤
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ (AbelianGauge.upperData C.photon c))‖ *
+      ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r (fun c ↦
+        C.reflect γ (Φ' (AbelianGauge.upperData C.photon
+          (AbelianGauge.reflect C.photon.toLatticeReflection r 1 c))) *
+        Φ' (AbelianGauge.upperData C.photon c))‖ := by
+  have hT (R : ℕ) : MeasurableSet {q : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
+      (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) | ∀ σ, |q.2 σ| ≤ R} :=
+    AbelianGauge.measurableSet_forall_abs_le (fun σ ↦ (measurable_pi_apply σ).comp measurable_snd) _
+  refine le_of_tendsto_of_tendsto'
+    ((C.tendsto_chamberFunctional_reflect_mul_indicator γ w ρ M hr τ₀ hm' hm hε hb' hb).norm.pow 2)
+    ((C.tendsto_chamberFunctional_reflect_mul_indicator γ w ρ M hr τ₀ hm hm hε hb hb).norm.mul
+      (C.tendsto_chamberFunctional_reflect_mul_indicator γ w ρ M hr τ₀ hm' hm' hε hb' hb').norm)
+    fun R ↦ ?_
+  exact C.norm_chamberFunctional_reflect_mul_sq_le_of_mem γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
+    (C.indicator_forall_abs_le_mem hs' R) (C.indicator_forall_abs_le_mem hs R)
+    (C.indicator_forall_abs_le_mem he' R) (C.indicator_forall_abs_le_mem he R)
+    (measurable_repr_indicator (hT R) hm') (measurable_repr_indicator (hT R) hm)
+    (C.norm_repr_indicator_forall_abs_le_le hb' R) (C.norm_repr_indicator_forall_abs_le_le hb R)
 
 end ChamberMirror
 

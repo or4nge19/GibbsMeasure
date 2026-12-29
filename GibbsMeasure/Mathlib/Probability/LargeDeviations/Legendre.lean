@@ -277,7 +277,7 @@ theorem exists_forall_add_le_of_eq_iSup_sub {K : Type*} [Fintype K] {J : (K → 
         rw [hyx k]
         by_cases hk : k = j
         · rcases hε with rfl | rfl <;> simp [hk, abs_of_pos (by linarith : (0:ℝ) < δ / 2)]
-        · simp only [hk, if_false, abs_zero]
+        · simp only [hk, ite_false, abs_zero]
           linarith
       have hyJ : J y ≤ (c : EReal) := hball (Metric.mem_ball.2 hdist)
       have hFy : (∑ j', t n j' * y j') - g (t n) ≤ c := by
@@ -287,9 +287,9 @@ theorem exists_forall_add_le_of_eq_iSup_sub {K : Type*} [Fintype K] {J : (K → 
       have hdiff : (∑ j', t n j' * y j') - (∑ j', t n j' * x₀ j') = t n j * (ε * (δ / 2)) := by
         rw [← Finset.sum_sub_distrib]
         rw [Finset.sum_eq_single j]
-        · rw [← mul_sub, hyx j, if_pos rfl]
+        · rw [← mul_sub, hyx j, ite_eq_left rfl]
         · intro k _ hk
-          rw [← mul_sub, hyx k, if_neg hk, mul_zero]
+          rw [← mul_sub, hyx k, ite_eq_right hk, mul_zero]
         · intro h; exact absurd (Finset.mem_univ j) h
       have hlow := ht n
       have h1 : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity

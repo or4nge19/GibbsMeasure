@@ -46,19 +46,21 @@ theorem linearAverageC_fderiv (hψ : IsBackgroundFieldChart A L N o τ ψ)
   have hψd : HasFDerivAt ψ (fderiv ℂ ψ 0) 0 := hψ.2.1.differentiableAt.hasFDerivAt
   have h₁ : HasFDerivAt (fun b ↦ (ψ b).1)
       ((ContinuousLinearMap.fst ℂ _ _) ∘L fderiv ℂ ψ 0) 0 := hψd.fst
-  have hg : HasFDerivAt (axialConstraint A L N o)
-      (fderiv ℂ (axialConstraint A L N o) 0) (ψ 0).1 := by
+  have hg : HasFDerivAt (axialConstraint A L N o (coarseLogC L N))
+      (fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) 0) (ψ 0).1 := by
     rw [hψ.1]
-    exact (analyticAt_axialConstraint_zero o).differentiableAt.hasFDerivAt
+    exact (analyticAt_axialConstraint_zero o
+      analyticAt_coarseLogC_zero).differentiableAt.hasFDerivAt
   have h₂ := hg.comp 0 h₁
-  have h₃ : HasFDerivAt (fun b ↦ axialConstraint A L N o (ψ b).1)
+  have h₃ : HasFDerivAt (fun b ↦ axialConstraint A L N o (coarseLogC L N) (ψ b).1)
       (ContinuousLinearMap.id ℂ _) 0 :=
     (hasFDerivAt_id (0 : LatticeLink (ι → ZMod N) ι → A)).congr_of_eventuallyEq
       (hψ.2.2.1.mono fun b hb ↦ hb.1)
   have h := congrArg (fun T ↦ T B) (h₂.unique h₃)
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_id', id_eq] at h
-  rwa [fderiv_axialConstraint_zero_apply] at h
+  rwa [fderiv_axialConstraint_zero_apply _ analyticAt_coarseLogC_zero
+    hasDerivAt_coarseLogC_smul_zero] at h
 
 /-- **The linearised background field is critical for the Hessian on the constraint**:
 `f″(0) ((ψ′(0) B).1, k) = (ψ′(0) B).2 (Q k)` for every axial `k`. -/
@@ -74,29 +76,32 @@ theorem hessian_fderiv (hψ : IsBackgroundFieldChart A L N o τ ψ)
       (fderiv ℂ (fderiv ℂ (axialWilson A L N o τ)) 0) (ψ 0).1 := by
     rw [hψ.1]
     exact (analyticAt_axialWilson (L := L) (N := N) o τ 0).fderiv.differentiableAt.hasFDerivAt
-  have hg : HasFDerivAt (fderiv ℂ (axialConstraint A L N o))
-      (fderiv ℂ (fderiv ℂ (axialConstraint A L N o)) 0) (ψ 0).1 := by
+  have hg : HasFDerivAt (fderiv ℂ (axialConstraint A L N o (coarseLogC L N)))
+      (fderiv ℂ (fderiv ℂ (axialConstraint A L N o (coarseLogC L N))) 0) (ψ 0).1 := by
     rw [hψ.1]
-    exact (analyticAt_axialConstraint_zero o).fderiv.differentiableAt.hasFDerivAt
+    exact (analyticAt_axialConstraint_zero o
+      analyticAt_coarseLogC_zero).fderiv.differentiableAt.hasFDerivAt
   have hF₁ := HasFDerivAt.comp (g := fderiv ℂ (axialWilson A L N o τ))
     (f := fun b ↦ (ψ b).1) 0 hf h₁
-  have hF₂ := h₂.clm_comp (HasFDerivAt.comp (g := fderiv ℂ (axialConstraint A L N o))
-    (f := fun b ↦ (ψ b).1) 0 hg h₁)
+  have hF₂ := h₂.clm_comp
+    (HasFDerivAt.comp (g := fderiv ℂ (axialConstraint A L N o (coarseLogC L N)))
+      (f := fun b ↦ (ψ b).1) 0 hg h₁)
   have hΦ := hF₁.sub hF₂
   have hΦ0 : HasFDerivAt (fun b ↦ fderiv ℂ (axialWilson A L N o τ) (ψ b).1 -
-      (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1) 0 0 :=
+      (ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) (ψ b).1) 0 0 :=
     (hasFDerivAt_const (𝕜 := ℂ) (0 : axialFields A L N o →L[ℂ] ℂ)
       (0 : LatticeLink (ι → ZMod N) ι → A)).congr_of_eventuallyEq
       (hψ.2.2.1.mono fun b hb ↦ by
         beta_reduce
         rw [hb.2]
-        exact sub_self ((ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o) (ψ b).1))
+        exact sub_self ((ψ b).2 ∘L fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) (ψ b).1))
   have h := congrArg (fun T ↦ T B k) (hΦ.unique hΦ0)
   simp only [sub_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', add_apply,
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.flip_apply,
     zero_apply, hψ.1, ContinuousLinearMap.zero_comp, zero_add] at h
-  rw [sub_eq_zero, fderiv_axialConstraint_zero_apply] at h
+  rw [sub_eq_zero, fderiv_axialConstraint_zero_apply _ analyticAt_coarseLogC_zero
+    hasDerivAt_coarseLogC_smul_zero] at h
   exact h
 
 /-- The linearised block average is additive on the axial fields. -/
@@ -104,8 +109,9 @@ theorem linearAverageC_sub_axial (h k : axialFields A L N o) :
     linearAverageC L N ((h - k : axialFields A L N o) : LatticeLink (ι → ZMod (L * N)) ι → A) =
       linearAverageC L N (h : LatticeLink (ι → ZMod (L * N)) ι → A) -
         linearAverageC L N (k : LatticeLink (ι → ZMod (L * N)) ι → A) := by
-  rw [← fderiv_axialConstraint_zero_apply, ← fderiv_axialConstraint_zero_apply,
-    ← fderiv_axialConstraint_zero_apply, map_sub]
+  have hQ := fderiv_axialConstraint_zero_apply (L := L) (N := N) o
+    (analyticAt_coarseLogC_zero (A := A)) hasDerivAt_coarseLogC_smul_zero
+  rw [← hQ, ← hQ, ← hQ, map_sub]
 
 /-- **The multiplier of the linearised background field**: `m = f″(0) (h, face ·)`. -/
 theorem fderiv_snd [FiniteDimensional ℂ A] (hψ : IsBackgroundFieldChart A L N o τ ψ)
@@ -132,11 +138,13 @@ theorem fderiv_eq_of_linear [FiniteDimensional ℂ A] (hψ : IsBackgroundFieldCh
   set D := fderiv ℂ ψ 0 with hD
   set H := fderiv ℂ (fderiv ℂ (axialWilson A L N o τ)) 0 with hHdef
   have h₁ : h - (D B).1 = 0 := by
-    refine axial_nondegenerate o τ hτ hpos hfaith
+    have hQ0 := fderiv_axialConstraint_zero_apply (L := L) (N := N) o
+      (analyticAt_coarseLogC_zero (A := A)) hasDerivAt_coarseLogC_smul_zero
+    refine axial_nondegenerate o τ hτ hpos hfaith analyticAt_coarseLogC_zero
+      hasDerivAt_coarseLogC_smul_zero
       (fun _ hh hc hQ ↦ eq_zero_of_curlC_eq_zero ho ho' hh hc hQ) _ ?_ fun k hk ↦ ?_
-    · rw [fderiv_axialConstraint_zero_apply, linearAverageC_sub_axial, hQ,
-        linearAverageC_fderiv hψ, sub_self]
-    · rw [fderiv_axialConstraint_zero_apply] at hk
+    · rw [hQ0, linearAverageC_sub_axial, hQ, linearAverageC_fderiv hψ, sub_self]
+    · rw [hQ0] at hk
       rw [map_sub, sub_apply, hH, hessian_fderiv hψ, hk, map_zero, map_zero,
         sub_self]
   have h₁' : h = (D B).1 := sub_eq_zero.1 h₁

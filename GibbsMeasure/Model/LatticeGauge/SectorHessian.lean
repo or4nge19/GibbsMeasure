@@ -88,7 +88,7 @@ theorem trace_mul_mul_diagonal (X Z : Matrix n n ℂ) (ω : n → ℂ) (hZ : Z�
     (X * Z * diagonal ω).trace = diagPairing ω X Z := by
   simp only [Matrix.trace, Matrix.diag, diagPairing]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mul_diagonal, mul_apply, Finset.sum_mul]
+  rw [mul_diagonal, Matrix.mul_apply, Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have h := congrFun (congrFun hZ k) j
   rw [conjTranspose_apply] at h

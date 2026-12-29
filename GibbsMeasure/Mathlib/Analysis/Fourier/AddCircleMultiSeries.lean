@@ -72,10 +72,10 @@ theorem ae_pos_of_lintegral_inv_ofReal_ne_top (hf : AEMeasurable f μ)
 theorem integrable_inv_of_lintegral_inv_ofReal_ne_top (hf : AEMeasurable f μ)
     (h : ∫⁻ x, (ENNReal.ofReal (f x))⁻¹ ∂μ ≠ ∞) : Integrable (fun x ↦ (f x)⁻¹) μ := by
   refine ⟨hf.inv.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_enorm, lt_top_iff_ne_top]
+  rw [hasFiniteIntegral_iff_eNorm, lt_top_iff_ne_top]
   refine ne_top_of_le_ne_top h (le_of_eq (lintegral_congr_ae ?_))
   filter_upwards [ae_pos_of_lintegral_inv_ofReal_ne_top hf h] with x hx
-  rw [Real.enorm_of_nonneg (inv_nonneg.2 hx.le), ENNReal.ofReal_inv_of_pos hx]
+  rw [Real.eNorm_of_nonneg (inv_nonneg.2 hx.le), ENNReal.ofReal_inv_of_pos hx]
 
 end MeasureTheory
 

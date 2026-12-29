@@ -106,15 +106,20 @@ noncomputable def plaquetteAction (τ : A →L[ℝ] ℝ) (P : Finset (LatticePla
 
 /-- The curl of a Lie-algebra-valued field on a plaquette:
 `Y(x, μ) + Y(x + e μ, ν) - Y(x + e ν, μ) - Y(x, ν)`. -/
-def flatCurl (Y : LatticeLink X ι → selfAdjoint A) (p : LatticePlaquette X ι) : selfAdjoint A :=
-  Y ⟨p.site, p.dir1⟩ + Y ⟨p.site + e p.dir1, p.dir2⟩ - Y ⟨p.site + e p.dir2, p.dir1⟩ -
-    Y ⟨p.site, p.dir2⟩
+noncomputable def flatCurl (Y : LatticeLink X ι → selfAdjoint A)
+    (p : LatticePlaquette X ι) : selfAdjoint A :=
+  LatticeGauge.curl e Y p
+
+theorem flatCurl_apply (Y : LatticeLink X ι → selfAdjoint A) (p : LatticePlaquette X ι) :
+    flatCurl e Y p = Y ⟨p.site, p.dir1⟩ + Y ⟨p.site + e p.dir1, p.dir2⟩ -
+      Y ⟨p.site + e p.dir2, p.dir1⟩ - Y ⟨p.site, p.dir2⟩ :=
+  LatticeGauge.curl_apply e Y p
 
 /-- The real coordinates of the curl are the curls of the coordinates. -/
 theorem map_flatCurl (φ : A →ₗ[ℝ] ℝ) (Y : LatticeLink X ι → selfAdjoint A)
     (p : LatticePlaquette X ι) :
     φ (flatCurl e Y p : A) = Abelian.curl e (fun l ↦ φ (Y l : A)) p := by
-  simp only [flatCurl, AddSubgroupClass.coe_sub, AddMemClass.coe_add, map_sub, map_add,
+  simp only [flatCurl_apply, AddSubgroupClass.coe_sub, AddMemClass.coe_add, map_sub, map_add,
     Abelian.curl_apply]
 
 /-- The generators around a plaquette add up to `i` times the curl. -/
@@ -124,7 +129,7 @@ theorem sum_flatGenerators_plaquette (Y : LatticeLink X ι → selfAdjoint A)
       (p.dir2, false)]).sum = I • (flatCurl e Y p : A) := by
   have h₁ : p.site + e p.dir1 + e p.dir2 - e p.dir1 = p.site + e p.dir2 := by abel
   simp only [flatGenerators, stepTarget, ite_true, Bool.false_eq_true, ite_false,
-    List.sum_cons, List.sum_nil, flatCurl, AddSubgroupClass.coe_sub, AddMemClass.coe_add,
+    List.sum_cons, List.sum_nil, flatCurl_apply, AddSubgroupClass.coe_sub, AddMemClass.coe_add,
     smul_sub, smul_add, h₁, add_sub_cancel_right]
   abel
 

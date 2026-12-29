@@ -30,7 +30,7 @@ plane `j` and the temporal links from `j` to `j + 1`, i.e. the links based in pl
 ## Main results
 
 * `bondLink_chamberNeighbor_last`: reversing a bond of type `n + 1` keeps its link
-  `AffineSignedPerm.bondLink` (`Model/ChamberDirac/Mirror`).
+  `AffineSignedPerm.bondLink` (`Model/ChamberDirac/ComplexLinkField`).
 * `height_site_bondLink`, `height_site_bondLink_upward`, `height_site_bondLink_downward`: the
   link under the upward matching bond's far end is based in the plane of `x`; under the
   downward one in the plane of `x` or the one below.

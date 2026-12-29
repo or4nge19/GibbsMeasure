@@ -159,9 +159,26 @@ theorem norm_mkCLM_le {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     ‖mkCLM f C h‖ ≤ C :=
   LinearMap.mkContinuous_norm_le f hC h
 
+/-- **Equal scaling data give isometric spaces**: the identity of the underlying fields. -/
+noncomputable def isometryEquivOfEq {T : ScaledSupData 𝕜 ι κ V} (h : S = T) :
+    ScaledSup S ≃ₗᵢ[𝕜] ScaledSup T where
+  toFun a := ofFun T (toFun a)
+  invFun a := ofFun S (toFun a)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+  norm_map' a := by
+    subst h
+    rfl
+
+@[simp] theorem toFun_isometryEquivOfEq {T : ScaledSupData 𝕜 ι κ V} (h : S = T)
+    (a : ScaledSup S) : toFun (isometryEquivOfEq h a) = toFun a :=
+  rfl
+
 variable [FiniteDimensional 𝕜 V]
 
-instance : CompleteSpace (ScaledSup S) := FiniteDimensional.complete 𝕜 (ScaledSup S)
+instance : CompleteSpace (ScaledSup S) := FiniteDimensional.completeSpace 𝕜 (ScaledSup S)
 
 variable (S) in
 /-- The identity from the scaled to the plain supremum norm, a continuous linear equivalence. -/

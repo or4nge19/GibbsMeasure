@@ -37,9 +37,11 @@ analytic there, and inverted by `-ω`; the `SU(n)` objective is invariant
 (`eventually_tracelessAxialWilson_tracelessAxialGaugeChart`) and the `SU(n)` constraint covariant
 (`eventually_tracelessAxialConstraint_tracelessAxialGaugeChart`).
 
-**Theorem** (`IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart`). For
-traceless `(ω, b)` near `(0, 0)`, `ψ (b^ω) = (Z(b)^ω, tracelessMultiplier (Z(b)^ω))`. In the group
-variables (`IsSpecialUnitaryBackgroundFieldChart.eventually_expField_gaugeTransform`):
+**Theorem** (`IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart`). For the
+chart of a coarse constraint `G` covariant under the gauge charts near `0` (at (0.4) `coarseLogC`,
+`eventually_coarseLogC_gaugeChart`) and traceless `(ω, b)` near `(0, 0)`,
+`ψ (b^ω) = (Z(b)^ω, tracelessMultiplier (Z(b)^ω))`. In the group variables
+(`IsSpecialUnitaryBackgroundFieldChart.eventually_expField_gaugeTransform`):
 `exp (i b^ω) = (exp (i b))^v` and `exp (i Z(b^ω)) = (exp (i Z(b)))^ṽ`. For Hermitian traceless
 `ω` and `b` (`IsSpecialUnitaryBackgroundFieldChart.eventually_specialUnitaryField_gaugeTransform`):
 `b^ω` is Hermitian, and the special unitary background field of `b^ω` is the gauge transform of
@@ -462,29 +464,38 @@ theorem eventually_tracelessAxialWilson_tracelessAxialGaugeChart (ho : o.Nodup) 
     tendsto_coe_prod_tracelessAxialFields.eventually
       (eventually_wilsonActionC_gaugeChart (τ := traceCLM n) (ι := ι) (L := L) (N := N)
         traceCLM_mul_comm)] with q h₁ h₂
-  change wilsonActionC (Pi.single · 1) (traceCLM n) (tracelessAxialGaugeChart o q.1 q.2 :
-      LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) =
-    wilsonActionC (Pi.single · 1) (traceCLM n) (q.2 : LatticeLink (ι → ZMod (L * N)) ι →
-      Matrix n n ℂ)
+  change wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1) (traceCLM n) 1
+      (tracelessAxialGaugeChart o q.1 q.2 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) =
+    wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1) (traceCLM n) 1
+      (q.2 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)
   rw [h₁]
   exact h₂
 
+omit [Fintype ι] in
 /-- **Covariance of the `SU(n)` constraint under the traceless gauge charts** near the flat
-field (`eventually_coarseLogC_gaugeChart`). -/
-theorem eventually_tracelessAxialConstraint_tracelessAxialGaugeChart (ho : o.Nodup) :
+field, for a coarse constraint `G` covariant under the gauge charts near `0` and mapping
+traceless fields to traceless fields near `0` (at (0.4) `eventually_coarseLogC_gaugeChart`,
+`eventually_coarseLogC_mem_tracelessFields`). -/
+theorem eventually_tracelessAxialConstraint_tracelessAxialGaugeChart [Finite ι] (ho : o.Nodup)
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGω : ∀ᶠ p : ((ι → ZMod N) → Matrix n n ℂ) ×
+        (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) in 𝓝 0,
+      G (gaugeChart L N p.1 p.2) = coarseGaugeChart p.1 (G p.2)) :
     ∀ᶠ q : tracelessFields n (ι → ZMod N) × tracelessAxialFields n L N o in 𝓝 0,
-      tracelessAxialConstraint n L N o (tracelessAxialGaugeChart o q.1 q.2) =
-        tracelessCoarseGaugeChart q.1 (tracelessAxialConstraint n L N o q.2) := by
+      tracelessAxialConstraint n L N o G (tracelessAxialGaugeChart o q.1 q.2) =
+        tracelessCoarseGaugeChart q.1 (tracelessAxialConstraint n L N o G q.2) := by
+  have := Fintype.ofFinite ι
   have h₂ : Tendsto (fun q : tracelessFields n (ι → ZMod N) × tracelessAxialFields n L N o ↦
       (q.2 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)) (𝓝 0) (𝓝 0) := by
     simpa [Function.comp_def] using (continuous_snd.tendsto (0 : ((ι → ZMod N) → Matrix n n ℂ) ×
       (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ))).comp
         (tendsto_coe_prod_tracelessAxialFields (n := n) (o := o))
   filter_upwards [eventually_coe_tracelessAxialGaugeChart ho,
-    tendsto_coe_prod_tracelessAxialFields.eventually
-      (eventually_coarseLogC_gaugeChart (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)),
-    h₂.eventually (eventually_coarseLogC_mem_tracelessFields (n := n) (ι := ι) (L := L)
-      (N := N))] with q h₁ h₂ h₃
+    tendsto_coe_prod_tracelessAxialFields.eventually hGω, h₂.eventually hGt] with q h₁ h₂ h₃
   rw [tracelessAxialConstraint_apply, tracelessAxialConstraint_apply, h₁, h₂,
     tracelessCoarseGaugeChart, tracelessProj_of_mem (h₃ (coe_mem_tracelessFields o q.2))]
 
@@ -533,21 +544,34 @@ variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι
 
 /-- **Gauge covariance of the `SU(n)` background field** (T. Bałaban, CMP 102 (1985), (181):
 `U(V^v) = U(V)^ṽ`, gauge group `SU(n)`, in exponential coordinates). For a chart `ψ` of the
-constrained critical points of the `SU(n)` problem and traceless generators `ω` near `0` of coarse
-frames `v = exp (i ω)` (in `SL(n, ℂ)`; in `SU(n)` for Hermitian `ω`), with block-constant fine
-frames `ṽ = exp (i ω (block x))`: for traceless coarse data `b` near `0`, the background field of
-the gauge transformed data `b^ω = tracelessCoarseGaugeChart ω b` is the gauge transform
-`Z(b)^ω = tracelessAxialGaugeChart o ω Z(b)` of the background field of `b`, with multiplier
-`tracelessMultiplier n L N o (Z(b)^ω)`. The proof: the gauge chart carries constrained critical
-points to constrained critical points (`fderiv_apply_eq_zero_of_eventually_comp_eq`, the objective
-being invariant and the constraint covariant), and near `(0, 0, 0)` the chart is the only one. -/
+constrained critical points of the `SU(n)` problem for a coarse constraint `G` (vanishing and
+analytic at `0` with linearisation `linearAverageC`, traceless near `0`, covariant under the gauge
+charts near `0`: at (0.4) `coarseLogC`, `eventually_coarseLogC_gaugeChart`) and traceless
+generators `ω` near `0` of coarse frames `v = exp (i ω)` (in `SL(n, ℂ)`; in `SU(n)` for Hermitian
+`ω`), with block-constant fine frames `ṽ = exp (i ω (block x))`: for traceless coarse data `b`
+near `0`, the background field of the gauge transformed data `b^ω = tracelessCoarseGaugeChart ω b`
+is the gauge transform `Z(b)^ω = tracelessAxialGaugeChart o ω Z(b)` of the background field of
+`b`, with multiplier `tracelessMultiplier n L N o G (Z(b)^ω)`. The proof: the gauge chart carries
+constrained critical points to constrained critical points
+(`fderiv_apply_eq_zero_of_eventually_comp_eq`, the objective being invariant and the constraint
+covariant), and near `(0, 0, 0)` the chart is the only one. -/
 theorem IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
-    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) (ho : o.Nodup) :
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G) (ho : o.Nodup)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGω : ∀ᶠ p : ((ι → ZMod N) → Matrix n n ℂ) ×
+        (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) in 𝓝 0,
+      G (gaugeChart L N p.1 p.2) = coarseGaugeChart p.1 (G p.2)) :
     ∀ᶠ p : tracelessFields n (ι → ZMod N) × tracelessFields n (LatticeLink (ι → ZMod N) ι) in
       𝓝 0, ψ (tracelessCoarseGaugeChart p.1 p.2) = (tracelessAxialGaugeChart o p.1 (ψ p.2).1,
-        tracelessMultiplier n L N o (tracelessAxialGaugeChart o p.1 (ψ p.2).1)) := by
+        tracelessMultiplier n L N o G (tracelessAxialGaugeChart o p.1 (ψ p.2).1)) := by
   have hp1 : Tendsto (fun p : tracelessFields n (ι → ZMod N) ×
       tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦ p.1) (𝓝 0) (𝓝 0) := by
     simpa using continuous_fst.tendsto (0 : tracelessFields n (ι → ZMod N) ×
@@ -582,23 +606,26 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart
   have hS : Tendsto (fun p : tracelessFields n (ι → ZMod N) ×
       tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦ (tracelessCoarseGaugeChart p.1 p.2,
         (tracelessAxialGaugeChart o p.1 (ψ p.2).1,
-          tracelessMultiplier n L N o (tracelessAxialGaugeChart o p.1 (ψ p.2).1))))
+          tracelessMultiplier n L N o G (tracelessAxialGaugeChart o p.1 (ψ p.2).1))))
       (𝓝 0) (𝓝 (0, (0, 0))) := by
     have hm : Tendsto (fun p : tracelessFields n (ι → ZMod N) ×
         tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦
-          tracelessMultiplier n L N o (tracelessAxialGaugeChart o p.1 (ψ p.2).1)) (𝓝 0) (𝓝 0) := by
+          tracelessMultiplier n L N o G (tracelessAxialGaugeChart o p.1 (ψ p.2).1)) (𝓝 0)
+            (𝓝 0) := by
       simpa only [Function.comp_def] using (tendsto_tracelessMultiplier (n := n) (L := L)
-        (N := N) o).comp hZp
+        (N := N) (G := G) o hG.2.1 hG.2.2).comp hZp
     exact hc.prodMk_nhds (hZp.prodMk_nhds hm)
   have Jg : ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o),
-      AnalyticAt ℂ (tracelessAxialConstraint n L N o) Z :=
-    (analyticAt_tracelessAxialConstraint_zero (n := n) (L := L) (N := N) o).eventually_analyticAt
+      AnalyticAt ℂ (tracelessAxialConstraint n L N o G) Z :=
+    (analyticAt_tracelessAxialConstraint_zero (n := n) (L := L) (N := N) (G := G) o
+      hG.2.1).eventually_analyticAt
   filter_upwards [hp2.eventually hψ.2.2.1, hS.eventually hψ.2.2.2,
-    hZp.eventually (eventually_isUnit_tracelessConstraintFace (n := n) (L := L) (N := N) o),
+    hZp.eventually (eventually_isUnit_tracelessConstraintFace (n := n) (L := L) (N := N)
+      (G := G) o hG.2.1 hG.2.2),
     hT.eventually (eventually_nhds_slice
       (eventually_tracelessAxialWilson_tracelessAxialGaugeChart ho)),
     hT.eventually (eventually_nhds_slice
-      (eventually_tracelessAxialConstraint_tracelessAxialGaugeChart ho)),
+      (eventually_tracelessAxialConstraint_tracelessAxialGaugeChart ho hGt hGω)),
     hT'.eventually (eventually_nhds_slice
       (eventually_tracelessAxialGaugeChart_neg_tracelessAxialGaugeChart ho)),
     hT.eventually (eventually_tracelessAxialGaugeChart_neg_tracelessAxialGaugeChart ho),
@@ -610,9 +637,9 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart
     hb''.eventually (eventually_analyticAt_tracelessCoarseGaugeChart (n := n) (ι := ι) (N := N)),
     hZb.eventually Jg, hZp.eventually Jg] with
     p e1 e2 e3 s1 s2 s3 s4 s5 a1 a2 a3 a4 g1 g2
-  have hgZb : tracelessAxialConstraint n L N o (ψ p.2).1 = p.2 := e1.1
+  have hgZb : tracelessAxialConstraint n L N o G (ψ p.2).1 = p.2 := e1.1
   have hker := fderiv_apply_eq_zero_of_eventually_comp_eq
-    (f := tracelessAxialWilson n L N o) (g := tracelessAxialConstraint n L N o)
+    (f := tracelessAxialWilson n L N o) (g := tracelessAxialConstraint n L N o G)
     (Φ := tracelessAxialGaugeChart o p.1) (Ψ := tracelessAxialGaugeChart o (-p.1))
     (Φc := tracelessCoarseGaugeChart p.1) (Ψc := tracelessCoarseGaugeChart (-p.1))
     (x := (ψ p.2).1) (analyticAt_tracelessAxialWilson o _).differentiableAt
@@ -621,7 +648,8 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart
     (s3.mono fun y hy ↦ by simpa only [neg_neg] using hy) s4 (by rw [hgZb]; exact s5)
     fun k hk ↦ by rw [e1.2, ContinuousLinearMap.comp_apply, hk, map_zero]
   have hcrit := eq_tracelessMultiplier_comp_of_isUnit o e3 hker
-  have hcon : tracelessAxialConstraint n L N o (tracelessAxialGaugeChart o p.1 (ψ p.2).1) =
+  have hcon : tracelessAxialConstraint n L N o G
+      (tracelessAxialGaugeChart o p.1 (ψ p.2).1) =
       tracelessCoarseGaugeChart p.1 p.2 := by
     rw [s2.self_of_nhds, hgZb]
   exact e2.1 ⟨hcon, hcrit⟩
@@ -630,11 +658,22 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart
 data `exp (i b^ω)` are the gauge transform `(exp (i b))^v` of `exp (i b)` by `v = exp (i ω)`, and
 the background field `exp (i Z(b^ω))` is the gauge transform `(exp (i Z(b)))^ṽ` by the
 block-constant frames `ṽ = exp (i ω (block x))`: `U(V^v) = U(V)^ṽ`, for traceless generators
-`ω` and traceless data `b`. -/
+`ω` and traceless data `b`, for the chart of a constraint `G` as in
+`IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart`. -/
 theorem IsSpecialUnitaryBackgroundFieldChart.eventually_expField_gaugeTransform
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
-    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) (ho : o.Nodup) :
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G) (ho : o.Nodup)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGω : ∀ᶠ p : ((ι → ZMod N) → Matrix n n ℂ) ×
+        (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) in 𝓝 0,
+      G (gaugeChart L N p.1 p.2) = coarseGaugeChart p.1 (G p.2)) :
     ∀ᶠ p : tracelessFields n (ι → ZMod N) × tracelessFields n (LatticeLink (ι → ZMod N) ι) in
       𝓝 0,
       expField (tracelessCoarseGaugeChart p.1 p.2 :
@@ -664,7 +703,7 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_expField_gaugeTransform
         ((ψ p.2).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ))) (𝓝 0) (𝓝 0) := by
     simpa only [Function.comp_def] using
       (tendsto_coe_prod_tracelessAxialFields (n := n) (o := o)).comp hT
-  filter_upwards [hψ.eventually_tracelessAxialGaugeChart ho,
+  filter_upwards [hψ.eventually_tracelessAxialGaugeChart ho hG hGt hGω,
     eventually_coe_tracelessCoarseGaugeChart (n := n) (ι := ι) (N := N),
     tendsto_coe_prod_tracelessFields.eventually
       (eventually_expField_coarseGaugeChart (A := Matrix n n ℂ) (ι := ι) (N := N)),
@@ -715,11 +754,25 @@ theorem specialUnitaryField_eq_gaugeTransform_of_expField_eq {X S : Type*} [AddC
 `V = exp (i b)` is special unitary: the gauge transformed data `b^ω = tracelessCoarseGaugeChart ω b`
 are Hermitian with `exp (i b^ω) = V^v`, and the special unitary background field of `b^ω` is the
 gauge transform of that of `b` by the block-constant `SU(n)`-valued frames
-`ṽ = exp (i ω (block x))`. -/
+`ṽ = exp (i ω (block x))`; for the chart of a constraint `G` as in
+`IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialGaugeChart` commuting with the
+adjoint near `0`. -/
 theorem IsSpecialUnitaryBackgroundFieldChart.eventually_specialUnitaryField_gaugeTransform
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
-    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) (ho : o.Nodup) :
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G) (ho : o.Nodup)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGω : ∀ᶠ p : ((ι → ZMod N) → Matrix n n ℂ) ×
+        (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) in 𝓝 0,
+      G (gaugeChart L N p.1 p.2) = coarseGaugeChart p.1 (G p.2))
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c)) :
     ∀ᶠ p : tracelessFields n (ι → ZMod N) × tracelessFields n (LatticeLink (ι → ZMod N) ι) in
       𝓝 0, ∀ (hω : fieldStar (p.1 : (ι → ZMod N) → Matrix n n ℂ) = p.1)
         (hb : fieldStar (p.2 : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = p.2),
@@ -744,12 +797,12 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_specialUnitaryField_gaug
   have hc : Tendsto (fun p : tracelessFields n (ι → ZMod N) ×
       tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦ tracelessCoarseGaugeChart p.1 p.2) (𝓝 0)
       (𝓝 0) := tendsto_tracelessCoarseGaugeChart (n := n) (ι := ι) (N := N)
-  filter_upwards [hψ.eventually_expField_gaugeTransform ho,
+  filter_upwards [hψ.eventually_expField_gaugeTransform ho hG hGt hGω,
     eventually_coe_tracelessCoarseGaugeChart (n := n) (ι := ι) (N := N),
     tendsto_coe_prod_tracelessFields.eventually
       (eventually_fieldStar_coarseGaugeChart (A := Matrix n n ℂ) (ι := ι) (N := N)),
-    hp2.eventually hψ.eventually_tracelessAxialStar,
-    hc.eventually hψ.eventually_tracelessAxialStar] with p hE hcoe hH hZ hZ' hω hb
+    hp2.eventually (hψ.eventually_tracelessAxialStar hG.2.1 hGs),
+    hc.eventually (hψ.eventually_tracelessAxialStar hG.2.1 hGs)] with p hE hcoe hH hZ hZ' hω hb
   have hb' : fieldStar (tracelessCoarseGaugeChart p.1 p.2 :
       LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = tracelessCoarseGaugeChart p.1 p.2 := by
     rw [hcoe]

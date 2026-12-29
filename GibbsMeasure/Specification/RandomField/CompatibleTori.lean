@@ -368,9 +368,10 @@ structure CompatibleData (A : Fin 3 → ℤ) (h : ℕ) (L r rO : ℤ) (y yO : Fi
     ¬ (2 * (h : ℤ) ∣ o μ - (2 * (yO μ + ρ) + 2 * u + 1))
 
 /-- **The compatible data exist** ([M] Lemma 10.3, choice of the coarse and coordinate origins),
-for `L ≥ 2r + 6h` and `8 r_O < h`. -/
+for `2r + 6h ≤ L + 2` (in particular for the source's `L ≥ 2r + 6h`; the slack `2` absorbs the
+integer hull `r = ⌈ρ + ½⌉` of a real box of radius `ρ` with `2ρ + 6h ≤ L`) and `8 r_O < h`. -/
 theorem exists_compatibleData {A : Fin 3 → ℤ} (hA0 : 2 ∣ A 0) (hA1 : 2 ∣ A 1) {h : ℕ}
-    (hh : 0 < h) {L r rO : ℤ} (hL : 2 * r + 6 * h ≤ L) (hrO : 0 ≤ rO) (hrOh : 8 * rO < h)
+    (hh : 0 < h) {L r rO : ℤ} (hL : 2 * r + 6 * h ≤ L + 2) (hrO : 0 ≤ rO) (hrOh : 8 * rO < h)
     (y yO : Fin 3 → ℤ) : ∃ A' t o tO, CompatibleData A h L r rO y yO A' t o tO := by
   have hh' : (0 : ℤ) < h := by exact_mod_cast hh
   obtain ⟨A', t, hal, hev0, hev1, e0, e1, e2, ht0, ht1, ht2⟩ :=
@@ -405,7 +406,7 @@ theorem wallGroup_le (hD : CompatibleData A h L r rO y yO A' t o tO) {q : ℤ}
 
 /-- **The box lies in the coarse open cell `0`**, with margins `2L, 2L, L`. -/
 theorem coordBox_subset_innerCell (hD : CompatibleData A h L r rO y yO A' t o tO) (hh : 0 < h)
-    (hr : 0 ≤ r) {q : ℤ} (hL : 2 * r + 6 * h ≤ L) (hq : 16 ≤ q) (k : ℕ) :
+    (hr : 0 ≤ r) {q : ℤ} (hL : 2 * r + 6 * h ≤ L + 2) (hq : 16 ≤ q) (k : ℕ) :
     coordBox y (2 * r + 1) k ⊆ innerCell diagFrame A' (2 * q * L) ![2 * L, 2 * L, L] 0 k := by
   have hh' : (0 : ℤ) < h := by exact_mod_cast hh
   have hL0 : 0 < L := by linarith
@@ -439,7 +440,8 @@ theorem exists_mapsTo_coordCell (hD : CompatibleData A h L r rO y yO A' t o tO) 
 
 /-- **Different coarse wall elements carry the box into different coordinate cells.** -/
 theorem ne_of_mem_coordCell (hD : CompatibleData A h L r rO y yO A' t o tO) (hh : 0 < h)
-    (hr : 0 ≤ r) {q : ℤ} (hL : 2 * r + 6 * h ≤ L) (hq : 16 ≤ q) {g g' : AffineSignedPerm (Fin 3)}
+    (hr : 0 ≤ r) {q : ℤ} (hL : 2 * r + 6 * h ≤ L + 2) (hq : 16 ≤ q)
+    {g g' : AffineSignedPerm (Fin 3)}
     (hg : g ∈ wallGroup diagFrame A' (2 * q * L)) (hg' : g' ∈ wallGroup diagFrame A' (2 * q * L))
     (hne : g ≠ g') {k : ℕ} {c : CubicalCell (Fin 3 → ℤ) (Fin 3) k}
     (hc : c ∈ coordBox y (2 * r + 1) k) {κ₁ κ₂ : Fin 3 → ℤ}
@@ -498,7 +500,7 @@ theorem exists_cube_subset_realCell (hD : CompatibleData A h L r rO y yO A' t o 
 ([M] Lemma 10.3): if the box images under `τ_γ g` (`γ` a period of `D(n)`) and under `g'` share a
 coordinate cell, then `g' = τ_γ g`. -/
 theorem eq_of_mem_coordCell (hD : CompatibleData A h L r rO y yO A' t o tO) (hh : 0 < h)
-    (hr : 0 ≤ r) {q m : ℤ} (hL : 2 * r + 6 * h ≤ L) (hq : 16 ≤ q) (hm : q * L ∣ m)
+    (hr : 0 ≤ r) {q m : ℤ} (hL : 2 * r + 6 * h ≤ L + 2) (hq : 16 ≤ q) (hm : q * L ∣ m)
     {g g' : AffineSignedPerm (Fin 3)} (hg : g ∈ wallGroup diagFrame A' (2 * q * L))
     (hg' : g' ∈ wallGroup diagFrame A' (2 * q * L)) {γ : Fin 3 → ℤ} (hγ : γ ∈ adaptedTorus m)
     {k : ℕ} {c : CubicalCell (Fin 3 → ℤ) (Fin 3) k} (hc : c ∈ coordBox y (2 * r + 1) k)

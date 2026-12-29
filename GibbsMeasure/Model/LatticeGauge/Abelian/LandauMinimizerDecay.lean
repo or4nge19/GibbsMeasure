@@ -10,7 +10,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauGreenPointwise
 /-!
 # The Landau minimiser and the constrained Green function of block means, uniformly in the level
 
-On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L` odd, `L ≥ 3`) with blocks of side `ℓ = L^k`, the
+On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L ≥ 2`) with blocks of side `ℓ = L^k`, the
 straight-line average `Q` (`torusLineAverage`) and the Landau form `𝒜` (`lineLandauForm`), let
 
 * `P = Q 𝒜⁻¹ Qᵀ` (the coarse propagator, T. Bałaban, CMP 99 (1985), 389, (3.126)–(3.132) at
@@ -180,14 +180,14 @@ variable (ι) in
 /-- **The block indicators of the lines under `𝒜⁻¹`**: `|(𝒜⁻¹ Qᵀ)(l, c)| ≤ B ℓ^{3-d}
 e^{-δ d(⌊l⌋, c)}`, `ℓ = L^k`, uniformly in `k` and `N`. -/
 theorem exists_abs_inv_lineLandauForm_mul_transpose_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (l : LatticeLink (ι → ZMod (L ^ k * N)) ι) (c : LatticeLink (ι → ZMod N) ι),
       |((lineLandauForm ι (L ^ k) N a)⁻¹ *
           (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N))ᵀ) l c| ≤
         B * ((L : ℝ) ^ k) ^ 3 / ((L : ℝ) ^ k) ^ Fintype.card ι *
           Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) c.site)) := by
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL ha
   set E := Real.exp (δ₃ * (2 * Fintype.card ι + 1))
   set T := (2 / (1 - Real.exp (-(δ₃ / 2)))) ^ Fintype.card ι
   have hT : 0 ≤ T := (torusExpSum_pos _ (half_pos hδ₃)).le
@@ -198,7 +198,7 @@ theorem exists_abs_inv_lineLandauForm_mul_transpose_apply_le [Nonempty ι] {L : 
   set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)
   have hcol : ((lineLandauForm ι (L ^ k) N a)⁻¹ * Qᵀ) l c =
       ((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ fun l' ↦ Q c l') l := by
-    rw [mul_apply, mulVec, dotProduct]
+    rw [Matrix.mul_apply, mulVec, dotProduct]
     rfl
   have hQc : ∀ l', |Q c l'| ≤ ℓ / ℓ ^ Fintype.card ι * E *
       Real.exp (-(δ₃ * torusDist (linkBlock (L ^ k) N l') c.site)) := fun l' ↦ by
@@ -221,14 +221,14 @@ variable (ι) in
 /-- **The entries of the coarse propagator** `P = Q 𝒜⁻¹ Qᵀ`:
 `|P(c, c')| ≤ B ℓ^{4-d} e^{-δ d(c, c')}`, uniformly in `k` and `N`. -/
 theorem exists_abs_lineLandauCoarse_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (c c' : LatticeLink (ι → ZMod N) ι),
       |(LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N) *
           (lineLandauForm ι (L ^ k) N a)⁻¹ *
           (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N))ᵀ) c c'| ≤
         B * ((L : ℝ) ^ k) ^ 4 / ((L : ℝ) ^ k) ^ Fintype.card ι *
           Real.exp (-(δ * torusDist c.site c'.site)) := by
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mul_transpose_apply_le ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mul_transpose_apply_le ι hL ha
   set E := Real.exp (δ₁ * (2 * Fintype.card ι + 1))
   refine ⟨B₁ * E, δ₁, by positivity, hδ₁, fun k N _ c c' ↦ ?_⟩
   set ℓ : ℝ := (L : ℝ) ^ k
@@ -237,7 +237,7 @@ theorem exists_abs_lineLandauCoarse_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
   set Q := LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)
   set M := (lineLandauForm ι (L ^ k) N a)⁻¹ * Qᵀ
   have he : (Q * (lineLandauForm ι (L ^ k) N a)⁻¹ * Qᵀ) c c' = ∑ l, Q c l * M l c' := by
-    rw [Matrix.mul_assoc, mul_apply]
+    rw [Matrix.mul_assoc, Matrix.mul_apply]
   have hterm : ∀ l, |Q c l * M l c'| ≤
       Q c l * (B₁ * ℓ ^ 3 / ℓ ^ Fintype.card ι * E * Real.exp (-(δ₁ * torusDist c.site c'.site))) :=
     fun l ↦ by
@@ -292,7 +292,7 @@ variable (ι) in
 /-- **(3.132) at `U = 1`, one layer**: the inverse of the coarse propagator decays,
 `|P⁻¹(c, c')| ≤ B ℓ^{d-4} e^{-δ d(c, c')}`, uniformly in `k` and `N`. -/
 theorem exists_abs_inv_lineLandauCoarse_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (c c' : LatticeLink (ι → ZMod N) ι),
       |(LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N) *
           (lineLandauForm ι (L ^ k) N a)⁻¹ *
@@ -300,15 +300,14 @@ theorem exists_abs_inv_lineLandauCoarse_apply_le [Nonempty ι] {L : ℕ} [NeZero
         B * ((L : ℝ) ^ k) ^ Fintype.card ι / ((L : ℝ) ^ k) ^ 4 *
           Real.exp (-(δ * torusDist c.site c'.site)) := by
   classical
-  obtain ⟨B₂, δ₂, hB₂, hδ₂, h₂⟩ := exists_abs_lineLandauCoarse_apply_le ι hL hLo ha
+  obtain ⟨B₂, δ₂, hB₂, hδ₂, h₂⟩ := exists_abs_lineLandauCoarse_apply_le ι hL ha
   set γ := landauPropagatorConst ι a
   have hγ : 0 < γ := landauPropagatorConst_pos ι ha
   set R := B₂ / γ
   have hR : 0 ≤ R := by positivity
   set S₀ := Fintype.card ι * (2 / (1 - Real.exp (-(δ₂ / 2)))) ^ Fintype.card ι
-  have hS₀ : 0 ≤ S₀ := by
-    have := torusExpSum_pos (Fintype.card ι) (half_pos hδ₂)
-    positivity
+  have hS₀ : 0 ≤ S₀ :=
+    mul_nonneg (Nat.cast_nonneg _) (torusExpSum_pos _ (half_pos hδ₂)).le
   refine ⟨2 / γ, δ₂ / 4 * min 1 (2 * (R * S₀ + 1))⁻¹, by positivity,
     mul_pos (by positivity) (lt_min one_pos (by positivity)), fun k N _ c c' ↦ ?_⟩
   set ℓ : ℝ := (L : ℝ) ^ k
@@ -394,14 +393,14 @@ variable (ι) in
 `|H(l, c)| ≤ B ℓ^{-1} e^{-δ d(⌊l⌋, c)}`, `H = constrainedMinimizer 𝒜⁻¹ Q`, uniformly in `k`
 and `N`. -/
 theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (l : LatticeLink (ι → ZMod (L ^ k * N)) ι) (c : LatticeLink (ι → ZMod N) ι),
       |constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹
           (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) l c| ≤
         B / (L : ℝ) ^ k * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) c.site)) := by
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mul_transpose_apply_le ι hL hLo ha
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauCoarse_apply_le ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mul_transpose_apply_le ι hL ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauCoarse_apply_le ι hL ha
   set δ₀ := min δ₁ δ₃
   have hδ₀ : 0 < δ₀ := lt_min hδ₁ hδ₃
   set T := (2 / (1 - Real.exp (-(δ₀ / 2)))) ^ Fintype.card ι
@@ -415,7 +414,7 @@ theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_le [Nonempty ι
   set Pinv := (Q * (lineLandauForm ι (L ^ k) N a)⁻¹ * Qᵀ)⁻¹
   have he : constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹ Q l c =
       ∑ c', M l c' * Pinv c' c := by
-    rw [constrainedMinimizer, mul_apply]
+    rw [constrainedMinimizer_eq_transpose, Matrix.mul_apply]
   have hexp : ∀ {r r' : ℝ} (t : ℝ), 0 ≤ t → r' ≤ r → Real.exp (-(r * t)) ≤ Real.exp (-(r' * t)) :=
     fun t ht h ↦ Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right h ht))
   have hterm : ∀ c', |M l c' * Pinv c' c| ≤ B₁ * B₃ / ℓ *
@@ -453,7 +452,7 @@ variable (ι) in
 `𝔊 = (1 - H Q) 𝒜⁻¹` satisfies `|(𝔊 f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m` for `f` supported on the
 links based in the block `z'` with `|f| ≤ m`, uniformly in `k` and `N`. -/
 theorem exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_le_of_block
-    [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z' : ι → ZMod N)
       (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
@@ -462,9 +461,9 @@ theorem exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_le
             LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) *
             (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) l| ≤
         B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL ha
   obtain ⟨BH, δH, hBH, hδH, hH⟩ :=
-    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_le ι hL hLo ha
+    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_le ι hL ha
   set δ₀ := min δ₃ δH
   have hδ₀ : 0 < δ₀ := lt_min hδ₃ hδH
   set E := Real.exp (δ₀ * (2 * Fintype.card ι + 1))
@@ -587,7 +586,7 @@ theorem abs_mul_transpose_torusLineAverage_apply_le_of_block {n N : ℕ} [NeZero
         Real.exp (-(δ / 2 * torusDist (linkBlock n N l) c.site)) := by
   have hcol : (M * (LinearMap.toMatrix' (torusLineAverage (ι := ι) n N))ᵀ) l c =
       (M *ᵥ fun l' ↦ LinearMap.toMatrix' (torusLineAverage (ι := ι) n N) c l') l := by
-    rw [mul_apply, mulVec, dotProduct]
+    rw [Matrix.mul_apply, mulVec, dotProduct]
     rfl
   rw [hcol]
   exact abs_mulVec_le_of_block_of_coarse hδ hB (by positivity) hM c.site _
@@ -605,7 +604,7 @@ theorem abs_mul_apply_le_of_coarse {n N : ℕ} [NeZero n] [NeZero N]
     (c : LatticeLink (ι → ZMod N) ι) :
     |(X * Y) l c| ≤ A * A' * Fintype.card ι * (2 / (1 - Real.exp (-(δ / 2)))) ^ Fintype.card ι *
       Real.exp (-(δ / 2 * torusDist (linkBlock n N l) c.site)) := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   calc |∑ c', X l c' * Y c' c| ≤ ∑ c', |X l c' * Y c' c| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ c' : LatticeLink (ι → ZMod N) ι, A * A' *
           (Real.exp (-(δ * torusDist (linkBlock n N l) c'.site)) *
@@ -630,7 +629,7 @@ variable (ι) in
 /-- **The differences of the Landau minimiser** (CMP 99 (3.126) at `U = 1`, one layer):
 `|H(l + e_ν, c) - H(l, c)| ≤ B ℓ^{-2} e^{-δ d(⌊l⌋, c)}`, uniformly in `k` and `N`. -/
 theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (ν : ι)
       (l : LatticeLink (ι → ZMod (L ^ k * N)) ι) (c : LatticeLink (ι → ZMod N) ι),
       |constrainedMinimizer (lineLandauForm ι (L ^ k) N a)⁻¹
@@ -640,8 +639,8 @@ theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le [Nonempt
           (LinearMap.toMatrix' (torusLineAverage (ι := ι) (L ^ k) N)) l c| ≤
         B / ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) c.site)) := by
   classical
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block ι hL hLo ha
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauCoarse_apply_le ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block ι hL ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauCoarse_apply_le ι hL ha
   set δ₀ := min (δ₁ / 2) δ₃
   have hδ₀ : 0 < δ₀ := lt_min (half_pos hδ₁) hδ₃
   set E := Real.exp (δ₁ * (2 * Fintype.card ι + 1))
@@ -663,7 +662,7 @@ theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le [Nonempt
       (c' : LatticeLink (ι → ZMod N) ι),
       (Dν * X) l c' = X ⟨l.site + Pi.single ν 1, l.dir⟩ c' - X l c' := fun X c' ↦ by
     have h := linkDiag_diffMatrix_mulVec_apply (M := L ^ k * N) ν (fun j ↦ X j c') l
-    rw [← h, mul_apply, mulVec, dotProduct]
+    rw [← h, Matrix.mul_apply, mulVec, dotProduct]
   -- the block form of `D_ν 𝒜⁻¹`
   have hM : ∀ (z : ι → ZMod N) (g : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m' : ℝ),
       (∀ j, g j ≠ 0 → linkBlock (L ^ k) N j = z) → (∀ j, |g j| ≤ m') →
@@ -692,7 +691,7 @@ theorem exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le [Nonempt
     hX hY c
   have he : (Dν * constrainedMinimizer A Q) l c =
       ((Dν * A * Q.transpose) * (Q * A * Q.transpose)⁻¹) l c := by
-    rw [constrainedMinimizer]
+    rw [constrainedMinimizer_eq_transpose]
     simp only [Matrix.mul_assoc]
   rw [hrow] at he
   rw [he]
@@ -705,7 +704,7 @@ variable (ι) in
 `|(𝔊 f)(l + e_ν) - (𝔊 f)(l)| ≤ B ℓ e^{-δ d(⌊l⌋, z')} m` for `f` supported on the links based in
 the block `z'` with `|f| ≤ m`, `𝔊 = (1 - H Q) 𝒜⁻¹`, uniformly in `k` and `N`. -/
 theorem exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_sub_le_of_block
-    [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (ν : ι) (z' : ι → ZMod N)
       (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
@@ -720,10 +719,10 @@ theorem exists_abs_one_sub_constrainedMinimizer_mul_inv_lineLandauForm_mulVec_su
               (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) l| ≤
         B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
   classical
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block ι hL hLo ha
-  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block ι hL ha
+  obtain ⟨B₃, δ₃, hB₃, hδ₃, h₃⟩ := exists_abs_inv_lineLandauForm_mulVec_le_of_block ι hL ha
   obtain ⟨BH, δH, hBH, hδH, hH⟩ :=
-    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le ι hL hLo ha
+    exists_abs_constrainedMinimizer_inv_lineLandauForm_apply_sub_le ι hL ha
   set δ₀ := min δ₃ δH
   have hδ₀ : 0 < δ₀ := lt_min hδ₃ hδH
   set E := Real.exp (δ₀ * (2 * Fintype.card ι + 1))

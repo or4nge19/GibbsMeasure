@@ -102,8 +102,8 @@ theorem gaussianForm_smul_one (b : R) :
     gaussianForm (b • (1 : Matrix μ μ R)) =
       -(b • ∑ z, ι R (Pi.single (toLex (z, 1)) 1 : μ ×ₗ Fin 2 → R) *
         ι R (Pi.single (toLex (z, 0)) 1 : μ ×ₗ Fin 2 → R)) := by
-  simp only [gaussianForm, Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    ite_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.smul_sum]
+  simp only [gaussianForm, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero, ite_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.smul_sum]
 
 omit [Algebra ℚ R] in
 /-- The swapped block action is the coarse Gaussian, translated by the averaged fine fields. -/

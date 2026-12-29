@@ -67,7 +67,7 @@ theorem congrAct_smul (r : SignedPerm ι) (c : R) (A : Matrix ι ι R) :
 
 theorem congrAct_one (r : SignedPerm ι) : congrAct r (1 : Matrix ι ι R) = 1 := by
   ext μ ν
-  rw [congrAct_apply, one_apply, one_apply]
+  rw [congrAct_apply, Matrix.one_apply, Matrix.one_apply]
   by_cases h : μ = ν
   · subst h; simp [left_cast_mul_self]
   · simp [h]

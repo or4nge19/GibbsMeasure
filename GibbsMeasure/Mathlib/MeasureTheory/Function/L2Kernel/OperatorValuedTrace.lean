@@ -91,9 +91,9 @@ theorem integrable_inner_mul_inner (b : HilbertBasis ι 𝕜 H) {G F : Y → H} 
   refine ⟨hG.mul hF, (b.lintegral_enorm_inner_mul_inner_le i hG).trans_lt ?_⟩
   refine ENNReal.add_lt_top.2 ⟨?_, ?_⟩
   · refine (lintegral_mono fun y ↦ pow_le_pow_left' ?_ 2).trans_lt hG2.lt_top
-    exact (enorm_inner_le _ _).trans_eq (by rw [hb, one_mul])
+    exact (enorm_inner_le_enorm _ _).trans_eq (by rw [hb, one_mul])
   · refine (lintegral_mono fun y ↦ pow_le_pow_left' ?_ 2).trans_lt hF2.lt_top
-    exact (enorm_inner_le _ _).trans_eq (by rw [hb, one_mul])
+    exact (enorm_inner_le_enorm _ _).trans_eq (by rw [hb, one_mul])
 
 variable [Countable ι]
 
@@ -116,7 +116,7 @@ theorem hasSum_integral_inner_mul_inner (b : HilbertBasis ι 𝕜 H) {G F : Y �
           ENNReal.tsum_le_tsum fun i ↦ b.lintegral_enorm_inner_mul_inner_le i (hG i)
       _ = (∫⁻ y, ‖G y‖ₑ ^ 2 ∂ν) + ∫⁻ y, ‖F y‖ₑ ^ 2 ∂ν := by
           rw [ENNReal.tsum_add, ← lintegral_tsum hGm, ← lintegral_tsum hFm]
-          simp only [b.tsum_enorm_inner_sq]
+          simp only [b.tsum_eNorm_inner_sq]
   have hmeas : ∀ i, AEStronglyMeasurable (fun y ↦ ⟪G y, b i⟫_𝕜 * ⟪b i, F y⟫_𝕜) ν :=
     fun i ↦ (hG i).mul (hF i)
   have h := hasSum_integral_of_summable_integral_norm

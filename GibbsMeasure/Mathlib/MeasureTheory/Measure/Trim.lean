@@ -22,7 +22,7 @@ variable {α : Type*} {m m0 : MeasurableSpace α} {μ : Measure α}
 
 lemma Measure.trim_smul (hm : m ≤ m0) (c : ℝ≥0) : (c • μ).trim hm = c • μ.trim hm :=
   @Measure.ext _ m _ _ fun s hs ↦ by
-    rw [trim_measurableSet_eq hm hs, Measure.smul_apply, Measure.smul_apply,
+    rw [trim_measurableSet_eq hm hs, smul_apply, smul_apply,
       trim_measurableSet_eq hm hs]
 
 instance isProbabilityMeasure_trim (hm : m ≤ m0) [IsProbabilityMeasure μ] :

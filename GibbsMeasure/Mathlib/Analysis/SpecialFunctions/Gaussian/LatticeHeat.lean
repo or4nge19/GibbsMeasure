@@ -52,7 +52,7 @@ noncomputable def latticeLaplaceSymbol (κ : ι → ℝ) : ℝ :=
   ∑ μ, 4 * sin (κ μ / 2) ^ 2
 
 /-- The Brillouin zone `[-π, π]^ι` of `ℤ^ι`. -/
-def brillouinZone (ι : Type*) : Set (ι → ℝ) :=
+noncomputable def brillouinZone (ι : Type*) : Set (ι → ℝ) :=
   univ.pi fun _ ↦ Icc (-π) π
 
 omit [Fintype ι] in

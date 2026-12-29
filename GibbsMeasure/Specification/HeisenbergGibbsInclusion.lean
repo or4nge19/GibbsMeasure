@@ -154,7 +154,7 @@ theorem measurePi_ne_zero [IsFiniteMeasure ν] (hν : ν ≠ 0) (Λ : Finset (Fi
   refine fun hc ↦ ?_
   rw [hc] at h
   exact (Finset.prod_ne_zero_iff.2 fun _ _ ↦ (Measure.measure_univ_pos.2 hν).ne')
-    (h.symm.trans (Measure.coe_zero ▸ rfl))
+    (by simpa using h.symm)
 
 /-- **Georgii's `δ` of §20.1 on a block.**  The Gaussian weight at a non-positive rate has positive
 `λ^Λ`-integral: it is everywhere positive and `λ^Λ ≠ 0`. -/

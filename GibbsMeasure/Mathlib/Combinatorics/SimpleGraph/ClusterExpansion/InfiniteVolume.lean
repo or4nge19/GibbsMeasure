@@ -528,9 +528,7 @@ theorem finite_setOf_supp_subset [G.LocallyFinite] (hne : ∀ x, (supp x).Nonemp
       rcases hov x₀ x (not_disjoint_iff.2 ⟨b, hx₀, hx⟩) with h | h
       · exact Or.inl h.symm
       · exact Or.inr h
-    · convert Set.finite_empty
-      ext x
-      exact iff_of_false (fun hx => h ⟨x, hx⟩) (Set.notMem_empty x)
+    · exact Set.finite_empty.subset fun x hx ↦ (h ⟨x, hx⟩).elim
   refine (Set.Finite.biUnion Y.finite_toSet hT).subset fun x hx => ?_
   obtain ⟨b, hb⟩ := hne x
   exact Set.mem_biUnion (mem_coe.2 (hx hb)) hb

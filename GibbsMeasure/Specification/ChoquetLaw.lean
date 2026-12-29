@@ -89,7 +89,7 @@ lemma measurableSet_piNatGen (t : Finset ℕ) : MeasurableSet (piNatGen (Ω := �
   simpa [natGen] using (MeasurableSpace.measurableSet_natGeneratingSequence (α := Ω) n)
 
 /-- The countable π-system of finite intersections of the generating sequence. -/
-def piNatGenSet (Ω : Type*) [MeasurableSpace Ω] [MeasurableSpace.CountablyGenerated Ω] : Set (Set
+noncomputable def piNatGenSet (Ω : Type*) [MeasurableSpace Ω] [MeasurableSpace.CountablyGenerated Ω] : Set (Set
     Ω) :=
   Set.range (piNatGen (Ω := Ω))
 
@@ -456,7 +456,7 @@ theorem ae_mem_extremePoints_G_tailKernelLaw
     measurableSet_goodSet (S := S) (E := E) (γ := γ)
   have hae_trim :
       ∀ᵐ ω ∂μ.trim (tailSigmaAlgebra_le_pi (S := S) (E := E)),
-        goodSet (S := S) (E := E) γ (tailKernel (S := S) (E := E) (μ := μ) ω) := by
+        tailKernel (S := S) (E := E) (μ := μ) ω ∈ goodSet (S := S) (E := E) γ := by
     have haeG := ae_isGibbsMeasure_tailKernel (S := S) (E := E) (γ := γ) (μ := μ)
       (hμ := hμ)
     have haeT := ae_isTailTrivial_tailKernel (S := S) (E := E) (μ := μ)
@@ -473,17 +473,17 @@ theorem ae_mem_extremePoints_G_tailKernelLaw
         (ν := tailKernel (S := S) (E := E) (μ := μ) ω) hT
     exact ⟨hGcore, hTcore⟩
   have hae :
-      ∀ᵐ ω ∂μ, goodSet (S := S) (E := E) γ (tailKernel (S := S) (E := E) (μ := μ) ω) := by
+      ∀ᵐ ω ∂μ, tailKernel (S := S) (E := E) (μ := μ) ω ∈ goodSet (S := S) (E := E) γ := by
     exact MeasureTheory.ae_of_ae_trim (hm := tailSigmaAlgebra_le_pi (S := S) (E := E)) (μ := μ)
         hae_trim
   have hker_meas : AEMeasurable (tailKernel (S := S) (E := E) (μ := μ)) μ := by
     exact (measurable_tailKernel_pi (S := S) (E := E) (μ := μ)).aemeasurable
   have hae_law :
       ∀ᵐ ν ∂μ.map (tailKernel (S := S) (E := E) (μ := μ)),
-        goodSet (S := S) (E := E) γ ν := by
+        ν ∈ goodSet (S := S) (E := E) γ := by
     exact (MeasureTheory.ae_map_iff (μ := μ)
       (f := tailKernel (S := S) (E := E) (μ := μ)) hker_meas
-      (p := fun ν => goodSet (S := S) (E := E) γ ν) (hp := hgood_meas)).2 hae
+      (p := fun ν => ν ∈ goodSet (S := S) (E := E) γ) (hp := hgood_meas)).2 hae
   have hae_ext :
       ∀ᵐ ν ∂μ.map (tailKernel (S := S) (E := E) (μ := μ)),
         ν ∈ (G (γ := γ)).extremePoints ENNReal := by
@@ -510,7 +510,7 @@ theorem tailKernelLaw_goodSet_eq_one
     measurableSet_goodSet (S := S) (E := E) (γ := γ)
   have hae_trim :
       ∀ᵐ ω ∂μ.trim (tailSigmaAlgebra_le_pi (S := S) (E := E)),
-        goodSet (S := S) (E := E) γ (tailKernel (S := S) (E := E) (μ := μ) ω) := by
+        tailKernel (S := S) (E := E) (μ := μ) ω ∈ goodSet (S := S) (E := E) γ := by
     have haeG := ae_isGibbsMeasure_tailKernel (S := S) (E := E) (γ := γ) (μ := μ)
       (hμ := hμ)
     have haeT := ae_isTailTrivial_tailKernel (S := S) (E := E) (μ := μ)
@@ -527,7 +527,7 @@ theorem tailKernelLaw_goodSet_eq_one
         (ν := tailKernel (S := S) (E := E) (μ := μ) ω) hT
     exact ⟨hGcore, hTcore⟩
   have hae :
-      ∀ᵐ ω ∂μ, goodSet (S := S) (E := E) γ (tailKernel (S := S) (E := E) (μ := μ) ω) :=
+      ∀ᵐ ω ∂μ, tailKernel (S := S) (E := E) (μ := μ) ω ∈ goodSet (S := S) (E := E) γ :=
     MeasureTheory.ae_of_ae_trim (hm := tailSigmaAlgebra_le_pi (S := S) (E := E)) (μ := μ) hae_trim
   have hker_meas : AEMeasurable (tailKernel (S := S) (E := E) (μ := μ)) μ :=
     (measurable_tailKernel_pi (S := S) (E := E) (μ := μ)).aemeasurable
@@ -743,7 +743,6 @@ theorem ae_tailKernel_eq_of_isTailTrivial
           have : ∀ᵐ ω ∂μt, ω ∉ B := by
             refine (MeasureTheory.ae_iff (μ := μt) (p := fun ω => ω ∉ B)).2 ?_
             convert h0
-            ext a
             simp [B]
           simpa [B] using this
         · left

@@ -209,7 +209,7 @@ theorem submatrix_twistedDirac (v : CubicalCell X (Fin (n + 1)) 1 → Circle)
           else 0 := by
   ext α β
   simp only [twistedDirac, submatrix_apply, Matrix.sub_apply, Matrix.smul_apply,
-    Matrix.sum_apply, hoppingMatrix_apply, one_apply, Prod.mk.injEq]
+    Matrix.sum_apply, hoppingMatrix_apply, Matrix.one_apply, Prod.mk.injEq]
   congr 1
   · by_cases hxy : x = y
     · subst hxy
@@ -303,8 +303,8 @@ omit [DecidableEq s] in
 theorem spinReflUp_mul_apply (D : Matrix (S.Up × s) (S.Up × s) ℂ) (a b : S.Up × s) :
     (S.spinReflUp γ * D) a b =
       (S.spinRefl γ * D.submatrix (Prod.mk a.1) (Prod.mk b.1)) a.2 b.2 := by
-  simp only [spinReflUp, mul_apply, kroneckerMap_apply, Fintype.sum_prod_type, one_apply,
-    submatrix_apply]
+  simp only [spinReflUp, Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type,
+    Matrix.one_apply, submatrix_apply]
   rw [Finset.sum_eq_single a.1 (fun x _ hx ↦ by simp [Ne.symm hx]) (by simp)]
   simp
 
@@ -312,8 +312,8 @@ omit [DecidableEq s] in
 theorem mul_spinReflUp_apply (D : Matrix (S.Up × s) (S.Up × s) ℂ) (a b : S.Up × s) :
     (D * S.spinReflUp γ) a b =
       (D.submatrix (Prod.mk a.1) (Prod.mk b.1) * S.spinRefl γ) a.2 b.2 := by
-  simp only [spinReflUp, mul_apply, kroneckerMap_apply, Fintype.sum_prod_type, one_apply,
-    submatrix_apply]
+  simp only [spinReflUp, Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type,
+    Matrix.one_apply, submatrix_apply]
   rw [Finset.sum_eq_single b.1 (fun x _ hx ↦ by simp [hx]) (by simp)]
   simp
 
@@ -655,7 +655,7 @@ theorem spinReflUp_mul_of_twistedDirac_lowerUpper (v : CubicalCell X (Fin (n + 1
   · rw [ite_eq_left (congrArg Subtype.val hab), ite_eq_left hab, Matrix.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hG := congrFun (congrFun (S.gramPsi_mul_conjTranspose hγγ hγ hρ hw a.1 i) a.2) b.2
-    rw [mul_apply] at hG
+    rw [Matrix.mul_apply] at hG
     simp only [coeffPsi, ← Finset.mul_sum, conjTranspose_apply] at hG ⊢
     rw [hG]
     split_ifs <;> simp
@@ -682,7 +682,7 @@ theorem neg_of_twistedDirac_upperLower_mul (v : CubicalCell X (Fin (n + 1)) 1 �
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hG := congrFun (congrFun (S.gramPsiBar_mul_conjTranspose hγγ hγ hρ hw a.1 i) a.2)
       b.2
-    rw [mul_apply] at hG
+    rw [Matrix.mul_apply] at hG
     simp only [coeffPsiBar, ← Finset.mul_sum, conjTranspose_apply] at hG ⊢
     rw [hG]
     split_ifs <;> simp; ring

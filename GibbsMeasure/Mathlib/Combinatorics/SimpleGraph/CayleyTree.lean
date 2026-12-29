@@ -146,7 +146,7 @@ theorem isAcyclic_hasse_int : (hasse ℤ).IsAcyclic := by
 theorem isTree_hasse_int : (hasse ℤ).IsTree where
   connected := by
     have : Nonempty ℤ := ⟨0⟩
-    exact ⟨hasse_preconnected_of_succ ℤ⟩
+    exact ⟨preconnected_hasse_of_succOrder ℤ⟩
   isAcyclic := isAcyclic_hasse_int
 
 theorem isRegularOfDegree_hasse_int : (hasse ℤ).IsRegularOfDegree 2 := by

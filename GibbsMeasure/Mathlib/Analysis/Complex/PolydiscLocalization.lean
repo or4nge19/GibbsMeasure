@@ -22,20 +22,23 @@ in interpolation parameters `s ∈ ι → ℂ` on the polydisc of radius `R > 1`
 * `sum_powerset_mixedFwdDiff_indicator`: `G X 1 = ∑_{P ⊆ P₀ Xᶜ} T_P G (X)` (Newton's formula).
 * `sum_localize_eq`: `∑_Y Loc G (Y) = ∑_X G X 1` over any family of `Y` containing every `Y' X P`
   with `T_P G (X) ≠ 0`.
-* `norm_localize_le` (**the resummation bound**): if `‖G X s‖ ≤ B₀ e^{-κ' d X}` on the polydisc,
+* `norm_localize_le` (**the resummation bound**): if `G X` is separately holomorphic on the
+  polydisc (holomorphic in each parameter through every point; NLM1 only needs this, and it is
+  what the one-parameter holomorphy of the primitives gives) and `‖G X s‖ ≤ B₀ e^{-κ' d X}` there,
   every term reaching `Y` has `X ⊆ Y`, `P` among the parameters `par Y` of `Y`
   (`#par Y ≤ c_p #Y`) and `d Y ≤ d X + N_c #P`, the polymers inside `Y` obey the count
   `∑_{X ⊆ Y} e^{-κ₀ d X} ≤ K₀ #Y`, `#Y ≤ c_X (d Y + 1)`, `κ₀ ≤ κ'`, and
-  `2 / R ≤ e^{-(κ' - κ₀) N_c} / (2 c_p c_X)`, then
+  `(R - 1)⁻¹ ≤ e^{-(κ' - κ₀) N_c} / (2 c_p c_X)`, then
   `‖Loc G (Y)‖ ≤ 4 c_X K₀ B₀ e^{-(κ' - κ₀ - 1) d Y}`.
 
 ## References
 
 * NLM1 (*The nonlinear renormalization step*) Lemma 5.2 `lem:rgnl-resummation`:
   (rgnl-finite-difference) is `mixedFwdDiff`, (rgnl-localization-sum) is `sum_localize_eq`,
-  (rgnl-resummation-bound) is `norm_localize_le` with `c_p = 3`. The Cauchy estimate used here is
-  `norm_mixedFwdDiff_le` (`2 / R` per parameter, in place of `(R - 1)⁻¹`); the condition
-  `R - 1 ≥ e^{N_c κ + log 6 c_X}` of the paper becomes `R / 2 ≥ e^{N_c (κ' - κ₀)} 6 c_X`.
+  (rgnl-resummation-bound) is `norm_localize_le` with `c_p = 3`. The Cauchy estimate is
+  `norm_mixedFwdDiff_le_inv_sub_one` (`(R - 1)⁻¹` per parameter, as in the paper); the paper's
+  condition `R - 1 ≥ e^{N_c κ + log 6 c_X}` implies the hypothesis
+  `(R - 1)⁻¹ ≤ e^{-(κ' - κ₀) N_c} / (6 c_X)` whenever `κ' - κ₀ ≤ κ`.
 -/
 
 @[expose] public section
@@ -46,8 +49,11 @@ open Finset Metric Set
 
 namespace Localization
 
-variable {B ι E : Type*} [DecidableEq B] [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E]
-  [NormedSpace ℂ E]
+variable {B ι E : Type*} [DecidableEq B] [Fintype ι] [DecidableEq ι]
+
+section Algebraic
+
+variable [AddCommGroup E]
 
 /-- The vertex `1_{P₀}`: the parameters of `P₀` set to `1`, the others to `0`. -/
 def vertex (P₀ : Finset ι) : ι → ℂ := fun p => if p ∈ P₀ then 1 else 0
@@ -56,7 +62,6 @@ def vertex (P₀ : Finset ι) : ι → ℂ := fun p => if p ∈ P₀ then 1 else
 def interpolate (P₀ P : Finset ι) (G : (ι → ℂ) → E) : E :=
   mixedFwdDiff (fun p => Pi.single p (1 : ℂ)) P G (vertex P₀)
 
-omit [NormedSpace ℂ E] in
 /-- **Newton's formula at the vertex `1_{P₀}`**: `G 1 = ∑_{P ⊆ P₀ᶜ} T_P G`. -/
 theorem sum_powerset_mixedFwdDiff_indicator (P₀ : Finset ι) (G : (ι → ℂ) → E) :
     ∑ P ∈ (Finset.univ \ P₀).powerset, interpolate P₀ P G = G 1 := by
@@ -68,7 +73,6 @@ theorem sum_powerset_mixedFwdDiff_indicator (P₀ : Finset ι) (G : (ι → ℂ)
   · simp [vertex, hp, Finset.sum_apply, Pi.single_apply]
   · simp [vertex, hp, Finset.sum_apply, Pi.single_apply]
 
-omit [NormedSpace ℂ E] in
 /-- **The localization sum** (NLM1 (rgnl-localization-sum)): if every term with
 `T_P G (X) ≠ 0` reaches a block set `Y' X P ∈ 𝒴`, then
 `∑_{Y ∈ 𝒴} ∑_{(X, P) : Y' X P = Y} T_P G (X) = ∑_{X ∈ 𝒳} G X 1`. -/
@@ -93,15 +97,20 @@ theorem sum_localize_eq (𝒳 : Finset (Finset B)) (P₀ : Finset B → Finset �
   rw [filter_filter]
   exact sum_congr (filter_congr fun P _ => ⟨fun h => ⟨h ▸ hY, h⟩, fun h => h.2⟩) fun _ _ => rfl
 
+end Algebraic
+
+variable [NormedAddCommGroup E] [NormedSpace ℂ E]
+
 /-- **The resummation bound** (NLM1 Lemma 5.2, (rgnl-resummation-bound)). Let the activities be
 holomorphic on the polydisc of radius `R > 1` with `‖G X s‖ ≤ B₀ e^{-κ' d X}` there. Let every
 term `(X, P)` reaching `Y` have `X ⊆ Y`, `P ⊆ par Y` and `d Y ≤ d X + N_c #P`, with
 `#par Y ≤ c_p #Y`; let `∑_{X ∈ 𝒳, X ⊆ Y} e^{-κ₀ d X} ≤ K₀ #Y`, `#Y ≤ c_X (d Y + 1)`, `κ₀ ≤ κ'` and
-`2 / R ≤ e^{-(κ' - κ₀) N_c} / (2 c_p c_X)`. Then
+`(R - 1)⁻¹ ≤ e^{-(κ' - κ₀) N_c} / (2 c_p c_X)`. Then
 `‖∑_{(X, P) : Y' X P = Y} T_P G (X)‖ ≤ 4 c_X K₀ B₀ e^{-(κ' - κ₀ - 1) d Y}`. -/
 theorem norm_localize_le (𝒳 : Finset (Finset B)) (P₀ : Finset B → Finset ι)
     (Y' : Finset B → Finset ι → Finset B) (G : Finset B → (ι → ℂ) → E) {R : ℝ} (hR : 1 < R)
-    (hGd : ∀ X ∈ 𝒳, DifferentiableOn ℂ (G X) (univ.pi fun _ => ball (0 : ℂ) R))
+    (hGd : ∀ X ∈ 𝒳, ∀ z ∈ univ.pi (fun _ => ball (0 : ℂ) R), ∀ i,
+      DifferentiableOn ℂ (fun t => G X (Function.update z i t)) (ball 0 R))
     (d : Finset B → ℝ) {B₀ κ' κ₀ K₀ c_X N_c c_p : ℝ}
     (hG : ∀ X ∈ 𝒳, ∀ z ∈ univ.pi (fun _ => ball (0 : ℂ) R),
       ‖G X z‖ ≤ B₀ * Real.exp (-κ' * d X))
@@ -112,7 +121,7 @@ theorem norm_localize_le (𝒳 : Finset (Finset B)) (P₀ : Finset B → Finset 
     (hcount : ∑ X ∈ 𝒳 with X ⊆ Y, Real.exp (-κ₀ * d X) ≤ K₀ * #Y)
     (hvol : (#Y : ℝ) ≤ c_X * (d Y + 1)) (hκ : κ₀ ≤ κ') (hcp : 0 < c_p)
     (hcX : 0 < c_X) (hB₀ : 0 ≤ B₀) (hK₀' : 0 ≤ K₀)
-    (hR' : 2 / R ≤ Real.exp (-((κ' - κ₀) * N_c)) / (2 * c_p * c_X)) :
+    (hR' : (R - 1)⁻¹ ≤ Real.exp (-((κ' - κ₀) * N_c)) / (2 * c_p * c_X)) :
     ‖∑ X ∈ 𝒳, ∑ P ∈ (Finset.univ \ P₀ X).powerset with Y' X P = Y, interpolate (P₀ X) P (G X)‖ ≤
       4 * c_X * K₀ * B₀ * Real.exp (-(κ' - κ₀ - 1) * d Y) := by
   set q : ℝ := 1 / (2 * c_p * c_X) with hq
@@ -133,13 +142,13 @@ theorem norm_localize_le (𝒳 : Finset (Finset B)) (P₀ : Finset B → Finset 
       have := hP hp
       simp only [Finset.mem_sdiff, Finset.mem_univ, true_and] at this
       simp [vertex, this]
-    have h := norm_mixedFwdDiff_le (hGd X hX) (hG X hX) P (fun _ _ => hR) hy hyP
+    have h := norm_mixedFwdDiff_le_inv_sub_one (hGd X hX) (hG X hX) P (fun _ _ => hR) hy hyP
     refine h.trans ?_
     rw [prod_const]
-    have h2R : 2 / R ≤ Real.exp (-((κ' - κ₀) * N_c)) * q := by
+    have h2R : (R - 1)⁻¹ ≤ Real.exp (-((κ' - κ₀) * N_c)) * q := by
       rw [hq, mul_one_div]; exact hR'
-    have h2R0 : 0 ≤ 2 / R := by positivity
-    calc B₀ * Real.exp (-κ' * d X) * (2 / R) ^ #P
+    have h2R0 : 0 ≤ (R - 1)⁻¹ := inv_nonneg.2 (by linarith)
+    calc B₀ * Real.exp (-κ' * d X) * (R - 1)⁻¹ ^ #P
         ≤ B₀ * Real.exp (-κ' * d X) * (Real.exp (-((κ' - κ₀) * N_c)) * q) ^ #P :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h2R0 h2R _) (by positivity)
       _ = B₀ * Real.exp (-κ' * d X - (κ' - κ₀) * N_c * #P) * q ^ #P := by

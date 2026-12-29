@@ -53,7 +53,7 @@ variable {U : Matrix n n ℝ}
 
 theorem mul_diagonal_mul_star_apply (U : Matrix n n ℝ) (d : n → ℝ) (i j : n) :
     (U * diagonal d * star U) i j = ∑ k, U i k * d k * U j k := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [mul_diagonal, star_apply, star_trivial]
 

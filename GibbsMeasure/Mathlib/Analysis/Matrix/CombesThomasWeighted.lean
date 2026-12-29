@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Data.Matrix.MulVecExtend
 public import GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomas
 
 /-!
@@ -16,9 +17,11 @@ averaging terms on blocks of different sizes) are bounded below only by a weight
 `∑_x Γ x ‖v x‖² ≤ Re ⟨v, A v⟩`, `Γ x > 0` varying with `x`. Then the conjugation cost has to be
 measured in the same weighted norm, and the inverse decays between weighted norms:
 
-* `Matrix.re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted`: for
-  Hermitian `A`, if `∑_y (cosh (a x - a y) - 1) ‖A x y‖ ≤ s Γ x` for every `x`, then conjugating
-  by `exp a` costs at most `s ∑ Γ ‖v‖²` (the second-order error).
+* `Matrix.abs_re_dotProduct_exp_conj_mulVec_sub_le_of_isHermitian_weighted`: for Hermitian `A`,
+  if `∑_y (cosh (a x - a y) - 1) ‖A x y‖ ≤ s Γ x` for every `x`, then conjugating by `exp a`
+  changes the form by at most `s ∑ Γ ‖v‖²` in absolute value (the second-order error; rs17 (25.12)
+  for `Γ = m⁻²`); the lower bound
+  `Matrix.re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted`.
 * `Matrix.norm_star_dotProduct_inv_mulVec_le_of_weighted`: if moreover `s < 1`, `a = 0` on the
   support of `f` and `a ≥ D₀` on that of `g`, then
   `‖⟨g, A⁻¹ f⟩‖ ≤ (1 - s)⁻¹ e^{-D₀} ‖g‖_{Γ⁻¹} ‖f‖_{Γ⁻¹}`, `‖h‖_{Γ⁻¹}² = ∑ ‖h x‖² / Γ x`.
@@ -77,15 +80,17 @@ end Weighted
 section Cost
 
 omit [DecidableEq κ] in
-/-- **Conjugating a Hermitian matrix costs at second order, in a weighted norm.** If `A` is
-Hermitian and `∑_y (cosh (a x - a y) - 1) ‖A x y‖ ≤ s Γ x` for every `x`, then
-`Re ⟨v, A v⟩ - s ∑ Γ ‖v‖² ≤ Re ⟨v, exp a · A · exp (-a) v⟩`. -/
-theorem re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted
+/-- **Conjugating a Hermitian matrix costs at second order, in a weighted norm, on both sides.**
+If `A` is Hermitian and `∑_y (cosh (a x - a y) - 1) ‖A x y‖ ≤ s Γ x` for every `x`, then
+`|Re ⟨v, exp a · A · exp (-a) v⟩ - Re ⟨v, A v⟩| ≤ s ∑ Γ ‖v‖²`: the Hermitian part of the
+conjugate is `cosh (a x - a y) A x y`. With `Γ = m⁻²`, `m` the scale, this is the form of rs17
+(25.12). -/
+theorem abs_re_dotProduct_exp_conj_mulVec_sub_le_of_isHermitian_weighted
     {A : Matrix ι ι 𝕜} (hH : A.IsHermitian) {Γ : ι → ℝ} {s : ℝ} {a : ι → ℝ}
     (hs : ∀ x, ∑ y, (Real.cosh (a x - a y) - 1) * ‖A x y‖ ≤ s * Γ x) (v : ι → 𝕜) :
-    re (star v ⬝ᵥ (A *ᵥ v)) - s * ∑ x, Γ x * ‖v x‖ ^ 2 ≤
-      re (star v ⬝ᵥ ((diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A *
-        diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))) *ᵥ v)) := by
+    |re (star v ⬝ᵥ ((diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A *
+        diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))) *ᵥ v)) - re (star v ⬝ᵥ (A *ᵥ v))| ≤
+      s * ∑ x, Γ x * ‖v x‖ ^ 2 := by
   set M := diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A * diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))
   set D : Matrix ι ι 𝕜 := of fun x y ↦ ((Real.cosh (a x - a y) - 1 : ℝ) : 𝕜) * A x y
   have hMH : M + Mᴴ = (2 : 𝕜) • (A + D) := by
@@ -96,8 +101,8 @@ theorem re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian
         ← sub_eq_add_neg]
       ring
     have hk := congrArg (fun r : ℝ ↦ (r : 𝕜) * A x y) key
-    simp only [M, D, add_apply, conjTranspose_apply, mul_diagonal, diagonal_mul, smul_apply,
-      of_apply, smul_eq_mul, star_mul', RCLike.star_def, conj_ofReal]
+    simp only [M, D, Matrix.add_apply, conjTranspose_apply, mul_diagonal, diagonal_mul,
+      Matrix.smul_apply, of_apply, smul_eq_mul, star_mul', RCLike.star_def, conj_ofReal]
     rw [← RCLike.star_def, hH.apply x y]
     push_cast at hk ⊢
     linear_combination hk
@@ -153,8 +158,22 @@ theorem re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian
       _ ≤ (s * ∑ x, Γ x * ‖v x‖ ^ 2 + s * ∑ x, Γ x * ‖v x‖ ^ 2) / 2 := by
           gcongr
       _ = s * ∑ x, Γ x * ‖v x‖ ^ 2 := by ring
-  have h2 := neg_le_of_abs_le ((abs_re_le_norm (star v ⬝ᵥ (D *ᵥ v))).trans hbound)
-  rw [hre]
+  rw [hre, add_sub_cancel_left]
+  exact (abs_re_le_norm _).trans hbound
+
+omit [DecidableEq κ] in
+/-- **Conjugating a Hermitian matrix costs at second order, in a weighted norm.** If `A` is
+Hermitian and `∑_y (cosh (a x - a y) - 1) ‖A x y‖ ≤ s Γ x` for every `x`, then
+`Re ⟨v, A v⟩ - s ∑ Γ ‖v‖² ≤ Re ⟨v, exp a · A · exp (-a) v⟩`
+(`Matrix.abs_re_dotProduct_exp_conj_mulVec_sub_le_of_isHermitian_weighted`). -/
+theorem re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted
+    {A : Matrix ι ι 𝕜} (hH : A.IsHermitian) {Γ : ι → ℝ} {s : ℝ} {a : ι → ℝ}
+    (hs : ∀ x, ∑ y, (Real.cosh (a x - a y) - 1) * ‖A x y‖ ≤ s * Γ x) (v : ι → 𝕜) :
+    re (star v ⬝ᵥ (A *ᵥ v)) - s * ∑ x, Γ x * ‖v x‖ ^ 2 ≤
+      re (star v ⬝ᵥ ((diagonal (fun x ↦ (Real.exp (a x) : 𝕜)) * A *
+        diagonal (fun x ↦ (Real.exp (-a x) : 𝕜))) *ᵥ v)) := by
+  have h := neg_le_of_abs_le (abs_re_dotProduct_exp_conj_mulVec_sub_le_of_isHermitian_weighted
+    hH hs v)
   linarith
 
 end Cost
@@ -870,23 +889,6 @@ theorem sum_extend_zero [Fintype ι] {M : Type*} [AddCommMonoid M] (he : Functio
   · exact sum_congr rfl fun i _ ↦ by simp [he.extend_apply]
   · rw [Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ hx (hi ▸ mem_map_of_mem _ (mem_univ i)),
       Pi.zero_apply, h0]
-
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- A submatrix with injective column map acts as the matrix on the extension by zero. -/
-theorem submatrix_mulVec_eq_mulVec_extend {α : Type*} (he : Function.Injective e) (r : α → ι)
-    (B : Matrix ι ι 𝕜) (v : ι' → 𝕜) :
-    B.submatrix r e *ᵥ v = fun i ↦ (B *ᵥ Function.extend e v 0) (r i) := by
-  funext i
-  simp only [mulVec, dotProduct, submatrix_apply]
-  exact (sum_extend_zero he v (fun x w ↦ B (r i) x * w) fun _ ↦ mul_zero _).symm
-
-omit [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
-/-- A submatrix with injective column map, rows in `κ`. -/
-theorem submatrix_id_mulVec_eq_mulVec_extend (he : Function.Injective e) (B : Matrix κ ι 𝕜)
-    (v : ι' → 𝕜) : B.submatrix id e *ᵥ v = B *ᵥ Function.extend e v 0 := by
-  funext b
-  simp only [mulVec, dotProduct, submatrix_apply, id]
-  exact (sum_extend_zero he v (fun x w ↦ B b x * w) fun _ ↦ mul_zero _).symm
 
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- The quadratic form of a principal submatrix is that of the matrix on the extension by

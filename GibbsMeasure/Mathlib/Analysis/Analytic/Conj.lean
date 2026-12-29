@@ -46,7 +46,7 @@ noncomputable def conjStar (L : ContinuousMultilinearMap ℂ (fun _ : Fin n ↦ 
       funext j
       exact Function.apply_update (fun _ ↦ star) v i w j
     simp only [h, star_smul, L.map_update_smul, smul_eq_mul, map_mul, Complex.star_def,
-      Complex.conj_conj]
+      Complex.conj_conj, RingHom.id_apply]
   cont := Complex.continuous_conj.comp
     (L.cont.comp (continuous_pi fun i ↦ continuous_star.comp (continuous_apply i)))
 

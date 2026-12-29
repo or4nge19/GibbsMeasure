@@ -172,7 +172,7 @@ theorem measurable_slicePath_integrand [Fintype T] [Fintype Y] (hr : 0 < r)
   have h2 : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
       realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)) :=
     (measurable_realShift (e := e') (r := r) (k := 1)).comp
-      ((coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable.comp
+      ((coboundaryₗ ℝ (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable.comp
         (Measurable.of_eval fun v ↦ (measurable_pi_apply (t, v)).comp measurable_snd))
   have := (measurable_fibreDensity (hh t)).comp (hsub.comp (h1.prodMk h2))
   exact this
@@ -230,7 +230,7 @@ theorem lintegral_eq_lintegral_slicePath [Fintype T] [Fintype Y] (hr : 0 < r)
     refine tsum_congr fun m ↦ ?_
     simp only [AddSubgroupClass.coe_sub, sub_zero, Pi.sub_apply]
   have hcob : Measurable (coboundary (R := ℝ) e' 0) :=
-    (coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
+    (coboundaryₗ ℝ (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
   have hHm : ∀ q, Measurable fun p : (T → CubicalCell Y (Fin n) 1 → ℝ) ×
       (T × CubicalCell Y (Fin n) 0 → ℝ) ↦ H q p.1 p.2 := fun q ↦ by
     simp only [hHdef]
@@ -419,7 +419,7 @@ theorem measurable_slicePath_step [Finite Y] (hr : 0 < r) (t : T) :
   have h2 : Measurable fun p : (T → Configuration e' r 1) × (T × CubicalCell Y (Fin n) 0 → ℝ) ↦
       realShift e' r 1 (coboundary e' 0 fun v ↦ p.2 (t, v)) :=
     (measurable_realShift (e := e') (r := r) (k := 1)).comp
-      ((coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable.comp
+      ((coboundaryₗ ℝ (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable.comp
         (Measurable.of_eval fun v ↦ (measurable_pi_apply (t, v)).comp measurable_snd))
   exact hsub.comp (h1.prodMk h2)
 

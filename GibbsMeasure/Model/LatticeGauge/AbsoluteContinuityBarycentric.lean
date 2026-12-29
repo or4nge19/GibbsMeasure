@@ -83,6 +83,23 @@ theorem eventually_norm_sub_unitaryExpBarycenter_lt {κ : Type*} [Fintype κ] [N
       rw [sub_mul, one_mul], CStarRing.norm_mul_coe_unitary]
   exact hexp _ (hX j)
 
+/-- **The averaged contour variables are close to the transports along the contours, uniformly in
+the lattice**: for every `η > 0`, for all small `r` and `ε` (those of the barycenter on the contour
+families, the same on every lattice `X`), on fields whose contours carry transports within `ε` of
+each other. -/
+theorem eventually_norm_pathHolonomy_sub_contourBarycenter_lt_uniform {η : ℝ} (hη : 0 < η)
+    (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (X : Type*) [AddCommGroup X]
+      (e : ι → X) (U : LatticeLink X ι → unitary A) (y : X), U ∈ smallContourSet ε e y n →
+        ∀ Γ ∈ contourFamily n,
+          ‖((pathHolonomy e U y Γ : unitary A) : A) - contourBarycenter r ε e U y n‖ < η := by
+  refine eventually_eventually_all_finset s fun n _ ↦ ?_
+  filter_upwards [eventually_norm_sub_unitaryExpBarycenter_lt (A := A) (κ := contourFamily n) hη]
+    with r hr
+  filter_upwards [hr] with ε h X _ e U y hU Γ hΓ
+  exact h (fun Γ : contourFamily n ↦ pathHolonomy e U y Γ) _
+    (fun j k ↦ hU j j.2 k k.2) ⟨Γ, hΓ⟩
+
 /-- **The averaged contour variables are close to the transports along the contours** on fields
 whose contours carry transports within `ε` of each other: for every `η > 0`, for all small `r`
 and `ε`. -/
@@ -90,13 +107,9 @@ theorem eventually_norm_pathHolonomy_sub_contourBarycenter_lt {X : Type*} [AddCo
     (e : ι → X) {η : ℝ} (hη : 0 < η) (s : Finset (ι → ℤ)) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (U : LatticeLink X ι → unitary A)
       (y : X), U ∈ smallContourSet ε e y n → ∀ Γ ∈ contourFamily n,
-        ‖((pathHolonomy e U y Γ : unitary A) : A) - contourBarycenter r ε e U y n‖ < η := by
-  refine eventually_eventually_all_finset s fun n _ ↦ ?_
-  filter_upwards [eventually_norm_sub_unitaryExpBarycenter_lt (A := A) (κ := contourFamily n) hη]
-    with r hr
-  filter_upwards [hr] with ε h U y hU Γ hΓ
-  exact h (fun Γ : contourFamily n ↦ pathHolonomy e U y Γ) _
-    (fun j k ↦ hU j j.2 k k.2) ⟨Γ, hΓ⟩
+        ‖((pathHolonomy e U y Γ : unitary A) : A) - contourBarycenter r ε e U y n‖ < η :=
+  (eventually_norm_pathHolonomy_sub_contourBarycenter_lt_uniform (A := A) hη s).mono fun _ h ↦
+    h.mono fun _ h n hn ↦ h n hn X e
 
 /-! ### The generator of (0.12) as a sum over the sites of the block -/
 

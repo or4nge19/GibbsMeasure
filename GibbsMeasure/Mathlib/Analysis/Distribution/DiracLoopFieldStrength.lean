@@ -178,7 +178,7 @@ theorem quarticForm_const_smul {d : ℕ} {γ : Fin d → F →L[ℂ] F} (c : ℂ
     (M : Matrix (Fin d) (Fin d) ℂ) :
     quarticForm γ (fun _ ↦ c • M) = c ^ 4 * quarticForm γ (fun _ ↦ M) := by
   rw [MultilinearMap.map_smul_univ (quarticForm γ) (fun _ ↦ c) (fun _ ↦ M),
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, RingHom.id_apply]
 
 omit [CompleteSpace F] in
 theorem quarticForm_neg_const {d : ℕ} {γ : Fin d → F →L[ℂ] F} (M : Matrix (Fin d) (Fin d) ℂ) :

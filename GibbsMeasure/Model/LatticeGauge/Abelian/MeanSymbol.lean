@@ -10,17 +10,19 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbolHolder
 /-!
 # The Fourier symbols of the block-mean minimiser
 
-The block mean of side `n` (odd) from a fine torus to the coarse torus is diagonal in the alias
-classes `q_m = p + 2π m`, `m ∈ blockOffsets n`, of a coarse momentum `p`, with symbol
-`U(q_m) = boxMeanSymbol n q_m`; the fine Laplacian has symbol `D(q_m) = fineLapSymbol n q_m`. The
-minimiser `H ψ = a B⁻¹ (ψ ∘ ⌊·/n⌋)` of the block-mean form `B = (n∂)ᵀ(n∂) + a n^d Q′ᵀQ′`
-(`LatticeGauge.Abelian.blockMeanForm`) maps the coarse plane wave `e_p` to `∑_m h(p, m) ẽ_m`, with
+The block mean of side `n` (every `n ≥ 1`) from a fine torus to the coarse torus is diagonal in
+the alias classes `q_m = p + 2π m`, `m ∈ blockOffsets n`, of a coarse momentum `p`: `Q′` has symbol
+`U(q_m) = boxMeanSymbol n q_m` and its transpose `Q′ᵀ` the reflected symbol `U(-q_m)`
+(`= conj U(q_m)` on the real axis, `= U(q_m)` for odd `n`); the fine Laplacian has symbol
+`D(q_m) = fineLapSymbol n q_m`. The minimiser `H ψ = a B⁻¹ (ψ ∘ ⌊·/n⌋)` of the block-mean form
+`B = (n∂)ᵀ(n∂) + a n^d Q′ᵀQ′` (`LatticeGauge.Abelian.blockMeanForm`) maps the coarse plane wave
+`e_p` to `∑_m h(p, m) ẽ_m`, with
 
-  `h(p, m) = a U(q_m) / (D(q_m) (1 + a ∑_{m'} U(q_{m'})² / D(q_{m'})))`.
+  `h(p, m) = a U(-q_m) / (D(q_m) (1 + a ∑_{m'} U(q_{m'}) U(-q_{m'}) / D(q_{m'})))`.
 
 Multiplying by `D_0 = D(p)` removes the apparent pole at `p = 0`: with
-`Z = ∑_{m ≠ 0} U(q_m)² / D(q_m)` (`aliasZ`) and `𝒩_a = D_0 + a U_0² + a D_0 Z` (`meanAliasN`),
-`h(p, 0) = a U_0 / 𝒩_a` and `h(p, m) = a U(q_m) D_0 / (D(q_m) 𝒩_a)` for `m ≠ 0`
+`Z = ∑_{m ≠ 0} U(q_m) U(-q_m) / D(q_m)` (`aliasZ`) and `𝒩_a = D_0 + a U(p) U(-p) + a D_0 Z`
+(`meanAliasN`), `h(p, 0) = a U(-p) / 𝒩_a` and `h(p, m) = a U(-q_m) D_0 / (D(q_m) 𝒩_a)` for `m ≠ 0`
 (`meanMinimizerSymbol`). The kernel symbols are `K(p; r) = ∑_m e^{i q_m · r} h(p, m)`
 (`meanKernelSymbol`), its derivative `K^α` with the factor `d(q_{m,α})`
 (`meanDiffKernelSymbol`), and the Hölder symbol `K^{α,s}` with `e^{i q_m · s} - 1`
@@ -29,16 +31,17 @@ Multiplying by `D_0 = D(p)` removes the apparent pole at `p = 0`: with
 ## Main statements
 
 * `meanAliasN_div_fineLapSymbol`, `meanMinimizerSymbol_eq`: the all-alias forms
-  `𝒩_a / D_0 = 1 + a ∑_m U² / D` and `h(p, m) = a U(q_m) / (D(q_m) 𝒩_a / D_0)` where `D_0 ≠ 0`.
+  `𝒩_a / D_0 = 1 + a ∑_m U(q_m) U(-q_m) / D(q_m)` and `h(p, m) = a U(-q_m) / (D(q_m) 𝒩_a / D_0)`
+  where `D_0 ≠ 0`.
 * `meanKernelSymbol_zero`: `K(0; r) = 1` (constants are their own minimisers).
-* `le_meanAliasN`: `𝒩_a ≥ a (2/π)^{2d}` on the real cube.
+* `le_meanAliasN`: `𝒩_a ≥ a (2/π)^{2d}` on the real cube, every `n ≠ 0` (`U(q) U(-q) = |U(q)|²`).
 * `exists_meanStrip_bounds`: on a strip `|Re p| ≤ π + δ`, `|Im p| ≤ κ` of fixed width the alias
-  bounds hold and `c ≤ |𝒩_a|`, uniformly in odd `n` and in `a ∈ [a₁, a₂]`, `a₁ > 0`
+  bounds hold and `c ≤ |𝒩_a|`, uniformly in `n ≠ 0` and in `a ∈ [a₁, a₂]`, `a₁ > 0`
   (Schwarz's lemma on polydiscs, `half_le_norm_of_le_norm_ofReal`).
 * `exists_meanKernelSymbol_strip`, `exists_meanDiffKernelSymbol_strip`,
   `exists_meanHolderKernelSymbol_strip`: on that strip the three kernel symbols are holomorphic,
   bounded (the Hölder symbol by `M |s|_1^θ`, `0 ≤ θ < 1`) and `2π`-periodic across the seam
-  `|Re p_σ + π| ≤ δ` when `n r, n s ∈ ℤ^ι`, uniformly in odd `n` and `a ∈ [a₁, a₂]`.
+  `|Re p_σ + π| ≤ δ` when `n r, n s ∈ ℤ^ι`, uniformly in `n ≠ 0` and `a ∈ [a₁, a₂]`.
 
 The nonzero aliases of `h` are `O((∏_σ ⟨m_σ⟩⁻¹) / |m|²)`, those of `d(q_{m,α}) h` are
 `O(⟨m_α⟩ (∏_σ ⟨m_σ⟩⁻¹) / |m|²)`, both summable over the alias box uniformly in `n`. No second
@@ -61,20 +64,21 @@ section Defs
 
 variable (n : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `Z(p) = ∑_{m ≠ 0} U(q_m)² / D(q_m)`. -/
+/-- `Z(p) = ∑_{m ≠ 0} U(q_m) U(-q_m) / D(q_m)`. -/
 noncomputable def aliasZ (p : ι → ℂ) : ℂ :=
-  ∑ m ∈ nonzeroAliases (ι := ι) n,
-    boxMeanSymbol n (aliasPoint p m) ^ 2 / fineLapSymbol n (aliasPoint p m)
+  ∑ m ∈ nonzeroAliases (ι := ι) n, boxMeanSymbol n (aliasPoint p m) *
+    boxMeanSymbol n (-aliasPoint p m) / fineLapSymbol n (aliasPoint p m)
 
-/-- `𝒩_a(p) = D_0 + a U_0² + a D_0 Z`. -/
+/-- `𝒩_a(p) = D_0 + a U(p) U(-p) + a D_0 Z`. -/
 noncomputable def meanAliasN (a : ℝ) (p : ι → ℂ) : ℂ :=
-  fineLapSymbol n p + a * boxMeanSymbol n p ^ 2 + a * fineLapSymbol n p * aliasZ n p
+  fineLapSymbol n p + a * (boxMeanSymbol n p * boxMeanSymbol n (-p)) +
+    a * fineLapSymbol n p * aliasZ n p
 
-/-- **The block-mean minimiser symbol** `h(p, m)`: `a U_0 / 𝒩_a` at the zero alias and
-`a U(q_m) D_0 / (D(q_m) 𝒩_a)` at the others. -/
+/-- **The block-mean minimiser symbol** `h(p, m)`: `a U(-p) / 𝒩_a` at the zero alias and
+`a U(-q_m) D_0 / (D(q_m) 𝒩_a)` at the others. -/
 noncomputable def meanMinimizerSymbol (a : ℝ) (p : ι → ℂ) (m : ι → ℤ) : ℂ :=
-  if m = 0 then a * boxMeanSymbol n p / meanAliasN n a p
-  else a * boxMeanSymbol n (aliasPoint p m) * fineLapSymbol n p /
+  if m = 0 then a * boxMeanSymbol n (-p) / meanAliasN n a p
+  else a * boxMeanSymbol n (-aliasPoint p m) * fineLapSymbol n p /
     (fineLapSymbol n (aliasPoint p m) * meanAliasN n a p)
 
 /-- **The kernel symbol** `K(p; r) = ∑_m e^{i q_m · r} h(p, m)`. -/
@@ -102,20 +106,21 @@ section Algebra
 
 variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] {a : ℝ} {p : ι → ℂ}
 
-/-- **The all-alias form of `𝒩_a`**: `𝒩_a / D_0 = 1 + a ∑_m U(q_m)² / D(q_m)`. -/
+/-- **The all-alias form of `𝒩_a`**: `𝒩_a / D_0 = 1 + a ∑_m U(q_m) U(-q_m) / D(q_m)`. -/
 theorem meanAliasN_div_fineLapSymbol (hn : n ≠ 0) (hD : fineLapSymbol n p ≠ 0) :
     meanAliasN n a p / fineLapSymbol n p = 1 + a * ∑ m ∈ blockOffsets (ι := ι) n,
-      boxMeanSymbol n (aliasPoint p m) ^ 2 / fineLapSymbol n (aliasPoint p m) := by
+      boxMeanSymbol n (aliasPoint p m) * boxMeanSymbol n (-aliasPoint p m) /
+        fineLapSymbol n (aliasPoint p m) := by
   rw [← add_sum_erase _ _ (zero_mem_blockOffsets hn), aliasPoint_zero]
-  change _ = 1 + a * (boxMeanSymbol n p ^ 2 / fineLapSymbol n p + aliasZ n p)
+  change _ = 1 + a * (boxMeanSymbol n p * boxMeanSymbol n (-p) / fineLapSymbol n p + aliasZ n p)
   rw [meanAliasN]
   field_simp
   ring
 
-/-- **The all-alias form of `h`**: where `D_0 ≠ 0`, `h(p, m) = a U(q_m) / (D(q_m) 𝒩_a / D_0)` at
+/-- **The all-alias form of `h`**: where `D_0 ≠ 0`, `h(p, m) = a U(-q_m) / (D(q_m) 𝒩_a / D_0)` at
 every alias, including `m = 0`. -/
 theorem meanMinimizerSymbol_eq (hD : fineLapSymbol n p ≠ 0) (m : ι → ℤ) :
-    meanMinimizerSymbol n a p m = a * boxMeanSymbol n (aliasPoint p m) /
+    meanMinimizerSymbol n a p m = a * boxMeanSymbol n (-aliasPoint p m) /
       (fineLapSymbol n (aliasPoint p m) * (meanAliasN n a p / fineLapSymbol n p)) := by
   unfold meanMinimizerSymbol
   split_ifs with hm
@@ -125,23 +130,23 @@ theorem meanMinimizerSymbol_eq (hD : fineLapSymbol n p ≠ 0) (m : ι → ℤ) :
 
 /-- **The alias equation of `h`** (the Euler equation of the minimiser in the alias class): where
 `D(q_m) ≠ 0` at every alias and `𝒩_a ≠ 0`,
-`D(q_m) h(p, m) + a (∑_{m'} U(q_{m'}) h(p, m') - 1) U(q_m) = 0`. -/
+`D(q_m) h(p, m) + a (∑_{m'} U(q_{m'}) h(p, m') - 1) U(-q_m) = 0`. -/
 theorem fineLapSymbol_mul_meanMinimizerSymbol_add (hn : n ≠ 0)
     (hD : ∀ m ∈ blockOffsets (ι := ι) n, fineLapSymbol n (aliasPoint p m) ≠ 0)
     (hN : meanAliasN n a p ≠ 0) {m : ι → ℤ} (hm : m ∈ blockOffsets (ι := ι) n) :
     fineLapSymbol n (aliasPoint p m) * meanMinimizerSymbol n a p m +
       a * (∑ m' ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint p m') *
-        meanMinimizerSymbol n a p m' - 1) * boxMeanSymbol n (aliasPoint p m) = 0 := by
+        meanMinimizerSymbol n a p m' - 1) * boxMeanSymbol n (-aliasPoint p m) = 0 := by
   have hD0 : fineLapSymbol n p ≠ 0 := by
     simpa [aliasPoint_zero] using hD 0 (zero_mem_blockOffsets hn)
-  set W : ℂ := ∑ m' ∈ blockOffsets (ι := ι) n,
-    boxMeanSymbol n (aliasPoint p m') ^ 2 / fineLapSymbol n (aliasPoint p m') with hW
+  set W : ℂ := ∑ m' ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint p m') *
+    boxMeanSymbol n (-aliasPoint p m') / fineLapSymbol n (aliasPoint p m') with hW
   have hE : meanAliasN n a p / fineLapSymbol n p = 1 + a * W :=
     meanAliasN_div_fineLapSymbol hn hD0
   have hE0 : 1 + a * W ≠ 0 := by rw [← hE]; exact div_ne_zero hN hD0
   simp only [meanMinimizerSymbol_eq hD0, hE]
   have hsum : ∑ m' ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint p m') *
-      (a * boxMeanSymbol n (aliasPoint p m') /
+      (a * boxMeanSymbol n (-aliasPoint p m') /
         (fineLapSymbol n (aliasPoint p m') * (1 + a * W))) = a * W / (1 + a * W) := by
     rw [hW, mul_sum, sum_div]
     refine sum_congr rfl fun m' hm' ↦ ?_
@@ -187,24 +192,27 @@ section RealPositivity
 
 variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem aliasZ_nonneg (hn : Odd n) {p : ι → ℝ} (hp : ∀ σ, |p σ| ≤ π) :
+/-- `Z ≥ 0` on the real cube, for every `n` (`U(q) U(-q) = |U(q)|²` on the real axis). -/
+theorem aliasZ_nonneg {p : ι → ℝ} (hp : ∀ σ, |p σ| ≤ π) :
     0 ≤ aliasZ n (fun σ ↦ (p σ : ℂ)) := by
-  refine sum_nonneg fun m hm ↦ div_nonneg ?_ (fineLapSymbol_aliasPoint_pos hn hp hm).le
-  rw [aliasPoint_ofReal]
-  exact Complex.sq_nonneg_of_im_eq_zero (boxMeanSymbol_ofReal_im hn _)
+  refine sum_nonneg fun m hm ↦ div_nonneg ?_ (fineLapSymbol_aliasPoint_pos hp hm).le
+  rw [aliasPoint_ofReal, boxMeanSymbol_mul_neg_ofReal]
+  exact Complex.zero_le_real.2 (by positivity)
 
-/-- **`𝒩_a ≥ a (2/π)^{2d}`** on the real cube, for `a ≥ 0`. -/
-theorem le_meanAliasN (hn : Odd n) {a : ℝ} (ha : 0 ≤ a) {p : ι → ℝ} (hp : ∀ σ, |p σ| ≤ π) :
+/-- **`𝒩_a ≥ a (2/π)^{2d}`** on the real cube, for `a ≥ 0` and every `n ≠ 0`. -/
+theorem le_meanAliasN (hn : n ≠ 0) {a : ℝ} (ha : 0 ≤ a) {p : ι → ℝ} (hp : ∀ σ, |p σ| ≤ π) :
     ((a * (2 / π) ^ (2 * Fintype.card ι) : ℝ) : ℂ) ≤ meanAliasN n a (fun σ ↦ (p σ : ℂ)) := by
-  have h0 : (0 : ℂ) ≤ ((2 / π : ℝ) : ℂ) := Complex.zero_le_real.2 (by positivity)
-  have hU := pow_le_pow_left₀ (pow_nonneg h0 _) (le_boxMeanSymbol hn hp) 2
+  have hU2 : (2 / π) ^ (2 * Fintype.card ι) ≤ ‖boxMeanSymbol n (fun σ ↦ (p σ : ℂ))‖ ^ 2 := by
+    rw [pow_mul']
+    exact pow_le_pow_left₀ (by positivity) (le_norm_boxMeanSymbol hn hp) 2
   have ha' : (0 : ℂ) ≤ (a : ℂ) := Complex.zero_le_real.2 ha
   have hD := fineLapSymbol_ofReal_nonneg (n := n) p
-  have hDZ := mul_nonneg (mul_nonneg ha' hD) (aliasZ_nonneg hn hp)
-  rw [meanAliasN]
-  calc ((a * (2 / π) ^ (2 * Fintype.card ι) : ℝ) : ℂ) =
-      (a : ℂ) * (((2 / π : ℝ) : ℂ) ^ Fintype.card ι) ^ 2 := by push_cast; ring
-    _ ≤ (a : ℂ) * boxMeanSymbol n (fun σ ↦ (p σ : ℂ)) ^ 2 := mul_le_mul_of_nonneg_left hU ha'
+  have hDZ := mul_nonneg (mul_nonneg ha' hD) (aliasZ_nonneg (n := n) hp)
+  rw [meanAliasN, boxMeanSymbol_mul_neg_ofReal]
+  calc ((a * (2 / π) ^ (2 * Fintype.card ι) : ℝ) : ℂ)
+      ≤ (a : ℂ) * ((‖boxMeanSymbol n (fun σ ↦ (p σ : ℂ))‖ ^ 2 : ℝ) : ℂ) := by
+        rw [← Complex.ofReal_mul]
+        exact Complex.real_le_real.2 (mul_le_mul_of_nonneg_left hU2 ha)
     _ ≤ _ := le_add_of_le_of_nonneg (le_add_of_nonneg_left hD) hDZ
 
 end RealPositivity
@@ -219,6 +227,8 @@ variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ι → ℂ}
 theorem norm_aliasZ_le {Cu cD : ℝ} (hCu : 0 ≤ Cu) (hcD : 0 < cD)
     (hu : ∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
       ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hu' : ∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+      ‖lineMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
     (hD : ∀ m ∈ nonzeroAliases (ι := ι) n,
       cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) :
     ‖aliasZ n p‖ ≤ Cu ^ (2 * Fintype.card ι) / cD *
@@ -228,19 +238,22 @@ theorem norm_aliasZ_le {Cu cD : ℝ} (hCu : 0 ≤ Cu) (hcD : 0 < cD)
     have : 0 < 2 / ((Fintype.card ι : ℝ) + 1) := by positivity
     linarith
   refine (norm_sum_le _ _).trans ?_
-  calc ∑ m ∈ nonzeroAliases (ι := ι) n, ‖boxMeanSymbol n (aliasPoint p m) ^ 2 /
-          fineLapSymbol n (aliasPoint p m)‖
+  calc ∑ m ∈ nonzeroAliases (ι := ι) n, ‖boxMeanSymbol n (aliasPoint p m) *
+          boxMeanSymbol n (-aliasPoint p m) / fineLapSymbol n (aliasPoint p m)‖
       ≤ ∑ m ∈ nonzeroAliases (ι := ι) n, Cu ^ (2 * Fintype.card ι) / cD *
           ∏ σ, max 1 |(m σ : ℝ)| ^ (-(1 + 2 / (Fintype.card ι + 1 : ℝ))) := by
         refine sum_le_sum fun m hm ↦ ?_
         obtain ⟨hm0, hmb⟩ := mem_erase.1 hm
         have hU := norm_boxMeanSymbol_le (hu m hmb)
+        have hU' := norm_boxMeanSymbol_le (q := -aliasPoint p m) (fun σ ↦ hu' m hmb σ)
         have hDm : cD ≤ ‖fineLapSymbol n (aliasPoint p m)‖ :=
           (le_mul_of_one_le_right hcD.le (one_le_sum_sq hm0)).trans
             ((hD m hm).trans (Complex.re_le_norm _))
-        rw [norm_div, norm_pow]
-        calc ‖boxMeanSymbol n (aliasPoint p m)‖ ^ 2 / ‖fineLapSymbol n (aliasPoint p m)‖
-            ≤ (Cu ^ Fintype.card ι * ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 / cD := by gcongr
+        rw [norm_div, norm_mul]
+        calc ‖boxMeanSymbol n (aliasPoint p m)‖ * ‖boxMeanSymbol n (-aliasPoint p m)‖ /
+              ‖fineLapSymbol n (aliasPoint p m)‖
+            ≤ (Cu ^ Fintype.card ι * ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) *
+                (Cu ^ Fintype.card ι * ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) / cD := by gcongr
           _ = Cu ^ (2 * Fintype.card ι) / cD * (∏ σ, (max 1 |(m σ : ℝ)|)⁻¹) ^ 2 := by ring
           _ ≤ _ := by gcongr; exact prod_inv_sq_le m
     _ = Cu ^ (2 * Fintype.card ι) / cD * ∑ m ∈ nonzeroAliases (ι := ι) n,
@@ -249,30 +262,32 @@ theorem norm_aliasZ_le {Cu cD : ℝ} (hCu : 0 ≤ Cu) (hcD : 0 < cD)
 
 /-- `|𝒩_a| ≤ B_D + a B_U² + a B_D B_Z`. -/
 theorem norm_meanAliasN_le {a BU BD BZ : ℝ} (ha : 0 ≤ a) (hU : ‖boxMeanSymbol n p‖ ≤ BU)
-    (hD : ‖fineLapSymbol n p‖ ≤ BD) (hZ : ‖aliasZ n p‖ ≤ BZ) :
+    (hU' : ‖boxMeanSymbol n (-p)‖ ≤ BU) (hD : ‖fineLapSymbol n p‖ ≤ BD)
+    (hZ : ‖aliasZ n p‖ ≤ BZ) :
     ‖meanAliasN n a p‖ ≤ BD + a * BU ^ 2 + a * BD * BZ := by
   have hBD : 0 ≤ BD := (norm_nonneg _).trans hD
   rw [meanAliasN]
   refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add hD ?_)) ?_)
-  · rw [norm_mul, norm_pow, Complex.norm_of_nonneg ha]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hU 2) ha
+  · rw [norm_mul, norm_mul, Complex.norm_of_nonneg ha, sq]
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul hU hU' (norm_nonneg _) ((norm_nonneg _).trans hU)) ha
   · rw [norm_mul, norm_mul, Complex.norm_of_nonneg ha]
     exact mul_le_mul (mul_le_mul_of_nonneg_left hD ha) hZ (norm_nonneg _) (by positivity)
 
-/-- `|h(p, 0)| ≤ a₂ B_U / c` from `c ≤ |𝒩_a|`. -/
+/-- `|h(p, 0)| ≤ a₂ B_U / c` from `|U(-p)| ≤ B_U` and `c ≤ |𝒩_a|`. -/
 theorem norm_meanMinimizerSymbol_zero_le {a a₂ BU c : ℝ} (ha : 0 ≤ a) (ha₂ : a ≤ a₂)
-    (hc : 0 < c) (hU : ‖boxMeanSymbol n p‖ ≤ BU) (hN : c ≤ ‖meanAliasN n a p‖) :
+    (hc : 0 < c) (hU : ‖boxMeanSymbol n (-p)‖ ≤ BU) (hN : c ≤ ‖meanAliasN n a p‖) :
     ‖meanMinimizerSymbol n a p 0‖ ≤ a₂ * BU / c := by
   have hBU : 0 ≤ BU := (norm_nonneg _).trans hU
   simp only [meanMinimizerSymbol, ↓reduceIte]
   rw [norm_div, norm_mul, Complex.norm_of_nonneg ha]
   exact div_le_div₀ (by nlinarith) (mul_le_mul ha₂ hU (norm_nonneg _) (ha.trans ha₂)) hc hN
 
-/-- **The alias bound for the minimiser symbol** (`m ≠ 0`):
+/-- **The alias bound for the minimiser symbol** (`m ≠ 0`), from `|u(-q_{m,σ})| ≤ C_u / ⟨m_σ⟩`:
 `|h(p, m)| ≤ a₂ C_u^d B / (c_D c) · (∏_σ ⟨m_σ⟩⁻¹) / |m|²`. -/
 theorem norm_meanMinimizerSymbol_le {m : ι → ℤ} (hm : m ≠ 0) {a a₂ Cu cD B c : ℝ}
     (ha : 0 ≤ a) (ha₂ : a ≤ a₂) (hcD : 0 < cD) (hc : 0 < c)
-    (hu : ∀ σ, ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hu : ∀ σ, ‖lineMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
     (hDm : cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re)
     (hD : ‖fineLapSymbol n p‖ ≤ B) (hN : c ≤ ‖meanAliasN n a p‖) :
     ‖meanMinimizerSymbol n a p m‖ ≤ a₂ * Cu ^ Fintype.card ι * B / (cD * c) *
@@ -280,13 +295,13 @@ theorem norm_meanMinimizerSymbol_le {m : ι → ℤ} (hm : m ≠ 0) {a a₂ Cu c
   set S : ℝ := ∑ σ, (m σ : ℝ) ^ 2 with hS_def
   set P : ℝ := ∏ σ, (max 1 |(m σ : ℝ)|)⁻¹ with hP_def
   have hS1 : 1 ≤ S := one_le_sum_sq hm
-  have hU := norm_boxMeanSymbol_le hu
+  have hU := norm_boxMeanSymbol_le (q := -aliasPoint p m) (fun σ ↦ hu σ)
   have hDn : cD * S ≤ ‖fineLapSymbol n (aliasPoint p m)‖ := hDm.trans (Complex.re_le_norm _)
   have hB : 0 ≤ B := (norm_nonneg _).trans hD
   simp only [meanMinimizerSymbol, hm, ↓reduceIte]
   rw [norm_div, norm_mul, norm_mul, norm_mul, Complex.norm_of_nonneg ha]
   have hUP : 0 ≤ Cu ^ Fintype.card ι * P := (norm_nonneg _).trans hU
-  calc a * ‖boxMeanSymbol n (aliasPoint p m)‖ * ‖fineLapSymbol n p‖ /
+  calc a * ‖boxMeanSymbol n (-aliasPoint p m)‖ * ‖fineLapSymbol n p‖ /
         (‖fineLapSymbol n (aliasPoint p m)‖ * ‖meanAliasN n a p‖)
       ≤ a₂ * (Cu ^ Fintype.card ι * P) * B / (cD * S * c) :=
         div_le_div₀ (mul_nonneg (mul_nonneg (ha.trans ha₂) hUP) hB)
@@ -300,7 +315,7 @@ theorem norm_meanMinimizerSymbol_le {m : ι → ℤ} (hm : m ≠ 0) {a a₂ Cu c
 theorem norm_fineDiffSymbol_mul_meanMinimizerSymbol_le {m : ι → ℤ} (hm : m ≠ 0)
     {a a₂ Cu Cd cD B c : ℝ} (ha : 0 ≤ a) (ha₂ : a ≤ a₂) (hCd : 0 ≤ Cd) (hcD : 0 < cD)
     (hc : 0 < c)
-    (hu : ∀ σ, ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hu : ∀ σ, ‖lineMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
     (hdm : ∀ σ, ‖fineDiffSymbol n (aliasPoint p m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|)
     (hDm : cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re)
     (hD : ‖fineLapSymbol n p‖ ≤ B) (hN : c ≤ ‖meanAliasN n a p‖) (α : ι) :
@@ -345,6 +360,7 @@ theorem differentiableAt_aliasZ : DifferentiableAt ℂ (fun q ↦ aliasZ n q) p 
   unfold aliasZ
   refine DifferentiableAt.fun_sum fun m hm ↦ ?_
   have h1 := (differentiable_boxMeanSymbol_aliasPoint n m).differentiableAt (x := p)
+  have h2 := (differentiable_boxMeanSymbol_neg_aliasPoint n m).differentiableAt (x := p)
   have h3 := (differentiable_fineLapSymbol_aliasPoint n m).differentiableAt (x := p)
   have h := hD m hm
   fun_prop (disch := exact h)
@@ -353,6 +369,8 @@ theorem differentiableAt_meanAliasN : DifferentiableAt ℂ (fun q ↦ meanAliasN
   unfold meanAliasN
   have hZ := differentiableAt_aliasZ hD
   have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+  have hU' : DifferentiableAt ℂ (fun q : ι → ℂ ↦ boxMeanSymbol n (-q)) p :=
+    ((differentiable_boxMeanSymbol n (ι := ι)).comp differentiable_id.neg).differentiableAt
   have hL := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
   fun_prop
 
@@ -364,10 +382,11 @@ theorem differentiableAt_meanMinimizerSymbol {m : ι → ℤ}
     DifferentiableAt ℂ (fun q ↦ meanMinimizerSymbol n a q m) p := by
   have hNd := differentiableAt_meanAliasN (a := a) hD
   by_cases hm : m = 0
-  · have hU := (differentiable_boxMeanSymbol n (ι := ι)).differentiableAt (x := p)
+  · have hU : DifferentiableAt ℂ (fun q : ι → ℂ ↦ boxMeanSymbol n (-q)) p :=
+      ((differentiable_boxMeanSymbol n (ι := ι)).comp differentiable_id.neg).differentiableAt
     simp only [meanMinimizerSymbol, hm, ↓reduceIte]
     fun_prop (disch := assumption)
-  · have hU := (differentiable_boxMeanSymbol_aliasPoint n m).differentiableAt (x := p)
+  · have hU := (differentiable_boxMeanSymbol_neg_aliasPoint n m).differentiableAt (x := p)
     have hL := (differentiable_fineLapSymbol_aliasPoint n m).differentiableAt (x := p)
     have hL0 := (differentiable_fineLapSymbol n (ι := ι)).differentiableAt (x := p)
     have h2 : fineLapSymbol n (aliasPoint p m) * meanAliasN n a p ≠ 0 := mul_ne_zero (hDm hm) hN
@@ -409,56 +428,53 @@ section Periodicity
 
 variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] {a : ℝ} {p : ι → ℂ} {σ : ι}
 
-theorem meanAliasN_div_fineLapSymbol_update (hn : Odd n) (hD : fineLapSymbol n p ≠ 0)
+theorem meanAliasN_div_fineLapSymbol_update (hn : n ≠ 0) (hD : fineLapSymbol n p ≠ 0)
     (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0) :
     meanAliasN n a (update p σ (p σ + 2 * π)) / fineLapSymbol n (update p σ (p σ + 2 * π)) =
       meanAliasN n a p / fineLapSymbol n p := by
-  have hn0 : n ≠ 0 := hn.pos.ne'
-  rw [meanAliasN_div_fineLapSymbol hn0 hD, meanAliasN_div_fineLapSymbol hn0 hD']
+  rw [meanAliasN_div_fineLapSymbol hn hD, meanAliasN_div_fineLapSymbol hn hD']
   congr 2
-  refine sum_aliasPoint_update_add_two_pi hn
-    (f := fun q ↦ boxMeanSymbol n q ^ 2 / fineLapSymbol n q) (fun q ↦ ?_) p
-  rw [boxMeanSymbol_update_add hn0, fineLapSymbol_update_add hn0]
+  refine sum_aliasPoint_update_add_two_pi
+    (f := fun q ↦ boxMeanSymbol n q * boxMeanSymbol n (-q) / fineLapSymbol n q) (fun q ↦ ?_) p
+  rw [boxMeanSymbol_update_add hn, boxMeanSymbol_neg_update_add hn, fineLapSymbol_update_add hn]
 
 /-- **The kernel symbol is `2π`-periodic across the seam** where `D_0` does not vanish at `p` and
 at `p + 2π e_σ`, when `n r_τ ∈ ℤ`: shifting `p_σ` by `2π` permutes the alias box modulo `n`, and
 the all-alias form of `h` is `2π n`-periodic in the alias point. -/
-theorem meanKernelSymbol_update_add_two_pi (hn : Odd n) {r : ι → ℝ}
+theorem meanKernelSymbol_update_add_two_pi (hn : n ≠ 0) {r : ι → ℝ}
     (hr : ∀ τ, ∃ k : ℤ, (n : ℝ) * r τ = k) (hD : fineLapSymbol n p ≠ 0)
     (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0) :
     meanKernelSymbol n a (update p σ (p σ + 2 * π)) r = meanKernelSymbol n a p r := by
-  have hn0 : n ≠ 0 := hn.pos.ne'
   set Φ : ℂ → (ι → ℂ) → ℂ := fun c q ↦ cexp (I * ∑ τ, q τ * r τ) *
-    (a * boxMeanSymbol n q / (fineLapSymbol n q * c)) with hΦ
+    (a * boxMeanSymbol n (-q) / (fineLapSymbol n q * c)) with hΦ
   have hK : ∀ q : ι → ℂ, fineLapSymbol n q ≠ 0 → meanKernelSymbol n a q r =
       ∑ m ∈ blockOffsets (ι := ι) n, Φ (meanAliasN n a q / fineLapSymbol n q) (aliasPoint q m) :=
     fun q hq ↦ sum_congr rfl fun m _ ↦ by rw [meanMinimizerSymbol_eq hq]
   have hper : ∀ c q, Φ c (update q σ (q σ + 2 * π * n)) = Φ c q := by
     intro c q
     simp only [hΦ]
-    rw [cexp_sum_update_add (hr σ), boxMeanSymbol_update_add hn0, fineLapSymbol_update_add hn0]
+    rw [cexp_sum_update_add (hr σ), boxMeanSymbol_neg_update_add hn, fineLapSymbol_update_add hn]
   rw [hK _ hD', hK p hD, meanAliasN_div_fineLapSymbol_update hn hD hD']
-  exact sum_aliasPoint_update_add_two_pi hn (hper _) p
+  exact sum_aliasPoint_update_add_two_pi (hper _) p
 
 /-- **The derivative kernel symbol is `2π`-periodic across the seam**. -/
-theorem meanDiffKernelSymbol_update_add_two_pi (hn : Odd n) {r : ι → ℝ}
+theorem meanDiffKernelSymbol_update_add_two_pi (hn : n ≠ 0) {r : ι → ℝ}
     (hr : ∀ τ, ∃ k : ℤ, (n : ℝ) * r τ = k) (hD : fineLapSymbol n p ≠ 0)
     (hD' : fineLapSymbol n (update p σ (p σ + 2 * π)) ≠ 0) (α : ι) :
     meanDiffKernelSymbol n a (update p σ (p σ + 2 * π)) r α = meanDiffKernelSymbol n a p r α := by
-  have hn0 : n ≠ 0 := hn.pos.ne'
   set Φ : ℂ → (ι → ℂ) → ℂ := fun c q ↦ cexp (I * ∑ τ, q τ * r τ) *
-    (fineDiffSymbol n (q α) * (a * boxMeanSymbol n q / (fineLapSymbol n q * c))) with hΦ
+    (fineDiffSymbol n (q α) * (a * boxMeanSymbol n (-q) / (fineLapSymbol n q * c))) with hΦ
   have hK : ∀ q : ι → ℂ, fineLapSymbol n q ≠ 0 → meanDiffKernelSymbol n a q r α =
       ∑ m ∈ blockOffsets (ι := ι) n, Φ (meanAliasN n a q / fineLapSymbol n q) (aliasPoint q m) :=
     fun q hq ↦ sum_congr rfl fun m _ ↦ by rw [meanMinimizerSymbol_eq hq]
   have hper : ∀ c q, Φ c (update q σ (q σ + 2 * π * n)) = Φ c q := by
     intro c q
     simp only [hΦ]
-    rw [cexp_sum_update_add (hr σ), boxMeanSymbol_update_add hn0, fineLapSymbol_update_add hn0,
+    rw [cexp_sum_update_add (hr σ), boxMeanSymbol_neg_update_add hn, fineLapSymbol_update_add hn,
       comp_update_add_two_pi_mul (φ := fineDiffSymbol n) (fun s ↦ by
-        simpa using fineDiffSymbol_add_two_pi_mul hn0 s 1)]
+        simpa using fineDiffSymbol_add_two_pi_mul hn s 1)]
   rw [hK _ hD', hK p hD, meanAliasN_div_fineLapSymbol_update hn hD hD']
-  exact sum_aliasPoint_update_add_two_pi hn (hper _) p
+  exact sum_aliasPoint_update_add_two_pi (hper _) p
 
 end Periodicity
 
@@ -468,7 +484,7 @@ section Strip
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 
-/-- **The denominator on a strip of fixed width**, uniformly in odd `n` and `a ∈ [a₁, a₂]`,
+/-- **The denominator on a strip of fixed width**, uniformly in `n ≠ 0` and `a ∈ [a₁, a₂]`,
 `0 < a₁ ≤ a₂`: there are `κ, δ > 0`, `c > 0` and `C_u, C_d, c_D, B` such that on
 `|Re p_τ| ≤ π + δ`, `|Im p_τ| ≤ κ` the alias bounds of `exists_rectangle_bounds` hold, `D_0 ≠ 0`
 when some `|Re p_σ| ≥ π - δ`, `|D_0| ≤ B` and `c ≤ |𝒩_a|`. The lower bound comes from the real cube
@@ -476,10 +492,12 @@ when some `|Re p_σ| ≥ π - δ`, `|D_0| ≤ B` and `c ≤ |𝒩_a|`. The lower
 theorem exists_meanStrip_bounds {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ : a₁ ≤ a₂) :
     ∃ κ > 0, ∃ δ > 0, ∃ c > 0, ∃ Cu Cd cD B : ℝ, 0 ≤ Cu ∧ 0 ≤ Cd ∧ 0 < cD ∧ 0 ≤ B ∧
       δ ≤ π / 4 ∧ κ ≤ 1 / 2 ∧
-      ∀ a ∈ Set.Icc a₁ a₂, ∀ n, Odd n → ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ π + δ) →
+      ∀ a ∈ Set.Icc a₁ a₂, ∀ n, n ≠ 0 → ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ π + δ) →
         (∀ τ, |(p τ).im| ≤ κ) →
         (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
           ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|) ∧
+        (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
+          ‖lineMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|) ∧
         (∀ m ∈ blockOffsets (ι := ι) n, ∀ σ,
           ‖fineDiffSymbol n (aliasPoint p m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|) ∧
         (∀ m ∈ nonzeroAliases (ι := ι) n,
@@ -508,11 +526,11 @@ theorem exists_meanStrip_bounds {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ :
   have ha0 : 0 ≤ a := ha₁.le.trans ha.1
   have hp5 : ∀ τ, |(p τ).re| ≤ 5 * π / 4 := fun τ ↦ by linarith [hpr τ, Real.pi_gt_three]
   have hpc : ∀ τ, |(p τ).im| ≤ c₂ := fun τ ↦ by linarith [hpi τ]
-  obtain ⟨hu, hdd, hD, hD0, -, -, hDn, -, -, -⟩ := hrect n hn p hp5 hpc
+  obtain ⟨hu, hu', hdd, hD, hD0, -, -, hDn, -, -, -⟩ := hrect n hn p hp5 hpc
   have hopen : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| < 5 * π / 4 ∧ |(q τ).im| < c₂) →
       ∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint q m) ≠ 0 := by
     intro q hq m hm h0
-    obtain ⟨-, -, hq3, -⟩ := hrect n hn q (fun τ ↦ (hq τ).1.le) (fun τ ↦ (hq τ).2.le)
+    obtain ⟨-, -, -, hq3, -⟩ := hrect n hn q (fun τ ↦ (hq τ).1.le) (fun τ ↦ (hq τ).2.le)
     have h1 := hq3 m hm
     have h2 := one_le_sum_sq (Finset.mem_erase.1 hm).1
     rw [h0, Complex.zero_re] at h1
@@ -520,13 +538,16 @@ theorem exists_meanStrip_bounds {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ :
   have hbox : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ 5 * π / 4 ∧ |(q τ).im| ≤ c₂) →
       ‖meanAliasN n a q‖ ≤ BN := by
     intro q hq
-    obtain ⟨huq, -, hDq, -, -, -, hDnq, -, -, -⟩ :=
+    obtain ⟨huq, huq', -, hDq, -, -, -, hDnq, -, -, -⟩ :=
       hrect n hn q (fun τ ↦ (hq τ).1) (fun τ ↦ (hq τ).2)
-    have hn0 : n ≠ 0 := hn.pos.ne'
     have hU0 : ‖boxMeanSymbol n q‖ ≤ Cu ^ d := by
       simpa using norm_boxMeanSymbol_le (n := n) (q := q) (m := 0) (Cu := Cu)
-        (fun σ ↦ by simpa [aliasPoint_zero] using huq 0 (zero_mem_blockOffsets hn0) σ)
-    refine (norm_meanAliasN_le ha0 hU0 hDnq (norm_aliasZ_le hCu hcD huq hDq)).trans ?_
+        (fun σ ↦ by simpa [aliasPoint_zero] using huq 0 (zero_mem_blockOffsets hn) σ)
+    have hU0' : ‖boxMeanSymbol n (-q)‖ ≤ Cu ^ d := by
+      simpa using norm_boxMeanSymbol_le (n := n) (q := -q) (m := 0) (Cu := Cu)
+        (fun σ ↦ by simpa [aliasPoint_zero] using huq' 0 (zero_mem_blockOffsets hn) σ)
+    refine (norm_meanAliasN_le ha0 hU0 hU0' hDnq
+      (norm_aliasZ_le hCu hcD huq huq' hDq)).trans ?_
     have hB0 : 0 ≤ B := hB
     have h1 : a * (Cu ^ d) ^ 2 ≤ a₂ * (Cu ^ d) ^ 2 :=
       mul_le_mul_of_nonneg_right ha.2 (by positivity)
@@ -562,7 +583,7 @@ theorem exists_meanStrip_bounds {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ :
     have h2 : c₀ ≤ a * (2 / π) ^ (2 * d) :=
       mul_le_mul_of_nonneg_right ha.1 (by positivity)
     exact h2.trans (h1.trans (Complex.re_le_norm _))
-  refine ⟨hu, hdd, hD, fun σ hσ ↦ ?_, hDn,
+  refine ⟨hu, hu', hdd, hD, fun σ hσ ↦ ?_, hDn,
     half_le_norm_of_le_norm_ofReal hc₂0 hc₂π hc₀0 hBN hε0.le hε1 hε2
       (fun q hq ↦ differentiableAt_meanAliasN (hopen q hq)) hbox hreal hx hpx⟩
   have h1 := hD0 σ (by linarith [Real.pi_gt_three])
@@ -570,12 +591,12 @@ theorem exists_meanStrip_bounds {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ :
   rw [h0, Complex.zero_re] at h1
   linarith
 
-/-- **The kernel symbol on a strip of fixed width**, uniformly in odd `n` and `a ∈ [a₁, a₂]`: there
-are `κ, δ > 0` and `M` such that for every odd `n`, `a ∈ [a₁, a₂]`, `r` with `|r_σ| ≤ 1/2`, at every
+/-- **The kernel symbol on a strip of fixed width**, uniformly in `n ≠ 0` and `a ∈ [a₁, a₂]`: there
+are `κ, δ > 0` and `M` such that for every `n ≠ 0`, `a ∈ [a₁, a₂]`, `r` with `|r_σ| ≤ 1/2`, at every
 point of `|Re p_τ| ≤ π + δ`, `|Im p_τ| ≤ κ` the kernel symbol `K(·; r)` is holomorphic,
 `|K(p; r)| ≤ M`, and, if `n r_τ ∈ ℤ`, `K(p + 2π e_σ; r) = K(p; r)` when `|Re p_σ + π| ≤ δ`. -/
 theorem exists_meanKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ : a₁ ≤ a₂) :
-    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ a ∈ Set.Icc a₁ a₂, ∀ n : ℕ, Odd n → ∀ r : ι → ℝ,
+    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ a ∈ Set.Icc a₁ a₂, ∀ n : ℕ, n ≠ 0 → ∀ r : ι → ℝ,
       (∀ σ, |r σ| ≤ 1 / 2) → ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ π + δ) → (∀ τ, |(p τ).im| ≤ κ) →
         DifferentiableAt ℂ (fun q ↦ meanKernelSymbol n a q r) p ∧
         ‖meanKernelSymbol n a p r‖ ≤ M ∧
@@ -594,25 +615,25 @@ theorem exists_meanKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha�
   have hK : 0 ≤ K := by positivity
   refine ⟨κ, hκ, δ, hδ, Real.exp d * (a₂ * Cu ^ d / c + K * T ^ d), ?_⟩
   intro a ha n hn r hr p hpr hpi
-  have hn0 : n ≠ 0 := hn.pos.ne'
+  have hn0 : n ≠ 0 := hn
   have ha0 : 0 ≤ a := ha₁.le.trans ha.1
   have reg : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ π + δ) → (∀ τ, |(q τ).im| ≤ κ) →
       (∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint q m) ≠ 0) ∧
       meanAliasN n a q ≠ 0 := by
     intro q hqr hqi
-    obtain ⟨-, -, hDq, -, -, hNq⟩ := hstrip a ha n hn q hqr hqi
+    obtain ⟨-, -, -, hDq, -, -, hNq⟩ := hstrip a ha n hn q hqr hqi
     refine ⟨fun m hm h0 ↦ ?_, norm_pos_iff.1 (hc.trans_le hNq)⟩
     have h1 := hDq m hm
     have h2 := one_le_sum_sq (mem_erase.1 hm).1
     rw [h0, Complex.zero_re] at h1
     nlinarith
   obtain ⟨hDreg, hNreg⟩ := reg p hpr hpi
-  obtain ⟨hu, hdd, hDm, hD0, hDn, hN⟩ := hstrip a ha n hn p hpr hpi
+  obtain ⟨-, hu, hdd, hDm, hD0, hDn, hN⟩ := hstrip a ha n hn p hpr hpi
   refine ⟨differentiableAt_meanKernelSymbol hDreg hNreg r, ?_, ?_⟩
   · have h0 := zero_mem_blockOffsets (ι := ι) hn0
     have hpi' : ∀ τ, |(p τ).im| ≤ 1 / 2 := fun τ ↦ (hpi τ).trans hκ1
-    have hU0 : ‖boxMeanSymbol n p‖ ≤ Cu ^ d := by
-      simpa using norm_boxMeanSymbol_le (n := n) (q := p) (m := 0) (Cu := Cu)
+    have hU0 : ‖boxMeanSymbol n (-p)‖ ≤ Cu ^ d := by
+      simpa using norm_boxMeanSymbol_le (n := n) (q := -p) (m := 0) (Cu := Cu)
         (fun σ ↦ by simpa [aliasPoint_zero] using hu 0 h0 σ)
     have hz := norm_meanMinimizerSymbol_zero_le ha0 ha.2 hc hU0 hN
     have hmb : ∀ m ∈ nonzeroAliases (ι := ι) n, ‖meanMinimizerSymbol n a p m‖ ≤
@@ -626,13 +647,13 @@ theorem exists_meanKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha�
     exact norm_sum_blockOffsets_cexp_mul_le hn0 hr hpi' hb hK hz hmb
   · intro hrZ σ hσ
     obtain ⟨hp'r, hp'i, hσ1, hσ2⟩ := update_add_two_pi_mem_strip hδπ hpr hpi hσ
-    obtain ⟨-, -, -, hD0', -, -⟩ := hstrip a ha n hn _ hp'r hp'i
+    obtain ⟨-, -, -, -, hD0', -, -⟩ := hstrip a ha n hn _ hp'r hp'i
     exact meanKernelSymbol_update_add_two_pi hn hrZ (hD0 σ hσ1) (hD0' σ hσ2)
 
-/-- **The derivative kernel symbol on a strip of fixed width**, uniformly in odd `n` and
+/-- **The derivative kernel symbol on a strip of fixed width**, uniformly in `n ≠ 0` and
 `a ∈ [a₁, a₂]`: the statement of `exists_meanKernelSymbol_strip` for `K^α`. -/
 theorem exists_meanDiffKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ : a₁ ≤ a₂) :
-    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ a ∈ Set.Icc a₁ a₂, ∀ n : ℕ, Odd n → ∀ r : ι → ℝ,
+    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ a ∈ Set.Icc a₁ a₂, ∀ n : ℕ, n ≠ 0 → ∀ r : ι → ℝ,
       (∀ σ, |r σ| ≤ 1 / 2) → ∀ α : ι, ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ π + δ) →
         (∀ τ, |(p τ).im| ≤ κ) →
         DifferentiableAt ℂ (fun q ↦ meanDiffKernelSymbol n a q r α) p ∧
@@ -653,25 +674,25 @@ theorem exists_meanDiffKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (
   have hK : 0 ≤ K := by positivity
   refine ⟨κ, hκ, δ, hδ, Real.exp d * (Cd * (a₂ * Cu ^ d / c) + K * T ^ d), ?_⟩
   intro a ha n hn r hr α p hpr hpi
-  have hn0 : n ≠ 0 := hn.pos.ne'
+  have hn0 : n ≠ 0 := hn
   have ha0 : 0 ≤ a := ha₁.le.trans ha.1
   have reg : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ π + δ) → (∀ τ, |(q τ).im| ≤ κ) →
       (∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint q m) ≠ 0) ∧
       meanAliasN n a q ≠ 0 := by
     intro q hqr hqi
-    obtain ⟨-, -, hDq, -, -, hNq⟩ := hstrip a ha n hn q hqr hqi
+    obtain ⟨-, -, -, hDq, -, -, hNq⟩ := hstrip a ha n hn q hqr hqi
     refine ⟨fun m hm h0 ↦ ?_, norm_pos_iff.1 (hc.trans_le hNq)⟩
     have h1 := hDq m hm
     have h2 := one_le_sum_sq (mem_erase.1 hm).1
     rw [h0, Complex.zero_re] at h1
     nlinarith
   obtain ⟨hDreg, hNreg⟩ := reg p hpr hpi
-  obtain ⟨hu, hdd, hDm, hD0, hDn, hN⟩ := hstrip a ha n hn p hpr hpi
+  obtain ⟨-, hu, hdd, hDm, hD0, hDn, hN⟩ := hstrip a ha n hn p hpr hpi
   refine ⟨differentiableAt_meanDiffKernelSymbol hDreg hNreg r α, ?_, ?_⟩
   · have h0 := zero_mem_blockOffsets (ι := ι) hn0
     have hpi' : ∀ τ, |(p τ).im| ≤ 1 / 2 := fun τ ↦ (hpi τ).trans hκ1
-    have hU0 : ‖boxMeanSymbol n p‖ ≤ Cu ^ d := by
-      simpa using norm_boxMeanSymbol_le (n := n) (q := p) (m := 0) (Cu := Cu)
+    have hU0 : ‖boxMeanSymbol n (-p)‖ ≤ Cu ^ d := by
+      simpa using norm_boxMeanSymbol_le (n := n) (q := -p) (m := 0) (Cu := Cu)
         (fun σ ↦ by simpa [aliasPoint_zero] using hu 0 h0 σ)
     have hd0 : ‖fineDiffSymbol n (aliasPoint p 0 α)‖ ≤ Cd := by
       simpa using hdd 0 h0 α
@@ -692,16 +713,16 @@ theorem exists_meanDiffKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (
     exact norm_sum_blockOffsets_cexp_mul_le hn0 hr hpi' hb hK hz hmb
   · intro hrZ σ hσ
     obtain ⟨hp'r, hp'i, hσ1, hσ2⟩ := update_add_two_pi_mem_strip hδπ hpr hpi hσ
-    obtain ⟨-, -, -, hD0', -, -⟩ := hstrip a ha n hn _ hp'r hp'i
+    obtain ⟨-, -, -, -, hD0', -, -⟩ := hstrip a ha n hn _ hp'r hp'i
     exact meanDiffKernelSymbol_update_add_two_pi hn hrZ (hD0 σ hσ1) (hD0' σ hσ2) α
 
-/-- **The Hölder kernel symbol on a strip of fixed width**, uniformly in odd `n` and
+/-- **The Hölder kernel symbol on a strip of fixed width**, uniformly in `n ≠ 0` and
 `a ∈ [a₁, a₂]`: for `0 ≤ θ < 1` there are `κ, δ > 0` and `M` such that for `|r_σ| ≤ 1/2` and
 `|s|_1 ≤ 1` the symbol `K^{α,s}(·; r)` is holomorphic on the strip, `|K^{α,s}(p; r)| ≤ M |s|_1^θ`,
 and it is `2π`-periodic across the seam when `n r, n s ∈ ℤ^ι`. -/
 theorem exists_meanHolderKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁) (ha₁₂ : a₁ ≤ a₂)
     {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) :
-    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ a ∈ Set.Icc a₁ a₂, ∀ n : ℕ, Odd n → ∀ r s : ι → ℝ,
+    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ a ∈ Set.Icc a₁ a₂, ∀ n : ℕ, n ≠ 0 → ∀ r s : ι → ℝ,
       (∀ σ, |r σ| ≤ 1 / 2) → ∑ σ, |s σ| ≤ 1 → ∀ α : ι, ∀ p : ι → ℂ,
         (∀ τ, |(p τ).re| ≤ π + δ) → (∀ τ, |(p τ).im| ≤ κ) →
         DifferentiableAt ℂ (fun q ↦ meanHolderKernelSymbol n a q r s α) p ∧
@@ -726,27 +747,27 @@ theorem exists_meanHolderKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁)
   set H0 : ℝ := Cd * (a₂ * Cu ^ d / c) with hH0_def
   refine ⟨κ, hκ, δ, hδ, Real.exp d * (A * H0 + A * K * T ^ d), ?_⟩
   intro a ha n hn r s hr hs α p hpr hpi
-  have hn0 : n ≠ 0 := hn.pos.ne'
+  have hn0 : n ≠ 0 := hn
   have ha0 : 0 ≤ a := ha₁.le.trans ha.1
   have reg : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ π + δ) → (∀ τ, |(q τ).im| ≤ κ) →
       (∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint q m) ≠ 0) ∧
       meanAliasN n a q ≠ 0 := by
     intro q hqr hqi
-    obtain ⟨-, -, hDq, -, -, hNq⟩ := hstrip a ha n hn q hqr hqi
+    obtain ⟨-, -, -, hDq, -, -, hNq⟩ := hstrip a ha n hn q hqr hqi
     refine ⟨fun m hm h0 ↦ ?_, norm_pos_iff.1 (hc.trans_le hNq)⟩
     have h1 := hDq m hm
     have h2 := one_le_sum_sq (mem_erase.1 hm).1
     rw [h0, Complex.zero_re] at h1
     nlinarith
   obtain ⟨hDreg, hNreg⟩ := reg p hpr hpi
-  obtain ⟨hu, hdd, hDm, hD0, hDn, hN⟩ := hstrip a ha n hn p hpr hpi
+  obtain ⟨-, hu, hdd, hDm, hD0, hDn, hN⟩ := hstrip a ha n hn p hpr hpi
   refine ⟨differentiableAt_meanHolderKernelSymbol hDreg hNreg r s α, ?_, ?_⟩
   · have h0 := zero_mem_blockOffsets (ι := ι) hn0
     have hpi' : ∀ τ, |(p τ).im| ≤ 1 / 2 := fun τ ↦ (hpi τ).trans hκ1
     have hp5 : ∀ τ, |(p τ).re| ≤ 5 * π / 4 := fun τ ↦ by linarith [hpr τ]
     have hσs0 : 0 ≤ ∑ σ, |s σ| := sum_nonneg fun σ _ ↦ abs_nonneg _
-    have hU0 : ‖boxMeanSymbol n p‖ ≤ Cu ^ d := by
-      simpa using norm_boxMeanSymbol_le (n := n) (q := p) (m := 0) (Cu := Cu)
+    have hU0 : ‖boxMeanSymbol n (-p)‖ ≤ Cu ^ d := by
+      simpa using norm_boxMeanSymbol_le (n := n) (q := -p) (m := 0) (Cu := Cu)
         (fun σ ↦ by simpa [aliasPoint_zero] using hu 0 h0 σ)
     have hd0 : ‖fineDiffSymbol n (aliasPoint p 0 α)‖ ≤ Cd := by
       simpa using hdd 0 h0 α
@@ -781,7 +802,7 @@ theorem exists_meanHolderKernelSymbol_strip {a₁ a₂ : ℝ} (ha₁ : 0 < a₁)
     ring
   · intro hrZ hsZ σ hσ
     obtain ⟨hp'r, hp'i, hσ1, hσ2⟩ := update_add_two_pi_mem_strip hδπ hpr hpi hσ
-    obtain ⟨-, -, -, hD0', -, -⟩ := hstrip a ha n hn _ hp'r hp'i
+    obtain ⟨-, -, -, -, hD0', -, -⟩ := hstrip a ha n hn _ hp'r hp'i
     have hrsZ : ∀ τ, ∃ k : ℤ, (n : ℝ) * (r + s) τ = k := fun τ ↦ by
       obtain ⟨k₁, h₁⟩ := hrZ τ
       obtain ⟨k₂, h₂⟩ := hsZ τ

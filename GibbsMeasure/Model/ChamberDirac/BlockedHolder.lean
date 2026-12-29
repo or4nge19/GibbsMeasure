@@ -85,9 +85,10 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_sub_le_holder
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
-    ∃ a₀ > 0, ∃ C, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N] (p : (Fin 3 → ℤ) →+ (Fin 3 → ZMod N)),
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
+    ∃ a₀ > 0, ∃ C, 0 ≤ C ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
+      (p : (Fin 3 → ℤ) →+ (Fin 3 → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
       ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin 3 → ZMod N) → B),
       (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
@@ -122,7 +123,8 @@ theorem exists_norm_blockedChamberDirac_inv_mulVec_sub_le_holder
   set C := 64 * Real.exp 1 * Cs + 8 * Ch * ((L / 4) * KH + 8 ^ ((((2 : ℕ) : ℝ) + 1) / 2) * KB)
     with hCdef
   have hC0 : 0 ≤ C := by positivity
-  refine ⟨min (min a₁ a₂) 1, lt_min (lt_min ha₁ ha₂) one_pos, C, hC0, fun N _ p hp ℓ₁ _ β hβ β₁
+  refine ⟨min (min a₁ a₂) 1, lt_min (lt_min ha₁ ha₂) one_pos, C, hC0, fun {B B₁} _ _ N _ p hp ℓ₁ _
+    β hβ β₁
     hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 ψ hψ e f hf S hS x x' σ hd ↦ ?_⟩
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hℓ₁1 : (1 : ℝ) ≤ ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)

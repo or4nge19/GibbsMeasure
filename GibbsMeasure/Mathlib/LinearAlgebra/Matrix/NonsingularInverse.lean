@@ -6,6 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.Algebra.Module.Submodule.Invariant
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
 # Matrix inverses under intertwining and scalar multiplication
@@ -50,5 +52,47 @@ theorem nonsing_inv_smul {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
   · simp [hc]
   · simpa only [Units.smul_def, Units.val_mk0, Units.val_inv_eq_inv_val] using
       inv_units_smul (Units.mk0 c hc) A
+
+/-- The nonsingular inverse preserves every invariant subspace, including for singular
+matrices, whose nonsingular inverse is zero. -/
+theorem inv_mem_invtSubmodule {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+    (A : Matrix n n K) (V : Submodule K (n → K))
+    (hV : V ∈ Module.End.invtSubmodule A.mulVecLin) :
+    V ∈ Module.End.invtSubmodule (A⁻¹).mulVecLin := by
+  by_cases hA : IsUnit A.det
+  · have hinj := mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det A).2 hA)
+    have hsurj := (LinearMap.injOn_iff_surjOn (p := V) (f := A.mulVecLin) hV).1 hinj.injOn
+    intro x hx
+    obtain ⟨y, hy, hyx⟩ := hsurj hx
+    change A⁻¹ *ᵥ x ∈ V
+    change A *ᵥ y = x at hyx
+    rw [← hyx, mulVec_mulVec, nonsing_inv_mul _ hA, one_mulVec]
+    exact hy
+  · rw [nonsing_inv_apply_not_isUnit A hA]
+    intro x _
+    change (0 : Matrix n n K) *ᵥ x ∈ V
+    rw [zero_mulVec]
+    exact V.zero_mem
+
+/-- Restricting an invertible matrix and its inverse to an invariant subspace gives
+mutually inverse native restricted linear maps. -/
+theorem restrict_inv_mulVecLin_comp {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+    (A : Matrix n n K) (hA : IsUnit A) (V : Submodule K (n → K))
+    (hV : V ∈ Module.End.invtSubmodule A.mulVecLin) :
+    let hVi := inv_mem_invtSubmodule A V hV
+    ((A⁻¹).mulVecLin.restrict hVi).comp (A.mulVecLin.restrict hV) = LinearMap.id ∧
+      (A.mulVecLin.restrict hV).comp ((A⁻¹).mulVecLin.restrict hVi) = LinearMap.id := by
+  dsimp only
+  constructor
+  · apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    change A⁻¹ *ᵥ (A *ᵥ (x : n → K)) = x
+    rw [mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hA), one_mulVec]
+  · apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    change A *ᵥ (A⁻¹ *ᵥ (x : n → K)) = x
+    rw [mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hA), one_mulVec]
 
 end Matrix

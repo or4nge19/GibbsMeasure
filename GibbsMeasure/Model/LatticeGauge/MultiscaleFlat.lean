@@ -100,12 +100,12 @@ theorem multiscaleOperator_one_eq (o : List ι) (L k : ℕ) (Ω : ℕ → Finset
         ((torusGradient ι n)ᵀ * torusGradient ι n) := by
     rw [torusDiffMatrix, covariantDiffMatrix_one_eq, ← chartMatrix_transpose,
       ← chartMatrix_mul]
-  rw [multiscaleOperator, hD, flatMultiscaleOperator, chartMatrix_add]
+  rw [multiscaleOperator, multiscaleOperatorW, hD, flatMultiscaleOperator, chartMatrix_add]
   congr 1
   ext z y
   obtain ⟨z, ⟨⟩⟩ := z
   obtain ⟨y, ⟨⟩⟩ := y
-  rw [mul_apply, chartMatrix_apply]
+  rw [Matrix.mul_apply, chartMatrix_apply]
   simp only [mul_diagonal, conjTranspose_apply, layerCellSumMatrix_one_apply,
     Fintype.sum_prod_type, Fintype.univ_unit, sum_singleton]
   rw [sum_eq_single (layerCorner L k Ω z)]

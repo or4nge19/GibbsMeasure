@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Tannery's theorem for sums of growing length, and Scheffé's lemma for series

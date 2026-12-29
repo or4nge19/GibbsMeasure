@@ -43,7 +43,7 @@ theorem ncard_sep_add_notMem_add_ncard_sep_add_mem (hs : s.Finite) (g : G) :
   rw [← ncard_union_eq (by
       rw [disjoint_left]
       rintro x ⟨-, hx⟩ ⟨-, hx'⟩
-      exact hx hx') (hs.subset fun _ hx ↦ hx.1) (hs.subset fun _ hx ↦ hx.1)]
+      exact hx hx') (hs.subset (Set.sep_subset _ _)) (hs.subset (Set.sep_subset _ _))]
   congr 1
   ext x
   by_cases hx : x + g ∈ s <;> simp [hx, and_comm]

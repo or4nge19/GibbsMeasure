@@ -17,8 +17,8 @@ The double-contour average (0.4) of CMP 109 on a coarse link reads the field onl
 of its initial block. This file bounds one averaging step from the plaquettes near that centre
 and the links of the straight transport, with no global hypothesis:
 
-* `norm_blockAverageGenerator_le_of_loop`: the generator `Y` of the average is at most
-  `π / 2 η` if every loop of the average is within `η` of `1`;
+* `norm_blockAverageGenerator_le_of_loop` (`CoarsePlaquette`): the generator `Y` of the average is
+  at most `π / 2 η` if every loop of the average is within `η` of `1`;
 * `norm_pathHolonomy_blockLoopWord_sub_one_le_of_near`: on a torus, every loop is within
   `(2 (d + 1) L)² δ` of `1` if the plaquettes within `2 (d + 1) L + 1` of the centre are within
   `δ` of `1` (the axial gauge from the centre, `baseAxial`, with its links near `1`,
@@ -35,24 +35,6 @@ open Real Finset
 namespace LatticeGauge
 
 variable {ι A : Type*} [Fintype ι] [LinearOrder ι] [CStarAlgebra A]
-
-/-- **The generator of the double-contour average is small on small loops**: at most `π / 2 η` if
-every loop of the average is within `η` of `1`. -/
-theorem norm_blockAverageGenerator_le_of_loop {X : Type*} [AddCommGroup X] {e : ι → X}
-    {U : LatticeLink X ι → unitary A} {L : ℕ} (hL : 0 < L) (y : X) (μ : ι) {η : ℝ}
-    (hloop : ∀ t ∈ loopIndex (ι := ι) L,
-      ‖((pathHolonomy e U y (blockLoopWord L μ t.2.1 t.2.2) : unitary A) : A) - 1‖ ≤ η) :
-    ‖blockAverageGenerator e L U y μ‖ ≤ π / 2 * η := by
-  rw [blockAverageGenerator_eq_sum]
-  calc ‖∑ t ∈ loopIndex L, loopWeight L t •
-        (Unitary.argSelfAdjoint (pathHolonomy e U y (blockLoopWord L μ t.2.1 t.2.2)) : A)‖
-      ≤ ∑ t ∈ loopIndex L, loopWeight L t * (π / 2 * η) := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun t ht ↦ ?_)
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (loopWeight_pos hL t)]
-        refine mul_le_mul_of_nonneg_left ?_ (loopWeight_pos hL t).le
-        exact (Unitary.norm_argSelfAdjoint_le_mul_norm_sub_one _).trans
-          (mul_le_mul_of_nonneg_left (hloop t ht) (by positivity))
-    _ = π / 2 * η := by rw [← Finset.sum_mul, sum_loopWeight hL, one_mul]
 
 variable {M : ℕ} [NeZero M]
 

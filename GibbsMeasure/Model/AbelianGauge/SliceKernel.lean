@@ -210,7 +210,7 @@ theorem integral_gaugeAverage_mul_gaugeAverage (hr : 0 < r) (ζ : CubicalCell X 
   set χ := gaugeCharacter (X := X) (ι := ι) (k := k) r ζ
   set conv : Configuration e r (k + 1) → ℂ := fun x ↦ ∫ c', f (x - c') * g c'
   have hR : Measurable R := (measurable_realShift (e := e) (r := r) (k := k + 1)).comp
-    (coboundary (R := ℝ) e k).continuous_of_finiteDimensional.measurable
+    (coboundaryₗ ℝ (R := ℝ) e k).continuous_of_finiteDimensional.measurable
   have hsub := measurable_sub_configuration (e := e) (k := k + 1) hr.ne'
   set F : Configuration e r (k + 1) × ((CubicalCell X ι k → ℝ) × (CubicalCell X ι k → ℝ)) → ℂ :=
     fun p ↦ χ p.2.1 * f (c - p.1 - R p.2.1) * (χ p.2.2 * g (p.1 - R p.2.2)) with hFdef

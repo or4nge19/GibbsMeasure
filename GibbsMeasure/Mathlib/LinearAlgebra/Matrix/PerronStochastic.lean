@@ -69,14 +69,14 @@ theorem pow_apply_eq_perronRoot_pow_mul (k : ℕ) (x y : n) :
       / perronVector A hA y := by
   induction k generalizing y with
   | zero =>
-    simp only [pow_zero, one_apply]
+    simp only [pow_zero, Matrix.one_apply]
     split_ifs with h
     · subst h
       rw [mul_one, one_mul, div_self (perronVector_pos A hA x).ne']
     · simp
   | succ k ih =>
-    rw [pow_succ A, mul_apply, pow_succ (perronStochastic A hA), mul_apply, mul_sum, sum_mul,
-      sum_div]
+    rw [pow_succ A, Matrix.mul_apply, pow_succ (perronStochastic A hA), Matrix.mul_apply, mul_sum,
+      sum_mul, sum_div]
     refine sum_congr rfl fun z _ ↦ ?_
     rw [ih z, apply_eq_perronRoot_mul A hA z y]
     field_simp [(perronVector_pos A hA z).ne', (perronVector_pos A hA y).ne']

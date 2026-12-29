@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Scott Armstrong. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Armstrong
+Authors: Scott Armstrong, Matteo Cipollina
 -/
 module
 
@@ -16,7 +16,10 @@ the configuration that depend (`DependsOn`) on disjoint finite sets of coordinat
 (`ProbabilityTheory.indepFun_pi_of_dependsOn`), and the integral of a finite product of such
 functions is the product of their integrals
 (`MeasureTheory.integral_finset_prod_pi_of_dependsOn`). This is the factorization of the
-activities of a polymer gas over a compatible family of polymers.
+activities of a polymer gas over a compatible family of polymers. A density squeezed between
+multiples of a function of the complementary coordinates of a finite set `I` changes the
+probability of events read on `I` by at most the ratio of the multiples
+(`ProbabilityTheory.mul_setLIntegral_le_of_dependsOn`).
 
 ## Provenance
 
@@ -76,6 +79,44 @@ theorem indepFun_pi_of_dependsOn {β γ : Type*} [MeasurableSpace β] [Measurabl
     (φ := fun x => F (ext S x)) (ψ := fun x => G (ext T x)) (hF.comp (hext S))
     (hG.comp (hext T))
   rwa [← hFeq, ← hGeq] at h
+
+/-- **A density comparable to a function of the complementary coordinates.** Under the product
+`ν^ι` of copies of a probability measure, `ι` finite: if `a h ≤ f ≤ b h` pointwise, with `h`
+reading only the coordinates outside `I`, then for every event `V` read on `I`,
+`a ∫_V f ≤ b ν^ι(V) ∫ f` (`V` and `h` are independent, `indepFun_pi_of_dependsOn`). -/
+theorem mul_setLIntegral_le_of_dependsOn {ι E : Type*} [Fintype ι] [DecidableEq ι]
+    [MeasurableSpace E]
+    (ν : Measure E) [IsProbabilityMeasure ν] (I : Finset ι) {V : Set (ι → E)}
+    (hV : MeasurableSet V) (hVI : DependsOn (· ∈ V) (I : Set ι)) {f h : (ι → E) → ENNReal}
+    (hh : Measurable h) (hhI : DependsOn h ((Iᶜ : Finset ι) : Set ι)) {a b : ENNReal}
+    (hfa : ∀ U, a * h U ≤ f U) (hfb : ∀ U, f U ≤ b * h U) :
+    a * ∫⁻ U in V, f U ∂Measure.pi (fun _ ↦ ν) ≤
+      b * Measure.pi (fun _ ↦ ν) V * ∫⁻ U, f U ∂Measure.pi (fun _ ↦ ν) := by
+  classical
+  have hind : IndepFun (V.indicator (1 : (ι → E) → ENNReal)) h (Measure.pi fun _ : ι ↦ ν) := by
+    refine indepFun_pi_of_dependsOn disjoint_compl_right (measurable_one.indicator hV) hh
+      (fun U U' hUU' ↦ ?_) hhI
+    have hUV : (U ∈ V) = (U' ∈ V) := hVI hUU'
+    by_cases hU : U ∈ V
+    · have hU' : U' ∈ V := cast hUV hU
+      simp [hU, hU']
+    · have hU' : U' ∉ V := fun h ↦ hU (cast hUV.symm h)
+      simp [hU, hU']
+  have hsplit : ∫⁻ U in V, h U ∂Measure.pi (fun _ ↦ ν) =
+      Measure.pi (fun _ ↦ ν) V * ∫⁻ U, h U ∂Measure.pi (fun _ ↦ ν) := by
+    rw [← lintegral_indicator hV, ← lintegral_indicator_one hV,
+      ← lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun (measurable_one.indicator hV) hh hind]
+    congr 1
+    funext U
+    by_cases hU : U ∈ V <;> simp [hU]
+  calc a * ∫⁻ U in V, f U ∂Measure.pi (fun _ ↦ ν)
+      ≤ a * ∫⁻ U in V, b * h U ∂Measure.pi (fun _ ↦ ν) :=
+        mul_le_mul' le_rfl (lintegral_mono fun U ↦ hfb U)
+    _ = b * Measure.pi (fun _ ↦ ν) V * ∫⁻ U, a * h U ∂Measure.pi (fun _ ↦ ν) := by
+        rw [lintegral_const_mul _ hh, lintegral_const_mul _ hh, hsplit]
+        ring
+    _ ≤ b * Measure.pi (fun _ ↦ ν) V * ∫⁻ U, f U ∂Measure.pi (fun _ ↦ ν) :=
+        mul_le_mul' le_rfl (lintegral_mono fun U ↦ hfa U)
 
 end ProbabilityTheory
 

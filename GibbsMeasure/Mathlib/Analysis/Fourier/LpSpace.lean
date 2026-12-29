@@ -24,7 +24,7 @@ isometries, reads tempered derivatives of `L²` functions as Fourier multipliers
 * `MeasureTheory.Lp.translate v`: the translation `f ↦ f (· - v)`;
 * `MeasureTheory.Lp.charField v`: the bounded continuous field `x ↦ 𝐞 ⟪v, x⟫ • 1`, whose
   multiplication operator is the modulation by the character `𝐞 ⟪v, ·⟫`;
-* `MeasureTheory.Lp.fourierMultiplier g = 𝓕⁻ ∘ M_g ∘ 𝓕` for a bounded continuous operator
+* `MeasureTheory.Lp.fourierMultiplierStarAlgHom g = 𝓕⁻ ∘ M_g ∘ 𝓕` for a bounded continuous operator
   field `g : V →ᵇ (F →L[ℂ] F)`, as a star-algebra homomorphism into the bounded operators.
 
 The `L¹ ∩ L²` class of a function is `MeasureTheory.MemLp.toLp` of an integrable `f` with
@@ -73,7 +73,8 @@ Multipliers:
 * `mulL_charField_eq`: the modulation is `𝓕⁻ ∘ τ_v ∘ 𝓕`.
 * `fourierMultiplier_mul_mulL_charField`, **the Weyl rule**:
   `g(ξ)` multiplied in frequency, followed by modulation, satisfies
-  `fourierMultiplier g * M_{𝐞 ⟪v, ·⟫} = M_{𝐞 ⟪v, ·⟫} * fourierMultiplier (g (· + v))`.
+  `fourierMultiplierStarAlgHom g * M_{𝐞 ⟪v, ·⟫} = M_{𝐞 ⟪v, ·⟫} * fourierMultiplierStarAlgHom
+  (g (· + v))`.
 
 ## Provenance
 
@@ -571,16 +572,17 @@ theorem mulL_translate (g : V →ᵇ (F →L[ℂ] F)) (v : V) (f : Lp (α := V) 
 variable (F) in
 /-- The **Fourier multiplier** `𝓕⁻ ∘ M_g ∘ 𝓕` of a bounded continuous operator field `g`, as a
 star-algebra homomorphism. -/
-def fourierMultiplier :
+def fourierMultiplierStarAlgHom :
     (V →ᵇ (F →L[ℂ] F)) →⋆ₐ[ℂ] (Lp (α := V) F 2 →L[ℂ] Lp (α := V) F 2) :=
   (fourierTransformₗᵢ V F).symm.conjStarAlgEquiv.toStarAlgHom.comp (mulStarAlgHom volume)
 
-theorem fourierMultiplier_apply (g : V →ᵇ (F →L[ℂ] F)) (f : Lp (α := V) F 2) :
-    fourierMultiplier F g f = 𝓕⁻ (mulL 2 volume g (𝓕 f)) := rfl
+theorem fourierMultiplierStarAlgHom_apply (g : V →ᵇ (F →L[ℂ] F)) (f : Lp (α := V) F 2) :
+    fourierMultiplierStarAlgHom F g f = 𝓕⁻ (mulL 2 volume g (𝓕 f)) := rfl
 
-theorem norm_fourierMultiplier_le (g : V →ᵇ (F →L[ℂ] F)) : ‖fourierMultiplier F g‖ ≤ ‖g‖ := by
+theorem norm_fourierMultiplier_le (g : V →ᵇ (F →L[ℂ] F)) : ‖fourierMultiplierStarAlgHom F g‖ ≤
+    ‖g‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) fun f ↦ ?_
-  rw [fourierMultiplier_apply]
+  rw [fourierMultiplierStarAlgHom_apply]
   change ‖(fourierTransformₗᵢ V F).symm _‖ ≤ _
   rw [LinearIsometryEquiv.norm_map]
   refine (norm_mulL_apply_le g _).trans ?_
@@ -609,24 +611,24 @@ theorem fourier_mulL_const (Υ : F →L[ℂ] F) (f : Lp (α := V) F 2) :
 
 /-- A constant operator field is its own Fourier multiplier. -/
 theorem fourierMultiplier_const (Υ : F →L[ℂ] F) :
-    fourierMultiplier F (const V Υ) = mulL 2 volume (const V Υ) := by
+    fourierMultiplierStarAlgHom F (const V Υ) = mulL 2 volume (const V Υ) := by
   ext1 f
-  rw [fourierMultiplier_apply, ← fourier_mulL_const, fourierInv_fourier_eq]
+  rw [fourierMultiplierStarAlgHom_apply, ← fourier_mulL_const, fourierInv_fourier_eq]
 
 /-- **Translations are Fourier multipliers**: `τ_v = 𝓕⁻ ∘ M_{𝐞 ⟪-v, ·⟫} ∘ 𝓕`. -/
 theorem translate_eq_fourierMultiplier (v : V) :
-    translate F v = fourierMultiplier F (charField F (-v)) := by
+    translate F v = fourierMultiplierStarAlgHom F (charField F (-v)) := by
   ext1 f
-  rw [fourierMultiplier_apply, ← fourier_translate, fourierInv_fourier_eq]
+  rw [fourierMultiplierStarAlgHom_apply, ← fourier_translate, fourierInv_fourier_eq]
 
 /-- **The Weyl rule**: a Fourier multiplier followed by the modulation `𝐞 ⟪v, ·⟫` equals the
 modulation followed by the translated multiplier. -/
 theorem fourierMultiplier_mul_mulL_charField (g : V →ᵇ (F →L[ℂ] F)) (v : V) :
-    fourierMultiplier F g * mulL 2 volume (charField F v) =
+    fourierMultiplierStarAlgHom F g * mulL 2 volume (charField F v) =
       mulL 2 volume (charField F v) *
-        fourierMultiplier F (g.compContinuous (ContinuousMap.addRight v)) := by
+        fourierMultiplierStarAlgHom F (g.compContinuous (ContinuousMap.addRight v)) := by
   ext1 f
-  simp only [mul_apply_eq_comp, fourierMultiplier_apply, mulL_charField_eq,
+  simp only [mul_apply_eq_comp, fourierMultiplierStarAlgHom_apply, mulL_charField_eq,
     fourier_fourierInv_eq, mulL_translate]
 
 end MeasureTheory.Lp

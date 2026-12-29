@@ -96,7 +96,7 @@ theorem coboundary_intCast (u : CubicalCell X ι k → ℤ) :
 theorem coboundary_mul_intCast (u : CubicalCell X ι k → ℤ) :
     coboundary e k (fun b ↦ r * u b) = fun σ ↦ r * ((coboundary e k u σ : ℤ) : ℝ) := by
   have h : (fun b ↦ r * (u b : ℝ)) = r • fun b ↦ (u b : ℝ) := rfl
-  rw [h, map_smul, coboundary_intCast]
+  rw [h, coboundary_smul, coboundary_intCast]
   rfl
 
 /-! ### The field strength -/

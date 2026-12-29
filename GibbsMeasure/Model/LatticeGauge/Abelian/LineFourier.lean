@@ -12,20 +12,20 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSymbolBounds
 /-!
 # Alias waves and the Fourier form of the straight-line minimiser
 
-On the fine torus `(ℤ/nN)^ι` blocked to `(ℤ/N)^ι` with blocks of odd side `n`, the coarse
-momentum `p` has the aliases `m ∈ blockOffsets n` with fine momenta `aliasMomentum n N p m` and
-coarse-unit momenta `q_m = p̃ + 2π m` (`coarseAngle`, `aliasPoint`). The alias wave
-`aliasWave n N p m` is the fine plane wave `y ↦ e^{i q_m · (y - ⌊n/2⌋)/n}`, which puts the coarse
-site `z` at the centre of its block.
+On the fine torus `(ℤ/nN)^ι` blocked to `(ℤ/N)^ι` with blocks of side `n` (every `n`), the
+coarse momentum `p` has the aliases `m ∈ blockOffsets n` with fine momenta
+`aliasMomentum n N p m` and coarse-unit momenta `q_m = p̃ + 2π m` (`coarseAngle`, `aliasPoint`).
+The alias wave `aliasWave n N p m` is the fine plane wave `y ↦ e^{i q_m · (y - ⌊n/2⌋)/n}`, which
+puts the coarse site `z` at the centre of its block.
 
 * `aliasWave_add_single`, `aliasWave_add_nsmul_single`, `aliasWave_sub_nsmul_single`: a step
   along `μ` multiplies it by `e^{i q_{m,μ}/n}`.
 * `aliasWave_torusBlockCenter_add`: at the site `r` of the block `z` it is `e_p(z) e^{i q_m · r/n}`.
-* **Alias inversion** (`sum_boxMeanSymbol_mul_exp`): `∑_m U(q_m) e^{i q_m · r / n} = 1` on the
-  block, so `e_p ∘ ⌊·/n⌋ = ∑_m U(q_m) ẽ_m` (`torusChar_torusBlockIndex_eq_sum`).
-* **Pairings with the averages**: `∑_x (∑_m U(q_m) ẽ_m) χ = n^d ∑_z e_p (Q' χ)`
+* **Alias inversion**, every `n` (`sum_boxMeanSymbol_mul_exp`): `∑_m U(-q_m) e^{i q_m · r / n} = 1`
+  on the block, so `e_p ∘ ⌊·/n⌋ = ∑_m U(-q_m) ẽ_m` (`torusChar_torusBlockIndex_eq_sum`).
+* **Pairings with the averages**, every `n`: `∑_x (∑_m U(-q_m) ẽ_m) χ = n^d ∑_z e_p (Q' χ)`
   (`sum_sum_aliasWave_mul`) and
-  `n ∑_y (∑_m U(q_m) V(-q_{m,μ}) ẽ_m) A(·, μ) = n^d ∑_z e_p (Q A)(·, μ)`
+  `n ∑_y (∑_m U(-q_m) V(-q_{m,μ}) ẽ_m) A(·, μ) = n^d ∑_z e_p (Q A)(·, μ)`
   (`sum_sum_aliasWave_mul_link`): the adjoints of the scalar and the straight-line averages on
   coarse plane waves.
 * **Alias fields** `aliasField n N p c = ∑_m c_m(l.dir) ẽ_m(l.site)`: their straight-line average
@@ -33,12 +33,12 @@ site `z` at the centre of its block.
   `⟨curl Re X, curl A⟩ = Re n⁻² ∑_m ∑_μ (D c_μ - d_μ (d* · c)) ⟨ẽ_m, A_μ⟩`) and gauge pairing
   (`sum_divergence_re_aliasField_mul`), from the twisted-wave identities
   (`sum_curl_re_mul_curl_of_twist`, `sum_mul_divergence_gradient_of_twist`).
-* **The alias equations of `h`** (where `D_0, N, N_G, Π ≠ 0`, odd `n`):
-  `d*(q_m) · h_{·ν} = U ω_ν / D` (`sum_fineDiffSymbol_neg_mul_lineLandauSymbol`),
-  `D h_{μν} - d_μ (d* · h_{·ν}) = U V*_μ Λ_{μν}` (`fineLapSymbol_mul_lineLandauSymbol_sub`,
+* **The alias equations of `h`** (where `D_0, N, N_G, Π ≠ 0`, every `n`; `U^* = U(-q_m)`):
+  `d*(q_m) · h_{·ν} = U^* ω_ν / D` (`sum_fineDiffSymbol_neg_mul_lineLandauSymbol`),
+  `D h_{μν} - d_μ (d* · h_{·ν}) = U^* V*_μ Λ_{μν}` (`fineLapSymbol_mul_lineLandauSymbol_sub`,
   `D(q_m) ≠ 0`), `∑_m U V_μ h_{μν} = δ_{μν}`
   (`sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol`).
-* **The minimiser of a coarse plane wave** (`lineLandauMinimizer_one_planeWave`, odd `n`,
+* **The minimiser of a coarse plane wave** (`lineLandauMinimizer_one_planeWave`, every `n`,
   `p ≠ 0`): `H (Re (a e_p ε_ν)) = Re ∑_m (a h_{·ν}(p̃, m) / n) ẽ_m` — the Euler system
   (`eq_lineLandauMinimizer_one_iff`) checked alias by alias.
 * **The kernel** (`lineLandauMinimizer_one_single_apply`): at the fine link
@@ -201,58 +201,56 @@ theorem sum_segment_exp_eq_zero {t : ℤ} (ht : ¬ (n : ℤ) ∣ t) :
     ring
   simp only [hterm, ← mul_sum, hgeom, mul_zero]
 
-/-- **Alias inversion in one direction**: for `|r| ≤ ⌊n/2⌋` (odd `n`),
-`∑_m u(q_m) e^{i q_m r / n} = 1`, `q_m = s + 2π m`. -/
-theorem sum_lineMeanSymbol_mul_exp (hn : Odd n) (s : ℂ) {r : ℤ}
+/-- **Alias inversion in one direction**, for every `n`: for `r` in the window
+`[-⌊n/2⌋, n - ⌊n/2⌋)`, `∑_m u(-q_m) e^{i q_m r / n} = 1`, `q_m = s + 2π m`. -/
+theorem sum_lineMeanSymbol_mul_exp (s : ℂ) {r : ℤ}
     (hr : r ∈ Ico (-((n / 2 : ℕ) : ℤ)) ((n : ℤ) - (n / 2 : ℕ))) :
     ∑ m ∈ Ico (-((n / 2 : ℕ) : ℤ)) ((n : ℤ) - (n / 2 : ℕ)),
-      lineMeanSymbol n (s + 2 * π * m) * cexp (I * (s + 2 * π * m) * r / n) = 1 := by
+      lineMeanSymbol n (-(s + 2 * π * m)) * cexp (I * (s + 2 * π * m) * r / n) = 1 := by
   have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  obtain ⟨h, rfl⟩ := hn
-  have hh : (2 * h + 1) / 2 = h := by omega
+  obtain ⟨h, hh⟩ : ∃ h, n / 2 = h := ⟨_, rfl⟩
   rw [hh] at hr ⊢
   simp only [mem_Ico] at hr
-  have hsplit : ∀ (m : ℤ) (k : ℕ), cexp (I * (s + 2 * π * m) * ((k : ℂ) - h) / (2 * h + 1 : ℕ)) *
-      cexp (I * (s + 2 * π * m) * r / (2 * h + 1 : ℕ)) =
-        cexp (I * s * ((k : ℂ) - h + r) / (2 * h + 1 : ℕ)) *
-          cexp (2 * π * I * m * (((k : ℤ) - h + r : ℤ) : ℂ) / (2 * h + 1 : ℕ)) := fun m k ↦ by
+  have hsplit : ∀ (m : ℤ) (k : ℕ), cexp (I * -(s + 2 * π * m) * ((k : ℂ) - h) / n) *
+      cexp (I * (s + 2 * π * m) * r / n) =
+        cexp (I * s * ((h : ℂ) - k + r) / n) *
+          cexp (2 * π * I * m * (((h : ℤ) - k + r : ℤ) : ℂ) / n) := fun m k ↦ by
     rw [← Complex.exp_add, ← Complex.exp_add]
     congr 1
     push_cast
     ring
-  have e1 : ∀ m : ℤ, lineMeanSymbol (2 * h + 1) (s + 2 * π * m) *
-      cexp (I * (s + 2 * π * m) * r / (2 * h + 1 : ℕ)) =
-        ((2 * h + 1 : ℕ) : ℂ)⁻¹ * ∑ k ∈ range (2 * h + 1),
-          cexp (I * s * ((k : ℂ) - h + r) / (2 * h + 1 : ℕ)) *
-            cexp (2 * π * I * m * (((k : ℤ) - h + r : ℤ) : ℂ) / (2 * h + 1 : ℕ)) := fun m ↦ by
+  have e1 : ∀ m : ℤ, lineMeanSymbol n (-(s + 2 * π * m)) * cexp (I * (s + 2 * π * m) * r / n) =
+      (n : ℂ)⁻¹ * ∑ k ∈ range n, cexp (I * s * ((h : ℂ) - k + r) / n) *
+        cexp (2 * π * I * m * (((h : ℤ) - k + r : ℤ) : ℂ) / n) := fun m ↦ by
     rw [lineMeanSymbol, hh, mul_assoc, sum_mul]
     exact congrArg _ (sum_congr rfl fun k _ ↦ hsplit m k)
   simp only [e1, ← mul_sum]
   rw [sum_comm]
   simp only [← mul_sum]
-  rw [sum_eq_single ((h : ℤ) - r).toNat]
-  · have hk : ((((h : ℤ) - r).toNat : ℕ) : ℤ) - h + r = 0 := by omega
-    have hk' : ((((h : ℤ) - r).toNat : ℕ) : ℂ) - h + r = 0 := by exact_mod_cast hk
+  rw [sum_eq_single ((h : ℤ) + r).toNat]
+  · have hk : (h : ℤ) - ((((h : ℤ) + r).toNat : ℕ) : ℤ) + r = 0 := by omega
+    have hk' : (h : ℂ) - ((((h : ℤ) + r).toNat : ℕ) : ℂ) + r = 0 := by exact_mod_cast hk
     rw [hk, hk']
     simp only [Int.cast_zero, mul_zero, zero_div, Complex.exp_zero, mul_one,
       sum_const, Int.card_Ico, nsmul_eq_mul]
-    have : (((2 * h + 1 : ℕ) : ℤ) - h - -(h : ℤ)).toNat = 2 * h + 1 := by omega
+    have : ((n : ℤ) - h - -(h : ℤ)).toNat = n := by omega
     rw [this]
     field_simp
   · intro k hk hne
-    have hk2 : k < 2 * h + 1 := mem_range.1 hk
-    rw [show ∑ m ∈ Ico (-(h : ℤ)) ((2 * h + 1 : ℕ) - (h : ℤ)),
-        cexp (2 * π * I * m * (((k : ℤ) - h + r : ℤ) : ℂ) / (2 * h + 1 : ℕ)) = 0 from ?_,
-      mul_zero]
-    have := sum_segment_exp_eq_zero (n := 2 * h + 1) (t := (k : ℤ) - h + r) (by
+    have hk2 : (k : ℤ) < n := by exact_mod_cast mem_range.1 hk
+    have hk0 : (0 : ℤ) ≤ k := Int.natCast_nonneg k
+    rw [show ∑ m ∈ Ico (-(h : ℤ)) ((n : ℤ) - h),
+        cexp (2 * π * I * m * (((h : ℤ) - k + r : ℤ) : ℂ) / n) = 0 from ?_, mul_zero]
+    have := sum_segment_exp_eq_zero (n := n) (t := (h : ℤ) - k + r) (by
       rintro ⟨c, hc⟩
       apply hne
-      push_cast at hc hr
       have : c = 0 := by
         rcases lt_trichotomy c 0 with hc0 | hc0 | hc0
-        · nlinarith
+        · have := mul_le_mul_of_nonneg_left (show c ≤ -1 by omega) (Int.natCast_nonneg n)
+          linarith
         · exact hc0
-        · nlinarith
+        · have := mul_le_mul_of_nonneg_left (show 1 ≤ c by omega) (Int.natCast_nonneg n)
+          linarith
       subst this
       omega)
     rw [hh] at this
@@ -261,26 +259,26 @@ theorem sum_lineMeanSymbol_mul_exp (hn : Odd n) (s : ℂ) {r : ℤ}
     exfalso
     exact h0 (mem_range.2 (by omega))
 
-/-- **Alias inversion**: for `r ∈ blockOffsets n` (odd `n`),
-`∑_m U(q_m) e^{i q_m · r / n} = 1`, `q_m = p + 2π m`. -/
-theorem sum_boxMeanSymbol_mul_exp (hn : Odd n) (p : ι → ℂ) {r : ι → ℤ}
+/-- **Alias inversion**, for every `n`: for `r ∈ blockOffsets n`,
+`∑_m U(-q_m) e^{i q_m · r / n} = 1`, `q_m = p + 2π m`. -/
+theorem sum_boxMeanSymbol_mul_exp (p : ι → ℂ) {r : ι → ℤ}
     (hr : r ∈ blockOffsets (ι := ι) n) :
-    ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint p m) *
+    ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint p m) *
       cexp (I * ∑ σ, aliasPoint p m σ * r σ / n) = 1 := by
   have hr' := mem_blockOffsets.1 hr
   have h1 : ∀ σ, ∑ j ∈ Ico (-((n / 2 : ℕ) : ℤ)) ((n : ℤ) - (n / 2 : ℕ)),
-      lineMeanSymbol n (p σ + 2 * π * j) * cexp (I * (p σ + 2 * π * j) * r σ / n) = 1 :=
-    fun σ ↦ sum_lineMeanSymbol_mul_exp hn (p σ) (mem_Ico.2 (hr' σ))
-  calc ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint p m) *
+      lineMeanSymbol n (-(p σ + 2 * π * j)) * cexp (I * (p σ + 2 * π * j) * r σ / n) = 1 :=
+    fun σ ↦ sum_lineMeanSymbol_mul_exp (p σ) (mem_Ico.2 (hr' σ))
+  calc ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint p m) *
         cexp (I * ∑ σ, aliasPoint p m σ * r σ / n)
-      = ∑ m ∈ blockOffsets (ι := ι) n, ∏ σ, (lineMeanSymbol n (p σ + 2 * π * m σ) *
+      = ∑ m ∈ blockOffsets (ι := ι) n, ∏ σ, (lineMeanSymbol n (-(p σ + 2 * π * m σ)) *
           cexp (I * (p σ + 2 * π * m σ) * r σ / n)) := by
         refine sum_congr rfl fun m _ ↦ ?_
         rw [prod_mul_distrib, boxMeanSymbol, mul_sum, Complex.exp_sum]
-        congr 1
-        exact prod_congr rfl fun σ _ ↦ by simp only [aliasPoint]; ring_nf
+        exact congrArg₂ (· * ·) rfl
+          (prod_congr rfl fun σ _ ↦ by simp only [aliasPoint]; ring_nf)
     _ = ∏ σ, ∑ j ∈ Ico (-((n / 2 : ℕ) : ℤ)) ((n : ℤ) - (n / 2 : ℕ)),
-          lineMeanSymbol n (p σ + 2 * π * j) * cexp (I * (p σ + 2 * π * j) * r σ / n) := by
+          lineMeanSymbol n (-(p σ + 2 * π * j)) * cexp (I * (p σ + 2 * π * j) * r σ / n) := by
         rw [prod_univ_sum]
         rfl
     _ = 1 := by simp only [h1, prod_const_one]
@@ -312,21 +310,23 @@ theorem sum_fine_eq {M : Type*} [AddCommMonoid M] (F : (ι → ZMod (n * N)) →
   rw [← sum_blockOffsets_torusBlockCenter_add (L := n) z F]
   simp only [sum_zsmul_single_one]
 
-/-- The coarse character of the block is the `U`-weighted sum of the alias waves. -/
-theorem torusChar_torusBlockIndex_eq_sum (hn : Odd n) (p : ι → ZMod N) (x : ι → ZMod (n * N)) :
+/-- The coarse character of the block is the `U(-q_m)`-weighted sum of the alias waves, for
+every `n`. -/
+theorem torusChar_torusBlockIndex_eq_sum (p : ι → ZMod N) (x : ι → ZMod (n * N)) :
     torusChar N p (torusBlockIndex n N x) = ∑ m ∈ blockOffsets (ι := ι) n,
-      boxMeanSymbol n (aliasPoint (coarseAngle N p) m) * aliasWave n N p m x := by
+      boxMeanSymbol n (-aliasPoint (coarseAngle N p) m) * aliasWave n N p m x := by
   conv_rhs => rw [← torusBlockCenter_torusBlockIndex_add_torusBlockOffset x]
   simp only [aliasWave_torusBlockCenter_add, mul_left_comm _ (torusChar N p _), ← mul_sum]
-  rw [sum_boxMeanSymbol_mul_exp hn _ (mem_blockOffsets.2 (torusBlockOffset_mem_box x)), mul_one]
+  rw [sum_boxMeanSymbol_mul_exp _ (mem_blockOffsets.2 (torusBlockOffset_mem_box x)), mul_one]
 
-/-- **The scalar pairing**: `∑_x (∑_m U(q_m) ẽ_m(x)) χ(x) = n^d ∑_z e_p(z) (Q' χ)(z)`. -/
-theorem sum_sum_aliasWave_mul (hn : Odd n) (p : ι → ZMod N) (χ : (ι → ZMod (n * N)) → ℝ) :
-    ∑ x, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint (coarseAngle N p) m) *
+/-- **The scalar pairing**, for every `n`:
+`∑_x (∑_m U(-q_m) ẽ_m(x)) χ(x) = n^d ∑_z e_p(z) (Q' χ)(z)`. -/
+theorem sum_sum_aliasWave_mul (p : ι → ZMod N) (χ : (ι → ZMod (n * N)) → ℝ) :
+    ∑ x, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint (coarseAngle N p) m) *
       aliasWave n N p m x) * χ x =
         (n : ℂ) ^ Fintype.card ι * ∑ z, torusChar N p z * torusSiteAverage n N χ z := by
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  simp only [← torusChar_torusBlockIndex_eq_sum hn]
+  simp only [← torusChar_torusBlockIndex_eq_sum]
   rw [sum_fine_eq, mul_sum]
   refine sum_congr rfl fun z _ ↦ ?_
   rw [torusSiteAverage_apply]
@@ -357,12 +357,12 @@ theorem aliasWave_sub_nsmul_single (p : ι → ZMod N) (m : ι → ℤ) (y : ι 
   rw [sub_add_cancel] at h
   rw [h, ← mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, one_mul]
 
-/-- **The bond pairing**: `n ∑_y (∑_m U(q_m) V(-q_{m,μ}) ẽ_m(y)) A(y, μ) =
+/-- **The bond pairing**, for every `n`: `n ∑_y (∑_m U(-q_m) V(-q_{m,μ}) ẽ_m(y)) A(y, μ) =
 n^d ∑_z e_p(z) (Q A)(z, μ)`. -/
-theorem sum_sum_aliasWave_mul_link (hn : Odd n) (p : ι → ZMod N)
+theorem sum_sum_aliasWave_mul_link (p : ι → ZMod N)
     (A : LatticeLink (ι → ZMod (n * N)) ι → ℝ) (μ : ι) :
     (n : ℂ) * ∑ y, (∑ m ∈ blockOffsets (ι := ι) n,
-      boxMeanSymbol n (aliasPoint (coarseAngle N p) m) *
+      boxMeanSymbol n (-aliasPoint (coarseAngle N p) m) *
       pathMeanSymbol n (-aliasPoint (coarseAngle N p) m μ) * aliasWave n N p m y) * A ⟨y, μ⟩ =
         (n : ℂ) ^ Fintype.card ι * ∑ z, torusChar N p z * torusLineAverage n N A ⟨z, μ⟩ := by
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
@@ -407,7 +407,7 @@ theorem sum_sum_aliasWave_mul_link (hn : Odd n) (p : ι → ZMod N)
       _ = _ := sum_congr rfl fun j _ ↦ h1 j
   rw [hR, Finset.sum_comm, mul_sum]
   refine sum_congr rfl fun y _ ↦ ?_
-  simp only [torusChar_torusBlockIndex_eq_sum hn, aliasWave_sub_nsmul_single, sum_mul]
+  simp only [torusChar_torusBlockIndex_eq_sum, aliasWave_sub_nsmul_single, sum_mul]
   rw [Finset.sum_comm, mul_sum]
   refine sum_congr rfl fun m _ ↦ ?_
   rw [pathMeanSymbol_eq_sum]
@@ -524,56 +524,56 @@ theorem sum_fineDiffSymbol_neg_mul (q : ι → ℂ) :
   rw [fineLapSymbol]
   exact sum_congr rfl fun σ _ ↦ by rw [mul_comm, fineDiffSymbol_mul_neg]
 
-/-- **The divergence equation in the alias class**: `d*(q_m) · h_{·ν}(p, m) = U(q_m) ω_ν / D(q_m)`.
--/
-theorem sum_fineDiffSymbol_neg_mul_lineLandauSymbol (hn : Odd n) (hD : fineLapSymbol n p ≠ 0)
+/-- **The divergence equation in the alias class**:
+`d*(q_m) · h_{·ν}(p, m) = U(-q_m) ω_ν / D(q_m)`. -/
+theorem sum_fineDiffSymbol_neg_mul_lineLandauSymbol (hD : fineLapSymbol n p ≠ 0)
     (hN : ∀ σ, aliasN n p σ ≠ 0) (hG : aliasNG n p ≠ 0) (hPi : aliasPi n p ≠ 0) (m : ι → ℤ)
     (ν : ι) :
     ∑ σ, fineDiffSymbol n (-aliasPoint p m σ) * lineLandauSymbol n p m σ ν =
-      boxMeanSymbol n (aliasPoint p m) * lineGaugeSymbol n p ν /
+      boxMeanSymbol n (-aliasPoint p m) * lineGaugeSymbol n p ν /
         fineLapSymbol n (aliasPoint p m) := by
-  simp only [lineLandauSymbol_eq (n := n) p hn hD hN hG hPi m, mul_add, sum_add_distrib]
-  have h1 : ∑ σ, fineDiffSymbol n (-aliasPoint p m σ) * (boxMeanSymbol n (aliasPoint p m) *
+  simp only [lineLandauSymbol_eq (n := n) p hD hN hG hPi m, mul_add, sum_add_distrib]
+  have h1 : ∑ σ, fineDiffSymbol n (-aliasPoint p m σ) * (boxMeanSymbol n (-aliasPoint p m) *
       pathMeanSymbol n (-aliasPoint p m σ) * lineFormSymbol n p σ ν /
         fineLapSymbol n (aliasPoint p m)) =
-      boxMeanSymbol n (aliasPoint p m) / fineLapSymbol n (aliasPoint p m) *
+      boxMeanSymbol n (-aliasPoint p m) / fineLapSymbol n (aliasPoint p m) *
         ∑ σ, coarseDiffSymbol (-p σ) * lineFormSymbol n p σ ν := by
     rw [mul_sum]
     refine sum_congr rfl fun σ _ ↦ ?_
     rw [← pathMeanSymbol_mul_fineDiffSymbol_neg_aliasPoint (n := n) p m σ]
     ring
   have h2 : ∑ σ, fineDiffSymbol n (-aliasPoint p m σ) * (fineDiffSymbol n (aliasPoint p m σ) *
-      boxMeanSymbol n (aliasPoint p m) * lineGaugeSymbol n p ν /
+      boxMeanSymbol n (-aliasPoint p m) * lineGaugeSymbol n p ν /
         fineLapSymbol n (aliasPoint p m) ^ 2) =
-      boxMeanSymbol n (aliasPoint p m) * lineGaugeSymbol n p ν /
+      boxMeanSymbol n (-aliasPoint p m) * lineGaugeSymbol n p ν /
         fineLapSymbol n (aliasPoint p m) ^ 2 *
           ∑ σ, fineDiffSymbol n (-aliasPoint p m σ) * fineDiffSymbol n (aliasPoint p m σ) := by
     rw [mul_sum]
     exact sum_congr rfl fun σ _ ↦ by ring
-  rw [h1, h2, sum_coarseDiffSymbol_mul_lineFormSymbol p hn hN hPi, sum_fineDiffSymbol_neg_mul]
+  rw [h1, h2, sum_coarseDiffSymbol_mul_lineFormSymbol p hN hPi, sum_fineDiffSymbol_neg_mul]
   by_cases hDm : fineLapSymbol n (aliasPoint p m) = 0
   · simp [hDm]
   · field_simp
     ring
 
 /-- **The curl equation in the alias class**:
-`D(q_m) h_{μν} - d_μ(q_m) (d*(q_m) · h_{·ν}) = U(q_m) V*_μ(q_m) Λ_{μν}`. -/
-theorem fineLapSymbol_mul_lineLandauSymbol_sub (hn : Odd n) (hD : fineLapSymbol n p ≠ 0)
+`D(q_m) h_{μν} - d_μ(q_m) (d*(q_m) · h_{·ν}) = U(-q_m) V*_μ(q_m) Λ_{μν}`. -/
+theorem fineLapSymbol_mul_lineLandauSymbol_sub (hD : fineLapSymbol n p ≠ 0)
     (hN : ∀ σ, aliasN n p σ ≠ 0) (hG : aliasNG n p ≠ 0) (hPi : aliasPi n p ≠ 0) (m : ι → ℤ)
     (hDm : fineLapSymbol n (aliasPoint p m) ≠ 0) (μ ν : ι) :
     fineLapSymbol n (aliasPoint p m) * lineLandauSymbol n p m μ ν -
         fineDiffSymbol n (aliasPoint p m μ) *
           ∑ σ, fineDiffSymbol n (-aliasPoint p m σ) * lineLandauSymbol n p m σ ν =
-      boxMeanSymbol n (aliasPoint p m) * pathMeanSymbol n (-aliasPoint p m μ) *
+      boxMeanSymbol n (-aliasPoint p m) * pathMeanSymbol n (-aliasPoint p m μ) *
         lineFormSymbol n p μ ν := by
-  rw [sum_fineDiffSymbol_neg_mul_lineLandauSymbol p hn hD hN hG hPi m,
-    lineLandauSymbol_eq (n := n) p hn hD hN hG hPi m]
+  rw [sum_fineDiffSymbol_neg_mul_lineLandauSymbol p hD hN hG hPi m,
+    lineLandauSymbol_eq (n := n) p hD hN hG hPi m]
   field_simp
   ring
 
 /-- **The averaging equation over the alias class**:
 `∑_m U(q_m) V_μ(q_m) h_{μν}(p, m) = δ_{μν}`. -/
-theorem sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol (hn : Odd n)
+theorem sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol
     (hD : fineLapSymbol n p ≠ 0) (hN : ∀ σ, aliasN n p σ ≠ 0) (hG : aliasNG n p ≠ 0)
     (hPi : aliasPi n p ≠ 0) (μ ν : ι) :
     ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint p m) *
@@ -581,11 +581,12 @@ theorem sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol (hn : Odd n)
       if μ = ν then 1 else 0 := by
   have hterm : ∀ m : ι → ℤ, boxMeanSymbol n (aliasPoint p m) *
       pathMeanSymbol n (aliasPoint p m μ) * lineLandauSymbol n p m μ ν =
-        lineFormSymbol n p μ ν * (boxMeanSymbol n (aliasPoint p m) ^ 2 *
-          lineMeanSymbol n (aliasPoint p m μ) ^ 2 / fineLapSymbol n (aliasPoint p m)) +
-        coarseDiffSymbol (p μ) * lineGaugeSymbol n p ν * (boxMeanSymbol n (aliasPoint p m) ^ 2 /
-          fineLapSymbol n (aliasPoint p m) ^ 2) := fun m ↦ by
-    rw [lineLandauSymbol_eq (n := n) p hn hD hN hG hPi m, ← pathMeanSymbol_mul_neg hn,
+        lineFormSymbol n p μ ν * (boxMeanSymbol n (aliasPoint p m) *
+          boxMeanSymbol n (-aliasPoint p m) * (lineMeanSymbol n (aliasPoint p m μ) *
+            lineMeanSymbol n (-aliasPoint p m μ)) / fineLapSymbol n (aliasPoint p m)) +
+        coarseDiffSymbol (p μ) * lineGaugeSymbol n p ν * (boxMeanSymbol n (aliasPoint p m) *
+          boxMeanSymbol n (-aliasPoint p m) / fineLapSymbol n (aliasPoint p m) ^ 2) := fun m ↦ by
+    rw [lineLandauSymbol_eq (n := n) p hD hN hG hPi m, ← pathMeanSymbol_mul_neg,
       ← pathMeanSymbol_mul_fineDiffSymbol_aliasPoint (n := n) p m μ]
     ring
   have h0 : (0 : ι → ℤ) ∈ blockOffsets (ι := ι) n := by
@@ -596,11 +597,13 @@ theorem sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol (hn : Odd n)
     omega
   simp only [hterm, sum_add_distrib, ← mul_sum]
   rw [← add_sum_erase _ _ h0, ← add_sum_erase _ _ h0, aliasPoint_zero]
-  have hX : ∑ m ∈ (blockOffsets (ι := ι) n).erase 0, boxMeanSymbol n (aliasPoint p m) ^ 2 *
-      lineMeanSymbol n (aliasPoint p m μ) ^ 2 / fineLapSymbol n (aliasPoint p m) =
+  have hX : ∑ m ∈ (blockOffsets (ι := ι) n).erase 0, boxMeanSymbol n (aliasPoint p m) *
+      boxMeanSymbol n (-aliasPoint p m) * (lineMeanSymbol n (aliasPoint p m μ) *
+        lineMeanSymbol n (-aliasPoint p m μ)) / fineLapSymbol n (aliasPoint p m) =
         aliasX n p μ := rfl
-  have hY : ∑ m ∈ (blockOffsets (ι := ι) n).erase 0, boxMeanSymbol n (aliasPoint p m) ^ 2 /
-      fineLapSymbol n (aliasPoint p m) ^ 2 = aliasY n p := rfl
+  have hY : ∑ m ∈ (blockOffsets (ι := ι) n).erase 0, boxMeanSymbol n (aliasPoint p m) *
+      boxMeanSymbol n (-aliasPoint p m) / fineLapSymbol n (aliasPoint p m) ^ 2 =
+        aliasY n p := rfl
   rw [hX, hY]
   have key := lineFormSymbol_mul_aliasN_add p hD hN hG hPi μ ν
   rw [aliasN, aliasNG] at key
@@ -702,7 +705,7 @@ theorem sum_curl_re_mul_curl_of_twist (ht : ∀ σ, t σ ≠ 0) (hw : ∀ x σ, 
         congr 1
         refine sum_congr rfl fun q _ ↦ ?_
         rw [← hpair]
-        rfl
+        simp only [curl_apply]
     _ = _ := by
         have h := sum_lt_add_swap (fun μ ν ↦ φ μ ν * (1 - (t ν)⁻¹) * S μ) fun μ ↦ by simp [φ]
         rw [h]
@@ -909,9 +912,9 @@ theorem two_pi_mul_valMinAbs_div_ne_zero {p : ι → ZMod N} (hp : p ≠ 0) :
     or_false] at h1
   exact h1
 
-/-- **The straight-line minimiser of a coarse plane wave**: for odd `n` and `p ≠ 0`,
+/-- **The straight-line minimiser of a coarse plane wave**: for every `n` and `p ≠ 0`,
 `H (Re (a e_p ε_ν)) = Re ∑_m (a h_{·ν}(p̃, m) / n) ẽ_m`, `p̃ = coarseAngle N p`. -/
-theorem lineLandauMinimizer_one_planeWave (hn : Odd n) {p : ι → ZMod N} (hp : p ≠ 0) (a : ℂ)
+theorem lineLandauMinimizer_one_planeWave {p : ι → ZMod N} (hp : p ≠ 0) (a : ℂ)
     (ν : ι) :
     (lineLandauMinimizer n N 1
         (fun l ↦ (a * torusChar N p l.site * if l.dir = ν then 1 else 0).re) :
@@ -923,29 +926,31 @@ theorem lineLandauMinimizer_one_planeWave (hn : Odd n) {p : ι → ZMod N} (hp :
   have hpr : ∀ σ, |pr σ| ≤ π := fun σ ↦ abs_two_pi_mul_valMinAbs_div_le (p σ)
   have hP : coarseAngle N p = fun σ ↦ (pr σ : ℂ) := coarseAngle_eq_ofReal p
   have hD : fineLapSymbol n (coarseAngle N p) ≠ 0 := by
-    rw [hP]; exact (fineLapSymbol_ofReal_pos_of_ne_zero hn hpr
+    rw [hP]; exact (fineLapSymbol_ofReal_pos_of_ne_zero (NeZero.ne n) hpr
       (two_pi_mul_valMinAbs_div_ne_zero hp)).ne'
   have hN : ∀ σ, aliasN n (coarseAngle N p) σ ≠ 0 := by
-    rw [hP]; exact aliasN_ofReal_ne_zero hn hpr
-  have hG : aliasNG n (coarseAngle N p) ≠ 0 := by rw [hP]; exact aliasNG_ofReal_ne_zero hn hpr
-  have hPi : aliasPi n (coarseAngle N p) ≠ 0 := by rw [hP]; exact aliasPi_ofReal_ne_zero hn hpr
+    rw [hP]; exact aliasN_ofReal_ne_zero (NeZero.ne n) hpr
+  have hG : aliasNG n (coarseAngle N p) ≠ 0 := by
+    rw [hP]; exact aliasNG_ofReal_ne_zero (NeZero.ne n) hpr
+  have hPi : aliasPi n (coarseAngle N p) ≠ 0 := by
+    rw [hP]; exact aliasPi_ofReal_ne_zero (NeZero.ne n) hpr
   have hDm : ∀ m ∈ blockOffsets (ι := ι) n,
       fineLapSymbol n (aliasPoint (coarseAngle N p) m) ≠ 0 := fun m hm ↦ by
     by_cases h0 : m = 0
     · rw [h0, aliasPoint_zero]; exact hD
-    · rw [hP]; exact (fineLapSymbol_aliasPoint_pos hn hpr (mem_erase.2 ⟨h0, hm⟩)).ne'
+    · rw [hP]; exact (fineLapSymbol_aliasPoint_pos hpr (mem_erase.2 ⟨h0, hm⟩)).ne'
   set P := coarseAngle N p
   set c : (ι → ℤ) → ι → ℂ := fun m μ ↦ a * lineLandauSymbol n P m μ ν / n
   have hdiv : ∀ m, ∑ σ, fineDiffSymbol n (-aliasPoint P m σ) * c m σ =
-      a / n * (boxMeanSymbol n (aliasPoint P m) * lineGaugeSymbol n P ν /
+      a / n * (boxMeanSymbol n (-aliasPoint P m) * lineGaugeSymbol n P ν /
         fineLapSymbol n (aliasPoint P m)) := fun m ↦ by
-    rw [← sum_fineDiffSymbol_neg_mul_lineLandauSymbol P hn hD hN hG hPi m, mul_sum]
+    rw [← sum_fineDiffSymbol_neg_mul_lineLandauSymbol P hD hN hG hPi m, mul_sum]
     exact sum_congr rfl fun σ _ ↦ by simp only [c]; ring
   refine ((eq_lineLandauMinimizer_one_iff _ _).2 ⟨?_, ?_, ?_⟩).symm
   · funext ⟨z, μ⟩
     rw [torusLineAverage_re_aliasField]
     congr 1
-    have h := sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol P hn hD hN hG hPi μ ν
+    have h := sum_boxMeanSymbol_mul_pathMeanSymbol_mul_lineLandauSymbol P hD hN hG hPi μ ν
     calc torusChar N p z * ∑ m ∈ blockOffsets (ι := ι) n, c m μ * (n *
           boxMeanSymbol n (aliasPoint P m) * pathMeanSymbol n (aliasPoint P m μ))
         = a * torusChar N p z * ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) *
@@ -960,15 +965,15 @@ theorem lineLandauMinimizer_one_planeWave (hn : Odd n) {p : ι → ZMod N} (hp :
     have hterm : ∀ m ∈ blockOffsets (ι := ι) n, ∀ μ,
         fineLapSymbol n (aliasPoint P m) * c m μ - fineDiffSymbol n (aliasPoint P m μ) *
           ∑ σ, fineDiffSymbol n (-aliasPoint P m σ) * c m σ =
-        a / n * lineFormSymbol n P μ ν * (boxMeanSymbol n (aliasPoint P m) *
+        a / n * lineFormSymbol n P μ ν * (boxMeanSymbol n (-aliasPoint P m) *
           pathMeanSymbol n (-aliasPoint P m μ)) := fun m hm μ ↦ by
-      have h := fineLapSymbol_mul_lineLandauSymbol_sub P hn hD hN hG hPi m (hDm m hm) μ ν
-      rw [hdiv m, ← sum_fineDiffSymbol_neg_mul_lineLandauSymbol P hn hD hN hG hPi m]
+      have h := fineLapSymbol_mul_lineLandauSymbol_sub P hD hN hG hPi m (hDm m hm) μ ν
+      rw [hdiv m, ← sum_fineDiffSymbol_neg_mul_lineLandauSymbol P hD hN hG hPi m]
       simp only [c]
       linear_combination (a / n) * h
-    have hzero : ∀ μ, ∑ y, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) *
+    have hzero : ∀ μ, ∑ y, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) *
         pathMeanSymbol n (-aliasPoint P m μ) * aliasWave n N p m y) * A' ⟨y, μ⟩ = 0 := fun μ ↦ by
-      have h := sum_sum_aliasWave_mul_link hn p A' μ
+      have h := sum_sum_aliasWave_mul_link p A' μ
       simp only [hA', Pi.zero_apply, Complex.ofReal_zero, mul_zero, sum_const_zero] at h
       exact (mul_eq_zero.1 h).resolve_left hn0
     have h1 : ∑ m ∈ blockOffsets (ι := ι) n, ∑ μ, (fineLapSymbol n (aliasPoint P m) * c m μ -
@@ -976,7 +981,7 @@ theorem lineLandauMinimizer_one_planeWave (hn : Odd n) {p : ι → ZMod N} (hp :
           ∑ σ, fineDiffSymbol n (-aliasPoint P m σ) * c m σ) *
             ∑ x, aliasWave n N p m x * A' ⟨x, μ⟩ =
         ∑ μ, a / n * lineFormSymbol n P μ ν * ∑ m ∈ blockOffsets (ι := ι) n,
-          boxMeanSymbol n (aliasPoint P m) * pathMeanSymbol n (-aliasPoint P m μ) *
+          boxMeanSymbol n (-aliasPoint P m) * pathMeanSymbol n (-aliasPoint P m μ) *
             ∑ x, aliasWave n N p m x * A' ⟨x, μ⟩ := by
       rw [sum_comm]
       refine sum_congr rfl fun μ _ ↦ ?_
@@ -984,9 +989,9 @@ theorem lineLandauMinimizer_one_planeWave (hn : Odd n) {p : ι → ZMod N} (hp :
       refine sum_congr rfl fun m hm ↦ ?_
       rw [hterm m hm μ]
       ring
-    have h2 : ∀ μ, ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) *
+    have h2 : ∀ μ, ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) *
         pathMeanSymbol n (-aliasPoint P m μ) * ∑ x, aliasWave n N p m x * A' ⟨x, μ⟩ =
-        ∑ y, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) *
+        ∑ y, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) *
           pathMeanSymbol n (-aliasPoint P m μ) * aliasWave n N p m y) * A' ⟨y, μ⟩ := fun μ ↦ by
       simp only [mul_sum, sum_mul]
       rw [sum_comm]
@@ -995,22 +1000,23 @@ theorem lineLandauMinimizer_one_planeWave (hn : Odd n) {p : ι → ZMod N} (hp :
     simp only [h2, hzero, mul_zero, sum_const_zero, Complex.zero_re]
   · intro χ hχ
     rw [sum_divergence_re_aliasField_mul]
-    have hzero : ∑ x, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) *
+    have hzero : ∑ x, (∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) *
         aliasWave n N p m x) * χ x = 0 := by
-      rw [sum_sum_aliasWave_mul hn p χ, hχ]
+      have hpair := sum_sum_aliasWave_mul (n := n) p χ
+      rw [hpair, hχ]
       simp
     have h1 : ∑ m ∈ blockOffsets (ι := ι) n, fineLapSymbol n (aliasPoint P m) *
         (∑ σ, fineDiffSymbol n (-aliasPoint P m σ) * c m σ) *
           ∑ x, aliasWave n N p m x * χ x =
         a / n * lineGaugeSymbol n P ν * ∑ m ∈ blockOffsets (ι := ι) n,
-          boxMeanSymbol n (aliasPoint P m) * ∑ x, aliasWave n N p m x * χ x := by
+          boxMeanSymbol n (-aliasPoint P m) * ∑ x, aliasWave n N p m x * χ x := by
       rw [mul_sum]
       refine sum_congr rfl fun m hm ↦ ?_
       rw [hdiv m]
       field_simp [hDm m hm]
-    have h2 : ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (aliasPoint P m) *
+    have h2 : ∑ m ∈ blockOffsets (ι := ι) n, boxMeanSymbol n (-aliasPoint P m) *
         ∑ x, aliasWave n N p m x * χ x = ∑ x, (∑ m ∈ blockOffsets (ι := ι) n,
-          boxMeanSymbol n (aliasPoint P m) * aliasWave n N p m x) * χ x := by
+          boxMeanSymbol n (-aliasPoint P m) * aliasWave n N p m x) * χ x := by
       simp only [mul_sum, sum_mul]
       rw [sum_comm]
       exact sum_congr rfl fun m _ ↦ sum_congr rfl fun x _ ↦ by ring
@@ -1035,29 +1041,31 @@ theorem lineMeanSymbol_two_pi_mul_eq_zero {k : ℤ} (hk : ¬ (n : ℤ) ∣ k) :
     sum_congr rfl fun j _ ↦ by congr 1; generalize n / 2 = h; push_cast; ring, h, mul_zero]
 
 omit [NeZero n] in
-theorem natAbs_lt_of_mem_blockOffsets (hn : Odd n) {m : ι → ℤ} (hm : m ∈ blockOffsets n)
+/-- The offsets of a block of side `n` are smaller than `n` in absolute value, for every `n`. -/
+theorem natAbs_lt_of_mem_blockOffsets {m : ι → ℤ} (hm : m ∈ blockOffsets n)
     (σ : ι) : (m σ).natAbs < n := by
-  obtain ⟨h, rfl⟩ := hn
   have hb := mem_blockOffsets.1 hm σ
-  rw [show (2 * h + 1) / 2 = h by omega] at hb
-  push_cast at hb
   omega
 
-/-- The block mean of a nonzero alias of the zero momentum vanishes. -/
-theorem boxMeanSymbol_aliasPoint_zero_eq_zero (hn : Odd n) {m : ι → ℤ}
-    (hm : m ∈ nonzeroAliases (ι := ι) n) : boxMeanSymbol n (aliasPoint 0 m) = 0 := by
+/-- The reflected block mean `U(-q_m)` of a nonzero alias of the zero momentum vanishes, for
+every `n`. -/
+theorem boxMeanSymbol_neg_aliasPoint_zero_eq_zero {m : ι → ℤ}
+    (hm : m ∈ nonzeroAliases (ι := ι) n) : boxMeanSymbol n (-aliasPoint 0 m) = 0 := by
   obtain ⟨hm0, hmb⟩ := mem_erase.1 hm
   obtain ⟨σ, hσ⟩ : ∃ σ, m σ ≠ 0 := by
     by_contra! h
     exact hm0 (funext h)
   refine prod_eq_zero (mem_univ σ) ?_
-  simp only [aliasPoint, Pi.zero_apply, zero_add]
+  simp only [Pi.neg_apply, aliasPoint, Pi.zero_apply, zero_add,
+    show -(2 * (π : ℂ) * (m σ : ℂ)) = 2 * π * ((-m σ : ℤ) : ℂ) by push_cast; ring]
   refine lineMeanSymbol_two_pi_mul_eq_zero fun hd ↦ hσ ?_
-  have := natAbs_lt_of_mem_blockOffsets hn hmb σ
-  exact Int.eq_zero_of_abs_lt_dvd hd (by rw [Int.abs_eq_natAbs]; exact_mod_cast this)
+  have := natAbs_lt_of_mem_blockOffsets hmb σ
+  exact neg_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd hd (by
+    rw [Int.abs_eq_natAbs, Int.natAbs_neg]; exact_mod_cast this))
 
-/-- **At zero momentum the kernel symbol is the identity**: `K_{μν}(0; r) = δ_{μν}`. -/
-theorem lineLandauKernelSymbol_zero (hn : Odd n) (r : ι → ℝ) (μ ν : ι) :
+/-- **At zero momentum the kernel symbol is the identity**: `K_{μν}(0; r) = δ_{μν}`, for every
+`n`. -/
+theorem lineLandauKernelSymbol_zero (r : ι → ℝ) (μ ν : ι) :
     lineLandauKernelSymbol n 0 r μ ν = if μ = ν then 1 else 0 := by
   have h0 : (0 : ι → ℤ) ∈ blockOffsets (ι := ι) n := by
     rw [mem_blockOffsets]
@@ -1081,7 +1089,7 @@ theorem lineLandauKernelSymbol_zero (hn : Odd n) (r : ι → ℝ) (μ ν : ι) :
     split_ifs <;> simp
   · unfold lineLandauSymbol
     rw [ite_eq_right_of_eq_false _ _ (eq_false (mem_erase.1 hm).1),
-      boxMeanSymbol_aliasPoint_zero_eq_zero hn hm]
+      boxMeanSymbol_neg_aliasPoint_zero_eq_zero hm]
     simp
 
 end ZeroMomentum
@@ -1116,41 +1124,33 @@ theorem single_eq_sum_planeWave (z' : ι → ZMod N) (ν : ι) :
   · simp [LatticeLink.ext_iff, hz, Ne.symm hz]
   · simp [LatticeLink.ext_iff, hz, Ne.symm hz]
 
-/-- The kernel of one straight-line step at one momentum. -/
-theorem lineLandauMinimizer_one_planeWave_apply (hn : Odd n) (p z' : ι → ZMod N) (ν : ι)
+/-- **The kernel of one straight-line step at one momentum**: for every coefficient `a`, at the
+fine link `(n z + ⌊n/2⌋ + r, μ)`, `H(Re (a e_p ε_ν)) = n⁻¹ Re (a e_p(z) K_{μν}(p̃; r / n))`,
+`p̃ = coarseAngle N p`. -/
+theorem lineLandauMinimizer_one_planeWave_apply (a : ℂ) (p : ι → ZMod N) (ν : ι)
     (z : ι → ZMod N) {r : ι → ℤ} (μ : ι) :
-    (lineLandauMinimizer n N 1 (fun l ↦ (((N : ℂ) ^ Fintype.card ι)⁻¹ *
-        star (torusChar N p z') * torusChar N p l.site * if l.dir = ν then 1 else 0).re) :
+    (lineLandauMinimizer n N 1 (fun l ↦ (a * torusChar N p l.site *
+        if l.dir = ν then 1 else 0).re) :
           LatticeLink (ι → ZMod (n * N)) ι → ℝ) ⟨torusBlockCenter n N z +
             (fun σ ↦ (r σ : ZMod (n * N))), μ⟩ =
-      (n : ℝ)⁻¹ * (((N : ℂ) ^ Fintype.card ι)⁻¹ * torusChar N p (z - z') *
+      (n : ℝ)⁻¹ * (a * torusChar N p z *
         lineLandauKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n) μ ν).re := by
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  have hstar : star (torusChar N p z') * torusChar N p z = torusChar N p (z - z') := by
-    rw [torusChar_comm p z', star_torusChar, torusChar_comm, sub_eq_neg_add,
-      torusChar_add_right, mul_comm]
   by_cases hp : p = 0
   · subst hp
-    set f : ι → ℝ := fun μ ↦ ((N : ℝ) ^ Fintype.card ι)⁻¹ * if μ = ν then 1 else 0 with hf
-    have hNc : ((N : ℂ) ^ Fintype.card ι)⁻¹ = (((N : ℝ) ^ Fintype.card ι)⁻¹ : ℝ) := by
-      push_cast; rfl
-    have hconst : (fun l : LatticeLink (ι → ZMod N) ι ↦ (((N : ℂ) ^ Fintype.card ι)⁻¹ *
-        star (torusChar N 0 z') * torusChar N 0 l.site * if l.dir = ν then 1 else 0).re) =
-        fun l ↦ f l.dir := by
+    set f : ι → ℝ := fun μ ↦ a.re * if μ = ν then 1 else 0 with hf
+    have hconst : (fun l : LatticeLink (ι → ZMod N) ι ↦ (a * torusChar N 0 l.site *
+        if l.dir = ν then 1 else 0).re) = fun l ↦ f l.dir := by
       funext l
-      simp only [torusChar_zero_left, star_one, mul_one, hf, hNc]
-      split_ifs <;> simp only [mul_one, mul_zero, Complex.ofReal_re, Complex.zero_re]
+      simp only [torusChar_zero_left, mul_one, hf]
+      split_ifs <;> simp only [mul_one, mul_zero, Complex.zero_re]
     rw [hconst]
     refine (congrFun (lineLandauMinimizer_dirConst (L := n) (N := N) (ι := ι) 1 f)
       ⟨torusBlockCenter n N z + (fun σ ↦ (r σ : ZMod (n * N))), μ⟩).trans ?_
-    rw [coarseAngle_zero, lineLandauKernelSymbol_zero hn]
-    simp only [torusChar_zero_left, mul_one, pow_one, hf, hNc]
-    split_ifs <;> simp only [mul_one, mul_zero, Complex.ofReal_re, Complex.zero_re]
-  rw [show (fun l : LatticeLink (ι → ZMod N) ι ↦ (((N : ℂ) ^ Fintype.card ι)⁻¹ *
-      star (torusChar N p z') * torusChar N p l.site * if l.dir = ν then 1 else 0).re) =
-      fun l ↦ ((((N : ℂ) ^ Fintype.card ι)⁻¹ * star (torusChar N p z')) *
-        torusChar N p l.site * if l.dir = ν then 1 else 0).re from rfl,
-    lineLandauMinimizer_one_planeWave hn hp]
+    rw [coarseAngle_zero, lineLandauKernelSymbol_zero]
+    simp only [torusChar_zero_left, mul_one, pow_one, hf]
+    split_ifs <;> simp only [mul_one, mul_zero, Complex.zero_re]
+  rw [lineLandauMinimizer_one_planeWave hp]
   simp only [aliasField, aliasWave_torusBlockCenter_add]
   rw [← Complex.re_ofReal_mul]
   congr 1
@@ -1162,26 +1162,29 @@ theorem lineLandauMinimizer_one_planeWave_apply (hn : Odd n) (p z' : ι → ZMod
     refine sum_congr rfl fun σ _ ↦ ?_
     push_cast
     ring
-  rw [he, ← hstar]
+  rw [he]
   push_cast
   field_simp
 
-/-- **The kernel of the straight-line minimiser of one step** (odd `n`): at the fine link
+/-- **The kernel of the straight-line minimiser of one step** (every `n`): at the fine link
 `(n z + ⌊n/2⌋ + r, μ)`, `r ∈ blockOffsets n`,
 `H(δ_{(z', ν)}) = n⁻¹ Re (N^{-d} ∑_p e_p(z - z') K_{μν}(p̃; r / n))`, `p̃ = coarseAngle N p`. -/
-theorem lineLandauMinimizer_one_single_apply (hn : Odd n) (z' : ι → ZMod N) (ν : ι)
+theorem lineLandauMinimizer_one_single_apply (z' : ι → ZMod N) (ν : ι)
     (z : ι → ZMod N) (r : ι → ℤ) (μ : ι) :
     (lineLandauMinimizer n N 1 (Pi.single ⟨z', ν⟩ 1) :
         LatticeLink (ι → ZMod (n * N)) ι → ℝ)
           ⟨torusBlockCenter n N z + (fun σ ↦ (r σ : ZMod (n * N))), μ⟩ =
       (n : ℝ)⁻¹ * (((N : ℂ) ^ Fintype.card ι)⁻¹ * ∑ p, torusChar N p (z - z') *
         lineLandauKernelSymbol n (coarseAngle N p) (fun σ ↦ (r σ : ℝ) / n) μ ν).re := by
+  have hstar : ∀ p, star (torusChar N p z') * torusChar N p z = torusChar N p (z - z') :=
+    fun p ↦ by rw [torusChar_comm p z', star_torusChar, torusChar_comm, sub_eq_neg_add,
+      torusChar_add_right, mul_comm]
   rw [single_eq_sum_planeWave, map_sum]
   simp only [Finset.sum_apply]
-  simp only [lineLandauMinimizer_one_planeWave_apply hn]
+  simp only [lineLandauMinimizer_one_planeWave_apply]
   rw [← mul_sum, ← Complex.re_sum, mul_sum]
   congr 2
-  exact sum_congr rfl fun p _ ↦ by ring
+  exact sum_congr rfl fun p _ ↦ by rw [← hstar p]; ring
 
 end Kernel
 

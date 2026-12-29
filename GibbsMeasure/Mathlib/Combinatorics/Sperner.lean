@@ -463,9 +463,9 @@ lemma rotUp_rotDown_val {d a : ℕ} :
     (if (if a + 1 = d then 0 else a + 1) = 0 then d - 1
       else (if a + 1 = d then 0 else a + 1) - 1) = a := by
   by_cases h1 : a + 1 = d
-  · rw [if_pos h1, if_pos (rfl : (0 : ℕ) = 0)]
+  · rw [ite_eq_left h1, ite_eq_left (rfl : (0 : ℕ) = 0)]
     omega
-  · rw [if_neg h1, if_neg (by omega : ¬ (a + 1 = 0))]
+  · rw [ite_eq_right h1, ite_eq_right (by omega : ¬ (a + 1 = 0))]
     omega
 
 /-- The cyclic predecessor permutation of `Fin d`. -/
@@ -708,7 +708,7 @@ theorem isCell_iff : IsCell ℓ y σ ↔ ∀ k ≤ d, IsGridPt ℓ (vertex y σ 
     have hk : ((σ j : Fin d) : ℕ) ≤ d := le_of_lt (σ j).isLt
     have hmono := (H ((σ j : Fin d) : ℕ) hk).mono (le_of_lt hij)
     simp only [vertex] at hmono
-    rw [if_pos hcon, if_neg (lt_irrefl _)] at hmono
+    rw [ite_eq_left hcon, ite_eq_right (lt_irrefl _)] at hmono
     omega
 
 /-- Raising every coordinate of a grid point by one gives a grid point exactly when the point is
@@ -970,12 +970,12 @@ lemma doorPivot_mem {p : ((Fin d → ℤ) × Equiv.Perm (Fin d)) × Fin (d + 1)}
 lemma doorPivot_doorPivot {p : ((Fin d → ℤ) × Equiv.Perm (Fin d)) × Fin (d + 1)}
     (hp : p ∈ doors ℓ d φ) : doorPivot ℓ d φ (doorPivot ℓ d φ p) = p := by
   by_cases h1 : pivot p ∈ doors ℓ d φ
-  · have e1 : doorPivot ℓ d φ p = pivot p := by unfold doorPivot; rw [if_pos h1]
+  · have e1 : doorPivot ℓ d φ p = pivot p := by unfold doorPivot; rw [ite_eq_left h1]
     have h2 : pivot (pivot p) ∈ doors ℓ d φ := by rw [pivot_pivot]; exact hp
     rw [e1]
     unfold doorPivot
-    rw [if_pos h2, pivot_pivot]
-  · have e1 : doorPivot ℓ d φ p = p := by unfold doorPivot; rw [if_neg h1]
+    rw [ite_eq_left h2, pivot_pivot]
+  · have e1 : doorPivot ℓ d φ p = p := by unfold doorPivot; rw [ite_eq_right h1]
     rw [e1, e1]
 
 /-- The pivot never returns the same door. -/
@@ -1164,11 +1164,11 @@ lemma isCell_liftPerm {e : ℕ} (hℓ : 1 ≤ ℓ) {y : Fin e → ℤ} {τ : Equ
     have hjle : (j : ℕ) ≤ e := Nat.lt_succ_iff.1 j.isLt
     by_cases h2 : (j : ℕ) < e
     · have h1 : (i : ℕ) < e := by omega
-      rw [dif_pos h1, dif_pos h2]
-      simp only [snoc_apply, dif_pos h1, dif_pos h2] at hyij
+      rw [dite_eq_left h1, dite_eq_left h2]
+      simp only [snoc_apply, dite_eq_left h1, dite_eq_left h2] at hyij
       have h3 := Fin.le_def.1 (h.2.2.2 ⟨(i : ℕ), h1⟩ ⟨(j : ℕ), h2⟩ (Fin.mk_lt_mk.2 hij') hyij)
       omega
-    · rw [dif_neg h2]
+    · rw [dite_eq_right h2]
       exact Nat.zero_le _
 
 /-- The fixed door attached to a cell of the top face. -/
@@ -1216,7 +1216,7 @@ theorem card_panchromaticCells_face {e : ℕ} (hℓ : 1 ≤ ℓ) {φ : (Fin (e +
     rw [fixedDoors, Finset.mem_filter]
     refine ⟨mem_doors.2 hdoor, ?_⟩
     unfold doorPivot
-    rw [if_neg hnotmem]
+    rw [ite_eq_right hnotmem]
   · rintro ⟨y₁, τ₁⟩ - ⟨y₂, τ₂⟩ - heq
     rw [liftCell, liftCell, Prod.mk.injEq, Prod.mk.injEq] at heq
     obtain ⟨⟨h1, h2⟩, -⟩ := heq
@@ -1237,7 +1237,7 @@ theorem card_panchromaticCells_face {e : ℕ} (hℓ : 1 ≤ ℓ) {φ : (Fin (e +
     have hpivot_not : pivot ((y, σ), k) ∉ doors ℓ (e + 1) φ := by
       intro hcon
       have heq : doorPivot ℓ (e + 1) φ ((y, σ), k) = pivot ((y, σ), k) := by
-        unfold doorPivot; rw [if_pos hcon]
+        unfold doorPivot; rw [ite_eq_left hcon]
       rw [heq] at hfix
       exact pivot_ne (by omega) _ hfix
     have hk0 : ((k : Fin (e + 2)) : ℕ) = 0 := by

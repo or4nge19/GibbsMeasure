@@ -58,16 +58,16 @@ variable {X ι K : Type*} [AddCommGroup X] [Fintype X] [LinearOrder ι] [Fintype
 /-- **`range d* = (ker d)^⊥`**: a `k`-cochain is coexact exactly when it is orthogonal to every
 closed `k`-cochain for the counting pairing. -/
 theorem mem_range_codiff_iff {v : CubicalCell X ι k → K} :
-    v ∈ LinearMap.range (codiff e k) ↔ ∀ u ∈ cocycles K e k, ∑ c, u c * v c = 0 := by
+    v ∈ LinearMap.range (codiffₗ K e k) ↔ ∀ u ∈ cocycles K e k, ∑ c, u c * v c = 0 := by
   classical
   set Φ₀ := dotProductEquiv K (CubicalCell X ι k)
   set Φ₁ := dotProductEquiv K (CubicalCell X ι (k + 1))
-  have hΦ : ∀ w, (coboundary e k).dualMap (Φ₁ w) = Φ₀ (codiff e k w) := fun w ↦
+  have hΦ : ∀ w, (coboundaryₗ K e k).dualMap (Φ₁ w) = Φ₀ (codiffₗ K e k w) := fun w ↦
     LinearMap.ext fun u ↦ by
       rw [LinearMap.dualMap_apply, dotProductEquiv_apply_apply, dotProductEquiv_apply_apply]
       exact (sum_codiff_mul w u).symm
-  have hrange : v ∈ LinearMap.range (codiff e k) ↔
-      Φ₀ v ∈ LinearMap.range (coboundary e k).dualMap := by
+  have hrange : v ∈ LinearMap.range (codiffₗ K e k) ↔
+      Φ₀ v ∈ LinearMap.range (coboundaryₗ K e k).dualMap := by
     constructor
     · rintro ⟨w, rfl⟩
       exact ⟨Φ₁ w, hΦ w⟩
@@ -82,14 +82,14 @@ theorem mem_range_codiff_iff {v : CubicalCell X ι k → K} :
 /-- The coexact cochains in the form of the `hf` hypothesis of
 `integral_exp_neg_sum_coboundary_sq_div_two`. -/
 theorem exists_eq_codiff_iff {v : CubicalCell X ι k → K} :
-    (∃ w, v = codiff e k w) ↔ ∀ u ∈ cocycles K e k, ∑ c, u c * v c = 0 := by
+    (∃ w, v = codiff (R := K) e k w) ↔ ∀ u ∈ cocycles K e k, ∑ c, u c * v c = 0 := by
   rw [← mem_range_codiff_iff]
   exact exists_congr fun _ ↦ eq_comm
 
 /-- **`range d* = (ker d)^⊥`** for the bilinear form `dotProductBilin` of the counting
 pairing. -/
 theorem range_codiff_eq_orthogonal_cocycles :
-    LinearMap.range (codiff e k) =
+    LinearMap.range (codiffₗ K e k) =
       LinearMap.BilinForm.orthogonal (dotProductBilin K K) (cocycles K e k) := by
   ext v
   rw [mem_range_codiff_iff, LinearMap.BilinForm.mem_orthogonal_iff]
@@ -98,7 +98,7 @@ theorem range_codiff_eq_orthogonal_cocycles :
 omit [Fintype X] in
 /-- **`C^k = ker d ⊕ range d*`** over an ordered field. -/
 theorem isCompl_cocycles_range_codiff [Finite X] [LinearOrder K] [IsStrictOrderedRing K] :
-    IsCompl (cocycles K e k) (LinearMap.range (codiff e k)) := by
+    IsCompl (cocycles K e k) (LinearMap.range (codiffₗ K e k)) := by
   have := Fintype.ofFinite X
   rw [range_codiff_eq_orthogonal_cocycles]
   refine (LinearMap.BilinForm.isCompl_orthogonal_iff_disjoint fun x y h ↦ ?_).2 ?_
@@ -120,7 +120,7 @@ variable [CharZero K] in
 /-- **`V_t = (V_g + V_h)^⊥`** on the torus `∏ᵢ ℤ/nᵢ`: the coexact cochains are the orthogonal
 complement of the exact plus the harmonic ones. -/
 theorem range_codiff_eq_orthogonal_coboundaries_sup_harmonic :
-    LinearMap.range (codiff (R := K) (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k) =
+    LinearMap.range (codiffₗ K (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k) =
       LinearMap.BilinForm.orthogonal (dotProductBilin K K)
         (coboundaries K (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k ⊔
           LinearMap.range (LinearMap.funLeft K K (CubicalCell.dirs (X := ∀ i, ZMod (n i))
@@ -132,7 +132,7 @@ variable [CharZero K] in
 orthogonal to every exact cochain and to every cochain `c ↦ a c.dirs` that depends only on the
 directions of the cell. -/
 theorem mem_range_codiff_pi_single_iff {v : CubicalCell (∀ i, ZMod (n i)) ι k → K} :
-    v ∈ LinearMap.range (codiff (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k) ↔
+    v ∈ LinearMap.range (codiffₗ K (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k) ↔
       (∀ u ∈ coboundaries K (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k,
         ∑ c, u c * v c = 0) ∧ ∀ a : Set.powersetCard ι k → K, ∑ c, a c.dirs * v c = 0 := by
   rw [mem_range_codiff_iff, cocycles_eq_coboundaries_sup_harmonic]
@@ -153,7 +153,7 @@ theorem isCompl_coboundaries_sup_harmonic_range_codiff [LinearOrder K] [IsStrict
       (coboundaries K (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k ⊔
         LinearMap.range (LinearMap.funLeft K K (CubicalCell.dirs (X := ∀ i, ZMod (n i))
           (ι := ι) (k := k))))
-      (LinearMap.range (codiff (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k)) := by
+      (LinearMap.range (codiffₗ K (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) k)) := by
   rw [← cocycles_eq_coboundaries_sup_harmonic]
   exact isCompl_cocycles_range_codiff
 
@@ -186,10 +186,11 @@ isometry `f` onto the `1`-cochains orthogonal to every exact cochain `d χ` and 
 theorem integral_exp_neg_sum_coboundary_sq_div_two_pi_single [Nonempty ι]
     (f : F →ₗᵢ[ℝ] EuclideanSpace ℝ (CubicalCell (∀ i, ZMod (n i)) ι 1))
     (hf : ∀ x, x ∈ Set.range f ↔
-      (∀ χ, ∑ c, coboundary (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 0 χ c * x.ofLp c = 0) ∧
+      (∀ χ, ∑ c, coboundaryₗ ℝ (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 0 χ c * x.ofLp c
+        = 0) ∧
         ∀ a : Set.powersetCard ι 1 → ℝ, ∑ c, a c.dirs * x.ofLp c = 0) :
     ∫ y, Real.exp (-(∑ p,
-        coboundary (R := ℝ) (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1 (f y).ofLp p ^ 2) / 2) =
+        coboundaryₗ ℝ (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) 1 (f y).ofLp p ^ 2) / 2) =
       √((2 * π) ^ ((Fintype.card ι - 1) * (∏ i, n i - 1)) /
         scalarReducedDet (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) ^ (Fintype.card ι - 1)) := by
   have hcard : Fintype.card (∀ i, ZMod (n i)) = ∏ i, n i := by

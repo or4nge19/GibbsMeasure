@@ -17,14 +17,16 @@ the Wilson action on `{U | M(U) = V}` is a minimum. One averaging step on the to
 `A = M_n(ℂ)` with the `L²` operator norm, `τ = Tr`, the axial gauge of an ordering `o` of all the
 directions; the `U(n)` statement is `BackgroundField/Minimum.lean`.
 
-**The chart.** `IsSpecialUnitaryBackgroundFieldChart`: the four clauses of
-`IsBackgroundFieldChart` on the traceless fields (`tracelessAxialWilson`,
-`tracelessAxialConstraint` of `BackgroundField/SpecialUnitary.lean`); one exists
-(`exists_isSpecialUnitaryBackgroundFieldChart`), and `specialUnitaryBackgroundField` is such a
-chart chosen once. Near `0` its constraint is `-i log M(exp (i Z b)) = b` itself
-(`IsSpecialUnitaryBackgroundFieldChart.eventually_coarseLogC_eq`), and Hermitian data give a
-Hermitian field and a real multiplier
-(`IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialStar`).
+**The chart.** `IsSpecialUnitaryBackgroundFieldChart` of a coarse constraint `G` (default: the
+double-contour constraint `coarseLogC`; the constraint (0.12) is `barycentricCoarseLogC r`): the
+four clauses of `IsBackgroundFieldChart` on the traceless fields (`tracelessAxialWilson`,
+`tracelessAxialConstraint` of `BackgroundField/SpecialUnitary.lean`); one exists for every `G`
+vanishing and analytic at `0` with linearisation `linearAverageC`
+(`exists_isSpecialUnitaryBackgroundFieldChart`), and `specialUnitaryBackgroundField n L N o G` is
+such a chart chosen once. Near `0` its constraint is `G (Z b) = b` itself when `G` preserves
+tracelessness near `0` (`IsSpecialUnitaryBackgroundFieldChart.eventually_coarseLogC_eq`), and
+Hermitian data give a Hermitian field and a real multiplier when `G` commutes with the adjoint
+near `0` (`IsSpecialUnitaryBackgroundFieldChart.eventually_tracelessAxialStar`).
 
 **The first-order condition at a real constrained minimum**
 (`IsLocalMinOn.apply_eq_zero_of_hasStrictFDerivAt_of_conj`): for real structures `σ`, `ρ`
@@ -37,11 +39,26 @@ inverse (`tracelessFaceFieldCLM`, `tracelessConstraintFace`) the multiplier is
 Hermitian traceless constrained local minimum near `0` is the chart value
 (`IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin`).
 
-**Theorem** (`IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn`). For `0 < ε` with
-`((d + 1) L)² · 2 ε < 1` and Hermitian traceless coarse data `b` near `0`, `V = exp (i b)` in
-`SU(n)`: the special unitary background field `exp (i Z b)` lies among the `SU(n)` competitors
-(`specialUnitaryAxialCompetitors`: block axial gauge, every plaquette within `ε` of `1`, block
-average `torusSpecialUnitaryBlockAverageMap L N U = V`), which are compact
+**One minimum theorem over the constraint and the averaging map**
+(`IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn_map`, `…eventually_isMinOn_map`,
+`…eventually_isMinOn_gaugeTransform_map`): for a chart of a constraint `G` and an averaging map `M`
+of special unitary fields with the competitors `specialUnitaryAxialCompetitors n L N o M ε V`, the
+hypotheses are the properties of `G` at `0`, the identification `G Z = b ↔ M (exp (i Z)) =
+exp (i b)` near the flat field (one direction on small plaquettes), the comparison of `M` with
+the `U(n)` average (0.4) within `C δ` on plaquettes within `δ`, continuity of `M` on the
+competitors' plaquette condition and (for the gauge form) invariance of `M` under the gauge
+transformations equal to `1` at the block centres. At the double-contour average (0.4) they are
+`exists_coarseLogC_eq_of_torusSpecialUnitaryBlockAverageMap_eq`,
+`exists_norm_torusBlockAverageMap_sub_torusSpecialUnitaryBlockAverageMap_le` (`C = 0`),
+`continuousOn_torusSpecialUnitaryBlockAverageMap_of_le` and
+`torusSpecialUnitaryBlockAverageMap_gaugeTransform_of_eq_one`; at the block average (0.12) and at
+[CA]'s extended map, `BackgroundField/BarycentricMinimum.lean`.
+
+**Theorem** (`IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn`, the instance at (0.4)).
+For `0 < ε` with `((d + 1) L)² · 2 ε < 1` and Hermitian traceless coarse data `b` near `0`,
+`V = exp (i b)` in `SU(n)`: the special unitary background field `exp (i Z b)` lies among the
+`SU(n)` competitors (`specialUnitaryAxialCompetitors`: block axial gauge, every plaquette within
+`ε` of `1`, block average `torusSpecialUnitaryBlockAverageMap L N U = V`), which are compact
 (`isCompact_specialUnitaryAxialCompetitors`), and is their unique minimiser of the Wilson action
 `∑_p Re Tr (1 - U(∂p))`. A minimiser has action at most that of `exp (i Z b)`, hence small
 plaquettes (`exists_pos_norm_plaquetteHolonomy_sub_one_lt`); on small plaquettes the `SU(n)` block
@@ -302,7 +319,8 @@ variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι
   [NeZero L] [NeZero N]
 
 variable (n L N) in
-/-- **A chart of the constrained critical points of the `SU(n)` problem** at the flat field:
+/-- **A chart of the constrained critical points of the `SU(n)` problem** at the flat field, for
+the coarse constraint `G` (default: the double-contour constraint `coarseLogC`):
 `ψ = (Z, λ)` from the traceless coarse fields to the traceless axial fields and the multipliers,
 with `ψ 0 = (0, 0)`, analytic at `0`, such that for traceless coarse data `b` near `0` the field
 `Z b` satisfies the traceless constraint (`tracelessAxialConstraint`) with value `b` and is
@@ -313,40 +331,56 @@ traceless fields. -/
 def IsSpecialUnitaryBackgroundFieldChart (o : List ι)
     (ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o ×
-        StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))) : Prop :=
+        StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)))
+    (G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+        LatticeLink (ι → ZMod N) ι → Matrix n n ℂ :=
+      coarseLogC L N) : Prop :=
   ψ 0 = (0, 0) ∧ AnalyticAt ℂ ψ 0 ∧
-    (∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o (ψ b).1 = b ∧
+    (∀ᶠ b in 𝓝 0, tracelessAxialConstraint n L N o G (ψ b).1 = b ∧
       fderiv ℂ (tracelessAxialWilson n L N o) (ψ b).1 =
-        (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) (ψ b).1) ∧
+        (ψ b).2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) (ψ b).1) ∧
     ∀ᶠ p in 𝓝 ((0, (0, 0)) : tracelessFields n (LatticeLink (ι → ZMod N) ι) ×
         (tracelessAxialFields n L N o ×
           StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)))),
-      (tracelessAxialConstraint n L N o p.2.1 = p.1 ∧
+      (tracelessAxialConstraint n L N o G p.2.1 = p.1 ∧
         fderiv ℂ (tracelessAxialWilson n L N o) p.2.1 =
-          p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o) p.2.1) ↔ ψ p.1 = p.2
+          p.2.2 ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) p.2.1) ↔ ψ p.1 = p.2
 
 /-- **The `SU(n)` problem has a chart of constrained critical points**, for an ordering of all
-the directions (`exists_tracelessAxial_constrainedCritical`). -/
+the directions and a coarse constraint `G` vanishing and analytic at `0` with linearisation
+`linearAverageC` (`exists_tracelessAxial_constrainedCritical`). -/
 theorem exists_isSpecialUnitaryBackgroundFieldChart {o : List ι} (ho : o.Nodup)
-    (ho' : ∀ μ, μ ∈ o) : ∃ ψ, IsSpecialUnitaryBackgroundFieldChart n L N o ψ :=
-  exists_tracelessAxial_constrainedCritical o ho ho'
+    (ho' : ∀ μ, μ ∈ o) {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+        LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    ∃ ψ, IsSpecialUnitaryBackgroundFieldChart n L N o ψ G :=
+  exists_tracelessAxial_constrainedCritical o ho ho' hG
 
 open Classical in
 variable (n L N) in
-/-- **The `SU(n)` background field**: a chart of the constrained critical points of the `SU(n)`
-problem (`IsSpecialUnitaryBackgroundFieldChart`), chosen once; `0` if there is none. -/
-noncomputable def specialUnitaryBackgroundField (o : List ι) :
+/-- **The `SU(n)` background field** of the coarse constraint `G`: a chart of the constrained
+critical points of the `SU(n)` problem (`IsSpecialUnitaryBackgroundFieldChart`), chosen once; `0`
+if there is none. -/
+noncomputable def specialUnitaryBackgroundField (o : List ι)
+    (G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+        LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) :
     tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o ×
         StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)) :=
-  if h : ∃ ψ, IsSpecialUnitaryBackgroundFieldChart n L N o ψ then Classical.choose h else 0
+  if h : ∃ ψ, IsSpecialUnitaryBackgroundFieldChart n L N o ψ G then Classical.choose h else 0
 
 /-- **The `SU(n)` background field is a chart of the constrained critical points**, for an ordering
-of all the directions. -/
+of all the directions and a coarse constraint `G` vanishing and analytic at `0` with linearisation
+`linearAverageC` (`coarseLogC`; the constraint (0.12) for small radii,
+`eventually_isSpecialUnitaryBackgroundFieldChart_barycentric`). -/
 theorem isSpecialUnitaryBackgroundFieldChart_specialUnitaryBackgroundField {o : List ι}
-    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
-    IsSpecialUnitaryBackgroundFieldChart n L N o (specialUnitaryBackgroundField n L N o) := by
-  have h := exists_isSpecialUnitaryBackgroundFieldChart (n := n) (L := L) (N := N) ho ho'
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+        LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    IsSpecialUnitaryBackgroundFieldChart n L N o (specialUnitaryBackgroundField n L N o G) G := by
+  have h := exists_isSpecialUnitaryBackgroundFieldChart (n := n) (L := L) (N := N) ho ho' hG
   simp only [specialUnitaryBackgroundField, h, ↓reduceDIte]
   exact Classical.choose_spec h
 
@@ -355,36 +389,45 @@ namespace IsSpecialUnitaryBackgroundFieldChart
 variable {o : List ι}
   {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
     tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
+  {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
 
-theorem tendsto_fst (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
+theorem tendsto_fst (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G) :
     Tendsto (fun b ↦ (ψ b).1) (𝓝 0) (𝓝 0) := by
   have := (continuous_fst.continuousAt (x := ψ 0)).comp h.2.1.continuousAt
   simpa [ContinuousAt, Function.comp_def, h.1] using this
 
-theorem tendsto_snd (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
+theorem tendsto_snd (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G) :
     Tendsto (fun b ↦ (ψ b).2) (𝓝 0) (𝓝 0) := by
   have := (continuous_snd.continuousAt (x := ψ 0)).comp h.2.1.continuousAt
   simpa [ContinuousAt, Function.comp_def, h.1] using this
 
-theorem tendsto_coe_fst (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
+theorem tendsto_coe_fst (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G) :
     Tendsto (fun b ↦ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)) (𝓝 0)
       (𝓝 0) := by
   simpa [Function.comp_def] using
     ((tracelessAxialFields n L N o).subtypeL.continuous.tendsto 0).comp h.tendsto_fst
 
-/-- **Hermitian traceless data give a Hermitian background field with real multiplier**
+/-- **Hermitian traceless data give a Hermitian background field with real multiplier**, for a
+constraint analytic at `0` that commutes with the adjoint near `0`
 (`eventually_tracelessAxialStar_backgroundField`). -/
-theorem eventually_tracelessAxialStar (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
+theorem eventually_tracelessAxialStar (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hGa : AnalyticAt ℂ G 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c)) :
     ∀ᶠ b in 𝓝 0, tracelessStar n _ b = b →
       tracelessAxialStar n L N o (ψ b).1 = (ψ b).1 ∧ tracelessConjDual n _ (ψ b).2 = (ψ b).2 :=
-  eventually_tracelessAxialStar_backgroundField o h.1 h.2.1.continuousAt h.2.2.1 h.2.2.2
+  eventually_tracelessAxialStar_backgroundField o hGa hGs h.1 h.2.1.continuousAt h.2.2.1 h.2.2.2
 
-/-- Near `0` the constraint of the background field is `-i log M(exp (i Z b)) = b` itself
-(`eventually_coarseLogC_mem_tracelessFields`). -/
-theorem eventually_coarseLogC_eq (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
-    ∀ᶠ b in 𝓝 0,
-      coarseLogC L N ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = b := by
-  filter_upwards [h.2.2.1, h.tendsto_coe_fst.eventually eventually_coarseLogC_mem_tracelessFields]
+/-- Near `0` the constraint of the background field is `G (Z b) = b` itself, for a constraint
+mapping traceless fields to traceless fields near `0` (`eventually_coarseLogC_mem_tracelessFields`;
+at (0.12) `eventually_barycentricCoarseLogC_mem_tracelessFields`). -/
+theorem eventually_coarseLogC_eq (h : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι)) :
+    ∀ᶠ b in 𝓝 0, G ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = b := by
+  filter_upwards [h.2.2.1, h.tendsto_coe_fst.eventually hGt]
     with b hb hmem
   have h' := hb.1
   rw [tracelessAxialConstraint_apply,
@@ -401,6 +444,8 @@ section Multiplier
 
 variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] {L N : ℕ}
   [NeZero L] [NeZero N] (o : List ι)
+  {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+    LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
 
 variable (n L N) in
 /-- **The traceless face field** as a complex continuous linear map into the traceless axial
@@ -424,54 +469,60 @@ theorem coe_tracelessFaceFieldCLM (B : tracelessFields n (LatticeLink (ι → ZM
       faceFieldC L N (B : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) :=
   rfl
 
-variable (n L N) in
-/-- The derivative of the traceless constraint composed with the traceless face field. -/
+variable (n L N G) in
+/-- The derivative of the traceless constraint of `G` composed with the traceless face field. -/
 noncomputable def tracelessConstraintFace (Z : tracelessAxialFields n L N o) :
     tracelessFields n (LatticeLink (ι → ZMod N) ι) →L[ℂ]
       tracelessFields n (LatticeLink (ι → ZMod N) ι) :=
-  fderiv ℂ (tracelessAxialConstraint n L N o) Z ∘L tracelessFaceFieldCLM n L N o
+  fderiv ℂ (tracelessAxialConstraint n L N o G) Z ∘L tracelessFaceFieldCLM n L N o
 
-theorem tracelessConstraintFace_zero : tracelessConstraintFace n L N o 0 = 1 := by
+theorem tracelessConstraintFace_zero (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    tracelessConstraintFace n L N o G 0 = 1 := by
   ext1 B
   rw [tracelessConstraintFace, ContinuousLinearMap.comp_apply,
-    fderiv_tracelessAxialConstraint_zero_apply, coe_tracelessFaceFieldCLM,
+    fderiv_tracelessAxialConstraint_zero_apply o hGa hGd, coe_tracelessFaceFieldCLM,
     linearAverageC_faceFieldC, tracelessProj_coe]
   rfl
 
-theorem continuousAt_tracelessConstraintFace :
-    ContinuousAt (tracelessConstraintFace n L N o) 0 :=
-  (analyticAt_tracelessAxialConstraint_zero (n := n) (L := L) (N := N)
-    o).fderiv.continuousAt.clm_comp continuousAt_const
+theorem continuousAt_tracelessConstraintFace (hGa : AnalyticAt ℂ G 0) :
+    ContinuousAt (tracelessConstraintFace n L N o G) 0 :=
+  (analyticAt_tracelessAxialConstraint_zero o hGa).fderiv.continuousAt.clm_comp
+    continuousAt_const
 
-theorem isUnit_tracelessConstraintFace_zero : IsUnit (tracelessConstraintFace n L N o 0) := by
-  rw [tracelessConstraintFace_zero]
+theorem isUnit_tracelessConstraintFace_zero (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    IsUnit (tracelessConstraintFace n L N o G 0) := by
+  rw [tracelessConstraintFace_zero o hGa hGd]
   exact isUnit_one
 
-theorem eventually_isUnit_tracelessConstraintFace :
-    ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o), IsUnit (tracelessConstraintFace n L N o Z) :=
-  (continuousAt_tracelessConstraintFace o).eventually_isUnit_clm
-    (isUnit_tracelessConstraintFace_zero o)
+theorem eventually_isUnit_tracelessConstraintFace (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    ∀ᶠ Z in 𝓝 (0 : tracelessAxialFields n L N o), IsUnit (tracelessConstraintFace n L N o G Z) :=
+  (continuousAt_tracelessConstraintFace o hGa).eventually_isUnit_clm
+    (isUnit_tracelessConstraintFace_zero o hGa hGd)
 
-variable (n L N) in
-/-- **The multiplier of the `SU(n)` problem** at a traceless axial field `Z`:
-`f′(Z) ∘ face ∘ (g′(Z) ∘ face)⁻¹`, the Lagrange multiplier of a constrained critical point near the
-flat field (`eq_tracelessMultiplier_comp_of_isUnit`). -/
+variable (n L N G) in
+/-- **The multiplier of the `SU(n)` problem** of the constraint `G` at a traceless axial field
+`Z`: `f′(Z) ∘ face ∘ (g′(Z) ∘ face)⁻¹`, the Lagrange multiplier of a constrained critical point
+near the flat field (`eq_tracelessMultiplier_comp_of_isUnit`). -/
 noncomputable def tracelessMultiplier (Z : tracelessAxialFields n L N o) :
     StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι)) :=
   fderiv ℂ (tracelessAxialWilson n L N o) Z ∘L tracelessFaceFieldCLM n L N o ∘L
-    Ring.inverse (tracelessConstraintFace n L N o Z)
+    Ring.inverse (tracelessConstraintFace n L N o G Z)
 
 /-- **A functional vanishing on the kernel of the traceless constraint factors through it**, with
 the multiplier, when `g′(Z) ∘ face` is invertible. -/
 theorem eq_tracelessMultiplier_comp_of_isUnit {Z : tracelessAxialFields n L N o}
-    (hu : IsUnit (tracelessConstraintFace n L N o Z))
-    (hker : ∀ k, fderiv ℂ (tracelessAxialConstraint n L N o) Z k = 0 →
+    (hu : IsUnit (tracelessConstraintFace n L N o G Z))
+    (hker : ∀ k, fderiv ℂ (tracelessAxialConstraint n L N o G) Z k = 0 →
       fderiv ℂ (tracelessAxialWilson n L N o) Z k = 0) :
     fderiv ℂ (tracelessAxialWilson n L N o) Z =
-      tracelessMultiplier n L N o Z ∘L fderiv ℂ (tracelessAxialConstraint n L N o) Z := by
+      tracelessMultiplier n L N o G Z ∘L fderiv ℂ (tracelessAxialConstraint n L N o G) Z := by
   ext1 k
-  set D := fderiv ℂ (tracelessAxialConstraint n L N o) Z
-  set k' := tracelessFaceFieldCLM n L N o (Ring.inverse (tracelessConstraintFace n L N o Z) (D k))
+  set D := fderiv ℂ (tracelessAxialConstraint n L N o G) Z
+  set k' := tracelessFaceFieldCLM n L N o
+    (Ring.inverse (tracelessConstraintFace n L N o G Z) (D k))
   have hk' : D k' = D k := by
     have h := congrArg (fun T ↦ T (D k)) (Ring.mul_inverse_cancel _ hu)
     simpa [tracelessConstraintFace, k', D] using h
@@ -481,16 +532,17 @@ theorem eq_tracelessMultiplier_comp_of_isUnit {Z : tracelessAxialFields n L N o}
   rfl
 
 /-- **The multiplier of the `SU(n)` problem tends to `0` at the flat field.** -/
-theorem tendsto_tracelessMultiplier :
-    Tendsto (tracelessMultiplier n L N o) (𝓝 0) (𝓝 0) := by
+theorem tendsto_tracelessMultiplier (hGa : AnalyticAt ℂ G 0)
+    (hGd : ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0) :
+    Tendsto (tracelessMultiplier n L N o G) (𝓝 0) (𝓝 0) := by
   have hW : ContinuousAt (fderiv ℂ (tracelessAxialWilson n L N o)) 0 :=
     (analyticAt_tracelessAxialWilson (n := n) (L := L) (N := N) o 0).fderiv.continuousAt
-  have hI : ContinuousAt (fun Z ↦ Ring.inverse (tracelessConstraintFace n L N o Z)) 0 :=
-    (continuousAt_tracelessConstraintFace o).ringInverse_clm
-      (isUnit_tracelessConstraintFace_zero o)
-  have h : ContinuousAt (tracelessMultiplier n L N o) 0 :=
+  have hI : ContinuousAt (fun Z ↦ Ring.inverse (tracelessConstraintFace n L N o G Z)) 0 :=
+    (continuousAt_tracelessConstraintFace o hGa).ringInverse_clm
+      (isUnit_tracelessConstraintFace_zero o hGa hGd)
+  have h : ContinuousAt (tracelessMultiplier n L N o G) 0 :=
     hW.clm_comp ((continuousAt_const (y := tracelessFaceFieldCLM n L N o)).clm_comp hI)
-  have h0 : tracelessMultiplier n L N o 0 = 0 := by
+  have h0 : tracelessMultiplier n L N o G 0 = 0 := by
     simp [tracelessMultiplier, fderiv_tracelessAxialWilson_zero]
   rw [ContinuousAt, h0] at h
   exact h
@@ -503,35 +555,39 @@ section LocalMin
 
 variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] {L N : ℕ}
   [NeZero L] [NeZero N] {o : List ι}
+  {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+    LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
 
 /-- **A constrained local minimum near the flat field is the `SU(n)` background field.** For a
-chart `ψ` of the constrained critical points of the `SU(n)` problem: every Hermitian traceless
-axial field `Z` near `0` at which the real Wilson action is locally minimal among the Hermitian
-traceless axial fields with the same traceless constraint value is `(ψ b).1`, `b` its constraint
-value, with the multiplier `tracelessMultiplier n L N o Z`. The first-order condition is the real
-Lagrange condition `IsLocalMinOn.apply_eq_zero_of_hasStrictFDerivAt_of_conj` for the adjoint
-(`tracelessAxialStar`, `tracelessStar`). -/
+chart `ψ` of the constrained critical points of the `SU(n)` problem of a constraint `G` vanishing
+and analytic at `0` with linearisation `linearAverageC`, commuting with the adjoint near `0`:
+every Hermitian traceless axial field `Z` near `0` at which the real Wilson action is locally
+minimal among the Hermitian traceless axial fields with the same traceless constraint value is
+`(ψ b).1`, `b` its constraint value, with the multiplier `tracelessMultiplier n L N o G Z`. The
+first-order condition is the real Lagrange condition
+`IsLocalMinOn.apply_eq_zero_of_hasStrictFDerivAt_of_conj` for the adjoint (`tracelessAxialStar`,
+`tracelessStar`). -/
 theorem IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
-    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c)) :
     ∀ᶠ Z : tracelessAxialFields n L N o in 𝓝 0, tracelessAxialStar n L N o Z = Z →
       IsLocalMinOn (fun W ↦ (tracelessAxialWilson n L N o W).re)
         {W | tracelessAxialStar n L N o W = W ∧
-          tracelessAxialConstraint n L N o W = tracelessAxialConstraint n L N o Z} Z →
-      ψ (tracelessAxialConstraint n L N o Z) = (Z, tracelessMultiplier n L N o Z) := by
-  have hsym := (eventually_tracelessAxialConstraint_tracelessAxialStar (n := n) (L := L) (N := N)
-    o).eventually_nhds
-  have han := (analyticAt_tracelessAxialConstraint_zero (n := n) (L := L) (N := N)
-    o).eventually_analyticAt
-  have hS : Tendsto (fun Z ↦ (tracelessAxialConstraint n L N o Z,
-      (Z, tracelessMultiplier n L N o Z))) (𝓝 0) (𝓝 (0, (0, 0))) := by
-    have h₁ : Tendsto (tracelessAxialConstraint n L N o) (𝓝 0) (𝓝 0) := by
-      simpa using (analyticAt_tracelessAxialConstraint_zero (n := n) (L := L) (N := N)
-        o).continuousAt.tendsto
-    exact h₁.prodMk_nhds (tendsto_id.prodMk_nhds (tendsto_tracelessMultiplier o))
-  filter_upwards [hsym, han,
-    eventually_isUnit_tracelessConstraintFace (n := n) (L := L) (N := N) o,
+          tracelessAxialConstraint n L N o G W = tracelessAxialConstraint n L N o G Z} Z →
+      ψ (tracelessAxialConstraint n L N o G Z) = (Z, tracelessMultiplier n L N o G Z) := by
+  have hsym := (eventually_tracelessAxialConstraint_tracelessAxialStar o hGs).eventually_nhds
+  have han := (analyticAt_tracelessAxialConstraint_zero o hG.2.1).eventually_analyticAt
+  have hS : Tendsto (fun Z ↦ (tracelessAxialConstraint n L N o G Z,
+      (Z, tracelessMultiplier n L N o G Z))) (𝓝 0) (𝓝 (0, (0, 0))) := by
+    have h₁ : Tendsto (tracelessAxialConstraint n L N o G) (𝓝 0) (𝓝 0) := by
+      simpa [hG.1] using (analyticAt_tracelessAxialConstraint_zero o hG.2.1).continuousAt.tendsto
+    exact h₁.prodMk_nhds (tendsto_id.prodMk_nhds (tendsto_tracelessMultiplier o hG.2.1 hG.2.2))
+  filter_upwards [hsym, han, eventually_isUnit_tracelessConstraintFace o hG.2.1 hG.2.2,
     hS.eventually hψ.2.2.2] with Z hZs hZa hZu hZψ hσ hmin
   refine hZψ.1 ⟨rfl, eq_tracelessMultiplier_comp_of_isUnit o hZu fun k hk ↦ ?_⟩
   refine hmin.apply_eq_zero_of_hasStrictFDerivAt_of_conj (σ := tracelessAxialStar n L N o)
@@ -539,7 +595,8 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin
     (tracelessAxialStar_tracelessAxialStar o) tracelessStar_smul tracelessStar_tracelessStar
     (analyticAt_tracelessAxialWilson o Z).hasStrictFDerivAt hZa.hasStrictFDerivAt
     (Eventually.of_forall (tracelessAxialWilson_tracelessAxialStar o)) hZs (fun B ↦ ?_) hσ hk
-  refine ⟨tracelessFaceFieldCLM n L N o (Ring.inverse (tracelessConstraintFace n L N o Z) B), ?_⟩
+  refine ⟨tracelessFaceFieldCLM n L N o (Ring.inverse (tracelessConstraintFace n L N o G Z) B),
+    ?_⟩
   have h := congrArg (fun T ↦ T B) (Ring.mul_inverse_cancel _ hZu)
   simpa [tracelessConstraintFace] using h
 
@@ -548,25 +605,31 @@ fields. -/
 theorem IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin_coe
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
-    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) :
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c)) :
     ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
       ∀ hZ : Z ∈ tracelessAxialFields n L N o, tracelessAxialStar n L N o ⟨Z, hZ⟩ = ⟨Z, hZ⟩ →
         IsLocalMinOn (fun W ↦ (tracelessAxialWilson n L N o W).re)
           {W | tracelessAxialStar n L N o W = W ∧
-            tracelessAxialConstraint n L N o W = tracelessAxialConstraint n L N o ⟨Z, hZ⟩}
+            tracelessAxialConstraint n L N o G W =
+              tracelessAxialConstraint n L N o G ⟨Z, hZ⟩}
           ⟨Z, hZ⟩ →
-        ψ (tracelessAxialConstraint n L N o ⟨Z, hZ⟩) =
-          (⟨Z, hZ⟩, tracelessMultiplier n L N o ⟨Z, hZ⟩) := by
+        ψ (tracelessAxialConstraint n L N o G ⟨Z, hZ⟩) =
+          (⟨Z, hZ⟩, tracelessMultiplier n L N o G ⟨Z, hZ⟩) := by
   have h := (eventually_nhds_subtype_iff (tracelessAxialFields n L N o : Set _) 0
     (fun Z ↦ ∀ hZ : Z ∈ tracelessAxialFields n L N o,
       tracelessAxialStar n L N o ⟨Z, hZ⟩ = ⟨Z, hZ⟩ →
       IsLocalMinOn (fun W ↦ (tracelessAxialWilson n L N o W).re)
         {W | tracelessAxialStar n L N o W = W ∧
-          tracelessAxialConstraint n L N o W = tracelessAxialConstraint n L N o ⟨Z, hZ⟩}
+          tracelessAxialConstraint n L N o G W =
+            tracelessAxialConstraint n L N o G ⟨Z, hZ⟩}
         ⟨Z, hZ⟩ →
-      ψ (tracelessAxialConstraint n L N o ⟨Z, hZ⟩) =
-        (⟨Z, hZ⟩, tracelessMultiplier n L N o ⟨Z, hZ⟩))).1
-    (hψ.eventually_eq_of_isLocalMin.mono fun Z hZ
+      ψ (tracelessAxialConstraint n L N o G ⟨Z, hZ⟩) =
+        (⟨Z, hZ⟩, tracelessMultiplier n L N o G ⟨Z, hZ⟩))).1
+    ((hψ.eventually_eq_of_isLocalMin hG hGs).mono fun Z hZ
       (_ : (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ∈ tracelessAxialFields n L N o) ↦
         hZ)
   have h' := eventually_nhdsWithin_iff.1 h
@@ -652,25 +715,32 @@ theorem pathHolonomy_specialUnitaryField_torusAxial [Finite ι] {o : List ι} (h
     exact pathHolonomy_unitaryField_torusAxial ho ho' hZ hZs x)
 
 variable (n L N) in
-/-- **The `SU(n)` competitors**: the special unitary fields in the block axial gauge with every
-plaquette holonomy within `ε` of `1` and block average `V` under the carrier's block-averaging
-map of `SU(n)` (`torusSpecialUnitaryBlockAverageMap`). -/
-def specialUnitaryAxialCompetitors (o : List ι) (ε : ℝ)
+/-- **The `SU(n)` competitors** of an averaging map `M` of special unitary fields: the special
+unitary fields in the block axial gauge with every plaquette holonomy within `ε` of `1` and block
+average `M U = V` (the carrier's `torusSpecialUnitaryBlockAverageMap` (0.4),
+`torusSpecialUnitaryBarycentricBlockAverageMap` (0.12), [CA]'s
+`torusSpecialUnitaryExtendedBlockAverageMap`). -/
+def specialUnitaryAxialCompetitors (o : List ι)
+    (M : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) (ε : ℝ)
     (V : LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) :
     Set (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :=
   {U | (∀ x, pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
       (axialWord o (torusBlockOffset L N x)) = 1) ∧
     (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
-      Matrix n n ℂ) - 1‖ ≤ ε) ∧
-    torusSpecialUnitaryBlockAverageMap L N U = V}
+      Matrix n n ℂ) - 1‖ ≤ ε) ∧ M U = V}
 
-/-- **The `SU(n)` competitors form a compact set**, for `((d + 1) L)² · 2 ε < 1`: a closed subset
-of the compact space of special unitary fields, the block average being continuous on small
-plaquettes. -/
-theorem isCompact_specialUnitaryAxialCompetitors {o : List ι} {ε : ℝ} (hε : 0 < ε)
-    (hεL : (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * (2 * ε) < 1)
+omit [Fintype ι] [NeZero L] [NeZero N] in
+/-- **The `SU(n)` competitors form a compact set** when the averaging map is continuous on the
+fields with every plaquette within `ε` of `1`: a closed subset of the compact space of special
+unitary fields. -/
+theorem isCompact_specialUnitaryAxialCompetitors {o : List ι} {ε : ℝ}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
+    (hM : ContinuousOn M {U | ∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p :
+      Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ ≤ ε})
     (V : LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ) :
-    IsCompact (specialUnitaryAxialCompetitors n L N o ε V) := by
+    IsCompact (specialUnitaryAxialCompetitors n L N o M ε V) := by
   set C₁ : Set (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :=
     {U | ∀ x, pathHolonomy (Pi.single · 1) U (torusBlockCenter L N (torusBlockIndex L N x))
       (axialWord o (torusBlockOffset L N x)) = 1}
@@ -686,19 +756,25 @@ theorem isCompact_specialUnitaryAxialCompetitors {o : List ι} {ε : ℝ} (hε :
       continuous_const)) continuous_const
     simp only [plaquetteHolonomy_eq_pathHolonomy]
     exact continuous_subtype_val.comp (continuous_pathHolonomy _ _)
-  have hdom : C₂ ⊆ torusSpecialUnitaryBlockAverageDomain L N := fun U hU ↦
-    smallPlaquetteSet_subset_torusBlockAverageDomain (by positivity) hεL fun p ↦ by
-      rw [coe_plaquetteHolonomy_toUnitaryField]
-      exact (hU p).trans_lt (by linarith)
-  have hC₃ : IsClosed (C₂ ∩ torusSpecialUnitaryBlockAverageMap L N ⁻¹' {V}) :=
-    (continuousOn_torusSpecialUnitaryBlockAverageMap.mono hdom).preimage_isClosed_of_isClosed hC₂
-      isClosed_singleton
-  have hK : specialUnitaryAxialCompetitors n L N o ε V =
-      C₁ ∩ (C₂ ∩ torusSpecialUnitaryBlockAverageMap L N ⁻¹' {V}) := by
+  have hC₃ : IsClosed (C₂ ∩ M ⁻¹' {V}) := hM.preimage_isClosed_of_isClosed hC₂ isClosed_singleton
+  have hK : specialUnitaryAxialCompetitors n L N o M ε V = C₁ ∩ (C₂ ∩ M ⁻¹' {V}) := by
     ext U
     simp [specialUnitaryAxialCompetitors, C₁, C₂]
   rw [hK]
   exact (hC₁.inter hC₃).isCompact
+
+/-- **The double-contour average (0.4) is continuous on the competitors' plaquette condition**,
+for `((d + 1) L)² · 2 ε < 1`: the fields with every plaquette within `ε` of `1` lie in its domain
+(`smallPlaquetteSet_subset_torusBlockAverageDomain`). -/
+theorem continuousOn_torusSpecialUnitaryBlockAverageMap_of_le {ε : ℝ} (hε : 0 < ε)
+    (hεL : (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * (2 * ε) < 1) :
+    ContinuousOn (torusSpecialUnitaryBlockAverageMap (ι := ι) (n := n) L N)
+      {U | ∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+        Matrix n n ℂ) - 1‖ ≤ ε} :=
+  continuousOn_torusSpecialUnitaryBlockAverageMap.mono fun U hU ↦
+    smallPlaquetteSet_subset_torusBlockAverageDomain (by positivity) hεL fun p ↦ by
+      rw [coe_plaquetteHolonomy_toUnitaryField]
+      exact (hU p).trans_lt (by linarith)
 
 end Competitors
 
@@ -723,38 +799,44 @@ theorem plaquetteAction_toUnitaryField_specialUnitaryField
     (htr : Z ∈ tracelessFields n _) :
     plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
         Finset.univ (toUnitaryField (specialUnitaryField Z hZ htr)) =
-      (wilsonActionC (Pi.single · 1) (traceCLM n) Z).re :=
+      (wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1) (traceCLM n) 1 Z).re :=
   plaquetteAction_unitaryField
     (map_star_of_forall_mul_star_nonneg (traceCLM n) traceCLM_mul_star_nonneg) Z hZ
 
 /-- **A minimiser among the `SU(n)` competitors is a constrained local minimum in exponential
 coordinates.** Let `Z` be a Hermitian traceless axial field whose special unitary field
-`exp (i Z)` minimises the Wilson action among the `SU(n)` competitors with plaquettes within `ε`
-of `1` and block average `V`, every plaquette of `exp (i Z)` being strictly within `ε` of `1`.
-Suppose that near `Z` the constraint maps traceless fields to traceless fields, and the special
-unitary fields of the Hermitian traceless fields with the constraint value of `Z` have block
-average `V`. Then at `Z` the real Wilson action is locally minimal among the Hermitian traceless
-axial fields with the same traceless constraint value. -/
-theorem isLocalMinOn_tracelessAxialWilson_of_isMinOn (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
-    {ε : ℝ} {V : LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
+`exp (i Z)` minimises the Wilson action among the `SU(n)` competitors of an averaging map `M` with
+plaquettes within `ε` of `1` and block average `V`, every plaquette of `exp (i Z)` being strictly
+within `ε` of `1`. Suppose that near `Z` the constraint `G` maps traceless fields to traceless
+fields, and the special unitary fields of the Hermitian traceless fields with the constraint value
+of `Z` have block average `M = V`. Then at `Z` the real Wilson action is locally minimal among the
+Hermitian traceless axial fields with the same traceless constraint value. -/
+theorem isLocalMinOn_tracelessAxialWilson_of_isMinOn
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε : ℝ}
+    {V : LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
     {Z : tracelessAxialFields n L N o}
     (hZs : fieldStar (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = Z)
     (hmin : IsMinOn (fun U ↦ plaquetteAction (Pi.single · 1)
         (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField U))
-      (specialUnitaryAxialCompetitors n L N o ε V)
+      (specialUnitaryAxialCompetitors n L N o M ε V)
       (specialUnitaryField _ hZs (coe_mem_tracelessFields o Z)))
     (hp : ∀ p, ‖((plaquetteHolonomy (Pi.single · 1)
       (specialUnitaryField _ hZs (coe_mem_tracelessFields o Z)) p :
         Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ < ε)
     (htr : ∀ᶠ W in 𝓝 (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
-      W ∈ tracelessFields n _ → coarseLogC L N W ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+      W ∈ tracelessFields n _ → G W ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
     (hM : ∀ᶠ W in 𝓝 (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
       ∀ (hW : fieldStar W = W) (hWtr : W ∈ tracelessFields n _),
-        coarseLogC L N W = coarseLogC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
-          torusSpecialUnitaryBlockAverageMap L N (specialUnitaryField W hW hWtr) = V) :
+        G W = G (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+          M (specialUnitaryField W hW hWtr) = V) :
     IsLocalMinOn (fun W ↦ (tracelessAxialWilson n L N o W).re)
       {W | tracelessAxialStar n L N o W = W ∧
-        tracelessAxialConstraint n L N o W = tracelessAxialConstraint n L N o Z} Z := by
+        tracelessAxialConstraint n L N o G W =
+          tracelessAxialConstraint n L N o G Z} Z := by
   have hpl : ∀ᶠ W in 𝓝 (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
       ∀ p : LatticePlaquette (ι → ZMod (L * N)) ι,
         ‖((plaquetteHolonomy (Pi.single · 1) (expField W) p : (Matrix n n ℂ)ˣ) :
@@ -785,14 +867,14 @@ theorem isLocalMinOn_tracelessAxialWilson_of_isMinOn (ho : o.Nodup) (ho' : ∀ �
   have hWs : fieldStar (W : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = W :=
     congrArg Subtype.val hWσ
   have hWtr := coe_mem_tracelessFields o W
-  have hWc : coarseLogC L N (W : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) =
-      coarseLogC L N (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) := by
+  have hWc : G (W : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) =
+      G (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) := by
     have h := congrArg Subtype.val hWG
     rw [tracelessAxialConstraint_apply, tracelessAxialConstraint_apply,
       tracelessProj_of_mem (hWt hWtr), tracelessProj_of_mem hZtr] at h
     exact h
   have hUW : specialUnitaryField (W : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) hWs hWtr ∈
-      specialUnitaryAxialCompetitors n L N o ε V := by
+      specialUnitaryAxialCompetitors n L N o M ε V := by
     refine ⟨pathHolonomy_specialUnitaryField_torusAxial ho ho' (coe_mem_axialFields o W) hWs
       hWtr, fun p ↦ ?_, hWM hWs hWtr hWc⟩
     rw [← coe_plaquetteHolonomy_toUnitaryField, toUnitaryField_specialUnitaryField,
@@ -803,6 +885,7 @@ theorem isLocalMinOn_tracelessAxialWilson_of_isMinOn (ho : o.Nodup) (ho' : ∀ �
   rw [plaquetteAction_toUnitaryField_specialUnitaryField,
     plaquetteAction_toUnitaryField_specialUnitaryField] at h
   exact h
+
 
 /-- **A unitary field of special unitary matrices near `1` is `exp (i Z)` for its argument `Z`**
 (`Unitary.argSelfAdjoint`, `unitaryField_argSelfAdjoint`): a Hermitian field, traceless
@@ -872,51 +955,83 @@ theorem exists_pos_norm_plaquetteHolonomy_sub_one_lt :
     (lt_of_mul_lt_mul_left h (half_pos hc0).le)
 
 open scoped Real in
-/-- **A minimiser among the `SU(n)` competitors is the background field.** For a chart `ψ` of the
-constrained critical points of the `SU(n)` problem and `0 < ε` there is `ν > 0` such that for
-Hermitian traceless coarse data `b` with `‖b‖ < ν`, every minimiser `U` of the Wilson action among
-the `SU(n)` competitors (plaquettes within `ε`, block average `exp (i b)`) whose plaquettes are
-within `ν` of `1` is `exp (i Z b)`, `Z b = (ψ b).1` (and `Z b` is Hermitian). The proof: by the
-nonlinear axial-gauge estimate (`norm_sub_one_le_of_torusAxial`, the `SU(n)` block average being
-the `U(n)` one on small plaquettes) the links of `U` are near `1`, so `U = exp (i Z)` with `Z` a
-Hermitian traceless axial field (`exists_specialUnitaryField_eq`) of constraint value `b`,
-locally minimal on its constraint set (`isLocalMinOn_tracelessAxialWilson_of_isMinOn`), hence the
-chart value (`IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin_coe`). -/
-theorem IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn
+/-- **A minimiser among the `SU(n)` competitors of an averaging map is the background field.** Let
+`ψ` be a chart of the constrained critical points of the `SU(n)` problem of a constraint `G`
+(vanishing and analytic at `0` with linearisation `linearAverageC`, commuting with the adjoint
+and preserving tracelessness near `0`), and `M` an averaging map of special unitary fields such
+that near the flat field `G Z = b` gives `M (exp (i Z)) = exp (i b)` (`hGM`), conversely on small
+plaquettes and small `b` (`hMG`), and on plaquettes within `δ` of `1` the `U(n)` double-contour
+average (0.4) is within `C δ` of `M` (`ha`). For `0 < ε` there is `ν > 0` such that for Hermitian
+traceless coarse data `b` with `‖b‖ < ν`, every minimiser `U` of the Wilson action among the
+competitors of `M` (plaquettes within `ε`, `M U = exp (i b)`) whose plaquettes are within `ν` of
+`1` is `exp (i Z b)`, `Z b = (ψ b).1`. The proof: by `ha` and the nonlinear axial-gauge estimate
+(`norm_sub_one_le_of_torusAxial`) the links of `U` are near `1`, so `U = exp (i Z)` with `Z` a
+Hermitian traceless axial field (`exists_unitaryField_eq_of_mem_specialUnitaryGroup`) of
+constraint value `b` (`hMG`), locally minimal on its constraint set
+(`isLocalMinOn_tracelessAxialWilson_of_isMinOn`, by `hGM`), hence the chart value
+(`IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin_coe`). Every hypothesis holds
+at the double-contour average (0.4) (`IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn`)
+and at the block average (0.12) for all small tolerances (`…BarycentricMinimum`). -/
+theorem IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn_map
     {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
       tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
-    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
-    {ε : ℝ} (hε : 0 < ε) :
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c))
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGM : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _) (b) (hb : fieldStar b = b)
+        (hbtr : b ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι)),
+          G Z = b → M (specialUnitaryField Z hZ htr) = specialUnitaryField b hb hbtr)
+    (hMG : ∃ s > 0, ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _),
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) (specialUnitaryField Z hZ htr) p :
+          Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ < s) →
+        ∀ (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) (hb : fieldStar b = b)
+          (hbtr : b ∈ tracelessFields n _), ‖b‖ < s →
+          M (specialUnitaryField Z hZ htr) = specialUnitaryField b hb hbtr → G Z = b)
+    (ha : ∃ C ≥ (0 : ℝ), ∃ s > 0, ∀ δ, 0 ≤ δ → δ < s →
+      ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+          Matrix n n ℂ) - 1‖ ≤ δ) → ∀ c,
+          ‖((torusBlockAverageMap L N (toUnitaryField U) c : unitary (Matrix n n ℂ)) :
+            Matrix n n ℂ) - (M U c : Matrix n n ℂ)‖ ≤ C * δ)
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε : ℝ} (hε : 0 < ε) :
     ∃ ν > 0, ∀ (b : tracelessFields n (LatticeLink (ι → ZMod N) ι))
       (hb : fieldStar (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = b),
       ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ < ν →
-      ∀ U ∈ specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2),
+      ∀ U ∈ specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2),
         IsMinOn (fun U ↦ plaquetteAction (Pi.single · 1)
             (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField U))
-          (specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2)) U →
+          (specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2)) U →
         (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
           Matrix n n ℂ) - 1‖ < ν) →
         ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,
           U = specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1) := by
-  set C := (π / 2 + 2) * (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 with hC
+  obtain ⟨C₀, hC₀, sa, hsa, hcmp⟩ := ha
+  obtain ⟨s₁, hs₁0, hs₁⟩ := hMG
+  set C := (π / 2 + 2) * (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 + C₀ with hC
   have hC0 : 0 ≤ C := by positivity
   -- the neighbourhood of the flat field where the identifications hold
-  have hP := (eventually_coarseLogC_eq_arg (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)).and
-    ((eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField (n := n) (ι := ι)
-      (L := L) (N := N)).and
-      ((eventually_coarseLogC_mem_tracelessFields (n := n) (ι := ι) (L := L) (N := N)).and
-        hψ.eventually_eq_of_isLocalMin_coe))
+  have hP := hs₁.and (hGM.and (hGt.and (hψ.eventually_eq_of_isLocalMin_coe hG hGs)))
   obtain ⟨η, hη0, hηP⟩ := Metric.eventually_nhds_iff.1 hP
-  obtain ⟨s₁, hs₁0, hs₁⟩ := exists_torusBlockAverageMap_toUnitaryField_eq (ι := ι) (n := n)
-    (L := L) (N := N)
   obtain ⟨r, hr0, hr⟩ := exists_unitaryField_eq_of_mem_specialUnitaryGroup (n := n)
   set lam := min (η / π) r with hlam
   have hlam0 : 0 < lam := lt_min (div_pos hη0 Real.pi_pos) hr0
-  set ν := min (min (min (lam / 2) π) (min ε (lam / (2 * (C + 1))))) s₁ with hν
-  have hν0 : 0 < ν := lt_min (lt_min (lt_min (half_pos hlam0) Real.pi_pos)
+  set ν := min (min (min (lam / 2) (sa / 2)) (min ε (lam / (2 * (C + 1))))) s₁ with hν
+  have hν0 : 0 < ν := lt_min (lt_min (lt_min (half_pos hlam0) (half_pos hsa))
     (lt_min hε (div_pos hlam0 (by positivity)))) hs₁0
   have hνlam : ν ≤ lam / 2 := (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_left _ _))
-  have hνπ : ν ≤ π := (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hνsa : ν < sa := ((min_le_left _ _).trans ((min_le_left _ _).trans
+    (min_le_right _ _))).trans_lt (half_lt_self hsa)
   have hνε : ν ≤ ε := (min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
   have hνs₁ : ν ≤ s₁ := min_le_right _ _
   have hCν : C * ν < lam / 2 := by
@@ -928,24 +1043,34 @@ theorem IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn
           nlinarith
   refine ⟨ν, hν0, fun b hb hbν U hU hmin hUp ↦ ?_⟩
   obtain ⟨hUax, -, hUM⟩ := id hU
-  have hUavg : torusBlockAverageMap L N (toUnitaryField U) =
-      unitaryField (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) hb :=
-    hs₁ U (fun p ↦ (hUp p).trans_le hνs₁) b hb b.2 hUM
   have hUax' (x : ι → ZMod (L * N)) : pathHolonomy (Pi.single · 1) (toUnitaryField U)
       (torusBlockCenter L N (torusBlockIndex L N x)) (axialWord o (torusBlockOffset L N x)) =
         1 :=
     pathHolonomy_toUnitaryField_eq_one (hUax x)
   have hM (c' : LatticeLink (ι → ZMod N) ι) :
       ‖((torusBlockAverageMap L N (toUnitaryField U) c' : unitary (Matrix n n ℂ)) :
-        Matrix n n ℂ) - 1‖ ≤ ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ := by
-    rw [hUavg]
-    exact (Unitary.norm_expUnitary_sub_one_le _).trans
-      (norm_le_pi_norm (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) c')
+        Matrix n n ℂ) - 1‖ ≤ ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ + C₀ * ν := by
+    have h₁ := hcmp ν hν0.le hνsa U (fun p ↦ (hUp p).le) c'
+    have h₂ : ‖((M U c' : Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ ≤
+        ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ := by
+      rw [hUM]
+      change ‖((unitaryField (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) hb c' :
+        unitary (Matrix n n ℂ)) : Matrix n n ℂ) - 1‖ ≤ _
+      exact (Unitary.norm_expUnitary_sub_one_le _).trans
+        (norm_le_pi_norm (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) c')
+    calc _ ≤ ‖((torusBlockAverageMap L N (toUnitaryField U) c' : unitary (Matrix n n ℂ)) :
+          Matrix n n ℂ) - (M U c' : Matrix n n ℂ)‖ +
+            ‖((M U c' : Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ :=
+          norm_sub_le_norm_sub_add_norm_sub _ _ _
+      _ ≤ C₀ * ν + ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ := add_le_add h₁ h₂
+      _ = _ := add_comm _ _
   have hlink (l : LatticeLink (ι → ZMod (L * N)) ι) :
       ‖((toUnitaryField U l : unitary (Matrix n n ℂ)) : Matrix n n ℂ) - 1‖ < lam := by
     have h := norm_sub_one_le_of_torusAxial ho ho' hUax' (fun p ↦ by
       rw [coe_plaquetteHolonomy_toUnitaryField]; exact (hUp p).le) hν0.le hM l
-    have h' : (π / 2 + 2) * ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ν) = C * ν := by
+    have h' : ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ + C₀ * ν +
+        (π / 2 + 2) * ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * ν) =
+          ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ + C * ν := by
       rw [hC]; ring
     rw [h'] at h
     linarith
@@ -968,30 +1093,21 @@ theorem IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn
     exact hZ1 l (eq_one_of_torusAxialLink ho ho' hUax' hx)
   have hZV : Z ∈ tracelessAxialFields n L N o := (mem_tracelessAxialFields o).2 ⟨hZax, hZtr⟩
   have hPZ := hηP (show dist Z 0 < η by simpa using hZn)
-  have hcoarse : coarseLogC L N Z = b := by
-    funext c'
-    obtain ⟨h1, -⟩ := hPZ.1 hZs c'
-    rw [h1, hUZ, hUavg]
-    have hbn : ‖(⟨(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) c', congrFun hb c'⟩ :
-        selfAdjoint (Matrix n n ℂ))‖ < π :=
-      (norm_le_pi_norm (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) c').trans_lt
-        (hbν.trans_le hνπ)
-    exact congrArg Subtype.val (argSelfAdjoint_expUnitary hbn)
+  have hcoarse : G Z = b := hPZ.1 hZs hZtr (by rw [hUZ']; exact fun p ↦ (hUp p).trans_le hνs₁)
+    b hb b.2 (hbν.trans_le hνs₁) (by rw [hUZ']; exact hUM)
   have hball : Metric.ball (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) η ∈ 𝓝 Z :=
     Metric.isOpen_ball.mem_nhds (show Z ∈ Metric.ball 0 η by simpa using hZn)
   have htrZ : ∀ᶠ W in 𝓝 Z, W ∈ tracelessFields n _ →
-      coarseLogC L N W ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι) := by
+      G W ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι) := by
     filter_upwards [hball] with W hW
     exact (hηP (by simpa using hW)).2.2.1
   have hMZ : ∀ᶠ W in 𝓝 Z, ∀ (hW : fieldStar W = W) (hWtr : W ∈ tracelessFields n _),
-      coarseLogC L N W = coarseLogC L N Z →
-        torusSpecialUnitaryBlockAverageMap L N (specialUnitaryField W hW hWtr) =
-          specialUnitaryField _ hb b.2 := by
+      G W = G Z → M (specialUnitaryField W hW hWtr) = specialUnitaryField _ hb b.2 := by
     filter_upwards [hball] with W hW hWs hWtr hWc
     exact (hηP (by simpa using hW)).2.1 hWs hWtr b hb b.2 (hWc.trans hcoarse)
   have hmin' : IsMinOn (fun U ↦ plaquetteAction (Pi.single · 1)
       (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField U))
-      (specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2))
+      (specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2))
       (specialUnitaryField Z hZs hZtr) := by
     rw [hUZ']
     exact hmin
@@ -1002,17 +1118,322 @@ theorem IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn
   have hloc := isLocalMinOn_tracelessAxialWilson_of_isMinOn (Z := ⟨Z, hZV⟩) ho ho' hZs hmin'
     hp' htrZ hMZ
   have hfst := hPZ.2.2.2 hZV (Subtype.ext hZs) hloc
-  have hG : tracelessAxialConstraint n L N o ⟨Z, hZV⟩ = b := by
+  have hG' : tracelessAxialConstraint n L N o G ⟨Z, hZV⟩ = b := by
     rw [tracelessAxialConstraint_apply]
-    change tracelessProj n _ (coarseLogC L N Z) = b
+    change tracelessProj n _ (G Z) = b
     rw [hcoarse, tracelessProj_coe]
-  rw [hG] at hfst
+  rw [hG'] at hfst
   have hZZ : ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = Z := by rw [hfst]
   refine ⟨by rw [hZZ]; exact hZs, ?_⟩
   rw [← hUZ']
   funext l
   apply Subtype.ext
   simp only [coe_specialUnitaryField, hZZ]
+
+/-- **The background field is the unique minimiser among the competitors of an averaging map.**
+Under the hypotheses of `IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn_map`, for
+`0 < ε` with `M` continuous on the fields with every plaquette within `ε` of `1` (`hMc`): for
+Hermitian traceless coarse data `b` near `0` the special unitary background field
+`U b = exp (i Z b)` lies among the competitors of `M` (block axial gauge, every plaquette within
+`ε` of `1`, `M U = exp (i b)`) and is the unique minimiser there of the Wilson action
+`∑_p Re Tr (1 - U(∂p))`: a minimiser exists by compactness
+(`isCompact_specialUnitaryAxialCompetitors`), has action at most that of `U b`, hence small
+plaquettes (`exists_pos_norm_plaquetteHolonomy_sub_one_lt`), hence is `U b`. -/
+theorem IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn_map
+    {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
+      tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c))
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGM : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _) (b) (hb : fieldStar b = b)
+        (hbtr : b ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι)),
+          G Z = b → M (specialUnitaryField Z hZ htr) = specialUnitaryField b hb hbtr)
+    (hMG : ∃ s > 0, ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _),
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) (specialUnitaryField Z hZ htr) p :
+          Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ < s) →
+        ∀ (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) (hb : fieldStar b = b)
+          (hbtr : b ∈ tracelessFields n _), ‖b‖ < s →
+          M (specialUnitaryField Z hZ htr) = specialUnitaryField b hb hbtr → G Z = b)
+    (ha : ∃ C ≥ (0 : ℝ), ∃ s > 0, ∀ δ, 0 ≤ δ → δ < s →
+      ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+          Matrix n n ℂ) - 1‖ ≤ δ) → ∀ c,
+          ‖((torusBlockAverageMap L N (toUnitaryField U) c : unitary (Matrix n n ℂ)) :
+            Matrix n n ℂ) - (M U c : Matrix n n ℂ)‖ ≤ C * δ)
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε : ℝ} (hε : 0 < ε)
+    (hMc : ContinuousOn M {U | ∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p :
+      Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ ≤ ε}) :
+    ∀ᶠ (b : tracelessFields n (LatticeLink (ι → ZMod N) ι)) in 𝓝 0,
+      ∀ hb : fieldStar (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = b,
+      ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,
+        specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1) ∈
+            specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2) ∧
+        ∀ U ∈ specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2),
+          plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField
+                (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) ≤
+            plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField U) ∧
+          (plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField U) =
+            plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField
+                (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) →
+            U = specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1)) := by
+  obtain ⟨c, hc0, hc⟩ := exists_pos_norm_plaquetteHolonomy_sub_one_lt (n := n) (ι := ι) (L := L)
+    (N := N)
+  obtain ⟨ν, hν0, hkey⟩ := hψ.exists_eq_of_isMinOn_map hG hGs hGt hGM hMG ha ho ho' hε
+  have hδ : 0 < min ν ε := lt_min hν0 hε
+  have hb₄ : ∀ᶠ b : tracelessFields n (LatticeLink (ι → ZMod N) ι) in 𝓝 0,
+      ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ < ν := by
+    have h : Tendsto (fun b : tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦
+        ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖) (𝓝 0) (𝓝 0) := by
+      simpa using continuous_subtype_val.norm.tendsto
+        (0 : tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    exact h.eventually (gt_mem_nhds hν0)
+  have hb₅ : ∀ᶠ b in 𝓝 0, (wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1)
+      (traceCLM n) 1
+      ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)).re < c * min ν ε ^ 2 := by
+    have hW := (Complex.continuous_re.continuousAt.comp
+      (analyticAt_wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1) (traceCLM n) 1
+        (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)).continuousAt).tendsto
+    have h := hW.comp hψ.tendsto_coe_fst
+    simp only [Function.comp_def, wilsonActionC_zero, Complex.zero_re] at h
+    exact h.eventually (gt_mem_nhds (by positivity))
+  filter_upwards [hψ.eventually_tracelessAxialStar hG.2.1 hGs, hψ.eventually_coarseLogC_eq hGt,
+    hb₄, hb₅, hψ.tendsto_coe_fst.eventually hGM] with b hb₁ hb₂ hb₄ hb₅ hbM hb
+  obtain ⟨hZb, -⟩ := hb₁ (Subtype.ext hb)
+  have hZbs : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1 :=
+    congrArg Subtype.val hZb
+  refine ⟨hZbs, ?_⟩
+  have hSb : plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+      Finset.univ (toUnitaryField
+        (specialUnitaryField _ hZbs (coe_mem_tracelessFields o (ψ b).1))) < c * min ν ε ^ 2 := by
+    rw [plaquetteAction_toUnitaryField_specialUnitaryField]
+    exact hb₅
+  have hUbK : specialUnitaryField _ hZbs (coe_mem_tracelessFields o (ψ b).1) ∈
+      specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2) :=
+    ⟨pathHolonomy_specialUnitaryField_torusAxial ho ho' (coe_mem_axialFields o (ψ b).1) hZbs
+        (coe_mem_tracelessFields o (ψ b).1),
+      fun p ↦ (hc hδ _ hSb p).le.trans (min_le_right _ _),
+      hbM hZbs (coe_mem_tracelessFields o (ψ b).1) b hb b.2 hb₂⟩
+  have hsmall : ∀ U ∈ specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2),
+      IsMinOn (fun U ↦ plaquetteAction (Pi.single · 1)
+          (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField U))
+        (specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2)) U →
+      U = specialUnitaryField _ hZbs (coe_mem_tracelessFields o (ψ b).1) := by
+    intro U hU hmin
+    have hSU := (isMinOn_iff.1 hmin _ hUbK).trans_lt hSb
+    obtain ⟨_, hU'⟩ := hkey b hb hb₄ U hU hmin fun p ↦ (hc hδ U hSU p).trans_le (min_le_left _ _)
+    exact hU'
+  obtain ⟨U₀, hU₀K, hU₀⟩ := (isCompact_specialUnitaryAxialCompetitors hMc _).exists_isMinOn
+    ⟨_, hUbK⟩ continuous_plaquetteAction_toUnitaryField.continuousOn
+  have hU₀b := hsmall U₀ hU₀K hU₀
+  refine ⟨hUbK, fun U hU ↦ ⟨?_, fun hSeq ↦ hsmall U hU ?_⟩⟩
+  · rw [← hU₀b]
+    exact isMinOn_iff.1 hU₀ U hU
+  · refine isMinOn_iff.2 fun V hV ↦ ?_
+    have h := isMinOn_iff.1 hU₀ V hV
+    rw [hU₀b] at h
+    exact hSeq.trans_le h
+
+open scoped ComplexOrder in
+/-- **The background field is the minimiser up to gauge** for an averaging map `M` invariant under
+the gauge transformations equal to `1` at the block centres (`hc`), under the hypotheses of
+`IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn_map`: for Hermitian traceless coarse data
+`b` near `0`, among all special unitary fields with every plaquette within `ε` of `1` and
+`M U = exp (i b)`, the special unitary background field `U b` minimises the Wilson action, and
+every minimiser is a gauge transform of `U b` by an `SU(n)`-valued transformation equal to `1` at
+the block centres. Every field is brought to the block axial gauge by such a transformation
+(`exists_torusBlockAxialGauge`), which preserves the plaquettes, `M` and the action. -/
+theorem IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn_gaugeTransform_map
+    {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
+      tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
+    {G : (LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix n n ℂ}
+    {M : (LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) →
+      LatticeLink (ι → ZMod N) ι → Matrix.specialUnitaryGroup n ℂ}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ G)
+    (hG : G 0 = 0 ∧ AnalyticAt ℂ G 0 ∧
+      ∀ h, HasDerivAt (fun t : ℝ ↦ G (t • h)) (linearAverageC L N h) 0)
+    (hGs : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      G (fun l ↦ star (Z l)) = fun c ↦ star (G Z c))
+    (hGt : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      Z ∈ tracelessFields n (LatticeLink (ι → ZMod (L * N)) ι) →
+        G Z ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι))
+    (hGM : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _) (b) (hb : fieldStar b = b)
+        (hbtr : b ∈ tracelessFields n (LatticeLink (ι → ZMod N) ι)),
+          G Z = b → M (specialUnitaryField Z hZ htr) = specialUnitaryField b hb hbtr)
+    (hMG : ∃ s > 0, ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _),
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) (specialUnitaryField Z hZ htr) p :
+          Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ < s) →
+        ∀ (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) (hb : fieldStar b = b)
+          (hbtr : b ∈ tracelessFields n _), ‖b‖ < s →
+          M (specialUnitaryField Z hZ htr) = specialUnitaryField b hb hbtr → G Z = b)
+    (ha : ∃ C ≥ (0 : ℝ), ∃ s > 0, ∀ δ, 0 ≤ δ → δ < s →
+      ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+          Matrix n n ℂ) - 1‖ ≤ δ) → ∀ c,
+          ‖((torusBlockAverageMap L N (toUnitaryField U) c : unitary (Matrix n n ℂ)) :
+            Matrix n n ℂ) - (M U c : Matrix n n ℂ)‖ ≤ C * δ)
+    (hc : ∀ u : (ι → ZMod (L * N)) → Matrix.specialUnitaryGroup n ℂ,
+      (∀ z, u (torusBlockCenter L N z) = 1) →
+        ∀ U, M (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) = M U)
+    (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) {ε : ℝ} (hε : 0 < ε)
+    (hMc : ContinuousOn M {U | ∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p :
+      Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ ≤ ε}) :
+    ∀ᶠ (b : tracelessFields n (LatticeLink (ι → ZMod N) ι)) in 𝓝 0,
+      ∀ hb : fieldStar (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = b,
+      ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,
+        ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+          (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+            Matrix n n ℂ) - 1‖ ≤ ε) →
+          M U = specialUnitaryField _ hb b.2 →
+          plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField
+                (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) ≤
+            plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField U) ∧
+          (plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField U) =
+            plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
+              Finset.univ (toUnitaryField
+                (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) →
+            ∃ u : (ι → ZMod (L * N)) → Matrix.specialUnitaryGroup n ℂ,
+              (∀ z, u (torusBlockCenter L N z) = 1) ∧
+              U = gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u
+                (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) := by
+  filter_upwards [hψ.eventually_isMinOn_map hG hGs hGt hGM hMG ha ho ho' hε hMc] with b hb' hb
+  obtain ⟨hZ, -, hmin⟩ := hb' hb
+  refine ⟨hZ, fun U hUp hUM ↦ ?_⟩
+  obtain ⟨u, hu₁, hu⟩ := exists_torusBlockAxialGauge ho ho' U
+  set U' := gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U with hU'
+  have hM : M U' = specialUnitaryField _ hb b.2 := by rw [hU', hc u hu₁ U, hUM]
+  have hK : U' ∈ specialUnitaryAxialCompetitors n L N o M ε (specialUnitaryField _ hb b.2) :=
+    ⟨hu, fun p ↦ by rw [norm_coe_plaquetteHolonomy_gaugeTransform_sub_one]; exact hUp p, hM⟩
+  have hS := plaquetteAction_toUnitaryField_gaugeTransform u U
+  obtain ⟨h₁, h₂⟩ := hmin U' hK
+  refine ⟨hS ▸ h₁, fun hSeq ↦ ⟨u⁻¹, fun z ↦ by simp [hu₁], ?_⟩⟩
+  rw [← h₂ (hS.trans hSeq), hU', gaugeTransform_inv_gaugeTransform]
+
+/-! ### The double-contour average (0.4) -/
+
+open scoped Real in
+/-- **The double-contour constraint is read from the `SU(n)` average (0.4)**: for some `s > 0`,
+near the flat field, a traceless Hermitian `Z` whose special unitary field has plaquettes within
+`s` of `1` and `SU(n)` block average `exp (i b)`, `‖b‖ < s`, has `coarseLogC Z = b`
+(`eventually_coarseLogC_eq_arg`, `exists_torusBlockAverageMap_toUnitaryField_eq`). -/
+theorem exists_coarseLogC_eq_of_torusSpecialUnitaryBlockAverageMap_eq :
+    ∃ s > 0, ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ),
+      ∀ (hZ : fieldStar Z = Z) (htr : Z ∈ tracelessFields n _),
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) (specialUnitaryField Z hZ htr) p :
+          Matrix.specialUnitaryGroup n ℂ) : Matrix n n ℂ) - 1‖ < s) →
+        ∀ (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) (hb : fieldStar b = b)
+          (hbtr : b ∈ tracelessFields n _), ‖b‖ < s →
+          torusSpecialUnitaryBlockAverageMap L N (specialUnitaryField Z hZ htr) =
+            specialUnitaryField b hb hbtr → coarseLogC L N Z = b := by
+  obtain ⟨s₁, hs₁0, hs₁⟩ := exists_torusBlockAverageMap_toUnitaryField_eq (ι := ι) (n := n)
+    (L := L) (N := N)
+  refine ⟨min s₁ π, lt_min hs₁0 Real.pi_pos, ?_⟩
+  filter_upwards [eventually_coarseLogC_eq_arg (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N)]
+    with Z hZa hZ htr hp b hb hbtr hbs hM
+  have hU := hs₁ _ (fun p ↦ (hp p).trans_le (min_le_left _ _)) b hb hbtr hM
+  rw [toUnitaryField_specialUnitaryField] at hU
+  funext c
+  obtain ⟨h1, -⟩ := hZa hZ c
+  rw [h1, hU]
+  have hbn : ‖(⟨b c, congrFun hb c⟩ : selfAdjoint (Matrix n n ℂ))‖ < π :=
+    (norm_le_pi_norm b c).trans_lt (hbs.trans_le (min_le_right _ _))
+  exact congrArg Subtype.val (argSelfAdjoint_expUnitary hbn)
+
+/-- **On small plaquettes the `SU(n)` average (0.4) is the `U(n)` one** (the comparison hypothesis
+of `IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn_map` with `C = 0`,
+`eventually_toUnitary_torusSpecialUnitaryBlockAverageMap`). -/
+theorem exists_norm_torusBlockAverageMap_sub_torusSpecialUnitaryBlockAverageMap_le :
+    ∃ C ≥ (0 : ℝ), ∃ s > 0, ∀ δ, 0 ≤ δ → δ < s →
+      ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+          Matrix n n ℂ) - 1‖ ≤ δ) → ∀ c,
+          ‖((torusBlockAverageMap L N (toUnitaryField U) c : unitary (Matrix n n ℂ)) :
+            Matrix n n ℂ) - (torusSpecialUnitaryBlockAverageMap L N U c : Matrix n n ℂ)‖ ≤
+              C * δ := by
+  obtain ⟨s, hs, hs0⟩ := ((eventually_toUnitary_torusSpecialUnitaryBlockAverageMap (ι := ι)
+    (n := n) (L := L) (N := N)).and self_mem_nhdsWithin).exists
+  refine ⟨0, le_rfl, s, hs0, fun δ _ hδs U hU c ↦ ?_⟩
+  have hUs : toUnitaryField U ∈
+      smallPlaquetteSet (A := Matrix n n ℂ) (Pi.single · (1 : ZMod (L * N))) s := fun p ↦ by
+    rw [coe_plaquetteHolonomy_toUnitaryField]
+    exact (hU p).trans_lt hδs
+  rw [← hs U hUs c, zero_mul]
+  simp
+
+/-- **The `SU(n)` average (0.4) is invariant under the gauge transformations equal to `1` at the
+block centres** (`torusSpecialUnitaryBlockAverageMap_gaugeTransform`). -/
+theorem torusSpecialUnitaryBlockAverageMap_gaugeTransform_of_eq_one
+    {u : (ι → ZMod (L * N)) → Matrix.specialUnitaryGroup n ℂ}
+    (hu : ∀ z, u (torusBlockCenter L N z) = 1)
+    (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ) :
+    torusSpecialUnitaryBlockAverageMap L N
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
+      torusSpecialUnitaryBlockAverageMap L N U := by
+  rw [torusSpecialUnitaryBlockAverageMap_gaugeTransform]
+  funext c
+  simp [gaugeTransform_apply, hu]
+
+open scoped Real in
+/-- **A minimiser among the `SU(n)` competitors is the background field.** For a chart `ψ` of the
+constrained critical points of the `SU(n)` problem and `0 < ε` there is `ν > 0` such that for
+Hermitian traceless coarse data `b` with `‖b‖ < ν`, every minimiser `U` of the Wilson action among
+the `SU(n)` competitors (plaquettes within `ε`, block average `exp (i b)`) whose plaquettes are
+within `ν` of `1` is `exp (i Z b)`, `Z b = (ψ b).1` (and `Z b` is Hermitian). The proof: by the
+nonlinear axial-gauge estimate (`norm_sub_one_le_of_torusAxial`, the `SU(n)` block average being
+the `U(n)` one on small plaquettes) the links of `U` are near `1`, so `U = exp (i Z)` with `Z` a
+Hermitian traceless axial field (`exists_specialUnitaryField_eq`) of constraint value `b`,
+locally minimal on its constraint set (`isLocalMinOn_tracelessAxialWilson_of_isMinOn`), hence the
+chart value (`IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isLocalMin_coe`). -/
+theorem IsSpecialUnitaryBackgroundFieldChart.exists_eq_of_isMinOn
+    {ψ : tracelessFields n (LatticeLink (ι → ZMod N) ι) →
+      tracelessAxialFields n L N o × StrongDual ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))}
+    (hψ : IsSpecialUnitaryBackgroundFieldChart n L N o ψ) (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ ν > 0, ∀ (b : tracelessFields n (LatticeLink (ι → ZMod N) ι))
+      (hb : fieldStar (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = b),
+      ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ < ν →
+      ∀ U ∈ specialUnitaryAxialCompetitors n L N o (torusSpecialUnitaryBlockAverageMap L N) ε
+          (specialUnitaryField _ hb b.2),
+        IsMinOn (fun U ↦ plaquetteAction (Pi.single · 1)
+            (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField U))
+          (specialUnitaryAxialCompetitors n L N o (torusSpecialUnitaryBlockAverageMap L N) ε
+              (specialUnitaryField _ hb b.2)) U →
+        (∀ p, ‖((plaquetteHolonomy (Pi.single · 1) U p : Matrix.specialUnitaryGroup n ℂ) :
+          Matrix n n ℂ) - 1‖ < ν) →
+        ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,
+          U = specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1) := by
+  have hG₀ : coarseLogC (A := Matrix n n ℂ) (ι := ι) L N 0 = 0 ∧
+      AnalyticAt ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 ∧
+      ∀ h : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ,
+        HasDerivAt (fun t : ℝ ↦ coarseLogC L N (t • h)) (linearAverageC L N h) 0 :=
+    ⟨coarseLogC_zero, analyticAt_coarseLogC_zero, hasDerivAt_coarseLogC_smul_zero⟩
+  exact hψ.exists_eq_of_isMinOn_map hG₀
+    (eventually_coarseLogC_star (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N))
+    (eventually_coarseLogC_mem_tracelessFields (n := n) (ι := ι) (L := L) (N := N))
+    (eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField (n := n) (ι := ι)
+      (L := L) (N := N))
+    exists_coarseLogC_eq_of_torusSpecialUnitaryBlockAverageMap_eq
+    exists_norm_torusBlockAverageMap_sub_torusSpecialUnitaryBlockAverageMap_le ho ho' hε
 
 /-- **The `SU(n)` background field is the minimiser** (T. Bałaban, CMP 102 (1985), Theorem 1 for
 the gauge group `SU(n)`: the critical orbit is a minimum; one averaging step on the torus
@@ -1034,8 +1455,10 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn
       ∀ hb : fieldStar (b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) = b,
       ∃ hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1,
         specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1) ∈
-            specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2) ∧
-        ∀ U ∈ specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2),
+            specialUnitaryAxialCompetitors n L N o (torusSpecialUnitaryBlockAverageMap L N) ε
+                (specialUnitaryField _ hb b.2) ∧
+        ∀ U ∈ specialUnitaryAxialCompetitors n L N o (torusSpecialUnitaryBlockAverageMap L N) ε
+            (specialUnitaryField _ hb b.2),
           plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
               Finset.univ (toUnitaryField
                 (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) ≤
@@ -1047,63 +1470,19 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn
               Finset.univ (toUnitaryField
                 (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) →
             U = specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1)) := by
-  obtain ⟨c, hc0, hc⟩ := exists_pos_norm_plaquetteHolonomy_sub_one_lt (n := n) (ι := ι) (L := L)
-    (N := N)
-  obtain ⟨ν, hν0, hkey⟩ := hψ.exists_eq_of_isMinOn ho ho' hε
-  have hδ : 0 < min ν ε := lt_min hν0 hε
-  have hb₄ : ∀ᶠ b : tracelessFields n (LatticeLink (ι → ZMod N) ι) in 𝓝 0,
-      ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖ < ν := by
-    have h : Tendsto (fun b : tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦
-        ‖(b : LatticeLink (ι → ZMod N) ι → Matrix n n ℂ)‖) (𝓝 0) (𝓝 0) := by
-      simpa using continuous_subtype_val.norm.tendsto
-        (0 : tracelessFields n (LatticeLink (ι → ZMod N) ι))
-    exact h.eventually (gt_mem_nhds hν0)
-  have hb₅ : ∀ᶠ b in 𝓝 0, (wilsonActionC (Pi.single · 1) (traceCLM n)
-      ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)).re < c * min ν ε ^ 2 := by
-    have hW := (Complex.continuous_re.continuousAt.comp
-      (analyticAt_wilsonActionC (Pi.single · 1) (traceCLM n)
-        (0 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ)).continuousAt).tendsto
-    have h := hW.comp hψ.tendsto_coe_fst
-    simp only [Function.comp_def, wilsonActionC_zero, Complex.zero_re] at h
-    exact h.eventually (gt_mem_nhds (by positivity))
-  filter_upwards [hψ.eventually_tracelessAxialStar, hψ.eventually_coarseLogC_eq, hb₄, hb₅,
-    hψ.tendsto_coe_fst.eventually
-      (eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField (n := n) (ι := ι)
-        (L := L) (N := N))] with b hb₁ hb₂ hb₄ hb₅ hbM hb
-  obtain ⟨hZb, -⟩ := hb₁ (Subtype.ext hb)
-  have hZbs : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) = (ψ b).1 :=
-    congrArg Subtype.val hZb
-  refine ⟨hZbs, ?_⟩
-  have hSb : plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ)
-      Finset.univ (toUnitaryField
-        (specialUnitaryField _ hZbs (coe_mem_tracelessFields o (ψ b).1))) < c * min ν ε ^ 2 := by
-    rw [plaquetteAction_toUnitaryField_specialUnitaryField]
-    exact hb₅
-  have hUbK : specialUnitaryField _ hZbs (coe_mem_tracelessFields o (ψ b).1) ∈
-      specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2) :=
-    ⟨pathHolonomy_specialUnitaryField_torusAxial ho ho' (coe_mem_axialFields o (ψ b).1) hZbs
-        (coe_mem_tracelessFields o (ψ b).1),
-      fun p ↦ (hc hδ _ hSb p).le.trans (min_le_right _ _),
-      hbM hZbs (coe_mem_tracelessFields o (ψ b).1) b hb b.2 hb₂⟩
-  have hsmall : ∀ U ∈ specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2),
-      IsMinOn (fun U ↦ plaquetteAction (Pi.single · 1)
-          (Complex.reCLM ∘L (traceCLM n).restrictScalars ℝ) Finset.univ (toUnitaryField U))
-        (specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2)) U →
-      U = specialUnitaryField _ hZbs (coe_mem_tracelessFields o (ψ b).1) := by
-    intro U hU hmin
-    have hSU := (isMinOn_iff.1 hmin _ hUbK).trans_lt hSb
-    obtain ⟨_, hU'⟩ := hkey b hb hb₄ U hU hmin fun p ↦ (hc hδ U hSU p).trans_le (min_le_left _ _)
-    exact hU'
-  obtain ⟨U₀, hU₀K, hU₀⟩ := (isCompact_specialUnitaryAxialCompetitors hε hεL _).exists_isMinOn
-    ⟨_, hUbK⟩ continuous_plaquetteAction_toUnitaryField.continuousOn
-  have hU₀b := hsmall U₀ hU₀K hU₀
-  refine ⟨hUbK, fun U hU ↦ ⟨?_, fun hSeq ↦ hsmall U hU ?_⟩⟩
-  · rw [← hU₀b]
-    exact isMinOn_iff.1 hU₀ U hU
-  · refine isMinOn_iff.2 fun V hV ↦ ?_
-    have h := isMinOn_iff.1 hU₀ V hV
-    rw [hU₀b] at h
-    exact hSeq.trans_le h
+  have hG₀ : coarseLogC (A := Matrix n n ℂ) (ι := ι) L N 0 = 0 ∧
+      AnalyticAt ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 ∧
+      ∀ h : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ,
+        HasDerivAt (fun t : ℝ ↦ coarseLogC L N (t • h)) (linearAverageC L N h) 0 :=
+    ⟨coarseLogC_zero, analyticAt_coarseLogC_zero, hasDerivAt_coarseLogC_smul_zero⟩
+  exact hψ.eventually_isMinOn_map hG₀
+    (eventually_coarseLogC_star (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N))
+    (eventually_coarseLogC_mem_tracelessFields (n := n) (ι := ι) (L := L) (N := N))
+    (eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField (n := n) (ι := ι)
+      (L := L) (N := N))
+    exists_coarseLogC_eq_of_torusSpecialUnitaryBlockAverageMap_eq
+    exists_norm_torusBlockAverageMap_sub_torusSpecialUnitaryBlockAverageMap_le ho ho' hε
+    (continuousOn_torusSpecialUnitaryBlockAverageMap_of_le hε hεL)
 
 open scoped ComplexOrder in
 /-- **The `SU(n)` background field is the minimiser up to gauge** (CMP 102, Theorem 1 for
@@ -1140,21 +1519,20 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_isMinOn_gaugeTransform
               (∀ z, u (torusBlockCenter L N z) = 1) ∧
               U = gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u
                 (specialUnitaryField _ hZ (coe_mem_tracelessFields o (ψ b).1))) := by
-  filter_upwards [hψ.eventually_isMinOn ho ho' hε hεL] with b hb' hb
-  obtain ⟨hZ, -, hmin⟩ := hb' hb
-  refine ⟨hZ, fun U hUp hUM ↦ ?_⟩
-  obtain ⟨u, hu₁, hu⟩ := exists_torusBlockAxialGauge ho ho' U
-  set U' := gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U with hU'
-  have hM : torusSpecialUnitaryBlockAverageMap L N U' = specialUnitaryField _ hb b.2 := by
-    rw [hU', torusSpecialUnitaryBlockAverageMap_gaugeTransform, hUM]
-    funext c
-    simp [gaugeTransform_apply, hu₁]
-  have hK : U' ∈ specialUnitaryAxialCompetitors n L N o ε (specialUnitaryField _ hb b.2) :=
-    ⟨hu, fun p ↦ by rw [norm_coe_plaquetteHolonomy_gaugeTransform_sub_one]; exact hUp p, hM⟩
-  have hS := plaquetteAction_toUnitaryField_gaugeTransform u U
-  obtain ⟨h₁, h₂⟩ := hmin U' hK
-  refine ⟨hS ▸ h₁, fun hSeq ↦ ⟨u⁻¹, fun z ↦ by simp [hu₁], ?_⟩⟩
-  rw [← h₂ (hS.trans hSeq), hU', gaugeTransform_inv_gaugeTransform]
+  have hG₀ : coarseLogC (A := Matrix n n ℂ) (ι := ι) L N 0 = 0 ∧
+      AnalyticAt ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N) 0 ∧
+      ∀ h : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ,
+        HasDerivAt (fun t : ℝ ↦ coarseLogC L N (t • h)) (linearAverageC L N h) 0 :=
+    ⟨coarseLogC_zero, analyticAt_coarseLogC_zero, hasDerivAt_coarseLogC_smul_zero⟩
+  exact hψ.eventually_isMinOn_gaugeTransform_map hG₀
+    (eventually_coarseLogC_star (A := Matrix n n ℂ) (ι := ι) (L := L) (N := N))
+    (eventually_coarseLogC_mem_tracelessFields (n := n) (ι := ι) (L := L) (N := N))
+    (eventually_torusSpecialUnitaryBlockAverageMap_specialUnitaryField (n := n) (ι := ι)
+      (L := L) (N := N))
+    exists_coarseLogC_eq_of_torusSpecialUnitaryBlockAverageMap_eq
+    exists_norm_torusBlockAverageMap_sub_torusSpecialUnitaryBlockAverageMap_le
+    (fun u hu U ↦ torusSpecialUnitaryBlockAverageMap_gaugeTransform_of_eq_one hu U) ho ho' hε
+    (continuousOn_torusSpecialUnitaryBlockAverageMap_of_le hε hεL)
 
 end Global
 

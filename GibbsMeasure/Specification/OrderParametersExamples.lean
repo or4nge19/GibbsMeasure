@@ -441,7 +441,7 @@ theorem isDiscriminating_invariantFieldsOfFiniteEntropy_iff
       have hae : ∀ᵐ ω ∂(μ m), ∑ n, a n * ⇑(f n) ω = c := MeasureTheory.ae_iff.2 hnull
       calc ∑ k, a k * ∫ ω, ⇑(f k) ω ∂(μ m)
           = ∫ ω, ∑ k, a k * ⇑(f k) ω ∂(μ m) := by
-            rw [integral_finset_sum _ fun k _ ↦
+            rw [integral_finsetSum _ fun k _ ↦
               ((lp.integrable_of_measurable (hfm k) (μ m)).const_mul _)]
             exact Finset.sum_congr rfl fun k _ ↦ (integral_const_mul _ _).symm
         _ = c := by rw [integral_congr_ae hae, integral_const]; simp [Measure.real]
@@ -464,15 +464,15 @@ theorem isDiscriminating_invariantFieldsOfFiniteEntropy_iff
     set g : E → ℝ := fun x ↦ b 0 + ∑ k : Fin N, b k.succ * ⇑(fstar k) x with hgdef
     have hgint : ∀ (m : Measure E) [IsProbabilityMeasure m], Integrable g m := by
       intro m _
-      exact (integrable_const _).add (integrable_finset_sum _ fun k _ ↦
+      exact (integrable_const _).add (integrable_finsetSum _ fun k _ ↦
         (lp.integrable_of_measurable (hfsm k) m).const_mul _)
     have hgval : ∀ (m : Measure E) [IsProbabilityMeasure m],
         ∫ x, g x ∂m = b 0 + ∑ k : Fin N, b k.succ * ∫ x, ⇑(fstar k) x ∂m := by
       intro m _
       have h1 : Integrable (fun x : E ↦ ∑ k : Fin N, b k.succ * ⇑(fstar k) x) m :=
-        integrable_finset_sum _ fun k _ ↦ (lp.integrable_of_measurable (hfsm k) m).const_mul _
+        integrable_finsetSum _ fun k _ ↦ (lp.integrable_of_measurable (hfsm k) m).const_mul _
       rw [hgdef, integral_add (integrable_const _) h1, integral_const,
-        integral_finset_sum _ fun k _ ↦ (lp.integrable_of_measurable (hfsm k) m).const_mul _]
+        integral_finsetSum _ fun k _ ↦ (lp.integrable_of_measurable (hfsm k) m).const_mul _]
       simp_rw [integral_const_mul]
       simp [Measure.real]
     have hzero : ∀ A : Set E, MeasurableSet A → ν A < ⊤ → ∫ x in A, g x ∂ν = 0 := by
@@ -585,7 +585,7 @@ theorem exists_isDiscriminating_neg_integral_lt_integral {I : Set (ι → ℤ)} 
     (hs.comp (measurable_pi_apply (0 : ι → ℤ)))
     ((isDiscriminating_precomp_eval_iff ν hs).2 hnd) Φ₀
   obtain ⟨μ₁, hμ₁, μ₂, hμ₂, hlt⟩ :=
-    exists_integral_lt_integral_of_isDiscriminating (fun μ hμ ↦ hμ.1.1) hdisc
+    exists_integral_lt_integral_of_isDiscriminating (by exact fun μ hμ ↦ hμ.1.1) hdisc
   exact ⟨Φ, hΦ, μ₁, hμ₁, μ₂, hμ₂, hlt⟩
 
 end Example1625b
@@ -703,7 +703,7 @@ theorem isNormalized_of_mem_BThetaOrder (α : Measure E) [IsProbabilityMeasure �
         rw [Pi.smul_apply, smul_eq_mul, hf n, lp.coeFn_precomp, Function.comp_apply,
           Function.update_self]
       simp_rw [hexp]
-      rw [integral_finset_sum _ fun n _ ↦
+      rw [integral_finsetSum _ fun n _ ↦
         (lp.integrable_of_measurable (hfsm n) α).const_mul _]
       exact Finset.sum_eq_zero fun n _ ↦ by rw [integral_const_mul, hα n, mul_zero]
     · -- the pair volumes `Λ_i = {0, −i}`, `i ≠ 0`
@@ -739,7 +739,7 @@ theorem isNormalized_of_mem_BThetaOrder (α : Measure E) [IsProbabilityMeasure �
           rw [Function.update_self, Function.update_of_ne hine]
           ring
         simp_rw [hterm]
-        rw [integral_finset_sum _ fun q _ ↦
+        rw [integral_finsetSum _ fun q _ ↦
           (lp.integrable_of_measurable (hfsm q.1) α).const_mul _]
         exact Finset.sum_eq_zero fun q _ ↦ by rw [integral_const_mul, hα q.1, mul_zero]
       · have hterm : ∀ (q : Fin N × Fin N) (x : E),
@@ -750,7 +750,7 @@ theorem isNormalized_of_mem_BThetaOrder (α : Measure E) [IsProbabilityMeasure �
           rw [Function.update_self, Function.update_of_ne (Ne.symm hine)]
           ring
         simp_rw [hterm]
-        rw [integral_finset_sum _ fun q _ ↦
+        rw [integral_finsetSum _ fun q _ ↦
           (lp.integrable_of_measurable (hfsm q.2) α).const_mul _]
         exact Finset.sum_eq_zero fun q _ ↦ by rw [integral_const_mul, hα q.2, mul_zero]
   · simp [h3 _ hA]

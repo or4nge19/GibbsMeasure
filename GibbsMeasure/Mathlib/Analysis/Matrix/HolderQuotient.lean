@@ -8,23 +8,36 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Matrix.WeightedNorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # Hölder quotients of vector fields as matrices
 
 For a type `Q` of pairs of sites with endpoints `fst q`, `snd q : V`, scales `D q > 0` and phases
-`U q`, the **Hölder quotient** of a field `v : V × s → 𝕜` (`s` the spin components) is
+`U q`, the **Hölder quotient** of a field `v : V × s → 𝕜` (`s` the spin or colour components) is
 
-  `(δ v)(q, σ) = (U q v(snd q, σ) - v(fst q, σ)) / D q`
+  `(δ v)(q, ·) = (U q • v(snd q, ·) - v(fst q, ·)) / D q`
 
-(`Matrix.holderQuotient`, a matrix from `V × s` to `Q × s`): FBM1's covariant short quotient
-`δ_{α,A}` for `D = d_X^α` and `U = U_A` the path phases, and RN1's quotient of the last bond for
-`Q = V`, `snd x = x^{(l)}` and `D = η^α`. Its products with matrices and vectors are
-`Matrix.holderQuotient_mul_apply` and `Matrix.holderQuotient_mulVec_apply`; changing the phases
-changes it by the evaluation at the second point weighted by `(U - U')/D`
+(`Matrix.holderQuotient`, a matrix from `V × s` to `Q × s`). The phases are **operators**: `U q`
+lies in any `R` acting on the component vectors `s → 𝕜` as matrices (`Matrix.HolderPhase`, with
+`𝕜` determined by `R`). Two instances:
+
+* **scalar phases** `R = 𝕜` (`Matrix.holderQuotient_apply_of_scalar`): FBM1's covariant short
+  quotient `δ_{α,A}` for `D = d_X^α` and `U = U_A` the path phases, and RN1's quotient of the last
+  bond for `Q = V`, `snd x = x^{(l)}` and `D = η^α`;
+* **operator phases** `R = Matrix s s 𝕜`: the transported quotient
+  `|x′ - x|^{-α} (R(U(Γ_{x,x′})) f(x′) - f(x))` of T. Bałaban, CMP 99 (1985), 389, (3.40), with
+  `R(U) = Ad U` acting on the colour components.
+
+Its products with matrices and vectors are `Matrix.holderQuotient_mul_apply_toMatrix` and
+`Matrix.holderQuotient_mulVec_apply_toMatrix`. For scalar phases they read
+`Matrix.holderQuotient_mul_apply`, `Matrix.holderQuotient_mulVec_apply`; changing the phases
+changes the quotient by the evaluation at the second point weighted by `(U - U')/D`
 (`Matrix.holderQuotient_sub_holderQuotient_mul_apply`).
 
-**Small perturbations** (FBM1 Proposition 3.2, the Hölder bound). In row norms weighted by
+**Small perturbations** (the matrix perturbation step of the Hölder bound of FBM1 Proposition 3.2,
+QED3.tex 31a47c5 `prop:small-connection-inverse` l.7164–7173). In row norms weighted by
 `w` on the sites and `w'` from the pairs (`w' ≤ w' w`, and `w'(q, b) ≤ K w(snd q, b)`), if
 `‖V‖_w ‖F⁻¹‖_w ≤ 1/2` and `|U - 1| ≤ θ D` then
 `‖δ_U (F + V)⁻¹‖_{w'} ≤ 2 ‖δ_1 F⁻¹‖_{w'} + 2 θ K ‖F⁻¹‖_w`
@@ -45,14 +58,115 @@ open scoped NNReal
 
 namespace Matrix
 
-variable {Q V s n 𝕜 : Type*} [DecidableEq V] [DecidableEq s] [RCLike 𝕜]
+variable {Q V s n 𝕜 R : Type*} [DecidableEq V] [DecidableEq s] [RCLike 𝕜]
 
-/-- **The Hölder quotient** `(δ v)(q, σ) = (U q v(snd q, σ) - v(fst q, σ)) / D q` of fields over
-`V × s` along the pairs `q : Q`, with scales `D` (FBM1: `D = d_X^α`). -/
-noncomputable def holderQuotient (fst snd : Q → V) (D : Q → ℝ) (U : Q → 𝕜) :
-    Matrix (Q × s) (V × s) 𝕜 :=
-  of fun q b ↦ ((if b = (snd q.1, q.2) then U q.1 else 0) -
+/-- **The phases of a Hölder quotient**: elements of `R` act on the component vectors `s → 𝕜` as
+the matrices `toMatrix u`. The field `𝕜` is an `outParam`, determined by `R`, so that a scalar
+phase function fixes the field of the quotient: scalars (`R = 𝕜`, `toMatrix c = c • 1`,
+`Matrix.HolderPhase.scalar`) and operators (`R = Matrix s s 𝕜`, `Matrix.HolderPhase.matrix`). -/
+class HolderPhase (R s : Type*) (𝕜 : outParam Type*) [RCLike 𝕜] where
+  /-- The matrix by which a phase acts on the component vectors. -/
+  toMatrix : R → Matrix s s 𝕜
+
+/-- **Scalar phases** act as multiples of the identity. -/
+instance HolderPhase.scalar : HolderPhase 𝕜 s 𝕜 where
+  toMatrix c := c • 1
+
+/-- **Operator phases** act as themselves. -/
+instance HolderPhase.matrix : HolderPhase (Matrix s s 𝕜) s 𝕜 where
+  toMatrix u := u
+
+@[simp]
+theorem HolderPhase.toMatrix_scalar (c : 𝕜) : HolderPhase.toMatrix (s := s) c = c • 1 :=
+  rfl
+
+/-- **Operators on the Euclidean space of the components** act by their matrices in the standard
+basis, `toMatrix T σ τ = (T e_τ)_σ`. -/
+instance HolderPhase.euclidean :
+    HolderPhase (EuclideanSpace 𝕜 s →L[𝕜] EuclideanSpace 𝕜 s) s 𝕜 where
+  toMatrix T := of fun σ τ ↦ T (EuclideanSpace.single τ 1) σ
+
+/-- **Unitary operators** on the Euclidean space of the components act through their operators
+(the transports `R(U(Γ)) = Ad U(Γ)` of CMP 99 (1985), 389, (3.40), `Matrix.conjUnitary`). -/
+instance HolderPhase.unitaryEuclidean [Fintype s] :
+    HolderPhase (unitary (EuclideanSpace 𝕜 s →L[𝕜] EuclideanSpace 𝕜 s)) s 𝕜 where
+  toMatrix u := HolderPhase.toMatrix (u : EuclideanSpace 𝕜 s →L[𝕜] EuclideanSpace 𝕜 s)
+
+@[simp]
+theorem HolderPhase.toMatrix_unitaryEuclidean [Fintype s]
+    (u : unitary (EuclideanSpace 𝕜 s →L[𝕜] EuclideanSpace 𝕜 s)) :
+    HolderPhase.toMatrix (s := s) u =
+      HolderPhase.toMatrix (s := s) (u : EuclideanSpace 𝕜 s →L[𝕜] EuclideanSpace 𝕜 s) :=
+  rfl
+
+/-- **An operator phase acts on a component vector as the operator**:
+`toMatrix T *ᵥ v = T v`. -/
+theorem HolderPhase.toMatrix_euclidean_mulVec [Fintype s]
+    (T : EuclideanSpace 𝕜 s →L[𝕜] EuclideanSpace 𝕜 s) (v : s → 𝕜) (σ : s) :
+    (HolderPhase.toMatrix T *ᵥ v) σ = T (WithLp.toLp 2 v) σ := by
+  have hv : WithLp.toLp 2 v = ∑ τ, v τ • EuclideanSpace.single τ (1 : 𝕜) := by
+    ext σ'
+    simp [Pi.single_apply]
+  rw [hv, map_sum]
+  simp [HolderPhase.toMatrix, mulVec, dotProduct, mul_comm]
+
+omit [DecidableEq s] in
+@[simp]
+theorem HolderPhase.toMatrix_matrix (u : Matrix s s 𝕜) : HolderPhase.toMatrix u = u :=
+  rfl
+
+/-- **The Hölder quotient** `(δ v)(q, ·) = (U q v(snd q, ·) - v(fst q, ·)) / D q` of fields over
+`V × s` along the pairs `q : Q`, with scales `D` (FBM1: `D = d_X^α`) and phases `U q` acting on the
+component vectors (`HolderPhase.toMatrix`). -/
+noncomputable def holderQuotient [HolderPhase R s 𝕜] (fst snd : Q → V) (D : Q → ℝ)
+    (U : Q → R) : Matrix (Q × s) (V × s) 𝕜 :=
+  of fun q b ↦ ((if b.1 = snd q.1 then HolderPhase.toMatrix (U q.1) q.2 b.2 else 0) -
     (if b = (fst q.1, q.2) then 1 else 0)) / (D q.1 : 𝕜)
+
+/-- **Scalar phases** (the scalar case of the definition): the entry is
+`((U q if b = (snd q, σ)) - (1 if b = (fst q, σ))) / D q`. -/
+theorem holderQuotient_apply_of_scalar (fst snd : Q → V) (D : Q → ℝ) (U : Q → 𝕜) (q : Q × s)
+    (b : V × s) :
+    holderQuotient (s := s) fst snd D U q b =
+      ((if b = (snd q.1, q.2) then U q.1 else 0) - (if b = (fst q.1, q.2) then 1 else 0)) /
+        (D q.1 : 𝕜) := by
+  obtain ⟨x, τ⟩ := b
+  simp only [holderQuotient, of_apply, HolderPhase.toMatrix_scalar, Matrix.smul_apply,
+    Matrix.one_apply, smul_eq_mul]
+  by_cases hx : x = snd q.1
+  · by_cases hτ : τ = q.2
+    · simp [hx, hτ]
+    · simp [hx, hτ, Ne.symm hτ]
+  · simp [hx]
+
+/-- **The Hölder quotient of the columns of a matrix, operator phases**:
+`(δ_U A)(q, b) = ((U q *ᵥ A(snd q, ·)(b)) - A(fst q, ·)(b)) / D q` at the component `q.2`. -/
+theorem holderQuotient_mul_apply_toMatrix [Fintype V] [Fintype s] [HolderPhase R s 𝕜]
+    (fst snd : Q → V) (D : Q → ℝ) (U : Q → R) (A : Matrix (V × s) n 𝕜) (q : Q × s) (b : n) :
+    (holderQuotient (s := s) fst snd D U * A) q b =
+      ((HolderPhase.toMatrix (U q.1) *ᵥ fun τ ↦ A (snd q.1, τ) b) q.2 - A (fst q.1, q.2) b) /
+        (D q.1 : 𝕜) := by
+  have hsplit : ∀ x : V × s, holderQuotient (s := s) fst snd D U q x * A x b =
+      (if x.1 = snd q.1 then HolderPhase.toMatrix (U q.1) q.2 x.2 * A x b / D q.1 else 0) -
+        (if x = (fst q.1, q.2) then A x b / D q.1 else 0) := fun x ↦ by
+    simp only [holderQuotient, of_apply]
+    split_ifs <;> ring
+  rw [Matrix.mul_apply, Finset.sum_congr rfl fun x _ ↦ hsplit x, Finset.sum_sub_distrib,
+    Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _), sub_div, mulVec, dotProduct,
+    Finset.sum_div, Fintype.sum_prod_type]
+  congr 1
+  rw [Finset.sum_eq_single (snd q.1) (fun v _ hv ↦ Finset.sum_eq_zero fun τ _ ↦ ite_eq_right hv)
+    (fun h ↦ absurd (Finset.mem_univ _) h)]
+  exact Finset.sum_congr rfl fun τ _ ↦ ite_eq_left rfl
+
+/-- **The Hölder quotient of a vector, operator phases.** -/
+theorem holderQuotient_mulVec_apply_toMatrix [Fintype V] [Fintype s] [HolderPhase R s 𝕜]
+    (fst snd : Q → V) (D : Q → ℝ) (U : Q → R) (v : V × s → 𝕜) (q : Q × s) :
+    (holderQuotient (s := s) fst snd D U *ᵥ v) q =
+      ((HolderPhase.toMatrix (U q.1) *ᵥ fun τ ↦ v (snd q.1, τ)) q.2 - v (fst q.1, q.2)) /
+        (D q.1 : 𝕜) := by
+  have h := holderQuotient_mul_apply_toMatrix fst snd D U (of fun x (_ : Unit) ↦ v x) q ()
+  simpa [Matrix.mul_apply, mulVec, dotProduct] using h
 
 variable [Fintype V] [Fintype s]
 
@@ -61,17 +175,17 @@ theorem holderQuotient_mul_apply (fst snd : Q → V) (D : Q → ℝ) (U : Q → 
     (A : Matrix (V × s) n 𝕜) (q : Q × s) (b : n) :
     (holderQuotient (s := s) fst snd D U * A) q b =
       (U q.1 * A (snd q.1, q.2) b - A (fst q.1, q.2) b) / (D q.1 : 𝕜) := by
-  simp only [holderQuotient, mul_apply, of_apply, sub_div, sub_mul, sum_sub_distrib, ite_div,
-    zero_div, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
+  simp only [holderQuotient_apply_of_scalar, Matrix.mul_apply, sub_div, sub_mul, sum_sub_distrib,
+    ite_div, zero_div, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
   ring
 
-/-- The Hölder quotient of a vector. -/
+/-- The Hölder quotient of a vector (scalar phases). -/
 theorem holderQuotient_mulVec_apply (fst snd : Q → V) (D : Q → ℝ) (U : Q → 𝕜)
     (v : V × s → 𝕜) (q : Q × s) :
     (holderQuotient (s := s) fst snd D U *ᵥ v) q =
       (U q.1 * v (snd q.1, q.2) - v (fst q.1, q.2)) / (D q.1 : 𝕜) := by
-  simp only [holderQuotient, mulVec, dotProduct, of_apply, sub_div, sub_mul, sum_sub_distrib,
-    ite_div, zero_div, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
+  simp only [holderQuotient_apply_of_scalar, mulVec, dotProduct, sub_div, sub_mul,
+    sum_sub_distrib, ite_div, zero_div, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
   ring
 
 /-- **Changing the phases** changes the Hölder quotient by the evaluation at the second point,
@@ -80,7 +194,7 @@ theorem holderQuotient_sub_holderQuotient_mul_apply (fst snd : Q → V) (D : Q �
     (U U' : Q → 𝕜) (A : Matrix (V × s) n 𝕜) (q : Q × s) (b : n) :
     ((holderQuotient (s := s) fst snd D U - holderQuotient (s := s) fst snd D U') * A) q b =
       (U q.1 - U' q.1) * A (snd q.1, q.2) b / (D q.1 : 𝕜) := by
-  rw [Matrix.sub_mul, sub_apply, holderQuotient_mul_apply, holderQuotient_mul_apply]
+  rw [Matrix.sub_mul, Matrix.sub_apply, holderQuotient_mul_apply, holderQuotient_mul_apply]
   ring
 
 /-- **The Hölder quotient of a product with a cutoff**: for a diagonal `d` of the sites,
@@ -123,8 +237,8 @@ theorem weightedRowNorm_holderQuotient_sub_mul_le {fst snd : Q → V} {D : Q →
   have hentry : ∀ b, ‖((holderQuotient (s := s) fst snd D U -
       holderQuotient (s := s) fst snd D U') * A) q b‖₊ ≤ θ * ‖A (snd q.1, q.2) b‖₊ :=
     fun b ↦ by
-    rw [holderQuotient_sub_holderQuotient_mul_apply, ← NNReal.coe_le_coe, coe_nnnorm,
-      NNReal.coe_mul, coe_nnnorm, norm_div, norm_mul, RCLike.norm_ofReal, abs_of_pos (hD q.1),
+    rw [holderQuotient_sub_holderQuotient_mul_apply, ← NNReal.coe_le_coe, coe_nnNorm,
+      NNReal.coe_mul, coe_nnNorm, norm_div, norm_mul, RCLike.norm_ofReal, abs_of_pos (hD q.1),
       div_le_iff₀ (hD q.1)]
     calc ‖U q.1 - U' q.1‖ * ‖A (snd q.1, q.2) b‖ ≤ θ * D q.1 * ‖A (snd q.1, q.2) b‖ :=
           mul_le_mul_of_nonneg_right (hU q.1) (norm_nonneg _)
@@ -151,8 +265,8 @@ theorem weightedRowNorm_holderQuotient_mul_diagonal_mul_le {fst snd : Q → V} {
   have hentry : ∀ b, ‖(holderQuotient (s := s) fst snd D U *
       (diagonal (fun a : V × s ↦ c a.1) * A)) q b‖₊ ≤
         ‖(holderQuotient (s := s) fst snd D U * A) q b‖₊ + θ * ‖A (fst q.1, q.2) b‖₊ := fun b ↦ by
-    rw [holderQuotient_mul_diagonal_mul_apply, ← NNReal.coe_le_coe, coe_nnnorm, NNReal.coe_add,
-      NNReal.coe_mul, coe_nnnorm, coe_nnnorm]
+    rw [holderQuotient_mul_diagonal_mul_apply, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_add,
+      NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
     refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [norm_mul]
       exact mul_le_of_le_one_left (norm_nonneg _) (hc _)
@@ -181,9 +295,15 @@ theorem weightedRowNorm_holderQuotient_mul_diagonal_mul_le {fst snd : Q → V} {
     _ ≤ _ := add_le_add (sum_le_weightedRowNorm q)
         (mul_le_mul_of_nonneg_left (sum_le_weightedRowNorm _) zero_le)
 
-/-- **FBM1 Proposition 3.2, the Hölder bound, abstract form**: for a perturbation `V` of `F` with
-`‖V‖_w ‖F⁻¹‖_w ≤ 1/2`, weights with `w' ≤ w' w`, `w ≤ w w`, `w'(q, b) ≤ K w(snd q, b)` and phases
-with `|U - 1| ≤ θ D`, `‖δ_U (F + V)⁻¹‖_{w'} ≤ 2 ‖δ_1 F⁻¹‖_{w'} + 2 θ K ‖F⁻¹‖_w`. -/
+/-- **The perturbation step of the Hölder bound of FBM1 Proposition 3.2, abstract form**
+(QED3.tex 31a47c5 `prop:small-connection-inverse` l.7164–7173,
+`N_γ(δ_{α,B} F_y(B)⁻¹) ≤ 18 a'`; NOT the source statement: abstract matrices `F`, `V` over
+`V × s`, abstract weights and pair phases, in place of FBM1's `F_y(0)`, `F_y(B) - F_y(0)`, `N_γ`
+and `U_B`; the carrier instance at `k ≥ 1` is the reduction
+`AffineSignedPerm.exists_weightedRowNorm_holderQuotient_mul_blockedChamberDirac_inv_le_of_small`,
+Divergences DEF-W111-SCALE (13)): for a perturbation `V` of `F` with `‖V‖_w ‖F⁻¹‖_w ≤ 1/2`,
+weights with `w' ≤ w' w`, `w ≤ w w`, `w'(q, b) ≤ K w(snd q, b)` and phases with
+`|U - 1| ≤ θ D`, `‖δ_U (F + V)⁻¹‖_{w'} ≤ 2 ‖δ_1 F⁻¹‖_{w'} + 2 θ K ‖F⁻¹‖_w`. -/
 theorem weightedRowNorm_holderQuotient_mul_inv_add_le (hw0 : ∀ i j, w i j ≠ 0)
     (hw : ∀ i j k, w i k ≤ w i j * w j k) (hw' : ∀ q b c, w' q c ≤ w' q b * w b c)
     {fst snd : Q → V} {D : Q → ℝ} (hD : ∀ q, 0 < D q) {U : Q → 𝕜} {θ K : ℝ≥0}
@@ -192,7 +312,7 @@ theorem weightedRowNorm_holderQuotient_mul_inv_add_le (hw0 : ∀ i j, w i j ≠ 
     (hV : weightedRowNorm w V * weightedRowNorm w F⁻¹ ≤ 1 / 2) :
     IsUnit (F + V).det ∧
       weightedRowNorm w' (holderQuotient (s := s) fst snd D U * (F + V)⁻¹) ≤
-        2 * weightedRowNorm w' (holderQuotient (s := s) fst snd D 1 * F⁻¹) +
+        2 * weightedRowNorm w' (holderQuotient (s := s) fst snd D (1 : Q → 𝕜) * F⁻¹) +
           2 * θ * K * weightedRowNorm w F⁻¹ := by
   have hFu : IsUnit F := (isUnit_iff_isUnit_det F).2 hF
   obtain ⟨hFV, hN⟩ := isUnit_add_and_weightedRowNorm_ringInverse_add_le hw0 hw hFu

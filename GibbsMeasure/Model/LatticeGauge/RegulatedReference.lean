@@ -9,6 +9,7 @@ public import GibbsMeasure.Model.LatticeGauge.OneLoopDeterminant
 public import GibbsMeasure.Model.LatticeGauge.GluonBound
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticRegulatedLogDet
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticPerSite
+public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticPerSiteAccretive
 
 /-!
 # The proper-time regulated reference coefficient (CMP-REF)
@@ -36,6 +37,28 @@ infinity (`MagneticSymbol.exists_abs_funCoeff_sub_le`, `Jet3.exists_abs_regLog_s
   the normalised real part of their regulator transgressions;
   `exists_abs_sum_sub_le_of_telescope_curvatureCoeff`: (P1) with this `B_k`, from `TEL` and the
   comparison of the jets with the regulated reference.
+* `exists_forall_abs_normalisedCurvatureCoeff_sub_le`: **the one-loop law for one coefficient
+  `B_k`, pointwise in the scale, with a universal constant**: `|B_k - k c₀| ≤ C' + C` from the
+  jets, the invertibility of the symbols of order zero along the segments between them (`hu`)
+  and the comparison at that scale alone, the index type, the fibres and the weights of the
+  families being chosen at each `k` (no telescope: for `β_l = B_l - B_{l-1}` it is
+  `Finset.sum_range_sub`); `exists_abs_sum_sub_le_of_telescope_curvatureCoeff` binds them before
+  `k` and cannot receive families whose fibre depends on `k`;
+  `normalisedCurvatureCoeff_single_zero_one_eq`,
+  `exists_forall_abs_normalisedCurvatureCoeff_single_zero_one_sub_le`: the same for one family
+  per index measured against the identity kernel, the form in which a normaliser that is one
+  determinant enters (`Matrix.towerLogNormaliser_eq_sub_log_det_fromBlocks`): the reference
+  jets, the invertibility along the segments and the accumulation of the quantized fluxes are
+  discharged (`MagneticKernel.isUnit_symbT_segment_one`,
+  `MagneticKernel.nhdsWithin_quantizedFluxes_neBot`) from invertible accretive symbols of order
+  zero and rational phase directions;
+  `normalisedCurvatureCoeff_laplaceKernel_add_smul_eq`: the premises of that identity together
+  at the massive lattice Laplacian;
+  `exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le` (and its instance
+  `..._fin_four`): all premises of the last law together at a toy instance, the colourless
+  generator `τ = 0` and the massive lattice Laplacian, where the comparison holds because
+  `c₀ = 0`; for `casimirConstant τ ≠ 0` (which needs a non-constant `τ`:
+  `casimirConstant_const`) the comparison is not proved.
 
 The regulated sector determinant is the functional calculus of `λ ↦ log (λ + t w(λ/t))`, the
 logarithm of the symbol of `H + W̄_t`; its identification with a determinant of realised operator
@@ -347,7 +370,10 @@ increments are the `B_k` (`TEL`) and the normalised regulator transgressions of 
 `C'` of the regulated reference at the scale `L^{-k}`, then `(P1)` holds. The identification of
 `B_k` with the jet quantity is `normalisedCurvatureCoeff_eq`; the comparison of the jets with the
 regulated reference (`CMP-WB`) and the realisation of Bałaban's normaliser by such families
-(`ID-REAL`) are not proved here. -/
+(`ID-REAL`) are not proved here. The index type `S`, the fibres `n` and the weights `c` are
+bound before the scale `k`, so this statement cannot receive the `k`-step tower in the chart of
+its blocks of side `L^k`, where the fibres and the weights of the families depend on `k`; the
+form that can is `exists_forall_abs_normalisedCurvatureCoeff_sub_le`. -/
 theorem exists_abs_sum_sub_le_of_telescope_curvatureCoeff (hd : Fintype.card ι = 4)
     (τ : N → ℝ) {f : ι → ι → ℝ} (hf : ∀ a b, f b a = -f a b) (hf0 : f ≠ 0) {L : ℝ} (hL : 1 < L)
     {S : Type*} [Fintype S] {n : S → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
@@ -373,4 +399,286 @@ theorem exists_abs_sum_sub_le_of_telescope_curvatureCoeff (hd : Fintype.card ι 
 
 end PerSite
 
+/-! ### The one-loop law for one coefficient, pointwise in the scale -/
+
+section CoefficientLaw
+
+open Filter Topology
+open scoped NNReal Matrix
+
+omit [DecidableEq N] in
+/-- **The one-loop law for one normalised constant-curvature coefficient, with a universal
+constant** (reduction of [CA] Lemma 4.2 (b), (P1), for the coefficients `B_k` themselves, in the
+pointwise form): there is a constant `C`, depending on the dimension `4` and on `τ` alone, such
+that for every antisymmetric `f ≠ 0`, every `L > 1`, every scale `k` and every weighted family of
+per-site log-determinant differences with jets, with invertible symbols of order zero along the
+segments between the jets (`hu`) and with quantized fluxes accumulating at `0` (index type,
+fibres, weights, phases and kernels all chosen at that `k`), if the normalised regulator
+transgression of the jets is within `C'` of the regulated reference at the scale `L^{-k}`, then
+`|B - k c₀| ≤ C' + C` for the normalised coefficient `B` of the family
+(`normalisedCurvatureCoeff`), `c₀ = oneLoopConstant C_𝔤 L`. `C` is the constant of
+`exists_abs_regulatedReferenceCoeff_sub_log_le`. No telescope enters: for the increments
+`β_l = B_l - B_{l-1}` of such coefficients `∑_{1 ≤ l ≤ k} β_l = B_k - B_0` is
+`Finset.sum_range_sub`. A bound `|B_k - k c₀| ≤ c₂` uniform in `k` is the uniformity in `k` of
+the comparison constant `C'`, which is not proved here (`CMP-WB`), as the realisation of
+Bałaban's normaliser by such families is not (`ID-REAL`). -/
+theorem exists_forall_abs_normalisedCurvatureCoeff_sub_le (hd : Fintype.card ι = 4)
+    (τ : N → ℝ) :
+    ∃ C : ℝ, ∀ {f : ι → ι → ℝ}, (∀ a b, f b a = -f a b) → f ≠ 0 → ∀ {L : ℝ}, 1 < L →
+      ∀ (k : ℕ) {S : Type*} [Fintype S] {n : S → Type*} [∀ i, Fintype (n i)]
+        [∀ i, DecidableEq (n i)] (c : S → ℝ) {Θ : S → ι → ι → ℝ}
+        {h₀ h₁ : ∀ i, ℝ → (ι → ℤ) → Matrix (n i) (n i) ℂ}
+        {J₀ J₁ : ∀ i, MagneticKernel.TJet ι (n i)} {ε : S → ℝ≥0} {B₀ B₁ : S → ℝ},
+      (∀ i, 0 < ε i) →
+      (∀ i, MagneticKernel.HasTwistedJet (ε i) (h₀ i) (J₀ i) (B₀ i)) →
+      (∀ i, MagneticKernel.HasTwistedJet (ε i) (h₁ i) (J₁ i) (B₁ i)) →
+      (∀ i, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ κ,
+        IsUnit (MagneticKernel.symbT (MagneticKernel.TJet.segment (J₀ i) (J₁ i) t).k₀ κ)) →
+      (∀ i, (𝓝[MagneticKernel.quantizedFluxes ι (Θ i)] (0 : ℝ)).NeBot) →
+      ∀ {C' : ℝ}, |4 / (∑ a, ∑ b, f a b ^ 2) *
+          ∑ i, c i * (regulatorTransgression (Θ i) 0 (J₀ i).symb (J₁ i).symb).re -
+        regulatedReferenceCoeff τ f (L ^ k)⁻¹| ≤ C' →
+      |normalisedCurvatureCoeff f c Θ h₀ h₁ - k * oneLoopConstant (casimirConstant τ) L| ≤
+        C' + C := by
+  obtain ⟨C, hC⟩ := exists_abs_regulatedReferenceCoeff_sub_log_le hd τ
+  refine ⟨C, ?_⟩
+  intro f hf hf0 L hL k S _ n _ _ c Θ h₀ h₁ J₀ J₁ ε B₀ B₁ hε hh₀ hh₁ hu hacc C' hreg
+  have hLk : 0 < L ^ k := pow_pos (zero_lt_one.trans hL) k
+  have hη1 : (L ^ k)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hL.le)
+  have hdet := hC f hf hf0 (L ^ k)⁻¹ (inv_pos.2 hLk) hη1
+  rw [inv_inv, Real.log_pow] at hdet
+  have e : 11 * casimirConstant τ / (24 * π ^ 2) * ((k : ℝ) * Real.log L) =
+      k * oneLoopConstant (casimirConstant τ) L := by
+    unfold oneLoopConstant
+    ring
+  rw [e] at hdet
+  rw [normalisedCurvatureCoeff_eq f c hε hh₀ hh₁ hu hacc]
+  exact (abs_sub_le _ (regulatedReferenceCoeff τ f (L ^ k)⁻¹) _).trans (add_le_add hreg hdet)
+
+/-- **The normalised coefficient of families measured against the identity**: for one family
+`hᵢ(s)` with a jet per index, whose symbols of order zero are invertible and accretive at every
+momentum and whose phases have a rational direction (`rᵢ Θᵢ` integral for some `rᵢ ≠ 0`),
+`B = 4 / ∑ f² · ∑_i c_i Re 𝒯₂(1 → Jᵢ)`, the transgressions from the unit jet. The reference
+families of `normalisedCurvatureCoeff_eq` are the identity kernels, their jets and the
+invertibility along the segments are `MagneticKernel.hasTwistedJet_single_zero_one` and
+`MagneticKernel.isUnit_symbT_segment_one`, and the accumulation of the quantized fluxes is
+`MagneticKernel.nhdsWithin_quantizedFluxes_neBot`. -/
+theorem normalisedCurvatureCoeff_single_zero_one_eq {S : Type*} [Fintype S] {n : S → Type*}
+    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] (f : ι → ι → ℝ) (c : S → ℝ)
+    {Θ : S → ι → ι → ℝ} {h : ∀ i, ℝ → (ι → ℤ) → Matrix (n i) (n i) ℂ}
+    {J : ∀ i, MagneticKernel.TJet ι (n i)} {ε : S → ℝ≥0} {B : S → ℝ}
+    (hε : ∀ i, 0 < ε i) (hh : ∀ i, MagneticKernel.HasTwistedJet (ε i) (h i) (J i) (B i))
+    (hunit : ∀ i κ, IsUnit (MagneticKernel.symbT (J i).k₀ κ))
+    (hre : ∀ i κ (v : n i → ℂ), 0 ≤ (star v ⬝ᵥ (MagneticKernel.symbT (J i).k₀ κ *ᵥ v)).re)
+    (hΘ : ∀ i, ∃ r : ℝ, r ≠ 0 ∧ ∀ a b, ∃ z : ℤ, r * Θ i a b = z) :
+    normalisedCurvatureCoeff f c Θ
+        (fun i _ ↦ ⇑(Finsupp.single (0 : ι → ℤ) (1 : Matrix (n i) (n i) ℂ))) h =
+      4 / (∑ a, ∑ b, f a b ^ 2) * ∑ i, c i * (regulatorTransgression (Θ i) 0
+        (MagneticKernel.TJet.one : MagneticKernel.TJet ι (n i)).symb (J i).symb).re :=
+  normalisedCurvatureCoeff_eq f c hε
+    (fun i ↦ MagneticKernel.hasTwistedJet_single_zero_one (ε i)) hh
+    (fun i ↦ MagneticKernel.isUnit_symbT_segment_one (hh i).hasExpMoments.exp₀.summable_norm
+      (hunit i) (hre i))
+    fun i ↦ (hΘ i).elim fun _ hr ↦ MagneticKernel.nhdsWithin_quantizedFluxes_neBot hr.1 hr.2
+
+/-- **The normalised coefficient of the massive lattice Laplacian is a number** (all premises of
+`normalisedCurvatureCoeff_single_zero_one_eq` together): for `m > 0`, one index of weight `1` and
+a phase `f` with integer entries, the normalised coefficient of `s²` of the per-site
+log-determinant of `Δ + m` equals the normalised real part of the regulator transgression from
+the unit jet to the constant jet of `Δ + m`; the second symmetric difference that defines the
+coefficient converges
+(`MagneticKernel.tendsto_perSiteLogDet_secondDifference_laplaceKernel_add_smul`).
+The kernel is constant
+(`MagneticKernel.hasTwistedJet_const`) and its symbol `(ε(κ) + m) · 1` is invertible and
+accretive. -/
+theorem normalisedCurvatureCoeff_laplaceKernel_add_smul_eq {n : Type*} [Fintype n]
+    [DecidableEq n] (f : ι → ι → ℝ) (hfz : ∀ a b, ∃ z : ℤ, f a b = z) {m : ℝ} (hm : 0 < m) :
+    normalisedCurvatureCoeff f (fun _ : Unit ↦ (1 : ℝ)) (fun _ ↦ f)
+        (fun _ _ ↦ ⇑(Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)))
+        (fun _ _ ↦ ⇑(MagneticKernel.laplaceKernel ι n +
+          (m : ℂ) • Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ))) =
+      4 / (∑ a, ∑ b, f a b ^ 2) * ∑ _i : Unit, (1 : ℝ) * (regulatorTransgression f 0
+        (MagneticKernel.TJet.one : MagneticKernel.TJet ι n).symb
+        (MagneticKernel.TJet.ofKJet ⟨MagneticKernel.laplaceKernel ι n +
+          (m : ℂ) • Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ), 0, 0⟩).symb).re :=
+  normalisedCurvatureCoeff_single_zero_one_eq f (fun _ : Unit ↦ (1 : ℝ)) (ε := fun _ ↦ 1)
+    (fun _ ↦ one_pos)
+    (fun _ ↦ MagneticKernel.hasTwistedJet_const 1 (MagneticKernel.laplaceKernel ι n +
+      (m : ℂ) • Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)))
+    (fun _ ↦ MagneticKernel.isUnit_symbT_laplaceKernel_add_smul hm)
+    (fun _ ↦ MagneticKernel.re_star_dotProduct_symbT_laplaceKernel_add_smul_mulVec_nonneg hm)
+    fun _ ↦ ⟨1, one_ne_zero, fun a b ↦ (hfz a b).imp fun z hz ↦ by rw [one_mul, hz]⟩
+
+omit [DecidableEq N] in
+/-- **The one-loop law for one family per index measured against the identity, pointwise in the
+scale** (the form in which a normaliser that is one determinant enters; reduction of [CA]
+Lemma 4.2 (b), (P1), for the coefficients `B_k` themselves): there is a constant `C`, depending
+on the dimension `4` and on `τ` alone, such that for every antisymmetric `f ≠ 0`, every `L > 1`,
+every scale `k` and every weighted family of kernels `hᵢ(s)` (index type, fibres, weights and
+phases chosen at that `k`) with jets whose symbols of order zero are invertible and accretive at
+every momentum and whose phases have rational directions, if the normalised transgressions from
+the unit jet are within `C'` of the regulated reference at the scale `L^{-k}`, then
+`|B - k c₀| ≤ C' + C` for the normalised coefficient `B` of `s²` of the weighted per-site
+log-determinants `N^{-d} log |det T_N(hᵢ(s))|`. Against
+`exists_abs_sum_sub_le_of_telescope_curvatureCoeff` the premises on the reference families, on
+the invertibility along the segments, on the accumulation of the quantized fluxes and the
+telescope are discharged; the jets of the families (`ID-REAL`) and the comparison with the
+regulated reference (`CMP-WB`) are not proved here. -/
+theorem exists_forall_abs_normalisedCurvatureCoeff_single_zero_one_sub_le
+    (hd : Fintype.card ι = 4) (τ : N → ℝ) :
+    ∃ C : ℝ, ∀ {f : ι → ι → ℝ}, (∀ a b, f b a = -f a b) → f ≠ 0 → ∀ {L : ℝ}, 1 < L →
+      ∀ (k : ℕ) {S : Type*} [Fintype S] {n : S → Type*} [∀ i, Fintype (n i)]
+        [∀ i, DecidableEq (n i)] (c : S → ℝ) {Θ : S → ι → ι → ℝ}
+        {h : ∀ i, ℝ → (ι → ℤ) → Matrix (n i) (n i) ℂ}
+        {J : ∀ i, MagneticKernel.TJet ι (n i)} {ε : S → ℝ≥0} {B : S → ℝ},
+      (∀ i, 0 < ε i) →
+      (∀ i, MagneticKernel.HasTwistedJet (ε i) (h i) (J i) (B i)) →
+      (∀ i κ, IsUnit (MagneticKernel.symbT (J i).k₀ κ)) →
+      (∀ i κ (v : n i → ℂ), 0 ≤ (star v ⬝ᵥ (MagneticKernel.symbT (J i).k₀ κ *ᵥ v)).re) →
+      (∀ i, ∃ r : ℝ, r ≠ 0 ∧ ∀ a b, ∃ z : ℤ, r * Θ i a b = z) →
+      ∀ {C' : ℝ}, |4 / (∑ a, ∑ b, f a b ^ 2) * ∑ i, c i *
+          (regulatorTransgression (Θ i) 0
+            (MagneticKernel.TJet.one : MagneticKernel.TJet ι (n i)).symb (J i).symb).re -
+        regulatedReferenceCoeff τ f (L ^ k)⁻¹| ≤ C' →
+      |normalisedCurvatureCoeff f c Θ
+          (fun i _ ↦ ⇑(Finsupp.single (0 : ι → ℤ) (1 : Matrix (n i) (n i) ℂ))) h -
+        k * oneLoopConstant (casimirConstant τ) L| ≤ C' + C := by
+  obtain ⟨C, hC⟩ := exists_forall_abs_normalisedCurvatureCoeff_sub_le hd τ
+  refine ⟨C, ?_⟩
+  intro f hf hf0 L hL k S _ n _ _ c Θ h J ε B hε hh hunit hre hΘ C' hreg
+  exact hC hf hf0 hL k c hε
+    (fun i ↦ MagneticKernel.hasTwistedJet_single_zero_one (ε i)) hh
+    (fun i ↦ MagneticKernel.isUnit_symbT_segment_one (hh i).hasExpMoments.exp₀.summable_norm
+      (hunit i) (hre i))
+    (fun i ↦ (hΘ i).elim fun _ hr ↦ MagneticKernel.nhdsWithin_quantizedFluxes_neBot hr.1 hr.2)
+    hreg
+
+omit [DecidableEq N] in
+/-- **The Casimir constant of a constant weight is zero**: `C_𝔤 = ∑_{j,k} (τ_j - τ_k)² = 0` for
+a constant `τ`; so `casimirConstant τ ≠ 0` needs a non-constant `τ`. -/
+theorem casimirConstant_const (c : ℝ) : casimirConstant (fun _ : N ↦ c) = 0 := by
+  simp [casimirConstant]
+
+omit [DecidableEq N] in
+/-- **All premises of `exists_forall_abs_normalisedCurvatureCoeff_single_zero_one_sub_le`
+together, at a toy instance**: in four dimensions, at the colourless generator `τ = 0`, for an
+antisymmetric nonzero `f` with integer entries taken as the phase, one index of weight `1` and the
+massive lattice Laplacian `Δ + m`, `m > 0`, measured against the identity: the kernel has the
+constant jet, its symbol `(ε(κ) + m) · 1` is invertible and accretive, the phase direction is
+rational, and the comparison with the regulated reference holds at every scale with one constant
+(the absolute value of the normalised transgression plus the bound of the reference), because the
+Casimir constant of `τ = 0` vanishes and the regulated reference is then bounded in the scale
+(`exists_abs_regulatedReferenceCoeff_sub_log_le`). The law then gives `|B - k c₀| ≤ c₂` for every
+`k`, with `c₀ = 0`: a statement without content, whose proof is the joint satisfiability of the
+premises. The comparison is the premise that depends on the regime: for
+`casimirConstant τ ≠ 0` (which needs a non-constant `τ`: `casimirConstant_const`) it is not
+proved here for any family. -/
+theorem exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le
+    (hd : Fintype.card ι = 4) {n : Type*} [Fintype n] [DecidableEq n] {f : ι → ι → ℝ}
+    (hf : ∀ a b, f b a = -f a b) (hf0 : f ≠ 0) (hfz : ∀ a b, ∃ z : ℤ, f a b = z) {m : ℝ}
+    (hm : 0 < m) :
+    ∃ c₂ : ℝ, ∀ {L : ℝ}, 1 < L → ∀ k : ℕ,
+      |normalisedCurvatureCoeff f (fun _ : Unit ↦ (1 : ℝ)) (fun _ ↦ f)
+          (fun _ _ ↦ ⇑(Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)))
+          (fun _ _ ↦ ⇑(MagneticKernel.laplaceKernel ι n +
+            (m : ℂ) • Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ))) -
+        k * oneLoopConstant (casimirConstant (0 : N → ℝ)) L| ≤ c₂ := by
+  obtain ⟨C, hC⟩ :=
+    exists_forall_abs_normalisedCurvatureCoeff_single_zero_one_sub_le hd (0 : N → ℝ)
+  obtain ⟨Cr, hCr⟩ := exists_abs_regulatedReferenceCoeff_sub_log_le hd (0 : N → ℝ)
+  have h0 : casimirConstant (0 : N → ℝ) = 0 := by simp [casimirConstant]
+  refine ⟨|4 / (∑ a, ∑ b, f a b ^ 2) * ∑ _i : Unit, (1 : ℝ) * (regulatorTransgression f 0
+      (MagneticKernel.TJet.one : MagneticKernel.TJet ι n).symb
+      (MagneticKernel.TJet.ofKJet ⟨MagneticKernel.laplaceKernel ι n +
+        (m : ℂ) • Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ), 0, 0⟩).symb).re| + Cr + C, ?_⟩
+  intro L hL k
+  refine hC hf hf0 hL k (fun _ : Unit ↦ (1 : ℝ)) (ε := fun _ ↦ 1) (Θ := fun _ ↦ f)
+    (fun _ ↦ one_pos)
+    (fun _ ↦ MagneticKernel.hasTwistedJet_const 1 (MagneticKernel.laplaceKernel ι n +
+      (m : ℂ) • Finsupp.single (0 : ι → ℤ) (1 : Matrix n n ℂ)))
+    (fun _ ↦ MagneticKernel.isUnit_symbT_laplaceKernel_add_smul hm)
+    (fun _ ↦ MagneticKernel.re_star_dotProduct_symbT_laplaceKernel_add_smul_mulVec_nonneg hm)
+    (fun _ ↦ ⟨1, one_ne_zero, fun a b ↦ (hfz a b).imp fun z hz ↦ by rw [one_mul, hz]⟩) ?_
+  have hLk : 0 < L ^ k := pow_pos (zero_lt_one.trans hL) k
+  have hη1 : (L ^ k)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hL.le)
+  have hb := hCr f hf hf0 (L ^ k)⁻¹ (inv_pos.2 hLk) hη1
+  rw [h0, mul_zero, zero_div, zero_mul] at hb
+  refine (abs_sub_le _ 0 _).trans ?_
+  rw [sub_zero, abs_sub_comm]
+  exact add_le_add le_rfl hb
+
+/-- The toy instance of `exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le` at
+non-constant data: `ι = Fin 4`, the antisymmetric integral curvature `f a b = a - b`, the fibre
+`Fin 1` and two colours with `τ = 0`. Its data hypotheses hold: the dimension is `4`, `f` is
+antisymmetric, `f 1 0 = 1 ≠ 0` and the entries of `f` are integers. -/
+theorem exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le_fin_four {m : ℝ}
+    (hm : 0 < m) :
+    ∃ c₂ : ℝ, ∀ {L : ℝ}, 1 < L → ∀ k : ℕ,
+      |normalisedCurvatureCoeff (fun a b : Fin 4 ↦ ((a : ℕ) : ℝ) - ((b : ℕ) : ℝ))
+          (fun _ : Unit ↦ (1 : ℝ)) (fun _ ↦ fun a b : Fin 4 ↦ ((a : ℕ) : ℝ) - ((b : ℕ) : ℝ))
+          (fun _ _ ↦ ⇑(Finsupp.single (0 : Fin 4 → ℤ) (1 : Matrix (Fin 1) (Fin 1) ℂ)))
+          (fun _ _ ↦ ⇑(MagneticKernel.laplaceKernel (Fin 4) (Fin 1) +
+            (m : ℂ) • Finsupp.single (0 : Fin 4 → ℤ) (1 : Matrix (Fin 1) (Fin 1) ℂ))) -
+        k * oneLoopConstant (casimirConstant (0 : Fin 2 → ℝ)) L| ≤ c₂ :=
+  exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le (N := Fin 2)
+    (Fintype.card_fin 4) (fun a b ↦ (neg_sub _ _).symm)
+    (fun h ↦ by
+      have h10 := congrFun (congrFun h 1) 0
+      simp at h10)
+    (fun a b ↦ ⟨((a : ℕ) : ℤ) - ((b : ℕ) : ℤ), by simp⟩) hm
+
+end CoefficientLaw
+
 end LatticeGauge
+
+/-! ### Axiom guards -/
+
+/-- info:
+'LatticeGauge.exists_forall_abs_normalisedCurvatureCoeff_sub_le' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms LatticeGauge.exists_forall_abs_normalisedCurvatureCoeff_sub_le
+
+/-- info:
+'LatticeGauge.normalisedCurvatureCoeff_single_zero_one_eq' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms LatticeGauge.normalisedCurvatureCoeff_single_zero_one_eq
+
+/-- info:
+'LatticeGauge.normalisedCurvatureCoeff_laplaceKernel_add_smul_eq' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms LatticeGauge.normalisedCurvatureCoeff_laplaceKernel_add_smul_eq
+
+/-- info:
+'LatticeGauge.exists_forall_abs_normalisedCurvatureCoeff_single_zero_one_sub_le' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms LatticeGauge.exists_forall_abs_normalisedCurvatureCoeff_single_zero_one_sub_le
+
+/-- info:
+'LatticeGauge.exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms LatticeGauge.exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le
+
+/-- info:
+'LatticeGauge.exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le_fin_four' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms
+  LatticeGauge.exists_abs_normalisedCurvatureCoeff_laplaceKernel_add_smul_sub_le_fin_four
+
+/-- info:
+'LatticeGauge.casimirConstant_const' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms LatticeGauge.casimirConstant_const

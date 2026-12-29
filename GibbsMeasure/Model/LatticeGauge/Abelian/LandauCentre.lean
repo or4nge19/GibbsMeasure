@@ -53,7 +53,7 @@ theorem landauProjection_eq_landauProjectionOf :
     have h := congrFun (exists_kerBasis_mulVec_eq Q' (hcol i)).choose_spec s
     simp only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
-    rw [mul_apply, ← h]
+    rw [Matrix.mul_apply, ← h]
     rfl
   have hM' : kerBasis Q' = S * M' := by
     ext s j
@@ -64,7 +64,7 @@ theorem landauProjection_eq_landauProjectionOf :
     rw [← hS] at h
     simp only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
-    rw [mul_apply, ← h]
+    rw [Matrix.mul_apply, ← h]
     refine sum_congr rfl fun x _ ↦ ?_
     simp [M', mulVec, dotProduct, Pi.single_apply]
   have hK : landauBasis ι L N = (Gᵀ * G * kerBasis Q') * M := by

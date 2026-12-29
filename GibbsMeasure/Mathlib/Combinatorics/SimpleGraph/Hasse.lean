@@ -12,11 +12,12 @@ public import Mathlib.Data.Nat.SuccPred
 public import Mathlib.Order.Interval.Set.Infinite
 
 /-!
-# The Hasse graphs of `ℤ` and `ℕ`
+# The Hasse graphs of `ℤ`, `ℤ^ι` and `ℕ`
 
 `SimpleGraph.hasse ℤ` is the nearest-neighbour graph of `ℤ`: `i` and `j` are adjacent iff
 `|i - j| = 1`. It is locally finite, with `∂i = {i - 1, i + 1}`; `SimpleGraph.hasseIntWalk a n` is
-the walk `a → a + 1 → ⋯ → a + n`.
+the walk `a → a + 1 → ⋯ → a + n`. On `ℤ^ι` with the pointwise order, `SimpleGraph.hasse (ι → ℤ)`
+is the nearest-neighbour graph: adjacency is a difference by a unit vector (`hasse_pi_int_adj`).
 
 `SimpleGraph.hasse ℕ` is the half-line. In a subgraph `G ≤ hasse ℕ` (a bond configuration on the
 half-line) the connected component of `v` is infinite iff every bond `{i, i + 1}` with `i ≥ v` is
@@ -31,6 +32,23 @@ namespace SimpleGraph
 
 lemma hasse_int_adj (i j : ℤ) : (hasse ℤ).Adj i j ↔ i + 1 = j ∨ j + 1 = i := by
   rw [hasse_adj, Order.covBy_iff_add_one_eq, Order.covBy_iff_add_one_eq]
+
+/-- **The nearest-neighbour graph of `ℤ^ι`** is the Hasse graph of the pointwise order: `x` and
+`y` are adjacent iff they differ by a unit vector (`Pi.covBy_iff`; the `Pi` analogue of
+`hasse_prod`). -/
+lemma hasse_pi_int_adj {ι : Type*} [DecidableEq ι] (x y : ι → ℤ) :
+    (hasse (ι → ℤ)).Adj x y ↔ ∃ μ, x + Pi.single μ 1 = y ∨ y + Pi.single μ 1 = x := by
+  have key (a b : ι → ℤ) : a ⋖ b ↔ ∃ μ, a + Pi.single μ 1 = b := by
+    rw [Pi.covBy_iff]
+    constructor
+    · rintro ⟨μ, hμ, h⟩
+      refine ⟨μ, funext fun ν ↦ ?_⟩
+      rcases eq_or_ne ν μ with rfl | hν
+      · simpa [Order.covBy_iff_add_one_eq] using hμ
+      · simp [hν, h ν hν]
+    · rintro ⟨μ, rfl⟩
+      exact ⟨μ, by simp [Order.covBy_iff_add_one_eq], fun ν hν ↦ by simp [hν]⟩
+  rw [hasse_adj, key, key, ← exists_or]
 
 lemma neighborSet_hasse_int (i : ℤ) : (hasse ℤ).neighborSet i = ({i - 1, i + 1} : Set ℤ) := by
   ext j

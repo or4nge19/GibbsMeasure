@@ -6,6 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleCovariant
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleGaugeInterior
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Unitary.AdjointColour
 
 /-!
 # Gauge covariance and (3.42) under the regularity condition (3.35)
@@ -21,12 +23,16 @@ axial transports are conjugated by the frames at the corner and at the site
 (`layerTransport_gaugeTransform`), and an averaging kernel within `δ` of the axial cell sum stays
 one (`IsAveragingKernel.gaugeKernel`).
 
-**(3.42) under (3.35)** (`exists_norm_inv_multiscaleOperator_cellKernel_le`; CMP 99
-Corollaries 3.5–3.6): if near every site `x`, in some gauge `g_x`, the links are within
+**Scalar value and covariant-gradient bounds under (3.35)**
+(`exists_norm_inv_multiscaleOperator_cellKernel_le`; CMP 99 Corollaries 3.5–3.6):
+if near every site `x`, in some gauge `g_x`, the links are within
 `α ℓ(x)⁻¹` of `1` and the divergence within `α ℓ(x)⁻²` of `0`, the first two bounds of (3.42)
-hold for `G'(U)`, by the bootstrap of `LatticeGauge.Multiscale.MultiscaleCovariant` with the step
-at `x` taken in the gauge `g_x`; `exists_norm_inv_multiscaleOperator_cellKernel_le_of_global` is
-the case `g_x = 1` (Corollary 3.5).
+hold for `G'(U)` for every `L ≥ 2`, by local heat estimates and weighted absorption
+with the step at `x` taken in the gauge `g_x`.
+`exists_norm_inv_multiscaleOperator_cellKernel_le_of_global` is the case `g_x = 1`.
+The local step is `localNorm_le_of_torusCutoff`; its patch energies and mass decay come from
+`MultiscaleGaugeHeat`. The mixed Landau endpoint remains owed
+in lgt `docs/ym/Divergences.md`, row REG-X.
 -/
 
 @[expose] public section
@@ -77,6 +83,19 @@ theorem gaugeField_gaugeField_inv (g : X → unitary (𝔼 →L[ℂ] 𝔼)) (v :
 theorem norm_euclideanField_gaugeField (g : X → unitary (𝔼 →L[ℂ] 𝔼)) (v : X × κ → ℂ)
     (x : X) : ‖euclideanField (gaugeField g v) x‖ = ‖euclideanField v x‖ := by
   rw [euclideanField_gaugeField, Unitary.norm_map]
+
+/-- The gauge action in adjoint colour coordinates is the original conjugation action. -/
+theorem gaugeField_adjointColour [DecidableEq κ] {A : Type*} [CStarAlgebra A]
+    (b : Module.Basis κ ℝ (selfAdjoint A)) (τ : A →L[ℝ] ℝ)
+    (hτ : ∀ x y, τ (x * y) = τ (y * x))
+    (hb : ∀ a a', τ ((b a : A) * b a') = if a = a' then 1 else 0)
+    (g : X → unitary A) (Y : X → selfAdjoint A) :
+    gaugeField (selfAdjoint.adjointColour b τ hτ hb ∘ g)
+        (fun p ↦ (b.repr (Y p.1) p.2 : ℂ)) =
+      fun p ↦ (b.repr (selfAdjoint.unitaryConjLinear (g p.1) (Y p.1)) p.2 : ℂ) := by
+  refine eq_of_euclideanField_eq fun x ↦ ?_
+  rw [euclideanField_gaugeField]
+  exact selfAdjoint.adjointColour_toLp b hτ hb (g x) (Y x)
 
 theorem exists_ne_zero_of_gaugeField_ne_zero (g : X → unitary (𝔼 →L[ℂ] 𝔼)) {v : X × κ → ℂ}
     {p : X × κ} (h : gaugeField g v p ≠ 0) : ∃ j, v (p.1, j) ≠ 0 := by
@@ -134,8 +153,9 @@ theorem sum_norm_gaugeField_sq_mul (g : X → unitary (𝔼 →L[ℂ] 𝔼)) (v 
   exact h
 
 /-- Vectors with the same pairings are equal. -/
-theorem eq_of_forall_star_dotProduct_eq {Z : Type*} [Fintype Z] [DecidableEq Z] {x y : Z → ℂ}
+theorem eq_of_forall_star_dotProduct_eq {Z : Type*} [Fintype Z] {x y : Z → ℂ}
     (h : ∀ w, star w ⬝ᵥ x = star w ⬝ᵥ y) : x = y := by
+  classical
   funext p
   have := h (Pi.single p 1)
   simpa [single_dotProduct] using this
@@ -177,6 +197,29 @@ theorem torusDiffMatrix_gaugeTransform_mulVec (g : (ι → ZMod n) → unitary (
   simp only [gaugeLink, gaugeTransform_apply, LatticeLink.target_mk, coe_unitary_mul_apply,
     coe_unitary_inv_apply_apply, map_sub]
 
+/-- Gauge covariance of the source divergence. The source is transformed at its initial
+site, so the mixed scalar equation can be read in each local gauge without estimating
+its divergence or cutting the source into cells. -/
+theorem conjTranspose_torusDiffMatrix_gaugeTransform_mulVec
+    (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    (h : ((ι → ZMod n) × ι) × κ → ℂ) :
+    (torusDiffMatrix (gaugeLink g U))ᴴ *ᵥ gaugeField (fun b : (ι → ZMod n) × ι ↦ g b.1) h =
+      gaugeField g ((torusDiffMatrix U)ᴴ *ᵥ h) := by
+  refine eq_of_forall_star_dotProduct_eq fun w ↦ ?_
+  let w₀ := gaugeField g⁻¹ w
+  have hw : gaugeField g w₀ = w := gaugeField_gaugeField_inv g w
+  calc
+    _ = star (torusDiffMatrix (gaugeLink g U) *ᵥ gaugeField g w₀) ⬝ᵥ
+        gaugeField (fun b : (ι → ZMod n) × ι ↦ g b.1) h := by
+      rw [hw, star_dotProduct_conjTranspose_mulVec]
+    _ = star (torusDiffMatrix U *ᵥ w₀) ⬝ᵥ h := by
+      rw [torusDiffMatrix_gaugeTransform_mulVec, star_gaugeField_dotProduct]
+    _ = star w₀ ⬝ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h) := by
+      rw [star_dotProduct_conjTranspose_mulVec]
+    _ = star w ⬝ᵥ gaugeField g ((torusDiffMatrix U)ᴴ *ᵥ h) := by
+      rw [← hw, star_gaugeField_dotProduct]
+
 /-- **Covariance of the kernel averaging.** -/
 theorem cellKernelMatrix_gaugeKernel_mulVec (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
     (M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼) (v : (ι → ZMod n) × κ → ℂ) :
@@ -189,6 +232,56 @@ theorem cellKernelMatrix_gaugeKernel_mulVec (g : (ι → ZMod n) → unitary (�
   rw [euclideanField_gaugeField]
   simp only [gaugeKernel, mul_apply_eq_comp, coe_unitary_inv_apply_apply]
 
+/-- The actual averaging term is gauge covariant for every scalar cell weight. -/
+theorem cellKernelMatrix_mass_gaugeTransform_mulVec
+    (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
+    (M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼)
+    (W : (ι → ZMod n) → ℝ) (v : (ι → ZMod n) × κ → ℂ) :
+    let Q := cellKernelMatrix L k Ω M
+    let Qg := cellKernelMatrix L k Ω (gaugeKernel g M)
+    (Qgᴴ * diagonal (fun z ↦ (W z.1 : ℂ)) * Qg) *ᵥ gaugeField g v =
+      gaugeField g ((Qᴴ * diagonal (fun z ↦ (W z.1 : ℂ)) * Q) *ᵥ v) := by
+  have hform (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ)
+      (w v : (ι → ZMod n) × κ → ℂ) :
+      star w ⬝ᵥ ((Qᴴ * diagonal (fun z ↦ (W z.1 : ℂ)) * Q) *ᵥ v) =
+        ∑ z, (W z.1 : ℂ) * (star ((Q *ᵥ w) z) * (Q *ᵥ v) z) := by
+    rw [← mulVec_mulVec, ← mulVec_mulVec, star_dotProduct_conjTranspose_mulVec]
+    simp only [dotProduct, mulVec_diagonal, Pi.star_apply]
+    exact sum_congr rfl fun z _ ↦ by ring
+  dsimp only
+  refine eq_of_forall_star_dotProduct_eq fun w ↦ ?_
+  let w₀ := gaugeField g⁻¹ w
+  have hw : w = gaugeField g w₀ := (gaugeField_gaugeField_inv g w).symm
+  calc
+    _ = star (gaugeField g w₀) ⬝ᵥ
+        ((cellKernelMatrix L k Ω (gaugeKernel g M))ᴴ *
+          diagonal (fun z ↦ (W z.1 : ℂ)) * cellKernelMatrix L k Ω (gaugeKernel g M)) *ᵥ
+            gaugeField g v := by rw [← hw]
+    _ = star w₀ ⬝ᵥ
+        ((cellKernelMatrix L k Ω M)ᴴ * diagonal (fun z ↦ (W z.1 : ℂ)) *
+          cellKernelMatrix L k Ω M) *ᵥ v := by
+      rw [hform, hform, cellKernelMatrix_gaugeKernel_mulVec,
+        cellKernelMatrix_gaugeKernel_mulVec]
+      exact sum_weight_star_gaugeField_mul g (fun z ↦ (W z : ℂ)) _ _
+    _ = _ := by rw [star_dotProduct_gaugeField]
+
+/-- Gauge covariance of the scalar operator for arbitrary cell weights. -/
+theorem multiscaleOperatorW_gaugeTransform_mulVec
+    (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    (M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼) (W : (ι → ZMod n) → ℝ)
+    (v : (ι → ZMod n) × κ → ℂ) :
+    multiscaleOperatorW (gaugeLink g U) (cellKernelMatrix L k Ω (gaugeKernel g M)) W *ᵥ
+        gaugeField g v =
+      gaugeField g (multiscaleOperatorW U (cellKernelMatrix L k Ω M) W *ᵥ v) := by
+  rw [multiscaleOperatorW, multiscaleOperatorW, add_mulVec, add_mulVec]
+  rw [← mulVec_mulVec, torusDiffMatrix_gaugeTransform_mulVec,
+    conjTranspose_torusDiffMatrix_gaugeTransform_mulVec,
+    cellKernelMatrix_mass_gaugeTransform_mulVec]
+  simp only [← mulVec_mulVec]
+  exact funext fun p ↦ (congrArg (fun z : 𝔼 ↦ z p.2)
+    ((g p.1 : 𝔼 →L[ℂ] 𝔼).map_add _ _)).symm
+
 /-- **Covariance of the multiscale operator** (T. Bałaban, CMP 99 (1985) (3.31)–(3.33)):
 `B_{U^g, M^g} (g v) = g (B_{U, M} v)`. -/
 theorem multiscaleOperator_gaugeTransform_mulVec (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
@@ -196,21 +289,44 @@ theorem multiscaleOperator_gaugeTransform_mulVec (g : (ι → ZMod n) → unitar
     (M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼) (a : ℝ) (v : (ι → ZMod n) × κ → ℂ) :
     multiscaleOperator L k Ω (gaugeLink g U) (cellKernelMatrix L k Ω (gaugeKernel g M)) a *ᵥ
         gaugeField g v =
-      gaugeField g (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ v) := by
-  refine eq_of_forall_star_dotProduct_eq fun w ↦ ?_
-  set w₀ := gaugeField g⁻¹ w
-  have hw : w = gaugeField g w₀ := (gaugeField_gaugeField_inv g w).symm
-  calc star w ⬝ᵥ (multiscaleOperator L k Ω (gaugeLink g U)
-        (cellKernelMatrix L k Ω (gaugeKernel g M)) a *ᵥ gaugeField g v)
-      = star (gaugeField g w₀) ⬝ᵥ (multiscaleOperator L k Ω (gaugeLink g U)
-        (cellKernelMatrix L k Ω (gaugeKernel g M)) a *ᵥ gaugeField g v) := by rw [← hw]
-    _ = star w₀ ⬝ᵥ (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ v) := by
-        rw [star_dotProduct_multiscaleOperator_mulVec, star_dotProduct_multiscaleOperator_mulVec,
-          torusDiffMatrix_gaugeTransform_mulVec, torusDiffMatrix_gaugeTransform_mulVec,
-          star_gaugeField_dotProduct, cellKernelMatrix_gaugeKernel_mulVec,
-          cellKernelMatrix_gaugeKernel_mulVec,
-          sum_weight_star_gaugeField_mul g (fun c ↦ (cellWeight L k Ω a c : ℂ))]
-    _ = _ := by rw [star_dotProduct_gaugeField]
+      gaugeField g (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ v) :=
+  multiscaleOperatorW_gaugeTransform_mulVec g U M (cellWeight L k Ω a) v
+
+/-- The full mixed scalar equation in the original gauge and its induced adjoint colour gauge. -/
+theorem multiscaleOperatorW_gaugeTransform_eq_conjTranspose_adjointColour
+    {ι κ A : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    [CStarAlgebra A] {n : ℕ} [NeZero n] {L k : ℕ}
+    {Ω : ℕ → Finset (ι → ZMod n)}
+    (b : Module.Basis κ ℝ (selfAdjoint A)) (τ : A →L[ℝ] ℝ)
+    (hτ : ∀ x y, τ (x * y) = τ (y * x))
+    (hb : ∀ a a', τ ((b a : A) * b a') = if a = a' then 1 else 0)
+    (g : (ι → ZMod n) → unitary A) (U : LatticeLink (ι → ZMod n) ι → unitary A)
+    (M : (ι → ZMod n) → (ι → ZMod n) →
+      EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)
+    (W : (ι → ZMod n) → ℝ) (u : (ι → ZMod n) × κ → ℂ)
+    (Y : ((ι → ZMod n) × ι) → selfAdjoint A) :
+    let R := selfAdjoint.adjointColour b τ hτ hb
+    let Ug := gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) g U
+    multiscaleOperatorW (R ∘ U) (cellKernelMatrix L k Ω M) W *ᵥ u =
+        (torusDiffMatrix (R ∘ U))ᴴ *ᵥ (fun p ↦ (b.repr (Y p.1) p.2 : ℂ)) →
+      multiscaleOperatorW (R ∘ Ug)
+          (cellKernelMatrix L k Ω (gaugeKernel (R ∘ g) M)) W *ᵥ gaugeField (R ∘ g) u =
+        (torusDiffMatrix (R ∘ Ug))ᴴ *ᵥ
+          (fun p ↦ (b.repr (selfAdjoint.unitaryConjLinear (g p.1.1) (Y p.1)) p.2 : ℂ)) := by
+  let R := selfAdjoint.adjointColour b τ hτ hb
+  let Ug := gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) g U
+  change multiscaleOperatorW (R ∘ U) (cellKernelMatrix L k Ω M) W *ᵥ u = _ → _
+  intro hu
+  have hconn : R ∘ Ug = gaugeLink (R ∘ g) (R ∘ U) :=
+    map_gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) R g U
+  rw [hconn, multiscaleOperatorW_gaugeTransform_mulVec, hu]
+  have hcoords := gaugeField_adjointColour b τ hτ hb
+    (fun z : (ι → ZMod n) × ι ↦ g z.1) Y
+  have hdiv := conjTranspose_torusDiffMatrix_gaugeTransform_mulVec (R ∘ g) (R ∘ U)
+    (fun p ↦ (b.repr (Y p.1) p.2 : ℂ))
+  rw [show (fun z : (ι → ZMod n) × ι ↦ (R ∘ g) z.1) =
+      R ∘ (fun z : (ι → ZMod n) × ι ↦ g z.1) from rfl, hcoords] at hdiv
+  exact hdiv.symm
 
 omit [DecidableEq κ] in
 /-- **The axial transports are conjugated by the frames at the corner and at the site.** -/
@@ -265,6 +381,52 @@ theorem IsAveragingKernel.gaugeKernel {o : List ι} (ho : o.Nodup) (ho' : ∀ μ
           mul_le_mul (mul_le_mul h1 (hW y hy) (norm_nonneg _) zero_le_one) h2 (norm_nonneg _)
             (by have := (norm_nonneg _).trans (hW y hy); positivity)
       _ = δ := by ring
+
+omit [DecidableEq κ] in
+/-- The energy of each individual cell is gauge invariant. -/
+theorem cellEnergy_gaugeTransform (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
+    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    (v : (ι → ZMod n) × κ → ℂ) (c : ι → ZMod n) :
+    cellEnergy L k Ω (gaugeLink g U) c (euclideanField (gaugeField g v)) =
+      cellEnergy L k Ω U c (euclideanField v) := by
+  classical
+  unfold cellEnergy
+  refine sum_congr rfl fun z _ ↦ sum_congr rfl fun μ _ ↦ ?_
+  split_ifs
+  · rw [← euclideanField_torusDiffMatrix_mulVec,
+      torusDiffMatrix_gaugeTransform_mulVec, norm_euclideanField_gaugeField,
+      euclideanField_torusDiffMatrix_mulVec]
+  · rfl
+
+/-- Cell coercivity is preserved by a gauge transformation of a contracting kernel. -/
+theorem IsCellAverage.gaugeKernel
+    {U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼)}
+    {M : (ι → ZMod n) → (ι → ZMod n) → 𝔼 →L[ℂ] 𝔼} {a γ : ℝ}
+    (hQ : IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a γ)
+    (hM : ∀ c x, ‖M c x‖ ≤ 1) (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼)) :
+    IsCellAverage L k Ω (gaugeLink g U)
+      (cellKernelMatrix L k Ω (Multiscale.gaugeKernel g M)) a γ := by
+  refine ⟨fun _ _ h ↦ cellKernelMatrix_apply_ne_zero h,
+    norm_cellKernelMatrix_apply_le (fun c y v ↦ ?_), fun v c hc ↦ ?_⟩
+  · simp only [Multiscale.gaugeKernel, mul_apply_eq_comp, Unitary.norm_map]
+    exact (ContinuousLinearMap.le_opNorm _ _).trans
+      ((mul_le_mul_of_nonneg_right (hM c y) (norm_nonneg _)).trans_eq
+        (by rw [one_mul, Unitary.norm_map]))
+  · let w := gaugeField g⁻¹ v
+    have hw : gaugeField g w = v := gaugeField_gaugeField_inv g v
+    have hn (z : ι → ZMod n) : ‖euclideanField w z‖ = ‖euclideanField v z‖ :=
+      norm_euclideanField_gaugeField g⁻¹ v z
+    have henergy : cellEnergy L k Ω U c (euclideanField w) =
+        cellEnergy L k Ω (gaugeLink g U) c (euclideanField v) := by
+      rw [← hw, cellEnergy_gaugeTransform]
+    have hrow : ∑ i, ‖(cellKernelMatrix L k Ω M *ᵥ w) (c, i)‖ ^ 2 =
+        ∑ i, ‖(cellKernelMatrix L k Ω (Multiscale.gaugeKernel g M) *ᵥ v) (c, i)‖ ^ 2 := by
+      have he := congrArg (fun t : ℝ ↦ t ^ 2)
+        (norm_euclideanField_gaugeField g (cellKernelMatrix L k Ω M *ᵥ w) c)
+      rw [← cellKernelMatrix_gaugeKernel_mulVec, hw] at he
+      symm
+      simpa only [EuclideanSpace.norm_sq_eq, euclideanField] using he
+    simpa only [hn, henergy, hrow] using hQ.cell w c hc
 
 /-- **The weighted local norm is gauge invariant.** -/
 theorem localNorm_gaugeTransform (g : (ι → ZMod n) → unitary (𝔼 →L[ℂ] 𝔼))
@@ -392,6 +554,232 @@ theorem localNorm_le_of_comparison_gauge (hgeom : IsMultiscaleGeometry L k Ω)
     hα hα1 hgreg hgdiv hN'
   rwa [localNorm_gaugeTransform] at h
 
+/-- The weighted bootstrap step from the actual equation, patch energies and mass decay.
+This is the reduction of rs17 (51.18c) to the parity-free Hilbert estimates, with the
+cell-volume factor already cancelled by the local heat theorem. -/
+theorem localNorm_le_of_torusCutoff
+    (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    (hϱ : 2 * (3 * comparisonRadius (Fintype.card ι) L) * L ≤ ϱ)
+    (U : LatticeLink (ι → ZMod n) ι → unitary (𝔼 →L[ℂ] 𝔼))
+    (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ) (a : ℝ)
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c)
+    {u f : (ι → ZMod n) × κ → ℂ}
+    (hu : multiscaleOperator L k Ω U Q a *ᵥ u = f) {m₀ : ℝ}
+    (hfc : ∀ z, f z ≠ 0 → layerCorner L k Ω z.1 = c)
+    (hm : ∀ z, ‖euclideanField f z‖ ≤ m₀) (y : ι → ZMod n)
+    {b b₁ b₂ K C α N : ℝ} (hb : 0 < b) (hbb₁ : b ≤ b₁) (hbb₂ : b ≤ b₂)
+    (hK : 0 ≤ K) (hC : 0 ≤ C) (hα : 0 ≤ α) (hα1 : α ≤ 1)
+    (hreg : ∀ l : LatticeLink (ι → ZMod n) ι, torusDist y l.site ≤
+      3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω y →
+      ‖(U l : 𝔼 →L[ℂ] 𝔼) - 1‖ ≤ α / (L : ℝ) ^ layer k Ω y)
+    (hdiv : ∀ z, torusDist y z ≤
+      3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω y →
+      ‖linkDivergence U z‖ ≤ α / ((L : ℝ) ^ layer k Ω y) ^ 2)
+    (hpatch :
+      let m := layerScale L k Ω y
+      let P := univ.filter (fun z : ι → ZMod n ↦
+        torusDist y z ≤ (4 * Fintype.card ι + 4) * m)
+      let ρ := infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) y
+      Real.sqrt (∑ z ∈ univ.filter (fun z : (ι → ZMod n) × κ ↦ z.1 ∈ P), ‖u z‖ ^ 2) ≤
+          K * m₀ * m ^ 2 * Real.sqrt (m ^ Fintype.card ι) * Real.exp (-(b₂ * ρ)) ∧
+        Real.sqrt (∑ z ∈ univ.filter (fun z : ((ι → ZMod n) × ι) × κ ↦ z.1.1 ∈ P),
+          ‖(torusDiffMatrix U *ᵥ u) z‖ ^ 2) ≤
+          K * m₀ * m * Real.sqrt (m ^ Fintype.card ι) * Real.exp (-(b₂ * ρ)))
+    (hmass : ∀ z, ‖euclideanField
+      ((Qᴴ * diagonal (fun z ↦ (cellWeight L k Ω a z.1 : ℂ)) * Q) *ᵥ u) z‖ ≤
+      C * m₀ * Real.exp (-(b₁ * infLayerDist L k Ω (cellSites L k Ω c)
+        (cellSites_nonempty hc) z)))
+    (hN : ∀ z, localNorm L k Ω U
+      (infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc)) b u z ≤ N) :
+    let d := Fintype.card ι
+    let E := Real.exp (b * (3 * comparisonRadius d L * L)) * (L : ℝ) ^ 2
+    let H₀ := Real.sqrt (5 ^ d) + 6 * d * Real.sqrt (d.factorial * 160 ^ d)
+    let H₁ := Real.sqrt (15 * 20 ^ d) +
+      6 * d * Real.sqrt (444 * (d + 2).factorial * 320 ^ d)
+    localNorm L k Ω U (infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc)) b u y ≤
+      (K * (H₀ + d * H₁) + (1 + 2 * d) * ((1 + C) * E)) * m₀ +
+        (((1 + 2 * d) * (1 + 5 * d) + d) * E) * α * N := by
+  classical
+  let d := Fintype.card ι
+  let R := comparisonRadius d L
+  let E := Real.exp (b * (3 * R * L)) * (L : ℝ) ^ 2
+  have hE : 0 ≤ E := by dsimp only [E]; positivity
+  let H₀ := Real.sqrt (5 ^ d) + 6 * d * Real.sqrt (d.factorial * 160 ^ d)
+  let H₁ := Real.sqrt (15 * 20 ^ d) +
+    6 * d * Real.sqrt (444 * (d + 2).factorial * 320 ^ d)
+  let c₁ := K * (H₀ + d * H₁) + (1 + 2 * d) * ((1 + C) * E)
+  let Θ := ((1 + 2 * d) * (1 + 5 * d) + d) * E
+  let ρ := infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc)
+  have hm₀ : 0 ≤ m₀ := (norm_nonneg _).trans (hm y)
+  have hN0 : 0 ≤ N := (localNorm_nonneg U ρ b u hgeom.one_le y).trans (hN y)
+  have hLreal : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  have hRpatch : (4 * d + 4 : ℝ) ≤ 3 * R := by
+    dsimp only [R, comparisonRadius]
+    have hd : (0 : ℝ) ≤ d := by positivity
+    have hdL : (0 : ℝ) ≤ d * L := by positivity
+    linarith only [hd, hdL]
+  let m := L ^ layer k Ω y
+  have hmpos : 0 < m := pow_pos hgeom.one_le _
+  have hscale : (m : ℝ) = layerScale L k Ω y := by simp only [m, layerScale, Nat.cast_pow]
+  have hmn : m ≤ n := Nat.le_of_dvd (NeZero.pos n)
+    ((pow_dvd_pow L (layer_le k Ω y)).trans hgeom.pow_dvd)
+  let e := Real.exp (-(b * ρ y))
+  have he : 0 ≤ e := (Real.exp_pos _).le
+  have hnear (z) (hz : torusDist y z ≤ (4 * d + 4) * (m : ℝ)) :
+      torusDist y z ≤ 3 * R * (L : ℝ) ^ layer k Ω y := by
+    rw [← layerScale, ← hscale]
+    exact hz.trans (mul_le_mul_of_nonneg_right hRpatch (by positivity))
+  have hweight (z) (hz : torusDist y z ≤ (4 * d + 4) * (m : ℝ)) :
+      Real.exp (-(b * ρ z)) ≤ E * e := by
+    have hdist := (local_layers_radius hgeom.one_le hgeom.nested hsep
+      (by have := comparisonRadius_pos d L; positivity) hϱ (hnear z hz)).2.2
+    have hρ := abs_infLayerDist_sub_infLayerDist_le (L := L) (k := k) (Ω := Ω)
+      (cellSites_nonempty hc) y z
+    have hexp : Real.exp (-(b * ρ z)) ≤ Real.exp (b * (3 * R * L)) * e := by
+      rw [← Real.exp_add]
+      apply Real.exp_le_exp.2
+      have := le_abs_self (ρ y - ρ z)
+      have hgap : ρ y - ρ z ≤ 3 * R * L := this.trans (hρ.trans hdist)
+      linarith only [mul_le_mul_of_nonneg_left hgap hb.le]
+    exact hexp.trans (by dsimp only [E]; gcongr; nlinarith [sq_nonneg (L - 1 : ℝ)])
+  have hrate (t : ℝ) (hbt : b ≤ t) (z) :
+      Real.exp (-(t * ρ z)) ≤ Real.exp (-(b * ρ z)) := by
+    apply Real.exp_le_exp.2
+    have := infLayerDist_nonneg (L := L) (k := k) (Ω := Ω) (cellSites_nonempty hc) z
+    dsimp only [ρ]
+    nlinarith
+  have hlocal := local_bounds_of_localNorm_le hgeom hsep hϱ U u
+    (abs_infLayerDist_sub_infLayerDist_le (cellSites_nonempty hc)) hb.le hN y
+  have hsums {X : Type _} [Fintype X] [DecidableEq X] (P : Finset X) (v : X × κ → ℂ) :
+      ∑ z ∈ univ.filter (fun z : X × κ ↦ z.1 ∈ P), ‖v z‖ ^ 2 =
+        ∑ z ∈ P, ‖euclideanField v z‖ ^ 2 := by
+    calc
+      _ = ∑ z, if z ∈ P then ∑ i, ‖v (z, i)‖ ^ 2 else 0 := by
+        rw [sum_filter, Fintype.sum_prod_type]
+        refine sum_congr rfl fun z _ ↦ ?_
+        by_cases hz : z ∈ P <;> simp [hz]
+      _ = ∑ z ∈ P, ∑ i, ‖v (z, i)‖ ^ 2 := by rw [← sum_filter]; simp
+      _ = _ := by
+        refine sum_congr rfl fun z _ ↦ ?_
+        exact (EuclideanSpace.norm_sq_eq (euclideanField v z)).symm
+  let P := univ.filter (fun z ↦ torusDist y z ≤ (4 * d + 4) * (m : ℝ))
+  have hE₀ : Real.sqrt (∑ z ∈ P, ‖euclideanField u z‖ ^ 2) ≤
+      (K * m₀ * e) * (m : ℝ) ^ 2 * Real.sqrt ((m : ℝ) ^ d) := by
+    have hp := hpatch.1
+    rw [← hscale] at hp
+    change Real.sqrt (∑ z ∈ univ.filter (fun z : (ι → ZMod n) × κ ↦ z.1 ∈ P),
+      ‖u z‖ ^ 2) ≤ _ at hp
+    rw [hsums] at hp
+    refine hp.trans ?_
+    calc
+      _ ≤ K * m₀ * (m : ℝ) ^ 2 * Real.sqrt ((m : ℝ) ^ d) * e := by
+        gcongr
+        exact hrate b₂ (hbb₂) y
+      _ = _ := by ring
+  have hE₁ : Real.sqrt (∑ μ, ∑ z ∈ P,
+      ‖euclideanField (torusDiffMatrix U *ᵥ u) (z, μ)‖ ^ 2) ≤
+      (K * m₀ * e) * m * Real.sqrt ((m : ℝ) ^ d) := by
+    have hp := hpatch.2
+    rw [← hscale] at hp
+    change Real.sqrt (∑ z ∈ univ.filter
+      (fun z : ((ι → ZMod n) × ι) × κ ↦ z.1.1 ∈ P),
+      ‖(torusDiffMatrix U *ᵥ u) z‖ ^ 2) ≤ _ at hp
+    have heq : (∑ z ∈ univ.filter
+        (fun z : ((ι → ZMod n) × ι) × κ ↦ z.1.1 ∈ P),
+        ‖(torusDiffMatrix U *ᵥ u) z‖ ^ 2) =
+        ∑ μ, ∑ z ∈ P, ‖euclideanField (torusDiffMatrix U *ᵥ u) (z, μ)‖ ^ 2 := by
+      calc
+        _ = ∑ z ∈ univ.filter (fun z : ((ι → ZMod n) × ι) × κ ↦
+            z.1 ∈ univ.filter (fun z : (ι → ZMod n) × ι ↦ z.1 ∈ P)),
+            ‖(torusDiffMatrix U *ᵥ u) z‖ ^ 2 := by simp only [mem_filter, mem_univ, true_and]
+        _ = ∑ z ∈ univ.filter (fun z : (ι → ZMod n) × ι ↦ z.1 ∈ P),
+            ‖euclideanField (torusDiffMatrix U *ᵥ u) z‖ ^ 2 := hsums _ _
+        _ = _ := by
+          rw [sum_filter, Fintype.sum_prod_type, sum_comm]
+          refine sum_congr rfl fun μ _ ↦ ?_
+          rw [← sum_filter]
+          simp
+    rw [heq] at hp
+    refine hp.trans ?_
+    calc
+      _ ≤ K * m₀ * m * Real.sqrt ((m : ℝ) ^ d) * e := by
+        gcongr
+        exact hrate b₂ (hbb₂) y
+      _ = _ := by ring
+  have hfpatch (z) (hz : torusDist y z ≤ (4 * d + 4) * (m : ℝ)) :
+      ‖euclideanField f z‖ ≤ E * m₀ * e := by
+    by_cases hz0 : euclideanField f z = 0
+    · rw [hz0, norm_zero]
+      positivity
+    · have hzmem : z ∈ cellSites L k Ω c := by
+        by_contra hn
+        apply hz0
+        ext i
+        have hzi : f (z, i) = 0 := by
+          by_contra hi
+          exact hn (mem_filter.2 ⟨mem_univ _, hfc (z, i) hi⟩)
+        exact hzi
+      have hw := hweight z hz
+      rw [show ρ z = 0 from infLayerDist_eq_zero (cellSites_nonempty hc) hzmem,
+        mul_zero, neg_zero, Real.exp_zero] at hw
+      calc
+        _ ≤ m₀ := hm z
+        _ ≤ m₀ * (E * e) := by nlinarith only [mul_le_mul_of_nonneg_left hw hm₀]
+        _ = _ := by ring
+  have hmpatch (z) (hz : torusDist y z ≤ (4 * d + 4) * (m : ℝ)) :
+      ‖euclideanField ((Qᴴ * diagonal
+        (fun z ↦ (cellWeight L k Ω a z.1 : ℂ)) * Q) *ᵥ u) z‖ ≤ C * E * m₀ * e := by
+    have hh := hmass z
+    refine hh.trans ?_
+    calc
+      _ ≤ C * m₀ * Real.exp (-(b * ρ z)) :=
+        mul_le_mul_of_nonneg_left (hrate b₁ hbb₁ z) (mul_nonneg hC hm₀)
+      _ ≤ C * m₀ * (E * e) := by gcongr; exact hweight z hz
+      _ = _ := by ring
+  obtain ⟨h₀, h₁⟩ := norm_and_norm_torusDiffMatrix_le_of_scaled_torusCutoff hmpos hmn
+    U Q (cellWeight L k Ω a) hu y hα hα1
+    (show 0 ≤ N * E * e by positivity) (show 0 ≤ E * m₀ * e by positivity)
+    (show 0 ≤ C * E * m₀ * e by positivity) (show 0 ≤ K * m₀ * e by positivity)
+    (fun z hz μ ↦ by simpa only [hscale, layerScale] using hreg ⟨z, μ⟩ (hnear z hz))
+    (fun z hz ↦ by simpa only [hscale, layerScale, linkDivergence] using hdiv z (hnear z hz))
+    (fun z hz ↦ by
+      have hh := hlocal.1 z (hnear z hz)
+      rw [← layerScale, ← hscale] at hh
+      exact hh.trans_eq (by dsimp only [E, e, R]; ring))
+    (fun z hz μ ↦ by
+      have hh := hlocal.2 z μ (hnear z hz)
+      rw [← layerScale, ← hscale] at hh
+      exact hh.trans_eq (by dsimp only [E, e, R]; ring))
+    hfpatch hmpatch hE₀ hE₁
+  let S := E * m₀ * e + C * E * m₀ * e + (1 + 5 * d) * α * (N * E * e)
+  change ‖euclideanField u y‖ ≤ (m : ℝ) ^ 2 * (H₀ * (K * m₀ * e) + S) at h₀
+  change ∀ μ, ‖euclideanField (torusDiffMatrix U *ᵥ u) (y, μ)‖ ≤
+    m * (H₁ * (K * m₀ * e) + 2 * S + α * (N * E * e)) at h₁
+  have hsum := sum_le_sum fun μ (_ : μ ∈ univ) ↦ h₁ μ
+  rw [sum_const, card_univ, nsmul_eq_mul] at hsum
+  change localNorm L k Ω U ρ b u y ≤ c₁ * m₀ + Θ * α * N
+  rw [localNorm, ← hscale]
+  calc
+    _ ≤ Real.exp (b * ρ y) * ((H₀ * (K * m₀ * e) + S) +
+        d * (H₁ * (K * m₀ * e) + 2 * S + α * (N * E * e))) := by
+      apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+      apply add_le_add
+      · apply (div_le_iff₀ (by positivity)).2
+        simpa only [mul_comm] using h₀
+      · apply (div_le_iff₀ (by exact_mod_cast hmpos)).2
+        exact hsum.trans_eq (by ring)
+    _ = Real.exp (b * ρ y) * ((c₁ * m₀ + Θ * α * N) * e) := by
+      congr 1
+      dsimp only [c₁, Θ, S]
+      ring
+    _ = c₁ * m₀ + Θ * α * N := by
+      have hcancel : Real.exp (b * ρ y) * e = 1 := by
+        dsimp only [e]
+        rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+      rw [mul_left_comm, mul_assoc, hcancel, mul_one]
+
 end GaugeStep
 
 /-! ### (3.42) near the trivial field -/
@@ -400,8 +788,9 @@ section Main
 
 variable (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
 
-/-- **The first two bounds of (3.42) under the regularity condition (3.35)** (T. Bałaban,
-CMP 99 (1985) (3.42) and Corollaries 3.5–3.6; in units of the fine spacing). For odd `L ≥ 3`,
+/-- **The scalar value and covariant-gradient bounds in (3.42)** under the regularity condition
+(3.35) (T. Bałaban, CMP 99 (1985), Corollaries 3.5–3.6; in units of the fine spacing).
+For every `L ≥ 2`,
 `a > 0` and a lower bound `γ > 0` of the cell averages there are `B`, `δ' > 0`, a separation `ϱ₀`
 and `α₀ > 0` such that: on every torus `(ℤ/n)^ι` and multiscale geometry separated by `ϱ₀`, for
 every averaging kernel `M` within `δ` of the axial cell sum whose averaging has lower bound `γ`,
@@ -416,7 +805,7 @@ with `‖f‖ ≤ m₀`,
 `ρ` the layer distance to the cell; at every site, including those whose neighbourhoods cross
 layers. -/
 theorem exists_norm_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
     ∃ B δ' ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < δ' ∧ 0 < α₀ ∧
       ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
       IsMultiscaleGeometry L k Ω →
@@ -449,99 +838,104 @@ theorem exists_norm_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ}
           Real.exp (-(δ' * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
             m₀ := by
   classical
-  obtain ⟨ε, C, hε, hε1, hC, hdec⟩ :=
-    exists_norm_star_dotProduct_inv_multiscaleOperator_le ι κ a ha.le hγ
-  obtain ⟨K₂, γ₂, hK₂, hγ₂, hb₂⟩ := exists_isScaleBounded ι hL hLo ha
-  obtain ⟨K₁, γ₁, hK₁, hγ₁, hb₁⟩ := exists_isScaleDiffBounded ι hL hLo ha
-  set d := Fintype.card ι
-  set κc := Fintype.card κ
-  set R := comparisonRadius d L
-  set A := max (max (2 * K₂ * (2 * (1 + γ₂) / γ₂) ^ d) (2 * K₂ * d.factorial / γ₂ ^ d))
-    (max (2 * K₁ * (2 * (1 + γ₁) / γ₁) ^ d) (2 * K₁ * d.factorial / γ₁ ^ d))
-  have hA : 0 ≤ A := le_max_of_le_left (le_max_of_le_left (by positivity))
-  set s := sourceConst d L a ε C
-  have hs : 0 ≤ s := sourceConst_nonneg d L a ε C hC
-  set P := perturbConst d L a
-  have hP : 0 ≤ P := by simp only [P, perturbConst]; positivity
-  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast (by omega : 1 ≤ L)
-  have hlog : 0 ≤ Real.log L := Real.log_nonneg hL1
-  have hR := comparisonRadius_pos d L
-  set ϱ₀ := 2 * (3 * R) * L + 2 * ((d + 2) * Real.log L) / ε + 2
-  set Θ := ((1 + d) * κc * P * A + d) *
-    (Real.exp (ε / 2 * (3 * R * L)) * (L : ℝ) ^ 2)
-  have hΘ : 0 ≤ Θ := by positivity
-  set α₀ := min 1 (1 / (2 * (Θ + 1)))
+  let d := Fintype.card ι
+  let R := comparisonRadius d L
+  obtain ⟨b₂, K, ϱ₂, hb₂, hK, henergy⟩ :=
+    exists_sqrt_sum_norm_sq_inv_multiscaleOperator_le_of_cell ι κ hL a ha.le hγ
+      (4 * d + 4) (by positivity)
+  obtain ⟨b₁, C, ϱ₁, hb₁, hC, hmass⟩ :=
+    exists_norm_cellKernelMatrix_mass_inv_multiscaleOperator_le_of_cell ι κ hL a ha.le hγ
+  let b := min b₁ b₂
+  have hb : 0 < b := lt_min hb₁ hb₂
+  let E := Real.exp (b * (3 * R * L)) * (L : ℝ) ^ 2
+  have hE : 0 ≤ E := by dsimp only [E]; positivity
+  let H₀ := Real.sqrt (5 ^ d) + 6 * d * Real.sqrt (d.factorial * 160 ^ d)
+  let H₁ := Real.sqrt (15 * 20 ^ d) +
+    6 * d * Real.sqrt (444 * (d + 2).factorial * 320 ^ d)
+  let c₁ := K * (H₀ + d * H₁) + (1 + 2 * d) * ((1 + C) * E)
+  let Θ := ((1 + 2 * d) * (1 + 5 * d) + d) * E
+  have hΘ : 0 ≤ Θ := by dsimp only [Θ]; positivity
+  let α₀ := min 1 (1 / (2 * (Θ + 1)))
   have hα₀ : 0 < α₀ := lt_min one_pos (by positivity)
-  set B := 2 * ((1 + d) * κc * (A * s))
-  refine ⟨B, ε / 2, ϱ₀, α₀, by positivity, half_pos hε, hα₀,
+  let ϱ₀ := max (max ϱ₁ ϱ₂) (2 * (3 * R) * L + 2)
+  refine ⟨2 * c₁, b, ϱ₀, α₀, by dsimp only [c₁, H₀, H₁]; positivity, hb, hα₀,
     fun n _ k Ω hgeom hsep o ho ho' U M δ hM hδ hQ α hα hαδ hloc c hc f m₀ hfc hm x ↦ ?_⟩
+  have hsep₁ := fun j hj hjk z hz y hy ↦
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+      ((le_max_left ϱ₁ ϱ₂).trans (le_max_left _ _)) (by positivity))
+      (hsep j hj hjk z hz y hy)
+  have hsep₂ := fun j hj hjk z hz y hy ↦
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+      ((le_max_right ϱ₁ ϱ₂).trans (le_max_left _ _)) (by positivity))
+      (hsep j hj hjk z hz y hy)
   have hϱ : 2 * (3 * R) * L ≤ ϱ₀ := by
-    have : 0 ≤ 2 * ((d + 2) * Real.log L) / ε := by positivity
-    simp only [ϱ₀]; linarith
-  have hϱ1 : 1 < ϱ₀ := by
-    have : 0 ≤ 2 * (3 * R) * L := by positivity
-    have : 0 ≤ 2 * ((d + 2) * Real.log L) / ε := by positivity
-    simp only [ϱ₀]; linarith
-  have hϱε : ((d : ℝ) + 2) * Real.log L ≤ ε / 2 * (ϱ₀ - 1) := by
-    have h1 : ε / 2 * (2 * ((d + 2) * Real.log L) / ε) = (d + 2) * Real.log L := by
-      field_simp
-    have h2 : 0 ≤ ε / 2 * (2 * (3 * R) * L + 1) := by positivity
-    have : ε / 2 * (ϱ₀ - 1) = ε / 2 * (2 * ((d + 2) * Real.log L) / ε) +
-        ε / 2 * (2 * (3 * R) * L + 1) := by simp only [ϱ₀]; ring
-    rw [this, h1]
-    linarith
+    exact (by linarith : 2 * (3 * R) * L ≤ 2 * (3 * R) * L + 2).trans
+      (le_max_right _ _)
   have hα1 : α ≤ 1 := by linarith [min_le_left 1 (1 / (2 * (Θ + 1)))]
-  have hαδΘ : (α + δ) * Θ ≤ 1 / 2 := by
-    have h1 : α + δ ≤ 1 / (2 * (Θ + 1)) := hαδ.trans (min_le_right _ _)
-    have h2 : (α + δ) * Θ ≤ 1 / (2 * (Θ + 1)) * Θ :=
-      mul_le_mul_of_nonneg_right h1 hΘ
+  have hθ : Θ * α ≤ 1 / 2 := by
+    have h1 : α ≤ 1 / (2 * (Θ + 1)) := by linarith [min_le_right 1 (1 / (2 * (Θ + 1)))]
+    have h2 := mul_le_mul_of_nonneg_left h1 hΘ
     refine h2.trans ?_
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
+    rw [mul_one_div, div_le_iff₀ (by positivity)]
     linarith
-  -- the solution
-  set F := cellSites L k Ω c
-  have hF := cellSites_nonempty hc
-  have hfF : ∀ y, f y ≠ 0 → y.1 ∈ F := fun y hy ↦ mem_filter.2 ⟨mem_univ _, hfc y hy⟩
-  set Bm := multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a
-  have hunit : IsUnit Bm := by
-    have hL0 : 0 < L := hgeom.one_le
-    exact isUnit_of_sum_mul_norm_sq_le
-      (Γ := fun b ↦ γ / layerScale L k Ω b.1 ^ 2)
-      (fun b ↦ by have := layerScale_pos (k := k) (Ω := Ω) hL0 b.1; positivity)
-      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hgeom.nested
+  let ρ := infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc)
+  let u := (multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a)⁻¹ *ᵥ f
+  have hunit {V : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ]
+      EuclideanSpace ℂ κ)} {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ}
+      (hQ : IsCellAverage L k Ω V Q a γ) : IsUnit (multiscaleOperator L k Ω V Q a) :=
+    isUnit_of_sum_mul_norm_sq_le (Γ := fun z ↦ γ / layerScale L k Ω z.1 ^ 2)
+      (fun z ↦ by have := layerScale_pos (k := k) (Ω := Ω) hgeom.one_le z.1; positivity)
+      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hgeom.one_le hgeom.nested
         hgeom.block ha.le hQ.cell)
-  set u := Bm⁻¹ *ᵥ f
-  have hu : Bm *ᵥ u = f := by
-    simp only [u, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hunit),
+  have hu : multiscaleOperator L k Ω U (cellKernelMatrix L k Ω M) a *ᵥ u = f := by
+    simp only [u, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 (hunit hQ)),
       one_mulVec]
-  have hR1 := fun D₀ ↦ (hdec n L k Ω U _ hgeom hQ F hF f hfF D₀).1
-  have hR2 := fun D₀ ↦ (hdec n L k Ω U _ hgeom hQ F hF f hfF D₀).2
-  -- the bootstrap
-  set ρ := infLayerDist L k Ω F hF
-  set c₁ := (1 + d) * κc * (A * s)
-  set θ := ((1 + d) * κc * P * A + d) * (α + δ) * (Real.exp (ε / 2 * (3 * R * L)) * (L : ℝ) ^ 2)
-  have hθ : θ ≤ 1 / 2 := by
-    have : θ = (α + δ) * Θ := by simp only [θ, Θ]; ring
-    rw [this]; exact hαδΘ
-  have hstep : ∀ N, (∀ y, localNorm L k Ω U ρ (ε / 2) u y ≤ N) →
-      ∀ y, localNorm L k Ω U ρ (ε / 2) u y ≤ c₁ * m₀ + θ * N := fun N hN y ↦ by
+  have hstep : ∀ N, (∀ y, localNorm L k Ω U ρ b u y ≤ N) →
+      ∀ y, localNorm L k Ω U ρ b u y ≤ c₁ * m₀ + Θ * α * N := by
+    intro N hN y
     obtain ⟨g, hgreg, hgdiv⟩ := hloc y
-    have h := localNorm_le_of_comparison_gauge hgeom hsep hϱ hϱ1 hL ha hε.le hC hϱε ho ho' U
-      hM hδ hc hfc hm y (fun z _ i ↦ congrFun hu (z, i)) hR1 hR2 (fun m ↦ hb₂ m) hK₂ hγ₂
-      (fun m ↦ hb₁ m) hK₁ hγ₁ hA
-      ((le_max_left _ _).trans (le_max_left _ _)) ((le_max_right _ _).trans (le_max_left _ _))
-      ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
-      hα hα1 g hgreg hgdiv hN
-    calc localNorm L k Ω U ρ (ε / 2) u y ≤ _ := h
-      _ = c₁ * m₀ + θ * N := by simp only [c₁, θ]; ring
-  obtain ⟨h1, h2⟩ := bounds_of_localNorm_step hgeom.one_le U ρ (ε / 2) u hθ hstep x
-  refine ⟨h1.trans (le_of_eq ?_), fun μ ↦ (h2 μ).trans (le_of_eq ?_)⟩ <;> simp only [B, c₁] <;> ring
+    let Ug : LatticeLink (ι → ZMod n) ι →
+        unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) := gaugeLink g U
+    let Mg : (ι → ZMod n) → (ι → ZMod n) →
+        EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ := gaugeKernel g M
+    let Qg : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ :=
+      cellKernelMatrix L k Ω Mg
+    let fg := gaugeField g f
+    let ug := gaugeField g u
+    have hQg : IsCellAverage L k Ω Ug Qg a γ := hQ.gaugeKernel hM.norm_le g
+    have hfg (z) (hz : fg z ≠ 0) : layerCorner L k Ω z.1 = c := by
+      obtain ⟨i, hi⟩ := exists_ne_zero_of_gaugeField_ne_zero g hz
+      exact hfc (z.1, i) hi
+    have hfgbound (z) : ‖euclideanField fg z‖ ≤ m₀ := by
+      rw [norm_euclideanField_gaugeField]
+      exact hm z
+    have hug : multiscaleOperator L k Ω Ug Qg a *ᵥ ug = fg := by
+      dsimp only [Ug, Qg, Mg, ug, fg]
+      rw [multiscaleOperator_gaugeTransform_mulVec, hu]
+    have huginv : (multiscaleOperator L k Ω Ug Qg a)⁻¹ *ᵥ fg = ug := by
+      apply (mulVec_injective_iff_isUnit.2 (hunit hQg))
+      rw [hug, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 (hunit hQg)),
+        one_mulVec]
+    have hpatch := henergy n k Ω Ug Qg hgeom hQg hsep₂ c hc fg m₀ hfg hfgbound y
+    rw [huginv] at hpatch
+    have hmassg := hmass n k Ω U M hgeom hM.norm_le hQ hsep₁ c hc f m₀ hfc hm
+    have hlocalmass (z) : ‖euclideanField ((Qgᴴ * diagonal
+        (fun z ↦ (cellWeight L k Ω a z.1 : ℂ)) * Qg) *ᵥ ug) z‖ ≤
+        C * m₀ * Real.exp (-(b₁ * ρ z)) := by
+      rw [cellKernelMatrix_mass_gaugeTransform_mulVec, norm_euclideanField_gaugeField]
+      exact hmassg z
+    rw [← localNorm_gaugeTransform g U ρ b u y]
+    exact localNorm_le_of_torusCutoff hgeom hsep hϱ Ug Qg a hc hug hfg hfgbound y hb
+      (min_le_left _ _) (min_le_right _ _) hK hC hα hα1 hgreg hgdiv hpatch hlocalmass
+      (fun z ↦ by rw [localNorm_gaugeTransform]; exact hN z)
+  obtain ⟨h₁, h₂⟩ := bounds_of_localNorm_step hgeom.one_le U ρ b u hθ hstep x
+  exact ⟨h₁.trans_eq (by ring), fun μ ↦ (h₂ μ).trans_eq (by ring)⟩
 
 /-- **The first two bounds of (3.42) near the trivial field in the gauge of the field**
 (T. Bałaban, CMP 99 (1985) Corollary 3.5): the case `g_x = 1` of
 `exists_norm_inv_multiscaleOperator_cellKernel_le`. -/
 theorem exists_norm_inv_multiscaleOperator_cellKernel_le_of_global [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
     ∃ B δ' ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < δ' ∧ 0 < α₀ ∧
       ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
       IsMultiscaleGeometry L k Ω →
@@ -573,7 +967,7 @@ theorem exists_norm_inv_multiscaleOperator_cellKernel_le_of_global [Nonempty ι]
           Real.exp (-(δ' * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x)) *
             m₀ := by
   obtain ⟨B, δ', ϱ₀, α₀, hB, hδ', hα₀, h⟩ :=
-    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL hLo ha hγ
+    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL ha hγ
   refine ⟨B, δ', ϱ₀, α₀, hB, hδ', hα₀, fun n _ k Ω hgeom hsep o ho ho' U M δ hM hδ hQ α hα hαδ
     hUreg hUdiv ↦ h n k Ω hgeom hsep o ho ho' U M δ hM hδ hQ α hα hαδ fun x ↦ ⟨1, ?_, ?_⟩⟩
   · simpa [gaugeLink, gaugeTransform_one] using hUreg x

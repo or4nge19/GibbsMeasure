@@ -27,6 +27,17 @@ coordinates may be redundant (`Q ≠ 1`), and the map need only be onto `K`.
   `ContinuousLinearMap.apply_apply_eq_of_inner_apply_apply`,
   `ContinuousLinearMap.norm_apply_le_of_inner_apply_apply`);
 * `EuclideanSpace.real_inner_toLp_toLp`: `⟪a, b⟫ = a ⬝ᵥ b` in coordinates.
+
+A coisometry, `T T* = 1`, maps the standard Gaussian of `E` to the standard Gaussian of `F`
+(`ProbabilityTheory.map_stdGaussian_eq_stdGaussian_of_apply_adjoint`); in coordinates, a linear map
+`T : (n → ℝ) → (m → ℝ)` with a transpose `S` (`T x ⬝ᵥ y = x ⬝ᵥ S y`) and `T S = 1` maps the product
+of standard Gaussians on `n` to that on `m`
+(`ProbabilityTheory.map_pi_gaussianReal_eq_of_apply_transpose`): the coordinates of the standard
+Gaussian in an orthonormal family are independent standard Gaussians.
+
+Every positive operator `Q` is the covariance operator of a centred Gaussian, a linear image of a
+product of standard Gaussians (`ProbabilityTheory.exists_isProbabilityMeasure_charFun_eq`:
+characteristic function `exp (-⟪Q t, t⟫ / 2)`).
 -/
 
 @[expose] public section
@@ -145,5 +156,90 @@ theorem map_stdGaussian_eq_of_norm_eq {T : E →L[ℝ] F} {Q : E →L[ℝ] E}
     rw [ContinuousLinearMap.adjoint_inner_left, Submodule.subtypeL_apply,
       Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
   rw [h, Submodule.starProjection_apply, Submodule.norm_coe]
+
+/-- **A coisometry maps the standard Gaussian to the standard Gaussian**: if `T T* = 1`, then
+`T` maps the standard Gaussian of `E` to the standard Gaussian of `F`. -/
+theorem map_stdGaussian_eq_stdGaussian_of_apply_adjoint {T : E →L[ℝ] F}
+    (hT : ∀ y, T (ContinuousLinearMap.adjoint T y) = y) :
+    (stdGaussian E).map T = stdGaussian F := by
+  apply Measure.ext_of_charFunDual
+  ext L
+  rw [charFunDual_map, charFunDual_stdGaussian, charFunDual_stdGaussian,
+    ContinuousLinearMap.norm_comp_eq_norm_adjoint]
+  set t := (toDual ℝ F).symm L
+  have hnorm : ‖ContinuousLinearMap.adjoint T t‖ = ‖t‖ := by
+    have h : ‖ContinuousLinearMap.adjoint T t‖ ^ 2 = ‖t‖ ^ 2 := by
+      rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
+        ContinuousLinearMap.adjoint_inner_right, hT]
+    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h
+  rw [hnorm, LinearIsometryEquiv.norm_map]
+
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F] in
+/-- **The coordinates of the standard Gaussian in an orthonormal family**: a linear map
+`T : (n → ℝ) → (m → ℝ)` with a transpose `S`, `T x ⬝ᵥ y = x ⬝ᵥ S y`, and `T S = 1` maps the
+product of standard Gaussians on `n` to the product of standard Gaussians on `m`. -/
+theorem map_pi_gaussianReal_eq_of_apply_transpose {n m : Type*} [Fintype n] [Fintype m]
+    (T : (n → ℝ) →ₗ[ℝ] (m → ℝ)) (S : (m → ℝ) →ₗ[ℝ] (n → ℝ))
+    (hTS : ∀ x y, T x ⬝ᵥ y = x ⬝ᵥ S y) (hST : ∀ y, T (S y) = y) :
+    (Measure.pi fun _ : n ↦ gaussianReal 0 1).map T =
+      Measure.pi fun _ : m ↦ gaussianReal 0 1 := by
+  set Te : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ m := LinearMap.toContinuousLinearMap
+    ((WithLp.linearEquiv 2 ℝ (m → ℝ)).symm.toLinearMap ∘ₗ T ∘ₗ
+      (WithLp.linearEquiv 2 ℝ (n → ℝ)).toLinearMap)
+  set Se : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ n := LinearMap.toContinuousLinearMap
+    ((WithLp.linearEquiv 2 ℝ (n → ℝ)).symm.toLinearMap ∘ₗ S ∘ₗ
+      (WithLp.linearEquiv 2 ℝ (m → ℝ)).toLinearMap)
+  have hTe_apply : ∀ x, Te x = WithLp.toLp 2 (T (WithLp.ofLp x)) := fun _ ↦ rfl
+  have hSe_apply : ∀ y, Se y = WithLp.toLp 2 (S (WithLp.ofLp y)) := fun _ ↦ rfl
+  have hadj : ContinuousLinearMap.adjoint Te = Se := by
+    refine ((ContinuousLinearMap.eq_adjoint_iff Se Te).2 fun y x ↦ ?_).symm
+    rw [hSe_apply, hTe_apply, ← WithLp.toLp_ofLp (p := 2) y, ← WithLp.toLp_ofLp (p := 2) x,
+      EuclideanSpace.real_inner_toLp_toLp, EuclideanSpace.real_inner_toLp_toLp,
+      WithLp.ofLp_toLp, WithLp.ofLp_toLp, WithLp.ofLp_toLp, WithLp.ofLp_toLp, dotProduct_comm,
+      ← hTS, dotProduct_comm]
+  have hTe : (stdGaussian (EuclideanSpace ℝ n)).map Te = stdGaussian (EuclideanSpace ℝ m) :=
+    map_stdGaussian_eq_stdGaussian_of_apply_adjoint fun y ↦ by
+      rw [hadj, hSe_apply, hTe_apply, WithLp.ofLp_toLp, hST, WithLp.toLp_ofLp]
+  have hpin : Measure.pi (fun _ : n ↦ gaussianReal 0 1) =
+      (stdGaussian (EuclideanSpace ℝ n)).map (WithLp.ofLp (p := 2)) := by
+    rw [← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
+    exact Measure.map_id.symm
+  have hpim : Measure.pi (fun _ : m ↦ gaussianReal 0 1) =
+      (stdGaussian (EuclideanSpace ℝ m)).map (WithLp.ofLp (p := 2)) := by
+    rw [← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
+    exact Measure.map_id.symm
+  rw [hpin, hpim, Measure.map_map (by fun_prop) (by fun_prop), ← hTe,
+    Measure.map_map (by fun_prop) Te.continuous.measurable]
+  rfl
+
+open Complex in
+/-- **A centred Gaussian with covariance operator `Q`**: for a positive operator `Q` on a
+finite-dimensional real inner product space there is a probability measure with characteristic
+function `exp (-⟪Q t, t⟫ / 2)`. It is the image of the product of standard Gaussians on `ℝᵐ` under
+`x ↦ ∑ᵢ xᵢ uᵢ`, for a decomposition `Q = ∑ᵢ |uᵢ⟩⟨uᵢ|` into rank-one positive operators
+(`ContinuousLinearMap.isPositive_iff_eq_sum_rankOne`). -/
+theorem exists_isProbabilityMeasure_charFun_eq {Q : E →ₗ[ℝ] E} (hQ : Q.IsPositive) :
+    ∃ μ : Measure E, IsProbabilityMeasure μ ∧ ∀ t, charFun μ t = cexp (-(⟪Q t, t⟫ : ℂ) / 2) := by
+  obtain ⟨m, u, hu⟩ := ContinuousLinearMap.isPositive_iff_eq_sum_rankOne.1
+    ((LinearMap.isPositive_toContinuousLinearMap_iff Q).2 hQ)
+  have hQt (t : E) : ⟪Q t, t⟫ = ∑ i, ⟪u i, t⟫ ^ 2 := by
+    have h := congrArg (fun T : E →L[ℝ] E ↦ ⟪T t, t⟫) hu
+    simp only [LinearMap.coe_toContinuousLinearMap', _root_.sum_apply, rankOne_apply, sum_inner,
+      real_inner_smul_left] at h
+    rw [h]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hm : Measurable fun x : Fin m → ℝ ↦ ∑ i, x i • u i := by fun_prop
+  refine ⟨(Measure.pi fun _ : Fin m ↦ gaussianReal 0 1).map (fun x ↦ ∑ i, x i • u i),
+    inferInstance, fun t ↦ ?_⟩
+  rw [charFun_apply, integral_map hm.aemeasurable (by fun_prop)]
+  simp_rw [sum_inner, ofReal_sum, Finset.sum_mul, exp_sum,
+    integral_fintype_prod_eq_prod (f := fun i x ↦ cexp (⟪x • u i, t⟫ * I)),
+    real_inner_smul_left, mul_comm _ (⟪_, _⟫), ofReal_mul, ← charFun_apply_real,
+    charFun_gaussianReal]
+  rw [hQt, ofReal_sum, ← Finset.sum_neg_distrib, Finset.sum_div, exp_sum]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  congr 1
+  push_cast
+  ring
 
 end ProbabilityTheory

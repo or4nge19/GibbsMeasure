@@ -82,7 +82,7 @@ theorem isometrySubst_translate [LinearOrder ((X × SignedPerm (Fin (n + 1))) ×
       LinearMap.comp_apply, LinearEquiv.coe_coe, relabel_apply, siteRelabel_apply,
       Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_symm,
       Equiv.refl_apply, pairMap_apply_toLex_zero, pairMap_apply_toLex_one, transpose_apply,
-      kroneckerMap_apply, one_apply, Fintype.sum_prod_type, ite_mul, one_mul, zero_mul, hE]
+      kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type, ite_mul, one_mul, zero_mul, hE]
     rw [← Fintype.sum_prod_type']
     simp
 
@@ -156,81 +156,93 @@ theorem shiftAut_pow (a : X) (k : ℕ) :
   | zero => rw [pow_zero, zero_smul, shiftAut_zero]
   | succ k ih => rw [pow_succ, ih, shiftAut_mul, succ_nsmul]
 
-namespace ChamberSplit
+section Reflection
 
-variable (S : ChamberSplit p) {γ : Fin (n + 1) → Matrix s s ℂ}
+variable (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1)) {m : Fin (n + 1) → ℤ}
+  {γ : Fin (n + 1) → Matrix s s ℂ}
 
 /-- The Grassmann reflection keeps the even elements. -/
-theorem reflect_mem_even (γ : Fin (n + 1) → Matrix s s ℂ)
-    {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
+theorem _root_.CubicalCochain.LatticeReflection.grassmannReflect_mem_even (m : Fin (n + 1) → ℤ)
+    (γ : Fin (n + 1) → Matrix s s ℂ)
+      {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
     (hx : x ∈ CliffordAlgebra.even
       (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) :
-    S.reflect γ x ∈ CliffordAlgebra.even
+    θ.grassmannReflect m γ x ∈ CliffordAlgebra.even
       (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) := by
-  have h := mapSemilinear_mem_even (grassmannReflection (chamberReflect S.refl)
-    (S.spinRefl γ)) hx
+  have h := mapSemilinear_mem_even (grassmannReflection (chamberReflect θ)
+    (spinMatrix γ (unitNormal m))) hx
   rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule] at h ⊢
   exact (CliffordAlgebra.reverse_mem_evenOdd_iff _).2 h
 
 /-- The Grassmann reflection is multiplicative on the even elements. -/
-theorem reflect_mul_of_mem_even (γ : Fin (n + 1) → Matrix s s ℂ)
+theorem _root_.CubicalCochain.LatticeReflection.grassmannReflect_mul_of_mem_even
+    (m : Fin (n + 1) → ℤ) (γ : Fin (n + 1) → Matrix s s ℂ)
     {x y : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
     (hy : y ∈ CliffordAlgebra.even
       (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) :
-    S.reflect γ (x * y) = S.reflect γ x * S.reflect γ y := by
-  rw [reflect, map_mul, CliffordAlgebra.reverse.map_mul]
-  exact ((Subalgebra.mem_center_iff.1 (even_le_center (S.reflect_mem_even γ hy)))
-    (S.reflect γ x)).symm
+    θ.grassmannReflect m γ (x * y) = θ.grassmannReflect m γ x * θ.grassmannReflect m γ y := by
+  rw [LatticeReflection.grassmannReflect, map_mul, CliffordAlgebra.reverse.map_mul]
+  exact ((Subalgebra.mem_center_iff.1 (even_le_center (θ.grassmannReflect_mem_even m γ hy)))
+    (θ.grassmannReflect m γ x)).symm
 
-/-- The reflection of an insertion, as a function. -/
-def reflectFun (γ : Fin (n + 1) → Matrix s s ℂ) (G : ConfigEven s p r) : ConfigEven s p r :=
-  fun c ↦ ⟨S.reflect γ (G (AbelianGauge.reflect S.refl r 1 c)), S.reflect_mem_even γ (G _).2⟩
+/-- The reflection of an insertion at the mirror of `(θ, m)`, as a function. -/
+def _root_.CubicalCochain.LatticeReflection.reflectFun (m : Fin (n + 1) → ℤ)
+    (γ : Fin (n + 1) → Matrix s s ℂ) (G : ConfigEven s p r) : ConfigEven s p r :=
+  fun c ↦ ⟨θ.grassmannReflect m γ (G (AbelianGauge.reflect θ r 1 c)),
+    θ.grassmannReflect_mem_even m γ (G _).2⟩
 
-theorem reflectFun_reflectFun (hγ : ∀ μ, (γ μ).IsHermitian)
+theorem _root_.CubicalCochain.LatticeReflection.reflectFun_reflectFun (hm : m ⬝ᵥ m ∣ 2)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (G : ConfigEven s p r) :
-    S.reflectFun γ (S.reflectFun γ G) = G := by
+    θ.reflectFun m γ (θ.reflectFun m γ G) = G := by
   funext c
   refine Subtype.ext ?_
-  simp only [reflectFun, AbelianGauge.reflect_reflect, S.reflect_reflect hγ hγγ]
+  simp only [LatticeReflection.reflectFun, AbelianGauge.reflect_reflect,
+    θ.grassmannReflect_grassmannReflect hm hγ hγγ]
 
-/-- **The reflection of the insertions**, a multiplicative involution. -/
-def reflectAut (hγ : ∀ μ, (γ μ).IsHermitian)
+/-- **The reflection of the insertions** at the mirror of a lattice reflection `θ` with integer
+normal `m` (`m ⬝ᵥ m ∣ 2`), a multiplicative involution. -/
+def _root_.CubicalCochain.LatticeReflection.reflectAut (hm : m ⬝ᵥ m ∣ 2)
+    (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) :
     MulAut (ConfigEven s p r) where
-  toFun := S.reflectFun γ
-  invFun := S.reflectFun γ
-  left_inv := S.reflectFun_reflectFun hγ hγγ
-  right_inv := S.reflectFun_reflectFun hγ hγγ
+  toFun := θ.reflectFun m γ
+  invFun := θ.reflectFun m γ
+  left_inv := θ.reflectFun_reflectFun hm hγ hγγ
+  right_inv := θ.reflectFun_reflectFun hm hγ hγγ
   map_mul' G H := by
     funext c
-    exact Subtype.ext (S.reflect_mul_of_mem_even γ (H _).2)
+    exact Subtype.ext (θ.grassmannReflect_mul_of_mem_even m γ (H _).2)
 
-variable (hγ : ∀ μ, (γ μ).IsHermitian)
+variable (hm : m ⬝ᵥ m ∣ 2) (hγ : ∀ μ, (γ μ).IsHermitian)
   (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
 
-theorem reflectAut_apply (G : ConfigEven s p r) :
-    S.reflectAut hγ hγγ G = S.reflectFun γ G :=
+theorem _root_.CubicalCochain.LatticeReflection.reflectAut_apply (G : ConfigEven s p r) :
+    θ.reflectAut hm hγ hγγ G = θ.reflectFun m γ G :=
   rfl
 
-theorem reflectAut_mul_self : S.reflectAut (r := r) hγ hγγ * S.reflectAut hγ hγγ = 1 :=
-  MulEquiv.ext fun G ↦ S.reflectFun_reflectFun hγ hγγ G
+theorem _root_.CubicalCochain.LatticeReflection.reflectAut_mul_self :
+    θ.reflectAut (r := r) hm hγ hγγ * θ.reflectAut hm hγ hγγ = 1 :=
+  MulEquiv.ext fun G ↦ θ.reflectFun_reflectFun hm hγ hγγ G
 
 /-- **The reflection conjugates a translation along the normal to the reflected translation**:
 `Θ T_{p v} Θ = T_{p (R v)}`. -/
-theorem reflectAut_mul_shiftAut_mul_reflectAut (v : Fin (n + 1) → ℤ) :
-    S.reflectAut (r := r) hγ hγγ * shiftAut (p v) * S.reflectAut hγ hγγ =
-      shiftAut (p (S.refl.signedPerm • v)) := by
+theorem _root_.CubicalCochain.LatticeReflection.reflectAut_mul_shiftAut_mul_reflectAut
+    (v : Fin (n + 1) → ℤ) :
+    θ.reflectAut (r := r) hm hγ hγγ * shiftAut (p v) * θ.reflectAut hm hγ hγγ =
+      shiftAut (p (θ.signedPerm • v)) := by
   refine MulEquiv.ext fun G ↦ ?_
   funext c
   refine Subtype.ext ?_
-  have hP : (S.chamberReflectPerm.trans (siteShift (p v))).trans S.chamberReflectPerm =
-      siteShift (p (S.refl.signedPerm • v)) :=
-    Equiv.ext fun x ↦ chamberReflect_siteShift_chamberReflect S.refl v x
-  simp only [MulAut.mul_apply, reflectAut_apply, shiftAut_apply, reflectFun, shiftFun]
-  rw [S.reflect_map_siteRelabel_reflect hγ hγγ, hP,
+  have hP : (θ.chamberReflectPerm.trans (siteShift (p v))).trans θ.chamberReflectPerm =
+      siteShift (p (θ.signedPerm • v)) :=
+    Equiv.ext fun x ↦ chamberReflect_siteShift_chamberReflect θ v x
+  simp only [MulAut.mul_apply, LatticeReflection.reflectAut_apply, shiftAut_apply,
+    LatticeReflection.reflectFun, shiftFun]
+  rw [θ.grassmannReflect_map_siteRelabel_grassmannReflect hm hγ hγγ, hP,
     AbelianGauge.reflect_pullbackConfig_translate_reflect]
 
-end ChamberSplit
+end Reflection
 
 variable [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)]
 
@@ -269,22 +281,17 @@ theorem grassmannReflection_mem_supportSpan {θ : X × SignedPerm (Fin (n + 1)) 
   · simp [grassmannReflection_apply_zero hθ, h0]
   · simp [grassmannReflection_apply_one hθ, h0]
 
-namespace ChamberSplit
-
-variable (S : ChamberSplit p)
-
 omit [LinearOrder ((X × SignedPerm (Fin (n + 1))) × s)] in
 /-- **The Grassmann reflection maps the algebra of `U` to that of its reflection.** -/
-theorem reflect_mem_supportAlg (γ : Fin (n + 1) → Matrix s s ℂ)
-    {U : Set (X × SignedPerm (Fin (n + 1)))}
+theorem _root_.CubicalCochain.LatticeReflection.grassmannReflect_mem_supportAlg
+    (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1)) (m : Fin (n + 1) → ℤ)
+    (γ : Fin (n + 1) → Matrix s s ℂ) {U : Set (X × SignedPerm (Fin (n + 1)))}
     {x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
     (hx : x ∈ supportAlg ℂ (siteComps (s := s) U)) :
-    S.reflect γ x ∈ supportAlg ℂ (siteComps (s := s) {y | chamberReflect S.refl y ∈ U}) :=
+    θ.grassmannReflect m γ x ∈ supportAlg ℂ (siteComps (s := s) {y | chamberReflect θ y ∈ U}) :=
   reverse_mem_supportAlg (mapSemilinear_mem_supportAlg _
-    (fun _ hv ↦ grassmannReflection_mem_supportSpan (chamberReflect_involutive S.refl) _ hv)
+    (fun _ hv ↦ grassmannReflection_mem_supportSpan (chamberReflect_involutive θ) _ hv)
     hx)
-
-end ChamberSplit
 
 namespace ChamberMirror
 
@@ -300,12 +307,13 @@ theorem reflect_eq_split_reflect {U : Set (X × SignedPerm (Fin (n + 1)))} {ε�
     (hy : y ∈ supportAlg ℂ (siteComps (s := s) U))
     (he : y ∈ CliffordAlgebra.even
       (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) :
-    C.reflect γ y = C.split.reflect γ y := by
+    C.reflect γ y = C.split.refl.grassmannReflect C.split.normal γ y := by
   have h₄' : ε₄⁻¹ * ε₄⁻¹ = 1 := by rw [← mul_inv, h₄, inv_one]
   rw [ChamberMirror.reflect, map_gaugeSubst_eq_self_of_mem_even h₃ (fun a ha ↦ hgU a.1 ha) hy he,
     map_gaugeSubst_eq_self_of_mem_even h₄' (fun a ha ↦ by
-      simp only [Pi.inv_apply, hgV a.1 ha]) (C.split.reflect_mem_supportAlg γ hy)
-      (C.split.reflect_mem_even γ he)]
+      simp only [Pi.inv_apply, hgV a.1 ha])
+        (C.split.refl.grassmannReflect_mem_supportAlg C.split.normal γ hy)
+      (C.split.refl.grassmannReflect_mem_even C.split.normal γ he)]
 
 variable (γ w ρ) in
 /-- **Cauchy–Schwarz at a chamber mirror for the geometric reflection**: for a background
@@ -337,15 +345,15 @@ theorem norm_chamberFunctional_split_reflect_mul_sq_le
     (hb' : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ' q) S‖ ≤ K')
     (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K) :
     ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Φ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) *
         Φ (AbelianGauge.upperData C.photon c))‖ ^ 2 ≤
       ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Φ (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Φ (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) *
         Φ (AbelianGauge.upperData C.photon c))‖ *
       ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Φ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) *
         Φ' (AbelianGauge.upperData C.photon c))‖ := by
   have hZ {Ψ' Ψ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
@@ -358,7 +366,7 @@ theorem norm_chamberFunctional_split_reflect_mul_sq_le
       (he : ∀ q, Ψ q ∈ CliffordAlgebra.even
         (0 : QuadraticForm ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ))) :
       AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Ψ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) * Ψ (AbelianGauge.upperData C.photon c)) =
       AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r
         (fun c ↦ C.reflect γ (Ψ' (AbelianGauge.upperData C.photon
@@ -369,7 +377,8 @@ theorem norm_chamberFunctional_split_reflect_mul_sq_le
     funext c
     rw [map_mul, map_gaugeSubst_eq_self_of_mem_even h₁ (fun a ha ↦ hlU a.1 ha) (hs _) (he _),
       map_gaugeSubst_eq_self_of_mem_even h₂ (fun a ha ↦ hlV a.1 ha)
-        (C.split.reflect_mem_supportAlg γ (hs' _)) (C.split.reflect_mem_even γ (he' _)),
+        (C.split.refl.grassmannReflect_mem_supportAlg C.split.normal γ (hs' _))
+          (C.split.refl.grassmannReflect_mem_even C.split.normal γ (he' _)),
       C.reflect_eq_split_reflect h₃ hgU h₄ hgV (hs' _) (he' _)]
   rw [hZ hs' hs he' he, hZ hs hs he he, hZ hs' hs' he' he']
   exact C.norm_chamberFunctional_reflect_mul_sq_le_of_mem γ w ρ M hγγ hγ hρ hw hτ₀ hτ₀cut hr
@@ -400,33 +409,36 @@ theorem norm_chamberFunctional_split_reflect_mul_sq_le_of_inv
     (hb : ∀ q S, ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr (Φ q) S‖ ≤ K)
     (hi' : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (Φ' q) = Φ' q)
     (hi : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (Φ q) = Φ q)
-    (hiR' : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (C.split.reflect γ (Φ' q)) =
-      C.split.reflect γ (Φ' q))
-    (hiR : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (C.split.reflect γ (Φ q)) =
-      C.split.reflect γ (Φ q))
-    (hC' : ∀ q, C.reflect γ (Φ' q) = C.split.reflect γ (Φ' q))
-    (hC : ∀ q, C.reflect γ (Φ q) = C.split.reflect γ (Φ q)) :
+    (hiR' : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹)
+      (C.split.refl.grassmannReflect C.split.normal γ (Φ' q)) =
+      C.split.refl.grassmannReflect C.split.normal γ (Φ' q))
+    (hiR : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹)
+      (C.split.refl.grassmannReflect C.split.normal γ (Φ q)) =
+      C.split.refl.grassmannReflect C.split.normal γ (Φ q))
+    (hC' : ∀ q, C.reflect γ (Φ' q) = C.split.refl.grassmannReflect C.split.normal γ (Φ' q))
+    (hC : ∀ q, C.reflect γ (Φ q) = C.split.refl.grassmannReflect C.split.normal γ (Φ q)) :
     ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Φ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) *
         Φ (AbelianGauge.upperData C.photon c))‖ ^ 2 ≤
       ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Φ (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Φ (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) *
         Φ (AbelianGauge.upperData C.photon c))‖ *
       ‖AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Φ' (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Φ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) *
         Φ' (AbelianGauge.upperData C.photon c))‖ := by
   have hZ {Ψ' Ψ : (AbelianGauge.ClosedUpper C.photon 1 → AddCircle r) ×
       (AbelianGauge.ClosedUpper C.photon (1 + 1) → ℝ) →
         ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)}
       (hi : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (Ψ q) = Ψ q)
-      (hiR : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹) (C.split.reflect γ (Ψ' q)) =
-        C.split.reflect γ (Ψ' q))
-      (hC : ∀ q, C.reflect γ (Ψ' q) = C.split.reflect γ (Ψ' q)) :
+      (hiR : ∀ q, map (gaugeSubst fun x ↦ (lam x.1)⁻¹)
+        (C.split.refl.grassmannReflect C.split.normal γ (Ψ' q)) =
+        C.split.refl.grassmannReflect C.split.normal γ (Ψ' q))
+      (hC : ∀ q, C.reflect γ (Ψ' q) = C.split.refl.grassmannReflect C.split.normal γ (Ψ' q)) :
       AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam * gaugeLinkField p lam) r
-        (fun c ↦ C.split.reflect γ (Ψ' (AbelianGauge.upperData C.photon
+        (fun c ↦ C.split.refl.grassmannReflect C.split.normal γ (Ψ' (AbelianGauge.upperData C.photon
           (AbelianGauge.reflect C.split.refl r 1 c))) * Ψ (AbelianGauge.upperData C.photon c)) =
       AbelianGauge.chamberFunctional p γ w ρ M (τ₀ * C.seam) r
         (fun c ↦ C.reflect γ (Ψ' (AbelianGauge.upperData C.photon

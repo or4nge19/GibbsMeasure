@@ -140,6 +140,27 @@ noncomputable def cubicTransposition (N : Fin (n + 1) → ℕ) (μ ν : Fin (n +
   cubicIsometry N (N ∘ Equiv.swap μ ν)
     (SemidirectProduct.inr (SemidirectProduct.inr (Equiv.swap μ ν))) fun i ↦ by simp
 
+/-- **The quotient presentation of the rectangular cubic torus as a lattice isometry**: for a
+period lattice `Γ = ker (cubicProjHom N)`, the identification `cubicQuotientEquiv` of
+`(Fin (n + 1) → ℤ) ⧸ Γ` with `∀ i, ZMod (N i)`, along the unit steps, with the identity directions
+and the signs `+1`. -/
+noncomputable def cubicQuotientIsometry (N : Fin (n + 1) → ℕ)
+    {Γ : AddSubgroup (Fin (n + 1) → ℤ)} (hΓ : (cubicProjHom N).ker = Γ) :
+    LatticeIsometry (fun μ ↦ QuotientAddGroup.mk' Γ (Pi.single μ 1))
+      (fun μ ↦ cubicProjHom N (Pi.single μ 1)) where
+  toEquiv := (cubicQuotientEquiv N hΓ).toEquiv
+  dirs := Equiv.refl _
+  sign _ := 1
+  map_add_step x i := by
+    change cubicQuotientEquiv N hΓ (x + QuotientAddGroup.mk' Γ (Pi.single i 1)) = _
+    rw [map_add, QuotientAddGroup.mk'_apply, cubicQuotientEquiv_mk, Units.val_one, one_zsmul]
+    rfl
+
+theorem cubicQuotientIsometry_toFun_mk (N : Fin (n + 1) → ℕ)
+    {Γ : AddSubgroup (Fin (n + 1) → ℤ)} (hΓ : (cubicProjHom N).ker = Γ) (v : Fin (n + 1) → ℤ) :
+    (cubicQuotientIsometry N hΓ).toFun (v : (Fin (n + 1) → ℤ) ⧸ Γ) = cubicProjHom N v :=
+  rfl
+
 end CubicalCochain
 
 namespace AbelianGauge
@@ -261,6 +282,22 @@ theorem pullbackLinkField_cubicTransposition_cubicBackground_one (N : Fin (n + 1
     mul_one] at h
   exact h
 
+/-- **The pullback of a boundary character to a quotient presentation** of the rectangular
+torus: on the link `v → v + e_ν` it is `(-1)^{c {ν}}` if `x_ν ≡ -1 mod N ν`, `1` otherwise. -/
+theorem pullbackLinkField_cubicQuotientIsometry_cubicBackground (N : Fin (n + 1) → ℕ)
+    {Γ : AddSubgroup (Fin (n + 1) → ℤ)} (hΓ : (cubicProjHom N).ker = Γ)
+    (c : Set.powersetCard (Fin (n + 1)) 1 → ℤ) (v : Fin (n + 1) → ℤ) (ν : Fin (n + 1)) :
+    pullbackLinkField (cubicQuotientIsometry N hΓ) (cubicBackground N c)
+        (linkEquiv ((v : (Fin (n + 1) → ℤ) ⧸ Γ), ν)) =
+      if (N ν : ℤ) ∣ v ν + 1 then (-1 : Circle) ^ c (Set.powersetCard.ofSingleton ν) else 1 := by
+  rw [pullbackLinkField_linkEquiv]
+  have hs : (cubicQuotientIsometry N hΓ).sign ν = 1 := rfl
+  have hd : (cubicQuotientIsometry N hΓ).dirs ν = ν := rfl
+  rw [hs, hd, ite_eq_right (show ¬((1 : ℤˣ) = -1) by decide), sub_zero, Units.val_one, zpow_one,
+    cubicQuotientIsometry_toFun_mk, cubicBackground_linkEquiv, cubicProjHom_apply]
+  exact if_congr (by rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_add, Int.cast_one,
+    add_eq_zero_iff_eq_neg]) rfl rfl
+
 variable {s : Type*} [Fintype s] [DecidableEq s] {σ : Fin (n + 1) → Matrix s s ℂ}
   (hσ : ∀ μ, (σ μ).IsHermitian)
   (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
@@ -341,5 +378,34 @@ theorem shiftedPartition_pullback_cubicTransposition (N : Fin (n + 1) → ℕ)
   have h := shiftedPartition_pullback (cubicTransposition N μ ν) hσ hσσ w ρ M
     (cubicBackground (N ∘ Equiv.swap μ ν) 1) hr β
   rwa [pullbackLinkField_cubicTransposition_cubicBackground_one] at h
+
+include hσ hσσ in
+/-- **The partition function in a quotient presentation of the rectangular cubic torus**: on
+`(Fin (n + 1) → ℤ) ⧸ Γ`, `Γ = ker (cubicProjHom N)`, a background equal to `-1` exactly on the
+`ν`-links from `x_ν ≡ -1 mod N ν` has the partition function of the antiperiodic background
+`cubicBackground N 1` of `∀ i, ZMod (N i)` (`shiftedPartition_pullback` along
+`cubicQuotientIsometry`). -/
+theorem integral_photonFermionWeight_cubicQuotient (N : Fin (n + 1) → ℕ) [∀ i, NeZero (N i)]
+    {Γ : AddSubgroup (Fin (n + 1) → ℤ)} [Fintype ((Fin (n + 1) → ℤ) ⧸ Γ)]
+    [DecidableEq ((Fin (n + 1) → ℤ) ⧸ Γ)] (hΓ : (cubicProjHom N).ker = Γ)
+    (τ : CubicalCell ((Fin (n + 1) → ℤ) ⧸ Γ) (Fin (n + 1)) 1 → Circle)
+    (hτ : ∀ (v : Fin (n + 1) → ℤ) ν,
+      τ (linkEquiv ((v : (Fin (n + 1) → ℤ) ⧸ Γ), ν)) = if (N ν : ℤ) ∣ v ν + 1 then -1 else 1)
+    (hr : 0 < r) :
+    ∫ c : Configuration (fun μ ↦ QuotientAddGroup.mk' Γ (Pi.single μ 1)) r 1,
+        photonFermionWeight (QuotientAddGroup.mk' Γ) σ w ρ M τ c =
+      ∫ c : Configuration (fun μ ↦ cubicProjHom N (Pi.single μ 1)) r 1,
+        photonFermionWeight (cubicProjHom N) σ w ρ M (cubicBackground N 1) c := by
+  have hτ' : pullbackLinkField (cubicQuotientIsometry N hΓ) (cubicBackground N 1) = τ := by
+    funext b
+    obtain ⟨⟨x, ν⟩, rfl⟩ := linkEquiv.surjective b
+    induction x using QuotientAddGroup.induction_on with
+    | H v =>
+      rw [pullbackLinkField_cubicQuotientIsometry_cubicBackground, hτ, Pi.one_apply, zpow_one]
+  have h := shiftedPartition_pullback (cubicQuotientIsometry N hΓ) hσ hσσ w ρ M
+    (cubicBackground N 1) hr 0
+  rw [map_zero, hτ'] at h
+  rw [← toReal_shiftedPartition_photonFermion_zero, ← toReal_shiftedPartition_photonFermion_zero,
+    h]
 
 end AbelianGauge

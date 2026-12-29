@@ -30,17 +30,22 @@ with cubes of side `M L^j` at level `j` (`cubeCount`, `domainSites`) and spacing
   the coupling on `[0, γ]` (`IsSmoothAt`); the bound (1.18)
   `|E^{(j)}(X, g, 𝐔, 𝐉)| ≤ E₀ exp (-κ d_j(X))` with the continuum linear size `d_j` (`IsBoundedAt`,
   `linearSize`); gauge invariance (1.19) under the `G^c`-valued transformations (1.10)
-  (`IsGaugeInvariantAt`); lattice symmetry of `E^{(j)}(g, ·)` under the cubical bijections
-  preserving the blocks of side `L^j` (`IsSymmetricAt`, `cubicalFieldMap`, which is the action
-  `cubicalTransformation`: `cubicalTransformation_toFun_eq`); and `β_j` `C^∞` on `[0, γ]`. The
+  (`IsGaugeInvariantAt`, `G^c = Unitary.complexification G hG`); lattice symmetry of
+  `E^{(j)}(g, ·)` under the cubical bijections preserving the blocks of side `L^j`
+  (`IsSymmetricAt`, `cubicalFieldMap`, which is the action `cubicalTransformation`:
+  `cubicalTransformation_toFun_eq`); and `β_j` `C^∞` on `[0, γ]`. The
   couplings satisfy `0 < g_j ≤ γ` for `j ≤ k` (CMP 109 Theorem 3). **The inductive class** is
-  `inductiveClass Gc 𝔤c proj 𝒰 κ E₀ γ k`.
+  `inductiveClass G hG proj 𝒰 κ E₀ γ k` of a closed subgroup `G` of the unitary group, with
+  `G^c = Unitary.complexification G hG` and `𝔤^c = Unitary.complexLieAlgebra G hG`; for
+  `G = SU(n)` these are `SL(n, ℂ)` and `𝔰𝔩(n, ℂ)` (`complexification_specialUnitarySubgroup`,
+  `toSubmodule_complexLieAlgebra_specialUnitarySubgroup` in `SmallFieldStep`).
 * **Proved**: the class is not empty (`bare_mem_inductiveClass`: couplings `γ`, no corrections),
   it grows when the domains shrink or `E₀` grows (`inductiveClass_mono`), the action at `k = 0` is
   `-g₀⁻² A(U)` (`EffectiveActionData.action_zero`), the action of data in the class is gauge
   invariant at the real configurations whose pairs lie in the domains
-  (`EffectiveActionData.action_gaugeTransform`, CMP 109 p. 263), and the bound (1.18) sums over
-  the localisation domains to the extensive bound `|E^{(j)}(g, ·)| ≤ N_j^d E₀ K(d)` for
+  (`EffectiveActionData.action_gaugeTransform`, CMP 109 p. 263; `G`-valued transformations),
+  and the bound (1.18) sums over the localisation domains to the extensive bound
+  `|E^{(j)}(g, ·)| ≤ N_j^d E₀ K(d)` for
   `κ ≥ 5ᵈ (2 log 2d + 1)` (`EffectiveActionData.norm_termSum_le`, CMP 109 (0.26), with the domain
   count `EuclideanSpace.tsum_exp_neg_mul_torusTreeLength_le`).
 * **The β-coefficient** (1.22) of a kernel on `ℤ^ι`, `∑_x F(x) x_μ x_ν` (`betaCoefficient`), is
@@ -51,16 +56,19 @@ with cubes of side `M L^j` at level `j` (`cubeCount`, `domainSites`) and spacing
 
 **The domains.** Bałaban's domains are his spaces `𝒰^c_j(X, α₀, α₁)`, the regularity set
 of conditions (i)–(iii) on the sites of `X` (`regularDomains`, from `regularSet`) cut down by the
-tower condition (iv), which is owed (`GibbsMeasure.Model.LatticeGauge.RegularClass`). Smaller
+tower condition (iv) (`balabanDomains`, `LargeField.BalabanDomains`). Smaller
 domains give a larger class: with `𝒰_j(X)` the regularity set of (i)–(iii) the class asks for
 analyticity and the bound (1.18) on a larger set than CMP 109, whose Theorem 3 is stated for the
 spaces with (iv).
 
-**Owed** (not formalized, and not assumed anywhere): the defining relation (1.20)–(1.21) of
-`β_{j+1}` (the vacuum polarisation `δ²E^{(j+1)}(g_j, U_{j+1}(e^{iB}))/δB δB′` at `B = 0`) needs
-the minimiser `U_{j+1}(V)` of CMP 102b Theorem 1 (W3.3), its reduction to `δ^{ab} Π_{μν}(x - x′)`
-needs semisimplicity and Euclidean covariance (W4.5), and the limit `T^{(j+1)} ↗ ℤ^d`; until then
-the β-functions of the class are data, `C^∞` on `[0, γ]`. The Gaussian normalisations `Z^{(j)}`
+**Owed** (not formalized, and not assumed anywhere; Divergences DEF-B (B2)): the defining
+relation (1.20)–(1.22) of `β_{j+1}` (the vacuum polarisation
+`δ²E^{(j+1)}(g, U_{j+1}(e^{iB}))/δB δB′` at `B = 0`, for every `g ∈ [0, γ]`) needs the minimiser
+`U_{j+1}(V)` of CMP 102b Theorem 1 (W3.3), its reduction to `δ^{ab} Π_{μν}(x - x′)` needs
+semisimplicity and Euclidean covariance (W4.5), and the limit `T^{(j+1)} ↗ ℤ^d`, so it is stated
+on a family of tori (`inductiveClass`). Until then the β-functions of the class are data, `C^∞`
+on `[0, γ]`, and (0.20) imposed on them defines `β_{k+1}` only at the point `g_k`: it does not pin
+Bałaban's flow. The Gaussian normalisations `Z^{(j)}`
 of (1.3)–(1.5) need CMP 102a §D. That the class is preserved by the renormalisation step (CMP 109
 Theorem 3, completed in CMP 116) is W4.2–W4.7.
 -/
@@ -69,6 +77,8 @@ Theorem 3, completed in CMP 116) is W4.2–W4.7.
 
 open Complex Filter Topology
 open scoped ContDiff
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace LatticeGauge
 
@@ -158,10 +168,6 @@ def cubeCount (j : ℕ) : ℕ :=
 def domainSites (j : ℕ) (Xc : Finset (ι → ZMod (cubeCount n M L j))) : Set (ι → ZMod n) :=
   cubeSites (M * L ^ j) (cubeCount n M L j) Xc
 
-/-- The spacing `ξ_j = L^{-j}` of the fine lattice in the units of level `j`. -/
-noncomputable def levelSpacing (j : ℕ) : ℝ :=
-  ((L : ℝ) ^ j)⁻¹
-
 variable [CStarAlgebra A] (proj : A →L[ℂ] A)
 
 /-- The pair `(U, J_j(U))` of a real configuration and its current (1.8) at level `j`, at which
@@ -173,11 +179,11 @@ noncomputable def realPair (j : ℕ) (U : LatticeLink (ι → ZMod n) ι → uni
 /-- **The regularity domains of level `j`**: the regularity set of conditions (i)–(iii)
 (`regularSet`) on the sites of `X` at spacing `ξ_j`, with constants `α₀`, `α₁`, `γ₀ = α₀`, boxes
 of side `side j` and cube-gauge bound `b` in (1.12). Bałaban's spaces `𝒰^c_j(X, α₀, α₁)` are these
-sets cut down by the tower condition (iv), which is owed. -/
-def regularDomains [LinearOrder ι] (G : Subgroup (unitary A)) (Gc : Subgroup Aˣ)
-    (𝔤c : Submodule ℂ A) (α₀ α₁ : ℝ) (side : ℕ → ℕ) (b : ℝ) (j : ℕ)
+sets cut down by the tower condition (iv) (`balabanDomains`). -/
+noncomputable def regularDomains [LinearOrder ι] (G : Subgroup (unitary A))
+    (hG : IsClosed (G : Set (unitary A))) (α₀ α₁ : ℝ) (side : ℕ → ℕ) (b : ℝ) (j : ℕ)
     (Xc : Finset (ι → ZMod (cubeCount n M L j))) : Set (ConfigPair (ι → ZMod n) ι A) :=
-  regularSet (Pi.single · 1) G Gc 𝔤c (domainSites n M L j Xc) (levelSpacing L j) α₀ α₁ α₀
+  regularSet (Pi.single · 1) G hG (domainSites n M L j Xc) (levelSpacing L j) α₀ α₁ α₀
     (side j) b
 
 end Levels
@@ -248,8 +254,8 @@ end Class
 namespace EffectiveActionData
 
 variable [Fintype ι] [DecidableEq ι] [LinearOrder ι] [CStarAlgebra A] {n M L : ℕ} [NeZero n]
-  (D : EffectiveActionData ι A n M L) (Gc : Subgroup Aˣ) (𝔤c : Submodule ℂ A)
-  (proj : A →L[ℂ] A)
+  (D : EffectiveActionData ι A n M L) (G : Subgroup (unitary A))
+  (hG : IsClosed (G : Set (unitary A))) (proj : A →L[ℂ] A)
   (𝒰 : (j : ℕ) → Finset (ι → ZMod (cubeCount n M L j)) → Set (ConfigPair (ι → ZMod n) ι A))
   (κ E₀ γ : ℝ)
 
@@ -261,10 +267,11 @@ def IsLocalAt (j : ℕ) : Prop :=
       D.term j Xc g P = D.term j Xc g P'
 
 /-- **Analyticity** (CMP 109, p. 263): for every coupling `g ∈ [0, γ]` the term of every
-localisation domain `X` of level `j` is analytic on the domain `𝒰_j(X)`. -/
+localisation domain `X` of level `j` is analytic on the domain `𝒰_j(X)`, in the coordinates
+`(B, K)` valued in `𝔤^c = Unitary.complexLieAlgebra G hG`. -/
 def IsAnalyticAt (j : ℕ) : Prop :=
   ∀ Xc, IsLocalizationDomain _ Xc → ∀ g ∈ Set.Icc (0 : ℝ) γ,
-    IsAnalyticOnPairs 𝔤c (D.term j Xc g) (𝒰 j Xc)
+    IsAnalyticOnPairs (Unitary.complexLieAlgebra G hG).toSubmodule (D.term j Xc g) (𝒰 j Xc)
 
 /-- **Smoothness in the coupling** (CMP 109, p. 263): `C^∞` in `g ∈ [0, γ]` on `𝒰_j(X)`. -/
 def IsSmoothAt (j : ℕ) : Prop :=
@@ -277,10 +284,11 @@ def IsBoundedAt (j : ℕ) : Prop :=
   ∀ Xc, IsLocalizationDomain _ Xc → ∀ g ∈ Set.Icc (0 : ℝ) γ, ∀ P ∈ 𝒰 j Xc,
     ‖D.term j Xc g P‖ ≤ E₀ * Real.exp (-κ * linearSize _ Xc)
 
-/-- **Gauge invariance** (CMP 109 (1.19)) under all `G^c`-valued gauge transformations (1.10). -/
+/-- **Gauge invariance** (CMP 109 (1.19)) under all `G^c`-valued gauge transformations (1.10),
+`G^c = Unitary.complexification G hG`. -/
 def IsGaugeInvariantAt (j : ℕ) : Prop :=
   ∀ Xc, IsLocalizationDomain _ Xc → ∀ g ∈ Set.Icc (0 : ℝ) γ, ∀ P ∈ 𝒰 j Xc,
-    ∀ u : (ι → ZMod n) → Aˣ, (∀ x, u x ∈ Gc) →
+    ∀ u : (ι → ZMod n) → Aˣ, (∀ x, u x ∈ Unitary.complexification G hG) →
       D.term j Xc g (pairGaugeTransform (Pi.single · 1) u P) = D.term j Xc g P
 
 /-- **Lattice symmetry** (CMP 109, p. 263): the term `E^{(j)}(g, ·)` at the real configurations
@@ -302,22 +310,35 @@ section Properties
 
 variable [Fintype ι] [DecidableEq ι] [CStarAlgebra A] {n M L : ℕ} [NeZero n]
 
-/-- **The inductive class** (T. Bałaban, CMP 109 (1987), (1.1)–(1.22)) at step `k`, with the
-domains `𝒰_j(X)` of the local terms, the decay rate `κ`, the constant `E₀` and the coupling
-bound `γ`: the effective-action data with couplings `0 < g_j ≤ γ` for `j ≤ k` and, at every level
-`1 ≤ j ≤ k`, local terms which are local, analytic, `C^∞` in the coupling, bounded by
-`E₀ exp (-κ d_j(X))`, gauge invariant and lattice symmetric, and a β-function `C^∞` on
-`[0, γ]`. The defining relation (1.20)–(1.22) of `β_j` through the vacuum polarisation of
-`E^{(j)}` is owed (see the module documentation). -/
-def inductiveClass (Gc : Subgroup Aˣ) (𝔤c : Submodule ℂ A) (proj : A →L[ℂ] A)
+/-- **The inductive class** (T. Bałaban, CMP 109 (1987), (1.1)–(1.22)) at step `k`, for the gauge
+group a closed subgroup `G` of the unitary group, with the domains `𝒰_j(X)` of the local terms,
+the decay rate `κ`, the constant `E₀` and the coupling bound `γ`: the effective-action data with
+couplings `0 < g_j ≤ γ` for `j ≤ k` and, at every level `1 ≤ j ≤ k`, local terms which are
+local, analytic, `C^∞` in the coupling, bounded by `E₀ exp (-κ d_j(X))`, gauge invariant and
+lattice symmetric, and a β-function `C^∞` on `[0, γ]`.
+
+**β is data here, not Bałaban's β.** The class asks of `β_j` only that it be `C^∞` on `[0, γ]`;
+it does not define it. Imposing (0.20), `g_k⁻² = g_{k+1}⁻² + β_{k+1}(g_k)`, on data of the class
+(as `SmallFieldStepOnDomains` does) only fixes the value of `β_{k+1}` at
+the one point `g_k`: it relates no two couplings, so it does not pin Bałaban's coupling flow, and
+under it the coefficient of the Wilson action is `g₀⁻²` at every layer
+(`layerCoupling_eq_of_flow`). Bałaban's `β_{j+1}` is DEFINED by (1.20)–(1.22): for every
+`g ∈ [0, γ]`, `β_{j+1}(g) = ∑_{x ∈ ℤ^d} Π_{j+1,μν}(g, x) x_μ x_ν` (`betaCoefficient`), `Π` the
+limit `T^{(j+1)} ↗ ℤ^d` of the vacuum polarisation (1.20) of `E^{(j+1)}(g, ·)` at the minimal
+configurations. That definition is owed on a FAMILY of tori (the limit is not statable on one
+torus): the conjunct of `IsBalabanRepresentation` on the kernels `couplingKernelOnTorus`,
+generalised in place from `g = g_j` to every `g ∈ [0, γ]` and from `SU(N)`, `d = 4` to `(ι, G)`
+(Divergences DEF-B (B2)). -/
+def inductiveClass (G : Subgroup (unitary A)) (hG : IsClosed (G : Set (unitary A)))
+    (proj : A →L[ℂ] A)
     (𝒰 : (j : ℕ) → Finset (ι → ZMod (cubeCount n M L j)) → Set (ConfigPair (ι → ZMod n) ι A))
     (κ E₀ γ : ℝ) (k : ℕ) : Set (EffectiveActionData ι A n M L) :=
   {D | (∀ j ≤ k, 0 < D.coupling j ∧ D.coupling j ≤ γ) ∧
-    ∀ j, 1 ≤ j → j ≤ k → D.IsLocalAt j ∧ D.IsAnalyticAt 𝔤c 𝒰 γ j ∧ D.IsSmoothAt 𝒰 γ j ∧
-      D.IsBoundedAt 𝒰 κ E₀ γ j ∧ D.IsGaugeInvariantAt Gc 𝒰 γ j ∧
+    ∀ j, 1 ≤ j → j ≤ k → D.IsLocalAt j ∧ D.IsAnalyticAt G hG 𝒰 γ j ∧ D.IsSmoothAt 𝒰 γ j ∧
+      D.IsBoundedAt 𝒰 κ E₀ γ j ∧ D.IsGaugeInvariantAt G hG 𝒰 γ j ∧
       D.IsSymmetricAt proj 𝒰 γ j ∧ ContDiffOn ℝ ∞ (D.beta j) (Set.Icc 0 γ)}
 
-variable {Gc : Subgroup Aˣ} {𝔤c : Submodule ℂ A} {proj : A →L[ℂ] A}
+variable {G : Subgroup (unitary A)} {hG : IsClosed (G : Set (unitary A))} {proj : A →L[ℂ] A}
   {𝒰 : (j : ℕ) → Finset (ι → ZMod (cubeCount n M L j)) → Set (ConfigPair (ι → ZMod n) ι A)}
   {κ E₀ γ : ℝ} {k : ℕ}
 
@@ -329,7 +350,7 @@ def EffectiveActionData.bare (γ : ℝ) : EffectiveActionData ι A n M L :=
 
 /-- **The inductive class is not empty**: the bare data belong to it for `γ > 0`, `E₀ ≥ 0`. -/
 theorem bare_mem_inductiveClass (hγ : 0 < γ) (hE₀ : 0 ≤ E₀) :
-    EffectiveActionData.bare ι A n M L γ ∈ inductiveClass Gc 𝔤c proj 𝒰 κ E₀ γ k := by
+    EffectiveActionData.bare ι A n M L γ ∈ inductiveClass G hG proj 𝒰 κ E₀ γ k := by
   refine ⟨fun j _ ↦ ⟨hγ, le_rfl⟩, fun j _ _ ↦ ⟨fun _ _ _ _ _ ↦ rfl,
     fun _ _ _ _ ↦ isAnalyticOnPairs_const 0 _, fun _ _ _ _ ↦ contDiffOn_const,
     fun _ _ _ _ _ _ ↦ ?_, fun _ _ _ _ _ _ _ _ ↦ rfl, fun _ _ _ _ _ _ _ _ _ _ ↦ ?_,
@@ -343,7 +364,7 @@ a larger class. -/
 theorem inductiveClass_mono {𝒰' : (j : ℕ) → Finset (ι → ZMod (cubeCount n M L j)) →
       Set (ConfigPair (ι → ZMod n) ι A)} {E₀' : ℝ}
     (h𝒰 : ∀ j Xc, 𝒰' j Xc ⊆ 𝒰 j Xc) (hE₀ : E₀ ≤ E₀') :
-    inductiveClass Gc 𝔤c proj 𝒰 κ E₀ γ k ⊆ inductiveClass Gc 𝔤c proj 𝒰' κ E₀' γ k := by
+    inductiveClass G hG proj 𝒰 κ E₀ γ k ⊆ inductiveClass G hG proj 𝒰' κ E₀' γ k := by
   rintro D ⟨hg, hD⟩
   refine ⟨hg, fun j hj hjk ↦ ?_⟩
   obtain ⟨hloc, han, hsm, hbd, hgauge, hsym, hβ⟩ := hD j hj hjk
@@ -373,14 +394,14 @@ theorem realPair_gaugeTransform
 
 /-- **The effective action is gauge invariant** (CMP 109, p. 263): for data in the inductive
 class, a projection commuting with the adjoint action and a class function `f`, the action `A_k`
-is invariant under the `G`-valued gauge transformations with values in `G^c`, at every real
-configuration whose pairs lie in the domains of all levels `1 ≤ j ≤ k`. -/
+is invariant under the `G`-valued gauge transformations, at every real configuration whose pairs
+lie in the domains of all levels `1 ≤ j ≤ k`. -/
 theorem EffectiveActionData.action_gaugeTransform [LinearOrder ι]
     {D : EffectiveActionData ι A n M L}
-    (hD : D ∈ inductiveClass Gc 𝔤c proj 𝒰 κ E₀ γ k)
+    (hD : D ∈ inductiveClass G hG proj 𝒰 κ E₀ γ k)
     (hproj : ∀ (v : unitary A) (a : A), proj ((v : A) * a * star (v : A)) =
       v * proj a * star (v : A)) {f : unitary A → ℝ} (hf : ∀ c g, f (c * g * c⁻¹) = f g)
-    {u : (ι → ZMod n) → unitary A} (hu : ∀ x, Unitary.toUnits (u x) ∈ Gc)
+    {u : (ι → ZMod n) → unitary A} (hu : ∀ x, u x ∈ G)
     {U : LatticeLink (ι → ZMod n) ι → unitary A}
     (hU : ∀ j, 1 ≤ j → j ≤ k → IsAdmissibleAt proj 𝒰 j U) :
     D.action proj f k (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) u U) =
@@ -398,7 +419,8 @@ theorem EffectiveActionData.action_gaugeTransform [LinearOrder ι]
       ⟨(hD.1 j hj.le).1.le, (hD.1 j hj.le).2⟩
     rw [realPair_gaugeTransform hproj]
     refine finsum_congr fun Xc ↦ finsum_congr fun hX ↦ ?_
-    exact hgauge Xc hX _ hg _ (hU (j + 1) (by omega) (by omega) Xc hX) _ hu
+    exact hgauge Xc hX _ hg _ (hU (j + 1) (by omega) (by omega) Xc hX) _ fun x ↦
+      Unitary.toUnits_mem_complexification (hu x)
   simp only [EffectiveActionData.action, hA]
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_

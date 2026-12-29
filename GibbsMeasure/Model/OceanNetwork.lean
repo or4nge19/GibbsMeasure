@@ -779,9 +779,8 @@ lemma psi_const_outside_box {o : Site} {C : (latticeGraph 2).Walk o o} {ψ : Sit
   have hDfin : D.Finite := List.finite_toSet C.support
   have hxo : x ∈ outside D := mem_outside_of_notMem_box hDN hx
   have hyo : y ∈ outside D := mem_outside_of_notMem_box hDN hy
-  refine SimpleGraph.ReachableIn.invariant ψ (fun z z' hz hz' hzz' ↦
-    hstar z z' hz hz' (latticeGraph_le_starLatticeGraph 2 hzz')) ?_
-  exact reachIn_of_mem_outside hDfin hxo hyo
+  refine SimpleGraph.ReachableIn.invariant ψ ?_ (reachIn_of_mem_outside hDfin hxo hyo)
+  exact fun z z' hz hz' hzz' ↦ hstar z z' hz hz' (latticeGraph_le_starLatticeGraph 2 hzz')
 
 /-- **A lattice circuit traps the `*`-cluster of a point at which its side function differs from
 its value at infinity.**  Every site `*`-connected to `p` off the circuit lies in the box. -/

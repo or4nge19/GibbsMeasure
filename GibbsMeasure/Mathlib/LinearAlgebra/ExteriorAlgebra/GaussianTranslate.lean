@@ -121,13 +121,14 @@ theorem map_translate_gaussian_source (K : Matrix κ κ R) (hK : IsUnit K.det) (
   have ha (i : κ) : ∑ j, K i j • a j = s i := by
     simp only [a, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
-    simp_rw [← Finset.sum_smul, ← Matrix.mul_apply, mul_nonsing_inv K hK, one_apply, ite_smul,
-      one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    simp_rw [← Finset.sum_smul, ← Matrix.mul_apply, mul_nonsing_inv K hK, Matrix.one_apply,
+      ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   have hā (j : κ) : ∑ i, K i j • ā i = s' j := by
     simp only [ā, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
     simp_rw [← Finset.sum_smul, mul_comm (K _ j), ← Matrix.mul_apply, nonsing_inv_mul K hK,
-      one_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      Matrix.one_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
+      ite_true]
   have hTl (v : κ ×ₗ Fin 2 → R) :
       T (LinearMap.inl R _ N v) =
         LinearMap.inl R _ N v + LinearMap.inr R _ N (pairShift a ā v) := by

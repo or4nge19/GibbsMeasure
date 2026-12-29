@@ -55,9 +55,11 @@ chain images of `Θ` to those of `Θ'` intertwines them (`map_comp_chainHom`), a
 substitution (the lattice, gauge, charge and reality actions) carrying also the selected
 monomials intertwines the adjustments (`map_adjust_monomialSubst`).
 
-Not formalized here: the shortest face chains of a polymer and their length bound
-[RN1, eq:rg-chain-length], the transports `u_B` of a connection (hence the verification of the
-hypotheses on `img` for the chain means and of the covariance of the concrete chains).
+The shortest face chains of a polymer and their length bound [RN1, eq:rg-chain-length] are
+`chainLength_le_dist`, `chainLength_add_three_le` (ShortestChainImage) and
+`sum_natAbs_torusOffset_le_of_isChainPair` (ChainPairGeometry); the concrete chain images
+`chainImg` and their hypotheses on `img` are in ShortestChainImage (`hH` of `map_ι_chainImg_ψ`
+not yet discharged: owed, AUDIT-2).
 
 ## References
 
@@ -488,22 +490,36 @@ theorem activityNorm_adjustFamily_le {w : G → ℝ} (hw : 0 ≤ w) {κ : ℝ} {
         rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     _ ≤ 10 * activityNorm w κ d dom E := mul_le_mul_right (le_activityNorm E X hζ) 10
 
+omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
+/-- **The adjustment preserves connection locality** when the generator images of each polymer
+read the connections only through `rd`. -/
+theorem isReadLocal_adjustFamily {rd : Finset C → D → D → Prop} {𝒮 : Finset (Finset C)}
+    {img : Finset C → D → G → G → ℂ} {E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)}
+    (hE : IsReadLocal rd E) (hrd : ∀ X ∈ 𝒮, ∀ ζ ζ', rd X ζ ζ' → img X ζ = img X ζ') :
+    IsReadLocal rd (adjustFamily p 𝒮 img E) := fun X ζ ζ' h ↦ by
+  simp only [adjustFamily]
+  split_ifs with hX
+  · rw [hrd X hX ζ ζ' h, hE X ζ ζ' h]
+  · exact hE X ζ ζ' h
+
 /-- **The adjustment maps the activity space `K_k^{x,ℂ}` to itself** ([RN1, §3.2]), with
 `‖𝓔^{nat}‖ ≤ 10 ‖𝓔‖`: generator images differentiable in the connection, supported on the legs
-of the polymer, and inflating the generators by at most `e (1 + 1/30)` on the domain. -/
+of the polymer, reading the connections through `rd`, and inflating the generators by at most
+`e (1 + 1/30)` on the domain. -/
 theorem adjustFamily_mem_activitySpace {w : G → NNReal} {κ : ℝ} {d : Finset C → ℝ}
-    {U dom : Set D} {legs : Finset C → Set G} {𝒮 : Finset (Finset C)}
+    {U dom : Set D} {legs : Finset C → Set G} {rd : Finset C → D → D → Prop}
+    {𝒮 : Finset (Finset C)}
     {img : Finset C → D → G → G → ℂ} {E : Finset C → D → ExteriorAlgebra ℂ (G → ℂ)}
-    (hE : E ∈ activitySpace w κ d U dom legs)
+    (hE : E ∈ activitySpace w κ d U dom legs rd)
     (han : ∀ X ∈ 𝒮, ∀ g g', DifferentiableOn ℂ (fun ζ ↦ img X ζ g g') U)
     (hloc : ∀ X ∈ 𝒮, ∀ ζ, ∀ g ∈ legs X, ∀ g', img X ζ g g' ≠ 0 → g' ∈ legs X)
     (hnorm : ∀ X ∈ 𝒮, ∀ ζ ∈ dom, ∀ g, weightedCoeffNorm (Pi.basisFun ℂ G) (fun g ↦ (w g : ℝ))
       (ι ℂ (img X ζ g)) ≤ Real.exp 1 * (1 + 1 / 30) * w g)
-    (hp : ∀ s, p s → s.card ≤ 2) :
-    adjustFamily p 𝒮 img E ∈ activitySpace w κ d U dom legs :=
+    (hp : ∀ s, p s → s.card ≤ 2) (hrd : ∀ X ∈ 𝒮, ∀ ζ ζ', rd X ζ ζ' → img X ζ = img X ζ') :
+    adjustFamily p 𝒮 img E ∈ activitySpace w κ d U dom legs rd :=
   ⟨⟨isAnalyticOn_adjustFamily p hE.1.1 han, isLocal_adjustFamily p hE.1.2 hloc⟩,
     (activityNorm_adjustFamily_le p (fun g ↦ NNReal.coe_nonneg (w g)) hnorm hp E).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hE.2)⟩
+      (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hE.2.1), isReadLocal_adjustFamily p hE.2.2 hrd⟩
 
 omit [NormedAddCommGroup D] [NormedSpace ℂ D] in
 /-- **The restriction to a sub-connection commutes with the adjustment** ([RN1, §3.2]): if the

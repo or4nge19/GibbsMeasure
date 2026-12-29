@@ -40,6 +40,8 @@ element `⟨t, σ⟩ = inl t * inr σ` first permutes the coordinates and then c
 * `sign`, `det_toMatrix`: the determinant `(∏ i, t i) * sign σ` as a character.
 * `card`: `Nat.card (SignedPerm ι) = 2 ^ n * n !`, `n = Nat.card ι`; `Fintype` and `DecidableEq`
   shortcut instances (the unfolded instance terms are too large for products of index types).
+* `AffineSignedPerm.card_filter_signedPerm_right_left_eq_eight`: the signed permutations of
+  `Fin 3` fixing the coordinate `0` with sign `+1` number `8`.
 * `reflection`, `reflection_smul`: for integral `n` with `n ⬝ᵥ n ∣ 2` (the roots `± e i`,
   `± e i ± e j`) the orthogonal reflection `x ↦ x - (2 / (n ⬝ᵥ n)) (n ⬝ᵥ x) n` is a signed
   permutation, of sign `-1` (`sign_reflection`); `reflection_single` and
@@ -258,9 +260,9 @@ theorem mul_self_eq_one_and_eq_zero_of_dotProduct_self_eq_one {v : ι → ℤ} (
 theorem exists_toMatrix_eq_of_transpose_mul_self_eq_one {A : Matrix ι ι ℤ} (hA : Aᵀ * A = 1) :
     ∃ r : SignedPerm ι, toMatrix ℤ r = A := by
   have hcol : ∀ j, (fun i ↦ A i j) ⬝ᵥ (fun i ↦ A i j) = 1 := fun j ↦ by
-    simpa [mul_apply, dotProduct] using congrFun (congrFun hA j) j
+    simpa [Matrix.mul_apply, dotProduct] using congrFun (congrFun hA j) j
   have hoff : ∀ j j', j ≠ j' → ∑ i, A i j * A i j' = 0 := fun j j' h ↦ by
-    simpa [mul_apply, one_apply_ne h] using congrFun (congrFun hA j) j'
+    simpa [Matrix.mul_apply, one_apply_ne h] using congrFun (congrFun hA j) j'
   have hex : ∀ j, ∃ i, A i j ≠ 0 := fun j ↦ by
     by_contra! h
     simpa [dotProduct, h] using hcol j
@@ -315,6 +317,12 @@ end Matrix
 theorem card [Finite ι] : Nat.card (SignedPerm ι) = 2 ^ Nat.card ι * (Nat.card ι).factorial := by
   rw [SemidirectProduct.card, Nat.card_fun, Nat.card_perm, Nat.card_eq_fintype_card (α := ℤˣ),
     Fintype.card_units_int]
+
+/-- **κ = 8**: the signed permutations `r` of `Fin 3` with `r.right 0 = 0` and `r.left 0 = 1`
+(those fixing the coordinate `0` with sign `+1`) number `2! · 2² = 8` of the `48`. -/
+theorem _root_.AffineSignedPerm.card_filter_signedPerm_right_left_eq_eight :
+    #{r : SignedPerm (Fin 3) | r.right 0 = 0 ∧ r.left 0 = 1} = 8 := by
+  decide
 
 section Sign
 
@@ -386,7 +394,7 @@ theorem reflection_smul {R : Type*} [CommRing R] (hn : n ⬝ᵥ n ∣ 2) (x : ι
     ext i j
     rw [← toMatrix_map_intCast, toMatrix_reflection, map_apply, Matrix.sub_apply,
       Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply, vecMulVec_apply, vecMulVec_apply,
-      one_apply, one_apply, smul_eq_mul, smul_eq_mul]
+      Matrix.one_apply, Matrix.one_apply, smul_eq_mul, smul_eq_mul]
     split_ifs <;> push_cast <;> ring
   rw [← toMatrix_mulVec, hM, sub_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec,
     op_smul_eq_smul, smul_smul]

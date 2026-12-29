@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Order.Interval.Finset.Basic
 public import GibbsMeasure.Mathlib.Order.Interval.Set

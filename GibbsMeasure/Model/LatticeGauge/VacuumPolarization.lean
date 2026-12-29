@@ -254,7 +254,8 @@ theorem polarization_fieldConj (hψ : IsBackgroundFieldChart A L N o τ ψ)
   have hZ : Tendsto (fun b ↦ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) (𝓝 0) (𝓝 0) := by
     have := (continuous_subtype_val.tendsto _).comp hψ.tendsto_fst
     simpa [Function.comp_def] using this
-  filter_upwards [hψ.eventually_axialConj hτ g, hZ.eventually hEg] with b h₁ h₂
+  filter_upwards [hψ.eventually_axialConj hτ g analyticAt_coarseLogC_zero
+    (eventually_coarseLogC_fieldConj g), hZ.eventually hEg] with b h₁ h₂
   rw [h₁, coe_axialConj]
   exact h₂
 

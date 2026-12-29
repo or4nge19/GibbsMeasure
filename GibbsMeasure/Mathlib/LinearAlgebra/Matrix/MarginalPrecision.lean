@@ -116,7 +116,7 @@ theorem exists_kernelBasis (hQ : IsUnit (Q * Qᵀ).det) :
     rw [LinearMap.mem_ker] at h
     have := congrFun h a
     simp only [f, mulVecLin_apply, mulVec, dotProduct, Pi.zero_apply] at this
-    simpa only [Matrix.mul_apply, of_apply, zero_apply] using this
+    simpa only [Matrix.mul_apply, of_apply, Matrix.zero_apply] using this
   · refine isUnit_iff_ne_zero.2 fun h0 ↦ ?_
     obtain ⟨v, hv, hFv⟩ := exists_mulVec_eq_zero_iff.2 h0
     have h1 : (Matrix.of fun i j ↦ (b j : n → ℝ) i) *ᵥ v = 0 := by

@@ -34,6 +34,9 @@ A gauge slice `σ : ℝ^n → ℝ^g` with `σ D` invertible fixes the gauge with
   `Matrix.sum_logConstrainedGaussian_eq_of_abs_det_eq_one`) this is RS10 (3.4) with `K_k = 1`:
   the quotient of the two sides is identically `1`, so every jet of its logarithm in the
   background vanishes.
+* `Matrix.posDef_add_transpose_mul_self_add_iff`: **the slice only fixes the gauge**:
+  `A + σᵀ σ + Qᵀ Q` is positive definite iff `A + Qᵀ Q` is positive off the range of `D`;
+  for the composed slice of a tower, `Matrix.posDef_towerSlice_iff`.
 -/
 
 @[expose] public section
@@ -119,6 +122,63 @@ theorem logConstrainedGaussian_add_log_abs_det_eq {Q : Matrix m n ℝ} (hQ : IsU
   simp only [logConstrainedGaussian, Real.log_abs]
   linear_combination (-1 / 2 : ℝ) * hlog
 
+omit [DecidableEq n] [DecidableEq m] in
+/-- **A sliced form is positive definite iff it is positive off the gauge directions**: for a
+symmetric `A` and a constraint `Q` annihilating the gauge directions `D`, and a slice `σ` with
+`σ D` invertible, `(A + σᵀ σ + Qᵀ Q).PosDef ↔ ∀ x ∉ range D, 0 < x ⬝ (A + Qᵀ Q) x`. -/
+theorem posDef_add_transpose_mul_self_add_iff {A : Matrix n n ℝ} (hA : Aᵀ = A)
+    {Q : Matrix m n ℝ} {σ : Matrix g n ℝ} {D : Matrix n g ℝ} (hAD : A * D = 0)
+    (hQD : Q * D = 0) (hσD : IsUnit (σ * D).det) :
+    (A + σᵀ * σ + Qᵀ * Q).PosDef ↔
+      ∀ x : n → ℝ, (∀ ω, D *ᵥ ω ≠ x) → 0 < x ⬝ᵥ ((A + Qᵀ * Q) *ᵥ x) := by
+  have hFt : (A + Qᵀ * Q)ᵀ = A + Qᵀ * Q := by
+    rw [transpose_add, hA, transpose_mul, transpose_transpose]
+  have hFD : (A + Qᵀ * Q) * D = 0 := by
+    rw [Matrix.add_mul, hAD, Matrix.mul_assoc, hQD, Matrix.mul_zero, add_zero]
+  have hinv : ∀ x ω, (x + D *ᵥ ω) ⬝ᵥ ((A + Qᵀ * Q) *ᵥ (x + D *ᵥ ω)) =
+      x ⬝ᵥ ((A + Qᵀ * Q) *ᵥ x) := by
+    intro x ω
+    have h0 : (A + Qᵀ * Q) *ᵥ (D *ᵥ ω) = 0 := by rw [mulVec_mulVec, hFD, zero_mulVec]
+    have h1 : (D *ᵥ ω) ⬝ᵥ ((A + Qᵀ * Q) *ᵥ x) = 0 := by
+      rw [dotProduct_mulVec, ← mulVec_transpose, hFt, h0, zero_dotProduct]
+    rw [mulVec_add, h0, add_zero, add_dotProduct, h1, add_zero]
+  have hσ : ∀ x, x ⬝ᵥ ((σᵀ * σ) *ᵥ x) = (σ *ᵥ x) ⬝ᵥ (σ *ᵥ x) := fun x ↦ by
+    rw [← mulVec_mulVec, dotProduct_mulVec x σᵀ (σ *ᵥ x), vecMul_transpose]
+  have hM : ∀ x, x ⬝ᵥ ((A + σᵀ * σ + Qᵀ * Q) *ᵥ x) =
+      x ⬝ᵥ ((A + Qᵀ * Q) *ᵥ x) + (σ *ᵥ x) ⬝ᵥ (σ *ᵥ x) := fun x ↦ by
+    rw [add_right_comm, add_mulVec (A + Qᵀ * Q) (σᵀ * σ) x, dotProduct_add, hσ]
+  have hnn : ∀ v : g → ℝ, 0 ≤ v ⬝ᵥ v := fun v ↦ Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+  have hinj : Function.Injective (σ * D).mulVec :=
+    mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 hσD)
+  constructor
+  · intro hP x hx
+    have hy : σ *ᵥ (x - D *ᵥ ((σ * D)⁻¹ *ᵥ (σ *ᵥ x))) = 0 := by
+      rw [mulVec_sub, mulVec_mulVec ((σ * D)⁻¹ *ᵥ (σ *ᵥ x)) σ D,
+        mulVec_mulVec (σ *ᵥ x) (σ * D) (σ * D)⁻¹, mul_nonsing_inv _ hσD, one_mulVec, sub_self]
+    have hy0 : x - D *ᵥ ((σ * D)⁻¹ *ᵥ (σ *ᵥ x)) ≠ 0 := fun h ↦
+      hx ((σ * D)⁻¹ *ᵥ (σ *ᵥ x)) (sub_eq_zero.1 h).symm
+    have h := hP.dotProduct_mulVec_pos hy0
+    rw [star_trivial, hM, hy, dotProduct_zero, add_zero,
+      ← hinv _ ((σ * D)⁻¹ *ᵥ (σ *ᵥ x)), sub_add_cancel] at h
+    exact h
+  · intro hpos
+    refine PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
+    · simp only [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_add,
+        transpose_mul, transpose_transpose, hA]
+    · rw [star_trivial, hM]
+      by_cases hr : ∃ ω, D *ᵥ ω = x
+      · obtain ⟨ω, rfl⟩ := hr
+        have h0 := hinv 0 ω
+        rw [zero_add, mulVec_zero, dotProduct_zero] at h0
+        have hω : ω ≠ 0 := fun h ↦ hx (by rw [h, mulVec_zero])
+        have hs : σ *ᵥ (D *ᵥ ω) ≠ 0 := by
+          rw [mulVec_mulVec]
+          intro h
+          exact hω (hinj (by rw [h, mulVec_zero]))
+        rw [h0, zero_add]
+        exact lt_of_le_of_ne (hnn _) fun h ↦ hs (dotProduct_self_eq_zero.1 h.symm)
+      · exact add_pos_of_pos_of_nonneg (hpos x fun ω h ↦ hr ⟨ω, h⟩) (hnn _)
+
 /-- The Gram form of a matrix with rows in blocks is the sum of the Gram forms of the blocks. -/
 theorem transpose_of_sigma_mul_self {X : Type*} {ι : Type*} [Fintype ι]
     {R : ι → Type*} [∀ i, Fintype (R i)] (B : ∀ i, Matrix (R i) X ℝ) :
@@ -168,8 +228,8 @@ the rows of the composed slice (`σ_tot D` square and invertible), steps nondege
 kernels of the constraints, and any other slice `σ_L` with `σ_L D` invertible:
 `∑_{j < k} log Z^{(j)} + log |det (σ_tot D)| = log Z(A + σ_Lᵀ σ_L, Q_k) + log |det (σ_L D)|`. -/
 theorem sum_logConstrainedGaussian_add_log_abs_det_eq (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ)
-    (hq : ∀ j, IsUnit (q j * (q j)ᵀ).det) {A : Matrix (Y 0) (Y 0) ℝ} (hA : Aᵀ = A)
-    (σ₀ : Matrix (G 0) (Y 0) ℝ) (σ : ∀ j, Matrix (G (j + 1)) (Y (j + 1)) ℝ) (k : ℕ)
+    {A : Matrix (Y 0) (Y 0) ℝ} (hA : Aᵀ = A) (σ₀ : Matrix (G 0) (Y 0) ℝ)
+    (σ : ∀ j, Matrix (G (j + 1)) (Y (j + 1)) ℝ) (k : ℕ) (hq : ∀ j < k, IsUnit (q j * (q j)ᵀ).det)
     {D : Matrix (Y 0) (G 0 ⊕ (Σ j : Fin k, G (j + 1))) ℝ} (hAD : A * D = 0)
     (hQD : towerConstraint q k * D = 0) (hσD : IsUnit (towerSlice q σ₀ σ k * D).det)
     (hC : ∀ j < k, IsUnit (compression (kernelProj (q j))
@@ -179,13 +239,13 @@ theorem sum_logConstrainedGaussian_add_log_abs_det_eq (q : ∀ j, Matrix (Y (j +
         (towerPrecision q (fun j ↦ (σ j)ᵀ * σ j) (A + σ₀ᵀ * σ₀) j) (q j) +
           Real.log |(towerSlice q σ₀ σ k * D).det| =
       logConstrainedGaussian (A + σLᵀ * σL) (towerConstraint q k) + Real.log |(σL * D).det| := by
-  obtain ⟨hsum, hone⟩ := sum_logConstrainedGaussian_towerPrecision q hq _ _ k hC
+  obtain ⟨hsum, hone⟩ := sum_logConstrainedGaussian_towerPrecision q _ _ k hq hC
   have hform : A + σ₀ᵀ * σ₀ + towerPullback q (fun j ↦ (σ j)ᵀ * σ j) k =
       A + (towerSlice q σ₀ σ k)ᵀ * towerSlice q σ₀ σ k := by
     rw [transpose_towerSlice_mul_self, add_assoc]
   rw [hform] at hsum hone
   rw [hsum]
-  exact (logConstrainedGaussian_add_log_abs_det_eq (isUnit_det_towerConstraint q hq k) hA hAD
+  exact (logConstrainedGaussian_add_log_abs_det_eq (isUnit_det_towerConstraint q k hq) hA hAD
     hQD hσD hσL hone).1
 
 /-- **RS10 (3.4) for a contour gauge**: if the composed slice has Faddeev–Popov determinant of
@@ -193,8 +253,8 @@ absolute value one, the product of the normalisers of the tower is the one-shot 
 any other gauge `σ_L` times its Faddeev–Popov determinant:
 `∑_{j < k} log Z^{(j)} = log Z(A + σ_Lᵀ σ_L, Q_k) + log |det (σ_L D)|`. -/
 theorem sum_logConstrainedGaussian_eq_of_abs_det_eq_one (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ)
-    (hq : ∀ j, IsUnit (q j * (q j)ᵀ).det) {A : Matrix (Y 0) (Y 0) ℝ} (hA : Aᵀ = A)
-    (σ₀ : Matrix (G 0) (Y 0) ℝ) (σ : ∀ j, Matrix (G (j + 1)) (Y (j + 1)) ℝ) (k : ℕ)
+    {A : Matrix (Y 0) (Y 0) ℝ} (hA : Aᵀ = A) (σ₀ : Matrix (G 0) (Y 0) ℝ)
+    (σ : ∀ j, Matrix (G (j + 1)) (Y (j + 1)) ℝ) (k : ℕ) (hq : ∀ j < k, IsUnit (q j * (q j)ᵀ).det)
     {D : Matrix (Y 0) (G 0 ⊕ (Σ j : Fin k, G (j + 1))) ℝ} (hAD : A * D = 0)
     (hQD : towerConstraint q k * D = 0) (hσD : |(towerSlice q σ₀ σ k * D).det| = 1)
     (hC : ∀ j < k, IsUnit (compression (kernelProj (q j))
@@ -205,8 +265,23 @@ theorem sum_logConstrainedGaussian_eq_of_abs_det_eq_one (q : ∀ j, Matrix (Y (j
       logConstrainedGaussian (A + σLᵀ * σL) (towerConstraint q k) + Real.log |(σL * D).det| := by
   have hσD' : IsUnit (towerSlice q σ₀ σ k * D).det :=
     isUnit_iff_ne_zero.2 fun h0 ↦ by rw [h0, abs_zero] at hσD; exact zero_ne_one hσD
-  have h := sum_logConstrainedGaussian_add_log_abs_det_eq q hq hA σ₀ σ k hAD hQD hσD' hC σL hσL
+  have h := sum_logConstrainedGaussian_add_log_abs_det_eq q hA σ₀ σ k hq hAD hQD hσD' hC σL hσL
   rwa [hσD, Real.log_one, add_zero] at h
+
+/-- **The regulated form of a tower is positive definite iff it is positive off the gauge
+directions** (`hPD` of `Matrix.towerLogNormaliser_eq_regulated_of_posDef` without the slice): for a
+composed slice with `|det (σ_tot D)| = 1`,
+`(A + σ_totᵀ σ_tot + Q_kᵀ Q_k).PosDef ↔ ∀ x ∉ range D, 0 < x ⬝ (A + Q_kᵀ Q_k) x`. -/
+theorem posDef_towerSlice_iff (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ) {A : Matrix (Y 0) (Y 0) ℝ}
+    (hA : Aᵀ = A) (σ₀ : Matrix (G 0) (Y 0) ℝ) (σ : ∀ j, Matrix (G (j + 1)) (Y (j + 1)) ℝ)
+    (k : ℕ) {D : Matrix (Y 0) (G 0 ⊕ (Σ j : Fin k, G (j + 1))) ℝ} (hAD : A * D = 0)
+    (hQD : towerConstraint q k * D = 0) (hσD : |(towerSlice q σ₀ σ k * D).det| = 1) :
+    (A + (towerSlice q σ₀ σ k)ᵀ * towerSlice q σ₀ σ k +
+        (towerConstraint q k)ᵀ * towerConstraint q k).PosDef ↔
+      ∀ x : Y 0 → ℝ, (∀ ω, D *ᵥ ω ≠ x) →
+        0 < x ⬝ᵥ ((A + (towerConstraint q k)ᵀ * towerConstraint q k) *ᵥ x) :=
+  posDef_add_transpose_mul_self_add_iff hA hAD hQD
+    (isUnit_iff_ne_zero.2 fun h0 ↦ by rw [h0, abs_zero] at hσD; exact zero_ne_one hσD)
 
 end Tower
 

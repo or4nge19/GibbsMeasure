@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
 # The traceless part of a complex matrix
@@ -16,7 +17,8 @@ along the scalars, as a continuous linear map for the `L²` operator norm
 (`Matrix.Norms.L2Operator`). It is traceless (`trace_tracelessPartCLM`), fixes
 the traceless matrices (`tracelessPartCLM_of_trace_eq_zero`), and vanishes exactly on the matrices
 trace-orthogonal to `𝔰𝔩(n, ℂ)` (`tracelessPartCLM_eq_zero_iff`), and commutes with unitary
-conjugation (`tracelessPartCLM_unitary_conj`).
+conjugation (`tracelessPartCLM_unitary_conj`). Its norm is at most `2`
+(`norm_tracelessPartCLM_le`: `|tr a| / n ≤ ‖a‖`).
 -/
 
 @[expose] public section
@@ -93,5 +95,26 @@ theorem tracelessPartCLM_unitary_conj (v : unitary (Matrix n n ℂ)) (a : Matrix
     rw [trace_mul_comm, ← mul_assoc, Unitary.coe_star_mul_self, one_mul]
   rw [tracelessPartCLM_apply, tracelessPartCLM_apply, htr, mul_sub, sub_mul, mul_smul_comm,
     mul_one, smul_mul_assoc, Unitary.mul_star_self_of_mem v.2]
+
+variable (n) in
+/-- **The traceless part has norm at most `2`**: `|tr a| / n ≤ ‖a‖`, the diagonal entries being
+bounded by the norm. -/
+theorem norm_tracelessPartCLM_le : ‖tracelessPartCLM n‖ ≤ 2 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_two fun a ↦ ?_
+  rw [tracelessPartCLM_apply]
+  refine (norm_sub_le _ _).trans ?_
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [Subsingleton.elim a 0]
+  have hc : (0 : ℝ) < Fintype.card n := by exact_mod_cast Fintype.card_pos
+  have htr : ‖a.trace‖ ≤ Fintype.card n * ‖a‖ := by
+    refine (norm_sum_le _ _).trans ?_
+    simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ norm_apply_le_l2_opNorm a i i
+  have h1 : ‖(a.trace / Fintype.card n) • (1 : Matrix n n ℂ)‖ ≤ ‖a‖ := by
+    refine (norm_smul_le _ _).trans ?_
+    rw [norm_div, Complex.norm_natCast]
+    calc ‖a.trace‖ / Fintype.card n * ‖(1 : Matrix n n ℂ)‖ ≤ ‖a.trace‖ / Fintype.card n * 1 :=
+          mul_le_mul_of_nonneg_left l2_opNorm_one_le (by positivity)
+      _ ≤ ‖a‖ := by rw [mul_one, div_le_iff₀ hc]; linarith
+  linarith
 
 end Matrix

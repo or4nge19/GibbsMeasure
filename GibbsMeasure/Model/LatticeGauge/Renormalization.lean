@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.Topology.Semicontinuity.Hemicontinuity
 
 /-!
 # The block renormalization transformation of a lattice gauge field

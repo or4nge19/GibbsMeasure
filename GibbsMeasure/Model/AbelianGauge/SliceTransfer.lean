@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.FibreDensity
 public import GibbsMeasure.Model.ChamberLawGaussianDomination
 public import GibbsMeasure.Mathlib.MeasureTheory.Function.L2Kernel
+public import GibbsMeasure.Mathlib.MeasureTheory.Function.LpSpace.ProdCount
 public import GibbsMeasure.Mathlib.Probability.Distributions.Gaussian.Convolution
 
 /-!
@@ -96,12 +97,6 @@ theorem lintegral_enorm_sub_sq_le (hr : 0 < r) {κ : Configuration e r k → ℂ
 variable {I J : Type*} [MeasurableSpace I] [MeasurableSingletonClass I]
   [MeasurableSpace J] [MeasurableSingletonClass J]
 
-/-- `∫ φ d(vol ⊗ count) = ∑ᵢ ∫ φ(·, i)` on `G × I`. -/
-theorem lintegral_prod_count [Fintype I] {φ : Configuration e r k × I → ℝ≥0∞} (hφ : Measurable φ) :
-    ∫⁻ p, φ p ∂((volume : Measure (Configuration e r k)).prod Measure.count) =
-      ∑ i, ∫⁻ c, φ (c, i) := by
-  rw [lintegral_prod_symm _ hφ.aemeasurable, lintegral_count, tsum_fintype]
-
 /-- **The kernel `κ_i(c - c') w(c')_{ij}` is square integrable** on `(G × I) × (G × J)`, for
 uniformly bounded integrable `κ_i` and square-integrable `w_{ij}`: the operator
 `(XΦ)(c, i) = ∑_j ∫ κ_i(c - c') w(c')_{ij} Φ(c', j) dc'` is Hilbert–Schmidt. -/
@@ -133,7 +128,7 @@ theorem memLp_translationKernel_mul [Finite I] [Finite J] (hr : 0 < r)
   · have hm : Measurable fun y : Configuration e r k × I ↦
         ‖κ (y, q).1.2 ((y, q).1.1 - (y, q).2.1) * w (y, q).2.1 (y, q).1.2 (y, q).2.2‖ₑ ^ 2 :=
       (hmeas.comp (measurable_id.prodMk measurable_const)).enorm.pow_const 2
-    rw [lintegral_prod_count hm]
+    rw [MeasureTheory.lintegral_prod_count hm.aemeasurable]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     simp only [enorm_mul, mul_pow]
     have hm' : Measurable fun c ↦ ‖κ i (c - q.1)‖ₑ ^ 2 :=
@@ -143,7 +138,7 @@ theorem memLp_translationKernel_mul [Finite I] [Finite J] (hr : 0 < r)
   · have hm : Measurable fun x : Configuration e r k × J ↦ ∑ i, K * L * ‖w x.1 i x.2‖ₑ ^ 2 :=
       Finset.measurable_sum _ fun i _ ↦ ((hw2'.comp (measurable_fst.prodMk
         (measurable_const.prodMk measurable_snd))).enorm.pow_const 2).const_mul _
-    rw [lintegral_prod_count hm]
+    rw [MeasureTheory.lintegral_prod_count hm.aemeasurable]
     refine ENNReal.sum_ne_top.2 fun j _ ↦ ?_
     rw [lintegral_finsetSum _ fun i _ ↦ ((hw i j).enorm.pow_const 2).const_mul _]
     refine ENNReal.sum_ne_top.2 fun i _ ↦ ?_
@@ -179,7 +174,8 @@ theorem measurable_sub_realShift_coboundary [Finite X] (hr : r ≠ 0) :
       p.1 - realShift e r (k + 1) (coboundary e k p.2) :=
   have := Fintype.ofFinite X
   (measurable_sub_configuration hr).comp (measurable_fst.prodMk (measurable_realShift.comp
-    ((coboundary (R := ℝ) e k).continuous_of_finiteDimensional.measurable.comp measurable_snd)))
+    ((coboundaryₗ ℝ (R := ℝ) e k).continuous_of_finiteDimensional.measurable.comp
+      measurable_snd)))
 
 variable (e r k) in
 /-- **The gauge average** of a function on the configurations in degree `k + 1` with the
@@ -199,6 +195,12 @@ theorem volume_box (hr : 0 < r) :
       ENNReal.ofReal (r ^ Fintype.card (CubicalCell X ι k)) := by
   rw [Real.volume_pi_Ico, Finset.prod_const, Finset.card_univ, sub_zero,
     ENNReal.ofReal_pow hr.le]
+
+omit [AddCommGroup X] [LinearOrder ι] in
+theorem volume_real_box (hr : 0 < r) :
+    (volume : Measure (CubicalCell X ι k → ℝ)).real (univ.pi fun _ ↦ Ico (0 : ℝ) r) =
+      r ^ Fintype.card (CubicalCell X ι k) := by
+  rw [measureReal_def, volume_box hr, ENNReal.toReal_ofReal (pow_nonneg hr.le _)]
 
 omit [AddCommGroup X] [LinearOrder ι] in
 /-- `r^{-#k-cells} vol([0, r)^{k-cells}) = 1`. -/
@@ -370,6 +372,38 @@ theorem lintegral_fibreDensity_heat_mul (hr : 0 < r) {s t : ℝ≥0} (hs : s ≠
 
 /-! ### [LP] `eq:slab-shifted-hs`: the slice operators are Hilbert–Schmidt -/
 
+/-- A bounded integrable electric kernel between finite slice fibres, followed by a
+magnetic weight with bounded measurable amplitudes, has a square-integrable kernel on the
+full product of slice spaces. The electric integral bound can be any finite constant. -/
+theorem memLp_translationKernel_mul_magnetic [Finite I] [Finite J] (hr : 0 < r)
+    {κ : I → Configuration e r (k + 1) → ℂ} (hκ : ∀ i, Measurable (κ i)) {K L : ℝ≥0∞}
+    (hKL : K * L ≠ ∞) (hκK : ∀ i c, ‖κ i c‖ₑ ≤ K) (hκ1 : ∀ i, ∫⁻ c, ‖κ i c‖ₑ ≤ L)
+    (b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    {N : Configuration e r (k + 1) → I → J → ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) (hNC : ∀ c i j, ‖N c i j‖ₑ ≤ C) :
+    MemLp (fun p : (Configuration e r (k + 1) × I) × (Configuration e r (k + 1) × J) ↦
+        κ p.1.2 (p.1.1 - p.2.1) *
+        ((Real.exp (-(∑ σ, (fieldStrength e r (k + 1) p.2.1 σ + b σ) ^ 2) / 4) : ℂ) *
+          N p.2.1 p.1.2 p.2.2)) 2
+      (((volume : Measure (Configuration e r (k + 1))).prod Measure.count).prod
+        ((volume : Measure (Configuration e r (k + 1))).prod Measure.count)) := by
+  refine memLp_translationKernel_mul (I := I) (J := J) hr (K := K) (L := L)
+    (w := fun c i j ↦ ((Real.exp (-(∑ σ, (fieldStrength e r (k + 1) c σ + b σ) ^ 2) / 4) : ℂ) *
+      N c i j)) hκ hκK hκ1 hKL (fun i j ↦ ?_) (fun i j ↦ ?_)
+  · exact (Complex.measurable_ofReal.comp (measurable_exp.comp ((Finset.measurable_sum _
+      fun σ _ ↦ (((measurable_pi_apply σ).comp measurable_fieldStrength).add_const _).pow_const
+        2).neg.div_const 4))).mul (hN i j)
+  · refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top (n := 2) hC)
+      (lintegral_exp_neg_sum_sq_fieldStrength_add_lt_top (e := e) (k := k + 1) hr b).ne) ?_
+    rw [← lintegral_const_mul' _ _ (ENNReal.pow_ne_top hC)]
+    refine lintegral_mono fun c ↦ ?_
+    rw [enorm_mul, mul_pow, mul_comm, enorm_complex_ofReal, abs_of_nonneg (exp_pos _).le,
+      ← ENNReal.ofReal_pow (exp_pos _).le, ← exp_nat_mul]
+    refine mul_le_mul' (pow_le_pow_left' (hNC c i j) 2) (ENNReal.ofReal_le_ofReal ?_)
+    rw [exp_le_exp]
+    push_cast
+    linarith
+
 /-- **[LP] `eq:slab-shifted-hs`**: the kernel of `X_b = K^{1/2} M_b` is square integrable, for
 every real magnetic perturbation `b` and all magnetic flux sectors. The kernel is
 `κ_i(c - c') e^{-‖F(c') + b‖²/4} N(c')_{ij}` with a bounded translation kernel `κ_i` of integral
@@ -388,21 +422,7 @@ theorem memLp_halfKernel_mul_magnetic [Finite I] [Finite J] (hr : 0 < r)
           N p.2.1 p.1.2 p.2.2)) 2
       (((volume : Measure (Configuration e r (k + 1))).prod Measure.count).prod
         ((volume : Measure (Configuration e r (k + 1))).prod Measure.count)) := by
-  refine memLp_translationKernel_mul (I := I) (J := J) hr (K := K) (L := 1)
-    (w := fun c i j ↦ ((Real.exp (-(∑ σ, (fieldStrength e r (k + 1) c σ + b σ) ^ 2) / 4) : ℂ) *
-      N c i j)) hκ hκK hκ1 (by rw [mul_one]; exact hK) (fun i j ↦ ?_) (fun i j ↦ ?_)
-  · exact (Complex.measurable_ofReal.comp (measurable_exp.comp ((Finset.measurable_sum _
-      fun σ _ ↦ (((measurable_pi_apply σ).comp measurable_fieldStrength).add_const _).pow_const
-        2).neg.div_const 4))).mul (hN i j)
-  · refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top (n := 2) hC)
-      (lintegral_exp_neg_sum_sq_fieldStrength_add_lt_top (e := e) (k := k + 1) hr b).ne) ?_
-    rw [← lintegral_const_mul' _ _ (ENNReal.pow_ne_top hC)]
-    refine lintegral_mono fun c ↦ ?_
-    rw [enorm_mul, mul_pow, mul_comm, enorm_complex_ofReal, abs_of_nonneg (exp_pos _).le,
-      ← ENNReal.ofReal_pow (exp_pos _).le, ← exp_nat_mul]
-    refine mul_le_mul' (pow_le_pow_left' (hNC c i j) 2) (ENNReal.ofReal_le_ofReal ?_)
-    rw [exp_le_exp]
-    push_cast
-    linarith
+  exact memLp_translationKernel_mul_magnetic hr hκ (by simpa using hK) hκK hκ1
+    b hN hC hNC
 
 end AbelianGauge

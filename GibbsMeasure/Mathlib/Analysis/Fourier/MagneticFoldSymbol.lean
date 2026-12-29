@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticFold
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticAveragingRegulator
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # Folding symbols onto a coarse lattice
@@ -1185,7 +1186,7 @@ omit [NeZero L] in
 theorem contDiff_foldSymPhys {s : (ι → ℝ) → Matrix n n ℂ} (hs : ContDiff ℝ ∞ s) :
     ContDiff ℝ ∞ (foldSymPhys L s) := by
   have hm (p : ι → Fin L) : ContDiff ℝ ∞ fun K : ι → ℝ ↦ foldMomentum L K p :=
-    contDiff_pi.2 fun b ↦ ((contDiff_apply ℝ ℝ b).add contDiff_const).div_const _
+    contDiff_pi.2 fun b ↦ ((contDiff_apply ℝ (fun _ ↦ ℝ) b).add contDiff_const).div_const _
   have h : ContDiff ℝ ∞ fun K : ι → ℝ ↦ fun p ↦ s (foldMomentum L K p) :=
     contDiff_pi.2 fun p ↦ hs.comp (hm p)
   have h' := (LinearMap.toContinuousLinearMap (foldLin (ι := ι) L (n := n))).contDiff.comp h

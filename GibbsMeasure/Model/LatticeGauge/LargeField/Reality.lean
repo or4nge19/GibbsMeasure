@@ -114,7 +114,7 @@ theorem isSelfAdjoint_current {proj : A →L[ℂ] A}
     (hproj : ∀ a, IsSelfAdjoint a → IsSelfAdjoint (proj a)) (ξ : ℝ)
     (U : LatticeLink (ι → ZMod n) ι → unitary A) (l : LatticeLink (ι → ZMod n) ι) :
     IsSelfAdjoint (current (Pi.single · 1) proj ξ U l) := by
-  unfold current
+  simp only [current_unitary]
   refine IsSelfAdjoint.smul (IsSelfAdjoint.all _) ?_
   refine isSelfAdjoint_sum _ fun ν _ ↦ isSelfAdjoint_sum _ fun b _ ↦ ?_
   exact hproj _ (ℑ _).2

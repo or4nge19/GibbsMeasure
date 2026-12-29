@@ -91,9 +91,9 @@ theorem coboundary_real_apply_of_supported
   conv_lhs => rw [hsum]
   rw [map_sum, Finset.sum_apply,
     Finset.sum_eq_single b (fun b' hb' hne ↦ by
-      rw [map_smul, Pi.smul_apply, hsingle b' hb', smul_eq_mul]
+      rw [coboundary_smul, Pi.smul_apply, hsingle b' hb', smul_eq_mul]
       simp [Ne.symm hne]) (fun h ↦ absurd hb h)]
-  rw [map_smul, Pi.smul_apply, hsingle b hb, smul_eq_mul]
+  rw [coboundary_smul, Pi.smul_apply, hsingle b hb, smul_eq_mul]
   simp
   ring
 
@@ -199,7 +199,7 @@ theorem complexStrength_sub_mul_I (A u : CubicalCell X (Fin (n + 1)) 1 → ℝ)
   simp only [Complex.ofRealHom_eq_coe] at h
   funext σ
   have h2 := congrFun (complexStrength_ofReal p r A z) σ
-  rw [← h2, complexStrength, complexStrength, hsplit, map_sub, map_smul, h]
+  rw [← h2, complexStrength, complexStrength, hsplit, map_sub, coboundary_smul, h]
   simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
@@ -209,7 +209,7 @@ theorem differentiable_complexStrength [Finite X]
     Differentiable ℂ fun ζ ↦ complexStrength p r ζ z := by
   have := Fintype.ofFinite X
   have h := (LinearMap.toContinuousLinearMap
-    (coboundary (R := ℂ) (fun μ ↦ p (Pi.single μ 1)) 1)).differentiable
+    (coboundaryₗ ℂ (R := ℂ) (fun μ ↦ p (Pi.single μ 1)) 1)).differentiable
   simp only [LinearMap.coe_toContinuousLinearMap'] at h
   exact h.add_const _
 
@@ -289,7 +289,7 @@ theorem complexStrength_eq (ζ : CubicalCell X (Fin (n + 1)) 1 → ℂ)
   simp only [Complex.ofRealHom_eq_coe] at h1 h2
   rw [complexStrength, Pi.add_apply]
   conv_lhs => rw [hsplit]
-  rw [map_add, map_smul, Pi.add_apply, Pi.smul_apply, h1, h2]
+  rw [map_add, coboundary_smul, Pi.add_apply, Pi.smul_apply, h1, h2]
   push_cast
   ring
 
@@ -351,7 +351,7 @@ theorem exists_abs_coboundary_im_le [Finite X] (κ : ℝ) :
       ∀ σ, |coboundary (fun μ ↦ p (Pi.single μ 1)) 1 (fun b ↦ (ζ b).im) σ| ≤ κ' := by
   have := Fintype.ofFinite X
   set d := LinearMap.toContinuousLinearMap
-    (coboundary (R := ℝ) (fun μ ↦ p (Pi.single μ 1)) 1)
+    (coboundaryₗ ℝ (R := ℝ) (fun μ ↦ p (Pi.single μ 1)) 1)
   refine ⟨‖d‖ * max κ 0, fun ζ hζ σ ↦ ?_⟩
   have hn : ‖fun b ↦ (ζ b).im‖ ≤ max κ 0 :=
     (pi_norm_le_iff_of_nonneg (le_max_right _ _)).2 fun b ↦ (Real.norm_eq_abs _).trans_le

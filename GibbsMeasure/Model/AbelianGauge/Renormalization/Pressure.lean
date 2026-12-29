@@ -12,8 +12,10 @@ public import Mathlib.Tactic.Ring
 /-!
 # Common pressure and two-volume cancellation
 
-This file owns the arithmetic core of [TP1, Theorem A] (`TPM1.tex`, lines 289--322 and
-1954--1997).  A terminal-vacuum bound removes the terminal correction from a one-volume pressure
+This file owns the arithmetic core of a reduction of [TP1, Theorem A] (`TPM1.tex`, lines 289--322
+and 1954--1997) to TP1 Propositions 4.1, 5.1 and 5.2, which enter as free real hypotheses; their
+instances at the carrier's `FreePressureError` / `TerminalDensityRemainder` are owed: AUDIT-2 (TP1
+Thm A).  A terminal-vacuum bound removes the terminal correction from a one-volume pressure
 estimate.  When two volumes use the same pressure, their bulk terms cancel exactly, giving the
 two-torus estimate for `L³ log z_n - log z_{Ln}`.
 -/
@@ -50,7 +52,8 @@ theorem commonPressure_bound {logz p n terminal error δ : ℝ}
     _ ≤ |logz - p * n ^ 3 + terminal| + |terminal| := abs_sub _ _
     _ ≤ error + δ := add_le_add h hterminal
 
-/-- **TP1 terminal pressure estimate with its manuscript constant.**  An error
+/-- **Reduction of the TP1 terminal pressure estimate, with its manuscript constant** (owed
+instance: AUDIT-2 TP1 Thm A).  An error
 `ε₅ + 2q` before removal of the terminal vacuum term, together with a terminal bound `q`, gives
 the final error `ε₅ + 3q` ([TP1, equation `eq:term-partition-pressure-bound`], lines 1878--1887).
 -/
@@ -101,7 +104,8 @@ theorem twoTorus_commonPressure_bound_uniform {L n p x y error₁ error₂ error
       add_le_add (mul_le_mul_of_nonneg_left he₁ (pow_nonneg hL 3)) he₂
     _ = (L ^ 3 + 1) * error := by ring
 
-/-- **TP1 two-torus constant.**  If each volume has pressure error at most `ε₅ + 3q` and
+/-- **Reduction of the TP1 two-torus constant** (owed instance: AUDIT-2 TP1 Thm A).  If each
+volume has pressure error at most `ε₅ + 3q` and
 `3q ≤ 1`, their common bulk pressure cancels with error
 `(L³ + 1)(ε₅ + 1)` ([TP1, Theorem A], lines 1954--1997). -/
 theorem twoTorus_terminalPressure_bound {L n p x y ε₅ q : ℝ} (hL : 0 ≤ L)

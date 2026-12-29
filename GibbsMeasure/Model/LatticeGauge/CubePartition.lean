@@ -35,6 +35,9 @@ direction. It is supported in the cube of side `4 s / 3` about the corner
 `q + 1` of the cube of `x` contribute, with values `ζ(ρ / s)` and `ζ(1 - ρ / s)`, where
 `x = s q + ρ` (`circleDist_sub_cubeCorner`, `sum_cubeCutoff_circleDist_eq_one`).
 
+**The cube lattice.** The cube of side `s` containing a site, `⌊x / s⌋ mod N` in each direction
+(`cubeIndex`; its corner is `cubeCorner`), and the sites of a set of cubes (`cubeSites`).
+
 **Regularity on the torus.** Near a site, at offsets `j` with `3 |j_μ| ≤ s` and for `2 s ≤ n`,
 `ζ_c(x + j)` is the product `∏_μ ζ((m_μ + j_μ) / s)` of cutoffs on the line
 (`cubePartition_add_intCast`); hence `|ζ_c(x + e_α) - ζ_c(x)| ≤ C / s` for `s ≥ 3`
@@ -265,6 +268,32 @@ theorem sum_cubeCutoff_circleDist_eq_one [NeZero n] [NeZero N] (x : ZMod n) :
     linarith
 
 end Circle
+
+/-! ### The cube lattice of the torus -/
+
+section CubeIndex
+
+variable {ι : Type*} {n : ℕ}
+
+/-- The index `⌊xᵢ / s⌋ mod N` of the cube of side `s` containing the site `x` of the fine torus
+`(ℤ/n)^ι`: the cubes of `π_j` have side `s = M L^j` fine steps and their corners on the
+multiples of `s` (CMP 109, pp. 250, 257). -/
+def cubeIndex (s N : ℕ) (x : ι → ZMod n) : ι → ZMod N :=
+  fun i ↦ (((x i).val / s : ℕ) : ZMod N)
+
+/-- The sites of a set of cubes of side `s`. -/
+def cubeSites (s N : ℕ) (Xc : Set (ι → ZMod N)) : Set (ι → ZMod n) :=
+  cubeIndex s N ⁻¹' Xc
+
+theorem cubeSites_mono (s N : ℕ) {Xc Xc' : Set (ι → ZMod N)} (h : Xc ⊆ Xc') :
+    cubeSites (n := n) s N Xc ⊆ cubeSites s N Xc' :=
+  Set.preimage_mono h
+
+instance (s N : ℕ) (Xc : Set (ι → ZMod N)) [DecidablePred (· ∈ Xc)] (x : ι → ZMod n) :
+    Decidable (x ∈ cubeSites s N Xc) :=
+  inferInstanceAs (Decidable (cubeIndex s N x ∈ Xc))
+
+end CubeIndex
 
 /-! ### The partition of unity of the torus -/
 

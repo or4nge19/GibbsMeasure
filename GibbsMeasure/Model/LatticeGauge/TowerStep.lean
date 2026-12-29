@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.LatticeGauge.TowerFluctuation
+public import GibbsMeasure.Model.LatticeGauge.TowerMapLinearization
 public import GibbsMeasure.Model.LatticeGauge.LinearisedAverageKernel
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField
 
@@ -74,10 +74,40 @@ noncomputable def stepCoord (Y : LatticeLink (ι → ZMod (L * M)) ι → selfAd
   fun c ↦ Unitary.argSelfAdjoint
     (torusBlockAverageMap L M (twistField W Y) c * (torusBlockAverageMap L M W c)⁻¹)
 
-/-- **The one-step linearised average at the background `W`**: the derivative of `stepCoord` at
-`Y = 0`. -/
-noncomputable def stepAverageDeriv :=
-  fderiv ℝ (stepCoord L M W) 0
+/-- **The one-step linearised average at the background `W`**: the derivatives at `Y = 0` of the
+coordinates of the coarse links, one row `q_c(W) = d/dY (stepCoord W Y c)|₀` per coarse link `c`.
+Where `stepCoord W` is differentiable at `0` this is its derivative (`hasFDerivAt_stepCoord`); a
+row reads only the coordinate of its own link, so a row is the derivative of that coordinate even
+where another row is not differentiable. -/
+noncomputable def stepAverageDeriv :
+    (LatticeLink (ι → ZMod (L * M)) ι → selfAdjoint A) →L[ℝ]
+      LatticeLink (ι → ZMod M) ι → selfAdjoint A :=
+  ContinuousLinearMap.pi fun c ↦ fderiv ℝ (fun Y ↦ stepCoord L M W Y c) 0
+
+variable {L M} in
+/-- **The rows of the linearised average**: `q(W) Y (c)` is the derivative of the coordinate of
+`c` alone. -/
+theorem stepAverageDeriv_apply_eq_fderiv_apply
+    (Y : LatticeLink (ι → ZMod (L * M)) ι → selfAdjoint A) (c : LatticeLink (ι → ZMod M) ι) :
+    stepAverageDeriv L M W Y c = fderiv ℝ (fun Y ↦ stepCoord L M W Y c) 0 Y :=
+  rfl
+
+variable {L M W} [NeZero L] [NeZero M] in
+/-- **Where the one-step coordinate is differentiable, so is the coordinate of every coarse
+link.** -/
+theorem differentiableAt_stepCoord_apply (hW : DifferentiableAt ℝ (stepCoord L M W) 0)
+    (c : LatticeLink (ι → ZMod M) ι) : DifferentiableAt ℝ (fun Y ↦ stepCoord L M W Y c) 0 :=
+  (differentiableAt_pi (𝕜 := ℝ) (F' := fun _ : LatticeLink (ι → ZMod M) ι ↦ selfAdjoint A)
+    (Φ := stepCoord L M W) (x := 0)).1 hW c
+
+variable {L M W} [NeZero L] [NeZero M] in
+/-- **Where the one-step coordinate is differentiable, `q(W)` is its derivative.** -/
+theorem hasFDerivAt_stepCoord (hW : DifferentiableAt ℝ (stepCoord L M W) 0) :
+    HasFDerivAt (stepCoord L M W) (stepAverageDeriv L M W) 0 := by
+  refine (hasFDerivAt_pi' (𝕜 := ℝ) (F' := fun _ : LatticeLink (ι → ZMod M) ι ↦ selfAdjoint A)
+    (Φ := stepCoord L M W) (Φ' := stepAverageDeriv L M W) (x := 0)).2 fun c ↦ ?_
+  rw [stepAverageDeriv, ContinuousLinearMap.proj_pi]
+  exact (differentiableAt_stepCoord_apply hW c).hasFDerivAt
 
 end Step
 
@@ -90,29 +120,27 @@ omit [NeZero L] [NeZero N] in
 theorem levelCoord_zero (U : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) (i : ℕ) :
     levelCoord U i 0 = 0 := by
   funext c
-  simp [levelCoord, twistField_zero, Unitary.argSelfAdjoint_one]
+  change Unitary.argSelfAdjoint
+    (levelFieldN A L N K (twistField U 0) i c * (levelFieldN A L N K U i c)⁻¹) = 0
+  simp [twistField_zero, Unitary.argSelfAdjoint_one]
 
 theorem towerAverageDeriv_self (U : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) :
-    towerAverageDeriv U K = ContinuousLinearMap.id ℝ (FineField ι A L N K) := by
-  have hev : levelCoord U K =ᶠ[𝓝 0] id := by
-    filter_upwards [Metric.ball_mem_nhds (0 : FineField ι A L N K) Real.pi_pos] with Y hY
-    funext l
-    have hl : ‖Y l‖ < Real.pi :=
-      (norm_le_pi_norm Y l).trans_lt (by simpa [dist_zero_right] using hY)
-    simp only [levelCoord, levelFieldN_self, twistField, mul_inv_cancel_right, id]
-    exact argSelfAdjoint_expUnitary hl
-  rw [towerAverageDeriv, hev.fderiv_eq, fderiv_id]
+    towerAverageDeriv U K = ContinuousLinearMap.id ℝ (FineField ι A L N K) :=
+  towerAverageDerivOfTower_self Unitary.openPartialHomeomorph (levelFieldN A L) U
+    (fun V ↦ levelFieldN_self V) (by simpa [Unitary.openPartialHomeomorph] using Real.pi_pos)
 
-/-- **The chain rule of the tower**: there is `r > 0` such that at every background whose loops of
-every level are within `r` of `1`, `Q_i(U) = q(Ū^{i+1}(U)) ∘ Q_{i+1}(U)` for every `i < K`. -/
-theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
-    ∀ U : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A,
+omit [NeZero N] in
+/-- **The chain rule of the tower, uniformly in the volume and the depth**: there is `r > 0` such
+that on every tower, at every background whose loops of every level are within `r` of `1`,
+`Q_i(U) = q(Ū^{i+1}(U)) ∘ Q_{i+1}(U)` for every `i < K`. -/
+theorem exists_towerAverageDeriv_eq_comp_uniform : ∃ r > 0, ∀ (N K : ℕ) [NeZero N]
+    (U : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A),
       TowerLoopsNear A L N K r U → ∀ {i : ℕ}, i < K →
         towerAverageDeriv U i =
           (stepAverageDeriv L (towerSize L N i) (levelFieldN A L N K U (i + 1))).comp
             (towerAverageDeriv U (i + 1)) := by
   obtain ⟨r, hr, H⟩ := Unitary.exists_forall_analyticAt_coe_argSelfAdjoint (A := A)
-  refine ⟨r, hr, fun U hU i hi ↦ ?_⟩
+  refine ⟨r, hr, fun N K _ U hU i hi ↦ ?_⟩
   set W : LatticeLink (ι → ZMod (L * towerSize L N i)) ι → unitary A :=
     levelFieldN A L N K U (i + 1) with hW
   have hF : ∀ l, AnalyticAt ℝ (fun Y : FineField ι A L N K ↦ (twistField U Y l : A)) 0 :=
@@ -121,7 +149,8 @@ theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
     rwa [twistField_zero]
   -- the linearised average of level `i + 1`
   have hQ : HasFDerivAt (levelCoord U (i + 1)) (towerAverageDeriv U (i + 1)) 0 :=
-    (analyticAt_levelCoord U hr (fun hf h₀ ↦ H hf h₀) hU (by omega)).differentiableAt.hasFDerivAt
+    hasFDerivAt_levelCoord
+      (analyticAt_levelCoord U hr (fun hf h₀ ↦ H hf h₀) hU (by omega)).differentiableAt
   -- the one-step coordinate is analytic at `0`
   have hS : AnalyticAt ℝ (stepCoord L (towerSize L N i) W) 0 := by
     change AnalyticAt ℝ (fun Y : LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι → selfAdjoint A ↦
@@ -163,7 +192,8 @@ theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
     have htw : twistField W (levelCoord U (i + 1) Y) =
         levelFieldN A L N K (twistField U Y) (i + 1) := by
       funext l
-      simp only [twistField, levelCoord]
+      change selfAdjoint.expUnitary (Unitary.argSelfAdjoint
+        (levelFieldN A L N K (twistField U Y) (i + 1) l * (W l)⁻¹)) * W l = _
       rw [expUnitary_argSelfAdjoint (hY l), inv_mul_cancel_right]
     funext c
     change Unitary.argSelfAdjoint (levelFieldN A L N K (twistField U Y) i c *
@@ -174,11 +204,23 @@ theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
   have hg : HasFDerivAt (stepCoord L (towerSize L N i) W)
       (stepAverageDeriv L (towerSize L N i) W) (levelCoord U (i + 1) 0) := by
     rw [levelCoord_zero]
-    exact hS.differentiableAt.hasFDerivAt
-  exact ((HasFDerivAt.comp (𝕜 := ℝ) (E := FineField ι A L N K)
+    exact hasFDerivAt_stepCoord hS.differentiableAt
+  have hc := (HasFDerivAt.comp (𝕜 := ℝ) (E := FineField ι A L N K)
     (F := LatticeLink (ι → ZMod (L * towerSize L N i)) ι → selfAdjoint A)
     (G := LatticeLink (ι → ZMod (towerSize L N i)) ι → selfAdjoint A) 0 hg hQ).congr_of_eventuallyEq
-      hev).fderiv
+      hev
+  exact (hasFDerivAt_levelCoord hc.differentiableAt).unique hc
+
+/-- **The chain rule of the tower**: there is `r > 0` such that at every background whose loops of
+every level are within `r` of `1`, `Q_i(U) = q(Ū^{i+1}(U)) ∘ Q_{i+1}(U)` for every `i < K`. -/
+theorem exists_towerAverageDeriv_eq_comp : ∃ r > 0,
+    ∀ U : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A,
+      TowerLoopsNear A L N K r U → ∀ {i : ℕ}, i < K →
+        towerAverageDeriv U i =
+          (stepAverageDeriv L (towerSize L N i) (levelFieldN A L N K U (i + 1))).comp
+            (towerAverageDeriv U (i + 1)) := by
+  obtain ⟨r, hr, H⟩ := exists_towerAverageDeriv_eq_comp_uniform (ι := ι) (A := A) (L := L)
+  exact ⟨r, hr, H N K⟩
 
 end Chain
 
@@ -216,6 +258,28 @@ theorem averageFrame_one (o : List ι) (m : ℕ) (x : ι → ZMod (towerSize L N
   | succ m ih =>
     rw [averageFrame_succ, ih, mul_one, averageStep, levelFieldN_one]
     exact pathHolonomy_one _ _ _
+
+omit [NeZero L] [NeZero N] in
+/-- At the trivial field every averaged step is `1`. -/
+theorem contourStep_one {F : (ι → ℤ) → Finset (List (ι × Bool))} (hF : IsContourChoice F)
+    (i : ℕ) (x : ι → ZMod (towerSize L N K)) :
+    contourStep A L N K F (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) i x = 1 := by
+  have h (Γ : List (ι × Bool)) : ((pathHolonomy (Pi.single · 1) (levelFieldN A L N K
+      (1 : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) (i + 1))
+      (torusBlockCenter L (towerSize L N i) (towerIndex L N K i x)) Γ : unitary A) : A) = 1 := by
+    rw [levelFieldN_one]
+    exact congrArg Subtype.val (pathHolonomy_one _ _ _)
+  rw [contourStep, Finset.sum_congr rfl fun Γ _ ↦ h Γ, Finset.sum_const,
+    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+    inv_mul_cancel₀ (by exact_mod_cast (hF _).1.card_pos.ne'), one_smul]
+
+omit [NeZero L] [NeZero N] in
+/-- At the trivial field every averaged contour variable is `1`. -/
+theorem contourFrame_one {F : (ι → ℤ) → Finset (List (ι × Bool))} (hF : IsContourChoice F)
+    (m : ℕ) (x : ι → ZMod (towerSize L N K)) : contourFrame A L N K F 1 m x = 1 := by
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [contourFrame_succ, ih, mul_one, contourStep_one hF]
 
 omit [NeZero L] [NeZero N] in
 theorem towerLoopsNear_one {r : ℝ} (hr : 0 < r) :
@@ -288,7 +352,7 @@ theorem coe_stepAverageDeriv_one (L M : ℕ) [NeZero L] [NeZero M]
       simpa using (hasDerivAt_id (0 : ℝ)).smul_const Y
     have hB : HasFDerivAt (stepCoord L M W) (stepAverageDeriv L M W) ((0 : ℝ) • Y) := by
       rw [zero_smul]
-      exact hS.differentiableAt.hasFDerivAt
+      exact hasFDerivAt_stepCoord hS.differentiableAt
     have hc := HasFDerivAt.comp_hasDerivAt (𝕜 := ℝ)
       (F := LatticeLink (ι → ZMod (L * M)) ι → selfAdjoint A)
       (E := LatticeLink (ι → ZMod M) ι → selfAdjoint A) (0 : ℝ) hB hs

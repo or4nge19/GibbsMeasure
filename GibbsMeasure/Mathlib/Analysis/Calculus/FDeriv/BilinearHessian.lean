@@ -20,6 +20,10 @@ This is the kernel identity (8.5) of the research note RS3 (`Π_T(c, c') = ∑_b
 + ⟨K(b,c), S(b,c')⟩` for `T = ∑_b ⟨s(b), w(b)⟩` with `s(1) = w(1) = 0`), the first step of
 [CA] §10.6, Lemma (terms linear in a vertex gradient drop).
 
+For a symmetric `B`, the quadratic form `y ↦ B y y / 2` has derivative `B x` and Hessian `B`
+(`ContinuousLinearMap.fderiv_inv_two_smul_apply_self`,
+`ContinuousLinearMap.fderiv_fderiv_inv_two_smul_apply_self`).
+
 Searched (pin `d13f23b7`): Mathlib has the first derivative of a bilinear map applied to two maps
 (`ContinuousLinearMap.hasFDerivAt_of_bilinear`), not the second.
 
@@ -62,5 +66,32 @@ theorem hasFDerivAt_fderiv_bilinear_of_eq_zero (B : F →L[𝕜] G →L[𝕜] H)
     exact (B.hasFDerivAt_of_bilinear hsx hwx).fderiv
   · simp [B₁, B₂, hs0, hw0]
     abel
+
+section Quadratic
+
+variable [CharZero 𝕜] (B : F →L[𝕜] F →L[𝕜] G)
+
+/-- **The derivative of the quadratic form of a symmetric bilinear map**: if `B v w = B w v`,
+then `y ↦ B y y / 2` has derivative `B x` at `x`. -/
+theorem hasFDerivAt_inv_two_smul_apply_self (hB : ∀ v w, B v w = B w v) (x : F) :
+    HasFDerivAt (fun y ↦ (2 : 𝕜)⁻¹ • B y y) (B x) x := by
+  refine ((B.hasFDerivAt_of_bilinear (hasFDerivAt_id x) (hasFDerivAt_id x)).const_smul
+    (2 : 𝕜)⁻¹).congr_fderiv ?_
+  ext v
+  have h2 : (2 : 𝕜)⁻¹ • (B x v + B x v) = B x v := by
+    rw [← two_smul 𝕜, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  simpa [hB v x] using h2
+
+theorem fderiv_inv_two_smul_apply_self (hB : ∀ v w, B v w = B w v) :
+    fderiv 𝕜 (fun y ↦ (2 : 𝕜)⁻¹ • B y y) = B :=
+  funext fun x ↦ (B.hasFDerivAt_inv_two_smul_apply_self hB x).fderiv
+
+/-- **The Hessian of the quadratic form of a symmetric bilinear map** is the map itself. -/
+theorem fderiv_fderiv_inv_two_smul_apply_self (hB : ∀ v w, B v w = B w v) (x : F) :
+    fderiv 𝕜 (fderiv 𝕜 fun y ↦ (2 : 𝕜)⁻¹ • B y y) x = B := by
+  rw [B.fderiv_inv_two_smul_apply_self hB]
+  exact B.fderiv
+
+end Quadratic
 
 end ContinuousLinearMap

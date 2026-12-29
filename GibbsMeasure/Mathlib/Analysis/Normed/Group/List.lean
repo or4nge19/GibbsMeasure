@@ -10,20 +10,27 @@ public import Mathlib.Analysis.Normed.Group.Basic
 /-!
 # The norm of the sum of a list
 
-`List.norm_sum_map_le_length_mul`: if `‖f x‖ ≤ C` on a list `l`, then
-`‖∑_{x ∈ l} f x‖ ≤ l.length * C`.
+* `List.norm_sum_le_sum_map_norm`: `‖l.sum‖ ≤ (l.map ‖·‖).sum`, the list form of
+  `norm_multiset_sum_le`.
+* `List.norm_sum_map_le_length_mul`: if `‖f x‖ ≤ C` on a list `l`, then
+  `‖∑_{x ∈ l} f x‖ ≤ l.length * C`.
 
 Intended home: `Mathlib/Analysis/Normed/Group/Basic.lean`.
 
 ## Searches
 
 Mathlib `d13f23b7` has `norm_sum_le` for `Finset` sums and `List.norm_prod_le` for products in
-normed rings; no bound for the norm of the sum of a list.
+normed rings, and `norm_multiset_sum_le` for multisets; no list form.
 -/
 
 @[expose] public section
 
 namespace List
+
+/-- **The norm of the sum of a list is at most the sum of the norms.** -/
+theorem norm_sum_le_sum_map_norm {E : Type*} [SeminormedAddCommGroup E] (l : List E) :
+    ‖l.sum‖ ≤ (l.map (‖·‖)).sum := by
+  simpa using norm_multiset_sum_le (l : Multiset E)
 
 theorem norm_sum_map_le_length_mul {ι E : Type*} [SeminormedAddCommGroup E] (l : List ι)
     (f : ι → E) {C : ℝ} (h : ∀ x ∈ l, ‖f x‖ ≤ C) : ‖(l.map f).sum‖ ≤ l.length * C := by

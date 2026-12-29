@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
 # The four nonnegative parts of a complex number
@@ -75,6 +76,10 @@ theorem nnPart_ne_top (z : ℂ) (j : Fin 4) : nnPart z j ≠ ∞ :=
 theorem measurable_nnPart (j : Fin 4) : Measurable fun z : ℂ ↦ nnPart z j := by
   fin_cases j <;> simp only [nnPart, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-    Matrix.head_cons, Matrix.tail_cons] <;> fun_prop
+    Matrix.head_cons, Matrix.tail_cons]
+  · exact measurable_re.ennreal_ofReal
+  · exact measurable_re.neg.ennreal_ofReal
+  · exact measurable_im.ennreal_ofReal
+  · exact measurable_im.neg.ennreal_ofReal
 
 end Complex

@@ -108,7 +108,7 @@ theorem abs_latticePeriodise_le {M : ℕ} [NeZero M] {g : (ι → ℤ) → ℝ} 
   refine (tsum_of_norm_bounded hsub.hasSum hbound).trans ?_
   rw [tsum_mul_left, mul_right_comm]
   refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hC) (Real.exp_pos _).le
-  exact hS.tsum_subtype_le _ _ fun _ ↦ (Real.exp_pos _).le
+  exact hS.tsum_subtype_le _ {u | torusProj M u = y - x} fun _ ↦ (Real.exp_pos _).le
 
 omit [DecidableEq ι] in
 theorem oneNorm_zsmul (k : ℤ) (s : ι → ℤ) : oneNorm (k • s) = |(k : ℝ)| * oneNorm s := by

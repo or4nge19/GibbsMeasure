@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.ComplexTransport
 public import GibbsMeasure.Model.LatticeGauge.CurlNorm
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpLipschitz
 
 /-!
 # The plaquettes of the complexified block average (holomorphic CMP 98 Proposition 1)
@@ -144,14 +145,6 @@ section Plaquette
 
 variable [LinearOrder ι] {X : Type*} [AddCommGroup X] (e : ι → X)
 
-/-- `‖exp x‖ ≤ e^{‖x‖}`. -/
-theorem norm_exp_le_exp_norm' (x : A) : ‖exp x‖ ≤ Real.exp ‖x‖ := by
-  have h₁ := NormedSpace.norm_exp_sub_one_le x
-  have h₂ := norm_one_le_one (A := A)
-  calc ‖exp x‖ = ‖(exp x - 1) + 1‖ := by rw [sub_add_cancel]
-    _ ≤ ‖exp x - 1‖ + ‖(1 : A)‖ := norm_add_le _ _
-    _ ≤ Real.exp ‖x‖ := by linarith
-
 /-- **The plaquette of an exponential field** is the product of the four exponentials. -/
 theorem coe_plaquetteHolonomy_expField (W : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
     ((plaquetteHolonomy e (expField W) p : Aˣ) : A) =
@@ -182,7 +175,7 @@ theorem norm_curlC_le_of_expField (Z : LatticeLink X ι → A) (p : LatticePlaqu
   have hq' := real_exp_sub_one_sub_le hσ0 (hσ.trans hr)
   have hsq := pow_le_pow_left₀ hσ0 hσ 2
   have hcurl : ‖curlC e Z p‖ = ‖G.sum‖ := by
-    rw [curlC, norm_neg, norm_smul, Complex.norm_I, one_mul]
+    rw [curlC_eq_pathGens, norm_neg, norm_smul, Complex.norm_I, one_mul]
   rw [hcurl, hP]
   have e₁ : G.sum = (G.map NormedSpace.exp).prod - 1 -
       ((G.map NormedSpace.exp).prod - 1 - G.sum) := by abel
@@ -289,7 +282,8 @@ theorem exists_norm_coarsePlaquetteC_sub_le (L : ℕ) [NeZero L] :
     intro W hW
     have hb (c : LatticeLink (ι → ZMod N) ι) (s : ℂ) (hs : ‖s‖ = 1) :
         ‖exp (s • a c W)‖ ≤ Real.exp 1 := by
-      refine (norm_exp_le_exp_norm' _).trans (Real.exp_le_exp.2 ?_)
+      let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+      refine (NormedSpace.norm_exp_le_exp_norm norm_one_le_one _).trans (Real.exp_le_exp.2 ?_)
       rw [norm_smul, hs, one_mul]
       exact (hball N c).2 W hW
     have h₃ : ‖exp (-(I • a c₃ W))‖ ≤ Real.exp 1 := by

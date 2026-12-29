@@ -37,6 +37,8 @@ With `𝓑_y = coarsePenaltyInverse` (FBM1's `𝓑_{k,y}`), `𝒬`, `𝒬♯` an
   `|μ_x|² ≥ b² + y²`; hence `norm_trace_localDeterminant_integrand_le`
   (polymer-determinant-trace-bound): `|Tr [γ₅ 𝓑 𝒬 G 𝒬♯ 𝓑]| ≤ (∑ᵢⱼ |Gᵢⱼ|) · 4 q (b² + y²)⁻¹`, `q`
   bounding the entries of the compressed pieces `𝒬♯ Q_x 𝒬`.
+* `localDeterminant_congr`: `Ẽ` reads `𝒬`, `𝒬♯` only at the spinors where `G_y ≠ 0` (the trace
+  step of the locality of Proposition 6.1).
 * `integrableOn_localDeterminant_integrand`, `norm_localDeterminant_le` (local-determinant-bound):
   with `∑ᵢⱼ |G_y(i, j)| ≤ T` for `y > 0`, the integral converges absolutely and
   `|Ẽ| ≤ 2π a b² q T / b` (`∫₀^∞ (b² + y²)⁻¹ dy = π / (2 b)`). FBM1's `T` is
@@ -143,8 +145,8 @@ theorem penaltyPiece_one_mul_self (hSS : S * S = 1) (hSP : S * P = P * S) (x : B
 
 /-- **`𝓑 S 𝓑 = ∑ σ_x μ_x⁻² Q_x`**: the coarse penalty inverse sandwiching the spin involution,
 FBM1's `G_y = 𝓑_{k,y} γ₅ 𝓑_{k,y} = γ₅ ((b + i γ₅ y)⁻² (1 - P_L) + (b + b_L + i γ₅ y)⁻² P_L)`. -/
-theorem coarsePenaltyInverse_mul_mul_coarsePenaltyInverse (hS : S.IsHermitian) (hSS : S * S = 1)
-    (hP : P.IsHermitian) (hPP : P * P = P) (hSP : S * P = P * S) (b c y : ℝ) :
+theorem coarsePenaltyInverse_mul_mul_coarsePenaltyInverse (hSS : S * S = 1)
+    (hPP : P * P = P) (hSP : S * P = P * S) (b c y : ℝ) :
     coarsePenaltyInverse S P b c y * S * coarsePenaltyInverse S P b c y =
       ∑ x, (penaltySign x * (coarsePenaltyCoeff b c y x)⁻¹ ^ 2) • penaltyPiece S 1 P x := by
   have hBS : coarsePenaltyInverse S P b c y * S =
@@ -152,7 +154,7 @@ theorem coarsePenaltyInverse_mul_mul_coarsePenaltyInverse (hS : S.IsHermitian) (
     rw [coarsePenaltyInverse, Finset.sum_mul]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [Matrix.smul_mul, penaltyPiece_one_mul_self hSS hSP, smul_smul]
-  rw [hBS, coarsePenaltyInverse, sum_smul_mul_sum_smul (penaltyPiece_one_spec hS hSS hP hPP hSP)]
+  rw [hBS, coarsePenaltyInverse, sum_smul_mul_sum_smul (penaltyPiece_one_spec hSS hPP hSP)]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   congr 1
   ring
@@ -184,13 +186,13 @@ theorem continuous_coarsePenaltyInverse {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) 
 
 /-- **The entries of the compressed sandwich decay like `(b² + y²)⁻¹`**: if the compressed pieces
 `𝒬♯ Q_x 𝒬` have entries at most `q`, those of `𝒬♯ 𝓑 S 𝓑 𝒬` are at most `4 q (b² + y²)⁻¹`. -/
-theorem norm_mul_coarsePenaltyInverse_mul_mul_apply_le {V : Type*} (hS : S.IsHermitian)
-    (hSS : S * S = 1) (hP : P.IsHermitian) (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ}
+theorem norm_mul_coarsePenaltyInverse_mul_mul_apply_le {V : Type*}
+    (hSS : S * S = 1) (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ}
     (hb : 0 < b) (hc : 0 ≤ c) (y : ℝ) {Q : Matrix ι V ℂ} {Q' : Matrix V ι ℂ} {q : ℝ}
     (hq : ∀ x i j, ‖(Q' * penaltyPiece S 1 P x * Q) i j‖ ≤ q) (i j : V) :
     ‖(Q' * (coarsePenaltyInverse S P b c y * S * coarsePenaltyInverse S P b c y) * Q) i j‖ ≤
       4 * q * (b ^ 2 + y ^ 2)⁻¹ := by
-  rw [coarsePenaltyInverse_mul_mul_coarsePenaltyInverse hS hSS hP hPP hSP, Matrix.mul_sum,
+  rw [coarsePenaltyInverse_mul_mul_coarsePenaltyInverse hSS hPP hSP, Matrix.mul_sum,
     Matrix.sum_mul, Matrix.sum_apply]
   calc ‖∑ x, (Q' * ((penaltySign x * (coarsePenaltyCoeff b c y x)⁻¹ ^ 2) •
         penaltyPiece S 1 P x) * Q) i j‖
@@ -221,8 +223,8 @@ def localDeterminant (S P : Matrix ι ι ℂ) (b c ab2 : ℝ) (Q : Matrix ι V �
 
 /-- **The trace bound of the local determinant integrand** (FBM1
 (polymer-determinant-trace-bound)): `|Tr [S 𝓑 𝒬 G 𝒬♯ 𝓑]| ≤ (∑ᵢⱼ |Gᵢⱼ|) · 4 q (b² + y²)⁻¹`. -/
-theorem norm_trace_localDeterminant_integrand_le (hS : S.IsHermitian) (hSS : S * S = 1)
-    (hP : P.IsHermitian) (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (hb : 0 < b)
+theorem norm_trace_localDeterminant_integrand_le (hSS : S * S = 1)
+    (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (hb : 0 < b)
     (hc : 0 ≤ c) (y : ℝ) {Q : Matrix ι V ℂ} {Q' : Matrix V ι ℂ} {q : ℝ}
     (hq : ∀ x i j, ‖(Q' * penaltyPiece S 1 P x * Q) i j‖ ≤ q) (G : Matrix V V ℂ) :
     ‖(S * (coarsePenaltyInverse S P b c y * Q * G * Q' * coarsePenaltyInverse S P b c y)).trace‖ ≤
@@ -234,7 +236,7 @@ theorem norm_trace_localDeterminant_integrand_le (hS : S.IsHermitian) (hSS : S *
       _ = ((G * Q' * 𝓑) * (S * 𝓑 * Q)).trace := trace_mul_comm _ _
       _ = (G * (Q' * (𝓑 * S * 𝓑) * Q)).trace := by simp only [Matrix.mul_assoc]
   rw [hcyc]
-  exact norm_trace_mul_le _ _ (norm_mul_coarsePenaltyInverse_mul_mul_apply_le hS hSS hP hPP hSP
+  exact norm_trace_mul_le _ _ (norm_mul_coarsePenaltyInverse_mul_mul_apply_le hSS hPP hSP
     hb hc y hq)
 
 theorem measurable_localDeterminant_integrand {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c)
@@ -249,8 +251,8 @@ theorem measurable_localDeterminant_integrand {b c : ℝ} (hb : 0 < b) (hc : 0 �
 /-- **The local determinant integral converges absolutely** (FBM1, proof of Proposition 6.1): if
 `∑ᵢⱼ |G_y(i, j)| ≤ T` for `y > 0` and the compressed pieces have entries at most `q`, the
 integrand is dominated by `4 q T (b² + y²)⁻¹`. -/
-theorem integrableOn_localDeterminant_integrand (hS : S.IsHermitian) (hSS : S * S = 1)
-    (hP : P.IsHermitian) (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (hb : 0 < b)
+theorem integrableOn_localDeterminant_integrand (hSS : S * S = 1)
+    (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (hb : 0 < b)
     (hc : 0 ≤ c) {Q : Matrix ι V ℂ} {Q' : Matrix V ι ℂ} {q : ℝ} (hq0 : 0 ≤ q)
     (hq : ∀ x i j, ‖(Q' * penaltyPiece S 1 P x * Q) i j‖ ≤ q) {G : ℝ → Matrix V V ℂ}
     (hG : Measurable G) {T : ℝ} (hT : ∀ y, 0 < y → ∑ i, ∑ j, ‖G y i j‖ ≤ T) :
@@ -259,13 +261,13 @@ theorem integrableOn_localDeterminant_integrand (hS : S.IsHermitian) (hSS : S * 
   refine Integrable.mono' (((integrableOn_Ioi_inv_sq_add_sq hb).const_mul (4 * q)).const_mul T)
     (measurable_localDeterminant_integrand hb hc Q Q' hG).aestronglyMeasurable ?_
   refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun y hy ↦ ?_)
-  exact (norm_trace_localDeterminant_integrand_le hS hSS hP hPP hSP hb hc y hq (G y)).trans
+  exact (norm_trace_localDeterminant_integrand_le hSS hPP hSP hb hc y hq (G y)).trans
     (mul_le_mul_of_nonneg_right (hT y hy) (by positivity))
 
 /-- **FBM1 (local-determinant-bound), `k ≥ 1`**: if `∑ᵢⱼ |G_y(i, j)| ≤ T` for `y > 0` and the
 compressed pieces `𝒬♯ Q_x 𝒬` have entries at most `q`, then `|Ẽ| ≤ 2π a b² q T / b`. -/
-theorem norm_localDeterminant_le (hS : S.IsHermitian) (hSS : S * S = 1)
-    (hP : P.IsHermitian) (hPP : P * P = P) (hSP : S * P = P * S) {b c ab2 : ℝ} (hb : 0 < b)
+theorem norm_localDeterminant_le (hSS : S * S = 1)
+    (hPP : P * P = P) (hSP : S * P = P * S) {b c ab2 : ℝ} (hb : 0 < b)
     (hc : 0 ≤ c) (hab2 : 0 ≤ ab2) {Q : Matrix ι V ℂ} {Q' : Matrix V ι ℂ} {q : ℝ} (hq0 : 0 ≤ q)
     (hq : ∀ x i j, ‖(Q' * penaltyPiece S 1 P x * Q) i j‖ ≤ q) (G : ℝ → Matrix V V ℂ) {T : ℝ}
     (hT : ∀ y, 0 < y → ∑ i, ∑ j, ‖G y i j‖ ≤ T) :
@@ -273,7 +275,7 @@ theorem norm_localDeterminant_le (hS : S.IsHermitian) (hSS : S * S = 1)
   have hg := ((integrableOn_Ioi_inv_sq_add_sq hb).const_mul (4 * q)).const_mul T
   have hint := norm_integral_le_of_norm_le hg ((ae_restrict_iff' measurableSet_Ioi).2
     (Eventually.of_forall fun y hy ↦
-      (norm_trace_localDeterminant_integrand_le hS hSS hP hPP hSP hb hc y hq (G y)).trans
+      (norm_trace_localDeterminant_integrand_le hSS hPP hSP hb hc y hq (G y)).trans
         (mul_le_mul_of_nonneg_right (hT y hy) (by positivity))))
   rw [integral_const_mul, integral_const_mul, integral_Ioi_inv_sq_add_sq hb] at hint
   rw [localDeterminant, norm_mul, norm_mul, norm_neg, norm_I, one_mul, norm_real,
@@ -286,8 +288,8 @@ theorem norm_localDeterminant_le (hS : S.IsHermitian) (hSS : S * S = 1)
 /-- **The local determinant terms add up** (FBM1, proof of Proposition 6.1): for families `G_Z`
 dominated as in `norm_localDeterminant_le`,
 `∑_Z Ẽ(G_Z) = -i a b² ∫₀^∞ Tr [S 𝓑 𝒬 (∑_Z G_Z) 𝒬♯ 𝓑] dy`. -/
-theorem sum_localDeterminant {κ : Type*} (hS : S.IsHermitian) (hSS : S * S = 1)
-    (hP : P.IsHermitian) (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (ab2 : ℝ)
+theorem sum_localDeterminant {κ : Type*} (hSS : S * S = 1)
+    (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (ab2 : ℝ)
     (hb : 0 < b) (hc : 0 ≤ c) {Q : Matrix ι V ℂ} {Q' : Matrix V ι ℂ} {q : ℝ} (hq0 : 0 ≤ q)
     (hq : ∀ x i j, ‖(Q' * penaltyPiece S 1 P x * Q) i j‖ ≤ q) (Zs : Finset κ)
     {G : κ → ℝ → Matrix V V ℂ} (hG : ∀ Z ∈ Zs, Measurable (G Z)) (T : κ → ℝ)
@@ -297,10 +299,32 @@ theorem sum_localDeterminant {κ : Type*} (hS : S.IsHermitian) (hSS : S * S = 1)
         (∑ Z ∈ Zs, G Z y) * Q' * coarsePenaltyInverse S P b c y)).trace := by
   simp only [localDeterminant]
   rw [← Finset.mul_sum, ← integral_finsetSum _ fun Z hZ ↦
-    integrableOn_localDeterminant_integrand hS hSS hP hPP hSP hb hc hq0 hq (hG Z hZ) (hT Z hZ)]
+    integrableOn_localDeterminant_integrand hSS hPP hSP hb hc hq0 hq (hG Z hZ) (hT Z hZ)]
   congr 1
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   simp only [Matrix.mul_sum, Matrix.sum_mul, trace_sum]
+
+/-- **The local determinant term reads `𝒬` and `𝒬♯` only at the spinors of `G`** (the trace step
+of the locality in FBM1 Proposition 6.1): if `G_y(a, a') ≠ 0` forces the columns `a` of `𝒬₁`, `𝒬₂`
+and the rows `a'` of `𝒬₁♯`, `𝒬₂♯` to agree, the two terms agree. -/
+theorem localDeterminant_congr (b c ab2 : ℝ) {Q₁ Q₂ : Matrix ι V ℂ} {Q₁' Q₂' : Matrix V ι ℂ}
+    {G : ℝ → Matrix V V ℂ}
+    (h : ∀ y a a', G y a a' ≠ 0 → (∀ e, Q₁ e a = Q₂ e a) ∧ ∀ e, Q₁' a' e = Q₂' a' e) :
+    localDeterminant S P b c ab2 Q₁ Q₁' G = localDeterminant S P b c ab2 Q₂ Q₂' G := by
+  have hm : ∀ y, Q₁ * G y * Q₁' = Q₂ * G y * Q₂' := fun y ↦ by
+    ext e e'
+    simp only [Matrix.mul_apply, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun a' _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+    by_cases ha : G y a a' = 0
+    · simp [ha]
+    · rw [(h y a a' ha).1 e, (h y a a' ha).2 e']
+  have hB : ∀ y, coarsePenaltyInverse S P b c y * Q₁ * G y * Q₁' * coarsePenaltyInverse S P b c y =
+      coarsePenaltyInverse S P b c y * Q₂ * G y * Q₂' * coarsePenaltyInverse S P b c y := fun y ↦ by
+    calc coarsePenaltyInverse S P b c y * Q₁ * G y * Q₁' * coarsePenaltyInverse S P b c y =
+        coarsePenaltyInverse S P b c y * (Q₁ * G y * Q₁') * coarsePenaltyInverse S P b c y := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hm y]; simp only [Matrix.mul_assoc]
+  simp only [localDeterminant, hB]
 
 end Unit
 
@@ -510,8 +534,8 @@ theorem det_coarse_eq_mul_exp_integralC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) 
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
     {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
-    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
-    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hS : Sf * Q' = Q' * Su) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hPP : P * P = P)
     (hSP : Su * P = P * Su)
     (hFinf : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
@@ -534,7 +558,7 @@ theorem det_coarse_eq_mul_exp_integralC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) 
   have hcr : ∀ y : ℝ, 0 ≤ y → (K + ((y : ℂ) * I) • Su) *
       (𝓑 y + 𝓑 y * Q * (F y)⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') * 𝓑 y) = 1 := by
     intro y hy
-    have h := (coarseResolventC γ w ρ p M z hb hc a y hS hSu hSuSu hP hPP hSP hFinf (hFy y hy)).1
+    have h := (coarseResolventC γ w ρ p M z hb hc a y hS hSuSu hPP hSP hFinf (hFy y hy)).1
     have hD : K + ((y : ℂ) * I) • Su = (b : ℂ) • 1 + (c : ℂ) • P + ((y : ℂ) * I) • Su -
         Q * Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') := by
       simp only [K]
@@ -542,7 +566,7 @@ theorem det_coarse_eq_mul_exp_integralC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) 
     rw [hD]
     exact h
   have hK₀ : ∀ y : ℝ, (K₀ + ((y : ℂ) * I) • Su) * 𝓑 y = 1 := fun y ↦
-    mul_coarsePenaltyInverse hSu hSuSu hP hPP hSP hb hc y
+    mul_coarsePenaltyInverse hSuSu hPP hSP hb hc y
   have hdet : ∀ {A A' : Matrix (B × s) (B × s) ℂ}, A * A' = 1 → A.det ≠ 0 := fun h h0 ↦ by
     have := congrArg det h
     rw [det_mul, h0, zero_mul, det_one] at this
@@ -572,8 +596,8 @@ theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
     {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
-    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
-    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hS : Sf * Q' = Q' * Su) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hPP : P * P = P)
     (hSP : Su * P = P * Su)
     (hFinf : IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
@@ -585,8 +609,8 @@ theorem det_coarse_eq_mul_exp_integral {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (
         ∫ y in Ioi (0 : ℝ), (Su * (coarsePenaltyInverse Su P b c y * Q *
           (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
             (blockPenaltyCoeffs a b c y))⁻¹ * Q' * coarsePenaltyInverse Su P b c y)).trace) := by
-  have h := det_coarse_eq_mul_exp_integralC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a hS hSu hSuSu
-    hP hPP hSP (by rwa [blockedChamberDiracC_coe])
+  have h := det_coarse_eq_mul_exp_integralC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a hS hSuSu
+    hPP hSP (by rwa [blockedChamberDiracC_coe])
     (fun y hy ↦ by rw [blockedChamberDiracC_coe]; exact hFy y hy)
   simp only [blockedChamberDiracC_coe] at h
   exact h
@@ -601,8 +625,8 @@ theorem det_coarse_eq_mul_exp_sum_localDeterminantC {b c : ℝ} (hb : 0 < b) (hc
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
     {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
-    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
-    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hS : Sf * Q' = Q' * Su) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hPP : P * P = P)
     (hSP : Su * P = P * Su)
     (hFinf : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
@@ -619,8 +643,8 @@ theorem det_coarse_eq_mul_exp_sum_localDeterminantC {b c : ℝ} (hb : 0 < b) (hc
         (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')).det =
       ((b : ℂ) • 1 + (c : ℂ) • P).det *
         exp (∑ Z ∈ Zs, localDeterminant Su P b c (a * b ^ 2) Q Q' (G Z)) := by
-  rw [det_coarse_eq_mul_exp_integralC γ w ρ p M z hb hc a hS hSu hSuSu hP hPP hSP hFinf hFy,
-    sum_localDeterminant hSu hSuSu hP hPP hSP _ hb hc hq0 hq Zs hG T hT]
+  rw [det_coarse_eq_mul_exp_integralC γ w ρ p M z hb hc a hS hSuSu hPP hSP hFinf hFy,
+    sum_localDeterminant hSuSu hPP hSP _ hb hc hq0 hq Zs hG T hT]
   congr 3
   refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
   rw [hsum y hy]
@@ -637,8 +661,8 @@ theorem det_coarse_eq_mul_exp_sum_localDeterminant {b c : ℝ} (hb : 0 < b) (hc 
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
     {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
-    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
-    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hS : Sf * Q' = Q' * Su) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hPP : P * P = P)
     (hSP : Su * P = P * Su)
     (hFinf : IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
@@ -656,7 +680,7 @@ theorem det_coarse_eq_mul_exp_sum_localDeterminant {b c : ℝ} (hb : 0 < b) (hc 
       ((b : ℂ) • 1 + (c : ℂ) • P).det *
         exp (∑ Z ∈ Zs, localDeterminant Su P b c (a * b ^ 2) Q Q' (G Z)) := by
   have h := det_coarse_eq_mul_exp_sum_localDeterminantC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a hS
-    hSu hSuSu hP hPP hSP (by rwa [blockedChamberDiracC_coe])
+    hSuSu hPP hSP (by rwa [blockedChamberDiracC_coe])
     (fun y hy ↦ by rw [blockedChamberDiracC_coe]; exact hFy y hy) hq0 hq Zs
     (fun y hy ↦ by rw [blockedChamberDiracC_coe]; exact hsum y hy) hG T hT
   rw [blockedChamberDiracC_coe] at h

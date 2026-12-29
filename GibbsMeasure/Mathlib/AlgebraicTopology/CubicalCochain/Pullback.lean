@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Basic
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -182,14 +183,15 @@ theorem totalPullback_apply_of_card_ne {U : Y → Finset ι' → R}
 (`pullback_apply`). -/
 def pullback (φ : X → Y) (σ : ι ≃ ι') (s : ι → ℤˣ) (e' : ι' → Y) (k : ℕ) :
     (CubicalCell Y ι' k → R) →ₗ[R] CubicalCell X ι k → R :=
-  restrict k ∘ₗ totalPullback φ σ s e' ∘ₗ extend k
+  restrictₗ R k ∘ₗ totalPullback φ σ s e' ∘ₗ extendₗ R k
 
 omit [Fintype ι] [Fintype ι'] in
 theorem pullback_apply (u : CubicalCell Y ι' k → R) (c : CubicalCell X ι k) :
     pullback φ σ s e' k u c = orientation σ s c.dirs *
       u ⟨φ c.site - ∑ i ∈ (c.dirs : Finset ι) with s i = -1, e' (σ i),
         Set.powersetCard.map k σ.toEmbedding c.dirs⟩ := by
-  simp only [pullback, LinearMap.comp_apply, restrict_apply, totalPullback_apply]
+  simp only [pullback, LinearMap.comp_apply, extendₗ_apply, restrictₗ_apply,
+    restrict_apply, totalPullback_apply]
   rw [← Set.powersetCard.val_map, extend_apply_mk]
 
 omit [Fintype ι] [Fintype ι'] in

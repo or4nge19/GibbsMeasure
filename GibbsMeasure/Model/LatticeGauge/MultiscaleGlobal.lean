@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.MultiscaleDirichlet
+public import GibbsMeasure.Model.LatticeGauge.MultiscaleLocality
 
 /-!
 # The global inequalities (3.47)
@@ -27,7 +28,7 @@ torus `(ℤ/n)^ι` with nested domains of blocks and the weighted supremum norms
   `|G'(U) f|_{(-m)}, |D_U G'(U) f|_{(-(m+1))} ≤ B |f|_{(-(m+2))}` for every `m`.
 * `exists_norm_dirichletSolution_cellKernel_weighted_le`: the same with Dirichlet conditions
   outside `S` (`dirichletSolution`), when `Ω₁` is separated from the complement of `S` and the
-  source lies in `S`.
+  source lies in `S`, with the regularity in local gauges required only at the sites of `Ω₁`.
 
 In Bałaban's notation `|A|_{(α)} = sup ℓ^{-α} |A|`, these are (3.47) with `γ = -(m + 2)`; in the
 scaled norms of `LatticeGauge.TruncatedResponseTower.scaledData` they are the bounds
@@ -40,7 +41,10 @@ Also:
   (`norm_laplacian_le_of_mulVec_eq`) and the locality of the averaging term
   (`norm_averagingTerm_le`).
 * `exists_norm_inv_cornerGreenSq_apply_le`: **Theorem 3.2 pointwise**, (3.48) with the scale
-  factors split symmetrically, from the weighted `L²` form by testing against point sources.
+  factors split symmetrically, from the weighted `L²` form by testing against point sources, with
+  the plaquettes small on the cells of `S` only (the operators read the field only on the links
+  touching `S`; `exists_norm_inv_cornerGreenSq_apply_le_of_global` is the version with the
+  condition on every cell).
 
 Not here: the third bound of (3.42) (`G' D_U*`, which needs the summation by parts in the source
 term of the comparison), (3.43)–(3.45) and the 1-form propagator `G(U)` of Theorem 3.3.
@@ -249,6 +253,252 @@ theorem norm_apply_le_of_forall_cell {E Z : Type*} [NormedAddCommGroup E] [Norme
         mul_le_mul_of_nonneg_left hS (by positivity)
     _ = _ := by ring
 
+/-- Exponential conjugation preserves a cell estimate after reserving part of its rate.
+The logarithmic weight can be any layer-Lipschitz function, including a quotient weight
+pulled back to a periodic cover. -/
+theorem norm_apply_le_of_forall_cell_of_weight {E Z : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    (hϱ : 1 < ϱ) (T : ((ι → ZMod n) × κ → ℂ) →ₗ[ℂ] (Z → E))
+    (posZ : Z → ι → ZMod n) {p : ℕ} {B δ : ℝ} (hB : 0 ≤ B)
+    (hT : ∀ (c : ι → ZMod n) (hc : layerCorner L k Ω c = c)
+      (f : (ι → ZMod n) × κ → ℂ) (m₀ : ℝ),
+      (∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) →
+      (∀ y, ‖euclideanField f y‖ ≤ m₀) → ∀ z,
+      ‖T f z‖ ≤ B * layerScale L k Ω (posZ z) ^ p *
+        Real.exp (-(δ * infLayerDist L k Ω (cellSites L k Ω c)
+          (cellSites_nonempty hc) (posZ z))) * m₀)
+    {t δ' : ℝ} (ht : 0 ≤ t) (hδ' : 0 < δ') (htδ : t + δ' ≤ δ)
+    (w : (ι → ZMod n) → ℝ)
+    (hw : ∀ x y, w x ≤ layerDist 𝕋 (L : ℝ) k Ω x y + w y)
+    (m : ℕ) (hq : ((m + p : ℕ) : ℝ) * Real.log L ≤ δ' / 2 * (ϱ - 1))
+    (hsum : 2 * Fintype.card ι * Real.log L ≤ δ' / 2 / 2 * (ϱ - 1))
+    (f : (ι → ZMod n) × κ → ℂ) {N : ℝ}
+    (hf : ∀ y, layerScale L k Ω y ^ (m + p) * ‖euclideanField f y‖ ≤
+      N * Real.exp (-(t * w y))) (z : Z) :
+    layerScale L k Ω (posZ z) ^ m * ‖T f z‖ ≤
+      (B * Real.exp (2 * t * Fintype.card ι)) * (L : ℝ) ^ (m + p) *
+        (Real.exp (δ' / 2 * Fintype.card ι) * layerSumConst (Fintype.card ι) L (δ' / 2)) *
+          N * Real.exp (-(t * w (posZ z))) := by
+  classical
+  let S : ((ι → ZMod n) × κ → ℂ) →ₗ[ℂ] ((ι → ZMod n) × κ → ℂ) :=
+    LinearMap.pi fun y ↦ (Real.exp (-(t * w y.1)) : ℂ) • LinearMap.proj y
+  let T' : ((ι → ZMod n) × κ → ℂ) →ₗ[ℂ] (Z → E) :=
+    LinearMap.pi fun z ↦ (Real.exp (t * w (posZ z)) : ℂ) •
+      (LinearMap.proj z ∘ₗ T ∘ₗ S)
+  have hS (g : (ι → ZMod n) × κ → ℂ) (y : ι → ZMod n) :
+      ‖euclideanField (S g) y‖ = Real.exp (-(t * w y)) * ‖euclideanField g y‖ := by
+    have he : euclideanField (S g) y = (Real.exp (-(t * w y)) : ℂ) • euclideanField g y := by
+      ext i
+      rfl
+    rw [he, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  have hT' : ∀ (c : ι → ZMod n) (hc : layerCorner L k Ω c = c)
+      (g : (ι → ZMod n) × κ → ℂ) (m₀ : ℝ),
+      (∀ y, g y ≠ 0 → layerCorner L k Ω y.1 = c) →
+      (∀ y, ‖euclideanField g y‖ ≤ m₀) → ∀ z,
+      ‖T' g z‖ ≤ (B * Real.exp (2 * t * Fintype.card ι)) *
+        layerScale L k Ω (posZ z) ^ p * Real.exp (-(δ' * infLayerDist L k Ω
+          (cellSites L k Ω c) (cellSites_nonempty hc) (posZ z))) * m₀ := by
+    intro c hc g m₀ hgc hm z
+    have hm₀ : 0 ≤ m₀ := (norm_nonneg _).trans (hm c)
+    have hsupp : ∀ y, S g y ≠ 0 → layerCorner L k Ω y.1 = c := by
+      intro y hy
+      apply hgc y
+      intro he
+      exact hy (by simp [S, he])
+    have hmc : ∀ y, ‖euclideanField (S g) y‖ ≤
+        Real.exp (-(t * w c) + t * Fintype.card ι) * m₀ := by
+      intro y
+      by_cases hy : layerCorner L k Ω y = c
+      · rw [hS]
+        apply mul_le_mul _ (hm y) (norm_nonneg _) (Real.exp_pos _).le
+        apply Real.exp_le_exp.2
+        have hd := layerDist_layerCorner_le hgeom.one_le hgeom.nested hgeom.block y
+        rw [hy] at hd
+        have hh := hw c y
+        have hh' : w c ≤ Fintype.card ι + w y := by linarith only [hd, hh]
+        nlinarith only [mul_le_mul_of_nonneg_left hh' ht]
+      · have he : euclideanField (S g) y = 0 := by
+          ext i
+          have hi : g (y, i) = 0 := by
+            by_contra hn
+            exact hy (hgc (y, i) hn)
+          simp [euclideanField, S, hi]
+        rw [he, norm_zero]
+        positivity
+    have hh := hT c hc (S g) _ hsupp hmc z
+    have hd := layerDist_le_infLayerDist_add hgeom hc (posZ z)
+    have hh' := hw (posZ z) c
+    change ‖(Real.exp (t * w (posZ z)) : ℂ) • T (S g) z‖ ≤ _
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    refine (mul_le_mul_of_nonneg_left hh (Real.exp_pos _).le).trans ?_
+    have he : Real.exp (t * w (posZ z)) * Real.exp (-(δ * infLayerDist L k Ω
+        (cellSites L k Ω c) (cellSites_nonempty hc) (posZ z))) *
+        Real.exp (-(t * w c) + t * Fintype.card ι) ≤
+        Real.exp (2 * t * Fintype.card ι) * Real.exp (-(δ' * infLayerDist L k Ω
+          (cellSites L k Ω c) (cellSites_nonempty hc) (posZ z))) := by
+      simp only [← Real.exp_add]
+      apply Real.exp_le_exp.2
+      have hρ := infLayerDist_nonneg (L := L) (k := k) (Ω := Ω)
+        (cellSites_nonempty hc) (posZ z)
+      have hh'' : w (posZ z) ≤ infLayerDist L k Ω (cellSites L k Ω c)
+          (cellSites_nonempty hc) (posZ z) + Fintype.card ι + w c := by
+        linarith only [hh', hd]
+      nlinarith only [mul_le_mul_of_nonneg_right htδ hρ,
+        mul_le_mul_of_nonneg_left hh'' ht]
+    nlinarith only [mul_le_mul_of_nonneg_right he
+      (mul_nonneg (mul_nonneg hB
+        (pow_nonneg (layerScale_pos (k := k) (Ω := Ω) hgeom.one_le (posZ z)).le p)) hm₀)]
+  let g : (ι → ZMod n) × κ → ℂ := fun y ↦ (Real.exp (t * w y.1) : ℂ) * f y
+  have hSg : S g = f := by
+    funext y
+    simp only [S, g, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.proj_apply,
+      smul_eq_mul, ← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add, neg_add_cancel,
+      Real.exp_zero, Complex.ofReal_one, one_mul]
+  have hg : ∀ y, layerScale L k Ω y ^ (m + p) * ‖euclideanField g y‖ ≤ N := by
+    intro y
+    have he : euclideanField g y = (Real.exp (t * w y) : ℂ) • euclideanField f y := by
+      ext i
+      rfl
+    rw [he, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    calc
+      _ = Real.exp (t * w y) *
+          (layerScale L k Ω y ^ (m + p) * ‖euclideanField f y‖) := by ring
+      _ ≤ Real.exp (t * w y) * (N * Real.exp (-(t * w y))) :=
+          mul_le_mul_of_nonneg_left (hf y) (Real.exp_pos _).le
+      _ = N := by rw [mul_left_comm, ← Real.exp_add]; simp
+  have hh := norm_apply_le_of_forall_cell hgeom hsep hϱ T' posZ
+    (mul_nonneg hB (Real.exp_pos _).le) hδ' hT' m hq hsum g hg z
+  change layerScale L k Ω (posZ z) ^ m *
+    ‖(Real.exp (t * w (posZ z)) : ℂ) • T (S g) z‖ ≤ _ at hh
+  rw [hSg, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le] at hh
+  have he : Real.exp (t * w (posZ z)) * Real.exp (-(t * w (posZ z))) = 1 := by
+    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  calc
+    _ = (layerScale L k Ω (posZ z) ^ m *
+        (Real.exp (t * w (posZ z)) * ‖T f z‖)) *
+          Real.exp (-(t * w (posZ z))) := by
+            linear_combination -(layerScale L k Ω (posZ z) ^ m * ‖T f z‖) * he
+    _ ≤ _ := mul_le_mul_of_nonneg_right hh (Real.exp_pos _).le
+
+/-- A scale-weighted pointwise bound becomes a uniform local bound on a ball of radius
+`r ℓ(x)`. The weight may be any function Lipschitz for layer distance, including a
+quotient-distance weight pulled back to a periodic cover. -/
+theorem layerScale_pow_mul_norm_le_of_weighted
+    {E : Type*} [SeminormedAddCommGroup E]
+    (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    {r b H : ℝ} (hr : 0 ≤ r) (hϱ : 2 * r * L ≤ ϱ) (hb : 0 ≤ b) (hH : 0 ≤ H)
+    (ρ : (ι → ZMod n) → ℝ)
+    (hρ : ∀ x y, |ρ x - ρ y| ≤ layerDist 𝕋 (L : ℝ) k Ω x y)
+    (p : ℕ) (f : (ι → ZMod n) → E) {x y : ι → ZMod n}
+    (hy : torusDist x y ≤ r * layerScale L k Ω x)
+    (hf : layerScale L k Ω y ^ p * ‖f y‖ ≤ H * Real.exp (-(b * ρ y))) :
+    layerScale L k Ω x ^ p * ‖f y‖ ≤
+      (L : ℝ) ^ p * H * Real.exp (b * (r * L)) * Real.exp (-(b * ρ x)) := by
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  obtain ⟨hlo, -, hdist⟩ :=
+    local_layers_radius hgeom.one_le hgeom.nested hsep hr hϱ hy
+  have hscale : layerScale L k Ω x ≤ L * layerScale L k Ω y :=
+    (pow_le_mul_pow_sub_one hL1 _).trans
+      (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hL1 hlo) (by positivity))
+  have hpow : layerScale L k Ω x ^ p ≤ (L : ℝ) ^ p * layerScale L k Ω y ^ p := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (layerScale_pos hgeom.one_le x).le hscale p
+  have hexp : Real.exp (-(b * ρ y)) ≤
+      Real.exp (b * (r * L)) * Real.exp (-(b * ρ x)) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.2
+    have hdiff : ρ x - ρ y ≤ r * L := (le_abs_self _).trans ((hρ x y).trans hdist)
+    nlinarith only [mul_le_mul_of_nonneg_left hdiff hb]
+  calc
+    _ ≤ (L : ℝ) ^ p * (layerScale L k Ω y ^ p * ‖f y‖) := by
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_right hpow (norm_nonneg _)
+    _ ≤ (L : ℝ) ^ p * (H * Real.exp (-(b * ρ y))) :=
+      mul_le_mul_of_nonneg_left hf (by positivity)
+    _ ≤ _ := by
+      simpa only [mul_assoc] using
+        mul_le_mul_of_nonneg_left hexp (show 0 ≤ (L : ℝ) ^ p * H by positivity)
+
+/-- The weighted holonomy source supplies the flat local curl after gauge transformation.
+The scale is that of the observation point; only the gauge links on the enlarged patch
+are assumed small. The arbitrary layer-distance Lipschitz weight also permits covers. -/
+theorem norm_coboundary_map_frameConjC_le_of_weighted
+    {A E : Type*} [CStarAlgebra A] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    {r b H α : ℝ} (hr : 0 ≤ r) (hϱ : 2 * (r + 1) * L ≤ ϱ)
+    (hb : 0 ≤ b) (hH : 0 ≤ H)
+    (ρ : (ι → ZMod n) → ℝ)
+    (hρ : ∀ x y, |ρ x - ρ y| ≤ layerDist 𝕋 (L : ℝ) k Ω x y)
+    (f : A →L[ℝ] E) (V : LatticeLink (ι → ZMod n) ι → unitary A)
+    (g : (ι → ZMod n) → unitary A) (Z : LatticeLink (ι → ZMod n) ι → A)
+    (hZ : ∀ l, layerScale L k Ω l.site * ‖Z l‖ ≤ H * Real.exp (-(b * ρ l.site)))
+    (hcZ : ∀ p, layerScale L k Ω p.site ^ 2 * ‖covariantCurlC (Pi.single · 1) V Z p‖ ≤
+      H * Real.exp (-(b * ρ p.site)))
+    (x : ι → ZMod n)
+    (hV : ∀ l : LatticeLink (ι → ZMod n) ι,
+      torusDist x l.site ≤ (r + 1) * layerScale L k Ω x →
+      ‖((gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) g V l :
+        unitary A) : A) - 1‖ ≤ α / layerScale L k Ω x)
+    (p : LatticePlaquette (ι → ZMod n) ι)
+    (hp : torusDist x p.site ≤ r * layerScale L k Ω x) :
+    ‖CubicalCochain.coboundary (Pi.single · 1) 1
+      (fun c ↦ f (frameConjC g Z (LatticeLink.equivCubicalCell.symm c)))
+        p.equivCubicalCell‖ ≤
+      ‖f‖ * ((L : ℝ) ^ 2 + 32 * α * L) * H *
+        Real.exp (b * ((r + 1) * L)) * Real.exp (-(b * ρ x)) / layerScale L k Ω x ^ 2 := by
+  let m := layerScale L k Ω x
+  let E₀ := H * Real.exp (b * ((r + 1) * L)) * Real.exp (-(b * ρ x))
+  have hm : 0 < m := layerScale_pos hgeom.one_le x
+  have hm1 : 1 ≤ m := one_le_layerScale hgeom.one_le x
+  have hbase : torusDist x p.site ≤ (r + 1) * m := by dsimp only [m]; nlinarith
+  have hplus (μ : ι) : torusDist x (p.site + Pi.single μ 1) ≤ (r + 1) * m := by
+    have hstep := (torusDist_triangle x p.site _).trans
+      (add_le_add hp (torusDist_add_single_le p.site μ))
+    dsimp only [m] at *
+    nlinarith
+  have hvalue (l : LatticeLink (ι → ZMod n) ι)
+      (hl : torusDist x l.site ≤ (r + 1) * m) : ‖Z l‖ ≤ L * E₀ / m := by
+    have he := layerScale_pow_mul_norm_le_of_weighted hgeom hsep (by linarith) hϱ hb hH
+      ρ hρ 1 (fun z ↦ Z ⟨z, l.dir⟩) hl (by simpa only [pow_one] using hZ l)
+    rw [pow_one, pow_one] at he
+    change m * ‖Z l‖ ≤ _ at he
+    apply (le_div_iff₀ hm).2
+    simpa only [m, E₀, mul_assoc, mul_comm, mul_left_comm] using he
+  have hcurl : ‖covariantCurlC (Pi.single · 1) V Z p‖ ≤ (L : ℝ) ^ 2 * E₀ / m ^ 2 := by
+    have he := layerScale_pow_mul_norm_le_of_weighted hgeom hsep (by linarith) hϱ hb hH
+      ρ hρ 2 (fun z ↦ covariantCurlC (Pi.single · 1) V Z
+        ⟨z, p.dir1, p.dir2, p.dir1_lt_dir2⟩) hbase (hcZ p)
+    apply (le_div_iff₀ (sq_pos_of_pos hm)).2
+    simpa only [m, E₀, mul_assoc, mul_comm, mul_left_comm] using he
+  have hboundary : ∀ l ∈ pathLinks (Pi.single · 1) p.site (plaquetteWord p),
+      ‖Z l‖ ≤ L * E₀ / m := by
+    intro l hl
+    simp only [plaquetteWord, pathLinks_cons, pathLinks_nil, stepLink, stepTarget,
+      ↓reduceIte, Bool.false_eq_true, List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl | rfl | rfl
+    · exact hvalue _ hbase
+    · exact hvalue _ (hplus p.dir1)
+    · apply hvalue
+      convert hplus p.dir2 using 1
+      congr 1
+      abel_nf
+    · apply hvalue
+      convert hbase using 1
+      congr 1
+      abel_nf
+  have hcmp := norm_coboundary_map_frameConjC_le_of_links (Pi.single · 1) V f g Z p
+    hboundary hcurl (hV _ hbase) (hV _ (hplus p.dir1)) (hV _ (hplus p.dir2)) (hV _ hbase)
+  refine hcmp.trans_eq ?_
+  dsimp only [E₀, m]
+  field_simp
+
+
 end Global
 
 /-! ### The Laplacian bound of (3.42) -/
@@ -390,7 +640,7 @@ theorem norm_laplacian_le_of_mulVec_eq (hgeom : IsMultiscaleGeometry L k Ω)
       euclideanField f x - euclideanField (W *ᵥ u) x := by
     ext i
     have := hu i
-    rw [multiscaleOperator, add_mulVec, Pi.add_apply] at this
+    rw [multiscaleOperator, multiscaleOperatorW, add_mulVec, Pi.add_apply] at this
     simp only [euclideanField, PiLp.toLp_apply, PiLp.sub_apply, mulVec_mulVec]
     rw [← this]
     simp [W]
@@ -407,14 +657,14 @@ section Main
 variable (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
 
 /-- **The global inequalities (3.47) for `G'(U)` and `D_U G'(U)`** (T. Bałaban, CMP 99 (1985)
-(3.47), from (3.42), Corollaries 3.5–3.6; in units of the fine spacing). For odd `L ≥ 3`, `a > 0`,
+(3.47), from (3.42), Corollaries 3.5–3.6; in units of the fine spacing). For `L ≥ 2`, `a > 0`,
 a lower bound `γ > 0` of the cell averages and `m ∈ ℕ` there are `B`, a separation `ϱ₀` and
 `α₀ > 0` such that, under the hypotheses of `exists_norm_inv_multiscaleOperator_cellKernel_le`
 with separation `ϱ₀`, `ℓ(y)^{m+2} ‖f(y)‖ ≤ N` everywhere gives
 
   `ℓ(x)^m ‖(G'(U) f)(x)‖ ≤ B N`,  `ℓ(x)^{m+1} ‖(D_U G'(U) f)(x, μ)‖ ≤ B N`. -/
 theorem exists_norm_inv_multiscaleOperator_cellKernel_weighted_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) (m : ℕ) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) (m : ℕ) :
     ∃ B ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < α₀ ∧
       ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
       IsMultiscaleGeometry L k Ω →
@@ -443,7 +693,7 @@ theorem exists_norm_inv_multiscaleOperator_cellKernel_weighted_le [Nonempty ι] 
         B * N := by
   classical
   obtain ⟨B₀, δ', ϱ₀, α₀, hB₀, hδ', hα₀, h⟩ :=
-    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL hLo ha hγ
+    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL ha hγ
   set d := Fintype.card ι
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast (by omega : 1 ≤ L)
   have hlog : 0 ≤ Real.log L := Real.log_nonneg hL1
@@ -499,7 +749,7 @@ separation `ϱ₀`, for a source `f` in `S` with `ℓ(y)^{m+2} ‖f(y)‖ ≤ N`
 solution `ũ = G'(U) f` (`dirichletSolution`) satisfies `ℓ(x)^m ‖ũ(x)‖ ≤ B N` and
 `ℓ(x)^{m+1} ‖(D_U ũ)(x, μ)‖ ≤ B N` at every site of the torus. -/
 theorem exists_norm_dirichletSolution_cellKernel_weighted_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) (m : ℕ) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) (m : ℕ) :
     ∃ B ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < α₀ ∧
       ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
       IsMultiscaleGeometry L k Ω →
@@ -514,7 +764,7 @@ theorem exists_norm_dirichletSolution_cellKernel_weighted_le [Nonempty ι] {L : 
         (δ : ℝ), IsAveragingKernel o L k Ω U M δ → 0 ≤ δ →
       IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a γ →
       ∀ α : ℝ, 0 ≤ α → α + δ ≤ α₀ →
-      (∀ x : ι → ZMod n, ∃ g : (ι → ZMod n) → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ),
+      (∀ x ∈ Ω 1, ∃ g : (ι → ZMod n) → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ),
         (∀ l : LatticeLink (ι → ZMod n) ι, torusDist x l.site ≤
           3 * comparisonRadius (Fintype.card ι) L * (L : ℝ) ^ layer k Ω x →
           ‖(gaugeLink g U l : EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤
@@ -530,7 +780,7 @@ theorem exists_norm_dirichletSolution_cellKernel_weighted_le [Nonempty ι] {L : 
           dirichletSolution S L k Ω U (cellKernelMatrix L k Ω M) a f) (x, μ)‖ ≤ B * N := by
   classical
   obtain ⟨B₀, δ', ϱ₀, α₀, hB₀, hδ', hα₀, h⟩ :=
-    exists_norm_dirichletSolution_cellKernel_le ι κ hL hLo ha hγ
+    exists_norm_dirichletSolution_cellKernel_le ι κ hL ha hγ
   set d := Fintype.card ι
   have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast (by omega : 1 ≤ L)
   have hlog : 0 ≤ Real.log L := Real.log_nonneg hL1
@@ -571,7 +821,7 @@ theorem exists_norm_dirichletSolution_cellKernel_weighted_le [Nonempty ι] {L : 
   set Bm := multiscaleOperatorOn S L k Ω U Q a
   -- the Dirichlet solution as a linear map
   set Tsol : ((ι → ZMod n) × κ → ℂ) →ₗ[ℂ] ((ι → ZMod n) × κ → ℂ) :=
-    Function.ExtendByZero.linearMap ℂ
+    Function.ExtendByZero.linearMap ℂ ℂ
         (Subtype.val : {x : (ι → ZMod n) × κ // x.1 ∈ S} → (ι → ZMod n) × κ) ∘ₗ
       Bm⁻¹.mulVecLin ∘ₗ LinearMap.funLeft ℂ ℂ Subtype.val
   have hTsol : ∀ f, Tsol f = dirichletSolution S L k Ω U Q a f := fun f ↦ rfl
@@ -632,7 +882,7 @@ supported on the cell of a corner `c` with `‖f‖ ≤ m₀`,
 `‖(D_U* D_U G'(U) f)(x)‖ ≤ B e^{-δ' ρ(x)} m₀`, by the equation `D_U* D_U G' f = f - Q* W Q G' f`
 and the first bound on the cell of `x`. -/
 theorem exists_norm_laplacian_inv_multiscaleOperator_cellKernel_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ) :
     ∃ B δ' ϱ₀ α₀ : ℝ, 0 ≤ B ∧ 0 < δ' ∧ 0 < α₀ ∧
       ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)),
       IsMultiscaleGeometry L k Ω →
@@ -661,7 +911,7 @@ theorem exists_norm_laplacian_inv_multiscaleOperator_cellKernel_le [Nonempty ι]
           m₀ := by
   classical
   obtain ⟨B₀, δ', ϱ₀, α₀, hB₀, hδ', hα₀, h⟩ :=
-    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL hLo ha hγ
+    exists_norm_inv_multiscaleOperator_cellKernel_le ι κ hL ha hγ
   set d := Fintype.card ι
   set κc := Fintype.card κ
   refine ⟨1 + a * κc ^ 3 * (B₀ * Real.exp (δ' * (2 * d))), δ', ϱ₀, α₀, by positivity, hδ', hα₀,
@@ -741,14 +991,16 @@ section Coarse
 
 variable (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
 
-/-- **Theorem 3.2 pointwise** (T. Bałaban, CMP 99 (1985), 389, (3.48), with the scale factors
-split symmetrically, `ℓ_y^{-4} ℓ_{y'}^{-d}` ↦ `ℓ_y^{-(d+4)/2} ℓ_{y'}^{-(d+4)/2}`): under the
-hypotheses of `exists_norm_star_dotProduct_inv_cornerGreenSq_mulVec_le` there are `B ≥ 0`, a rate
-`δ > 0` and a separation `ϱ` such that for every volume, domains separated by `ϱ`, union of cells
+/-- **Theorem 3.2 pointwise, with the plaquettes small in every cell** (T. Bałaban, CMP 99 (1985),
+389, (3.48), with the scale factors split symmetrically, `ℓ_y^{-4} ℓ_{y'}^{-d}` ↦
+`ℓ_y^{-(d+4)/2} ℓ_{y'}^{-(d+4)/2}`): under the hypotheses of
+`exists_norm_star_dotProduct_inv_cornerGreenSq_mulVec_le` there are `B ≥ 0`, a rate `δ > 0` and a
+separation `ϱ` such that for every volume, domains separated by `ϱ`, union of cells
 `S` and field with plaquettes on the cell of `c` within `ε₀ ℓ(c)^{-2}` of `1`,
 
   `‖(Q' G'² Q'*)⁻¹(i, j)‖ √(ℓ_i^{d+4}) √(ℓ_j^{d+4}) ≤ B e^{-δ d(i, j)}`. -/
-theorem exists_norm_inv_cornerGreenSq_apply_le [Nonempty ι] [Nonempty κ] {L : ℕ} (hL : 1 ≤ L)
+theorem exists_norm_inv_cornerGreenSq_apply_le_of_global [Nonempty ι] [Nonempty κ] {L : ℕ}
+    (hL : 1 ≤ L)
     {a ε₀ : ℝ} (ha : 0 < a) (hε₀ : 0 ≤ ε₀)
     (hsmall : 2 * (Fintype.card ι : ℝ) ^ 3 * ε₀ ^ 2 < min (2 / (Fintype.card ι : ℝ)) a) :
     ∃ B δ ϱ : ℝ, 0 ≤ B ∧ 0 < δ ∧
@@ -816,6 +1068,487 @@ theorem exists_norm_inv_cornerGreenSq_apply_le [Nonempty ι] [Nonempty κ] {L : 
         field_simp [(hw0 i).ne', (hw0 j).ne']
     _ = C * c * Real.exp (-(ε'' * D)) := by rw [hcc]
 
+/-- **Theorem 3.2 pointwise** (T. Bałaban, CMP 99 (1985), 389, (3.48), with the scale factors
+split symmetrically): there are `B ≥ 0`, a rate `δ > 0` and a separation `ϱ` such that for every
+volume, domains separated by `ϱ`, union of cells `S` (`x ∈ S ↔ layerCorner x ∈ S`) and field with
+plaquettes on the cell of each corner `c` **of `S`** within `ε₀ ℓ(c)^{-2}` of `1`,
+`‖(Q' G'² Q'*)⁻¹(i, j)‖ √(ℓ_i^{d+4}) √(ℓ_j^{d+4}) ≤ B e^{-δ d(i, j)}`. The field is not
+constrained outside `S` ("these regularity conditions do not impose any constraints on `U` outside
+the domain `Ω₀`", CMP 99 after (3.36)): the operators read `U` only on the links touching `S`
+(`cornerGreenSq_congr`), and `touchLinks S U` has small plaquettes in every cell
+(`norm_plaquetteHolonomy_touchLinks_sub_one_le`). -/
+theorem exists_norm_inv_cornerGreenSq_apply_le [Nonempty ι] [Nonempty κ] {L : ℕ} (hL : 1 ≤ L)
+    {a ε₀ : ℝ} (ha : 0 < a) (hε₀ : 0 ≤ ε₀)
+    (hsmall : 2 * (Fintype.card ι : ℝ) ^ 3 * ε₀ ^ 2 < min (2 / (Fintype.card ι : ℝ)) a) :
+    ∃ B δ ϱ : ℝ, 0 ≤ B ∧ 0 < δ ∧
+    ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+      (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+      (o : List ι), IsMultiscaleGeometry L k Ω → o.Nodup → (∀ μ, μ ∈ o) →
+      ∀ (S : Finset (ι → ZMod n)), (∀ x, x ∈ S ↔ layerCorner L k Ω x ∈ S) →
+      (∀ c, layerCorner L k Ω c = c → c ∈ S → ∀ p : LatticePlaquette (ι → ZMod n) ι,
+        p.InCornerBox c (L ^ layer k Ω c) →
+        ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary _) :
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ) - 1‖ ≤ ε₀ / layerScale L k Ω c ^ 2) →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ i j : CornerIndex L k Ω S κ,
+        ‖(cornerGreenSq S L k Ω U (layerCellSumMatrix o L k Ω U) a)⁻¹ i j‖ *
+            (Real.sqrt (layerScale L k Ω i.1.1 ^ (Fintype.card ι + 4)) *
+              Real.sqrt (layerScale L k Ω j.1.1 ^ (Fintype.card ι + 4))) ≤
+          B * Real.exp (-(δ * layerDist (addCayley (Set.range fun μ : ι ↦
+            (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω i.1.1 j.1.1)) := by
+  obtain ⟨B, δ, ϱ, hB, hδ, h⟩ :=
+    exists_norm_inv_cornerGreenSq_apply_le_of_global ι κ hL ha hε₀ hsmall
+  refine ⟨B, δ, ϱ, hB, hδ, fun n _ k Ω U o hgeom ho ho' S hS hU hsep i j ↦ ?_⟩
+  have hU' := norm_plaquetteHolonomy_touchLinks_sub_one_le hgeom hS hε₀ hU
+  have htouch : ∀ l : LatticeLink (ι → ZMod n) ι, l.site ∈ S ∨ l.site + Pi.single l.dir 1 ∈ S →
+      U l = touchLinks S U l := fun l hl ↦ (touchLinks_of_mem hl).symm
+  have hcong : cornerGreenSq S L k Ω U (layerCellSumMatrix o L k Ω U) a =
+      cornerGreenSq S L k Ω (touchLinks S U) (layerCellSumMatrix o L k Ω (touchLinks S U)) a :=
+    cornerGreenSq_congr htouch fun b y hy ↦ layerCellSumMatrix_apply_congr hgeom ho hS htouch b hy
+  rw [hcong]
+  exact h n k Ω (touchLinks S U) o hgeom ho ho' hU' hsep S (fun x hx ↦ (hS x).2 hx) i j
+
 end Coarse
+
+/-- Both mixed patch energies on every support for weights whose logarithms vary by at most
+the layer metric. Constants precede volume, depth, domains, support and weight. Quotient weights
+on finite covers satisfy the same hypothesis; no source localization is required. -/
+theorem exists_sqrt_sum_norm_sq_inv_multiscaleOperatorOn_conjTranspose_weighted_le_of_weight
+    (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    {L : ℕ} (hL : 2 ≤ L) (a : ℝ) (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ)
+    (R : ℝ) (hR : 0 ≤ R) :
+    ∃ b₀ C ϱ : ℝ, 0 < b₀ ∧ 0 ≤ C ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+      (U : LatticeLink (ι → ZMod n) ι →
+        unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+      (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ),
+      IsMultiscaleGeometry L k Ω → IsCellAverage L k Ω U Q a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ (S : Finset (ι → ZMod n)) (b : ℝ), 0 ≤ b → b ≤ b₀ →
+      ∀ (w : (ι → ZMod n) → ℝ),
+      (∀ y z, w y ≤ layerDist
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω y z + w z) →
+      ∀ (h : ((ι → ZMod n) × ι) × κ → ℂ) (H : ℝ), 0 ≤ H →
+      (∀ z μ, layerScale L k Ω z * ‖euclideanField h (z, μ)‖ ≤
+        H * Real.exp (-(b * w z))) →
+      ∀ x : ι → ZMod n,
+      let m := layerScale L k Ω x
+      let u := (multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ
+        (((torusDiffMatrix U).submatrix id Subtype.val)ᴴ *ᵥ h)
+      let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ R * m)
+      let E := Real.exp (-(b * w x))
+      Real.sqrt (∑ y ∈ univ.filter
+        (fun y : {z : (ι → ZMod n) × κ // z.1 ∈ S} ↦ y.1.1 ∈ P), ‖u y‖ ^ 2) ≤
+          C * H * Real.sqrt (m ^ Fintype.card ι) * E ∧
+        m * Real.sqrt (∑ e ∈ univ.filter (fun e : ((ι → ZMod n) × ι) × κ ↦ e.1.1 ∈ P),
+          ‖((torusDiffMatrix U).submatrix id Subtype.val *ᵥ u) e‖ ^ 2) ≤
+            C * H * Real.sqrt (m ^ Fintype.card ι) * E := by
+  obtain ⟨δ, C, ϱ₀, hδ, hC, hest⟩ :=
+    exists_sqrt_sum_norm_sq_inv_multiscaleOperatorOn_conjTranspose_le_of_cell ι κ hL a ha hγ R hR
+  let d := Fintype.card ι
+  let b₀ := δ / 2
+  let ϱ := max ϱ₀ (2 + 8 * d * Real.log L / δ)
+  let K := C * Real.exp (2 * b₀ * d) *
+    (Real.exp (b₀ * d) * layerSumConst d L b₀)
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast (by omega : 1 ≤ L)
+  have hlog : 0 ≤ Real.log L := Real.log_nonneg hL1
+  have hϱ1 : 1 < ϱ := by
+    have := le_max_right ϱ₀ (2 + 8 * d * Real.log L / δ)
+    have : 0 ≤ 8 * d * Real.log L / δ := by positivity
+    dsimp only [ϱ]
+    linarith [le_max_right ϱ₀ (2 + 8 * d * Real.log L / δ)]
+  have hsum : 2 * d * Real.log L ≤ b₀ / 2 * (ϱ - 1) := by
+    have hle := le_max_right ϱ₀ (2 + 8 * d * Real.log L / δ)
+    have hmul := (div_le_iff₀ hδ).1 (by linarith : 8 * d * Real.log L / δ ≤ ϱ - 2)
+    dsimp only [b₀]
+    nlinarith
+  have hSnonneg := layerSumConst_nonneg d L b₀
+  refine ⟨b₀, K, ϱ, by positivity,
+    by dsimp only [K]; positivity, fun n _ k Ω U Q hgeom hQ hsep S b hb hbb₀ w hw h H hH hh x ↦ ?_⟩
+  classical
+  let D := layerDist (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+    (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω
+  let m := layerScale L k Ω x
+  let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ R * m)
+  let I := {c : ι → ZMod n // layerCorner L k Ω c = c}
+  let hc (c : I) (e : ((ι → ZMod n) × ι) × κ) :=
+    if layerCorner L k Ω e.1.1 = c.1 then h e else 0
+  let uc (c : I) := (multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ
+    (((torusDiffMatrix U).submatrix id Subtype.val)ᴴ *ᵥ hc c)
+  let Hc (c : I) := H * Real.exp (b * d) * Real.exp (-(b * w c.1))
+  let ρ (c : I) := infLayerDist L k Ω (cellSites L k Ω c.1) (cellSites_nonempty c.2) x
+  have hgeomsep : ∀ j, 1 ≤ j → j < k → ∀ y ∉ Ω j, ∀ z ∈ Ω (j + 1),
+      ϱ₀ * (L : ℝ) ^ j <
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))).dist y z := by
+    intro j hj hjk y hy z hz
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+      (hsep j hj hjk y hy z hz)
+  have hpiece (c : I) :
+      Real.sqrt (∑ y ∈ univ.filter (fun y : {z : (ι → ZMod n) × κ // z.1 ∈ S} ↦ y.1.1 ∈ P),
+        ‖uc c y‖ ^ 2) ≤ C * Hc c * Real.sqrt (m ^ d) * Real.exp (-(δ * ρ c)) ∧
+      m * Real.sqrt (∑ e ∈ univ.filter (fun e : ((ι → ZMod n) × ι) × κ ↦ e.1.1 ∈ P),
+        ‖((torusDiffMatrix U).submatrix id Subtype.val *ᵥ uc c) e‖ ^ 2) ≤
+          C * Hc c * Real.sqrt (m ^ d) * Real.exp (-(δ * ρ c)) := by
+    apply hest n k Ω U Q hgeom hQ hgeomsep S c.1 c.2 (hc c) (Hc c) (by dsimp only [Hc]; positivity)
+    · intro e he
+      by_contra hn
+      exact he (by simp [hc, hn])
+    · intro z μ
+      by_cases hz : layerCorner L k Ω z = c.1
+      · have hnorm : euclideanField (hc c) (z, μ) = euclideanField h (z, μ) := by
+          ext i
+          simp [euclideanField, hc, hz]
+        rw [hnorm]
+        have hℓ : layerScale L k Ω z = layerScale L k Ω c.1 := by
+          rw [← hz, layerScale, layerScale, layer_layerCorner hgeom.one_le hgeom.nested hgeom.block]
+        have hzc : D c.1 z ≤ d := by
+          have hd := layerDist_layerCorner_le hgeom.one_le hgeom.nested hgeom.block z
+          rw [hz] at hd
+          exact hd
+        have htri : w c.1 ≤ d + w z :=
+          (hw c.1 z).trans (add_le_add hzc le_rfl)
+        have hw : Real.exp (-(b * w z)) ≤
+            Real.exp (b * d) * Real.exp (-(b * w c.1)) := by
+          rw [← Real.exp_add]
+          apply Real.exp_le_exp.2
+          have hb : 0 ≤ b := by positivity
+          nlinarith
+        rw [le_div_iff₀ (layerScale_pos hgeom.one_le c.1), mul_comm]
+        have hzbound : layerScale L k Ω c.1 * ‖euclideanField h (z, μ)‖ ≤
+            H * Real.exp (-(b * w z)) := by simpa only [hℓ] using hh z μ
+        refine hzbound.trans ?_
+        calc
+          _ ≤ H * (Real.exp (b * d) * Real.exp (-(b * w c.1))) :=
+            mul_le_mul_of_nonneg_left hw hH
+          _ = _ := by dsimp only [Hc]; ring
+      · have : euclideanField (hc c) (z, μ) = 0 := by
+          ext i
+          simp [euclideanField, hc, hz]
+        rw [this, norm_zero]
+        exact div_nonneg (by dsimp only [Hc]; positivity)
+          (layerScale_pos hgeom.one_le c.1).le
+  have hsplit : ∑ c : I, hc c = h := by
+    funext e
+    have hs := congrFun (sum_cellPart (κ := ι × κ) hgeom
+      (fun y ↦ h ((y.1, y.2.1), y.2.2))) (e.1.1, (e.1.2, e.2))
+    simpa only [Finset.sum_apply] using hs
+  have husplit : ∑ c : I, uc c =
+      (multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ
+        (((torusDiffMatrix U).submatrix id Subtype.val)ᴴ *ᵥ h) := by
+    calc
+      _ = (multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ
+          (((torusDiffMatrix U).submatrix id Subtype.val)ᴴ *ᵥ ∑ c : I, hc c) := by
+            rw [mulVec_sum, mulVec_sum]
+      _ = _ := by rw [hsplit]
+  have hDsplit : (torusDiffMatrix U).submatrix id Subtype.val *ᵥ
+      ((multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ
+        (((torusDiffMatrix U).submatrix id Subtype.val)ᴴ *ᵥ h)) =
+        ∑ c : I, (torusDiffMatrix U).submatrix id Subtype.val *ᵥ uc c := by
+          rw [← husplit, mulVec_sum]
+  have hterm (c : I) : C * Hc c * Real.sqrt (m ^ d) * Real.exp (-(δ * ρ c)) ≤
+      C * H * Real.sqrt (m ^ d) * Real.exp (2 * b₀ * d) * Real.exp (-(b * w x)) *
+        Real.exp (-(b₀ * ρ c)) := by
+    have hxc : D x c.1 ≤ ρ c + d := layerDist_le_infLayerDist_add hgeom c.2 x
+    have htri : w x ≤ ρ c + d + w c.1 :=
+      (hw x c.1).trans (add_le_add hxc le_rfl)
+    have hexp : Real.exp (b * d) * Real.exp (-(b * w c.1)) *
+        Real.exp (-(δ * ρ c)) ≤ Real.exp (2 * b₀ * d) * Real.exp (-(b * w x)) *
+          Real.exp (-(b₀ * ρ c)) := by
+      rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+      apply Real.exp_le_exp.2
+      have hb : 0 ≤ b := by positivity
+      have hδb : δ = 2 * b₀ := by dsimp only [b₀]; ring
+      rw [hδb]
+      have hρ : 0 ≤ ρ c := infLayerDist_nonneg _ x
+      nlinarith [mul_le_mul_of_nonneg_right hbb₀ hρ,
+        mul_le_mul_of_nonneg_right hbb₀ (show (0 : ℝ) ≤ d by positivity),
+        mul_le_mul_of_nonneg_left htri hb]
+    dsimp only [Hc]
+    convert mul_le_mul_of_nonneg_left hexp
+      (show 0 ≤ C * H * Real.sqrt (m ^ d) by positivity) using 1 <;> ring
+  have hcount := sum_exp_neg_infLayerDist_le hgeom hϱ1 hsep
+    (show 0 < b₀ by positivity) hsum x
+  have htotal : ∑ c : I, C * Hc c * Real.sqrt (m ^ d) * Real.exp (-(δ * ρ c)) ≤
+      K * H * Real.sqrt (m ^ d) * Real.exp (-(b * w x)) := by
+    calc
+      _ ≤ ∑ c : I, C * H * Real.sqrt (m ^ d) * Real.exp (2 * b₀ * d) *
+          Real.exp (-(b * w x)) * Real.exp (-(b₀ * ρ c)) := sum_le_sum fun c _ ↦ hterm c
+      _ = C * H * Real.sqrt (m ^ d) * Real.exp (2 * b₀ * d) *
+          Real.exp (-(b * w x)) * ∑ c : I, Real.exp (-(b₀ * ρ c)) := by rw [mul_sum]
+      _ ≤ C * H * Real.sqrt (m ^ d) * Real.exp (2 * b₀ * d) *
+          Real.exp (-(b * w x)) * (Real.exp (b₀ * d) * layerSumConst d L b₀) := by gcongr
+      _ = _ := by dsimp only [K]; ring
+  dsimp only
+  constructor
+  · rw [← husplit]
+    simp only [Finset.sum_apply]
+    refine (sqrt_sum_norm_sq_sum_le univ _ uc).trans ?_
+    exact (sum_le_sum fun c _ ↦ (hpiece c).1).trans htotal
+  · rw [hDsplit]
+    simp only [Finset.sum_apply]
+    refine (mul_le_mul_of_nonneg_left (sqrt_sum_norm_sq_sum_le univ _
+      (fun c ↦ (torusDiffMatrix U).submatrix id Subtype.val *ᵥ uc c))
+        (layerScale_pos hgeom.one_le x).le).trans ?_
+    rw [mul_sum]
+    exact (sum_le_sum fun c _ ↦ (hpiece c).2).trans htotal
+
+
+
+/-- The periodic weighted patch estimate is the full-support Dirichlet case. -/
+theorem exists_sqrt_sum_norm_sq_inv_multiscaleOperator_conjTranspose_weighted_le_of_weight
+    (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    {L : ℕ} (hL : 2 ≤ L) (a : ℝ) (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ)
+    (R : ℝ) (hR : 0 ≤ R) :
+    ∃ b₀ C ϱ : ℝ, 0 < b₀ ∧ 0 ≤ C ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+      (U : LatticeLink (ι → ZMod n) ι →
+        unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+      (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ),
+      IsMultiscaleGeometry L k Ω → IsCellAverage L k Ω U Q a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ b : ℝ, 0 ≤ b → b ≤ b₀ →
+      ∀ (w : (ι → ZMod n) → ℝ),
+      (∀ y z, w y ≤ layerDist
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω y z + w z) →
+      ∀ (h : ((ι → ZMod n) × ι) × κ → ℂ) (H : ℝ), 0 ≤ H →
+      (∀ z μ, layerScale L k Ω z * ‖euclideanField h (z, μ)‖ ≤
+        H * Real.exp (-(b * w z))) →
+      ∀ x : ι → ZMod n,
+      let m := layerScale L k Ω x
+      let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+      let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ R * m)
+      let E := Real.exp (-(b * w x))
+      Real.sqrt (∑ y ∈ univ.filter (fun y : (ι → ZMod n) × κ ↦ y.1 ∈ P), ‖u y‖ ^ 2) ≤
+          C * H * Real.sqrt (m ^ Fintype.card ι) * E ∧
+        m * Real.sqrt (∑ e ∈ univ.filter (fun e : ((ι → ZMod n) × ι) × κ ↦ e.1.1 ∈ P),
+          ‖(torusDiffMatrix U *ᵥ u) e‖ ^ 2) ≤ C * H * Real.sqrt (m ^ Fintype.card ι) * E := by
+  obtain ⟨b₀, C, ϱ, hb₀, hC, hest⟩ :=
+    exists_sqrt_sum_norm_sq_inv_multiscaleOperatorOn_conjTranspose_weighted_le_of_weight
+      ι κ hL a ha hγ R hR
+  refine ⟨b₀, C, ϱ, hb₀, hC,
+    fun n _ k Ω U Q hgeom hQ hsep b hb hbb₀ w hw h H hH hh x ↦ ?_⟩
+  let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ R * layerScale L k Ω x)
+  classical
+  let e : {x : (ι → ZMod n) × κ // x.1 ∈ (univ : Finset (ι → ZMod n))} ≃
+      (ι → ZMod n) × κ := Equiv.subtypeUnivEquiv (fun x ↦ mem_univ x.1)
+  let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+  have hu : (multiscaleOperatorOn univ L k Ω U Q a)⁻¹ *ᵥ
+      (((torusDiffMatrix U).submatrix id Subtype.val)ᴴ *ᵥ h) = u ∘ e := by
+    change ((multiscaleOperator L k Ω U Q a).submatrix e e)⁻¹ *ᵥ
+      ((torusDiffMatrix U).submatrix id e)ᴴ *ᵥ h = u ∘ e
+    rw [inv_submatrix_equiv, conjTranspose_submatrix]
+    change ((multiscaleOperator L k Ω U Q a)⁻¹).submatrix e e *ᵥ
+      (((torusDiffMatrix U)ᴴ *ᵥ h) ∘ e) = u ∘ e
+    rw [submatrix_mulVec_equiv]
+    rfl
+  have hd : (torusDiffMatrix U).submatrix id Subtype.val *ᵥ (u ∘ e) =
+      torusDiffMatrix U *ᵥ u := by
+    change (torusDiffMatrix U).submatrix id e *ᵥ (u ∘ e) = _
+    rw [submatrix_mulVec_equiv]
+    rfl
+  have hv : (∑ y ∈ univ.filter
+      (fun y : {x : (ι → ZMod n) × κ // x.1 ∈ (univ : Finset (ι → ZMod n))} ↦ y.1.1 ∈ P),
+      ‖(u ∘ e) y‖ ^ 2) =
+      ∑ y ∈ univ.filter (fun y : (ι → ZMod n) × κ ↦ y.1 ∈ P), ‖u y‖ ^ 2 := by
+    simp only [sum_filter]
+    exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
+  have hres := hest n k Ω U Q hgeom hQ hsep univ b hb hbb₀ w hw h H hH hh x
+  dsimp only at hres ⊢
+  rw [hu, hv, hd] at hres
+  exact hres
+
+/-- Operator estimate for the reduction of rs17 (52.2) to the cell-average lower bound.
+The constants precede the geometry and are uniform for every rate between zero and a fixed
+positive rate. All source cells are summed. The actual contour instance, including every
+periodic volume, is proved in `MultiscaleGaugePlaquette`. The later pointwise endpoint also
+uses the holonomy curl. -/
+theorem exists_sqrt_sum_norm_sq_inv_multiscaleOperator_conjTranspose_weighted_uniform_le
+    (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    {L : ℕ} (hL : 2 ≤ L) (a : ℝ) (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ)
+    (R : ℝ) (hR : 0 ≤ R) :
+    ∃ b₀ C ϱ : ℝ, 0 < b₀ ∧ 0 ≤ C ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+      (U : LatticeLink (ι → ZMod n) ι →
+        unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+      (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ),
+      IsMultiscaleGeometry L k Ω → IsCellAverage L k Ω U Q a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ b : ℝ, 0 ≤ b → b ≤ b₀ →
+      ∀ (v : ι → ZMod n) (h : ((ι → ZMod n) × ι) × κ → ℂ) (H : ℝ), 0 ≤ H →
+      (∀ z μ, layerScale L k Ω z * ‖euclideanField h (z, μ)‖ ≤
+        H * Real.exp (-(b * layerDist
+          (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+            (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω z v))) →
+      ∀ x : ι → ZMod n,
+      let m := layerScale L k Ω x
+      let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+      let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ R * m)
+      let E := Real.exp (-(b * layerDist
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω x v))
+      Real.sqrt (∑ y ∈ univ.filter (fun y : (ι → ZMod n) × κ ↦ y.1 ∈ P), ‖u y‖ ^ 2) ≤
+          C * H * Real.sqrt (m ^ Fintype.card ι) * E ∧
+        m * Real.sqrt (∑ e ∈ univ.filter (fun e : ((ι → ZMod n) × ι) × κ ↦ e.1.1 ∈ P),
+          ‖(torusDiffMatrix U *ᵥ u) e‖ ^ 2) ≤ C * H * Real.sqrt (m ^ Fintype.card ι) * E := by
+  obtain ⟨b₀, C, ϱ, hb₀, hC, hmain⟩ :=
+    exists_sqrt_sum_norm_sq_inv_multiscaleOperator_conjTranspose_weighted_le_of_weight
+      ι κ hL a ha hγ R hR
+  refine ⟨b₀, C, ϱ, hb₀, hC,
+    fun n _ k Ω U Q hgeom hQ hsep b hb hbb₀ v h H hH hh x ↦ ?_⟩
+  exact hmain n k Ω U Q hgeom hQ hsep b hb hbb₀
+    (fun z ↦ layerDist (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+      (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω z v)
+    (fun y z ↦ layerDist_triangle torus_connected (Nat.cast_nonneg L) y z v) h H hH hh x
+
+/-- The mixed weighted energies at one fixed positive rate. -/
+theorem exists_sqrt_sum_norm_sq_inv_multiscaleOperator_conjTranspose_weighted_le
+    (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    {L : ℕ} (hL : 2 ≤ L) (a : ℝ) (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ)
+    (R : ℝ) (hR : 0 ≤ R) :
+    ∃ b C ϱ : ℝ, 0 < b ∧ 0 ≤ C ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+      (U : LatticeLink (ι → ZMod n) ι →
+        unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+      (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ),
+      IsMultiscaleGeometry L k Ω → IsCellAverage L k Ω U Q a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ (v : ι → ZMod n) (h : ((ι → ZMod n) × ι) × κ → ℂ) (H : ℝ), 0 ≤ H →
+      (∀ z μ, layerScale L k Ω z * ‖euclideanField h (z, μ)‖ ≤
+        H * Real.exp (-(b * layerDist
+          (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+            (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω z v))) →
+      ∀ x : ι → ZMod n,
+      let m := layerScale L k Ω x
+      let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+      let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ R * m)
+      let E := Real.exp (-(b * layerDist
+        (SimpleGraph.addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω x v))
+      Real.sqrt (∑ y ∈ univ.filter (fun y : (ι → ZMod n) × κ ↦ y.1 ∈ P), ‖u y‖ ^ 2) ≤
+          C * H * Real.sqrt (m ^ Fintype.card ι) * E ∧
+        m * Real.sqrt (∑ e ∈ univ.filter (fun e : ((ι → ZMod n) × ι) × κ ↦ e.1.1 ∈ P),
+          ‖(torusDiffMatrix U *ᵥ u) e‖ ^ 2) ≤ C * H * Real.sqrt (m ^ Fintype.card ι) * E := by
+  obtain ⟨b, C, ϱ, hb, hC, hmain⟩ :=
+    exists_sqrt_sum_norm_sq_inv_multiscaleOperator_conjTranspose_weighted_uniform_le
+      ι κ hL a ha hγ R hR
+  exact ⟨b, C, ϱ, hb, hC, fun n _ k Ω U Q hgeom hQ hsep ↦
+    hmain n k Ω U Q hgeom hQ hsep b hb.le le_rfl⟩
+
+/-- The mixed cell mass has weight `ℓ⁻²` for every layer-Lipschitz logarithmic weight,
+including the base quotient weight on a finite cover. Constants precede the geometry. -/
+theorem exists_norm_cellKernelMatrix_mass_inv_multiscaleOperator_conjTranspose_weighted_le_of_weight
+    (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    {L : ℕ} (hL : 2 ≤ L) (a : ℝ) (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ) :
+    ∃ b₀ C ϱ : ℝ, 0 < b₀ ∧ 0 ≤ C ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+        (U : LatticeLink (ι → ZMod n) ι →
+          unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+        (M : (ι → ZMod n) → (ι → ZMod n) →
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ),
+      IsMultiscaleGeometry L k Ω → (∀ c x, ‖M c x‖ ≤ 1) →
+      IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ b : ℝ, 0 ≤ b → b ≤ b₀ →
+      ∀ (w : (ι → ZMod n) → ℝ),
+      (∀ y z, w y ≤ layerDist (addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω y z + w z) →
+      ∀ (h : ((ι → ZMod n) × ι) × κ → ℂ) (H : ℝ), 0 ≤ H →
+      (∀ z μ, layerScale L k Ω z * ‖euclideanField h (z, μ)‖ ≤
+        H * Real.exp (-(b * w z))) →
+      ∀ x : ι → ZMod n,
+      let Q := cellKernelMatrix L k Ω M
+      let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+      ‖euclideanField ((Qᴴ * diagonal (fun c ↦ (cellWeight L k Ω a c.1 : ℂ)) * Q) *ᵥ u) x‖ ≤
+        C * H / layerScale L k Ω x ^ 2 * Real.exp (-(b * w x)) := by
+  obtain ⟨b₀, C, ϱ, hb₀, hC, henergy⟩ :=
+    exists_sqrt_sum_norm_sq_inv_multiscaleOperator_conjTranspose_weighted_le_of_weight
+      ι κ hL a ha hγ (Fintype.card ι) (by positivity)
+  refine ⟨b₀, a * C, ϱ, hb₀, mul_nonneg ha hC,
+    fun n _ k Ω U M hgeom hM hQ hsep b hb hbb₀ w hw h H hH hh x ↦ ?_⟩
+  let Q := cellKernelMatrix L k Ω M
+  let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+  let m := layerScale L k Ω x
+  let P := univ.filter (fun y : ι → ZMod n ↦ torusDist x y ≤ Fintype.card ι * m)
+  have hm : 0 < m := layerScale_pos hgeom.one_le x
+  have hsub : cellSites L k Ω (layerCorner L k Ω x) ⊆ P := by
+    intro y hy
+    exact mem_filter.2 ⟨mem_univ _,
+      torusDist_le_of_layerCorner_eq hgeom (mem_filter.1 hy).2.symm⟩
+  have hsum : ∑ y ∈ P, ‖euclideanField u y‖ ^ 2 =
+      ∑ y ∈ univ.filter (fun y : (ι → ZMod n) × κ ↦ y.1 ∈ P), ‖u y‖ ^ 2 := by
+    symm
+    calc
+      _ = ∑ y, if y ∈ P then ∑ i, ‖u (y, i)‖ ^ 2 else 0 := by
+        rw [sum_filter, Fintype.sum_prod_type]
+        refine sum_congr rfl fun y _ ↦ ?_
+        by_cases hy : y ∈ P <;> simp [hy]
+      _ = ∑ y ∈ P, ∑ i, ‖u (y, i)‖ ^ 2 := by rw [← sum_filter]; simp
+      _ = _ := sum_congr rfl fun y _ ↦ (EuclideanSpace.norm_sq_eq (euclideanField u y)).symm
+  have hlocal := (henergy n k Ω U Q hgeom hQ hsep b hb hbb₀ w hw h H hH hh x).1
+  change Real.sqrt (∑ y ∈ univ.filter
+    (fun y : (ι → ZMod n) × κ ↦ y.1 ∈ P), ‖u y‖ ^ 2) ≤ _ at hlocal
+  rw [← hsum] at hlocal
+  have hcell := (Real.sqrt_le_sqrt
+    (sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ sq_nonneg ‖euclideanField u _‖)).trans
+    hlocal
+  have hmass := norm_euclideanField_cellKernelMatrix_cellWeight_mulVec_le hgeom hM ha u x
+  refine hmass.trans ((mul_le_mul_of_nonneg_left hcell (by positivity)).trans_eq ?_)
+  have hs : 0 < Real.sqrt (m ^ Fintype.card ι) := by positivity
+  change a / (m ^ 2 * Real.sqrt (m ^ Fintype.card ι)) *
+    (C * H * Real.sqrt (m ^ Fintype.card ι) * _) = a * C * H / m ^ 2 * _
+  field_simp
+
+
+/-- The actual cell mass of the mixed solution has weight `ℓ⁻²`. The cell-volume
+factor cancels against the mixed Hilbert estimate before any supremum is taken.
+The constants are uniform over the displayed interval of rates and precede the lattice. -/
+theorem exists_norm_cellKernelMatrix_mass_inv_multiscaleOperator_conjTranspose_weighted_le
+    (ι κ : Type*) [Fintype ι] [LinearOrder ι] [Fintype κ] [DecidableEq κ]
+    {L : ℕ} (hL : 2 ≤ L) (a : ℝ) (ha : 0 ≤ a) {γ : ℝ} (hγ : 0 < γ) :
+    ∃ b₀ C ϱ : ℝ, 0 < b₀ ∧ 0 ≤ C ∧
+      ∀ (n : ℕ) [NeZero n] (k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
+        (U : LatticeLink (ι → ZMod n) ι →
+          unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+        (M : (ι → ZMod n) → (ι → ZMod n) →
+          EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ),
+      IsMultiscaleGeometry L k Ω → (∀ c x, ‖M c x‖ ≤ 1) →
+      IsCellAverage L k Ω U (cellKernelMatrix L k Ω M) a γ →
+      (∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1), ϱ * (L : ℝ) ^ j <
+        (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))).dist x y) →
+      ∀ b : ℝ, 0 ≤ b → b ≤ b₀ →
+      ∀ (v : ι → ZMod n) (h : ((ι → ZMod n) × ι) × κ → ℂ) (H : ℝ), 0 ≤ H →
+      (∀ z μ, layerScale L k Ω z * ‖euclideanField h (z, μ)‖ ≤
+        H * Real.exp (-(b * layerDist
+          (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n)))
+          (L : ℝ) k Ω z v))) →
+      ∀ x : ι → ZMod n,
+      let Q := cellKernelMatrix L k Ω M
+      let u := (multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ ((torusDiffMatrix U)ᴴ *ᵥ h)
+      ‖euclideanField ((Qᴴ * diagonal (fun c ↦ (cellWeight L k Ω a c.1 : ℂ)) * Q) *ᵥ u) x‖ ≤
+        C * H / layerScale L k Ω x ^ 2 * Real.exp (-(b * layerDist
+          (addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n)))
+          (L : ℝ) k Ω x v)) := by
+  obtain ⟨b₀, C, ϱ, hb₀, hC, hmain⟩ :=
+    exists_norm_cellKernelMatrix_mass_inv_multiscaleOperator_conjTranspose_weighted_le_of_weight
+      ι κ hL a ha hγ
+  refine ⟨b₀, C, ϱ, hb₀, hC,
+    fun n _ k Ω U M hgeom hM hQ hsep b hb hbb₀ v h H hH hh x ↦ ?_⟩
+  exact hmain n k Ω U M hgeom hM hQ hsep b hb hbb₀
+    (fun z ↦ layerDist (addCayley (Set.range fun μ : ι ↦
+          (Pi.single μ 1 : ι → ZMod n))) (L : ℝ) k Ω z v)
+    (fun y z ↦ layerDist_triangle torus_connected (Nat.cast_nonneg L) y z v) h H hH hh x
 
 end LatticeGauge.Multiscale

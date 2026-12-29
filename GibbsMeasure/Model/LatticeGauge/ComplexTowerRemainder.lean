@@ -28,9 +28,11 @@ and `A` only such that for every `N`, `k`, `η` with `L^k η ≤ 1` and all `Z�
 * `‖Q_k(Z₀ + W) - Q_k(Z₀) - Q_k′(Z₀) W‖_σ ≤ C ‖W‖_η²` ((134)–(135), at every background `Z₀` of
   the ball, which is CMP 98 Proposition 7's uniformity in the background as well).
 
-In the plain supremum norm Bałaban's (128)–(131) are false: the linearised one-step average has
-`‖Q‖_{∞→∞} / L > 1` (`balaban-ledger`, W94 r22 row); the curl part of the norm absorbs the loops of
-the double-contour average (`norm_linearAverageC_le_of_curl`).
+For the carrier's average (the block average (0.4) of CMP 109) the plain-supremum form of CMP 98
+(128)–(131) is not compiled: its linearisation at `1` is the straight-line average minus a coarse
+gradient (`map_linearAverageC_eq_torusLineAverage_sub_gradient`), which the plain supremum does not
+make small; the curl part of the norm absorbs it (`norm_linearAverageC_le_of_curl`). The print's
+(124)–(126) are about its own average (42), whose linear form at `V₀ = 1` is the main term (125).
 
 **Proof.** The ball maps into the hypotheses of Proposition 1 along the tower
 (`exists_norm_iterCoarseLogC_le`): links `≤ η r`, curls `≤ η² r`, hence plaquettes

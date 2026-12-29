@@ -67,11 +67,11 @@ straight-line average `Q_k` and block mean of side `L` on `(ℤ/L^k N)^ι`, ther
 independent of `N` with `γ ‖x‖² ≤ ⟨x, (∂*∂ + ∂ R ∂*) x⟩` whenever `Q_k x = 0`. -/
 theorem exists_pos_mul_le_landauFormOf_of_mulVec_eq_zero (L k : ℕ) [NeZero L] :
     ∃ γ : ℝ, 0 < γ ∧ ∀ (N : ℕ) [NeZero N]
-      (x : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ),
+      (x : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ),
       LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k) *ᵥ x = 0 →
       γ * (x ⬝ᵥ x) ≤
-        x ⬝ᵥ (landauFormOf (curlMatrix ι (torusSize L N k))
-          (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (ι := ι)
+        x ⬝ᵥ (landauFormOf (curlMatrix ι (towerSize L N k))
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (ι := ι)
             (Pi.single · 1)))
           (LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k))
           (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)) 0 *ᵥ x) := by
@@ -83,8 +83,8 @@ theorem exists_pos_mul_le_landauFormOf_of_mulVec_eq_zero (L k : ℕ) [NeZero L] 
     mul_pos hc (inv_pos.2 hℓ), fun N _ x hx ↦ ?_⟩
   have h := landauCoercivityConst_mul_le_landauFormOf_iter (N := N) k one_pos x
   rw [dotProduct_landauFormOf_mulVec_of_mulVec_eq_zero _ _ _ _ _ hx] at h
-  have hlap := dotProduct_laplacianFormOf_zero_mulVec_nonneg (curlMatrix ι (torusSize L N k))
-    (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (ι := ι) (Pi.single · 1)))
+  have hlap := dotProduct_laplacianFormOf_zero_mulVec_nonneg (curlMatrix ι (towerSize L N k))
+    (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (ι := ι) (Pi.single · 1)))
     (LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k)) x
   have hxx : 0 ≤ x ⬝ᵥ x := dotProduct_self_star_nonneg x
   nlinarith [mul_nonneg hc.le hlap]

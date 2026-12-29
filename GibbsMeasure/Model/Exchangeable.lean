@@ -591,7 +591,7 @@ theorem G_gammaEx_eq :
 tail function `ξ`, because `ξ = x` holds `μ^x`-almost surely. -/
 theorem map_xi_bind_bernoulliField (w : Measure ℝ≥0∞) [IsProbabilityMeasure w]
     (hw : w (Set.Icc 0 1) = 1) : (w.bind bernoulliField).map xi = w := by
-  rw [Measure.map_bind measurable_bernoulliField measurable_xi]
+  rw [Measure.map_bind measurable_bernoulliField.aemeasurable measurable_xi.aemeasurable]
   have hIcc : ∀ᵐ x ∂w, x ∈ Set.Icc (0 : ℝ≥0∞) 1 :=
     mem_ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hw)
   have hae : ∀ᵐ x ∂w, (bernoulliField x).map xi = Measure.dirac x := by

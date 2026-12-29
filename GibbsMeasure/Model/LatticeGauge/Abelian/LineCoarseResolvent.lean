@@ -78,9 +78,9 @@ theorem posSemidef_lineCoarseForm {L N : ℕ} [NeZero L] [NeZero N] (k : ℕ) :
 
 /-- **The coarse resolvent is exponentially local, uniformly in `L`, `k` and the torus**: for
 `a > 0` there are `C, γ > 0` with `|(L^{(4-d)k} Δ_k + a)⁻¹ (l, l')| ≤ C e^{-γ d(l, l')}` for every
-odd `L`, every `k` and every torus. -/
+`L ≥ 1`, every `k` and every torus. -/
 theorem exists_isExpLocal_inv_smul_lineCoarseForm_add {a : ℝ} (ha : 0 < a) :
-    ∃ C γ : ℝ, 0 ≤ C ∧ 0 < γ ∧ ∀ (L : ℕ) [NeZero L], Odd L → ∀ (k N : ℕ) [NeZero N],
+    ∃ C γ : ℝ, 0 ≤ C ∧ 0 < γ ∧ ∀ (L : ℕ) [NeZero L] (k N : ℕ) [NeZero N],
       IsExpLocal (M := N) (fun l : LatticeLink (ι → ZMod N) ι ↦ l.site) (fun l ↦ l.site)
         ((((((L : ℝ) ^ k) ^ 4 / ((L : ℝ) ^ k) ^ Fintype.card ι) • lineCoarseForm L N k) +
           a • 1)⁻¹) C γ := by
@@ -90,13 +90,13 @@ theorem exists_isExpLocal_inv_smul_lineCoarseForm_add {a : ℝ} (ha : 0 < a) :
     have := two_div_one_sub_exp_neg_pos (show 0 < γ / 4 by positivity)
     positivity
   refine ⟨(a / 2)⁻¹, min (γ / 2) (a / (2 * (C + a) * S)), by positivity,
-    lt_min (half_pos hγ) (by positivity), fun L _ hL k N _ l l' ↦ ?_⟩
+    lt_min (half_pos hγ) (by positivity), fun L _ k N _ l l' ↦ ?_⟩
   set s := ((L : ℝ) ^ k) ^ 4 / ((L : ℝ) ^ k) ^ Fintype.card ι
   have hs : 0 ≤ s := by positivity
   have hloc : IsExpLocal (M := N) (fun l : LatticeLink (ι → ZMod N) ι ↦ l.site) (fun l ↦ l.site)
       (s • lineCoarseForm L N k + a • 1) (C + a) γ := by
     intro l l'
-    have h1 := h L hL k N l l'
+    have h1 := h L k N l l'
     have h2 := (isExpLocal_one (fun l : LatticeLink (ι → ZMod N) ι ↦ l.site) γ) l l'
     rw [Matrix.add_apply]
     change |(s • lineCoarseForm L N k) l l' + a * (1 : Matrix _ _ ℝ) l l'| ≤ _

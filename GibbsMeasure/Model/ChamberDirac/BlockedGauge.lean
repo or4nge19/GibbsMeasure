@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.ChamberDirac.BlockedSmallField
 public import GibbsMeasure.Model.ChamberDirac.Gauge
+public import GibbsMeasure.Model.ChamberDirac.ComplexLinkField
 
 /-!
 # Gauge covariance and locality of the blocked chamber operator
@@ -108,18 +109,34 @@ variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] [Fintype X]
   (p : (Fin (n + 1) → ℤ) →+ X) {s : Type*} [DecidableEq s] [Fintype s]
 
 omit [AddCommGroup X] in
-/-- **Gauge covariance of the block means**: `Π(φ · g) = G* Π(φ) G`, `G = diag(g ∘ π)`. -/
+/-- **Gauge covariance of the block means with complex phases**: `Π(φ · g) = G* Π(φ) G`,
+`G = diag(g ∘ π)` for `g ∈ U(1)` (`U(1)` phases: `blockMean_mul_comp_fst`). -/
+theorem blockMeanUnits_mul_comp_fst {B : Type*} [DecidableEq B]
+    (β : X × SignedPerm (Fin (n + 1)) → B) (φ : X × SignedPerm (Fin (n + 1)) → ℂˣ)
+    (g : X → Circle) :
+    blockMeanUnits (s := s) β (fun v ↦ φ v * Circle.toUnits (g v.1)) =
+      (diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (g a.1.1 : ℂ))ᴴ *
+        blockMeanUnits β φ *
+          diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (g a.1.1 : ℂ) := by
+  ext a b
+  rw [conj_diagonal_apply, blockMeanUnits_apply, blockMeanUnits_apply]
+  split_ifs
+  · simp only [_root_.mul_inv_rev, Units.val_mul, coe_toUnits_inv, coe_toUnits]
+    ring
+  · simp
+
+omit [AddCommGroup X] in
+/-- **Gauge covariance of the block means**: `Π(φ · g) = G* Π(φ) G`, `G = diag(g ∘ π)` (the
+`U(1)` case of `blockMeanUnits_mul_comp_fst`). -/
 theorem blockMean_mul_comp_fst {B : Type*} [DecidableEq B] (β : X × SignedPerm (Fin (n + 1)) → B)
     (φ : X × SignedPerm (Fin (n + 1)) → Circle) (g : X → Circle) :
     blockMean (s := s) β (fun v ↦ φ v * g v.1) =
       (diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (g a.1.1 : ℂ))ᴴ * blockMean β φ *
-        diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (g a.1.1 : ℂ) := by
-  ext a b
-  rw [conj_diagonal_apply, blockMean_apply, blockMean_apply]
-  split_ifs
-  · simp only [Circle.coe_mul, map_mul]
-    ring
-  · simp
+        diagonal fun a : (X × SignedPerm (Fin (n + 1))) × s ↦ (g a.1.1 : ℂ) :=
+  calc blockMean (s := s) β (fun v ↦ φ v * g v.1)
+      = blockMeanUnits β (fun v ↦ Circle.toUnits (φ v) * Circle.toUnits (g v.1)) := by
+        simp only [blockMean, map_mul]
+    _ = _ := blockMeanUnits_mul_comp_fst β _ g
 
 omit [AddCommGroup X] in
 /-- The spin involution `1 ⊗ Γ` commutes with the site-diagonal unitaries. -/
@@ -133,7 +150,7 @@ theorem conj_diagonal_one_kronecker (g : X → Circle) (Γ : Matrix s s ℂ) :
     (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ Γ) (a.1, a.2) (b.1, b.2) * (g b.1.1 : ℂ) =
       ((1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ Γ)
         (a.1, a.2) (b.1, b.2)
-  rw [kronecker_apply, one_apply]
+  rw [kronecker_apply, Matrix.one_apply]
   split_ifs with h
   · rw [h, one_mul, mul_comm, ← mul_assoc, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul,
       mul_inv_cancel, Circle.coe_one, one_mul]
@@ -229,24 +246,33 @@ theorem bondPhase_congr {u u' : CubicalCell X (Fin (n + 1)) 1 → Circle}
 variable (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ M : ℝ)
 
 /-- **The rows of the chamber Dirac matrix are local**: equal bond phases at `a.1` give equal
-rows. -/
+rows (the `U(1)` case of `chamberDiracC_row_congr`). -/
 theorem chamberDirac_row_congr {u u' : CubicalCell X (Fin (n + 1)) 1 → Circle}
     (a : (X × SignedPerm (Fin (n + 1))) × s) (h : ∀ i, bondPhase p u a.1 i = bondPhase p u' a.1 i)
     (b : (X × SignedPerm (Fin (n + 1))) × s) :
     chamberDirac p γ w ρ M u a b = chamberDirac p γ w ρ M u' a b := by
-  rw [chamberDirac_apply, chamberDirac_apply]
-  simp_rw [h]
+  rw [← chamberDiracC_coe, ← chamberDiracC_coe]
+  exact chamberDiracC_row_congr p γ w ρ M a (fun i ↦ by rw [bondPhaseC_coe, bondPhaseC_coe, h i]) b
 
 omit [AddCommGroup X] [DecidableEq X] in
-/-- **The rows of a block mean are local**: phases agreeing on the block of `a.1` give equal
-rows. -/
-theorem blockMean_row_congr {V B : Type*} [Fintype V] [DecidableEq B] (β : V → B)
-    {φ φ' : V → Circle} (a : V × s) (h : ∀ v, β v = β a.1 → φ v = φ' v) (b : V × s) :
-    blockMean (s := s) β φ a b = blockMean β φ' a b := by
-  rw [blockMean_apply, blockMean_apply]
+/-- **The rows of a block mean with complex phases are local**: phases agreeing on the block of
+`a.1` give equal rows (`U(1)` phases: `blockMean_row_congr`). -/
+theorem blockMeanUnits_row_congr {V B : Type*} [Fintype V] [DecidableEq B] (β : V → B)
+    {φ φ' : V → ℂˣ} (a : V × s) (h : ∀ v, β v = β a.1 → φ v = φ' v) (b : V × s) :
+    blockMeanUnits (s := s) β φ a b = blockMeanUnits β φ' a b := by
+  rw [blockMeanUnits_apply, blockMeanUnits_apply]
   split_ifs with hab
   · rw [h a.1 rfl, h b.1 hab.1.symm]
   · rfl
+
+omit [AddCommGroup X] [DecidableEq X] in
+/-- **The rows of a block mean are local**: phases agreeing on the block of `a.1` give equal
+rows (the `U(1)` case of `blockMeanUnits_row_congr`). -/
+theorem blockMean_row_congr {V B : Type*} [Fintype V] [DecidableEq B] (β : V → B)
+    {φ φ' : V → Circle} (a : V × s) (h : ∀ v, β v = β a.1 → φ v = φ' v) (b : V × s) :
+    blockMean (s := s) β φ a b = blockMean β φ' a b :=
+  blockMeanUnits_row_congr (φ := fun v ↦ Circle.toUnits (φ v))
+    (φ' := fun v ↦ Circle.toUnits (φ' v)) β a (fun v hv ↦ congrArg Circle.toUnits (h v hv)) b
 
 omit [AddCommGroup X] [DecidableEq X] in
 /-- **The rows of a penalty piece with the spin involution `1 ⊗ Γ` are local**: if the rows of

@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.Torus
+public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.FreeNet
 public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.InfiniteCluster
 
 /-!
@@ -13,19 +13,28 @@ public import GibbsMeasure.Mathlib.Combinatorics.SimpleGraph.InfiniteCluster
 
 Write `π : ℤ^ι → (ℤ/N)^ι`, `π(n)ᵢ = nᵢ mod N`, for the covering map of the cubes of the torus, and
 `d(Z) = treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z)` for the tree length of a finite set
-`Z ⊆ ℤ^ι`. The torus tree length `torusTreeLength N X` is the infimum of `d(Z)` over the `Z` with
-`π(Z) = X`. Small sets of torus cubes are copies of sets of cubes of `ℤ^ι`:
+`Z ⊆ ℤ^ι`, `d_free(Z) = treeLength univ (unitCube '' Z)` for its free-net size (networks
+anywhere, `TreeLength/FreeNet.lean`). The torus sizes `torusTreeLength N X`,
+`torusFreeTreeLength N X` are the infima of `d(Z)`, `d_free(Z)` over the `Z` with `π(Z) = X`. The
+spread, uniqueness, injectivity and connectedness statements below hold for the tree length in
+any ambient set `S`, so for both sizes. Small sets of torus cubes are copies of sets of cubes of
+`ℤ^ι`:
 
-* **attainment** `exists_image_eq_treeLength_eq_torusTreeLength`: for every `N`, a finite torus
-  tree length is the tree length of a lift (near-optimal lifts through a fixed cube lie in a
-  fixed box, because their coordinates spread by at most `d + 1`, so the infimum is a minimum
-  over finitely many sets); `exists_mem_image_eq_treeLength_eq_torusTreeLength` lifts through
-  any prescribed `z₀` over a cube of `X`, with coordinates spread by at most
-  `torusTreeLength N X + 1`;
+* **attainment** `exists_image_eq_eq_iInf`: for every `N`, the least size of a lift is attained,
+  for any translation-invariant size bounding the spread (near-optimal lifts through a fixed cube
+  lie in a fixed box, because their coordinates spread by at most `d + 1`, so the infimum is a
+  minimum over finitely many sets); its instances `exists_image_eq_treeLength_eq_torusTreeLength`,
+  `exists_image_eq_treeLength_eq_torusFreeTreeLength`; `exists_mem_image_eq_treeLength_eq_
+  torusTreeLength`, `exists_mem_image_eq_treeLength_eq_torusFreeTreeLength` lift through any
+  prescribed `z₀` over a cube of `X`, with coordinates spread by at most the size plus `1`;
+  `iInf_image_eq_of_two_mul_le`, `torusFreeTreeLength_eq_of_two_mul_le`: a lift `Z` with
+  `2 (d_free(Z) + 1) ≤ N` realizes the size;
 * **uniqueness** `eq_of_image_intCast_eq_of_abs_add_abs_lt`: two sets with the same reduction
   agree when `|zᵢ - z₀ᵢ| + |wᵢ - z₀ᵢ| < N` across them for some `z₀`; in tree lengths,
   `eq_of_image_intCast_eq_of_treeLength_add_lt`: two lifts through a common point `z₀` with
-  `(d(Z) + 1) + (d(W) + 1) < N` agree;
+  `(d(Z) + 1) + (d(W) + 1) < N` agree; `eq_of_image_intCast_eq_of_connected`: a wall-connected
+  `W` through a point of `Z` with the reduction of `Z` is `Z` when `d(Z) + 2 < N` (no size
+  condition on `W`);
 * **injectivity** `injOn_intCast_of_abs_sub_lt`, `injOn_intCast_of_treeLength_add_one_lt`,
   `card_image_intCast_of_treeLength_add_one_lt` (`d(Z) + 1 < N`);
 * **walls** `intCast_eq_or_adj_of_adj` (a wall of `ℤ^ι` reduces to a wall or a point, for every
@@ -36,13 +45,14 @@ Write `π : ℤ^ι → (ℤ/N)^ι`, `π(n)ᵢ = nᵢ mod N`, for the covering ma
   `connected_induce_image_intCast_iff`,
   `connected_induce_image_intCast_iff_of_treeLength_add_two_lt` (`d(Z) + 2 < N`);
 * **the bijection** `torusCoveringEquiv`: for `L : ℝ≥0∞` with `2 (L + 1) < N` and `q ∈ ℤ^ι`, the
-  wall-connected `Z ∋ q` with `d(Z) ≤ L` and the wall-connected `X ∋ π(q)` with
-  `torusTreeLength N X ≤ L` correspond by `Z ↦ π(Z)`, the inverse being the lift through `q`.
-  Along it the tree length (`torusTreeLength_torusCoveringEquiv_apply`) and the number of cubes
+  wall-connected `Z ∋ q` with `d_free(Z) ≤ L` and the wall-connected `X ∋ π(q)` with
+  `torusFreeTreeLength N X ≤ L` (CV1's small polymers) correspond by `Z ↦ π(Z)`, the inverse
+  being the lift through `q`. Along it the free-net size
+  (`torusFreeTreeLength_torusCoveringEquiv_apply`) and the number of cubes
   (`card_torusCoveringEquiv_apply`) are preserved. For two tori `(ℤ/N₁)^ι`, `(ℤ/N₂)^ι` with
   `2 (L + 1) < Nⱼ`, the composite `(torusCoveringEquiv h₁ q).symm.trans (torusCoveringEquiv h₂ q)`
-  identifies the small polymers through `π₁(q)` and through `π₂(q)` with the same tree length
-  (`torusTreeLength_torusCoveringEquiv_symm_trans_apply`) and the same number of cubes
+  identifies the small polymers through `π₁(q)` and through `π₂(q)` with the same size
+  (`torusFreeTreeLength_torusCoveringEquiv_symm_trans_apply`) and the same number of cubes
   (`card_torusCoveringEquiv_symm_trans_apply`).
 
 The condition `2 (L + 1) < N` is strict: two lifts through `q` of length `≤ L` spread by at most
@@ -236,12 +246,13 @@ variable [Fintype ι]
 /-! ### Spread, uniqueness and injectivity in tree lengths -/
 
 /-- **The spread bound in integers** ([CA] I (g2)): for `y, z ∈ Z`, a natural number `c` and
-`d(Z) + 1 + c < k`, `|yᵢ - zᵢ| + c < k`. -/
-theorem abs_sub_add_lt_of_treeLength_add_lt {Z : Finset (ι → ℤ)} {y z : ι → ℤ} (hy : y ∈ Z)
-    (hz : z ∈ Z) (i : ι) {k c : ℕ}
-    (h : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1 + c < k) :
+`d(Z) + 1 + c < k`, `|yᵢ - zᵢ| + c < k`; `d` is the tree length in any ambient set `S` (the cubes
+themselves, or `univ` for free networks). -/
+theorem abs_sub_add_lt_of_treeLength_add_lt {S : Set (EuclideanSpace ℝ ι)} {Z : Finset (ι → ℤ)}
+    {y z : ι → ℤ} (hy : y ∈ Z) (hz : z ∈ Z) (i : ι) {k c : ℕ}
+    (h : treeLength S (unitCube '' Z) + 1 + c < k) :
     |y i - z i| + c < k := by
-  have h1 := ofReal_abs_sub_le_treeLength_add_one (⋃ n ∈ Z, unitCube n) hy hz i
+  have h1 := ofReal_abs_sub_le_treeLength_add_one S hy hz i
   have h2 : ENNReal.ofReal (|(y i : ℝ) - z i| + c) < k := by
     rw [ENNReal.ofReal_add (abs_nonneg _) (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
     exact (add_le_add_left h1 _).trans_lt h
@@ -253,13 +264,13 @@ theorem abs_sub_add_lt_of_treeLength_add_lt {Z : Finset (ι → ℤ)} {y z : ι 
 
 /-- **The spread bound for two sets** ([CA] I (g2)): for `z, z₀ ∈ Z`, `w, w₀ ∈ W` and
 `(d(Z) + 1) + (d(W) + 1) < k`, `|zᵢ - z₀ᵢ| + |wᵢ - w₀ᵢ| < k`. -/
-theorem abs_sub_add_abs_sub_lt_of_treeLength_add_lt {Z W : Finset (ι → ℤ)} {z z₀ w w₀ : ι → ℤ}
+theorem abs_sub_add_abs_sub_lt_of_treeLength_add_lt {S T : Set (EuclideanSpace ℝ ι)}
+    {Z W : Finset (ι → ℤ)} {z z₀ w w₀ : ι → ℤ}
     (hz : z ∈ Z) (hz₀ : z₀ ∈ Z) (hw : w ∈ W) (hw₀ : w₀ ∈ W) (i : ι) {k : ℕ}
-    (h : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1 +
-      (treeLength (⋃ n ∈ W, unitCube n) (unitCube '' W) + 1) < k) :
+    (h : treeLength S (unitCube '' Z) + 1 + (treeLength T (unitCube '' W) + 1) < k) :
     |z i - z₀ i| + |w i - w₀ i| < k := by
-  have h1 := ofReal_abs_sub_le_treeLength_add_one (⋃ n ∈ Z, unitCube n) hz hz₀ i
-  have h1' := ofReal_abs_sub_le_treeLength_add_one (⋃ n ∈ W, unitCube n) hw hw₀ i
+  have h1 := ofReal_abs_sub_le_treeLength_add_one S hz hz₀ i
+  have h1' := ofReal_abs_sub_le_treeLength_add_one T hw hw₀ i
   have h2 : ENNReal.ofReal (|(z i : ℝ) - z₀ i| + |(w i : ℝ) - w₀ i|) < k := by
     rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
     exact (add_le_add h1 h1').trans_lt h
@@ -298,26 +309,27 @@ theorem eq_of_image_intCast_eq_of_abs_add_abs_lt {Z W : Finset (ι → ℤ)}
     rwa [← key z hz x hx hzx]
 
 /-- **Uniqueness of the lift through a point, in tree lengths**: if `Z, W ⊆ ℤ^ι` have the same
-reduction mod `N`, share a point and `(d(Z) + 1) + (d(W) + 1) < N`, then `Z = W`. -/
-theorem eq_of_image_intCast_eq_of_treeLength_add_lt {Z W : Finset (ι → ℤ)}
+reduction mod `N`, share a point and `(d(Z) + 1) + (d(W) + 1) < N` (tree lengths in any ambient
+sets), then `Z = W`. -/
+theorem eq_of_image_intCast_eq_of_treeLength_add_lt {S T : Set (EuclideanSpace ℝ ι)}
+    {Z W : Finset (ι → ℤ)}
     (h : Z.image (fun n i => (n i : ZMod N)) = W.image fun n i => (n i : ZMod N)) {z₀ : ι → ℤ}
     (hZ : z₀ ∈ Z) (hW : z₀ ∈ W)
-    (hN : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1 +
-      (treeLength (⋃ n ∈ W, unitCube n) (unitCube '' W) + 1) < N) :
+    (hN : treeLength S (unitCube '' Z) + 1 + (treeLength T (unitCube '' W) + 1) < N) :
     Z = W :=
   eq_of_image_intCast_eq_of_abs_add_abs_lt h fun _ hz _ hw i =>
     abs_sub_add_abs_sub_lt_of_treeLength_add_lt hz hZ hw hW i hN
 
 /-- **Reduction mod `N` is injective on a set of tree length `d(Z) < N - 1`.** -/
-theorem injOn_intCast_of_treeLength_add_one_lt {Z : Finset (ι → ℤ)}
-    (hN : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1 < N) :
+theorem injOn_intCast_of_treeLength_add_one_lt {S : Set (EuclideanSpace ℝ ι)}
+    {Z : Finset (ι → ℤ)} (hN : treeLength S (unitCube '' Z) + 1 < N) :
     InjOn (fun (n : ι → ℤ) (i : ι) => (n i : ZMod N)) Z :=
   injOn_intCast_of_abs_sub_lt fun _ hy _ hz i => by
     simpa using abs_sub_add_lt_of_treeLength_add_lt hy hz i (c := 0) (by simpa using hN)
 
 /-- A set of tree length `d(Z) < N - 1` has as many cubes as its reduction mod `N`. -/
-theorem card_image_intCast_of_treeLength_add_one_lt {Z : Finset (ι → ℤ)}
-    (hN : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1 < N) :
+theorem card_image_intCast_of_treeLength_add_one_lt {S : Set (EuclideanSpace ℝ ι)}
+    {Z : Finset (ι → ℤ)} (hN : treeLength S (unitCube '' Z) + 1 < N) :
     (Z.image fun n i => (n i : ZMod N)).card = Z.card :=
   Finset.card_image_of_injOn (injOn_intCast_of_treeLength_add_one_lt hN)
 
@@ -369,8 +381,9 @@ theorem connected_induce_image_intCast_iff {Z : Finset (ι → ℤ)}
   ⟨connected_induce_image_intCast, connected_induce_of_connected_induce_image_intCast hs⟩
 
 /-- **Wall-connectedness transfers along the covering map for `d(Z) + 2 < N`.** -/
-theorem connected_induce_image_intCast_iff_of_treeLength_add_two_lt {Z : Finset (ι → ℤ)}
-    (hN : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 2 < N) :
+theorem connected_induce_image_intCast_iff_of_treeLength_add_two_lt
+    {S : Set (EuclideanSpace ℝ ι)} {Z : Finset (ι → ℤ)}
+    (hN : treeLength S (unitCube '' Z) + 2 < N) :
     ((cubeWallGraph ι ℤ).induce (Z : Set (ι → ℤ))).Connected ↔
       ((cubeWallGraph ι (ZMod N)).induce
         ((Z.image fun n i => (n i : ZMod N) : Finset (ι → ZMod N)) :
@@ -379,7 +392,185 @@ theorem connected_induce_image_intCast_iff_of_treeLength_add_two_lt {Z : Finset 
     simpa using abs_sub_add_lt_of_treeLength_add_lt hy hz i (c := 1)
       (by rwa [Nat.cast_one, add_assoc, one_add_one_eq_two])
 
+/-- **Uniqueness of a lift along a wall-connected set** ([CV1, §5.3]: start at one common cube and
+propagate equality along adjacent cubes): if `W ⊆ ℤ^ι` is wall-connected, `Z` and `W` have the
+same reduction mod `N` and share a point, and `d(Z) + 2 < N`, then `W = Z`. No size condition is
+put on `W`. -/
+theorem eq_of_image_intCast_eq_of_connected {S : Set (EuclideanSpace ℝ ι)} {Z W : Finset (ι → ℤ)}
+    (h : Z.image (fun n i => (n i : ZMod N)) = W.image fun n i => (n i : ZMod N)) {z₀ : ι → ℤ}
+    (hZ : z₀ ∈ Z) (hW : z₀ ∈ W)
+    (hWc : ((cubeWallGraph ι ℤ).induce (W : Set (ι → ℤ))).Connected)
+    (hN : treeLength S (unitCube '' Z) + 2 < N) : W = Z := by
+  have h1 : treeLength S (unitCube '' Z) + 1 + (1 : ℕ) < N := by
+    rwa [Nat.cast_one, add_assoc, one_add_one_eq_two]
+  have step : ∀ u v : ι → ℤ, (cubeWallGraph ι ℤ).Adj u v → u ∈ Z → v ∈ W → v ∈ Z := by
+    intro u v huv hu hv
+    obtain ⟨z, hz, hzv⟩ := Finset.mem_image.1 (h ▸ Finset.mem_image_of_mem _ hv :
+      (fun i => (v i : ZMod N)) ∈ Z.image fun n i => (n i : ZMod N))
+    obtain ⟨-, l, hl⟩ := cubeWallGraph_adj_iff.1 huv
+    have hs : ∀ i, |u i - v i| ≤ 1 := fun i => by
+      rcases hl with rfl | rfl <;> by_cases hi : i = l <;> simp [hi]
+    refine (eq_of_intCast_eq_of_abs_sub_lt hzv fun i => ?_) ▸ hz
+    have e : z i - v i = (z i - u i) + (u i - v i) := by ring
+    rw [e]
+    have hb := abs_sub_add_lt_of_treeLength_add_lt hz hu i h1
+    push_cast at hb
+    exact (abs_add_le _ _).trans_lt (by linarith [hs i])
+  have hsub : W ⊆ Z := by
+    intro w hw
+    obtain ⟨p⟩ := hWc.preconnected ⟨z₀, hW⟩ ⟨w, hw⟩
+    suffices key : ∀ (a b : (W : Set (ι → ℤ)))
+        (q : ((cubeWallGraph ι ℤ).induce (W : Set (ι → ℤ))).Walk a b), a.1 ∈ Z → b.1 ∈ Z from
+      key _ _ p hZ
+    intro a b q
+    induction q with
+    | nil => exact id
+    | cons hab _ ih => exact fun ha ↦ ih (step _ _ (by simpa using hab) ha (Subtype.prop _))
+  have hinj := injOn_intCast_of_treeLength_add_one_lt (N := N)
+    ((by gcongr; norm_num : treeLength S (unitCube '' Z) + 1 ≤
+      treeLength S (unitCube '' Z) + 2).trans_lt hN)
+  refine Finset.eq_of_subset_of_card_le hsub ?_
+  rw [← Finset.card_image_of_injOn hinj, h,
+    Finset.card_image_of_injOn (hinj.mono (Finset.coe_subset.2 hsub))]
+
 end Connected
+
+/-! ### Least sizes of lifts -/
+
+section Size
+
+variable {f : Finset (ι → ℤ) → ℝ≥0∞}
+
+/-- **The least size of a lift is attained**, for every `N` and every size `f` of finite sets of
+cubes of `ℤ^ι` that is translation invariant and bounds the spread (`|yᵢ - zᵢ| ≤ f(Z) + 1` on
+`Z`): lifts of size `< s` (`s ∈ ℕ` above the infimum) through a fixed corner `z₀` lie in the box
+of radius `s` about `z₀`, every lift translates by a period to one of them, and the infimum is
+the least of finitely many sizes. -/
+theorem exists_image_eq_eq_iInf (hadd : ∀ Z t, f (Z.image (· + t)) = f Z)
+    (hs : ∀ Z, ∀ y ∈ Z, ∀ z ∈ Z, ∀ i, ENNReal.ofReal |(y i : ℝ) - z i| ≤ f Z + 1)
+    {X : Finset (ι → ZMod N)}
+    (hX : ⨅ (W : Finset (ι → ℤ)) (_ : W.image (fun n i => (n i : ZMod N)) = X), f W ≠ ⊤) :
+    ∃ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X ∧
+      f Z = ⨅ (W : Finset (ι → ℤ)) (_ : W.image (fun n i => (n i : ZMod N)) = X), f W := by
+  classical
+  set d := ⨅ (W : Finset (ι → ℤ)) (_ : W.image (fun n i => (n i : ZMod N)) = X), f W with hd
+  have hle : ∀ {W : Finset (ι → ℤ)}, W.image (fun n i => (n i : ZMod N)) = X → d ≤ f W :=
+    fun {W} hW => iInf₂_le (f := fun (W : Finset (ι → ℤ))
+      (_ : W.image (fun n i => (n i : ZMod N)) = X) => f W) W hW
+  have hlt : ∀ {b : ℝ≥0∞}, d < b →
+      ∃ W : Finset (ι → ℤ), W.image (fun n i => (n i : ZMod N)) = X ∧ f W < b := by
+    intro b h
+    simp only [hd, iInf_lt_iff] at h
+    obtain ⟨W, hW, hWb⟩ := h
+    exact ⟨W, hW, hWb⟩
+  rcases X.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · refine ⟨∅, Finset.image_empty _, le_antisymm (le_iInf₂ fun W hW => ?_)
+      (hle (Finset.image_empty _))⟩
+    rw [Finset.image_eq_empty.1 hW]
+  obtain ⟨z₀, hz₀⟩ : ∃ z₀ : ι → ℤ, (fun i => (z₀ i : ZMod N)) = x₀ :=
+    ⟨fun i => (ZMod.intCast_surjective (x₀ i)).choose,
+      funext fun i => (ZMod.intCast_surjective (x₀ i)).choose_spec⟩
+  obtain ⟨s, hs'⟩ := exists_nat_gt d.toReal
+  have hXs : d < s := by
+    have := (ENNReal.lt_ofReal_iff_toReal_lt hX).2 hs'
+    rwa [ENNReal.ofReal_natCast] at this
+  set F := (Fintype.piFinset fun i => Finset.Icc (z₀ i - s) (z₀ i + s)).powerset.filter
+    fun Z => Z.image (fun n i => (n i : ZMod N)) = X
+  -- every lift of size `< s` is, up to a period, a member of `F`
+  have key : ∀ W : Finset (ι → ℤ), W.image (fun n i => (n i : ZMod N)) = X → f W < s →
+      ∃ Z ∈ F, f Z = f W := by
+    intro W hW hWs
+    have hx₀W : x₀ ∈ W.image fun n i => (n i : ZMod N) := by rw [hW]; exact hx₀
+    obtain ⟨w₀, hw₀, hw₀x⟩ := Finset.mem_image.1 hx₀W
+    have ht := intCast_sub_eq_zero_of_intCast_eq (N := N) (y := z₀) (z := w₀)
+      (hz₀.trans hw₀x.symm)
+    refine ⟨W.image (· + (z₀ - w₀)), Finset.mem_filter.2 ⟨Finset.mem_powerset.2 fun z hz => ?_,
+      by rw [image_image_add_of_intCast_eq_zero W ht, hW]⟩, hadd W _⟩
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hz
+    rw [Fintype.mem_piFinset]
+    intro i
+    have h2 : ENNReal.ofReal |(w i : ℝ) - w₀ i| < ENNReal.ofReal ((s : ℝ) + 1) := by
+      rw [ENNReal.ofReal_add (Nat.cast_nonneg _) zero_le_one, ENNReal.ofReal_natCast,
+        ENNReal.ofReal_one]
+      exact (hs W w hw w₀ hw₀ i).trans_lt (ENNReal.add_lt_add_right ENNReal.one_ne_top hWs)
+    rw [ENNReal.ofReal_lt_ofReal_iff (by positivity)] at h2
+    have h3 : (((|w i - w₀ i| : ℤ)) : ℝ) < (((s + 1 : ℕ) : ℤ) : ℝ) := by
+      push_cast
+      exact h2
+    have h' := abs_lt.1 (Int.cast_lt.1 h3)
+    rw [Finset.mem_Icc]
+    simp only [Pi.add_apply, Pi.sub_apply]
+    push_cast at h'
+    constructor <;> omega
+  obtain ⟨W₁, hW₁, hW₁s⟩ := hlt hXs
+  obtain ⟨Z₁, hZ₁F, -⟩ := key W₁ hW₁ hW₁s
+  obtain ⟨Z, hZF, hZmin⟩ := F.exists_min_image f ⟨Z₁, hZ₁F⟩
+  have hZX := (Finset.mem_filter.1 hZF).2
+  refine ⟨Z, hZX, le_antisymm ?_ (hle hZX)⟩
+  by_contra hlt'
+  rw [not_le] at hlt'
+  obtain ⟨b, hb₁, hb₂⟩ := exists_between (lt_min hlt' hXs)
+  obtain ⟨W, hW, hWb⟩ := hlt hb₁
+  obtain ⟨Z', hZ'F, hZ'W⟩ := key W hW (hWb.trans (hb₂.trans_le (min_le_right _ _)))
+  have hle' : f Z ≤ f Z' := hZmin Z' hZ'F
+  rw [hZ'W] at hle'
+  exact absurd (hWb.trans (hb₂.trans_le (min_le_left _ _))) (not_lt.2 hle')
+
+/-- **A small lift realizes the least size** ([CA] I (g3), the non-wrapping domains): for `f` as
+in `exists_image_eq_eq_iInf` and a lift `Z` of `X` with `2 (f(Z) + 1) ≤ N`, the least size of a
+lift of `X` is `f(Z)`. A lift `W` of smaller size, translated by a period through a corner `z₀`
+of `Z`, has the reduction of `Z` and `|zᵢ - z₀ᵢ| + |wᵢ - z₀ᵢ| < N`, so it is `Z`
+(`eq_of_image_intCast_eq_of_abs_add_abs_lt`). -/
+theorem iInf_image_eq_of_two_mul_le (hadd : ∀ Z t, f (Z.image (· + t)) = f Z)
+    (hs : ∀ Z, ∀ y ∈ Z, ∀ z ∈ Z, ∀ i, ENNReal.ofReal |(y i : ℝ) - z i| ≤ f Z + 1)
+    {X : Finset (ι → ZMod N)} {Z : Finset (ι → ℤ)}
+    (hZ : Z.image (fun n i => (n i : ZMod N)) = X) (hN : 2 * (f Z + 1) ≤ N) :
+    ⨅ (W : Finset (ι → ℤ)) (_ : W.image (fun n i => (n i : ZMod N)) = X), f W = f Z := by
+  classical
+  refine le_antisymm (iInf₂_le Z hZ) (le_iInf₂ fun W hW => ?_)
+  by_contra hlt
+  rw [not_le] at hlt
+  rcases Z.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · rw [Finset.image_empty] at hZ
+    subst hZ
+    rw [Finset.image_eq_empty.1 hW] at hlt
+    exact lt_irrefl _ hlt
+  have hfZ : f Z ≠ ⊤ := fun h => by
+    rw [h, top_add, ENNReal.mul_top two_ne_zero, top_le_iff] at hN
+    exact ENNReal.natCast_ne_top N hN
+  have hx₀ : (fun i => (z₀ i : ZMod N)) ∈ W.image (fun n i => (n i : ZMod N)) := by
+    rw [hW, ← hZ]
+    exact Finset.mem_image_of_mem _ hz₀
+  obtain ⟨w₀, hw₀, hw₀z⟩ := Finset.mem_image.1 hx₀
+  obtain ⟨W', hz₀W', hW'W, hW'f⟩ : ∃ W' : Finset (ι → ℤ), z₀ ∈ W' ∧
+      W'.image (fun n i => (n i : ZMod N)) = W.image (fun n i => (n i : ZMod N)) ∧
+      f W' = f W :=
+    ⟨W.image (· + (z₀ - w₀)), Finset.mem_image.2 ⟨w₀, hw₀, add_sub_cancel _ _⟩,
+      image_image_add_of_intCast_eq_zero W (intCast_sub_eq_zero_of_intCast_eq hw₀z.symm),
+      hadd W _⟩
+  have hN₀ : (0 : ℝ) < N := by
+    have h2 : (0 : ℝ≥0∞) < N := lt_of_lt_of_le (by positivity) hN
+    exact_mod_cast h2
+  have hZW : Z = W' := eq_of_image_intCast_eq_of_abs_add_abs_lt (by rw [hZ, hW'W, hW])
+    (z₀ := z₀) fun z hz w hw i => by
+      have h1 := hs Z z hz z₀ hz₀ i
+      have h1' := (hs W' w hw z₀ hz₀W' i).trans_lt
+        (ENNReal.add_lt_add_right ENNReal.one_ne_top (hW'f.trans_lt hlt))
+      have h2 : ENNReal.ofReal (|(z i : ℝ) - z₀ i| + |(w i : ℝ) - z₀ i|) < N := by
+        rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+        calc _ < (f Z + 1) + (f Z + 1) :=
+              ENNReal.add_lt_add_of_le_of_lt ENNReal.ofReal_ne_top h1 h1'
+          _ = 2 * (f Z + 1) := (two_mul _).symm
+          _ ≤ N := hN
+      rw [← ENNReal.ofReal_natCast, ENNReal.ofReal_lt_ofReal_iff hN₀] at h2
+      have h3 : (((|z i - z₀ i| + |w i - z₀ i| : ℤ)) : ℝ) < ((N : ℤ) : ℝ) := by
+        push_cast
+        exact h2
+      exact_mod_cast h3
+  rw [hZW, hW'f] at hlt
+  exact lt_irrefl _ hlt
+
+end Size
 
 /-! ### Lifts realizing the torus tree length -/
 
@@ -388,7 +579,7 @@ theorem exists_image_eq_of_torusTreeLength_lt {X : Finset (ι → ZMod N)} {b : 
     (h : torusTreeLength N X < b) :
     ∃ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X ∧
       treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) < b := by
-  simp only [torusTreeLength, iInf_lt_iff] at h
+  simp only [torusTreeLength_def, iInf_lt_iff] at h
   obtain ⟨Z, hZ, hZb⟩ := h
   exact ⟨Z, hZ, hZb⟩
 
@@ -406,66 +597,41 @@ theorem exists_mem_image_eq_treeLength_eq_of_mem {Z : Finset (ι → ℤ)} {w₀
     treeLength_image_add Z _⟩
 
 /-- **The torus tree length is attained** for every `N`: a finite torus tree length is the tree
-length of a lift. Lifts of length `< s` (`s ∈ ℕ` above the torus tree length) through a fixed
-corner `z₀` spread by at most `s` (`ofReal_abs_sub_le_treeLength_add_one`), so they lie in the box
-of radius `s` about `z₀`; every lift translates by a period to one of them
-(`treeLength_image_add`), and the infimum is the least of finitely many tree lengths. -/
+length of a lift (`exists_image_eq_eq_iInf` for `d`, `treeLength_image_add`,
+`ofReal_abs_sub_le_treeLength_add_one`). -/
 theorem exists_image_eq_treeLength_eq_torusTreeLength {X : Finset (ι → ZMod N)}
     (hX : torusTreeLength N X ≠ ⊤) :
     ∃ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X ∧
       treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) = torusTreeLength N X := by
-  classical
-  rcases X.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · refine ⟨∅, Finset.image_empty _, le_antisymm (le_torusTreeLength fun Z hZ => ?_)
-      (torusTreeLength_le (Finset.image_empty _))⟩
-    rw [Finset.image_eq_empty.1 hZ]
-  obtain ⟨z₀, hz₀⟩ : ∃ z₀ : ι → ℤ, (fun i => (z₀ i : ZMod N)) = x₀ :=
-    ⟨fun i => (ZMod.intCast_surjective (x₀ i)).choose,
-      funext fun i => (ZMod.intCast_surjective (x₀ i)).choose_spec⟩
-  obtain ⟨s, hs⟩ := exists_nat_gt (torusTreeLength N X).toReal
-  have hXs : torusTreeLength N X < s := by
-    have := (ENNReal.lt_ofReal_iff_toReal_lt hX).2 hs
-    rwa [ENNReal.ofReal_natCast] at this
-  set F := (Fintype.piFinset fun i => Finset.Icc (z₀ i - s) (z₀ i + s)).powerset.filter
-    fun Z => Z.image (fun n i => (n i : ZMod N)) = X
-  -- every lift of length `< s` is, up to a period, a member of `F`
-  have key : ∀ W : Finset (ι → ℤ), W.image (fun n i => (n i : ZMod N)) = X →
-      treeLength (⋃ n ∈ W, unitCube n) (unitCube '' W) < s →
-      ∃ Z ∈ F, treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) =
-        treeLength (⋃ n ∈ W, unitCube n) (unitCube '' W) := by
-    intro W hW hWs
-    have hx₀W : x₀ ∈ W.image fun n i => (n i : ZMod N) := by rw [hW]; exact hx₀
-    obtain ⟨w₀, hw₀, hw₀x⟩ := Finset.mem_image.1 hx₀W
-    have ht := intCast_sub_eq_zero_of_intCast_eq (N := N) (y := z₀) (z := w₀)
-      (hz₀.trans hw₀x.symm)
-    refine ⟨W.image (· + (z₀ - w₀)), Finset.mem_filter.2 ⟨Finset.mem_powerset.2 fun z hz => ?_,
-      by rw [image_image_add_of_intCast_eq_zero W ht, hW]⟩, treeLength_image_add W _⟩
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hz
-    rw [Fintype.mem_piFinset]
-    intro i
-    have h := abs_sub_add_lt_of_treeLength_add_lt hw hw₀ i (k := s + 1) (c := 0) (by
-      rw [Nat.cast_zero, add_zero, Nat.cast_add, Nat.cast_one]
-      exact ENNReal.add_lt_add_right ENNReal.one_ne_top hWs)
-    simp only [Nat.cast_zero, add_zero, Nat.cast_add, Nat.cast_one] at h
-    have h' := abs_lt.1 h
-    rw [Finset.mem_Icc]
-    simp only [Pi.add_apply, Pi.sub_apply]
-    constructor <;> omega
-  obtain ⟨W₁, hW₁, hW₁s⟩ := exists_image_eq_of_torusTreeLength_lt hXs
-  obtain ⟨Z₁, hZ₁F, -⟩ := key W₁ hW₁ hW₁s
-  obtain ⟨Z, hZF, hZmin⟩ := F.exists_min_image
-    (fun Z => treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z)) ⟨Z₁, hZ₁F⟩
-  have hZX := (Finset.mem_filter.1 hZF).2
-  refine ⟨Z, hZX, le_antisymm ?_ (torusTreeLength_le hZX)⟩
-  by_contra hlt
-  rw [not_le] at hlt
-  obtain ⟨b, hb₁, hb₂⟩ := exists_between (lt_min hlt hXs)
-  obtain ⟨W, hW, hWb⟩ := exists_image_eq_of_torusTreeLength_lt hb₁
-  obtain ⟨Z', hZ'F, hZ'W⟩ := key W hW (hWb.trans (hb₂.trans_le (min_le_right _ _)))
-  have hle : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤
-      treeLength (⋃ n ∈ Z', unitCube n) (unitCube '' Z') := hZmin Z' hZ'F
-  rw [hZ'W] at hle
-  exact absurd (hWb.trans (hb₂.trans_le (min_le_left _ _))) (not_lt.2 hle)
+  obtain ⟨Z, hZ, hZd⟩ := exists_image_eq_eq_iInf (N := N) (X := X)
+    (f := fun Z : Finset (ι → ℤ) =>
+      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' (Z : Set (ι → ℤ))))
+    treeLength_image_add (fun _ _ hy _ hz i => ofReal_abs_sub_le_treeLength_add_one _ hy hz i) hX
+  exact ⟨Z, hZ, hZd⟩
+
+/-- **The free-net size is attained** for every `N`: a finite `d_free(X)` is the free-net size
+of a lift (`exists_image_eq_eq_iInf` for `d_free`, `treeLength_univ_image_add`). -/
+theorem exists_image_eq_treeLength_eq_torusFreeTreeLength {X : Finset (ι → ZMod N)}
+    (hX : torusFreeTreeLength N X ≠ ⊤) :
+    ∃ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X ∧
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) = torusFreeTreeLength N X := by
+  obtain ⟨Z, hZ, hZd⟩ := exists_image_eq_eq_iInf (N := N) (X := X)
+    (f := fun Z : Finset (ι → ℤ) => treeLength univ (unitCube '' (Z : Set (ι → ℤ))))
+    treeLength_univ_image_add
+    (fun _ _ hy _ hz i => ofReal_abs_sub_le_treeLength_add_one _ hy hz i) hX
+  exact ⟨Z, hZ, hZd⟩
+
+/-- **A small lift realizes the free-net size** (the free-net form of
+`torusTreeLength_eq_of_two_mul_le`): if `π(Z) = X` and `2 (d_free(Z) + 1) ≤ N`, then
+`torusFreeTreeLength N X = d_free(Z)`. -/
+theorem torusFreeTreeLength_eq_of_two_mul_le {X : Finset (ι → ZMod N)} {Z : Finset (ι → ℤ)}
+    (hZ : Z.image (fun n i => (n i : ZMod N)) = X)
+    (hN : 2 * (treeLength univ (unitCube '' (Z : Set (ι → ℤ))) + 1) ≤ N) :
+    torusFreeTreeLength N X = treeLength univ (unitCube '' (Z : Set (ι → ℤ))) :=
+  iInf_image_eq_of_two_mul_le
+    (f := fun Z : Finset (ι → ℤ) => treeLength univ (unitCube '' (Z : Set (ι → ℤ))))
+    treeLength_univ_image_add
+    (fun _ _ hy _ hz i => ofReal_abs_sub_le_treeLength_add_one _ hy hz i) hZ hN
 
 /-- **A lift through a prescribed corner realizing the torus tree length**, with coordinates
 spread by at most `torusTreeLength N X + 1` ([CA] I (g2)). -/
@@ -484,6 +650,25 @@ theorem exists_mem_image_eq_treeLength_eq_torusTreeLength {X : Finset (ι → ZM
   rw [← hWd, ← hZd]
   exact ofReal_abs_sub_le_treeLength_add_one _ hz hz' i
 
+/-- **A lift through a prescribed corner realizing the free-net size**, with coordinates spread
+by at most `torusFreeTreeLength N X + 1`. -/
+theorem exists_mem_image_eq_treeLength_eq_torusFreeTreeLength {X : Finset (ι → ZMod N)}
+    (hX : torusFreeTreeLength N X ≠ ⊤) {z₀ : ι → ℤ} (hz₀ : (fun i => (z₀ i : ZMod N)) ∈ X) :
+    ∃ Z : Finset (ι → ℤ), z₀ ∈ Z ∧ Z.image (fun n i => (n i : ZMod N)) = X ∧
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) = torusFreeTreeLength N X ∧
+      ∀ z ∈ Z, ∀ z' ∈ Z, ∀ i, ENNReal.ofReal |(z i : ℝ) - z' i| ≤ torusFreeTreeLength N X + 1 := by
+  classical
+  obtain ⟨W, hW, hWd⟩ := exists_image_eq_treeLength_eq_torusFreeTreeLength hX
+  have hz₀W : (fun i => (z₀ i : ZMod N)) ∈ W.image fun n i => (n i : ZMod N) := by
+    rw [hW]
+    exact hz₀
+  obtain ⟨w₀, hw₀, hw₀z⟩ := Finset.mem_image.1 hz₀W
+  refine ⟨W.image (· + (z₀ - w₀)), Finset.mem_image.2 ⟨w₀, hw₀, add_sub_cancel _ _⟩,
+    (image_image_add_of_intCast_eq_zero W (intCast_sub_eq_zero_of_intCast_eq hw₀z.symm)).trans hW,
+    (treeLength_univ_image_add W _).trans hWd, fun z hz z' hz' i => ?_⟩
+  rw [← hWd, ← treeLength_univ_image_add W (z₀ - w₀)]
+  exact ofReal_abs_sub_le_treeLength_add_one _ hz hz' i
+
 /-! ### Small polymers through a cube: the torus and `ℤ^ι` -/
 
 section Equiv
@@ -491,48 +676,49 @@ section Equiv
 variable [DecidableEq ι] {L : ℝ≥0∞}
 
 /-- **The reduction of a small polymer through `q`** (`2 (L + 1) < N`): a wall-connected
-`Z ∋ q` of cubes of `ℤ^ι` with `d(Z) ≤ L` reduces to a wall-connected `π(Z) ∋ π(q)` with
-`torusTreeLength N (π(Z)) = d(Z) ≤ L` (`torusTreeLength_eq_of_two_mul_le`) and `#π(Z) = #Z`. -/
+`Z ∋ q` of cubes of `ℤ^ι` with free-net size `d_free(Z) ≤ L` reduces to a wall-connected
+`π(Z) ∋ π(q)` with `torusFreeTreeLength N (π(Z)) = d_free(Z) ≤ L`
+(`torusFreeTreeLength_eq_of_two_mul_le`) and `#π(Z) = #Z`. -/
 theorem image_intCast_of_two_mul_add_one_lt (hN : 2 * (L + 1) < N) {q : ι → ℤ}
     {Z : Finset (ι → ℤ)}
     (hZ : q ∈ Z ∧ ((cubeWallGraph ι ℤ).induce (Z : Set (ι → ℤ))).Connected ∧
-      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤ L) :
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) ≤ L) :
     ((fun i => (q i : ZMod N)) ∈ Z.image (fun n i => (n i : ZMod N)) ∧
       ((cubeWallGraph ι (ZMod N)).induce
         ((Z.image fun n i => (n i : ZMod N) : Finset (ι → ZMod N)) :
           Set (ι → ZMod N))).Connected ∧
-      torusTreeLength N (Z.image fun n i => (n i : ZMod N)) ≤ L) ∧
-    torusTreeLength N (Z.image fun n i => (n i : ZMod N)) =
-      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ∧
+      torusFreeTreeLength N (Z.image fun n i => (n i : ZMod N)) ≤ L) ∧
+    torusFreeTreeLength N (Z.image fun n i => (n i : ZMod N)) =
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) ∧
     (Z.image fun n i => (n i : ZMod N)).card = Z.card := by
   obtain ⟨hq, hconn, hZL⟩ := hZ
-  have hd : torusTreeLength N (Z.image fun n i => (n i : ZMod N)) =
-      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) :=
-    torusTreeLength_eq_of_two_mul_le rfl
-      ((by gcongr : 2 * (treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 1) ≤
+  have hd : torusFreeTreeLength N (Z.image fun n i => (n i : ZMod N)) =
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) :=
+    torusFreeTreeLength_eq_of_two_mul_le rfl
+      ((by gcongr : 2 * (treeLength univ (unitCube '' (Z : Set (ι → ℤ))) + 1) ≤
         2 * (L + 1)).trans hN.le)
   have hL : L + 1 < N := (le_mul_of_one_le_left' one_le_two).trans_lt hN
   exact ⟨⟨Finset.mem_image_of_mem _ hq, connected_induce_image_intCast hconn, hd.trans_le hZL⟩,
     hd, card_image_intCast_of_treeLength_add_one_lt ((add_le_add_left hZL 1).trans_lt hL)⟩
 
 /-- **The lift through `q` of a small torus polymer through `π(q)`** (`2 (L + 1) < N`): a
-wall-connected `X ∋ π(q)` with `torusTreeLength N X ≤ L` is the reduction of a wall-connected
-`Z ∋ q` with `d(Z) = torusTreeLength N X`. -/
+wall-connected `X ∋ π(q)` with `torusFreeTreeLength N X ≤ L` is the reduction of a
+wall-connected `Z ∋ q` with `d_free(Z) = torusFreeTreeLength N X`. -/
 theorem exists_lift_of_two_mul_add_one_lt (hN : 2 * (L + 1) < N) (q : ι → ℤ)
     {X : Finset (ι → ZMod N)}
     (hX : (fun i => (q i : ZMod N)) ∈ X ∧
       ((cubeWallGraph ι (ZMod N)).induce (X : Set (ι → ZMod N))).Connected ∧
-      torusTreeLength N X ≤ L) :
+      torusFreeTreeLength N X ≤ L) :
     ∃ Z : Finset (ι → ℤ), (q ∈ Z ∧ ((cubeWallGraph ι ℤ).induce (Z : Set (ι → ℤ))).Connected ∧
-      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤ L) ∧
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) ≤ L) ∧
       Z.image (fun n i => (n i : ZMod N)) = X ∧
-      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) = torusTreeLength N X := by
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) = torusFreeTreeLength N X := by
   obtain ⟨hq, hconn, hXL⟩ := hX
   have hL : L < N := (le_self_add.trans (le_mul_of_one_le_left' one_le_two)).trans_lt hN
   obtain ⟨Z, hqZ, hZX, hZd, -⟩ :=
-    exists_mem_image_eq_treeLength_eq_torusTreeLength (ne_top_of_lt (hXL.trans_lt hL)) hq
-  have hZL : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤ L := hZd.le.trans hXL
-  have h2 : treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + 2 < N :=
+    exists_mem_image_eq_treeLength_eq_torusFreeTreeLength (ne_top_of_lt (hXL.trans_lt hL)) hq
+  have hZL : treeLength univ (unitCube '' (Z : Set (ι → ℤ))) ≤ L := hZd.le.trans hXL
+  have h2 : treeLength univ (unitCube '' (Z : Set (ι → ℤ))) + 2 < N :=
     calc _ ≤ 2 * L + 2 := by
           gcongr
           exact hZL.trans (le_mul_of_one_le_left' one_le_two)
@@ -544,16 +730,17 @@ theorem exists_lift_of_two_mul_add_one_lt (hN : 2 * (L + 1) < N) (q : ι → ℤ
 
 /-- **Small polymers through a cube are the same on the torus and on `ℤ^ι`** ([RN1, App. B],
 [CVM1, §5]). For `2 (L + 1) < N` and `q ∈ ℤ^ι`, reduction mod `N` is a bijection from the
-wall-connected sets `Z ∋ q` of cubes of `ℤ^ι` with `d(Z) ≤ L` onto the wall-connected sets
-`X ∋ π(q)` of cubes of `(ℤ/N)^ι` with `torusTreeLength N X ≤ L`; the inverse is the lift through
-`q` (`exists_lift_of_two_mul_add_one_lt`), unique by `eq_of_image_intCast_eq_of_treeLength_add_lt`.
+wall-connected sets `Z ∋ q` of cubes of `ℤ^ι` with free-net size `d_free(Z) ≤ L` onto the
+wall-connected sets `X ∋ π(q)` of cubes of `(ℤ/N)^ι` with `torusFreeTreeLength N X ≤ L` (CV1's
+small polymers, `d_M(X) ≤ L`); the inverse is the lift through `q`
+(`exists_lift_of_two_mul_add_one_lt`), unique by `eq_of_image_intCast_eq_of_treeLength_add_lt`.
 -/
 noncomputable def torusCoveringEquiv (hN : 2 * (L + 1) < N) (q : ι → ℤ) :
     {Z : Finset (ι → ℤ) // q ∈ Z ∧ ((cubeWallGraph ι ℤ).induce (Z : Set (ι → ℤ))).Connected ∧
-      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤ L} ≃
+      treeLength univ (unitCube '' (Z : Set (ι → ℤ))) ≤ L} ≃
     {X : Finset (ι → ZMod N) // (fun i => (q i : ZMod N)) ∈ X ∧
       ((cubeWallGraph ι (ZMod N)).induce (X : Set (ι → ZMod N))).Connected ∧
-      torusTreeLength N X ≤ L} where
+      torusFreeTreeLength N X ≤ L} where
   toFun Z := ⟨Z.1.image fun n i => (n i : ZMod N), (image_intCast_of_two_mul_add_one_lt hN Z.2).1⟩
   invFun X := ⟨(exists_lift_of_two_mul_add_one_lt hN q X.2).choose,
     (exists_lift_of_two_mul_add_one_lt hN q X.2).choose_spec.1⟩
@@ -582,11 +769,11 @@ theorem image_coe_torusCoveringEquiv_symm_apply (X) :
   have := congrArg Subtype.val ((torusCoveringEquiv hN q).apply_symm_apply X)
   rwa [coe_torusCoveringEquiv_apply] at this
 
-/-- **The tree length is preserved by the reduction of small polymers**:
-`torusTreeLength N (π(Z)) = d(Z)`. -/
-theorem torusTreeLength_torusCoveringEquiv_apply (Z) :
-    torusTreeLength N (torusCoveringEquiv hN q Z).1 =
-      treeLength (⋃ n ∈ Z.1, unitCube n) (unitCube '' Z.1) :=
+/-- **The free-net size is preserved by the reduction of small polymers**:
+`torusFreeTreeLength N (π(Z)) = d_free(Z)`. -/
+theorem torusFreeTreeLength_torusCoveringEquiv_apply (Z) :
+    torusFreeTreeLength N (torusCoveringEquiv hN q Z).1 =
+      treeLength univ (unitCube '' (Z.1 : Set (ι → ℤ))) :=
   (image_intCast_of_two_mul_add_one_lt hN Z.2).2.1
 
 /-- **The number of cubes is preserved by the reduction of small polymers.** -/
@@ -594,11 +781,11 @@ theorem card_torusCoveringEquiv_apply (Z) :
     (torusCoveringEquiv hN q Z).1.card = Z.1.card :=
   (image_intCast_of_two_mul_add_one_lt hN Z.2).2.2
 
-/-- The lift through `q` has the torus tree length. -/
+/-- The lift through `q` has the free-net size of the torus polymer. -/
 theorem treeLength_torusCoveringEquiv_symm_apply (X) :
-    treeLength (⋃ n ∈ ((torusCoveringEquiv hN q).symm X).1, unitCube n)
-        (unitCube '' ((torusCoveringEquiv hN q).symm X).1) = torusTreeLength N X.1 := by
-  rw [← torusTreeLength_torusCoveringEquiv_apply hN q, Equiv.apply_symm_apply]
+    treeLength univ (unitCube '' (((torusCoveringEquiv hN q).symm X).1 : Set (ι → ℤ))) =
+      torusFreeTreeLength N X.1 := by
+  rw [← torusFreeTreeLength_torusCoveringEquiv_apply hN q, Equiv.apply_symm_apply]
 
 /-- The lift through `q` has as many cubes as the torus polymer. -/
 theorem card_torusCoveringEquiv_symm_apply (X) :
@@ -609,11 +796,12 @@ variable {N₁ N₂ : ℕ} (h₁ : 2 * (L + 1) < N₁) (h₂ : 2 * (L + 1) < N�
 
 /-- **Small polymers through a cube are the same on any two large tori** ([CVM1, §5]): the
 composite of the lift through `q` from `(ℤ/N₁)^ι` and the reduction to `(ℤ/N₂)^ι` preserves the
-torus tree length. -/
-theorem torusTreeLength_torusCoveringEquiv_symm_trans_apply (X) :
-    torusTreeLength N₂ (((torusCoveringEquiv h₁ q).symm.trans (torusCoveringEquiv h₂ q)) X).1 =
-      torusTreeLength N₁ X.1 := by
-  rw [Equiv.trans_apply, torusTreeLength_torusCoveringEquiv_apply,
+free-net size. -/
+theorem torusFreeTreeLength_torusCoveringEquiv_symm_trans_apply (X) :
+    torusFreeTreeLength N₂
+        (((torusCoveringEquiv h₁ q).symm.trans (torusCoveringEquiv h₂ q)) X).1 =
+      torusFreeTreeLength N₁ X.1 := by
+  rw [Equiv.trans_apply, torusFreeTreeLength_torusCoveringEquiv_apply,
     treeLength_torusCoveringEquiv_symm_apply]
 
 /-- The identification of small polymers through `q` on two tori preserves the number of

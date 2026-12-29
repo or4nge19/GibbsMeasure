@@ -13,7 +13,7 @@ public import GibbsMeasure.Model.LatticeGauge.TowerLevelBound
 /-!
 # The Hessian on the constraint space of `k` double-contour averages, uniformly in `k`
 
-On the tower `(ℤ/L^k N)^ι → ⋯ → (ℤ/N)^ι` (`torusSize`), the linearised `k`-step double-contour
+On the tower `(ℤ/L^k N)^ι → ⋯ → (ℤ/N)^ι` (`towerSize`), the linearised `k`-step double-contour
 average `iterBlockAverage L N k` is the linearisation at the flat field of the non-abelian
 averages of the carrier (`coarseLogC`, `map_linearAverageC`). Its constraint space is
 `ker iterBlockAverage`, and the gauge transformations that keep it are those vanishing at the
@@ -73,9 +73,9 @@ variable {L N : ℕ} [NeZero L] [NeZero N]
 
 variable (L N) in
 /-- **The iterated block centre** in `(ℤ/L^k N)^ι` of a site of `(ℤ/N)^ι`. -/
-def iterCentre : (k : ℕ) → (ι → ZMod N) → ι → ZMod (torusSize L N k)
+def iterCentre : (k : ℕ) → (ι → ZMod N) → ι → ZMod (towerSize L N k)
   | 0 => id
-  | k + 1 => fun z ↦ torusBlockCenter L (torusSize L N k) (iterCentre k z)
+  | k + 1 => fun z ↦ torusBlockCenter L (towerSize L N k) (iterCentre k z)
 
 omit [Fintype ι] [LinearOrder ι] in
 theorem iterCentre_injective (k : ℕ) : Injective (iterCentre (ι := ι) L N k) := by
@@ -84,22 +84,22 @@ theorem iterCentre_injective (k : ℕ) : Injective (iterCentre (ι := ι) L N k)
   | succ k ih =>
     intro z z' h
     apply ih
-    have h' := congrArg (torusBlockIndex L (torusSize L N k)) h
-    change torusBlockIndex L (torusSize L N k)
-        (torusBlockCenter L (torusSize L N k) (iterCentre L N k z)) =
-      torusBlockIndex L (torusSize L N k)
-        (torusBlockCenter L (torusSize L N k) (iterCentre L N k z')) at h'
+    have h' := congrArg (torusBlockIndex L (towerSize L N k)) h
+    change torusBlockIndex L (towerSize L N k)
+        (torusBlockCenter L (towerSize L N k) (iterCentre L N k z)) =
+      torusBlockIndex L (towerSize L N k)
+        (torusBlockCenter L (towerSize L N k) (iterCentre L N k z')) at h'
     rwa [torusBlockIndex_torusBlockCenter, torusBlockIndex_torusBlockCenter] at h'
 
 /-- **`k` double-contour averages of a gradient** are the gradient of its values at the iterated
 centres. -/
-theorem iterBlockAverage_gradient (k : ℕ) (χ : (ι → ZMod (torusSize L N k)) → ℝ) :
+theorem iterBlockAverage_gradient (k : ℕ) (χ : (ι → ZMod (towerSize L N k)) → ℝ) :
     iterBlockAverage L N k (gradient (Pi.single · 1) χ) =
       gradient (Pi.single · 1) (χ ∘ iterCentre L N k) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    have h := torusBlockAverage_gradient (ι := ι) (L := L) (N := torusSize L N k) χ
+    have h := torusBlockAverage_gradient (ι := ι) (L := L) (N := towerSize L N k) χ
     exact (congrArg (iterBlockAverage L N k) h).trans (ih _)
 
 end Centre
@@ -115,14 +115,14 @@ variable (L N) in
 potential of the finest step at the iterated centres, plus that of the coarser steps applied to
 the straight-line average. -/
 noncomputable def iterContourPotential : (k : ℕ) →
-    (LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) → (ι → ZMod N) → ℝ
+    (LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) → (ι → ZMod N) → ℝ
   | 0 => fun _ ↦ 0
-  | k + 1 => fun X ↦ iterContourPotential k (torusLineAverage L (torusSize L N k) X) +
-      contourPotential L (torusSize L N k) X ∘ iterCentre L N k
+  | k + 1 => fun X ↦ iterContourPotential k (torusLineAverage L (towerSize L N k) X) +
+      contourPotential L (towerSize L N k) X ∘ iterCentre L N k
 
 /-- **`k` double-contour averages are `k` straight-line averages up to a coarse gradient.** -/
 theorem iterBlockAverage_eq_iterLineAverage_sub_gradient (k : ℕ)
-    (X : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (X : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     iterBlockAverage L N k X =
       iterLineAverage L N k X - gradient (Pi.single · 1) (iterContourPotential L N k X) := by
   induction k with
@@ -132,12 +132,12 @@ theorem iterBlockAverage_eq_iterLineAverage_sub_gradient (k : ℕ)
     rfl
   | succ k ih =>
     have e₁ := torusBlockAverage_eq_torusLineAverage_sub_gradient (ι := ι) (L := L)
-      (N := torusSize L N k) X
-    change iterBlockAverage L N k (torusBlockAverage L (torusSize L N k) X) =
-      iterLineAverage L N k (torusLineAverage L (torusSize L N k) X) -
+      (N := towerSize L N k) X
+    change iterBlockAverage L N k (torusBlockAverage L (towerSize L N k) X) =
+      iterLineAverage L N k (torusLineAverage L (towerSize L N k) X) -
         gradient (Pi.single · 1)
-          (iterContourPotential L N k (torusLineAverage L (torusSize L N k) X) +
-            contourPotential L (torusSize L N k) X ∘ iterCentre L N k)
+          (iterContourPotential L N k (torusLineAverage L (towerSize L N k) X) +
+            contourPotential L (towerSize L N k) X ∘ iterCentre L N k)
     rw [e₁, map_sub, ih, iterBlockAverage_gradient, map_add]
     abel
 
@@ -153,26 +153,26 @@ variable {L N : ℕ} [NeZero L] [NeZero N]
 centres read the field in disjoint blocks, along contours of at most `d L` links, so
 `∑_z (contourPotential X)(c_z)² ≤ (d L)² ‖X‖²`. -/
 theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
-    (X : LatticeLink (ι → ZMod (L * torusSize L N k)) ι → ℝ) :
-    ∑ z, contourPotential L (torusSize L N k) X (iterCentre L N k z) ^ 2 ≤
+    (X : LatticeLink (ι → ZMod (L * towerSize L N k)) ι → ℝ) :
+    ∑ z, contourPotential L (towerSize L N k) X (iterCentre L N k z) ^ 2 ≤
       ((Fintype.card ι : ℝ) * L) ^ 2 * ∑ l, X l ^ 2 := by
   classical
-  set S : (ι → ZMod (torusSize L N k)) → ℝ := fun y ↦
-    ∑ l ∈ univ.filter (fun l : LatticeLink (ι → ZMod (L * torusSize L N k)) ι ↦
-      torusBlockIndex L (torusSize L N k) l.site = y), X l ^ 2 with hS
+  set S : (ι → ZMod (towerSize L N k)) → ℝ := fun y ↦
+    ∑ l ∈ univ.filter (fun l : LatticeLink (ι → ZMod (L * towerSize L N k)) ι ↦
+      torusBlockIndex L (towerSize L N k) l.site = y), X l ^ 2 with hS
   have hS0 (y) : 0 ≤ S y := sum_nonneg fun _ _ ↦ sq_nonneg _
   have hdL : (0 : ℝ) ≤ (Fintype.card ι : ℝ) * L := by positivity
   -- one potential
-  have hpt (y : ι → ZMod (torusSize L N k)) :
-      |contourPotential L (torusSize L N k) X y| ≤ (Fintype.card ι : ℝ) * L * Real.sqrt (S y) := by
+  have hpt (y : ι → ZMod (towerSize L N k)) :
+      |contourPotential L (towerSize L N k) X y| ≤ (Fintype.card ι : ℝ) * L * Real.sqrt (S y) := by
     have hpath (n : ι → ℤ) (hn : n ∈ blockOffsets L) (Γ : List (ι × Bool))
         (hΓ : Γ ∈ contourFamily n) :
-        |pathSum (Pi.single · 1) X (torusBlockCenter L (torusSize L N k) y) Γ| ≤
+        |pathSum (Pi.single · 1) X (torusBlockCenter L (towerSize L N k) y) Γ| ≤
           (Fintype.card ι : ℝ) * L * Real.sqrt (S y) := by
       obtain ⟨o, ho, ho', rfl⟩ := mem_contourFamily.1 hΓ
       have hbox := mem_blockOffsets.1 hn
-      have h := norm_pathSum_le (e := (Pi.single · (1 : ZMod (L * torusSize L N k)))) (A := X)
-        (x := torusBlockCenter L (torusSize L N k) y) (w := axialWord o n) (ε := Real.sqrt (S y))
+      have h := norm_pathSum_le (e := (Pi.single · (1 : ZMod (L * towerSize L N k)))) (A := X)
+        (x := torusBlockCenter L (towerSize L N k) y) (w := axialWord o n) (ε := Real.sqrt (S y))
         fun l hl ↦ by
           have hy := (torusBlockIndex_of_mem_pathLinks_axialWord ho y hbox hl).1
           rw [Real.norm_eq_abs]
@@ -206,7 +206,7 @@ theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
       exact mul_inv_cancel₀ (pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne L)))
     calc ∑ n ∈ blockOffsets L, |((L : ℝ) ^ Fintype.card ι)⁻¹ *
           ∑ Γ ∈ contourFamily n, ((#(contourFamily n) : ℝ))⁻¹ *
-            pathSum (Pi.single · 1) X (torusBlockCenter L (torusSize L N k) y) Γ|
+            pathSum (Pi.single · 1) X (torusBlockCenter L (towerSize L N k) y) Γ|
         ≤ ∑ n ∈ blockOffsets (ι := ι) L, ((L : ℝ) ^ Fintype.card ι)⁻¹ *
             ((Fintype.card ι : ℝ) * L * Real.sqrt (S y)) := by
           refine sum_le_sum fun n hn ↦ ?_
@@ -218,7 +218,7 @@ theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
           have hc : (0 : ℝ) < #(contourFamily n) := by
             exact_mod_cast card_contourFamily_pos n
           calc ∑ Γ ∈ contourFamily n, |((#(contourFamily n) : ℝ))⁻¹ *
-                pathSum (Pi.single · 1) X (torusBlockCenter L (torusSize L N k) y) Γ|
+                pathSum (Pi.single · 1) X (torusBlockCenter L (towerSize L N k) y) Γ|
               ≤ ∑ _Γ ∈ contourFamily n, ((#(contourFamily n) : ℝ))⁻¹ *
                   ((Fintype.card ι : ℝ) * L * Real.sqrt (S y)) := by
                 refine sum_le_sum fun Γ hΓ ↦ ?_
@@ -228,8 +228,8 @@ theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
                 rw [sum_const, nsmul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
       _ = (Fintype.card ι : ℝ) * L * Real.sqrt (S y) := by
           rw [← sum_mul, hw, one_mul]
-  have hsq (y : ι → ZMod (torusSize L N k)) :
-      contourPotential L (torusSize L N k) X y ^ 2 ≤ ((Fintype.card ι : ℝ) * L) ^ 2 * S y := by
+  have hsq (y : ι → ZMod (towerSize L N k)) :
+      contourPotential L (towerSize L N k) X y ^ 2 ≤ ((Fintype.card ι : ℝ) * L) ^ 2 * S y := by
     have h := pow_le_pow_left₀ (abs_nonneg _) (hpt y) 2
     rw [sq_abs, mul_pow, Real.sq_sqrt (hS0 y)] at h
     exact h
@@ -240,7 +240,7 @@ theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
     refine sum_le_sum fun l _ ↦ ?_
     rw [← sum_filter]
     set F := univ.filter fun z ↦
-      torusBlockIndex L (torusSize L N k) l.site = iterCentre L N k z with hF
+      torusBlockIndex L (towerSize L N k) l.site = iterCentre L N k z with hF
     have hcard : #F ≤ 1 :=
       card_le_one.2 fun a ha b hb ↦ by
         rw [hF, mem_filter] at ha hb
@@ -249,7 +249,7 @@ theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
     have h0 := sq_nonneg (X l)
     have : ((#F : ℕ) : ℝ) ≤ 1 := by exact_mod_cast hcard
     nlinarith
-  calc ∑ z, contourPotential L (torusSize L N k) X (iterCentre L N k z) ^ 2
+  calc ∑ z, contourPotential L (towerSize L N k) X (iterCentre L N k z) ^ 2
       ≤ ∑ z, ((Fintype.card ι : ℝ) * L) ^ 2 * S (iterCentre L N k z) :=
         sum_le_sum fun z _ ↦ hsq _
     _ ≤ ((Fintype.card ι : ℝ) * L) ^ 2 * ∑ l, X l ^ 2 := by
@@ -259,7 +259,7 @@ theorem sum_sq_contourPotential_iterCentre_le (k : ℕ)
 /-- **The coarse potential of the contours is bounded uniformly in `k`** when the straight-line
 average contracts, `L² L^{-d} ≤ 1/2`: `‖iterContourPotential X‖² ≤ 12 (d L)² ‖X‖²`. -/
 theorem sum_sq_iterContourPotential_le (hq : (L : ℝ) ^ 2 * ((L : ℝ) ^ Fintype.card ι)⁻¹ ≤ 1 / 2)
-    (k : ℕ) (X : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (k : ℕ) (X : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     ∑ z, iterContourPotential L N k X z ^ 2 ≤
       12 * ((Fintype.card ι : ℝ) * L) ^ 2 * ∑ l, X l ^ 2 := by
   induction k with
@@ -268,23 +268,23 @@ theorem sum_sq_iterContourPotential_le (hq : (L : ℝ) ^ 2 * ((L : ℝ) ^ Fintyp
     rw [h0]
     positivity
   | succ k ih =>
-    set Y := torusLineAverage L (torusSize L N k) X
-    have hY := sum_sq_torusLineAverage_le (ι := ι) (L := L) (N := torusSize L N k) X
+    set Y := torusLineAverage L (towerSize L N k) X
+    have hY := sum_sq_torusLineAverage_le (ι := ι) (L := L) (N := towerSize L N k) X
     have hA := ih Y
     have hB := sum_sq_contourPotential_iterCentre_le (L := L) (N := N) k X
     have hpt (z : ι → ZMod N) : iterContourPotential L N (k + 1) X z ^ 2 ≤
         (1 / 2 + 1) * iterContourPotential L N k Y z ^ 2 +
-          (1 / 2 + 1) / (1 / 2) * contourPotential L (torusSize L N k) X (iterCentre L N k z) ^ 2 :=
+          (1 / 2 + 1) / (1 / 2) * contourPotential L (towerSize L N k) X (iterCentre L N k z) ^ 2 :=
       add_sq_le_succ_mul_sq_add_div (by norm_num) (Or.inl (by norm_num))
     have hXX : 0 ≤ ∑ l, X l ^ 2 := sum_nonneg fun _ _ ↦ sq_nonneg _
     have hdL : 0 ≤ ((Fintype.card ι : ℝ) * L) ^ 2 := sq_nonneg _
     calc ∑ z, iterContourPotential L N (k + 1) X z ^ 2
         ≤ ∑ z, ((1 / 2 + 1) * iterContourPotential L N k Y z ^ 2 +
             (1 / 2 + 1) / (1 / 2) *
-              contourPotential L (torusSize L N k) X (iterCentre L N k z) ^ 2) :=
+              contourPotential L (towerSize L N k) X (iterCentre L N k z) ^ 2) :=
           sum_le_sum fun z _ ↦ hpt z
       _ = (3 / 2) * ∑ z, iterContourPotential L N k Y z ^ 2 +
-            3 * ∑ z, contourPotential L (torusSize L N k) X (iterCentre L N k z) ^ 2 := by
+            3 * ∑ z, contourPotential L (towerSize L N k) X (iterCentre L N k z) ^ 2 := by
           rw [sum_add_distrib, ← mul_sum, ← mul_sum]
           norm_num
       _ ≤ (3 / 2) * (12 * ((Fintype.card ι : ℝ) * L) ^ 2 * ∑ c, Y c ^ 2) +
@@ -323,13 +323,13 @@ variable {L N : ℕ} [NeZero L] [NeZero N]
 `x` with `Q_k x = 0` has a gauge `χ`, `Q'_k χ = 0`, with `γ L^{-2k} ‖x - ∇χ‖² ≤ ‖curl x‖²`,
 `γ = landauCoercivityConst ι 1`. -/
 theorem exists_iterSiteAverage_eq_zero_landau (k : ℕ)
-    (x : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) (hx : iterLineAverage L N k x = 0) :
+    (x : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) (hx : iterLineAverage L N k x = 0) :
     ∃ χ, iterSiteAverage L N k χ = 0 ∧
       landauCoercivityConst ι 1 * ((((L ^ k : ℕ) : ℝ) ^ 2)⁻¹ *
         ∑ l, (x l - gradient (Pi.single · 1) χ l) ^ 2) ≤
         ∑ p, curl (Pi.single · 1) x p ^ 2 := by
-  set D := curlMatrix ι (torusSize L N k)
-  set G := LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (ι := ι)
+  set D := curlMatrix ι (towerSize L N k)
+  set G := LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (ι := ι)
     (Pi.single · 1))
   set Q := LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k)
   set Q' := LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)
@@ -347,17 +347,16 @@ theorem exists_iterSiteAverage_eq_zero_landau (k : ℕ)
     one_pos y
   have hform : y ⬝ᵥ (landauFormOf D G Q Q' (1 * ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι /
       ((L ^ k : ℕ) : ℝ) ^ 4) *ᵥ y) = (D *ᵥ x) ⬝ᵥ (D *ᵥ x) := by
-    rw [landauFormOf, dotProduct_gaugeFixed_mulVec, hRy, hQy, hDy]
-    simp
+    have hquad := dotProduct_gaugeFixed_mulVec (D := D) (F := landauGaugeOf G Q')
+      (Q := Q) (a := 1 * ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι / ((L ^ k : ℕ) : ℝ) ^ 4) y y
+    simpa only [landauFormOf, conjTranspose_eq_transpose_of_trivial, star_trivial,
+      hRy, hQy, hDy, zero_dotProduct, mul_zero, add_zero] using hquad
   have hlap : 0 ≤ y ⬝ᵥ (laplacianFormOf D G Q 0 *ᵥ y) := by
-    have e : laplacianFormOf D G Q 0 = Dᵀ * D + (Gᵀ)ᵀ * Gᵀ + (0 : ℝ) • (Qᵀ * Q) := by
-      rw [laplacianFormOf, transpose_transpose]
-    rw [e, dotProduct_gaugeFixed_mulVec, zero_mul, add_zero]
-    have h₁ : 0 ≤ (D *ᵥ y) ⬝ᵥ (D *ᵥ y) := by
-      simpa using dotProduct_star_self_nonneg (D *ᵥ y)
-    have h₂ : 0 ≤ (Gᵀ *ᵥ y) ⬝ᵥ (Gᵀ *ᵥ y) := by
-      simpa using dotProduct_star_self_nonneg (Gᵀ *ᵥ y)
-    linarith
+    have hpos := (Matrix.posSemidef_conjTranspose_mul_self D).add
+      (Matrix.posSemidef_self_mul_conjTranspose G)
+    simpa only [laplacianFormOf, zero_smul, add_zero,
+      conjTranspose_eq_transpose_of_trivial, star_trivial] using
+      hpos.dotProduct_mulVec_nonneg y
   rw [hform] at hc
   have hγ := landauCoercivityConst_pos ι 1
   have hyy : y ⬝ᵥ y = ∑ l, (x l - gradient (Pi.single · 1) χ l) ^ 2 := by
@@ -384,9 +383,9 @@ variable (L) in
 documentation. -/
 theorem exists_sum_sq_sub_gradient_le_of_iterBlockAverage_eq_zero (hL : 2 ≤ L)
     (hd : 3 ≤ Fintype.card ι) :
-    ∃ C > 0, ∀ (N : ℕ) [NeZero N] (k : ℕ) (X : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ),
+    ∃ C > 0, ∀ (N : ℕ) [NeZero N] (k : ℕ) (X : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ),
       iterBlockAverage L N k X = 0 →
-      ∃ ϑ : (ι → ZMod (torusSize L N k)) → ℝ, (∀ z, ϑ (iterCentre L N k z) = 0) ∧
+      ∃ ϑ : (ι → ZMod (towerSize L N k)) → ℝ, (∀ z, ϑ (iterCentre L N k z) = 0) ∧
         ∑ l, (X l - gradient (Pi.single · 1) ϑ l) ^ 2 ≤
           C * ((L ^ k : ℕ) : ℝ) ^ 2 * ∑ p, curl (Pi.single · 1) X p ^ 2 := by
   classical
@@ -447,7 +446,7 @@ theorem exists_sum_sq_sub_gradient_le_of_iterBlockAverage_eq_zero (hL : 2 ≤ L)
   have hκ (z : ι → ZMod N) : θ (iterCentre L N k z) - iterContourPotential L N k y z = κ :=
     eq_of_gradient_eq_zero hgrad z
   -- the gauge vanishing at the centres
-  set s : (ι → ZMod (torusSize L N k)) → ℝ :=
+  set s : (ι → ZMod (towerSize L N k)) → ℝ :=
     Function.extend (iterCentre L N k) (iterContourPotential L N k y) 0 with hs
   have hsc (z : ι → ZMod N) : s (iterCentre L N k z) = iterContourPotential L N k y z :=
     (iterCentre_injective k).extend_apply _ _ z
@@ -456,7 +455,7 @@ theorem exists_sum_sq_sub_gradient_le_of_iterBlockAverage_eq_zero (hL : 2 ≤ L)
     have := hκ z
     linarith
   -- the estimate
-  have hgc : gradient (Pi.single · 1) (fun _ : ι → ZMod (torusSize L N k) ↦ κ) = 0 := by
+  have hgc : gradient (Pi.single · 1) (fun _ : ι → ZMod (towerSize L N k) ↦ κ) = 0 := by
     ext l
     simp [gradient_apply]
   have hdiff : X - gradient (Pi.single · 1) (θ - s - fun _ ↦ κ) =

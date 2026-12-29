@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.MetricSpace.Polish
+import Mathlib.Algebra.Star.Pointwise
 
 /-!
 # Characters and trigonometric polynomials of a real random field
@@ -41,7 +42,7 @@ polynomials are the real-linear span of `cos ⟨β, ·⟩` and `sin ⟨β, ·⟩
 
 open MeasureTheory Complex BoundedContinuousFunction Set
 
-open scoped ComplexConjugate
+open scoped ComplexConjugate Pointwise
 
 namespace RandomField
 
@@ -265,7 +266,7 @@ theorem integral_eq_of_mem_span_char {P P' : Measure (S → ℝ)} [IsFiniteMeasu
     simp only [BoundedContinuousFunction.coe_add, Pi.add_apply]
     rw [integral_add (hint P x) (hint P y), integral_add (hint P' x) (hint P' y), hx, hy]
   | smul c x _ hx =>
-    simp only [BoundedContinuousFunction.coe_smul, smul_eq_mul]
+    simp only [BoundedContinuousFunction.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [integral_const_mul, integral_const_mul, hx]
 
 /-- **A finite measure on `S → ℝ` is determined by its character integrals**, `S` countable:

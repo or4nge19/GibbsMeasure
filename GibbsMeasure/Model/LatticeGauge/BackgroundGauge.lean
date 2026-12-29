@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.SectorSymbol
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Covariant
 
 /-!
 # The background Feynman gauge and the Faddeev–Popov form
@@ -13,7 +14,7 @@ public import GibbsMeasure.Model.LatticeGauge.SectorSymbol
 At a background `W`, in the carrier's chart `t ↦ exp (i t Y) W` (`twistField`), a tangent vector
 `Y(x, μ)` lives at the site `x`. The **background covariant divergence** and **difference**
 
-  `(D_W^* Y)(x) = ∑_μ (Y(x,μ) - W(x - e_μ, μ)^* Y(x - e_μ, μ) W(x - e_μ, μ))`,
+  `(D_W^* Y)(x) = ∑_μ (W(x - e_μ, μ)^* Y(x - e_μ, μ) W(x - e_μ, μ) - Y(x,μ))`,
   `(D_{W,μ} C)(x) = W(x,μ) C(x + e_μ) W(x,μ)^* - C(x)`
 
 give the **gauge-fixing form** `∑_x τ ((D_W^* Y)(x)²)` (`gaugeFixingForm`) and the
@@ -49,12 +50,25 @@ section Carrier
 variable {X ι A : Type*} [CStarAlgebra A] [AddGroup X] [Fintype ι] (e : ι → X)
   (W : LatticeLink X ι → unitary A)
 
-/-- **The background covariant divergence**
-`(D_W^* Y)(x) = ∑_μ (Y(x,μ) - W(x - e_μ, μ)^* Y(x - e_μ, μ) W(x - e_μ, μ))`. -/
+/-- The adjoint `δ_W` of `D_W`, with incoming transport on each link:
+`δ_W Y(x) = ∑_μ (W(x - e_μ, μ)^* Y(x - e_μ, μ) W(x - e_μ, μ) - Y(x,μ))`. -/
 noncomputable def backgroundDivergence (Y : LatticeLink X ι → selfAdjoint A) (x : X) : A :=
-  ∑ μ, ((Y ⟨x, μ⟩ : A) - unitaryConj (W ⟨x - e μ, μ⟩)⁻¹ (Y ⟨x - e μ, μ⟩ : A))
+  ∑ μ, CubicalCochain.covariantBwdDiff (e μ)
+    (fun x ↦ (Unitary.conjStarAlgAut ℂ A (W ⟨x, μ⟩)).toAlgEquiv.toLinearEquiv)
+    (fun x ↦ (Y ⟨x, μ⟩ : A)) x
 
-/-- **The gauge-fixing form** `∑_{x ∈ S} τ ((D_W^* Y)(x)²)`. -/
+theorem backgroundDivergence_apply (Y : LatticeLink X ι → selfAdjoint A) (x : X) :
+    backgroundDivergence e W Y x =
+      ∑ μ, (unitaryConj (W ⟨x - e μ, μ⟩)⁻¹ (Y ⟨x - e μ, μ⟩ : A) - (Y ⟨x, μ⟩ : A)) := by
+  unfold backgroundDivergence
+  simp only [CubicalCochain.covariantBwdDiff_apply]
+  refine Finset.sum_congr rfl fun μ _ ↦ ?_
+  congr 1
+  change (Unitary.conjStarAlgAut ℂ A (W ⟨x - e μ, μ⟩)).symm _ = _
+  rw [Unitary.conjStarAlgAut_symm, Unitary.star_eq_inv]
+  rfl
+
+/-- **The gauge-fixing form** `∑_{x ∈ S} τ ((δ_W Y)(x)²)`. -/
 noncomputable def gaugeFixingForm (τ : A →L[ℝ] ℝ) (S : Finset X)
     (Y : LatticeLink X ι → selfAdjoint A) : ℝ :=
   ∑ x ∈ S, τ (backgroundDivergence e W Y x * backgroundDivergence e W Y x)
@@ -62,24 +76,32 @@ noncomputable def gaugeFixingForm (τ : A →L[ℝ] ℝ) (S : Finset X)
 /-- **The background covariant difference** `(D_{W,μ} C)(x) = W(x,μ) C(x + e_μ) W(x,μ)^* - C(x)`
 of a field `C` on the sites. -/
 noncomputable def backgroundDifference (C : X → selfAdjoint A) (x : X) (μ : ι) : A :=
-  unitaryConj (W ⟨x, μ⟩) (C (x + e μ) : A) - (C x : A)
+  CubicalCochain.covariantFwdDiff (e μ)
+    (fun x ↦ (Unitary.conjStarAlgAut ℂ A (W ⟨x, μ⟩)).toAlgEquiv.toLinearEquiv)
+    (fun x ↦ (C x : A)) x
+
+omit [Fintype ι] in
+theorem backgroundDifference_apply (C : X → selfAdjoint A) (x : X) (μ : ι) :
+    backgroundDifference e W C x μ =
+      unitaryConj (W ⟨x, μ⟩) (C (x + e μ) : A) - (C x : A) := rfl
 
 /-- **The Faddeev–Popov form** `∑_{x ∈ S} ∑_μ τ ((D_{W,μ} C)(x)²)`. -/
 noncomputable def ghostForm (τ : A →L[ℝ] ℝ) (S : Finset X) (C : X → selfAdjoint A) : ℝ :=
   ∑ x ∈ S, ∑ μ, τ (backgroundDifference e W C x μ * backgroundDifference e W C x μ)
 
 theorem backgroundDivergence_one (Y : LatticeLink X ι → selfAdjoint A) (x : X) :
-    backgroundDivergence e 1 Y x = ∑ μ, ((Y ⟨x, μ⟩ : A) - (Y ⟨x - e μ, μ⟩ : A)) := by
-  simp [backgroundDivergence, unitaryConj_apply]
+    backgroundDivergence e 1 Y x = ∑ μ, ((Y ⟨x - e μ, μ⟩ : A) - (Y ⟨x, μ⟩ : A)) := by
+  simp [backgroundDivergence_apply, unitaryConj_apply]
 
 omit [Fintype ι] in
 theorem backgroundDifference_one (C : X → selfAdjoint A) (x : X) (μ : ι) :
     backgroundDifference e 1 C x μ = (C (x + e μ) : A) - (C x : A) := by
-  simp [backgroundDifference, unitaryConj_apply]
+  simp [backgroundDifference_apply, unitaryConj_apply]
 
 theorem isSelfAdjoint_backgroundDivergence (Y : LatticeLink X ι → selfAdjoint A) (x : X) :
-    IsSelfAdjoint (backgroundDivergence e W Y x) :=
-  isSelfAdjoint_sum _ fun μ _ ↦ (Y ⟨x, μ⟩).2.sub (isSelfAdjoint_unitaryConj _ (Y _).2)
+    IsSelfAdjoint (backgroundDivergence e W Y x) := by
+  rw [backgroundDivergence_apply]
+  exact isSelfAdjoint_sum _ fun μ _ ↦ (isSelfAdjoint_unitaryConj _ (Y _).2).sub (Y _).2
 
 omit [Fintype ι] in
 theorem isSelfAdjoint_backgroundDifference (C : X → selfAdjoint A) (x : X) (μ : ι) :
@@ -106,8 +128,10 @@ theorem feynmanForm_one (τ : A →L[ℝ] ℝ) (hτ : ∀ a b, τ (a * b) = τ (
     feynmanForm e 1 τ P S Y = ∑ p ∈ P, τ ((flatCurl e Y p : A) * (flatCurl e Y p : A)) +
       ∑ x ∈ S, τ ((∑ μ, ((Y ⟨x, μ⟩ : A) - (Y ⟨x - e μ, μ⟩ : A))) *
         ∑ μ, ((Y ⟨x, μ⟩ : A) - (Y ⟨x - e μ, μ⟩ : A))) := by
-  simp only [feynmanForm, backgroundHessian_one e τ hτ, gaugeFixingForm,
-    backgroundDivergence_one]
+  have hdiv (x : X) : backgroundDivergence e 1 Y x =
+      -(∑ μ, ((Y ⟨x, μ⟩ : A) - (Y ⟨x - e μ, μ⟩ : A))) := by
+    simp only [backgroundDivergence_one, ← Finset.sum_neg_distrib, neg_sub]
+  simp only [feynmanForm, backgroundHessian_one e τ hτ, gaugeFixingForm, hdiv, neg_mul_neg]
 
 end Feynman
 
@@ -144,7 +168,7 @@ theorem reTrace_mul_self_of_isSelfAdjoint {Z : Matrix n n ℂ} (hZ : IsSelfAdjoi
   have hH : Z.IsHermitian := hZ
   rw [reTrace_apply, trace, re_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [diag_apply, mul_apply, re_sum]
+  rw [diag_apply, Matrix.mul_apply, re_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [← hH.apply k j, mul_comm]
 
@@ -154,7 +178,7 @@ theorem reTrace_mul_self_of_isSelfAdjoint {Z : Matrix n n ℂ} (hZ : IsSelfAdjoi
 def gaugeShift (a : ι × Bool) : ι → ℤ :=
   if a.2 then unitVec a.1 else 0
 
-/-- The rows `e_μ` and `-e_μ` of the two terms of the divergence in the direction `μ`. -/
+/-- The rows `e_μ` and `-e_μ` of the negative adjoint in direction `μ`. -/
 def gaugeRow (a : ι × Bool) : Matrix Unit ι ℂ :=
   rowVec a.1 (if a.2 then -1 else 1)
 
@@ -173,21 +197,21 @@ noncomputable def gaugeKernelSymbol (θ : (ι → ℤ) →+ (ι → ℤ) →+ �
   ∑ a, ∑ b, MagneticKernel.monoSymbol (gaugeShift b - gaugeShift a)
     (MagneticKernel.phase θ (-gaugeShift a) (gaugeShift b) • ((gaugeRow a)ᴴ * gaugeRow b)) κ
 
-/-- **The sector entries of the divergence at `U_f` are sums of magnetic monomials** of the
-sector field, for the phase of charge `τ_j - τ_k`. -/
+/-- The incoming adjoint at `U_f` is the negative of the magnetic monomial sum
+with rows `gaugeRow`, for the phase of charge `τ_j - τ_k`. -/
 theorem backgroundDivergence_curvatureField_apply (τ : n → ℝ) {f : ι → ι → ℝ}
     (hf : ∀ a b, f b a = -f a b) (Y : LatticeLink (ι → ℤ) ι → selfAdjoint (Matrix n n ℂ))
     (x : ι → ℤ) (j k : n) :
     (backgroundDivergence unitVec (curvatureField τ f) Y x : Matrix n n ℂ) j k =
-      (∑ a, MagneticKernel.mono (chargePhase (τ j - τ k) f) (gaugeShift a) (gaugeRow a)
-        (sectorField Y j k)) x () := by
+      -((∑ a, MagneticKernel.mono (chargePhase (τ j - τ k) f) (gaugeShift a) (gaugeRow a)
+        (sectorField Y j k)) x ()) := by
   have hp (y : ι → ℤ) : MagneticKernel.phase (chargePhase (τ j - τ k) f) y y = 1 := by
     simp [MagneticKernel.phase, chargePhase_self hf]
-  simp only [backgroundDivergence, Matrix.sum_apply, Matrix.sub_apply, curvatureField,
+  simp only [backgroundDivergence_apply, Matrix.sum_apply, Matrix.sub_apply, curvatureField,
     diagPhase_inv, unitaryConj_diagPhase_apply, Finset.sum_apply, Fintype.sum_prod_type,
     Fintype.sum_bool, gaugeShift, gaugeRow, ↓reduceIte, MagneticKernel.mono, Pi.smul_apply,
     smul_eq_mul, rowVec_mulVec, sub_zero, phase_chargePhase_sub_unitVec hf, Pi.neg_apply,
-    sectorField, hp, one_mul, Bool.false_eq_true]
+    sectorField, hp, one_mul, Bool.false_eq_true, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
   push_cast
   ring_nf
@@ -213,14 +237,16 @@ theorem gaugeFixingForm_curvatureField (τ : n → ℝ) {f : ι → ι → ℝ}
       MagneticKernel.pairing, tsum_eq_sum (s := S)]
     · refine Finset.sum_congr rfl fun x _ ↦ ?_
       simp only [D, backgroundDivergence_curvatureField_apply τ hf, dotProduct,
-        Finset.univ_unique, Finset.sum_singleton, Pi.star_apply]
+        Finset.univ_unique, Finset.sum_singleton, Pi.star_apply, star_neg, neg_mul_neg]
     · intro x hx
       have h := backgroundDivergence_curvatureField_apply τ hf Y x j k
       have h0 : (backgroundDivergence unitVec (curvatureField τ f) Y x : Matrix n n ℂ) = 0 :=
         hS x hx
       rw [h0] at h
-      simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.star_apply, ← h,
-        Matrix.zero_apply, star_zero, zero_mul]
+      have hz := congrArg Neg.neg h
+      simp only [Matrix.zero_apply, neg_zero, neg_neg] at hz
+      simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Pi.star_apply, ← hz,
+         star_zero, zero_mul]
   have hsa (x : ι → ℤ) : IsSelfAdjoint (D x) :=
     isSelfAdjoint_backgroundDivergence (A := Matrix n n ℂ) unitVec (curvatureField τ f) Y x
   rw [gaugeFixingForm, Finset.sum_congr rfl fun x _ ↦ reTrace_mul_self_of_isSelfAdjoint (hsa x)]
@@ -309,7 +335,7 @@ theorem backgroundDifference_curvatureField_apply (τ : n → ℝ) {f : ι → �
         (sectorScalar C j k)) x () := by
   have hp (y : ι → ℤ) : MagneticKernel.phase (chargePhase (τ j - τ k) f) y y = 1 := by
     simp [MagneticKernel.phase, chargePhase_self hf]
-  simp only [backgroundDifference, Matrix.sub_apply, curvatureField,
+  simp only [backgroundDifference_apply, Matrix.sub_apply, curvatureField,
     unitaryConj_diagPhase_apply, Finset.sum_apply, Fintype.sum_bool, ghostShift, ghostRow,
     ↓reduceIte, MagneticKernel.mono, Pi.smul_apply, smul_eq_mul, sub_zero, sub_neg_eq_add,
     phase_chargePhase_add_unitVec hf, sectorScalar, hp, one_mul, Bool.false_eq_true,

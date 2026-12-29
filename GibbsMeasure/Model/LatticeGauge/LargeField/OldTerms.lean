@@ -46,6 +46,15 @@ the interior of `Y`). The readers of a cube are the localization domains contain
 (`ncard_isCubeReader_le`, by the lattice-animal bound `SimpleGraph.card_animals_le`): the
 complete-atom count of the old-term resummation.
 
+**Filing and summation** (the analytic halves that read no background field). Single-label
+bounded-overlap filing (RS11 Lemma 5.3, `sum_filter_mul_exp_le_of_overlap`), and the uniform
+summability of the readers of a cube, `∑_{Y ∋ q} e^{-c|Y|} ≤ 2 e^{-c}` if `(2d)² e^{-c} ≤ 1/2`
+(`sum_isLocalizationDomain_mem_exp_le`). With the decoupling expansion of the carrier
+(`sum_powerset_mixedFwdDiff`, `norm_mixedFwdDiff_le_exp`: pieces bounded by `K e^{-(κ₁-1)|Y|}`)
+these give the cube norm (RS11 (2.4)) of the re-expanded pieces of one term once the term is
+holomorphic and bounded on the polydisc of its decoupling parameters, which is where `U_k(·)`
+enters.
+
 **The localizations of the background presentations** (CMP 122 (1989) 355, (1.61)–(1.64),
 pp. 373–375). A term with domain `X` is re-expanded through the three representations of the
 background fields, each followed by a localization over domains `Y′_{i+1}` whose components are
@@ -266,6 +275,110 @@ theorem ncard_isCubeReader_le [NeZero Nc] (c : ι → ZMod Nc) (n : ℕ) :
   exact SimpleGraph.card_animals_le (fun v ↦ SimpleGraph.degree_addCayley_range_single_le v) c n
 
 end Readers
+
+/-! ### Filing and the cube norm of the readers -/
+
+section Filing
+
+/-- **Single-label bounded-overlap filing** (RS11 `old_terms.md` Lemma 5.3,
+`cubeNorm_le_of_singleLabel_overlap`): if every coefficient of `B` has norm at most `a` and label
+length at most `D₀`, and at most `ν` labels contain each cube, then the cube sum of
+`‖f_b‖ e^{r d(D_b)}` over the labels containing a cube is at most `ν a e^{r D₀}`. -/
+theorem sum_filter_mul_exp_le_of_overlap {β C : Type*} (B : Finset β) (D : β → Set C)
+    (nrm len : β → ℝ) {a r D₀ : ℝ} {ν : ℕ} (hr : 0 ≤ r)
+    (hN : ∀ b ∈ B, nrm b ≤ a) (hlen : ∀ b ∈ B, len b ≤ D₀) (Q : C)
+    [DecidablePred fun b ↦ Q ∈ D b] (hν : #(B.filter fun b ↦ Q ∈ D b) ≤ ν) (ha : 0 ≤ a) :
+    ∑ b ∈ B.filter (fun b ↦ Q ∈ D b), nrm b * Real.exp (r * len b) ≤
+      ν * (a * Real.exp (r * D₀)) := by
+  calc ∑ b ∈ B.filter (fun b ↦ Q ∈ D b), nrm b * Real.exp (r * len b)
+      ≤ ∑ _b ∈ B.filter (fun b ↦ Q ∈ D b), a * Real.exp (r * D₀) := by
+        refine sum_le_sum fun b hb ↦ ?_
+        have hb' := (mem_filter.1 hb).1
+        have he : Real.exp (r * len b) ≤ Real.exp (r * D₀) :=
+          Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hlen b hb') hr)
+        calc nrm b * Real.exp (r * len b) ≤ a * Real.exp (r * len b) :=
+              mul_le_mul_of_nonneg_right (hN b hb') (Real.exp_pos _).le
+          _ ≤ a * Real.exp (r * D₀) := mul_le_mul_of_nonneg_left he ha
+    _ = #(B.filter fun b ↦ Q ∈ D b) * (a * Real.exp (r * D₀)) := by
+        rw [sum_const, nsmul_eq_mul]
+    _ ≤ ν * (a * Real.exp (r * D₀)) :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hν) (by positivity)
+
+variable {Nc : ℕ}
+
+open Classical in
+omit [LinearOrder ι] in
+/-- **The weighted readers of a cube are summable uniformly** (the complete-atom summation of the
+old-term resummation, RS8 Theorem 6.3, for the localization domains of CMP 116 (1.33), (1.41)):
+if `(2d)² e^{-c} ≤ 1/2`, the localization domains containing a cube `q` weighted by `e^{-c|Y|}`
+sum to at most `2 e^{-c}`, uniformly in the volume. -/
+theorem sum_isLocalizationDomain_mem_exp_le [NeZero Nc] (q : ι → ZMod Nc) {c : ℝ}
+    (hc : ((2 * Fintype.card ι : ℕ) : ℝ) ^ 2 * Real.exp (-c) ≤ 1 / 2) :
+    ∑ Y ∈ (univ : Finset (Finset (ι → ZMod Nc))).filter
+        (fun Y ↦ q ∈ Y ∧ IsLocalizationDomain Nc Y), Real.exp (-c * #Y) ≤ 2 * Real.exp (-c) := by
+  set T := (univ : Finset (Finset (ι → ZMod Nc))).filter (fun Y ↦ q ∈ Y ∧ IsLocalizationDomain Nc Y)
+  set Nmax := Fintype.card (ι → ZMod Nc)
+  have hmaps : ∀ Y ∈ T, #Y ∈ range (Nmax + 1) := fun Y _ ↦
+    mem_range.2 (Nat.lt_succ_of_le (card_le_univ Y))
+  rw [← sum_fiberwise_of_maps_to hmaps]
+  set ρ : ℝ := ((2 * Fintype.card ι : ℕ) : ℝ) ^ 2 * Real.exp (-c)
+  have hρ0 : 0 ≤ ρ := by positivity
+  have hfiber : ∀ n ∈ range (Nmax + 1), ∑ Y ∈ T with #Y = n, Real.exp (-c * #Y) ≤
+      (if n = 0 then 0 else Real.exp (-c) * (1 / 2) ^ (n - 1)) := by
+    intro n _
+    have hsum : ∑ Y ∈ T with #Y = n, Real.exp (-c * #Y) =
+        #(T.filter fun Y ↦ #Y = n) * Real.exp (-c * n) := by
+      rw [← nsmul_eq_mul, ← sum_const]
+      refine sum_congr rfl fun Y hY ↦ ?_
+      rw [(mem_filter.1 hY).2]
+    rw [hsum]
+    have hcard : #(T.filter fun Y ↦ #Y = n) ≤ (2 * Fintype.card ι) ^ (2 * (n - 1)) := by
+      have h := ncard_isCubeReader_le (ι := ι) q n
+      have he : {Y | IsCubeReader q n Y} = ↑(T.filter fun Y ↦ #Y = n) := by
+        ext Y
+        simp only [IsCubeReader, Set.mem_ofPred_eq, coe_filter, T, mem_filter, mem_univ,
+          true_and]
+        tauto
+      rwa [he, Set.ncard_coe_finset] at h
+    split_ifs with hn
+    · subst hn
+      have hempty : T.filter (fun Y ↦ #Y = 0) = ∅ := by
+        refine filter_eq_empty_iff.2 fun Y hY hY0 ↦ ?_
+        rw [card_eq_zero] at hY0
+        subst hY0
+        simp [T] at hY
+      rw [hempty, card_empty, Nat.cast_zero, zero_mul]
+    · have hcard' : (#(T.filter fun Y ↦ #Y = n) : ℝ) ≤
+          ((2 * Fintype.card ι : ℕ) : ℝ) ^ (2 * (n - 1)) := by exact_mod_cast hcard
+      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      have e1 : Real.exp (-c * ((m + 1 : ℕ) : ℝ)) = Real.exp (-c) * Real.exp (-c) ^ m := by
+        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        congr 1
+        push_cast
+        ring
+      have e2 : ((2 * Fintype.card ι : ℕ) : ℝ) ^ (2 * (m + 1 - 1)) * Real.exp (-c) ^ m = ρ ^ m := by
+        simp only [ρ, Nat.add_sub_cancel, mul_pow, pow_mul]
+      have hρm : ρ ^ m ≤ (1 / 2) ^ m := pow_le_pow_left₀ hρ0 hc m
+      calc (#(T.filter fun Y ↦ #Y = m + 1) : ℝ) * Real.exp (-c * ((m + 1 : ℕ) : ℝ))
+          ≤ ((2 * Fintype.card ι : ℕ) : ℝ) ^ (2 * (m + 1 - 1)) *
+              (Real.exp (-c) * Real.exp (-c) ^ m) := by
+            rw [e1]
+            exact mul_le_mul_of_nonneg_right hcard' (by positivity)
+        _ = Real.exp (-c) * ρ ^ m := by rw [← e2]; ring
+        _ ≤ Real.exp (-c) * (1 / 2) ^ (m + 1 - 1) := by
+            rw [Nat.add_sub_cancel]
+            exact mul_le_mul_of_nonneg_left hρm (Real.exp_pos _).le
+  calc ∑ n ∈ range (Nmax + 1), ∑ Y ∈ T with #Y = n, Real.exp (-c * #Y)
+      ≤ ∑ n ∈ range (Nmax + 1), (if n = 0 then 0 else Real.exp (-c) * (1 / 2) ^ (n - 1)) :=
+        sum_le_sum hfiber
+    _ = ∑ m ∈ range Nmax, Real.exp (-c) * (1 / 2) ^ m := by
+        rw [sum_range_succ']
+        simp
+    _ = Real.exp (-c) * ∑ m ∈ range Nmax, (1 / 2 : ℝ) ^ m := by rw [mul_sum]
+    _ ≤ Real.exp (-c) * 2 := mul_le_mul_of_nonneg_left (sum_geometric_two_le _) (Real.exp_pos _).le
+    _ = 2 * Real.exp (-c) := by ring
+
+end Filing
 
 /-! ### The localizations of the background presentations -/
 

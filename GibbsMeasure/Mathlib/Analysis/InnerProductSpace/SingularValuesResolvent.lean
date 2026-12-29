@@ -76,7 +76,8 @@ theorem norm_toContinuousLinearMap_one_sub_sub_mul_le (T T' S : Module.End 𝕜 
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
   have h1 := (toContinuousLinearMap (T - S)).le_opNorm (T' x)
   have h2 := (toContinuousLinearMap T').le_opNorm x
-  simp only [coe_toContinuousLinearMap', sub_apply, Module.End.mul_apply, Module.End.one_apply]
+  simp only [coe_toContinuousLinearMap', LinearMap.sub_apply, Module.End.mul_apply,
+      Module.End.one_apply]
     at h1 h2 ⊢
   calc ‖x - (T - S) (T' x)‖ ≤ ‖x‖ + ‖(T - S) (T' x)‖ := norm_sub_le _ _
     _ ≤ ‖x‖ + ‖toContinuousLinearMap (T - S)‖ * (‖toContinuousLinearMap T'‖ * ‖x‖) := by

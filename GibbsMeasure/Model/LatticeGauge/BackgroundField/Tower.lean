@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.BackgroundField.Uniform
+import GibbsMeasure.Mathlib.Analysis.Calculus.ContDiff.RestrictScalarsComp
 
 /-!
 # The `k`-step background field
@@ -55,33 +56,6 @@ volume-uniform constants for `M^k`.
 open Filter Topology Complex
 
 namespace LatticeGauge
-
-/-! ### The tower of tori -/
-
-section TowerSize
-
-/-- **The tower of tori** `n₀ = N`, `n_{k+1} = L n_k`: the torus `(ℤ/n_{k+1})^ι` is blocked to
-`(ℤ/n_k)^ι` by blocks of side `L`. -/
-def towerSize (L N : ℕ) : ℕ → ℕ
-  | 0 => N
-  | k + 1 => L * towerSize L N k
-
-@[simp]
-theorem towerSize_zero (L N : ℕ) : towerSize L N 0 = N :=
-  rfl
-
-theorem towerSize_succ (L N k : ℕ) : towerSize L N (k + 1) = L * towerSize L N k :=
-  rfl
-
-theorem towerSize_eq (L N k : ℕ) : towerSize L N k = L ^ k * N := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [towerSize_succ, ih, pow_succ]; ring
-
-instance (L N : ℕ) [NeZero L] [NeZero N] (k : ℕ) : NeZero (towerSize L N k) :=
-  ⟨by rw [towerSize_eq]; exact mul_ne_zero (pow_ne_zero _ (NeZero.ne L)) (NeZero.ne N)⟩
-
-end TowerSize
 
 /-! ### The `k`-step constraint and its linearisation -/
 
@@ -285,7 +259,8 @@ variable {ι A : Type*} [CStarAlgebra A] [Fintype ι] [LinearOrder ι] {L N : �
 variable (A L N) in
 /-- The holomorphic Wilson action on the tower axial gauge at level `k`. -/
 noncomputable def towerWilson (Z : towerAxialFields A L N o k) : ℂ :=
-  wilsonActionC (Pi.single · 1) τ (Z : LatticeLink (ι → ZMod (towerSize L N k)) ι → A)
+  wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+    (Z : LatticeLink (ι → ZMod (towerSize L N k)) ι → A)
 
 variable (A L N) in
 /-- The `k`-step constraint on the tower axial gauge at level `k`. -/
@@ -295,7 +270,8 @@ noncomputable def towerConstraint (Z : towerAxialFields A L N o k) :
 
 theorem analyticAt_towerWilson (Z₀ : towerAxialFields A L N o k) :
     AnalyticAt ℂ (towerWilson A L N o k τ) Z₀ :=
-  (analyticAt_wilsonActionC _ τ _).comp ((towerAxialFields A L N o k).subtypeL.analyticAt Z₀)
+  (analyticAt_wilsonActionC
+      (Γ := unitary A) _ τ 1 _).comp ((towerAxialFields A L N o k).subtypeL.analyticAt Z₀)
 
 theorem analyticAt_towerConstraint_zero : AnalyticAt ℂ (towerConstraint A L N o k) 0 := by
   have h : AnalyticAt ℂ (iterCoarseLogC (ι := ι) A L N k)
@@ -311,8 +287,9 @@ theorem towerConstraint_zero : towerConstraint A L N o k 0 = 0 :=
 
 theorem fderiv_towerWilson_eq (Z : towerAxialFields A L N o k) :
     fderiv ℂ (towerWilson A L N o k τ) Z =
-      fderiv ℂ (wilsonActionC (Pi.single · 1) τ) Z ∘L (towerAxialFields A L N o k).subtypeL :=
-  ((analyticAt_wilsonActionC _ τ _).differentiableAt.hasFDerivAt.comp Z
+      fderiv ℂ (wilsonActionC (Γ := unitary A)
+          (Pi.single · 1) τ 1) Z ∘L (towerAxialFields A L N o k).subtypeL :=
+  ((analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _).differentiableAt.hasFDerivAt.comp Z
     (towerAxialFields A L N o k).subtypeL.hasFDerivAt).fderiv
 
 theorem fderiv_towerWilson_zero : fderiv ℂ (towerWilson A L N o k τ) 0 = 0 := by
@@ -341,24 +318,12 @@ theorem fderiv_fderiv_towerWilson_zero_apply_apply (hτ : ∀ a b, τ (a * b) = 
       ∑ p : LatticePlaquette (ι → ZMod (towerSize L N k)) ι,
         τ (curlC (Pi.single · 1) (Z : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) p *
           curlC (Pi.single · 1) (W : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) p) := by
-  set ι' := (towerAxialFields A L N o k).subtypeL
-  set Pre := (ContinuousLinearMap.compL ℂ (towerAxialFields A L N o k)
-    (LatticeLink (ι → ZMod (towerSize L N k)) ι → A) ℂ).flip ι'
-  have hfd : fderiv ℂ (towerWilson A L N o k τ) =
-      fun Z ↦ Pre (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (ι' Z)) := by
-    funext Z
-    exact fderiv_towerWilson_eq o k τ Z
-  have h₀ : HasFDerivAt (fun Z ↦ fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (ι' Z))
-      (fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) (ι' 0) ∘L ι') 0 :=
-    HasFDerivAt.comp (g := fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) (f := ι') 0
-      (analyticAt_wilsonActionC _ τ _).fderiv.differentiableAt.hasFDerivAt ι'.hasFDerivAt
-  have h₁ : HasFDerivAt (fun Z ↦ Pre (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (ι' Z)))
-      (Pre ∘L (fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) (ι' 0) ∘L ι')) 0 :=
-    HasFDerivAt.comp (g := Pre) 0 Pre.hasFDerivAt h₀
-  rw [hfd, h₁.fderiv]
-  simp only [ContinuousLinearMap.comp_apply, map_zero, Pre,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply]
-  exact fderiv_fderiv_wilsonActionC_zero_apply_apply _ τ hτ _ _
+  let ι' := (towerAxialFields A L N o k).subtypeL
+  have hf : ContDiffAt ℂ 2 (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (ι' 0) :=
+    (analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _).contDiffAt
+  have h := hf.fderiv_fderiv_clm_comp_comp_apply ℂ ι' (ContinuousLinearMap.id ℂ ℂ) Z W
+  rw [map_zero, ContinuousLinearMap.id_apply] at h
+  exact h.trans (fderiv_fderiv_wilsonActionC_zero_apply_apply _ τ hτ _ _)
 
 /-- **Nondegeneracy of the constrained Hessian on the tower axial gauge** (test against `Z⋆`, as
 in `axial_nondegenerate`, with `eq_zero_of_mem_towerAxialFields`). -/

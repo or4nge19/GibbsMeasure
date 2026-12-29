@@ -12,16 +12,18 @@ public import GibbsMeasure.Model.LatticeGauge.LatticeIsometry
 # Relabelings of the chamber sites and the Grassmann reflection
 
 A bijection `P` of the chamber sites relabels the chamber generators (`siteRelabel P`,
-`ψ_α(y) ↦ ψ_α(P y)`, `ψ̄_α(y) ↦ ψ̄_α(P y)`). The Grassmann reflection of a split mirror
-(`ChamberSplit.reflect`, [LP1] `eq:reg-grassmann-reflection`) conjugates a relabeling to the
-relabeling by the reflected bijection:
+`ψ_α(y) ↦ ψ_α(P y)`, `ψ̄_α(y) ↦ ψ̄_α(P y)`). The Grassmann reflection of a mirror with lattice
+reflection `θ` and integer normal `m` (`LatticeReflection.grassmannReflect`, [LP1]
+`eq:reg-grassmann-reflection`) conjugates a relabeling to the relabeling by the reflected
+bijection:
 
   `Θ (P (Θ ξ)) = (θ P θ) ξ`
 
-(`ChamberSplit.reflect_map_siteRelabel_reflect`), since `J` is Hermitian with `J² = 1`; in
-particular `Θ² = 1` (`ChamberSplit.reflect_reflect`). For the translation of the chamber sites by a
-vector along the normal of the mirror this is the relation `Θ T Θ = T⁻¹` of the chessboard
-estimate (`MeasureTheory.GibbsMeasure.norm_pow_prod_le_prod_slabFold`).
+(`LatticeReflection.grassmannReflect_map_siteRelabel_grassmannReflect`), since `J` is Hermitian
+with `J² = 1`; in particular `Θ² = 1` (`LatticeReflection.grassmannReflect_grassmannReflect`).
+For the translation of the chamber sites by a vector along the normal of the mirror this is the
+relation `Θ T Θ = T⁻¹` of the chessboard estimate
+(`MeasureTheory.GibbsMeasure.norm_pow_prod_le_prod_slabFold`).
 
 ## Main definitions
 
@@ -30,8 +32,8 @@ estimate (`MeasureTheory.GibbsMeasure.norm_pow_prod_le_prod_slabFold`).
 ## Main results
 
 * `AffineSignedPerm.grassmannReflection_siteRelabel_grassmannReflection`: on the generators.
-* `AffineSignedPerm.ChamberSplit.reflect_map_siteRelabel_reflect`,
-  `AffineSignedPerm.ChamberSplit.reflect_reflect`.
+* `CubicalCochain.LatticeReflection.grassmannReflect_map_siteRelabel_grassmannReflect`,
+  `CubicalCochain.LatticeReflection.grassmannReflect_grassmannReflect`.
 
 ## References
 
@@ -104,8 +106,8 @@ theorem grassmannReflection_siteRelabel_grassmannReflection (hθ : Function.Invo
     simp only [Finset.sum_mul, mul_assoc]
     rw [Finset.sum_comm]
     simp only [← Finset.mul_sum, hJc]
-    have h (β : s) : ∑ α, J β α * J α γ' = (J * J) β γ' := (mul_apply).symm
-    simp only [h, hJJ, one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    have h (β : s) : ∑ α, J β α * J α γ' = (J * J) β γ' := (Matrix.mul_apply).symm
+    simp only [h, hJJ, Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ite_true]
   have hsum' (V : s → ℂ) (γ' : s) :
       ∑ α, (∑ β, V β * star (J β α)) * J γ' α = V γ' := by
@@ -113,8 +115,8 @@ theorem grassmannReflection_siteRelabel_grassmannReflection (hθ : Function.Invo
     rw [Finset.sum_comm]
     simp only [← Finset.mul_sum, hJc]
     have h (β : s) : ∑ α, J α β * J γ' α = (J * J) γ' β := by
-      rw [mul_apply]; exact Finset.sum_congr rfl fun α _ ↦ mul_comm _ _
-    simp only [h, hJJ, one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
+      rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun α _ ↦ mul_comm _ _
+    simp only [h, hJJ, Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
       Finset.mem_univ, ite_true]
   fin_cases c
   · simp only [Fin.zero_eta, Fin.isValue]
@@ -146,50 +148,55 @@ theorem mapSemilinear_grassmannReflection_map_siteRelabel (hθ : Function.Involu
       simp [grassmannReflection_siteRelabel_grassmannReflection hθ hJ hJJ]
   exact RingHom.congr_fun h x
 
-namespace ChamberSplit
+section Reflection
 
-variable [AddCommGroup X] {p : (Fin (n + 1) → ℤ) →+ X} (S : ChamberSplit p)
-  (γ : Fin (n + 1) → Matrix s s ℂ)
+variable [AddCommGroup X] {p : (Fin (n + 1) → ℤ) →+ X}
+  (θ : CubicalCochain.LatticeReflection fun μ ↦ p (Pi.single μ 1)) {m : Fin (n + 1) → ℤ}
+  {γ : Fin (n + 1) → Matrix s s ℂ}
 
 /-- The reflection of the chamber sites, as a permutation. -/
-def chamberReflectPerm : Equiv.Perm (X × SignedPerm (Fin (n + 1))) :=
-  Function.Involutive.toPerm _ (chamberReflect_involutive S.refl)
+def _root_.CubicalCochain.LatticeReflection.chamberReflectPerm :
+    Equiv.Perm (X × SignedPerm (Fin (n + 1))) :=
+  Function.Involutive.toPerm _ (chamberReflect_involutive θ)
 
 omit [DecidableEq X] [Fintype X] in
 @[simp]
-theorem chamberReflectPerm_apply (x : X × SignedPerm (Fin (n + 1))) :
-    S.chamberReflectPerm x = chamberReflect S.refl x :=
+theorem _root_.CubicalCochain.LatticeReflection.chamberReflectPerm_apply
+    (x : X × SignedPerm (Fin (n + 1))) : θ.chamberReflectPerm x = chamberReflect θ x :=
   rfl
-
-variable {γ}
 
 /-- **The Grassmann reflection conjugates a relabeling to the reflected relabeling**:
 `Θ (P (Θ ξ)) = (θ P θ) ξ`. -/
-theorem reflect_map_siteRelabel_reflect (hγ : ∀ μ, (γ μ).IsHermitian)
+theorem _root_.CubicalCochain.LatticeReflection.grassmannReflect_map_siteRelabel_grassmannReflect
+    (hm : m ⬝ᵥ m ∣ 2) (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (P : X × SignedPerm (Fin (n + 1)) ≃ X × SignedPerm (Fin (n + 1)))
     (x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
-    S.reflect γ (map (siteRelabel P) (S.reflect γ x)) =
-      map (siteRelabel ((S.chamberReflectPerm.trans P).trans S.chamberReflectPerm)) x := by
-  have hJ : (S.spinRefl γ)ᴴ = S.spinRefl γ := (spinMatrix_isHermitian hγ _).eq
-  have hJJ : S.spinRefl γ * S.spinRefl γ = 1 :=
-    spinMatrix_mul_self_of_dotProduct hγγ S.unitNormal_dotProduct_self
-  rw [reflect, reflect, map_reverse, mapSemilinear_reverse, CliffordAlgebra.reverse_reverse]
-  exact mapSemilinear_grassmannReflection_map_siteRelabel (θ := S.chamberReflectPerm)
-    (chamberReflect_involutive S.refl) hJ hJJ P x
+    θ.grassmannReflect m γ (map (siteRelabel P) (θ.grassmannReflect m γ x)) =
+      map (siteRelabel ((θ.chamberReflectPerm.trans P).trans θ.chamberReflectPerm)) x := by
+  have hJ : (spinMatrix γ (unitNormal m))ᴴ = spinMatrix γ (unitNormal m) :=
+    (spinMatrix_isHermitian hγ _).eq
+  have hJJ : spinMatrix γ (unitNormal m) * spinMatrix γ (unitNormal m) = 1 :=
+    spinMatrix_mul_self_of_dotProduct hγγ (unitNormal_dotProduct_self hm)
+  rw [CubicalCochain.LatticeReflection.grassmannReflect,
+    CubicalCochain.LatticeReflection.grassmannReflect, map_reverse, mapSemilinear_reverse,
+    CliffordAlgebra.reverse_reverse]
+  exact mapSemilinear_grassmannReflection_map_siteRelabel (θ := θ.chamberReflectPerm)
+    (chamberReflect_involutive θ) hJ hJJ P x
 
 /-- **The Grassmann reflection is an involution.** -/
-theorem reflect_reflect (hγ : ∀ μ, (γ μ).IsHermitian)
+theorem _root_.CubicalCochain.LatticeReflection.grassmannReflect_grassmannReflect
+    (hm : m ⬝ᵥ m ∣ 2) (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ)) :
-    S.reflect γ (S.reflect γ x) = x := by
-  have h := S.reflect_map_siteRelabel_reflect hγ hγγ (Equiv.refl _) x
+    θ.grassmannReflect m γ (θ.grassmannReflect m γ x) = x := by
+  have h := θ.grassmannReflect_map_siteRelabel_grassmannReflect hm hγ hγγ (Equiv.refl _) x
   rw [siteRelabel_refl, ExteriorAlgebra.map_id, AlgHom.id_apply] at h
-  rw [h, show (S.chamberReflectPerm.trans (Equiv.refl _)).trans S.chamberReflectPerm =
+  rw [h, show (θ.chamberReflectPerm.trans (Equiv.refl _)).trans θ.chamberReflectPerm =
     Equiv.refl _ from Equiv.ext fun y ↦ chamberReflect_chamberReflect _ _, siteRelabel_refl,
     ExteriorAlgebra.map_id, AlgHom.id_apply]
 
-end ChamberSplit
+end Reflection
 
 /-! ### Translations of the chamber sites -/
 

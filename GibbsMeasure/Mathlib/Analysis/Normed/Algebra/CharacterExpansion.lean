@@ -364,4 +364,4 @@ theorem BoundedContinuousFunction.exp_apply {Y : Type*} [TopologicalSpace Y] (f 
   refine h1.unique ?_
   convert h2 using 1
   funext n
-  simp [BoundedContinuousFunction.pow_apply]
+  simp [pow_apply]

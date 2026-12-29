@@ -6,7 +6,7 @@ Authors: Scott Armstrong
 module
 
 public import GibbsMeasure.Mathlib.Analysis.Analytic.UniformLimit
-public import Mathlib.Topology.MetricSpace.Contracting
+public import GibbsMeasure.Mathlib.Topology.MetricSpace.Contracting.LipschitzOnClosedBall
 
 /-!
 # Analytic contraction with parameters
@@ -16,7 +16,8 @@ depending analytically on a parameter, has a fixed point that depends analytical
 parameter, with explicit domain and bounds.
 
 * `exists_unique_fixedPoint_closedBall`: Banach's fixed point theorem on the closed ball of
-  radius `r` about `0`, with the iterate estimate `‖S^[n] 0 - ξ‖ ≤ θ ^ n r`.
+  radius `r` about `0`, with the iterate estimate `‖S^[n] 0 - ξ‖ ≤ θ ^ n r`; the instance at the
+  centre `0` of `LipschitzOnWith.exists_unique_isFixedPt_mem_closedBall_of_mapsTo`.
 * `exists_analyticOnNhd_fixedPoint`: for `T : E × G → E` analytic on `closedBall 0 r ×ˢ P`
   (`P` open), mapping the ball to itself and a `θ`-contraction in the first variable for every
   `p ∈ P`, the unique fixed point `ξ* (p)` in the ball is analytic on `P`, with
@@ -55,33 +56,15 @@ theorem exists_unique_fixedPoint_closedBall {S : E → E} {r θ : ℝ} (hr : 0 �
       ‖S ξ - S ξ'‖ ≤ θ * ‖ξ - ξ'‖) :
     ∃ ξ ∈ closedBall (0 : E) r, S ξ = ξ ∧ (∀ ξ' ∈ closedBall (0 : E) r, S ξ' = ξ' → ξ' = ξ) ∧
       ∀ n : ℕ, S^[n] 0 ∈ closedBall (0 : E) r ∧ ‖S^[n] 0 - ξ‖ ≤ θ ^ n * r := by
-  have : CompleteSpace (closedBall (0 : E) r) := isClosed_closedBall.completeSpace_coe
-  have : Nonempty (closedBall (0 : E) r) := ⟨⟨0, by simpa using hr⟩⟩
-  let f : closedBall (0 : E) r → closedBall (0 : E) r := fun x => ⟨S x, hmaps x x.2⟩
-  have hf : ContractingWith ⟨θ, hθ0⟩ f := by
-    refine ⟨hθ1, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
-    simp only [Subtype.dist_eq, dist_eq_norm, f]
-    exact hlip x x.2 y y.2
-  set x := ContractingWith.fixedPoint f hf with hx
-  have hfix : f x = x := ContractingWith.fixedPoint_isFixedPt (hf := hf)
-  have hSx : S x = x := congrArg Subtype.val hfix
-  have hxr : (x : E) ∈ closedBall (0 : E) r := x.2
-  refine ⟨x, x.2, hSx, ?_, ?_⟩
-  · intro ξ' hξ' hS
-    have : Function.IsFixedPt f ⟨ξ', hξ'⟩ := Subtype.ext hS
-    exact congrArg Subtype.val (hf.fixedPoint_unique' this hfix)
-  · have hxn : ‖(x : E)‖ ≤ r := mem_closedBall_zero_iff.mp x.2
-    intro n
-    induction n with
-    | zero => exact ⟨by simpa using hr, by simpa using hxn⟩
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      refine ⟨hmaps _ ih.1, ?_⟩
-      have := hlip _ ih.1 _ hxr
-      rw [hSx] at this
-      calc ‖S (S^[n] 0) - x‖ ≤ θ * ‖S^[n] 0 - x‖ := this
-        _ ≤ θ * (θ ^ n * r) := mul_le_mul_of_nonneg_left ih.2 hθ0
-        _ = θ ^ (n + 1) * r := by ring
+  have hf : LipschitzOnWith ⟨θ, hθ0⟩ S (closedBall (0 : E) r) :=
+    lipschitzOnWith_iff_norm_sub_le.2 fun ξ hξ ξ' hξ' ↦ hlip ξ hξ ξ' hξ'
+  obtain ⟨ξ, hξ, hfix, huniq, hiter⟩ :=
+    hf.exists_unique_isFixedPt_mem_closedBall_of_mapsTo hθ1 hr hmaps
+  refine ⟨ξ, hξ, hfix, huniq, fun n ↦ ⟨(hiter n).1, ?_⟩⟩
+  have h := (hiter n).2.1
+  rw [dist_eq_norm, dist_zero_left] at h
+  calc ‖S^[n] 0 - ξ‖ ≤ θ ^ n * ‖ξ‖ := h
+    _ ≤ θ ^ n * r := mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hξ) (pow_nonneg hθ0 n)
 
 end FixedPoint
 

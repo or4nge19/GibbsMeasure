@@ -100,8 +100,8 @@ time-slice framework (`CubicalCochain.cellEquiv` of `T × Y`) does not apply; a 
 permutation of the coordinates carries coordinate mirrors to coordinate mirrors only. Owed for
 it: the diagonal slab cell complex (`𝓜^j(c)`, `𝓧^j(c)`, `𝓑^j(c, c')`), the dual crossing variables
 and the photon gluing `eq:slab-photon-gluing`, the mirror spaces `L²(Y_c, μ_c)`; and, at a
-coordinate link plane, the identification `‖·‖_# = ‖·‖` of [LP] `prop:diag-local-norm` (stated
-as not formalized in `Mathlib/Analysis/Fourier/WeylAlgebra`) and the coordinate bound
+coordinate link plane (where `‖·‖_# = ‖·‖` of [LP] `prop:diag-local-norm` is
+`AbelianGauge.iSup_norm_sliceRealisation_eq`), the coordinate bound
 `eq:diag-coordinate-bound` of [LP] `prop:diag-coordinate-insertions` (slab operators with the
 local operator insertions of a coordinate link plane).
 

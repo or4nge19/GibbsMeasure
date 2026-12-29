@@ -43,6 +43,12 @@ of `E` is used.
   `2 ‖f‖ / m ≤ r` and `N` is `L`-Lipschitz on the wide ball with `2 L ≤ m`, the zero `b⋆` in the
   ball of radius `2 ‖f‖ / m` is the only zero in the wide ball and
   `A b⋆ + m / 4 ‖b - b⋆‖² ≤ A b` on the whole wide ball.
+* **Complex form**: `ContinuousLinearMap.exists_inverse_of_re_inner_coercive` (on a complex
+  Hilbert space, `m ‖z‖² ≤ re ⟪z, K z⟫` gives a two-sided inverse of norm at most `m⁻¹`) and
+  `ContinuousLinearMap.mul_norm_sq_le_re_inner_of_complexification` (the complexification
+  `K (ι x) = ι (K_ℝ x)` along `ι` with `⟪ι a, ι b⟫ = ⟪a, b⟫`, `F = ι E + i ι E`, of an operator
+  with `m ‖x‖² ≤ ⟪x, K_ℝ x⟫` has `m ‖z‖² ≤ re ⟪z, K z⟫`: the same constant); the hypotheses on `ι`
+  hold for `ofReal : ℝ → ℂ` (`Complex.ofRealCLM_complexification`).
 * Norm conversion on `PiLp 2`: `PiLp.norm_le_sqrt_card_mul` (`‖x‖ ≤ √(card ι) C` when every
   coordinate has norm at most `C`), `PiLp.norm_ofLp_le` and
   `PiLp.norm_le_sqrt_card_mul_norm_ofLp` (the sup norm against the square-sum norm), and
@@ -328,6 +334,75 @@ theorem exists_unique_zero_add_div_four_mul_norm_sub_sq_le_of_coercive [Complete
     add_div_four_mul_norm_sub_sq_le_of_coercive hK hN hsmall hA (hsub hb₀) hb₀0 hb⟩
   exact mem_closedBall_zero_iff.2
     (norm_le_of_apply_add_add_eq_zero_of_coercive hm hK hN0 hN hsmall hb hb0)
+
+/-! ### Complex coercive operators and complexifications -/
+
+section Complex
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+
+/-- **A complex operator with coercive real part is invertible**: if `m ‖z‖² ≤ re ⟪z, K z⟫` for
+every `z`, `m > 0`, on a complex Hilbert space, then `K` has a two-sided continuous inverse of
+norm at most `m⁻¹` (Lax–Milgram for the underlying real Hilbert space,
+`InnerProductSpace.complexToReal`, `surjective_of_coercive`). -/
+theorem exists_inverse_of_re_inner_coercive [CompleteSpace F] {K : F →L[ℂ] F} {m : ℝ}
+    (hm : 0 < m) (hK : ∀ z, m * ‖z‖ ^ 2 ≤ RCLike.re (inner ℂ z (K z))) :
+    ∃ Kinv : F →L[ℂ] F, (∀ x, K (Kinv x) = x) ∧ (∀ x, Kinv (K x) = x) ∧ ‖Kinv‖ ≤ m⁻¹ := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  have hKr : ∀ z, m * ‖z‖ ^ 2 ≤ ⟪z, (K.restrictScalars ℝ) z⟫ := fun z ↦ hK z
+  have hlow := mul_norm_le_norm_apply_of_coercive hKr
+  have hinj : Function.Injective K := fun x y hxy ↦ by
+    have h := hlow (x - y)
+    rw [coe_restrictScalars', map_sub, hxy, sub_self, norm_zero] at h
+    exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h hm))
+  have hsurj : Function.Surjective K := surjective_of_coercive hm hKr
+  let e := ContinuousLinearEquiv.ofBijective K (LinearMap.ker_eq_bot.2 hinj)
+    (LinearMap.range_eq_top.2 hsurj)
+  refine ⟨e.symm.toContinuousLinearMap, fun x ↦ e.apply_symm_apply x,
+    fun x ↦ e.symm_apply_apply x, opNorm_le_bound _ (inv_nonneg.2 hm.le) fun y ↦ ?_⟩
+  have h := hlow (e.symm y)
+  rw [coe_restrictScalars'] at h
+  change m * ‖e.symm y‖ ≤ ‖e (e.symm y)‖ at h
+  rw [e.apply_symm_apply] at h
+  rw [ContinuousLinearEquiv.coe_coe, inv_mul_eq_div, le_div_iff₀ hm, mul_comm]
+  exact h
+
+/-- **The complexification of a coercive operator is coercive, with the same constant**: let
+`ι : E → F` carry a real inner product space into a complex one with `⟪ι a, ι b⟫ = ⟪a, b⟫` and
+`F = ι E + i ι E`, and let `K (ι x) = ι (K_ℝ x)`. If `m ‖x‖² ≤ ⟪x, K_ℝ x⟫` on `E`, then
+`m ‖z‖² ≤ re ⟪z, K z⟫` on `F`: for `z = ι x + i ι y`, `‖z‖² = ‖x‖² + ‖y‖²` and
+`re ⟪z, K z⟫ = ⟪x, K_ℝ x⟫ + ⟪y, K_ℝ y⟫`. -/
+theorem mul_norm_sq_le_re_inner_of_complexification {ι : E → F}
+    (hι : ∀ a b, inner ℂ (ι a) (ι b) = ((⟪a, b⟫ : ℝ) : ℂ))
+    (hspan : ∀ z, ∃ x y, z = ι x + Complex.I • ι y)
+    {K : F →L[ℂ] F} {Kℝ : E → E} (hKι : ∀ x, K (ι x) = ι (Kℝ x)) {m : ℝ}
+    (hK : ∀ x, m * ‖x‖ ^ 2 ≤ ⟪x, Kℝ x⟫) (z : F) : m * ‖z‖ ^ 2 ≤ RCLike.re (inner ℂ z (K z)) := by
+  have hre : ∀ a b c d, RCLike.re (inner ℂ (ι a + Complex.I • ι b) (ι c + Complex.I • ι d)) =
+      ⟪a, c⟫ + ⟪b, d⟫ := fun a b c d ↦ by
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, hι,
+      Complex.conj_I, RCLike.re_to_complex, Complex.add_re, Complex.mul_re, Complex.neg_re,
+      Complex.neg_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.mul_im, Complex.add_im]
+    ring
+  obtain ⟨x, y, rfl⟩ := hspan z
+  have hz : ‖ι x + Complex.I • ι y‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
+    rw [@norm_sq_eq_re_inner ℂ, hre, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  rw [map_add, map_smul, hKι, hKι, hre, hz, mul_add]
+  exact add_le_add (hK x) (hK y)
+
+/-- **The complexification hypotheses are satisfiable**: `ι = ofReal : ℝ → ℂ`, with left inverse
+`re`, has `⟪ι a, ι b⟫ = ⟪a, b⟫` and `ℂ = ι ℝ + i ι ℝ`. -/
+theorem _root_.Complex.ofRealCLM_complexification :
+    (∀ a b : ℝ, inner ℂ (Complex.ofRealCLM a) (Complex.ofRealCLM b) = ((⟪a, b⟫ : ℝ) : ℂ)) ∧
+      (∀ z : ℂ, ∃ x y : ℝ, z = Complex.ofRealCLM x + Complex.I • Complex.ofRealCLM y) ∧
+      ∀ x : ℝ, Complex.reCLM (Complex.ofRealCLM x) = x := by
+  refine ⟨fun a b ↦ ?_, fun z ↦ ⟨z.re, z.im, ?_⟩, fun x ↦ by simp⟩
+  · rw [Complex.ofRealCLM_apply, Complex.ofRealCLM_apply, RCLike.inner_apply, RCLike.inner_apply,
+      Complex.conj_ofReal, conj_trivial, Complex.ofReal_mul]
+  · rw [Complex.ofRealCLM_apply, Complex.ofRealCLM_apply, smul_eq_mul, mul_comm]
+    exact (Complex.re_add_im z).symm
+
+end Complex
 
 end ContinuousLinearMap
 

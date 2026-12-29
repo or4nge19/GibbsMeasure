@@ -218,6 +218,42 @@ theorem mul_mul_mul_mul_of_commute {E E' X X' : Matrix ι ι ℂ} (h : X * E' = 
     _ = E * ((E' * X) * X') := by rw [h]
     _ = (E * E') * (X * X') := by simp only [Matrix.mul_assoc]
 
+/-- **The pieces are mutually orthogonal idempotents**: for an involution `S` (`S² = 1`) and
+commuting idempotents `P_L ≤ P₁` (`P_L P₁ = P₁ P_L = P_L`), no self-adjointness needed (the block
+means of complex phases). -/
+theorem penaltyPiece_mul_penaltyPiece (hSS : S * S = 1) (h₁₁ : P₁ * P₁ = P₁)
+    (hLL : P_L * P_L = P_L) (hL₁ : P_L * P₁ = P_L) (h₁L : P₁ * P_L = P_L)
+    (hS₁ : S * P₁ = P₁ * S) (hSL : S * P_L = P_L * S) (a b : Bool × Bool) :
+    penaltyPiece S P₁ P_L a * penaltyPiece S P₁ P_L b =
+      if a = b then penaltyPiece S P₁ P_L a else 0 := by
+  set E : Bool → Matrix ι ι ℂ := fun σ ↦ (1 / 2 : ℂ) • (1 + (if σ then (1 : ℂ) else -1) • S)
+  set Y : Bool → Matrix ι ι ℂ := fun c ↦ if c then P_L else P₁ - P_L
+  have hpiece : ∀ a, penaltyPiece S P₁ P_L a = E a.1 * Y a.2 := fun a ↦ rfl
+  have hEE : ∀ σ σ', E σ * E σ' = if σ = σ' then E σ else 0 := by
+    intro σ σ'
+    cases σ <;> cases σ' <;>
+      simp only [E, add_mul, mul_add, Matrix.one_mul, Matrix.mul_one,
+        smul_mul_assoc, mul_smul_comm, hSS, ite_true] <;>
+      (try simp only [Bool.false_eq_true, ↓reduceIte, Bool.true_eq_false]) <;> module
+  have hYY : ∀ c c', Y c * Y c' = if c = c' then Y c else 0 := by
+    intro c c'
+    cases c <;> cases c' <;> simp [Y, Matrix.sub_mul, Matrix.mul_sub, h₁₁, h₁L, hL₁, hLL]
+  have hYE : ∀ c σ, Y c * E σ = E σ * Y c := by
+    intro c σ
+    have h1 : P₁ * S = S * P₁ := hS₁.symm
+    have h2 : P_L * S = S * P_L := hSL.symm
+    cases c
+    · simp only [Y, E, Bool.false_eq_true, ↓reduceIte, mul_smul_comm,
+        smul_mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
+        Matrix.sub_mul, Matrix.mul_sub, h1, h2]
+      module
+    · simp only [Y, E, ↓reduceIte, mul_smul_comm, smul_mul_assoc, Matrix.mul_add,
+        Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, h2]
+  rw [hpiece, hpiece, mul_mul_mul_mul_of_commute (hYE _ _), hEE, hYY]
+  obtain ⟨σ, c⟩ := a
+  obtain ⟨σ', c'⟩ := b
+  by_cases hσ : σ = σ' <;> by_cases hc : c = c' <;> simp [hσ, hc, Prod.ext_iff]
+
 /-- The pieces are mutually orthogonal Hermitian idempotents. -/
 theorem penaltyPiece_spec (hS : S.IsHermitian) (hSS : S * S = 1) (h₁ : P₁.IsHermitian)
     (h₁₁ : P₁ * P₁ = P₁) (hL : P_L.IsHermitian) (hLL : P_L * P_L = P_L)
@@ -237,19 +273,10 @@ theorem penaltyPiece_spec (hS : S.IsHermitian) (hSS : S * S = 1) (h₁ : P₁.Is
     simp only [E, IsHermitian, conjTranspose_smul, conjTranspose_add, conjTranspose_one,
       hS.eq]
     cases σ <;> simp
-  have hEE : ∀ σ σ', E σ * E σ' = if σ = σ' then E σ else 0 := by
-    intro σ σ'
-    cases σ <;> cases σ' <;>
-      simp only [E, add_mul, mul_add, Matrix.one_mul, Matrix.mul_one,
-        smul_mul_assoc, mul_smul_comm, hSS, ite_true] <;>
-      (try simp only [Bool.false_eq_true, ↓reduceIte, Bool.true_eq_false]) <;> module
   have hYH : ∀ c, (Y c).IsHermitian := fun c ↦ by
     cases c
     · exact h₁.sub hL
     · exact hL
-  have hYY : ∀ c c', Y c * Y c' = if c = c' then Y c else 0 := by
-    intro c c'
-    cases c <;> cases c' <;> simp [Y, Matrix.sub_mul, Matrix.mul_sub, h₁₁, h₁L, hL₁, hLL]
   have hYE : ∀ c σ, Y c * E σ = E σ * Y c := by
     intro c σ
     have h1 : P₁ * S = S * P₁ := hS₁.symm
@@ -261,12 +288,8 @@ theorem penaltyPiece_spec (hS : S.IsHermitian) (hSS : S * S = 1) (h₁ : P₁.Is
       module
     · simp only [Y, E, ↓reduceIte, mul_smul_comm, smul_mul_assoc, Matrix.mul_add,
         Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, h2]
-  refine ⟨fun a ↦ ?_, fun a b ↦ ?_⟩
-  · rw [hpiece, IsHermitian, conjTranspose_mul, (hYH _).eq, (hEH _).eq, hYE]
-  · rw [hpiece, hpiece, mul_mul_mul_mul_of_commute (hYE _ _), hEE, hYY]
-    obtain ⟨σ, c⟩ := a
-    obtain ⟨σ', c'⟩ := b
-    by_cases hσ : σ = σ' <;> by_cases hc : c = c' <;> simp [hσ, hc, Prod.ext_iff]
+  refine ⟨fun a ↦ ?_, penaltyPiece_mul_penaltyPiece hSS h₁₁ hLL hL₁ h₁L hS₁ hSL⟩
+  rw [hpiece, IsHermitian, conjTranspose_mul, (hYH _).eq, (hEH _).eq, hYE]
 
 /-- **The penalty estimates** (FBM1 (penalty-estimates)): for the penalty
 `Pen = ∑_{σ = ±} (aσ E_σ (P₁ - P_L) + cσ E_σ P_L)` (`E_σ = (1 + σ S)/2` the eigenprojections of

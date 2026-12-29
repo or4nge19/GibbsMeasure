@@ -134,12 +134,12 @@ lemma tendsto_inv_card_mul_sum_measureReal_inter_of_isPiSystem {ι κ : Type*} [
   have ha0 : 0 ≤ a := (ha (Classical.arbitrary ι)) ▸ measureReal_nonneg
   set ρ : Measure Ω := ENNReal.ofReal a • μ with hρdef
   have hρ : ∀ s, ρ.real s = a * μ.real s := fun s ↦ by
-    rw [hρdef, measureReal_def, Measure.smul_apply, smul_eq_mul, ENNReal.toReal_mul,
+    rw [hρdef, measureReal_def, smul_apply, smul_eq_mul, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal ha0]
     rfl
   have : IsFiniteMeasure ρ := by
     refine ⟨?_⟩
-    rw [hρdef, Measure.smul_apply, smul_eq_mul]
+    rw [hρdef, smul_apply, smul_eq_mul]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
   have hmeasC : ∀ t ∈ C, MeasurableSet t := fun t ht ↦
     hgen ▸ MeasurableSpace.measurableSet_generateFrom ht

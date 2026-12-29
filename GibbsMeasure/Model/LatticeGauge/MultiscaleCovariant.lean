@@ -28,6 +28,8 @@ layers. The theorem itself, under the regularity condition (3.35) in local gauge
   `N` (`local_bounds_of_localNorm_le`, with the layers near a site at any radius,
   `local_layers_radius`).
 * The bootstrap closes for `c' (α + δ) ≤ 1/2` (`bounds_of_localNorm_step`).
+* Source-cell norms and crossing-scale bounds, also used by the heat bootstrap and the
+  Dirichlet estimates, live here below both consumers.
 -/
 
 @[expose] public section
@@ -712,5 +714,95 @@ theorem bounds_of_localNorm_step (hL : 0 < L)
 
 end Bootstrap
 
+
+/-! ### Source-cell norms and crossing scales -/
+
+section Source
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {n : ℕ} [NeZero n] {κ : Type*} [Fintype κ]
+  {L k : ℕ} {Ω : ℕ → Finset (ι → ZMod n)} {ϱ : ℝ}
+
+local notation "𝕋" => addCayley (Set.range fun μ : ι ↦ (Pi.single μ 1 : ι → ZMod n))
+
+/-- **The weighted norm of a source on one cell**: `∑ ‖f‖² ℓ² ≤ m₀² ℓ(c)^{d+2}`. -/
+theorem sum_norm_sq_mul_layerScale_sq_le_of_cell (hgeom : IsMultiscaleGeometry L k Ω)
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) {f : (ι → ZMod n) × κ → ℂ} {m₀ : ℝ}
+    (hfc : ∀ y, f y ≠ 0 → layerCorner L k Ω y.1 = c) (hm : ∀ y, ‖euclideanField f y‖ ≤ m₀) :
+    ∑ p, ‖f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2 ≤
+      m₀ ^ 2 * ((L : ℝ) ^ layer k Ω c) ^ (Fintype.card ι + 2) := by
+  have hL0 : 0 < L := hgeom.one_le
+  set F := cellSites L k Ω c
+  set Fn : (ι → ZMod n) → ℝ := fun y ↦ ‖euclideanField f y‖
+  have hsum : ∑ p, ‖f p‖ ^ 2 * layerScale L k Ω p.1 ^ 2 =
+      ∑ y, Fn y ^ 2 * layerScale L k Ω y ^ 2 := by
+    rw [Fintype.sum_prod_type]
+    refine sum_congr rfl fun y _ ↦ ?_
+    simp only [Fn]
+    rw [EuclideanSpace.norm_sq_eq, sum_mul]
+    rfl
+  have hS : ∀ y, Fn y ≠ 0 → y ∈ F := fun y hy ↦ by
+    refine mem_filter.2 ⟨mem_univ y, ?_⟩
+    by_contra hne
+    apply hy
+    have : euclideanField f y = 0 := by
+      ext i
+      simp only [euclideanField, PiLp.zero_apply]
+      by_contra hfi
+      exact hne (hfc (y, i) hfi)
+    simp only [Fn, this, norm_zero]
+  set ℓc : ℝ := (L : ℝ) ^ layer k Ω c
+  have hw : ∀ y ∈ F, 0 ≤ layerScale L k Ω y ∧ layerScale L k Ω y ≤ ℓc := fun y hy ↦ by
+    have hy' : layerCorner L k Ω y = c := (mem_filter.1 hy).2
+    have : layer k Ω y = layer k Ω c := by
+      rw [← layer_layerCorner hL0 hgeom.nested hgeom.block y, hy']
+    exact ⟨(layerScale_pos hL0 y).le, by rw [layerScale, this]⟩
+  rw [hsum]
+  refine (sum_sq_mul_sq_le_of_support hS (fun y _ ↦ by
+    simp only [Fn, abs_norm]; exact hm y) hw).trans (le_of_eq ?_)
+  have hcard : (#F : ℝ) = ℓc ^ Fintype.card ι :=
+    card_filter_layerCorner_eq hL0 hgeom.pow_dvd hgeom.nested hgeom.block hc
+  rw [hcard]
+  ring
+
+/-- **Crossing layers costs the decay**: `L^{q |j(c) - j(x)|} ≤ L^q e^{b ρ(x)}` for
+`q log L ≤ b (ϱ - 1)`, `ρ` the layer distance to the cell of `c`. -/
+theorem pow_mul_natDist_le_exp (hgeom : IsMultiscaleGeometry L k Ω)
+    (hsep : ∀ j, 1 ≤ j → j < k → ∀ x ∉ Ω j, ∀ y ∈ Ω (j + 1),
+      ϱ * (L : ℝ) ^ j < (𝕋 : SimpleGraph (ι → ZMod n)).dist x y)
+    (hϱ1 : 1 < ϱ) {b : ℝ} (hb : 0 ≤ b) (q : ℕ) (hq : q * Real.log L ≤ b * (ϱ - 1))
+    {c : ι → ZMod n} (hc : layerCorner L k Ω c = c) (x : ι → ZMod n) :
+    (L : ℝ) ^ (q * Nat.dist (layer k Ω c) (layer k Ω x)) ≤
+      (L : ℝ) ^ q *
+        Real.exp (b * infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x) := by
+  set ρ := infLayerDist L k Ω (cellSites L k Ω c) (cellSites_nonempty hc) x
+  have hL0 : 0 < L := hgeom.one_le
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast hgeom.one_le
+  have hLr0 : (0 : ℝ) < L := by linarith
+  obtain ⟨y', hy'F, hρy'⟩ := exists_mem_eq_inf' (cellSites_nonempty hc)
+    fun z ↦ layerDist 𝕋 (L : ℝ) k Ω z x
+  have hρeq : ρ = layerDist 𝕋 (L : ℝ) k Ω y' x := hρy'
+  have hly' : layer k Ω y' = layer k Ω c := by
+    rw [← layer_layerCorner hL0 hgeom.nested hgeom.block y', (mem_filter.1 hy'F).2]
+  set nd := Nat.dist (layer k Ω c) (layer k Ω x)
+  have hnd := mul_sub_one_le_layerDist torus_connected hL1 hϱ1.le hgeom.nested hsep y' x
+  rw [hly', ← hρeq] at hnd
+  have h1 : nd ≤ 1 + (nd - 1) := by omega
+  calc (L : ℝ) ^ (q * nd) ≤ (L : ℝ) ^ (q * (1 + (nd - 1))) :=
+        pow_le_pow_right₀ hL1 (Nat.mul_le_mul_left _ h1)
+    _ = (L : ℝ) ^ q * (L : ℝ) ^ (q * (nd - 1)) := by
+        rw [mul_add, mul_one, pow_add]
+    _ ≤ (L : ℝ) ^ q * Real.exp (b * ρ) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        rw [← Real.rpow_natCast, Real.rpow_def_of_pos hLr0]
+        refine Real.exp_le_exp.2 ?_
+        push_cast
+        have hk : (0 : ℝ) ≤ ((nd - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+        calc Real.log L * ((q : ℝ) * ((nd - 1 : ℕ) : ℝ))
+            = (q : ℝ) * Real.log L * ((nd - 1 : ℕ) : ℝ) := by ring
+          _ ≤ b * (ϱ - 1) * ((nd - 1 : ℕ) : ℝ) := mul_le_mul_of_nonneg_right hq hk
+          _ = b * ((ϱ - 1) * ((nd - 1 : ℕ) : ℝ)) := by ring
+          _ ≤ b * ρ := mul_le_mul_of_nonneg_left hnd hb
+
+end Source
 
 end LatticeGauge.Multiscale

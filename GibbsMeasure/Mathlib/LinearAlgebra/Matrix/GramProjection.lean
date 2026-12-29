@@ -5,6 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
+public import GibbsMeasure.Mathlib.Analysis.Matrix.Coercive
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.RCLike.Basic
@@ -20,7 +21,8 @@ range of `X` (`Matrix.isStarProjection_mul_inv_mul_conjTranspose`): a star proje
 the columns of `X` (`Matrix.mul_inv_mul_conjTranspose_mul_self`) and kills exactly the kernel of
 `Xᴴ` (`Matrix.mul_inv_mul_conjTranspose_mulVec_eq_zero_iff`). Two star projections that fix each
 other's ranges are equal (`Matrix.eq_of_isStarProjection_of_mul_eq`), and a star projection gives
-the nearest point of its range (`Matrix.re_star_sub_dotProduct_sub_le`).
+the nearest point of its range (`Matrix.re_star_sub_dotProduct_sub_le`); it does not increase the
+norm (`Matrix.sum_norm_sq_mulVec_le_of_isStarProjection`).
 
 **Constrained ranges.** If `B = Δ + Aᴴ W A` is invertible, then `A B⁻¹ f = 0` iff `f = Δ λ` for
 some `λ` with `A λ = 0` (`Matrix.mulVec_inv_mulVec_eq_zero_iff`). With `B` Hermitian and
@@ -61,6 +63,17 @@ theorem mul_inv_mul_conjTranspose_mul_self {X : Matrix n m 𝕜} (hX : IsUnit (X
   rw [Matrix.mul_assoc, Matrix.mul_assoc, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hX),
     Matrix.mul_one]
 
+/-- A square invertible matrix has full range, so its Gram projection is the identity.
+This also covers the zero-dimensional space. -/
+theorem mul_inv_mul_conjTranspose_eq_one_of_isUnit {X : Matrix n n 𝕜}
+    (hX : IsUnit X) : X * (Xᴴ * X)⁻¹ * Xᴴ = 1 := by
+  have hGram : IsUnit (Xᴴ * X) :=
+    (PosDef.conjTranspose_mul_self X (mulVec_injective_of_isUnit hX)).isUnit
+  have h := congrArg (fun M : Matrix n n 𝕜 ↦ M * X⁻¹)
+    (mul_inv_mul_conjTranspose_mul_self hGram)
+  have hcancel : X * X⁻¹ = 1 := mul_nonsing_inv X ((isUnit_iff_isUnit_det _).1 hX)
+  simpa only [Matrix.mul_assoc, hcancel, Matrix.mul_one] using h
+
 omit [DecidableEq n] in
 /-- `Xᴴ` is unchanged by the Gram projection. -/
 theorem conjTranspose_mul_mul_inv_mul_conjTranspose {X : Matrix n m 𝕜}
@@ -90,6 +103,94 @@ theorem eq_of_isStarProjection_of_mul_eq {P P' : Matrix n n 𝕜} (hP : IsStarPr
     _ = P * P' := by rw [e₁, e₂]
     _ = P' := h₂
 
+omit [DecidableEq m] [DecidableEq n] in
+/-- A map intertwines orthogonal projections if it and its adjoint preserve their ranges.
+The map need not be an isometry or injective. -/
+theorem mul_eq_of_isStarProjection_of_maps_fixed {P : Matrix n n 𝕜}
+    {Q : Matrix m m 𝕜} {J : Matrix n m 𝕜} (hP : IsStarProjection P)
+    (hQ : IsStarProjection Q)
+    (hJ : ∀ v, Q *ᵥ v = v → P *ᵥ (J *ᵥ v) = J *ᵥ v)
+    (hJH : ∀ v, P *ᵥ v = v → Q *ᵥ (Jᴴ *ᵥ v) = Jᴴ *ᵥ v) :
+    P * J = J * Q := by
+  have h₁ : P * J * Q = J * Q := by
+    apply Matrix.ext_iff_mulVec.2
+    intro v
+    simp only [← mulVec_mulVec]
+    exact hJ _ (by rw [mulVec_mulVec, hQ.isIdempotentElem])
+  have h₂ : Q * Jᴴ * P = Jᴴ * P := by
+    apply Matrix.ext_iff_mulVec.2
+    intro v
+    simp only [← mulVec_mulVec]
+    exact hJH _ (by rw [mulVec_mulVec, hP.isIdempotentElem])
+  have hPH : Pᴴ = P := hP.isSelfAdjoint
+  have hQH : Qᴴ = Q := hQ.isSelfAdjoint
+  have h₃ := congrArg conjTranspose h₂
+  simp only [conjTranspose_mul, conjTranspose_conjTranspose, hPH, hQH] at h₃
+  exact h₃.symm.trans ((Matrix.mul_assoc _ _ _).symm.trans h₁)
+
+omit [DecidableEq m] [DecidableEq n] in
+/-- Orthogonal projections onto constrained images commute with a map when the operators
+and the constraints intertwine in both adjoint directions. This includes finite covers;
+no choice of an inverse formula for the projections is needed. -/
+theorem mul_eq_of_isStarProjection_of_image_ker {r s : Type*} [Fintype r] [Fintype s]
+    {P Δ : Matrix n n 𝕜} {Q δ : Matrix m m 𝕜} {A : Matrix r n 𝕜} {B : Matrix s m 𝕜}
+    {J : Matrix n m 𝕜} {H : Matrix r s 𝕜}
+    (hP : IsStarProjection P) (hQ : IsStarProjection Q)
+    (hfixP : ∀ v, P *ᵥ v = v ↔ ∃ w, A *ᵥ w = 0 ∧ Δ *ᵥ w = v)
+    (hfixQ : ∀ v, Q *ᵥ v = v ↔ ∃ w, B *ᵥ w = 0 ∧ δ *ᵥ w = v)
+    (hΔ : Δ * J = J * δ) (hΔH : δ * Jᴴ = Jᴴ * Δ)
+    (hA : A * J = H * B) (hAH : B * Jᴴ = Hᴴ * A) :
+    P * J = J * Q := by
+  apply mul_eq_of_isStarProjection_of_maps_fixed hP hQ
+  · intro v hv
+    obtain ⟨w, hw, rfl⟩ := (hfixQ v).1 hv
+    apply (hfixP _).2
+    refine ⟨J *ᵥ w, ?_, ?_⟩
+    · rw [mulVec_mulVec, hA, ← mulVec_mulVec, hw, mulVec_zero]
+    · rw [mulVec_mulVec, hΔ, ← mulVec_mulVec]
+  · intro v hv
+    obtain ⟨w, hw, rfl⟩ := (hfixP v).1 hv
+    apply (hfixQ _).2
+    refine ⟨Jᴴ *ᵥ w, ?_, ?_⟩
+    · rw [mulVec_mulVec, hAH, ← mulVec_mulVec, hw, mulVec_zero]
+    · rw [mulVec_mulVec, hΔH, ← mulVec_mulVec]
+
+omit [DecidableEq n] in
+/-- An isometric embedding transports an orthogonal projection exactly when it
+identifies its fixed vectors. No inverse of a compressed operator is involved. -/
+theorem eq_mul_mul_conjTranspose_of_isStarProjection {P : Matrix n n 𝕜}
+    {Q : Matrix m m 𝕜} {J : Matrix n m 𝕜} (hP : IsStarProjection P)
+    (hQ : IsStarProjection Q) (hJ : Jᴴ * J = 1)
+    (hfix : ∀ v, P *ᵥ v = v ↔ ∃ w, Q *ᵥ w = w ∧ J *ᵥ w = v) :
+    P = J * Q * Jᴴ := by
+  classical
+  have hQQ : Q * Q = Q := hQ.isIdempotentElem
+  have hQH : Qᴴ = Q := hQ.isSelfAdjoint
+  have hE : IsStarProjection (J * Q * Jᴴ) := by
+    constructor
+    · change J * Q * Jᴴ * (J * Q * Jᴴ) = J * Q * Jᴴ
+      calc
+        _ = J * Q * (Jᴴ * J) * Q * Jᴴ := by simp only [Matrix.mul_assoc]
+        _ = J * Q * Jᴴ := by rw [hJ, Matrix.mul_one, Matrix.mul_assoc J, hQQ]
+    · change (J * Q * Jᴴ)ᴴ = J * Q * Jᴴ
+      simp only [conjTranspose_mul, conjTranspose_conjTranspose, hQH, Matrix.mul_assoc]
+  apply eq_of_isStarProjection_of_mul_eq hP hE
+  · apply Matrix.ext_iff_mulVec.2
+    intro v
+    rw [← mulVec_mulVec]
+    obtain ⟨w, hw, hv⟩ := (hfix (P *ᵥ v)).1 (by
+      rw [mulVec_mulVec, hP.isIdempotentElem])
+    rw [← hv]
+    simp only [← mulVec_mulVec]
+    rw [mulVec_mulVec w Jᴴ J, hJ, one_mulVec, hw]
+  · apply Matrix.ext_iff_mulVec.2
+    intro v
+    rw [← mulVec_mulVec]
+    apply (hfix _).2
+    refine ⟨Q *ᵥ (Jᴴ *ᵥ v), ?_, ?_⟩
+    · rw [mulVec_mulVec, hQQ]
+    · simp only [← mulVec_mulVec]
+
 omit [DecidableEq m] [DecidableEq n] [Fintype m] in
 /-- **A star projection gives the nearest point of its range**: if `R v = v`, then
 `‖f - R f‖² ≤ ‖f - v‖²`. -/
@@ -115,6 +216,24 @@ theorem re_star_sub_dotProduct_sub_le {R : Matrix n n 𝕜} (hR : IsStarProjecti
   rw [hfv, star_add, add_dotProduct, dotProduct_add, dotProduct_add, huw, hwu, add_zero,
     zero_add, map_add, le_add_iff_nonneg_right]
   exact (RCLike.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
+
+omit [DecidableEq n] in
+/-- **A star projection does not increase the norm**: `‖R w‖² = Re ⟨w, R w⟩ ≤ ‖w‖²`. -/
+theorem sum_norm_sq_mulVec_le_of_isStarProjection {R : Matrix n n 𝕜} (hR : IsStarProjection R)
+    (w : n → 𝕜) : ∑ x, ‖(R *ᵥ w) x‖ ^ 2 ≤ ∑ x, ‖w x‖ ^ 2 := by
+  classical
+  have key : ∀ P : Matrix n n 𝕜, IsStarProjection P →
+      RCLike.re (star w ⬝ᵥ (P *ᵥ w)) = ∑ x, ‖(P *ᵥ w) x‖ ^ 2 := fun P hP ↦ by
+    have hP' : P = Pᴴ * P := by
+      rw [show Pᴴ = P from hP.isSelfAdjoint, hP.isIdempotentElem.eq]
+    conv_lhs => rw [hP', ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
+    exact re_star_dotProduct_self _
+  have h1 := key R hR
+  have h2 := key (1 - R) hR.one_sub
+  have h3 : RCLike.re (star w ⬝ᵥ w) = ∑ x, ‖w x‖ ^ 2 := re_star_dotProduct_self w
+  rw [sub_mulVec, one_mulVec, dotProduct_sub, map_sub] at h2
+  have h4 : 0 ≤ ∑ x, ‖(w - R *ᵥ w) x‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  linarith
 
 omit [DecidableEq m] in
 /-- **The constrained range**: if `B = Δ + Aᴴ W A` is invertible, then `A B⁻¹ f = 0` iff

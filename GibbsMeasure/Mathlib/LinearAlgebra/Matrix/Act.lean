@@ -60,12 +60,12 @@ theorem matrixAct_eq_mulVec (X : Matrix m n R) (v : n → R) : matrixAct X v = X
 theorem matrixAct_mul [Fintype l] (X : Matrix m l R) (Y : Matrix l n R) (v : n → A) :
     matrixAct (X * Y) v = matrixAct X (matrixAct Y v) := by
   funext i
-  simp only [matrixAct, mul_apply, Finset.sum_smul, Finset.smul_sum, mul_smul]
+  simp only [matrixAct, Matrix.mul_apply, Finset.sum_smul, Finset.smul_sum, mul_smul]
   exact Finset.sum_comm
 
 theorem one_matrixAct [DecidableEq n] (v : n → A) : matrixAct (1 : Matrix n n R) v = v := by
   funext i
-  simp [matrixAct, one_apply]
+  simp [matrixAct, Matrix.one_apply]
 
 theorem zero_matrixAct (v : n → A) : matrixAct (0 : Matrix m n R) v = 0 := by
   funext i
@@ -190,7 +190,7 @@ theorem sum_abs_mul_apply_le [Fintype K] {X : Matrix I J ℝ} {Y : Matrix J K �
     ∑ k, |(X * Y) i k| ≤ a * b :=
   calc ∑ k, |(X * Y) i k| ≤ ∑ k, ∑ j, |X i j| * |Y j k| :=
         Finset.sum_le_sum fun k _ ↦ by
-          rw [mul_apply]
+          rw [Matrix.mul_apply]
           exact (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp only [abs_mul])
     _ = ∑ j, |X i j| * ∑ k, |Y j k| := by rw [Finset.sum_comm]; simp only [Finset.mul_sum]
     _ ≤ ∑ j, |X i j| * b :=

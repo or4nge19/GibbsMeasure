@@ -33,12 +33,13 @@ variable {ι R M : Type*} [LinearOrder ι] [CommRing R] [AddCommGroup M] [Module
 theorem wedge_repr (j : ι) (x : ExteriorAlgebra R M) :
     wedge j ⇑(b.ExteriorAlgebra.repr x) =
       ⇑(b.ExteriorAlgebra.repr (ExteriorAlgebra.ι R (b j) * x)) := by
-  have key : wedge j ∘ₗ (Finsupp.lcoeFun ∘ₗ b.ExteriorAlgebra.repr.toLinearMap) =
+  have key : wedgeₗ R j ∘ₗ (Finsupp.lcoeFun ∘ₗ b.ExteriorAlgebra.repr.toLinearMap) =
       Finsupp.lcoeFun ∘ₗ b.ExteriorAlgebra.repr.toLinearMap ∘ₗ
         LinearMap.mulLeft R (ExteriorAlgebra.ι R (b j)) := by
     refine b.ExteriorAlgebra.ext fun s ↦ funext fun J ↦ ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.repr_self,
-      Finsupp.lcoeFun_apply, LinearMap.mulLeft_apply, ExteriorAlgebra.ι_mul_basis, wedge_apply,
+      Finsupp.lcoeFun_apply, LinearMap.mulLeft_apply, ExteriorAlgebra.ι_mul_basis,
+      wedgeₗ_apply, wedge_apply,
       Finsupp.single_apply]
     by_cases hj : j ∈ s
     · simp only [hj, ite_true, map_zero, Finsupp.coe_zero, Pi.zero_apply]
@@ -60,12 +61,12 @@ of the basis `b.ExteriorAlgebra`. -/
 theorem contract_repr (j : ι) (x : ExteriorAlgebra R M) :
     contract j ⇑(b.ExteriorAlgebra.repr x) =
       ⇑(b.ExteriorAlgebra.repr (CliffordAlgebra.contractLeft (b.coord j) x)) := by
-  have key : contract j ∘ₗ (Finsupp.lcoeFun ∘ₗ b.ExteriorAlgebra.repr.toLinearMap) =
+  have key : contractₗ R j ∘ₗ (Finsupp.lcoeFun ∘ₗ b.ExteriorAlgebra.repr.toLinearMap) =
       Finsupp.lcoeFun ∘ₗ b.ExteriorAlgebra.repr.toLinearMap ∘ₗ
         CliffordAlgebra.contractLeft (b.coord j) := by
     refine b.ExteriorAlgebra.ext fun s ↦ funext fun J ↦ ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.repr_self,
-      Finsupp.lcoeFun_apply, ExteriorAlgebra.contractLeft_basis, contract_apply,
+      Finsupp.lcoeFun_apply, ExteriorAlgebra.contractLeft_basis, contractₗ_apply, contract_apply,
       Finsupp.single_apply]
     by_cases hj : j ∈ s
     · simp only [hj, ite_true, map_smul, Basis.repr_self, Finsupp.coe_smul, Pi.smul_apply,

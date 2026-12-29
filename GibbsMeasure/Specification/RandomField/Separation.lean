@@ -145,7 +145,7 @@ theorem mem_of_forall_exists_le {R : Set (ProbabilityMeasure (S → ℝ))} (hRc 
         exact (((O : realTrigPolynomial S) : (S → ℝ) →ᵇ ℝ).integrable _).const_mul _
     rw [hf]
     simp only [Ostar, BoundedContinuousFunction.coe_neg, BoundedContinuousFunction.coe_sum,
-      BoundedContinuousFunction.coe_smul, Pi.neg_apply, Finset.sum_apply, smul_eq_mul,
+      BoundedContinuousFunction.coe_smul, Pi.smul_apply, Pi.neg_apply, Finset.sum_apply, smul_eq_mul,
       trigMoments]
     rw [integral_neg, hsum]
     simp only [mul_comm]

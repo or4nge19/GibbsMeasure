@@ -242,7 +242,7 @@ theorem diagonal_mul_kronecker_one (e : V → ℂ) (Γ : Matrix s s ℂ) :
     diagonal (fun z : V × s ↦ e z.1) * ((1 : Matrix V V ℂ) ⊗ₖ Γ) =
       ((1 : Matrix V V ℂ) ⊗ₖ Γ) * diagonal (fun z : V × s ↦ e z.1) := by
   ext a b
-  rw [diagonal_mul, mul_diagonal, kroneckerMap_apply, one_apply]
+  rw [diagonal_mul, mul_diagonal, kroneckerMap_apply, Matrix.one_apply]
   split_ifs with h
   · rw [h]
     ring

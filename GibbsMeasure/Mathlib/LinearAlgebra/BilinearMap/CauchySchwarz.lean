@@ -9,6 +9,7 @@ public import GibbsMeasure.Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Tactic.Ring
 public import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Cauchy–Schwarz for a nonnegative bilinear form: symmetry is not automatic

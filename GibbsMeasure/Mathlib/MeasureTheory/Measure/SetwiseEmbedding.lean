@@ -119,7 +119,7 @@ lemma evalReal_of_toMeasure_eq {μ ν ρ : WithSetwiseTopology 𝒞 (Probability
     evalReal 𝒞 ρ = a • evalReal 𝒞 μ + b • evalReal 𝒞 ν := by
   refine funext fun A ↦ ?_
   simp only [evalReal_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hρ, measureReal_def,
-    Measure.coe_add, Measure.coe_smul]
+    FunLike.coe_add, FunLike.coe_smul]
   rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   simp [ENNReal.toReal_mul, ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb]
 

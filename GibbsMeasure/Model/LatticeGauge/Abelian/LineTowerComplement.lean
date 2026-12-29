@@ -22,25 +22,23 @@ rescaled to unit curvature variance, `c_k = 1`.
 
 * `towerTerminal_complement_le` ([TP1] Proposition 3.2, `m_*(χ_* = 0) ≤ ε₄`): under the standard
   Gaussian of the tower coordinates, `P(∃ p, |curl A_*(p)| > t) ≤ 2 #P e^{-t²/(2 c_k²)}`.
-* `tower_complement_le_of_lintegral_exp_le` ([TP1] Proposition 3.2, `μ̄(𝔊ᶜ) ≤ ε₃`): for a law `μ`
-  of the curvature with Gaussian domination on the exact curvatures,
-  `∫ e^{⟨g, F⟩} dμ ≤ e^{‖P_{F_N} g‖²/2}`, the complement of the small-field event
-  `𝔊 = {|(T* F)(c)| ≤ qᵢ for the fluctuation coordinates c of level i, |curl A_*(T* F)| ≤ t}`
-  has `μ(𝔊ᶜ) ≤ ∑_{i, l} 2 e^{-qᵢ²/2} + 2 #P e^{-t²/(2 c_k²)}` (the union bound with the
-  sub-Gaussian tails `ProbabilityTheory.measure_lt_abs_le_of_lintegral_exp_le`).
+* `measure_lt_abs_inner_le_of_lintegral_exp_le`: for a law `μ` of the curvature with Gaussian
+  domination on the exact curvatures, `∫ e^{⟨g, F⟩} dμ ≤ e^{‖P_{F_N} g‖²/2}`, a pairing with
+  `‖g‖ ≤ s` has the tail `μ(|⟨g, F⟩| > a) ≤ 2 e^{-a²/(2 s²)}`. With the basis coordinates of the
+  fluctuations this gives [TP1] Proposition 3.2, `μ̄(𝔊ᶜ) ≤ ε₃`, for the small-field event `𝔊` of
+  [TP1] (`measure_compl_towerGood_le_of_lintegral_exp_le` in `Abelian/LineTowerDensity`).
 
 * `map_stdGaussian_towerCoordOf` ([TP1] `eq:term-tower-Gaussian`, `γ_N ↦ m_* ⊗ ∏ μ_I`): under
   `γ_N` the coordinates `T* F` have the law of the projected standard Gaussian `Q x`; the terminal
   law `m_*` (`towerTerminalLaw`, the law of `A_*(T* F)`) is the law of `S_* ξ`
   (`towerTerminalLaw_eq`), and `m_*(∃ p, |curl A(p)| > c_k s) ≤ 2 #P e^{-s²/2}`
   (`towerTerminalLaw_complement_le`).
-* `sum_card_mul_exp_towerThreshold_le` (`eq:term-complement-union`): the [TP1] thresholds
-  `qᵢ = (v + (i + 1) log L / 2)^{p₀}` with `v ≥ 1`, `p₀ v^{p₀-1} ≥ 28`, `L ≥ 2`, `d ≤ 6` give
-  `∑ᵢ #links · 2 e^{-qᵢ²/2} ≤ 2 d N^d e^{-v^{p₀}/2}`.
-
-The fluctuation coordinates here are those of all links of every unit torus (the basis-free slice
-coordinates of the carrier's block step), so the count `∑ᵢ #(links of level i)` replaces the
-dimension count `dim V_j` of [TP1] `eq:term-tower-coordinate-count`.
+* `sum_pow_mul_exp_towerThreshold_le` (the step after `eq:term-complement-union`): the [TP1]
+  thresholds `qᵢ = (v + (i + 1) log L / 2)^{p₀}` with `v ≥ 1`, `p₀ v^{p₀-1} ≥ 28`, `L ≥ 2`,
+  `d ≤ 6` give `∑ᵢ L^{d(i+1)} e^{-qᵢ²/2} ≤ e^{-v^{p₀}/2}`; hence
+  `∑ᵢ #links · 2 e^{-qᵢ²/2} ≤ 2 d N^d e^{-v^{p₀}/2}` (`sum_card_mul_exp_towerThreshold_le`) and,
+  with the exact count `dim V_j`, the bound for the basis coordinates
+  (`sum_towerBasisIndex_exp_towerThreshold_le` in `Abelian/LineSliceDimension`).
 
 ## References
 
@@ -224,14 +222,14 @@ theorem towerTerminal_complement_le (k N : ℕ) [NeZero N] (hL : Odd L) {t : ℝ
 variable (ι L) in
 /-- **The tower coordinates of a curvature field** `T* F`. -/
 def towerCoordOf (k N : ℕ) [NeZero N]
-    (F : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι)) :
+    (F : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (towerSize L N k)) ι)) :
     EuclideanSpace ℝ (TowerCoord ι L N k) :=
   ContinuousLinearMap.adjoint (towerCurvature ι L k N) F
 
 /-- **An exact curvature is the tower curvature of its coordinates**: `T T* F = F` on `F_N`. -/
 theorem towerCurvature_towerCoordOf (k N : ℕ) [NeZero N] (hL : Odd L)
-    {F : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι)}
-    (hF : F ∈ exactCurvatureSpace ι (torusSize L N k)) :
+    {F : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (towerSize L N k)) ι)}
+    (hF : F ∈ exactCurvatureSpace ι (towerSize L N k)) :
     towerCurvature ι L k N (towerCoordOf ι L k N F) = F :=
   ContinuousLinearMap.apply_adjoint_apply_of_mem (T := towerCurvature ι L k N)
     (Q := towerCoordProjectionCLM ι L k N) (inner_towerCoordProjectionCLM k N hL)
@@ -241,7 +239,7 @@ theorem towerCurvature_towerCoordOf (k N : ℕ) [NeZero N] (hL : Odd L)
 with `‖T ℓ^♯‖ ≤ ‖ℓ‖` (`eq:term-tower-row-norms`). -/
 theorem exists_apply_towerCoordOf_eq_inner (k N : ℕ) [NeZero N] (hL : Odd L)
     (ℓ : StrongDual ℝ (EuclideanSpace ℝ (TowerCoord ι L N k))) :
-    ∃ g : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι), ‖g‖ ≤ ‖ℓ‖ ∧
+    ∃ g : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (towerSize L N k)) ι), ‖g‖ ≤ ‖ℓ‖ ∧
       ∀ F, ℓ (towerCoordOf ι L k N F) = ⟪g, F⟫ := by
   let E := EuclideanSpace ℝ (TowerCoord ι L N k)
   set w : E := (InnerProductSpace.toDual ℝ E).symm ℓ with hw
@@ -257,7 +255,7 @@ theorem exists_apply_towerCoordOf_eq_inner (k N : ℕ) [NeZero N] (hL : Odd L)
 /-- A coordinate of `T* F` is a pairing with a curvature field of norm at most one. -/
 theorem exists_towerCoordOf_apply_eq_inner (k N : ℕ) [NeZero N] (hL : Odd L)
     (c : TowerCoord ι L N k) :
-    ∃ g : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι), ‖g‖ ≤ 1 ∧
+    ∃ g : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (towerSize L N k)) ι), ‖g‖ ≤ 1 ∧
       ∀ F, (towerCoordOf ι L k N F) c = ⟪g, F⟫ := by
   obtain ⟨g, hg, h⟩ := exists_apply_towerCoordOf_eq_inner k N hL
     (EuclideanSpace.proj (𝕜 := ℝ) c)
@@ -266,7 +264,7 @@ theorem exists_towerCoordOf_apply_eq_inner (k N : ℕ) [NeZero N] (hL : Odd L)
   rw [one_mul]
   exact PiLp.norm_apply_le x c
 
-/-! ### The large-field complement under Gaussian domination -/
+/-! ### Pairings under Gaussian domination -/
 
 /-- **A pairing is sub-Gaussian under Gaussian domination on `F_N`**. -/
 theorem measure_lt_abs_inner_le_of_lintegral_exp_le {M : ℕ} [NeZero M]
@@ -287,48 +285,6 @@ theorem measure_lt_abs_inner_le_of_lintegral_exp_le {M : ℕ} [NeZero M]
     pow_le_pow_left₀ (norm_nonneg _) (hP.trans (mul_le_mul_of_nonneg_left hg (abs_nonneg c))) 2
   rw [mul_pow, sq_abs] at h1
   linarith
-
-/-- **The large-field complement** ([TP1] Proposition 3.2, `μ̄(𝔊ᶜ) ≤ ε₃`, in lattice units): for a
-law `μ` of the curvature with Gaussian domination on the exact curvatures, the probability that a
-fluctuation coordinate of level `i` exceeds `qᵢ` or the terminal curvature exceeds `t` is at most
-`∑_{i, l} 2 e^{-qᵢ²/2} + 2 #P e^{-t²/(2 c_k²)}`. -/
-theorem tower_complement_le_of_lintegral_exp_le (k N : ℕ) [NeZero N] (hL : Odd L)
-    {μ : Measure (EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι))}
-    (hGD : ∀ g, ∫⁻ F, ENNReal.ofReal (Real.exp ⟪g, F⟫) ∂μ ≤
-      ENNReal.ofReal (Real.exp
-        (‖(exactCurvatureSpace ι (torusSize L N k)).starProjection g‖ ^ 2 / 2)))
-    (q : Fin k → ℝ) (hq : ∀ i, 0 ≤ q i) {t : ℝ} (ht : 0 ≤ t) :
-    μ {F | (∃ (i : Fin k) (l : LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι),
-          q i < |(towerCoordOf ι L k N F) (.inr ⟨i, l⟩)|) ∨
-        ∃ p, t < |curl (Pi.single · 1) (towerTerminalField ι L k N (towerCoordOf ι L k N F)) p|} ≤
-      ∑ i : Fin k, ∑ _l : LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι,
-          ENNReal.ofReal (2 * Real.exp (-q i ^ 2 / 2)) +
-        Fintype.card (LatticePlaquette (ι → ZMod N) ι) *
-          ENNReal.ofReal (2 * Real.exp (-t ^ 2 / (2 * towerCurlScale L ι k ^ 2))) := by
-  have hset : {F : EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι) |
-      (∃ (i : Fin k) (l : LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι),
-          q i < |(towerCoordOf ι L k N F) (.inr ⟨i, l⟩)|) ∨
-        ∃ p, t < |curl (Pi.single · 1) (towerTerminalField ι L k N (towerCoordOf ι L k N F)) p|} =
-      (⋃ i : Fin k, ⋃ l : LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι,
-        {F | q i < |(towerCoordOf ι L k N F) (.inr ⟨i, l⟩)|}) ∪
-      ⋃ p, {F | t < |towerTerminalCurl ι L k N p (towerCoordOf ι L k N F)|} := by
-    ext F
-    simp [towerTerminalCurl_apply]
-  rw [hset]
-  refine (measure_union_le _ _).trans (add_le_add ?_ ?_)
-  · refine (measure_iUnion_fintype_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    refine (measure_iUnion_fintype_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
-    obtain ⟨g, hg, hc⟩ := exists_towerCoordOf_apply_eq_inner k N hL (.inr ⟨i, l⟩)
-    simp only [hc]
-    have h := measure_lt_abs_inner_le_of_lintegral_exp_le hGD one_pos hg (hq i)
-    simpa using h
-  · refine (measure_iUnion_fintype_le _ _).trans ?_
-    rw [← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
-    refine Finset.sum_le_sum fun p _ ↦ ?_
-    obtain ⟨g, hg, hc⟩ := exists_apply_towerCoordOf_eq_inner k N hL (towerTerminalCurl ι L k N p)
-    simp only [hc]
-    exact measure_lt_abs_inner_le_of_lintegral_exp_le hGD (towerCurlScale_pos k)
-      (hg.trans (norm_towerTerminalCurl_le k N hL p)) ht
 
 /-! ### The coordinate law and the terminal law -/
 
@@ -352,12 +308,12 @@ theorem continuous_towerTerminalField (k N : ℕ) [NeZero N] :
 coordinates `T* F` have the law of the projected standard Gaussian `Q x`, independent standard
 Gaussians on the ranges of the terminal projection `P_*` and of the slice projections. -/
 theorem map_stdGaussian_towerCoordOf (k N : ℕ) [NeZero N] (hL : Odd L) :
-    (stdGaussian (exactCurvatureSpace ι (torusSize L N k))).map
-        (fun F : exactCurvatureSpace ι (torusSize L N k) ↦ towerCoordOf ι L k N F) =
+    (stdGaussian (exactCurvatureSpace ι (towerSize L N k))).map
+        (fun F : exactCurvatureSpace ι (towerSize L N k) ↦ towerCoordOf ι L k N F) =
       (stdGaussian (EuclideanSpace ℝ (TowerCoord ι L N k))).map
         (towerCoordProjectionCLM ι L k N) := by
-  have h1 : (fun F : exactCurvatureSpace ι (torusSize L N k) ↦ towerCoordOf ι L k N F) =
-      towerCoordOf ι L k N ∘ (exactCurvatureSpace ι (torusSize L N k)).subtypeL := rfl
+  have h1 : (fun F : exactCurvatureSpace ι (towerSize L N k) ↦ towerCoordOf ι L k N F) =
+      towerCoordOf ι L k N ∘ (exactCurvatureSpace ι (towerSize L N k)).subtypeL := rfl
   rw [h1, ← Measure.map_map (continuous_towerCoordOf k N).measurable
       (exactCurvatureSpace ι _).subtypeL.continuous.measurable,
     ← map_stdGaussian_towerCurvature k N hL,
@@ -371,19 +327,19 @@ variable (ι L) in
 /-- **The terminal law** `m_*` ([TP1] §3.1): the law of the terminal field `A_*(T* F)` under the
 standard Gaussian `γ_N` of the exact curvatures. -/
 def towerTerminalLaw (k N : ℕ) [NeZero N] : Measure (LatticeLink (ι → ZMod N) ι → ℝ) :=
-  (stdGaussian (exactCurvatureSpace ι (torusSize L N k))).map
-    fun F : exactCurvatureSpace ι (torusSize L N k) ↦
+  (stdGaussian (exactCurvatureSpace ι (towerSize L N k))).map
+    fun F : exactCurvatureSpace ι (towerSize L N k) ↦
       towerTerminalField ι L k N (towerCoordOf ι L k N F)
 
 /-- `m_*` is the law of `A_* = S_* ξ` under the standard Gaussian of the tower coordinates. -/
 theorem towerTerminalLaw_eq (k N : ℕ) [NeZero N] (hL : Odd L) :
     towerTerminalLaw ι L k N =
       (stdGaussian (EuclideanSpace ℝ (TowerCoord ι L N k))).map (towerTerminalField ι L k N) := by
-  have h1 : (fun F : exactCurvatureSpace ι (torusSize L N k) ↦
+  have h1 : (fun F : exactCurvatureSpace ι (towerSize L N k) ↦
       towerTerminalField ι L k N (towerCoordOf ι L k N F)) =
       towerTerminalField ι L k N ∘
-        fun F : exactCurvatureSpace ι (torusSize L N k) ↦ towerCoordOf ι L k N F := rfl
-  have hm : Measurable fun F : exactCurvatureSpace ι (torusSize L N k) ↦
+        fun F : exactCurvatureSpace ι (towerSize L N k) ↦ towerCoordOf ι L k N F := rfl
+  have hm : Measurable fun F : exactCurvatureSpace ι (towerSize L N k) ↦
       towerCoordOf ι L k N F :=
     ((continuous_towerCoordOf k N).comp continuous_subtype_val).measurable
   rw [towerTerminalLaw, h1, ← Measure.map_map (continuous_towerTerminalField k N).measurable hm,
@@ -419,16 +375,16 @@ theorem towerTerminalLaw_complement_le (k N : ℕ) [NeZero N] (hL : Odd L) {s : 
 
 /-! ### The [TP1] thresholds -/
 
-/-- **The [TP1] fluctuation thresholds beat the link count** (`eq:term-complement-union`): with
-`qᵢ = (v + (i + 1) log L / 2)^{p₀}`, `v ≥ 1`, `p₀ v^{p₀-1} ≥ 28`, `L ≥ 2` and `d = |ι| ≤ 6`, the
-links of the unit tori `(ℤ/L^{i+1} N)^d` give `∑ᵢ #links · 2 e^{-qᵢ²/2} ≤ 2 d N^d e^{-v^{p₀}/2}`.
--/
-theorem sum_card_mul_exp_towerThreshold_le (hL2 : 2 ≤ L) (hd : Fintype.card ι ≤ 6) (k N : ℕ)
-    [NeZero N] {v : ℝ} (hv : 1 ≤ v) {p₀ : ℕ} (h28 : 28 ≤ p₀ * v ^ (p₀ - 1)) :
-    ∑ i : Fin k, (Fintype.card (LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι) : ℝ) *
-        (2 * Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2)) ≤
-      2 * Fintype.card ι * N ^ Fintype.card ι * Real.exp (-v ^ p₀ / 2) := by
-  set d := Fintype.card ι
+omit [NeZero L] in
+/-- **The [TP1] thresholds beat the level growth** (the step after `eq:term-complement-union`):
+with `qᵢ = (v + (i + 1) log L / 2)^{p₀}`, `v ≥ 1`, `p₀ v^{p₀-1} ≥ 28`, `L ≥ 2` and `d ≤ 6`,
+`∑ᵢ L^{d(i+1)} e^{-qᵢ²/2} ≤ e^{-v^{p₀}/2}` (each term is at most `e^{-v^{p₀}/2} 2^{-(i+1)}`;
+[TP1] has `L^{3i} e^{-p_{0,j}²/2} ≤ e^{-p_{0,*}/2} L^{-4i}` at `d = 3`). -/
+theorem sum_pow_mul_exp_towerThreshold_le (hL2 : 2 ≤ L) {d : ℕ} (hd : d ≤ 6) (k : ℕ) {v : ℝ}
+    (hv : 1 ≤ v) {p₀ : ℕ} (h28 : 28 ≤ p₀ * v ^ (p₀ - 1)) :
+    ∑ i : Fin k, (L : ℝ) ^ (d * ((i : ℕ) + 1)) *
+        Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2) ≤
+      Real.exp (-v ^ p₀ / 2) := by
   have hL : (2 : ℝ) ≤ L := by exact_mod_cast hL2
   have hlogL : Real.log 2 ≤ Real.log L := Real.log_le_log two_pos hL
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
@@ -461,36 +417,48 @@ theorem sum_card_mul_exp_towerThreshold_le (hL2 : 2 ≤ L) (hd : Fintype.card ι
       mul_le_mul_of_nonneg_left hlogL hj
     simp only [x] at hq
     nlinarith
-  have hcard : ∀ i : Fin k,
-      (Fintype.card (LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι) : ℝ) =
-        d * N ^ d * (L : ℝ) ^ (d * ((i : ℕ) + 1)) := by
-    intro i
-    rw [Fintype.card_congr LatticeLink.equivProd, Fintype.card_prod, Fintype.card_fun,
-      ZMod.card, torusSize_eq]
-    push_cast
-    rw [mul_pow, ← pow_mul, mul_comm (i + 1 : ℕ) d]
-    ring
-  calc ∑ i : Fin k, (Fintype.card (LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι) : ℝ) *
-        (2 * Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2))
-      ≤ ∑ i : Fin k, 2 * d * N ^ d * (Real.exp (-v ^ p₀ / 2) * (1 / 2) ^ ((i : ℕ) + 1)) := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        rw [hcard i]
-        have := hterm i
-        have hc : (0 : ℝ) ≤ 2 * d * N ^ d := by positivity
-        calc (d : ℝ) * N ^ d * (L : ℝ) ^ (d * ((i : ℕ) + 1)) *
-              (2 * Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2))
-            = 2 * d * N ^ d * ((L : ℝ) ^ (d * ((i : ℕ) + 1)) *
-              Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2)) := by ring
-          _ ≤ _ := mul_le_mul_of_nonneg_left this hc
-    _ = 2 * d * N ^ d * Real.exp (-v ^ p₀ / 2) *
-        ((1 / 2) * ∑ i ∈ Finset.range k, (1 / 2 : ℝ) ^ i) := by
+  calc ∑ i : Fin k, (L : ℝ) ^ (d * ((i : ℕ) + 1)) *
+        Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2)
+      ≤ ∑ i : Fin k, Real.exp (-v ^ p₀ / 2) * (1 / 2) ^ ((i : ℕ) + 1) :=
+        Finset.sum_le_sum fun i _ ↦ hterm i
+    _ = Real.exp (-v ^ p₀ / 2) * ((1 / 2) * ∑ i ∈ Finset.range k, (1 / 2 : ℝ) ^ i) := by
         rw [Finset.mul_sum, Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         ring
-    _ ≤ 2 * d * N ^ d * Real.exp (-v ^ p₀ / 2) * 1 := by
+    _ ≤ Real.exp (-v ^ p₀ / 2) * 1 := by
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         have := sum_geometric_two_le k
         linarith
     _ = _ := mul_one _
+
+/-- **The [TP1] fluctuation thresholds beat the link count** (`eq:term-complement-union`): with
+`qᵢ = (v + (i + 1) log L / 2)^{p₀}`, `v ≥ 1`, `p₀ v^{p₀-1} ≥ 28`, `L ≥ 2` and `d = |ι| ≤ 6`, the
+links of the unit tori `(ℤ/L^{i+1} N)^d` give `∑ᵢ #links · 2 e^{-qᵢ²/2} ≤ 2 d N^d e^{-v^{p₀}/2}`.
+-/
+theorem sum_card_mul_exp_towerThreshold_le (hL2 : 2 ≤ L) (hd : Fintype.card ι ≤ 6) (k N : ℕ)
+    [NeZero N] {v : ℝ} (hv : 1 ≤ v) {p₀ : ℕ} (h28 : 28 ≤ p₀ * v ^ (p₀ - 1)) :
+    ∑ i : Fin k, (Fintype.card (LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι) : ℝ) *
+        (2 * Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2)) ≤
+      2 * Fintype.card ι * N ^ Fintype.card ι * Real.exp (-v ^ p₀ / 2) := by
+  set d := Fintype.card ι
+  have hcard : ∀ i : Fin k,
+      (Fintype.card (LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι) : ℝ) =
+        d * N ^ d * (L : ℝ) ^ (d * ((i : ℕ) + 1)) := by
+    intro i
+    rw [Fintype.card_congr LatticeLink.equivProd, Fintype.card_prod, Fintype.card_fun,
+      ZMod.card, towerSize_eq]
+    push_cast
+    rw [mul_pow, ← pow_mul, mul_comm (i + 1 : ℕ) d]
+    ring
+  have h := sum_pow_mul_exp_towerThreshold_le hL2 hd k hv h28
+  calc ∑ i : Fin k, (Fintype.card (LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι) : ℝ) *
+        (2 * Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2))
+      = 2 * d * N ^ d * ∑ i : Fin k, (L : ℝ) ^ (d * ((i : ℕ) + 1)) *
+          Real.exp (-((v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀) ^ 2 / 2) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [hcard i]
+        ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left h (by positivity)
 
 end LatticeGauge.Abelian

@@ -91,7 +91,7 @@ noncomputable def centeredDiff (η : ℝ) (μ : Fin 3) (g : ProbeSpace → ℝ) 
   (g (y + (η / 2) • unitVec μ) - g (y - (η / 2) • unitVec μ)) / η
 
 /-- The closed cube `[-η/2, η/2]³`. -/
-def meshCube (η : ℝ) : Set ProbeSpace := Set.univ.pi fun _ ↦ Icc (-(η / 2)) (η / 2)
+noncomputable def meshCube (η : ℝ) : Set ProbeSpace := Set.univ.pi fun _ ↦ Icc (-(η / 2)) (η / 2)
 
 theorem isCompact_meshCube (η : ℝ) : IsCompact (meshCube η) :=
   isCompact_univ_pi fun _ ↦ isCompact_Icc

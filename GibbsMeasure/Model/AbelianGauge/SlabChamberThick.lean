@@ -225,16 +225,6 @@ theorem lowerBlock_slabBackground_mul (γ : Fin (n + 1) → Matrix s s ℂ) (w :
   simp only [Pi.mul_apply, spatialCell_linkEquiv, slabBackground_linkEquiv_succ,
     ← linkField_spatialCell]
 
-omit [DecidableEq Y] [Fintype T] [DecidableEq s]
-  [LinearOrder (((T × Y) × SignedPerm (Fin (n + 1))) × s)] in
-theorem linkPhase_slabBackground_mul (bgs : CubicalCell Y (Fin n) 1 → Circle) (t₀ : T)
-    (x : Configuration (timeSteps τ e') r 1) (t : T) (m : SlabIndex s n Y ×ₗ Fin 2) :
-    linkPhase (slabBackground bgs t₀ * linkField x) t m =
-      (if t = t₀ then -1 else 1) * slabModePhase s (temporalPhase τ e' r t x) m := by
-  simp only [linkPhase, slabModePhase, Pi.mul_apply, slabBackground_linkEquiv_zero,
-    linkField_linkEquiv_zero]
-  split_ifs <;> simp
-
 omit [Fintype T] [LinearOrder (((T × Y) × SignedPerm (Fin (n + 1))) × s)] in
 /-- **The blocks of the half-slabs of a thick slab** are the half-slab blocks of the cycle. -/
 theorem pairBlocks_thickCut_thickHalf {k K : ℕ} (hk : k + 2 = (K + 2) * (L + 1))
@@ -293,7 +283,8 @@ theorem pairBlocks_thickCut_cross {k K : ℕ} (hk : k + 2 = (K + 2) * (L + 1))
       J = Fin.last (K + 1) ∧ p = Fin.last L := by
     rw [e.apply_eq_iff_eq, thickSlab_eq_last]
   fin_cases h
-  · simp only [Fin.zero_eta, Fin.isValue, pairBlocks_zero, linkPhase_slabBackground_mul, hseam]
+  · simp only [Fin.zero_eta, Fin.isValue, pairBlocks_zero, linkPhase_slabBackground_mul,
+      linkPhase_linkField, hseam]
     by_cases hJ : J = Fin.last (K + 1)
     · subst hJ
       by_cases hp : p = Fin.last L

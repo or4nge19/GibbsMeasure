@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.Analysis.Matrix.Parametrix.Polymer
 public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasurableMul
+public import GibbsMeasure.Mathlib.Analysis.Matrix.MeasurableInverse
 
 /-!
 # Polymer kernels depending measurably on a parameter, and their entry sums
@@ -15,10 +16,12 @@ The polymer kernels `S(Z) = ∑_{supp ω = Z} D G_ω` of `Matrix.polymerKernel` 
 products. When the local factors depend measurably on a parameter (the resolvent parameter `y` of
 FBM1 §6) and the series converges at every parameter, the kernels are measurable in it:
 
-* `Measurable.matrix_list_prod_ofFn`, `Parametrix.measurable_walkProd`: finite products;
+* `Parametrix.measurable_walkProd`: finite products (`Measurable.matrix_list_prod_ofFn`);
 * `Matrix.measurable_polymerKernel`: the series (`Measurable.matrix_tsum`);
-* `Measurable.matrix_ringInverse`: the inverse of a measurable complex matrix
-  (`Matrix.inv_def`), which is how local inverses enter.
+* `Measurable.matrix_ringInverse`: the inverse of a measurable complex matrix, which is how local
+  inverses enter: the `Ring.inverse` form of the field-general `Measurable.matrix_inv`
+  (`GibbsMeasure/Mathlib/Analysis/Matrix/MeasurableInverse.lean`) through
+  `Matrix.nonsing_inv_eq_ringInverse`.
 
 For the trace bounds of FBM1 (polymer-determinant-trace-bound),
 `Matrix.sum_sum_norm_le_card_mul_weightedRowNorm` bounds the total entry sum of a matrix whose
@@ -37,17 +40,6 @@ open scoped NNReal
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- **A finite ordered product of measurable square-matrix-valued functions is measurable.** -/
-theorem Measurable.matrix_list_prod_ofFn {X R : Type*} [Fintype X] [DecidableEq X] [Semiring R]
-    [MeasurableSpace R] [MeasurableMul₂ R] [MeasurableAdd₂ R] {m : ℕ}
-    {A : Fin m → α → Matrix X X R} (hA : ∀ k, Measurable (A k)) :
-    Measurable fun a ↦ (List.ofFn fun k ↦ A k a).prod := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    simp only [List.ofFn_succ, List.prod_cons]
-    exact (hA 0).matrix_mul (ih fun k ↦ hA k.succ)
-
 /-- **A walk product of measurable local factors is measurable.** -/
 theorem Parametrix.measurable_walkProd {ι X R : Type*} [Fintype X] [DecidableEq X] [Semiring R]
     [MeasurableSpace R] [MeasurableMul₂ R] [MeasurableAdd₂ R] {P T : α → ι → Matrix X X R}
@@ -55,15 +47,11 @@ theorem Parametrix.measurable_walkProd {ι X R : Type*} [Fintype X] [DecidableEq
     (ω : Fin (m + 1) → ι) : Measurable fun a ↦ walkProd (P a) (T a) ω :=
   (hP (ω 0)).matrix_mul (Measurable.matrix_list_prod_ofFn fun k ↦ hT (ω k.succ))
 
-/-- **The inverse of a measurable complex matrix is measurable.** -/
+/-- **The inverse of a measurable complex matrix is measurable**: the `Ring.inverse` form of
+`Measurable.matrix_inv` at `ℂ`. -/
 theorem Measurable.matrix_ringInverse {n : Type*} [Fintype n] [DecidableEq n]
     {M : α → Matrix n n ℂ} (hM : Measurable M) : Measurable fun a ↦ Ring.inverse (M a) := by
-  have h : (fun a ↦ Ring.inverse (M a)) = fun a ↦ (M a).det⁻¹ • (M a).adjugate := by
-    funext a
-    rw [← Matrix.nonsing_inv_eq_ringInverse, Matrix.inv_def, Ring.inverse_eq_inv']
-  rw [h]
-  exact ((continuous_id.matrix_det.measurable.comp hM).inv).matrix_smul
-    (continuous_id.matrix_adjugate.measurable.comp hM)
+  simpa only [Matrix.nonsing_inv_eq_ringInverse] using hM.matrix_inv
 
 namespace Matrix
 
@@ -96,7 +84,7 @@ theorem sum_sum_norm_le_card_mul_weightedRowNorm {m n E : Type*} [Fintype m] [Fi
   refine Finset.sum_le_sum fun i _ ↦ ?_
   calc ∑ j, ‖A i j‖ ≤ ∑ j, ((w i j * ‖A i j‖₊ : ℝ≥0) : ℝ) := by
         refine Finset.sum_le_sum fun j _ ↦ ?_
-        rw [NNReal.coe_mul, coe_nnnorm]
+        rw [NNReal.coe_mul, coe_nnNorm]
         exact le_mul_of_one_le_left (norm_nonneg _) (by exact_mod_cast hw i j)
     _ ≤ weightedRowNorm w A := by
         rw [← NNReal.coe_sum]

@@ -694,50 +694,35 @@ lemma mem_aeInvariantSets_deterministic_iff (hT : Measurable T) {A : Set Ω} :
   rw [mem_aeInvariantSets]
   refine and_congr_right fun hA ↦ ?_
   have hiff : ∀ ω, (Kernel.deterministic T hT ω A = A.indicator 1 ω)
-      ↔ ((ω ∈ T ⁻¹' A) = (ω ∈ A)) := by
+      ↔ (ω ∈ T ⁻¹' A ↔ ω ∈ A) := by
     intro ω
     rw [Kernel.deterministic_apply' hT ω hA]
     by_cases h1 : T ω ∈ A <;> by_cases h2 : ω ∈ A <;>
       simp [h1, h2, Set.mem_preimage, eq_iff_iff]
   exact eventually_congr (.of_forall hiff)
 
-/-- **The almost-everywhere characterisation of pre-ergodicity.** For a measure-preserving map on a
-probability space, Mathlib's `PreErgodic` — a zero-one law over *strictly* invariant measurable sets
-— is equivalent to the zero-one law over *null measurable, almost everywhere* invariant sets, which
-is how ergodicity is normally stated.
-
-Measurability of `T` is essential, not cosmetic: the equivalence runs through
-`QuasiMeasurePreserving.exists_preimage_eq_of_preimage_ae`, which corrects an a.e. invariant set to
-a strictly invariant one by iterating `T`, and that correction is unavailable for a merely a.e.
-measurable map. `aeInvariantSets_congr` and `preErgodic_congr_ae` are the payoff: the right-hand
-side, unlike the definition, manifestly depends only on the a.e. class. -/
+/-- On a probability space, pre-ergodicity gives the zero-one law for null measurable,
+almost everywhere invariant sets, and conversely. -/
 theorem preErgodic_iff_forall_nullMeasurableSet [IsProbabilityMeasure μ]
     (hmp : MeasurePreserving T μ μ) :
     PreErgodic T μ ↔
       ∀ s, NullMeasurableSet s μ → T ⁻¹' s =ᵐ[μ] s → μ s = 0 ∨ μ s = 1 := by
   constructor
-  · intro herg s hs hae
-    obtain ⟨t, htm, hteq, hinv⟩ :=
-      hmp.quasiMeasurePreserving.exists_preimage_eq_of_preimage_ae hs hae
-    rcases eventuallyEmptyOrUniv_iff'.1 (herg.aeconst_set htm hinv) with h | h
-    · exact Or.inl (by rw [← measure_congr hteq]; exact ae_eq_empty.1 h)
-    · exact Or.inr (by
-        rw [← measure_congr hteq]; exact (prob_compl_eq_zero_iff htm).1 (ae_eq_univ.1 h))
-  · intro htriv
-    refine ⟨fun s hsm hinv ↦ ?_⟩
+  · exact fun h _ hs hinv ↦ h.prob_eq_zero_or_one hs hinv
+  · intro h
+    refine ⟨fun s hs hinv ↦ ?_⟩
     rw [eventuallyEmptyOrUniv_iff']
-    rcases htriv s hsm.nullMeasurableSet (by rw [hinv]) with h | h
-    · exact Or.inl (ae_eq_empty.2 h)
-    · exact Or.inr (ae_eq_univ.2 ((prob_compl_eq_zero_iff hsm).2 h))
+    rcases h s hs hinv with h₀ | h₁
+    · exact Or.inl (ae_eq_empty.2 h₀)
+    · exact Or.inr (ae_eq_univ.2 ((prob_compl_eq_zero_iff₀ hs).2 h₁))
 
-/-- Pre-ergodicity of a measure-preserving map depends only on its `μ`-a.e. class. This is not
-apparent from the definition, which quantifies over strictly invariant sets. -/
+/-- Pre-ergodicity of a measure-preserving map depends only on its almost everywhere class. -/
 theorem preErgodic_congr_ae [IsProbabilityMeasure μ] {T' : Ω → Ω}
     (hmp : MeasurePreserving T μ μ) (hmp' : MeasurePreserving T' μ μ) (h : T =ᵐ[μ] T') :
     PreErgodic T μ ↔ PreErgodic T' μ := by
   have hpre : ∀ s : Set Ω, T ⁻¹' s =ᵐ[μ] T' ⁻¹' s := fun s ↦ by
     filter_upwards [h] with ω hω
-    change (T ω ∈ s) = (T' ω ∈ s)
+    change (T ω ∈ s) ↔ (T' ω ∈ s)
     rw [hω]
   rw [preErgodic_iff_forall_nullMeasurableSet hmp, preErgodic_iff_forall_nullMeasurableSet hmp']
   constructor
@@ -932,7 +917,8 @@ lemma exists_measurableSet_invariants_ae_eq [Countable G] {A : Set Ω} (hA : Mea
   · have hsub : A ⊆ ⋃ g : G, (g • ·) ⁻¹' A := fun ω hω ↦
       Set.mem_iUnion.2 ⟨1, by simpa using hω⟩
     rw [symmDiff_of_le hsub]
-    refine measure_mono_null ?_ (measure_iUnion_null fun g ↦
+    refine measure_mono_null ?_ (measure_iUnion_null
+      (s := fun g : G ↦ (g • ·) ⁻¹' A \ A) fun g ↦
       measure_mono_null (fun ω hω ↦ mem_symmDiff.2 (Or.inl hω))
         (measure_symmDiff_eq_zero_iff.2 (hae g)))
     rintro ω ⟨hmem, hnot⟩

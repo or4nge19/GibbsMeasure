@@ -102,10 +102,10 @@ theorem weightedRowNorm_sum_map_norm_smul_le [Fintype ι] [Fintype m] [Fintype n
     weightedRowNorm w (∑ c, (σ c • M c).map (‖·‖)) ≤
       ρ * weightedRowNorm w (∑ c, (M c).map (‖·‖)) := by
   refine weightedRowNorm_le_iff.2 fun i ↦ ?_
-  simp_rw [nnnorm_sum_map_norm_apply, smul_apply]
+  simp_rw [nnnorm_sum_map_norm_apply, Matrix.smul_apply]
   calc ∑ j, w i j * ∑ c, ‖σ c • M c i j‖₊ ≤ ∑ j, w i j * ∑ c, ρ * ‖M c i j‖₊ :=
         Finset.sum_le_sum fun j _ ↦ mul_le_mul_right (Finset.sum_le_sum fun c _ ↦
-          (nnnorm_smul_le _ _).trans (mul_le_mul_left (hσ c) _)) _
+          (nnNorm_smul_le _ _).trans (mul_le_mul_left (hσ c) _)) _
     _ = ρ * ∑ j, w i j * ‖(∑ c, (M c).map (‖·‖)) i j‖₊ := by
         simp_rw [nnnorm_sum_map_norm_apply, ← Finset.mul_sum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
@@ -118,10 +118,10 @@ theorem weightedColNorm_sum_map_norm_smul_le [Fintype ι] [Fintype m] [Fintype n
     weightedColNorm w (∑ c, (σ c • M c).map (‖·‖)) ≤
       ρ * weightedColNorm w (∑ c, (M c).map (‖·‖)) := by
   refine weightedColNorm_le_iff.2 fun j ↦ ?_
-  simp_rw [nnnorm_sum_map_norm_apply, smul_apply]
+  simp_rw [nnnorm_sum_map_norm_apply, Matrix.smul_apply]
   calc ∑ i, w i j * ∑ c, ‖σ c • M c i j‖₊ ≤ ∑ i, w i j * ∑ c, ρ * ‖M c i j‖₊ :=
         Finset.sum_le_sum fun i _ ↦ mul_le_mul_right (Finset.sum_le_sum fun c _ ↦
-          (nnnorm_smul_le _ _).trans (mul_le_mul_left (hσ c) _)) _
+          (nnNorm_smul_le _ _).trans (mul_le_mul_left (hσ c) _)) _
     _ = ρ * ∑ i, w i j * ‖(∑ c, (M c).map (‖·‖)) i j‖₊ := by
         simp_rw [nnnorm_sum_map_norm_apply, ← Finset.mul_sum, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun c _ ↦ by ring
@@ -306,7 +306,7 @@ theorem analyticOnNhd_tsum_walkWeight_smul_apply (hw0' : ∀ y x, w' y x ≠ 0)
       (Metric.ball 0 r) := by
   have hσ : ∀ s ∈ Metric.ball (0 : κ → ℂ) r, ∀ {k : ℕ} (c : Fin (k + 1) → ι),
       ‖walkWeight X' s c‖₊ ≤ (r ^ K) ^ k := fun s hs k c ↦ by
-    rw [← NNReal.coe_le_coe, coe_nnnorm]
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
     push_cast
     refine norm_walkWeight_le hK (by exact_mod_cast hr) (fun i ↦ ?_) c
     exact (norm_le_pi_norm s i).trans (mem_ball_zero_iff.1 hs).le

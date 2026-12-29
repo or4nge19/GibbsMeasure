@@ -9,56 +9,65 @@ public import GibbsMeasure.Mathlib.Analysis.CStarAlgebra.Matrix
 public import GibbsMeasure.Mathlib.Analysis.Fourier.MagneticRegulator
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.Block
 public import GibbsMeasure.Mathlib.LinearAlgebra.Matrix.SchurTriangulation
+public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
 # The trace of the logarithmic series of `1 + X`
 
-For a complex square matrix `X` with `‖X‖ < 1` in the `L²` operator norm
-(scope `Matrix.Norms.L2Operator`), the logarithmic series of the traces
-`∑_{k ≥ 1} (-1)^{k+1} tr (X^k) / k` converges absolutely and its exponential is `det (1 + X)`:
-it is `tr log (1 + X)` with `log` the matrix power series. Its size is controlled by the trace
-norm `‖X‖₁ = Matrix.traceNorm X`.
+For a complex square matrix `X` of spectral radius `< 1` (`spectralRadius ℂ X < 1`), the
+logarithmic series of the traces `∑_{k ≥ 1} (-1)^{k+1} tr (X^k) / k` converges absolutely and its
+exponential is `det (1 + X)`: it is `tr log (1 + X)` with `log` the matrix power series. The
+hypothesis holds for `‖X‖ < 1` in **every** submultiplicative norm on matrices
+(`spectralRadius_le_nnnorm`, no `NormOneClass`): the `L²` operator norm (scope
+`Matrix.Norms.L2Operator`), the row-sum norm `Matrix.linftyOpNormedRing` (scope
+`Matrix.Norms.Operator`) and the Frobenius norm. In the `L²` operator norm the size of the sum is
+controlled by the trace norm `‖X‖₁ = Matrix.traceNorm X`.
 
 The series is indexed by `k : ℕ`; the term `k = 0` is `tr 1 / 0 = 0`, as in Mathlib's
 `Complex.hasSum_taylorSeries_log`.
 
 ## Main results
 
-* `Matrix.exists_forall_norm_le_trace_pow_det_one_add`: **Schur form**: there are `μ : n → ℂ`
-  with `‖μ i‖ ≤ ‖X‖`, `tr (X^k) = ∑ i, μ i ^ k` for every `k` and `det (1 + X) = ∏ i, (1 + μ i)`
-  (the diagonal of a unitarily similar upper triangular matrix).
+* `Matrix.exists_forall_mem_spectrum_trace_pow_det_one_add`: **Schur form**: there are
+  `μ : n → ℂ` in the spectrum of `X` with `tr (X^k) = ∑ i, μ i ^ k` for every `k` and
+  `det (1 + X) = ∏ i, (1 + μ i)` (the diagonal of a unitarily similar upper triangular matrix).
+* `Matrix.norm_lt_one_of_mem_spectrum`: `‖μ‖ < 1` on the spectrum if `spectralRadius ℂ X < 1`.
 * `Matrix.l2_opNorm_pow_le`: `‖X^k‖ ≤ ‖X‖^k`; `Matrix.norm_trace_pow_le`:
   `‖tr (X^k)‖ ≤ card n · ‖X‖^k`;
-  `Matrix.norm_trace_pow_succ_le`: `‖tr (X^{k+1})‖ ≤ ‖X‖₁ ‖X‖^k`.
-* `Matrix.summable_norm_trace_log`: absolute convergence for `‖X‖ < 1`.
-* `Matrix.hasSum_trace_log`, `Matrix.exp_tsum_trace_log`: for `‖X‖ < 1`, the series sums to
-  `∑ i, log (1 + μ i)` and **its exponential is `det (1 + X)`**.
-* `Matrix.continuousOn_tsum_trace_log`: the sum is continuous on the open unit ball (with
-  `Complex.analyticOnNhd_of_exp_comp_eqOn` it is then analytic there).
+  `Matrix.norm_trace_pow_succ_le`: `‖tr (X^{k+1})‖ ≤ ‖X‖₁ ‖X‖^k` (`L²` operator norm).
+* `Matrix.summable_norm_trace_log`: absolute convergence for `spectralRadius ℂ X < 1`.
+* `Matrix.hasSum_trace_log`, `Matrix.exp_tsum_trace_log`: for `spectralRadius ℂ X < 1`, the
+  series sums to `∑ i, log (1 + μ i)` and **its exponential is `det (1 + X)`**.
+* `Matrix.continuousOn_tsum_trace_log`: the sum is continuous on the open unit ball of the `L²`
+  operator norm (with `Complex.analyticOnNhd_of_exp_comp_eqOn` it is then analytic there).
 * `Matrix.exp_tsum_trace_log_inv_mul`: `exp (tr log (1 + D⁻¹ K)) = det (D + K) / det D` for
-  `‖D⁻¹ K‖ < 1`.
+  `spectralRadius ℂ (D⁻¹ K) < 1`.
 * `Matrix.norm_tsum_trace_log_le_tsum`: `‖∑ ...‖ ≤ ∑_k ‖X‖₁ ‖X‖^k / (k + 1)`; hence
   `Matrix.norm_tsum_trace_log_le`: `≤ ‖X‖₁ (1 - ‖X‖)⁻¹` and
-  `Matrix.norm_tsum_trace_log_le_of_le_half`: **`≤ 2 log 2 · ‖X‖₁` if `‖X‖ ≤ 1/2`**.
+  `Matrix.norm_tsum_trace_log_le_of_le_half`: **`≤ 2 log 2 · ‖X‖₁` if `‖X‖ ≤ 1/2`** (`L²`).
 
 Searched (pin d13f23b7): Mathlib has no logarithm of a matrix or of an element of a Banach
 algebra and no identity `exp (tr log (1 + X)) = det (1 + X)` (`log`, `det`, `trace` under
 `Mathlib/Analysis/Matrix`, `Mathlib/Analysis/Normed/Algebra`, `Mathlib/LinearAlgebra/Matrix`);
 `Matrix.det_one_add_smul`, `Matrix.det_one_add_X_smul` (`Charpoly/Coeff.lean`) are first order
 only. The scalar series is `Complex.hasSum_taylorSeries_log`, and
-`Real.hasSum_pow_div_log_of_abs_lt_one` gives `2 log 2`. The carrier has Schur triangulation
-`Matrix.exists_unitaryGroup_blockTriangular` (staged Mathlib PR #39837),
-`Matrix.diag_pow_of_isUpperTriangular`, the entry bound `Matrix.norm_apply_le_l2_opNorm`,
-`Matrix.l2_opNorm_one_le`, and the trace norm `Matrix.traceNorm` with
-`Matrix.norm_trace_mul_le_traceNorm_mul` (in `Analysis/Fourier/MagneticRegulator.lean`). Its
-`localLog` (`Analysis/Normed/Algebra/ExpBarycenter.lean`) is a local inverse of `exp` near `1`
-from the inverse function theorem, without radius or trace bound, and
-`Matrix.hasSum_logDet_hessian` (`Analysis/Matrix/LogDetHessian.lean`) is the second derivative of
-the series at a point, not its sum. `rg "opNorm_pow"` finds only `norm_det_le_l2_opNorm_pow`;
-`norm_pow_le` needs `NormOneClass`, which fails for empty `n`, hence `Matrix.l2_opNorm_pow_le`.
+`Real.hasSum_pow_div_log_of_abs_lt_one` gives `2 log 2`. The spectral side is Mathlib's:
+`spectrum.units_conjugate`, `Matrix.charpoly_of_isUpperTriangular`,
+`Matrix.mem_spectrum_of_isRoot_charpoly`, `spectrum.mem_resolventSet_of_spectralRadius_lt`,
+`spectralRadius_le_nnnorm` and `quasispectrum.norm_le_norm_of_mem`. The carrier has Schur
+triangulation `Matrix.exists_unitaryGroup_blockTriangular` (staged Mathlib PR #39837),
+`Matrix.diag_pow_of_isUpperTriangular`, `Matrix.l2_opNorm_one_le`, and the trace norm
+`Matrix.traceNorm` with `Matrix.norm_trace_mul_le_traceNorm_mul` (in
+`Analysis/Fourier/MagneticRegulator.lean`). Its `localLog`
+(`Analysis/Normed/Algebra/ExpBarycenter.lean`) is a local inverse of `exp` near `1` from the
+inverse function theorem, without radius or trace bound, and `Matrix.hasSum_logDet_hessian`
+(`Analysis/Matrix/LogDetHessian.lean`) is the second derivative of the series at a point, not its
+sum. `rg "opNorm_pow"` finds only `norm_det_le_l2_opNorm_pow`; `norm_pow_le` needs
+`NormOneClass`, which fails for empty `n`, hence `Matrix.l2_opNorm_pow_le`.
 
 ## References
 
@@ -78,24 +87,20 @@ namespace Matrix
 variable {n : Type*} [Fintype n]
 
 /-- **Schur form**, for a linearly ordered index type: the diagonal `μ` of a unitarily similar
-upper triangular matrix has `‖μ i‖ ≤ ‖X‖`, `tr (X^k) = ∑ i, μ i ^ k` and
+upper triangular matrix lies in the spectrum, `tr (X^k) = ∑ i, μ i ^ k` and
 `det (1 + X) = ∏ i, (1 + μ i)`. -/
-theorem exists_forall_norm_le_trace_pow_det_one_add_of_linearOrder [LinearOrder n]
+theorem exists_forall_mem_spectrum_trace_pow_det_one_add_of_linearOrder [LinearOrder n]
     (X : Matrix n n ℂ) :
-    ∃ μ : n → ℂ, (∀ i, ‖μ i‖ ≤ ‖X‖) ∧ (∀ k : ℕ, (X ^ k).trace = ∑ i, μ i ^ k) ∧
+    ∃ μ : n → ℂ, (∀ i, μ i ∈ spectrum ℂ X) ∧ (∀ k : ℕ, (X ^ k).trace = ∑ i, μ i ^ k) ∧
       (1 + X).det = ∏ i, (1 + μ i) := by
   obtain ⟨U, T, hT, hX⟩ := exists_unitaryGroup_blockTriangular X
   let u : (Matrix n n ℂ)ˣ := Unitary.toUnits U
   have hu : X = u.val * T * u⁻¹.val := hX
   refine ⟨T.diag, fun i ↦ ?_, fun k ↦ ?_, ?_⟩
-  · have hT' : T = star (U : Matrix n n ℂ) * X * U := by
-      rw [hX]
-      simp only [← mul_assoc, Unitary.coe_star_mul_self, one_mul]
-      rw [mul_assoc, Unitary.coe_star_mul_self, mul_one]
-    calc ‖T.diag i‖ ≤ ‖T‖ := norm_apply_le_l2_opNorm T i i
-      _ = ‖X‖ := by
-        rw [hT', CStarRing.norm_mul_coe_unitary, ← Unitary.coe_star,
-          CStarRing.norm_coe_unitary_mul]
+  · rw [hu, spectrum.units_conjugate]
+    refine mem_spectrum_of_isRoot_charpoly ?_
+    rw [charpoly_of_isUpperTriangular T hT, Polynomial.IsRoot.def, Polynomial.eval_prod]
+    exact prod_eq_zero (mem_univ i) (by simp)
   · rw [hu, Units.conj_pow, trace_units_conj, trace, diag_pow_of_isUpperTriangular hT k]
     rfl
   · have h1 : 1 + X = u.val * (1 + T) * u⁻¹.val := by
@@ -105,23 +110,25 @@ theorem exists_forall_norm_le_trace_pow_det_one_add_of_linearOrder [LinearOrder 
 
 variable [DecidableEq n]
 
-/-- **Schur form**: there are `μ : n → ℂ` (the diagonal of a unitarily similar upper triangular
-matrix) with `‖μ i‖ ≤ ‖X‖`, `tr (X^k) = ∑ i, μ i ^ k` for every `k` and
+/-- **Schur form**: there are `μ : n → ℂ` in the spectrum of `X` (the diagonal of a unitarily
+similar upper triangular matrix) with `tr (X^k) = ∑ i, μ i ^ k` for every `k` and
 `det (1 + X) = ∏ i, (1 + μ i)`. -/
-theorem exists_forall_norm_le_trace_pow_det_one_add (X : Matrix n n ℂ) :
-    ∃ μ : n → ℂ, (∀ i, ‖μ i‖ ≤ ‖X‖) ∧ (∀ k : ℕ, (X ^ k).trace = ∑ i, μ i ^ k) ∧
+theorem exists_forall_mem_spectrum_trace_pow_det_one_add (X : Matrix n n ℂ) :
+    ∃ μ : n → ℂ, (∀ i, μ i ∈ spectrum ℂ X) ∧ (∀ k : ℕ, (X ^ k).trace = ∑ i, μ i ^ k) ∧
       (1 + X).det = ∏ i, (1 + μ i) := by
   let _ : LinearOrder n := LinearOrder.lift' _ (Fintype.equivFin n).injective
-  convert exists_forall_norm_le_trace_pow_det_one_add_of_linearOrder X
+  convert exists_forall_mem_spectrum_trace_pow_det_one_add_of_linearOrder X
 
 /-- `‖tr (X^k)‖ ≤ card n · ‖X‖^k`. -/
 theorem norm_trace_pow_le (X : Matrix n n ℂ) (k : ℕ) :
     ‖(X ^ k).trace‖ ≤ Fintype.card n * ‖X‖ ^ k := by
-  obtain ⟨μ, hμ, htr, -⟩ := exists_forall_norm_le_trace_pow_det_one_add X
+  obtain ⟨μ, hμ, htr, -⟩ := exists_forall_mem_spectrum_trace_pow_det_one_add X
   rw [htr k]
   refine (norm_sum_le _ _).trans ?_
   calc ∑ i, ‖μ i ^ k‖ ≤ ∑ _i : n, ‖X‖ ^ k := sum_le_sum fun i _ ↦ by
-        rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hμ i) k
+        rw [norm_pow]
+        exact pow_le_pow_left₀ (norm_nonneg _)
+          (quasispectrum.norm_le_norm_of_mem (spectrum_subset_quasispectrum ℂ X (hμ i))) k
     _ = Fintype.card n * ‖X‖ ^ k := by simp
 
 /-- `‖X^k‖ ≤ ‖X‖^k` for the `L²` operator norm, also for `k = 0` (and empty `n`). -/
@@ -148,31 +155,40 @@ theorem norm_trace_log_term_le (X : Matrix n n ℂ) (k : ℕ) :
   · simp
   · exact (div_le_self (norm_nonneg _) (by exact_mod_cast hk)).trans (norm_trace_pow_le X k)
 
-/-- **Absolute convergence** of the logarithmic series of the traces for `‖X‖ < 1`. -/
-theorem summable_norm_trace_log {X : Matrix n n ℂ} (hX : ‖X‖ < 1) :
-    Summable fun k : ℕ ↦ ‖(-1) ^ (k + 1) * (X ^ k).trace / k‖ :=
-  ((summable_geometric_of_lt_one (norm_nonneg X) hX).mul_left (Fintype.card n : ℝ)).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) (norm_trace_log_term_le X)
+/-- **Absolute convergence** of the logarithmic series of the traces for spectral radius `< 1`:
+its terms are bounded by `∑ i, ‖μ i‖ ^ k`, `μ` the Schur diagonal. -/
+theorem summable_norm_trace_log {X : Matrix n n ℂ} (hX : spectralRadius ℂ X < 1) :
+    Summable fun k : ℕ ↦ ‖(-1) ^ (k + 1) * (X ^ k).trace / k‖ := by
+  obtain ⟨μ, hμ, htr, -⟩ := exists_forall_mem_spectrum_trace_pow_det_one_add X
+  refine (summable_sum (s := univ) fun i _ ↦ summable_geometric_of_lt_one (norm_nonneg (μ i))
+    (spectrum.norm_lt_one_of_spectralRadius_lt_one hX (hμ i))).of_nonneg_of_le
+    (fun _ ↦ norm_nonneg _) fun k ↦ ?_
+  rw [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_natCast, htr k]
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  · exact (div_le_self (norm_nonneg _) (by exact_mod_cast hk)).trans
+      ((norm_sum_le _ _).trans_eq (by simp only [norm_pow]))
 
-/-- For `‖X‖ < 1` the logarithmic series of the traces sums to `∑ i, log (1 + μ i)`, `μ` as in
-`Matrix.exists_forall_norm_le_trace_pow_det_one_add`. -/
-theorem hasSum_trace_log {X : Matrix n n ℂ} (hX : ‖X‖ < 1) {μ : n → ℂ} (hμ : ∀ i, ‖μ i‖ ≤ ‖X‖)
-    (htr : ∀ k : ℕ, (X ^ k).trace = ∑ i, μ i ^ k) :
+/-- For spectral radius `< 1` the logarithmic series of the traces sums to
+`∑ i, log (1 + μ i)`, `μ` as in `Matrix.exists_forall_mem_spectrum_trace_pow_det_one_add`. -/
+theorem hasSum_trace_log {X : Matrix n n ℂ} (hX : spectralRadius ℂ X < 1) {μ : n → ℂ}
+    (hμ : ∀ i, μ i ∈ spectrum ℂ X) (htr : ∀ k : ℕ, (X ^ k).trace = ∑ i, μ i ^ k) :
     HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) * (X ^ k).trace / k) (∑ i, log (1 + μ i)) := by
   have h := hasSum_sum (s := univ) fun i _ ↦
-    hasSum_taylorSeries_log ((hμ i).trans_lt hX)
+    hasSum_taylorSeries_log (spectrum.norm_lt_one_of_spectralRadius_lt_one hX (hμ i))
   convert h using 2 with k
   rw [htr k, mul_sum, sum_div]
 
-/-- **`exp (tr log (1 + X)) = det (1 + X)`**: for `‖X‖ < 1`, the exponential of the sum of the
-logarithmic series `∑_k (-1)^{k+1} tr (X^k) / k` is `det (1 + X)`. -/
-theorem exp_tsum_trace_log {X : Matrix n n ℂ} (hX : ‖X‖ < 1) :
+/-- **`exp (tr log (1 + X)) = det (1 + X)`**: for spectral radius `< 1` (e.g. `‖X‖ < 1` in any
+submultiplicative norm, `spectralRadius_lt_one_of_norm_lt_one`), the exponential of the sum of
+the logarithmic series `∑_k (-1)^{k+1} tr (X^k) / k` is `det (1 + X)`. -/
+theorem exp_tsum_trace_log {X : Matrix n n ℂ} (hX : spectralRadius ℂ X < 1) :
     exp (∑' k : ℕ, (-1) ^ (k + 1) * (X ^ k).trace / k) = (1 + X).det := by
-  obtain ⟨μ, hμ, htr, hdet⟩ := exists_forall_norm_le_trace_pow_det_one_add X
+  obtain ⟨μ, hμ, htr, hdet⟩ := exists_forall_mem_spectrum_trace_pow_det_one_add X
   rw [(hasSum_trace_log hX hμ htr).tsum_eq, exp_sum, hdet]
   refine prod_congr rfl fun i _ ↦ exp_log fun h ↦ ?_
   have h1 : μ i = -1 := by linear_combination h
-  have := (hμ i).trans_lt hX
+  have := spectrum.norm_lt_one_of_spectralRadius_lt_one hX (hμ i)
   simp [h1] at this
 
 /-- The sum of the logarithmic series of the traces is continuous on the open unit ball. -/
@@ -203,7 +219,8 @@ theorem norm_tsum_trace_log_le_tsum {X : Matrix n n ℂ} (hX : ‖X‖ < 1) :
       ∑' k : ℕ, traceNorm X * ‖X‖ ^ k / (k + 1) := by
   set f : ℕ → ℂ := fun k ↦ (-1) ^ (k + 1) * (X ^ k).trace / k with hf
   have h0 := traceNorm_nonneg X
-  have hs : Summable fun k ↦ ‖f k‖ := summable_norm_trace_log hX
+  have hs : Summable fun k ↦ ‖f k‖ :=
+    summable_norm_trace_log (spectralRadius_lt_one_of_norm_lt_one hX)
   have hs1 : Summable fun k ↦ ‖f (k + 1)‖ := (summable_nat_add_iff 1).2 hs
   have hb (k : ℕ) : ‖f (k + 1)‖ ≤ traceNorm X * ‖X‖ ^ k / (k + 1) := by
     have e : ‖f (k + 1)‖ = ‖(X ^ (k + 1)).trace‖ / (k + 1) := by
@@ -252,12 +269,34 @@ theorem norm_tsum_trace_log_le_of_le_half {X : Matrix n n ℂ} (hX : ‖X‖ ≤
   exact (hb.summable.of_nonneg_of_le (fun k ↦ by positivity) hle).tsum_le_tsum hle hb.summable
 
 /-- **The determinant ratio as `exp tr log`** (RRM1 (interacting-free-coarse-log)): for an
-invertible `D` with `‖D⁻¹ K‖ < 1`, the logarithmic series of `X = D⁻¹ K` exponentiates to
-`det (D + K) / det D`. -/
+invertible `D` with `spectralRadius ℂ (D⁻¹ K) < 1`, the logarithmic series of `X = D⁻¹ K`
+exponentiates to `det (D + K) / det D`. -/
 theorem exp_tsum_trace_log_inv_mul {D K : Matrix n n ℂ} (hD : IsUnit D.det)
-    (hX : ‖D⁻¹ * K‖ < 1) :
+    (hX : spectralRadius ℂ (D⁻¹ * K) < 1) :
     exp (∑' k : ℕ, (-1) ^ (k + 1) * ((D⁻¹ * K) ^ k).trace / k) = (D + K).det / D.det := by
   rw [exp_tsum_trace_log hX, eq_div_iff (isUnit_iff_ne_zero.1 hD), mul_comm, ← det_mul,
     Matrix.mul_add, Matrix.mul_one, ← Matrix.mul_assoc, mul_nonsing_inv D hD, Matrix.one_mul]
+
+/-- **The determinant of a perturbed identity from below**, at `‖X‖ ≤ 1` in the `L²` operator
+norm: every eigenvalue `μ` of `X` has `‖μ‖ ≤ ‖X‖`, so each factor of `det (1 + X) = ∏ (1 + μ)`
+has modulus at least `1 - ‖X‖`, and `(1 - ‖X‖)^d ≤ ‖det (1 + X)‖`, `d = card n`. -/
+theorem one_sub_norm_pow_card_le_norm_det_one_add {X : Matrix n n ℂ} (hX : ‖X‖ ≤ 1) :
+    (1 - ‖X‖) ^ Fintype.card n ≤ ‖(1 + X).det‖ := by
+  obtain ⟨μ, hμ, -, hdet⟩ := exists_forall_mem_spectrum_trace_pow_det_one_add X
+  rw [hdet, norm_prod, ← Finset.card_univ, ← Finset.prod_const]
+  refine Finset.prod_le_prod₀ (fun _ _ ↦ sub_nonneg.2 hX) fun i _ ↦ ?_
+  have h := quasispectrum.norm_le_norm_of_mem (spectrum_subset_quasispectrum ℂ X (hμ i))
+  have h' := norm_sub_norm_le (1 : ℂ) (-μ i)
+  rw [norm_neg, sub_neg_eq_add, norm_one] at h'
+  linarith
+
+/-- **The determinant of a perturbed identity, linear lower bound**: for `‖X‖ ≤ 1` in the
+`L²` operator norm, `1 - d ‖X‖ ≤ ‖det (1 + X)‖`, `d = card n` (Bernoulli's inequality after
+`one_sub_norm_pow_card_le_norm_det_one_add`). -/
+theorem one_sub_card_mul_norm_le_norm_det_one_add {X : Matrix n n ℂ} (hX : ‖X‖ ≤ 1) :
+    1 - Fintype.card n * ‖X‖ ≤ ‖(1 + X).det‖ := by
+  have h := one_add_mul_le_pow (by linarith [norm_nonneg X] : (-2 : ℝ) ≤ -‖X‖) (Fintype.card n)
+  rw [← sub_eq_add_neg, mul_neg, ← sub_eq_add_neg] at h
+  exact h.trans (one_sub_norm_pow_card_le_norm_det_one_add hX)
 
 end Matrix

@@ -21,7 +21,8 @@ import Mathlib.Tactic.Abel
 # Cayley graphs: connectivity, bipartiteness and degrees
 
 For a group `M` and generators `s`, Mathlib's Cayley graph `SimpleGraph.mulCayley s` joins `u` and
-`u * g`, `g ∈ s`. Left multiplications are graph automorphisms (`mulCayleyMulLeft`), so
+`u * g`, `g ∈ s`. Left multiplications are graph automorphisms (`mulCayleyMulLeft`,
+`mulCayleyMulLeftIso`; additively `addCayleyAddLeftIso`, the translations), so
 
 * `mulCayley_connected`: the Cayley graph is connected when `s` generates `M` (and
   `addCayley_connected`);
@@ -60,6 +61,16 @@ def mulCayleyMulLeft (d : M) : mulCayley s →g mulCayley s where
 
 @[to_additive]
 theorem mulCayleyMulLeft_apply (d u : M) : mulCayleyMulLeft s d u = d * u :=
+  rfl
+
+/-- Left multiplication by `d` is an automorphism of the Cayley graph. -/
+@[to_additive /-- Left addition of `d` is an automorphism of the Cayley graph. -/]
+def mulCayleyMulLeftIso (d : M) : mulCayley s ≃g mulCayley s where
+  toEquiv := Equiv.mulLeft d
+  map_rel_iff' := mulCayley_adj_mul_iff_right
+
+@[to_additive]
+theorem mulCayleyMulLeftIso_apply (d u : M) : mulCayleyMulLeftIso s d u = d * u :=
   rfl
 
 variable {s}

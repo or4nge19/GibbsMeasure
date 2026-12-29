@@ -34,6 +34,11 @@ the matrix part on the compact tori of link fields and phases, and
 `lintegral_slabAbsKernel_sq_ne_top`), and the slab trace is unconditional
 (`chamberFunctional_halfSlab_const_eq_tsum_inner_slabOp`).
 
+The phases of the link-plane modes are read in two forms: `linkPhase` of a link field and
+`slabModePhase` of a phase field (at path variables). They agree on configurations
+(`linkPhase_linkField`); the slab background contributes the seam sign
+(`linkPhase_slabBackground_mul`).
+
 ## References
 
 * [LP] *Infinite-lattice reflection positivity for lattice QED in three dimensions* (paper host,
@@ -59,6 +64,76 @@ noncomputable def slabModePhase (θ : CubicalCell Y (Fin n) 0 → AddCircle r)
     (m : SlabIndex s n Y ×ₗ Fin 2) : ℂ :=
   ((AddCircle.toCircle (θ (vertexEquiv (slabLabel (ofLex m).1).1.1)) ^
     (if (ofLex m).2 = 0 then (-1 : ℤ) else 1) : Circle) : ℂ)
+
+omit [AddCommGroup Y] [DecidableEq Y] [DecidableEq s] in
+theorem norm_slabModePhase (θ : CubicalCell Y (Fin n) 0 → AddCircle r)
+    (m : SlabIndex s n Y ×ₗ Fin 2) : ‖slabModePhase s θ m‖ = 1 :=
+  Circle.norm_coe _
+
+omit [AddCommGroup Y] [DecidableEq Y] [DecidableEq s] in
+theorem continuous_slabModePhase (m : SlabIndex s n Y ×ₗ Fin 2) :
+    Continuous fun θ : CubicalCell Y (Fin n) 0 → AddCircle r ↦ slabModePhase s θ m := by
+  unfold slabModePhase
+  exact continuous_subtype_val.comp ((continuous_zpow (G := Circle) _).comp
+    (AddCircle.continuous_toCircle.comp (continuous_apply _)))
+
+omit [AddCommGroup Y] [DecidableEq Y] [DecidableEq s] in
+theorem measurable_slabModePhase (m : SlabIndex s n Y ×ₗ Fin 2) :
+    Measurable fun θ : CubicalCell Y (Fin n) 0 → AddCircle r ↦ slabModePhase s θ m :=
+  (continuous_slabModePhase m).measurable
+
+omit [AddCommGroup Y] [DecidableEq Y] [DecidableEq s] in
+/-- **The mode phases are characters of the temporal phases**: `u_m(θ + θ') = u_m(θ) u_m(θ')`. -/
+theorem slabModePhase_add (θ θ' : CubicalCell Y (Fin n) 0 → AddCircle r) :
+    slabModePhase s (θ + θ') = slabModePhase s θ * slabModePhase s θ' := by
+  funext m
+  simp only [slabModePhase, Pi.add_apply, Pi.mul_apply, AddCircle.toCircle_add, mul_zpow,
+    Circle.coe_mul]
+
+omit [AddCommGroup Y] [DecidableEq s] in
+variable (s) in
+/-- **The phases of a set of link-plane crossing modes are the phase character of its charge**:
+`∏_{m ∈ J} u_m(θ) = ∏_v toCircle(θ_v)^{ζ_J(v)}`, `ζ_J = slabCharge J`. -/
+theorem prod_slabModePhase_eq_phaseCharacter (θ : CubicalCell Y (Fin n) 0 → AddCircle r)
+    (J : Finset (SlabIndex s n Y ×ₗ Fin 2)) :
+    ∏ m ∈ J, slabModePhase s θ m = phaseCharacter r (slabCharge s J) θ := by
+  classical
+  have hzs (a : Circle) (f : SlabIndex s n Y ×ₗ Fin 2 → ℤ) :
+      a ^ (∑ m ∈ J, f m) = ∏ m ∈ J, a ^ f m := by
+    induction J using Finset.induction_on with
+    | empty => simp
+    | insert x I hx ih => rw [Finset.sum_insert hx, Finset.prod_insert hx, _root_.zpow_add, ih]
+  have hcp (x : SlabIndex s n Y ×ₗ Fin 2 → Circle) :
+      ((∏ m ∈ J, x m : Circle) : ℂ) = ∏ m ∈ J, (x m : ℂ) :=
+    map_prod Circle.coeHom x J
+  rw [phaseCharacter]
+  simp only [slabCharge, hzs, hcp]
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun m _ ↦ ?_
+  rw [Finset.prod_eq_single (vertexEquiv (slabLabel (ofLex m).1).1.1)
+    (fun v _ hv ↦ by rw [ite_eq_right (Ne.symm hv), zpow_zero, Circle.coe_one]) (by simp)]
+  simp only [ite_true, slabModePhase]
+
+omit [DecidableEq T] [DecidableEq Y] [Fintype T] [DecidableEq s]
+  [LinearOrder (((T × Y) × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The phases of the link-plane modes in the link field of a configuration** are the mode
+phases at its temporal phases: the link-field form `linkPhase` and the phase-field form
+`slabModePhase` (at path variables) agree on configurations. -/
+theorem linkPhase_linkField (x : Configuration (timeSteps τ e') r 1) (t : T)
+    (m : SlabIndex s n Y ×ₗ Fin 2) :
+    linkPhase (linkField x) t m = slabModePhase s (temporalPhase τ e' r t x) m := by
+  simp only [linkPhase, slabModePhase, linkField_linkEquiv_zero]
+  split_ifs <;> simp
+
+omit [AddCommGroup T] [AddCommGroup Y] [DecidableEq Y] [Fintype T] [DecidableEq s]
+  [LinearOrder (((T × Y) × SignedPerm (Fin (n + 1))) × s)] in
+/-- **The slab background multiplies the phases of the link-plane modes by the seam sign**:
+`-1` at the seam time `t₀`, `1` at the other times. -/
+theorem linkPhase_slabBackground_mul (bgs : CubicalCell Y (Fin n) 1 → Circle) (t₀ : T)
+    (u : CubicalCell (T × Y) (Fin (n + 1)) 1 → Circle) (t : T) (m : SlabIndex s n Y ×ₗ Fin 2) :
+    linkPhase (slabBackground bgs t₀ * u) t m = (if t = t₀ then -1 else 1) * linkPhase u t m := by
+  simp only [linkPhase, Pi.mul_apply, slabBackground_linkEquiv_zero]
+  split_ifs <;> simp
 
 /-- **The chamber Berezin integral with half-slab insertions in slice form**: for the slab
 background with the seam at `t₀` and a configuration `x`, the trace of
@@ -101,10 +176,7 @@ theorem berezin_exp_chamberDirac_slabBackground_mul_eq_trace {k : ℕ} (e : Fin 
   have hφ (i : Fin (k + 2)) (m : SlabIndex s n Y ×ₗ Fin 2) :
       linkPhase u (e i) m = (if i = e.symm t₀ then -1 else 1) *
         slabModePhase s (temporalPhase τ e' r (e i) x) m := by
-    have hi : (e i = t₀) ↔ (i = e.symm t₀) := e.eq_symm_apply.symm
-    simp only [linkPhase, u, slabModePhase, Pi.mul_apply, slabBackground_linkEquiv_zero,
-      linkField_linkEquiv_zero, hi]
-    split_ifs <;> simp
+    simp only [u, linkPhase_slabBackground_mul, linkPhase_linkField, ← e.eq_symm_apply]
   rw [berezin_exp_chamberDirac_mul_eq_trace τ e' e w ρ M u he hγ hγγ hγ0 hev Yu Yl hYu hYl]
   refine congrArg trace (congrArg List.prod (congrArg List.ofFn (funext fun i ↦ ?_)))
   simp only [hτ, hB, hφ]

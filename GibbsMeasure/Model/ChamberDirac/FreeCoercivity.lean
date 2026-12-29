@@ -17,16 +17,37 @@ momentum `q` and mass `m ≥ 0`,
 
   `c_b (u, 𝓛(q) u) ≤ ‖𝒟_m(q) u‖²`,
 
-with `c_b > 0` depending only on the dimension, the weights and `ρ`.
+with FBM1's constant `c_b = freeCoercivityConst w ρ > 0`, depending only on the dimension, the
+weights and `ρ`.
+
+## Main definitions
+
+FBM1's numbers (L417–428, prop:schur-symbol and the proof of Proposition 2.4) for dimension
+`n + 1`, weights `w` and Wilson parameter `ρ`: `heavyGap` (`g_h = ρ λ_int / 2`),
+`photonEnergyConst` (`c_*`), `lightHeavyConst` (`c_lh`), `schurExpansionConst` (`K_ρ`),
+`schurLowerConst` (`c_l`), `freeLightConst` (`A₁`), `freeHeavyConst` (`A₂`) and
+`freeCoercivityConst` (`c_b`). For the standard weights `(6, 6√2, 6√2, 6)` in three dimensions
+they are FBM1's printed formulas: `c_* = min(6, λ_int)/18`, `c_lh = √3 (1 + ρ)`,
+`K_ρ = ρ + 2 c_lh²/g_h`, `c_l = ρ c_*/(2 K_ρ)`, `A₁ = (√2/c_l)(1 + 6(1 + ρ)/g_h)`,
+`A₂ = g_h⁻¹(1 + c_lh A₁)`, `c_b = (3 A₁² + (30 + 24√2) A₂²)⁻¹` (`photonEnergyConst_standard`,
+`lightHeavyConst_standard`, `schurExpansionConst_standard`, `schurLowerConst_standard`,
+`freeLightConst_standard`, `freeCoercivityConst_standard`; `internalGap_standard_le`:
+`λ_int ≤ 12 + 24√2`). The standard weights satisfy the hypotheses of the coercivity
+(`sum_smul_bondDirection_standard`, `standardWeights_pos`); `freeCoercivityConst_standard_pos`.
 
 ## Main results
 
-* `exists_pos_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq`: the Schur symbol is
-  bounded below by `t(q)^{1/2}`, `|B_m(q) v|² ≥ c_l² t(q) |v|²` for all real `q` and `m ≥ 0`
+* `sq_schurLowerConst_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq`: the Schur symbol
+  is bounded below by `t(q)^{1/2}`, `|B_m(q) v|² ≥ c_l² t(q) |v|²` for all real `q` and `m ≥ 0`
   (the Dirac part for `t ≤ t₀`, the real part for `t ≥ t₀`).
 * `clusterRemainder_eq_and_chamberSchurSymbol_mulVec_eq`: the fibre equations of FBM1's proof,
   `h = H_m (f - D J v)` and `B_m v = J* f - J* D H_m f` for `u = J v + h`, `f = 𝒟_m(q) u`.
-* `exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq`: the fibre coercivity.
+* `two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le`,
+  `sum_norm_clusterRemainder_sq_le_freeHeavyConst`: `(2 t(q))^{1/2} |v| ≤ A₁ ‖f‖`, `‖h‖ ≤ A₂ ‖f‖`.
+* `freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq`: the fibre
+  coercivity `c_b (u, 𝓛(q) u) ≤ ‖𝒟_m(q) u‖²`;
+  `exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq` is its printed existential
+  form.
 * `exists_pos_mul_sum_sq_mul_le_sum_norm_chamberSymbol_mulVec_sq` ([TP1] (term-symbol-nozero)):
   `‖𝒟_m(q) u‖² ≥ c_nz² |q|² ‖u‖²` on the momentum cube `[-π, π]^(n+1)`, `m ≥ 0`.
 * `sum_norm_sub_mean_sq_le_chamberEnergyOn` (chamber-poincare): on a set `E` of photon sites,
@@ -60,16 +81,268 @@ theorem wilsonT_le (q : Fin (n + 1) → ℝ) : wilsonT q ≤ 2 * (n + 1) := by
         sum_le_sum fun μ _ ↦ by linarith [Real.neg_one_le_cos (q μ)]
     _ = 2 * (n + 1) := by simp [mul_comm]
 
+/-! ### FBM1's constants
+
+The numbers of FBM1 L417–428, (eq:schur-expansion) and the proof of Proposition 2.4, for
+dimension `n + 1`, weights `w` and Wilson parameter `ρ`. For the standard weights
+`(6, 6√2, 6√2, 6)` in three dimensions they are the printed ones (`photonEnergyConst_standard`,
+`lightHeavyConst_standard`, `schurExpansionConst_standard`, `schurLowerConst_standard`,
+`freeLightConst_standard`, `freeCoercivityConst_standard`). -/
+
+variable (w ρ) in
+/-- **The heavy gap** `g_h = ρ λ_int / 2` (FBM1 L426): `‖H_m(q)‖ ≤ (m + g_h)⁻¹`
+(`sq_mul_sum_norm_chamberHeavySymbol_mulVec_sq_le`). -/
+noncomputable def heavyGap : ℝ := ρ * internalGap w / 2
+
+variable (w) in
+/-- **FBM1's `c_*`** (L427): `min(w_{n+1}, λ_int) / (6 (n + 1))`, the constant of
+`(f, 𝓛 f) ≥ c_* |O| ‖∇_A J* f‖²` (FBM1 (cluster-energy), `mul_sum_norm_photonDiff_sq_le`);
+`min(w₃, λ_int)/18` in three dimensions. -/
+noncomputable def photonEnergyConst : ℝ :=
+  min (w (Fin.last (n + 1))) (internalGap w) / (6 * (n + 1))
+
+variable (w ρ) in
+/-- **FBM1's `c_lh`** (L428): `w_{n+1} (1 + ρ) / (2 √(n + 1))`, so that
+`‖D_lh(q)‖, ‖D_hl(q)‖ ≤ c_lh (2 t(q))^{1/2}`
+(`sum_norm_clusterRemainder_chamberSymbol_mulVec_clusterLift_sq_le`,
+`sum_norm_clusterMean_chamberSymbol_mulVec_clusterRemainder_sq_le`, which carry `c_lh²` as
+`(|w_{n+1}| / 2 · (|ρ| + 1))² / (n + 1)`, `lightHeavyConst_sq`); `√3 (1 + ρ)` for the standard
+weights. -/
+noncomputable def lightHeavyConst : ℝ :=
+  w (Fin.last (n + 1)) * (1 + ρ) / (2 * √((n : ℝ) + 1))
+
+variable (w ρ) in
+/-- **FBM1's `K_ρ`** (prop:schur-symbol, (eq:schur-expansion)): `K_ρ = κ ρ + 2 c_lh² / g_h`,
+`κ = w_{n+1} / (2 (n + 1))` the coefficient of the Dirac part of the Schur symbol,
+`‖B_m(q) - m - iκ γ·sin q‖ ≤ K_ρ t(q)` for `m ≥ 0` (`l2_opNorm_chamberSchurSymbol_sub_le`). For
+the standard weights `κ = 1`. -/
+noncomputable def schurExpansionConst : ℝ :=
+  w (Fin.last (n + 1)) / (2 * (n + 1)) * ρ + 2 * lightHeavyConst w ρ ^ 2 / heavyGap w ρ
+
+variable (w ρ) in
+/-- **FBM1's `c_l`** (proof of prop:free-coercivity): `c_l = ρ c_* min(1, κ / (2 K_ρ))`,
+`|B_m(q) v| ≥ c_l t(q)^{1/2} |v|`
+(`sq_schurLowerConst_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq`). For the standard
+weights `κ = 1 ≤ 2 K_ρ` and `c_l = ρ c_* / (2 K_ρ)` (`schurLowerConst_standard`). -/
+noncomputable def schurLowerConst : ℝ :=
+  ρ * photonEnergyConst w *
+    min 1 (w (Fin.last (n + 1)) / (2 * (n + 1)) / (2 * schurExpansionConst w ρ))
+
+variable (w ρ) in
+/-- **FBM1's `A₁`** (proof of prop:free-coercivity): `A₁ = (√2 / c_l)(1 + w_{n+1}(1 + ρ)/g_h)`,
+`(2 t(q))^{1/2} |J* u| ≤ A₁ ‖𝒟_m(q) u‖` (`two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le`);
+`w_{n+1} (1 + ρ) = c_lh (4 (n + 1))^{1/2}` bounds `c_lh (2 t(q))^{1/2}`, and is `6 (1 + ρ)` for the
+standard weights. -/
+noncomputable def freeLightConst : ℝ :=
+  √2 / schurLowerConst w ρ * (1 + w (Fin.last (n + 1)) * (1 + ρ) / heavyGap w ρ)
+
+variable (w ρ) in
+/-- **FBM1's `A₂`** (proof of prop:free-coercivity): `A₂ = g_h⁻¹ (1 + c_lh A₁)`,
+`‖Q u‖ ≤ A₂ ‖𝒟_m(q) u‖` (`sum_norm_clusterRemainder_sq_le_freeHeavyConst`). -/
+noncomputable def freeHeavyConst : ℝ :=
+  (heavyGap w ρ)⁻¹ * (1 + lightHeavyConst w ρ * freeLightConst w ρ)
+
+variable (w ρ) in
+/-- **The free coercivity constant** `c_b` (FBM1 Prop 2.4, `prop:free-coercivity`):
+`c_b = (3 w_{n+1} / (2 (n + 1)) A₁² + (2 ∑_{i ≤ n} wᵢ + 3 w_{n+1}) A₂²)⁻¹`, from
+`(u, 𝓛 u) ≤ 3 w_{n+1} / (n + 1) t(q) |v|² + (2 ∑_{i ≤ n} wᵢ + 3 w_{n+1}) ‖h‖²` (`chamberEnergy_le`);
+FBM1's `(3 A₁² + (30 + 24√2) A₂²)⁻¹` for the standard weights (`freeCoercivityConst_standard`).
+It is the constant of QCM1 Theorem 5.16 (`C₅ = 108 c_b⁻¹ + 6`). -/
+noncomputable def freeCoercivityConst : ℝ :=
+  (3 * w (Fin.last (n + 1)) / (2 * (n + 1)) * freeLightConst w ρ ^ 2 +
+    (2 * ∑ i : Fin (n + 1), w i.castSucc + 3 * w (Fin.last (n + 1))) * freeHeavyConst w ρ ^ 2)⁻¹
+
+theorem heavyGap_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) : 0 < heavyGap w ρ := by
+  have := internalGap_pos fun i ↦ hw0 i.castSucc
+  unfold heavyGap
+  positivity
+
+theorem photonEnergyConst_pos (hw0 : ∀ i, 0 < w i) : 0 < photonEnergyConst w :=
+  div_pos (lt_min (hw0 _) (internalGap_pos fun i ↦ hw0 _)) (by positivity)
+
+theorem lightHeavyConst_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) : 0 < lightHeavyConst w ρ := by
+  have := hw0 (Fin.last (n + 1))
+  unfold lightHeavyConst
+  positivity
+
+/-- `c_lh² = (w_{n+1}/2 · (1 + ρ))² / (n + 1)`. -/
+theorem lightHeavyConst_sq (hρ : 0 ≤ ρ) (hw0 : 0 ≤ w (Fin.last (n + 1))) :
+    lightHeavyConst w ρ ^ 2 = (|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1) := by
+  rw [lightHeavyConst, abs_of_nonneg hρ, abs_of_nonneg hw0, div_pow, mul_pow, mul_pow,
+    Real.sq_sqrt (by positivity)]
+  field_simp
+  ring
+
+theorem schurExpansionConst_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    0 < schurExpansionConst w ρ := by
+  have := hw0 (Fin.last (n + 1))
+  have := heavyGap_pos hρ hw0
+  unfold schurExpansionConst
+  positivity
+
+theorem schurLowerConst_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) : 0 < schurLowerConst w ρ := by
+  have := hw0 (Fin.last (n + 1))
+  have := photonEnergyConst_pos hw0
+  have := schurExpansionConst_pos hρ hw0
+  unfold schurLowerConst
+  have : 0 < min 1 (w (Fin.last (n + 1)) / (2 * (n + 1)) / (2 * schurExpansionConst w ρ)) :=
+    lt_min one_pos (by positivity)
+  positivity
+
+theorem freeLightConst_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) : 0 < freeLightConst w ρ := by
+  have := hw0 (Fin.last (n + 1))
+  have := schurLowerConst_pos hρ hw0
+  have := heavyGap_pos hρ hw0
+  unfold freeLightConst
+  positivity
+
+theorem freeHeavyConst_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) : 0 < freeHeavyConst w ρ := by
+  have := lightHeavyConst_pos hρ hw0
+  have := freeLightConst_pos hρ hw0
+  have := heavyGap_pos hρ hw0
+  unfold freeHeavyConst
+  positivity
+
+/-- **`c_b > 0`** for `ρ > 0` and positive weights. -/
+theorem freeCoercivityConst_pos (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    0 < freeCoercivityConst w ρ := by
+  have := hw0 (Fin.last (n + 1))
+  have : 0 ≤ ∑ i : Fin (n + 1), w i.castSucc := sum_nonneg fun i _ ↦ (hw0 _).le
+  have := freeLightConst_pos hρ hw0
+  have := freeHeavyConst_pos hρ hw0
+  unfold freeCoercivityConst
+  positivity
+
+/-! ### The standard weights in three dimensions -/
+
+section Standard
+
+/-- The standard weights are `6 |nᵢ|`, `|nᵢ| = (1, √2, √2, 1)` the lengths of the wall normals
+([Q] (2.11), `sum_smul_bondDirection` at `c = 6`). -/
+theorem standardWeights_eq_mul_sqrt : (![6, 6 * √2, 6 * √2, 6] : Fin (2 + 2) → ℝ) =
+    fun i ↦ 6 * √((wallNormal i ⬝ᵥ wallNormal i : ℤ) : ℝ) := by
+  have h : ∀ i : Fin (2 + 2), wallNormal i ⬝ᵥ wallNormal i = ![1, 2, 2, 1] i := by decide
+  funext i
+  rw [h]
+  fin_cases i <;> simp
+
+/-- **The standard weights balance the bond directions** ([Q] (2.11)): the hypothesis `hw` of the
+free coercivity at FBM1's weights. -/
+theorem sum_smul_bondDirection_standard (r : SignedPerm (Fin (2 + 1))) :
+    ∑ i, (![6, 6 * √2, 6 * √2, 6] : Fin (2 + 2) → ℝ) i • bondDirection r i = 0 := by
+  rw [standardWeights_eq_mul_sqrt]
+  exact sum_smul_bondDirection 6 r
+
+theorem standardWeights_pos : ∀ i, 0 < (![6, 6 * √2, 6 * √2, 6] : Fin (2 + 2) → ℝ) i := fun i ↦ by
+  fin_cases i <;> simp
+
+/-- **`c_b > 0`** at the standard weights, `ρ > 0`. -/
+theorem freeCoercivityConst_standard_pos {ρ : ℝ} (hρ : 0 < ρ) :
+    0 < freeCoercivityConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ :=
+  freeCoercivityConst_pos hρ standardWeights_pos
+
+/-- `c_* = min(w₃, λ_int) / 18` for the standard weights (FBM1 L427). -/
+theorem photonEnergyConst_standard :
+    photonEnergyConst (n := 2) ![6, 6 * √2, 6 * √2, 6] =
+      min 6 (internalGap (n := 2) ![6, 6 * √2, 6 * √2, 6]) / 18 := by
+  rw [photonEnergyConst]
+  norm_num [Fin.last]
+
+/-- `c_lh = √3 (1 + ρ)` for the standard weights (FBM1 L428). -/
+theorem lightHeavyConst_standard (ρ : ℝ) :
+    lightHeavyConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ = √3 * (1 + ρ) := by
+  have h3 : √(3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have h3' : 0 < √(3 : ℝ) := by positivity
+  rw [lightHeavyConst]
+  norm_num [Fin.last]
+  field_simp
+  linear_combination (-2 * (1 + ρ)) * h3
+
+/-- `K_ρ = ρ + 2 c_lh² / g_h` for the standard weights (FBM1 prop:schur-symbol). -/
+theorem schurExpansionConst_standard (ρ : ℝ) :
+    schurExpansionConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ =
+      ρ + 2 * lightHeavyConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ ^ 2 /
+        heavyGap (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ := by
+  rw [schurExpansionConst]
+  norm_num [Fin.last]
+
+/-- `λ_int ≤ 12 + 24√2 < 48` for the standard weights (FBM1 L596; `internalGap_le`). -/
+theorem internalGap_standard_le :
+    internalGap (n := 2) ![6, 6 * √2, 6 * √2, 6] ≤ 12 + 24 * √2 := by
+  refine (internalGap_le (n := 2) (w := ![6, 6 * √2, 6 * √2, 6]) fun i ↦
+    (standardWeights_pos _).le).trans_eq ?_
+  simp [Fin.sum_univ_succ]
+  ring
+
+/-- **`c_l = ρ c_* / (2 K_ρ)`** for the standard weights and `ρ > 0` (FBM1, proof of
+prop:free-coercivity): `κ = 1 ≤ 2 K_ρ`, since `K_ρ ≥ 2 c_lh² / g_h ≥ 48 / λ_int > 1`. -/
+theorem schurLowerConst_standard {ρ : ℝ} (hρ : 0 < ρ) :
+    schurLowerConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ =
+      ρ * photonEnergyConst (n := 2) ![6, 6 * √2, 6 * √2, 6] /
+        (2 * schurExpansionConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ) := by
+  have hlam := internalGap_pos (n := 2) fun i ↦ standardWeights_pos i.castSucc
+  have hlam48 : internalGap (n := 2) ![6, 6 * √2, 6 * √2, 6] ≤ 48 := by
+    have := internalGap_standard_le
+    have : √(2 : ℝ) < 3/2 := by
+      rw [Real.sqrt_lt' (by norm_num)]
+      norm_num
+    linarith
+  have hK : 1 ≤ 2 * schurExpansionConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ := by
+    rw [schurExpansionConst_standard, lightHeavyConst_standard, heavyGap]
+    set lam := internalGap (n := 2) ![6, 6 * √2, 6 * √2, 6]
+    have h3 : √(3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    have hc : 1 / 2 ≤ 2 * (√3 * (1 + ρ)) ^ 2 / (ρ * lam / 2) := by
+      rw [le_div_iff₀ (by positivity), mul_pow, h3]
+      nlinarith [sq_nonneg (1 - ρ)]
+    linarith
+  rw [schurLowerConst, min_eq_right]
+  · norm_num [Fin.last]
+    ring
+  · norm_num [Fin.last]
+    rw [inv_mul_le_iff₀ (by linarith)]
+    linarith
+
+/-- `A₁ = (√2 / c_l)(1 + 6 (1 + ρ) / g_h)` for the standard weights (FBM1, proof of
+prop:free-coercivity). -/
+theorem freeLightConst_standard (ρ : ℝ) :
+    freeLightConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ =
+      √2 / schurLowerConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ *
+        (1 + 6 * (1 + ρ) / heavyGap (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ) := by
+  rw [freeLightConst]
+  norm_num [Fin.last]
+
+/-- **FBM1's `c_b = (3 A₁² + (30 + 24√2) A₂²)⁻¹`** for the standard weights (FBM1, proof of
+prop:free-coercivity), `A₂ = g_h⁻¹ (1 + c_lh A₁)` (`freeHeavyConst`). -/
+theorem freeCoercivityConst_standard (ρ : ℝ) :
+    freeCoercivityConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ =
+      (3 * freeLightConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ ^ 2 +
+        (30 + 24 * √2) * freeHeavyConst (n := 2) ![6, 6 * √2, 6 * √2, 6] ρ ^ 2)⁻¹ := by
+  rw [freeCoercivityConst]
+  congr 1
+  simp [Fin.sum_univ_succ, Fin.last]
+  ring
+
+end Standard
+
 open scoped Matrix.Norms.L2Operator in
-/-- **The Schur symbol is bounded below by `t(q)^{1/2}`** (FBM1 Prop 2.4, proof): there is
-`c_l² > 0` with `|B_m(q) v|² ≥ c_l² t(q) |v|²` for all real `q` and `m ≥ 0`. -/
-theorem exists_pos_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq
+/-- **The Schur symbol is bounded below by `t(q)^{1/2}`** (FBM1 Prop 2.4, proof):
+`|B_m(q) v|² ≥ c_l² t(q) |v|²` for all real `q` and `m ≥ 0`, `c_l = schurLowerConst w ρ`. The
+Dirac part gives `|B_m v|² ≥ (κ²/4) t |v|²` for `t ≤ t₀ = min(1, κ²/(4 K_ρ²))`
+(`l2_opNorm_chamberSchurSymbol_sub_le`), the real part `(ρ c_* t)² |v|²`
+(`re_dotProduct_chamberSchurSymbol_mulVec_ge`), and `c_l² ≤ min(κ²/4, (ρ c_*)² t₀)`. -/
+theorem sq_schurLowerConst_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
-    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
-    ∃ C > 0, ∀ m : ℝ, 0 ≤ m → ∀ (q : Fin (n + 1) → ℝ) (v : Unit × s → ℂ),
-      C * wilsonT q * ∑ b, ‖v b‖ ^ 2 ≤ ∑ b, ‖(chamberSchurSymbol γ w ρ m q *ᵥ v) b‖ ^ 2 := by
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) {m : ℝ}
+    (hm : 0 ≤ m) (q : Fin (n + 1) → ℝ) (v : Unit × s → ℂ) :
+    schurLowerConst w ρ ^ 2 * wilsonT q * ∑ b, ‖v b‖ ^ 2 ≤
+      ∑ b, ‖(chamberSchurSymbol γ w ρ m q *ᵥ v) b‖ ^ 2 := by
   have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
+  have hcl : schurLowerConst w ρ = ρ * photonEnergyConst w *
+      min 1 (w (Fin.last (n + 1)) / (2 * (n + 1)) / (2 * (w (Fin.last (n + 1)) / (2 * (n + 1)) *
+        ρ + 2 * ((|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)) /
+          (ρ * internalGap w / 2)))) := by
+    rw [schurLowerConst, schurExpansionConst, lightHeavyConst_sq hρ.le (hw0 _).le, heavyGap]
   set κ := w (Fin.last (n + 1)) / (2 * (n + 1))
   set c2 := (|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)
   set g := ρ * internalGap w / 2
@@ -81,12 +354,39 @@ theorem exists_pos_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq
   have hK : 0 < K := by positivity
   have hcs : 0 < cs := div_pos (lt_min (hw0 _) hlam) (by positivity)
   have ht0 : 0 < t0 := lt_min one_pos (by positivity)
-  refine ⟨min (κ ^ 2 / 4) ((ρ * cs) ^ 2 * t0), lt_min (by positivity) (by positivity), ?_⟩
-  intro m hm q v
+  have hC : schurLowerConst w ρ ^ 2 ≤ min (κ ^ 2 / 4) ((ρ * cs) ^ 2 * t0) := by
+    rw [hcl, show photonEnergyConst w = cs from rfl]
+    set μ := min 1 (κ / (2 * K))
+    have hμ0 : 0 ≤ μ := le_min zero_le_one (by positivity)
+    have hμ1 : μ ≤ 1 := min_le_left _ _
+    have hμK : μ ≤ κ / (2 * K) := min_le_right _ _
+    have hcsκ : cs ≤ κ := by
+      have h1 : cs ≤ w (Fin.last (n + 1)) / (6 * (n + 1)) :=
+        div_le_div_of_nonneg_right (min_le_left _ _) (by positivity)
+      have h2 : w (Fin.last (n + 1)) / (6 * (n + 1)) ≤ κ :=
+        div_le_div_of_nonneg_left (hw0 _).le (by positivity) (by linarith)
+      linarith
+    have hρcs : ρ * cs ≤ K := by
+      have : 0 ≤ 2 * c2 / g := by positivity
+      nlinarith
+    refine le_min ?_ ?_
+    · have h2 : ρ * cs * μ ≤ κ / 2 :=
+        calc ρ * cs * μ ≤ K * (κ / (2 * K)) := mul_le_mul hρcs hμK hμ0 hK.le
+          _ = κ / 2 := by field_simp
+      have h0 : 0 ≤ ρ * cs * μ := by positivity
+      nlinarith
+    · have hμ2 : μ ^ 2 ≤ t0 := by
+        refine le_min (by nlinarith) ?_
+        calc μ ^ 2 ≤ (κ / (2 * K)) ^ 2 := pow_le_pow_left₀ hμ0 hμK 2
+          _ = κ ^ 2 / (4 * K ^ 2) := by rw [div_pow, mul_pow]; norm_num
+      calc (ρ * cs * μ) ^ 2 = (ρ * cs) ^ 2 * μ ^ 2 := by ring
+        _ ≤ (ρ * cs) ^ 2 * t0 := by gcongr
+  have hV0 : 0 ≤ ∑ b, ‖v b‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
+  refine le_trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right hC (wilsonT_nonneg q)) hV0) ?_
   have hmg : 0 < m + ρ * internalGap w / 2 := by positivity
   set t := wilsonT q
   have ht : 0 ≤ t := wilsonT_nonneg q
-  have hV0 : 0 ≤ ∑ b, ‖v b‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
   rcases le_or_gt t t0 with hsmall | hlarge
   · have hE : ‖chamberSchurSymbol γ w ρ m q - ((m : ℂ) • 1 + (κ : ℂ) •
         (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)))‖ ≤
@@ -223,123 +523,140 @@ theorem sum_norm_clusterMean_chamberSymbol_mulVec_heavy_sq_le (hγ : ∀ μ, (γ
         exact h2.trans (div_le_div_of_nonneg_right h3 (by positivity))
     _ = _ := by ring
 
-/-- **The light part is controlled by `𝒟_m u`** (FBM1 Prop 2.4, proof): with `c_l²` from
-`exists_pos_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq`,
-`c_l² t(q) |J* u|² ≤ β₂ |O|⁻¹ ‖𝒟_m(q) u‖²`, `β₂ = 2 (1 + 4 c_lh² (n + 1) / g_h²)`. -/
-theorem mul_wilsonT_mul_sum_norm_clusterMean_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
+/-- **The Schur part of `𝒟_m u`** (FBM1 Prop 2.4, proof: `B_m v = f_l - D_lh H_m f_h`):
+`|B_m(q) J* u| ≤ (1 + w_{n+1} (1 + ρ) / g_h) ‖𝒟_m(q) u‖` in the chamber measure, i.e.
+`∑ |B_m J* u|² ≤ (1 + w_{n+1} (1 + ρ) / g_h)² |O|⁻¹ ‖𝒟_m(q) u‖²` in counting measure. -/
+theorem sum_norm_chamberSchurSymbol_mulVec_clusterMean_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) {m : ℝ}
     (hm : 0 ≤ m) (q : Fin (n + 1) → ℝ) (u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) :
     ∑ b, ‖(chamberSchurSymbol γ w ρ m q *ᵥ clusterMean u) b‖ ^ 2 ≤
-      2 * (1 + 4 * ((|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)) * (n + 1) /
-        (ρ * internalGap w / 2) ^ 2) *
-          ((Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)⁻¹ *
-            ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2) := by
+      (1 + w (Fin.last (n + 1)) * (1 + ρ) / heavyGap w ρ) ^ 2 *
+        ((Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)⁻¹ *
+          ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2) := by
   have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
   have hmg : 0 < m + ρ * internalGap w / 2 := by positivity
+  have hg := heavyGap_pos hρ hw0
+  have hW : 0 ≤ w (Fin.last (n + 1)) * (1 + ρ) / heavyGap w ρ := by
+    have := hw0 (Fin.last (n + 1))
+    positivity
   obtain ⟨-, hBv⟩ := clusterRemainder_eq_and_chamberSchurSymbol_mulVec_eq hγ hρ.le
     (fun i ↦ (hw0 i).le) hmg q u
   rw [hBv]
-  refine (sum_norm_sub_sq_le_two_mul_add univ _ _).trans ?_
-  have h1 : ∑ b, ‖clusterMean (chamberSymbol γ w ρ m q *ᵥ u) b‖ ^ 2 ≤
-      (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)⁻¹ *
-        ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 := by
-    have := sum_norm_sq_eq_card_mul_add (chamberSymbol γ w ρ m q *ᵥ u)
+  refine sum_norm_sub_sq_le_add_sq_mul univ zero_le_one hW ?_ ?_
+  · have := sum_norm_sq_eq_card_mul_add (chamberSymbol γ w ρ m q *ᵥ u)
     have h0 : 0 ≤ ∑ a, ‖clusterRemainder (chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 :=
       sum_nonneg fun _ _ ↦ by positivity
-    rw [le_inv_mul_iff₀ (Nat.cast_pos.2 Fintype.card_pos)]
+    rw [one_pow, one_mul, le_inv_mul_iff₀ (Nat.cast_pos.2 Fintype.card_pos)]
     linarith
-  have h2 := sum_norm_clusterMean_chamberSymbol_mulVec_heavy_sq_le hγ hγγ hw hρ hw0 hm q
-    (chamberSymbol γ w ρ m q *ᵥ u)
-  linarith
+  · refine (sum_norm_clusterMean_chamberSymbol_mulVec_heavy_sq_le hγ hγγ hw hρ hw0 hm q
+      (chamberSymbol γ w ρ m q *ᵥ u)).trans (le_of_eq ?_)
+    rw [heavyGap, abs_of_nonneg hρ.le, abs_of_nonneg (hw0 _).le]
+    field_simp
+    ring
 
-/-- **The heavy part is controlled by `𝒟_m u` and the light part**:
-`g_h² ‖Q u‖² ≤ 2 ‖𝒟_m u‖² + 4 c_lh² |O| t(q) |J* u|²`. -/
-theorem sq_mul_sum_norm_clusterRemainder_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
+/-- **`(2 t(q))^{1/2} |J* u| ≤ A₁ ‖𝒟_m(q) u‖`** (FBM1 Prop 2.4, proof), in counting measure
+`2 t(q) |J* u|² ≤ A₁² |O|⁻¹ ‖𝒟_m(q) u‖²`, `A₁ = freeLightConst w ρ`: the Schur lower bound
+(`sq_schurLowerConst_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq`) and the Schur
+part of `𝒟_m u` (`sum_norm_chamberSchurSymbol_mulVec_clusterMean_sq_le`). -/
+theorem two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) {m : ℝ}
     (hm : 0 ≤ m) (q : Fin (n + 1) → ℝ) (u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) :
-    (ρ * internalGap w / 2) ^ 2 * ∑ a, ‖clusterRemainder u a‖ ^ 2 ≤
-      2 * ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 +
-        4 * ((|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)) *
-          (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ) *
-            (wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2) := by
+    2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2 ≤
+      freeLightConst w ρ ^ 2 * ((Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)⁻¹ *
+        ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2) := by
+  have h := (sq_schurLowerConst_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq hγ hγγ
+    hw hρ hw0 hm q (clusterMean u)).trans
+    (sum_norm_chamberSchurSymbol_mulVec_clusterMean_sq_le hγ hγγ hw hρ hw0 hm q u)
+  have hc := schurLowerConst_pos hρ hw0
+  rw [freeLightConst, mul_pow, div_pow, Real.sq_sqrt zero_le_two]
+  set c := schurLowerConst w ρ
+  calc 2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2 =
+        2 / c ^ 2 * (c ^ 2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2) := by
+        field_simp
+    _ ≤ 2 / c ^ 2 * ((1 + w (Fin.last (n + 1)) * (1 + ρ) / heavyGap w ρ) ^ 2 *
+        ((Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)⁻¹ *
+          ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2)) :=
+        mul_le_mul_of_nonneg_left h (by positivity)
+    _ = _ := by ring
+
+/-- **`‖Q u‖ ≤ A₂ ‖𝒟_m(q) u‖`** (FBM1 Prop 2.4, proof: `h = H_m (f_h - D_hl v)`), in counting
+measure, `A₂ = freeHeavyConst w ρ = g_h⁻¹ (1 + c_lh A₁)`: `‖H_m y‖ ≤ g_h⁻¹ ‖Q y‖`
+(`sum_norm_chamberHeavySymbol_mulVec_sq_le`), `‖Q 𝒟_m J v‖ ≤ c_lh (2 t(q))^{1/2} |v|`
+(`sum_norm_clusterRemainder_chamberSymbol_mulVec_clusterLift_sq_le`) and
+`two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le`. -/
+theorem sum_norm_clusterRemainder_sq_le_freeHeavyConst (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) {m : ℝ}
+    (hm : 0 ≤ m) (q : Fin (n + 1) → ℝ) (u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    ∑ a, ‖clusterRemainder u a‖ ^ 2 ≤
+      freeHeavyConst w ρ ^ 2 * ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 := by
   have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
-  have hg : 0 < ρ * internalGap w / 2 := by positivity
   have hmg : 0 < m + ρ * internalGap w / 2 := by positivity
+  have hg := heavyGap_pos hρ hw0
+  have hA := freeLightConst_pos hρ hw0
+  have hc := lightHeavyConst_pos hρ hw0
   obtain ⟨hh, -⟩ := clusterRemainder_eq_and_chamberSchurSymbol_mulVec_eq hγ hρ.le
     (fun i ↦ (hw0 i).le) hmg q u
-  have hz := sum_norm_chamberHeavySymbol_mulVec_sq_le hγ hρ hw0 hm q
-    (chamberSymbol γ w ρ m q *ᵥ u - chamberSymbol γ w ρ m q *ᵥ clusterLift (clusterMean u))
-  rw [← hh, le_div_iff₀ (by positivity), mul_comm] at hz
-  refine hz.trans ?_
-  rw [clusterRemainder_sub]
-  refine (sum_norm_sub_sq_le_two_mul_add univ _ _).trans ?_
-  have hx := sum_norm_clusterRemainder_chamberSymbol_mulVec_clusterLift_sq_le (ρ := ρ) (m := m)
-    hγ hγγ hw q (clusterMean u)
-  rw [inv_mul_le_iff₀ (Nat.cast_pos.2 Fintype.card_pos)] at hx
-  have hf := sum_norm_clusterRemainder_sq_le (chamberSymbol γ w ρ m q *ᵥ u)
-  nlinarith
+  set F := ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2
+  set N : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)
+  have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
+  have hfree : freeHeavyConst w ρ = (heavyGap w ρ)⁻¹ +
+      lightHeavyConst w ρ * freeLightConst w ρ / heavyGap w ρ := by
+    rw [freeHeavyConst]
+    ring
+  rw [hh, mulVec_sub, hfree]
+  refine sum_norm_sub_sq_le_add_sq_mul univ (by positivity) (by positivity) ?_ ?_
+  · refine (sum_norm_chamberHeavySymbol_mulVec_sq_le hγ hρ hw0 hm q
+      (chamberSymbol γ w ρ m q *ᵥ u)).trans ?_
+    calc _ ≤ F / (ρ * internalGap w / 2) ^ 2 :=
+          div_le_div_of_nonneg_right (sum_norm_clusterRemainder_sq_le _) (by positivity)
+      _ = _ := by rw [heavyGap]; field_simp
+  · have hx := sum_norm_clusterRemainder_chamberSymbol_mulVec_clusterLift_sq_le (ρ := ρ) (m := m)
+      hγ hγγ hw q (clusterMean u)
+    rw [← lightHeavyConst_sq hρ.le (hw0 _).le, inv_mul_le_iff₀ hN] at hx
+    have hL := two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le hγ hγγ hw hρ hw0 hm q u
+    have hQ : ∑ a, ‖clusterRemainder (chamberSymbol γ w ρ m q *ᵥ
+        clusterLift (clusterMean u)) a‖ ^ 2 ≤
+        lightHeavyConst w ρ ^ 2 * freeLightConst w ρ ^ 2 * F :=
+      calc _ ≤ N * (lightHeavyConst w ρ ^ 2 *
+            (2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2)) := hx
+        _ ≤ N * (lightHeavyConst w ρ ^ 2 * (freeLightConst w ρ ^ 2 * (N⁻¹ * F))) := by gcongr
+        _ = _ := by field_simp
+    refine (sum_norm_chamberHeavySymbol_mulVec_sq_le hγ hρ hw0 hm q _).trans ?_
+    calc _ ≤ lightHeavyConst w ρ ^ 2 * freeLightConst w ρ ^ 2 * F /
+          (ρ * internalGap w / 2) ^ 2 := div_le_div_of_nonneg_right hQ (by positivity)
+      _ = _ := by rw [heavyGap]; ring
 
-/-- **FBM1 Proposition 2.4, the fibre coercivity**: there is `c_b > 0`, depending only on the
-dimension, the weights and `ρ`, with `c_b (u, 𝓛(q) u) ≤ ‖𝒟_m(q) u‖²` for every real momentum `q`,
-mass `m ≥ 0` and `u` (counting measure on both sides). The proof is FBM1's: with `u = J v + h`
-and `f = 𝒟_m(q) u`, `t(q) |v|² ≲ ‖f‖²` (`mul_wilsonT_mul_sum_norm_clusterMean_sq_le`),
-`‖h‖² ≲ ‖f‖²` (`sq_mul_sum_norm_clusterRemainder_sq_le`), and
-`(u, 𝓛 u) ≲ ‖h‖² + t(q) |v|²` (`chamberEnergy_le`). -/
-theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq
+/-- **FBM1 Proposition 2.4, the fibre coercivity, at FBM1's constant**: `c_b (u, 𝓛(q) u) ≤
+‖𝒟_m(q) u‖²` for every real momentum `q`, mass `m ≥ 0` and `u`, `c_b = freeCoercivityConst w ρ`
+(counting measure on both sides; FBM1's chamber measure `|O|⁻¹ ∑_g` scales both sides alike). The
+proof is FBM1's: with `u = J v + h` and `f = 𝒟_m(q) u`, `2 t(q) |v|² ≤ A₁² ‖f‖²`
+(`two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le`), `‖h‖² ≤ A₂² ‖f‖²`
+(`sum_norm_clusterRemainder_sq_le_freeHeavyConst`), and
+`(u, 𝓛 u) ≤ (3 w_{n+1} / (n + 1)) t(q) |v|² + (2 ∑_{i ≤ n} wᵢ + 3 w_{n+1}) ‖h‖²`
+(`chamberEnergy_le`). -/
+theorem freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
-    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
-    ∃ C > 0, ∀ m : ℝ, 0 ≤ m → ∀ (q : Fin (n + 1) → ℝ)
-      (u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ),
-      C * chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) w u ≤
-        ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 := by
-  obtain ⟨cl2, hcl2, hBlow⟩ :=
-    exists_pos_mul_wilsonT_mul_le_sum_norm_chamberSchurSymbol_mulVec_sq hγ hγγ hw hρ hw0
-  have hlam : 0 < internalGap w := internalGap_pos fun i ↦ hw0 _
-  set c2 := (|w (Fin.last (n + 1))| / 2 * (|ρ| + 1)) ^ 2 / (n + 1)
-  set g := ρ * internalGap w / 2
-  set ch := 2 * ∑ i : Fin (n + 1), w i.castSucc + 3 * w (Fin.last (n + 1))
-  set β2 := 2 * (1 + 4 * c2 * (n + 1) / g ^ 2)
-  set Dc := ch * (2 + 4 * c2 * β2 / cl2) / g ^ 2 +
-    3 * w (Fin.last (n + 1)) * β2 / ((n + 1) * cl2)
-  have hg : 0 < g := by positivity
-  have hc2 : 0 ≤ c2 := by positivity
-  have hch : 0 < ch := by
-    have := hw0 (Fin.last (n + 1))
-    have : 0 ≤ ∑ i : Fin (n + 1), w i.castSucc := sum_nonneg fun i _ ↦ (hw0 _).le
-    positivity
-  have hβ2 : 0 < β2 := by positivity
-  have hDc : 0 < Dc := by have := hw0 (Fin.last (n + 1)); positivity
-  refine ⟨Dc⁻¹, inv_pos.2 hDc, fun m hm q u ↦ ?_⟩
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) {m : ℝ}
+    (hm : 0 ≤ m) (q : Fin (n + 1) → ℝ) (u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ) :
+    freeCoercivityConst w ρ *
+        chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) w u ≤
+      ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 := by
+  have hL := two_mul_wilsonT_mul_sum_norm_clusterMean_sq_le hγ hγγ hw hρ hw0 hm q u
+  have hH := sum_norm_clusterRemainder_sq_le_freeHeavyConst hγ hγγ hw hρ hw0 hm q u
+  have hA := freeLightConst_pos hρ hw0
+  have hB := freeHeavyConst_pos hρ hw0
   set N : ℝ := (Fintype.card (SignedPerm (Fin (n + 1))) : ℝ)
   set F := ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2
-  set tV := wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2
+  set ch := 2 * ∑ i : Fin (n + 1), w i.castSucc + 3 * w (Fin.last (n + 1))
   have hN : 0 < N := Nat.cast_pos.2 Fintype.card_pos
-  have hF0 : 0 ≤ F := sum_nonneg fun _ _ ↦ by positivity
-  -- the light part: `N t V ≤ (β₂ / c_l²) F`
-  have hL : cl2 * tV ≤ β2 * (N⁻¹ * F) := by
-    have h1 := hBlow m hm q (clusterMean u)
-    have h2 := mul_wilsonT_mul_sum_norm_clusterMean_sq_le hγ hγγ hw hρ hw0 hm q u
-    calc cl2 * tV = cl2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2 := by ring
-      _ ≤ _ := h1.trans h2
-  have hNtV : N * tV ≤ β2 / cl2 * F := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hcl2]
-    have := mul_le_mul_of_nonneg_left hL hN.le
-    rw [mul_left_comm N β2, mul_inv_cancel_left₀ hN.ne'] at this
-    linarith
-  -- the heavy part
-  have hH := sq_mul_sum_norm_clusterRemainder_sq_le hγ hγγ hw hρ hw0 hm q u
-  have hQ : ∑ a, ‖clusterRemainder u a‖ ^ 2 ≤ (2 + 4 * c2 * β2 / cl2) * F / g ^ 2 := by
-    rw [le_div_iff₀ (by positivity), mul_comm]
-    refine hH.trans ?_
-    have : 4 * c2 * N * tV ≤ 4 * c2 * β2 / cl2 * F := by
-      calc 4 * c2 * N * tV = 4 * c2 * (N * tV) := by ring
-        _ ≤ 4 * c2 * (β2 / cl2 * F) := by gcongr
-        _ = 4 * c2 * β2 / cl2 * F := by ring
-    linarith
-  -- the energy
+  have hwl := hw0 (Fin.last (n + 1))
+  have hch : 0 < ch := by
+    have : 0 ≤ ∑ i : Fin (n + 1), w i.castSucc := sum_nonneg fun i _ ↦ (hw0 _).le
+    positivity
   have hE := chamberEnergy_le (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q)
     (fun i ↦ (hw0 i).le) u
   rw [sum_norm_photonDiff_momentumLink_sq] at hE
@@ -349,25 +666,34 @@ theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq
     push_cast
     ring
   rw [hNf] at hE
-  rw [inv_mul_le_iff₀ hDc]
-  have hext : 3 * w (Fin.last (n + 1)) / 2 * (N / (n + 1)) *
+  have h1 : 3 * w (Fin.last (n + 1)) / 2 * (N / (n + 1)) *
       (2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2) ≤
-      3 * w (Fin.last (n + 1)) * β2 / ((n + 1) * cl2) * F := by
-    have hw3 := hw0 (Fin.last (n + 1))
-    calc 3 * w (Fin.last (n + 1)) / 2 * (N / (n + 1)) *
-          (2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2) =
-          3 * w (Fin.last (n + 1)) / (n + 1) * (N * tV) := by
-          field_simp
-          ring
-      _ ≤ 3 * w (Fin.last (n + 1)) / (n + 1) * (β2 / cl2 * F) := by gcongr
+      3 * w (Fin.last (n + 1)) / (2 * (n + 1)) * freeLightConst w ρ ^ 2 * F :=
+    calc _ = 3 * w (Fin.last (n + 1)) / (2 * (n + 1)) * N *
+          (2 * wilsonT q * ∑ b, ‖clusterMean u b‖ ^ 2) := by field_simp
+      _ ≤ 3 * w (Fin.last (n + 1)) / (2 * (n + 1)) * N *
+          (freeLightConst w ρ ^ 2 * (N⁻¹ * F)) := by gcongr
       _ = _ := by field_simp
-  have hint : ch * ∑ a, ‖clusterRemainder u a‖ ^ 2 ≤
-      ch * (2 + 4 * c2 * β2 / cl2) / g ^ 2 * F := by
-    calc ch * ∑ a, ‖clusterRemainder u a‖ ^ 2 ≤
-          ch * ((2 + 4 * c2 * β2 / cl2) * F / g ^ 2) := by gcongr
-      _ = _ := by ring
-  linarith
+  have h2 : ch * ∑ a, ‖clusterRemainder u a‖ ^ 2 ≤ ch * (freeHeavyConst w ρ ^ 2 * F) := by
+    gcongr
+  rw [freeCoercivityConst, inv_mul_le_iff₀ (by positivity)]
+  nlinarith
 
+/-- **FBM1 Proposition 2.4, the fibre coercivity, as printed**: there is `c_b > 0`, depending
+only on the dimension, the weights and `ρ`, with `c_b (u, 𝓛(q) u) ≤ ‖𝒟_m(q) u‖²`; `c_b` is
+`freeCoercivityConst w ρ`
+(`freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq`). -/
+theorem exists_pos_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq
+    (hγ : ∀ μ, (γ μ).IsHermitian)
+    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+    (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i) :
+    ∃ C > 0, ∀ m : ℝ, 0 ≤ m → ∀ (q : Fin (n + 1) → ℝ)
+      (u : (Unit × SignedPerm (Fin (n + 1))) × s → ℂ),
+      C * chamberEnergy (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) w u ≤
+        ∑ a, ‖(chamberSymbol γ w ρ m q *ᵥ u) a‖ ^ 2 :=
+  ⟨freeCoercivityConst w ρ, freeCoercivityConst_pos hρ hw0, fun _ hm q u ↦
+    freeCoercivityConst_mul_chamberEnergy_le_sum_norm_chamberSymbol_mulVec_sq hγ hγγ hw hρ hw0
+      hm q u⟩
 /-- **[TP1] (term-symbol-nozero)**: the free chamber symbol has no zero off the origin of the
 momentum cube, `‖𝒟_m(q) u‖² ≥ c_nz² |q|² ‖u‖²` for `q ∈ [-π, π]^(n+1)`, `m ≥ 0`, with
 `c_nz > 0` depending only on the dimension, the weights and `ρ`. From the fibre coercivity

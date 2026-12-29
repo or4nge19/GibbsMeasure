@@ -496,6 +496,25 @@ theorem lintegral_slabAbsKernel_foldIntegrand_sq [Finite J] (hr : 0 < r)
   · exact lintegral_slabAbsKernel_reflectIntegrand_sq hr G
   · rfl
 
+omit [Fintype T] [Fintype J] [DecidableEq J] in
+/-- **The slab operators of a fold**: `𝔖[Θ G] 𝔖[G] ⋯ 𝔖[Θ G] 𝔖[G] = (𝔖[G]⋆ 𝔖[G])^{M+1}`. -/
+theorem list_prod_ofFn_slabOp_foldIntegrand [Finite J] (hr : 0 < r)
+    {G : SlabData e' r L → Matrix J J ℂ} (hG : ∀ i j, Measurable fun D ↦ G D i j)
+    (h2 : ∫⁻ p, slabAbsKernel G p ^ 2 ∂((sliceMeasure e' r 1 J).prod (sliceMeasure e' r 1 J)) ≠
+      ∞) :
+    (List.ofFn fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)).prod =
+      (ContinuousLinearMap.adjoint (slabOp G) ∘L slabOp G) ^ (M + 1) := by
+  have hops : (fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)) = fun j : Fin (2 * M + 2) ↦
+      if (j : ℕ) % 2 = 0 then ContinuousLinearMap.adjoint (slabOp G) else slabOp G := by
+    funext j
+    unfold foldIntegrand
+    split_ifs
+    · exact slabOp_reflectIntegrand hr hG h2
+    · rfl
+  refine (congrArg (fun f : Fin (2 * M + 2) → _ ↦ (List.ofFn f).prod) hops).trans ?_
+  exact (list_prod_ofFn_alternate _ _ M).trans
+    (congrArg (· ^ (M + 1)) (ContinuousLinearMap.mul_def _ _))
+
 /-- **The fold identity** ([LP] `eq:slab-fold-holder`, first identity, coordinate case): the
 partition function of the fold of `G` over `2M + 2` slabs is `Tr (𝔖[G]⋆ 𝔖[G])^{M+1}`, i.e.
 `‖𝔖[G]‖_{2M+2}^{2M+2}`. -/
@@ -516,19 +535,8 @@ theorem integral_trace_fold_eq (hr : 0 < r) {e : Fin (2 * M + 2) × Fin (L + 1) 
   have htr := integral_trace_eq_tsum_inner_slabOp (m := 2 * M) (G := foldIntegrand G) hr he₁ he₂
     (measurable_foldIntegrand hG) h2' b
   refine htr.trans ?_
-  have hops : (fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)) = fun j : Fin (2 * M + 2) ↦
-      if (j : ℕ) % 2 = 0 then ContinuousLinearMap.adjoint (slabOp G) else slabOp G := by
-    funext j
-    unfold foldIntegrand
-    split_ifs
-    · exact slabOp_reflectIntegrand hr hG h2
-    · rfl
-  have hprod : (List.ofFn fun j : Fin (2 * M + 2) ↦ slabOp (foldIntegrand G j)).prod =
-      (ContinuousLinearMap.adjoint (slabOp G) ∘L slabOp G) ^ (M + 1) := by
-    refine (congrArg (fun f : Fin (2 * M + 2) → _ ↦ (List.ofFn f).prod) hops).trans ?_
-    exact (list_prod_ofFn_alternate _ _ M).trans
-      (congrArg (· ^ (M + 1)) (ContinuousLinearMap.mul_def _ _))
-  exact congrArg (fun X ↦ ∑' k, ⟪b k, X (b k)⟫_ℂ) hprod
+  exact congrArg (fun X ↦ ∑' k, ⟪b k, X (b k)⟫_ℂ)
+    (list_prod_ofFn_slabOp_foldIntegrand hr hG h2)
 
 /-- **The slab Hölder inequality** ([LP] `eq:slab-fold-holder`, second identity, coordinate case):
 for slab integrands `G₀, …, G_{2M+1}` with square-integrable absolute kernels,

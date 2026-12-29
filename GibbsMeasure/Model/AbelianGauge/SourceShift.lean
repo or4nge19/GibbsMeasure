@@ -6,7 +6,9 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Gaussian.SourceShift
-public import GibbsMeasure.Mathlib.Analysis.Analytic.IntegralCExp
+public import GibbsMeasure.Mathlib.Analysis.Complex.RealAxis
+public import GibbsMeasure.Mathlib.Analysis.Analytic.Integral
+public import GibbsMeasure.Model.AbelianGauge.ZeroFluxConfiguration
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Reflection
 public import GibbsMeasure.Model.AbelianGauge.FluxSector
 public import GibbsMeasure.Model.AbelianGauge.Measure
@@ -294,10 +296,62 @@ theorem integral_indicator_fluxSector_exp_pairing_eq_shift (hr : 0 < r)
   simpa only [s, indicator_apply, hsector, ite_mul, mul_ite, ite_apply, zero_mul, mul_zero]
     using h
 
+/-- Bounded weights have locally dominated source integrands on every flux sector. The
+curvature and its source coordinates can be unbounded; a quarter-width Gaussian dominates. -/
+theorem exists_integrable_bound_indicator_fluxSector_cexp_pairing (hr : 0 < r)
+    (w : Set.powersetCard ι (k + 1) → ℤ)
+    {W : Configuration (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r k → ℂ}
+    {C : ℝ} (hW : ∀ c, ‖W c‖ ≤ C) (R : ℝ) (hR : 0 < R) :
+    ∃ bound : Configuration
+        (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r k → ℝ,
+      Integrable bound ∧ ∀ᵐ c, ∀ z : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ,
+        ‖z‖ ≤ R → ‖{c | fluxSector n r k c = w}.indicator (fun c ↦
+          (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c *
+            Complex.exp (complexSourcePairing z c)) c‖ ≤ bound c := by
+  let d := LinearMap.toContinuousLinearMap
+    (coboundaryₗ ℂ (R := ℂ) (fun i : ι ↦
+      (Pi.single i 1 : ∀ i, ZMod (n i))) k)
+  let B := ‖d‖ * R
+  let K := C * Real.exp (Fintype.card (CubicalCell (∀ i, ZMod (n i)) ι (k + 1)) * B ^ 2)
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hW 0)
+  have hB : 0 ≤ B := mul_nonneg (norm_nonneg _) hR.le
+  refine ⟨fun c ↦ K * Real.exp (-(1 / 4 * ∑ p, fieldStrength _ r k c p ^ 2)),
+    (integrable_exp_neg_mul_sum_sq_fieldStrength (by norm_num) hr).const_mul K,
+    ae_of_all _ fun c z hz ↦ ?_⟩
+  by_cases hc : c ∈ {c | fluxSector n r k c = w}
+  · rw [Set.indicator_of_mem hc]
+    have hsq : (∑ p, (d z p).re ^ 2) ≤
+        Fintype.card (CubicalCell (∀ i, ZMod (n i)) ι (k + 1)) * B ^ 2 := by
+      calc
+        (∑ p, (d z p).re ^ 2) ≤ ∑ _p, B ^ 2 := Finset.sum_le_sum fun p _ ↦ by
+          have hp : |(d z p).re| ≤ B :=
+            (Complex.abs_re_le_norm _).trans ((norm_le_pi_norm (d z) p).trans
+              ((d.le_opNorm z).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg _))))
+          simpa using pow_le_pow_left₀ (abs_nonneg _) hp 2
+        _ = _ := by simp
+    have h := norm_exp_neg_sum_sq_div_two_mul_cexp_sum_mul_le (d z)
+      (fieldStrength (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r k c)
+    calc
+      _ = ‖W c‖ * ‖(Real.exp (-(∑ p, fieldStrength _ r k c p ^ 2) / 2) : ℂ) *
+          Complex.exp (complexSourcePairing z c)‖ := by simp only [norm_mul]; ring
+      _ ≤ C * (Real.exp (∑ p, (d z p).re ^ 2) *
+          Real.exp (-(∑ p, fieldStrength _ r k c p ^ 2) / 4)) :=
+        mul_le_mul (hW c) h (norm_nonneg _) hC
+      _ ≤ K * Real.exp (-(1 / 4 * ∑ p, fieldStrength _ r k c p ^ 2)) := by
+        dsimp only [K]
+        rw [mul_assoc]
+        apply mul_le_mul_of_nonneg_left ?_ hC
+        have hq : -(1 / 4 * ∑ p, fieldStrength _ r k c p ^ 2) =
+            -(∑ p, fieldStrength _ r k c p ^ 2) / 4 := by ring
+        rw [hq]
+        exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hsq) (Real.exp_pos _).le
+  · rw [Set.indicator_of_notMem hc, norm_zero]
+    exact mul_nonneg (mul_nonneg hC (Real.exp_pos _).le) (Real.exp_pos _).le
+
 /-- **Sectorwise complex source shift** ([RR1, Proposition 3.2, lines 1333--1392]).  Suppose
 `Zx` is the entire external partition function whose restriction to real sources is the shifted
-integral.  If the zero-source sector weight is integrable and each source-coordinate observable
-is bounded on that sector, analytic continuation of the real shift gives
+integral. If the source integrands have an integrable majorant on every source polydisc,
+analytic continuation of the real shift gives
 
 `Z_w[e^{⟨d a,F⟩}] = e^{⟨d a,d a⟩/2} Zx_w(a)`
 
@@ -317,8 +371,12 @@ theorem integral_indicator_fluxSector_cexp_pairing_eq_entire (hr : 0 < r)
                 Configuration _ r k))) c)
     (hint : Integrable ({c | fluxSector n r k c = w}.indicator (fun c ↦
       (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c)))
-    {C : ℝ} (hC : ∀ b c, fluxSector n r k c = w →
-      ‖sourceCoordinate (n := n) (r := r) (k := k) b c‖ ≤ C)
+    (hlocal : ∀ R > 0, ∃ bound : Configuration
+        (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r k → ℝ,
+      Integrable bound ∧ ∀ᵐ c, ∀ z : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ,
+        ‖z‖ ≤ R → ‖{c | fluxSector n r k c = w}.indicator (fun c ↦
+          (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c *
+            Complex.exp (complexSourcePairing z c)) c‖ ≤ bound c)
     (a : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) :
     ∫ c, {c | fluxSector n r k c = w}.indicator (fun c ↦
         (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c *
@@ -340,21 +398,44 @@ theorem integral_indicator_fluxSector_cexp_pairing_eq_entire (hr : 0 < r)
     fun b ↦ s.indicator (sourceCoordinate (n := n) (r := r) (k := k) b)
   have hVm : ∀ b, AEStronglyMeasurable (V b) := fun b ↦
     ((measurable_sourceCoordinate (n := n) (r := r) (k := k) b).indicator hs).aestronglyMeasurable
-  have hVC : ∀ b c, ‖V b c‖ ≤ C := by
-    intro b c
+  have hident (z : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) (c) :
+      w₀ c * Complex.exp (∑ b, z b * V b c) = s.indicator (fun c ↦
+        (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c *
+          Complex.exp (complexSourcePairing z c)) c := by
     by_cases hc : c ∈ s
-    · simpa [V, indicator_apply, hc] using hC b c hc
-    · obtain ⟨c₀, hc₀⟩ := fluxSector_surjective (n := n) (r := r) (k := k) w
-      have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC b c₀ hc₀)
-      simp only [V, indicator_apply, if_neg hc, norm_zero]
-      exact hC₀
+    · simp only [w₀, V, Set.indicator_of_mem hc]
+      rw [complexSourcePairing_eq_sum]
+    · simp only [w₀, V, indicator_of_notMem hc, zero_mul]
+  have hF : Differentiable ℂ
+      (fun z : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ ↦
+        ∫ c, w₀ c * Complex.exp (∑ b, z b * V b c)) := by
+    have hm (z : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) :
+        AEStronglyMeasurable (fun c ↦ w₀ c * Complex.exp (∑ b, z b * V b c)) :=
+      hint.aestronglyMeasurable.mul
+        (Complex.continuous_exp.comp_aestronglyMeasurable
+          (Finset.aestronglyMeasurable_fun_sum _ fun b _ ↦ (hVm b).const_mul _))
+    have hd (c) : Differentiable ℂ
+        (fun z : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ ↦
+          w₀ c * Complex.exp (∑ b, z b * V b c)) :=
+      (Differentiable.fun_sum fun b _ ↦ (differentiable_apply b).mul_const _).cexp.const_mul _
+    apply differentiableOn_univ.mp
+    refine (analyticOnNhd_integral_of_locally_dominated isOpen_univ (fun z _ ↦ hm z)
+      (ae_of_all _ fun c ↦ (hd c).differentiableOn) ?_).differentiableOn
+    intro z _
+    obtain ⟨bound, hi, hb⟩ := hlocal (‖z‖ + 1) (by positivity)
+    refine ⟨1, one_pos, bound, hi, hb.mono fun c hc a ha ↦ ?_⟩
+    rw [hident]
+    apply hc a
+    have hnorm : ‖a‖ ≤ ‖a - z‖ + ‖z‖ := by simpa using norm_add_le (a - z) z
+    rw [Metric.mem_ball, dist_eq_norm] at ha
+    linarith
   let G : (CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) → ℂ := fun z ↦
     Complex.exp (complexSourceEnergy z / 2) * Zx z
   have henergy : Differentiable ℂ
       (complexSourceEnergy (n := n) (k := k) :
         (CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) → ℂ) := by
     have hd := (LinearMap.toContinuousLinearMap
-      (coboundary (R := ℂ) (fun i : ι ↦
+      (coboundaryₗ ℂ (R := ℂ) (fun i : ι ↦
         (Pi.single i 1 : ∀ i, ZMod (n i))) k)).differentiable
     unfold complexSourceEnergy
     exact Differentiable.fun_sum fun p _ ↦ ((differentiable_apply p).comp hd).pow 2
@@ -412,19 +493,63 @@ theorem integral_indicator_fluxSector_cexp_pairing_eq_entire (hr : 0 < r)
     congr 2
     push_cast
     rfl
-  have hFG := integral_mul_exp_sum_eq_of_eq_on_real hint hVm hVC hG hreal
+  have hFG := Complex.eq_of_forall_re_apply_eq hF hG hreal
   have hpoint := congrFun hFG a
   change _ = G a
   rw [← hpoint]
-  refine integral_congr_ae (ae_of_all _ fun c ↦ ?_)
-  by_cases hc : c ∈ s
-  · have hc' : fluxSector n r k c = w := by simpa [s] using hc
-    have hmem : c ∈ {c | fluxSector n r k c = w} := hc'
-    simp only [V, Set.indicator_of_mem hc, Set.indicator_of_mem hmem]
-    rw [← complexSourcePairing_eq_sum]
-  · have hc' : fluxSector n r k c ≠ w := by simpa [s] using hc
-    have hnot : c ∉ {c | fluxSector n r k c = w} := hc'
-    simp only [V, indicator_apply, if_neg hc, if_neg hnot, zero_mul]
+  exact integral_congr_ae (ae_of_all _ fun c ↦ (hident a c).symm)
+
+/-- The former bounded-observable statement is a corollary of local domination.
+It remains valid as a special case; the chamber application uses Gaussian domination instead. -/
+theorem integral_indicator_fluxSector_cexp_pairing_eq_entire_of_bounded_sourceCoordinate
+    (hr : 0 < r)
+    (w : Set.powersetCard ι (k + 1) → ℤ)
+    (W : Configuration (fun i : ι ↦ (Pi.single i 1 : ∀ i, ZMod (n i))) r k → ℂ)
+    (Zx : (CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) → ℂ)
+    (hZx : Differentiable ℂ Zx)
+    (hZx_real : ∀ a : CubicalCell (∀ i, ZMod (n i)) ι k → ℝ,
+      Zx (fun b ↦ (a b : ℂ)) =
+        ∫ c, {c | fluxSector n r k c = w}.indicator (fun c ↦
+          (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) *
+            W (c + ((a, (0 : cocycles ℤ (fun i : ι ↦
+              (Pi.single i 1 : ∀ i, ZMod (n i))) (k + 1))) :
+                Configuration _ r k))) c)
+    (hint : Integrable ({c | fluxSector n r k c = w}.indicator (fun c ↦
+      (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c)))
+    {C : ℝ} (hC : ∀ b c, fluxSector n r k c = w →
+      ‖sourceCoordinate (n := n) (r := r) (k := k) b c‖ ≤ C)
+    (a : CubicalCell (∀ i, ZMod (n i)) ι k → ℂ) :
+    ∫ c, {c | fluxSector n r k c = w}.indicator (fun c ↦
+        (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c *
+          Complex.exp (complexSourcePairing a c)) c =
+      Complex.exp (complexSourceEnergy a / 2) * Zx a := by
+  classical
+  apply integral_indicator_fluxSector_cexp_pairing_eq_entire hr w W Zx hZx hZx_real hint _ a
+  intro R hR
+  let C' := max C 0
+  let K := Real.exp (Fintype.card (CubicalCell (∀ i, ZMod (n i)) ι k) * (R * C'))
+  let w₀ := {c | fluxSector n r k c = w}.indicator (fun c ↦
+    (Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c)
+  refine ⟨fun c ↦ ‖w₀ c‖ * K, hint.norm.mul_const K, ae_of_all _ fun c z hz ↦ ?_⟩
+  by_cases hc : c ∈ {c | fluxSector n r k c = w}
+  · have hP : ‖complexSourcePairing z c‖ ≤
+        Fintype.card (CubicalCell (∀ i, ZMod (n i)) ι k) * (R * C') := by
+      rw [complexSourcePairing_eq_sum]
+      refine (norm_sum_le _ _).trans ?_
+      calc
+        (∑ b, ‖z b * sourceCoordinate b c‖) ≤ ∑ _b, R * C' :=
+          Finset.sum_le_sum fun b _ ↦ by
+            rw [norm_mul]
+            exact mul_le_mul ((norm_le_pi_norm z b).trans hz)
+              ((hC b c hc).trans (le_max_left _ _)) (norm_nonneg _) hR.le
+        _ = _ := by simp
+    have hE : ‖Complex.exp (complexSourcePairing z c)‖ ≤ K := by
+      rw [Complex.norm_exp, Real.exp_le_exp]
+      exact (Complex.re_le_norm _).trans hP
+    simpa only [w₀, Set.indicator_of_mem hc, norm_mul] using
+      mul_le_mul_of_nonneg_left hE
+        (norm_nonneg ((Real.exp (-((∑ p, fieldStrength _ r k c p ^ 2) / 2)) : ℂ) * W c))
+  · simp [w₀, hc]
 
 end ProductTorus
 

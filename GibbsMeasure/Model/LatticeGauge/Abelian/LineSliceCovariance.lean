@@ -179,7 +179,7 @@ theorem exists_isExpLocal_sliceCovarianceRoot (L : ℕ) [NeZero L] (hL : Odd L) 
     (hP N l l').trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)
   have hCl : IsExpLocal (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site) (fun l ↦ l.site)
       (sliceCoordinate ι L N) aC 1 := isExpLocal_sliceCoordinate hL
-  have hDl := hD L hL k (L * N)
+  have hDl := hD L k (L * N)
   have h1 := hCl.transpose.mul_link hDl haC haD one_pos hαD
   have hAl := h1.mul_link hCl ha1 haC hr1 one_pos
   exact hroot (L * N) (sliceProjection ι L N) (sliceForm ι L N k) transpose_sliceProjection

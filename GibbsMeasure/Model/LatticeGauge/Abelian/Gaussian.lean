@@ -38,7 +38,7 @@ directions: `∫ dA δ(B - Q A) δ_{Ax}(A) f(A)`. For a form `D` vanishing only 
   (`curl_eq_zero_of_blockForm_mulVec_eq_zero`) and, if `D ∘ ∇ = 0`, on gradients
   (`blockForm_mulVec_gradient`, the gauge invariance (1.15)).
 
-**`k` steps** (CMP 95 (1.17)–(1.19)). On the tori `(ℤ/L^k N)^ι` (`torusSize`),
+**`k` steps** (CMP 95 (1.17)–(1.19)). On the tori `(ℤ/L^k N)^ι` (`towerSize`),
 `iterBlockTransform k` is `blockTransform` iterated and `iterBlockForm k` is `blockForm` iterated:
 
 * `iterBlockTransform_exp_neg_half`: `T^k (exp (-(1/2) ‖D ·‖²)) = Z_k exp (-(1/2) ‖𝒜_k^{1/2} ·‖²)`,
@@ -263,8 +263,10 @@ theorem dotProduct_mulVec_effectiveForm_eq (ho : o.Nodup) (ho' : ∀ μ, μ ∈ 
     (hD : ∀ A, D *ᵥ A = 0 → curl (Pi.single · 1) A = 0) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
     B ⬝ᵥ effectiveForm (D * axialExtendMatrix L N o) (axialBlockAverage L N o) *ᵥ B =
       (blockForm L N o D *ᵥ B) ⬝ᵥ (blockForm L N o D *ᵥ B) := by
-  rw [dotProduct_mulVec_effectiveForm injective_vecMul_axialBlockAverage
-    (axial_nondegenerate ho ho' hD)]
+  have h := dotProduct_mulVec_effectiveForm injective_vecMul_axialBlockAverage
+    (axial_nondegenerate ho ho' hD) B
+  simp only [conjTranspose_eq_transpose_of_trivial, star_trivial] at h
+  rw [h]
   conv_rhs => rw [blockForm, ← mulVec_mulVec]
   rfl
 
@@ -315,6 +317,7 @@ theorem isLeast_blockForm (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
       ((blockForm L N o D *ᵥ B) ⬝ᵥ (blockForm L N o D *ᵥ B)) := by
   have h := isLeast_dotProduct_mulVec_effectiveForm injective_vecMul_axialBlockAverage
     (axial_nondegenerate ho ho' hD) B
+  simp only [star_trivial] at h
   rw [dotProduct_mulVec_effectiveForm_eq ho ho' hD] at h
   convert h using 1
   ext v
@@ -343,7 +346,8 @@ theorem isLeast_blockForm_of_gradient (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
     IsLeast ((fun A ↦ (D *ᵥ A) ⬝ᵥ (D *ᵥ A)) '' {A | torusBlockAverage L N A = B})
       ((blockForm L N o D *ᵥ B) ⬝ᵥ (blockForm L N o D *ᵥ B)) := by
   have h := isLeast_blockForm ho ho' hD B
-  refine ⟨Set.image_mono (fun A hA ↦ hA.2) h.1, ?_⟩
+  refine ⟨Set.image_mono ?_ h.1, ?_⟩
+  · exact fun _ hA ↦ hA.2
   rintro _ ⟨A, hA, rfl⟩
   obtain ⟨φ, hφ, hτ⟩ := exists_axialGauge (L := L) (N := N) ho ho' A
   have hQ : torusBlockAverage L N (A - gradient (Pi.single · 1) φ) = B := by
@@ -380,51 +384,39 @@ end Step
 
 section Iterate
 
-variable (L N) in
-/-- The side `L ^ k N` of the torus `k` blockings above `(ℤ/N)^ι`, as `L * (L * ⋯ N)`. -/
-def torusSize : ℕ → ℕ
-  | 0 => N
-  | k + 1 => L * torusSize k
-
-theorem torusSize_pos (k : ℕ) : 0 < torusSize L N k := by
-  induction k with
-  | zero => exact NeZero.pos N
-  | succ k ih => exact Nat.mul_pos (NeZero.pos L) ih
-
-instance (k : ℕ) : NeZero (torusSize L N k) := ⟨(torusSize_pos k).ne'⟩
 
 variable (L N o) in
 /-- **`k` renormalization transformations** from `(ℤ/L^k N)^ι` to `(ℤ/N)^ι` (CMP 95 (1.17)). -/
 noncomputable def iterBlockTransform : (k : ℕ) →
-    ((LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) → ℝ) →
+    ((LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) → ℝ) →
       (LatticeLink (ι → ZMod N) ι → ℝ) → ℝ
   | 0, f => f
-  | k + 1, f => iterBlockTransform k (blockTransform L (torusSize L N k) o f)
+  | k + 1, f => iterBlockTransform k (blockTransform L (towerSize L N k) o f)
 
 variable (L N o) in
 /-- The effective form after `k` steps, `blockForm` iterated. -/
 noncomputable def iterBlockForm : (k : ℕ) →
-    Matrix π (LatticeLink (ι → ZMod (torusSize L N k)) ι) ℝ →
+    Matrix π (LatticeLink (ι → ZMod (towerSize L N k)) ι) ℝ →
       Matrix π (LatticeLink (ι → ZMod N) ι) ℝ
   | 0, D => D
-  | k + 1, D => iterBlockForm k (blockForm L (torusSize L N k) o D)
+  | k + 1, D => iterBlockForm k (blockForm L (towerSize L N k) o D)
 
 variable (L N) in
 /-- The block average after `k` steps, `torusBlockAverage` composed `k` times. -/
 noncomputable def iterBlockAverage : (k : ℕ) →
-    (LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod N) ι → ℝ
+    (LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod N) ι → ℝ
   | 0 => LinearMap.id
-  | k + 1 => (iterBlockAverage k).comp (torusBlockAverage L (torusSize L N k))
+  | k + 1 => (iterBlockAverage k).comp (torusBlockAverage L (towerSize L N k))
 
 theorem iterBlockTransform_const_mul (k : ℕ) (c : ℝ)
-    (f : (LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) → ℝ)
+    (f : (LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) → ℝ)
     (B : LatticeLink (ι → ZMod N) ι → ℝ) :
     iterBlockTransform L N o k (fun A ↦ c * f A) B = c * iterBlockTransform L N o k f B := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    change iterBlockTransform L N o k (blockTransform L (torusSize L N k) o fun A ↦ c * f A) B =
-      c * iterBlockTransform L N o k (blockTransform L (torusSize L N k) o f) B
+    change iterBlockTransform L N o k (blockTransform L (towerSize L N k) o fun A ↦ c * f A) B =
+      c * iterBlockTransform L N o k (blockTransform L (towerSize L N k) o f) B
     rw [← ih]
     congr 1
     funext B'
@@ -434,7 +426,7 @@ theorem iterBlockTransform_const_mul (k : ℕ) (c : ℝ)
 vanishes only on closed fields,
 `T^k (exp (-(1/2) ‖D ·‖²)) (B) = Z_k exp (-(1/2) ‖(iterBlockForm k D) B‖²)` with `Z_k > 0`. -/
 theorem iterBlockTransform_exp_neg_half (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (k : ℕ)
-    {D : Matrix π (LatticeLink (ι → ZMod (torusSize L N k)) ι) ℝ}
+    {D : Matrix π (LatticeLink (ι → ZMod (towerSize L N k)) ι) ℝ}
     (hD : ∀ A, D *ᵥ A = 0 → curl (Pi.single · 1) A = 0) :
     ∃ Z : ℝ, 0 < Z ∧ ∀ B, iterBlockTransform L N o k
       (fun A ↦ Real.exp (-(1 / 2) * ((D *ᵥ A) ⬝ᵥ (D *ᵥ A)))) B =
@@ -443,25 +435,25 @@ theorem iterBlockTransform_exp_neg_half (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) 
   induction k with
   | zero => exact ⟨1, one_pos, fun B ↦ by rw [one_mul]; rfl⟩
   | succ k ih =>
-    obtain ⟨Z, hZ, hk⟩ := ih (D := blockForm L (torusSize L N k) o D)
+    obtain ⟨Z, hZ, hk⟩ := ih (D := blockForm L (towerSize L N k) o D)
       (fun B hB ↦ curl_eq_zero_of_blockForm_mulVec_eq_zero ho ho' hD hB)
-    refine ⟨gaussianMass L (torusSize L N k) o D * Z,
+    refine ⟨gaussianMass L (towerSize L N k) o D * Z,
       mul_pos (gaussianMass_pos ho ho' hD) hZ, fun B ↦ ?_⟩
-    change iterBlockTransform L N o k (blockTransform L (torusSize L N k) o
-      (fun A : LatticeLink (ι → ZMod (L * torusSize L N k)) ι → ℝ ↦
+    change iterBlockTransform L N o k (blockTransform L (towerSize L N k) o
+      (fun A : LatticeLink (ι → ZMod (L * towerSize L N k)) ι → ℝ ↦
         Real.exp (-(1 / 2) * ((D *ᵥ A) ⬝ᵥ (D *ᵥ A))))) B = _
-    have hstep : blockTransform L (torusSize L N k) o
+    have hstep : blockTransform L (towerSize L N k) o
         (fun A ↦ Real.exp (-(1 / 2) * ((D *ᵥ A) ⬝ᵥ (D *ᵥ A)))) = fun B' ↦
-          gaussianMass L (torusSize L N k) o D * Real.exp (-(1 / 2) *
-            ((blockForm L (torusSize L N k) o D *ᵥ B') ⬝ᵥ
-              (blockForm L (torusSize L N k) o D *ᵥ B'))) :=
+          gaussianMass L (towerSize L N k) o D * Real.exp (-(1 / 2) *
+            ((blockForm L (towerSize L N k) o D *ᵥ B') ⬝ᵥ
+              (blockForm L (towerSize L N k) o D *ᵥ B'))) :=
       funext fun B' ↦ blockTransform_exp_neg_half ho ho' hD B'
     rw [hstep, iterBlockTransform_const_mul, hk, mul_assoc]
     rfl
 
 /-- **Gauge invariance after `k` steps** (CMP 95, the gauge invariance of `𝒜_k`). -/
 theorem iterBlockForm_mulVec_gradient (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (k : ℕ)
-    {D : Matrix π (LatticeLink (ι → ZMod (torusSize L N k)) ι) ℝ}
+    {D : Matrix π (LatticeLink (ι → ZMod (towerSize L N k)) ι) ℝ}
     (hD : ∀ A, D *ᵥ A = 0 → curl (Pi.single · 1) A = 0)
     (hD₂ : ∀ χ, D *ᵥ gradient (Pi.single · 1) χ = 0) (χ : (ι → ZMod N) → ℝ) :
     iterBlockForm L N o k D *ᵥ gradient (Pi.single · 1) χ = 0 := by
@@ -475,7 +467,7 @@ theorem iterBlockForm_mulVec_gradient (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (k
 `‖(iterBlockForm k D) B‖²` is the least value of `‖D A‖²` over the fine fields `A` whose `k`-fold
 block average is `B`, when `D` vanishes on gradients and only on closed fields. -/
 theorem isLeast_iterBlockForm (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (k : ℕ)
-    {D : Matrix π (LatticeLink (ι → ZMod (torusSize L N k)) ι) ℝ}
+    {D : Matrix π (LatticeLink (ι → ZMod (towerSize L N k)) ι) ℝ}
     (hD : ∀ A, D *ᵥ A = 0 → curl (Pi.single · 1) A = 0)
     (hD₂ : ∀ χ, D *ᵥ gradient (Pi.single · 1) χ = 0) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
     IsLeast ((fun A ↦ (D *ᵥ A) ⬝ᵥ (D *ᵥ A)) '' {A | iterBlockAverage L N k A = B})
@@ -483,25 +475,25 @@ theorem isLeast_iterBlockForm (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (k : ℕ)
   induction k generalizing B with
   | zero => exact ⟨⟨B, rfl, rfl⟩, by rintro _ ⟨A, rfl, rfl⟩; exact le_rfl⟩
   | succ k ih =>
-    set D' := blockForm L (torusSize L N k) o D
+    set D' := blockForm L (towerSize L N k) o D
     have hD' : ∀ B, D' *ᵥ B = 0 → curl (Pi.single · 1) B = 0 :=
       fun B hB ↦ curl_eq_zero_of_blockForm_mulVec_eq_zero ho ho' hD hB
-    have hD'₂ := blockForm_mulVec_gradient (L := L) (N := torusSize L N k) ho ho' hD hD₂
+    have hD'₂ := blockForm_mulVec_gradient (L := L) (N := towerSize L N k) ho ho' hD hD₂
     have hk := ih hD' hD'₂ B
-    have hstep := isLeast_blockForm_of_gradient (L := L) (N := torusSize L N k) ho ho' hD hD₂
+    have hstep := isLeast_blockForm_of_gradient (L := L) (N := towerSize L N k) ho ho' hD hD₂
     constructor
     · obtain ⟨B', hB', hval⟩ := hk.1
       obtain ⟨A, hA, hAval⟩ := (hstep B').1
       refine ⟨A, ?_, ?_⟩
-      · change iterBlockAverage L N k (torusBlockAverage L (torusSize L N k) A) = B
-        rw [show torusBlockAverage L (torusSize L N k) A = B' from hA]
+      · change iterBlockAverage L N k (torusBlockAverage L (towerSize L N k) A) = B
+        rw [show torusBlockAverage L (towerSize L N k) A = B' from hA]
         exact hB'
       · exact hAval.trans hval
     · rintro _ ⟨A, hA, rfl⟩
-      have hA' : iterBlockAverage L N k (torusBlockAverage L (torusSize L N k) A) = B := hA
+      have hA' : iterBlockAverage L N k (torusBlockAverage L (towerSize L N k) A) = B := hA
       calc (iterBlockForm L N o (k + 1) D *ᵥ B) ⬝ᵥ (iterBlockForm L N o (k + 1) D *ᵥ B)
-          ≤ (D' *ᵥ torusBlockAverage L (torusSize L N k) A) ⬝ᵥ
-            (D' *ᵥ torusBlockAverage L (torusSize L N k) A) := hk.2 ⟨_, hA', rfl⟩
+          ≤ (D' *ᵥ torusBlockAverage L (towerSize L N k) A) ⬝ᵥ
+            (D' *ᵥ torusBlockAverage L (towerSize L N k) A) := hk.2 ⟨_, hA', rfl⟩
         _ ≤ (D *ᵥ A) ⬝ᵥ (D *ᵥ A) := (hstep _).2 ⟨A, rfl, rfl⟩
 
 end Iterate
@@ -576,10 +568,10 @@ theorem iterBlockTransform_gaussian_eq (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) (
       iterBlockTransform L N o k (fun A ↦ Real.exp (-(1 / 2) *
         (curl (Pi.single · 1) A ⬝ᵥ curl (Pi.single · 1) A))) B =
         Z * Real.exp (-(1 / 2) *
-          ((iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) *ᵥ B) ⬝ᵥ
-            (iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) *ᵥ B))) := by
+          ((iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) *ᵥ B) ⬝ᵥ
+            (iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) *ᵥ B))) := by
   obtain ⟨Z, hZ, h⟩ := iterBlockTransform_exp_neg_half ho ho' k
-    (curl_eq_zero_of_curlMatrix_mulVec_eq_zero (M := torusSize L N k))
+    (curl_eq_zero_of_curlMatrix_mulVec_eq_zero (M := towerSize L N k))
   refine ⟨Z, hZ, fun B ↦ ?_⟩
   rw [← h]
   simp only [curlMatrix_mulVec]

@@ -227,7 +227,7 @@ theorem eigenvalues_add_le (i j k : Fin n) (hk : (i : ℕ) + j = k) :
       (by omega) (by omega)
     omega
   refine (hS.add hT).eigenvalues_le_of_forall_mem hn k hW fun x hx ↦ ?_
-  rw [add_apply, inner_add_right, map_add, add_mul]
+  rw [LinearMap.add_apply, inner_add_right, map_add, add_mul]
   exact add_le_add (hSW x hx.1) (hTW x hx.2)
 
 /-- **Weyl's perturbation bound**: `|λ_j(S) - λ_j(T)| ≤ ‖S - T‖`. -/
@@ -245,7 +245,7 @@ theorem abs_eigenvalues_sub_le (j : Fin n) :
             mul_le_mul_of_nonneg_left ((LinearMap.toContinuousLinearMap (A - B)).le_opNorm x)
               (norm_nonneg _)
         _ = _ := by ring
-    rw [sub_apply, inner_sub_right, map_sub] at this
+    rw [LinearMap.sub_apply, inner_sub_right, map_sub] at this
     linarith
   have hST : c = ‖LinearMap.toContinuousLinearMap (T - S)‖ := by
     rw [← norm_neg, ← map_neg, neg_sub]

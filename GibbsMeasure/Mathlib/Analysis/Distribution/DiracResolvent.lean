@@ -56,7 +56,8 @@ These are the trace-class, reality and `M⁻¹` bound clauses of [PR1] Theorem A
 
 Mathlib `d13f23b7` has Clifford algebras (`CliffordAlgebra`) but no operator Clifford families on
 a Hilbert space, no Dirac operator and no resolvent of one; the Fourier multipliers
-(`MeasureTheory.Lp.fourierMultiplier`), the multiplication operators (`MeasureTheory.Lp.mulL`)
+(`MeasureTheory.Lp.fourierMultiplierStarAlgHom`), the multiplication operators
+(`MeasureTheory.Lp.mulL`)
 and the Schatten classes are the carrier's.
 -/
 
@@ -325,7 +326,7 @@ variable {d : ℕ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] 
 `diracSymbol γ M`. -/
 noncomputable def diracResolvent (hγ : IsCliffordFamily γ) {M : ℝ} (hM : 0 < M) :
     Lp (α := EuclideanSpace ℝ (Fin d)) F 2 →L[ℂ] Lp (α := EuclideanSpace ℝ (Fin d)) F 2 :=
-  fourierMultiplier F (diracSymbolBCF hγ hM)
+  fourierMultiplierStarAlgHom F (diracSymbolBCF hγ hM)
 
 section ThreeDimensional
 
@@ -443,7 +444,7 @@ theorem adjoint_diracResolvent (hγ : IsCliffordFamily γ) {M : ℝ} (hM : 0 < M
     (diracResolvent hγ hM)† = mulL 2 volume (const (EuclideanSpace ℝ (Fin 3)) U) *
       diracResolvent hγ hM * mulL 2 volume (const (EuclideanSpace ℝ (Fin 3)) U) := by
   have hU' : mulL 2 volume (const (EuclideanSpace ℝ (Fin 3)) U) =
-      fourierMultiplier F (const (EuclideanSpace ℝ (Fin 3)) U) :=
+      fourierMultiplierStarAlgHom F (const (EuclideanSpace ℝ (Fin 3)) U) :=
     (fourierMultiplier_const U).symm
   have hs : star (diracSymbolBCF hγ hM) = const (EuclideanSpace ℝ (Fin 3)) U *
       diracSymbolBCF hγ hM * const (EuclideanSpace ℝ (Fin 3)) U := by
@@ -453,9 +454,11 @@ theorem adjoint_diracResolvent (hγ : IsCliffordFamily γ) {M : ℝ} (hM : 0 < M
       hγ.mul_diracSymbol_mul_eq_adjoint hU2 hUγ M ξ]
   have h1 : (diracResolvent hγ hM)† = star (diracResolvent hγ hM) :=
     (star_eq_adjoint (diracResolvent hγ hM)).symm
-  have h2 : star (diracResolvent hγ hM) = fourierMultiplier F (star (diracSymbolBCF hγ hM)) :=
-    (map_star (fourierMultiplier F) (diracSymbolBCF hγ hM)).symm
-  rw [h1, h2, hs, map_mul (fourierMultiplier F), map_mul (fourierMultiplier F), hU']
+  have h2 : star (diracResolvent hγ hM) =
+    fourierMultiplierStarAlgHom F (star (diracSymbolBCF hγ hM)) :=
+    (map_star (fourierMultiplierStarAlgHom F) (diracSymbolBCF hγ hM)).symm
+  rw [h1, h2, hs, map_mul (fourierMultiplierStarAlgHom F), map_mul (fourierMultiplierStarAlgHom F),
+    hU']
   rfl
 
 omit [FiniteDimensional ℂ F] in

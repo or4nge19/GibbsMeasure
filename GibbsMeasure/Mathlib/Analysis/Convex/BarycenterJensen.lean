@@ -155,10 +155,10 @@ theorem IsBarycenter.exists_convexCombination_of_partition {ι : Type*} [Fintype
       have htr : (μ (A i)).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨h0, hfin⟩
       have hprob : IsProbabilityMeasure ((μ (A i))⁻¹ • μ.restrict (A i)) := by
         constructor
-        rw [Measure.smul_apply, Measure.restrict_apply_univ, smul_eq_mul,
+        rw [smul_apply, Measure.restrict_apply_univ, smul_eq_mul,
           ENNReal.inv_mul_cancel h0 hfin]
       have hνC : ((μ (A i))⁻¹ • μ.restrict (A i)) (C i)ᶜ = 0 := by
-        rw [Measure.smul_apply, Measure.restrict_apply (hCcomp i).isClosed.measurableSet.compl,
+        rw [smul_apply, Measure.restrict_apply (hCcomp i).isClosed.measurableSet.compl,
           show (C i)ᶜ ∩ A i = A i \ C i from by rw [inter_comm]; rfl, hAC i, smul_eq_mul,
           mul_zero]
       obtain ⟨z, hz, hbar⟩ :=

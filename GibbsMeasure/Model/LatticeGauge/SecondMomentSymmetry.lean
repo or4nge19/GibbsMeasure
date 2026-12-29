@@ -122,7 +122,7 @@ theorem linkGrad_quadratic (ν l : ι) (b : LatticeLink (ι → ℤ) ι) :
       (if b.dir = ν then (b.site l : ℝ) else 0) + (if b.dir = l then (b.site ν : ℝ) else 0) +
         (if b.dir = ν ∧ b.dir = l then 1 else 0) := by
   obtain ⟨x, d⟩ := b
-  simp only [linkGrad, Pi.add_apply, Int.cast_add, Pi.single_apply]
+  simp only [linkGrad_apply, Pi.add_apply, Int.cast_add, Pi.single_apply]
   by_cases h1 : d = ν
   · subst h1
     by_cases h2 : d = l

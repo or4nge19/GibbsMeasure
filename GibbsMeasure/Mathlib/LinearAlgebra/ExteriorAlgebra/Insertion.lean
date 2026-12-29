@@ -28,13 +28,14 @@ and involutive when `f` is. A matrix `T` indexed by the subsets of `I` is **inse
   generators, products of consecutive blocks, and reversal of basis monomials.
 * `reflection_mul`, `reflection_smul`, `reflection_reflection`, `reflection_upperMonomial`.
 * `reflection_ins`: **`Θ Ins[T] = Ins[Tᴴ]`** ([M] Lemma 11.1).
-* `ins_diagonal`: **the crossing expansion**, `Ins[diag (∏_{i ∈ s} c i)] = exp (∑ᵢ cᵢ Θ(ζᵢ) ζᵢ)`
+* `fockWeight`: the diagonal matrix `diag (∏_{i ∈ s} c i)` on the subsets of modes.
+* `ins_fockWeight`: **the crossing expansion**, `Ins[diag (∏_{i ∈ s} c i)] = exp (∑ᵢ cᵢ Θ(ζᵢ) ζᵢ)`
   ([M] Proposition 11.6, `G_1 = 1`).
 * `insBasis`, `ins_eq_sum_insBasis`, `ins_injective`, `exists_ins_eq`: **the products
   `Θ(ζ_t) ζ_s` form a basis**, so every element is the insertion of a unique matrix
   ([M] Proposition 11.7, the matrix `T_Y`).
 * `map_lowerScale_ins`: multiplying the lower generators by scalars multiplies the inserted
-  matrix on the right by the diagonal of their products ([M] Proposition 11.7, the gauge rule
+  matrix on the right by their Fock weight ([M] Proposition 11.7, the gauge rule
   `α_a⁻ Ins[T] = Ins[T u(a)]`).
 
 ## References
@@ -146,6 +147,33 @@ theorem reflection_reflection (hf : ∀ m, f (f m) = m) (x : ExteriorAlgebra R M
 
 end Reflection
 
+section FockWeight
+
+variable {R I : Type*} [DecidableEq I]
+
+/-- **The Fock weight** of `d : I → R`: the diagonal matrix `s ↦ ∏_{i ∈ s} d i` on the subsets of
+`I`. -/
+noncomputable def fockWeight [CommMonoidWithZero R] (d : I → R) :
+    Matrix (Finset I) (Finset I) R :=
+  Matrix.diagonal fun s ↦ ∏ i ∈ s, d i
+
+theorem fockWeight_mul [CommSemiring R] [Fintype I] (c d : I → R) :
+    fockWeight c * fockWeight d = fockWeight (c * d) := by
+  simp [fockWeight, Matrix.diagonal_mul_diagonal, Finset.prod_mul_distrib]
+
+@[simp]
+theorem fockWeight_one [CommMonoidWithZero R] : fockWeight (fun _ : I ↦ (1 : R)) = 1 := by
+  simp [fockWeight]
+
+theorem transpose_fockWeight [CommMonoidWithZero R] (d : I → R) : (fockWeight d)ᵀ = fockWeight d :=
+  Matrix.diagonal_transpose _
+
+theorem conjTranspose_fockWeight [CommSemiring R] [StarRing R] (d : I → R) :
+    (fockWeight d)ᴴ = fockWeight (star d) := by
+  simp [fockWeight, Matrix.diagonal_conjTranspose, star_prod, Pi.star_def]
+
+end FockWeight
+
 section Insertion
 
 variable {R M I : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M]
@@ -233,13 +261,14 @@ theorem reflection_ins (hff : ∀ m, f (f m) = m) (T : Matrix (Finset I) (Finset
 
 variable [Algebra ℚ R] [Module ℚ (ExteriorAlgebra R M)]
 
-/-- **The crossing expansion** ([M] Proposition 11.6): the insertion of the diagonal matrix of the
-subset products of `c` is the exponential of the crossing sum `∑ᵢ cᵢ Θ(ζᵢ) ζᵢ`. -/
-theorem ins_diagonal (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.inl i))) (c : I → R) :
-    ins b f (Matrix.diagonal fun s ↦ ∏ i ∈ s, c i) =
+/-- **The crossing expansion** ([M] Proposition 11.6): the insertion of the Fock weight of `c` is
+the exponential of the crossing sum `∑ᵢ cᵢ Θ(ζᵢ) ζᵢ`. -/
+theorem ins_fockWeight (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.inl i)))
+    (c : I → R) :
+    ins b f (fockWeight c) =
       IsNilpotent.exp (∑ i, c i •
         (ι R (b (toLex (Sum.inl i))) * ι R (b (toLex (Sum.inr i))))) := by
-  rw [exp_sum_smul_ι_mul_ι, Finset.powerset_univ, ins]
+  rw [exp_sum_smul_ι_mul_ι, Finset.powerset_univ, ins, fockWeight]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [Finset.sum_eq_single s (fun t _ ht ↦ by rw [Matrix.diagonal_apply_ne _ (Ne.symm ht),
     zero_smul]) (fun h ↦ absurd (Finset.mem_univ _) h), Matrix.diagonal_apply_eq]
@@ -376,13 +405,12 @@ theorem map_lowerScale_upperMonomial (d : I → R) (s : Finset I) :
   simp [lowerScale, upperEmb_apply]
 
 /-- **The gauge rule** ([M] Proposition 11.7): scaling the lower generators by `d` multiplies the
-inserted matrix on the right by the diagonal of the subset products of `d`,
-`α Ins[T] = Ins[T diag(∏ d)]`. -/
+inserted matrix on the right by the Fock weight of `d`, `α Ins[T] = Ins[T diag(∏ d)]`. -/
 theorem map_lowerScale_ins (hf : ∀ i, f (b (toLex (Sum.inr i))) = b (toLex (Sum.inl i)))
     (d : I → R) (T : Matrix (Finset I) (Finset I) R) :
     map (lowerScale (b := b) d) (ins b f T) =
-      ins b f (T * Matrix.diagonal fun t ↦ ∏ i ∈ t, d i) := by
-  simp only [ins, map_sum, map_smul, map_mul, reflection_upperMonomial hf,
+      ins b f (T * fockWeight d) := by
+  simp only [ins, fockWeight, map_sum, map_smul, map_mul, reflection_upperMonomial hf,
     map_lowerScale_lowerMonomial, map_lowerScale_upperMonomial, Matrix.mul_diagonal, smul_comm _
     (∏ i ∈ _, d i), smul_mul_assoc, mul_smul]
 

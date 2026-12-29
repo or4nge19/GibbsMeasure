@@ -119,7 +119,8 @@ theorem axialForm_mul_minimizer (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o) :
     Abelian.axialForm L N o * abelianMinimizer L N o =
       (Abelian.axialBlockAverage L N o)ᵀ * (Abelian.axialBlockAverage L N o *
         (Abelian.axialForm L N o)⁻¹ * (Abelian.axialBlockAverage L N o)ᵀ)⁻¹ := by
-  rw [abelianMinimizer, Abelian.axialMinimizer, constrainedMinimizer, Matrix.mul_assoc,
+  rw [abelianMinimizer, Abelian.axialMinimizer, constrainedMinimizer_eq_transpose,
+    Matrix.mul_assoc,
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_axialForm ho ho')]
 
 /-- `T G = 0`. -/

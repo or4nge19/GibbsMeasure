@@ -70,7 +70,7 @@ theorem sum_withDensity_apply_univ_pos_or_forall_eq_zero {H Z : Type*} (s : Fins
   · push Not at hall
     obtain ⟨h, hs, hμ⟩ := hall
     refine Or.inl fun z ↦ ?_
-    rw [finsetSum_apply]
+    rw [sum_apply]
     exact ((withDensity_apply_univ_pos_iff (hw h hs z) (hne h hs z)).2 hμ).trans_le
       (Finset.single_le_sum (f := fun h ↦ (μ h).withDensity (w h z) univ)
         (fun _ _ ↦ zero_le) hs)

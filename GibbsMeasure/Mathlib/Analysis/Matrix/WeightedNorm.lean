@@ -104,14 +104,14 @@ def weightedSchurNorm (w : m → n → ℝ≥0) (A : Matrix m n R) : ℝ≥0 :=
 theorem weightedRowNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
     [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
     weightedRowNorm w (c • A) = ‖c‖₊ * weightedRowNorm w A := by
-  simp only [weightedRowNorm, smul_apply, nnnorm_smul, mul_left_comm _ ‖c‖₊,
+  simp only [weightedRowNorm, Matrix.smul_apply, nnNorm_smul, mul_left_comm _ ‖c‖₊,
     ← Finset.mul_sum, ← NNReal.mul_finset_sup]
 
 @[simp]
 theorem weightedColNorm_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 R]
     [NormSMulClass 𝕜 R] (w : m → n → ℝ≥0) (c : 𝕜) (A : Matrix m n R) :
     weightedColNorm w (c • A) = ‖c‖₊ * weightedColNorm w A := by
-  simp only [weightedColNorm, smul_apply, nnnorm_smul, mul_left_comm _ ‖c‖₊,
+  simp only [weightedColNorm, Matrix.smul_apply, nnNorm_smul, mul_left_comm _ ‖c‖₊,
     ← Finset.mul_sum, ← NNReal.mul_finset_sup]
 
 @[simp]
@@ -217,8 +217,8 @@ theorem weightedRowNorm_add_le :
   weightedRowNorm_le_iff.2 fun i ↦ calc
     ∑ j, w i j * ‖(A + B) i j‖₊ ≤ ∑ j, (w i j * ‖A i j‖₊ + w i j * ‖B i j‖₊) :=
       Finset.sum_le_sum fun j _ ↦ by
-        rw [add_apply, ← mul_add]
-        exact mul_le_mul_right (nnnorm_add_le _ _) _
+        rw [Matrix.add_apply, ← mul_add]
+        exact mul_le_mul_right (nnNorm_add_le _ _) _
     _ ≤ weightedRowNorm w A + weightedRowNorm w B := by
       rw [Finset.sum_add_distrib]
       exact add_le_add (sum_le_weightedRowNorm i) (sum_le_weightedRowNorm i)
@@ -269,9 +269,9 @@ theorem weightedRowNorm_mul_le {w₁ : l → n → ℝ≥0} {w₂ : l → m → 
   calc ∑ k, w₁ i k * ‖(A * B) i k‖₊
       ≤ ∑ k, ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
         refine Finset.sum_le_sum fun k _ ↦ ?_
-        rw [mul_apply]
+        rw [Matrix.mul_apply]
         calc w₁ i k * ‖∑ j, A i j * B j k‖₊ ≤ w₁ i k * ∑ j, ‖A i j‖₊ * ‖B j k‖₊ :=
-              mul_le_mul_right (nnnorm_sum_le_of_le _ fun j _ ↦ nnnorm_mul_le _ _) _
+              mul_le_mul_right (nnNorm_sum_le_of_le _ fun j _ ↦ nnNorm_mul_le _ _) _
           _ = ∑ j, w₁ i k * (‖A i j‖₊ * ‖B j k‖₊) := Finset.mul_sum _ _ _
           _ ≤ ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
               refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -295,9 +295,9 @@ theorem weightedColNorm_mul_le {w₁ : l → n → ℝ≥0} {w₂ : l → m → 
   calc ∑ i, w₁ i k * ‖(A * B) i k‖₊
       ≤ ∑ i, ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
-        rw [mul_apply]
+        rw [Matrix.mul_apply]
         calc w₁ i k * ‖∑ j, A i j * B j k‖₊ ≤ w₁ i k * ∑ j, ‖A i j‖₊ * ‖B j k‖₊ :=
-              mul_le_mul_right (nnnorm_sum_le_of_le _ fun j _ ↦ nnnorm_mul_le _ _) _
+              mul_le_mul_right (nnNorm_sum_le_of_le _ fun j _ ↦ nnNorm_mul_le _ _) _
           _ = ∑ j, w₁ i k * (‖A i j‖₊ * ‖B j k‖₊) := Finset.mul_sum _ _ _
           _ ≤ ∑ j, w₂ i j * ‖A i j‖₊ * (w₃ j k * ‖B j k‖₊) := by
               refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -434,7 +434,7 @@ series of matrices with summable weighted row norms converges (in the product to
 theorem summable_of_summable_weightedRowNorm (hw : ∀ i j, w i j ≠ 0) {f : ι → Matrix m n R}
     (hf : Summable fun k ↦ weightedRowNorm w (f k)) : Summable f :=
   Pi.summable.2 fun i ↦ Pi.summable.2 fun j ↦
-    Summable.of_nnnorm_bounded (g := fun k ↦ weightedRowNorm w (f k) * (w i j)⁻¹)
+    Summable.of_nnNorm_bounded (g := fun k ↦ weightedRowNorm w (f k) * (w i j)⁻¹)
       (hf.mul_right _) fun k ↦ by
         rw [← div_eq_mul_inv]
         exact nnnorm_le_weightedRowNorm_div i j (hw i j)
@@ -457,7 +457,7 @@ theorem weightedRowNorm_tsum_le (hw : ∀ i j, w i j ≠ 0) {f : ι → Matrix m
   calc ∑ j, w i j * ‖(∑' k, f k) i j‖₊ ≤ ∑ j, w i j * ∑' k, ‖f k i j‖₊ := by
         refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_right ?_ _
         rw [((Pi.hasSum.1 (Pi.hasSum.1 hs.hasSum i) j).tsum_eq).symm]
-        exact nnnorm_tsum_le (hent i j)
+        exact nnNorm_tsum_le (hent i j)
     _ = ∑' k, ∑ j, w i j * ‖f k i j‖₊ := by
         rw [Summable.tsum_finsetSum fun j _ ↦ (hent i j).mul_left (w i j)]
         simp_rw [NNReal.tsum_mul_left]
@@ -632,7 +632,7 @@ theorem norm_ringInverse_apply_le_of_mul_eq_one_sub [Fintype m] [DecidableEq m]
     hq).2.2
   have he := (nnnorm_le_weightedRowNorm_div x y (expWeight_ne_zero α dist x y)
     (A := Ring.inverse A)).trans (div_le_div_of_nonneg_right h zero_le)
-  rw [← NNReal.coe_le_coe, NNReal.coe_div, NNReal.coe_div, coe_nnnorm, coe_expWeight,
+  rw [← NNReal.coe_le_coe, NNReal.coe_div, NNReal.coe_div, coe_nnNorm, coe_expWeight,
     NNReal.coe_sub hq.le, NNReal.coe_one] at he
   rwa [Real.exp_neg, ← div_eq_mul_inv]
 
@@ -650,7 +650,7 @@ theorem weightedRowNorm_expWeight_le_of_norm_apply_le [Fintype m] [Fintype n]
   calc ∑ y, ((expWeight b d x y * ‖A x y‖₊ : ℝ≥0) : ℝ)
       ≤ ∑ y, (c : ℝ) * Real.exp (-((a - b) * d x y)) := by
         refine Finset.sum_le_sum fun y _ ↦ ?_
-        rw [NNReal.coe_mul, coe_expWeight, coe_nnnorm]
+        rw [NNReal.coe_mul, coe_expWeight, coe_nnNorm]
         calc Real.exp (b * d x y) * ‖A x y‖
             ≤ Real.exp (b * d x y) * (c * Real.exp (-(a * d x y))) :=
               mul_le_mul_of_nonneg_left (hA x y) (Real.exp_pos _).le

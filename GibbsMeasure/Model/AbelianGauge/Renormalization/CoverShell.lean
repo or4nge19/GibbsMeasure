@@ -36,7 +36,7 @@ and with it the projection estimate of [CV1, Proposition 4.2] with no image-sum 
   indices `(z, α)` (`{z}`) — and `indexDist`, the
   sup-norm distance of the supports. `IsPrimitiveKernel O C γ`: `‖O(t, t')‖ ≤ C e^{-γ d(t, t')}`
   on the native matrices; a parameter family is primitive when each of its members is.
-* `OddCover.torusTreeLength_image_siteProj_le`, `OddCover.size_image_siteProj_le`
+* `OddCover.torusFreeTreeLength_image_siteProj_le`, `OddCover.size_image_siteProj_le`
   ([CV1, eq:rgcov-projected-polymer-length], `d_M(pX') ≤ d_M(X')`) and
   `OddCover.sum_exp_neg_size_image_siteProj_le` (**[CV1, eq:rgcov-polymer-image-sum]**:
   `∑_{pX' = X, X' ∋ □} e^{-(κ_w + κ₀) d_M(X')} ≤ K₀ e^{-κ_w d_M(X)}`).
@@ -446,12 +446,30 @@ def indexDist {I K : Type*} [SiteSupport I (ι → ZMod n)] [SiteSupport K (ι �
     (k : K) : ℕ :=
   setTorusSupDist (siteSupport i) (siteSupport k)
 
+/-- **A primitive kernel along support maps** ([CV1, §4.2], Bałaban's localization of coarse
+objects on the fine lattice): rows and columns of possibly different index types, each mapped to a
+set of sites of one torus, with `‖O(t, t')‖ ≤ C e^{-γ d(supp t, supp t')}`. `IsPrimitiveKernel` is
+the case of the native supports (`isPrimitiveKernelOn_siteSupport_iff`); a coarse index is placed on
+the fine torus by an explicit support map (e.g. the centre of its block). -/
+def IsPrimitiveKernelOn {I K 𝕜 : Type*} [Norm 𝕜] (suppI : I → Finset (ι → ZMod n))
+    (suppK : K → Finset (ι → ZMod n)) (O : Matrix I K 𝕜) (C γ : ℝ) : Prop :=
+  ∀ i k, ‖O i k‖ ≤ C * Real.exp (-γ * setTorusSupDist (suppI i) (suppK k))
+
 /-- **A primitive kernel** ([CV1, §4.2]): `‖O(t, t')‖ ≤ C e^{-γ d(t, t')}` for the distance of the
-site supports of the native row and column indices. A parameter family `O(s, A)` is primitive
-when every `O(s, A)` is, with common constants. -/
-def IsPrimitiveKernel {I K 𝕜 : Type*} [SiteSupport I (ι → ZMod n)]
+site supports of the native row and column indices, the native-support case of
+`IsPrimitiveKernelOn`. A parameter family `O(s, A)` is primitive when every `O(s, A)` is, with
+common constants. -/
+abbrev IsPrimitiveKernel {I K 𝕜 : Type*} [SiteSupport I (ι → ZMod n)]
     [SiteSupport K (ι → ZMod n)] [Norm 𝕜] (O : Matrix I K 𝕜) (C γ : ℝ) : Prop :=
-  ∀ i k, ‖O i k‖ ≤ C * Real.exp (-γ * indexDist i k)
+  IsPrimitiveKernelOn siteSupport siteSupport O C γ
+
+omit [DecidableEq ι] in
+/-- The native supports give back `IsPrimitiveKernel`. -/
+@[simp]
+theorem isPrimitiveKernelOn_siteSupport_iff {I K 𝕜 : Type*} [SiteSupport I (ι → ZMod n)]
+    [SiteSupport K (ι → ZMod n)] [Norm 𝕜] {O : Matrix I K 𝕜} {C γ : ℝ} :
+    IsPrimitiveKernelOn siteSupport siteSupport O C γ ↔ IsPrimitiveKernel O C γ :=
+  Iff.rfl
 
 theorem torusSupDist_add_single_le [NeZero n] (x : ι → ZMod n) (μ : ι) :
     torusSupDist x (x + Pi.single μ 1) ≤ 1 := by
@@ -603,6 +621,88 @@ theorem sum_exp_neg_indexDist_chamberProj_le {s : Type*} [Fintype s] [DecidableE
   · simp only [indexDist, siteSupport_chamber, image_singleton]
   · rfl
 
+
+/-! ### Unit spinors -/
+
+/-- **The unit-spinor index projection**: the site projection, keeping the spin component. -/
+def spinorProj {s : Type*} (a : (ι → ZMod (J * N)) × s) : (ι → ZMod N) × s :=
+  (siteProj J N a.1, a.2)
+
+/-- The canonical lift of a unit-spinor index. -/
+def spinorLift {s : Type*} (a : (ι → ZMod N) × s) : (ι → ZMod (J * N)) × s :=
+  (LatticeGauge.minimalLift J N a.1, a.2)
+
+omit [Fintype ι] [DecidableEq ι] [NeZero J] [NeZero N] in
+@[simp]
+theorem spinorProj_spinorLift {s : Type*} (a : (ι → ZMod N) × s) :
+    spinorProj J N (spinorLift J N a) = a :=
+  Prod.ext (funext fun μ ↦ LatticeGauge.castHom_minimalLift a.1 μ) rfl
+
+/-- **The unit-spinor operator on the smaller torus** from the signed image kernel ([CV1,
+eq:rgcov-signed-image-kernel]): spinor fields carry the antiperiodic character
+`χ(w) = (-1)^{w₁ + w₂ + w₃}`, as chamber spinors do (`fermionProjection`). -/
+def spinorProjection {s : Type*} [Fintype s] [DecidableEq s]
+    (A : Matrix ((ι → ZMod (J * N)) × s) ((ι → ZMod (J * N)) × s) ℂ) :
+    Matrix ((ι → ZMod N) × s) ((ι → ZMod N) × s) ℂ :=
+  Matrix.periodize (spinorLift J N) (spinorProj J N) (fun a ↦ fermionSign J N a.1) A
+
+omit [DecidableEq ι] [NeZero J] [NeZero N] in
+theorem siteSupport_spinorProj {s : Type*} (a : (ι → ZMod (J * N)) × s) :
+    siteSupport (spinorProj J N a) = (siteSupport a).image (siteProj J N) := by
+  rw [siteSupport_spinor, siteSupport_spinor, image_singleton]
+  rfl
+
+/-- The unit-spinor indices above a unit-spinor index are the deck translates of its lift. -/
+theorem sum_filter_spinorProj_eq {s : Type*} [Fintype s] [DecidableEq s] {M : Type*}
+    [AddCommMonoid M] (a : (ι → ZMod N) × s) (f : (ι → ZMod (J * N)) × s → M) :
+    ∑ t with spinorProj J N t = a, f t =
+      ∑ w, f ((spinorLift J N a).1 + deckShift J N w, a.2) := by
+  symm
+  refine Finset.sum_bij (fun w _ ↦ ((spinorLift J N a).1 + deckShift J N w, a.2))
+    (fun w _ ↦ ?_) (fun w _ w' _ h ↦ ?_) (fun t ht ↦ ?_) (fun _ _ ↦ rfl)
+  · simp only [mem_filter, mem_univ, true_and]
+    have := spinorProj_spinorLift J N a
+    simp only [spinorProj, spinorLift] at this ⊢
+    rw [siteProj_add_deckShift]
+    exact this
+  · have h' := congrArg (fun t ↦ t.1) h
+    exact deckShift_injective J N (add_left_cancel h')
+  · have ht' := (mem_filter.1 ht).2
+    have hsite : siteProj J N t.1 = siteProj J N (spinorLift J N a).1 := by
+      have h1 := congrArg (fun t ↦ t.1) ht'
+      have h2 := congrArg (fun t ↦ t.1) (spinorProj_spinorLift J N a)
+      exact h1.trans h2.symm
+    obtain ⟨w, hw⟩ := exists_eq_add_deckShift J N hsite
+    refine ⟨w, mem_univ _, ?_⟩
+    have hrest : t.2 = a.2 := by
+      have := congrArg (fun t ↦ t.2) ht'
+      simpa [spinorProj] using this
+    obtain ⟨y, α⟩ := t
+    simp only [Prod.mk.injEq] at hw hrest ⊢
+    exact ⟨hw.symm, hrest.symm⟩
+
+/-- **The unit-spinor image sum**: unit-spinor supports are single sites, so for `γ ≥ 0` and
+`γ N ≥ 6`, `∑_{p t = a} e^{-γ d(lift b, t)} ≤ 64 e^{-γ d(b, a)}`. -/
+theorem sum_exp_neg_indexDist_spinorProj_le {s : Type*} [Fintype s] [DecidableEq s] {γ : ℝ}
+    (hγ : 0 ≤ γ) (hgap : 6 ≤ γ * N) (b a : (Fin 3 → ZMod N) × s) :
+    ∑ t with spinorProj J N t = a, Real.exp (-γ * indexDist (spinorLift J N b) t) ≤
+      64 * Real.exp (-γ * indexDist b a) := by
+  rw [sum_filter_spinorProj_eq]
+  have h := sum_exp_neg_setTorusSupDist_deckShift_le J N (A := siteSupport (spinorLift J N b))
+    (B := siteSupport (spinorLift J N a)) (by simp [siteSupport_spinor])
+    (by simp [siteSupport_spinor]) (L := 0)
+    (fun x hx y hy ↦ by
+      rw [siteSupport_spinor, mem_singleton] at hx hy
+      rw [hx, hy, torusSupDist_self])
+    (fun x hx y hy ↦ by
+      rw [siteSupport_spinor, mem_singleton] at hx hy
+      rw [hx, hy, torusSupDist_self]) hγ (by simpa using hgap)
+  rw [← siteSupport_spinorProj, ← siteSupport_spinorProj, spinorProj_spinorLift,
+    spinorProj_spinorLift] at h
+  convert h using 3 with w
+  · simp only [indexDist, siteSupport_spinor, image_singleton]
+  · rfl
+
 end OddCover
 
 variable (J N : ℕ) [NeZero J] [NeZero N]
@@ -633,6 +733,17 @@ theorem IsPrimitiveKernel.fermionProjection {s : Type*} [Fintype s] [DecidableEq
     (fun b t ↦ (indexDist (chamberLift J N b) t : ℝ)) (fun b a ↦ (indexDist b a : ℝ)) C γ
     (fun t ↦ by simp) (fun b t ↦ hA _ _) (sum_exp_neg_indexDist_chamberProj_le J N hγ hgap) hC b a
 
+/-- **The unit-spinor projection of a primitive kernel is primitive with constant `64 C`**
+([CV1, Proposition 4.2]): the antiperiodic sign has norm one. -/
+theorem IsPrimitiveKernel.spinorProjection {s : Type*} [Fintype s] [DecidableEq s]
+    {A : Matrix ((Fin 3 → ZMod (J * N)) × s) ((Fin 3 → ZMod (J * N)) × s) ℂ} {C γ : ℝ}
+    (hA : IsPrimitiveKernel A C γ) (hC : 0 ≤ C) (hγ : 0 ≤ γ) (hgap : 6 ≤ γ * N) :
+    IsPrimitiveKernel (OddCover.spinorProjection J N A) (64 * C) γ := fun b a ↦
+  PrimitiveSystem.project_isPrimitive (spinorLift J N) (spinorProj J N)
+    (fun t ↦ fermionSign J N t.1) A
+    (fun b t ↦ (indexDist (spinorLift J N b) t : ℝ)) (fun b a ↦ (indexDist b a : ℝ)) C γ
+    (fun t ↦ by simp) (fun b t ↦ hA _ _) (sum_exp_neg_indexDist_spinorProj_le J N hγ hgap) hC b a
+
 /-! ### The polymer image sum -/
 
 namespace OddCover
@@ -643,10 +754,11 @@ omit [DecidableEq ι] [NeZero J] [NeZero N] in
 /-- **Projection does not increase the size of a polymer** ([CV1,
 eq:rgcov-projected-polymer-length], `d_M(pX') ≤ d_M(X')`): every lift of `X'` to `ℤ^ι` is a lift
 of its projection. -/
-theorem torusTreeLength_image_siteProj_le (X : Finset (ι → ZMod (J * N))) :
-    EuclideanSpace.torusTreeLength N (X.image (siteProj J N)) ≤
-      EuclideanSpace.torusTreeLength (J * N) X := by
-  refine EuclideanSpace.le_torusTreeLength fun Z hZ ↦ EuclideanSpace.torusTreeLength_le ?_
+theorem torusFreeTreeLength_image_siteProj_le (X : Finset (ι → ZMod (J * N))) :
+    EuclideanSpace.torusFreeTreeLength N (X.image (siteProj J N)) ≤
+      EuclideanSpace.torusFreeTreeLength (J * N) X := by
+  refine EuclideanSpace.le_torusFreeTreeLength fun Z hZ ↦
+    EuclideanSpace.torusFreeTreeLength_le_treeLength ?_
   rw [← hZ, image_image]
   congr 1
   funext n μ
@@ -658,8 +770,8 @@ theorem size_image_siteProj_le {X : Finset (Fin 3 → ZMod (J * N))}
     (hX : ((SimpleGraph.cubeWallGraph (Fin 3) (ZMod (J * N))).induce
       (X : Set (Fin 3 → ZMod (J * N)))).Connected) :
     Polymer.size N (X.image (siteProj J N)) ≤ Polymer.size (J * N) X :=
-  ENNReal.toReal_mono (EuclideanSpace.torusTreeLength_ne_top hX)
-    (torusTreeLength_image_siteProj_le J N X)
+  ENNReal.toReal_mono (EuclideanSpace.torusFreeTreeLength_ne_top hX)
+    (torusFreeTreeLength_image_siteProj_le J N X)
 
 omit [NeZero J] [NeZero N] in
 /-- **The polymer image sum** ([CV1, eq:rgcov-polymer-image-sum]): the wall-connected polymers
@@ -741,6 +853,65 @@ theorem norm_sum_fermionProjection_le {M' : ℕ} [NeZero M'] {s : Type*} [Fintyp
         refine sum_le_sum fun X' hX' ↦ ?_
         have hX'𝒮 : X' ∈ 𝒮 := (mem_filter.1 (mem_filter.1 hX').1).1
         have h := IsPrimitiveKernel.fermionProjection J N (hA X' hX'𝒮) (by positivity) hγ hgap b a
+        calc _ ≤ 64 * (C * Real.exp (-(κw + κ₀) * Polymer.size (J * M') X')) *
+              Real.exp (-γ * indexDist b a) := h
+          _ = _ := by ring
+    _ = 64 * C * Real.exp (-γ * indexDist b a) * ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X,
+          Real.exp (-(κw + κ₀) * Polymer.size (J * M') X') := by rw [mul_sum]
+    _ ≤ 64 * C * Real.exp (-γ * indexDist b a) *
+          (Polymer.count₀ * Real.exp (-κw * Polymer.size M' X)) :=
+        mul_le_mul_of_nonneg_left (OddCover.sum_exp_neg_size_image_siteProj_le J M' (q b) 𝒯
+          (fun X' hX' ↦ ⟨(mem_filter.1 hX').2, h𝒮 X' (mem_filter.1 hX').1⟩) X hκw hκ₀)
+          (by positivity)
+    _ = _ := by ring
+
+
+/-- **The projected unit-spinor polymer family** ([CV1, Proposition 4.2], the bound on
+`M_k(X, A)` on unit blocks): as `norm_sum_fermionProjection_le`, for a polymer family of
+unit-spinor kernels `A(X')` on the cover, primitive with constant `C e^{-(κ_w + κ₀) d_M(X')}`,
+whose row at the lift of `b` vanishes unless `X'` contains the cube `q b`:
+`|∑_{pX' = X} A(X')(b, a)| ≤ 64 K₀ C e^{-γ d(b, a)} e^{-κ_w d_M(X)}`. -/
+theorem norm_sum_spinorProjection_le {M' : ℕ} [NeZero M'] {s : Type*} [Fintype s]
+    [DecidableEq s]
+    (A : Finset (Fin 3 → ZMod (J * M')) →
+      Matrix ((Fin 3 → ZMod (J * N)) × s) ((Fin 3 → ZMod (J * N)) × s) ℂ)
+    (𝒮 : Finset (Finset (Fin 3 → ZMod (J * M'))))
+    (h𝒮 : ∀ X ∈ 𝒮, ((SimpleGraph.cubeWallGraph (Fin 3) (ZMod (J * M'))).induce
+      (X : Set (Fin 3 → ZMod (J * M')))).Connected)
+    {C γ κw κ₀ : ℝ} (hC : 0 ≤ C) (hγ : 0 ≤ γ) (hgap : 6 ≤ γ * N) (hκw : 0 ≤ κw)
+    (hκ₀ : Polymer.decay₀ ≤ κ₀)
+    (hA : ∀ X ∈ 𝒮,
+      IsPrimitiveKernel (A X) (C * Real.exp (-(κw + κ₀) * Polymer.size (J * M') X)) γ)
+    (q : (Fin 3 → ZMod N) × s → Fin 3 → ZMod (J * M'))
+    (hsupp : ∀ X ∈ 𝒮, ∀ b t, A X (spinorLift J N b) t ≠ 0 → q b ∈ X)
+    (X : Finset (Fin 3 → ZMod M')) (b a : (Fin 3 → ZMod N) × s) :
+    ‖∑ X' ∈ 𝒮 with X'.image (siteProj J M') = X, spinorProjection J N (A X') b a‖ ≤
+      64 * Polymer.count₀ * C * Real.exp (-γ * indexDist b a) *
+        Real.exp (-κw * Polymer.size M' X) := by
+  set 𝒯 := 𝒮.filter fun X' ↦ q b ∈ X'
+  have hzero : ∀ X' ∈ 𝒮, q b ∉ X' → spinorProjection J N (A X') b a = 0 := fun X' hX' hq ↦ by
+    rw [spinorProjection, Matrix.periodize_apply]
+    refine sum_eq_zero fun t _ ↦ ?_
+    by_contra h
+    exact hq (hsupp X' hX' b t (right_ne_zero_of_mul h))
+  have hsplit : ∑ X' ∈ 𝒮 with X'.image (siteProj J M') = X, spinorProjection J N (A X') b a =
+      ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X, spinorProjection J N (A X') b a := by
+    rw [filter_filter]
+    refine (sum_subset (fun X' hX' ↦ ?_) fun X' hX' hX'' ↦ ?_).symm
+    · rw [mem_filter] at hX' ⊢
+      exact ⟨hX'.1, hX'.2.2⟩
+    · rw [mem_filter] at hX' hX''
+      exact hzero X' hX'.1 fun hq ↦ hX'' ⟨hX'.1, hq, hX'.2⟩
+  rw [hsplit]
+  calc ‖∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X, spinorProjection J N (A X') b a‖
+      ≤ ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X, ‖spinorProjection J N (A X') b a‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ X' ∈ 𝒯 with X'.image (siteProj J M') = X,
+          64 * C * Real.exp (-γ * indexDist b a) *
+            Real.exp (-(κw + κ₀) * Polymer.size (J * M') X') := by
+        refine sum_le_sum fun X' hX' ↦ ?_
+        have hX'𝒮 : X' ∈ 𝒮 := (mem_filter.1 (mem_filter.1 hX').1).1
+        have h := IsPrimitiveKernel.spinorProjection J N (hA X' hX'𝒮) (by positivity) hγ hgap b a
         calc _ ≤ 64 * (C * Real.exp (-(κw + κ₀) * Polymer.size (J * M') X')) *
               Real.exp (-γ * indexDist b a) := h
           _ = _ := by ring

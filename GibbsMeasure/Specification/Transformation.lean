@@ -57,10 +57,11 @@ def map (τ : Transformation S E) (γ : Specification S E) : Specification S E w
         ((γ (Λ₁.map τ.sites.symm.toEmbedding)) (τ.inv.toFun c)).map τ.toFun :=
       (Measure.measurable_map _ τ.measurable_toFun).comp
         ((γ.measurable_kernel_toMeasure _).comp τ.inv.measurable_toFun)
-    rw [Measure.bind_map τ.measurable_toFun hf]
+    rw [Measure.bind_map τ.measurable_toFun.aemeasurable hf.aemeasurable]
     simp only [Function.comp_def, τ.inv_toFun_toFun]
-    rw [← Measure.map_bind (γ.measurable_kernel_toMeasure (Λ₁.map τ.sites.symm.toEmbedding))
-      τ.measurable_toFun, Specification.bind (γ := γ) (Finset.map_subset_map.2 h)]
+    rw [← Measure.map_bind
+      (γ.measurable_kernel_toMeasure (Λ₁.map τ.sites.symm.toEmbedding)).aemeasurable
+      τ.measurable_toFun.aemeasurable, Specification.bind (γ := γ) (Finset.map_subset_map.2 h)]
   isMarkovKernel' Λ := Kernel.IsMarkovKernel.map _ τ.measurable_toFun
   isProper' Λ := by
     rw [Kernel.isProper_iff_inter_eq_indicator_mul cylinderEvents_le_pi]
@@ -165,13 +166,16 @@ theorem map_mem_GP {γ : Specification S E} (τ : Transformation S E)
   have h := congrArg ProbabilityMeasure.toMeasure (hμ (Λ.map τ.sites.symm.toEmbedding))
   rw [Specification.coe_bindPM] at h
   rw [Specification.coe_bindPM, ProbabilityMeasure.toMeasure_map,
-    Measure.bind_map τ.measurable_toFun ((γ.map τ).measurable_kernel_toMeasure Λ)]
+    Measure.bind_map τ.measurable_toFun.aemeasurable
+      ((γ.map τ).measurable_kernel_toMeasure Λ).aemeasurable]
   have hfun : ⇑((γ.map τ) Λ) ∘ τ.toFun =
       fun ω ↦ ((γ (Λ.map τ.sites.symm.toEmbedding)) ω).map τ.toFun := by
     funext ω
     rw [Function.comp_apply, map_apply, τ.inv_toFun_toFun]
-  rw [hfun, ← Measure.map_bind (γ.measurable_kernel_toMeasure (Λ.map τ.sites.symm.toEmbedding))
-    τ.measurable_toFun, h]
+  simp only [Function.comp_def] at hfun
+  rw [hfun, ← Measure.map_bind
+    (γ.measurable_kernel_toMeasure (Λ.map τ.sites.symm.toEmbedding)).aemeasurable
+    τ.measurable_toFun.aemeasurable, h]
 
 /-- **Georgii (5.10).** `𝒢(γ)` is invariant under every symmetry of `γ`. -/
 theorem IsInvariant.map_mem_GP {τ : Transformation S E} {γ : Specification S E}
@@ -273,8 +277,10 @@ lemma bind_isssd_singleton_map_shift [AddCommGroup S] (ν : Measure E) [IsProbab
     {μ : Measure (S → E)} (j k : S) :
     (μ.bind (isssd ν {j})).map (shift E k).toFun
       = (μ.map (shift E k).toFun).bind (isssd ν {j + k}) := by
-  rw [Measure.map_bind (measurable_isssd_coe _) (shift E k).measurable_toFun,
-    Measure.bind_map (shift E k).measurable_toFun (measurable_isssd_coe _)]
+  rw [Measure.map_bind (measurable_isssd_coe _).aemeasurable
+    (shift E k).measurable_toFun.aemeasurable,
+    Measure.bind_map (shift E k).measurable_toFun.aemeasurable
+      (measurable_isssd_coe _).aemeasurable]
   congr 1
   funext ω
   have h := isssdFun_map_toFun ν (shift E k) (fun _ ↦ MeasurePreserving.id ν) {j + k}

@@ -167,7 +167,7 @@ theorem exists_mem_cons_apply_ne_zero_of_mul_prod_apply_ne_zero [Fintype X] [Sem
   | cons M l ih =>
     rw [List.prod_cons, ← Matrix.mul_assoc] at h
     rcases ih h with ⟨d, hd⟩ | ⟨M', hM', d, hd⟩
-    · rw [mul_apply] at hd
+    · rw [Matrix.mul_apply] at hd
       obtain ⟨e, -, he⟩ := exists_ne_zero_of_sum_ne_zero hd
       exact Or.inr ⟨M, List.mem_cons_self, e, right_ne_zero_of_mul he⟩
     · exact Or.inr ⟨M', List.mem_cons_of_mem _ hM', d, hd⟩
@@ -179,7 +179,7 @@ theorem weightedRowNorm_smul_le [Fintype m] [Fintype n] [NormedField 𝕜]
   weightedRowNorm_le_iff.2 fun i ↦ by
     calc ∑ j, w i j * ‖(c • A) i j‖₊ = ‖c‖₊ * ∑ j, w i j * ‖A i j‖₊ := by
           rw [mul_sum]
-          exact sum_congr rfl fun j _ ↦ by rw [smul_apply, nnnorm_smul]; ring
+          exact sum_congr rfl fun j _ ↦ by rw [Matrix.smul_apply, nnNorm_smul]; ring
       _ ≤ ‖c‖₊ * weightedRowNorm w A :=
           mul_le_mul_of_nonneg_left (sum_le_weightedRowNorm i) zero_le
 
@@ -243,7 +243,7 @@ theorem weightedRowNorm_polymerPart_le (hw0 : ∀ y x, w y x ≠ 0)
   have hσ : ∀ ω : (k : ℕ) × γ k, ‖(if supp ω = Z then (1 : ℝ) else 0)‖₊ ≤
       p ^ K / p ^ #Z * (p ^ K) ^ ω.1 := fun ω ↦ by
     split_ifs with h
-    · rw [nnnorm_one, div_mul_eq_mul_div, le_div_iff₀ (pow_pos hp0 _), one_mul, ← pow_mul,
+    · rw [nnNorm_one, div_mul_eq_mul_div, le_div_iff₀ (pow_pos hp0 _), one_mul, ← pow_mul,
         ← pow_add]
       exact pow_le_pow_right₀ hp (by rw [← h]; nlinarith [hsupp ω])
     · simp
@@ -269,7 +269,7 @@ theorem weightedRowNorm_weakenedSum_polymerPart_le [Fintype κ] {𝕜 : Type*} [
   have hq : q < 1 := (le_mul_of_one_le_left zero_le (one_le_pow₀ hr)).trans_lt hrq
   rw [weakenedSum_polymerPart (summable_polymerPart hw0 hG hq supp)]
   refine (summable_and_weightedRowNorm_tsum_smul_le_of_shell hw0 hG (fun ω ↦ ?_) hrq).2
-  rw [nnnorm_prod]
+  rw [nnNorm_prod]
   calc ∏ c ∈ supp ω, ‖s c‖₊ ≤ ∏ _c ∈ supp ω, r := prod_le_prod fun c _ ↦ hs c
     _ = r ^ #(supp ω) := prod_const r
     _ ≤ r ^ (K * (ω.1 + 1)) := pow_le_pow_right₀ hr (hsupp ω)

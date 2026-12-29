@@ -276,14 +276,15 @@ theorem isGibbsMeasure_map_symm_prod_comap_fst [Countable S] (ν₁ : Measure E�
     rw [← h, MeasurableEquiv.map_symm_map]
   calc ((μ₁.prod μ₂).map e.symm).bind (γ Λ)
       = (μ₁.prod μ₂).bind (⇑(γ Λ) ∘ ⇑e.symm) :=
-        Measure.bind_map (MeasurableEquiv.measurable _) hmeasγ
+        Measure.bind_map (MeasurableEquiv.measurable _).aemeasurable hmeasγ.aemeasurable
     _ = (μ₁.prod μ₂).bind (fun p ↦ ((κ₁ p.1).prod (κ₂ p.2)).map e.symm) := by
         refine Measure.bind_congr_right (.of_forall fun p ↦ ?_)
         change γ Λ (e.symm p) = ((κ₁ p.1).prod (κ₂ p.2)).map e.symm
         rw [hc₁, hc₂]
         exact hker p
     _ = ((μ₁.prod μ₂).bind (fun p ↦ (κ₁ p.1).prod (κ₂ p.2))).map e.symm := by
-        refine (Measure.map_bind ?_ (MeasurableEquiv.measurable _)).symm
+        refine (Measure.map_bind (Measurable.aemeasurable
+          ?_) (MeasurableEquiv.measurable _).aemeasurable).symm
         have hmp : (fun p : (S → E₁) × (S → E₂) ↦ (κ₁ p.1).prod (κ₂ p.2)) = ⇑(κ₁ ∥ₖ κ₂) :=
           funext fun p ↦ (Kernel.parallelComp_apply κ₁ κ₂ p).symm
         rw [hmp]
@@ -333,11 +334,13 @@ theorem isGibbsMeasure_map_fst_comap_fst [Countable S] (ν₁ : Measure E₁) (�
   have hmeasγ : Measurable ⇑(γ Λ) := (γ Λ).measurable.mono cylinderEvents_le_pi le_rfl
   have hmeasγ₁ : Measurable ⇑(γ₁ Λ) := (γ₁ Λ).measurable.mono cylinderEvents_le_pi le_rfl
   calc (μ.map fun ω i ↦ (ω i).1).bind (γ₁ Λ)
-      = μ.bind (⇑(γ₁ Λ) ∘ fun ω i ↦ (ω i).1) := Measure.bind_map hq hmeasγ₁
+      = μ.bind (⇑(γ₁ Λ) ∘ fun ω i ↦ (ω i).1) :=
+        Measure.bind_map hq.aemeasurable hmeasγ₁.aemeasurable
     _ = μ.bind (fun ω ↦ (γ Λ ω).map fun ω i ↦ (ω i).1) :=
         Measure.bind_congr_right (.of_forall fun ω ↦
           (map_fst_gibbsSpecificationOfAbsolutelySummable_comap_fst Φ ν₁ ν₂ β Λ ω).symm)
-    _ = (μ.bind (γ Λ)).map fun ω i ↦ (ω i).1 := (Measure.map_bind hmeasγ hq).symm
+    _ = (μ.bind (γ Λ)).map fun ω i ↦ (ω i).1 :=
+      (Measure.map_bind hmeasγ.aemeasurable hq.aemeasurable).symm
     _ = μ.map fun ω i ↦ (ω i).1 := by rw [hb Λ]
 
 end Specification

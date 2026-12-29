@@ -107,14 +107,14 @@ omit [DecidableEq ι] in
 theorem map_re_transpose_map_ofReal_mul_mul (A : Matrix ι ι ℂ) (P : Matrix ι ι ℝ) :
     ((P.map ofReal)ᵀ * A * P.map ofReal).map re = Pᵀ * A.map re * P := by
   ext i j
-  simp [mul_apply, Complex.re_sum, Finset.sum_mul]
+  simp [Matrix.mul_apply, Complex.re_sum, Finset.sum_mul]
 
 omit [DecidableEq ι] in
 /-- Congruence by a real matrix commutes with taking imaginary parts. -/
 theorem map_im_transpose_map_ofReal_mul_mul (A : Matrix ι ι ℂ) (P : Matrix ι ι ℝ) :
     ((P.map ofReal)ᵀ * A * P.map ofReal).map im = Pᵀ * A.map im * P := by
   ext i j
-  simp [mul_apply, Complex.im_sum, Finset.sum_mul]
+  simp [Matrix.mul_apply, Complex.im_sum, Finset.sum_mul]
 
 /-- If `P` diagonalizes the real and imaginary parts of `A` by congruence, `Pᵀ (re A) P = 1` and
 `Pᵀ (im A) P = diagonal d`, then `Pᵀ A P = diagonal (1 + d i)`. -/
@@ -126,7 +126,7 @@ theorem transpose_map_ofReal_mul_mul_eq_diagonal {A : Matrix ι ι ℂ} {P : Mat
   · have := congrFun (congrFun (map_re_transpose_map_ofReal_mul_mul A P) i) j
     simp only [map_apply] at this
     rw [this, h1]
-    by_cases hij : i = j <;> simp [hij, one_apply]
+    by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
   · have := congrFun (congrFun (map_im_transpose_map_ofReal_mul_mul A P) i) j
     simp only [map_apply] at this
     rw [this, h2]

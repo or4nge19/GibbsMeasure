@@ -14,9 +14,10 @@ Research note RS11 `solution.md` Lemma 3.3 (the relative tree gauge of the fixed
 the large-field operation). On an integer box of `ℤ^ι`, a **frame family** assigns to every site
 `x` a word `tw x` from a root `r` to `x` with its vertices in the box and length at most `R`
 (`IsBoxPathFamily`). The frame of a field `U` is the transport along these words
-(`pathFrame`), and the gauge transform of `U` by its frame carries, on a link `⟨x, μ⟩` of the box,
-the transport around the closed path `tw x`, `⟨x, μ⟩`, `(tw (x + e μ))⁻¹`
-(`gaugeTransform_pathFrame_apply`). By the cubical loop estimate
+(`pathFrame`, on any lattice and for any group), and the gauge transform of `U` by its
+frame carries, on a link `⟨x, μ⟩` whose ends the words reach, the transport around the
+closed path `tw x`, `⟨x, μ⟩`, `(tw (x + e μ))⁻¹` (`gaugeTransform_pathFrame_apply`). By the
+cubical loop estimate
 (`norm_pathHolonomy_sub_one_le_of_mem_integerBox`) it is within `(2 R + 1)² δ` of `1` if every
 plaquette of the box is within `δ` of `1` (`norm_gaugeTransform_pathFrame_sub_one_le`).
 
@@ -26,8 +27,11 @@ agree on the links with both ends in `F`. Then the frames of `V` and `V⁰` agre
 transformation `h = g_{V⁰}⁻¹ g_V` is `1` on `F`, and after the common frame `g_{V⁰}` the fields
 `h V` and `V⁰` satisfy `‖(h V)(e) V⁰(e)⁻¹ - 1‖ ≤ (2 R + 1)² (δ + δ₀)` on every link of the box.
 
-**Trees** (`IsBoxTree`: the family is closed under prefixes). The frame gauge is `1` on the steps
-of the words (`stepTransport_gaugeTransform_pathFrame_of_isBoxTree`), and a gauge transformation
+**Trees.** On any lattice and for any group, the frame of a family of words whose transports are
+consistent with prefixes (the transport along the word of the end of a prefix is the transport
+along the prefix) is `1` on every step of the words
+(`stepTransport_gaugeTransform_pathHolonomy_eq_one`). A family closed under prefixes (`IsBoxTree`)
+is consistent (`stepTransport_gaugeTransform_pathFrame_of_isBoxTree`), and a gauge transformation
 equal to `1` at the root between two fields that are `1` on these steps is `1` on the box
 (`eq_one_of_stepTransport_eq_one`): the representative is unique.
 
@@ -91,6 +95,73 @@ theorem pathEnd_take_loop_mem {X : Type*} [AddCommGroup X] (e : ι → X) {B : S
 
 end Words
 
+section Frame
+
+omit [LinearOrder ι] in
+/-- **A gauge equal to the transports along the prefixes of a word is `1` on its steps**: if at
+the end of every prefix of the word `w` from `r` the gauge transformation `u` is the transport of
+`U` along that prefix, then every step of `w` carries `1` after `u`. Any lattice, any group. -/
+theorem stepTransport_gaugeTransform_eq_one_of_pathHolonomy_take {X G : Type*} [AddGroup X]
+    [Group G] {e : ι → X} (U : LatticeLink X ι → G) {u : X → G} (r : X) (w : List (ι × Bool))
+    (hu : ∀ j ≤ w.length, u (pathEnd e r (w.take j)) = pathHolonomy e U r (w.take j)) {k : ℕ}
+    (hk : k < w.length) :
+    stepTransport e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U)
+      (pathEnd e r (w.take k)) w[k] = 1 := by
+  rw [stepTransport_gaugeTransform]
+  have htake : w.take (k + 1) = w.take k ++ [w[k]] := List.take_succ_eq_append_getElem hk
+  have hend : stepTarget e (pathEnd e r (w.take k)) w[k] = pathEnd e r (w.take (k + 1)) := by
+    rw [htake, pathEnd_append]
+    rfl
+  rw [hend, hu k hk.le, hu (k + 1) hk, htake, pathHolonomy_append, pathHolonomy_singleton,
+    mul_inv_cancel]
+
+omit [LinearOrder ι] in
+/-- **The frame of a field** along a family of words from the root `r`: at `x`, the transport of
+`U` along the word `tw x`. Any lattice, any group (rs44 §7, `v(x) = U(Γ_x)`). -/
+def pathFrame {X G : Type*} [AddGroup X] [Group G] (e : ι → X) (r : X)
+    (tw : X → List (ι × Bool)) (U : LatticeLink X ι → G) : X → G :=
+  fun x ↦ pathHolonomy e U r (tw x)
+
+omit [LinearOrder ι] in
+/-- **The frame of a family of paths is `1` on its steps** where the family is consistent with
+prefixes: if the transport along the path `Γ y` of the end `y` of every prefix of `Γ x` is the
+transport along that prefix, then in the frame `pathFrame e r Γ U` every step of `Γ x` carries
+`1`. Any lattice, any group. A prefix-closed family is consistent
+(`stepTransport_gaugeTransform_pathFrame_of_isBoxTree`), and so is the family of the island
+contours, whose backtracking cancels (`stepTransport_gaugeTransform_annulusFrame`). -/
+theorem stepTransport_gaugeTransform_pathHolonomy_eq_one {X G : Type*} [AddGroup X] [Group G]
+    {e : ι → X} (U : LatticeLink X ι → G) (r : X) (Γ : X → List (ι × Bool)) {x : X}
+    (hΓ : ∀ j ≤ (Γ x).length, pathHolonomy e U r (Γ (pathEnd e r ((Γ x).take j))) =
+      pathHolonomy e U r ((Γ x).take j)) {k : ℕ} (hk : k < (Γ x).length) :
+    stepTransport e
+        (gaugeTransform LatticeLink.site (LatticeLink.target e) (pathFrame e r Γ U) U)
+        (pathEnd e r ((Γ x).take k)) ((Γ x)[k]) = 1 :=
+  stepTransport_gaugeTransform_eq_one_of_pathHolonomy_take U r (Γ x) hΓ hk
+
+omit [LinearOrder ι] in
+/-- **The frame gauge on a link is the transport around its fundamental loop** (rs44 §7, before
+(7.2): `U^v(x, z) = U(Γ_x · (x, z) · Γ_z⁻¹)`): if the words of the two ends of the link `l` end
+there, the gauge transform of `U` by its frame carries, on `l`, the transport around the closed
+path made of the word to its source, the link and the reversed word to its target. Any lattice,
+any group. -/
+theorem gaugeTransform_pathFrame_apply {X G : Type*} [AddGroup X] [Group G] {e : ι → X} {r : X}
+    {tw : X → List (ι × Bool)} (U : LatticeLink X ι → G) {l : LatticeLink X ι}
+    (h1 : pathEnd e r (tw l.site) = l.site)
+    (h2 : pathEnd e r (tw (l.site + e l.dir)) = l.site + e l.dir) :
+    gaugeTransform LatticeLink.site (LatticeLink.target e) (pathFrame e r tw U) U l =
+      pathHolonomy e U r (tw l.site ++ [(l.dir, true)] ++ FreeGroup.invRev (tw (l.site + e l.dir)))
+    := by
+  have h4 : pathHolonomy e U (l.site + e l.dir) (FreeGroup.invRev (tw (l.site + e l.dir))) =
+      (pathHolonomy e U r (tw (l.site + e l.dir)))⁻¹ := by
+    have h := pathHolonomy_invRev (e := e) (U := U) r (tw (l.site + e l.dir))
+    rwa [h2] at h
+  have h3 : pathEnd e l.site [(l.dir, true)] = l.site + e l.dir := by
+    simp [pathEnd, stepTarget]
+  rw [pathHolonomy_append, pathHolonomy_append, pathEnd_append, h1, h3, h4]
+  simp [pathFrame, gaugeTransform_apply, LatticeLink.target, stepTransport]
+
+end Frame
+
 variable {a b : ι → ℤ}
 
 /-- **A frame family of a box**: from the root `r`, a word `tw x` to every site `x` of the box,
@@ -101,33 +172,7 @@ structure IsBoxPathFamily (a b r : ι → ℤ) (tw : (ι → ℤ) → List (ι �
     pathEnd (Pi.single · 1) r ((tw x).take k) ∈ integerBox a b
   length_le : ∀ x ∈ integerBox a b, (tw x).length ≤ R
 
-/-- **The frame of a field** along a family of words from the root. -/
-def pathFrame (r : ι → ℤ) (tw : (ι → ℤ) → List (ι × Bool))
-    (U : LatticeLink (ι → ℤ) ι → unitary A) : (ι → ℤ) → unitary A :=
-  fun x ↦ pathHolonomy (Pi.single · 1) U r (tw x)
-
 variable {r : ι → ℤ} {tw : (ι → ℤ) → List (ι × Bool)} {R : ℕ}
-
-/-- **The frame gauge on a link** of the box is the transport around the closed path made of the
-word to its source, the link and the reversed word to its target. -/
-theorem gaugeTransform_pathFrame_apply (hT : IsBoxPathFamily a b r tw R)
-    (U : LatticeLink (ι → ℤ) ι → unitary A) {l : LatticeLink (ι → ℤ) ι}
-    (hl : l.site ∈ integerBox a b) (hl' : l.site + Pi.single l.dir 1 ∈ integerBox a b) :
-    gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (pathFrame r tw U) U l =
-      pathHolonomy (Pi.single · 1) U r
-        (tw l.site ++ [(l.dir, true)] ++ FreeGroup.invRev (tw (l.site + Pi.single l.dir 1))) := by
-  have h1 := hT.end_eq _ hl
-  have h2 := hT.end_eq _ hl'
-  have h4 : pathHolonomy (Pi.single · 1) U (l.site + Pi.single l.dir 1)
-      (FreeGroup.invRev (tw (l.site + Pi.single l.dir 1))) =
-      (pathHolonomy (Pi.single · 1) U r (tw (l.site + Pi.single l.dir 1)))⁻¹ := by
-    have h := pathHolonomy_invRev (e := fun μ ↦ Pi.single μ (1 : ℤ)) (U := U) r
-      (tw (l.site + Pi.single l.dir 1))
-    rwa [h2] at h
-  have h3 : pathEnd (Pi.single · 1) l.site [(l.dir, true)] = l.site + Pi.single l.dir 1 := by
-    simp [pathEnd, stepTarget]
-  rw [pathHolonomy_append, pathHolonomy_append, pathEnd_append, h1, h3, h4]
-  simp [pathFrame, gaugeTransform_apply, LatticeLink.target, stepTransport]
 
 /-- **The frame gauge is small on the links of the box** (the loop half of RS11 Lemma 3.3): if
 every plaquette with its corners in the box is within `δ` of `1`, every link of the box is within
@@ -139,8 +184,9 @@ theorem norm_gaugeTransform_pathFrame_sub_one_le (hab : a ≤ b) (hT : IsBoxPath
         ‖((plaquetteHolonomy (Pi.single · 1) U p : unitary A) : A) - 1‖ ≤ δ)
     {l : LatticeLink (ι → ℤ) ι} (hl : l.site ∈ integerBox a b)
     (hl' : l.site + Pi.single l.dir 1 ∈ integerBox a b) :
-    ‖((gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (pathFrame r tw U) U
-        l : unitary A) : A) - 1‖ ≤ ((2 * R + 1 : ℕ) : ℝ) ^ 2 * δ := by
+    ‖((gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (pathFrame (Pi.single · 1) r tw U) U l : unitary A) : A) - 1‖ ≤
+      ((2 * R + 1 : ℕ) : ℝ) ^ 2 * δ := by
   have h1 := hT.end_eq _ hl
   have h2 := hT.end_eq _ hl'
   have h3 : stepTarget (Pi.single · 1) l.site (l.dir, true) = l.site + Pi.single l.dir 1 := by
@@ -161,7 +207,7 @@ theorem norm_gaugeTransform_pathFrame_sub_one_le (hab : a ≤ b) (hT : IsBoxPath
     omega
   have hw := pathEnd_take_loop_mem (fun μ ↦ Pi.single μ (1 : ℤ)) h1 h2 h3 (hT.mem _ hl)
     (hT.mem _ hl')
-  rw [gaugeTransform_pathFrame_apply hT U hl hl']
+  rw [gaugeTransform_pathFrame_apply U h1 h2]
   refine (norm_pathHolonomy_sub_one_le_of_mem_integerBox hab hδ hU hw hclosed).trans ?_
   gcongr
 
@@ -174,7 +220,8 @@ def IsFixedCompatible (F : Set (ι → ℤ)) (r : ι → ℤ) (tw : (ι → ℤ)
 
 /-- Two fields equal on the links with both ends in `F` have the same transport along a path whose
 vertices lie in `F`. -/
-theorem pathHolonomy_congr_of_mem {F : Set (ι → ℤ)} {V V' : LatticeLink (ι → ℤ) ι → unitary A}
+theorem pathHolonomy_congr_of_mem {G : Type*} [Group G] {F : Set (ι → ℤ)}
+    {V V' : LatticeLink (ι → ℤ) ι → G}
     (hVV : ∀ l : LatticeLink (ι → ℤ) ι, l.site ∈ F → l.site + Pi.single l.dir 1 ∈ F → V l = V' l)
     {x : ι → ℤ} {w : List (ι × Bool)}
     (hw : ∀ k ≤ w.length, pathEnd (Pi.single · 1) x (w.take k) ∈ F) :
@@ -196,6 +243,21 @@ theorem pathHolonomy_congr_of_mem {F : Set (ι → ℤ)} {V V' : LatticeLink (ι
       simp only [stepTransport, ↓reduceIte]
       rw [hVV _ h0 h1]
 
+/-- **Locality of the frame gauge**: for a family of words whose vertices from the sites of `F`
+stay in `F`, two fields equal on the links with both ends in `F` have the same frame-gauged field
+on these links. The frame gauge of a component reads only the field inside it. -/
+theorem gaugeTransform_pathFrame_congr_of_mem {G : Type*} [Group G] {F : Set (ι → ℤ)}
+    (hF : IsFixedCompatible F r tw) {V V' : LatticeLink (ι → ℤ) ι → G}
+    (hVV : ∀ l : LatticeLink (ι → ℤ) ι, l.site ∈ F → l.site + Pi.single l.dir 1 ∈ F → V l = V' l)
+    {l : LatticeLink (ι → ℤ) ι} (hl : l.site ∈ F) (hl' : l.site + Pi.single l.dir 1 ∈ F) :
+    gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (pathFrame (Pi.single · 1) r tw V) V l =
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+        (pathFrame (Pi.single · 1) r tw V') V' l := by
+  simp only [gaugeTransform_apply, LatticeLink.target, pathFrame]
+  rw [pathHolonomy_congr_of_mem hVV (hF _ hl), pathHolonomy_congr_of_mem hVV (hF _ hl'),
+    hVV l hl hl']
+
 /-- **The relative gauge** (RS11 Lemma 3.3): for a frame family compatible with the fixed sites
 `F`, and fields `V`, `V⁰` equal on the links with both ends in `F` with plaquettes in the box
 within `δ`, `δ₀` of `1`, the transformation `h = g_{V⁰}⁻¹ g_V` is `1` on `F`, the frame gauge
@@ -212,18 +274,20 @@ theorem exists_fixedExterior_frame (hab : a ≤ b) (hT : IsBoxPathFamily a b r t
       p.site + Pi.single p.dir1 1 + Pi.single p.dir2 1 ∈ integerBox a b →
         ‖((plaquetteHolonomy (Pi.single · 1) V₀ p : unitary A) : A) - 1‖ ≤ δ₀) :
     ∃ h : (ι → ℤ) → unitary A, (∀ x ∈ F, h x = 1) ∧
-      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (pathFrame r tw V₀)
+      gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+          (pathFrame (Pi.single · 1) r tw V₀)
           (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) h V) =
-        gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (pathFrame r tw V)
-          V ∧
+        gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+          (pathFrame (Pi.single · 1) r tw V) V ∧
       ∀ l : LatticeLink (ι → ℤ) ι, l.site ∈ integerBox a b →
         l.site + Pi.single l.dir 1 ∈ integerBox a b →
         ‖((gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-            (pathFrame r tw V) V l *
+            (pathFrame (Pi.single · 1) r tw V) V l *
           (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-            (pathFrame r tw V₀) V₀ l)⁻¹ : unitary A) : A) - 1‖ ≤
+            (pathFrame (Pi.single · 1) r tw V₀) V₀ l)⁻¹ : unitary A) : A) - 1‖ ≤
           ((2 * R + 1 : ℕ) : ℝ) ^ 2 * (δ + δ₀) := by
-  refine ⟨(pathFrame r tw V₀)⁻¹ * pathFrame r tw V, fun x hx ↦ ?_, ?_, fun l hl hl' ↦ ?_⟩
+  refine ⟨(pathFrame (Pi.single · 1) r tw V₀)⁻¹ * pathFrame (Pi.single · 1) r tw V, fun x hx ↦ ?_,
+    ?_, fun l hl hl' ↦ ?_⟩
   · simp only [Pi.mul_apply, Pi.inv_apply, pathFrame]
     rw [pathHolonomy_congr_of_mem hVV (hF x hx), inv_mul_cancel]
   · rw [← gaugeTransform_mul, mul_inv_cancel_left]
@@ -231,9 +295,9 @@ theorem exists_fixedExterior_frame (hab : a ≤ b) (hT : IsBoxPathFamily a b r t
     have h2 := norm_gaugeTransform_pathFrame_sub_one_le hab hT hδ₀ hV₀ hl hl'
     have h := CStarRing.norm_coe_unitary_mul_mul_sub_one_le
       (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-        (pathFrame r tw V) V l)
+        (pathFrame (Pi.single · 1) r tw V) V l)
       (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-        (pathFrame r tw V₀) V₀ l)⁻¹ 1
+        (pathFrame (Pi.single · 1) r tw V₀) V₀ l)⁻¹ 1
     rw [mul_one, OneMemClass.coe_one, sub_self, norm_zero, add_zero,
       CStarRing.norm_coe_unitary_inv_sub_one] at h
     refine h.trans ?_
@@ -250,24 +314,15 @@ structure IsBoxTree (a b r : ι → ℤ) (tw : (ι → ℤ) → List (ι × Bool
     tw (pathEnd (Pi.single · 1) r ((tw x).take k)) = (tw x).take k
 
 /-- **The frame gauge is `1` on the steps of the tree** (`U^{g_U} = 1` on `T₀`). -/
-theorem stepTransport_gaugeTransform_pathFrame_of_isBoxTree (hT : IsBoxTree a b r tw R)
-    (U : LatticeLink (ι → ℤ) ι → unitary A) {x : ι → ℤ} (hx : x ∈ integerBox a b) {k : ℕ}
-    (hk : k < (tw x).length) :
+theorem stepTransport_gaugeTransform_pathFrame_of_isBoxTree {G : Type*} [Group G]
+    (hT : IsBoxTree a b r tw R) (U : LatticeLink (ι → ℤ) ι → G) {x : ι → ℤ}
+    (hx : x ∈ integerBox a b) {k : ℕ} (hk : k < (tw x).length) :
     stepTransport (Pi.single · 1)
-        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) (pathFrame r tw U) U)
-        (pathEnd (Pi.single · 1) r ((tw x).take k)) ((tw x)[k]) = 1 := by
-  rw [stepTransport_gaugeTransform]
-  have hk1 : k + 1 ≤ (tw x).length := hk
-  have htake : (tw x).take (k + 1) = (tw x).take k ++ [(tw x)[k]] :=
-    List.take_succ_eq_append_getElem hk
-  have hend : stepTarget (Pi.single · 1) (pathEnd (Pi.single · 1) r ((tw x).take k)) ((tw x)[k]) =
-      pathEnd (Pi.single · 1) r ((tw x).take (k + 1)) := by
-    rw [htake, pathEnd_append]
-    rfl
-  rw [hend]
-  simp only [pathFrame]
-  rw [hT.prefix_closed x hx k hk.le, hT.prefix_closed x hx (k + 1) hk1, htake,
-    pathHolonomy_append, pathHolonomy_singleton, mul_inv_cancel]
+        (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
+          (pathFrame (Pi.single · 1) r tw U) U)
+        (pathEnd (Pi.single · 1) r ((tw x).take k)) ((tw x)[k]) = 1 :=
+  stepTransport_gaugeTransform_pathHolonomy_eq_one U r tw
+    (fun j hj ↦ by rw [hT.prefix_closed x hx j hj]) hk
 
 /-- **Uniqueness of the tree representative**: a gauge transformation equal to `1` at the root
 between two fields that are `1` on the steps of the words is `1` on the box. -/

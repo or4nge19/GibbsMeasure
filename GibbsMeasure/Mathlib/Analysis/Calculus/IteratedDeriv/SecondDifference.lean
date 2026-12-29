@@ -11,9 +11,12 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
-# The second symmetric difference of a `C²` function
+# Second differences of a `C²` function
 
-`f (x + s) + f (x - s) - 2 f x ≤ M s²` when `f'' ≤ M`.
+`f (x + s) + f (x - s) - 2 f x ≤ M s²` when `f'' ≤ M`
+(`apply_add_apply_sub_le_of_iteratedDeriv_two_le`), and the mixed second difference
+`|f (t + h + h') - f (t + h) - f (t + h') + f t| ≤ C |h| |h'|` when `|f''| ≤ C`
+(`abs_apply_add_add_sub_le_of_abs_iteratedDeriv_two_le`).
 -/
 
 @[expose] public section
@@ -56,3 +59,34 @@ theorem apply_add_apply_sub_le_of_iteratedDeriv_two_le {f : ℝ → ℝ} (hf : C
   have hx : 1 / 2 * (x + h) + 1 / 2 * (x - h) = x := by ring
   rw [hx] at this
   nlinarith [this]
+
+/-- **Mixed second difference of a `C²` function.** If `|f''| ≤ C` everywhere then
+`|f (t + h + h') - f (t + h) - f (t + h') + f t| ≤ C |h| |h'|`: the derivative is `C`-Lipschitz,
+and `u ↦ f (u + h') - f u` has derivative at most `C |h'|`. Intended home:
+`Mathlib/Analysis/Calculus/MeanValue.lean`. -/
+theorem abs_apply_add_add_sub_le_of_abs_iteratedDeriv_two_le {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
+    {C : ℝ} (hC : ∀ u, |iteratedDeriv 2 f u| ≤ C) (t h h' : ℝ) :
+    |f (t + h + h') - f (t + h) - f (t + h') + f t| ≤ C * |h| * |h'| := by
+  have h2 : iteratedDeriv 2 f = deriv (deriv f) := by rw [iteratedDeriv_eq_iterate]; rfl
+  have hf2 : Differentiable ℝ (deriv f) := hf.differentiable_deriv_two
+  have hlip : ∀ u v : ℝ, |deriv f u - deriv f v| ≤ C * |u - v| := fun u v ↦ by
+    have h := Convex.norm_image_sub_le_of_norm_deriv_le (s := Set.univ) (f := deriv f)
+      (fun x _ ↦ hf2 x) (fun x _ ↦ by rw [Real.norm_eq_abs, ← h2]; exact hC x) convex_univ
+      (Set.mem_univ v) (Set.mem_univ u)
+    simpa [Real.norm_eq_abs] using h
+  set g : ℝ → ℝ := fun u ↦ f (u + h') - f u
+  have hd : ∀ v, HasDerivAt f (deriv f v) v := fun v ↦
+    ((hf.differentiable (by norm_num)) v).hasDerivAt
+  have hg : ∀ u, HasDerivAt g (deriv f (u + h') - deriv f u) u := fun u ↦
+    ((hd (u + h')).comp_add_const u h').sub (hd u)
+  have hmv := Convex.norm_image_sub_le_of_norm_deriv_le (s := Set.univ) (f := g)
+    (C := C * |h'|) (fun u _ ↦ (hg u).differentiableAt)
+    (fun u _ ↦ by
+      rw [(hg u).deriv, Real.norm_eq_abs]
+      simpa using hlip (u + h') u)
+    convex_univ (Set.mem_univ t) (Set.mem_univ (t + h))
+  simp only [g, Real.norm_eq_abs, add_sub_cancel_left] at hmv
+  calc |f (t + h + h') - f (t + h) - f (t + h') + f t|
+      = |f (t + h + h') - f (t + h) - (f (t + h') - f t)| := by ring_nf
+    _ ≤ C * |h'| * |h| := hmv
+    _ = C * |h| * |h'| := by ring

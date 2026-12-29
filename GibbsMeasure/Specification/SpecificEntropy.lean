@@ -19,6 +19,7 @@ public import GibbsMeasure.Specification.InvariantDecomposition
 public import GibbsMeasure.Topology.ClusterPoints
 public import GibbsMeasure.Topology.LocalConvergence
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Algebra.Order.Group.PiLex
 
 /-!
 # Specific entropy (Georgii §15.2)
@@ -1470,7 +1471,7 @@ theorem IsPAKernel.relativeEntropyIn_lexPast_eq_lintegral
     have hAA'ae : A =ᵐ[μ] A' := measure_symmDiff_eq_zero_iff.1 hAA'
     have hind : Measurable fun ω' ↦ A'.indicator 1 ω' * B.indicator g ω' :=
       (measurable_one.indicator hA'm).mul (hg'.indicator hB')
-    calc μ (A ∩ B) = μ (A' ∩ B) := measure_congr (hAA'ae.inter (ae_eq_refl B))
+    calc μ (A ∩ B) = μ (A' ∩ B) := measure_congr (hAA'ae.inter (Filter.Eventually.of_forall fun _ ↦ Iff.rfl))
       _ = μ.trim hV (A' ∩ B) := (trim_measurableSet_eq hV (hA'V.inter hB)).symm
       _ = ∫⁻ ω' in A' ∩ B, g ω' ∂ν := by
           rw [hμg, withDensity_apply _ (hA'V.inter hB), restrict_trim hV ν (hA'V.inter hB),

@@ -70,18 +70,17 @@ section Defs
 
 variable {N K : ℕ} [NeZero N] (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)) {B B₁ : Type*}
   [DecidableEq B] [DecidableEq B₁] (β : (Fin (n + 1) → ZMod N) → B)
-  (β₁ : (Fin (n + 1) → ZMod N) → B₁) (M : ℝ) (sc : ℕ)
+  (β₁ : (Fin (n + 1) → ZMod N) → B₁) (L ℓ₁ : ℕ) [NeZero L] [NeZero ℓ₁] (M : ℝ) (sc : ℕ)
   (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
   (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (Γ : Matrix s s ℂ)
-  (φ₁' φ₁ φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle) (c : Bool × Bool → ℂ)
+  (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle) (c : Bool × Bool → ℂ)
 
 /-- **The local piece** `h_k F_k⁻¹ h_k` of the parametrix of the blocked chamber operator at the
 corner `k` (FBM1 §4.1): the cutoff, the inverse of the localized operator, the cutoff. -/
 def blockedParametrixPiece (k : Fin (n + 1) → ZMod K) :
     Matrix (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s)
       (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ :=
-  cutoffMatrix sc k * Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-    (fun v ↦ β₁ v.1) M (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c) * cutoffMatrix sc k
+  cutoffMatrix sc k * blockedLocalInverse γ w ρ L ℓ₁ M sc k u Γ φ₁' φL c * cutoffMatrix sc k
 
 /-- **The defect** `⁅h_k, F⁆ F_k⁻¹ h_k` of the parametrix at the corner `k` (FBM1 §4.1). -/
 def blockedParametrixDefect (k : Fin (n + 1) → ZMod K) :
@@ -89,8 +88,8 @@ def blockedParametrixDefect (k : Fin (n + 1) → ZMod K) :
       (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ :=
   ⁅cutoffMatrix (s := s) (N := N) sc k, blockedChamberDirac γ w ρ p M u (1 ⊗ₖ Γ)
       (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c⁆ *
-    Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1) M
-      (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c) * cutoffMatrix sc k
+    blockedLocalInverse γ w ρ L ℓ₁ M
+      sc k u Γ φ₁' φL c * cutoffMatrix sc k
 
 /-- **FBM1's polymer propagator** `S(Z)` (polymer-propagator) of the blocked chamber operator:
 the walks of the parametrix whose support `X'_{ω₀} ∪ walkSupport X' ω` is `Z`
@@ -102,8 +101,8 @@ def blockedPolymerKernel [NeZero K] {κ' : Type*} [DecidableEq κ']
       (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ :=
   polymerKernel (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
       X' (ω.2 0) ∪ walkSupport X' ω.2) 1
-    (blockedParametrixPiece γ w ρ p β β₁ M sc u g Γ φ₁' φ₁ φL c)
-    (blockedParametrixDefect γ w ρ p β β₁ M sc u g Γ φ₁' φ₁ φL c) Z
+    (blockedParametrixPiece γ w ρ L ℓ₁ M sc u Γ φ₁' φL c)
+    (blockedParametrixDefect γ w ρ p β β₁ L ℓ₁ M sc u Γ φ₁' φL c) Z
 
 end Defs
 
@@ -117,18 +116,13 @@ theorem exists_blockedPolymerKernel_spec (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -137,21 +131,22 @@ theorem exists_blockedPolymerKernel_spec (hn : 1 ≤ n)
       ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       IsUnit (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
           (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) ∧
@@ -160,30 +155,28 @@ theorem exists_blockedPolymerKernel_spec (hn : 1 ≤ n)
           (1 : Matrix (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s)
             (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ) *
             walkProd
-              (blockedParametrixPiece γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL c)
-              (blockedParametrixDefect γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL c)
+              (blockedParametrixPiece γ w ρ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL c)
+              (blockedParametrixDefect γ w ρ p β β₁ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL c)
               ω.2 else 0) ∧
       (∀ Z : Finset κ', (weightedRowNorm (expWeight (ϑ / ℓ₁)
           (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
             torusDist x.1.1 x'.1.1))
-          (blockedPolymerKernel γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL c X'
+          (blockedPolymerKernel γ w ρ p β β₁ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL c X'
             Z) : ℝ) ≤
           2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) / r ^ #Z) ∧
       ∑ Z : Finset κ',
-          blockedPolymerKernel γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL c X' Z =
+          blockedPolymerKernel γ w ρ p β β₁ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL c X' Z =
         Ring.inverse (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
             (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hcore⟩ := exists_parametrix_blockedChamberDirac γ w ρ hn
     hγ hγγ hw hρ hw0 L hb hκ (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu
-    hφ₁ hφL hsmall ↦ ?_⟩
-  obtain ⟨-, -, hAS, hP, hT⟩ := hcore N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine
-    hcoarse m hm0 hm1 sc K hNK hK hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
-  have hsc0 : (0 : ℝ) < sc := by
-    have : 1 ≤ (n + 1) * (L * ℓ₁) := Nat.one_le_iff_ne_zero.2
-      (mul_ne_zero (by omega) (mul_ne_zero (NeZero.ne L) (NeZero.ne ℓ₁)))
-    exact_mod_cast (by omega : 0 < sc)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ
+    hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX' r hr hM' u
+      φ₁' φL g δ hδ
+    hu hφ₁ hφL hsmall ↦ ?_⟩
+  obtain ⟨-, -, hAS, hP, hT⟩ := hcore N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine
+    hcoarse m hm0 hm1 sc K hNK hdvd hodd hN3 hsc u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+  have hsc0 : (0 : ℝ) < sc := by exact_mod_cast (by omega : 0 < sc)
   have hℓ₁0 : (0 : ℝ) ≤ ℓ₁ := Nat.cast_nonneg _
   have hrK : 1 ≤ r ^ Kc := one_le_pow₀ hr
   set q : ℝ := 2 ^ (n + 1) * (CC / sc * (2 * (C * ℓ₁))) with hqdef
@@ -206,9 +199,10 @@ theorem exists_blockedPolymerKernel_spec (hn : 1 ≤ n)
     rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ hq0, NNReal.coe_one]
     linarith
   obtain ⟨hU, hsum, -⟩ := isUnit_and_hasSum_walkProd_of_weightedRowNorm hω0 hωm hAS hP' hT' hq1
-  have hP1 := (show weightedRowNorm ω (∑ i, ((1 : Matrix _ _ ℂ) * (cutoffMatrix sc i *
-      Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1) (fun v ↦ β₁ v.1)
-        (m + ρ / 2 * ∑ i, w i) (nbhdCube sc i) u (g i) Γ φ₁' φ₁ φL c) *
+  have hP1 := (show weightedRowNorm ω (∑ i : Fin (n + 1) → ZMod K, ((1 : Matrix _ _ ℂ) *
+      (cutoffMatrix sc i *
+      blockedLocalInverse γ w ρ L ℓ₁
+        (m + ρ / 2 * ∑ i, w i) sc i u Γ φ₁' φL c *
           cutoffMatrix sc i)).map (‖·‖)) ≤ _ by simpa only [Matrix.one_mul] using hP')
   have hsupp : ∀ ω' : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)),
       #(X' (ω'.2 0) ∪ walkSupport X' ω'.2) ≤ Kc * (ω'.1 + 1) := fun ω' ↦ by
@@ -279,24 +273,24 @@ section Measurable
 
 variable {N K : ℕ} [NeZero N] (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)) {B B₁ : Type*}
   [DecidableEq B] [DecidableEq B₁] (β : (Fin (n + 1) → ZMod N) → B)
-  (β₁ : (Fin (n + 1) → ZMod N) → B₁) (M : ℝ) (sc : ℕ)
+  (β₁ : (Fin (n + 1) → ZMod N) → B₁) (L ℓ₁ : ℕ) [NeZero L] [NeZero ℓ₁] (M : ℝ) (sc : ℕ)
   (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
   (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (Γ : Matrix s s ℂ)
-  (φ₁' φ₁ φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
+  (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
   {c : ℝ → Bool × Bool → ℂ}
 
 theorem measurable_blockedParametrixPiece (hc : ∀ a, Continuous fun y ↦ c y a)
     (k : Fin (n + 1) → ZMod K) :
-    Measurable fun y ↦ blockedParametrixPiece γ w ρ p β β₁ M sc u g Γ φ₁' φ₁ φL (c y) k := by
-  unfold blockedParametrixPiece localBlockedChamberDirac
-  exact (measurable_const.matrix_mul
-    (continuous_blockedChamberDirac_comp γ w ρ p M _ _ _ _ hc).measurable.matrix_ringInverse
-    ).matrix_mul measurable_const
+    Measurable fun y ↦ blockedParametrixPiece γ w ρ L ℓ₁ M sc u Γ φ₁' φL (c y) k := by
+  unfold blockedParametrixPiece blockedLocalInverse chartInverse chartBlockedChamberDirac
+  exact (measurable_const.matrix_mul ((measurable_const.matrix_mul
+    (continuous_blockedChamberDirac_comp γ w ρ _ M _ _ _ _ hc).measurable.matrix_ringInverse
+    ).matrix_mul measurable_const)).matrix_mul measurable_const
 
 theorem measurable_blockedParametrixDefect (hc : ∀ a, Continuous fun y ↦ c y a)
     (k : Fin (n + 1) → ZMod K) :
-    Measurable fun y ↦ blockedParametrixDefect γ w ρ p β β₁ M sc u g Γ φ₁' φ₁ φL (c y) k := by
-  unfold blockedParametrixDefect localBlockedChamberDirac
+    Measurable fun y ↦ blockedParametrixDefect γ w ρ p β β₁ L ℓ₁ M sc u Γ φ₁' φL (c y) k := by
+  unfold blockedParametrixDefect blockedLocalInverse chartInverse chartBlockedChamberDirac
   have hF := continuous_blockedChamberDirac_comp γ w ρ p M u ((1 : Matrix _ _ ℂ) ⊗ₖ Γ)
     (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) hc
   have hlie : Continuous fun y ↦ ⁅cutoffMatrix (s := s) (N := N) sc k,
@@ -304,9 +298,9 @@ theorem measurable_blockedParametrixDefect (hc : ∀ a, Continuous fun y ↦ c y
         (blockMean (fun v ↦ β v.1) φL) (c y)⁆ := by
     simp only [Ring.lie_def]
     exact (continuous_const.mul hF).sub (hF.mul continuous_const)
-  exact (hlie.measurable.matrix_mul
-    (continuous_blockedChamberDirac_comp γ w ρ p M _ _ _ _ hc).measurable.matrix_ringInverse
-    ).matrix_mul measurable_const
+  exact (hlie.measurable.matrix_mul ((measurable_const.matrix_mul
+    (continuous_blockedChamberDirac_comp γ w ρ _ M _ _ _ _ hc).measurable.matrix_ringInverse
+    ).matrix_mul measurable_const)).matrix_mul measurable_const
 
 open scoped Classical in
 /-- **The rows of a polymer propagator** (FBM1 Proposition 4.1, locality): the chamber indices
@@ -320,11 +314,11 @@ entry of `S(Z)` lies in a row of `blockedRowSupport sc X' Z`. -/
 theorem mem_blockedRowSupport [NeZero K] {κ' : Type*} [DecidableEq κ']
     (c' : Bool × Bool → ℂ) (X' : (Fin (n + 1) → ZMod K) → Finset κ') (Z : Finset κ')
     {i j : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s}
-    (h : blockedPolymerKernel γ w ρ p β β₁ M sc u g Γ φ₁' φ₁ φL c' X' Z i j ≠ 0) :
+    (h : blockedPolymerKernel γ w ρ p β β₁ L ℓ₁ M sc u Γ φ₁' φL c' X' Z i j ≠ 0) :
     i ∈ blockedRowSupport (s := s) sc X' Z := by
   obtain ⟨k, hk, hc⟩ := (exists_cosCubePartition_ne_zero_of_polymerKernel_apply_ne_zero
-    (sc := sc) (G := fun k ↦ Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-      (fun v ↦ β₁ v.1) M (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c'))
+    (sc := sc) (G := fun k : Fin (n + 1) → ZMod K ↦
+      blockedLocalInverse γ w ρ L ℓ₁ M sc k u Γ φ₁' φL c')
     (A := blockedChamberDirac γ w ρ p M u (1 ⊗ₖ Γ) (blockMean (fun v ↦ β₁ v.1) φ₁')
       (blockMean (fun v ↦ β v.1) φL) c') X' Z h).1
   classical
@@ -351,46 +345,42 @@ theorem exists_det_coarse_eq_mul_exp_sum_localDeterminant_blockedPolymerKernel (
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b bL : ℝ} (hb : 0 < b) (hbL : 0 < bL) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] [Fintype B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b bL : ℝ} (hb : 0 < b) (hbL : 0 < bL) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
           blockMean (fun v ↦ β₁ v.1) φ₁ = blockMean (fun v ↦ β v.1) 1 →
       ∀ (Γ : Matrix s s ℂ), Γ.IsHermitian → Γ * Γ = 1 →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       ∀ (Q : Matrix (B₁ × s) (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ)
         (Q' : Matrix (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) (B₁ × s) ℂ)
         (Su P : Matrix (B₁ × s) (B₁ × s) ℂ),
       ((1 : Matrix ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)))
           ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ Γ) * Q' = Q' * Su →
-      Su.IsHermitian → Su * Su = 1 → P.IsHermitian → P * P = P → Su * P = P * Su →
+      Su * Su = 1 → P * P = P → Su * P = P * Su →
       Q' * Q = blockMean (fun v ↦ β₁ v.1) φ₁' → Q' * P * Q = blockMean (fun v ↦ β v.1) φL →
       ∀ q : ℝ, 0 ≤ q → (∀ x i j, ‖(Q' * penaltyPiece Su 1 P x * Q) i j‖ ≤ q) →
       ((b : ℂ) • 1 + (bL : ℂ) • P - Q * (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u
@@ -398,21 +388,23 @@ theorem exists_det_coarse_eq_mul_exp_sum_localDeterminant_blockedPolymerKernel (
             ((((ℓ₁ : ℝ)⁻¹ * b ^ 2 : ℝ) : ℂ) • Q')).det =
           ((b : ℂ) • 1 + (bL : ℂ) • P).det * exp (∑ Z : Finset κ',
             localDeterminant Su P b bL ((ℓ₁ : ℝ)⁻¹ * b ^ 2) Q Q'
-              (fun y ↦ blockedPolymerKernel γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL
+              (fun y ↦ blockedPolymerKernel γ w ρ p β β₁ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL
             (blockPenaltyCoeffs (ℓ₁ : ℝ)⁻¹ b bL y) X' Z)) ∧
         ∀ Z : Finset κ', ‖localDeterminant Su P b bL ((ℓ₁ : ℝ)⁻¹ * b ^ 2) Q Q'
-              (fun y ↦ blockedPolymerKernel γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL
+              (fun y ↦ blockedPolymerKernel γ w ρ p β β₁ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL
             (blockPenaltyCoeffs (ℓ₁ : ℝ)⁻¹ b bL y) X' Z)‖ ≤
           2 * Real.pi * ((ℓ₁ : ℝ)⁻¹ * b ^ 2) * q * (#(blockedRowSupport (s := s) (N := N) sc X' Z) *
             (2 ^ (n + 3) * r ^ Kc * (C * ℓ₁) / r ^ #Z)) / b := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hspec⟩ := exists_blockedPolymerKernel_spec γ w ρ hn hγ
-    hγγ hw hρ hw0 L hb.le (κ := b * bL / (b + bL)) (by positivity) (s := s) (B := B) (B₁ := B₁)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ
-    m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
-    Q Q' Su P hS hSu hSuSu hP hPP hSP hQQ hQPQ q hq0 hq ↦ ?_⟩
+    hγγ hw hρ hw0 L hb.le (κ := b * bL / (b + bL)) (by positivity) (s := s)
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ
+    hΓ hΓΓ m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu hφ₁
+      hφL hsmall
+    Q Q' Su P hS hSuSu hPP hSP hQQ hQPQ q hq0 hq ↦ ?_⟩
   have hℓ : (0 : ℝ) ≤ (ℓ₁ : ℝ)⁻¹ := inv_nonneg.2 (Nat.cast_nonneg _)
-  have hspec' := fun (c' : Bool × Bool → ℂ) h1 h2 h3 ↦ hspec N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ
-    hΓ hΓΓ c' h1 h2 h3 m hm0 hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM' u φ₁' φL g δ hδ hu hφ₁
+  have hspec' := fun (c' : Bool × Bool → ℂ) h1 h2 h3 ↦ hspec N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ
+    hΓ hΓΓ c' h1 h2 h3 m hm0 hm1 sc K hNK hdvd hodd hN3 hsc κ' X' Kc hX' r hr hM' u φ₁' φL g δ hδ
+      hu hφ₁
     hφL hsmall
   have hbounds := blockPenaltyCoeffs_bounds hℓ hb hbL
   have hy := fun y : ℝ ↦ hspec' (blockPenaltyCoeffs (ℓ₁ : ℝ)⁻¹ b bL y)
@@ -431,14 +423,14 @@ theorem exists_det_coarse_eq_mul_exp_sum_localDeterminant_blockedPolymerKernel (
   have hab2 : (0 : ℝ) ≤ (ℓ₁ : ℝ)⁻¹ * b ^ 2 := by positivity
   set G : Finset κ' → ℝ → Matrix (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s)
       (((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s) ℂ := fun Z y ↦
-    blockedPolymerKernel γ w ρ p β β₁ (m + ρ / 2 * ∑ i, w i) sc u g Γ φ₁' φ₁ φL
+    blockedPolymerKernel γ w ρ p β β₁ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc u Γ φ₁' φL
       (blockPenaltyCoeffs (ℓ₁ : ℝ)⁻¹ b bL y) X' Z with hGdef
   have hcont : ∀ x, Continuous fun y ↦ blockPenaltyCoeffs (ℓ₁ : ℝ)⁻¹ b bL y x :=
     continuous_blockPenaltyCoeffs _ hb hbL.le
   have hG : ∀ Z ∈ (Finset.univ : Finset (Finset κ')), Measurable (G Z) := fun Z _ ↦
     measurable_polymerKernel _ 1
-      (measurable_blockedParametrixPiece γ w ρ p β β₁ _ sc u g Γ φ₁' φ₁ φL hcont)
-      (measurable_blockedParametrixDefect γ w ρ p β β₁ _ sc u g Γ φ₁' φ₁ φL hcont) Z
+      (measurable_blockedParametrixPiece γ w ρ L ℓ₁ _ sc u Γ φ₁' φL hcont)
+      (measurable_blockedParametrixDefect γ w ρ p β β₁ L ℓ₁ _ sc u Γ φ₁' φL hcont) Z
       fun y ↦ (hy y).2.1 Z
   have hw1 : ∀ i j, 1 ≤ expWeight (ϑ / ℓ₁)
       (fun x x' : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s ↦
@@ -450,7 +442,7 @@ theorem exists_det_coarse_eq_mul_exp_sum_localDeterminant_blockedPolymerKernel (
   have hT : ∀ Z ∈ (Finset.univ : Finset (Finset κ')), ∀ y, 0 < y →
       ∑ i, ∑ j, ‖G Z y i j‖ ≤ T Z := fun Z _ y _ ↦
     (sum_sum_norm_le_card_mul_weightedRowNorm hw1 _
-      fun i j h ↦ mem_blockedRowSupport γ w ρ p β β₁ _ sc u g Γ φ₁' φ₁ φL _ X' Z h).trans
+      fun i j h ↦ mem_blockedRowSupport γ w ρ p β β₁ L ℓ₁ _ sc u Γ φ₁' φL _ X' Z h).trans
       (mul_le_mul_of_nonneg_left ((hy y).2.2.1 Z) (Nat.cast_nonneg _))
   have hFinf : IsUnit (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ) (Q' * Q)
       (Q' * P * Q) (fun _ ↦ (((ℓ₁ : ℝ)⁻¹ * b : ℝ) : ℂ))).det := by
@@ -469,9 +461,9 @@ theorem exists_det_coarse_eq_mul_exp_sum_localDeterminant_blockedPolymerKernel (
     exact (hy y).2.2.2
   refine ⟨?_, fun Z ↦ ?_⟩
   · have h := det_coarse_eq_mul_exp_sum_localDeterminant γ w ρ p (m + ρ / 2 * ∑ i, w i) u hb
-      hbL.le (ℓ₁ : ℝ)⁻¹ hS hSu hSuSu hP hPP hSP hFinf hFy hq0 hq Finset.univ hsum hG T hT
+      hbL.le (ℓ₁ : ℝ)⁻¹ hS hSuSu hPP hSP hFinf hFy hq0 hq Finset.univ hsum hG T hT
     convert h using 3
-  · exact norm_localDeterminant_le hSu hSuSu hP hPP hSP hb hbL.le hab2 hq0 hq (G Z)
+  · exact norm_localDeterminant_le hSuSu hPP hSP hb hbL.le hab2 hq0 hq (G Z)
       fun y hy0 ↦ hT Z (Finset.mem_univ Z) y hy0
 
 end AffineSignedPerm

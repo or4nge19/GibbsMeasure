@@ -90,7 +90,7 @@ theorem cond_compl_setOf_frequently_iterate_apply_eq_zero [IsProbabilityMeasure 
   have hRinv : f ⁻¹' Rᶜ = Rᶜ := by
     rw [Set.preimage_compl, preimage_setOf_frequently_iterate_mem]
   rcases eq_or_ne (μ Rᶜ) 0 with h0 | h0
-  · rw [ProbabilityTheory.cond, Measure.restrict_eq_zero.2 h0, smul_zero, Measure.coe_zero,
+  · rw [ProbabilityTheory.cond, Measure.restrict_eq_zero.2 h0, smul_zero, FunLike.coe_zero,
       Pi.zero_apply]
   haveI : IsProbabilityMeasure (μ[|Rᶜ]) := ProbabilityTheory.cond_isProbabilityMeasure h0
   have hcons : Conservative f (μ[|Rᶜ]) :=
@@ -98,7 +98,7 @@ theorem cond_compl_setOf_frequently_iterate_apply_eq_zero [IsProbabilityMeasure 
   have hbad : (μ[|Rᶜ]) {x | ¬ (x ∈ s → ∃ᶠ n in atTop, f^[n] x ∈ s)} = 0 :=
     ae_iff.1 (hcons.ae_mem_imp_frequently_image_mem hs.nullMeasurableSet)
   have hzero : (μ[|Rᶜ]) R = 0 := by
-    rw [ProbabilityTheory.cond, Measure.smul_apply, Measure.restrict_apply hRm, smul_eq_mul,
+    rw [ProbabilityTheory.cond, smul_apply, Measure.restrict_apply hRm, smul_eq_mul,
       Set.inter_compl_self, measure_empty, mul_zero]
   have hsub : s ⊆ R ∪ {x | ¬ (x ∈ s → ∃ᶠ n in atTop, f^[n] x ∈ s)} := by
     intro x hx

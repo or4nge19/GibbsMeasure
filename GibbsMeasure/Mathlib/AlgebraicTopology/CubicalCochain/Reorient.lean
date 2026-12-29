@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Reflection
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Abel
 
 /-!
 # Reversing coordinate orientations
@@ -173,7 +174,7 @@ theorem coboundary_single_reorient_eq_zero_iff
   have h := congrFun (coboundary_pullback (e := fun i ↦ (s i : ℤ) • e i)
     (e' := e) (φ := id) (σ := Equiv.refl ι) (s := s) (fun _ _ ↦ rfl)
     (Pi.single (CubicalCell.reorient e s k v) 1 : _ → ℤ)) c
-  rw [pullback_reorient_single, map_smul, Pi.smul_apply, smul_eq_mul,
+  rw [pullback_reorient_single, coboundary_smul, Pi.smul_apply, smul_eq_mul,
     pullback_reorient_apply] at h
   have hv := orientation_mul_orientation (R := ℤ) (Equiv.refl ι) s v.dirs
   have hc := orientation_mul_orientation (R := ℤ) (Equiv.refl ι) s c.dirs

@@ -174,8 +174,9 @@ noncomputable def constraintRemainder (τ : A →L[ℂ] ℂ)
     (Y → A) × (Abelian.AxialLink L N o → A) :=
   (G (axialEmbed A L N o x.1) - matrixAct C x.1,
     fun a ↦ traceRiesz τ
-      ((fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) -
-          fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 (axialEmbed A L N o x.1)) ∘L
+      ((fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) -
+          fderiv ℂ (fderiv ℂ
+              (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 (axialEmbed A L N o x.1)) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 -
       rowPairing Y τ x.2 ∘L (fderiv ℂ (G) (axialEmbed A L N o x.1) -
           fderiv ℂ (G) 0) ∘L ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1))
@@ -187,7 +188,7 @@ along every axial link with the multiplier pairing `m_μ`. -/
 def IsConstraintCriticalEq (τ : A →L[ℂ] ℂ) (b : Y → A)
     (x : (Abelian.AxialLink L N o → A) × (Y → A)) : Prop :=
   G (axialEmbed A L N o x.1) = b ∧ ∀ a : Abelian.AxialLink L N o,
-    fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) ∘L
+    fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 =
       rowPairing Y τ x.2 ∘L fderiv ℂ (G) (axialEmbed A L N o x.1) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1
@@ -207,7 +208,7 @@ theorem constraintSaddleOp_add_constraintRemainder_eq_iff
     simp [constraintSaddleOp_apply, constraintRemainder]
   have e₂ (a : Abelian.AxialLink L N o) :
       (constraintSaddleOp A L N o C x + constraintRemainder A L N o G C τ x).2 a = traceRiesz τ
-        (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) ∘L
+        (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) ∘L
             ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 -
           rowPairing Y τ x.2 ∘L fderiv ℂ (G) (axialEmbed A L N o x.1) ∘L
             ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1) := by
@@ -258,14 +259,15 @@ theorem analyticOnNhd_constraintRemainder {R : ℝ}
   · set S := ContinuousLinearMap.single ℂ (fun _ : LatticeLink (ι → ZMod (L * N)) ι ↦ A) a.1
     have h₁ : AnalyticAt ℂ (fun x : (Abelian.AxialLink L N o → A) ×
         (Y → A) ↦
-          fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1)) x :=
-      AnalyticAt.comp (g := fderiv ℂ (wilsonActionC (Pi.single · 1) τ))
+          fderiv ℂ (wilsonActionC (Γ := unitary A)
+              (Pi.single · 1) τ 1) (axialEmbed A L N o x.1)) x :=
+      AnalyticAt.comp (g := fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1))
         (f := fun x : (Abelian.AxialLink L N o → A) × (Y → A) ↦
-          axialEmbed A L N o x.1) (analyticAt_wilsonActionC _ τ _).fderiv hEa
+          axialEmbed A L N o x.1) (analyticAt_wilsonActionC (Γ := unitary A) _ τ 1 _).fderiv hEa
     have h₂ : AnalyticAt ℂ (fun x : (Abelian.AxialLink L N o → A) ×
         (Y → A) ↦ fderiv ℂ (fderiv ℂ
-          (wilsonActionC (Pi.single · 1) τ)) 0 (axialEmbed A L N o x.1)) x :=
-      (fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 ∘L E).analyticAt x
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 (axialEmbed A L N o x.1)) x :=
+      (fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 ∘L E).analyticAt x
     have h₃ : AnalyticAt ℂ (fun x : (Abelian.AxialLink L N o → A) ×
         (Y → A) ↦ (fderiv ℂ (G)
           (axialEmbed A L N o x.1) - fderiv ℂ (G) 0) ∘L S) x :=

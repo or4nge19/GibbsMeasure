@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.CoverLift
 public import GibbsMeasure.Model.AbelianGauge.Renormalization.Extraction
 public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TreeLength.TorusLift
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceDimension
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -27,8 +28,14 @@ extraction (`Renormalization/Extraction.lean`), M20's polymers and reblocking
   bijection of the small polymers through the two cubes preserves the local coefficients;
   `Extraction.vacuumCoeff_eq_of` (constant coefficient and volume) and
   `Extraction.polymerVolume_eq_mul_card` (`Vol(X) = ν K #X` for `K` sites per cube).
+* `Extraction.image_mem_smallPolymers_iff`: for wall-connected `X ⊆ ℤ³` and `2(L + 1) < N`, the
+  reduction of `X` is small iff its free-net size is `≤ L`;
+  `image_latticeProj_mem_smallPolymers_iff_mem` is the
+  smallness correspondence `h𝒮` of `adjustFamily_remainderFamily_eq_coverGenMap` (covering small
+  polymers inside a finite set of cubes).
 * `Extraction.smallPolymersEquiv`: for `2(L + 1) < N₁, N₂`, the small polymers
-  (`Extraction.smallPolymers`: wall-connected, tree length `≤ L`) through the cubes over a
+  (`Extraction.smallPolymers`: wall-connected, `d_M(X) ≤ L` for CV1's free-net size
+  `torusFreeTreeLength`, the `Polymer.size` of RN1 App. B) through the cubes over a
   covering cube `q` correspond on the two tori through their lifts (`torusCoveringEquiv`).
 * `Extraction.vacuumCounterterm_eq_of_agree`, `Extraction.massCounterterm_eq_of_agree` (**[CV1,
   eq:rgcov-counterterms]**, `m(𝓔₁) = m(𝓔₂)`, `ε_v(𝓔₁) = ε_v(𝓔₂)`): if the local coefficients of
@@ -40,18 +47,27 @@ extraction (`Renormalization/Extraction.lean`), M20's polymers and reblocking
   `{X : X̄ᴸ = pr_i Ỹ}`; summands agreeing on every covering polymer with blocks `Ỹ` give equal sums
   (the index sets correspond through `torusReblockingEquiv`). The same applies to the external
   scalar recursion [CV1, eq:rgnl-external-scalar-map].
-* `boxVacuumShift` (**[CV1, eq:rgcov-box-vacuum]**): `δε⁰ = -(2 - 2L⁻³) log ((2π)^{-1/2}
-  ∫_{-p}^{p} e^{-z²/2} dz)`, a function of `L` and `p₀,k` only;
-  `boxVacuumShift_eq_log_gaussianReal`: it is `-(2 - 2L⁻³) log Pr(|g| ≤ p)`, `g` a standard
-  Gaussian (`ProbabilityTheory.gaussianReal 0 1`); `boxVacuumShift_nonneg`.
+* `sliceBoxEnergy_eq_neg_mul_log_integral` (**[CV1, eq:rgcov-box-vacuum]**): the vacuum energy
+  per site of the box of one block integration on `(ℤ/L N)³` (`LatticeGauge.Abelian.sliceBoxEnergy`,
+  [MB1, eq:photon-Gaussian-box-mass]) is `δε⁰ = -(2 - 2L⁻³) log ((2π)^{-1/2} ∫_{-p}^{p} e^{-z²/2}
+  dz)`, a function of `L` and `p₀,k` only.
 
-The termwise agreement of the three entries of the outgoing activity — `(R𝓔)^{nat}` (extraction
-and adjustment), `δE^{det}` ([CV1, eq:rgcov-determinant-agreement]) and `E^#` ([CV1,
-eq:rgcov-logarithm-agreement]) — and the identification of the restricted photon law's vacuum
-contribution with `boxVacuumShift` are statements about the chamber determinants, the
-nonlinear-step correction and the photon box law, which are not in the carrier. The smallness
+The termwise agreement of the three entries of the outgoing activity is not proved in this file:
+* `(R𝓔)^{nat}` (extraction and adjustment): `adjustFamily_remainderFamily_eq_coverGenMap`
+  (`Renormalization/CoverLegs`), with the smallness correspondence `h𝒮` from
+  `image_latticeProj_mem_smallPolymers_iff_mem` here;
+* `δE^{det}` ([CV1, eq:rgcov-determinant-agreement]): reduced by `localDeterminant_eq_of_submatrix`
+  (`Renormalization/CoverDeterminant`) to the finite-row comparison of the polymer propagators,
+  which `submatrix_blockedPropagatorC_eq_of_chart` and, with the sign gauges of the two tori,
+  `blockedPropagatorC_gauge_apply_eq_of_chart` (`Model/ChamberDirac/BlockedPerturbationVolume`)
+  give for data agreeing along the charts;
+* `E^#` ([CV1, eq:rgcov-logarithm-agreement]): no comparison theorem. The connected logarithm is
+  `fluctuationLogarithm` (`Renormalization/FluctuationLogarithm`), whose instance at NLM1's `F` is
+  owed (AUDIT-2 M3).
+The instances at the carrier step data, and CV1 Theorem B itself, are owed (lgt
+`docs/ym/Divergences.md`, row `renormalizationStep_agree_of_agree`; S18). The smallness
 hypotheses `|m| ≤ w^m`, `‖𝓔_i‖ ≤ w^E` of [CV1, Theorem B] (omitted in the master theorem) are
-the domain of that correction; the statements proved here hold without them.
+the domain of the nonlinear-step correction `E^#`; the statements proved here hold without them.
 
 ## References
 
@@ -64,10 +80,10 @@ the domain of that correction; the statements proved here hold without them.
 `Renormalization/Extraction.lean` has `vacuumCounterterm_eq_of_equiv`, `massCounterterm_eq_of_equiv`
 for one torus (an equivalence of `Finset C`); `OddCover.renormalizationStep_agree_of_agree` takes
 the extraction agreements as hypotheses. No comparison across two tori, no small-polymer
-correspondence and no box vacuum shift in the carrier (searched `counterterm`, `boxVacuum`,
-`gaussianReal`, `reblock` in `Model/AbelianGauge/`). The codex-cvm1 draft (uncommitted) defined
-`boxVacuumShift` without the Gaussian identity and restated `renormalizationStep_agree_of_agree`
-with unused bounds.
+correspondence in the carrier (searched `counterterm`, `boxVacuum`, `gaussianReal`, `reblock` in
+`Model/AbelianGauge/`). The box vacuum energy is MB1's `LatticeGauge.Abelian.sliceBoxEnergy`
+(`Model/LatticeGauge/Abelian/LineTowerDensity`, `LineSliceDimension.sliceBoxEnergy_eq`); a
+separate closed-formula `boxVacuumShift` was collapsed onto it.
 -/
 
 @[expose] public section
@@ -155,15 +171,53 @@ open EuclideanSpace SimpleGraph
 open scoped ENNReal
 
 open Classical in
-/-- The small polymers of the torus `(ℤ/N)³`: wall-connected, with tree length at most `L`. -/
+/-- The small polymers of the torus `(ℤ/N)³` ([CV1, §2], `d_M(X) ≤ L`): wall-connected, with
+free-net size (`torusFreeTreeLength`, the net may leave the polymer) at most `L`. -/
 noncomputable def smallPolymers (N : ℕ) [NeZero N] (L : ℝ≥0∞) : Finset (Finset (Fin 3 → ZMod N)) :=
   univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod N)).induce
-    (X : Set (Fin 3 → ZMod N))).Connected ∧ torusTreeLength N X ≤ L
+    (X : Set (Fin 3 → ZMod N))).Connected ∧ torusFreeTreeLength N X ≤ L
 
 theorem mem_smallPolymers {N : ℕ} [NeZero N] {L : ℝ≥0∞} {X : Finset (Fin 3 → ZMod N)} :
     X ∈ smallPolymers N L ↔ ((cubeWallGraph (Fin 3) (ZMod N)).induce
-      (X : Set (Fin 3 → ZMod N))).Connected ∧ torusTreeLength N X ≤ L := by
+      (X : Set (Fin 3 → ZMod N))).Connected ∧ torusFreeTreeLength N X ≤ L := by
   simp [smallPolymers]
+
+/-- **Smallness of a flat polymer is decided on the cover** ([CV1, §5.3]: if a connected lift
+projects to a small polymer, the small nonwrapping lift is that lift): for a wall-connected
+`X ⊆ ℤ³` and `2 (L + 1) < N`, the reduction of `X` is a small polymer of `(ℤ/N)³` iff
+`d_free(X) ≤ L`. The lift of the reduction through a cube of `X` is `X`
+(`EuclideanSpace.eq_of_image_intCast_eq_of_connected`). -/
+theorem image_mem_smallPolymers_iff {N : ℕ} [NeZero N] {L : ℝ≥0∞} (hN : 2 * (L + 1) < N)
+    {X : Finset (Fin 3 → ℤ)}
+    (hX : ((cubeWallGraph (Fin 3) ℤ).induce (X : Set (Fin 3 → ℤ))).Connected) :
+    X.image (fun n i ↦ (n i : ZMod N)) ∈ smallPolymers N L ↔
+      treeLength Set.univ (unitCube '' (X : Set (Fin 3 → ℤ))) ≤ L := by
+  obtain ⟨⟨q, hq⟩⟩ := hX.nonempty
+  refine ⟨fun h ↦ ?_, fun h ↦ mem_smallPolymers.2
+    (image_intCast_of_two_mul_add_one_lt hN ⟨hq, hX, h⟩).1.2⟩
+  obtain ⟨Z, ⟨hqZ, -, hZL⟩, hZX, -⟩ := exists_lift_of_two_mul_add_one_lt hN q
+    ⟨Finset.mem_image_of_mem _ hq, (mem_smallPolymers.1 h).1, (mem_smallPolymers.1 h).2⟩
+  have hd : treeLength Set.univ (unitCube '' (Z : Set (Fin 3 → ℤ))) + 2 < N :=
+    calc _ ≤ 2 * L + 2 := by
+          gcongr
+          exact hZL.trans (le_mul_of_one_le_left' one_le_two)
+      _ = 2 * (L + 1) := by ring
+      _ < N := hN
+  rwa [eq_of_image_intCast_eq_of_connected hZX hqZ hq hX hd]
+
+open Classical in
+/-- **The smallness correspondence `h𝒮` of the natural remainder** ([CV1, §5.4]): for a
+wall-connected covering polymer `X` inside a finite set of cubes `Y`, the reduction of `X` is a
+small torus polymer iff `X` is one of the small covering polymers inside `Y`. -/
+theorem image_latticeProj_mem_smallPolymers_iff_mem {N : ℕ} [NeZero N] {L : ℝ≥0∞}
+    (hN : 2 * (L + 1) < N) {X Y : Finset (Fin 3 → ℤ)} (hXY : X ⊆ Y)
+    (hX : ((cubeWallGraph (Fin 3) ℤ).induce (X : Set (Fin 3 → ℤ))).Connected) :
+    X.image (OddCover.latticeProj N) ∈ smallPolymers N L ↔
+      X ∈ Y.powerset.filter fun Z : Finset (Fin 3 → ℤ) ↦
+        ((cubeWallGraph (Fin 3) ℤ).induce (Z : Set (Fin 3 → ℤ))).Connected ∧
+          treeLength Set.univ (unitCube '' (Z : Set (Fin 3 → ℤ))) ≤ L := by
+  rw [Finset.mem_filter, Finset.mem_powerset]
+  exact (image_mem_smallPolymers_iff hN hX).trans ⟨fun h ↦ ⟨hXY, hX, h⟩, fun h ↦ h.2.2⟩
 
 variable {L : ℝ≥0∞} {N₁ N₂ : ℕ} [NeZero N₁] [NeZero N₂]
 
@@ -172,7 +226,7 @@ def smallPolymersSubtypeEquiv (N : ℕ) [NeZero N] (q : Fin 3 → ℤ) :
     {X // X ∈ smallPolymers N L ∧ (fun i ↦ (q i : ZMod N)) ∈ X} ≃
       {X : Finset (Fin 3 → ZMod N) // (fun i ↦ (q i : ZMod N)) ∈ X ∧
         ((cubeWallGraph (Fin 3) (ZMod N)).induce (X : Set (Fin 3 → ZMod N))).Connected ∧
-        torusTreeLength N X ≤ L} :=
+        torusFreeTreeLength N X ≤ L} :=
   Equiv.subtypeEquivRight fun X ↦ by rw [mem_smallPolymers]; tauto
 
 /-- **The small polymers through a cube on two large tori** ([CV1, §5.3]: "fixing a covering cube
@@ -209,7 +263,7 @@ theorem vacuumCounterterm_eq_of_agree {G₁ G₂ V₁ V₂ : Type*} [Finite G₁
     {E₂ : Finset (Fin 3 → ZMod N₂) → ExteriorAlgebra ℂ (G₂ → ℂ)}
     (hagree : ∀ Z : {Z : Finset (Fin 3 → ℤ) // q ∈ Z ∧
         ((cubeWallGraph (Fin 3) ℤ).induce (Z : Set (Fin 3 → ℤ))).Connected ∧
-        treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤ L},
+        treeLength Set.univ (unitCube '' (Z : Set (Fin 3 → ℤ))) ≤ L},
       vacuumCoeff cube₂ ν E₂ (Z.1.image fun n i ↦ (n i : ZMod N₂)) =
         vacuumCoeff cube₁ ν E₁ (Z.1.image fun n i ↦ (n i : ZMod N₁))) :
     vacuumCounterterm cube₁ (smallPolymers N₁ L) ν E₁ (fun i ↦ (q i : ZMod N₁)) =
@@ -229,7 +283,7 @@ theorem massCounterterm_eq_of_agree {G₁ G₂ V₁ V₂ s : Type*} [Finite G₁
     {E₂ : Finset (Fin 3 → ZMod N₂) → ExteriorAlgebra ℂ (G₂ → ℂ)}
     (hagree : ∀ Z : {Z : Finset (Fin 3 → ℤ) // q ∈ Z ∧
         ((cubeWallGraph (Fin 3) ℤ).induce (Z : Set (Fin 3 → ℤ))).Connected ∧
-        treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) ≤ L},
+        treeLength Set.univ (unitCube '' (Z : Set (Fin 3 → ℤ))) ≤ L},
       massCoeff cube₂ ψ₂ ψb₂ ν σ₂ E₂ (Z.1.image fun n i ↦ (n i : ZMod N₂)) =
         massCoeff cube₁ ψ₁ ψb₁ ν σ₁ E₁ (Z.1.image fun n i ↦ (n i : ZMod N₁))) :
     massCounterterm cube₁ ψ₁ ψb₁ (smallPolymers N₁ L) ν σ₁ E₁ (fun i ↦ (q i : ZMod N₁)) =
@@ -274,36 +328,28 @@ end OddCover
 
 /-! ### The box vacuum shift -/
 
-/-- **The box vacuum shift** ([CV1, eq:rgcov-box-vacuum]):
-`δε⁰ = -(2 - 2L⁻³) log ((2π)^{-1/2} ∫_{-p}^{p} e^{-z²/2} dz)`, the vacuum contribution of the
-restricted photon law, a normalized Gaussian on `[-p₀,k, p₀,k]` in each coordinate. It depends on
-`L` and `p` only, not on the side of the torus. -/
-noncomputable def boxVacuumShift (L p : ℝ) : ℝ :=
-  -(2 - 2 * (L ^ 3)⁻¹) * Real.log ((√(2 * Real.pi))⁻¹ * ∫ z in -p..p, Real.exp (-z ^ 2 / 2))
-
-/-- The box vacuum shift is `-(2 - 2L⁻³) log Pr(|g| ≤ p)` for a standard Gaussian `g`. -/
-theorem boxVacuumShift_eq_log_gaussianReal (L : ℝ) {p : ℝ} (hp : 0 ≤ p) :
-    boxVacuumShift L p = -(2 - 2 * (L ^ 3)⁻¹) *
-      Real.log ((ProbabilityTheory.gaussianReal 0 1).real (Set.Icc (-p) p)) := by
-  rw [boxVacuumShift, MeasureTheory.measureReal_def,
-    ProbabilityTheory.gaussianReal_apply_eq_integral 0 one_ne_zero,
-    ENNReal.toReal_ofReal (MeasureTheory.setIntegral_nonneg measurableSet_Icc fun z _ ↦
-      ProbabilityTheory.gaussianPDFReal_nonneg 0 1 z), MeasureTheory.integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by linarith)]
-  congr 2
-  rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_congr fun z _ ↦ ?_
-  simp [ProbabilityTheory.gaussianPDFReal]
-
-/-- The box vacuum shift is nonnegative for `L ≥ 1`. -/
-theorem boxVacuumShift_nonneg {L : ℝ} (hL : 1 ≤ L) {p : ℝ} (hp : 0 ≤ p) :
-    0 ≤ boxVacuumShift L p := by
-  rw [boxVacuumShift_eq_log_gaussianReal L hp]
-  have hdV : 0 ≤ 2 - 2 * (L ^ 3)⁻¹ := by
-    have : (L ^ 3)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hL)
-    linarith
-  have hlog : Real.log ((ProbabilityTheory.gaussianReal 0 1).real (Set.Icc (-p) p)) ≤ 0 :=
-    Real.log_nonpos MeasureTheory.measureReal_nonneg MeasureTheory.measureReal_le_one
-  nlinarith
+open LatticeGauge.Abelian in
+/-- **The box vacuum shift** ([CV1, eq:rgcov-box-vacuum]): the vacuum energy per site of the box
+of one block integration on `(ℤ/L N)³` (`sliceBoxEnergy`: the restricted photon law is the same
+normalized Gaussian on `[-p, p]` in each coordinate of the fluctuation space, of dimension
+`d_V (L N)³`, `pi_gaussianReal_sliceBox_toReal`) is
+`δε⁰ = -d_V log ((2π)^{-1/2} ∫_{-p}^{p} e^{-z²/2} dz)`, `d_V = 2 - 2L⁻³`. It depends on `L` and
+`p` only, not on the side `N`. -/
+theorem sliceBoxEnergy_eq_neg_mul_log_integral {L N : ℕ} [NeZero L] [NeZero N] (hL : Odd L)
+    {κ : Type*} [Fintype κ] (b : OrthonormalBasis κ ℝ (blockAxialKernel (Fin 3) L)) {p : ℝ}
+    (hp : 0 ≤ p) :
+    sliceBoxEnergy (Fin 3) L κ N p = -(2 - 2 * ((L : ℝ) ^ 3)⁻¹) *
+      Real.log ((√(2 * Real.pi))⁻¹ * ∫ z in -p..p, Real.exp (-z ^ 2 / 2)) := by
+  have hP : (ProbabilityTheory.gaussianReal 0 1 (Set.Icc (-p) p)).toReal =
+      (√(2 * Real.pi))⁻¹ * ∫ z in -p..p, Real.exp (-z ^ 2 / 2) := by
+    rw [ProbabilityTheory.gaussianReal_apply_eq_integral 0 one_ne_zero,
+      ENNReal.toReal_ofReal (MeasureTheory.setIntegral_nonneg measurableSet_Icc fun z _ ↦
+        ProbabilityTheory.gaussianPDFReal_nonneg 0 1 z), MeasureTheory.integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le (by linarith), ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun z _ ↦ ?_
+    simp [ProbabilityTheory.gaussianPDFReal]
+  rw [sliceBoxEnergy_eq hL b, hP, Fintype.card_fin]
+  push_cast
+  ring
 
 end AbelianGauge

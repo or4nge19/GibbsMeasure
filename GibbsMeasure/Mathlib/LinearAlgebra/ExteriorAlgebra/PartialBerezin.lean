@@ -35,6 +35,7 @@ the external generators.
   of integration generators is even.
 * `berezinPartial_map_prodMap`: a linear substitution `f` of the integration generators multiplies
   the partial integral by `det_b (f ∘ b)`.
+* `map_berezinPartial`: naturality in the external generators, `f_* ∫_P x = ∫_P (id × f)_* x`.
 * `berezinPartial_map_translate`: translating the integration generators by external generators,
   `p ↦ p + e p` with `e : P →ₗ[R] N`, leaves the partial integral unchanged.
 
@@ -233,6 +234,32 @@ theorem berezinPartial_map_prodMap (f : P →ₗ[R] P) (x : ExteriorAlgebra R (P
       rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, ea, ec,
         berezinPartial_map_inl_mul_map_inr, LinearMap.smul_apply,
         berezinPartial_map_inl_mul_map_inr, berezin_map b b f, smul_smul]
+  exact LinearMap.congr_fun h x
+
+/-- **Naturality in the external generators**: a linear map `f` of the external generators
+commutes with the partial integral, `f_* ∫_P x = ∫_P (id × f)_* x`. -/
+theorem map_berezinPartial {N' : Type*} [AddCommGroup N'] [Module R N'] (f : N →ₗ[R] N')
+    (x : ExteriorAlgebra R (P × N)) :
+    map f (berezinPartial b x) =
+      berezinPartial b (map ((LinearMap.id : P →ₗ[R] P).prodMap f) x) := by
+  have hl : (LinearMap.id : P →ₗ[R] P).prodMap f ∘ₗ LinearMap.inl R P N = LinearMap.inl R P N' :=
+    LinearMap.ext fun _ ↦ by simp
+  have hr : (LinearMap.id : P →ₗ[R] P).prodMap f ∘ₗ LinearMap.inr R P N =
+      LinearMap.inr R P N' ∘ₗ f := LinearMap.ext fun _ ↦ by simp
+  have h := linearMap_ext_map_inl_mul_map_inr
+    (F := (map f).toLinearMap ∘ₗ berezinPartial b)
+    (G := berezinPartial b ∘ₗ (map ((LinearMap.id : P →ₗ[R] P).prodMap f)).toLinearMap)
+    fun a c ↦ by
+      have ea := DFunLike.congr_fun (map_comp_map (LinearMap.inl R P N)
+        ((LinearMap.id : P →ₗ[R] P).prodMap f)) a
+      have ec := DFunLike.congr_fun (map_comp_map (LinearMap.inr R P N)
+        ((LinearMap.id : P →ₗ[R] P).prodMap f)) c
+      rw [hl] at ea
+      rw [hr, ← map_comp_map] at ec
+      simp only [AlgHom.comp_apply] at ea ec
+      rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, berezinPartial_map_inl_mul_map_inr,
+        map_smul, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, ea, ec,
+        berezinPartial_map_inl_mul_map_inr]
   exact LinearMap.congr_fun h x
 
 /-! ### Translation by external generators -/

@@ -16,7 +16,9 @@ measure-preservingly, `H ≤ G` a subgroup, and `ρ : J → G` a system of coset
 (`MeasureTheory.IsAddFundamentalDomain.iUnion_vadd_of_existsUnique_sub_mem`), and for every
 fundamental domain `t` of `H` and every `H`-invariant `f` integrable on `t`,
 `∫_t f = ∑ⱼ ∫_s f (ρ j +ᵥ x) dx`
-(`MeasureTheory.IsAddFundamentalDomain.setIntegral_eq_tsum_of_existsUnique_sub_mem`).
+(`MeasureTheory.IsAddFundamentalDomain.setIntegral_eq_tsum_of_existsUnique_sub_mem`). For
+nonnegative `f` and any injective `ρ`, `∫⁻_{⋃ⱼ ρ j +ᵥ s} f = ∑ⱼ ∫⁻_s f (ρ j +ᵥ x) dx`
+(`MeasureTheory.IsAddFundamentalDomain.setLIntegral_iUnion_vadd_eq_tsum`).
 
 ## Searches
 
@@ -94,5 +96,19 @@ theorem setIntegral_eq_tsum_of_existsUnique_sub_mem [NormedAddCommGroup E] [Norm
     ((ht.integrableOn_iff hu hf).1 hft)]
   exact tsum_congr fun j ↦
     (measurePreserving_vadd (ρ j) μ).setIntegral_image_emb (measurableEmbedding_const_vadd _) _ _
+
+/-- **The integral over translates of a fundamental domain**: if `s` is a fundamental domain of
+`G` and `ρ : J → G` is injective, `∫⁻_{⋃ⱼ ρ j +ᵥ s} f = ∑ⱼ ∫⁻_s f (ρ j +ᵥ x) dx`. -/
+theorem setLIntegral_iUnion_vadd_eq_tsum (hs : IsAddFundamentalDomain G s μ)
+    (hρ : Function.Injective ρ) (f : α → ENNReal) :
+    ∫⁻ x in ⋃ j, ρ j +ᵥ s, f x ∂μ = ∑' j, ∫⁻ x in s, f (ρ j +ᵥ x) ∂μ := by
+  have : Countable J := hρ.countable
+  rw [lintegral_iUnion₀ (fun j ↦ hs.nullMeasurableSet_vadd _) (fun j j' hjj ↦ by
+    have := hs.aedisjoint (hρ.ne hjj)
+    exact this)]
+  refine tsum_congr fun j ↦ ?_
+  rw [← image_vadd]
+  exact ((measurePreserving_vadd (ρ j) μ).setLIntegral_comp_emb
+    (measurableEmbedding_const_vadd _) f s).symm
 
 end MeasureTheory.IsAddFundamentalDomain

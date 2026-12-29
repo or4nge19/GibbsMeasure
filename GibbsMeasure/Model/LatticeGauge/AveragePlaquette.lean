@@ -599,12 +599,7 @@ theorem curlC_eq_sub (h : LatticeLink X ι → A)
     (p : LatticePlaquette X ι) :
     curlC e h p = h ⟨p.site, p.dir1⟩ + h ⟨p.site + e p.dir1, p.dir2⟩ -
       h ⟨p.site + e p.dir2, p.dir1⟩ - h ⟨p.site, p.dir2⟩ := by
-  have h₁ : p.site + e p.dir1 + e p.dir2 - e p.dir1 = p.site + e p.dir2 := by abel
-  have h₂ : p.site + e p.dir2 - e p.dir2 = p.site := by abel
-  simp only [curlC, plaquetteWord, pathGens_cons, pathGens_nil, stepGen, stepTarget, ite_true,
-    Bool.false_eq_true, ite_false, h₁, h₂, List.sum_cons, List.sum_nil, add_zero]
-  simp only [smul_add, smul_neg, smul_smul, I_mul_I, neg_one_smul, neg_neg]
-  abel
+  exact LatticeGauge.curl_apply e h p
 
 /-- **The curl of `Z` is the plaquette of `exp (i Z)` to first order** (CMP 98 (1985), 17, (49)):
 `‖curl Z(p)‖ ≤ ‖V(∂p) - 1‖ + ¾ (4 s)²` if `V = exp (i Z)` with `‖Z‖ ≤ s ≤ 1/4` on the links of
@@ -627,7 +622,7 @@ theorem norm_curlC_le_of_eq_exp (V : LatticeLink X ι → unitary A) (Z : Lattic
   have hq' := real_exp_sub_one_sub_le hσ0 (hσ.trans hs)
   have hsq := pow_le_pow_left₀ hσ0 hσ 2
   have hcurl : ‖curlC e Z p‖ = ‖G.sum‖ := by
-    rw [curlC, norm_neg, norm_smul, Complex.norm_I, one_mul]
+    rw [curlC_eq_pathGens, norm_neg, norm_smul, Complex.norm_I, one_mul]
   rw [hcurl, ← hP] at *
   have e₁ : G.sum = ((plaquetteHolonomy e V p : unitary A) : A) - 1 -
       (((plaquetteHolonomy e V p : unitary A) : A) - 1 - G.sum) := by abel

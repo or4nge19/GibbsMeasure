@@ -215,10 +215,12 @@ theorem _root_.MeasureTheory.integrableOn_Ioi_of_continuousOn_of_norm_le_inv_sq
   have hb : 0 < b := lt_of_lt_of_le hR (le_max_right a R)
   rw [← Ioc_union_Ioi_eq_Ioi (le_max_left a R)]
   refine IntegrableOn.union ?_ ?_
-  · exact ((hf.mono fun y hy ↦ hy.1).integrableOn_Icc).mono_set Ioc_subset_Icc_self
+  · exact ((hf.mono (show Icc a b ⊆ Ici a from fun _ hy ↦ hy.1)).integrableOn_Icc).mono_set
+      Ioc_subset_Icc_self
   · have hg : IntegrableOn (fun y : ℝ ↦ C * y ^ (-2 : ℝ)) (Ioi b) :=
       (integrableOn_Ioi_rpow_of_lt (by norm_num) hb).const_mul C
-    refine hg.mono' ((hf.mono fun y hy ↦ (le_max_left a R).trans hy.le).aestronglyMeasurable
+    refine hg.mono' ((hf.mono (show Ioi b ⊆ Ici a from fun y hy ↦
+      (le_max_left a R).trans (le_of_lt hy))).aestronglyMeasurable
       measurableSet_Ioi) ?_
     refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun y hy ↦ ?_)
     have hy0 : 0 < y := hb.trans hy
@@ -597,7 +599,7 @@ theorem norm_trace_mul_le {m R : Type*} [Fintype m] [SeminormedRing R] (A : Matr
     ‖(A * B).trace‖ ≤ (∑ i, ∑ j, ‖A i j‖) * β := by
   rw [trace, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [diag_apply, mul_apply, Finset.sum_mul]
+  rw [diag_apply, Matrix.mul_apply, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
   exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (hB j i) (norm_nonneg _))
 

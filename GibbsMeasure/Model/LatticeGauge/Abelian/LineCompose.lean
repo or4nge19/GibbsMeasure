@@ -8,7 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.Abelian.LineIterate
 
 /-!
-# The straight-line averages compose for every block side
+# The straight-line averages compose for every block side; the `k`-step minimiser
 
 Averaging over blocks of side `b` and then over blocks of side `a` is averaging over blocks of
 side `a b`, after relabelling `(ℤ/(a b) N)^ι` as `(ℤ/b (a N))^ι`, for all `a, b ≥ 1`
@@ -17,10 +17,10 @@ block of `z` is `{a z + r : r ∈ [0, a)^ι}` whatever the parity of the side; t
 offsets `b r + r'` run once over `[0, a b)^ι` (`sum_box_mul_add`), and the centred offsets of
 `blockOffsets` are the box shifted by `⌊a/2⌋` (`sum_blockOffsets_eq_sum_box`). Hence, for every
 `L ≥ 1`, the `k`-step averages are the one-step averages of side `L^k`
-(`iterLineAverage_eq_torusLineAverage_pow`, `iterSiteAverage_eq_torusSiteAverage_pow`). The
-compositions of `GibbsMeasure.Model.LatticeGauge.Abelian.LineIterate` are the odd cases.
+(`iterLineAverage_eq_torusLineAverage_pow`, `iterSiteAverage_eq_torusSiteAverage_pow`), and the
+`k`-step straight-line minimiser `H_k` is the one-step minimiser of side `L^k`, relabelled
+(`lineLandauMinimizer_eq_linkTransport`; pointwise `lineLandauMinimizer_apply_eq`).
 -/
-
 @[expose] public section
 
 open Finset Function
@@ -235,49 +235,88 @@ variable {L : ℕ} [NeZero L]
 /-- **The `k`-step straight-line average is the one-step average of side `L^k`**, for every
 `L ≥ 1`. -/
 theorem iterLineAverage_eq_torusLineAverage_pow (k : ℕ) {N : ℕ} [NeZero N]
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
-    iterLineAverage L N k A = torusLineAverage (L ^ k) N (linkTransport (torusSize_eq k) A) := by
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
+    iterLineAverage L N k A = torusLineAverage (L ^ k) N (linkTransport (towerSize_eq k) A) := by
   induction k generalizing N with
   | zero =>
     rw [torusLineAverage_congr_left (pow_zero L), torusLineAverage_one,
       linkTransport_linkTransport, linkTransport_linkTransport]
     exact (linkTransport_self _ A).symm
   | succ k ih =>
-    have h4 : torusSize L N (k + 1) = L * L ^ k * N := by rw [torusSize_eq, pow_succ']
+    have h4 : towerSize L N (k + 1) = L * L ^ k * N := by rw [towerSize_eq, pow_succ']
     have e1 := iterLineAverage_succ_eq k A
-    have e2 := ih (N := L * N) (linkTransport (torusSize_succ k) A)
-    have e3 : linkTransport (torusSize_eq k) (linkTransport (torusSize_succ k) A) =
+    have e2 := ih (N := L * N) (linkTransport (towerSize_succ' k) A)
+    have e3 : linkTransport (towerSize_eq k) (linkTransport (towerSize_succ' k) A) =
         linkTransport (by ring : L * L ^ k * N = L ^ k * (L * N)) (linkTransport h4 A) := by
       rw [linkTransport_linkTransport, linkTransport_linkTransport]
     have e4 := torusLineAverage_torusLineAverage_of_pos (N := N) (NeZero.pos L)
       (pow_pos (NeZero.pos L) k) (linkTransport h4 A)
     have e5 := torusLineAverage_congr_left (N := N) (pow_succ' L k)
-      (linkTransport (torusSize_eq (k + 1)) A)
+      (linkTransport (towerSize_eq (k + 1)) A)
     rw [linkTransport_linkTransport] at e5
     rw [e1, e2, e3, e4, e5]
 
 /-- **The `k`-step scalar average is the one-step average of side `L^k`**, for every `L ≥ 1`. -/
 theorem iterSiteAverage_eq_torusSiteAverage_pow (k : ℕ) {N : ℕ} [NeZero N]
-    (χ : (ι → ZMod (torusSize L N k)) → ℝ) :
-    iterSiteAverage L N k χ = torusSiteAverage (L ^ k) N (siteTransport (torusSize_eq k) χ) := by
+    (χ : (ι → ZMod (towerSize L N k)) → ℝ) :
+    iterSiteAverage L N k χ = torusSiteAverage (L ^ k) N (siteTransport (towerSize_eq k) χ) := by
   induction k generalizing N with
   | zero =>
     rw [torusSiteAverage_congr_left (pow_zero L), torusSiteAverage_one,
       siteTransport_siteTransport, siteTransport_siteTransport]
     exact (siteTransport_self _ χ).symm
   | succ k ih =>
-    have h4 : torusSize L N (k + 1) = L * L ^ k * N := by rw [torusSize_eq, pow_succ']
+    have h4 : towerSize L N (k + 1) = L * L ^ k * N := by rw [towerSize_eq, pow_succ']
     have e1 := iterSiteAverage_succ_eq k χ
-    have e2 := ih (N := L * N) (siteTransport (torusSize_succ k) χ)
-    have e3 : siteTransport (torusSize_eq k) (siteTransport (torusSize_succ k) χ) =
+    have e2 := ih (N := L * N) (siteTransport (towerSize_succ' k) χ)
+    have e3 : siteTransport (towerSize_eq k) (siteTransport (towerSize_succ' k) χ) =
         siteTransport (by ring : L * L ^ k * N = L ^ k * (L * N)) (siteTransport h4 χ) := by
       rw [siteTransport_siteTransport, siteTransport_siteTransport]
     have e4 := torusSiteAverage_torusSiteAverage_of_pos (N := N) (NeZero.pos L)
       (pow_pos (NeZero.pos L) k) (siteTransport h4 χ)
     have e5 := torusSiteAverage_congr_left (N := N) (pow_succ' L k)
-      (siteTransport (torusSize_eq (k + 1)) χ)
+      (siteTransport (towerSize_eq (k + 1)) χ)
     rw [siteTransport_siteTransport] at e5
     rw [e1, e2, e3, e4, e5]
+
+/-- **The `k`-step straight-line minimiser is the one-step minimiser of side `L^k`**, for every
+`L ≥ 1`: `H_k B` is `H_1 B` for blocks of side `L^k`, relabelled from `(ℤ/L^k N)^ι` to
+`(ℤ/towerSize L N k)^ι`. The three Euler conditions (`eq_lineLandauMinimizer_iff_forall`) are
+carried by the relabelling. -/
+theorem lineLandauMinimizer_eq_linkTransport {N : ℕ} [NeZero N] (k : ℕ)
+    (B : LatticeLink (ι → ZMod N) ι → ℝ) :
+    lineLandauMinimizer L N k B =
+      linkTransport (towerSize_eq_towerSize_pow k).symm (lineLandauMinimizer (L ^ k) N 1 B) := by
+  set A₁ := lineLandauMinimizer (L ^ k) N 1 B with hA₁
+  have hQ : ∀ A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ,
+      iterLineAverage L N k A =
+        iterLineAverage (L ^ k) N 1 (linkTransport (towerSize_eq_towerSize_pow k) A) :=
+    fun A ↦ iterLineAverage_eq_torusLineAverage_pow k A
+  have hS : ∀ χ : (ι → ZMod (towerSize L N k)) → ℝ,
+      iterSiteAverage L N k χ =
+        iterSiteAverage (L ^ k) N 1 (siteTransport (towerSize_eq_towerSize_pow k) χ) :=
+    fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ
+  obtain ⟨h1, h2, h3⟩ := (eq_lineLandauMinimizer_iff_forall 1 B A₁).1 rfl
+  refine ((eq_lineLandauMinimizer_iff_forall k B _).2
+    ⟨?_, fun A' hA' ↦ ?_, fun χ hχ ↦ ?_⟩).symm
+  · rw [hQ, linkTransport_linkTransport, linkTransport_self]
+    exact h1
+  · have key := sum_curl_mul_curl_linkTransport
+      (towerSize_eq_towerSize_pow (L := L) (N := N) k).symm A₁
+      (linkTransport (towerSize_eq_towerSize_pow k) A')
+    rw [linkTransport_linkTransport, linkTransport_self] at key
+    rw [key]
+    exact h2 _ (by rw [← hQ]; exact hA')
+  · rw [sum_divergence_mul_linkTransport]
+    exact h3 _ (by rw [← hS]; exact hχ)
+
+/-- **`H_k` in coordinates**: `H_k B (x, μ) = H_1 B (x, μ)` for blocks of side `L^k`,
+the site `x` of `(ℤ/towerSize L N k)^ι` read in `(ℤ/L^k N)^ι`. -/
+theorem lineLandauMinimizer_apply_eq {N : ℕ} [NeZero N] (k : ℕ)
+    (B : LatticeLink (ι → ZMod N) ι → ℝ) (x : ι → ZMod (towerSize L N k)) (μ : ι) :
+    lineLandauMinimizer L N k B ⟨x, μ⟩ = lineLandauMinimizer (L ^ k) N 1 B
+      ⟨fun σ ↦ ZMod.ringEquivCongr (towerSize_eq_towerSize_pow k) (x σ), μ⟩ := by
+  rw [lineLandauMinimizer_eq_linkTransport, linkTransport_apply]
 
 end Iterate
 

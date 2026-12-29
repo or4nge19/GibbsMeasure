@@ -65,8 +65,8 @@ theorem neg_one_mem_spectrum_iff_fin_two (g : specialUnitaryGroup (Fin 2) ℂ) :
   · rw [spectrum.mem_iff, isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not, det_fin_two]
       at h
     rw [det_fin_two] at hdet
-    simp only [map_neg, map_one, sub_apply, neg_apply, one_apply_eq, one_apply_ne, ne_eq,
-      zero_ne_one, not_false_eq_true, one_ne_zero, neg_zero] at h
+    simp only [map_neg, map_one, Matrix.sub_apply, Matrix.neg_apply, one_apply_eq, one_apply_ne,
+      ne_eq, zero_ne_one, not_false_eq_true, one_ne_zero, neg_zero] at h
     have htr : g 0 0 + g 1 1 = -2 := by linear_combination h - hdet
     have key (z w : ℂ) (hz : ‖z‖ ≤ 1) (hw : ‖w‖ ≤ 1) (hzw : z + w = -2) : z = -1 := by
       have hre := congrArg Complex.re hzw
@@ -86,7 +86,7 @@ theorem neg_one_mem_spectrum_iff_fin_two (g : specialUnitaryGroup (Fin 2) ℂ) :
       (entry_norm_bound_of_unitary hu 0 0) (by rw [add_comm, htr])
     have hrow (i j : Fin 2) (hij : i ≠ j) (hii : g i i = -1) : g i j = 0 := by
       have h1 := congrFun (congrFun (mem_unitaryGroup_iff.1 hu) i) i
-      simp only [mul_apply, Fin.sum_univ_two, star_apply, RCLike.star_def, one_apply_eq]
+      simp only [Matrix.mul_apply, Fin.sum_univ_two, star_apply, RCLike.star_def, one_apply_eq]
         at h1
       have h2 : g i j * (starRingEnd ℂ) (g i j) = 0 := by
         fin_cases i <;> fin_cases j <;> simp_all
@@ -119,7 +119,7 @@ instance nhdsNE_one_neBot_fin_two : (𝓝[≠] (1 : specialUnitaryGroup (Fin 2) 
     refine ⟨?_, ?_⟩
     · ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [mul_apply, Fin.sum_univ_two, -Complex.ofReal_cos, -Complex.ofReal_sin] <;>
+        simp [Matrix.mul_apply, Fin.sum_univ_two, -Complex.ofReal_cos, -Complex.ofReal_sin] <;>
         first | linear_combination hcs t | ring
     · simp only [of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one,
         empty_val']

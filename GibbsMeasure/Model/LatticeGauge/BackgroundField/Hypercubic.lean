@@ -449,10 +449,11 @@ and `τ 1 - (τ u + τ u⁻¹) / 2` is a class function invariant under inversio
 theorem wilsonActionC_cubicalFieldCLM [Fintype X] [Fintype ι] [LinearOrder ι]
     (hφ : IsCubical e φ σ s) (τ : A →L[ℂ] ℂ)
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) (Z : LatticeLink X ι → A) :
-    wilsonActionC e τ (cubicalFieldCLM e φ σ s Z) = wilsonActionC e τ Z := by
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) (cubicalFieldCLM e φ σ s Z) =
+        wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z := by
   have hc (c g : Aˣ) : τ ((c * g * c⁻¹ : Aˣ) : A) = τ (g : A) := by
     rw [Units.val_mul, hτ, ← Units.val_mul, inv_mul_cancel_left]
-  rw [wilsonActionC, wilsonActionC, expField_cubicalFieldCLM]
+  rw [wilsonActionC_one, wilsonActionC_one, expField_cubicalFieldCLM]
   refine sum_apply_plaquetteHolonomy_cubicalFieldMap hφ
     (f := fun g : Aˣ ↦ τ 1 - (τ (g : A) + τ ((g⁻¹ : Aˣ) : A)) / 2) (fun c g ↦ ?_)
     (fun g ↦ by simp only [inv_inv, add_comm]) (expField Z)
@@ -978,21 +979,21 @@ theorem IsBackgroundFieldChart.eventually_wilsonActionC_le_of_symmetry [FiniteDi
     (Tc : (LatticeLink (ι → ZMod N) ι → A) →L[ℂ] (LatticeLink (ι → ZMod N) ι → A))
     (hTf : ∀ Z, fieldStar Z = Z → fieldStar (Tf Z) = Tf Z)
     (hTc : ∀ b, fieldStar b = b → fieldStar (Tc b) = Tc b)
-    (hW : ∀ Z, fieldStar Z = Z → (wilsonActionC (Pi.single · 1) τ (Tf Z)).re =
-      (wilsonActionC (Pi.single · 1) τ Z).re)
+    (hW : ∀ Z, fieldStar Z = Z → (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 (Tf Z)).re =
+      (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1 Z).re)
     (hC : ∀ᶠ Z in 𝓝 (0 : LatticeLink (ι → ZMod (L * N)) ι → A), fieldStar Z = Z →
       coarseLogC L N (Tf Z) = Tc (coarseLogC L N Z)) :
     ∀ᶠ b in 𝓝 0, fieldStar b = b →
       ∃ (hZ : fieldStar (Tf ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) =
             Tf ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A))
         (hZ' : fieldStar ((ψ (Tc b)).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ (Tc b)).1),
-        (wilsonActionC (Pi.single · 1) τ
+        (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
             ((ψ (Tc b)).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re ≤
-          (wilsonActionC (Pi.single · 1) τ
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
             ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re ∧
-        ((wilsonActionC (Pi.single · 1) τ
+        ((wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
             ((ψ (Tc b)).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re =
-          (wilsonActionC (Pi.single · 1) τ
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
             ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re →
           ∃ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) ∧
             unitaryField (Tf ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) hZ =
@@ -1010,8 +1011,9 @@ theorem IsBackgroundFieldChart.eventually_wilsonActionC_le_of_symmetry [FiniteDi
   have hW0 : Tendsto (fun b ↦ Tf ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) (𝓝 0)
       (𝓝 0) := by
     simpa [Function.comp_def] using (Tf.continuous.tendsto 0).comp hZ0
-  filter_upwards [hTc0.eventually hmin, hψ'.eventually_axialStar hτstar, hψ'.2.2.1,
-    hZ0.eventually hC, hW0.eventually (eventually_norm_plaquetteHolonomy_expField_sub_one_le hε),
+  filter_upwards [hTc0.eventually hmin, hψ'.eventually_axialStar hτstar
+      analyticAt_coarseLogC_zero eventually_coarseLogC_star, hψ'.2.2.1, hZ0.eventually hC,
+    hW0.eventually (eventually_norm_plaquetteHolonomy_expField_sub_one_le hε),
     hW0.eventually (eventually_torusBlockAverageMap_unitaryField (A := A) (L := L) (N := N))]
     with b hbmin hbstar hbeq hbcov hbpl hbM hb
   have hZb : fieldStar ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ' b).1 := by
@@ -1030,7 +1032,7 @@ theorem IsBackgroundFieldChart.eventually_wilsonActionC_le_of_symmetry [FiniteDi
     exact hbpl p
   obtain ⟨hle, hgauge⟩ := hU _ hpl hM
   have hSW : plaquetteAction (Pi.single · 1) (Complex.reCLM ∘L τ.restrictScalars ℝ) Finset.univ
-      (unitaryField _ hWb) = (wilsonActionC (Pi.single · 1) τ
+      (unitaryField _ hWb) = (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
         ((ψ' b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re := by
     rw [plaquetteAction_unitaryField hτstar, hW _ hZb]
   have hSZ := plaquetteAction_unitaryField hτstar _ hZ'
@@ -1054,14 +1056,16 @@ theorem IsBackgroundFieldChart.eventually_wilsonActionC_le_latticeIsometry
         (hZ' : fieldStar ((ψ (latticeIsometryCLM (ZMod N) A (SemidirectProduct.inr r) b)).1 :
           LatticeLink (ι → ZMod (L * N)) ι → A) =
             (ψ (latticeIsometryCLM (ZMod N) A (SemidirectProduct.inr r) b)).1),
-        (wilsonActionC (Pi.single · 1) τ
+        (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
             ((ψ (latticeIsometryCLM (ZMod N) A (SemidirectProduct.inr r) b)).1 :
               LatticeLink (ι → ZMod (L * N)) ι → A)).re ≤
-          (wilsonActionC (Pi.single · 1) τ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re ∧
-        ((wilsonActionC (Pi.single · 1) τ
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+              ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re ∧
+        ((wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
             ((ψ (latticeIsometryCLM (ZMod N) A (SemidirectProduct.inr r) b)).1 :
               LatticeLink (ι → ZMod (L * N)) ι → A)).re =
-          (wilsonActionC (Pi.single · 1) τ ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re →
+          (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1
+              ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)).re →
           ∃ u : (ι → ZMod (L * N)) → unitary A, (∀ z, u (torusBlockCenter L N z) = 1) ∧
             unitaryField (latticeIsometryCLM (ZMod (L * N)) A (blockSignedPerm L r)
                 ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) hZ =
@@ -1145,7 +1149,8 @@ theorem IsBackgroundFieldChart.eventually_cubicalFieldMap_eq_gaugeTransform
               (unitaryField ((ψ (latticeIsometryCLM (ZMod N) A (SemidirectProduct.inr r) b)).1 :
                 LatticeLink (ι → ZMod (L * N)) ι → A) hZ') := by
   filter_upwards [hψ.eventually_exists_gaugeTransform_latticeIsometry ho ho' hτ hpos hfaith r hr,
-    hψ.eventually_axialStar (map_star_of_forall_mul_star_nonneg τ hpos)] with b h hbstar hb
+    hψ.eventually_axialStar (map_star_of_forall_mul_star_nonneg τ hpos) analyticAt_coarseLogC_zero
+      eventually_coarseLogC_star] with b h hbstar hb
   obtain ⟨hZT, hZ', u, hu, h⟩ := h hb
   have hZ : fieldStar ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A) = (ψ b).1 := by
     simpa using congrArg Subtype.val (hbstar hb).1
@@ -1289,7 +1294,8 @@ theorem IsBackgroundFieldChart.polarization_latticeIsometry [FiniteDimensional �
       (fun b ↦ E ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) (T b) =
         (fun b ↦ E ((ψ b).1 : LatticeLink (ι → ZMod (L * N)) ι → A)) b := by
     filter_upwards [hψ.eventually_exists_gaugeTransform_latticeIsometry ho ho' hτ hpos hfaith r hr,
-      hψ.eventually_axialStar (map_star_of_forall_mul_star_nonneg τ hpos), hp.eventually hEg,
+      hψ.eventually_axialStar (map_star_of_forall_mul_star_nonneg τ hpos)
+        analyticAt_coarseLogC_zero eventually_coarseLogC_star, hp.eventually hEg,
       hZ0.eventually hEr] with b hgauge hbstar hEg' hEr' hb
     obtain ⟨hZ, hZ', u, hu, h⟩ := hgauge hb
     exact (hEg' hZ' hZ u hu h).symm.trans (hEr' (by simpa using congrArg Subtype.val (hbstar hb).1))

@@ -107,7 +107,7 @@ lemma integral_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (h : μ.Stochastical
       ∫⁻ a, ENNReal.ofReal (g a) ∂ξ ≠ ∞ := by
     intro ξ g hg
     refine ne_of_lt (lt_of_le_of_lt (lintegral_mono fun a ↦ ?_) hg.2)
-    rw [Real.enorm_eq_ofReal_abs]
+    rw [Real.eNorm_eq_ofReal_abs]
     exact ENNReal.ofReal_le_ofReal (le_abs_self _)
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hμ,
     integral_eq_lintegral_pos_part_sub_lintegral_neg_part hν]

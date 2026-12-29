@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
 /-!
 # Linear isometries of the unit sphere and the surface measure
@@ -17,6 +18,11 @@ the unit sphere; for an additive Haar measure `μ` preserved by `e`, the restric
 the surface measure `μ.toSphere`. On a finite-dimensional inner product space every linear
 isometric equivalence preserves `volume`, so every rotation preserves `volume.toSphere`
 (`LinearIsometryEquiv.measurePreserving_sphere_toSphere_volume`).
+
+**Gaussian integrability.** On a finite-dimensional real normed space, `x ↦ exp (-b ‖x‖²)` is
+integrable for every additive Haar measure and `b > 0`
+(`MeasureTheory.integrable_exp_neg_mul_sq_norm_addHaar`, from the polar decomposition
+`integrable_fun_norm_addHaar`), whatever the norm.
 -/
 
 @[expose] public section
@@ -111,3 +117,29 @@ theorem measurePreserving_sphere_toSphere_volume {V : Type*} [NormedAddCommGroup
   e.measurePreserving_sphere_toSphere e.measurePreserving
 
 end LinearIsometryEquiv
+
+namespace MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **Gaussian integrability for an additive Haar measure**: on a finite-dimensional real normed
+space, `x ↦ exp (-b ‖x‖²)` is integrable for every additive Haar measure `μ` and `b > 0`.
+Intended home: `Mathlib/MeasureTheory/Constructions/HaarToSphere.lean`. -/
+theorem integrable_exp_neg_mul_sq_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeasure] {b : ℝ}
+    (hb : 0 < b) : Integrable (fun x ↦ Real.exp (-b * ‖x‖ ^ 2)) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h1 : (fun x : E ↦ Real.exp (-b * ‖x‖ ^ 2)) = fun _ ↦ 1 := by
+      funext x
+      rw [Subsingleton.elim x 0]
+      simp
+    rw [h1]
+    exact integrable_const 1
+  · refine (integrable_fun_norm_addHaar μ (f := fun y ↦ Real.exp (-b * y ^ 2))).2 ?_
+    have hs : (-1 : ℝ) < ((Module.finrank ℝ E - 1 : ℕ) : ℝ) :=
+      lt_of_lt_of_le (by norm_num) (Nat.cast_nonneg _)
+    refine (integrableOn_rpow_mul_exp_neg_mul_sq hb hs).congr_fun (fun y _ ↦ ?_)
+      measurableSet_Ioi
+    simp only [Real.rpow_natCast, smul_eq_mul]
+
+end MeasureTheory

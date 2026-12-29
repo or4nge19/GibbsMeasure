@@ -1639,7 +1639,7 @@ theorem isNonnegDefiniteAt_of_nextNearestNeighbour {A B : ℝ}
       push_cast
       ring
     rw [funext hpt, integral_add ((hchar m).const_mul _)
-      ((integrable_finset_sum _ fun e _ ↦ hcoschar m e).const_mul _),
+      ((integrable_finsetSum _ fun e _ ↦ hcoschar m e).const_mul _),
       integral_const_mul, integral_const_mul, integral_finsetSum _ fun e _ ↦ hcoschar m e,
       integral_exp_sum_int_mul_I,
       Finset.sum_congr rfl fun e he ↦ integral_cos_mul_exp_sum_int_mul_I
@@ -2847,9 +2847,9 @@ lemma sum_tsum_J_crossing_nonneg [IsFiniteMeasure α] (hα : ∀ᵐ p ∂α, |p.
         integral_const_mul]
     rw [Finset.sum_congr rfl fun w hw ↦ Finset.sum_congr rfl fun w' hw' ↦ hterm w hw w' hw']
     rw [Finset.sum_congr rfl fun w hw ↦
-      (integral_finset_sum W fun w' hw' ↦ hint w hw w' hw').symm]
-    rw [← integral_finset_sum W fun w hw ↦
-      integrable_finset_sum W fun w' hw' ↦ hint w hw w' hw']
+      (integral_finsetSum W fun w' hw' ↦ hint w hw w' hw').symm]
+    rw [← integral_finsetSum W fun w hw ↦
+      integrable_finsetSum W fun w' hw' ↦ hint w hw w' hw']
     rw [← integral_complex_ofReal]
     refine integral_congr_ae (Filter.Eventually.of_forall fun p ↦ ?_)
     have hsplit : ∀ w w' : (Fin d → ZMod (2 * N)) × ({c : Fin d // c ≠ k} → ℤ),

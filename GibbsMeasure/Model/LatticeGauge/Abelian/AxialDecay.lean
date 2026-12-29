@@ -63,7 +63,7 @@ omit [NeZero M] in
 /-- The coefficient of a link in a path sum is at most the length of the path. -/
 theorem abs_pathSum_single_le (ℓ : LatticeLink (ι → ZMod M) ι) (x : ι → ZMod M)
     (w : List (ι × Bool)) :
-    |pathSum (Pi.single · 1) (Pi.single ℓ 1) x w| ≤ w.length := by
+    |pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) x w| ≤ w.length := by
   induction w generalizing x with
   | nil => simp
   | cons s w ih =>
@@ -75,20 +75,22 @@ theorem abs_pathSum_single_le (ℓ : LatticeLink (ι → ZMod M) ι) (x : ι →
     push_cast
     linarith [abs_add_le (if s.2 then (Pi.single ℓ 1 : LatticeLink (ι → ZMod M) ι → ℝ) ⟨x, s.1⟩
       else -(Pi.single ℓ 1 : LatticeLink (ι → ZMod M) ι → ℝ) ⟨x - Pi.single s.1 1, s.1⟩)
-      (pathSum (Pi.single · 1) (Pi.single ℓ 1) (stepTarget (Pi.single · 1) x s) w)]
+      (pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) (stepTarget (Pi.single · 1) x s) w)]
 
 /-- A link with a nonzero coefficient in a path sum is within the length of the path from its
 start. -/
 theorem torusDist_le_of_pathSum_single_ne_zero {ℓ : LatticeLink (ι → ZMod M) ι}
     {x : ι → ZMod M} {w : List (ι × Bool)}
-    (h : pathSum (Pi.single · 1) (Pi.single ℓ 1) x w ≠ 0) : torusDist ℓ.site x ≤ w.length := by
+    (h : pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) x w ≠ 0) :
+    torusDist ℓ.site x ≤ w.length := by
   induction w generalizing x with
   | nil => simp at h
   | cons s w ih =>
     rw [pathSum_cons] at h
     rw [List.length_cons]
     push_cast
-    by_cases h2 : pathSum (Pi.single · 1) (Pi.single ℓ 1) (stepTarget (Pi.single · 1) x s) w = 0
+    by_cases h2 :
+        pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) (stepTarget (Pi.single · 1) x s) w = 0
     · rw [h2, add_zero] at h
       have hw : (0 : ℝ) ≤ w.length := Nat.cast_nonneg _
       obtain ⟨μ, _ | _⟩ := s
@@ -142,7 +144,7 @@ theorem curlMatrix_mul_axialExtendMatrix_apply (p : LatticePlaquette (ι → ZMo
 theorem abs_axialBlockAverage_apply_le (c : LatticeLink (ι → ZMod N) ι) (a : AxialLink L N o) :
     |axialBlockAverage L N o c a| ≤ 2 * Fintype.card ι * L + 3 * L := by
   rw [axialBlockAverage_apply]
-  have h := abs_torusBlockAverage_sub_pathSum_le (Pi.single a.1 1) c
+  have h := abs_torusBlockAverage_sub_pathSum_le (Pi.single a.1 (1 : ℝ)) c
     (K := 2 * Fintype.card ι * L + 2 * L) fun m hm Γ hΓ Γ' hΓ' ↦
       (abs_pathSum_single_le _ _ _).trans (by exact_mod_cast length_blockLoopWord_le hm hΓ hΓ' _)
   have h2 := abs_pathSum_single_le a.1 (torusBlockCenter L N c.site)
@@ -168,12 +170,12 @@ theorem torusDist_le_of_axialBlockAverage_apply_ne_zero {c : LatticeLink (ι →
   apply h
   rw [axialBlockAverage_apply]
   have hzero : ∀ w : List (ι × Bool), (w.length : ℝ) ≤ 2 * Fintype.card ι * L + 2 * L →
-      pathSum (Pi.single · 1) (Pi.single a.1 1) (torusBlockCenter L N c.site) w = 0 :=
+      pathSum (Pi.single · 1) (Pi.single a.1 (1 : ℝ)) (torusBlockCenter L N c.site) w = 0 :=
     fun w hw ↦ by
       by_contra hne
       have := torusDist_le_of_pathSum_single_ne_zero hne
       linarith
-  have h := abs_torusBlockAverage_sub_pathSum_le (Pi.single a.1 1) c (K := 0)
+  have h := abs_torusBlockAverage_sub_pathSum_le (Pi.single a.1 (1 : ℝ)) c (K := 0)
     fun m hm Γ hΓ Γ' hΓ' ↦ by
       rw [hzero _ (by exact_mod_cast length_blockLoopWord_le hm hΓ hΓ' _), abs_zero]
   have hs := hzero (List.replicate L (c.dir, true)) (by
@@ -293,9 +295,9 @@ theorem axialForm_apply (a b : AxialLink L N o) :
         torusBlockAverage L N (Pi.single b.1 1) c := by
   rw [axialForm, Matrix.add_apply]
   congr 1
-  · rw [mul_apply]
+  · rw [Matrix.mul_apply]
     simp only [transpose_apply, curlMatrix_mul_axialExtendMatrix_apply]
-  · rw [mul_apply]
+  · rw [Matrix.mul_apply]
     simp only [transpose_apply, axialBlockAverage_apply]
 
 /-- **The entries of the axial-gauge form are bounded**, uniformly in the torus size. -/

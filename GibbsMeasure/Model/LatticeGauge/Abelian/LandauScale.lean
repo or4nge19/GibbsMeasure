@@ -13,7 +13,7 @@ public import GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomasWeighted
 /-!
 # The pieces of the Landau projection of block means, uniformly in the lattice spacing
 
-On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`) with blocks of side `ℓ = L^k` (`L` odd, `L ≥ 3`), the
+On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`) with blocks of side `ℓ = L^k` (`L ≥ 2`), the
 block mean `Q′` (`torusSiteAverage`) and the Green function
 `G′ = (∇ᵀ∇ + a ℓ^{d-2} Q′ᵀ Q′)⁻¹` (`meanForm (L^k) N ι (meanWeight ι a (L^k))`, lattice units),
 the Landau projection of T. Bałaban, CMP 99 (1985), 389, (3.25) at `U = 1`,
@@ -60,21 +60,21 @@ variable (ι) in
 /-- **The block indicators under `G′`** (the first bound of (3.42) at `U = 1`, one layer):
 `|(G′ Q′ᵀ)(x, z)| ≤ B ℓ^{2-d} e^{-δ d(⌊x⌋, z)}`, `ℓ = L^k`, uniformly in `k` and `N`. -/
 theorem exists_abs_inv_meanForm_mul_transpose_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
       (z : ι → ZMod N),
       |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N))ᵀ) x z| ≤
         B * ((L : ℝ) ^ k) ^ 2 / ((L : ℝ) ^ k) ^ Fintype.card ι *
           Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z)) := by
-  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL ha
   refine ⟨B, δ, hB, hδ, fun k N _ x z ↦ ?_⟩
   set G := (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹
   set f : (ι → ZMod (L ^ k * N)) → ℝ := fun y ↦
     (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N))ᵀ y z
   have hGf : (G * (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N))ᵀ) x z =
       (G *ᵥ f) x := by
-    simp only [mul_apply, mulVec, dotProduct, f]
+    simp only [Matrix.mul_apply, mulVec, dotProduct, f]
   have hfy : ∀ y, f y = if torusBlockIndex (L ^ k) N y = z then
       (((L ^ k : ℕ) : ℝ) ^ Fintype.card ι)⁻¹ else 0 := fun y ↦
     toMatrix'_torusSiteAverage_transpose_apply y z
@@ -96,7 +96,7 @@ variable (ι) in
 /-- **The block indicators under `∇ G′`** (the second bound of (3.42) at `U = 1`, one layer):
 `|(∇ G′ Q′ᵀ)(b, z)| ≤ B ℓ^{1-d} e^{-δ d(⌊b⌋, z)}`, `ℓ = L^k`, uniformly in `k` and `N`. -/
 theorem exists_abs_gradient_mul_inv_meanForm_mul_transpose_apply_le [Nonempty ι] {L : ℕ}
-    [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    [NeZero L] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (b : LatticeLink (ι → ZMod (L ^ k * N)) ι) (z : ι → ZMod N),
       |(LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι) (Pi.single · 1)) *
@@ -104,7 +104,7 @@ theorem exists_abs_gradient_mul_inv_meanForm_mul_transpose_apply_le [Nonempty ι
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N))ᵀ) b z| ≤
         B * (L : ℝ) ^ k / ((L : ℝ) ^ k) ^ Fintype.card ι *
           Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N b.site) z)) := by
-  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL ha
   refine ⟨B, δ, hB, hδ, fun k N _ b z ↦ ?_⟩
   set G := (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹
   set f : (ι → ZMod (L ^ k * N)) → ℝ := fun y ↦
@@ -118,7 +118,7 @@ theorem exists_abs_gradient_mul_inv_meanForm_mul_transpose_apply_le [Nonempty ι
         (LinearMap.toMatrix' (gradient (X := ι → ZMod (L ^ k * N)) (ι := ι)
           (Pi.single · 1)) *ᵥ (G *ᵥ f)) b := by
       rw [Matrix.mul_assoc]
-      simp only [mul_apply, mulVec, dotProduct, f]
+      simp only [Matrix.mul_apply, mulVec, dotProduct, f]
     rw [h1, LinearMap.toMatrix'_mulVec, gradient_apply]
     rfl
   have hfy : ∀ y, f y = if torusBlockIndex (L ^ k) N y = z then
@@ -252,7 +252,7 @@ variable (ι) in
 /-- **The entries of the coarse operator** `K = Q′ G′² Q′ᵀ`:
 `|K(z, z')| ≤ B ℓ^{4-d} e^{-δ d(z, z')}`, uniformly in `k` and `N`. -/
 theorem exists_abs_siteAverage_inv_meanForm_sq_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z z' : ι → ZMod N),
       |(LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N) *
           (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
@@ -260,7 +260,7 @@ theorem exists_abs_siteAverage_inv_meanForm_sq_apply_le [Nonempty ι] {L : ℕ} 
           (LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N))ᵀ) z z'| ≤
         B * ((L : ℝ) ^ k) ^ 4 / ((L : ℝ) ^ k) ^ Fintype.card ι *
           Real.exp (-(δ * torusDist z z')) := by
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mul_transpose_apply_le ι hL ha
   set T := (2 / (1 - Real.exp (-(δ₁ / 2)))) ^ Fintype.card ι
   have hT : 0 ≤ T := by
     have : 0 < 1 - Real.exp (-(δ₁ / 2)) := by
@@ -274,10 +274,10 @@ theorem exists_abs_siteAverage_inv_meanForm_sq_apply_le [Nonempty ι] {L : ℕ} 
   set Q := LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N)
   have hG : ∀ x y, G x y = G y x := fun x y ↦ inv_meanForm_apply_comm ha x y
   have hQG : ∀ w x, (Q * G) w x = (G * Qᵀ) x w := fun w x ↦ by
-    simp only [mul_apply, transpose_apply]
+    simp only [Matrix.mul_apply, transpose_apply]
     exact sum_congr rfl fun y _ ↦ by rw [hG y x, mul_comm]
   have hK : (Q * G * G * Qᵀ) z z' = ∑ x, (G * Qᵀ) x z * (G * Qᵀ) x z' := by
-    rw [Matrix.mul_assoc (Q * G), mul_apply]
+    rw [Matrix.mul_assoc (Q * G), Matrix.mul_apply]
     exact sum_congr rfl fun x _ ↦ by rw [hQG]
   set c := B₁ * ℓ ^ 2 / ℓ ^ Fintype.card ι
   have hc : 0 ≤ c := by positivity
@@ -321,7 +321,7 @@ layer): `|(Q′ G′² Q′ᵀ)⁻¹(z, z')| ≤ B ℓ^{d-4} e^{-δ d(z, z')}`, 
 lower bound `γ₄ ℓ^{4-d}` and the entries `B ℓ^{4-d} e^{-δ d}` by the Combes–Thomas estimate for
 matrices with decaying entries. -/
 theorem exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z z' : ι → ZMod N),
       |(LinearMap.toMatrix' (torusSiteAverage (ι := ι) (L ^ k) N) *
           (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *
@@ -330,7 +330,7 @@ theorem exists_abs_inv_siteAverage_inv_meanForm_sq_apply_le [Nonempty ι] {L : �
         B * ((L : ℝ) ^ k) ^ Fintype.card ι / ((L : ℝ) ^ k) ^ 4 *
           Real.exp (-(δ * torusDist z z')) := by
   classical
-  obtain ⟨BK, δK, hBK, hδK, hK⟩ := exists_abs_siteAverage_inv_meanForm_sq_apply_le ι hL hLo ha
+  obtain ⟨BK, δK, hBK, hδK, hK⟩ := exists_abs_siteAverage_inv_meanForm_sq_apply_le ι hL ha
   set γ₄ := blockMeanPropagatorConst ι a
   have hγ₄ : 0 < γ₄ := blockMeanPropagatorConst_pos ι ha
   set S₀ := (2 / (1 - Real.exp (-(δK / 2)))) ^ Fintype.card ι

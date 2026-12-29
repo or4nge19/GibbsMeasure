@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Hodge
 public import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Abel
 
 /-!
 # Removing a 1-cochain from a plane by a coexact correction
@@ -52,35 +53,11 @@ namespace CubicalCochain
 variable {X ι R : Type*} [AddCommGroup X] [LinearOrder ι] [Fintype ι] [CommRing R] {e : ι → X}
   {k : ℕ}
 
-/-- **The divergence** `d* v (x) = ∑_ν (v(x - e ν, ν) - v(x, ν))` of a 1-cochain. -/
-theorem codiff_zero_apply (v : CubicalCell X ι 1 → R) (x : X) :
-    codiff e 0 v (vertexEquiv x) =
-      ∑ ν, (v (linkEquiv (x - e ν, ν)) - v (linkEquiv (x, ν))) := by
-  have h : codiff e 0 v (vertexEquiv x) = totalCodiff e (extend 1 v) x ∅ := rfl
-  rw [h, totalCodiff_apply]
-  simp only [notMem_empty, not_false_eq_true, filter_empty, card_empty, pow_zero,
-    one_mul, insert_empty_eq, filter_true_of_mem fun _ _ ↦ trivial]
-  refine sum_congr rfl fun ν _ ↦ ?_
-  rw [extend_apply_of_card_eq _ _ (card_singleton ν),
-    extend_apply_of_card_eq _ _ (card_singleton ν)]
-  rfl
-
 /-- **The Laplacian of a 1-cochain on a link**, componentwise. -/
 theorem hodgeLaplacian_one_apply (u : CubicalCell X ι 1 → R) (x : X) (μ : ι) :
     hodgeLaplacian e 1 u (linkEquiv (x, μ)) = ∑ ν, (2 * u (linkEquiv (x, μ)) -
       u (linkEquiv (x + e ν, μ)) - u (linkEquiv (x - e ν, μ))) :=
   hodgeLaplacian_apply u _
-
-/-- **`d* ∘ d* = 0`** on a finite lattice, by transposition of `d ∘ d = 0`. -/
-theorem codiff_codiff [Fintype X] (w : CubicalCell X ι (k + 2) → R) :
-    codiff e k (codiff e (k + 1) w) = 0 := by
-  classical
-  funext c
-  have h1 := sum_codiff_mul (e := e) (codiff e (k + 1) w) (Pi.single c 1)
-  have h2 := sum_codiff_mul (e := e) w (coboundary e k (Pi.single c (1 : R)))
-  rw [coboundary_coboundary] at h2
-  rw [h2] at h1
-  simpa [Pi.single_apply] using h1
 
 /-- `d* d = Δ - d d*` on 1-cochains. -/
 theorem codiff_coboundary_one (u : CubicalCell X ι 1 → R) :
@@ -172,6 +149,7 @@ theorem add_codiff_coboundary_planeShift_eq_zero (h2 : (2 : G) ≠ 0)
     (hdiv : ∀ x, H x = j → codiff e 0 δ (vertexEquiv x) = 0) {x : X} (hx : H x = j) (μ : ι) :
     δ (linkEquiv (x, μ)) +
       codiff e 1 (coboundary e 1 (planeShift e H μ₀ j δ)) (linkEquiv (x, μ)) = 0 := by
+  classical
   have h1' : (1 : G) ≠ 0 := fun h ↦ h2 (by rw [← one_add_one_eq_two, h, add_zero])
   have h1 : H x ≠ j + 1 := by
     rw [hx]
@@ -229,15 +207,16 @@ theorem add_codiff_coboundary_planeShift_eq_zero (h2 : (2 : G) ≠ 0)
     rw [hΔ, codiff_planeShift_eq_zero hHs hx']
     ring
 
+omit [DecidableEq G] in
 include hH0 hHs in
 /-- **Clearing consecutive planes** (the lowest-plane eliminations in the proof of
-[LP1, thm:diag-polynomial-reduction], on the exponent): on a finite lattice, if `δ` vanishes on
+[LP1, thm:diag-polynomial-reduction], on the exponent): if `δ` vanishes on
 the links `x → x + e μ₀` from the plane `a - 1` and has zero divergence on the planes
 `a, …, a + n - 1`, whose heights up to `a + n + 1` are distinct, then a coexact correction
 `d* d κ` (a sum of plane shifts) makes `δ + d* d κ` vanish on every link based in these planes,
 and changes nothing outside the planes `a, …, a + n + 1`. The divergence is unchanged
 (`codiff_codiff`), and `κ` is integral when `δ` is. -/
-theorem exists_add_codiff_coboundary_eq_zero [Fintype X] (h2 : (2 : G) ≠ 0) (a : G) (n : ℕ)
+theorem exists_add_codiff_coboundary_eq_zero (h2 : (2 : G) ≠ 0) (a : G) (n : ℕ)
     (hdist : ∀ i i' : ℕ, i ≤ n + 1 → i' ≤ n + 1 → (i : G) = i' → i = i')
     (hδ : ∀ x, H x = a - 1 → δ (linkEquiv (x, μ₀)) = 0)
     (hdiv : ∀ x, ∀ i < n, H x = a + i → codiff e 0 δ (vertexEquiv x) = 0) :
@@ -246,6 +225,7 @@ theorem exists_add_codiff_coboundary_eq_zero [Fintype X] (h2 : (2 : G) ≠ 0) (a
         δ (linkEquiv (x, μ)) + codiff e 1 (coboundary e 1 κ) (linkEquiv (x, μ)) = 0) ∧
       (∀ x μ, (∀ i : ℕ, i ≤ n + 1 → H x ≠ a + i) →
         codiff e 1 (coboundary e 1 κ) (linkEquiv (x, μ)) = 0) := by
+  classical
   have h1' : (1 : G) ≠ 0 := fun h ↦ h2 (by rw [← one_add_one_eq_two, h, add_zero])
   induction n with
   | zero =>

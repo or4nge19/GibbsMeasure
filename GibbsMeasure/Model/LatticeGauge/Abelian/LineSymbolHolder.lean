@@ -16,7 +16,7 @@ The Hölder kernel symbol (`lineLandauHolderKernelSymbol`)
 
 is the difference of the derivative kernel symbol at `r + s` and at `r`
 (`lineLandauHolderKernelSymbol_eq_sub`). For `0 ≤ θ < 1` it is `O(|s|_1^θ)` on a strip of fixed
-width, uniformly in odd `n` and in every dimension `d = #ι`
+width, uniformly in `n ≠ 0` and in every dimension `d = #ι`
 (`exists_lineLandauHolderKernelSymbol_strip`).
 
 * On the strip, `|e^{i q_m · s} - 1| ≤ 2e (4π ⟨m⟩ |s|_1)^θ` for `|s|_1 ≤ 1`, with `⟨m⟩` any bound
@@ -100,7 +100,7 @@ theorem prod_inv_div_rpow_le {m : ι → ℤ} (hm : m ≠ 0) {t : ℝ} (ht : 0 �
 theorem norm_fineDiffSymbol_mul_lineLandauSymbol_le_div_sqrt {p : ι → ℂ} {m : ι → ℤ}
     (hm : m ≠ 0) {Cu Cv Cd cD L : ℝ} (hCu : 0 ≤ Cu) (hCv : 0 ≤ Cv) (hCd : 0 ≤ Cd) (hcD : 0 < cD)
     (hL : 0 ≤ L)
-    (hu : ∀ σ, ‖lineMeanSymbol n (aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
+    (hu : ∀ σ, ‖lineMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cu / max 1 |(m σ : ℝ)|)
     (hV : ∀ σ, ‖pathMeanSymbol n (-aliasPoint p m σ)‖ ≤ Cv / max 1 |(m σ : ℝ)|)
     (hdm : ∀ σ, ‖fineDiffSymbol n (aliasPoint p m σ)‖ ≤ Cd * max 1 |(m σ : ℝ)|)
     (hDm : cD * ∑ σ, (m σ : ℝ) ^ 2 ≤ (fineLapSymbol n (aliasPoint p m)).re) {α μ ν : ι}
@@ -126,7 +126,7 @@ theorem norm_fineDiffSymbol_mul_lineLandauSymbol_le_div_sqrt {p : ι → ℂ} {m
     have h := mul_le_mul (hsq α) (hsq μ) (by positivity) (by linarith)
     rw [← mul_pow, ← sq] at h
     exact (pow_le_pow_iff_left₀ (by positivity) (by linarith) two_ne_zero).1 h
-  have hU := norm_boxMeanSymbol_le hu
+  have hU := norm_boxMeanSymbol_le (q := -aliasPoint p m) hu
   have hDn : cD * S ≤ ‖fineLapSymbol n (aliasPoint p m)‖ := hDm.trans (Complex.re_le_norm _)
   have hVμ : ‖pathMeanSymbol n (-aliasPoint p m μ)‖ ≤ Cv := (hV μ).trans (div_le_self hCv hwμ1)
   have hdμ := hdm μ
@@ -146,14 +146,14 @@ theorem norm_fineDiffSymbol_mul_lineLandauSymbol_le_div_sqrt {p : ι → ℂ} {m
   rw [norm_mul]
   refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (norm_nonneg _)).trans ?_
   rw [norm_div, norm_mul, norm_mul, norm_div, norm_mul, norm_mul, norm_pow, mul_add]
-  have t1 : ‖fineDiffSymbol n (aliasPoint p m α)‖ * (‖boxMeanSymbol n (aliasPoint p m)‖ *
+  have t1 : ‖fineDiffSymbol n (aliasPoint p m α)‖ * (‖boxMeanSymbol n (-aliasPoint p m)‖ *
       ‖pathMeanSymbol n (-aliasPoint p m μ)‖ * ‖lineFormSymbol n p μ ν‖ /
         ‖fineLapSymbol n (aliasPoint p m)‖) ≤
       Cd * Cu ^ Fintype.card ι * Cv * L / cD * (wα * P / S) := by
     calc _ ≤ Cd * wα * (Cu ^ Fintype.card ι * P * Cv * L / (cD * S)) := by gcongr
       _ = _ := by field_simp
   have t2 : ‖fineDiffSymbol n (aliasPoint p m α)‖ * (‖fineDiffSymbol n (aliasPoint p m μ)‖ *
-      ‖boxMeanSymbol n (aliasPoint p m)‖ * ‖lineGaugeSymbol n p ν‖ /
+      ‖boxMeanSymbol n (-aliasPoint p m)‖ * ‖lineGaugeSymbol n p ν‖ /
         ‖fineLapSymbol n (aliasPoint p m)‖ ^ 2) ≤
       Cd ^ 2 * Cu ^ Fintype.card ι * L / cD ^ 2 * (P / S) := by
     calc _ ≤ Cd * wα * (Cd * wμ * (Cu ^ Fintype.card ι * P) * L / (cD * S) ^ 2) := by gcongr
@@ -255,13 +255,15 @@ section HolderStrip
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 
-/-- **The Hölder kernel symbol on a strip of fixed width**, uniformly in odd `n` and in every
-dimension: for `0 ≤ θ < 1` there are `κ, δ > 0` and `M` such that for every odd `n`, every `r` with
-`|r_σ| ≤ 1/2`, every `s` with `|s|_1 ≤ 1`, all `α μ ν`, on `|Re p_τ| ≤ π + δ`, `|Im p_τ| ≤ κ` the
-symbol `K^{α,s}_{μν}(·; r)` is holomorphic, `|K^{α,s}_{μν}(p; r)| ≤ M |s|_1^θ`, and it is
-`2π`-periodic across the seam `|Re p_σ + π| ≤ δ` when `n r, n s ∈ ℤ^ι`. -/
-theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) :
-    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ n : ℕ, Odd n → ∀ r s : ι → ℝ, (∀ σ, |r σ| ≤ 1 / 2) →
+/-- **The Hölder kernel symbol on a strip of fixed width**, uniformly in `n ≠ 0` and in every
+dimension: there are `κ, δ > 0` such that for `0 ≤ θ < 1` there is `M` such that for every
+`n ≠ 0`, every `r` with `|r_σ| ≤ 1/2`, every `s` with `|s|_1 ≤ 1`, all `α μ ν`, on
+`|Re p_τ| ≤ π + δ`, `|Im p_τ| ≤ κ` the symbol `K^{α,s}_{μν}(·; r)` is holomorphic,
+`|K^{α,s}_{μν}(p; r)| ≤ M |s|_1^θ`, and it is `2π`-periodic across the seam `|Re p_σ + π| ≤ δ`
+when `n r, n s ∈ ℤ^ι`. The width `κ, δ` does not depend on `θ`. -/
+theorem exists_lineLandauHolderKernelSymbol_strip :
+    ∃ κ > 0, ∃ δ > 0, ∀ θ : ℝ, 0 ≤ θ → θ < 1 → ∃ M : ℝ, ∀ n : ℕ, n ≠ 0 → ∀ r s : ι → ℝ,
+      (∀ σ, |r σ| ≤ 1 / 2) →
       ∑ σ, |s σ| ≤ 1 → ∀ α μ ν : ι, ∀ p : ι → ℂ, (∀ τ, |(p τ).re| ≤ π + δ) →
         (∀ τ, |(p τ).im| ≤ κ) →
         DifferentiableAt ℂ (fun q ↦ lineLandauHolderKernelSymbol n q r s α μ ν) p ∧
@@ -272,6 +274,7 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
             lineLandauHolderKernelSymbol n p r s α μ ν) := by
   obtain ⟨κ, hκ, δ, hδ, c, hc, Cu, Cd, cD, B, hCu, hCd, hcD, hB, hδπ, hκ1, hstrip⟩ :=
     exists_strip_bounds ι
+  refine ⟨κ, hκ, δ, hδ, fun θ hθ0 hθ1 ↦ ?_⟩
   set d : ℕ := Fintype.card ι with hd
   set b : ℝ := 1 + 2 / (d + 1 : ℝ) * ((1 - θ) / 2) with hb_def
   have hb : 1 < b := by
@@ -301,14 +304,14 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
       (pow_nonneg hcD.le 2))
   set A : ℝ := 2 * Real.exp 1 * (4 * π) ^ θ with hA_def
   have hA : 0 ≤ A := by positivity
-  refine ⟨κ, hκ, δ, hδ, Real.exp d * (A * (Cd * H0) + A * Ch * T ^ d), ?_⟩
+  refine ⟨Real.exp d * (A * (Cd * H0) + A * Ch * T ^ d), ?_⟩
   intro n hn r s hr hs α μ ν p hpr hpi
-  have hn0 : n ≠ 0 := hn.pos.ne'
+  have hn0 : n ≠ 0 := hn
   have reg : ∀ q : ι → ℂ, (∀ τ, |(q τ).re| ≤ π + δ) → (∀ τ, |(q τ).im| ≤ κ) →
       (∀ m ∈ nonzeroAliases (ι := ι) n, fineLapSymbol n (aliasPoint q m) ≠ 0) ∧
       (∀ τ, aliasN n q τ ≠ 0) ∧ aliasNG n q ≠ 0 ∧ aliasPi n q ≠ 0 := by
     intro q hqr hqi
-    obtain ⟨-, -, hDq, -, -, -, -, hNq, hGq, hPq⟩ := hstrip n hn q hqr hqi
+    obtain ⟨-, -, -, hDq, -, -, -, -, hNq, hGq, hPq⟩ := hstrip n hn q hqr hqi
     refine ⟨fun m hm h0 ↦ ?_, fun τ ↦ norm_pos_iff.1 (hc.trans_le (hNq τ).1),
       norm_pos_iff.1 (hc.trans_le hGq.1), norm_pos_iff.1 (hc.trans_le hPq.1)⟩
     have h1 := hDq m hm
@@ -320,7 +323,7 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
         lineLandauDiffKernelSymbol n q r' α μ ν :=
     fun r' s' ↦ funext fun q ↦ lineLandauHolderKernelSymbol_eq_sub q r' s' α μ ν
   obtain ⟨hDreg, hNreg, hGreg, hPreg⟩ := reg p hpr hpi
-  obtain ⟨hu, hdd, hDm, hD0, hX, hY, hDn, hN, hG, hP⟩ := hstrip n hn p hpr hpi
+  obtain ⟨hu, hu', hdd, hDm, hD0, hX, hY, hDn, hN, hG, hP⟩ := hstrip n hn p hpr hpi
   refine ⟨?_, ?_, ?_⟩
   · rw [hfun]
     exact (differentiableAt_lineLandauDiffKernelSymbol hDreg hNreg hGreg hPreg (r + s) α μ ν).sub
@@ -333,14 +336,19 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
       fun s hs ↦ Real.exp_le_exp.2 (by linarith)
     have hu0 : ∀ τ, ‖lineMeanSymbol n (p τ)‖ ≤ Cu := fun τ ↦ by
       simpa [aliasPoint_zero] using hu 0 h0 τ
+    have hu0' : ∀ τ, ‖lineMeanSymbol n (-p τ)‖ ≤ Cu := fun τ ↦ by
+      simpa [aliasPoint_zero] using hu' 0 h0 τ
     have hd0 : ∀ τ, ‖fineDiffSymbol n (p τ)‖ ≤ Cd := fun τ ↦ by
       simpa [aliasPoint_zero] using hdd 0 h0 τ
     have hU0 : ‖boxMeanSymbol n p‖ ≤ BU := by
       simpa using norm_boxMeanSymbol_le (n := n) (q := p) (m := 0) (Cu := Cu)
         (fun σ ↦ by simpa using hu0 σ)
+    have hU0' : ‖boxMeanSymbol n (-p)‖ ≤ BU := by
+      simpa using norm_boxMeanSymbol_le (n := n) (q := -p) (m := 0) (Cu := Cu)
+        (fun σ ↦ by simpa using hu0' σ)
     have hV0 : ∀ τ, ‖pathMeanSymbol n (-p τ)‖ ≤ Cv := fun τ ↦
       (norm_pathMeanSymbol_neg_le hn (p τ)).trans
-        (mul_le_mul (hexp _ (hpi' τ)) (hu0 τ) (norm_nonneg _) he)
+        (mul_le_mul (hexp _ (hpi' τ)) (hu0' τ) (norm_nonneg _) he)
     have hρ : ∀ τ, ‖coarseDiffSymbol (p τ)‖ ≤ Bρ ∧ ‖coarseDiffSymbol (-p τ)‖ ≤ Bρ := by
       intro τ
       have h1 : Real.exp |(p τ).im| ≤ Real.exp 1 := Real.exp_le_exp.2 (by linarith [hpi' τ])
@@ -349,9 +357,9 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
       rw [Complex.neg_im, abs_neg]
       linarith
     have hΛ : ‖lineFormSymbol n p μ ν‖ ≤ L :=
-      (norm_lineFormSymbol_le hc hBρ hN hP.1 hDn hU0 hρ μ ν).trans (le_add_of_nonneg_right hLω)
+      (norm_lineFormSymbol_le hc hBρ hN hP.1 hDn hU0 hU0' hρ μ ν).trans (le_add_of_nonneg_right hLω)
     have hω : ‖lineGaugeSymbol n p ν‖ ≤ L :=
-      (norm_lineGaugeSymbol_le hc hBρ hN hG.1 hP.1 hDn hU0 (fun τ ↦ (hρ τ).2) ν).trans
+      (norm_lineGaugeSymbol_le hc hBρ hN hG.1 hP.1 hDn hU0 hU0' (fun τ ↦ (hρ τ).2) ν).trans
         (le_add_of_nonneg_left hLΛ)
     have hz : ‖(cexp (I * ∑ σ, aliasPoint p 0 σ * s σ) - 1) *
         (fineDiffSymbol n (aliasPoint p 0 α) * lineLandauSymbol n p 0 μ ν)‖ ≤
@@ -363,7 +371,7 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
           Cd * H0 := by
         rw [norm_mul, aliasPoint_zero]
         exact mul_le_mul (hd0 α) (norm_lineLandauSymbol_zero_le hc hBU hCv hCd hBρ hN hG.1 hP.1
-          hDn hX hY hU0 hV0 hd0 (fun τ ↦ (hρ τ).2) hu0 μ ν) (norm_nonneg _) hCd
+          hDn hX hY hU0 hU0' hV0 hd0 (fun τ ↦ (hρ τ).2) hu0 hu0' μ ν) (norm_nonneg _) hCd
       rw [norm_mul]
       calc _ ≤ 2 * Real.exp 1 * ((4 * π) ^ θ * (∑ σ, |s σ|) ^ θ) * (Cd * H0) :=
             mul_le_mul hE hdh (norm_nonneg _) (by positivity)
@@ -375,11 +383,11 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
       intro m hm
       obtain ⟨hm0, hmb⟩ := mem_erase.1 hm
       refine norm_cexp_sub_one_mul_le hθ0 hθ1.le hp5 hpi' hs hm0 hCh
-        (norm_fineDiffSymbol_mul_lineLandauSymbol_le_div_sqrt hm0 hCu hCv hCd hcD hL (hu m hmb)
+        (norm_fineDiffSymbol_mul_lineLandauSymbol_le_div_sqrt hm0 hCu hCv hCd hcD hL (hu' m hmb)
           (fun σ ↦ ?_) (hdd m hmb) (hDm m hm) hΛ hω)
       rw [hCv_def, mul_div_assoc]
       exact (norm_pathMeanSymbol_neg_le hn _).trans (mul_le_mul
-        (hexp _ (by rw [aliasPoint_im]; exact hpi' σ)) (hu m hmb σ) (norm_nonneg _) he)
+        (hexp _ (by rw [aliasPoint_im]; exact hpi' σ)) (hu' m hmb σ) (norm_nonneg _) he)
     have key := norm_sum_blockOffsets_cexp_mul_le hn0 hr hpi' hb
       (by positivity : 0 ≤ A * Ch * (∑ σ, |s σ|) ^ θ) hz hmb
     refine key.trans_eq ?_
@@ -387,7 +395,7 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
     ring
   · intro hrZ hsZ σ hσ
     obtain ⟨hp'r, hp'i, hσ1, hσ2⟩ := update_add_two_pi_mem_strip hδπ hpr hpi hσ
-    obtain ⟨-, -, -, hD0', -, -, -, -, -, -⟩ := hstrip n hn _ hp'r hp'i
+    obtain ⟨-, -, -, -, hD0', -, -, -, -, -, -⟩ := hstrip n hn _ hp'r hp'i
     obtain ⟨-, hN', hG', hP'⟩ := reg _ hp'r hp'i
     have hrsZ : ∀ τ, ∃ k : ℤ, (n : ℝ) * (r + s) τ = k := fun τ ↦ by
       obtain ⟨k₁, h₁⟩ := hrZ τ
@@ -402,7 +410,7 @@ theorem exists_lineLandauHolderKernelSymbol_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (
 /-- **The Hölder kernel symbol along one coordinate through a real base point**: the form of
 `exists_lineLandauHolderKernelSymbol_strip` used for the contour shift. -/
 theorem exists_lineLandauHolderKernelSymbol_update_strip {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) :
-    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ n : ℕ, Odd n → ∀ r s : ι → ℝ, (∀ σ, |r σ| ≤ 1 / 2) →
+    ∃ κ > 0, ∃ δ > 0, ∃ M : ℝ, ∀ n : ℕ, n ≠ 0 → ∀ r s : ι → ℝ, (∀ σ, |r σ| ≤ 1 / 2) →
       ∑ σ, |s σ| ≤ 1 → (∀ σ, ∃ k : ℤ, (n : ℝ) * r σ = k) → (∀ σ, ∃ k : ℤ, (n : ℝ) * s σ = k) →
       ∀ α μ ν σ : ι, ∀ p : ι → ℝ, (∀ τ, |p τ| ≤ π) →
         (∀ z : ℂ, |z.re| ≤ π + δ → |z.im| ≤ κ →
@@ -413,7 +421,8 @@ theorem exists_lineLandauHolderKernelSymbol_update_strip {θ : ℝ} (hθ0 : 0 �
         ∀ z : ℂ, |z.re + π| ≤ δ → |z.im| ≤ κ →
           lineLandauHolderKernelSymbol n (update (fun τ ↦ (p τ : ℂ)) σ (z + 2 * π)) r s α μ ν =
             lineLandauHolderKernelSymbol n (update (fun τ ↦ (p τ : ℂ)) σ z) r s α μ ν := by
-  obtain ⟨κ, hκ, δ, hδ, M, hK⟩ := exists_lineLandauHolderKernelSymbol_strip ι hθ0 hθ1
+  obtain ⟨κ, hκ, δ, hδ, hK⟩ := exists_lineLandauHolderKernelSymbol_strip ι
+  obtain ⟨M, hK⟩ := hK θ hθ0 hθ1
   refine ⟨κ, hκ, δ, hδ, M, fun n hn r s hr hs hrZ hsZ α μ ν σ p hp ↦ ?_⟩
   have hq : ∀ z : ℂ, |z.re| ≤ π + δ → |z.im| ≤ κ → ∀ τ,
       |(update (fun τ ↦ (p τ : ℂ)) σ z τ).re| ≤ π + δ ∧

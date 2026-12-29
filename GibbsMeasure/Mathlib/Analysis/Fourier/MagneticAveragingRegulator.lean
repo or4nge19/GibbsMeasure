@@ -83,7 +83,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : Type*} [Fintype n] [Dec
   {θ : ι → ι → ℝ} {F : ℝ}
 
 /-- The values at `κ` of a jet and of the partial derivatives entering the truncated product. -/
-def Jet.derivs (t : Jet ι (Matrix n n ℂ)) (κ : ι → ℝ) : Set (Matrix n n ℂ) :=
+noncomputable def Jet.derivs (t : Jet ι (Matrix n n ℂ)) (κ : ι → ℝ) : Set (Matrix n n ℂ) :=
   {t.c₀ κ, t.c₁ κ, t.c₂ κ} ∪ Set.range (fun a ↦ pderiv a t.c₀ κ) ∪
     Set.range (fun a ↦ pderiv a t.c₁ κ) ∪ Set.range (fun p : ι × ι ↦ pderiv p.2 (pderiv p.1 t.c₀) κ)
 

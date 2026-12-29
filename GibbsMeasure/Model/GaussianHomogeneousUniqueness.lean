@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.GaussianShiftInvariance
 public import GibbsMeasure.Model.GaussianConvolution
 public import GibbsMeasure.Model.GaussianHomogeneousExtreme
+import Mathlib.Analysis.Real.Cardinality
 
 /-!
 # Georgii Corollary (13.40): the shift-invariant Gauss fields with finite second moment
@@ -158,7 +159,7 @@ theorem not_countable_setOf_mem_extremePoints_invariantG_memLp
       map_add_const_mem_invariantFields hμCinv c
     refine ⟨?_, fun i ↦ ?_⟩
     · exact _root_.inter_extremePoints_subset_extremePoints_of_subset
-        (invariantG_subset_G γ (shiftGroup (d → ℤ) ℝ)) ⟨⟨hexG.1, hinvF⟩, hexG⟩
+        (invariantG_subset_G (γ := γ) (Θ := shiftGroup (d → ℤ) ℝ)) ⟨⟨hexG.1, hinvF⟩, hexG⟩
     · have hT : Measurable (fun x : (d → ℤ) → ℝ ↦ x + fun _ ↦ c) := by fun_prop
       rw [hF]
       refine (memLp_map_measure_iff (measurable_pi_apply i).aestronglyMeasurable

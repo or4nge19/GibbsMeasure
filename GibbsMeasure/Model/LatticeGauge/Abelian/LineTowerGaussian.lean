@@ -126,10 +126,16 @@ section Coordinates
 variable {L : ℕ} [NeZero L]
 
 variable (ι L) in
+/-- **The fluctuation coordinates** of the tower: the links of every unit torus
+`(ℤ/L^{i+1} N)^ι`, `i < k`. -/
+abbrev TowerFluctCoord (N k : ℕ) : Type _ :=
+  Σ i : Fin k, LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι
+
+variable (ι L) in
 /-- **The tower coordinates**: the links of the terminal torus `(ℤ/N)^ι` and of every unit torus
 `(ℤ/L^{i+1} N)^ι` of the tower. -/
 abbrev TowerCoord (N k : ℕ) : Type _ :=
-  LatticeLink (ι → ZMod N) ι ⊕ Σ i : Fin k, LatticeLink (ι → ZMod (torusSize L N (i + 1))) ι
+  LatticeLink (ι → ZMod N) ι ⊕ Σ i : Fin k, LatticeLink (ι → ZMod (towerSize L N (i + 1))) ι
 
 variable (ι L) in
 /-- The terminal coordinates. -/
@@ -145,7 +151,7 @@ def towerFluctCoord {N k : ℕ} (x : TowerCoord ι L N k → ℝ) : TowerFluct �
 variable (ι L) in
 /-- **The fine field of the tower coordinates**: `A_0^↓ (S_* ξ, ζ)`. -/
 def towerOfCoord (k N : ℕ) [NeZero N] (x : TowerCoord ι L N k → ℝ) :
-    LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ :=
+    LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ :=
   towerField ι L k N (towerTerminalRoot ι L N k *ᵥ towerTerminalCoord ι L x)
     (towerFluctCoord ι L x)
 
@@ -169,7 +175,7 @@ slice projections on the fluctuations. -/
 def towerCoordProjection (k N : ℕ) [NeZero N] (x : TowerCoord ι L N k → ℝ) :
     TowerCoord ι L N k → ℝ
   | .inl l => (towerTerminalProjection ι L N k *ᵥ towerTerminalCoord ι L x) l
-  | .inr ⟨i, l⟩ => (sliceProjection ι L (torusSize L N i) *ᵥ towerFluctCoord ι L x i) l
+  | .inr ⟨i, l⟩ => (sliceProjection ι L (towerSize L N i) *ᵥ towerFluctCoord ι L x i) l
 
 theorem dotProduct_towerCoord (k N : ℕ) [NeZero N] (x y : TowerCoord ι L N k → ℝ) :
     x ⬝ᵥ y = towerTerminalCoord ι L x ⬝ᵥ towerTerminalCoord ι L y +
@@ -210,7 +216,7 @@ theorem sum_sq_curl_towerOfCoord (k N : ℕ) [NeZero N] (hL : Odd L)
 /-- **Every exact curvature is a tower curvature**: for every fine field `A₀` there are tower
 coordinates `x` with `curl A_0^↓(S_* ξ, ζ) = curl A₀`. -/
 theorem exists_curl_towerOfCoord_eq (k N : ℕ) [NeZero N] (hL : Odd L)
-    (A₀ : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A₀ : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     ∃ x : TowerCoord ι L N k → ℝ,
       curl (Pi.single · 1) (towerOfCoord ι L k N x) = curl (Pi.single · 1) A₀ := by
   obtain ⟨χ, -, hG⟩ := exists_isTowerGauge_sub_gradient (ι := ι) (L := L) k N A₀
@@ -281,7 +287,7 @@ variable (ι L) in
 /-- **The tower curvature** `x ↦ curl A_0^↓(S_* ξ, ζ)`, as a linear map of Euclidean spaces. -/
 def towerCurvature (k N : ℕ) [NeZero N] :
     EuclideanSpace ℝ (TowerCoord ι L N k) →L[ℝ]
-      EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι) :=
+      EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (towerSize L N k)) ι) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun x ↦ WithLp.toLp 2 (curl (Pi.single · 1) (towerOfCoord ι L k N x.ofLp))
       map_add' := fun x y ↦ by
@@ -331,8 +337,8 @@ theorem norm_towerCurvature (k N : ℕ) [NeZero N] (hL : Odd L)
 /-- **The range of the tower curvature is `F_N`.** -/
 theorem range_towerCurvature (k N : ℕ) [NeZero N] (hL : Odd L) :
     LinearMap.range (towerCurvature ι L k N : EuclideanSpace ℝ (TowerCoord ι L N k) →ₗ[ℝ]
-      EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (torusSize L N k)) ι)) =
-      exactCurvatureSpace ι (torusSize L N k) := by
+      EuclideanSpace ℝ (LatticePlaquette (ι → ZMod (towerSize L N k)) ι)) =
+      exactCurvatureSpace ι (towerSize L N k) := by
   ext F
   constructor
   · rintro ⟨x, rfl⟩
@@ -349,8 +355,8 @@ theorem range_towerCurvature (k N : ℕ) [NeZero N] (hL : Odd L) :
 standard Gaussian `γ_N` of the exact curvatures. -/
 theorem map_stdGaussian_towerCurvature (k N : ℕ) [NeZero N] (hL : Odd L) :
     (stdGaussian (EuclideanSpace ℝ (TowerCoord ι L N k))).map (towerCurvature ι L k N) =
-      (stdGaussian (exactCurvatureSpace ι (torusSize L N k))).map
-        (exactCurvatureSpace ι (torusSize L N k)).subtypeL :=
+      (stdGaussian (exactCurvatureSpace ι (towerSize L N k))).map
+        (exactCurvatureSpace ι (towerSize L N k)).subtypeL :=
   map_stdGaussian_eq_of_norm_eq (inner_towerCoordProjectionCLM k N hL) (norm_towerCurvature k N hL)
     (range_towerCurvature k N hL)
 

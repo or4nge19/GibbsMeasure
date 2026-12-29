@@ -306,18 +306,6 @@ theorem abs_pathSum_le_of_pathEnd_eq_zero (A : LatticeLink (ι → ZMod M) ι �
 
 /-! ### Lengths and distances of the axial words -/
 
-omit [Fintype ι] [LinearOrder ι] in
-theorem length_axialWord_le [Fintype ι] {o : List ι} (ho : o.Nodup) {L : ℕ} {m : ι → ℤ}
-    (hm : ∀ ν, (m ν).natAbs ≤ L) : (axialWord o m).length ≤ Fintype.card ι * L := by
-  rw [length_axialWord]
-  calc (o.map fun μ ↦ (m μ).natAbs).sum ≤ (o.map fun μ ↦ (m μ).natAbs).length • L :=
-        List.sum_le_length_nsmul _ _ fun k hk ↦ by
-          obtain ⟨μ, -, rfl⟩ := List.mem_map.1 hk
-          exact hm μ
-    _ ≤ Fintype.card ι * L := by
-        rw [smul_eq_mul, List.length_map]
-        exact Nat.mul_le_mul_right _ ho.length_le_card
-
 omit [LinearOrder ι] in
 /-- A site displaced by an integer vector `m` is within `∑ |m ν|` of the original site. -/
 theorem torusDist_add_intCast_le (c : ι → ZMod M) (m : ι → ℤ) :

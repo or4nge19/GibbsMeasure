@@ -265,7 +265,7 @@ noncomputable def basisLeg (γ : Fin d → F →L[ℂ] F) (a : Fin d × Fin d) :
 /-- **The quartic form** of the loop coefficient on `d × d` matrices (one matrix per leg):
 `Q(m) = ∑_a Φ(e_{a₀}, …) ∏_i m_i(a_i)`. -/
 irreducible_def quarticForm (γ : Fin d → F →L[ℂ] F) :
-    MultilinearMap ℂ (fun _ : Fin 4 ↦ Matrix (Fin d) (Fin d) ℂ) ℂ :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : Fin 4 ↦ Matrix (Fin d) (Fin d) ℂ) ℂ :=
   ∑ a : Fin 4 → Fin d × Fin d, loopCoeff γ (basisLeg γ ∘ a) •
     (MultilinearMap.mkPiRing ℂ (Fin 4) (1 : ℂ)).compLinearMap
       (fun i ↦ Matrix.entryLinearMap ℂ ℂ (a i).1 (a i).2)

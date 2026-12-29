@@ -99,14 +99,14 @@ theorem fromBlocks_neg_anticomm {ι n 𝕜 : Type*} [DecidableEq ι] [Fintype n]
 /-- `σ₂² = 1`. -/
 theorem pauli_one_mul_pauli_one : pauli 1 * pauli 1 = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [pauli, mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;> simp [pauli, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **`σ₂` is the charge conjugation matrix**: it carries the complex conjugate Pauli matrices
 (`σ̄₁ = σ₁`, `σ̄₂ = -σ₂`, `σ̄₃ = σ₃`) to their negatives, `σ₂ σ̄_μ σ₂ = -σ_μ`. -/
 theorem pauli_one_mul_map_star_mul_pauli_one (μ : Fin 3) :
     pauli 1 * (pauli μ).map star * pauli 1 = -pauli μ := by
   fin_cases μ <;> ext i j <;>
-    simp only [mul_apply, Fin.sum_univ_two, map_apply, neg_apply] <;>
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, map_apply, Matrix.neg_apply] <;>
     fin_cases i <;> fin_cases j <;> simp [pauli]
 
 end Matrix

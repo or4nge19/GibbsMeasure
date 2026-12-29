@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.ChamberDirac.LocalDeterminant
 public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import GibbsMeasure.Mathlib.Analysis.Complex.BranchLogRoot
 
 /-!
 # The symmetrized determinant terms at complex connections
@@ -39,11 +40,14 @@ FBM1 Propositions 6.1 and 6.2 for the symmetrized terms
   `div_eq_exp_sum_symmetrizedTerm_sub_of_segment`: the same on a star-shaped set with
   continuity of `L` only along the rays `t ↦ L(t A)`, `t ∈ [0, 1]` (the differences are
   constant on the segment); the chamber instance is `coarseDetC_div_eq_exp` of
-  `Model/ChamberDirac/ConnectionMap`.
+  `Model/ChamberDirac/NestedPhase`.
 
 The chamber instances of the hypotheses are `Model/ChamberDirac/BlockedComplex` (holomorphy and
 the bound along curves of complex connections near a real one) and
 `det_coarse_eq_mul_exp_sum_localDeterminantC` (the first identity at complex connections).
+
+Also here (homes of inputs): `not_div_eq_exp_symmetrizedTerm_of_ne` (the symmetrized quotient fails
+at `A` or `-A` when `δZ(A) ≠ δZ(-A)`).
 
 ## References
 
@@ -205,15 +209,13 @@ theorem norm_symmetrizedTerm_add_sub_le_of_bound {e : (E → ℂ) → ℂ} {B �
 
 section Quotient
 
-/-- A continuous function on a preconnected set whose exponential is `1` is constant. -/
+/-- A continuous function on a preconnected set whose exponential is `1` is constant: the
+uniqueness of continuous logarithms `Complex.eqOn_of_exp_comp_eqOn` against a constant. -/
 theorem eq_of_exp_eq_one {V : Set (E → ℂ)} (hV : IsPreconnected V) {k : (E → ℂ) → ℂ}
     (hk : ContinuousOn k V) (hk1 : ∀ A ∈ V, exp (k A) = 1) {A A' : E → ℂ} (hA : A ∈ V)
-    (hA' : A' ∈ V) : k A = k A' := by
-  refine hV.constant_of_mapsTo (T := (AddSubgroup.zmultiples (2 * Real.pi * I) : Set ℂ))
-    (isDiscrete_iff_discreteTopology.2 (NormedSpace.discreteTopology_zmultiples _)) hk
-    (fun A hA ↦ ?_) hA hA'
-  obtain ⟨n, hn⟩ := exp_eq_one_iff.1 (hk1 A hA)
-  exact AddSubgroup.mem_zmultiples_iff.2 ⟨n, by rw [hn, zsmul_eq_mul]⟩
+    (hA' : A' ∈ V) : k A = k A' :=
+  Complex.eqOn_of_exp_comp_eqOn hV hk continuousOn_const
+    (fun B hB ↦ by simp only [Function.comp_apply, hk1 B hB, hk1 A' hA']) hA' rfl hA
 
 /-- **The symmetrized sum differs from `L` by a constant** (FBM1, proof of Proposition 6.1): on a
 preconnected set `V ∋ 0` closed under `A ↦ -A` and `A ↦ Ā`, if `L` is continuous on `V` with
@@ -264,15 +266,13 @@ theorem div_eq_exp_sum_symmetrizedTerm_sub {V : Set (E → ℂ)} (hV : IsPreconn
   rw [Finset.sum_sub_distrib, ← symmetrizedTerm_sum, ← symmetrizedTerm_sum, hq, exp_sub,
     hexpL A hA, hexpL 0 h0, div_div_div_cancel_right₀ hc₀]
 
-/-- A function on `[0, 1]`, continuous, with values in `2πiℤ` where `exp = 1`, is constant. -/
+/-- A function on `[0, 1]`, continuous, with values in `2πiℤ` where `exp = 1`, is constant: the
+uniqueness of continuous logarithms `Complex.eqOn_of_exp_comp_eqOn` against a constant. -/
 theorem eq_of_exp_eq_one_Icc {k : ℝ → ℂ} (hk : ContinuousOn k (Icc 0 1))
-    (hk1 : ∀ t ∈ Icc (0 : ℝ) 1, exp (k t) = 1) : k 1 = k 0 := by
-  refine isPreconnected_Icc.constant_of_mapsTo
-    (T := (AddSubgroup.zmultiples (2 * Real.pi * I) : Set ℂ))
-    (isDiscrete_iff_discreteTopology.2 (NormedSpace.discreteTopology_zmultiples _)) hk
-    (fun t ht ↦ ?_) (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)
-  obtain ⟨n, hn⟩ := exp_eq_one_iff.1 (hk1 t ht)
-  exact AddSubgroup.mem_zmultiples_iff.2 ⟨n, by rw [hn, zsmul_eq_mul]⟩
+    (hk1 : ∀ t ∈ Icc (0 : ℝ) 1, exp (k t) = 1) : k 1 = k 0 :=
+  Complex.eqOn_of_exp_comp_eqOn isPreconnected_Icc hk continuousOn_const
+    (fun t ht ↦ by simp only [Function.comp_apply, hk1 t ht, hk1 0 (left_mem_Icc.2 zero_le_one)])
+    (left_mem_Icc.2 zero_le_one) rfl (right_mem_Icc.2 zero_le_one)
 
 /-- **The symmetrized sum differs from `L` by a constant, along segments**: on a set `V`
 star-shaped at `0` (`t A ∈ V` for `A ∈ V`, `t ∈ [0, 1]`) and closed under `A ↦ -A`, `A ↦ Ā`, if
@@ -345,5 +345,26 @@ theorem div_eq_exp_sum_symmetrizedTerm_sub_of_segment {V : Set (E → ℂ)}
     hexpL A hA, hexpL 0 h0, div_div_div_cancel_right₀ hc₀]
 
 end Quotient
+
+/-- **The negated quotient**: if `δZ(A + A_χ) ≠ δZ(-A + A_χ)`, then no family `Ẽ` of local terms
+satisfies the fixed-character quotient
+`δZ(B + A_χ) / δZ(A_χ) = exp (∑_X (E^d_χ(X, B) - E^d_χ(X, 0)))`
+at both `B = A` and `B = -A`, `E^d_χ(X, ·)` the four-term average of `Ẽ(X, · + A_χ)` (even in
+`B`, `symmetrizedTerm_neg`). -/
+theorem not_div_eq_exp_symmetrizedTerm_of_ne {E ι : Type*} (P : Finset ι)
+    (Et : ι → (E → ℂ) → ℂ) (δZ : (E → ℂ) → ℂ) {A Aχ : E → ℂ}
+    (h : δZ (A + Aχ) ≠ δZ (-A + Aχ)) :
+    ¬(δZ (A + Aχ) / δZ Aχ = Complex.exp (∑ X ∈ P,
+        (symmetrizedTerm (fun B ↦ Et X (B + Aχ)) A - symmetrizedTerm (fun B ↦ Et X (B + Aχ)) 0)) ∧
+      δZ (-A + Aχ) / δZ Aχ = Complex.exp (∑ X ∈ P,
+        (symmetrizedTerm (fun B ↦ Et X (B + Aχ)) (-A) -
+          symmetrizedTerm (fun B ↦ Et X (B + Aχ)) 0))) := by
+  rintro ⟨h1, h2⟩
+  simp only [symmetrizedTerm_neg] at h2
+  have h3 := h1.trans h2.symm
+  by_cases h0 : δZ Aχ = 0
+  · rw [h0, div_zero] at h1
+    exact Complex.exp_ne_zero _ h1.symm
+  · exact h ((div_left_inj' h0).1 h3)
 
 end AffineSignedPerm

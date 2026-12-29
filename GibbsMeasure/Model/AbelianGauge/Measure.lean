@@ -190,7 +190,7 @@ theorem measurable_fieldStrength [Finite X] : Measurable (fieldStrength e r k) :
   refine measurable_from_quotient.2 ?_
   change Measurable fun p : (CubicalCell X ι k → ℝ) × cocycles ℤ e (k + 1) ↦
     coboundary e k p.1 + fun σ ↦ r * ((p.2 : CubicalCell X ι (k + 1) → ℤ) σ : ℝ)
-  exact ((coboundary (R := ℝ) e k).continuous_of_finiteDimensional.measurable.comp
+  exact ((coboundaryₗ ℝ e k).continuous_of_finiteDimensional.measurable.comp
     measurable_fst).add
     ((Measurable.of_discrete (f := fun z : cocycles ℤ e (k + 1) ↦
       fun σ ↦ r * ((z : CubicalCell X ι (k + 1) → ℤ) σ : ℝ))).comp measurable_snd)

@@ -19,7 +19,9 @@ sets `I` (a link plane) and `J` (a site plane), the slice Hilbert spaces are `L�
 `L²(G × J)`, `G × I` carrying the configuration measure times counting measure. This file defines
 the operators of [LP] `eq:slab-electric-operators`–`eq:slab-shifted-hs` on them:
 
-* `sliceX ζ w b N`: the operator `X_b = K_w^{1/2} M_b : L²(G × J) → L²(G × I)` with the kernel
+* `sliceX ζ w b N`: the operator `r^{-v/2} X_b = e^{-|E - w|²/4} P_G M_b : L²(G × J) → L²(G × I)`
+  (`X_b = K_w^{1/2} M_b` of [LP], `K^{1/2} = r^{v/2} e^{-|E|²/4} P_G`, `v` the number of gauge
+  parameters) with the kernel
   `κ_{ζ_i, w}(c - c') e^{-‖F(c') + b‖²/4} N(c')_{ij}` (`halfKernelMul`), `κ_{ζ, w} = halfKernel ζ w`
   the half electric kernel of the charge `ζ_i` of the mode `i` with the Bloch twist `w` (`w = 0`:
   no twist), `b` a real magnetic perturbation and `N` a bounded measurable matrix of half-slab
@@ -231,6 +233,29 @@ theorem HasL2Kernel.sliceTranslation_comp [Finite I] {Z : Type*} [MeasurableSpac
   rw [ContinuousLinearMap.comp_apply, h1]
   exact h2
 
+omit [MeasurableSingletonClass I] in
+/-- Conjugating by a slice translation translates both variables of the kernel. -/
+theorem HasL2Kernel.conj_sliceTranslation [Finite I] (hr : 0 < r)
+    (s : Configuration e r k)
+    {T : Lp ℂ 2 (sliceMeasure e r k I) →L[ℂ] Lp ℂ 2 (sliceMeasure e r k I)}
+    {K : (Configuration e r k × I) × (Configuration e r k × I) → ℂ}
+    (hT : HasL2Kernel T K) :
+    HasL2Kernel ((sliceTranslation I hr s : Lp ℂ 2 (sliceMeasure e r k I) →L[ℂ]
+        Lp ℂ 2 (sliceMeasure e r k I)) ∘L T ∘L
+      (sliceTranslation I hr (-s) : Lp ℂ 2 (sliceMeasure e r k I) →L[ℂ]
+        Lp ℂ 2 (sliceMeasure e r k I)))
+      fun p ↦ K ((p.1.1 + s, p.1.2), (p.2.1 + s, p.2.2)) := by
+  let g : (Configuration e r k × I) ≃ᵐ (Configuration e r k × I) :=
+    { toFun := fun p ↦ (p.1 + s, p.2)
+      invFun := fun p ↦ (p.1 + -s, p.2)
+      left_inv := by intro p; simp
+      right_inv := by intro p; simp
+      measurable_toFun := (measurePreserving_sliceShift hr s).measurable
+      measurable_invFun := (measurePreserving_sliceShift hr (-s)).measurable }
+  have hg : MeasurePreserving g (sliceMeasure e r k I) (sliceMeasure e r k I) :=
+    measurePreserving_sliceShift hr s
+  exact hT.conj_measurePreserving g hg
+
 end Space
 
 /-! ### Bounds on the half kernel -/
@@ -292,6 +317,15 @@ theorem norm_magneticWeight_le (b : CubicalCell X ι (k + 1 + 1) → ℝ)
   rw [exp_le_one_iff, neg_div]
   exact neg_nonpos.2 (by positivity)
 
+omit [MeasurableSpace I] [MeasurableSpace J] in
+/-- The magnetic weights of bounded measurable amplitudes are essentially bounded. -/
+theorem memLp_top_magneticWeight (b : CubicalCell X ι (k + 1 + 1) → ℝ)
+    {N : Configuration e r (k + 1) → Matrix I J ℂ} (hN : ∀ i j, Measurable fun c ↦ N c i j)
+    {C : ℝ} (hNC : ∀ c i j, ‖N c i j‖ ≤ C) (i : I) (j : J) :
+    MemLp (fun c ↦ magneticWeight e r k b N c i j) ∞ :=
+  Lp.memLp_top_of_norm_le (measurable_magneticWeight b hN i j).aestronglyMeasurable
+    fun c ↦ norm_magneticWeight_le b hNC c i j
+
 variable (e r k) in
 /-- **The kernel of `X_b = K_w^{1/2} M_b`**: `((c, i), (c', j)) ↦ κ_{ζ_i, w}(c - c') m(c')_{ij}`,
 `m` the magnetic weight. -/
@@ -347,8 +381,10 @@ theorem memLp_halfKernelMul [Finite I] [MeasurableSingletonClass I] [Finite J]
 
 open scoped Classical in
 variable (e r k) in
-/-- **The slice operator** `X_b = K^{1/2} M_b : L²(G × J) → L²(G × I)` with the kernel
-`halfKernelMul` ([LP] `eq:slab-magnetic-multiplier`; `0` if the kernel is not square
+/-- **The slice operator** `r^{-v/2} X_b : L²(G × J) → L²(G × I)`, `X_b = K^{1/2} M_b` of
+[LP] `eq:slab-magnetic-multiplier` (`K^{1/2} = r^{v/2} e^{-|E|²/4} P_G`,
+eq:slab-electric-square-root; `v` the number of gauge parameters), with the kernel
+`halfKernelMul` (`0` if the kernel is not square
 integrable, which does not happen for bounded measurable `N`, `memLp_halfKernelMul`). -/
 noncomputable def sliceX [Finite I] [MeasurableSingletonClass I] [Finite J]
     [MeasurableSingletonClass J] (ζ : I → CubicalCell X ι k → ℤ) (w : CubicalCell X ι (k + 1) → ℝ)

@@ -48,7 +48,7 @@ theorem analyticAt_det_one_add (X₀ : Matrix n n ℂ) :
   have he (i j : n) : AnalyticAt ℂ (fun X : Matrix n n ℂ ↦ (1 + X) i j) X₀ := by
     have hl : AnalyticAt ℂ (fun X : Matrix n n ℂ ↦ X i j) X₀ :=
       (LinearMap.toContinuousLinearMap (entryLinearMap ℂ ℂ i j)).analyticAt X₀
-    simp only [add_apply]
+    simp only [Matrix.add_apply]
     exact analyticAt_const.add hl
   simp_rw [det_apply']
   exact Finset.analyticAt_fun_sum _ fun σ _ ↦ analyticAt_const.mul
@@ -60,6 +60,7 @@ theorem analyticOnNhd_tsum_trace_log :
     AnalyticOnNhd ℂ (fun X : Matrix n n ℂ ↦ ∑' k : ℕ, (-1) ^ (k + 1) * (X ^ k).trace / k)
       (Metric.ball 0 1) :=
   analyticOnNhd_of_exp_comp_eqOn Metric.isOpen_ball (fun X _ ↦ analyticAt_det_one_add X)
-    continuousOn_tsum_trace_log fun _ hX ↦ exp_tsum_trace_log (mem_ball_zero_iff.1 hX)
+    continuousOn_tsum_trace_log fun _ hX ↦
+      exp_tsum_trace_log (spectralRadius_lt_one_of_norm_lt_one (mem_ball_zero_iff.1 hX))
 
 end Matrix

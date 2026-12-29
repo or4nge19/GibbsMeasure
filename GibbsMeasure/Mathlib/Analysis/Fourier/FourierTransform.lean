@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 * `Real.instFourierSMul`, `Real.instFourierInvSMul`: `𝓕 (c • f) = c • 𝓕 f` and
   `𝓕⁻ (c • f) = c • 𝓕⁻ f` for `c : ℂ` and every `f : V → E` (no integrability needed).
-* `Real.fourier_comp_inv_smul`: `𝓕 (f(ℓ⁻¹ ·)) κ = ℓ^d 𝓕 f (ℓ κ)` for `ℓ > 0`.
+* `Real.fourier_comp_inv_smul_of_pos`: `𝓕 (f(ℓ⁻¹ ·)) κ = ℓ^d 𝓕 f (ℓ κ)` for `ℓ > 0`.
 * `Real.fourier_fun_sub`, `Real.fourier_fun_neg`, `Real.fourier_fun_sum`: linearity on integrable
   functions; `Real.fourier_comp_add_right`: `𝓕 (f(· + v₀)) w = 𝐞 ⟪v₀, w⟫ 𝓕 f w`;
   `Real.fourierChar_sub_fourierChar_neg`: `𝐞 t - 𝐞 (-t) = 2i sin (2πt)` (the symbol of a centred
@@ -47,7 +47,7 @@ instance instFourierInvSMul : FourierInvSMul ℂ (V → E) (V → E) where
   fourierInv_smul r f := VectorFourier.fourierIntegral_const_smul _ _ _ f r
 
 /-- **The Fourier transform of a dilation**: `𝓕 (f(ℓ⁻¹ ·)) κ = ℓ^d 𝓕 f (ℓ κ)` for `ℓ > 0`. -/
-theorem fourier_comp_inv_smul (f : V → E) {ℓ : ℝ} (hℓ : 0 < ℓ) (κ : V) :
+theorem fourier_comp_inv_smul_of_pos (f : V → E) {ℓ : ℝ} (hℓ : 0 < ℓ) (κ : V) :
     𝓕 (fun x ↦ f (ℓ⁻¹ • x)) κ = (ℓ ^ Module.finrank ℝ V) • 𝓕 f (ℓ • κ) := by
   rw [Real.fourier_eq, Real.fourier_eq]
   have h := MeasureTheory.Measure.integral_comp_smul (μ := (volume : Measure V))

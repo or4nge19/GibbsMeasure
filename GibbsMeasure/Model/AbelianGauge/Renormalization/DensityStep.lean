@@ -24,19 +24,24 @@ the chamber instance on C9's `AffineSignedPerm.blockPenaltyDirac`, and
 `Matrix.div_det_eq_inv_mul_det` the zero normalization
 `c/det D_k(0) = 1/(det D_{k+1}(0) δZ_k(0))`, `c = b^{-|m|}`.
 
-**The first chamber vertex** ([NL1, prop:rg-step-first-vertex]): for a fluctuation `Z` of the
-connection with bond phases `e^{iqZ}` (`v`), the vertex of a set `S` of chamber sites (a cube)
+**The first chamber vertex** ([NL1, prop:rg-step-first-vertex], QED3.tex 31a47c5 l.10998–11053):
+for a fluctuation `Z` of the connection with complex link field `z = e^{iqZ}` (complex at complex
+weakening parameters; complex bond phases `bondPhaseC`), the vertex of a set `S` of chamber sites
+(a cube)
 
   `𝒱₀(Z, S) = (ν/2) ∑_{x ∈ S} [ψ̄(x)ᵀ M₃(x) (e^{iqZ} - 1)(ψ(x) + χ(x, x⁽³⁾))
                 + (ψ̄(x) + χ̄(x, x⁽³⁾))ᵀ M₃(x⁽³⁾) (e^{-iqZ} - 1) ψ(x)]`
 
 (`firstVertex`, `M₃` the hopping block of the last bond) has, summed over a partition into cubes
-and evaluated at a field `f` with its covariant differences, exactly the value
-`-ν ⟨f̄, (D_{T+Z} - D_T) f⟩` (`map_sum_firstVertex`): the two halves agree after reindexing by the
-involution of the last bond. Its coefficient norm is at most `|ν| #S K δ w₁ (w₁ + w₂)`
-(`weightedCoeffNorm_firstVertex_le`), `K` the entry sum of the last hopping block and `δ` the
-size of `e^{iqZ} - 1`; for the cube of side `M` with `ν = 1/48`, `#S = 48 M³` and
-`K = 12(1 + ρ)` this is [NL1, eq:rg-step-first-vertex-bound].
+and evaluated at a field `f` with its covariant differences in a complex link field `u`, exactly
+the value `-ν ⟨f̄, (D_{uz} - D_u) f⟩` in the complex chamber Dirac matrices
+(`map_sum_firstVertex`; `U(1)` fields: `map_sum_firstVertex_coe`): the two halves agree after
+reindexing by the involution of the last bond. Its coefficient norm is at most
+`|ν| #S K δ w₁ (w₁ + w₂)` (`weightedCoeffNorm_firstVertex_le`), `K` the entry sum of the last
+hopping block and `δ` the size of `e^{±iqZ} - 1` on the oriented last bonds (`U(1)` fields:
+`weightedCoeffNorm_firstVertex_coe_le`); for the cube of side `M` with `ν = 1/48`, `#S = 48 M³`
+and `K = 12(1 + ρ)` this is [NL1, eq:rg-step-first-vertex-bound]. Its coefficients are
+holomorphic along holomorphic last-bond phases (`differentiableOn_repr_firstVertex`).
 
 The vertex is invariant under real gauges, which act on the generators over a photon site by
 opposite phases on the barred and unbarred legs (`map_monomialSubst_firstVertex`).
@@ -48,10 +53,10 @@ field (`ExteriorAlgebra.meanFieldShift`, `Ψ ↦ K⁻¹ W + Ψ^c`) splits as `c 
 at the mean field (a central coarse element) and `V` the fluctuation exponent, then
 `∫ e^{blockAction} e^{𝓡} = det K · e^{-⟨Φ̄, D⁰ Φ⟩} · ∫ e^{-⟨W̄, W⟩} e^{V} · e^{c}`.
 
-Not formalized here: the rest of the exact density identity (the photon box integral, the removal
-of the gauge `ω_k`, the scaling `D⁰ ↔ D_{k+1}` of the coarse operator, and the rescaled mass and
-vacuum terms), and the lattice, charge-conjugation and reality symmetries of the vertex (they need
-the spin intertwiners of the hopping block `M₃`).
+Owed (AUDIT-2 M6, the NLM1 Prop 3.3 / (8) rows): the rest of the exact density identity (the
+photon box integral, the removal of the gauge `ω_k`, the scaling `D⁰ ↔ D_{k+1}` of the coarse
+operator, and the rescaled mass and vacuum terms), and the lattice, charge-conjugation and reality
+symmetries of the vertex (they need the spin intertwiners of the hopping block `M₃`).
 
 ## References
 
@@ -138,22 +143,47 @@ variable {n : ℕ} {X : Type*} [AddCommGroup X] [DecidableEq X] {s : Type*} [Dec
 variable [Fintype X] [Fintype s] (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
   {G : Type*} [LinearOrder G] (ψ ψb χ χb : (X × SignedPerm (Fin (n + 1))) × s → G)
 
-/-- **The first chamber vertex** ([NL1, eq:rg-step-first-vertex]) of a set `S` of chamber sites,
-`ν` the site measure, `v` the bond phases `e^{iqZ}` of the fluctuation: the generators `ψ, ψ̄` of
-the sites and `χ, χ̄` of the pairs `(x, x^{(l)})` of the last bond. -/
-def firstVertex (ν : ℂ) (v : CubicalCell X (Fin (n + 1)) 1 → Circle)
+/-- **The first chamber vertex** ([NL1, eq:rg-step-first-vertex], QED3.tex 31a47c5
+l.10998–11007) of a set `S` of chamber sites, `ν` the site measure, `z` the complex link field
+`e^{iqZ}` of a fluctuation `Z` (complex at complex weakening parameters, `Z(s')`, l.11560): the
+complex bond phase `bondPhaseC z` of the last bond is `e^{iqZ(c, c₃)}` at `x` and
+`e^{-iqZ(c, c₃)}` at `x^{(l)}`; the generators `ψ, ψ̄` of the sites and `χ, χ̄` of the pairs
+`(x, x^{(l)})` of the last bond. A `U(1)` fluctuation is the instance `z = (v ·)`
+(`bondPhaseC_coe`). -/
+def firstVertex (ν : ℂ) (z : CubicalCell X (Fin (n + 1)) 1 → ℂ)
     (S : Finset (X × SignedPerm (Fin (n + 1)))) : ExteriorAlgebra ℂ (G → ℂ) :=
   (ν / 2) • ∑ x ∈ S, ∑ α, ∑ β',
     ((bondHopping γ w ρ x.2 (Fin.last (n + 1)) α β' *
-        ((bondPhase p v x (Fin.last (n + 1)) : ℂ) - 1)) •
+        (bondPhaseC p z x (Fin.last (n + 1)) - 1)) •
         (gen (ψb (x, α)) * (gen (ψ (x, β')) + gen (χ (x, β')))) +
       (bondHopping γ w ρ (chamberNeighbor p x (Fin.last (n + 1))).2 (Fin.last (n + 1)) α β' *
-        ((bondPhase p v (chamberNeighbor p x (Fin.last (n + 1))) (Fin.last (n + 1)) : ℂ) - 1)) •
+        (bondPhaseC p z (chamberNeighbor p x (Fin.last (n + 1))) (Fin.last (n + 1)) - 1)) •
         ((gen (ψb (x, α)) + gen (χb (x, α))) * gen (ψ (x, β'))))
 
 omit [Fintype X] [Fintype s] in
-/-- **The entries of the change of the chamber Dirac matrix** under a fluctuation: only the last
-bond reads the connection, `(D_{uv} - D_u)(a, b) = -[a^{(l)} = b] U_u (V - 1) w(a, a^{(l)})`. -/
+/-- **The entries of the change of the complex chamber Dirac matrix** under a fluctuation: only
+the last bond reads the connection,
+`(D_{uz} - D_u)(a, b) = -[a^{(l)} = b] u(a) (z(a) - 1) w(a, a^{(l)})` in the complex bond phases
+of the last bond. -/
+theorem chamberDiracC_mul_sub_chamberDiracC_apply (M : ℝ)
+    (u z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (a b : (X × SignedPerm (Fin (n + 1))) × s) :
+    (chamberDiracC p γ w ρ M (u * z) - chamberDiracC p γ w ρ M u) a b =
+      -(if chamberNeighbor p a.1 (Fin.last (n + 1)) = b.1 then
+        bondPhaseC p u a.1 (Fin.last (n + 1)) * (bondPhaseC p z a.1 (Fin.last (n + 1)) - 1) *
+          bondHopping γ w ρ a.1.2 (Fin.last (n + 1)) a.2 b.2 else 0) := by
+  rw [Matrix.sub_apply, chamberDiracC_apply, chamberDiracC_apply, sub_sub_sub_cancel_left,
+    ← Finset.sum_sub_distrib, Finset.sum_eq_single (Fin.last (n + 1))]
+  · rw [bondPhaseC_mul p u z]
+    split_ifs <;> ring
+  · intro i _ hi
+    have h : bondPhaseC p (u * z) a.1 i = bondPhaseC p u a.1 i := by simp [bondPhaseC, hi]
+    rw [h, sub_self]
+  · simp
+
+omit [Fintype X] [Fintype s] in
+/-- **The entries of the change of the chamber Dirac matrix** under a `U(1)` fluctuation (the
+instance of `chamberDiracC_mul_sub_chamberDiracC_apply` at `U(1)` link fields):
+`(D_{uv} - D_u)(a, b) = -[a^{(l)} = b] U_u (V - 1) w(a, a^{(l)})`. -/
 theorem chamberDirac_mul_sub_chamberDirac_apply (M : ℝ)
     (u v : CubicalCell X (Fin (n + 1)) 1 → Circle) (a b : (X × SignedPerm (Fin (n + 1))) × s) :
     (chamberDirac p γ w ρ M (u * v) - chamberDirac p γ w ρ M u) a b =
@@ -161,45 +191,44 @@ theorem chamberDirac_mul_sub_chamberDirac_apply (M : ℝ)
         (bondPhase p u a.1 (Fin.last (n + 1)) : ℂ) *
           ((bondPhase p v a.1 (Fin.last (n + 1)) : ℂ) - 1) *
             bondHopping γ w ρ a.1.2 (Fin.last (n + 1)) a.2 b.2 else 0) := by
-  rw [Matrix.sub_apply, chamberDirac_apply, chamberDirac_apply, sub_sub_sub_cancel_left,
-    ← Finset.sum_sub_distrib, Finset.sum_eq_single (Fin.last (n + 1))]
-  · rw [bondPhase_mul p u v, Circle.coe_mul]
-    split_ifs <;> ring
-  · intro i _ hi
-    have h : bondPhase p (u * v) a.1 i = bondPhase p u a.1 i := by simp [bondPhase, hi]
-    rw [h, sub_self]
-  · simp
+  have hm : ((fun b ↦ (u b : ℂ)) * fun b ↦ (v b : ℂ)) = fun b ↦ (((u * v) b : Circle) : ℂ) :=
+    funext fun b ↦ by simp
+  have h := chamberDiracC_mul_sub_chamberDiracC_apply p γ w ρ M (fun b ↦ (u b : ℂ))
+    (fun b ↦ (v b : ℂ)) a b
+  rw [hm, chamberDiracC_coe, chamberDiracC_coe, bondPhaseC_coe, bondPhaseC_coe] at h
+  exact h
 
-/-- **The evaluation of the first vertex** ([NL1, eq:rg-step-first-vertex-evaluation]): summed
-over the cubes of a partition and evaluated at `ψ = f`, `ψ̄ = f̄` and the covariant differences
-`χ = U f(x^{(l)}) - f(x)`, `χ̄ = U⁻¹ f̄(x^{(l)}) - f̄(x)` of the last bond, the vertices give
-`-ν ⟨f̄, (D_{uv} - D_u) f⟩`. -/
+/-- **The evaluation of the first vertex** ([NL1, eq:rg-step-first-vertex-evaluation], QED3.tex
+31a47c5 l.11019–11026, at complex link fields `u = e^{iq𝒯}`, `z = e^{iqZ}`): summed over the cubes
+of a partition and evaluated at `ψ = f`, `ψ̄ = f̄` and the covariant differences
+`χ = u f(x^{(l)}) - f(x)`, `χ̄ = u⁻¹ f̄(x^{(l)}) - f̄(x)` of the last bond, the vertices give
+`-ν ⟨f̄, (D_{uz} - D_u) f⟩` in the complex chamber Dirac matrices (`U(1)` fields:
+`map_sum_firstVertex_coe`). -/
 theorem map_sum_firstVertex {A : Type*} [Ring A] [Algebra ℂ A] (M : ℝ) (ν : ℂ)
-    (u v : CubicalCell X (Fin (n + 1)) 1 → Circle) (ev : ExteriorAlgebra ℂ (G → ℂ) →ₐ[ℂ] A)
+    (u z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (ev : ExteriorAlgebra ℂ (G → ℂ) →ₐ[ℂ] A)
     (f fb : (X × SignedPerm (Fin (n + 1))) × s → A) (hψ : ∀ a, ev (gen (ψ a)) = f a)
     (hψb : ∀ a, ev (gen (ψb a)) = fb a)
-    (hχ : ∀ x β', ev (gen (χ (x, β'))) = (bondPhase p u x (Fin.last (n + 1)) : ℂ) •
+    (hχ : ∀ x β', ev (gen (χ (x, β'))) = bondPhaseC p u x (Fin.last (n + 1)) •
       f (chamberNeighbor p x (Fin.last (n + 1)), β') - f (x, β'))
-    (hχb : ∀ x α, ev (gen (χb (x, α))) =
-      (((bondPhase p u x (Fin.last (n + 1)))⁻¹ : Circle) : ℂ) •
+    (hχb : ∀ x α, ev (gen (χb (x, α))) = (bondPhaseC p u x (Fin.last (n + 1)))⁻¹ •
         fb (chamberNeighbor p x (Fin.last (n + 1)), α) - fb (x, α))
     {C : Type*} [Fintype C] [DecidableEq C] (cube : X × SignedPerm (Fin (n + 1)) → C) :
-    ∑ q : C, ev (firstVertex p γ w ρ ψ ψb χ χb ν v {x | cube x = q}) =
-      -(ν • ∑ a, ∑ b, (chamberDirac p γ w ρ M (u * v) - chamberDirac p γ w ρ M u) a b •
+    ∑ q : C, ev (firstVertex p γ w ρ ψ ψb χ χb ν z {x | cube x = q}) =
+      -(ν • ∑ a, ∑ b, (chamberDiracC p γ w ρ M (u * z) - chamberDiracC p γ w ρ M u) a b •
         (fb a * f b)) := by
   set l := Fin.last (n + 1)
   set H : A := ∑ x : X × SignedPerm (Fin (n + 1)), ∑ α, ∑ β',
-    ((bondPhase p u x l : ℂ) * ((bondPhase p v x l : ℂ) - 1) * bondHopping γ w ρ x.2 l α β') •
+    (bondPhaseC p u x l * (bondPhaseC p z x l - 1) * bondHopping γ w ρ x.2 l α β') •
       (fb (x, α) * f (chamberNeighbor p x l, β'))
   -- the left side
-  have hL : ∑ q : C, ev (firstVertex p γ w ρ ψ ψb χ χb ν v {x | cube x = q}) =
+  have hL : ∑ q : C, ev (firstVertex p γ w ρ ψ ψb χ χb ν z {x | cube x = q}) =
       (ν / 2) • (H + H) := by
     simp only [firstVertex, map_smul, ← Finset.smul_sum]
     rw [← map_sum, Finset.sum_fiberwise (g := cube)
       (f := fun x ↦ ∑ α, ∑ β', ((bondHopping γ w ρ x.2 l α β' *
-        ((bondPhase p v x l : ℂ) - 1)) • (gen (ψb (x, α)) * (gen (ψ (x, β')) + gen (χ (x, β')))) +
+        (bondPhaseC p z x l - 1)) • (gen (ψb (x, α)) * (gen (ψ (x, β')) + gen (χ (x, β')))) +
         (bondHopping γ w ρ (chamberNeighbor p x l).2 l α β' *
-          ((bondPhase p v (chamberNeighbor p x l) l : ℂ) - 1)) •
+          (bondPhaseC p z (chamberNeighbor p x l) l - 1)) •
           ((gen (ψb (x, α)) + gen (χb (x, α))) * gen (ψ (x, β')))))]
     congr 1
     simp only [map_sum, map_add, map_smul, map_mul, hψ, hψb, hχ, hχb, add_sub_cancel,
@@ -214,18 +243,19 @@ theorem map_sum_firstVertex {A : Type*} [Ring A] [Algebra ℂ A] (M : ℝ) (ν :
       refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun α _ ↦
         Finset.sum_congr rfl fun β' _ ↦ ?_
       simp only [Involutive.coe_toPerm, chamberNeighbor_chamberNeighbor]
-      rw [smul_mul_assoc, smul_smul, bondPhase_chamberNeighbor, inv_inv]
+      rw [smul_mul_assoc, smul_smul, bondPhaseC_chamberNeighbor, inv_inv]
       congr 1
       ring
   -- the right side
-  have hR : ∑ a, ∑ b, (chamberDirac p γ w ρ M (u * v) - chamberDirac p γ w ρ M u) a b •
+  have hR : ∑ a, ∑ b, (chamberDiracC p γ w ρ M (u * z) - chamberDiracC p γ w ρ M u) a b •
       (fb a * f b) = -H := by
     have hentry (a b : (X × SignedPerm (Fin (n + 1))) × s) :
-        (chamberDirac p γ w ρ M (u * v) - chamberDirac p γ w ρ M u) a b • (fb a * f b) =
+        (chamberDiracC p γ w ρ M (u * z) - chamberDiracC p γ w ρ M u) a b • (fb a * f b) =
           -(if chamberNeighbor p a.1 l = b.1 then
-            ((bondPhase p u a.1 l : ℂ) * ((bondPhase p v a.1 l : ℂ) - 1) *
+            (bondPhaseC p u a.1 l * (bondPhaseC p z a.1 l - 1) *
               bondHopping γ w ρ a.1.2 l a.2 b.2) • (fb a * f b) else 0) := by
-      rw [chamberDirac_mul_sub_chamberDirac_apply p γ w ρ M u v, neg_smul, ite_smul, zero_smul]
+      rw [chamberDiracC_mul_sub_chamberDiracC_apply p γ w ρ M u z, neg_smul, ite_smul,
+        zero_smul]
     simp only [hentry, Finset.sum_neg_distrib]
     congr 1
     rw [Fintype.sum_prod_type]
@@ -237,22 +267,49 @@ theorem map_sum_firstVertex {A : Type*} [Ring A] [Algebra ℂ A] (M : ℝ) (ν :
     · simp
   rw [hL, hR, smul_neg, neg_neg, ← two_smul ℂ H, smul_smul, div_mul_cancel₀ _ two_ne_zero]
 
+/-- **The evaluation of the first vertex at `U(1)` link fields** (the instance `u = (u ·)`,
+`z = (v ·)` of `map_sum_firstVertex`): the vertices give `-ν ⟨f̄, (D_{uv} - D_u) f⟩`. -/
+theorem map_sum_firstVertex_coe {A : Type*} [Ring A] [Algebra ℂ A] (M : ℝ) (ν : ℂ)
+    (u v : CubicalCell X (Fin (n + 1)) 1 → Circle) (ev : ExteriorAlgebra ℂ (G → ℂ) →ₐ[ℂ] A)
+    (f fb : (X × SignedPerm (Fin (n + 1))) × s → A) (hψ : ∀ a, ev (gen (ψ a)) = f a)
+    (hψb : ∀ a, ev (gen (ψb a)) = fb a)
+    (hχ : ∀ x β', ev (gen (χ (x, β'))) = (bondPhase p u x (Fin.last (n + 1)) : ℂ) •
+      f (chamberNeighbor p x (Fin.last (n + 1)), β') - f (x, β'))
+    (hχb : ∀ x α, ev (gen (χb (x, α))) =
+      (((bondPhase p u x (Fin.last (n + 1)))⁻¹ : Circle) : ℂ) •
+        fb (chamberNeighbor p x (Fin.last (n + 1)), α) - fb (x, α))
+    {C : Type*} [Fintype C] [DecidableEq C] (cube : X × SignedPerm (Fin (n + 1)) → C) :
+    ∑ q : C, ev (firstVertex p γ w ρ ψ ψb χ χb ν (fun b ↦ (v b : ℂ)) {x | cube x = q}) =
+      -(ν • ∑ a, ∑ b, (chamberDirac p γ w ρ M (u * v) - chamberDirac p γ w ρ M u) a b •
+        (fb a * f b)) := by
+  have hm : ((fun b ↦ (u b : ℂ)) * fun b ↦ (v b : ℂ)) = fun b ↦ (((u * v) b : Circle) : ℂ) :=
+    funext fun b ↦ by simp
+  have h := map_sum_firstVertex p γ w ρ ψ ψb χ χb M ν (fun b ↦ (u b : ℂ)) (fun b ↦ (v b : ℂ)) ev
+    f fb hψ hψb (fun x β' ↦ by rw [hχ, bondPhaseC_coe])
+    (fun x α ↦ by rw [hχb, bondPhaseC_coe, Circle.coe_inv]) cube
+  rw [h, hm, chamberDiracC_coe, chamberDiracC_coe]
+
 omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s] in
 theorem weightedCoeffNorm_gen [Fintype G] (wt : G → ℝ) (g : G) :
     weightedCoeffNorm (Pi.basisFun ℂ G) wt (gen g) = wt g := by
   rw [gen, ← Pi.basisFun_apply, weightedCoeffNorm_ι_basis]
 
 omit [DecidableEq X] [Fintype X] in
-/-- **The coefficient bound of the first vertex** ([NL1, eq:rg-step-first-vertex-bound]): with
-ordinary weight `w₁`, pair weight `w₂`, `|e^{iqZ} - 1| ≤ δ` on the last bonds of `S` and
-`∑_{α β} |w(x, x^{(l)})_{α β}| ≤ K`, `‖𝒱₀(Z, S)‖ ≤ |ν| #S K δ w₁ (w₁ + w₂)`. -/
+/-- **The coefficient bound of the first vertex** ([NL1, eq:rg-step-first-vertex-bound], QED3.tex
+31a47c5 l.11039–11043, at a complex link field): with ordinary weight `w₁`, pair weight `w₂`,
+`|e^{iqZ(b)} - 1| ≤ δ` on the last bonds of `S` in both orientations (`hδ` at `x`, `hδ'` at
+`x^{(l)}`: the source's supremum over the oriented bonds meeting the cube) and
+`∑_{α β} |w(x, x^{(l)})_{α β}| ≤ K`, `‖𝒱₀(Z, S)‖ ≤ |ν| #S K δ w₁ (w₁ + w₂)` (`U(1)` fields, where
+the reversed orientation is the conjugate: `weightedCoeffNorm_firstVertex_coe_le`). -/
 theorem weightedCoeffNorm_firstVertex_le [Fintype G] {wt : G → ℝ} (hwt : 0 ≤ wt) {w₁ w₂ : ℝ}
     (hw₁ : 0 ≤ w₁) (hw₂ : 0 ≤ w₂) (hψ : ∀ a, wt (ψ a) = w₁) (hψb : ∀ a, wt (ψb a) = w₁)
     (hχ : ∀ a, wt (χ a) = w₂) (hχb : ∀ a, wt (χb a) = w₂) {K δ : ℝ}
     (hK : ∀ r, ∑ α, ∑ β', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α β'‖ ≤ K) (ν : ℂ)
-    (v : CubicalCell X (Fin (n + 1)) 1 → Circle) (S : Finset (X × SignedPerm (Fin (n + 1))))
-    (hδ : ∀ x ∈ S, ‖(bondPhase p v x (Fin.last (n + 1)) : ℂ) - 1‖ ≤ δ) :
-    weightedCoeffNorm (Pi.basisFun ℂ G) wt (firstVertex p γ w ρ ψ ψb χ χb ν v S) ≤
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (S : Finset (X × SignedPerm (Fin (n + 1))))
+    (hδ : ∀ x ∈ S, ‖bondPhaseC p z x (Fin.last (n + 1)) - 1‖ ≤ δ)
+    (hδ' : ∀ x ∈ S,
+      ‖bondPhaseC p z (chamberNeighbor p x (Fin.last (n + 1))) (Fin.last (n + 1)) - 1‖ ≤ δ) :
+    weightedCoeffNorm (Pi.basisFun ℂ G) wt (firstVertex p γ w ρ ψ ψb χ χb ν z S) ≤
       ‖ν‖ * #S * K * δ * (w₁ * (w₁ + w₂)) := by
   set l := Fin.last (n + 1)
   have hK0 : 0 ≤ K := (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _).trans
@@ -271,17 +328,12 @@ theorem weightedCoeffNorm_firstVertex_le [Fintype G] {wt : G → ℝ} (hwt : 0 �
     rw [hgen]
     exact mul_le_mul_of_nonneg_right ((weightedCoeffNorm_add_le hwt _ _).trans (by rw [hgen, hgen]))
       (hwt _)
-  have hδ' (x : X × SignedPerm (Fin (n + 1))) (hx : x ∈ S) :
-      ‖(bondPhase p v (chamberNeighbor p x l) l : ℂ) - 1‖ ≤ δ := by
-    rw [bondPhase_chamberNeighbor, Circle.coe_inv_eq_conj, ← map_one (starRingEnd ℂ), ← map_sub,
-      Complex.norm_conj]
-    exact hδ x hx
   have hsite (x : X × SignedPerm (Fin (n + 1))) (hx : x ∈ S) :
       weightedCoeffNorm (Pi.basisFun ℂ G) wt (∑ α, ∑ β',
-        ((bondHopping γ w ρ x.2 l α β' * ((bondPhase p v x l : ℂ) - 1)) •
+        ((bondHopping γ w ρ x.2 l α β' * (bondPhaseC p z x l - 1)) •
           (gen (ψb (x, α)) * (gen (ψ (x, β')) + gen (χ (x, β')))) +
         (bondHopping γ w ρ (chamberNeighbor p x l).2 l α β' *
-          ((bondPhase p v (chamberNeighbor p x l) l : ℂ) - 1)) •
+          (bondPhaseC p z (chamberNeighbor p x l) l - 1)) •
           ((gen (ψb (x, α)) + gen (χb (x, α))) * gen (ψ (x, β'))))) ≤
         2 * K * δ * (w₁ * (w₁ + w₂)) := by
     have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ x hx)
@@ -309,7 +361,7 @@ theorem weightedCoeffNorm_firstVertex_le [Fintype G] {wt : G → ℝ} (hwt : 0 �
           · exact hK _
           · exact hK _
       _ = 2 * K * δ * (w₁ * (w₁ + w₂)) := by ring
-  calc weightedCoeffNorm (Pi.basisFun ℂ G) wt (firstVertex p γ w ρ ψ ψb χ χb ν v S)
+  calc weightedCoeffNorm (Pi.basisFun ℂ G) wt (firstVertex p γ w ρ ψ ψb χ χb ν z S)
       ≤ ‖ν / 2‖ * ∑ x ∈ S, 2 * K * δ * (w₁ * (w₁ + w₂)) := by
         refine (weightedCoeffNorm_smul_le hwt _ _).trans (mul_le_mul_of_nonneg_left ?_
           (norm_nonneg _))
@@ -317,6 +369,46 @@ theorem weightedCoeffNorm_firstVertex_le [Fintype G] {wt : G → ℝ} (hwt : 0 �
     _ = ‖ν‖ * #S * K * δ * (w₁ * (w₁ + w₂)) := by
         rw [Finset.sum_const, nsmul_eq_mul, norm_div, Complex.norm_ofNat]
         ring
+
+omit [DecidableEq X] [Fintype X] in
+/-- **The coefficient bound of the first vertex at a `U(1)` fluctuation** (the instance
+`z = (v ·)` of `weightedCoeffNorm_firstVertex_le`; the reversed orientation `e^{-iqZ} - 1` is the
+conjugate of `e^{iqZ} - 1`): `|e^{iqZ} - 1| ≤ δ` on the last bonds of `S` gives
+`‖𝒱₀(Z, S)‖ ≤ |ν| #S K δ w₁ (w₁ + w₂)`. -/
+theorem weightedCoeffNorm_firstVertex_coe_le [Fintype G] {wt : G → ℝ} (hwt : 0 ≤ wt)
+    {w₁ w₂ : ℝ} (hw₁ : 0 ≤ w₁) (hw₂ : 0 ≤ w₂) (hψ : ∀ a, wt (ψ a) = w₁)
+    (hψb : ∀ a, wt (ψb a) = w₁) (hχ : ∀ a, wt (χ a) = w₂) (hχb : ∀ a, wt (χb a) = w₂) {K δ : ℝ}
+    (hK : ∀ r, ∑ α, ∑ β', ‖bondHopping γ w ρ r (Fin.last (n + 1)) α β'‖ ≤ K) (ν : ℂ)
+    (v : CubicalCell X (Fin (n + 1)) 1 → Circle) (S : Finset (X × SignedPerm (Fin (n + 1))))
+    (hδ : ∀ x ∈ S, ‖(bondPhase p v x (Fin.last (n + 1)) : ℂ) - 1‖ ≤ δ) :
+    weightedCoeffNorm (Pi.basisFun ℂ G) wt
+        (firstVertex p γ w ρ ψ ψb χ χb ν (fun b ↦ (v b : ℂ)) S) ≤
+      ‖ν‖ * #S * K * δ * (w₁ * (w₁ + w₂)) := by
+  refine weightedCoeffNorm_firstVertex_le p γ w ρ ψ ψb χ χb hwt hw₁ hw₂ hψ hψb hχ hχb hK ν _ S
+    (fun x hx ↦ by rw [bondPhaseC_coe]; exact hδ x hx) (fun x hx ↦ ?_)
+  rw [bondPhaseC_coe, bondPhase_chamberNeighbor, Circle.coe_inv_eq_conj, ← map_one (starRingEnd ℂ),
+    ← map_sub, Complex.norm_conj]
+  exact hδ x hx
+
+omit [DecidableEq X] [Fintype X] in
+/-- **The coefficients of the first vertex are holomorphic in the link field** (QED3.tex 31a47c5
+l.11015–11016, "its coefficients are entire functions of `Z` on the bonds meeting the cube"):
+along a family `z e` of complex link fields whose last-bond phases are holomorphic on `U` (e.g.
+`z = e^{iqZ}` with `Z` holomorphic, `differentiableOn_bondPhaseC`), every coefficient of
+`𝒱₀(z e, S)` is holomorphic on `U`: it is an affine combination of the phases. -/
+theorem differentiableOn_repr_firstVertex [Finite G] {D : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℂ D] {U : Set D} {z : D → CubicalCell X (Fin (n + 1)) 1 → ℂ}
+    (hz : ∀ x, DifferentiableOn ℂ (fun e ↦ bondPhaseC p (z e) x (Fin.last (n + 1))) U) (ν : ℂ)
+    (S : Finset (X × SignedPerm (Fin (n + 1)))) (T : Finset G) :
+    DifferentiableOn ℂ (fun e ↦ (Pi.basisFun ℂ G).ExteriorAlgebra.repr
+      (firstVertex p γ w ρ ψ ψb χ χb ν (z e) S) T) U := by
+  have := Fintype.ofFinite G
+  simp only [firstVertex, map_smul, map_sum, map_add, Finsupp.smul_apply,
+    Finsupp.finsetSum_apply, Finsupp.add_apply, smul_eq_mul]
+  refine DifferentiableOn.const_mul (DifferentiableOn.fun_sum fun x _ ↦
+    DifferentiableOn.fun_sum fun α _ ↦ DifferentiableOn.fun_sum fun β' _ ↦ ?_) _
+  exact (((differentiableOn_const _).mul ((hz x).sub_const 1)).mul_const _).add
+    (((differentiableOn_const _).mul ((hz _).sub_const 1)).mul_const _)
 
 omit [DecidableEq X] [Fintype X] [DecidableEq s] [Fintype s] in
 /-- A monomial substitution with the identity permutation multiplies each generator by its
@@ -328,15 +420,15 @@ theorem map_monomialSubst_refl_gen [Finite G] (lam : G → ℂ) (g : G) :
 
 omit [DecidableEq X] [Fintype X] in
 /-- **The real-gauge invariance of the first vertex** ([NL1, eq:rg-step-first-vertex-symmetries],
-second line): a gauge acting on the generators by the phase `θ(c)` of the first photon site on
-`ψ` and `χ` and by `θ'(c) = θ(c)⁻¹` on `ψ̄` and `χ̄` fixes the vertex, every term pairing a barred
-and an unbarred generator over the same first site. -/
+second line, at any complex link field `z`): a gauge acting on the generators by the phase `θ(c)`
+of the first photon site on `ψ` and `χ` and by `θ'(c) = θ(c)⁻¹` on `ψ̄` and `χ̄` fixes the vertex,
+every term pairing a barred and an unbarred generator over the same first site. -/
 theorem map_monomialSubst_firstVertex [Finite G] {θ θ' : X → ℂ} (hθ : ∀ c, θ' c * θ c = 1)
     (lam : G → ℂ) (hψ : ∀ x β, lam (ψ (x, β)) = θ x.1) (hχ : ∀ x β, lam (χ (x, β)) = θ x.1)
     (hψb : ∀ x α, lam (ψb (x, α)) = θ' x.1) (hχb : ∀ x α, lam (χb (x, α)) = θ' x.1) (ν : ℂ)
-    (v : CubicalCell X (Fin (n + 1)) 1 → Circle) (S : Finset (X × SignedPerm (Fin (n + 1)))) :
-    map (monomialSubst (Equiv.refl G) lam) (firstVertex p γ w ρ ψ ψb χ χb ν v S) =
-      firstVertex p γ w ρ ψ ψb χ χb ν v S := by
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) (S : Finset (X × SignedPerm (Fin (n + 1)))) :
+    map (monomialSubst (Equiv.refl G) lam) (firstVertex p γ w ρ ψ ψb χ χb ν z S) =
+      firstVertex p γ w ρ ψ ψb χ χb ν z S := by
   have hθ' (c : X) : θ c * θ' c = 1 := by rw [mul_comm]; exact hθ c
   simp only [firstVertex, map_smul, map_sum, map_add, map_mul, map_monomialSubst_refl_gen, hψ,
     hχ, hψb, hχb, ← smul_add, mul_smul_comm, smul_mul_assoc, smul_smul, hθ', mul_one]

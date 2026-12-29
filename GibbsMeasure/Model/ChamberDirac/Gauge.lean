@@ -148,8 +148,8 @@ theorem one_kronecker_mul_mul_one_kronecker_apply {ι κ : Type*} [Fintype ι] [
     [Fintype κ] (J J' : Matrix κ κ ℂ) (A : Matrix (ι × κ) (ι × κ) ℂ) (a b : ι × κ) :
     ((1 : Matrix ι ι ℂ) ⊗ₖ J * A * ((1 : Matrix ι ι ℂ) ⊗ₖ J')) a b =
       (J * A.submatrix (Prod.mk a.1) (Prod.mk b.1) * J') a.2 b.2 := by
-  simp only [mul_apply, kroneckerMap_apply, one_apply, Fintype.sum_prod_type, submatrix_apply,
-    Finset.sum_mul, ite_mul, one_mul, zero_mul, mul_ite, mul_zero]
+  simp only [Matrix.mul_apply, kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type,
+    submatrix_apply, Finset.sum_mul, ite_mul, one_mul, zero_mul, mul_ite, mul_zero]
   rw [Finset.sum_eq_single b.1 (fun x _ hx ↦ by simp [hx]) (by simp)]
   simp only [ite_true]
   refine Finset.sum_congr rfl fun β _ ↦ ?_

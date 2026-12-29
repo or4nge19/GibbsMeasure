@@ -298,3 +298,48 @@ theorem one_add_comp_comp_fderiv_eq_of_eq_sub (𝔊 : Y →L[ℂ] X) (H₁ : C �
   change a + b = -c
   rw [hv']
   abel
+
+omit [CompleteSpace X] [CompleteSpace C] in
+/-- **The critical configuration differs from `H B` by a quadratic amount** (the algebra of
+T. Bałaban, CMP 102 (1985), 277, (165) from (158)–(159), F.md:93–149; rs28 `l6.md` §5,
+(L6-165-first)): if `A₁ + 𝔊 W(A₁ + b) = 0` ((158) at the flat background, `b = H B`,
+`W = δV/δA′`), `‖𝔊‖ ≤ B₀`, `‖H‖ ≤ B₀`, `‖W z‖ ≤ C₄ ‖z‖²` and `‖D z‖ ≤ 4 C₂ ‖z‖²` ((55)) at
+`z = A₁ + b` with `‖z‖ ≤ S`, then `‖A₁‖ ≤ B₀ C₄ S²` and the configuration
+`A = A₁ + b - H D(A₁ + b)` ((159)) has `‖A - b‖ ≤ B₀ (C₄ + 4 C₂) S²`. In the norm of the four
+quantities of (152) (value, gradient, `∂*∂`, `Δ`) this is the second and third terms of (165) with
+`S = 36 d L² B₁ M ε₀`. Reduction only: the bounds of `𝔊`, `H` in that norm, the bound `C₄` of
+`δV/δA′` (Divergences CMP102b-P4-C4) and the multiscale (55) are owed. -/
+theorem norm_sub_le_of_add_comp_eq_zero (𝔊 : Y →L[ℂ] X) (H : C →L[ℂ] X) {W : X → Y}
+    {D : X → C} {A₁ b : X} {B₀ C₂ C₄ S : ℝ} (h𝔊 : ‖𝔊‖ ≤ B₀) (hH : ‖H‖ ≤ B₀) (hC₂ : 0 ≤ C₂)
+    (hC₄ : 0 ≤ C₄) (hW : ‖W (A₁ + b)‖ ≤ C₄ * ‖A₁ + b‖ ^ 2)
+    (hD : ‖D (A₁ + b)‖ ≤ 4 * C₂ * ‖A₁ + b‖ ^ 2) (h158 : A₁ + 𝔊 (W (A₁ + b)) = 0)
+    (hS : ‖A₁ + b‖ ≤ S) :
+    ‖A₁‖ ≤ B₀ * C₄ * S ^ 2 ∧ ‖A₁ + b - H (D (A₁ + b)) - b‖ ≤ B₀ * (C₄ + 4 * C₂) * S ^ 2 := by
+  have hB₀ : 0 ≤ B₀ := (norm_nonneg _).trans h𝔊
+  have hz2 : ‖A₁ + b‖ ^ 2 ≤ S ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hS 2
+  have hA₁ : ‖A₁‖ ≤ B₀ * C₄ * S ^ 2 := by
+    rw [eq_neg_of_add_eq_zero_left h158, norm_neg]
+    calc ‖𝔊 (W (A₁ + b))‖ ≤ ‖𝔊‖ * ‖W (A₁ + b)‖ := 𝔊.le_opNorm _
+      _ ≤ B₀ * (C₄ * ‖A₁ + b‖ ^ 2) := mul_le_mul h𝔊 hW (norm_nonneg _) hB₀
+      _ ≤ B₀ * (C₄ * S ^ 2) := by gcongr
+      _ = B₀ * C₄ * S ^ 2 := by ring
+  have hHD : ‖H (D (A₁ + b))‖ ≤ B₀ * (4 * C₂) * S ^ 2 := by
+    calc ‖H (D (A₁ + b))‖ ≤ ‖H‖ * ‖D (A₁ + b)‖ := H.le_opNorm _
+      _ ≤ B₀ * (4 * C₂ * ‖A₁ + b‖ ^ 2) := mul_le_mul hH hD (norm_nonneg _) hB₀
+      _ ≤ B₀ * (4 * C₂ * S ^ 2) := by gcongr
+      _ = B₀ * (4 * C₂) * S ^ 2 := by ring
+  refine ⟨hA₁, ?_⟩
+  rw [show A₁ + b - H (D (A₁ + b)) - b = A₁ - H (D (A₁ + b)) by abel]
+  calc ‖A₁ - H (D (A₁ + b))‖ ≤ ‖A₁‖ + ‖H (D (A₁ + b))‖ := norm_sub_le _ _
+    _ ≤ B₀ * C₄ * S ^ 2 + B₀ * (4 * C₂) * S ^ 2 := add_le_add hA₁ hHD
+    _ = B₀ * (C₄ + 4 * C₂) * S ^ 2 := by ring
+
+omit [CompleteSpace X] [CompleteSpace C] in
+/-- **Witness of the hypotheses of `norm_sub_le_of_add_comp_eq_zero`**: the zero maps at
+`A₁ = b = 0`, all constants `0`. -/
+theorem norm_sub_le_of_add_comp_eq_zero_hypotheses_zero :
+    ‖(0 : Y →L[ℂ] X)‖ ≤ 0 ∧ ‖(0 : C →L[ℂ] X)‖ ≤ 0 ∧
+      ‖(0 : X → Y) ((0 : X) + 0)‖ ≤ 0 * ‖(0 : X) + 0‖ ^ 2 ∧
+      ‖(0 : X → C) ((0 : X) + 0)‖ ≤ 4 * 0 * ‖(0 : X) + 0‖ ^ 2 ∧
+      (0 : X) + (0 : Y →L[ℂ] X) ((0 : X → Y) ((0 : X) + 0)) = 0 ∧ ‖(0 : X) + 0‖ ≤ 0 := by
+  simp

@@ -35,7 +35,7 @@ def uniformAverage (m : ι → Measure Ω) (F : Finset ι) : Measure Ω :=
 
 lemma uniformAverage_apply (m : ι → Measure Ω) (F : Finset ι) (A : Set Ω) :
     uniformAverage m F A = (F.card : ℝ≥0∞)⁻¹ * ∑ i ∈ F, m i A := by
-  simp only [uniformAverage, Measure.smul_apply, Measure.finsetSum_apply, smul_eq_mul]
+  simp only [uniformAverage, smul_apply, sum_apply, smul_eq_mul]
 
 lemma isProbabilityMeasure_uniformAverage (m : ι → Measure Ω)
     (hm : ∀ i, IsProbabilityMeasure (m i)) {F : Finset ι} (hF : F.Nonempty) :

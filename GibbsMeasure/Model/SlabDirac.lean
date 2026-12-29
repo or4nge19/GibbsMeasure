@@ -399,7 +399,7 @@ theorem bondHopping_last_of_right_inv (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ 
       ((w (Fin.last (n + 1)) / 2 : ℝ) : ℂ) * (ρ - ((r.left 0 : ℤ) : ℂ) * ev σ) := by
   rw [bondHopping_eq_spinMatrix, bondDirection_last_of_right_inv h, spinMatrix_single_zero, hγ0]
   ext σ σ'
-  by_cases hσ : σ = σ' <;> simp [hσ, one_apply]
+  by_cases hσ : σ = σ' <;> simp [hσ, Matrix.one_apply]
 
 /-- **The hopping block of a site-plane crossing**, for `γ₀ = diag(ev)`:
 `(w₀/2) (ρ + r₀ γ₀)`, `r₀ = ±1` the sign of the site. -/
@@ -409,7 +409,7 @@ theorem bondHopping_zero_of_right_inv (hγ0 : γ 0 = diagonal fun σ ↦ (ev σ 
       ((w 0 / 2 : ℝ) : ℂ) * (ρ + ((r.left 0 : ℤ) : ℂ) * ev σ) := by
   rw [bondHopping_eq_spinMatrix, bondDirection_zero_of_right_inv h, spinMatrix_single_zero, hγ0]
   ext σ σ'
-  by_cases hσ : σ = σ' <;> simp [hσ, one_apply]
+  by_cases hσ : σ = σ' <;> simp [hσ, Matrix.one_apply]
 
 /-! ### The blocks of the chamber Dirac matrix between half-slabs -/
 
@@ -1160,46 +1160,101 @@ theorem det_chamberDirac_conj (p : (Fin (n + 1) → ℤ) →+ X) (γ : Fin (n + 
     mul_assoc, ← det_mul, ← mul_kronecker_mul, Matrix.one_mul, Unitary.coe_star_mul_self,
     one_kronecker_one, det_one, mul_one]
 
-/-- **The time spin matrix is diagonal in an eigenframe**: for a Hermitian Clifford family `γ`
-there are a unitary `V` and signs `ev = ±1` with `V⋆ γ₀ V = diag(ev)`; the family `V⋆ γ V` is
-again a Hermitian Clifford family. -/
-theorem exists_unitary_conj_diagonal {γ : Fin (n + 1) → Matrix s' s' ℂ}
-    (hγ : ∀ μ, (γ μ).IsHermitian)
-    (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) :
+/-! ### The eigenvector frame of a unit spin matrix -/
+
+section SpinFrame
+
+variable {γ : Fin (n + 1) → Matrix s' s' ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)
+  (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
+
+/-- **The spin matrix of a conjugated family** is the conjugated spin matrix:
+`(V⋆ γ V)_a = V⋆ γ_a V`. -/
+theorem spinMatrix_conj (V : unitaryGroup s' ℂ) (a : Fin (n + 1) → ℝ) :
+    spinMatrix (fun μ ↦ star (V : Matrix s' s' ℂ) * γ μ * (V : Matrix s' s' ℂ)) a =
+      star (V : Matrix s' s' ℂ) * spinMatrix γ a * (V : Matrix s' s' ℂ) := by
+  simp only [spinMatrix, Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
+
+omit [Fintype s'] [DecidableEq s'] in
+/-- **The spin matrix of a doubled family** `diag(σ, -σ)` is `diag(σ_a, -σ_a)`. -/
+theorem spinMatrix_fromBlocks_neg (a : Fin (n + 1) → ℝ) :
+    spinMatrix (fun μ ↦ fromBlocks (γ μ) 0 0 (-γ μ)) a =
+      fromBlocks (spinMatrix γ a) 0 0 (-spinMatrix γ a) := by
+  ext (i | i) (j | j) <;> simp [spinMatrix, Matrix.sum_apply, Finset.sum_neg_distrib]
+
+omit [Fintype s'] in
+/-- **A doubled family is diagonal where its half is**: `σ_a = diag(j)` gives
+`diag(σ, -σ)_a = diag(j, -j)`. -/
+theorem spinMatrix_fromBlocks_neg_eq_diagonal {a : Fin (n + 1) → ℝ} {j : s' → ℂ}
+    (h : spinMatrix γ a = diagonal j) :
+    spinMatrix (fun μ ↦ fromBlocks (γ μ) 0 0 (-γ μ)) a = diagonal (Sum.elim j fun σ ↦ -j σ) := by
+  rw [spinMatrix_fromBlocks_neg, h, diagonal_neg, fromBlocks_diagonal]
+
+/-- **The eigenvector frame of a spin matrix** `γ_a`: the unitary whose columns are the
+eigenvectors of the Hermitian matrix `γ_a` (`Matrix.IsHermitian.eigenvectorUnitary`). For a unit
+vector `a` and a Hermitian Clifford family, `γ_a` is diagonal in it with the signs `± 1`
+(`spinMatrix_spinFrame`, `spinFrameSign_eq_one_or`). -/
+noncomputable def spinFrame (a : Fin (n + 1) → ℝ) : unitaryGroup s' ℂ :=
+  (spinMatrix_isHermitian hγ a).eigenvectorUnitary
+
+/-- **The signs of a spin matrix in its frame**: the eigenvalues of `γ_a`. -/
+noncomputable def spinFrameSign (a : Fin (n + 1) → ℝ) : s' → ℝ :=
+  (spinMatrix_isHermitian hγ a).eigenvalues
+
+/-- **A spin matrix is diagonal in its frame**: `V⋆ γ_a V = diag(j)`. -/
+theorem star_spinFrame_mul_spinMatrix_mul (a : Fin (n + 1) → ℝ) :
+    star (spinFrame hγ a : Matrix s' s' ℂ) * spinMatrix γ a * (spinFrame hγ a : Matrix s' s' ℂ) =
+      diagonal fun σ ↦ (spinFrameSign hγ a σ : ℂ) := by
+  have hd := (spinMatrix_isHermitian hγ a).conjStarAlgAut_star_eigenvectorUnitary
+  rw [Unitary.conjStarAlgAut_star_apply] at hd
+  exact hd
+
+/-- **The frame family diagonalises the spin matrix**: `(V⋆ γ V)_a = diag(j)`, `V` the frame of
+`γ_a`. -/
+theorem spinMatrix_spinFrame (a : Fin (n + 1) → ℝ) :
+    spinMatrix (fun μ ↦ star (spinFrame hγ a : Matrix s' s' ℂ) * γ μ *
+      (spinFrame hγ a : Matrix s' s' ℂ)) a = diagonal fun σ ↦ (spinFrameSign hγ a σ : ℂ) := by
+  rw [spinMatrix_conj, star_spinFrame_mul_spinMatrix_mul]
+
+include hγγ in
+/-- **The signs of a unit spin matrix are `± 1`**: `γ_a² = 1` for `a ⬝ᵥ a = 1`. -/
+theorem spinFrameSign_eq_one_or {a : Fin (n + 1) → ℝ} (ha : a ⬝ᵥ a = 1) (σ : s') :
+    spinFrameSign hγ a σ = 1 ∨ spinFrameSign hγ a σ = -1 := by
+  set V := spinFrame hγ a
+  have hd := star_spinFrame_mul_spinMatrix_mul hγ a
+  have hV : (V : Matrix s' s' ℂ) * star (V : Matrix s' s' ℂ) = 1 := Unitary.coe_mul_star_self V
+  have hsq : (diagonal fun σ ↦ (spinFrameSign hγ a σ : ℂ)) *
+      diagonal (fun σ ↦ (spinFrameSign hγ a σ : ℂ)) = 1 := by
+    rw [← hd]
+    calc star (V : Matrix s' s' ℂ) * spinMatrix γ a * (V : Matrix s' s' ℂ) *
+          (star (V : Matrix s' s' ℂ) * spinMatrix γ a * (V : Matrix s' s' ℂ))
+        = star (V : Matrix s' s' ℂ) * (spinMatrix γ a * ((V : Matrix s' s' ℂ) *
+            star (V : Matrix s' s' ℂ)) * spinMatrix γ a) * (V : Matrix s' s' ℂ) := by
+          simp only [Matrix.mul_assoc]
+      _ = 1 := by
+          rw [hV, Matrix.mul_one, spinMatrix_mul_self_of_dotProduct hγγ ha, Matrix.mul_one,
+            Unitary.coe_star_mul_self]
+  have h := congrFun (congrFun hsq σ) σ
+  rw [diagonal_mul_diagonal, diagonal_apply_eq, one_apply_eq] at h
+  have h' : spinFrameSign hγ a σ * spinFrameSign hγ a σ = 1 := by exact_mod_cast h
+  exact mul_self_eq_one_iff.1 h'
+
+include hγ hγγ in
+/-- **The time spin matrix is diagonal in an eigenframe** (the frame of the unit vector `e₀`,
+`spinFrame`): for a Hermitian Clifford family `γ` there are a unitary `V` and signs `ev = ±1` with
+`V⋆ γ₀ V = diag(ev)`; the family `V⋆ γ V` is again a Hermitian Clifford family. -/
+theorem exists_unitary_conj_diagonal :
     ∃ (V : unitaryGroup s' ℂ) (ev : s' → ℝ),
       star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ) = diagonal (fun σ ↦ (ev σ : ℂ)) ∧
         ∀ σ, ev σ = 1 ∨ ev σ = -1 := by
-  set V := (hγ 0).eigenvectorUnitary
-  have hd := (hγ 0).conjStarAlgAut_star_eigenvectorUnitary
-  rw [Unitary.conjStarAlgAut_star_apply] at hd
-  have hd' : star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ) =
-      diagonal (fun σ ↦ ((hγ 0).eigenvalues σ : ℂ)) := hd
-  refine ⟨V, (hγ 0).eigenvalues, hd', fun σ ↦ ?_⟩
-  have h2 : γ 0 * γ 0 = 1 := by
-    have := hγγ 0 0
-    rw [ite_eq_left rfl, ← two_mul] at this
-    have h2 : (2 : Matrix s' s' ℂ) = (2 : ℂ) • 1 := by
-      rw [two_smul, one_add_one_eq_two]
-    rw [h2, Matrix.smul_mul, Matrix.one_mul] at this
-    have := congrArg (fun A ↦ (2⁻¹ : ℂ) • A) this
-    simpa [smul_smul] using this
-  have hV : (V : Matrix s' s' ℂ) * star (V : Matrix s' s' ℂ) = 1 := Unitary.coe_mul_star_self V
-  have hsq : diagonal (fun σ ↦ ((hγ 0).eigenvalues σ : ℂ)) *
-      diagonal (fun σ ↦ ((hγ 0).eigenvalues σ : ℂ)) = 1 := by
-    rw [← hd']
-    calc star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ) *
-          (star (V : Matrix s' s' ℂ) * γ 0 * (V : Matrix s' s' ℂ))
-        = star (V : Matrix s' s' ℂ) * (γ 0 * ((V : Matrix s' s' ℂ) * star (V : Matrix s' s' ℂ)) *
-            γ 0) * (V : Matrix s' s' ℂ) := by
-          simp only [Matrix.mul_assoc]
-      _ = 1 := by
-          rw [hV, Matrix.mul_one, h2, Matrix.mul_one, Unitary.coe_star_mul_self]
-  have h := congrFun (congrFun hsq σ) σ
-  rw [diagonal_mul_diagonal, diagonal_apply_eq, one_apply_eq] at h
-  have h' : (hγ 0).eigenvalues σ * (hγ 0).eigenvalues σ = 1 := by exact_mod_cast h
-  rcases mul_self_eq_one_iff.1 h' with h1 | h1
-  · exact Or.inl h1
-  · exact Or.inr h1
+  have h0 : spinMatrix γ (Pi.single 0 1) = γ 0 := by
+    rw [spinMatrix_single_zero, Complex.ofReal_one, one_smul]
+  have ha : (Pi.single 0 1 : Fin (n + 1) → ℝ) ⬝ᵥ Pi.single 0 1 = 1 := by simp
+  refine ⟨spinFrame hγ (Pi.single 0 1), spinFrameSign hγ (Pi.single 0 1), ?_,
+    spinFrameSign_eq_one_or hγ hγγ ha⟩
+  rw [← h0]
+  exact star_spinFrame_mul_spinMatrix_mul hγ _
+
+end SpinFrame
 
 /-- The conjugated family is a Hermitian Clifford family. -/
 theorem isHermitian_conj {γ : Fin (n + 1) → Matrix s' s' ℂ} (hγ : ∀ μ, (γ μ).IsHermitian)

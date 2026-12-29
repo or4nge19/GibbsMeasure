@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Model.LatticeGauge.AveragePlaquette
 public import GibbsMeasure.Mathlib.Analysis.Normed.Module.ScaledSup
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Norm
 
 /-!
 # The curl-aware scaled norm of lattice gauge fields
@@ -42,13 +43,8 @@ namespace LatticeGauge
 variable {X ι A : Type*} [AddCommGroup X] [LinearOrder ι] [CStarAlgebra A] (e : ι → X)
 
 /-- **The curl as a `ℂ`-linear map** of fields with values in `A`. -/
-noncomputable def curlLinear : (LatticeLink X ι → A) →ₗ[ℂ] (LatticePlaquette X ι → A) where
-  toFun h := curlC e h
-  map_add' h h' := funext fun p ↦ by
-    simp only [Pi.add_apply, curlC_eq_sub]
-    abel
-  map_smul' c h := funext fun p ↦ by
-    simp only [Pi.smul_apply, RingHom.id_apply, curlC_eq_sub, smul_sub, smul_add]
+noncomputable def curlLinear : (LatticeLink X ι → A) →ₗ[ℂ] (LatticePlaquette X ι → A) :=
+  LatticeGauge.curlₗ ℂ e
 
 @[simp]
 theorem curlLinear_apply (h : LatticeLink X ι → A) (p : LatticePlaquette X ι) :
@@ -58,15 +54,14 @@ theorem curlLinear_apply (h : LatticeLink X ι → A) (p : LatticePlaquette X ι
 /-- **The curl as a continuous linear map** for the supremum norms: `‖curl Z‖ ≤ 4 ‖Z‖`. -/
 noncomputable def curlCLM [Fintype X] [Fintype ι] :
     (LatticeLink X ι → A) →L[ℂ] (LatticePlaquette X ι → A) :=
-  (curlLinear e).mkContinuous 4 fun h ↦ (pi_norm_le_iff_of_nonneg (by positivity)).2 fun p ↦ by
-    rw [curlLinear_apply, curlC_eq_sub]
-    have h₁ := norm_sub_le (h ⟨p.site, p.dir1⟩ + h ⟨p.site + e p.dir1, p.dir2⟩ -
-      h ⟨p.site + e p.dir2, p.dir1⟩) (h ⟨p.site, p.dir2⟩)
-    have h₂ := norm_sub_le (h ⟨p.site, p.dir1⟩ + h ⟨p.site + e p.dir1, p.dir2⟩)
-      (h ⟨p.site + e p.dir2, p.dir1⟩)
-    have h₃ := norm_add_le (h ⟨p.site, p.dir1⟩) (h ⟨p.site + e p.dir1, p.dir2⟩)
-    linarith [norm_le_pi_norm h ⟨p.site, p.dir1⟩, norm_le_pi_norm h ⟨p.site + e p.dir1, p.dir2⟩,
-      norm_le_pi_norm h ⟨p.site + e p.dir2, p.dir1⟩, norm_le_pi_norm h ⟨p.site, p.dir2⟩]
+  (curlLinear e).mkContinuous 4 fun h ↦ by
+    change ‖(CubicalCochain.coboundary e 1 (h ∘ LatticeLink.equivCubicalCell.symm)) ∘
+      LatticePlaquette.equivCubicalCell‖ ≤ 4 * ‖h‖
+    rw [LatticePlaquette.equivCubicalCell.surjective.pi_norm_comp]
+    have hnorm := CubicalCochain.norm_coboundary_le e 1
+      (h ∘ LatticeLink.equivCubicalCell.symm)
+    simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.cast_ofNat,
+      LatticeLink.equivCubicalCell.symm.surjective.pi_norm_comp] using hnorm
 
 @[simp]
 theorem curlCLM_apply [Fintype X] [Fintype ι] (h : LatticeLink X ι → A)

@@ -139,6 +139,11 @@ theorem norm_expUnitary_sub_one_le (x : selfAdjoint A) :
       _ = 2 := by rw [CStarRing.norm_coe_unitary, norm_one]; norm_num
       _ ≤ ‖x‖ := by linarith [Real.two_le_pi]
 
+/-- **The exponential of `r t₀` is within `|r| ‖t₀‖` of `1`.** -/
+theorem norm_expUnitary_smul_sub_one_le (r : ℝ) (t₀ : selfAdjoint A) :
+    ‖(selfAdjoint.expUnitary (r • t₀) : A) - 1‖ ≤ |r| * ‖t₀‖ :=
+  (norm_expUnitary_sub_one_le _).trans_eq (by rw [norm_smul, Real.norm_eq_abs])
+
 /-- The source of the exponential chart of radius `r` lies within `r` of `1`. -/
 theorem norm_sub_one_lt_of_mem_expChart_source {r : ℝ} {u : unitary A}
     (hu : u ∈ (expChart (A := A) r).source) : ‖(u : A) - 1‖ < r := by

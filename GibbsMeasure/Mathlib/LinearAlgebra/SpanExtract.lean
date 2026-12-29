@@ -129,7 +129,7 @@ theorem det_ne_zero_iff_span_range_row_eq_top {A : Matrix m m K} :
   have hcard : Fintype.card m = Module.finrank K (m → K) := by
     simp [Module.finrank_fintype_fun_eq_card]
   have key : LinearIndependent K A.row ↔ A.det ≠ 0 :=
-    linearIndependent_rows_iff_isUnit.trans ((isUnit_iff_isUnit_det A).trans isUnit_iff_ne_zero)
+    linearIndependent_row_iff_isUnit.trans ((isUnit_iff_isUnit_det A).trans isUnit_iff_ne_zero)
   exact key.symm.trans ⟨fun h ↦ h.span_eq_top_of_card_eq_finrank' hcard,
     fun h ↦ linearIndependent_of_top_le_span_of_card_eq_finrank h.ge hcard⟩
 

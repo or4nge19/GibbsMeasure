@@ -21,7 +21,7 @@ lemma integrable_of_isFiniteMeasure' (hα : mα₀ ≤ mα) [IsFiniteMeasure μ]
   refine ⟨(SimpleFunc.stronglyMeasurable f).mono hα |>.aestronglyMeasurable, ?_⟩
   let C : ℝ≥0 := Finset.sup f.range fun y => ‖y‖₊
   have hC : ∀ x, ‖f x‖ ≤ (C : ℝ) := fun x => by
-    rw [← coe_nnnorm (f x)]
+    rw [← coe_nnNorm (f x)]
     exact_mod_cast Finset.le_sup (f.mem_range_self x)
   exact HasFiniteIntegral.of_bounded (μ := μ) (ae_of_all _ hC)
 

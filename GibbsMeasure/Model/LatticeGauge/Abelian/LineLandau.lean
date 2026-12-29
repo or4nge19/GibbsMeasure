@@ -11,7 +11,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.AxialCoercive
 /-!
 # Straight-line averages and their Landau minimiser
 
-On the torus `(ℤ/L^k N)^ι` blocked `k` times down to `(ℤ/N)^ι` (`torusSize`), the straight-line
+On the torus `(ℤ/L^k N)^ι` blocked `k` times down to `(ℤ/N)^ι` (`towerSize`), the straight-line
 averages are one object at three degrees:
 
 * `torusSiteAverage L N`: the block mean of a potential, `L^{-d} ∑_{x ∈ block z} χ(x)`;
@@ -257,43 +257,43 @@ variable {L N : ℕ} [NeZero L] [NeZero N]
 variable (L N) in
 /-- **The straight-line average after `k` steps** `Q_k`, from `(ℤ/L^k N)^ι` to `(ℤ/N)^ι`. -/
 noncomputable def iterLineAverage : (k : ℕ) →
-    (LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod N) ι → ℝ
+    (LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod N) ι → ℝ
   | 0 => LinearMap.id
-  | k + 1 => (iterLineAverage k).comp (torusLineAverage L (torusSize L N k))
+  | k + 1 => (iterLineAverage k).comp (torusLineAverage L (towerSize L N k))
 
 variable (L N) in
 /-- **The scalar average after `k` steps**. -/
 noncomputable def iterSiteAverage : (k : ℕ) →
-    ((ι → ZMod (torusSize L N k)) → ℝ) →ₗ[ℝ] (ι → ZMod N) → ℝ
+    ((ι → ZMod (towerSize L N k)) → ℝ) →ₗ[ℝ] (ι → ZMod N) → ℝ
   | 0 => LinearMap.id
-  | k + 1 => (iterSiteAverage k).comp (torusSiteAverage L (torusSize L N k))
+  | k + 1 => (iterSiteAverage k).comp (torusSiteAverage L (towerSize L N k))
 
 variable (L N) in
 /-- **The plaquette average after `k` steps**. -/
 noncomputable def iterPlaquetteAverage : (k : ℕ) →
-    (LatticePlaquette (ι → ZMod (torusSize L N k)) ι → ℝ) →ₗ[ℝ]
+    (LatticePlaquette (ι → ZMod (towerSize L N k)) ι → ℝ) →ₗ[ℝ]
       LatticePlaquette (ι → ZMod N) ι → ℝ
   | 0 => LinearMap.id
-  | k + 1 => (iterPlaquetteAverage k).comp (torusPlaquetteAverage L (torusSize L N k))
+  | k + 1 => (iterPlaquetteAverage k).comp (torusPlaquetteAverage L (towerSize L N k))
 
 /-- `Q_k ∇ = ∇ Q_k`. -/
-theorem iterLineAverage_gradient (k : ℕ) (χ : (ι → ZMod (torusSize L N k)) → ℝ) :
+theorem iterLineAverage_gradient (k : ℕ) (χ : (ι → ZMod (towerSize L N k)) → ℝ) :
     iterLineAverage L N k (gradient (Pi.single · 1) χ) =
       gradient (Pi.single · 1) (iterSiteAverage L N k χ) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    have h := torusLineAverage_gradient (ι := ι) (L := L) (N := torusSize L N k) χ
+    have h := torusLineAverage_gradient (ι := ι) (L := L) (N := towerSize L N k) χ
     exact (congrArg (iterLineAverage L N k) h).trans (ih _)
 
 /-- `d Q_k = Q_k^{(2)} d`. -/
-theorem curl_iterLineAverage (k : ℕ) (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+theorem curl_iterLineAverage (k : ℕ) (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     curl (Pi.single · 1) (iterLineAverage L N k A) =
       iterPlaquetteAverage L N k (curl (Pi.single · 1) A) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    have h := curl_torusLineAverage_eq (ι := ι) (L := L) (N := torusSize L N k) A
+    have h := curl_torusLineAverage_eq (ι := ι) (L := L) (N := towerSize L N k) A
     exact (ih _).trans (congrArg (iterPlaquetteAverage L N k) h)
 
 omit [NeZero N] in
@@ -303,7 +303,7 @@ theorem iterSiteAverage_const (k : ℕ) (c : ℝ) :
   induction k with
   | zero => rfl
   | succ k ih =>
-    have h := torusSiteAverage_const (ι := ι) (L := L) (N := torusSize L N k) c
+    have h := torusSiteAverage_const (ι := ι) (L := L) (N := towerSize L N k) c
     exact (congrArg (iterSiteAverage L N k) h).trans ih
 
 /-- **`Q_k` is onto**. -/
@@ -314,14 +314,14 @@ theorem iterLineAverage_surjective (k : ℕ) :
   | succ k ih =>
     intro B
     obtain ⟨A, hA⟩ := ih B
-    exact ⟨faceField L (torusSize L N k) A, (congrArg (iterLineAverage L N k)
-      (torusLineAverage_faceField (ι := ι) (L := L) (N := torusSize L N k) A)).trans hA⟩
+    exact ⟨faceField L (towerSize L N k) A, (congrArg (iterLineAverage L N k)
+      (torusLineAverage_faceField (ι := ι) (L := L) (N := towerSize L N k) A)).trans hA⟩
 
 omit [NeZero N] in
 /-- `Q_k` of the field `L^{-k} f(μ)` is `f(μ)`. -/
 theorem iterLineAverage_dirConst (k : ℕ) (f : ι → ℝ) :
     iterLineAverage L N k
-        (fun l : LatticeLink (ι → ZMod (torusSize L N k)) ι ↦ ((L : ℝ) ^ k)⁻¹ * f l.dir) =
+        (fun l : LatticeLink (ι → ZMod (towerSize L N k)) ι ↦ ((L : ℝ) ^ k)⁻¹ * f l.dir) =
       fun c ↦ f c.dir := by
   induction k generalizing f with
   | zero =>
@@ -330,9 +330,9 @@ theorem iterLineAverage_dirConst (k : ℕ) (f : ι → ℝ) :
     simp
   | succ k ih =>
     have hL : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne L)
-    have h := torusLineAverage_dirConst (ι := ι) (L := L) (N := torusSize L N k)
+    have h := torusLineAverage_dirConst (ι := ι) (L := L) (N := towerSize L N k)
       (fun μ ↦ ((L : ℝ) ^ (k + 1))⁻¹ * f μ)
-    have h' : (fun c : LatticeLink (ι → ZMod (torusSize L N k)) ι ↦
+    have h' : (fun c : LatticeLink (ι → ZMod (towerSize L N k)) ι ↦
         (L : ℝ) * (((L : ℝ) ^ (k + 1))⁻¹ * f c.dir)) =
         fun c ↦ ((L : ℝ) ^ k)⁻¹ * f c.dir := by
       funext c
@@ -343,31 +343,31 @@ theorem iterLineAverage_dirConst (k : ℕ) (f : ι → ℝ) :
 /-- **A closed field with zero `k`-step average is a gradient** of a potential with zero
 `k`-step scalar average. -/
 theorem exists_eq_gradient_of_curl_eq_zero_of_iterLineAverage_eq_zero (k : ℕ)
-    {A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ} (hA : curl (Pi.single · 1) A = 0)
+    {A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ} (hA : curl (Pi.single · 1) A = 0)
     (hQ : iterLineAverage L N k A = 0) :
-    ∃ φ : (ι → ZMod (torusSize L N k)) → ℝ, iterSiteAverage L N k φ = 0 ∧
+    ∃ φ : (ι → ZMod (towerSize L N k)) → ℝ, iterSiteAverage L N k φ = 0 ∧
       A = gradient (Pi.single · 1) φ := by
   induction k with
   | zero => exact ⟨0, rfl, by rw [map_zero]; exact hQ⟩
   | succ k ih =>
     revert A
-    change ∀ {A : LatticeLink (ι → ZMod (L * torusSize L N k)) ι → ℝ},
+    change ∀ {A : LatticeLink (ι → ZMod (L * towerSize L N k)) ι → ℝ},
       curl (Pi.single · 1) A = 0 → iterLineAverage L N k (torusLineAverage L _ A) = 0 →
-      ∃ φ : (ι → ZMod (L * torusSize L N k)) → ℝ,
+      ∃ φ : (ι → ZMod (L * towerSize L N k)) → ℝ,
         iterSiteAverage L N k (torusSiteAverage L _ φ) = 0 ∧ A = gradient (Pi.single · 1) φ
     intro A hA hQ
-    set A₁ := torusLineAverage L (torusSize L N k) A
+    set A₁ := torusLineAverage L (towerSize L N k) A
     have hA₁ : curl (Pi.single · 1) A₁ = 0 := by
       rw [curl_torusLineAverage_eq, hA, map_zero]
     obtain ⟨φ₁, hφ₁, hA₁φ⟩ := ih hA₁ hQ
-    set ψ : (ι → ZMod (L * torusSize L N k)) → ℝ := φ₁ ∘ torusBlockIndex L (torusSize L N k)
-    have hψ : torusSiteAverage L (torusSize L N k) ψ = φ₁ :=
+    set ψ : (ι → ZMod (L * towerSize L N k)) → ℝ := φ₁ ∘ torusBlockIndex L (towerSize L N k)
+    have hψ : torusSiteAverage L (towerSize L N k) ψ = φ₁ :=
       torusSiteAverage_comp_torusBlockIndex φ₁
-    set A₂ : LatticeLink (ι → ZMod (L * torusSize L N k)) ι → ℝ := A - gradient (Pi.single · 1) ψ
+    set A₂ : LatticeLink (ι → ZMod (L * towerSize L N k)) ι → ℝ := A - gradient (Pi.single · 1) ψ
     have hA₂ : curl (Pi.single · 1) A₂ = 0 := by
       rw [map_sub, curl_gradient, sub_zero]
       exact hA
-    have hQ₂ : torusLineAverage L (torusSize L N k) A₂ = 0 := by
+    have hQ₂ : torusLineAverage L (towerSize L N k) A₂ = 0 := by
       rw [map_sub, torusLineAverage_gradient, hψ, ← hA₁φ, sub_self]
     obtain ⟨φ₂, hφ₂, hA₂φ⟩ := exists_eq_gradient_of_curl_eq_zero_of_torusLineAverage_eq_zero hA₂ hQ₂
     refine ⟨φ₂ + ψ, ?_, ?_⟩
@@ -384,8 +384,8 @@ theorem iterSiteAverage_surjective (k : ℕ) :
   | succ k ih =>
     intro χ
     obtain ⟨φ, hφ⟩ := ih χ
-    exact ⟨φ ∘ torusBlockIndex L (torusSize L N k), (congrArg (iterSiteAverage L N k)
-      (torusSiteAverage_comp_torusBlockIndex (ι := ι) (L := L) (N := torusSize L N k) φ)).trans
+    exact ⟨φ ∘ torusBlockIndex L (towerSize L N k), (congrArg (iterSiteAverage L N k)
+      (torusSiteAverage_comp_torusBlockIndex (ι := ι) (L := L) (N := towerSize L N k) φ)).trans
         hφ⟩
 
 /-- **`k` straight-line averages of a plane-wave field**: the coarse plane-wave field with the
@@ -400,7 +400,7 @@ theorem iterLineAverage_planeWaveField (k : ℕ) (c : (ι → ZMod N) → ι →
     change planeWaveField L N 0 c l = _
     simp only [planeWaveField, torusChar_iterMinimalLift_zero]
   | succ k ih =>
-    change iterLineAverage L N k (torusLineAverage L (torusSize L N k)
+    change iterLineAverage L N k (torusLineAverage L (towerSize L N k)
       (planeWaveField L N (k + 1) c)) = _
     rw [torusLineAverage_planeWaveField, ih]
     funext l
@@ -436,21 +436,13 @@ variable {X : Type*} [AddCommGroup X] (e : ι → X)
 
 /-- **The divergence** `(δ A)(x) = ∑_μ (A(x - e_μ, μ) - A(x, μ))`, the adjoint of the gradient
 (`sum_gradient_mul`). -/
-def divergence : (LatticeLink X ι → ℝ) →ₗ[ℝ] X → ℝ where
-  toFun A x := ∑ μ, (A ⟨x - e μ, μ⟩ - A ⟨x, μ⟩)
-  map_add' A A' := by
-    ext x
-    simp only [Pi.add_apply, ← sum_add_distrib]
-    exact sum_congr rfl fun μ _ ↦ by ring
-  map_smul' r A := by
-    ext x
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_sum]
-    exact sum_congr rfl fun μ _ ↦ by ring
+def divergence : (LatticeLink X ι → ℝ) →ₗ[ℝ] X → ℝ :=
+  LatticeGauge.divergenceₗ ℝ e
 
 omit [LinearOrder ι] in
 theorem divergence_apply (A : LatticeLink X ι → ℝ) (x : X) :
     divergence e A x = ∑ μ, (A ⟨x - e μ, μ⟩ - A ⟨x, μ⟩) :=
-  rfl
+  LatticeGauge.divergence_apply e A x
 
 omit [LinearOrder ι] in
 /-- **The divergence is the adjoint of the gradient**: `⟨∇ χ, A⟩ = ⟨χ, δ A⟩`. -/
@@ -514,8 +506,8 @@ theorem injective_vecMul_toMatrix' {m n : Type*} [Fintype m] [Fintype n] [Decida
 `d ∇ = 0`, `Q_k ∇ = ∇ Q_k`, a closed field with `Q_k A = 0` is `∇ χ` with `Q_k χ = 0`, a potential
 with `∇ χ = 0` and `Q_k χ = 0` vanishes, and `Q_k` is onto. -/
 theorem isAveragedComplex_iterLineAverage (k : ℕ) :
-    IsAveragedComplex (curlMatrix ι (torusSize L N k))
-      (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+    IsAveragedComplex (curlMatrix ι (towerSize L N k))
+      (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
       (LinearMap.toMatrix' (iterLineAverage L N k)) (LinearMap.toMatrix' (iterSiteAverage L N k))
     where
   mul_eq_zero := by
@@ -544,31 +536,31 @@ variable (L N) in
 `‖curl A‖²` on `{Q_k A = B}` in the Landau gauge `δ A ⊥ Δ (ker Q_k)`
 (`eq_lineLandauMinimizer_iff`). -/
 noncomputable def lineLandauMinimizer (k : ℕ) :
-    (LatticeLink (ι → ZMod N) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ :=
-  Matrix.toLin' (landauMinimizer (curlMatrix ι (torusSize L N k))
-    (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+    (LatticeLink (ι → ZMod N) ι → ℝ) →ₗ[ℝ] LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ :=
+  Matrix.toLin' (landauMinimizer (curlMatrix ι (towerSize L N k))
+    (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
     (LinearMap.toMatrix' (iterLineAverage L N k)) (LinearMap.toMatrix' (iterSiteAverage L N k)))
 
 variable (L N) in
 /-- **The Landau gauge of the `k`-step straight-line average**: `δ A ⊥ Δ χ` for every `χ` with
 `Q_k χ = 0`, `Δ = δ ∇`; i.e. the orthogonal projection of `δ A` onto `Δ (ker Q_k)` vanishes. -/
-def IsLineLandauGauge (k : ℕ) (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) : Prop :=
+def IsLineLandauGauge (k : ℕ) (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) : Prop :=
   ∀ χ, iterSiteAverage L N k χ = 0 →
     ∑ x, divergence (Pi.single · 1) A x *
       divergence (Pi.single · 1) (gradient (Pi.single · 1) χ) x = 0
 
-theorem isLineLandauGauge_iff (k : ℕ) (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+theorem isLineLandauGauge_iff (k : ℕ) (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     IsLineLandauGauge L N k A ↔
       ∀ χ, LinearMap.toMatrix' (iterSiteAverage L N k) *ᵥ χ = 0 →
-        ((LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *ᵥ A)
+        ((LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ *ᵥ A)
           ⬝ᵥ ((LinearMap.toMatrix' (gradient (Pi.single · 1)))ᵀ *ᵥ
             (LinearMap.toMatrix' (gradient (Pi.single · 1)) *ᵥ χ)) = 0 := by
   simp only [LinearMap.toMatrix'_mulVec, transpose_toMatrix'_gradient_mulVec]
   rfl
 
 theorem lineLandauMinimizer_apply (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
-    lineLandauMinimizer L N k B = landauMinimizer (curlMatrix ι (torusSize L N k))
-      (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+    lineLandauMinimizer L N k B = landauMinimizer (curlMatrix ι (towerSize L N k))
+      (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
       (LinearMap.toMatrix' (iterLineAverage L N k))
       (LinearMap.toMatrix' (iterSiteAverage L N k)) *ᵥ B :=
   Matrix.toLin'_apply _ _
@@ -600,37 +592,38 @@ theorem isLeast_lineLandauMinimizer (k : ℕ) (B : LatticeLink (ι → ZMod N) �
   refine ⟨⟨_, iterLineAverage_lineLandauMinimizer k B, rfl⟩, ?_⟩
   rintro _ ⟨A, hA, rfl⟩
   have := h.2 ⟨A, show _ = B by rw [LinearMap.toMatrix'_mulVec]; exact hA, rfl⟩
-  simp only [dotProduct_curlMatrix_mulVec, ← lineLandauMinimizer_apply] at this
+  simp only [star_trivial, dotProduct_curlMatrix_mulVec, ← lineLandauMinimizer_apply] at this
   simpa only [sq] using this
 
 /-- **The minimisers of `‖curl A‖²` on `{Q_k A = B}`** are `H_k B + ∇ χ`, `Q_k χ = 0`. -/
 theorem minimizers_eq_lineLandauMinimizer (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ)
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     (iterLineAverage L N k A = B ∧ ∀ A', iterLineAverage L N k A' = B →
         ∑ p, curl (Pi.single · 1) A p ^ 2 ≤ ∑ p, curl (Pi.single · 1) A' p ^ 2) ↔
       ∃ χ, iterSiteAverage L N k χ = 0 ∧
         A = lineLandauMinimizer L N k B + gradient (Pi.single · 1) χ := by
   have h := (isAveragedComplex_iterLineAverage (L := L) (N := N) k).minimizers_eq B A
-  simp only [LinearMap.toMatrix'_mulVec, dotProduct_curlMatrix_mulVec,
+  simp only [star_trivial, LinearMap.toMatrix'_mulVec, dotProduct_curlMatrix_mulVec,
     ← lineLandauMinimizer_apply] at h
   simpa only [sq, Pi.add_def] using h
 
 /-- **`H_k B` is the unique minimiser of `‖curl A‖²` on `{Q_k A = B}` in the Landau gauge.** -/
 theorem eq_lineLandauMinimizer_iff (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ)
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     A = lineLandauMinimizer L N k B ↔
       iterLineAverage L N k A = B ∧ IsLineLandauGauge L N k A ∧
         ∀ A', iterLineAverage L N k A' = B → IsLineLandauGauge L N k A' →
           ∑ p, curl (Pi.single · 1) A p ^ 2 ≤ ∑ p, curl (Pi.single · 1) A' p ^ 2 := by
   have h := (isAveragedComplex_iterLineAverage (L := L) (N := N) k).eq_landauMinimizer_iff B A
-  simp only [LinearMap.toMatrix'_mulVec, transpose_toMatrix'_gradient_mulVec, curlMatrix_mulVec,
-    ← lineLandauMinimizer_apply, dotProduct] at h
+  simp only [conjTranspose_eq_transpose_of_trivial, star_trivial, LinearMap.toMatrix'_mulVec,
+    transpose_toMatrix'_gradient_mulVec, curlMatrix_mulVec, ← lineLandauMinimizer_apply,
+    dotProduct] at h
   simpa only [sq, IsLineLandauGauge] using h
 
 /-- **The Euler system**: `A = H_k B` iff `Q_k A = B`, `curl A ⊥ curl (ker Q_k)` and `A` is in
 the Landau gauge. -/
 theorem eq_lineLandauMinimizer_iff_forall (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ)
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     A = lineLandauMinimizer L N k B ↔
       iterLineAverage L N k A = B ∧
         (∀ A', iterLineAverage L N k A' = 0 →
@@ -638,25 +631,26 @@ theorem eq_lineLandauMinimizer_iff_forall (k : ℕ) (B : LatticeLink (ι → ZMo
         IsLineLandauGauge L N k A := by
   have h := (isAveragedComplex_iterLineAverage (L := L) (N := N) k).eq_landauMinimizer_iff_forall
     B A
-  simp only [LinearMap.toMatrix'_mulVec, transpose_toMatrix'_gradient_mulVec, curlMatrix_mulVec,
-    ← lineLandauMinimizer_apply, dotProduct] at h
+  simp only [conjTranspose_eq_transpose_of_trivial, star_trivial, LinearMap.toMatrix'_mulVec,
+    transpose_toMatrix'_gradient_mulVec, curlMatrix_mulVec, ← lineLandauMinimizer_apply,
+    dotProduct] at h
   simpa only [IsLineLandauGauge] using h
 
 /-- **The Euler system in range form**: `A = H_k B` iff `Q_k A = B`, `dᵀ d A ∈ ran Q_kᵀ` and
 `δ ∇ δ A ∈ ran Q_kᵀ` on the potentials. -/
 theorem eq_lineLandauMinimizer_iff_euler (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ)
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     A = lineLandauMinimizer L N k B ↔
       iterLineAverage L N k A = B ∧
-        (∃ c, (curlMatrix ι (torusSize L N k))ᵀ *ᵥ curl (Pi.single · 1) A =
+        (∃ c, (curlMatrix ι (towerSize L N k))ᵀ *ᵥ curl (Pi.single · 1) A =
           (LinearMap.toMatrix' (iterLineAverage L N k))ᵀ *ᵥ c) ∧
         ∃ μ, divergence (Pi.single · 1)
             (gradient (Pi.single · 1) (divergence (Pi.single · 1) A)) =
           (LinearMap.toMatrix' (iterSiteAverage L N k))ᵀ *ᵥ μ := by
   have h := (isAveragedComplex_iterLineAverage (L := L) (N := N) k).eq_landauMinimizer_iff_euler
     (injective_vecMul_toMatrix' (iterSiteAverage_surjective k)) B A
-  simp only [LinearMap.toMatrix'_mulVec, transpose_toMatrix'_gradient_mulVec, curlMatrix_mulVec,
-    ← lineLandauMinimizer_apply] at h
+  simp only [conjTranspose_eq_transpose_of_trivial, LinearMap.toMatrix'_mulVec,
+    transpose_toMatrix'_gradient_mulVec, curlMatrix_mulVec, ← lineLandauMinimizer_apply] at h
   exact h
 
 /-- **`H_0 = 1`.** -/
@@ -664,10 +658,10 @@ theorem lineLandauMinimizer_zero : lineLandauMinimizer (ι := ι) L N 0 = Linear
   refine LinearMap.ext fun B ↦ ((eq_lineLandauMinimizer_iff_forall 0 B B).2 ⟨rfl, ?_, ?_⟩).symm
   · intro A' hA'
     change A' = 0 at hA'
-    simp [hA']
+    simp [hA', -towerSize_zero]
   · intro χ hχ
     change χ = 0 at hχ
-    simp [hχ]
+    simp [hχ, -towerSize_zero]
 
 /-- **`H_k` preserves constant fields**: `H_k (f ∘ dir) = L^{-k} f ∘ dir`. -/
 theorem lineLandauMinimizer_dirConst (k : ℕ) (f : ι → ℝ) :
@@ -809,7 +803,7 @@ theorem pow_mul_sum_sq_torusPlaquetteAverage_le
 /-- **`k` plaquette averages contract, in lattice units**:
 `L ^ (d k) ‖Q_k^{(2)} F‖² ≤ L ^ (4 k) ‖F‖²`. -/
 theorem pow_mul_sum_sq_iterPlaquetteAverage_le (k : ℕ)
-    (F : LatticePlaquette (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (F : LatticePlaquette (ι → ZMod (towerSize L N k)) ι → ℝ) :
     (L : ℝ) ^ (Fintype.card ι * k) * ∑ p, iterPlaquetteAverage L N k F p ^ 2 ≤
       (L : ℝ) ^ (4 * k) * ∑ p, F p ^ 2 := by
   induction k with
@@ -817,22 +811,22 @@ theorem pow_mul_sum_sq_iterPlaquetteAverage_le (k : ℕ)
     simp only [mul_zero, pow_zero, one_mul]
     exact le_rfl
   | succ k ih =>
-    have h1 := ih (torusPlaquetteAverage L (torusSize L N k) F)
-    have h2 := pow_mul_sum_sq_torusPlaquetteAverage_le (L := L) (N := torusSize L N k) F
+    have h1 := ih (torusPlaquetteAverage L (towerSize L N k) F)
+    have h2 := pow_mul_sum_sq_torusPlaquetteAverage_le (L := L) (N := towerSize L N k) F
     have hL : (0 : ℝ) ≤ (L : ℝ) ^ (4 * k) := by positivity
     have hd : (0 : ℝ) ≤ (L : ℝ) ^ Fintype.card ι := by positivity
     change (L : ℝ) ^ (Fintype.card ι * (k + 1)) *
-        ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (torusSize L N k) F) p ^ 2 ≤ _
+        ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (towerSize L N k) F) p ^ 2 ≤ _
     calc (L : ℝ) ^ (Fintype.card ι * (k + 1)) *
-          ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (torusSize L N k) F) p ^ 2
+          ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (towerSize L N k) F) p ^ 2
         = (L : ℝ) ^ Fintype.card ι * ((L : ℝ) ^ (Fintype.card ι * k) *
-          ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (torusSize L N k) F) p ^ 2) := by
+          ∑ p, iterPlaquetteAverage L N k (torusPlaquetteAverage L (towerSize L N k) F) p ^ 2) := by
           ring
       _ ≤ (L : ℝ) ^ Fintype.card ι * ((L : ℝ) ^ (4 * k) *
-          ∑ p, torusPlaquetteAverage L (torusSize L N k) F p ^ 2) :=
+          ∑ p, torusPlaquetteAverage L (towerSize L N k) F p ^ 2) :=
           mul_le_mul_of_nonneg_left h1 hd
       _ = (L : ℝ) ^ (4 * k) * ((L : ℝ) ^ Fintype.card ι *
-          ∑ p, torusPlaquetteAverage L (torusSize L N k) F p ^ 2) := by ring
+          ∑ p, torusPlaquetteAverage L (towerSize L N k) F p ^ 2) := by ring
       _ ≤ (L : ℝ) ^ (4 * k) * ((L : ℝ) ^ 4 * ∑ p, F p ^ 2) := mul_le_mul_of_nonneg_left h2 hL
       _ = (L : ℝ) ^ (4 * (k + 1)) * ∑ p, F p ^ 2 := by ring
 
@@ -889,7 +883,7 @@ theorem exists_lineLandauMinimizer_one_eq_add (B : LatticeLink (ι → ZMod N) �
       rw [blockAverageMatrix_mulVec, map_add, torusBlockAverage_gradient, hψ'c,
         torusBlockAverage_eq_torusLineAverage_sub_gradient, hx, sub_add_cancel]
     have := (h.isLeast B).2 ⟨_, hQ, rfl⟩
-    simp only [curlMatrix_mulVec, map_add, curl_gradient, add_zero] at this
+    simp only [star_trivial, curlMatrix_mulVec, map_add, curl_gradient, add_zero] at this
     simpa only [dotProduct, sq] using this
   -- the straight-line competitor `y - ∇ψ`
   set ψ := contourPotential L N y ∘ torusBlockIndex L N

@@ -50,7 +50,7 @@ namespace Matrix
 
 /-- The chamber operator of the outgoing level is `L` times that of the incoming level:
 `(η / L)⁻¹ D + L μ = L (η⁻¹ D + μ)`. -/
-theorem inv_smul_add_smul_one_succ {ι : Type*} [Fintype ι] [DecidableEq ι] {η μ L : ℝ}
+theorem inv_smul_add_smul_one_succ {ι : Type*} [DecidableEq ι] {η μ L : ℝ}
     (hL : L ≠ 0) (S : Matrix ι ι ℂ) :
     (((η / L : ℝ) : ℂ))⁻¹ • S + ((L * μ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ) =
       (L : ℂ) • ((η : ℂ)⁻¹ • S + (μ : ℂ) • 1) := by
@@ -79,28 +79,6 @@ theorem card_filter_chamber_eq {N : ℕ} (hN : ∀ e, #{x | β x = e} = N) (e : 
     simp
   rw [h, card_product, hN, card_univ]
 
-omit [AddCommGroup X] [DecidableEq X] [Fintype B'] in
-/-- The composed averages of the chamber sites. -/
-theorem blockAverageUnits_mul_blockAverageUnits_chamber {N : ℕ}
-    (hN : ∀ e, #{x | β x = e} = N) :
-    blockAverageUnits (s := s) π χ *
-        blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
-          (fun v ↦ ψ v.1) =
-      blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ (π ∘ β) v.1)
-        (fun v ↦ χ (β v.1) * ψ v.1) :=
-  blockAverageUnits_mul_blockAverageUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
-    (fun v ↦ ψ v.1) (card_filter_chamber_eq β hN) π χ
-
-omit [AddCommGroup X] [DecidableEq X] [Fintype X] [Fintype B'] in
-/-- The composed reverses of the chamber sites. -/
-theorem blockLiftUnits_mul_blockLiftUnits_chamber :
-    blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1) *
-        blockLiftUnits (s := s) π χ =
-      blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ (π ∘ β) v.1)
-        (fun v ↦ χ (β v.1) * ψ v.1) :=
-  blockLiftUnits_mul_blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1)
-    (fun v ↦ ψ v.1) π χ
-
 variable {p γ w ρ β π η b bL μ L z ψ χ}
 
 /-- The incoming coarse operator with the second penalty is the first Schur complement
@@ -116,9 +94,8 @@ theorem blockedOperatorC_succ_eq (hL : L ≠ 0) {N : ℕ}
             (fun v ↦ ψ v.1))
         (blockLiftUnits (s := s) (fun v : X × SignedPerm (Fin (n + 1)) ↦ β v.1) (fun v ↦ ψ v.1) *
           blockLiftUnits (s := s) π χ) (b * bL / (b + bL)) := by
-  rw [blockedOperatorC, Matrix.inv_smul_add_smul_one_succ hL,
-    blockAverageUnits_mul_blockAverageUnits_chamber β π ψ χ hN,
-    blockLiftUnits_mul_blockLiftUnits_chamber, ChamberDirac.terminalFineMaps_smul]
+  rw [blockedOperatorC, Matrix.inv_smul_add_smul_one_succ hL]
+  exact ChamberDirac.terminalFineMaps_blockAverageUnits_step (card_filter_chamber_eq β hN)
 
 /-- **The outgoing blocked operator is invertible** ([NL1, eq:rg-step-fine-scaling]) whenever the
 incoming blocked operator `F_∞` and the first Schur complement `K_k = D_k + b_L 𝒜♯𝒜` are. -/
@@ -129,10 +106,9 @@ theorem isUnit_det_blockedOperatorC_succ (hL : L ≠ 0) (hb : b ≠ 0) (hbL : b 
       (blockAverageUnits (s := s) π χ) (blockLiftUnits (s := s) π χ) bL).det) :
     IsUnit (blockedOperatorC p γ w ρ (π ∘ β) (η / L) (L * (b * bL / (b + bL))) (L * μ) z
       (fun x ↦ χ (β x) * ψ x)).det := by
-  rw [blockedOperatorC_succ_eq hL hN, det_smul]
-  refine (IsUnit.pow _ (Complex.ofReal_ne_zero.2 hL).isUnit).mul ?_
-  exact ChamberDirac.isUnit_det_terminalFineMaps_comp hb hbL
-    (blockAverageUnits_mul_blockLiftUnits (s := s) π χ hπ) hF hK
+  rw [blockedOperatorC, Matrix.inv_smul_add_smul_one_succ hL]
+  exact ChamberDirac.isUnit_det_terminalFineMaps_blockAverageUnits_step hL hb hbL
+    (card_filter_chamber_eq β hN) hπ hF hK
 
 /-- **The coarse operators of two levels** ([NL1, eq:rg-step-coarse-scaling]):
 `D⁰_{k+1}(B) = b_L - b_L² 𝒜 K_k⁻¹ 𝒜♯ = L⁻¹ D_{k+1}(B')`. -/
@@ -145,12 +121,9 @@ theorem terminalCoarseMaps_coarseOperatorC (hL : L ≠ 0) (hb : b ≠ 0) (hbL : 
         (blockAverageUnits (s := s) π χ) (blockLiftUnits (s := s) π χ) bL =
       (L : ℂ)⁻¹ • coarseOperatorC p γ w ρ (π ∘ β) (η / L) (L * (b * bL / (b + bL))) (L * μ) z
         (fun x ↦ χ (β x) * ψ x) := by
-  have hL' : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hL
-  rw [coarseOperatorC, ChamberDirac.terminalCoarseMaps_terminalCoarseMaps hb hbL
-    (blockAverageUnits_mul_blockLiftUnits (s := s) π χ hπ) hF hK, coarseOperatorC,
-    Matrix.inv_smul_add_smul_one_succ hL, ChamberDirac.terminalCoarseMaps_smul _ _ _ _ _ hL,
-    ← blockAverageUnits_mul_blockAverageUnits_chamber β π ψ χ hN,
-    ← blockLiftUnits_mul_blockLiftUnits_chamber, smul_smul, inv_mul_cancel₀ hL', one_smul]
+  rw [coarseOperatorC, coarseOperatorC, Matrix.inv_smul_add_smul_one_succ hL]
+  exact ChamberDirac.terminalCoarseMaps_blockAverageUnits_step hL hb hbL
+    (card_filter_chamber_eq β hN) hπ hF hK
 
 /-- **The field maps of two levels** ([NL1, eq:rg-step-coarse-scaling],
 eq:rg-step-induced-fields): `H_k(B) (b_L Γ_k 𝒜♯) = H_{k+1}(B')`. -/
@@ -164,10 +137,8 @@ theorem meanFieldC_mul_terminalFieldMaps_coarseOperatorC (hL : L ≠ 0) (hb : b 
         (blockLiftUnits (s := s) π χ) bL =
       meanFieldC p γ w ρ (π ∘ β) (η / L) (L * (b * bL / (b + bL))) (L * μ) z
         (fun x ↦ χ (β x) * ψ x) := by
-  rw [meanFieldC, coarseOperatorC, ChamberDirac.terminalFieldMaps_mul_terminalFieldMaps hb hbL
-    (blockAverageUnits_mul_blockLiftUnits (s := s) π χ hπ) hF hK, meanFieldC,
-    Matrix.inv_smul_add_smul_one_succ hL, ChamberDirac.terminalFieldMaps_smul _ _ _ _ _ hL,
-    ← blockAverageUnits_mul_blockAverageUnits_chamber β π ψ χ hN,
-    ← blockLiftUnits_mul_blockLiftUnits_chamber]
+  rw [meanFieldC, coarseOperatorC, meanFieldC, Matrix.inv_smul_add_smul_one_succ hL]
+  exact ChamberDirac.terminalFieldMaps_blockAverageUnits_step hL hb hbL
+    (card_filter_chamber_eq β hN) hπ hF hK
 
 end AffineSignedPerm

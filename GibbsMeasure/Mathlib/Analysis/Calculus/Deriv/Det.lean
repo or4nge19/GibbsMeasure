@@ -73,7 +73,7 @@ theorem _root_.HasDerivAt.matrix_det {T : 𝕜 → Matrix n n 𝕜} {T' : Matrix
   rw [sum_comm]
   calc ((T z).adjugate * T').trace
       = ∑ k, ((T z).updateCol k (fun i ↦ T' i k)).det := by
-        simp only [trace, diag, mul_apply]
+        simp only [trace, diag, Matrix.mul_apply]
         refine sum_congr rfl fun k _ ↦ ?_
         rw [← cramer_apply, cramer_eq_adjugate_mulVec, mulVec, dotProduct]
     _ = _ := by

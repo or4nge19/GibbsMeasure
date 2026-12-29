@@ -143,6 +143,7 @@ theorem integral_fiber_exp_neg_half_smul {E : Type*} [NormedAddCommGroup E] [Nor
       simp only [w, Submodule.coe_add]
       abel
     have hpyth := dotProduct_mulVec_self_eq_add hT hDT hxz
+    simp only [conjTranspose_eq_transpose_of_trivial, star_trivial] at hpyth
     rw [hsplit] at hpyth
     rw [hpyth, smul_smul, ← Real.exp_add]
     congr 2

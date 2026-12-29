@@ -22,11 +22,12 @@ that block (CMP 98 Propositions 1–2 assume every plaquette small):
   the plaquettes of level `i` within `r i` of the site of level `i` of `c` are within
   `Φ^{K-i}(a)` of `1`, `Φ(x) = L² x + C₀ (L² x)²` (from
   `norm_plaquetteHolonomy_torusBlockAverageMap_sub_one_le_of_near`);
-* `norm_levelFieldN_sub_one_le_of_towerIndex_eq`: **links inside a block.** The links of
-  level `i` with both ends in a block of level `t < i` are within `b i` of `1` if the fine ones
-  are within `b K`, the plaquettes of level `i + 1` near the centres in the block are within
+* `norm_levelFieldN_sub_one_le_of_towerIndex_eq`: **links inside a set of blocks.** The links
+  of level `i ≥ i₀ ≥ t` with both ends in blocks of level `t` of a set `S` are within `b i` of
+  `1` if the fine ones are, the plaquettes of level `i + 1` near the centres in `S` are within
   `δ (i + 1)` and `π / 2 (2 (d + 1) L)² δ (i + 1) + L b (i + 1) ≤ b i`
-  (`norm_torusBlockAverageMap_sub_one_le_of_near`; the straight transports stay in the block,
+  (`norm_torusBlockAverageMap_sub_one_le_of_near`; the straight transports stay in the blocks
+  of the two ends,
   `torusBlockIndex_torusBlockCenter_add_nsmul`);
 * `iterate_sq_add_le_two_mul`, `mul_iterate_sq_add_le_one`: the arithmetic of Proposition 1
   along the levels (`iterate_sq_add_le`);
@@ -304,32 +305,34 @@ theorem norm_plaquetteHolonomy_levelFieldN_sub_one_le
         rwa [show K - (i + 1) = m by omega] at h
   exact key (K - i) i (by omega) hi₀ p hp
 
-/-- **The links of the levels inside a block of level `t`** (T. Bałaban, CMP 98 (1985), 17,
-Proposition 1 with the straight transports): if the links of `V` with both ends in the block `c_t`
-of level `t` are within `b K` of `1`, the plaquettes of level `i + 1` near the centres of the
-blocks of level `i` in `c_t` are within `δ (i + 1)` of `1`, and
-`π / 2 (2 (d + 1) L)² δ (i + 1) + L b (i + 1) ≤ b i`, then every link of level `i > t` with both
-ends in `c_t` is within `b i` of `1`. -/
+/-- **The links of the levels inside a set of blocks of level `t`** (T. Bałaban, CMP 98 (1985),
+17, Proposition 1 with the straight transports): if the links of `V` with both ends in blocks of
+level `t` in `S` are within `b K` of `1`, the plaquettes of level `i + 1` near the centres of the
+blocks of level `i` in `S` are within `δ (i + 1)` of `1`, and
+`π / 2 (2 (d + 1) L)² δ (i + 1) + L b (i + 1) ≤ b i` for `i₀ ≤ i < K`, `t ≤ i₀`, then every link
+of level `i ≥ i₀` with both ends in blocks of `S` is within `b i` of `1` (`i₀ = t + 1`: the levels
+above `t`; `i₀ = t`: level `t` as well). A single block is `S = {c_t}`; the straight
+transport of a link stays in the blocks of its two ends. -/
 theorem norm_levelFieldN_sub_one_le_of_towerIndex_eq
     (hN : 2 * (2 * (Fintype.card ι + 1) * L + 1) ≤ L * N)
-    (V : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) {t : ℕ}
-    (ct : ι → ZMod (towerSize L N t)) {b δ : ℕ → ℝ} (hδ : ∀ i, 0 ≤ δ i)
-    (hV : ∀ l : LatticeLink (ι → ZMod (towerSize L N K)) ι, towerIndex L N K t l.site = ct →
-      towerIndex L N K t (l.site + Pi.single l.dir 1) = ct → ‖((V l : unitary A) : A) - 1‖ ≤ b K)
-    (hp : ∀ i, t < i → i < K → ∀ z : ι → ZMod (towerSize L N i), towerIndex L N i t z = ct →
+    (V : LatticeLink (ι → ZMod (towerSize L N K)) ι → unitary A) {t i₀ : ℕ} (hti₀ : t ≤ i₀)
+    (S : Set (ι → ZMod (towerSize L N t))) {b δ : ℕ → ℝ} (hδ : ∀ i, 0 ≤ δ i)
+    (hV : ∀ l : LatticeLink (ι → ZMod (towerSize L N K)) ι, towerIndex L N K t l.site ∈ S →
+      towerIndex L N K t (l.site + Pi.single l.dir 1) ∈ S → ‖((V l : unitary A) : A) - 1‖ ≤ b K)
+    (hp : ∀ i, i₀ ≤ i → i < K → ∀ z : ι → ZMod (towerSize L N i), towerIndex L N i t z ∈ S →
       ∀ p : LatticePlaquette (ι → ZMod (towerSize L N (i + 1))) ι,
         torusDist p.site (torusBlockCenter L (towerSize L N i) z) ≤
           2 * (Fintype.card ι + 1) * L + 1 →
         ‖((plaquetteHolonomy (Pi.single · 1) (levelFieldN A L N K V (i + 1)) p : unitary A) :
           A) - 1‖ ≤ δ (i + 1))
-    (hb : ∀ i, t < i → i < K →
+    (hb : ∀ i, i₀ ≤ i → i < K →
       π / 2 * (((2 * (Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ (i + 1)) + L * b (i + 1) ≤ b i)
-    {i : ℕ} (hti : t < i) (hiK : i ≤ K) (l : LatticeLink (ι → ZMod (towerSize L N i)) ι)
-    (hl : towerIndex L N i t l.site = ct)
-    (hl' : towerIndex L N i t (l.site + Pi.single l.dir 1) = ct) :
+    {i : ℕ} (hti : i₀ ≤ i) (hiK : i ≤ K) (l : LatticeLink (ι → ZMod (towerSize L N i)) ι)
+    (hl : towerIndex L N i t l.site ∈ S)
+    (hl' : towerIndex L N i t (l.site + Pi.single l.dir 1) ∈ S) :
     ‖((levelFieldN A L N K V i l : unitary A) : A) - 1‖ ≤ b i := by
-  have key : ∀ m i, i + m = K → t < i → ∀ l : LatticeLink (ι → ZMod (towerSize L N i)) ι,
-      towerIndex L N i t l.site = ct → towerIndex L N i t (l.site + Pi.single l.dir 1) = ct →
+  have key : ∀ m i, i + m = K → i₀ ≤ i → ∀ l : LatticeLink (ι → ZMod (towerSize L N i)) ι,
+      towerIndex L N i t l.site ∈ S → towerIndex L N i t (l.site + Pi.single l.dir 1) ∈ S →
       ‖((levelFieldN A L N K V i l : unitary A) : A) - 1‖ ≤ b i := by
     intro m
     induction m with
@@ -345,11 +348,12 @@ theorem norm_levelFieldN_sub_one_le_of_towerIndex_eq
         hN.trans (Nat.mul_le_mul_left L (le_towerSize i))
       rw [levelFieldN_succ V hiK]
       have hin : ∀ s ≤ L, towerIndex L N (i + 1) t (torusBlockCenter L (towerSize L N i) l.site +
-          s • (Pi.single l.dir 1 : ι → ZMod (L * towerSize L N i))) = ct := fun s hs ↦ by
-        refine (towerIndex_succ_eq_towerIndex_torusBlockIndex hti.le _).trans ?_
+          s • (Pi.single l.dir 1 : ι → ZMod (L * towerSize L N i))) ∈ S := fun s hs ↦ by
+        refine Set.mem_of_eq_of_mem
+          (towerIndex_succ_eq_towerIndex_torusBlockIndex (hti₀.trans hti) _) ?_
         rcases torusBlockIndex_torusBlockCenter_add_nsmul l.site l.dir hs with h | h
-        · exact (congrArg (towerIndex L N i t) h).trans hl
-        · exact (congrArg (towerIndex L N i t) h).trans hl'
+        · exact Set.mem_of_eq_of_mem (congrArg (towerIndex L N i t) h) hl
+        · exact Set.mem_of_eq_of_mem (congrArg (towerIndex L N i t) h) hl'
       refine (norm_torusBlockAverageMap_sub_one_le_of_near (V := levelFieldN A L N K V (i + 1)) l
         (hδ (i + 1)) hRM (fun p hp' ↦ hp i hti hiK l.site hl p hp') (fun l'' hl'' ↦ ?_)).trans
         (hb i hti hiK)
@@ -360,7 +364,7 @@ theorem norm_levelFieldN_sub_one_le_of_towerIndex_eq
           torusBlockCenter L (towerSize L N i) l.site +
             (s + 1) • (Pi.single l.dir 1 : ι → ZMod (L * towerSize L N i)) := by
         rw [succ_nsmul, add_assoc]
-      exact (congrArg (towerIndex L N (i + 1) t) e).trans (hin (s + 1) hs)
+      exact Set.mem_of_eq_of_mem (congrArg (towerIndex L N (i + 1) t) e) (hin (s + 1) hs)
   exact key (K - i) i (by omega) hti l hl hl'
 
 end Near
@@ -478,7 +482,8 @@ theorem norm_levelFieldN_sub_one_le_of_near (hL : 2 ≤ L)
       have hP : 0 ≤ (L : ℝ) ^ (i - (K - j)) := by positivity
       nlinarith [mul_le_mul_of_nonneg_right hLR hR0]
   have hN' : 2 * (2 * (Fintype.card ι + 1) * L + 1) ≤ L * N := le_trans (by nlinarith) hN
-  refine norm_levelFieldN_sub_one_le_of_towerIndex_eq hN' V (towerIndex L N K (K - j) c)
+  refine norm_levelFieldN_sub_one_le_of_towerIndex_eq hN' V (i₀ := K - j + 1) (Nat.le_succ _)
+    {towerIndex L N K (K - j) c}
     (b := fun i ↦ (L : ℝ) ^ (K - i) * (Fintype.card ι * (L : ℝ) ^ j * a) +
       2 * (4 * π * (Fintype.card ι + 1) ^ 2) * ((L : ℝ) ^ (2 * (K - i)) * a))
     (δ := fun i ↦ (fun x ↦ (L : ℝ) ^ 2 * x + 432 * (π * (Fintype.card ι + 1) *
@@ -491,12 +496,12 @@ theorem norm_levelFieldN_sub_one_le_of_near (hL : 2 ≤ L)
   · intro i hti hiK z hz p hp
     refine hplaq (i + 1) (by omega) (by omega) p ?_
     have hci : towerIndex L N i (K - j) (towerIndex L N K i c) = towerIndex L N K (K - j) c :=
-      LargeField.towerIndex_towerIndex hti.le hiK.le c
+      LargeField.towerIndex_towerIndex (Nat.le_of_succ_le hti) hiK.le c
     have hzc : torusDist z (towerIndex L N K i c) ≤
         Fintype.card ι * ((L : ℝ) ^ (i - (K - j)) - 1) := by
       have h := torusDist_le_pow_mul_torusDist_towerIndex (L := L) (N := N) (k := i)
-        (i := K - j) hti.le z (towerIndex L N K i c)
-      rw [hz, hci, torusDist_self, mul_zero, zero_add] at h
+        (i := K - j) (Nat.le_of_succ_le hti) z (towerIndex L N K i c)
+      rw [Set.mem_singleton_iff.1 hz, hci, torusDist_self, mul_zero, zero_add] at h
       exact h
     have h1 := Abelian.torusDist_torusBlockCenter_le_mul (n := L) (N := towerSize L N i)
       (towerIndex L N K (i + 1) c) z

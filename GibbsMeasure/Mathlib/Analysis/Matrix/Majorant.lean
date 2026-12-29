@@ -94,7 +94,7 @@ theorem norm_towerProd_apply_le {R : Type*} [NormedRing R] [NormOneClass R]
       simp
     · simp [one_apply_ne h]
   | succ k ih =>
-    rw [towerProd_succ, towerProd_succ, mul_apply, mul_apply]
+    rw [towerProd_succ, towerProd_succ, Matrix.mul_apply, Matrix.mul_apply]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun b _ ↦ ?_)
     refine (norm_mul_le _ _).trans ?_
     exact mul_le_mul (hM k c b) (ih b) (norm_nonneg _) ((norm_nonneg _).trans (hM k c b))
@@ -109,7 +109,7 @@ theorem towerProd_nonneg {M : (j : ℕ) → Matrix (n (j + 1)) (n j) ℝ}
       simp
     · simp [one_apply_ne h]
   | succ k ih =>
-    rw [towerProd_succ, mul_apply]
+    rw [towerProd_succ, Matrix.mul_apply]
     exact Finset.sum_nonneg fun b _ ↦ mul_nonneg (hM k c b) (ih b)
 
 /-- **Row sums multiply**: if the row sums of the non-negative kernels `M j` are at most `m j`,
@@ -120,9 +120,9 @@ theorem sum_towerProd_apply_le_prod {M : (j : ℕ) → Matrix (n (j + 1)) (n j) 
     ∑ a, towerProd M k c a ≤ ∏ j ∈ range k, m j := by
   induction k with
   | zero =>
-    simp [one_apply]
+    simp [Matrix.one_apply]
   | succ k ih =>
-    simp only [towerProd_succ, mul_apply]
+    simp only [towerProd_succ, Matrix.mul_apply]
     rw [Finset.sum_comm]
     calc ∑ b, ∑ a, M k c b * towerProd M k b a
         = ∑ b, M k c b * ∑ a, towerProd M k b a := by simp only [Finset.mul_sum]
@@ -141,9 +141,9 @@ theorem sum_towerProd_apply_le_prod' {M : (j : ℕ) → Matrix (n (j + 1)) (n j)
     ∑ c, towerProd M k c a ≤ ∏ j ∈ range k, m j := by
   induction k with
   | zero =>
-    simp [one_apply]
+    simp [Matrix.one_apply]
   | succ k ih =>
-    simp only [towerProd_succ, mul_apply]
+    simp only [towerProd_succ, Matrix.mul_apply]
     rw [Finset.sum_comm]
     calc ∑ b, ∑ c, M k c b * towerProd M k b a
         = ∑ b, (∑ c, M k c b) * towerProd M k b a := by simp only [Finset.sum_mul]
@@ -182,7 +182,7 @@ theorem norm_towerProd_apply_le_add {R : Type*} [NormedRing R] [NormOneClass R]
     have ih := norm_towerProd_apply_le_add hP hD hS ha hb hT hDS hPS hDP k
       (fun j hj ↦ hab j (Nat.lt_succ_of_lt hj))
     have hPc (y : n k) : 0 ≤ towerProd P k y x := towerProd_nonneg hP k y x
-    rw [towerProd_succ, towerProd_succ, mul_apply, mul_apply]
+    rw [towerProd_succ, towerProd_succ, Matrix.mul_apply, Matrix.mul_apply]
     calc ‖∑ y, T k c y * towerProd T k y x‖
         ≤ ∑ y, (P k c y + b k * D k c y) * (towerProd P k y x + a k * S k y x) := by
           refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun y _ ↦ ?_)
@@ -191,7 +191,7 @@ theorem norm_towerProd_apply_le_add {R : Type*} [NormedRing R] [NormOneClass R]
             (add_nonneg (hP k c y) (mul_nonneg (hb k) (hD k c y)))
       _ = ∑ y, P k c y * towerProd P k y x + a k * (P k * S k) c x +
             b k * (D k * towerProd P k) c x + b k * a k * (D k * S k) c x := by
-          simp only [mul_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
+          simp only [Matrix.mul_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun y _ ↦ by ring
       _ ≤ ∑ y, P k c y * towerProd P k y x + a k * (2 * S (k + 1) c x) +
             b k * S (k + 1) c x + b k * a k * (m * S (k + 1) c x) := by
@@ -202,6 +202,33 @@ theorem norm_towerProd_apply_le_add {R : Type*} [NormedRing R] [NormOneClass R]
       _ ≤ ∑ y, P k c y * towerProd P k y x + a (k + 1) * S (k + 1) c x := by
           have h := mul_le_mul_of_nonneg_right (hab k (Nat.lt_succ_self k)) (hS (k + 1) c x)
           nlinarith
+
+/-- **The coefficient step of Bałaban's induction** (T. Bałaban, CMP 98 (1985), 17, (145)): with
+`aⱼ = 2 C α₀ t`, `t = (L^j η)²`, `L² t ≤ 1` (i.e. `j < k` when `L^k η ≤ 1`) and
+`16 d C α₀ ≤ L⁴`, `2 aⱼ + aⱼ + 2 d aⱼ aⱼ ≤ L² aⱼ = aⱼ₊₁`: his
+`2 L⁻² + L⁻² + 4 d C α₀ L⁻⁴ ≤ 3/4 + 4 d C L⁻⁴ α₀ ≤ 1`. -/
+theorem two_mul_add_add_mul_mul_le_of_sixteen_mul_le {L C α₀ d t : ℝ} (hL : 2 ≤ L) (hC : 0 ≤ C)
+    (hα₀ : 0 ≤ α₀) (hd : 0 ≤ d) (ht : 0 ≤ t) (hLt : L ^ 2 * t ≤ 1)
+    (hsmall : 16 * d * C * α₀ ≤ L ^ 4) :
+    2 * (2 * C * α₀ * t) + 2 * C * α₀ * t + 2 * d * (2 * C * α₀ * t) * (2 * C * α₀ * t) ≤
+      2 * C * α₀ * (L ^ 2 * t) := by
+  have hA : 0 ≤ 2 * C * α₀ * t := by positivity
+  -- `2 d (2 C α₀ t) ≤ L² - 3`
+  have hL4 : (4 : ℝ) ≤ L ^ 2 := by nlinarith
+  have hkey : 2 * d * (2 * C * α₀ * t) ≤ L ^ 2 - 3 := by
+    have h1 : L ^ 2 * (2 * d * (2 * C * α₀ * t)) ≤ 4 * d * C * α₀ := by
+      have : 0 ≤ 4 * d * C * α₀ := by positivity
+      have e : L ^ 2 * (2 * d * (2 * C * α₀ * t)) = (4 * d * C * α₀) * (L ^ 2 * t) := by ring
+      rw [e]
+      nlinarith
+    have h2 : 4 * d * C * α₀ ≤ L ^ 4 / 4 := by linarith
+    have h3 : L ^ 2 * (2 * d * (2 * C * α₀ * t)) ≤ L ^ 2 * (L ^ 2 / 4) := by
+      have e : L ^ 2 * (L ^ 2 / 4) = L ^ 4 / 4 := by ring
+      linarith
+    have h4 := le_of_mul_le_mul_left h3 (by positivity : (0 : ℝ) < L ^ 2)
+    linarith
+  have := mul_le_mul_of_nonneg_left hkey hA
+  nlinarith
 
 /-- **Bałaban's bound (143)** (T. Bałaban, CMP 98 (1985), 17, (143)–(146), p. 41): with the
 one-step coefficients `bⱼ = 2 C α₀ (L^j η)²` (Bałaban's (139) at the background `Ū₀^j`, whose
@@ -234,26 +261,9 @@ theorem norm_towerProd_apply_le_add_sq {R : Type*} [NormedRing R] [NormOneClass 
     rw [h1]
     nlinarith
   have hsucc : (L ^ (j + 1) * η) ^ 2 = L ^ 2 * t := by rw [ht]; ring
-  show 2 * (2 * C * α₀ * t) + 2 * C * α₀ * t + 2 * d * (2 * C * α₀ * t) * (2 * C * α₀ * t) ≤
-    2 * C * α₀ * (L ^ (j + 1) * η) ^ 2
-  rw [hsucc]
-  have hA : 0 ≤ 2 * C * α₀ * t := by positivity
-  -- `2 d (2 C α₀ t) ≤ L² - 3`
-  have hL4 : (4 : ℝ) ≤ L ^ 2 := by nlinarith
-  have hkey : 2 * d * (2 * C * α₀ * t) ≤ L ^ 2 - 3 := by
-    have h1 : L ^ 2 * (2 * d * (2 * C * α₀ * t)) ≤ 4 * d * C * α₀ := by
-      have : 0 ≤ 4 * d * C * α₀ := by positivity
-      have e : L ^ 2 * (2 * d * (2 * C * α₀ * t)) = (4 * d * C * α₀) * (L ^ 2 * t) := by ring
-      rw [e]
-      nlinarith
-    have h2 : 4 * d * C * α₀ ≤ L ^ 4 / 4 := by linarith
-    have h3 : L ^ 2 * (2 * d * (2 * C * α₀ * t)) ≤ L ^ 2 * (L ^ 2 / 4) := by
-      have e : L ^ 2 * (L ^ 2 / 4) = L ^ 4 / 4 := by ring
-      linarith
-    have h4 := le_of_mul_le_mul_left h3 (by positivity : (0 : ℝ) < L ^ 2)
-    linarith
-  have := mul_le_mul_of_nonneg_left hkey hA
-  nlinarith
+  have h := two_mul_add_add_mul_mul_le_of_sixteen_mul_le hL hC hα₀ hd ht0 hLt hsmall
+  rw [← hsucc] at h
+  exact h
 
 section Analytic
 
@@ -276,7 +286,7 @@ theorem diffContOnCl_towerProd_apply {T : E → (j : ℕ) → Matrix (n (j + 1))
       simpa using diffContOnCl_const
     · simpa [one_apply_ne h] using diffContOnCl_const
   | succ k ih =>
-    simp only [towerProd_succ, mul_apply]
+    simp only [towerProd_succ, Matrix.mul_apply]
     refine ⟨DifferentiableOn.fun_sum fun b _ ↦ ((hT k c b).1.mul (ih b).1), ?_⟩
     exact continuousOn_finsetSum _ fun b _ ↦ ((hT k c b).2.mul (ih b).2)
 

@@ -44,7 +44,7 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- The mean oriented bond sum over all coordinate-order contours with offset `m`. -/
 def contourSumₗ (e : ι → X) (x : X) (m : ι → ℤ) : (LatticeLink X ι → ℝ) →ₗ[ℝ] ℝ :=
-  (#(contourFamily m) : ℝ)⁻¹ • ∑ w ∈ contourFamily m, pathSumₗ e x w
+  (#(contourFamily m) : ℝ)⁻¹ • ∑ w ∈ contourFamily m, pathSumₗ ℝ e x w
 
 theorem contourSumₗ_apply (e : ι → X) (x : X) (m : ι → ℤ) (A : LatticeLink X ι → ℝ) :
     contourSumₗ e x m A =

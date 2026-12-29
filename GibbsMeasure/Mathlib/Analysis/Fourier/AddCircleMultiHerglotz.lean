@@ -323,7 +323,7 @@ private instance isFiniteMeasure_herglotzMeasure (N : ℕ) :
     IsFiniteMeasure (herglotzMeasure C N) := by
   refine isFiniteMeasure_withDensity (ne_of_lt ?_)
   refine lt_of_le_of_lt (lintegral_mono fun z ↦ ?_) (integrable_herglotzDensity (C := C) N).2
-  rw [Real.enorm_eq_ofReal_abs]
+  rw [Real.eNorm_eq_ofReal_abs]
   exact ENNReal.ofReal_le_ofReal (le_abs_self _)
 
 variable (hC : ∀ I : Finset (d → ℤ), (Matrix.of fun a b : I ↦ C (a.1 - b.1)).PosSemidef)

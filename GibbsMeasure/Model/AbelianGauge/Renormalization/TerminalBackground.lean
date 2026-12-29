@@ -19,7 +19,7 @@ a field whose photon minimiser `𝒜⁰ = H_k^{ph} A^g` is small in the physical
 stopping volume `L M v²` and `p` grows at most polynomially in `v`
 (`exists_forall_ge_abs_physical_lineLandauMinimizer_le`). This is the potential bound required
 by `AffineSignedPerm.exists_constant_contour_terminal_interaction_bounds`; the fine field lives on
-the torus `(ℤ/L^k J)^ι` after the relabelling `torusSize_eq` (`linkTransport`).
+the torus `(ℤ/L^k J)^ι` after the relabelling `towerSize_eq` (`linkTransport`).
 
 The bound is `C J^(d+3) p` (`LatticeGauge.Abelian.exists_physical_lineLandauMinimizer_gauge_le`),
 polynomial in `v` on the stopping half-line, and the exponential `e^{ε v}` dominates it beyond a
@@ -58,33 +58,33 @@ theorem exists_linkTransport_apply_eq {M M' : ℕ} (h : M = M')
 
 variable (ι) in
 /-- **The physical photon background below the terminal charge ceiling** ([TP1] proof of
-Proposition 5.1): for `ε > 0`, every odd `L`, `M > 0` and every polynomial ceiling `c v^m` of the
+Proposition 5.1): for `ε > 0`, every `L ≥ 1`, `M > 0` and every polynomial ceiling `c v^m` of the
 curvature, there is `V > 0` such that for `v ≥ V`, every `k`, every `J ≤ L M v²` and every real
 field `A` of mean zero on `(ℤ/J)^ι` with `|curl A| ≤ p ≤ c v^m`, a real gauge `λ` gives
 `H_k (A - ∇λ) = H_k A - ∇ψ` and the physical background `𝒜⁰ = L^k H_k (A - ∇λ)`, read on
 `(ℤ/L^k J)^ι`, satisfies `|𝒜⁰| ≤ e^{ε v}/2`. -/
 theorem exists_forall_ge_abs_physical_lineLandauMinimizer_le {ε : ℝ} (hε : 0 < ε) :
-    ∀ (L : ℕ) [NeZero L], Odd L → ∀ M : ℝ, 0 < M → ∀ c m : ℝ, 0 ≤ c →
+    ∀ (L : ℕ) [NeZero L] (M : ℝ), 0 < M → ∀ c m : ℝ, 0 ≤ c →
       ∃ V > 0, ∀ v ≥ V, ∀ (k J : ℕ) [NeZero J], (J : ℝ) ≤ L * M * v ^ 2 →
       ∀ (A : LatticeLink (ι → ZMod J) ι → ℝ) (p : ℝ), 0 ≤ p → p ≤ c * v ^ m →
       (∀ P, |curl (Pi.single · 1) A P| ≤ p) → (∀ μ, ∑ z, A ⟨z, μ⟩ = 0) →
-      ∃ (lam : (ι → ZMod J) → ℝ) (ψ : (ι → ZMod (torusSize L J k)) → ℝ),
+      ∃ (lam : (ι → ZMod J) → ℝ) (ψ : (ι → ZMod (towerSize L J k)) → ℝ),
         lineLandauMinimizer L J k (A - gradient (Pi.single · 1) lam) =
           lineLandauMinimizer L J k A - gradient (Pi.single · 1) ψ ∧
-        ∀ l, |(L : ℝ) ^ k * linkTransport (torusSize_eq k)
+        ∀ l, |(L : ℝ) ^ k * linkTransport (towerSize_eq k)
           (lineLandauMinimizer L J k (A - gradient (Pi.single · 1) lam)) l| ≤
             1 / 2 * Real.exp (ε * v) := by
   obtain ⟨C, hC, hphys⟩ := exists_physical_lineLandauMinimizer_gauge_le ι
-  intro L _ hL M hM c m hc
+  intro L _ M hM c m hc
   set d : ℕ := Fintype.card ι + 3
   obtain ⟨V, hV, hv⟩ := Real.exists_forall_ge_mul_rpow_mul_exp_neg_le (ι := Unit)
     (fun _ ↦ C * ((L : ℝ) * M) ^ d * c) (fun _ ↦ 2 * d + m) (fun _ ↦ ε) (fun _ ↦ 1 / 2)
     (fun _ ↦ hε) (fun _ ↦ by norm_num)
   refine ⟨V, hV, fun v hvV k J _ hJ A p hp0 hpc hcurl hA ↦ ?_⟩
   have hv0 : 0 < v := hV.trans_le hvV
-  obtain ⟨lam, ψ, hgauge, hbound⟩ := hphys L hL k J A p hp0 hcurl hA
+  obtain ⟨lam, ψ, hgauge, hbound⟩ := hphys L k J A p hp0 hcurl hA
   refine ⟨lam, ψ, hgauge, fun l' ↦ ?_⟩
-  obtain ⟨l, hl⟩ := exists_linkTransport_apply_eq (torusSize_eq k)
+  obtain ⟨l, hl⟩ := exists_linkTransport_apply_eq (towerSize_eq k)
     (lineLandauMinimizer L J k (A - gradient (Pi.single · 1) lam)) l'
   have hLk : (0 : ℝ) ≤ (L : ℝ) ^ k := by positivity
   rw [hl, abs_mul, abs_of_nonneg hLk]
@@ -116,28 +116,28 @@ theorem exists_forall_ge_abs_physical_lineLandauMinimizer_le {ε : ℝ} (hε : 0
 
 variable (ι) in
 /-- **The physical photon background at the stop** ([TP1] proof of Proposition 5.1): for `ε > 0`,
-odd `L > 1`, `M = L^m` and curvature exponent `p`, there is `V > 0` such that for every top log
+`L > 1`, `M = L^m` and curvature exponent `p`, there is `V > 0` such that for every top log
 charge `v_K ≥ V` and every torus side `h L^T ≤ h M r_K`, at the stopping depth `s_*` with
 `v_* = v̂_{s_*}` and terminal side `ℓ_* = L^{T+s_*}`, every real field `A` of mean zero on
 `(ℤ/ℓ_*)^ι` with `|curl A| ≤ p_* = v_*^p` has a real gauge `λ` with
 `H_k (A - ∇λ) = H_k A - ∇ψ` and `|L^k H_k (A - ∇λ)| ≤ e^{ε v_*}/2` on `(ℤ/L^k ℓ_*)^ι`. -/
 theorem exists_forall_ge_abs_physical_lineLandauMinimizer_le_stop {ε : ℝ} (hε : 0 < ε)
-    (L : ℕ) [NeZero L] (hL : Odd L) (hL1 : 1 < L) (m p : ℕ) :
+    (L : ℕ) [NeZero L] (hL1 : 1 < L) (m p : ℕ) :
     ∃ V > 0, ∀ vK ≥ V, ∀ T : ℕ, AbelianGauge.depthSizeIndex L m 2 T vK 0 ≤ 0 →
       ∀ (k : ℕ) (A : LatticeLink (ι → ZMod (L ^ (T + AbelianGauge.stopDepth L m 2 T vK))) ι → ℝ),
       (∀ P, |curl (Pi.single · 1) A P| ≤
         AbelianGauge.depthLogCharge L vK (AbelianGauge.stopDepth L m 2 T vK) ^ p) →
       (∀ μ, ∑ z, A ⟨z, μ⟩ = 0) →
       ∃ (lam : (ι → ZMod (L ^ (T + AbelianGauge.stopDepth L m 2 T vK))) → ℝ)
-        (ψ : (ι → ZMod (torusSize L (L ^ (T + AbelianGauge.stopDepth L m 2 T vK)) k)) → ℝ),
+        (ψ : (ι → ZMod (towerSize L (L ^ (T + AbelianGauge.stopDepth L m 2 T vK)) k)) → ℝ),
         lineLandauMinimizer L _ k (A - gradient (Pi.single · 1) lam) =
           lineLandauMinimizer L _ k A - gradient (Pi.single · 1) ψ ∧
-        ∀ l, |(L : ℝ) ^ k * linkTransport (torusSize_eq k)
+        ∀ l, |(L : ℝ) ^ k * linkTransport (towerSize_eq k)
           (lineLandauMinimizer L _ k (A - gradient (Pi.single · 1) lam)) l| ≤
             1 / 2 * Real.exp (ε * AbelianGauge.depthLogCharge L vK
               (AbelianGauge.stopDepth L m 2 T vK)) := by
   have hL0 : (0 : ℝ) < L := by exact_mod_cast zero_lt_one.trans hL1
-  obtain ⟨V₁, hV₁, hbg⟩ := exists_forall_ge_abs_physical_lineLandauMinimizer_le ι hε L hL
+  obtain ⟨V₁, hV₁, hbg⟩ := exists_forall_ge_abs_physical_lineLandauMinimizer_le ι hε L
     ((L : ℝ) ^ m) (by positivity) 1 p zero_le_one
   obtain ⟨V₂, hV₂, hscale⟩ := AbelianGauge.exists_forall_ge_one_add_three_mul_log_div_pow_lt hL1 2
   refine ⟨max V₁ (max V₂ 1), by positivity, fun vK hvK T hT k A hcurl hA ↦ ?_⟩

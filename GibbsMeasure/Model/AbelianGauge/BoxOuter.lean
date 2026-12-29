@@ -61,15 +61,6 @@ theorem bondLink_map (x : (Fin (n + 1) → ℤ) × SignedPerm (Fin (n + 1))) :
   unfold bondLink
   split_ifs <;> simp [linkEquiv_apply, map_sub]
 
-/-- **A complex bond phase depends only on the link under the bond.** -/
-theorem bondPhaseC_congr {z z' : CubicalCell X (Fin (n + 1)) 1 → ℂ}
-    (x : X × SignedPerm (Fin (n + 1))) (h : z (bondLink p x) = z' (bondLink p x))
-    (i : Fin (n + 2)) : bondPhaseC p z x i = bondPhaseC p z' x i := by
-  by_cases hi : i = Fin.last (n + 1)
-  · subst hi
-    rw [bondPhaseC_last, bondPhaseC_last, h]
-  · simp [bondPhaseC, hi]
-
 variable [DecidableEq X] {s : Type*} [DecidableEq s] (γ : Fin (n + 1) → Matrix s s ℂ)
   (w : Fin (n + 2) → ℝ) (ρ : ℝ)
 
@@ -250,7 +241,7 @@ theorem map_gaussianForm_boxShift [Fintype X] [LinearOrder ((X × SignedPerm (Fi
     (q : ℝ) {η : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℝ} (hηΛ : ∀ b ∉ Λ, η b = 0)
     (hη : ∀ b, η b ≠ 0 → IsInnerIn B 2 b.site)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
-    map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (gaussianForm
+    map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (gaussianForm
         ((boxShiftMatrix γ w ρ τ₀ r (B := B) q hηΛ).map ((coeffEval (AddMonoidHom.id _) r
           (BoxCoeff n r) (torusComap p c)).comp (BoxLinks n r Λ).subtype))) =
       gaussianForm (shiftMatrix p γ w ρ (fun b ↦ (((τ * linkField c) b : Circle) : ℂ))
@@ -307,7 +298,7 @@ theorem map_exp_gaussianForm_boxShift [Fintype X]
     (q : ℝ) {η : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1 → ℝ} (hηΛ : ∀ b ∉ Λ, η b = 0)
     (hη : ∀ b, η b ≠ 0 → IsInnerIn B 2 b.site)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
-    map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (IsNilpotent.exp (-gaussianForm
+    map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (IsNilpotent.exp (-gaussianForm
         ((boxShiftMatrix γ w ρ τ₀ r (B := B) q hηΛ).map ((coeffEval (AddMonoidHom.id _) r
           (BoxCoeff n r) (torusComap p c)).comp (BoxLinks n r Λ).subtype)))) =
       IsNilpotent.exp (-gaussianForm (shiftMatrix p γ w ρ
@@ -461,7 +452,7 @@ theorem boxIntegrand_boxOuter (hr : r ≠ 0) (hp : Set.InjOn p B)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     boxIntegrand p (mapRingHom (BoxLinks n r Λ).subtype (boxOuter γ w ρ τ₀ r Λ k κ hkκ hκ Ψ)) c =
       outerPolynomial p γ w ρ τ (boxPush B p k)
-        (map (Function.ExtendByZero.linearMap ℂ (boxGen p)) Ψ) (intShift r (boxPush B p κ)) c := by
+        (map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) Ψ) (intShift r (boxPush B p κ)) c := by
   have hκ1 : ∀ b, κ b ≠ 0 → IsInnerIn B 1 b.site := fun b hb ↦ (hκ2 b hb).mono (by norm_num)
   have hu : (fun b ↦ 2 * Real.pi / r * ((boxPush B p κ b : ℤ) : ℝ)) = boxPush B p (intShift r κ) :=
     funext fun b ↦ (boxPush_comp hp (g := fun a : ℤ ↦ 2 * Real.pi / r * (a : ℝ)) (by simp) κ b).symm
@@ -481,7 +472,7 @@ theorem boxIntegrand_boxOuter (hr : r ≠ 0) (hp : Set.InjOn p B)
   have h2 := map_exp_gaussianForm_boxShift γ w ρ hp hτ (2 * Real.pi / r) hκ hu2 c
   rw [← hu] at h2
   have h3 := outerPolynomial_intCast p γ w ρ τ hr (boxPush B p k) (boxPush B p κ)
-    (map (Function.ExtendByZero.linearMap ℂ (boxGen p)) Ψ) c
+    (map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) Ψ) c
   rw [hchar, boxOuterScalar_eq hp k κ hκ1] at h3
   refine Eq.trans ?_ h3.symm
   rw [boxIntegrand, h1, map_smul, map_mul, map_smul, h2]

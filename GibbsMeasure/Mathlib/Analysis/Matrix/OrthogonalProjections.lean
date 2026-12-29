@@ -136,7 +136,7 @@ theorem sum_norm_apply_sq_eq_re_apply {P : Matrix ι ι 𝕜} (hP : P.IsHermitia
     (y : ι) : ∑ z, ‖P y z‖ ^ 2 = re (P y y) := by
   have h : P y y = ∑ z, P y z * star (P y z) := by
     conv_lhs => rw [← hPP]
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     refine sum_congr rfl fun z _ ↦ ?_
     congr 1
     have := congrFun (congrFun hP.eq z) y
@@ -160,7 +160,7 @@ theorem re_apply_le_of_mul_eq {P Q : Matrix ι ι 𝕜} (hP : P.IsHermitian) (hP
     abel
   have h := sum_norm_apply_sq_eq_re_apply (hP.sub hQ) hRR y
   have h0 : 0 ≤ ∑ z, ‖(P - Q) y z‖ ^ 2 := sum_nonneg fun _ _ ↦ by positivity
-  rw [h, sub_apply, map_sub] at h0
+  rw [h, Matrix.sub_apply, map_sub] at h0
   linarith
 
 omit [DecidableEq ι] in

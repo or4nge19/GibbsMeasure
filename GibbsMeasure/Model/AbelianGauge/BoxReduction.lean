@@ -258,6 +258,186 @@ theorem IsBoxSlab.exists_twoLayer
 
 end TwoLayer
 
+/-! ### The field recursion through all the planes of a slab -/
+
+section Fields
+
+variable [LinearOrder (BoxSpinor B s)]
+
+/-- **The upward thick-layer maps of the `e` lowest planes of a slab in the box**, on every torus
+at once: when the coefficient links contain the links based at depth `1`, a box integrand of the
+slab `lo, …, lo + L` at depth `D`, `L = ℓ + e`, `D = d + 1 + e (4n + 4)`, has a box integrand of
+the slab `lo + e, …, lo + e + ℓ` at depth `d + 1` with the same functional on every torus
+(`exists_boxEquiv_planeUp`, iterated). -/
+theorem exists_boxEquiv_planesUp
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (μ : Fin (n + 1)) (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, IsInnerIn B 1 b.site → b ∈ Λ)
+    (ℓ d : ℕ) : ∀ (e : ℕ) (lo lo' : ℤ) (L D : ℕ), lo' = lo + e → L = ℓ + e →
+      D = d + 1 + e * (4 * n + 4) →
+      ∀ {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)},
+      y ∈ boxFields B s Λ (boxSlabFields B s μ lo L D) →
+      ∃ y' ∈ boxFields B s Λ (boxSlabFields B s μ lo' ℓ (d + 1)),
+        BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+          (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  intro e
+  induction e with
+  | zero =>
+    intro lo lo' L D hlo hL hD y hy
+    refine ⟨y, boxFields_mono (fun q hq ↦ ?_) hy, BoxEquiv.refl γ w ρ M τ₀ _⟩
+    obtain ⟨h1, h2, h3⟩ := hq
+    exact ⟨by push_cast at hlo; omega, by push_cast at hlo h2 ⊢; omega, h3.mono (by omega)⟩
+  | succ e ih =>
+    intro lo lo' L D hlo hL hD y hy
+    have hD' : d + e * (4 * n + 4) + 4 * n + 5 ≤ D := le_of_eq (by rw [hD]; ring)
+    have hy' : y ∈ boxFields B s Λ (boxSlabFields B s μ lo (ℓ + e + 1)
+        (d + e * (4 * n + 4) + 4 * n + 5)) := boxFields_mono (fun q hq ↦ by
+      obtain ⟨h1, h2, h3⟩ := hq
+      exact ⟨h1, by push_cast at h2 ⊢; omega, h3.mono hD'⟩) hy
+    have hlo' : lo' = lo + 1 + (e : ℤ) := by rw [hlo]; push_cast; ring
+    have hD₁ : d + e * (4 * n + 4) + 1 = d + 1 + e * (4 * n + 4) := by ring
+    exact (exists_boxEquiv_planeUp (M := M) (τ₀ := τ₀) hγ hw hρ μ lo (ℓ + e) Λ 1
+      (fun b _ hb ↦ hΛ b hb) (d + e * (4 * n + 4)) (Nat.le_add_left 1 _) hy').elim
+      fun y₁ hy₁ ↦ (ih (lo + 1) lo' (ℓ + e) (d + e * (4 * n + 4) + 1) hlo' rfl hD₁ hy₁.1).elim
+        fun y₂ hy₂ ↦ ⟨y₂, hy₂.1, BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2⟩
+
+/-- **The downward thick-layer maps of the `e` highest planes of a slab in the box**, on every
+torus at once: when the coefficient links contain the links based at depth `1`, a box integrand of
+the slab `lo, …, lo + L` at depth `D`, `L = ℓ + e`, `D = d + 1 + e (4n + 4)`, has a box integrand
+of the slab `lo, …, lo + ℓ` at depth `d + 1` with the same functional on every torus
+(`exists_boxEquiv_planeDown`, iterated). -/
+theorem exists_boxEquiv_planesDown
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (μ : Fin (n + 1)) (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, IsInnerIn B 1 b.site → b ∈ Λ)
+    (lo : ℤ) (ℓ d : ℕ) : ∀ (e : ℕ) (L D : ℕ), L = ℓ + e → D = d + 1 + e * (4 * n + 4) →
+      ∀ {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)},
+      y ∈ boxFields B s Λ (boxSlabFields B s μ lo L D) →
+      ∃ y' ∈ boxFields B s Λ (boxSlabFields B s μ lo ℓ (d + 1)),
+        BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+          (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  intro e
+  induction e with
+  | zero =>
+    intro L D hL hD y hy
+    refine ⟨y, boxFields_mono (fun q hq ↦ ?_) hy, BoxEquiv.refl γ w ρ M τ₀ _⟩
+    obtain ⟨h1, h2, h3⟩ := hq
+    exact ⟨h1, by omega, h3.mono (by omega)⟩
+  | succ e ih =>
+    intro L D hL hD y hy
+    have hD' : d + e * (4 * n + 4) + 4 * n + 5 ≤ D := le_of_eq (by rw [hD]; ring)
+    have hy' : y ∈ boxFields B s Λ (boxSlabFields B s μ lo (ℓ + e + 1)
+        (d + e * (4 * n + 4) + 4 * n + 5)) := boxFields_mono (fun q hq ↦ by
+      obtain ⟨h1, h2, h3⟩ := hq
+      exact ⟨h1, by push_cast at h2 ⊢; omega, h3.mono hD'⟩) hy
+    have hD₁ : d + e * (4 * n + 4) + 1 = d + 1 + e * (4 * n + 4) := by ring
+    exact (exists_boxEquiv_planeDown (M := M) (τ₀ := τ₀) hγ hw hρ μ lo (ℓ + e) Λ 1
+      (fun x ν _ _ hx ↦ hΛ _ hx) (fun x _ hx ↦ hΛ _ hx) (d + e * (4 * n + 4))
+      (Nat.le_add_left 1 _) hy').elim
+      fun y₁ hy₁ ↦ (ih (ℓ + e) (d + e * (4 * n + 4) + 1) rfl hD₁ hy₁.1).elim
+        fun y₂ hy₂ ↦ ⟨y₂, hy₂.1, BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2⟩
+
+/-- **The final thin-layer recursions on the fields of two planes, with any coefficient links**
+([QED3] QED3.tex 31a47c5:3721–3725, the last upward and downward replacements; the box form of
+`IsBoxSlab.exists_twoLayer` with the coefficient links kept): when the coefficient links contain
+the links based at depth `1`, a box integrand whose fields lie over the planes `h, h + 1` at a
+depth `D ≥ d + 8n + 5` has a box integrand with the same coefficient links whose fields lie only in
+the last thin layer of the plane `h` and the first thin layer of the plane `h + 1`, at depth `d`,
+with the same functional on every torus. -/
+theorem exists_boxEquiv_twoLayer_of_twoPlane
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (μ : Fin (n + 1)) (h : ℤ) (d : ℕ)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, IsInnerIn B 1 b.site → b ∈ Λ)
+    {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
+    {D : ℕ} (hD : d + 8 * n + 5 ≤ D) (hy : y ∈ boxFields B s Λ (boxSlabFields B s μ h 1 D)) :
+    ∃ y' ∈ boxFields B s Λ {q | (((ofLex q).1.1.1.1 μ = h ∧
+        (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1) ∨
+      ((ofLex q).1.1.1.1 μ = h + 1 ∧
+        (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) = 0)) ∧
+      IsInnerIn B d (ofLex q).1.1.1.1},
+      BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+        (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  have hP := two_le_boxPeriod (B := B) μ h 1
+  have hN : 3 ≤ (2 * n + 2) * boxPeriod B μ h 1 := by nlinarith
+  have hnw : ∀ x ∈ B, ∀ i : ℤ, h ≤ i → i ≤ h + (1 : ℕ) →
+      boxLayerHeight n ((2 * n + 2) * boxPeriod B μ h 1) μ x =
+        (((2 * n + 2) * i : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ h 1)) → x μ = i := by
+    intro x hx i hi hi' he
+    rw [boxLayerHeight_apply] at he
+    exact eq_of_layerHeight_eq (by
+      rw [abs_sub_comm]
+      exact abs_sub_lt_boxPeriod μ h 1 hx hi hi') he
+  have hy₁ : y ∈ boxFields B s Λ {q |
+      (boxLayerHeight n ((2 * n + 2) * boxPeriod B μ h 1) μ (ofLex q).1.1.1.1 =
+        (((2 * n + 2) * h : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ h 1)) ∨
+      boxLayerHeight n ((2 * n + 2) * boxPeriod B μ h 1) μ (ofLex q).1.1.1.1 =
+        (((2 * n + 2) * h : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ h 1)) +
+          ((2 * n + 2 : ℕ) : ZMod ((2 * n + 2) * boxPeriod B μ h 1))) ∧
+      IsInnerIn B (d + 4 * (2 * n + 1) + 1) (ofLex q).1.1.1.1} := by
+    refine boxFields_mono (fun q hq ↦ ?_) hy
+    refine ⟨?_, hq.2.2.mono (by omega)⟩
+    rw [boxLayerHeight_apply]
+    have h1 := hq.1
+    have h2 := hq.2.1
+    push_cast at h2
+    rcases (show (ofLex q).1.1.1.1 μ = h ∨ (ofLex q).1.1.1.1 μ = h + 1 by omega) with e | e
+    · exact .inl (by rw [e])
+    · exact .inr (by rw [e]; push_cast; ring)
+  refine (exists_boxEquiv_twoLayer M τ₀ hγ hw hρ hN _ μ (boxLayerHeight_apply _ μ)
+    (natCast_ne_zero_of_two_le hP) _ Λ d (fun b _ hb' ↦ hΛ b (hb'.mono (by omega)))
+    (fun x ν _ _ hx' ↦ hΛ _ (hx'.mono (by omega))) hy₁).elim fun y' hy' ↦
+      ⟨y', boxFields_mono (fun q hq ↦ ?_) hy'.1, hy'.2⟩
+  obtain ⟨h1 | h1, hin⟩ := hq
+  · exact ⟨.inl ⟨hnw _ hin.mem h le_rfl (by omega) h1.1, h1.2⟩, hin.mono (by omega)⟩
+  · have hq₁ : boxLayerHeight n ((2 * n + 2) * boxPeriod B μ h 1) μ (ofLex q).1.1.1.1 =
+        (((2 * n + 2) * (h + 1) : ℤ) : ZMod ((2 * n + 2) * boxPeriod B μ h 1)) := by
+      rw [h1.1]
+      push_cast
+      ring
+    exact ⟨.inr ⟨hnw _ hin.mem (h + 1) (by omega) (by push_cast; omega) hq₁, h1.2⟩,
+      hin.mono (by omega)⟩
+
+/-- **The field recursion through all the planes of a slab** ([QED3] QED3.tex 31a47c5:3720–3726:
+"move its fields upwards through all thin layers below `𝒳_{j,6}` and downwards through those
+above `𝒳_{j+1,1}`", the photon links not reduced), chosen once on `ℤ^{n+1}` and exact on every
+torus injective on the box: when the coefficient links contain the links based at depth `1`, a
+box integrand of the slab `lo, …, lo + e₁ + 1 + e₂` at depth `d + 8n + 5 + (e₁ + e₂)(4n + 4)` has
+a box integrand with the same coefficient links whose fields lie only in the last thin layer of
+the plane `j = lo + e₁` and the first thin layer of the plane `j + 1`, at depth `d`, with the same
+functional on every torus (`exists_boxEquiv_planesUp`, `exists_boxEquiv_planesDown`,
+`exists_boxEquiv_twoLayer_of_twoPlane`). -/
+theorem exists_boxEquiv_twoLayer_of_slab
+    (hγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (hw : ∀ i, w i ≠ 0)
+    (hρ : ρ ^ 2 ≠ 1) (μ : Fin (n + 1)) (lo : ℤ) (e₁ e₂ d : ℕ)
+    (Λ : Set (CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1))
+    (hΛ : ∀ b : CubicalCell (Fin (n + 1) → ℤ) (Fin (n + 1)) 1, IsInnerIn B 1 b.site → b ∈ Λ)
+    {y : ExteriorAlgebra (BoxLinks n r Λ) (BoxSpinor B s ×ₗ Fin 2 → BoxLinks n r Λ)}
+    (hy : y ∈ boxFields B s Λ (boxSlabFields B s μ lo (e₁ + 1 + e₂)
+      (d + 8 * n + 5 + (e₁ + e₂) * (4 * n + 4)))) :
+    ∃ y' ∈ boxFields B s Λ {q | (((ofLex q).1.1.1.1 μ = lo + e₁ ∧
+        (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) = 2 * n + 1) ∨
+      ((ofLex q).1.1.1.1 μ = lo + e₁ + 1 ∧
+        (thinLayer μ (SemidirectProduct.inr (ofLex q).1.1.2) : ℕ) = 0)) ∧
+      IsInnerIn B d (ofLex q).1.1.1.1},
+      BoxEquiv γ w ρ M τ₀ (mapRingHom (BoxLinks n r Λ).subtype y)
+        (mapRingHom (BoxLinks n r Λ).subtype y') := by
+  have hL : e₁ + 1 + e₂ = 1 + e₂ + e₁ := by omega
+  have hD : d + 8 * n + 5 + (e₁ + e₂) * (4 * n + 4) =
+      d + 8 * n + 4 + e₂ * (4 * n + 4) + 1 + e₁ * (4 * n + 4) := by ring
+  have hD₂ : d + 8 * n + 4 + e₂ * (4 * n + 4) + 1 = d + 8 * n + 4 + 1 + e₂ * (4 * n + 4) := by
+    ring
+  exact (exists_boxEquiv_planesUp γ w ρ M τ₀ hγ hw hρ μ Λ hΛ (1 + e₂)
+    (d + 8 * n + 4 + e₂ * (4 * n + 4)) e₁ lo (lo + e₁) (e₁ + 1 + e₂)
+    (d + 8 * n + 5 + (e₁ + e₂) * (4 * n + 4)) rfl hL hD hy).elim fun y₁ hy₁ ↦
+    (exists_boxEquiv_planesDown γ w ρ M τ₀ hγ hw hρ μ Λ hΛ (lo + e₁) 1 (d + 8 * n + 4) e₂ (1 + e₂)
+      (d + 8 * n + 4 + e₂ * (4 * n + 4) + 1) rfl hD₂ hy₁.1).elim fun y₂ hy₂ ↦
+    (exists_boxEquiv_twoLayer_of_twoPlane γ w ρ M τ₀ hγ hw hρ μ (lo + e₁) d Λ hΛ
+      (D := d + 8 * n + 4 + 1) (by omega) hy₂.1).elim fun y₃ hy₃ ↦
+    ⟨y₃, hy₃.1, BoxEquiv.trans γ w ρ M τ₀ (BoxEquiv.trans γ w ρ M τ₀ hy₁.2 hy₂.2) hy₃.2⟩
+
+end Fields
+
 
 /-! ### The reduction to two layers -/
 

@@ -339,16 +339,16 @@ theorem exists_fixedExterior_frame_boxWord [Nonempty ι] (hι : Nontrivial ι) (
         ‖((plaquetteHolonomy (Pi.single · 1) V₀ p : unitary A) : A) - 1‖ ≤ δ₀) :
     ∃ h : (ι → ℤ) → unitary A, (∀ x ∈ boxBoundary a b, h x = 1) ∧
       gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-          (pathFrame a (boxWord a b) V₀)
+          (pathFrame (Pi.single · 1) a (boxWord a b) V₀)
           (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1)) h V) =
         gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-          (pathFrame a (boxWord a b) V) V ∧
+          (pathFrame (Pi.single · 1) a (boxWord a b) V) V ∧
       ∀ l : LatticeLink (ι → ℤ) ι, l.site ∈ integerBox a b →
         l.site + Pi.single l.dir 1 ∈ integerBox a b →
         ‖((gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-            (pathFrame a (boxWord a b) V) V l *
+            (pathFrame (Pi.single · 1) a (boxWord a b) V) V l *
           (gaugeTransform LatticeLink.site (LatticeLink.target (Pi.single · 1))
-            (pathFrame a (boxWord a b) V₀) V₀ l)⁻¹ : unitary A) : A) - 1‖ ≤
+            (pathFrame (Pi.single · 1) a (boxWord a b) V₀) V₀ l)⁻¹ : unitary A) : A) - 1‖ ≤
           ((2 * (∑ ν, (b ν - a ν).toNat) + 1 : ℕ) : ℝ) ^ 2 * (δ + δ₀) :=
   exists_fixedExterior_frame hab isBoxTree_boxWord.toIsBoxPathFamily
     (isFixedCompatible_boxWord hι) hVV hδ hδ₀ hV hV₀

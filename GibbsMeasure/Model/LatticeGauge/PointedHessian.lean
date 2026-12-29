@@ -112,7 +112,11 @@ theorem chainPair_mapDomain_linkTranslate (γ : LatticeLink (ι → ℤ) ι →�
 
 /-- **The discrete gradient** `(dλ)(x, μ) = λ(x + e_μ) - λ(x)` of a function on the sites. -/
 def linkGrad (lam : (ι → ℤ) → ℝ) (l : LatticeLink (ι → ℤ) ι) : ℝ :=
-  lam (l.site + Pi.single l.dir 1) - lam l.site
+  fwdDiff (Pi.single l.dir 1) lam l.site
+
+omit [Fintype ι] in
+theorem linkGrad_apply (lam : (ι → ℤ) → ℝ) (l : LatticeLink (ι → ℤ) ι) :
+    linkGrad lam l = lam (l.site + Pi.single l.dir 1) - lam l.site := rfl
 
 /-! ### Local families of reduced kernels in a link field -/
 
@@ -220,7 +224,7 @@ theorem chainPair_wordChain_linkGrad {q : ℝ} (hF : F.IsCovariant q) (lam : (ι
     have h := hF (w 0) fun x ↦ lam (x + y)
     have hg : (fun l ↦ linkGrad lam (linkTranslate y l)) = linkGrad fun x ↦ lam (x + y) := by
       funext l
-      simp only [linkGrad, linkTranslate_eq_mk]
+      simp only [linkGrad_apply, linkTranslate_eq_mk]
       congr 2
       abel
     rw [hg, h]
@@ -839,7 +843,7 @@ theorem heatCoeff_two_eq {q : ℝ} (hF : F.IsCovariant q) (Θ : ι → ι → �
 omit [Fintype ι] [Fintype K] [Fintype n] [DecidableEq n] in
 theorem linkGrad_coord (ν : ι) (l : LatticeLink (ι → ℤ) ι) :
     linkGrad (fun x : ι → ℤ ↦ (x ν : ℝ)) l = if l.dir = ν then 1 else 0 := by
-  simp only [linkGrad, Pi.add_apply, Int.cast_add, add_sub_cancel_left, Pi.single_apply]
+  simp only [linkGrad_apply, Pi.add_apply, Int.cast_add, add_sub_cancel_left, Pi.single_apply]
   split_ifs with h h' h'
   · simp
   · exact absurd h.symm h'
@@ -986,7 +990,8 @@ theorem affineField_linkTranslate [DecidableEq ι] (f : ι → ι → ℝ) (y : 
       affineField f l + linkGrad (fun x ↦ intPhase (fun a b ↦ f a b / 2) y x) l := by
   have e : linkGrad (fun x ↦ intPhase (fun a b ↦ f a b / 2) y x) l =
       ∑ a, f a l.dir / 2 * (y a : ℝ) := by
-    simp only [linkGrad, map_add, add_sub_cancel_left, intPhase_apply, Pi.single_apply]
+    rw [linkGrad_apply]
+    simp only [map_add, add_sub_cancel_left, intPhase_apply, Pi.single_apply]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Finset.sum_eq_single l.dir (fun b _ hb ↦ by simp [hb]) (by simp)]
     simp only [↓reduceIte, Int.cast_one, mul_one]

@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Model.LatticeGauge.Abelian.LineTowerComplement
+public import GibbsMeasure.Model.LatticeGauge.Abelian.LineSliceDimension
 public import GibbsMeasure.Model.AbelianGauge.ZeroFluxGaussianDomination
 
 /-!
@@ -19,9 +19,12 @@ spaces) carries the exact curvatures of the cochain complex onto those of the cu
 ([TP1] `eq:interacting-zero-flux-Gaussian`, `lintegral_exp_pairing_map_zeroFluxLaw_le`) holds for
 the relabelled law (`lintegral_exp_inner_map_zeroFluxLaw_le`), and the large-field complement of
 the photon tower follows (`zeroFlux_tower_complement_le`, [TP1] Proposition 3.2,
-`μ̄(𝔊ᶜ) ≤ ε₃`, in lattice units); at the [TP1] thresholds it is
-`μ̄(𝔊ᶜ) ≤ 2 d N^d e^{-v^{p₀}/2} + 2 #P e^{-s²/2}`, that is `6 ℓ_*³ (e^{-p_{0,*}/2} + e^{-s²/2})` at
-`d = 3` (`zeroFlux_tower_complement_le_threshold`).
+`μ̄(𝔊ᶜ) ≤ ε₃`, in lattice units), `𝔊` the small-field event `towerGood` of [TP1]
+`eq:term-small-field-event` (the orthonormal basis coordinates of the fluctuation spaces in their
+boxes and the terminal curvature small); at the [TP1] thresholds it is
+`μ̄(𝔊ᶜ) ≤ 2 (d - 1) N^d e^{-v^{p₀}/2} + 2 #P e^{-s²/2}`, that is
+`4 ℓ_*³ e^{-p_{0,*}/2} + 6 ℓ_*³ e^{-s²/2} ≤ 6 ℓ_*³ (e^{-p_{0,*}/2} + e^{-s²/2})` at `d = 3`
+(`zeroFlux_tower_complement_le_threshold`).
 
 ## References
 
@@ -70,16 +73,16 @@ theorem map_exactCurvatures_plaquetteRelabel (M : ℕ) [NeZero M] :
   · rintro ⟨_, ⟨_, ⟨A, rfl⟩, rfl⟩, rfl⟩
     refine ⟨_, ⟨A ∘ LatticeLink.equivCubicalCell, rfl⟩, ?_⟩
     ext p
-    change curl (Pi.single · 1) (A ∘ LatticeLink.equivCubicalCell) p =
+    change Abelian.curl (Pi.single · 1) (A ∘ LatticeLink.equivCubicalCell) p =
       plaquetteRelabel n M (WithLp.toLp 2 _) p
-    rw [plaquetteRelabel_apply, curl_apply_eq_coboundary]
+    rw [plaquetteRelabel_apply, curl_apply_eq_coboundary, coboundaryₗ_apply]
     simp only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
   · rintro ⟨_, ⟨A, rfl⟩, rfl⟩
     refine ⟨WithLp.toLp 2 (CubicalCochain.coboundary
       (fun i ↦ (Pi.single i 1 : Fin (n + 1) → ZMod M)) 1
         (A ∘ LatticeLink.equivCubicalCell.symm)), ⟨_, ⟨_, rfl⟩, rfl⟩, ?_⟩
     ext p
-    change plaquetteRelabel n M (WithLp.toLp 2 _) p = curl (Pi.single · 1) A p
+    change plaquetteRelabel n M (WithLp.toLp 2 _) p = Abelian.curl (Pi.single · 1) A p
     rw [plaquetteRelabel_apply, curl_apply_eq_coboundary]
 
 /-- The relabelled pairing is the cochain pairing with the relabelled field. -/
@@ -132,37 +135,28 @@ theorem lintegral_exp_inner_map_zeroFluxLaw_le
 
 /-- **The large-field complement of the photon tower under the zero-flux law** ([TP1]
 Proposition 3.2, `μ̄(𝔊ᶜ) ≤ ε₃`, in lattice units): on the fine torus `(ℤ/L^k N)^{n+1}`, the
-zero-flux curvature law gives the event that a fluctuation coordinate of level `i` exceeds `qᵢ`
-or a plaquette of the terminal field has curvature above `t` the probability at most
-`∑_{i, l} 2 e^{-qᵢ²/2} + 2 #P e^{-t²/(2 c_k²)}`. -/
+zero-flux curvature law gives the complement of the small-field event `𝔊` (`towerGood`: a basis
+coordinate `ζ_j(Υ)` of level `j` above `qⱼ` or a plaquette of the terminal field with curvature
+above `t`) the probability at most `∑_{j, Υ} 2 e^{-qⱼ²/2} + 2 #P e^{-t²/(2 c_k²)}`. -/
 theorem zeroFlux_tower_complement_le {L : ℕ} [NeZero L] (hL : Odd L) (k N : ℕ) [NeZero N]
+    {κ : Type*} [Fintype κ] (b : OrthonormalBasis κ ℝ (blockAxialKernel (Fin (n + 1)) L))
     {σ : Fin (n + 1) → Matrix s s ℂ} (hσ : ∀ μ, (σ μ).IsHermitian)
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
     (hw : ∀ i, w i ≠ 0) (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ}
     (hρ : |ρ| < 1) (Mch : ℝ) (hr : 0 < r) {l : List (Fin (n + 1))} (hl : l.Nodup)
-    (hk : n + 1 < 2 + l.length) (hm : ∀ μ ∈ l, 2 ≤ torusSize L N k)
+    (hk : n + 1 < 2 + l.length) (hm : ∀ μ ∈ l, 2 ≤ towerSize L N k)
     (q : Fin k → ℝ) (hq : ∀ i, 0 ≤ q i) {t : ℝ} (ht : 0 ≤ t) :
-    ((zeroFluxLaw (m := fun _ ↦ torusSize L N k) σ w ρ Mch r).map
-        (fieldStrength (fun ν ↦ cubicProjHom (fun _ ↦ torusSize L N k) (Pi.single ν 1)) r 1))
-      {F | (∃ (i : Fin k) (l : LatticeLink (Fin (n + 1) → ZMod (torusSize L N (i + 1)))
-            (Fin (n + 1))), q i < |(towerCoordOf (Fin (n + 1)) L k N
-              (plaquetteRelabel n _ (WithLp.toLp 2 F))) (.inr ⟨i, l⟩)|) ∨
-          ∃ p, t < |curl (Pi.single · 1) (towerTerminalField (Fin (n + 1)) L k N
-            (towerCoordOf (Fin (n + 1)) L k N (plaquetteRelabel n _ (WithLp.toLp 2 F)))) p|} ≤
-      ∑ i : Fin k, ∑ _l : LatticeLink (Fin (n + 1) → ZMod (torusSize L N (i + 1))) (Fin (n + 1)),
-          ENNReal.ofReal (2 * Real.exp (-q i ^ 2 / 2)) +
+    ((zeroFluxLaw (m := fun _ ↦ towerSize L N k) σ w ρ Mch r).map
+        (fieldStrength (fun ν ↦ cubicProjHom (fun _ ↦ towerSize L N k) (Pi.single ν 1)) r 1))
+      {F | plaquetteRelabel n _ (WithLp.toLp 2 F) ∈ (towerGood (Fin (n + 1)) L b k N q t)ᶜ} ≤
+      ∑ c : TowerBasisIndex (Fin (n + 1)) L κ N k, ENNReal.ofReal (2 * Real.exp (-q c.1 ^ 2 / 2)) +
         Fintype.card (LatticePlaquette (Fin (n + 1) → ZMod N) (Fin (n + 1))) *
           ENNReal.ofReal (2 * Real.exp (-t ^ 2 / (2 * towerCurlScale L (Fin (n + 1)) k ^ 2))) := by
-  have hmeas : Measurable fun F : CubicalCell (Fin (n + 1) → ZMod (torusSize L N k))
-      (Fin (n + 1)) 2 → ℝ ↦ plaquetteRelabel n (torusSize L N k) (WithLp.toLp 2 F) :=
+  have hmeas : Measurable fun F : CubicalCell (Fin (n + 1) → ZMod (towerSize L N k))
+      (Fin (n + 1)) 2 → ℝ ↦ plaquetteRelabel n (towerSize L N k) (WithLp.toLp 2 F) :=
     ((plaquetteRelabel n _).continuous.comp (PiLp.continuous_toLp 2 _)).measurable
-  set S := {G : EuclideanSpace ℝ (LatticePlaquette (Fin (n + 1) → ZMod (torusSize L N k))
-      (Fin (n + 1))) | (∃ (i : Fin k) (l : LatticeLink (Fin (n + 1) → ZMod (torusSize L N (i + 1)))
-        (Fin (n + 1))), q i < |(towerCoordOf (Fin (n + 1)) L k N G) (.inr ⟨i, l⟩)|) ∨
-      ∃ p, t < |curl (Pi.single · 1) (towerTerminalField (Fin (n + 1)) L k N
-        (towerCoordOf (Fin (n + 1)) L k N G)) p|}
-  exact (Measure.le_map_apply hmeas.aemeasurable S).trans
-    (tower_complement_le_of_lintegral_exp_le k N hL
+  exact (Measure.le_map_apply hmeas.aemeasurable (towerGood (Fin (n + 1)) L b k N q t)ᶜ).trans
+    (measure_compl_towerGood_le_of_lintegral_exp_le b hL k N
       (lintegral_exp_inner_map_zeroFluxLaw_le hσ hσσ hw hw0 hwl hρ Mch hr hl hk hm) q hq ht)
 
 /-- At `d = 3` the torus `(ℤ/M)³` has `3 M³` plaquettes. -/
@@ -173,47 +167,43 @@ theorem card_latticePlaquette_fin_three (M : ℕ) [NeZero M] :
   rfl
 
 /-- **The large-field complement at the [TP1] thresholds** ([TP1] Proposition 3.2,
-`μ̄(𝔊ᶜ) ≤ ε₃`): with the threshold `qᵢ = (v + (i + 1) log L / 2)^{p₀}` for the fluctuation
-coordinates of level `i` and `c_k s` for the terminal curvature (`s` in [TP1] units), `v ≥ 1`,
-`p₀ v^{p₀-1} ≥ 28`, `L ≥ 2` and `d = n + 1 ≤ 6`, the zero-flux curvature law gives
-`μ̄(𝔊ᶜ) ≤ 2 d N^d e^{-v^{p₀}/2} + 2 #P e^{-s²/2}`. At `d = 3`, `#P = 3 N³`
-(`card_latticePlaquette_fin_three`), so the bound is `6 ℓ_*³ (e^{-p_{0,*}/2} + e^{-s²/2})` with
-`ℓ_* = N`, `p_{0,*} = v^{p₀}`. -/
+`μ̄(𝔊ᶜ) ≤ ε₃`): with the threshold `qⱼ = (v + (j + 1) log L / 2)^{p₀}` for the basis coordinates
+of level `j` and `c_k s` for the terminal curvature (`s` in [TP1] units), `v ≥ 1`,
+`p₀ v^{p₀-1} ≥ 28`, odd `L ≥ 2` and `d = n + 1 ≤ 6`, the zero-flux curvature law gives
+`μ̄(𝔊ᶜ) ≤ 2 (d - 1) N^d e^{-v^{p₀}/2} + 2 #P e^{-s²/2}` (the exact coordinate count of
+eq:term-complement-union, `sum_towerBasisIndex_exp_le`). At `d = 3`, `#P = 3 N³`
+(`card_latticePlaquette_fin_three`), so the bound is [TP1]'s
+`4 ℓ_*³ e^{-p_{0,*}/2} + 6 ℓ_*³ e^{-s²/2} ≤ 6 ℓ_*³ (e^{-p_{0,*}/2} + e^{-s²/2})` with `ℓ_* = N`,
+`p_{0,*} = v^{p₀}`. -/
 theorem zeroFlux_tower_complement_le_threshold {L : ℕ} [NeZero L] (hL : Odd L) (hL2 : 2 ≤ L)
     (hn : n + 1 ≤ 6) (k N : ℕ) [NeZero N]
+    {κ : Type*} [Fintype κ] (b : OrthonormalBasis κ ℝ (blockAxialKernel (Fin (n + 1)) L))
     {σ : Fin (n + 1) → Matrix s s ℂ} (hσ : ∀ μ, (σ μ).IsHermitian)
     (hσσ : ∀ μ ν, σ μ * σ ν + σ ν * σ μ = if μ = ν then 2 else 0) {w : Fin (n + 2) → ℝ}
     (hw : ∀ i, w i ≠ 0) (hw0 : 0 ≤ w 0) (hwl : 0 ≤ w (Fin.last (n + 1))) {ρ : ℝ}
     (hρ : |ρ| < 1) (Mch : ℝ) (hr : 0 < r) {l : List (Fin (n + 1))} (hl : l.Nodup)
-    (hk : n + 1 < 2 + l.length) (hm : ∀ μ ∈ l, 2 ≤ torusSize L N k)
+    (hk : n + 1 < 2 + l.length) (hm : ∀ μ ∈ l, 2 ≤ towerSize L N k)
     {v : ℝ} (hv : 1 ≤ v) {p₀ : ℕ} (h28 : 28 ≤ p₀ * v ^ (p₀ - 1))
     {s' : ℝ} (hs' : 0 ≤ s') :
-    ((zeroFluxLaw (m := fun _ ↦ torusSize L N k) σ w ρ Mch r).map
-        (fieldStrength (fun ν ↦ cubicProjHom (fun _ ↦ torusSize L N k) (Pi.single ν 1)) r 1))
-      {F | (∃ (i : Fin k) (l : LatticeLink (Fin (n + 1) → ZMod (torusSize L N (i + 1)))
-            (Fin (n + 1))), (v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀ <
-              |(towerCoordOf (Fin (n + 1)) L k N
-                (plaquetteRelabel n _ (WithLp.toLp 2 F))) (.inr ⟨i, l⟩)|) ∨
-          ∃ p, towerCurlScale L (Fin (n + 1)) k * s' <
-            |curl (Pi.single · 1) (towerTerminalField (Fin (n + 1)) L k N
-              (towerCoordOf (Fin (n + 1)) L k N (plaquetteRelabel n _ (WithLp.toLp 2 F)))) p|} ≤
-      ENNReal.ofReal (2 * (n + 1) * N ^ (n + 1) * Real.exp (-v ^ p₀ / 2)) +
+    ((zeroFluxLaw (m := fun _ ↦ towerSize L N k) σ w ρ Mch r).map
+        (fieldStrength (fun ν ↦ cubicProjHom (fun _ ↦ towerSize L N k) (Pi.single ν 1)) r 1))
+      {F | plaquetteRelabel n _ (WithLp.toLp 2 F) ∈ (towerGood (Fin (n + 1)) L b k N
+        (fun j ↦ (v + ((j : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀)
+        (towerCurlScale L (Fin (n + 1)) k * s'))ᶜ} ≤
+      ENNReal.ofReal (2 * n * N ^ (n + 1) * Real.exp (-v ^ p₀ / 2)) +
         Fintype.card (LatticePlaquette (Fin (n + 1) → ZMod N) (Fin (n + 1))) *
           ENNReal.ofReal (2 * Real.exp (-s' ^ 2 / 2)) := by
   have hc := towerCurlScale_pos (L := L) (ι := Fin (n + 1)) k
-  have hq : ∀ i : Fin k, 0 ≤ (v + ((i : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀ := fun i ↦ by
+  have hq : ∀ j : Fin k, 0 ≤ (v + ((j : ℕ) + 1 : ℝ) * Real.log L / 2) ^ p₀ := fun j ↦ by
     have : (0 : ℝ) ≤ Real.log L := Real.log_nonneg (by exact_mod_cast NeZero.one_le)
     positivity
-  refine (zeroFlux_tower_complement_le hL k N hσ hσσ hw hw0 hwl hρ Mch hr hl hk hm _ hq
+  refine (zeroFlux_tower_complement_le hL k N b hσ hσσ hw hw0 hwl hρ Mch hr hl hk hm _ hq
     (mul_nonneg hc.le hs')).trans (add_le_add ?_ (le_of_eq ?_))
-  · have h := sum_card_mul_exp_towerThreshold_le (ι := Fin (n + 1)) hL2
+  · have h := sum_towerBasisIndex_exp_towerThreshold_le b hL hL2
       (by rw [Fintype.card_fin]; exact hn) k N hv h28
-    rw [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at h
+    rw [Fintype.card_fin, Nat.add_sub_cancel] at h
     refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h)
-    rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-      ENNReal.ofReal_natCast]
+    rw [ENNReal.ofReal_sum_of_nonneg fun c _ ↦ by positivity]
   · congr 3
     field_simp
 

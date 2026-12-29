@@ -10,7 +10,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.MeanScale
 /-!
 # Pointwise bounds of the block-mean Green function, uniformly in the lattice spacing
 
-For odd `L ≥ 3` and a coupling `a > 0`, the Green function
+For every `L ≥ 2` and a coupling `a > 0`, the Green function
 `G_k = (∇ᵀ∇ + a L^{k(d-2)} Q′_kᵀ Q′_k)⁻¹` of blocks of side `L^k` on the fine torus `(ℤ/L^k N)^ι`
 (`meanForm (L^k) N ι (meanWeight ι a (L^k))`, lattice units) satisfies
 
@@ -59,7 +59,7 @@ theorem transpose_mul_meanMatrix_apply (y y' : ι → ZMod (L * N)) :
     ((meanMatrix L N ι)ᵀ * meanMatrix L N ι) y y' =
       if torusBlockIndex L N y' = torusBlockIndex L N y then
         ((L : ℝ) ^ Fintype.card ι)⁻¹ ^ 2 else 0 := by
-  rw [mul_apply, Finset.sum_eq_single (torusBlockIndex L N y)]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (torusBlockIndex L N y)]
   · simp only [transpose_apply, meanMatrix, toMatrix'_torusSiteAverage_apply, ↓reduceIte]
     split_ifs <;> ring
   · intro z _ hz
@@ -158,7 +158,7 @@ theorem stepMatrix_apply (u : ι → ZMod (L * N)) (x : ι → ZMod (L * b * N))
 /-- A matrix sandwich as a pairing of rows. -/
 theorem mul_mul_transpose_apply {I J : Type*} [Fintype J] (A : Matrix I J ℝ) (B : Matrix J J ℝ)
     (u u' : I) : (A * B * Aᵀ) u u' = (fun x ↦ A u x) ⬝ᵥ (B *ᵥ fun x ↦ A u' x) := by
-  simp only [mul_apply, transpose_apply, dotProduct, mulVec, sum_mul, mul_sum]
+  simp only [Matrix.mul_apply, transpose_apply, dotProduct, mulVec, sum_mul, mul_sum]
   rw [sum_comm]
   exact sum_congr rfl fun x _ ↦ sum_congr rfl fun x' _ ↦ by ring
 
@@ -183,7 +183,7 @@ theorem exists_isExpLocal_stepMatrix_mul_inv_meanForm_mul [Nonempty ι] {a : ℝ
   have hnorm : ∀ v, (fun x ↦ stepMatrix L b N ι v x) ⬝ᵥ (fun x ↦ stepMatrix L b N ι v x) =
       ((b : ℝ) ^ Fintype.card ι)⁻¹ := fun v ↦ by
     have := congrFun (congrFun (stepMatrix_mul_transpose (L := L) (b := b) (N := N) (ι := ι)) v) v
-    rw [mul_apply] at this
+    rw [Matrix.mul_apply] at this
     simpa [dotProduct, transpose_apply] using this
   set D : ℝ := b * torusDist u u' - d * ((b : ℝ) - 1)
   have hD : ∀ x y, g x ≠ 0 → f y ≠ 0 → D ≤ torusDist x y := by
@@ -301,7 +301,7 @@ theorem isExpLocal_inv_meanStepBlock {w₁ w₂ : ℝ} (hw₁ : 0 < w₁) (hw₂
           mul_le_mul h3 h4 (by positivity) zero_le_one
       _ = 1 / w₁ := one_mul _
   rw [inv_meanStepBlock_eq hw₁ hw₂, id, id, Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
-    transpose_mul_meanMatrix_apply, one_apply, smul_eq_mul, smul_eq_mul]
+    transpose_mul_meanMatrix_apply, Matrix.one_apply, smul_eq_mul, smul_eq_mul]
   by_cases hb : torusBlockIndex L N y' = torusBlockIndex L N y
   · have hd := torusDist_le_of_torusBlockIndex_eq hb.symm
     have hE : 1 ≤ Real.exp (β * (Fintype.card ι * ((L : ℝ) - 1))) *
@@ -407,10 +407,10 @@ variable {L N : ℕ} [NeZero L] [NeZero N] {ι : Type*} [Fintype ι] [LinearOrde
 
 variable (L ι) in
 /-- **The smooth part `H_b C H_bᵀ` of one blocking step decays at the scale `b` with amplitude
-`b^{2-d}`**, uniformly in the odd block side `b` and the torus: there are `K` and `γ > 0` with
+`b^{2-d}`**, uniformly in the block side `b` and the torus: there are `K` and `γ > 0` with
 `|(H_b C H_bᵀ)(x, x')| ≤ K b² / b^d e^{-γ d(x, x') / b}` on `(ℤ/LbN)^ι`. -/
 theorem exists_abs_meanSmooth_apply_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
-    ∃ K γ : ℝ, 0 ≤ K ∧ 0 < γ ∧ ∀ (b N : ℕ) [NeZero b] [NeZero N], Odd b →
+    ∃ K γ : ℝ, 0 ≤ K ∧ 0 < γ ∧ ∀ (b N : ℕ) [NeZero b] [NeZero N],
       ∀ x x' : ι → ZMod (L * b * N),
         |((meanMinimizer b (L * N) ι a).submatrix (fineCast L b N) id *
             meanStepCovariance L b N ι a *
@@ -430,10 +430,10 @@ theorem exists_abs_meanSmooth_apply_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (h
   set T₂ : ℝ := (2 / (1 - Real.exp (-m₂))) ^ Fintype.card ι
   have hT₁ : 0 ≤ T₁ := torusExpSum_nonneg _ hm₁
   have hT₂ : 0 ≤ T₂ := torusExpSum_nonneg _ hm₂
-  have hHloc : ∀ (b N : ℕ) [NeZero b] [NeZero N], Odd b →
+  have hHloc : ∀ (b N : ℕ) [NeZero b] [NeZero N],
       IsExpLocal (torusBlockIndex b (L * N)) id (meanMinimizer b (L * N) ι a) (max CH 0) γ₁ := by
-    intro b N _ _ hb x y
-    have h1 := hH a ⟨le_rfl, le_rfl⟩ b (L * N) hb x y
+    intro b N _ _ x y
+    have h1 := hH a ⟨le_rfl, le_rfl⟩ b (L * N) x y
     have h2 := exp_neg_mul_norm_le_exp_neg_mul_torusDist (γ := γ₁) (γ' := γH) hγ₁0.le
       (by rw [hγ₁, div_mul_cancel₀]; positivity) (torusBlockIndex b (L * N) x) y
     calc |meanMinimizer b (L * N) ι a x y|
@@ -441,14 +441,14 @@ theorem exists_abs_meanSmooth_apply_le [Nonempty ι] (hL : 2 ≤ L) {a : ℝ} (h
       _ ≤ max CH 0 * Real.exp (-(γ₁ * torusDist (torusBlockIndex b (L * N) x) (id y))) :=
           mul_le_mul (le_max_left _ _) h2 (Real.exp_pos _).le (le_max_right _ _)
   refine ⟨max CH 0 * KC * T₁ * max CH 0 * T₂ * Real.exp (m₂ * d), m₂, by positivity, hm₂,
-    fun b N _ _ hb x x' ↦ ?_⟩
+    fun b N _ _ x x' ↦ ?_⟩
   set r : ℝ := (b : ℝ) ^ 2 / (b : ℝ) ^ Fintype.card ι with hr
   have hb0 : (0 : ℝ) < b := Nat.cast_pos.2 (NeZero.pos b)
   have hr0 : 0 ≤ r := by positivity
   set p : (ι → ZMod (L * b * N)) → ι → ZMod (L * N) :=
     fun x ↦ torusBlockIndex b (L * N) (fineCast L b N x) with hp
   have hHe : IsExpLocal p id ((meanMinimizer b (L * N) ι a).submatrix (fineCast L b N) id)
-      (max CH 0) γ₁ := fun i j ↦ hHloc b N hb (fineCast L b N i) j
+      (max CH 0) γ₁ := fun i j ↦ hHloc b N (fineCast L b N i) j
   have hκ₁ : ∀ i, ∑ j : ι → ZMod (L * N),
       Real.exp (-(min γ₁ γC / 2 * torusDist (p i) (id j))) ≤ T₁ := fun i ↦ by
     simp only [id]
@@ -514,9 +514,10 @@ theorem single_dotProduct_mulVec_single {X : Type*} [Fintype X] [DecidableEq X]
 variable (ι) in
 /-- **The block-mean Green function is bounded pointwise by the multiscale bound, uniformly in the
 level and the torus** (T. Bałaban, CMP 89 (1983), (1.9), and CMP 99 (1985), 389, (3.42) at
-`U = 1`; J. Dimock, *The renormalization group according to Balaban I*, Appendix D, Lemma 33):
-for odd `L ≥ 3` and `a > 0` there are `K` and `γ > 0` such that for every `k`, `N` and sites
-`x, x'` of `(ℤ/L^k N)^ι`, with `G_k = (∇ᵀ∇ + a L^{k(d-2)} Q′_kᵀ Q′_k)⁻¹`,
+`U = 1`, stated there for every block side `L`; J. Dimock, *The renormalization group according
+to Balaban I*, Appendix D, Lemma 33, is the instance of odd `L`): for every `L ≥ 2` and `a > 0`
+there are `K` and `γ > 0` such that for every `k`, `N` and sites `x, x'` of `(ℤ/L^k N)^ι`, with
+`G_k = (∇ᵀ∇ + a L^{k(d-2)} Q′_kᵀ Q′_k)⁻¹`,
 
   `|G_k(x, x')| ≤ ∑_{j ≤ k} K (L^j)^{2-d} e^{-γ d(x, x') / L^j}`.
 
@@ -524,7 +525,7 @@ The proof is the scale decomposition `G_{L^{j+1}} = G_{L^j} + H_{L^j} C H_{L^j}�
 (`inv_meanForm_mul_eq`), the bound of each smooth part (`exists_abs_meanSmooth_apply_le`), and
 at the bottom the exponential decay of `G_1 = (∇ᵀ∇ + a)⁻¹`
 (`exists_abs_dotProduct_inv_meanForm_mulVec_le`). -/
-theorem exists_isScaleBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ}
+theorem exists_isScaleBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) {a : ℝ}
     (ha : 0 < a) : ∃ K γ : ℝ, 0 ≤ K ∧ 0 < γ ∧ ∀ k, IsScaleBounded ι a K γ L (L ^ k) k := by
   obtain ⟨C, ε₀, hε₀, hC⟩ := exists_abs_dotProduct_inv_meanForm_mulVec_le ι (a₂ := a) ha
   obtain ⟨KT, γT, hKT, hγT, hT⟩ := exists_abs_meanSmooth_apply_le L ι hL ha
@@ -558,12 +559,11 @@ theorem exists_isScaleBounded [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L) 
   | succ k ih =>
     rw [pow_succ']
     intro _ N _ x x'
-    have hb : Odd (L ^ k) := hLo.pow
     rw [inv_meanForm_mul_eq hL ha, Matrix.add_apply, submatrix_apply]
     refine (abs_add_le _ _).trans ?_
     have h1 := ih (L * N) (fineCast L (L ^ k) N x) (fineCast L (L ^ k) N x')
     rw [torusDist_siteCast] at h1
-    have h2 := hT (L ^ k) N hb x x'
+    have h2 := hT (L ^ k) N x x'
     rw [scaleSumBound, sum_range_succ, ← scaleSumBound]
     refine add_le_add h1 (h2.trans ?_)
     have hd := torusDist_nonneg' x x'
@@ -751,20 +751,20 @@ theorem abs_mulVec_le_of_scaleSumBound {L : ℕ} [NeZero L] (hL : 2 ≤ L) {p : 
     _ = _ := by ring
 
 variable (ι) in
-/-- **(3.42) at `U = 1` for one layer**: for odd `L ≥ 3` and `a > 0` there are `B` and `δ > 0`
+/-- **(3.42) at `U = 1` for one layer**: for every `L ≥ 2` and `a > 0` there are `B` and `δ > 0`
 such that for every level `k`, every torus `(ℤ/L^k N)^ι`, every fine site `x` and every `f`
 supported on the block `z'` of side `L^k` with `|f| ≤ m`,
 `|(G_k f)(x)| ≤ B (L^k)² e^{-δ d(⌊x⌋, z')} m`. In the physical units of the lattice of spacing
 `η` (`G' = η² G_k` acting by `η^d ∑`) this is `|(G' λ)(x)| ≤ B (L^k η)² e^{-δ d(y, y')} |λ|`. -/
 theorem exists_abs_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L] (hL : 2 ≤ L)
-    (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (x : ι → ZMod (L ^ k * N))
       (z' : ι → ZMod N) (f : (ι → ZMod (L ^ k * N)) → ℝ) (m : ℝ),
       (∀ x', f x' ≠ 0 → torusBlockIndex (L ^ k) N x' = z') → (∀ x', |f x'| ≤ m) →
       |((meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) x| ≤
         B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (torusBlockIndex (L ^ k) N x) z')) *
           m := by
-  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleBounded ι hL hLo ha
+  obtain ⟨K, γ, hK, hγ, hbound⟩ := exists_isScaleBounded ι hL ha
   refine ⟨K * (2 * (1 + γ / 2) / (γ / 2)) ^ Fintype.card ι *
     Real.exp (γ / 2 * Fintype.card ι) * 2, γ / 2, by positivity, half_pos hγ,
     fun k N _ x z' f m hf hm ↦ ?_⟩

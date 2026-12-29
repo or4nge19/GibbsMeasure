@@ -442,7 +442,7 @@ theorem lightLift_apply_apply (X : Matrix (Unit × s) (Unit × s) ℂ)
     (a a' : (Unit × SignedPerm (Fin (n + 1))) × s) :
     lightLift (n := n) X a a' =
       (Fintype.card (SignedPerm (Fin (n + 1))) : ℂ)⁻¹ * X (a.1.1, a.2) (a'.1.1, a'.2) := by
-  simp [lightLift_apply, mul_apply, clusterLiftMatrix, clusterMeanMatrix, Matrix.smul_apply,
+  simp [lightLift_apply, Matrix.mul_apply, clusterLiftMatrix, clusterMeanMatrix, Matrix.smul_apply,
     Finset.sum_ite_eq, mul_comm]
 
 /-- The block of `J X J*` does not depend on the labels: it is `|O|⁻¹ X`. -/

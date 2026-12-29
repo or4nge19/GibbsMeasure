@@ -7,6 +7,7 @@ module
 
 public import GibbsMeasure.Mathlib.MeasureTheory.Measure.Haar.Unitary
 public import Mathlib.Topology.Algebra.Module.Star
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 
 /-!
 # Calculus of self-adjoint-valued maps and of the argument of a unitary
@@ -20,6 +21,9 @@ inverse of the inclusion (`selfAdjointPartL_coe`).
   `Unitary.exists_analyticAt_coe_argSelfAdjoint`: **the argument of an analytic family of
   unitaries near `1` is analytic**, on a fixed ball around `1`, the same for every parameter
   space (through the local logarithm, `Unitary.exists_argSelfAdjoint_eq_log`).
+* `Unitary.coe_argSelfAdjoint_conj`: **the argument commutes with conjugation**,
+  `arg (w v w⁻¹) = w arg(v) w⋆` (`StarAlgHomClass.map_cfc` for `Unitary.conjStarAlgAut`, and the
+  junk value `0` on both sides when the argument is not continuous on the spectrum).
 
 Searched: Mathlib at the pin (`selfAdjointPartL`, `selfAdjointPart_comp_subtype_selfAdjoint`,
 `Unitary.argSelfAdjoint`; no calculus of `argSelfAdjoint`); carrier:
@@ -84,5 +88,28 @@ theorem exists_analyticAt_coe_argSelfAdjoint : ∃ r > 0, ∀ {f : P → unitary
       AnalyticAt ℝ (fun p ↦ (argSelfAdjoint (f p) : A)) p₀ := by
   obtain ⟨r, hr, h⟩ := exists_forall_analyticAt_coe_argSelfAdjoint (A := A)
   exact ⟨r, hr, fun hf h₀ ↦ h hf h₀⟩
+
+/-- **The argument commutes with conjugation**: `arg (w v w⁻¹) = w arg(v) w⋆`. -/
+theorem coe_argSelfAdjoint_conj (w v : unitary A) :
+    (argSelfAdjoint (w * v * w⁻¹) : A) = (w : A) * (argSelfAdjoint v : A) * star (w : A) := by
+  set φ := conjStarAlgAut ℂ A w with hφdef
+  have hφv : ((w * v * w⁻¹ : unitary A) : A) = φ (v : A) := by
+    rw [conjStarAlgAut_apply, ← Unitary.star_eq_inv, Submonoid.coe_mul, Submonoid.coe_mul,
+      Unitary.coe_star]
+  have hφ : (w : A) * (cfc (fun z : ℂ ↦ (arg z : ℂ)) (v : A)) * star (w : A) =
+      φ (cfc (fun z : ℂ ↦ (arg z : ℂ)) (v : A)) := by
+    rw [conjStarAlgAut_apply]
+  simp only [argSelfAdjoint_coe]
+  rw [hφv, hφ]
+  have hcont : Continuous φ := by
+    have : ⇑φ = fun x : A ↦ (w : A) * x * star (w : A) := funext fun x ↦ conjStarAlgAut_apply ..
+    rw [this]
+    fun_prop
+  by_cases hc : ContinuousOn (fun z : ℂ ↦ (arg z : ℂ)) (spectrum ℂ (v : A))
+  · exact (StarAlgHomClass.map_cfc (S := ℂ) φ _ (v : A) hc hcont).symm
+  · have hspec : spectrum ℂ (φ (v : A)) = spectrum ℂ (v : A) :=
+      AlgEquiv.spectrum_eq φ.toAlgEquiv (v : A)
+    rw [cfc_apply_of_not_continuousOn _ hc, map_zero,
+      cfc_apply_of_not_continuousOn _ (by rwa [hspec])]
 
 end Unitary

@@ -17,9 +17,10 @@ the complete exponent at an analytic exterior pair, and needs it real at the pai
 real configuration and the zero current. This file proves that from Schwarz reflection of the
 local terms (`EffectiveActionData.IsSchwarzAt`; register row W118-7).
 
-* `unitsConjHom`: the involution `u ↦ (u^⋆)⁻¹` of `Aˣ` is a group homomorphism; it commutes with
-  plaquette holonomies (`plaquetteHolonomy_unitsConjHom`), and `configPairConj` applies it
-  linkwise.
+* `unitsConjHom`: the involution `u ↦ (u^⋆)⁻¹` of `Aˣ` is a group homomorphism; it preserves
+  the complexification `G^c` of a closed subgroup of the unitary group
+  (`unitsConjHom_mem_complexification`), commutes with plaquette holonomies
+  (`plaquetteHolonomy_unitsConjHom`), and `configPairConj` applies it linkwise.
 * `pairPlaquetteAction fC 𝐔`: the holomorphic plaquette action `∑_p fC(𝐔(∂p))` of an energy
   `fC` on `Aˣ` with `fC((u^⋆)⁻¹) = conj (fC u)`; it is Schwarz-symmetric
   (`isSchwarzOn_pairPlaquetteAction`). For `SU(n)`, `matrixWilsonEnergyC` is
@@ -68,6 +69,31 @@ def unitsConjHom : Aˣ →* Aˣ where
 
 theorem unitsConjHom_apply (u : Aˣ) : unitsConjHom u = (star u)⁻¹ :=
   rfl
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **`G^c` is stable under `u ↦ (u^⋆)⁻¹`**: the involution fixes `G` and maps `exp z` to
+`exp (-z^⋆)`, `-z^⋆ ∈ 𝔤^c` (`Unitary.star_mem_complexLieAlgebra`). -/
+theorem unitsConjHom_mem_complexification {G : Subgroup (unitary A)}
+    {hG : IsClosed (G : Set (unitary A))} {u : Aˣ} (hu : u ∈ Unitary.complexification G hG) :
+    unitsConjHom u ∈ Unitary.complexification G hG := by
+  suffices h : Unitary.complexification G hG ≤
+      (Unitary.complexification G hG).comap unitsConjHom from h hu
+  refine (Subgroup.closure_le _).2 ?_
+  rintro _ (⟨g, hg, rfl⟩ | ⟨z, hz, rfl⟩)
+  · have : unitsConjHom (Unitary.toUnits g) = Unitary.toUnits g := by
+      ext
+      simp [unitsConjHom_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
+    simp only [Subgroup.coe_comap, Set.mem_preimage, this]
+    exact Unitary.toUnits_mem_complexification hg
+  · have : unitsConjHom (Subgroup.isUnit_exp_real z).unit =
+        (Subgroup.isUnit_exp_real (-star z)).unit := by
+      rw [unitsConjHom_apply]
+      refine inv_eq_of_mul_eq_one_right (Units.ext ?_)
+      have h := exp_neg_mul_exp_cstar (-star z)
+      rw [neg_neg] at h
+      simpa [Units.coe_star, NormedSpace.star_exp] using h
+    simp only [Subgroup.coe_comap, Set.mem_preimage, this]
+    exact Unitary.exp_mem_complexification (neg_mem (Unitary.star_mem_complexLieAlgebra hz))
 
 theorem configPairConj_eq (P : ConfigPair X ι A) :
     configPairConj P = (unitsConjHom ∘ P.1, star ∘ P.2) :=

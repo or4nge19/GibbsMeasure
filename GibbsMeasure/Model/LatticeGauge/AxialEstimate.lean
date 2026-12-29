@@ -74,22 +74,6 @@ theorem axialWord_erase_congr {o : List ι} (ho : o.Nodup) {μ : ι} {n n' : ι 
     (h : ∀ ν, ν ≠ μ → n ν = n' ν) : axialWord (o.erase μ) n = axialWord (o.erase μ) n' :=
   axialWord_congr fun ν hν ↦ h ν (ho.mem_erase_iff.1 hν).1
 
-omit [DecidableEq ι] in
-/-- An axial word of an ordering of all the directions with coordinates at most `L` has at most
-`d L` steps. -/
-theorem length_axialWord_le [Fintype ι] {o : List ι} (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
-    {L : ℕ} {n : ι → ℤ} (hn : ∀ ν, (n ν).natAbs ≤ L) :
-    (axialWord o n).length ≤ Fintype.card ι * L := by
-  classical
-  have hlen : o.length = Fintype.card ι := by
-    rw [← List.toFinset_card_of_nodup ho]
-    congr
-    ext ν
-    simp [ho' ν]
-  rw [length_axialWord, ← hlen]
-  have h := List.sum_le_length_nsmul (o.map fun μ ↦ (n μ).natAbs) L (by simp [hn])
-  simpa using h
-
 end Word
 
 /-! ### Neighbours in the block chart -/
@@ -205,7 +189,7 @@ theorem norm_sub_one_le_of_torusAxial_of_lt (ho : o.Nodup) (ho' : ∀ μ, μ ∈
   have hW : axialWord (o.erase μ) (n + Pi.single μ 1) = axialWord (o.erase μ) n :=
     axialWord_erase_congr ho fun ν hν ↦ by simp [hν]
   have hlen : (axialWord o n).length ≤ Fintype.card ι * L :=
-    length_axialWord_le ho ho' fun ν ↦ natAbs_torusBlockOffset_le x ν
+    length_axialWord_le ho fun ν ↦ natAbs_torusBlockOffset_le x ν
   have hK : (((axialWord o n).length + 1 : ℕ) : ℝ) ^ 2 * δ ≤
       (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ := by
     have hL := NeZero.pos L
@@ -334,9 +318,9 @@ theorem norm_sub_pathHolonomy_replicate_le_of_torusAxial (ho : o.Nodup) (ho' : �
     simp only [Bool.not_true] at h
     rw [h]
   have hlenn : (axialWord o n).length ≤ Fintype.card ι * L :=
-    length_axialWord_le ho ho' fun ν ↦ natAbs_torusBlockOffset_le x ν
+    length_axialWord_le ho fun ν ↦ natAbs_torusBlockOffset_le x ν
   have hlenn' : (axialWord o n').length ≤ Fintype.card ι * L := by
-    refine length_axialWord_le ho ho' fun ν ↦ ?_
+    refine length_axialWord_le ho fun ν ↦ ?_
     by_cases h : ν = μ
     · subst h
       rw [hn'μ, Int.natAbs_neg, Int.natAbs_natCast]

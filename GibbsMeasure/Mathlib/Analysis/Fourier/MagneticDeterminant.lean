@@ -397,8 +397,8 @@ theorem exists_abs_logDetCoeff_sub_le (hd : Fintype.card ι = 4) (Θ : ρ → ι
     simp only [hB]
     refine ((hH1 i j).neg.div_const 2).add (contDiff_const.mul ?_)
     refine ContDiff.sum fun a _ ↦ ContDiff.sum fun b _ ↦ contDiff_const.mul ?_
-    exact ((Real.contDiff_cos.comp (contDiff_apply ℝ ℝ a)).mul
-      (Real.contDiff_cos.comp (contDiff_apply ℝ ℝ b)))
+    exact ((Real.contDiff_cos.comp (contDiff_apply ℝ (fun _ ↦ ℝ) a)).mul
+      (Real.contDiff_cos.comp (contDiff_apply ℝ (fun _ ↦ ℝ) b)))
   have hCfc (i j : ρ) : Continuous (Cf i j) := by simp only [hCf]; fun_prop
   have hCmc (i j : ρ) : Continuous (Cm i j) := by simp only [hCm]; fun_prop
   -- the three kinds of atoms

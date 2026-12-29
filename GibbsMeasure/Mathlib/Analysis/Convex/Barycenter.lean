@@ -338,7 +338,7 @@ theorem exists_isBarycenter_of_mem_closedConvexHull (hK : IsCompact K) (hKconv :
     have hprob : IsProbabilityMeasure
         (ENNReal.ofReal a • (p₁.1 : Measure C) + ENNReal.ofReal b • (p₂.1 : Measure C)) := by
       constructor
-      simp only [Measure.coe_add, Measure.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         measure_univ, mul_one]
       rw [← ENNReal.ofReal_add ha hb, hab, ENNReal.ofReal_one]
     obtain ⟨ν, hν⟩ : ∃ ν : ProbabilityMeasure C, (ν : Measure C) =

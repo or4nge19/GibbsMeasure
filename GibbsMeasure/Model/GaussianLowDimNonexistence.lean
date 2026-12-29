@@ -552,7 +552,7 @@ theorem re_fourierHomogeneousCoupling_le_mul_log
     rw [if_neg]
     exact fun hc ↦ hi (mem_latticeCube_iff.2 hc)
   have hheadsum : Summable head :=
-    summable_of_finite_support (Set.Finite.subset (latticeCube d m).finite_toSet fun i hi ↦ by
+    summable_of_hasFiniteSupport (Set.Finite.subset (latticeCube d m).finite_toSet fun i hi ↦ by
       by_contra hc
       exact hi (hheadsupp i hc))
   have htailsum : Summable tail := by
@@ -799,7 +799,7 @@ theorem log_moment_of_finite_range (hFin : {i : d → ℤ | J' i ≠ 0}.Finite) 
 /-- A finite-range coupling is absolutely summable. -/
 lemma summable_abs_of_finite_range (hFin : {i : d → ℤ | J' i ≠ 0}.Finite) :
     Summable fun i ↦ |J' i| := by
-  refine summable_of_finite_support (hFin.subset fun i hi ↦ ?_)
+  refine summable_of_hasFiniteSupport (hFin.subset fun i hi ↦ ?_)
   simpa [Function.mem_support] using hi
 
 /-- **Georgii Corollary (13.41) under the standing hypotheses of the tree.** For `d ≤ 2` and an

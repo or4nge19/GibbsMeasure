@@ -349,7 +349,7 @@ theorem shiftedPartition_zeroFlux_zero_ne_zero {σ : Fin (n + 1) → Matrix s s 
       fieldStrength _ r 1 ((A, (0 : cocycles ℤ (fun ν ↦ cubicProjHom m (Pi.single ν 1)) (1 + 1))) :
         Configuration (fun ν ↦ cubicProjHom m (Pi.single ν 1)) r 1) := by
     simp only [fieldStrength_mk]
-    exact (coboundary (R := ℝ) _ 1).continuous_of_finiteDimensional.add continuous_const
+    exact (coboundaryₗ ℝ (R := ℝ) _ 1).continuous_of_finiteDimensional.add continuous_const
   have hf : Continuous f :=
     (Real.continuous_exp.comp ((continuous_finsetSum _ fun b _ ↦
       ((continuous_apply b).comp hF).pow 2).neg.div_const 2)).mul
@@ -428,7 +428,7 @@ variable (m) in
 the plaquette cochains. -/
 noncomputable def exactCurvatures :
     Submodule ℝ (EuclideanSpace ℝ (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2)) :=
-  (LinearMap.range (coboundary (R := ℝ) (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i))) 1)).map
+  (LinearMap.range (coboundaryₗ ℝ (R := ℝ) (fun i ↦ (Pi.single i 1 : ∀ i, ZMod (m i))) 1)).map
     (WithLp.linearEquiv 2 ℝ (CubicalCell (∀ i, ZMod (m i)) (Fin (n + 1)) 2 → ℝ)).symm.toLinearMap
 
 /-- **The zero-flux law is supported on the exact curvatures**: a configuration of the zero-flux

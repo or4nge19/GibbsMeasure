@@ -259,7 +259,7 @@ lemma reachIn_setOf_reachIn {V : Type*} {G : SimpleGraph V} {s : Set V} {o p : V
     (ReachIn.refl (ReachIn.refl h.mem_left)) ?_
   intro a b ha hb hab hPa
   have hb' : b ∈ {q | ReachIn G s o q} :=
-    (hPa.mono fun _ hq ↦ hq.mem_right).trans (ReachIn.of_adj ha hb hab)
+    (show ReachIn G s o a from hPa.mem_right).trans (ReachIn.of_adj ha hb hab)
   exact hPa.trans (ReachIn.of_adj hPa.mem_right hb' hab)
 
 variable {s₁ s₂ : ℤ} {V : Set Site}

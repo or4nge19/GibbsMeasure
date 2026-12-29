@@ -34,7 +34,7 @@ def realCoord (M : Matrix n n ℂ) : (n × n) ⊕ (n × n) → ℝ :=
 theorem sum_realCoord_mul_realCoord (M M' : Matrix n n ℂ) :
     ∑ j, realCoord M j * realCoord M' j = (trace (M * M'ᴴ)).re := by
   simp only [realCoord, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, trace, diag_apply,
-    mul_apply, conjTranspose_apply, Complex.re_sum, Fintype.sum_prod_type,
+    Matrix.mul_apply, conjTranspose_apply, Complex.re_sum, Fintype.sum_prod_type,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp [Complex.mul_re]

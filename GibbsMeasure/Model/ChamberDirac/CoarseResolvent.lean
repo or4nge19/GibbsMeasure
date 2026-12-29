@@ -60,7 +60,7 @@ theorem blockLift_eq_kronecker (β : V → B) (φ : V → Circle) :
     blockLift (s := s) β φ =
       (of fun v e ↦ if β v = e then starRingEnd ℂ (φ v) else 0) ⊗ₖ (1 : Matrix s s ℂ) := by
   ext a b
-  rw [blockLift_apply, kroneckerMap_apply, of_apply, one_apply]
+  rw [blockLift_apply, kroneckerMap_apply, of_apply, Matrix.one_apply]
   by_cases h1 : β a.1 = b.1 <;> by_cases h2 : a.2 = b.2 <;> simp [h1, h2]
 
 omit [DecidableEq V] [Fintype B] [Fintype s] in
@@ -69,7 +69,7 @@ theorem blockAverage_eq_kronecker (β : V → B) (φ : V → Circle) :
       (of fun e v ↦ if β v = e then (φ v : ℂ) * ((#{v' | β v' = e} : ℕ) : ℂ)⁻¹ else 0) ⊗ₖ
         (1 : Matrix s s ℂ) := by
   ext a b
-  rw [blockAverage_apply, kroneckerMap_apply, of_apply, one_apply]
+  rw [blockAverage_apply, kroneckerMap_apply, of_apply, Matrix.one_apply]
   by_cases h1 : β b.1 = a.1 <;> by_cases h2 : a.2 = b.2 <;>
     simp [h1, h2, eq_comm (a := b.2)]
 
@@ -156,28 +156,27 @@ theorem coarsePenaltyInverse_zero (S P : Matrix ι ι ℂ) (b c : ℝ) :
   push_cast
   module
 
-theorem penaltyPiece_one_spec (hS : S.IsHermitian) (hSS : S * S = 1) (hP : P.IsHermitian)
-    (hPP : P * P = P) (hSP : S * P = P * S) :
+theorem penaltyPiece_one_spec (hSS : S * S = 1) (hPP : P * P = P) (hSP : S * P = P * S) :
     ∀ x y, penaltyPiece S 1 P x * penaltyPiece S 1 P y =
       if x = y then penaltyPiece S 1 P x else 0 :=
-  (penaltyPiece_spec hS hSS isHermitian_one (Matrix.mul_one 1) hP hPP (Matrix.mul_one P)
-    (by rw [Matrix.mul_one, Matrix.one_mul]) hSP).2
+  penaltyPiece_mul_penaltyPiece hSS (Matrix.mul_one 1) hPP (Matrix.mul_one P) (Matrix.one_mul P)
+    (by rw [Matrix.mul_one, Matrix.one_mul]) hSP
 
 /-- **`𝓑_{k,y} (b + b_L P_L + i γ₅ y) = 1`.** -/
-theorem coarsePenaltyInverse_mul (hS : S.IsHermitian) (hSS : S * S = 1) (hP : P.IsHermitian)
-    (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (y : ℝ) :
+theorem coarsePenaltyInverse_mul (hSS : S * S = 1) (hPP : P * P = P) (hSP : S * P = P * S)
+    {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (y : ℝ) :
     coarsePenaltyInverse S P b c y * ((b : ℂ) • 1 + (c : ℂ) • P + ((y : ℂ) * I) • S) = 1 := by
   rw [← sum_coarsePenaltyCoeff_smul, coarsePenaltyInverse,
-    sum_smul_mul_sum_smul (penaltyPiece_one_spec hS hSS hP hPP hSP)]
+    sum_smul_mul_sum_smul (penaltyPiece_one_spec hSS hPP hSP)]
   simp only [inv_mul_cancel₀ (coarsePenaltyCoeff_ne_zero hb hc y _), one_smul]
   exact sum_penaltyPiece_one P S
 
 /-- **`(b + b_L P_L + i γ₅ y) 𝓑_{k,y} = 1`.** -/
-theorem mul_coarsePenaltyInverse (hS : S.IsHermitian) (hSS : S * S = 1) (hP : P.IsHermitian)
-    (hPP : P * P = P) (hSP : S * P = P * S) {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (y : ℝ) :
+theorem mul_coarsePenaltyInverse (hSS : S * S = 1) (hPP : P * P = P) (hSP : S * P = P * S)
+    {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (y : ℝ) :
     ((b : ℂ) • 1 + (c : ℂ) • P + ((y : ℂ) * I) • S) * coarsePenaltyInverse S P b c y = 1 := by
   rw [← sum_coarsePenaltyCoeff_smul, coarsePenaltyInverse,
-    sum_smul_mul_sum_smul (penaltyPiece_one_spec hS hSS hP hPP hSP)]
+    sum_smul_mul_sum_smul (penaltyPiece_one_spec hSS hPP hSP)]
   simp only [mul_inv_cancel₀ (coarsePenaltyCoeff_ne_zero hb hc y _), one_smul]
   exact sum_penaltyPiece_one P S
 
@@ -275,8 +274,8 @@ theorem coarseResolventC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
     {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
-    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
-    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hS : Sf * Q' = Q' * Su) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hPP : P * P = P)
     (hSP : Su * P = P * Su)
     (hFinf : IsUnit (blockedChamberDiracC γ w ρ p M z Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
@@ -302,8 +301,8 @@ theorem coarseResolventC {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
   have hA' := mul_nonsing_inv Finf hFinf
   have hAy := mul_nonsing_inv Fy hFy
   have hAy' := nonsing_inv_mul Fy hFy
-  have hC := coarsePenaltyInverse_mul hSu hSuSu hP hPP hSP hb hc y
-  have hC' := mul_coarsePenaltyInverse hSu hSuSu hP hPP hSP hb hc y
+  have hC := coarsePenaltyInverse_mul hSuSu hPP hSP hb hc y
+  have hC' := mul_coarsePenaltyInverse hSuSu hPP hSP hb hc y
   exact ⟨Matrix.coarse_mul_resolvent_eq_one hA hA' hAy hAy' hy hC',
     Matrix.resolvent_mul_coarse_eq_one hA hA' hAy hAy' hy hC,
     Matrix.resolvent_eq_add hA hA' hAy hAy' hy⟩
@@ -318,8 +317,8 @@ theorem coarseResolvent {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
     {Q' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su : Matrix (B × s) (B × s) ℂ}
     {Sf : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
-    (hS : Sf * Q' = Q' * Su) (hSu : Su.IsHermitian) (hSuSu : Su * Su = 1)
-    {P : Matrix (B × s) (B × s) ℂ} (hP : P.IsHermitian) (hPP : P * P = P)
+    (hS : Sf * Q' = Q' * Su) (hSuSu : Su * Su = 1)
+    {P : Matrix (B × s) (B × s) ℂ} (hPP : P * P = P)
     (hSP : Su * P = P * Su)
     (hFinf : IsUnit (blockedChamberDirac γ w ρ p M u Sf (Q' * Q) (Q' * P * Q)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det)
@@ -335,7 +334,7 @@ theorem coarseResolvent {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a y : ℝ)
       Q * Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')
     D * Γ = 1 ∧ Γ * D = 1 ∧ Fy⁻¹ = Finf⁻¹ + Finf⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q') * Γ * Q * Finf⁻¹
       := by
-  have h := coarseResolventC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a y hS hSu hSuSu hP hPP hSP
+  have h := coarseResolventC γ w ρ p M (fun b ↦ (u b : ℂ)) hb hc a y hS hSuSu hPP hSP
     (by rwa [blockedChamberDiracC_coe]) (by rwa [blockedChamberDiracC_coe])
   rw [blockedChamberDiracC_coe, blockedChamberDiracC_coe] at h
   exact h

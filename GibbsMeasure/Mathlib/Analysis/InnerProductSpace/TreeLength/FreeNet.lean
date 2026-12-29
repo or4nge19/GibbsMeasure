@@ -22,7 +22,9 @@ are comparable:
   already holds for free networks (a connected set of length `ℓ` meets at most `3ᵈ (ℓ + 1)`
   cubes, `card_le_three_pow_mul_treeLength_add_one` for the ambient set `univ`);
 * `torusTreeLength_add_one_le_three_pow_mul_torusFreeTreeLength_add_one`: for a wall-connected
-  `X`, `d(X) + 1 ≤ #X ≤ 3ᵈ (d_free(X) + 1)`.
+  `X`, `d(X) + 1 ≤ #X ≤ 3ᵈ (d_free(X) + 1)`;
+* `treeLength_univ_image_add`: free networks are translation invariant (`treeLength_image_add`
+  for networks inside the cubes).
 
 So `d_free ≤ d ≤ 3ᵈ (d_free + 1) - 1`, and the estimates stated for one size hold for the other
 with the constants changed accordingly.
@@ -48,10 +50,25 @@ noncomputable def torusFreeTreeLength (N : ℕ) (X : Finset (ι → ZMod N)) : �
   ⨅ (Z : Finset (ι → ℤ)) (_ : Z.image (fun n i => (n i : ZMod N)) = X),
     treeLength (univ : Set (EuclideanSpace ℝ ι)) (unitCube '' (Z : Set (ι → ℤ)))
 
+/-- A set of cubes of `ℤ^ι` projecting onto `X` bounds the free-net size of `X`. -/
+theorem torusFreeTreeLength_le_treeLength {X : Finset (ι → ZMod N)} {Z : Finset (ι → ℤ)}
+    (hZ : Z.image (fun n i => (n i : ZMod N)) = X) :
+    torusFreeTreeLength N X ≤
+      treeLength (Set.univ : Set (EuclideanSpace ℝ ι)) (unitCube '' (Z : Set (ι → ℤ))) :=
+  iInf₂_le Z hZ
+
+/-- A lower bound valid for every set `Z` of cubes of `ℤ^ι` projecting onto `X` holds for the
+free-net size of `X`. -/
+theorem le_torusFreeTreeLength {X : Finset (ι → ZMod N)} {b : ℝ≥0∞}
+    (h : ∀ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X →
+      b ≤ treeLength (Set.univ : Set (EuclideanSpace ℝ ι)) (unitCube '' (Z : Set (ι → ℤ)))) :
+    b ≤ torusFreeTreeLength N X :=
+  le_iInf₂ h
+
 /-- A free network is no longer than the shortest network inside the cubes. -/
 theorem torusFreeTreeLength_le_torusTreeLength (X : Finset (ι → ZMod N)) :
     torusFreeTreeLength N X ≤ torusTreeLength N X := by
-  rw [torusFreeTreeLength, torusTreeLength]
+  rw [torusFreeTreeLength, torusTreeLength_def]
   exact iInf₂_mono fun _ _ ↦ treeLength_anti (subset_univ _)
 
 /-- **The volume bound for free networks**: `#X ≤ 3ᵈ (d_free(X) + 1)`. -/
@@ -65,6 +82,29 @@ theorem card_le_three_pow_mul_torusFreeTreeLength_add_one (X : Finset (ι → ZM
         rw [← hZ]
         exact_mod_cast Finset.card_image_le
     _ ≤ _ := card_le_three_pow_mul_treeLength_add_one _ Z
+
+/-- **Translation invariance of the free-net size**: `d_free(X + t) = d_free(X)` for `t ∈ ℤ^ι`. -/
+theorem treeLength_univ_image_add (X : Finset (ι → ℤ)) (t : ι → ℤ) :
+    treeLength (univ : Set (EuclideanSpace ℝ ι)) (unitCube '' ↑(X.image (· + t))) =
+      treeLength univ (unitCube '' (X : Set (ι → ℤ))) := by
+  classical
+  have key : ∀ (X : Finset (ι → ℤ)) (t : ι → ℤ),
+      treeLength (univ : Set (EuclideanSpace ℝ ι)) (unitCube '' ↑(X.image (· + t))) ≤
+        treeLength univ (unitCube '' (X : Set (ι → ℤ))) := by
+    intro X t
+    set v : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun i => (t i : ℝ))
+    have h𝒬 : unitCube '' ↑(X.image (· + t)) = ((v + ·) '' ·) '' (unitCube '' X) := by
+      rw [Finset.coe_image, image_image, image_image]
+      exact image_congr fun n _ => (image_add_unitCube n t).symm
+    rw [h𝒬]
+    have h := treeLength_image_le (AffineEquiv.constVAdd ℝ (EuclideanSpace ℝ ι) v).toAffineMap
+      one_ne_zero (AffineIsometryEquiv.constVAdd ℝ (EuclideanSpace ℝ ι) v).lipschitz
+      (S := univ) (𝒬 := unitCube '' (X : Set (ι → ℤ)))
+    simpa [vadd_eq_add] using h
+  refine le_antisymm (key X t) ?_
+  have h := key (X.image (· + t)) (-t)
+  rwa [Finset.image_image, show ((· + -t) ∘ (· + t) : (ι → ℤ) → ι → ℤ) = id from
+    funext fun n => by simp, Finset.image_id] at h
 
 /-- **The two sizes are comparable**: for a wall-connected `X`,
 `d(X) + 1 ≤ 3ᵈ (d_free(X) + 1)`. -/

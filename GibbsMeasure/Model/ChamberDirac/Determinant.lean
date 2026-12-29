@@ -525,7 +525,7 @@ theorem map_star_chamberDirac (γ : Fin (n + 1) → Matrix s s ℂ)
   ext a b
   simp only [map_apply, chamberDirac_apply, bondPhase_inv, Circle.coe_inv_eq_conj,
     Complex.star_def, Complex.conj_ofReal, bondHopping, Matrix.smul_apply, Matrix.sub_apply,
-    Matrix.sum_apply, smul_eq_mul, map_mul, map_sub, map_sum, one_apply,
+    Matrix.sum_apply, smul_eq_mul, map_mul, map_sub, map_sum, Matrix.one_apply,
     apply_ite (starRingEnd ℂ), map_one, map_zero]
 
 /-- **Conjugating the spins**: for `V V' = 1`, the spin-diagonal conjugation

@@ -16,7 +16,7 @@ a set `R₂` of plaquettes and a set `U` of chamber sites (`IsLocalIns R₁ R₂
 strengths on `R₂` (the cell data `cellData`), with measurable bounded coefficients, with values in
 the even Grassmann algebra of the generators of `U`. Local insertions are closed under products
 (`IsLocalIns.mul`, `isLocalIns_prod`), and the translation and the reflection of
-`AffineSignedPerm.shiftAut`, `AffineSignedPerm.ChamberSplit.reflectAut` move the three sets
+`AffineSignedPerm.shiftAut`, `CubicalCochain.LatticeReflection.reflectAut` move the three sets
 (`IsLocalIns.shiftAut`, `IsLocalIns.reflectAut`). A local insertion whose cells are in the closed
 upper half of a mirror is a function of the closed-upper data (`IsLocalIns.exists_upperData`), the
 form of the insertions of the reflection positivity of `Model/AbelianGauge/MirrorGram`.
@@ -250,6 +250,54 @@ theorem isLocalIns_prod {ι : Type*} (t : Finset ι) {R₁ : ι → Set (Cubical
       (ih fun i hi ↦ hY i (Finset.mem_insert_of_mem hi))
     refine h.mono ?_ ?_ ?_ <;> simp
 
+/-! ### Linear combinations -/
+
+omit [DecidableEq X] [DecidableEq s] in
+/-- **`0` is local** in any sets. -/
+theorem isLocalIns_zero {R₁ : Set (CubicalCell X (Fin (n + 1)) 1)}
+    {R₂ : Set (CubicalCell X (Fin (n + 1)) (1 + 1))} {U : Set (X × SignedPerm (Fin (n + 1)))} :
+    IsLocalIns (s := s) (p := p) (r := r) R₁ R₂ U 0 := by
+  refine ⟨fun _ ↦ 0, fun _ ↦ rfl, fun _ _ _ ↦ rfl, fun _ ↦ Subalgebra.zero_mem _,
+    fun _ ↦ Subalgebra.zero_mem _, fun S ↦ ?_, 0, fun _ S ↦ ?_⟩
+  · simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    exact measurable_const
+  · simp
+
+omit [DecidableEq X] [DecidableEq s] in
+/-- **Sums of local insertions are local**, in the same sets. -/
+theorem IsLocalIns.add {R₁ : Set (CubicalCell X (Fin (n + 1)) 1)}
+    {R₂ : Set (CubicalCell X (Fin (n + 1)) (1 + 1))} {U : Set (X × SignedPerm (Fin (n + 1)))}
+    {Y Y' : ConfigEven s p r} (hY : IsLocalIns R₁ R₂ U Y) (hY' : IsLocalIns R₁ R₂ U Y') :
+    IsLocalIns R₁ R₂ U (Y + Y') := by
+  obtain ⟨Φ, hΦ, hloc, hs, he, hm, K, hb⟩ := hY
+  obtain ⟨Φ', hΦ', hloc', hs', he', hm', K', hb'⟩ := hY'
+  refine ⟨fun q ↦ Φ q + Φ' q, fun c ↦ ?_, fun q q' h ↦ ?_, fun q ↦ add_mem (hs q) (hs' q),
+    fun q ↦ add_mem (he q) (he' q), fun S ↦ ?_, K + K', fun q S ↦ ?_⟩
+  · change (Y c).1 + (Y' c).1 = Φ (cellData c) + Φ' (cellData c)
+    rw [← hΦ, ← hΦ']
+  · simp only [hloc q q' h, hloc' q q' h]
+  · simp only [map_add, Finsupp.coe_add, Pi.add_apply]
+    exact (hm S).add (hm' S)
+  · rw [map_add, Finsupp.add_apply]
+    exact (norm_add_le _ _).trans (add_le_add (hb q S) (hb' q S))
+
+omit [DecidableEq X] [DecidableEq s] in
+/-- **Scalar multiples of local insertions are local**, in the same sets. -/
+theorem IsLocalIns.smul {R₁ : Set (CubicalCell X (Fin (n + 1)) 1)}
+    {R₂ : Set (CubicalCell X (Fin (n + 1)) (1 + 1))} {U : Set (X × SignedPerm (Fin (n + 1)))}
+    {Y : ConfigEven s p r} (a : ℂ) (hY : IsLocalIns R₁ R₂ U Y) :
+    IsLocalIns R₁ R₂ U (a • Y) := by
+  obtain ⟨Φ, hΦ, hloc, hs, he, hm, K, hb⟩ := hY
+  refine ⟨fun q ↦ a • Φ q, fun c ↦ ?_, fun q q' h ↦ by simp only [hloc q q' h],
+    fun q ↦ Subalgebra.smul_mem _ (hs q) a, fun q ↦ Subalgebra.smul_mem _ (he q) a, fun S ↦ ?_,
+    ‖a‖ * K, fun q S ↦ ?_⟩
+  · change a • (Y c).1 = a • Φ (cellData c)
+    rw [← hΦ]
+  · simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    exact (hm S).const_mul a
+  · rw [map_smul, Finsupp.smul_apply, smul_eq_mul, norm_mul]
+    exact mul_le_mul_of_nonneg_left (hb q S) (norm_nonneg a)
+
 /-! ### Translations and reflections of local insertions -/
 
 /-- The cells translated by `a`. -/
@@ -283,41 +331,44 @@ theorem IsLocalIns.shiftAut {R₁ : Set (CubicalCell X (Fin (n + 1)) 1)}
     rwa [Equiv.symm_apply_apply]
 
 /-- **Reflection of a local insertion**: `Θ` moves the cells and the sites by the reflection. -/
-theorem IsLocalIns.reflectAut (S : ChamberSplit p) {γ : Fin (n + 1) → Matrix s s ℂ}
+theorem IsLocalIns.reflectAut (θ : LatticeReflection fun μ ↦ p (Pi.single μ 1))
+    {m : Fin (n + 1) → ℤ} (hn : m ⬝ᵥ m ∣ 2) {γ : Fin (n + 1) → Matrix s s ℂ}
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     {R₁ : Set (CubicalCell X (Fin (n + 1)) 1)}
     {R₂ : Set (CubicalCell X (Fin (n + 1)) (1 + 1))} {U : Set (X × SignedPerm (Fin (n + 1)))}
     {Y : ConfigEven s p r} (hY : IsLocalIns R₁ R₂ U Y) :
-    IsLocalIns (S.refl.cellMap ⁻¹' R₁) (S.refl.cellMap ⁻¹' R₂)
-      {x | chamberReflect S.refl x ∈ U} (S.reflectAut (r := r) hγ hγγ Y) := by
+    IsLocalIns (θ.cellMap ⁻¹' R₁) (θ.cellMap ⁻¹' R₂)
+      {x | chamberReflect θ x ∈ U} (θ.reflectAut hn (r := r) hγ hγγ Y) := by
   obtain ⟨Φ, hΦ, hloc, hs, he, hm, K, hb⟩ := hY
   have hF : ∀ x : ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ),
-      S.reflect γ x = ∑ T, (starRingEnd ℂ) ((Pi.basisFun ℂ _).ExteriorAlgebra.repr x T) •
-        S.reflect γ ((Pi.basisFun ℂ _).ExteriorAlgebra T) := by
+      θ.grassmannReflect m γ x = ∑ T, (starRingEnd ℂ) ((Pi.basisFun ℂ _).ExteriorAlgebra.repr x T) •
+        θ.grassmannReflect m γ ((Pi.basisFun ℂ _).ExteriorAlgebra T) := by
     intro x
     conv_lhs => rw [← (Pi.basisFun ℂ _).ExteriorAlgebra.sum_repr x]
-    simp only [ChamberSplit.reflect, map_sum, mapSemilinear_smul, map_smul]
+    simp only [LatticeReflection.grassmannReflect, map_sum, mapSemilinear_smul, map_smul]
   have hΦ' (T) : Measurable fun q ↦ (Pi.basisFun ℂ _).ExteriorAlgebra.repr
-      (Φ (reflData S.refl q)) T := (hm T).comp (measurable_reflData S.refl)
-  refine ⟨fun q ↦ S.reflect γ (Φ (reflData S.refl q)), fun c ↦ ?_, fun q q' h ↦ ?_,
-    fun q ↦ S.reflect_mem_supportAlg γ (hs _), fun q ↦ S.reflect_mem_even γ (he _),
+      (Φ (reflData θ q)) T := (hm T).comp (measurable_reflData θ)
+  refine ⟨fun q ↦ θ.grassmannReflect m γ (Φ (reflData θ q)), fun c ↦ ?_, fun q q' h ↦ ?_,
+    fun q ↦ θ.grassmannReflect_mem_supportAlg m γ (hs _), fun q ↦ θ.grassmannReflect_mem_even m γ
+      (he _),
     fun T ↦ measurable_repr_of_expansion Complex.continuous_conj.measurable hF hΦ' T, ?_⟩
-  · change S.reflect γ (Y _).1 = _
+  · change θ.grassmannReflect m γ (Y _).1 = _
     rw [hΦ, cellData_reflect]
   · refine congrArg _ (hloc _ _ ⟨fun b hb ↦ ?_, fun σ hσ ↦ ?_⟩)
     · simp only [reflData]
-      rw [h.1 _ (by simpa [S.refl.cellMap_cellMap] using hb)]
+      rw [h.1 _ (by simpa [θ.cellMap_cellMap] using hb)]
     · simp only [reflData]
-      rw [h.2 _ (by simpa [S.refl.cellMap_cellMap] using hσ)]
+      rw [h.2 _ (by simpa [θ.cellMap_cellMap] using hσ)]
   · refine ⟨K * ∑ T, ∑ T', ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr
-      (S.reflect γ ((Pi.basisFun ℂ _).ExteriorAlgebra T)) T'‖, fun q T' ↦ ?_⟩
+      (θ.grassmannReflect m γ ((Pi.basisFun ℂ _).ExteriorAlgebra T)) T'‖, fun q T' ↦ ?_⟩
     rw [repr_eq_sum_of_expansion hF, Finset.mul_sum]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun T _ ↦ ?_)
     rw [norm_mul, Complex.norm_conj]
     refine mul_le_mul (hb _ T) (Finset.single_le_sum (f := fun T'' ↦
       ‖(Pi.basisFun ℂ _).ExteriorAlgebra.repr
-        (S.reflect γ ((Pi.basisFun ℂ _).ExteriorAlgebra T)) T''‖) (fun _ _ ↦ norm_nonneg _)
+        (θ.grassmannReflect m γ ((Pi.basisFun ℂ _).ExteriorAlgebra T)) T''‖)
+          (fun _ _ ↦ norm_nonneg _)
           (Finset.mem_univ T')) (norm_nonneg _) ((norm_nonneg _).trans (hb q T))
 
 /-! ### Local insertions of the closed upper half -/

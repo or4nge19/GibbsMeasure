@@ -6,6 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Independence.Basic
 
 /-!
 # Reindexing a finite product of copies of a probability measure
@@ -26,6 +28,9 @@ statement that disjoint blocks of coordinates are independent.  Both are recorde
   reading `ν^κ` block by block produces independent copies of `ν^ι`.
 * `MeasureTheory.pi_setOf_forall_comp_mem`: the resulting product formula
   `ν^κ {ω | ∀ j, ω ∘ g j ∈ B j} = ∏ j, ν^ι (B j)`.
+* `MeasureTheory.infinitePi_map_comp_of_injective`: precomposition with an injection `g : ι → κ`,
+  `ι` finite and `κ` arbitrary, maps the infinite product `Measure.infinitePi` of copies of `ν` to
+  `ν^ι` (restriction to the finite range, `Measure.infinitePi_map_restrict`, then reindexing).
 -/
 
 @[expose] public section
@@ -171,5 +176,43 @@ theorem pi_setOf_forall_comp_mem (hg : Function.Injective fun p : J × ι ↦ g 
   rw [h, Measure.pi_pi]
 
 end Blocks
+
+section InfinitePi
+
+/-- **Restricting an infinite product of copies of a probability measure along an injection** of
+a finite index type: the law of `ω ∘ g` under `ν^κ` (`Measure.infinitePi`) is `ν^ι`. -/
+theorem infinitePi_map_comp_of_injective {ι₀ K : Type*} [Fintype ι₀] (ν : Measure E)
+    [IsProbabilityMeasure ν] {g : ι₀ → K} (hg : Function.Injective g) :
+    (Measure.infinitePi fun _ : K ↦ ν).map (fun ω ↦ ω ∘ g) = Measure.pi fun _ : ι₀ ↦ ν := by
+  classical
+  set I : Finset K := Finset.univ.image g with hI
+  set g' : ι₀ → I := fun i ↦ ⟨g i, Finset.mem_image_of_mem g (Finset.mem_univ i)⟩ with hg'
+  have hinj : Function.Injective g' := fun i j h ↦ hg (congrArg Subtype.val h)
+  have hfac : (fun ω : K → E ↦ ω ∘ g) = (fun ω' : I → E ↦ ω' ∘ g') ∘ I.restrict := rfl
+  rw [hfac, ← Measure.map_map (measurable_comp_right g') (Finset.measurable_restrict I),
+    Measure.infinitePi_map_restrict, map_comp_pi_of_injective ν hinj]
+
+end InfinitePi
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+/-- Restricting a finite product of probability measures along an injection preserves the
+selected laws, also for dependent coordinate types and non-identical laws. -/
+theorem measurePreserving_pi_restrict_injective {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    {Ω : ι' → Type*} [∀ j, MeasurableSpace (Ω j)]
+    (μ : ∀ j, Measure (Ω j)) [∀ j, IsProbabilityMeasure (μ j)]
+    {e : ι → ι'} (he : Function.Injective e) :
+    MeasurePreserving (fun z : ∀ j, Ω j ↦ fun i ↦ z (e i)) (Measure.pi μ)
+      (Measure.pi fun i ↦ μ (e i)) := by
+  refine ⟨Measurable.of_eval fun i ↦ measurable_pi_apply (e i), ?_⟩
+  have hind := ProbabilityTheory.iIndepFun.precomp he
+    (ProbabilityTheory.iIndepFun_pi (μ := μ) (X := fun _ ↦ id)
+      (fun _ ↦ aemeasurable_id))
+  rw [hind.map_fun_eq_pi_map (fun i ↦ (measurable_pi_apply (e i)).aemeasurable)]
+  congr 1
+  funext i
+  exact (measurePreserving_eval μ (e i)).map_eq
 
 end MeasureTheory

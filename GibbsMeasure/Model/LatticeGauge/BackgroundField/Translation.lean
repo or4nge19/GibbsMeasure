@@ -148,8 +148,9 @@ theorem plaquetteHolonomy_fieldShift {G : Type*} [Group G] (t : X) (U : LatticeL
 
 /-- **The holomorphic Wilson action is translation invariant.** -/
 theorem wilsonActionC_fieldShift (τ : A →L[ℂ] ℂ) (t : X) (Z : LatticeLink X ι → A) :
-    wilsonActionC e τ (fieldShift t Z) = wilsonActionC e τ Z := by
-  simp only [wilsonActionC, expField_fieldShift, plaquetteHolonomy_fieldShift]
+    wilsonActionC e τ (1 : LatticeLink X ι → unitary A) (fieldShift t Z) =
+        wilsonActionC e τ (1 : LatticeLink X ι → unitary A) Z := by
+  simp only [wilsonActionC_one, expField_fieldShift, plaquetteHolonomy_fieldShift]
   exact Fintype.sum_equiv (plaquetteTranslate t) _ _ fun p ↦ rfl
 
 end Wilson
@@ -315,7 +316,8 @@ theorem axialShift_axialShift_neg (s : ι → ZMod N) (Z : axialFields A L N o) 
 variable [Fintype ι]
 
 theorem axialConstraint_axialShift (s : ι → ZMod N) (Z : axialFields A L N o) :
-    axialConstraint A L N o (axialShift o s Z) = fieldShift s (axialConstraint A L N o Z) := by
+    axialConstraint A L N o (coarseLogC L N) (axialShift o s Z) =
+      fieldShift s (axialConstraint A L N o (coarseLogC L N) Z) := by
   rw [axialConstraint, axialConstraint, coe_axialShift, coarseLogC_fieldShift]
 
 theorem axialWilson_axialShift (τ : A →L[ℂ] ℂ) (s : ι → ZMod N) (Z : axialFields A L N o) :
@@ -354,22 +356,22 @@ theorem IsBackgroundFieldChart.eventually_axialShift (hψ : IsBackgroundFieldCha
     simp only [map_zero] at h₀ h₃
     exact h₀.prodMk_nhds (h₃.prodMk_nhds h₄)
   have hga : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      AnalyticAt ℂ (axialConstraint A L N o) Z :=
-    (analyticAt_axialConstraint_zero o).eventually_analyticAt
+      AnalyticAt ℂ (axialConstraint A L N o (coarseLogC L N)) Z :=
+    (analyticAt_axialConstraint_zero o analyticAt_coarseLogC_zero).eventually_analyticAt
   have hga' : ∀ᶠ Z in 𝓝 (0 : axialFields A L N o),
-      AnalyticAt ℂ (axialConstraint A L N o) (axialShift o s Z) := by
+      AnalyticAt ℂ (axialConstraint A L N o (coarseLogC L N)) (axialShift o s Z) := by
     have h := (axialShift (A := A) (L := L) (N := N) o s).continuous.tendsto 0
     rw [map_zero] at h
     exact h.eventually hga
   filter_upwards [hSt.eventually huniq, heq, h₁.eventually (hga.and hga')] with b hu hb hgb
   obtain ⟨hgA, hgA'⟩ := hgb
   refine hu.1 ⟨?_, ?_⟩
-  · change axialConstraint A L N o (axialShift o s (ψ b).1) = fieldShiftCLM s b
+  · change axialConstraint A L N o (coarseLogC L N) (axialShift o s (ψ b).1) = fieldShiftCLM s b
     rw [axialConstraint_axialShift, hb.1]
     rfl
   · change fderiv ℂ (axialWilson A L N o τ) (axialShift o s (ψ b).1) =
       ((ψ b).2 ∘L fieldShiftCLM (-s)) ∘L
-        fderiv ℂ (axialConstraint A L N o) (axialShift o s (ψ b).1)
+        fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) (axialShift o s (ψ b).1)
     ext1 Y'
     obtain ⟨Y, rfl⟩ : ∃ Y, axialShift o s Y = Y' :=
       ⟨axialShift o (-s) Y', axialShift_axialShift_neg s Y'⟩
@@ -379,8 +381,9 @@ theorem IsBackgroundFieldChart.eventually_axialShift (hψ : IsBackgroundFieldCha
       (Eventually.of_forall fun W ↦ by
         rw [ContinuousLinearMap.id_apply]
         exact axialWilson_axialShift τ s W) Y
-    have hgd : fderiv ℂ (axialConstraint A L N o) (axialShift o s (ψ b).1) (axialShift o s Y) =
-        fieldShiftCLM s (fderiv ℂ (axialConstraint A L N o) (ψ b).1 Y) :=
+    have hgd : fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) (axialShift o s (ψ b).1)
+        (axialShift o s Y) =
+        fieldShiftCLM s (fderiv ℂ (axialConstraint A L N o (coarseLogC L N)) (ψ b).1 Y) :=
       fderiv_apply_map_of_eventually_eq (axialShift o s) (fieldShiftCLM s) hgA.differentiableAt
         hgA'.differentiableAt (Eventually.of_forall fun W ↦ by
           rw [fieldShiftCLM_apply]

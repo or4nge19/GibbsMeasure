@@ -32,14 +32,19 @@ blocked chamber operator `F` at a complex link field `z` (`blockedChamberDiracC`
   they commute with `1 ⊗ V`.
 * `map_conj_blockedChamberDiracC` (complex conjugation): `conj F` is the blocked operator of
   `conj z`, `conj γ`, the conjugate means and the conjugate coefficients.
+* `blockedChamberDiracC_neg`: reversing the involution `S ↦ -S` reverses the spin label of the
+  penalty coefficients (`penaltyPiece_neg`); `det_blockedChamberDiracC_inv_transpose_of_neg` is
+  the transpose identity for `V Γᵀ V' = -Γ`, and `det_blockedChamberDiracC_inv_transpose_of_not`
+  the identity for `V Γᵀ V' = ±Γ` at coefficients that do not see the spin label.
 * `det_coarse_inv_eq` (**charge conjugation**, `δZ(-A) = δZ(A)`): for a charge conjugation
-  matrix `𝖢 = V` with `V (-γ_μᵀ) V' = γ_μ` and `V Γᵀ V' = Γ`, the coarse determinant of the
-  inverted link field `z⁻¹` with block maps whose means are the transposes of those of `z` is
-  that of `z`.
+  matrix `𝖢 = V` with `V (-γ_μᵀ) V' = γ_μ` and `V Γᵀ V' = ±Γ` (NLM1's `𝖢 = iγ₂` has `-`,
+  `chamberChargeConj_spec`), the coarse determinant of the inverted link field `z⁻¹` with block
+  maps whose means are the transposes of those of `z` is that of `z`.
 * `conj_det_coarse_eq` (**reality**, `conj δZ(Ā) = δZ(A)`): with moreover `ϰ = W`,
-  `W conj(γ_μ) W' = γ_μ`, `W conj(Γ) W' = Γ` (`ϰ = γ₅ 𝖢` for Hermitian `γ`, `Γ` with
-  `Γ γ_μ Γ = -γ_μ`), the conjugate of the coarse determinant of `conj(z)⁻¹` (the link field of
-  `Ā` when `z = e^{iqA}`) with the conjugate transposed means is that of `z`.
+  `W conj(γ_μ) W' = γ_μ`, `W conj(Γ) W' = ±Γ` (`ϰ = γ₅ 𝖢` for Hermitian `γ`, `Γ` with
+  `Γ γ_μ Γ = -γ_μ`; NLM1's `ϰ = σ₂ ⊗ σ₂` has `-`), the conjugate of the coarse determinant of
+  `conj(z)⁻¹` (the link field of `Ā` when `z = e^{iqA}`) with the conjugate transposed means is
+  that of `z`.
 
 The determinants of the fine operators are compared through `det F_∞` and `det F₀`; the
 coefficients there (`a b` and FBM1's coefficients at `y = 0`, `conj_blockPenaltyCoeffs_zero`) are
@@ -129,11 +134,37 @@ theorem map_conj_penaltyPiece (S P₁ P_L : Matrix ι ι ℂ) (a : Bool × Bool)
   rw [penaltyPiece, penaltyPiece, Matrix.map_mul]
   congr 1
   · ext i j
-    simp only [map_apply, Matrix.smul_apply, Matrix.add_apply, one_apply, smul_eq_mul]
+    simp only [map_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
     split_ifs <;> simp [map_ofNat]
   · split_ifs
     · rfl
     · exact Matrix.map_sub _ (map_sub _) _ _
+
+/-- **Reversing the involution swaps the two spin pieces**: `E_σ(-S) = E_{-σ}(S)`. -/
+theorem penaltyPiece_neg (S P₁ P_L : Matrix ι ι ℂ) (a : Bool × Bool) :
+    penaltyPiece (-S) P₁ P_L a = penaltyPiece S P₁ P_L (!a.1, a.2) := by
+  obtain ⟨a₁, a₂⟩ := a
+  cases a₁ <;> simp [penaltyPiece]
+
+/-- **Reversing the involution reverses the spin label of the coefficients**:
+`∑_σ c_σ E_σ(-S) = ∑_σ c_{-σ} E_σ(S)`. -/
+theorem sum_smul_penaltyPiece_neg (S P₁ P_L : Matrix ι ι ℂ) (c : Bool × Bool → ℂ) :
+    ∑ a, c a • penaltyPiece (-S) P₁ P_L a = ∑ a, c (!a.1, a.2) • penaltyPiece S P₁ P_L a := by
+  simp only [penaltyPiece_neg, Fintype.sum_prod_type, Fintype.univ_bool, Finset.sum_insert
+    (show true ∉ ({false} : Finset Bool) by decide), Finset.sum_singleton, Bool.not_true,
+    Bool.not_false]
+  abel
+
+/-- **FBM1's penalty coefficients at `y = 0` do not see the spin label.** -/
+theorem blockPenaltyCoeffs_zero_not (a b c : ℝ) (x : Bool × Bool) :
+    blockPenaltyCoeffs a b c 0 (!x.1, x.2) = blockPenaltyCoeffs a b c 0 x := by
+  simp [blockPenaltyCoeffs]
+
+/-- **The Kronecker product with a negated factor** is the negated product. -/
+theorem _root_.Matrix.kronecker_neg {l m n p α : Type*} [Ring α] (A : Matrix l m α)
+    (B : Matrix n p α) : A ⊗ₖ (-B) = -(A ⊗ₖ B) := by
+  ext i j
+  simp [kroneckerMap_apply]
 
 end Pieces
 
@@ -170,7 +201,7 @@ theorem hoppingMatrix_id_const_eq_kronecker (V : Matrix s s ℂ) :
     hoppingMatrix id (fun _ : X × SignedPerm (Fin (n + 1)) ↦ V) =
       (1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ V := by
   ext a b
-  by_cases h : a.1 = b.1 <;> simp [h, hoppingMatrix_apply, one_apply]
+  by_cases h : a.1 = b.1 <;> simp [h, hoppingMatrix_apply, Matrix.one_apply]
 
 /-- **The transpose of the blocked operator** (charge-conjugation transpose): for means
 commuting with the involution, `F_γ(z; S, P₁, P_L)ᵀ = F_{-γᵀ}(z⁻¹; Sᵀ, P₁ᵀ, P_Lᵀ)`. -/
@@ -235,7 +266,7 @@ theorem map_conj_chamberDiracC (γ : Fin (n + 1) → Matrix s s ℂ)
     split_ifs <;> simp
   ext a b
   simp only [map_apply, chamberDiracC_apply, ← hb, bondHopping, Matrix.smul_apply,
-    Matrix.sub_apply, Matrix.sum_apply, smul_eq_mul, map_mul, map_sub, map_sum, one_apply,
+    Matrix.sub_apply, Matrix.sum_apply, smul_eq_mul, map_mul, map_sub, map_sum, Matrix.one_apply,
     apply_ite (starRingEnd ℂ), map_one, map_zero, Complex.conj_ofReal]
 
 /-- **Complex conjugation of the blocked operator**. -/
@@ -255,6 +286,16 @@ theorem map_conj_blockedChamberDiracC (γ : Fin (n + 1) → Matrix s s ℂ)
   rw [RingHom.mapMatrix_apply, ← map_conj_penaltyPiece]
   ext i j
   simp [map_apply]
+
+/-- **Reversing the involution of the blocked operator** reverses the spin label of its penalty
+coefficients. -/
+theorem blockedChamberDiracC_neg (γ : Fin (n + 1) → Matrix s s ℂ)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ)
+    (S P₁ P_L : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ)
+    (c : Bool × Bool → ℂ) :
+    blockedChamberDiracC γ w ρ p M z (-S) P₁ P_L c =
+      blockedChamberDiracC γ w ρ p M z S P₁ P_L fun x ↦ c (!x.1, x.2) := by
+  rw [blockedChamberDiracC, blockedChamberDiracC, sum_smul_penaltyPiece_neg]
 
 end Operator
 
@@ -360,7 +401,7 @@ theorem map_conj_one_kronecker (Γ : Matrix s s ℂ) :
       (1 : Matrix (X × SignedPerm (Fin (n + 1))) (X × SignedPerm (Fin (n + 1))) ℂ) ⊗ₖ
         Γ.map (starRingEnd ℂ) := by
   ext a b
-  simp only [map_apply, kroneckerMap_apply, one_apply]
+  simp only [map_apply, kroneckerMap_apply, Matrix.one_apply]
   split_ifs <;> simp
 
 omit [AddCommGroup X] in
@@ -397,14 +438,54 @@ theorem det_blockedChamberDiracC_inv_transpose {Γ V V' : Matrix s s ℂ} (hV : 
   have hγ' : (fun μ ↦ V * (-(γ μ)ᵀ) * V') = γ := funext hγV
   rw [hγ']
 
+/-- **Charge conjugation of the blocked operator for a charge conjugation that reverses the
+involution** (`V Γᵀ V' = -Γ`, NLM1's `𝖢 = iγ₂` with `𝖢 γ₅ᵀ 𝖢⁻¹ = -γ₅`): as in
+`det_blockedChamberDiracC_inv_transpose`, with the spin label of the penalty coefficients
+reversed. -/
+theorem det_blockedChamberDiracC_inv_transpose_of_neg {Γ V V' : Matrix s s ℂ}
+    (hV : V * V' = 1) (hγV : ∀ μ, V * (-(γ μ)ᵀ) * V' = γ μ) (hΓV : V * Γᵀ * V' = -Γ)
+    (z : CubicalCell X (Fin (n + 1)) 1 → ℂ)
+    {P₁ P_L : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hΓ₁ : (1 ⊗ₖ Γ) * P₁ = P₁ * (1 ⊗ₖ Γ)) (hΓL : (1 ⊗ₖ Γ) * P_L = P_L * (1 ⊗ₖ Γ))
+    (hV₁ : (1 ⊗ₖ V) * P₁ᵀ = P₁ᵀ * (1 ⊗ₖ V)) (hVL : (1 ⊗ₖ V) * P_Lᵀ = P_Lᵀ * (1 ⊗ₖ V))
+    (c : Bool × Bool → ℂ) :
+    (blockedChamberDiracC γ w ρ p M z⁻¹ (1 ⊗ₖ Γ) P₁ᵀ P_Lᵀ fun x ↦ c (!x.1, x.2)).det =
+      (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) P₁ P_L c).det := by
+  rw [← det_transpose (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) P₁ P_L c),
+    transpose_blockedChamberDiracC w ρ p M γ z hΓ₁ hΓL c, transpose_one_kronecker,
+    ← det_one_kronecker_mul_mul hV (blockedChamberDiracC (fun μ ↦ -(γ μ)ᵀ) w ρ p M z⁻¹
+      (1 ⊗ₖ Γᵀ) P₁ᵀ P_Lᵀ c), spinConj_blockedChamberDiracC w ρ p M _ _ hV _ hV₁ hVL c, hΓV,
+    Matrix.kronecker_neg, blockedChamberDiracC_neg]
+  have hγ' : (fun μ ↦ V * (-(γ μ)ᵀ) * V') = γ := funext hγV
+  rw [hγ']
+
+/-- **Charge conjugation of the blocked operator at spin-blind coefficients**: for a charge
+conjugation with `V Γᵀ V' = ±Γ` and coefficients that do not see the spin label (`a b`, and
+FBM1's coefficients at `y = 0`), `det F(-A) = det F(A)`. -/
+theorem det_blockedChamberDiracC_inv_transpose_of_not {Γ V V' : Matrix s s ℂ}
+    (hV : V * V' = 1) (hγV : ∀ μ, V * (-(γ μ)ᵀ) * V' = γ μ)
+    (hΓV : V * Γᵀ * V' = Γ ∨ V * Γᵀ * V' = -Γ) (z : CubicalCell X (Fin (n + 1)) 1 → ℂ)
+    {P₁ P_L : Matrix ((X × SignedPerm (Fin (n + 1))) × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
+    (hΓ₁ : (1 ⊗ₖ Γ) * P₁ = P₁ * (1 ⊗ₖ Γ)) (hΓL : (1 ⊗ₖ Γ) * P_L = P_L * (1 ⊗ₖ Γ))
+    (hV₁ : (1 ⊗ₖ V) * P₁ᵀ = P₁ᵀ * (1 ⊗ₖ V)) (hVL : (1 ⊗ₖ V) * P_Lᵀ = P_Lᵀ * (1 ⊗ₖ V))
+    {c : Bool × Bool → ℂ} (hc : ∀ x, c (!x.1, x.2) = c x) :
+    (blockedChamberDiracC γ w ρ p M z⁻¹ (1 ⊗ₖ Γ) P₁ᵀ P_Lᵀ c).det =
+      (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) P₁ P_L c).det := by
+  rcases hΓV with hΓV | hΓV
+  · exact det_blockedChamberDiracC_inv_transpose γ w ρ p M hV hγV hΓV z hΓ₁ hΓL hV₁ hVL c
+  · have h := det_blockedChamberDiracC_inv_transpose_of_neg γ w ρ p M hV hγV hΓV z hΓ₁ hΓL hV₁
+      hVL c
+    rwa [show (fun x : Bool × Bool ↦ c (!x.1, x.2)) = c from funext hc] at h
+
 /-- **Charge conjugation of the coarse determinant** (FBM1, `δZ(-A) = δZ(A)`): for a charge
-conjugation matrix `V` as in `det_blockedChamberDiracC_inv_transpose`, block maps `𝒬₂, 𝒬₂♯` and
+conjugation matrix `V` with `V Γᵀ V' = ±Γ` (`det_blockedChamberDiracC_inv_transpose_of_not`; the
+coefficients of `F_∞` and `F₀` do not see the spin label), block maps `𝒬₂, 𝒬₂♯` and
 a coarse projection `P₂` whose fine means are the transposes of those of `𝒬, 𝒬♯, P`, with
 `det (b + b_L P₂) = det (b + b_L P)`, the coarse determinant of the inverted link field `z⁻¹` is
 that of `z`. -/
 theorem det_coarse_inv_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
     (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) {Γ V V' : Matrix s s ℂ} (hV : V * V' = 1)
-    (hγV : ∀ μ, V * (-(γ μ)ᵀ) * V' = γ μ) (hΓV : V * Γᵀ * V' = Γ)
+    (hγV : ∀ μ, V * (-(γ μ)ᵀ) * V' = γ μ) (hΓV : V * Γᵀ * V' = Γ ∨ V * Γᵀ * V' = -Γ)
     {Q Q₂ : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
     {Q' Q₂' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su P P₂ : Matrix (B × s) (B × s) ℂ}
@@ -421,17 +502,21 @@ theorem det_coarse_inv_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
         (Q₂' * P₂ * Q₂) (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q₂')).det =
       ((b : ℂ) • 1 + (c : ℂ) • P - Q * (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) (Q' * Q)
         (Q' * P * Q) (fun _ ↦ ((a * b : ℝ) : ℂ)))⁻¹ * (((a * b ^ 2 : ℝ) : ℂ) • Q')).det := by
-  have key : ∀ c' : Bool × Bool → ℂ,
+  have key : ∀ c' : Bool × Bool → ℂ, (∀ x, c' (!x.1, x.2) = c' x) →
       (blockedChamberDiracC γ w ρ p M z⁻¹ (1 ⊗ₖ Γ) (Q₂' * Q₂) (Q₂' * P₂ * Q₂) c').det =
-        (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) (Q' * Q) (Q' * P * Q) c').det := fun c' ↦ by
-    rw [h₁, hL]
-    exact det_blockedChamberDiracC_inv_transpose γ w ρ p M hV hγV hΓV z hΓ₁ hΓL hV₁ hVL c'
+        (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) (Q' * Q) (Q' * P * Q) c').det :=
+    fun c' hc' ↦ by
+      rw [h₁, hL]
+      exact det_blockedChamberDiracC_inv_transpose_of_not γ w ρ p M hV hγV hΓV z hΓ₁ hΓL hV₁
+        hVL hc'
   have hFinf₂ : IsUnit (blockedChamberDiracC γ w ρ p M z⁻¹ (1 ⊗ₖ Γ) (Q₂' * Q₂) (Q₂' * P₂ * Q₂)
       (fun _ ↦ ((a * b : ℝ) : ℂ))).det := by
-    rw [key]
+    rw [key (fun _ ↦ ((a * b : ℝ) : ℂ)) fun _ ↦ rfl]
     exact hFinf
   rw [det_coarse_eq_mul_div_blockedChamberDiracC γ w ρ p M hb hc a z⁻¹ hS₂ hPP₂ hFinf₂,
-    det_coarse_eq_mul_div_blockedChamberDiracC γ w ρ p M hb hc a z hS hPP hFinf, hdet, key, key]
+    det_coarse_eq_mul_div_blockedChamberDiracC γ w ρ p M hb hc a z hS hPP hFinf, hdet,
+    key (fun _ ↦ ((a * b : ℝ) : ℂ)) fun _ ↦ rfl,
+    key (blockPenaltyCoeffs a b c 0) (blockPenaltyCoeffs_zero_not a b c)]
 
 /-- FBM1's penalty coefficients at `y = 0` are real. -/
 theorem conj_blockPenaltyCoeffs_zero (a b c : ℝ) (x : Bool × Bool) :
@@ -442,16 +527,17 @@ theorem conj_blockPenaltyCoeffs_zero (a b c : ℝ) (x : Bool × Bool) :
 
 /-- **Reality of the coarse determinant** (FBM1, `conj δZ(Ā) = δZ(A)`): with a charge
 conjugation matrix `V` as in `det_coarse_inv_eq` and a matrix `ϰ = W` (`W W' = 1`,
-`W conj(γ_μ) W' = γ_μ`, `W conj(Γ) W' = Γ`; FBM1's `ϰ = γ₅ 𝖢`) whose spin action commutes with
+`W conj(γ_μ) W' = γ_μ`, `W conj(Γ) W' = ±Γ`; FBM1's `ϰ = γ₅ 𝖢`) whose spin action commutes with
 the transposed means, block maps `𝒬₃, 𝒬₃♯` and a coarse projection `P₃` whose fine means are the
 conjugate transposes of those of `𝒬, 𝒬♯, P`, with `det (b + b_L P₃) = conj det (b + b_L P)`, the
 conjugate of the coarse determinant at the link field `conj(z)⁻¹` (the field of `Ā`) is the
 coarse determinant at `z`. -/
 theorem conj_det_coarse_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
     (z : CubicalCell X (Fin (n + 1)) 1 → ℂ) {Γ V V' W W' : Matrix s s ℂ} (hV : V * V' = 1)
-    (hγV : ∀ μ, V * (-(γ μ)ᵀ) * V' = γ μ) (hΓV : V * Γᵀ * V' = Γ) (hW : W * W' = 1)
+    (hγV : ∀ μ, V * (-(γ μ)ᵀ) * V' = γ μ) (hΓV : V * Γᵀ * V' = Γ ∨ V * Γᵀ * V' = -Γ)
+    (hW : W * W' = 1)
     (hγW : ∀ μ, W * (γ μ).map (starRingEnd ℂ) * W' = γ μ)
-    (hΓW : W * Γ.map (starRingEnd ℂ) * W' = Γ)
+    (hΓW : W * Γ.map (starRingEnd ℂ) * W' = Γ ∨ W * Γ.map (starRingEnd ℂ) * W' = -Γ)
     {Q Q₃ : Matrix (B × s) ((X × SignedPerm (Fin (n + 1))) × s) ℂ}
     {Q' Q₃' : Matrix ((X × SignedPerm (Fin (n + 1))) × s) (B × s) ℂ}
     {Su P P₃ : Matrix (B × s) (B × s) ℂ}
@@ -482,18 +568,27 @@ theorem conj_det_coarse_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
     funext l
     simp
   have key : ∀ c' : Bool × Bool → ℂ, (fun x ↦ starRingEnd ℂ (c' x)) = c' →
+      (∀ x, c' (!x.1, x.2) = c' x) →
       starRingEnd ℂ (blockedChamberDiracC γ w ρ p M (fun l ↦ (starRingEnd ℂ (z l))⁻¹)
         (1 ⊗ₖ Γ) (Q₃' * Q₃) (Q₃' * P₃ * Q₃) c').det =
         (blockedChamberDiracC γ w ρ p M z (1 ⊗ₖ Γ) (Q' * Q) (Q' * P * Q) c').det := by
-    intro c' hc'
+    intro c' hc' hn
     rw [RingHom.map_det, RingHom.mapMatrix_apply, map_conj_blockedChamberDiracC, hz,
       map_conj_one_kronecker, h₁, hL, hmm, hmm, hc',
       ← det_one_kronecker_mul_mul hW (blockedChamberDiracC (fun μ ↦ (γ μ).map (starRingEnd ℂ))
         w ρ p M z⁻¹ (1 ⊗ₖ Γ.map (starRingEnd ℂ)) (Q' * Q)ᵀ (Q' * P * Q)ᵀ c'),
-      spinConj_blockedChamberDiracC w ρ p M _ _ hW _ hW₁ hWL c', hΓW]
+      spinConj_blockedChamberDiracC w ρ p M _ _ hW _ hW₁ hWL c']
     have hγ' : (fun μ ↦ W * (γ μ).map (starRingEnd ℂ) * W') = γ := funext hγW
-    rw [hγ']
-    exact det_blockedChamberDiracC_inv_transpose γ w ρ p M hV hγV hΓV z hΓ₁ hΓL hV₁ hVL c'
+    have hΓ' : blockedChamberDiracC γ w ρ p M z⁻¹ (1 ⊗ₖ (W * Γ.map (starRingEnd ℂ) * W'))
+        (Q' * Q)ᵀ (Q' * P * Q)ᵀ c' =
+        blockedChamberDiracC γ w ρ p M z⁻¹ (1 ⊗ₖ Γ) (Q' * Q)ᵀ (Q' * P * Q)ᵀ c' := by
+      rcases hΓW with hΓW | hΓW
+      · rw [hΓW]
+      · rw [hΓW, Matrix.kronecker_neg, blockedChamberDiracC_neg,
+          show (fun x : Bool × Bool ↦ c' (!x.1, x.2)) = c' from funext hn]
+    rw [hγ', hΓ']
+    exact det_blockedChamberDiracC_inv_transpose_of_not γ w ρ p M hV hγV hΓV z hΓ₁ hΓL hV₁ hVL
+      hn
   have hcab : (fun _ : Bool × Bool ↦ starRingEnd ℂ ((a * b : ℝ) : ℂ)) =
       fun _ ↦ ((a * b : ℝ) : ℂ) := by
     funext _
@@ -502,12 +597,13 @@ theorem conj_det_coarse_eq {b c : ℝ} (hb : 0 < b) (hc : 0 ≤ c) (a : ℝ)
       blockPenaltyCoeffs a b c 0 := funext (conj_blockPenaltyCoeffs_zero a b c)
   have hFinf₃ : IsUnit (blockedChamberDiracC γ w ρ p M (fun l ↦ (starRingEnd ℂ (z l))⁻¹)
       (1 ⊗ₖ Γ) (Q₃' * Q₃) (Q₃' * P₃ * Q₃) (fun _ ↦ ((a * b : ℝ) : ℂ))).det := by
-    have h := key _ hcab
+    have h := key _ hcab fun _ ↦ rfl
     rw [isUnit_iff_ne_zero, ← (starRingEnd ℂ).injective.ne_iff, map_zero, h]
     exact hFinf.ne_zero
   rw [det_coarse_eq_mul_div_blockedChamberDiracC γ w ρ p M hb hc a _ hS₃ hPP₃ hFinf₃,
     det_coarse_eq_mul_div_blockedChamberDiracC γ w ρ p M hb hc a z hS hPP hFinf, map_div₀,
-    map_mul, hdet, Complex.conj_conj, key _ hcab, key _ hc0]
+    map_mul, hdet, Complex.conj_conj, key _ hcab fun _ ↦ rfl,
+    key _ hc0 (blockPenaltyCoeffs_zero_not a b c)]
 
 end Symmetry
 

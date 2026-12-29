@@ -221,7 +221,7 @@ theorem blockMean_one_mul_apply (Y : Matrix (V × s) (V × s) ℂ) (a b : V × s
     (blockMean (s := s) β 1 * Y) a b =
       ((#{v | β v = β a.1} : ℕ) : ℂ)⁻¹ *
         ∑ c ∈ {c : V × s | β c.1 = β a.1 ∧ c.2 = a.2}, Y c b := by
-  simp only [mul_apply, blockMean_one_apply, ite_mul, zero_mul]
+  simp only [Matrix.mul_apply, blockMean_one_apply, ite_mul, zero_mul]
   rw [← Finset.sum_filter, Finset.mul_sum]
   exact Finset.sum_congr (by ext c; simp [eq_comm]) fun c _ ↦ rfl
 
@@ -400,7 +400,7 @@ theorem blockMeanUnits_eq_kronecker (ψ : V → ℂˣ) :
     blockMeanUnits (s := s) β ψ = (of fun v v' : V ↦ if β v = β v' then
       ((((ψ v)⁻¹ : ℂˣ) : ℂ) * ψ v') * ((#{x | β x = β v} : ℕ) : ℂ)⁻¹ else 0) ⊗ₖ 1 := by
   ext a b
-  rw [blockMeanUnits_apply, kroneckerMap_apply, of_apply, one_apply]
+  rw [blockMeanUnits_apply, kroneckerMap_apply, of_apply, Matrix.one_apply]
   by_cases h1 : β a.1 = β b.1 <;> by_cases h2 : a.2 = b.2 <;> simp [h1, h2]
 
 /-- **The block means with complex phases commute with the spin matrices** `1 ⊗ Γ`. -/
@@ -416,7 +416,7 @@ theorem blockMean_eq_kronecker :
     blockMean (s := s) β φ = (of fun v v' : V ↦ if β v = β v' then
       (starRingEnd ℂ (φ v) * φ v') * ((#{x | β x = β v} : ℕ) : ℂ)⁻¹ else 0) ⊗ₖ 1 := by
   ext a b
-  rw [blockMean_apply, kroneckerMap_apply, of_apply, one_apply]
+  rw [blockMean_apply, kroneckerMap_apply, of_apply, Matrix.one_apply]
   by_cases h1 : β a.1 = β b.1 <;> by_cases h2 : a.2 = b.2 <;> simp [h1, h2]
 
 /-- **The block means commute with the spin matrices** `1 ⊗ Γ`. -/
@@ -506,7 +506,7 @@ phases. -/
 theorem blockAverageUnits_mul_blockLiftUnits (ψ : V → ℂˣ) (hβ : Function.Surjective β) :
     blockAverageUnits (s := s) β ψ * blockLiftUnits (s := s) β ψ = 1 := by
   ext a b
-  rw [mul_apply, one_apply]
+  rw [Matrix.mul_apply, Matrix.one_apply]
   have hterm : ∀ c : V × s, blockAverageUnits (s := s) β ψ a c * blockLiftUnits β ψ c b =
       if β c.1 = a.1 ∧ c.2 = a.2 then
         (if a = b then ((#{v | β v = a.1} : ℕ) : ℂ)⁻¹ else 0) else 0 := fun c ↦ by
@@ -538,7 +538,7 @@ omit [DecidableEq V] in
 theorem blockLiftUnits_mul_blockAverageUnits [Fintype B] (ψ : V → ℂˣ) :
     blockLiftUnits (s := s) β ψ * blockAverageUnits (s := s) β ψ = blockMeanUnits β ψ := by
   ext a b
-  rw [mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single (β a.1)]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single (β a.1)]
   · rw [Finset.sum_eq_single a.2]
     · rw [blockLiftUnits_apply, blockAverageUnits_apply, blockMeanUnits_apply,
         ite_eq_left ⟨rfl, rfl⟩]
@@ -553,6 +553,15 @@ theorem blockLiftUnits_mul_blockAverageUnits [Fintype B] (ψ : V → ℂˣ) :
     exact Finset.sum_eq_zero fun α _ ↦ by
       rw [blockLiftUnits_apply, ite_eq_right fun h ↦ he h.1.symm, zero_mul]
   · simp
+
+omit [DecidableEq V] in
+/-- **The entries of `𝒬♯ T 𝒬` at complex phases read the phases only at their two spinors**: the
+row `i` of `𝒬♯` carries `ψ(i)⁻¹`, the column `j` of `𝒬` carries `ψ(j)`. -/
+theorem blockLiftUnits_mul_mul_blockAverageUnits_apply_congr [Fintype B] {ψ ψ' : V → ℂˣ}
+    (T : Matrix (B × s) (B × s) ℂ) {i j : V × s} (hi : ψ i.1 = ψ' i.1) (hj : ψ j.1 = ψ' j.1) :
+    (blockLiftUnits β ψ * T * blockAverageUnits β ψ : Matrix (V × s) (V × s) ℂ) i j =
+      (blockLiftUnits β ψ' * T * blockAverageUnits β ψ' : Matrix (V × s) (V × s) ℂ) i j := by
+  simp only [Matrix.mul_apply, blockLiftUnits_apply, blockAverageUnits_apply, hi, hj]
 
 omit [DecidableEq V] in
 /-- **`Q♯ Q = Π`** (FBM1 (block-algebra)): the reverse of the average after the average is the
@@ -624,7 +633,7 @@ theorem blockLiftUnits_mul_blockLiftUnits [Fintype B] (ψ : V → ℂˣ) (π : B
     blockLiftUnits (s := s) β ψ * blockLiftUnits π χ =
       blockLiftUnits (π ∘ β) (fun v ↦ χ (β v) * ψ v) := by
   ext a b
-  rw [mul_apply, Finset.sum_eq_single (β a.1, a.2)]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (β a.1, a.2)]
   · rw [blockLiftUnits_apply, blockLiftUnits_apply, blockLiftUnits_apply, ite_eq_left ⟨rfl, rfl⟩]
     simp only [Function.comp_apply, _root_.mul_inv_rev, Units.val_mul]
     split_ifs <;> ring
@@ -659,7 +668,7 @@ theorem blockAverageUnits_mul_blockAverageUnits [Fintype B] (ψ : V → ℂˣ) {
     simp only [mem_filter, mem_univ, true_and]
     exact ⟨fun h ↦ h.2, fun hv ↦ ⟨by rw [hv, he], hv⟩⟩
   ext a b
-  rw [mul_apply, Finset.sum_eq_single (β b.1, b.2)]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (β b.1, b.2)]
   · rw [blockAverageUnits_apply (β := β) ψ (β b.1, b.2) b, ite_eq_left ⟨rfl, rfl⟩,
       blockAverageUnits_apply, blockAverageUnits_apply]
     simp only [Function.comp_apply, Units.val_mul]

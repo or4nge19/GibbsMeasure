@@ -386,7 +386,7 @@ theorem sum_sq_curl_torusBlockAverage_le (A : LatticeLink (ι → ZMod (L * N)) 
 
 /-- **`k` steps contract the curl**: `L ^ (d k) ‖curl (Q^k A)‖² ≤ L ^ (4 k) ‖curl A‖²`. -/
 theorem sum_sq_curl_iterBlockAverage_le (k : ℕ)
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     (L : ℝ) ^ (Fintype.card ι * k) * ∑ p, curl (Pi.single · 1) (iterBlockAverage L N k A) p ^ 2 ≤
       (L : ℝ) ^ (4 * k) * ∑ p, curl (Pi.single · 1) A p ^ 2 := by
   induction k with
@@ -394,25 +394,25 @@ theorem sum_sq_curl_iterBlockAverage_le (k : ℕ)
     simp only [iterBlockAverage, mul_zero, pow_zero, one_mul]
     exact le_rfl
   | succ k ih =>
-    have hstep := sum_sq_curl_torusBlockAverage_le (L := L) (N := torusSize L N k) A
-    have h := ih (torusBlockAverage L (torusSize L N k) A)
+    have hstep := sum_sq_curl_torusBlockAverage_le (L := L) (N := towerSize L N k) A
+    have h := ih (torusBlockAverage L (towerSize L N k) A)
     have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
     suffices key : (L : ℝ) ^ (Fintype.card ι * (k + 1)) * ∑ p, curl (Pi.single · 1)
-        (iterBlockAverage L N k (torusBlockAverage L (torusSize L N k) A)) p ^ 2 ≤
+        (iterBlockAverage L N k (torusBlockAverage L (towerSize L N k) A)) p ^ 2 ≤
           (L : ℝ) ^ (4 * (k + 1)) * ∑ p, curl (Pi.single · 1) A p ^ 2 from key
     calc (L : ℝ) ^ (Fintype.card ι * (k + 1)) *
           ∑ p, curl (Pi.single · 1)
-            (iterBlockAverage L N k (torusBlockAverage L (torusSize L N k) A)) p ^ 2
+            (iterBlockAverage L N k (torusBlockAverage L (towerSize L N k) A)) p ^ 2
         = (L : ℝ) ^ Fintype.card ι * ((L : ℝ) ^ (Fintype.card ι * k) *
             ∑ p, curl (Pi.single · 1)
-              (iterBlockAverage L N k (torusBlockAverage L (torusSize L N k) A)) p ^ 2) := by
+              (iterBlockAverage L N k (torusBlockAverage L (towerSize L N k) A)) p ^ 2) := by
           rw [mul_add, mul_one, pow_add]
           ring
       _ ≤ (L : ℝ) ^ Fintype.card ι * ((L : ℝ) ^ (4 * k) *
-            ∑ p, curl (Pi.single · 1) (torusBlockAverage L (torusSize L N k) A) p ^ 2) :=
+            ∑ p, curl (Pi.single · 1) (torusBlockAverage L (towerSize L N k) A) p ^ 2) :=
           mul_le_mul_of_nonneg_left h (by positivity)
       _ = (L : ℝ) ^ (4 * k) * ((L : ℝ) ^ Fintype.card ι *
-            ∑ p, curl (Pi.single · 1) (torusBlockAverage L (torusSize L N k) A) p ^ 2) := by
+            ∑ p, curl (Pi.single · 1) (torusBlockAverage L (towerSize L N k) A) p ^ 2) := by
           ring
       _ ≤ (L : ℝ) ^ (4 * k) * ((L : ℝ) ^ 4 * ∑ p, curl (Pi.single · 1) A p ^ 2) :=
           mul_le_mul_of_nonneg_left hstep (by positivity)
@@ -452,11 +452,11 @@ theorem mul_dotProduct_curlMatrix_le_mul_blockForm (ho : o.Nodup) (ho' : ∀ μ,
 theorem pow_mul_dotProduct_curlMatrix_le_pow_mul_iterBlockForm (ho : o.Nodup)
     (ho' : ∀ μ, μ ∈ o) (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
     (L : ℝ) ^ (Fintype.card ι * k) * ((curlMatrix ι N *ᵥ B) ⬝ᵥ (curlMatrix ι N *ᵥ B)) ≤
-      (L : ℝ) ^ (4 * k) * ((iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) *ᵥ B) ⬝ᵥ
-        (iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) *ᵥ B)) := by
+      (L : ℝ) ^ (4 * k) * ((iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) *ᵥ B) ⬝ᵥ
+        (iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) *ᵥ B)) := by
   obtain ⟨A, hA, hval⟩ := (isLeast_iterBlockForm (L := L) (N := N) ho ho' k
-    (curl_eq_zero_of_curlMatrix_mulVec_eq_zero (M := torusSize L N k))
-    (curlMatrix_mulVec_gradient (M := torusSize L N k)) B).1
+    (curl_eq_zero_of_curlMatrix_mulVec_eq_zero (M := towerSize L N k))
+    (curlMatrix_mulVec_gradient (M := towerSize L N k)) B).1
   dsimp only at hval
   rw [← hval, dotProduct_curlMatrix_mulVec_self, dotProduct_curlMatrix_mulVec_self,
     ← show iterBlockAverage L N k A = B from hA]
@@ -468,12 +468,6 @@ section PlaneWave
 
 open ZMod
 
-omit [NeZero L] [NeZero N] in
-/-- `torusSize L N k = L ^ k N`. -/
-theorem torusSize_eq (k : ℕ) : torusSize L N k = L ^ k * N := by
-  induction k with
-  | zero => simp [torusSize]
-  | succ k ih => rw [torusSize, ih, pow_succ]; ring
 
 omit [NeZero N] in
 /-- The offsets from the centre enumerate the block:
@@ -599,8 +593,8 @@ theorem torusLineAverage_re_sum {J : Type*} [Fintype J] (r : J → ι → ZMod N
 variable (L N) in
 /-- The lift of a coarse momentum `q` to the torus `(ℤ/L^k N)^ι` of `k` blockings, read in
 `(-N/2, N/2]`; for `k = 1`, `minimalLift`. -/
-def iterMinimalLift (k : ℕ) (q : ι → ZMod N) : ι → ZMod (torusSize L N k) :=
-  fun μ ↦ (((q μ).valMinAbs : ℤ) : ZMod (torusSize L N k))
+def iterMinimalLift (k : ℕ) (q : ι → ZMod N) : ι → ZMod (towerSize L N k) :=
+  fun μ ↦ (((q μ).valMinAbs : ℤ) : ZMod (towerSize L N k))
 
 omit [Fintype ι] [LinearOrder ι] [NeZero L] [NeZero N] in
 theorem iterMinimalLift_zero (q : ι → ZMod N) : iterMinimalLift L N 0 q = q :=
@@ -610,7 +604,7 @@ omit [Fintype ι] [LinearOrder ι] in
 /-- The lift to `k + 1` blockings is the minimal lift of the lift to `k` blockings. -/
 theorem iterMinimalLift_succ (k : ℕ) (q : ι → ZMod N) :
     iterMinimalLift L N (k + 1) q =
-      minimalLift L (torusSize L N k) (iterMinimalLift L N k q) := by
+      minimalLift L (towerSize L N k) (iterMinimalLift L N k q) := by
   funext μ
   simp only [iterMinimalLift, minimalLift]
   congr 1
@@ -618,8 +612,8 @@ theorem iterMinimalLift_succ (k : ℕ) (q : ι → ZMod N) :
   rw [ZMod.valMinAbs_spec]
   refine ⟨rfl, ?_⟩
   have h := (q μ).valMinAbs_mem_Ioc
-  have hN : (N : ℤ) ≤ torusSize L N k := by
-    rw [torusSize_eq]
+  have hN : (N : ℤ) ≤ towerSize L N k := by
+    rw [towerSize_eq]
     exact_mod_cast Nat.le_mul_of_pos_left N (pow_pos (NeZero.pos L) k)
   exact ⟨by linarith [h.1], by linarith [h.2]⟩
 
@@ -629,13 +623,13 @@ theorem iterMinimalLift_injective (k : ℕ) : Injective (iterMinimalLift (ι := 
     funext μ
     have h1 := congrFun h μ
     simp only [iterMinimalLift] at h1
-    have hd : N ∣ torusSize L N k := by rw [torusSize_eq]; exact Dvd.intro_left _ rfl
+    have hd : N ∣ towerSize L N k := by rw [towerSize_eq]; exact Dvd.intro_left _ rfl
     have h2 := congrArg (ZMod.castHom hd (ZMod N)) h1
     simpa only [map_intCast, ZMod.coe_valMinAbs] using h2
 
 omit [LinearOrder ι] in
 theorem torusChar_iterMinimalLift_zero (q x : ι → ZMod N) :
-    torusChar (torusSize L N 0) (iterMinimalLift L N 0 q) x = torusChar N q x := by
+    torusChar (towerSize L N 0) (iterMinimalLift L N 0 q) x = torusChar N q x := by
   change torusChar N (iterMinimalLift L N 0 q) x = _
   rw [iterMinimalLift_zero]
 
@@ -645,13 +639,13 @@ variable (L N) in
 `q`. -/
 noncomputable def iterLineSymbol (k : ℕ) (q : ι → ZMod N) (μ : ι) : ℂ :=
   ∏ j ∈ range k, ((L : ℂ) ^ Fintype.card ι)⁻¹ *
-    (blockSymbol L (torusSize L N j) (iterMinimalLift L N j q) *
-      lineSymbol L (torusSize L N j) (iterMinimalLift L N j q) μ)
+    (blockSymbol L (towerSize L N j) (iterMinimalLift L N j q) *
+      lineSymbol L (towerSize L N j) (iterMinimalLift L N j q) μ)
 
 theorem iterLineSymbol_succ (k : ℕ) (q : ι → ZMod N) (μ : ι) :
     iterLineSymbol L N (k + 1) q μ = iterLineSymbol L N k q μ * (((L : ℂ) ^ Fintype.card ι)⁻¹ *
-      (blockSymbol L (torusSize L N k) (iterMinimalLift L N k q) *
-        lineSymbol L (torusSize L N k) (iterMinimalLift L N k q) μ)) :=
+      (blockSymbol L (towerSize L N k) (iterMinimalLift L N k q) *
+        lineSymbol L (towerSize L N k) (iterMinimalLift L N k q) μ)) :=
   prod_range_succ _ _
 
 variable (L N) in
@@ -659,15 +653,15 @@ variable (L N) in
 `S_μ = ∑_{t < L^k} e^{2πi t p_μ / L^k N}`, `p` the lift of `q`. -/
 noncomputable def iterLineSum (k : ℕ) (q : ι → ZMod N) (μ : ι) : ℂ :=
   ∑ t ∈ range (L ^ k),
-    ((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) ^ t
+    ((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) ^ t
 
 omit [Fintype ι] [LinearOrder ι] in
 /-- **The line symbols telescope**: `S^{(k+1)}_μ = S^{(k)}_μ v_{k μ}`, a geometric sum of `L^{k+1}`
 terms split into `L^k` blocks of `L`. -/
 theorem iterLineSum_succ (k : ℕ) (q : ι → ZMod N) (μ : ι) :
     iterLineSum L N (k + 1) q μ =
-      iterLineSum L N k q μ * lineSymbol L (torusSize L N k) (iterMinimalLift L N k q) μ := by
-  have hζ := zmod_minimalLift_one_pow (L := L) (N := torusSize L N k) (iterMinimalLift L N k q) μ
+      iterLineSum L N k q μ * lineSymbol L (towerSize L N k) (iterMinimalLift L N k q) μ := by
+  have hζ := zmod_minimalLift_one_pow (L := L) (N := towerSize L N k) (iterMinimalLift L N k q) μ
   rw [iterLineSum, iterLineSum, lineSymbol, ← hζ, geom_sum_pow_mul_geom_sum, ← pow_succ]
   congr 2
   rw [iterMinimalLift_succ]
@@ -688,14 +682,14 @@ theorem iterLineSymbol_eq (k : ℕ) (q : ι → ZMod N) (μ : ι) :
 omit [Fintype ι] [LinearOrder ι] in
 /-- `L ^ k` fine steps make one coarse step. -/
 theorem zmod_iterMinimalLift_one_pow (k : ℕ) (q : ι → ZMod N) (μ : ι) :
-    ((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) ^ (L ^ k) =
+    ((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) ^ (L ^ k) =
       ((AddChar.zmod N (q μ) 1 : Circle) : ℂ) := by
   have hL : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne L)
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  have hT : ((torusSize L N k : ℕ) : ℝ) = (L : ℝ) ^ k * N := by rw [torusSize_eq]; push_cast; ring
+  have hT : ((towerSize L N k : ℕ) : ℝ) = (L : ℝ) ^ k * N := by rw [towerSize_eq]; push_cast; ring
   rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_one, iterMinimalLift]
   conv_rhs => rw [← ZMod.coe_valMinAbs (q μ)]
-  rw [show ((L ^ k : ℕ) : ZMod (torusSize L N k)) = (((L ^ k : ℕ) : ℤ) : ZMod (torusSize L N k))
+  rw [show ((L ^ k : ℕ) : ZMod (towerSize L N k)) = (((L ^ k : ℕ) : ℤ) : ZMod (towerSize L N k))
       by simp,
     show (1 : ZMod N) = ((1 : ℤ) : ZMod N) by simp, AddChar.zmod_intCast, AddChar.zmod_intCast]
   congr 2
@@ -706,7 +700,7 @@ theorem zmod_iterMinimalLift_one_pow (k : ℕ) (q : ι → ZMod N) (μ : ι) :
 omit [Fintype ι] [LinearOrder ι] in
 /-- `(e^{2πi p_μ / L^k N} - 1) S_μ = e^{2πi q_μ / N} - 1`. -/
 theorem sub_one_mul_iterLineSum (k : ℕ) (q : ι → ZMod N) (μ : ι) :
-    (((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) - 1) *
+    (((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) - 1) *
         iterLineSum L N k q μ = ((AddChar.zmod N (q μ) 1 : Circle) : ℂ) - 1 := by
   rw [iterLineSum, mul_comm, geom_sum_mul, zmod_iterMinimalLift_one_pow]
 
@@ -714,7 +708,7 @@ omit [Fintype ι] [LinearOrder ι] in
 /-- **The symbol of the straight sum of `L ^ k` steps is bounded below**: `|S_μ| ≥ 2 L ^ k / π`. -/
 theorem norm_iterLineSum_ge (k : ℕ) (q : ι → ZMod N) (μ : ι) :
     2 * (L : ℝ) ^ k / Real.pi ≤ ‖iterLineSum L N k q μ‖ := by
-  have h := two_mul_div_pi_le_norm_sum_zmod (L := L ^ k) (M := torusSize L N k)
+  have h := two_mul_div_pi_le_norm_sum_zmod (L := L ^ k) (M := towerSize L N k)
     ((q μ).valMinAbs) (by
       have hN : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_neZero N
       have hk : |((q μ).valMinAbs : ℝ)| ≤ N / 2 := by
@@ -722,7 +716,7 @@ theorem norm_iterLineSum_ge (k : ℕ) (q : ι → ZMod N) (μ : ι) :
         rw [← Int.cast_abs, ← Int.natCast_natAbs]
         calc (((q μ).valMinAbs.natAbs : ℕ) : ℝ) ≤ ((N / 2 : ℕ) : ℝ) := by exact_mod_cast this
           _ ≤ N / 2 := Nat.cast_div_le
-      rw [torusSize_eq]
+      rw [towerSize_eq]
       push_cast
       nlinarith [pow_nonneg (Nat.cast_nonneg L : (0 : ℝ) ≤ L) k])
   rw [ZMod.sum_fin_zmod_eq_sum_range_pow] at h
@@ -752,18 +746,18 @@ variable (L N) in
 /-- **Plane-wave fields** on the torus of `k` blockings: the real part of
 `∑_q c_{q μ} e_{p(q)}`, `p(q) = iterMinimalLift k q`. -/
 noncomputable def planeWaveField (k : ℕ) (c : (ι → ZMod N) → ι → ℂ) :
-    LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ := fun l ↦
-  (∑ q, c q l.dir * torusChar (torusSize L N k) (iterMinimalLift L N k q) l.site).re
+    LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ := fun l ↦
+  (∑ q, c q l.dir * torusChar (towerSize L N k) (iterMinimalLift L N k q) l.site).re
 
 /-- One straight-line average of a plane-wave field. -/
 theorem torusLineAverage_planeWaveField (k : ℕ) (c : (ι → ZMod N) → ι → ℂ) :
-    torusLineAverage L (torusSize L N k) (planeWaveField L N (k + 1) c) =
+    torusLineAverage L (towerSize L N k) (planeWaveField L N (k + 1) c) =
       planeWaveField L N k fun q μ ↦ c q μ * (((L : ℂ) ^ Fintype.card ι)⁻¹ *
-        (blockSymbol L (torusSize L N k) (iterMinimalLift L N k q) *
-          lineSymbol L (torusSize L N k) (iterMinimalLift L N k q) μ)) := by
+        (blockSymbol L (towerSize L N k) (iterMinimalLift L N k q) *
+          lineSymbol L (towerSize L N k) (iterMinimalLift L N k q) μ)) := by
   have h : planeWaveField L N (k + 1) c =
-      fun l : LatticeLink (ι → ZMod (L * torusSize L N k)) ι ↦ (∑ q, c q l.dir *
-        torusChar (L * torusSize L N k) (minimalLift L (torusSize L N k)
+      fun l : LatticeLink (ι → ZMod (L * towerSize L N k)) ι ↦ (∑ q, c q l.dir *
+        torusChar (L * towerSize L N k) (minimalLift L (towerSize L N k)
           (iterMinimalLift L N k q)) l.site).re := by
     funext l
     simp only [planeWaveField, iterMinimalLift_succ]
@@ -772,29 +766,29 @@ theorem torusLineAverage_planeWaveField (k : ℕ) (c : (ι → ZMod N) → ι �
   rfl
 
 /-- `k` block averages map gradients to gradients. -/
-theorem exists_iterBlockAverage_gradient (k : ℕ) (χ : (ι → ZMod (torusSize L N k)) → ℝ) :
+theorem exists_iterBlockAverage_gradient (k : ℕ) (χ : (ι → ZMod (towerSize L N k)) → ℝ) :
     ∃ Ψ, iterBlockAverage L N k (gradient (Pi.single · 1) χ) = gradient (Pi.single · 1) Ψ := by
   induction k with
   | zero => exact ⟨χ, rfl⟩
   | succ k ih =>
-    obtain ⟨Ψ, hΨ⟩ := ih (χ ∘ torusBlockCenter L (torusSize L N k))
+    obtain ⟨Ψ, hΨ⟩ := ih (χ ∘ torusBlockCenter L (towerSize L N k))
     refine ⟨Ψ, ?_⟩
-    have h := torusBlockAverage_gradient (ι := ι) (L := L) (N := torusSize L N k) χ
+    have h := torusBlockAverage_gradient (ι := ι) (L := L) (N := towerSize L N k) χ
     exact (congrArg (iterBlockAverage L N k) h).trans hΨ
 
 /-- Every coarse gradient is the `k`-step block average of a fine gradient. -/
 theorem exists_iterBlockAverage_gradient_eq (k : ℕ) (Ψ : (ι → ZMod N) → ℝ) :
-    ∃ χ : (ι → ZMod (torusSize L N k)) → ℝ,
+    ∃ χ : (ι → ZMod (towerSize L N k)) → ℝ,
       iterBlockAverage L N k (gradient (Pi.single · 1) χ) = gradient (Pi.single · 1) Ψ := by
   induction k with
   | zero => exact ⟨Ψ, rfl⟩
   | succ k ih =>
     obtain ⟨χ, hχ⟩ := ih
-    refine ⟨χ ∘ torusBlockIndex L (torusSize L N k), ?_⟩
-    have h : χ ∘ torusBlockIndex L (torusSize L N k) ∘ torusBlockCenter L (torusSize L N k) = χ :=
+    refine ⟨χ ∘ torusBlockIndex L (towerSize L N k), ?_⟩
+    have h : χ ∘ torusBlockIndex L (towerSize L N k) ∘ torusBlockCenter L (towerSize L N k) = χ :=
       funext fun z ↦ by simp only [Function.comp_apply, torusBlockIndex_torusBlockCenter]
-    have h' := torusBlockAverage_gradient (ι := ι) (L := L) (N := torusSize L N k)
-      (χ ∘ torusBlockIndex L (torusSize L N k))
+    have h' := torusBlockAverage_gradient (ι := ι) (L := L) (N := towerSize L N k)
+      (χ ∘ torusBlockIndex L (towerSize L N k))
     rw [comp_assoc, h] at h'
     exact (congrArg (iterBlockAverage L N k) h').trans hχ
 
@@ -814,20 +808,20 @@ theorem exists_iterBlockAverage_planeWaveField (k : ℕ) (c : (ι → ZMod N) �
     simp only [planeWaveField, torusChar_iterMinimalLift_zero]
   | succ k ih =>
     obtain ⟨Ψ₁, h₁⟩ := ih fun q μ ↦ c q μ * (((L : ℂ) ^ Fintype.card ι)⁻¹ *
-        (blockSymbol L (torusSize L N k) (iterMinimalLift L N k q) *
-          lineSymbol L (torusSize L N k) (iterMinimalLift L N k q) μ))
+        (blockSymbol L (towerSize L N k) (iterMinimalLift L N k q) *
+          lineSymbol L (towerSize L N k) (iterMinimalLift L N k q) μ))
     obtain ⟨Ψ₂, h₂⟩ := exists_iterBlockAverage_gradient (L := L) (N := N) k
-      (contourPotential L (torusSize L N k) (planeWaveField L N (k + 1) c))
+      (contourPotential L (towerSize L N k) (planeWaveField L N (k + 1) c))
     refine ⟨Ψ₁ + Ψ₂, ?_⟩
     have e₁ := torusBlockAverage_eq_torusLineAverage_sub_gradient (ι := ι) (L := L)
-      (N := torusSize L N k) (planeWaveField L N (k + 1) c)
-    change iterBlockAverage L N k (torusBlockAverage L (torusSize L N k)
+      (N := towerSize L N k) (planeWaveField L N (k + 1) c)
+    change iterBlockAverage L N k (torusBlockAverage L (towerSize L N k)
       (planeWaveField L N (k + 1) c)) = _
     rw [e₁, map_sub, torusLineAverage_planeWaveField, h₁, h₂, map_add]
     have h : (fun l : LatticeLink (ι → ZMod N) ι ↦ (∑ q, c q l.dir *
         (((L : ℂ) ^ Fintype.card ι)⁻¹ *
-          (blockSymbol L (torusSize L N k) (iterMinimalLift L N k q) *
-            lineSymbol L (torusSize L N k) (iterMinimalLift L N k q) l.dir)) *
+          (blockSymbol L (towerSize L N k) (iterMinimalLift L N k q) *
+            lineSymbol L (towerSize L N k) (iterMinimalLift L N k q) l.dir)) *
               iterLineSymbol L N k q l.dir * torusChar N q l.site).re) =
         fun l ↦ (∑ q, c q l.dir * iterLineSymbol L N (k + 1) q l.dir *
           torusChar N q l.site).re := by
@@ -856,14 +850,14 @@ theorem fourierCoeff_curl {M : ℕ} [NeZero M] (B : LatticeLink (ι → ZMod M) 
   ring
 
 /-- **The curl of a plane-wave field**. -/
-theorem curl_planeWaveField (k : ℕ) (c : (ι → ZMod N) → ι → ℂ) (x : ι → ZMod (torusSize L N k))
+theorem curl_planeWaveField (k : ℕ) (c : (ι → ZMod N) → ι → ℂ) (x : ι → ZMod (towerSize L N k))
     {μ ν : ι} (h : μ < ν) :
     curl (Pi.single · 1) (planeWaveField L N k c) ⟨x, μ, ν, h⟩ =
       (∑ q, (c q ν *
-          (((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) - 1) -
+          (((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) - 1) -
         c q μ *
-          (((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q ν) 1 : Circle) : ℂ) - 1)) *
-        torusChar (torusSize L N k) (iterMinimalLift L N k q) x).re := by
+          (((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q ν) 1 : Circle) : ℂ) - 1)) *
+        torusChar (towerSize L N k) (iterMinimalLift L N k q) x).re := by
   rw [curl_apply]
   simp only [planeWaveField, ← Complex.add_re, ← Complex.sub_re, ← sum_add_distrib,
     ← sum_sub_distrib]
@@ -876,7 +870,7 @@ variable (L N) in
 /-- **The plane-wave extension** of a coarse field `B` to the torus of `k` blockings: the
 plane-wave field with the coefficients `B̂_μ(q) / (N ^ d σ_k(q, μ))`, `σ_k = iterLineSymbol k`. -/
 noncomputable def planeWaveExtension (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
-    LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ :=
+    LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ :=
   planeWaveField L N k fun q μ ↦ (∑ z, star (torusChar N q z) * (B ⟨z, μ⟩ : ℂ)) /
     ((N : ℂ) ^ Fintype.card ι * iterLineSymbol L N k q μ)
 
@@ -911,10 +905,10 @@ theorem planeWaveExtension_curl_coeff (k : ℕ) (B : LatticeLink (ι → ZMod N)
     (q : ι → ZMod N) {μ ν : ι} (h : μ < ν) :
     (∑ z, star (torusChar N q z) * (B ⟨z, ν⟩ : ℂ)) /
           ((N : ℂ) ^ Fintype.card ι * iterLineSymbol L N k q ν) *
-        (((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) - 1) -
+        (((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q μ) 1 : Circle) : ℂ) - 1) -
       (∑ z, star (torusChar N q z) * (B ⟨z, μ⟩ : ℂ)) /
           ((N : ℂ) ^ Fintype.card ι * iterLineSymbol L N k q μ) *
-        (((AddChar.zmod (torusSize L N k) (iterMinimalLift L N k q ν) 1 : Circle) : ℂ) - 1) =
+        (((AddChar.zmod (towerSize L N k) (iterMinimalLift L N k q ν) 1 : Circle) : ℂ) - 1) =
       ((L : ℂ) ^ Fintype.card ι) ^ k *
           (∑ z, star (torusChar N q z) * (curl (Pi.single · 1) B ⟨z, μ, ν, h⟩ : ℂ)) /
         ((N : ℂ) ^ Fintype.card ι *
@@ -984,24 +978,24 @@ theorem pow_mul_sum_sq_curl_planeWaveExtension_le (k : ℕ) (B : LatticeLink (ι
   have hre : ∀ w : ℂ, w.re ^ 2 ≤ ‖w‖ ^ 2 := fun w ↦ by
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_re_le_norm w) 2
-  have hPars := sum_norm_sq_sum_mul_torusChar (M := torusSize L N k) univ (iterMinimalLift L N k)
+  have hPars := sum_norm_sq_sum_mul_torusChar (M := towerSize L N k) univ (iterMinimalLift L N k)
     ((iterMinimalLift_injective k).injOn) g
   have hPars' := sum_norm_sq_fourierCoeff (M := N) F
   have hFre : ∑ z, ‖F z‖ ^ 2 = ∑ z, curl (Pi.single · 1) B ⟨z, μ, ν, h⟩ ^ 2 :=
     sum_congr rfl fun z _ ↦ by simp only [F, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  have hT : ((torusSize L N k : ℕ) : ℝ) = Lk * N := by rw [torusSize_eq]; push_cast; rfl
+  have hT : ((towerSize L N k : ℕ) : ℝ) = Lk * N := by rw [towerSize_eq]; push_cast; rfl
   calc (L : ℝ) ^ (4 * k) *
-        ∑ x, (∑ q, g q * torusChar (torusSize L N k) (iterMinimalLift L N k q) x).re ^ 2
+        ∑ x, (∑ q, g q * torusChar (towerSize L N k) (iterMinimalLift L N k q) x).re ^ 2
       ≤ (L : ℝ) ^ (4 * k) *
-          ∑ x, ‖∑ q, g q * torusChar (torusSize L N k) (iterMinimalLift L N k q) x‖ ^ 2 :=
+          ∑ x, ‖∑ q, g q * torusChar (towerSize L N k) (iterMinimalLift L N k q) x‖ ^ 2 :=
         mul_le_mul_of_nonneg_left (sum_le_sum fun x _ ↦ hre _) (by positivity)
-    _ = (L : ℝ) ^ (4 * k) * (((torusSize L N k : ℕ) : ℝ) ^ d * ∑ q, ‖g q‖ ^ 2) := by rw [hPars]
-    _ ≤ (L : ℝ) ^ (4 * k) * (((torusSize L N k : ℕ) : ℝ) ^ d *
+    _ = (L : ℝ) ^ (4 * k) * (((towerSize L N k : ℕ) : ℝ) ^ d * ∑ q, ‖g q‖ ^ 2) := by rw [hPars]
+    _ ≤ (L : ℝ) ^ (4 * k) * (((towerSize L N k : ℕ) : ℝ) ^ d *
           ∑ q, K ^ 2 * ‖∑ z, star (torusChar N q z) * F z‖ ^ 2) := by
         gcongr with q
         rw [← mul_pow]
         exact pow_le_pow_left₀ (norm_nonneg _) (hgq q) 2
-    _ = (L : ℝ) ^ (4 * k) * (((torusSize L N k : ℕ) : ℝ) ^ d * K ^ 2 * (N : ℝ) ^ d) *
+    _ = (L : ℝ) ^ (4 * k) * (((towerSize L N k : ℕ) : ℝ) ^ d * K ^ 2 * (N : ℝ) ^ d) *
           ∑ z, curl (Pi.single · 1) B ⟨z, μ, ν, h⟩ ^ 2 := by
         rw [← mul_sum, hPars', hFre]
         ring
@@ -1060,14 +1054,14 @@ second inequality):
 in `k`, `L` and `N`. -/
 theorem pow_mul_iterBlockForm_le_pow_mul_dotProduct_curlMatrix (ho : o.Nodup) (ho' : ∀ μ, μ ∈ o)
     (k : ℕ) (B : LatticeLink (ι → ZMod N) ι → ℝ) :
-    (L : ℝ) ^ (4 * k) * ((iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) *ᵥ B) ⬝ᵥ
-        (iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) *ᵥ B)) ≤
+    (L : ℝ) ^ (4 * k) * ((iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) *ᵥ B) ⬝ᵥ
+        (iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) *ᵥ B)) ≤
       (Real.pi / 2) ^ (2 * Fintype.card ι + 4) * (L : ℝ) ^ (Fintype.card ι * k) *
         ((curlMatrix ι N *ᵥ B) ⬝ᵥ (curlMatrix ι N *ᵥ B)) := by
   obtain ⟨A, hQ, hA⟩ := exists_iterBlockAverage_eq_pow_mul_sum_sq_curl_le (L := L) k B
   have hle := (isLeast_iterBlockForm (L := L) (N := N) ho ho' k
-    (curl_eq_zero_of_curlMatrix_mulVec_eq_zero (M := torusSize L N k))
-    (curlMatrix_mulVec_gradient (M := torusSize L N k)) B).2 ⟨_, hQ, rfl⟩
+    (curl_eq_zero_of_curlMatrix_mulVec_eq_zero (M := towerSize L N k))
+    (curlMatrix_mulVec_gradient (M := towerSize L N k)) B).2 ⟨_, hQ, rfl⟩
   dsimp only at hle
   rw [dotProduct_curlMatrix_mulVec_self] at hle
   rw [dotProduct_curlMatrix_mulVec_self]
@@ -1212,6 +1206,7 @@ theorem pow_mul_dotProduct_le_mul_dotProduct_axial (ho : o.Nodup) (ho' : ∀ μ,
     fun v ↦ by
       have he := dotProduct_mulVec_effectiveForm_eq (L := L) (N := N) ho ho' hD v
       rw [effectiveForm, sub_mulVec, one_mulVec, dotProduct_sub] at he
+      simp only [conjTranspose_eq_transpose_of_trivial] at he
       have hup := pow_mul_blockForm_le_mul_dotProduct_curlMatrix (L := L) ho ho' v
       have h16 := sum_sq_curl_le v
       have hvv : ∑ l, v l ^ 2 = v ⬝ᵥ v := sum_congr rfl fun l _ ↦ sq _
@@ -1237,9 +1232,9 @@ theorem pow_mul_dotProduct_le_mul_dotProduct_inv_iterBlockForm (ho : o.Nodup)
     (L : ℝ) ^ (4 * k) * (B ⬝ᵥ B) ≤
       (a * (L : ℝ) ^ (4 * k) + 16 * Fintype.card ι * (Real.pi / 2) ^ (2 * Fintype.card ι + 4) *
           (L : ℝ) ^ (Fintype.card ι * k)) *
-        (B ⬝ᵥ (((iterBlockForm L N o k (curlMatrix ι (torusSize L N k)))ᵀ *
-          iterBlockForm L N o k (curlMatrix ι (torusSize L N k)) + a • 1)⁻¹ *ᵥ B)) := by
-  set K := iterBlockForm L N o k (curlMatrix ι (torusSize L N k))
+        (B ⬝ᵥ (((iterBlockForm L N o k (curlMatrix ι (towerSize L N k)))ᵀ *
+          iterBlockForm L N o k (curlMatrix ι (towerSize L N k)) + a • 1)⁻¹ *ᵥ B)) := by
+  set K := iterBlockForm L N o k (curlMatrix ι (towerSize L N k))
   set Mk := Kᵀ * K + a • (1 : Matrix (LatticeLink (ι → ZMod N) ι) (LatticeLink (ι → ZMod N) ι) ℝ)
   set C : ℝ := (Real.pi / 2) ^ (2 * Fintype.card ι + 4)
   set Λ : ℝ := a * (L : ℝ) ^ (4 * k) + 16 * Fintype.card ι * C * (L : ℝ) ^ (Fintype.card ι * k)

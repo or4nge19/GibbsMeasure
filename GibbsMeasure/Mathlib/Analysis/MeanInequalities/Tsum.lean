@@ -25,8 +25,7 @@ of its finite partial sums.
 
 Ported verbatim from DeSitterObservers `ToMathlib/Analysis/MeanInequalities.lean` (`a049523`),
 the same staged Mathlib object; both copies go when it is upstreamed. In Mathlib it belongs in
-`Mathlib/Analysis/MeanInequalities.lean`; it is a separate file here because
-`GibbsMeasure/Mathlib/Analysis/MeanInequalities.lean` stages Mathlib PR #44816 verbatim.
+`Mathlib/Analysis/MeanInequalities.lean`.
 -/
 
 public section

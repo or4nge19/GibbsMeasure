@@ -145,7 +145,7 @@ omit [LinearOrder ι] in
 /-- **A path traversing distinct links sees a link at most once**: `|∑_w δ_ℓ| ≤ 1`. -/
 theorem abs_pathSum_single_le_one_of_nodup [DecidableEq ι] (ℓ : LatticeLink (ι → ZMod M) ι)
     (x : ι → ZMod M) {w : List (ι × Bool)} (hw : (pathLinks (Pi.single · 1) x w).Nodup) :
-    |pathSum (Pi.single · 1) (Pi.single ℓ 1) x w| ≤ 1 := by
+    |pathSum (Pi.single · 1) (Pi.single ℓ (1 : ℝ)) x w| ≤ 1 := by
   induction w generalizing x with
   | nil => simp
   | cons s w ih =>
@@ -599,7 +599,7 @@ theorem toMatrix'_torusLineAverage_mul_centralLift (hL : Odd L) :
     LinearMap.toMatrix' (torusLineAverage L N) * centralLift ι L N =
       (((L : ℝ) ^ Fintype.card ι)⁻¹ * L) • (1 : Matrix _ _ ℝ) := by
   ext c' c
-  rw [mul_apply, Matrix.smul_apply, one_apply, smul_eq_mul]
+  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   simp only [centralLift, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte]
   rw [LinearMap.toMatrix'_apply, torusLineAverage_single_centralLink hL]
 
@@ -607,7 +607,7 @@ theorem toMatrix'_torusLineAverage_mul_centralLift (hL : Odd L) :
 theorem centralLift_mul_transpose (hL : Odd L) :
     centralLift ι L N * (centralLift ι L N)ᵀ = centralProjection ι L N := by
   ext l l'
-  rw [mul_apply, centralProjection, diagonal_apply]
+  rw [Matrix.mul_apply, centralProjection, diagonal_apply]
   simp only [transpose_apply]
   by_cases hl : l ∈ centralLinks ι L N
   · obtain ⟨c, -, rfl⟩ := mem_image.1 hl
@@ -621,7 +621,7 @@ theorem centralLift_mul_transpose (hL : Odd L) :
 theorem transpose_centralLift_mul (hL : Odd L) :
     (centralLift ι L N)ᵀ * centralLift ι L N = 1 := by
   ext c c'
-  rw [mul_apply, one_apply]
+  rw [Matrix.mul_apply, Matrix.one_apply]
   simp only [transpose_apply, centralLift, ite_mul, one_mul, zero_mul, sum_ite_eq', mem_univ,
     ↓reduceIte, (centralLink_injective hL).eq_iff]
 
@@ -629,8 +629,8 @@ theorem transpose_centralLift_mul (hL : Odd L) :
 theorem axialMatrix_mul_centralLift (hL : Odd L) :
     axialMatrix ι L N * centralLift ι L N = 0 := by
   ext x c
-  simp only [mul_apply, centralLift, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte,
-    Matrix.zero_apply]
+  simp only [Matrix.mul_apply, centralLift, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ,
+    ↓reduceIte, Matrix.zero_apply]
   rw [axialMatrix_apply, torusAxialAverage_single_centralLink hL, Pi.zero_apply]
 
 theorem centralProjection_mul_self :
@@ -853,7 +853,7 @@ theorem torusDist_le_of_toMatrix'_torusLineAverage_apply_ne_zero
 
 theorem abs_centralLift_mul_apply_le (hL : Odd L) (l l' : LatticeLink (ι → ZMod (L * N)) ι) :
     |(centralLift ι L N * LinearMap.toMatrix' (torusLineAverage (ι := ι) L N)) l l'| ≤ 1 := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   by_cases hl : l ∈ centralLinks ι L N
   · obtain ⟨c0, -, rfl⟩ := mem_image.1 hl
     simp only [centralLift_apply_centralLink hL, ite_mul, one_mul, zero_mul, sum_ite_eq,
@@ -866,7 +866,7 @@ theorem abs_sliceCoordinate_apply_le (hL : Odd L) (l l' : LatticeLink (ι → ZM
     |sliceCoordinate ι L N l l'| ≤ 1 + (L : ℝ) ^ Fintype.card ι / L := by
   rw [sliceCoordinate_eq hL, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-  · rw [one_apply]
+  · rw [Matrix.one_apply]
     split_ifs <;> norm_num
   · rw [abs_mul, abs_of_nonneg (by positivity)]
     exact mul_le_of_le_one_right (by positivity) (abs_centralLift_mul_apply_le hL l l')
@@ -875,13 +875,13 @@ theorem abs_sliceCoordinate_apply_le (hL : Odd L) (l l' : LatticeLink (ι → ZM
 theorem torusDist_le_of_sliceCoordinate_apply_ne_zero (hL : Odd L)
     {l l' : LatticeLink (ι → ZMod (L * N)) ι} (h : sliceCoordinate ι L N l l' ≠ 0) :
     torusDist l.site l'.site ≤ Fintype.card ι * L + 2 * L := by
-  rw [sliceCoordinate_eq hL, Matrix.sub_apply, Matrix.smul_apply, one_apply] at h
+  rw [sliceCoordinate_eq hL, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply] at h
   by_cases hll : l = l'
   · rw [hll, torusDist_self]
     positivity
   · simp only [hll, ↓reduceIte, zero_sub, neg_ne_zero, smul_eq_mul] at h
     have h' := right_ne_zero_of_mul h
-    rw [mul_apply] at h'
+    rw [Matrix.mul_apply] at h'
     by_cases hl : l ∈ centralLinks ι L N
     · obtain ⟨c0, -, rfl⟩ := mem_image.1 hl
       simp only [centralLift_apply_centralLink hL, ite_mul, one_mul, zero_mul, sum_ite_eq,
@@ -1058,7 +1058,7 @@ theorem exists_isExpLocal_sliceProjection (L : ℕ) [NeZero L] :
   have hdiag : IsExpLocal (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site)
       (fun l : LatticeLink (ι → ZMod (L * N)) ι ↦ l.site) (1 - centralProjection ι L N) 1 r₂ :=
     fun l l' ↦ by
-      rw [Matrix.sub_apply, one_apply, centralProjection, diagonal_apply]
+      rw [Matrix.sub_apply, Matrix.one_apply, centralProjection, diagonal_apply]
       by_cases h : l = l'
       · subst h
         simp only [↓reduceIte, torusDist_self, mul_zero, neg_zero, Real.exp_zero, mul_one]

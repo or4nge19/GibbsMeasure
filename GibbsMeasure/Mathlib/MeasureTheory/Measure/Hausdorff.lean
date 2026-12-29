@@ -5,7 +5,7 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import GibbsMeasure.Mathlib.Topology.Connected.HausdorffMeasure
+public import Mathlib.Topology.Connected.HausdorffMeasure
 
 /-!
 # A packing bound for connected sets

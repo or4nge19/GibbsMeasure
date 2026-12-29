@@ -259,7 +259,7 @@ theorem measurable_stepHeat_integrand (hr : 0 < r) (hh : Measurable h) :
       fibreDensity e' r 1 h (q.1.2 - q.1.1 - realShift e' r 1 (coboundary e' 0 q.2)) := by
   have hsub := measurable_sub_configuration (e := e') (k := 1) hr.ne'
   have hcob : Measurable (coboundary (R := ℝ) e' 0) :=
-    (coboundary (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
+    (coboundaryₗ ℝ (R := ℝ) e' 0).continuous_of_finiteDimensional.measurable
   have h1 : Measurable fun q : (Configuration e' r 1 × Configuration e' r 1) ×
       (CubicalCell Y (Fin n) 0 → ℝ) ↦ q.1.2 - q.1.1 :=
     hsub.comp (f := fun q : (Configuration e' r 1 × Configuration e' r 1) ×

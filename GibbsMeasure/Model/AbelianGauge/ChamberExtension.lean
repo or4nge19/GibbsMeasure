@@ -44,11 +44,11 @@ and six antidiagonal mirrors through `0`
 (`RandomField.mem_reflectionPositiveLaws_of_isComparisonFamily` and conjugation by signed
 permutations, `exists_isConjugateMirror_diagonal`, `exists_isConjugateMirror_antidiagonal`).
 
-Searched: the carrier (`GibbsMeasure-carrier` 3ad8b93b, re-checked at 22de68b4:
-`Model/AbelianGauge`, `Specification/RandomField/{PeriodicExtension,TorusMirror}`,
-`Specification/InfiniteVolumeReflectionPositivity`), GibbsMeasure `mc3` 5700da9 and lgt
-`pin-v4.34.1` for a periodic extension of the chamber field-strength law or a limit theorem for
-it: the generic periodic-extension and limit lemmas exist, the chamber-law instance does not.
+The chamber-law instance of the generic periodic extension and limit lemmas
+(`Specification/RandomField/{PeriodicExtension,TorusMirror}`,
+`Specification/InfiniteVolumeReflectionPositivity`) is `chamberExtensionLaw` and its limit
+theorems (this file). Owed: the comparison families at the diagonal mirrors ([LP1] §10), the
+hypothesis of `chamberExtensionLaw_limit_diagonal_of_isComparisonFamily`.
 
 ## References
 

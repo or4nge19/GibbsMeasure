@@ -207,6 +207,19 @@ noncomputable abbrev covariantStep (e : ι → X) (U : LatticeLink X ι → unit
     (ν : ι) : Matrix (X × κ) (X × κ) ℂ :=
   transportShift e U ν - 1
 
+omit [Fintype ι] in
+/-- The covariant differences at `U = 1` are the plain differences. -/
+theorem covariantStep_one_mulVec (e : ι → X) (w : X × κ → ℂ) (μ : ι) (x : X) (j : κ) :
+    (covariantStep e (1 : LatticeLink X ι → unitary (𝔼 →L[ℂ] 𝔼)) μ *ᵥ w) (x, j) =
+      w (x + e μ, j) - w (x, j) := by
+  have h := congrArg (fun z : 𝔼 ↦ z j) (euclideanField_transportShift_mulVec e
+    (1 : LatticeLink X ι → unitary (𝔼 →L[ℂ] 𝔼)) μ w x)
+  have h1 : (((1 : LatticeLink X ι → unitary (𝔼 →L[ℂ] 𝔼)) ⟨x, μ⟩ :
+      unitary (𝔼 →L[ℂ] 𝔼)) : 𝔼 →L[ℂ] 𝔼) = 1 := rfl
+  rw [h1, one_apply_eq_self] at h
+  simp only [covariantStep, sub_mulVec, one_mulVec, Pi.sub_apply]
+  exact (congrArg (· - w (x, j)) h).trans rfl
+
 
 omit [Fintype ι] [Fintype X] in
 /-- The entries of the covariant difference are those of `∇_μ = S_μ - 1`. -/
@@ -224,7 +237,7 @@ theorem conjTranspose_covariantDiffMatrix_mul_self (e : ι → X)
     (covariantDiffMatrix e (fun _ _ ↦ True) U)ᴴ * covariantDiffMatrix e (fun _ _ ↦ True) U =
       ∑ μ, (covariantStep e U μ)ᴴ * covariantStep e U μ := by
   ext r s
-  simp only [mul_apply, conjTranspose_apply, Matrix.sum_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.sum_apply]
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type, sum_comm]
   refine sum_congr rfl fun μ _ ↦ ?_
   rw [Fintype.sum_prod_type]

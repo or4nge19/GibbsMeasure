@@ -18,7 +18,12 @@ exchanges the halves `{0, …, N - 1}` and `{N, …, 2N - 1}` of a torus cut by 
 site, and a unit step crosses between them only at the two cuts
 (`ZMod.two_mul_add_one_eq_zero_of_not_iff`). A difference `z = c - w` reads in natural-number
 coordinates as `z.val = c - w.val` modulo `n`, in any commutative ring
-(`ZMod.exists_val_eq_intCast_sub`).
+(`ZMod.exists_val_eq_intCast_sub`). The fold `ZMod.reflectFold H` of `ZMod (2 * H)` onto
+`{0, …, H - 1}` is the identity there and the reflection on the other half; it maps a unit step
+to a unit step, a reversed unit step, or one site across the planes of the fold
+(`ZMod.val_reflectFold_add_one_of_lt`, `ZMod.val_reflectFold_add_one_of_le`,
+`ZMod.reflectFold_add_one_of_eq`), and aligned blocks onto aligned blocks
+(`ZMod.val_reflectFold_div`).
 -/
 
 @[expose] public section
@@ -83,5 +88,98 @@ theorem two_mul_add_one_eq_zero_of_not_iff {N : ℕ} [NeZero N] {z : ZMod (2 * N
     rw [← ZMod.natCast_zmod_val (z + 1), hN, h₂]
   · rw [show z.val + 1 = 2 * N by omega, Nat.mod_self] at h₁
     rw [(ZMod.val_eq_zero _).1 h₁, mul_zero]
+
+/-- `z + 1` in natural-number coordinates, below the top. -/
+theorem val_add_one_of_lt {z : ZMod n} (hz : z.val + 1 < n) : (z + 1).val = z.val + 1 := by
+  rw [val_add, val_one_eq_one_mod, Nat.mod_eq_of_lt (show 1 < n by omega), Nat.mod_eq_of_lt hz]
+
+/-- `z + 1` in natural-number coordinates, at the top. -/
+theorem val_add_one_of_eq {z : ZMod n} (hz : z.val + 1 = n) : (z + 1).val = 0 := by
+  rw [val_add, val_one_eq_one_mod]
+  rcases Nat.lt_or_ge 1 n with h | h
+  · rw [Nat.mod_eq_of_lt h, hz, Nat.mod_self]
+  · have : n = 1 := by have := NeZero.pos n; omega
+    subst this
+    exact Nat.mod_one _
+
+/-- **The reflection fold of `ZMod (2 * H)` onto `{0, …, H - 1}`**: the identity there and the
+reflection `z ↦ -1 - z` on `{H, …, 2H - 1}`, so that the torus is folded across the planes
+through `-1/2` and `H - 1/2`. -/
+def reflectFold (H : ℕ) (z : ZMod n) : ZMod n := if z.val < H then z else -1 - z
+
+omit [NeZero n] in
+theorem reflectFold_of_lt {H : ℕ} {z : ZMod n} (hz : z.val < H) : reflectFold H z = z := by
+  simp [reflectFold, hz]
+
+theorem val_reflectFold {H : ℕ} (hn : n = 2 * H) (z : ZMod n) :
+    (reflectFold H z).val = if z.val < H then z.val else 2 * H - 1 - z.val := by
+  unfold reflectFold
+  split_ifs
+  · rfl
+  · rw [val_neg_one_sub]
+    omega
+
+theorem val_reflectFold_lt {H : ℕ} (hn : n = 2 * H) (z : ZMod n) : (reflectFold H z).val < H := by
+  have hz := z.val_lt
+  rw [val_reflectFold hn]
+  split_ifs <;> omega
+
+/-- **The fold of a unit step inside `{0, …, H - 1}`** is a unit step. -/
+theorem val_reflectFold_add_one_of_lt {H : ℕ} (hn : n = 2 * H) {z : ZMod n}
+    (hz : z.val + 1 < H) : (reflectFold H (z + 1)).val = (reflectFold H z).val + 1 := by
+  rw [val_reflectFold hn, val_reflectFold hn, val_add_one_of_lt (by omega)]
+  simp [show z.val < H by omega, hz]
+
+/-- **The fold of a unit step outside `{0, …, H - 1}`** is a reversed unit step. -/
+theorem val_reflectFold_add_one_of_le {H : ℕ} (hn : n = 2 * H) {z : ZMod n} (h1 : H ≤ z.val)
+    (h2 : z.val + 1 < n) : (reflectFold H z).val = (reflectFold H (z + 1)).val + 1 := by
+  rw [val_reflectFold hn, val_reflectFold hn, val_add_one_of_lt h2]
+  simp only [show ¬ z.val < H by omega, show ¬ z.val + 1 < H by omega, ite_false]
+  omega
+
+/-- **The two steps across the planes of the fold** join one site. -/
+theorem reflectFold_add_one_of_eq {H : ℕ} (hn : n = 2 * H) {z : ZMod n}
+    (hz : z.val + 1 = H ∨ z.val + 1 = n) : reflectFold H (z + 1) = reflectFold H z := by
+  apply val_injective
+  rw [val_reflectFold hn, val_reflectFold hn]
+  rcases hz with hz | hz
+  · rw [val_add_one_of_lt (by omega)]
+    simp only [show ¬ z.val + 1 < H by omega, show z.val < H by omega, ite_false, ite_true]
+    omega
+  · rw [val_add_one_of_eq hz]
+    have hH : 0 < H := by have := NeZero.pos n; omega
+    simp only [hH, show ¬ z.val < H by omega, ite_true, ite_false]
+    omega
+
+/-- **The fold maps aligned blocks of side `b ∣ H` onto aligned blocks.** -/
+theorem val_reflectFold_div {H : ℕ} (hn : n = 2 * H) {b : ℕ} (hb : 0 < b) (hbH : b ∣ H)
+    (z : ZMod n) : (reflectFold H z).val / b =
+      if z.val < H then z.val / b else 2 * (H / b) - 1 - z.val / b := by
+  rw [val_reflectFold hn]
+  have ht : z.val < 2 * H := by have := z.val_lt; omega
+  obtain ⟨c, rfl⟩ := hbH
+  split_ifs with h
+  · rfl
+  · rw [Nat.mul_div_cancel_left _ hb]
+    have e := Nat.div_add_mod z.val b
+    have r := Nat.mod_lt z.val hb
+    have hq : z.val / b < 2 * c := by
+      rw [Nat.div_lt_iff_lt_mul hb, Nat.mul_assoc, Nat.mul_comm c b]; exact ht
+    have hq' : c ≤ z.val / b := by
+      rw [Nat.le_div_iff_mul_le hb, Nat.mul_comm c b]; exact Nat.le_of_not_lt h
+    have h1 : (2 * c - 1 - z.val / b) * b + z.val / b * b + b = 2 * c * b := by
+      rw [← add_mul, ← add_one_mul]; congr 1; omega
+    rw [mul_comm b (z.val / b)] at e
+    rw [show 2 * (b * c) = 2 * c * b by rw [Nat.mul_comm b c, ← Nat.mul_assoc]] at ht ⊢
+    refine Nat.div_eq_of_lt_le ?_ ?_
+    · generalize (2 * c - 1 - z.val / b) * b = X at *
+      generalize z.val / b * b = Z at *
+      generalize 2 * c * b = Y at *
+      omega
+    · rw [add_one_mul]
+      generalize (2 * c - 1 - z.val / b) * b = X at *
+      generalize z.val / b * b = Z at *
+      generalize 2 * c * b = Y at *
+      omega
 
 end ZMod

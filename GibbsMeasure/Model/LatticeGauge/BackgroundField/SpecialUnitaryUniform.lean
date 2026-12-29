@@ -189,7 +189,7 @@ theorem borderedOp_add_backgroundRemainder_snd_apply (hτ : ∀ a b, τ (a * b) 
     (x : (Abelian.AxialLink L N o → A) × (LatticeLink (ι → ZMod N) ι → A))
     (a : Abelian.AxialLink L N o) :
     (borderedOp A L N o x + backgroundRemainder A L N o τ x).2 a = traceRiesz τ
-      (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) (axialEmbed A L N o x.1) ∘L
+      (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) (axialEmbed A L N o x.1) ∘L
           ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1 -
         pairing N τ x.2 ∘L fderiv ℂ (coarseLogC L N) (axialEmbed A L N o x.1) ∘L
           ContinuousLinearMap.single ℂ (fun _ ↦ A) a.1) := by
@@ -255,7 +255,8 @@ def IsSpecialUnitaryBackgroundFieldEq (b : LatticeLink (ι → ZMod N) ι → Ma
     Prop :=
   coarseLogC L N (axialEmbed (Matrix n n ℂ) L N o x.1) = b ∧
     ∀ (a : Abelian.AxialLink L N o) (v : Matrix n n ℂ), v.trace = 0 →
-      fderiv ℂ (wilsonActionC (Pi.single · 1) (traceCLM n)) (axialEmbed (Matrix n n ℂ) L N o x.1)
+      fderiv ℂ (wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1)
+          (traceCLM n) 1) (axialEmbed (Matrix n n ℂ) L N o x.1)
           (Pi.single a.1 v) =
         pairing N (traceCLM n) x.2 (fderiv ℂ (coarseLogC L N)
           (axialEmbed (Matrix n n ℂ) L N o x.1) (Pi.single a.1 v))
@@ -500,13 +501,13 @@ variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι
 /-- The derivative of the `SU(n)` objective is that of the holomorphic Wilson action. -/
 theorem fderiv_tracelessAxialWilson_apply (Z k : tracelessAxialFields n L N o) :
     fderiv ℂ (tracelessAxialWilson n L N o) Z k =
-      fderiv ℂ (wilsonActionC (Pi.single · 1) (traceCLM n))
+      fderiv ℂ (wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1) (traceCLM n) 1)
         (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) k := by
   have h : HasFDerivAt (tracelessAxialWilson n L N o)
-      (fderiv ℂ (wilsonActionC (Pi.single · 1) (traceCLM n))
+      (fderiv ℂ (wilsonActionC (Γ := unitary (Matrix n n ℂ)) (Pi.single · 1) (traceCLM n) 1)
         (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ∘L
           (tracelessAxialFields n L N o).subtypeL) Z :=
-    (analyticAt_wilsonActionC _ _ _).differentiableAt.hasFDerivAt.comp Z
+    (analyticAt_wilsonActionC _ _ 1 _).differentiableAt.hasFDerivAt.comp Z
       (tracelessAxialFields n L N o).subtypeL.hasFDerivAt
   rw [h.fderiv]
   rfl
@@ -517,9 +518,9 @@ theorem fderiv_tracelessAxialConstraint_apply {Z : tracelessAxialFields n L N o}
     (hZ : DifferentiableAt ℂ (coarseLogC (A := Matrix n n ℂ) (ι := ι) L N)
       (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ))
     (k : tracelessAxialFields n L N o) :
-    fderiv ℂ (tracelessAxialConstraint n L N o) Z k = tracelessProj n _
+    fderiv ℂ (tracelessAxialConstraint n L N o (coarseLogC L N)) Z k = tracelessProj n _
       (fderiv ℂ (coarseLogC L N) (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) k) := by
-  have h : HasFDerivAt (tracelessAxialConstraint n L N o)
+  have h : HasFDerivAt (tracelessAxialConstraint n L N o (coarseLogC L N))
       (tracelessProj n _ ∘L fderiv ℂ (coarseLogC L N)
         (Z : LatticeLink (ι → ZMod (L * N)) ι → Matrix n n ℂ) ∘L
           (tracelessAxialFields n L N o).subtypeL) Z :=
@@ -587,9 +588,8 @@ theorem IsSpecialUnitaryBackgroundFieldChart.eventually_eq_of_isSpecialUnitaryBa
     simpa [Function.comp_def] using h
   have hZ : Tendsto Zt (𝓝 0) (𝓝 0) := tendsto_subtype_rng.2 (by simpa using hE)
   have hL : Tendsto lam (𝓝 0) (𝓝 0) := by
-    have h := (((ContinuousLinearMap.compL ℂ (tracelessFields n (LatticeLink (ι → ZMod N) ι))
-      (LatticeLink (ι → ZMod N) ι → Matrix n n ℂ) ℂ).flip
-        (tracelessFields n (LatticeLink (ι → ZMod N) ι)).subtypeL ∘L pairing N (traceCLM n) ∘L
+    have h := ((((tracelessFields n (LatticeLink (ι → ZMod N) ι)).subtypeL.precomp
+      (τ := RingHom.id ℂ) ℂ) ∘L pairing N (traceCLM n) ∘L
       ContinuousLinearMap.snd ℂ _ _).continuous.tendsto 0).comp hξS
     simpa [Function.comp_def] using h
   have hΦ : Tendsto (fun b : tracelessFields n (LatticeLink (ι → ZMod N) ι) ↦

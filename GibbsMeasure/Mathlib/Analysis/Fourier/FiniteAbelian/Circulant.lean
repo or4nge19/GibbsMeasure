@@ -54,8 +54,8 @@ theorem isUnit_det_addChar (e : G ≃ AddChar G ℂ) :
   set Q₀ : Matrix G G ℂ := Matrix.of fun h g ↦ e h (-g)
   have hQP : Q₀ * P₀ = (Fintype.card G : ℂ) • 1 := by
     ext h h'
-    simp only [Q₀, P₀, mul_apply, of_apply, smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one,
-      mul_zero]
+    simp only [Q₀, P₀, Matrix.mul_apply, of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
+      mul_ite, mul_one, mul_zero]
     have : ∑ g, e h (-g) * e h' g = ∑ g, (e h' - e h) g :=
       sum_congr rfl fun g _ ↦ by rw [AddChar.sub_apply, mul_comm]
     rw [this, AddChar.sum_eq_ite]
@@ -84,7 +84,7 @@ theorem det_circulant (v : G → A) :
     ext i h
     have := congrFun (circulant_mulVec_addChar v (e h)) i
     simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at this
-    rw [mul_apply, mul_diagonal]
+    rw [Matrix.mul_apply, mul_diagonal]
     simp only [P, of_apply]
     rw [this, mul_comm]
   have hdet := congrArg det hCP

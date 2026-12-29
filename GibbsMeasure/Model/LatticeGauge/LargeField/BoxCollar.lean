@@ -121,6 +121,8 @@ theorem mem_retainedBonds_union_of_mem {i : Fin (k + 1)} (hi : (i : ℕ) = 0)
   have h1 := towerIndex_mem_levelSites_union (Ω := Ω) hi hx₁
   rw [hx₀'] at h0
   rw [hx₁'] at h1
-  exact mem_retainedBonds_of_mem_links h0 h1 hb
+  refine mem_retainedBonds_of_mem_links h0 h1 (fun q _ ↦ ?_) hb
+  rw [levelInnerSites_of_eq_zero hi]
+  exact Finset.notMem_empty q
 
 end LatticeGauge.LargeField

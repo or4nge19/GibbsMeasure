@@ -101,7 +101,7 @@ theorem pairing_fluxHarmonicSource_fieldStrength (n : ℕ) [NeZero n]
       (fun i : Fin 3 ↦ (Pi.single i 1 : Fin 3 → ZMod n)) r 1 c =
         coboundary (fun i : Fin 3 ↦ (Pi.single i 1 : Fin 3 → ZMod n)) 1 v +
           fluxHarmonic n r (fluxSector (fun _ : Fin 3 ↦ n) r 1 c) := by
-    rw [← sub_eq_iff_eq_add, ← hv]
+    rw [← sub_eq_iff_eq_add, ← hv, coboundaryₗ_apply]
   rw [hfield]
   simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
   rw [show (∑ x, fluxHarmonic n r _ x * coboundary _ 1 v x) = 0 by

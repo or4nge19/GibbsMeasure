@@ -23,7 +23,10 @@ the covariant difference along all bonds and `Q` an averaging of the cells, with
 the cell corners, weighted on the cell of corner `c` by `W c = a ℓ(c)^{-2-d}` (`cellWeight`).
 Restricted to the fields supported on a set `S` of sites it is the operator with Dirichlet
 conditions outside `S` (`multiscaleOperatorOn`). This is `Ω₀ (Δ_U + Q'* a Q') Ω₀` of T. Bałaban,
-CMP 99 (1985) (3.24), in units of the fine spacing, whose inverse is `G'(U)`.
+CMP 99 (1985) (3.24), in units of the fine spacing, whose inverse is `G'(U)`. With cell weights `W`
+it is `multiscaleOperatorW` (`multiscaleOperator` is its case `W = cellWeight a`, definitionally);
+Bałaban's couplings `a_0 = a_1 = a`, `a_{j+1} = a a_j / (a L^{-2} + a_j)` (`balabanCoupling`, in
+`[a (1 - L^{-2}), a]`) give the weights `a_j ℓ^{-2-d}` of (3.24) (`balabanCellWeight`).
 
 **The averaging.** The estimates use three properties of `Q`, bundled in `IsCellAverage`: it
 reads a cell only on its sites, its entries are at most `1`, and with the covariant energy of the
@@ -50,6 +53,12 @@ the block centres (`Abelian.landauProjection`) belongs to the hard constraint (1
   `∑ ℓ² ‖·‖² / γ`); `...On...` are the same with Dirichlet conditions, with the same constants.
 * `norm_star_dotProduct_inv_multiscaleOperatorOn_layerCellSum_mulVec_le`: the decay of `G'(U)`
   for the axial cell sum, uniform in `n`, `k`, the domains, `S` and the field.
+* The same, stated once for cell weights `cellWeight a₀ ≤ W ≤ cellWeight a₁` (lower bound at
+  `a₀`, conjugation cost at `a₁`): `..._multiscaleOperatorW_...` and, with Dirichlet conditions,
+  `..._submatrix_multiscaleOperatorW_...`; the constant-coupling results are their instances
+  `a₀ = a₁ = a`, and Bałaban's couplings the instance `a₀ = a (1 - L^{-2})`, `a₁ = a`
+  (`balabanCellWeight_mem_Icc`,
+  `norm_star_dotProduct_inv_submatrix_multiscaleOperatorW_balabanCellWeight_mulVec_le`).
 
 The proofs are by the weighted Combes–Thomas estimate
 (`GibbsMeasure.Mathlib.Analysis.Matrix.CombesThomasWeighted`), not by Fourier analysis, and use
@@ -179,34 +188,132 @@ noncomputable def cellWeight (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (
     ℝ :=
   a / layerScale L k Ω c ^ (2 + Fintype.card ι)
 
+/-- **The multiscale covariant operator with cell weights** `B_W = Dᴴ D + Qᴴ W Q` for an averaging
+matrix `Q` whose rows are indexed by the cell corners (and colours), with the weight `W c` on the
+rows of the cell of corner `c`. With `W c = a_j ℓ(c)^{-2-d}` on the cells of layer `j`, `a_j` the
+couplings of T. Bałaban, CMP 99 (1985), 389, (3.24) (`balabanCoupling`), it is `Δ'_a` of (3.24)
+for the sum-normalised averaging. -/
+noncomputable def multiscaleOperatorW
+    (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
+    (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ) (W : (ι → ZMod n) → ℝ) :
+    Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ :=
+  (torusDiffMatrix U)ᴴ * torusDiffMatrix U + Qᴴ * diagonal (fun b ↦ ((W b.1 : ℝ) : ℂ)) * Q
+
 /-- **The multiscale covariant operator** `B = Dᴴ D + Qᴴ W Q` for an averaging matrix `Q` whose
-rows are indexed by the cell corners (and colours), with the weights `W = cellWeight`. -/
+rows are indexed by the cell corners (and colours), with the weights `W = cellWeight`: the
+constant-coupling case of `multiscaleOperatorW`. -/
 noncomputable def multiscaleOperator (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
     (U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ))
     (Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ) (a : ℝ) :
     Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ :=
-  (torusDiffMatrix U)ᴴ * torusDiffMatrix U +
-    Qᴴ * diagonal (fun b ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q
+  multiscaleOperatorW U Q (cellWeight L k Ω a)
 
 variable {L : ℕ}
   {U : LatticeLink (ι → ZMod n) ι → unitary (EuclideanSpace ℂ κ →L[ℂ] EuclideanSpace ℂ κ)}
-  {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ}
+  {Q : Matrix ((ι → ZMod n) × κ) ((ι → ZMod n) × κ) ℂ} {a : ℝ} {W : (ι → ZMod n) → ℝ}
 
-theorem isHermitian_multiscaleOperator :
-    (multiscaleOperator L k Ω U Q a).IsHermitian := by
+omit [DecidableEq ι] [NeZero n] in
+/-- The cell weight is monotone in the coupling. -/
+theorem cellWeight_le_cellWeight {a₀ a₁ : ℝ} (h : a₀ ≤ a₁) (c : ι → ZMod n) :
+    cellWeight L k Ω a₀ c ≤ cellWeight L k Ω a₁ c :=
+  div_le_div_of_nonneg_right h (pow_nonneg (pow_nonneg (Nat.cast_nonneg L) _) _)
+
+omit [DecidableEq ι] [NeZero n] in
+theorem cellWeight_nonneg (ha : 0 ≤ a) (c : ι → ZMod n) : 0 ≤ cellWeight L k Ω a c :=
+  div_nonneg ha (pow_nonneg (pow_nonneg (Nat.cast_nonneg L) _) _)
+
+omit [DecidableEq ι] [NeZero n] in
+theorem cellWeight_le_cellWeight_iff (hL : 0 < L) {a₀ a₁ : ℝ} (c : ι → ZMod n) :
+    cellWeight L k Ω a₀ c ≤ cellWeight L k Ω a₁ c ↔ a₀ ≤ a₁ :=
+  div_le_div_iff_of_pos_right (pow_pos (layerScale_pos hL c) _)
+
+/-- **Bałaban's couplings of the averaging terms** (T. Bałaban, CMP 99 (1985), 389, (3.24)):
+`a_0 = a_1 = a` and `a_{j+1} = a a_j / (a L^{-2} + a_j)`, the coupling of the cells of layer `j`
+in `Δ'_a`. -/
+noncomputable def balabanCoupling (a : ℝ) (L : ℕ) : ℕ → ℝ
+  | 0 => a
+  | 1 => a
+  | j + 2 => a * balabanCoupling a L (j + 1) / (a / (L : ℝ) ^ 2 + balabanCoupling a L (j + 1))
+
+theorem balabanCoupling_add_two (a : ℝ) (L j : ℕ) :
+    balabanCoupling a L (j + 2) =
+      a * balabanCoupling a L (j + 1) / (a / (L : ℝ) ^ 2 + balabanCoupling a L (j + 1)) :=
+  rfl
+
+/-- **Bałaban's couplings lie in `[a (1 - L⁻²), a]`**, the fixed point `a (1 - L^{-2})` of the
+recursion and its starting value. -/
+theorem balabanCoupling_mem_Icc {a : ℝ} (ha : 0 < a) (hL : 1 ≤ L) (j : ℕ) :
+    balabanCoupling a L j ∈ Set.Icc (a * (1 - 1 / (L : ℝ) ^ 2)) a := by
+  have hL2 : (1 : ℝ) ≤ (L : ℝ) ^ 2 := one_le_pow₀ (by exact_mod_cast hL)
+  have hq : 0 < 1 / (L : ℝ) ^ 2 := by positivity
+  have hq1 : 1 / (L : ℝ) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; exact hL2
+  have hbase : a ∈ Set.Icc (a * (1 - 1 / (L : ℝ) ^ 2)) a := ⟨by nlinarith, le_rfl⟩
+  have key : ∀ j, balabanCoupling a L (j + 1) ∈ Set.Icc (a * (1 - 1 / (L : ℝ) ^ 2)) a := by
+    intro j
+    induction j with
+    | zero => exact hbase
+    | succ j ih =>
+      obtain ⟨h0, h1⟩ := ih
+      have ht : 0 ≤ balabanCoupling a L (j + 1) :=
+        le_trans (mul_nonneg ha.le (by linarith)) h0
+      have hden : 0 < a / (L : ℝ) ^ 2 + balabanCoupling a L (j + 1) := by
+        have : 0 < a / (L : ℝ) ^ 2 := by positivity
+        linarith
+      rw [show j + 1 + 1 = j + 2 from rfl, balabanCoupling_add_two, Set.mem_Icc,
+        le_div_iff₀ hden, div_le_iff₀ hden]
+      have e : a / (L : ℝ) ^ 2 = a * (1 / (L : ℝ) ^ 2) := by ring
+      rw [e]
+      constructor
+      · nlinarith [mul_le_mul_of_nonneg_left h0 (mul_nonneg ha.le hq.le)]
+      · nlinarith [mul_pos ha (mul_pos ha hq)]
+  cases j with
+  | zero => exact hbase
+  | succ j => exact key j
+
+theorem balabanCoupling_pos {a : ℝ} (ha : 0 < a) (j : ℕ) : 0 < balabanCoupling a L j := by
+  have key : ∀ j, 0 < balabanCoupling a L (j + 1) := by
+    intro j
+    induction j with
+    | zero => exact ha
+    | succ j ih =>
+      rw [show j + 1 + 1 = j + 2 from rfl, balabanCoupling_add_two]
+      positivity
+  cases j with
+  | zero => exact ha
+  | succ j => exact key j
+
+/-- **Bałaban's cell weights** `a_j ℓ(c)^{-2-d}` on the cell of corner `c` of layer `j`
+(CMP 99 (1985), 389, (3.24), sum-normalised: `a_j ℓ^{d-2} |mean|² = a_j ℓ^{-2-d} |sum|²`). -/
+noncomputable def balabanCellWeight (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n)) (a : ℝ)
+    (c : ι → ZMod n) : ℝ :=
+  cellWeight L k Ω (balabanCoupling a L (layer k Ω c)) c
+
+omit [DecidableEq ι] [NeZero n] in
+/-- **Bałaban's cell weights are those of the couplings `a (1 - L⁻²)` and `a`, up to order**. -/
+theorem balabanCellWeight_mem_Icc {a : ℝ} (ha : 0 < a) (hL : 1 ≤ L) (c : ι → ZMod n) :
+    balabanCellWeight L k Ω a c ∈
+      Set.Icc (cellWeight L k Ω (a * (1 - 1 / (L : ℝ) ^ 2)) c) (cellWeight L k Ω a c) :=
+  ⟨cellWeight_le_cellWeight (balabanCoupling_mem_Icc ha hL _).1 c,
+    cellWeight_le_cellWeight (balabanCoupling_mem_Icc ha hL _).2 c⟩
+
+theorem isHermitian_multiscaleOperatorW : (multiscaleOperatorW U Q W).IsHermitian := by
   refine (isHermitian_conjTranspose_mul_self _).add (isHermitian_conjTranspose_mul_mul Q ?_)
   rw [IsHermitian, diagonal_conjTranspose]
   congr 1
   funext b
   simp
 
-/-- **The quadratic form of the multiscale operator**: the covariant energy plus the weighted
-squared averages. -/
-theorem re_star_dotProduct_multiscaleOperator_mulVec (v : (ι → ZMod n) × κ → ℂ) :
-    RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) =
+theorem isHermitian_multiscaleOperator :
+    (multiscaleOperator L k Ω U Q a).IsHermitian :=
+  isHermitian_multiscaleOperatorW
+
+/-- **The quadratic form of the weighted multiscale operator**: the covariant energy plus the
+weighted squared averages. -/
+theorem re_star_dotProduct_multiscaleOperatorW_mulVec (v : (ι → ZMod n) × κ → ℂ) :
+    RCLike.re (star v ⬝ᵥ (multiscaleOperatorW U Q W *ᵥ v)) =
       covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U (euclideanField v) +
-        ∑ b, cellWeight L k Ω a b.1 * ‖(Q *ᵥ v) b‖ ^ 2 := by
-  rw [multiscaleOperator, add_mulVec, dotProduct_add, map_add, ← mulVec_mulVec,
+        ∑ b, W b.1 * ‖(Q *ᵥ v) b‖ ^ 2 := by
+  rw [multiscaleOperatorW, add_mulVec, dotProduct_add, map_add, ← mulVec_mulVec,
     star_dotProduct_conjTranspose_mulVec, re_star_dotProduct_covariantDiffMatrix_mulVec,
     ← mulVec_mulVec, ← mulVec_mulVec, star_dotProduct_conjTranspose_mulVec]
   congr 1
@@ -215,16 +322,30 @@ theorem re_star_dotProduct_multiscaleOperator_mulVec (v : (ι → ZMod n) × κ 
   rw [mul_left_comm, RCLike.star_def, RCLike.conj_mul, RCLike.re_to_complex,
     Complex.re_ofReal_mul, ← RCLike.ofReal_pow, ← RCLike.re_to_complex, RCLike.ofReal_re]
 
+/-- **The quadratic form of the multiscale operator**: the covariant energy plus the weighted
+squared averages. -/
+theorem re_star_dotProduct_multiscaleOperator_mulVec (v : (ι → ZMod n) × κ → ℂ) :
+    RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) =
+      covariantEnergy (Pi.single · 1) (fun _ _ ↦ True) U (euclideanField v) +
+        ∑ b, cellWeight L k Ω a b.1 * ‖(Q *ᵥ v) b‖ ^ 2 :=
+  re_star_dotProduct_multiscaleOperatorW_mulVec v
+
+/-- The covariant difference is controlled by the weighted multiscale operator for `W ≥ 0`. -/
+theorem sum_norm_torusDiffMatrix_mulVec_sq_le_re_multiscaleOperatorW (hW : ∀ c, 0 ≤ W c)
+    (v : (ι → ZMod n) × κ → ℂ) :
+    ∑ b, ‖(torusDiffMatrix U *ᵥ v) b‖ ^ 2 ≤
+      RCLike.re (star v ⬝ᵥ (multiscaleOperatorW U Q W *ᵥ v)) := by
+  rw [re_star_dotProduct_multiscaleOperatorW_mulVec, ← re_star_dotProduct_self,
+    re_star_dotProduct_covariantDiffMatrix_mulVec]
+  have : 0 ≤ ∑ b, W b.1 * ‖(Q *ᵥ v) b‖ ^ 2 :=
+    sum_nonneg fun b _ ↦ mul_nonneg (hW b.1) (by positivity)
+  linarith
+
 /-- The covariant difference is controlled by the multiscale operator for `a ≥ 0`. -/
 theorem sum_norm_torusDiffMatrix_mulVec_sq_le (ha : 0 ≤ a) (v : (ι → ZMod n) × κ → ℂ) :
     ∑ b, ‖(torusDiffMatrix U *ᵥ v) b‖ ^ 2 ≤
-      RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) := by
-  rw [re_star_dotProduct_multiscaleOperator_mulVec, ← re_star_dotProduct_self,
-    re_star_dotProduct_covariantDiffMatrix_mulVec]
-  have : 0 ≤ ∑ b, cellWeight L k Ω a b.1 * ‖(Q *ᵥ v) b‖ ^ 2 :=
-    sum_nonneg fun b _ ↦ mul_nonneg (div_nonneg ha (pow_nonneg (pow_nonneg
-      (Nat.cast_nonneg L) _) _)) (by positivity)
-  linarith
+      RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) :=
+  sum_norm_torusDiffMatrix_mulVec_sq_le_re_multiscaleOperatorW (cellWeight_nonneg ha) v
 
 end Operator
 
@@ -266,30 +387,27 @@ theorem sum_cellEnergy_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 
   · exact le_rfl
   · positivity
 
-/-- **The lower bound from the cells.** Let `Ω j` be nested unions of blocks of side `L ^ j`.
-If on every cell of corner `c`,
+/-- **The lower bound from the cells**, for cell weights `W ≥ 0`. Let `Ω j` be nested unions of
+blocks of side `L ^ j`. If on every cell of corner `c`,
 `γ ℓ(c)^{-2} ∑_{x ∈ cell} ‖v x‖² ≤ cellEnergy c v + W c ∑_i ‖(Q v) (c, i)‖²`, then
-`∑_x γ ℓ(x)^{-2} ‖v x‖² ≤ Re ⟨v, B v⟩`. -/
-theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec (hL : 0 < L)
+`∑_x γ ℓ(x)^{-2} ‖v x‖² ≤ Re ⟨v, B_W v⟩`. -/
+theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperatorW_mulVec (hL : 0 < L)
     (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
     (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
-      y ∈ Ω j) (ha : 0 ≤ a) {γ : ℝ}
+      y ∈ Ω j) {W : (ι → ZMod n) → ℝ} (hW : ∀ c, 0 ≤ W c) {γ : ℝ}
     (hcell : ∀ v : (ι → ZMod n) × κ → ℂ, ∀ c, layerCorner L k Ω c = c →
       γ / layerScale L k Ω c ^ 2 *
           ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ ^ 2 ≤
-        cellEnergy L k Ω U c (euclideanField v) +
-          cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2)
+        cellEnergy L k Ω U c (euclideanField v) + W c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2)
     (v : (ι → ZMod n) × κ → ℂ) :
     ∑ b, γ / layerScale L k Ω b.1 ^ 2 * ‖v b‖ ^ 2 ≤
-      RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) := by
+      RCLike.re (star v ⬝ᵥ (multiscaleOperatorW U Q W *ᵥ v)) := by
   set φ := euclideanField v
   have hφ : ∀ x, ‖φ x‖ ^ 2 = ∑ i, ‖v (x, i)‖ ^ 2 := fun x ↦ by
     rw [EuclideanSpace.norm_sq_eq]
     rfl
   have hscale : ∀ x, layerScale L k Ω (layerCorner L k Ω x) = layerScale L k Ω x := fun x ↦ by
     rw [layerScale, layerScale, layer_layerCorner hL hΩ hblock]
-  have hW : ∀ c, 0 ≤ cellWeight L k Ω a c := fun c ↦
-    div_nonneg ha (pow_nonneg (pow_nonneg (Nat.cast_nonneg L) _) _)
   -- regroup by cells
   have h1 : ∑ b, γ / layerScale L k Ω b.1 ^ 2 * ‖v b‖ ^ 2 =
       ∑ c, γ / layerScale L k Ω c ^ 2 *
@@ -305,7 +423,7 @@ theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec (hL : 0 <
     rw [← hscale x, hx.2]
   have h2 : ∀ c, γ / layerScale L k Ω c ^ 2 *
       ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2 ≤
-        cellEnergy L k Ω U c φ + cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2 := fun c ↦ by
+        cellEnergy L k Ω U c φ + W c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2 := fun c ↦ by
     by_cases hc : layerCorner L k Ω c = c
     · exact hcell v c hc
     · have hempty : univ.filter (fun x ↦ layerCorner L k Ω x = c) = ∅ := by
@@ -316,17 +434,36 @@ theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec (hL : 0 <
       rw [hempty, sum_empty, mul_zero]
       exact add_nonneg (cellEnergy_nonneg U c φ)
         (mul_nonneg (hW c) (sum_nonneg fun _ _ ↦ by positivity))
-  rw [h1, re_star_dotProduct_multiscaleOperator_mulVec]
+  rw [h1, re_star_dotProduct_multiscaleOperatorW_mulVec]
   calc ∑ c, γ / layerScale L k Ω c ^ 2 *
         ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖φ x‖ ^ 2
-      ≤ ∑ c, (cellEnergy L k Ω U c φ + cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2) :=
+      ≤ ∑ c, (cellEnergy L k Ω U c φ + W c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2) :=
         sum_le_sum fun c _ ↦ h2 c
-    _ = ∑ c, cellEnergy L k Ω U c φ + ∑ b, cellWeight L k Ω a b.1 * ‖(Q *ᵥ v) b‖ ^ 2 := by
+    _ = ∑ c, cellEnergy L k Ω U c φ + ∑ b, W b.1 * ‖(Q *ᵥ v) b‖ ^ 2 := by
         rw [sum_add_distrib, Fintype.sum_prod_type]
         simp only [mul_sum]
     _ ≤ _ := by
         gcongr
         exact sum_cellEnergy_le U φ
+
+/-- **The lower bound from the cells.** Let `Ω j` be nested unions of blocks of side `L ^ j`.
+If on every cell of corner `c`,
+`γ ℓ(c)^{-2} ∑_{x ∈ cell} ‖v x‖² ≤ cellEnergy c v + W c ∑_i ‖(Q v) (c, i)‖²`, then
+`∑_x γ ℓ(x)^{-2} ‖v x‖² ≤ Re ⟨v, B v⟩`. -/
+theorem sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec (hL : 0 < L)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) (ha : 0 ≤ a) {γ : ℝ}
+    (hcell : ∀ v : (ι → ZMod n) × κ → ℂ, ∀ c, layerCorner L k Ω c = c →
+      γ / layerScale L k Ω c ^ 2 *
+          ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ ^ 2 ≤
+        cellEnergy L k Ω U c (euclideanField v) +
+          cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2)
+    (v : (ι → ZMod n) × κ → ℂ) :
+    ∑ b, γ / layerScale L k Ω b.1 ^ 2 * ‖v b‖ ^ 2 ≤
+      RCLike.re (star v ⬝ᵥ (multiscaleOperator L k Ω U Q a *ᵥ v)) :=
+  sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperatorW_mulVec hL hΩ hblock
+    (cellWeight_nonneg ha) hcell v
 
 end LowerBound
 
@@ -380,7 +517,7 @@ omit [NeZero n] in
 /-- The entries of a Gram matrix: `‖(Dᴴ D) x y‖ ≤ ∑_b ‖D b x‖ ‖D b y‖`. -/
 theorem norm_conjTranspose_mul_apply_le {α β : Type*} [Fintype β]
     (D : Matrix β α ℂ) (x y : α) : ‖(Dᴴ * D) x y‖ ≤ ∑ b, ‖D b x‖ * ‖D b y‖ := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun b _ ↦ ?_))
   rw [conjTranspose_apply, norm_mul, norm_star]
 
@@ -458,11 +595,11 @@ theorem sum_cosh_sub_one_mul_norm_torusDiff_apply_le (hL : 1 ≤ L) {w : (ι →
         rw [e]
         gcongr
 
-/-- **The cost of the averaging term.** If `Q` reads each cell only on its own sites
-(`Q b y ≠ 0 → layerCorner y.1 = b.1`) with entries at most `1`, the cells have at most
-`ℓ(c)^d` sites, and the weight moves by at most `R` inside a cell, then
+/-- **The cost of the averaging term, for cell weights** `0 ≤ W ≤ cellWeight a`. If `Q` reads each
+cell only on its own sites (`Q b y ≠ 0 → layerCorner y.1 = b.1`) with entries at most `1`, the
+cells have at most `ℓ(c)^d` sites, and the weight moves by at most `R` inside a cell, then
 `∑_y (cosh (a x - a y) - 1) ‖(Qᴴ W Q) x y‖ ≤ (cosh R - 1) a m² ℓ(x)^{-2}`. -/
-theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le (hL : 0 < L)
+theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le_of_le (hL : 0 < L)
     (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
     (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
       y ∈ Ω j) (ha : 0 ≤ a)
@@ -470,12 +607,12 @@ theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le (hL : 0 < L)
     (hcard : ∀ c, layerCorner L k Ω c = c →
       ((univ.filter fun x ↦ layerCorner L k Ω x = c).card : ℝ) ≤
         layerScale L k Ω c ^ Fintype.card ι)
+    {W : (ι → ZMod n) → ℝ} (hW0 : ∀ c, 0 ≤ W c) (hWa : ∀ c, W c ≤ cellWeight L k Ω a c)
     {w : (ι → ZMod n) → ℝ} {R : ℝ}
     (hcellw : ∀ x y, layerCorner L k Ω x = layerCorner L k Ω y → |w x - w y| ≤ R)
     (x : (ι → ZMod n) × κ) :
     ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
-        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q)
-          x y‖ ≤
+        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((W b.1 : ℝ) : ℂ)) * Q) x y‖ ≤
       (Real.cosh R - 1) * a * Fintype.card κ ^ 2 / layerScale L k Ω x.1 ^ 2 := by
   set c := layerCorner L k Ω x.1
   set ℓ := layerScale L k Ω x.1
@@ -487,15 +624,16 @@ theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le (hL : 0 < L)
     div_nonneg ha (pow_nonneg (pow_nonneg (Nat.cast_nonneg L) _) _)
   have hR0 : 0 ≤ Real.cosh R - 1 := by linarith [Real.one_le_cosh R]
   have hentry : ∀ y : (ι → ZMod n) × κ,
-      ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q) x y‖ ≤
+      ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((W b.1 : ℝ) : ℂ)) * Q) x y‖ ≤
         ∑ b : (ι → ZMod n) × κ, ‖Q b x‖ * cellWeight L k Ω a b.1 * ‖Q b y‖ := fun y ↦ by
-    rw [Matrix.mul_assoc, mul_apply]
-    refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun b _ ↦ ?_))
+    rw [Matrix.mul_assoc, Matrix.mul_apply]
+    refine (norm_sum_le _ _).trans (sum_le_sum fun b _ ↦ ?_)
     rw [diagonal_mul, conjTranspose_apply, norm_mul, norm_mul, norm_star, Complex.norm_real,
-      Real.norm_of_nonneg (hW _), mul_assoc]
+      Real.norm_of_nonneg (hW0 _), mul_assoc]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hWa _) (norm_nonneg _))
+      (norm_nonneg _)
   calc ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
-        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q)
-          x y‖
+        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((W b.1 : ℝ) : ℂ)) * Q) x y‖
       ≤ ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
           ∑ b : (ι → ZMod n) × κ, ‖Q b x‖ * cellWeight L k Ω a b.1 * ‖Q b y‖ :=
         sum_le_sum fun y _ ↦ mul_le_mul_of_nonneg_left (hentry y)
@@ -558,6 +696,28 @@ theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le (hL : 0 < L)
         rw [cellWeight, hcℓ]
         field_simp
         ring
+
+/-- **The cost of the averaging term.** If `Q` reads each cell only on its own sites
+(`Q b y ≠ 0 → layerCorner y.1 = b.1`) with entries at most `1`, the cells have at most
+`ℓ(c)^d` sites, and the weight moves by at most `R` inside a cell, then
+`∑_y (cosh (a x - a y) - 1) ‖(Qᴴ W Q) x y‖ ≤ (cosh R - 1) a m² ℓ(x)^{-2}`. -/
+theorem sum_cosh_sub_one_mul_norm_cellAverage_apply_le (hL : 0 < L)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) (ha : 0 ≤ a)
+    (hQsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hQent : ∀ b y, ‖Q b y‖ ≤ 1)
+    (hcard : ∀ c, layerCorner L k Ω c = c →
+      ((univ.filter fun x ↦ layerCorner L k Ω x = c).card : ℝ) ≤
+        layerScale L k Ω c ^ Fintype.card ι)
+    {w : (ι → ZMod n) → ℝ} {R : ℝ}
+    (hcellw : ∀ x y, layerCorner L k Ω x = layerCorner L k Ω y → |w x - w y| ≤ R)
+    (x : (ι → ZMod n) × κ) :
+    ∑ y : (ι → ZMod n) × κ, (Real.cosh (w x.1 - w y.1) - 1) *
+        ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q)
+          x y‖ ≤
+      (Real.cosh R - 1) * a * Fintype.card κ ^ 2 / layerScale L k Ω x.1 ^ 2 :=
+  sum_cosh_sub_one_mul_norm_cellAverage_apply_le_of_le hL hΩ hblock ha hQsupp hQent hcard
+    (cellWeight_nonneg ha) (fun _ ↦ le_rfl) hcellw x
 
 /-- **The commutator of the covariant difference with the weights.** If the weight moves by at
 most `ε / ℓ ≤ 1` across every bond, `ℓ` the scale of either end, the commutator
@@ -715,6 +875,59 @@ theorem weight_bounds (hL : 1 ≤ L) (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j +
     rw [mul_comm (2 * (Fintype.card ι : ℝ))]
     exact mul_le_mul_of_nonneg_left (layerDist_le_of_layerCorner_eq hL hΩ hblock hxy) hε
 
+/-- The conjugation cost of the weighted multiscale operator by `exp (ε ρ)`, for cell weights
+`0 ≤ W ≤ cellWeight a`, is at most `multiscaleError` (at `a`) times the weighted norm
+`∑ γ ℓ⁻² ‖v‖²`. -/
+theorem re_dotProduct_multiscaleOperatorW_exp_conj (hL : 1 ≤ L) (hLn : L ^ k ∣ n)
+    (hΩ : ∀ j, 1 ≤ j → j < k → Ω (j + 1) ⊆ Ω j)
+    (hblock : ∀ j, 1 ≤ j → j ≤ k → ∀ x y, blockCorner L j x = blockCorner L j y → x ∈ Ω j →
+      y ∈ Ω j) (ha : 0 ≤ a) {W : (ι → ZMod n) → ℝ} (hW0 : ∀ c, 0 ≤ W c)
+    (hWa : ∀ c, W c ≤ cellWeight L k Ω a c)
+    (hQsupp : ∀ b y, Q b y ≠ 0 → layerCorner L k Ω y.1 = b.1) (hQent : ∀ b y, ‖Q b y‖ ≤ 1)
+    {γ : ℝ} (hγ : 0 < γ) {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ} (hε : 0 ≤ ε)
+    (v : (ι → ZMod n) × κ → ℂ) :
+    RCLike.re (star v ⬝ᵥ (multiscaleOperatorW U Q W *ᵥ v)) -
+        multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε *
+          ∑ x, γ / layerScale L k Ω x.1 ^ 2 * ‖v x‖ ^ 2 ≤
+      RCLike.re (star v ⬝ᵥ ((diagonal (fun x : (ι → ZMod n) × κ ↦
+          (Real.exp (ε * infLayerDist L k Ω F hF x.1) : ℂ)) * multiscaleOperatorW U Q W *
+        diagonal (fun x : (ι → ZMod n) × κ ↦
+          (Real.exp (-(ε * infLayerDist L k Ω F hF x.1)) : ℂ))) *ᵥ v)) := by
+  have hL0 : 0 < L := hL
+  obtain ⟨hbond, hcellw⟩ := weight_bounds hL hΩ hblock hF hε
+  refine Matrix.re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted
+    isHermitian_multiscaleOperatorW (fun x ↦ ?_) v
+  have hD := sum_cosh_sub_one_mul_norm_torusDiff_apply_le (U := U) hL hε hbond x
+  have hQ := sum_cosh_sub_one_mul_norm_cellAverage_apply_le_of_le (Q := Q) hL0 hΩ hblock ha hQsupp
+    hQent (fun c hc ↦ le_of_eq (card_filter_layerCorner_eq hL0 hLn hΩ hblock hc)) hW0 hWa hcellw
+    x
+  have hℓ : 0 < layerScale L k Ω x.1 ^ 2 := by have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1
+                                               positivity
+  calc ∑ y, (Real.cosh (ε * infLayerDist L k Ω F hF x.1 - ε * infLayerDist L k Ω F hF y.1) - 1) *
+        ‖multiscaleOperatorW U Q W x y‖
+      ≤ ∑ y, ((Real.cosh (ε * infLayerDist L k Ω F hF x.1 -
+            ε * infLayerDist L k Ω F hF y.1) - 1) *
+          ‖((torusDiffMatrix U)ᴴ * torusDiffMatrix U) x y‖ +
+          (Real.cosh (ε * infLayerDist L k Ω F hF x.1 - ε * infLayerDist L k Ω F hF y.1) - 1) *
+          ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((W b.1 : ℝ) : ℂ)) * Q)
+            x y‖) := sum_le_sum fun y _ ↦ by
+        rw [← mul_add]
+        refine mul_le_mul_of_nonneg_left ?_ (by
+          linarith [Real.one_le_cosh (ε * infLayerDist L k Ω F hF x.1 -
+            ε * infLayerDist L k Ω F hF y.1)])
+        rw [multiscaleOperatorW, Matrix.add_apply]
+        exact norm_add_le _ _
+    _ ≤ Fintype.card ι * (Fintype.card κ + 1) ^ 2 * (ε ^ 2 / 2 * Real.exp (ε ^ 2 / 2)) /
+          layerScale L k Ω x.1 ^ 2 +
+        (Real.cosh (2 * Fintype.card ι * ε) - 1) * a * Fintype.card κ ^ 2 /
+          layerScale L k Ω x.1 ^ 2 := by
+        rw [sum_add_distrib]
+        exact add_le_add hD hQ
+    _ = multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε *
+          (γ / layerScale L k Ω x.1 ^ 2) := by
+        rw [multiscaleError]
+        field_simp
+
 /-- The conjugation cost of the multiscale operator by `exp (ε ρ)` is at most
 `multiscaleError` times the weighted norm `∑ γ ℓ⁻² ‖v‖²`. -/
 theorem re_dotProduct_multiscaleOperator_exp_conj (hL : 1 ≤ L) (hLn : L ^ k ∣ n)
@@ -730,40 +943,9 @@ theorem re_dotProduct_multiscaleOperator_exp_conj (hL : 1 ≤ L) (hLn : L ^ k �
       RCLike.re (star v ⬝ᵥ ((diagonal (fun x : (ι → ZMod n) × κ ↦
           (Real.exp (ε * infLayerDist L k Ω F hF x.1) : ℂ)) * multiscaleOperator L k Ω U Q a *
         diagonal (fun x : (ι → ZMod n) × κ ↦
-          (Real.exp (-(ε * infLayerDist L k Ω F hF x.1)) : ℂ))) *ᵥ v)) := by
-  have hL0 : 0 < L := hL
-  obtain ⟨hbond, hcellw⟩ := weight_bounds hL hΩ hblock hF hε
-  refine Matrix.re_dotProduct_mulVec_sub_le_re_dotProduct_exp_conj_mulVec_of_isHermitian_weighted
-    isHermitian_multiscaleOperator (fun x ↦ ?_) v
-  have hD := sum_cosh_sub_one_mul_norm_torusDiff_apply_le (U := U) hL hε hbond x
-  have hQ := sum_cosh_sub_one_mul_norm_cellAverage_apply_le (Q := Q) hL0 hΩ hblock ha hQsupp
-    hQent (fun c hc ↦ le_of_eq (card_filter_layerCorner_eq hL0 hLn hΩ hblock hc)) hcellw x
-  have hℓ : 0 < layerScale L k Ω x.1 ^ 2 := by have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1
-                                               positivity
-  calc ∑ y, (Real.cosh (ε * infLayerDist L k Ω F hF x.1 - ε * infLayerDist L k Ω F hF y.1) - 1) *
-        ‖multiscaleOperator L k Ω U Q a x y‖
-      ≤ ∑ y, ((Real.cosh (ε * infLayerDist L k Ω F hF x.1 -
-            ε * infLayerDist L k Ω F hF y.1) - 1) *
-          ‖((torusDiffMatrix U)ᴴ * torusDiffMatrix U) x y‖ +
-          (Real.cosh (ε * infLayerDist L k Ω F hF x.1 - ε * infLayerDist L k Ω F hF y.1) - 1) *
-          ‖(Qᴴ * diagonal (fun b : (ι → ZMod n) × κ ↦ ((cellWeight L k Ω a b.1 : ℝ) : ℂ)) * Q)
-            x y‖) := sum_le_sum fun y _ ↦ by
-        rw [← mul_add]
-        refine mul_le_mul_of_nonneg_left ?_ (by
-          linarith [Real.one_le_cosh (ε * infLayerDist L k Ω F hF x.1 -
-            ε * infLayerDist L k Ω F hF y.1)])
-        rw [multiscaleOperator, Matrix.add_apply]
-        exact norm_add_le _ _
-    _ ≤ Fintype.card ι * (Fintype.card κ + 1) ^ 2 * (ε ^ 2 / 2 * Real.exp (ε ^ 2 / 2)) /
-          layerScale L k Ω x.1 ^ 2 +
-        (Real.cosh (2 * Fintype.card ι * ε) - 1) * a * Fintype.card κ ^ 2 /
-          layerScale L k Ω x.1 ^ 2 := by
-        rw [sum_add_distrib]
-        exact add_le_add hD hQ
-    _ = multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε *
-          (γ / layerScale L k Ω x.1 ^ 2) := by
-        rw [multiscaleError]
-        field_simp
+          (Real.exp (-(ε * infLayerDist L k Ω F hF x.1)) : ℂ))) *ᵥ v)) :=
+  re_dotProduct_multiscaleOperatorW_exp_conj hL hLn hΩ hblock ha (cellWeight_nonneg ha)
+    (fun _ ↦ le_rfl) hQsupp hQent hγ hF hε v
 
 /-- **An averaging of the cells with lower bound `γ`**, the properties of the averaging used by
 the decay estimates: `Q` reads the cell of corner `c` only on its sites (`supp`), its entries are
@@ -781,6 +963,18 @@ structure IsCellAverage (L k : ℕ) (Ω : ℕ → Finset (ι → ZMod n))
         ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ ^ 2 ≤
       cellEnergy L k Ω U c (euclideanField v) +
         cellWeight L k Ω a c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2
+
+omit [DecidableEq κ] in
+/-- **An averaging of the cells at the coupling `a₀` controls the cells for every larger cell
+weight** `W ≥ cellWeight a₀`. -/
+theorem IsCellAverage.cell_le {a₀ γ : ℝ} (hQ : IsCellAverage L k Ω U Q a₀ γ)
+    {W : (ι → ZMod n) → ℝ} (hW : ∀ c, cellWeight L k Ω a₀ c ≤ W c)
+    (v : (ι → ZMod n) × κ → ℂ) (c : ι → ZMod n) (hc : layerCorner L k Ω c = c) :
+    γ / layerScale L k Ω c ^ 2 *
+        ∑ x ∈ univ.filter (fun x ↦ layerCorner L k Ω x = c), ‖euclideanField v x‖ ^ 2 ≤
+      cellEnergy L k Ω U c (euclideanField v) + W c * ∑ i, ‖(Q *ᵥ v) (c, i)‖ ^ 2 :=
+  (hQ.cell v c hc).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right (hW c)
+    (sum_nonneg fun _ _ ↦ by positivity)))
 
 /-- The hypotheses on the multiscale geometry: `L ≥ 1`, `L ^ k ∣ n`, the domains are nested and
 each `Ω j` is a union of blocks of side `L ^ j`. -/
@@ -849,6 +1043,41 @@ theorem IsCellAverage.of_norm_le_add {Q₀ : Matrix ((ι → ZMod n) × κ) ((ι
   rw [e]
   linarith
 
+/-- **Weighted `L²` decay of the multiscale covariant Green function with cell weights**
+(T. Bałaban, CMP 99 (1985) (3.46), first bound, for the operator `Δ'_a` of (3.24) with couplings
+`a_j ∈ [a₀, a₁]`): for an averaging of the cells with lower bound `γ` at the coupling `a₀` and
+cell weights `cellWeight a₀ ≤ W ≤ cellWeight a₁`, if `multiscaleError` (at `a₁`) is `< 1`, `f` is
+supported on `F` and `ε ρ_F ≥ D₀` on the support of `g`, then
+`‖⟨g, B_W⁻¹ f⟩‖ ≤ (1 - s)⁻¹ e^{-D₀} (∑ ℓ² ‖g‖² / γ)^{1/2} (∑ ℓ² ‖f‖² / γ)^{1/2}`. -/
+theorem norm_star_dotProduct_inv_multiscaleOperatorW_mulVec_le
+    (hgeom : IsMultiscaleGeometry L k Ω) {a₀ a₁ : ℝ} (ha₀ : 0 ≤ a₀) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U Q a₀ γ) {W : (ι → ZMod n) → ℝ}
+    (hW₀ : ∀ c, cellWeight L k Ω a₀ c ≤ W c) (hW₁ : ∀ c, W c ≤ cellWeight L k Ω a₁ c)
+    {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ} (hε : 0 ≤ ε)
+    (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε < 1)
+    {f g : (ι → ZMod n) × κ → ℂ} (hf : ∀ x, f x ≠ 0 → x.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ x, g x ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF x.1) :
+    ‖star g ⬝ᵥ ((multiscaleOperatorW U Q W)⁻¹ *ᵥ f)‖ ≤
+      (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε)⁻¹ * Real.exp (-D₀) *
+        (Real.sqrt (∑ x, ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2)) *
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2))) := by
+  have hcell := hQ.cell_le hW₀
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  obtain ⟨hQsupp, hQent, -⟩ := hQ
+  have hL0 : 0 < L := hL
+  have hW0 : ∀ c, 0 ≤ W c := fun c ↦ (cellWeight_nonneg ha₀ c).trans (hW₀ c)
+  have ha₁ : 0 ≤ a₁ := ha₀.trans ((cellWeight_le_cellWeight_iff hL0 0).1 ((hW₀ 0).trans (hW₁ 0)))
+  have hΓ : ∀ x : (ι → ZMod n) × κ, 0 < γ / layerScale L k Ω x.1 ^ 2 := fun x ↦ by
+    have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1
+    positivity
+  refine Matrix.norm_star_dotProduct_inv_mulVec_le_of_weighted hΓ
+    (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperatorW_mulVec hL0 hΩ hblock hW0 hcell) hs
+    (a := fun x ↦ ε * infLayerDist L k Ω F hF x.1)
+    (re_dotProduct_multiscaleOperatorW_exp_conj hL hLn hΩ hblock ha₁ hW0 hW₁ hQsupp hQent hγ hF
+      hε)
+    (fun z hz ↦ ?_) hg
+  simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]
+
 /-- **Weighted `L²` decay of the multiscale covariant Green function** (T. Bałaban, CMP 99 (1985)
 (3.46), first bound, in `L²` and in units of the fine spacing). Let the averaging `Q` read each
 cell only on its sites, with entries at most `1`, and let the cells satisfy the lower bound
@@ -865,19 +1094,9 @@ theorem norm_star_dotProduct_inv_multiscaleOperator_mulVec_le
     ‖star g ⬝ᵥ ((multiscaleOperator L k Ω U Q a)⁻¹ *ᵥ f)‖ ≤
       (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ * Real.exp (-D₀) *
         (Real.sqrt (∑ x, ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2)) *
-          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2))) := by
-  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
-  obtain ⟨hQsupp, hQent, hcell⟩ := hQ
-  have hL0 : 0 < L := hL
-  have hΓ : ∀ x : (ι → ZMod n) × κ, 0 < γ / layerScale L k Ω x.1 ^ 2 := fun x ↦ by
-    have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1
-    positivity
-  refine Matrix.norm_star_dotProduct_inv_mulVec_le_of_weighted hΓ
-    (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hΩ hblock ha hcell) hs
-    (a := fun x ↦ ε * infLayerDist L k Ω F hF x.1)
-    (re_dotProduct_multiscaleOperator_exp_conj hL hLn hΩ hblock ha hQsupp hQent hγ hF hε)
-    (fun z hz ↦ ?_) hg
-  simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2))) :=
+  norm_star_dotProduct_inv_multiscaleOperatorW_mulVec_le hgeom ha hγ hQ (fun _ ↦ le_rfl)
+    (fun _ ↦ le_rfl) hF hε hs hf hg
 
 /-- **The commutator of `D` with the distance weights**, in the weighted norm of the lower bound:
 `‖(e^{ερ} D e^{-ερ} - D) v‖² ≤ η² ∑ γ ℓ⁻² ‖v‖²`, `η² = 16 d m² ε² / γ`, for `0 ≤ ε ≤ 1`. -/
@@ -900,6 +1119,43 @@ theorem sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt (hL : 1 ≤ L)
   refine sum_congr rfl fun x _ ↦ ?_
   field_simp
 
+/-- **Weighted `L²` decay of the covariant derivative of the multiscale Green function with cell
+weights** `cellWeight a₀ ≤ W ≤ cellWeight a₁` (CMP 99 (3.46), second bound, in `L²`), under the
+hypotheses of `norm_star_dotProduct_inv_multiscaleOperatorW_mulVec_le` and `ε ≤ 1`. -/
+theorem norm_star_dotProduct_torusDiff_inv_multiscaleOperatorW_mulVec_le
+    (hgeom : IsMultiscaleGeometry L k Ω) {a₀ a₁ : ℝ} (ha₀ : 0 ≤ a₀) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U Q a₀ γ) {W : (ι → ZMod n) → ℝ}
+    (hW₀ : ∀ c, cellWeight L k Ω a₀ c ≤ W c) (hW₁ : ∀ c, W c ≤ cellWeight L k Ω a₁ c)
+    {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε < 1)
+    {f : (ι → ZMod n) × κ → ℂ} {g : ((ι → ZMod n) × ι) × κ → ℂ}
+    (hf : ∀ x, f x ≠ 0 → x.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ b, g b ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF b.1.1) :
+    ‖star g ⬝ᵥ (torusDiffMatrix U *ᵥ ((multiscaleOperatorW U Q W)⁻¹ *ᵥ f))‖ ≤
+      Real.sqrt (2 * (1 + 16 * Fintype.card ι * Fintype.card κ ^ 2 * ε ^ 2 / γ)) *
+        (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε)⁻¹ * Real.exp (-D₀) *
+        (Real.sqrt (∑ b, ‖g b‖ ^ 2) *
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2))) := by
+  have hcell := hQ.cell_le hW₀
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  obtain ⟨hQsupp, hQent, -⟩ := hQ
+  have hL0 : 0 < L := hL
+  have hW0 : ∀ c, 0 ≤ W c := fun c ↦ (cellWeight_nonneg ha₀ c).trans (hW₀ c)
+  have ha₁ : 0 ≤ a₁ := ha₀.trans ((cellWeight_le_cellWeight_iff hL0 0).1 ((hW₀ 0).trans (hW₁ 0)))
+  have hΓ : ∀ x : (ι → ZMod n) × κ, 0 < γ / layerScale L k Ω x.1 ^ 2 := fun x ↦ by
+    have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1
+    positivity
+  have h := Matrix.norm_star_dotProduct_mulVec_inv_mulVec_le_of_weighted hΓ
+    (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperatorW_mulVec hL0 hΩ hblock hW0 hcell)
+    (fun v ↦ sum_norm_torusDiffMatrix_mulVec_sq_le_re_multiscaleOperatorW hW0 v)
+    (multiscaleError_nonneg ha₁ hγ) hs
+    (a := fun x ↦ ε * infLayerDist L k Ω F hF x.1)
+    (re_dotProduct_multiscaleOperatorW_exp_conj hL hLn hΩ hblock ha₁ hW0 hW₁ hQsupp hQent hγ hF
+      hε)
+    (sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt hL hΩ hblock hγ hF hε hε1) (f := f)
+    (fun z hz ↦ by simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]) hg
+  rwa [Real.sq_sqrt (by positivity)] at h
+
 /-- **Weighted `L²` decay of the covariant derivative of the multiscale Green function**
 (CMP 99 (3.46), second bound, in `L²`): for `g` on the bonds with `ε ρ_F ≥ D₀` at their initial
 sites, `‖⟨g, D B⁻¹ f⟩‖ ≤ √(2 (1 + η²)) (1 - s)⁻¹ e^{-D₀} ‖g‖ (∑ ℓ² ‖f‖² / γ)^{1/2}`,
@@ -916,21 +1172,9 @@ theorem norm_star_dotProduct_torusDiff_inv_multiscaleOperator_mulVec_le
       Real.sqrt (2 * (1 + 16 * Fintype.card ι * Fintype.card κ ^ 2 * ε ^ 2 / γ)) *
         (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ * Real.exp (-D₀) *
         (Real.sqrt (∑ b, ‖g b‖ ^ 2) *
-          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2))) := by
-  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
-  obtain ⟨hQsupp, hQent, hcell⟩ := hQ
-  have hL0 : 0 < L := hL
-  have hΓ : ∀ x : (ι → ZMod n) × κ, 0 < γ / layerScale L k Ω x.1 ^ 2 := fun x ↦ by
-    have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1
-    positivity
-  have h := Matrix.norm_star_dotProduct_mulVec_inv_mulVec_le_of_weighted hΓ
-    (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hΩ hblock ha hcell)
-    (fun v ↦ sum_norm_torusDiffMatrix_mulVec_sq_le ha v) (multiscaleError_nonneg ha hγ) hs
-    (a := fun x ↦ ε * infLayerDist L k Ω F hF x.1)
-    (re_dotProduct_multiscaleOperator_exp_conj hL hLn hΩ hblock ha hQsupp hQent hγ hF hε)
-    (sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt hL hΩ hblock hγ hF hε hε1) (f := f)
-    (fun z hz ↦ by simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]) hg
-  rwa [Real.sq_sqrt (by positivity)] at h
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1 ^ 2))) :=
+  norm_star_dotProduct_torusDiff_inv_multiscaleOperatorW_mulVec_le hgeom ha hγ hQ (fun _ ↦ le_rfl)
+    (fun _ ↦ le_rfl) hF hε hε1 hs hf hg
 
 end Decay
 
@@ -953,6 +1197,93 @@ noncomputable def multiscaleOperatorOn (S : Finset (ι → ZMod n)) (L k : ℕ)
     Matrix {x : (ι → ZMod n) × κ // x.1 ∈ S} {x : (ι → ZMod n) × κ // x.1 ∈ S} ℂ :=
   (multiscaleOperator L k Ω U Q a).submatrix Subtype.val Subtype.val
 
+/-- **Weighted `L²` decay of the multiscale Green function with cell weights and Dirichlet
+conditions**: the bound of `norm_star_dotProduct_inv_multiscaleOperatorW_mulVec_le` for
+`G' = (Ω₀ B_W Ω₀)⁻¹`, with the same constants, for every `S`. -/
+theorem norm_star_dotProduct_inv_submatrix_multiscaleOperatorW_mulVec_le
+    (hgeom : IsMultiscaleGeometry L k Ω) {a₀ a₁ : ℝ} (ha₀ : 0 ≤ a₀) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U Q a₀ γ) {W : (ι → ZMod n) → ℝ}
+    (hW₀ : ∀ c, cellWeight L k Ω a₀ c ≤ W c) (hW₁ : ∀ c, W c ≤ cellWeight L k Ω a₁ c)
+    (S : Finset (ι → ZMod n)) {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ}
+    (hε : 0 ≤ ε) (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε < 1)
+    {f g : {x : (ι → ZMod n) × κ // x.1 ∈ S} → ℂ} (hf : ∀ x, f x ≠ 0 → x.1.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ x, g x ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF x.1.1) :
+    ‖star g ⬝ᵥ (((multiscaleOperatorW U Q W).submatrix Subtype.val Subtype.val)⁻¹ *ᵥ f)‖ ≤
+      (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε)⁻¹ * Real.exp (-D₀) *
+        (Real.sqrt (∑ x, ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2)) *
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2))) := by
+  have hcell := hQ.cell_le hW₀
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  obtain ⟨hQsupp, hQent, -⟩ := hQ
+  have hL0 : 0 < L := hL
+  have hW0 : ∀ c, 0 ≤ W c := fun c ↦ (cellWeight_nonneg ha₀ c).trans (hW₀ c)
+  have ha₁ : 0 ≤ a₁ := ha₀.trans ((cellWeight_le_cellWeight_iff hL0 0).1 ((hW₀ 0).trans (hW₁ 0)))
+  have he : Function.Injective
+      (Subtype.val : {x : (ι → ZMod n) × κ // x.1 ∈ S} → (ι → ZMod n) × κ) :=
+    Subtype.val_injective
+  refine Matrix.norm_star_dotProduct_inv_mulVec_le_of_weighted
+    (Γ := fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦ γ / layerScale L k Ω x.1.1 ^ 2)
+    (fun x ↦ ?_) (Matrix.sum_mul_norm_sq_le_re_submatrix he
+      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperatorW_mulVec hL0 hΩ hblock hW0 hcell)) hs
+    (a := fun x ↦ ε * infLayerDist L k Ω F hF x.1.1)
+    (Matrix.re_submatrix_exp_conj he
+      (re_dotProduct_multiscaleOperatorW_exp_conj hL hLn hΩ hblock ha₁ hW0 hW₁ hQsupp hQent hγ hF
+        hε))
+    (fun z hz ↦ ?_) hg
+  · have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1.1
+    positivity
+  · simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]
+
+/-- **Weighted `L²` decay of the covariant derivative of the Green function with cell weights and
+Dirichlet conditions**: the bound of
+`norm_star_dotProduct_torusDiff_inv_multiscaleOperatorW_mulVec_le` for `D G'`, `D` the covariant
+difference on all bonds of the torus of the field extended by `0`. -/
+theorem norm_star_dotProduct_torusDiff_inv_submatrix_multiscaleOperatorW_mulVec_le
+    (hgeom : IsMultiscaleGeometry L k Ω) {a₀ a₁ : ℝ} (ha₀ : 0 ≤ a₀) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U Q a₀ γ) {W : (ι → ZMod n) → ℝ}
+    (hW₀ : ∀ c, cellWeight L k Ω a₀ c ≤ W c) (hW₁ : ∀ c, W c ≤ cellWeight L k Ω a₁ c)
+    (S : Finset (ι → ZMod n)) {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ}
+    (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε < 1)
+    {f : {x : (ι → ZMod n) × κ // x.1 ∈ S} → ℂ} {g : ((ι → ZMod n) × ι) × κ → ℂ}
+    (hf : ∀ x, f x ≠ 0 → x.1.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ b, g b ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF b.1.1) :
+    ‖star g ⬝ᵥ ((torusDiffMatrix U).submatrix id Subtype.val *ᵥ
+        (((multiscaleOperatorW U Q W).submatrix Subtype.val Subtype.val :
+          Matrix {x : (ι → ZMod n) × κ // x.1 ∈ S} {x : (ι → ZMod n) × κ // x.1 ∈ S} ℂ)⁻¹ *ᵥ
+          f))‖ ≤
+      Real.sqrt (2 * (1 + 16 * Fintype.card ι * Fintype.card κ ^ 2 * ε ^ 2 / γ)) *
+        (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a₁ γ ε)⁻¹ * Real.exp (-D₀) *
+        (Real.sqrt (∑ b, ‖g b‖ ^ 2) *
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2))) := by
+  have hcell := hQ.cell_le hW₀
+  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
+  obtain ⟨hQsupp, hQent, -⟩ := hQ
+  have hL0 : 0 < L := hL
+  have hW0 : ∀ c, 0 ≤ W c := fun c ↦ (cellWeight_nonneg ha₀ c).trans (hW₀ c)
+  have ha₁ : 0 ≤ a₁ := ha₀.trans ((cellWeight_le_cellWeight_iff hL0 0).1 ((hW₀ 0).trans (hW₁ 0)))
+  have he : Function.Injective
+      (Subtype.val : {x : (ι → ZMod n) × κ // x.1 ∈ S} → (ι → ZMod n) × κ) :=
+    Subtype.val_injective
+  have hΓ : ∀ x : {x : (ι → ZMod n) × κ // x.1 ∈ S}, 0 < γ / layerScale L k Ω x.1.1 ^ 2 :=
+    fun x ↦ by
+      have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1.1
+      positivity
+  have hA := Matrix.sum_mul_norm_sq_le_re_submatrix he
+    (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperatorW_mulVec hL0 hΩ hblock hW0 hcell)
+  have hDm := Matrix.sum_norm_submatrix_mulVec_sq_le he
+    (A := multiscaleOperatorW U Q W) fun v ↦
+      sum_norm_torusDiffMatrix_mulVec_sq_le_re_multiscaleOperatorW hW0 v
+  have hconj := Matrix.re_submatrix_exp_conj he
+    (re_dotProduct_multiscaleOperatorW_exp_conj (U := U) hL hLn hΩ hblock ha₁ hW0 hW₁ hQsupp hQent
+      hγ hF hε)
+  have hcomm := Matrix.sum_norm_submatrix_exp_conj_sub_mulVec_sq_le he
+    (sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt (U := U) hL hΩ hblock hγ hF hε hε1)
+  have h := Matrix.norm_star_dotProduct_mulVec_inv_mulVec_le_of_weighted hΓ hA hDm
+    (multiscaleError_nonneg ha₁ hγ) hs hconj hcomm (f := f)
+    (fun z hz ↦ by simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]) hg
+  rwa [Real.sq_sqrt (by positivity)] at h
+
 /-- **Weighted `L²` decay of the multiscale Green function with Dirichlet conditions**: the bound
 of `norm_star_dotProduct_inv_multiscaleOperator_mulVec_le` for `G' = (Ω₀ B Ω₀)⁻¹`, with the same
 constants, for every `S`. -/
@@ -966,24 +1297,9 @@ theorem norm_star_dotProduct_inv_multiscaleOperatorOn_mulVec_le
     ‖star g ⬝ᵥ ((multiscaleOperatorOn S L k Ω U Q a)⁻¹ *ᵥ f)‖ ≤
       (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ * Real.exp (-D₀) *
         (Real.sqrt (∑ x, ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2)) *
-          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2))) := by
-  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
-  obtain ⟨hQsupp, hQent, hcell⟩ := hQ
-  have hL0 : 0 < L := hL
-  have he : Function.Injective
-      (Subtype.val : {x : (ι → ZMod n) × κ // x.1 ∈ S} → (ι → ZMod n) × κ) :=
-    Subtype.val_injective
-  refine Matrix.norm_star_dotProduct_inv_mulVec_le_of_weighted
-    (Γ := fun x : {x : (ι → ZMod n) × κ // x.1 ∈ S} ↦ γ / layerScale L k Ω x.1.1 ^ 2)
-    (fun x ↦ ?_) (Matrix.sum_mul_norm_sq_le_re_submatrix he
-      (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hΩ hblock ha hcell)) hs
-    (a := fun x ↦ ε * infLayerDist L k Ω F hF x.1.1)
-    (Matrix.re_submatrix_exp_conj he
-      (re_dotProduct_multiscaleOperator_exp_conj hL hLn hΩ hblock ha hQsupp hQent hγ hF hε))
-    (fun z hz ↦ ?_) hg
-  · have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1.1
-    positivity
-  · simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2))) :=
+  norm_star_dotProduct_inv_submatrix_multiscaleOperatorW_mulVec_le hgeom ha hγ hQ (fun _ ↦ le_rfl)
+    (fun _ ↦ le_rfl) S hF hε hs hf hg
 
 /-- **Weighted `L²` decay of the covariant derivative of the Green function with Dirichlet
 conditions**: the bound of `norm_star_dotProduct_torusDiff_inv_multiscaleOperator_mulVec_le` for
@@ -1002,29 +1318,33 @@ theorem norm_star_dotProduct_torusDiff_inv_multiscaleOperatorOn_mulVec_le
       Real.sqrt (2 * (1 + 16 * Fintype.card ι * Fintype.card κ ^ 2 * ε ^ 2 / γ)) *
         (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ * Real.exp (-D₀) *
         (Real.sqrt (∑ b, ‖g b‖ ^ 2) *
+          Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2))) :=
+  norm_star_dotProduct_torusDiff_inv_submatrix_multiscaleOperatorW_mulVec_le hgeom ha hγ hQ
+    (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) S hF hε hε1 hs hf hg
+
+/-- **The decay of Bałaban's `G'(U)` with the couplings `a_j`** (T. Bałaban, CMP 99 (1985), 389,
+Theorem 3.1, the `L²` bound (3.46), for `G' = (Ω₀ Δ'_a Ω₀)⁻¹` of (3.24) with the weights
+`a_j ℓ^{-2-d}`, `balabanCellWeight`): for an averaging of the cells with lower bound `γ` at the
+coupling `a (1 - L⁻²)` and `multiscaleError` at `a` below `1`, the bound of
+`norm_star_dotProduct_inv_submatrix_multiscaleOperatorW_mulVec_le`. -/
+theorem norm_star_dotProduct_inv_submatrix_multiscaleOperatorW_balabanCellWeight_mulVec_le
+    (hgeom : IsMultiscaleGeometry L k Ω) {a : ℝ} (ha : 0 < a) {γ : ℝ} (hγ : 0 < γ)
+    (hQ : IsCellAverage L k Ω U Q (a * (1 - 1 / (L : ℝ) ^ 2)) γ)
+    (S : Finset (ι → ZMod n)) {F : Finset (ι → ZMod n)} (hF : F.Nonempty) {ε : ℝ}
+    (hε : 0 ≤ ε) (hs : multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε < 1)
+    {f g : {x : (ι → ZMod n) × κ // x.1 ∈ S} → ℂ} (hf : ∀ x, f x ≠ 0 → x.1.1 ∈ F) {D₀ : ℝ}
+    (hg : ∀ x, g x ≠ 0 → D₀ ≤ ε * infLayerDist L k Ω F hF x.1.1) :
+    ‖star g ⬝ᵥ (((multiscaleOperatorW U Q (balabanCellWeight L k Ω a)).submatrix Subtype.val
+        Subtype.val)⁻¹ *ᵥ f)‖ ≤
+      (1 - multiscaleError (Fintype.card ι) (Fintype.card κ) a γ ε)⁻¹ * Real.exp (-D₀) *
+        (Real.sqrt (∑ x, ‖g x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2)) *
           Real.sqrt (∑ x, ‖f x‖ ^ 2 / (γ / layerScale L k Ω x.1.1 ^ 2))) := by
-  obtain ⟨hL, hLn, hΩ, hblock⟩ := hgeom
-  obtain ⟨hQsupp, hQent, hcell⟩ := hQ
-  have hL0 : 0 < L := hL
-  have he : Function.Injective
-      (Subtype.val : {x : (ι → ZMod n) × κ // x.1 ∈ S} → (ι → ZMod n) × κ) :=
-    Subtype.val_injective
-  have hΓ : ∀ x : {x : (ι → ZMod n) × κ // x.1 ∈ S}, 0 < γ / layerScale L k Ω x.1.1 ^ 2 :=
-    fun x ↦ by
-      have := layerScale_pos (k := k) (Ω := Ω) hL0 x.1.1
-      positivity
-  have hA := Matrix.sum_mul_norm_sq_le_re_submatrix he
-    (sum_div_mul_norm_sq_le_re_dotProduct_multiscaleOperator_mulVec hL0 hΩ hblock ha hcell)
-  have hDm := Matrix.sum_norm_submatrix_mulVec_sq_le he
-    (A := multiscaleOperator L k Ω U Q a) fun v ↦ sum_norm_torusDiffMatrix_mulVec_sq_le ha v
-  have hconj := Matrix.re_submatrix_exp_conj he
-    (re_dotProduct_multiscaleOperator_exp_conj (U := U) hL hLn hΩ hblock ha hQsupp hQent hγ hF hε)
-  have hcomm := Matrix.sum_norm_submatrix_exp_conj_sub_mulVec_sq_le he
-    (sum_norm_torusDiff_exp_conj_sub_mulVec_sq_le_sqrt (U := U) hL hΩ hblock hγ hF hε hε1)
-  have h := Matrix.norm_star_dotProduct_mulVec_inv_mulVec_le_of_weighted hΓ hA hDm
-    (multiscaleError_nonneg ha hγ) hs hconj hcomm (f := f)
-    (fun z hz ↦ by simp only [infLayerDist_eq_zero hF (hf z hz), mul_zero]) hg
-  rwa [Real.sq_sqrt (by positivity)] at h
+  have hL := hgeom.one_le
+  have hq : 1 / (L : ℝ) ^ 2 ≤ 1 := by
+    rw [div_le_one (by positivity)]; exact one_le_pow₀ (by exact_mod_cast hL)
+  exact norm_star_dotProduct_inv_submatrix_multiscaleOperatorW_mulVec_le hgeom
+    (mul_nonneg ha.le (by linarith)) hγ hQ (fun c ↦ (balabanCellWeight_mem_Icc ha hL c).1)
+    (fun c ↦ (balabanCellWeight_mem_Icc ha hL c).2) S hF hε hs hf hg
 
 end Dirichlet
 

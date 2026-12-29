@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Mathlib.Analysis.Matrix.Coercive
 public import GibbsMeasure.Mathlib.Analysis.Normed.Group.Basic
 public import GibbsMeasure.Model.ChamberDirac
+public import GibbsMeasure.Mathlib.AlgebraicTopology.CubicalCochain.Covariant
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Order.Compact
 
@@ -494,7 +495,7 @@ theorem bondTransport_mulVec_apply (i : Fin (n + 2))
     (f : (X × SignedPerm (Fin (n + 1))) × s → ℂ) (x : X × SignedPerm (Fin (n + 1))) (α : s) :
     (bondTransport p u i *ᵥ f) (x, α) = bondPhase p u x i * f (chamberNeighbor p x i, α) := by
   simp [bondTransport, mulVec, dotProduct, hoppingMatrix_apply, Fintype.sum_prod_type,
-    one_apply]
+    Matrix.one_apply]
 
 omit [DecidableEq X] [Fintype X] in
 /-- An internal bond stays in the cluster: `x^{(i)} = (k, g sᵢ)` for `i ≤ n`. -/
@@ -717,7 +718,13 @@ variable {X s : Type*} [AddCommGroup X] (p : (Fin (n + 1) → ℤ) →+ X)
 /-- The **photon difference** `∇_A ξ (k, μ) = u(k, k + e_μ) ξ(k + e_μ) - ξ(k)` of a photon spinor
 field along the link `l = (k, μ)` (FBM1 `∇_{A,μ}`, in lattice units). -/
 noncomputable def photonDiff (ξ : X × s → ℂ) (l : X × Fin (n + 1)) (α : s) : ℂ :=
-  (u (linkEquiv l) : ℂ) * ξ (l.1 + p (Pi.single l.2 1), α) - ξ (l.1, α)
+  CubicalCochain.covariantCoboundary (fun j ↦ p (Pi.single j 1)) u 0
+    (fun c ↦ ξ (c.site, α)) (linkEquiv l)
+
+theorem photonDiff_apply (ξ : X × s → ℂ) (l : X × Fin (n + 1)) (α : s) :
+    photonDiff p u ξ l α =
+      (u (linkEquiv l) : ℂ) * ξ (l.1 + p (Pi.single l.2 1), α) - ξ (l.1, α) := by
+  exact CubicalCochain.covariantCoboundary_zero_apply _ _ _
 
 /-- The photon difference along the link under a bond of type `n + 1` is the difference of the
 cluster means across the bond, up to a phase. -/
@@ -726,9 +733,9 @@ theorem norm_photonDiff_bondLinkCoord (ξ : X × s → ℂ) (x : X × SignedPerm
       ‖(bondPhase p u x (Fin.last (n + 1)) : ℂ) *
         ξ ((chamberNeighbor p x (Fin.last (n + 1))).1, α) - ξ (x.1, α)‖ := by
   by_cases h : x.2.left (x.2.right 0) = 1
-  · simp only [photonDiff, bondLinkCoord, h, ite_true, bondPhase,
+  · simp only [photonDiff_apply, bondLinkCoord, h, ite_true, bondPhase,
       chamberNeighbor_last_fst_of_eq_one p h]
-  · simp only [photonDiff, bondLinkCoord, h, ite_false, bondPhase, ite_true,
+  · simp only [photonDiff_apply, bondLinkCoord, h, ite_false, bondPhase, ite_true,
       chamberNeighbor_last_fst_of_ne_one p h, sub_add_cancel]
     set c := u (linkEquiv (x.1 - p (Pi.single (x.2.right 0) 1), x.2.right 0))
     have hc : ‖(c : ℂ)‖ = 1 := Circle.norm_coe c

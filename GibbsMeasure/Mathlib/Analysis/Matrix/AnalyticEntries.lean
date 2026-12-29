@@ -39,7 +39,7 @@ theorem analyticOnNhd_mul_apply [Fintype m] {A : E → Matrix l m ℂ} {B : E �
     (hA : ∀ i j, AnalyticOnNhd ℂ (fun x ↦ A x i j) s)
     (hB : ∀ i j, AnalyticOnNhd ℂ (fun x ↦ B x i j) s) (i : l) (j : n) :
     AnalyticOnNhd ℂ (fun x ↦ (A x * B x) i j) s := by
-  simp only [mul_apply]
+  simp only [Matrix.mul_apply]
   exact Finset.analyticOnNhd_fun_sum _ fun k _ ↦ (hA i k).mul (hB k j)
 
 /-- **The determinant of a matrix with analytic entries is analytic.** -/
@@ -67,7 +67,7 @@ theorem analyticOnNhd_ringInverse_apply [Fintype m] [DecidableEq m] {A : E → M
     · exact hA k l
   have heq : (fun x ↦ Ring.inverse (A x) i j) = fun x ↦ (A x).det⁻¹ * (A x).adjugate i j := by
     funext x
-    rw [← nonsing_inv_eq_ringInverse, inv_def, Ring.inverse_eq_inv, smul_apply, smul_eq_mul]
+    rw [← nonsing_inv_eq_ringInverse, inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul]
   rw [heq]
   exact hdet.mul hadj
 

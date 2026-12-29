@@ -116,15 +116,15 @@ theorem towerPullback_eq_sum (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ)
     · rw [towerConstraint_succ, towerConstraint_zero, Matrix.one_mul]
 
 /-- The composed constraint of surjective steps is surjective. -/
-theorem isUnit_det_towerConstraint (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ)
-    (hq : ∀ j, IsUnit (q j * (q j)ᵀ).det) (k : ℕ) :
+theorem isUnit_det_towerConstraint (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ) (k : ℕ)
+    (hq : ∀ j < k, IsUnit (q j * (q j)ᵀ).det) :
     IsUnit (towerConstraint q k * (towerConstraint q k)ᵀ).det := by
   induction k generalizing Y with
   | zero => simp
   | succ k ih =>
     rw [towerConstraint_succ]
-    exact isUnit_det_mul_mul_transpose (hq 0)
-      (ih (Y := fun j ↦ Y (j + 1)) (fun j ↦ q (j + 1)) fun j ↦ hq (j + 1))
+    exact isUnit_det_mul_mul_transpose (hq 0 (by omega))
+      (ih (Y := fun j ↦ Y (j + 1)) (fun j ↦ q (j + 1)) fun j hj ↦ hq (j + 1) (by omega))
 
 /-- **The normalisers of a tower telescope to the one-shot normaliser** (CMP 109 (1.3)–(1.4) at
 order `g⁰`; RS7 Proposition 6.2): if every step is surjective and every precision `P_j` is
@@ -132,8 +132,8 @@ nondegenerate on `ker q_j`, then
 `∑_{j < k} log Z(P_j, q_j) = log Z(P + ∑_{j < k} Q_{j+1}ᵀ S_j Q_{j+1}, Q_k)`, and the one-shot
 form is nondegenerate on `ker Q_k`. -/
 theorem sum_logConstrainedGaussian_towerPrecision (q : ∀ j, Matrix (Y (j + 1)) (Y j) ℝ)
-    (hq : ∀ j, IsUnit (q j * (q j)ᵀ).det) (S : ∀ j, Matrix (Y (j + 1)) (Y (j + 1)) ℝ)
-    (P : Matrix (Y 0) (Y 0) ℝ) (k : ℕ)
+    (S : ∀ j, Matrix (Y (j + 1)) (Y (j + 1)) ℝ) (P : Matrix (Y 0) (Y 0) ℝ) (k : ℕ)
+    (hq : ∀ j < k, IsUnit (q j * (q j)ᵀ).det)
     (hC : ∀ j < k, IsUnit (compression (kernelProj (q j)) (towerPrecision q S P j)).det) :
     ∑ j ∈ Finset.range k, logConstrainedGaussian (towerPrecision q S P j) (q j) =
         logConstrainedGaussian (P + towerPullback q S k) (towerConstraint q k) ∧
@@ -152,10 +152,11 @@ theorem sum_logConstrainedGaussian_towerPrecision (q : ∀ j, Matrix (Y (j + 1))
     set S' : ∀ j, Matrix (Y (j + 1 + 1)) (Y (j + 1 + 1)) ℝ := fun j ↦ S (j + 1)
     set P' := marginalPrecision P (q 0) + S 0
     set T := towerPullback (Y := fun j ↦ Y (j + 1)) q' S' k
-    have hq0 := hq 0
-    obtain ⟨hsum, hT⟩ := ih (Y := fun j ↦ Y (j + 1)) q' (fun j ↦ hq (j + 1)) S' P'
+    have hq0 := hq 0 (by omega)
+    obtain ⟨hsum, hT⟩ := ih (Y := fun j ↦ Y (j + 1)) q' S' P' (fun j hj ↦ hq (j + 1) (by omega))
       fun j hj ↦ hC (j + 1) (by omega)
-    have hQ' := isUnit_det_towerConstraint (Y := fun j ↦ Y (j + 1)) q' (fun j ↦ hq (j + 1)) k
+    have hQ' := isUnit_det_towerConstraint (Y := fun j ↦ Y (j + 1)) q' k
+      (fun j hj ↦ hq (j + 1) (by omega))
     have hpull : towerPullback q S (k + 1) = (q 0)ᵀ * (S 0 + T) * q 0 := rfl
     have hC0 : IsUnit (compression (kernelProj (q 0)) (P + towerPullback q S (k + 1))).det := by
       rw [hpull, compression_kernelProj_add hq0]

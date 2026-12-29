@@ -593,13 +593,14 @@ lemma isGibbsMeasure_map_of_isInvariant {E : Type*} [MeasurableSpace E]
       (Finset.map τ.sites.symm.toEmbedding Λ) ω, hmapΛ]
   calc (Measure.map τ.toFun μ).bind (γ Λ)
       = μ.bind ((fun ω ↦ (γ Λ) ω) ∘ τ.toFun) :=
-        Measure.bind_map τ.measurable_toFun (γ.measurable_kernel_toMeasure Λ)
+        Measure.bind_map τ.measurable_toFun.aemeasurable
+          (γ.measurable_kernel_toMeasure Λ).aemeasurable
     _ = μ.bind (fun ω ↦ Measure.map τ.toFun
           ((γ (Finset.map τ.sites.symm.toEmbedding Λ)) ω)) := by rw [hcomm]
     _ = Measure.map τ.toFun (μ.bind (γ (Finset.map τ.sites.symm.toEmbedding Λ))) :=
         (Measure.map_bind
-          (γ.measurable_kernel_toMeasure (Finset.map τ.sites.symm.toEmbedding Λ))
-          τ.measurable_toFun).symm
+          (γ.measurable_kernel_toMeasure (Finset.map τ.sites.symm.toEmbedding Λ)).aemeasurable
+          τ.measurable_toFun.aemeasurable).symm
     _ = Measure.map τ.toFun μ := by rw [hbind]
 
 /-- The push-forward of a Gibbs measure of the Ising specification by a symmetry, as an element

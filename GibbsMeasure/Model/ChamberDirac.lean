@@ -437,7 +437,7 @@ theorem bondHopping_fromBlocks {t : Type*} [DecidableEq t] (σ : Fin (n + 1) →
     (r : SignedPerm (Fin (n + 1))) (i : Fin (n + 2)) :
     bondHopping (fun μ ↦ fromBlocks (σ μ) 0 0 (τ μ)) w ρ r i =
       fromBlocks (bondHopping σ w ρ r i) 0 0 (bondHopping τ w ρ r i) := by
-  ext (α | α) (β | β) <;> simp [bondHopping, Matrix.sum_apply, one_apply]
+  ext (α | α) (β | β) <;> simp [bondHopping, Matrix.sum_apply, Matrix.one_apply]
 
 end Hopping
 
@@ -461,7 +461,7 @@ theorem chamberDirac_apply (a b : (X × SignedPerm (Fin (n + 1))) × s) :
     chamberDirac p γ w ρ M u a b = (if a = b then (M : ℂ) else 0) -
       ∑ i, if chamberNeighbor p a.1 i = b.1 then
         (bondPhase p u a.1 i : ℂ) * bondHopping γ w ρ a.1.2 i a.2 b.2 else 0 := by
-  simp [chamberDirac, one_apply, hoppingMatrix_apply, Matrix.sum_apply]
+  simp [chamberDirac, Matrix.one_apply, hoppingMatrix_apply, Matrix.sum_apply]
 
 /-- Rescaling the hopping weights and shifting the mass rescales the chamber matrix and adds
 that mass shift to its diagonal. -/

@@ -165,7 +165,7 @@ theorem sum_norm_photonDiff_momentumLink_sq (q : Fin (n + 1) → ℝ) (ξ : Unit
       ∑ α, ‖photonDiff (0 : (Fin (n + 1) → ℤ) →+ Unit) (momentumLink q) ξ l α‖ ^ 2 =
         2 * (1 - Real.cos (q l.2)) * ∑ α, ‖ξ ((), α)‖ ^ 2 := by
     rintro ⟨⟨⟩, μ⟩
-    simp only [photonDiff, momentumLink_linkEquiv, AddMonoidHom.zero_apply, add_zero, h,
+    simp only [photonDiff_apply, momentumLink_linkEquiv, AddMonoidHom.zero_apply, add_zero, h,
       ← mul_sum]
   rw [hS, Fintype.sum_prod_type]
   simp only [Fintype.univ_unit, sum_singleton, hl, wilsonT, ← sum_mul, ← mul_sum]
@@ -611,12 +611,12 @@ section Ellipticity
 omit [DecidableEq s] in
 theorem spinLift_mul (A B : Matrix s s ℂ) : spinLift (A * B) = spinLift A * spinLift B := by
   ext a b
-  simp [spinLift, mul_apply, Fintype.sum_prod_type]
+  simp [spinLift, Matrix.mul_apply, Fintype.sum_prod_type]
 
 omit [Fintype s] in
 theorem spinLift_one : spinLift (1 : Matrix s s ℂ) = 1 := by
   ext a b
-  simp only [spinLift, of_apply, one_apply, Prod.ext_iff]
+  simp only [spinLift, of_apply, Matrix.one_apply, Prod.ext_iff]
   simp
 
 omit [DecidableEq s] [Fintype s] in
@@ -630,25 +630,25 @@ theorem conjTranspose_spinLift (A : Matrix s s ℂ) : (spinLift A)ᴴ = spinLift
   ext a b
   simp [spinLift]
 
-/-- **The Dirac part of the Schur symbol**: for a Hermitian Clifford family,
-`|(m + i κ γ · sin q) v|² = (m² + κ² |sin q|²) |v|²`. -/
+/-- **The Dirac part of the Schur symbol**: for a Hermitian Clifford family and real `u`,
+`|(m + i κ γ · u) v|² = (m² + κ² |u|²) |v|²`. -/
 theorem sum_norm_diracPart_mulVec_sq (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0) (m κ : ℝ)
-    (q : Fin (n + 1) → ℝ) (v : Unit × s → ℂ) :
-    ∑ b, ‖(((m : ℂ) • 1 + (κ : ℂ) • (Complex.I • ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) •
+    (u : Fin (n + 1) → ℝ) (v : Unit × s → ℂ) :
+    ∑ b, ‖(((m : ℂ) • 1 + (κ : ℂ) • (Complex.I • ∑ μ, ((u μ : ℝ) : ℂ) •
         spinLift (γ μ))) *ᵥ v) b‖ ^ 2 =
-      (m ^ 2 + κ ^ 2 * ∑ μ, Real.sin (q μ) ^ 2) * ∑ b, ‖v b‖ ^ 2 := by
-  set S := ∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • spinLift (γ μ)
-  have hS : S = spinLift (∑ μ, ((Real.sin (q μ) : ℝ) : ℂ) • γ μ) := (spinLift_sum_smul _ _).symm
+      (m ^ 2 + κ ^ 2 * ∑ μ, u μ ^ 2) * ∑ b, ‖v b‖ ^ 2 := by
+  set S := ∑ μ, ((u μ : ℝ) : ℂ) • spinLift (γ μ)
+  have hS : S = spinLift (∑ μ, ((u μ : ℝ) : ℂ) • γ μ) := (spinLift_sum_smul _ _).symm
   have hSH : Sᴴ = S := by
     rw [hS, conjTranspose_spinLift, conjTranspose_sum]
     simp only [conjTranspose_smul, (hγ _).eq, Complex.star_def, Complex.conj_ofReal]
-  have hSS : S * S = ((∑ μ, Real.sin (q μ) ^ 2 : ℝ) : ℂ) • 1 := by
+  have hSS : S * S = ((∑ μ, u μ ^ 2 : ℝ) : ℂ) • 1 := by
     rw [hS, ← spinLift_mul, sum_smul_mul_sum_smul_of_anticomm hγγ, ← spinLift_one]
     ext a b
     simp [spinLift, sq]
   set D := (m : ℂ) • (1 : Matrix (Unit × s) (Unit × s) ℂ) + (κ : ℂ) • (Complex.I • S)
-  have hDD : Dᴴ * D = ((m ^ 2 + κ ^ 2 * ∑ μ, Real.sin (q μ) ^ 2 : ℝ) : ℂ) • 1 := by
+  have hDD : Dᴴ * D = ((m ^ 2 + κ ^ 2 * ∑ μ, u μ ^ 2 : ℝ) : ℂ) • 1 := by
     simp only [D, conjTranspose_add, conjTranspose_smul, conjTranspose_one, hSH,
       Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
     simp only [add_mul, mul_add, Matrix.one_mul, Matrix.mul_one,
@@ -702,7 +702,7 @@ theorem quarter_mul_le_sum_norm_mulVec_sq_of_l2_opNorm_sub_le (hγ : ∀ μ, (γ
   have hX0 : 0 ≤ X2 := sum_nonneg fun _ _ ↦ by positivity
   have hσ : t ≤ ∑ μ, Real.sin (q μ) ^ 2 := wilsonT_le_sum_sin_sq ht1
   have hD : ∑ b, ‖(D *ᵥ v) b‖ ^ 2 = (m ^ 2 + κ ^ 2 * ∑ μ, Real.sin (q μ) ^ 2) * V :=
-    sum_norm_diracPart_mulVec_sq hγ hγγ m κ q v
+    sum_norm_diracPart_mulVec_sq hγ hγγ m κ (fun μ ↦ Real.sin (q μ)) v
   have hEv := sum_norm_mulVec_sq_le (B - D) v
   set Y := √(∑ b, ‖(D *ᵥ v) b‖ ^ 2)
   set Z := √(∑ b, ‖((B - D) *ᵥ v) b‖ ^ 2)

@@ -81,15 +81,15 @@ theorem analyticOnNhd_localWilson (l : LatticeLink (ι → ZMod M) ι) (s : Set 
 and uniformly in the volume: `‖(f′(Z) - f″(0) Z) ∘ δ_l‖ ≤ 64 C_W ‖Z‖²` for `‖Z‖ ≤ 1 / 8`. -/
 theorem norm_fderiv_wilsonActionC_sub_comp_single_le (Z : LatticeLink (ι → ZMod M) ι → A)
     (hZ : ‖Z‖ ≤ 1 / 8) (l : LatticeLink (ι → ZMod M) ι) :
-    ‖(fderiv ℂ (wilsonActionC (Pi.single · 1) τ) Z -
-        fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 Z) ∘L
+    ‖(fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) Z -
+        fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 Z) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) l‖ ≤ 64 * localWilsonBound ι τ * ‖Z‖ ^ 2 := by
   set S := ContinuousLinearMap.single ℂ (fun _ : LatticeLink (ι → ZMod M) ι ↦ A) l
   have h0 : fderiv ℂ (localWilson (Pi.single · 1) τ l) 0 ∘L S = 0 := by
     rw [← fderiv_wilsonActionC_comp_single, fderiv_wilsonActionC_zero,
       ContinuousLinearMap.zero_comp]
-  have heq : (fderiv ℂ (wilsonActionC (Pi.single · 1) τ) Z -
-        fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 Z) ∘L S =
+  have heq : (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1) Z -
+        fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 Z) ∘L S =
       (fderiv ℂ (localWilson (Pi.single · 1) τ l) Z -
         fderiv ℂ (localWilson (Pi.single · 1) τ l) 0 -
         fderiv ℂ (fderiv ℂ (localWilson (Pi.single · 1) τ l)) 0 Z) ∘L S := by
@@ -108,13 +108,13 @@ theorem norm_fderiv_wilsonActionC_sub_comp_single_le (Z : LatticeLink (ι → ZM
 uniformly in the volume: `‖(f″(Z) - f″(0)) h ∘ δ_l‖ ≤ 64 C_W ‖Z‖ ‖h‖` for `‖Z‖ ≤ 1 / 8`. -/
 theorem norm_fderiv_fderiv_wilsonActionC_sub_apply_comp_single_le
     (Z h : LatticeLink (ι → ZMod M) ι → A) (hZ : ‖Z‖ ≤ 1 / 8) (l : LatticeLink (ι → ZMod M) ι) :
-    ‖(fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) Z h -
-        fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 h) ∘L
+    ‖(fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) Z h -
+        fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 h) ∘L
         ContinuousLinearMap.single ℂ (fun _ ↦ A) l‖ ≤
       64 * localWilsonBound ι τ * ‖Z‖ * ‖h‖ := by
   set S := ContinuousLinearMap.single ℂ (fun _ : LatticeLink (ι → ZMod M) ι ↦ A) l
-  have heq : (fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) Z h -
-        fderiv ℂ (fderiv ℂ (wilsonActionC (Pi.single · 1) τ)) 0 h) ∘L S =
+  have heq : (fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) Z h -
+        fderiv ℂ (fderiv ℂ (wilsonActionC (Γ := unitary A) (Pi.single · 1) τ 1)) 0 h) ∘L S =
       ((fderiv ℂ (fderiv ℂ (localWilson (Pi.single · 1) τ l)) Z -
         fderiv ℂ (fderiv ℂ (localWilson (Pi.single · 1) τ l)) 0) h) ∘L S := by
     rw [_root_.sub_apply, ContinuousLinearMap.sub_comp,

@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Order.Group.PiLex
 public import Mathlib.Data.Fintype.Pi
 public import GibbsMeasure.Potential.FreeBoundary
+public import GibbsMeasure.Potential.OfLocal
 public import GibbsMeasure.Potential.Transformation
+public import GibbsMeasure.Prereqs.ActionShift
 public import GibbsMeasure.Topology.Subsequence
 
 /-!
@@ -18,12 +20,24 @@ Georgii Example (4.20)(2): the `Δ`-periodic modification `Φ̃^Δ` of a shift-i
 and the fact that every cluster point of the finite-volume Gibbs distributions with periodic
 boundary condition is a Gibbs measure for `Φ`.
 
-The general theory is developed for an arbitrary additive group of sites, and then instantiated
-twice: on `ℤ`, with the boxes `intBox` and the least-site anchor `minAnchor`; and, as in the
-book, on the lattice `S = ℤ^d`, with the rectangular boxes `piBox` seen as tori through the
-coordinatewise reduction `piIntReduce`, the lexicographic anchor `lexAnchor`, and the cofinal
-sequence of cubes `latticeBox d n = [-(n+1), n+1)^d` in Georgii's directed set `𝒮_□` of
-rectangular boxes.
+**Sites acted on by a group of periods.** Georgii states (4.20)(2) on the lattice `ℤ^d` translated
+by itself, but the construction uses no more than an additive group `P` of periods acting on the
+sites `S`: a torus reduction `IsTorusReduction G Δ π` reduces the sites modulo a subgroup `G ≤ P`
+acting freely, onto a fundamental domain `Δ`; an anchor (`IsEquivariantAnchor P`) is
+`P`-equivariant; the potential is invariant under the shifts `actionShift E g`, `g ∈ P`, of the
+action. The general form of the example is
+`mem_GP_of_mapClusterPt_periodicModification_of_map_actionShift`. Georgii's case is the regular
+action of an additive group of sites on itself (`IsTorusReduction.of_sub_mem`, `IsAnchor`,
+`Potential.IsShiftInvariant`), for which the statement is
+`mem_GP_of_mapClusterPt_periodicModification`; the bonds of `ℤ^d`, translated by `ℤ^d` through
+their base sites, are a free action that is not regular
+(`GibbsMeasure.Model.LatticeGauge.WilsonTorusLimit`).
+
+The regular case is then instantiated twice: on `ℤ`, with the boxes `intBox` and the least-site
+anchor `minAnchor`; and, as in the book, on the lattice `S = ℤ^d`, with the rectangular boxes
+`piBox` seen as tori through the coordinatewise reduction `piIntReduce`, the lexicographic anchor
+`lexAnchor`, and the cofinal sequence of cubes `latticeBox d n = [-(n+1), n+1)^d` in Georgii's
+directed set `𝒮_□` of rectangular boxes.
 
 The final section proves Georgii (4.20)'s statement that for a potential supported in `Δ` — the
 free-boundary truncation `Φ^Δ` of Example (4.20)(1) as well as the periodic modification `Φ̃^Δ` —
@@ -60,30 +74,82 @@ noncomputable section
 
 namespace Potential
 
-/-! ### Georgii (4.20)(2): the torus `S / p·S` -/
+/-! ### Georgii (4.20)(2): the torus `S / G` -/
 
 section Torus
 
-variable {S : Type*} [AddCommGroup S]
+variable {P S : Type*} [AddGroup P] [AddAction P S]
 
-/-- **Georgii (4.20)(2).** `π` reduces `S` modulo the period subgroup `G` onto the finite
-fundamental domain `Δ`, Georgii's identification of the box `Δ` with the torus `S / p·S`. -/
-structure IsTorusReduction (G : AddSubgroup S) (Δ : Finset S) (π : S → S) : Prop where
+/-- **Georgii (4.20)(2).** `π` reduces the sites modulo a group `G` of periods acting freely on
+them, onto the finite fundamental domain `Δ`: Georgii's identification of the box `Δ` with the
+torus `S / G`. Georgii's case is the lattice `S = ℤ^d` translated by itself, the regular action
+(`IsTorusReduction.of_sub_mem`); the bonds of `ℤ^d`, translated through their base sites, are a
+free action of `ℤ^d` that is not regular. -/
+structure IsTorusReduction (G : AddSubgroup P) (Δ : Finset S) (π : S → S) : Prop where
   /-- `π` takes values in the box `Δ`. -/
   mapsTo : ∀ i, π i ∈ Δ
   /-- `π` is the identity on the box `Δ`. -/
   eq_self : ∀ i ∈ Δ, π i = i
-  /-- `π i` is congruent to `i` modulo the periods. -/
-  sub_mem : ∀ i, i - π i ∈ G
-  /-- Congruent sites have the same reduction. -/
-  reduce_eq : ∀ i j, i - j ∈ G → π i = π j
+  /-- `π i` is a period translate of `i`. -/
+  exists_vadd_eq : ∀ i, ∃ g ∈ G, g +ᵥ i = π i
+  /-- Period translates have the same reduction. -/
+  apply_vadd : ∀ i, ∀ g ∈ G, π (g +ᵥ i) = π i
+  /-- The periods act freely. -/
+  eq_zero_of_vadd_eq : ∀ g ∈ G, ∀ i : S, g +ᵥ i = i → g = 0
 
 namespace IsTorusReduction
 
-variable {G : AddSubgroup S} {Δ : Finset S} {π : S → S} (hπ : IsTorusReduction G Δ π)
+variable {G : AddSubgroup P} {Δ : Finset S} {π : S → S} (hπ : IsTorusReduction G Δ π)
 include hπ
 
 lemma idem (i : S) : π (π i) = π i := hπ.eq_self _ (hπ.mapsTo i)
+
+/-- `Δ` is a fundamental domain: a site of `Δ` that is a period translate of `i` is `π i`. -/
+lemma eq_of_mem_of_vadd_eq {i j : S} {g : P} (hj : j ∈ Δ) (hg : g ∈ G) (h : g +ᵥ i = j) :
+    π i = j := by
+  rw [← hπ.apply_vadd i g hg, h, hπ.eq_self j hj]
+
+end IsTorusReduction
+
+end Torus
+
+/-! ### The regular action: Georgii's torus of an additive group of sites -/
+
+section TorusRegular
+
+variable {S : Type*} [AddCommGroup S] {G : AddSubgroup S} {Δ : Finset S} {π : S → S}
+
+namespace IsTorusReduction
+
+/-- **Georgii (4.20)(2) on an additive group of sites**, in Georgii's form: `π` maps into the box
+`Δ` and fixes it, `i ≡ π i`, and congruent sites have the same reduction, congruence modulo the
+periods being `i - j ∈ G`. The translations of a group act freely on it. -/
+lemma of_sub_mem (mapsTo : ∀ i, π i ∈ Δ) (eq_self : ∀ i ∈ Δ, π i = i)
+    (sub_mem : ∀ i, i - π i ∈ G) (reduce_eq : ∀ i j, i - j ∈ G → π i = π j) :
+    IsTorusReduction G Δ π where
+  mapsTo := mapsTo
+  eq_self := eq_self
+  exists_vadd_eq i := ⟨π i - i, by simpa using G.neg_mem (sub_mem i), by
+    rw [vadd_eq_add, sub_add_cancel]⟩
+  apply_vadd i g hg := reduce_eq _ _ (by rwa [vadd_eq_add, add_sub_cancel_right])
+  eq_zero_of_vadd_eq g _ i h := by simpa [vadd_eq_add] using h
+
+variable (hπ : IsTorusReduction G Δ π)
+include hπ
+
+/-- `π i` is congruent to `i` modulo the periods. -/
+lemma sub_mem (i : S) : i - π i ∈ G := by
+  obtain ⟨g, hg, h⟩ := hπ.exists_vadd_eq i
+  have h' : i - π i = -g := by
+    rw [← h, vadd_eq_add]
+    abel
+  rw [h']
+  exact G.neg_mem hg
+
+/-- Congruent sites have the same reduction. -/
+lemma reduce_eq (i j : S) (h : i - j ∈ G) : π i = π j := by
+  have := hπ.apply_vadd j (i - j) h
+  rwa [vadd_eq_add, sub_add_cancel] at this
 
 lemma add_mem (i : S) {g : S} (hg : g ∈ G) : π (i + g) = π i :=
   hπ.reduce_eq _ _ (by simpa using G.neg_mem hg)
@@ -97,14 +163,15 @@ lemma eq_of_mem_of_sub_mem {i j : S} (hj : j ∈ Δ) (h : i - j ∈ G) : π i = 
 
 end IsTorusReduction
 
-end Torus
+end TorusRegular
 
 /-! ### The periodic continuation `σ̃_Δ` and the projection `A ↦ A*` -/
 
 section PeriodicExtend
 
-variable {S E : Type*} [MeasurableSpace E] [AddCommGroup S] [DecidableEq S]
-  {G : AddSubgroup S} {Δ : Finset S} {π : S → S} {A B : Finset S} {g i : S} {η ζ : S → E}
+variable {P S E : Type*} [MeasurableSpace E] [AddGroup P] [AddAction P S] [DecidableEq S]
+  {G : AddSubgroup P} {Δ : Finset S} {π : S → S} {A B : Finset S} {g : P} {i : S}
+  {η ζ : S → E}
 
 /-- **Georgii (4.20)(2).** The periodic continuation `σ̃_Δ(ω) = (ω_{j(i)})_{i ∈ S}`, where `j(i)`
 is the representative `π i ∈ Δ` of `i`. -/
@@ -113,7 +180,6 @@ def periodicExtend (π : S → S) (η : S → E) : S → E := fun i ↦ η (π i
 /-- **Georgii (4.20)(2).** `A* = {i ∈ Δ : i ≡ j for some j ∈ A}`. -/
 def starImage (π : S → S) (A : Finset S) : Finset S := A.image π
 
-omit [AddCommGroup S] in
 @[simp] lemma mem_starImage {x : S} : x ∈ starImage π A ↔ ∃ a ∈ A, π a = x := Finset.mem_image
 
 lemma starImage_subset (hπ : IsTorusReduction G Δ π) (A : Finset S) : starImage π A ⊆ Δ := by
@@ -127,21 +193,13 @@ lemma starImage_eq_self (hπ : IsTorusReduction G Δ π) (hA : A ⊆ Δ) : starI
   obtain ⟨a, ha, rfl⟩ := mem_starImage.1 hx
   rw [hπ.eq_self a (hA ha)]; exact ha
 
-omit [AddCommGroup S] in
 @[simp] lemma starImage_nonempty : (starImage π A).Nonempty ↔ A.Nonempty := by
   simp [starImage, Finset.image_nonempty]
 
-omit [AddCommGroup S] in
 @[simp] lemma starImage_pair {x y : S} :
     starImage π ({x, y} : Finset S) = ({π x, π y} : Finset S) := by
   simp [starImage]
 
-omit [MeasurableSpace E] in
-lemma translate_pair (x y g : S) :
-    translate ({x, y} : Finset S) g = ({x + g, y + g} : Finset S) := by
-  simp [translate]
-
-omit [MeasurableSpace E] [AddCommGroup S] in
 /-- **A bond is determined by the fibres of `π` it meets.**  If `{x, y} = {x', y'}` and `π`
 separates `x` from `y`, then matching values of `π` match the sites.  This is what makes the lift
 of a *bond* of the torus unique, and hence the representatives `ℛ(A)` of Georgii (4.20)(2) over a
@@ -160,7 +218,6 @@ lemma eq_of_pair_eq_pair_of_apply_ne {x y x' y' : S} (hxy : π x ≠ π y) (hx :
     · exact absurd (by rw [← hx, ← h1]) hxy
     · exact h1
 
-omit [MeasurableSpace E] [AddCommGroup S] in
 /-- **The two lifts of a bond of the torus.**  An interaction support which is a pair and whose
 projection is `{i, j}` consists of a lift of `i` and a lift of `j`.  No distinctness is assumed:
 for `i = j` this says that a pair projecting onto a single site is a pair of lifts of that site,
@@ -190,19 +247,13 @@ lemma exists_pair_of_starImage_eq_pair {i j x y : S}
       · exact hy.trans (hi.trans hx).symm
     · exact hi.symm
 
-lemma starImage_translate (hπ : IsTorusReduction G Δ π) (hg : g ∈ G) (A : Finset S) :
-    starImage π (translate A g) = starImage π A := by
-  ext x
-  constructor
-  · rintro hx
-    obtain ⟨a, ha, rfl⟩ := mem_starImage.1 hx
-    exact mem_starImage.2 ⟨a - g, mem_translate.1 ha, by
-      simpa using (hπ.add_mem (a - g) hg).symm⟩
-  · rintro hx
-    obtain ⟨a, ha, rfl⟩ := mem_starImage.1 hx
-    exact mem_starImage.2 ⟨a + g, mem_translate_of_mem ha, hπ.add_mem a hg⟩
+/-- Period translates have the same projection: `(g A)* = A*` for a period `g`. -/
+lemma starImage_map_toPerm (hπ : IsTorusReduction G Δ π) (hg : g ∈ G) (A : Finset S) :
+    starImage π (A.map (AddAction.toPerm g).toEmbedding) = starImage π A := by
+  rw [starImage, starImage, Finset.map_eq_image, Finset.image_image]
+  exact Finset.image_congr fun a _ ↦ hπ.apply_vadd a g hg
 
-omit [MeasurableSpace E] [AddCommGroup S] [DecidableEq S] in
+omit [MeasurableSpace E] [DecidableEq S] in
 @[simp] lemma periodicExtend_apply (π : S → S) (η : S → E) (i : S) :
     periodicExtend π η i = η (π i) := rfl
 
@@ -218,7 +269,6 @@ lemma apply_periodicExtend_of_subset [IsPotential Φ] (hπ : IsTorusReduction G 
     (hA : A ⊆ Δ) (η : S → E) : Φ A (periodicExtend π η) = Φ A η :=
   IsPotential.eq_of_eqOn fun _ hx ↦ periodicExtend_of_mem hπ (hA hx) η
 
-omit [AddCommGroup S] in
 /-- `Φ_B ∘ σ̃_Δ` depends only on the coordinates in `B*`. -/
 lemma dependsOn_apply_periodicExtend [IsPotential Φ] (π : S → S) (B : Finset S) :
     DependsOn (fun η : S → E ↦ Φ B (periodicExtend π η)) (starImage π B : Set S) := by
@@ -227,6 +277,59 @@ lemma dependsOn_apply_periodicExtend [IsPotential Φ] (π : S → S) (B : Finset
   have hmem : π x ∈ (starImage π B : Set S) := by
     exact_mod_cast mem_starImage.2 ⟨x, hx, rfl⟩
   exact h (π x) hmem
+
+omit [DecidableEq S] in
+/-- **Georgii (5.8) for an action on the sites**: a potential invariant under the shifts
+`actionShift E g` of the action satisfies `Φ_{g A}(η) = Φ_A(η(g ·))`. -/
+lemma apply_map_toPerm_of_map_actionShift
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (g : P) (A : Finset S) (η : S → E) :
+    Φ (A.map (AddAction.toPerm g).toEmbedding) η = Φ A fun i ↦ η (g +ᵥ i) := by
+  have h := (Potential.map_eq_iff (actionShift E g) Φ).1 (hΦ g) A fun i ↦ η (g +ᵥ i)
+  have h1 : (actionShift E g).toFun (fun i ↦ η (g +ᵥ i)) = η :=
+    funext fun i ↦ by rw [actionShift_toFun_apply, vadd_neg_vadd]
+  rw [h1] at h
+  exact h
+
+omit [DecidableEq S] in
+/-- A potential invariant under the shifts of the action has period-invariant sup-norms. -/
+lemma iSup_enorm_map_toPerm_of_map_actionShift
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (A : Finset S) (g : P) :
+    ⨆ η, ‖Φ (A.map (AddAction.toPerm g).toEmbedding) η‖ₑ = ⨆ η, ‖Φ A η‖ₑ := by
+  refine le_antisymm (iSup_le fun η ↦ ?_) (iSup_le fun η ↦ ?_)
+  · rw [apply_map_toPerm_of_map_actionShift hΦ g A η]
+    exact le_iSup (fun ζ ↦ ‖Φ A ζ‖ₑ) _
+  · refine le_trans (le_of_eq ?_)
+      (le_iSup (fun ζ ↦ ‖Φ (A.map (AddAction.toPerm g).toEmbedding) ζ‖ₑ) fun i ↦ η (-g +ᵥ i))
+    rw [apply_map_toPerm_of_map_actionShift hΦ g A]
+    simp only [neg_vadd_vadd]
+
+end PeriodicExtend
+
+/-! ### The regular action: translates `A + g` -/
+
+section PeriodicExtendRegular
+
+variable {S E : Type*} [MeasurableSpace E] [AddCommGroup S] [DecidableEq S]
+  {G : AddSubgroup S} {Δ : Finset S} {π : S → S} {A B : Finset S} {g i : S} {η ζ : S → E}
+
+omit [DecidableEq S] in
+/-- The translate `A + g` is the image of `A` under the translation action of `g`. -/
+lemma translate_eq_map_toPerm (A : Finset S) (g : S) :
+    translate A g = A.map (AddAction.toPerm g).toEmbedding := by
+  ext x
+  simp [Finset.mem_map_equiv, AddAction.toPerm_symm_apply, vadd_eq_add, add_comm]
+
+omit [MeasurableSpace E] in
+lemma translate_pair (x y g : S) :
+    translate ({x, y} : Finset S) g = ({x + g, y + g} : Finset S) := by
+  simp [translate]
+
+lemma starImage_translate (hπ : IsTorusReduction G Δ π) (hg : g ∈ G) (A : Finset S) :
+    starImage π (translate A g) = starImage π A := by
+  rw [translate_eq_map_toPerm]
+  exact starImage_map_toPerm hπ hg A
+
+variable {Φ : Potential S E}
 
 omit [DecidableEq S] in
 /-- **Georgii (5.8)** in translated form: `Φ_{A+g}(η) = Φ_A(η(· + g))`. This is
@@ -268,35 +371,177 @@ lemma apply_periodicExtend_translate (hπ : IsTorusReduction G Δ π)
   funext i
   simp [hπ.add_mem i hg]
 
-end PeriodicExtend
+omit [DecidableEq S] in
+/-- Shift invariance of a potential on a commutative group of sites is its invariance under the
+shifts of the translation action (`shift_eq_actionShift`). -/
+lemma IsShiftInvariant.map_actionShift (hΦ : Φ.IsShiftInvariant) (g : S) :
+    Potential.map (actionShift E g) Φ = Φ := by
+  rw [← shift_eq_actionShift]
+  exact hΦ g
+
+end PeriodicExtendRegular
 
 /-! ### Georgii (4.20)(2): the representatives `ℛ(A)` -/
 
 section Representatives
 
+variable {S : Type*}
+
+/-- An *anchor* for an action of `P` on the sites: a `P`-equivariant choice of a site in every
+nonempty finite volume (for instance the least site for a `P`-invariant linear order). It selects
+one representative in each class of period translates. -/
+structure IsEquivariantAnchor (P : Type*) [AddGroup P] [AddAction P S] (anchor : Finset S → S) :
+    Prop where
+  /-- The anchor of a nonempty volume is one of its sites. -/
+  mem : ∀ ⦃B : Finset S⦄, B.Nonempty → anchor B ∈ B
+  /-- The anchor is `P`-equivariant on nonempty volumes. -/
+  map_vadd : ∀ ⦃B : Finset S⦄, B.Nonempty → ∀ g : P,
+    anchor (B.map (AddAction.toPerm g).toEmbedding) = g +ᵥ anchor B
+
+/-- An *anchor* on an additive group of sites: a translation-equivariant choice of a site in every
+nonempty finite volume, i.e. an anchor of the regular action (for instance the least site for a
+translation-invariant linear order). -/
+abbrev IsAnchor [AddCommGroup S] (anchor : Finset S → S) : Prop := IsEquivariantAnchor S anchor
+
+variable {P : Type*} [AddGroup P] [AddAction P S] {G : AddSubgroup P} {Δ : Finset S} {π : S → S}
+  {anchor : Finset S → S} {B B' : Finset S} {g : P}
+
+/-- **Georgii (4.20)(2), the representatives `ℛ`.** `B` represents its class of period translates
+when its anchor lies in the box `Δ`. -/
+def IsRep (Δ : Finset S) (anchor : Finset S → S) (B : Finset S) : Prop :=
+  B.Nonempty ∧ anchor B ∈ Δ
+
+lemma map_toPerm_zero (B : Finset S) : B.map (AddAction.toPerm (0 : P)).toEmbedding = B := by
+  ext x
+  simp [Finset.mem_map_equiv, AddAction.toPerm_symm_apply]
+
+/-- `h (g B) = (h + g) B`. -/
+lemma map_toPerm_map_toPerm (B : Finset S) (g h : P) :
+    (B.map (AddAction.toPerm g).toEmbedding).map (AddAction.toPerm h).toEmbedding =
+      B.map (AddAction.toPerm (h + g)).toEmbedding := by
+  ext x
+  simp [Finset.mem_map_equiv, AddAction.toPerm_symm_apply, neg_add_rev, add_vadd]
+
+lemma isRep_of_subset (ha : IsEquivariantAnchor P anchor) (hB : B.Nonempty) (hBΔ : B ⊆ Δ) :
+    IsRep Δ anchor B := ⟨hB, hBΔ (ha.mem hB)⟩
+
+/-- **Two representatives in the same class of period translates coincide**: their anchors lie in
+`Δ` and are period translates of each other, hence equal, and the periods act freely. -/
+lemma eq_of_isRep_of_map_toPerm (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor) (hB : IsRep Δ anchor B) (hB' : IsRep Δ anchor B')
+    (hg : g ∈ G) (hBB' : B' = B.map (AddAction.toPerm g).toEmbedding) : B' = B := by
+  have hanchor : anchor B' = g +ᵥ anchor B := by rw [hBB', ha.map_vadd hB.1]
+  have h0 : anchor B' = anchor B := by
+    have h1 : π (anchor B') = π (anchor B) := by rw [hanchor, hπ.apply_vadd _ g hg]
+    rwa [hπ.eq_self _ hB'.2, hπ.eq_self _ hB.2] at h1
+  have hg0 : g = 0 := hπ.eq_zero_of_vadd_eq g hg _ (hanchor.symm.trans h0)
+  rw [hBB', hg0, map_toPerm_zero]
+
+/-- A representative that is not contained in the box has no period translate inside the box:
+this is what makes Georgii's cancellation of the interior terms exact. -/
+lemma not_subset_map_toPerm_of_isRep (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor) (hB : IsRep Δ anchor B) (hBΔ : ¬ B ⊆ Δ) (hg : g ∈ G) :
+    ¬ B.map (AddAction.toPerm g).toEmbedding ⊆ Δ := by
+  intro hsub
+  have heq : B.map (AddAction.toPerm g).toEmbedding = B :=
+    eq_of_isRep_of_map_toPerm hπ ha hB
+      (isRep_of_subset ha (Finset.map_nonempty.2 hB.1) hsub) hg rfl
+  exact hBΔ (heq ▸ hsub)
+
+/-- Georgii's "we can assume without loss that `B ∩ Λ ≠ ∅` for all `B ∈ ℛ(A)`": a volume whose
+projection meets `Λ` has a period translate that meets `Λ` itself. -/
+lemma exists_map_toPerm_not_disjoint [DecidableEq S] (hπ : IsTorusReduction G Δ π)
+    {Λ : Finset S} (hBΛ : ¬ Disjoint (starImage π B) Λ) :
+    ∃ g ∈ G, ¬ Disjoint (B.map (AddAction.toPerm g).toEmbedding) Λ := by
+  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hBΛ
+  obtain ⟨j, hjB, rfl⟩ := mem_starImage.1 hiB
+  obtain ⟨g, hg, hgj⟩ := hπ.exists_vadd_eq j
+  refine ⟨g, hg, Finset.not_disjoint_iff.2 ⟨π j, ?_, hiΛ⟩⟩
+  rw [Finset.mem_map_equiv, AddAction.toPerm_symm_apply, ← hgj, neg_vadd_vadd]
+  exact hjB
+
+/-- **Georgii (4.20)(2), the reindexing estimate.** A period-invariant weight, summed over the
+representatives whose projection meets `Λ`, is dominated by its sum over all volumes meeting `Λ`;
+the side condition `q` is any property inherited by period translates of representatives. -/
+lemma tsum_indicator_isRep_le [DecidableEq S] (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor) (Λ : Finset S) (f : Finset S → ℝ≥0∞)
+    (hf : ∀ (B : Finset S) (g : P), g ∈ G → f (B.map (AddAction.toPerm g).toEmbedding) = f B)
+    (q : Finset S → Prop)
+    (hq : ∀ (B : Finset S) (g : P), IsRep Δ anchor B → g ∈ G → q B →
+      q (B.map (AddAction.toPerm g).toEmbedding)) :
+    ∑' B : Finset S,
+        {B : Finset S | IsRep Δ anchor B ∧ ¬ Disjoint (starImage π B) Λ ∧ q B}.indicator f B
+      ≤ ∑' B : Finset S, {B : Finset S | ¬ Disjoint B Λ ∧ q B}.indicator f B := by
+  classical
+  set R : Set (Finset S) :=
+    {B : Finset S | IsRep Δ anchor B ∧ ¬ Disjoint (starImage π B) Λ ∧ q B} with hR
+  set Q : Set (Finset S) := {B : Finset S | ¬ Disjoint B Λ ∧ q B} with hQ
+  have hex : ∀ B : R, ∃ g ∈ G, ¬ Disjoint ((B : Finset S).map (AddAction.toPerm g).toEmbedding) Λ
+      ∧ q ((B : Finset S).map (AddAction.toPerm g).toEmbedding) := by
+    rintro ⟨B, hB1, hB2, hB3⟩
+    obtain ⟨g, hg, hgΛ⟩ := exists_map_toPerm_not_disjoint hπ hB2
+    exact ⟨g, hg, hgΛ, hq B g hB1 hg hB3⟩
+  choose gs hgs hgsΛ hgsq using hex
+  have hsecQ : ∀ B : R, (B : Finset S).map (AddAction.toPerm (gs B)).toEmbedding ∈ Q :=
+    fun B ↦ ⟨hgsΛ B, hgsq B⟩
+  have hinj : Function.Injective fun B : R ↦
+      (B : Finset S).map (AddAction.toPerm (gs B)).toEmbedding := by
+    intro B₁ B₂ h
+    have h' : (B₂ : Finset S) =
+        (B₁ : Finset S).map (AddAction.toPerm (-gs B₂ + gs B₁)).toEmbedding := by
+      have h2 := congrArg (fun C : Finset S ↦ C.map (AddAction.toPerm (-gs B₂)).toEmbedding) h
+      simp only [map_toPerm_map_toPerm, neg_add_cancel, map_toPerm_zero] at h2
+      exact h2.symm
+    exact Subtype.ext (eq_of_isRep_of_map_toPerm hπ ha B₁.2.1 B₂.2.1
+      (G.add_mem (G.neg_mem (hgs B₂)) (hgs B₁)) h').symm
+  calc ∑' B : Finset S, R.indicator f B
+      = ∑' B : R, f (B : Finset S) := (tsum_subtype R f).symm
+    _ = ∑' B : R, Q.indicator f ((B : Finset S).map (AddAction.toPerm (gs B)).toEmbedding) := by
+        refine tsum_congr fun B ↦ ?_
+        rw [Set.indicator_of_mem (hsecQ B), hf _ _ (hgs B)]
+    _ ≤ ∑' B' : Finset S, Q.indicator f B' :=
+        ENNReal.tsum_comp_le_tsum_of_injective hinj _
+
+/-- The reindexing estimate at a single site: `∑_{B ∈ ℛ, i ∈ B*} ‖Φ_B‖ ≤ ∑_{B ∋ i} ‖Φ_B‖`. -/
+lemma tsum_indicator_isRep_le_of_mem [DecidableEq S] (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor) (i : S) (f : Finset S → ℝ≥0∞)
+    (hf : ∀ (B : Finset S) (g : P), g ∈ G → f (B.map (AddAction.toPerm g).toEmbedding) = f B) :
+    ∑' B : Finset S, {B : Finset S | IsRep Δ anchor B ∧ i ∈ starImage π B}.indicator f B
+      ≤ ∑' B : Finset S, {B : Finset S | i ∈ B}.indicator f B := by
+  have h := tsum_indicator_isRep_le hπ ha {i} f hf (fun _ ↦ True) (fun _ _ _ _ _ ↦ trivial)
+  have h1 : {B : Finset S | IsRep Δ anchor B ∧ ¬ Disjoint (starImage π B) ({i} : Finset S)
+        ∧ True} = {B : Finset S | IsRep Δ anchor B ∧ i ∈ starImage π B} := by
+    ext B
+    simp [Finset.disjoint_singleton_right]
+  have h2 : {B : Finset S | ¬ Disjoint B ({i} : Finset S) ∧ True} = {B : Finset S | i ∈ B} := by
+    ext B
+    simp [Finset.disjoint_singleton_right]
+  rwa [h1, h2] at h
+
+end Representatives
+
+/-! ### The regular action: the reduction `red` of a volume to its representative -/
+
+section RepresentativesRegular
+
 variable {S : Type*} [AddCommGroup S] {G : AddSubgroup S} {Δ : Finset S} {π : S → S}
   {anchor : Finset S → S} {B B' : Finset S} {g : S}
 
-/-- An *anchor* is a translation-equivariant choice of a site in every nonempty finite volume
-(for instance the least site for a translation-invariant linear order). It selects one
-representative in each class of translates. -/
-structure IsAnchor (anchor : Finset S → S) : Prop where
-  /-- The anchor of a nonempty volume is one of its sites. -/
-  mem : ∀ ⦃B : Finset S⦄, B.Nonempty → anchor B ∈ B
-  /-- The anchor is translation-equivariant on nonempty volumes. -/
-  map_translate : ∀ ⦃B : Finset S⦄, B.Nonempty → ∀ g : S, anchor (translate B g) = anchor B + g
+/-- An anchor of the regular action, from Georgii's form `anchor (B + g) = anchor B + g`. -/
+lemma IsAnchor.of_map_translate (mem : ∀ ⦃B : Finset S⦄, B.Nonempty → anchor B ∈ B)
+    (map_translate : ∀ ⦃B : Finset S⦄, B.Nonempty → ∀ g : S,
+      anchor (translate B g) = anchor B + g) : IsAnchor anchor :=
+  ⟨mem, fun B hB g ↦ by
+    rw [← translate_eq_map_toPerm, map_translate hB, vadd_eq_add, add_comm]⟩
 
-/-- **Georgii (4.20)(2), the representatives `ℛ`.** `B` represents its class of translates
-modulo the periods when its anchor lies in the box `Δ`. -/
-def IsRep (Δ : Finset S) (anchor : Finset S → S) (B : Finset S) : Prop :=
-  B.Nonempty ∧ anchor B ∈ Δ
+/-- An anchor of the regular action is translation equivariant: `anchor (B + g) = anchor B + g`. -/
+lemma IsAnchor.map_translate (ha : IsAnchor anchor) (hB : B.Nonempty) (g : S) :
+    anchor (translate B g) = anchor B + g := by
+  rw [translate_eq_map_toPerm, IsEquivariantAnchor.map_vadd ha hB, vadd_eq_add, add_comm]
 
 /-- The unique translate of `B` modulo the periods that represents the class of `B`. -/
 def red (π : S → S) (anchor : Finset S → S) (B : Finset S) : Finset S :=
   translate B (π (anchor B) - anchor B)
-
-lemma isRep_of_subset (ha : IsAnchor anchor) (hB : B.Nonempty) (hBΔ : B ⊆ Δ) :
-    IsRep Δ anchor B := ⟨hB, hBΔ (ha.mem hB)⟩
 
 lemma red_vector_mem (hπ : IsTorusReduction G Δ π) (B : Finset S) :
     π (anchor B) - anchor B ∈ G := hπ.sub_mem' _
@@ -336,29 +581,14 @@ lemma eq_red_of_isRep_of_eq_translate (hπ : IsTorusReduction G Δ π) (ha : IsA
 /-- Two representatives in the same class of translates coincide. -/
 lemma eq_of_isRep_of_translate (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
     (hB : IsRep Δ anchor B) (hB' : IsRep Δ anchor B') (hg : g ∈ G)
-    (hBB' : B' = translate B g) : B' = B := by
-  have hanchor : anchor B' = anchor B + g := by rw [hBB', ha.map_translate hB.1]
-  have h0 : anchor B' = anchor B := by
-    have h1 : π (anchor B') = π (anchor B) := by
-      refine hπ.reduce_eq _ _ ?_
-      rw [hanchor]
-      simpa using hg
-    rwa [hπ.eq_self _ hB'.2, hπ.eq_self _ hB.2] at h1
-  have : g = 0 := by
-    have := hanchor
-    rw [h0] at this
-    simpa using this.symm
-  rw [hBB', this, translate_zero]
+    (hBB' : B' = translate B g) : B' = B :=
+  eq_of_isRep_of_map_toPerm hπ ha hB hB' hg (hBB'.trans (translate_eq_map_toPerm B g))
 
-/-- A representative that is not contained in the box has no translate inside the box:
-this is what makes Georgii's cancellation of the interior terms exact. -/
+/-- A representative that is not contained in the box has no translate inside the box. -/
 lemma not_subset_translate_of_isRep (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
     (hB : IsRep Δ anchor B) (hBΔ : ¬ B ⊆ Δ) (hg : g ∈ G) : ¬ translate B g ⊆ Δ := by
-  intro hsub
-  have hne : (translate B g).Nonempty := translate_nonempty.2 hB.1
-  have heq : translate B g = B :=
-    eq_of_isRep_of_translate hπ ha hB (isRep_of_subset ha hne hsub) hg rfl
-  exact hBΔ (heq ▸ hsub)
+  rw [translate_eq_map_toPerm]
+  exact not_subset_map_toPerm_of_isRep hπ ha hB hBΔ hg
 
 /-- Georgii's "we can assume without loss that `B ∩ Λ ≠ ∅` for all `B ∈ ℛ(A)`": a representative
 whose projection meets `Λ` has a translate, in the same class, that meets `Λ` itself. -/
@@ -374,69 +604,14 @@ lemma exists_translate_not_disjoint [DecidableEq S] (hπ : IsTorusReduction G Δ
     simpa using mem_translate_of_mem (g := π j - j) hjB
   · rw [red_translate hπ ha hg hB.1, red_eq_self hπ hB]
 
-/-- **Georgii (4.20)(2), the reindexing estimate.** A translation-invariant weight, summed over
-the representatives whose projection meets `Λ`, is dominated by its sum over all volumes meeting
-`Λ`; the side condition `q` is any property inherited by translates of representatives. -/
-lemma tsum_indicator_isRep_le [DecidableEq S] (hπ : IsTorusReduction G Δ π)
-    (ha : IsAnchor anchor) (Λ : Finset S) (f : Finset S → ℝ≥0∞)
-    (hf : ∀ (B : Finset S) (g : S), g ∈ G → f (translate B g) = f B)
-    (q : Finset S → Prop)
-    (hq : ∀ (B : Finset S) (g : S), IsRep Δ anchor B → g ∈ G → q B → q (translate B g)) :
-    ∑' B : Finset S,
-        {B : Finset S | IsRep Δ anchor B ∧ ¬ Disjoint (starImage π B) Λ ∧ q B}.indicator f B
-      ≤ ∑' B : Finset S, {B : Finset S | ¬ Disjoint B Λ ∧ q B}.indicator f B := by
-  classical
-  set P : Set (Finset S) :=
-    {B : Finset S | IsRep Δ anchor B ∧ ¬ Disjoint (starImage π B) Λ ∧ q B} with hP
-  set Q : Set (Finset S) := {B : Finset S | ¬ Disjoint B Λ ∧ q B} with hQ
-  have hex : ∀ B : P, ∃ B' : Finset S, ¬ Disjoint B' Λ ∧ red π anchor B' = (B : Finset S)
-      ∧ q B' := by
-    rintro ⟨B, hB1, hB2, hB3⟩
-    obtain ⟨g, hgG, h1, h2⟩ := exists_translate_not_disjoint hπ ha hB1 hB2
-    exact ⟨translate B g, h1, h2, hq B g hB1 hgG hB3⟩
-  choose sec hsecΛ hsecred hsecq using hex
-  have hsecQ : ∀ B : P, sec B ∈ Q := fun B ↦ ⟨hsecΛ B, hsecq B⟩
-  have hinj : Function.Injective sec := by
-    intro B₁ B₂ h
-    have : (B₁ : Finset S) = (B₂ : Finset S) := by
-      rw [← hsecred B₁, ← hsecred B₂, h]
-    exact Subtype.ext this
-  have hval : ∀ B : P, f (sec B) = f (B : Finset S) := by
-    intro B
-    rw [← hsecred B, red]
-    exact (hf (sec B) _ (red_vector_mem hπ (sec B))).symm
-  calc ∑' B : Finset S, P.indicator f B
-      = ∑' B : P, f (B : Finset S) := (tsum_subtype P f).symm
-    _ = ∑' B : P, Q.indicator f (sec B) := by
-        refine tsum_congr fun B ↦ ?_
-        rw [Set.indicator_of_mem (hsecQ B), hval B]
-    _ ≤ ∑' B' : Finset S, Q.indicator f B' :=
-        ENNReal.tsum_comp_le_tsum_of_injective hinj _
-
-/-- The reindexing estimate at a single site: `∑_{B ∈ ℛ, i ∈ B*} ‖Φ_B‖ ≤ ∑_{B ∋ i} ‖Φ_B‖`. -/
-lemma tsum_indicator_isRep_le_of_mem [DecidableEq S] (hπ : IsTorusReduction G Δ π)
-    (ha : IsAnchor anchor) (i : S) (f : Finset S → ℝ≥0∞)
-    (hf : ∀ (B : Finset S) (g : S), g ∈ G → f (translate B g) = f B) :
-    ∑' B : Finset S, {B : Finset S | IsRep Δ anchor B ∧ i ∈ starImage π B}.indicator f B
-      ≤ ∑' B : Finset S, {B : Finset S | i ∈ B}.indicator f B := by
-  have h := tsum_indicator_isRep_le hπ ha {i} f hf (fun _ ↦ True) (fun _ _ _ _ _ ↦ trivial)
-  have h1 : {B : Finset S | IsRep Δ anchor B ∧ ¬ Disjoint (starImage π B) ({i} : Finset S)
-        ∧ True} = {B : Finset S | IsRep Δ anchor B ∧ i ∈ starImage π B} := by
-    ext B
-    simp [Finset.disjoint_singleton_right]
-  have h2 : {B : Finset S | ¬ Disjoint B ({i} : Finset S) ∧ True} = {B : Finset S | i ∈ B} := by
-    ext B
-    simp [Finset.disjoint_singleton_right]
-  rwa [h1, h2] at h
-
-end Representatives
+end RepresentativesRegular
 
 /-! ### Georgii (4.20)(2): the periodic modification `Φ̃^Δ` -/
 
 section PeriodicModification
 
-variable {S E : Type*} [MeasurableSpace E] [AddCommGroup S] [DecidableEq S]
-  {G : AddSubgroup S} {Δ : Finset S} {π : S → S} {anchor : Finset S → S}
+variable {P S E : Type*} [MeasurableSpace E] [AddGroup P] [AddAction P S] [DecidableEq S]
+  {G : AddSubgroup P} {Δ : Finset S} {π : S → S} {anchor : Finset S → S}
   {Φ : Potential S E} {A B : Finset S} {i : S}
 
 /-- **Georgii (4.20)(2).** The `Δ`-periodic modification `Φ̃^Δ_A = ∑_{B ∈ ℛ(A)} Φ_B ∘ σ̃_Δ`
@@ -453,7 +628,6 @@ def repWeight (Φ : Potential S E) (Δ : Finset S) (π : S → S) (anchor : Fins
   ∑' B : Finset S, {B : Finset S | IsRep Δ anchor B ∧ starImage π B = A}.indicator
     (fun B ↦ ⨆ η, ‖Φ B η‖ₑ) B
 
-omit [AddCommGroup S] in
 lemma periodicModification_apply (Φ : Potential S E) (Δ : Finset S) (π : S → S)
     (anchor : Finset S → S) (A : Finset S) (η : S → E) :
     periodicModification Φ Δ π anchor A η = ∑' B : Finset S,
@@ -483,7 +657,6 @@ lemma isFiniteRange_periodicModification (hπ : IsTorusReduction G Δ π) :
     by_contra hsub
     exact hA (periodicModification_of_not_subset hπ hsub)⟩
 
-omit [AddCommGroup S] in
 /-- The sup-norm of `Φ̃^Δ_A` is bounded by the weight of `ℛ(A)`. -/
 lemma iSup_enorm_periodicModification_le (Φ : Potential S E) (Δ : Finset S) (π : S → S)
     (anchor : Finset S → S) (A : Finset S) :
@@ -498,12 +671,12 @@ lemma iSup_enorm_periodicModification_le (Φ : Potential S E) (Δ : Finset S) (�
     simp
 
 /-- The weight of `ℛ(A)` is bounded by `‖Φ‖ᵢ` for any site `i` of `A`: Georgii's reindexing. -/
-lemma repWeight_le_normAt (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
-    (hΦ : Φ.IsShiftInvariant) (hi : i ∈ A) :
+lemma repWeight_le_normAt (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (hi : i ∈ A) :
     repWeight Φ Δ π anchor A ≤ Φ.normAt i := by
   refine le_trans (ENNReal.tsum_le_tsum fun B ↦ ?_)
     (tsum_indicator_isRep_le_of_mem hπ ha i (fun B ↦ ⨆ η, ‖Φ B η‖ₑ)
-      fun B g hg ↦ iSup_enorm_translate hΦ B g)
+      fun B g _ ↦ iSup_enorm_map_toPerm_of_map_actionShift hΦ B g)
   by_cases hB : B ∈ {C : Finset S | IsRep Δ anchor C ∧ starImage π C = A}
   · rw [Set.indicator_of_mem hB,
       Set.indicator_of_mem (show B ∈ {C : Finset S | IsRep Δ anchor C ∧ i ∈ starImage π C} from
@@ -512,7 +685,8 @@ lemma repWeight_le_normAt (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor
     exact zero_le
 
 lemma repWeight_ne_top [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π)
-    (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant) (A : Finset S) :
+    (ha : IsEquivariantAnchor P anchor) (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ)
+    (A : Finset S) :
     repWeight Φ Δ π anchor A ≠ ⊤ := by
   rcases A.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
   · have h0 : ∀ B : Finset S,
@@ -527,8 +701,9 @@ lemma repWeight_ne_top [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π
 
 /-- **Georgii (4.20)(2).** The periodic modification of a shift-invariant `Φ ∈ ℬ` has interaction
 norms bounded by those of `Φ`: `‖Φ̃^Δ‖ᵢ ≤ ‖Φ‖ᵢ`. -/
-lemma normAt_periodicModification_le (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
-    (hΦ : Φ.IsShiftInvariant) (i : S) :
+lemma normAt_periodicModification_le (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (i : S) :
     (periodicModification Φ Δ π anchor).normAt i ≤ Φ.normAt i := by
   classical
   set w : Finset S → ℝ≥0∞ := fun B ↦ ⨆ η, ‖Φ B η‖ₑ with hw
@@ -560,31 +735,36 @@ lemma normAt_periodicModification_le (hπ : IsTorusReduction G Δ π) (ha : IsAn
       · rw [Set.indicator_of_notMem hB, hg]
         by_cases hi : i ∈ starImage π B
         · simp only [hi, ↓reduceIte]
-          refine Set.indicator_of_notMem (fun hmem ↦ hB ⟨hmem.1, hi⟩) _
+          apply Set.indicator_of_notMem
+          exact fun hmem ↦ hB ⟨hmem.1, hi⟩
         · simp [hi]
     · intro A hA
       simp only [hg]
       split_ifs with h
-      · exact Set.indicator_of_notMem (fun hmem ↦ hA hmem.2.symm) _
+      · apply Set.indicator_of_notMem
+        exact fun hmem ↦ hA hmem.2.symm
       · rfl
   calc (periodicModification Φ Δ π anchor).normAt i
       ≤ ∑' A : Finset S, ∑' B : Finset S, g A B := step1
     _ = ∑' B : Finset S,
           {C : Finset S | IsRep Δ anchor C ∧ i ∈ starImage π C}.indicator w B := step2
     _ ≤ ∑' B : Finset S, {C : Finset S | i ∈ C}.indicator w B :=
-        tsum_indicator_isRep_le_of_mem hπ ha i w fun B g hg ↦ iSup_enorm_translate hΦ B g
+        tsum_indicator_isRep_le_of_mem hπ ha i w fun B g _ ↦
+          iSup_enorm_map_toPerm_of_map_actionShift hΦ B g
     _ = Φ.normAt i := rfl
 
-/-- **Georgii (4.20)(2).** The periodic modification of a shift-invariant `Φ ∈ ℬ` is again
-absolutely summable, hence `λ`-admissible for every *finite* a priori measure `λ`: by Georgii
-(2.14), a `Φ ∈ ℬ` is `λ`-admissible if and only if `λ` is finite. -/
-lemma isAbsolutelySummable_periodicModification [IsAbsolutelySummable Φ]
-    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant) :
+/-- **Georgii (4.20)(2) for sites acted on by a group of periods.** The periodic modification of
+a `Φ ∈ ℬ` invariant under the shifts of the action is again absolutely summable, hence
+`λ`-admissible for every *finite* a priori measure `λ` (Georgii (2.14)). -/
+lemma isAbsolutelySummable_periodicModification_of_map_actionShift
+    [IsAbsolutelySummable Φ]
+    (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) :
     IsAbsolutelySummable (periodicModification Φ Δ π anchor) where
   normAt_ne_top i := ne_top_of_le_ne_top (IsAbsolutelySummable.normAt_ne_top (Φ := Φ) i)
     (normAt_periodicModification_le hπ ha hΦ i)
 
-omit [AddCommGroup S] [DecidableEq S] in
+omit [DecidableEq S] in
 lemma measurable_periodicExtend (π : S → S) :
     Measurable (periodicExtend π : (S → E) → S → E) :=
   Measurable.of_eval fun i ↦ measurable_pi_apply (π i)
@@ -608,7 +788,8 @@ def HasSummableRepSeries (Φ : Potential S E) (Δ : Finset S) (π : S → S)
 
 /-- The representative series defining `Φ̃^Δ_A` converges absolutely. -/
 lemma summable_periodicModification_terms [IsAbsolutelySummable Φ]
-    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant)
+    (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ)
     (A : Finset S) (η : S → E) :
     Summable fun B : Finset S ↦
       {C : Finset S | IsRep Δ anchor C ∧ starImage π C = A}.indicator
@@ -625,11 +806,11 @@ lemma summable_periodicModification_terms [IsAbsolutelySummable Φ]
 /-- **Georgii (4.20)(2).** An absolutely summable shift-invariant potential has a convergent
 representative series. -/
 lemma hasSummableRepSeries_of_isAbsolutelySummable [IsAbsolutelySummable Φ]
-    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant) :
+    (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) :
     HasSummableRepSeries Φ Δ π anchor :=
   fun A η ↦ summable_periodicModification_terms hπ ha hΦ A η
 
-omit [AddCommGroup S] in
 /-- **Georgii (4.20)(2).** The periodic modification is a potential: `Φ̃^Δ_A` is
 `𝓕_A`-measurable.  Convergence of the representative series is the only hypothesis; in
 particular `Φ` need not lie in `ℬ`. -/
@@ -662,10 +843,12 @@ lemma HasSummableRepSeries.isPotential [Countable S] [IsPotential Φ]
       · simpa only [Set.indicator_of_notMem hB] using measurable_const (a := (0 : ℝ))
     · exact tendsto_pi_nhds.2 fun η ↦ (hsum A η).hasSum
 
-/-- **Georgii (4.20)(2).** The periodic modification of an absolutely summable shift-invariant
-potential is a potential. -/
-lemma isPotential_periodicModification [Countable S] [IsPotential Φ] [IsAbsolutelySummable Φ]
-    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant) :
+/-- **Georgii (4.20)(2) for sites acted on by a group of periods.** The periodic modification of
+an absolutely summable potential invariant under the shifts of the action is a potential. -/
+lemma isPotential_periodicModification_of_map_actionShift [Countable S] [IsPotential Φ]
+    [IsAbsolutelySummable Φ]
+    (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) :
     IsPotential (periodicModification Φ Δ π anchor) :=
   (hasSummableRepSeries_of_isAbsolutelySummable hπ ha hΦ).isPotential
 
@@ -674,7 +857,7 @@ lemma isPotential_periodicModification [Countable S] [IsPotential Φ] [IsAbsolut
 /-- For `∅ ≠ A ⊆ Δ`, the term `B = A` of the representative series is `Φ_A` itself; the rest is
 Georgii's error term. -/
 lemma periodicModification_sub_eq [IsPotential Φ]
-    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
+    (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
     (hA : A.Nonempty) (hAΔ : A ⊆ Δ) (η : S → E)
     (hsum : Summable fun B : Finset S ↦
       {C : Finset S | IsRep Δ anchor C ∧ starImage π C = A}.indicator
@@ -708,7 +891,8 @@ lemma periodicModification_sub_eq [IsPotential Φ]
           Set.indicator_of_mem (show B ∈ {C : Finset S | IsRep Δ anchor C
             ∧ starImage π C = A ∧ C ≠ A} from ⟨hB.1, hB.2, hBA⟩)]
       · rw [Set.indicator_of_notMem hB _,
-          Set.indicator_of_notMem (fun h ↦ hB ⟨h.1, h.2.1⟩) _]
+          Set.indicator_of_notMem (show B ∉ {C : Finset S | IsRep Δ anchor C ∧
+            starImage π C = A ∧ C ≠ A} from fun h ↦ hB ⟨h.1, h.2.1⟩) _]
   rw [h1, tsum_congr h2]
   ring
 
@@ -721,7 +905,8 @@ def periodicTermBound (Φ : Potential S E) (Δ : Finset S) (π : S → S) (ancho
           (fun C ↦ ⨆ η, ‖Φ C η‖ₑ) B
 
 lemma enorm_hamiltonianTerms_periodicModification_sub_le [IsPotential Φ] [IsAbsolutelySummable Φ]
-    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant)
+    (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ)
     (Λ A : Finset S) (η : S → E) :
     ‖(periodicModification Φ Δ π anchor).hamiltonianTerms Λ η A - Φ.hamiltonianTerms Λ η A‖ₑ
       ≤ periodicTermBound Φ Δ π anchor Λ A := by
@@ -737,7 +922,8 @@ lemma enorm_hamiltonianTerms_periodicModification_sub_le [IsPotential Φ] [IsAbs
     by_cases hAΔ : A ⊆ Δ
     · have h1 : {C : Finset S | ¬ Disjoint C Λ ∧ ¬ C ⊆ Δ}.indicator
           (fun C ↦ ⨆ η, ‖Φ C η‖ₑ) A = 0 :=
-        Set.indicator_of_notMem (fun h ↦ h.2 hAΔ) _
+        Set.indicator_of_notMem
+          (show A ∉ {C : Finset S | ¬ Disjoint C Λ ∧ ¬ C ⊆ Δ} from fun h ↦ h.2 hAΔ) _
       rw [periodicModification_sub_eq hπ ha hAne hAΔ η
           (summable_periodicModification_terms hπ ha hΦ A η),
         periodicTermBound, h1, zero_add]
@@ -758,8 +944,8 @@ lemma enorm_hamiltonianTerms_periodicModification_sub_le [IsPotential Φ] [IsAbs
       rw [zero_sub, enorm_neg]
       exact le_iSup (fun ζ ↦ ‖Φ A ζ‖ₑ) η
 
-lemma tsum_periodicTermBound_le (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
-    (hΦ : Φ.IsShiftInvariant) (Λ : Finset S) :
+lemma tsum_periodicTermBound_le (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (Λ : Finset S) :
     ∑' A : Finset S, periodicTermBound Φ Δ π anchor Λ A ≤ 2 * Φ.tailWeight Δ Λ := by
   classical
   set w : Finset S → ℝ≥0∞ := fun B ↦ ⨆ η, ‖Φ B η‖ₑ with hw
@@ -769,9 +955,10 @@ lemma tsum_periodicTermBound_le (hπ : IsTorusReduction G Δ π) (ha : IsAnchor 
       ≤ Φ.tailWeight Δ Λ := by
     rw [ENNReal.tsum_comm]
     refine le_trans (ENNReal.tsum_le_tsum fun B ↦ ?_)
-      (tsum_indicator_isRep_le hπ ha Λ w (fun B g hg ↦ iSup_enorm_translate hΦ B g)
+      (tsum_indicator_isRep_le hπ ha Λ w
+        (fun B g _ ↦ iSup_enorm_map_toPerm_of_map_actionShift hΦ B g)
         (fun C ↦ ¬ C ⊆ Δ)
-        (fun B g hB hg hq ↦ not_subset_translate_of_isRep hπ ha hB hq hg))
+        (fun B g hB hg hq ↦ not_subset_map_toPerm_of_isRep hπ ha hB hq hg))
     rw [tsum_eq_single (starImage π B) ?_]
     · by_cases hB : B ∈ {C : Finset S | IsRep Δ anchor C ∧ starImage π C = starImage π B
         ∧ C ≠ starImage π B ∧ ¬ Disjoint (starImage π B) Λ}
@@ -782,7 +969,8 @@ lemma tsum_periodicTermBound_le (hπ : IsTorusReduction G Δ π) (ha : IsAnchor 
       · rw [Set.indicator_of_notMem hB _]
         exact zero_le
     · intro A hA
-      exact Set.indicator_of_notMem (fun hmem ↦ hA hmem.2.1.symm) _
+      apply Set.indicator_of_notMem
+      exact fun hmem ↦ hA hmem.2.1.symm
   calc ∑' A : Finset S, periodicTermBound Φ Δ π anchor Λ A
       = (∑' A : Finset S, {C : Finset S | ¬ Disjoint C Λ ∧ ¬ C ⊆ Δ}.indicator w A)
         + ∑' A : Finset S, ∑' B : Finset S,
@@ -794,11 +982,11 @@ lemma tsum_periodicTermBound_le (hπ : IsTorusReduction G Δ π) (ha : IsAnchor 
 /-- **Georgii (4.20)(2), the Hamiltonian estimate.**
 `‖H^{Φ̃^Δ − Φ}_Λ‖ ≤ 2 ∑_{A ∩ Λ ≠ ∅, A ⊄ Δ} ‖Φ_A‖`, in `ℝ≥0∞`. -/
 theorem enorm_hamiltonian_periodicModification_sub_le [Countable S] [IsPotential Φ]
-    [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
-    (hΦ : Φ.IsShiftInvariant) (Λ : Finset S) (η : S → E) :
+    [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (Λ : Finset S) (η : S → E) :
     ‖(periodicModification Φ Δ π anchor).hamiltonian Λ η - Φ.hamiltonian Λ η‖ₑ
       ≤ 2 * Φ.tailWeight Δ Λ := by
-  have := isAbsolutelySummable_periodicModification (Φ := Φ) hπ ha hΦ
+  have := isAbsolutelySummable_periodicModification_of_map_actionShift (Φ := Φ) hπ ha hΦ
   have hsT : Summable ((periodicModification Φ Δ π anchor).hamiltonianTerms Λ η) :=
     summable_hamiltonianTerms Λ η
   have hsΦ : Summable (Φ.hamiltonianTerms Λ η) := summable_hamiltonianTerms Λ η
@@ -813,11 +1001,12 @@ theorem enorm_hamiltonian_periodicModification_sub_le [Countable S] [IsPotential
     enorm_hamiltonianTerms_periodicModification_sub_le hπ ha hΦ Λ A η) ?_)
   exact tsum_periodicTermBound_le hπ ha hΦ Λ
 
-/-- **Georgii (4.20)(2), the Hamiltonian estimate.**
+/-- **Georgii (4.20)(2), the Hamiltonian estimate**, for sites acted on by a group of periods:
 `|H^{Φ̃^Δ}_Λ(η) − H^Φ_Λ(η)| ≤ 2 ∑_{A ∩ Λ ≠ ∅, A ⊄ Δ} ‖Φ_A‖ = 2 · tail Δ Λ`. -/
-theorem abs_hamiltonian_periodicModification_sub_le [Countable S] [IsPotential Φ]
-    [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
-    (hΦ : Φ.IsShiftInvariant) (Λ : Finset S) (η : S → E) :
+theorem abs_hamiltonian_periodicModification_sub_le_of_map_actionShift [Countable S]
+    [IsPotential Φ] [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (Λ : Finset S) (η : S → E) :
     |(periodicModification Φ Δ π anchor).hamiltonian Λ η - Φ.hamiltonian Λ η|
       ≤ 2 * Φ.tail Δ Λ := by
   have h := enorm_hamiltonian_periodicModification_sub_le hπ ha hΦ Λ η
@@ -827,6 +1016,123 @@ theorem abs_hamiltonian_periodicModification_sub_le [Countable S] [IsPotential �
     ENNReal.toReal_mul] using h
 
 end PeriodicModification
+
+/-! ### The regular action: Georgii's statements for shift-invariant potentials -/
+
+section PeriodicModificationRegular
+
+variable {S E : Type*} [MeasurableSpace E] [AddCommGroup S] [DecidableEq S]
+  {G : AddSubgroup S} {Δ : Finset S} {π : S → S} {anchor : Finset S → S} {Φ : Potential S E}
+
+/-- **Georgii (4.20)(2).** The periodic modification of a shift-invariant `Φ ∈ ℬ` is again
+absolutely summable, hence `λ`-admissible for every *finite* a priori measure `λ`: by Georgii
+(2.14), a `Φ ∈ ℬ` is `λ`-admissible if and only if `λ` is finite. -/
+lemma isAbsolutelySummable_periodicModification [IsAbsolutelySummable Φ]
+    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant) :
+    IsAbsolutelySummable (periodicModification Φ Δ π anchor) :=
+  isAbsolutelySummable_periodicModification_of_map_actionShift hπ ha hΦ.map_actionShift
+
+/-- **Georgii (4.20)(2).** The periodic modification of an absolutely summable shift-invariant
+potential is a potential. -/
+lemma isPotential_periodicModification [Countable S] [IsPotential Φ] [IsAbsolutelySummable Φ]
+    (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor) (hΦ : Φ.IsShiftInvariant) :
+    IsPotential (periodicModification Φ Δ π anchor) :=
+  isPotential_periodicModification_of_map_actionShift hπ ha hΦ.map_actionShift
+
+/-- **Georgii (4.20)(2), the Hamiltonian estimate.**
+`|H^{Φ̃^Δ}_Λ(η) − H^Φ_Λ(η)| ≤ 2 ∑_{A ∩ Λ ≠ ∅, A ⊄ Δ} ‖Φ_A‖ = 2 · tail Δ Λ`. -/
+theorem abs_hamiltonian_periodicModification_sub_le [Countable S] [IsPotential Φ]
+    [IsAbsolutelySummable Φ] (hπ : IsTorusReduction G Δ π) (ha : IsAnchor anchor)
+    (hΦ : Φ.IsShiftInvariant) (Λ : Finset S) (η : S → E) :
+    |(periodicModification Φ Δ π anchor).hamiltonian Λ η - Φ.hamiltonian Λ η|
+      ≤ 2 * Φ.tail Δ Λ :=
+  abs_hamiltonian_periodicModification_sub_le_of_map_actionShift hπ ha hΦ.map_actionShift Λ η
+
+end PeriodicModificationRegular
+
+/-! ### Georgii (4.20)(2) for a potential of local terms: the periodic Hamiltonian of the box -/
+
+section PeriodicModificationOfLocal
+
+variable {P S E ι : Type*} [MeasurableSpace E] [AddGroup P] [AddAction P S] [DecidableEq S]
+  {G : AddSubgroup P} {Δ : Finset S} {π : S → S} {anchor : Finset S → S}
+  {supp : ι → Finset S} {φ : ι → (S → E) → ℝ}
+
+/-- **The fibres of the periodic modification of a potential of local terms**: `Φ̃^Δ_A` is the sum
+of the terms `φ_b ∘ σ̃_Δ` whose support is a representative projecting onto `A`, given a finite set
+`t` of exactly the terms with a representative support. -/
+lemma periodicModification_ofLocal_apply_eq_sum {t : Finset ι}
+    (ht : ∀ b, b ∈ t ↔ IsRep Δ anchor (supp b)) (A : Finset S) (η : S → E) :
+    periodicModification (ofLocal supp φ) Δ π anchor A η
+      = ∑ b ∈ t with starImage π (supp b) = A, φ b (periodicExtend π η) := by
+  classical
+  set s := t.filter fun b ↦ starImage π (supp b) = A with hs
+  have hsmem : ∀ b, b ∈ s ↔ IsRep Δ anchor (supp b) ∧ starImage π (supp b) = A := fun b ↦ by
+    rw [hs, Finset.mem_filter, ht]
+  rw [periodicModification_apply, tsum_eq_sum (s := s.image supp) fun B hB ↦ ?_,
+    ← Finset.sum_fiberwise_of_maps_to (g := supp) (t := s.image supp)
+      fun b hb ↦ Finset.mem_image_of_mem supp hb]
+  · refine Finset.sum_congr rfl fun B hB ↦ ?_
+    obtain ⟨b₀, hb₀, rfl⟩ := Finset.mem_image.1 hB
+    rw [Set.indicator_of_mem (show supp b₀ ∈ {B : Finset S | IsRep Δ anchor B ∧
+      starImage π B = A} from (hsmem b₀).1 hb₀), ofLocal_apply]
+    refine finsum_mem_eq_sum_of_subset _ (fun b hb ↦ ?_) fun b hb ↦ ?_
+    · have hbB : supp b = supp b₀ := hb.1
+      rw [Finset.coe_filter]
+      exact ⟨(hsmem b).2 (hbB ▸ (hsmem b₀).1 hb₀), hbB⟩
+    · rw [Finset.coe_filter] at hb
+      exact hb.2
+  · by_cases hBm : B ∈ {B : Finset S | IsRep Δ anchor B ∧ starImage π B = A}
+    · rw [Set.indicator_of_mem hBm, ofLocal_apply]
+      refine finsum_mem_of_eqOn_zero fun b hb ↦ absurd ?_ hB
+      have hbB : supp b = B := hb
+      exact Finset.mem_image.2 ⟨b, (hsmem b).2 (hbB ▸ hBm), hbB⟩
+    · exact Set.indicator_of_notMem hBm _
+
+/-- **Georgii (4.20)(2) for a potential of local terms: the periodic Hamiltonian of the box.** If
+every site lies in the supports of finitely many terms, the Hamiltonian of `Φ̃^Δ` in `Δ` is the
+finite sum of the terms whose support is a representative, read through the periodic
+continuation: `H^{Φ̃^Δ}_Δ = ∑_{b : supp b ∈ ℛ} φ_b ∘ σ̃_Δ`. -/
+theorem hamiltonian_periodicModification_ofLocal (hπ : IsTorusReduction G Δ π)
+    (ha : IsEquivariantAnchor P anchor) (hloc : ∀ i, {b | i ∈ supp b}.Finite) (η : S → E) :
+    (periodicModification (ofLocal supp φ) Δ π anchor).hamiltonian Δ η
+      = ∑ᶠ b ∈ {b | IsRep Δ anchor (supp b)}, φ b (periodicExtend π η) := by
+  classical
+  have hT := finite_setOf_not_disjoint hloc Δ
+  set t : Finset ι := hT.toFinset.filter fun b ↦ IsRep Δ anchor (supp b) with htdef
+  have ht : ∀ b, b ∈ t ↔ IsRep Δ anchor (supp b) := fun b ↦ by
+    rw [htdef, Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    exact ⟨fun h ↦ h.2, fun h ↦ ⟨Finset.not_disjoint_iff.2 ⟨_, ha.mem h.1, h.2⟩, h⟩⟩
+  have hfib := periodicModification_ofLocal_apply_eq_sum (π := π) (φ := φ) ht
+  have hstar : ∀ b ∈ t, ¬ Disjoint (starImage π (supp b)) Δ := fun b hb ↦ by
+    obtain ⟨x, hx⟩ := starImage_nonempty.2 ((ht b).1 hb).1
+    exact Finset.not_disjoint_iff.2 ⟨x, hx, starImage_subset hπ _ hx⟩
+  rw [finsum_mem_eq_sum_of_subset (s := {b | IsRep Δ anchor (supp b)}) (t := t) _
+    (fun b hb ↦ (ht b).2 hb.1) fun b hb ↦ (ht b).1 hb]
+  have hzero : ∀ A ∉ t.image fun b ↦ starImage π (supp b),
+      (periodicModification (ofLocal supp φ) Δ π anchor).hamiltonianTerms Δ η A = 0 := by
+    intro A hA
+    by_cases hAΔ : Disjoint A Δ
+    · exact hamiltonianTerms_of_disjoint hAΔ η
+    · rw [hamiltonianTerms_of_not_disjoint hAΔ, hfib A]
+      refine Finset.sum_eq_zero fun b hb ↦ absurd ?_ hA
+      rw [Finset.mem_filter] at hb
+      exact Finset.mem_image.2 ⟨b, hb.1, hb.2⟩
+  have hsum : HasSum ((periodicModification (ofLocal supp φ) Δ π anchor).hamiltonianTerms Δ η)
+      (∑ b ∈ t, φ b (periodicExtend π η)) := by
+    have heq : ∑ b ∈ t, φ b (periodicExtend π η)
+        = ∑ A ∈ t.image fun b ↦ starImage π (supp b),
+            (periodicModification (ofLocal supp φ) Δ π anchor).hamiltonianTerms Δ η A := by
+      rw [← Finset.sum_fiberwise_of_maps_to (g := fun b ↦ starImage π (supp b))
+        (t := t.image fun b ↦ starImage π (supp b)) fun b hb ↦ Finset.mem_image_of_mem _ hb]
+      refine Finset.sum_congr rfl fun A hA ↦ ?_
+      obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 hA
+      rw [hamiltonianTerms_of_not_disjoint (hstar b hb), hfib]
+    rw [heq]
+    exact hasSum_sum_of_ne_finset_zero hzero
+  exact hsum.volume.tsum_eq
+
+end PeriodicModificationOfLocal
 
 /-! ### Georgii (5.20)(3): the periodic modification `τ_N` of a transformation -/
 
@@ -1261,6 +1567,7 @@ lemma preimage_periodize_eq (hπ : IsTorusReduction G Δ π) (hτ : IsPeriodizab
   rw [periodize_spin, periodize_sites,
     periodizeSitesEquiv_symm_apply_of_mem hπ hτ.sites_sub_mem (hΛ hiΛ) (hΛ' i hiΛ)]
 
+omit [DecidableEq S] in
 /-- **Georgii (5.20)(3): `f ∘ τ_N = f ∘ τ` eventually for `f ∈ 𝓛`.** Along an exhausting net of
 boxes, the periodic modifications `τ_N` of `τ` eventually agree with `τ` on every local event —
 the convergence hypothesis of Proposition (5.18) in its indicator form. -/
@@ -1269,6 +1576,7 @@ lemma eventually_preimage_periodize_eq {ι : Type*} {l : Filter ι} {Gs : ι →
     (τ : Transformation S E) (hτ : ∀ a, IsPeriodizable (Gs a) τ)
     (hΔ : Filter.Tendsto Δs l Filter.atTop) {A : Set (S → E)} (hA : A ∈ localEvents S E) :
     ∀ᶠ a in l, (periodize τ (hπ a) (hτ a)).toFun ⁻¹' A = τ.toFun ⁻¹' A := by
+  classical
   obtain ⟨Λ, hΛ⟩ := mem_localEvents_iff_cylinderEvents.1 hA
   filter_upwards [hΔ.eventually (Filter.eventually_ge_atTop (Λ ∪ Λ.image τ.sites.symm))]
     with a haΔ
@@ -1282,34 +1590,77 @@ end PeriodizeLocal
 
 section PeriodicBoundary
 
+variable {P S E : Type*} [Countable S] [MeasurableSpace E] [AddGroup P] [AddAction P S]
+  [DecidableEq S] {Φ : Potential S E} [IsPotential Φ] [IsAbsolutelySummable Φ]
+  {ι : Type*} {l : Filter ι} {G : ι → AddSubgroup P} {Δ : ι → Finset S} {π : ι → S → S}
+  {anchor : Finset S → S}
+  (ν : Measure E) [IsProbabilityMeasure ν] (β : ℝ)
+
+/-- **Georgii (4.19) for the periodic modifications**: `γ^{Φ̃^Δ} → γ^Φ` uniformly in the
+𝓛-topology as `Δ ↑ S`, with `D`-function `2 · tail Δ Λ`, for sites acted on by a group of
+periods. -/
+theorem tendsto_dist_action_periodicModification
+    (hπ : ∀ i, IsTorusReduction (G i) (Δ i) (π i)) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (hΔ : Tendsto Δ l atTop) :
+    haveI := fun i ↦
+      isPotential_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+    haveI := fun i ↦
+      isAbsolutelySummable_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+    ∀ (Λ : Finset S) ⦃f : lp (fun _ : S → E ↦ ℝ) ∞⦄, f ∈ localFunctions S E →
+      Tendsto (fun i ↦ dist
+        ((gibbsSpecificationOfAbsolutelySummable
+          (Φ := periodicModification Φ (Δ i) (π i) anchor) ν β).action Λ f)
+        ((gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β).action Λ f)) l (𝓝 0) := by
+  have := fun i ↦ isPotential_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+  have := fun i ↦
+    isAbsolutelySummable_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+  exact tendsto_dist_action_gibbsSpecification_of_mem_localFunctions ν β
+    (Φs := fun i ↦ periodicModification Φ (Δ i) (π i) anchor)
+    (D := fun i Λ ↦ 2 * Φ.tail (Δ i) Λ)
+    (fun i Λ η ↦
+      abs_hamiltonian_periodicModification_sub_le_of_map_actionShift (hπ i) ha hΦ Λ η)
+    (fun Λ ↦ by simpa using ((tendsto_tail_atTop (Φ := Φ) Λ).comp hΔ).const_mul 2)
+
+/-- **Georgii Example (4.20)(2) for sites acted on by a group of periods.** Let a group `P` act on
+the sites, `(G_i, Δ_i, π_i)` be torus reductions for subgroups `G_i ≤ P` acting freely with boxes
+`Δ_i ↑ S`, and `anchor` be `P`-equivariant. Every cluster point of the periodic-boundary net
+`i ↦ ν_i γ^{Φ̃^{Δ_i}}_{Δ_i}` is a Gibbs measure for a potential `Φ ∈ ℬ` invariant under the
+shifts of the action. Georgii's statement, on an additive group of sites, is
+`mem_GP_of_mapClusterPt_periodicModification`. -/
+theorem mem_GP_of_mapClusterPt_periodicModification_of_map_actionShift [l.NeBot]
+    (hπ : ∀ i, IsTorusReduction (G i) (Δ i) (π i)) (ha : IsEquivariantAnchor P anchor)
+    (hΦ : ∀ g : P, Potential.map (actionShift E g) Φ = Φ) (hΔ : Tendsto Δ l atTop)
+    (νs : ι → ProbabilityMeasure (S → E)) {μ : ProbabilityMeasure (S → E)}
+    (hcp : haveI := fun i ↦
+        isPotential_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+      haveI := fun i ↦
+        isAbsolutelySummable_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+      MapClusterPt (WithSetwiseTopology.ofMeasure μ : WithLocalConvergence S E) l
+      fun i ↦ WithSetwiseTopology.ofMeasure
+        ((gibbsSpecificationOfAbsolutelySummable
+          (Φ := periodicModification Φ (Δ i) (π i) anchor) ν β).bindPM (Δ i) (νs i))) :
+    μ ∈ GP (gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β) := by
+  have := fun i ↦ isPotential_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+  have := fun i ↦
+    isAbsolutelySummable_periodicModification_of_map_actionShift (Φ := Φ) (hπ i) ha hΦ
+  exact mem_GP_of_mapClusterPt (isQuasilocal_gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β)
+    hΔ (tendsto_dist_action_periodicModification ν β hπ ha hΦ hΔ) hcp
+
+end PeriodicBoundary
+
+/-! ### Georgii Example (4.20)(2) on an additive group of sites -/
+
+section PeriodicBoundaryRegular
+
 variable {S E : Type*} [Countable S] [MeasurableSpace E] [AddCommGroup S] [DecidableEq S]
   {Φ : Potential S E} [IsPotential Φ] [IsAbsolutelySummable Φ]
   {ι : Type*} {l : Filter ι} {G : ι → AddSubgroup S} {Δ : ι → Finset S} {π : ι → S → S}
   {anchor : Finset S → S}
   (ν : Measure E) [IsProbabilityMeasure ν] (β : ℝ)
 
-/-- **Georgii (4.19) for the periodic modifications**: `γ^{Φ̃^Δ} → γ^Φ` uniformly in the
-𝓛-topology as `Δ ↑ S`, with `D`-function `2 · tail Δ Λ`. -/
-theorem tendsto_dist_action_periodicModification
-    (hπ : ∀ i, IsTorusReduction (G i) (Δ i) (π i)) (ha : IsAnchor anchor)
-    (hΦ : Φ.IsShiftInvariant) (hΔ : Tendsto Δ l atTop) :
-    haveI := fun i ↦ isPotential_periodicModification (Φ := Φ) (hπ i) ha hΦ
-    haveI := fun i ↦ isAbsolutelySummable_periodicModification (Φ := Φ) (hπ i) ha hΦ
-    ∀ (Λ : Finset S) ⦃f : lp (fun _ : S → E ↦ ℝ) ∞⦄, f ∈ localFunctions S E →
-      Tendsto (fun i ↦ dist
-        ((gibbsSpecificationOfAbsolutelySummable
-          (Φ := periodicModification Φ (Δ i) (π i) anchor) ν β).action Λ f)
-        ((gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β).action Λ f)) l (𝓝 0) := by
-  have := fun i ↦ isPotential_periodicModification (Φ := Φ) (hπ i) ha hΦ
-  have := fun i ↦ isAbsolutelySummable_periodicModification (Φ := Φ) (hπ i) ha hΦ
-  exact tendsto_dist_action_gibbsSpecification_of_mem_localFunctions ν β
-    (Φs := fun i ↦ periodicModification Φ (Δ i) (π i) anchor)
-    (D := fun i Λ ↦ 2 * Φ.tail (Δ i) Λ)
-    (fun i Λ η ↦ abs_hamiltonian_periodicModification_sub_le (hπ i) ha hΦ Λ η)
-    (fun Λ ↦ by simpa using ((tendsto_tail_atTop (Φ := Φ) Λ).comp hΔ).const_mul 2)
-
 /-- **Georgii Example (4.20)(2).** Every cluster point of the periodic-boundary net
-`Δ ↦ ν_Δ γ^{Φ̃^Δ}_Δ`, `Δ ↑ S`, is a Gibbs measure for the shift-invariant potential `Φ ∈ ℬ`. -/
+`Δ ↦ ν_Δ γ^{Φ̃^Δ}_Δ`, `Δ ↑ S`, is a Gibbs measure for the shift-invariant potential `Φ ∈ ℬ`: the
+regular action in `mem_GP_of_mapClusterPt_periodicModification_of_map_actionShift`. -/
 theorem mem_GP_of_mapClusterPt_periodicModification [l.NeBot]
     (hπ : ∀ i, IsTorusReduction (G i) (Δ i) (π i)) (ha : IsAnchor anchor)
     (hΦ : Φ.IsShiftInvariant) (hΔ : Tendsto Δ l atTop)
@@ -1320,11 +1671,9 @@ theorem mem_GP_of_mapClusterPt_periodicModification [l.NeBot]
       fun i ↦ WithSetwiseTopology.ofMeasure
         ((gibbsSpecificationOfAbsolutelySummable
           (Φ := periodicModification Φ (Δ i) (π i) anchor) ν β).bindPM (Δ i) (νs i))) :
-    μ ∈ GP (gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β) := by
-  have := fun i ↦ isPotential_periodicModification (Φ := Φ) (hπ i) ha hΦ
-  have := fun i ↦ isAbsolutelySummable_periodicModification (Φ := Φ) (hπ i) ha hΦ
-  exact mem_GP_of_mapClusterPt (isQuasilocal_gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β)
-    hΔ (tendsto_dist_action_periodicModification ν β hπ ha hΦ hΔ) hcp
+    μ ∈ GP (gibbsSpecificationOfAbsolutelySummable (Φ := Φ) ν β) :=
+  mem_GP_of_mapClusterPt_periodicModification_of_map_actionShift ν β hπ ha hΦ.map_actionShift
+    hΔ νs hcp
 
 /-- **Georgii Example (4.20)(2)** for a configurational boundary condition: every cluster point
 of the net `(γ^{Φ̃^Δ}_Δ(·|ω))_Δ` of Gibbs distributions with periodic boundary condition belongs
@@ -1355,7 +1704,7 @@ theorem mem_GP_of_mapClusterPt_periodicModification_finiteVolumeDistributions [l
         (Φ := periodicModification Φ (Δ i) (π i) anchor) ν β).measurable_kernel_toMeasure (Δ i)) ω)
   simpa only [h] using hcp
 
-end PeriodicBoundary
+end PeriodicBoundaryRegular
 
 /-! ### The boxes of `ℤ` as tori: the hypotheses are satisfiable -/
 
@@ -1368,24 +1717,21 @@ def intReduce (m p : ℤ) : ℤ → ℤ := fun i ↦ m + (i - m) % p
 /-- **Georgii (4.20)(2) on `ℤ`.** The box `[m, m + p)` is a fundamental domain for `pℤ`, with
 reduction `intReduce m p`. -/
 lemma isTorusReduction_intReduce {p : ℤ} (hp : 0 < p) (m : ℤ) :
-    IsTorusReduction (AddSubgroup.zmultiples p) (Finset.Ico m (m + p)) (intReduce m p) where
-  mapsTo i := by
-    rw [Finset.mem_Ico, intReduce]
+    IsTorusReduction (AddSubgroup.zmultiples p) (Finset.Ico m (m + p)) (intReduce m p) := by
+  refine .of_sub_mem (fun i ↦ ?_) (fun i hi ↦ ?_) (fun i ↦ ?_) fun i j h ↦ ?_
+  · rw [Finset.mem_Ico, intReduce]
     constructor
     · simpa using Int.emod_nonneg (i - m) hp.ne'
     · have := Int.emod_lt_of_pos (i - m) hp
       omega
-  eq_self i hi := by
-    rw [Finset.mem_Ico] at hi
+  · rw [Finset.mem_Ico] at hi
     rw [intReduce, Int.emod_eq_of_lt (by omega) (by omega)]
     ring
-  sub_mem i := by
-    rw [AddSubgroup.mem_zmultiples_iff]
+  · rw [AddSubgroup.mem_zmultiples_iff]
     refine ⟨(i - m) / p, ?_⟩
     rw [intReduce, smul_eq_mul, Int.emod_def]
     ring
-  reduce_eq i j h := by
-    rw [AddSubgroup.mem_zmultiples_iff] at h
+  · rw [AddSubgroup.mem_zmultiples_iff] at h
     obtain ⟨k, hk⟩ := h
     rw [smul_eq_mul] at hk
     have hdvd : p ∣ (i - m) - (j - m) := ⟨k, by linear_combination -hk⟩
@@ -1399,12 +1745,11 @@ def minAnchor (B : Finset ℤ) : ℤ := if h : B.Nonempty then B.min' h else 0
 
 /-- **Georgii (4.20)(2) on `ℤ`.** `minAnchor` selects one representative in each class of
 translates, so the representative sets `ℛ(A)` exist. -/
-lemma isAnchor_minAnchor : IsAnchor minAnchor where
-  mem B hB := by
-    simp only [minAnchor, hB, ↓reduceDIte]
+lemma isAnchor_minAnchor : IsAnchor minAnchor := by
+  refine .of_map_translate (fun B hB ↦ ?_) fun B hB g ↦ ?_
+  · simp only [minAnchor, hB, ↓reduceDIte]
     exact B.min'_mem hB
-  map_translate B hB g := by
-    have hBg : (translate B g).Nonempty := translate_nonempty.2 hB
+  · have hBg : (translate B g).Nonempty := translate_nonempty.2 hB
     simp only [minAnchor, hB, hBg, ↓reduceDIte]
     refine le_antisymm (Finset.min'_le _ _ (mem_translate_of_mem (B.min'_mem hB))) ?_
     have hmem : (translate B g).min' hBg - g ∈ B :=
@@ -1539,13 +1884,13 @@ def piIntReduce (m p : Fin d → ℤ) : (Fin d → ℤ) → Fin d → ℤ :=
 the period group `∏_k p_k ℤ`, with reduction `piIntReduce m p`: all four defining properties of
 a torus reduction hold coordinatewise, by `isTorusReduction_intReduce` in each coordinate. -/
 lemma isTorusReduction_piIntReduce {p : Fin d → ℤ} (hp : ∀ k, 0 < p k) (m : Fin d → ℤ) :
-    IsTorusReduction (piPeriods p) (piBox m p) (piIntReduce m p) where
-  mapsTo i := mem_piBox.2 fun k ↦ (isTorusReduction_intReduce (hp k) (m k)).mapsTo (i k)
-  eq_self i hi :=
-    funext fun k ↦ (isTorusReduction_intReduce (hp k) (m k)).eq_self (i k) (mem_piBox.1 hi k)
-  sub_mem i := mem_piPeriods.2 fun k ↦ (isTorusReduction_intReduce (hp k) (m k)).sub_mem (i k)
-  reduce_eq i j h := funext fun k ↦
-    (isTorusReduction_intReduce (hp k) (m k)).reduce_eq (i k) (j k) (mem_piPeriods.1 h k)
+    IsTorusReduction (piPeriods p) (piBox m p) (piIntReduce m p) :=
+  .of_sub_mem (fun i ↦ mem_piBox.2 fun k ↦ (isTorusReduction_intReduce (hp k) (m k)).mapsTo (i k))
+    (fun i hi ↦
+      funext fun k ↦ (isTorusReduction_intReduce (hp k) (m k)).eq_self (i k) (mem_piBox.1 hi k))
+    (fun i ↦ mem_piPeriods.2 fun k ↦ (isTorusReduction_intReduce (hp k) (m k)).sub_mem (i k))
+    fun i j h ↦ funext fun k ↦
+      (isTorusReduction_intReduce (hp k) (m k)).reduce_eq (i k) (j k) (mem_piPeriods.1 h k)
 
 /-! ### The lexicographic anchor on `ℤ^d` -/
 
@@ -1606,9 +1951,8 @@ lemma lexAnchor_translate {B : Finset (Fin d → ℤ)} (hB : B.Nonempty) (g : Fi
 
 /-- **Georgii (4.20)(2) on `ℤ^d`.** `lexAnchor` is an anchor, so the representative sets
 `ℛ(A)` exist on the lattice `ℤ^d`. -/
-lemma isAnchor_lexAnchor : IsAnchor (lexAnchor (d := d)) where
-  mem _ hB := lexAnchor_mem hB
-  map_translate _ hB g := lexAnchor_translate hB g
+lemma isAnchor_lexAnchor : IsAnchor (lexAnchor (d := d)) :=
+  .of_map_translate (fun _ hB ↦ lexAnchor_mem hB) fun _ hB g ↦ lexAnchor_translate hB g
 
 end PiIntBoxes
 
@@ -1770,19 +2114,41 @@ lemma premodifierZ_eq_of_supported [IsPotential Ψ] [IsSummable Ψ]
       = ∫⁻ x, Ψ.boltzmannFactor β Δ x ∂(Measure.infinitePi fun _ : S ↦ ν) :=
   lintegral_isssd_eq_of_cylinderEvents ν Δ ω (measurable_boltzmannFactor_of_supported β hΨ)
 
+/-- For a potential supported in `Δ`, the normalised Boltzmann factor is
+`e^{-β H^Ψ_Δ} / ∫ e^{-β H^Ψ_Δ} dλ^S`, the same for every boundary condition. -/
+lemma premodifierNorm_eq_of_supported [IsPotential Ψ] [IsSummable Ψ]
+    (hΨ : ∀ A : Finset S, ¬ A ⊆ Δ → Ψ A = 0) :
+    Specification.premodifierNorm (S := S) (E := E) ν (Ψ.boltzmannFactor β) Δ
+      = fun x ↦ Ψ.boltzmannFactor β Δ x
+        * (∫⁻ y, Ψ.boltzmannFactor β Δ y ∂(Measure.infinitePi fun _ : S ↦ ν))⁻¹ := by
+  funext x
+  rw [Specification.premodifierNorm, Specification.relNorm, Specification.relZ,
+    lintegral_isssd_eq_of_cylinderEvents ν Δ x (measurable_boltzmannFactor_of_supported β hΨ),
+    div_eq_mul_inv]
+
 lemma measurable_premodifierNorm_of_supported [IsPotential Ψ] [IsSummable Ψ]
     (hΨ : ∀ A : Finset S, ¬ A ⊆ Δ → Ψ A = 0) :
     Measurable[cylinderEvents (X := fun _ : S ↦ E) (Δ : Set S)]
       (Specification.premodifierNorm (S := S) (E := E) ν (Ψ.boltzmannFactor β) Δ) := by
-  have heq : Specification.premodifierNorm (S := S) (E := E) ν (Ψ.boltzmannFactor β) Δ
-      = fun x ↦ Ψ.boltzmannFactor β Δ x
-        * (∫⁻ y, Ψ.boltzmannFactor β Δ y ∂(Measure.infinitePi fun _ : S ↦ ν))⁻¹ := by
-    funext x
-    rw [Specification.premodifierNorm, Specification.relNorm, Specification.relZ,
-      lintegral_isssd_eq_of_cylinderEvents ν Δ x (measurable_boltzmannFactor_of_supported β hΨ),
-      div_eq_mul_inv]
-  rw [heq]
+  rw [premodifierNorm_eq_of_supported ν β hΨ]
   exact (measurable_boltzmannFactor_of_supported β hΨ).mul_const _
+
+/-- **Georgii (4.20): the finite-volume Gibbs distribution of a potential supported in `Δ`.** On
+`𝓕_Δ` it is the law with density `e^{-β H^Ψ_Δ} / ∫ e^{-β H^Ψ_Δ} dλ^S` against the product `λ^S` of
+the a priori measures, for every boundary condition `ω`. -/
+theorem gibbsSpecificationOfAbsolutelySummable_apply_eq_lintegral_of_supported [IsPotential Ψ]
+    [IsAbsolutelySummable Ψ] (hΨ : ∀ A : Finset S, ¬ A ⊆ Δ → Ψ A = 0) (ω : S → E)
+    {A : Set (S → E)} (hA : MeasurableSet[cylinderEvents (X := fun _ : S ↦ E) (Δ : Set S)] A) :
+    gibbsSpecificationOfAbsolutelySummable (Φ := Ψ) ν β Δ ω A
+      = (∫⁻ x in A, Ψ.boltzmannFactor β Δ x ∂(Measure.infinitePi fun _ : S ↦ ν))
+        * (∫⁻ x, Ψ.boltzmannFactor β Δ x ∂(Measure.infinitePi fun _ : S ↦ ν))⁻¹ := by
+  have hAfull : MeasurableSet A := cylinderEvents_le_pi (X := fun _ : S ↦ E) _ hA
+  have hρ := measurable_premodifierNorm_of_supported (Ψ := Ψ) ν β hΨ
+  rw [gibbsSpecificationOfAbsolutelySummable, Specification.modification_apply,
+    withDensity_apply _ hAfull, ← lintegral_indicator hAfull,
+    lintegral_isssd_eq_of_cylinderEvents ν Δ ω (hρ.indicator hA),
+    premodifierNorm_eq_of_supported ν β hΨ, lintegral_indicator hAfull,
+    lintegral_mul_const _ (measurable_boltzmannFactor (Φ := Ψ) β Δ)]
 
 /-- **Georgii (4.20).** For a potential supported in `Δ` — the free-boundary truncation `Φ^Δ` or
 the periodic modification `Φ̃^Δ` — the restriction of `γ^Ψ_Δ(·|ω)` to `𝓕_Δ` does not depend on the
@@ -1817,8 +2183,9 @@ theorem gibbsSpecification_truncation_apply_eq {Φ : Potential S E} [IsPotential
 
 /-- **Georgii Example (4.20)(2).** The Gibbs distribution in `Δ` with periodic boundary
 condition: the restriction of `γ^{Φ̃^Δ}_Δ(·|ω)` to `𝓕_Δ` does not depend on `ω`. -/
-theorem gibbsSpecification_periodicModification_apply_eq [AddCommGroup S] [DecidableEq S]
-    {Gp : AddSubgroup S} {π : S → S} {anchor : Finset S → S} {Φ : Potential S E}
+theorem gibbsSpecification_periodicModification_apply_eq {P : Type*} [AddGroup P]
+    [AddAction P S] [DecidableEq S] {Gp : AddSubgroup P} {π : S → S} {anchor : Finset S → S}
+    {Φ : Potential S E}
     [IsPotential (periodicModification Φ Δ π anchor)]
     [IsAbsolutelySummable (periodicModification Φ Δ π anchor)]
     (hπ : IsTorusReduction Gp Δ π) (ω ω' : S → E) {A : Set (S → E)}

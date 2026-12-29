@@ -4,6 +4,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Unique
 public import Mathlib.MeasureTheory.Function.SimpleFunc
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Trim
+import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 public section
 

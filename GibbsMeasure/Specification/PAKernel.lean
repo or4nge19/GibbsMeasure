@@ -794,7 +794,7 @@ theorem weight_setOf_real_le (hμ : μ ∈ P) {A : Set Ω} (hA : MeasurableSet A
   refine measure_congr ?_
   have h := hπ.1 μ hμ A hA
   filter_upwards [h] with ω hω
-  change ((π ω).real A ≤ c) = ((μ[A.indicator (fun _ ↦ (1 : ℝ)) | 𝒜]) ω ≤ c)
+  change ((π ω).real A ≤ c) ↔ ((μ[A.indicator (fun _ ↦ (1 : ℝ)) | 𝒜]) ω ≤ c)
   rw [hω]
 
 /-! #### Georgii (7.28): the weight map commutes with a symmetry -/
@@ -809,8 +809,9 @@ theorem weight_map (hPm : MeasurableSet P) (hex : P.extremePoints ℝ≥0∞ = P
   refine (hπ.eq_weight_of_join_eq' h𝒜 hP hex ?_ ?_).symm
   · rw [Measure.map_apply (Measure.measurable_map _ hT)
       (hπ.measurableSet_extremePoints h𝒜 hP hPm hex).compl]
-    exact measure_mono_null (fun ν hν hνex ↦ hν (hTex ν hνex))
-      (hπ.weight_extremePoints_compl h𝒜 hP hPm hex hμ)
+    refine measure_mono_null ?_ (hπ.weight_extremePoints_compl h𝒜 hP hPm hex hμ)
+    intro ν hν hνex
+    exact hν (hTex ν hνex)
   · rw [Measure.join_map_map hT, hπ.join_weight h𝒜 hμ]
 
 /-- **Georgii, Corollary (7.28)**, second half, abstract form: for a measurable map `T` sending

@@ -209,7 +209,7 @@ section GibbsKernel
 variable [StandardBorelSpace E] (γ : Specification S E) (ν₀ : Measure (S → E))
 
 /-- The tail event on which `tailRealKernel γ` is carried by the range of `embeddingReal`. -/
-abbrev rangeSet : Set (S → E) :=
+noncomputable abbrev rangeSet : Set (S → E) :=
   γ.toAbstract.rangeSet exhaustionVolumes exhaustionVolumes_monotone exhaustionVolumes_cofinal
 
 lemma measurableSet_rangeSet : MeasurableSet[@tailSigmaAlgebra S E _] (rangeSet γ) :=
@@ -233,7 +233,7 @@ noncomputable abbrev gibbsKernelAux : Kernel[@tailSigmaAlgebra S E _] (S → E) 
     exhaustionVolumes_monotone exhaustionVolumes_cofinal ν₀
 
 /-- The tail event on which `gibbsKernelAux γ ν₀` is a Gibbs measure. -/
-abbrev gibbsSet : Set (S → E) :=
+noncomputable abbrev gibbsSet : Set (S → E) :=
   AbstractSpecification.invariantSet γ.toAbstract exhaustionVolumes
     exhaustionVolumes_monotone exhaustionVolumes_cofinal ν₀
 

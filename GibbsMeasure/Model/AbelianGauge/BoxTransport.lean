@@ -107,14 +107,15 @@ def boxIntegrand
     (y : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r))
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     ExteriorAlgebra ℂ (((X × SignedPerm (Fin (n + 1))) × s) ×ₗ Fin 2 → ℂ) :=
-  map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+  map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p))
     (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)) y)
 
 theorem boxIntegrand_add
     (y y' : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r))
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     boxIntegrand p (y + y') c = boxIntegrand p y c + boxIntegrand p y' c := by
-  simp only [boxIntegrand, map_add]
+  unfold boxIntegrand
+  rw [(mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))).map_add y y', map_add]
 
 theorem boxIntegrand_mul
     (y y' : ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r))
@@ -141,7 +142,7 @@ theorem boxIntegrand_eq_sum [Finite s]
   obtain ⟨N, k, Ψ, -, -, h⟩ := exists_mapRingHom_eq_sum_linkChar p r
     (fun c ↦ coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)) ⊤ hK
     (Q := Set.univ) (mem_adjoin_ι_basisFun_of_forall (fun _ ↦ Set.mem_univ _) y)
-  refine ⟨N, k, fun i ↦ map (Function.ExtendByZero.linearMap ℂ (boxGen p)) (Ψ i), fun c ↦ ?_⟩
+  refine ⟨N, k, fun i ↦ map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p)) (Ψ i), fun c ↦ ?_⟩
   rw [boxIntegrand, h c, map_sum]
   simp only [map_smul]
 
@@ -414,11 +415,18 @@ theorem motionColumn_chamberDirac_toTorus (hp : Set.InjOn p B)
     {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     motionColumn (chamberDirac p γ w ρ M (τ * linkField c)) (a.toTorus p) =
-      map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+      map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p))
         (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))
           (motionColumn (boxDirac r γ w ρ M τ₀) a)) := by
   classical
-  rw [motionColumn, motionColumn, map_sum, map_sum]
+  have hsum (g : BoxSpinor B s →
+      ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r)) :
+      mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))
+        (∑ i, g i) =
+      ∑ i, mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)) (g i) :=
+    map_sum (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r)
+      (torusComap p c))).toAddMonoidHom g Finset.univ
+  rw [motionColumn, motionColumn, hsum, map_sum]
   symm
   refine Fintype.sum_of_injective (BoxSpinor.toTorus p) (BoxSpinor.toTorus_injective p hp) _ _
     (fun i' hi' ↦ ?_) (fun i ↦ ?_)
@@ -436,11 +444,18 @@ theorem motionRow_chamberDirac_toTorus (hp : Set.InjOn p B)
     {a : BoxSpinor B s} (ha : IsDeepIn B a.1.1.1)
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     motionRow (chamberDirac p γ w ρ M (τ * linkField c)) (a.toTorus p) =
-      map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+      map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p))
         (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))
           (motionRow (boxDirac r γ w ρ M τ₀) a)) := by
   classical
-  rw [motionRow, motionRow, map_sum, map_sum]
+  have hsum (g : BoxSpinor B s →
+      ExteriorAlgebra (BoxCoeff n r) (BoxSpinor B s ×ₗ Fin 2 → BoxCoeff n r)) :
+      mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c))
+        (∑ i, g i) =
+      ∑ i, mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)) (g i) :=
+    map_sum (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r)
+      (torusComap p c))).toAddMonoidHom g Finset.univ
+  rw [motionRow, motionRow, hsum, map_sum]
   symm
   refine Fintype.sum_of_injective (BoxSpinor.toTorus p) (BoxSpinor.toTorus_injective p hp) _ _
     (fun j' hj' ↦ ?_) (fun j ↦ ?_)
@@ -458,7 +473,7 @@ theorem contractLeft_boxIntegrand (hp : Set.InjOn p B) (q : BoxSpinor B s ×ₗ 
     (c : Configuration (fun μ ↦ p (Pi.single μ 1)) r 1) :
     CliffordAlgebra.contractLeft (LinearMap.proj (boxGen p q)) (boxIntegrand p y c) =
       boxIntegrand p (CliffordAlgebra.contractLeft (LinearMap.proj q) y) c := by
-  have h1 := contractLeft_map (Function.ExtendByZero.linearMap ℂ (boxGen p))
+  have h1 := contractLeft_map (Function.ExtendByZero.linearMap ℂ ℂ (boxGen p))
     (LinearMap.proj (boxGen p q))
     (mapRingHom (coeffEval (AddMonoidHom.id _) r (BoxCoeff n r) (torusComap p c)) y)
   rw [proj_comp_extendByZero (boxGen_injective p hp)] at h1

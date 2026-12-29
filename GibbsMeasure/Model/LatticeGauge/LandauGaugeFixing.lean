@@ -165,14 +165,14 @@ open Abelian
 
 variable (ι L N) in
 /-- The `k`-step block means `Q′_k` as a real matrix. -/
-noncomputable abbrev siteMeanMatrix (k : ℕ) : Matrix (ι → ZMod N) (ι → ZMod (torusSize L N k)) ℝ :=
+noncomputable abbrev siteMeanMatrix (k : ℕ) : Matrix (ι → ZMod N) (ι → ZMod (towerSize L N k)) ℝ :=
   LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)
 
 variable (ι L N) in
 /-- The gradient on `(ℤ/L^k N)^ι` as a real matrix. -/
 noncomputable abbrev towerGradientMatrix (k : ℕ) :
-    Matrix (LatticeLink (ι → ZMod (torusSize L N k)) ι) (ι → ZMod (torusSize L N k)) ℝ :=
-  LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1))
+    Matrix (LatticeLink (ι → ZMod (towerSize L N k)) ι) (ι → ZMod (towerSize L N k)) ℝ :=
+  LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1))
 
 variable (ι L N) in
 /-- The coordinates of the generators with vanishing `k`-step block means. -/
@@ -198,7 +198,7 @@ theorem matrixAct_siteMeanMatrix_kerBasis (k : ℕ) (c : MeanFreeIndex ι L N k 
 /-- **The Landau gauge of an `A`-valued field, coordinatewise**: `matrixAct F W = 0` iff every
 real coordinate `φ ∘ W` is in the Landau gauge of the `k`-step block means. -/
 theorem matrixAct_landauGaugeMatrix_eq_zero_iff (k : ℕ)
-    (W : LatticeLink (ι → ZMod (torusSize L N k)) ι → A) :
+    (W : LatticeLink (ι → ZMod (towerSize L N k)) ι → A) :
     matrixAct (landauGaugeMatrix (towerGradientMatrix ι L N k) (siteMeanMatrix ι L N k)) W = 0 ↔
       ∀ φ : A →L[ℝ] ℝ, IsLineLandauGauge L N k (fun l ↦ φ (W l)) := by
   have hφ (φ : A →L[ℝ] ℝ) :
@@ -209,9 +209,13 @@ theorem matrixAct_landauGaugeMatrix_eq_zero_iff (k : ℕ)
     funext j
     rw [matrixAct_apply, map_sum]
     simp [mulVec, dotProduct, map_smul]
+  have hGauge (φ : A →L[ℝ] ℝ) := landauGaugeMatrix_mulVec_eq_zero_iff
+    (G := towerGradientMatrix ι L N k) (Q' := siteMeanMatrix ι L N k)
+    (x := fun l ↦ φ (W l))
+  simp only [conjTranspose_eq_transpose_of_trivial, star_trivial] at hGauge
   constructor
   · intro h φ
-    rw [isLineLandauGauge_iff, ← landauGaugeMatrix_mulVec_eq_zero_iff, ← hφ, h]
+    rw [isLineLandauGauge_iff, ← hGauge φ, ← hφ, h]
     funext j
     simp
   · intro h
@@ -221,7 +225,7 @@ theorem matrixAct_landauGaugeMatrix_eq_zero_iff (k : ℕ)
         (siteMeanMatrix ι L N k)) W j) = (landauGaugeMatrix (towerGradientMatrix ι L N k)
           (siteMeanMatrix ι L N k) *ᵥ (fun l ↦ φ (W l))) j := congrFun (hφ φ) j
     have h₀ := (isLineLandauGauge_iff k _).1 (h φ)
-    rw [← landauGaugeMatrix_mulVec_eq_zero_iff] at h₀
+    rw [← hGauge φ] at h₀
     rw [h', h₀]
     rfl
 
@@ -229,7 +233,7 @@ variable (L N) in
 /-- **The gauge condition**: the Landau gauge of the gauge transform of `exp (i Z)` by the
 generators `E c` (`E` a basis matrix of `ker Q′_k`), as a function of `(Z, c)`. -/
 noncomputable def landauGaugeCondition (k : ℕ)
-    (p : (LatticeLink (ι → ZMod (torusSize L N k)) ι → A) × (MeanFreeIndex ι L N k → A)) :
+    (p : (LatticeLink (ι → ZMod (towerSize L N k)) ι → A) × (MeanFreeIndex ι L N k → A)) :
     MeanFreeIndex ι L N k → A :=
   matrixAct (landauGaugeMatrix (towerGradientMatrix ι L N k) (siteMeanMatrix ι L N k))
     (coarseGaugeChart (-matrixAct (kerBasis (siteMeanMatrix ι L N k)) p.2) p.1)
@@ -256,16 +260,16 @@ theorem injective_mulVec_towerLandauBasis (k : ℕ) :
 theorem hasFDerivAt_landauGaugeCondition_zero (k : ℕ) :
     HasFDerivAt (landauGaugeCondition (ι := ι) (A := A) L N k)
       ((matrixActCLM ℂ (landauGaugeMatrix (towerGradientMatrix ι L N k) (siteMeanMatrix ι L N k)))
-        ∘L gaugeChartDeriv A (torusSize L N k) ∘L
+        ∘L gaugeChartDeriv A (towerSize L N k) ∘L
           (((-matrixActCLM ℂ (kerBasis (siteMeanMatrix ι L N k))) ∘L
             ContinuousLinearMap.snd ℂ _ _).prod (ContinuousLinearMap.fst ℂ _ _))) 0 := by
-  set T : ((LatticeLink (ι → ZMod (torusSize L N k)) ι → A) × (MeanFreeIndex ι L N k → A)) →L[ℂ]
-      (((ι → ZMod (torusSize L N k)) → A) × (LatticeLink (ι → ZMod (torusSize L N k)) ι → A)) :=
+  set T : ((LatticeLink (ι → ZMod (towerSize L N k)) ι → A) × (MeanFreeIndex ι L N k → A)) →L[ℂ]
+      (((ι → ZMod (towerSize L N k)) → A) × (LatticeLink (ι → ZMod (towerSize L N k)) ι → A)) :=
     ((-matrixActCLM ℂ (kerBasis (siteMeanMatrix ι L N k))) ∘L ContinuousLinearMap.snd ℂ _ _).prod
       (ContinuousLinearMap.fst ℂ _ _) with hT
-  have h1 : HasFDerivAt (fun q : ((ι → ZMod (torusSize L N k)) → A) ×
-      (LatticeLink (ι → ZMod (torusSize L N k)) ι → A) ↦ coarseGaugeChart q.1 q.2)
-      (gaugeChartDeriv A (torusSize L N k)) (T 0) := by
+  have h1 : HasFDerivAt (fun q : ((ι → ZMod (towerSize L N k)) → A) ×
+      (LatticeLink (ι → ZMod (towerSize L N k)) ι → A) ↦ coarseGaugeChart q.1 q.2)
+      (gaugeChartDeriv A (towerSize L N k)) (T 0) := by
     rw [map_zero]
     exact hasFDerivAt_coarseGaugeChart_zero
   have h2 := (matrixActCLM ℂ (landauGaugeMatrix (towerGradientMatrix ι L N k)
@@ -284,7 +288,7 @@ theorem landauGaugeCondition_deriv_inr (k : ℕ) (c : MeanFreeIndex ι L N k →
   rw [(hasFDerivAt_landauGaugeCondition_zero k).fderiv]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', matrixActCLM_apply]
-  have hg : gaugeChartDeriv A (torusSize L N k)
+  have hg : gaugeChartDeriv A (towerSize L N k)
       ((-matrixActCLM ℂ (kerBasis (siteMeanMatrix ι L N k))) c, 0) =
       matrixAct (towerGradientMatrix ι L N k)
         (matrixAct (kerBasis (siteMeanMatrix ι L N k)) c) := by
@@ -292,7 +296,7 @@ theorem landauGaugeCondition_deriv_inr (k : ℕ) (c : MeanFreeIndex ι L N k →
     rw [gaugeChartDeriv_apply, matrixAct_toMatrix'_gradient]
     simp [matrixActCLM_apply]
     abel
-  rw [hg, ← matrixAct_mul, ← matrixAct_mul, landauGaugeMatrix]
+  rw [hg, ← matrixAct_mul, ← matrixAct_mul, landauGaugeMatrix_eq_transpose]
   congr 1
   simp only [Matrix.mul_assoc]
 
@@ -303,7 +307,7 @@ the generators `ω = E ψ(Z)`, which have vanishing `k`-step block means
 `exp (i Z)` in the Landau gauge (`matrixAct_landauGaugeMatrix_eq_zero_iff`); near `(0, 0)` these
 are the only generators doing so. The neighbourhoods depend on the volume. -/
 theorem exists_landauGaugeFixing (k : ℕ) :
-    ∃ ψ : (LatticeLink (ι → ZMod (torusSize L N k)) ι → A) → (MeanFreeIndex ι L N k → A),
+    ∃ ψ : (LatticeLink (ι → ZMod (towerSize L N k)) ι → A) → (MeanFreeIndex ι L N k → A),
       ψ 0 = 0 ∧ AnalyticAt ℂ ψ 0 ∧
       (∀ᶠ Z in 𝓝 0, landauGaugeCondition L N k (Z, ψ Z) = 0) ∧
       ∀ᶠ p in 𝓝 0, landauGaugeCondition L N k p = 0 ↔ ψ p.1 = p.2 := by
@@ -314,13 +318,13 @@ theorem exists_landauGaugeFixing (k : ℕ) :
       PosDef.conjTranspose_mul_self K (injective_mulVec_towerLandauBasis k)
   have hinv := isInvertible_matrixActCLM (A := A) (Kᵀ * K) hpos.det_pos.ne'.isUnit
   have han : AnalyticAt ℂ (landauGaugeCondition (ι := ι) (A := A) L N k) 0 := by
-    set T : ((LatticeLink (ι → ZMod (torusSize L N k)) ι → A) × (MeanFreeIndex ι L N k → A))
-        →L[ℂ] (((ι → ZMod (torusSize L N k)) → A) ×
-          (LatticeLink (ι → ZMod (torusSize L N k)) ι → A)) :=
+    set T : ((LatticeLink (ι → ZMod (towerSize L N k)) ι → A) × (MeanFreeIndex ι L N k → A))
+        →L[ℂ] (((ι → ZMod (towerSize L N k)) → A) ×
+          (LatticeLink (ι → ZMod (towerSize L N k)) ι → A)) :=
       ((-matrixActCLM ℂ (kerBasis (siteMeanMatrix ι L N k))) ∘L ContinuousLinearMap.snd ℂ _ _).prod
         (ContinuousLinearMap.fst ℂ _ _)
-    have h1 : AnalyticAt ℂ (fun q : ((ι → ZMod (torusSize L N k)) → A) ×
-        (LatticeLink (ι → ZMod (torusSize L N k)) ι → A) ↦ coarseGaugeChart q.1 q.2) (T 0) := by
+    have h1 : AnalyticAt ℂ (fun q : ((ι → ZMod (towerSize L N k)) → A) ×
+        (LatticeLink (ι → ZMod (towerSize L N k)) ι → A) ↦ coarseGaugeChart q.1 q.2) (T 0) := by
       rw [map_zero]
       exact analyticAt_coarseGaugeChart
     exact ((matrixActCLM ℂ (landauGaugeMatrix (towerGradientMatrix ι L N k)

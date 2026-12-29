@@ -63,6 +63,24 @@ theorem sum_loopWeight [DecidableEq ι] {L : ℕ} (hL : 0 < L) :
   push_cast
   field_simp
 
+/-- **The generator of the double-contour average is small on small loops**: at most `π / 2 η` if
+every loop of the average is within `η` of `1`. -/
+theorem norm_blockAverageGenerator_le_of_loop {X : Type*} [AddCommGroup X] {e : ι → X}
+    {U : LatticeLink X ι → unitary A} {L : ℕ} (hL : 0 < L) (y : X) (μ : ι) {η : ℝ}
+    (hloop : ∀ t ∈ loopIndex (ι := ι) L,
+      ‖((pathHolonomy e U y (blockLoopWord L μ t.2.1 t.2.2) : unitary A) : A) - 1‖ ≤ η) :
+    ‖blockAverageGenerator e L U y μ‖ ≤ π / 2 * η := by
+  rw [blockAverageGenerator_eq_sum]
+  calc ‖∑ t ∈ loopIndex L, loopWeight L t •
+        (Unitary.argSelfAdjoint (pathHolonomy e U y (blockLoopWord L μ t.2.1 t.2.2)) : A)‖
+      ≤ ∑ t ∈ loopIndex L, loopWeight L t * (π / 2 * η) := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun t ht ↦ ?_)
+        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (loopWeight_pos hL t)]
+        refine mul_le_mul_of_nonneg_left ?_ (loopWeight_pos hL t).le
+        exact (Unitary.norm_argSelfAdjoint_le_mul_norm_sub_one _).trans
+          (mul_le_mul_of_nonneg_left (hloop t ht) (by positivity))
+    _ = π / 2 * η := by rw [← Finset.sum_mul, sum_loopWeight hL, one_mul]
+
 /-- **The generator of the double-contour average is small on small plaquettes**: at most
 `π / 2 ((d + 1) L)² δ` if every plaquette holonomy is within `δ` of `1`. -/
 theorem norm_blockAverageGenerator_le {X : Type*} [AddCommGroup X] {e : ι → X}
@@ -71,25 +89,14 @@ theorem norm_blockAverageGenerator_le {X : Type*} [AddCommGroup X] {e : ι → X
     {L : ℕ} (hL : 0 < L) (y : X) (μ : ι) :
     ‖blockAverageGenerator e L U y μ‖ ≤
       π / 2 * ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ) := by
-  rw [blockAverageGenerator_eq_sum]
-  calc ‖∑ t ∈ loopIndex L, loopWeight L t •
-        (Unitary.argSelfAdjoint (pathHolonomy e U y (blockLoopWord L μ t.2.1 t.2.2)) : A)‖
-      ≤ ∑ t ∈ loopIndex L, loopWeight L t *
-          (π / 2 * ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ)) := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun t ht ↦ ?_)
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (loopWeight_pos hL t)]
-        refine mul_le_mul_of_nonneg_left ?_ (loopWeight_pos hL t).le
-        obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
-        refine (Unitary.norm_argSelfAdjoint_le_mul_norm_sub_one _).trans
-          (mul_le_mul_of_nonneg_left ?_ (by positivity))
-        refine (norm_pathHolonomy_blockLoopWord_sub_one_le hU hδ hΓ hΓ' y).trans ?_
-        have hlen : ((t.2.1.length + L : ℕ) : ℝ) ≤ ((Fintype.card ι + 1) * L : ℕ) := by
-          have := length_le_of_mem_contourFamily hn hΓ
-          exact_mod_cast (by nlinarith : t.2.1.length + L ≤ (Fintype.card ι + 1) * L)
-        gcongr
-        exact_mod_cast hlen
-    _ = π / 2 * ((((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ) := by
-        rw [← Finset.sum_mul, sum_loopWeight hL, one_mul]
+  refine norm_blockAverageGenerator_le_of_loop hL y μ fun t ht ↦ ?_
+  obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
+  refine (norm_pathHolonomy_blockLoopWord_sub_one_le hU hδ hΓ hΓ' y).trans ?_
+  have hlen : ((t.2.1.length + L : ℕ) : ℝ) ≤ ((Fintype.card ι + 1) * L : ℕ) := by
+    have := length_le_of_mem_contourFamily hn hΓ
+    exact_mod_cast (by nlinarith : t.2.1.length + L ≤ (Fintype.card ι + 1) * L)
+  gcongr
+  exact_mod_cast hlen
 
 omit [Fintype ι] in
 /-- **Coarse plaquettes of a field close to the straight transports**: if on every coarse link

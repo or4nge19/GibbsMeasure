@@ -1,0 +1,705 @@
+/-
+Copyright (c) 2026 Matteo Cipollina. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Matteo Cipollina
+-/
+module
+
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.HolomorphicContraction
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.ChamberLatticeSign
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.ConnectionDomainSymmetry
+public import GibbsMeasure.Model.AbelianGauge.Renormalization.ContourDomain
+
+/-!
+# The activity space `K_k^{x,ℂ}` at the chamber generators
+
+[RN1, §2.2] (RNM1.tex:470–528): a family of `K_k^{x,ℂ}` is balanced, holomorphic on
+`R̃_k × 𝔛_k`, leg-local, reads the connections only on the bonds meeting its polymer, has finite
+norm, and satisfies the lattice and charge-conjugation covariance requirements
+(eq:rg-activity-symmetries) and the local gauge requirement. This file defines the one space with
+all these conditions at the chamber generators and the connection domain:
+
+* `chamberGamma`, `chamberGammaFive`: RN1's `γ_μ = σ₃ ⊗ σ_μ` and `γ₅ = σ₁ ⊗ 1` on `Fin 2 ⊕ Fin 2`
+  (RNM1.tex:391–395); `chamberSpinGroup`: the group they generate (RN1's spin group, each
+  generator an involution).
+* `chamberActivitySpace`: `K_k^{x,ℂ}`, the families on the connection domain in the analytic
+  local space (`holomorphicActivitySpace`) whose extension is gauge covariant on RN1's bonds at
+  distance at most one (`nearLinks n`), charge conjugate for `𝖢 = iγ₂`, lattice covariant for
+  every `(S, a)` of RN1's group (`S` in the spin group, `r(S)` its diagonal sign action
+  `S γ_μ S⁻¹ = r(S)_μ γ_μ`, `a` a block translation; RN1's `a_{g̃}` inverted, i.e. the spin
+  matrices `(S⁻¹, Sᵀ)` on the two bars), and balanced.
+* `connectionThreshold_one`, `connectionThreshold_two`, `connectionThreshold_three`: the
+  thresholds `θ₁, θ₂, θ₃` of the domain are `e^{-3/4+ε}`, `e^{-3/4+2ε}`, `e^{-3/4+3ε}`;
+  `mem_chamberActivitySpace_iff` unfolds the membership.
+* `one_mem_chamberActivitySpace`: the vacuum family `𝓔(X; ζ) = 1` belongs to it (witness).
+* `IsGaugeCovariant.extendFamily_restrictFamily`, `IsChargeConjugate.extendFamily_restrictFamily`,
+  `IsLatticeCovariant.extendFamily_restrictFamily`: the requirements pass to the extension by zero
+  of a restriction (for the lattice clause, when the symmetry preserves the domain).
+* `vacuumCoeff_add`, `massCoeff_add`, `diagBilin_add`, `remainder_add` (and `_smul`),
+  `isLinearMap_remainderFamily`, `isLinearMap_adjust`, `isLinearMap_adjustFamily`,
+  `isLinearMap_reblockFamily`, `isLinearMap_restrictFamily_comp_extendFamily`,
+  `isLinearMap_chamberContraction`: `𝓔 ↦ 𝓛 (R𝓔)^{nat}` is linear (QED3.tex:10022).
+* **`chamberContraction_mem_chamberActivitySpace`**: [RN1, prop:rg-activity-contraction]: the
+  linear map `𝓔 ↦ 𝓛 (R𝓔)^{nat}` takes `K_k^{x,ℂ}` into `K_{k+1}^{x,ℂ}`, preserves the real
+  subspaces, with eq:rg-contraction-norm, eq:rg-contraction-window and the restriction to `𝒞 = 0`,
+  at RN1's extraction signs (`polymerLiftSign`), polymers (wall-connected) and radii (`L M` at
+  both levels).
+
+## References
+
+* [RN1] *Relevant extraction and contraction of local interactions* (`RNM1.tex` of the paper
+  host), §2.1 (the Dirac matrices and the spin group), §2.2 (the activity space).
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Finset ExteriorAlgebra LatticeGauge LatticeGauge.Abelian AbelianGauge.Polymer SimpleGraph
+  Matrix AffineSignedPerm AbelianGauge.OddCover
+
+namespace AbelianGauge
+
+/-- `θ₁ = e^{-3/4+ε}`. -/
+theorem connectionThreshold_one (e ε : ℝ) : connectionThreshold e ε 1 = e ^ (-3 / 4 + ε) := by
+  rw [connectionThreshold, Nat.cast_one, one_mul]
+
+/-- `θ₂ = e^{-3/4+2ε}`. -/
+theorem connectionThreshold_two (e ε : ℝ) :
+    connectionThreshold e ε 2 = e ^ (-3 / 4 + 2 * ε) := by
+  rw [connectionThreshold, Nat.cast_ofNat]
+
+/-- `θ₃ = e^{-3/4+3ε}`. -/
+theorem connectionThreshold_three (e ε : ℝ) :
+    connectionThreshold e ε 3 = e ^ (-3 / 4 + 3 * ε) := by
+  rw [connectionThreshold, Nat.cast_ofNat]
+
+end AbelianGauge
+
+namespace AbelianGauge.Extraction
+
+section Spin
+
+/-- **The Dirac matrices of the chamber spinors** ([RN1, §2.1], RNM1.tex:391–393):
+`γ_μ = σ₃ ⊗ σ_μ = diag(σ_μ, -σ_μ)` on `Fin 2 ⊕ Fin 2` (`μ = 0, 1, 2` for RN1's `1, 2, 3`). -/
+def chamberGamma (μ : Fin 3) : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℂ :=
+  fromBlocks (pauli μ) 0 0 (-pauli μ)
+
+/-- **The chirality matrix** `γ₅ = σ₁ ⊗ 1` ([RN1, §2.1], RNM1.tex:393). -/
+def chamberGammaFive : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℂ :=
+  fromBlocks 0 1 1 0
+
+theorem chamberGamma_mul_self (μ : Fin 3) : chamberGamma μ * chamberGamma μ = 1 := by
+  rw [chamberGamma, fromBlocks_multiply, ← fromBlocks_one]
+  simp [pauli_mul_self]
+
+theorem chamberGammaFive_mul_self : chamberGammaFive * chamberGammaFive = 1 := by
+  rw [chamberGammaFive, fromBlocks_multiply, ← fromBlocks_one]
+  simp
+
+/-- **The spin group** of [RN1, §2.1] (RNM1.tex:398–401): the group generated by
+`γ₁, γ₂, γ₃, γ₅`, each an involution. -/
+def chamberSpinGroup : Subgroup (Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℂ)ˣ :=
+  Subgroup.closure (Set.range (fun μ : Fin 3 ↦ (⟨chamberGamma μ, chamberGamma μ,
+      chamberGamma_mul_self μ, chamberGamma_mul_self μ⟩ : (Matrix _ _ ℂ)ˣ)) ∪
+    {⟨chamberGammaFive, chamberGammaFive, chamberGammaFive_mul_self,
+      chamberGammaFive_mul_self⟩})
+
+end Spin
+
+section Restrict
+
+variable {C G T ι : Type*} {dom : Set T}
+
+/-- A covariance requirement read only on the domain passes to the extension by zero of the
+restriction (gauge). -/
+theorem IsGaugeCovariant.extendFamily_restrictFamily [Finite G] [LinearOrder G] {S : Type*}
+    [AddCommGroup S] {e : ι → S} {q : ℝ} {sgn : G → ℤˣ} {site : G → S}
+    {near : Finset C → Set (LatticeLink S ι)}
+    {dom : Set ((LatticeLink S ι → ℂ) × (LatticeLink S ι → ℂ))}
+    {F : Finset C → (LatticeLink S ι → ℂ) × (LatticeLink S ι → ℂ) → ExteriorAlgebra ℂ (G → ℂ)}
+    (h : IsGaugeCovariant e q sgn site near dom F) :
+    IsGaugeCovariant e q sgn site near dom (extendFamily dom (restrictFamily dom F)) :=
+  fun X lam lam' p hp p₁ hp₁ h₁ h₂ ↦ by
+    rw [extendFamily_apply_of_mem _ hp, extendFamily_apply_of_mem _ hp₁]
+    exact h X lam lam' p hp p₁ hp₁ h₁ h₂
+
+/-- The charge requirement passes to the extension of the restriction when the domain is
+symmetric. -/
+theorem IsChargeConjugate.extendFamily_restrictFamily [Finite G] [LinearOrder G]
+    [AddCommGroup T] {cg : (G → ℂ) →ₗ[ℂ] (G → ℂ)} {F : Finset C → T → ExteriorAlgebra ℂ (G → ℂ)}
+    (h : IsChargeConjugate cg dom F) (hneg : ∀ ζ ∈ dom, -ζ ∈ dom) :
+    IsChargeConjugate cg dom (extendFamily dom (restrictFamily dom F)) := fun X ζ hζ ↦ by
+  rw [extendFamily_apply_of_mem _ hζ, extendFamily_apply_of_mem _ (hneg ζ hζ)]
+  exact h X ζ hζ
+
+/-- The lattice requirement passes to the extension of the restriction when the symmetry
+preserves the domain. -/
+theorem IsLatticeCovariant.extendFamily_restrictFamily {φ : Finset C → Finset C} {g : T → T}
+    {a : (G → ℂ) →ₗ[ℂ] (G → ℂ)} {F : Finset C → T → ExteriorAlgebra ℂ (G → ℂ)}
+    (h : IsLatticeCovariant φ g a dom F) (hg : ∀ ζ ∈ dom, g ζ ∈ dom) :
+    IsLatticeCovariant φ g a dom (extendFamily dom (restrictFamily dom F)) := fun X ζ hζ ↦ by
+  rw [extendFamily_apply_of_mem _ hζ, extendFamily_apply_of_mem _ (hg ζ hζ)]
+  exact h X ζ hζ
+
+end Restrict
+
+section Space
+
+variable (n N M K : ℕ) [NeZero n] [NeZero N] [NeZero M] [NeZero K]
+  [LinearOrder (ActivityLeg (n * N) (n * M) (Fin 2 ⊕ Fin 2))]
+
+/-- **The activity space `K_k^{x,ℂ}`** of [RN1, §2.2] (RNM1.tex:470–528) at the chamber
+generators of the torus `(ℤ/n N)³` (scale `n`, `M`-cubes of `n M` sites, `K` cubes per side),
+charge `e`, Hölder exponent `α` and rate `κ`, on the connection domain `R̃_k × 𝔛_k`
+(`connectionDomain`, radius `R₀`, `θᵢ = e^{-3/4+iε}` (`connectionThreshold e ε i`), `e^{-1+2ε}`,
+`e^{-1+3ε}`): the families in
+the analytic local space (holomorphic, local in `activityLegs`, continuous, finite norm with the
+weights `h_k = (e^{-1/4}, e^{-1/4+ε})`, reading the bonds meeting the polymer) whose extension by
+zero is
+
+* gauge covariant on RN1's bonds at distance at most one from the polymer (`nearLinks n`);
+* charge conjugate for RN1's `𝖢 = iγ₂` (`chamberChargeConj`);
+* lattice covariant for every element `(S, a)` of RN1's group: `S` in `chamberSpinGroup` with
+  diagonal sign action `r`, `S γ_μ S⁻¹ = r_μ γ_μ`, and the block symmetry `blockSymm (n M) r a`
+  on the sites, `blockSymm 1 r a` on the cubes, the antiperiodic signs `latticeSymmetrySign`, and
+  the spin matrices `(S⁻¹, Sᵀ)` of `a_{g̃}⁻¹` on the two bars;
+* balanced: every monomial with a nonzero coefficient has as many barred as unbarred legs. -/
+def chamberActivitySpace (e ε α κ R₀ : ℝ) :
+    Submodule ℂ (Finset (Fin 3 → ZMod K) →
+      connectionDomain (ι := Fin 3) n N M R₀ α (connectionThreshold e ε 1)
+        (connectionThreshold e ε 2) (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε))
+        (e ^ (-1 + 3 * ε)) →
+      ExteriorAlgebra ℂ (ActivityLeg (n * N) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2 → ℂ)) where
+  carrier := {E | E ∈ holomorphicActivitySpace (fun g ↦ (activityLegWeight (e ^ (-1 / 4 : ℝ))
+        (e ^ (-1 / 4 + ε)) (ofLex g).1).toNNReal) κ (size K) _
+      (activityLegs ((Int.castAddHom (ZMod (n * N))).compLeft (Fin 3)) (n * M) K)
+      (fun X ζ ζ' ↦ AgreeOnMeets (cubeIndex (n * M) K) X ζ.1 ζ'.1) ∧
+    extendFamily _ E ∈ gaugeCovariant (Pi.single · 1) e (fun g ↦ barSign (ofLex g).2)
+      (fun g ↦ legSite (ofLex g).1) (nearLinks n (cubeIndex (n * M) K))
+      (connectionDomain n N M R₀ α (connectionThreshold e ε 1) (connectionThreshold e ε 2)
+        (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))) ∧
+    IsChargeConjugate (chamberChargeConj (Complex.I • chamberGamma 1))
+      (connectionDomain n N M R₀ α (connectionThreshold e ε 1) (connectionThreshold e ε 2)
+        (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))) (extendFamily _ E) ∧
+    (∀ S ∈ chamberSpinGroup, ∀ r : SignedPerm (Fin 3), r.right = 1 →
+      (∀ μ, (S : Matrix _ _ ℂ) * chamberGamma μ * ((S⁻¹ : (Matrix _ _ ℂ)ˣ) : Matrix _ _ ℂ) =
+        ((r.left μ : ℤ) : ℂ) • chamberGamma μ) → ∀ a : Fin 3 → ℤ,
+      IsLatticeCovariant (MulAction.toPerm (α := AffineSignedPerm (Fin 3))
+          (blockSymm 1 r a)).finsetCongr
+        (connectionPairAct (blockSymm (n * M) r a))
+        (chamberLatticeSubst (blockSymm (n * M) r a)
+          (latticeSymmetrySign (n * N) (blockSymm (n * M) r a))
+          ![((S⁻¹ : (Matrix _ _ ℂ)ˣ) : Matrix _ _ ℂ), (S : Matrix _ _ ℂ)ᵀ])
+        (connectionDomain n N M R₀ α (connectionThreshold e ε 1) (connectionThreshold e ε 2)
+          (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))) (extendFamily _ E)) ∧
+    ∀ X ζ (T : Finset (ActivityLeg (n * N) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2)),
+      (T.filter fun g ↦ (ofLex g).2 = 0).card ≠ (T.filter fun g ↦ (ofLex g).2 = 1).card →
+      (Pi.basisFun ℂ _).ExteriorAlgebra.repr (E X ζ) T = 0}
+  add_mem' {E E'} hE hE' := by
+    obtain ⟨h1, h2, h3, h4, h5⟩ := hE
+    obtain ⟨h1', h2', h3', h4', h5'⟩ := hE'
+    refine ⟨add_mem h1 h1', ?_, ?_, ?_, ?_⟩
+    · rw [map_add]
+      exact add_mem h2 h2'
+    · rw [map_add]
+      exact (chargeConjugate _ _).add_mem h3 h3'
+    · intro S hS r hr hSr a X ζ hζ
+      rw [map_add, Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply,
+        h4 S hS r hr hSr a X ζ hζ, h4' S hS r hr hSr a X ζ hζ, map_add]
+    · intro X ζ T hT
+      rw [Pi.add_apply, Pi.add_apply, map_add, Finsupp.add_apply, h5 X ζ T hT, h5' X ζ T hT,
+        add_zero]
+  zero_mem' := by
+    refine ⟨zero_mem _, ?_, ?_, ?_, ?_⟩
+    · rw [map_zero]
+      exact zero_mem _
+    · rw [map_zero]
+      exact (chargeConjugate _ _).zero_mem
+    · intro S _ r _ _ a X ζ _
+      simp
+    · intro X ζ T _
+      simp
+  smul_mem' c {E} hE := by
+    obtain ⟨h1, h2, h3, h4, h5⟩ := hE
+    refine ⟨Submodule.smul_mem _ c h1, ?_, ?_, ?_, ?_⟩
+    · rw [map_smul]
+      exact Submodule.smul_mem _ c h2
+    · rw [map_smul]
+      exact (chargeConjugate _ _).smul_mem c h3
+    · intro S hS r hr hSr a X ζ hζ
+      rw [map_smul, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply,
+        h4 S hS r hr hSr a X ζ hζ, map_smul]
+    · intro X ζ T hT
+      rw [Pi.smul_apply, Pi.smul_apply, map_smul, Finsupp.smul_apply, h5 X ζ T hT, smul_zero]
+
+variable {n N M K} in
+omit [NeZero M] [NeZero K] in
+/-- **Membership in `K_k^{x,ℂ}`** unfolded (the five requirements of `chamberActivitySpace`). -/
+theorem mem_chamberActivitySpace_iff {e ε α κ R₀ : ℝ}
+    {E : Finset (Fin 3 → ZMod K) →
+      connectionDomain (ι := Fin 3) n N M R₀ α (connectionThreshold e ε 1)
+        (connectionThreshold e ε 2) (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε))
+        (e ^ (-1 + 3 * ε)) →
+      ExteriorAlgebra ℂ (ActivityLeg (n * N) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2 → ℂ)} :
+    E ∈ chamberActivitySpace n N M K e ε α κ R₀ ↔
+    E ∈ holomorphicActivitySpace (fun g ↦ (activityLegWeight (e ^ (-1 / 4 : ℝ))
+          (e ^ (-1 / 4 + ε)) (ofLex g).1).toNNReal) κ (size K) _
+        (activityLegs ((Int.castAddHom (ZMod (n * N))).compLeft (Fin 3)) (n * M) K)
+        (fun X ζ ζ' ↦ AgreeOnMeets (cubeIndex (n * M) K) X ζ.1 ζ'.1) ∧
+      extendFamily _ E ∈ gaugeCovariant (Pi.single · 1) e (fun g ↦ barSign (ofLex g).2)
+        (fun g ↦ legSite (ofLex g).1) (nearLinks n (cubeIndex (n * M) K))
+        (connectionDomain n N M R₀ α (connectionThreshold e ε 1) (connectionThreshold e ε 2)
+          (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))) ∧
+      IsChargeConjugate (chamberChargeConj (Complex.I • chamberGamma 1))
+        (connectionDomain n N M R₀ α (connectionThreshold e ε 1) (connectionThreshold e ε 2)
+          (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))) (extendFamily _ E) ∧
+      (∀ S ∈ chamberSpinGroup, ∀ r : SignedPerm (Fin 3), r.right = 1 →
+        (∀ μ, (S : Matrix _ _ ℂ) * chamberGamma μ * ((S⁻¹ : (Matrix _ _ ℂ)ˣ) : Matrix _ _ ℂ) =
+          ((r.left μ : ℤ) : ℂ) • chamberGamma μ) → ∀ a : Fin 3 → ℤ,
+        IsLatticeCovariant (MulAction.toPerm (α := AffineSignedPerm (Fin 3))
+            (blockSymm 1 r a)).finsetCongr
+          (connectionPairAct (blockSymm (n * M) r a))
+          (chamberLatticeSubst (blockSymm (n * M) r a)
+            (latticeSymmetrySign (n * N) (blockSymm (n * M) r a))
+            ![((S⁻¹ : (Matrix _ _ ℂ)ˣ) : Matrix _ _ ℂ), (S : Matrix _ _ ℂ)ᵀ])
+          (connectionDomain n N M R₀ α (connectionThreshold e ε 1) (connectionThreshold e ε 2)
+            (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))) (extendFamily _ E)) ∧
+      ∀ X ζ (T : Finset (ActivityLeg (n * N) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2)),
+        (T.filter fun g ↦ (ofLex g).2 = 0).card ≠ (T.filter fun g ↦ (ofLex g).2 = 1).card →
+        (Pi.basisFun ℂ _).ExteriorAlgebra.repr (E X ζ) T = 0 :=
+  Iff.rfl
+
+end Space
+
+section Witness
+
+variable {n M K : ℕ} [NeZero n] [NeZero M] [NeZero K]
+  [LinearOrder (ActivityLeg (n * (M * K)) (n * M) (Fin 2 ⊕ Fin 2))]
+
+/-- The coefficients of `1` vanish off the empty monomial. -/
+theorem repr_one_eq_zero {G : Type*} [Finite G] [LinearOrder G] {T : Finset G} (hT : T ≠ ∅) :
+    (Pi.basisFun ℂ G).ExteriorAlgebra.repr (1 : ExteriorAlgebra ℂ (G → ℂ)) T = 0 := by
+  rw [← ExteriorAlgebra.basis_empty (Pi.basisFun ℂ G), Module.Basis.repr_self,
+    Finsupp.single_apply, ite_eq_right_iff.2 fun h ↦ absurd h.symm hT]
+
+/-- **The vacuum family belongs to `K_k^{x,ℂ}`** (witness of `chamberActivitySpace`): for odd `n`
+and `M`, `𝓔(X; ζ) = 1` on the connection domain of the torus of `M K` blocks is holomorphic,
+local, of finite norm, reads no bond, and is gauge covariant, charge conjugate, lattice
+covariant (the lattice symmetries preserve the domain,
+`connectionPairAct_blockSymm_mem_connectionDomain`) and balanced. -/
+theorem one_mem_chamberActivitySpace (hn : Odd n) (hM : Odd M) {e ε α κ R₀ : ℝ} :
+    (fun _ _ ↦ 1) ∈ chamberActivitySpace n (M * K) M K e ε α κ R₀ := by
+  set dom := connectionDomain (ι := Fin 3) n (M * K) M R₀ α (connectionThreshold e ε 1)
+    (connectionThreshold e ε 2) (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε))
+    with hdom
+  have hext (X : Finset (Fin 3 → ZMod K)) {ζ} (hζ : ζ ∈ dom) :
+      extendFamily dom (fun (_ : Finset (Fin 3 → ZMod K)) (_ : dom) ↦
+        (1 : ExteriorAlgebra ℂ (ActivityLeg (n * (M * K)) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2 → ℂ)))
+        X ζ = 1 :=
+    extendFamily_apply_of_mem _ hζ
+  refine ⟨⟨fun X T ↦ ?_, fun X ζ ↦ Subalgebra.one_mem _, fun X T ↦ continuous_const, ?_,
+    fun X ζ ζ' _ ↦ rfl⟩, fun X lam lam' p hp p₁ hp₁ _ _ ↦ ?_, fun X ζ hζ ↦ ?_,
+    fun S _ r _ _ a X ζ hζ ↦ ?_, fun X ζ T hT ↦ ?_⟩
+  · exact (differentiableOn_const _).congr fun ζ hζ ↦ by
+      rw [hext X (interior_subset hζ)]
+  · refine lt_of_le_of_lt ((activityNorm_le_iff (B := ∑ Y : Finset (Fin 3 → ZMod K),
+      Real.exp (κ * size K Y)) (sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)).2 fun X ζ _ ↦ ?_)
+      ENNReal.ofReal_lt_top
+    rw [weightedCoeffNorm_one, neg_mul, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀
+      (Real.exp_pos _), one_mul]
+    exact single_le_sum (f := fun Y ↦ Real.exp (κ * size K Y)) (fun Y _ ↦ (Real.exp_pos _).le)
+      (mem_univ X)
+  · rw [hext X hp, hext X hp₁, map_one]
+  · rw [hext X (neg_mem_connectionDomain hζ), hext X hζ, map_one]
+  · rw [hext _ (connectionPairAct_blockSymm_mem_connectionDomain hn hM r a hζ), hext X hζ,
+      map_one]
+  · refine repr_one_eq_zero fun h ↦ hT ?_
+    simp [h]
+
+end Witness
+
+/-! ### Linearity of the normalized contraction -/
+
+section Linearity
+
+variable {G C V s : Type*} [Finite G] [LinearOrder G] [DecidableEq C] [Fintype V] [Fintype s]
+  (cube : V → C) (ψ ψb : V × s → G)
+
+/-- **The vacuum coefficient is additive** in the activity ([RN1, eq:rg-local-extractions]). -/
+theorem vacuumCoeff_add (ν : ℝ) (E₀ E₀' : Finset C → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C) :
+    vacuumCoeff cube ν (E₀ + E₀') X = vacuumCoeff cube ν E₀ X + vacuumCoeff cube ν E₀' X := by
+  simp only [vacuumCoeff, Pi.add_apply, map_add, mul_add]
+
+/-- **The vacuum coefficient is homogeneous** in the activity. -/
+theorem vacuumCoeff_smul (ν : ℝ) (c : ℂ) (E₀ : Finset C → ExteriorAlgebra ℂ (G → ℂ))
+    (X : Finset C) : vacuumCoeff cube ν (c • E₀) X = c * vacuumCoeff cube ν E₀ X := by
+  simp only [vacuumCoeff, Pi.smul_apply, map_smul, smul_eq_mul]
+  ring
+
+omit [Fintype s] in
+/-- **The mass matrix is additive** in the activity ([RN1, eq:rg-local-extractions]). -/
+theorem massCoeff_add (ν : ℝ) (σ : Finset C → V → ℂ)
+    (E₀ E₀' : Finset C → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C) :
+    massCoeff cube ψ ψb ν σ (E₀ + E₀') X =
+      massCoeff cube ψ ψb ν σ E₀ X + massCoeff cube ψ ψb ν σ E₀' X := by
+  ext β β'
+  simp only [massCoeff, Matrix.of_apply, Matrix.add_apply, Pi.add_apply, map_add, mul_add,
+    Finset.sum_add_distrib]
+
+omit [Fintype s] in
+/-- **The mass matrix is homogeneous** in the activity. -/
+theorem massCoeff_smul (ν : ℝ) (σ : Finset C → V → ℂ) (c : ℂ)
+    (E₀ : Finset C → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C) :
+    massCoeff cube ψ ψb ν σ (c • E₀) X = c • massCoeff cube ψ ψb ν σ E₀ X := by
+  ext β β'
+  simp only [massCoeff, Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, map_smul,
+    smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+omit [Finite G] in
+/-- **The mass form is additive** in the matrix. -/
+theorem diagBilin_add (ν : ℝ) (A B : Matrix s s ℂ) (X : Finset C) :
+    diagBilin cube ψ ψb ν (A + B) X = diagBilin cube ψ ψb ν A X + diagBilin cube ψ ψb ν B X := by
+  simp only [diagBilin, Matrix.add_apply, mul_add, add_smul, Finset.sum_add_distrib]
+
+omit [Finite G] in
+/-- **The mass form is homogeneous** in the matrix. -/
+theorem diagBilin_smul (ν : ℝ) (c : ℂ) (A : Matrix s s ℂ) (X : Finset C) :
+    diagBilin cube ψ ψb ν (c • A) X = c • diagBilin cube ψ ψb ν A X := by
+  simp only [diagBilin, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
+    Finset.sum_congr rfl fun _ _ ↦ by rw [mul_left_comm]
+
+/-- **The normalized remainder is additive** in the pair (zero-connection activity, activity)
+([RN1, eq:rg-normalized-remainder]). -/
+theorem remainder_add (𝒮 : Finset (Finset C)) (ν : ℝ) (σ : Finset C → V → ℂ)
+    (E₀ E₀' : Finset C → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C)
+    (F F' : ExteriorAlgebra ℂ (G → ℂ)) :
+    remainder cube ψ ψb 𝒮 ν σ (E₀ + E₀') X (F + F') =
+      remainder cube ψ ψb 𝒮 ν σ E₀ X F + remainder cube ψ ψb 𝒮 ν σ E₀' X F' := by
+  unfold remainder
+  split_ifs
+  · rw [vacuumCoeff_add, massCoeff_add, diagBilin_add, add_mul, add_smul]
+    abel
+  · rfl
+
+/-- **The normalized remainder is homogeneous** in the pair. -/
+theorem remainder_smul (𝒮 : Finset (Finset C)) (ν : ℝ) (σ : Finset C → V → ℂ) (c : ℂ)
+    (E₀ : Finset C → ExteriorAlgebra ℂ (G → ℂ)) (X : Finset C) (F : ExteriorAlgebra ℂ (G → ℂ)) :
+    remainder cube ψ ψb 𝒮 ν σ (c • E₀) X (c • F) = c • remainder cube ψ ψb 𝒮 ν σ E₀ X F := by
+  unfold remainder
+  split_ifs
+  · rw [vacuumCoeff_smul, massCoeff_smul, diagBilin_smul, mul_assoc, mul_smul, smul_sub,
+      smul_sub]
+  · rfl
+
+omit [Finite G] in
+/-- **The normalized remainder of a family is linear** ([RN1, eq:rg-normalized-remainder]). -/
+theorem isLinearMap_remainderFamily [Fintype G] {D : Type*} (𝒮 : Finset (Finset C)) (ν : ℝ)
+    (σ : Finset C → V → ℂ) (ζ₀ : D) :
+    IsLinearMap ℂ (remainderFamily cube ψ ψb 𝒮 ν σ ζ₀) :=
+  ⟨fun E E' ↦ funext fun X ↦ funext fun ζ ↦ remainder_add cube ψ ψb 𝒮 ν σ (fun Y ↦ E Y ζ₀)
+      (fun Y ↦ E' Y ζ₀) X (E X ζ) (E' X ζ),
+    fun c E ↦ funext fun X ↦ funext fun ζ ↦ remainder_smul cube ψ ψb 𝒮 ν σ c (fun Y ↦ E Y ζ₀) X
+      (E X ζ)⟩
+
+end Linearity
+
+section AdjustLinearity
+
+variable {G C D : Type*} [Fintype G] [LinearOrder G] [DecidableEq C]
+
+/-- **The adjustment is linear** ([RN1, eq:rg-adjustment-definition]): the restriction to the
+selected monomials and the chain homomorphism are linear. -/
+theorem isLinearMap_adjust (img : G → G → ℂ) (p : Finset G → Prop) [DecidablePred p] :
+    IsLinearMap ℂ (adjust img p) :=
+  ⟨fun x y ↦ by simp only [adjust, map_add]; abel,
+    fun c x ↦ by simp only [adjust, map_smul, smul_add, smul_sub]⟩
+
+/-- **The adjusted family is linear** ([RN1, eq:rg-adjustment-definition]). -/
+theorem isLinearMap_adjustFamily (p : Finset G → Prop) [DecidablePred p]
+    (𝒮 : Finset (Finset C)) (img : Finset C → D → G → G → ℂ) :
+    IsLinearMap ℂ (adjustFamily p 𝒮 img) := by
+  refine ⟨fun E E' ↦ funext fun X ↦ funext fun ζ ↦ ?_, fun c E ↦ funext fun X ↦ funext fun ζ ↦ ?_⟩
+  · by_cases h : X ∈ 𝒮 <;> simp [adjustFamily, h, (isLinearMap_adjust (img X ζ) p).map_add]
+  · by_cases h : X ∈ 𝒮 <;> simp [adjustFamily, h, (isLinearMap_adjust (img X ζ) p).map_smul]
+
+end AdjustLinearity
+
+/-- **The reblocked family is linear** ([RN1, eq:rg-reblocking-definition]). -/
+theorem isLinearMap_reblockFamily {C C' D D' G J : Type*} [DecidableEq C']
+    (𝒳 : Finset (Finset C)) (cls : Finset C → Finset C') (f : (G → ℂ) →ₗ[ℂ] (J → ℂ))
+    (scale : D' → D) : IsLinearMap ℂ (reblockFamily 𝒳 cls f scale) :=
+  ⟨fun E E' ↦ funext fun Y ↦ funext fun ζ ↦ by
+      simp only [reblockFamily, Pi.add_apply, map_add, Finset.sum_add_distrib],
+    fun c E ↦ funext fun Y ↦ funext fun ζ ↦ by
+      simp only [reblockFamily, Pi.smul_apply, map_smul, Finset.smul_sum]⟩
+
+/-- **A linear map of families is linear between the restrictions to two domains**:
+`𝓔 ↦ f(𝓔 extended by zero)|_{dom'}`. -/
+theorem isLinearMap_restrictFamily_comp_extendFamily {C C' G G' T T' : Type*} {dom : Set T}
+    {dom' : Set T'}
+    {f : (Finset C → T → ExteriorAlgebra ℂ (G → ℂ)) → Finset C' → T' → ExteriorAlgebra ℂ (G' → ℂ)}
+    (hf : IsLinearMap ℂ f) :
+    IsLinearMap ℂ fun E ↦ restrictFamily dom' (f (extendFamily dom E)) :=
+  ⟨fun E E' ↦ by rw [map_add, hf.map_add]; rfl, fun c E ↦ by rw [map_smul, hf.map_smul]; rfl⟩
+
+section ContractionLinearity
+
+variable {s : Type*} [Fintype s] {n L M Nu Nc : ℕ} [NeZero n] [NeZero L] [NeZero Nu] [NeZero Nc]
+  [LinearOrder (ActivityLeg (n * (L * Nu)) (n * M) s)]
+
+/-- **The normalized contraction `𝓔 ↦ 𝓛 (R𝓔)^{nat}` is linear** (the linearity of [RN1,
+prop:rg-activity-contraction], QED3.tex:10022 at 31a47c5): the remainder, the adjustment and the
+reblocking are linear. -/
+theorem isLinearMap_chamberContraction (hMN : M * Nc = Nu) (e α ν : ℝ)
+    (σ : Finset (Fin 3 → ZMod (L * Nc)) → ChamberSite (n * (L * Nu)) → ℂ)
+    (𝒳 : Finset (Finset (Fin 3 → ZMod (L * Nc)))) :
+    IsLinearMap ℂ (chamberContraction (s := s) hMN e α ν σ 𝒳) := by
+  refine ⟨fun E E' ↦ ?_, fun c E ↦ ?_⟩ <;> unfold chamberContraction
+  · rw [(isLinearMap_remainderFamily _ _ _ _ _ _ _).map_add,
+      (isLinearMap_adjustFamily _ _ _).map_add, (isLinearMap_reblockFamily _ _ _ _).map_add]
+  · rw [(isLinearMap_remainderFamily _ _ _ _ _ _ _).map_smul,
+      (isLinearMap_adjustFamily _ _ _).map_smul, (isLinearMap_reblockFamily _ _ _ _).map_smul]
+
+end ContractionLinearity
+
+section Contraction
+
+variable {n L M Nu Nc : ℕ} [NeZero n] [NeZero L] [NeZero M] [NeZero Nu] [NeZero Nc]
+  [LinearOrder (ActivityLeg (n * (L * Nu)) (n * M) (Fin 2 ⊕ Fin 2))]
+  [LinearOrder (ActivityLeg (L * n * Nu) (L * n * M) (Fin 2 ⊕ Fin 2))]
+
+/-- **[RN1, prop:rg-activity-contraction] (QED3.tex:10013–10038 at 31a47c5): the linear map
+`𝓔 ↦ 𝓛 (R𝓔)^{nat}` maps `K_k^{x,ℂ}` into `K_{k+1}^{x,ℂ}`** (the linearity printed at
+QED3.tex:10022 is the first clause: `isLinearMap_chamberContraction`, read between the two
+domains by `isLinearMap_restrictFamily_comp_extendFamily`), with eq:rg-contraction-norm
+`‖𝓛 (R𝓔)^{nat}‖_{k+1} ≤ c_fl L^{-1/4+3ε/2} ‖𝓔‖_k ≤ c_fl L^{-1/4+2ε} ‖𝓔‖_k` (`c_fl = 61 c_{sz} c₀`)
+and eq:rg-contraction-window for the weights `w_j = e_j^{1/4-7ε}` (`e_{k+1} = L^{1/2} e`), at the
+chamber generators and RN1's objects and radii: the extraction signs are the antiperiodic
+`polymerLiftSign`, the polymers are the wall-connected ones (`𝒫_k`), the spaces are
+`chamberActivitySpace` (all the requirements of RNM1.tex:470–528) on RN1's domains `R̃_k × 𝔛_k`
+(`□†` of side `(2L + 1) M`, radius `L M` at both levels) at level `k` (scale `n`, charge `e`,
+torus side `ℓ = L Nu`) and `k + 1` (scale `L n`, charge `L^{1/2} e`, side `ℓ / L = Nu`), for odd
+`n`, `L`, `M` (`M = L^m`, RNM1.tex:1776) and the conditions of
+`norm_chamberContraction_le_of_radius`. The real subspaces `K_j^x` (`IsRealFamily` for RN1's
+`ϰ = γ₅ 𝖢`, `𝖢 = i γ₂`, RNM1.tex:397, 500) are preserved (`isRealFamily_chamberContraction`). The
+last clause is the proposition's last sentence: with
+`𝓔|₀(X; 𝒜) = 𝓔(X; 𝒜, 0)` (RNM1.tex:533), `(𝓛 (R𝓔)^{nat})|₀ = 𝓛 (R(𝓔|₀))^{nat}`, the right side
+the same map on `𝓔|₀` (extended by zero off `R̃_k`, read through `ζ ↦ ζ.1`) at the zero external
+argument (`chamberContraction_apply_mk_zero`). -/
+theorem chamberContraction_mem_chamberActivitySpace (hn : Odd n) (hLo : Odd L) (hMo : Odd M)
+    {ε α e : ℝ} (hε : 0 < ε) (hεbar : ε ≤ 1 / 200) (hα : 1 - ε < α) (hα1 : α < 1)
+    (hL : 2400 ≤ (L : ℝ) ^ ((1 : ℝ) / 8 - 3 / 400)) (he : 0 < e) (he4 : e ^ ε ≤ 1 / 4)
+    (h160 : 160 * (L : ℝ) ^ (1 + 3 * ε / 2) * M * e ^ ε ≤ 1)
+    (h9 : 9 * M * (L : ℝ) ^ ε * e ^ (2 * ε) ≤ 1)
+    (h90 : 90 * sizeConst * L * M * e ^ ε ≤ 1) (hMN : M * Nc = Nu)
+    (hN : 13 * L ^ 2 * M ≤ L * Nu)
+    {κ : ℝ} (hκ : 7 * decay₀ + 7 ≤ κ) (hLκ : κ ≤ L * (κ - 6 * decay₀ - 4) - 1) {ν : ℝ}
+    (hν : 0 < ν)
+    {𝓔 : Finset (Fin 3 → ZMod (L * Nc)) →
+      connectionDomain (ι := Fin 3) n (L * Nu) M ((L : ℝ) * M) α (connectionThreshold e ε 1)
+        (connectionThreshold e ε 2) (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε))
+        (e ^ (-1 + 3 * ε)) →
+        ExteriorAlgebra ℂ (ActivityLeg (n * (L * Nu)) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2 → ℂ)}
+    (h𝓔 : 𝓔 ∈ chamberActivitySpace n (L * Nu) M (L * Nc) e ε α κ ((L : ℝ) * M)) :
+    IsLinearMap ℂ (fun 𝓔' : Finset (Fin 3 → ZMod (L * Nc)) →
+        connectionDomain (ι := Fin 3) n (L * Nu) M ((L : ℝ) * M) α (connectionThreshold e ε 1)
+          (connectionThreshold e ε 2) (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε))
+          (e ^ (-1 + 3 * ε)) →
+          ExteriorAlgebra ℂ (ActivityLeg (n * (L * Nu)) (n * M) (Fin 2 ⊕ Fin 2) ×ₗ Fin 2 → ℂ) ↦
+      restrictFamily (connectionDomain (ι := Fin 3) (L * n) Nu M ((L : ℝ) * M) α
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 1)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 2)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 3)
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 2 * ε))
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 3 * ε)))
+        (chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected) (extendFamily _ 𝓔'))) ∧
+    restrictFamily (connectionDomain (ι := Fin 3) (L * n) Nu M ((L : ℝ) * M) α
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 1)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 2)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 3)
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 2 * ε))
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 3 * ε)))
+        (chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected) (extendFamily _ 𝓔)) ∈
+      chamberActivitySpace (L * n) Nu M Nc ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε α κ ((L : ℝ) * M) ∧
+    (IsRealFamily (chamberReality (chamberGammaFive * (Complex.I • chamberGamma 1)))
+        (connectionDomain n (L * Nu) M ((L : ℝ) * M) α (connectionThreshold e ε 1)
+          (connectionThreshold e ε 2) (connectionThreshold e ε 3) (e ^ (-1 + 2 * ε))
+          (e ^ (-1 + 3 * ε))) (extendFamily _ 𝓔) →
+      IsRealFamily (chamberReality (chamberGammaFive * (Complex.I • chamberGamma 1)))
+        (connectionDomain (ι := Fin 3) (L * n) Nu M ((L : ℝ) * M) α
+          (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 1)
+          (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 2)
+          (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 3)
+          (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 2 * ε))
+          (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 3 * ε)))
+        (chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected) (extendFamily _ 𝓔))) ∧
+    activityNorm (fun j ↦ activityLegWeight (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 / 4 : ℝ))
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 / 4 + ε)) (ofLex j).1) κ (size Nc) Set.univ
+      (restrictFamily (connectionDomain (ι := Fin 3) (L * n) Nu M ((L : ℝ) * M) α
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 1)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 2)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 3)
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 2 * ε))
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 3 * ε)))
+        (chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected) (extendFamily _ 𝓔))) ≤
+      ENNReal.ofReal (61 * (sizeConst * count₀) * (L : ℝ) ^ (-(1 / 4 : ℝ) + 3 * ε / 2)) *
+        activityNorm (fun g ↦ activityLegWeight (e ^ (-1 / 4 : ℝ)) (e ^ (-1 / 4 + ε)) (ofLex g).1)
+          κ (size (L * Nc)) Set.univ 𝓔 ∧
+    ENNReal.ofReal (61 * (sizeConst * count₀) * (L : ℝ) ^ (-(1 / 4 : ℝ) + 3 * ε / 2)) *
+        activityNorm (fun g ↦ activityLegWeight (e ^ (-1 / 4 : ℝ)) (e ^ (-1 / 4 + ε)) (ofLex g).1)
+          κ (size (L * Nc)) Set.univ 𝓔 ≤
+      ENNReal.ofReal (61 * (sizeConst * count₀) * (L : ℝ) ^ (-(1 / 4 : ℝ) + 2 * ε)) *
+        activityNorm (fun g ↦ activityLegWeight (e ^ (-1 / 4 : ℝ)) (e ^ (-1 / 4 + ε)) (ofLex g).1)
+          κ (size (L * Nc)) Set.univ 𝓔 ∧
+    activityNorm (fun j ↦ activityLegWeight (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 / 4 : ℝ))
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 / 4 + ε)) (ofLex j).1) κ (size Nc) Set.univ
+      (restrictFamily (connectionDomain (ι := Fin 3) (L * n) Nu M ((L : ℝ) * M) α
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 1)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 2)
+        (connectionThreshold ((L : ℝ) ^ (1 / 2 : ℝ) * e) ε 3)
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 2 * ε))
+        (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 3 * ε)))
+        (chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected) (extendFamily _ 𝓔))) /
+        ENNReal.ofReal (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (1 / 4 - 7 * ε)) ≤
+      ENNReal.ofReal (61 * (sizeConst * count₀) * (L : ℝ) ^ (-(3 / 8 : ℝ) + 11 * ε / 2)) *
+        (activityNorm (fun g ↦ activityLegWeight (e ^ (-1 / 4 : ℝ)) (e ^ (-1 / 4 + ε))
+          (ofLex g).1) κ (size (L * Nc)) Set.univ 𝓔 / ENNReal.ofReal (e ^ (1 / 4 - 7 * ε))) ∧
+    ∀ (Y : Finset (Fin 3 → ZMod Nc)) (A : LatticeLink (Fin 3 → ZMod (L * n * Nu)) (Fin 3) → ℂ),
+      chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected) (extendFamily _ 𝓔) Y (A, 0) =
+        chamberContraction hMN e α ν (polymerLiftSign (n * M) (L * Nc))
+          (univ.filter fun X ↦ ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce
+            (X : Set (Fin 3 → ZMod (L * Nc)))).Connected)
+          (fun X ζ ↦ extendFamily _ 𝓔 X (ζ.1, 0)) Y (A, 0) := by
+  rw [mem_chamberActivitySpace_iff] at h𝓔 ⊢
+  revert 𝓔
+  rw [connectionThreshold_one e, connectionThreshold_two e, connectionThreshold_three e,
+    connectionThreshold_one ((L : ℝ) ^ (1 / 2 : ℝ) * e),
+    connectionThreshold_two ((L : ℝ) ^ (1 / 2 : ℝ) * e),
+    connectionThreshold_three ((L : ℝ) ^ (1 / 2 : ℝ) * e)]
+  intro 𝓔 h𝓔
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h𝓔
+  have hσ : ∀ (X : Finset (Fin 3 → ZMod (L * Nc))) (v : ChamberSite (n * (L * Nu))),
+      polymerLiftSign (n * M) (L * Nc) X v = 1 ∨ polymerLiftSign (n * M) (L * Nc) X v = -1 :=
+    fun X v ↦ mul_self_eq_one_iff.1 (polymerLiftSign_mul_self _ _ X v)
+  have hL1 : (1 : ℝ) ≤ L := by exact_mod_cast NeZero.one_le
+  have hα0 : 0 ≤ α := by linarith
+  have hL2400 := le_of_le_rpow_large hL
+  have hL0 : (0 : ℝ) < L := by linarith
+  have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast NeZero.one_le
+  have hNR : (13 : ℝ) * L ^ 2 * M ≤ L * Nu := by exact_mod_cast hN
+  have hM2 : ((M / 2 : ℕ) : ℝ) ≤ M := by exact_mod_cast Nat.div_le_self M 2
+  have hLM : (L : ℝ) ≤ L * M := le_mul_of_one_le_right (by linarith) hM1
+  have hML : (M : ℝ) ≤ L * M := le_mul_of_one_le_left (by linarith) hL1
+  have hR₀0 : (0 : ℝ) ≤ L * M := by positivity
+  have hR' : ((M / 2 : ℕ) + (L : ℝ) * M) / L + 1 ≤ (L : ℝ) * M := by
+    rw [div_add_one hL0.ne', div_le_iff₀ hL0]
+    linarith [mul_le_mul_of_nonneg_right hL2400 hR₀0]
+  have h13 : (13 : ℝ) * L * M ≤ Nu :=
+    le_of_mul_le_mul_left (by linarith [hNR]) hL0
+  have hNu : 2 * (((M / 2 : ℕ) + (L : ℝ) * M) / L + 1) ≤ Nu := by linarith
+  have h13N : 13 * L ≤ Nc := by
+    have h' : L * M * (13 * L) ≤ L * M * Nc := by
+      calc L * M * (13 * L) = 13 * L ^ 2 * M := by ring
+        _ ≤ L * Nu := hN
+        _ = L * M * Nc := by rw [← hMN]; ring
+    exact Nat.le_of_mul_le_mul_left h' (Nat.mul_pos (NeZero.pos L) (NeZero.pos M))
+  have hL1N := NeZero.one_le (n := L)
+  have hK : 5 ≤ L * Nc := by nlinarith
+  have hLN : 2 * (L + 2) ≤ L * Nc := by nlinarith
+  have he' : 0 < (L : ℝ) ^ (1 / 2 : ℝ) * e := mul_pos (Real.rpow_pos_of_pos (by linarith) _) he
+  have := fact_activityLegWeight_pos (N := n * (L * Nu)) (sc := n * M) (s := Fin 2 ⊕ Fin 2)
+    (ε := ε) he
+  have := fact_activityLegWeight_pos (N := L * n * Nu) (sc := L * n * M) (s := Fin 2 ⊕ Fin 2)
+    (ε := ε) he'
+  obtain ⟨hmem, hn1, -, hn3⟩ := norm_chamberContraction_le_of_radius hn hε hεbar hα hα1 hL he
+    he4 h160 h9 h90 hMN hN (𝒳 := univ.filter fun X ↦
+      ((cubeWallGraph (Fin 3) (ZMod (L * Nc))).induce (X : Set (Fin 3 → ZMod (L * Nc)))).Connected)
+    (fun X hX ↦ (mem_filter.1 hX).2) hκ hLκ hν hσ h1 h2 _ h3
+  have hw : ∀ (c : ℝ), 0 < c → ∀ {T sc : ℕ} (ξ : ActivityLeg T sc (Fin 2 ⊕ Fin 2)),
+      ((activityLegWeight (c ^ (-1 / 4 : ℝ)) (c ^ (-1 / 4 + ε)) ξ).toNNReal : ℝ) =
+        activityLegWeight (c ^ (-1 / 4 : ℝ)) (c ^ (-1 / 4 + ε)) ξ := fun c hc _ _ ξ ↦
+    Real.coe_toNNReal _ (activityLegWeight_nonneg (Real.rpow_pos_of_pos hc _).le
+      (Real.rpow_pos_of_pos hc _).le _)
+  have hfin0 := h1.2.2.2.1
+  have hfin1 := hmem.2.2.2.1
+  simp only [norm_holomorphicActivitySpace, hw e he, hw _ he'] at hn1 hn3 hfin0 hfin1
+  have hc₀ : 0 ≤ 61 * (sizeConst * count₀) := by
+    unfold sizeConst count₀
+    positivity
+  have hC : 0 ≤ 61 * (sizeConst * count₀) * (L : ℝ) ^ (-(1 / 4 : ℝ) + 3 * ε / 2) :=
+    mul_nonneg hc₀ (Real.rpow_nonneg (by linarith) _)
+  have hC' : 0 ≤ 61 * (sizeConst * count₀) * (L : ℝ) ^ (-(3 / 8 : ℝ) + 11 * ε / 2) :=
+    mul_nonneg hc₀ (Real.rpow_nonneg (by linarith) _)
+  have hscale (ζ) (hζ : ζ ∈ connectionDomain (ι := Fin 3) (L * n) Nu M ((L : ℝ) * M) α
+      (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-3 / 4 + ε)) (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-3 / 4 + 2 * ε))
+      (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-3 / 4 + 3 * ε)) (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 2 * ε))
+      (((L : ℝ) ^ (1 / 2 : ℝ) * e) ^ (-1 + 3 * ε))) :
+      connectionScale L n Nu ζ ∈ connectionDomain n (L * Nu) M ((L : ℝ) * M) α
+        (e ^ (-3 / 4 + ε)) (e ^ (-3 / 4 + 2 * ε)) (e ^ (-3 / 4 + 3 * ε)) (e ^ (-1 + 2 * ε))
+        (e ^ (-1 + 3 * ε)) :=
+    (connectionScale_mem he (by linarith) hα0 (NeZero.pos M) hR₀0 hR' hNu hζ).2
+  have h0 : (0 : (LatticeLink (Fin 3 → ZMod (n * (L * Nu))) (Fin 3) → ℂ) ×
+      (LatticeLink (Fin 3 → ZMod (n * (L * Nu))) (Fin 3) → ℂ)) ∈ connectionDomain n (L * Nu) M
+        ((L : ℝ) * M) α (e ^ (-3 / 4 + ε)) (e ^ (-3 / 4 + 2 * ε)) (e ^ (-3 / 4 + 3 * ε))
+        (e ^ (-1 + 2 * ε)) (e ^ (-1 + 3 * ε)) :=
+    zero_mem_connectionDomain n (L * Nu) (Real.rpow_pos_of_pos he _) (Real.rpow_pos_of_pos he _)
+      (Real.rpow_pos_of_pos he _) (Real.rpow_pos_of_pos he _) (Real.rpow_pos_of_pos he _)
+  refine ⟨isLinearMap_restrictFamily_comp_extendFamily (isLinearMap_chamberContraction _ _ _ _ _ _),
+    ⟨hmem, ?_, ?_, ?_, ?_⟩, fun hE ↦ ?_, ?_, ?_, ?_,
+    fun Y A ↦ chamberContraction_apply_mk_zero hMN e α ν _ _ _ Y A⟩
+  · exact (isGaugeCovariant_chamberContraction_unit hMN hK e α ν _ _ hscale
+      h2).extendFamily_restrictFamily
+  · have hC : ∀ β γ, γ ≠ Equiv.sumCongr (Equiv.swap 0 1) (Equiv.swap 0 1) β →
+        (Complex.I • chamberGamma 1) β γ = 0 := by
+      intro β γ h
+      rw [chamberGamma, fromBlocks_smul, smul_zero, smul_neg, ← neg_smul]
+      exact fromBlocks_smul_pauli_one_eq_zero _ _ β γ h
+    exact (isChargeConjugate_chamberContraction hMN e α ν _ _ hscale h0 _ hC
+      h3).extendFamily_restrictFamily fun ζ hζ ↦ neg_mem_connectionDomain hζ
+  · intro S hS r hr hSr a'
+    have hE := h4 S hS r hr hSr ((L : ℤ) • a' + (fun _ ↦ ((L / 2 : ℕ) : ℤ)) -
+      r • (fun _ ↦ ((L / 2 : ℕ) : ℤ)))
+    rw [blockSymm_one_fineTranslation, ← blockSymm_mul_eq (hn.mul hMo) hLo,
+      show L * (n * M) = L * n * M from (mul_assoc L n M).symm] at hE
+    refine (isLatticeCovariant_chamberContraction_polymerLiftSign_connected hMN hLN hLo
+      (hn.mul hMo) e α ν r a' _ hscale h0 hE).extendFamily_restrictFamily fun ζ hζ ↦ ?_
+    subst hMN
+    exact connectionPairAct_blockSymm_mem_connectionDomain (hLo.mul hn) hMo r a' hζ
+  · intro X ζ T hT
+    exact repr_chamberContraction_eq_zero_of_card_ne hMN hK e α ν he.ne' _ _ hscale h2 X ζ.2 hT
+  · have hϰ : chamberGammaFive * (Complex.I • chamberGamma 1) =
+        Matrix.fromBlocks 0 ((-Complex.I) • Matrix.pauli 1) (Complex.I • Matrix.pauli 1) 0 := by
+      simp only [chamberGammaFive, chamberGamma, fromBlocks_smul, fromBlocks_multiply]
+      congr 1 <;> simp [neg_smul, smul_neg]
+    rw [hϰ] at hE ⊢
+    exact isRealFamily_chamberContraction hMN e α ν _
+      (fun X ↦ funext fun v ↦ by rcases hσ X v with h | h <;> simp [h]) _ hscale h0 _
+      (fromBlocks_zero_smul_pauli_one_eq_zero _ _) hE
+  · rw [← ENNReal.toReal_le_toReal hfin1.ne (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin0.ne),
+      ENNReal.toReal_mul, ENNReal.toReal_ofReal hC]
+    exact hn1
+  · exact mul_le_mul_left (ENNReal.ofReal_le_ofReal
+      (mul_le_mul_of_nonneg_left (rpow_contraction_le hL1 hε.le) hc₀)) _
+  · rw [← ENNReal.ofReal_toReal hfin1.ne, ← ENNReal.ofReal_toReal hfin0.ne,
+      ← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos he' _),
+      ← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos he _), ← ENNReal.ofReal_mul hC']
+    exact ENNReal.ofReal_le_ofReal hn3
+
+end Contraction
+
+end AbelianGauge.Extraction

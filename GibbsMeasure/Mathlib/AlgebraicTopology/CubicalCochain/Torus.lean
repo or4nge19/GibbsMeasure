@@ -461,6 +461,7 @@ theorem exists_eq_coboundary_add_seam {u : CubicalCell (∀ i, ZMod (n i)) ι (k
     ∃ v : CubicalCell (∀ i, ZMod (n i)) ι k → R,
       u = coboundary (fun i ↦ Pi.single i 1) k v + seam (periods 0 u) := by
   obtain ⟨v, hv⟩ := LinearMap.mem_range.1 (sub_seam_periods_mem_coboundaries hu)
+  simp only [coboundaryₗ_apply] at hv
   exact ⟨v, by rw [hv, sub_add_cancel]⟩
 
 /-- **The periods of a closed cochain do not depend on the base point.** -/

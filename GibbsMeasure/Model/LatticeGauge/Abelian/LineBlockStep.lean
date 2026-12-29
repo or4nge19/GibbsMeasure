@@ -63,30 +63,30 @@ theorem exists_lineBlockStep_bounds (L : ℕ) [NeZero L] (hL : Odd L) {θ : ℝ}
       (∀ B : LatticeLink (ι → ZMod N) ι → ℝ, curl (Pi.single · 1) B = 0 →
         curl (Pi.single · 1) (lineLandauMinimizer L N k B) = 0) ∧
       -- the kernel of `H_k`
-      (∀ (z' : ι → ZMod N) (ν : ι) (x : ι → ZMod (torusSize L N k)) (μ : ι),
+      (∀ (z' : ι → ZMod N) (ν : ι) (x : ι → ZMod (towerSize L N k)) (μ : ι),
         |lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1) ⟨x, μ⟩| ≤
           C * ((L : ℝ) ^ k)⁻¹ * Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex (L ^ k) N
-            (fun τ ↦ ZMod.ringEquivCongr (torusSize_eq_torusSize_pow k) (x τ)) σ -
+            (fun τ ↦ ZMod.ringEquivCongr (towerSize_eq_towerSize_pow k) (x τ)) σ -
               z' σ).valMinAbs‖))) ∧
       -- its first differences
-      (∀ (z' : ι → ZMod N) (ν : ι) (x : ι → ZMod (torusSize L N k)) (μ α : ι),
+      (∀ (z' : ι → ZMod N) (ν : ι) (x : ι → ZMod (towerSize L N k)) (μ α : ι),
         |(L : ℝ) ^ k * (lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1) ⟨x + Pi.single α 1, μ⟩ -
             lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1) ⟨x, μ⟩)| ≤
           C * ((L : ℝ) ^ k)⁻¹ * Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex (L ^ k) N
-            (fun τ ↦ ZMod.ringEquivCongr (torusSize_eq_torusSize_pow k) (x τ)) σ -
+            (fun τ ↦ ZMod.ringEquivCongr (towerSize_eq_towerSize_pow k) (x τ)) σ -
               z' σ).valMinAbs‖))) ∧
       -- their Hölder differences
-      (∀ (z' : ι → ZMod N) (ν : ι) (x : ι → ZMod (torusSize L N k)) (s : ι → ℤ),
+      (∀ (z' : ι → ZMod N) (ν : ι) (x : ι → ZMod (towerSize L N k)) (s : ι → ℤ),
         ∑ σ, |(s σ : ℝ)| ≤ (L : ℝ) ^ k → ∀ μ α : ι,
         |(L : ℝ) ^ k * (lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1)
-              ⟨x + (fun σ ↦ (s σ : ZMod (torusSize L N k))) + Pi.single α 1, μ⟩ -
+              ⟨x + (fun σ ↦ (s σ : ZMod (towerSize L N k))) + Pi.single α 1, μ⟩ -
             lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1)
-              ⟨x + fun σ ↦ (s σ : ZMod (torusSize L N k)), μ⟩) -
+              ⟨x + fun σ ↦ (s σ : ZMod (towerSize L N k)), μ⟩) -
           (L : ℝ) ^ k * (lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1) ⟨x + Pi.single α 1, μ⟩ -
             lineLandauMinimizer L N k (Pi.single ⟨z', ν⟩ 1) ⟨x, μ⟩)| ≤
           C * ((L : ℝ) ^ k)⁻¹ * ((∑ σ, |(s σ : ℝ)|) / (L : ℝ) ^ k) ^ θ *
             Real.exp (-(γ * ‖fun σ ↦ (torusBlockIndex (L ^ k) N
-              (fun τ ↦ ZMod.ringEquivCongr (torusSize_eq_torusSize_pow k) (x τ)) σ -
+              (fun τ ↦ ZMod.ringEquivCongr (towerSize_eq_towerSize_pow k) (x τ)) σ -
                 z' σ).valMinAbs‖))) ∧
       -- the coarse form `Δ_k`
       (∀ (z' : ι → ZMod N) (ν : ι) (z : ι → ZMod N) (μ : ι),
@@ -146,13 +146,13 @@ theorem exists_lineBlockStep_bounds (L : ℕ) [NeZero L] (hL : Odd L) {θ : ℝ}
     fun w hw ↦ sum_sq_le_dotProduct_sliceForm_mulVec hL k hw,
     sliceCovarianceRoot_mul_conj hL k, fun l l' ↦ ?_, isLeast_blockMinimizer k,
     dotProduct_blockMinimizer_add_sliceSqrt hL k⟩
-  · exact key (h₀ L hL k N z' ν x μ) hC₀ (inv_nonneg.2 hLk.le) hγ₀' (norm_nonneg _)
-  · exact key (h₁ L hL k N z' ν x μ α) hC₁ (inv_nonneg.2 hLk.le) hγ₁' (norm_nonneg _)
-  · have h := h₂ L hL k N z' ν x s hs μ α
+  · exact key (h₀ L k N z' ν x μ) hC₀ (inv_nonneg.2 hLk.le) hγ₀' (norm_nonneg _)
+  · exact key (h₁ L k N z' ν x μ α) hC₁ (inv_nonneg.2 hLk.le) hγ₁' (norm_nonneg _)
+  · have h := h₂ L k N z' ν x s hs μ α
     rw [mul_assoc C₂] at h
     rw [mul_assoc C]
     exact key h hC₂ (by positivity) hγ₂' (norm_nonneg _)
-  · exact key (h₃ L hL k N z' ν z μ) hC₃ (by positivity) hγ₃' (norm_nonneg _)
+  · exact key (h₃ L k N z' ν z μ) hC₃ (by positivity) hγ₃' (norm_nonneg _)
   · have h := h₄ k N l l'
     have h' : |sliceCovarianceRoot ι L N k l l'| ≤
         C₄ * 1 * Real.exp (-(γ₄ * torusDist l.site l'.site)) := by rw [mul_one]; exact h

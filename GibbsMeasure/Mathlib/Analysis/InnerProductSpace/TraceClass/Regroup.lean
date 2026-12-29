@@ -10,16 +10,22 @@ public import GibbsMeasure.Mathlib.Analysis.InnerProductSpace.TraceClass.Hilbert
 /-!
 # Regrouping the trace of an alternating product
 
-For Hilbert–Schmidt maps `Xᵢ : E → F` and bounded `Uᵢ` on `F`, the trace on `E` of the cyclic
-word `∏ᵢ X_{i-1}⋆ Uᵢ Xᵢ` (indices modulo `n + 1`) is the trace on `F` of `∏ᵢ Uᵢ Xᵢ Xᵢ⋆`: the
-word is `X_n⋆ (U₀ X₀ X₀⋆ U₁ ⋯ X_{n-1}⋆ U_n X_n)`, and the first factor moves to the end by the
-cyclicity of the trace of Hilbert–Schmidt maps (`ContinuousLinearMap.tsum_inner_comp_apply_comm`).
-This is the passage from the site-plane trace `Tr (∏ X_{j+1}⋆ U_j X_j)` to the link-plane trace
-`Tr (∏ U_j X_j X_j⋆)` of [LP] `eq:slab-external-trace` and `thm:slab-gaussian`.
+For bounded families `Pᵢ : E → F` and `Qᵢ : F → E`, the trace of the alternating cycle
+`∏ᵢ Q_{i-1} Pᵢ` on `E` is the trace of `∏ᵢ Pᵢ Qᵢ` on `F`, with indices modulo the length.
+The cut can use Hilbert–Schmidt `P₀` and final `Q`, or, for at least two factors,
+Hilbert–Schmidt first and last `P`. In the latter form every `Q` is merely bounded.
+Every other map may vary independently.
+
+The adjoint-family form `Pᵢ = Uᵢ Xᵢ`, `Qᵢ = Xᵢ⋆` is a corollary with its original
+statement. It supplies the operator regrouping used for site-plane and link-plane traces.
 
 ## Main results
 
 * `ContinuousLinearMap.list_ofFn_prod_comp_shift`: `∏ᵢ (Pᵢ Qᵢ) = P₀ (∏_{i<n} Qᵢ P_{i+1}) Q_n`.
+* `ContinuousLinearMap.tsum_inner_comp_comp_apply_comm`: a bounded map moves past two
+  Hilbert–Schmidt maps through three Hilbert spaces.
+* `ContinuousLinearMap.tsum_inner_list_prod_comp_rotate`.
+* `ContinuousLinearMap.tsum_inner_list_prod_comp_rotate_of_two`.
 * `ContinuousLinearMap.tsum_inner_list_prod_adjoint_comp_rotate`.
 
 ## References
@@ -64,6 +70,85 @@ theorem list_ofFn_prod_comp_shift :
 
 variable [CompleteSpace E] [CompleteSpace F] {ι κ : Type*}
 
+/-- A bounded map moves cyclically past two Hilbert–Schmidt maps through three
+Hilbert spaces. No Hilbert–Schmidt premise is needed on the map crossing the cut. -/
+theorem tsum_inner_comp_comp_apply_comm {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [CompleteSpace G] {ν : Type*}
+    (b : HilbertBasis ι 𝕜 E)
+    (c : HilbertBasis κ 𝕜 F) (d : HilbertBasis ν 𝕜 G)
+    (A : F →L[𝕜] E) (X : G →L[𝕜] F) (Y : E →L[𝕜] G)
+    (hX : ∑' j, ‖X (d j)‖ₑ ^ 2 ≠ ∞) (hY : ∑' j, ‖Y (b j)‖ₑ ^ 2 ≠ ∞) :
+    ∑' j, ⟪b j, (A ∘L X ∘L Y) (b j)⟫_𝕜 =
+      ∑' j, ⟪c j, (X ∘L Y ∘L A) (c j)⟫_𝕜 := by
+  have hAX : ∑' j, ‖(A ∘L X) (d j)‖ₑ ^ 2 ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hX)
+      (tsum_enorm_comp_apply_sq_le A X d)
+  have hYA : ∑' j, ‖(Y ∘L A) (c j)‖ₑ ^ 2 ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hY)
+      (tsum_enorm_apply_comp_sq_le Y A c b)
+  exact (tsum_inner_comp_apply_comm b d hAX hY).trans
+    (by simpa only [comp_assoc] using tsum_inner_comp_apply_comm d c hYA hX)
+
+/-- The trace of an alternating cyclic word is independent of its Hilbert-space cut.
+Only the two maps crossing the new cut need be Hilbert–Schmidt. The remaining maps
+may vary at every step and are only required to be bounded. -/
+theorem tsum_inner_list_prod_comp_rotate (b : HilbertBasis ι 𝕜 E)
+    (c : HilbertBasis κ 𝕜 F) {n : ℕ}
+    (P : Fin (n + 1) → E →L[𝕜] F) (Q : Fin (n + 1) → F →L[𝕜] E)
+    (hP : ∑' j, ‖P 0 (b j)‖ₑ ^ 2 ≠ ∞)
+    (hQ : ∑' j, ‖Q (Fin.last n) (c j)‖ₑ ^ 2 ≠ ∞) :
+    ∑' j, ⟪b j, (List.ofFn fun i ↦ Q ((finRotate (n + 1)).symm i) ∘L P i).prod
+      (b j)⟫_𝕜 =
+      ∑' j, ⟪c j, (List.ofFn fun i ↦ P i ∘L Q i).prod (c j)⟫_𝕜 := by
+  let M := (List.ofFn fun i : Fin n ↦ Q i.castSucc ∘L P i.succ).prod
+  have hL : (List.ofFn fun i ↦ Q ((finRotate (n + 1)).symm i) ∘L P i).prod =
+      Q (Fin.last n) ∘L (P 0 ∘L M) := by
+    rw [List.ofFn_succ, List.prod_cons, finRotate_symm_zero]
+    simp only [finRotate_symm_succ, mul_def, comp_assoc]
+    rfl
+  have hR : (List.ofFn fun i ↦ P i ∘L Q i).prod =
+      (P 0 ∘L M) ∘L Q (Fin.last n) := by
+    have h := list_ofFn_prod_comp_shift P Q
+    simp only [comp_assoc] at h ⊢
+    exact h
+  rw [hL, hR]
+  apply tsum_inner_comp_apply_comm b c hQ
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hP)
+    (tsum_enorm_apply_comp_sq_le (P 0) M b b)
+
+/-- The trace cut of a cycle with at least two factors can use its first and last
+Hilbert–Schmidt `P` maps. Every `Q` map is only required to be bounded. -/
+theorem tsum_inner_list_prod_comp_rotate_of_two (b : HilbertBasis ι 𝕜 E)
+    (c : HilbertBasis κ 𝕜 F) {n : ℕ}
+    (P : Fin (n + 2) → E →L[𝕜] F) (Q : Fin (n + 2) → F →L[𝕜] E)
+    (hP : ∑' j, ‖P 0 (b j)‖ₑ ^ 2 ≠ ∞)
+    (hP' : ∑' j, ‖P (Fin.last (n + 1)) (b j)‖ₑ ^ 2 ≠ ∞) :
+    ∑' j, ⟪b j, (List.ofFn fun i ↦ Q ((finRotate (n + 2)).symm i) ∘L P i).prod
+      (b j)⟫_𝕜 =
+      ∑' j, ⟪c j, (List.ofFn fun i ↦ P i ∘L Q i).prod (c j)⟫_𝕜 := by
+  let M := (List.ofFn fun i : Fin (n + 1) ↦ Q i.castSucc ∘L P i.succ).prod
+  let V := (List.ofFn fun i : Fin n ↦
+    Q i.castSucc.castSucc ∘L P i.castSucc.succ).prod ∘L Q (Fin.last n).castSucc
+  have hM : M = V ∘L P (Fin.last (n + 1)) := by
+    dsimp only [M, V]
+    rw [List.ofFn_succ', List.prod_concat]
+    simp only [Fin.succ_last, mul_def, comp_assoc]
+  have hMS : ∑' j, ‖M (b j)‖ₑ ^ 2 ≠ ∞ := by
+    rw [hM]
+    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hP')
+      (tsum_enorm_comp_apply_sq_le V (P (Fin.last (n + 1))) b)
+  have hL : (List.ofFn fun i ↦ Q ((finRotate (n + 2)).symm i) ∘L P i).prod =
+      Q (Fin.last (n + 1)) ∘L P 0 ∘L M := by
+    rw [List.ofFn_succ, List.prod_cons, finRotate_symm_zero]
+    simp only [finRotate_symm_succ, mul_def, comp_assoc]
+    rfl
+  have hR : (List.ofFn fun i ↦ P i ∘L Q i).prod =
+      P 0 ∘L M ∘L Q (Fin.last (n + 1)) := by
+    have h := list_ofFn_prod_comp_shift P Q
+    exact h
+  rw [hL, hR]
+  exact tsum_inner_comp_comp_apply_comm b c b (Q (Fin.last (n + 1))) (P 0) M hP hMS
+
 /-- **The site-plane trace of a cyclic word is a link-plane trace**: for Hilbert–Schmidt
 `Xᵢ : E → F` and bounded `Uᵢ` on `F`,
 `tr_E ∏ᵢ (X_{i-1}⋆ Uᵢ Xᵢ) = tr_F ∏ᵢ (Uᵢ Xᵢ Xᵢ⋆)`, indices modulo `n + 1`, in any Hilbert bases. -/
@@ -73,25 +158,13 @@ theorem tsum_inner_list_prod_adjoint_comp_rotate (b : HilbertBasis ι 𝕜 E)
     ∑' j, ⟪b j, (List.ofFn fun i ↦ adjoint (X ((finRotate (n + 1)).symm i)) ∘L
         (U i ∘L X i)).prod (b j)⟫_𝕜 =
       ∑' k, ⟪c k, (List.ofFn fun i ↦ U i * (X i ∘L adjoint (X i))).prod (c k)⟫_𝕜 := by
-  set M := (List.ofFn fun i : Fin n ↦ adjoint (X i.castSucc) ∘L (U i.succ ∘L X i.succ)).prod
-  have hL : (List.ofFn fun i ↦ adjoint (X ((finRotate (n + 1)).symm i)) ∘L
-      (U i ∘L X i)).prod = adjoint (X (Fin.last n)) ∘L ((U 0 ∘L X 0) ∘L M) := by
-    rw [List.ofFn_succ, List.prod_cons, finRotate_symm_zero]
-    simp only [finRotate_symm_succ, mul_def, comp_assoc]
-    rfl
-  have hR : (List.ofFn fun i ↦ U i * (X i ∘L adjoint (X i))).prod =
-      ((U 0 ∘L X 0) ∘L M) ∘L adjoint (X (Fin.last n)) := by
-    have := list_ofFn_prod_comp_shift (fun i ↦ U i ∘L X i) (fun i ↦ adjoint (X i))
-    simp only [comp_assoc] at this ⊢
-    rw [← this]
-    rfl
-  rw [hL, hR, tsum_inner_comp_apply_comm b c]
-  · rw [← tsum_enorm_apply_sq_eq_adjoint _ b c]
+  have hP : ∑' j, ‖(U 0 ∘L X 0) (b j)‖ₑ ^ 2 ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) (hX 0))
+      (tsum_enorm_comp_apply_sq_le (U 0) (X 0) b)
+  have hQ : ∑' j, ‖adjoint (X (Fin.last n)) (c j)‖ₑ ^ 2 ≠ ∞ := by
+    rw [← tsum_enorm_apply_sq_eq_adjoint _ b c]
     exact hX _
-  · rw [comp_assoc]
-    refine ne_top_of_le_ne_top ?_ (tsum_enorm_comp_apply_sq_le (U 0) (X 0 ∘L M) b)
-    refine ENNReal.mul_ne_top (by simp) ?_
-    refine ne_top_of_le_ne_top ?_ (tsum_enorm_apply_comp_sq_le (X 0) M b b)
-    exact ENNReal.mul_ne_top (by simp) (hX 0)
+  simpa only [mul_def, comp_assoc] using tsum_inner_list_prod_comp_rotate b c
+    (fun i ↦ U i ∘L X i) (fun i ↦ adjoint (X i)) hP hQ
 
 end ContinuousLinearMap

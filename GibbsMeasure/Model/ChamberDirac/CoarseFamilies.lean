@@ -13,12 +13,13 @@ public import GibbsMeasure.Model.ChamberDirac.TerminalInput
 /-!
 # The localized coarse families
 
-FBM1 Proposition 4.3 (`prop:coarse-local-family-bounds`) at real connections, for the weakened
-families of Proposition 4.1 (`Model/ChamberDirac/BlockedPolymer`,
-`Model/ChamberDirac/BlockedSymmetrized`): with the unit-block average `𝒬` (`blockAverage`), its
-reverse `𝒬♯` (`blockLift`), the coarse penalty inverse `𝓑_{k,0}` of the block mean `P_L` of the
-`L`-blocks of the unit lattice (`coarsePenaltyInverse`), and a distance `d_Y` of the unit blocks
-with `ℓ₁ d_Y(β₁ x, β₁ x') ≤ d(x, x') + D`:
+Reductions of FBM1 Proposition 4.3 (`prop:coarse-local-family-bounds`; NOT the source statements:
+the carrier's row norms and existential constants are uncalibrated, Divergences DEF-W111-SCALE (13))
+at real connections, for the weakened families of Proposition 4.1
+(`Model/ChamberDirac/BlockedPolymer`, `Model/ChamberDirac/BlockedSymmetrized`): with the unit-block
+average `𝒬` (`blockAverage`), its reverse `𝒬♯` (`blockLift`), the coarse penalty inverse `𝓑_{k,0}`
+of the block mean `P_L` of the `L`-blocks of the unit lattice (`coarsePenaltyInverse`), and a
+distance `d_Y` of the unit blocks with `ℓ₁ d_Y(β₁ x, β₁ x') ≤ d(x, x') + D`:
 
 * `blockMajorant_coarsePenaltyInverse_zero_le` and its row and column sums: `𝓑_{k,0}` is local to
   the `L`-blocks and its block majorant has row and column sums at most `2/b`
@@ -31,7 +32,7 @@ with `ℓ₁ d_Y(β₁ x, β₁ x') ≤ d(x, x') + D`:
 * `exists_sum_norm_blockedField_le` (weakened-H-bound): `‖S(s) 𝒬♯‖_{∞ → ∞} ≤
   2^(n+3) r^{K_c} C ℓ₁`, so `H(s) = b S(s) 𝒬♯` has `‖H(s)‖_{∞ → ∞} ≤ |b| 2^(n+3) r^{K_c} C ℓ₁`.
 * `exists_sum_norm_holderQuotient_mul_blockedField_le` (the Hölder bound of `H(s)`, three
-  dimensions): `‖δ_U (S(s) 𝒬♯)‖_{∞ → ∞} ≤ 16 r^{K_c} (2 + 2 θ + π) C ℓ₁` on short pairs
+  dimensions): `‖δ_U (S(s) 𝒬♯)‖_{∞ → ∞} ≤ 16 r^{K_c} (2 + 2 θ + 3 π) C ℓ₁` on short pairs
   (`exists_weightedRowNorm_holderQuotient_mul_weakenedSum_blockedChamberDirac_le`).
 
 The phases of `𝒬`, `𝒬♯` and `P_L` are unimodular: complex connections, and FBM1's factors
@@ -141,13 +142,8 @@ theorem exists_blockMajorant_coarseCovariance_le (hn : 1 ≤ n)
       (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -156,21 +152,22 @@ theorem exists_blockMajorant_coarseCovariance_le (hn : 1 ≤ n)
       ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 8 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       ∀ t : κ' → ℂ, (∀ a, ‖t a‖ ≤ r) →
       ∀ (dY : B₁ → B₁ → ℝ) (D : ℝ), (∀ x x', (ℓ₁ : ℝ) * dY (β₁ x) (β₁ x') ≤ torusDist x x' + D) →
@@ -179,8 +176,8 @@ theorem exists_blockMajorant_coarseCovariance_le (hn : 1 ≤ n)
       ∀ (Su : Matrix (B₁ × s) (B₁ × s) ℂ) (a b' c' : ℝ), 0 < b' → 0 ≤ c' →
       let F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
         (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c
-      let G := fun k ↦ Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-        (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c)
+      let G := fun k : Fin (n + 1) → ZMod K ↦
+          blockedLocalInverse γ w ρ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc k u Γ φ₁' φL c
       let supp := fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
         X' (ω.2 0) ∪ walkSupport X' ω.2
       let Ssy := fun Z ↦ (1 / 2 : ℂ) •
@@ -204,12 +201,13 @@ theorem exists_blockMajorant_coarseCovariance_le (hn : 1 ≤ n)
     exists_weightedRowNorm_polymerKernelSym_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb
       hκ (s := s)
   refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC,
-    fun {B B₁ Bc} _ _ _ _ N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
+    fun {B B₁ Bc} _ _ _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c
+    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g
+      δ hδ hu
     hφ₁ hφL hsmall t ht dY D hd htri π ψ R hπ Su a b' c' hb' hc' ↦ ?_⟩
   dsimp only
-  obtain ⟨h1, -, h3⟩ := hsym N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
-    hm0 hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+  obtain ⟨h1, -, h3⟩ := hsym N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
+    hm0 hm1 sc K hNK hdvd hodd hN3 hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hα : 0 ≤ ϑ / ℓ₁ := div_nonneg hϑ.le hℓ₁0.le
   have hK₀0 : 0 ≤ (2 : ℝ) ^ (n + 3) * r ^ Kc * (C * ℓ₁) := by positivity
@@ -293,18 +291,13 @@ theorem exists_sum_norm_blockedField_le (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] [Fintype B₁] :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] (N : ℕ) [NeZero N]
       (p : (Fin (n + 1) → ℤ) →+ (Fin (n + 1) → ZMod N)),
       (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin (n + 1) → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin (n + 1) → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle),
       blockMean (s := s)
           (fun v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) ↦ β v.1) 1 *
@@ -313,28 +306,29 @@ theorem exists_sum_norm_blockedField_le (hn : 1 ≤ n)
       ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((n + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin (n + 1) → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (n + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle)
         (g : (Fin (n + 1) → ZMod K) → (Fin (n + 1) → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))),
-        nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       ∀ t : κ' → ℂ, (∀ a, ‖t a‖ ≤ r) →
       ∀ x : ((Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1))) × s,
       let F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
         (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c
-      let G := fun k ↦ Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-        (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c)
+      let G := fun k : Fin (n + 1) → ZMod K ↦
+          blockedLocalInverse γ w ρ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc k u Γ φ₁' φL c
       ∑ e, ‖(weakenedSum (polymerKernel
           (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin (n + 1) → ZMod K)) ↦
             X' (ω.2 0) ∪ walkSupport X' ω.2) 1
@@ -346,12 +340,13 @@ theorem exists_sum_norm_blockedField_le (hn : 1 ≤ n)
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hR⟩ :=
     exists_weightedRowNorm_polymerKernel_blockedChamberDirac_le γ w ρ hn hγ hγγ hw hρ hw0 L hb hκ
       (s := s)
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu
-    hφ₁ hφL hsmall t ht x ↦ ?_⟩
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ
+    hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX' r hr hM u
+      φ₁' φL g δ
+    hδ hu hφ₁ hφL hsmall t ht x ↦ ?_⟩
   dsimp only
-  obtain ⟨-, -, h3⟩ := hR N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
-    hm0 hm1 sc K hNK hK hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
+  obtain ⟨-, -, h3⟩ := hR N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m
+    hm0 hm1 sc K hNK hdvd hodd hN3 hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall
   have hN := h3 t ht
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hw1 : ∀ i j, 1 ≤ expWeight (ϑ / ℓ₁)
@@ -378,27 +373,30 @@ section Three
 variable {s : Type*} [DecidableEq s] [Fintype s]
   (γ : Fin 3 → Matrix s s ℂ) (w : Fin 4 → ℝ) (ρ : ℝ)
 
-/-- **FBM1 Proposition 4.3, the Hölder bound of the blocked field** (three dimensions): in the
-setting of `exists_weightedRowNorm_holderQuotient_mul_weakenedSum_blockedChamberDirac_le`, the
-Hölder quotient on short pairs has `‖δ_U (S(s) 𝒬♯)‖_{∞ → ∞} ≤ 16 r^{K_c} (2 + 2 θ + π) C ℓ₁`, so
+/-- **Reduction of FBM1 Proposition 4.3, the Hölder bound of the blocked field** (three
+dimensions; QED3.tex 31a47c5 `prop:coarse-local-family-bounds`, printed `δH` display
+l.7799–7800; NOT the source statement: the carrier's `ℓ¹`-weighted pair-row norm and its
+existential constants `C`, `ϑ` are uncalibrated, i.e. neither `N_γ` nor the printed `a'`;
+Divergences DEF-W111-SCALE (13); the printed display at `a' = 2C` is
+`weightedFamilyRows_le_printedFamilyBounds`, PhotonDomainPreservation): in the setting of
+`exists_weightedRowNorm_holderQuotient_mul_weakenedSum_blockedChamberDirac_le`, the Hölder
+quotient on the short pairs (sup distance at most `ℓ₁`, `d_X = max(d_∞, 1)/ℓ₁`: the source's
+pairs `0 < d_X < 1` of l.7131–7137 and in addition `d_X = 1` and the generic diagonals, a
+stronger coverage) has
+`‖δ_U (S(s) 𝒬♯)‖_{∞ → ∞} ≤ 16 r^{K_c} (2 + 2 θ + 3 π) C ℓ₁`, so
 the weakened blocked field `H(s) = b S(s) 𝒬♯` has
-`‖δ_U H(s)‖_{∞ → ∞} ≤ |b| 16 r^{K_c} (2 + 2 θ + π) C ℓ₁`: `δ_U (S(s) 𝒬♯) = (δ_U S(s)) 𝒬♯`, and
+`‖δ_U H(s)‖_{∞ → ∞} ≤ |b| 16 r^{K_c} (2 + 2 θ + 3 π) C ℓ₁`: `δ_U (S(s) 𝒬♯) = (δ_U S(s)) 𝒬♯`, and
 the reverse average sums the rows of `δ_U S(s)`. -/
 theorem exists_sum_norm_holderQuotient_mul_blockedField_le
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
     (hw : ∀ r, ∑ i, w i • bondDirection r i = 0) (hρ : 0 < ρ) (hw0 : ∀ i, 0 < w i)
-    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {B B₁ : Type*} [DecidableEq B]
-    [DecidableEq B₁] [Fintype B₁] {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
-    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧ ∀ (N : ℕ) [NeZero N]
+    (L : ℕ) [NeZero L] {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
+    ∃ ϑ : ℝ, 0 < ϑ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ CV : ℝ, 0 ≤ CV ∧ ∃ CC : ℝ, 0 ≤ CC ∧
+      ∀ {B B₁ : Type*} [DecidableEq B] [DecidableEq B₁] [Fintype B₁] (N : ℕ) [NeZero N]
       (p : (Fin 3 → ℤ) →+ (Fin 3 → ZMod N)), (∀ μ, p (Pi.single μ 1) = Pi.single μ 1) →
-      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin 3 → ZMod N) → B),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ (L * ℓ₁)) ∧
-        ({x' | β x' = β x} : Finset _) = photonCube p k₀ (L * ℓ₁)) →
-      ∀ (β₁ : (Fin 3 → ZMod N) → B₁),
-      (∀ x, ∃ k₀, Injective (photonCubeSite p k₀ ℓ₁) ∧
-        ({x' | β₁ x' = β₁ x} : Finset _) = photonCube p k₀ ℓ₁) →
-      (∀ x x', β₁ x = β₁ x' → β x = β x') →
+      ∀ (ℓ₁ : ℕ) [NeZero ℓ₁] (β : (Fin 3 → ZMod N) → B), IsTorusBlocks (L * ℓ₁) β →
+      ∀ (β₁ : (Fin 3 → ZMod N) → B₁), IsTorusBlocks ℓ₁ β₁ →
       ∀ (φ₁ : (Fin 3 → ZMod N) × SignedPerm (Fin 3) → Circle),
       blockMean (s := s) (fun v : (Fin 3 → ZMod N) × SignedPerm (Fin 3) ↦ β v.1) 1 *
           blockMean (fun v ↦ β₁ v.1) φ₁ = blockMean (fun v ↦ β v.1) 1 →
@@ -406,48 +404,55 @@ theorem exists_sum_norm_holderQuotient_mul_blockedField_le
       ∀ (c : Bool × Bool → ℂ), (∀ a, ‖c a‖ ^ 2 ≤ b / ℓ₁ * (c a).re) →
       (∀ σ, 0 ≤ (c (σ, false)).re) → (∀ σ, κ / ℓ₁ ≤ (c (σ, true)).re) →
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
-      ∀ (sc K : ℕ) [NeZero K], sc * K = N → 2 ≤ K → 4 * ((2 + 1) * (L * ℓ₁)) ≤ sc →
+      ∀ (sc K : ℕ) [NeZero K], sc * K = N → L * ℓ₁ ∣ sc → Odd (sc / (L * ℓ₁)) →
+      3 * sc + L * ℓ₁ ≤ N → 4 * (L * ℓ₁) < sc →
       ∀ (κ' : Type) [Fintype κ'] [DecidableEq κ'] (X' : (Fin 3 → ZMod K) → Finset κ')
         (Kc : ℕ), (∀ k, #(X' k) ≤ Kc) → ∀ r : ℝ, 1 ≤ r →
       (2 : ℝ) ^ (2 + 3) * CC * (C * ℓ₁) * r ^ Kc ≤ sc →
       ∀ (u : CubicalCell (Fin 3 → ZMod N) (Fin 3) 1 → Circle)
         (φ₁' φL : (Fin 3 → ZMod N) × SignedPerm (Fin 3) → Circle)
         (g : (Fin 3 → ZMod K) → (Fin 3 → ZMod N) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ k x μ, nbhdCube sc k x →
+      (∀ k x μ, x ∈ cubeSites sc K (cubeNeighbours k) →
         ‖(u (linkEquiv (x, μ)) : ℂ) - gaugeLinkField p (g k) (linkEquiv (x, μ))‖ ≤ δ) →
-      (∀ k (v : (Fin 3 → ZMod N) × SignedPerm (Fin 3)), nbhdCube sc k v.1 →
-        ‖(φ₁' v : ℂ) - (φ₁ v * g k v.1 : Circle)‖ ≤ δ) →
-      (∀ k (v : (Fin 3 → ZMod N) × SignedPerm (Fin 3)), nbhdCube sc k v.1 →
-        ‖(φL v : ℂ) - g k v.1‖ ≤ δ) →
+      (∀ k, ∃ c₁ : B₁ → Circle, ∀ v : (Fin 3 → ZMod N) × SignedPerm (Fin 3),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φ₁' v : ℂ) -
+            (φ₁ v * g k v.1 * c₁ (β₁ v.1) : Circle)‖ ≤ ℓ₁ * δ) →
+      (∀ k, ∃ cL : B → Circle, ∀ v : (Fin 3 → ZMod N) × SignedPerm (Fin 3),
+        v.1 ∈ cubeSites sc K (cubeNeighbours k) → ‖(φL v : ℂ) -
+            (g k v.1 * cL (β v.1) : Circle)‖ ≤ ℓ₁ * δ) →
       CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       ∀ (Q : Type*) [Fintype Q] (fst snd : Q → (Fin 3 → ZMod N) × SignedPerm (Fin 3)),
-      (∀ q, torusDist (fst q).1 (snd q).1 ≤ ℓ₁) → ∀ (U : Q → ℂ) (θ : ℝ≥0),
-      (∀ k q, nbhdCube sc k (fst q).1 → nbhdCube sc k (snd q).1 →
+      (∀ q, ZMod.torusSupDist (fst q).1 (snd q).1 ≤ ℓ₁) → ∀ (U : Q → ℂ) (θ : ℝ≥0),
+      (∀ k q, (fst q).1 ∈ cubeSites sc K (cubeNeighbours k) → (snd q).1 ∈ cubeSites sc K
+          (cubeNeighbours k) →
         ‖U q * (g k (fst q).1 : ℂ) * starRingEnd ℂ (g k (snd q).1) - 1‖ ≤
-          θ * (max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁) ^ α) →
+          θ * (max (ZMod.torusSupDist (fst q).1 (snd q).1 : ℝ) 1 / ℓ₁) ^ α) →
       ∀ t : κ' → ℂ, (∀ a, ‖t a‖ ≤ r) →
       ∀ i : Q × s,
       let F := blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
         (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c
-      let G := fun k ↦ Ring.inverse (localBlockedChamberDirac p γ w ρ (fun v ↦ β v.1)
-        (fun v ↦ β₁ v.1) (m + ρ / 2 * ∑ i, w i) (nbhdCube sc k) u (g k) Γ φ₁' φ₁ φL c)
+      let G := fun k : Fin 3 → ZMod K ↦
+          blockedLocalInverse γ w ρ L ℓ₁ (m + ρ / 2 * ∑ i, w i) sc k u Γ φ₁' φL c
       ∑ e, ‖(holderQuotient (s := s) fst snd
-          (fun q ↦ (max (torusDist (fst q).1 (snd q).1) 1 / ℓ₁) ^ α) U *
+          (fun q ↦ (max (ZMod.torusSupDist (fst q).1 (snd q).1 : ℝ) 1 / ℓ₁) ^ α) U *
         (weakenedSum (polymerKernel
           (fun ω : (j : ℕ) × (Fin (j + 1) → (Fin 3 → ZMod K)) ↦ X' (ω.2 0) ∪ walkSupport X' ω.2)
           1 (fun k ↦ cutoffMatrix sc k * G k * cutoffMatrix sc k)
           (fun k ↦ ⁅cutoffMatrix (s := s) (N := N) sc k, F⁆ * G k * cutoffMatrix sc k)) t *
         blockLift (s := s) (fun v : (Fin 3 → ZMod N) × SignedPerm (Fin 3) ↦ β₁ v.1) φ₁') :
-        Matrix (Q × s) (B₁ × s) ℂ) i e‖ ≤ 16 * r ^ Kc * (2 + 2 * θ + Real.pi) * (C * ℓ₁) := by
+        Matrix (Q × s) (B₁ × s) ℂ) i e‖ ≤ 16 * r ^ Kc * (2 + 2 * θ + 3 * Real.pi) * (C * ℓ₁) := by
   obtain ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, hH⟩ :=
     exists_weightedRowNorm_holderQuotient_mul_weakenedSum_blockedChamberDirac_le γ w ρ hγ hγγ hw
-      hρ hw0 L hb hκ (s := s) (B := B) (B₁ := B₁) hα0 hα1
-  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun N _ p hp ℓ₁ _ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c
-    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hK hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁
+      hρ hw0 L hb hκ (s := s) hα0 hα1
+  refine ⟨ϑ, hϑ, C, hC, CV, hCV, CC, hCC, fun {B B₁} _ _ _ N _ p hp ℓ₁ _ β hβt β₁ hβ₁t φ₁ hL₁ Γ
+    hΓ hΓΓ c
+    hdisk hfine hcoarse m hm0 hm1 sc K _ hNK hdvd hodd hN3 hsc κ' _ _ X' Kc hX' r hr hM u φ₁' φL g
+      δ hδ hu hφ₁
     hφL hsmall Q _ fst snd hshort U θ hU t ht i ↦ ?_⟩
   dsimp only
-  have hN := hH N p hp ℓ₁ β hβ β₁ hβ₁ hnest φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K
-    hNK hK hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall Q fst snd hshort U θ hU t ht
+  have hN := hH N p hp ℓ₁ β hβt β₁ hβ₁t φ₁ hL₁ Γ hΓ hΓΓ c hdisk hfine hcoarse m hm0 hm1 sc K
+    hNK hdvd hodd hN3 hsc κ' X' Kc hX' r hr hM u φ₁' φL g δ hδ hu hφ₁ hφL hsmall Q fst snd hshort U
+      θ hU t ht
   dsimp only at hN
   have hℓ₁0 : (0 : ℝ) < ℓ₁ := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne ℓ₁)
   have hw1 : ∀ a x', 1 ≤ expWeight (ϑ / ℓ₁)

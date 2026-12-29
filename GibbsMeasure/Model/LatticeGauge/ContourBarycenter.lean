@@ -8,6 +8,7 @@ module
 public import GibbsMeasure.Model.LatticeGauge.Renormalization
 public import GibbsMeasure.Model.LatticeGauge.SmallField
 public import GibbsMeasure.Mathlib.Analysis.Normed.Algebra.ExpBarycenter
+import Mathlib.Topology.Semicontinuity.Hemicontinuity
 
 /-!
 # The averaged contour variables and gauge fixing with them
@@ -26,6 +27,9 @@ For all small `r` and `ε`, uniformly over the offsets in a finite set:
   `𝐔(y, x)(u • U) = u(y) 𝐔(y, x)(U) u(x)⁻¹`, from the two-sided covariance (0.6) of the
   barycenter; the default is covariant too, so this holds for every field;
 * `eventually_measurable_contourBarycenter`: `𝐔(y, x)` is a measurable function of the field;
+* the thresholds are those of the barycenter on the contour families, independent of the lattice
+  (`eventually_contourBarycenter_gaugeTransform_uniform`,
+  `eventually_measurable_contourBarycenter_uniform`);
 * `eventually_contourBarycenter_neg`: `𝐔(x, y) = 𝐔(y, x)⁻¹` when the contours from `y` carry
   transports within `ε` of each other (0.5): the contours with offset `-n` are the reversed ones
   (`invRev_mem_contourFamily_iff`, from `invRev_axialWord`).
@@ -60,6 +64,12 @@ contour variables (`eventually_torusBarycentricBlockTransform_prod_contourBaryce
 `(d L)² δ < ε` and `((d + 1) L)² δ < 1 / 2`, every field with plaquette holonomies within `δ` of
 `1` lies in the domain (`eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain`,
 `eventually_smallPlaquetteSet_subset_torusBarycentricBlockAverageDomain`).
+
+**Independence of the tolerances.** On a set of pairs `(r, ε)` containing, for all small `r`, all
+small `ε`, any two pairs give the same averaged contour variables where the contours are close at
+both (`exists_contourBarycenter_eq`), and the same generator and block average (0.12) on the
+domains at both (`exists_barycentricBlockAverageGenerator_eq`,
+`exists_barycentricBlockAverage_eq`).
 -/
 
 @[expose] public section
@@ -95,18 +105,19 @@ theorem eventually_eventually_all_finset {κ : Type*} (s : Finset κ) {p : κ �
   filter_upwards [(eventually_all_finset s).2 h] with r hr
   exact (eventually_all_finset s).2 hr
 
-/-- **Gauge covariance of the averaged contour variables**: for all small `r` and `ε` and the
-offsets `n` of a finite set, `𝐔(y, x)(u • U) = u(y) 𝐔(y, x)(U) u(x)⁻¹` for every field. -/
-theorem eventually_contourBarycenter_gaugeTransform [AddCommGroup X] (e : ι → X)
-    (s : Finset (ι → ℤ)) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (u : X → unitary A)
-      (U : LatticeLink X ι → unitary A) (y : X),
+/-- **Gauge covariance of the averaged contour variables, uniformly in the lattice**: for all
+small `r` and `ε` and the offsets `n` of a finite set, on every lattice `X` with unit vectors `e`,
+`𝐔(y, x)(u • U) = u(y) 𝐔(y, x)(U) u(x)⁻¹` for every field. The thresholds are those of the
+barycenter (0.6) on the contour families, independent of the lattice. -/
+theorem eventually_contourBarycenter_gaugeTransform_uniform (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (X : Type*) [AddCommGroup X]
+      (e : ι → X) (u : X → unitary A) (U : LatticeLink X ι → unitary A) (y : X),
         contourBarycenter r ε e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y n =
           u y * contourBarycenter r ε e U y n * (u (y + ∑ μ, n μ • e μ))⁻¹ := by
   refine eventually_eventually_all_finset s fun n _ ↦ ?_
   filter_upwards [eventually_unitaryExpBarycenter_mul_mul (A := A) (ι := contourFamily n)]
     with r hr
-  filter_upwards [hr] with ε hε u U y
+  filter_upwards [hr] with ε hε X _ e u U y
   have hfam : (fun Γ : contourFamily n ↦
       pathHolonomy e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y Γ) =
         fun Γ : contourFamily n ↦ u y * pathHolonomy e U y Γ * (u (y + ∑ μ, n μ • e μ))⁻¹ :=
@@ -119,20 +130,42 @@ theorem eventually_contourBarycenter_gaugeTransform [AddCommGroup X] (e : ι →
   rw [contourBarycenter, hfam, hdef, hε]
   rfl
 
+/-- **Gauge covariance of the averaged contour variables**: for all small `r` and `ε` and the
+offsets `n` of a finite set, `𝐔(y, x)(u • U) = u(y) 𝐔(y, x)(U) u(x)⁻¹` for every field. -/
+theorem eventually_contourBarycenter_gaugeTransform [AddCommGroup X] (e : ι → X)
+    (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (u : X → unitary A)
+      (U : LatticeLink X ι → unitary A) (y : X),
+        contourBarycenter r ε e (gaugeTransform LatticeLink.site (LatticeLink.target e) u U) y n =
+          u y * contourBarycenter r ε e U y n * (u (y + ∑ μ, n μ • e μ))⁻¹ :=
+  (eventually_contourBarycenter_gaugeTransform_uniform (A := A) s).mono fun _ h ↦
+    h.mono fun _ h n hn ↦ h n hn X e
+
+/-- **Measurability of the averaged contour variables, uniformly in the lattice**: for all small
+`r` and `ε` and the offsets of a finite set, on every lattice, `𝐔(y, x)` is a measurable function
+of the field. -/
+theorem eventually_measurable_contourBarycenter_uniform [MeasurableSpace A] [BorelSpace A]
+    [SecondCountableTopology A] (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (X : Type*) [AddGroup X]
+      (e : ι → X) (y : X),
+      Measurable fun U : LatticeLink X ι → unitary A ↦ contourBarycenter r ε e U y n := by
+  refine eventually_eventually_all_finset s fun n _ ↦ ?_
+  filter_upwards [eventually_measurable_unitaryExpBarycenter (A := A) (ι := contourFamily n)]
+    with r hr
+  filter_upwards [hr] with ε hε X _ e y
+  have hfam : Measurable fun U : LatticeLink X ι → unitary A ↦
+      fun Γ : contourFamily n ↦ pathHolonomy e U y Γ :=
+    measurable_pi_iff.2 fun Γ ↦ measurable_pathHolonomy _ _
+  exact (hε (fun V ↦ V ⟨_, axialWord_mem_contourFamily n⟩) (measurable_pi_apply _)).comp hfam
+
 /-- **Measurability of the averaged contour variables**: for all small `r` and `ε` and the offsets
 of a finite set, `𝐔(y, x)` is a measurable function of the field. -/
 theorem eventually_measurable_contourBarycenter [AddGroup X] [MeasurableSpace A] [BorelSpace A]
     [SecondCountableTopology A] (e : ι → X) (s : Finset (ι → ℤ)) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ y : X,
-      Measurable fun U : LatticeLink X ι → unitary A ↦ contourBarycenter r ε e U y n := by
-  refine eventually_eventually_all_finset s fun n _ ↦ ?_
-  filter_upwards [eventually_measurable_unitaryExpBarycenter (A := A) (ι := contourFamily n)]
-    with r hr
-  filter_upwards [hr] with ε hε y
-  have hfam : Measurable fun U : LatticeLink X ι → unitary A ↦
-      fun Γ : contourFamily n ↦ pathHolonomy e U y Γ :=
-    measurable_pi_iff.2 fun Γ ↦ measurable_pathHolonomy _ _
-  exact (hε (fun V ↦ V ⟨_, axialWord_mem_contourFamily n⟩) (measurable_pi_apply _)).comp hfam
+      Measurable fun U : LatticeLink X ι → unitary A ↦ contourBarycenter r ε e U y n :=
+  (eventually_measurable_contourBarycenter_uniform (A := A) s).mono fun _ h ↦
+    h.mono fun _ h n hn ↦ h n hn X e
 
 /-- The reversed contours with offset `-n` are the reversals of the contours with offset `n`. -/
 theorem invRev_mem_contourFamily_iff {n : ι → ℤ} {Γ : List (ι × Bool)} :
@@ -399,22 +432,34 @@ theorem gaugeTransform_mem_smallContourSet_iff {ε : ℝ} {e : ι → X} {y : X}
   exact ⟨fun hU Γ hΓ Γ' hΓ' ↦ h Γ Γ' hΓ hΓ' ▸ hU Γ hΓ Γ' hΓ',
     fun hU Γ hΓ Γ' hΓ' ↦ (h Γ Γ' hΓ hΓ').symm ▸ hU Γ hΓ Γ' hΓ'⟩
 
+/-- **Continuity of the averaged contour variables, uniformly in the lattice**: for all small `r`
+and `ε` and the offsets of a finite set, on every lattice `X` with unit vectors `e`, `𝐔(y, x)` is
+continuous on the fields whose contours carry transports within `ε` of each other. The thresholds
+are those of the barycenter (0.6) on the contour families, independent of the lattice. -/
+theorem eventually_continuousOn_contourBarycenter_uniform (s : Finset (ι → ℤ)) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ (X : Type*) [AddCommGroup X]
+      (e : ι → X) (y : X),
+      ContinuousOn (fun U : LatticeLink X ι → unitary A ↦ contourBarycenter r ε e U y n)
+        (smallContourSet ε e y n) := by
+  refine eventually_eventually_all_finset s fun n _ ↦ ?_
+  filter_upwards [eventually_continuousOn_unitaryExpBarycenter (A := A)
+    (ι := contourFamily n)] with r hr
+  filter_upwards [hr] with ε hε X _ e y
+  have hF : Continuous fun U : LatticeLink X ι → unitary A ↦
+      fun Γ : contourFamily n ↦ pathHolonomy e U y Γ :=
+    continuous_pi fun Γ ↦ continuous_pathHolonomy _ _
+  exact (hε fun V ↦ V ⟨_, axialWord_mem_contourFamily n⟩).comp hF.continuousOn
+    fun U hU j k ↦ hU j j.2 k k.2
+
 /-- **Continuity of the averaged contour variables**: for all small `r` and `ε` and the offsets
 of a finite set, `𝐔(y, x)` is continuous on the fields whose contours carry transports within
 `ε` of each other. -/
 theorem eventually_continuousOn_contourBarycenter (e : ι → X) (s : Finset (ι → ℤ)) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ n ∈ s, ∀ y : X,
       ContinuousOn (fun U : LatticeLink X ι → unitary A ↦ contourBarycenter r ε e U y n)
-        (smallContourSet ε e y n) := by
-  refine eventually_eventually_all_finset s fun n _ ↦ ?_
-  filter_upwards [eventually_continuousOn_unitaryExpBarycenter (A := A)
-    (ι := contourFamily n)] with r hr
-  filter_upwards [hr] with ε hε y
-  have hF : Continuous fun U : LatticeLink X ι → unitary A ↦
-      fun Γ : contourFamily n ↦ pathHolonomy e U y Γ :=
-    continuous_pi fun Γ ↦ continuous_pathHolonomy _ _
-  exact (hε fun V ↦ V ⟨_, axialWord_mem_contourFamily n⟩).comp hF.continuousOn
-    fun U hU j k ↦ hU j j.2 k k.2
+        (smallContourSet ε e y n) :=
+  (eventually_continuousOn_contourBarycenter_uniform (A := A) s).mono fun _ h ↦
+    h.mono fun _ h n hn ↦ h n hn X e
 
 /-- **The domain of the block average (0.12)** on the coarse link from `y` in the direction `μ`:
 for every offset `n` of the block, the contours from `y` and from `y + L e μ` carry transports
@@ -426,18 +471,28 @@ def barycentricBlockAverageDomain (r ε : ℝ) (e : ι → X) (L : ℕ) (y : X) 
     U ∈ smallContourSet ε e (y + L • e μ) n ∧
       spectrum ℂ ((barycentricBlockLoop r ε e L U y μ n : unitary A) : A) ⊆ Complex.slitPlane}
 
+/-- For all small `r` and `ε`, on every lattice, the loops of (0.12) are continuous where the
+contours are close (the thresholds independent of the lattice). -/
+theorem eventually_continuousOn_barycentricBlockLoop_uniform (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (X : Type*) [AddCommGroup X] (e : ι → X)
+      (y : X) (μ : ι), ∀ n ∈ blockOffsets L,
+      ContinuousOn (fun U : LatticeLink X ι → unitary A ↦ barycentricBlockLoop r ε e L U y μ n)
+        (smallContourSet ε e y n ∩ smallContourSet ε e (y + L • e μ) n) := by
+  filter_upwards [eventually_continuousOn_contourBarycenter_uniform (A := A)
+    (blockOffsets L : Finset (ι → ℤ))] with r hr
+  filter_upwards [hr] with ε hc X _ e y μ n hn
+  exact ((((hc n hn X e y).mono Set.inter_subset_left).mul
+    (continuous_pathHolonomy _ _).continuousOn).mul
+      ((hc n hn X e _).mono Set.inter_subset_right).inv).mul
+    (continuous_pathHolonomy _ _).inv.continuousOn
+
 /-- For all small `r` and `ε`, the loops of (0.12) are continuous where the contours are close. -/
 theorem eventually_continuousOn_barycentricBlockLoop (e : ι → X) (L : ℕ) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (y : X) (μ : ι), ∀ n ∈ blockOffsets L,
       ContinuousOn (fun U : LatticeLink X ι → unitary A ↦ barycentricBlockLoop r ε e L U y μ n)
-        (smallContourSet ε e y n ∩ smallContourSet ε e (y + L • e μ) n) := by
-  filter_upwards [eventually_continuousOn_contourBarycenter (A := A) e
-    (blockOffsets L : Finset (ι → ℤ))] with r hr
-  filter_upwards [hr] with ε hc y μ n hn
-  exact ((((hc n hn y).mono Set.inter_subset_left).mul
-    (continuous_pathHolonomy _ _).continuousOn).mul
-      ((hc n hn _).mono Set.inter_subset_right).inv).mul
-    (continuous_pathHolonomy _ _).inv.continuousOn
+        (smallContourSet ε e y n ∩ smallContourSet ε e (y + L • e μ) n) :=
+  (eventually_continuousOn_barycentricBlockLoop_uniform (A := A) (ι := ι) L).mono fun _ h ↦
+    h.mono fun _ h ↦ h X e
 
 /-- For all small `r` and `ε`, the domain of the block average (0.12) is open. -/
 theorem eventually_isOpen_barycentricBlockAverageDomain (e : ι → X) (L : ℕ) :
@@ -458,13 +513,17 @@ theorem eventually_isOpen_barycentricBlockAverageDomain (e : ι → X) (L : ℕ)
   exact isOpen_biInter_finset fun n hn ↦ (hl y μ n hn).isOpen_inter_preimage
     ((isOpen_smallContourSet _ _ _ _).inter (isOpen_smallContourSet _ _ _ _)) hV
 
-/-- **The generator of (0.12) is continuous on its domain**, for all small `r` and `ε`. -/
-theorem eventually_continuousOn_barycentricBlockAverageGenerator (e : ι → X) (L : ℕ) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (y : X) (μ : ι),
+/-- **The generator of (0.12) is continuous on its domain**, for all small `r` and `ε`, on every
+lattice (the thresholds independent of the lattice). -/
+theorem eventually_continuousOn_barycentricBlockAverageGenerator_uniform (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (X : Type*) [AddCommGroup X] (e : ι → X)
+      (y : X) (μ : ι),
       ContinuousOn (fun U ↦ barycentricBlockAverageGenerator (A := A) r ε e L U y μ)
         (barycentricBlockAverageDomain r ε e L y μ) := by
-  filter_upwards [eventually_continuousOn_barycentricBlockLoop (A := A) e L] with r hr
-  filter_upwards [hr] with ε hl y μ
+  filter_upwards [eventually_continuousOn_barycentricBlockLoop_uniform (A := A) (ι := ι) L]
+    with r hr
+  filter_upwards [hr] with ε hl X _ e y μ
+  replace hl := hl X e
   set D := barycentricBlockAverageDomain (A := A) r ε e L y μ
   have hlog : ContinuousOn Complex.log Complex.slitPlane := fun z hz ↦
     (_root_.continuousAt_clog hz).continuousWithinAt
@@ -477,6 +536,14 @@ theorem eventually_continuousOn_barycentricBlockAverageGenerator (e : ι → X) 
         ⟨(hU n hn).1, (hU n hn).2.1⟩))
       (fun U _ ↦ Unitary.coe_isStarNormal _) hlog
   exact continuousOn_finsetSum _ fun n hn ↦ (((hloop hn).const_smul Complex.I).neg).const_smul _
+
+/-- **The generator of (0.12) is continuous on its domain**, for all small `r` and `ε`. -/
+theorem eventually_continuousOn_barycentricBlockAverageGenerator (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (y : X) (μ : ι),
+      ContinuousOn (fun U ↦ barycentricBlockAverageGenerator (A := A) r ε e L U y μ)
+        (barycentricBlockAverageDomain r ε e L y μ) :=
+  (eventually_continuousOn_barycentricBlockAverageGenerator_uniform (A := A) (ι := ι)
+    L).mono fun _ h ↦ h.mono fun _ h ↦ h X e
 
 /-- **The block average (0.12) is continuous on its domain**, for all small `r` and `ε`. -/
 theorem eventually_continuousOn_barycentricBlockAverage (e : ι → X) (L : ℕ) :
@@ -511,6 +578,58 @@ theorem eventually_gaugeTransform_mem_barycentricBlockAverageDomain_iff (e : ι 
     gaugeTransform_mem_smallContourSet_iff]
   exact ⟨fun h n hn ↦ ⟨(h n hn).1, (h n hn).2.1, hspec n hn ▸ (h n hn).2.2⟩,
     fun h n hn ↦ ⟨(h n hn).1, (h n hn).2.1, (hspec n hn).symm ▸ (h n hn).2.2⟩⟩
+
+/-! ### Independence of the tolerances -/
+
+/-- **The averaged contour variables do not depend on the tolerances**, uniformly in the lattice:
+there is a set `G` of pairs `(r, ε)` containing, for all small `r`, all small `ε`
+(`Filter.mem_curry_iff`), such that for any two pairs `(r, ε)`, `(r', ε')` of `G`, every offset
+`n` of a finite set and every field whose contours with offset `n` from `y` carry transports
+within `ε` and within `ε'` of each other, `𝐔(y, y + n)` is the same at both pairs
+(`NormedSpace.exists_unitaryExpBarycenter_eq`). -/
+theorem exists_contourBarycenter_eq (s : Finset (ι → ℤ)) :
+    ∃ G ∈ (𝓝[>] (0 : ℝ)).curry (𝓝[>] (0 : ℝ)), ∀ p ∈ G, ∀ p' ∈ G, ∀ n ∈ s,
+      ∀ (X : Type*) [AddCommGroup X] (e : ι → X) (U : LatticeLink X ι → unitary A) (y : X),
+        U ∈ smallContourSet p.2 e y n → U ∈ smallContourSet p'.2 e y n →
+          contourBarycenter p.1 p.2 e U y n = contourBarycenter p'.1 p'.2 e U y n := by
+  choose G hG hGeq using fun n : ι → ℤ ↦
+    exists_unitaryExpBarycenter_eq (A := A) (ι := contourFamily n)
+  refine ⟨⋂ n ∈ s, G n, (Filter.biInter_finset_mem s).2 fun n _ ↦ hG n,
+    fun p hp p' hp' n hn X _ e U y hU hU' ↦ ?_⟩
+  exact hGeq n p (Set.mem_iInter₂.1 hp n hn) p' (Set.mem_iInter₂.1 hp' n hn) _ _ _
+    (fun j k ↦ hU j j.2 k k.2) fun j k ↦ hU' j j.2 k k.2
+
+/-- **The generator of the block average (0.12) does not depend on the tolerances** on its
+domain, uniformly in the lattice: there is a set `G` of pairs `(r, ε)` containing, for all small
+`r`, all small `ε`, such that for any two pairs of `G` and every field in the domain of (0.12) at
+both, the generators agree. The loops of (0.12) read the averaged contour variables only
+(`exists_contourBarycenter_eq`). -/
+theorem exists_barycentricBlockAverageGenerator_eq (L : ℕ) :
+    ∃ G ∈ (𝓝[>] (0 : ℝ)).curry (𝓝[>] (0 : ℝ)), ∀ p ∈ G, ∀ p' ∈ G,
+      ∀ (X : Type*) [AddCommGroup X] (e : ι → X) (U : LatticeLink X ι → unitary A) (y : X)
+        (μ : ι), U ∈ barycentricBlockAverageDomain p.1 p.2 e L y μ →
+          U ∈ barycentricBlockAverageDomain p'.1 p'.2 e L y μ →
+            barycentricBlockAverageGenerator p.1 p.2 e L U y μ =
+              barycentricBlockAverageGenerator p'.1 p'.2 e L U y μ := by
+  obtain ⟨G, hG, hGeq⟩ := exists_contourBarycenter_eq (A := A) (blockOffsets L : Finset (ι → ℤ))
+  refine ⟨G, hG, fun p hp p' hp' X _ e U y μ hU hU' ↦ Finset.sum_congr rfl fun n hn ↦ ?_⟩
+  rw [barycentricBlockLoop, barycentricBlockLoop,
+    hGeq p hp p' hp' n hn X e U y (hU n hn).1 (hU' n hn).1,
+    hGeq p hp p' hp' n hn X e U (y + L • e μ) (hU n hn).2.1 (hU' n hn).2.1]
+
+/-- **The block average (0.12) does not depend on the tolerances** on its domain, uniformly in
+the lattice (`exists_barycentricBlockAverageGenerator_eq`). -/
+theorem exists_barycentricBlockAverage_eq (L : ℕ) :
+    ∃ G ∈ (𝓝[>] (0 : ℝ)).curry (𝓝[>] (0 : ℝ)), ∀ p ∈ G, ∀ p' ∈ G,
+      ∀ (X : Type*) [AddCommGroup X] (e : ι → X) (U : LatticeLink X ι → unitary A) (y : X)
+        (μ : ι), U ∈ barycentricBlockAverageDomain p.1 p.2 e L y μ →
+          U ∈ barycentricBlockAverageDomain p'.1 p'.2 e L y μ →
+            barycentricBlockAverage p.1 p.2 e L U y μ =
+              barycentricBlockAverage p'.1 p'.2 e L U y μ := by
+  obtain ⟨G, hG, hGeq⟩ := exists_barycentricBlockAverageGenerator_eq (A := A) (ι := ι) L
+  refine ⟨G, hG, fun p hp p' hp' X _ e U y μ hU hU' ↦ ?_⟩
+  exact congrArg (· * pathHolonomy e U y (List.replicate L (μ, true)))
+    (congrArg selfAdjoint.expUnitary (Subtype.ext (hGeq p hp p' hp' X e U y μ hU hU')))
 
 end BarycentricDomain
 
@@ -680,17 +799,19 @@ theorem eventually_barycentricBlockLoop_eq_of_mem_smallPlaquetteSet [AddCommGrou
     (norm_pathHolonomy_sub_le_of_mem_contourFamily (fun p ↦ (hU p).le) hδ hn hΓ hΓ' _).trans_lt
       hδε
 
-/-- **Small plaquettes lie in the domain of the block average (0.12)**: for all small `r` and
-`ε`, if every plaquette holonomy is within `δ` of `1`, `(d L)² δ < ε` and
+/-- **Small plaquettes lie in the domain of the block average (0.12), uniformly in the lattice**:
+for all small `r` and `ε`, if every plaquette holonomy is within `δ` of `1`, `(d L)² δ < ε` and
 `((d + 1) L)² δ < 1 / 2`, the contours with each offset carry transports within `ε` of each other
 and every loop of (0.12) is within `1` of the unit. The averaged contour variables are within
 `1 / 4` of the transports along the contours (for small `r`), and the double-contour loop through
-the same contour is within `((d + 1) L)² δ` of `1` (`norm_pathHolonomy_sub_le_of_perm`). -/
-theorem eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain [AddCommGroup X]
-    (e : ι → X) (L : ℕ) :
+the same contour is within `((d + 1) L)² δ` of `1` (`norm_pathHolonomy_sub_le_of_perm`). The
+thresholds are those of the barycenter (0.6) on the contour families and of `exp` near `0`, the
+same on every lattice `X`. -/
+theorem eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain_uniform (L : ℕ) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ δ : ℝ, 0 ≤ δ →
       ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε →
-      (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < 1 / 2 → ∀ (y : X) (μ : ι),
+      (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < 1 / 2 → ∀ (X : Type*) [AddCommGroup X]
+        (e : ι → X) (y : X) (μ : ι),
         smallPlaquetteSet (A := A) e δ ⊆ barycentricBlockAverageDomain r ε e L y μ := by
   let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   have hexp : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ Z : A, ‖Z‖ < r → ‖NormedSpace.exp Z - 1‖ < 1 / 4 := by
@@ -708,7 +829,7 @@ theorem eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain [AddCo
     filter_upwards [h] with ε h V d hV
     exact (h V d hV).1
   filter_upwards [hexp, eventually_eventually_all_finset _ hb] with r hexp hb
-  filter_upwards [hb] with ε hb δ hδ hδε hδ2 y μ U hU n hn
+  filter_upwards [hb] with ε hb δ hδ hδε hδ2 X _ e y μ U hU n hn
   have hU' : ∀ p : LatticePlaquette X ι,
       ‖((plaquetteHolonomy e U p : unitary A) : A) - 1‖ ≤ δ := fun p ↦ (hU p).le
   have hsmall (z : X) : U ∈ smallContourSet ε e z n := fun Γ hΓ Γ' hΓ' ↦
@@ -775,6 +896,33 @@ theorem eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain [AddCo
         exact h₃.trans_lt hδ2
     _ = 1 := by norm_num
 
+/-- **Small plaquettes lie in the domain of the block average (0.12)**: for all small `r` and
+`ε`, if every plaquette holonomy is within `δ` of `1`, `(d L)² δ < ε` and
+`((d + 1) L)² δ < 1 / 2`, the field lies in the domain of every coarse link
+(`eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain_uniform`). -/
+theorem eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain [AddCommGroup X]
+    (e : ι → X) (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ δ : ℝ, 0 ≤ δ →
+      ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε →
+      (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < 1 / 2 → ∀ (y : X) (μ : ι),
+        smallPlaquetteSet (A := A) e δ ⊆ barycentricBlockAverageDomain r ε e L y μ :=
+  (eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain_uniform (A := A) (ι := ι)
+    L).mono fun _ h ↦ h.mono fun _ h δ hδ hδε hδ2 ↦ h δ hδ hδε hδ2 X e
+
+/-- **Small plaquettes lie in the domain of the block-averaging map (0.12) of the torus, uniformly
+in the volume**: for all small `r` and `ε` (the same for every `N`). -/
+theorem eventually_smallPlaquetteSet_subset_torusBarycentricBlockAverageDomain_uniform (L : ℕ) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ δ : ℝ, 0 ≤ δ →
+      ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε →
+      (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < 1 / 2 → ∀ N : ℕ,
+        smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N)) : ι → ι → ZMod (L * N)) δ ⊆
+          torusBarycentricBlockAverageDomain r ε L N := by
+  filter_upwards [eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain_uniform
+    (A := A) (ι := ι) L] with r hr
+  filter_upwards [hr] with ε h δ hδ hδε hδ2 N U hU
+  exact Set.mem_iInter.2 fun _ ↦
+    h δ hδ hδε hδ2 (ι → ZMod (L * N)) (Pi.single · (1 : ZMod (L * N))) _ _ hU
+
 /-- **Small plaquettes lie in the domain of the block-averaging map (0.12) of the torus**, for
 all small `r` and `ε`. -/
 theorem eventually_smallPlaquetteSet_subset_torusBarycentricBlockAverageDomain (L N : ℕ) :
@@ -782,10 +930,8 @@ theorem eventually_smallPlaquetteSet_subset_torusBarycentricBlockAverageDomain (
       ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 * δ < ε →
       (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 * δ < 1 / 2 →
         smallPlaquetteSet (A := A) (Pi.single · (1 : ZMod (L * N)) : ι → ι → ZMod (L * N)) δ ⊆
-          torusBarycentricBlockAverageDomain r ε L N := by
-  filter_upwards [eventually_smallPlaquetteSet_subset_barycentricBlockAverageDomain (A := A)
-    (ι := ι) (Pi.single · (1 : ZMod (L * N))) L] with r hr
-  filter_upwards [hr] with ε h δ hδ hδε hδ2 U hU
-  exact Set.mem_iInter.2 fun _ ↦ h δ hδ hδε hδ2 _ _ hU
+          torusBarycentricBlockAverageDomain r ε L N :=
+  (eventually_smallPlaquetteSet_subset_torusBarycentricBlockAverageDomain_uniform (A := A)
+    (ι := ι) L).mono fun _ h ↦ h.mono fun _ h δ hδ hδε hδ2 ↦ h δ hδ hδε hδ2 N
 
 end LatticeGauge

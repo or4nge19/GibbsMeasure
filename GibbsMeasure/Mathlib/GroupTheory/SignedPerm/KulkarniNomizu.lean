@@ -208,7 +208,7 @@ theorem eq_pairInd_mul_of_inl_invariant [CharZero R] {Q : ι → ι → ι → �
 omit [Fintype ι] in
 theorem kulkarniNomizu_one_apply (α β γ δ : ι) :
     kulkarniNomizu (1 : Matrix ι ι R) α β γ δ = 2 * pairInd α β γ δ := by
-  simp only [kulkarniNomizu_apply, one_apply, pairInd]
+  simp only [kulkarniNomizu_apply, Matrix.one_apply, pairInd]
   split_ifs <;> simp_all <;> ring
 
 omit [Fintype ι] in

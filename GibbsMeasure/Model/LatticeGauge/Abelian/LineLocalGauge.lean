@@ -710,7 +710,7 @@ variable {L N : ℕ} [NeZero L] [NeZero N]
 /-- **`H_k` maps gradients to gradients**: `H_k ∇χ = ∇ψ` for some potential `ψ` on the fine
 torus. -/
 theorem exists_lineLandauMinimizer_gradient_eq (k : ℕ) (χ : (ι → ZMod N) → ℝ) :
-    ∃ ψ : (ι → ZMod (torusSize L N k)) → ℝ,
+    ∃ ψ : (ι → ZMod (towerSize L N k)) → ℝ,
       lineLandauMinimizer L N k (gradient (Pi.single · 1) χ) = gradient (Pi.single · 1) ψ := by
   obtain ⟨χ', hχ'⟩ := iterSiteAverage_surjective (ι := ι) (L := L) (N := N) k χ
   have hc : curl (Pi.single · 1) (lineLandauMinimizer L N k (gradient (Pi.single · 1) χ) -
@@ -952,14 +952,14 @@ theorem exists_localGauge_lineLandauMinimizer {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1
   · rw [hGB y hy μ, linearMap_apply_eq_sum]
     refine (abs_sum_mul_le_of_exp hK (w := max C₁ 0 * (n : ℝ)⁻¹) (by positivity) hp0 hε
       (hεγ.le.trans (min_le_left _ _)) (torusBlockIndex n N y) z₀ hB
-      fun c ↦ (hk₁ n N hn c.site c.dir y μ).trans ?_).trans
+      fun c ↦ (hk₁ n N c.site c.dir y μ).trans ?_).trans
       (hfin _ _ _ (le_max_right _ _) hC1 hn0 (hdist y hy))
     gcongr
     exact le_max_left _ _
   · rw [hGB _ hy' μ, hGB y hy μ, mul_sub_linearMap_apply_eq_sum]
     refine (abs_sum_mul_le_of_exp hK (w := max C₂ 0 * (n : ℝ)⁻¹) (by positivity) hp0 hε
       (hεγ.le.trans ((min_le_right _ _).trans (min_le_left _ _))) (torusBlockIndex n N y) z₀ hB
-      fun c ↦ (hk₂ n N hn c.site c.dir y μ α).trans ?_).trans
+      fun c ↦ (hk₂ n N c.site c.dir y μ α).trans ?_).trans
       (hfin _ _ _ (le_max_right _ _) hC2 hn0 (hdist y hy))
     gcongr
     exact le_max_left _ _
@@ -968,7 +968,7 @@ theorem exists_localGauge_lineLandauMinimizer {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1
     refine (abs_sum_mul_le_of_exp hK
       (w := max C₃ 0 * (n : ℝ)⁻¹ * ((∑ σ, |(s σ : ℝ)|) / n) ^ θ) (by positivity) hp0 hε
       (hεγ.le.trans ((min_le_right _ _).trans (min_le_right _ _))) (torusBlockIndex n N y) z₀ hB
-      fun c ↦ (hk₃ n N hn c.site c.dir y s hs μ α).trans ?_).trans ?_
+      fun c ↦ (hk₃ n N c.site c.dir y s hs μ α).trans ?_).trans ?_
     · gcongr
       exact le_max_left _ _
     · exact (le_of_eq (by ring)).trans ((hfin (max C₃ 0) ((n : ℝ)⁻¹ * ((∑ σ, |(s σ : ℝ)|) / n) ^ θ)

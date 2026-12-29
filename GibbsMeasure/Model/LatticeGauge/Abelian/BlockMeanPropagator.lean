@@ -277,23 +277,23 @@ theorem blockMeanPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a :
       ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι *
         (ψ ⬝ᵥ ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) *
           (((((L ^ k : ℕ) : ℝ)) • LinearMap.toMatrix' (gradient
-              (X := ι → ZMod (torusSize L N k)) (ι := ι) (Pi.single · 1)))ᵀ *
+              (X := ι → ZMod (towerSize L N k)) (ι := ι) (Pi.single · 1)))ᵀ *
             ((((L ^ k : ℕ) : ℝ)) • LinearMap.toMatrix' (gradient
-              (X := ι → ZMod (torusSize L N k)) (ι := ι) (Pi.single · 1))) +
+              (X := ι → ZMod (towerSize L N k)) (ι := ι) (Pi.single · 1))) +
             (a * ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι) •
               ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
                 LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)))⁻¹ *
           (((((L ^ k : ℕ) : ℝ)) • LinearMap.toMatrix' (gradient
-              (X := ι → ZMod (torusSize L N k)) (ι := ι) (Pi.single · 1)))ᵀ *
+              (X := ι → ZMod (towerSize L N k)) (ι := ι) (Pi.single · 1)))ᵀ *
             ((((L ^ k : ℕ) : ℝ)) • LinearMap.toMatrix' (gradient
-              (X := ι → ZMod (torusSize L N k)) (ι := ι) (Pi.single · 1))) +
+              (X := ι → ZMod (towerSize L N k)) (ι := ι) (Pi.single · 1))) +
             (a * ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι) •
               ((LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ *
                 LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k)))⁻¹ *
           (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))ᵀ) *ᵥ ψ)) := by
   have hQ' : LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusSiteAverage (ι := ι) (L ^ k) N).comp
-        (siteTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
+        (siteTransport (ι := ι) (towerSize_eq (L := L) (N := N) k)).toLinearMap) :=
     congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ)
   rw [hQ']
   have key : ∀ (M : ℕ) [NeZero M] (h : M = L ^ k * N),
@@ -329,7 +329,7 @@ theorem blockMeanPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a :
       LinearMap.ext fun χ ↦ by simp [siteTransport_self]
     rw [e2]
     exact blockMeanPropagatorConst_mul_le ha ψ
-  exact key _ (torusSize_eq k)
+  exact key _ (towerSize_eq k)
 
 end Iterate
 

@@ -298,8 +298,8 @@ theorem holderWith_of_nnnorm_le_of_nnnorm_fwdDiff_le {A K α : ℝ≥0} (hα : �
   have h0 : HolderWith (2 * A) 0 f := fun x y ↦ by
     rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
     calc nndist (f x) (f y) ≤ ‖f x‖₊ + ‖f y‖₊ := by
-          rw [nndist_eq_nnnorm]
-          exact nnnorm_sub_le _ _
+          rw [nnDist_eq_nnNorm]
+          exact nnNorm_sub_le _ _
       _ ≤ A + A := add_le_add (hA x) (hA y)
       _ = 2 * A := (two_mul A).symm
   have h := h1.interpolate h0 (add_tsub_cancel_of_le hα)
@@ -316,7 +316,7 @@ theorem holderWith_of_nnnorm_le_of_nnnorm_smul_fwdDiff_le [NormedSpace ℝ E] {A
       f := by
   have hK' : ∀ μ x, ‖Δ_[(Pi.single μ 1 : ι → ℤ)] f x‖₊ ≤ ξ * K := fun μ x ↦ by
     have h := hK μ x
-    rw [nnnorm_smul, ← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnnorm, Real.norm_eq_abs,
+    rw [nnNorm_smul, ← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs,
       abs_of_pos (inv_pos.2 (by exact_mod_cast hξ))] at h
     rw [← NNReal.coe_le_coe, NNReal.coe_mul]
     have hξ' : (0 : ℝ) < ξ := by exact_mod_cast hξ

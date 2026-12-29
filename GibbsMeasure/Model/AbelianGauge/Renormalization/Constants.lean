@@ -21,13 +21,22 @@ finite inventory of polynomial-exponential charge conditions holds on one half-l
 * `AbelianGauge.exists_odd_baseScale`: the four base-scale inequalities admit an odd scale;
 * `AbelianGauge.exists_blockScale_power`: after the base scale is fixed, all six block-scale
   inequalities admit a common power of it;
-* `AbelianGauge.orderedSigma_pos`: the reference-response exponent after transfer is positive;
+* `AbelianGauge.orderedSigma_pos`, `AbelianGauge.sigma_pos_of_le_orderedEpsilon`: the
+  reference-response exponent after transfer is positive, at `ε̄` and at every `ε ≤ ε̄`;
+* `AbelianGauge.abs_lt_one_eighth_of_le_bareMassWindow`: the bare mass window
+  `⅛ q^{3/4-8ε}` of `eq:rgfl-bare-mass-bound` lies below `1/8`;
+* `AbelianGauge.probeChargeCeiling`, `AbelianGauge.mul_rpow_le_half_of_le_probeChargeCeiling`:
+  the probe ceiling of `eq:constants-probe-charge` and `C_f e^σ ≤ b/2` below it;
 * `Real.exists_forall_ge_sum_mul_rpow_mul_exp_neg_le`: the reusable half-line theorem consumed by
   the running and terminal inventories.
 
 ## References
 
-* QEM1, Proposition 4.1 `prop:ordered-constants`, equations `eq:constants-L` and
+* QED3 (current `QED3/QED3.tex`, upstream 31a47c5): `prop:ordered-constants` L20854–20870 and its
+  proof L20872–21290 (`eq:constants-L`, `eq:constants-M`, the exponents L20930–20946,
+  `eq:constants-physical-charge` L21229–21236, `eq:constants-probe-charge` L21274–21283);
+  `eq:rgfl-bare-mass-bound` L13765–13768.
+* OLD: QEM1, Proposition 4.1 `prop:ordered-constants`, equations `eq:constants-L` and
   `eq:constants-M`, lines 23791--23864 of `qed3.tex`.
 -/
 
@@ -232,6 +241,24 @@ theorem orderedSigma_pos {L : ℝ} (hL : 5 ≤ L) : 0 < orderedSigma L := by
   rw [orderedSigma, orderedReferenceExponent_eq]
   linarith
 
+/-- **The response exponent at a smaller `ε`** (QED3.tex 31a47c5, L20930–20940: for
+`1 - α < ε ≤ ε̄` and `s = 1/2`, `𝔢 = s(1/4 - 9ε) - 12ε ≥ 17/400`): `𝔢` decreases in `ε`, so its
+value at `ε̄` (`orderedReferenceExponent`) is a lower bound. -/
+theorem orderedReferenceExponent_le {ε : ℝ} (hε : ε ≤ orderedEpsilon) :
+    orderedReferenceExponent ≤ 1 / 2 * (1 / 4 - 9 * ε) - 12 * ε := by
+  rw [orderedReferenceExponent]
+  linarith
+
+/-- **The transfer exponent is positive at every `ε ≤ ε̄`** (QED3.tex 31a47c5, L20941–20946 and
+`eq:transfer-charge-exponents` L19818–19822): for `L ≥ 5` and `ε ≤ 1/200`,
+`σ = 𝔢 - 2a_L/N_* > 0` with `𝔢 = (1/2)(1/4 - 9ε) - 12ε`, `N_* = 8L³`, `a_L = (L³-1)/(L-1)³`. -/
+theorem sigma_pos_of_le_orderedEpsilon {ε L : ℝ} (hL : 5 ≤ L) (hε : ε ≤ orderedEpsilon) :
+    0 < 1 / 2 * (1 / 4 - 9 * ε) - 12 * ε - orderedTransferLoss L := by
+  have h₁ := orderedSigma_pos hL
+  have h₂ := orderedReferenceExponent_le hε
+  rw [orderedSigma] at h₁
+  linarith
+
 /-- The physical charge ceiling chosen after the reference mass is positive. -/
 def physicalChargeCeiling (e₁ h : ℝ) : ℝ :=
   if h = 1 then e₁ else min (e₁ / Real.sqrt h) (1 / (Real.sqrt h * Real.log h))
@@ -248,7 +275,8 @@ theorem physicalChargeCeiling_pos {e₁ h : ℝ} (he₁ : 0 < e₁) (hh : 1 ≤ 
 
 /-- **The physical charge ceiling has both advertised consequences.** If
 `e ≤ e_G`, then the largest running charge is at most `e₁`, and
-`e √h log h ≤ 1`. This is QEM1 `eq:constants-physical-charge`, lines 1198--1208. -/
+`e √h log h ≤ 1`. This is `eq:constants-physical-charge` and the sentence after it (current
+QED3.tex 31a47c5, L21229–21240; OLD QEM1 lines 1198--1208). -/
 theorem physicalChargeCeiling_spec {e₁ h e : ℝ} (hh : 1 ≤ h)
     (heG : e ≤ physicalChargeCeiling e₁ h) :
     e * Real.sqrt h ≤ e₁ ∧ e * Real.sqrt h * Real.log h ≤ 1 := by
@@ -272,6 +300,86 @@ theorem physicalChargeCeiling_spec {e₁ h e : ℝ} (hh : 1 ≤ h)
               exact mul_le_mul_of_nonneg_right (heG.trans (min_le_right _ _))
                 (mul_nonneg hsqrt.le hlog.le)
         _ = 1 := one_div_mul_cancel (mul_ne_zero hsqrt.ne' hlog.ne')
+
+/-- **The physical ceiling is below the terminal ceiling**: `e_G ≤ ē₁` for `h ≥ 1`, `ē₁ ≥ 0`
+(`eq:constants-physical-charge`, QED3.tex 31a47c5 L21229–21236). -/
+theorem physicalChargeCeiling_le {e₁ h : ℝ} (he₁ : 0 ≤ e₁) (hh : 1 ≤ h) :
+    physicalChargeCeiling e₁ h ≤ e₁ := by
+  rw [physicalChargeCeiling]
+  split_ifs with h1
+  · exact le_rfl
+  · refine (min_le_left _ _).trans (div_le_self he₁ ?_)
+    rw [Real.one_le_sqrt]
+    exact hh
+
+/-- **The bare charge is below the running charges** (QED3.tex 31a47c5,
+`eq:rgfl-physical-scales` L13337–13341 at `j = 0`): `q = e √η ≤ e √h` for `η = L^{-N}`, `L ≥ 1`,
+`h ≥ 1`. -/
+theorem mul_sqrt_zpow_le_mul_sqrt {e h L : ℝ} (N : ℕ) (he : 0 ≤ e) (hL : 1 ≤ L) (hh : 1 ≤ h) :
+    e * Real.sqrt (L ^ (-(N : ℤ))) ≤ e * Real.sqrt h := by
+  refine mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) he
+  exact (zpow_le_one_of_nonpos₀ hL (by simp)).trans hh
+
+/-- **The bare mass window is below `1/8`** (the strict inequality of `eq:rgfl-bare-mass-bound`,
+QED3.tex 31a47c5 L13765–13768: `|m_{0,N}(e)| ≤ ⅛ q^{3/4-8ε} < ⅛`, `q = e L^{-N/2}`): on the
+charge range `0 < e √h ≤ ē₁ < 1` of the flow (L13379–13380; `ē₁ ≤ 1/3`, L13362), for `h ≥ 1`
+and `ε < 3/32`. -/
+theorem abs_lt_one_eighth_of_le_bareMassWindow {m e h e₁ ε L : ℝ} (N : ℕ) (hL : 1 ≤ L)
+    (hh : 1 ≤ h) (he : 0 < e) (heh : e * Real.sqrt h ≤ e₁) (he₁ : e₁ < 1) (hε : ε < 3 / 32)
+    (hm : |m| ≤ 1 / 8 * (e * Real.sqrt (L ^ (-(N : ℤ)))) ^ (3 / 4 - 8 * ε)) :
+    |m| < 1 / 8 := by
+  have hq0 : 0 ≤ e * Real.sqrt (L ^ (-(N : ℤ))) := mul_nonneg he.le (Real.sqrt_nonneg _)
+  have hq1 : e * Real.sqrt (L ^ (-(N : ℤ))) < 1 :=
+    ((mul_sqrt_zpow_le_mul_sqrt N he.le hL hh).trans heh).trans_lt he₁
+  have hlt := Real.rpow_lt_one hq0 hq1 (by linarith : (0 : ℝ) < 3 / 4 - 8 * ε)
+  linarith
+
+/-- `(√L e)^a = L^{a/2} e^a` for `L, e ≥ 0`: one level up, the running charge `e_{j+1} = √L e_j`
+of `eq:rgfl-physical-scales` (QED3.tex 31a47c5 L13337–13341) scales every weight `e^a` by
+`L^{a/2}`. -/
+theorem rpow_sqrt_mul {L e : ℝ} (hL : 0 ≤ L) (he : 0 ≤ e) (a : ℝ) :
+    (Real.sqrt L * e) ^ a = L ^ (a / 2) * e ^ a := by
+  rw [Real.mul_rpow (Real.sqrt_nonneg L) he, Real.sqrt_eq_rpow, ← Real.rpow_mul hL]
+  congr 2
+  ring
+
+/-- **The charge ratio** (eq:rgfl-summable-charge, QED3.tex 31a47c5 L13591–13596):
+`e_j^ε = L^{-ε/2} e_{j+1}^ε` for `e_{j+1} = √L e_j`. -/
+theorem rpow_eq_rpow_neg_mul_rpow_sqrt_mul {L e : ℝ} (hL : 0 < L) (he : 0 ≤ e) (ε : ℝ) :
+    e ^ ε = L ^ (-ε / 2) * (Real.sqrt L * e) ^ ε := by
+  rw [rpow_sqrt_mul hL.le he, ← mul_assoc, ← Real.rpow_add hL,
+    show -ε / 2 + ε / 2 = 0 by ring, Real.rpow_zero, one_mul]
+
+/-- **The mass window ratio** (eq:rgfl-window-estimates, QED3.tex 31a47c5 L13561–13564:
+`L⁻¹ w_{j+1}^m / w_j^m = L^{-5/8-4ε} ≤ 1/4` for `w_j^m = e_j^{3/4-8ε}`), from the scale
+condition `L^{-5/8} ≤ 1/4` (L13378). -/
+theorem inv_mul_massWindow_le {L e ε : ℝ} (hL : 1 ≤ L) (he : 0 ≤ e) (hε : 0 ≤ ε)
+    (hL58 : L ^ (-5 / 8 : ℝ) ≤ 1 / 4) :
+    L⁻¹ * (Real.sqrt L * e) ^ (3 / 4 - 8 * ε) ≤ e ^ (3 / 4 - 8 * ε) / 4 := by
+  have hL0 : 0 < L := by linarith
+  rw [rpow_sqrt_mul hL0.le he, ← mul_assoc, ← Real.rpow_neg_one, ← Real.rpow_add hL0]
+  have h1 : L ^ (-1 + (3 / 4 - 8 * ε) / 2) ≤ 1 / 4 :=
+    (Real.rpow_le_rpow_of_exponent_le hL (by linarith)).trans hL58
+  have h2 := Real.rpow_nonneg he (3 / 4 - 8 * ε)
+  nlinarith
+
+/-- **The vacuum window ratio** (proof of `thm:rgfl-terminal-zero-pair`, QED3.tex 31a47c5
+L13710–13725: `L^{-3} e_{j+1}^b / e_j^b = L^{-23/8-3ε} ≤ 1/16` for `b = 1/4 - 6ε`, `L ≥ 13`):
+for `L ≥ 4` and `0 ≤ b ≤ 2`. -/
+theorem inv_pow_three_mul_vacuumWindow_le {L e b : ℝ} (hL : 4 ≤ L) (he : 0 ≤ e) (hb : b ≤ 2) :
+    (L ^ 3)⁻¹ * (Real.sqrt L * e) ^ b ≤ e ^ b / 16 := by
+  have hL0 : 0 < L := by linarith
+  rw [rpow_sqrt_mul hL0.le he, ← mul_assoc]
+  have h1 : (L ^ 3)⁻¹ * L ^ (b / 2) ≤ 1 / 16 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_neg hL0.le, ← Real.rpow_add hL0]
+    have h3 : L ^ (-((3 : ℕ) : ℝ) + b / 2) ≤ L ^ (-2 : ℝ) :=
+      Real.rpow_le_rpow_of_exponent_le (by linarith) (by push_cast; linarith)
+    refine h3.trans ?_
+    rw [Real.rpow_neg hL0.le, Real.rpow_two, inv_eq_one_div,
+      div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  have h2 := Real.rpow_nonneg he b
+  nlinarith
 
 /-- **The reference-volume massive tail.** With `R* = h M r_K / L`, the scale inequalities
 `1 / L < m̄ h`, `M ≥ L²` and `r_K ≥ -log (e √h)` imply
@@ -529,31 +637,53 @@ theorem exists_terminalChargeThreshold {ε L M C0 bMinus cKappa CSigma gammaSigm
   exact ⟨hv8, hvL, hp0, hvC, hvGamma, h0, h12', h3, h4, h5, h6', h7', h8',
     h910'⟩
 
+/-- **The probe charge ceiling** (QED3.tex 31a47c5, `eq:constants-probe-charge`, L21274–21283):
+`min {e_G, e_♯(β), 1, (b(dd*β)/(2C_f))^{1/σ}}`, the largest charge `e_β` the source admits, for
+the physical ceiling `e_G`, the probe threshold `e_♯(β)` of `prop:interacting-positive-threshold`,
+the one-loop coefficient `b`, the constant `C_f = 8C_U + 3C_U²` (L20851–20852) and the exponent
+`σ`. -/
+def probeChargeCeiling (eG eSharp b Cf σ : ℝ) : ℝ :=
+  min eG (min eSharp (min 1 ((b / (2 * Cf)) ^ (1 / σ))))
+
+theorem probeChargeCeiling_pos {eG eSharp b Cf σ : ℝ} (heG : 0 < eG) (heSharp : 0 < eSharp)
+    (hb : 0 < b) (hCf : 0 < Cf) : 0 < probeChargeCeiling eG eSharp b Cf σ :=
+  lt_min heG (lt_min heSharp (lt_min zero_lt_one
+    (Real.rpow_pos_of_pos (div_pos hb (mul_pos two_pos hCf)) _)))
+
+theorem probeChargeCeiling_le_physical (eG eSharp b Cf σ : ℝ) :
+    probeChargeCeiling eG eSharp b Cf σ ≤ eG :=
+  min_le_left _ _
+
+theorem probeChargeCeiling_le_sharp (eG eSharp b Cf σ : ℝ) :
+    probeChargeCeiling eG eSharp b Cf σ ≤ eSharp :=
+  (min_le_right _ _).trans (min_le_left _ _)
+
+theorem probeChargeCeiling_le_one (eG eSharp b Cf σ : ℝ) :
+    probeChargeCeiling eG eSharp b Cf σ ≤ 1 :=
+  (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+
+/-- **`C_f e^σ ≤ b/2` on the probe interval** (QED3.tex 31a47c5, L21282: "In particular
+`C_f e^σ ≤ b(dd*β)/2`"): for every `0 ≤ e ≤ e_β`, `b > 0`, `C_f > 0`, `σ > 0`. -/
+theorem mul_rpow_le_half_of_le_probeChargeCeiling {eG eSharp b Cf σ e : ℝ} (hb : 0 < b)
+    (hCf : 0 < Cf) (hσ : 0 < σ) (he : 0 ≤ e) (heβ : e ≤ probeChargeCeiling eG eSharp b Cf σ) :
+    Cf * e ^ σ ≤ b / 2 := by
+  have hbase : 0 < b / (2 * Cf) := div_pos hb (mul_pos two_pos hCf)
+  have hle : e ≤ (b / (2 * Cf)) ^ (1 / σ) :=
+    heβ.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
+  calc Cf * e ^ σ ≤ Cf * ((b / (2 * Cf)) ^ (1 / σ)) ^ σ :=
+        mul_le_mul_of_nonneg_left (Real.rpow_le_rpow he hle hσ.le) hCf.le
+    _ = b / 2 := by
+        rw [← Real.rpow_mul hbase.le, one_div, inv_mul_cancel₀ hσ.ne', Real.rpow_one]
+        field_simp
+
 /-- A probe ceiling obtained by taking the minimum of the construction, response and cumulant
-ceilings is positive. -/
+ceilings is positive (`probeChargeCeiling`). -/
 theorem exists_probeChargeCeiling {eG eSharp b C σ : ℝ} (heG : 0 < eG)
     (heSharp : 0 < eSharp) (hb : 0 < b) (hC : 0 < C) (hσ : 0 < σ) :
-    ∃ eβ > 0, eβ ≤ eG ∧ eβ ≤ eSharp ∧ eβ ≤ 1 ∧ C * eβ ^ σ ≤ b / 2 := by
-  refine ⟨min eG (min eSharp (min 1 ((b / (2 * C)) ^ (1 / σ)))), ?_, ?_, ?_, ?_, ?_⟩
-  · exact lt_min heG (lt_min heSharp (lt_min zero_lt_one
-      (Real.rpow_pos_of_pos (div_pos hb (mul_pos two_pos hC)) _)))
-  · exact min_le_left _ _
-  · exact (min_le_right _ _).trans (min_le_left _ _)
-  · exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-  · have heβ : min eG (min eSharp (min 1 ((b / (2 * C)) ^ (1 / σ)))) ≤
-        (b / (2 * C)) ^ (1 / σ) :=
-      (min_le_right eG _).trans
-        ((min_le_right eSharp _).trans (min_le_right 1 _))
-    have hbase : 0 < b / (2 * C) := div_pos hb (mul_pos two_pos hC)
-    calc C * (min eG (min eSharp (min 1 ((b / (2 * C)) ^ (1 / σ))))) ^ σ
-        ≤ C * ((b / (2 * C)) ^ (1 / σ)) ^ σ :=
-          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (le_of_lt
-            (lt_min heG (lt_min heSharp (lt_min zero_lt_one
-              (Real.rpow_pos_of_pos hbase _))))) heβ hσ.le) hC.le
-      _ = b / 2 := by
-          rw [← Real.rpow_mul hbase.le]
-          have hσ0 : σ ≠ 0 := ne_of_gt hσ
-          rw [one_div, inv_mul_cancel₀ hσ0, Real.rpow_one]
-          field_simp
+    ∃ eβ > 0, eβ ≤ eG ∧ eβ ≤ eSharp ∧ eβ ≤ 1 ∧ C * eβ ^ σ ≤ b / 2 :=
+  ⟨probeChargeCeiling eG eSharp b C σ, probeChargeCeiling_pos heG heSharp hb hC,
+    probeChargeCeiling_le_physical .., probeChargeCeiling_le_sharp .., probeChargeCeiling_le_one ..,
+    mul_rpow_le_half_of_le_probeChargeCeiling hb hC hσ
+      (probeChargeCeiling_pos heG heSharp hb hC).le le_rfl⟩
 
 end AbelianGauge

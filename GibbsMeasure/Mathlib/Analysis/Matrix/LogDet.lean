@@ -57,11 +57,6 @@ in `Mathlib/Analysis/SpecialFunctions/Integrals/Basic.lean` is real). The scalar
 `Complex.continuousWithinAt_log_of_re_neg_of_im_zero` and `Complex.log_ofReal_mul`. The real
 positive definite proper-time formula `Matrix.PosDef.log_det_sub_log_det`
 (`GibbsMeasure.Mathlib.Analysis.SpecialFunctions.ProperTime`) is a heat-kernel counterpart.
-
-## References
-
-* [FBM1] *Chamber fermion block analysis*, §6.1 "An integral for the determinant": the case
-  `H = K γ₅`, whose spectral identities and scalar integrals are the results above.
 -/
 
 @[expose] public section

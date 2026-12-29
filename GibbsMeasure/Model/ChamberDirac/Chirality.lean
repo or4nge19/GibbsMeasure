@@ -45,7 +45,7 @@ theorem chamberDirac_submatrix (γ : Fin (n + 1) → Matrix s s ℂ)
   congr 1
   · by_cases h : x = y
     · subst h
-      simp [one_apply]
+      simp [Matrix.one_apply]
     · simp [h]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     split_ifs <;> simp

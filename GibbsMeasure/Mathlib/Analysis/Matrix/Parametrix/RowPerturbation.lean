@@ -85,7 +85,7 @@ def localOfRef (S : Finset m) (A R : Matrix m m ℂ) : Matrix m m ℂ :=
 theorem cutoffDiagonal_mul_localOfRef {f : m → ℝ} {S : Finset m} (hS : ∀ x, f x ≠ 0 → x ∈ S)
     (A R : Matrix m m ℂ) : cutoffDiagonal f * localOfRef S A R = cutoffDiagonal f * A := by
   ext x y
-  simp only [cutoffDiagonal, diagonal_mul, localOfRef, add_apply, rowRestrict_apply]
+  simp only [cutoffDiagonal, diagonal_mul, localOfRef, Matrix.add_apply, rowRestrict_apply]
   by_cases hx : f x = 0
   · simp [hx]
   · simp [hS x hx]
@@ -101,6 +101,26 @@ theorem isUnit_and_weightedRowNorm_ringInverse_localOfRef_le (hω0 : ∀ i j, ω
     (hV : weightedRowNorm ω (rowRestrict S (A - R)) ≤ v) (hvG : v * G ≤ 1 / 2) :
     IsUnit (localOfRef S A R) ∧ weightedRowNorm ω (Ring.inverse (localOfRef S A R)) ≤ 2 * G :=
   isUnit_add_and_weightedRowNorm_ringInverse_add_le hω0 hωm hR hRG hV hvG
+
+/-- **A local operator near a base**: if the rows in `S` of `A - B` and all the rows of `R - B`
+have weighted norm at most `v`, so does `R + 1_S (A - R) - B`. -/
+theorem weightedRowNorm_localOfRef_sub_le {S : Finset m} {A R B : Matrix m m ℂ} {v : ℝ≥0}
+    (hA : weightedRowNorm ω (rowRestrict S (A - B)) ≤ v) (hR : weightedRowNorm ω (R - B) ≤ v) :
+    weightedRowNorm ω (localOfRef S A R - B) ≤ v := by
+  rw [weightedRowNorm_le_iff] at hA hR ⊢
+  intro i
+  by_cases hi : i ∈ S
+  · refine le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) (hA i)
+    simp [localOfRef, rowRestrict_apply, hi]
+  · refine le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) (hR i)
+    simp [localOfRef, rowRestrict_apply, hi]
+
+omit [Fintype m] in
+/-- A local operator whose reference has the rows of `A` in `S` is its reference. -/
+theorem localOfRef_eq_self {S : Finset m} {A R : Matrix m m ℂ}
+    (h : ∀ i ∈ S, ∀ j, A i j = R i j) : localOfRef S A R = R := by
+  ext i j
+  by_cases hi : i ∈ S <;> simp [localOfRef, rowRestrict_apply, hi, h]
 
 end Local
 
@@ -143,7 +163,7 @@ theorem parametrix_of_rowRestrict (hω0 : ∀ i j, ω i j ≠ 0)
       hvG
   have hpartM : ∑ k, h k * h k = 1 := by
     ext a b
-    rw [sum_apply, one_apply]
+    rw [Matrix.sum_apply, Matrix.one_apply]
     simp only [hhdef, cutoffDiagonal, diagonal_mul_diagonal, diagonal_apply]
     by_cases hab : a = b
     · simp only [hab, ↓reduceIte]
@@ -157,7 +177,7 @@ theorem parametrix_of_rowRestrict (hω0 : ∀ i j, ω i j ≠ 0)
     rw [hhA, Ring.mul_inverse_cancel_right _ _ (hloc k).1]
   have hh1 : ∀ k, weightedRowNorm ω (h k) ≤ 1 := fun k ↦
     weightedRowNorm_diagonal_le_one (fun a ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnnorm, Complex.norm_real, Real.norm_eq_abs,
+      rw [← NNReal.coe_le_coe, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (hf0 k a)]
       exact hf1 k a) hωd
   have hsand : ∀ k (X : Matrix m m ℂ),

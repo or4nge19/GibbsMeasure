@@ -267,7 +267,7 @@ theorem hasDerivAt_current_twistField_one (proj : A →L[ℂ] A) (ξ : ℝ)
     HasDerivAt (fun t : ℝ ↦ current e proj ξ (twistField 1 (t • Y)) l)
       ((ξ ^ 3)⁻¹ • ∑ ν, ∑ b : Bool, proj (-(I • (pathGens e (fun l ↦ (Y l : A)) l.site
         (stapleWord l.dir ν b)).sum))) 0 := by
-  unfold current
+  simp only [current_unitary]
   refine HasDerivAt.const_smul _ (HasDerivAt.fun_sum fun ν _ ↦ HasDerivAt.fun_sum fun b _ ↦ ?_)
   set G := flatGenerators e Y l.site (stapleWord l.dir ν b)
   have hG : (fun t : ℝ ↦ proj (ℑ ((pathHolonomy e (twistField 1 (t • Y)) l.site
@@ -509,18 +509,18 @@ open Abelian
 `Δ ∂* A` is in the range of `Q′ᵀ`, i.e. of the form `Q′ᵀ c` for coarse `c`. The carrier's
 gauge of the straight-line averages (`Abelian.IsLineLandauGauge`) is this gauge, for `k` steps. -/
 theorem isLineLandauGauge_iff_exists_transpose_mulVec (k : ℕ)
-    (A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ) :
+    (A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ) :
     IsLineLandauGauge L N k A ↔
       ∃ c, (LinearMap.toMatrix' (iterSiteAverage L N k))ᵀ *ᵥ c =
-        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ *ᵥ
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ *ᵥ
           (LinearMap.toMatrix' (gradient (Pi.single · 1)) *ᵥ
             ((LinearMap.toMatrix' (gradient (Pi.single · 1)))ᵀ *ᵥ A)) := by
-  set G := LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1))
+  set G := LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1))
   rw [isLineLandauGauge_iff, Matrix.exists_transpose_mulVec_eq_iff
     (injective_vecMul_toMatrix' (iterSiteAverage_surjective k))]
   refine forall_congr' fun χ ↦ imp_congr_right fun _ ↦ ?_
-  have key (u : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ)
-      (v : (ι → ZMod (torusSize L N k)) → ℝ) : (Gᵀ *ᵥ u) ⬝ᵥ v = u ⬝ᵥ (G *ᵥ v) := by
+  have key (u : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ)
+      (v : (ι → ZMod (towerSize L N k)) → ℝ) : (Gᵀ *ᵥ u) ⬝ᵥ v = u ⬝ᵥ (G *ᵥ v) := by
     rw [mulVec_transpose, ← dotProduct_mulVec]
   have e : (Gᵀ *ᵥ (G *ᵥ (Gᵀ *ᵥ A))) ⬝ᵥ χ = (Gᵀ *ᵥ A) ⬝ᵥ (Gᵀ *ᵥ (G *ᵥ χ)) := by
     rw [key, dotProduct_comm, ← key, dotProduct_comm]
@@ -530,17 +530,17 @@ theorem isLineLandauGauge_iff_exists_transpose_mulVec (k : ℕ)
 projection `R_k` of `Q′ = Q′_k` (`Matrix.landauProjectionOf`) and `P_k = 1 - R_k`,
 `∂*∂ A = Δ_v A - ∂ P_k ∂* A`, `Δ_v = ∂*∂ + ∂∂*`. -/
 theorem transpose_curlMatrix_mul_curlMatrix_mulVec_of_isLineLandauGauge (k : ℕ)
-    {A : LatticeLink (ι → ZMod (torusSize L N k)) ι → ℝ} (hA : IsLineLandauGauge L N k A) :
-    ((curlMatrix ι (torusSize L N k))ᵀ * curlMatrix ι (torusSize L N k)) *ᵥ A =
-      ((curlMatrix ι (torusSize L N k))ᵀ * curlMatrix ι (torusSize L N k) +
-          LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) *
-            (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ)
+    {A : LatticeLink (ι → ZMod (towerSize L N k)) ι → ℝ} (hA : IsLineLandauGauge L N k A) :
+    ((curlMatrix ι (towerSize L N k))ᵀ * curlMatrix ι (towerSize L N k)) *ᵥ A =
+      ((curlMatrix ι (towerSize L N k))ᵀ * curlMatrix ι (towerSize L N k) +
+          LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)) *
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ)
           *ᵥ A -
-        (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)) *
+        (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)) *
           (1 - Matrix.landauProjectionOf
-            (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))
             (LinearMap.toMatrix' (iterSiteAverage L N k))) *
-          (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (Pi.single · 1)))ᵀ)
+          (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (Pi.single · 1)))ᵀ)
           *ᵥ A := by
   refine (Matrix.landauTrick _ ?_).2
   rw [Matrix.landauGaugeMatrix_mulVec_eq_zero_iff]

@@ -34,9 +34,10 @@ transgression of the jets.
   constant-curvature coefficient**, the limit along the quantized fluxes `s → 0` of the second
   symmetric difference `(P(s) + P(-s) - 2 P(0)) / (2 s²)` of
   `P(s) = perSiteLogDet (s Θ) (h₀ s) (h₁ s)`.
-* `HasTwistedJet.curvatureCoeff_eq`: **it is `Re 𝒯₂`** whenever the quantized fluxes accumulate
-  at `0`; `nhdsWithin_quantizedFluxes_neBot`: they do when `c Θ` has integer entries for some
-  `c ≠ 0`.
+* `HasTwistedJet.tendsto_perSiteLogDet_secondDifference`: **the second symmetric difference
+  converges to `Re 𝒯₂`** along the quantized fluxes; `HasTwistedJet.curvatureCoeff_eq`: so the
+  coefficient is `Re 𝒯₂` whenever the quantized fluxes accumulate at `0`;
+  `nhdsWithin_quantizedFluxes_neBot`: they do when `c Θ` has integer entries for some `c ≠ 0`.
 
 The coefficient is defined from the determinants of finite matrices on the tori, with no
 reference to jets; that it equals the jet quantity `Re 𝒯₂` is the content of
@@ -250,16 +251,22 @@ theorem nhdsWithin_quantizedFluxes_neBot {c : ℝ} (hc : c ≠ 0)
 
 variable {h₀ h₁} {ε : ℝ≥0}
 
-/-- **The constant-curvature coefficient is the real part of the regulator transgression**: for
-two families with jets as in `HasTwistedJet.exists_torus_det_expansion`, if the quantized fluxes
-accumulate at `0`, the coefficient of `s²` of the per-site log-determinant difference
-(`curvatureCoeff`, defined from the determinants on the tori) is
-`Re 𝒯₂ = Re (MagneticSymbol.regulatorTransgression Θ 0 J₀ J₁)`. -/
-theorem HasTwistedJet.curvatureCoeff_eq (hε : 0 < ε) {J₀ J₁ : TJet ι n} {B₀ B₁ : ℝ}
-    (hh₀ : HasTwistedJet ε h₀ J₀ B₀) (hh₁ : HasTwistedJet ε h₁ J₁ B₁)
-    (hu : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ κ, IsUnit (symbT (TJet.segment J₀ J₁ t).k₀ κ))
-    [(𝓝[quantizedFluxes ι Θ] (0 : ℝ)).NeBot] :
-    curvatureCoeff Θ h₀ h₁ = (MagneticSymbol.regulatorTransgression Θ 0 J₀.symb J₁.symb).re := by
+/-- **The second symmetric difference of the per-site log-determinant difference converges
+along the quantized fluxes**: for two families with jets as in
+`HasTwistedJet.exists_torus_det_expansion`, the quotient `(P(s) + P(-s) - 2 P(0)) / (2 s²)`,
+`P(s) = perSiteLogDet (s Θ) (h₀ s) (h₁ s)`, tends to
+`Re 𝒯₂ = Re (MagneticSymbol.regulatorTransgression Θ 0 J₀ J₁)` along the quantized fluxes
+`s → 0`. This is the limit that defines `curvatureCoeff`; where the quantized fluxes do not
+accumulate at `0` the filter is `⊥` and the statement is empty. -/
+theorem HasTwistedJet.tendsto_perSiteLogDet_secondDifference (hε : 0 < ε) {J₀ J₁ : TJet ι n}
+    {B₀ B₁ : ℝ} (hh₀ : HasTwistedJet ε h₀ J₀ B₀) (hh₁ : HasTwistedJet ε h₁ J₁ B₁)
+    (hu : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ κ, IsUnit (symbT (TJet.segment J₀ J₁ t).k₀ κ)) :
+    Tendsto (fun s ↦
+      (perSiteLogDet (s • intPhase Θ) (h₀ s) (h₁ s) +
+          perSiteLogDet ((-s) • intPhase Θ) (h₀ (-s)) (h₁ (-s)) -
+        2 * perSiteLogDet ((0 : ℝ) • intPhase Θ) (h₀ 0) (h₁ 0)) / (2 * s ^ 2))
+      (𝓝[quantizedFluxes ι Θ] 0)
+      (𝓝 (MagneticSymbol.regulatorTransgression Θ 0 J₀.symb J₁.symb).re) := by
   obtain ⟨s₀, hs₀, C, H⟩ := HasTwistedJet.exists_abs_perSiteLogDet_sub_le Θ hε hh₀ hh₁ hu
   set a₀ : ℂ := ∫ t in (0 : ℝ)..1, MagneticSymbol.traceCell (MagneticSymbol.star Θ
     (MagneticSymbol.starInv Θ (MagneticSymbol.Jet.segment J₀.symb J₁.symb t))
@@ -314,7 +321,20 @@ theorem HasTwistedJet.curvatureCoeff_eq (hε : 0 < ε) {J₀ J₁ : TJet ι n} {
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall
       fun _ ↦ norm_nonneg _) (hev.mono fun s hs ↦ ?_) hC)
     rwa [Real.norm_eq_abs]
-  exact hlim.limUnder_eq
+  exact hlim
+
+/-- **The constant-curvature coefficient is the real part of the regulator transgression**: for
+two families with jets as in `HasTwistedJet.exists_torus_det_expansion`, if the quantized fluxes
+accumulate at `0`, the coefficient of `s²` of the per-site log-determinant difference
+(`curvatureCoeff`, defined from the determinants on the tori) is
+`Re 𝒯₂ = Re (MagneticSymbol.regulatorTransgression Θ 0 J₀ J₁)`: the limit of
+`HasTwistedJet.tendsto_perSiteLogDet_secondDifference`. -/
+theorem HasTwistedJet.curvatureCoeff_eq (hε : 0 < ε) {J₀ J₁ : TJet ι n} {B₀ B₁ : ℝ}
+    (hh₀ : HasTwistedJet ε h₀ J₀ B₀) (hh₁ : HasTwistedJet ε h₁ J₁ B₁)
+    (hu : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ κ, IsUnit (symbT (TJet.segment J₀ J₁ t).k₀ κ))
+    [(𝓝[quantizedFluxes ι Θ] (0 : ℝ)).NeBot] :
+    curvatureCoeff Θ h₀ h₁ = (MagneticSymbol.regulatorTransgression Θ 0 J₀.symb J₁.symb).re :=
+  (HasTwistedJet.tendsto_perSiteLogDet_secondDifference hε hh₀ hh₁ hu).limUnder_eq
 
 end Coefficient
 

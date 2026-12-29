@@ -6,6 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.ChamberDirac.Cluster
+public import GibbsMeasure.Model.ChamberDirac.ComplexLinkField
 public import GibbsMeasure.Model.ChamberDirac.ReflectionPositivity
 
 /-!
@@ -299,12 +300,6 @@ end Normal
 section BondLink
 
 variable {n : ℕ} {X : Type*} [AddCommGroup X] (p : (Fin (n + 1) → ℤ) →+ X)
-
-/-- **The link under a bond of type `n + 1`**: from `k` to `k + e ν` if the bond at `(k, r)` moves
-along `+e ν` (`ν = r 0`), from `k - e ν` to `k` if it moves along `-e ν`. -/
-noncomputable def bondLink (x : X × SignedPerm (Fin (n + 1))) : CubicalCell X (Fin (n + 1)) 1 :=
-  if x.2.left (x.2.right 0) = 1 then linkEquiv (x.1, x.2.right 0)
-  else linkEquiv (x.1 - p (Pi.single (x.2.right 0) 1), x.2.right 0)
 
 /-- The link under a bond is the cell of its coordinates `bondLinkCoord`
 (`Model/ChamberDirac/Cluster`). -/

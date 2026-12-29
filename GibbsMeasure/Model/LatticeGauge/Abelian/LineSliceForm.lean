@@ -84,19 +84,19 @@ theorem sum_torusDist_mul_exp_neg_link_le {M : ℕ} [NeZero M] (x : ι → ZMod 
         gcongr
         exact sum_exp_neg_mul_torusDist_link_le x (by positivity)
 
-/-- **The normalised coarse form is exponentially local, uniformly in odd `L`, `k` and the
+/-- **The normalised coarse form is exponentially local, uniformly in `L`, `k` and the
 torus**: `L^{(4-d)k} |Δ_k (l, l')| ≤ C e^{-γ d(l, l')}` in the torus distance of the sites. -/
 theorem exists_isExpLocal_lineCoarseForm :
-    ∃ C γ : ℝ, 0 ≤ C ∧ 0 < γ ∧ ∀ (L : ℕ) [NeZero L], Odd L → ∀ (k M : ℕ) [NeZero M],
+    ∃ C γ : ℝ, 0 ≤ C ∧ 0 < γ ∧ ∀ (L : ℕ) [NeZero L] (k M : ℕ) [NeZero M],
       IsExpLocal (M := M) (fun l : LatticeLink (ι → ZMod M) ι ↦ l.site) (fun l ↦ l.site)
         ((((L : ℝ) ^ k) ^ 4 / ((L : ℝ) ^ k) ^ Fintype.card ι) • lineCoarseForm L M k) C γ := by
   obtain ⟨C, γ, hγ, h⟩ := exists_abs_lineCoarseForm_mulVec_single_le (ι := ι)
   refine ⟨max C 0, γ / (Fintype.card ι + 1), le_max_right _ _, by positivity,
-    fun L _ hL k M _ l l' ↦ ?_⟩
+    fun L _ k M _ l l' ↦ ?_⟩
   have hLk : (0 : ℝ) < (L : ℝ) ^ k := pow_pos (Nat.cast_pos.2 (NeZero.pos L)) k
   have hentry : lineCoarseForm L M k l l' = (lineCoarseForm L M k *ᵥ Pi.single l' 1) l := by
     simp [mulVec, dotProduct, Pi.single_apply]
-  have hb := h L hL k M l'.site l'.dir l.site l.dir
+  have hb := h L k M l'.site l'.dir l.site l.dir
   have hl : (⟨l.site, l.dir⟩ : LatticeLink (ι → ZMod M) ι) = l := rfl
   have hl' : (⟨l'.site, l'.dir⟩ : LatticeLink (ι → ZMod M) ι) = l' := rfl
   rw [hl, hl', ← hentry] at hb
@@ -156,7 +156,8 @@ theorem abs_cfc_inv_sqrt_apply_le_of_isExpLocal {M : ℕ} [NeZero M]
 
 theorem transpose_lineCoarseForm {L N : ℕ} [NeZero L] [NeZero N] (k : ℕ) :
     (lineCoarseForm (ι := ι) L N k)ᵀ = lineCoarseForm L N k := by
-  simp only [lineCoarseForm, coarseForm, transpose_mul, transpose_transpose, Matrix.mul_assoc]
+  simp only [lineCoarseForm, coarseForm_eq_transpose, transpose_mul, transpose_transpose,
+    Matrix.mul_assoc]
 
 omit [LinearOrder ι] in
 /-- The identity is exponentially local at every rate. -/

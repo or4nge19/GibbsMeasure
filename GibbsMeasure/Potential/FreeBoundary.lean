@@ -186,14 +186,16 @@ lemma indicator_tail_eq (Δ Λ B : Finset S) :
     {A : Finset S | ¬ Disjoint A Λ ∧ ¬ A ⊆ Δ}.indicator (fun A ↦ ⨆ η, ‖Φ A η‖ₑ) B
       = {A : Finset S | A ∉ Δ.powerset}.indicator (Φ.termNorm Λ) B := by
   by_cases hsub : B ⊆ Δ
-  · rw [Set.indicator_of_notMem (fun h ↦ h.2 hsub),
+  · rw [Set.indicator_of_notMem
+        (show B ∉ {A : Finset S | ¬ Disjoint A Λ ∧ ¬ A ⊆ Δ} from fun h ↦ h.2 hsub),
       Set.indicator_of_notMem
         (show B ∉ {A : Finset S | A ∉ Δ.powerset} from
           fun h ↦ h (Finset.mem_powerset.2 hsub))]
   · rw [Set.indicator_of_mem
       (show B ∈ {A : Finset S | A ∉ Δ.powerset} from fun h ↦ hsub (Finset.mem_powerset.1 h))]
     by_cases hd : Disjoint B Λ
-    · rw [Set.indicator_of_notMem (fun h ↦ h.1 hd), termNorm_of_disjoint hd]
+    · rw [Set.indicator_of_notMem
+        (show B ∉ {A : Finset S | ¬ Disjoint A Λ ∧ ¬ A ⊆ Δ} from fun h ↦ h.1 hd), termNorm_of_disjoint hd]
     · rw [Set.indicator_of_mem
         (show B ∈ {A : Finset S | ¬ Disjoint A Λ ∧ ¬ A ⊆ Δ} from ⟨hd, hsub⟩),
         termNorm_of_not_disjoint hd]

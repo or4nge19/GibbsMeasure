@@ -18,10 +18,13 @@ The cubes of the flat torus `ℝ^ι / Nℤ^ι` are indexed by `(ℤ/N)^ι`, and 
   `torusTreeLength N X := ⨅ {d(X̂) | X̂ ⊆ ℤ^ι finite, X̂ mod N = X}`
 
 is the least linear size (`d(X̂) = treeLength (⋃ n ∈ X̂, unitCube n) (unitCube '' X̂)`) of a set of
-cubes of `ℤ^ι` projecting onto `X`; the projection need not be injective on `X̂`. Bałaban's
-lattices are tori (CMP 109 §0), and [CA] I (g1)–(g3) measures `d_j` there by tree graphs of the
-flat torus. The flat torus is not a normed space, so `treeLength` does not apply to it, and the
-covering map is used instead. (A network of the flat torus lifts, along a spanning tree, to a
+cubes of `ℤ^ι` projecting onto `X`; the projection need not be injective on `X̂`. It is the
+region `R = unitCube` case of `torusTreeLengthIn R N X`, the same infimum over networks in
+`⋃ n ∈ X̂, R n` (`torusTreeLengthIn_mono`: a larger region gives a smaller size;
+`card_le_three_pow_mul_torusTreeLengthIn_add_one`: the volume bound holds in every region).
+Bałaban's lattices are tori (CMP 109 §0), and [CA] I (g1)–(g3) measures `d_j` there by tree graphs
+of the flat torus. The flat torus is not a normed space, so `treeLength` does not apply to it, and
+the covering map is used instead. (A network of the flat torus lifts, along a spanning tree, to a
 network of `ℝ^ι` meeting a set of cubes that projects onto `X`, and networks of `ℝ^ι` project;
 this comparison is not formalized.) With `d = #ι` and the torus wall graph
 `SimpleGraph.cubeWallGraph ι (ZMod N)` (`addCayley (range fun i => Pi.single i 1)`) on
@@ -104,17 +107,85 @@ end Lift
 
 variable [Fintype ι]
 
-/-- The **tree length of a set of cubes of the discrete torus** `(ℤ/N)^ι`: the least tree length
-`d(Z)` of a finite set `Z` of cubes of `ℤ^ι` whose reduction mod `N` is `X`. -/
-noncomputable def torusTreeLength (N : ℕ) (X : Finset (ι → ZMod N)) : ℝ≥0∞ :=
+/-- The **tree length of a set of cubes of the discrete torus in a network region** `R`: the least
+`treeLength (⋃ n ∈ Z, R n) (unitCube '' Z)` over the finite sets `Z` of cubes of `ℤ^ι` whose
+reduction mod `N` is `X`, the networks lying in the union of the regions `R n`, `n ∈ Z`, and
+meeting every cube of `Z`. `R = unitCube` is Bałaban's size (networks inside the cubes,
+`torusTreeLength`); `R = cubeSkeleton` is the size by connected unions of cube edges
+(`TreeLength/Skeleton.lean`). -/
+noncomputable def torusTreeLengthIn (R : (ι → ℤ) → Set (EuclideanSpace ℝ ι)) (N : ℕ)
+    (X : Finset (ι → ZMod N)) : ℝ≥0∞ :=
   ⨅ (Z : Finset (ι → ℤ)) (_ : Z.image (fun n i => (n i : ZMod N)) = X),
-    treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z)
+    treeLength (⋃ n ∈ Z, R n) (unitCube '' Z)
+
+/-- The **tree length of a set of cubes of the discrete torus** `(ℤ/N)^ι`: the least tree length
+`d(Z)` of a finite set `Z` of cubes of `ℤ^ι` whose reduction mod `N` is `X`, the networks lying
+inside the cubes (`torusTreeLengthIn` at the region `unitCube`; formula `torusTreeLength_def`). -/
+noncomputable def torusTreeLength (N : ℕ) (X : Finset (ι → ZMod N)) : ℝ≥0∞ :=
+  torusTreeLengthIn unitCube N X
+
+/-- The defining formula of the torus tree length. -/
+theorem torusTreeLength_def (N : ℕ) (X : Finset (ι → ZMod N)) :
+    torusTreeLength N X = ⨅ (Z : Finset (ι → ℤ)) (_ : Z.image (fun n i => (n i : ZMod N)) = X),
+      treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) :=
+  rfl
+
+section Region
+
+variable {R R' : (ι → ℤ) → Set (EuclideanSpace ℝ ι)}
+
+/-- A set of cubes of `ℤ^ι` projecting onto `X` bounds the torus tree length of `X` in a
+region. -/
+theorem torusTreeLengthIn_le {X : Finset (ι → ZMod N)} {Z : Finset (ι → ℤ)}
+    (hZ : Z.image (fun n i => (n i : ZMod N)) = X) :
+    torusTreeLengthIn R N X ≤ treeLength (⋃ n ∈ Z, R n) (unitCube '' Z) :=
+  iInf₂_le Z hZ
+
+/-- A lower bound valid for every set of cubes of `ℤ^ι` projecting onto `X` holds for the torus
+tree length of `X` in a region. -/
+theorem le_torusTreeLengthIn {X : Finset (ι → ZMod N)} {b : ℝ≥0∞}
+    (h : ∀ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X →
+      b ≤ treeLength (⋃ n ∈ Z, R n) (unitCube '' Z)) :
+    b ≤ torusTreeLengthIn R N X :=
+  le_iInf₂ h
+
+/-- A lower bound `b ≤ d_R(Z) + c`, valid for every set `Z` of cubes of `ℤ^ι` projecting onto
+`X`, holds for the torus tree length of `X` in the region `R`. -/
+theorem le_torusTreeLengthIn_add {X : Finset (ι → ZMod N)} {b c : ℝ≥0∞}
+    (h : ∀ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X →
+      b ≤ treeLength (⋃ n ∈ Z, R n) (unitCube '' Z) + c) :
+    b ≤ torusTreeLengthIn R N X + c := by
+  simp only [torusTreeLengthIn, ENNReal.iInf_add]
+  exact le_iInf₂ h
+
+/-- **Monotonicity in the region**: a larger region admits more networks, so a smaller size. -/
+theorem torusTreeLengthIn_mono (h : ∀ n, R n ⊆ R' n) (N : ℕ) (X : Finset (ι → ZMod N)) :
+    torusTreeLengthIn R' N X ≤ torusTreeLengthIn R N X :=
+  le_torusTreeLengthIn fun _ hZ => (torusTreeLengthIn_le hZ).trans
+    (treeLength_anti (iUnion₂_mono fun n _ => h n))
+
+/-- **Volume bound on the torus in any region**: `#X ≤ 3ᵈ (d_R(X) + 1)` for every set `X` of torus
+cubes, from the volume bound on `ℤᵈ` (in any ambient set) for any set of cubes projecting onto
+`X`. -/
+theorem card_le_three_pow_mul_torusTreeLengthIn_add_one (R : (ι → ℤ) → Set (EuclideanSpace ℝ ι))
+    (X : Finset (ι → ZMod N)) :
+    (X.card : ℝ≥0∞) ≤ 3 ^ Fintype.card ι * (torusTreeLengthIn R N X + 1) := by
+  have h3 : (3 : ℝ≥0∞) ^ Fintype.card ι ≠ 0 := pow_ne_zero _ (by norm_num)
+  have h3' : (3 : ℝ≥0∞) ^ Fintype.card ι ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+  simp only [torusTreeLengthIn, ENNReal.iInf_add, ENNReal.mul_iInf_of_ne h3 h3']
+  refine le_iInf₂ fun Z hZ => ?_
+  calc (X.card : ℝ≥0∞) ≤ Z.card := by
+        rw [← hZ]
+        exact_mod_cast Finset.card_image_le
+    _ ≤ _ := card_le_three_pow_mul_treeLength_add_one _ Z
+
+end Region
 
 /-- A set of cubes of `ℤ^ι` projecting onto `X` bounds the torus tree length of `X`. -/
 theorem torusTreeLength_le {X : Finset (ι → ZMod N)} {Z : Finset (ι → ℤ)}
     (hZ : Z.image (fun n i => (n i : ZMod N)) = X) :
     torusTreeLength N X ≤ treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) :=
-  iInf₂_le Z hZ
+  torusTreeLengthIn_le hZ
 
 /-- A lower bound valid for every set of cubes of `ℤ^ι` projecting onto `X` holds for the torus
 tree length of `X`. -/
@@ -122,29 +193,21 @@ theorem le_torusTreeLength {X : Finset (ι → ZMod N)} {b : ℝ≥0∞}
     (h : ∀ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X →
       b ≤ treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z)) :
     b ≤ torusTreeLength N X :=
-  le_iInf₂ h
+  le_torusTreeLengthIn h
 
 /-- **Volume bound on the torus**: `#X ≤ 3ᵈ (d(X) + 1)` for every set `X` of torus cubes, from the
 volume bound on `ℤᵈ` for any set of cubes projecting onto `X`. -/
 theorem card_le_three_pow_mul_torusTreeLength_add_one (X : Finset (ι → ZMod N)) :
-    (X.card : ℝ≥0∞) ≤ 3 ^ Fintype.card ι * (torusTreeLength N X + 1) := by
-  have h3 : (3 : ℝ≥0∞) ^ Fintype.card ι ≠ 0 := pow_ne_zero _ (by norm_num)
-  have h3' : (3 : ℝ≥0∞) ^ Fintype.card ι ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
-  simp only [torusTreeLength, ENNReal.iInf_add, ENNReal.mul_iInf_of_ne h3 h3']
-  refine le_iInf₂ fun Z hZ => ?_
-  calc (X.card : ℝ≥0∞) ≤ Z.card := by
-        rw [← hZ]
-        exact_mod_cast Finset.card_image_le
-    _ ≤ _ := card_le_three_pow_mul_treeLength_add_one _ Z
+    (X.card : ℝ≥0∞) ≤ 3 ^ Fintype.card ι * (torusTreeLength N X + 1) :=
+  card_le_three_pow_mul_torusTreeLengthIn_add_one unitCube X
 
 /-- A lower bound `b ≤ d(Z) + c`, valid for every set `Z` of cubes of `ℤ^ι` projecting onto `X`,
 holds for the torus tree length of `X`. -/
 theorem le_torusTreeLength_add {X : Finset (ι → ZMod N)} {b c : ℝ≥0∞}
     (h : ∀ Z : Finset (ι → ℤ), Z.image (fun n i => (n i : ZMod N)) = X →
       b ≤ treeLength (⋃ n ∈ Z, unitCube n) (unitCube '' Z) + c) :
-    b ≤ torusTreeLength N X + c := by
-  simp only [torusTreeLength, ENNReal.iInf_add]
-  exact le_iInf₂ h
+    b ≤ torusTreeLength N X + c :=
+  le_torusTreeLengthIn_add h
 
 /-- **Non-wrapping domains** ([CA] I (g3)). If `Z` projects onto `X` and `2 (d(Z) + 1) ≤ N`, then
 the torus tree length of `X` is `d(Z)`: a set `W` projecting onto `X` with `d(W) < d(Z)` would be

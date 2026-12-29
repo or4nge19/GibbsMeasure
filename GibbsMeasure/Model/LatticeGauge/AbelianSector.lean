@@ -168,7 +168,7 @@ theorem backgroundDifference_abelianField_apply (τ : n → ℝ) (B : LatticeLin
     (backgroundDifference unitVec (abelianField τ B) C x μ : Matrix n n ℂ) j k =
       (∑ b, linkMono (ghostShift μ b) (ghostChain μ b) (ghostRow b) ((τ j - τ k) • B)
         (sectorScalar C j k)) x () := by
-  simp only [backgroundDifference, Matrix.sub_apply, abelianField,
+  simp only [backgroundDifference_apply, Matrix.sub_apply, abelianField,
     unitaryConj_diagPhase_apply, Finset.sum_apply, Fintype.sum_bool, ghostShift, ghostRow,
     ghostChain, ↓reduceIte, Bool.false_eq_true, linkMono, Pi.smul_apply, smul_eq_mul, sub_zero,
     sub_neg_eq_add, sectorScalar, Finsupp.mapDomain_zero, chainPair_zero_left,
@@ -248,7 +248,7 @@ theorem isCovariant_ghostFamily : (ghostFamily ι).IsCovariant 1 := by
   rintro ⟨μ, a, b⟩ lam
   simp only [ghostFamily, chainPair_mapDomain_linkTranslate, chainPair_sub_left, one_mul]
   cases a <;> cases b <;>
-    simp [ghostChain, ghostShift, chainPair, linkGrad, linkTranslate_eq_mk, unitVec,
+    simp [ghostChain, ghostShift, chainPair, linkGrad_apply, linkTranslate_eq_mk, unitVec,
       Finsupp.sum_single_index]
 
 omit [DecidableEq ι] in

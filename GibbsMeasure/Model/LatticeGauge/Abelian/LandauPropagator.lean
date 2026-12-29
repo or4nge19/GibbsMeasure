@@ -474,8 +474,8 @@ theorem landauPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a : �
     landauPropagatorConst ι a * (b ⬝ᵥ b) ≤
       ((L ^ k : ℕ) : ℝ) ^ Fintype.card ι / ((L ^ k : ℕ) : ℝ) ^ 4 *
         (b ⬝ᵥ ((LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k) *
-          (landauFormOf (curlMatrix ι (torusSize L N k))
-            (LinearMap.toMatrix' (gradient (X := ι → ZMod (torusSize L N k)) (ι := ι)
+          (landauFormOf (curlMatrix ι (towerSize L N k))
+            (LinearMap.toMatrix' (gradient (X := ι → ZMod (towerSize L N k)) (ι := ι)
               (Pi.single · 1)))
             (LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k))
             (LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k))
@@ -483,11 +483,11 @@ theorem landauPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a : �
           (LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k))ᵀ) *ᵥ b)) := by
   have hQ : LinearMap.toMatrix' (iterLineAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusLineAverage (ι := ι) (L ^ k) N).comp
-        (linkTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
+        (linkTransport (ι := ι) (towerSize_eq (L := L) (N := N) k)).toLinearMap) :=
     congrArg _ (LinearMap.ext fun A ↦ iterLineAverage_eq_torusLineAverage_pow k A)
   have hQ' : LinearMap.toMatrix' (iterSiteAverage (ι := ι) L N k) =
       LinearMap.toMatrix' ((torusSiteAverage (ι := ι) (L ^ k) N).comp
-        (siteTransport (ι := ι) (torusSize_eq (L := L) (N := N) k)).toLinearMap) :=
+        (siteTransport (ι := ι) (towerSize_eq (L := L) (N := N) k)).toLinearMap) :=
     congrArg _ (LinearMap.ext fun χ ↦ iterSiteAverage_eq_torusSiteAverage_pow k χ)
   rw [hQ, hQ']
   have key : ∀ (M : ℕ) [NeZero M] (h : M = L ^ k * N),
@@ -516,7 +516,7 @@ theorem landauPropagatorConst_mul_le_iter {L : ℕ} [NeZero L] (k : ℕ) {a : �
       LinearMap.ext fun χ ↦ by simp [siteTransport_self]
     rw [e1, e2]
     exact landauPropagatorConst_mul_le ha b
-  exact key _ (torusSize_eq k)
+  exact key _ (towerSize_eq k)
 
 end Torus
 

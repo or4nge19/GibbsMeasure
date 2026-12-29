@@ -6,6 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import GibbsMeasure.Model.LatticeGauge.CoarsePlaquette
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
+public import GibbsMeasure.Mathlib.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The linearised block average at a background field
@@ -44,10 +46,25 @@ section Twist
 
 /-- The adjoint action `a ↦ u a u⋆` of a unitary, as a real continuous linear map. -/
 noncomputable def unitaryConj (u : unitary A) : A →L[ℝ] A :=
-  ContinuousLinearMap.mulLeftRight ℝ A (u : A) (star (u : A))
+  { (Unitary.conjStarAlgAut ℂ A u).toAlgEquiv.toLinearMap.restrictScalars ℝ with
+    cont := (continuous_const.mul continuous_id).mul continuous_const }
 
 theorem unitaryConj_apply (u : unitary A) (a : A) : unitaryConj u a = u * a * star (u : A) :=
-  ContinuousLinearMap.mulLeftRight_apply _ _ _ _ _
+  rfl
+
+/-- Unitary conjugation is the conjugation action `ConjAct.smulOneHom` of the unitary group, the
+transport of the operators generic in the background group (`covariantGrad`). -/
+theorem smulOneHom_smul_eq_unitaryConj (u : unitary A) (a : A) :
+    ConjAct.smulOneHom A u • a = unitaryConj u a :=
+  ConjAct.smulOneHom_unitary_smul u a
+
+/-- Inverse transport in the native adjoint representation is inverse unitary conjugation. -/
+theorem inv_conjStarAlgAut_smul (u : unitary A) (a : A) :
+    ((Unitary.conjStarAlgAut ℂ A u).toAlgEquiv.toLinearEquiv)⁻¹ • a =
+      unitaryConj u⁻¹ a := by
+  change (Unitary.conjStarAlgAut ℂ A u).symm a = _
+  rw [Unitary.conjStarAlgAut_symm, Unitary.star_eq_inv]
+  rfl
 
 theorem norm_unitaryConj_apply (u : unitary A) (a : A) : ‖unitaryConj u a‖ = ‖a‖ := by
   rw [unitaryConj_apply, mul_assoc, CStarRing.norm_coe_unitary_mul,
@@ -58,9 +75,14 @@ theorem isSelfAdjoint_unitaryConj (u : unitary A) {a : A} (ha : IsSelfAdjoint a)
   rw [unitaryConj_apply]
   exact ha.conjugate _
 
-theorem unitaryConj_I_smul (u : unitary A) (z : A) :
-    unitaryConj u (I • z) = I • unitaryConj u z := by
+/-- The adjoint action is `ℂ`-linear. -/
+theorem unitaryConj_smul_complex (u : unitary A) (c : ℂ) (z : A) :
+    unitaryConj u (c • z) = c • unitaryConj u z := by
   simp only [unitaryConj_apply, smul_mul_assoc, mul_smul_comm]
+
+theorem unitaryConj_I_smul (u : unitary A) (z : A) :
+    unitaryConj u (I • z) = I • unitaryConj u z :=
+  unitaryConj_smul_complex u I z
 
 variable (W : LatticeLink X ι → unitary A)
 
@@ -363,58 +385,45 @@ theorem length_blockLoopWord (L : ℕ) (μ : ι) (Γ Γ' : List (ι × Bool)) :
   simp [blockLoopWord, FreeGroup.invRev_length]
   omega
 
-/-- **The linearised double-contour average at a background field** (T. Bałaban, CMP 98 (1985),
-(139), second member, in the form of the companion account; our constant): there are `C` and
-`ρ > 0` (depending on `A`, `d` and `L`) such that at every background `W` with plaquette
-holonomies within `a₀ < ρ` of `1`, on every coarse link and in every direction `Y` with
-`‖Y(l)‖ ≤ η`, the right-trivialised derivative `q` of the block average of `exp (i t Y) W` at
-`t = 0` exists and is within `C a₀ η` of the parallel-transported abelian linearisation
-`linearisedBlockAverage` (so it equals it at a flat background, `a₀ = 0`). -/
-theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL : 0 < L) :
-    ∃ C ρ : ℝ, 0 < ρ ∧ ∀ (W : LatticeLink X ι → unitary A) {a₀ : ℝ}, 0 ≤ a₀ → a₀ < ρ →
-      (∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e W p : unitary A) : A) - 1‖ ≤ a₀) →
-      ∀ (y : X) (μ : ι) (Y : LatticeLink X ι → selfAdjoint A) {η : ℝ}, (∀ l, ‖Y l‖ ≤ η) →
+/-- **The linearised double-contour average at a background with small loops** (T. Bałaban,
+CMP 98 (1985), (139), second member, in the form of the companion account; our constant): there
+are `C ≥ 0` and `ρ > 0` (depending on `A`, `d` and `L`) such that at every background `W`, on every
+coarse link `(y, μ)` whose loops of the double-contour average are within `b < ρ` of `1`, in every
+direction `Y` with `‖Y(l)‖ ≤ η`, the right-trivialised derivative `q` of the block average of
+`exp (i t Y) W` at `t = 0` exists and is within `C b η` of the parallel-transported abelian
+linearisation `linearisedBlockAverage`. Only the loops from `y` are read: no hypothesis on the
+rest of the field. -/
+theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField_of_loop {L : ℕ} (hL : 0 < L) :
+    ∃ C ρ : ℝ, 0 ≤ C ∧ 0 < ρ ∧ ∀ (W : LatticeLink X ι → unitary A) {b : ℝ}, 0 ≤ b → b < ρ →
+      ∀ (y : X) (μ : ι), (∀ t ∈ loopIndex (ι := ι) L,
+        ‖((pathHolonomy e W y (blockLoopWord L μ t.2.1 t.2.2) : unitary A) : A) - 1‖ ≤ b) →
+      ∀ (Y : LatticeLink X ι → selfAdjoint A) {η : ℝ}, (∀ l, ‖Y l‖ ≤ η) →
         ∃ q : A, HasDerivAt (fun τ : ℝ ↦ (Unitary.argSelfAdjoint
             (blockAverage e L (twistField W (τ • Y)) y μ * (blockAverage e L W y μ)⁻¹) : A))
             q 0 ∧
-          ‖q - linearisedBlockAverage e W L y μ Y‖ ≤ C * a₀ * η := by
+          ‖q - linearisedBlockAverage e W L y μ Y‖ ≤ C * b * η := by
   obtain ⟨ℓ, r, Cℓ, hr, hℓ, hℓ1, harg⟩ := exists_log_fderiv (A := A)
   obtain ⟨Ce, ρe, hρe, hexpD⟩ := exists_exp_fderiv (A := A)
-  set C₁ : ℝ := (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 with hC₁
   set m : ℝ := 2 * (((Fintype.card ι + 1) * L : ℕ) : ℝ) with hm
-  set K₁ : ℝ := (|Cℓ| + 1) * C₁ * m with hK₁
-  have hC₁0 : 0 ≤ C₁ := by positivity
+  set K₁ : ℝ := (|Cℓ| + 1) * m with hK₁
   have hm0 : 0 ≤ m := by positivity
   have hK₁0 : 0 ≤ K₁ := by positivity
-  refine ⟨(|Ce| + 1) * (π / 2 * C₁) * (m + K₁) + K₁ + π * C₁ * L,
-    min 1 (min (r / (2 * (C₁ + 1))) (ρe / (2 * (C₁ + 1)))), by positivity,
-    fun W a₀ ha₀ ha₀ρ hW y μ Y η hY ↦ ?_⟩
+  have hC0 : 0 ≤ (|Ce| + 1) * (π / 2) * (m + K₁) + K₁ + π * L := by
+    have : 0 ≤ (|Ce| + 1) * (π / 2) := by positivity
+    have : 0 ≤ (|Ce| + 1) * (π / 2) * (m + K₁) := mul_nonneg this (add_nonneg hm0 hK₁0)
+    positivity
+  refine ⟨(|Ce| + 1) * (π / 2) * (m + K₁) + K₁ + π * L, min 1 (min (r / 2) (ρe / 2)), hC0,
+    by positivity, fun W a₀ ha₀ ha₀ρ y μ hloop1 Y η hY ↦ ?_⟩
   have ha₁ : a₀ ≤ 1 := ha₀ρ.le.trans (min_le_left _ _)
-  have ha₂ : a₀ < r / (2 * (C₁ + 1)) := ha₀ρ.trans_le ((min_le_right _ _).trans (min_le_left _ _))
-  have ha₃ : a₀ < ρe / (2 * (C₁ + 1)) :=
-    ha₀ρ.trans_le ((min_le_right _ _).trans (min_le_right _ _))
-  have hC₁a : C₁ * a₀ < r := by
-    rw [lt_div_iff₀ (by positivity)] at ha₂
-    nlinarith
-  have hga : π / 2 * (C₁ * a₀) < ρe := by
-    rw [lt_div_iff₀ (by positivity)] at ha₃
-    have h1 : π / 2 * (C₁ * a₀) ≤ 2 * (C₁ * a₀) :=
-      mul_le_mul_of_nonneg_right (by linarith [Real.pi_le_four]) (by positivity)
-    have h2 : 2 * (C₁ * a₀) ≤ a₀ * (2 * (C₁ + 1)) := by nlinarith
+  have hC₁a : a₀ < r := by
+    have := ha₀ρ.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+    linarith
+  have hga : π / 2 * a₀ < ρe := by
+    have h3 := ha₀ρ.trans_le ((min_le_right _ _).trans (min_le_right _ _))
+    have h1 : π / 2 * a₀ ≤ 2 * a₀ :=
+      mul_le_mul_of_nonneg_right (by linarith [Real.pi_le_four]) ha₀
     linarith
   have hη : 0 ≤ η := (norm_nonneg _).trans (hY ⟨y, μ⟩)
-  -- the loops are within `C₁ a₀` of `1`
-  have hloop1 (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) (ht : t ∈ loopIndex L) :
-      ‖((pathHolonomy e W y (blockLoopWord L μ t.2.1 t.2.2) : unitary A) : A) - 1‖ ≤
-        C₁ * a₀ := by
-    obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
-    refine (norm_pathHolonomy_blockLoopWord_sub_one_le hW ha₀ hΓ hΓ' y).trans ?_
-    have hlen : ((t.2.1.length + L : ℕ) : ℝ) ≤ ((Fintype.card ι + 1) * L : ℕ) := by
-      have := length_le_of_mem_contourFamily hn hΓ
-      exact_mod_cast (by nlinarith : t.2.1.length + L ≤ (Fintype.card ι + 1) * L)
-    rw [hC₁]
-    gcongr
-    exact_mod_cast hlen
   have hlen (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) (ht : t ∈ loopIndex L) :
       ((blockLoopWord L μ t.2.1 t.2.2).length : ℝ) ≤ m := by
     obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
@@ -457,10 +466,10 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
     rw [linearisedBlockAverage, smul_smul, I_mul_I, neg_one_smul, neg_neg]
   rw [hflat]
   -- the norms
-  have hgen : ‖gen₀‖ ≤ π / 2 * (C₁ * a₀) := norm_blockAverageGenerator_le ha₀ hW hL y μ
-  have hE1 : ‖(E : A) - 1‖ ≤ π / 2 * (C₁ * a₀) :=
+  have hgen : ‖gen₀‖ ≤ π / 2 * a₀ := norm_blockAverageGenerator_le_of_loop hL y μ hloop1
+  have hE1 : ‖(E : A) - 1‖ ≤ π / 2 * a₀ :=
     (Unitary.norm_expUnitary_sub_one_le _).trans hgen
-  have hEs1 : ‖((star E : unitary A) : A) - 1‖ ≤ π / 2 * (C₁ * a₀) := by
+  have hEs1 : ‖((star E : unitary A) : A) - 1‖ ≤ π / 2 * a₀ := by
     rw [Unitary.coe_star, ← star_one, ← star_sub, norm_star]
     exact hE1
   have hht (t : Σ _ : ι → ℤ, List (ι × Bool) × List (ι × Bool)) (ht : t ∈ loopIndex L) :
@@ -501,11 +510,11 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
                 rw [h₁]
                 exact (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.le_opNorm _ _)
                   (norm_mul_le _ _))
-            _ ≤ (|Cℓ| * (C₁ * a₀)) * (m * η) + (m * η) * (C₁ * a₀) := by
+            _ ≤ (|Cℓ| * a₀) * (m * η) + (m * η) * a₀ := by
                 rw [hnh, norm_smul, norm_I, one_mul]
                 have hh := hht t ht
                 have hCl : ‖fderiv ℝ ℓ (u : A) - ContinuousLinearMap.id ℝ A‖ ≤
-                    |Cℓ| * (C₁ * a₀) :=
+                    |Cℓ| * a₀ :=
                   hdl.trans (by gcongr; exact le_abs_self _)
                 gcongr
             _ = K₁ * a₀ * η := by rw [hK₁]; ring
@@ -525,7 +534,7 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
       have := mul_le_mul_of_nonneg_left ha₁ hK₁0
       nlinarith
     nlinarith
-  have hDV : ‖D V - V‖ ≤ |Ce| * (π / 2 * (C₁ * a₀)) * ‖V‖ := by
+  have hDV : ‖D V - V‖ ≤ |Ce| * (π / 2 * a₀) * ‖V‖ := by
     have h₁ : D V - V = (D - ContinuousLinearMap.id ℝ A) V := by simp
     rw [h₁]
     refine (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
@@ -534,7 +543,7 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
       exact hgen.trans_lt hga
     · rw [norm_smul, norm_I, one_mul]
       calc Ce * ‖gen₀‖ ≤ |Ce| * ‖gen₀‖ := mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)
-        _ ≤ |Ce| * (π / 2 * (C₁ * a₀)) := mul_le_mul_of_nonneg_left hgen (abs_nonneg _)
+        _ ≤ |Ce| * (π / 2 * a₀) := mul_le_mul_of_nonneg_left hgen (abs_nonneg _)
   -- the decomposition of the difference
   set s' : A := ((star E : unitary A) : A) with hs'
   have hsplit : -(I • (D V * s')) + (E : A) * hP * s' - (-(I • (I • hsum)) + hP) =
@@ -543,7 +552,7 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
     simp only [sub_mul, mul_sub, mul_one, one_mul, smul_add, smul_sub, neg_add, neg_sub]
     abel
   rw [hsplit]
-  set g₀ := π / 2 * (C₁ * a₀) with hg₀
+  set g₀ := π / 2 * a₀ with hg₀
   have hg₀0 : 0 ≤ g₀ := by positivity
   have h₁ : ‖(D V - V) * s'‖ ≤ |Ce| * g₀ * ‖V‖ := by
     rw [hs', CStarRing.norm_mul_coe_unitary]
@@ -571,7 +580,7 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
     calc (|Ce| * g₀ + g₀) * ‖V‖ = (|Ce| + 1) * g₀ * ‖V‖ := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hVn (by positivity)
   have hfin : (|Ce| + 1) * g₀ * ((m + K₁) * η) + K₁ * a₀ * η + 2 * (g₀ * (L * η)) =
-      ((|Ce| + 1) * (π / 2 * C₁) * (m + K₁) + K₁ + π * C₁ * L) * a₀ * η := by
+      ((|Ce| + 1) * (π / 2) * (m + K₁) + K₁ + π * L) * a₀ * η := by
     rw [hg₀]
     ring
   calc (|Ce| * g₀ * ‖V‖ + ‖V‖ * g₀ + K₁ * a₀ * η) + (g₀ * (L * η) + L * η * g₀)
@@ -579,6 +588,46 @@ theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL :
     _ ≤ (|Ce| + 1) * g₀ * ((m + K₁) * η) + K₁ * a₀ * η + 2 * (g₀ * (L * η)) := by
       gcongr
     _ = _ := hfin
+
+/-- **The linearised double-contour average at a background field** (T. Bałaban, CMP 98 (1985),
+(139), second member, in the form of the companion account; our constant): there are `C` and
+`ρ > 0` (depending on `A`, `d` and `L`) such that at every background `W` with plaquette
+holonomies within `a₀ < ρ` of `1`, on every coarse link and in every direction `Y` with
+`‖Y(l)‖ ≤ η`, the right-trivialised derivative `q` of the block average of `exp (i t Y) W` at
+`t = 0` exists and is within `C a₀ η` of the parallel-transported abelian linearisation
+`linearisedBlockAverage` (so it equals it at a flat background, `a₀ = 0`). The loops are within
+`((d + 1) L)² a₀` of `1` (`norm_pathHolonomy_blockLoopWord_sub_one_le`), so this is
+`exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField_of_loop`. -/
+theorem exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField {L : ℕ} (hL : 0 < L) :
+    ∃ C ρ : ℝ, 0 < ρ ∧ ∀ (W : LatticeLink X ι → unitary A) {a₀ : ℝ}, 0 ≤ a₀ → a₀ < ρ →
+      (∀ p : LatticePlaquette X ι, ‖((plaquetteHolonomy e W p : unitary A) : A) - 1‖ ≤ a₀) →
+      ∀ (y : X) (μ : ι) (Y : LatticeLink X ι → selfAdjoint A) {η : ℝ}, (∀ l, ‖Y l‖ ≤ η) →
+        ∃ q : A, HasDerivAt (fun τ : ℝ ↦ (Unitary.argSelfAdjoint
+            (blockAverage e L (twistField W (τ • Y)) y μ * (blockAverage e L W y μ)⁻¹) : A))
+            q 0 ∧
+          ‖q - linearisedBlockAverage e W L y μ Y‖ ≤ C * a₀ * η := by
+  obtain ⟨C, ρ, -, hρ, H⟩ :=
+    exists_hasDerivAt_argSelfAdjoint_blockAverage_twistField_of_loop (A := A) e hL
+  set C₁ : ℝ := (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 with hC₁
+  have hC₁0 : 0 ≤ C₁ := by positivity
+  refine ⟨C * C₁, ρ / (C₁ + 1), div_pos hρ (by positivity),
+    fun W a₀ ha₀ ha₀ρ hW y μ Y η hY ↦ ?_⟩
+  have hb : C₁ * a₀ < ρ := by
+    rw [lt_div_iff₀ (by positivity)] at ha₀ρ
+    nlinarith
+  have hloop : ∀ t ∈ loopIndex (ι := ι) L,
+      ‖((pathHolonomy e W y (blockLoopWord L μ t.2.1 t.2.2) : unitary A) : A) - 1‖ ≤
+        C₁ * a₀ := fun t ht ↦ by
+    obtain ⟨hn, hΓ, hΓ'⟩ := mem_loopIndex.1 ht
+    refine (norm_pathHolonomy_blockLoopWord_sub_one_le hW ha₀ hΓ hΓ' y).trans ?_
+    have hlen : ((t.2.1.length + L : ℕ) : ℝ) ≤ ((Fintype.card ι + 1) * L : ℕ) := by
+      have := length_le_of_mem_contourFamily hn hΓ
+      exact_mod_cast (by nlinarith : t.2.1.length + L ≤ (Fintype.card ι + 1) * L)
+    rw [hC₁]
+    gcongr
+    exact_mod_cast hlen
+  obtain ⟨q, hq, hqb⟩ := H W (mul_nonneg hC₁0 ha₀) hb y μ hloop Y hY
+  exact ⟨q, hq, hqb.trans_eq (by ring)⟩
 
 end Linearised
 

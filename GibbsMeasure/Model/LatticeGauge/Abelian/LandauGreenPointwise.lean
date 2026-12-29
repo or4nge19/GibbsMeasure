@@ -10,7 +10,7 @@ public import GibbsMeasure.Model.LatticeGauge.Abelian.LandauGreenDecay
 /-!
 # Pointwise bounds of the Landau propagator of block means, uniformly in the level
 
-On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L` odd, `L ≥ 3`) with blocks of side `ℓ = L^k`, the
+On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L ≥ 2`) with blocks of side `ℓ = L^k`, the
 inverse of the Landau form `𝒜 = curlᵀ curl + ∇ R ∇ᵀ + a ℓ^{d-4} QᵀQ` (`lineLandauForm`) has the
 block form of the first bound of T. Bałaban, CMP 99 (1985), 389, (3.42) on `1`-forms at `U = 1`
 (`exists_abs_inv_lineLandauForm_mulVec_le_of_block`): for `f` supported on the links based in
@@ -347,13 +347,13 @@ variable (ι) in
 `|(linkDiag G′ f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m` for `f` supported on the links based in the
 block `z'` with `|f| ≤ m`, `ℓ = L^k`, uniformly in `k` and `N`. -/
 theorem exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z' : ι → ZMod N)
       (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
       ∀ l, |(linkDiag ι (meanForm (L ^ k) N ι (meanWeight ι a (L ^ k)))⁻¹ *ᵥ f) l| ≤
         B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
-  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B, δ, hB, hδ, h⟩ := exists_abs_inv_meanForm_mulVec_le_of_block ι hL ha
   refine ⟨B, δ, hB, hδ, fun k N _ z' f m hf hm l ↦ ?_⟩
   rw [linkDiag_mulVec]
   exact h k N l.site z' (fun x ↦ f ⟨x, l.dir⟩) m (fun x hx ↦ hf _ hx) (fun x ↦ hm _)
@@ -385,7 +385,7 @@ with `B`, `δ` depending on `d`, `L`, `a`, `p`, `B_D`, `δ_D` only. With `D = 1`
 first bound of CMP 99 (3.42) on `1`-forms at `U = 1`; with `D` a difference, `p = 1`, the
 second. -/
 theorem exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) (p : ℕ) {BD δD : ℝ} (hBD : 0 ≤ BD)
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) (p : ℕ) {BD δD : ℝ} (hBD : 0 ≤ BD)
     (hδD : 0 < δD) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N]
       (D : Matrix (LatticeLink (ι → ZMod (L ^ k * N)) ι) (LatticeLink (ι → ZMod (L ^ k * N)) ι) ℝ),
@@ -399,10 +399,10 @@ theorem exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : 
       ∀ l, |((D * (lineLandauForm ι (L ^ k) N a)⁻¹) *ᵥ f) l| ≤
         B * ((L : ℝ) ^ k) ^ p * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
   classical
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, hG⟩ := exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, hG⟩ := exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block ι hL ha
   obtain ⟨CY, δY, hCY, hδY, hY⟩ :=
-    exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le ι hL hLo ha
-  obtain ⟨γ, ε, hγ, hε, hD⟩ := exists_abs_dotProduct_inv_lineLandauForm_mulVec_le ι hL hLo ha
+    exists_abs_linkDiag_meanForm_sub_lineLandauForm_apply_le ι hL ha
+  obtain ⟨γ, ε, hγ, hε, hD⟩ := exists_abs_dotProduct_inv_lineLandauForm_mulVec_le ι hL ha
   set d : ℝ := (Fintype.card ι : ℝ)
   have hd : 0 ≤ d := Nat.cast_nonneg _
   set δ₀ := min (min δ₁ δY) δD
@@ -521,7 +521,7 @@ theorem exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : 
       C₄ * ℓ ^ p / (ℓ ^ 2 * ℓ ^ Fintype.card ι) * Real.exp (-(δ₂ * torusDist (linkBlock (L ^ k) N l)
         (linkBlock (L ^ k) N j))) := fun j ↦ by
     have hcol : (D * G * Y) l j = ((D * G) *ᵥ fun j' ↦ Y j' j) l := by
-      rw [mul_apply, mulVec, dotProduct]
+      rw [Matrix.mul_apply, mulVec, dotProduct]
     have hYcol : ∀ j', |Y j' j| ≤ CY' / (ℓ ^ 2 * ℓ ^ Fintype.card ι) *
         Real.exp (-(δ₀ * torusDist (linkBlock (L ^ k) N j') (linkBlock (L ^ k) N j))) :=
       fun j' ↦ hYc j' j
@@ -607,20 +607,20 @@ theorem exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : 
 
 variable (ι) in
 /-- **The Landau propagator of block means has the block form** (CMP 99 (1985), (3.42), first
-bound, on `1`-forms at `U = 1`; CMP 95 (1.127), uniformly in the level): for odd `L ≥ 3` and
+bound, on `1`-forms at `U = 1`; CMP 95 (1.127), uniformly in the level): for every `L ≥ 2` and
 `a > 0` there are `B`, `δ > 0` such that for every `k`, `N`, every `f` supported on the links based
 in the block `z'` with `|f| ≤ m` and every link `l`,
 `|(𝒜⁻¹ f)(l)| ≤ B ℓ² e^{-δ d(⌊l⌋, z')} m`, `ℓ = L^k`. -/
 theorem exists_abs_inv_lineLandauForm_mulVec_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (z' : ι → ZMod N)
       (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
       ∀ l, |((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) l| ≤
         B * ((L : ℝ) ^ k) ^ 2 * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, hG⟩ := exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, hG⟩ := exists_abs_linkDiag_inv_meanForm_mulVec_le_of_block ι hL ha
   obtain ⟨B, δ, hB, hδ, h⟩ :=
-    exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha 2 hB₁ hδ₁
+    exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block ι hL ha 2 hB₁ hδ₁
   refine ⟨B, δ, hB, hδ, fun k N _ z' f m hf hm l ↦ ?_⟩
   have h1 := h k N 1 (fun z g m' hg hg' i ↦ by
     rw [Matrix.one_mul]
@@ -643,7 +643,7 @@ variable (ι) in
 on the links based in the block `z'` with `|f| ≤ m`, every direction `ν` and link `l`,
 `|(𝒜⁻¹ f)(l + e_ν) - (𝒜⁻¹ f)(l)| ≤ B ℓ e^{-δ d(⌊l⌋, z')} m`, `ℓ = L^k`. -/
 theorem exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ B δ : ℝ, 0 ≤ B ∧ 0 < δ ∧ ∀ (k N : ℕ) [NeZero N] (ν : ι) (z' : ι → ZMod N)
       (f : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ) (m : ℝ),
       (∀ l, f l ≠ 0 → linkBlock (L ^ k) N l = z') → (∀ l, |f l| ≤ m) →
@@ -652,9 +652,9 @@ theorem exists_abs_inv_lineLandauForm_mulVec_sub_le_of_block [Nonempty ι] {L : 
           ((lineLandauForm ι (L ^ k) N a)⁻¹ *ᵥ f) l| ≤
         B * (L : ℝ) ^ k * Real.exp (-(δ * torusDist (linkBlock (L ^ k) N l) z')) * m := by
   classical
-  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL hLo ha
+  obtain ⟨B₁, δ₁, hB₁, hδ₁, h₁⟩ := exists_abs_inv_meanForm_mulVec_sub_le_of_block ι hL ha
   obtain ⟨B, δ, hB, hδ, h⟩ :=
-    exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block ι hL hLo ha 1 hB₁ hδ₁
+    exists_abs_mul_inv_lineLandauForm_mulVec_le_of_block ι hL ha 1 hB₁ hδ₁
   refine ⟨B, δ, hB, hδ, fun k N _ ν z' f m hf hm l ↦ ?_⟩
   set Dν := linkDiag ι (diffMatrix (X := ι → ZMod (L ^ k * N)) (Pi.single · 1) ν)
   have hD : ∀ (M : Matrix (ι → ZMod (L ^ k * N)) (ι → ZMod (L ^ k * N)) ℝ)

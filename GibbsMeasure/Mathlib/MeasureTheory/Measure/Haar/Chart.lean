@@ -58,6 +58,59 @@ namespace OpenPartialHomeomorph
 
 open MeasureTheory
 
+/-! ### Measures with the same null sets in a chart -/
+
+section NullIff
+
+variable {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [TopologicalSpace Y]
+  [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
+  {e : OpenPartialHomeomorph X Y}
+
+/-- **A measure on the source is absolutely continuous with respect to the image of a measure in
+the chart** when a subset of the source is null iff its image is (no group structure). -/
+theorem restrict_absolutelyContinuous_map_symm_of_null_iff
+    (hnull : ∀ s, μ (e.source ∩ e ⁻¹' s) = 0 ↔ ν (e.target ∩ s) = 0) :
+    μ.restrict e.source ≪ (ν.restrict e.target).map e.symm := by
+  have hT : MeasurableSet e.target := e.open_target.measurableSet
+  refine Measure.AbsolutelyContinuous.mk fun A hA hA0 ↦ ?_
+  rw [Measure.map_apply_of_aemeasurable (e.continuousOn_symm.aemeasurable hT) hA,
+    Measure.restrict_apply' hT, inter_comm] at hA0
+  rw [Measure.restrict_apply hA]
+  refine measure_mono_null ?_ ((hnull (e.symm ⁻¹' A)).2 hA0)
+  rintro g ⟨hgA, hg⟩
+  exact ⟨hg, by simpa [e.left_inv hg] using hgA⟩
+
+/-- **The image of a measure in the chart is absolutely continuous with respect to a measure on
+the source** when a subset of the source is null iff its image is (no group structure). -/
+theorem map_symm_restrict_absolutelyContinuous_of_null_iff
+    (hnull : ∀ s, μ (e.source ∩ e ⁻¹' s) = 0 ↔ ν (e.target ∩ s) = 0) :
+    (ν.restrict e.target).map e.symm ≪ μ.restrict e.source := by
+  have hT : MeasurableSet e.target := e.open_target.measurableSet
+  refine Measure.AbsolutelyContinuous.mk fun A hA hμA ↦ ?_
+  rw [Measure.restrict_apply hA] at hμA
+  rw [Measure.map_apply_of_aemeasurable (e.continuousOn_symm.aemeasurable hT) hA,
+    Measure.restrict_apply' hT, inter_comm]
+  refine (hnull (e.symm ⁻¹' A)).1 (measure_mono_null ?_ hμA)
+  rintro g ⟨hg, hgA⟩
+  exact ⟨by simpa [e.left_inv hg] using hgA, hg⟩
+
+/-- **The image of a measure on the source by the chart is absolutely continuous with respect to
+the measure on the target** when a subset of the source is null iff its image is. -/
+theorem map_restrict_absolutelyContinuous_of_null_iff
+    (hnull : ∀ s, μ (e.source ∩ e ⁻¹' s) = 0 ↔ ν (e.target ∩ s) = 0) :
+    (μ.restrict e.source).map e ≪ ν.restrict e.target := by
+  refine Measure.AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_
+  rw [Measure.restrict_apply hB] at hB0
+  rw [Measure.map_apply_of_aemeasurable
+    (e.continuousOn.aemeasurable e.open_source.measurableSet) hB,
+    Measure.restrict_apply' e.open_source.measurableSet, inter_comm]
+  have hsub : e.source ∩ e ⁻¹' B ⊆ e.source ∩ e ⁻¹' (e.target ∩ B) :=
+    fun h hh ↦ ⟨hh.1, e.map_source hh.1, hh.2⟩
+  refine measure_mono_null hsub ((hnull _).2 ?_)
+  rwa [← inter_assoc, inter_self, inter_comm]
+
+end NullIff
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
   [BorelSpace G] [MeasurableMul₂ G] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure G) [SFinite μ]
@@ -157,7 +210,7 @@ theorem measure_source_inter_preimage_eq_zero_iff
     have := ae_neBot.2 hν'0
     obtain ⟨g, hg⟩ := ((lintegral_eq_zero_iff
       (measurable_measure_prodMk_right (measurable_mul hA))).1 h0).exists
-    refine measure_mono_null ?_ ((measure_mul_right_null μ g).1 hg)
+    refine measure_mono_null ?_ ((measure_mul_right_null (s := A) μ g).1 hg)
     exact fun x hx ↦ ⟨hx.1, subset_toMeasurable _ _ ⟨e.map_source hx.1, hx.2⟩⟩
 
 /-- The null sets of the translates `g⁻¹ · e.source` of the chart: `{x | g x ∈ A}` is `μ`-null
@@ -172,30 +225,18 @@ theorem measure_preimage_mul_source_inter_eq_zero_iff
 theorem map_symm_restrict_absolutelyContinuous
     (he : ∀ g : G, DifferentiableOn ℝ (fun x ↦ e (g * e.symm x))
       (e.target ∩ e.symm ⁻¹' ((g * ·) ⁻¹' e.source))) :
-    (ν.restrict e.target).map e.symm ≪ μ := by
-  have hT : MeasurableSet e.target := e.open_target.measurableSet
-  refine Measure.AbsolutelyContinuous.mk fun A hA hμA ↦ ?_
-  rw [Measure.map_apply_of_aemeasurable (e.continuousOn_symm.aemeasurable hT) hA,
-    Measure.restrict_apply' hT, inter_comm]
-  refine (measure_source_inter_preimage_eq_zero_iff μ ν he (e.symm ⁻¹' A)).1
-    (measure_mono_null ?_ hμA)
-  rintro g ⟨hg, hgA⟩
-  simpa [e.left_inv hg] using hgA
+    (ν.restrict e.target).map e.symm ≪ μ :=
+  (map_symm_restrict_absolutelyContinuous_of_null_iff
+    (measure_source_inter_preimage_eq_zero_iff μ ν he)).trans
+      Measure.restrict_le_self.absolutelyContinuous
 
 /-- **Haar measure on the source of the chart is absolutely continuous with respect to Lebesgue
 measure in the chart.** -/
 theorem restrict_absolutelyContinuous_map_symm
     (he : ∀ g : G, DifferentiableOn ℝ (fun x ↦ e (g * e.symm x))
       (e.target ∩ e.symm ⁻¹' ((g * ·) ⁻¹' e.source))) :
-    μ.restrict e.source ≪ (ν.restrict e.target).map e.symm := by
-  have hT : MeasurableSet e.target := e.open_target.measurableSet
-  refine Measure.AbsolutelyContinuous.mk fun A hA hA0 ↦ ?_
-  rw [Measure.map_apply_of_aemeasurable (e.continuousOn_symm.aemeasurable hT) hA,
-    Measure.restrict_apply' hT, inter_comm] at hA0
-  rw [Measure.restrict_apply hA]
-  refine measure_mono_null ?_
-    ((measure_source_inter_preimage_eq_zero_iff μ ν he (e.symm ⁻¹' A)).2 hA0)
-  rintro g ⟨hgA, hg⟩
-  exact ⟨hg, by simpa [e.left_inv hg] using hgA⟩
+    μ.restrict e.source ≪ (ν.restrict e.target).map e.symm :=
+  restrict_absolutelyContinuous_map_symm_of_null_iff
+    (measure_source_inter_preimage_eq_zero_iff μ ν he)
 
 end OpenPartialHomeomorph

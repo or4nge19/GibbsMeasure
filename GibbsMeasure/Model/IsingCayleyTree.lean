@@ -1760,7 +1760,7 @@ theorem infinite_extremePoints_G_sdiff_extremePoints_invariantG [Countable S] (h
     ((_root_.MeasureTheory.GibbsMeasure.G (isingTreeSpecification G d J h)).extremePoints ℝ≥0∞ \
       (invariantG (isingTreeSpecification G d J h)
         (graphAutomorphisms Bool G)).extremePoints ℝ≥0∞).Infinite := by
-  refine Set.Infinite.mono (fun μ hμ ↦ ⟨hμ.1, fun hcon ↦ hμ.2 ⟨hμ.1, extremePoints_subset hcon⟩⟩)
+  refine Set.Infinite.mono (by exact fun μ hμ ↦ ⟨hμ.1, fun hcon ↦ hμ.2 ⟨hμ.1, extremePoints_subset hcon⟩⟩)
     ((infinite_extremePoints_G_isingTreeSpecification hJ hd hG hw hh).sdiff
       (finite_extremePoints_G_inter_invariantG hJ hd hG harc hh))
 

@@ -239,9 +239,11 @@ lemma isProper_symmKernel (n : ℕ) : (symmKernel E n).IsProper := by
       rw [Set.indicator_of_mem hω, Pi.one_apply, one_mul]
       by_cases hAx : permute (σ : Equiv.Perm ℕ) ω ∈ A
       · rw [Set.indicator_of_mem (Set.mem_inter hAx h1), Set.indicator_of_mem hAx]
-      · rw [Set.indicator_of_notMem fun h ↦ hAx h.1, Set.indicator_of_notMem hAx]
+      · have hx : permute (σ : Equiv.Perm ℕ) ω ∉ A ∩ B := fun h ↦ hAx h.1
+        rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hAx]
     · have h1 : permute (σ : Equiv.Perm ℕ) ω ∉ B := fun h ↦ hω (hmem.1 h)
-      rw [Set.indicator_of_notMem hω, zero_mul, Set.indicator_of_notMem fun h ↦ h1 h.2]
+      have hx : permute (σ : Equiv.Perm ℕ) ω ∉ A ∩ B := fun h ↦ h1 h.2
+      rw [Set.indicator_of_notMem hω, zero_mul, Set.indicator_of_notMem hx]
   rw [hsum, ← mul_assoc, ← mul_assoc, mul_comm ((Fintype.card (finPerm n) : ℝ≥0∞)⁻¹)]
 
 lemma lintegral_symmKernel {n : ℕ} {f : (ℕ → E) → ℝ≥0∞} (hf : Measurable f) (ω : ℕ → E) :

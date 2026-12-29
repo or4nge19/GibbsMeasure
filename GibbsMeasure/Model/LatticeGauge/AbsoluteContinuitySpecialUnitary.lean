@@ -110,7 +110,7 @@ theorem eventually_torusSpecialUnitaryBlockTransform_absolutelyContinuous {L N :
     (Matrix.tracelessPart n) hL Matrix.specialUnitaryGroup.isEmbedding_toUnitary
     Matrix.tracelessPart_tracelessToSelfAdjoint
     Matrix.specialUnitaryGroup.expUnitary_mem_range_toUnitary ⟨r₀, hr₀, harg⟩ ν
-    (aemeasurable_torusSpecialUnitaryBlockAverageMap _)
+    measurable_torusSpecialUnitaryBlockAverageMap.aemeasurable
     eventually_toUnitary_torusSpecialUnitaryBlockAverageMap] with ε h ρ hρ
   exact h ρ hρ
 
@@ -135,7 +135,7 @@ theorem eventually_torusSpecialUnitaryBlockTransform_eq_withDensity {L N : ℕ} 
   filter_upwards [eventually_torusSpecialUnitaryBlockTransform_absolutelyContinuous (ι := ι)
     (N := N) hL ν] with ε hε ρ hρm hfin hρ
   have := isFiniteMeasure_blockTransform (ν := ν)
-    (aemeasurable_torusSpecialUnitaryBlockAverageMap _) hρm hfin
+    measurable_torusSpecialUnitaryBlockAverageMap.aemeasurable hρm hfin
   exact blockTransform_eq_withDensity_density ν ν (hε ρ hρ)
 
 /-! ### The block average with averaged contour variables (0.12) -/
@@ -146,11 +146,12 @@ small `r` and `ε` its loops are special unitary
 (`eventually_barycentricBlockLoop_mem_range_toUnitary`) and, for all small `δ`, within
 `2 η + ((d + 1) L)² δ` of `1` (`norm_baryLoop_sub_one_le`), so their arguments are traceless.
 Hence there the special unitary block average (0.12) is the block average (0.12) of the field in
-`U(n)`. -/
-theorem eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap {L N : ℕ} [NeZero L]
-    [NeZero N] :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-      ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+`U(n)`. Uniformly in the torus: the thresholds of `r`, `ε` and `δ` depend on `d`, `L` and `n`
+only, not on `N`. -/
+theorem eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap_uniform {L : ℕ}
+    [NeZero L] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ (N : ℕ) [NeZero N]
+      (U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ),
         toUnitaryField U ∈
           smallPlaquetteSet (A := Matrix n n ℂ) (Pi.single · (1 : ZMod (L * N))) δ →
           ∀ c, Matrix.specialUnitaryGroup.toUnitary
@@ -158,15 +159,15 @@ theorem eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap {L N 
             torusBarycentricBlockAverageMap (A := Matrix n n ℂ) r ε L N (toUnitaryField U) c := by
   obtain ⟨r₀, hr₀, h⟩ := Matrix.exists_trace_argSelfAdjoint_eq_zero (n := n)
   have hη : 0 < r₀ / 4 := by positivity
-  filter_upwards [eventually_norm_pathHolonomy_sub_contourBarycenter_lt (A := Matrix n n ℂ)
-      (ι := ι) (Pi.single · (1 : ZMod (L * N)) : ι → ι → ZMod (L * N)) hη (blockOffsets L),
-    eventually_barycentricBlockLoop_mem_range_toUnitary (ι := ι) (n := n) (L := L) (N := N)]
+  filter_upwards [eventually_norm_pathHolonomy_sub_contourBarycenter_lt_uniform
+      (A := Matrix n n ℂ) (ι := ι) hη (blockOffsets L),
+    eventually_barycentricBlockLoop_mem_range_toUnitary_uniform (ι := ι) (n := n) (L := L)]
     with r hbr hlr
   filter_upwards [hbr, hlr, self_mem_nhdsWithin] with ε hbary hloop hεpos
   have hε' : (0 : ℝ) < ε := hεpos
   have hC : 0 < ((Fintype.card ι * L : ℕ) : ℝ) ^ 2 + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 + 1 :=
     by positivity
-  filter_upwards [Ioo_mem_nhdsGT (div_pos (lt_min hε' hη) hC)] with δ hδ U hU c
+  filter_upwards [Ioo_mem_nhdsGT (div_pos (lt_min hε' hη) hC)] with δ hδ N _ U hU c
   obtain ⟨hδ0, hδlt⟩ := hδ
   have hb : (((Fintype.card ι * L : ℕ) : ℝ) ^ 2 + (((Fintype.card ι + 1) * L : ℕ) : ℝ) ^ 2 + 1) *
       δ < min ε (r₀ / 4) := by
@@ -182,12 +183,31 @@ theorem eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap {L N 
   simp only [neg_I_smul_cfc_log_coe_unitary]
   rw [Matrix.trace_sum]
   refine Finset.sum_eq_zero fun q hq ↦ ?_
-  obtain ⟨g, hg⟩ := hloop U (torusBlockCenter L N c.site) c.dir q hq
-  have hle := norm_baryLoop_sub_one_le hδ0.le hU hδε (fun q hq y ↦ hbary q hq _ y) c.site c.dir hq
+  obtain ⟨g, hg⟩ := hloop N U (torusBlockCenter L N c.site) c.dir q hq
+  have hle := norm_baryLoop_sub_one_le hδ0.le hU hδε
+    (fun q hq y ↦ hbary q hq (ι → ZMod (L * N)) (Pi.single · (1 : ZMod (L * N))) _ y) c.site
+    c.dir hq
   rw [Matrix.trace_smul, h _ ?_ ?_, smul_zero]
   · rw [← hg]
     exact g.2
   · exact hle.trans_lt (by linarith)
+
+omit [Nontrivial ι] in
+/-- **On small fields the generator of (0.12) of a special unitary field is traceless**, so there
+the special unitary block average (0.12) is the block average (0.12) of the field in `U(n)`, for
+all small `r`, `ε` and `δ`
+(`eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap_uniform`). -/
+theorem eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap {L N : ℕ} [NeZero L]
+    [NeZero N] :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᶠ δ in 𝓝[>] (0 : ℝ),
+      ∀ U : LatticeLink (ι → ZMod (L * N)) ι → Matrix.specialUnitaryGroup n ℂ,
+        toUnitaryField U ∈
+          smallPlaquetteSet (A := Matrix n n ℂ) (Pi.single · (1 : ZMod (L * N))) δ →
+          ∀ c, Matrix.specialUnitaryGroup.toUnitary
+              (torusSpecialUnitaryBarycentricBlockAverageMap r ε L N U c) =
+            torusBarycentricBlockAverageMap (A := Matrix n n ℂ) r ε L N (toUnitaryField U) c :=
+  (eventually_toUnitary_torusSpecialUnitaryBarycentricBlockAverageMap_uniform (ι := ι) (n := n)
+    (L := L)).mono fun _ h ↦ h.mono fun _ h ↦ h.mono fun _ h ↦ h N
 
 /-- **The renormalization transformation (0.12) of special unitary fields is absolutely
 continuous on small fields** (T. Bałaban, CMP 109 (1987), (0.12), (0.13), (1.2), `G = SU(n)`):

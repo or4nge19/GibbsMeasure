@@ -37,6 +37,6 @@ theorem apply_vec2_add_smul_right (f : ContinuousMultilinearMap 𝕜 (fun _ : Fi
   have h₂ := f.toMultilinearMap.snoc_smul ![w] a x
   have h₃ := f.toMultilinearMap.snoc_smul ![w] b y
   simp only [ContinuousMultilinearMap.coe_coe] at h₁ h₂ h₃
-  rw [h₁, h₂, h₃]
+  rw [h₁, h₂, h₃, RingHom.id_apply, RingHom.id_apply]
 
 end ContinuousMultilinearMap

@@ -11,7 +11,7 @@ public import GibbsMeasure.Model.LatticeGauge.LandauKernelCoercive
 /-!
 # The Landau propagator of block means decays at the block scale, uniformly in the level
 
-On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L` odd, `L ≥ 3`) with blocks of side `ℓ = L^k`, the
+On the fine torus `(ℤ/L^k N)^ι` (`d = #ι`, `L ≥ 2`) with blocks of side `ℓ = L^k`, the
 Landau form `𝒜 = curlᵀ curl + ∇ R ∇ᵀ + a ℓ^{d-4} QᵀQ` of the straight-line average and the block
 mean (`lineLandauForm`, T. Bałaban, CMP 95 (1984), 17, (1.69), in the units of the fine lattice)
 has the weighted `L²` decay of its inverse at the scale `ℓ`
@@ -121,12 +121,12 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 variable (ι) in
 /-- **The Landau propagator of block means decays at the block scale** (CMP 95 (1984),
-Proposition 1.2, `L²` part, at `U = 1`, uniformly in the level): for odd `L ≥ 3` and `a > 0` there
+Proposition 1.2, `L²` part, at `U = 1`, uniformly in the level): for every `L ≥ 2` and `a > 0` there
 are `γ, ε > 0` such that for every `k`, `N`, every weight `w` on the links with
 `|w l - w l'| ≤ (ε / ℓ) d(l, l')`, `ℓ = L^k`, and all `f`, `g`,
 `|⟨g, 𝒜⁻¹ f⟩| ≤ 2 (∑ (e^{-w} |g|)² / (γ ℓ⁻²))^{1/2} (∑ (e^{w} |f|)² / (γ ℓ⁻²))^{1/2}`. -/
 theorem exists_abs_dotProduct_inv_lineLandauForm_mulVec_le [Nonempty ι] {L : ℕ} [NeZero L]
-    (hL : 2 ≤ L) (hLo : Odd L) {a : ℝ} (ha : 0 < a) :
+    (hL : 2 ≤ L) {a : ℝ} (ha : 0 < a) :
     ∃ γ ε : ℝ, 0 < γ ∧ 0 < ε ∧ ∀ (k N : ℕ) [NeZero N]
       (w : LatticeLink (ι → ZMod (L ^ k * N)) ι → ℝ),
       (∀ l l', |w l - w l'| ≤ ε / (L : ℝ) ^ k * torusDist l.site l'.site) →
@@ -135,7 +135,7 @@ theorem exists_abs_dotProduct_inv_lineLandauForm_mulVec_le [Nonempty ι] {L : �
           2 * (Real.sqrt (∑ l, (Real.exp (-w l) * |g l|) ^ 2 / (γ / ((L : ℝ) ^ k) ^ 2)) *
             Real.sqrt (∑ l, (Real.exp (w l) * |f l|) ^ 2 / (γ / ((L : ℝ) ^ k) ^ 2))) := by
   classical
-  obtain ⟨CZ, δZ, hCZ, hδZ, hZ⟩ := exists_abs_lineLandauForm_sub_linkDiag_apply_le ι hL hLo ha
+  obtain ⟨CZ, δZ, hCZ, hδZ, hZ⟩ := exists_abs_lineLandauForm_sub_linkDiag_apply_le ι hL ha
   set γ := landauCoercivityConst ι a
   have hγ : 0 < γ := landauCoercivityConst_pos ι a
   set d : ℝ := (Fintype.card ι : ℝ)

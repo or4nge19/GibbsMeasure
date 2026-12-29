@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Module.Basic
+import Mathlib.Tactic.Abel
 
 /-!
 # Mixed forward differences, and Newton's formula on a cube

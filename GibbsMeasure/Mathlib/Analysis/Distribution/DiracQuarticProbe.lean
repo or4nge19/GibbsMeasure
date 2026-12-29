@@ -36,7 +36,8 @@ vector field `a`, with `a_ℓ = dilate ℓ a = ℓ a(ℓ⁻¹ ·)` and `I(a) = �
 **The doubled Pauli family** `γ_μ = diag(σ_μ, -σ_μ)` on `ℂ² ⊕ ℂ²` (`doubledPauli`, through
 `Matrix.toEuclideanCLM`) is a Clifford family (`isCliffordFamily_doubledPauli`, from
 `isCliffordFamily_toEuclideanCLM`) with chirality `[[0, 1], [1, 0]]` (`doubledPauliChirality`), so
-[PR1] Theorem A and T02 hold verbatim for it: the `(240 π M⁵)⁻¹` estimate
+[PR1] Theorem A and T02 hold verbatim for it: the response is real
+(`conj_quarticResponse_doubledPauli_vertexField`), the `(240 π M⁵)⁻¹` estimate
 (`norm_quarticResponse_doubledPauli_sub_le`), the dilation formula
 `b(dd^*β⁽ˡ⁾) = ℓ³ ∫ ‖curl d^*β‖⁴ / (10 π m̄⁵) + O(ℓ m̄⁻⁷)` for `β⁽ˡ⁾ = ℓ² β(·/ℓ)`
 (`norm_quarticResponse_doubledPauli_codifferential_dilate_sub_le`) and the positive compact probe
@@ -167,7 +168,7 @@ theorem fourier_vertexField_dilate (a : Fin 3 → 𝓢(V, ℝ)) {ℓ : ℝ} (h�
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
     push_cast
     ring_nf
-  rw [e, FourierTransform.fourier_smul, Pi.smul_apply, Real.fourier_comp_inv_smul _ hℓ,
+  rw [e, FourierTransform.fourier_smul, Pi.smul_apply, Real.fourier_comp_inv_smul_of_pos _ hℓ,
     finrank_euclideanSpace_fin, ← Complex.coe_smul, smul_smul]
   congr 1
   push_cast
@@ -394,6 +395,16 @@ theorem doubledPauliChirality_mul_doubledPauli (μ : Fin 3) :
   rw [doubledPauliChirality, doubledPauli, ← map_mul, ← map_mul, ← map_neg, fromBlocks_multiply,
     fromBlocks_multiply, fromBlocks_neg]
   simp
+
+open scoped ComplexConjugate in
+/-- **[PR1] Theorem A, first clause, for `γ = diag(σ, -σ)` on `ℂ⁴`**: the quartic response of a
+real vector field is real; the chirality is `γ₅ = [[0, 1], [1, 0]]`. -/
+theorem conj_quarticResponse_doubledPauli_vertexField (a : Fin 3 → 𝓢(V, ℝ)) {M : ℝ}
+    (hM : 0 < M) :
+    conj (quarticResponse isCliffordFamily_doubledPauli hM (vertexField doubledPauli a)) =
+      quarticResponse isCliffordFamily_doubledPauli hM (vertexField doubledPauli a) :=
+  isCliffordFamily_doubledPauli.conj_quarticResponse_vertexField doubledPauliChirality_mul_self
+    doubledPauliChirality_mul_doubledPauli a hM
 
 /-- **[PR1] Theorem A, eq:large-mass-quartic, for `γ = diag(σ, -σ)` on `ℂ⁴`**: for `M ≥ 1`,
 `|q_{4,M}(a) - (240 π M⁵)⁻¹ ∫ ‖curl a‖⁴| ≤ C_a M⁻⁷`. -/

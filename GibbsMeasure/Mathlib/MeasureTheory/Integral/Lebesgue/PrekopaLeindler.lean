@@ -11,9 +11,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Measure.Haar.Disintegration
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import GibbsMeasure.Mathlib.Analysis.MeanInequalities
-import GibbsMeasure.Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import GibbsMeasure.Mathlib.MeasureTheory.Integral.Layercake
+import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import GibbsMeasure.Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -33,18 +32,9 @@ where integrals are with respect to a Haar measure.
 ## Provenance
 
 Staged from Mathlib PR #44928 (Weiyi Wang, co-authored by Jonathan Ho, Apache 2.0; head
-`f201e52`, open), file `Mathlib/MeasureTheory/Integral/Lebesgue/PrekopaLeindler.lean`. The PR's
-dependencies not in the pin `d13f23b7` are staged at their Mathlib paths:
-`GibbsMeasure.Mathlib.Analysis.MeanInequalities` (#44816), `…Pow.NNReal` (#44849),
-`…Integral.Layercake` (#44813), `…Measure.Interval`, `…Measure.Lebesgue.Basic` and
-`…Topology.Order.Basic` (#44802). Adaptations: for the host rule against non-public
-declarations, the PR's three `private` theorems (`prekopa_leindler_real_of_iSup_eq_one`,
-`prekopa_leindler_real_of_iSup_ne_top`, `lintegral_rpow_mul_lintegral_rpow_le_pi`) are public
-here, and `Mathlib.MeasureTheory.Constructions.Pi` (the product measure space instance in the
-statement of the last one) is imported publicly; for the pin, one `grw` side goal `0 ≤ 1 - a`,
-discharged automatically at the PR's base, is closed explicitly, and the unfolding
-`Fin.consEquiv _ p = Fin.cons p.1 p.2` of Mathlib PR #44811 (merged after the pin) is supplied as
-a local `simp` lemma. Nothing else differs. Delete this file at a pin that contains the PR.
+`f201e52`, open), file `Mathlib/MeasureTheory/Integral/Lebesgue/PrekopaLeindler.lean`.
+Mathlib now supplies the weighted AM–GM, power and layer cake lemmas.
+This version exports the three auxiliary theorems and the product measure space instance.
 -/
 
 public section
@@ -130,8 +120,7 @@ theorem prekopa_leindler_real_of_iSup_eq_one (hf1 : ⨆ x, f x = 1) (hg1 : ⨆ x
       specialize h y' z'
       grw [← hy', ← hz', ← ENNReal.rpow_add_of_nonneg _ _ (by simpa using ha1) ha0,
         sub_add_cancel, ENNReal.rpow_one] at h
-      · exact h
-      · exact sub_nonneg.mpr ha1
+      exact h
     _ ≤ _ := by
       rw [lintegral_eq_lintegral_measure_ofReal_le _ hj.aemeasurable]
       exact lintegral_mono_set Set.Ioo_subset_Ioi_self

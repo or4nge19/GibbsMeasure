@@ -81,8 +81,8 @@ theorem chartMatrix_one [DecidableEq α] [DecidableEq γ] (e : α ≃ γ) :
     chartMatrix e e (1 : Matrix α α ℝ) = 1 := by
   ext i j
   by_cases h : i = j
-  · simp [chartMatrix_apply, one_apply, h]
-  · simp [chartMatrix_apply, one_apply, h]
+  · simp [chartMatrix_apply, Matrix.one_apply, h]
+  · simp [chartMatrix_apply, Matrix.one_apply, h]
 
 theorem chartMatrix_add (e : α ≃ γ) (e' : β ≃ δ) (A B : Matrix α β ℝ) :
     chartMatrix e e' (A + B) = chartMatrix e e' A + chartMatrix e e' B := by

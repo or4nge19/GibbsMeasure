@@ -24,6 +24,8 @@ on `U` and its sum is holomorphic (`Complex.differentiableOn_tsum_of_summable_no
   `Matrix.differentiableOn_ringInverse_apply`: products, determinants and inverses of entrywise
   holomorphic matrices are holomorphic (the inverse where it exists).
 * `Parametrix.differentiableOn_walkProd_apply`: so are the walk products `P ω₀ T ω₁ ⋯ T ωₙ`.
+* `Parametrix.differentiable_weakenedSum_apply`: a weakened sum `∑_Z s^Z S(Z)` of fixed pieces
+  is entire in the weakening parameters `s` (a polynomial).
 * `Matrix.differentiableOn_polymerKernel_apply`: the entries of a polymer kernel
   `S(Z) = ∑_{supp ω = Z} D P ω₀ T ω₁ ⋯` are holomorphic on `U` under uniform majorant bounds.
 
@@ -50,7 +52,7 @@ theorem differentiableOn_mul_apply [Fintype m] {A : ℂ → Matrix l m ℂ} {B :
     (hA : ∀ i j, DifferentiableOn ℂ (fun t ↦ A t i j) U)
     (hB : ∀ i j, DifferentiableOn ℂ (fun t ↦ B t i j) U) (i : l) (j : n) :
     DifferentiableOn ℂ (fun t ↦ (A t * B t) i j) U := by
-  simp only [mul_apply]
+  simp only [Matrix.mul_apply]
   exact DifferentiableOn.fun_sum fun k _ ↦ (hA i k).mul (hB k j)
 
 /-- **The determinant of an entrywise holomorphic matrix is holomorphic.** -/
@@ -77,12 +79,24 @@ theorem differentiableOn_ringInverse_apply [Fintype m] [DecidableEq m] {A : ℂ 
     · exact differentiableOn_const _
     · exact hA k l
   refine (hdet.mul hadj).congr fun t _ ↦ ?_
-  rw [← nonsing_inv_eq_ringInverse, inv_def, Ring.inverse_eq_inv, smul_apply, smul_eq_mul]
+  rw [← nonsing_inv_eq_ringInverse, inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul]
   rfl
 
 end Matrix
 
 namespace Parametrix
+
+/-- **A weakened sum is entire in the weakening parameters**: every entry of
+`∑_Z (∏_{c ∈ Z} s c) S(Z)` is a polynomial in `s`. -/
+theorem differentiable_weakenedSum_apply [Fintype κ] (S : Finset κ → Matrix m n ℂ) (i : m)
+    (j : n) : Differentiable ℂ fun s : κ → ℂ ↦ weakenedSum S s i j := by
+  classical
+  have hprod (Z : Finset κ) : Differentiable ℂ fun s : κ → ℂ ↦ ∏ c ∈ Z, s c := by
+    induction Z using Finset.induction_on with
+    | empty => simp
+    | insert c Z hc ih => simpa [Finset.prod_insert hc] using (differentiable_apply c).fun_mul ih
+  simp only [weakenedSum, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+  exact Differentiable.fun_sum fun Z _ ↦ (hprod Z).mul_const _
 
 /-- **Walk products of entrywise holomorphic pieces are entrywise holomorphic.** -/
 theorem differentiableOn_walkProd_apply [Fintype X] [DecidableEq X]

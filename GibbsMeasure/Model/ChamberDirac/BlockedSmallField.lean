@@ -10,7 +10,9 @@ public import GibbsMeasure.Model.ChamberDirac.BlockedRowNorm
 /-!
 # The blocked chamber operator at small connections
 
-FBM1 Proposition 3.2 (`prop:small-connection-inverse`), the first bound: replacing the trivial
+A reduction of FBM1 Proposition 3.2 (`prop:small-connection-inverse`), the first bound, at the
+depths `k ≥ 1` (the differences: `exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small`):
+replacing the trivial
 link field by a link field `u` close to one, and the gauge phases of the means by phases close to
 the zero-field ones, changes the blocked operator by `V` with `N(V) ≤ C_V δ`: the external hop
 (`weightedRowNorm_chamberDirac_sub_le`, from `chamberDirac_sub_apply` and
@@ -20,10 +22,11 @@ spin projections of the penalty (`coe_weightedRowNorm_spinProjection_le`). For
 (`Matrix.isUnit_add_and_weightedRowNorm_ringInverse_add_le`) gives `N(F⁻¹) ≤ 2 N(F₀⁻¹)`
 (`exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small`).
 
-The phases of the means enter as arbitrary `U(1)`-valued functions within `δ` of the zero-field
-ones; FBM1's covariant phases (`φ_A` of the nested path means `τA`) satisfy this with
-`δ = O(e_k η ‖B‖_∞)`, which is not formalized here. The Hölder bound of Proposition 3.2 is
-`Model/ChamberDirac/BlockedSmallHolder`.
+The phases of the means enter as arbitrary `U(1)`-valued functions within `ℓ₁ δ` of the
+zero-field ones (the penalty coefficients are `O(b/ℓ₁)`); FBM1's covariant phases (`φ_A` of the
+nested path means `τA`) are bounded on FBM1's domain in
+`Model/ChamberDirac/DeterminantExpansionGauge` and `Model/ChamberDirac/LocalDeterminantDomain`.
+The Hölder bound of Proposition 3.2 is `Model/ChamberDirac/BlockedSmallHolder`.
 
 The norms are the row norms weighted by `exp ((ϑ/ℓ₁) d(x, x'))`, `d` the `ℓ¹` distance of the
 torus between the photon sites, of `Model/ChamberDirac/BlockedRowNorm`.
@@ -259,7 +262,7 @@ theorem coe_weightedRowNorm_spinProjection_le {n N : ℕ} [NeZero N] {s : Type*}
             norm_mul, show a = (a.1, a.2) from rfl, kronecker_apply, one_apply_eq, one_mul]
           refine mul_le_mul (by norm_num) ((norm_add_le _ _).trans (add_le_add ?_ ?_))
             (norm_nonneg _) (by norm_num)
-          · rw [one_apply]
+          · rw [Matrix.one_apply]
             by_cases hβ : a.2 = β
             · rw [ite_eq_left hβ]
               split_ifs <;> simp
@@ -291,14 +294,23 @@ section SmallField
 variable {n : ℕ} {s : Type*} [DecidableEq s] [Fintype s]
   (γ : Fin (n + 1) → Matrix s s ℂ) (w : Fin (n + 2) → ℝ) (ρ : ℝ)
 
-/-- **FBM1 Proposition 3.2, the first bound** (`prop:small-connection-inverse`,
-(small-row-bounds)): in the setting of `exists_weightedRowNorm_blockedChamberDirac_inv_le`, let
-the link field `u` and the phases `φ₁'`, `φ_L` of the unit and `L`-block means be within `δ` of
-the zero-field ones (`1`, `φ₁`, `1`). If `C_V δ · C ℓ₁ ≤ 1/2`, the blocked operator `F'` built
-from them is invertible and its inverse has weighted row norm at most `2 C ℓ₁` (FBM1's
-`N_γ(F_y(B)⁻¹) ≤ 2 a' w_k(y)` in lattice units at mesh `1/ℓ₁`), with `C_V` depending only on
-the dimension, the spins, the weights, `ρ`, `L` and `b`; the perturbation itself has
-`N(F' - F₀) ≤ C_V δ`. -/
+/-- **Reduction of FBM1 Proposition 3.2, the first bound, at `k ≥ 1`** (QED3.tex 31a47c5
+`prop:small-connection-inverse` l.7164–7173, eq:small-row-bounds; NOT the source statement: the
+depths `k ≥ 1` only (the case `k = 0` and its `N_γ^ker` sentence, l.7173, are not stated here),
+abstract block data and phases within `ℓ₁ δ` of the zero-field ones in place of FBM1's blocks and
+the covariant phases of `B`, `U(1)` link fields within `δ` of one in place of a complex connection
+with `e_k ‖B‖_∞ ≤ δ`, `3 L δ ≤ 1`, a carrier constant `C_V` and `C_V δ C ℓ₁ ≤ 1/2` in place of the
+printed `C_V = 2e(42 + 6b)` and `2 C_V a' δ ≤ 1`, and the carrier's `ℓ¹`-weighted row norm in
+place of `N_γ`; Divergences DEF-W111-SCALE (13)): in the setting of
+`exists_weightedRowNorm_blockedChamberDirac_inv_le`, let
+the link field `u` be within `δ` of one and the phases `φ₁'`, `φ_L` of the unit and `L`-block
+means within `ℓ₁ δ` of the zero-field ones (`φ₁`, `1`). If `C_V δ · C ℓ₁ ≤ 1/2`, the blocked
+operator `F'` built from them is invertible and its inverse has weighted row norm at most
+`2 C ℓ₁` (FBM1's `N_γ(F_y(B)⁻¹) ≤ 2 a' w_k(y)` in lattice units at mesh `1/ℓ₁`), with `C_V`
+depending only on the dimension, the spins, the weights, `ρ`, `L` and `b`; the perturbation
+itself has `N(F' - F₀) ≤ C_V δ`. The phases may deviate `ℓ₁` times more than the links since the
+penalty coefficients are `O(b/ℓ₁)`: with link deviation `δ_u` and phase deviation `δ_φ` this is
+the bound at `δ = δ_u + δ_φ/ℓ₁`, uniform in the scale when `ℓ₁ δ_u` and `δ_φ` are. -/
 theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n)
     (hγ : ∀ μ, (γ μ).IsHermitian)
     (hγγ : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then 2 else 0)
@@ -325,8 +337,8 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
       ∀ m : ℝ, 0 ≤ m → m ≤ 1 / ℓ₁ →
       ∀ (u : CubicalCell (Fin (n + 1) → ZMod N) (Fin (n + 1)) 1 → Circle)
         (φ₁' φL : (Fin (n + 1) → ZMod N) × SignedPerm (Fin (n + 1)) → Circle) (δ : ℝ), 0 ≤ δ →
-      (∀ e, ‖(u e : ℂ) - 1‖ ≤ δ) → (∀ v, ‖(φ₁' v : ℂ) - φ₁ v‖ ≤ δ) →
-      (∀ v, ‖(φL v : ℂ) - 1‖ ≤ δ) → CV * δ * (C * ℓ₁) ≤ 1 / 2 →
+      (∀ e, ‖(u e : ℂ) - 1‖ ≤ δ) → (∀ v, ‖(φ₁' v : ℂ) - φ₁ v‖ ≤ ℓ₁ * δ) →
+      (∀ v, ‖(φL v : ℂ) - 1‖ ≤ ℓ₁ * δ) → CV * δ * (C * ℓ₁) ≤ 1 / 2 →
       IsUnit (blockedChamberDirac γ w ρ p (m + ρ / 2 * ∑ i, w i) u (1 ⊗ₖ Γ)
           (blockMean (fun v ↦ β₁ v.1) φ₁') (blockMean (fun v ↦ β v.1) φL) c) ∧
         (weightedRowNorm (expWeight (ϑ / ℓ₁)
@@ -402,15 +414,16 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
       _ = ϑ * (n + 1) * L := by
           push_cast
           field_simp
-  have hδP₁ : (weightedRowNorm ω (P₁' - P₁) : ℝ) ≤ K * (2 * δ) :=
-    coe_weightedRowNorm_blockMean_sub_le _ φ₁ φ₁' hδ hφ₁ ω hK0 fun a a' h ↦
+  have hδ' : 0 ≤ (ℓ₁ : ℝ) * δ := by positivity
+  have hδP₁ : (weightedRowNorm ω (P₁' - P₁) : ℝ) ≤ K * (2 * (ℓ₁ * δ)) :=
+    coe_weightedRowNorm_blockMean_sub_le _ φ₁ φ₁' hδ' hφ₁ ω hK0 fun a a' h ↦
       hK a a' (hnest _ _ h)
-  have hδPL : (weightedRowNorm ω (PL' - PL) : ℝ) ≤ K * (2 * δ) :=
-    coe_weightedRowNorm_blockMean_sub_le _ 1 φL hδ (fun v ↦ by simpa using hφL v) ω hK0
+  have hδPL : (weightedRowNorm ω (PL' - PL) : ℝ) ≤ K * (2 * (ℓ₁ * δ)) :=
+    coe_weightedRowNorm_blockMean_sub_le _ 1 φL hδ' (fun v ↦ by simpa using hφL v) ω hK0
       fun a a' h ↦ hK a a' h
   have hpiece : ∀ a : Bool × Bool,
       (weightedRowNorm ω (penaltyPiece S P₁' PL' a - penaltyPiece S P₁ PL a) : ℝ) ≤
-        (1 + Fintype.card s) / 2 * (4 * K * δ) := by
+        (1 + Fintype.card s) / 2 * (4 * K * (ℓ₁ * δ)) := by
     intro a
     have e : penaltyPiece S P₁' PL' a - penaltyPiece S P₁ PL a =
         ((1 / 2 : ℂ) • (1 + (if a.1 then (1 : ℂ) else -1) • S)) *
@@ -418,16 +431,16 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
       simp only [penaltyPiece, Matrix.mul_sub]
     rw [e]
     have hY : (weightedRowNorm ω ((if a.2 then PL' else P₁' - PL') -
-        (if a.2 then PL else P₁ - PL)) : ℝ) ≤ 4 * K * δ := by
+        (if a.2 then PL else P₁ - PL)) : ℝ) ≤ 4 * K * (ℓ₁ * δ) := by
       split_ifs
-      · exact hδPL.trans (by nlinarith)
+      · exact hδPL.trans (by nlinarith [hK0, hδ'])
       · have e2 : P₁' - PL' - (P₁ - PL) = (P₁' - P₁) - (PL' - PL) := by abel
         rw [e2]
         calc (weightedRowNorm ω ((P₁' - P₁) - (PL' - PL)) : ℝ) ≤
               weightedRowNorm ω (P₁' - P₁) + weightedRowNorm ω (PL' - PL) := by
               exact_mod_cast weightedRowNorm_sub_le
-          _ ≤ K * (2 * δ) + K * (2 * δ) := add_le_add hδP₁ hδPL
-          _ = 4 * K * δ := by ring
+          _ ≤ K * (2 * (ℓ₁ * δ)) + K * (2 * (ℓ₁ * δ)) := add_le_add hδP₁ hδPL
+          _ = 4 * K * (ℓ₁ * δ) := by ring
     have hσ : ‖(if a.1 then (1 : ℂ) else -1)‖ ≤ 1 := by split_ifs <;> simp
     calc (weightedRowNorm ω (((1 / 2 : ℂ) • (1 + (if a.1 then (1 : ℂ) else -1) • S)) *
           ((if a.2 then PL' else P₁' - PL') - (if a.2 then PL else P₁ - PL))) : ℝ)
@@ -435,10 +448,10 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
           weightedRowNorm ω ((if a.2 then PL' else P₁' - PL') -
             (if a.2 then PL else P₁ - PL)) := by
           exact_mod_cast weightedRowNorm_mul_le hωm _ _
-      _ ≤ (1 + Fintype.card s) / 2 * (4 * K * δ) :=
+      _ ≤ (1 + Fintype.card s) / 2 * (4 * K * (ℓ₁ * δ)) :=
           mul_le_mul (coe_weightedRowNorm_spinProjection_le hΓ hΓΓ _ hσ) hY
             (NNReal.coe_nonneg _) (by positivity)
-  have hc : ∀ a, ‖c a‖ ≤ b := fun a ↦ by
+  have hc : ∀ a, ‖c a‖ ≤ b / ℓ₁ := fun a ↦ by
     have h := hdisk a
     have hb' : 0 ≤ b / ℓ₁ := by positivity
     have h' : ‖c a‖ ^ 2 ≤ b / ℓ₁ * ‖c a‖ :=
@@ -449,7 +462,7 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
         exact hb'
       · exact le_of_mul_le_mul_right (by rwa [sq] at h')
           (lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0))
-    exact h''.trans (div_le_self hb hℓ₁1)
+    exact h''
   have hV : (weightedRowNorm ω V : ℝ) ≤ CV * δ := by
     rw [hdecomp]
     have hhop := weightedRowNorm_chamberDirac_sub_le hp hγ hγγ w ρ (m + ρ / 2 * ∑ i, w i) hϑℓ
@@ -464,18 +477,19 @@ theorem exists_weightedRowNorm_blockedChamberDirac_inv_le_of_small (hn : 1 ≤ n
           weightedRowNorm ω (∑ a, c a • (penaltyPiece S P₁' PL' a - penaltyPiece S P₁ PL a)) := by
           exact_mod_cast weightedRowNorm_add_le
       _ ≤ Real.exp (ϑ / ℓ₁) * δ * (Fintype.card s * cw) +
-          ∑ a : Bool × Bool, b * ((1 + Fintype.card s) / 2 * (4 * K * δ)) := by
+          ∑ a : Bool × Bool, b / ℓ₁ * ((1 + Fintype.card s) / 2 * (4 * K * (ℓ₁ * δ))) := by
           refine add_le_add hhop (hsum.trans (sum_le_sum fun a _ ↦ ?_))
-          exact mul_le_mul (hc a) (hpiece a) (NNReal.coe_nonneg _) hb
+          exact mul_le_mul (hc a) (hpiece a) (NNReal.coe_nonneg _) (by positivity)
       _ ≤ Real.exp ϑ * δ * (Fintype.card s * cw) +
-          ∑ a : Bool × Bool, b * ((1 + Fintype.card s) / 2 * (4 * K * δ)) := by
+          ∑ a : Bool × Bool, b / ℓ₁ * ((1 + Fintype.card s) / 2 * (4 * K * (ℓ₁ * δ))) := by
           gcongr
           exact div_le_self hϑ.le hℓ₁1
       _ = CV * δ := by
+          have hℓ₁0 : (ℓ₁ : ℝ) ≠ 0 := by positivity
           rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_bool, hCVdef, hKdef]
           simp only [nsmul_eq_mul]
           push_cast
-          ring
+          field_simp
   -- the Neumann series
   have hF'eq : F' = F₀ + V := by rw [hVdef]; abel
   have hC' : 0 ≤ C * ℓ₁ := by positivity
